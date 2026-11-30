@@ -202,10 +202,10 @@ function sourcesDevices(x: OwnerUsage): HTMLElement {
 
 /** Brauzer xatolari, WebGL yoʻqolishi, taxminiy qulash */
 function errorsSec(x: OwnerUsage): HTMLElement {
-  const EN: Record<string, string> = { 'err/js': tr('JS xato'), 'err/promise': tr('Promise xatosi'), 'err/webgl-lost': tr('WebGL yoʻqoldi (xotira)'), 'err/crash': tr('Taxminiy qulash') };
+  const EN: Record<string, string> = { 'err/js': tr('JS xato'), 'err/promise': tr('Promise xatosi'), 'err/webgl-lost': tr('WebGL yoʻqoldi (xotira)'), 'err/crash': tr('Taxminiy qulash'), 'err/bg-kill': tr('Fonda yopilgan (qulash emas)') };
   return h('div', { id: 'ownErrors' },
     h('h3', {}, tr('Xatolar — 30 kun')),
-    h('p', { class: 't-small own-hint' }, tr('«Taxminiy qulash» — sahifa yopilmay turib oʻchgan (koʻpincha xotira yetmaganda); keyingi ochilishda sanaladi.')),
+    h('p', { class: 't-small own-hint' }, tr('«Taxminiy qulash» — tab koʻrinib turganda sahifa yopilmay oʻchgan (koʻpincha xotira yetmaganda). «Fonda yopilgan» — brauzer fondagi tabni oʻzi tushirgan, qulash emas. Ikkalasi keyingi ochilishda sanaladi.')),
     h('div', { class: 'own-scroll own-scroll-sm' }, table([tr('Turi'), tr('Xizmat'), tr('Matn'), tr('Joy'), tr('Soni'), tr('Brauzerlar'), tr('Oxirgi')],
       (x.errors ?? []).map((r) => [EN[r.name] ?? r.name, SVC[r.svc] ?? r.svc, r.m || '—', r.src || '—', r.c, r.who, when(r.last)]), tr('Xato qayd etilmagan'))));
 }

@@ -8,6 +8,7 @@
 
 import { initOwner } from './wm';
 import { isForeignErr } from './foreign_err';
+import { watchCrash } from './crash_mark';
 import { apiBase } from '../account/config';
 
 const CODE = 'archemistry';
@@ -150,13 +151,8 @@ function initErrors(): void {
   });
   // WebGL konteksti yoʻqoldi — odatda xotira yetmaganda (katta sahna)
   document.addEventListener('webglcontextlost', () => errEv('err/webgl-lost'), true);
-  // Taxminiy qulash: sahifa ochilganda belgi qoʻyiladi, yopilganda olinadi; keyingi ochilishda belgi tursa — oldingisi yopilmay oʻchgan (Out of Memory va h.k.)
-  try {
-    const k = 'ax-live-' + svc;
-    if (sessionStorage.getItem(k)) errEv('err/crash');
-    sessionStorage.setItem(k, '1');
-    addEventListener('pagehide', () => { try { sessionStorage.removeItem(k); } catch { /* */ } });
-  } catch { /* */ }
+  // Taxminiy qulash: oldingi seans belgisi qolgan boʻlsa — koʻrinib turganda oʻchgan (err/crash) yoki fonda/brauzer tushirgan (err/bg-kill)
+  try { watchCrash(svc, (n, m) => errEv(n, m)); } catch { /* */ }
 }
 
 export function initStats(service: string, view = ''): void {
