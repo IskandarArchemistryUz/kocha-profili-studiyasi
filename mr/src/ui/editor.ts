@@ -19,6 +19,7 @@ import { Scene3D, STYLES, FRAMES, LENSES, type ViewMode, type SceneStyle } from 
 import { autosave, exportJSON, cachePut, putProject, type AutoSaver } from '../storage/db';
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
+import { sheetGrade, vedomost } from '../core/gradesheet';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
@@ -1558,6 +1559,17 @@ export class Editor {
   private showGrade(on: boolean): void {
     this.grd.on = on && !!this.grd.res;
     if (this.grd.on) { const c = gradeCells(this.grd.res!); this.scene.setGroundMap(c.pts, c.cols, c.cell); } else this.scene.setGroundMap(null);
+  }
+  /** 01.12: varaqlar uchun vertikal reja natijasi. Hali hisoblanmagan boʻlsa — shu yerda bir marta hisoblanadi (relyef va uchastka boʻlsa);
+   *  loyiha keyin oʻzgargan boʻlsa — eski natija «qayta hisoblang» belgisi bilan (har chizishda qayta hisoblanmaydi) */
+  private gradeSheet(): SheetCtx['grade'] {
+    const doc = this.store.doc;
+    if (!doc.site) return { err: 'Vertikal reja: avval uchastka chegarasini chizing (1-qadam)' };
+    if (!this.grd.res) {
+      const t = this.gradeTerrain(); if (!t) return { err: 'Relyef yuklanmagan — 1-qadamda atrofni yuklang (relyef qatlami bilan)' };
+      try { this.grd.res = gradeProject(doc, t); this.grd.doc = doc; } catch { this.grd.res = null; }
+    }
+    return this.grd.res ? sheetGrade(this.grd.res, this.grd.doc !== doc) : null;
   }
   private muhandisPanel(body: HTMLElement): void {
     const doc = this.store.doc, G = this.grd, uz = this.normSet() === 'UZ';
@@ -5311,8 +5323,10 @@ export class Editor {
   /** Tahlil varagʻi uchun atrof: atrof yuklanmagan boʻlsa ham tahlil chiziladi */
   private sheetCtxFor(kind: string): SheetCtx | null {
     const GM = kind === 'issiq' || kind === 'hand' || kind === 'twi';
-    const c = this.sheetCtx(); if (kind !== 'xizmat' && kind !== 'ijtimoiy' && kind !== 'insol' && kind !== 'shamol' && !GM) return c;
+    const GV = kind === 'vertikal' || kind === 'kartogramma';
+    const c = this.sheetCtx(); if (kind !== 'xizmat' && kind !== 'ijtimoiy' && kind !== 'insol' && kind !== 'shamol' && !GM && !GV) return c;
     const base = c ?? { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [] };
+    if (GV) return { ...base, grade: this.gradeSheet() };
     if (GM) return { ...base, gmap: this.gmapSheet(kind as 'issiq' | 'hand' | 'twi') };
     if (kind === 'insol') return { ...base, insol: this.insolSheet() };
     if (kind === 'shamol') return { ...base, wind: this.windSheet() };
@@ -5432,6 +5446,12 @@ export class Editor {
         const r = sheetSvg(this.store.doc, c, { ...SHEET_DEFAULT, kind: 'relyef', gstyle: this.chGs, show: { ...SHEET_DEFAULT.show, ...off } }, new Date(), false, tr);
         const m = mapOnly(r.svg, r.scale); return m ? { ...m, legend: r.legend } : null;
       } },
+      // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
+      ...(['vertikal', 'kartogramma'] as const).map((kd): PlanSrc => ({ id: `p:plan:${kd}`, name: kd === 'vertikal' ? 'Relyefni tashkil etish rejasi' : 'Yer massalari kartogrammasi', on: true, get: () => {
+        const c = this.sheetCtxFor(kd); if (!c?.grade || 'err' in c.grade) return null;
+        const r = sheetSvg(this.store.doc, c, { ...SHEET_DEFAULT, kind: kd, gstyle: this.chGs, show: { ...SHEET_DEFAULT.show, ...off } }, new Date(), false, tr);
+        const m = mapOnly(r.svg, r.scale); return m ? { ...m, legend: r.legend } : null;
+      }, ...(kd === 'kartogramma' ? { table: { id: 'p:yermassa', name: 'Yer massalari hajmi', title: tr('Yer massalari hajmi, m³'), rows: () => { const gs = this.gradeSheet(); return gs && 'grid' in gs ? [[tr('Yer massalari hajmi, m³'), tr('toʻkish'), tr('qazish')], ...vedomost(gs, tr).rows] : null; }, free: true } } : {}) })),
       // 04.11: tahlil — shamol (guli va oqim)
       { id: 'p:plan:shamol', name: 'Shamol', on: true, get: () => {
         const r = sheetSvg(this.store.doc, this.sheetCtxFor('shamol'), { ...SHEET_DEFAULT, kind: 'shamol', gstyle: this.chGs, show: { ...SHEET_DEFAULT.show, ...off } }, new Date(), false, tr);
@@ -5554,7 +5574,7 @@ export class Editor {
 
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),

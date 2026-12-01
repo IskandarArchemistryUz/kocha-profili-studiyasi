@@ -48,6 +48,8 @@ export interface SheetsHost {
   runAptInsol?: () => Promise<ShxInsolAt | null>;
   /** 04.11: shamol guli va oxirgi oqim xaritasi (6-qadam) */
   wind?: () => SheetCtx['wind'];
+  /** 01.12: vertikal rejalashtirish natijasi (10-qadam) — «Relyefni tashkil etish rejasi» va «Yer massalari kartogrammasi» */
+  grade?: () => SheetCtx['grade'];
   /** 06.11: yer sathi xaritalari (yuza qizishi, HAND, TWI) — Qatlamlar paneli bilan bir xil hisob */
   gmap?: (k: 'issiq' | 'hand' | 'twi') => SheetCtx['gmap'];
   /** 12.11: daraxtlar inventarizatsiyasini hujjatga yozish (yangi hujjatni qaytaradi) */
@@ -116,6 +118,7 @@ function defaultSheets(doc: Project): SheetDoc[] {
     mk({ kind: 'yongin', scale: 0 }),   // 12.11: yongʻin marshrutlari (5-band)   // 02.11: tahlil 4 — transport sxemasi
     mk({ kind: 'daraxt', scale: 0 }),   // 12.11: daraxtlar xaritasi (eski navbat, 7-band)
     mk({ kind: 'relyef', scale: 0 }),   // 04.11: tahlil — relyef
+    mk({ kind: 'vertikal', scale: 0 }), mk({ kind: 'kartogramma', scale: 0 }),   // 01.12: vertikal rejalashtirish (10-qadam); SET_V oshirilmadi — mavjud albomlarga «Namuna» dan qoʻshiladi
     mk({ kind: 'navbat', scale: 0 }),   // 04.11: tahlil — qurilish navbati
     mk({ kind: 'shamol', scale: 0 }),   // 04.11: tahlil — shamol guli va oqim
     mk({ kind: 'issiq', scale: 0 }), mk({ kind: 'hand', scale: 0 }), mk({ kind: 'twi', scale: 0 }),   // 06.11: tahlil — yer sathi xaritalari
@@ -234,10 +237,13 @@ export function openGraphics(host: SheetsHost): void {
   // (avval roʻyxat har bosishda barcha varaqlarni toʻliq qayta chizardi — masshtab va ogohlantirish belgisi uchun)
   let svcData: SheetSvc[] | undefined;
   const svcs = (): SheetSvc[] => (svcData ??= host.svc?.() ?? []);
+  let gradeData: SheetCtx['grade'] | undefined;   // 01.12: bir marta olinadi (hisob ≈ 1 s gacha)
   const ctxOf = (o: SheetOpts): SheetCtx | null => {
     const GM = o.kind === 'issiq' || o.kind === 'hand' || o.kind === 'twi';
-    if (o.kind !== 'xizmat' && o.kind !== 'ijtimoiy' && o.kind !== 'insol' && o.kind !== 'shamol' && !GM) return host.ctx;
+    const GV = o.kind === 'vertikal' || o.kind === 'kartogramma';
+    if (o.kind !== 'xizmat' && o.kind !== 'ijtimoiy' && o.kind !== 'insol' && o.kind !== 'shamol' && !GM && !GV) return host.ctx;
     const base = host.ctx ?? { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [] };
+    if (GV) return { ...base, grade: (gradeData === undefined ? (gradeData = host.grade?.() ?? null) : gradeData) };
     if (GM) return { ...base, gmap: host.gmap?.(o.kind as 'issiq' | 'hand' | 'twi') ?? null };
     return o.kind === 'insol' ? { ...base, insol: host.insol?.() ?? null } : o.kind === 'shamol' ? { ...base, wind: host.wind?.() ?? null } : { ...base, svc: svcs() };
   };
