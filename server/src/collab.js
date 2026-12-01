@@ -10,7 +10,7 @@ import { ProjectError } from './projects.js';
 
 export const ROLES = Object.freeze(['comment', 'edit']);
 export const STATUSES = Object.freeze(['todo', 'doing', 'review', 'done']);
-export const COLLAB_LIMITS = Object.freeze({ members: 20, comments: 2000, body: 2000, note: 300, units: 500 });
+export const COLLAB_LIMITS = Object.freeze({ members: 20, comments: 2000, body: 2000, note: 300, units: 500, invitesPerDay: 20 });
 
 const ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const SK_RE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -50,7 +50,7 @@ export function cleanAnchor(v) {
   return Object.keys(o).length ? o : null;
 }
 
-export function registerCollab(app, { db, requireUser, limited, now = () => new Date() }) {
+export function registerCollab(app, { db, requireUser, limited, invite = null, appUrl = 'https://archemistry.uz/app/', now = () => new Date() }) {
   const P = () => app.projects;
   const guard = (fn, { anon = false } = {}) => async (req, reply) => {
     try {
@@ -125,18 +125,27 @@ export function registerCollab(app, { db, requireUser, limited, now = () => new 
   app.post('/projects/:id/share', guard(async (u, req) => { const id = idOf(req); await own(u, id); await ensureShare(u, id); return shareState(u, id); }));
 
   app.post('/projects/:id/share/members', guard(async (u, req) => {
-    const id = idOf(req); await own(u, id);
+    const id = idOf(req); const p = await own(u, id);
     if (limited(`share:${u.id}`, 30)) throw new ProjectError(429, 'rate', 'juda koʻp soʻrov');
     const email = cleanEmail(req.body?.email), role = String(req.body?.role ?? 'comment');
     if (!email) throw bad('bad_email', 'pochta manzili notoʻgʻri');
     if (!ROLES.includes(role)) throw bad('bad_role', 'rol notoʻgʻri');
     if (email === emailOf(u)) throw bad('bad_email', 'bu sizning oʻz manzilingiz');
     const ms = await members(u.id, id);
-    if (!ms.some((m) => m.email === email) && ms.length >= COLLAB_LIMITS.members) throw new ProjectError(403, 'max_members', `jamoa chegarasi: ${COLLAB_LIMITS.members} kishi`);
+    const fresh = !ms.some((m) => m.email === email);
+    if (fresh && ms.length >= COLLAB_LIMITS.members) throw new ProjectError(403, 'max_members', `jamoa chegarasi: ${COLLAB_LIMITS.members} kishi`);
     await ensureShare(u, id);
     await db.query(`INSERT INTO project_members (owner_id, id, email, role, created_at) VALUES ($1,$2,$3,$4,$5)
                     ON CONFLICT (owner_id, id, email) DO UPDATE SET role = EXCLUDED.role`, [u.id, id, email, role, now()]);
-    return shareState(u, id);
+    /* taklif xati — faqat yangi aʼzoga, bir marta; rol oʻzgarsa yoki xat ketmasa ham aʼzolik saqlanadi.
+       invited: true — ketdi; false — ketmadi (pochta oʻchiq, kunlik chegara yoki xato) */
+    let invited = false;
+    if (fresh && invite && emailOf(u) && req.body?.notify !== false && !limited(`inv:${u.id}`, COLLAB_LIMITS.invitesPerDay, 864e5)) {
+      const lang = ['uz', 'en', 'ru'].includes(req.body?.lang) ? req.body.lang : (['uz', 'en', 'ru'].includes(u.lang) ? u.lang : 'uz');
+      try { await invite({ to: email, from: emailOf(u), name: p.name, role, url: appUrl, lang }); invited = true; }
+      catch (e) { req.log.error({ err: e }, 'taklif xati'); }
+    }
+    return { ...(await shareState(u, id)), invited };
   }));
 
   app.delete('/projects/:id/share/members', guard(async (u, req) => {

@@ -35,10 +35,11 @@ export const COOKIE = 'ks_sess';
  * @param {{arcgis?: string|null}} [o.mapKeys]  brauzerga beriladigan ochiq xarita kalitlari (ARCGIS_API_KEY)
  * @param {object|null} [o.agent] agent «Maslahatchi» sozlamasi (agent.js: apiKey, services, …); null — agent oʻchiq
  * @param {object|null} [o.render] render navbati (render/routes.js: fal, r2, hookUrl, dailyUsd, notify …); null — «Render vaqtincha ishlamayapti»
+ * @param {((o:object)=>Promise<void>)|null} [o.invite] jamoaga taklif xati yuboruvchi (mailer.js: makeInviter); null — xat yuborilmaydi
  * @param {number} [o.signupBonus] yangi hisobga bir martalik sovgʻa tanga (ledger reason 'signup'); 0 — yoʻq
  * @param {string[]} [o.owners]   egasi pochtalari (OWNER_EMAILS): /me da owner: true — ilova suv belgisisiz ishlaydi
  */
-export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, projects = null, signupBonus = 0, geoip = null, now, logger = false }) {
+export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, projects = null, invite = null, signupBonus = 0, geoip = null, now, logger = false }) {
   const app = Fastify({ logger, trustProxy: true, bodyLimit: 64 * 1024 });
   const auth = makeAuth({ db, pepper, send, now });
   const wallet = makeWallet({ db, secret, now });
@@ -301,7 +302,7 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
 
   /* ---------- Loyihalar bulutda (14.11): hujjat R2 da; R2 boʻlmasa /projects/* → 503 ---------- */
   registerProjects(app, { db, requireUser, isOwner, limited, cfg: projects, now: now ?? (() => new Date()) });
-  registerCollab(app, { db, requireUser, limited, now: now ?? (() => new Date()) });
+  registerCollab(app, { db, requireUser, limited, invite, appUrl: returnUrl, now: now ?? (() => new Date()) });
 
   app.decorate('wallet', wallet);
   app.decorate('auth', auth);

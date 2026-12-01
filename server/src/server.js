@@ -5,7 +5,7 @@ import pg from 'pg';
 import { fromPool, migrate } from './db.js';
 import { pruneEvents } from './events.js';
 import { buildApp } from './app.js';
-import { makeSender } from './mailer.js';
+import { makeSender, makeInviter } from './mailer.js';
 import { makeGoogleVerifier } from './google.js';
 import { makeCache } from './data/cache.js';
 import { makeEra5 } from './data/era5.js';
@@ -47,6 +47,7 @@ const app = await buildApp({
   pepper: need('OTP_PEPPER'),
   secret: need('TICKET_SECRET'),
   send: makeSender(env.OTP_SENDER || 'log'),
+  invite: makeInviter(env.OTP_SENDER || 'log'),
   geoip,
   signupBonus: env.SIGNUP_BONUS !== undefined ? Math.max(0, parseInt(env.SIGNUP_BONUS, 10) || 0) : SIGNUP_BONUS,
   googleClientId: env.GOOGLE_CLIENT_ID || null,
