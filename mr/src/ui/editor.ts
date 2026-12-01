@@ -22,6 +22,7 @@ import { otishTo, otishRun, type OtId } from './otish';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
 import { shareDialog } from './shareui';
+import { teamPanel, type TeamPanel } from './teamui';
 import { Compute, type Computed } from '../workers/compute';
 import { paintLegend, type LegendItem } from '../core/axopaint';
 import { resolveAxo, type AxoEdit, type AxoPick } from '../core/axoedit';
@@ -315,6 +316,25 @@ export class Editor {
     } catch (e) { toast((e as Error).message); }
     finally { this.conflictOpen = false; }
   }
+  private teamBtn(): HTMLElement {
+    const b = this.popBtn('teamPop', tr('Jamoa'), () => h('div', { class: 'col menu-col' },
+      h('button', { class: 'mi', id: 'shareBtn', onclick: () => { this.closePop(); void this.openShare(); } }, h('b', {}, tr('Ulashish'))),
+      h('button', { class: 'mi', id: 'teamBtn', onclick: () => { this.closePop(); this.openTeam(); } }, h('b', {}, tr('Izohlar va dahalar')))));
+    b.classList.add('ib', 'sm'); b.classList.remove('btn');
+    b.replaceChildren(svgIcon('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.4c2.1.7 3.5 2.7 3.5 5.6"/>')); b.setAttribute('aria-label', tr('Jamoa'));
+    return b;
+  }
+  private team: TeamPanel | null = null;
+  /** «Jamoa» paneli (izohlar, dahalar): ochiq boʻlsa — yopadi */
+  private openTeam(): void {
+    this.team ??= teamPanel({
+      doc: () => this.store.doc, scene: this.el.scene, step: () => STEPS.indexOf(this.step) + 1,
+      pick: (x, y) => this.scene.pick(x, y),
+      toScreen: (x, y) => this.scene.toScreen(x, y, this.scene.H(x, y)),
+      openShare: () => void this.openShare(),
+    });
+    if (this.team.isOpen) this.team.close(); else this.team.open();
+  }
   /** «Ulashish» oynasi; loyiha shu yerda bulutga koʻchirilsa — sinxron qayta ulanadi; aʼzo chiqib ketsa — loyihalar sahifasiga */
   private async openShare(): Promise<void> {
     await this.saver.flush();
@@ -331,7 +351,7 @@ export class Editor {
     } catch { /* internet yoʻq — keyinroq sinxron */ }
   }
 
-  dispose(): void { clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
+  dispose(): void { this.team?.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
     { const c = this.cloud; void c.flush().catch(() => {}).finally(() => c.dispose()); } this.off.forEach(f => f()); this.ul.dispose(); this.scene.dispose(); }
 
   /* ---------- qobiq ---------- */
@@ -358,8 +378,9 @@ export class Editor {
       h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab portali' }, logoSvg(18), 'Archemistry Lab'),
       this.svcBtn(),
       name, save,
-      // 01.12 (jamoa ishi): ulashish — pochta orqali taklif, koʻrish havolasi (ui/shareui.ts); faqat belgi — yuqori panel tor
-      ib('shareBtn', tr('Ulashish'), '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.4c2.1.7 3.5 2.7 3.5 5.6"/>', () => void this.openShare(), 'ib sm'),
+      // 01.12 (jamoa ishi): bitta belgi — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts).
+      // Ikkita alohida tugma yuqori panelga sigʻmaydi (kk · 1600 px); ≤ 1180 px da bu belgi ham yashirinadi — «Sozlamalar» menyusida.
+      this.teamBtn(),
       h('span', { class: 'spacer' }),
       seg, liteSeg,
       this.popBtn('camPop', tr('Kamera'), () => this.camPop()),
@@ -497,7 +518,8 @@ export class Editor {
       h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Til')), lang),
       h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tungi rejim')), theme),
       // 01.12: tor ekranda (≤ 1180 px) yuqori paneldagi «Ulashish» belgisi sigʻmaydi — shu menyuda (style.css)
-      h('button', { class: 'mi', id: 'shareMenu', onclick: () => { this.closePop(); void this.openShare(); } }, h('b', {}, tr('Ulashish')))));
+      h('button', { class: 'mi', id: 'shareMenu', onclick: () => { this.closePop(); void this.openShare(); } }, h('b', {}, tr('Ulashish'))),
+      h('button', { class: 'mi', id: 'teamMenu', onclick: () => { this.closePop(); this.openTeam(); } }, h('b', {}, tr('Izohlar va dahalar')))));
     b.classList.add('ib', 'sm'); b.classList.remove('btn'); b.replaceChildren(svgIcon(ICON.gear)); b.setAttribute('aria-label', tr('Sozlamalar'));
     return b;
   }
