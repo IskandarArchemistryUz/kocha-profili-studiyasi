@@ -142,7 +142,8 @@ export function registerCollab(app, { db, requireUser, limited, invite = null, a
     let invited = false;
     if (fresh && invite && emailOf(u) && req.body?.notify !== false && !limited(`inv:${u.id}`, COLLAB_LIMITS.invitesPerDay, 864e5)) {
       const lang = ['uz', 'en', 'ru'].includes(req.body?.lang) ? req.body.lang : (['uz', 'en', 'ru'].includes(u.lang) ? u.lang : 'uz');
-      try { await invite({ to: email, from: emailOf(u), name: p.name, role, url: appUrl, lang }); invited = true; }
+      const { sk } = await shareState(u, id);
+      try { await invite({ to: email, from: emailOf(u), name: p.name, role, url: `${appUrl}#/s/${sk}`, lang }); invited = true; }
       catch (e) { req.log.error({ err: e }, 'taklif xati'); }
     }
     return { ...(await shareState(u, id)), invited };

@@ -325,7 +325,7 @@ describe('jamoa — taklif xati', () => {
     const add = (b) => req('POST', `/projects/${ID}/share/members`, b, ali);
     const r = (await add({ email: 'Vali@Mail.uz', role: 'edit', lang: 'ru' })).json();
     expect(r.invited).toBe(true);
-    expect(mails).toEqual([{ to: 'vali@mail.uz', from: 'ali@mail.uz', name: 'Yunusobod 14', role: 'edit', url: 'https://archemistry.uz/app/', lang: 'ru' }]);
+    expect(mails).toEqual([{ to: 'vali@mail.uz', from: 'ali@mail.uz', name: 'Yunusobod 14', role: 'edit', url: `https://archemistry.uz/app/#/s/${r.sk}`, lang: 'ru' }]);   // havola — toʻgʻri shu loyihaga
     expect((await add({ email: 'vali@mail.uz', role: 'comment' })).json().invited).toBe(false);
     expect((await add({ email: 'sami@mail.uz', role: 'comment', notify: false })).json().invited).toBe(false);
     expect(mails).toHaveLength(1);
