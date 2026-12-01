@@ -333,6 +333,13 @@ test('C: joy pasporti hisoboti — SVG (qatlamli), PDF va Chizmadonga', async ({
   const dp = page.waitForEvent('download', { timeout: 60_000 });
   await joyRep(page, 'repPdf');
   expect((await dp).suggestedFilename()).toMatch(/\.pdf$/);
+  // 01.12: PDF matni DejaVu Sans da chiziladi — brauzer ham enini shu shriftda oʻlchashi kerak (aks holda oʻngga tekislangan yozuvlar siljiydi).
+  // Kutilgan en — shrift faylining oʻz oʻlchamlaridan (hmtx, 100 px): oddiy 2087, qalin 2334 (kerning uchun ±1,5 %)
+  const tw = await page.evaluate(() => { const c = document.createElement('canvas').getContext('2d')!, w = (f: string) => { c.font = f; return c.measureText('Archemistry Lab · Joyshunos 0123456789').width; };
+    return { dj: w('100px DejaVuSans'), bold: w('bold 100px DejaVuSans'), n: [...document.fonts].filter(f => f.family.replace(/["']/g, '') === 'DejaVuSans' && f.status === 'loaded').length }; });
+  expect(tw.n).toBe(2);
+  expect(Math.abs(tw.dj - 2087.2)).toBeLessThan(32);
+  expect(Math.abs(tw.bold - 2333.5)).toBeLessThan(35);
   // Chizmadonga
   await joyRep(page, 'repChz');
   await expect(page).toHaveURL(/#\/p\/[\w-]+\/chizmadon$/, { timeout: 30_000 });
