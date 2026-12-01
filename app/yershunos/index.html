@@ -787,7 +787,7 @@ const uzIq=k=>'htqxr'.includes(k);
 const uzN=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,T.th), uzF=(x,d)=>x.toFixed(d).replace('.',T.dec);
 function uzExpr(){const m=UZM[uzK], e=['step',['coalesce',['get',uzK],-99],m.c[0]]; m.b.forEach((b,i)=>e.push(b,m.c[i+1])); return e;}
 function uzLoad(){ if(UZ) return Promise.resolve(UZ);
-  return fetch('uzb_birliklar.geojson').then(r=>r.json()).then(j=>{UZ=j;
+  return fetch('uzb_birliklar.geojson?v=20261201b').then(r=>r.json()).then(j=>{UZ=j;
     uzClim();
     j.features.forEach(f=>{let a=180,b=90,c=-180,d=-90; (function w(q){if(typeof q[0]==='number'){a=Math.min(a,q[0]);c=Math.max(c,q[0]);b=Math.min(b,q[1]);d=Math.max(d,q[1]);}else q.forEach(w);})(f.geometry.coordinates); f.bb=[[a,b],[c,d]];});
     map.addSource('uz',{type:'geojson',data:j});
@@ -1455,7 +1455,7 @@ addEventListener('resize',()=>{const w=document.getElementById('hb'), h=document
 window.uzHisobot=uzHisobot;
 </script>
 <script src="aloqa.js?v=20261130"></script>
-<script src="mahalla.js?v=20261201"></script>
+<script src="mahalla.js?v=20261201b"></script>
 <script src="kiritma.js?v=20261201"></script>
 </body>
 </html>
