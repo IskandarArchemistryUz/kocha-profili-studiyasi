@@ -30,15 +30,16 @@ for (const lang of ['uz', 'ru'] as const) {
     await page.goto(`http://127.0.0.1:${PORT}/app/yershunos/`);
     await expect(page.locator('#uzd .big')).toBeVisible({ timeout: 60_000 });
 
+    await page.evaluate(() => (window as any).YSA.tayyor);
     // model: hamma birlik tizimda, sikl yoʻq, markaz — shahar, Toshkent tumanlari Toshkent tizimida
     const m = await page.evaluate(() => {
       const r = (window as any).YSA.hisob(), U = r.U, names = Object.keys(U);
       return { units: names.length, total: (window as any).YSA._.uz().features.length, systems: r.L.length,
         headsCity: r.L.every((s: any) => s.h.sh), chainsOk: r.N.every((a: any) => a.z.length < 20 && a.z[a.z.length - 1] === a.h),
         tk: names.filter(n => (window as any).YSA._.uz().features.find((f: any) => f.properties.n === n).properties.v === 'Toshkent shahri').every(n => U[n].h.n === 'Toshkent shahri'),
-        baxmal: U['Baxmal tumani'].h.n };
+        baxmal: U['Baxmal tumani'].h.n, vaqt: r.vaqt };
     });
-    expect(m.units).toBe(m.total); expect(m.headsCity).toBe(true); expect(m.chainsOk).toBe(true); expect(m.tk).toBe(true);
+    expect(m.vaqt).toBe(true); expect(m.units).toBe(m.total); expect(m.headsCity).toBe(true); expect(m.chainsOk).toBe(true); expect(m.tk).toBe(true);
     expect(m.systems).toBeGreaterThanOrEqual(8); expect(m.systems).toBeLessThanOrEqual(25);
 
     // qatlam faqat shu koʻrsatkichda
@@ -55,6 +56,8 @@ for (const lang of ['uz', 'ru'] as const) {
     // tuman kartasi
     await page.evaluate(() => (window as any).uzPick('Baxmal tumani', false));
     await expect(page.locator('#uzd')).toContainText(lang === 'uz' ? 'Shahar tizimi (taxminiy)' : 'Городская система (ориентировочно)');
+    await expect(page.locator('#uzd')).toContainText(lang === 'uz' ? "daq (yo'l bo'yicha)" : 'мин по дороге');
+    await expect(page.locator('#uzi')).toContainText('OpenStreetMap');
     await page.evaluate(() => (window as any).uzPick('Chilonzor tumani', false));
     await expect(page.locator('#uzd')).toContainText(lang === 'uz' ? 'Toshkent tizimi markazida' : 'в центре Ташкентской системы');
     // boshqa koʻrsatkich — qatlam yashirinadi, rang qaytadi

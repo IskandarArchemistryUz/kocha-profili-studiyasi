@@ -1,4 +1,7 @@
-/* Yershunos — shahar tizimlari va aloqalar (27.11.2026). TAXMINIY MODEL, oʻlchangan oqim emas.
+/* Yershunos — shahar tizimlari va aloqalar (27.11.2026; 30.11 — yoʻl boʻyicha vaqt). TAXMINIY MODEL, oʻlchangan oqim emas.
+   30.11: masofa oʻrniga OSM yoʻl tarmogʻi boʻyicha qatnov vaqti (aloqa_vaqt.json, daqiqa; hisob — tools/yershunos/aloqa/yol.py).
+   Vaqt bilan chegaralar: shahar → kattaroq shaharga 35 daq gacha (har qanday), 90 daq gacha (×2), 120 daq gacha (×10); tuman → 100 daq ichidagi shaharlar.
+   Fayl yuklanmasa — eski usul (toʻgʻri chiziq, km).
    Usul: gravitatsiya modeli (oqim ≈ aholi_i × aholi_j / masofa²) va «dominant oqim» qoidasi (Nystuen & Dacey 1961) —
    har birlik eng kuchli tortadigan shaharga bogʻlanadi; zanjir oxiridagi shahar — tizim markazi.
    - Tuman: 120 km ichidagi shaharlardan eng kuchli tortuvchisiga (ichida shahar boʻlmasa — eng yaqiniga).
@@ -30,6 +33,14 @@
     "Tizimlararo: {0} · {1} km": ['Between systems: {0} · {1} km', 'Между системами: {0} · {1} км'],
     "Toshkent shahri tumani — Toshkent tizimi markazida.": ['A district of Tashkent city — at the centre of the Tashkent system.', 'Район города Ташкента — в центре Ташкентской системы.'],
     "Shahar tizimlari, taxminiy": ['Urban systems, approximate', 'Городские системы, ориентировочно'],
+    "Har tuman eng kuchli tortadigan shaharga bog'langan: oqim ≈ aholi × aholi / vaqt² (dominant oqim usuli), vaqt — OpenStreetMap yo'l tarmog'i bo'yicha avtomobilda, tirbandliksiz. Shahar kattaroq shaharga bo'ysunadi: 35 daqiqagacha — har qanday kattaroqqa, 90 daqiqagacha — kamida 2 barobar kattaga, 120 daqiqagacha — 10 barobar kattaga; aks holda o'zi tizim markazi. TAXMINIY: haqiqiy qatnov o'lchanmagan; jamoat transporti, chegara postlari va tirbandlik hisobga olinmagan.":
+      ['Each district is linked to the city that attracts it most: flow ≈ population × population / time² (dominant-flow method); time is by car over the OpenStreetMap road network, without congestion. A city is subordinate to a larger one within 35 minutes (any larger city), 90 minutes (at least twice as large) or 120 minutes (ten times as large); otherwise it heads its own system. APPROXIMATE: actual commuting is not measured; public transport, border posts and congestion are not taken into account.',
+       'Каждый район связан с городом, который притягивает его сильнее всего: поток ≈ население × население / время² (метод доминирующего потока); время — на автомобиле по дорожной сети OpenStreetMap, без пробок. Город подчиняется более крупному в пределах 35 минут (любому крупнее), 90 минут (не менее чем вдвое крупнее) или 120 минут (в 10 раз крупнее); иначе он сам центр системы. ОРИЕНТИРОВОЧНО: реальные поездки не измерены; общественный транспорт, пограничные посты и пробки не учтены.'],
+    "Eng kuchli bog'lanish: {0} · {1} daq (yo'l bo'yicha)": ['Strongest link: {0} · {1} min by road', 'Сильнейшая связь: {0} · {1} мин по дороге'],
+    "Tizimlararo: {0} · {1} daq": ['Between systems: {0} · {1} min', 'Между системами: {0} · {1} мин'],
+    "Markazgacha: {0} daq": ['To the centre: {0} min', 'До центра: {0} мин'],
+    "{0} daq": ['{0} min', '{0} мин'],
+    "Yo'l tarmog'i: OpenStreetMap, ODbL": ['Road network: OpenStreetMap, ODbL', 'Дорожная сеть: OpenStreetMap, ODbL'],
   };
   for (var k0 in I18) if (!(k0 in D)) D[k0] = I18[k0];
 
@@ -41,7 +52,14 @@
     return [X / (3 * A), Y / (3 * A)];
   }
   function km(a, b) { var la = (a[1] + b[1]) / 2 * Math.PI / 180; return Math.hypot((a[0] - b[0]) * 111.32 * Math.cos(la), (a[1] - b[1]) * 110.57); }
-  var VAQT = null; // 2-qadam: {from:{to:daqiqa}} — boʻlsa km oʻrniga ishlatiladi (hozircha yoʻq)
+  var VAQT = null, PT = null; // {nom:{nom:daqiqa}}, {nom:[lon,lat]} — aloqa_vaqt.json dan
+  var VY = fetch('aloqa_vaqt.json?v=20261130').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !j.n) return; VAQT = {}; PT = {};
+    j.n.forEach(function (a, i) { var m = VAQT[a] = {}; j.n.forEach(function (b, k) { m[b] = j.d[i][k]; }); PT[a] = j.pt[i]; });
+    R = null;
+    if (typeof map !== 'undefined' && map.getSource && map.getSource('al-l')) { LAY.forEach(function (l) { if (map.getLayer(l)) map.removeLayer(l); }); ['al-l', 'al-x', 'al-p'].forEach(function (x) { if (map.getSource(x)) map.removeSource(x); }); }
+    if (ON && typeof uzDraw === 'function') uzDraw();
+  }).catch(function () { /* fayl yoʻq — toʻgʻri chiziq */ });
 
   /** Hisob: UZ (197 birlik) → tugunlar, bogʻlanishlar, tizimlar */
   function hisob() {
@@ -50,15 +68,16 @@
     var N = [], tk = [], by = {};
     UZ.features.forEach(function (f) { var p = f.properties; if (p.r26 == null) return; var c = cen(f.geometry); if (p.v === TK) tk.push([p, c]); else N.push({ n: p.n, P: p.r26, c: c, sh: /shahri/.test(p.n), u: [p.n] }); });
     if (tk.length) { var P = 0, x = 0, y = 0; tk.forEach(function (q) { P += q[0].r26; x += q[1][0] * q[0].r26; y += q[1][1] * q[0].r26; }); N.push({ n: TK, P: P, c: [x / P, y / P], sh: true, u: tk.map(function (q) { return q[0].n; }) }); }
-    N.forEach(function (a) { by[a.n] = a; });
+    N.forEach(function (a) { by[a.n] = a; if (PT && PT[a.n]) a.c = PT[a.n]; });
+    var V = !!VAQT, L1 = V ? 35 : 30, L2 = V ? 90 : 100, L3 = V ? 120 : 150, LT = V ? 100 : 120;
     var C = N.filter(function (a) { return a.sh; });
     var dist = function (a, b) { return VAQT && VAQT[a.n] && VAQT[a.n][b.n] != null ? VAQT[a.n][b.n] : km(a.c, b.c); };
     var F = function (a, b) { var d = Math.max(dist(a, b), 10); return a.P * b.P / (d * d); };
     N.forEach(function (a) {
       var tot = 0; N.forEach(function (b) { if (b !== a) tot += F(a, b); });
       var cand, best = null;
-      if (a.sh) cand = C.filter(function (b) { if (b === a || b.P <= a.P) return false; var d = dist(a, b); return d <= 30 || (d <= 100 && b.P >= 2 * a.P) || (d <= 150 && b.P >= 10 * a.P); });
-      else { cand = C.filter(function (b) { return dist(a, b) <= 120; }); if (!cand.length) cand = [C.reduce(function (m, b) { return !m || dist(a, b) < dist(a, m) ? b : m; }, null)]; }
+      if (a.sh) cand = C.filter(function (b) { if (b === a || b.P <= a.P) return false; var d = dist(a, b); return d <= L1 || (d <= L2 && b.P >= 2 * a.P) || (d <= L3 && b.P >= 10 * a.P); });
+      else { cand = C.filter(function (b) { return dist(a, b) <= LT; }); if (!cand.length) cand = [C.reduce(function (m, b) { return !m || dist(a, b) < dist(a, m) ? b : m; }, null)]; }
       cand.forEach(function (b) { var f = F(a, b); if (!best || f > best[0]) best = [f, b]; });
       a.t = best ? best[1] : null; a.d = best ? dist(a, best[1]) : null; a.ul = best && tot ? best[0] / tot * 100 : null;
       if (!a.t) { var up = C.filter(function (b) { return b !== a && b.P > a.P; }), h = null; up.forEach(function (b) { var f = F(a, b); if (!h || f > h[0]) h = [f, b]; }); a.x = h ? h[1] : null; a.xd = h ? dist(a, h[1]) : null; }
@@ -68,7 +87,7 @@
     var L = Object.keys(S).map(function (k) { return S[k]; }).sort(function (a, b) { return b.P - a.P; });
     L.forEach(function (s, i) { s.col = PAL[i % PAL.length]; s.i = i; });
     var U = {}; N.forEach(function (a) { a.u.forEach(function (n) { U[n] = a; }); });
-    R = { N: N, by: by, S: S, L: L, U: U };
+    R = { N: N, by: by, S: S, L: L, U: U, vaqt: V };
     return R;
   }
 
@@ -105,7 +124,7 @@
     var r = qatlamlar(); if (!r) return;
     map.setPaintProperty('uz-f', 'fill-color', rang());
     map.setPaintProperty('uz-f', 'fill-opacity', uzV ? ['case', ['==', ['get', 'v'], uzV], 0.62, 0.12] : 0.5);
-    document.getElementById('uzi').textContent = T("Har tuman eng kuchli tortadigan shaharga bog'langan: oqim ≈ aholi × aholi / masofa² (dominant oqim usuli). Shahar kattaroq shaharga bo'ysunadi: 30 km gacha — har qanday kattaroqqa, 100 km gacha — kamida 2 barobar kattaga, 150 km gacha — 10 barobar kattaga; aks holda o'zi tizim markazi. TAXMINIY: masofa hudud markazlari orasida to'g'ri chiziq, tog' va yo'llar hisobga olinmagan, haqiqiy qatnov o'lchanmagan.");
+    document.getElementById('uzi').textContent = r.vaqt ? T("Har tuman eng kuchli tortadigan shaharga bog'langan: oqim ≈ aholi × aholi / vaqt² (dominant oqim usuli), vaqt — OpenStreetMap yo'l tarmog'i bo'yicha avtomobilda, tirbandliksiz. Shahar kattaroq shaharga bo'ysunadi: 35 daqiqagacha — har qanday kattaroqqa, 90 daqiqagacha — kamida 2 barobar kattaga, 120 daqiqagacha — 10 barobar kattaga; aks holda o'zi tizim markazi. TAXMINIY: haqiqiy qatnov o'lchanmagan; jamoat transporti, chegara postlari va tirbandlik hisobga olinmagan.") + ' ' + T("Yo'l tarmog'i: OpenStreetMap, ODbL") : T("Har tuman eng kuchli tortadigan shaharga bog'langan: oqim ≈ aholi × aholi / masofa² (dominant oqim usuli). Shahar kattaroq shaharga bo'ysunadi: 30 km gacha — har qanday kattaroqqa, 100 km gacha — kamida 2 barobar kattaga, 150 km gacha — 10 barobar kattaga; aks holda o'zi tizim markazi. TAXMINIY: masofa hudud markazlari orasida to'g'ri chiziq, tog' va yo'llar hisobga olinmagan, haqiqiy qatnov o'lchanmagan.");
     var L = uzV ? r.L.filter(function (s) { return s.m.some(function (a) { return a.u.some(function (n) { var f = UZ.features.find(function (x) { return x.properties.n === n; }); return f && f.properties.v === uzV; }); }); }) : r.L;
     var el = document.getElementById('uzl');
     el.innerHTML = '<div class="k" style="margin-top:0">' + T('Shahar tizimlari · {0} ta', L.length) + '</div>' + L.map(function (s) {
@@ -116,7 +135,7 @@
       map.fitBounds([[a, bb], [c, d]], { padding: innerWidth > 900 ? { left: 460, right: 50, top: 100, bottom: 110 } : { left: 16, right: 16, top: 70, bottom: innerHeight * 0.45 }, duration: 1200 }); }; });
     document.getElementById('uzth').textContent = T('Tizimlararo aloqalar');
     var X = r.N.filter(function (a) { return !a.t && a.x; }).sort(function (a, b) { return b.P - a.P; }).slice(0, 8);
-    document.getElementById('uzt').innerHTML = X.map(function (a) { return '<button data-n="' + a.u[0].replace(/"/g, '&quot;') + '"' + (a.u.indexOf(uzSel) >= 0 ? ' class="on"' : '') + '>' + nom(a) + ' → ' + nom(a.x) + ' <span style="float:right;font-family:var(--mono)">' + uzN(a.xd) + ' km</span></button>'; }).join('');
+    document.getElementById('uzt').innerHTML = X.map(function (a) { return '<button data-n="' + a.u[0].replace(/"/g, '&quot;') + '"' + (a.u.indexOf(uzSel) >= 0 ? ' class="on"' : '') + '>' + nom(a) + ' → ' + nom(a.x) + ' <span style="float:right;font-family:var(--mono)">' + (r.vaqt ? T('{0} daq', uzN(a.xd)) : uzN(a.xd) + ' km') + '</span></button>'; }).join('');
     document.querySelectorAll('#uzt button').forEach(function (b) { b.onclick = function () { uzPick(b.dataset.n, true); }; });
   }
 
@@ -126,9 +145,10 @@
     var a = r.U[p.n], s = r.S[a.h.n], h = '<div class="k">' + T('Shahar tizimi (taxminiy)') + '</div><div class="uzx" style="margin-top:2px"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + s.col + ';margin-right:6px;vertical-align:-1px"></i>';
     if (a.n === TK) return h + T('<b>{0}</b> tizimi — markaz', nom(a)) + '<br>' + T('Toshkent shahri tumani — Toshkent tizimi markazida.') + '</div>';
     h += a.h === a ? T('<b>{0}</b> tizimi — markaz', nom(a)) : T('<b>{0}</b> tizimi', nom(a.h));
-    if (a.t) h += '<br>' + T("Eng kuchli bog'lanish: {0} · {1} km (to'g'ri chiziq)", nom(a.t), uzN(a.d));
+    if (a.t) h += '<br>' + (r.vaqt ? T("Eng kuchli bog'lanish: {0} · {1} daq (yo'l bo'yicha)", nom(a.t), uzN(a.d)) : T("Eng kuchli bog'lanish: {0} · {1} km (to'g'ri chiziq)", nom(a.t), uzN(a.d)));
+    if (r.vaqt && a.h !== a && a.h !== a.t && VAQT[a.n] && VAQT[a.n][a.h.n] != null) h += '<br>' + T('Markazgacha: {0} daq', uzN(VAQT[a.n][a.h.n]));
     if (a.z.length > 2) h += '<br>' + T('Zanjir: {0}', a.z.map(nom).join(' → '));
-    if (!a.t && a.x) h += '<br>' + T('Tizimlararo: {0} · {1} km', nom(a.x), uzN(a.xd));
+    if (!a.t && a.x) h += '<br>' + (r.vaqt ? T('Tizimlararo: {0} · {1} daq', nom(a.x), uzN(a.xd)) : T('Tizimlararo: {0} · {1} km', nom(a.x), uzN(a.xd)));
     return h + '</div>';
   }
 
@@ -145,7 +165,7 @@
     window.uzDraw = function () { d0.apply(this, arguments); var on = uzK === 'al' && typeof UZ !== 'undefined' && !!UZ; seg.querySelector('button').classList.toggle('on', uzK === 'al'); if (on) chiz(); korinsin(on && map.getLayoutProperty('uz-f', 'visibility') === 'visible'); };
     window.uzVis = function (on) { v0.apply(this, arguments); korinsin(!!on && uzK === 'al'); };
   }
-  window.YSA = { blok: blok, hisob: hisob, vaqt: function (m) { VAQT = m; R = null; },
+  window.YSA = { blok: blok, hisob: hisob, tayyor: VY, vaqt: function (m) { VAQT = m; R = null; },
     _: { uz: function () { return UZ; }, vis: function () { return map.getLayer('al-l') ? map.getLayoutProperty('al-l', 'visibility') : 'none'; } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bosh); else bosh();
 })();
