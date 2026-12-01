@@ -10,6 +10,7 @@ import { thumbData } from '../core/projthumb';
 import { tr, tf } from '../i18n';
 import { migrate, type Project } from '../core/doc';
 import { collectSvc, restoreSvc, svcHash } from './svcstate';
+import { getVia, setVia, canWrite, pathOf, type Via, type ViaRole } from './via';
 import { cacheGet, cachePut, cacheDel, getProject, putProject, getLayerData, putLayerData, exportJSON, FILE_KIND } from './db';
 
 export type ProjectType = 'master' | 'kochasoz' | 'joyshunos' | 'chizmadon' | 'render' | 'dizaynkod' | 'binokor' | 'bogshunos';
@@ -26,7 +27,7 @@ export class CloudError extends Error {
 let fetchImpl: typeof fetch = (...a) => fetch(...a);
 export function _setFetch(f: typeof fetch): void { fetchImpl = f; }
 
-async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let r: Response;
   try {
     r = await fetchImpl(apiBase() + path, { method, credentials: 'include', headers: body === undefined ? {} : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -55,7 +56,13 @@ export const dropLink = (id: string): Promise<void> => cacheDel(linkKey(id));
 /* ---------- soʻrovlar ---------- */
 export const list = (type: ProjectType = 'master', trash = false): Promise<{ items: CloudItem[]; usage: CloudUsage }> =>
   api(`/projects?type=${type}${trash ? '&trash=1' : ''}`);
-export const info = (id: string): Promise<{ project: CloudItem; version: number; url: string }> => api(`/projects/${encodeURIComponent(id)}`);
+/** tavsif + yuklab olish havolasi. Ulashilgan loyiha (via) — jamoa yoki havola manzili orqali; rol oʻzgargan boʻlsa yangilanadi */
+async function fetchInfo(id: string, via: Via | null, version?: number): Promise<{ project: CloudItem; version: number; url: string }> {
+  const r = await api<{ project: CloudItem; version?: number; url: string; role?: string; owner?: string | null }>(pathOf(id, via) + (version != null && !via ? `?version=${version}` : ''));
+  if (via?.sk && (r.role === 'edit' || r.role === 'comment') && (r.role !== via.role || (r.owner ?? null) !== (via.owner ?? null))) await setVia(id, { ...via, role: r.role as ViaRole, owner: r.owner ?? null });
+  return { project: r.project, version: r.version ?? r.project.version, url: r.url };
+}
+export const info = async (id: string): Promise<{ project: CloudItem; version: number; url: string }> => fetchInfo(id, await getVia(id));
 export const remove = (id: string): Promise<{ ok: boolean; purge_days: number }> => api(`/projects/${encodeURIComponent(id)}`, 'DELETE');
 
 /** roʻyxatda koʻrinadigan qisqa maʼlumot */
@@ -76,22 +83,25 @@ async function payload(doc: Project, svc: Record<string, string>): Promise<strin
  * Muvaffaqiyatda bogʻlanish yangilanadi.
  */
 export async function upload(doc: Project, base?: number, type: ProjectType = 'master'): Promise<CloudItem> {
+  const via = await getVia(doc.id);
+  if (!canWrite(via)) throw new CloudError('readonly', tr('Bu loyihada sizda faqat koʻrish huquqi bor'));
+  const at = pathOf(doc.id, via);
   const b = base ?? (await getLink(doc.id))?.version ?? 0;
   const svc = collectSvc(doc.id);
   const gz = await gzip(await payload(doc, svc));
-  const u = await api<{ key: string; put: { url: string; headers: Record<string, string> } }>(`/projects/${encodeURIComponent(doc.id)}/upload`, 'POST', { type, bytes: gz.byteLength, base_version: b });
+  const u = await api<{ key: string; put: { url: string; headers: Record<string, string> } }>(`${at}/upload`, 'POST', { type, bytes: gz.byteLength, base_version: b });
   let r: Response;
   try { r = await fetchImpl(u.put.url, { method: 'PUT', headers: u.put.headers, body: gz as BodyInit }); }
   catch { throw new CloudError('offline', tr('Internet yoʻq')); }
   if (!r.ok) throw new CloudError('storage', tf('Bulut ombori javob bermadi (${s})', { s: r.status }), r.status);
-  const c = await api<{ project: CloudItem }>(`/projects/${encodeURIComponent(doc.id)}/commit`, 'POST', { key: u.key, base_version: b, name: doc.name || 'Loyiha', type, meta: metaOf(doc) });
+  const c = await api<{ project: CloudItem }>(`${at}/commit`, 'POST', { key: u.key, base_version: b, name: doc.name || 'Loyiha', type, meta: metaOf(doc) });
   await setLink(doc.id, { version: c.project.version, at: c.project.updated, svc: svcHash(svc) });
   return c.project;
 }
 
 /** Bulutdan yuklab olib brauzerga yozish (id oʻzgarmaydi). version — eski nusxa. */
 export async function download(id: string, version?: number): Promise<Project> {
-  const g = await api<{ project: CloudItem; version: number; url: string }>(`/projects/${encodeURIComponent(id)}${version != null ? `?version=${version}` : ''}`);
+  const g = await fetchInfo(id, await getVia(id), version);
   let r: Response;
   try { r = await fetchImpl(g.url); } catch { throw new CloudError('offline', tr('Internet yoʻq')); }
   if (!r.ok) throw new CloudError('storage', tf('Bulut ombori javob bermadi (${s})', { s: r.status }), r.status);
@@ -114,8 +124,9 @@ export async function moveToCloud(id: string): Promise<CloudItem> {
 }
 
 /* ---------- avtomatik sinxron (muharrir ichida) ---------- */
-export type SyncState = 'local' | 'pending' | 'syncing' | 'cloud' | 'offline' | 'conflict' | 'error';
-export interface CloudSync { push(doc: Project): void; flush(): Promise<void>; dispose(): void; readonly state: SyncState; resolve(choice: 'mine' | 'theirs'): Promise<Project | null> }
+/** 'view' — ulashilgan loyiha, yozish huquqi yoʻq (izohchi yoki havola): bulutga hech narsa yuborilmaydi */
+export type SyncState = 'local' | 'pending' | 'syncing' | 'cloud' | 'offline' | 'conflict' | 'error' | 'view';
+export interface CloudSync { push(doc: Project): void; flush(): Promise<void>; dispose(): void; relink(): Promise<void>; readonly state: SyncState; resolve(choice: 'mine' | 'theirs'): Promise<Project | null> }
 
 /**
  * Bogʻlangan loyiha har oʻzgarganda `delay` ms jimlikdan keyin bulutga yuklanadi.
@@ -125,16 +136,25 @@ export interface CloudSync { push(doc: Project): void; flush(): Promise<void>; d
  */
 export function cloudSync(id: string, onState: (s: SyncState) => void, opts: { delay?: number; retryMs?: number; makeCopy?: (doc: Project) => Promise<void> } = {}): CloudSync {
   const delay = opts.delay ?? 4000, retryMs = opts.retryMs ?? 30_000;
-  let timer: ReturnType<typeof setTimeout> | null = null, last: Project | null = null, state: SyncState = 'local', linked = false, busy: Promise<void> | null = null, dead = false;
+  let timer: ReturnType<typeof setTimeout> | null = null, last: Project | null = null, state: SyncState = 'local', linked = false, ro = false, busy: Promise<void> | null = null, dead = false;
   const set = (s: SyncState) => { if (state !== s) { state = s; onState(s); } };
-  void getLink(id).then(l => { linked = !!l; if (dead) return; set(linked ? 'cloud' : 'local'); if (linked && last) { set('pending'); schedule(); } });
+  /** bogʻlanish va huquqni qayta oʻqiydi (ochilganda; «Ulashish» oynasida bulutga koʻchirilgandan keyin) */
+  const relink = async (): Promise<void> => {
+    const [l, v] = await Promise.all([getLink(id), getVia(id)]);
+    linked = !!l; ro = !canWrite(v); if (dead) return;
+    if (ro) { if (timer) { clearTimeout(timer); timer = null; } set('view'); return; }
+    if (state === 'conflict' || state === 'syncing') return;
+    set(linked ? 'cloud' : 'local'); if (linked && last) { set('pending'); schedule(); }
+  };
+  void relink();
   const run = async (): Promise<void> => {
-    timer = null; const d = last; if (!d || !linked || state === 'conflict') return;
+    timer = null; const d = last; if (!d || !linked || ro || state === 'conflict') return;
     set('syncing');
     try { await upload(d); if (last === d) set('cloud'); else schedule(); }
     catch (e) {
       const c = e instanceof CloudError ? e.code : 'error';
       if (c === 'conflict') set('conflict');
+      else if (c === 'readonly' || c === 'forbidden') { ro = true; set('view'); }   // rol izohchiga tushirilgan
       else if (c === 'offline' || c === 'storage') { set('offline'); if (!dead) timer = setTimeout(() => { busy = run(); }, retryMs); }
       else { console.error(e); set('error'); }
     }
@@ -142,9 +162,10 @@ export function cloudSync(id: string, onState: (s: SyncState) => void, opts: { d
   const schedule = () => { if (timer) clearTimeout(timer); timer = setTimeout(() => { busy = run(); }, delay); };
   return {
     get state() { return state; },
-    push(doc) { last = doc; if (!linked || state === 'conflict') return; set('pending'); schedule(); },
+    push(doc) { last = doc; if (!linked || ro || state === 'conflict') return; set('pending'); schedule(); },
     async flush() { if (timer) { clearTimeout(timer); timer = null; busy = run(); } await busy; },
     dispose() { dead = true; if (timer) clearTimeout(timer); },
+    relink,
     async resolve(choice) {
       if (choice === 'mine') {
         const srv = await info(id); const d = last ?? await getProject(id); if (!d) return null;

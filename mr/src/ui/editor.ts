@@ -21,6 +21,7 @@ import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
+import { shareDialog } from './shareui';
 import { Compute, type Computed } from '../workers/compute';
 import { paintLegend, type LegendItem } from '../core/axopaint';
 import { resolveAxo, type AxoEdit, type AxoPick } from '../core/axoedit';
@@ -314,6 +315,13 @@ export class Editor {
     } catch (e) { toast((e as Error).message); }
     finally { this.conflictOpen = false; }
   }
+  /** «Ulashish» oynasi; loyiha shu yerda bulutga koʻchirilsa — sinxron qayta ulanadi; aʼzo chiqib ketsa — loyihalar sahifasiga */
+  private async openShare(): Promise<void> {
+    await this.saver.flush();
+    const r = await shareDialog({ id: this.store.doc.id, name: this.store.doc.name }, () => { void this.cloud.relink().then(() => this.paintSave()); });
+    void this.cloud.relink().then(() => this.paintSave());
+    if (r === 'left') this.onExit();
+  }
   /** Ochilganda: bulutda yangiroq versiya boʻlsa — ochishni taklif qiladi */
   private async checkNewer(doc: Project): Promise<void> {
     try {
@@ -349,7 +357,10 @@ export class Editor {
       ib('back', tr('Loyihalar'), ICON.back, () => this.onExit(), 'ib sm'),
       h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab portali' }, logoSvg(18), 'Archemistry Lab'),
       this.svcBtn(),
-      name, save, h('span', { class: 'spacer' }),
+      name, save,
+      // 01.12 (jamoa ishi): ulashish — pochta orqali taklif, koʻrish havolasi (ui/shareui.ts); faqat belgi — yuqori panel tor
+      ib('shareBtn', tr('Ulashish'), '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.4c2.1.7 3.5 2.7 3.5 5.6"/>', () => void this.openShare(), 'ib sm'),
+      h('span', { class: 'spacer' }),
       seg, liteSeg,
       this.popBtn('camPop', tr('Kamera'), () => this.camPop()),
       // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda (Grafika, Chizmadon); id lar saqlangan
@@ -484,7 +495,9 @@ export class Editor {
   private prefBtn(lang: HTMLElement, theme: HTMLElement): HTMLElement {
     const b = this.popBtn('prefPop', tr('Sozlamalar'), () => h('div', { class: 'col menu-col' },
       h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Til')), lang),
-      h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tungi rejim')), theme)));
+      h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tungi rejim')), theme),
+      // 01.12: tor ekranda (≤ 1180 px) yuqori paneldagi «Ulashish» belgisi sigʻmaydi — shu menyuda (style.css)
+      h('button', { class: 'mi', id: 'shareMenu', onclick: () => { this.closePop(); void this.openShare(); } }, h('b', {}, tr('Ulashish')))));
     b.classList.add('ib', 'sm'); b.classList.remove('btn'); b.replaceChildren(svgIcon(ICON.gear)); b.setAttribute('aria-label', tr('Sozlamalar'));
     return b;
   }

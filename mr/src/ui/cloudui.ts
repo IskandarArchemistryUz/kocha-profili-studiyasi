@@ -46,6 +46,7 @@ export function askNewer(name: string): Promise<boolean> {
 export function saveText(local: 'saved' | 'pending' | 'error', cloud: SyncState): { s: 'saved' | 'pending' | 'error'; t: string } {
   if (local === 'error') return { s: 'error', t: tr('saqlanmadi!') };
   if (local === 'pending' || cloud === 'pending' || cloud === 'syncing') return { s: 'pending', t: tr('saqlanmoqda…') };
+  if (cloud === 'view') return { s: 'saved', t: tr('faqat koʻrish · oʻzgarishlar saqlanmaydi') };   // ulashilgan loyiha, yozish huquqi yoʻq
   if (cloud === 'cloud') return { s: 'saved', t: tr('saqlandi · bulutda') };
   if (cloud === 'offline') return { s: 'pending', t: tr('saqlandi · internet yoʻq, keyin yuklanadi') };
   if (cloud === 'conflict') return { s: 'error', t: tr('boshqa qurilmada oʻzgargan — bosing') };
