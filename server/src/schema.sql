@@ -299,3 +299,60 @@ CREATE TABLE IF NOT EXISTS project_uploads (
 
 -- sovgʻa xabarnomalari (16.11): ledger dagi sovgʻa yozuvlari (signup, promo) — shu id gacha koʻrilgan
 ALTER TABLE users ADD COLUMN IF NOT EXISTS notice_seen BIGINT NOT NULL DEFAULT 0;
+
+-- Jamoa ishi (01.12.2026): ulashish, izohlar, dahani biriktirish. Loyiha — (owner_id, id) = projects (user_id, id).
+-- sk — jamoa uchun loyiha kaliti (manzilda egasining id si koʻrinmasin); oʻzi hech narsaga ruxsat bermaydi.
+-- link_token — «havolasi bor har kim koʻradi» (faqat koʻrish); NULL — havola oʻchiq.
+CREATE TABLE IF NOT EXISTS project_share (
+  owner_id    BIGINT NOT NULL,
+  id          TEXT NOT NULL,
+  sk          TEXT NOT NULL UNIQUE,
+  link_token  TEXT UNIQUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (owner_id, id)
+);
+
+-- aʼzolar pochta boʻyicha (kichik harfda): odam hali roʻyxatdan oʻtmagan boʻlishi mumkin. role: comment | edit
+CREATE TABLE IF NOT EXISTS project_members (
+  owner_id    BIGINT NOT NULL,
+  id          TEXT NOT NULL,
+  email       TEXT NOT NULL,
+  role        TEXT NOT NULL CHECK (role IN ('comment', 'edit')),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (owner_id, id, email)
+);
+CREATE INDEX IF NOT EXISTS project_members_email ON project_members (email);
+
+-- izohlar: parent NULL — mavzu (rejadagi nuqta), aks holda javob. anchor: { x, y, unit, step }
+CREATE TABLE IF NOT EXISTS project_comments (
+  cid         BIGSERIAL PRIMARY KEY,
+  owner_id    BIGINT NOT NULL,
+  id          TEXT NOT NULL,
+  parent      BIGINT,
+  author_id   BIGINT NOT NULL,
+  author      TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  anchor      JSONB,
+  assignee    TEXT,
+  resolved_at TIMESTAMPTZ,
+  resolved_by TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  edited_at   TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS project_comments_proj ON project_comments (owner_id, id, cid);
+
+-- biriktirish: unit — daha kodi (D-1.2); status: todo | doing | review | done
+CREATE TABLE IF NOT EXISTS project_assign (
+  owner_id    BIGINT NOT NULL,
+  id          TEXT NOT NULL,
+  unit        TEXT NOT NULL,
+  email       TEXT,
+  status      TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'doing', 'review', 'done')),
+  note        TEXT,
+  updated_by  TEXT NOT NULL,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (owner_id, id, unit)
+);
+
+-- nusxani kim saqlagani (jamoadagi muharrir boʻlishi mumkin)
+ALTER TABLE project_versions ADD COLUMN IF NOT EXISTS by_user BIGINT;
