@@ -480,6 +480,24 @@
     if (ls('ys-kirgan') === '1') kim();
   }
 
-  window.YSK = { blok: blok, hisobot: hisobot, och: ochYop, _: { S: S, TOOLS: TOOLS, top: top, sonlarQosh: sonlarQosh, berilganmi: berilganmi, AI: AI } };
+  /** Umumiy bulut hujjati (boshqa Yershunos modullari uchun, masalan mahalla.js): Lab hisobi, tur `yershunos`.
+      ol(id) → {data, ver} (yoʻq boʻlsa data=null); yoz(id, data, ver, name, meta) → yangi ver (409 da xato code='conflict'). */
+  var DOCAPI = {
+    kim: function () { return S.me ? Promise.resolve(S.me) : kim(); },
+    ol: async function (id) {
+      var g; try { g = await call('/projects/' + id); } catch (e) { if (e.status === 404) return { data: null, ver: 0 }; throw e; }
+      if (g.project && g.project.deleted) return { data: null, ver: g.project.version || g.version || 0 };
+      var r = await fetch(g.url); if (!r.ok) throw new Error('storage');
+      return { data: JSON.parse(await gunz(await r.arrayBuffer())), ver: g.version };
+    },
+    yoz: async function (id, data, ver, name, meta) {
+      var buf = await gz(JSON.stringify(data));
+      var u = await call('/projects/' + id + '/upload', { type: TYPE, bytes: buf.byteLength, base_version: ver });
+      var r = await fetch(u.put.url, { method: 'PUT', headers: u.put.headers, body: buf }); if (!r.ok) throw new Error('storage');
+      var c = await call('/projects/' + id + '/commit', { key: u.key, base_version: ver, name: name, type: TYPE, meta: meta || {} });
+      return c.project.version;
+    },
+  };
+  window.YSK = { blok: blok, hisobot: hisobot, och: ochYop, doc: DOCAPI, _: { S: S, TOOLS: TOOLS, top: top, sonlarQosh: sonlarQosh, berilganmi: berilganmi, AI: AI } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', bosh); else bosh();
 })();

@@ -6,6 +6,7 @@ Manba: OpenStreetMap © mualliflari (ODbL), Geofabrik `uzbekistan-261129.osm.pbf
 |---|---|
 | `yol.py <pbf>` | Yoʻl grafi (motorway…residential, faqat Oʻzbekiston hududi, qoʻshni davlat orqali tranzit yoʻq) → 188 tugun (Toshkent shahri — bitta) orasidagi qatnov vaqti, daqiqa → `vaqt.json`. Tezliklar va nuqta tanlash — fayl boshida. ~100 s, ~3 GB RAM |
 | `tizim.py` | `vaqt.json` dan shahar tizimlarini chop etadi (sahifadagi `aloqa.js` bilan bir xil qoidalar) — tekshirish uchun |
+| `mahalla_geo.py <pbf> <uzb_birliklar.geojson> <chiqish>` | OSM mahalla chegaralari (admin_level=10) → `mr/public/yershunos/mahalla_osm.geojson` (419 ta, soddalashtirilgan ~15 m, birlik bilan) |
 | `mahalla_osm.py <pbf>` | OSM dagi tumandan kichik chegaralar (admin_level 8/9/10, place=neighbourhood/village/hamlet…) qaysi birlikka tushishi → `mahalla_osm.json` |
 
 Sahifaga: `vaqt.json` → `mr/public/yershunos/aloqa_vaqt.json` (butun daqiqa; `n` nomlar, `pt` nuqtalar, `d` matritsa).
