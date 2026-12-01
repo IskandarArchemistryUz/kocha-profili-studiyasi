@@ -15,6 +15,7 @@ import { makePrivate, parseBbox, PrivateError } from './private.js';
 import { registerAgent } from './agent.js';
 import { registerRender } from './render/routes.js';
 import { registerProjects } from './projects.js';
+import { registerCollab } from './collab.js';
 import { RENDER_COINS, AGENT_COINS, AGENT_FREE_PER_WEEK, ITEMS, TRIALS, TRIALS_PER_WEEK, GEN_FREE, VARIANT_FREE, PACKS, priceOf, projectCap, PriceError } from './prices.js';
 
 export const COOKIE = 'ks_sess';
@@ -300,6 +301,7 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
 
   /* ---------- Loyihalar bulutda (14.11): hujjat R2 da; R2 boʻlmasa /projects/* → 503 ---------- */
   registerProjects(app, { db, requireUser, isOwner, limited, cfg: projects, now: now ?? (() => new Date()) });
+  registerCollab(app, { db, requireUser, limited, now: now ?? (() => new Date()) });
 
   app.decorate('wallet', wallet);
   app.decorate('auth', auth);

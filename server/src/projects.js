@@ -99,19 +99,21 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
   }));
 
   /* ochish: tavsif + R2 dan yuklash havolasi; ?version=N — eski nusxa */
-  app.get('/projects/:id', guard(async (u, req) => {
-    const id = idOf(req);
+  /** u — loyiha egasi (hujjat kimning hisobida turgani); jamoa (collab.js) ham shu orqali ochadi */
+  async function openDoc(u, id, ver) {
+    if (!c) throw new ProjectError(503, 'projects_off', OFF_MSG);
     const p = await one(u, id);
     if (!p) throw new ProjectError(404, 'not_found', 'loyiha topilmadi');
     let key = p.r2_key, version = p.version;
-    if (req.query?.version != null) {
-      const v = Number(req.query.version);
+    if (ver != null) {
+      const v = Number(ver);
       const { rows } = await db.query(`SELECT version, r2_key FROM project_versions WHERE user_id = $1 AND id = $2 AND version = $3`, [u.id, id, v]);
       if (!rows[0]) throw new ProjectError(404, 'not_found', 'bu nusxa saqlanmagan');
       key = rows[0].r2_key; version = rows[0].version;
     }
     return { project: row(p), version, url: r2.presignGet(key, c.getTtl) };
-  }));
+  }
+  app.get('/projects/:id', guard(async (u, req) => openDoc(u, idOf(req), req.query?.version)));
 
   app.get('/projects/:id/versions', guard(async (u, req) => {
     const id = idOf(req);
@@ -121,10 +123,10 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
   }));
 
   /* 1) yuklash havolasi */
-  app.post('/projects/:id/upload', guard(async (u, req) => {
-    const id = idOf(req);
-    if (limited(`proj:${u.id}`, 60)) throw new ProjectError(429, 'rate', 'juda koʻp soʻrov');
-    const b = req.body ?? {};
+  /** u — loyiha egasi; actor — saqlayotgan odam (egasi yoki jamoadagi muharrir). create=false — faqat mavjud loyihaga. */
+  async function upload(u, id, b = {}, { actor = u, create = true } = {}) {
+    if (!c) throw new ProjectError(503, 'projects_off', OFF_MSG);
+    if (limited(`proj:${actor.id}`, 60)) throw new ProjectError(429, 'rate', 'juda koʻp soʻrov');
     const type = String(b.type ?? '');
     if (!PROJECT_TYPES.includes(type)) throw bad('bad_type', 'loyiha turi notoʻgʻri');
     const bytes = Number(b.bytes), base = Number(b.base_version ?? 0);
@@ -132,6 +134,7 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
     if (bytes > c.maxDocBytes) throw new ProjectError(413, 'too_big', `loyiha juda katta (≤ ${Math.round(c.maxDocBytes / 2 ** 20)} MB)`);
     if (!Number.isInteger(base) || base < 0) throw bad('bad_version', 'versiya notoʻgʻri');
     const p = await one(u, id);
+    if (!p && !create) throw new ProjectError(404, 'not_found', 'loyiha topilmadi');
     if (p?.deleted_at) throw new ProjectError(409, 'deleted', 'loyiha savatda — avval tiklang');
     if (p && p.type !== type) throw bad('bad_type', 'loyiha turini oʻzgartirib boʻlmaydi');
     if ((p?.version ?? 0) !== base) throw new ProjectError(409, 'conflict', 'loyiha boshqa qurilmada oʻzgargan', { extra: { version: p?.version ?? 0, updated: iso(p?.updated_at) } });
@@ -141,16 +144,17 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
     const key = `projects/${u.id}/${id}/${base + 1}-${randomUUID()}.json.gz`;
     await db.query(`INSERT INTO project_uploads (r2_key, user_id, id, base_version, bytes, created_at) VALUES ($1,$2,$3,$4,$5,$6)`, [key, u.id, id, base, bytes, now()]);
     return { key, put: r2.presignPut(key, { type: TYPE, bytes, expires: c.uploadTtl }), expires: c.uploadTtl };
-  }));
+  }
+  app.post('/projects/:id/upload', guard(async (u, req) => upload(u, idOf(req), req.body ?? {})));
 
   /* 3) tasdiqlash: R2 dagi faylni tekshirib, versiyani oshiradi */
-  app.post('/projects/:id/commit', guard(async (u, req) => {
-    const id = idOf(req);
-    const b = req.body ?? {};
+  /** rename=false — nom va meta oʻzgarmaydi (jamoadagi muharrir loyiha nomini oʻzgartira olmaydi) */
+  async function commit(u, id, b = {}, { actor = u, create = true, rename = true } = {}) {
+    if (!c) throw new ProjectError(503, 'projects_off', OFF_MSG);
     const key = String(b.key ?? ''), base = Number(b.base_version ?? -1), type = String(b.type ?? '');
-    const name = cleanName(b.name);
-    if (!name) throw bad('bad_name', 'loyiha nomi kerak');
-    const meta = cleanMeta(b.meta);
+    let name = cleanName(b.name);
+    if (!name && rename) throw bad('bad_name', 'loyiha nomi kerak');
+    let meta = cleanMeta(b.meta);
     const { rows: up } = await db.query(`SELECT * FROM project_uploads WHERE r2_key = $1 AND user_id = $2 AND id = $3`, [key, u.id, id]);
     if (!up[0]) throw bad('bad_key', 'yuklama topilmadi yoki eskirgan');
     if (up[0].base_version !== base) throw bad('bad_version', 'versiya yuklama bilan mos emas');
@@ -163,6 +167,8 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
     const t = now();
     const out = await db.tx(async (q) => {
       const p = await one(u, id, q, true);
+      if (!p && !create) return { err: new ProjectError(404, 'not_found', 'loyiha topilmadi') };
+      if (p && !rename) { name = p.name; meta = p.meta ?? {}; }
       if (p?.deleted_at) return { err: new ProjectError(409, 'deleted', 'loyiha savatda — avval tiklang') };
       if (p && p.type !== type) return { err: bad('bad_type', 'loyiha turini oʻzgartirib boʻlmaydi') };
       if ((p?.version ?? 0) !== base) return { err: new ProjectError(409, 'conflict', 'loyiha boshqa qurilmada oʻzgargan', { extra: { version: p?.version ?? 0, updated: iso(p?.updated_at) } }) };
@@ -174,6 +180,7 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
         await q.query(`INSERT INTO projects (user_id, id, type, name, meta, version, r2_key, bytes, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9)`, [u.id, id, type, name, JSON.stringify(meta), v, key, h.bytes, t]);
       }
       await q.query(`INSERT INTO project_versions (user_id, id, version, r2_key, bytes, created_at) VALUES ($1,$2,$3,$4,$5,$6)`, [u.id, id, v, key, h.bytes, t]);
+      await q.query(`UPDATE project_versions SET by_user=$4 WHERE user_id=$1 AND id=$2 AND version=$3`, [u.id, id, v, actor.id]);
       await q.query(`DELETE FROM project_uploads WHERE r2_key = $1`, [key]);
       const { rows: old } = await q.query(`DELETE FROM project_versions WHERE user_id=$1 AND id=$2 AND version <= $3 RETURNING r2_key`, [u.id, id, v - c.keepVersions]);
       return { v, old: old.map((r) => r.r2_key) };
@@ -181,7 +188,8 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
     if (out.err) { await delObj(key); await db.query(`DELETE FROM project_uploads WHERE r2_key = $1`, [key]); throw out.err; }
     for (const k of out.old) await delObj(k);
     return { project: row(await one(u, id)) };
-  }));
+  }
+  app.post('/projects/:id/commit', guard(async (u, req) => commit(u, idOf(req), req.body ?? {})));
 
   /* nomini yoki meta ni oʻzgartirish (hujjat va versiya oʻzgarmaydi) */
   app.patch('/projects/:id', guard(async (u, req) => {
@@ -222,6 +230,7 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
     for (const g of gone) {
       const { rows: vs } = await db.query(`DELETE FROM project_versions WHERE user_id=$1 AND id=$2 RETURNING r2_key`, [g.user_id, g.id]);
       for (const v of vs) await delObj(v.r2_key);
+      for (const tb of ['project_share', 'project_members', 'project_comments', 'project_assign']) await db.query(`DELETE FROM ${tb} WHERE owner_id=$1 AND id=$2`, [g.user_id, g.id]);
     }
     return { uploads: ups.length, purged: gone.length };
   }
@@ -230,5 +239,5 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
     tm.unref?.();
     app.addHook('onClose', async () => clearInterval(tm));
   }
-  app.decorate('projects', { sweep });
+  app.decorate('projects', { sweep, openDoc, upload, commit, on: !!c });
 }
