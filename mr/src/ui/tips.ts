@@ -19,7 +19,7 @@ const TIPS: Tip[] = [
   /* yuqori panel */
   { sel: '#back', d: 'Loyihalar roʻyxatiga qaytish. Loyiha avtomatik saqlangan.' },
   { sel: 'input.pname', d: 'Loyiha nomi: oʻzgartiring va Enter bosing.' },
-  { sel: '.save[data-s]', d: 'Loyiha shu brauzerda avtomatik saqlanadi. Boshqa kompyuter uchun — 11-qadamda «Loyiha fayli (JSON)».' },
+  { sel: '.save[data-s]', d: 'Loyiha shu brauzerda avtomatik saqlanadi. Boshqa kompyuter uchun — 12-qadamda «Loyiha fayli (JSON)».' },
   { sel: '[data-view="plan"]', d: 'Yuqoridan koʻrinish. Chizish shu rejimda ishlaydi.', a: ['27'] },
   { sel: '[data-view="axo"]', d: 'Hajmlarni burchakdan, perspektivasiz koʻrish.', a: ['27'] },
   { sel: '[data-view="persp"]', d: 'Inson koʻzi kabi koʻrinish. Koʻz sathi — «Kamera» menyusida.', a: ['27'] },

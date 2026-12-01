@@ -78,6 +78,7 @@ import { svcHref } from '../core/projctx';
 import { USES, useDef, resShare } from '../core/uses';
 import { gridAngle, merge, splitPath, splitByZones, parcelVariants, type GridMode, type ParcelMethod, type ParcelVariant } from '../core/parcels';
 import { computeWhole } from '../core/plan';
+import { gradeProject, gradeSet, gradeCells, surfLimits, SOILS, SOIL_NAME, RAIN_COLS, GRADE_BINS, type GradeResult, type Terrain } from '../core/gradeplan';
 import { roadStubs, type Stub } from '../core/roadstubs';
 import { daySteps, insolation, localToUtcAt, sunPosition, type Prism } from '../core/sun';
 import { placeOf, placeLabel, seasonMonth } from '../core/place';
@@ -1517,8 +1518,82 @@ export class Editor {
   }
   /** Uchastka maydoni, ga (chizilmagan — 0) */
   private siteHa(): number { const r = this.store.doc.site?.rings[0]; return r ? ringAreaM2(r) / 1e4 : 0; }
-  /** 7–11-qadamlar: katta uchastka loyihasi ochilganmi (1–6 — doim) */
+  /** 7–12-qadamlar: katta uchastka loyihasi ochilganmi (1–6 — doim) */
   private siteStepOk(s: StepDef): boolean { return s.n < PAID_STEP_FROM || siteOk(this.store.doc.id, this.siteHa()); }
+
+
+  /* ===== 10-qadam: Muhandislik tayyorlash — vertikal rejalashtirish (01.12; core/grading.ts, core/gradeplan.ts) ===== */
+  private grd: { res: GradeResult | null; doc: Project | null; busy: boolean; on: boolean; err: string } = { res: null, doc: null, busy: false, on: false, err: '' };
+  private gradeTerrain(): Terrain | null {
+    const b = this.ctxMgr.current; if (!b?.terrain) return null;
+    return { n: b.terrain.n, step: b.terrain.step, radius: b.terrain.radius, c0: frame(this.store.doc.origin).toLocal(b.terrain.center), h: b.terrain.h };
+  }
+  private runGrade(): void {
+    const t = this.gradeTerrain(); if (!t || this.grd.busy) return;
+    this.grd.busy = true; this.grd.err = ''; this.renderPanel();
+    setTimeout(() => {   // avval «Hisoblanmoqda…» chiziladi
+      const doc = this.store.doc;
+      try { this.grd.res = gradeProject(doc, t); this.grd.doc = doc; track('mr/grade', true); }
+      catch (e) { this.grd.res = null; this.grd.err = (e as Error).message; }
+      this.grd.busy = false;
+      if (this.step.id === 'muhandis') { this.showGrade(!!this.grd.res); this.renderPanel(); }
+    }, 30);
+  }
+  private showGrade(on: boolean): void {
+    this.grd.on = on && !!this.grd.res;
+    if (this.grd.on) { const c = gradeCells(this.grd.res!); this.scene.setGroundMap(c.pts, c.cols, c.cell); } else this.scene.setGroundMap(null);
+  }
+  private muhandisPanel(body: HTMLElement): void {
+    const doc = this.store.doc, G = this.grd, uz = this.normSet() === 'UZ';
+    body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Relyef va yer ishlari'))));
+    if (!doc.site) { body.append(h('p', { class: 't-small', id: 'gradeNoSite' }, tr('Avval uchastka chegarasini chizing (1-qadam).'))); return; }
+    if (!this.gradeTerrain()) { body.append(h('p', { class: 't-small', id: 'gradeNoRelief' }, tr('Relyef yuklanmagan: 1-qadamda atrofni yuklang (relyef qatlami bilan)'))); return; }
+    const s = gradeSet(doc), lim = surfLimits(s), set = (patch: Partial<typeof s>) => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { grade: { ...(doc.settings.grade ?? {}), ...patch } } }));
+    const unit = s.unit === 'foiz' ? '%' : '‰';
+    body.append(
+      h('div', { class: 'field' }, h('label', {}, tr('Tuproq')),
+        h('select', { class: 'input', id: 'gradeSoil', 'aria-label': tr('Tuproq'), onchange: (e: Event) => set({ soil: (e.target as HTMLSelectElement).value as typeof s.soil }) }, ...SOILS.map(k => h('option', { value: k, selected: s.soil === k }, tr(SOIL_NAME[k]))))),
+      h('div', { class: 'field' }, h('label', {}, `${tr('Yillik yogʻin')}, mm`),
+        h('div', { class: 'seg sm', role: 'group', id: 'gradeRain', 'aria-label': tr('Yillik yogʻin') }, ...RAIN_COLS.map((t, i) => h('button', { 'aria-pressed': s.rain === i, 'data-rain': i, onclick: () => set({ rain: i as 0 | 1 | 2 | 3 }) }, t)))),
+      h('div', { class: 'group flat', style: 'padding:10px 12px;display:flex;flex-direction:column;gap:6px' },
+        h('span', { class: 'num', id: 'gradeLim', style: 'font-size:13px;font-weight:600' }, `${tr('Sath nishabi')}: ${lim.raw[0] === lim.raw[1] ? fmt(lim.raw[0]) : `${fmt(lim.raw[0])}–${fmt(lim.raw[1])}`} ${unit}`),
+        uz ? h('span', { class: 'norm' }, svgIcon(IC.book), 'ShNQ 2.07.01-23 · 601-band, 55-jadval') : '',
+        uz ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('55-jadval birligi')),
+          h('div', { class: 'seg sm', role: 'group', id: 'gradeUnit', 'aria-label': tr('55-jadval birligi') }, ...(['promille', 'foiz'] as const).map(u => h('button', { 'aria-pressed': s.unit === u, 'data-unit': u, onclick: () => set({ unit: u }) }, u === 'foiz' ? '%' : '‰')))) : '',
+        uz ? h('span', { class: 't-small', id: 'gradeUnitNote' }, tr('Meʼyor matnida «foiz» yozilgan, lekin qiymatlar promillega mos (346-band bilan solishtirilgan) — ilovada ‰ deb talqin qilingan. Rasmiy tushuntirish boʻlsa, almashtiring.')) : ''),
+      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Nolli balans: qazish = toʻkish')), sw({ id: 'gradeBal', label: tr('Nolli balans: qazish = toʻkish'), on: s.balance, onchange: v => set({ balance: v }) })),
+      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Zichlanishga tuzatish (toʻkiladigan grunt)')),
+        stepper({ id: 'gradeK', label: tr('Zichlanishga tuzatish (toʻkiladigan grunt)'), min: 1, max: 1.3, step: 0.01, value: s.compact, onchange: v => set({ compact: Math.round(v * 100) / 100 }) })),
+      h('button', { class: 'btn btn-primary btn-block', id: 'gradeGo', disabled: G.busy, onclick: () => this.runGrade() }, tr(G.busy ? 'Hisoblanmoqda…' : 'Hisoblash')));
+    if (G.err) body.append(h('p', { class: 't-small', role: 'alert', style: 'color:var(--bad)' }, G.err));
+    const r = G.res;
+    if (r) {
+      const o = r.out, stale = G.doc !== doc, tot = o.cut + o.fill, diff = tot > 0 ? Math.abs(o.fill * r.set.compact - o.cut) / tot * 100 : 0;
+      const row = (id: string, k: string, v: string) => h('div', { class: 'li', id }, h('span', { class: 'k' }, k), h('b', { class: 'num' }, v));
+      const W = (k: string) => o.warns.filter(w => w.kind === k);
+      const flat = W('street-flat').length, sc = W('street-cut'), ed = W('edge-drop')[0], st = W('surf-steep')[0];
+      body.append(h('div', { class: 'col', id: 'gradeRes', 'data-stale': String(stale) },
+        h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Yer ishlari')), h('span', { class: 'chip na', id: 'gradeApprox', title: tr('Relyef — ochiq maʼlumot (≈ 30 m), toʻr qadami 10–20 m. Ishchi hajm uchun toposyomka kerak.') }, tr('taxminiy'))),
+        stale ? h('span', { class: 't-small', id: 'gradeStale', style: 'color:var(--warn)' }, tr('Loyiha oʻzgargan — qayta hisoblang.')) : '',
+        h('div', { class: 'group' },
+          row('gradeCut', `${tr('Qazish')}, m³`, fmt(o.cut)), row('gradeFill', `${tr('Toʻkish')}, m³`, fmt(o.fill)),
+          row('gradeNet', `${tr('Balans (toʻkish − qazish)')}, m³`, `${o.net > 0 ? '+' : ''}${fmt(o.net)}`),
+          row('gradeDiff', tr('Qazish va toʻkish farqi'), `${fmt(diff, 1)} %${diff <= 5 ? ` · ${tr('nolli balans')}` : ''}`),
+          row('gradeMax', `${tr('Eng chuqur qazish / eng baland toʻkish')}, m`, `${fmt(o.maxCut, 2)} / ${fmt(o.maxFill, 2)}`),
+          row('gradeShift', `${tr('Balans uchun surilish')}, m`, `${o.shift > 0 ? '+' : ''}${fmt(o.shift, 2)}`),
+          row('gradeArea', `${tr('Hisob maydoni')}, ${tr('ga')}`, fmt(o.area / 1e4, 2))),
+        h('div', { class: 'leg' }, ...GRADE_BINS.map(([, c, t]) => h('div', {}, h('i', { style: `background:#${c.toString(16).padStart(6, '0')}` }), h('span', {}, tr(t))))),
+        (flat || sc.length || ed || st) ? h('div', { class: 'col', id: 'gradeWarn', style: 'gap:4px' },
+          flat ? h('span', { class: 't-small' }, tf('Koʻchaning ${n} boʻlagida boʻylama qiyalik 4 ‰ dan kam — suv oqishi uchun arrasimon profil va yomgʻir qabul qilgich kerak.', { n: flat })) : '',
+          sc.length ? h('span', { class: 't-small' }, tf('Koʻcha otmetkasi relyefdan ${v} m gacha chetlashgan (${n} boʻlak) — eng katta qiyalik chegarasi sabab.', { v: fmt(Math.max(...sc.map(w => w.v)), 1), n: sc.length })) : '',
+          ed ? h('span', { class: 't-small' }, tf('Koʻcha chetida daha bilan ${v} m gacha balandlik farqi — qiyalik yoki tirgak devor kerak.', { v: fmt(ed.v, 1) })) : '',
+          st ? h('span', { class: 't-small' }, tf('Sirt nishabi ayrim joyda chegaradan yuqori (${v} ‰).', { v: fmt(st.v * 1000) })) : '') : '',
+        h('button', { class: 'btn btn-sm btn-ghost', id: 'gradeLayer', onclick: () => { this.showGrade(!G.on); this.renderPanel(); } }, tr(G.on ? 'Xaritani yashirish' : 'Xaritada koʻrsatish'))));
+    }
+    body.append(h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Usul va cheklovlar')), h('div', { class: 'col' },
+      h('span', {}, tr('Koʻcha oʻqlari relyefga eng yaqin, boʻylama qiyaligi toifa chegarasidan oshmaydigan qilib olinadi. Daha sirti — relyefga eng yaqin, nishabi jadval oraligʻida; berk pastliklar toʻldiriladi, suv koʻchaga yoki uchastka chetiga oqadi. Bino ostida — tekis maydoncha. Balans yoqilsa butun sirt bir tekis suriladi, chet mavjud yerga ulanadi.')),
+      h('span', {}, tr('Cheklovlar: relyef — ochiq maʼlumot, hajmlar taxminiy; terrasa va tirgak devorlar hisoblanmaydi — tabiiy nishabi katta hududda hajm oshib ketadi; bino yerosti qismi va yoʻl toʻshamasi siqib chiqargan grunt hisobga olinmagan; tuproq turi — andoza, geologik izlanish bilan aniqlanadi (590-band).')))));
+  }
 
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */
   private hududPanel(body: HTMLElement): void {
@@ -4800,7 +4875,7 @@ export class Editor {
   private renderRail(): void {
     const r = this.el.rail; r.replaceChildren();
     STEPS.forEach((s, i) => {
-      if (i === 2 || i === 6 || i === 10) r.append(h('hr'));
+      if (i === 2 || i === 6 || i === 11) r.append(h('hr'));   // Joy (1–2) · Reja (3–6) · Detal (7–11) · Natija (12)
       const lk = this.locked(s), title = tr(s.title);
       const b = h('button', { class: `rb${lk ? ' locked' : ''}`, 'aria-label': `${s.n}. ${title}${lk ? ' — ' + lk : ''}`, title: `${s.n}. ${title}${lk ? '\n' + lk : ''}${this.siteStepOk(s) ? '' : '\n' + tr('Loyihani ochish')}`, 'data-step': s.id, 'data-paid': String(!this.siteStepOk(s)), 'aria-current': s === this.step ? 'step' : null, 'aria-expanded': s === this.step ? this.panelOpen : null, 'data-locked': !!lk, 'data-done': this.done(s), onclick: () => { if (s === this.step && this.panelOpen) { this.panelOpen = false; this.renderRail(); this.renderPanel(); } else this.go(s); } });
       b.append(svgIcon(s.icon), h('span', { class: 'n' }, s.n)); r.append(b);
@@ -4964,6 +5039,7 @@ export class Editor {
     if (s.id !== 'kocha' && this.selStreet) { this.selStreet = null; this.scene.selectStreet(null); }
     if (s.id !== 'kocha' && this.osmPick) { this.osmPick = null; this.scene.setPreview([]); }
     if (s.id !== 'xizmat') this.scene.setNetMap(null); else if (this.svc.res) this.showSvc();
+    if (s.id !== 'muhandis' && this.grd.on) { this.grd.on = false; this.scene.setGroundMap(null); }   // yer ishlari qatlami faqat oʻz qadamida
     if (s.id !== 'parsel' && s.id !== 'hajm' && this.selBlock != null) { this.selBlock = null; this.scene.selectBlock(null); }
     this.renderAll();
   }
@@ -5052,6 +5128,7 @@ export class Editor {
     if (s.id === 'xizmat') this.xizmatPanel(body);
     if (s.id === 'parsel') this.parselPanel(body);
     if (s.id === 'yashil') this.yashilPanel(body);
+    if (s.id === 'muhandis') this.muhandisPanel(body);
     if (s.id === 'tekshiruv') body.append(this.register());
     if (s.id === 'eksport') {
       // 14.11 (audit «Eksport» doskasi): 3 guruh — Taqdimot · Chizma va BIM · Maʼlumot; narx — tugmaning oʻzida (28.10 qarori);

@@ -1,4 +1,4 @@
-/** 11 qadam (27.10: «Hudud» va «Uchastka» birlashdi) — ish tartibining yagona taʼrifi (nomi, belgisi, qaysi bosqichda quriladi). Belgilar — dizayn «Ikonkalar»: 24 × 24, chiziq 1,75 */
+/** 12 qadam (27.10: «Hudud» va «Uchastka» birlashdi; 01.12: «Muhandislik tayyorlash» — 9 va 10 orasiga, egasi qarori) — ish tartibining yagona taʼrifi (nomi, belgisi, qaysi bosqichda quriladi). Belgilar — dizayn «Ikonkalar»: 24 × 24, chiziq 1,75 */
 export interface StepDef { id: string; n: number; title: string; lead: string; /** 14.11: xorijiy loyihada (Oʻzbekiston meʼyorlarisiz) izoh */ leadIntl?: string; icon: string; phase: number }
 
 export const STEPS: StepDef[] = [
@@ -11,8 +11,10 @@ export const STEPS: StepDef[] = [
   { id: 'fasad', n: 7, title: 'Fasad va tom', lead: 'Material, derazalar, balkonlar va tom — tanlangan binoga, funksiya boʻyicha yoki hammasiga. Tekshiruv — oxirida (SanQvaN 0102-25).', phase: 4, icon: '<path d="M5 3h14v18H5zM8.5 7h2M13.5 7h2M8.5 11h2M13.5 11h2M8.5 15h2M13.5 15h2"/>' },
   { id: 'kvartira', n: 8, title: 'Kvartiralar', lead: 'Kvartira miksi, seksiyalarni kvartiralarga boʻlish va har xona derazasi insolyatsiyasi — SanQvaN 0102-25, 94, 95 va 15-bandlar boʻyicha.', leadIntl: 'Kvartira miksi, seksiyalarni kvartiralarga boʻlish va har xona derazasi insolyatsiyasi (andoza — mahalliy meʼyor bilan tekshiring).', phase: 4, icon: '<path d="M4 4h16v16H4zM4 11h8V4M12 15h8M16 15v5"/>' },
   { id: 'xizmat', n: 9, title: 'Xizmatlar va piyoda', lead: 'Bogʻcha, maktab, poliklinika, dorixona, doʻkon, sport va jamoat transporti bekatlari: piyoda yoʻllari boʻylab masofa ShNQ 2.07.01-23 radiuslariga (38-jadval; bekat — 382-band) solishtiriladi.', phase: 5, icon: '<path d="M11.5 4.5a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0M10 21l2.2-6.2 2.8 2.7V21M8.5 11.5L12 8.5l2.8 2 2.7 1M12 8.5l-1.8 6.3"/>' },
-  { id: 'tekshiruv', n: 10, title: 'Meʼyoriy tekshiruv', lead: 'Barcha meʼyorlar bitta jadvalda: band, qiymat, chegara, natija.', phase: 0, icon: '<path d="M4 4h16v16H4zM8 12l3 3 5-6"/>' },
-  { id: 'eksport', n: 11, title: 'Taqdimot va eksport', lead: 'Loyiha fayli, rasm, DXF (reja va hajmlar) va GLB (3D model).', phase: 0, icon: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' },
+  // 01.12: vertikal rejalashtirish — birinchi boʻlim; rejadagi «Muhandislik va narx» (tarmoqlar, smeta) ham shu qadamga qoʻshiladi
+  { id: 'muhandis', n: 10, title: 'Muhandislik tayyorlash', lead: 'Vertikal rejalashtirish: loyiha otmetkalari, yer ishlari hajmi va balansi (ShNQ 2.07.01-23, 601-band, 55-jadval). Hajmlar taxminiy — relyef maʼlumoti aniqligiga bogʻliq.', leadIntl: 'Vertikal rejalashtirish: loyiha otmetkalari, yer ishlari hajmi va balansi. Nishab chegaralari — andoza, mahalliy meʼyor bilan tekshiring.', phase: 5, icon: '<path d="M3 17l5-6 4 3 5-7 4 4M3 21h18M8 11v10M17 7v14"/>' },
+  { id: 'tekshiruv', n: 11, title: 'Meʼyoriy tekshiruv', lead: 'Barcha meʼyorlar bitta jadvalda: band, qiymat, chegara, natija.', phase: 0, icon: '<path d="M4 4h16v16H4zM8 12l3 3 5-6"/>' },
+  { id: 'eksport', n: 12, title: 'Taqdimot va eksport', lead: 'Loyiha fayli, rasm, DXF (reja va hajmlar) va GLB (3D model).', phase: 0, icon: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' },
 ];
 
 /** Hozirgi qurilgan bosqich — undan kattasi «tez orada» deb koʻrsatiladi */

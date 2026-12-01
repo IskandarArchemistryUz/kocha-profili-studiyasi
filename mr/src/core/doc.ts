@@ -183,9 +183,15 @@ export interface Settings {
   studio1?: boolean;
   /** 04.11 (egasi): past uylar olovbardoshlik sinfi — ShNQ 2.07.01-23, 56-jadval ustunlari (0 — I–III C0 … 3 — IV–V C2–C3); yoʻq — 0 */
   fireLow?: 0 | 1 | 2 | 3;
+  /** 01.12: vertikal rejalashtirish sozlamalari (core/gradeplan.ts); yoʻq maydon — sukut (GRADE_DEFAULT) */
+  grade?: GradeSet;
   /** bekatgacha radius (core/transit.ts): shahar toifasi (null — stat.uz aholisidan andoza), umumshahar markazi, relyef tuzatmasi */
   transit: { cat: 'engyirik' | 'yirik' | 'katta' | 'orta' | 'kichik' | null; center: boolean; relief: boolean };
 }
+
+/** Vertikal rejalashtirish (ShNQ 2.07.01-23, 601-band, 55-jadval): tuproq, yillik yogʻin ustuni (0…3), jadval birligi (talqin — core/gradeplan.ts),
+ *  nolli balans, toʻkiladigan grunt zichlanishiga tuzatish (1,00–1,30), kartogramma kvadrati (m) */
+export interface GradeSet { soil?: 'loy' | 'qum' | 'lyoss' | 'chokuvchan'; rain?: 0 | 1 | 2 | 3; unit?: 'promille' | 'foiz'; balance?: boolean; compact?: number; q?: 10 | 20 | 40 }
 
 /** Atrofdagi shahar (kontekst) — faqat koʻrinish tanlovlari; maʼlumotning oʻzi keshda, hujjatda emas */
 export interface ContextSettings {
@@ -382,6 +388,10 @@ export function migrate(raw: unknown): Project {
   if (s.studio1 !== undefined && typeof s.studio1 !== 'boolean') delete s.studio1;
   if (s.fireLow !== undefined && ![0, 1, 2, 3].includes(s.fireLow)) delete s.fireLow;
   if (s.seisPlace !== undefined && (typeof s.seisPlace !== 'string' || s.seisPlace.length > 80)) delete s.seisPlace;
+  if (s.grade !== undefined) { const q = s.grade as any, o: GradeSet = {};
+    if (q && typeof q === 'object') { if (['loy', 'qum', 'lyoss', 'chokuvchan'].includes(q.soil)) o.soil = q.soil; if ([0, 1, 2, 3].includes(q.rain)) o.rain = q.rain; if (q.unit === 'foiz' || q.unit === 'promille') o.unit = q.unit;
+      if (typeof q.balance === 'boolean') o.balance = q.balance; if (isNum(q.compact) && q.compact >= 1 && q.compact <= 1.3) o.compact = Math.round(q.compact * 100) / 100; if ([10, 20, 40].includes(q.q)) o.q = q.q; }
+    if (Object.keys(o).length) s.grade = o; else delete s.grade; }
   { const t = (s.transit && typeof s.transit === 'object' ? s.transit : {}) as Partial<Settings['transit']>;
     s.transit = { cat: ['engyirik', 'yirik', 'katta', 'orta', 'kichik'].includes(t.cat as string) ? t.cat! : null, center: t.center === true, relief: t.relief !== false }; }
   if (typeof s.district !== 'string' || !/^\d{4,10}$/.test(s.district)) s.district = DEFAULT_SETTINGS.district;
