@@ -1,0 +1,44 @@
+import { test, expect, pickLang } from './fx';
+
+/** Yagona ish muhiti, 1-bosqich (01.12.2026): yuqori panelda xizmat tablari — bitta bosishda shu loyihaning boshqa xizmati */
+test('xizmat tablari: 5 ta, nomi va izohi bilan; menyu oʻz joyida; tor ekranda yashirinadi', async ({ page }) => {
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  const tabs = page.locator('#svcTabs');
+  await expect(tabs).toBeVisible();
+  await expect(tabs.locator('.svctab')).toHaveCount(5);
+  expect(await tabs.locator('.svctab').evaluateAll(a => a.map(b => [(b as HTMLElement).dataset.svc, b.getAttribute('aria-label')]))).toEqual([['ks', 'Koʻcha'], ['joy', 'Tahlil'], ['bg', 'Bogʻ'], ['chz', 'Albom'], ['ren', 'Render']]);
+  await expect(page.locator('#svcTab-ks')).toHaveAttribute('title', /Koʻcha — Koʻcha kesimi/);
+  // menyu avvalgidek ishlaydi (izohli roʻyxat)
+  await page.click('#svcPop'); await expect(page.locator('#svcJoy')).toBeVisible(); await page.keyboard.press('Escape');
+  // hech narsa paneldan chiqmaydi, oʻrtada zaxira qoladi
+  const room = () => page.evaluate(() => { const t = document.querySelector('.top') as HTMLElement; return { sp: Math.round((t.querySelector('.spacer') as HTMLElement).getBoundingClientRect().width), over: t.scrollWidth - t.clientWidth }; });
+  expect((await room()).sp).toBeGreaterThanOrEqual(48); expect((await room()).over).toBeLessThanOrEqual(1);
+  // tor ekran: tablar yashirinadi, menyu qoladi; kengayganda qaytadi
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect(tabs).toBeHidden(); await expect(page.locator('#svcPop')).toBeVisible();
+  expect((await room()).sp).toBeGreaterThanOrEqual(16);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(tabs).toBeVisible();
+  // ruscha: yorliqlar tarjima qilingan
+  await pickLang(page, 'ru');
+  await expect(page.locator('#svcTab-joy')).toHaveAttribute('aria-label', 'Анализ');
+});
+
+test('xizmat tablari: «Koʻcha» — Koʻchasoz shu loyihada; «Bogʻ» — Bogʻshunos shu loyihada; «Albom» — Chizmadon', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route(/fonts\.g/, r => r.abort());
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await page.waitForURL(/#\/p\/p_/);
+  const pid = page.url().split('#/p/')[1];
+  await page.click('#svcTab-ks');
+  await page.waitForURL(new RegExp(`kochasoz\\.html\\?p=${pid}`));
+  await expect(page.locator('#mrBack')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#projWin')).toHaveCount(0);   // loyihalar «eshigi» chiqmaydi — loyiha maʼlum
+  await page.goto(`./#/p/${pid}`); await expect(page.locator('#svcTabs')).toBeVisible({ timeout: 20_000 });
+  await page.click('#svcTab-bg');
+  await page.waitForURL(new RegExp(`bogshunos\\.html\\?p=${pid}`));
+  await expect(page.locator('#projWin')).toHaveCount(0);
+  await page.goto(`./#/p/${pid}`); await expect(page.locator('#svcTabs')).toBeVisible({ timeout: 20_000 });
+  await page.click('#svcTab-chz');
+  await expect(page.locator('#chStGo')).toBeVisible({ timeout: 20_000 });   // Chizmadon oynasi (boshlash ekrani)
+});

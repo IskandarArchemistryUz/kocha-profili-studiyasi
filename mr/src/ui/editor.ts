@@ -19,6 +19,7 @@ import { Scene3D, STYLES, FRAMES, LENSES, type ViewMode, type SceneStyle } from 
 import { autosave, exportJSON, cachePut, putProject, type AutoSaver } from '../storage/db';
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
+import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
 import { shareDialog } from './shareui';
@@ -377,7 +378,7 @@ export class Editor {
     const top = h('div', { class: 'top glassbar' },
       ib('back', tr('Loyihalar'), ICON.back, () => this.onExit(), 'ib sm'),
       h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab portali' }, logoSvg(18), 'Archemistry Lab'),
-      this.svcBtn(),
+      this.svcBtn(), this.svcTabsEl(),
       name, save,
       // 01.12 (jamoa ishi): bitta belgi — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts).
       // Ikkita alohida tugma yuqori panelga sigʻmaydi (kk · 1600 px); ≤ 1180 px da bu belgi ham yashirinadi — «Sozlamalar» menyusida.
@@ -415,6 +416,11 @@ export class Editor {
     const ulcard = h('div', { class: 'ulcard glassbar', hidden: true, role: 'dialog', 'aria-label': tr('Qatlam obyekti') });
     const stage = h('div', { class: 'stage' }, scene, this.world.el, rail, panel, hint, drawer, kpi, tb, attr, badge, mapctl, lblbar, ulcard);
     Object.assign(this.el, { name, save, saveT, seg, rail, panel, kpi, tb, drawer, hint, scene, stage, attr, badge, lblbar, ulcard });
+    // xizmat tablari: panel chizilgach, oʻlcham / shrift oʻzgarganda sigʻishi qayta oʻlchanadi (til almashsa panel qaytadan quriladi)
+    // oraliq (spacer) kuzatiladi: shrift kech yuklansa yoki matn kengaysa panel eni oʻzgarmaydi, oraliq esa torayadi
+    if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => this.fitTabs()); ro.observe(top); const sp = top.querySelector('.spacer'); if (sp) ro.observe(sp); this.off.push(() => ro.disconnect()); }
+    requestAnimationFrame(() => this.fitTabs());
+    if (document.fonts) { void document.fonts.ready.then(() => this.fitTabs()); document.fonts.addEventListener('loadingdone', this.fitTabs); this.off.push(() => document.fonts.removeEventListener('loadingdone', this.fitTabs)); }
     return h('div', { class: 'app' }, top, stage);
   }
 
@@ -628,6 +634,16 @@ export class Editor {
     b.replaceChildren(h('i'), h('span', {}, tr('Master reja')), svgIcon(IC.chevDown));
     return b;
   }
+  /** 01.12 (yagona ish muhiti, 1-bosqich): menyu yonida xizmat tablari — bitta bosishda; sigʻmasa yashirinadi (ui/svctabs.ts) */
+  private svcTabsEl(): HTMLElement {
+    const page = (id: 'ks' | 'joy' | 'bg' | 'ren', href: string) => ({ id, go: (from: Element) => { this.closePop(); void this.saver.flush().finally(() => { otishTo(id, svcHref(href, this.store.doc.id), from); }); } });
+    const by: Record<SvcTabId, SvcTab> = {
+      ks: page('ks', './kochasoz.html'), joy: page('joy', './joyshunos.html'), bg: page('bg', './bogshunos.html'), ren: page('ren', './render.html'),
+      chz: { id: 'chz', go: from => { this.closePop(); otishRun('chz', () => this.openCh(), from); } },
+    };
+    return svcTabs(SVC_TAB_ORDER.map(k => by[k]));
+  }
+  private fitTabs = (): void => { const t = this.root.querySelector<HTMLElement>('.top'); if (t) fitSvcTabs(t); };
   private closePop(): void { if (!this.pop) return; this.root.querySelector(`#${this.pop.dataset.for}`)?.setAttribute('aria-expanded', 'false'); this.pop.remove(); this.pop = null; }
   private refreshPop(): void { const p = this.pop; if (!p) return; const id = p.dataset.for!; p.replaceChildren(id === 'stylePop' ? this.stylePop() : id === 'layPop' ? this.layPop() : this.camPop()); }
 
