@@ -7,6 +7,8 @@ import { isDark, toggleTheme, onTheme } from './ui/theme';
 import { blankProject, uid, type Project } from './core/doc';
 import { listProjects, getProject, putProject, deleteProject, importJSON, importJSONWithLayers, putLayerData, type ProjectMeta } from './storage/db';
 import * as cloud from './storage/cloud';
+import { getVia, dropVia, canWrite, type Via } from './storage/via';
+import { sharedWithMe, openShared, type SharedItem } from './storage/share';
 import { check } from './ui/controls';
 import { Editor } from './ui/editor';
 import { h, toast, icl, IC, svgIcon } from './ui/dom';
@@ -76,6 +78,9 @@ async function route(): Promise<void> {
     document.title = 'Archemistry Lab · Chizmadon'; root.replaceChildren();
     const { openChzProjects } = await import('./ui/chzprojects'); await openChzProjects(undefined, true); return;
   }
+  // 01.12 (jamoa ishi): #/s/<sk> — taklif qilingan loyiha (hisob kerak); #/l/<token> — koʻrish havolasi (hisobsiz)
+  const sh = location.hash.match(/^#\/(s|l)\/([\w-]{16,64})$/);
+  if (sh) { await openSharedRoute(sh[1] === 's' ? 'sk' : 'token', sh[2]); return; }
   const m = location.hash.match(/^#\/p\/([\w-]+)(\/chizmadon)?$/);
   if (m) {
     // 14.11: loyiha sekin ochilsa (0,3 s+) — markazda Archemistry kolbasi
@@ -86,10 +91,28 @@ async function route(): Promise<void> {
   document.title = 'Archemistry Lab · Master reja';
   await home();
 }
+/** Ulashilgan loyihani ochish: hujjat shu brauzerga yuklanadi, keyin odatdagi #/p/<id> */
+async function openSharedRoute(kind: 'sk' | 'token', value: string): Promise<void> {
+  const kb = kolbaOverlay(tr('Loyiha ochilmoqda…'), '20,20,20');
+  try {
+    if (kind === 'sk' && !(currentUser() ?? await checkAuth().catch(() => null))) {
+      kb();
+      if (!(await loginDialog(tr('Sizga ulashilgan loyihani ochish uchun taklif kelgan pochta manzili bilan kiring.')))) { location.hash = '#/'; return; }
+    }
+    const r = await openShared(kind, value);
+    location.replace(`#/p/${encodeURIComponent(r.id)}`);
+  } catch (e) {
+    const c = e instanceof cloud.CloudError ? e.code : '';
+    toast(c === 'not_found' ? tr(kind === 'sk' ? 'Loyiha topilmadi yoki bu hisob taklif qilinmagan' : 'Havola ishlamaydi yoki oʻchirilgan') : (e as Error).message);
+    location.hash = '#/';
+  } finally { kb(); }
+}
 async function openRoute(m: RegExpMatchArray): Promise<void> {
   {
     let doc = null;
-    try { doc = await getProject(m[1]); } catch (e) { console.error(e); toast('Loyihani ochib boʻlmadi: ' + (e as Error).message); }
+    // ulashilgan loyiha, yozish huquqi yoʻq (izohchi, havola): har ochilganda egasining oxirgi nusxasi (internet yoʻq — brauzerdagisi)
+    try { const v = await getVia(m[1]); if (v && !canWrite(v)) doc = await cloud.download(m[1]); } catch { /* brauzerdagi nusxa */ }
+    try { doc ??= await getProject(m[1]); } catch (e) { console.error(e); toast('Loyihani ochib boʻlmadi: ' + (e as Error).message); }
     // boshqa qurilmada: brauzerda yoʻq — bulutdan (hisobga kirilgan boʻlsa)
     if (!doc && (currentUser() ?? await checkAuth().catch(() => null))) { try { toast(tr('Bulutdan yuklanmoqda…')); doc = await cloud.download(m[1]); } catch { /* bulutda ham yoʻq */ } }
     if (!doc) { toast('Loyiha topilmadi'); location.hash = '#/'; return; }
@@ -139,15 +162,18 @@ const isEmptyOld = (p: ProjectMeta): boolean => !p.buildings && !p.hasSite && Da
 
 /** Bulut (14.11): brauzerdagi loyihalarning bogʻlanishi, bulutdagi (shu brauzerda yoʻq) loyihalar, tanlab koʻchirish */
 const picked = new Set<string>();
-async function cloudState(list: ProjectMeta[]): Promise<{ on: boolean; links: Map<string, cloud.CloudLink>; remote: cloud.CloudItem[]; usage: cloud.CloudUsage | null }> {
+async function cloudState(list: ProjectMeta[]): Promise<{ on: boolean; links: Map<string, cloud.CloudLink>; vias: Map<string, Via>; shared: SharedItem[]; remote: cloud.CloudItem[]; usage: cloud.CloudUsage | null }> {
   const links = new Map<string, cloud.CloudLink>();
-  for (const p of list) { const l = await cloud.getLink(p.id); if (l) links.set(p.id, l); }
-  if (!(currentUser() ?? await checkAuth().catch(() => null))) return { on: false, links, remote: [], usage: null };
+  const vias = new Map<string, Via>();   // ulashilgan (boshqa odamning) loyihalari
+  for (const p of list) { const l = await cloud.getLink(p.id); if (l) links.set(p.id, l); const v = await getVia(p.id); if (v) vias.set(p.id, v); }
+  if (!(currentUser() ?? await checkAuth().catch(() => null))) return { on: false, links, vias, shared: [], remote: [], usage: null };
   try {
     const r = await cloud.list('master');
     const local = new Set(list.map(p => p.id));
-    return { on: true, links, remote: r.items.filter(x => !local.has(x.id)), usage: r.usage };
-  } catch { return { on: false, links, remote: [], usage: null }; }
+    let shared: SharedItem[] = [];
+    try { shared = (await sharedWithMe()).items.filter(x => x.type === 'master' && !(local.has(x.id) && vias.has(x.id))); } catch { /* eski server yoki tarmoq — boʻlimsiz */ }
+    return { on: true, links, vias, shared, remote: r.items.filter(x => !local.has(x.id)), usage: r.usage };
+  } catch { return { on: false, links, vias, shared: [], remote: [], usage: null }; }
 }
 async function moveSelected(btn: HTMLButtonElement): Promise<void> {
   const ids = [...picked]; if (!ids.length) return;
@@ -161,6 +187,7 @@ async function moveSelected(btn: HTMLButtonElement): Promise<void> {
   void home();
 }
 
+const roleLabel = (r: string): string => r === 'edit' ? 'Muharrir' : r === 'view' ? 'Faqat koʻrish' : 'Izohchi';
 /** Kartaning eskizi: loyihaning oʻz kichik rejasi (uchastka, koʻchalar, binolar — core/projthumb); hali chizilmagan boʻlsa — sxematik bezak */
 function thumb(n: number, site: boolean, inCloud: boolean, data?: ThumbData | null): HTMLElement {
   const el = h('span', { class: `thumb${data ? ' real' : ''}`, 'aria-hidden': 'true' });
@@ -301,7 +328,8 @@ async function home(): Promise<void> {
       thumb(p.buildings, p.hasSite, cs.links.has(p.id), p.thumb),
       h('b', {}, p.name),
       others.length || svcF === 'mr' && [...counts.entries()].some(([k, n]) => k !== 'mr' && n) ? h('span', { class: 'svcbadge', style: '--svc:var(--ink)' }, h('i'), tr('Master reja')) : '',
-      cs.links.has(p.id) ? h('span', { class: 't-small', 'data-cloud': 'on', style: 'color:var(--ok)' }, tr('bulutda'))
+      cs.vias.has(p.id) ? h('span', { class: 't-small', 'data-shared': cs.vias.get(p.id)!.role, title: cs.vias.get(p.id)!.owner ?? '' }, `${tr('ulashilgan')} · ${tr(roleLabel(cs.vias.get(p.id)!.role))}`)
+        : cs.links.has(p.id) ? h('span', { class: 't-small', 'data-cloud': 'on', style: 'color:var(--ok)' }, tr('bulutda'))
         : cs.on ? (() => {
           const c = check(tr('bulutga koʻchirish uchun tanlash'), { 'data-pick': p.id, checked: picked.has(p.id), onchange: (v: boolean) => {
             if (v) picked.add(p.id); else picked.delete(p.id);
@@ -319,6 +347,11 @@ async function home(): Promise<void> {
       } }, svgIcon('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>')),
       h('button', { class: 'btn btn-danger btn-sm card-del', 'data-del': p.id, onclick: async (e: Event) => {
         e.preventDefault(); e.stopPropagation();
+        // ulashilgan loyiha: faqat shu brauzerdagi nusxa oʻchadi — egasining loyihasiga tegilmaydi
+        if (cs.vias.has(p.id)) {
+          if (!confirm(tf('«${n}» shu brauzerdan olib tashlansinmi? Egasining loyihasi oʻchmaydi.', { n: p.name }))) return;
+          await cloud.dropLink(p.id); await dropVia(p.id); await deleteProject(p.id); void home(); return;
+        }
         const inCloud = cs.links.has(p.id);
         if (!confirm(inCloud ? tf('«${n}» oʻchirilsinmi? Bulutdagi nusxa 30 kun savatda turadi.', { n: p.name }) : `«${p.name}» oʻchirilsinmi? Buni qaytarib boʻlmaydi.`)) return;
         if (inCloud) { try { await cloud.remove(p.id); await cloud.dropLink(p.id); } catch (er) { toast((er as Error).message); return; } }
@@ -328,6 +361,12 @@ async function home(): Promise<void> {
       : list.length ? h('div', { class: 'empty', id: 'projNone', style: 'margin-top:16px' }, h('span', {}, tr('Hech narsa topilmadi')))
       : h('div', { class: 'empty', style: 'margin-top:16px' }, svgIcon('<path d="M4 4h16v16H4zM4 11h8V4M12 15h8M16 15v5"/>'), h('span', {}, tr('Hali loyiha yoʻq. «Yangi loyiha» bilan boshlang.'))),
     others.length ? h('div', { class: 'row3 cards', id: 'svcCards', style: shown.length ? 'margin-top:12px' : '' }, ...others.map((o, i) => svcCard(o.k, o.id, o.name, o.updated, o.href, o.del, shown.length + i))) : '',
+    mrOn && cs.shared.length ? h('h2', { class: 't-title', id: 'sharedTitle', style: 'margin-top:28px' }, tr('Men bilan ulashilgan')) : '',
+    mrOn && cs.shared.length ? h('div', { class: 'row3 cards', id: 'sharedCards' }, ...cs.shared.map(p => h('a', { class: 'card group', href: `#/s/${p.sk}`, 'data-shared-id': p.id },
+      thumb(Number(p.meta?.buildings ?? 0), !!p.meta?.hasSite, false, cleanThumb(p.meta?.thumb)),
+      h('b', {}, p.name),
+      h('span', { class: 't-small', 'data-shared': p.role }, `${tr(roleLabel(p.role))}${p.owner ? ` · ${p.owner}` : ''}`),
+      h('span', { class: 't-small' }, `${tr('oʻzgargan')}: ${created(p.updated)}`)))) : '',
     mrOn && cs.remote.length ? h('h2', { class: 't-title', style: 'margin-top:28px' }, tr('Bulutda, shu brauzerda yoʻq')) : '',
     mrOn && cs.remote.length ? h('div', { class: 'row3 cards', id: 'cloudCards' }, ...cs.remote.map(p => h('a', { class: 'card group', href: `#/p/${p.id}`, 'data-cid': p.id },
       thumb(Number(p.meta?.buildings ?? 0), !!p.meta?.hasSite, true, cleanThumb(p.meta?.thumb)),

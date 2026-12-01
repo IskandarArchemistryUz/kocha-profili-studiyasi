@@ -1004,6 +1004,9 @@ details.sp-lead[open] .sp-more{display:none}
 @media (max-width:1520px){.top .save>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.pname{max-width:160px}.top .brand{font-size:0;gap:0}.top .brand .logo{margin:0 2px}}
 @media (max-width:1366px){.top .pname{max-width:110px;min-width:0}.top .btn.popbtn{padding-left:10px;padding-right:8px;gap:4px}.top .seg button{padding:0 8px}.top .btn.popbtn>svg{display:none}}
 @media (max-width:1180px){.top .pname{max-width:72px;width:72px}.top .seg button{padding:0 6px;font-size:12px}}
+/* 01.12 (jamoa ishi): «Ulashish» — keng ekranda yuqori panelda belgi, tor ekranda «Sozlamalar» menyusida */
+#shareMenu{display:none}
+@media (max-width:1180px){.top #shareBtn{display:none}#shareMenu{display:block}}
 
 /* 11.11 (egasi): 1-qadam yigʻiladigan boʻlimlar — kanvas «Me'yorlar to'plami — interfeys maketi», 5-doska */
 .acc-list{display:flex;flex-direction:column;gap:8px}
