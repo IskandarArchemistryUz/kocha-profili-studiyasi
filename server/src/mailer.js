@@ -23,3 +23,28 @@ export function makeSender(kind, env = process.env, transport = null) {
   }
   throw new Error(`OTP_SENDER=${kind} qoʻllab-quvvatlanmaydi (log | smtp)`);
 }
+
+/* Jamoaga taklif xati (01.12.2026): loyiha egasi pochta boʻyicha aʼzo qoʻshganda bir marta yuboriladi. */
+const ROLE = { uz: { edit: 'muharrir', comment: 'izohchi' }, en: { edit: 'editor', comment: 'commenter' }, ru: { edit: 'редактор', comment: 'комментатор' } };
+const INVITE = {
+  uz: { subj: (o) => `Archemistry Lab: «${o.name}» loyihasiga taklif`, body: (o) => `${o.from} sizni Archemistry Lab dagi «${o.name}» loyihasiga taklif qildi (rolingiz: ${o.role}).\n\nOchish: ${o.url}\nShu pochta manzili bilan kiring — loyiha «Men bilan ulashilgan» boʻlimida turadi.\n\nBu odamni tanimasangiz, xatni eʼtiborsiz qoldiring.\n\nArchemistry Lab · archemistry.uz` },
+  en: { subj: (o) => `Archemistry Lab: invitation to “${o.name}”`, body: (o) => `${o.from} invited you to the project “${o.name}” in Archemistry Lab (your role: ${o.role}).\n\nOpen: ${o.url}\nSign in with this email address — the project is listed under “Shared with me”.\n\nIf you do not know this person, ignore this email.\n\nArchemistry Lab · archemistry.uz` },
+  ru: { subj: (o) => `Archemistry Lab: приглашение в проект «${o.name}»`, body: (o) => `${o.from} пригласил(а) вас в проект «${o.name}» в Archemistry Lab (ваша роль: ${o.role}).\n\nОткрыть: ${o.url}\nВойдите с этим адресом почты — проект находится в разделе «Доступные мне».\n\nЕсли вы не знаете этого человека, проигнорируйте письмо.\n\nArchemistry Lab · archemistry.uz` },
+};
+const oneLine = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+export function inviteText(lang, o) {
+  const l = INVITE[lang] ? lang : 'uz';
+  const v = { from: oneLine(o.from, 254), name: oneLine(o.name, 120) || '—', role: ROLE[l][o.role] ?? ROLE[l].comment, url: oneLine(o.url, 300) };
+  return { subject: INVITE[l].subj(v), text: INVITE[l].body(v) };
+}
+/** @returns {(o:{to:string,from:string,name:string,role:string,url:string,lang?:string})=>Promise<void>} */
+export function makeInviter(kind, env = process.env, transport = null) {
+  if (kind === 'log') return async (o) => console.log(`[TAKLIF] ${o.from} → ${o.to}: ${oneLine(o.name, 120)} (${o.role})`);
+  if (kind === 'smtp') {
+    if (!transport && !env.SMTP_URL) throw new Error('OTP_SENDER=smtp uchun SMTP_URL kerak');
+    const tr = transport ?? nodemailer.createTransport(env.SMTP_URL);
+    const from = env.MAIL_FROM || 'Archemistry Lab <kod@archemistry.uz>';
+    return async (o) => { await tr.sendMail({ from, to: o.to, ...inviteText(o.lang, o) }); };
+  }
+  throw new Error(`OTP_SENDER=${kind} qoʻllab-quvvatlanmaydi (log | smtp)`);
+}

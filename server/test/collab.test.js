@@ -4,8 +4,9 @@ import pg from 'pg';
 import { fromPglite, fromPool, migrate } from '../src/db.js';
 import { buildApp, COOKIE } from '../src/app.js';
 import { cleanAnchor, cleanEmail, cleanUnit, COLLAB_LIMITS } from '../src/collab.js';
+import { inviteText, makeInviter } from '../src/mailer.js';
 
-let db, app, sent, clock, r2;
+let db, app, sent, clock, r2, mails, mailFail;
 
 function fakeR2() {
   const objs = new Map();
@@ -22,6 +23,7 @@ const makeApp = (projects) => buildApp({
   db, pepper: 'p'.repeat(20), secret: 's'.repeat(40), secure: false,
   send: async (t, code) => { sent.push({ ...t, code }); }, origins: ['https://archemistry.uz'],
   owners: ['boss@mail.uz'], now: () => clock, projects,
+  invite: async (o) => { if (mailFail) throw new Error('smtp'); mails.push(o); },
 });
 beforeEach(async () => {
   if (process.env.TEST_DATABASE_URL) {
@@ -29,7 +31,7 @@ beforeEach(async () => {
     await db.query('DROP TABLE IF EXISTS project_assign, project_comments, project_members, project_share, project_uploads, project_versions, projects, render_assets, render_jobs, holds, agent_free, agent_runs, events, private_features, private_layers, project_spend, multicard_tx, kv, click_tx, payme_tx, orders, trials, exports, ledger, sessions, otp, users CASCADE');
   } else db = fromPglite(new PGlite());
   await migrate(db);
-  sent = []; r2 = fakeR2();
+  sent = []; mails = []; mailFail = false; r2 = fakeR2();
   clock = new Date('2026-12-01T06:00:00Z');
   app = await makeApp({ r2, sweep: false });
 });
@@ -313,5 +315,49 @@ describe('jamoa — dahani biriktirish', () => {
     expect((await req('POST', `/collab/${sk}/assign`, { unit: 'D-3', status: 'done' }, sami)).statusCode).toBe(403);
     expect((await req('POST', `/collab/${sk}/assign`, { unit: 'D-1', email: 'vali@mail.uz' }, sami)).statusCode).toBe(403);
     expect((await req('POST', `/collab/${sk}/assign`, { unit: 'D-1', clear: true }, sami)).statusCode).toBe(403);
+  });
+});
+
+describe('jamoa — taklif xati', () => {
+  it('yangi aʼzoga bir marta ketadi; rol oʻzgarsa qayta ketmaydi; notify:false — ketmaydi', async () => {
+    const ali = await login('ali@mail.uz');
+    await save(ali, 0);
+    const add = (b) => req('POST', `/projects/${ID}/share/members`, b, ali);
+    const r = (await add({ email: 'Vali@Mail.uz', role: 'edit', lang: 'ru' })).json();
+    expect(r.invited).toBe(true);
+    expect(mails).toEqual([{ to: 'vali@mail.uz', from: 'ali@mail.uz', name: 'Yunusobod 14', role: 'edit', url: `https://archemistry.uz/app/#/s/${r.sk}`, lang: 'ru' }]);   // havola — toʻgʻri shu loyihaga
+    expect((await add({ email: 'vali@mail.uz', role: 'comment' })).json().invited).toBe(false);
+    expect((await add({ email: 'sami@mail.uz', role: 'comment', notify: false })).json().invited).toBe(false);
+    expect(mails).toHaveLength(1);
+  });
+  it('xat ketmasa ham aʼzo qoʻshiladi (invited: false)', async () => {
+    const ali = await login('ali@mail.uz');
+    await save(ali, 0);
+    mailFail = true;
+    const r = await req('POST', `/projects/${ID}/share/members`, { email: 'vali@mail.uz', role: 'edit' }, ali);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ invited: false, members: [{ email: 'vali@mail.uz', role: 'edit' }] });
+  });
+  it('kunlik chegara: 20 tadan keyin xat ketmaydi, aʼzolik ishlaydi', async () => {
+    const ali = await login('ali@mail.uz');
+    for (let i = 0; i < 2; i++) await save(ali, 0, { id: `p_loyiha00${i}` });
+    let n = 0, last;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 11; j++) { last = (await req('POST', `/projects/p_loyiha00${i}/share/members`, { email: `u${i}x${j}@mail.uz`, role: 'comment' }, ali)).json(); n++; if (n === 20) expect(last.invited).toBe(true); }
+    expect(last.invited).toBe(false);
+    expect(last.members).toHaveLength(11);
+    expect(mails).toHaveLength(COLLAB_LIMITS.invitesPerDay);
+  });
+  it('matn: uch til, nom bir qatorga keltiriladi; SMTP orqali yuborish', async () => {
+    const t = inviteText('uz', { from: 'ali@mail.uz', name: 'Yunus\nobod\r\nBcc: x@y.uz <b>', role: 'edit', url: 'https://archemistry.uz/app/' });
+    expect(t.subject).toBe('Archemistry Lab: «Yunus obod Bcc: x@y.uz b» loyihasiga taklif');
+    expect(t.subject).not.toMatch(/[\r\n<>]/);
+    expect(t.text).toContain('rolingiz: muharrir');
+    expect(inviteText('ru', { from: 'a@b.uz', name: 'X', role: 'comment', url: 'u' }).text).toContain('ваша роль: комментатор');
+    expect(inviteText('xx', { from: 'a@b.uz', name: 'X', role: 'zzz', url: 'u' }).text).toContain('rolingiz: izohchi');
+    const out = [];
+    const inv = makeInviter('smtp', { MAIL_FROM: 'A <a@archemistry.uz>' }, { sendMail: async (m) => { out.push(m); } });
+    await inv({ to: 'v@mail.uz', from: 'ali@mail.uz', name: 'Loyiha', role: 'edit', url: 'https://archemistry.uz/app/', lang: 'en' });
+    expect(out[0]).toMatchObject({ from: 'A <a@archemistry.uz>', to: 'v@mail.uz', subject: 'Archemistry Lab: invitation to “Loyiha”' });
+    expect(() => makeInviter('smtp', {})).toThrow(/SMTP_URL/);
   });
 });
