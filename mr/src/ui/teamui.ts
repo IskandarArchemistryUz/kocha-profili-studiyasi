@@ -1,0 +1,282 @@
+/**
+ * «Jamoa» paneli (01.12.2026): rejadagi izohlar va dahani odamga biriktirish. Server — /collab/<sk>/… (storage/collab.ts).
+ * Yengil: oʻng tomonda bitta tor panel, ikki boʻlim («Izohlar» · «Dahalar»); rejada faqat raqamli nuqtalar.
+ * Nuqtalar — sahna ustidagi HTML qatlam; joylashuv faqat panel ochiqligida, har kadrda yangilanadi (kamera aylanadi).
+ * Barcha matn textContent bilan chiqadi (izoh HTML sifatida talqin qilinmaydi).
+ */
+import { tr, tf } from '../i18n';
+import type { Project } from '../core/doc';
+import type { XY } from '../core/geo';
+import { unitList, unitAt, type Unit } from '../core/units';
+import { teamKey, listComments, addComment, patchComment, delComment, listAssign, setAssign, STATUSES, type Comment, type Assign, type Person, type TeamRole, type Status } from '../storage/collab';
+import { current as currentUser, check as checkAuth } from '../account/session';
+import { loginDialog } from '../account/login';
+
+export interface TeamHost {
+  doc(): Project;
+  /** sahna konteyneri (#scene) — nuqtalar qatlami shu ichida */
+  scene: HTMLElement;
+  pick(clientX: number, clientY: number): XY | null;
+  toScreen(x: number, y: number): { x: number; y: number };
+  /** joriy qadam raqami (izoh qaysi qadamda yozilgani) */
+  step(): number;
+  openShare(): void;
+}
+export interface TeamPanel { open(tab?: 'c' | 'u'): void; close(): void; readonly isOpen: boolean; dispose(): void }
+
+const CSS = `
+.tm{--bg:#fff;--fg:#141414;--mut:#6b6862;--ln:#e4e1da;--hi:#f4f2ed;position:fixed;right:12px;top:72px;bottom:136px;z-index:40;width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--bg);color:var(--fg);border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.16),0 0 0 .5px var(--ln);font:13px/1.4 inherit;overflow:hidden}
+[data-theme=dark] .tm{--bg:#1f2124;--fg:#ecebe7;--mut:#a3a19b;--ln:#34373b;--hi:#2a2d31}
+.tm-h{display:flex;align-items:center;gap:6px;padding:10px 10px 8px 14px;border-bottom:1px solid var(--ln)}
+.tm-tabs{display:flex;gap:2px;flex:1}
+.tm :where(button){all:unset;box-sizing:border-box;cursor:pointer;font:inherit}
+.tm button:focus-visible,.tm select:focus-visible,.tm textarea:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.tm-tab{padding:5px 10px;border-radius:9px;color:var(--mut);font-weight:600}
+.tm-tab[aria-selected=true]{background:var(--fg);color:var(--bg)}
+.tm-x{width:28px;height:28px;border-radius:8px;text-align:center;color:var(--mut);font-size:16px}
+.tm-x:hover,.tm-b:hover{background:var(--hi)}
+.tm-body{flex:1;overflow:auto;padding:10px 12px 14px;display:flex;flex-direction:column;gap:10px}
+.tm-b{padding:6px 11px;border-radius:9px;border:1px solid var(--ln);white-space:nowrap;font-size:12.5px}
+.tm-b.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tm-b[disabled]{opacity:.5;cursor:default}
+.tm-b.s{padding:3px 8px;border-color:transparent;color:var(--mut)}
+.tm-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tm-note{color:var(--mut);font-size:12.5px;margin:0}
+.tm-err{color:#b3261e;font-size:12.5px;margin:0}
+[data-theme=dark] .tm-err{color:#ff8a80}
+.tm textarea,.tm select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--ln);border-radius:9px;padding:6px 8px;min-width:0}
+.tm textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:54px}
+.tm select{height:30px;padding:0 6px;max-width:100%}
+.tm-th{border:1px solid var(--ln);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+.tm-th.on{border-color:var(--fg)}
+.tm-th.done{opacity:.62}
+.tm-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:11.5px;font-weight:700;box-sizing:border-box}
+.tm-meta{color:var(--mut);font-size:11.5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tm-meta b{color:var(--fg);font-weight:600}
+.tm-chip{border:1px solid var(--ln);border-radius:7px;padding:0 6px;font-size:11.5px}
+.tm-txt{margin:0;white-space:pre-wrap;word-break:break-word}
+.tm-re{border-left:2px solid var(--ln);padding-left:8px;display:flex;flex-direction:column;gap:2px}
+.tm-u{display:grid;grid-template-columns:minmax(52px,auto) 1fr;gap:4px 8px;align-items:center;border-bottom:1px solid var(--ln);padding:7px 0}
+.tm-u b{font-weight:600}
+.tm-u .sel{grid-column:1/-1;display:flex;gap:6px}
+.tm-u .sel select{flex:1 1 0}
+.tm-pins{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.tm-pin{all:unset;position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:11px 11px 11px 2px;background:#141414;color:#fff;font:700 11.5px/22px inherit;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.3);will-change:transform}
+.tm-pin.on{background:#c0392b}
+.tm-pin.done{background:#8a8780}
+.tm-pin.draft{background:#c0392b;pointer-events:none}
+.tm-placing #scene,.tm-placing #scene canvas{cursor:crosshair !important}
+#teamMenu{display:none}
+@media (max-width:1180px){.top #teamPop{display:none}#teamMenu{display:block}}`;
+let cssOn = false;
+function css(): void { if (cssOn || typeof document === 'undefined') return; cssOn = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
+css();   // modul yuklanganda: yuqori paneldagi tugma / menyu qatori koʻrinishi shu yerda (style.css ga tegilmaydi)
+
+type Kid = Node | string | null | false | undefined;
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, string> = {}, ...kids: Kid[]): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k === 'class') e.className = v; else e.setAttribute(k, v);
+  e.append(...kids.filter((k): k is Node | string => k != null && k !== false)); return e;
+};
+const btn = (text: string, cls = '', id = ''): HTMLButtonElement => { const b = el('button', { type: 'button', class: `tm-b ${cls}`.trim() }, text); if (id) b.id = id; return b; };
+const when = (iso: string): string => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }); };
+export const statusName = (s: Status): string => tr(s === 'doing' ? 'Ishda' : s === 'review' ? 'Tekshiruvda' : s === 'done' ? 'Tayyor' : 'Boshlanmagan');
+const short = (email: string | null): string => (email ? email.split('@')[0] : '—');
+
+export function teamPanel(h: TeamHost): TeamPanel {
+  css();
+  let box: HTMLElement | null = null, body: HTMLElement, pins: HTMLElement | null = null;
+  let tab: 'c' | 'u' = 'c', sk: string | null = null, role: TeamRole = 'comment', me = '';
+  let comments: Comment[] = [], assigns: Assign[] = [], people: Person[] = [];
+  let active: number | null = null, showDone = false, placing = false, draft: { x: number; y: number; unit?: string } | null = null;
+  let raf = 0, poll: ReturnType<typeof setInterval> | null = null, gate: 'view' | 'local' | 'login' | 'err' | null = null, errMsg = '', busy = false;
+  const threads = () => comments.filter(c => c.parent == null);
+  const num = (c: Comment) => threads().indexOf(c) + 1;
+
+  /* ───── rejadagi nuqtalar ───── */
+  const pinEls = new Map<number | 'draft', HTMLElement>();
+  function drawPins(): void {
+    if (!pins) return;
+    pins.replaceChildren(); pinEls.clear();
+    for (const c of threads()) {
+      if (c.anchor?.x == null || c.anchor.y == null || (c.resolved && !showDone && c.cid !== active)) continue;
+      const p = el('button', { type: 'button', class: `tm-pin${c.cid === active ? ' on' : ''}${c.resolved ? ' done' : ''}`, 'data-cid': String(c.cid), 'aria-label': `${tr('Izoh')} ${num(c)}` }, String(num(c)));
+      p.onclick = e => { e.stopPropagation(); active = c.cid; tab = 'c'; render(); body.querySelector(`[data-th="${c.cid}"]`)?.scrollIntoView({ block: 'nearest' }); };
+      pins.append(p); pinEls.set(c.cid, p);
+    }
+    if (draft) { const p = el('span', { class: 'tm-pin draft', id: 'tmDraftPin' }, '+'); pins.append(p); pinEls.set('draft', p); }
+    place();
+  }
+  function place(): void {
+    if (!pins) return;
+    const r = h.scene.getBoundingClientRect();
+    const put = (e: HTMLElement, x: number, y: number) => { const s = h.toScreen(x, y); e.style.transform = `translate(${Math.round(s.x - r.left)}px,${Math.round(s.y - r.top - 22)}px)`; };
+    for (const c of threads()) { const e = pinEls.get(c.cid); if (e && c.anchor?.x != null && c.anchor.y != null) put(e, c.anchor.x, c.anchor.y); }
+    const d = pinEls.get('draft'); if (d && draft) put(d, draft.x, draft.y);
+  }
+  const loop = () => { raf = requestAnimationFrame(loop); place(); };
+
+  /* ───── nuqta qoʻyish rejimi: rejaga bitta bosish ───── */
+  const stop = (e: Event) => { if (placing && h.scene.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('.tm-pin')) { e.stopPropagation(); e.preventDefault(); } };
+  const onDown = (e: PointerEvent) => {
+    if (!placing || !h.scene.contains(e.target as Node)) return;
+    e.stopPropagation(); e.preventDefault();
+    const p = h.pick(e.clientX, e.clientY); if (!p) return;
+    const u = unitAt(units(), p);
+    draft = { x: p[0], y: p[1], ...(u ? { unit: u.code } : {}) };
+    setPlacing(false); render(); (body.querySelector('#tmNewText') as HTMLTextAreaElement | null)?.focus();
+  };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && placing) { e.stopPropagation(); setPlacing(false); render(); } };
+  function setPlacing(on: boolean): void {
+    placing = on; document.documentElement.classList.toggle('tm-placing', on);
+    const f = on ? 'addEventListener' : 'removeEventListener';
+    document[f]('pointerdown', onDown as EventListener, true); document[f]('pointerup', stop, true); document[f]('click', stop, true); document[f]('keydown', onKey as EventListener, true);
+  }
+  let unitsCache: { doc: Project; list: Unit[] } | null = null;
+  function units(): Unit[] { const d = h.doc(); if (unitsCache?.doc !== d) unitsCache = { doc: d, list: unitList(d) }; return unitsCache.list; }
+
+  /* ───── server ───── */
+  async function load(quiet = false): Promise<void> {
+    if (!box) return;
+    try {
+      if (!sk) {
+        const k = await teamKey(h.doc().id);
+        if ('no' in k) {
+          if (k.no === 'local' && !(currentUser() ?? await checkAuth().catch(() => null))) gate = 'login'; else gate = k.no;
+          render(); return;
+        }
+        sk = k.sk;
+      }
+      const [c, a] = await Promise.all([listComments(sk), listAssign(sk)]);
+      comments = c.items; assigns = a.items; people = a.people; role = c.role; me = c.me; gate = null;
+    } catch (e) {
+      if (quiet) return;
+      const code = (e as { code?: string })?.code;
+      gate = code === 'auth' ? 'login' : 'err'; errMsg = (e as Error)?.message || tr('Server xatosi');
+    }
+    if (box) render();
+  }
+  async function act(fn: () => Promise<unknown>): Promise<void> {
+    if (busy) return; busy = true; errMsg = '';
+    try { await fn(); await load(true); } catch (e) { errMsg = (e as Error)?.message || tr('Server xatosi'); }
+    busy = false; if (box) render();
+  }
+
+  /* ───── chizish ───── */
+  const personSel = (v: string | null, label: string, none: string): HTMLSelectElement => {
+    const s = el('select', { 'aria-label': label }, el('option', { value: '' }, none));
+    for (const p of people) { const o = el('option', { value: p.email }, p.email); o.selected = p.email === v; s.append(o); }
+    if (v && !people.some(p => p.email === v)) { const o = el('option', { value: v }, v); o.selected = true; s.append(o); }
+    return s;
+  };
+
+  function viewComments(): Kid[] {
+    const out: Kid[] = [];
+    if (draft) {
+      const ta = el('textarea', { id: 'tmNewText', maxlength: '2000', placeholder: tr('Izoh matni'), 'aria-label': tr('Izoh matni') });
+      const who = personSel(null, tr('Kimga'), tr('Hech kimga biriktirilmagan')); who.id = 'tmNewWho';
+      const send = btn(tr('Yuborish'), 'pri', 'tmNewSend'), cancel = btn(tr('Bekor qilish'), '', 'tmNewCancel');
+      send.onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } const d = draft!;
+        void act(async () => { const r = await addComment(sk!, { body: t, anchor: { x: d.x, y: d.y, ...(d.unit ? { unit: d.unit } : {}), step: h.step() }, assignee: who.value || null }); draft = null; active = r.comment.cid; }); };
+      cancel.onclick = () => { draft = null; render(); };
+      out.push(el('div', { class: 'tm-th on', id: 'tmNew' }, el('div', { class: 'tm-meta' }, el('b', {}, tr('Yangi izoh')), draft.unit ? el('span', { class: 'tm-chip' }, draft.unit) : null), ta, who, el('div', { class: 'tm-row' }, send, cancel)));
+    } else {
+      const add = btn(placing ? tr('Rejada joyni bosing… (Esc — bekor)') : tr('+ Izoh'), placing ? '' : 'pri', 'tmAdd');
+      add.onclick = () => { setPlacing(!placing); render(); };
+      const nDone = threads().filter(c => c.resolved).length;
+      const tg = nDone ? btn(showDone ? tr('Hal qilinganlarni yashirish') : tf('Hal qilinganlar · ${n}', { n: nDone }), 's', 'tmDone') : null;
+      if (tg) tg.onclick = () => { showDone = !showDone; render(); };
+      const rf = btn('↻', 's', 'tmRefresh'); rf.title = tr('Yangilash'); rf.setAttribute('aria-label', tr('Yangilash')); rf.onclick = () => void load();
+      out.push(el('div', { class: 'tm-row' }, add, tg, rf));
+    }
+    const list = threads().filter(c => showDone || !c.resolved || c.cid === active);
+    if (!list.length && !draft) out.push(el('p', { class: 'tm-note', id: 'tmEmpty' }, tr('Hali izoh yoʻq. «+ Izoh» ni bosib, rejada joyni koʻrsating.')));
+    for (const c of list) {
+      const on = c.cid === active, mine = c.author === me;
+      const head = el('div', { class: 'tm-meta' }, el('span', { class: 'tm-n' }, String(num(c))), el('b', {}, short(c.author)), el('span', {}, when(c.created)),
+        c.anchor?.unit ? el('span', { class: 'tm-chip' }, c.anchor.unit) : null, c.resolved ? el('span', { class: 'tm-chip' }, tr('hal qilindi')) : null);
+      head.title = c.author;
+      const th = el('div', { class: `tm-th${on ? ' on' : ''}${c.resolved ? ' done' : ''}`, 'data-th': String(c.cid) }, head, el('p', { class: 'tm-txt' }, c.body));
+      if (c.assignee) th.append(el('div', { class: 'tm-meta' }, `${tr('Masʼul')}: `, el('b', {}, c.assignee)));
+      const res = comments.filter(r => r.parent === c.cid);
+      for (const r of res) { const m = el('div', { class: 'tm-meta' }, el('b', {}, short(r.author)), el('span', {}, when(r.created))); m.title = r.author; th.append(el('div', { class: 'tm-re' }, m, el('p', { class: 'tm-txt' }, r.body))); }
+      if (on) {
+        const ta = el('textarea', { maxlength: '2000', placeholder: tr('Javob yozish'), 'aria-label': tr('Javob yozish'), style: 'min-height:38px' });
+        const send = btn(tr('Javob'), 'pri'); send.dataset.act = 'reply';
+        send.onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } void act(() => addComment(sk!, { body: t, parent: c.cid })); };
+        const done = btn(c.resolved ? tr('Qayta ochish') : tr('Hal qilindi')); done.dataset.act = 'resolve';
+        done.onclick = () => void act(() => patchComment(sk!, c.cid, { resolved: !c.resolved }));
+        const who = personSel(c.assignee, tr('Masʼul'), tr('Hech kimga biriktirilmagan')); who.dataset.act = 'assign';
+        who.onchange = () => void act(() => patchComment(sk!, c.cid, { assignee: who.value || null }));
+        const row = el('div', { class: 'tm-row' }, send, done);
+        if (mine || role === 'owner') { const d = btn(tr('Oʻchirish'), 's'); d.dataset.act = 'del'; d.onclick = () => { if (confirm(tr('Izoh javoblari bilan oʻchirilsinmi?'))) void act(async () => { await delComment(sk!, c.cid); active = null; }); }; row.append(d); }
+        th.append(ta, who, row);
+      } else { th.style.cursor = 'pointer'; th.onclick = () => { active = c.cid; render(); }; if (res.length) th.append(el('div', { class: 'tm-meta' }, tf('${n} ta javob', { n: res.length }))); }
+      out.push(th);
+    }
+    return out;
+  }
+
+  function viewUnits(): Kid[] {
+    const us = units(), by = new Map(assigns.map(a => [a.unit, a]));
+    const out: Kid[] = [];
+    if (!us.length) out.push(el('p', { class: 'tm-note', id: 'tmNoUnits' }, tr('Rejada hali daha yoʻq — avval koʻchalar va kvartallarni chizing.')));
+    else out.push(el('p', { class: 'tm-note' }, role === 'comment' ? tr('Sizga biriktirilgan daha holatini oʻzgartira olasiz.') : tr('Har dahaga bitta masʼul va holat. Koʻchalar qayta chizilsa daha kodlari siljishi mumkin.')));
+    const full = role !== 'comment';
+    const row = (code: string, sub: string, gone: boolean) => {
+      const a = by.get(code) ?? null, own = !!a?.email && a.email === me;
+      const who = personSel(a?.email ?? null, tf('${c} masʼuli', { c: code }), tr('Masʼul yoʻq')); who.dataset.unit = code; who.disabled = !full;
+      who.onchange = () => void act(() => setAssign(sk!, { unit: code, email: who.value || null }));
+      const st = el('select', { 'aria-label': tf('${c} holati', { c: code }) }); st.dataset.status = code; st.disabled = !(full || own);
+      for (const s of STATUSES) { const o = el('option', { value: s }, statusName(s)); o.selected = (a?.status ?? 'todo') === s; st.append(o); }
+      st.onchange = () => void act(() => setAssign(sk!, { unit: code, status: st.value as Status }));
+      const r = el('div', { class: 'tm-u', 'data-u': code }, el('b', {}, code), el('span', { class: 'tm-meta' }, sub), el('div', { class: 'sel' }, who, st));
+      if (gone && full) { const x = btn(tr('Olib tashlash'), 's'); x.onclick = () => void act(() => setAssign(sk!, { unit: code, clear: true })); r.append(x); }
+      return r;
+    };
+    for (const u of us) out.push(row(u.code, `${(u.area / 1e4).toFixed(2).replace('.', ',')} ${tr('ga')}`, false));
+    const known = new Set(us.map(u => u.code));
+    for (const a of assigns) if (!known.has(a.unit)) out.push(row(a.unit, tr('rejada yoʻq'), true));
+    return out;
+  }
+
+  function render(): void {
+    if (!box) return;
+    box.querySelectorAll<HTMLElement>('.tm-tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === tab)));
+    const kids: Kid[] = [];
+    if (gate === 'view') kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Havola orqali ochilgan loyihada izohlar koʻrinmaydi. Izoh yozish uchun egasi sizni pochta orqali taklif qilishi kerak.')));
+    else if (gate === 'login') { const b = btn(tr('Hisobga kirish'), 'pri', 'tmLogin'); b.onclick = async () => { if (await loginDialog()) void load(); }; kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Izohlar va biriktirish uchun hisobga kiring.')), el('div', { class: 'tm-row' }, b)); }
+    else if (gate === 'local') { const b = btn(tr('Ulashish'), 'pri', 'tmShare'); b.onclick = () => { api.close(); h.openShare(); }; kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Izohlar va biriktirish bulutdagi loyihada ishlaydi. Avval loyihani bulutga koʻchiring va jamoani taklif qiling.')), el('div', { class: 'tm-row' }, b)); }
+    else if (gate === 'err') { const b = btn(tr('Qayta urinish'), '', 'tmRetry'); b.onclick = () => void load(); kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg), el('div', { class: 'tm-row' }, b)); }
+    else if (!sk) kids.push(el('p', { class: 'tm-note' }, tr('Yuklanmoqda…')));
+    else { if (errMsg) kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg)); kids.push(...(tab === 'c' ? viewComments() : viewUnits())); }
+    const top = body.scrollTop;
+    body.replaceChildren(...kids.filter((k): k is Node | string => k != null && k !== false));
+    body.scrollTop = top;
+    drawPins();
+  }
+
+  const api: TeamPanel = {
+    get isOpen() { return !!box; },
+    open(t) {
+      if (t) tab = t;
+      if (box) { render(); return; }
+      body = el('div', { class: 'tm-body' });
+      const mk = (id: 'c' | 'u', text: string) => { const b = el('button', { type: 'button', class: 'tm-tab', role: 'tab', 'data-tab': id, id: id === 'c' ? 'tmTabC' : 'tmTabU' }, text); b.onclick = () => { tab = id; if (placing) setPlacing(false); render(); }; return b; };
+      const x = el('button', { type: 'button', class: 'tm-x', id: 'tmClose', 'aria-label': tr('Yopish'), title: tr('Yopish') }, '×'); x.onclick = () => api.close();
+      box = el('aside', { class: 'tm', id: 'teamPanel', 'aria-label': tr('Jamoa') }, el('div', { class: 'tm-h' }, el('div', { class: 'tm-tabs', role: 'tablist' }, mk('c', tr('Muhokama')), mk('u', tr('Dahalar'))), x), body);
+      document.body.append(box);
+      pins = el('div', { class: 'tm-pins', id: 'tmPins' }); h.scene.append(pins);
+      raf = requestAnimationFrame(loop);
+      poll = setInterval(() => { if (!busy && !draft && !placing && document.visibilityState === 'visible') void load(true); }, 60_000);
+      render(); void load();
+    },
+    close() {
+      if (!box) return;
+      if (placing) setPlacing(false);
+      cancelAnimationFrame(raf); if (poll) clearInterval(poll); poll = null;
+      box.remove(); box = null; pins?.remove(); pins = null; pinEls.clear(); draft = null;
+    },
+    dispose() { api.close(); },
+  };
+  return api;
+}
