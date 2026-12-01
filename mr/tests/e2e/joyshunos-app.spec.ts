@@ -291,7 +291,11 @@ test('A3: issiqlik oroli (MODIS, beta) va quyosh/soya xaritada', async ({ page }
   await page.locator('[data-card=quyosh] .joy-step button').last().click();
   await expect(page.locator('#sunHour')).not.toHaveText(h0!);
   await expect(page.locator('.joy-legend')).toContainText('Quyoshli soatlar');
+  // 01.12: 4 tadan koʻp qatlam yoqilgan (bu yerda 6) — xaritada va legendada faqat faol qatlam; yorliq bosilsa — oʻsha qatlam
+  await expect(page.locator('.joy-legend')).not.toContainText('Yer yuzasi harorati');
+  await joyTab(page, 'issiqlik');
   await expect(page.locator('.joy-legend')).toContainText('Yer yuzasi harorati');
+  await joyTab(page, 'quyosh');
   // 13.11 (kanvas 8b): «Soya soatlari» uslubi — soyada oʻtgan soatlar shkalasi
   const jv = page.locator('[data-card=quyosh] .jv-btn');
   if ((await jv.getAttribute('aria-expanded')) !== 'true') await jv.click();

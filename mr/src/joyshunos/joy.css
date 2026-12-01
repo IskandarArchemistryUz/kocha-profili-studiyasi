@@ -620,3 +620,16 @@ html.top-ah #joy .agentp{top:var(--top-y)}
 #joy .eko.svc-tor .svc a:not(.on) em.beta{display:none}
 /* yashirin rejimda panel ustidan chiqadi — ostidagi matn koʻrinmasin */
 html.top-ah #joy .eko{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* 01.12: «Barcha qatlamlar» — bitta bosishda hamma maʼlumot; yorliqlarda holat (yuklanmoqda / yuklanmadi) — harakatsiz belgi */
+.joy-all{display:flex;align-items:center;gap:10px;min-height:38px;padding:2px 4px 6px;margin:0 -4px;border-bottom:.5px solid var(--hairline)}
+.joy-all .nm{flex:1;min-width:0;font-size:13.5px;font-weight:600}
+.joy-all .n{font:500 11px var(--mono);color:var(--muted)}
+.joy-all .switch{width:38px;height:24px}.joy-all .switch i{width:20px;height:20px}.joy-all .switch.on i{transform:translateX(14px)}
+.joy-tabs button[data-st=load]{color:var(--muted)}
+.joy-tabs button[data-st=load] i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--lc)}
+.joy-tabs button[data-st=err] i{background:var(--bad)}
+.joy-tabs button[data-st=err]{color:var(--bad)}
+.joy-tabs button[data-st=na]{color:var(--muted)}
+.alb .alb-bad{color:var(--bad);display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-2px 0 0}
+.alb .alb-all{align-self:flex-start}
+.alb-on .alb-ld{font-style:normal;font-size:11px;font-weight:500;color:var(--muted);margin-left:2px}

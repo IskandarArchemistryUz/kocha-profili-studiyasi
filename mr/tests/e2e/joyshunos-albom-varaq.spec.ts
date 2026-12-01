@@ -87,10 +87,13 @@ test('albom varaqlari: uslub tanlovi, doira, halqalar, piyoda yoʻli, toza tavsi
   await dl;
   const pages = await page.evaluate(() => ((window as unknown as { __joyAlb: { name: string; svg: string }[] }).__joyAlb).map(p => ({ name: p.name, svg: p.svg })));
   const pg = (re: RegExp) => pages.find(p => re.test(p.name))!.svg;
-  expect(pages.length).toBeGreaterThanOrEqual(6);
+  expect(pages.length).toBeGreaterThanOrEqual(9);
   expect(pages.filter(p => /Shamol/.test(p.name)).length).toBe(2);
   expect(pages.some(p => /Odamlar oqimi/.test(p.name))).toBe(false);
-  for (const p of pages) {
+  // 01.12: albom — muqova, qisqa xulosa, qatlam varaqlari, manbalar; xarita tekshiruvlari — qatlam varaqlarida (nomi «NN …»)
+  expect(pages[0].name).toBe('Hudud tahlili'); expect(pages[1].name).toMatch(/^Qisqa xulosa/); expect(pages[pages.length - 1].name).toMatch(/^Manbalar va usul/);
+  expect(pages[0].svg).toContain('MUNDARIJA');
+  for (const p of pages.filter(q => /^\d\d /.test(q.name))) {
     expect(p.svg, p.name).not.toMatch(/Koʻrish radiusi|Marshrutni chiz|bosing|>Yil\d/);   // tugma va tanlov matnlari tavsifga tushmaydi
     expect(p.svg, p.name).not.toMatch(/<circle[^>]*fill="#c0643a"/);                    // uchastka bor — markaz nuqtasi yoʻq
     expect(p.svg, p.name).toContain('>250 m<');                                         // masofa halqalari

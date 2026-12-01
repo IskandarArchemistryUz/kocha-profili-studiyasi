@@ -113,3 +113,45 @@ test('plakat: yotiq varaq va shahar nomi geokoderdan', async ({ page }) => {
   expect(inbox).toContain('"w":700,"h":500');
   expect(errs).toEqual([]);
 });
+/** 01.12 (egasi: «barcha maʼlumotni olish maksimal qulay boʻlsin»): «Barcha qatlamlar» — bitta bosishda hammasi; yorliqlarda holat;
+ *  koʻp qatlamda xaritada faqat faol qatlam; albom oynasi yuklanmaganlarini aytadi, PDF yuklanayotganlarini kutadi. */
+test('barcha qatlamlar: bitta bosish, yorliq holati, xaritada faqat faol qatlam, albom kutadi', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errs: string[] = []; await open(page, errs);
+  await expect(page.locator('[data-card=xizmat] .big')).toHaveText(/\d+ obyekt/, { timeout: 30_000 });
+  await page.locator('#joyAll .switch').click();
+  await expect(page.locator('#joyAll .switch')).toHaveAttribute('aria-checked', 'true');
+  const n = await page.locator('#joyAll .n').textContent();
+  expect(n).toMatch(/^(\d+)\/\1$/);
+  // har yoqilgan qatlam — yorliq (relyef va nishab bitta kartada)
+  await expect(page.locator('.joy-tabs [data-tab]')).toHaveCount(Number(n!.split('/')[0]) - 1);
+  await expect(page.locator('.joy-tabs [data-tab][data-st=load]')).toHaveCount(0, { timeout: 90_000 });
+  // tarmoq yopiq maʼlumotlar (narx, kadastr) — «yuklanmadi» belgisi, yashirin qolmaydi
+  await expect(page.locator('.joy-tabs [data-tab=narx]')).toHaveAttribute('data-st', 'err');
+  // xaritada faqat faol qatlam: xizmatlar faol — shovqin va oqim chizilmaydi; shovqin faol — xizmat nuqtalari yoʻq
+  await page.locator('.joy-tabs [data-tab=xizmat]').click();
+  const vis = (id: string) => page.evaluate(i => (window as any).joyMap.getLayoutProperty(i, 'visibility'), id);
+  const nPoi = () => page.evaluate(() => (window as any).joyMap.getSource('joy-poi')._data?.features?.length ?? -1);
+  await expect.poll(nPoi).toBeGreaterThan(0);
+  expect(await vis('joy-noise')).toBe('none');
+  await page.locator('.joy-tabs [data-tab=shovqin]').click();
+  await expect.poll(() => vis('joy-noise')).toBe('visible');
+  await expect.poll(nPoi).toBe(0);
+  await expect(page.locator('.joy-fhint')).toContainText('faqat faol qatlam');
+  // albom oynasi: yuklanmaganlari nomi bilan, «Qayta urinish» bor
+  await joyRep(page, 'albOpen');
+  await expect(page.locator('#albBad')).toContainText('Uy narxlari');
+  await expect(page.locator('#albAll')).toHaveCount(0);   // hammasi yoqilgan
+  await page.locator('#albDlg [data-k=albom]').click();
+  await page.evaluate(() => { (window as unknown as { __joyAlb: unknown }).__joyAlb = 1; });
+  const dl = page.waitForEvent('download', { timeout: 180_000 });
+  await page.locator('#albPdf').click();
+  await dl;
+  const names = await page.evaluate(() => ((window as unknown as { __joyAlb: { name: string }[] }).__joyAlb).map(p => p.name));
+  expect(names.length).toBeGreaterThanOrEqual(8);
+  expect(names.join(' ')).not.toMatch(/Uy narxlari/);
+  // barcha qatlamlarni oʻchirish — faqat shu tugma bilan yoqilganlar emas, hammasi
+  await page.locator('#joyAll .switch').click();
+  await expect(page.locator('.joy-tabs [data-tab]')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});

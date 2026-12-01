@@ -8116,5 +8116,17 @@
 "5. Yaroqli grunt yetishmovchiligi": "5. Жарамды топырақ жетіспеуі",
 "6. Unumdor qatlam va yaroqsiz grunt": "6. Құнарлы қабат және жарамсыз топырақ",
 "Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash»": "Тік жоспарлау есептелмеген — 10-қадам «Инженерлік дайындық»",
-"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Тік жоспарлау: алдымен учаске шекарасын сызыңыз (1-қадам)"
+"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Тік жоспарлау: алдымен учаске шекарасын сызыңыз (1-қадам)",
+"Barcha qatlamlar": "Барлық қабаттар",
+"Shu nuqtada ishlaydigan barcha qatlamlar birdan yoqiladi; natijalar oʻngdagi yorliqlarda va albomda": "Осы нүктеде қолжетімді барлық қабатты бірден қосады; нәтижелер оң жақтағы қойындыларда және альбомда",
+"Koʻp qatlam yoqilgan — xaritada faqat faol qatlam. Belgini bosib almashtiring.": "Қабаттар көп қосылған — картада тек белсенді қабат. Ауыстыру үшін белгішені басыңыз.",
+"${n} ta qatlam yuklanmoqda — kutilmoqda…": "Әлі жүктеліп жатқан қабаттар: ${n} — күтілуде…",
+"${n} ta qatlam tayyor, ${m} tasi yuklanmoqda — PDF yoki Chizmadon bosilsa, yuklanishi kutiladi.": "Дайын қабаттар: ${n}, жүктеліп жатыр: ${m} — PDF немесе Chizmadon оларды күтеді.",
+"Yuklanmadi: ${l}.": "Жүктелмеді: ${l}.",
+"Barcha qatlamlarni yoqish (yana ${n} ta)": "Барлық қабатты қосу (тағы ${n})",
+"Albomga kirmadi (yuklanmadi): ${l}": "Альбомға кірмеді (жүктелмеді): ${l}",
+"Manbalar va usul": "Дереккөздер және әдіс",
+"Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Негізгі карта: ғимараттар, көшелер, жасыл аймақтар және су — © OpenStreetMap қатысушылары (ODbL).",
+"beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — модель немесе толық емес ашық дерек: нәтиже шамамен, орнында тексеріңіз.",
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM және басқа ашық ЖСМ, ~30 м; ғимарат биіктігі де кіруі мүмкін (DSM). Еңіс — осы бедерден."
 }

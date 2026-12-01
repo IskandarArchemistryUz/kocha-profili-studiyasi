@@ -8116,5 +8116,17 @@
 "5. Yaroqli grunt yetishmovchiligi": "5. Déficit de terres réutilisables",
 "6. Unumdor qatlam va yaroqsiz grunt": "6. Terre végétale et terres impropres",
 "Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash»": "Nivellement non calculé : étape 10 « Préparation du terrain »",
-"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Nivellement : tracez d’abord la limite du terrain (étape 1)"
+"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Nivellement : tracez d’abord la limite du terrain (étape 1)",
+"Barcha qatlamlar": "Toutes les couches",
+"Shu nuqtada ishlaydigan barcha qatlamlar birdan yoqiladi; natijalar oʻngdagi yorliqlarda va albomda": "Active toutes les couches disponibles à cet endroit ; les résultats apparaissent dans les onglets à droite et dans l’album",
+"Koʻp qatlam yoqilgan — xaritada faqat faol qatlam. Belgini bosib almashtiring.": "Beaucoup de couches actives — la carte n’affiche que la couche active. Cliquez sur une icône pour changer.",
+"${n} ta qatlam yuklanmoqda — kutilmoqda…": "${n} couches encore en chargement — attente…",
+"${n} ta qatlam tayyor, ${m} tasi yuklanmoqda — PDF yoki Chizmadon bosilsa, yuklanishi kutiladi.": "${n} couches prêtes, ${m} encore en chargement — le PDF ou Chizmadon les attendra.",
+"Yuklanmadi: ${l}.": "Échec du chargement : ${l}.",
+"Barcha qatlamlarni yoqish (yana ${n} ta)": "Activer toutes les couches (${n} de plus)",
+"Albomga kirmadi (yuklanmadi): ${l}": "Exclu de l’album (échec du chargement) : ${l}",
+"Manbalar va usul": "Sources et méthode",
+"Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Fond de carte : bâtiments, rues, espaces verts et eau — © contributeurs d’OpenStreetMap (ODbL).",
+"beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — un modèle ou des données ouvertes incomplètes : résultat approximatif, à vérifier sur place.",
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles : SRTM et autres MNT ouverts, ~30 m ; la hauteur des bâtiments peut être incluse (MNS). La pente est calculée à partir de ce relief."
 }

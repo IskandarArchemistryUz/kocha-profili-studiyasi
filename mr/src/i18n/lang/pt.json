@@ -8116,5 +8116,17 @@
 "5. Yaroqli grunt yetishmovchiligi": "5. Falta de solo aproveitável",
 "6. Unumdor qatlam va yaroqsiz grunt": "6. Solo vegetal e solo inservível",
 "Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash»": "Terraplenagem não calculada — etapa 10 “Preparação do terreno”",
-"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Terraplenagem: primeiro desenhe o limite do terreno (etapa 1)"
+"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Terraplenagem: primeiro desenhe o limite do terreno (etapa 1)",
+"Barcha qatlamlar": "Todas as camadas",
+"Shu nuqtada ishlaydigan barcha qatlamlar birdan yoqiladi; natijalar oʻngdagi yorliqlarda va albomda": "Ativa todas as camadas disponíveis neste ponto; os resultados aparecem nas abas à direita e no álbum",
+"Koʻp qatlam yoqilgan — xaritada faqat faol qatlam. Belgini bosib almashtiring.": "Muitas camadas ativas — o mapa mostra só a ativa. Clique num ícone para trocar.",
+"${n} ta qatlam yuklanmoqda — kutilmoqda…": "Ainda carregando ${n} camadas — aguardando…",
+"${n} ta qatlam tayyor, ${m} tasi yuklanmoqda — PDF yoki Chizmadon bosilsa, yuklanishi kutiladi.": "${n} camadas prontas, ${m} ainda carregando — o PDF ou o Chizmadon vão esperar por elas.",
+"Yuklanmadi: ${l}.": "Não carregou: ${l}.",
+"Barcha qatlamlarni yoqish (yana ${n} ta)": "Ativar todas as camadas (mais ${n})",
+"Albomga kirmadi (yuklanmadi): ${l}": "Ficou fora do álbum (não carregou): ${l}",
+"Manbalar va usul": "Fontes e método",
+"Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Mapa base: edifícios, ruas, áreas verdes e água — © colaboradores do OpenStreetMap (ODbL).",
+"beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — um modelo ou dados abertos incompletos: o resultado é aproximado, verifique no local.",
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM e outros MDE abertos, ~30 m; a altura dos edifícios pode estar incluída (MDS). A declividade é calculada a partir deste relevo."
 }

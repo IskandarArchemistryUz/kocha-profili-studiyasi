@@ -8116,5 +8116,17 @@
 "5. Yaroqli grunt yetishmovchiligi": "5. Yararlı qruntun çatışmazlığı",
 "6. Unumdor qatlam va yaroqsiz grunt": "6. Münbit qat və yararsız qrunt",
 "Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash»": "Şaquli planlaşdırma hesablanmayıb — 10-cu addım «Mühəndis hazırlığı»",
-"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Şaquli planlaşdırma: əvvəlcə sahənin sərhədini çəkin (1-ci addım)"
+"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Şaquli planlaşdırma: əvvəlcə sahənin sərhədini çəkin (1-ci addım)",
+"Barcha qatlamlar": "Bütün laylar",
+"Shu nuqtada ishlaydigan barcha qatlamlar birdan yoqiladi; natijalar oʻngdagi yorliqlarda va albomda": "Bu nöqtədə mövcud olan bütün laylar birdən yandırılır; nəticələr sağdakı vərəqələrdə və albomda görünür",
+"Koʻp qatlam yoqilgan — xaritada faqat faol qatlam. Belgini bosib almashtiring.": "Çox lay yandırılıb — xəritədə yalnız aktiv lay göstərilir. Dəyişmək üçün nişanı basın.",
+"${n} ta qatlam yuklanmoqda — kutilmoqda…": "${n} lay hələ yüklənir — gözlənilir…",
+"${n} ta qatlam tayyor, ${m} tasi yuklanmoqda — PDF yoki Chizmadon bosilsa, yuklanishi kutiladi.": "${n} lay hazırdır, ${m} lay hələ yüklənir — PDF və ya Chizmadon onları gözləyəcək.",
+"Yuklanmadi: ${l}.": "Yüklənmədi: ${l}.",
+"Barcha qatlamlarni yoqish (yana ${n} ta)": "Bütün layları yandırmaq (daha ${n})",
+"Albomga kirmadi (yuklanmadi): ${l}": "Alboma daxil edilmədi (yüklənmədi): ${l}",
+"Manbalar va usul": "Mənbələr və metod",
+"Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Əsas xəritə: binalar, küçələr, yaşıl sahələr və su — © OpenStreetMap iştirakçıları (ODbL).",
+"beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — model və ya natamam açıq məlumat: nəticə təxminidir, yerində yoxlayın.",
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM və digər açıq DEM, ~30 m; binaların hündürlüyü də daxil ola bilər (DSM). Meyllik bu relyefdən hesablanır."
 }

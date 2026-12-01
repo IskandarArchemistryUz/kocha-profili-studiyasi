@@ -8116,5 +8116,17 @@
 "5. Yaroqli grunt yetishmovchiligi": "5. Déficit de tierras aptas",
 "6. Unumdor qatlam va yaroqsiz grunt": "6. Tierra vegetal y tierras no aptas",
 "Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash»": "Nivelación sin calcular: paso 10 «Preparación del terreno»",
-"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Nivelación: primero dibuja el límite del solar (paso 1)"
+"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Nivelación: primero dibuja el límite del solar (paso 1)",
+"Barcha qatlamlar": "Todas las capas",
+"Shu nuqtada ishlaydigan barcha qatlamlar birdan yoqiladi; natijalar oʻngdagi yorliqlarda va albomda": "Activa todas las capas disponibles en este punto; los resultados aparecen en las pestañas de la derecha y en el álbum",
+"Koʻp qatlam yoqilgan — xaritada faqat faol qatlam. Belgini bosib almashtiring.": "Hay muchas capas activas: el mapa muestra solo la activa. Haz clic en un icono para cambiar.",
+"${n} ta qatlam yuklanmoqda — kutilmoqda…": "Aún se cargan ${n} capas — esperando…",
+"${n} ta qatlam tayyor, ${m} tasi yuklanmoqda — PDF yoki Chizmadon bosilsa, yuklanishi kutiladi.": "${n} capas listas, ${m} aún se cargan — PDF o Chizmadon las esperarán.",
+"Yuklanmadi: ${l}.": "No se cargó: ${l}.",
+"Barcha qatlamlarni yoqish (yana ${n} ta)": "Activar todas las capas (${n} más)",
+"Albomga kirmadi (yuklanmadi): ${l}": "Quedó fuera del álbum (no se cargó): ${l}",
+"Manbalar va usul": "Fuentes y método",
+"Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Mapa base: edificios, calles, zonas verdes y agua — © colaboradores de OpenStreetMap (ODbL).",
+"beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — un modelo o datos abiertos incompletos: el resultado es aproximado, verifícalo in situ.",
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM y otros MDE abiertos, ~30 m; puede incluir la altura de los edificios (MDS). La pendiente se calcula a partir de este relieve."
 }
