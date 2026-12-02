@@ -34,6 +34,7 @@ import { resolveAxo, type AxoEdit, type AxoPick } from '../core/axoedit';
 import { levelOf, SITE_COND_FIELDS, cleanSiteCond, siteCondCount, type NormSet, type SiteCond } from '../norms/sets';
 import { CONCEPT_NOTE, abroadRules, RULES, spacingBadIds, GREEN_86, type Result, type FixId } from '../norms/rules';
 import { h, IC, icl, svgIcon, fmt, toast, download } from './dom';
+import { longList, llState, type LLItem } from './longlist';
 import { STEPS, BUILT_PHASE, type StepDef } from './steps';
 import { siteAccess, accessVerdict, type Access } from '../core/access';
 const HAJM = () => STEPS.find(x => x.id === 'hajm')!;
@@ -4298,12 +4299,15 @@ export class Editor {
     const ST: [Limit['status'], string][] = [['saqlanadi', 'Saqlanadi'], ['buziladi', 'Buziladi'], ['kochiriladi', 'Koʻchiriladi']];
     const EL: [NonNullable<Limit['elu']>, string][] = [['mavjud', 'Mavjud'], ['loyiha', 'Loyiha'], ['kabel', 'Kabelga'], ['demontaj', 'Demontaj']];
     const upd = (id: string, patch: Partial<Omit<Limit, 'id'>>) => this.run(() => this.store.dispatch({ type: 'updateLimit', id, patch }));
-    const list = h('div', { class: 'group', id: 'limList' });
+    const list = h('div', { class: 'group', id: 'limList' }), llItems: LLItem[] = [];
     ls.forEach((l, i) => {
       const aHa = limitAreaHa(l, doc.origin), z = szzOf(l, aHa), sel = l.id === this.selLimit, on = isActive(l);
       const sub = l.kind === 'suv' ? `${tr(SUV_NAMES[l.suv?.t ?? 'daryo'])} · ${l.rings?.length ? `${fmt(aHa, 2)} ga` : tr('oʻq')} · ${tr(ST.find(x => x[0] === l.status)?.[1] ?? '')}` : l.kind === 'elu' ? `${l.kv ?? '?'} kV · ${tr(EL.find(e => e[0] === (l.elu ?? 'mavjud'))?.[1] ?? 'Mavjud')}` : `${fmt(aHa, 2)} ga · ${tr(ST.find(x => x[0] === l.status)?.[1] ?? '')}`
       const sub2 = `${sub}${l.kind === 'elu' && l.poles?.length ? ` · ${tf('${n} tayanch', { n: l.poles.length })}` : ''}${l.src === 'osm' ? ' · OSM' : ''}`;
-      list.append(h('button', { class: 'li', 'data-lim': l.id, 'aria-pressed': sel, 'aria-expanded': sel, style: 'width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer', onclick: () => this.pickLimit(sel ? null : l.id) },
+      const nameL = l.name ? tr(l.name) : l.kind === 'obyekt' && l.obj && OBJ_BY[l.obj] ? tr(OBJ_BY[l.obj].t) : this.limName(l.kind);
+      const it: LLItem = { group: l.kind, groupLabel: this.limName(l.kind), text: `C-${i + 1} ${nameL} ${this.limName(l.kind)}`, nodes: [], sel };
+      llItems.push(it);
+      it.nodes.push(h('button', { class: 'li', 'data-lim': l.id, 'aria-pressed': sel, 'aria-expanded': sel, style: 'width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer', onclick: () => this.pickLimit(sel ? null : l.id) },
         h('span', { class: 'k' }, `C-${i + 1} · ${l.name ? tr(l.name) : l.kind === 'obyekt' && l.obj && OBJ_BY[l.obj] ? tr(OBJ_BY[l.obj].t) : this.limName(l.kind)}`, h('span', { class: 'sub' }, sub2)),
         h('span', { class: 'v' }, on && l.kind === 'suv' ? `${fmt(z.m)} / ${fmt(suvZones(l).shore.m)} m` : on && z.m > 0 ? `${fmt(z.m)} m${z.cls ? ' · ' + z.cls : ''}` : '—')));
       if (!sel) return;
@@ -4372,8 +4376,10 @@ export class Editor {
         h('div', { class: 'field grow' }, h('label', {}, tr(l.kind === 'elu' ? 'Zona, har tomonga' : l.kind === 'suv' ? 'Suvni muhofaza qilish zonasi' : 'SMZ (bufer)')), h('span', { class: 'unit' }, buf, h('span', {}, 'm'))),
         h('button', { class: 'btn icon-btn btn-danger', id: 'limDel', 'aria-label': tr('Cheklovni oʻchirish'), title: tr('Cheklovni oʻchirish'), onclick: () => { this.selLimit = null; this.scene.selectLimit(null); this.run(() => this.store.dispatch({ type: 'removeLimit', id: l.id })); } }, svgIcon(IC.trash))));
       ed.append(h('span', { class: 't-small', 'data-limref': l.id }, `${z.ref} · ${z.flag === 'NORMA' ? tr('norma') : z.flag === 'TALQIN' ? tr('talqin — tasdiqlash kerak') : z.flag === 'AMALIYOT' ? tr('amaliyot — amaldagi normada qiymat yoʻq, baholanmaydi') : tr('taxmin')}${z.cls ? ` · ${tf('${c} sinf', { c: z.cls })}` : ''}`));
-      list.append(ed);
+      it.nodes.push(ed);
     });
+    const limQ = longList(list, llItems, this.ll.lim, () => this.renderPanel(), { id: 'limList' });
+    if (limQ) box.append(limQ);
     box.append(list, h('span', { class: 't-small' }, tr('Shtrix — qurib boʻlmaydigan joy; uzuq kontur — SMZ (SanQvaN 0103-25, 12-band: turar joy, maktab, MTM, sogʻliqni saqlash, sport, park taqiqlanadi). ELU zonasi — VMQ № 1050, 14-band va SanQvaN 0103-25, 15-band ning kattasi.')));
     return box;
   }
@@ -4631,12 +4637,13 @@ export class Editor {
     if (doc.streets.length) {
       const len = (a: XY[]) => a.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - a[i][0], p[1] - a[i][1]), 0), d = this.last?.d;
       body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Koʻchalar')), d ? h('span', { id: 'stArea' }, `${fmt(d.streetArea / 1e4, 2)} ga · ${fmt(d.siteHa ? d.streetArea / 1e4 / d.siteHa * 100 : 0, 0)} %`) : ''),
-        h('div', { class: 'group', role: 'listbox', 'aria-label': tr('Koʻchalar') }, ...doc.streets.map((st, k) => {
+        ...(() => { const box = h('div', { class: 'group', role: 'listbox', 'aria-label': tr('Koʻchalar') }); const items: LLItem[] = doc.streets.map((st, k) => {
           const p = profileById(st.profile);
-          return h('div', { class: 'li', role: 'option', 'aria-selected': st.id === this.selStreet, 'data-sid': st.id, style: st.id === this.selStreet ? 'background:var(--sel-soft)' : '' },
+          return { group: p.id, groupLabel: `${p.name} · ${fmt(profileWidth(p), 0)} m`, text: `${k + 1} ${p.name}`, sel: st.id === this.selStreet, nodes: [h('div', { class: 'li', role: 'option', 'aria-selected': st.id === this.selStreet, 'data-sid': st.id, style: st.id === this.selStreet ? 'background:var(--sel-soft)' : '' },
             h('span', { class: 'k', style: 'cursor:pointer', onclick: () => this.pickStreet(st.id === this.selStreet ? null : st.id) }, `${k + 1}. ${p.name} · ${fmt(profileWidth(p), 0)} m`, h('span', { class: 'sub' }, `${fmt(len(st.axis.map(fr.toLocal)))} m`)),
-            h('button', { class: 'btn icon-btn btn-sm btn-ghost rowdel', title: tr('Oʻchirish'), 'aria-label': tr('Koʻchani oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'removeStreet', id: st.id })) }, svgIcon(IC.x)));
-        })));
+            h('button', { class: 'btn icon-btn btn-sm btn-ghost rowdel', title: tr('Oʻchirish'), 'aria-label': tr('Koʻchani oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'removeStreet', id: st.id })) }, svgIcon(IC.x)))] };
+        });
+        const q = longList(box, items, this.ll.st, () => this.renderPanel(), { id: 'stList' }); return q ? [q, box] : [box]; })());
       this.redLinePanel(body);
       if (this.selStreet) {
         const st = doc.streets.find(x => x.id === this.selStreet), p = st && profileById(st.profile), iss = p ? checkProfile(p) : [];
@@ -4855,8 +4862,9 @@ export class Editor {
     }
     const tot = plan.blocks.filter(b => !b.parcelId).length + new Set(plan.blocks.filter(b => b.parcelId).map(b => b.blockKey)).size;
     body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Kvartallar va parsellar')), h('span', {}, `${tot} ta · ${fmt(plan.blocks.reduce((s, b) => s + b.area, 0) / 1e4, 2)} ga`)),
-      h('div', { class: 'group', role: 'listbox', 'aria-label': tr('Kvartallar va parsellar') }, ...plan.blocks.map((b, i) => h('button', { class: 'li', role: 'option', 'aria-selected': i === this.selBlock, 'data-block': i, style: i === this.selBlock ? 'background:var(--sel-soft)' : '', onclick: () => { this.selBlock = i === this.selBlock ? null : i; this.scene.selectBlock(this.selBlock); this.renderPanel(); } },
-        h('i', { class: 'sw', style: `background:#${this.zcol(b.use).toString(16).padStart(6, '0')}` }), h('span', { class: 'k' }, `${this.unitName(i)} · ${fmt(b.area / 1e4, 2)} ga`, h('span', { class: 'sub' }, useDef(b.use).name))))));
+      ...(() => { const box = h('div', { class: 'group', role: 'listbox', 'aria-label': tr('Kvartallar va parsellar') }); const items: LLItem[] = plan.blocks.map((b, i) => ({ group: b.use, groupLabel: useDef(b.use).name, color: `#${this.zcol(b.use).toString(16).padStart(6, '0')}`, text: `${this.unitName(i)} ${useDef(b.use).name}`, sel: i === this.selBlock, nodes: [h('button', { class: 'li', role: 'option', 'aria-selected': i === this.selBlock, 'data-block': i, style: i === this.selBlock ? 'background:var(--sel-soft)' : '', onclick: () => { this.selBlock = i === this.selBlock ? null : i; this.scene.selectBlock(this.selBlock); this.renderPanel(); } },
+        h('i', { class: 'sw', style: `background:#${this.zcol(b.use).toString(16).padStart(6, '0')}` }), h('span', { class: 'k' }, `${this.unitName(i)} · ${fmt(b.area / 1e4, 2)} ga`, h('span', { class: 'sub' }, useDef(b.use).name)))] }));
+        const q = longList(box, items, this.ll.blk, () => this.renderPanel(), { id: 'blkList' }); return q ? [q, box] : [box]; })());
     if (this.selBlock == null) { body.append(h('div', { class: 'note' }, tr('Kvartal yoki parselni roʻyxatdan yoki sahnada bosib tanlang.'))); }
     else {
       const i = this.selBlock, b = plan.blocks[i], groups = [...new Set(USES.map(u => u.group))];
@@ -5912,6 +5920,8 @@ export class Editor {
     if (!r?.where || r.status === 'pass') { this.issueId = null; this.scene.setIssues(this.store.doc, null); this.issueCard(null); } else this.scene.setIssues(this.store.doc, r.where, false);
   }
   private regOpen: string | null = null;
+  /** 02.12: uzun roʻyxatlar holati (guruh, «Yana», qidiruv) — qadam paneli qayta chizilganda saqlanadi */
+  private ll = { lim: llState(), st: llState(), blk: llState() };
   private register(): HTMLElement {
     const all = this.allRules();
     // 12.11 (meʼyorlar toʻplami, 3-bosqich, 2-band): daraja belgilari — Shart (siz kiritdingiz) / Majburiy / Tavsiya / Oʻchiq; saralash — mos emas, koʻrib chiqish, oʻchiq
