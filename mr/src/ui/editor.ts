@@ -21,6 +21,7 @@ import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
+import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
@@ -5454,6 +5455,11 @@ export class Editor {
         const r = sheetSvg(this.store.doc, c, { ...SHEET_DEFAULT, kind: 'relyef', gstyle: this.chGs, show: { ...SHEET_DEFAULT.show, ...off } }, new Date(), false, tr);
         const m = mapOnly(r.svg, r.scale); return m ? { ...m, legend: r.legend } : null;
       } },
+      // 02.12: aholi yosh tarkibi (diagramma) va ijtimoiy ehtiyoj jadvali (talab ↔ loyihadagi sigʻim) — core/aholi.ts
+      { id: 'p:chart:aholi', name: 'Aholi yosh tarkibi', on: true, role: 'chart', get: () => {
+        const D = this.last?.d, r = demoRow(this.store.doc.settings.district); if (!D || D.population <= 0 || !r) return null;
+        const c = ageChartSvg(D.population, r, r.name.replace(/\s+/g, ' ').trim(), DEMO.year, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h };
+      }, table: { id: 'p:ehtiyoj', name: 'Ijtimoiy ehtiyoj', title: tr('Ijtimoiy ehtiyoj'), rows: () => { const D = this.last?.d; return D && D.population > 0 ? needTable(needs(D, demoRow(this.store.doc.settings.district)), tr) : null; } } },
       // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
       ...(['vertikal', 'kartogramma'] as const).map((kd): PlanSrc => ({ id: `p:plan:${kd}`, name: kd === 'vertikal' ? 'Relyefni tashkil etish rejasi' : 'Yer massalari kartogrammasi', on: true, get: () => {
         const c = this.sheetCtxFor(kd); if (!c?.grade || 'err' in c.grade) return null;

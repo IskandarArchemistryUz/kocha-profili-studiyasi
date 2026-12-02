@@ -72,6 +72,8 @@ export interface Derived {
   streetOverlap: { bid: string; area: number; polys: XY[][] }[];
   /** parsellar maydonidan kelib chiqadigan sigʻim: maktab (41-jadval), MTM (543-band) */
   schoolCap: number; mtmCap: number;
+  /** 02.12: noturar qism yalpi maydoni funksiya boʻyicha, m² (poliklinika sigʻimi — aholi varagʻi) */
+  gfaByUse: Record<string, number>;
   /** 11.11 (c75): «Maktab» parsellari — uchastka sigʻimi (41-jadval), bino sigʻimi (GFA ÷ 24 m²/oʻrin, 5-ilova), hisobdagi sigʻim (binosiz — 0), qavat, binolar soni, GFA */
   schoolPlots: { area: number; plot: number; built: number; cap: number; floors: number; bld: number; gfa: number }[];
   /** 06.11 (c62): MTM parsellari — uchastka sigʻimi (543-band), bino sigʻimi (GFA ÷ m²/oʻrin), hisobdagi sigʻim, qavat, binolar soni */
@@ -282,7 +284,7 @@ export function derive(doc: Project): Derived {
   const combs = yards.flatMap(y => y.social ? [] : y.play.filter(q => q.comb)), playComb = combs.length, playCombSmall = combs.filter(q => q.area < 150 - 0.5).length;   // maktab / MTM maydonchalari — 4-jadval talabiga kirmaydi
   return { antresol, umnBlocks, umn, housing82,
     resSections, westFacing, westIds, greenRoof, solarRoof, jobs, yardGreen: gb.yardGreen, yardPlay: gb.yardPlay, greenCounted: gb.counted, greenBase: gb.base, greenShareTotal: gb.share, yardTrees: gb.trees, playNeed, playGot, playNeed0, playRoof, playComb, playCombSmall, jobsRatio: population > 0 ? jobs / population : 0,
-    apartments, aptSource, aptByRooms, resByFloors, redLineSocial, schoolCap, mtmCap, mtmBuiltIn, mtmPlots, schoolPlots, socialPlots, parkingReq, parkingProv, parkingParts,
+    gfaByUse, apartments, aptSource, aptByRooms, resByFloors, redLineSocial, schoolCap, mtmCap, mtmBuiltIn, mtmPlots, schoolPlots, socialPlots, parkingReq, parkingProv, parkingParts,
     streetArea: plan.corridorArea, blocks: plan.blocks.length, zoneArea, greenArea, streetOverlap,
     greenPerPerson: population > 0 ? greenArea / population : 0, greenShare: siteM2 > 0 ? greenArea / siteM2 : 0,
     siteHa, balance: doc.limits?.length ? landBalance(doc) : null, buildings: doc.buildings.length, footprint, gfa, resGfa, resNet, population,
