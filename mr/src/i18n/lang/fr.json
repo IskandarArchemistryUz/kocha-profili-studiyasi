@@ -8228,5 +8228,19 @@
 "Funksiya koʻrsatilmagan": "Fonction non précisée",
 "${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} tuiles n’ont pas été chargées — la couche peut être incomplète.",
 "Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "La couche a été chargée pour un autre lieu — elle n’apparaît pas sur le site du projet.",
-"Shu joy uchun yuklash": "Charger pour ce lieu"
+"Shu joy uchun yuklash": "Charger pour ce lieu",
+"Shahar bosh rejasi koʻchirmasi": "Extrait du plan général de la ville",
+"bosh reja zonalari, qizil chiziqlar, uchastka; zona koʻrsatkichlari va loyiha (maʼlumot uchun)": "zones du plan général, lignes rouges, parcelle ; indicateurs de zone et projet (pour information)",
+"Shahar bosh rejasi yuklanmagan — 1-qadam «Shahar bosh rejasi va qizil chiziqlar»": "Plan général de la ville non chargé — étape 1 « Plan général de la ville et lignes rouges »",
+"Qizil chiziq (shahar bosh rejasi, maʼlumot uchun)": "Ligne rouge (plan général de la ville, pour information)",
+"Qizil chiziq koridoriga tushgan binolar: ${n}": "Bâtiments dans le couloir des lignes rouges : ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Pour information : ce n’est pas un extrait officiel.",
+"Shahar bosh rejasi va loyiha": "Plan général de la ville et projet",
+"shahar bosh rejasi": "plan général",
+"loyiha": "projet",
+"uchastkada": "de la parcelle",
+"Eng koʻp qavat": "Étages max.",
+"Qurilish zichligi, %": "Emprise au sol, %",
+"Koʻrsatkichlar manbada yoʻq": "Aucun indicateur dans la source",
+"Qizil chiziq koridoriga tushgan binolar": "Bâtiments dans le couloir des lignes rouges"
 }

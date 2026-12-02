@@ -1,1 +1,0 @@
-export{u as sendToRender}from"./inbox-BZm-o2G2.js";

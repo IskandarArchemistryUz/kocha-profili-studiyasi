@@ -8228,5 +8228,19 @@
 "Funksiya koʻrsatilmagan": "İşlev belirtilmemiş",
 "${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} karo yüklenemedi — katman eksik olabilir.",
 "Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "Katman başka bir yer için yüklendi — proje alanında görünmüyor.",
-"Shu joy uchun yuklash": "Bu yer için yükle"
+"Shu joy uchun yuklash": "Bu yer için yükle",
+"Shahar bosh rejasi koʻchirmasi": "Şehir imar planı örneği",
+"bosh reja zonalari, qizil chiziqlar, uchastka; zona koʻrsatkichlari va loyiha (maʼlumot uchun)": "imar planı bölgeleri, kırmızı çizgiler, parsel; bölge göstergeleri ve proje (bilgi amaçlı)",
+"Shahar bosh rejasi yuklanmagan — 1-qadam «Shahar bosh rejasi va qizil chiziqlar»": "Şehir imar planı yüklenmedi — 1. adım «Şehir imar planı ve kırmızı çizgiler»",
+"Qizil chiziq (shahar bosh rejasi, maʼlumot uchun)": "Kırmızı çizgi (şehir imar planı, bilgi amaçlı)",
+"Qizil chiziq koridoriga tushgan binolar: ${n}": "Kırmızı çizgi koridorundaki binalar: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Bilgi amaçlı: resmi örnek değildir.",
+"Shahar bosh rejasi va loyiha": "Şehir imar planı ve proje",
+"shahar bosh rejasi": "imar planı",
+"loyiha": "proje",
+"uchastkada": "parselde",
+"Eng koʻp qavat": "Maks. kat",
+"Qurilish zichligi, %": "Taban alanı oranı, %",
+"Koʻrsatkichlar manbada yoʻq": "Kaynakta gösterge yok",
+"Qizil chiziq koridoriga tushgan binolar": "Kırmızı çizgi koridorundaki binalar"
 }

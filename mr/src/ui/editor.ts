@@ -5457,6 +5457,15 @@ export class Editor {
     const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
     return { pts: I.pts, hours: I.hours, cell: I.cell, date: I.date, stale: I.buildings !== this.store.doc.buildings, bins: INSOL_BINS.map(([t, c, l]) => [t, hex(c), l] as [number, string, string]) };
   }
+  /** 02.12: shahar bosh rejasi qatlami varaqlar uchun (mahalliy metrda); oʻchirilgan toifalar va qatlam oʻchiq boʻlsa — yoʻq */
+  private genplanSheet(): SheetCtx['genplan'] {
+    const doc = this.store.doc, m = (doc.userLayers ?? []).find(isGenplanLayer), fs = m ? this.ul.data.get(m.id) : undefined;
+    if (!m || !m.visible || !fs?.length) return null;
+    const fr = frame(doc.origin), col = (c: number) => '#' + c.toString(16).padStart(6, '0'), cat = new Map(m.cats.map(c => [c.v, c]));
+    const zones = fs.flatMap(f => { const v = String(f.p.zona ?? ''), c = cat.get(v); if (!c || !c.on || !f.polys?.length) return [];
+      return [{ polys: f.polys.map(pl => pl.map(r => r.map(fr.toLocal))), color: col(c.color), cat: c.label, street: v === GP_STREET_LABEL, p: f.p as Record<string, string | number | null> }]; });
+    return zones.length ? { zones, src: GENPLAN_SITE, date: new Date(m.added).toLocaleDateString('ru-RU') } : null;
+  }
   private sheetCtx(): SheetCtx | null {
     const b = this.ctxMgr.current; if (!b) return null;
     const fr = frame(this.store.doc.origin), L = (r: LngLat[]) => r.map(fr.toLocal), o = b.osm;
@@ -5469,6 +5478,7 @@ export class Editor {
       green: o.green.map(x => ({ rings: x.rings.map(L), kind: x.kind })),
       trees: o.trees.map(fr.toLocal),
       // 04.11: «Relyef» varagʻi — balandlik toʻri (mahalliy markaz bilan)
+      genplan: this.genplanSheet(),
       terrain: b.terrain ? { n: b.terrain.n, step: b.terrain.step, radius: b.terrain.radius, c0: fr.toLocal(b.terrain.center), h: b.terrain.h } : null,
       stops: [...(this.svc.poi?.pois ?? []).filter(p => p.kind === 'bekat' || p.kind === 'metro').map(p => ({ p: fr.toLocal(p.at), kind: p.kind as 'bekat' | 'metro' })), ...this.store.doc.pois.filter(p => p.kind === 'bekat' || p.kind === 'metro').map(p => ({ p: fr.toLocal(p.at), kind: p.kind as 'bekat' | 'metro' }))],
     };
