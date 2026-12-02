@@ -8229,6 +8229,20 @@
 "Funksiya koʻrsatilmagan": ["","Function not specified","Функция не указана"],
 "${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": ["","${n} tiles did not load — the layer may be incomplete.","${n} плиток не загрузилось — слой может быть неполным."],
 "Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": ["","The layer was loaded for another place — it is not shown at the project site.","Слой загружен для другого места — на участке проекта его не видно."],
-"Shu joy uchun yuklash": ["","Load for this place","Загрузить для этого места"]
+"Shu joy uchun yuklash": ["","Load for this place","Загрузить для этого места"],
+"Shahar bosh rejasi koʻchirmasi": ["","City general plan extract","Выкопировка из генплана города"],
+"bosh reja zonalari, qizil chiziqlar, uchastka; zona koʻrsatkichlari va loyiha (maʼlumot uchun)": ["","general plan zones, red lines, site; zone indicators vs project (for reference)","зоны генплана, красные линии, участок; показатели зоны и проекта (для справки)"],
+"Shahar bosh rejasi yuklanmagan — 1-qadam «Shahar bosh rejasi va qizil chiziqlar»": ["","City general plan not loaded — step 1 “City general plan and red lines”","Генплан города не загружен — шаг 1 «Генплан города и красные линии»"],
+"Qizil chiziq (shahar bosh rejasi, maʼlumot uchun)": ["","Red line (city general plan, for reference)","Красная линия (генплан города, для справки)"],
+"Qizil chiziq koridoriga tushgan binolar: ${n}": ["","Buildings within the red-line corridor: ${n}","Здания в коридоре красных линий: ${n}"],
+"Maʼlumot uchun: bu rasmiy koʻchirma emas.": ["","For reference: this is not an official extract.","Для справки: это не официальная выписка."],
+"Shahar bosh rejasi va loyiha": ["","City general plan and project","Генплан города и проект"],
+"shahar bosh rejasi": ["","general plan","генплан"],
+"loyiha": ["","project","проект"],
+"uchastkada": ["","of site","участка"],
+"Eng koʻp qavat": ["","Max. floors","Макс. этажность"],
+"Qurilish zichligi, %": ["","Site coverage, %","Плотность застройки, %"],
+"Koʻrsatkichlar manbada yoʻq": ["","No indicators in source","Показателей в источнике нет"],
+"Qizil chiziq koridoriga tushgan binolar": ["","Buildings within the red-line corridor","Здания в коридоре красных линий"]
 }
 }

@@ -8228,5 +8228,19 @@
 "Funksiya koʻrsatilmagan": "Функциясы көрсетілмеген",
 "${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} тақта жүктелмеді — қабат толық болмауы мүмкін.",
 "Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "Қабат басқа орын үшін жүктелген — жоба орнында көрінбейді.",
-"Shu joy uchun yuklash": "Осы орын үшін жүктеу"
+"Shu joy uchun yuklash": "Осы орын үшін жүктеу",
+"Shahar bosh rejasi koʻchirmasi": "Қала бас жоспарынан көшірме",
+"bosh reja zonalari, qizil chiziqlar, uchastka; zona koʻrsatkichlari va loyiha (maʼlumot uchun)": "бас жоспар аймақтары, қызыл сызықтар, учаске; аймақ көрсеткіштері мен жоба (анықтама үшін)",
+"Shahar bosh rejasi yuklanmagan — 1-qadam «Shahar bosh rejasi va qizil chiziqlar»": "Қала бас жоспары жүктелмеген — 1-қадам «Қала бас жоспары және қызыл сызықтар»",
+"Qizil chiziq (shahar bosh rejasi, maʼlumot uchun)": "Қызыл сызық (қала бас жоспары, анықтама үшін)",
+"Qizil chiziq koridoriga tushgan binolar: ${n}": "Қызыл сызық дәлізіне түскен ғимараттар: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Анықтама үшін: бұл ресми көшірме емес.",
+"Shahar bosh rejasi va loyiha": "Қала бас жоспары және жоба",
+"shahar bosh rejasi": "бас жоспар",
+"loyiha": "жоба",
+"uchastkada": "учаскеде",
+"Eng koʻp qavat": "Ең көп қабат",
+"Qurilish zichligi, %": "Құрылыс тығыздығы, %",
+"Koʻrsatkichlar manbada yoʻq": "Дереккөзде көрсеткіштер жоқ",
+"Qizil chiziq koridoriga tushgan binolar": "Қызыл сызық дәлізіне түскен ғимараттар"
 }

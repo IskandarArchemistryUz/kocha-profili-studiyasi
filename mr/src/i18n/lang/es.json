@@ -8228,5 +8228,19 @@
 "Funksiya koʻrsatilmagan": "Función no indicada",
 "${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} teselas no se cargaron: la capa puede estar incompleta.",
 "Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "La capa se cargó para otro lugar: no se ve en el sitio del proyecto.",
-"Shu joy uchun yuklash": "Cargar para este lugar"
+"Shu joy uchun yuklash": "Cargar para este lugar",
+"Shahar bosh rejasi koʻchirmasi": "Extracto del plan general de la ciudad",
+"bosh reja zonalari, qizil chiziqlar, uchastka; zona koʻrsatkichlari va loyiha (maʼlumot uchun)": "zonas del plan general, líneas rojas, parcela; indicadores de zona y proyecto (referencia)",
+"Shahar bosh rejasi yuklanmagan — 1-qadam «Shahar bosh rejasi va qizil chiziqlar»": "Plan general de la ciudad no cargado — paso 1 «Plan general de la ciudad y líneas rojas»",
+"Qizil chiziq (shahar bosh rejasi, maʼlumot uchun)": "Línea roja (plan general de la ciudad, referencia)",
+"Qizil chiziq koridoriga tushgan binolar: ${n}": "Edificios dentro del corredor de líneas rojas: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Solo como referencia: no es un extracto oficial.",
+"Shahar bosh rejasi va loyiha": "Plan general de la ciudad y proyecto",
+"shahar bosh rejasi": "plan general",
+"loyiha": "proyecto",
+"uchastkada": "de la parcela",
+"Eng koʻp qavat": "Máx. plantas",
+"Qurilish zichligi, %": "Ocupación del suelo, %",
+"Koʻrsatkichlar manbada yoʻq": "Sin indicadores en la fuente",
+"Qizil chiziq koridoriga tushgan binolar": "Edificios dentro del corredor de líneas rojas"
 }

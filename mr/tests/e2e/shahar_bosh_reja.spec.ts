@@ -39,6 +39,9 @@ test('shahar bosh rejasi: geoportal javob bermasa — xabar; yuklansa — zonala
   expect(L).toMatchObject({ n: 1, file: 'dshk.shaffofqurilish.uz', kind: 'yer', data: 3 });
   expect(L.cats).toEqual(['Qizil chiziq — koʻcha koridori', 'Aralash foydalanish', 'Aholi yashash joyi']);
   expect(L.p).toEqual({ zona: 'Aralash foydalanish', strategiya: 'Rekonstruksiya', qavat: 9, zichlik_foiz: 30, far: 2.5, mahalla: 'Sinov MFY' });
+  // varaqlar uchun (02.12): zonalar mahalliy metrda, koʻcha koridori belgisi, manba
+  expect(await page.evaluate(() => { const g = (window as any).__mr.genplanSheet(); return g && { n: g.zones.length, st: g.zones.filter((z: any) => z.street).length, src: g.src, col: g.zones[0].color }; }))
+    .toEqual({ n: 3, st: 1, src: 'dshk.shaffofqurilish.uz', col: expect.stringMatching(/^#[0-9a-f]{6}$/) });
 
   // yangilash: oʻsha qatlam yangilanadi, foydalanuvchi oʻchirgan toifa oʻchiq qoladi
   await page.evaluate(() => { const ed = (window as any).__mr, m = ed.store.doc.userLayers[0]; ed.run(() => ed.store.dispatch({ type: 'updateUserLayer', id: m.id, patch: { cats: m.cats.map((c: any, i: number) => (i === 2 ? { ...c, on: false } : c)) } })); });

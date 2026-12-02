@@ -8228,5 +8228,19 @@
 "Funksiya koʻrsatilmagan": "Funksiya göstərilməyib",
 "${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} plitə yüklənmədi — qat natamam ola bilər.",
 "Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "Lay başqa yer üçün yüklənib — layihə yerində görünmür.",
-"Shu joy uchun yuklash": "Bu yer üçün yüklə"
+"Shu joy uchun yuklash": "Bu yer üçün yüklə",
+"Shahar bosh rejasi koʻchirmasi": "Şəhər baş planından çıxarış",
+"bosh reja zonalari, qizil chiziqlar, uchastka; zona koʻrsatkichlari va loyiha (maʼlumot uchun)": "baş plan zonaları, qırmızı xətlər, sahə; zona göstəriciləri və layihə (məlumat üçün)",
+"Shahar bosh rejasi yuklanmagan — 1-qadam «Shahar bosh rejasi va qizil chiziqlar»": "Şəhər baş planı yüklənməyib — 1-ci addım «Şəhər baş planı və qırmızı xətlər»",
+"Qizil chiziq (shahar bosh rejasi, maʼlumot uchun)": "Qırmızı xətt (şəhər baş planı, məlumat üçün)",
+"Qizil chiziq koridoriga tushgan binolar: ${n}": "Qırmızı xətt dəhlizinə düşən binalar: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Məlumat üçün: bu rəsmi çıxarış deyil.",
+"Shahar bosh rejasi va loyiha": "Şəhər baş planı və layihə",
+"shahar bosh rejasi": "baş plan",
+"loyiha": "layihə",
+"uchastkada": "sahədə",
+"Eng koʻp qavat": "Maks. mərtəbə",
+"Qurilish zichligi, %": "Tikili sıxlığı, %",
+"Koʻrsatkichlar manbada yoʻq": "Mənbədə göstərici yoxdur",
+"Qizil chiziq koridoriga tushgan binolar": "Qırmızı xətt dəhlizinə düşən binalar"
 }

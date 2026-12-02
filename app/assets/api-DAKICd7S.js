@@ -1,0 +1,1 @@
+export{l as toUpload}from"./api-XdcZ-s6r.js";

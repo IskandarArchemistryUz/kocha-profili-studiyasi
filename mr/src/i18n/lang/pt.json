@@ -8228,5 +8228,19 @@
 "Funksiya koʻrsatilmagan": "Função não indicada",
 "${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} mosaicos não carregaram — a camada pode estar incompleta.",
 "Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "A camada foi carregada para outro local — não aparece no terreno do projeto.",
-"Shu joy uchun yuklash": "Carregar para este local"
+"Shu joy uchun yuklash": "Carregar para este local",
+"Shahar bosh rejasi koʻchirmasi": "Extrato do plano diretor da cidade",
+"bosh reja zonalari, qizil chiziqlar, uchastka; zona koʻrsatkichlari va loyiha (maʼlumot uchun)": "zonas do plano diretor, linhas vermelhas, terreno; indicadores da zona e do projeto (referência)",
+"Shahar bosh rejasi yuklanmagan — 1-qadam «Shahar bosh rejasi va qizil chiziqlar»": "Plano diretor da cidade não carregado — etapa 1 «Plano diretor da cidade e linhas vermelhas»",
+"Qizil chiziq (shahar bosh rejasi, maʼlumot uchun)": "Linha vermelha (plano diretor da cidade, referência)",
+"Qizil chiziq koridoriga tushgan binolar: ${n}": "Edifícios no corredor de linhas vermelhas: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Para referência: não é um extrato oficial.",
+"Shahar bosh rejasi va loyiha": "Plano diretor da cidade e projeto",
+"shahar bosh rejasi": "plano diretor",
+"loyiha": "projeto",
+"uchastkada": "do terreno",
+"Eng koʻp qavat": "Máx. pavimentos",
+"Qurilish zichligi, %": "Taxa de ocupação, %",
+"Koʻrsatkichlar manbada yoʻq": "Sem indicadores na fonte",
+"Qizil chiziq koridoriga tushgan binolar": "Edifícios no corredor de linhas vermelhas"
 }
