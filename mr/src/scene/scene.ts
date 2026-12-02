@@ -2106,11 +2106,11 @@ export class Scene3D {
 
   private netObj: THREE.Object3D[] = [];
   /** Piyoda tarmogʻi xaritasi (rangli qirralar) va nuqtalar (manbalar, seksiyalar); null — olib tashlash */
-  setNetMap(segs: { a: XY; b: XY; color: number }[] | null, dots: { p: XY; color: number; size?: number }[] = []): void {
+  setNetMap(segs: { a: XY; b: XY; color: number }[] | null, dots: { p: XY; color: number; size?: number }[] = [], hw = 1.75): void {
     this.netObj.forEach(o => { this.scene.remove(o); (o as THREE.Mesh).geometry.dispose(); ((o as THREE.Mesh).material as THREE.Material).dispose(); }); this.netObj = [];
     if (segs?.length) {
       // qalin tasma (3,5 m) — yoʻl rangidan ajralib tursin
-      const pos: number[] = [], col: number[] = [], c = new THREE.Color(), hw = 1.75;
+      const pos: number[] = [], col: number[] = [], c = new THREE.Color();
       for (const s of segs) {
         const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], l = Math.hypot(dx, dy); if (l < 0.01) continue;
         const nx = -dy / l * hw, ny = dx / l * hw; c.setHex(s.color);

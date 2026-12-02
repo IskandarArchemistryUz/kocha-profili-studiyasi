@@ -8242,5 +8242,11 @@
 "Eng koʻp qavat": "Máx. plantas",
 "Qurilish zichligi, %": "Ocupación del suelo, %",
 "Koʻrsatkichlar manbada yoʻq": "Sin indicadores en la fuente",
-"Qizil chiziq koridoriga tushgan binolar": "Edificios dentro del corredor de líneas rojas"
+"Qizil chiziq koridoriga tushgan binolar": "Edificios dentro del corredor de líneas rojas",
+"Shahar bosh rejasi koridoridan tashqarida": "Fuera del corredor del plan general",
+"koridor ≈ ${n} m": "corredor ≈ ${n} m",
+"profil ${n} m": "perfil ${n} m",
+"qizil chiziqdan chiqadi: ${n} m": "fuera de la línea roja: ${n} m",
+"Shahar bosh rejasi qizil chiziqlari": "Líneas rojas del plan general",
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Al dibujar, el eje se ajusta al centro del corredor de líneas rojas (Shift: sin ajuste). Solo como referencia: no es un extracto oficial."
 }

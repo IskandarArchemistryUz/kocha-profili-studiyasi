@@ -8243,6 +8243,12 @@
 "Eng koʻp qavat": ["","Max. floors","Макс. этажность"],
 "Qurilish zichligi, %": ["","Site coverage, %","Плотность застройки, %"],
 "Koʻrsatkichlar manbada yoʻq": ["","No indicators in source","Показателей в источнике нет"],
-"Qizil chiziq koridoriga tushgan binolar": ["","Buildings within the red-line corridor","Здания в коридоре красных линий"]
+"Qizil chiziq koridoriga tushgan binolar": ["","Buildings within the red-line corridor","Здания в коридоре красных линий"],
+"Shahar bosh rejasi koridoridan tashqarida": ["","Outside the general plan corridor","Вне коридора генплана"],
+"koridor ≈ ${n} m": ["","corridor ≈ ${n} m","коридор ≈ ${n} м"],
+"profil ${n} m": ["","profile ${n} m","профиль ${n} м"],
+"qizil chiziqdan chiqadi: ${n} m": ["","beyond the red line: ${n} m","выходит за красную линию: ${n} м"],
+"Shahar bosh rejasi qizil chiziqlari": ["","General plan red lines","Красные линии генплана"],
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": ["","While drawing, the axis snaps to the middle of the red-line corridor (Shift — no snapping). For reference: not an official extract.","При рисовании ось притягивается к середине коридора красных линий (Shift — без притяжения). Для справки: не официальная выписка."]
 }
 }

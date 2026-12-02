@@ -64,3 +64,28 @@ test('shahar bosh rejasi: ruscha — atamalar tarjima qilingan', async ({ page }
   for (const w of ['Генплан города и красные линии', '3 зон', 'коридоров красных линий: 1', 'не официальная выписка', 'Обновить']) expect(t).toContain(w);
   expect(t).not.toMatch(/Shahar bosh rejasi|qizil chiziq|rasmiy/i);
 });
+
+test('qizil chiziq koʻcha chizishda: oʻq koridor oʻrtasiga tortiladi, profil chetlari chiqsa — ogohlantirish', async ({ page }) => {
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await expect(page.locator('#gpLoad')).toBeVisible();
+  await geoportal(page, { fail: false });
+  await page.click('#gpLoad'); await expect(page.locator('#gpSt')).toBeVisible();
+  await page.fill('#rw', '300'); await page.fill('#rh', '300'); await page.click('#rectSite');
+  await page.click('[data-step=kocha]'); await page.getByRole('tab', { name: 'Chizish' }).click();
+  await expect(page.locator('#rlNote')).toBeVisible();
+  // koridor (sunʼiy: ≈ 33 m kenglikda, gorizontal) — mahalliy metrda; oʻrtasidan 6 m chetdagi nuqta oʻrtaga tortiladi
+  const c = await page.evaluate(() => { const ed = (window as any).__mr, r = ed.corridors()[0][0][0] as [number, number][], ys = r.map(p => p[1]), xs = r.map(p => p[0]);
+    const y0 = (Math.min(...ys) + Math.max(...ys)) / 2, x0 = (Math.min(...xs) + Math.max(...xs)) / 2, s = ed.snapStreet([x0, y0 + 6]);
+    return { y0, x0, w: Math.max(...ys) - Math.min(...ys), sy: s[1] }; });
+  expect(c.w).toBeGreaterThan(30); expect(c.w).toBeLessThan(36); expect(c.sy).toBeCloseTo(c.y0, 0);
+  // koridor oʻrtasida 15 m profil — mos; 10 m siljigan — chetlari qizil chiziqdan chiqadi
+  await page.evaluate(({ x0, y0 }) => { const ed = (window as any).__mr;
+    const g = (x: number, y: number) => { const o = ed.store.doc.origin, k = 111_320; return [o[0] + x / (k * Math.cos(o[1] * Math.PI / 180)), o[1] + y / 110_574]; };
+    ed.run(() => { ed.store.dispatch({ type: 'addStreet', axis: [g(x0 - 100, y0), g(x0 + 100, y0)], profile: 'mahalla-15' }); ed.store.dispatch({ type: 'addStreet', axis: [g(x0 - 100, y0 + 10), g(x0 + 100, y0 + 10)], profile: 'mahalla-15' }); });
+  }, c);
+  await expect(page.locator('#rlList .li')).toHaveCount(2);
+  await expect(page.locator('#rlList .li').nth(0).locator('.chip')).toHaveAttribute('data-s', 'pass');
+  await expect(page.locator('#rlList .li').nth(1).locator('.chip')).toHaveAttribute('data-s', 'review');
+  await expect(page.locator('#rlList .li').nth(1)).toContainText('qizil chiziqdan chiqadi');
+  if (process.env.GX_SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.GX_SHOTS}/qizil_chiziq_kocha.png` }); }
+});

@@ -8242,5 +8242,11 @@
 "Eng koʻp qavat": "Máx. pavimentos",
 "Qurilish zichligi, %": "Taxa de ocupação, %",
 "Koʻrsatkichlar manbada yoʻq": "Sem indicadores na fonte",
-"Qizil chiziq koridoriga tushgan binolar": "Edifícios no corredor de linhas vermelhas"
+"Qizil chiziq koridoriga tushgan binolar": "Edifícios no corredor de linhas vermelhas",
+"Shahar bosh rejasi koridoridan tashqarida": "Fora do corredor do plano diretor",
+"koridor ≈ ${n} m": "corredor ≈ ${n} m",
+"profil ${n} m": "perfil ${n} m",
+"qizil chiziqdan chiqadi: ${n} m": "fora da linha vermelha: ${n} m",
+"Shahar bosh rejasi qizil chiziqlari": "Linhas vermelhas do plano diretor",
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Ao desenhar, o eixo é atraído ao meio do corredor de linhas vermelhas (Shift — sem atração). Para referência: não é um extrato oficial."
 }

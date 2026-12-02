@@ -8242,5 +8242,11 @@
 "Eng koʻp qavat": "Étages max.",
 "Qurilish zichligi, %": "Emprise au sol, %",
 "Koʻrsatkichlar manbada yoʻq": "Aucun indicateur dans la source",
-"Qizil chiziq koridoriga tushgan binolar": "Bâtiments dans le couloir des lignes rouges"
+"Qizil chiziq koridoriga tushgan binolar": "Bâtiments dans le couloir des lignes rouges",
+"Shahar bosh rejasi koridoridan tashqarida": "Hors du couloir du plan général",
+"koridor ≈ ${n} m": "couloir ≈ ${n} m",
+"profil ${n} m": "profil ${n} m",
+"qizil chiziqdan chiqadi: ${n} m": "dépasse la ligne rouge : ${n} m",
+"Shahar bosh rejasi qizil chiziqlari": "Lignes rouges du plan général",
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "En dessinant, l’axe s’accroche au milieu du couloir des lignes rouges (Maj — sans accrochage). Pour information : pas un extrait officiel."
 }

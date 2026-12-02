@@ -150,6 +150,7 @@ import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
 import { summary, bboxAround } from '../context/osm';
 import { isGenplanLayer, gpCovers, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
+import { snapToCorridor, streetFit, type Corridor } from '../core/redline';
 import { geocode, bboxKm, type Place } from '../context/geocode';
 import { WorldMap, zoomFor } from './worldmap';
 import { detectBlock, type Barrier } from '../context/blocks';
@@ -3792,9 +3793,29 @@ export class Editor {
         else rr.forEach((r, i) => near(rs[i], r.w / 2 + 6, 8));
       }
     }
+    // 02.12: shahar bosh rejasi qizil chiziq koridori ichida — oʻq koridor oʻrtasiga (boshqa koʻcha / yoʻlga yopishmagan boʻlsa)
+    if (best === p) { const c = snapToCorridor(p, this.corridors()); if (c) { best = c.p; kind = 'qirra'; } }
     this.scene.setSnapMark(best === p ? null : best, kind);
     return best;
   };
+
+  /** 02.12: shahar bosh rejasi qizil chiziq koridorlari (mahalliy metr); qatlam yoʻq, oʻchiq yoki koridor toifasi oʻchirilgan — [] */
+  private corrKey = ''; private corrVal: Corridor[] = [];
+  private corridors(): Corridor[] {
+    const doc = this.store.doc, m = (doc.userLayers ?? []).find(isGenplanLayer), fs = m ? this.ul.data.get(m.id) : undefined;
+    const on = !!m && m.visible && !!m.cats.find(c => c.v === GP_STREET_LABEL)?.on;
+    const key = on && fs ? `${m!.id}|${m!.added}|${fs.length}|${doc.origin.join(',')}` : '';
+    if (key === this.corrKey) return this.corrVal;
+    const fr = frame(doc.origin);
+    this.corrKey = key; this.corrVal = key ? fs!.filter(f => f.p.zona === GP_STREET_LABEL && f.polys?.length).map(f => f.polys!.map(pl => pl.map(r => r.map(fr.toLocal)))) : [];
+    return this.corrVal;
+  }
+  /** 2-qadamda qizil chiziqlar sahnada (ingichka qizil tasma) */
+  private showRedLines(): void {
+    const segs: { a: XY; b: XY; color: number }[] = [];
+    for (const c of this.corridors()) for (const pl of c) for (const r of pl) for (let i = 0; i < r.length; i++) segs.push({ a: r[i], b: r[(i + 1) % r.length], color: 0xe60000 });
+    this.scene.setNetMap(segs.length ? segs : null, [], 0.4);
+  }
 
   /** p nuqtadagi loyiha koʻchasi (profil kengligi ichida) */
   private streetAt(p: XY): string | null {
@@ -4478,6 +4499,7 @@ export class Editor {
     body.append(h('div', { class: 'seg', role: 'tablist', 'aria-label': tr('Boʻlimlar') }, ...([['tor', tr('Toʻr')], ['prof', `${tr('Profillar')} · ${nProf}`], ['chiz', tr('Chizish')]] as const).map(([k, t]) => h('button', { role: 'tab', 'data-ktab': k, 'aria-pressed': this.kochaTab === k, 'aria-selected': this.kochaTab === k, onclick: () => { this.kochaTab = k; this.renderPanel(); } }, t))));
     if (this.kochaTab === 'tor') { if (doc.site) this.gridPanel(body); else body.append(h('div', { class: 'note' }, tr('Avval uchastkani chizing'))); }
     if (this.kochaTab === 'prof') this.profilesTab(body, stSel?.id ?? null);
+    this.showRedLines();   // 02.12: shahar bosh rejasi qizil chiziqlari — qatlam keyin yuklansa yoki toifa oʻchirilsa ham sahna mos boʻlsin
     if (this.kochaTab === 'chiz') this.drawTab(body, fr, drawing);
   }
 
@@ -4557,6 +4579,24 @@ export class Editor {
     }
   }
 
+  /** 02.12: loyiha koʻchalari va shahar bosh rejasi qizil chiziqlari — koridor kengligi, profil, chetlari chiqqan uzunlik */
+  private redLinePanel(body: HTMLElement): void {
+    const cs = this.corridors(); if (!cs.length) return;
+    const doc = this.store.doc, fr = frame(doc.origin), rows: HTMLElement[] = [];
+    doc.streets.forEach((st, k) => {
+      const W = profileWidth(profileById(st.profile)), f = streetFit(st.axis.map(fr.toLocal), W, cs);
+      if (f.inside < Math.min(5, f.len * 0.1)) { rows.push(h('div', { class: 'li', 'data-rl': st.id }, h('span', { class: 'k' }, `${k + 1}. ${tr('koʻcha')}`, h('span', { class: 'sub' }, tr('Shahar bosh rejasi koridoridan tashqarida'))), h('span', { class: 'chip', 'data-s': 'review' }, '—'))); return; }
+      const bad = f.edgeOut > 1;
+      rows.push(h('div', { class: 'li', 'data-rl': st.id },
+        h('span', { class: 'k' }, `${k + 1}. ${tr('koʻcha')}`, h('span', { class: 'sub' }, `${f.wMed != null ? tf('koridor ≈ ${n} m', { n: fmt(f.wMed, 0) }) : tr('koridor')} · ${tf('profil ${n} m', { n: fmt(W, 0) })}${bad ? ` · ${tf('qizil chiziqdan chiqadi: ${n} m', { n: fmt(f.edgeOut, 0) })}` : ''}`)),
+        bad ? h('button', { class: 'btn btn-sm btn-ghost', 'data-rlshow': st.id, onclick: () => this.scene.setIssues(this.store.doc, { pts: f.out }) }, tr('Koʻrsatish')) : '',
+        h('span', { class: bad ? 'chip warn' : 'chip ok', 'data-s': bad ? 'review' : 'pass' }, bad ? '!' : '✓')));
+    });
+    body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Shahar bosh rejasi qizil chiziqlari'))),
+      rows.length ? h('div', { class: 'group', id: 'rlList' }, ...rows) : '',
+      h('span', { class: 't-small', id: 'rlNote' }, tr('Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.')));
+  }
+
   /** Chizish yorligʻi: koʻcha chizish, uchlarni ulash, OSM yoʻli, koʻchalar roʻyxati, meʼyor */
   private drawTab(body: HTMLElement, fr: ReturnType<typeof frame>, drawing: boolean): void {
     const doc = this.store.doc;
@@ -4587,6 +4627,7 @@ export class Editor {
         h('span', { class: 't-small' }, tr('Mavjud koʻcha tanlangan profil bilan qayta loyihalanadi: OSM dagi koʻrinishi yashiriladi, qizil chiziqlar va kvartallar yangi kenglik boʻyicha hisoblanadi. Olib tashlansa — sahnada, kvartal chegarasida va chizmada boʻlmaydi.')));
     }
     if (doc.removedRoads?.length) body.append(h('button', { class: 'btn btn-block btn-sm', id: 'restoreRoads', onclick: () => this.run(() => this.store.dispatch({ type: 'setRemovedRoads', ids: [] })) }, tf('Olib tashlangan yoʻllarni qaytarish (${doc.removedRoads.length})', { 'doc.removedRoads.length': doc.removedRoads.length })));
+    if (!doc.streets.length) this.redLinePanel(body);
     if (doc.streets.length) {
       const len = (a: XY[]) => a.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - a[i][0], p[1] - a[i][1]), 0), d = this.last?.d;
       body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Koʻchalar')), d ? h('span', { id: 'stArea' }, `${fmt(d.streetArea / 1e4, 2)} ga · ${fmt(d.siteHa ? d.streetArea / 1e4 / d.siteHa * 100 : 0, 0)} %`) : ''),
@@ -4596,6 +4637,7 @@ export class Editor {
             h('span', { class: 'k', style: 'cursor:pointer', onclick: () => this.pickStreet(st.id === this.selStreet ? null : st.id) }, `${k + 1}. ${p.name} · ${fmt(profileWidth(p), 0)} m`, h('span', { class: 'sub' }, `${fmt(len(st.axis.map(fr.toLocal)))} m`)),
             h('button', { class: 'btn icon-btn btn-sm btn-ghost', title: tr('Oʻchirish'), 'aria-label': tr('Koʻchani oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'removeStreet', id: st.id })) }, svgIcon(IC.x)));
         })));
+      this.redLinePanel(body);
       if (this.selStreet) {
         const st = doc.streets.find(x => x.id === this.selStreet), p = st && profileById(st.profile), iss = p ? checkProfile(p) : [];
         if (p) body.append(h('div', { class: iss.length ? 'note bad' : 'note ok', id: 'stNorm' }, h('b', {}, `${CATS[p.cat].name}`), ` · ${this.profSrc(CATS[p.cat].clause)}`, h('br'),
@@ -5176,6 +5218,7 @@ export class Editor {
     if (s.id !== 'kocha' && this.selStreet) { this.selStreet = null; this.scene.selectStreet(null); }
     if (s.id !== 'kocha' && this.osmPick) { this.osmPick = null; this.scene.setPreview([]); }
     if (s.id !== 'xizmat') this.scene.setNetMap(null); else if (this.svc.res) this.showSvc();
+    if (s.id === 'kocha') this.showRedLines();
     if (s.id !== 'muhandis' && this.grd.on) { this.grd.on = false; this.scene.setGroundMap(null); }   // yer ishlari qatlami faqat oʻz qadamida
     if (s.id !== 'parsel' && s.id !== 'hajm' && this.selBlock != null) { this.selBlock = null; this.scene.selectBlock(null); }
     this.renderAll();
