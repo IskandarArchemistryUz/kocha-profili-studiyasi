@@ -3423,7 +3423,7 @@ export class Editor {
       h('span', { class: 't-small' }, tr('yoki xaritada daha ichini bosing')));
     // 04.11 (egasi: interfeysni soddalashtirish, A): izolyatsiya — «Batafsil» ichida; izolyatsiya yoqiq boʻlsa chiqish tugmasi koʻrinib turadi
     if (this.scene.isolated) body.append(this.isoBtn(this.selBlock));
-    const allBtn = () => h('button', { class: 'btn btn-lg', id: 'genAll', title: tr(this.allOwn ? 'Hamma dahalar — har biri oʻz sozlamasi bilan' : 'Hamma dahalar — paneldagi sozlamalar bilan'), onclick: () => void useHeavy('gen').then(ok => { if (!ok) return; let n = 0, bad = 0; const cnt = plan.blocks.length; const fx = this.store.batch(() => { for (let i = 0; i < cnt; i++) { try { n += this.generateBlock(i, true, {}, !this.allOwn); } catch (e) { bad++; console.error(`generateBlock ${i}`, e); } } return this.repairNorms(); }); if (fx.length) { this.genNotes = fx; this.renderPanel(); } toast(bad ? tf('${n} seksiya generatsiya qilindi; ${b} kvartalda xato — oʻtkazib yuborildi', { n, b: bad }) : tf('${n} seksiya generatsiya qilindi', { n })); }) }, tr('Hammasi'));
+    const allBtn = () => h('button', { class: 'btn btn-lg', id: 'genAll', title: tr(this.allOwn ? 'Hamma dahalar — har biri oʻz sozlamasi bilan' : 'Hamma dahalar — paneldagi sozlamalar bilan'), onclick: () => void useHeavy('gen').then(ok => { if (!ok) return; let n = 0, bad = 0; const cnt = plan.blocks.length; const fx = this.store.batch(() => { for (let i = 0; i < cnt; i++) { try { n += this.generateBlock(i, true, {}, !this.allOwn); } catch (e) { bad++; console.error(`generateBlock ${i}`, e); } } return this.repairNorms(); }); if (fx.length) { this.genNotes = fx; this.renderPanel(); } toast(bad ? tf('${n} seksiya generatsiya qilindi; ${b} kvartalda xato — oʻtkazib yuborildi', { n, b: bad }) : tf('${n} seksiya generatsiya qilindi', { n })); }) }, tr('Hamma dahalarga'));
     const clearBtn = (i: number | null) => h('button', { class: 'btn btn-lg icon-btn', id: 'genClear', title: tr('Tozalash'), 'aria-label': tr('Tozalash'), disabled: i == null, onclick: () => { const u = i != null ? plan.blocks[i] : null, lab = i != null ? this.blockLabel(i) : null; if (u && lab) { const grp = u.parcelId ?? lab.id; this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, sections: [], drop: staleGen(this.store.doc, grp, u.rings[0], []) })); } } }, svgIcon(IC.trash));
     const socI = this.selBlock != null && isSocial(plan.blocks[this.selBlock]?.use ?? '') ? this.selBlock : null;
     const parkI = this.selBlock != null && plan.blocks[this.selBlock]?.use === 'avtoturargoh' ? this.selBlock : null;
@@ -3477,7 +3477,7 @@ export class Editor {
           ['minora', 'blok_minora', 'avto'].includes(g.typology) ? stp('gTower', tr('Minora qavati'), '9–60', g.towerF ?? 16, 9, 60, 1, x => { g.towerF = x; }) : '',
           seisNote),
         h('div', { class: 'row' },
-          h('button', { class: 'btn btn-primary btn-lg grow', id: 'genGo', disabled: this.selBlock == null, onclick: () => { const i = this.selBlock; if (i != null) void useHeavy('gen').then(ok => { if (!ok) return; const k = this.varKey(i); if (k) this.varSt.set(k.grp, { key: k.key, used: 0, seen: new Set() }); this.generateBlock(i); this.renderPanel(); }); } }, tr('Variant taklif qil'), this.ptag('gen')),
+          h('button', { class: 'btn btn-primary btn-lg grow', id: 'genGo', disabled: this.selBlock == null, onclick: () => { const i = this.selBlock; if (i != null) void useHeavy('gen').then(ok => { if (!ok) return; const k = this.varKey(i); if (k) this.varSt.set(k.grp, { key: k.key, used: 0, seen: new Set() }); this.generateBlock(i); this.renderPanel(); }); } }, tr(this.selBlock == null ? 'Avval dahani tanlang' : 'Variant taklif qil'), this.ptag('gen')),
           // 12.11 (egasi: «yoqmasa — yoqqan variant chiqquncha yangilab generatsiya qiladigan tugma»): har bosilganda keyingi variant
           // (boʻlinish boshqa burchakdan, seksiya uzunligi, balandlik sxemasi — core/generator varyGen/varyScheme); cheklanmagan
           // 18.11 (T0, egasi): bir xil daha va parametrlarda «Boshqa variant» — VARIANT_FREE tagacha bepul (server soʻrovisiz), takror joylashuv oʻtkazib yuboriladi
@@ -4484,7 +4484,7 @@ export class Editor {
         h('div', { class: 'li' }, h('span', { class: 'k' }, h('b', {}, tf('Chegarada toʻxtagan mavjud yoʻllar: ${n}', { n: st.length })), h('span', { class: 'sub' }, tr('Ularni uchastka ichiga davom ettirib, loyiha koʻchasiga yoki qarshi tomondagi yoʻlga ulash mumkin. Profil — mavjud yoʻl sinfidan.')))),
         h('div', { class: 'row' },
           h('button', { class: 'btn btn-sm grow', id: 'stubShow', onclick: () => this.scene.setIssues(doc, { pts: segs.map(q => q[0]), need: { segs } }) }, tr('Koʻrsatish')),
-          h('button', { class: 'btn btn-sm btn-primary grow', id: 'stubGo', onclick: () => {
+          h('button', { class: 'btn btn-sm grow', id: 'stubGo', onclick: () => {
             const prev = this.plan(); this.scene.setIssues(doc, null);
             this.run(() => { for (const x of st) this.store.dispatch({ type: 'addStreet', axis: x.axis.map(fr.toGeo), profile: x.profile }); });
             this.regenAfterStreets(prev); this.renderPanel();
@@ -4635,7 +4635,7 @@ export class Editor {
           const p = profileById(st.profile);
           return h('div', { class: 'li', role: 'option', 'aria-selected': st.id === this.selStreet, 'data-sid': st.id, style: st.id === this.selStreet ? 'background:var(--sel-soft)' : '' },
             h('span', { class: 'k', style: 'cursor:pointer', onclick: () => this.pickStreet(st.id === this.selStreet ? null : st.id) }, `${k + 1}. ${p.name} · ${fmt(profileWidth(p), 0)} m`, h('span', { class: 'sub' }, `${fmt(len(st.axis.map(fr.toLocal)))} m`)),
-            h('button', { class: 'btn icon-btn btn-sm btn-ghost', title: tr('Oʻchirish'), 'aria-label': tr('Koʻchani oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'removeStreet', id: st.id })) }, svgIcon(IC.x)));
+            h('button', { class: 'btn icon-btn btn-sm btn-ghost rowdel', title: tr('Oʻchirish'), 'aria-label': tr('Koʻchani oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'removeStreet', id: st.id })) }, svgIcon(IC.x)));
         })));
       this.redLinePanel(body);
       if (this.selStreet) {
@@ -5918,7 +5918,10 @@ export class Editor {
     const set = this.normSet(), on = this.store.doc.settings.normOn ?? [];
     const lvl = (id: string): 'shart' | 'majburiy' | 'tavsiya' | 'ochiq' | null => isSiteRule(id) ? 'shart' : levelOf(id, set) === 'andoza' ? 'tavsiya' : levelOf(id, set) as 'majburiy' | 'tavsiya' | 'ochiq' | null;
     const off = all.filter(r => lvl(r.id) === 'ochiq'), bad = all.filter(r => r.status === 'fail').length, rev = all.filter(r => r.status === 'review').length;
-    const rs = this.regFilter === 'fail' ? all.filter(r => r.status === 'fail') : this.regFilter === 'review' ? all.filter(r => r.status === 'review') : this.regFilter === 'off' ? off : all;
+    // 02.12 (egasi: «tartiblash kerak»): mos emas → koʻrib chiqish → mos → baholanmadi; guruh ichida avvalgi (mavzu) tartibi saqlanadi
+    const ORD: Record<Result['status'], number> = { fail: 0, review: 1, pass: 2, na: 3 };
+    const rs = (this.regFilter === 'fail' ? all.filter(r => r.status === 'fail') : this.regFilter === 'review' ? all.filter(r => r.status === 'review') : this.regFilter === 'off' ? off : all)
+      .map((r, i) => [r, i] as const).sort((a, b) => ORD[a[0].status] - ORD[b[0].status] || a[1] - b[1]).map(x => x[0]);
     const LV: Record<string, [string, string]> = { shart: ['Shart', 'm'], majburiy: ['Majburiy', 'm'], tavsiya: ['Tavsiya', 's'], ochiq: ['Oʻchiq', 'o'] };
     const nSc = siteCondCount(this.store.doc.settings.siteCond);
     const CLS: Record<Result['status'], string> = { pass: 'ok', fail: 'bad', review: 'warn', na: 'na' };
@@ -5957,7 +5960,7 @@ export class Editor {
         ...(off.length ? [h('button', { 'aria-pressed': this.regFilter === 'off', 'data-f': 'off', onclick: () => { this.regFilter = 'off'; this.renderKpi(); } }, `${tr('Oʻchiq')} · ${off.length}`)] : [])),
       h('div', { class: 'lvl-legend', id: 'regLegend' },
         ...(nSc ? [h('span', {}, h('span', { class: 'lvl m' }, tr('Shart')), tr('siz kiritdingiz'))] : []),
-        ...(set === 'UZ' ? [h('span', {}, h('span', { class: 'lvl m' }, tr('Majburiy')), 'ShNQ, QMQ, SanQvaN')] : [h('span', {}, h('span', { class: 'lvl s' }, tr('Tavsiya')), tr('xalqaro andoza')), h('span', {}, h('span', { class: 'lvl o' }, tr('Oʻchiq')), tr('mintaqaviy'))])),
+        ...(set === 'UZ' ? [h('span', {}, h('span', { class: 'lvl m' }, tr('Majburiy')), 'ShNQ, QMQ, SanQvaN'), ...(all.some(r => lvl(r.id) === 'tavsiya') ? [h('span', {}, h('span', { class: 'lvl s' }, tr('Tavsiya')), tr('reja qoidasi, amaliyot'))] : [])] : [h('span', {}, h('span', { class: 'lvl s' }, tr('Tavsiya')), tr('xalqaro andoza')), h('span', {}, h('span', { class: 'lvl o' }, tr('Oʻchiq')), tr('mintaqaviy'))])),
       h('div', { class: 'group reg' }, ...rs.map(r => {
         const open = this.regOpen === r.id, st = tr(STATUS_TXT[r.status]);
         const lim = r.limit ? `${r.limit}${r.unit && !slash(r.unit) ? ' ' + tr(r.unit) : ''}` : ''   /* 22.11: birlik ham tarjima («ta» → pcs) */, dl = r.delta ? `${r.delta > 0 ? '+' : ''}${fmt(r.delta)} %` : '';
@@ -5966,7 +5969,7 @@ export class Editor {
           h('button', { class: 'li', 'aria-expanded': r.note ? open : null, onclick: () => { if (!r.note) return; this.regOpen = open ? null : r.id; this.renderKpi(); } },
             h('span', { class: 'k' }, h('span', {}, tr(r.title), r.where && r.status !== 'pass' ? h('span', { class: 'wherechip', 'data-where': r.id, role: 'button', tabindex: 0, onclick: (e: Event) => { e.stopPropagation(); this.regOpen = r.id; this.showIssue(r, true); this.renderKpi(); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.regOpen = r.id; this.showIssue(r, true); this.renderKpi(); } }, title: tr('Bosing — sahnada koʻrsatiladi') }, tr('sahnada')) : ''), h('span', { class: 'sub mono' }, `${tr(`${r.source.doc} · ${r.source.clause}`)}${r.source.verified ? '' : ` (${tr('tekshirilsin')})`}`)),
             h('span', { class: 'rval' },
-              (() => { const L = lvl(r.id); return L ? h('span', { class: `lvl ${LV[L][1]}`, 'data-lvl': L }, tr(LV[L][0])) : ''; })(),
+              (() => { const L = lvl(r.id); /* 02.12 (egasi): UZ toʻplamida «Majburiy» har qatorda takrorlanmaydi — legendada bor */ return L && !(L === 'majburiy' && set === 'UZ') ? h('span', { class: `lvl ${LV[L][1]}`, 'data-lvl': L }, tr(LV[L][0])) : ''; })(),
               h('span', { class: `chip ${CLS[r.status]}`, 'data-s': r.status, title: st, 'aria-label': st }, h('i'), r.value != null ? h('span', { class: 'num' }, `${fmt(r.value, r.digits ?? 0)}${slash(r.unit) || (r.value === 0 && r.status === 'fail' && r.unit) ? ' ' + tr(r.unit!) : ''}`) : st),
               // 01.11 (egasi: «0 qiymatlar qizil — xatomi?»): talab bor, loyihada esa umuman yoʻq (maktab, MTM, avtoturargoh, bogʻ) — shuni aniq yozamiz
               r.value === 0 && r.status === 'fail' ? h('span', { class: 't-small', 'data-nol': '' }, tr('loyihada yoʻq')) : '',

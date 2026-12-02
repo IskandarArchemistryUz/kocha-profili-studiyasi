@@ -32,9 +32,13 @@ export const RULE_KIND: Readonly<Record<string, RuleKind>> = {
 };
 
 /** qoida darajasi; null — qoida tasniflanmagan (masalan insolyatsiya, reja qoidalari) — eski xatti-harakat */
+/** 02.12 (egasi): UZ toʻplamida meʼyoriy hujjatga tayanmagan qoidalar — majburiy emas, «Tavsiya» belgisi bilan koʻrsatiladi
+ *  (street-overlap — «Rejalash qoidasi»; szz-belt — AMALIYOT, bekor qilingan SanPiN 0350-17). Baholash oʻzgarmaydi. */
+export const UZ_TAVSIYA: ReadonlySet<string> = new Set(['street-overlap', 'szz-belt']);
+
 export function levelOf(id: string, set: NormSet): Level | null {
   const k = RULE_KIND[id]; if (!k) return null;
-  if (set === 'UZ') return 'majburiy';
+  if (set === 'UZ') return UZ_TAVSIYA.has(id) ? 'tavsiya' : 'majburiy';
   return k === 'B' ? 'ochiq' : 'tavsiya';
 }
 

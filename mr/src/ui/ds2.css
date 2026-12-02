@@ -345,3 +345,5 @@ html.top-ah:not(.top-ah-show):not(.sahna) .top-ah-tab{display:grid;place-items:c
 .top-ah-tab svg{width:16px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .top-ah-tab:hover{color:var(--ink)}
 #sahnaBtn[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+/* 02.12 (egasi: «ortiqcha vizualni yashirish»): roʻyxat qatoridagi oʻchirish × — sichqoncha bor qurilmada faqat qator ustida, fokusda yoki tanlanganda; sensorli ekranda doim koʻrinadi */
+@media (hover:hover){.li .rowdel{opacity:0;transition:opacity var(--t-fast,.12s)}.li:hover .rowdel,.li:focus-within .rowdel,.li[aria-selected=true] .rowdel{opacity:1}}
