@@ -8242,5 +8242,11 @@
 "Eng koʻp qavat": "Maks. kat",
 "Qurilish zichligi, %": "Taban alanı oranı, %",
 "Koʻrsatkichlar manbada yoʻq": "Kaynakta gösterge yok",
-"Qizil chiziq koridoriga tushgan binolar": "Kırmızı çizgi koridorundaki binalar"
+"Qizil chiziq koridoriga tushgan binolar": "Kırmızı çizgi koridorundaki binalar",
+"Shahar bosh rejasi koridoridan tashqarida": "İmar planı koridoru dışında",
+"koridor ≈ ${n} m": "koridor ≈ ${n} m",
+"profil ${n} m": "profil ${n} m",
+"qizil chiziqdan chiqadi: ${n} m": "kırmızı çizgiyi aşıyor: ${n} m",
+"Shahar bosh rejasi qizil chiziqlari": "İmar planı kırmızı çizgileri",
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Çizerken eksen kırmızı çizgi koridorunun ortasına çekilir (Shift — çekmeden). Bilgi amaçlı: resmi örnek değildir."
 }

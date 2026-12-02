@@ -8242,5 +8242,11 @@
 "Eng koʻp qavat": "Макс. поверховість",
 "Qurilish zichligi, %": "Щільність забудови, %",
 "Koʻrsatkichlar manbada yoʻq": "У джерелі показників немає",
-"Qizil chiziq koridoriga tushgan binolar": "Будівлі в коридорі червоних ліній"
+"Qizil chiziq koridoriga tushgan binolar": "Будівлі в коридорі червоних ліній",
+"Shahar bosh rejasi koridoridan tashqarida": "Поза коридором генплану",
+"koridor ≈ ${n} m": "коридор ≈ ${n} м",
+"profil ${n} m": "профіль ${n} м",
+"qizil chiziqdan chiqadi: ${n} m": "виходить за червону лінію: ${n} м",
+"Shahar bosh rejasi qizil chiziqlari": "Червоні лінії генплану",
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Під час креслення вісь притягується до середини коридору червоних ліній (Shift — без притягування). Для довідки: не офіційний витяг."
 }
