@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { blankProject, type Project } from '../../src/core/doc';
+import { blankProject, migrate, type Project } from '../../src/core/doc';
 import { derive, type Derived } from '../../src/core/derive';
 import { frame } from '../../src/core/geo';
-import { PRICE0, MAT0, PCT0, RATE0, SEC_ORDER, costQuantities, estimate, unitPrice, projectEstimate } from '../../src/core/cost';
+import { PRICE0, MAT0, PCT0, RATE0, SEC_ORDER, costQuantities, estimate, unitPrice, projectEstimate, moneyScale } from '../../src/core/cost';
 
 /** Yiriklashtirilgan smeta yadrosi (02.12.2026): narx kitobi, hajmlar, hisob */
 const D0 = (p: Partial<Derived> = {}): Derived => ({ resNet: 0, gfa: 0, footprint: 0, gfaByUse: {}, schoolCap: 0, mtmPlots: [], zoneArea: {}, streetArea: 0, greenArea: 0, yardGreen: 0, playGot: 0, yardTrees: 0, ...p } as Derived);
@@ -161,5 +161,31 @@ describe('loyihadan (derive bilan)', () => {
     expect(e.perM2!.lo).toBeCloseTo(e.total.lo / D.gfa, 3);
     expect(e.complete).toBe(false);   // yer osti, svay, tarmoq — narx yoʻq
     expect(e.lines.filter(l => !l.sum).map(l => l.k)).toEqual(expect.arrayContaining(['yerosti_turargoh', 'poydevor_svay', 'tarmoq']));
+  });
+});
+
+describe('sozlama (settings.cost) va interfeys yordamchilari', () => {
+  it('migrate: toʻgʻri qiymatlar saqlanadi, notoʻgʻrilari tashlanadi', () => {
+    const p = blankProject() as any;
+    p.settings.cost = { rate: 12500, rateAt: '2027-01-10', region: 0.85, piles: true, junk: 1,
+      prices: { tarmoq: { mid: 250000, at: '2026-12-02', src: 'quruvchi' }, 'BAD KEY': { mid: 1 }, yer_qazish: { mid: -5 }, daraxt: { lo: 100, hi: 'x' } },
+      pct: { loyiha: { pct: 3 }, ekspertiza: { pct: 250 }, qqs: { on: true }, nazorat: { pct: null } } };
+    expect(migrate(JSON.parse(JSON.stringify(p))).settings.cost).toEqual({ rate: 12500, rateAt: '2027-01-10', region: 0.85, piles: true,
+      prices: { tarmoq: { mid: 250000, at: '2026-12-02', src: 'quruvchi' }, daraxt: { lo: 100 } }, pct: { loyiha: { pct: 3 }, qqs: { on: true }, nazorat: { pct: null } } });
+  });
+  it('migrate: boʻsh, buzuq yoki sukutdagi sozlama saqlanmaydi', () => {
+    for (const c of [{}, 'x', { rate: -1, region: 1, piles: false, prices: {}, pct: { a: {} } }, { rateAt: '2027-01-10' }]) { const p = blankProject() as any; p.settings.cost = c; expect(migrate(JSON.parse(JSON.stringify(p))).settings.cost).toBeUndefined(); }
+  });
+  it('saqlangan sozlama smetaga taʼsir qiladi: svay, narx, foiz', () => {
+    const doc = blankProject(); doc.settings.cost = { piles: true, prices: { poydevor_svay: { mid: 1_000_000 } }, pct: { loyiha: { pct: 4 } } };
+    const e = projectEstimate(doc, D0({ resNet: 1000, gfa: 1300, footprint: 400 }), doc.settings.cost);
+    expect(e.lines.find(l => l.k === 'poydevor_svay')!.sum!.mid).toBe(4e8);
+    expect(e.pct.find(p => p.k === 'loyiha')!.sum!.lo).toBeCloseTo((4.6e9 + 4e8) * 0.04, 0);
+  });
+  it('narxli bandda qisqa manba belgisi bor (interfeysda tarjimasiz koʻrsatiladi); pul oʻlchovi', () => {
+    for (const p of PRICE0) if (p.lo != null) { expect(p.ref, p.k).toMatch(/^[a-z0-9.\- ·]+$/); }
+    expect(estimate([{ k: 'maktab', q: 1 }]).lines[0].ref).toBe('anhor.uz');
+    expect(estimate([{ k: 'maktab', q: 1 }], { prices: { maktab: { mid: 5e7 } } }).lines[0].ref).toBe('');
+    expect(moneyScale(92e9)).toEqual({ div: 1e9, unit: 'mlrd' }); expect(moneyScale(54.3e6).unit).toBe('mln'); expect(moneyScale(130_000).unit).toBe('ming'); expect(moneyScale(950).unit).toBe('');
   });
 });

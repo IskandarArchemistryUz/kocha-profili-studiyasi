@@ -21,6 +21,7 @@ import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
+import { projectEstimate, moneyScale, RATE0, type CostSet, type Tri } from '../core/cost';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
@@ -1630,6 +1631,71 @@ export class Editor {
     body.append(h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Usul va cheklovlar')), h('div', { class: 'col' },
       h('span', {}, tr('Koʻcha oʻqlari relyefga eng yaqin, boʻylama qiyaligi toifa chegarasidan oshmaydigan qilib olinadi. Daha sirti — relyefga eng yaqin, nishabi jadval oraligʻida; berk pastliklar toʻldiriladi, suv koʻchaga yoki uchastka chetiga oqadi. Bino ostida — tekis maydoncha. Balans yoqilsa butun sirt bir tekis suriladi, chet mavjud yerga ulanadi.')),
       h('span', {}, tr('Cheklovlar: relyef — ochiq maʼlumot, hajmlar taxminiy; terrasa va tirgak devorlar hisoblanmaydi — tabiiy nishabi katta hududda hajm oshib ketadi; bino yerosti qismi va yoʻl toʻshamasi siqib chiqargan grunt hisobga olinmagan; tuproq turi — andoza, geologik izlanish bilan aniqlanadi (590-band).')))));
+  }
+
+  /** 02.12: yiriklashtirilgan smeta (core/cost.ts) — «Muhandislik tayyorlash» qadamida, vertikal rejadan keyin. Hajmlar loyihadan, narxlar narx kitobidan;
+   *  foydalanuvchi narxi, kurs, hudud koeffitsiyenti, svay va ustamalar `settings.cost` da saqlanadi. Narx kitobi — Oʻzbekiston bozori uchun */
+  private costOpen = false;
+  private costPanel(body: HTMLElement): void {
+    const doc = this.store.doc;
+    body.append(h('div', { class: 'glabel', style: 'margin-top:14px' }, h('span', {}, tr('Narx — yiriklashtirilgan smeta'))));
+    if (this.normSet() !== 'UZ') { body.append(h('p', { class: 't-small', id: 'costNoUz' }, tr('Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.'))); return; }
+    const cs: CostSet = doc.settings.cost ?? {}, G = this.grd, today = new Date().toISOString().slice(0, 10);
+    const e = projectEstimate(doc, derive(doc), cs, G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {});
+    if (!e.lines.length) { body.append(h('p', { class: 't-small', id: 'costEmpty' }, tr('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.'))); return; }
+    const mut = (f: (c: CostSet) => void) => {
+      const c: CostSet = JSON.parse(JSON.stringify(this.store.doc.settings.cost ?? {})); f(c);
+      if (c.prices && !Object.keys(c.prices).length) delete c.prices; if (c.pct && !Object.keys(c.pct).length) delete c.pct;
+      this.run(() => this.store.dispatch({ type: 'setSettings', patch: { cost: Object.keys(c).length ? c : undefined } }));
+    };
+    const UZS = { mlrd: 'mlrd soʻm', mln: 'mln soʻm', ming: 'ming soʻm', '': 'soʻm' } as const, USD = { mlrd: 'mlrd $', mln: 'mln $', ming: 'ming $', '': '$' } as const;
+    const rng = (t: Tri, cur: 'uzs' | 'usd'): string => {
+      const sc = moneyScale(t.hi), top = t.hi / sc.div, d = sc.div === 1 ? 0 : top >= 100 ? 0 : top >= 10 ? 1 : 2, a = fmt(t.lo / sc.div, d), b = fmt(t.hi / sc.div, d), u = cur === 'uzs' ? UZS[sc.unit] : USD[sc.unit];
+      return `${a === b ? a : `${a}–${b}`} ${u === '$' ? u : tr(u)}`;
+    };
+    const one = (v: number, cur: 'uzs' | 'usd') => rng({ lo: v, mid: v, hi: v }, cur);
+    const row = (id: string, k: string, v: string) => h('div', { class: 'li', id }, h('span', { class: 'k' }, k), h('b', { class: 'num' }, v));
+    const num = (ev: Event) => parseFloat((ev.target as HTMLInputElement).value.replace(',', '.'));
+    const vat = e.pct.find(p => p.k === 'qqs');
+    const book = h('details', { class: 'how', id: 'costBook' }, h('summary', {}, svgIcon(IC.info), tr('Narx kitobi: bandlar, hajmlar, narxlar')),
+      h('div', { class: 'col', style: 'gap:10px' },
+        ...e.lines.map(l => h('div', { class: 'col', 'data-k': l.k, 'data-un': String(!l.sum), style: 'gap:3px' },
+          h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('span', { class: 't-small grow', style: 'font-weight:600' }, tr(l.n)), h('b', { class: 'num', style: 'font-size:12px;white-space:nowrap' }, l.sum ? one(l.sum.mid, 'uzs') : '—')),
+          h('div', { class: 'row', style: 'gap:8px;align-items:center' },
+            h('span', { class: 't-small grow' }, `${fmt(l.q, l.q < 100 ? 1 : 0)} ${tr(l.u)} × ${l.p ? rng(l.p, 'uzs') : tr('narx yoʻq')}`),
+            h('input', { type: 'number', class: 'input', id: `costP-${l.k}`, 'data-k': l.k, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: tr('soʻm'), 'aria-label': `${tr(l.n)} — ${tr('oʻz narxingiz, soʻm')}`, value: l.user && l.p ? String(l.p.mid) : '',
+              onchange: (ev: Event) => { const v = num(ev); mut(c => { c.prices = { ...(c.prices ?? {}) }; if (v >= 0) c.prices[l.k] = { mid: v, at: today }; else delete c.prices[l.k]; }); } })),
+          l.ref ? h('span', { class: 't-small', 'data-notr': '', style: 'opacity:.75' }, `${l.ref} · ${l.at}`) : '')),
+        h('div', { class: 'col', id: 'costPct', style: 'gap:6px' }, h('b', { style: 'font-size:12px' }, tr('Ustamalar, %')),
+          ...e.pct.filter(p => p.k !== 'qqs').map(p => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr(p.n)),
+            h('input', { type: 'number', class: 'input', id: `costPct-${p.k}`, min: '0', max: '100', step: 'any', style: 'width:84px;flex:none', placeholder: '—', 'aria-label': tr(p.n), value: p.pct == null ? '' : String(p.pct),
+              onchange: (ev: Event) => { const v = num(ev); mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v >= 0 && v <= 100) c.pct[p.k] = { pct: v }; else delete c.pct[p.k]; }); } }))),
+          vat ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, `${tr('QQS qoʻshilsin')} (${fmt(vat.pct ?? 0)} %)`),
+            sw({ id: 'costVat', label: tr('QQS qoʻshilsin'), on: vat.on, onchange: v => mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v) c.pct.qqs = { on: true }; else delete c.pct.qqs; }) })) : ''))) as HTMLDetailsElement;
+    book.open = this.costOpen; book.addEventListener('toggle', () => { this.costOpen = book.open; });
+    body.append(
+      h('div', { class: 'col', id: 'costRes', 'data-complete': String(e.complete) },
+        h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Jami')),
+          e.complete ? h('span', { class: 'chip na', id: 'costFlag' }, tr('taxminiy'))
+            : h('span', { class: 'chip warn', id: 'costFlag', title: tf('${n} band narxi topilmagan — summaga kirmagan.', { n: e.unpriced }) }, tr('toʻliq emas'))),
+        h('div', { class: 'group' },
+          row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
+          e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : ''),
+        h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
+          h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
+          h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
+      h('div', { class: 'field' }, h('label', {}, tr('Dollar kursi, soʻm')),
+        h('input', { type: 'number', class: 'input', id: 'costRate', min: '1', step: 'any', value: String(e.rate), 'aria-label': tr('Dollar kursi, soʻm'),
+          onchange: (ev: Event) => { const v = num(ev); mut(c => { if (v > 0 && v !== RATE0.v) { c.rate = v; c.rateAt = today; } else { delete c.rate; delete c.rateAt; } }); } }),
+        cs.rate ? '' : h('span', { class: 't-small', id: 'costRateSrc' }, `${tr('Markaziy bank kursi')}, ${RATE0.at.split('-').reverse().join('.')}`)),
+      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Hudud koeffitsiyenti')),
+        stepper({ id: 'costRegion', label: tr('Hudud koeffitsiyenti'), min: 0.5, max: 1.5, step: 0.05, value: e.region, onchange: v => mut(c => { const r = Math.round(v * 100) / 100; if (r === 1) delete c.region; else c.region = r; }) })),
+      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Svay poydevor')),
+        sw({ id: 'costPiles', label: tr('Svay poydevor'), on: !!cs.piles, onchange: v => mut(c => { if (v) c.piles = true; else delete c.piles; }) })),
+      book,
+      h('details', { class: 'how', id: 'costHow' }, h('summary', {}, svgIcon(IC.info), tr('Usul va cheklovlar')), h('div', { class: 'col' },
+        h('span', {}, tr('Smeta konsepsiya bosqichi uchun: loyihadan olingan hajm birlik narxiga koʻpaytiriladi. Narxlar ochiq manbalardan (eʼlonlar va davlat dasturlari) olingan, har bandda manba koʻrsatilgan. Past va yuqori chegara — manbalardagi eng kam va eng koʻp narx.')),
+        h('span', {}, tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi, buzish va koʻchirish xarajati hisobga olinmagan. Aniqroq natija uchun quruvchi narxlarini kiriting.')))));
   }
 
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */
@@ -5165,7 +5231,7 @@ export class Editor {
     if (s.id === 'xizmat') this.xizmatPanel(body);
     if (s.id === 'parsel') this.parselPanel(body);
     if (s.id === 'yashil') this.yashilPanel(body);
-    if (s.id === 'muhandis') this.muhandisPanel(body);
+    if (s.id === 'muhandis') { this.muhandisPanel(body); this.costPanel(body); }
     if (s.id === 'tekshiruv') body.append(this.register());
     if (s.id === 'eksport') {
       // 14.11 (audit «Eksport» doskasi): 3 guruh — Taqdimot · Chizma va BIM · Maʼlumot; narx — tugmaning oʻzida (28.10 qarori);

@@ -25,6 +25,7 @@ import { isULKind, type UserLayerMeta } from './userlayers';
 import { isWin, isBal, isWinPat, isBalPat, type Win, type Bal, type WinPat, type BalPat } from './facade';
 import { cleanLimit, type Limit } from './limits';
 import type { Profile, Part, PartKind, Cat } from './profiles';
+import type { CostSet } from './cost';
 export type { Use };
 
 /** Uy rejasi tahriri (31.10, egasi: taunhaus rejasini tahrirlab boʻlmadi) */
@@ -185,6 +186,8 @@ export interface Settings {
   fireLow?: 0 | 1 | 2 | 3;
   /** 01.12: vertikal rejalashtirish sozlamalari (core/gradeplan.ts); yoʻq maydon — sukut (GRADE_DEFAULT) */
   grade?: GradeSet;
+  /** 02.12: yiriklashtirilgan smeta sozlamalari (core/cost.ts): kurs, hudud koeffitsiyenti, svay, qoʻlda kiritilgan narx va ustama foizlari */
+  cost?: CostSet;
   /** bekatgacha radius (core/transit.ts): shahar toifasi (null — stat.uz aholisidan andoza), umumshahar markazi, relyef tuzatmasi */
   transit: { cat: 'engyirik' | 'yirik' | 'katta' | 'orta' | 'kichik' | null; center: boolean; relief: boolean };
 }
@@ -392,6 +395,23 @@ export function migrate(raw: unknown): Project {
     if (q && typeof q === 'object') { if (['loy', 'qum', 'lyoss', 'chokuvchan'].includes(q.soil)) o.soil = q.soil; if ([0, 1, 2, 3].includes(q.rain)) o.rain = q.rain; if (q.unit === 'foiz' || q.unit === 'promille') o.unit = q.unit;
       if (typeof q.balance === 'boolean') o.balance = q.balance; if (isNum(q.compact) && q.compact >= 1 && q.compact <= 1.3) o.compact = Math.round(q.compact * 100) / 100; if ([10, 20, 40].includes(q.q)) o.q = q.q; }
     if (Object.keys(o).length) s.grade = o; else delete s.grade; }
+  if (s.cost !== undefined) { const q = s.cost as any, o: CostSet = {}, key = (k: string) => /^[a-z0-9_]{1,40}$/.test(k), sum = (v: unknown): v is number => isNum(v) && v >= 0 && v < 1e13;
+    if (q && typeof q === 'object') {
+      if (isNum(q.rate) && q.rate > 0 && q.rate < 1e7) { o.rate = q.rate; if (typeof q.rateAt === 'string' && q.rateAt.length <= 10) o.rateAt = q.rateAt; }
+      if (isNum(q.region) && q.region >= 0.3 && q.region <= 3 && q.region !== 1) o.region = Math.round(q.region * 100) / 100;
+      if (q.piles === true) o.piles = true;
+      if (q.prices && typeof q.prices === 'object') { const P: NonNullable<CostSet['prices']> = {};
+        for (const [k, v] of Object.entries(q.prices as Record<string, any>).slice(0, 200)) { if (!key(k) || !v || typeof v !== 'object') continue; const e: NonNullable<CostSet['prices']>[string] = {};
+          if (v.lo === null || sum(v.lo)) e.lo = v.lo; if (v.hi === null || sum(v.hi)) e.hi = v.hi; if (sum(v.mid)) e.mid = v.mid;
+          if (typeof v.src === 'string' && v.src) e.src = v.src.slice(0, 160); if (typeof v.at === 'string' && v.at) e.at = v.at.slice(0, 10);
+          if (e.lo != null || e.hi != null || e.mid != null) P[k] = e; }
+        if (Object.keys(P).length) o.prices = P; }
+      if (q.pct && typeof q.pct === 'object') { const P: NonNullable<CostSet['pct']> = {};
+        for (const [k, v] of Object.entries(q.pct as Record<string, any>).slice(0, 40)) { if (!key(k) || !v || typeof v !== 'object') continue; const e: NonNullable<CostSet['pct']>[string] = {};
+          if (v.pct === null || (isNum(v.pct) && v.pct >= 0 && v.pct <= 100)) e.pct = v.pct; if (typeof v.on === 'boolean') e.on = v.on;
+          if (Object.keys(e).length) P[k] = e; }
+        if (Object.keys(P).length) o.pct = P; } }
+    if (Object.keys(o).length) s.cost = o; else delete s.cost; }
   { const t = (s.transit && typeof s.transit === 'object' ? s.transit : {}) as Partial<Settings['transit']>;
     s.transit = { cat: ['engyirik', 'yirik', 'katta', 'orta', 'kichik'].includes(t.cat as string) ? t.cat! : null, center: t.center === true, relief: t.relief !== false }; }
   if (typeof s.district !== 'string' || !/^\d{4,10}$/.test(s.district)) s.district = DEFAULT_SETTINGS.district;

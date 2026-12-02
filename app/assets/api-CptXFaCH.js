@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-C_rNKu1X.js";

@@ -27,35 +27,35 @@ export const SEC_NAME: Record<SecId, string> = { bino: 'Binolar', yerosti: 'Yer 
 export const SEC_ORDER: SecId[] = ['bino', 'yerosti', 'kocha', 'obod', 'yer', 'tarmoq'];
 
 /** Narx kitobi bandi: narxlar soʻmda, QQS holati manbada koʻrsatilmagan. lo / hi — manbadagi chegaralar; null — narx topilmadi */
-export interface PriceItem { k: string; sec: SecId; n: string; u: string; lo: number | null; hi: number | null; /** manbadagi oʻrta qiymat (boʻlsa) */ mid?: number; src: string; at: string; t: PTag }
+export interface PriceItem { k: string; sec: SecId; n: string; u: string; lo: number | null; hi: number | null; /** manbadagi oʻrta qiymat (boʻlsa) */ mid?: number; src: string; /** qisqa manba belgisi — tilga bogʻliq emas (interfeys uchun) */ ref?: string; at: string; t: PTag }
 
 /** Markaziy bankning rasmiy kursi — sukut; foydalanuvchi oʻzgartiradi */
 export const RATE0 = { v: 12021.82, at: '2026-12-02', src: 'Markaziy bank rasmiy kursi' };
 
 const RC_SRC = 'Past: «sof tannarx» boʻsagʻasi, beton uy — 4,6 mln soʻm/m² (upl.uz, taklif, 12.2025). Yuqori: Toshkentda material tannarxi 500–700 $/m² (gazetabirja.uz, sanasiz) × 12 021,82 soʻm. Temirbeton tizimlari orasidagi farq manbalarda koʻrsatilmagan';
-const RC = (k: ConstructSys, n: string): PriceItem => ({ k: `bino_${k}`, sec: 'bino', n, u: 'm² sotiladigan maydon', lo: 4_600_000, hi: 8_400_000, src: RC_SRC, at: '2026-12', t: 'P' });
-const ASPHALT = { lo: 130_000, hi: 450_000, src: 'Past: asos tayyorlash bilan 5 sm asfalt — 130 ming soʻm/m² dan (asfalt.uz). Yuqori: yoʻl asfaltlash — 450 ming soʻm/m² dan (prom.uz eʼloni, 11.2025)', at: '2025-11', t: 'P' as const };
+const RC = (k: ConstructSys, n: string): PriceItem => ({ k: `bino_${k}`, sec: 'bino', n, u: 'm² sotiladigan maydon', lo: 4_600_000, hi: 8_400_000, src: RC_SRC, ref: 'upl.uz · gazetabirja.uz', at: '2026-12', t: 'P' });
+const ASPHALT = { lo: 130_000, hi: 450_000, src: 'Past: asos tayyorlash bilan 5 sm asfalt — 130 ming soʻm/m² dan (asfalt.uz). Yuqori: yoʻl asfaltlash — 450 ming soʻm/m² dan (prom.uz eʼloni, 11.2025)', ref: 'asfalt.uz · prom.uz', at: '2025-11', t: 'P' as const };
 
 /** Boshlangʻich narx kitobi — ochiq manbalar, 02.12.2026 qidiruvi. Quruvchi maʼlumoti bilan almashtiriladi */
 export const PRICE0: PriceItem[] = [
   RC('monolit', 'Turar joy binosi — monolit temirbeton devorlar yoki yirik panel'),
   RC('karkas', 'Turar joy binosi — monolit karkas'),
   RC('toldirgich', 'Turar joy binosi — toʻldiruvchili karkas (gʻisht, blok)'),
-  { k: 'bino_gisht', sec: 'bino', n: 'Turar joy binosi — gʻisht devorlar', u: 'm² sotiladigan maydon', lo: 5_600_000, hi: 7_500_000, src: 'Past: «sof tannarx» boʻsagʻasi, gʻishtli uy — 5,6 mln soʻm/m² (upl.uz, taklif, 12.2025). Yuqori: yakka uy, gʻisht quti — 5,5–7,5 mln soʻm/m² (ustabor.uz, 04.2026)', at: '2026-04', t: 'P' },
+  { k: 'bino_gisht', sec: 'bino', n: 'Turar joy binosi — gʻisht devorlar', u: 'm² sotiladigan maydon', lo: 5_600_000, hi: 7_500_000, src: 'Past: «sof tannarx» boʻsagʻasi, gʻishtli uy — 5,6 mln soʻm/m² (upl.uz, taklif, 12.2025). Yuqori: yakka uy, gʻisht quti — 5,5–7,5 mln soʻm/m² (ustabor.uz, 04.2026)', ref: 'upl.uz · ustabor.uz', at: '2026-04', t: 'P' },
   { k: 'bino_noturar', sec: 'bino', n: 'Alohida noturar bino (savdo, ofis, mehmonxona va boshqa)', u: 'm² yalpi maydon', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
-  { k: 'maktab', sec: 'bino', n: 'Maktab', u: 'oʻrin', lo: 42_800_000, hi: 56_100_000, mid: 54_300_000, src: 'Toshkent dasturi: yangi maktab 1 855 oʻrin — 100,7 mlrd soʻm; qoʻshimcha korpuslar 945 oʻrin — 40,4 mlrd va 1 505 oʻrin — 84,5 mlrd soʻm (anhor.uz)', at: '2026-09', t: 'M' },
-  { k: 'mtm', sec: 'bino', n: 'Maktabgacha taʼlim tashkiloti (alohida bino)', u: 'oʻrin', lo: 30_800_000, hi: 30_800_000, src: 'Bitta misol: Buxoro, 120 oʻrin — 3,7 mlrd soʻm (uza.uz)', at: '2025-07', t: 'P' },
-  { k: 'poliklinika', sec: 'bino', n: 'Poliklinika', u: 'qatnov/smena', lo: 68_600_000, hi: 68_600_000, src: 'Bitta misol: Buxoro, 9-son oilaviy poliklinika, 350 qatnov — 24 mlrd soʻmdan ortiq (buxoroisharif.uz)', at: '2026-09', t: 'P' },
+  { k: 'maktab', sec: 'bino', n: 'Maktab', u: 'oʻrin', lo: 42_800_000, hi: 56_100_000, mid: 54_300_000, src: 'Toshkent dasturi: yangi maktab 1 855 oʻrin — 100,7 mlrd soʻm; qoʻshimcha korpuslar 945 oʻrin — 40,4 mlrd va 1 505 oʻrin — 84,5 mlrd soʻm (anhor.uz)', ref: 'anhor.uz', at: '2026-09', t: 'M' },
+  { k: 'mtm', sec: 'bino', n: 'Maktabgacha taʼlim tashkiloti (alohida bino)', u: 'oʻrin', lo: 30_800_000, hi: 30_800_000, src: 'Bitta misol: Buxoro, 120 oʻrin — 3,7 mlrd soʻm (uza.uz)', ref: 'uza.uz', at: '2025-07', t: 'P' },
+  { k: 'poliklinika', sec: 'bino', n: 'Poliklinika', u: 'qatnov/smena', lo: 68_600_000, hi: 68_600_000, src: 'Bitta misol: Buxoro, 9-son oilaviy poliklinika, 350 qatnov — 24 mlrd soʻmdan ortiq (buxoroisharif.uz)', ref: 'buxoroisharif.uz', at: '2026-09', t: 'P' },
   { k: 'yerosti_turargoh', sec: 'yerosti', n: 'Yer osti avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Tannarx topilmadi. Sotuv narxi (tannarx emas): Toshkentda 1 joy 8 000–20 000 $ (urbo.uz, 2025)', at: '', t: 'P' },
   { k: 'poydevor_svay', sec: 'yerosti', n: 'Svay poydevor (qoʻshimcha)', u: 'm² bino izi', lo: null, hi: null, src: 'Oʻzbekiston boʻyicha narx topilmadi. Qoʻshni bozorlar: Qozogʻiston — 29 174 tengedan / p.m (megafundament.kz), Rossiya — 1 500–7 500 rubl / p.m (stroyka-ms.ru, 2026)', at: '', t: 'P' },
   { k: 'turargoh_stilobat', sec: 'kocha', n: 'Stilobat ichidagi avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
   { k: 'turargoh_kop', sec: 'kocha', n: 'Koʻp qavatli avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
   { k: 'turargoh_ochiq', sec: 'kocha', n: 'Ochiq avtoturargoh — asfalt', u: 'm²', ...ASPHALT },
   { k: 'kocha_asfalt', sec: 'kocha', n: 'Koʻcha qatnov qismi, toʻxtash boʻlagi va velo yoʻlak — asfalt', u: 'm²', ...ASPHALT },
-  { k: 'kocha_trotuar', sec: 'kocha', n: 'Trotuar — bruschatka', u: 'm²', lo: 73_000, hi: 123_500, src: 'Material 48 000–98 500 soʻm/m² (olx.uz eʼlonlari, 10.2026) va terish 25 000 soʻm/m² (bizorg.su); asos qatlami va bordyur kirmagan', at: '2026-10', t: 'P' },
+  { k: 'kocha_trotuar', sec: 'kocha', n: 'Trotuar — bruschatka', u: 'm²', lo: 73_000, hi: 123_500, src: 'Material 48 000–98 500 soʻm/m² (olx.uz eʼlonlari, 10.2026) va terish 25 000 soʻm/m² (bizorg.su); asos qatlami va bordyur kirmagan', ref: 'olx.uz · bizorg.su', at: '2026-10', t: 'P' },
   { k: 'kocha_tramvay', sec: 'kocha', n: 'Tramvay yoʻli', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
-  { k: 'maysa', sec: 'obod', n: 'Koʻkalamzorlashtirish — maysa (yoʻlak, jihoz va daraxtlarsiz)', u: 'm²', lo: 40_000, hi: 45_000, src: 'Rulonli maysa 40–45 ming soʻm/m² (prom.uz eʼloni)', at: '2026', t: 'P' },
-  { k: 'maydoncha', sec: 'obod', n: 'Bolalar va sport maydonchalari — rezina qoplama', u: 'm²', lo: 190_000, hi: 310_000, src: 'Rezina plita 190–310 ming soʻm/m² (stroyka.uz eʼloni); faqat qoplama materiali', at: '2026', t: 'P' },
+  { k: 'maysa', sec: 'obod', n: 'Koʻkalamzorlashtirish — maysa (yoʻlak, jihoz va daraxtlarsiz)', u: 'm²', lo: 40_000, hi: 45_000, src: 'Rulonli maysa 40–45 ming soʻm/m² (prom.uz eʼloni)', ref: 'prom.uz', at: '2026', t: 'P' },
+  { k: 'maydoncha', sec: 'obod', n: 'Bolalar va sport maydonchalari — rezina qoplama', u: 'm²', lo: 190_000, hi: 310_000, src: 'Rezina plita 190–310 ming soʻm/m² (stroyka.uz eʼloni); faqat qoplama materiali', ref: 'stroyka.uz', at: '2026', t: 'P' },
   { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati (ekish bilan)', u: 'dona', lo: null, hi: null, src: 'Eʼlon narxi topilmadi — pitomnikdan soʻraladi', at: '', t: 'P' },
   { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: null, hi: null, src: 'Oʻzbekiston boʻyicha 1 m³ narxi topilmadi. Qozogʻiston: 1 500 tengedan / m³ (ekskavator.kz)', at: '', t: 'P' },
   { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
@@ -148,7 +148,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
 }
 
 export interface Tri { lo: number; mid: number; hi: number }
-export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean }
+export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; ref: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean }
 export interface CostSec { id: SecId; name: string; sum: Tri; n: number; un: number }
 export interface PctLine { k: string; n: string; pct: number | null; on: boolean; sum: Tri | null; src: string }
 export interface Estimate {
@@ -187,7 +187,7 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
   for (const x of qty) {
     const it = by.get(x.k); if (!it || !(x.q > 0)) continue;
     const ov = set.prices?.[x.k], u = unitPrice(it, ov);
-    lines.push({ k: it.k, sec: it.sec, n: it.n, u: it.u, q: x.q, p: u.p, midCalc: u.midCalc, sum: u.p ? mul(u.p, x.q * region) : null, src: u.user ? ov?.src ?? '' : it.src, at: u.user ? ov?.at ?? '' : it.at, t: it.t, user: u.user });
+    lines.push({ k: it.k, sec: it.sec, n: it.n, u: it.u, q: x.q, p: u.p, midCalc: u.midCalc, sum: u.p ? mul(u.p, x.q * region) : null, src: u.user ? ov?.src ?? '' : it.src, ref: u.user ? '' : it.ref ?? '', at: u.user ? ov?.at ?? '' : it.at, t: it.t, user: u.user });
   }
   const secs: CostSec[] = SEC_ORDER.map(id => { const ls = lines.filter(l => l.sec === id); return { id, name: SEC_NAME[id], sum: ls.reduce((t, l) => (l.sum ? plus(t, l.sum) : t), ZERO), n: ls.length, un: ls.filter(l => !l.sum).length }; }).filter(x => x.n);
   const base = secs.reduce((t, x) => plus(t, x.sum), ZERO);
@@ -204,4 +204,10 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
 /** Loyihadan toʻgʻridan-toʻgʻri: hajmlar va smeta */
 export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: CostIn = {}): Estimate {
   return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa);
+}
+
+/** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */
+export function moneyScale(v: number): { div: number; unit: 'mlrd' | 'mln' | 'ming' | '' } {
+  const a = Math.abs(v);
+  return a >= 1e9 ? { div: 1e9, unit: 'mlrd' } : a >= 1e6 ? { div: 1e6, unit: 'mln' } : a >= 1e4 ? { div: 1e3, unit: 'ming' } : { div: 1, unit: '' };
 }
