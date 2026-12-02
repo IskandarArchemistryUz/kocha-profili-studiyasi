@@ -1559,6 +1559,7 @@
 "Mos emas": ["","Fail","Не соответствует"],
 "tekshirilsin": ["","to verify","проверить"],
 "Har qatorda «Izoh» ochiladi. Shartli qatorlar tegishli hisobdan keyin chiqadi.": ["","Each row opens a note. Conditional rows appear after the related calculation.","В каждой строке открывается примечание. Условные строки появляются после соответствующего расчёта."],
+"Qatorni bosing — meʼyor bandi va izoh ochiladi. Shartli qatorlar tegishli hisobdan keyin chiqadi.": ["","Click a row to open the norm clause and note. Conditional rows appear after the related calculation.","Нажмите строку — откроются пункт нормы и примечание. Условные строки появляются после соответствующего расчёта."],
 "9-qadam": ["","step 9","шаг 9"],
 "kesim": ["","section","разрез"],
 "savdo": ["","retail","торговля"],
