@@ -50,7 +50,9 @@ export interface Genplan { zones: GpZone[]; tiles: number; failed: number; z: nu
 const nk = (k: string): string => k.toLowerCase().replace(/[^a-z0-9]/g, '');
 const STRATEGY = new Set(['konservatsiya', 'rekonstruksiya', 'renovatsiya']);
 /** koʻcha koridorini bildiruvchi funksiya nomlari: «Qizil_chiziqlar» (Toshkent), «Ko'cha va yo'llar» (Qamashi) */
-const STREET = /^(qizilchiziq|kochavayol)/;
+/** Koʻcha koridori nomlari (02.12, 16 shahar plitkasi): Toshkent `Qizil_chiziqlar`; Buxoro, Fargʻona, Termiz `Qizil_chiziq`;
+ *  Andijon, Chirchiq, Guliston, Jizzax, Namangan, Navoiy, Nukus, Qarshi, Urganch `Yol_qizil_chiziq`; Qamashi `Ko'cha va yo'llar`. */
+const STREET = /^(yol)?qizilchiziq|^kochavayol/;
 export const isStreetFn = (fn: string): boolean => STREET.test(nk(fn));
 /** manbadagi yozuvni oʻqiladigan koʻrinishga: `Aholi_yashash_joyi` → «Aholi yashash joyi» */
 export const gpLabel = (s: string): string => s.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();

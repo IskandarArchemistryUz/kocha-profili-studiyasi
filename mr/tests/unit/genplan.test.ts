@@ -39,6 +39,7 @@ describe('zona pasporti (gpInfo)', () => {
     const b = gpInfo({ Holati: 'Amalda', muddati: '2040', funksiya: "Ko'cha va yo'llar", tuman_nomi: 'Qamashi tumani', qavatlilik: '', Index_code: 12 });
     expect(b).toEqual({ fn: "Ko'cha va yo'llar", street: true, district: 'Qamashi tumani', status: 'Amalda', term: '2040' });
     expect(isStreetFn('Aholi_yashash_joyi')).toBe(false); expect(isStreetFn('qizil chiziqlar')).toBe(true);
+    expect(isStreetFn('Qizil_chiziq')).toBe(true); expect(isStreetFn('Yol_qizil_chiziq')).toBe(true); expect(isStreetFn('Yashil_hudud')).toBe(false);
   });
   it('Samarqand: «funksiya» ustunidagi strategiya strategiyaga oʻtadi; boʻsh manba — boʻsh pasport', () => {
     expect(gpInfo({ FID: 3, funksiya: 'konservatsiya', viloyat_no: 'Samarqand' })).toEqual({ fn: '', street: false, strategy: 'Konservatsiya' });
