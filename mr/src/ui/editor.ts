@@ -35,6 +35,7 @@ import { levelOf, SITE_COND_FIELDS, cleanSiteCond, siteCondCount, type NormSet, 
 import { CONCEPT_NOTE, abroadRules, RULES, spacingBadIds, GREEN_86, type Result, type FixId } from '../norms/rules';
 import { h, IC, icl, svgIcon, fmt, toast, download } from './dom';
 import { longList, llState, type LLItem } from './longlist';
+import { clampLong } from './clamp';
 import { STEPS, BUILT_PHASE, type StepDef } from './steps';
 import { siteAccess, accessVerdict, type Access } from '../core/access';
 const HAJM = () => STEPS.find(x => x.id === 'hajm')!;
@@ -2576,14 +2577,15 @@ export class Editor {
       h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Shahar toifasi'),
         h('span', { class: 'sub' }, X.city ? `${X.city.name} · ${fmt(X.city.pop)} ${tr('kishi')} (stat.uz, ${DEMO.year})${X.city.city ? '' : ` — ${tr('shahar emas, toifani tekshiring')}`}` : this.normSet() !== 'UZ' ? tr('Xorijiy loyiha: aholi maʼlumoti yoʻq — toifani qoʻlda tanlang') : tr('hudud tanlanmagan'))),
         h('span', { class: 'v', id: 'trCatV' }, tr(catName(X.cat))), h('span', { class: `chip ${X.auto ? 'warn' : 'na'}` }, X.auto ? tr('andoza') : tr('qoʻlda')))),
+      this.trCatOpen ? catSel : h('button', { class: 'btn btn-sm', id: 'trCatEdit', style: 'align-self:flex-start', onclick: () => { this.trCatOpen = true; this.renderPanel(); } }, ...icl(IC.pencil, tr('Toifani qoʻlda oʻzgartirish'))),
+      h('details', { class: 'gen-more', id: 'trTbl' }, h('summary', {}, tr('Toifa va radius jadvallari')), h('div', { class: 'col', style: 'gap:8px;margin-top:8px' },
       tbl([tr('Toifa'), tr('Aholi')], CITY_CATS.map(c => [tr(c.name), c.range])),
       h('span', { class: 't-small' }, tr('Aholi soni stat.uz dan avtomatik (1-qadamdagi hudud). Chegaralar — SNiP 2.07.01-89 asosidagi andoza, manba tasdiqlanmagan; ShNQ 2.07.01-23 matnida berilmagan. Asl manba topilsa — almashtiriladi.')),
-      this.trCatOpen ? catSel : h('button', { class: 'btn btn-sm', id: 'trCatEdit', style: 'align-self:flex-start', onclick: () => { this.trCatOpen = true; this.renderPanel(); } }, ...icl(IC.pencil, tr('Toifani qoʻlda oʻzgartirish'))),
       tbl([tr('Hudud'), tr('Radius'), tr('Band')], [
         [tr('Turar joy, ishxona (odatdagi)'), '400 m', '382'],
         [tr('Yakka tartibdagi uy-joy'), h('span', {}, '600 m', h('br'), h('span', { class: 't-small' }, `${tr('oʻrta, kichik')}: 800`)), tr('382, 2-qism')],
         [h('span', {}, tr('Umumshahar markazi'), h('br'), h('span', { class: 't-small' }, tr('eng yirik, yirik shaharlarda'))), '250 m', '383'],
-        [tr('Ommaviy dam olish va sport zonasi'), '800 m', '383']]),
+        [tr('Ommaviy dam olish va sport zonasi'), '800 m', '383']]))),
       shown.length ? h('div', { class: 'glabel' }, h('span', {}, tr('Kvartallar boʻyicha')), h('span', {}, tr('funksiyadan avtomatik'))) : '',
       shown.length ? h('div', { class: 'group flat', id: 'trBlocks' }, ...shown.map(b => h('div', { class: 'li' }, h('span', { class: 'k' }, `${this.unitName(b.i)} · ${useDef(b.use).name}`, h('span', { class: 'sub' }, tr(ZONE_NAME[b.zone]))), h('span', { class: 'v' }, `${b.r} m`)))) : '',
       h('div', { class: 'group' },
@@ -5276,6 +5278,7 @@ export class Editor {
     if (lk) body.append(h('div', { class: 'locked' }, tf('Bu qadam ${s.phase}-bosqichda quriladi. Reja va darvoza shartlari — «Yadro arxitekturasi» hujjatida.', { 's.phase': s.phase })));
     else this.panelBody(s, body);
     this.keepDetails(body);
+    clampLong(body, this.clampOpen);
     p.replaceChildren(
       h('header', {}, h('div', { class: 'sp-step' }, h('span', {}, tf('${s.n}-qadam / ${t}', { 's.n': s.n, t: STEPS.length })), h('span', { class: 'sp-prog' }, h('i', { style: `width:${Math.round(s.n / STEPS.length * 100)}%` }))), h('h2', {}, tr(s.title)), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
       body,
@@ -5922,6 +5925,8 @@ export class Editor {
   private regOpen: string | null = null;
   /** 02.12: uzun roʻyxatlar holati (guruh, «Yana», qidiruv) — qadam paneli qayta chizilganda saqlanadi */
   private ll = { lim: llState(), st: llState(), blk: llState() };
+  /** 02.12: «Batafsil» bosilib ochilgan uzun izohlar (sessiya davomida ochiq) */
+  private clampOpen = new Set<string>();
   private register(): HTMLElement {
     const all = this.allRules();
     // 12.11 (meʼyorlar toʻplami, 3-bosqich, 2-band): daraja belgilari — Shart (siz kiritdingiz) / Majburiy / Tavsiya / Oʻchiq; saralash — mos emas, koʻrib chiqish, oʻchiq

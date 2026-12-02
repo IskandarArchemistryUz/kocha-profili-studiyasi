@@ -35,6 +35,11 @@ test('xizmatlar: OSM obyektlari, piyoda masofa, reyestr; DXF va GLB eksport', as
   const bk = Number((await page.locator('#svcTab tr[data-svc=bekat] .chip').textContent())!.replace(/\D/g, '')); expect(bk).toBeGreaterThan(0);
   // bekatgacha radius: Toshkent — eng yirik (andoza); umumshahar markazi → 250 m; qoʻlda «Oʻrta» → markaz qoidasi amal qilmaydi
   await expect(page.locator('#trCatV')).toHaveText('Eng yirik');
+  // 02.12: toifa va radius jadvallari yigʻilgan; ochilsa — 382-band koʻrinadi
+  const tt = page.locator('#trTbl');
+  await expect(tt).not.toHaveAttribute('open', '');
+  await tt.locator('summary').click();
+  await expect(tt.locator('table').nth(1)).toContainText('382');
   await page.click('#trCenter');
   await expect(page.locator('#svcTab tr[data-svc=bekat] td').nth(1)).toHaveText('250 m');
   await page.click('#trCatEdit'); await page.selectOption('#trCat', 'orta');
