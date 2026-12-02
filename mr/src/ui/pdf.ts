@@ -7,10 +7,25 @@ const b64 = (buf: ArrayBuffer) => { let s = ''; const u = new Uint8Array(buf); f
 function loadPdf() {
   pdfLib ??= (async () => {
     const [{ jsPDF }, { svg2pdf }, reg, bold] = await Promise.all([import('jspdf'), import('svg2pdf.js'), import('dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url'), import('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url')]);
-    const f = await Promise.all([reg.default, bold.default].map(u => fetch(u).then(r => r.arrayBuffer()).then(b64)));
-    return { jsPDF, svg2pdf, fonts: f as [string, string] };
+    const bufs = await Promise.all([reg.default, bold.default].map(u => fetch(u).then(r => r.arrayBuffer())));
+    await measureFonts(bufs);
+    return { jsPDF, svg2pdf, fonts: bufs.map(b64) as [string, string] };
   })();
   return pdfLib;
+}
+/**
+ * 01.12: svg2pdf matn enini brauzerda oʻlchaydi (canvas measureText / SVG getBBox, shrift nomi — «DejaVuSans»). Bu nomli shrift brauzerda
+ * yoʻq edi — sukut shrift (Windowsda Times New Roman) eni olinardi, PDF ga esa DejaVu Sans chizilardi (u ~25 % kengroq). Natija: oʻngga va
+ * markazga tekislangan yozuvlar (text-anchor: end / middle — varaq raqami, jadval qiymatlari, shtamp ustidagi izoh, plakat sarlavhasi)
+ * PDF da oʻngga siljirdi, aralash qalinlikdagi qator («Archemistry Lab · Joyshunos») ustma-ust tushardi.
+ * Endi oʻsha ikki TTF brauzerga ham shu nom bilan roʻyxatga olinadi: oʻlchov va chizilgan matn — bitta shriftda.
+ */
+async function measureFonts(bufs: ArrayBuffer[]): Promise<void> {
+  try {
+    if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) return;
+    const faces = [new FontFace('DejaVuSans', bufs[0].slice(0), { weight: '400' }), new FontFace('DejaVuSans', bufs[1].slice(0), { weight: '700' })];
+    for (const f of await Promise.all(faces.map(x => x.load()))) document.fonts.add(f);
+  } catch { /* roʻyxatga olinmasa — oʻlchov avvalgidek (sukut shrift) */ }
 }
 /** Vektor PDF. Bepul — belgili; toza — tanga bilan (darvoza). item — narx id (boʻlmasa xizmat va sahifalar soni boʻyicha). */
 export async function svgPdf(pages: PdfPage[], name: string, item?: string): Promise<void> {
