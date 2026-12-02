@@ -1,0 +1,207 @@
+/**
+ * Yiriklashtirilgan smeta — yadro (02.12.2026, egasi: «umumiy smetani avtomatlashtirish, Oʻzbekiston bozoridagi qurilish va
+ * material narxlari asosida … svay, konstruksiya turi, yer osti qurilishlariga qarab ham oʻzgarsin»).
+ *
+ * Usul: hajm × birlik narxi (konsepsiya bosqichi). Ekspertizaga topshiriladigan resurs smetasi EMAS.
+ *  · Hajmlar — faqat loyihadan (`derive.ts`, garajlar, koʻcha profillari, vertikal reja); bu faylda hech narsa chizmadan qayta oʻlchanmaydi.
+ *  · Narx kitobi ochiq: har bandda past va yuqori narx, birlik, manba, sana va belgi (M — manbali, P — eʼlon yoki taxmin).
+ *  · Narxi topilmagan band «—» boʻlib qoladi va jami «toʻliq emas» deb belgilanadi — raqam oʻylab topilmaydi (Bogʻshunos `cost.ts` qoidasi).
+ *  · Oʻrta qiymat manbada boʻlmasa — past va yuqorining oʻrtasi, `midCalc` belgisi bilan (manba emas, hisob).
+ *  · Natija uch ustunda (past / oʻrta / yuqori), soʻm va dollarda; kurs — sozlama (sukut: Markaziy bank, 02.12.2026).
+ *
+ * Narxga taʼsir qiluvchi uch omil (egasi soʻragan) — har biri alohida band, koeffitsiyent emas:
+ *  1) konstruksiya turi — `settings.construct` (QMQ 2.01.03-19, 3.1-jadval tizimlari) → toʻrtta «bino_*» bandi;
+ *  2) yer osti qismi — yer osti avtoturargoh maydoni (garaj halqasi × sathlar) → «yerosti_turargoh»;
+ *  3) svay poydevor — yoqilsa bino izi maydoni → «poydevor_svay».
+ * Uchala omil uchun Oʻzbekiston boʻyicha ochiq narx topilmadi (yer osti, svay) yoki farq koʻrsatilmagan (temirbeton tizimlari) —
+ * quruvchi maʼlumoti kelganda faqat narx kitobi toʻldiriladi, kod oʻzgarmaydi. Manbalar: loyiha hujjati `claude/smeta-holat.md`.
+ */
+import type { Project, ConstructSys } from './doc';
+import type { Derived } from './derive';
+import { frame, ringLocal, area, type XY } from './geo';
+import { profileById, type PartKind } from './profiles';
+
+export type PTag = 'M' | 'P';
+export type SecId = 'bino' | 'yerosti' | 'kocha' | 'obod' | 'yer' | 'tarmoq';
+export const SEC_NAME: Record<SecId, string> = { bino: 'Binolar', yerosti: 'Yer osti qismi va poydevor', kocha: 'Koʻchalar va avtoturargohlar', obod: 'Obodonlashtirish', yer: 'Yer ishlari', tarmoq: 'Muhandislik tarmoqlari' };
+export const SEC_ORDER: SecId[] = ['bino', 'yerosti', 'kocha', 'obod', 'yer', 'tarmoq'];
+
+/** Narx kitobi bandi: narxlar soʻmda, QQS holati manbada koʻrsatilmagan. lo / hi — manbadagi chegaralar; null — narx topilmadi */
+export interface PriceItem { k: string; sec: SecId; n: string; u: string; lo: number | null; hi: number | null; /** manbadagi oʻrta qiymat (boʻlsa) */ mid?: number; src: string; at: string; t: PTag }
+
+/** Markaziy bankning rasmiy kursi — sukut; foydalanuvchi oʻzgartiradi */
+export const RATE0 = { v: 12021.82, at: '2026-12-02', src: 'Markaziy bank rasmiy kursi' };
+
+const RC_SRC = 'Past: «sof tannarx» boʻsagʻasi, beton uy — 4,6 mln soʻm/m² (upl.uz, taklif, 12.2025). Yuqori: Toshkentda material tannarxi 500–700 $/m² (gazetabirja.uz, sanasiz) × 12 021,82 soʻm. Temirbeton tizimlari orasidagi farq manbalarda koʻrsatilmagan';
+const RC = (k: ConstructSys, n: string): PriceItem => ({ k: `bino_${k}`, sec: 'bino', n, u: 'm² sotiladigan maydon', lo: 4_600_000, hi: 8_400_000, src: RC_SRC, at: '2026-12', t: 'P' });
+const ASPHALT = { lo: 130_000, hi: 450_000, src: 'Past: asos tayyorlash bilan 5 sm asfalt — 130 ming soʻm/m² dan (asfalt.uz). Yuqori: yoʻl asfaltlash — 450 ming soʻm/m² dan (prom.uz eʼloni, 11.2025)', at: '2025-11', t: 'P' as const };
+
+/** Boshlangʻich narx kitobi — ochiq manbalar, 02.12.2026 qidiruvi. Quruvchi maʼlumoti bilan almashtiriladi */
+export const PRICE0: PriceItem[] = [
+  RC('monolit', 'Turar joy binosi — monolit temirbeton devorlar yoki yirik panel'),
+  RC('karkas', 'Turar joy binosi — monolit karkas'),
+  RC('toldirgich', 'Turar joy binosi — toʻldiruvchili karkas (gʻisht, blok)'),
+  { k: 'bino_gisht', sec: 'bino', n: 'Turar joy binosi — gʻisht devorlar', u: 'm² sotiladigan maydon', lo: 5_600_000, hi: 7_500_000, src: 'Past: «sof tannarx» boʻsagʻasi, gʻishtli uy — 5,6 mln soʻm/m² (upl.uz, taklif, 12.2025). Yuqori: yakka uy, gʻisht quti — 5,5–7,5 mln soʻm/m² (ustabor.uz, 04.2026)', at: '2026-04', t: 'P' },
+  { k: 'bino_noturar', sec: 'bino', n: 'Alohida noturar bino (savdo, ofis, mehmonxona va boshqa)', u: 'm² yalpi maydon', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
+  { k: 'maktab', sec: 'bino', n: 'Maktab', u: 'oʻrin', lo: 42_800_000, hi: 56_100_000, mid: 54_300_000, src: 'Toshkent dasturi: yangi maktab 1 855 oʻrin — 100,7 mlrd soʻm; qoʻshimcha korpuslar 945 oʻrin — 40,4 mlrd va 1 505 oʻrin — 84,5 mlrd soʻm (anhor.uz)', at: '2026-09', t: 'M' },
+  { k: 'mtm', sec: 'bino', n: 'Maktabgacha taʼlim tashkiloti (alohida bino)', u: 'oʻrin', lo: 30_800_000, hi: 30_800_000, src: 'Bitta misol: Buxoro, 120 oʻrin — 3,7 mlrd soʻm (uza.uz)', at: '2025-07', t: 'P' },
+  { k: 'poliklinika', sec: 'bino', n: 'Poliklinika', u: 'qatnov/smena', lo: 68_600_000, hi: 68_600_000, src: 'Bitta misol: Buxoro, 9-son oilaviy poliklinika, 350 qatnov — 24 mlrd soʻmdan ortiq (buxoroisharif.uz)', at: '2026-09', t: 'P' },
+  { k: 'yerosti_turargoh', sec: 'yerosti', n: 'Yer osti avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Tannarx topilmadi. Sotuv narxi (tannarx emas): Toshkentda 1 joy 8 000–20 000 $ (urbo.uz, 2025)', at: '', t: 'P' },
+  { k: 'poydevor_svay', sec: 'yerosti', n: 'Svay poydevor (qoʻshimcha)', u: 'm² bino izi', lo: null, hi: null, src: 'Oʻzbekiston boʻyicha narx topilmadi. Qoʻshni bozorlar: Qozogʻiston — 29 174 tengedan / p.m (megafundament.kz), Rossiya — 1 500–7 500 rubl / p.m (stroyka-ms.ru, 2026)', at: '', t: 'P' },
+  { k: 'turargoh_stilobat', sec: 'kocha', n: 'Stilobat ichidagi avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
+  { k: 'turargoh_kop', sec: 'kocha', n: 'Koʻp qavatli avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
+  { k: 'turargoh_ochiq', sec: 'kocha', n: 'Ochiq avtoturargoh — asfalt', u: 'm²', ...ASPHALT },
+  { k: 'kocha_asfalt', sec: 'kocha', n: 'Koʻcha qatnov qismi, toʻxtash boʻlagi va velo yoʻlak — asfalt', u: 'm²', ...ASPHALT },
+  { k: 'kocha_trotuar', sec: 'kocha', n: 'Trotuar — bruschatka', u: 'm²', lo: 73_000, hi: 123_500, src: 'Material 48 000–98 500 soʻm/m² (olx.uz eʼlonlari, 10.2026) va terish 25 000 soʻm/m² (bizorg.su); asos qatlami va bordyur kirmagan', at: '2026-10', t: 'P' },
+  { k: 'kocha_tramvay', sec: 'kocha', n: 'Tramvay yoʻli', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
+  { k: 'maysa', sec: 'obod', n: 'Koʻkalamzorlashtirish — maysa (yoʻlak, jihoz va daraxtlarsiz)', u: 'm²', lo: 40_000, hi: 45_000, src: 'Rulonli maysa 40–45 ming soʻm/m² (prom.uz eʼloni)', at: '2026', t: 'P' },
+  { k: 'maydoncha', sec: 'obod', n: 'Bolalar va sport maydonchalari — rezina qoplama', u: 'm²', lo: 190_000, hi: 310_000, src: 'Rezina plita 190–310 ming soʻm/m² (stroyka.uz eʼloni); faqat qoplama materiali', at: '2026', t: 'P' },
+  { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati (ekish bilan)', u: 'dona', lo: null, hi: null, src: 'Eʼlon narxi topilmadi — pitomnikdan soʻraladi', at: '', t: 'P' },
+  { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: null, hi: null, src: 'Oʻzbekiston boʻyicha 1 m³ narxi topilmadi. Qozogʻiston: 1 500 tengedan / m³ (ekskavator.kz)', at: '', t: 'P' },
+  { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
+  { k: 'tarmoq', sec: 'tarmoq', n: 'Muhandislik tarmoqlari (kvartal ichida)', u: 'm² yalpi maydon', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
+];
+
+/** Bozor koʻrsatkichlari — material narxlari (smetaga kirmaydi; varaqda maʼlumot uchun va keyin indeksatsiya uchun) */
+export interface MatPrice { k: string; n: string; u: string; lo: number; hi: number; src: string; at: string; t: PTag }
+export const MAT0: MatPrice[] = [
+  { k: 'sement', n: 'Sement', u: 't', lo: 490_172, hi: 563_465, src: 'Birja kotirovkasi, 16–20.11.2026: qadoqsiz va qopda (spot.uzex.uz)', at: '2026-11', t: 'M' },
+  { k: 'beton', n: 'Tovar beton M300 (B22,5)', u: 'm³', lo: 490_000, hi: 681_000, src: 'Toshkent eʼlonlari (prom.uz, stroyka.uz); bitta sotuvchida 630 507 soʻm, 12.11.2026 gacha', at: '2026-11', t: 'P' },
+  { k: 'armatura', n: 'Armatura A500C', u: 't', lo: 8_200_000, hi: 12_180_000, src: 'Toshkent: ulgurji 8,2 mln, chakana 12,2 mln soʻm (flagma.uz, 07.2026); 9,5–9,8 mln (megametal.uz)', at: '2026-07', t: 'P' },
+  { k: 'gisht', n: 'Pishiq gʻisht', u: 'dona', lo: 750, hi: 1_100, src: 'Toshkent eʼlonlari (olx.uz, 10.2026; prom.uz)', at: '2026-10', t: 'P' },
+  { k: 'asfalt', n: 'Asfalt-beton qorishmasi', u: 't', lo: 570_000, hi: 660_000, src: 'asfalt-master.uz (B turi, II marka — 570 ming soʻmdan), asfalt.uz (660 ming soʻm)', at: '2026', t: 'P' },
+];
+
+/** Ustamalar — hisob asosidan foiz. pct = null — foiz manbasi topilmadi («—»); on = false — sukutda qoʻshilmaydi */
+export interface PctItem { k: string; n: string; pct: number | null; on: boolean; src: string }
+export const PCT0: PctItem[] = [
+  { k: 'loyiha', n: 'Loyiha-qidiruv ishlari', pct: null, on: true, src: 'Vazirlar Mahkamasining 21.10.2026 y. 584-son qarori (24.01.2027 dan): qurilish qiymati va murakkablik toifasidan; foizlar jadvali topilmadi' },
+  { k: 'ekspertiza', n: 'Ekspertiza', pct: null, on: true, src: 'Foiz topilmadi' },
+  { k: 'nazorat', n: 'Texnik va mualliflik nazorati', pct: null, on: true, src: 'Mualliflik nazorati — loyiha ishlari qiymatining 10 % (584-son qaror); texnik nazorat foizi topilmadi' },
+  { k: 'kutilmagan', n: 'Kutilmagan xarajatlar', pct: null, on: true, src: 'Foiz topilmadi' },
+  { k: 'qqs', n: 'QQS', pct: 12, on: false, src: 'QQS stavkasi 12 % (2026-yil soliq siyosati). Manba narxlarida QQS bor-yoʻqligi koʻrsatilmagan — sukutda qoʻshilmaydi' },
+];
+
+/** Loyihada saqlanadigan sozlama (2-bosqichda `settings.cost`): kurs, hudud koeffitsiyenti, svay, qoʻlda kiritilgan narx va foizlar */
+export interface CostSet {
+  rate?: number; rateAt?: string;
+  /** hudud koeffitsiyenti — barcha narxli bandlarga (sukut 1) */
+  region?: number;
+  /** svay poydevor (sukut: yoʻq) */
+  piles?: boolean;
+  prices?: Record<string, { lo?: number | null; hi?: number | null; mid?: number; src?: string; at?: string }>;
+  pct?: Record<string, { pct?: number | null; on?: boolean }>;
+}
+
+export interface CostQty { k: string; q: number }
+/** Vertikal rejadan: qazish va toʻkish hajmi, m³ (hisob boʻlmasa — berilmaydi, band chiqmaydi) */
+export interface CostIn { cut?: number; fill?: number; piles?: boolean }
+
+const RES_USES = new Set(['turar', 'aralash', 'yakka']);
+/** oʻz birligida (oʻrin, qatnov) yoki garajlar orqali hisoblanadigan funksiyalar — «alohida noturar bino» ga kirmaydi */
+const OWN_UNIT = new Set(['maktab', 'mtm', 'poliklinika', 'avtoturargoh']);
+const STREET_KEY: Record<PartKind, string> = { qatnov: 'kocha_asfalt', parkovka: 'kocha_asfalt', avtobus: 'kocha_asfalt', velo: 'kocha_asfalt', trotuar: 'kocha_trotuar', yashil: 'maysa', ajratuvchi: 'maysa', tramvay: 'kocha_tramvay' };
+const lineLen = (p: XY[]): number => p.reduce((t, q, i) => (i ? t + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0);
+
+/**
+ * Hajmlar roʻyxati — loyihadan.
+ *  · Turar joy binosi: sotiladigan maydon = kvartiralar (`resNet`) + shu binolardagi noturar qavatlar × netto ulushi; band — konstruksiya tizimiga koʻra.
+ *    Manbalardagi «1 m² tannarx» sotiladigan maydonga nisbatan aytiladi (TALQIN) — yalpi maydonga koʻpaytirilsa, natija 1 / netto ulushi marta oshib ketardi.
+ *  · Koʻchalar: har koʻcha oʻqi uzunligi × profil tasmalari; yigʻindi qizil chiziqlar orasidagi maydonga (`streetArea`) keltiriladi — chorrahalar ikki marta sanalmaydi.
+ *  · Avtoturargoh: garaj halqasi × sathlar; ochiq — «Avtoturargoh» parsellari (koʻp qavatli garaj izi ayirilgan) va yer usti garajlari.
+ */
+export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQty[] {
+  const s = doc.settings, fr = frame(doc.origin), acc = new Map<string, number>();
+  const add = (k: string, v: number) => { if (v > 0 && Number.isFinite(v)) acc.set(k, (acc.get(k) ?? 0) + v); };
+  const g = D.gfaByUse ?? {};
+  const builtIn = Object.entries(g).filter(([u]) => RES_USES.has(u)).reduce((t, [, v]) => t + v, 0);
+  add(`bino_${s.construct ?? 'monolit'}`, D.resNet + builtIn * s.netToGross);
+  add('bino_noturar', Object.entries(g).filter(([u]) => !RES_USES.has(u) && !OWN_UNIT.has(u)).reduce((t, [, v]) => t + v, 0));
+  add('maktab', D.schoolCap);
+  add('mtm', (D.mtmPlots ?? []).reduce((t, p) => t + p.cap, 0));
+  add('poliklinika', Math.floor((g.poliklinika ?? 0) / 15));
+  let mlFoot = 0;
+  for (const q of doc.garages) {
+    if (q.truck) continue;
+    const a = area(ringLocal(fr, q.ring)), lv = Math.max(1, q.levels || 1);
+    if (q.kind === 'yer_osti') add('yerosti_turargoh', a * lv);
+    else if (q.kind === 'stilobat') add('turargoh_stilobat', a * lv);
+    else if (q.kind === 'kop_qavatli') { add('turargoh_kop', a * lv); mlFoot += a; }
+    else add('turargoh_ochiq', a);
+  }
+  add('turargoh_ochiq', Math.max(0, (D.zoneArea?.avtoturargoh ?? 0) - mlFoot));
+  if (o.piles) add('poydevor_svay', D.footprint);
+  const bands = new Map<string, number>(); let raw = 0;
+  for (const st of doc.streets) {
+    const L = lineLen(ringLocal(fr, st.axis));
+    for (const p of profileById(st.profile).parts) { bands.set(STREET_KEY[p.k], (bands.get(STREET_KEY[p.k]) ?? 0) + L * p.w); raw += L * p.w; }
+  }
+  const f = raw > 0 && D.streetArea > 0 ? D.streetArea / raw : 1;
+  for (const [k, v] of bands) add(k, v * f);
+  add('maysa', (D.greenArea ?? 0) + (D.yardGreen ?? 0));
+  add('maydoncha', D.playGot ?? 0);
+  add('daraxt', D.yardTrees ?? 0);
+  add('yer_qazish', o.cut ?? 0); add('yer_tokish', o.fill ?? 0);
+  add('tarmoq', D.gfa);
+  const order = new Map(PRICE0.map((p, i) => [p.k, i]));
+  return [...acc].map(([k, q]) => ({ k, q })).sort((a, b) => (order.get(a.k) ?? 99) - (order.get(b.k) ?? 99));
+}
+
+export interface Tri { lo: number; mid: number; hi: number }
+export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean }
+export interface CostSec { id: SecId; name: string; sum: Tri; n: number; un: number }
+export interface PctLine { k: string; n: string; pct: number | null; on: boolean; sum: Tri | null; src: string }
+export interface Estimate {
+  lines: CostLine[]; secs: CostSec[]; pct: PctLine[];
+  /** narxli bandlar yigʻindisi (ustamalarsiz) va jami (ustamalar bilan), soʻm */
+  base: Tri; total: Tri; usd: Tri;
+  /** narxi yoʻq bandlar va foizi yoʻq (yoqilgan) ustamalar soni; 0 boʻlsa smeta toʻliq */
+  unpriced: number; complete: boolean;
+  /** 1 m² yer usti yalpi maydonga, soʻm (maydon berilmasa — null) */
+  perM2: Tri | null;
+  rate: number; rateAt: string; region: number;
+}
+
+const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
+const mul = (a: Tri, k: number): Tri => tri(a.lo * k, a.mid * k, a.hi * k);
+const plus = (a: Tri, b: Tri): Tri => tri(a.lo + b.lo, a.mid + b.mid, a.hi + b.hi);
+const ZERO: Tri = tri(0, 0, 0);
+
+/** Narx kitobi + foydalanuvchi narxlari → bandning uchta birlik narxi. Bitta chegara berilgan boʻlsa — uchalasi shu qiymat */
+export function unitPrice(it: PriceItem, ov?: NonNullable<CostSet['prices']>[string]): { p: Tri | null; midCalc: boolean; user: boolean } {
+  const has = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  const user = !!ov && (has(ov.lo) || has(ov.hi) || has(ov.mid));
+  // foydalanuvchi bandga tegsa — manba chegaralari aralashtirilmaydi (bitta narx kiritilsa, oraliq yoʻq)
+  const lo = user ? (has(ov!.lo) ? ov!.lo : null) : it.lo, hi = user ? (has(ov!.hi) ? ov!.hi : null) : it.hi, m0 = user ? ov!.mid : it.mid;
+  if (has(m0) && lo == null && hi == null) return { p: tri(m0, m0, m0), midCalc: false, user };
+  if (lo == null && hi == null) return { p: null, midCalc: false, user };
+  const a = lo ?? hi!, b = hi ?? lo!, L = Math.min(a, b), H = Math.max(a, b);
+  return has(m0) ? { p: tri(L, Math.min(H, Math.max(L, m0)), H), midCalc: false, user } : { p: tri(L, (L + H) / 2, H), midCalc: L !== H, user };
+}
+
+/** Smeta: hajmlar × narx kitobi (+ foydalanuvchi narxlari), hudud koeffitsiyenti, ustamalar, dollar. `gfa` — 1 m² ga keltirish uchun */
+export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: PriceItem[] = PRICE0): Estimate {
+  const by = new Map(book.map(p => [p.k, p])), region = set.region && set.region > 0 ? set.region : 1;
+  const rate = set.rate && set.rate > 0 ? set.rate : RATE0.v, rateAt = set.rate && set.rate > 0 ? set.rateAt ?? '' : RATE0.at;
+  const lines: CostLine[] = [];
+  for (const x of qty) {
+    const it = by.get(x.k); if (!it || !(x.q > 0)) continue;
+    const ov = set.prices?.[x.k], u = unitPrice(it, ov);
+    lines.push({ k: it.k, sec: it.sec, n: it.n, u: it.u, q: x.q, p: u.p, midCalc: u.midCalc, sum: u.p ? mul(u.p, x.q * region) : null, src: u.user ? ov?.src ?? '' : it.src, at: u.user ? ov?.at ?? '' : it.at, t: it.t, user: u.user });
+  }
+  const secs: CostSec[] = SEC_ORDER.map(id => { const ls = lines.filter(l => l.sec === id); return { id, name: SEC_NAME[id], sum: ls.reduce((t, l) => (l.sum ? plus(t, l.sum) : t), ZERO), n: ls.length, un: ls.filter(l => !l.sum).length }; }).filter(x => x.n);
+  const base = secs.reduce((t, x) => plus(t, x.sum), ZERO);
+  // ustamalar: har biri asosdan; QQS — asos va boshqa ustamalar yigʻindisidan
+  const P = PCT0.map(p => ({ ...p, ...(set.pct?.[p.k] ?? {}) }));
+  let extra = ZERO;
+  const pct: PctLine[] = P.filter(p => p.k !== 'qqs').map(p => { const ok = p.on && typeof p.pct === 'number' && p.pct >= 0, sum = ok ? mul(base, p.pct! / 100) : null; if (sum) extra = plus(extra, sum); return { k: p.k, n: p.n, pct: p.pct ?? null, on: p.on, sum, src: p.src }; });
+  const vat = P.find(p => p.k === 'qqs');
+  if (vat) { const ok = vat.on && typeof vat.pct === 'number' && vat.pct >= 0, sum = ok ? mul(plus(base, extra), vat.pct! / 100) : null; if (sum) extra = plus(extra, sum); pct.push({ k: vat.k, n: vat.n, pct: vat.pct ?? null, on: vat.on, sum, src: vat.src }); }
+  const total = plus(base, extra), unpriced = lines.filter(l => !l.sum).length + pct.filter(p => p.on && p.sum == null).length;
+  return { lines, secs, pct, base, total, usd: mul(total, 1 / rate), unpriced, complete: unpriced === 0 && lines.length > 0, perM2: gfa > 0 ? mul(total, 1 / gfa) : null, rate, rateAt, region };
+}
+
+/** Loyihadan toʻgʻridan-toʻgʻri: hajmlar va smeta */
+export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: CostIn = {}): Estimate {
+  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa);
+}
