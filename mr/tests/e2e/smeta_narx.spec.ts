@@ -19,21 +19,21 @@ test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; s
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]');
   await expect(page.locator('#costRes')).toBeVisible();
-  // manbali narx bilan oraliq; tarmoq va ustamalar narxsiz — «toʻliq emas»
+  // manbali narx bilan oraliq; ustamalar foizi topilmagan — «toʻliq emas»
   await expect(page.locator('#costFlag')).toHaveText('toʻliq emas');
   await expect(page.locator('#costTot b')).toContainText('mlrd soʻm'); await expect(page.locator('#costTot b')).toContainText('–');
   await expect(page.locator('#costUsd b')).toContainText('mln $');
   await expect(page.locator('#costRateSrc')).toContainText('02.12.2026');
   const lo = await first(page, 'costTot'), mid = await first(page, 'costMid');
   expect(lo).toBeGreaterThan(50); expect(mid).toBeGreaterThan(lo);
-  await expect(page.locator('#costSec-bino')).toBeVisible(); await expect(page.locator('#costSec-tarmoq')).toContainText('—');
+  await expect(page.locator('#costSec-bino')).toBeVisible(); await expect(page.locator('#costSec-tarmoq')).not.toContainText('—');   // 02.12: Lab bazasi
 
-  // narx kitobi: band, hajm, manba; svay yoqilsa — narxsiz band paydo boʻladi, kitob ochiq qoladi
+  // narx kitobi: band, hajm, manba; svay yoqilsa — band paydo boʻladi (Lab bazasi narxi bilan), kitob ochiq qoladi
   await page.click('#costBook summary');
-  await expect(page.locator('#costBook div[data-k=bino_monolit]')).toContainText('upl.uz');
+  await expect(page.locator('#costBook div[data-k=bino_monolit]')).toContainText('archemistry lab');
   await expect(page.locator('#costBook div[data-k=poydevor_svay]')).toHaveCount(0);
   await page.locator('#costPiles').click();
-  await expect(page.locator('#costBook div[data-k=poydevor_svay][data-un=true]')).toBeVisible();
+  await expect(page.locator('#costBook div[data-k=poydevor_svay][data-un=false]')).toBeVisible();
   expect(await cost(page)).toMatchObject({ piles: true });
 
   // quruvchi narxi: narxsiz bandlar toʻldiriladi, ustama foizlari kiritiladi → smeta toʻliq
@@ -42,6 +42,7 @@ test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; s
     await type(page, `#costP-${k}`, k === 'poydevor_svay' ? '1000000' : '200000');
     await expect(page.locator(`#costBook div[data-k=${k}][data-un=false]`).first()).toBeVisible();
   }
+  await type(page, '#costP-poydevor_svay', '1000000'); await type(page, '#costP-tarmoq', '200000');
   for (const k of ['loyiha', 'ekspertiza', 'nazorat', 'kutilmagan']) { await type(page, `#costPct-${k}`, '2'); await expect(page.locator(`#costPct-${k}`)).toHaveValue('2'); }
   await expect(page.locator('#costRes')).toHaveAttribute('data-complete', 'true'); await expect(page.locator('#costFlag')).toHaveText('taxminiy');
   const c1 = await cost(page);
@@ -59,7 +60,7 @@ test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; s
   expect((await cost(page)).rate).toBe(24043.64);
   // narx oʻchirilsa — band yana manbaga (yoki «—» ga) qaytadi
   await type(page, '#costP-tarmoq', '');
-  await expect(page.locator('#costBook div[data-k=tarmoq][data-un=true]')).toBeVisible();
+  await expect(page.locator('#costBook div[data-k=tarmoq][data-un=false]')).toBeVisible();
   expect((await cost(page)).prices.tarmoq).toBeUndefined();
 });
 

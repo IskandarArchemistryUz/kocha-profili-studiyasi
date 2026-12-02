@@ -29,18 +29,20 @@ describe('narx kitobi', () => {
     expect(by.maktab.hi! / 1e6).toBeCloseTo(84.5e9 / 1505 / 1e6, 1);
     expect(by.mtm.lo! / 1e6).toBeCloseTo(3.7e9 / 120 / 1e6, 1);
     expect(by.poliklinika.lo! / 1e6).toBeCloseTo(24e9 / 350 / 1e6, 1);
-    expect(by.bino_karkas.hi! / 1e6).toBeCloseTo(700 * RATE0.v / 1e6, 1);   // 700 $ × kurs
-    expect(by.bino_monolit.lo).toBe(4_600_000); expect(by.bino_gisht.lo).toBe(5_600_000);
+    // 02.12: temirbeton uy — Archemistry Lab narx bazasi (quruvchi smetalari; manbalar koʻrsatilmaydi)
+    expect(by.bino_monolit).toMatchObject({ lo: 8_000_000, hi: 9_200_000, ref: 'archemistry lab', t: 'M' }); expect(by.bino_gisht.lo).toBe(5_600_000);
+    expect(by.yerosti_turargoh).toMatchObject({ lo: 3_790_000, hi: 4_910_000 }); expect(by.poydevor_svay.u).toBe('m² sotiladigan maydon');
   });
-  it('topilmagan bandlar boʻsh: yer osti, svay, yer ishlari, tarmoq, daraxt — raqam oʻylab topilmagan', () => {
-    for (const k of ['yerosti_turargoh', 'poydevor_svay', 'yer_qazish', 'yer_tokish', 'tarmoq', 'daraxt', 'bino_noturar', 'turargoh_kop', 'turargoh_stilobat']) {
+  it('topilmagan bandlar boʻsh: daraxt, noturar bino, stilobat va koʻp qavatli turargoh — raqam oʻylab topilmagan', () => {
+    for (const k of ['daraxt', 'bino_noturar', 'turargoh_kop', 'turargoh_stilobat', 'kocha_tramvay']) {
       const p = PRICE0.find(x => x.k === k)!; expect(p.lo).toBeNull(); expect(p.hi).toBeNull();
     }
   });
-  it('material narxlari va ustamalar: manbali; QQS 12 %, sukutda qoʻshilmaydi; boshqa foizlar boʻsh', () => {
+  it('material narxlari va ustamalar: manbali; QQS 12 % va kutilmagan 7 % sukutda qoʻshilmaydi; boshqa foizlar boʻsh', () => {
     for (const m of MAT0) { expect(m.lo).toBeLessThanOrEqual(m.hi); expect(m.src.length).toBeGreaterThan(5); }
     const vat = PCT0.find(p => p.k === 'qqs')!; expect(vat.pct).toBe(12); expect(vat.on).toBe(false);
-    expect(PCT0.filter(p => p.k !== 'qqs').every(p => p.pct === null && p.on)).toBe(true);
+    expect(PCT0.find(p => p.k === 'kutilmagan')).toMatchObject({ pct: 7, on: false });
+    expect(PCT0.filter(p => p.k !== 'qqs' && p.k !== 'kutilmagan').every(p => p.pct === null && p.on)).toBe(true);
   });
 });
 
@@ -53,7 +55,7 @@ describe('hajmlar', () => {
     expect(qOf(q, 'bino_noturar')).toBe(500);                            // maktab oʻz birligida, turar binodagi noturar — bino bandida
     doc.settings.construct = 'gisht'; q = costQuantities(doc, d);
     expect(qOf(q, 'bino_gisht')).toBeCloseTo(8800, 6); expect(qOf(q, 'bino_monolit')).toBe(0);
-    expect(qOf(q, 'tarmoq')).toBe(12_000);
+    expect(qOf(q, 'tarmoq')).toBeCloseTo(12_000 * 0.8, 6);   // sotiladigan maydonga
   });
   it('ijtimoiy obyektlar: maktab oʻrni, alohida MTM oʻrni, poliklinika qatnovi', () => {
     const doc = blankProject(), q = costQuantities(doc, D0({ schoolCap: 990, mtmPlots: [{ cap: 120 }, { cap: 0 }] as Derived['mtmPlots'], gfaByUse: { poliklinika: 3010 } }));
@@ -72,10 +74,10 @@ describe('hajmlar', () => {
     expect(qOf(q, 'turargoh_kop')).toBeCloseTo(12_500, 0);
     expect(qOf(q, 'turargoh_ochiq')).toBeCloseTo(2500 + (4000 - 2500), 0);
   });
-  it('svay: faqat yoqilganda, bino izi boʻyicha', () => {
-    const doc = blankProject(), d = D0({ footprint: 3200 });
+  it('svay: faqat yoqilganda, sotiladigan maydon boʻyicha (yalpi × netto ulushi)', () => {
+    const doc = blankProject(), d = D0({ footprint: 3200, gfa: 20_000 }); doc.settings.netToGross = 0.8;
     expect(qOf(costQuantities(doc, d), 'poydevor_svay')).toBe(0);
-    expect(qOf(costQuantities(doc, d, { piles: true }), 'poydevor_svay')).toBe(3200);
+    expect(qOf(costQuantities(doc, d, { piles: true }), 'poydevor_svay')).toBeCloseTo(16_000, 6);
   });
   it('koʻcha: oʻq × profil tasmalari, qizil chiziqlar orasidagi maydonga keltiriladi', () => {
     const doc = blankProject();
@@ -100,20 +102,20 @@ describe('smeta', () => {
     const e = estimate([{ k: 'maktab', q: 1000 }, { k: 'bino_karkas', q: 10_000 }], {}, 14_000);
     const m = e.lines.find(l => l.k === 'maktab')!, b = e.lines.find(l => l.k === 'bino_karkas')!;
     expect(m.sum).toEqual({ lo: 42.8e9, mid: 54.3e9, hi: 56.1e9 }); expect(m.midCalc).toBe(false);
-    expect(b.sum).toEqual({ lo: 46e9, mid: 65e9, hi: 84e9 }); expect(b.midCalc).toBe(true);
-    expect(e.base.mid).toBe(54.3e9 + 65e9); expect(e.total).toEqual(e.base);   // QQS sukutda qoʻshilmaydi
-    expect(e.perM2!.mid).toBeCloseTo((54.3e9 + 65e9) / 14_000, 3);
-    expect(e.usd.mid).toBeCloseTo((54.3e9 + 65e9) / RATE0.v, 3); expect(e.rate).toBe(RATE0.v); expect(e.rateAt).toBe(RATE0.at);
+    expect(b.sum).toEqual({ lo: 80e9, mid: 86e9, hi: 92e9 }); expect(b.midCalc).toBe(true);
+    expect(e.base.mid).toBe(54.3e9 + 86e9); expect(e.total).toEqual(e.base);   // QQS va kutilmagan sukutda qoʻshilmaydi
+    expect(e.perM2!.mid).toBeCloseTo((54.3e9 + 86e9) / 14_000, 3);
+    expect(e.usd.mid).toBeCloseTo((54.3e9 + 86e9) / RATE0.v, 3); expect(e.rate).toBe(RATE0.v); expect(e.rateAt).toBe(RATE0.at);
   });
   it('narxi yoʻq band «—»: summaga kirmaydi, smeta «toʻliq emas»', () => {
-    const e = estimate([{ k: 'maktab', q: 100 }, { k: 'yerosti_turargoh', q: 5000 }, { k: 'poydevor_svay', q: 3000 }]);
-    expect(e.lines.find(l => l.k === 'yerosti_turargoh')!.sum).toBeNull();
+    const e = estimate([{ k: 'maktab', q: 100 }, { k: 'daraxt', q: 50 }, { k: 'turargoh_kop', q: 3000 }]);
+    expect(e.lines.find(l => l.k === 'daraxt')!.sum).toBeNull();
     expect(e.base.mid).toBe(54.3e8); expect(e.complete).toBe(false);
-    expect(e.unpriced).toBe(2 + 4);   // 2 band + foizi topilmagan 4 ustama
-    expect(e.secs.find(s => s.id === 'yerosti')!.un).toBe(2);
+    expect(e.unpriced).toBe(2 + 3);   // 2 band + foizi topilmagan 3 ustama (kutilmagan — 7 %, oʻchiq)
+    expect(e.secs.find(s => s.id === 'obod')!.un).toBe(1);
   });
   it('quruvchi narxi kiritilsa — manba oʻrnini oladi; hammasi toʻlsa smeta toʻliq', () => {
-    const set = { prices: { yerosti_turargoh: { mid: 9_000_000, src: 'quruvchi', at: '2026-12' }, bino_karkas: { lo: 6_000_000, hi: 7_000_000 } }, pct: { loyiha: { pct: 3 }, ekspertiza: { on: false }, nazorat: { on: false }, kutilmagan: { pct: 5 } } };
+    const set = { prices: { yerosti_turargoh: { mid: 9_000_000, src: 'quruvchi', at: '2026-12' }, bino_karkas: { lo: 6_000_000, hi: 7_000_000 } }, pct: { loyiha: { pct: 3 }, ekspertiza: { on: false }, nazorat: { on: false }, kutilmagan: { pct: 5, on: true } } };
     const e = estimate([{ k: 'yerosti_turargoh', q: 1000 }, { k: 'bino_karkas', q: 1000 }], set);
     const y = e.lines.find(l => l.k === 'yerosti_turargoh')!, b = e.lines.find(l => l.k === 'bino_karkas')!;
     expect(y.user).toBe(true); expect(y.sum).toEqual({ lo: 9e9, mid: 9e9, hi: 9e9 }); expect(y.src).toBe('quruvchi');
@@ -128,7 +130,7 @@ describe('smeta', () => {
     expect(e.usd.mid).toBeCloseTo(e.total.mid / 12_500, 3); expect(e.rateAt).toBe('2027-01-10'); expect(e.region).toBe(0.8);
   });
   it('unitPrice: bitta chegara — uchalasi shu qiymat; notoʻgʻri qiymat eʼtiborga olinmaydi', () => {
-    const it0 = PRICE0.find(p => p.k === 'tarmoq')!;
+    const it0 = PRICE0.find(p => p.k === 'daraxt')!;
     expect(unitPrice(it0).p).toBeNull();
     expect(unitPrice(it0, { lo: 250_000 }).p).toEqual({ lo: 250_000, mid: 250_000, hi: 250_000 });
     expect(unitPrice(it0, { lo: Number.NaN, hi: -5 }).p).toBeNull();
@@ -154,13 +156,13 @@ describe('loyihadan (derive bilan)', () => {
     const q = (k: string) => e.lines.find(l => l.k === k)?.q ?? 0;
     expect(D.resNet).toBeGreaterThan(0);
     expect(q('bino_monolit')).toBeCloseTo(D.resNet + (D.gfaByUse.turar ?? 0) * doc.settings.netToGross, 3);
-    expect(q('yerosti_turargoh')).toBeCloseTo(60 * 40, 0); expect(q('poydevor_svay')).toBeCloseTo(D.footprint, 3);
+    expect(q('yerosti_turargoh')).toBeCloseTo(60 * 40, 0); expect(q('poydevor_svay')).toBeCloseTo(D.gfa * doc.settings.netToGross, 3);
     expect(D.streetArea).toBeGreaterThan(0);
     expect(q('kocha_asfalt') + q('kocha_trotuar')).toBeLessThanOrEqual(D.streetArea + 1e-6);
     expect(e.base.mid).toBeCloseTo(e.lines.reduce((t, l) => t + (l.sum?.mid ?? 0), 0), 0);
     expect(e.perM2!.lo).toBeCloseTo(e.total.lo / D.gfa, 3);
-    expect(e.complete).toBe(false);   // yer osti, svay, tarmoq — narx yoʻq
-    expect(e.lines.filter(l => !l.sum).map(l => l.k)).toEqual(expect.arrayContaining(['yerosti_turargoh', 'poydevor_svay', 'tarmoq']));
+    expect(e.complete).toBe(false);   // loyiha, ekspertiza, nazorat foizlari — topilmagan
+    for (const k of ['yerosti_turargoh', 'poydevor_svay', 'tarmoq']) expect(e.lines.find(l => l.k === k)!.sum, k).not.toBeNull();   // 02.12: Lab bazasi
   });
 });
 
@@ -179,8 +181,9 @@ describe('sozlama (settings.cost) va interfeys yordamchilari', () => {
   it('saqlangan sozlama smetaga taʼsir qiladi: svay, narx, foiz', () => {
     const doc = blankProject(); doc.settings.cost = { piles: true, prices: { poydevor_svay: { mid: 1_000_000 } }, pct: { loyiha: { pct: 4 } } };
     const e = projectEstimate(doc, D0({ resNet: 1000, gfa: 1300, footprint: 400 }), doc.settings.cost);
-    expect(e.lines.find(l => l.k === 'poydevor_svay')!.sum!.mid).toBe(4e8);
-    expect(e.pct.find(p => p.k === 'loyiha')!.sum!.lo).toBeCloseTo((4.6e9 + 4e8) * 0.04, 0);
+    const sv = e.lines.find(l => l.k === 'poydevor_svay')!;
+    expect(sv.sum!.mid).toBeCloseTo(1_000_000 * 1300 * doc.settings.netToGross, 0);
+    expect(e.pct.find(p => p.k === 'loyiha')!.sum!.lo).toBeCloseTo(e.base.lo * 0.04, 0);
   });
   it('narxli bandda qisqa manba belgisi bor (interfeysda tarjimasiz koʻrsatiladi); pul oʻlchovi', () => {
     for (const p of PRICE0) if (p.lo != null) { expect(p.ref, p.k).toMatch(/^[a-z0-9.\- ·]+$/); }
