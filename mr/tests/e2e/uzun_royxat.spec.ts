@@ -29,7 +29,10 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`uzun roʻy
   await page.fill('#limListQ', 'C-11');
   await expect(page.locator('#limList [data-lim]:visible')).toHaveCount(1);
   await expect(page.locator('#limList [data-lim=q1]')).toBeVisible();
+  await expect(page.locator('#limList [data-llcnt=qabriston]')).toHaveText('1');
+  await expect(page.locator('#limList [data-llg=sanoat]')).toBeHidden();
   await page.fill('#limListQ', '');
+  await expect(page.locator('#limList [data-llcnt=sanoat]')).toHaveText('9');
   // guruhni yopish va ochish
   await page.click('#limList [data-llg=qabriston]');
   await expect(page.locator('#limList [data-lim=q0]')).toBeHidden();

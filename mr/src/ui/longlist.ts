@@ -45,14 +45,15 @@ export function longList(box: HTMLElement, items: LLItem[], st: LLState, redraw:
   // ARIA: guruhlar boʻlsa, har guruh tanasi — oʻz roʻyxati (sarlavha tugmasi listbox ichida turmasin)
   const lb = box.getAttribute('role') === 'listbox' && many;
   if (lb) box.removeAttribute('role');
-  const refs: { g: string; head: HTMLElement | null; body: HTMLElement; rows: { it: LLItem; extra: boolean }[]; moreBtn: HTMLElement | null; open: boolean }[] = [];
+  const refs: { g: string; head: HTMLElement | null; cnt: HTMLElement | null; body: HTMLElement; rows: { it: LLItem; extra: boolean }[]; moreBtn: HTMLElement | null; open: boolean }[] = [];
   for (const g of order) {
     const list = by.get(g)!, hasSel = list.some(x => x.sel);
     const open = !many || hasSel || (few !== st.flip.has(g));
+    const cnt = many ? h('span', { class: 'v', 'data-llcnt': g }, String(list.length)) : null;
     const head = many ? h('button', { class: 'li ll-head', type: 'button', 'data-llg': g, 'aria-expanded': open,
       onclick: () => { if (st.flip.has(g)) st.flip.delete(g); else st.flip.add(g); redraw(); } },
       list[0].color ? h('i', { class: 'sw', style: `background:${list[0].color}` }) : '',
-      h('span', { class: 'k' }, list[0].groupLabel), h('span', { class: 'v' }, String(list.length)), chev(open)) : null;
+      h('span', { class: 'k' }, list[0].groupLabel), cnt, chev(open)) : null;
     const body = h('div', { class: 'll-body', 'data-llb': g, role: lb ? 'listbox' : null, 'aria-label': lb ? list[0].groupLabel : null });
     const showAll = st.more.has(g);
     const rows = list.map((it, k) => ({ it, extra: !showAll && k >= per && !it.sel }));
@@ -64,7 +65,7 @@ export function longList(box: HTMLElement, items: LLItem[], st: LLState, redraw:
     if (!open) body.hidden = true;
     if (head) box.append(head);
     box.append(body);
-    refs.push({ g, head, body, rows, moreBtn, open });
+    refs.push({ g, head, cnt, body, rows, moreBtn, open });
   }
   const apply = () => {
     const q = st.q.trim().toLocaleLowerCase();
@@ -77,6 +78,8 @@ export function longList(box: HTMLElement, items: LLItem[], st: LLState, redraw:
         for (const node of row.it.nodes) node.hidden = !show;
       }
       if (r.moreBtn) r.moreBtn.hidden = !!q;
+      // qidiruvda sarlavhada — topilganlar soni
+      if (r.cnt) r.cnt.textContent = String(q ? n : r.rows.length);
       if (r.head) r.head.hidden = !!q && n === 0;
       r.body.hidden = q ? n === 0 : !r.open;
     }
