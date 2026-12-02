@@ -8116,5 +8116,17 @@
 "5. Yaroqli grunt yetishmovchiligi": "5. Uygun zemin eksiği",
 "6. Unumdor qatlam va yaroqsiz grunt": "6. Bitkisel toprak ve uygun olmayan zemin",
 "Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash»": "Tesviye hesaplanmadı — 10. adım «Arazi hazırlığı»",
-"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Tesviye: önce parsel sınırını çizin (1. adım)"
+"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": "Tesviye: önce parsel sınırını çizin (1. adım)",
+"Barcha qatlamlar": "Tüm katmanlar",
+"Shu nuqtada ishlaydigan barcha qatlamlar birdan yoqiladi; natijalar oʻngdagi yorliqlarda va albomda": "Bu noktada kullanılabilen tüm katmanları açar; sonuçlar sağdaki sekmelerde ve albümde görünür",
+"Koʻp qatlam yoqilgan — xaritada faqat faol qatlam. Belgini bosib almashtiring.": "Çok sayıda katman açık — haritada yalnızca etkin katman gösterilir. Değiştirmek için bir simgeye tıklayın.",
+"${n} ta qatlam yuklanmoqda — kutilmoqda…": "${n} katman hâlâ yükleniyor — bekleniyor…",
+"${n} ta qatlam tayyor, ${m} tasi yuklanmoqda — PDF yoki Chizmadon bosilsa, yuklanishi kutiladi.": "${n} katman hazır, ${m} katman hâlâ yükleniyor — PDF veya Chizmadon onları bekleyecek.",
+"Yuklanmadi: ${l}.": "Yüklenemedi: ${l}.",
+"Barcha qatlamlarni yoqish (yana ${n} ta)": "Tüm katmanları aç (${n} tane daha)",
+"Albomga kirmadi (yuklanmadi): ${l}": "Albüme girmedi (yüklenemedi): ${l}",
+"Manbalar va usul": "Kaynaklar ve yöntem",
+"Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Altlık harita: binalar, sokaklar, yeşil alanlar ve su — © OpenStreetMap katkıcıları (ODbL).",
+"beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — bir model veya eksik açık veri: sonuç yaklaşıktır, yerinde doğrulayın.",
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM ve diğer açık SYM, ~30 m; bina yükseklikleri de dahil olabilir (SYM/DSM). Eğim bu topoğrafyadan hesaplanır."
 }

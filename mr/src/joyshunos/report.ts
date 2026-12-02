@@ -47,7 +47,7 @@ export function cardSvg(c: RepCard, x: number, y: number, w: number): { h: numbe
       cy += 3.6;
       o.push(`<line x1="${n2(x + pad)}" x2="${n2(x + w - pad)}" y1="${n2(cy - 2.8)}" y2="${n2(cy - 2.8)}" stroke="${LINE}" stroke-width="0.15"/>`);
       o.push(`<text x="${n2(x + pad)}" y="${n2(cy)}" font-size="2.4" fill="${INK}">${esc(r.k)}</text>`);
-      o.push(`<text x="${n2(x + w - pad - 15)}" y="${n2(cy)}" font-size="2.4" font-weight="700" text-anchor="end" font-family="${MONO}" fill="${r.ok ? OK : WARN}">${esc(r.v)}</text>`);
+      o.push(`<text x="${n2(x + w - pad - 15)}" y="${n2(cy)}" font-size="2.4" font-weight="700" text-anchor="end" font-family="${MONO}" fill="${r.warn ? WARN : r.ok ? OK : INK}">${esc(r.v)}</text>`);   // 01.12: maʼlumot qatori (yuza ulushi, uylar soni) — ogohlantirish rangida emas
       o.push(`<text x="${n2(x + w - pad)}" y="${n2(cy)}" font-size="2.2" text-anchor="end" font-family="${MONO}" fill="${MUTED}">${esc(r.lim)}</text>`);
     }
   }
@@ -114,7 +114,8 @@ export function passportSheets(I: RepInput, chz = false): string[] {
     mapO.push(`<defs><clipPath id="joyMapClip"><rect x="${mx}" y="${top}" width="${mapS}" height="${mapS}" rx="2"/></clipPath></defs>`);
     mapO.push(`<image x="${mx}" y="${top}" width="${mapS}" height="${mapS}" preserveAspectRatio="xMidYMid slice" href="${m.url}" xlink:href="${m.url}" clip-path="url(#joyMapClip)"/>`);
     if (m.rose) mapO.push(`<g data-name="Shamol guli" transform="translate(${n2(c - 18)} ${n2(cy - 18)}) scale(0.2)">${m.rose}</g>`);
-    mapO.push(`<text x="${n2(mx + mapS - 3)}" y="${n2(top + mapS - 4)}" font-size="2.4" text-anchor="end" font-family="${MONO}" fill="${ACC}" stroke="#ffffff" stroke-width="0.6" paint-order="stroke">${esc(m.ringLabel)}</text>`);
+    { const at = `x="${n2(mx + mapS - 3)}" y="${n2(top + mapS - 4)}" font-size="2.4" text-anchor="end" font-family="${MONO}"`;   // 01.12: halo alohida matn (PDF da paint-order yoʻq)
+      mapO.push(`<text ${at} fill="#ffffff" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round">${esc(m.ringLabel)}</text><text ${at} fill="${ACC}">${esc(m.ringLabel)}</text>`); }
     mapO.push(north(mx + mapS - 9, top + 9, I.labels.north), scaleBar(mx + mapS - 64, top + mapS - 12, m.mPerMm));
   } else mapO.push(`<rect x="${mx}" y="${top}" width="${mapS}" height="${mapS}" rx="2" fill="#f3f1ec"/><text x="${mx + mapS / 2}" y="${top + mapS / 2}" font-size="3" text-anchor="middle" fill="${MUTED}">${esc(I.labels.noMap)}</text>`);
   mapO.push(`<rect x="${mx}" y="${top}" width="${mapS}" height="${mapS}" rx="2" fill="none" stroke="${INK}" stroke-width="0.3"/>`);

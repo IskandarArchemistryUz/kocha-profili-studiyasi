@@ -8117,6 +8117,18 @@
 "5. Yaroqli grunt yetishmovchiligi": ["","5. Shortage of suitable soil","5. Недостаток пригодного грунта"],
 "6. Unumdor qatlam va yaroqsiz grunt": ["","6. Topsoil and unsuitable soil","6. Плодородный и непригодный грунт"],
 "Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash»": ["","Grading not calculated — step 10 “Site engineering”","Вертикальная планировка не рассчитана — шаг 10 «Инженерная подготовка»"],
-"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": ["","Grading: draw the site boundary first (step 1)","Вертикальная планировка: сначала начертите границу участка (шаг 1)"]
+"Vertikal reja: avval uchastka chegarasini chizing (1-qadam)": ["","Grading: draw the site boundary first (step 1)","Вертикальная планировка: сначала начертите границу участка (шаг 1)"],
+"Barcha qatlamlar": ["","All layers","Все слои"],
+"Shu nuqtada ishlaydigan barcha qatlamlar birdan yoqiladi; natijalar oʻngdagi yorliqlarda va albomda": ["","Turns on every layer available at this point; results appear in the tabs on the right and in the album","Включает все слои, доступные в этой точке; результаты — во вкладках справа и в альбоме"],
+"Koʻp qatlam yoqilgan — xaritada faqat faol qatlam. Belgini bosib almashtiring.": ["","Many layers are on — the map shows only the active one. Click an icon to switch.","Включено много слоёв — на карте только активный. Нажмите значок, чтобы переключить."],
+"${n} ta qatlam yuklanmoqda — kutilmoqda…": ["","${n} layers still loading — waiting…","Загружается слоёв: ${n} — ожидание…"],
+"${n} ta qatlam tayyor, ${m} tasi yuklanmoqda — PDF yoki Chizmadon bosilsa, yuklanishi kutiladi.": ["","${n} layers ready, ${m} still loading — PDF or Chizmadon will wait for them.","Готово слоёв: ${n}, загружается: ${m} — PDF или Chizmadon дождутся их."],
+"Yuklanmadi: ${l}.": ["","Failed to load: ${l}.","Не загрузилось: ${l}."],
+"Barcha qatlamlarni yoqish (yana ${n} ta)": ["","Turn on all layers (${n} more)","Включить все слои (ещё ${n})"],
+"Albomga kirmadi (yuklanmadi): ${l}": ["","Left out of the album (failed to load): ${l}","Не вошло в альбом (не загрузилось): ${l}"],
+"Manbalar va usul": ["","Sources and method","Источники и метод"],
+"Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": ["","Base map: buildings, streets, green areas and water — © OpenStreetMap contributors (ODbL).","Подложка: здания, улицы, зелёные зоны и вода — © участники OpenStreetMap (ODbL)."],
+"beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": ["","beta — a model or incomplete open data: the result is approximate, verify on site.","beta — модель или неполные открытые данные: результат приблизительный, проверьте на месте."],
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": ["","AWS Terrain Tiles: SRTM and other open DEMs, ~30 m; building heights may be included (DSM). Slope is derived from this terrain.","AWS Terrain Tiles: SRTM и другие открытые ЦМР, ~30 м; высота зданий может входить (ЦМП). Уклон — из этого рельефа."]
 }
 }

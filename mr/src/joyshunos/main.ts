@@ -124,7 +124,16 @@ const TASH_BBOX = [69.12, 41.16, 69.48, 41.42] as const;
 const inTash = (c: LngLat) => c[0] >= TASH_BBOX[0] && c[0] <= TASH_BBOX[2] && c[1] >= TASH_BBOX[1] && c[1] <= TASH_BBOX[3];
 /** Qatlam shu nuqtada ishlaydimi: tayyor va (Toshkentga bogʻliq boʻlsa) nuqta Toshkentda */
 const here = (l: LayerDef) => l.ready && (!l.tash || inTash(S.c));
-const isOn = (id: LayerId) => S.on.includes(id) && here(LAYERS.find(l => l.id === id)!);   // yoqilgan, lekin qamrovdan tashqarida — oʻchiq hisoblanadi (holat saqlanadi)
+/** 01.12: xaritani chizish paytida (paintH) — faqat shu qatlamlar «yoqilgan» hisoblanadi; boshqa paytda null (S.on) */
+let PAINT: LayerId[] | null = null;
+const isOn = (id: LayerId) => (PAINT ?? S.on).includes(id) && here(LAYERS.find(l => l.id === id)!);   // yoqilgan, lekin qamrovdan tashqarida — oʻchiq hisoblanadi (holat saqlanadi)
+/** 01.12 (egasi: «barcha maʼlumotni olish maksimal qulay boʻlsin»): shu nuqtada ishlaydigan barcha qatlamlar — bitta bosishda.
+ *  «Koʻrinadigan joy» kirmaydi: u kuzatuvchi nuqtasi yoki marshrutni tanlashni talab qiladi. */
+const allIds = (): LayerId[] => LAYERS.filter(l => here(l) && l.id !== 'izovist').map(l => l.id);
+/** Koʻp qatlam yoqilganda (4 tadan ortiq) xaritada faqat faol qatlam chiziladi: 13 ta xira qatlam ustma-ust tushib xaritani oʻqib boʻlmas qilardi.
+ *  Qolganlari oʻchmaydi — natijasi yorliqlarda, albom va hisobotda; yorliq yoki belgini bosish — oʻsha qatlamni xaritaga chiqaradi. */
+const SOLO_N = 4;
+const solo = (): boolean => S.on.filter(id => LAYERS.some(l => l.id === id && here(l))).length > SOLO_N;
 /** Faol qatlam: tanlangani yoqilgan boʻlsa — u, aks holda oxirgi yoqilgani */
 /** 25.11: xizmat obyektlari holati — yoʻllar keldi, obyektlar yuklanmagan boʻlsa xato (piyoda / oqim / shovqin baribir ishlaydi) */
 const poiLd = (): Ld<unknown> => (D.poi.st === 'ok' && D.poi.v?.pErr ? { st: 'err', err: tf('Xizmat obyektlari yuklanmadi (${e})', { e: D.poi.v.pErr }) } : D.poi);
@@ -234,12 +243,14 @@ function originW(fr: ReturnType<typeof geoFrame>): ((p: XY) => number) | undefin
 }
 /* ---------- ijtimoiy skaner (12.11): har bino uchun xizmatlarga piyoda yetish bali — skaner.ts ---------- */
 let SK: { key: string; res: SkResult; rings: LngLat[][]; area: number[]; h: number[] } | null = null, skBusy = false, skSel: number | null = null;
+/** 01.12: hisob xatosi — oʻsha kirish bilan qayta urinilmaydi (avval paint → computeSk → xato → paint … aylanardi), kartada xato */
+let skErr: { key: string; msg: string } | null = null;
 function computeSk(): void {
   if (!isOn('skaner') || skBusy) return;
   const pb = D.poi.v, b = axBundle?.b; if (!pb || !b || pb.pErr) return;   // 25.11: obyektlarsiz skaner hamma binoga 0 berardi
   const m = netModels(); if (!m) return;
   const key = `${m.key}|${axBundle!.key}|${(S.added ?? []).filter(x => x.norm).map(x => x.id).join()}`;
-  if (SK?.key === key) return;
+  if (SK?.key === key || skErr?.key === key) return;
   skBusy = true;
   setTimeout(() => {
     try {
@@ -247,8 +258,8 @@ function computeSk(): void {
       for (const bd of b.osm.buildings) { const r = bd.rings[0]; if (!r || r.length < 3 || SK_SKIP.test(bd.kind)) continue; /* 24.11: garaj, ombor, maktabning oʻzi — baholanmaydi */ const L = r.map(p => fr.toLocal(p) as [number, number]); const cx = L.reduce((a, p) => a + p[0], 0) / L.length, cy = L.reduce((a, p) => a + p[1], 0) / L.length; if (Math.hypot(cx, cy) > S.r) continue; const a = ringArea(r); if (a < 12) continue; rings.push(r); loc.push(L); area.push(a); hh.push(bd.h); wt.push(a * Math.max(1, Math.round((bd.h || 3) / 3))); /* vazn — qavat maydoni */ }
       const pois: Partial<Record<Svc, [number, number][]>> = {};
       for (const p of normPois(pb.pois, S.added ?? [])) (pois[p.kind] ??= []).push(fr.toLocal(p.at) as [number, number]);
-      SK = { key, res: skScan(m.net, loc, pois, wt), rings, area, h: hh }; skSel = null;
-    } catch (e) { console.warn('Joyshunos skaner', e); }
+      SK = { key, res: skScan(m.net, loc, pois, wt), rings, area, h: hh }; skSel = null; skErr = null;
+    } catch (e) { console.warn('Joyshunos skaner', e); skErr = { key, msg: (e as Error).message || String(e) }; }
     skBusy = false; renderRight(); paint();
   }, 30);
 }
@@ -887,6 +898,9 @@ function renderLeftH(): void {
     anSwitch(), placeChip(),
     h('div', { class: 'joy-search' }, ic(ICON.search), q, searching ? h('span', { class: 't-small' }, '…') : null),
     res,
+    fly !== 'joy' ? (() => { const ids = allIds(), n = ids.filter(isOn).length, all = n === ids.length;
+      return h('div', { class: 'joy-all', id: 'joyAll', title: tr('Shu nuqtada ishlaydigan barcha qatlamlar birdan yoqiladi; natijalar oʻngdagi yorliqlarda va albomda') },
+        h('span', { class: 'nm' }, tr('Barcha qatlamlar')), h('span', { class: 'n' }, `${n}/${ids.length}`), sw(all, tr('Barcha qatlamlar'), () => setAll(!all))); })() : null,
     h('div', { class: 'joy-groups' }, ...GROUPS.map(([g, gn]) => h('section', { class: 'joy-g', 'data-g': g, hidden: fly !== g },
       h('div', { class: 'joy-gl' }, h('i', { style: `background:${GROUP_COL[g]}` }), tr(gn)),
       ...LAYERS.filter(l => l.g === g).map(l => h('div', { class: `joy-l${here(l) ? '' : ' soon'}${isOn(l.id) ? ' on' : ''}${actId() === l.id ? ' act' : ''}`, 'data-layer': l.id, style: `--lc:${l.color}` },
@@ -895,7 +909,7 @@ function renderLeftH(): void {
         here(l) ? sw(isOn(l.id), tr(l.name), () => toggle(l.id)) : l.ready ? h('em', { class: 'soon', title: tr('Bu qatlam maʼlumoti hozircha faqat Toshkent shahri uchun bor') }, tr('Faqat Toshkent')) : h('em', { class: 'soon', title: tr('Manba ulanmoqda — keyingi bosqichda') }, tr('Tez orada')),
       )),
     ))),
-    fly !== 'joy' && S.on.length > 1 ? h('div', { class: 't-small joy-fhint' }, tr('Faol qatlam rangda, qolganlari xira. Belgini bosib almashtiring.')) : null,
+    fly !== 'joy' && S.on.length > 1 ? h('div', { class: 't-small joy-fhint' }, solo() ? tr('Koʻp qatlam yoqilgan — xaritada faqat faol qatlam. Belgini bosib almashtiring.') : tr('Faol qatlam rangda, qolganlari xira. Belgini bosib almashtiring.')) : null,
     h('div', { class: 'joy-site', hidden: fly !== 'joy' },
       h('div', { class: 'glabel' }, tr('Uchastka (loyiha hududi)')),
       S.site ? h('div', { class: 't-small' }, tf('${a} ga · perimetr ${p} m — xaritada va aksonometriyaning har qatlamida', { a: fmt(ringArea(S.site) / 10000, 2), p: fmt(ringPerim(S.site)) })) : h('div', { class: 't-small' }, tr('Chizilmagan. Chizing yoki 1-qadamdagi hududni oling.')),
@@ -932,6 +946,16 @@ function toggle(id: LayerId): void {
   if (isOn(id)) ensure();
   // uy narxlari — shahar manzarasi: katak 1–1,5 km, yaqin masshtabda bitta katak butun ekranni egallaydi
   if (id === 'narx' && isOn(id) && map && map.getZoom() > 12.3) map.easeTo({ zoom: 12, duration: 600 });
+  computeNet();
+}
+/** Barcha qatlamlarni yoqish / oʻchirish. Yoqilganda faol qatlam oʻzgarmaydi (boʻlmasa — roʻyxatdagi birinchisi), xarita masshtabi ham */
+function setAll(on: boolean): void {
+  const ids = allIds();
+  S.on = on ? [...S.on, ...ids.filter(id => !S.on.includes(id))] : S.on.filter(id => !ids.includes(id));
+  if (!(S.act && isOn(S.act))) S.act = on ? ids[0] : undefined;
+  save();
+  renderLeft(); renderRight(); paint();
+  if (on) ensure();
   computeNet();
 }
 
@@ -996,7 +1020,9 @@ function card(l: LayerDef, srcChip: string, big: string | Node, sub: (string | N
     ? [h('div', { class: 'big' }, big), h('div', { class: 'sub' }, ...sub)]
     : st.st === 'err' ? [h('div', { class: 'sub err' }, tr('Yuklanmadi'), ': ', st.err ?? ''), h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { retry(l.id); } }, tr('Qayta urinish'))]
       : [h('div', { class: 'big skel' }, ' '), h('div', { class: 'sub' }, tr('Yuklanmoqda…'))];
-  return h('article', { class: 'joy-card', 'data-card': l.id, style: `--lc:${l.color}` },
+  // 01.12: karta holati — yorliqlarda belgi, albom va hisobot yuklanayotgan qatlamni kutadi (load); na — natija bor, lekin qiymat yoʻq («—»)
+  const state = st && st.st !== 'ok' ? (st.st === 'err' ? 'err' : 'load') : big === '…' ? 'load' : typeof big === 'string' && (!big.trim() || big === '—') ? 'na' : 'ok';
+  return h('article', { class: 'joy-card', 'data-card': l.id, 'data-st': state, style: `--lc:${l.color}` },
     h('header', {}, h('button', { type: 'button', class: 'lt', style: `--lc:${l.color}`, 'aria-label': tf('${n} — faol qatlam', { n: tr(l.name) }), onclick: () => setAct(l.id) }, layerIcon(l.id)), h('span', { class: 'nm' }, tr(l.name)), extra ?? null, l.beta ? h('span', { class: 'chip beta' }, 'beta') : null, h('span', { class: 'chip' }, srcChip)),
     ...body);
 }
@@ -1015,7 +1041,8 @@ function renderRightH(): void {
   if (isOn('relyef') || isOn('nishab')) {
     const t = D.ter.v?.s;
     cards.push(card(L('relyef'), 'AWS Terrain', t ? `${fmt(t.min)}–${fmt(t.max)} m` : '—',
-      t ? [tf('Nishab oʻrtacha ${a} %, keskin joylarda (90-persentil) ${b} %', { a: fmt(t.slopeMean, 1), b: fmt(t.slopeP90, 1) }), t.downhill != null ? ` · ${tf('pasayish — ${d}ga', { d: tr(dir8(t.downhill)) })}` : ` · ${tr('deyarli tekis')}`] : [],
+      t ? [tf('Nishab oʻrtacha ${a} %, keskin joylarda (90-persentil) ${b} %', { a: fmt(t.slopeMean, 1), b: fmt(t.slopeP90, 1) }), t.downhill != null ? ` · ${tf('pasayish — ${d}ga', { d: tr(dir8(t.downhill)) })}` : ` · ${tr('deyarli tekis')}`, h('br'),
+        h('span', { class: 'src' }, tr('AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.'))] : [],
       null, D.ter));
   }
   if (isOn('shamol')) {
@@ -1061,7 +1088,7 @@ function renderRightH(): void {
       sh ? [tr('Qattiq yuza — tom va yoʻl: issiqlik orolining asosiy manbai.'), h('br'),
         h('ul', { class: 'joy-norm' }, ...YUZA_K.map(([k, c, n]) => h('li', {}, h('span', {}, h('i', { style: `display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:${c}` }), tr(n)), h('b', {}, `${P(k)} %`), h('em', {}, tr('doiraning'))))),
         h('span', { class: 'src' }, tr('OSM binolar, yoʻllar (kenglik — koʻcha toifasidan, taxminiy), yashil va suv maydonlari. «Qolgan» — hovli, ochiq joy va xaritalanmagan qism; OSM da yashillik kam chizilgan boʻlishi mumkin. Aniq tasnif — Sentinel-2 NDVI yoki aerofoto bilan.'))] : [],
-      null, sh ? undefined : { st: 'load' }));
+      null, sh ? undefined : axMsg && !axBusy && !axBundle ? { st: 'err', err: axMsg } : { st: 'load' }));   // 01.12: binolar yuklanmasa — «Yuklanmoqda» da abadiy qolardi
   }
   if (isOn('uylar') && !inTash(S.c)) {   // 13.11: Toshkentdan tashqarida — global aholi zichligi (GHS-POP)
     const pw = POP.key === popKey() ? POP.v : undefined, k = pw ? popStats(pw, S.c, S.r) : null, st = V('uylar').st;
@@ -1112,7 +1139,7 @@ function renderRightH(): void {
     const r = SK?.res, sel = r && skSel != null ? r.b[skSel] : null, R = (k: Svc) => svcDef(k).r;
     const dTxt = (b: NonNullable<typeof sel>, i: number) => { const d = Math.min(...SK_DIMS[i].kinds.map(k => b.d[k] ?? Infinity)); return Number.isFinite(d) ? `${fmt(d)} m` : tr('topilmadi'); };
     const norm = (i: number) => `≤ ${SK_DIMS[i].kinds.map(R).join(' / ')} m`;
-    const busySk: Ld<unknown> = poiLd().st === 'err' ? poiLd() : axMsg && !axBusy && !axBundle ? { st: 'err', err: axMsg } : { st: 'load' };
+    const busySk: Ld<unknown> = poiLd().st === 'err' ? poiLd() : axMsg && !axBusy && !axBundle ? { st: 'err', err: axMsg } : skErr && !SK ? { st: 'err', err: skErr.msg } : { st: 'load' };
     const low = r ? r.bins[0] + r.bins[1] : 0;
     cards.push(card(L('skaner'), 'OSM', sel ? `${sel.comp} / 100` : r ? tf('${n} bino · oʻrtacha ${c}', { n: fmt(r.b.length), c: r.comp }) : '—',
       r ? [
@@ -1180,9 +1207,11 @@ function renderRightH(): void {
   if (ai >= 0) { cards[0].classList.add('focus'); const vp = a ? viewPanel(a, view(S.v, a), viewOpen, { toggle: () => { viewOpen = !viewOpen; try { localStorage.setItem('joy-view-open', viewOpen ? '1' : '0'); } catch { /* */ } renderRight(); }, set: (pp, live) => setView(a, pp, live) }) : null; if (vp) cards[0].querySelector('header')!.after(vp); }
   cards.forEach((c, i) => { c.hidden = i > 0; });
   const shown = cards[0]?.dataset.card;
-  const tabs = cards.length > 1 ? h('div', { class: 'joy-tabs', role: 'tablist', 'aria-label': tr('Qatlamlar') }, ...order.map(id => h('button', { type: 'button', role: 'tab', 'data-tab': id, 'aria-selected': id === shown, style: `--lc:${L(id).color}`, onclick: () => setAct(id === 'relyef' && !isOn('relyef') ? 'nishab' : id) }, h('i'), tr(L(id).name)))) : null;
+  const stOf = (id: LayerId) => cards.find(c => c.dataset.card === id)?.dataset.st ?? 'ok';
+  const tabs = cards.length > 1 ? h('div', { class: 'joy-tabs', role: 'tablist', 'aria-label': tr('Qatlamlar') }, ...order.map(id => { const st = stOf(id); return h('button', { type: 'button', role: 'tab', 'data-tab': id, 'data-st': st, title: st === 'load' ? tr('Yuklanmoqda…') : st === 'err' ? tr('Yuklanmadi') : null, 'aria-selected': id === shown, style: `--lc:${L(id).color}`, onclick: () => setAct(id === 'relyef' && !isOn('relyef') ? 'nishab' : id) }, h('i'), tr(L(id).name)); })) : null;
   right.replaceChildren(...(tabs ? [tabs] : []), ...cards);
   right.hidden = !cards.length;
+  albSync?.();   // albom oynasi ochiq boʻlsa — qatlamlar holati yangilanadi
 }
 /** Skaner kartasida: shaxsiy maʼlumot — tanlangan bino yoki hudud jami (faqat egasi) */
 function pvRows(i: number | null): Node | string {
@@ -1239,6 +1268,10 @@ function retry(id: LayerId): void {
   if (id === 'shamol') D.wind = { st: 'idle' };
   if (id === 'issiqlik') D.lst = { st: 'idle' };
   if (id === 'narx') D.narx = { st: 'idle' };
+  if (id === 'uylar') { if (KAD.st === 'err') KAD = { st: 'idle' }; if (POP.st === 'err') POP = { st: 'idle' }; }
+  if (id === 'skaner') skErr = null;
+  // binolar (kontekst) yuklanmagan boʻlsa — skaner, yuza, quyosh, koʻrinadigan joy uchun qayta soʻrov
+  if (/^(skaner|yuza|quyosh|izovist)$/.test(id) && !axBundle && !axBusy) { axMsg = ''; void needCtx(); }   // 01.12: «Qayta urinish» bu kartada hech narsa qilmasdi
   if (id === 'piyoda' || id === 'oqim' || id === 'shovqin') { if (D.poi.st === 'err') D.poi = { st: 'idle' }; else if (NM?.err) NM.err[id === 'piyoda' ? 'reach' : id === 'oqim' ? 'flow' : 'noise'] = undefined; }
   ensure();
 }
@@ -1609,6 +1642,12 @@ function paint(): void {
   paintH();
 }
 function paintH(): void {
+  // 01.12: koʻp qatlam yoqilganda xaritada (va legendada) faqat faol qatlam — isOn shu toʻplamdan oʻqiydi
+  const a = actId();
+  PAINT = solo() && a ? S.on.filter(id => id === a) : null;
+  try { paintLayers(); } finally { PAINT = null; }
+}
+function paintLayers(): void {
   paintDraw();
   const m = map; if (!m || !m.getSource('joy-ring')) return;
   (m.getSource('joy-ring') as GeoJSONSource).setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circleRing(S.c, S.r)] } } as never);
@@ -1990,18 +2029,45 @@ function cityName(): string {
   const loc: Partial<Record<string, string>> = { uz: 'Toshkent', ru: 'Ташкент', uk: 'Ташкент', kk: 'Ташкент', es: 'Taskent', fr: 'Tachkent', az: 'Daşkənd', tr: 'Taşkent' };
   return loc[lang] ?? c;
 }
+/** Albom oynasi ochiq boʻlsa — qatlamlar holati oʻzgarganda qayta chizish (renderRight chaqiradi) */
+let albSync: (() => void) | null = null;
+/** Oʻngdagi kartalar holati: ok · load · err · na (karta — ekrandagi yagona manba; nishab relyef kartasida) */
+function cardStates(): Map<LayerId, string> {
+  return new Map([...right.querySelectorAll<HTMLElement>('.joy-card[data-card]')].map(el => [el.dataset.card as LayerId, el.dataset.st ?? 'ok']));
+}
+/** 01.12: albom / hisobot yuklanayotgan qatlamni jimgina tashlab ketardi — endi yoqilgan qatlamlar natijasi kutiladi (eng koʻpi bilan maxMs).
+ *  Qaytaradi: kutib ham kelmagan qatlamlar (yuklanmoqda yoki xato) — foydalanuvchiga aytiladi. */
+async function settle(maxMs = 90_000): Promise<LayerId[]> {
+  const of = (st: string) => [...cardStates()].filter(([, v]) => v === st).map(([k]) => k);
+  const t0 = performance.now(); let said = -1;
+  for (let n = of('load').length; n && performance.now() - t0 < maxMs; n = of('load').length) {
+    if (n !== said) { said = n; toast(tf('${n} ta qatlam yuklanmoqda — kutilmoqda…', { n })); }
+    await new Promise(r => setTimeout(r, 300));
+  }
+  return [...of('load'), ...of('err')];
+}
+const layerName = (id: LayerId) => tr(LAYERS.find(l => l.id === id)!.name);
 function albomDialog(): void {
   document.getElementById('albDlg')?.remove();
   const back = h('div', { class: 'alb-back' });
   const kinds: [AlbKind, string, string][] = [['hisobot', 'Qisqa hisobot', 'A4 · muqova, qisqa xulosa, har qatlamga sahifa'], ['albom', 'Albom varaqlari', 'A3 · Shveytsar toʻri, har qatlamga varaq'], ['plakat', 'Plakat · Galereya', '50 × 70 sm · tik yoki yotiq · faol qatlam']];
+  let sig = '';
   const draw = () => {
     const k = ALB.k ?? 'hisobot', f = ALB.f ?? 'kvadrat', th = ALB.t ?? 'oq';
     const nOn = collectCards().filter(c => LAYERS.some(l => l.id === c.id) && albVariants(c.id as LayerId).length).length;
+    // 01.12: yuklanayotgan va yuklanmagan qatlamlar koʻrinadi; yoqilmaganlari — bitta tugma bilan qoʻshiladi
+    const st = cardStates(), load = [...st].filter(([, v]) => v === 'load').map(([id]) => id), bad = [...st].filter(([, v]) => v === 'err').map(([id]) => id);
+    const off = allIds().filter(id => !isOn(id)), nLd = load.filter(id => albVariants(id).length).length, top = box.scrollTop;
+    sig = [...st].map(([id, v]) => `${id}:${v}`).join() + `|${off.length}`;
     const seg = (lab: string, id: string, opts: [string, string][], cur: string, on: (v: string) => void) => h('div', { class: 'alb-row' }, h('span', { class: 't-small' }, tr(lab)),
       h('div', { class: 'seg sm', role: 'group', 'aria-label': tr(lab), id }, ...opts.map(([v, n]) => h('button', { type: 'button', 'aria-pressed': v === cur, onclick: () => { on(v); albSave(); draw(); } }, tr(n)))));
     box.replaceChildren(
       h('h2', {}, tr('Albom, hisobot va plakat')),
-      h('p', { class: 't-small' }, nOn ? tf('${n} ta qatlam natijasi kiradi. Har qatlam xaritasi alohida olinadi.', { n: nOn }) : tr('Avval kamida bitta qatlamni yoqing — natijasi tayyor boʻlsin.')),
+      h('p', { class: 't-small', id: 'albInfo' }, nLd ? tf('${n} ta qatlam tayyor, ${m} tasi yuklanmoqda — PDF yoki Chizmadon bosilsa, yuklanishi kutiladi.', { n: nOn, m: nLd })
+        : nOn ? tf('${n} ta qatlam natijasi kiradi. Har qatlam xaritasi alohida olinadi.', { n: nOn }) : tr('Avval kamida bitta qatlamni yoqing — natijasi tayyor boʻlsin.')),
+      bad.length ? h('p', { class: 't-small alb-bad', id: 'albBad' }, tf('Yuklanmadi: ${l}.', { l: bad.map(layerName).join(', ') }), ' ',
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { bad.forEach(retry); } }, tr('Qayta urinish'))) : '',
+      off.length ? h('button', { type: 'button', class: 'btn btn-sm alb-all', id: 'albAll', onclick: () => setAll(true) }, tf('Barcha qatlamlarni yoqish (yana ${n} ta)', { n: off.length })) : '',
       h('div', { class: 'alb-kinds', role: 'radiogroup', 'aria-label': tr('Hujjat turi') }, ...kinds.map(([v, n, d]) => h('button', { type: 'button', role: 'radio', 'aria-checked': v === k, 'data-k': v, class: 'alb-k', onclick: () => { ALB.k = v; albSave(); draw(); } }, h('b', {}, tr(n)), h('span', {}, tr(d))))),
       seg('Xarita ramkasi', 'albFrame', [['kvadrat', 'Kvadrat'], ['doira', 'Doira']], f, v => { ALB.f = v as 'doira' | 'kvadrat'; }),
       seg('Fon', 'albTheme', [['oq', 'Oq'], ['qora', 'Qora']], th, v => { ALB.t = v as 'oq' | 'qora'; }),
@@ -2009,17 +2075,19 @@ function albomDialog(): void {
       stRows() ?? '',
       h('div', { class: 'alb-act' },
         h('button', { type: 'button', class: 'btn', onclick: close }, tr('Bekor qilish')),
-        h('button', { type: 'button', class: 'btn', id: 'albPdf', disabled: !nOn, onclick: () => { close(); void albom('pdf'); } }, 'PDF'),
-        h('button', { type: 'button', class: 'btn btn-primary', id: 'albChz', disabled: !nOn, onclick: () => { close(); void albom('chz'); } }, tr('Chizmadonga'))));
+        h('button', { type: 'button', class: 'btn', id: 'albPdf', disabled: !(nOn + nLd), onclick: () => { close(); void albom('pdf'); } }, 'PDF'),
+        h('button', { type: 'button', class: 'btn btn-primary', id: 'albChz', disabled: !(nOn + nLd), onclick: () => { close(); void albom('chz'); } }, tr('Chizmadonga'))));
+    box.scrollTop = top;
   };
   /** 16.11 (egasi): har boʻlimda albomga qaysi variant chiqishini tanlash */
   const stRows = (): HTMLElement | null => {
-    const ids = collectCards().map(c => c.id).filter(id => LAYERS.some(l => l.id === id)) as LayerId[]; if (!ids.length) return null;
+    const stt = cardStates(), rdy = new Set(collectCards().map(c => c.id));
+    const ids = [...stt.keys()].filter(id => LAYERS.some(l => l.id === id) && (rdy.has(id) || stt.get(id) === 'load')); if (!ids.length) return null;
     const pick = (id: LayerId, v: string) => { ALB.st = { ...ALB.st, [id]: v }; albSave(); };
     const setOn = (id: LayerId, on: boolean) => { ALB.ex = on ? (ALB.ex ?? []).filter(x => x !== id) : [...new Set([...(ALB.ex ?? []), id])]; albSave(); draw(); };
     return h('div', { class: 'alb-st', id: 'albSt' }, h('span', { class: 't-small' }, tr('Koʻrinish')), ...ids.map(id => {
       const d = VIEW[id], cur = albSt(id), nm = tr(LAYERS.find(l => l.id === id)!.name), vs = albVariants(id), on = vs.length > 0;
-      const tog = h('button', { type: 'button', class: 'alb-on', 'aria-pressed': on, 'data-on': id, onclick: () => setOn(id, !on) }, nm);
+      const tog = h('button', { type: 'button', class: 'alb-on', 'aria-pressed': on, 'data-on': id, onclick: () => setOn(id, !on) }, nm, stt.get(id) === 'load' ? h('em', { class: 'alb-ld' }, tr('Yuklanmoqda…')) : '');
       if (!on || !albStOk(id)) return h('div', { class: 'alb-st-r', 'data-l': id }, tog);
       // uslublar — bir nechtasi tanlanadi (har biri alohida varaq); oxirgisi oʻchirilsa — qatlam albomga chiqmaydi
       const dds = d.axes ? d.axes.map(([lb, o], i) => dropdown({ 'aria-label': `${nm} · ${tr(lb)}`, 'data-ax': String(i), onchange: v => { const p = albSt(id).split('|'); p[i] = v; pick(id, p.join('|')); } }, o.map(([k, n]) => ({ value: k, label: tr(n), selected: cur.split('|')[i] === k }))))
@@ -2032,19 +2100,29 @@ function albomDialog(): void {
   };
   const box = h('div', { class: 'alb', id: 'albDlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('Albom, hisobot va plakat') });
   const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-  function close(): void { document.removeEventListener('keydown', key); back.remove(); }
+  function close(): void { document.removeEventListener('keydown', key); back.remove(); albSync = null; }
   back.addEventListener('click', e => { if (e.target === back) close(); });
   document.addEventListener('keydown', key);
   back.append(box); document.body.append(back); draw();
+  // maʼlumot kelganda (yoki «Barcha qatlamlar» bosilganda) oyna oʻzi yangilanadi — faqat holat oʻzgargan boʻlsa
+  albSync = () => { const st = cardStates(), now = [...st].map(([id, v]) => `${id}:${v}`).join() + `|${allIds().filter(id => !isOn(id)).length}`; if (now !== sig) draw(); };
   (box.querySelector('[aria-checked=true]') as HTMLElement | null)?.focus();
 }
 async function albom(out: 'pdf' | 'chz'): Promise<void> {
   if (repBusy) return;
-  repBusy = true; renderRight(); toast(tr('Albom tayyorlanmoqda…'));
+  repBusy = true; renderRight();
+  const miss = (await settle()).filter(id => albVariants(id).length);
+  toast(tr('Albom tayyorlanmoqda…'));
   const keepOn = S.on.slice(), keepAct = S.act;
   try {
     const A = await import('./albom');
-    const cards = collectCards().filter(c => LAYERS.some(l => l.id === c.id));
+    // 01.12: varaqlar tartibi — qatlamlar roʻyxatidagidek (Yer → Iqlim → Muhit → Shahar → Biznes); avval ekrandagi tartib edi (faol qatlam birinchi)
+    const ord = (id: string) => LAYERS.findIndex(l => l.id === id);
+    const cards = collectCards().filter(c => LAYERS.some(l => l.id === c.id)).sort((a, b) => ord(a.id) - ord(b.id));
+    // nishab — relyef kartasida, lekin xaritasi boshqa: yoqilgan boʻlsa alohida varaq; relyef oʻzi oʻchiq boʻlsa — faqat nishab
+    { const ri = cards.findIndex(c => c.id === 'relyef'), t = D.ter.v?.s;
+      if (ri >= 0 && t && isOn('nishab')) { const rc = cards[ri], L = LAYERS.find(l => l.id === 'nishab')!;
+        cards.splice(isOn('relyef') ? ri + 1 : ri, isOn('relyef') ? 0 : 1, { ...rc, id: 'nishab', name: tr(L.name), color: L.color, big: `${fmt(t.slopeMean, 1)} %`, text: [tf('Nishab oʻrtacha ${a} %, keskin joylarda (90-persentil) ${b} %', { a: fmt(t.slopeMean, 1), b: fmt(t.slopeP90, 1) })], norms: [] }); } }
     await baseReady();
     const base0 = albomBase();
     const kind = ALB.k ?? 'hisobot', only = kind === 'plakat' ? cards.filter(c => c.id === (actId() ?? cards[0]?.id)) : cards.filter(c => albVariants(c.id as LayerId).length);
@@ -2066,7 +2144,8 @@ async function albom(out: 'pdf' | 'chz'): Promise<void> {
     const I: import('./albom').AlbumInput = {
       addr, coords: `${S.c[1].toFixed(4)}° N · ${S.c[0].toFixed(4)}° E`, radius: S.r, date, city: cityName(), layers, overview: null, base: base0,
       theme: ALB.t ?? 'oq', frame: ALB.f ?? 'kvadrat', spanM: base0.span,
-      L: { kicker: tr('Hudud tahlili'), summary: tr('Qisqa xulosa'), summaryLead: tf('${r} m radiusdagi hudud — har qatlamning asosiy koʻrsatkichi va meʼyorlarga muvofiqligi.', { r: S.r }), layer: tr('Qatlam'), value: tr('Koʻrsatkich'), norm: tr('Meʼyor boʻyicha'), source: tr('Manba'), method: tr('Usul'), normsOk: tr('Meʼyorda'), north: tr('Sh'), author: tr('Muallif'), page: tr('Varaq'), layers: tr('qatlam'), org: 'Archemistry Lab', sources: '', note: tr('Avtomatik hisobot: ochiq maʼlumotlar va modellar; beta qatlamlar — taxminiy, joyida tekshiring.') },
+      L: { kicker: tr('Hudud tahlili'), summary: tr('Qisqa xulosa'), summaryLead: tf('${r} m radiusdagi hudud — har qatlamning asosiy koʻrsatkichi va meʼyorlarga muvofiqligi.', { r: S.r }), layer: tr('Qatlam'), value: tr('Koʻrsatkich'), norm: tr('Meʼyor boʻyicha'), source: tr('Manba'), method: tr('Usul'), normsOk: tr('Meʼyorda'), north: tr('Sh'), author: tr('Muallif'), page: tr('Varaq'), layers: tr('qatlam'), org: 'Archemistry Lab', sources: '', note: tr('Avtomatik hisobot: ochiq maʼlumotlar va modellar; beta qatlamlar — taxminiy, joyida tekshiring.'),
+        contents: tr('Mundarija'), srcTitle: tr('Manbalar va usul'), base: tr('Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).'), beta: tr('beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.') },
     };
     const pages = kind === 'hisobot' ? A.shortReport(I) : kind === 'albom' ? A.swissSheets(I) : [A.galleryPoster(I, layers[0] ?? null, ALB.o === 'l')];
     { const w = window as unknown as { __joyAlb?: unknown }; if (w.__joyAlb) w.__joyAlb = pages; }   // e2e: varaqlarni tekshirish uchun (faqat test belgisi qoʻyilganda)
@@ -2078,6 +2157,7 @@ async function albom(out: 'pdf' | 'chz'): Promise<void> {
       const r = await sendSheet({ ...items[0], name: `${tr(kind === 'hisobot' ? 'Qisqa hisobot' : kind === 'albom' ? 'Albom varaqlari' : 'Plakat · Galereya')} · ${addr}`, more: items.slice(1) }, S.c);
       if (r === false) toast(tr('Brauzer xotirasi toʻla — varaq uzatilmadi'));
     }
+    if (miss.length) toast(tf('Albomga kirmadi (yuklanmadi): ${l}', { l: miss.map(layerName).join(', ') }));
   } catch (e) { S.on = keepOn; S.act = keepAct; paint(); toast(`${tr('Albom tayyorlanmadi')}: ${(e as Error).message}`); }
   finally { repBusy = false; renderRight(); }
 }
@@ -2278,6 +2358,12 @@ const WIND_ALB_FIELD = ['#13235e', '#1f4fa8', '#1f9e9a', '#3fae5a', '#c9b42a', '
 const WIND_LINE_DARK = ['#2c6e59', '#3f9a7b', '#5fc29d', '#93e0c1', '#d6fff0'];
 /** Albom uchun maxsus shartli belgilar (ekrandagidan farq qiladigan qatlamlar) */
 function albomLegend(id: LayerId): import('./report').RepLegend[] | null {
+  if (id === 'relyef' && D.ter.v) {
+    const g = D.ter.v.g, st = V('relyef').st, rng = Math.max(1, g.max - g.min), sp = [0.5, 1, 2, 5, 10, 20].find(v => rng / v <= 14) ?? 20, pal = VIEW.relyef.pals![V('relyef').p][1];
+    const c = (tt: number) => (st === 'gips' ? rampColor(pal, tt) : `#${[236 - tt * 60, 226 - tt * 80, 204 - tt * 95].map(q => Math.round(q).toString(16).padStart(2, '0')).join('')}`);
+    return [{ title: tr('Balandlik, m'), items: [[c(0), `${fmt(g.min)} m`], [c(0.5), `${fmt((g.min + g.max) / 2)} m`], [c(1), `${fmt(g.max)} m`], ...(st === 'soya' ? [] : [['#7a5a3c', tf('Gorizontallar: har ${a} m (qalin — ${b} m)', { a: fmt(sp, sp < 1 ? 1 : 0), b: fmt(sp * 5, sp < 1 ? 1 : 0) })] as [string, string]])] }];
+  }
+  if (id === 'nishab') return [{ title: tr('Nishab'), items: SLOPE_BINS.map(([, c, n]) => [c, tr(n)] as [string, string]) }];
   if (id === 'oqim' && V('oqim').st !== 'dasta') return [{ title: tr('Odamlar oqimi (model)'), items: FLOW_PAL.map((c, i) => [c, i === 0 ? tr('Past') : i === FLOW_PAL.length - 1 ? tr('Yuqori') : ''] as [string, string]) }];
   if (id === 'shamol' && V('shamol').st === 'maydon') return [{ title: `${tr('Shamol')} · ${tr('Tezlik')}`, items: WIND_ALB_FIELD.map((c, i) => [c, i === 0 ? tr('Past') : i === WIND_ALB_FIELD.length - 1 ? tr('Yuqori') : ''] as [string, string]) }];
   if (id === 'shamol') { const lp = ALB.t === 'qora' ? WIND_LINE_DARK : WIND_LINE_PAL; return [{ title: `${tr('Shamol')} · ${tr('Tezlik')}`, items: lp.map((c, i) => [c, i === 0 ? tr('Past') : i === lp.length - 1 ? tr('Yuqori') : ''] as [string, string]) }]; }
@@ -2292,7 +2378,9 @@ async function captureMap(): Promise<{ url: string; mPerMm: number; side: number
   const m = map; if (!m) return null;
   const cam = { center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() };
   const cv = m.getCanvas(), dpr = cv.width / cv.clientWidth, side = Math.min(cv.clientWidth, cv.clientHeight) - 24;
-  const span = S.r * 2.3, z = Math.log2(156543.03392 * Math.cos(S.c[1] * Math.PI / 180) * side / span);
+  // 01.12: MapLibre zoom 0 da dunyo 512 CSS px — 78 271,517 m/px. Avval 156 543 (256 px plitka) olinardi: xarita 2 baravar yaqin
+  //        (doira sigʻmasdi), masshtab chizigʻi esa 2 baravar katta masofani koʻrsatardi
+  const span = S.r * 2.3, z = Math.log2(78271.517 * Math.cos(S.c[1] * Math.PI / 180) * side / span);
   m.jumpTo({ center: S.c as [number, number], zoom: Math.min(19, z), bearing: 0, pitch: 0 });
   await new Promise<void>(res => { const t = setTimeout(res, 8000); m.once('idle', () => { clearTimeout(t); res(); }); });
   const url = await new Promise<string>(res => { m.once('render', () => {
@@ -2302,7 +2390,7 @@ async function captureMap(): Promise<{ url: string; mPerMm: number; side: number
     try { res(out.toDataURL('image/jpeg', 0.86)); } catch { res(''); }
   }); m.triggerRepaint(); });
   m.jumpTo(cam);
-  const mPerPx = 156543.03392 * Math.cos(S.c[1] * Math.PI / 180) / 2 ** Math.min(19, z);
+  const mPerPx = 78271.517 * Math.cos(S.c[1] * Math.PI / 180) / 2 ** Math.min(19, z);
   return url ? { url, mPerMm: 0, side: side * mPerPx } : null;
 }
 /** Ekrandagi pasport kartalari → hisobot maʼlumoti (ekran bilan bir xil matn va til) */
@@ -2343,7 +2431,9 @@ function collectLegends(): import('./report').RepLegend[] {
 }
 async function report(kind: 'pdf' | 'svg' | 'chz'): Promise<void> {
   if (repBusy) return;
-  repBusy = true; renderRight(); toast(tr('Hisobot tayyorlanmoqda…'));
+  repBusy = true; renderRight();
+  await settle();   // 01.12: yuklanayotgan qatlam kartasi hisobotga kirmay qolardi
+  toast(tr('Hisobot tayyorlanmoqda…'));
   try {
     const R = await import('./report');
     const shot = await captureMap().catch(() => null);

@@ -112,7 +112,9 @@ function ringsSvg(R: number, k: number, cx: number, cy: number, C: { ring: strin
     const r = d * k, last = d === R;
     o.push(`<circle cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r)}" fill="none" stroke="${C.ring}" stroke-width="${last ? 0.3 : 0.15}" stroke-opacity="${last ? 1 : 0.7}" stroke-dasharray="${last ? '1.6 1.2' : '0.6 0.9'}"/>`);
     const lx = cx + r * Math.cos(a), ly = cy + r * Math.sin(a), t = dist(d);
-    o.push(`<text x="${n2(lx + 0.8)}" y="${n2(ly - 0.6)}" font-size="1.9" fill="${C.ink}" fill-opacity="0.75" stroke="${C.bg}" stroke-width="0.6" stroke-opacity="0.9" paint-order="stroke" letter-spacing="0.1">${t}</text>`);
+    // 01.12: halo — alohida matn ostida (PDF: svg2pdf «paint-order» ni bilmaydi — oq chiziq harf ustidan chizilib, yozuv oʻqilmasdi)
+    const at = `x="${n2(lx + 0.8)}" y="${n2(ly - 0.6)}" font-size="1.9" letter-spacing="0.1"`;
+    o.push(`<text ${at} fill="${C.bg}" fill-opacity="0.9" stroke="${C.bg}" stroke-width="0.6" stroke-opacity="0.9" stroke-linejoin="round">${t}</text><text ${at} fill="${C.ink}" fill-opacity="0.75">${t}</text>`);
   }
   return o.join('');
 }
