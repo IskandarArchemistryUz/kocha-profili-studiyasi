@@ -8226,5 +8226,7 @@
 "Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "Le plan directeur de la ville n’a pas pu être chargé. Le géoportail n’a pas répondu — réessayez plus tard.",
 "Qizil chiziq — koʻcha koridori": "Ligne rouge — couloir de voirie",
 "Funksiya koʻrsatilmagan": "Fonction non précisée",
-"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} tuiles n’ont pas été chargées — la couche peut être incomplète."
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} tuiles n’ont pas été chargées — la couche peut être incomplète.",
+"Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "La couche a été chargée pour un autre lieu — elle n’apparaît pas sur le site du projet.",
+"Shu joy uchun yuklash": "Charger pour ce lieu"
 }

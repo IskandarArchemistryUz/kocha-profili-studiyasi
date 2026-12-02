@@ -8226,5 +8226,7 @@
 "Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "Генплан міста не завантажився. Геопортал не відповів — спробуйте пізніше.",
 "Qizil chiziq — koʻcha koridori": "Червона лінія — коридор вулиці",
 "Funksiya koʻrsatilmagan": "Функцію не вказано",
-"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} плиток не завантажилося — шар може бути неповним."
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} плиток не завантажилося — шар може бути неповним.",
+"Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "Шар завантажено для іншого місця — на ділянці проєкту його не видно.",
+"Shu joy uchun yuklash": "Завантажити для цього місця"
 }

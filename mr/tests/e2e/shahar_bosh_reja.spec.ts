@@ -45,6 +45,11 @@ test('shahar bosh rejasi: geoportal javob bermasa — xabar; yuklansa — zonala
   await page.click('#gpRefresh'); await expect(page.locator('#gpRefresh')).toBeEnabled(); await expect(page.locator('#gpRefresh')).toHaveText('Yangilash');
   expect((await layers(page)).n).toBe(1);
   expect(await page.evaluate(() => (window as any).__mr.store.doc.userLayers[0].cats.map((c: any) => c.on))).toEqual([true, true, false]);
+
+  // loyiha joyi koʻchsa (02.12: egasida qatlam Amir Temur xiyobonida qolib ketdi) — ogohlantirish va «Shu joy uchun yuklash»
+  await expect(page.locator('#gpAway')).toHaveCount(0);
+  await page.evaluate(() => { const ed = (window as any).__mr, o = ed.store.doc.origin; ed.run(() => ed.store.dispatch({ type: 'setOrigin', origin: [o[0] + 0.05, o[1] + 0.03] })); });
+  await expect(page.locator('#gpAway')).toContainText('boshqa joy uchun'); await expect(page.locator('#gpRefresh')).toHaveText('Shu joy uchun yuklash');
 });
 
 test('shahar bosh rejasi: ruscha — atamalar tarjima qilingan', async ({ page }) => {

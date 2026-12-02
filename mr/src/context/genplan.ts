@@ -139,6 +139,13 @@ export const GP_STREET_LABEL = 'Qizil chiziq — koʻcha koridori', GP_NONE_LABE
 /** Zona toifasi nomi: koʻcha koridori → funksiya → strategiya (Samarqand) → «koʻrsatilmagan» */
 export const gpCat = (z: GpInfo): string => (z.street ? GP_STREET_LABEL : z.fn ? gpLabel(z.fn) : z.strategy ? gpLabel(z.strategy) : GP_NONE_LABEL);
 export const isGenplanLayer = (m: Pick<UserLayerMeta, 'file'>): boolean => m.file === GENPLAN_SITE;
+/** Qatlam loyiha joyini qoplaydimi: soʻralgan hudud markazi qatlam qutisi ichida (02.12: egasi joyni koʻchirgach, qatlam
+ *  Amir Temur xiyobonida qolib ketdi). Siyrak joyda zona qutisi soʻralgan hududdan kichik boʻlishi mumkin — shuning uchun maydon emas, markaz.
+ *  `bb` — [s, w, n, e], `m.bbox` — [w, s, e, n]. */
+export function gpCovers(m: Pick<UserLayerMeta, 'bbox'>, bb: BBox): boolean {
+  const [w, s, e, n] = m.bbox, lat = (bb[0] + bb[2]) / 2, lng = (bb[1] + bb[3]) / 2;
+  return lng >= w && lng <= e && lat >= s && lat <= n;
+}
 
 /** Zonalar → qatlam tavsifi va obyektlar. Toifa — `zona` maydoni, rang — manbadagi rang; koʻcha koridori roʻyxat boshida.
  *  Obyekt atributlari — faqat manbada borlari. Zona yoʻq boʻlsa — null */

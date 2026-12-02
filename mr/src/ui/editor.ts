@@ -149,7 +149,7 @@ import { ContextManager } from '../context/manager';
 import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
 import { summary, bboxAround } from '../context/osm';
-import { isGenplanLayer, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
+import { isGenplanLayer, gpCovers, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
 import { geocode, bboxKm, type Place } from '../context/geocode';
 import { WorldMap, zoomFor } from './worldmap';
 import { detectBlock, type Barrier } from '../context/blocks';
@@ -1189,12 +1189,24 @@ export class Editor {
       const b = await this.ctxMgr.load(C, cs.radius, (msg, frac) => { this.ctx.msg = msg; this.ctx.frac = frac; this.renderCtxProgress(); }, force);
       this.ctx = { busy: false, msg: '', frac: 1, err: '' };
       if (this.store.doc.origin === doc.origin) this.showContext(b);
+      this.gpFollow();
     } catch (e) {
       const m = (e as Error).message;
       if (m === 'eskirdi') return;
       this.ctx = { busy: false, msg: '', frac: 0, err: m };
     }
     this.renderPanel(); this.renderBadge();
+  }
+
+  /** Atrof yangi joyda yuklangach: bosh reja qatlami bor-u, bu joyni qoplamasa — oʻzi qayta yuklanadi (bir joy uchun bir marta) */
+  private gpKey = '';
+  private gpFollow(): void {
+    const doc = this.store.doc, gm = (doc.userLayers ?? []).find(isGenplanLayer);
+    if (!gm || this.normSet() !== 'UZ' || this.ul.gp.busy) return;
+    const bb = bboxAround(doc.origin, doc.context.radius), key = `${doc.id}|${doc.origin.join(',')}|${doc.context.radius}`;
+    if (gpCovers(gm, bb) || key === this.gpKey) return;
+    this.gpKey = key;
+    void this.ul.loadGenplan(bb, gm.name).then(() => this.renderPanel());
   }
 
   /** Fon xaritasi — atrof yuklanguncha (joy tanlash uchun): cheksiz stilistik xarita kamera ortidan yuradi */
@@ -1763,13 +1775,15 @@ export class Editor {
     if (this.normSet() === 'UZ') {
       const gm = (doc.userLayers ?? []).find(isGenplanLayer), GP = this.ul.gp, st = gm?.cats.find(c => c.v === GP_STREET_LABEL)?.n ?? 0;
       const load = () => { void this.ul.loadGenplan(bboxAround(this.store.doc.origin, this.store.doc.context.radius), tr('Shahar bosh rejasi')).then(() => this.renderPanel()); this.renderPanel(); };
+      const away = !!gm && !gpCovers(gm, bboxAround(doc.origin, doc.context.radius));
       body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Shahar bosh rejasi va qizil chiziqlar'))));
       if (gm) body.append(h('div', { class: 'group' }, h('div', { class: 'li', id: 'gpSt' },
         h('span', { class: 'k' }, h('b', {}, tf('${n} zona', { n: fmt(gm.count) })), st ? ` · ${tf('qizil chiziq koridori: ${n}', { n: fmt(st) })}` : '',
           h('span', { class: 'sub', 'data-notr': '' }, `${GENPLAN_SITE}, ${new Date(gm.added).toLocaleDateString('ru-RU')}`)))),
-        st ? '' : h('span', { class: 't-small', id: 'gpNoStreet' }, tr('Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.')),
+        away ? h('div', { class: 'note warn', id: 'gpAway' }, tr('Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.'))
+          : st ? '' : h('span', { class: 't-small', id: 'gpNoStreet' }, tr('Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.')),
         h('div', { class: 'row' },
-          h('button', { class: 'btn btn-sm', id: 'gpRefresh', disabled: GP.busy, onclick: load }, tr(GP.busy ? 'Shahar bosh rejasi yuklanmoqda…' : 'Yangilash')),
+          h('button', { class: away ? 'btn btn-sm btn-primary' : 'btn btn-sm', id: 'gpRefresh', disabled: GP.busy, onclick: load }, tr(GP.busy ? 'Shahar bosh rejasi yuklanmoqda…' : away ? 'Shu joy uchun yuklash' : 'Yangilash')),
           h('button', { class: 'btn btn-sm btn-ghost', id: 'gpManage', onclick: () => { const b2 = this.root.querySelector<HTMLElement>('#layPop'); if (this.pop?.dataset.for !== 'layPop') b2?.click(); } }, tr('Qatlamlarni boshqarish'))));
       else body.append(h('button', { class: 'btn btn-block', id: 'gpLoad', disabled: GP.busy, onclick: load }, tr(GP.busy ? 'Shahar bosh rejasi yuklanmoqda…' : 'Shahar bosh rejasini yuklash')),
         h('span', { class: 't-small' }, tr('Davlat shaharsozlik kadastri geoportalidan: funksional zonalar, qavat chegarasi va qizil chiziq koridorlari. Loyiha atrofi uchun yuklanadi.')));

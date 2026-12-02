@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error — turlarsiz CommonJS (maplibre bogʻliqligi)
 import vtpbf from 'vt-pbf';
 import geojsonvt from 'geojson-vt';
-import { gpInfo, gpLabel, isStreetFn, parseGenplanTile, mergeGenplan, fetchGenplan, gpAt, genplanUrl, genplanLayer, gpCat, isGenplanLayer, GENPLAN_Z, GENPLAN_SITE, GP_STREET_LABEL, GP_NONE_LABEL } from '../../src/context/genplan';
+import { gpInfo, gpLabel, isStreetFn, parseGenplanTile, mergeGenplan, fetchGenplan, gpAt, genplanUrl, genplanLayer, gpCat, isGenplanLayer, gpCovers, GENPLAN_Z, GENPLAN_SITE, GP_STREET_LABEL, GP_NONE_LABEL } from '../../src/context/genplan';
 import { frame, area } from '../../src/core/geo';
 import type { LngLat } from '../../src/core/doc';
 import type { BBox } from '../../src/context/osm';
@@ -103,5 +103,15 @@ describe('plitkalar', () => {
   it('toifa nomi: koʻcha → funksiya → strategiya → «koʻrsatilmagan»', () => {
     expect(gpCat({ fn: 'Qizil_chiziqlar', street: true })).toBe(GP_STREET_LABEL); expect(gpCat({ fn: 'Yashil_hudud', street: false })).toBe('Yashil hudud');
     expect(gpCat({ fn: '', street: false, strategy: 'Konservatsiya' })).toBe('Konservatsiya'); expect(gpCat({ fn: '', street: false })).toBe(GP_NONE_LABEL);
+  });
+});
+
+describe('gpCovers — qatlam loyiha joyini qoplaydimi', () => {
+  const m = { bbox: [69.27, 41.30, 69.29, 41.32] as [number, number, number, number] };
+  it('markazi qatlam ichida — ha (hudud qatlamdan katta boʻlsa ham); markazi tashqarida — yoʻq', () => {
+    expect(gpCovers(m, [41.305, 69.275, 41.315, 69.285])).toBe(true);
+    expect(gpCovers(m, [41.25, 69.22, 41.37, 69.34])).toBe(true);
+    expect(gpCovers(m, [41.305, 69.287, 41.315, 69.297])).toBe(false);
+    expect(gpCovers(m, [41.35, 69.33, 41.36, 69.34])).toBe(false);
   });
 });
