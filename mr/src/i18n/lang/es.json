@@ -8128,5 +8128,21 @@
 "Manbalar va usul": "Fuentes y método",
 "Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Mapa base: edificios, calles, zonas verdes y agua — © colaboradores de OpenStreetMap (ODbL).",
 "beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — un modelo o datos abiertos incompletos: el resultado es aproximado, verifícalo in situ.",
-"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM y otros MDE abiertos, ~30 m; puede incluir la altura de los edificios (MDS). La pendiente se calcula a partir de este relieve."
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM y otros MDE abiertos, ~30 m; puede incluir la altura de los edificios (MDS). La pendiente se calcula a partir de este relieve.",
+"Yer massalarining nolli balansi": "Balance cero del movimiento de tierras",
+"Hudud sathi nishabi": "Pendiente de la superficie del terreno",
+"Koʻchalar boʻylama qiyaligi (suv oqishi)": "Pendiente longitudinal de las calles (drenaje)",
+"Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash» → «Hisoblash».": "Nivelación sin calcular: paso 10 «Preparación del terreno» → «Calcular».",
+"Relyef yuklanmagan — 1-qadamda atrofni yuklang, keyin 10-qadamda hisoblang.": "Relieve no cargado: carga el entorno en el paso 1 y calcula en el paso 10.",
+"Loyiha hisobdan keyin oʻzgargan — 10-qadamda qayta hisoblang.": "El proyecto cambió tras el cálculo: recalcula en el paso 10.",
+"Qazish ${a} m³, toʻkish ${b} m³.": "Desmonte ${a} m³, terraplén ${b} m³.",
+"Qazish ${a} m³, toʻkish ${b} m³ (zichlanish ×${k}).": "Desmonte ${a} m³, terraplén ${b} m³ (compactación ×${k}).",
+"Nolli balans — farq 5 % gacha (amaliyot; band matnida son yoʻq).": "Balance cero: diferencia de hasta el 5 % (práctica; el artículo no da cifra).",
+"Balans 10-qadamda oʻchirilgan.": "El balance está desactivado en el paso 10.",
+"55-jadval qiymatlari foiz deb olingan (sozlama).": "Los valores de la tabla 55 se leen en porcentaje (ajuste).",
+"55-jadval qiymatlari promille deb olingan (matnda «foiz» — TALQIN, 10-qadamda almashtiriladi).": "Los valores de la tabla 55 se leen en por mil (el texto dice «por ciento»: INTERPRETACIÓN; se cambia en el paso 10).",
+"Tuproq va yogʻin — 10-qadam sozlamasi (andoza: geologik izlanish bilan aniqlanadi, 590-band).": "Suelo y precipitación: ajustes del paso 10 (plantilla: a fijar mediante estudio geotécnico, art. 590).",
+"Tekis joyda lotokda arrasimon profil va yomgʻir qabul qilgichlar kerak.": "En terreno llano la cuneta necesita perfil en diente de sierra e imbornales.",
+"Eng katta qiyalik toifa boʻyicha hisobda taʼminlangan.": "La pendiente máxima por categoría se garantiza en el cálculo.",
+"Barcha boʻlaklarda qiyalik 4 ‰ dan kam emas.": "Todos los tramos tienen una pendiente de al menos 4 ‰."
 }

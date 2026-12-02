@@ -8128,5 +8128,21 @@
 "Manbalar va usul": "Fontes e método",
 "Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Mapa base: edifícios, ruas, áreas verdes e água — © colaboradores do OpenStreetMap (ODbL).",
 "beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — um modelo ou dados abertos incompletos: o resultado é aproximado, verifique no local.",
-"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM e outros MDE abertos, ~30 m; a altura dos edifícios pode estar incluída (MDS). A declividade é calculada a partir deste relevo."
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM e outros MDE abertos, ~30 m; a altura dos edifícios pode estar incluída (MDS). A declividade é calculada a partir deste relevo.",
+"Yer massalarining nolli balansi": "Balanço zero de terraplenagem",
+"Hudud sathi nishabi": "Declividade da superfície do terreno",
+"Koʻchalar boʻylama qiyaligi (suv oqishi)": "Declividade longitudinal das ruas (drenagem)",
+"Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash» → «Hisoblash».": "Terraplenagem não calculada — etapa 10 “Preparação do terreno” → “Calcular”.",
+"Relyef yuklanmagan — 1-qadamda atrofni yuklang, keyin 10-qadamda hisoblang.": "Relevo não carregado — carregue o entorno na etapa 1 e calcule na etapa 10.",
+"Loyiha hisobdan keyin oʻzgargan — 10-qadamda qayta hisoblang.": "O projeto mudou após o cálculo — recalcule na etapa 10.",
+"Qazish ${a} m³, toʻkish ${b} m³.": "Corte ${a} m³, aterro ${b} m³.",
+"Qazish ${a} m³, toʻkish ${b} m³ (zichlanish ×${k}).": "Corte ${a} m³, aterro ${b} m³ (compactação ×${k}).",
+"Nolli balans — farq 5 % gacha (amaliyot; band matnida son yoʻq).": "Balanço zero — diferença de até 5 % (prática; o item não dá número).",
+"Balans 10-qadamda oʻchirilgan.": "O balanço está desligado na etapa 10.",
+"55-jadval qiymatlari foiz deb olingan (sozlama).": "Os valores da tabela 55 são lidos em porcentagem (configuração).",
+"55-jadval qiymatlari promille deb olingan (matnda «foiz» — TALQIN, 10-qadamda almashtiriladi).": "Os valores da tabela 55 são lidos em por mil (o texto diz “por cento” — INTERPRETAÇÃO; troca na etapa 10).",
+"Tuproq va yogʻin — 10-qadam sozlamasi (andoza: geologik izlanish bilan aniqlanadi, 590-band).": "Solo e precipitação — configuração da etapa 10 (modelo: a definir por sondagem geotécnica, item 590).",
+"Tekis joyda lotokda arrasimon profil va yomgʻir qabul qilgichlar kerak.": "Em terreno plano a sarjeta precisa de perfil em dente de serra e bocas de lobo.",
+"Eng katta qiyalik toifa boʻyicha hisobda taʼminlangan.": "A declividade máxima por categoria é garantida no cálculo.",
+"Barcha boʻlaklarda qiyalik 4 ‰ dan kam emas.": "Todos os trechos têm declividade de pelo menos 4 ‰."
 }

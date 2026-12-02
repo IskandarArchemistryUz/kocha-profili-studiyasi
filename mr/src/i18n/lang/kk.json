@@ -8128,5 +8128,21 @@
 "Manbalar va usul": "Дереккөздер және әдіс",
 "Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Негізгі карта: ғимараттар, көшелер, жасыл аймақтар және су — © OpenStreetMap қатысушылары (ODbL).",
 "beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — модель немесе толық емес ашық дерек: нәтиже шамамен, орнында тексеріңіз.",
-"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM және басқа ашық ЖСМ, ~30 м; ғимарат биіктігі де кіруі мүмкін (DSM). Еңіс — осы бедерден."
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM және басқа ашық ЖСМ, ~30 м; ғимарат биіктігі де кіруі мүмкін (DSM). Еңіс — осы бедерден.",
+"Yer massalarining nolli balansi": "Жер массаларының нөлдік балансы",
+"Hudud sathi nishabi": "Аумақ бетінің еңісі",
+"Koʻchalar boʻylama qiyaligi (suv oqishi)": "Көшелердің бойлық еңісі (су ағызу)",
+"Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash» → «Hisoblash».": "Тік жоспарлау есептелмеген — 10-қадам «Инженерлік дайындық» → «Есептеу».",
+"Relyef yuklanmagan — 1-qadamda atrofni yuklang, keyin 10-qadamda hisoblang.": "Бедер жүктелмеген — 1-қадамда айналаны жүктеп, 10-қадамда есептеңіз.",
+"Loyiha hisobdan keyin oʻzgargan — 10-qadamda qayta hisoblang.": "Жоба есептен кейін өзгерді — 10-қадамда қайта есептеңіз.",
+"Qazish ${a} m³, toʻkish ${b} m³.": "Ойма ${a} м³, үйме ${b} м³.",
+"Qazish ${a} m³, toʻkish ${b} m³ (zichlanish ×${k}).": "Ойма ${a} м³, үйме ${b} м³ (тығыздалу ×${k}).",
+"Nolli balans — farq 5 % gacha (amaliyot; band matnida son yoʻq).": "Нөлдік баланс — айырма 5 %-ке дейін (тәжірибе; тармақ мәтінінде сан жоқ).",
+"Balans 10-qadamda oʻchirilgan.": "Баланс 10-қадамда өшірілген.",
+"55-jadval qiymatlari foiz deb olingan (sozlama).": "55-кесте мәндері пайыз ретінде алынған (баптау).",
+"55-jadval qiymatlari promille deb olingan (matnda «foiz» — TALQIN, 10-qadamda almashtiriladi).": "55-кесте мәндері промилле ретінде алынған (мәтінде «пайыз» — ТҮСІНДІРМЕ, 10-қадамда ауыстырылады).",
+"Tuproq va yogʻin — 10-qadam sozlamasi (andoza: geologik izlanish bilan aniqlanadi, 590-band).": "Топырақ пен жауын-шашын — 10-қадам баптауы (үлгі: геологиялық ізденіспен нақтыланады, 590-т.).",
+"Tekis joyda lotokda arrasimon profil va yomgʻir qabul qilgichlar kerak.": "Тегіс жерде науада ара тісті профиль мен жаңбыр қабылдағыштар қажет.",
+"Eng katta qiyalik toifa boʻyicha hisobda taʼminlangan.": "Санат бойынша ең үлкен еңіс есепте қамтамасыз етілген.",
+"Barcha boʻlaklarda qiyalik 4 ‰ dan kam emas.": "Барлық бөліктерде еңіс 4 ‰-ден кем емес."
 }

@@ -8128,5 +8128,21 @@
 "Manbalar va usul": "Джерела й метод",
 "Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Підкладка: будівлі, вулиці, зелені зони та вода — © учасники OpenStreetMap (ODbL).",
 "beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — модель або неповні відкриті дані: результат приблизний, перевірте на місці.",
-"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM та інші відкриті ЦМР, ~30 м; висота будівель може входити (ЦМП). Ухил — з цього рельєфу."
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM та інші відкриті ЦМР, ~30 м; висота будівель може входити (ЦМП). Ухил — з цього рельєфу.",
+"Yer massalarining nolli balansi": "Нульовий баланс земляних мас",
+"Hudud sathi nishabi": "Ухил поверхні території",
+"Koʻchalar boʻylama qiyaligi (suv oqishi)": "Поздовжній ухил вулиць (водовідведення)",
+"Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash» → «Hisoblash».": "Вертикальне планування не розраховано — крок 10 «Інженерна підготовка» → «Розрахувати».",
+"Relyef yuklanmagan — 1-qadamda atrofni yuklang, keyin 10-qadamda hisoblang.": "Рельєф не завантажено — завантажте оточення на кроці 1, потім розрахуйте на кроці 10.",
+"Loyiha hisobdan keyin oʻzgargan — 10-qadamda qayta hisoblang.": "Проєкт змінився після розрахунку — перерахуйте на кроці 10.",
+"Qazish ${a} m³, toʻkish ${b} m³.": "Виїмка ${a} м³, насип ${b} м³.",
+"Qazish ${a} m³, toʻkish ${b} m³ (zichlanish ×${k}).": "Виїмка ${a} м³, насип ${b} м³ (ущільнення ×${k}).",
+"Nolli balans — farq 5 % gacha (amaliyot; band matnida son yoʻq).": "Нульовий баланс — різниця до 5 % (практика; у тексті пункту числа немає).",
+"Balans 10-qadamda oʻchirilgan.": "Баланс вимкнено на кроці 10.",
+"55-jadval qiymatlari foiz deb olingan (sozlama).": "Значення табл. 55 прийнято у відсотках (налаштування).",
+"55-jadval qiymatlari promille deb olingan (matnda «foiz» — TALQIN, 10-qadamda almashtiriladi).": "Значення табл. 55 прийнято в проміле (у тексті «відсоток» — ТЛУМАЧЕННЯ, перемикається на кроці 10).",
+"Tuproq va yogʻin — 10-qadam sozlamasi (andoza: geologik izlanish bilan aniqlanadi, 590-band).": "Ґрунт і опади — налаштування кроку 10 (шаблон: уточнюється геологічними вишукуваннями, п. 590).",
+"Tekis joyda lotokda arrasimon profil va yomgʻir qabul qilgichlar kerak.": "На рівних ділянках потрібні пилкоподібний профіль лотка і дощоприймачі.",
+"Eng katta qiyalik toifa boʻyicha hisobda taʼminlangan.": "Найбільший ухил за категорією забезпечено розрахунком.",
+"Barcha boʻlaklarda qiyalik 4 ‰ dan kam emas.": "На всіх ділянках ухил не менше 4 ‰."
 }

@@ -8128,5 +8128,21 @@
 "Manbalar va usul": "Mənbələr və metod",
 "Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Əsas xəritə: binalar, küçələr, yaşıl sahələr və su — © OpenStreetMap iştirakçıları (ODbL).",
 "beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — model və ya natamam açıq məlumat: nəticə təxminidir, yerində yoxlayın.",
-"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM və digər açıq DEM, ~30 m; binaların hündürlüyü də daxil ola bilər (DSM). Meyllik bu relyefdən hesablanır."
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM və digər açıq DEM, ~30 m; binaların hündürlüyü də daxil ola bilər (DSM). Meyllik bu relyefdən hesablanır.",
+"Yer massalarining nolli balansi": "Torpaq kütlələrinin sıfır balansı",
+"Hudud sathi nishabi": "Ərazi səthinin mailliyi",
+"Koʻchalar boʻylama qiyaligi (suv oqishi)": "Küçələrin uzununa mailliyi (suyun axması)",
+"Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash» → «Hisoblash».": "Şaquli planlaşdırma hesablanmayıb — 10-cu addım «Mühəndis hazırlığı» → «Hesabla».",
+"Relyef yuklanmagan — 1-qadamda atrofni yuklang, keyin 10-qadamda hisoblang.": "Relyef yüklənməyib — 1-ci addımda ətrafı yükləyin, sonra 10-cu addımda hesablayın.",
+"Loyiha hisobdan keyin oʻzgargan — 10-qadamda qayta hisoblang.": "Layihə hesabdan sonra dəyişib — 10-cu addımda yenidən hesablayın.",
+"Qazish ${a} m³, toʻkish ${b} m³.": "Qazma ${a} m³, tökmə ${b} m³.",
+"Qazish ${a} m³, toʻkish ${b} m³ (zichlanish ×${k}).": "Qazma ${a} m³, tökmə ${b} m³ (sıxlaşma ×${k}).",
+"Nolli balans — farq 5 % gacha (amaliyot; band matnida son yoʻq).": "Sıfır balans — fərq 5 %-ə qədər (təcrübə; bənd mətnində rəqəm yoxdur).",
+"Balans 10-qadamda oʻchirilgan.": "Balans 10-cu addımda söndürülüb.",
+"55-jadval qiymatlari foiz deb olingan (sozlama).": "Cədvəl 55-in qiymətləri faiz kimi götürülüb (sazlama).",
+"55-jadval qiymatlari promille deb olingan (matnda «foiz» — TALQIN, 10-qadamda almashtiriladi).": "Cədvəl 55-in qiymətləri promille kimi götürülüb (mətndə «faiz» — ŞƏRH, 10-cu addımda dəyişdirilir).",
+"Tuproq va yogʻin — 10-qadam sozlamasi (andoza: geologik izlanish bilan aniqlanadi, 590-band).": "Qrunt və yağıntı — 10-cu addım sazlaması (şablon: geoloji axtarışla dəqiqləşdirilir, b. 590).",
+"Tekis joyda lotokda arrasimon profil va yomgʻir qabul qilgichlar kerak.": "Düz yerdə novda mişarvari profil və yağış suyu qəbulediciləri lazımdır.",
+"Eng katta qiyalik toifa boʻyicha hisobda taʼminlangan.": "Kateqoriya üzrə ən böyük maillik hesabda təmin olunub.",
+"Barcha boʻlaklarda qiyalik 4 ‰ dan kam emas.": "Bütün hissələrdə maillik 4 ‰-dən az deyil."
 }
