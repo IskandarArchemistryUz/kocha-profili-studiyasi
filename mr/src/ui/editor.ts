@@ -5981,24 +5981,25 @@ export class Editor {
         const lim = r.limit ? `${r.limit}${r.unit && !slash(r.unit) ? ' ' + tr(r.unit) : ''}` : ''   /* 22.11: birlik ham tarjima («ta» → pcs) */, dl = r.delta ? `${r.delta > 0 ? '+' : ''}${fmt(r.delta)} %` : '';
         const isOff = lvl(r.id) === 'ochiq', anOn = on.includes(r.id);
         return h('div', { class: 'rrow', 'data-rule': r.id },
-          h('button', { class: 'li', 'aria-expanded': r.note ? open : null, onclick: () => { if (!r.note) return; this.regOpen = open ? null : r.id; this.renderKpi(); } },
-            h('span', { class: 'k' }, h('span', {}, tr(r.title), r.where && r.status !== 'pass' ? h('span', { class: 'wherechip', 'data-where': r.id, role: 'button', tabindex: 0, onclick: (e: Event) => { e.stopPropagation(); this.regOpen = r.id; this.showIssue(r, true); this.renderKpi(); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.regOpen = r.id; this.showIssue(r, true); this.renderKpi(); } }, title: tr('Bosing — sahnada koʻrsatiladi') }, tr('sahnada')) : ''), h('span', { class: 'sub mono' }, `${tr(`${r.source.doc} · ${r.source.clause}`)}${r.source.verified ? '' : ` (${tr('tekshirilsin')})`}`)),
+          h('button', { class: 'li', 'aria-expanded': open, onclick: () => { this.regOpen = open ? null : r.id; this.renderKpi(); } },
+            h('span', { class: 'k' }, h('span', {}, tr(r.title), r.where && r.status !== 'pass' ? h('span', { class: 'wherechip', 'data-where': r.id, role: 'button', tabindex: 0, onclick: (e: Event) => { e.stopPropagation(); this.regOpen = r.id; this.showIssue(r, true); this.renderKpi(); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.regOpen = r.id; this.showIssue(r, true); this.renderKpi(); } }, title: tr('Bosing — sahnada koʻrsatiladi') }, tr('sahnada')) : '')),
             h('span', { class: 'rval' },
               (() => { const L = lvl(r.id); /* 02.12 (egasi): UZ toʻplamida «Majburiy» har qatorda takrorlanmaydi — legendada bor */ return L && !(L === 'majburiy' && set === 'UZ') ? h('span', { class: `lvl ${LV[L][1]}`, 'data-lvl': L }, tr(LV[L][0])) : ''; })(),
               h('span', { class: `chip ${CLS[r.status]}`, 'data-s': r.status, title: st, 'aria-label': st }, h('i'), r.value != null ? h('span', { class: 'num' }, `${fmt(r.value, r.digits ?? 0)}${slash(r.unit) || (r.value === 0 && r.status === 'fail' && r.unit) ? ' ' + tr(r.unit!) : ''}`) : st),
               // 01.11 (egasi: «0 qiymatlar qizil — xatomi?»): talab bor, loyihada esa umuman yoʻq (maktab, MTM, avtoturargoh, bogʻ) — shuni aniq yozamiz
-              r.value === 0 && r.status === 'fail' ? h('span', { class: 't-small', 'data-nol': '' }, tr('loyihada yoʻq')) : '',
-              // 13.11: agent «Maslahatchi» — buzilish/koʻrib chiqish qatorida «Nega?» (span: qator tugmasi ichida)
-              this.agentOn && (r.status === 'fail' || r.status === 'review') ? h('span', { class: 'ag-why', 'data-why': r.id, role: 'button', tabindex: 0, title: tr('Maslahatchidan soʻrash'), onclick: (e: Event) => { e.stopPropagation(); this.agentAsk(r); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.agentAsk(r); } } }, tr('Nega?')) : '',
-              lim ? h('span', { class: 't-small' }, tr(lim)) : '', dl ? h('span', { class: 't-small' }, dl) : '')),
+              // 02.12 audit: yopiq qatorda — qiymat va talab bir qatorda; band, farq va «Nega?» qator ochilganda
+              lim || (r.value === 0 && r.status === 'fail') ? h('span', { class: 't-small' }, r.value === 0 && r.status === 'fail' ? h('span', { 'data-nol': '', class: 'nw' }, tr('loyihada yoʻq')) : '', r.value === 0 && r.status === 'fail' && lim ? ' · ' : '', lim ? h('span', { class: 'nw' }, tr(lim)) : '') : '')),
           isOff ? h('div', { class: 'row an-row' }, sw({ id: `an-${r.id}`, label: `${tr('Tahlil sifatida yoqish')} — ${tr(r.title)}`, on: anOn, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { normOn: v ? [...on, r.id] : on.filter(x => x !== r.id) } })) }), h('span', { class: 't-small' }, tr('Tahlil sifatida yoqish'))) : '',
-          r.note || (r.where && r.status !== 'pass') ? h('div', { class: 'rnote', hidden: !open }, r.note ? tr(r.note) : '',
+          h('div', { class: 'rnote', hidden: !open },
+            h('div', { class: 'row rsrc', style: 'gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px' }, h('span', { class: 'sub mono', style: 'flex:1;min-width:0' }, `${tr(`${r.source.doc} · ${r.source.clause}`)}${r.source.verified ? '' : ` (${tr('tekshirilsin')})`}`), dl ? h('span', { class: 't-small', 'data-dl': '' }, dl) : '',
+              this.agentOn && (r.status === 'fail' || r.status === 'review') ? h('span', { class: 'ag-why', 'data-why': r.id, role: 'button', tabindex: 0, title: tr('Maslahatchidan soʻrash'), onclick: (e: Event) => { e.stopPropagation(); this.agentAsk(r); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.agentAsk(r); } } }, tr('Nega?')) : ''),
+            r.note ? h('div', {}, tr(r.note)) : '',
             r.fix ? h('div', { class: 'col fixbox', style: 'margin-top:8px;gap:6px' }, h('span', { class: 't-small' }, tr(r.fix.hint)), h('button', { class: 'btn btn-sm btn-primary', id: `fix-${r.id}`, style: 'align-self:flex-start', onclick: (e: Event) => { e.stopPropagation(); this.applyFix(r.fix!.id); } }, tr(r.fix.label))) : '',
             this.issueId === r.id ? h('div', { class: 'row', style: 'margin-top:6px;gap:6px' },
               h('button', { class: 'btn btn-sm', id: 'issueFrame', onclick: () => r.where && this.scene.setIssues(this.store.doc, r.where) }, tr('Yana koʻrsatish')),
-              h('button', { class: 'btn btn-sm btn-ghost', id: 'issueClear', onclick: () => { this.showIssue(r, false); this.renderKpi(); } }, tr('Belgilarni olib tashlash'))) : '') : '');
+              h('button', { class: 'btn btn-sm btn-ghost', id: 'issueClear', onclick: () => { this.showIssue(r, false); this.renderKpi(); } }, tr('Belgilarni olib tashlash'))) : ''));
       })),
-      h('span', { class: 't-small' }, tr('Har qatorda «Izoh» ochiladi. Shartli qatorlar tegishli hisobdan keyin chiqadi.')));
+      h('span', { class: 't-small' }, tr('Qatorni bosing — meʼyor bandi va izoh ochiladi. Shartli qatorlar tegishli hisobdan keyin chiqadi.')));
   }
 
   /* ---------- sahna bilan muloqot ---------- */
