@@ -12,7 +12,7 @@
  * Narxga taʼsir qiluvchi uch omil (egasi soʻragan) — har biri alohida band, koeffitsiyent emas:
  *  1) konstruksiya turi — `settings.construct` (QMQ 2.01.03-19, 3.1-jadval tizimlari) → toʻrtta «bino_*» bandi;
  *  2) yer osti qismi — yer osti avtoturargoh maydoni (garaj halqasi × sathlar) → «yerosti_turargoh»;
- *  3) svay poydevor — yoqilsa bino izi maydoni → «poydevor_svay».
+ *  3) svay poydevor — yoqilsa sotiladigan maydon (yalpi × netto ulushi) → «poydevor_svay».
  * Uchala omil uchun Oʻzbekiston boʻyicha ochiq narx topilmadi (yer osti, svay) yoki farq koʻrsatilmagan (temirbeton tizimlari) —
  * quruvchi maʼlumoti kelganda faqat narx kitobi toʻldiriladi, kod oʻzgarmaydi. Manbalar: loyiha hujjati `claude/smeta-holat.md`.
  */
@@ -32,11 +32,11 @@ export interface PriceItem { k: string; sec: SecId; n: string; u: string; lo: nu
 /** Markaziy bankning rasmiy kursi — sukut; foydalanuvchi oʻzgartiradi */
 export const RATE0 = { v: 12021.82, at: '2026-12-02', src: 'Markaziy bank rasmiy kursi' };
 
-const RC_SRC = 'Past: «sof tannarx» boʻsagʻasi, beton uy — 4,6 mln soʻm/m² (upl.uz, taklif, 12.2025). Yuqori: Toshkentda material tannarxi 500–700 $/m² (gazetabirja.uz, sanasiz) × 12 021,82 soʻm. Temirbeton tizimlari orasidagi farq manbalarda koʻrsatilmagan';
-const RC = (k: ConstructSys, n: string): PriceItem => ({ k: `bino_${k}`, sec: 'bino', n, u: 'm² sotiladigan maydon', lo: 4_600_000, hi: 8_400_000, src: RC_SRC, ref: 'upl.uz · gazetabirja.uz', at: '2026-12', t: 'P' });
+const RC_SRC = 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): komfort sinf, white-box, QQS bilan — 8,0–9,2 mln soʻm / m² sotiladigan maydon; biznes sinf va qimmat fasad — 12,5 mln gacha';
+const RC = (k: ConstructSys, n: string): PriceItem => ({ k: `bino_${k}`, sec: 'bino', n, u: 'm² sotiladigan maydon', lo: 8_000_000, hi: 9_200_000, src: RC_SRC, ref: 'archemistry lab', at: '2026-12', t: 'M' });
 const ASPHALT = { lo: 130_000, hi: 450_000, src: 'Past: asos tayyorlash bilan 5 sm asfalt — 130 ming soʻm/m² dan (asfalt.uz). Yuqori: yoʻl asfaltlash — 450 ming soʻm/m² dan (prom.uz eʼloni, 11.2025)', ref: 'asfalt.uz · prom.uz', at: '2025-11', t: 'P' as const };
 
-/** Boshlangʻich narx kitobi — ochiq manbalar, 02.12.2026 qidiruvi. Quruvchi maʼlumoti bilan almashtiriladi */
+/** Boshlangʻich narx kitobi — ochiq manbalar (02.12.2026 qidiruvi) va Archemistry Lab narx bazasi (02.12: quruvchi smetalari tahlili; manbalar koʻrsatilmaydi) */
 export const PRICE0: PriceItem[] = [
   RC('monolit', 'Turar joy binosi — monolit temirbeton devorlar yoki yirik panel'),
   RC('karkas', 'Turar joy binosi — monolit karkas'),
@@ -46,8 +46,8 @@ export const PRICE0: PriceItem[] = [
   { k: 'maktab', sec: 'bino', n: 'Maktab', u: 'oʻrin', lo: 42_800_000, hi: 56_100_000, mid: 54_300_000, src: 'Toshkent dasturi: yangi maktab 1 855 oʻrin — 100,7 mlrd soʻm; qoʻshimcha korpuslar 945 oʻrin — 40,4 mlrd va 1 505 oʻrin — 84,5 mlrd soʻm (anhor.uz)', ref: 'anhor.uz', at: '2026-09', t: 'M' },
   { k: 'mtm', sec: 'bino', n: 'Maktabgacha taʼlim tashkiloti (alohida bino)', u: 'oʻrin', lo: 30_800_000, hi: 30_800_000, src: 'Bitta misol: Buxoro, 120 oʻrin — 3,7 mlrd soʻm (uza.uz)', ref: 'uza.uz', at: '2025-07', t: 'P' },
   { k: 'poliklinika', sec: 'bino', n: 'Poliklinika', u: 'qatnov/smena', lo: 68_600_000, hi: 68_600_000, src: 'Bitta misol: Buxoro, 9-son oilaviy poliklinika, 350 qatnov — 24 mlrd soʻmdan ortiq (buxoroisharif.uz)', ref: 'buxoroisharif.uz', at: '2026-09', t: 'P' },
-  { k: 'yerosti_turargoh', sec: 'yerosti', n: 'Yer osti avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Tannarx topilmadi. Sotuv narxi (tannarx emas): Toshkentda 1 joy 8 000–20 000 $ (urbo.uz, 2025)', at: '', t: 'P' },
-  { k: 'poydevor_svay', sec: 'yerosti', n: 'Svay poydevor (qoʻshimcha)', u: 'm² bino izi', lo: null, hi: null, src: 'Oʻzbekiston boʻyicha narx topilmadi. Qoʻshni bozorlar: Qozogʻiston — 29 174 tengedan / p.m (megafundament.kz), Rossiya — 1 500–7 500 rubl / p.m (stroyka-ms.ru, 2026)', at: '', t: 'P' },
+  { k: 'yerosti_turargoh', sec: 'yerosti', n: 'Yer osti avtoturargoh', u: 'm²', lo: 3_790_000, hi: 4_910_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): 1 joyga ≈ 33 m² → 1 joy ≈ 126–164 mln soʻm', ref: 'archemistry lab', at: '2026-12', t: 'M' },
+  { k: 'poydevor_svay', sec: 'yerosti', n: 'Svay poydevor (qoʻshimcha)', u: 'm² sotiladigan maydon', lo: 320_000, hi: 400_000, src: 'Archemistry Lab narx bazasi (2025–2026): koʻp qavatli monolit uy', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'turargoh_stilobat', sec: 'kocha', n: 'Stilobat ichidagi avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
   { k: 'turargoh_kop', sec: 'kocha', n: 'Koʻp qavatli avtoturargoh', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
   { k: 'turargoh_ochiq', sec: 'kocha', n: 'Ochiq avtoturargoh — asfalt', u: 'm²', ...ASPHALT },
@@ -57,9 +57,9 @@ export const PRICE0: PriceItem[] = [
   { k: 'maysa', sec: 'obod', n: 'Koʻkalamzorlashtirish — maysa (yoʻlak, jihoz va daraxtlarsiz)', u: 'm²', lo: 40_000, hi: 45_000, src: 'Rulonli maysa 40–45 ming soʻm/m² (prom.uz eʼloni)', ref: 'prom.uz', at: '2026', t: 'P' },
   { k: 'maydoncha', sec: 'obod', n: 'Bolalar va sport maydonchalari — rezina qoplama', u: 'm²', lo: 190_000, hi: 310_000, src: 'Rezina plita 190–310 ming soʻm/m² (stroyka.uz eʼloni); faqat qoplama materiali', ref: 'stroyka.uz', at: '2026', t: 'P' },
   { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati (ekish bilan)', u: 'dona', lo: null, hi: null, src: 'Eʼlon narxi topilmadi — pitomnikdan soʻraladi', at: '', t: 'P' },
-  { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: null, hi: null, src: 'Oʻzbekiston boʻyicha 1 m³ narxi topilmadi. Qozogʻiston: 1 500 tengedan / m³ (ekskavator.kz)', at: '', t: 'P' },
-  { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
-  { k: 'tarmoq', sec: 'tarmoq', n: 'Muhandislik tarmoqlari (kvartal ichida)', u: 'm² yalpi maydon', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
+  { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: 150_000, hi: 150_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): qazish, yuklash va tashib ketish', ref: 'archemistry lab', at: '2026-12', t: 'M' },
+  { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
+  { k: 'tarmoq', sec: 'tarmoq', n: 'Tashqi muhandislik tarmoqlari (uchastka ichida)', u: 'm² sotiladigan maydon', lo: 240_000, hi: 240_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026); shahar tarmoqlariga ulanish toʻlovi kirmaydi', ref: 'archemistry lab', at: '2026-12', t: 'M' },
 ];
 
 /** Bozor koʻrsatkichlari — material narxlari (smetaga kirmaydi; varaqda maʼlumot uchun va keyin indeksatsiya uchun) */
@@ -78,8 +78,8 @@ export const PCT0: PctItem[] = [
   { k: 'loyiha', n: 'Loyiha-qidiruv ishlari', pct: null, on: true, src: 'Vazirlar Mahkamasining 21.10.2026 y. 584-son qarori (24.01.2027 dan): qurilish qiymati va murakkablik toifasidan; foizlar jadvali topilmadi' },
   { k: 'ekspertiza', n: 'Ekspertiza', pct: null, on: true, src: 'Foiz topilmadi' },
   { k: 'nazorat', n: 'Texnik va mualliflik nazorati', pct: null, on: true, src: 'Mualliflik nazorati — loyiha ishlari qiymatining 10 % (584-son qaror); texnik nazorat foizi topilmadi' },
-  { k: 'kutilmagan', n: 'Kutilmagan xarajatlar', pct: null, on: true, src: 'Foiz topilmadi' },
-  { k: 'qqs', n: 'QQS', pct: 12, on: false, src: 'QQS stavkasi 12 % (2026-yil soliq siyosati). Manba narxlarida QQS bor-yoʻqligi koʻrsatilmagan — sukutda qoʻshilmaydi' },
+  { k: 'kutilmagan', n: 'Kutilmagan xarajatlar', pct: 7, on: false, src: 'Archemistry Lab narx bazasi: 7 %. Bino narxlarida allaqachon bor — sukutda qoʻshilmaydi' },
+  { k: 'qqs', n: 'QQS', pct: 12, on: false, src: 'QQS stavkasi 12 % (2026-yil soliq siyosati). Lab bazasidagi narxlarda QQS bor; eʼlon narxlarida koʻrsatilmagan — sukutda qoʻshilmaydi' },
 ];
 
 /** Loyihada saqlanadigan sozlama (2-bosqichda `settings.cost`): kurs, hudud koeffitsiyenti, svay, qoʻlda kiritilgan narx va foizlar */
@@ -130,7 +130,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
     else add('turargoh_ochiq', a);
   }
   add('turargoh_ochiq', Math.max(0, (D.zoneArea?.avtoturargoh ?? 0) - mlFoot));
-  if (o.piles) add('poydevor_svay', D.footprint);
+  if (o.piles) add('poydevor_svay', D.gfa * s.netToGross);   // 02.12: Lab bazasidagi narx 1 m² sotiladigan maydonga
   const bands = new Map<string, number>(); let raw = 0;
   for (const st of doc.streets) {
     const L = lineLen(ringLocal(fr, st.axis));
@@ -142,7 +142,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   add('maydoncha', D.playGot ?? 0);
   add('daraxt', D.yardTrees ?? 0);
   add('yer_qazish', o.cut ?? 0); add('yer_tokish', o.fill ?? 0);
-  add('tarmoq', D.gfa);
+  add('tarmoq', D.gfa * s.netToGross);
   const order = new Map(PRICE0.map((p, i) => [p.k, i]));
   return [...acc].map(([k, q]) => ({ k, q })).sort((a, b) => (order.get(a.k) ?? 99) - (order.get(b.k) ?? 99));
 }
