@@ -21,5 +21,7 @@ test('kulrang fon: kalitli Static Basemap Tiles, manba matnida TomTom', async ({
 test('kulrang fon: kalitda ruxsat yoʻq (403) — eski kalitsiz Canvas', async ({ page }) => {
   const hits = await start(page, false);
   await expect(page.locator('.attr .carto')).toContainText('HERE', { timeout: 20_000 });
-  expect(hits.stat).toBeGreaterThan(0); expect(hits.legacy).toBeGreaterThan(0);
+  // 01.12: «HERE» yozuvi plitkalar soʻralishidan oldin ham koʻrinishi mumkin (sukut matn) — soʻrovlar kelishini kutamiz, darhol sanamaymiz
+  await expect.poll(() => hits.stat, { timeout: 20_000 }).toBeGreaterThan(0);
+  await expect.poll(() => hits.legacy, { timeout: 20_000 }).toBeGreaterThan(0);
 });
