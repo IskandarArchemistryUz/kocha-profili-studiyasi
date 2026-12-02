@@ -483,3 +483,9 @@ html.top-ah:not(.top-ah-show):not(.sahna) .top-ah-tab{display:grid;place-items:c
 #sahnaBtn[aria-pressed=true]{background:var(--ink);color:var(--surface)}
 /* 02.12 (egasi: «ortiqcha vizualni yashirish»): roʻyxat qatoridagi oʻchirish × — sichqoncha bor qurilmada faqat qator ustida, fokusda yoki tanlanganda; sensorli ekranda doim koʻrinadi */
 @media (hover:hover){.li .rowdel{opacity:0;transition:opacity var(--t-fast,.12s)}.li:hover .rowdel,.li:focus-within .rowdel,.li[aria-selected=true] .rowdel{opacity:1}}
+/* 02.12: uzun roʻyxat — guruh sarlavhasi, «Yana N ta», qidiruv (ui/longlist.ts) */
+.ll-head{width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer;font-weight:600}
+.ll-head .v{color:var(--muted);font-weight:500}
+.ll-chev{width:14px;height:14px;flex:none;fill:none;stroke:var(--faint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--t-fast,.12s)}
+.ll-more{width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer;color:var(--sel);font-weight:500}
+.ll-q{margin-bottom:8px}

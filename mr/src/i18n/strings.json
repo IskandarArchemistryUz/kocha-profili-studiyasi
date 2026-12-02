@@ -1756,6 +1756,7 @@
 "Sigʻdirish": ["","Fit","Вписать"],
 "Kamida ${n} nuqta kerak": ["","At least ${n} points needed","Нужно не менее ${n} точек"],
 "Yana": ["","More","Ещё"],
+"Yana ${n} ta": ["","${n} more","Ещё ${n}"],
 "Magnit (yopishish)": ["","Magnet (snapping)","Магнит (привязка)"],
 "5 mm toʻr": ["","5 mm grid","Сетка 5 мм"],
 "Sahna rasmi olinmadi": ["","Could not capture the scene","Не удалось получить изображение сцены"],
