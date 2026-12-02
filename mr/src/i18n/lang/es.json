@@ -8212,5 +8212,19 @@
 "Ekspertiza": "Revisión técnica",
 "Texnik va mualliflik nazorati": "Dirección de obra y supervisión del proyectista",
 "Kutilmagan xarajatlar": "Imprevistos",
-"QQS": "IVA"
+"QQS": "IVA",
+"Shahar bosh rejasi": "Plan general urbano",
+"Shahar bosh rejasi va qizil chiziqlar": "Plan general urbano y líneas rojas",
+"Shahar bosh rejasini yuklash": "Cargar el plan general urbano",
+"Shahar bosh rejasi yuklanmoqda…": "Cargando el plan general urbano…",
+"Davlat shaharsozlik kadastri geoportalidan: funksional zonalar, qavat chegarasi va qizil chiziq koridorlari. Loyiha atrofi uchun yuklanadi.": "Del geoportal del Catastro Urbanístico Estatal: zonas funcionales, límite de plantas y corredores de líneas rojas. Se carga para el entorno del proyecto.",
+"${n} zona": "${n} zonas",
+"qizil chiziq koridori: ${n}": "corredores de líneas rojas: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.": "Solo como referencia: no es un extracto oficial. La línea roja exacta la fijan el proyecto de planificación detallada y el encargo arquitectónico y urbanístico.",
+"Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.": "El plan general de esta ciudad no distingue los corredores de líneas rojas.",
+"Bu joy uchun shahar bosh rejasi maʼlumoti topilmadi.": "No hay datos del plan general urbano para este lugar.",
+"Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "No se pudo cargar el plan general urbano. El geoportal no respondió: inténtelo más tarde.",
+"Qizil chiziq — koʻcha koridori": "Línea roja — corredor viario",
+"Funksiya koʻrsatilmagan": "Función no indicada",
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} teselas no se cargaron: la capa puede estar incompleta."
 }

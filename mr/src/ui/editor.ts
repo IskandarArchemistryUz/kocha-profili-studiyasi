@@ -148,7 +148,8 @@ import { uid } from '../core/doc';
 import { ContextManager } from '../context/manager';
 import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
-import { summary } from '../context/osm';
+import { summary, bboxAround } from '../context/osm';
+import { isGenplanLayer, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
 import { geocode, bboxKm, type Place } from '../context/geocode';
 import { WorldMap, zoomFor } from './worldmap';
 import { detectBlock, type Barrier } from '../context/blocks';
@@ -1757,6 +1758,25 @@ export class Editor {
     more.append(h('div', { id: 'rmSt', class: 'col' },
       rmN ? h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Olib tashlangan atrof binolari')), h('span', { class: 'v' }, `${rmN} ta`), h('button', { class: 'btn btn-sm', id: 'rmBack', onclick: () => this.restoreRemoved() }, tr('Qaytarish')))) : '',
       h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Atrofdagi binoni qanday olib tashlayman')), h('div', {}, tr('Atrofdagi binoni bosing (Shift — bir nechtasini, Shift + sudrash — ramka bilan) va Delete ni bosing — sahnadan olib tashlanadi. Oʻng tugma — menyu.')))));
+    // 02.12 (egasi: «qurilish qilayotgan odam qizil chiziq qayerdan oʻtganini bilishi kerak»): bosh reja zonalari va qizil chiziq koridorlari —
+    // Davlat shaharsozlik kadastri geoportalidan, loyiha atrofi uchun; «Mening qatlamlarim» mexanizmi orqali (rang, afsona, tanlash, varaq)
+    if (this.normSet() === 'UZ') {
+      const gm = (doc.userLayers ?? []).find(isGenplanLayer), GP = this.ul.gp, st = gm?.cats.find(c => c.v === GP_STREET_LABEL)?.n ?? 0;
+      const load = () => { void this.ul.loadGenplan(bboxAround(this.store.doc.origin, this.store.doc.context.radius), tr('Shahar bosh rejasi')).then(() => this.renderPanel()); this.renderPanel(); };
+      body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Shahar bosh rejasi va qizil chiziqlar'))));
+      if (gm) body.append(h('div', { class: 'group' }, h('div', { class: 'li', id: 'gpSt' },
+        h('span', { class: 'k' }, h('b', {}, tf('${n} zona', { n: fmt(gm.count) })), st ? ` · ${tf('qizil chiziq koridori: ${n}', { n: fmt(st) })}` : '',
+          h('span', { class: 'sub', 'data-notr': '' }, `${GENPLAN_SITE}, ${new Date(gm.added).toLocaleDateString('ru-RU')}`)))),
+        st ? '' : h('span', { class: 't-small', id: 'gpNoStreet' }, tr('Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.')),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn btn-sm', id: 'gpRefresh', disabled: GP.busy, onclick: load }, tr(GP.busy ? 'Shahar bosh rejasi yuklanmoqda…' : 'Yangilash')),
+          h('button', { class: 'btn btn-sm btn-ghost', id: 'gpManage', onclick: () => { const b2 = this.root.querySelector<HTMLElement>('#layPop'); if (this.pop?.dataset.for !== 'layPop') b2?.click(); } }, tr('Qatlamlarni boshqarish'))));
+      else body.append(h('button', { class: 'btn btn-block', id: 'gpLoad', disabled: GP.busy, onclick: load }, tr(GP.busy ? 'Shahar bosh rejasi yuklanmoqda…' : 'Shahar bosh rejasini yuklash')),
+        h('span', { class: 't-small' }, tr('Davlat shaharsozlik kadastri geoportalidan: funksional zonalar, qavat chegarasi va qizil chiziq koridorlari. Loyiha atrofi uchun yuklanadi.')));
+      if (GP.err) body.append(h('div', { class: 'note bad', id: 'gpErr' }, tr(GP.err)));
+      if (GP.failed) body.append(h('div', { class: 'note warn', id: 'gpPart' }, tf('${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.', { n: GP.failed })));
+      if (gm) body.append(h('div', { class: 'note', id: 'gpNote' }, tr('Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.')));
+    }
     body.append(more);
   }
 

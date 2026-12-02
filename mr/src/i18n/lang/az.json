@@ -8212,5 +8212,19 @@
 "Ekspertiza": "Ekspertiza",
 "Texnik va mualliflik nazorati": "Texniki və müəllif nəzarəti",
 "Kutilmagan xarajatlar": "Gözlənilməz xərclər",
-"QQS": "ƏDV"
+"QQS": "ƏDV",
+"Shahar bosh rejasi": "Şəhərin baş planı",
+"Shahar bosh rejasi va qizil chiziqlar": "Şəhərin baş planı və qırmızı xətlər",
+"Shahar bosh rejasini yuklash": "Şəhərin baş planını yüklə",
+"Shahar bosh rejasi yuklanmoqda…": "Şəhərin baş planı yüklənir…",
+"Davlat shaharsozlik kadastri geoportalidan: funksional zonalar, qavat chegarasi va qizil chiziq koridorlari. Loyiha atrofi uchun yuklanadi.": "Dövlət şəhərsalma kadastrı geoportalından: funksional zonalar, mərtəbə həddi və qırmızı xətt dəhlizləri. Layihənin ətrafı üçün yüklənir.",
+"${n} zona": "${n} zona",
+"qizil chiziq koridori: ${n}": "qırmızı xətt dəhlizi: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.": "Məlumat üçün: bu, rəsmi çıxarış deyil. Dəqiq qırmızı xətt müfəssəl planlaşdırma layihəsi və memarlıq-planlaşdırma tapşırığı ilə müəyyən edilir.",
+"Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.": "Bu şəhərin baş planında qırmızı xətt dəhlizi ayrıca göstərilməyib.",
+"Bu joy uchun shahar bosh rejasi maʼlumoti topilmadi.": "Bu yer üçün şəhərin baş planı məlumatı tapılmadı.",
+"Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "Şəhərin baş planı yüklənmədi. Geoportal cavab vermədi — sonra yenidən cəhd edin.",
+"Qizil chiziq — koʻcha koridori": "Qırmızı xətt — küçə dəhlizi",
+"Funksiya koʻrsatilmagan": "Funksiya göstərilməyib",
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} plitə yüklənmədi — qat natamam ola bilər."
 }
