@@ -36,7 +36,9 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`reyestr da
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/reyestr_daraja_parij_${w}${dark ? 'd' : 'l'}.png` });
   // Toshkent — Majburiy, «Oʻchiq» saralashi yoʻq
   await proj(page, [69.2797, 41.3111], w);
-  await expect(page.locator('.rrow[data-rule=fire-56] [data-lvl=majburiy]')).toBeVisible();
+  // 02.12 (egasi): UZ toʻplamida «Majburiy» qatorda takrorlanmaydi — legendada koʻrinadi
+  await expect(page.locator('.rrow[data-rule=fire-56] [data-lvl=majburiy]')).toHaveCount(0);
+  await expect(page.locator('#regLegend')).toContainText('Majburiy');
   await expect(page.locator('#regSeg [data-f=off]')).toHaveCount(0);
   await page.click('#regSeg [data-f=review]');
   for (const s of await page.locator('.regw .rrow [data-s]').evaluateAll(es => es.map(e => (e as HTMLElement).dataset.s))) expect(s).toBe('review');

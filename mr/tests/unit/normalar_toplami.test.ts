@@ -21,6 +21,10 @@ describe('Meʼyorlar toʻplami — tasnif', () => {
   it('daraja: UZ — majburiy; intl — B oʻchiq, A/C/D tavsiya; tasniflanmagan — null', () => {
     expect(levelOf('fire-56', 'UZ')).toBe('majburiy');
     expect(levelOf('school', 'UZ')).toBe('majburiy');
+    // 02.12: UZ da meʼyoriy hujjatga tayanmagan qoidalar — tavsiya
+    expect(levelOf('street-overlap', 'UZ')).toBe('tavsiya');
+    expect(levelOf('szz-belt', 'UZ')).toBe('tavsiya');
+    expect(levelOf('szz-manual', 'UZ')).toBe('majburiy');
     expect(levelOf('school', 'intl')).toBe('ochiq');
     expect(levelOf('fire-56', 'intl')).toBe('tavsiya');
     expect(levelOf('density-84', 'intl')).toBe('tavsiya');
