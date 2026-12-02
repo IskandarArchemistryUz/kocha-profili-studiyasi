@@ -8145,6 +8145,21 @@
 "Tuproq va yogʻin — 10-qadam sozlamasi (andoza: geologik izlanish bilan aniqlanadi, 590-band).": ["","Soil and rainfall come from step 10 settings (template: to be set by a geotechnical survey, cl. 590).","Грунт и осадки — настройки шага 10 (шаблон: уточняется геологическими изысканиями, п. 590)."],
 "Tekis joyda lotokda arrasimon profil va yomgʻir qabul qilgichlar kerak.": ["","On flat ground the gutter needs a sawtooth profile and storm inlets.","На ровных участках нужны пилообразный профиль лотка и дождеприёмники."],
 "Eng katta qiyalik toifa boʻyicha hisobda taʼminlangan.": ["","The maximum gradient for each street class is enforced in the calculation.","Наибольший уклон по категории обеспечен расчётом."],
-"Barcha boʻlaklarda qiyalik 4 ‰ dan kam emas.": ["","All segments have a gradient of at least 4 ‰.","На всех участках уклон не менее 4 ‰."]
+"Barcha boʻlaklarda qiyalik 4 ‰ dan kam emas.": ["","All segments have a gradient of at least 4 ‰.","На всех участках уклон не менее 4 ‰."],
+"Ijtimoiy ehtiyoj": ["","Social facility demand","Потребность в социальных объектах"],
+"Maktabgacha (0–5)": ["","Pre-school (0–5)","Дошкольники (0–5)"],
+"Maktab yoshi (6–17)": ["","School age (6–17)","Школьный возраст (6–17)"],
+"65 va undan katta": ["","65 and over","65 и старше"],
+"Ustun uzunligi — 1 yoshga kishi (guruhlar teng emas, 65+ — 10 yil deb); yozuv — guruhdagi jami.": ["","Bar length is people per year of age (groups are unequal; 65+ taken as 10 years); labels show the group total.","Длина столбца — человек на 1 год возраста (группы неравные, 65+ принято за 10 лет); подпись — всего в группе."],
+"Loyiha aholisi": ["","Project population","Население проекта"],
+"yosh tarkibi": ["","age structure","возрастная структура"],
+"Loyihada": ["","In project","В проекте"],
+"Farq": ["","Difference","Разница"],
+"talab": ["","demand","потребность"],
+"loyihada": ["","in project","в проекте"],
+"qatnov/smena": ["","visits/shift","посещений/смену"],
+"548-band; 5-ilova": ["","cl. 548; annex 5","п. 548; прил. 5"],
+"542-band; 5-ilova": ["","cl. 542; annex 5","п. 542; прил. 5"],
+"560-band, 45-jadval": ["","cl. 560, table 45","п. 560, табл. 45"]
 }
 }

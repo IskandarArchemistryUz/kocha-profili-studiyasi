@@ -22,5 +22,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`ijtimoiy i
   await expect(v.locator('#Aksonometrik_namunalar')).toBeAttached({ timeout: 20_000 });
   await expect(v).toContainText('Maktab');
   await expect(v.locator('#Ijtimoiy_raqamlar text')).toHaveCount(2);
+  // 02.12: yon ustunda ijtimoiy ehtiyoj — aholi, maktab, MTM, poliklinika (talab ↔ loyihada)
+  await expect(v.locator('#Ijtimoiy_ehtiyoj')).toBeAttached(); await expect(v.locator('#Ijtimoiy_ehtiyoj')).toContainText('Poliklinika, qatnov/smena');
   if (process.env.GX_SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.GX_SHOTS}/ijtimoiy_${w}${dark ? 'd' : 'l'}.png` }); }
 });

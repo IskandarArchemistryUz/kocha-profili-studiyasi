@@ -279,7 +279,7 @@ export const RULES: Rule[] = [
     source: { ...SHNQ_2_07_01, clause: '5-ilova (165–280 oʻrin / 1000 kishi); 549-band, 41-jadval (uchastka)' },
     evaluate(d, doc) {
       if (d.population <= 0) return { status: 'na', unit: 'oʻrin', note: 'Aholi yoʻq' };
-      const lo = Math.ceil(d.population * 0.165), hi = Math.ceil(d.population * 0.28);
+      const lo = Math.ceil(d.population * 0.165 - 1e-6), hi = Math.ceil(d.population * 0.28 - 1e-6);
       const sw = d.schoolCap < lo ? socialNeed(doc, 'maktab', lo - d.schoolCap) : undefined;
       return { status: d.schoolCap >= lo ? 'pass' : 'fail', value: d.schoolCap, unit: 'oʻrin', limit: `≥ ${lo}`, ...(sw ? { where: sw } : {}), delta: d.schoolCap < lo ? (1 - d.schoolCap / lo) * -100 : undefined,
         note: `Talab ${lo}–${hi} oʻrin (1-navbat 165–280 / 1000). Sigʻim «Maktab» parsellaridan: uchastka (41-jadval: 20/15/10 m² oʻquvchiga) va bino (24 m²/oʻrin, 5-ilova) sigʻimining kichigi; binosiz parsel hisobga olinmaydi.${schoolEmpty(d)}${d.schoolPlots.some(p => p.bld) ? ` ${tfU('Bino / uchastka sigʻimi: ${l}.', { l: d.schoolPlots.filter(p => p.bld).map(p => tfU('${a} / ${b} oʻrin', { a: p.built, b: p.plot })).join('; ') })}` : ''} Yaqin atrofdagi mavjud maktablar hisobga olinmagan.${tierNote(d, 'maktab')}${demoNote(doc, d.population, 'school')}` };
@@ -291,7 +291,7 @@ export const RULES: Rule[] = [
     source: { ...SHNQ_2_07_01, clause: '5-ilova (70–125 oʻrin / 1000 kishi); 543-band (uchastka)' },
     evaluate(d, doc) {
       if (d.population <= 0) return { status: 'na', unit: 'oʻrin', note: 'Aholi yoʻq' };
-      const lo = Math.ceil(d.population * 0.07), hi = Math.ceil(d.population * 0.125);
+      const lo = Math.ceil(d.population * 0.07 - 1e-6), hi = Math.ceil(d.population * 0.125 - 1e-6);
       const mw = d.mtmCap < lo ? socialNeed(doc, 'mtm', lo - d.mtmCap) : undefined;
       return { status: d.mtmCap >= lo ? 'pass' : 'fail', value: d.mtmCap, ...(mw ? { where: mw } : {}), ...(d.mtmCap < lo ? { fix: { id: 'mtm' as const, label: '1-qavatlarga MTM joylash', hint: `Yetishmaydi ${lo - d.mtmCap} oʻrin. Turar joy binolarining 1-qavatiga MTM (543-band, uchastka 29 m²/oʻrin hovlidan) — kattaroq binolardan boshlab, kerakli oʻringa yetguncha; 1-qavati turar boʻlsa noturarga oʻtkaziladi. Alternativa — «MTM» parseli (≥ 3 535 m² — 35 m²/oʻrin).` } } : {}), unit: 'oʻrin', limit: `≥ ${lo}`, delta: d.mtmCap < lo ? (1 - d.mtmCap / lo) * -100 : undefined,
         note: `Talab ${lo}–${hi} oʻrin. Sigʻim «MTM» parsellaridan: uchastka (543-band: 40 m² — 100 oʻringacha, 35 m² — undan ortiq) va bino (33 m²/oʻrin, 5-ilova) sigʻimining kichigi; binosiz parsel hisobga olinmaydi.${mtmEmpty(d)}${d.mtmBuiltIn ? ` Shundan ${d.mtmBuiltIn} oʻrin — turar joy binolarining 1-qavatida (543-band: uchastka 29 m²/oʻrin, hovlidan ajratiladi, sigʻmagani sanalmaydi; bino maydoni 33 m²/oʻrin — 5-ilova).` : ' Turar joy binosining 1-qavatiga oʻrnatish mumkin (543-band, 29 m²/oʻrin) — bino inspektorida «1-qavatda MTM».'}${tierNote(d, 'mtm')}${demoNote(doc, d.population, 'mtm')}` };

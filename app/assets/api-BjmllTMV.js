@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-m305waNd.js";
