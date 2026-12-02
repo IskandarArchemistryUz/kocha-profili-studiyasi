@@ -8226,5 +8226,7 @@
 "Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "Nazım imar planı yüklenemedi. Coğrafi portal yanıt vermedi — daha sonra yeniden deneyin.",
 "Qizil chiziq — koʻcha koridori": "Kırmızı hat — yol koridoru",
 "Funksiya koʻrsatilmagan": "İşlev belirtilmemiş",
-"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} karo yüklenemedi — katman eksik olabilir."
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} karo yüklenemedi — katman eksik olabilir.",
+"Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "Katman başka bir yer için yüklendi — proje alanında görünmüyor.",
+"Shu joy uchun yuklash": "Bu yer için yükle"
 }

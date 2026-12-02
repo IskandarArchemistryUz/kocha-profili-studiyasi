@@ -8226,5 +8226,7 @@
 "Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "Şəhərin baş planı yüklənmədi. Geoportal cavab vermədi — sonra yenidən cəhd edin.",
 "Qizil chiziq — koʻcha koridori": "Qırmızı xətt — küçə dəhlizi",
 "Funksiya koʻrsatilmagan": "Funksiya göstərilməyib",
-"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} plitə yüklənmədi — qat natamam ola bilər."
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} plitə yüklənmədi — qat natamam ola bilər.",
+"Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": "Lay başqa yer üçün yüklənib — layihə yerində görünmür.",
+"Shu joy uchun yuklash": "Bu yer üçün yüklə"
 }

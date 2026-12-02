@@ -8227,6 +8227,8 @@
 "Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": ["","The city master plan could not be loaded. The geoportal did not respond — try again later.","Генплан города не загрузился. Геопортал не ответил — попробуйте позже."],
 "Qizil chiziq — koʻcha koridori": ["","Red line — street corridor","Красная линия — коридор улицы"],
 "Funksiya koʻrsatilmagan": ["","Function not specified","Функция не указана"],
-"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": ["","${n} tiles did not load — the layer may be incomplete.","${n} плиток не загрузилось — слой может быть неполным."]
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": ["","${n} tiles did not load — the layer may be incomplete.","${n} плиток не загрузилось — слой может быть неполным."],
+"Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.": ["","The layer was loaded for another place — it is not shown at the project site.","Слой загружен для другого места — на участке проекта его не видно."],
+"Shu joy uchun yuklash": ["","Load for this place","Загрузить для этого места"]
 }
 }
