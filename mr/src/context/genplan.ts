@@ -15,6 +15,7 @@ import { PbfReader } from 'pbf';
 import { VectorTile, classifyRings } from '@mapbox/vector-tile';
 import polygonClipping, { type MultiPolygon } from 'polygon-clipping';
 import type { LngLat } from '../core/doc';
+import type { ULFeature, ULCat, UserLayerMeta, Props } from '../core/userlayers';
 import type { BBox } from './osm';
 import { tileRange } from './tiles';
 
@@ -129,4 +130,29 @@ const inRing = (p: LngLat, r: LngLat[]): boolean => { let c = false; for (let i 
 export function gpAt(zones: GpZone[], p: LngLat): GpZone | null {
   const hit = zones.filter(zn => zn.polys.some(poly => inRing(p, poly[0]) && !poly.slice(1).some(h => inRing(p, h))));
   return hit.find(zn => zn.street) ?? hit[0] ?? null;
+}
+
+/* ---------- foydalanuvchi qatlami sifatida (rang, afsona, tanlash, varaq — `core/userlayers` mexanizmi) ---------- */
+export const GP_STREET_LABEL = 'Qizil chiziq — koʻcha koridori', GP_NONE_LABEL = 'Funksiya koʻrsatilmagan';
+/** Zona toifasi nomi: koʻcha koridori → funksiya → strategiya (Samarqand) → «koʻrsatilmagan» */
+export const gpCat = (z: GpInfo): string => (z.street ? GP_STREET_LABEL : z.fn ? gpLabel(z.fn) : z.strategy ? gpLabel(z.strategy) : GP_NONE_LABEL);
+export const isGenplanLayer = (m: Pick<UserLayerMeta, 'file'>): boolean => m.file === GENPLAN_SITE;
+
+/** Zonalar → qatlam tavsifi va obyektlar. Toifa — `zona` maydoni, rang — manbadagi rang; koʻcha koridori roʻyxat boshida.
+ *  Obyekt atributlari — faqat manbada borlari. Zona yoʻq boʻlsa — null */
+export function genplanLayer(g: Genplan, name: string): { meta: Omit<UserLayerMeta, 'id' | 'added'>; features: ULFeature[] } | null {
+  if (!g.zones.length) return null;
+  const r2 = (v: number) => Math.round(v * 100) / 100, cats = new Map<string, ULCat>();
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const features: ULFeature[] = g.zones.map(z => {
+    const zona = gpCat(z), c = cats.get(zona);
+    if (c) c.n++; else cats.set(zona, { v: zona, label: zona, color: parseInt(z.color.slice(1), 16), on: true, n: 1 });
+    for (const poly of z.polys) for (const p of poly[0]) { if (p[0] < w) w = p[0]; if (p[0] > e) e = p[0]; if (p[1] < s) s = p[1]; if (p[1] > n) n = p[1]; }
+    const all: Props = { zona, strategiya: z.strategy ?? null, ish_turi: z.work ? gpLabel(z.work) : null, hudud: z.core ? gpLabel(z.core) : null, qavat: z.floors ?? null, zichlik_foiz: z.cover ?? null, far: z.far ?? null,
+      maydon_ga: z.ha != null ? r2(z.ha) : null, mahalla: z.mahalla ?? null, tuman: z.district ?? null, viloyat: z.region ?? null, seysmik_ball: z.seismic ?? null, holati: z.status ?? null, muddati: z.term ?? null, tahrir: z.edited ?? null };
+    const p: Props = {}; for (const [k, v] of Object.entries(all)) if (v !== null) p[k] = v;
+    return { polys: z.polys, p };
+  });
+  const list = [...cats.values()].sort((a, b) => (a.v === GP_STREET_LABEL ? -1 : b.v === GP_STREET_LABEL ? 1 : b.n - a.n)).slice(0, 40);
+  return { features, meta: { name, kind: 'yer', file: GENPLAN_SITE, count: features.length, bbox: [w, s, e, n], visible: true, opacity: 0.6, catField: 'zona', cats: list, nameField: null, heightField: null, floorsField: null, colorBy: 'toifa', color: 0x9a9a9a, labels: false } };
 }

@@ -8212,5 +8212,19 @@
 "Ekspertiza": "Apreciação técnica",
 "Texnik va mualliflik nazorati": "Fiscalização e assistência técnica do projetista",
 "Kutilmagan xarajatlar": "Imprevistos",
-"QQS": "IVA"
+"QQS": "IVA",
+"Shahar bosh rejasi": "Plano diretor municipal",
+"Shahar bosh rejasi va qizil chiziqlar": "Plano diretor municipal e linhas vermelhas",
+"Shahar bosh rejasini yuklash": "Carregar o plano diretor municipal",
+"Shahar bosh rejasi yuklanmoqda…": "A carregar o plano diretor municipal…",
+"Davlat shaharsozlik kadastri geoportalidan: funksional zonalar, qavat chegarasi va qizil chiziq koridorlari. Loyiha atrofi uchun yuklanadi.": "Do geoportal do Cadastro Urbanístico Estatal: zonas funcionais, limite de pisos e corredores de linhas vermelhas. Carregado para a envolvente do projeto.",
+"${n} zona": "${n} zonas",
+"qizil chiziq koridori: ${n}": "corredores de linhas vermelhas: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.": "Apenas para referência: não é um extrato oficial. A linha vermelha exata é fixada pelo projeto de planeamento de pormenor e pelo termo de referência arquitetónico e urbanístico.",
+"Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.": "O plano diretor desta cidade não distingue os corredores de linhas vermelhas.",
+"Bu joy uchun shahar bosh rejasi maʼlumoti topilmadi.": "Não há dados do plano diretor municipal para este local.",
+"Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "Não foi possível carregar o plano diretor municipal. O geoportal não respondeu — tente mais tarde.",
+"Qizil chiziq — koʻcha koridori": "Linha vermelha — corredor viário",
+"Funksiya koʻrsatilmagan": "Função não indicada",
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} mosaicos não carregaram — a camada pode estar incompleta."
 }

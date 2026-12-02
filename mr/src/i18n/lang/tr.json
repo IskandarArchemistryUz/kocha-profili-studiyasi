@@ -8212,5 +8212,19 @@
 "Ekspertiza": "Uzman incelemesi",
 "Texnik va mualliflik nazorati": "Teknik ve müellif denetimi",
 "Kutilmagan xarajatlar": "Beklenmeyen giderler",
-"QQS": "KDV"
+"QQS": "KDV",
+"Shahar bosh rejasi": "Nazım imar planı",
+"Shahar bosh rejasi va qizil chiziqlar": "Nazım imar planı ve kırmızı hatlar",
+"Shahar bosh rejasini yuklash": "Nazım imar planını yükle",
+"Shahar bosh rejasi yuklanmoqda…": "Nazım imar planı yükleniyor…",
+"Davlat shaharsozlik kadastri geoportalidan: funksional zonalar, qavat chegarasi va qizil chiziq koridorlari. Loyiha atrofi uchun yuklanadi.": "Devlet Şehircilik Kadastrosu coğrafi portalından: işlev bölgeleri, kat sınırı ve kırmızı hat koridorları. Proje çevresi için yüklenir.",
+"${n} zona": "${n} bölge",
+"qizil chiziq koridori: ${n}": "kırmızı hat koridoru: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.": "Bilgi amaçlıdır: bu resmî bir belge değildir. Kesin kırmızı hat, ayrıntılı planlama projesi ve mimari planlama göreviyle belirlenir.",
+"Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.": "Bu şehrin nazım imar planında kırmızı hat koridoru ayrıca gösterilmemiştir.",
+"Bu joy uchun shahar bosh rejasi maʼlumoti topilmadi.": "Bu konum için nazım imar planı verisi bulunamadı.",
+"Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "Nazım imar planı yüklenemedi. Coğrafi portal yanıt vermedi — daha sonra yeniden deneyin.",
+"Qizil chiziq — koʻcha koridori": "Kırmızı hat — yol koridoru",
+"Funksiya koʻrsatilmagan": "İşlev belirtilmemiş",
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} karo yüklenemedi — katman eksik olabilir."
 }

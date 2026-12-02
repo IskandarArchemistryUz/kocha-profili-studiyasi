@@ -8213,6 +8213,20 @@
 "Ekspertiza": ["","Expert review","Экспертиза"],
 "Texnik va mualliflik nazorati": ["","Site and designer’s supervision","Технический и авторский надзор"],
 "Kutilmagan xarajatlar": ["","Contingency","Непредвиденные затраты"],
-"QQS": ["","VAT","НДС"]
+"QQS": ["","VAT","НДС"],
+"Shahar bosh rejasi": ["","City master plan","Генплан города"],
+"Shahar bosh rejasi va qizil chiziqlar": ["","City master plan and red lines","Генплан города и красные линии"],
+"Shahar bosh rejasini yuklash": ["","Load the city master plan","Загрузить генплан города"],
+"Shahar bosh rejasi yuklanmoqda…": ["","Loading the city master plan…","Загрузка генплана города…"],
+"Davlat shaharsozlik kadastri geoportalidan: funksional zonalar, qavat chegarasi va qizil chiziq koridorlari. Loyiha atrofi uchun yuklanadi.": ["","From the State Urban Planning Cadastre geoportal: functional zones, height limits and red-line street corridors. Loaded for the area around the project.","С геопортала Государственного градостроительного кадастра: функциональные зоны, предельная этажность и коридоры красных линий. Загружается для окрестностей проекта."],
+"${n} zona": ["","${n} zones","${n} зон"],
+"qizil chiziq koridori: ${n}": ["","red-line corridors: ${n}","коридоров красных линий: ${n}"],
+"Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.": ["","For reference only: this is not an official extract. The exact red line is set by the detailed planning project and the architectural planning assignment.","Для справки: это не официальная выписка. Точная красная линия устанавливается проектом детальной планировки и архитектурно-планировочным заданием."],
+"Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.": ["","This city’s master plan does not mark red-line corridors separately.","В генплане этого города коридоры красных линий отдельно не выделены."],
+"Bu joy uchun shahar bosh rejasi maʼlumoti topilmadi.": ["","No city master plan data found for this location.","Для этого места данных генплана города не найдено."],
+"Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": ["","The city master plan could not be loaded. The geoportal did not respond — try again later.","Генплан города не загрузился. Геопортал не ответил — попробуйте позже."],
+"Qizil chiziq — koʻcha koridori": ["","Red line — street corridor","Красная линия — коридор улицы"],
+"Funksiya koʻrsatilmagan": ["","Function not specified","Функция не указана"],
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": ["","${n} tiles did not load — the layer may be incomplete.","${n} плиток не загрузилось — слой может быть неполным."]
 }
 }

@@ -8212,5 +8212,19 @@
 "Ekspertiza": "Експертиза",
 "Texnik va mualliflik nazorati": "Технічний та авторський нагляд",
 "Kutilmagan xarajatlar": "Непередбачені витрати",
-"QQS": "ПДВ"
+"QQS": "ПДВ",
+"Shahar bosh rejasi": "Генплан міста",
+"Shahar bosh rejasi va qizil chiziqlar": "Генплан міста і червоні лінії",
+"Shahar bosh rejasini yuklash": "Завантажити генплан міста",
+"Shahar bosh rejasi yuklanmoqda…": "Завантаження генплану міста…",
+"Davlat shaharsozlik kadastri geoportalidan: funksional zonalar, qavat chegarasi va qizil chiziq koridorlari. Loyiha atrofi uchun yuklanadi.": "З геопорталу Державного містобудівного кадастру: функціональні зони, гранична поверховість і коридори червоних ліній. Завантажується для околиць проєкту.",
+"${n} zona": "${n} зон",
+"qizil chiziq koridori: ${n}": "коридорів червоних ліній: ${n}",
+"Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.": "Для довідки: це не офіційний витяг. Точну червону лінію встановлюють проєкт детального планування та архітектурно-планувальне завдання.",
+"Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.": "У генплані цього міста коридори червоних ліній окремо не виділено.",
+"Bu joy uchun shahar bosh rejasi maʼlumoti topilmadi.": "Для цього місця даних генплану міста не знайдено.",
+"Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.": "Генплан міста не завантажився. Геопортал не відповів — спробуйте пізніше.",
+"Qizil chiziq — koʻcha koridori": "Червона лінія — коридор вулиці",
+"Funksiya koʻrsatilmagan": "Функцію не вказано",
+"${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.": "${n} плиток не завантажилося — шар може бути неповним."
 }

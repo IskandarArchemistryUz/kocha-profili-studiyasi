@@ -10,6 +10,8 @@ import type { Scene3D } from '../scene/scene';
 import type { ContextBundle } from '../context/load';
 import { CRS_LIST, UL_KINDS, UL_LIMITS, categoriesOf, extentKm2, floorsOf, guessFields, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
 import { deleteLayerData, getLayerData, putLayerData } from '../storage/db';
+import { fetchGenplan, genplanLayer, isGenplanLayer } from '../context/genplan';
+import type { BBox } from '../context/osm';
 import { h, svgIcon, toast, fmt } from './dom';
 import { dropdown, range, seg, sw } from './controls';
 import { tr, tf } from '../i18n';
@@ -110,6 +112,24 @@ export class UserLayersUI {
       toast(tf('Qatlam qoʻshildi: ${n} ta obyekt', { n: fmt(meta.count) }));
     } catch (e) { this.busy = ''; toast((e as Error).message || tr('Saqlanmadi')); }
     this.host.refresh();
+  }
+
+  /** 02.12: bosh reja zonalari va qizil chiziqlar (Davlat shaharsozlik kadastri geoportali) — loyiha atrofi uchun yuklab, qatlam sifatida qoʻshadi;
+   *  qatlam bor boʻlsa — yangilaydi (foydalanuvchi oʻchirgan toifalar va shaffoflik saqlanadi). Xato — `gp.err` da (1-qadam paneli koʻrsatadi) */
+  readonly gp = { busy: false, err: '', failed: 0 };
+  async loadGenplan(bb: BBox, name: string, f: typeof fetch = fetch): Promise<void> {
+    if (this.gp.busy) return;
+    this.gp.busy = true; this.gp.err = ''; this.gp.failed = 0;
+    try {
+      const g = await fetchGenplan(bb, f), pl = genplanLayer(g, name), doc = this.host.store.doc;
+      if (!pl) { this.gp.err = 'Bu joy uchun shahar bosh rejasi maʼlumoti topilmadi.'; return; }
+      const old = (doc.userLayers ?? []).find(isGenplanLayer), id = old?.id ?? uid('ul_'), added = new Date().toISOString();
+      await putLayerData(doc.id, id, pl.features);
+      this.data.set(id, pl.features); this.gp.failed = g.failed;
+      if (old) { const off = new Set(old.cats.filter(c => !c.on).map(c => c.v)); this.host.run(() => this.host.store.dispatch({ type: 'updateUserLayer', id, patch: { count: pl.meta.count, bbox: pl.meta.bbox, added, cats: pl.meta.cats.map(c => ({ ...c, on: !off.has(c.v) })) } })); }
+      else this.host.run(() => this.host.store.dispatch({ type: 'addUserLayer', meta: { ...pl.meta, id, added } }));
+    } catch { this.gp.err = 'Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.'; }
+    finally { this.gp.busy = false; this.host.refresh(); }
   }
 
   private upd(id: string, patch: Partial<UserLayerMeta>): void { this.host.run(() => this.host.store.dispatch({ type: 'updateUserLayer', id, patch })); }

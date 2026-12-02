@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error — turlarsiz CommonJS (maplibre bogʻliqligi)
 import vtpbf from 'vt-pbf';
 import geojsonvt from 'geojson-vt';
-import { gpInfo, gpLabel, isStreetFn, parseGenplanTile, mergeGenplan, fetchGenplan, gpAt, genplanUrl, GENPLAN_Z } from '../../src/context/genplan';
+import { gpInfo, gpLabel, isStreetFn, parseGenplanTile, mergeGenplan, fetchGenplan, gpAt, genplanUrl, genplanLayer, gpCat, isGenplanLayer, GENPLAN_Z, GENPLAN_SITE, GP_STREET_LABEL, GP_NONE_LABEL } from '../../src/context/genplan';
 import { frame, area } from '../../src/core/geo';
 import type { LngLat } from '../../src/core/doc';
 import type { BBox } from '../../src/context/osm';
@@ -89,5 +89,18 @@ describe('plitkalar', () => {
     expect(parts).toHaveLength(1); expect(parts[0].color).toBe('#9A9A9A'); expect(parts[0].raw).toEqual({});
     expect(mergeGenplan(parts)[0]).toMatchObject({ id: '7', fn: '', street: false });
     expect(parseGenplanTile(new Uint8Array(vtpbf.fromGeojsonVt({ boshqa: idx.getTile(Z, t.x, t.y) }, { version: 2 })), Z, t.x, t.y)).toEqual([]);
+  });
+  it('qatlam sifatida: toifa — zona, rang manbadan, koʻcha koridori roʻyxat boshida; atributlar — faqat borlari', async () => {
+    const g = await fetchGenplan(bb, fakeTiles(fc).f), L = genplanLayer(g, 'Shahar bosh rejasi')!;
+    expect(L.meta).toMatchObject({ name: 'Shahar bosh rejasi', kind: 'yer', file: GENPLAN_SITE, count: 2, catField: 'zona', colorBy: 'toifa', opacity: 0.6, visible: true });
+    expect(L.meta.cats.map(c => [c.v, c.color, c.n, c.on])).toEqual([[GP_STREET_LABEL, 0xE60000, 1, true], ['Aralash foydalanish', 0xFD8A04, 1, true]]);
+    expect(L.features.find(f => f.p.zona === 'Aralash foydalanish')!.p).toEqual({ zona: 'Aralash foydalanish', strategiya: 'Renovatsiya', qavat: 9 });
+    const [w, s, e, n] = L.meta.bbox; expect(w).toBeCloseTo(b - 0.0030, 4); expect(e).toBeCloseTo(b + 0.0012, 4); expect(s).toBeCloseTo(41.3098, 4); expect(n).toBeCloseTo(41.3116, 4);
+    expect(isGenplanLayer(L.meta)).toBe(true); expect(isGenplanLayer({ file: 'mahallalar.geojson' })).toBe(false);
+    expect(genplanLayer({ ...g, zones: [] }, 'x')).toBeNull();
+  });
+  it('toifa nomi: koʻcha → funksiya → strategiya → «koʻrsatilmagan»', () => {
+    expect(gpCat({ fn: 'Qizil_chiziqlar', street: true })).toBe(GP_STREET_LABEL); expect(gpCat({ fn: 'Yashil_hudud', street: false })).toBe('Yashil hudud');
+    expect(gpCat({ fn: '', street: false, strategy: 'Konservatsiya' })).toBe('Konservatsiya'); expect(gpCat({ fn: '', street: false })).toBe(GP_NONE_LABEL);
   });
 });
