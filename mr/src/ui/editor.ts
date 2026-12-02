@@ -20,6 +20,7 @@ import { autosave, exportJSON, cachePut, putProject, type AutoSaver } from '../s
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
+import { gradeRules } from '../core/graderules';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
@@ -1556,6 +1557,13 @@ export class Editor {
       if (this.step.id === 'muhandis') { this.showGrade(!!this.grd.res); this.renderPanel(); }
     }, 30);
   }
+  /** 02.12: vertikal reja → meʼyoriy reyestr (core/graderules). Hisob bu yerda bajarilmaydi (relyef va ~1 s) — 10-qadam yoki varaq natijasi */
+  private gradeRuleRows(): Result[] {
+    const doc = this.store.doc;
+    if (!doc.site) return [];
+    if (!this.grd.res) return gradeRules(null, false, this.gradeTerrain() ? undefined : 'Relyef yuklanmagan — 1-qadamda atrofni yuklang, keyin 10-qadamda hisoblang.');
+    return gradeRules(this.grd.res, this.grd.doc !== doc);
+  }
   private showGrade(on: boolean): void {
     this.grd.on = on && !!this.grd.res;
     if (this.grd.on) { const c = gradeCells(this.grd.res!); this.scene.setGroundMap(c.pts, c.cols, c.cell); } else this.scene.setGroundMap(null);
@@ -2575,7 +2583,7 @@ export class Editor {
     this.planRules(); this.renderKpi();
   }
   /** light: xonadon rejasi qoidalari qayta hisoblanmaydi — keshda boʻlsa olinadi (pastki qator uchun) */
-  private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : [])], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : []); }
+  private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : []), ...this.gradeRuleRows()], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : []); }
   /**
    * 01.11 (egasi): atrofdagi (OSM) turar joy binolarigacha masofa — ShNQ 2.07.01-23, 79-band, 2-jadval (3 va undan yuqori qavatli)
    * va 6-izoh (koʻp qavatli ↔ yakka uy: ≥ koʻp qavatli bino balandligi). Vazifa: OSM «building» tegi yoki foydalanuvchi belgisi

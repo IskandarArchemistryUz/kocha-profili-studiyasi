@@ -8128,5 +8128,21 @@
 "Manbalar va usul": "Kaynaklar ve yöntem",
 "Fon xarita: binolar, koʻchalar, yashil hudud va suv — © OpenStreetMap hissachilari (ODbL).": "Altlık harita: binalar, sokaklar, yeşil alanlar ve su — © OpenStreetMap katkıcıları (ODbL).",
 "beta — model yoki toʻliq boʻlmagan ochiq maʼlumot: natija taxminiy, joyida tekshiring.": "beta — bir model veya eksik açık veri: sonuç yaklaşıktır, yerinde doğrulayın.",
-"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM ve diğer açık SYM, ~30 m; bina yükseklikleri de dahil olabilir (SYM/DSM). Eğim bu topoğrafyadan hesaplanır."
+"AWS Terrain Tiles: SRTM va boshqa ochiq DEM, ~30 m; binolar balandligi ham kirgan boʻlishi mumkin (DSM). Nishab — shu relyefdan.": "AWS Terrain Tiles: SRTM ve diğer açık SYM, ~30 m; bina yükseklikleri de dahil olabilir (SYM/DSM). Eğim bu topoğrafyadan hesaplanır.",
+"Yer massalarining nolli balansi": "Hafriyatta sıfır denge",
+"Hudud sathi nishabi": "Arazi yüzeyi eğimi",
+"Koʻchalar boʻylama qiyaligi (suv oqishi)": "Sokakların boyuna eğimi (drenaj)",
+"Vertikal reja hisoblanmagan — 10-qadam «Muhandislik tayyorlash» → «Hisoblash».": "Tesviye hesaplanmadı — 10. adım «Arazi hazırlığı» → «Hesapla».",
+"Relyef yuklanmagan — 1-qadamda atrofni yuklang, keyin 10-qadamda hisoblang.": "Arazi yüklenmedi — 1. adımda çevreyi yükleyin, sonra 10. adımda hesaplayın.",
+"Loyiha hisobdan keyin oʻzgargan — 10-qadamda qayta hisoblang.": "Proje hesaptan sonra değişti — 10. adımda yeniden hesaplayın.",
+"Qazish ${a} m³, toʻkish ${b} m³.": "Kazı ${a} m³, dolgu ${b} m³.",
+"Qazish ${a} m³, toʻkish ${b} m³ (zichlanish ×${k}).": "Kazı ${a} m³, dolgu ${b} m³ (sıkışma ×${k}).",
+"Nolli balans — farq 5 % gacha (amaliyot; band matnida son yoʻq).": "Sıfır denge — fark %5’e kadar (uygulama; maddede sayı yok).",
+"Balans 10-qadamda oʻchirilgan.": "Denge 10. adımda kapalı.",
+"55-jadval qiymatlari foiz deb olingan (sozlama).": "Tablo 55 değerleri yüzde olarak alındı (ayar).",
+"55-jadval qiymatlari promille deb olingan (matnda «foiz» — TALQIN, 10-qadamda almashtiriladi).": "Tablo 55 değerleri binde olarak alındı (metinde «yüzde» — YORUM; 10. adımda değiştirilir).",
+"Tuproq va yogʻin — 10-qadam sozlamasi (andoza: geologik izlanish bilan aniqlanadi, 590-band).": "Zemin ve yağış — 10. adım ayarı (şablon: zemin etüdüyle belirlenir, md. 590).",
+"Tekis joyda lotokda arrasimon profil va yomgʻir qabul qilgichlar kerak.": "Düz zeminde oluk için testere dişi profil ve yağmur suyu ızgaraları gerekir.",
+"Eng katta qiyalik toifa boʻyicha hisobda taʼminlangan.": "Sınıfa göre en büyük eğim hesapta sağlanmıştır.",
+"Barcha boʻlaklarda qiyalik 4 ‰ dan kam emas.": "Tüm kesimlerde eğim en az 4 ‰."
 }
