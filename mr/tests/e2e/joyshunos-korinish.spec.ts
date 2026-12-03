@@ -310,3 +310,30 @@ test('shovqin: nuqtalar uslubi va bir tusli palitra (03.12)', async ({ page }) =
   if (process.env.SHOT_DIR) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_nuqta_light.png` }); await page.locator('.jv-st button', { hasText: 'Zonalar' }).click(); await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_sirt_light.png` }); }
   expect(errs).toEqual([]);
 });
+/** 03.12 (egasi): reja koʻrinishida shamol «Jonli oqim» — xarita ustida harakatlanuvchi zarra izlari; avvalgi uslublar joyida */
+test('shamol: jonli oqim planda (03.12)', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errs: string[] = []; await open(page, errs);
+  await expect(page.locator('[data-card=shamol] .big')).not.toHaveText('—', { timeout: 30_000 });
+  await joyClick(page, 'shamol', '.lt');
+  await openView(page);
+  await expect(page.locator('.jv-st button')).toHaveText(['Tezlik', 'Oqim chiziqlari', 'Faqat shamol guli', 'Jonli oqim']);
+  await page.locator('.jv-st button', { hasText: 'Jonli oqim' }).click();
+  await expect(page.locator('canvas.joy-windcv')).toHaveCount(1);
+  await expect.poll(() => vis(page, 'joy-wind')).toBe('none');
+  const st = () => page.evaluate(() => (window as any).joyWind() as { n: number; R: number; x: number[]; y: number[] } | null);
+  await expect.poll(async () => (await st())?.n ?? 0, { timeout: 60_000 }).toBeGreaterThan(300);
+  const a = (await st())!; expect(Math.max(...a.x.map((x, i) => Math.hypot(x, a.y[i])))).toBeLessThanOrEqual(a.R);
+  // chizilgan: canvas boʻsh emas
+  const ink = () => page.evaluate(() => { const c = document.querySelector('canvas.joy-windcv') as HTMLCanvasElement; if (!c.width) return 0; const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) n++; return n; });
+  await expect.poll(ink, { timeout: 15_000 }).toBeGreaterThan(200);
+  // harakat (harakat kamaytirilmagan boʻlsa)
+  if (!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) await expect.poll(async () => { const b = (await st())!; return b.x.some((x, i) => Math.abs(x - a.x[i]) > 0.5); }, { timeout: 10_000 }).toBe(true);
+  if (process.env.SHOT_DIR) { await page.screenshot({ path: `${process.env.SHOT_DIR}/shamol_jonli_reja.png` }); await page.locator('#themeBtn').click(); await page.waitForTimeout(1200); await page.screenshot({ path: `${process.env.SHOT_DIR}/shamol_jonli_reja_2.png` }); await page.locator('#themeBtn').click(); }
+  // boshqa uslubga oʻtilsa canvas olib tashlanadi, chiziqlar qaytadi
+  await page.locator('.jv-st button', { hasText: 'Oqim chiziqlari' }).click();
+  await expect(page.locator('canvas.joy-windcv')).toHaveCount(0);
+  await expect.poll(() => vis(page, 'joy-wind')).toBe('visible');
+  await expect.poll(() => page.evaluate(() => (window as any).joyMap.getSource('joy-wind')?._data?.features?.length ?? 0), { timeout: 30_000 }).toBeGreaterThan(20);
+  expect(errs).toEqual([]);
+});

@@ -59,7 +59,9 @@ import { svcRows, normPois, newId, type AddedObj, type Own } from './added';
 import { dropdown, sw as swc, seg } from '../ui/controls';
 import { readCogWindow, kadWindow, popStats, popDens, ghsCol, GHS_POP_URL, GHS_DENS, type PopWin } from './population';
 import { loadKadastr, kadCell, kadCovers, kadStats, eraCol, seiCol, densCol, seiCat, bldCol, KAD_ERA, KAD_ERA_MONO, KAD_SEI, KAD_DENS, KAD_CELL_HA, type KadGrid } from './kadastr';
-import { windFlow, clipLine, windSpeedGrid, windStreaks } from './windflow';
+import { windFlow, clipLine, windSpeedGrid, windStreaks, windVelocity } from './windflow';
+import { WindParts } from './windparts';
+import { LOW_END } from '../core/device';
 import { view, viewPanel, rampColor, isolines, joinSegs, VIEW, PAL_DARK, PERSONA, PERSONA_ALL, WALK_MIN_PAL, SHADE_PAL, SHADE_BINS, WIND_FIELD_PAL, type LayerView } from './viewcfg';
 import { wmFree, freeRaster, exportGate, isOwner } from '../core/wm';
 import { skScan, skColor, SK_DIMS, SK_COL, SK_BINS, type SkResult, SK_SKIP } from './skaner';
@@ -1899,8 +1901,9 @@ function paintIso(m: MLMap): void {
 /** Planda shamol oqimi: oqim chiziqlari binolarni aylanib oʻtadi; rang va qalinlik — nisbiy tezlik */
 let windKey = '', windRaf = 0;
 function paintWind(m: MLMap): void {
-  const w = windV(), vw = V('shamol'), fld = vw.st === 'maydon', on = isOn('shamol') && !!w && (vw.st === 'oqim' || fld);
-  for (const id of ['joy-wind', 'joy-wind-a']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  const w = windV(), vw = V('shamol'), fld = vw.st === 'maydon', live = vw.st === 'jonli', on = isOn('shamol') && !!w && (vw.st === 'oqim' || fld || live);
+  for (const id of ['joy-wind', 'joy-wind-a']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on && !live ? 'visible' : 'none');
+  windLive(m, on && live);
   if (m.getLayer('joy-windf')) m.setLayoutProperty('joy-windf', 'visibility', on && fld ? 'visible' : 'none');
   windAnim(m, false);
   if (!on || !w) return;
@@ -1909,6 +1912,7 @@ function paintWind(m: MLMap): void {
   if (key === windKey) return; windKey = key;
   const fr = geoFrame(S.c), R = S.r * 1.05, blds: [number, number][][] = [];
   for (const b of axBundle?.b.osm.buildings ?? []) { const r = b.rings[0]; if (!r?.length) continue; const L = r.map(p => fr.toLocal(p) as [number, number]); if (L.some(([x, y]) => Math.abs(x) < R && Math.abs(y) < R)) blds.push(L); }
+  if (live) { wpSim = new WindParts(windVelocity(blds, w.w.k * 22.5, R), S.r, LOW_END ? 320 : Math.round(500 + 700 * vw.k), S.r / 4.2 / 0.55); return; }
   const pal = VIEW.shamol.pals![vw.p][1], lines = windFlow(blds, w.w.k * 22.5, R, 0.25 + 0.6 * vw.k), feats: unknown[] = [];
   // 13.11: «kometa» izlari — har oqim chizigʻi boʻylab uchi qalin, dumi ingichka va shaffof qisqa izlar (punktir oʻrniga)
   const CL = 18, GAP = 9, PC = 6;
@@ -1925,6 +1929,42 @@ function paintWind(m: MLMap): void {
   (m.getSource('joy-wind') as GeoJSONSource).setData(fc(feats) as never);
   if (fld) { const g = windSpeedGrid(blds, w.w.k * 22.5, R, 140), im = smoothImage(g.v, g.n, g.step, S.r, v => Number.isNaN(v) ? '#070c1c' : rampColor(WIND_FIELD_PAL, Math.min(1, v * (0.5 + 0.4 * vw.k))), 245); (m.getSource('joy-windf') as unknown as { updateImage: (o: unknown) => void }).updateImage({ url: im.url, coordinates: im.coords }); }
 }
+/** «Jonli oqim» (03.12, egasi: «jipsroq, shamol yoʻnalishida qimirlab tursin»): xarita ustidagi 2D canvas da zarra izlari.
+ *  Harakat kamaytirilgan boʻlsa — izlar qotgan holda chiziladi (xarita surilsa joyida qoladi). */
+let wpSim: WindParts | null = null, wpRaf = 0, wpCv: HTMLCanvasElement | null = null;
+function windLive(m: MLMap, on: boolean): void {
+  if (!on) { if (wpRaf) { cancelAnimationFrame(wpRaf); wpRaf = 0; } wpCv?.remove(); wpCv = null; wpSim = null; if (windKey.endsWith('|jonli')) windKey = ''; return; }
+  if (!wpCv || !wpCv.isConnected) { wpCv = h('canvas', { class: 'joy-windcv', 'aria-hidden': 'true' }) as HTMLCanvasElement; m.getCanvasContainer().append(wpCv); }
+  if (wpRaf) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let last = 0;
+  const tick = (t: number) => {
+    wpRaf = requestAnimationFrame(tick); if (t - last < 33) return; last = t;
+    const cv = wpCv, P = wpSim; if (!cv || !P || cv.offsetParent === null) return;
+    if (!still) P.step();
+    const mc = m.getCanvas(), dpr = Math.min(2, devicePixelRatio || 1), W = mc.clientWidth, H = mc.clientHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const cx = cv.getContext('2d')!; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    // mahalliy metr → ekran: kichik hududda affin (har kadrda — xarita surilsa/burilsa ham mos)
+    const fr = geoFrame(S.c), p0 = m.project(S.c as never), pe = m.project(fr.toGeo([100, 0]) as never), pn = m.project(fr.toGeo([0, 100]) as never);
+    const ax = (pe.x - p0.x) / 100, ay = (pe.y - p0.y) / 100, bx = (pn.x - p0.x) / 100, by = (pn.y - p0.y) / 100;
+    const vw = V('shamol'), pal = VIEW.shamol.pals![vw.p][1], dk = isDark(), k = P.k, G = [[0, 4, 0.16, 0.9], [4, 8, 0.42, 1.25], [8, k - 1, 0.9, 1.7]];
+    cx.lineCap = 'round'; cx.lineJoin = 'round';
+    for (let c = 0; c < 3; c++) {   // tezlik sinfi → rang; iz boʻlagi → shaffoflik va qalinlik
+      cx.strokeStyle = rampColor(pal, dk ? [0.25, 0.1, 0][c] : [0.5, 0.75, 1][c]);
+      for (const [j0, j1, al, lw] of G) {
+        cx.globalAlpha = al; cx.lineWidth = lw; cx.beginPath();
+        for (let i = 0; i < P.n; i++) {
+          const sc = P.sp[i] < 0.4 ? 0 : P.sp[i] < 0.75 ? 1 : 2; if (sc !== c || Math.sin(Math.PI * Math.min(1, P.age[i] / P.life[i])) < 0.25) continue;
+          for (let j = j0; j <= j1; j++) { const q = P.at(i, j), x = P.tr[q], y = P.tr[q + 1], X = p0.x + x * ax + y * bx, Y = p0.y + x * ay + y * by; if (j === j0) cx.moveTo(X, Y); else cx.lineTo(X, Y); }
+        }
+        cx.stroke();
+      }
+    }
+    cx.globalAlpha = 1;
+  };
+  wpRaf = requestAnimationFrame(tick);
+}
+(window as unknown as { joyWind: () => unknown }).joyWind = () => wpSim && { n: wpSim.n, R: wpSim.R, x: Array.from(wpSim.x.slice(0, 40)), y: Array.from(wpSim.y.slice(0, 40)) };
 /** «Jonli» oqim: chiziq punktiri siljiydi (harakat kamaytirilgan boʻlsa — yoʻq) */
 function windAnim(m: MLMap, on: boolean): void {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1998,7 +2038,7 @@ function focusMap(m: MLMap): void {
   { const ci = isOn('raqobat') && V('raqobat').st === 'ikonka'; if (m.getLayer('joy-comp-i')) { m.setLayoutProperty('joy-comp-i', 'visibility', ci ? 'visible' : 'none'); m.setLayoutProperty('joy-comp-i', 'icon-image', `comp-${S.cat}`); m.setPaintProperty('joy-comp-i', 'icon-opacity', ['case', ['get', 'in'], c, 0.45 * c]); } if (ci) { set('joy-comp', 'circle-opacity', 0); set('joy-comp', 'circle-stroke-opacity', 0); } }
   { const pf = isOn('xizmat') && V('xizmat').st === 'pufak'; if (m.getLayer('joy-poi-h')) { m.setLayoutProperty('joy-poi-h', 'visibility', pf ? 'visible' : 'none'); m.setPaintProperty('joy-poi-h', 'circle-opacity', ['case', ['get', 'in'], 0.28 * x, 0.1 * x]); } }
   { const ic = isOn('xizmat') && V('xizmat').st === 'ikonka'; if (m.getLayer('joy-poi-i')) { m.setLayoutProperty('joy-poi-i', 'visibility', ic ? 'visible' : 'none'); m.setPaintProperty('joy-poi-i', 'icon-opacity', ['case', ['get', 'in'], x, 0.45 * x]); } if (ic) { set('joy-poi', 'circle-opacity', 0); set('joy-poi', 'circle-stroke-opacity', 0); } }
-  roseK = k('shamol') * (isOn('shamol') && V('shamol').st === 'oqim' ? 0.45 : 1);
+  roseK = k('shamol') * (isOn('shamol') && (V('shamol').st === 'oqim' || V('shamol').st === 'jonli') ? 0.45 : 1);
 }
 /* ---------------- Albom, hisobot va plakat (26.10) ---------------- */
 type AlbKind = 'hisobot' | 'albom' | 'plakat';
