@@ -89,6 +89,9 @@ function windField(blds: XY[][], fromDeg: number, R: number) {
   return { S, vel, tang, wx, wy, G };
 }
 
+/** Jonli oqim zarralari uchun (03.12): tezlik maydoni funksiyasi — bino ichida null, aks holda [vx, vy] (nisbiy, ~0–0.69) */
+export function windVelocity(blds: XY[][], fromDeg: number, R: number): (x: number, y: number) => XY | null { return windField(blds, fromDeg, R).vel; }
+
 /** Albom (16.11, egasi: «shamol siyrak, koʻp joy boʻsh»): butun doirani teng qoplaydigan qisqa oqim izlari.
  *  Urugʻlar — tebranuvchi toʻr (har sp m), har biridan maydon yoʻnalishida len m oldinga; bino ichida toʻxtaydi.
  *  Bir xil maydondan tezlik toʻri ham qaytariladi (qayta hisoblanmaydi). */

@@ -67,8 +67,8 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`akso yorli
   await expect(page.locator('#axPinList li').first()).toContainText(/\d+ m/);
   await expect(page.locator('.axo-pin.num b').first()).toHaveText('1');
   if (SPd) await page.screenshot({ path: `${SPd}/akso_yorliq_${w}${dark ? 'd' : 'l'}.png` });
-  // shamol lentalari: oq halo va 3 daraja
-  const fl = await page.evaluate(() => { const a = (window as any).joyAxo; let halo = 0; a.groups.get('shamol').traverse((o: any) => { if (o.userData.halo) halo++; }); return { halo, flows: a.flows.length }; });
+  // shamol lentalari («Strelkalar» koʻrinishi; 03.12 dan sukut — jonli oqim): oq halo va 3 daraja
+  const fl = await page.evaluate(() => { const a = (window as any).joyAxo; a.setWindLook('strelka'); let halo = 0; a.groups.get('shamol').traverse((o: any) => { if (o.userData.halo) halo++; }); return { halo, flows: a.flows.length }; });
   if (fl.flows) expect(fl.halo).toBeGreaterThan(0);
   // avvalgi koʻrinish: nom xaritada
   await page.locator('#axLbl button[data-lbl="nom"]').click();

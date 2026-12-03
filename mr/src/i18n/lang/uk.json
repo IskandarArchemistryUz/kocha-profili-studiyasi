@@ -8257,5 +8257,9 @@
 "profil ${n} m": "профіль ${n} м",
 "qizil chiziqdan chiqadi: ${n} m": "виходить за червону лінію: ${n} м",
 "Shahar bosh rejasi qizil chiziqlari": "Червоні лінії генплану",
-"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Під час креслення вісь притягується до середини коридору червоних ліній (Shift — без притягування). Для довідки: не офіційний витяг."
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Під час креслення вісь притягується до середини коридору червоних ліній (Shift — без притягування). Для довідки: не офіційний витяг.",
+"Shamol koʻrinishi": "Вигляд вітру",
+"Jonli oqim": "Живий потік",
+"Strelkalar": "Стрілки",
+"Oqimni shu shamol boʻyicha koʻrsatish": "Показати потік за цим вітром"
 }

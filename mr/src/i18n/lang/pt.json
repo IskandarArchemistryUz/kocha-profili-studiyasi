@@ -8257,5 +8257,9 @@
 "profil ${n} m": "perfil ${n} m",
 "qizil chiziqdan chiqadi: ${n} m": "fora da linha vermelha: ${n} m",
 "Shahar bosh rejasi qizil chiziqlari": "Linhas vermelhas do plano diretor",
-"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Ao desenhar, o eixo é atraído ao meio do corredor de linhas vermelhas (Shift — sem atração). Para referência: não é um extrato oficial."
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Ao desenhar, o eixo é atraído ao meio do corredor de linhas vermelhas (Shift — sem atração). Para referência: não é um extrato oficial.",
+"Shamol koʻrinishi": "Vista do vento",
+"Jonli oqim": "Fluxo animado",
+"Strelkalar": "Setas",
+"Oqimni shu shamol boʻyicha koʻrsatish": "Mostrar o fluxo deste vento"
 }

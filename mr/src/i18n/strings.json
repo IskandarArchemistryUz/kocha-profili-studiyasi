@@ -8258,6 +8258,10 @@
 "profil ${n} m": ["","profile ${n} m","профиль ${n} м"],
 "qizil chiziqdan chiqadi: ${n} m": ["","beyond the red line: ${n} m","выходит за красную линию: ${n} м"],
 "Shahar bosh rejasi qizil chiziqlari": ["","General plan red lines","Красные линии генплана"],
-"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": ["","While drawing, the axis snaps to the middle of the red-line corridor (Shift — no snapping). For reference: not an official extract.","При рисовании ось притягивается к середине коридора красных линий (Shift — без притяжения). Для справки: не официальная выписка."]
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": ["","While drawing, the axis snaps to the middle of the red-line corridor (Shift — no snapping). For reference: not an official extract.","При рисовании ось притягивается к середине коридора красных линий (Shift — без притяжения). Для справки: не официальная выписка."],
+"Shamol koʻrinishi": ["","Wind display","Вид ветра"],
+"Jonli oqim": ["","Live flow","Живой поток"],
+"Strelkalar": ["","Arrows","Стрелки"],
+"Oqimni shu shamol boʻyicha koʻrsatish": ["","Show the flow for this wind","Показать поток по этому ветру"]
 }
 }
