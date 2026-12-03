@@ -40,7 +40,7 @@ import type { ContextBundle } from '../context/load';
 import { projBuildings, withProject, type ProjBuildings } from './project';
 import { narxCallouts, NIGHT_PAL, loadNarx, narxFC, narxAt, narxPolysFine, breaks as narxBreaks, NARX_PAL, sizeOf as narxSize, katOf, hasKat, isIjara, narxDp, type NarxData } from './narx';
 import { loadLst, loadLstLandsat, lstStats, lstTile, parseCmap, LST_CMAP, LST_DEV_BINS, lstMean, bilinear, type LstGrid, type Px, heatSpots } from './heat';
-import { SUN_DAYS_MAP, SUN_BINS, sunColor, sunPoints, sunStats, shadowOf } from './sunmap';
+import { SUN_DAYS_MAP, SUN_BINS, sunPoints, sunStats, shadowOf } from './sunmap';
 import { daySteps, insolation, sunPosition, localToUtcAt, type Prism } from '../core/sun';
 import { placeOf, placeLabel, utcLabel, tzOffsetH } from '../core/place';
 import type { XY } from '../core/geo';
@@ -60,7 +60,7 @@ import { dropdown, sw as swc, seg } from '../ui/controls';
 import { readCogWindow, kadWindow, popStats, popDens, ghsCol, GHS_POP_URL, GHS_DENS, type PopWin } from './population';
 import { loadKadastr, kadCell, kadCovers, kadStats, eraCol, seiCol, densCol, seiCat, bldCol, KAD_ERA, KAD_ERA_MONO, KAD_SEI, KAD_DENS, KAD_CELL_HA, type KadGrid } from './kadastr';
 import { windFlow, clipLine, windSpeedGrid, windStreaks } from './windflow';
-import { view, viewPanel, rampColor, isolines, joinSegs, VIEW, PAL_DARK, PERSONA, PERSONA_ALL, WALK_MIN_PAL, SHADE_PAL, SHADE_BINS, WIND_FIELD_PAL, type LayerView } from './viewcfg';
+import { view, viewPanel, rampColor, isolines, joinSegs, VIEW, PAL_DARK, palOf, PERSONA, PERSONA_ALL, WALK_MIN_PAL, SHADE_PAL, SHADE_BINS, WIND_FIELD_PAL, type LayerView } from './viewcfg';
 import { wmFree, freeRaster, exportGate, isOwner } from '../core/wm';
 import { skScan, skColor, SK_DIMS, SK_COL, SK_BINS, type SkResult, SK_SKIP } from './skaner';
 import { privFeatures, privLayers, privDelete, privUpload, parseUpload, attachPriv, HH, type PrivData, type PrivLayer } from './shaxsiy';
@@ -1731,7 +1731,7 @@ function paintLayers(): void {
   // quyosh: soatlar toʻri + tanlangan soatdagi soyalar
   const sm = SM;
   if (isOn('quyosh') && sm?.hours) {
-    const k = `${sm.key}|h|${V('quyosh').st}`; if (k !== sunKey) { sunKey = k; const v = new Float32Array(sm.n * sm.n).fill(NaN); sm.idx.forEach((o, i) => { v[o] = sm.hours![i]; }); upd('joy-sun', gridImage(v, sm.n, sm.step, (sm.n - 1) / 2 * sm.step, sunCol(sm.hours!), 200)); }
+    const k = `${sm.key}|h|${V('quyosh').st}|${V('quyosh').p}|${isDark()}`; if (k !== sunKey) { sunKey = k; const v = new Float32Array(sm.n * sm.n).fill(NaN); sm.idx.forEach((o, i) => { v[o] = sm.hours![i]; }); upd('joy-sun', gridImage(v, sm.n, sm.step, (sm.n - 1) / 2 * sm.step, sunCol(sm.hours!), 200)); }
     m.setLayoutProperty('joy-sun', 'visibility', 'visible');
   } else m.setLayoutProperty('joy-sun', 'visibility', 'none');
   if (isOn('quyosh') && sm) {
@@ -1747,7 +1747,7 @@ function paintLayers(): void {
   if (lg0 && isOn('issiqlik')) lgp('issiqlik', h('div', { class: 'lg' }, h('b', {}, tf('Yer yuzasi harorati: 6 km oʻrtachasidan (${t} °C) farq', { t: fmt(lstMean(lg0), 1) })), ...LST_DEV_BINS.map(([d0, , n], i) => h('span', {}, h('i', { style: `background:${heatCol(i === 0 ? -4 : i === LST_DEV_BINS.length - 1 ? 4 : (d0 + LST_DEV_BINS[i + 1][0]) / 2)}` }), n)), heatNote()));
   if (sm?.hours && isOn('quyosh')) lgp('quyosh', V('quyosh').st === 'soya'
     ? h('div', { class: 'lg' }, h('b', {}, tf('Soyada, soat · ${d}', { d: tr(sunDay()[2]) })), ...SHADE_BINS.map(([v, n]) => h('span', {}, h('i', { style: `background:${rampColor(SHADE_PAL, v / 10)}` }), n)))
-    : h('div', { class: 'lg' }, h('b', {}, tf('Quyoshli soatlar · ${d}', { d: tr(sunDay()[2]) })), ...SUN_BINS.map(([, c, n]) => h('span', {}, h('i', { style: `background:${c}` }), tr(n))), h('span', {}, h('i', { style: 'background:#6b6965' }), tr('soya'))));
+    : h('div', { class: 'lg' }, h('b', {}, tf('Quyoshli soatlar · ${d}', { d: tr(sunDay()[2]) })), ...SUN_BINS.map(([, , n], i) => h('span', {}, h('i', { style: `background:${palOf('quyosh', V('quyosh').p, isDark())[i]}` }), tr(n))), h('span', {}, h('i', { style: 'background:#6b6965' }), tr('soya'))));
   if (nm?.reach && isOn('piyoda')) lgp('piyoda', nm.pers === 'hammasi'
     ? h('div', { class: 'lg' }, h('b', {}, tr('10 daqiqada kim qayergacha yetadi')), ...PERSONA_ALL.map(p => h('span', {}, h('i', { style: `background:${p.col}` }), tr(p.name))))
     : walkMode() === 'daqiqa' ? h('div', { class: 'lg' }, h('b', {}, tr('Markazdan yurish, daqiqa')), h('span', {}, h('i', { style: `background:linear-gradient(90deg,${WALK_MIN_PAL.join(',')});width:90px` }), '0 · 5 · 10 · ≥ 15'))
@@ -1785,7 +1785,7 @@ function paintLayers(): void {
 /** Issiqlik rangi: tanlangan shkala; intensivlik — kontrast (kichik farqlar ham koʻrinsin) */
 /** Quyosh qatlami rangi: «Quyosh soatlari» — SUN_BINS; «Soya soatlari» — kunduzgi mumkin boʻlgan soatdan (eng ochiq nuqta) quyoshli soatlar ayirmasi */
 function sunCol(hours: ArrayLike<number>): (x: number) => string | null {
-  if (V('quyosh').st !== 'soya') return x => Number.isNaN(x) ? null : sunColor(x);
+  if (V('quyosh').st !== 'soya') { const pal = palOf('quyosh', V('quyosh').p, isDark()); return x => { if (Number.isNaN(x)) return null; let i = 0; SUN_BINS.forEach(([v], j) => { if (x >= v) i = j; }); return pal[i]; }; }
   let mx = 0; for (let i = 0; i < hours.length; i++) if (hours[i] > mx) mx = hours[i];
   return x => Number.isNaN(x) ? null : rampColor(SHADE_PAL, Math.max(0, mx - x) / 10);
 }
