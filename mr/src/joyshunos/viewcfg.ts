@@ -26,7 +26,8 @@ export const VIEW: Record<string, ViewDef> = {
     pals: [['Davrlar', ['#7a3b1c', '#d9822b', '#9fb8ad', '#2f6f8f']], ['Bir rang', ['#67000d', '#cb181d', '#fb6a4a', '#fcbba1']]] },
   narx: { axes: [['Bitim', [['sotuv', 'Sotuv'], ['ijara', 'Ijara']]], ['Turi', [['kvartira', 'Kvartira'], ['hovli', 'Hovli uy'], ['hammasi', 'Hammasi']]],
     ['Bozor', [['hammasi', 'Hammasi'], ['yangi', 'Yangi bino'], ['ikkilamchi', 'Ikkilamchi uy']]], ['Koʻrinish', [['katak', 'Kataklar'], ['plakat', 'Tungi plakat']]]], k: true },
-  quyosh: { styles: [['quyosh', 'Quyosh soatlari'], ['soya', 'Soya soatlari']], k: true },
+  // 03.12: «Quyosh soatlari» palitralari — SUN_BINS tartibida (< 1 soat → ≥ 6). «Bir tusli»: meʼyor (koʻp quyosh) deyarli boʻyalmaydi, soya ajralib turadi — doira bir xil sariqqa toʻlmaydi
+  quyosh: { styles: [['quyosh', 'Quyosh soatlari'], ['soya', 'Soya soatlari']], pals: [['Klassik', ['#2b3a67', '#4a6fa5', '#7fb3c8', '#c9e4a5', '#f6e58d', '#f9b24e']], ['Bir tusli', ['#434a78', '#74799a', '#a2a6b4', '#c6c4c4', '#e3ddd0', '#f6f1e3']]], k: true },
   // 13.11 (kanvas 6b): ikkinchi oʻq — koʻrinish: 5/10/15 daqiqa oraliqlari yoki har koʻcha daqiqasi (uzluksiz rang)
   piyoda: { axes: [['Kim uchun', [['yosh', 'Kattalar'], ['bola', 'Bola'], ['qariya', 'Qariya'], ['homilador', 'Homilador'], ['arava', 'Aravacha'], ['sayyoh', 'Sayyoh'], ['hammasi', 'Hammasi']]], ['Koʻrinish', [['oraliq', '5 · 10 · 15 daq'], ['daqiqa', 'Har koʻcha daqiqasi']]]], k: true },
   oqim: { styles: [['qalinlik', 'Qalinlik'], ['nur', 'Yorqin nur'], ['dasta', 'Yoʻllar dastasi']], k: true },
@@ -36,6 +37,10 @@ export const VIEW: Record<string, ViewDef> = {
 };
 /** Tungi rejim uchun palitra varianti (nom boʻyicha): qiymat oshgani sari yorqinroq — toʻq fonda past daraja fonga singadi, yuqorisi ajralib turadi */
 export const PAL_DARK: Record<string, string[]> = { 'Bir tusli': ['#2b2428', '#40303a', '#5e3a4c', '#8a4563', '#c4577f', '#ff8fb3'] };
+/** Qatlamga xos tungi variant (nom bir xil boʻlsa ham tus boshqa): «qatlam|palitra» */
+export const PAL_DARK_BY: Record<string, string[]> = { 'quyosh|Bir tusli': ['#7d86d6', '#636ab0', '#4f5488', '#414361', '#37373f', '#3a3628'] };   // tungi: koʻp quyosh fonga yaqin (iliq), soya — ajralib turadi; doira bir xil rangga toʻlmaydi
+/** Qatlam palitrasi: tungi rejimda varianti boʻlsa — oʻsha */
+export const palOf = (id: string, p: number, dark: boolean): string[] => { const d = VIEW[id].pals![p]; return (dark && (PAL_DARK_BY[`${id}|${d[0]}`] ?? PAL_DARK[d[0]])) || d[1]; };
 export const view = (V: Record<string, LayerView> | undefined, id: string): Required<LayerView> => {
   const d = VIEW[id], v = V?.[id] ?? {};
   if (d?.axes) { const p = (v.st ?? '').split('|'); return { st: d.axes.map(([, o], i) => (o.some(x => x[0] === p[i]) ? p[i] : o[0][0])).join('|'), k: v.k ?? 0.6, p: 0 }; }
@@ -67,7 +72,7 @@ export function viewPanel(id: string, v: Required<LayerView>, open: boolean, cb:
     d.axes.forEach(([lb, o], i) => body.append(h('span', { class: 't-small' }, tr(lb)),
       h('div', { class: `seg sm jv-st${o.length > 3 ? ' wrap' : ''}`, role: 'group', 'aria-label': tr(lb), 'data-axis': String(i) }, ...o.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': p[i] === k, onclick: () => cb.set({ st: p.map((x, j) => (j === i ? k : x)).join('|') }) }, tr(n)))))); }
   if (d.k) body.append(h('div', { class: 'jv-row' }, h('span', { class: 't-small' }, tr('Intensivlik')), slider(v.k, tr('Intensivlik'), k => cb.set({ k }, true), () => cb.set({}))));
-  if (d.pals) body.append(h('div', { class: 'jv-pals', role: 'group', 'aria-label': tr('Rang shkalasi') }, ...d.pals.map(([n, cs], i) => h('button', { type: 'button', class: 'jv-pal', title: tr(n), 'aria-label': tr(n), 'aria-pressed': v.p === i, onclick: () => cb.set({ p: i }) }, ...((isDark() && PAL_DARK[n]) || cs).map(c => h('i', { style: `background:${c}` }))))));
+  if (d.pals) body.append(h('div', { class: 'jv-pals', role: 'group', 'aria-label': tr('Rang shkalasi') }, ...d.pals.map(([n, cs], i) => h('button', { type: 'button', class: 'jv-pal', title: tr(n), 'aria-label': tr(n), 'aria-pressed': v.p === i, onclick: () => cb.set({ p: i }) }, ...((isDark() && (PAL_DARK_BY[`${id}|${n}`] ?? PAL_DARK[n])) || cs).map(c => h('i', { style: `background:${c}` }))))));
   return h('div', { class: 'jv open' }, btn, body);
 }
 function svgSliders(): SVGSVGElement {

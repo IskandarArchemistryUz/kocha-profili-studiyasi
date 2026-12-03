@@ -310,3 +310,27 @@ test('shovqin: nuqtalar uslubi va bir tusli palitra (03.12)', async ({ page }) =
   if (process.env.SHOT_DIR) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_nuqta_light.png` }); await page.locator('.jv-st button', { hasText: 'Zonalar' }).click(); await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_sirt_light.png` }); }
   expect(errs).toEqual([]);
 });
+/** 03.12: quyosh soatlari palitralari — «Klassik» (sukut, avvalgi ranglar) va «Bir tusli» (koʻp quyosh deyarli boʻyalmaydi, soya ajralib turadi — tungi rejimda ham) */
+test('quyosh: bir tusli palitra (03.12)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('th0')) { sessionStorage.setItem('th0', '1'); localStorage.setItem('mr-theme', 'light'); } } catch { /* */ } });
+  const errs: string[] = []; await open(page, errs);
+  await expect(page.locator('[data-card=xizmat] .big')).toHaveText(/obyekt/, { timeout: 30_000 });
+  await joyClick(page, 'quyosh', '.lt');
+  await expect(page.locator('[data-card=quyosh] .big')).toHaveText(/soat$/, { timeout: 60_000 });
+  const lg = page.locator('.joy-legend .lg', { hasText: 'Quyoshli soatlar' }).locator('span i');
+  await expect(lg).toHaveCount(7);
+  await expect(lg.nth(0)).toHaveCSS('background-color', 'rgb(43, 58, 103)');   // sukut — Klassik, avvalgidek
+  await expect(lg.nth(5)).toHaveCSS('background-color', 'rgb(249, 178, 78)');
+  await openView(page);
+  await page.locator('.jv-pal[aria-label="Bir tusli"]').click();
+  await expect(lg.nth(0)).toHaveCSS('background-color', 'rgb(67, 74, 120)');
+  await expect(lg.nth(5)).toHaveCSS('background-color', 'rgb(246, 241, 227)');
+  await expect.poll(() => vis(page, 'joy-sun')).toBe('visible');
+  if (process.env.SHOT_DIR) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/quyosh_bir_light.png` }); }
+  await page.locator('#themeBtn').click();
+  await expect(lg.nth(0)).toHaveCSS('background-color', 'rgb(125, 134, 214)');
+  await expect(lg.nth(5)).toHaveCSS('background-color', 'rgb(58, 54, 40)');
+  if (process.env.SHOT_DIR) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/quyosh_bir_dark.png` }); }
+  expect(errs).toEqual([]);
+});
