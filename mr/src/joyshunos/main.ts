@@ -2622,14 +2622,14 @@ let axBundle: { key: string; b: ContextBundle } | null = null, axMsg = '', axSat
 type AxSt = 'albom' | 'rangli' | 'arctic' | 'funksiya' | 'minimal' | 'tungi' | 'palitra';
 const AX_STYLES: [AxSt, string, string][] = [['albom', 'Qogʻoz', 'oq binolar, soyalar'], ['rangli', 'Shahar ranglari', 'OSM ranglari, sunʼiy yoʻldosh'], ['arctic', 'Gips maket', 'oq gil model'], ['funksiya', 'Funksional', 'funksiya ranglari'], ['minimal', 'Chizma', 'oq-qora grafika'], ['tungi', 'Tungi', 'qorongʻi fon, yorqin tahlil'], ['palitra', 'Xarita palitrasi', '7 ta uslubdan']];
 let axStyle: AxSt = (() => { try { const v = localStorage.getItem('joy-axstyle') ?? localStorage.getItem('mr-style'); return AX_STYLES.some(x => x[0] === v) ? v as AxSt : 'albom'; } catch { return 'albom'; } })();
-const AXST = (() => { try { return JSON.parse(localStorage.getItem(scoped('joy-axo')) || 'null') as { view?: string; order?: string[]; vis?: Record<string, boolean>; ex?: boolean; gap?: number; day?: number; hour?: number; anim?: boolean; sun?: string; col?: Record<string, string>; lbl?: string } | null; } catch { return null; } })() ?? {};
+const AXST = (() => { try { return JSON.parse(localStorage.getItem(scoped('joy-axo')) || 'null') as { view?: string; order?: string[]; vis?: Record<string, boolean>; ex?: boolean; gap?: number; day?: number; hour?: number; anim?: boolean; sun?: string; col?: Record<string, string>; lbl?: string; far?: boolean } | null; } catch { return null; } })() ?? {};
 /** E4a: foydalanuvchi ranglari (asosiy obyekt, tahlil 1, tahlil 2, atrof) — boʻsh boʻlsa uslub rangi */
 type AxColKey = 'main' | 'a1' | 'a2' | 'atrof';
 const AX_COLS: [AxColKey, string, string][] = [['main', 'Asosiy obyekt', 'uchastka va markaz'], ['a1', 'Tahlil 1', 'quyosh, shamol'], ['a2', 'Tahlil 2', 'radius halqasi'], ['atrof', 'Atrof binolari', 'kontekst']];
 const AX_SW = ['#d2492f', '#e0532c', '#c0643a', '#e8a317', '#f2c94c', '#3f8f6b', '#2f8a5f', '#3a7bd5', '#24507e', '#7b74d6', '#141518', '#5c5a55', '#9a978f', '#c9c2b5', '#dedad2', '#f1efea', '#ffffff', '#2a2e34'];
 const axCol: Partial<Record<AxColKey, string>> = (() => { const o: Partial<Record<AxColKey, string>> = {}; const c = AXST.col ?? {}; for (const [k] of AX_COLS) { const v = c[k]; if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) o[k] = v.toLowerCase(); } return o; })();
 let axColOpen = false;
-function axSave(): void { if (!axo) return; try { localStorage.setItem(scoped('joy-axo'), JSON.stringify({ view: axo.view, order: axo.order, vis: axo.vis, ex: axo.exploded, gap: axo.gap, day: axo.day, hour: axo.hour, anim: axo.animate, sun: axo.sunStyle, city: axo.cityLook, site: axo.siteLook, col: axCol, lbl: axo.labelMode })); } catch { /* */ } }
+function axSave(): void { if (!axo) return; try { localStorage.setItem(scoped('joy-axo'), JSON.stringify({ view: axo.view, order: axo.order, vis: axo.vis, ex: axo.exploded, gap: axo.gap, day: axo.day, hour: axo.hour, anim: axo.animate, sun: axo.sunStyle, city: axo.cityLook, site: axo.siteLook, col: axCol, lbl: axo.labelMode, far: axo.farOn })); } catch { /* */ } }
 function renderMode(): void {
   modeSw.replaceChildren(h('div', { class: 'seg', role: 'group', 'aria-label': tr('Koʻrinish') },
     ...([['map', 'Xarita', 'Xarita'], ['axo', 'Aksonometriya', 'Akson.']] as const).map(([k, n, s]) => h('button', { type: 'button', 'data-mode': k, 'aria-pressed': mode === k, title: tr(n), onclick: () => setMode(k) }, h('span', { class: 'l' }, tr(n)), h('span', { class: 's', 'aria-hidden': 'true' }, tr(s))))));
@@ -2649,6 +2649,7 @@ async function enterAxo(): Promise<void> {
     if (Array.isArray(AXST.order) && !AXST.order.includes('transport')) { const i = AXST.order.indexOf('kochalar'); AXST.order.splice(i + 1, 0, 'transport'); }   // 26.10: yangi qatlam
     if (Array.isArray(AXST.order) && AXST.order.length === AX.AX_LAYERS.length) axo.order = AXST.order as typeof axo.order;
     if (AXST.sun === 'yelpigich') axo.sunStyle = 'yelpigich';
+    if (typeof AXST.far === 'boolean') axo.farOn = AXST.far;
     { const A = AXST as { city?: string; site?: string }; if (A.city && ['odatiy', 'oq', 'shisha', 'kontur'].includes(A.city)) axo.cityLook = A.city as typeof axo.cityLook; if (A.site && ['punktir', 'tola', 'devor', 'shtrix'].includes(A.site)) axo.siteLook = A.site as typeof axo.siteLook; }
     if (AXST.lbl === 'nom' || AXST.lbl === 'raqam') axo.labelMode = AXST.lbl;
     if (AXST.vis) Object.assign(axo.vis, AXST.vis);
@@ -2677,8 +2678,18 @@ function axBuild(): void {
     if (axo.vis.aholi && !pw) loadPop();
     if (pw) for (let j = 0; j < pw.h; j++) for (let i = 0; i < pw.w; i++) { const v = pw.v[j * pw.w + i]; if (v > 0) pop.push({ at: [pw.lon0 + (i + 0.5) * pw.dx, pw.lat0 - (j + 0.5) * pw.dy], v }); }
     axo.setData({ pop, popCell: pw ? pw.dy * 111_132 : 50, bundle: axBundle.b, center: S.c, r: S.r, pins, wind: w ? { petals: w.w.petals, rose: w.w.rose, bins: w.bins, mean: w.w.mean } : null, sat: axSat, dark: isDark() || axStyle === 'tungi', pal: PALETTES[palKey()], site: S.site ?? null, style: axStyle, cols: { ...axCol } });
+    axFarSync();
     renderNotes();
   }, 150);
+}
+/** 03.12: doiradan tashqari atrof binolari (uzoq kontekst, context/load · fetchFar) — yoqilgan boʻlsa bir marta yuklanadi (kesh: ContextManager) */
+let axFar: { key: string; list: { rings: LngLat[][]; h: number }[] | null } | null = null;
+function axFarSync(): void {
+  if (!axo || !axBundle || !axo.farOn) return;
+  const b = axBundle.b, key = `${b.center.join()}|${b.radius}`;
+  if (axFar?.key === key) { axo.setFar(axFar.list); return; }
+  const mine: NonNullable<typeof axFar> = { key, list: null }; axFar = mine; axo.setFar(null);
+  void ctx.loadFar(b.center, b.radius).then(f => { if (axFar !== mine) return; mine.list = f?.buildings ?? null; if (axo && axBundle?.b === b) axo.setFar(mine.list); });
 }
 function ensureComp(): void { const keep = S.on; if (!isOn('raqobat')) S.on = [...S.on, 'raqobat']; ensure(); S.on = keep; }
 function ensureWind(): void { const keep = S.on; if (!isOn('shamol')) S.on = [...S.on, 'shamol']; ensure(); S.on = keep; }
@@ -2717,6 +2728,9 @@ function renderAxo(): void {
     h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Quyosh yoʻli'), id: 'axSun' }, ...([['gumbaz', 'Quyosh gumbazi'], ['yelpigich', 'Yelpigʻich']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': a.sunStyle === k, onclick: () => { a.sunStyle = k; axSave(); axBuild(); renderAxo(); } }, tr(n)))),
     h('div', { class: 't-small' }, tr('Shahar fonda')),
     h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Shahar fonda'), id: 'axCity' }, ...([['oq', 'Oq'], ['shisha', 'Shisha'], ['kontur', 'Kontur'], ['odatiy', 'Odatiy']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': a.cityLook === k, onclick: () => { a.cityLook = k; axSave(); axBuild(); renderAxo(); } }, tr(n)))),
+    // 03.12 (egasi): doiradan tashqari atrof — och rangda koʻrinib tursin (kesilgan disk oʻrniga)
+    h('div', { class: 't-small' }, tr('Doiradan tashqari atrof')),
+    h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Doiradan tashqari atrof'), id: 'axFar' }, ...([[false, 'Yashirin'], [true, 'Och rangda']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': a.farOn === k, onclick: () => { a.setFarOn(k); axSave(); axFarSync(); renderAxo(); } }, tr(n)))),
     h('div', { class: 't-small' }, tr('Uchastka')),
     h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Uchastka'), id: 'axSite' }, ...([['tola', 'Yashil'], ['devor', 'Devor'], ['shtrix', 'Shtrix'], ['punktir', 'Punktir']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': a.siteLook === k, onclick: () => { a.siteLook = k; axSave(); axBuild(); renderAxo(); } }, tr(n)))),
     h('div', { class: 't-small' }, tr('Obyekt yorliqlari')),
