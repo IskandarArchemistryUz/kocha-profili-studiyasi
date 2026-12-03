@@ -273,3 +273,35 @@ test('issiqlik: geksagon', async ({ page }) => {
   if (process.env.GX_SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.GX_SHOTS}/joy_geks.png` }); }
   expect(errs).toEqual([]);
 });
+/** 03.12 (egasi, maket V4-Joy-Shovqin): «Nuqtalar» — mayda zich nuqta toʻri (fon nuqtalar orasidan koʻrinadi);
+ *  «Bir tusli» palitra — sirtda oq joy qolmaydi, tungi rejimda teskari yorugʻlik. Avvalgi uslub va palitralar joyida. */
+test('shovqin: nuqtalar uslubi va bir tusli palitra (03.12)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('th0')) { sessionStorage.setItem('th0', '1'); localStorage.setItem('mr-theme', 'light'); } } catch { /* */ } });
+  const errs: string[] = []; await open(page, errs);
+  await expect(page.locator('[data-card=xizmat] .big')).toHaveText(/obyekt/, { timeout: 30_000 });
+  await joyClick(page, 'shovqin', '.lt');
+  await expect(page.locator('[data-card=shovqin] .big')).toHaveText(/dB/, { timeout: 30_000 });
+  await openView(page);
+  await expect(page.locator('.jv-st button')).toHaveText(['Zonalar', 'Binolar bilan', 'Konturlar', '≥ 65 dB', 'Nuqtalar']);
+  const fill = () => page.evaluate(async () => { const s = (window as any).joyMap.getSource('joy-noise'); const im = new Image(); im.src = s.url; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d')!; cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, im.width, im.height).data; let on = 0, inC = 0; const c = im.width / 2; for (let y = 0; y < im.height; y += 2) for (let x = 0; x < im.width; x += 2) { if (Math.hypot(x - c, y - c) > c * 0.9) continue; inC++; if (d[(y * im.width + x) * 4 + 3] > 128) on++; } return { w: im.width, f: on / inC }; });
+  // sirt («Zonalar»): doira ichi toʻliq boʻyalgan
+  await page.locator('.jv-pal').nth(2).click();
+  await expect(page.locator('.jv-pal').nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await fill()).f).toBeGreaterThan(0.97);
+  await expect(page.locator('.joy-legend .lg', { hasText: 'Shovqin' }).locator('span i').first()).toHaveCSS('background-color', 'rgb(241, 233, 236)');
+  // nuqtalar: orasi shaffof, lekin siyrak emas
+  await page.locator('.jv-st button', { hasText: 'Nuqtalar' }).click();
+  await expect.poll(async () => (await fill()).w).toBeGreaterThan(900);
+  const f = (await fill()).f; expect(f).toBeGreaterThan(0.06); expect(f).toBeLessThan(0.7);
+  const lg = page.locator('.joy-legend .lg', { hasText: 'Shovqin' }).locator('span i');
+  await expect(lg).toHaveCount(6); await expect(lg.last()).toHaveCSS('border-radius', '50%');
+  // tungi rejim: past daraja toʻq, yuqori — yorqin
+  await page.locator('#themeBtn').click();
+  await expect(page.locator('.joy-legend .lg', { hasText: 'Shovqin' }).locator('span i').first()).toHaveCSS('background-color', 'rgb(43, 36, 40)');
+  await expect(page.locator('.joy-legend .lg', { hasText: 'Shovqin' }).locator('span i').last()).toHaveCSS('background-color', 'rgb(255, 143, 179)');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_nuqta_dark.png` });
+  await page.locator('#themeBtn').click();
+  if (process.env.SHOT_DIR) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_nuqta_light.png` }); await page.locator('.jv-st button', { hasText: 'Zonalar' }).click(); await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_sirt_light.png` }); }
+  expect(errs).toEqual([]);
+});
