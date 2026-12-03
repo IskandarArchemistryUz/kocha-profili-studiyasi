@@ -5284,7 +5284,9 @@ export class Editor {
       body,
       h('footer', {},
         h('button', { class: 'btn', disabled: !prev, onclick: () => prev && this.go(prev) }, ...icl(IC.back, tr('Oldingi'))),
-        h('button', { class: 'btn primary', disabled: !next, onclick: () => next && this.go(next) }, tr('Keyingi'), svgIcon(IC.next))));
+        // 03.12 (audit): oxirgi qadamda oʻchiq qora «Keyingi» oʻrniga — «Tayyor», loyihalar roʻyxatiga qaytadi (loyiha avtomatik saqlanadi)
+        next ? h('button', { class: 'btn primary', onclick: () => this.go(next) }, tr('Keyingi'), svgIcon(IC.next))
+          : h('button', { class: 'btn primary', id: 'stepDone', title: tr('Loyihalar'), onclick: () => this.onExit() }, ...icl(IC.check, tr('Tayyor')))));
     if (keep) body.scrollTop = keep;
     if (focus) {
       const el = p.querySelector<HTMLInputElement>(`#${CSS.escape(focus.id)}`);
