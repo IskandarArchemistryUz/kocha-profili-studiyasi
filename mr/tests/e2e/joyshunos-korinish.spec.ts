@@ -286,6 +286,11 @@ test('shovqin: nuqtalar uslubi va bir tusli palitra (03.12)', async ({ page }) =
   await expect(page.locator('.jv-st button')).toHaveText(['Zonalar', 'Binolar bilan', 'Konturlar', '≥ 65 dB', 'Nuqtalar']);
   const fill = () => page.evaluate(async () => { const s = (window as any).joyMap.getSource('joy-noise'); const im = new Image(); im.src = s.url; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d')!; cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, im.width, im.height).data; let on = 0, inC = 0; const c = im.width / 2; for (let y = 0; y < im.height; y += 2) for (let x = 0; x < im.width; x += 2) { if (Math.hypot(x - c, y - c) > c * 0.9) continue; inC++; if (d[(y * im.width + x) * 4 + 3] > 128) on++; } return { w: im.width, f: on / inC }; });
   // sirt («Zonalar»): doira ichi toʻliq boʻyalgan
+  // sukut palitra — «Bir tusli» (egasi, 03.12); ISO 1996 ni tanlash saqlanadi, qaytarish ham
+  await expect(page.locator('.jv-pal').nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.jv-pal').nth(0).click();
+  await expect(page.locator('.jv-pal').nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.joy-legend .lg', { hasText: 'Shovqin' }).locator('span i').first()).toHaveCSS('background-color', 'rgb(233, 240, 228)');
   await page.locator('.jv-pal').nth(2).click();
   await expect(page.locator('.jv-pal').nth(2)).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await fill()).f).toBeGreaterThan(0.97);
