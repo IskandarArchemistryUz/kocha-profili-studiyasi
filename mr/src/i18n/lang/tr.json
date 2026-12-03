@@ -8257,5 +8257,9 @@
 "profil ${n} m": "profil ${n} m",
 "qizil chiziqdan chiqadi: ${n} m": "kırmızı çizgiyi aşıyor: ${n} m",
 "Shahar bosh rejasi qizil chiziqlari": "İmar planı kırmızı çizgileri",
-"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Çizerken eksen kırmızı çizgi koridorunun ortasına çekilir (Shift — çekmeden). Bilgi amaçlı: resmi örnek değildir."
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "Çizerken eksen kırmızı çizgi koridorunun ortasına çekilir (Shift — çekmeden). Bilgi amaçlı: resmi örnek değildir.",
+"Shamol koʻrinishi": "Rüzgâr görünümü",
+"Jonli oqim": "Canlı akış",
+"Strelkalar": "Oklar",
+"Oqimni shu shamol boʻyicha koʻrsatish": "Akışı bu rüzgâra göre göster"
 }

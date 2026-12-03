@@ -8257,5 +8257,9 @@
 "profil ${n} m": "profil ${n} m",
 "qizil chiziqdan chiqadi: ${n} m": "dépasse la ligne rouge : ${n} m",
 "Shahar bosh rejasi qizil chiziqlari": "Lignes rouges du plan général",
-"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "En dessinant, l’axe s’accroche au milieu du couloir des lignes rouges (Maj — sans accrochage). Pour information : pas un extrait officiel."
+"Chizishda oʻq qizil chiziq koridori oʻrtasiga tortiladi (Shift — tortmasdan). Maʼlumot uchun: bu rasmiy koʻchirma emas.": "En dessinant, l’axe s’accroche au milieu du couloir des lignes rouges (Maj — sans accrochage). Pour information : pas un extrait officiel.",
+"Shamol koʻrinishi": "Affichage du vent",
+"Jonli oqim": "Flux animé",
+"Strelkalar": "Flèches",
+"Oqimni shu shamol boʻyicha koʻrsatish": "Afficher le flux pour ce vent"
 }

@@ -1,4 +1,5 @@
 import { LOW_END } from '../core/device';
+import { windVelocity, type XY as WXY } from './windflow';
 /**
  * Joyshunos · Aksonometriya («Joy-B» + «Joy-D» maketlari): bitta sahnada OSM binolari soyasi bilan, masofa halqalari va kompas,
  * quyosh yoʻli (21 mart · 21 iyun · 21 dekabr, soatlari bilan), shamol guli va ustun shamol strelkalari, xizmatlar va raqobatchilar belgilari.
@@ -100,6 +101,12 @@ export class Axo {
   /** foydalanuvchi koʻchirgan belgilar (kalit → mahalliy x, y) va burgan shamol yoʻnalishlari */
   pinMoves = new Map<string, [number, number]>();
   flowDeg: (number | null)[] = [null, null, null];
+  /** 03.12 (egasi: «strelkalar siyrak va xunuk — jips, shamol yoʻnalishida qimirlab tursin»): 'oqim' — binolarni aylanib oʻtuvchi zarra izlari; 'strelka' — avvalgi lentalar (ushlab burish shu yerda) */
+  windLook: 'oqim' | 'strelka' = 'oqim';
+  /** zarralar qaysi shamol boʻyicha oqadi (flows indeksi) */
+  flowPick = 0;
+  private parts: { n: number; k: number; x: Float32Array; y: Float32Array; age: Float32Array; life: Float32Array; tr: Float32Array; sp: Float32Array; head: Uint16Array; geo: THREE.BufferGeometry; vel: (x: number, y: number) => WXY | null; R: number; speed: number; acc: number; seed: number; off: number; w: number } | null = null;
+  get windParts(): number { return this.parts?.n ?? 0; }
   private pinObjs: { key: string; sphere: THREE.Mesh; stem: THREE.Line; lbl: Lbl; label: string; col: string; hgt: number }[] = [];
   private H: (x: number, y: number) => number = () => 0;
   private model: THREE.Object3D | null = null;
@@ -167,6 +174,7 @@ export class Axo {
     const loop = () => {
       this.raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, this.clock.getDelta());
+      if (this.animate && this.parts && this.eff('shamol')) { this.stepParts(dt); this.dirty = true; }
       if (this.animate && this.flowTex.length && this.eff('shamol')) { for (const f of this.flowTex) f.t.offset.x -= dt * (0.25 + f.v * 0.18); this.dirty = true; }
       if (this.animate && this.cars && this.eff('transport')) { this.moveCars(dt); this.dirty = true; }
       if (this.dirty) { this.dirty = false; this.draw(); }
@@ -401,7 +409,7 @@ export class Axo {
 
   /** Shamol: yerda 16 sektorli gul (xira) va 3 yoʻnalishning harakatlanuvchi egri strelkalari (ArchiDiagram kabi) */
   private wind(w: AxWind | null): void {
-    const g = this.groups.get('shamol')!; g.children.filter(c => !c.userData.slab).forEach(c => { c.removeFromParent(); c.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }); this.flowTex = []; this.flows = []; if (!w) return;
+    const g = this.groups.get('shamol')!; g.children.filter(c => !c.userData.slab).forEach(c => { c.removeFromParent(); c.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }); this.flowTex = []; this.flows = []; this.parts = null; if (!w) return;
     const R = this.R, petals = w.petals, mx = Math.max(...petals, 1e-6), r0 = R * 0.04, rM = R * 0.3, y = 1.2;
     const pos: number[] = [];
     petals.forEach((v, i) => {
@@ -416,6 +424,7 @@ export class Axo {
     const rose = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: WIND_COL, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })); rose.renderOrder = 35; g.add(rose);
     // harakatlanuvchi strelkalar
     this.flows = topFlows(w).map((f, i) => this.flowDeg[i] != null ? { ...f, deg: this.flowDeg[i]!, moved: true } : f);
+    if (this.windLook === 'oqim' && this.flows.length) { this.buildParts(g); return; }
     const smax = Math.max(...this.flows.map(f => f.share), 1e-6);
     this.flows.forEach((f, rank) => {
       const tex = chevronTex(); this.flowTex.push({ t: tex, v: f.v });
@@ -432,6 +441,67 @@ export class Axo {
       }
     });
   }
+
+  /** Jonli shamol oqimi: doira ichida teng sochilgan qisqa izlar, maydon boʻyicha (binoni aylanib, panada sekin) harakatlanadi */
+  private buildParts(g: THREE.Group): void {
+    const inp = this.inp; if (!inp) return;
+    const f = this.flows[Math.min(this.flowPick, this.flows.length - 1)], fr = frame(inp.center), R = inp.bundle.radius * 0.98;
+    const blds: WXY[][] = []; for (const b of inp.bundle.osm.buildings) { const r = b.rings[0]; if (r && r.length >= 3) blds.push(r.map(fr.toLocal) as WXY[]); }
+    const n = LOW_END ? 380 : Math.round(Math.min(2400, Math.max(900, R * 3.4))), k = 14;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * (k - 1) * 18), 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * (k - 1) * 24), 4).setUsage(THREE.DynamicDrawUsage));
+    const col = new THREE.Color(f.col); if (inp.dark) col.lerp(new THREE.Color(0xffffff), 0.22).multiplyScalar(1.25);
+    // 1 px chiziq juda xira koʻrinadi — yerga parallel ingichka lenta (dumi ingichkalashadi)
+    const mat = new THREE.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const ls = new THREE.Mesh(geo, mat); ls.frustumCulled = false; ls.renderOrder = 36; ls.userData.parts = true; g.add(ls);
+    const P = this.parts = { n, k, x: new Float32Array(n), y: new Float32Array(n), age: new Float32Array(n), life: new Float32Array(n), tr: new Float32Array(n * k * 3), sp: new Float32Array(n * k), head: new Uint16Array(n), geo, vel: windVelocity(blds, f.deg, R), R, speed: R / 4.2 * (0.75 + 0.5 * Math.min(1, f.v / 8)) / 0.55, acc: 0, seed: 1, off: Math.max(2.5, R * 0.008), w: Math.max(1.8, R * 0.006) };
+    for (let i = 0; i < n; i++) { this.spawn(i); P.age[i] = this.rnd() * P.life[i]; }
+    for (let s = 0; s < k + 6; s++) this.simParts();   // birinchi kadrdanoq toʻliq izlar (harakat oʻchiq boʻlsa — shu holatda qoladi)
+    this.writeParts();
+  }
+  private rnd(): number { const P = this.parts!; let t = (P.seed += 0x6d2b79f5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  private spawn(i: number): void {
+    const P = this.parts!;
+    for (let t = 0; t < 6; t++) { const r = Math.sqrt(this.rnd()) * P.R, a = this.rnd() * Math.PI * 2; P.x[i] = Math.sin(a) * r; P.y[i] = Math.cos(a) * r; if (P.vel(P.x[i], P.y[i])) break; }
+    P.age[i] = 0; P.life[i] = 1.6 + this.rnd() * 2.2; P.head[i] = 0;
+    const h = this.H(P.x[i], P.y[i]) + P.off; for (let j = 0; j < P.k; j++) { const q = (i * P.k + j) * 3; P.tr[q] = P.x[i]; P.tr[q + 1] = h; P.tr[q + 2] = -P.y[i]; P.sp[i * P.k + j] = 0; }
+  }
+  /** bitta qadam (1/30 s): zarra oldinga, izga yangi nuqta */
+  private simParts(): void {
+    const P = this.parts!, h = 1 / 30, R2 = P.R * P.R;
+    for (let i = 0; i < P.n; i++) {
+      P.age[i] += h; const v = P.vel(P.x[i], P.y[i]);
+      if (!v || P.age[i] > P.life[i]) { this.spawn(i); continue; }
+      const nx = P.x[i] + v[0] * P.speed * h, ny = P.y[i] + v[1] * P.speed * h;
+      if (nx * nx + ny * ny > R2) { this.spawn(i); continue; }   // iz doiradan chiqmaydi
+      P.x[i] = nx; P.y[i] = ny;
+      const hd = P.head[i] = (P.head[i] + 1) % P.k, q = (i * P.k + hd) * 3;
+      P.tr[q] = P.x[i]; P.tr[q + 1] = this.H(P.x[i], P.y[i]) + P.off; P.tr[q + 2] = -P.y[i]; P.sp[i * P.k + hd] = Math.min(1, Math.hypot(v[0], v[1]) / 0.69);
+    }
+  }
+  private writeParts(): void {
+    const P = this.parts!, pos = P.geo.getAttribute('position') as THREE.BufferAttribute, colA = P.geo.getAttribute('color') as THREE.BufferAttribute, pa = pos.array as Float32Array, ca = colA.array as Float32Array, k = P.k;
+    let o = 0, c = 0; const hw = P.w / 2;
+    for (let i = 0; i < P.n; i++) {
+      const lf = Math.sin(Math.PI * Math.min(1, P.age[i] / P.life[i])), hd = P.head[i];
+      for (let j = 0; j < k - 1; j++) {   // j = 0 — eng eski nuqta
+        const a = (i * k + (hd + 1 + j) % k), b = (i * k + (hd + 2 + j) % k), qa = a * 3, qb = b * 3;
+        const ax = P.tr[qa], ay = P.tr[qa + 1], az = P.tr[qa + 2], bx = P.tr[qb], by = P.tr[qb + 1], bz = P.tr[qb + 2];
+        const dx = bx - ax, dz = bz - az, m = Math.hypot(dx, dz) || 1, t0 = j / (k - 1), t1 = (j + 1) / (k - 1);
+        const s0 = hw * (0.25 + 0.75 * t0) / m, s1 = hw * (0.25 + 0.75 * t1) / m, ux0 = -dz * s0, uz0 = dx * s0, ux1 = -dz * s1, uz1 = dx * s1;
+        const sp = (0.55 + 0.45 * P.sp[b]) * lf, a0 = sp * t0 ** 1.4, a1 = sp * t1 ** 1.4;
+        // ikki uchburchak: A−, A+, B+ va A−, B+, B−
+        pa[o++] = ax - ux0; pa[o++] = ay; pa[o++] = az - uz0; pa[o++] = ax + ux0; pa[o++] = ay; pa[o++] = az + uz0; pa[o++] = bx + ux1; pa[o++] = by; pa[o++] = bz + uz1;
+        pa[o++] = ax - ux0; pa[o++] = ay; pa[o++] = az - uz0; pa[o++] = bx + ux1; pa[o++] = by; pa[o++] = bz + uz1; pa[o++] = bx - ux1; pa[o++] = by; pa[o++] = bz - uz1;
+        for (const al of [a0, a0, a1, a0, a1, a1]) { ca[c++] = 1; ca[c++] = 1; ca[c++] = 1; ca[c++] = al; }
+      }
+    }
+    pos.needsUpdate = true; colA.needsUpdate = true;
+  }
+  private stepParts(dt: number): void { const P = this.parts!; P.acc = Math.min(0.1, P.acc + dt); let ch = false; while (P.acc >= 1 / 30) { P.acc -= 1 / 30; this.simParts(); ch = true; } if (ch) this.writeParts(); }
+  setWindLook(k: 'oqim' | 'strelka'): void { this.windLook = k; this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
+  setFlowPick(i: number): void { this.flowPick = i; if (this.parts || this.windLook === 'oqim') this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
 
   /** Quyosh yoʻllari (3 kun), soat nuqtalari; joriy quyosh — setTime da */
   private sunPaths(): void {
