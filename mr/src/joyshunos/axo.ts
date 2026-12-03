@@ -11,7 +11,7 @@ import type { LngLat } from '../core/doc';
 import type { ContextBundle } from '../context/load';
 import { frame } from '../core/geo';
 import { terrainSampler } from '../context/tiles';
-import { buildContext } from '../scene/context3d';
+import { buildContext, buildingMeshes, type CtxBld } from '../scene/context3d';
 import { sunPosition, localToUtcAt } from '../core/sun';
 import { tr, tf } from '../i18n';
 import type { Palette } from '../context/mapstyle';
@@ -118,8 +118,15 @@ export class Axo {
   vis: Record<AxLayer, boolean> = { relyef: true, kochalar: true, transport: false, yashil: true, binolar: true, aholi: false, xizmat: true, shamol: true, quyosh: true };
   /** quyosh yoʻli: «gumbaz» — osmon yarim sferasi, «yelpigʻich» — eski parda */
   sunStyle: 'gumbaz' | 'yelpigich' = 'gumbaz';
-  /** gumbaz koʻrinishi: yonish — quyoshgacha boʻlak; lenta — yoʻl ostidagi tasma; soat — oxirgi soat boʻlagi; ingichka — faqat chiziqlar; shisha — shaffof gumbaz */
-  sunLook: 'yonish' | 'lenta' | 'soat' | 'ingichka' | 'shisha' = 'yonish';
+  /** gumbaz koʻrinishi: soyabon — faqat tanlangan kun yoʻli va undan ufqqacha tushgan shaffof yuza (03.12, egasi: «pastki tomonida shaffof tursa yetadi, tepasida shart emas»);
+   *  yonish — quyoshgacha boʻlak; lenta — yoʻl ostidagi tasma; soat — oxirgi soat boʻlagi; ingichka — faqat chiziqlar; shisha — shaffof gumbaz */
+  sunLook: 'soyabon' | 'yonish' | 'lenta' | 'soat' | 'ingichka' | 'shisha' = 'soyabon';
+  /** 03.12 (egasi): doiradan tashqari atrof — och hajmlar, uzoqlashgan sari fon rangiga soʻnadi; false — avvalgidek kesilgan disk */
+  farOn = !LOW_END;
+  /** chizilgan atrof binolari soni (UI va sinov uchun) */
+  farCount = 0;
+  private farList: { rings: LngLat[][]; h: number }[] = [];
+  private farGroup = new THREE.Group();
   /** shahar koʻrinishi (tahlil fonida): odatiy · oq maket · shisha · kontur */
   cityLook: 'odatiy' | 'oq' | 'shisha' | 'kontur' = 'oq';
   /** uchastka koʻrinishi: punktir · toʻla rang · devor · shtrix */
@@ -150,6 +157,7 @@ export class Axo {
     this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(LOW_END ? 2048 : 4096);   // 18.11 (T3): telefonda 2048² this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.4;
     this.scene.add(this.sun, this.sun.target, this.hemi);
     for (const l of AX_LAYERS) { const g = new THREE.Group(); g.name = `L-${l.id}`; this.groups.set(l.id, g); this.scene.add(g); }
+    this.farGroup.name = 'atrof'; this.scene.add(this.farGroup);
     this.ctl = new OrbitControls(this.ortho, this.renderer.domElement);
     this.ctl.enableDamping = false; this.ctl.screenSpacePanning = true; this.ctl.maxPolarAngle = Math.PI * 0.48;
     this.ctl.addEventListener('change', () => this.onMove());   // kamera — soya xaritasi oʻzgarmaydi
@@ -243,6 +251,7 @@ export class Axo {
     this.traffic(fr, H, clipR);
     this.needles(fr, H, Math.min(clipR, inp.r), inp.pop ?? [], inp.popCell ?? 50);   // faqat tahlil doirasi ichida
     this.sunPaths();
+    this.buildFar();
     if (this.model) this.placeModel();
     this.sideLabels();
     // yorugʻlik va soya kamerasi
@@ -460,6 +469,7 @@ export class Axo {
     const path = (mo: number, d: number, n: number): THREE.Vector3[] => { const t: number[] = []; for (let h = 3; h <= 22; h += 0.05) { const s = sunPosition(localToUtcAt(2026, mo, d, h, lat, lng), lat, lng); if (s.alt > 0) t.push(h); } if (t.length < 2) return []; const out: THREE.Vector3[] = []; for (let i = 0; i <= n; i++) { const h = t[0] + (t[t.length - 1] - t[0]) * i / n; out.push(sunVec(sunPosition(localToUtcAt(2026, mo, d, h, lat, lng), lat, lng), D)); } return out; };
     const N = 72, P = SUN_DAYS.map(([mo, d]) => path(mo, d, N));
     P.forEach((pts, k) => { if (pts.length < 2) return; const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, this.R * (this.sunLook === 'ingichka' || this.sunLook === 'shisha' ? 0.0018 : 0.0035), 6, false), new THREE.MeshBasicMaterial({ color: C, transparent: true, opacity: 0.9 })); tube.userData.day = k; tube.renderOrder = 34; g.add(tube); });
+    if (this.sunLook === 'soyabon') return;   // faqat tanlangan kun: boshqa kunlar yoʻli va kunlararo soat chiziqlari setTime da yashiriladi
     // soat chiziqlari: bir soat — uch kun boʻyicha (yozdan qishgacha)
     for (let h = 6; h <= 19; h++) { const pts: THREE.Vector3[] = []; [1, 0, 2].forEach(k => { const [mo, d] = SUN_DAYS[k] ?? SUN_DAYS[0]; const s = sunPosition(localToUtcAt(2026, mo, d, h, lat, lng), lat, lng); if (s.alt > 0) pts.push(sunVec(s, D)); }); if (pts.length > 1) { const arc: THREE.Vector3[] = []; for (let q = 1; q < pts.length; q++) for (let u = 0; u <= 12; u++) arc.push(pts[q - 1].clone().lerp(pts[q], u / 12).normalize().multiplyScalar(D)); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc), new THREE.LineDashedMaterial({ color: SUN_COL, dashSize: this.R * 0.012, gapSize: this.R * 0.01, transparent: true, opacity: 0.55 })); l.computeLineDistances(); l.renderOrder = 33; g.add(l); } }
   }
@@ -521,6 +531,33 @@ export class Axo {
       const m = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined; if (!m?.color || (o as THREE.LineSegments).isLineSegments) return;
       if (o.name === 'binolar' || o.name === 'tomlar' || o.parent?.name === 'binolar') m.color.set(h);
     });
+  }
+  /** Uzoq binolar (context/load · fetchFar): kontekst kvadratidan tashqaridagilar. null — hali yuklanmagan yoki yuklanmadi */
+  setFar(list: { rings: LngLat[][]; h: number }[] | null): void { this.farList = list ?? []; this.buildFar(); }
+  setFarOn(on: boolean): void { this.farOn = on; this.buildFar(); }
+  /** Atrof: kontekst doirasidan tashqaridagi binolar — och rangli hajm, chiziqsiz; doira ichida chizilmaydi (u yerda batafsil kontekst),
+   *  tashqarida masofaga qarab fon rangiga soʻnadi. Roʻyxat: kontekst kvadratining doira qirqib tashlagan burchaklari + uzoq binolar */
+  private buildFar(): void {
+    this.farGroup.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); (m.material as THREE.Material | undefined)?.dispose?.(); });
+    this.farGroup.clear(); this.farCount = 0; this.dirty = true;
+    const inp = this.inp; if (!inp || !this.farOn) return;
+    const fr = frame(inp.center), clipR = inp.bundle.radius * 0.98, H = this.H, list: CtxBld[] = [];
+    let rMax = clipR;
+    for (const b of [...inp.bundle.osm.buildings, ...this.farList]) {
+      const loc = b.rings.map(r => r.map(fr.toLocal)), ring = loc[0]; if (!ring || ring.length < 3) continue;
+      let far = 0; for (const q of ring) far = Math.max(far, Math.hypot(q[0], q[1]));
+      if (far <= clipR) continue;
+      rMax = Math.max(rMax, far); list.push({ id: list.length, rings: loc, h: b.h, kind: 'far' });
+    }
+    if (!list.length) return;
+    // poydevor sathi: doira chetidagi relyef (uzoqda relyef maʼlumoti yoʻq)
+    const edge = clipR * 0.96, Hf = (x: number, y: number) => { const d = Math.hypot(x, y), k = d > edge ? edge / d : 1; return H(x * k, y * k) + 0.2; };
+    const dark = inp.dark, bg = (this.scene.background as THREE.Color).clone().convertLinearToSRGB(), r1 = Math.min(clipR * 2.8, Math.max(clipR * 1.5, rMax * 0.97));
+    const wall = new THREE.MeshLambertMaterial({ color: dark ? 0x34373d : 0xe2dfd8 }), roof = new THREE.MeshLambertMaterial({ color: dark ? 0x44474e : 0xf1efea });
+    const line = new THREE.LineBasicMaterial({ color: dark ? 0x4c4f56 : 0xcdc9c0, transparent: true, opacity: 0.3 });
+    for (const m of [wall, roof, line]) farFade(m, clipR, r1, bg);
+    for (const o of buildingMeshes(list, Hf, wall, roof, line)) { o.castShadow = false; o.receiveShadow = false; this.farGroup.add(o); }
+    this.farCount = list.length; this.farGroup.visible = !this.exploded;
   }
   /** Tahlil fonida shahar: oq maket / shisha / kontur — tahlil qatlamlari koʻrinib tursin */
   private cityTone(dark: boolean): void {
@@ -724,6 +761,7 @@ export class Axo {
   private relight(): void { const k = this.eff('transport') ? 0.28 : 1; this.sun.intensity = this.bSun * k; this.hemi.intensity = this.bHemi * (k < 1 ? 0.45 : 1); }
   applyLayers(): void {
     this.relight();
+    this.farGroup.visible = !this.exploded;
     let k = 0; const ys: number[] = [];
     for (const id of this.order) {
       const g = this.groups.get(id)!, on = this.eff(id); g.visible = on;
@@ -758,10 +796,12 @@ export class Axo {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(this.R * 0.03, 20, 14), new THREE.MeshBasicMaterial({ color: 0xe0532c })); ball.position.copy(v);
       const ray = new THREE.Line(new THREE.BufferGeometry().setFromPoints([v, new THREE.Vector3(0, 0, 0)]), new THREE.LineDashedMaterial({ color: SUN_COL, dashSize: 5, gapSize: 4 })); ray.computeLineDistances();
       g.add(ball, ray); this.sunMarks.push(ball, ray);
-      if (this.sunStyle === 'gumbaz' && ['yonish', 'lenta', 'soat'].includes(this.sunLook)) { const sw = this.sweep(mo, d, hour, D); if (sw) { g.add(sw); this.sunMarks.push(sw); } }
+      if (this.sunStyle === 'gumbaz' && ['soyabon', 'yonish', 'lenta', 'soat'].includes(this.sunLook)) { const sw = this.sweep(mo, d, hour, D); if (sw) { g.add(sw); this.sunMarks.push(sw); } }
+      if (this.sunStyle === 'gumbaz' && this.sunLook === 'soyabon') { const rb = this.sunRibs(mo, d, D); if (rb) { g.add(rb); this.sunMarks.push(rb); } }
     }
-    g.children.forEach(o => { if (o.userData.day != null) { const mat = (o as THREE.Mesh).material as THREE.Material & { opacity: number }; mat.transparent = true; mat.opacity = o.userData.fan ? (o.userData.day === day ? 0.2 : 0.05) : (o.userData.day === day ? 1 : 0.35); } });
-    this.labels.forEach(l => { if (l.kind === 'hour') l.el.classList.toggle('dim', l.el.dataset.day !== String(day)); });
+    const solo = this.sunStyle === 'gumbaz' && this.sunLook === 'soyabon';
+    g.children.forEach(o => { if (o.userData.day != null) { const mat = (o as THREE.Mesh).material as THREE.Material & { opacity: number }; mat.transparent = true; mat.opacity = o.userData.fan ? (o.userData.day === day ? 0.2 : 0.05) : (o.userData.day === day ? 1 : 0.35); o.visible = !solo || o.userData.day === day; } });
+    this.labels.forEach(l => { if (l.kind === 'hour') { const other = l.el.dataset.day !== String(day); l.el.classList.toggle('dim', other); l.el.classList.toggle('off', solo && other); } });
     this.dirty = this.sdirty = true; this.onChange?.();
   }
   /** Gumbaz: aktiv kunda quyosh chiqqandan hozirgi holatigacha — yoʻl bilan ufq orasidagi sfera boʻlagi yonib koʻrinadi, qolgan sfera koʻrinmaydi */
@@ -769,21 +809,33 @@ export class Axo {
     const [lng, lat] = this.inp!.center, at = (h: number) => sunPosition(localToUtcAt(2026, mo, d, h, lat, lng), lat, lng);
     let h0 = hour; while (h0 > 0 && at(h0 - 0.05).alt > 0) h0 -= 0.05;
     let h1 = hour; const look = this.sunLook;
-    if (look === 'lenta') { while (h1 < 24 && at(h1 + 0.05).alt > 0) h1 += 0.05; }
+    if (look === 'lenta' || look === 'soyabon') { while (h1 < 24 && at(h1 + 0.05).alt > 0) h1 += 0.05; }
     if (look === 'soat') h0 = Math.max(h0, hour - 1);
     const u0 = look === 'lenta' ? 0.84 : 0, now = (hour - h0) / Math.max(0.01, h1 - h0);
     const NT = Math.max(2, Math.ceil((h1 - h0) / 0.1)), NU = look === 'lenta' ? 3 : 14, pos: number[] = [], uv: number[] = [], idx: number[] = [];
     for (let i = 0; i <= NT; i++) { const s = at(h0 + (h1 - h0) * i / NT), alt = Math.max(0, s.alt); for (let j = 0; j <= NU; j++) { const u = j / NU, v = sunVec({ alt: alt * (u0 + (1 - u0) * u), az: s.az }, D); pos.push(v.x, v.y, v.z); uv.push(i / NT, u); } }
     for (let i = 0; i < NT; i++) for (let j = 0; j < NU; j++) { const a = i * (NU + 1) + j, b = a + NU + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: this.inp?.dark ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { c: { value: new THREE.Color(SUN_COL) }, md: { value: look === 'lenta' ? 1 : look === 'soat' ? 2 : 0 }, nw: { value: now } },
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: this.inp?.dark ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { c: { value: new THREE.Color(SUN_COL) }, md: { value: look === 'soyabon' ? 3 : look === 'lenta' ? 1 : look === 'soat' ? 2 : 0 }, nw: { value: now } },
       vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform vec3 c; uniform float md; uniform float nw; varying vec2 vU; void main(){ float t = vU.x, u = vU.y; float a; vec3 col = c;'
         + ' if (md < 0.5) { a = (0.06 + 0.42 * pow(u, 1.6)) * (0.35 + 0.65 * t); col = mix(c, vec3(1.0, 0.93, 0.7), pow(u, 3.0) * t); }'
         + ' else if (md < 1.5) { float past = step(t, nw); a = (0.12 + 0.5 * u) * mix(0.25, 1.0, past); col = mix(c, vec3(1.0, 0.9, 0.6), u * past); }'
-        + ' else { a = 0.08 + 0.5 * pow(u, 1.2); }'
+        + ' else if (md < 2.5) { a = 0.08 + 0.5 * pow(u, 1.2); }'
+        + ' else { a = 0.07 + 0.07 * u; }'   // soyabon: bir tekis shaffof yuza, yoʻl tomonda biroz quyuqroq
         + ' gl_FragColor = vec4(col, a); }' }));
     m.renderOrder = 32; m.userData.sweep = true; return m;
+  }
+  /** Soyabon qovurgʻalari: har toʻliq soatda quyosh oʻrnidan ufqqacha (azimut oʻzgarmaydi) ingichka chiziq */
+  private sunRibs(mo: number, d: number, D: number): THREE.LineSegments | null {
+    const [lng, lat] = this.inp!.center, pos: number[] = [];
+    for (let h = 4; h <= 21; h++) {
+      const s = sunPosition(localToUtcAt(2026, mo, d, h, lat, lng), lat, lng); if (s.alt <= 0) continue;
+      for (let i = 0; i < 8; i++) { const a = sunVec({ alt: s.alt * (1 - i / 8), az: s.az }, D), b = sunVec({ alt: s.alt * (1 - (i + 1) / 8), az: s.az }, D); pos.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+    }
+    if (!pos.length) return null;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: SUN_COL, transparent: true, opacity: 0.32, depthWrite: false })); l.renderOrder = 33; l.userData.ribs = true; return l;
   }
   sunInfo(): { alt: number; az: number } | null { const inp = this.inp; if (!inp) return null; const [mo, d] = SUN_DAYS[this.day]; return sunPosition(localToUtcAt(2026, mo, d, this.hour, inp.center[1], inp.center[0]), inp.center[1], inp.center[0]); }
 
@@ -881,6 +933,19 @@ function circleClip(m: THREE.Material, R: number): void {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCirc;\nuniform float uCircR;').replace('void main() {', 'void main() {\n  if (length(vCirc) > uCircR) discard;');
   };
   m.customProgramCacheKey = () => `circ${R}`; m.needsUpdate = true;
+}
+
+/** Atrof materiali: r0 doirasi ichida chizilmaydi, r0…r1 oraligʻida fon rangiga soʻnadi, r1 dan nari — yoʻq.
+ *  Aralashtirish ekran rangida (sRGB) — rang maydoni oʻgirilgandan keyin, shuning uchun fon bilan aniq birlashadi */
+function farFade(m: THREE.Material, r0: number, r1: number, bg: THREE.Color): void {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uR0 = { value: r0 }; sh.uniforms.uR1 = { value: r1 }; sh.uniforms.uBg = { value: new THREE.Vector3(bg.r, bg.g, bg.b) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCirc;').replace('#include <project_vertex>', '#include <project_vertex>\nvCirc = (inverse(viewMatrix) * mvPosition).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCirc;\nuniform float uR0;\nuniform float uR1;\nuniform vec3 uBg;')
+      .replace('void main() {', 'void main() {\n  float dC = length(vCirc);\n  if (dC < uR0 || dC > uR1) discard;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uBg, 0.58 + 0.42 * smoothstep(uR0, uR1, dC));');
+  };
+  m.customProgramCacheKey = () => `far${r0}|${r1}|${bg.getHexString()}`; m.needsUpdate = true;
 }
 
 /** Strelka teksturasi: shaffof fonda oq «›» belgilar (rang — materialdan) */

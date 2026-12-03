@@ -157,6 +157,7 @@ em.soon{font-style:normal;font-size:10.5px;font-weight:600;white-space:nowrap;pa
 .joy-notes .pl em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
 .axo-hour{margin:-20px 0 0 -6px;font-size:11px;font-weight:700;color:#b07a10;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
 .axo-hour.dim{opacity:.4;font-size:9.5px}
+.axo-hour.off{display:none}
 .axo-side{display:flex;align-items:flex-start;gap:10px;width:240px}
 .axo-side b{font:500 12px var(--mono);color:var(--muted);padding-top:2px}
 .axo-side span{display:flex;flex-direction:column}
