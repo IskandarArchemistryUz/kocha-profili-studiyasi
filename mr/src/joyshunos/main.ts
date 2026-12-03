@@ -60,7 +60,7 @@ import { dropdown, sw as swc, seg } from '../ui/controls';
 import { readCogWindow, kadWindow, popStats, popDens, ghsCol, GHS_POP_URL, GHS_DENS, type PopWin } from './population';
 import { loadKadastr, kadCell, kadCovers, kadStats, eraCol, seiCol, densCol, seiCat, bldCol, KAD_ERA, KAD_ERA_MONO, KAD_SEI, KAD_DENS, KAD_CELL_HA, type KadGrid } from './kadastr';
 import { windFlow, clipLine, windSpeedGrid, windStreaks } from './windflow';
-import { view, viewPanel, rampColor, isolines, joinSegs, VIEW, PERSONA, PERSONA_ALL, WALK_MIN_PAL, SHADE_PAL, SHADE_BINS, WIND_FIELD_PAL, type LayerView } from './viewcfg';
+import { view, viewPanel, rampColor, isolines, joinSegs, VIEW, PAL_DARK, PERSONA, PERSONA_ALL, WALK_MIN_PAL, SHADE_PAL, SHADE_BINS, WIND_FIELD_PAL, type LayerView } from './viewcfg';
 import { wmFree, freeRaster, exportGate, isOwner } from '../core/wm';
 import { skScan, skColor, SK_DIMS, SK_COL, SK_BINS, type SkResult, SK_SKIP } from './skaner';
 import { privFeatures, privLayers, privDelete, privUpload, parseUpload, attachPriv, HH, type PrivData, type PrivLayer } from './shaxsiy';
@@ -1704,7 +1704,7 @@ function paintLayers(): void {
   (m.getSource('joy-flow') as GeoJSONSource).setData(fc(ff.sort((x, y) => ((x as { properties: { f: number } }).properties.f - (y as { properties: { f: number } }).properties.f))) as never);
   if (nm && isOn('shovqin') && nm.noise) {
     const vn = V('shovqin'), nyc = vn.st === 'nyc', ok = !nyc || axBundle?.key === `${S.c.join()}|${S.r + 100}`; if (nyc && !ok) void needCtx();
-    const k = `${nm.key}|n|${vn.p}|${vn.st}|${ok ? axBundle?.key : '-'}|${isDark()}`; if (k !== noiseKey) { noiseKey = k; const im = nyc ? noiseNycImage(nm.noise, ok) : gridImage(nm.noise.v, nm.noise.n, nm.noise.step, nm.noise.R, v => Number.isNaN(v) || (vn.st === '65' && v < 65) ? null : noiseCol(v), 190, nm.noise.R); (m.getSource('joy-noise') as unknown as { updateImage: (o: unknown) => void }).updateImage({ url: im.url, coordinates: im.coords }); }
+    const k = `${nm.key}|n|${vn.p}|${vn.st}|${ok ? axBundle?.key : '-'}|${isDark()}`; if (k !== noiseKey) { noiseKey = k; const im = nyc ? noiseNycImage(nm.noise, ok) : vn.st === 'nuqta' ? noiseDotImage(nm.noise) : gridImage(nm.noise.v, nm.noise.n, nm.noise.step, nm.noise.R, v => Number.isNaN(v) || (vn.st === '65' && v < 65) ? null : noiseCol(v), 190, nm.noise.R); (m.getSource('joy-noise') as unknown as { updateImage: (o: unknown) => void }).updateImage({ url: im.url, coordinates: im.coords }); }
     m.setLayoutProperty('joy-noise', 'visibility', 'visible');
   } else m.setLayoutProperty('joy-noise', 'visibility', 'none');
   // issiqlik oroli — yozgi LST (6 km doira)
@@ -1753,7 +1753,7 @@ function paintLayers(): void {
     : walkMode() === 'daqiqa' ? h('div', { class: 'lg' }, h('b', {}, tr('Markazdan yurish, daqiqa')), h('span', {}, h('i', { style: `background:linear-gradient(90deg,${WALK_MIN_PAL.join(',')});width:90px` }), '0 · 5 · 10 · ≥ 15'))
     : h('div', { class: 'lg' }, h('b', {}, tr('Piyoda yetish')), ...([['#3f3a9e', '5 daq'], ['#7b74d6', '10 daq'], ['#b9b4ef', '15 daq']] as const).map(([c, n]) => h('span', {}, h('i', { style: `background:${c}` }), tr(n)))));
   if (nm?.flow && isOn('oqim')) lgp('oqim', h('div', { class: 'lg' }, h('b', {}, tr('Odamlar oqimi (model)')), h('span', {}, h('i', { style: 'background:linear-gradient(90deg,#c9d4f5,#1f2f9e);width:60px' }), tr('past → yuqori'))));
-  if (nm?.noise && isOn('shovqin')) lgp('shovqin', h('div', { class: 'lg' }, h('b', {}, tr('Shovqin, Lden dB(A) (model)')), ...NOISE_BINS.map(([t0, , n], i) => (V('shovqin').st === '65' && t0 <= 65 ? null : h('span', {}, h('i', { style: `background:${noiseCol(i === 0 ? 45 : NOISE_BINS[i - 1][0] + 1)}` }), n)))));
+  if (nm?.noise && isOn('shovqin')) lgp('shovqin', h('div', { class: 'lg' }, h('b', {}, tr('Shovqin, Lden dB(A) (model)')), ...NOISE_BINS.map(([t0, , n], i) => (V('shovqin').st === '65' && t0 <= 65 ? null : h('span', {}, h('i', { style: `background:${noiseCol(i === 0 ? 45 : NOISE_BINS[i - 1][0] + 1)}${V('shovqin').st === 'nuqta' ? `;border-radius:50%;transform:scale(${(0.35 + 0.13 * i).toFixed(2)})` : ''}` }), n)))));
   if (isOn('yuza') && yuzaNow()) lgp('yuza', h('div', { class: 'lg' }, h('b', {}, tr('Yuza tasnifi (OSM, taxminiy)')), ...YUZA_K.filter(([k]) => k !== 'qolgan').map(([, c, n]) => h('span', {}, h('i', { style: `background:${c}` }), tr(n)))));
   if (isOn('uylar') && !inTash(S.c) && POP.v) lgp('uylar', h('div', { class: 'lg' }, h('b', {}, tr('Aholi zichligi, kishi/ga (GHS-POP, 90 m)')), ...GHS_DENS.map(([t, c], i) => h('span', {}, h('i', { style: `background:${c}` }), i === GHS_DENS.length - 1 ? `${t}+` : `${t}–${GHS_DENS[i + 1][0]}`))));
   else if (isOn('uylar') && KAD.v) { const st = V('uylar').st;
@@ -1855,7 +1855,7 @@ function heatNote(): HTMLElement | null {
   return t ? h('em', { class: 't-small', style: 'display:block;flex-basis:100%;font-style:normal;opacity:.8' }, t) : null;
 }
 function heatCol(d: number): string { const v = V('issiqlik'), pal = VIEW.issiqlik.pals![v.p][1]; return rampColor(pal, 0.5 + d / (2 * (4.6 - 3.4 * v.k))); }
-function noiseCol(db: number): string { const v = V('shovqin'), pal = VIEW.shovqin.pals![v.p][1], i = NOISE_BINS.findIndex(([t]) => db < t); return pal[Math.min(pal.length - 1, i < 0 ? pal.length - 1 : i)]; }
+function noiseCol(db: number): string { const v = V('shovqin'), pd = VIEW.shovqin.pals![v.p], pal = (isDark() && PAL_DARK[pd[0]]) || pd[1], i = NOISE_BINS.findIndex(([t]) => db < t); return pal[Math.min(pal.length - 1, i < 0 ? pal.length - 1 : i)]; }
 /** Izochiziqlar va strelkalar: relyef (topo), nishab (pasayish), issiqlik (izotermalar), shovqin (izofonlar) */
 function paintIso(m: MLMap): void {
   const vis = (id: string, on: boolean) => { if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); };
@@ -1976,7 +1976,7 @@ function focusMap(m: MLMap): void {
   set('joy-iso', 'line-opacity', Math.max(q('issiqlik', 0.5, 1), q('shovqin', 0.5, 1)));
   set('joy-sun', 'raster-opacity', q('quyosh', 0.35, 0.95));
   set('joy-shadow', 'raster-opacity', q('quyosh', 0.2, 0.55));
-  set('joy-noise', 'raster-opacity', q('shovqin', 0.3, 0.9) * (V('shovqin').st === 'kontur' ? 0.25 : 1));
+  set('joy-noise', 'raster-opacity', V('shovqin').st === 'nuqta' ? q('shovqin', 0.55, 1) : q('shovqin', 0.3, 0.9) * (V('shovqin').st === 'kontur' ? 0.25 : 1));
   set('joy-walk', 'line-opacity', q('piyoda', 0.45, 1));
   set('joy-skan-f', 'fill-opacity', q('skaner', 0.5, 0.95));
   set('joy-iz-f', 'fill-opacity', q('izovist', 0.45, 0.95)); set('joy-izv', 'raster-opacity', q('izovist', 0.45, 0.9)); set('joy-iz-t', 'fill-opacity', 0.1 * k('izovist'));
@@ -2229,6 +2229,7 @@ function albomOverlay(id: LayerId, B: import('./albomMap').MapBase): import('./a
     case 'shovqin': {
       const g = nm?.noise; if (!g) return {}; const st = V('shovqin').st;
       if (st === 'nyc') return { quiet: true, rasters: [ras(noiseNycImage(g, true), 1)] };
+      if (st === 'nuqta') { const pitch = Math.max(5, Math.min(S.r, g.R) / 75); return { quiet: true, rasters: [albRas((x, y) => { const cx = (Math.floor(x / pitch) + 0.5) * pitch, cy = (Math.floor(y / pitch) + 0.5) * pitch, v = bilinear(g.v, g.n, g.step, cx, cy); if (Number.isNaN(v)) return null; const bi = NOISE_BINS.findIndex(([t]) => v < t); return Math.hypot(x - cx, y - cy) <= NOISE_DOT_R[bi < 0 ? NOISE_BINS.length - 1 : bi] * pitch ? noiseCol(v) : null; }, 235)] }; }
       const rs = albRas((x, y) => { const v = bilinear(g.v, g.n, g.step, x, y); return Number.isNaN(v) || (st === '65' && v < 65) ? null : noiseCol(v); }, st === 'kontur' ? 70 : 205);
       if (st !== 'kontur') return { quiet: true, rasters: [rs] };
       return { quiet: true, rasters: [rs], lines: isolines(g.v, g.n, g.step, [50, 55, 60, 65, 70, 75]).map(L => ({ pts: [] as XY[], multi: joinSegs(L.segs) as XY[][], w: L.lv === 65 ? 0.45 : 0.22, col: noiseCol(L.lv + 0.1), op: 1 })) };
@@ -2466,6 +2467,20 @@ async function report(kind: 'pdf' | 'svg' | 'chz'): Promise<void> {
 let noiseKey = '', heatLKey = '', heatKey = '', sunKey = '', shadowKey = '';
 /** Markazga nisbatan toʻr (n×n, qadam step, yarim kenglik R) → rasm; clip — shu radiusdan tashqari shaffof */
 /** Shovqin «NYC» uslubi (13.11, kanvas 5b): silliq shovqin sirti, binolar toʻq kulrang — shovqin ochiq joy va hovlilarda koʻrinadi; faqat doira ichida */
+/** Shovqin «Nuqtalar» (03.12, egasi: «siyrak emas, maydaroq — koʻzga qulay»): zich nuqta toʻri, daraja oshgani sari nuqta kattalashadi va toʻqlashadi; fon xarita nuqtalar orasidan oʻqiladi */
+const NOISE_DOT_R = [0.15, 0.2, 0.26, 0.33, 0.4, 0.47];
+function noiseDotImage(g: { n: number; step: number; v: Float32Array; R: number }): { url: string; coords: [number, number][] } {
+  const clip = Math.min(S.r, g.R), pitch = Math.max(5, clip / 75), nc = Math.ceil(2 * clip / pitch), cell = Math.max(6, Math.min(12, Math.floor(1560 / nc))), px = nc * cell, k = px / (2 * clip);
+  const cv = document.createElement('canvas'); cv.width = cv.height = px; const cx = cv.getContext('2d')!;
+  for (let r = 0; r < nc; r++) for (let q = 0; q < nc; q++) {
+    const x = -clip + (q + 0.5) * pitch, y = clip - (r + 0.5) * pitch; if (Math.hypot(x, y) > clip - pitch * 0.3) continue;
+    const v = bilinear(g.v, g.n, g.step, x, y); if (Number.isNaN(v)) continue;
+    const bi = NOISE_BINS.findIndex(([t]) => v < t), i = bi < 0 ? NOISE_BINS.length - 1 : bi;
+    cx.fillStyle = noiseCol(v); cx.beginPath(); cx.arc((x + clip) * k, (clip - y) * k, NOISE_DOT_R[i] * cell, 0, 2 * Math.PI); cx.fill();
+  }
+  const kx = 111_320 * Math.cos(S.c[1] * Math.PI / 180), ky = 111_132;
+  return { url: cv.toDataURL(), coords: [[S.c[0] - clip / kx, S.c[1] + clip / ky], [S.c[0] + clip / kx, S.c[1] + clip / ky], [S.c[0] + clip / kx, S.c[1] - clip / ky], [S.c[0] - clip / kx, S.c[1] - clip / ky]] };
+}
 function noiseNycImage(g: { n: number; step: number; v: Float32Array; R: number }, withB: boolean): { url: string; coords: [number, number][] } {
   const clip = Math.min(S.r, g.R), px = 640, k = px / (2 * clip), cv = document.createElement('canvas'); cv.width = cv.height = px;
   const cx = cv.getContext('2d')!, img = cx.createImageData(px, px);
