@@ -7,7 +7,7 @@
  * Qoida: varaqdagi har son `Estimate` dan olinadi — panel («Narx» boʻlimi) bilan bitta hisob; narxi yoʻq band «—» boʻlib qoladi.
  */
 import type { LegendItem, SheetInner } from './sheet';
-import type { Estimate, SecId, Tri } from './cost';
+import { CLASS0, type Estimate, type SecId, type Tri } from './cost';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -145,6 +145,10 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
     const line = (t: string, fs = 2.4, col = '#1d1d1b') => { for (const s of wrap(t, w, fs)) { if (yy > yMax) return; o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="${fs}" fill="${col}">${esc(s)}</text>`); yy += fs * 1.45; } };
     head(tr('Manba'));
     line(tr('M — manbali narx')); line(tr('P — eʼlon yoki taxmin')); line(tr('F — oʻz narxingiz'));
+    yy += 2; head(tr('Uy-joy sinfi'));
+    line(tr(CLASS0[e.cls].n), 2.6);
+    if (e.sale) line(`${tr('Sotuv narxi, yangi uy, 1 m²')}: ${mln(e.sale.lo)}–${mln(e.sale.hi)} ${tr('mln soʻm')}`);
+    if (e.cls !== 'komfort') line(tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.'), 2.2, '#6b6965');
     yy += 2; head(tr('Dollar kursi, soʻm'));
     line(`${sp(e.rate, Number.isInteger(e.rate) ? 0 : 2)}${e.rateAt ? ` · ${e.rateAt.split('-').reverse().join('.')}` : ''}`);
     if (e.region !== 1) { yy += 2; head(tr('Hudud koeffitsiyenti')); line(sp(e.region, 2)); }
@@ -198,6 +202,8 @@ export function costXlsxRows(e: Estimate, tr: (s: string) => string = s => s): {
     if (r.kind !== 'line' && r.kind !== 'pct') bold.push(rows.length - 1);
   }
   rows.push([]);
+  rows.push([tr('Uy-joy sinfi'), tr(CLASS0[e.cls].n)]);
+  if (e.sale) rows.push([tr('Sotuv narxi, yangi uy, 1 m²'), tr('soʻm'), '', '', '', r1(e.sale.lo), r1(e.sale.mid), r1(e.sale.hi), usd(e.sale.mid), CLASS0[e.cls].sale!.t, CLASS0[e.cls].sale!.ref, CLASS0[e.cls].sale!.at]);
   rows.push([tr('Dollar kursi, soʻm'), '', e.rate, '', '', '', '', '', '', '', e.rateAt]);
   if (e.region !== 1) rows.push([tr('Hudud koeffitsiyenti'), '', e.region]);
   if (e.perM2) rows.push([tr('1 m² yalpi maydonga'), tr('soʻm'), '', '', '', r1(e.perM2.lo), r1(e.perM2.mid), r1(e.perM2.hi), usd(e.perM2.mid)]);

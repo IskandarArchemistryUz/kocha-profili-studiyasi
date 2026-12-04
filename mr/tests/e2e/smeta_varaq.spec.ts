@@ -71,3 +71,26 @@ test('smeta Chizmadonda (diagramma + jadval) va Excel faylida («Smeta» varagʻ
   await expect(list.locator('[data-mat="p:chart:smeta"]')).toHaveCount(1);
   await expect(list.locator('[data-mat="p:smeta"]')).toHaveCount(1);
 });
+
+test('uy-joy sinfi: «Narx» boʻlimida tanlanadi, bino narxi va varaq shu sinfga oʻtadi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible();
+  await expect(page.locator('#costCls [data-cls=komfort]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#costClsNote')).toContainText('12,0–13,2');
+  const m0 = numOf(await page.locator('#costMid b').innerText());
+  await page.click('#costCls [data-cls=premium]');
+  await expect(page.locator('#costCls [data-cls=premium]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#costClsNote')).toContainText('sinf nisbati');
+  expect(numOf(await page.locator('#costMid b').innerText())).toBeGreaterThan(m0);
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.cls)).toBe('premium');
+  await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
+  await openSheet(page, /Yiriklashtirilgan smeta/);
+  const view = page.locator('#gxView svg');
+  await expect(view.locator('[data-cost-row="line:bino_monolit"]')).toContainText('12 800 000–20 200 000', { timeout: 20000 });
+  await expect(view.locator('#Smeta_izohlar')).toContainText('Premium');
+  await page.keyboard.press('Escape');
+  await page.click('[data-step=muhandis]'); await page.click('#costCls [data-cls=komfort]');
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.cls)).toBeUndefined();
+});
