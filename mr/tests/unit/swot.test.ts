@@ -56,3 +56,14 @@ describe('swot', () => {
     expect(swotXlsxRows(s).rows.some(r => r[1] === swotText(it0, id))).toBe(true);
   });
 });
+
+describe('SWOT: bozor maʼlumoti faqat Toshkent shahri uchun (04.12, sinov 44)', () => {
+  it('viloyatda — Toshkent bozori imkoniyat sifatida berilmaydi, tahdid sifatida yoziladi', () => {
+    const E = { mRev: 0.14, priceBreak: 21, costBreak: 17, peak: 1e11, peakEscrow: 1e11, escrowOn: false, T: 1e12, cls: 'Komfort', clsId: 'komfort' as const, complete: true };
+    const city = swot({ siteHa: 9, econ: E, market: 'city' }), reg = swot({ siteHa: 9, econ: E, market: 'region', missing: ['Yuza qizishi'] });
+    expect(city.q.O.some(x => x.k === 'demand')).toBe(true);
+    expect(reg.q.O.some(x => x.k === 'demand' || x.k === 'growth')).toBe(false);
+    expect(reg.q.T.some(x => x.k === 'market')).toBe(true);
+    expect(reg.missing).toEqual(['Yuza qizishi']);
+  });
+});

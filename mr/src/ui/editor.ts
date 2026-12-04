@@ -1679,9 +1679,15 @@ export class Editor {
   private swotFacts(): SwotFacts | null {
     const doc = this.store.doc, e = this.costSheetIn(); if (!e || 'err' in e) return null;
     const D = this.last?.d ?? derive(doc), F: SwotFacts = { siteHa: D.siteHa, seismic: doc.settings.seismic };
-    const S = this.svc; if (S.res && S.buildings === doc.buildings) F.svc = S.res.map(r => ({ name: svcDef(r.kind).name, share: r.share }));
+    // 04.12 (sinov 44-band): OSM yuklanmagan xizmat — «0 %» emas, maʼlumot yoʻq: SWOT ga kirmaydi (panelda «yuklanmadi» bilan bir xil shart)
+    const S = this.svc, miss: string[] = [];
+    if (S.res && S.buildings === doc.buildings) F.svc = S.res.filter(r => S.poi || r.sources > 0).map(r => ({ name: svcDef(r.kind).name, share: r.share }));
+    else miss.push('Xizmat radiuslari');
+    if (S.res && !S.poi) miss.push('OSM xizmat obyektlari (yuklanmadi)');
+    F.market = /^1726/.test(doc.settings.district) ? 'city' : /^1727/.test(doc.settings.district) ? 'region' : 'other';
     const dr = demoRow(doc.settings.district);
-    F.social = [{ name: 'Maktab', need: Math.round(socialDemand('maktab', D.population, dr)), cap: D.schoolCap }, { name: 'MTM (bogʻcha)', need: Math.round(socialDemand('mtm', D.population, dr)), cap: D.mtmCap }];
+    // 04.12 (sinov 43-band): ehtiyoj — meʼyorlar roʻyxatidagi bilan bir xil (ShNQ 2.07.01-23, 5-ilova, quyi chegara), demografik baho emas
+    void dr; F.social = [{ name: 'Maktab', need: Math.ceil(D.population * 0.165 - 1e-6), cap: D.schoolCap }, { name: 'MTM (bogʻcha)', need: Math.ceil(D.population * 0.07 - 1e-6), cap: D.mtmCap }];
     F.parking = { req: D.parkingReq, prov: D.parkingProv };
     if (doc.limits?.length) { const L = limitZones(doc), ha = (mp: XY[][][]) => mp.reduce((t, p) => t + Math.abs(area(p[0])) - p.slice(1).reduce((u, h2) => u + Math.abs(area(h2)), 0), 0) / 1e4;
       F.limits = { hardHa: Math.min(D.siteHa, ha(L.hard)), softHa: Math.min(D.siteHa, L.soft.reduce((t, z) => t + ha(z.polys), 0)), waterHa: L.water.reduce((t, z) => t + ha(z.polys), 0) }; }
@@ -1689,12 +1695,16 @@ export class Editor {
     if (this.grd.res) F.grade = { cut: this.grd.res.out.cut, fill: this.grd.res.out.fill };
     { const gs = gpSummary(doc.gpSite, D.siteHa * 1e4); if (gs && gs.bad.length && doc.site && doc.gpSite?.site === siteSig(doc.site)) F.genplan = { badShare: gs.badShare, zona: gpLabel(gs.bad[0].zona), ...(gs.bad[0].strategiya ? { strategiya: gpLabel(gs.bad[0].strategiya) } : {}) }; }
     { const n = (doc.limits ?? []).filter(l => l.kind === 'elu' && isActive(l)).length; if (n && F.limits && F.limits.hardHa > 0) F.elu = n; }
-    const res = this.last?.results; if (res?.length && this.normSet() === 'UZ') F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length };
-    if (this.heatCache?.stat) F.heat = this.heatCache.stat;
+    // 04.12 (sinov 43-band): meʼyorlar roʻyxati va pastki nishondagi bilan bir xil saralash (toʻplam va oʻchirilgan qoidalar)
+    const res = this.last ? this.allRules(true) : undefined; if (res?.length && this.normSet() === 'UZ') F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length };
+    if (this.heatCache?.stat) F.heat = this.heatCache.stat; else miss.push('Yuza qizishi');
+    if (!this.grd.res) miss.push('Vertikal reja');
     const HC = this.hydroCache, site = doc.site?.rings.map(r => r.map(frame(doc.origin).toLocal));
+    if (!HC) miss.push('Suv bosish xavfi (HAND)');
     if (HC && site) { let n = 0, a = 0; const { hy, g, c0 } = HC; for (let j = 0; j < g.n; j++) for (let i = 0; i < g.n; i++) { const p: XY = [-g.radius + i * g.step + c0[0], -g.radius + j * g.step + c0[1]]; if (!pointIn(p, site)) continue; n++; if (hy.hand[j * g.n + i] < 1) a++; } if (n) F.hand = { low: a / n }; }
     const fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, D), fs), st = stageGfa(doc), sn = sensitivity(e, f, st, fs.flow ?? {});
     const fl = cashflow(e, f, st, fs.flow ?? {}), fe = cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true });
+    if (miss.length) F.missing = miss;
     F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete };
     return F;
   }
@@ -1718,6 +1728,7 @@ export class Editor {
     list.open = this.swotOpen; list.addEventListener('toggle', () => { this.swotOpen = list.open; });
     return h('div', { class: 'col', id: 'swotRes', style: 'gap:6px' }, h('b', { style: 'font-size:12.5px' }, tr('SWOT tahlili')),
       h('div', { class: 'group' }, ...SWOT_Q.map(q => h('div', { class: 'li', id: `swot-${q}` }, h('span', { class: 'k' }, tr(SWOT_NAME[q])), h('b', { class: 'num' }, String(W.q[q].length))))),
+      W.missing.length ? h('span', { class: 't-small', id: 'swotMiss' }, tf('Hisoblanmagan tahlillar: ${a} — ular hisoblangach SWOT oʻzgaradi.', { a: W.missing.map(x => tr(x)).join(', ') })) : '',
       list);
   }
   /** 04.12 (4d): sezgirlik — xuddi shu smeta va tushumdan */
