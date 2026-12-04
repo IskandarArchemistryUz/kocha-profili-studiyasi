@@ -22,9 +22,9 @@ import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
 
 export type PTag = 'M' | 'P';
-export type SecId = 'bino' | 'yerosti' | 'kocha' | 'obod' | 'yer' | 'tarmoq';
-export const SEC_NAME: Record<SecId, string> = { bino: 'Binolar', yerosti: 'Yer osti qismi va poydevor', kocha: 'Koʻchalar va avtoturargohlar', obod: 'Obodonlashtirish', yer: 'Yer ishlari', tarmoq: 'Muhandislik tarmoqlari' };
-export const SEC_ORDER: SecId[] = ['bino', 'yerosti', 'kocha', 'obod', 'yer', 'tarmoq'];
+export type SecId = 'kochirish' | 'bino' | 'yerosti' | 'kocha' | 'obod' | 'yer' | 'tarmoq';
+export const SEC_NAME: Record<SecId, string> = { kochirish: 'Koʻchirish va buzish', bino: 'Binolar', yerosti: 'Yer osti qismi va poydevor', kocha: 'Koʻchalar va avtoturargohlar', obod: 'Obodonlashtirish', yer: 'Yer ishlari', tarmoq: 'Muhandislik tarmoqlari' };
+export const SEC_ORDER: SecId[] = ['kochirish', 'bino', 'yerosti', 'kocha', 'obod', 'yer', 'tarmoq'];
 
 /** Narx kitobi bandi: narxlar soʻmda, QQS holati manbada koʻrsatilmagan. lo / hi — manbadagi chegaralar; null — narx topilmadi */
 export interface PriceItem { k: string; sec: SecId; n: string; u: string; lo: number | null; hi: number | null; /** manbadagi oʻrta qiymat (boʻlsa) */ mid?: number; src: string; /** qisqa manba belgisi — tilga bogʻliq emas (interfeys uchun) */ ref?: string; at: string; t: PTag }
@@ -65,6 +65,9 @@ const ASPHALT = { lo: 130_000, hi: 450_000, src: 'Past: asos tayyorlash bilan 5 
 
 /** Boshlangʻich narx kitobi — ochiq manbalar (02.12.2026 qidiruvi) va Archemistry Lab narx bazasi (02.12: quruvchi smetalari tahlili; manbalar koʻrsatilmaydi) */
 export const PRICE0: PriceItem[] = [
+  // 04.12 (4a): koʻchirish — «Koʻchirish xarajati» boʻlimidagi hisob (core/compensation.ts, OʻRQ-781 / OʻRQ-1149) bitta band boʻlib keladi; buzish — narx topilmadi
+  { k: 'kochirish_komp', sec: 'kochirish', n: 'Koʻchirish kompensatsiyasi (OʻRQ-781 / OʻRQ-1149)', u: 'butun hudud', lo: null, hi: null, src: 'Koʻchirish xarajati boʻlimidagi dastlabki baho: bozor narxi — eʼlonlardagi soʻralgan narx yoki qoʻlda; baholovchi xulosasi emas', ref: 'compensation', at: '', t: 'P' },
+  { k: 'buzish', sec: 'kochirish', n: 'Mavjud binolarni buzish va chiqindini olib ketish', u: 'm² qavatlar maydoni', lo: null, hi: null, src: 'Narx topilmadi (eʼlonlarda faqat «kelishilgan narx»)', at: '', t: 'P' },
   RC('monolit', 'Turar joy binosi — monolit temirbeton devorlar yoki yirik panel'),
   RC('karkas', 'Turar joy binosi — monolit karkas'),
   RC('toldirgich', 'Turar joy binosi — toʻldiruvchili karkas (gʻisht, blok)'),
@@ -86,6 +89,7 @@ export const PRICE0: PriceItem[] = [
   { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati (ekish bilan)', u: 'dona', lo: null, hi: null, src: 'Eʼlon narxi topilmadi — pitomnikdan soʻraladi', at: '', t: 'P' },
   { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: 150_000, hi: 150_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): qazish, yuklash va tashib ketish', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
+  { k: 'tarmoq_ulanish', sec: 'tarmoq', n: 'Shahar tarmoqlariga ulanish (texnik shartlar)', u: 'm² sotiladigan maydon', lo: null, hi: null, src: 'Narx topilmadi: texnik shartlar va ulanish toʻlovi har obyekt uchun alohida beriladi', at: '', t: 'P' },
   { k: 'tarmoq', sec: 'tarmoq', n: 'Tashqi muhandislik tarmoqlari (uchastka ichida)', u: 'm² sotiladigan maydon', lo: 240_000, hi: 240_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026); shahar tarmoqlariga ulanish toʻlovi kirmaydi', ref: 'archemistry lab', at: '2026-12', t: 'M' },
 ];
 
@@ -105,6 +109,7 @@ export const PCT0: PctItem[] = [
   { k: 'loyiha', n: 'Loyiha-qidiruv ishlari', pct: null, on: true, src: 'Vazirlar Mahkamasining 21.10.2026 y. 584-son qarori (24.01.2027 dan): qurilish qiymati va murakkablik toifasidan; foizlar jadvali topilmadi' },
   { k: 'ekspertiza', n: 'Ekspertiza', pct: null, on: true, src: 'Foiz topilmadi' },
   { k: 'nazorat', n: 'Texnik va mualliflik nazorati', pct: null, on: true, src: 'Mualliflik nazorati — loyiha ishlari qiymatining 10 % (584-son qaror); texnik nazorat foizi topilmadi' },
+  { k: 'boshqaruv', n: 'Ishlab chiquvchining boshqaruv xarajatlari', pct: null, on: true, src: 'Kompaniya sozlamasi: Toshkent uchun manba topilmadi (quruvchi smetalarida yoʻq) — foizni kompaniya kiritadi' },
   { k: 'kutilmagan', n: 'Kutilmagan xarajatlar', pct: 7, on: false, src: 'Archemistry Lab narx bazasi: 7 %. Bino narxlarida allaqachon bor — sukutda qoʻshilmaydi' },
   { k: 'qqs', n: 'QQS', pct: 12, on: false, src: 'QQS stavkasi 12 % (2026-yil soliq siyosati). Lab bazasidagi narxlarda QQS bor; eʼlon narxlarida koʻrsatilmagan — sukutda qoʻshilmaydi' },
 ];
@@ -120,11 +125,17 @@ export interface CostSet {
   pct?: Record<string, { pct?: number | null; on?: boolean }>;
   /** 04.12: uy-joy sinfi (sukut komfort) */
   cls?: HousingClass;
+  /** 04.12 (4a): majburiyatlar taqsimoti — ijtimoiy obyektni byudjet qursa (sukut: investor) */
+  payer?: Partial<Record<SocialKey, 'byudjet'>>;
 }
 
+export type SocialKey = 'maktab' | 'mtm' | 'poliklinika';
+export const SOCIAL_KEYS: SocialKey[] = ['maktab', 'mtm', 'poliklinika'];
 export interface CostQty { k: string; q: number }
 /** Vertikal rejadan: qazish va toʻkish hajmi, m³ (hisob boʻlmasa — berilmaydi, band chiqmaydi) */
-export interface CostIn { cut?: number; fill?: number; piles?: boolean }
+export interface CostIn { cut?: number; fill?: number; piles?: boolean;
+  /** 04.12 (4a): koʻchirish — kompensatsiya jami, $ (null — narxi kiritilmagan toifa bor) va buziladigan qavatlar maydoni, m² */
+  comp?: { usd: number | null; area: number } }
 
 const RES_USES = new Set(['turar', 'aralash', 'yakka']);
 /** oʻz birligida (oʻrin, qatnov) yoki garajlar orqali hisoblanadigan funksiyalar — «alohida noturar bino» ga kirmaydi */
@@ -159,6 +170,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
     else add('turargoh_ochiq', a);
   }
   add('turargoh_ochiq', Math.max(0, (D.zoneArea?.avtoturargoh ?? 0) - mlFoot));
+  if (o.comp && o.comp.area > 0) { add('kochirish_komp', 1); add('buzish', o.comp.area); }
   if (o.piles) add('poydevor_svay', D.gfa * s.netToGross);   // 02.12: Lab bazasidagi narx 1 m² sotiladigan maydonga
   const bands = new Map<string, number>(); let raw = 0;
   for (const st of doc.streets) {
@@ -171,13 +183,14 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   add('maydoncha', D.playGot ?? 0);
   add('daraxt', D.yardTrees ?? 0);
   add('yer_qazish', o.cut ?? 0); add('yer_tokish', o.fill ?? 0);
+  add('tarmoq_ulanish', D.gfa * s.netToGross);
   add('tarmoq', D.gfa * s.netToGross);
   const order = new Map(PRICE0.map((p, i) => [p.k, i]));
   return [...acc].map(([k, q]) => ({ k, q })).sort((a, b) => (order.get(a.k) ?? 99) - (order.get(b.k) ?? 99));
 }
 
 export interface Tri { lo: number; mid: number; hi: number }
-export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; ref: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean }
+export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; ref: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean; /** kim toʻlaydi (ijtimoiy obyektlar) */ payer: 'investor' | 'byudjet' }
 export interface CostSec { id: SecId; name: string; sum: Tri; n: number; un: number }
 export interface PctLine { k: string; n: string; pct: number | null; on: boolean; sum: Tri | null; src: string }
 export interface Estimate {
@@ -189,6 +202,8 @@ export interface Estimate {
   /** 1 m² yer usti yalpi maydonga, soʻm (maydon berilmasa — null) */
   perM2: Tri | null;
   rate: number; rateAt: string; region: number;
+  /** 04.12 (4a): byudjet qiladigan bandlar yigʻindisi (ustamalarsiz) va investor ulushi = jami − byudjet */
+  budget: Tri; investor: Tri;
   /** uy-joy sinfi va uning bozor sotuv narxi (1 m², soʻm) */
   cls: HousingClass; sale: Tri | null;
 }
@@ -218,7 +233,7 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
   for (const x of qty) {
     const it = by.get(x.k); if (!it || !(x.q > 0)) continue;
     const ov = set.prices?.[x.k], u = unitPrice(it, ov);
-    lines.push({ k: it.k, sec: it.sec, n: it.n, u: it.u, q: x.q, p: u.p, midCalc: u.midCalc, sum: u.p ? mul(u.p, x.q * region) : null, src: u.user ? ov?.src ?? '' : it.src, ref: u.user ? '' : it.ref ?? '', at: u.user ? ov?.at ?? '' : it.at, t: it.t, user: u.user });
+    lines.push({ k: it.k, sec: it.sec, n: it.n, u: it.u, q: x.q, p: u.p, midCalc: u.midCalc, sum: u.p ? mul(u.p, x.q * (it.sec === 'kochirish' && it.k === 'kochirish_komp' ? 1 : region)) : null, src: u.user ? ov?.src ?? '' : it.src, ref: u.user ? '' : it.ref ?? '', at: u.user ? ov?.at ?? '' : it.at, t: it.t, user: u.user, payer: set.payer?.[it.k as SocialKey] === 'byudjet' ? 'byudjet' : 'investor' });
   }
   const secs: CostSec[] = SEC_ORDER.map(id => { const ls = lines.filter(l => l.sec === id); return { id, name: SEC_NAME[id], sum: ls.reduce((t, l) => (l.sum ? plus(t, l.sum) : t), ZERO), n: ls.length, un: ls.filter(l => !l.sum).length }; }).filter(x => x.n);
   const base = secs.reduce((t, x) => plus(t, x.sum), ZERO);
@@ -229,14 +244,18 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
   const vat = P.find(p => p.k === 'qqs');
   if (vat) { const ok = vat.on && typeof vat.pct === 'number' && vat.pct >= 0, sum = ok ? mul(plus(base, extra), vat.pct! / 100) : null; if (sum) extra = plus(extra, sum); pct.push({ k: vat.k, n: vat.n, pct: vat.pct ?? null, on: vat.on, sum, src: vat.src }); }
   const total = plus(base, extra), unpriced = lines.filter(l => !l.sum).length + pct.filter(p => p.on && p.sum == null).length;
+  const budget = lines.filter(l => l.payer === 'byudjet' && l.sum).reduce((t, l) => plus(t, l.sum!), ZERO), investor = tri(total.lo - budget.lo, total.mid - budget.mid, total.hi - budget.hi);
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort', sl = CLASS0[cls].sale;
   return { lines, secs, pct, base, total, usd: mul(total, 1 / rate), unpriced, complete: unpriced === 0 && lines.length > 0, perM2: gfa > 0 ? mul(total, 1 / gfa) : null, rate, rateAt, region,
-    cls, sale: sl ? tri(sl.lo, sl.mid ?? (sl.lo + sl.hi) / 2, sl.hi) : null };
+    budget, investor, cls, sale: sl ? tri(sl.lo, sl.mid ?? (sl.lo + sl.hi) / 2, sl.hi) : null };
 }
 
 /** Loyihadan toʻgʻridan-toʻgʻri: hajmlar va smeta */
 export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: CostIn = {}): Estimate {
-  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, classBook(set.cls));
+  const rate = set.rate && set.rate > 0 ? set.rate : RATE0.v, cu = o.comp?.usd;
+  // koʻchirish: compensation.ts natijasi ($) bitta bandning narxi boʻladi; narxi kiritilmagan toifa boʻlsa — «—»
+  const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate } : p));
+  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book);
 }
 
 /** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */

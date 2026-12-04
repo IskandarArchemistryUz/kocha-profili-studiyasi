@@ -111,11 +111,11 @@ describe('smeta', () => {
     const e = estimate([{ k: 'maktab', q: 100 }, { k: 'daraxt', q: 50 }, { k: 'turargoh_kop', q: 3000 }]);
     expect(e.lines.find(l => l.k === 'daraxt')!.sum).toBeNull();
     expect(e.base.mid).toBe(54.3e8); expect(e.complete).toBe(false);
-    expect(e.unpriced).toBe(2 + 3);   // 2 band + foizi topilmagan 3 ustama (kutilmagan — 7 %, oʻchiq)
+    expect(e.unpriced).toBe(2 + 4);   // 2 band + foizi topilmagan 4 ustama (boshqaruv — 04.12; kutilmagan — 7 %, oʻchiq)
     expect(e.secs.find(s => s.id === 'obod')!.un).toBe(1);
   });
   it('quruvchi narxi kiritilsa — manba oʻrnini oladi; hammasi toʻlsa smeta toʻliq', () => {
-    const set = { prices: { yerosti_turargoh: { mid: 9_000_000, src: 'quruvchi', at: '2026-12' }, bino_karkas: { lo: 6_000_000, hi: 7_000_000 } }, pct: { loyiha: { pct: 3 }, ekspertiza: { on: false }, nazorat: { on: false }, kutilmagan: { pct: 5, on: true } } };
+    const set = { prices: { yerosti_turargoh: { mid: 9_000_000, src: 'quruvchi', at: '2026-12' }, bino_karkas: { lo: 6_000_000, hi: 7_000_000 } }, pct: { loyiha: { pct: 3 }, ekspertiza: { on: false }, nazorat: { on: false }, boshqaruv: { on: false }, kutilmagan: { pct: 5, on: true } } };
     const e = estimate([{ k: 'yerosti_turargoh', q: 1000 }, { k: 'bino_karkas', q: 1000 }], set);
     const y = e.lines.find(l => l.k === 'yerosti_turargoh')!, b = e.lines.find(l => l.k === 'bino_karkas')!;
     expect(y.user).toBe(true); expect(y.sum).toEqual({ lo: 9e9, mid: 9e9, hi: 9e9 }); expect(y.src).toBe('quruvchi');
@@ -141,7 +141,7 @@ describe('smeta', () => {
     const e0 = projectEstimate(doc, D0());
     expect(e0.lines).toHaveLength(0); expect(e0.complete).toBe(false); expect(e0.perM2).toBeNull();
     const e1 = projectEstimate(doc, D0({ resNet: 1000, gfa: 1300, footprint: 400 }), { piles: true });
-    expect(e1.lines.map(l => l.k)).toEqual(['bino_monolit', 'poydevor_svay', 'tarmoq']);
+    expect(e1.lines.map(l => l.k)).toEqual(['bino_monolit', 'poydevor_svay', 'tarmoq_ulanish', 'tarmoq']);
   });
 });
 

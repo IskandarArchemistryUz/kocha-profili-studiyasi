@@ -94,3 +94,21 @@ test('uy-joy sinfi: «Narx» boʻlimida tanlanadi, bino narxi va varaq shu sinfg
   await page.click('[data-step=muhandis]'); await page.click('#costCls [data-cls=komfort]');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.cls)).toBeUndefined();
 });
+
+test('4a: yumshoq xarajat foizlari — kompaniya sozlamasi sifatida saqlanadi va boshqa loyihada qoʻllanadi', async ({ page }) => {
+  test.setTimeout(120_000);
+  const start = async () => { await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+    await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page); await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible(); };
+  await start();
+  await page.locator('#costBook summary').click();
+  await expect(page.locator('#costPct-boshqaruv')).toHaveValue('');
+  await expect(page.locator('#costCoSave')).toBeDisabled();
+  await page.fill('#costPct-boshqaruv', '3'); await page.locator('#costPct-boshqaruv').dispatchEvent('change');
+  await page.fill('#costPct-loyiha', '4.5'); await page.locator('#costPct-loyiha').dispatchEvent('change');
+  await page.click('#costCoSave');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('archemistry.costCompanyPct') ?? '{}'))).toEqual({ boshqaruv: { pct: 3 }, loyiha: { pct: 4.5 } });
+  await start();
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.pct)).toBeUndefined();   // oʻzi qoʻllanmaydi
+  await page.click('#costCoApply');
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.pct)).toEqual({ boshqaruv: { pct: 3 }, loyiha: { pct: 4.5 } });
+});
