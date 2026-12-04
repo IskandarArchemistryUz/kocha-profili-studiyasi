@@ -155,3 +155,54 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
   };
   return { label: 'M —', name, legend, body, side };
 }
+
+/* ---------- 04.12: Chizmadon (diagramma + jadval) va Excel — bir xil `costRows` dan ---------- */
+
+/** Chizmadon jadvali: band, birlik, hajm, summa (oʻrta, mln soʻm), belgi; boʻlim va jami qatorlari bilan */
+export function costTable(e: Estimate, tr: (s: string) => string = s => s): string[][] {
+  const out: string[][] = [[tr('Band'), tr('Birlik'), tr('Hajm'), `${tr('Summa, mln soʻm')} · ${tr('oʻrta')}`, tr('Belgi')]];
+  for (const r of costRows(e)) {
+    if (r.kind === 'pcthead') continue;
+    const nm = r.kind === 'pct' ? `${tr(r.n)}${r.pct != null ? ` — ${sp(r.pct, Number.isInteger(r.pct) ? 0 : 1)} %` : ''}` : tr(r.n);
+    out.push([r.kind === 'line' || r.kind === 'pct' ? `   ${nm}` : nm, r.kind === 'line' ? tr(r.u ?? '') : r.kind === 'sec' && r.sum ? `${sp((r.share ?? 0) * 100, (r.share ?? 0) < 0.1 ? 1 : 0)} %` : '', r.kind === 'line' ? sp(r.q ?? 0, (r.q ?? 0) < 100 ? 1 : 0) : '', r.sum ? mln(r.sum.mid) : '—', r.tag ?? '']);
+  }
+  return out;
+}
+
+/** Chizmadon diagrammasi: boʻlimlar ulushi — gorizontal ustunlar (oʻrta qiymat), mm da */
+export function costChartSvg(e: Estimate, tr: (s: string) => string = s => s): { svg: string; w: number; h: number } {
+  const secs = e.secs.filter(s => s.sum.mid > 0), base = e.base.mid || 1, w = 120, rh = 7, top = 9, h = top + Math.max(1, secs.length) * rh + 6, lx = 44, bw = w - lx - 16;
+  const o: string[] = [`<text x="0" y="5" font-size="3.4" font-weight="700" fill="#1d1d1b">${esc(tr('Xarajat tuzilmasi'))}</text>`];
+  secs.forEach((s, i) => {
+    const y = top + i * rh, f = s.sum.mid / base;
+    o.push(`<text x="0" y="${n2(y + 4.2)}" font-size="2.8" fill="#1d1d1b">${esc(fit(tr(s.name), lx - 2, 2.8))}</text>`,
+      `<rect data-cost-bar="${s.id}" x="${lx}" y="${n2(y + 1)}" width="${n2(Math.max(0.3, f * bw))}" height="${rh - 2.4}" fill="${SEC_COL[s.id]}"/>`,
+      `<text x="${n2(lx + f * bw + 1.5)}" y="${n2(y + 4.2)}" font-size="2.6" fill="#1d1d1b">${sp(f * 100, f < 0.1 ? 1 : 0)} %</text>`);
+  });
+  o.push(`<text x="0" y="${n2(h - 1)}" font-size="2.3" fill="#6b6965">${esc(`${tr('Jami')} · ${tr('Oʻrtacha')}: ${mln(e.total.mid)} ${tr('mln soʻm')}`)}</text>`);
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${n2(h)}" font-family="Archivo, Helvetica, Arial, sans-serif">${o.join('')}</svg>`, w, h };
+}
+
+/** Excel «Smeta» varagʻi: sonlar son boʻlib (soʻm va $), manba va sana bilan; sarlavha va yigʻma qatorlar qalin */
+export function costXlsxRows(e: Estimate, tr: (s: string) => string = s => s): { rows: (string | number)[][]; bold: number[] } {
+  const r1 = (v: number) => Math.round(v), usd = (v: number) => Math.round(v / e.rate);
+  const rows: (string | number)[][] = [[tr('Band'), tr('Birlik'), tr('Hajm'), `${tr('Birlik narxi, soʻm')} · ${tr('past')}`, `${tr('Birlik narxi, soʻm')} · ${tr('yuqori')}`,
+    `${tr('Summa')}, ${tr('soʻm')} · ${tr('past')}`, `${tr('Summa')}, ${tr('soʻm')} · ${tr('oʻrta')}`, `${tr('Summa')}, ${tr('soʻm')} · ${tr('yuqori')}`, `${tr('Summa')}, $ · ${tr('oʻrta')}`, tr('Belgi'), tr('Manba'), tr('Sana')]];
+  const bold = [0], by = new Map(e.lines.map(l => [l.k, l]));
+  for (const r of costRows(e)) {
+    if (r.kind === 'pcthead') { rows.push([tr(r.n)]); bold.push(rows.length - 1); continue; }
+    const S = r.sum, L = r.kind === 'line' ? by.get(r.k) : undefined;
+    const nm = r.kind === 'pct' ? `${tr(r.n)}${r.pct != null ? ` — ${r.pct} %` : ''}` : tr(r.n);
+    rows.push([nm, L ? tr(L.u) : r.kind === 'sec' ? `${Math.round((r.share ?? 0) * 1000) / 10} %` : '', L ? Math.round(L.q * 10) / 10 : '', L?.p ? r1(L.p.lo) : '', L?.p ? r1(L.p.hi) : '',
+      S ? r1(S.lo) : '—', S ? r1(S.mid) : '—', S ? r1(S.hi) : '—', S ? usd(S.mid) : '—', r.tag ?? '', L ? L.src : '', L ? L.at : '']);
+    if (r.kind !== 'line' && r.kind !== 'pct') bold.push(rows.length - 1);
+  }
+  rows.push([]);
+  rows.push([tr('Dollar kursi, soʻm'), '', e.rate, '', '', '', '', '', '', '', e.rateAt]);
+  if (e.region !== 1) rows.push([tr('Hudud koeffitsiyenti'), '', e.region]);
+  if (e.perM2) rows.push([tr('1 m² yalpi maydonga'), tr('soʻm'), '', '', '', r1(e.perM2.lo), r1(e.perM2.mid), r1(e.perM2.hi), usd(e.perM2.mid)]);
+  rows.push([`${tr('Manbali narxlar ulushi')}, %`, '', Math.round(sourcedShare(e) * 1000) / 10]);
+  if (!e.complete) rows.push([tf2(tr('${n} band narxi topilmagan — summaga kirmagan.'), { n: e.unpriced })]);
+  rows.push([tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi, buzish va koʻchirish xarajati hisobga olinmagan. Aniqroq natija uchun quruvchi narxlarini kiriting.')]);
+  return { rows, bold };
+}
