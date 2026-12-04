@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { estimate, PRICE0 } from '../../src/core/cost';
-import { costRows, costSheet, sourcedShare, sp, mln, SEC_COL } from '../../src/core/costsheet';
+import { costRows, costSheet, sourcedShare, sp, mln, SEC_COL, costTable, costChartSvg, costXlsxRows } from '../../src/core/costsheet';
 
 /** «Yiriklashtirilgan smeta» varagʻi (04.12.2026): qatorlar, manbali narxlar ulushi, chizma. Hisob — core/cost.ts (bu yerda qayta hisoblanmaydi) */
 const QTY = [{ k: 'bino_monolit', q: 10_000 }, { k: 'bino_noturar', q: 500 }, { k: 'kocha_asfalt', q: 2_000 }, { k: 'tarmoq', q: 10_000 }];
@@ -98,5 +98,32 @@ describe('costSheet', () => {
     const svg = costSheet(all, id).body(0, 0, 277, 190);
     const frame = svg.match(/<rect x="0" y="([\d.]+)" width="277" height="([\d.]+)" fill="none"/)!;
     expect(+frame[1] + +frame[2]).toBeLessThanOrEqual(190 - 10);
+  });
+});
+
+describe('Chizmadon va Excel (04.12)', () => {
+  const e = estimate(QTY, {}, 14_000);
+  it('costTable: sarlavha + barcha qatorlar (ustamalar sarlavhasisiz); jami oxirida, oʻrta qiymat mln soʻmda', () => {
+    const t = costTable(e, id), n = costRows(e).filter(r => r.kind !== 'pcthead').length;
+    expect(t.length).toBe(n + 1); expect(t[0][0]).toBe('Band');
+    expect(t[t.length - 1]).toEqual(['Jami', '', '', mln(e.total.mid), '']);
+    expect(t.find(r => r[0].trim().startsWith('Alohida noturar'))![3]).toBe('—');
+    expect(t.find(r => r[0] === 'Binolar')![1]).toMatch(/ %$/);
+  });
+  it('costChartSvg: har boʻlimga bitta ustun, eng kattasi — binolar', () => {
+    const c = costChartSvg(e, id), bars = [...c.svg.matchAll(/data-cost-bar="(\w+)"[^>]*width="([\d.]+)"/g)];
+    expect(bars.map(b => b[1])).toEqual(e.secs.filter(s => s.sum.mid > 0).map(s => s.id));
+    expect(Math.max(...bars.map(b => +b[2]))).toBe(+bars.find(b => b[1] === 'bino')![2]);
+    expect(c.svg).toContain('Xarajat tuzilmasi'); expect(c.h).toBeGreaterThan(10);
+  });
+  it('costXlsxRows: sonlar son, soʻm va $ mos; manba va sana; jami qalin', () => {
+    const x = costXlsxRows(e, id), head = x.rows[0];
+    expect(head.length).toBe(12);
+    const L = x.rows.find(r => r[0] === e.lines[0].n)!;
+    expect(L[2]).toBe(e.lines[0].q); expect(L[6]).toBe(Math.round(e.lines[0].sum!.mid)); expect(L[8]).toBe(Math.round(e.lines[0].sum!.mid / e.rate));
+    expect(L[10]).toBe(e.lines[0].src); expect(L[11]).toBe(e.lines[0].at);
+    const ti = x.rows.findIndex(r => r[0] === 'Jami'); expect(x.bold).toContain(ti); expect(x.rows[ti][6]).toBe(Math.round(e.total.mid));
+    expect(x.rows.some(r => r[0] === 'Dollar kursi, soʻm' && r[2] === e.rate)).toBe(true);
+    expect(x.rows.find(r => String(r[0]).startsWith('Manbali narxlar ulushi'))![2]).toBeCloseTo(sourcedShare(e) * 100, 1);
   });
 });

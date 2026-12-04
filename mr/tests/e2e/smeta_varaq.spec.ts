@@ -49,3 +49,25 @@ test('smeta varagʻi: hajm yoʻq — «Smeta» rejimi yoʻq va varaq qoʻshilmay
   await expect(page.locator('#gxView svg #Smeta_jadvali')).toContainText('Unit price, UZS');
   await expect(page.locator('#gxView svg #Xarajat_tuzilmasi')).toContainText('Cost structure');
 });
+
+test('smeta Chizmadonda (diagramma + jadval) va Excel faylida («Smeta» varagʻi, soʻm va $)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.click('[data-step=eksport]');
+  const [xl] = await Promise.all([page.waitForEvent('download'), page.click('#exXlsx')]);
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const z = unzipSync(new Uint8Array(await (await import('node:fs/promises')).readFile((await xl.path())!)));
+  expect(strFromU8(z['xl/workbook.xml'])).toContain('name="Smeta"');
+  const sh = strFromU8(z['xl/worksheets/sheet2.xml']);
+  for (const t of ['Birlik narxi, soʻm', 'Summa, $', 'Jami', 'Manbali narxlar ulushi', 'Dollar kursi, soʻm']) expect(sh).toContain(t);
+  // Chizmadon «Loyihadan»: chizmadon_royxat.spec.ts bilan bir xil loyiha (generator binolari).
+  // 04.12 NUQSON (main da ham): bitta 60 × 48 m, 9 qavatli, 1-qavati noturar bino bilan «Albomni tuzish» sahifani qotiradi — sinov jurnalida.
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
+  await page.click('#chOpen'); await page.click('#chStGo');
+  const list = page.locator('#chMats'); await expect(list).toBeVisible();
+  await expect(list.locator('[data-mat="p:chart:smeta"]')).toHaveCount(1);
+  await expect(list.locator('[data-mat="p:smeta"]')).toHaveCount(1);
+});

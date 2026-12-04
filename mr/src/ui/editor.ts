@@ -22,7 +22,7 @@ import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
 import { projectEstimate, moneyScale, RATE0, type CostSet, type Tri } from '../core/cost';
-import type { CostSheetIn } from '../core/costsheet';
+import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
@@ -2800,6 +2800,9 @@ export class Editor {
       { name: 'Reyestr', widths: [44, 34, 14, 16, 14, 70], rows: [['Talab', 'Manba', 'Qiymat', 'Meʼyor', 'Natija', 'Izoh'], ...rules.map(r => [r.title, `${r.source.doc}, ${r.source.clause}`, r.value != null ? Math.round(r.value * 100) / 100 : '', r.limit ? `${r.limit} ${r.unit ?? ''}` : '', ST[r.status], r.note ?? ''])] },
       { name: 'Maʼlumot', widths: [30, 60], rows: [['Maydon', 'Qiymat'], ['Loyiha', doc.name], ['Sana', new Date().toLocaleDateString('ru-RU')], ['Markaz (kenglik, uzunlik)', `${doc.origin[1].toFixed(6)}, ${doc.origin[0].toFixed(6)}`], ['Qavat balandligi, m', doc.settings.floorHeight], ['Taʼminot, m²/kishi', doc.settings.m2PerPerson], ...this.reportNotes().map((n, i) => [`Taxmin ${i + 1}`, n])] },
     ];
+    // 04.12: smeta varagʻi (Oʻzbekiston meʼyorlari toʻplamida, hajm boʻlsa) — soʻm va $, manba va sana bilan
+    const ce = this.costSheetIn();
+    if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold }); }
     return toXlsx(sheets);
   }
 
@@ -5356,7 +5359,7 @@ export class Editor {
           this.scene.hasContext ? row('exGlbCtx', CUBE, tr('3D model atrof bilan'), '', 'GLB', 'mr.glb', glb(true)) : ''),
         h('div', { class: 'glabel' }, h('span', {}, tr('Maʼlumot'))),
         h('div', { class: 'group' },
-          row('exXlsx', '<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>', tr('TEP va reyestr'), tr('TEP · Binolar · Reyestr · Maʼlumot'), 'XLSX', 'mr.tik', () => download(`${safe(doc.name)}_TEP.xlsx`, new Blob([this.tepXlsx() as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))),
+          row('exXlsx', '<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>', tr('TEP va reyestr'), tr('TEP · Smeta · Binolar · Reyestr · Maʼlumot'), 'XLSX', 'mr.tik', () => download(`${safe(doc.name)}_TEP.xlsx`, new Blob([this.tepXlsx() as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))),
           row('exPng', IMG, tr('Sahna rasmi'), '', 'PNG', 'mr.png', () => download(`${safe(doc.name)}.png`, this.scene.snapshot())),
           row('exJson', '<path d="M6 3h8l5 5v13H6zM14 3v5h5"/>', tr('Loyiha fayli'), tr('boshqa kompyuterda «Fayldan ochish»'), 'JSON', 'free', () => void this.ul.exportData(this.store.doc).then(L => download(`${safe(doc.name)}.archemistry.json`, exportJSON(this.store.doc, L))))),
         h('div', { class: 'glabel' }, h('span', {}, tr('Boshqa xizmatda davom ettirish'))),
@@ -5634,6 +5637,9 @@ export class Editor {
         const D = this.last?.d, r = demoRow(this.store.doc.settings.district); if (!D || D.population <= 0 || !r) return null;
         const c = ageChartSvg(D.population, r, r.name.replace(/\s+/g, ' ').trim(), DEMO.year, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h };
       }, table: { id: 'p:ehtiyoj', name: 'Ijtimoiy ehtiyoj', title: tr('Ijtimoiy ehtiyoj'), rows: () => { const D = this.last?.d; return D && D.population > 0 ? needTable(needs(D, demoRow(this.store.doc.settings.district)), tr) : null; } } },
+      // 04.12: yiriklashtirilgan smeta — xarajat tuzilmasi (diagramma) va smeta jadvali; hisob «Narx» boʻlimi va varaq bilan bitta
+      { id: 'p:chart:smeta', name: 'Xarajat tuzilmasi', on: true, role: 'chart', get: () => { const e = this.costSheetIn(); if (!e || 'err' in e) return null; const c = costChartSvg(e, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h }; },
+        table: { id: 'p:smeta', name: 'Yiriklashtirilgan smeta', title: tr('Yiriklashtirilgan smeta'), rows: () => { const e = this.costSheetIn(); return e && !('err' in e) ? costTable(e, tr) : null; }, free: true } },
       // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
       ...(['vertikal', 'kartogramma'] as const).map((kd): PlanSrc => ({ id: `p:plan:${kd}`, name: kd === 'vertikal' ? 'Relyefni tashkil etish rejasi' : 'Yer massalari kartogrammasi', on: true, get: () => {
         const c = this.sheetCtxFor(kd); if (!c?.grade || 'err' in c.grade) return null;
