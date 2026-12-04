@@ -25,6 +25,8 @@ import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, H
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { feasibility, type Feas, type FeasSet } from '../core/feas';
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
+import { sensitivity, type Sens } from '../core/sensitivity';
+import { sensXlsxRows, type SensSheetIn } from '../core/senssheet';
 import { feasXlsxRows, type FeasSheetIn } from '../core/feassheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
@@ -1669,6 +1671,12 @@ export class Editor {
     const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, derive(doc)), fs);
     return { ...f, flow: cashflow(e, f, stageGfa(doc), fs.flow ?? {}) };
   }
+  /** 04.12 (4d): sezgirlik — xuddi shu smeta va tushumdan */
+  private sensIn(): SensSheetIn {
+    const e = this.costSheetIn(); if (!e || 'err' in e) return e;
+    const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, derive(doc)), fs);
+    return sensitivity(e, f, stageGfa(doc), fs.flow ?? {});
+  }
   /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
   private costIn(): CostIn {
     const G = this.grd, o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {};
@@ -1734,7 +1742,7 @@ export class Editor {
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
-      ...(() => { const f = feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num)]; })(),
+      ...(() => { const f = feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row)]; })(),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · '))),
@@ -1808,6 +1816,16 @@ export class Editor {
         row('flowInt', tr('Moliyalash (kredit foizi)'), fl.rateMissing ? tr('stavka kiritilmagan') : fl.debt > 0 ? one(fl.interest) : tr('qarz ulushi 0')),
         row('flowProfit', tr('Moliyalashdan keyingi foyda'), one(fl.profit))),
       more);
+  }
+
+  /** 04.12 (4d): sezgirlik — omillar va chegaralar (toʻliq jadval — «Sezgirlik tahlili» varagʻida) */
+  private sensBlock(S: Sens, rng: (t: Tri, c: 'uzs' | 'usd') => string, row: (id: string, k: string, v: string) => HTMLElement): HTMLElement {
+    const one = (v: number) => rng({ lo: v, mid: v, hi: v }, 'uzs'), pct = (v: number | null, sg: string) => (v == null ? '—' : v <= 0 ? tr('asosda ham zarar') : `${sg}${fmt(v, 1)} %`);
+    return h('div', { class: 'col', id: 'sensRes', style: 'gap:6px' }, h('b', { style: 'font-size:12.5px' }, tr('Sezgirlik')),
+      h('div', { class: 'group' },
+        ...S.bars.map(b => row(`sens-${b.k}`, `${tr(b.n)}: ${tr(b.lo.d)} / ${tr(b.hi.d)}`, `${one(b.lo.v)} / ${one(b.hi.v)}`)),
+        row('sensPB', tr('Foyda nolga tushadigan narx pasayishi'), pct(S.priceBreak, '−')),
+        row('sensCB', tr('Foyda nolga tushadigan qurilish qimmatlashishi'), pct(S.costBreak, '+'))));
   }
 
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */
@@ -2891,7 +2909,7 @@ export class Editor {
     // 04.12: smeta varagʻi (Oʻzbekiston meʼyorlari toʻplamida, hajm boʻlsa) — soʻm va $, manba va sana bilan
     const ce = this.costSheetIn();
     if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold });
-      const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); sheets.splice(2, 0, { name: 'Moliya', widths: [52, 14, 12, 16, 16, 18, 18, 18, 14, 7, 60], rows: y.rows, bold: y.bold }); } }
+      const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); const se = this.sensIn(); if (se && !('err' in se)) y.rows.push(...sensXlsxRows(se)); sheets.splice(2, 0, { name: 'Moliya', widths: [52, 14, 12, 16, 16, 18, 18, 18, 14, 7, 60], rows: y.rows, bold: y.bold }); } }
     return toXlsx(sheets);
   }
 
@@ -5857,7 +5875,7 @@ export class Editor {
 
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),
