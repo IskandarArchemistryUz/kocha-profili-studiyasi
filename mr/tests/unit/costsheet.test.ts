@@ -96,8 +96,9 @@ describe('costSheet', () => {
   it('koʻp qatorli smeta ham maydonga sigʻadi (qator balandligi kichrayadi)', () => {
     const all = estimate(PRICE0.map(p => ({ k: p.k, q: 100 })), { pct: { kutilmagan: { on: true }, qqs: { on: true } } }, 5_000);
     const svg = costSheet(all, id).body(0, 0, 277, 190);
-    const frame = svg.match(/<rect x="0" y="([\d.]+)" width="277" height="([\d.]+)" fill="none"/)!;
-    expect(+frame[1] + +frame[2]).toBeLessThanOrEqual(190 - 10);
+    // 04.12 (yangi dizayn): jadval oxiridagi qalin chiziq varaq ichida
+    const tab = svg.slice(svg.indexOf('id="Smeta_jadvali"')), ends = [...tab.matchAll(/<line x1="0" y1="([\d.]+)" x2="277"/g)].map(m => +m[1]);
+    expect(Math.max(...ends)).toBeLessThanOrEqual(190);
   });
 });
 
