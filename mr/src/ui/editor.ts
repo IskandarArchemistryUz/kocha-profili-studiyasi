@@ -4302,6 +4302,23 @@ export class Editor {
     return r.n;
   }
 
+  /** 04.12 (sinov 20-band): uchastka chegarasida tugaydigan, lekin 40 m ichida hech qanday yoʻlga (loyiha yoki atrof) ulanmagan koʻcha uchlari.
+   *  deadEnds() chegaradagi uchlarni «tashqi tarmoqqa chiqadi» deb hisoblamaydi — bu yerda tekshiriladi */
+  private looseEnds(doc: Project): XY[] {
+    const fr = frame(doc.origin), site = doc.site?.rings[0].map(fr.toLocal); if (!site || !doc.streets.length) return [];
+    const sd = (p: XY, a: XY, b: XY) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]); };
+    const near = (p: XY, L: XY[], r: number) => L.some((q, k) => k + 1 < L.length && sd(p, q, L[k + 1]) <= r);
+    const ax = doc.streets.map(x => x.axis.map(fr.toLocal)), adopted = new Set([...doc.streets.map(x => x.osm), ...(doc.removedRoads ?? [])]);
+    const roads = doc.context.loaded && this.ctxMgr.current ? this.ctxRoads().filter(r => !adopted.has(r.id) && !/^(footway|path|cycleway|steps|track|bridleway|corridor|pedestrian)$/.test(r.cls)).map(r => r.pts.map(fr.toLocal)) : [];
+    const out: XY[] = [];
+    ax.forEach((A, i) => { if (A.length < 2) return; for (const p of [A[0], A[A.length - 1]]) {
+      if (ax.some((B, j) => j !== i && near(p, B, 2))) continue;                                  // loyiha koʻchasiga tutash
+      if (!site.some((a, k) => sd(p, a, site[(k + 1) % site.length]) < 5) && !(() => { let c = false; for (let a = 0, b = site.length - 1; a < site.length; b = a++) if ((site[a][1] > p[1]) !== (site[b][1] > p[1]) && p[0] < (site[b][0] - site[a][0]) * (p[1] - site[a][1]) / (site[b][1] - site[a][1] || 1e-12) + site[a][0]) c = !c; return !c; })()) continue;   // ichkarida — berk uch (deadEnds)
+      if (roads.some(R => near(p, R, 40))) continue;                                              // atrof yoʻli 40 m ichida
+      out.push(p);
+    } });
+    return out;
+  }
   /** Uchlarni ulash natijasi (hujjat oʻzgarmaydi): qaysi koʻchaning oʻqi qanday uzayadi */
   private streetEndPatches(doc: Project): { n: number; patches: { id: string; patch: { axis: LngLat[] } }[] } {
     const fr = frame(doc.origin), b = this.ctxMgr.current, adopted = new Set([...doc.streets.map(x => x.osm), ...(doc.removedRoads ?? [])]);
@@ -4769,6 +4786,13 @@ export class Editor {
       h('div', { class: 'group', id: 'deadEnds' },
         h('div', { class: 'li' }, h('span', { class: 'k' }, tf('Berk uchlar: ${n} ta', { n: des.length }), h('span', { class: 'sub' }, des.length ? (miss.length ? tf('${n} tasida burilish joyi yoʻq (57-band: R ≥ 15 m aylana yoki 20 × 20 m)', { n: miss.length }) : tr('Hammasida burilish joyi bor (57-band)')) + (long.length ? ' · ' + tf('${n} tasi 150 m dan uzun (106-band)', { n: long.length }) : '') : tr('Loyiha koʻchalarida berk uch yoʻq'))),
           miss.length ? h('span', { class: 'chip warn', 'data-s': 'review' }, String(miss.length)) : h('span', { class: 'chip ok' }, '✓')),
+        (() => {   // 04.12 (sinov 22-band): koʻcha qabriston hududini kesib oʻtadi — ogohlantirish
+          const Q = (doc.limits ?? []).filter(l => l.kind === 'qabriston' && l.rings?.[0]).map(l => l.rings![0].map(fr.toLocal)); if (!Q.length) return '';
+          const pin2 = (p: XY, r: XY[]) => { let c = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) if ((r[a][1] > p[1]) !== (r[b][1] > p[1]) && p[0] < (r[b][0] - r[a][0]) * (p[1] - r[a][1]) / (r[b][1] - r[a][1] || 1e-12) + r[a][0]) c = !c; return c; };
+          const hit = doc.streets.filter(st => { const A = st.axis.map(fr.toLocal); for (let k = 1; k < A.length; k++) { const L = Math.hypot(A[k][0] - A[k - 1][0], A[k][1] - A[k - 1][1]), n = Math.max(2, Math.ceil(L / 3)); for (let i = 0; i <= n; i++) { const p: XY = [A[k - 1][0] + (A[k][0] - A[k - 1][0]) * i / n, A[k - 1][1] + (A[k][1] - A[k - 1][1]) * i / n]; if (Q.some(r => pin2(p, r))) return true; } } return false; });
+          return hit.length ? h('div', { class: 'li', id: 'streetQab' }, h('span', { class: 'k' }, tf('Qabriston hududidan oʻtadigan koʻchalar: ${n} ta', { n: hit.length }), h('span', { class: 'sub' }, tr('Koʻcha oʻqini qabriston chegarasidan tashqariga suring.'))), h('span', { class: 'chip bad', 'data-s': 'fail' }, String(hit.length))) : '';
+        })(),
+        (() => { const le = this.looseEnds(doc); return le.length ? h('div', { class: 'li', id: 'looseEnds' }, h('span', { class: 'k' }, tf('Tashqi tarmoqqa ulanmagan uchlar: ${n} ta', { n: le.length }), h('span', { class: 'sub' }, tr('Koʻcha uchastka chegarasida tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing yoki «Uchlarini yoʻllarga ulash».'))), h('span', { class: 'chip warn', 'data-s': 'review' }, String(le.length))) : ''; })(),
         h('div', { class: 'li' }, h('span', { class: 'k' }, tf('Chorrahalar: ${n} ta · aylanma: ${r}', { n: jn.length, r: rounds.length }), h('span', { class: 'sub' }, tr('Kichik aylanmalar kesishmalarda ruxsat etiladi (27-band)')))),
         h('div', { class: 'li', style: 'flex-direction:column;align-items:stretch;gap:6px' },
           h('span', { class: 't-small' }, tr('Chorrahada')),
@@ -4814,7 +4838,7 @@ export class Editor {
         this.run(() => this.store.dispatch({ type: 'addStreet', axis: r.map(fr.toGeo), profile: this.profile }));
         if (this.tool) this.el.hint.textContent = this.tool.hint;
       }, toast, this.snapStreet)) }, ...(drawing ? icl(IC.check, tr('Chizishni tugatish')) : icl(IC.plus, tr('Koʻcha chizish')))),
-      doc.streets.length ? h('button', { class: 'btn grow', id: 'connEnds', title: tr('Uchi yoʻlga yetmay qolgan koʻchalarni davom ettirib, 40 m gacha yaqin yoʻl oʻqiga ulaydi'), onclick: () => { const n = this.connectStreetEnds(); toast(n ? tf('${n} ta uch mavjud yoʻllarga ulandi', { n }) : tr('Ulanadigan uch topilmadi (40 m ichida yoʻl yoʻq)')); } }, tr('Uchlarini yoʻllarga ulash')) : ''));
+      doc.streets.length ? h('button', { class: 'btn grow', id: 'connEnds', title: tr('Uchi yoʻlga yetmay qolgan koʻchalarni davom ettirib, 40 m gacha yaqin yoʻl oʻqiga ulaydi'), onclick: () => { const n = this.connectStreetEnds(), le = this.looseEnds(this.store.doc).length; toast(n ? tf('${n} ta uch mavjud yoʻllarga ulandi', { n }) + (le ? ' · ' + tf('${n} ta uch hali ulanmagan', { n: le }) : '') : le ? tf('${n} ta uch chegarada tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing', { n: le }) : tr('Hamma uchlar yoʻllarga ulangan')); } }, tr('Uchlarini yoʻllarga ulash')) : ''));
     if (drawing) body.append(h('span', { class: 't-small' }, tr('Nuqtalarni bosing · uchlar boshqa koʻchaga yopishadi · 2× bosish yoki Enter — saqlash · Backspace — oxirgisi · Esc — bekor')),
       h('div', { class: 'group flat' }, ...([['Koʻcha oʻqi', 'bosish'], ['Saqlash', 'Enter'], ['Oxirgi nuqta', 'Backspace'], ['Bekor', 'Esc']] as const).map(([k, v]) => h('div', { class: 'li' }, h('span', { class: 'k' }, tr(k)), h('span', { class: 'kbd' }, tr(v))))));
     if (this.osmPick) {

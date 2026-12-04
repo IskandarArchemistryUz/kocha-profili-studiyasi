@@ -8493,6 +8493,13 @@
 "Xizmat radiuslari": ["","Service radii","Радиусы обслуживания"],
 "OSM xizmat obyektlari (yuklanmadi)": ["","OSM service facilities (not loaded)","Объекты обслуживания OSM (не загружены)"],
 "Hudud: ${n} (stat.uz) — joydan aniqlandi": ["","Area: ${n} (stat.uz) — detected from the location","Район: ${n} (stat.uz) — определён по месту"],
-"Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.": ["","Sale price — Tashkent city market (CMWP). The site is outside the city: enter the local price under “Price, land payment and interest”.","Цена продажи — рынок города Ташкента (CMWP). Участок за пределами города: введите местную цену в разделе «Цена, плата за землю и проценты»."]
+"Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.": ["","Sale price — Tashkent city market (CMWP). The site is outside the city: enter the local price under “Price, land payment and interest”.","Цена продажи — рынок города Ташкента (CMWP). Участок за пределами города: введите местную цену в разделе «Цена, плата за землю и проценты»."],
+"Qabriston hududidan oʻtadigan koʻchalar: ${n} ta": ["","Streets crossing a cemetery: ${n}","Улицы через территорию кладбища: ${n}"],
+"Koʻcha oʻqini qabriston chegarasidan tashqariga suring.": ["","Move the street axis outside the cemetery boundary.","Сдвиньте ось улицы за границу кладбища."],
+"Tashqi tarmoqqa ulanmagan uchlar: ${n} ta": ["","Ends not connected to the outer network: ${n}","Концы, не подключённые к внешней сети: ${n}"],
+"Koʻcha uchastka chegarasida tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing yoki «Uchlarini yoʻllarga ulash».": ["","The street ends at the site boundary with no road within 40 m — draw an access street or use “Connect ends to roads”.","Улица заканчивается на границе участка, в пределах 40 м дороги нет — нарисуйте подъездную улицу или нажмите «Подключить концы к дорогам»."],
+"${n} ta uch hali ulanmagan": ["","${n} ends still not connected","ещё не подключено концов: ${n}"],
+"${n} ta uch chegarada tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing": ["","${n} ends stop at the boundary with no road within 40 m — draw an access street","${n} концов упираются в границу, дороги в 40 м нет — нарисуйте подъездную улицу"],
+"Hamma uchlar yoʻllarga ulangan": ["","All ends are connected to roads","Все концы подключены к дорогам"]
 }
 }
