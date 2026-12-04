@@ -44,80 +44,103 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
   const f = inp, INK = '#1d1d1b', MUT = '#6b6965';
   const rng = (t: Tri) => `${big(t.lo, tr)} – ${big(t.hi, tr)}`;
   const body = (vx: number, vy: number, vw: number, vh: number): string => {
-    const o: string[] = [];
-    const kh = Math.min(20, vh * 0.12), gap = 3, kw = (vw - 4 * gap) / 5;
-    const card = (i: number, id: string, head: string, main: string, sub: string, warn = false) => {
-      const x = vx + i * (kw + gap), fsM = Math.min(kh * 0.34, kw / Math.max(6, main.length) * 1.75);
-      o.push(`<g id="${id}"><rect x="${n2(x)}" y="${n2(vy)}" width="${n2(kw)}" height="${n2(kh)}" fill="${warn ? '#fbf1e3' : '#f4f3f0'}" stroke="${warn ? '#c79a5b' : '#d8d6d0'}" stroke-width="0.2"/>`,
-        `<text x="${n2(x + 2.5)}" y="${n2(vy + kh * 0.24)}" font-size="${n2(Math.min(2.7, kh * 0.15))}" fill="${MUT}">${esc(fit(head, kw - 5, 2.7))}</text>`,
-        `<text x="${n2(x + 2.5)}" y="${n2(vy + kh * 0.62)}" font-size="${n2(fsM)}" font-weight="700" fill="${INK}">${esc(main)}</text>`,
-        `<text x="${n2(x + 2.5)}" y="${n2(vy + kh * 0.88)}" font-size="${n2(Math.min(2.5, kh * 0.14))}" fill="${MUT}">${esc(fit(sub, kw - 5, 2.5))}</text></g>`);
+    // 04.12 (egasi: «hozirgisi juda xunuk»): IBCS va FT tamoyillari — sarlavha xabar beradi, rangli qutilar yoʻq,
+    // ingichka chiziqlar, sonlar bir xil kenglikdagi shriftda va oʻng tomonga tekislangan; kirim — koʻk, chiqim — toʻq sariq,
+    // natija — toʻq kulrang (rang koʻr uchun ham farqlanadi; belgisi «+ / −» yozib qoʻyiladi)
+    const o: string[] = [], IN = '#2a78b5', OUT = '#d0692e', TOT = '#3a3936', RULE = '#d8d6d0', GRID = '#ecebe7';
+    const MONO = 'font-family="IBM Plex Mono, Menlo, monospace"';
+    const T = (x: number, y: number, s: string, fs: number, o2: { a?: 'start' | 'middle' | 'end'; b?: boolean; c?: string; m?: boolean; id?: string } = {}) =>
+      `<text${o2.id ? ` id="${o2.id}"` : ''} x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${o2.a && o2.a !== 'start' ? ` text-anchor="${o2.a}"` : ''}${o2.b ? ' font-weight="700"' : ''}${o2.m ? ` ${MONO}` : ''} fill="${o2.c ?? INK}">${esc(s)}</text>`;
+    const hr = (x1: number, x2: number, y: number, c = RULE, w = 0.2) => `<line x1="${n2(x1)}" y1="${n2(y)}" x2="${n2(x2)}" y2="${n2(y)}" stroke="${c}" stroke-width="${w}"/>`;
+    const res = f.F ?? f.F0;
+    // A) sarlavha — xabar
+    o.push('<g id="Moliya_sarlavha">',
+      T(vx, vy + 5.2, `${tr(f.F ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${big(res.mid, tr)} · ${pc(f.mRev)} ${tr('tushumdan')}`, 5, { b: true }),
+      T(vx, vy + 10, `${tr('Tushum')} ${big(f.T.mid, tr)} − ${tr('Xarajat')} ${big(f.X.mid, tr)}${f.land ? ` − ${tr('Yer toʻlovi')} ${big(f.land, tr)}` : ''} · ${tr('oraliq')} ${rng(res)}`, 2.7, { c: MUT }),
+      T(vx + vw, vy + 5.2, tr(f.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: f.complete ? MUT : '#9a5b12' }),
+      hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
+    // B) koʻrsatkichlar — qutisiz, ustunlar ingichka chiziq bilan ajratilgan
+    const ky = vy + 15, kh = 15, kw = vw / 5;
+    const kpi = (i: number, id: string, head: string, main: string, sub: string, warn = false) => {
+      const x = vx + i * kw;
+      o.push(`<g id="${id}">`, i ? `<line x1="${n2(x)}" y1="${n2(ky + 1)}" x2="${n2(x)}" y2="${n2(ky + kh - 1)}" stroke="${RULE}" stroke-width="0.2"/>` : '',
+        warn ? `<circle cx="${n2(x + (i ? 3 : 0.9))}" cy="${n2(ky + 3.2)}" r="0.8" fill="#c79a5b"/>` : '',
+        T(x + (i ? 3 : 0) + (warn ? 2 : 0), ky + 4, fit(head, kw - 6, 2.4), 2.4, { c: MUT }),
+        T(x + (i ? 3 : 0), ky + 10, main, Math.min(4.8, (kw - 6) / Math.max(6, main.length) * 2.1), { b: true }),
+        T(x + (i ? 3 : 0), ky + 13.6, fit(sub, kw - 6, 2.2), 2.2, { c: MUT, m: true }), '</g>');
     };
     o.push('<g id="Moliya_korsatkichlar">');
-    card(0, 'Moliya_tushum', tr('Tushum'), big(f.T.mid, tr), rng(f.T), f.rev.some(r => !r.sum));
-    card(1, 'Moliya_xarajat', tr('Xarajat'), big(f.X.mid, tr), rng(f.X), !f.sales);
-    card(2, 'Moliya_F0', tr('Yersiz foyda'), big(f.F0.mid, tr), rng(f.F0), f.F0.mid < 0);
-    card(3, 'Moliya_F', tr('Foyda (yerdan keyin)'), f.F ? big(f.F.mid, tr) : '—', f.F ? rng(f.F) : tr('yer toʻlovi kiritilmagan'), !f.F || f.F.mid < 0);
-    card(4, 'Moliya_marja', `${tr('Foyda ÷ tushum')} · ${tr('Foyda ÷ xarajat')}`, pc(f.mRev), `${tr('Foyda ÷ xarajat')}: ${pc(f.mCost)}`, (f.mRev ?? 0) < 0);
-    o.push('</g>');
-    // 2) sharshara
-    const steps = feasFall(f), fy = vy + kh + 6, fh = Math.min(vh * 0.42, 70), lab = 12;
-    const vals: number[] = []; let run = 0;
-    for (const s of steps) { if (s.kind === 'add') { vals.push(run, run + s.v); run += s.v; } else if (s.kind === 'sub') { vals.push(run, run - s.v); run -= s.v; } else { vals.push(0, s.v); run = s.v; } }
-    const max = Math.max(1, ...vals), min = Math.min(0, ...vals), H = fh - lab - 4, sc = (v: number) => fy + 4 + (max - v) / (max - min) * H;
-    const bw = vw / steps.length;
-    o.push(`<g id="Moliya_sharshara"><text x="${n2(vx)}" y="${n2(fy)}" font-size="2.8" font-weight="700" fill="${INK}">${esc(tr('Tushumdan foydagacha'))} · ${esc(tr('mln soʻm'))}</text>`,
-      `<line x1="${n2(vx)}" y1="${n2(sc(0))}" x2="${n2(vx + vw)}" y2="${n2(sc(0))}" stroke="${MUT}" stroke-width="0.2"/>`);
+    kpi(0, 'Moliya_tushum', tr('Tushum'), big(f.T.mid, tr), rng(f.T), f.rev.some(r => !r.sum));
+    kpi(1, 'Moliya_xarajat', tr('Xarajat'), big(f.X.mid, tr), rng(f.X), !f.sales);
+    kpi(2, 'Moliya_F0', tr('Yersiz foyda'), big(f.F0.mid, tr), rng(f.F0), f.F0.mid < 0);
+    kpi(3, 'Moliya_F', tr('Foyda (yerdan keyin)'), f.F ? big(f.F.mid, tr) : '—', f.F ? rng(f.F) : tr('yer toʻlovi kiritilmagan'), !f.F || f.F.mid < 0);
+    kpi(4, 'Moliya_marja', tr('Foyda ÷ tushum'), pc(f.mRev), `${tr('Foyda ÷ xarajat')}: ${pc(f.mCost)}`, (f.mRev ?? 0) < 0);
+    o.push('</g>', hr(vx, vx + vw, ky + kh + 1));
+    // C) chapda — gorizontal sharshara (foyda koʻprigi), oʻngda — tushum tarkibi va koʻrsatkichlar
+    const my = ky + kh + 6, lw = vw * 0.56, steps = feasFall(f), rh = Math.min(6.4, 58 / steps.length), labW = lw * 0.3, valW = lw * 0.17, bx = vx + labW, bw = lw - labW - valW;
+    let run = 0; const ext: number[] = [0];
+    for (const s of steps) { run = s.kind === 'add' ? run + s.v : s.kind === 'sub' ? run - s.v : s.v; ext.push(run, s.v); }
+    const mx = Math.max(1, ...ext), mn = Math.min(0, ...ext), X = (v: number) => bx + (v - mn) / (mx - mn) * bw;
+    o.push('<g id="Moliya_sharshara">', T(vx, my, tr('Tushumdan foydagacha'), 3, { b: true }), T(vx + lw, my, tr('mln soʻm'), 2.3, { a: 'end', c: MUT }));
+    const y0 = my + 3;
+    o.push(`<line x1="${n2(X(0))}" y1="${n2(y0)}" x2="${n2(X(0))}" y2="${n2(y0 + steps.length * rh)}" stroke="${MUT}" stroke-width="0.25"/>`);
     run = 0;
     steps.forEach((s, i) => {
       const a = s.kind === 'sum' ? 0 : run, b = s.kind === 'add' ? run + s.v : s.kind === 'sub' ? run - s.v : s.v;
       run = s.kind === 'sum' ? s.v : b;
-      const col = s.kind === 'add' ? '#7fa66a' : s.kind === 'sub' ? '#b9776f' : s.v < 0 ? '#9b5f5a' : '#5b8fc7';
-      const x = vx + i * bw + bw * 0.15, y = Math.min(sc(a), sc(b)), h = Math.max(0.3, Math.abs(sc(a) - sc(b)));
-      o.push(`<rect data-fall="${s.k}" x="${n2(x)}" y="${n2(y)}" width="${n2(bw * 0.7)}" height="${n2(h)}" fill="${col}"/>`,
-        `<text x="${n2(x + bw * 0.35)}" y="${n2(y - 1)}" font-size="2.3" text-anchor="middle" fill="${INK}">${esc((s.kind === 'sub' ? '−' : '') + mln(s.v))}</text>`,
-        ...wrap(tr(s.n), bw * 0.9, 2.2).slice(0, 3).map((t, j) => `<text x="${n2(x + bw * 0.35)}" y="${n2(fy + fh - lab + 3 + j * 3)}" font-size="2.2" text-anchor="middle" fill="${MUT}">${esc(t)}</text>`));
+      const yy = y0 + i * rh, x1 = X(Math.min(a, b)), w = Math.max(0.3, Math.abs(X(b) - X(a))), col = s.kind === 'sum' ? TOT : s.kind === 'add' ? IN : OUT;
+      o.push(`<g data-fall="${s.k}">`, s.kind === 'sum' ? hr(vx, vx + lw, yy - 0.3, RULE, 0.15) : '',
+        T(vx, yy + rh * 0.64, fit(tr(s.n), labW - 2, 2.5), 2.5, { b: s.kind === 'sum' }),
+        `<rect x="${n2(x1)}" y="${n2(yy + rh * 0.18)}" width="${n2(w)}" height="${n2(rh * 0.64)}" fill="${col}"/>`,
+        i < steps.length - 1 ? `<line x1="${n2(X(run))}" y1="${n2(yy + rh * 0.82)}" x2="${n2(X(run))}" y2="${n2(yy + rh * 1.18)}" stroke="${MUT}" stroke-width="0.15" stroke-dasharray="0.6 0.5"/>` : '',
+        T(vx + lw, yy + rh * 0.64, `${s.kind === 'sub' ? '−' : s.kind === 'add' ? '+' : ''}${mln(s.v)}`, 2.5, { a: 'end', m: true, b: s.kind === 'sum', c: s.v < 0 && s.kind === 'sum' ? OUT : INK }), '</g>');
     });
-    o.push('</g>');
-    // 3) tushum jadvali va koʻrsatkichlar
-    const ty = fy + fh + 6, fs = 2.7, rh = 5;
-    const C = [0.42, 0.13, 0.25, 0.14, 0.06].map(c => c * vw), X = C.reduce<number[]>((a, w) => [...a, a[a.length - 1] + w], [vx]);
-    const t = (x: number, y: number, s: string, a: 'start' | 'end' = 'start', b = false, col = INK) => `<text x="${n2(x)}" y="${n2(y)}" font-size="${fs}"${a === 'end' ? ' text-anchor="end"' : ''}${b ? ' font-weight="700"' : ''} fill="${col}">${esc(s)}</text>`;
-    o.push('<g id="Moliya_jadvali">', `<rect x="${n2(vx)}" y="${n2(ty)}" width="${n2(vw)}" height="${rh}" fill="${INK}"/>`,
-      t(X[0] + 2, ty + rh * 0.68, tr('Tushum turi'), 'start', true, '#fff'), t(X[2] - 1.5, ty + rh * 0.68, tr('Hajm'), 'end', true, '#fff'), t(X[3] - 1.5, ty + rh * 0.68, tr('Narx, soʻm'), 'end', true, '#fff'), t(X[4] - 1.5, ty + rh * 0.68, `${tr('Summa, mln soʻm')} · ${tr('oʻrta')}`, 'end', true, '#fff'), t(X[5] - 1, ty + rh * 0.68, tr('Belgi'), 'end', true, '#fff'));
-    let y = ty + rh;
+    const fallEnd = y0 + steps.length * rh;
+    o.push(T(vx, fallEnd + 3.6, `${tr('koʻk — kirim, toʻq sariq — chiqim, kulrang — natija')} · ${tr('oʻrta qiymatlar')}`, 2.1, { c: MUT }), '</g>');
+    // oʻng ustun: tushum tarkibi (booktabs) va koʻrsatkichlar
+    const rx = vx + lw + 10, rw = vw - lw - 10, cQ = rx + rw * 0.56, cS = rx + rw, fs = 2.45, rr = 5;
+    o.push('<g id="Moliya_jadvali">', T(rx, my, tr('Tushum tarkibi'), 3, { b: true }));
+    let y = my + 3;
+    o.push(hr(rx, cS, y, INK, 0.3), T(rx, y + 3.6, tr('Tushum turi'), 2.2, { c: MUT }), T(cQ, y + 3.6, tr('Hajm'), 2.2, { a: 'end', c: MUT }), T(cS, y + 3.6, `${tr('Summa, mln soʻm')} · ${tr('oʻrta')}`, 2.2, { a: 'end', c: MUT }), hr(rx, cS, y + 5));
+    y += 5;
     for (const r of f.rev) {
-      o.push(`<g data-rev="${r.k}">`, t(X[0] + 2, y + rh * 0.68, fit(tr(r.n), C[0] - 4, fs)), t(X[2] - 1.5, y + rh * 0.68, `${sp(r.q, 0)} ${tr(r.u)}`, 'end'),
-        t(X[3] - 1.5, y + rh * 0.68, r.p ? (r.p.lo === r.p.hi ? sp(r.p.lo) : `${sp(r.p.lo)}–${sp(r.p.hi)}`) : '—', 'end'), t(X[4] - 1.5, y + rh * 0.68, r.sum ? mln(r.sum.mid) : '—', 'end'), t(X[5] - 1, y + rh * 0.68, r.t, 'end', false, MUT),
-        `<line x1="${n2(vx)}" y1="${n2(y + rh)}" x2="${n2(vx + vw)}" y2="${n2(y + rh)}" stroke="#d8d6d0" stroke-width="0.15"/></g>`);
-      y += rh;
+      o.push(`<g data-rev="${r.k}">`, T(rx, y + rr * 0.68, fit(tr(r.n), rw * 0.4, fs), fs), T(cQ, y + rr * 0.68, `${sp(r.q, 0)} ${tr(r.u)}`, fs, { a: 'end', m: true }),
+        T(cS, y + rr * 0.68, r.sum ? mln(r.sum.mid) : '—', fs, { a: 'end', m: true }),
+        T(rx, y + rr * 0.68 + 2.6, `${r.p ? (r.p.lo === r.p.hi ? sp(r.p.lo) : `${sp(r.p.lo)}–${sp(r.p.hi)}`) : tr('narx yoʻq')} ${tr('soʻm')} · ${r.t}`, 1.9, { c: MUT, m: true }), '</g>');
+      y += rr + 2.6;
     }
-    const kv = (id: string, k: string, v: string) => { o.push(`<g id="${id}">`, t(X[0] + 2, y + rh * 0.68, k, 'start', true), t(X[4] - 1.5, y + rh * 0.68, v, 'end', true), '</g>'); y += rh; };
-    y += 2;
-    kv('Moliya_zararsizlik', `${tr('Zararsizlik narxi')}, ${tr('soʻm')} / m²`, f.breakEven ? `${sp(f.breakEven.lo)}–${sp(f.breakEven.hi)}` : '—');
-    kv('Moliya_maxYer', f.target != null ? `${tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx')} (${sp(f.target, 1)} %)` : tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), f.maxLand ? `${big(f.maxLand.mid, tr)}` : tr('maqsad marja kiritilmagan'));
+    o.push(hr(rx, cS, y, INK, 0.3));
+    y += 6;
+    const kv = (id: string, k: string, v: string, sub = '') => { o.push(`<g id="${id}">`, T(rx, y, fit(k, rw * 0.62, fs), fs), T(cS, y, v, fs, { a: 'end', m: true, b: true }), sub ? T(rx, y + 2.8, sub, 1.9, { c: MUT }) : '', hr(rx, cS, y + (sub ? 4.4 : 2), RULE, 0.15), '</g>'); y += sub ? 7.6 : 5.4; };
+    kv('Moliya_zararsizlik', tr('Zararsizlik narxi'), f.breakEven ? `${sp(f.breakEven.mid / 1e6, 2)} ${tr('mln soʻm')}/m²` : '—', f.breakEven ? `${sp(f.breakEven.lo)}–${sp(f.breakEven.hi)} ${tr('soʻm')}/m²` : '');
+    kv('Moliya_maxYer', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), f.maxLand ? big(f.maxLand.mid, tr) : '—', f.target != null ? `${tr('Maqsad marja (foyda ÷ tushum), %')}: ${sp(f.target, 1)}` : tr('maqsad marja kiritilmagan'));
     kv('Moliya_soliq', `${tr('Foyda soligʻi')}, %`, sp(f.tax, 0));
     o.push('</g>');
-    // 4) 4c: navbatlar boʻyicha yillik pul oqimi
+    // D) 4c: yillik pul oqimi — toʻliq kenglikda, pastda
     const fl = f.flow;
-    if (fl && fl.years.length) {
-      const cy = y + 6, ch = Math.min(62, Math.max(30, vy + vh - cy - 2)), half = vw * 0.55;
-      o.push('<g id="Moliya_oqim">', `<text x="${n2(vx)}" y="${n2(cy)}" font-size="2.8" font-weight="700" fill="${INK}">${esc(tr('Yillik pul oqimi'))} · ${esc(tr('mln soʻm'))}</text>`);
-      const top = cy + 4, H = ch - 14, ys = fl.years, vals = ys.flatMap(r => [r.net, r.cum, 0]);
-      const mx = Math.max(1, ...vals), mn = Math.min(0, ...vals), Y = (v: number) => top + (mx - v) / (mx - mn) * H, bw = half / ys.length;
-      o.push(`<line x1="${n2(vx)}" y1="${n2(Y(0))}" x2="${n2(vx + half)}" y2="${n2(Y(0))}" stroke="${MUT}" stroke-width="0.2"/>`);
-      ys.forEach((r, i) => { const x = vx + i * bw + bw * 0.2; o.push(`<rect data-flow="${r.y}" x="${n2(x)}" y="${n2(Math.min(Y(0), Y(r.net)))}" width="${n2(bw * 0.6)}" height="${n2(Math.max(0.3, Math.abs(Y(0) - Y(r.net))))}" fill="${r.net < 0 ? '#b9776f' : '#7fa66a'}"/>`, `<text x="${n2(x + bw * 0.3)}" y="${n2(top + H + 4)}" font-size="2.2" text-anchor="middle" fill="${MUT}">${r.y}</text>`); });
-      o.push(`<polyline fill="none" stroke="#1d1d1b" stroke-width="0.35" points="${ys.map((r, i) => `${n2(vx + i * bw + bw / 2)},${n2(Y(r.cum))}`).join(' ')}"/>`);
-      o.push(`<text x="${n2(vx)}" y="${n2(top + H + 8)}" font-size="2.2" fill="${MUT}">${esc(`${tr('yil')} · ${tr('ustun — yillik oqim, chiziq — jamgʻarma')}`)}</text>`);
-      // oʻngda: koʻrsatkichlar
-      const kx = vx + half + 8, kw2 = vw - half - 8; let ky = top + 2;
-      const kl = (id: string, k: string, v: string) => { o.push(`<g id="${id}">`, `<text x="${n2(kx)}" y="${n2(ky)}" font-size="2.5" fill="${MUT}">${esc(fit(k, kw2, 2.5))}</text>`, `<text x="${n2(kx)}" y="${n2(ky + 4.2)}" font-size="3.4" font-weight="700" fill="${INK}">${esc(v)}</text>`, '</g>'); ky += 9.5; };
+    const cy = Math.max(fallEnd + 9, y + 3);
+    if (fl && fl.years.length && cy < vy + vh - 24) {
+      const ch = Math.min(64, vy + vh - cy), cw = vw * 0.7, kx = vx + cw + 10, kw2 = vw - cw - 10;
+      o.push('<g id="Moliya_oqim">', hr(vx, vx + vw, cy - 3, INK, 0.3), T(vx, cy + 1, tr('Yillik pul oqimi'), 3, { b: true }), T(vx + cw, cy + 1, tr('mln soʻm'), 2.3, { a: 'end', c: MUT }));
+      const top = cy + 5, H = ch - 14, ys = fl.years, vals = ys.flatMap(r => [r.net, r.cum, 0]);
+      // «yumaloq» tayanch qiymatlar: qadam 1 · 2 · 2,5 · 5 × 10ⁿ
+      const raw0 = (Math.max(1, ...vals) - Math.min(0, ...vals)) / 4, p10 = 10 ** Math.floor(Math.log10(raw0)), stp = [1, 2, 2.5, 5, 10].map(q => q * p10).find(q => q >= raw0)!;
+      const vmx = Math.ceil(Math.max(1, ...vals) / stp) * stp, vmn = Math.floor(Math.min(0, ...vals) / stp) * stp, Y = (v: number) => top + (vmx - v) / (vmx - vmn) * H, ax = vx + 12, aw = cw - 12, bwd = aw / ys.length;
+      // tayanch chiziqlar (4 ta) — yorliqlari chapda
+      for (let v = vmn; v <= vmx + stp / 2; v += stp) { o.push(hr(ax, vx + cw, Y(v), GRID, 0.15), T(ax - 1.5, Y(v) + 0.8, Math.abs(v) < stp / 1e3 ? "0" : mln(v), 2, { a: 'end', c: MUT, m: true })); }
+      o.push(hr(ax, vx + cw, Y(0), MUT, 0.25));
+      ys.forEach((r, i) => { const x = ax + i * bwd + bwd * 0.22; o.push(`<rect data-flow="${r.y}" x="${n2(x)}" y="${n2(Math.min(Y(0), Y(r.net)))}" width="${n2(bwd * 0.56)}" height="${n2(Math.max(0.3, Math.abs(Y(0) - Y(r.net))))}" fill="${r.net < 0 ? OUT : IN}"/>`, T(x + bwd * 0.28, top + H + 3.6, `${r.y}`, 2.2, { a: 'middle', c: MUT, m: true })); });
+      const pts = ys.map((r, i) => [ax + i * bwd + bwd / 2, Y(r.cum)] as const);
+      o.push(`<polyline fill="none" stroke="${TOT}" stroke-width="0.4" points="${pts.map(p => `${n2(p[0])},${n2(p[1])}`).join(' ')}"/>`, ...pts.map(p => `<circle cx="${n2(p[0])}" cy="${n2(p[1])}" r="0.75" fill="#fff" stroke="${TOT}" stroke-width="0.3"/>`));
+      if (fl.peak > 0) { const p = pts[fl.peakYear - 1]; if (p) { const lx = p[0] + bwd * 0.5; o.push(`<line x1="${n2(p[0] + 0.8)}" y1="${n2(p[1])}" x2="${n2(lx)}" y2="${n2(p[1])}" stroke="${MUT}" stroke-width="0.15"/>`, T(lx + 0.8, p[1] + 0.8, `${tr('Eng katta mablagʻ ehtiyoji')}: ${mln(-fl.peak)}`, 2.1, { c: INK })); } }
+      o.push(T(ax, top + H + 7.6, `${tr('yil')} · ${tr('ustun — yillik oqim, chiziq — jamgʻarma')}`, 2, { c: MUT }));
+      let qy = top + 1;
+      const kl = (id: string, k: string, v: string, quiet = false) => { o.push(`<g id="${id}">`, T(kx, qy, fit(k, kw2, 2.3), 2.3, { c: MUT }), T(kx, qy + 4.6, v, quiet ? 2.6 : 3.8, { b: !quiet, c: quiet ? MUT : INK }), hr(kx, kx + kw2, qy + 6.8, RULE, 0.15), '</g>'); qy += 10.5; };
       kl('Moliya_ehtiyoj', tr('Eng katta mablagʻ ehtiyoji'), fl.peak > 0 ? `${big(fl.peak, tr)} · ${fl.peakYear}-${tr('yil')}` : '—');
-      kl('Moliya_qoplash', tr('Qoplash yili'), fl.payback == null ? tr('muddat ichida qoplanmaydi') : `${fl.payback}-${tr('yil')}`);
-      kl('Moliya_foiz', tr('Moliyalash (kredit foizi)'), fl.rateMissing ? tr('stavka kiritilmagan') : fl.debt > 0 ? big(fl.interest, tr) : tr('qarz ulushi 0'));
+      kl('Moliya_qoplash', tr('Qoplash yili'), fl.payback == null ? tr('muddat ichida qoplanmaydi') : `${fl.payback}-${tr('yil')}`, fl.payback == null);
+      kl('Moliya_foiz', tr('Moliyalash (kredit foizi)'), fl.rateMissing ? tr('stavka kiritilmagan') : fl.debt > 0 ? big(fl.interest, tr) : tr('qarz ulushi 0'), fl.rateMissing || !(fl.debt > 0));
       kl('Moliya_foydaM', tr('Moliyalashdan keyingi foyda'), big(fl.profit, tr));
-      o.push(`<text x="${n2(kx)}" y="${n2(ky)}" font-size="2.2" fill="${MUT}">${esc(fit(`${fl.stages.length} ${tr('navbat')} · ${tr('qurilish')} ${fl.build} ${tr('yil')} · ${tr('sotuv')} ${fl.escrow ? tr('eskrou') : `${fl.sell} ${tr('yil')}`}`, kw2, 2.2))}</text>`);
-      o.push('</g>');
+      o.push(T(kx, qy, fit(`${fl.stages.length} ${tr('navbat')} · ${tr('qurilish')} ${fl.build} ${tr('yil')} · ${tr('sotuv')} ${fl.escrow ? tr('eskrou') : `${fl.sell} ${tr('yil')}`}`, kw2, 2.1), 2.1, { c: MUT }), '</g>');
     }
     return o.join('');
   };
