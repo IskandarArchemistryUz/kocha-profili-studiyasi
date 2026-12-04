@@ -159,7 +159,8 @@ import { ContextManager } from '../context/manager';
 import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
 import { summary, bboxAround } from '../context/osm';
-import { isGenplanLayer, gpCovers, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
+import { isGenplanLayer, gpCovers, gpLabel, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
+import { gpSiteParts, siteSig, gpSummary } from '../core/gpsite';
 import { snapToCorridor, streetFit, type Corridor } from '../core/redline';
 import { geocode, bboxKm, type Place } from '../context/geocode';
 import { WorldMap, zoomFor } from './worldmap';
@@ -1686,6 +1687,8 @@ export class Editor {
       F.limits = { hardHa: Math.min(D.siteHa, ha(L.hard)), softHa: Math.min(D.siteHa, L.soft.reduce((t, z) => t + ha(z.polys), 0)), waterHa: L.water.reduce((t, z) => t + ha(z.polys), 0) }; }
     if (doc.context.loaded) { const R = this.scene.inSite.length ? this.comp() : null; F.demo = R ? { households: R.households, usd: R.missing.length ? null : R.total } : { households: 0, usd: 0 }; }
     if (this.grd.res) F.grade = { cut: this.grd.res.out.cut, fill: this.grd.res.out.fill };
+    { const gs = gpSummary(doc.gpSite, D.siteHa * 1e4); if (gs && gs.bad.length && doc.site && doc.gpSite?.site === siteSig(doc.site)) F.genplan = { badShare: gs.badShare, zona: gpLabel(gs.bad[0].zona), ...(gs.bad[0].strategiya ? { strategiya: gpLabel(gs.bad[0].strategiya) } : {}) }; }
+    { const n = (doc.limits ?? []).filter(l => l.kind === 'elu' && isActive(l)).length; if (n && F.limits && F.limits.hardHa > 0) F.elu = n; }
     const res = this.last?.results; if (res?.length && this.normSet() === 'UZ') F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length };
     if (this.heatCache?.stat) F.heat = this.heatCache.stat;
     const HC = this.hydroCache, site = doc.site?.rings.map(r => r.map(frame(doc.origin).toLocal));
@@ -1943,6 +1946,8 @@ export class Editor {
       if (gm) body.append(h('div', { class: 'group' }, h('div', { class: 'li', id: 'gpSt' },
         h('span', { class: 'k' }, h('b', {}, tf('${n} zona', { n: fmt(gm.count) })), st ? ` · ${tf('qizil chiziq koridori: ${n}', { n: fmt(st) })}` : '',
           h('span', { class: 'sub', 'data-notr': '' }, `${GENPLAN_SITE}, ${new Date(gm.added).toLocaleDateString('ru-RU')}`)))),
+        (() => { const sm = gpSummary(doc.gpSite, (this.last?.d.siteHa ?? 0) * 1e4); if (!sm || sm.badShare < 0.02 || !doc.site || doc.gpSite?.site !== siteSig(doc.site)) return ''; const z = sm.bad[0];
+          return h('div', { class: 'note warn', id: 'gpConflict' }, tf('Uchastkaning ${p} % i bosh rejada qurilish uchun moʻljallanmagan zonada: «${z}». Batafsil — meʼyorlar roʻyxatida «Uchastka shahar bosh rejasi zonasiga mosligi».', { p: fmt(sm.badShare * 100, 0), z: gpLabel(z.zona) + (z.strategiya ? ` · ${gpLabel(z.strategiya)}` : '') })); })(),
         away ? h('div', { class: 'note warn', id: 'gpAway' }, tr('Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.'))
           : st ? '' : h('span', { class: 't-small', id: 'gpNoStreet' }, tr('Bu shahar bosh rejasida qizil chiziq koridori alohida ajratilmagan.')),
         h('div', { class: 'row' },
@@ -5979,8 +5984,22 @@ export class Editor {
     const ae = document.activeElement as HTMLInputElement | null;
     return !!ae && this.el.panel.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes(ae.type)));
   }
+  /** 04.12 (sinov 17-band): uchastka × shahar bosh rejasi zonalari — hujjatga qisqa xulosa (norma «genplan-zone», SWOT, varaqlar uchun) */
+  private gpSyncKey = '';
+  private gpSiteSync(): void {
+    const doc = this.store.doc, m = (doc.userLayers ?? []).find(isGenplanLayer);
+    if (!m || !doc.site) { if (doc.gpSite) queueMicrotask(() => this.store.amend({ type: 'setGpSite', gp: null })); return; }
+    const fs = this.ul.data.get(m.id); if (!fs) return;
+    const sig = siteSig(doc.site), key = `${m.id}|${fs.length}|${sig}`;
+    if (key === this.gpSyncKey) return;
+    this.gpSyncKey = key;
+    if (doc.gpSite && doc.gpSite.layer === m.id && doc.gpSite.n === fs.length && doc.gpSite.site === sig) return;
+    const parts = gpSiteParts(doc.origin, doc.site, fs);
+    queueMicrotask(() => this.store.amend({ type: 'setGpSite', gp: { layer: m.id, n: fs.length, site: sig, parts, at: new Date().toISOString() } }));
+  }
   private renderKpi(): void {
     const c = this.last; if (!c) return;
+    this.gpSiteSync();
     this.schedulePlanChecks();
     setExportArea(c.d.siteHa ?? 0); setExportProject(this.store.doc.id);   // narx × k = √(ga/3), loyiha shifti
     const d = c.d, dens = abroadRules(c.results.filter(r => r.id === 'density-84'), this.normSet(), this.store.doc.settings.normOn)[0];

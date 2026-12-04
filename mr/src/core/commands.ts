@@ -7,6 +7,7 @@ import { tr, tf } from '../i18n';
 import { type Building, type ContextSettings, type LngLat, type Project, type Ring, type Garage, type Parcel, type Settings, type Street, type StreetCut, type SiteSection, type Round, type ZoneLabel, type ManualPoi, type SavedView, type SheetDoc, uid, CTX_R_MIN, CTX_R_MAX } from './doc';
 import { frame } from './geo';
 import type { UserLayerMeta } from './userlayers';
+import type { GpSite } from './gpsite';
 import type { Limit } from './limits';
 import type { Profile } from './profiles';
 import { isGStyle } from './gstyle';
@@ -48,6 +49,8 @@ export type Command =
   | { type: 'setKeep'; keep: number[]; at?: Record<string, LngLat>; rings?: Record<string, Ring> }
   /** 01.11: uchastka chetlari turi va atrofdagi binolar vazifasi (79-band, 2-jadval) */
   | { type: 'setSiteEdges'; kind: 'kocha' | 'qoshni' }
+  /** 04.12: uchastka × bosh reja zonalari xulosasi (core/gpsite) — store.amend bilan, tarixga yozilmaydi */
+  | { type: 'setGpSite'; gp: GpSite | null }
   | { type: 'setCtxUse'; ids: number[]; use: 'turar' | 'noturar' | null }
   | { type: 'addPoi'; poi: ManualPoi }
   | { type: 'removePoi'; id: string }
@@ -104,6 +107,7 @@ export function label(c: Command): string {
     case 'updateLimit': return tr('Cheklov oʻzgardi');
     case 'removeLimit': return tr('Cheklov olib tashlandi');
     case 'setSiteEdges': return tr('Uchastka chetlari');
+    case 'setGpSite': return tr('Shahar bosh rejasi');
     case 'setCtxUse': return tr('Atrofdagi bino vazifasi');
     case 'addPoi': return tr('Xizmat obyekti qoʻshildi');
     case 'removePoi': return tr('Xizmat obyekti oʻchirildi');
@@ -249,6 +253,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
     case 'setKeep': { d.keep = [...new Set(c.keep)]; const prev = { ...doc.keepAt, ...c.at }, at: Record<string, LngLat> = {}; for (const k of d.keep) if (prev[k]) at[k] = prev[k]; if (Object.keys(at).length) d.keepAt = at; else delete d.keepAt;
       const pr = { ...doc.keepRings, ...c.rings }, rg: Record<string, Ring> = {}; for (const k of d.keep) if (pr[k]) rg[k] = pr[k]; if (Object.keys(rg).length) d.keepRings = rg; else delete d.keepRings; return d; }
     case 'setSiteEdges': d.siteEdges = c.kind; return d;
+    case 'setGpSite': { if (c.gp) d.gpSite = c.gp; else delete d.gpSite; return d; }
     case 'setCtxUse': { const m = { ...doc.ctxUse }; for (const id of c.ids) { if (c.use) m[String(id)] = c.use; else delete m[String(id)]; } if (Object.keys(m).length) d.ctxUse = m; else delete d.ctxUse; return d; }
     case 'addPoi': d.pois = [...doc.pois, { ...c.poi, at: [c.poi.at[0], c.poi.at[1]] }]; return d;
     case 'removePoi': d.pois = doc.pois.filter(x => x.id !== c.id); return d;

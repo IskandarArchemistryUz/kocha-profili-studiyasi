@@ -41,6 +41,10 @@ export interface SwotFacts {
   /** vertikal reja: qazish va toʻkish, m³ */
   grade?: { cut: number; fill: number };
   seismic?: number;
+  /** 04.12 (sinov 45-band): shahar bosh rejasi — qurilish uchun moʻljallanmagan zonalar ulushi va eng kattasi */
+  genplan?: { badShare: number; zona: string; strategiya?: string };
+  /** 04.12: uchastkani kesib oʻtuvchi faol ELU soni (muhofaza zonasi bilan) */
+  elu?: number;
   /** meʼyor tekshiruvi natijalari soni */
   norms?: { fail: number; review: number; pass: number };
   /** tahlillar: yuza qizishi (uchastka oʻrtachasi, °C; ≥ 52 °C ulushi) va suv toʻplanish xavfi (HAND < 1 m ulushi) */
@@ -126,6 +130,9 @@ export function swotItems(F: SwotFacts): SwotItem[] {
     if (F.norms.fail > 0) add({ q: 'W', k: 'norms', t: 'Meʼyorga mos emas: ${a} ta talab (koʻrib chiqish — ${b})', p: { a: pc(F.norms.fail), b: pc(F.norms.review) }, src: 'Meʼyorlar', money: 'Loyiha oʻzgarishi — hajm va tushum', w: 5 });
     else if (F.norms.pass > 0) add({ q: 'S', k: 'norms', t: 'Meʼyor tekshiruvi: ${a} talab bajarilgan, mos emas — yoʻq', p: { a: pc(F.norms.pass) }, src: 'Meʼyorlar', w: 2.5 });
   }
+  // — shahar bosh rejasi va ELU (04.12, sinov 45-band: eng katta xavf SWOT ga tushmagandi)
+  if (F.genplan && F.genplan.badShare >= 0.02) add({ q: 'T', k: 'genplan', t: F.genplan.strategiya ? 'Bosh rejada uchastkaning ${b} % i «${a}» zonasida (strategiya «${c}») — qurilish uchun moʻljallanmagan' : 'Bosh rejada uchastkaning ${b} % i «${a}» zonasida — qurilish uchun moʻljallanmagan', p: { a: F.genplan.zona, b: pc(F.genplan.badShare * 100), c: F.genplan.strategiya ?? '' }, src: 'Shahar bosh rejasi', money: 'Muddat: bosh rejaga oʻzgartirish yoki batafsil rejalashtirish loyihasi', w: 8 });
+  if (F.elu && F.elu > 0) add({ q: 'T', k: 'elu', t: 'Uchastka yaqinidan ${a} ta yuqori kuchlanishli ELU oʻtadi — muhofaza zonasida bino va bolalar muassasasi joylashtirilmaydi', p: { a: pc(F.elu) }, src: 'Cheklovlar', money: 'Tushum: sotiladigan maydon kamayadi; ELU koʻchirish xarajati', w: 2.5 });
   // — tabiat va iqlim (tashqi)
   if (F.seismic != null && F.seismic >= R.seisBad) add({ q: 'T', k: 'seis', t: 'Seysmiklik ${a} ball: boʻlma uzunligi va qavatlilik cheklanadi', p: { a: pc(F.seismic) }, src: 'QMQ 2.01.03-19', money: 'Smeta: konstruksiya narxi', w: 2.5 });
   if (F.heat && F.heat.hot >= R.hotBad) add({ q: 'T', k: 'heat', t: 'Yuza qizishi: uchastka oʻrtachasi ${a} °C, ≥ 52 °C — ${b} %', p: { a: pc(F.heat.mean, 1), b: pc(F.heat.hot * 100) }, src: 'Yuza qizishi (tahlil)', money: 'Smeta: koʻkalamzorlashtirish, soyabon', w: 2 });
