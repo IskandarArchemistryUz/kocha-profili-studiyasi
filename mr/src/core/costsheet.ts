@@ -73,69 +73,83 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
   const legend: LegendItem[] = e.secs.map(s => ({ type: 'fill', fill: SEC_COL[s.id], stroke: '#1d1d1b', label: tr(s.name) }));
 
   const body = (vx: number, vy: number, vw: number, vh: number): string => {
-    const o: string[] = [], INK = '#1d1d1b', MUT = '#6b6965';
-    // 1) koʻrsatkichlar
-    const kh = Math.min(20, vh * 0.12), gap = 3, kw = (vw - 3 * gap) / 4;
-    const card = (i: number, id: string, head: string, main: string, sub: string, warn = false) => {
-      const x = vx + i * (kw + gap), fsM = Math.min(kh * 0.36, kw / Math.max(6, main.length) * 1.75);
-      o.push(`<g id="${id}"><rect x="${n2(x)}" y="${n2(vy)}" width="${n2(kw)}" height="${n2(kh)}" fill="${warn ? '#fbf1e3' : '#f4f3f0'}" stroke="${warn ? '#c79a5b' : '#d8d6d0'}" stroke-width="0.2"/>`,
-        `<text x="${n2(x + 2.5)}" y="${n2(vy + kh * 0.24)}" font-size="${n2(Math.min(2.8, kh * 0.15))}" fill="${MUT}">${esc(fit(head, kw - 5, 2.8))}</text>`,
-        `<text x="${n2(x + 2.5)}" y="${n2(vy + kh * 0.62)}" font-size="${n2(fsM)}" font-weight="700" fill="${INK}">${esc(main)}</text>`,
-        `<text x="${n2(x + 2.5)}" y="${n2(vy + kh * 0.88)}" font-size="${n2(Math.min(2.6, kh * 0.14))}" fill="${MUT}">${esc(fit(sub, kw - 5, 2.6))}</text></g>`);
+    // 04.12 (egasi: «hozirgisi juda xunuk»): «Moliyaviy natija» bilan bir uslub — sarlavha xabar beradi, qutisiz koʻrsatkichlar,
+    // booktabs jadval (faqat gorizontal chiziqlar), sonlar bir xil kenglikdagi shriftda; boʻlim rangi — faqat kichik belgi va tuzilma chizigʻida
+    const o: string[] = [], INK = '#1d1d1b', MUT = '#6b6965', RULE = '#d8d6d0', MONO = 'font-family="IBM Plex Mono, Menlo, monospace"';
+    const T = (x: number, y: number, s: string, fs: number, q: { a?: 'start' | 'middle' | 'end'; b?: boolean; c?: string; m?: boolean } = {}) =>
+      `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${q.a && q.a !== 'start' ? ` text-anchor="${q.a}"` : ''}${q.b ? ' font-weight="700"' : ''}${q.m ? ` ${MONO}` : ''} fill="${q.c ?? INK}">${esc(s)}</text>`;
+    const hr = (x1: number, x2: number, y: number, c = RULE, w = 0.2) => `<line x1="${n2(x1)}" y1="${n2(y)}" x2="${n2(x2)}" y2="${n2(y)}" stroke="${c}" stroke-width="${w}"/>`;
+    // A) sarlavha
+    const top = [...e.secs].sort((a, b) => b.sum.mid - a.sum.mid)[0], base = e.base.mid;
+    o.push('<g id="Smeta_sarlavha">',
+      T(vx, vy + 5.2, `${tr('Yiriklashtirilgan smeta')}: ${big(e.total.mid, tr)}${e.perM2 ? ` · ${sp(e.perM2.mid / 1e6, 1)} ${tr('mln soʻm')}/m²` : ''}`, 5, { b: true }),
+      T(vx, vy + 10, `${tr('oraliq')} ${big(e.total.lo, tr)} – ${big(e.total.hi, tr)} · ${bigUsd(e.usd.mid, tr)}${top && base > 0 ? ` · ${tr(top.name)} — ${sp(top.sum.mid / base * 100, 0)} %` : ''}`, 2.7, { c: MUT }),
+      T(vx + vw, vy + 5.2, tr(e.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: e.complete ? MUT : '#9a5b12' }),
+      hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
+    // B) koʻrsatkichlar
+    const ky = vy + 15, kh = 15, kw = vw / 4;
+    const kpi = (i: number, id: string, head: string, main: string, sub: string, warn = false) => {
+      const x = vx + i * kw, p = i ? 3 : 0;
+      o.push(`<g id="${id}">`, i ? `<line x1="${n2(x)}" y1="${n2(ky + 1)}" x2="${n2(x)}" y2="${n2(ky + kh - 1)}" stroke="${RULE}" stroke-width="0.2"/>` : '',
+        T(x + p, ky + 4, fit(head, kw - 6, 2.4), 2.4, { c: MUT }),
+        T(x + p, ky + 10, main, Math.min(4.8, (kw - 6) / Math.max(6, main.length) * 2.1), { b: true, c: warn ? '#9a5b12' : INK }),
+        T(x + p, ky + 13.6, fit(sub, kw - 6, 2.2), 2.2, { c: MUT, m: true }), '</g>');
     };
     o.push('<g id="Smeta_korsatkichlar">');
-    card(0, 'Smeta_jami', `${tr('Jami')} · ${tr('Oʻrtacha')}`, big(e.total.mid, tr), `${big(e.total.lo, tr)} – ${big(e.total.hi, tr)}`);
-    card(1, 'Smeta_usd', tr('Dollarda'), bigUsd(e.usd.mid, tr), `${bigUsd(e.usd.lo, tr)} – ${bigUsd(e.usd.hi, tr)}`);
-    card(2, 'Smeta_m2', tr('1 m² yalpi maydonga'), e.perM2 ? big(e.perM2.mid, tr) : '—', e.perM2 ? `${big(e.perM2.lo, tr)} – ${big(e.perM2.hi, tr)}` : '');
-    card(3, 'Smeta_holat', `${tr('Manbali narxlar ulushi')}: ${Math.round(src * 100)} %`, tr(e.complete ? 'taxminiy' : 'toʻliq emas'), e.complete ? '' : tf2(tr('${n} band narxsiz'), { n: e.unpriced }), !e.complete);
-    o.push('</g>');
-    // 2) jadval
-    const barH = Math.min(16, vh * 0.09), ty = vy + kh + 5, th = vh - kh - 5 - barH - 6, headH = 7;
-    const rh = Math.max(2.6, Math.min(5.4, (th - headH) / rows.length)), fs = Math.min(2.8, rh * 0.56);
-    const C = [0.5, 0.115, 0.075, 0.13, 0.055, 0.055, 0.055, 0.015].map(f => f * vw);   // band · birlik · hajm · birlik narxi · past · oʻrta · yuqori · belgi
-    const X = C.reduce<number[]>((a, w) => [...a, a[a.length - 1] + w], [vx]);
-    const txt = (x: number, y: number, s: string, a: 'start' | 'end' = 'start', b = false, col = INK) => `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${a === 'end' ? ' text-anchor="end"' : ''}${b ? ' font-weight="700"' : ''} fill="${col}">${esc(s)}</text>`;
-    o.push('<g id="Smeta_jadvali">', `<rect x="${n2(vx)}" y="${n2(ty)}" width="${n2(vw)}" height="${n2(headH)}" fill="#1d1d1b"/>`);
-    const hy = ty + headH * 0.62, W = '#ffffff';
-    o.push(txt(X[0] + 2, hy, tr('Band'), 'start', true, W), txt(X[1] + 1, hy, tr('Birlik'), 'start', true, W), txt(X[3] - 1.5, hy, tr('Hajm'), 'end', true, W), txt(X[4] - 1.5, hy, tr('Birlik narxi, soʻm'), 'end', true, W),
-      txt(X[7] - 1.5, ty + headH * 0.36, tr('Summa, mln soʻm'), 'end', true, W), txt(X[5] - 1.5, ty + headH * 0.84, tr('past'), 'end', false, W), txt(X[6] - 1.5, ty + headH * 0.84, tr('oʻrta'), 'end', false, W), txt(X[7] - 1.5, ty + headH * 0.84, tr('yuqori'), 'end', false, W));
-    let y = ty + headH, li = 0;
-    for (const r of rows) {
-      const by = y + rh * 0.68, strong = r.kind === 'sec' || r.kind === 'total' || r.kind === 'base' || r.kind === 'pcthead';
-      if (r.kind === 'sec') o.push(`<rect x="${n2(vx)}" y="${n2(y)}" width="${n2(vw)}" height="${n2(rh)}" fill="#eceae5"/><rect x="${n2(vx)}" y="${n2(y)}" width="1.4" height="${n2(rh)}" fill="${SEC_COL[r.sec!]}"/>`);
-      else if (r.kind === 'total') o.push(`<rect x="${n2(vx)}" y="${n2(y)}" width="${n2(vw)}" height="${n2(rh)}" fill="#1d1d1b"/>`);
-      else if (r.kind === 'line' && li++ % 2) o.push(`<rect x="${n2(vx)}" y="${n2(y)}" width="${n2(vw)}" height="${n2(rh)}" fill="#f8f7f5"/>`);
-      const col = r.kind === 'total' ? W : INK, nm = r.kind === 'pct' ? `${tr(r.n)}${r.pct != null ? ` — ${sp(r.pct, Number.isInteger(r.pct) ? 0 : 1)} %` : ''}` : tr(r.n);
-      o.push(`<g data-cost-row="${r.kind}:${r.k}">`, txt(X[0] + (r.kind === 'line' || r.kind === 'pct' ? 5 : 2.5), by, fit(nm, C[0] - 8, fs), 'start', strong, col));
-      if (r.kind === 'sec' && r.share != null && r.sum) o.push(txt(X[4] - 1.5, by, `${sp(r.share * 100, r.share < 0.1 ? 1 : 0)} %`, 'end', true));
-      if (r.kind === 'line') {
-        o.push(txt(X[1] + 1, by, fit(tr(r.u ?? ''), C[1] - 2, fs), 'start', false, MUT), txt(X[3] - 1.5, by, sp(r.q ?? 0, (r.q ?? 0) < 100 ? 1 : 0), 'end'),
-          txt(X[4] - 1.5, by, r.p ? (r.p.lo === r.p.hi ? sp(r.p.lo) : `${sp(r.p.lo)}–${sp(r.p.hi)}`) : '—', 'end', false, r.p ? INK : MUT), txt(X[8] - 1, by, r.tag ?? '', 'end', false, MUT));
-      }
-      if (r.kind !== 'pcthead') {
-        if (r.sum) o.push(txt(X[5] - 1.5, by, mln(r.sum.lo), 'end', strong, col), txt(X[6] - 1.5, by, mln(r.sum.mid), 'end', strong, col), txt(X[7] - 1.5, by, mln(r.sum.hi), 'end', strong, col));
-        else o.push(txt(X[6] - 1.5, by, '—', 'end', false, MUT));
-      }
-      o.push('</g>');
-      if (r.kind === 'line' || r.kind === 'pct') o.push(`<path d="M${n2(vx)} ${n2(y + rh)}H${n2(vx + vw)}" stroke="#e2e0da" stroke-width="0.1"/>`);
-      y += rh;
-    }
-    o.push(`<rect x="${n2(vx)}" y="${n2(ty)}" width="${n2(vw)}" height="${n2(y - ty)}" fill="none" stroke="#1d1d1b" stroke-width="0.25"/>`, '</g>');
-    // 3) xarajat tuzilmasi — boʻlimlar ulushi
-    const sy = Math.min(y + 6, vy + vh - barH), base = e.base.mid;   // jadval ostida (qator koʻp boʻlsa — varaq pastida)
-    o.push('<g id="Xarajat_tuzilmasi">', `<text x="${n2(vx)}" y="${n2(sy + 2.6)}" font-size="2.8" font-weight="700" fill="${INK}">${esc(tr('Xarajat tuzilmasi'))}</text>`);
+    kpi(0, 'Smeta_jami', `${tr('Jami')} · ${tr('Oʻrtacha')}`, big(e.total.mid, tr), `${big(e.total.lo, tr)} – ${big(e.total.hi, tr)}`);
+    kpi(1, 'Smeta_usd', tr('Dollarda'), bigUsd(e.usd.mid, tr), `${bigUsd(e.usd.lo, tr)} – ${bigUsd(e.usd.hi, tr)}`);
+    kpi(2, 'Smeta_m2', tr('1 m² yalpi maydonga'), e.perM2 ? big(e.perM2.mid, tr) : '—', e.perM2 ? `${big(e.perM2.lo, tr)} – ${big(e.perM2.hi, tr)}` : '');
+    kpi(3, 'Smeta_holat', `${tr('Manbali narxlar ulushi')}: ${Math.round(src * 100)} %`, tr(e.complete ? 'taxminiy' : 'toʻliq emas'), e.complete ? '' : tf2(tr('${n} band narxsiz'), { n: e.unpriced }), !e.complete);
+    o.push('</g>', hr(vx, vx + vw, ky + kh + 1));
+    // C) xarajat tuzilmasi — butun = 100 % chiziq, boʻlaklar orasida oq oraliq, yorliqlar ostida
+    const sy = ky + kh + 6, bh = 4.2;
+    o.push('<g id="Xarajat_tuzilmasi">', T(vx, sy, tr('Xarajat tuzilmasi'), 3, { b: true }), T(vx + vw, sy, `${tr('Summa, mln soʻm')} · ${tr('oʻrta')}`, 2.3, { a: 'end', c: MUT }));
     if (base > 0) {
-      let x = vx; const bh = barH - 9.5, byy = sy + 4.5;
+      let x = vx; const byy = sy + 2.5;
       for (const s of e.secs) {
-        const w = (s.sum.mid / base) * vw; if (!(w > 0)) continue;
-        const pc = `${sp((s.sum.mid / base) * 100, s.sum.mid / base < 0.1 ? 1 : 0)} %`;
-        o.push(`<rect data-cost-share="${s.id}" x="${n2(x)}" y="${n2(byy)}" width="${n2(w)}" height="${n2(bh)}" fill="${SEC_COL[s.id]}" stroke="#1d1d1b" stroke-width="0.15"/>`);
-        if (w > 9) o.push(`<text x="${n2(x + w / 2)}" y="${n2(byy + bh / 2 + 1)}" font-size="2.6" font-weight="700" text-anchor="middle" fill="#ffffff">${pc}</text>`);
-        if (w > 9) o.push(`<text x="${n2(x + 0.5)}" y="${n2(byy + bh + 3.4)}" font-size="2.3" fill="${MUT}">${esc(fit(tr(s.name), w - 1, 2.3))}</text>`);
+        const w = (s.sum.mid / base) * vw; if (!(w > 0)) { continue; }
+        const pcs = `${sp((s.sum.mid / base) * 100, s.sum.mid / base < 0.1 ? 1 : 0)} %`;
+        o.push(`<rect data-cost-share="${s.id}" x="${n2(x)}" y="${n2(byy)}" width="${n2(w)}" height="${n2(bh)}" fill="${SEC_COL[s.id]}" stroke="#ffffff" stroke-width="0.5"/>`);
+        if (w > 14) o.push(T(x + 0.6, byy + bh + 3.2, fit(tr(s.name), w - 1.5, 2.2), 2.2), T(x + 0.6, byy + bh + 6, `${pcs} · ${mln(s.sum.mid)}`, 2.1, { c: MUT, m: true }));
         x += w;
       }
     }
     o.push('</g>');
+    // D) jadval — booktabs
+    const ty = sy + 16, headH = 8, th = vy + vh - ty;
+    const rh = Math.max(2.6, Math.min(5, (th - headH) / rows.length)), fs = Math.min(2.6, rh * 0.56);
+    const C = [0.44, 0.13, 0.08, 0.14, 0.06, 0.06, 0.06, 0.03].map(c => c * vw);   // band · birlik · hajm · birlik narxi · past · oʻrta · yuqori · belgi
+    const X = C.reduce<number[]>((a, w) => [...a, a[a.length - 1] + w], [vx]);
+    const txt = (x: number, y: number, s: string, a: 'start' | 'end' = 'start', b = false, col = INK, m = false) => `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${a === 'end' ? ' text-anchor="end"' : ''}${b ? ' font-weight="700"' : ''}${m ? ` ${MONO}` : ''} fill="${col}">${esc(s)}</text>`;
+    o.push('<g id="Smeta_jadvali">', hr(vx, vx + vw, ty, INK, 0.35));
+    const h1 = ty + headH * 0.42, h2 = ty + headH * 0.84;
+    o.push(T(X[0], h2, tr('Band'), 2.3, { c: MUT }), T(X[1], h2, tr('Birlik'), 2.3, { c: MUT }), T(X[3] - 1.5, h2, tr('Hajm'), 2.3, { a: 'end', c: MUT }), T(X[4] - 1.5, h2, tr('Birlik narxi, soʻm'), 2.3, { a: 'end', c: MUT }),
+      T(X[7] - 1.5, h1, tr('Summa, mln soʻm'), 2.3, { a: 'end', c: MUT }), hr(X[4] + 2, X[7] - 1.5, h1 + 1.1, RULE, 0.15),
+      T(X[5] - 1.5, h2, tr('past'), 2.3, { a: 'end', c: MUT }), T(X[6] - 1.5, h2, tr('oʻrta'), 2.3, { a: 'end', c: MUT }), T(X[7] - 1.5, h2, tr('yuqori'), 2.3, { a: 'end', c: MUT }), T(X[8], h2, tr('Belgi'), 2.3, { a: 'end', c: MUT }),
+      hr(vx, vx + vw, ty + headH, INK, 0.2));
+    let y = ty + headH;
+    for (const r of rows) {
+      const by = y + rh * 0.68, strong = r.kind === 'sec' || r.kind === 'total' || r.kind === 'base' || r.kind === 'pcthead';
+      if (r.kind === 'total') o.push(hr(vx, vx + vw, y + 0.2, INK, 0.35));
+      if (r.kind === 'base') o.push(hr(vx, vx + vw, y + 0.2, INK, 0.2));
+      const nm = r.kind === 'pct' ? `${tr(r.n)}${r.pct != null ? ` — ${sp(r.pct, Number.isInteger(r.pct) ? 0 : 1)} %` : ''}` : tr(r.n);
+      o.push(`<g data-cost-row="${r.kind}:${r.k}">`);
+      if (r.kind === 'sec') o.push(`<rect x="${n2(vx)}" y="${n2(y + rh * 0.3)}" width="${n2(rh * 0.42)}" height="${n2(rh * 0.42)}" fill="${SEC_COL[r.sec!]}"/>`);
+      o.push(txt(X[0] + (r.kind === 'line' || r.kind === 'pct' ? 4 : r.kind === 'sec' ? rh * 0.42 + 1.4 : 0), by, fit(nm, C[0] - 6, fs), 'start', strong));
+      if (r.kind === 'sec' && r.share != null && r.sum) o.push(txt(X[4] - 1.5, by, `${sp(r.share * 100, r.share < 0.1 ? 1 : 0)} %`, 'end', false, MUT, true));
+      if (r.kind === 'line') {
+        o.push(txt(X[1], by, fit(tr(r.u ?? ''), C[1] - 2, fs), 'start', false, MUT), txt(X[3] - 1.5, by, sp(r.q ?? 0, (r.q ?? 0) < 100 ? 1 : 0), 'end', false, INK, true),
+          txt(X[4] - 1.5, by, r.p ? (r.p.lo === r.p.hi ? sp(r.p.lo) : `${sp(r.p.lo)}–${sp(r.p.hi)}`) : '—', 'end', false, r.p ? INK : MUT, true), txt(X[8], by, r.tag ?? '', 'end', false, MUT, true));
+      }
+      if (r.kind !== 'pcthead') {
+        if (r.sum) o.push(txt(X[5] - 1.5, by, mln(r.sum.lo), 'end', strong, INK, true), txt(X[6] - 1.5, by, mln(r.sum.mid), 'end', strong, INK, true), txt(X[7] - 1.5, by, mln(r.sum.hi), 'end', strong, INK, true));
+        else o.push(txt(X[6] - 1.5, by, '—', 'end', false, MUT));
+      }
+      o.push('</g>');
+      if (r.kind === 'line' || r.kind === 'pct') o.push(hr(vx + 4, vx + vw, y + rh, '#ecebe7', 0.12));
+      y += rh;
+    }
+    o.push(hr(vx, vx + vw, y, INK, 0.35), '</g>');
     return o.join('');
   };
 
