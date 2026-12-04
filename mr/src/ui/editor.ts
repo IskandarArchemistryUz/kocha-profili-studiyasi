@@ -3157,6 +3157,8 @@ export class Editor {
   }
   /** 04.11 (Murad Buildings sinovi, 3-band): «Hammasi» — sukut boʻyicha hamma dahalar paneldagi sozlamalar bilan qayta quriladi;
    *  «har daha oʻz sozlamasi bilan» — «Qoʻshimcha» dagi kalit (oldingi xatti-harakat) */
+  /** 04.12 (sinov 25): «Hamma dahalarga» paytida har daha izohlari (oxirgi daha — masalan 0,02 ga parcha — izohi va «UMN 0,00» panelda qolib ketardi) */
+  private genAllNotes: string[] | null = null;
   private allOwn = (() => { try { return localStorage.getItem('mr-all-own') === '1'; } catch { return false; } })();
   /** 18.11 (T0): «Boshqa variant» holati daha guruhi boʻyicha — parametrlar kaliti (variantsiz), bepul ishlatilgani, koʻrilgan joylashuvlar imzosi */
   private varSt = new Map<string, { key: string; used: number; seen: Set<string> }>();
@@ -3259,6 +3261,7 @@ export class Editor {
     if (skip?.(secSig(r.sections))) return -1;
     if (slit.n) r.notes.push(tf('Daha chegarasidagi ${n} ta tor tirqish (ichki servis yoʻli, eni < 10 m) generatsiya uchun yopildi — ${a} m² (TALQIN)', { n: slit.n, a: Math.round(slit.area) }));
     this.genNotes = asb ? [this.autoSbNote(asb), ...r.notes] : r.notes; this.genFar = r.far ?? null;
+    if (this.genAllNotes) this.genAllNotes.push(...this.genNotes.map(n => `${name}: ${n}`));   // 04.12 (sinov 25): «Hamma dahalarga» — har daha nomi bilan
     const use: Use = b.use;
     const grp = b.parcelId ?? lab.id, drop = staleGen(this.store.doc, grp, b.rings[0], r.sections.map(x => x.ring));
     if (drop.bids.length) this.genNotes = [...this.genNotes, tf('${n} ta eski avtomatik bino (oldingi generatsiyadan) almashtirildi — ustma-ust tushmasligi uchun', { n: drop.bids.length })];
@@ -3627,7 +3630,7 @@ export class Editor {
       h('span', { class: 't-small' }, tr('yoki xaritada daha ichini bosing')));
     // 04.11 (egasi: interfeysni soddalashtirish, A): izolyatsiya — «Batafsil» ichida; izolyatsiya yoqiq boʻlsa chiqish tugmasi koʻrinib turadi
     if (this.scene.isolated) body.append(this.isoBtn(this.selBlock));
-    const allBtn = () => h('button', { class: 'btn btn-lg', id: 'genAll', title: tr(this.allOwn ? 'Hamma dahalar — har biri oʻz sozlamasi bilan' : 'Hamma dahalar — paneldagi sozlamalar bilan'), onclick: () => void useHeavy('gen').then(ok => { if (!ok) return; let n = 0, bad = 0; const cnt = plan.blocks.length; const fx = this.store.batch(() => { for (let i = 0; i < cnt; i++) { try { n += this.generateBlock(i, true, {}, !this.allOwn); } catch (e) { bad++; console.error(`generateBlock ${i}`, e); } } return this.repairNorms(); }); if (fx.length) { this.genNotes = fx; this.renderPanel(); } toast(bad ? tf('${n} seksiya generatsiya qilindi; ${b} kvartalda xato — oʻtkazib yuborildi', { n, b: bad }) : tf('${n} seksiya generatsiya qilindi', { n })); }) }, tr('Hamma dahalarga'));
+    const allBtn = () => h('button', { class: 'btn btn-lg', id: 'genAll', title: tr(this.allOwn ? 'Hamma dahalar — har biri oʻz sozlamasi bilan' : 'Hamma dahalar — paneldagi sozlamalar bilan'), onclick: () => void useHeavy('gen').then(ok => { if (!ok) return; let n = 0, bad = 0; const cnt = plan.blocks.length; this.genAllNotes = []; const fx = this.store.batch(() => { for (let i = 0; i < cnt; i++) { try { n += this.generateBlock(i, true, {}, !this.allOwn); } catch (e) { bad++; console.error(`generateBlock ${i}`, e); } } return this.repairNorms(); }); const all = this.genAllNotes; this.genAllNotes = null; this.genFar = null; this.genNotes = [...fx, ...all].slice(0, 14); this.renderPanel(); toast(bad ? tf('${n} seksiya generatsiya qilindi; ${b} kvartalda xato — oʻtkazib yuborildi', { n, b: bad }) : tf('${n} seksiya generatsiya qilindi', { n })); }) }, tr('Hamma dahalarga'));
     const clearBtn = (i: number | null) => h('button', { class: 'btn btn-lg icon-btn', id: 'genClear', title: tr('Tozalash'), 'aria-label': tr('Tozalash'), disabled: i == null, onclick: () => { const u = i != null ? plan.blocks[i] : null, lab = i != null ? this.blockLabel(i) : null; if (u && lab) { const grp = u.parcelId ?? lab.id; this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, sections: [], drop: staleGen(this.store.doc, grp, u.rings[0], []) })); } } }, svgIcon(IC.trash));
     const socI = this.selBlock != null && isSocial(plan.blocks[this.selBlock]?.use ?? '') ? this.selBlock : null;
     const parkI = this.selBlock != null && plan.blocks[this.selBlock]?.use === 'avtoturargoh' ? this.selBlock : null;
