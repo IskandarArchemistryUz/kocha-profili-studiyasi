@@ -21,7 +21,7 @@ import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
-import { projectEstimate, moneyScale, RATE0, CLASS0, HOUSING_CLASS, type CostSet, type Tri } from '../core/cost';
+import { projectEstimate, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
@@ -1655,17 +1655,27 @@ export class Editor {
   private costOpen = false;
   /** 04.12: «Yiriklashtirilgan smeta» varagʻi uchun — paneldagi bilan bitta hisob (vertikal reja hisoblangan boʻlsa — yer ishlari bilan) */
   private costSheetIn(): CostSheetIn {
-    const doc = this.store.doc, G = this.grd;
+    const doc = this.store.doc;
     if (this.normSet() !== 'UZ') return { err: 'Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.' };
-    const e = projectEstimate(doc, derive(doc), doc.settings.cost ?? {}, G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {});
+    const e = projectEstimate(doc, derive(doc), doc.settings.cost ?? {}, this.costIn());
     return e.lines.length ? e : { err: 'Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.' };
   }
+  /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
+  private costIn(): CostIn {
+    const G = this.grd, o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {};
+    const R = this.scene.inSite.length ? this.comp() : null;
+    if (R) o.comp = { usd: R.missing.length ? null : R.total, area: R.rows.reduce((t, r) => t + r.floorArea, 0) };
+    return o;
+  }
+  /** 04.12 (4a): yumshoq xarajat foizlari — kompaniya sozlamasi (shu brauzerda; barcha loyihalarga qoʻlda qoʻllanadi) */
+  private static COST_CO = 'archemistry.costCompanyPct';
+  private costCompany(): CostSet['pct'] | null { try { const v = JSON.parse(localStorage.getItem(Editor.COST_CO) ?? 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; } }
   private costPanel(body: HTMLElement): void {
     const doc = this.store.doc;
     body.append(h('div', { class: 'glabel', style: 'margin-top:14px' }, h('span', {}, tr('Narx — yiriklashtirilgan smeta'))));
     if (this.normSet() !== 'UZ') { body.append(h('p', { class: 't-small', id: 'costNoUz' }, tr('Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.'))); return; }
-    const cs: CostSet = doc.settings.cost ?? {}, G = this.grd, today = new Date().toISOString().slice(0, 10);
-    const e = projectEstimate(doc, derive(doc), cs, G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {});
+    const cs: CostSet = doc.settings.cost ?? {}, today = new Date().toISOString().slice(0, 10);
+    const e = projectEstimate(doc, derive(doc), cs, this.costIn());
     if (!e.lines.length) { body.append(h('p', { class: 't-small', id: 'costEmpty' }, tr('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.'))); return; }
     const mut = (f: (c: CostSet) => void) => {
       const c: CostSet = JSON.parse(JSON.stringify(this.store.doc.settings.cost ?? {})); f(c);
@@ -1689,13 +1699,19 @@ export class Editor {
             h('span', { class: 't-small grow' }, `${fmt(l.q, l.q < 100 ? 1 : 0)} ${tr(l.u)} × ${l.p ? rng(l.p, 'uzs') : tr('narx yoʻq')}`),
             h('input', { type: 'number', class: 'input', id: `costP-${l.k}`, 'data-k': l.k, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: tr('soʻm'), 'aria-label': `${tr(l.n)} — ${tr('oʻz narxingiz, soʻm')}`, value: l.user && l.p ? String(l.p.mid) : '',
               onchange: (ev: Event) => { const v = num(ev); mut(c => { c.prices = { ...(c.prices ?? {}) }; if (v >= 0) c.prices[l.k] = { mid: v, at: today }; else delete c.prices[l.k]; }); } })),
-          l.ref ? h('span', { class: 't-small', 'data-notr': '', style: 'opacity:.75' }, `${l.ref} · ${l.at}`) : '')),
+          l.ref ? h('span', { class: 't-small', 'data-notr': '', style: 'opacity:.75' }, `${l.ref} · ${l.at}`) : '',
+          (SOCIAL_KEYS as string[]).includes(l.k) ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Byudjet hisobidan')),
+            sw({ id: `costPay-${l.k}`, label: `${tr(l.n)} — ${tr('Byudjet hisobidan')}`, on: l.payer === 'byudjet', onchange: v => mut(c => { c.payer = { ...(c.payer ?? {}) }; if (v) c.payer[l.k as SocialKey] = 'byudjet'; else delete c.payer[l.k as SocialKey]; if (!Object.keys(c.payer).length) delete c.payer; }) })) : '')),
         h('div', { class: 'col', id: 'costPct', style: 'gap:6px' }, h('b', { style: 'font-size:12px' }, tr('Ustamalar, %')),
           ...e.pct.filter(p => p.k !== 'qqs').map(p => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr(p.n)),
             h('input', { type: 'number', class: 'input', id: `costPct-${p.k}`, min: '0', max: '100', step: 'any', style: 'width:84px;flex:none', placeholder: '—', 'aria-label': tr(p.n), value: p.pct == null ? '' : String(p.pct),
               onchange: (ev: Event) => { const v = num(ev); mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v >= 0 && v <= 100) c.pct[p.k] = { pct: v }; else delete c.pct[p.k]; }); } }))),
           vat ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, `${tr('QQS qoʻshilsin')} (${fmt(vat.pct ?? 0)} %)`),
-            sw({ id: 'costVat', label: tr('QQS qoʻshilsin'), on: vat.on, onchange: v => mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v) c.pct.qqs = { on: true }; else delete c.pct.qqs; }) })) : ''))) as HTMLDetailsElement;
+            sw({ id: 'costVat', label: tr('QQS qoʻshilsin'), on: vat.on, onchange: v => mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v) c.pct.qqs = { on: true }; else delete c.pct.qqs; }) })) : '',
+          h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
+            h('button', { class: 'btn btn-sm', id: 'costCoSave', disabled: !cs.pct, onclick: () => { try { localStorage.setItem(Editor.COST_CO, JSON.stringify(cs.pct ?? {})); toast(tr('Foizlar kompaniya sozlamasi sifatida saqlandi')); } catch { toast(tr('Saqlab boʻlmadi')); } this.renderPanel(); } }, tr('Kompaniya sozlamasi sifatida saqlash')),
+            (() => { const co = this.costCompany(); return co && Object.keys(co).length ? h('button', { class: 'btn btn-sm', id: 'costCoApply', onclick: () => mut(c => { c.pct = { ...(c.pct ?? {}), ...co }; }) }, tr('Kompaniya foizlarini qoʻllash')) : ''; })()),
+          h('span', { class: 't-small' }, tr('Yumshoq xarajat foizlari Toshkent uchun manbasiz — sukutda boʻsh. Kompaniyangiz foizlarini bir marta kiritib saqlang, keyingi loyihalarda qoʻllang.'))))) as HTMLDetailsElement;
     book.open = this.costOpen; book.addEventListener('toggle', () => { this.costOpen = book.open; });
     body.append(
       h('div', { class: 'col', id: 'costRes', 'data-complete': String(e.complete) },
@@ -1704,7 +1720,8 @@ export class Editor {
             : h('span', { class: 'chip warn', id: 'costFlag', title: tf('${n} band narxi topilmagan — summaga kirmagan.', { n: e.unpriced }) }, tr('toʻliq emas'))),
         h('div', { class: 'group' },
           row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
-          e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : ''),
+          e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
+          e.budget.hi > 0 ? row('costInv', tr('Investor ulushi'), rng(e.investor, 'uzs')) : '', e.budget.hi > 0 ? row('costBud', tr('Byudjet ulushi'), rng(e.budget, 'uzs')) : ''),
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
@@ -1722,7 +1739,7 @@ export class Editor {
       book,
       h('details', { class: 'how', id: 'costHow' }, h('summary', {}, svgIcon(IC.info), tr('Usul va cheklovlar')), h('div', { class: 'col' },
         h('span', {}, tr('Smeta konsepsiya bosqichi uchun: loyihadan olingan hajm birlik narxiga koʻpaytiriladi. Narxlar ochiq manbalardan (eʼlonlar va davlat dasturlari) olingan, har bandda manba koʻrsatilgan. Past va yuqori chegara — manbalardagi eng kam va eng koʻp narx.')),
-        h('span', {}, tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi, buzish va koʻchirish xarajati hisobga olinmagan. Aniqroq natija uchun quruvchi narxlarini kiriting.')))));
+        h('span', {}, tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi hisobga olinmagan; koʻchirish — dastlabki baho, baholovchi xulosasi emas. Aniqroq natija uchun quruvchi narxlarini kiriting.')))));
   }
 
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */

@@ -43,7 +43,7 @@ test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; s
     await expect(page.locator(`#costBook div[data-k=${k}][data-un=false]`).first()).toBeVisible();
   }
   await type(page, '#costP-poydevor_svay', '1000000'); await type(page, '#costP-tarmoq', '200000');
-  for (const k of ['loyiha', 'ekspertiza', 'nazorat', 'kutilmagan']) { await type(page, `#costPct-${k}`, '2'); await expect(page.locator(`#costPct-${k}`)).toHaveValue('2'); }
+  for (const k of ['loyiha', 'ekspertiza', 'nazorat', 'boshqaruv', 'kutilmagan']) { await type(page, `#costPct-${k}`, '2'); await expect(page.locator(`#costPct-${k}`)).toHaveValue('2'); }
   await expect(page.locator('#costRes')).toHaveAttribute('data-complete', 'true'); await expect(page.locator('#costFlag')).toHaveText('taxminiy');
   const c1 = await cost(page);
   expect(c1.prices.poydevor_svay.mid).toBe(1_000_000); expect(c1.prices.tarmoq.mid).toBe(200_000); expect(c1.pct.loyiha.pct).toBe(2);

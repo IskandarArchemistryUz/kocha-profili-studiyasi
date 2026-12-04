@@ -17,7 +17,7 @@ export const sp = (v: number, d = 0): string => { const [a, b] = Math.abs(v).toF
 /** mln soʻmda: 100 dan katta — butun, 10–100 — bitta, kichigi — ikkita kasr xona */
 export const mln = (v: number): string => { const x = v / 1e6, a = Math.abs(x); return sp(x, a >= 100 ? 0 : a >= 10 ? 1 : 2); };
 
-export const SEC_COL: Record<SecId, string> = { bino: '#8c6d4f', yerosti: '#5f6b7a', kocha: '#a8a59c', obod: '#7fa66a', yer: '#c79a5b', tarmoq: '#5b8fc7' };
+export const SEC_COL: Record<SecId, string> = { kochirish: '#9b5f5a', bino: '#8c6d4f', yerosti: '#5f6b7a', kocha: '#a8a59c', obod: '#7fa66a', yer: '#c79a5b', tarmoq: '#5b8fc7' };
 
 /** Varaq (va keyin Chizmadon jadvali, Excel) uchun bir xil qatorlar */
 export interface CostRow {
@@ -152,9 +152,10 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
     yy += 2; head(tr('Dollar kursi, soʻm'));
     line(`${sp(e.rate, Number.isInteger(e.rate) ? 0 : 2)}${e.rateAt ? ` · ${e.rateAt.split('-').reverse().join('.')}` : ''}`);
     if (e.region !== 1) { yy += 2; head(tr('Hudud koeffitsiyenti')); line(sp(e.region, 2)); }
+    if (e.budget.hi > 0) { yy += 2; head(tr('Majburiyatlar taqsimoti')); line(`${tr('Investor ulushi')}: ${mln(e.investor.mid)} ${tr('mln soʻm')}`); line(`${tr('Byudjet ulushi')}: ${mln(e.budget.mid)} ${tr('mln soʻm')}`); }
     yy += 2;
     if (!e.complete) line(tf2(tr('${n} band narxi topilmagan — summaga kirmagan.'), { n: e.unpriced }), 2.3, '#9a5b12');
-    line(tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi, buzish va koʻchirish xarajati hisobga olinmagan. Aniqroq natija uchun quruvchi narxlarini kiriting.'), 2.2, '#6b6965');
+    line(tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi hisobga olinmagan; koʻchirish — dastlabki baho, baholovchi xulosasi emas. Aniqroq natija uchun quruvchi narxlarini kiriting.'), 2.2, '#6b6965');
     return `<g id="Smeta_izohlar">${o.join('')}</g>`;
   };
   return { label: 'M —', name, legend, body, side };
@@ -202,6 +203,7 @@ export function costXlsxRows(e: Estimate, tr: (s: string) => string = s => s): {
     if (r.kind !== 'line' && r.kind !== 'pct') bold.push(rows.length - 1);
   }
   rows.push([]);
+  if (e.budget.hi > 0) { rows.push([tr('Investor ulushi'), tr('soʻm'), '', '', '', r1(e.investor.lo), r1(e.investor.mid), r1(e.investor.hi), usd(e.investor.mid)]); rows.push([tr('Byudjet ulushi'), tr('soʻm'), '', '', '', r1(e.budget.lo), r1(e.budget.mid), r1(e.budget.hi), usd(e.budget.mid)]); }
   rows.push([tr('Uy-joy sinfi'), tr(CLASS0[e.cls].n)]);
   if (e.sale) rows.push([tr('Sotuv narxi, yangi uy, 1 m²'), tr('soʻm'), '', '', '', r1(e.sale.lo), r1(e.sale.mid), r1(e.sale.hi), usd(e.sale.mid), CLASS0[e.cls].sale!.t, CLASS0[e.cls].sale!.ref, CLASS0[e.cls].sale!.at]);
   rows.push([tr('Dollar kursi, soʻm'), '', e.rate, '', '', '', '', '', '', '', e.rateAt]);
@@ -209,6 +211,6 @@ export function costXlsxRows(e: Estimate, tr: (s: string) => string = s => s): {
   if (e.perM2) rows.push([tr('1 m² yalpi maydonga'), tr('soʻm'), '', '', '', r1(e.perM2.lo), r1(e.perM2.mid), r1(e.perM2.hi), usd(e.perM2.mid)]);
   rows.push([`${tr('Manbali narxlar ulushi')}, %`, '', Math.round(sourcedShare(e) * 1000) / 10]);
   if (!e.complete) rows.push([tf2(tr('${n} band narxi topilmagan — summaga kirmagan.'), { n: e.unpriced })]);
-  rows.push([tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi, buzish va koʻchirish xarajati hisobga olinmagan. Aniqroq natija uchun quruvchi narxlarini kiriting.')]);
+  rows.push([tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi hisobga olinmagan; koʻchirish — dastlabki baho, baholovchi xulosasi emas. Aniqroq natija uchun quruvchi narxlarini kiriting.')]);
   return { rows, bold };
 }
