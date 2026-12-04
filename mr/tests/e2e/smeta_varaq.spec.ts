@@ -157,3 +157,17 @@ test('4c: yillik pul oqimi — eskrou mablagʻ ehtiyojini oshiradi; varaqda oqim
   await expect(view.locator('[data-flow="1"]')).toBeAttached();
   if (process.env.GX_SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.GX_SHOTS}/varaq_oqim.png` }); }
 });
+
+test('4d: sezgirlik — panelda chegaralar, «Sezgirlik tahlili» varagʻi (tornado va jadval)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#sensRes')).toBeVisible();
+  await expect(page.locator('#sens-price')).toBeVisible(); await expect(page.locator('#sensPB b')).toContainText('%');
+  await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
+  await openSheet(page, /Sezgirlik tahlili/);
+  const view = page.locator('#gxView svg');
+  for (const id of ['Sezgir_sarlavha', 'Sezgir_tornado', 'Sezgir_jadval', 'Sezgir_chegara']) await expect(view.locator(`#${id}`)).toBeAttached({ timeout: 20000 });
+  await expect(view.locator('[data-cell="0:0"]')).toBeAttached();
+  await expect(page.locator('#shMode [data-mode=sezgirlik]')).toHaveAttribute('aria-pressed', 'true');
+});
