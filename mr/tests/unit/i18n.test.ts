@@ -80,3 +80,18 @@ describe('Oʻzbekcha atamalar lugʻati (31.10)', () => {
     expect(uzTerms('2+2 + ajratilgan tramvay polosasi')).toBe('2+2 + ajratilgan tramvay tasmasi');
   });
 });
+
+describe('avtoturargoh izohi — oʻrnatilgan noturar joylar (04.12, sinov 26)', () => {
+  it('toʻliq izoh inglizcha — oʻzbekcha satr qolmaydi', async () => {
+    const { RULES } = await import('../../src/norms/rules');
+    const r = RULES.find(x => x.id === 'parking')!;
+    const d = { parkingReq: 100, parkingProv: 0, parkingParts: { kvartiralar: 60, savdo: 40 }, builtIn: [400, 250], aptSource: 'sxema', apartments: 86 } as any;
+    const doc = { settings: { district: '1727', aptMix: [45, 35, 15, 5], aptNet: 65 }, buildings: [], garages: [] } as any;
+    const note = r.evaluate(d, doc).note ?? '';
+    expect(note).toMatch(/savdo markazlari/i);
+    I.setLang('en');
+    const en = I.tr(note);
+    I.setLang('uz');
+    expect(en).not.toMatch(/binolarining|qatori|alohida obyekt/);
+  });
+});
