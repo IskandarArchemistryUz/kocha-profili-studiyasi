@@ -7,6 +7,7 @@
  */
 import type { SheetInner } from './sheet';
 import type { Feas } from './feas';
+import type { Flow } from './cashflow';
 import type { Tri } from './cost';
 import { sp, mln } from './costsheet';
 
@@ -22,7 +23,7 @@ const wrap = (s: string, w: number, fs: number): string[] => {
 const big = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2)} ${tr('mlrd soʻm')}` : a >= 1e6 ? `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln soʻm')}` : `${sp(v / 1e3, 0)} ${tr('ming soʻm')}`; };
 const pc = (v: number | null) => (v == null ? '—' : `${sp(v * 100, 1)} %`);
 
-export type FeasSheetIn = Feas | { err: string } | null;
+export type FeasSheetIn = (Feas & { flow?: Flow }) | { err: string } | null;
 
 /** Sharshara qadamlari (oʻrta qiymat): + tushum, − xarajatlar, = oraliq natijalar */
 export interface FallStep { k: string; n: string; v: number; kind: 'add' | 'sub' | 'sum' }
@@ -97,6 +98,27 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     kv('Moliya_maxYer', f.target != null ? `${tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx')} (${sp(f.target, 1)} %)` : tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), f.maxLand ? `${big(f.maxLand.mid, tr)}` : tr('maqsad marja kiritilmagan'));
     kv('Moliya_soliq', `${tr('Foyda soligʻi')}, %`, sp(f.tax, 0));
     o.push('</g>');
+    // 4) 4c: navbatlar boʻyicha yillik pul oqimi
+    const fl = f.flow;
+    if (fl && fl.years.length) {
+      const cy = y + 6, ch = Math.min(62, Math.max(30, vy + vh - cy - 2)), half = vw * 0.55;
+      o.push('<g id="Moliya_oqim">', `<text x="${n2(vx)}" y="${n2(cy)}" font-size="2.8" font-weight="700" fill="${INK}">${esc(tr('Yillik pul oqimi'))} · ${esc(tr('mln soʻm'))}</text>`);
+      const top = cy + 4, H = ch - 14, ys = fl.years, vals = ys.flatMap(r => [r.net, r.cum, 0]);
+      const mx = Math.max(1, ...vals), mn = Math.min(0, ...vals), Y = (v: number) => top + (mx - v) / (mx - mn) * H, bw = half / ys.length;
+      o.push(`<line x1="${n2(vx)}" y1="${n2(Y(0))}" x2="${n2(vx + half)}" y2="${n2(Y(0))}" stroke="${MUT}" stroke-width="0.2"/>`);
+      ys.forEach((r, i) => { const x = vx + i * bw + bw * 0.2; o.push(`<rect data-flow="${r.y}" x="${n2(x)}" y="${n2(Math.min(Y(0), Y(r.net)))}" width="${n2(bw * 0.6)}" height="${n2(Math.max(0.3, Math.abs(Y(0) - Y(r.net))))}" fill="${r.net < 0 ? '#b9776f' : '#7fa66a'}"/>`, `<text x="${n2(x + bw * 0.3)}" y="${n2(top + H + 4)}" font-size="2.2" text-anchor="middle" fill="${MUT}">${r.y}</text>`); });
+      o.push(`<polyline fill="none" stroke="#1d1d1b" stroke-width="0.35" points="${ys.map((r, i) => `${n2(vx + i * bw + bw / 2)},${n2(Y(r.cum))}`).join(' ')}"/>`);
+      o.push(`<text x="${n2(vx)}" y="${n2(top + H + 8)}" font-size="2.2" fill="${MUT}">${esc(`${tr('yil')} · ${tr('ustun — yillik oqim, chiziq — jamgʻarma')}`)}</text>`);
+      // oʻngda: koʻrsatkichlar
+      const kx = vx + half + 8, kw2 = vw - half - 8; let ky = top + 2;
+      const kl = (id: string, k: string, v: string) => { o.push(`<g id="${id}">`, `<text x="${n2(kx)}" y="${n2(ky)}" font-size="2.5" fill="${MUT}">${esc(fit(k, kw2, 2.5))}</text>`, `<text x="${n2(kx)}" y="${n2(ky + 4.2)}" font-size="3.4" font-weight="700" fill="${INK}">${esc(v)}</text>`, '</g>'); ky += 9.5; };
+      kl('Moliya_ehtiyoj', tr('Eng katta mablagʻ ehtiyoji'), fl.peak > 0 ? `${big(fl.peak, tr)} · ${fl.peakYear}-${tr('yil')}` : '—');
+      kl('Moliya_qoplash', tr('Qoplash yili'), fl.payback == null ? tr('muddat ichida qoplanmaydi') : `${fl.payback}-${tr('yil')}`);
+      kl('Moliya_foiz', tr('Moliyalash (kredit foizi)'), fl.rateMissing ? tr('stavka kiritilmagan') : fl.debt > 0 ? big(fl.interest, tr) : tr('qarz ulushi 0'));
+      kl('Moliya_foydaM', tr('Moliyalashdan keyingi foyda'), big(fl.profit, tr));
+      o.push(`<text x="${n2(kx)}" y="${n2(ky)}" font-size="2.2" fill="${MUT}">${esc(fit(`${fl.stages.length} ${tr('navbat')} · ${tr('qurilish')} ${fl.build} ${tr('yil')} · ${tr('sotuv')} ${fl.escrow ? tr('eskrou') : `${fl.sell} ${tr('yil')}`}`, kw2, 2.2))}</text>`);
+      o.push('</g>');
+    }
     return o.join('');
   };
   const side = (x: number, y: number, w: number, yMax: number): string => {
@@ -133,6 +155,12 @@ export function feasXlsxRows(f: Feas, rate: number, tr: (s: string) => string = 
   rows.push([tr('Zararsizlik narxi'), `${tr('soʻm')} / m²`, '', '', '', f.breakEven ? r1(f.breakEven.lo) : '—', f.breakEven ? r1(f.breakEven.mid) : '—', f.breakEven ? r1(f.breakEven.hi) : '—', f.breakEven ? usd(f.breakEven.mid) : '—']);
   tri('Yerga toʻlash mumkin boʻlgan eng yuqori narx', f.maxLand);
   rows.push([`${tr('Foyda soligʻi')}, %`, '', f.tax]);
+  const fl = (f as Feas & { flow?: Flow }).flow;
+  if (fl) {
+    rows.push([]); bold.push(rows.length); rows.push([tr('Yillik pul oqimi'), tr('yil'), `${tr('Xarajat')}, ${tr('soʻm')}`, `${tr('Tushum')}, ${tr('soʻm')}`, `${tr('Moliyalash (kredit foizi)')}, ${tr('soʻm')}`, `${tr('Yillik oqim')}, ${tr('soʻm')}`, `${tr('Jamgʻarma')}, ${tr('soʻm')}`]);
+    for (const r of fl.years) rows.push(['', r.y, r1(r.cost), r1(r.rev), r1(r.interest), r1(r.net), r1(r.cum)]);
+    rows.push([tr('Eng katta mablagʻ ehtiyoji'), tr('soʻm'), '', '', '', '', r1(fl.peak), '', usd(fl.peak)], [tr('Qoplash yili'), tr('yil'), fl.payback ?? '—'], [tr('Moliyalashdan keyingi foyda'), tr('soʻm'), '', '', '', '', r1(fl.profit), '', usd(fl.profit)]);
+  }
   if (!f.complete) rows.push([tr('Toʻliq emas: narxi yoki foizi kiritilmagan qator bor — summaga kirmagan.')]);
   rows.push([tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.')]);
   return { rows, bold };
