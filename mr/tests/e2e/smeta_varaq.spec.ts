@@ -137,3 +137,23 @@ test('4b: tushum va foyda — panel, yer toʻlovi qatlami, «Moliyaviy natija» 
   const z = unzipSync(new Uint8Array(await (await import('node:fs/promises')).readFile((await xl.path())!)));
   expect(strFromU8(z['xl/workbook.xml'])).toContain('name="Moliya"');
 });
+
+test('4c: yillik pul oqimi — eskrou mablagʻ ehtiyojini oshiradi; varaqda oqim diagrammasi', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#flowRes')).toBeVisible();
+  const peak = async () => numOf((await page.locator('#flowPeak b').innerText()).split('·')[0]);
+  const p0 = await peak();
+  await page.locator('#flowIn summary').click();
+  await page.locator('#flowEscrow').click();
+  await expect.poll(peak).toBeGreaterThan(p0);
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.feas?.flow)).toEqual({ escrow: true });
+  await expect(page.locator('#flowInt b')).toHaveText('qarz ulushi 0');
+  await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
+  await openSheet(page, /Moliyaviy natija/);
+  const view = page.locator('#gxView svg');
+  for (const id of ['Moliya_oqim', 'Moliya_ehtiyoj', 'Moliya_qoplash']) await expect(view.locator(`#${id}`)).toBeAttached({ timeout: 20000 });
+  await expect(view.locator('[data-flow="1"]')).toBeAttached();
+  if (process.env.GX_SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.GX_SHOTS}/varaq_oqim.png` }); }
+});

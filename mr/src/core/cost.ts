@@ -201,6 +201,13 @@ export function feasQuantities(doc: Project, D: Derived): { res: number; com: nu
   return { res: Math.max(0, D.resNet), com: Math.max(0, com), park: Math.floor(pm / 33) };
 }
 
+/** 04.12 (4c): navbatlar — binolar yalpi maydoni navbat raqami boʻyicha (bino.stage; yoʻq — 1) */
+export function stageGfa(doc: Project): { st: number; gfa: number }[] {
+  const fr = frame(doc.origin), m = new Map<number, number>();
+  for (const b of doc.buildings) { if (!(b.floors > 0)) continue; const st = Math.max(1, Math.min(5, Math.round(b.stage ?? 1))); m.set(st, (m.get(st) ?? 0) + area(ringLocal(fr, b.footprint)) * b.floors); }
+  return [...m].map(([st, gfa]) => ({ st, gfa })).sort((a, b) => a.st - b.st);
+}
+
 export interface Tri { lo: number; mid: number; hi: number }
 export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; ref: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean; /** kim toʻlaydi (ijtimoiy obyektlar) */ payer: 'investor' | 'byudjet' }
 export interface CostSec { id: SecId; name: string; sum: Tri; n: number; un: number }

@@ -21,9 +21,10 @@ import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
-import { projectEstimate, feasQuantities, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
+import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { feasibility, type Feas, type FeasSet } from '../core/feas';
+import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { feasXlsxRows, type FeasSheetIn } from '../core/feassheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
@@ -1665,7 +1666,8 @@ export class Editor {
   /** 04.12 (4b): tushum va foyda — smeta (investor ulushi) ustiga; panel, «Moliyaviy natija» varagʻi va Excel uchun bitta hisob */
   private feasIn(): FeasSheetIn {
     const e = this.costSheetIn(); if (!e || 'err' in e) return e;
-    const doc = this.store.doc; return feasibility(e, feasQuantities(doc, derive(doc)), doc.settings.cost?.feas ?? {});
+    const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, derive(doc)), fs);
+    return { ...f, flow: cashflow(e, f, stageGfa(doc), fs.flow ?? {}) };
   }
   /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
   private costIn(): CostIn {
@@ -1732,7 +1734,7 @@ export class Editor {
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
-      this.feasBlock(e.lines.length ? feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}) : null, cs, mut, rng, one, row, num),
+      ...(() => { const f = feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num)]; })(),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · '))),
@@ -1779,6 +1781,32 @@ export class Editor {
         row('feasM', tr('Foyda ÷ tushum'), pc(f.mRev)), row('feasMc', tr('Foyda ÷ xarajat'), pc(f.mCost)),
         f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${tr('soʻm')}/m²`, one(f.breakEven.mid, 'uzs')) : '',
         f.maxLand ? row('feasMaxL', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), rng(f.maxLand, 'uzs')) : ''),
+      more);
+  }
+
+  /** 04.12 (4c): navbatlar boʻyicha yillik pul oqimi — eng katta mablagʻ ehtiyoji, qoplash yili, moliyalash */
+  private flowOpen = false;
+  private flowBlock(fl: Flow, cs: CostSet, mut: (fn: (c: CostSet) => void) => void, rng: (t: Tri, c: 'uzs' | 'usd') => string, row: (id: string, k: string, v: string) => HTMLElement, num: (ev: Event) => number): HTMLElement {
+    const S: FlowSet = cs.feas?.flow ?? {}, one = (v: number) => rng({ lo: v, mid: v, hi: v }, 'uzs');
+    const setS = (k: keyof FlowSet, v: number | boolean | null) => mut(c => { const fe: FeasSet = { ...(c.feas ?? {}) }, x: FlowSet = { ...(fe.flow ?? {}) };
+      if (typeof v === 'boolean') { if (v) x.escrow = true; else delete x.escrow; } else if (v != null && Number.isFinite(v) && v >= 0) (x as Record<string, number>)[k] = v; else delete x[k];
+      if (Object.keys(x).length) fe.flow = x; else delete fe.flow; if (Object.keys(fe).length) c.feas = fe; else delete c.feas; });
+    const inp = (k: 'build' | 'step' | 'sell' | 'debt' | 'rate', label: string, ph: string) => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, label),
+      h('input', { type: 'number', class: 'input', id: `flow-${k}`, min: '0', step: 'any', style: 'width:84px;flex:none', placeholder: ph, 'aria-label': label, value: S[k] == null ? '' : String(S[k]), onchange: (ev: Event) => { const v = num(ev); setS(k, Number.isFinite(v) ? v : null); } }));
+    const more = h('details', { class: 'how', id: 'flowIn' }, h('summary', {}, svgIcon(IC.info), tr('Muddatlar va moliyalash')), h('div', { class: 'col', style: 'gap:6px' },
+      inp('build', tr('Navbat qurilish muddati, yil'), String(fl.build)), fl.stages.length > 1 ? inp('step', tr('Navbatlar oraligʻi, yil'), String(fl.step)) : '',
+      inp('sell', tr('Sotuv muddati (qurilish boshidan), yil'), String(fl.sell)),
+      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Eskrou: tushum topshirish yilida')), sw({ id: 'flowEscrow', label: tr('Eskrou: tushum topshirish yilida'), on: fl.escrow, onchange: v => setS('escrow', v) })),
+      inp('debt', tr('Qarz ulushi, %'), '0'), inp('rate', tr('Kredit stavkasi, % yillik'), '—'),
+      h('span', { class: 't-small' }, tr('Oqim oʻrta qiymatlar boʻyicha, soliqdan oldin. Navbat ulushi — binolar yalpi maydonidan; hudud xarajatlari va yer — 1-navbat boshida. Kredit stavkasi sukutda boʻsh — bankingiz stavkasini kiriting.')))) as HTMLDetailsElement;
+    more.open = this.flowOpen; more.addEventListener('toggle', () => { this.flowOpen = more.open; });
+    return h('div', { class: 'col', id: 'flowRes', style: 'gap:6px' },
+      h('b', { style: 'font-size:12.5px' }, tr('Yillik pul oqimi')),
+      h('div', { class: 'group' },
+        row('flowPeak', tr('Eng katta mablagʻ ehtiyoji'), fl.peak > 0 ? `${one(fl.peak)} · ${fl.peakYear}-${tr('yil')}` : '—'),
+        row('flowPay', tr('Qoplash yili'), fl.payback == null ? tr('muddat ichida qoplanmaydi') : `${fl.payback}-${tr('yil')}`),
+        row('flowInt', tr('Moliyalash (kredit foizi)'), fl.rateMissing ? tr('stavka kiritilmagan') : fl.debt > 0 ? one(fl.interest) : tr('qarz ulushi 0')),
+        row('flowProfit', tr('Moliyalashdan keyingi foyda'), one(fl.profit))),
       more);
   }
 

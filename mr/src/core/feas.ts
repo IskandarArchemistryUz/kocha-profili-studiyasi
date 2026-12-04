@@ -29,6 +29,8 @@ export interface FeasSet {
   tax?: number;
   /** maqsad marja (foyda ÷ tushum), % — yer uchun eng yuqori narx shundan */
   target?: number;
+  /** 04.12 (4c): navbatlar boʻyicha yillik oqim (core/cashflow.ts) */
+  flow?: import('./cashflow').FlowSet;
 }
 export interface FeasQty { res: number; com: number; park: number }
 export interface RevLine { k: 'res' | 'com' | 'park'; n: string; u: string; q: number; p: Tri | null; sum: Tri | null; t: PTag | 'F'; src: string }
