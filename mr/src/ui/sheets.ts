@@ -9,6 +9,7 @@ import { cutSheet } from '../core/streetcutsvg';
 import { silSheet, SIL_STYLES } from '../core/siluetsvg';
 import { stageSheet } from '../core/stagesheet';
 import { costSheet, type CostSheetIn } from '../core/costsheet';
+import { feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { placeOf } from '../core/place';
 import { parseTrees, loadRegistry, inRegistry, REG_ATTR } from '../core/trees';
 import { apiBase } from '../account/config';
@@ -54,6 +55,8 @@ export interface SheetsHost {
   grade?: () => SheetCtx['grade'];
   /** 04.12: yiriklashtirilgan smeta («Narx» boʻlimi bilan bitta hisob) — «Yiriklashtirilgan smeta» varagʻi; err — sababi (boshqa meʼyorlar toʻplami, hajm yoʻq) */
   cost?: () => CostSheetIn;
+  /** 04.12 (4b): tushum va foyda («Narx» boʻlimidagi «Tushum va foyda» bilan bitta hisob) — «Moliyaviy natija» varagʻi */
+  feas?: () => FeasSheetIn;
   /** 06.11: yer sathi xaritalari (yuza qizishi, HAND, TWI) — Qatlamlar paneli bilan bir xil hisob */
   gmap?: (k: 'issiq' | 'hand' | 'twi') => SheetCtx['gmap'];
   /** 12.11: daraxtlar inventarizatsiyasini hujjatga yozish (yangi hujjatni qaytaradi) */
@@ -159,8 +162,9 @@ function syncStageSheet(doc: Project, sheets: SheetDoc[]): SheetDoc[] {
 /** 04.12: hisoblanadigan hajm bor (bino yoki koʻcha) va Oʻzbekiston meʼyorlari toʻplami — albomga «Yiriklashtirilgan smeta» varagʻi (bitta, bor boʻlsa qoʻshilmaydi) */
 const hasCost = (doc: Project) => (doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms) === 'UZ' && (doc.buildings.some(b => b.floors > 0) || doc.streets.length > 0);
 function syncCostSheet(doc: Project, sheets: SheetDoc[]): SheetDoc[] {
-  if (!hasCost(doc) || sheets.some(s => (s.opts as Partial<SheetOpts>).mode === 'smeta')) return sheets;
-  return [...sheets, { id: uid('sh_'), opts: { ...lastOpts(), mode: 'smeta', title: '', stamp: {}, scale: 0 } as unknown as Record<string, unknown> }];
+  if (!hasCost(doc)) return sheets;
+  const add = (['smeta', 'moliya'] as const).filter(m => !sheets.some(s => (s.opts as Partial<SheetOpts>).mode === m));
+  return add.length ? [...sheets, ...add.map(m => ({ id: uid('sh_'), opts: { ...lastOpts(), mode: m, title: '', stamp: {}, scale: 0 } as unknown as Record<string, unknown> }))] : sheets;
 }
 function upgradeSheets(doc: Project, sheets: SheetDoc[]): SheetDoc[] {
   const k = `mr-sheets-v${SET_V}:${doc.id}`;
@@ -232,6 +236,7 @@ export function openGraphics(host: SheetsHost): void {
     if (o.mode === 'siluet') { const L = sheetLayout(o); const w = o.silTahlil ? host.wind?.() : null; return silSheet(doc, host.ctx, o.sec, tr, L.vw, L.vh, o.silStyle ?? 'kesim', { vex: o.silVex ?? 1, tahlil: o.silTahlil === true, wind: w ? { dir: w.dir, prevailing: w.prevailing, mean: w.mean } : null }); }
     if (o.mode === 'fazalar') return stageSheet(doc, tr);
     if (o.mode === 'smeta') return costSheet(host.cost?.() ?? null, tr);
+    if (o.mode === 'moliya') return feasSheet(host.feas?.() ?? null, tr);
     if (o.mode === 'akso') {
       const L = sheetLayout(o), key = axoKey(o), ed = normAxoEdit(o.axo?.edit);
       let shot = axoCache.get(key);
@@ -357,7 +362,7 @@ export function openGraphics(host: SheetsHost): void {
     h('span', { class: 'sh-name' }, `${doc.name} · ${tr('Varaqlar')}`), h('span', { class: 'spacer' }),
     checksBtn, h('button', { class: 'btn btn-ghost', id: 'gxClose', onclick: close }, tr('Yopish (Esc)')));
 
-  const sheetName = (i: number) => { const o = norm(sheets[i].opts); if (o.stamp?.sheet) return tr(o.stamp.sheet); if (o.mode === 'fazalar') return tr('Qurilish navbatlari ketma-ketligi'); if (o.mode === 'smeta') return tr('Yiriklashtirilgan smeta'); if (o.mode === 'kesim') { const c = doc.cuts?.find(x => x.id === o.cut) ?? doc.cuts?.[0]; return `${tr('Koʻcha profili')} ${c ? `${c.label}–${c.label}` : '—'}`; } if (o.mode === 'siluet') { if (o.sec === '*') return `${tr('Kesim va fasad')} · ${tr('barcha kesimlar')}`; const c = doc.sections?.find(x => x.id === o.sec) ?? doc.sections?.[0]; return `${tr('Kesim va fasad')} ${c ? `${c.label}–${c.label}` : '—'}`; } if ((o.mode ?? 'reja') === 'reja' && o.kind === 'xizmat') return `${tr('Xizmat radiusi')} · ${tr(SERVICES.find(x => x.id === (o.svc ?? 'mtm'))?.name ?? '')}`; if (o.mode === 'uy' && houses.length) { const T = houses[Math.max(0, Math.min(houses.length - 1, (o.plan?.floor ?? 1) - 1))]; return `${tr(T.name)} · ${tf('${n}-qavat', { n: Math.max(1, Math.min(T.floors, o.plan?.grp ?? 1)) })}`; } if (o.mode === 'shaxmatka') { if (o.shx?.scope === 'loyiha') return tr(o.shx?.insol ? 'Insolyatsiya shaxmatkasi' : 'Loyiha shaxmatkasi'); const bi = Math.max(0, Math.min(plans.length - 1, o.shx?.bi ?? 0)); return `${tr(`${bi + 1}-bino`)} · ${tr(o.shx?.insol ? 'insolyatsiya' : 'shaxmatka')}`; } if (o.mode === 'qavat' && plans.length) { const bi = Math.max(0, Math.min(plans.length - 1, (o.plan?.floor ?? 1) - 1)), g = sheetGroup(plans[bi], o.plan?.grp); return `${tr(`${bi + 1}-bino`)} · ${tr(groupName(g))}`; } return tr(SHEET_KINDS.find(k => k.id === o.kind)!.name); };
+  const sheetName = (i: number) => { const o = norm(sheets[i].opts); if (o.stamp?.sheet) return tr(o.stamp.sheet); if (o.mode === 'fazalar') return tr('Qurilish navbatlari ketma-ketligi'); if (o.mode === 'smeta') return tr('Yiriklashtirilgan smeta'); if (o.mode === 'moliya') return tr('Moliyaviy natija'); if (o.mode === 'kesim') { const c = doc.cuts?.find(x => x.id === o.cut) ?? doc.cuts?.[0]; return `${tr('Koʻcha profili')} ${c ? `${c.label}–${c.label}` : '—'}`; } if (o.mode === 'siluet') { if (o.sec === '*') return `${tr('Kesim va fasad')} · ${tr('barcha kesimlar')}`; const c = doc.sections?.find(x => x.id === o.sec) ?? doc.sections?.[0]; return `${tr('Kesim va fasad')} ${c ? `${c.label}–${c.label}` : '—'}`; } if ((o.mode ?? 'reja') === 'reja' && o.kind === 'xizmat') return `${tr('Xizmat radiusi')} · ${tr(SERVICES.find(x => x.id === (o.svc ?? 'mtm'))?.name ?? '')}`; if (o.mode === 'uy' && houses.length) { const T = houses[Math.max(0, Math.min(houses.length - 1, (o.plan?.floor ?? 1) - 1))]; return `${tr(T.name)} · ${tf('${n}-qavat', { n: Math.max(1, Math.min(T.floors, o.plan?.grp ?? 1)) })}`; } if (o.mode === 'shaxmatka') { if (o.shx?.scope === 'loyiha') return tr(o.shx?.insol ? 'Insolyatsiya shaxmatkasi' : 'Loyiha shaxmatkasi'); const bi = Math.max(0, Math.min(plans.length - 1, o.shx?.bi ?? 0)); return `${tr(`${bi + 1}-bino`)} · ${tr(o.shx?.insol ? 'insolyatsiya' : 'shaxmatka')}`; } if (o.mode === 'qavat' && plans.length) { const bi = Math.max(0, Math.min(plans.length - 1, (o.plan?.floor ?? 1) - 1)), g = sheetGroup(plans[bi], o.plan?.grp); return `${tr(`${bi + 1}-bino`)} · ${tr(groupName(g))}`; } return tr(SHEET_KINDS.find(k => k.id === o.kind)!.name); };
 
   /* ---------- menyular ---------- */
   function popMenu(anchor: HTMLElement, items: (HTMLElement | string)[]): void {
@@ -538,7 +543,7 @@ export function openGraphics(host: SheetsHost): void {
         h('h2', { class: 't-title' }, tr('Varaqlar')),
         h('p', { class: 't-small' }, tr('Masshtabli chizma: namunani tanlang, varaqni sozlang, yuklab oling yoki Chizmadonga yuboring.'))),
       h('div', { class: 'sh-scroll' },
-        h('div', { class: 'seg seg-wrap', id: 'shMode', role: 'tablist' }, ...([['reja', 'Reja'], ['qavat', 'Qavatlar'], ...(plans.length || o.mode === 'shaxmatka' ? [['shaxmatka', 'Shaxmatka'] as const] : []), ...(houses.length || o.mode === 'uy' ? [['uy', 'Uylar'] as const] : []), ['akso', 'Akso'], ...(multiStage(doc) || o.mode === 'fazalar' ? [['fazalar', 'Navbatlar'] as const] : []), ...(hasCost(doc) || o.mode === 'smeta' ? [['smeta', 'Smeta'] as const] : []), ...(doc.cuts?.length || o.mode === 'kesim' ? [['kesim', 'Kesim'] as const] : []), ...(doc.sections?.length || o.mode === 'siluet' ? [['siluet', 'Fasad'] as const] : [])] as const).map(([k, t]) => h('button', { role: 'tab', 'data-mode': k, 'aria-pressed': (o.mode ?? 'reja') === k, onclick: () => set({ mode: k }) }, tr(t)))),
+        h('div', { class: 'seg seg-wrap', id: 'shMode', role: 'tablist' }, ...([['reja', 'Reja'], ['qavat', 'Qavatlar'], ...(plans.length || o.mode === 'shaxmatka' ? [['shaxmatka', 'Shaxmatka'] as const] : []), ...(houses.length || o.mode === 'uy' ? [['uy', 'Uylar'] as const] : []), ['akso', 'Akso'], ...(multiStage(doc) || o.mode === 'fazalar' ? [['fazalar', 'Navbatlar'] as const] : []), ...(hasCost(doc) || o.mode === 'smeta' ? [['smeta', 'Smeta'] as const] : []), ...(hasCost(doc) || o.mode === 'moliya' ? [['moliya', 'Moliya'] as const] : []), ...(doc.cuts?.length || o.mode === 'kesim' ? [['kesim', 'Kesim'] as const] : []), ...(doc.sections?.length || o.mode === 'siluet' ? [['siluet', 'Fasad'] as const] : [])] as const).map(([k, t]) => h('button', { role: 'tab', 'data-mode': k, 'aria-pressed': (o.mode ?? 'reja') === k, onclick: () => set({ mode: k }) }, tr(t)))),
         ...(o.mode === 'qavat' ? [
           h('div', { class: 'glabel' }, h('span', {}, tr('Namuna'))),
           h('div', { class: 'tiles c2' }, ...([['rang', 'Xonadonlar rangda', 'turi boʻyicha'], ['bir', 'Bir rang', 'oq-qora']] as const).map(([k, t, n]) => tile({ 'data-plook': k, 'aria-pressed': (o.plan?.look ?? 'rang') === k, onclick: () => set({ plan: { ...(o.plan ?? {}), look: k } }) }, tr(t), tr(n)))),

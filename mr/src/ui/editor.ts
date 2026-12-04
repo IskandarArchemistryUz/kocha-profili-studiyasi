@@ -21,8 +21,10 @@ import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
-import { projectEstimate, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
+import { projectEstimate, feasQuantities, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
+import { feasibility, type Feas, type FeasSet } from '../core/feas';
+import { feasXlsxRows, type FeasSheetIn } from '../core/feassheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
@@ -1660,6 +1662,11 @@ export class Editor {
     const e = projectEstimate(doc, derive(doc), doc.settings.cost ?? {}, this.costIn());
     return e.lines.length ? e : { err: 'Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.' };
   }
+  /** 04.12 (4b): tushum va foyda — smeta (investor ulushi) ustiga; panel, «Moliyaviy natija» varagʻi va Excel uchun bitta hisob */
+  private feasIn(): FeasSheetIn {
+    const e = this.costSheetIn(); if (!e || 'err' in e) return e;
+    const doc = this.store.doc; return feasibility(e, feasQuantities(doc, derive(doc)), doc.settings.cost?.feas ?? {});
+  }
   /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
   private costIn(): CostIn {
     const G = this.grd, o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {};
@@ -1725,6 +1732,7 @@ export class Editor {
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
+      this.feasBlock(e.lines.length ? feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}) : null, cs, mut, rng, one, row, num),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · '))),
@@ -1740,6 +1748,38 @@ export class Editor {
       h('details', { class: 'how', id: 'costHow' }, h('summary', {}, svgIcon(IC.info), tr('Usul va cheklovlar')), h('div', { class: 'col' },
         h('span', {}, tr('Smeta konsepsiya bosqichi uchun: loyihadan olingan hajm birlik narxiga koʻpaytiriladi. Narxlar ochiq manbalardan (eʼlonlar va davlat dasturlari) olingan, har bandda manba koʻrsatilgan. Past va yuqori chegara — manbalardagi eng kam va eng koʻp narx.')),
         h('span', {}, tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi hisobga olinmagan; koʻchirish — dastlabki baho, baholovchi xulosasi emas. Aniqroq natija uchun quruvchi narxlarini kiriting.')))));
+  }
+
+  /** 04.12 (4b): «Tushum va foyda» — natija va kiritish (narx, yer toʻlovi, sotuv foizi, soliq, maqsad marja) */
+  private feasOpen = false;
+  private feasBlock(f: Feas | null, cs: CostSet, mut: (fn: (c: CostSet) => void) => void, rng: (t: Tri, c: 'uzs' | 'usd') => string, one: (v: number, c: 'uzs' | 'usd') => string,
+    row: (id: string, k: string, v: string) => HTMLElement, num: (ev: Event) => number): HTMLElement | string {
+    if (!f) return '';
+    const fs: FeasSet = cs.feas ?? {}, pc = (v: number | null) => (v == null ? '—' : `${fmt(v * 100, 1)} %`);
+    const setF = (k: keyof FeasSet, v: number) => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }; if (Number.isFinite(v) && v >= 0) x[k] = v; else delete x[k]; if (Object.keys(x).length) c.feas = x; else delete c.feas; });
+    const inp = (k: keyof FeasSet, label: string, ph: string, unit: string) => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, label),
+      h('input', { type: 'number', class: 'input', id: `feas-${k}`, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: ph, 'aria-label': `${label}, ${unit}`, value: fs[k] == null ? '' : String(fs[k]), onchange: (ev: Event) => setF(k, num(ev)) }));
+    const res = f.rev.find(r => r.k === 'res');
+    const more = h('details', { class: 'how', id: 'feasIn' }, h('summary', {}, svgIcon(IC.info), tr('Narx, yer toʻlovi va foizlar')), h('div', { class: 'col', style: 'gap:6px' },
+      inp('saleRes', tr('Turar joy narxi, soʻm/m²'), res?.p && !fs.saleRes ? fmt(res.p.mid, 0) : tr('soʻm'), tr('soʻm')),
+      f.rev.some(r => r.k === 'com') || fs.saleCom != null ? inp('saleCom', tr('Tijorat narxi, soʻm/m²'), tr('narx yoʻq'), tr('soʻm')) : '',
+      f.rev.some(r => r.k === 'park') || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
+      inp('land', tr('Yer toʻlovi, soʻm'), '—', tr('soʻm')),
+      inp('salesPct', tr('Sotuv va reklama, tushumdan %'), '—', '%'),
+      inp('tax', tr('Foyda soligʻi, %'), String(f.tax), '%'),
+      inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), '—', '%'),
+      h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — natija yersiz foyda boʻyicha. Sotuv foizi va maqsad marja Toshkent uchun manbasiz — sukutda boʻsh.')))) as HTMLDetailsElement;
+    more.open = this.feasOpen; more.addEventListener('toggle', () => { this.feasOpen = more.open; });
+    return h('div', { class: 'col', id: 'feasRes', 'data-complete': String(f.complete), style: 'gap:6px' },
+      h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Tushum va foyda')),
+        h('span', { class: `chip ${f.complete ? 'na' : 'warn'}`, id: 'feasFlag' }, tr(f.complete ? 'taxminiy' : 'toʻliq emas'))),
+      h('div', { class: 'group' },
+        row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')), row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),
+        f.F ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',
+        row('feasM', tr('Foyda ÷ tushum'), pc(f.mRev)), row('feasMc', tr('Foyda ÷ xarajat'), pc(f.mCost)),
+        f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${tr('soʻm')}/m²`, one(f.breakEven.mid, 'uzs')) : '',
+        f.maxLand ? row('feasMaxL', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), rng(f.maxLand, 'uzs')) : ''),
+      more);
   }
 
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */
@@ -2822,7 +2862,8 @@ export class Editor {
     ];
     // 04.12: smeta varagʻi (Oʻzbekiston meʼyorlari toʻplamida, hajm boʻlsa) — soʻm va $, manba va sana bilan
     const ce = this.costSheetIn();
-    if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold }); }
+    if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold });
+      const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); sheets.splice(2, 0, { name: 'Moliya', widths: [52, 14, 12, 16, 16, 18, 18, 18, 14, 7, 60], rows: y.rows, bold: y.bold }); } }
     return toXlsx(sheets);
   }
 
@@ -5788,7 +5829,7 @@ export class Editor {
 
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),
