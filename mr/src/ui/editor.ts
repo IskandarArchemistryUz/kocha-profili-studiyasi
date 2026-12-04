@@ -5799,12 +5799,12 @@ export class Editor {
         const c = ageChartSvg(D.population, r, r.name.replace(/\s+/g, ' ').trim(), DEMO.year, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h };
       }, table: { id: 'p:ehtiyoj', name: 'Ijtimoiy ehtiyoj', title: tr('Ijtimoiy ehtiyoj'), rows: () => { const D = this.last?.d; return D && D.population > 0 ? needTable(needs(D, demoRow(this.store.doc.settings.district)), tr) : null; } } },
       // 04.12: yiriklashtirilgan smeta — xarajat tuzilmasi (diagramma) va smeta jadvali; hisob «Narx» boʻlimi va varaq bilan bitta
-      { id: 'p:chart:smeta', name: 'Xarajat tuzilmasi', on: true, role: 'chart', get: () => { const e = this.costSheetIn(); if (!e || 'err' in e) return null; const c = costChartSvg(e, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h }; },
+      { id: 'p:chart:smeta', name: 'Xarajat tuzilmasi', on: true, album: true, role: 'chart', get: () => { const e = this.costSheetIn(); if (!e || 'err' in e) return null; const c = costChartSvg(e, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h }; },
         table: { id: 'p:smeta', name: 'Yiriklashtirilgan smeta', title: tr('Yiriklashtirilgan smeta'), rows: () => { const e = this.costSheetIn(); return e && !('err' in e) ? costTable(e, tr) : null; }, free: true } },
       // 04.12 (sinov 47-band; siyosat: ekonomika albomda boʻlishi shart): moliyaviy natija, sezgirlik va SWOT — varaqlar bilan bir xil, tayyor sahifa sifatida
       ...([['p:page:moliya', 'Moliyaviy natija', () => { const f = this.feasIn(); return f && !('err' in f) ? feasSheet(f, tr) : null; }],
         ['p:page:sezgirlik', 'Sezgirlik tahlili', () => { const f = this.sensIn(); return f && !('err' in f) ? sensSheet(f, tr) : null; }],
-        ['p:page:swot', 'SWOT tahlili', () => { const f = this.swotIn(); return f && !('err' in f) ? swotSheet(f, tr) : null; }]] as const).map(([id, name, mk]): PlanSrc => ({ id, name, on: true, role: 'page',
+        ['p:page:swot', 'SWOT tahlili', () => { const f = this.swotIn(); return f && !('err' in f) ? swotSheet(f, tr) : null; }]] as const).map(([id, name, mk]): PlanSrc => ({ id, name, on: true, album: true, role: 'page',
         get: () => { const S = mk(); if (!S) return null; const W = 390, H = 250; return { svg: `<g font-family="Archivo, Arial, sans-serif">${S.body(0, 0, W, H)}</g>`, vb: [0, 0, W, H], w: W, h: H, contain: true }; } })),
       // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
       ...(['vertikal', 'kartogramma'] as const).map((kd): PlanSrc => ({ id: `p:plan:${kd}`, name: kd === 'vertikal' ? 'Relyefni tashkil etish rejasi' : 'Yer massalari kartogrammasi', on: true, get: () => {

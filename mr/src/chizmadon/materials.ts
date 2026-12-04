@@ -169,6 +169,7 @@ export interface PlanMap { svg: string; vb: [number, number, number, number]; w:
   /** katak tepasida sarlavha (material nomi) va shu kichik sarlavha — qavat rejalari */ sub?: string }
 /** 19-band: Master reja rejalari — bosh reja, zonalashtirish (land use), funksional, qavatlilik, kvartirografiya…; get — dangasa (faqat koʻrinsa hisoblanadi) */
 export interface PlanSrc { id: string; name: string; on: boolean;
+  /** 04.12 (sinov 47): har albomda sukut boʻyicha yoqiladi (ekonomika: smeta, moliya, sezgirlik, SWOT) */ album?: boolean;
   /** 18.11: material roli — sukut «plan»; aksonometriya «axon», kesim/profil «section» */ role?: MRole;
   /** fit — katak oʻlchami (mm): berilsa, reja shu oʻlchamga mos masshtabda chiziladi (qavat rejalari) */
   get: (fit?: { w: number; h: number; scale?: number }) => PlanMap | null | undefined;
@@ -305,7 +306,7 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
       }
       const lay = planWithLegend(M.legend, r, ctx.u);
       return fitMap(p.id.replace(/[^\w-]/g, '_'), M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
-    }, p.on && (seq || !p.role || p.role === 'plan' || p.role === 'page' || p.role === 'chart') && (!seq || probe()));   // 04.12 (sinov 47): ekonomika (page, chart) — har albomda
+    }, p.on && (seq || !p.role || p.role === 'plan' || p.album === true) && (!seq || probe()));   // 04.12 (sinov 47): album — ekonomika har albomda
     if (p.nav) {
       const nv = p.nav;
       const m = add({ id: nv.id, role: 'locator', kind: 'aptnav', name: nv.name, title: nv.title } as Def, (r) => { try { return nv.draw(r); } catch { return ''; } }, p.on);
