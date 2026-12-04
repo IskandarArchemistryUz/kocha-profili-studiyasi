@@ -198,6 +198,7 @@ const builtInNote = (d: Derived): string => {
   return L.join('\n');
 };
 /** 06.11 — Qurilish vazirining 09.12.2025 dagi 01/2-42-son buyrugʻi (AV 17.12.2025, № 380): ShNQ 2.07.01-23 ga 53 band oʻzgartirish */
+const ELU_KIDS = 'MTM va maktab yer uchastkalari ham turar joy hududi deb sanaladi — bolalar muassasasi hududi havo liniyasi ostida boʻlmasligi kerak (TALQIN).';
 const PARK_4242 = '01/2-42 buyrugʻi (09.12.2025): Toshkent shahri va viloyatida 10 kvartiraga 7 joy (avval kvartiraga 1); 29-jadval izohining 1-bandi (500 m gacha uzoqlikdagi avtoturargoh) kuchini yoʻqotgan.';
 const FIRE_6511 = '651¹-band (01/2-42): Ф1–Ф4, I–II darajali binolarda qarama-qarshi devor (yoki maxsus mustaqil devor) I-turdagi yongʻinga qarshi va oyna-eshiksiz boʻlsa — masofa normalanmaydi; modelda bunday devor belgilanmagan.';
 /** 06.11 (c61): 0103-25-son SanQvaN (SEO qoʻmitasi 15.08.2025 dagi 24-son qarori, AV 29.09.2025, № 373) — SanPiN 0350-17 oʻrniga (2-ilova, 3-band) */
@@ -611,6 +612,8 @@ export const RULES: Rule[] = [
     evaluate(d, doc) {
       const L = GREEN_86, lim = `≥ ${L}`;
       if (d.greenBase <= 0) return { status: 'na', unit: '%', limit: lim };
+      // 04.12 (sinov 18-band): reja hali yoʻq (bino ham, yashil kvartal ham) — «mos emas» emas, baholanmaydi
+      if (!doc.buildings.length && d.greenArea <= 0) return { status: 'na', unit: '%', limit: lim, note: 'Reja hali yoʻq — yashil hudud baholanmadi.' };
       const v = d.greenShareTotal * 100;
       // hovli obodonlashtirish oʻchiq — hovli maysasi hisobga kirmagan: «mos emas» emas, «koʻrib chiqish» (hisob toʻliq emas)
       const noYards = !doc.settings.yards && doc.buildings.length > 0;
@@ -1118,7 +1121,7 @@ export const RULES: Rule[] = [
       const n = c.elu251.reduce((t, x) => t + x.blocks, 0), kv = c.elu251.map(x => `${x.kv} kV`).join(', ');
       if (!n) return { status: 'pass', value: 0, unit: 'kvartal', limit: '0', note: 'Havo liniyalari turar joy kvartallari orqali oʻtmaydi.' };
       return { status: 'fail', value: n, unit: 'kvartal', limit: '0',
-        note: `Havo liniyasi (${kv}) ${n} ta turar joy kvartali orqali oʻtadi. 253-band: liniyani turar joy hududidan chiqarish yoki kabelga almashtirish (ELU holati — «Kabelga»).` };
+        note: `Havo liniyasi (${kv}) ${n} ta turar joy kvartali orqali oʻtadi. 253-band: liniyani turar joy hududidan chiqarish yoki kabelga almashtirish (ELU holati — «Kabelga»).` + '\n' + ELU_KIDS };
     },
   },
   // 04.11 (Murad Buildings sinovi, 6-band; egasi: «981-ni qoʻlla») — kengliklar VM 981-son nizomidan; hujjat kuchini yoʻqotgan (LexUz)

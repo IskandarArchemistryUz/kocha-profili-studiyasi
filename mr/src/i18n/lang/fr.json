@@ -8481,5 +8481,7 @@
 "Bosh rejada uchastkaning ${b} % i «${a}» zonasida — qurilish uchun moʻljallanmagan": "In the master plan ${b} % of the site lies in the “${a}” zone — not intended for construction",
 "Uchastka yaqinidan ${a} ta yuqori kuchlanishli ELU oʻtadi — muhofaza zonasida bino va bolalar muassasasi joylashtirilmaydi": "${a} high-voltage power lines pass near the site — no buildings or children's facilities in their protection zone",
 "Muddat: bosh rejaga oʻzgartirish yoki batafsil rejalashtirish loyihasi": "Time: master plan amendment or detailed planning project",
-"Tushum: sotiladigan maydon kamayadi; ELU koʻchirish xarajati": "Revenue: less sellable area; cost of relocating the power line"
+"Tushum: sotiladigan maydon kamayadi; ELU koʻchirish xarajati": "Revenue: less sellable area; cost of relocating the power line",
+"Reja hali yoʻq — yashil hudud baholanmadi.": "No plan yet — green area not assessed.",
+"MTM va maktab yer uchastkalari ham turar joy hududi deb sanaladi — bolalar muassasasi hududi havo liniyasi ostida boʻlmasligi kerak (TALQIN).": "Kindergarten and school plots are also treated as residential territory — a children's facility site must not lie under an overhead line (INTERPRETATION)."
 }
