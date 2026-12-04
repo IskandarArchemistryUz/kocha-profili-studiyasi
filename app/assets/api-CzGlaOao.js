@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-Uz3d_6Kd.js";

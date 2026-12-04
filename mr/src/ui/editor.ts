@@ -22,6 +22,7 @@ import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
 import { projectEstimate, moneyScale, RATE0, type CostSet, type Tri } from '../core/cost';
+import type { CostSheetIn } from '../core/costsheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
@@ -1652,6 +1653,13 @@ export class Editor {
   /** 02.12: yiriklashtirilgan smeta (core/cost.ts) — «Muhandislik tayyorlash» qadamida, vertikal rejadan keyin. Hajmlar loyihadan, narxlar narx kitobidan;
    *  foydalanuvchi narxi, kurs, hudud koeffitsiyenti, svay va ustamalar `settings.cost` da saqlanadi. Narx kitobi — Oʻzbekiston bozori uchun */
   private costOpen = false;
+  /** 04.12: «Yiriklashtirilgan smeta» varagʻi uchun — paneldagi bilan bitta hisob (vertikal reja hisoblangan boʻlsa — yer ishlari bilan) */
+  private costSheetIn(): CostSheetIn {
+    const doc = this.store.doc, G = this.grd;
+    if (this.normSet() !== 'UZ') return { err: 'Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.' };
+    const e = projectEstimate(doc, derive(doc), doc.settings.cost ?? {}, G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {});
+    return e.lines.length ? e : { err: 'Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.' };
+  }
   private costPanel(body: HTMLElement): void {
     const doc = this.store.doc;
     body.append(h('div', { class: 'glabel', style: 'margin-top:14px' }, h('span', {}, tr('Narx — yiriklashtirilgan smeta'))));
@@ -5754,7 +5762,7 @@ export class Editor {
 
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),
