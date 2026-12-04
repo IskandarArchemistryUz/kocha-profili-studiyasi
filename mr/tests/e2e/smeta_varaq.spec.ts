@@ -112,3 +112,28 @@ test('4a: yumshoq xarajat foizlari — kompaniya sozlamasi sifatida saqlanadi va
   await page.click('#costCoApply');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.pct)).toEqual({ boshqaruv: { pct: 3 }, loyiha: { pct: 4.5 } });
 });
+
+test('4b: tushum va foyda — panel, yer toʻlovi qatlami, «Moliyaviy natija» varagʻi va Excel «Moliya»', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await expect(page.locator('#feasF0 b')).toContainText('soʻm'); await expect(page.locator('#feasF')).toHaveCount(0);
+  await page.locator('#feasIn summary').click();
+  await page.fill('#feas-land', '5000000000'); await page.locator('#feas-land').dispatchEvent('change');
+  await expect(page.locator('#feasF')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.feas)).toEqual({ land: 5e9 });
+  await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
+  await openSheet(page, /Moliyaviy natija/);
+  const view = page.locator('#gxView svg');
+  for (const id of ['Moliya_korsatkichlar', 'Moliya_sharshara', 'Moliya_jadvali', 'Moliya_izohlar']) await expect(view.locator(`#${id}`)).toBeAttached({ timeout: 20000 });
+  await expect(view.locator('[data-fall=land]')).toBeAttached();
+  await expect(page.locator('#shMode [data-mode=moliya]')).toHaveAttribute('aria-pressed', 'true');
+  if (process.env.GX_SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.GX_SHOTS}/varaq_moliya.png` }); }
+  await page.keyboard.press('Escape');
+  await page.click('[data-step=eksport]');
+  const [xl] = await Promise.all([page.waitForEvent('download'), page.click('#exXlsx')]);
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const z = unzipSync(new Uint8Array(await (await import('node:fs/promises')).readFile((await xl.path())!)));
+  expect(strFromU8(z['xl/workbook.xml'])).toContain('name="Moliya"');
+});

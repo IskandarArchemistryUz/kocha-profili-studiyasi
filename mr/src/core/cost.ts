@@ -127,6 +127,8 @@ export interface CostSet {
   cls?: HousingClass;
   /** 04.12 (4a): majburiyatlar taqsimoti — ijtimoiy obyektni byudjet qursa (sukut: investor) */
   payer?: Partial<Record<SocialKey, 'byudjet'>>;
+  /** 04.12 (4b): tushum va foyda sozlamalari (core/feas.ts) */
+  feas?: import('./feas').FeasSet;
 }
 
 export type SocialKey = 'maktab' | 'mtm' | 'poliklinika';
@@ -187,6 +189,16 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   add('tarmoq', D.gfa * s.netToGross);
   const order = new Map(PRICE0.map((p, i) => [p.k, i]));
   return [...acc].map(([k, q]) => ({ k, q })).sort((a, b) => (order.get(a.k) ?? 99) - (order.get(b.k) ?? 99));
+}
+
+/** 04.12 (4b): tushum uchun maydonlar — turar joy (kvartiralar, `resNet`), tijorat (noturar qavatlar va binolar × netto ulushi),
+ *  turargoh joylari (yer osti, stilobat, koʻp qavatli garajlar maydoni ÷ 33 m²/joy — narx kitobidagi nisbat) */
+export function feasQuantities(doc: Project, D: Derived): { res: number; com: number; park: number } {
+  const s = doc.settings, g = D.gfaByUse ?? {}, fr = frame(doc.origin);
+  const com = Object.entries(g).filter(([u]) => !OWN_UNIT.has(u)).reduce((t, [, v]) => t + v, 0) * s.netToGross;
+  let pm = 0;
+  for (const q of doc.garages) { if (q.truck || !(q.kind === 'yer_osti' || q.kind === 'stilobat' || q.kind === 'kop_qavatli')) continue; pm += area(ringLocal(fr, q.ring)) * Math.max(1, q.levels || 1); }
+  return { res: Math.max(0, D.resNet), com: Math.max(0, com), park: Math.floor(pm / 33) };
 }
 
 export interface Tri { lo: number; mid: number; hi: number }
