@@ -171,3 +171,22 @@ test('4d: sezgirlik — panelda chegaralar, «Sezgirlik tahlili» varagʻi (torn
   await expect(view.locator('[data-cell="0:0"]')).toBeAttached();
   await expect(page.locator('#shMode [data-mode=sezgirlik]')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('SWOT: panelda kvadrantlar, band yashiriladi va qoʻshiladi, «SWOT tahlili» varagʻi', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#swotRes')).toBeVisible();
+  await page.locator('#swotList summary').click();
+  await page.fill('#swotAdd-O', 'Metro liniyasi 2028'); await page.press('#swotAdd-O', 'Enter');
+  await expect.poll(() => page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.swot?.add)).toEqual([{ q: 'O', t: 'Metro liniyasi 2028' }]);
+  const first = page.locator('#swotList [data-q=W] [data-off]').first(), k = await first.getAttribute('data-off');
+  await first.click();
+  await expect.poll(() => page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.swot?.off)).toEqual([k]);
+  await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
+  await openSheet(page, /SWOT tahlili/);
+  const view = page.locator('#gxView svg');
+  for (const id of ['Swot_sarlavha', 'Swot_S', 'Swot_W', 'Swot_O', 'Swot_T']) await expect(view.locator(`#${id}`)).toBeAttached({ timeout: 20000 });
+  await expect(view.locator('#Swot_O')).toContainText('Metro liniyasi 2028');
+  await expect(view.locator(`[data-swot="${k}"]`)).toHaveCount(0);
+});

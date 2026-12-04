@@ -27,6 +27,8 @@ import { feasibility, type Feas, type FeasSet } from '../core/feas';
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { sensitivity, type Sens } from '../core/sensitivity';
 import { sensXlsxRows, type SensSheetIn } from '../core/senssheet';
+import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/swot';
+import { swotXlsxRows, swotText, type SwotSheetIn } from '../core/swotsheet';
 import { feasXlsxRows, type FeasSheetIn } from '../core/feassheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
@@ -803,7 +805,7 @@ export class Editor {
       stats: [tf('Uchastka: oʻrtacha ${a} °C · ≥ 52 °C — ${b} %', { a: fmt(mean(S), 1), b: fmt(S.filter(t => t >= 52).length / (S.length || 1) * 100, 0) }), ...(O.length ? [tf('Atrof (120 m): oʻrtacha ${a} °C', { a: fmt(mean(O), 1) })] : [])],
       note: '15 iyul, 11:00–17:00: qoplama turi (OSM va loyiha) + binolar soyasi + daraxt toji. Sunʼiy yoʻldosh oʻlchovi emas — variantlarni solishtirish uchun.',
     };
-    this.heatCache.info = this.mapInfo;
+    this.heatCache.info = this.mapInfo; this.heatCache.stat = { mean: mean(S), hot: S.filter(t => t >= 52).length / (S.length || 1) };
   }
   /** Koʻrinish tekshiruvi: bir xil toʻrda hozir (mavjud OSM binolari) va loyiha; rang shkalasi bir xil (0 – πR²) */
   private async korMap(hozir: boolean): Promise<void> {
@@ -877,7 +879,7 @@ export class Editor {
       : { title: 'Topografik namlik indeksi — TWI', bins: TWI_BINS, stats, note: 'ln(a / tan β): yuqori qiymat — suv yigʻiladigan, yerosti suvi yaqin pastliklar. Relyef 10 m.' };
     return { pts, cols, cell: g.step, info };
   }
-  private heatCache: { pts: XY[]; cols: number[]; cell: number; buildings: unknown; streets: unknown; info: MapInfo } | null = null;
+  private heatCache: { pts: XY[]; cols: number[]; cell: number; buildings: unknown; streets: unknown; info: MapInfo; /** 04.12: SWOT uchun — uchastka oʻrtachasi va ≥ 52 °C ulushi */ stat?: { mean: number; hot: number } } | null = null;
   /** 06.11 (egasi: yer sathi xaritalari varaqlarga): varaq uchun maʼlumot — HAND/TWI relyefdan darhol, yuza qizishi Qatlamlar panelida hisoblangani */
   private gmapSheet(k: 'issiq' | 'hand' | 'twi'): SheetCtx['gmap'] {
     const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
@@ -1671,6 +1673,50 @@ export class Editor {
     const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, derive(doc)), fs);
     return { ...f, flow: cashflow(e, f, stageGfa(doc), fs.flow ?? {}) };
   }
+  /** 04.12 (egasi: «tahlillardan ham olgin SWOT uchun»): SWOT faktlari — hisoblar (derive, meʼyorlar, smeta, tushum, oqim, sezgirlik)
+   *  va tahlillar (xizmat radiusi, cheklov zonalari, koʻchirish, vertikal reja, yuza qizishi, suv toʻplanish xavfi). Hisoblanmagan tahlil kiritilmaydi */
+  private swotFacts(): SwotFacts | null {
+    const doc = this.store.doc, e = this.costSheetIn(); if (!e || 'err' in e) return null;
+    const D = this.last?.d ?? derive(doc), F: SwotFacts = { siteHa: D.siteHa, seismic: doc.settings.seismic };
+    const S = this.svc; if (S.res && S.buildings === doc.buildings) F.svc = S.res.map(r => ({ name: svcDef(r.kind).name, share: r.share }));
+    const dr = demoRow(doc.settings.district);
+    F.social = [{ name: 'Maktab', need: Math.round(socialDemand('maktab', D.population, dr)), cap: D.schoolCap }, { name: 'MTM (bogʻcha)', need: Math.round(socialDemand('mtm', D.population, dr)), cap: D.mtmCap }];
+    F.parking = { req: D.parkingReq, prov: D.parkingProv };
+    if (doc.limits?.length) { const L = limitZones(doc), ha = (mp: XY[][][]) => mp.reduce((t, p) => t + Math.abs(area(p[0])) - p.slice(1).reduce((u, h2) => u + Math.abs(area(h2)), 0), 0) / 1e4;
+      F.limits = { hardHa: Math.min(D.siteHa, ha(L.hard)), softHa: Math.min(D.siteHa, L.soft.reduce((t, z) => t + ha(z.polys), 0)), waterHa: L.water.reduce((t, z) => t + ha(z.polys), 0) }; }
+    if (doc.context.loaded) { const R = this.scene.inSite.length ? this.comp() : null; F.demo = R ? { households: R.households, usd: R.missing.length ? null : R.total } : { households: 0, usd: 0 }; }
+    if (this.grd.res) F.grade = { cut: this.grd.res.out.cut, fill: this.grd.res.out.fill };
+    const res = this.last?.results; if (res?.length && this.normSet() === 'UZ') F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length };
+    if (this.heatCache?.stat) F.heat = this.heatCache.stat;
+    const HC = this.hydroCache, site = doc.site?.rings.map(r => r.map(frame(doc.origin).toLocal));
+    if (HC && site) { let n = 0, a = 0; const { hy, g, c0 } = HC; for (let j = 0; j < g.n; j++) for (let i = 0; i < g.n; i++) { const p: XY = [-g.radius + i * g.step + c0[0], -g.radius + j * g.step + c0[1]]; if (!pointIn(p, site)) continue; n++; if (hy.hand[j * g.n + i] < 1) a++; } if (n) F.hand = { low: a / n }; }
+    const fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, D), fs), st = stageGfa(doc), sn = sensitivity(e, f, st, fs.flow ?? {});
+    const fl = cashflow(e, f, st, fs.flow ?? {}), fe = cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true });
+    F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete };
+    return F;
+  }
+  private swotIn(): SwotSheetIn {
+    const e = this.costSheetIn(); if (!e || 'err' in e) return e;
+    const F = this.swotFacts(); return F ? swot(F, this.store.doc.settings.cost?.swot ?? {}) : null;
+  }
+  /** 04.12: SWOT — Lab taklifi; bandni yashirish va oʻz bandini qoʻshish (`settings.cost.swot`) */
+  private swotOpen = false;
+  private swotBlock(mut: (fn: (c: CostSet) => void) => void): HTMLElement | string {
+    const W = this.swotIn(); if (!W || 'err' in W) return '';
+    const set: SwotSet = this.store.doc.settings.cost?.swot ?? {};
+    const upd = (fn: (x: SwotSet) => void) => mut(c => { const x: SwotSet = JSON.parse(JSON.stringify(c.swot ?? {})); fn(x); if (x.off && !x.off.length) delete x.off; if (x.add && !x.add.length) delete x.add; if (Object.keys(x).length) c.swot = x; else delete c.swot; });
+    const list = h('details', { class: 'how', id: 'swotList' }, h('summary', {}, svgIcon(IC.info), tr('Bandlar: yashirish va qoʻshish')), h('div', { class: 'col', style: 'gap:8px' },
+      ...SWOT_Q.map(q => h('div', { class: 'col', 'data-q': q, style: 'gap:4px' }, h('b', { style: 'font-size:12px' }, `${q} · ${tr(SWOT_NAME[q])}`),
+        ...W.q[q].map(it => h('div', { class: 'row', style: 'gap:6px;align-items:flex-start' }, h('span', { class: 't-small grow', 'data-swot': it.k }, swotText(it, tr)),
+          h('button', { class: 'btn btn-sm', 'data-off': it.k, title: tr(it.user ? 'Oʻchirish' : 'Yashirish'), onclick: () => upd(x => { if (it.user) { const i = Number(it.k.split(':')[1]); x.add = (x.add ?? []).filter((_, j) => j !== i); } else x.off = [...new Set([...(x.off ?? []), it.k])]; }) }, '×'))),
+        h('input', { type: 'text', class: 'input', id: `swotAdd-${q}`, placeholder: tr('Oʻz bandingiz — Enter'), 'aria-label': `${tr(SWOT_NAME[q])} — ${tr('Oʻz bandingiz — Enter')}`,
+          onkeydown: (ev: KeyboardEvent) => { const el = ev.target as HTMLInputElement; if (ev.key === 'Enter' && el.value.trim()) { const t = el.value.trim(); upd(x => { x.add = [...(x.add ?? []), { q, t }]; }); } } }))),
+      (set.off?.length ?? 0) ? h('button', { class: 'btn btn-sm', id: 'swotReset', onclick: () => upd(x => { delete x.off; }) }, tf('Yashirilganlarni qaytarish (${n})', { n: set.off!.length })) : '')) as HTMLDetailsElement;
+    list.open = this.swotOpen; list.addEventListener('toggle', () => { this.swotOpen = list.open; });
+    return h('div', { class: 'col', id: 'swotRes', style: 'gap:6px' }, h('b', { style: 'font-size:12.5px' }, tr('SWOT tahlili')),
+      h('div', { class: 'group' }, ...SWOT_Q.map(q => h('div', { class: 'li', id: `swot-${q}` }, h('span', { class: 'k' }, tr(SWOT_NAME[q])), h('b', { class: 'num' }, String(W.q[q].length))))),
+      list);
+  }
   /** 04.12 (4d): sezgirlik — xuddi shu smeta va tushumdan */
   private sensIn(): SensSheetIn {
     const e = this.costSheetIn(); if (!e || 'err' in e) return e;
@@ -1742,7 +1788,7 @@ export class Editor {
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
-      ...(() => { const f = feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row)]; })(),
+      ...(() => { const f = feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]; })(),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · '))),
@@ -2909,7 +2955,8 @@ export class Editor {
     // 04.12: smeta varagʻi (Oʻzbekiston meʼyorlari toʻplamida, hajm boʻlsa) — soʻm va $, manba va sana bilan
     const ce = this.costSheetIn();
     if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold });
-      const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); const se = this.sensIn(); if (se && !('err' in se)) y.rows.push(...sensXlsxRows(se)); sheets.splice(2, 0, { name: 'Moliya', widths: [52, 14, 12, 16, 16, 18, 18, 18, 14, 7, 60], rows: y.rows, bold: y.bold }); } }
+      const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); const se = this.sensIn(); if (se && !('err' in se)) y.rows.push(...sensXlsxRows(se));
+        const sw = this.swotIn(); if (sw && !('err' in sw)) { const z = swotXlsxRows(sw); sheets.splice(3, 0, { name: 'SWOT', widths: [26, 90, 30, 46], rows: z.rows, bold: z.bold }); } sheets.splice(2, 0, { name: 'Moliya', widths: [52, 14, 12, 16, 16, 18, 18, 18, 14, 7, 60], rows: y.rows, bold: y.bold }); } }
     return toXlsx(sheets);
   }
 
@@ -5875,7 +5922,7 @@ export class Editor {
 
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),
