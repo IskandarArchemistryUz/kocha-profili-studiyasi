@@ -2846,7 +2846,7 @@ export class Editor {
     if (!code || code === cur || (code.length === 4 && cur.startsWith(code))) return;
     const sp = seisForDistrict(code);
     this.store.dispatch({ type: 'setSettings', patch: { district: code, ...(sp && !doc.settings.seismicSet ? { seisPlace: seisKey(sp), seismic: sp.b } : {}) } });
-    const r = demoRow(code); if (r) toast(tf('Hudud: ${n} (stat.uz) — joydan aniqlandi', { n: r.name.replace(/\s+/g, ' ').trim() }));
+    // xabar chiqarilmaydi: joy tanlash paytidagi boshqa xabarlar (masalan, koordinata tizimi) ustiga yozilmasin; hudud — 1-qadamdagi «Aholi yosh tarkibi» roʻyxatida
   }
   private syncSeismic(): void {
     const S = this.store.doc.settings; if (S.seismicSet) return;
