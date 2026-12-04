@@ -129,6 +129,8 @@ export interface CostSet {
   payer?: Partial<Record<SocialKey, 'byudjet'>>;
   /** 04.12 (4b): tushum va foyda sozlamalari (core/feas.ts) */
   feas?: import('./feas').FeasSet;
+  /** 04.12: SWOT — yashirilgan bandlar va foydalanuvchi bandlari (core/swot.ts) */
+  swot?: import('./swot').SwotSet;
 }
 
 export type SocialKey = 'maktab' | 'mtm' | 'poliklinika';
