@@ -34,11 +34,23 @@ export const HOTEL_M2_PER_BED = 35, CLINIC_M2_PER_VISIT = 20;
  * maʼmuriy binolar — binoning har 10 m² iga 1; savdo maydoni 200 m² dan ziyod savdo markazi — har 10 m² savdo maydoniga 1 (har bino alohida);
  * MTM — 25 bolaga 1, maktab — 25 oʻquvchiga 1; poliklinika — 5 qatnovchiga 1; mehmonxona — 5 oʻringa 1; madaniyat va istirohat bogʻi — har 0,05 ga ga 1
  */
-export function parkingNeed(x: { apartments?: number; tashkent?: boolean; ofisGfa?: number; tradeArea?: number; tradeAreas?: number[]; school?: number; mtm?: number; greenArea?: number; hotelGfa?: number; clinicGfa?: number }): Record<string, number> {
+/** 04.12 (sinov, 26-band; egasi: «aralash foydalanishda 1-qavat noturar boʻlsa — ularga mos normada hisoblaymiz»):
+ *  turar joy binosining noturar qavatlari — oʻrnatilgan joylar. Har bino alohida obyekt: savdo maydoni (joy maydonining 0,7 qismi, TAXMIN)
+ *  200 m² dan oshsa — 29-jadval «savdo markazlari» qatori (har 10 m² savdo maydoniga 1); oshmasa — «maishiy va kommunal xizmat
+ *  koʻrsatish obyektlari» qatori (binoning har 10 m² maydoniga 1). Joy maydoni — noturar qavat GFA sidan kirish guruhi, zina-lift tuguni va
+ *  texnik xonalar ulushi chiqarilgan (BUILTIN_CORE, ANDOZA). */
+export const BUILTIN_CORE = 0.15, SALES_SHARE = 0.7;
+export function builtInSplit(premises: number[]): { savdo: number; xizmat: number; big: number; small: number } {
+  let savdo = 0, xizmat = 0, big = 0, small = 0;
+  for (const a of premises) { if (a <= 0) continue; const s = a * SALES_SHARE; if (s > 200) { savdo += Math.ceil(s / 10 - 1e-9); big++; } else { xizmat += Math.ceil(a / 10 - 1e-9); small++; } }
+  return { savdo, xizmat, big, small };
+}
+export function parkingNeed(x: { apartments?: number; tashkent?: boolean; ofisGfa?: number; tradeArea?: number; tradeAreas?: number[]; builtIn?: number[]; school?: number; mtm?: number; greenArea?: number; hotelGfa?: number; clinicGfa?: number }): Record<string, number> {
   const trades = x.tradeAreas ?? (x.tradeArea != null ? [x.tradeArea] : []);
-  const savdo = trades.reduce((t, a) => t + (a > 200 ? Math.ceil(a / 10) : 0), 0);
+  const bi = builtInSplit(x.builtIn ?? []);
+  const savdo = trades.reduce((t, a) => t + (a > 200 ? Math.ceil(a / 10) : 0), 0) + bi.savdo;
   const out: Record<string, number> = {
-    kvartiralar: x.tashkent === false ? Math.ceil((x.apartments ?? 0) / 2) : Math.ceil((x.apartments ?? 0) * 7 / 10 - 1e-9), ofis: Math.ceil((x.ofisGfa ?? 0) / 10), savdo,
+    kvartiralar: x.tashkent === false ? Math.ceil((x.apartments ?? 0) / 2) : Math.ceil((x.apartments ?? 0) * 7 / 10 - 1e-9), ofis: Math.ceil((x.ofisGfa ?? 0) / 10), savdo, xizmat: bi.xizmat,
     maktab: Math.ceil((x.school ?? 0) / 25), mtm: Math.ceil((x.mtm ?? 0) / 25), park: Math.floor((x.greenArea ?? 0) / 500),
   };
   if (x.hotelGfa) out.mehmonxona = Math.ceil(x.hotelGfa / HOTEL_M2_PER_BED / 5);

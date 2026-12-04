@@ -17,7 +17,7 @@ import { lowriseBlock } from './lowrise';
 import { logiLayout } from './logigen';
 import { openRing, despike } from './offset';
 import { kyOf } from './setback';
-import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, stallGross, PARK_MOD, type ParkModule } from './parking';
+import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, BUILTIN_CORE, SALES_SHARE, stallGross, PARK_MOD, type ParkModule } from './parking';
 import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, type NormSet } from '../norms/sets';
 
@@ -1125,7 +1125,7 @@ export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: Ge
 
 /** 29-jadval talabi shu kvartal binolaridan (xonadonlar — turar GFA × netto ulushi ÷ oʻrtacha xonadon) */
 export function blockParkingNeed(sections: GenSection[], opts: GenOpts = {}): Record<string, number> {
-  let res = 0, ofis = 0, hotel = 0, clinic = 0; const trades: number[] = [];
+  let res = 0, ofis = 0, hotel = 0, clinic = 0; const trades: number[] = [], builtIn: number[] = [];
   for (const s of sections) {
     if (s.kind === 'stilobat' && s.use === 'avtoturargoh') continue;
     const a = aOf(s.ring), u = s.use ?? opts.use ?? 'turar', nr = Math.min(s.floors, s.nonRes);
@@ -1133,9 +1133,10 @@ export function blockParkingNeed(sections: GenSection[], opts: GenOpts = {}): Re
     else if (u === 'mehmonxona') hotel += a * s.floors;
     else if (u === 'poliklinika') clinic += a * s.floors;
     else if (u === 'savdo') trades.push(a * s.floors * 0.7);
-    else if (u === 'turar' || u === 'aralash') { res += a * (s.floors - nr); if (nr > 0) trades.push(a * nr * 0.7); }
+    else if (u === 'turar') { res += a * (s.floors - nr); if (nr > 0) builtIn.push(a * nr * (1 - BUILTIN_CORE)); }   // derive bilan bir xil (04.12)
+    else if (u === 'aralash') { res += a * (s.floors - nr); if (nr > 0) trades.push(a * nr * SALES_SHARE); }
   }
-  return parkingNeed({ apartments: res * (opts.netToGross ?? 0.75) / (opts.aptNet ?? 65), tashkent: opts.tashkent, ofisGfa: ofis, tradeAreas: trades, hotelGfa: hotel, clinicGfa: clinic });
+  return parkingNeed({ apartments: res * (opts.netToGross ?? 0.75) / (opts.aptNet ?? 65), tashkent: opts.tashkent, ofisGfa: ofis, tradeAreas: trades, builtIn, hotelGfa: hotel, clinicGfa: clinic });
 }
 
 const NEED_NAME: Record<string, string> = { kvartiralar: 'xonadonlar', ofis: 'ofis', savdo: 'savdo', maktab: 'maktab', mtm: 'MTM', park: 'park' };

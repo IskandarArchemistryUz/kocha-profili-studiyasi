@@ -88,3 +88,12 @@ describe('Kechki roʻyxat (26.10, #25): avtoturargoh koʻchaga ulanadi', () => {
     expect(r.notes.join('\n')).toMatch(/Kirish yoʻli: [\d,]+ m, eni 5,5 m \(ShNQ 2\.07\.06-24, 106-band\)|koʻchaga ulab boʻlmadi/);
   });
 });
+
+import { builtInSplit } from '../../src/core/parking';
+describe('oʻrnatilgan noturar joylar (04.12, sinov 26-band)', () => {
+  it('savdo maydoni > 200 m² — savdo markazi qatori, aks holda maishiy xizmat qatori', () => {
+    // 400 m² joy → savdo 280 m² → ⌈28⌉; 250 m² joy → savdo 175 m² → maishiy: ⌈25⌉
+    expect(builtInSplit([400, 250])).toEqual({ savdo: 28, xizmat: 25, big: 1, small: 1 });
+    expect(parkingNeed({ builtIn: [400, 250] })).toMatchObject({ savdo: 28, xizmat: 25 });
+  });
+});
