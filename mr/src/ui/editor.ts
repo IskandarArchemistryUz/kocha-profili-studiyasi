@@ -106,6 +106,8 @@ import { injectCss as injectChzCss } from './chzsend';
 import { facadeSegs } from '../core/sectionplan';
 import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
+import { matchDistrict } from '../core/district';
+import { loadGeo, resolve } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
 import { analyze, boundaryPts, buildNet, svcDef, SERVICES, LOW_DENSITY_R, WALKABLE, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
@@ -471,6 +473,7 @@ export class Editor {
     if (([...new Set([...Object.keys(p), ...Object.keys(doc)])] as (keyof Project)[]).every(k => k === 'sheets' || k === 'sheetStyles' || k === 'updated' || p[k] === doc[k])) return;
     // 14.11: joy yoki meʼyor toʻplami oʻzgarsa — seysmiklik sukuti (xorijda 6); har qanday yoʻl bilan (qidiruv, xarita, API)
     if (p.origin !== doc.origin || p.settings.normSet !== doc.settings.normSet) queueMicrotask(() => this.syncSeismic());
+    if (p.origin !== doc.origin) void this.syncDistrict();
     // loyiha markazi koʻchdi (uchastka chizilgach, qidiruv, bekor qilish) — kamera va fon yerda joyida qoladi, sahna «sakramaydi»
     if (p.origin !== doc.origin) { const d = frame(p.origin).toLocal(doc.origin); if (Math.hypot(d[0], d[1]) < 60000) this.scene.shiftOrigin(d); }
     if (p.origin !== doc.origin || p.context !== doc.context || p.site !== doc.site || p.removed !== doc.removed || p.roadEdits !== doc.roadEdits || p.removedRoads !== doc.removedRoads || p.gstyle !== doc.gstyle) void this.ensureContext();
@@ -1805,7 +1808,9 @@ export class Editor {
       ...(() => { const f = feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]; })(),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
-        h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · '))),
+        h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · ')),
+        // 04.12 (sinov 41-band): sotuv narxi manbasi — Toshkent shahri bozori; uchastka shahardan tashqarida boʻlsa ogohlantirish
+        !/^1726/.test(doc.settings.district) && e.sale ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
       h('div', { class: 'field' }, h('label', {}, tr('Dollar kursi, soʻm')),
         h('input', { type: 'number', class: 'input', id: 'costRate', min: '1', step: 'any', value: String(e.rate), 'aria-label': tr('Dollar kursi, soʻm'),
           onchange: (ev: Event) => { const v = num(ev); mut(c => { if (v > 0 && v !== RATE0.v) { c.rate = v; c.rateAt = today; } else { delete c.rate; delete c.rateAt; } }); } }),
@@ -2830,6 +2835,19 @@ export class Editor {
   private genNorms(): NormSet { return this.concept() ? 'intl' : this.normSet(); }
   private normSet(): NormSet { const o = this.store.doc.origin; return this.store.doc.settings.normSet ?? placeOf(o[0], o[1]).norms; }
   /** 14.11 (egasi): ball tanlanmagan boʻlsa — xorijda 6 (seysmik emas, foydalanuvchi oʻzi tanlaydi), Oʻzbekistonga qaytsa — 8 */
+  /** 04.12 (sinov 34, 41): joy koʻchsa — stat.uz tumani joydan (aholi tarkibi, shahar toifasi, bozor, 29-jadval hududi).
+   *  Faqat viloyat oʻzgarganda yoki tanlangan qiymat viloyat darajasida boʻlsa; tuman nomi mos kelmasa — viloyat kodi. */
+  private async syncDistrict(): Promise<void> {
+    const doc0 = this.store.doc; if (placeOf(doc0.origin[0], doc0.origin[1]).country !== 'UZ') return;
+    if (!(await loadGeo())) return;
+    const doc = this.store.doc; if (doc !== doc0 && doc.origin !== doc0.origin) return;
+    const R = resolve(doc.origin[1], doc.origin[0]); if (!R.inside || !R.reg) return;
+    const code = matchDistrict(R.reg.n, R.dis?.n), cur = doc.settings.district;
+    if (!code || code === cur || (code.length === 4 && cur.startsWith(code))) return;
+    const sp = seisForDistrict(code);
+    this.store.dispatch({ type: 'setSettings', patch: { district: code, ...(sp && !doc.settings.seismicSet ? { seisPlace: seisKey(sp), seismic: sp.b } : {}) } });
+    const r = demoRow(code); if (r) toast(tf('Hudud: ${n} (stat.uz) — joydan aniqlandi', { n: r.name.replace(/\s+/g, ' ').trim() }));
+  }
   private syncSeismic(): void {
     const S = this.store.doc.settings; if (S.seismicSet) return;
     const want = this.normSet() === 'UZ' ? (S.seismic < 7 ? 8 : S.seismic) : 6;

@@ -8491,6 +8491,8 @@
 "Hisoblanmagan tahlillar: ${a} — ular hisoblangach SWOT oʻzgaradi.": ["","Analyses not yet run: ${a} — SWOT will change once they are.","Не рассчитаны: ${a} — после расчёта SWOT изменится."],
 "hisoblanmagan: ${a}": ["","not run: ${a}","не рассчитано: ${a}"],
 "Xizmat radiuslari": ["","Service radii","Радиусы обслуживания"],
-"OSM xizmat obyektlari (yuklanmadi)": ["","OSM service facilities (not loaded)","Объекты обслуживания OSM (не загружены)"]
+"OSM xizmat obyektlari (yuklanmadi)": ["","OSM service facilities (not loaded)","Объекты обслуживания OSM (не загружены)"],
+"Hudud: ${n} (stat.uz) — joydan aniqlandi": ["","Area: ${n} (stat.uz) — detected from the location","Район: ${n} (stat.uz) — определён по месту"],
+"Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.": ["","Sale price — Tashkent city market (CMWP). The site is outside the city: enter the local price under “Price, land payment and interest”.","Цена продажи — рынок города Ташкента (CMWP). Участок за пределами города: введите местную цену в разделе «Цена, плата за землю и проценты»."]
 }
 }
