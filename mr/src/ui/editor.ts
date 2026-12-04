@@ -21,7 +21,7 @@ import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
-import { projectEstimate, moneyScale, RATE0, type CostSet, type Tri } from '../core/cost';
+import { projectEstimate, moneyScale, RATE0, CLASS0, HOUSING_CLASS, type CostSet, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
@@ -1708,6 +1708,9 @@ export class Editor {
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
+      h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
+        h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
+        h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · '))),
       h('div', { class: 'field' }, h('label', {}, tr('Dollar kursi, soʻm')),
         h('input', { type: 'number', class: 'input', id: 'costRate', min: '1', step: 'any', value: String(e.rate), 'aria-label': tr('Dollar kursi, soʻm'),
           onchange: (ev: Event) => { const v = num(ev); mut(c => { if (v > 0 && v !== RATE0.v) { c.rate = v; c.rateAt = today; } else { delete c.rate; delete c.rateAt; } }); } }),

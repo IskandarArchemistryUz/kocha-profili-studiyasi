@@ -34,6 +34,33 @@ export const RATE0 = { v: 12021.82, at: '2026-12-02', src: 'Markaziy bank rasmiy
 
 const RC_SRC = 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): komfort sinf, white-box, QQS bilan — 8,0–9,2 mln soʻm / m² sotiladigan maydon; biznes sinf va qimmat fasad — 12,5 mln gacha';
 const RC = (k: ConstructSys, n: string): PriceItem => ({ k: `bino_${k}`, sec: 'bino', n, u: 'm² sotiladigan maydon', lo: 8_000_000, hi: 9_200_000, src: RC_SRC, ref: 'archemistry lab', at: '2026-12', t: 'M' });
+/**
+ * 04.12 (egasi): uy-joy sinfi — ekonom · komfort · biznes · premium (sukut komfort). Sinf faqat temirbeton «bino_*» bandlariga taʼsir qiladi
+ * (gʻisht uy — oʻz narxi). Komfort — manbali baza (M). Qolganlari — nisbat usuli (P): komfort × sinf koeffitsiyenti; koeffitsiyentlar sinflar
+ * orasidagi tannarx nisbatidan (tashqi manbalar), Toshkent chegaralari bilan tekshirilgan. Metodika: loyiha hujjati
+ * `claude/tia-ekonomika-benchmark-04-12.md`, 7a. Sotuv narxi — 4b tushum uchun; hozir varaqda maʼlumot sifatida.
+ */
+export type HousingClass = 'ekonom' | 'komfort' | 'biznes' | 'premium';
+export const HOUSING_CLASS: HousingClass[] = ['ekonom', 'komfort', 'biznes', 'premium'];
+export interface ClassRange { lo: number; hi: number; mid?: number; src: string; ref: string; at: string; t: PTag }
+export interface ClassPrice { n: string; /** koeffitsiyent komfortga (koʻrsatish uchun) */ k: [number, number]; /** null — narx kitobidagi baza */ build: ClassRange | null; sale: ClassRange | null }
+export const CLASS0: Record<HousingClass, ClassPrice> = {
+  ekonom: { n: 'Ekonom', k: [0.75, 0.85], build: { lo: 6_000_000, hi: 7_800_000, src: 'Lab hisobi: komfort × 0,75–0,85 (sinflar nisbati); pastki chegara — yersiz tannarx boʻsagʻasi 4,6–5,6 mln soʻm/m² dan yuqori', ref: 'archemistry lab', at: '2026-12', t: 'P' },
+    sale: { lo: 9_600_000, hi: 12_600_000, src: 'Arzon tumanlar (Sergeli, Yangihayot, Bektemir): 800–1 050 $/m² (realting.uz, 05.2026)', ref: 'realting.uz', at: '2026-05', t: 'P' } },
+  komfort: { n: 'Komfort', k: [1, 1], build: null,
+    sale: { lo: 12_000_000, hi: 13_200_000, src: 'CMWP, Toshkent 2025 yakuni: ekonom va komfort 1 000–1 100 $/m² (spot.uz, 06.01.2026)', ref: 'cmwp · spot.uz', at: '2026-01', t: 'M' } },
+  biznes: { n: 'Biznes', k: [1.3, 1.5], build: { lo: 10_400_000, hi: 13_800_000, src: 'Lab hisobi: komfort × 1,3–1,5 (sinflar nisbati); Lab bazasidagi namuna (12,5 mln gacha) oraliq ichida', ref: 'archemistry lab', at: '2026-12', t: 'P' },
+    sale: { lo: 21_600_000, hi: 26_400_000, src: 'CMWP, Toshkent 2025 yakuni: biznes 1 800–2 200 $/m² (spot.uz, 06.01.2026)', ref: 'cmwp · spot.uz', at: '2026-01', t: 'M' } },
+  premium: { n: 'Premium', k: [1.6, 2.2], build: { lo: 12_800_000, hi: 20_200_000, src: 'Lab hisobi: komfort × 1,6–2,2 (sinflar nisbati: ommaviy ↔ yuqori segment 1,6–1,9, ekonom ↔ biznes ≈ 2)', ref: 'archemistry lab', at: '2026-12', t: 'P' },
+    sale: { lo: 33_700_000, hi: 39_700_000, src: 'CMWP, Toshkent 2025 yakuni: premium 2 800–3 300 $/m² (spot.uz, 06.01.2026)', ref: 'cmwp · spot.uz', at: '2026-01', t: 'M' } },
+};
+const RC_KEYS = new Set(['bino_monolit', 'bino_karkas', 'bino_toldirgich']);
+/** Sinfga koʻra narx kitobi: temirbeton bino bandlari sinf narxiga almashtiriladi (komfort — oʻzgarishsiz) */
+export function classBook(cls: HousingClass = 'komfort', book: PriceItem[] = PRICE0): PriceItem[] {
+  const b = CLASS0[cls]?.build;
+  return b ? book.map(p => (RC_KEYS.has(p.k) ? { ...p, lo: b.lo, hi: b.hi, mid: b.mid, src: b.src, ref: b.ref, at: b.at, t: b.t } : p)) : book;
+}
+
 const ASPHALT = { lo: 130_000, hi: 450_000, src: 'Past: asos tayyorlash bilan 5 sm asfalt — 130 ming soʻm/m² dan (asfalt.uz). Yuqori: yoʻl asfaltlash — 450 ming soʻm/m² dan (prom.uz eʼloni, 11.2025)', ref: 'asfalt.uz · prom.uz', at: '2025-11', t: 'P' as const };
 
 /** Boshlangʻich narx kitobi — ochiq manbalar (02.12.2026 qidiruvi) va Archemistry Lab narx bazasi (02.12: quruvchi smetalari tahlili; manbalar koʻrsatilmaydi) */
@@ -91,6 +118,8 @@ export interface CostSet {
   piles?: boolean;
   prices?: Record<string, { lo?: number | null; hi?: number | null; mid?: number; src?: string; at?: string }>;
   pct?: Record<string, { pct?: number | null; on?: boolean }>;
+  /** 04.12: uy-joy sinfi (sukut komfort) */
+  cls?: HousingClass;
 }
 
 export interface CostQty { k: string; q: number }
@@ -160,6 +189,8 @@ export interface Estimate {
   /** 1 m² yer usti yalpi maydonga, soʻm (maydon berilmasa — null) */
   perM2: Tri | null;
   rate: number; rateAt: string; region: number;
+  /** uy-joy sinfi va uning bozor sotuv narxi (1 m², soʻm) */
+  cls: HousingClass; sale: Tri | null;
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -198,12 +229,14 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
   const vat = P.find(p => p.k === 'qqs');
   if (vat) { const ok = vat.on && typeof vat.pct === 'number' && vat.pct >= 0, sum = ok ? mul(plus(base, extra), vat.pct! / 100) : null; if (sum) extra = plus(extra, sum); pct.push({ k: vat.k, n: vat.n, pct: vat.pct ?? null, on: vat.on, sum, src: vat.src }); }
   const total = plus(base, extra), unpriced = lines.filter(l => !l.sum).length + pct.filter(p => p.on && p.sum == null).length;
-  return { lines, secs, pct, base, total, usd: mul(total, 1 / rate), unpriced, complete: unpriced === 0 && lines.length > 0, perM2: gfa > 0 ? mul(total, 1 / gfa) : null, rate, rateAt, region };
+  const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort', sl = CLASS0[cls].sale;
+  return { lines, secs, pct, base, total, usd: mul(total, 1 / rate), unpriced, complete: unpriced === 0 && lines.length > 0, perM2: gfa > 0 ? mul(total, 1 / gfa) : null, rate, rateAt, region,
+    cls, sale: sl ? tri(sl.lo, sl.mid ?? (sl.lo + sl.hi) / 2, sl.hi) : null };
 }
 
 /** Loyihadan toʻgʻridan-toʻgʻri: hajmlar va smeta */
 export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: CostIn = {}): Estimate {
-  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa);
+  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, classBook(set.cls));
 }
 
 /** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */
