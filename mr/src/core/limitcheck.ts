@@ -95,7 +95,8 @@ function raw(doc: Project): LimitChecks {
     });
   }
   // 2) ELU muhofaza zonasidagi binolar (VMQ 1050, 14 va 17-band) va 3) ≥ 35 kV havo ELU turar joy kvartallari ustidan (ShNQ 251)
-  const plan = computePlan(doc), resBlocks = plan.blocks.filter(b => useDef(b.use).res > 0);
+  // 04.12 (sinov 36-band): MTM va maktab yer uchastkalari ham turar joy hududi deb tekshiriladi (bolalar muassasasi liniya ostida — TALQIN)
+  const plan = computePlan(doc), resBlocks = plan.blocks.filter(b => useDef(b.use).res > 0 || b.use === 'maktab' || b.use === 'mtm');
   for (const l of ls) {
     if (l.kind !== 'elu' || !isActive(l) || !l.axis || l.axis.length < 2) continue;
     const ax = l.axis.map(fr.toLocal), zn = eluZone(l), kv = l.kv ?? 0;
