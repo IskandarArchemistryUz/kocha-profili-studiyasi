@@ -27,6 +27,8 @@ import { nextTier, schoolCapacity, mtmCapacity } from '../core/derive';
 import { MTM, mtmGroups, SCHOOL_M2, schoolPlotPer } from '../core/mtmrule';
 import { limitChecks, type SzzVerdict } from '../core/limitcheck';
 import { prodChecks } from '../core/prodcheck';
+import { gpFit, gpSummary, siteSig, type GpSitePart } from '../core/gpsite';
+import { gpLabel } from '../context/genplan';
 import { isTashkent, builtInSplit } from '../core/parking';
 import { need413, T30, Q3, WIN30, SOC30, capCol, CAP_COL_NAME, pct5, ringDist, rampLen, ML, rampNeed, rampOk, liftNeed, evLoss } from '../core/mlpark';
 import { szzGreen, szzBelt, BELT_GAP } from '../core/szzgen';
@@ -185,7 +187,6 @@ export interface Rule {
  *  01/2-15 (06.04.2026, № 396), 01/2-24 (17.06.2026, № 407) buyruqlari bilan (normalar/ShNQ-2.07.01-23-joriy-tahrir.txt) */
 const SHNQ_2_07_01: Omit<Source, 'clause'> = { doc: 'ShNQ 2.07.01-23', edition: '2023 (joriy tahrir: 01/2-42, 01/2-3, 01/2-14, 01/2-15, 01/2-24)', verified: true };
 export { GREEN_86, GREEN_474 };
-/** 06.11 — Qurilish vazirining 09.12.2025 dagi 01/2-42-son buyrugʻi (AV 17.12.2025, № 380): ShNQ 2.07.01-23 ga 53 band oʻzgartirish */
 /** 04.12 (sinov 26-band): turar joy binolaridagi noturar qavatlar — qaysi 29-jadval qatori bilan hisoblangani */
 const builtInNote = (d: Derived): string => {
   if (!d.builtIn?.length) return '';
@@ -196,6 +197,7 @@ const builtInNote = (d: Derived): string => {
   L.push('Har bino alohida obyekt; savdo maydoni — joy maydonining 0,7 qismi (TAXMIN) — TALQIN.');
   return L.join('\n');
 };
+/** 06.11 — Qurilish vazirining 09.12.2025 dagi 01/2-42-son buyrugʻi (AV 17.12.2025, № 380): ShNQ 2.07.01-23 ga 53 band oʻzgartirish */
 const PARK_4242 = '01/2-42 buyrugʻi (09.12.2025): Toshkent shahri va viloyatida 10 kvartiraga 7 joy (avval kvartiraga 1); 29-jadval izohining 1-bandi (500 m gacha uzoqlikdagi avtoturargoh) kuchini yoʻqotgan.';
 const FIRE_6511 = '651¹-band (01/2-42): Ф1–Ф4, I–II darajali binolarda qarama-qarshi devor (yoki maxsus mustaqil devor) I-turdagi yongʻinga qarshi va oyna-eshiksiz boʻlsa — masofa normalanmaydi; modelda bunday devor belgilanmagan.';
 /** 06.11 (c61): 0103-25-son SanQvaN (SEO qoʻmitasi 15.08.2025 dagi 24-son qarori, AV 29.09.2025, № 373) — SanPiN 0350-17 oʻrniga (2-ilova, 3-band) */
@@ -530,6 +532,26 @@ export const RULES: Rule[] = [
       const sh = ug.reduce((t, g) => t + (g.entries ?? []).filter(e => e.kind === 'shaxta').length, 0), np = E.n - sh, mx = E.minX == null ? '—' : nm(E.minX), fails = E.fails, revs = E.revs;
       return { status: fails.length ? 'fail' : revs.length ? 'review' : 'pass', value: fails.length, unit: 'ta', limit: '0', ...(E.where ? { where: E.where } : {}),
         note: `${head} Pandus ${np} ta, shaxta ${sh} ta (shaxtalar soni — ANDOZA: har 2 000 m² ga 1; hisob loyihada). Eng yaqin bino, hudud yoki maydoncha: ${mx} m. TALQIN: deraza va fasad — turar va jamoat binolarining butun konturi; dam olish maydonchalari — hovlidagi bolalar, kattalar va sport maydonchalari (xoʻjalik emas).` + (fails.length ? `\nMos emas: ${fails.slice(0, 4).join('; ')}.` : '') + (revs.length ? `\nShaxta uchun joiz joy topilmadi — garaj chetiga, koʻcha tomonga qoʻyildi; loyihada aniqlansin: ${revs.slice(0, 4).join('; ')}.` : '') };
+    },
+  },
+  {
+    // 04.12 (sinov 17-band): uchastka shahar bosh rejasining qaysi zonasiga tushadi — Lab bosh reja qatlamini koʻrsatardi, lekin tekshirmasdi
+    id: 'genplan-zone',
+    title: 'Uchastka shahar bosh rejasi zonasiga mosligi',
+    source: { doc: 'Shahar bosh rejasi (Davlat shaharsozlik kadastri geoportali, dshk.shaffofqurilish.uz)', edition: 'geoportal', clause: 'zona funksiyasi va strategiyasi — maʼlumot uchun, rasmiy koʻchirma emas', verified: false },
+    evaluate(d, doc) {
+      const g = doc.gpSite;
+      if (!g || !doc.site) return { status: 'na', unit: '%', note: 'Shahar bosh rejasi qatlami yuklanmagan yoki uchastka chizilmagan — 1-qadam, «Shahar bosh rejasini yuklash».' };
+      if (g.site !== siteSig(doc.site)) return { status: 'na', unit: '%', note: 'Uchastka oʻzgardi — bosh reja zonalari qayta hisoblanmoqda.' };
+      const siteM2 = d.siteHa * 1e4, sm = gpSummary(g, siteM2);
+      if (!sm) return { status: 'review', unit: '%', note: 'Uchastka bosh reja zonalariga tushmadi (qatlam bu joyni qoplamaydi) — zonani hokimiyat yoki kadastrdan aniqlang.' };
+      const ha = (m2: number) => (m2 / 1e4).toFixed(2).replace('.', ','), lab = (p: GpSitePart) => `«${gpLabel(p.zona)}»${p.strategiya ? `, strategiya «${gpLabel(p.strategiya)}»` : ''}${p.ish ? `, ish turi «${gpLabel(p.ish)}»` : ''} — ${ha(p.m2)} ga`;
+      const v = Math.round(sm.badShare * 1000) / 10;
+      const list = g.parts.filter(p => gpFit(p) !== 'street').map(p => `${lab(p)} (${gpFit(p) === 'ok' ? 'mos' : gpFit(p) === 'no' ? 'mos emas' : 'aniqlash kerak'})`).join('; ');
+      const tail = '\nMoslik — TALQIN: turar joy uchun «Aholi yashash joyi», «Aralash foydalanish», «Rivojlanish hududi» va ijtimoiy xizmat zonalari mos; qishloq xoʻjaligi, yashil hudud, suv, sanoat, texnik infratuzilma, qabriston, sanitariya-muhofaza zonalari va «Konservatsiya / muhofaza qilish» strategiyasi — yangi qurilish uchun mos emas. Bosh rejaga oʻzgartirish yoki batafsil rejalashtirish loyihasisiz qurilishga ruxsat berilmaydi — hokimiyat va Urbanizatsiya qoʻmitasi bilan aniqlang.';
+      if (sm.badM2 > Math.max(50, 0.02 * siteM2)) return { status: 'fail', value: v, digits: 1, unit: '%', limit: '0 %', note: `Uchastkaning ${String(v).replace('.', ',')} % i bosh rejada qurilish uchun moʻljallanmagan zonada: ${list}.` + tail };
+      if (sm.unk.length) return { status: 'review', value: v, digits: 1, unit: '%', limit: '0 %', note: `Zonalar: ${list}.` + tail };
+      return { status: 'pass', value: v, digits: 1, unit: '%', limit: '0 %', note: `Zonalar: ${list}.` };
     },
   },
   {

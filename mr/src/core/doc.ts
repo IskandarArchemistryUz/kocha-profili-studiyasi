@@ -22,6 +22,7 @@ import { COMP_DEFAULT, type CompParams } from './compensation';
 import { isMat, isRoof, type Mat, type Roof } from './roof';
 import type { Tier } from './tiers';
 import { isULKind, type UserLayerMeta } from './userlayers';
+import { cleanGpSite, type GpSite } from './gpsite';
 import { isWin, isBal, isWinPat, isBalPat, type Win, type Bal, type WinPat, type BalPat } from './facade';
 import { cleanLimit, type Limit } from './limits';
 import type { Profile, Part, PartKind, Cat } from './profiles';
@@ -282,6 +283,8 @@ export interface Project {
   svc?: 'chz';
   /** fayldan import qilingan qatlamlar tavsifi (binolar, chegaralar, yer, chiziqlar); obyektlar — IndexedDB da (core/userlayers.ts) */
   userLayers?: UserLayerMeta[];
+  /** 04.12 (sinov 17-band): uchastka bosh reja zonalarida — qisqa xulosa (core/gpsite); bosh reja qatlamidan hisoblanadi */
+  gpSite?: GpSite;
 }
 
 /** Varaq: sozlamalar oddiy obyekt sifatida saqlanadi (sxema core/sheet.ts da), yaroqsizlari ochilganda sukut bilan toʻldiriladi */
@@ -485,6 +488,7 @@ export function migrate(raw: unknown): Project {
     ...(d.chizmadon && typeof d.chizmadon === 'object' && !Array.isArray(d.chizmadon) ? { chizmadon: JSON.parse(JSON.stringify(d.chizmadon)) } : {}),
     ...(d.svc === 'chz' ? { svc: 'chz' as const } : {}),
     ...(() => { const ul = cleanUserLayers(d.userLayers); return ul.length ? { userLayers: ul } : {}; })(),
+    ...(() => { const g = cleanGpSite(d.gpSite); return g ? { gpSite: g } : {}; })(),
     ...(() => { const st = (Array.isArray(d.sheetStyles) ? d.sheetStyles : []).filter((x: any) => x && typeof x.id === 'string' && typeof x.name === 'string' && x.opts && typeof x.opts === 'object').slice(0, 30).map((x: any) => ({ id: x.id, name: x.name.slice(0, 60), opts: JSON.parse(JSON.stringify(x.opts)) })); return st.length ? { sheetStyles: st } : {}; })(),
   };
 }

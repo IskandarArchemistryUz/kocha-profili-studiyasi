@@ -28,7 +28,7 @@ export const RULE_KIND: Readonly<Record<string, RuleKind>> = {
   'density-84': 'C', 'umn-66': 'C', 'housing-82': 'C', parking: 'C', 'redline-79': 'C', 'qoshni-79': 'C',
   // D — cheklovlar
   'szz-217': 'D', 'qab-szz': 'D', 'qab-100': 'D', 'elu-1050': 'D', 'elu-251': 'D', 'water-981': 'D', 'szz-manual': 'D',
-  'szz-219': 'D', 'szz-belt': 'D', 'prod-146': 'D', 'prod-147': 'D', 'logi-174': 'D',
+  'szz-219': 'D', 'szz-belt': 'D', 'prod-146': 'D', 'prod-147': 'D', 'logi-174': 'D', 'genplan-zone': 'D',
 };
 
 /** qoida darajasi; null — qoida tasniflanmagan (masalan insolyatsiya, reja qoidalari) — eski xatti-harakat */
