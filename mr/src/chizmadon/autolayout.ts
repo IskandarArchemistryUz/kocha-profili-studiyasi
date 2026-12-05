@@ -46,7 +46,7 @@ export interface Material {
 export const ACCEPT: Partial<Record<LRole, MRole[]>> = {
   title: ['title'], figure: ['image', 'plan', 'axon', 'section', 'page', 'locator', 'chart', 'table'], render: ['image', 'axon'], photo: ['image'],
   locator: ['locator'], map: ['plan', 'locator', 'axon', 'section', 'page'], map_small: ['locator', 'chart', 'plan'], module: ['chart', 'locator', 'plan', 'table', 'text'],
-  chart: ['chart'], table: ['table'], kpi: ['table'], checklist: ['table', 'text'], lead: ['text'], text: ['text', 'legend'],
+  chart: ['chart'], table: ['table', 'page'], kpi: ['table'], checklist: ['table', 'text'], lead: ['text'], text: ['text', 'legend'],
   note: ['text', 'legend'], caption: ['text'], legend: ['legend'], section: ['section', 'image'], axon: ['axon', 'image'],
 };
 /** Bezak kataklari — toʻldirilmaydi va boʻsh hisoblanmaydi */
@@ -75,6 +75,14 @@ export interface Fill {
 }
 
 /** Bitta varaq turini materiallar bilan sinab toʻldirish. Katta kataklar birinchi. */
+/** 05.12 (egasi: «Moliyaviy natija kichraytirilmasin va kesilmasin»): tayyor sahifa (Moliya, Sezgirlik, SWOT, Joyshunos hisoboti) faqat
+ *  varaqning deyarli hammasini egallaydigan katakka — oiladagi eng katta katakning ≥ 85 % i (mr: «Rivojlanish matritsasi», la: «Tayyor varaq») */
+const bigMax = new WeakMap<LFamily, number>();
+const bigSlot = (s: LSlot, fam: LFamily): boolean => {
+  let m = bigMax.get(fam);
+  if (m == null) { m = Math.max(1, ...fam.pages.flatMap(p => p.slots.filter(q => q.role === 'map' || q.role === 'figure' || q.role === 'table').map(cells))); bigMax.set(fam, m); }
+  return cells(s) >= 0.85 * m;
+};
 export function tryFill(page: LPage, pool: Material[], fam: LFamily, paired: Set<string> = new Set(pool.filter(e => e.visible).map(e => e.id))): Fill {
   const used = new Set<string>(), assign = new Map<number, Material>(), empty = new Set<number>();
   const order = page.slots.map((s, k) => [s, k] as const).sort((a, b) => cells(b[0]) - cells(a[0]));
@@ -89,7 +97,7 @@ export function tryFill(page: LPage, pool: Material[], fam: LFamily, paired: Set
     const pairOk = (e: Material) => !e.pair || used.has(e.pair) || !paired.has(e.pair);
     best = pool.find(e => !used.has(e.id) && !!e.pair && used.has(e.pair) && acc.includes(e.role));
     if (!best) for (const role of acc) {
-      const ok = (e: Material) => !used.has(e.id) && e.role === role && pairOk(e) && (s.role !== 'map_small' || role !== 'locator' || (e.level ?? 0) > 0);
+      const ok = (e: Material) => !used.has(e.id) && e.role === role && pairOk(e) && (s.role !== 'map_small' || role !== 'locator' || (e.level ?? 0) > 0) && (role !== 'page' || bigSlot(s, fam));
       // juftli reja (kvartirografiya) — oila «Kvartirografiya» varagʻiga ega boʻlsa, faqat oʻsha varaqda (u yerda birinchi navbatda);
       // aks holda (oilada bunday varaq yoʻq) — oddiy reja kabi
       if (role === 'plan' && page.pairs) best = pool.find(e => ok(e) && partnered(e));
@@ -157,6 +165,13 @@ export function paginate(fam: LFamily, mats: Material[], force: Record<number, s
   }
   done = done.concat(beam).sort((a, b) => cost(a) - cost(b));
   const best = done[0] ?? { seq: [], pool: pool0, score: 0 };
+  // 05.12 (egasi: «boʻsh + kataklar togʻrilansin»): boʻsh katakli varaq — shu materiallar boʻsh kataksiz sigʻadigan varaq turi boʻlsa, oʻshanga
+  best.seq = best.seq.map((f, i) => {
+    if (!f.empty.size || force[i]) return f;
+    const ms = pool0.filter(e => f.used.has(e.id));
+    const c = pages.map(p => tryFill(p, ms, fam, vis)).filter(c => !c.empty.size && c.used.size === ms.length).sort((a, b) => b.score - a.score)[0];
+    return c ? { ...c, alts: f.alts } : f;
+  });
   // majburlangan muqobil har doim roʻyxatda koʻrinsin
   return { pages: best.seq, left: best.pool, titleEl };
 }
