@@ -1,0 +1,1 @@
+export{l as toUpload}from"./api-C0HB-b4t.js";
