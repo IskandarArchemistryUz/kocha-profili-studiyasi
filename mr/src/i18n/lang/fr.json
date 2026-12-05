@@ -8492,5 +8492,12 @@
 "Xizmat radiuslari": "Service radii",
 "OSM xizmat obyektlari (yuklanmadi)": "OSM service facilities (not loaded)",
 "Hudud: ${n} (stat.uz) — joydan aniqlandi": "Area: ${n} (stat.uz) — detected from the location",
-"Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.": "Sale price — Tashkent city market (CMWP). The site is outside the city: enter the local price under “Price, land payment and interest”."
+"Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.": "Sale price — Tashkent city market (CMWP). The site is outside the city: enter the local price under “Price, land payment and interest”.",
+"Qabriston hududidan oʻtadigan koʻchalar: ${n} ta": "Streets crossing a cemetery: ${n}",
+"Koʻcha oʻqini qabriston chegarasidan tashqariga suring.": "Move the street axis outside the cemetery boundary.",
+"Tashqi tarmoqqa ulanmagan uchlar: ${n} ta": "Ends not connected to the outer network: ${n}",
+"Koʻcha uchastka chegarasida tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing yoki «Uchlarini yoʻllarga ulash».": "The street ends at the site boundary with no road within 40 m — draw an access street or use “Connect ends to roads”.",
+"${n} ta uch hali ulanmagan": "${n} ends still not connected",
+"${n} ta uch chegarada tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing": "${n} ends stop at the boundary with no road within 40 m — draw an access street",
+"Hamma uchlar yoʻllarga ulangan": "All ends are connected to roads"
 }
