@@ -77,7 +77,13 @@ export class ContextManager {
   async loadPoi(center: LngLat, force = false): Promise<PoiBundle> {
     const k = poiKey(center);
     if (!force) try { const c = await cacheGet<PoiBundle>(k); if (c) return c; } catch { /* kesh */ }
-    const b = await fetchPoi(center); void cachePut(k, b).catch(() => {}); return b;
+    // 05.12 (qayta sinov N5): oldin bitta ogʻir Overpass soʻrovi (obyektlar + 2 km yoʻllar geometriyasi, 4–5 MB) — ommaviy serverlar koʻpincha
+    // 20 s da javob bermasdi, Joyshunos esa shu joyda topardi. Endi Joyshunos yoʻli: yoʻllar plitkalardan, obyektlar — yengil soʻrov; keshi umumiy
+    // (Joyshunosda ochilgan joy — darhol). Obyektlar yuklanmasa — xato (natija «yuklanmadi», hech qachon «0 ta»)
+    const j = await this.loadJoyPoi(center, 0, force);
+    if (j.pErr) throw new Error(j.pErr);
+    const { pErr: _e, rSrc: _s, ...b } = j;
+    void cachePut(k, b).catch(() => {}); return b;
   }
 
   /** 25.11 (Joyshunos): yoʻllar — ≤ 2 km da avval Overpass (JOY_OVP_WAIT), keyin — OpenFreeMap plitkalari (boʻlmasa Overpass), obyektlar — alohida yengil Overpass soʻrovi.
