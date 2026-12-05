@@ -27,6 +27,8 @@ describe('1-qavat: koʻcha tomoni savdo, hovli tomoni yordamchi', () => {
     const a = generate(B, { ...g, ground: 'hammasi' }, 3.3, { use: 'turar', onStreet: () => false });
     expect(a.sections.filter(s => s.kind === 'oddiy').every(s => s.nonRes === 1 && !s.ground)).toBe(true);
     const b = generate(B, g, 3.3, { use: 'turar' });
+    const c = generate(B, g, 3.3, { use: 'turar', onStreet: () => false });   // hech biri koʻchaga qaramaydi — aniqlab boʻlmaydi
+    expect(c.sections.filter(s => s.kind === 'oddiy').every(s => s.nonRes === 1 && !s.ground)).toBe(true);
     expect(b.sections.filter(s => s.kind === 'oddiy').every(s => s.nonRes === 1 && !s.ground)).toBe(true);
   });
 });

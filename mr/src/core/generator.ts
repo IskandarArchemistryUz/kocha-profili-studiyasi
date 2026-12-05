@@ -1108,10 +1108,9 @@ export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: Ge
   // hovliga (yoki qoʻshni dahaga) qaragan seksiyada — turar joy (hovliga chiqadigan terassali xonadonlar). Koʻcha maʼlum boʻlmasa — oʻzgarmaydi
   if ((g.ground ?? 'kocha') === 'kocha' && opts.onStreet && (opts.use ?? 'turar') === 'turar') {
     let nS = 0, nC = 0;
-    for (const s of r.sections) {
-      if ((s.use ?? 'turar') !== 'turar' || !(s.nonRes > 0) || s.z0 || !['oddiy', 'burchak', 'minora'].includes(s.kind)) continue;
-      if (opts.onStreet(s)) { s.ground = 'yarim'; nS++; } else { s.nonRes = 0; nC++; }
-    }
+    const cand = r.sections.filter(s => (s.use ?? 'turar') === 'turar' && s.nonRes > 0 && !s.z0 && ['oddiy', 'burchak', 'minora'].includes(s.kind)), hit = cand.map(s => opts.onStreet!(s));
+    // birorta ham seksiya koʻchaga qaramasa (loyiha koʻchasi yoʻq, yoʻl uzoqda) — aniqlab boʻlmaydi, 1-qavat oʻzgarmaydi
+    if (hit.some(Boolean)) cand.forEach((s, i) => { if (hit[i]) { s.ground = 'yarim'; nS++; } else { s.nonRes = 0; nC++; } });
     if (nS || nC) r.notes.push(`1-qavat: koʻchaga qaragan ${nS} seksiyada koʻcha tomoni — savdo va xizmat, hovli tomoni — yordamchi xonalar (kladovka, kolyaska, kir yuvish, mehmon zali); hovliga qaragan ${nC} seksiyada — turar joy (TALQIN)`);
   }
   // avtoturargoh
