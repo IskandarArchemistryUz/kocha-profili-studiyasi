@@ -30,7 +30,8 @@ test('Chizmadon «Loyihadan»: Master reja rejalari materiallar sifatida', async
   const svgs = async () => page.evaluate(() => Array.from(document.querySelectorAll('.ch-body svg:not(.nq svg)')).map(s => s.outerHTML).join(''));
   await expect.poll(async () => (await svgs()).length).toBeGreaterThan(1000);
   let found = false;
-  for (let i = 0; i < 6 && !found; i++) { found = /#f6d58f|#f4b08a|#9bd3b8|#8fa5cc/i.test(await svgs()); if (!found) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); } }
+  // 05.12: eskizlar — rasm (ichki SVG emas), ranglar joriy varaqdan qidiriladi
+  for (let i = 0; i < 40 && !found; i++) { found = /#f6d58f|#f4b08a|#9bd3b8|#8fa5cc/i.test(await svgs()); if (!found) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); } }
   expect(found).toBe(true);
   // 29-band: kvartirografiya — Varaqlardagi «Qavatlar» varagʻidek: vaziyat sxemasi va kvartiralar eksplikatsiyasi bilan
   let apt = false;
