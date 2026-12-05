@@ -604,7 +604,8 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
         const outAt = (minRest: number) => inter([box(A, uR - dirU * 0.02, uR + dirU * SLc, vR, vS)], [r]).filter(q => area(q) > 0.9 * SLc * Math.abs(vR - vS) && Math.abs((dirU > 0 ? A.u1 : A.u0) - uR) - SLc >= minRest && ringOrtho(r));   // qiyshiq (≠ 90°) burchakda — zina chorakda qoladi (ponasimon kvartira, hoʻl xona choʻziladi)   // qanot qoʻli zinadan keyin ≥ 2 modul — oxirgi kvartira zina atrofida «L» boʻlib qolmasin
         // 05.12 (sinov 28): qisqa qoʻlli L (ichki burchakdan keyin 8 m) — zina chorakda derazasiz qolardi (325-band). Qoʻlda ikki oraliq
         // qolmasa — bitta oraliq (3,3 m) qolishi bilan ham zina fasadga chiqadi: zina katagining yorugʻligi meʼyor, kvartira oraliqlari — qulaylik
-        const stairOut = outAt(6.6).length ? outAt(6.6) : outAt(MOD);
+        // qoʻlda 3,0 m (yashash xonasining eng kichik eni) qolsa ham — jonli loyihada 4 burchakda 3,1–3,2 m qolardi
+        const stairOut = [6.6, MOD, 3.0].map(outAt).find(q => q.length) ?? [];
         if (stairOut.length && Math.abs(vS - qv0) > 0.05 && dQ - Ls >= 0.6) S.halls.push(box(A, uR - dirU * 0.02, uR + dirU * SLc, vS, qv0 - J.sB * 0.02));
         if (stairOut.length && Math.abs(vR - vS) < STAIR_LEN - 0.3) shortN++;
         if (stairOut.length) {
@@ -625,7 +626,10 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
     // oddiy yadro: koridori eng uzun qism, hovli tomonida; derazasiz fasad qismi birinchi navbatda
     const p = [...ps].sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0))[0], w = wings[p.wing];
     const lo = Math.max(p.t0, p.ua), hi = Math.min(p.t1, p.ub); if (hi - lo < 3) continue;
-    const side = (w.double ? w.court : -w.court) as 1 | -1, ax = axisV(w), vIn = ax + side * W / 2;
+    const side0 = (w.double ? w.court : -w.court) as 1 | -1, ax = axisV(w);
+    // 05.12: shu qism boʻylab hovli tomoni butunlay berk (qoʻshni bino tegib turgan) boʻlsa — yadro qarama-qarshi fasadga (zina derazali boʻlsin)
+    const openOn = (sd: number) => mods.reduce((t, m) => { if (m.blind) return t; const a2 = uOf(w, m.a), b2 = uOf(w, m.b), c: XY = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2]; return (vOf(w, c) - ax) * sd > 0 ? t + Math.max(0, Math.min(Math.max(a2, b2), hi) - Math.max(Math.min(a2, b2), lo)) : t; }, 0) >= LIFT + 2.4 + STAIR_W;   // yadro eni ochiq fasadda sigʻadimi
+    const side = (w.double && mods.length && !openOn(side0) && openOn(-side0) ? -side0 : side0) as 1 | -1, vIn = ax + side * W / 2;
     // haqiqiy fasad: u chizigʻi bilan bino konturi kesishuvi (trapetsiya va qiyshiq shakllarda yadro tashqariga chiqmasin)
     const facadeAt = (uu: number): number => { if (!pointIn(P(w, uu, vIn - side * 0.05), r)) return vIn; let best = side > 0 ? w.v1 + 1e3 : w.v0 - 1e3; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], ua = uOf(w, a), ub = uOf(w, b); if ((ua - uu) * (ub - uu) > 0 || Math.abs(ub - ua) < 1e-9) continue; const v = vOf(w, a) + (vOf(w, b) - vOf(w, a)) * (uu - ua) / (ub - ua); if ((v - vIn) * side > 0.01 && Math.abs(v - vIn) < Math.abs(best - vIn)) best = v; } return Math.abs(best - vIn) > 500 ? vIn : best; };
     const cw = Math.min(hi - lo, LIFT + 2.4 + STAIR_W);   // liftlar | lift oldi (≥ lift chuqurligi) | zina
@@ -642,7 +646,10 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
     // 05.11: C torets uchiga yopishgan yadro torets kvartirasiga ikkinchi oraliqni bermaydi — kamida 1,5 oraliq nari
     // (yadro bilan C uchi orasidagi bitta oraliq — aynan torets kvartirasining ikkinchi oraligʻi, tor boʻlak emas)
     const gC = (g: number, k: EndKind, c?: boolean) => !c ? gap(g, k) : g < w.mw * 0.9 ? 45 : Math.abs(g - w.mw) < 0.6 ? 0 : gap(g - w.mw, k);
-    const cost = (u: number) => lost(u) * 10 + gC(u - lo, p.k0, p.c0) + gC(hi - u - cw, p.k1, p.c1) + deadEnd(u) + Math.abs(u + cw / 2 - mid) * 0.05;
+    // 05.12 (jonli loyiha, sinov 28): zina katagi berk (qoʻshni bino tegib turgan) fasad qismiga tushsa — derazasiz (325-band).
+    // Yadro berk qismga joylashtirilishi maʼqul (kvartira derazasi yoʻqolmaydi), lekin zina tasmasi ochiq fasadga chiqishi shart
+    const stairDark = (u: number) => !mods.some(m => { if (m.blind) return false; const c: XY = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], qu = uOf(w, c), qv = vOf(w, c); return qu > u + 0.4 && qu < u + STAIR_W - 0.4 && (qv - ax) * side > 0; }) && !mods.some(m => { if (m.blind) return false; const a2 = uOf(w, m.a), b2 = uOf(w, m.b), v2 = vOf(w, m.a); return Math.min(a2, b2) < u + STAIR_W - 0.3 && Math.max(a2, b2) > u + 0.3 && (v2 - ax) * side > 0; });
+    const cost = (u: number) => lost(u) * 10 + gC(u - lo, p.k0, p.c0) + gC(hi - u - cw, p.k1, p.c1) + deadEnd(u) + Math.abs(u + cw / 2 - mid) * 0.05 + (mods.length && stairDark(u) ? 150 : 0);
     const mid = (p.ua + p.ub) / 2;
     { const d0 = depthAt(lo); vOut = vIn + side * Math.min(d0, LIFT + 1.4 + STAIR_D + MOD); }
     const uc0 = [...cand].sort((a, b) => cost(a) - cost(b))[0], uc1 = uc0 + cw;
