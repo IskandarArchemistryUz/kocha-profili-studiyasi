@@ -1875,7 +1875,7 @@ export class Editor {
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · ')),
         // 04.12 (sinov 41-band): sotuv narxi manbasi — Toshkent shahri bozori; uchastka shahardan tashqarida boʻlsa ogohlantirish
-        !/^1726/.test(doc.settings.district) && e.sale ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
+        !/^1726/.test(this.distLive()) && e.sale ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
       h('div', { class: 'field' }, h('label', {}, tr('Dollar kursi, soʻm')),
         h('input', { type: 'number', class: 'input', id: 'costRate', min: '1', step: 'any', value: String(e.rate), 'aria-label': tr('Dollar kursi, soʻm'),
           onchange: (ev: Event) => { const v = num(ev); mut(c => { if (v > 0 && v !== RATE0.v) { c.rate = v; c.rateAt = today; } else { delete c.rate; delete c.rateAt; } }); } }),
@@ -2915,6 +2915,22 @@ export class Editor {
   /** 14.11 (egasi): ball tanlanmagan boʻlsa — xorijda 6 (seysmik emas, foydalanuvchi oʻzi tanlaydi), Oʻzbekistonga qaytsa — 8 */
   /** 04.12 (sinov 34, 41): joy koʻchsa — stat.uz tumani joydan (aholi tarkibi, shahar toifasi, bozor, 29-jadval hududi).
    *  Faqat viloyat oʻzgarganda yoki tanlangan qiymat viloyat darajasida boʻlsa; tuman nomi mos kelmasa — viloyat kodi. */
+  /** 05.12 (qayta sinov N9, egasi: (a) variant): tuman — hujjatni oʻzgartirmasdan, koʻrsatishda joydan. Sozlamada sukut («1726») boʻlsa —
+   *  joyning stat.uz tumani (bir marta, joy boʻyicha keshda); topilguncha sozlamadagi. Ogohlantirish va narx shu bilan ishlaydi */
+  private dLive: { o: string; code: string | null } | null = null;
+  private distLive(): string {
+    const doc = this.store.doc, cur = doc.settings.district; if (cur !== '1726') return cur;
+    const key = doc.origin.join(',');
+    if (this.dLive?.o === key) return this.dLive.code ?? cur;
+    this.dLive = { o: key, code: null };
+    void (async () => {
+      if (placeOf(doc.origin[0], doc.origin[1]).country !== 'UZ' || !(await loadGeo())) return;
+      const R = resolve(doc.origin[1], doc.origin[0]); if (!R.inside || !R.reg) return;
+      const code = matchDistrict(R.reg.n, R.dis?.n); if (!code || this.dLive?.o !== key) return;
+      this.dLive = { o: key, code }; if (!code.startsWith('1726')) this.renderPanel();
+    })().catch(() => undefined);
+    return cur;
+  }
   private async syncDistrict(): Promise<void> {
     const doc0 = this.store.doc; if (placeOf(doc0.origin[0], doc0.origin[1]).country !== 'UZ') return;
     if (!(await loadGeo())) return;
@@ -5721,7 +5737,12 @@ export class Editor {
     let c = base.center;
     if (!c) { const pts = [...(doc.site?.rings[0] ?? []), ...doc.buildings.flatMap(b => b.footprint)].map(fr.toLocal); c = pts.length ? [(Math.min(...pts.map(p => p[0])) + Math.max(...pts.map(p => p[0]))) / 2, (Math.min(...pts.map(p => p[1])) + Math.max(...pts.map(p => p[1]))) / 2] : [0, 0]; }
     if (base.paper === 'fit') base.paper = 'A1';
-    if (!base.scale) { const ha = doc.site ? Math.abs(area(doc.site.rings[0].map(fr.toLocal))) / 1e4 : 1; base.scale = recommendScale(ha, base.kind).scale; }
+    if (!base.scale) { const ha = doc.site ? Math.abs(area(doc.site.rings[0].map(fr.toLocal))) / 1e4 : 1; base.scale = recommendScale(ha, base.kind).scale;
+      // 05.12 (qayta sinov 46): maydon boʻyicha tavsiya (≤ 15 ga — 1:1000) uchastka qutisi ramkaga sigʻmasa — keyingi standart masshtab
+      const sp = (doc.site?.rings[0] ?? []).map(fr.toLocal);
+      if (sp.length) { const w = Math.max(...sp.map(p => p[0])) - Math.min(...sp.map(p => p[0])), hh = Math.max(...sp.map(p => p[1])) - Math.min(...sp.map(p => p[1])), L = sheetLayout(base);
+        const fit = (sc: number) => w * 1.08 <= L.vw * sc / 1000 && hh * 1.08 <= L.vh * sc / 1000;
+        if (!fit(base.scale)) base.scale = SCALES.find(sc => sc > base.scale && fit(sc)) ?? base.scale; } }
     this.sframe = { o: { ...base, center: c, rot: base.rot ?? 0 }, dim: true, north: !(base.rot), idx };
     this.setTool(null); this.closePop();
     if (!this.frameOff) {
