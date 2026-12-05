@@ -6,7 +6,8 @@
  * Manbasi hali ulanmagan qatlamlar «Tez orada» (Iskandar, 2026-10-18: «birlamchi maʼlumot ololsak — beta, ololmasak — ishlab chiqib qoʻshamiz»).
  * Eski toʻliq asboblar (gis, shamol, posadka, ai) — panel pastidagi havolalar orqali ochiq qoladi (0-qoida).
  */
-import { scoped, svcHref, ctxProject, seedSite, svcLinks } from '../core/projctx';
+import { scoped, svcHref, ctxProject, seedSite, svcLinks, projectHref } from '../core/projctx';
+import { queueSite } from '../core/joysite';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
 // 3b-1: loyiha ichida — holat oʻzgarsa, loyiha bulutda boʻlsa bulutga yuboriladi
@@ -916,7 +917,10 @@ function renderLeftH(): void {
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn btn-sm', id: 'tSite', 'aria-pressed': drawing?.kind === 'site', onclick: () => startDraw('site') }, tr(S.site ? 'Qayta chizish' : 'Chizish')),
         kpsSite() ? h('button', { type: 'button', class: 'btn btn-sm', id: 'tSiteK', title: tr('Joyshunos va Master rejaning «Joy va uchastka» qadamida belgilangan hudud'), onclick: () => { const r = kpsSite(); if (r) setSite(r, false); } }, tr('Master rejadan')) : null,
-        S.site ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'tSiteX', onclick: () => setSite(null, false) }, tr('Tozalash')) : null)),
+        S.site ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'tSiteX', onclick: () => setSite(null, false) }, tr('Tozalash')) : null),
+      // 05.12 (sinov 11): Joyshunos uchastkasi → Master reja (loyiha ichida)
+      S.site && ctxProject() ? h('button', { type: 'button', class: 'btn btn-sm', id: 'tSiteMr', title: tr('Master reja shu loyihani ochganda uchastka chegarasi sifatida qoʻllanadi'),
+        onclick: () => { const p = ctxProject(); if (p && S.site && queueSite(p, S.site)) { toast(tr('Master rejaga yuborildi — loyiha ochilganda qoʻllanadi')); location.href = projectHref(p); } } }, tr('Master rejaga')) : null),
       PROJ ? h('label', { class: 'row t-small', id: 'tProjB', title: tr('Uchastka ichidagi mavjud (OSM) binolar oʻrniga Master reja loyihasi binolari — shamol, quyosh, koʻrinish va odamlar oqimi shular bilan hisoblanadi') },
         h('input', { type: 'checkbox', checked: projOn(), onchange: (e: Event) => setProjOn((e.target as HTMLInputElement).checked) }),
         tf('Loyiha binolari tahlilda (${n} ta)', { n: PROJ.blds.length })) : null,
@@ -1092,7 +1096,8 @@ function renderRightH(): void {
   }
   if (isOn('uylar') && !inTash(S.c)) {   // 13.11: Toshkentdan tashqarida — global aholi zichligi (GHS-POP)
     const pw = POP.key === popKey() ? POP.v : undefined, k = pw ? popStats(pw, S.c, S.r) : null, st = V('uylar').st;
-    cards.push(card(L('uylar'), 'GHS-POP 2025', k ? tf('~${n} kishi', { n: fmt(Math.round(k.aholi / 100) * 100) }) : '—',
+    // 05.12 (sinov 3): «~0 kishi» — model natijasi 50 dan kam boʻlsa «0» emas, aniq yoziladi
+    cards.push(card(L('uylar'), 'GHS-POP 2025', k ? (k.aholi < 50 ? tr('< 50 kishi (model)') : tf('~${n} kishi', { n: fmt(Math.round(k.aholi / 100) * 100) })) : '—',
       !k ? [] : [tf('Zichlik ${z} kishi/ga', { z: fmt(k.zich) }), h('br'),
         st !== 'aholi' ? h('span', {}, tr('Uylar yoshi va seysmik toifa — faqat Toshkent (kadastr); bu yerda aholi zichligi koʻrsatiladi.'), h('br')) : '',
         h('span', { class: 'src' }, tr('GHS-POP R2023A (JRC, Yevropa Komissiyasi), 2025-yil holati, 3″ ≈ 90 m katak: aholi roʻyxati qurilgan hajm boʻyicha taqsimlangan — model, haqiqiy sanoq emas. Batafsilroq shahar maʼlumoti boʻlsa, oʻsha ishlatiladi (hozir — Toshkent kadastri).'))],
@@ -1100,8 +1105,10 @@ function renderRightH(): void {
   } else if (isOn('uylar')) {
     const g = KAD.v, st = V('uylar').st, inC = !!g && kadCovers(g, S.c[0], S.c[1]), k = g && inC ? kadStats(g, S.c, S.r) : null, n0 = (v: number) => fmt(v);
     const rows: [string, string, number][] = !k ? [] : st === 'yosh' ? KAD_ERA.map(([, , c, nm], i) => [V('uylar').p === 1 ? KAD_ERA_MONO[i] : c, nm, k.era[i]]) : st === 'seysmik' ? KAD_SEI.map(([s2, c, nm]) => [c, nm, k.sei[s2]]) : [];
-    cards.push(card(L('uylar'), tr('kadastr 2023'), k ? tf('~${n} kishi', { n: n0(Math.round(k.aholi / 100) * 100) }) : '—',
-      !g ? [] : !inC ? [tr('Maʼlumot hozircha faqat Toshkent shahri uchun.')] : [
+    // 05.12 (sinov 3): kadastr doirada birorta uy bermasa — bu «0 kishi» emas, maʼlumot yoʻq (kadastr chegarasi, yangi hudud)
+    const kNone = !!k && k.aholi < 1 && !k.kku;
+    cards.push(card(L('uylar'), tr('kadastr 2023'), k && !kNone ? tf('~${n} kishi', { n: n0(Math.round(k.aholi / 100) * 100) }) : kNone ? tr('maʼlumot yoʻq') : '—',
+      !g ? [] : !inC ? [tr('Maʼlumot hozircha faqat Toshkent shahri uchun.')] : kNone ? [tr('Kadastrda bu doirada uy yoʻq — hudud kadastrga kirmagan boʻlishi mumkin (yangi yoki chekka hudud). Aholi 0 deb olinmaydi — joyida tekshiring.')] : [
         tf('Zichlik ${z} kishi/ga · koʻp kvartirali uylar ${u} ta', { z: n0(k!.zich), u: k!.kku }), k!.yilMed ? h('span', {}, ' · ', tf('qurilgan yili medianasi ${y}', { y: k!.yilMed })) : '', h('br'),
         rows.length ? h('ul', { class: 'joy-norm' }, ...rows.map(([c, nm, v]) => h('li', {}, h('span', {}, h('i', { style: `display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:${c}` }), tr(nm)), h('b', {}, String(v)), h('em', {}, tr('uy'))))) : '',
         st === 'seysmik' ? h('span', {}, tr('Saralash: qaysi uyni birinchi tekshirish kerak — devor materiali va qurilgan davr boʻyicha; ekspertiza emas.'), h('br')) : '',
@@ -1119,7 +1126,8 @@ function renderRightH(): void {
       : d && a ? [
         a.median != null ? u(tf('Katakda ${n} ta eʼlon; oʻrtadagi yarmi ${a}–${b} $/m².', { n: a.n, a: nf(a.p25!), b: nf(a.p75!) })) : a.inCity ? tr('Bu katakda eʼlon kam (5 tadan kam) — narx koʻrsatilmaydi.') : tr('Maʼlumot hozircha faqat Toshkent shahri uchun.'), h('br'),
         a.rank != null ? h('span', {}, tf('Shahar kataklarining ${p} %idan qimmat.', { p: a.rank }), h('br')) : '',
-        city ? h('span', {}, u(tf('Toshkent medianasi: ${m} $/m² (${n} ta eʼlon).', { m: nf(city[1]), n: city[0] })), h('br')) : '',
+        // 05.12 (sinov 4): shahardan tashqarida Toshkent medianasi koʻrsatilmaydi — ekonomikaga notoʻgʻri narx boʻlib oʻtardi
+        city && a.inCity ? h('span', {}, u(tf('Toshkent medianasi: ${m} $/m² (${n} ta eʼlon).', { m: nf(city[1]), n: city[0] })), h('br')) : '',
         h('span', { class: 'src' }, u(tf('uybor.uz eʼlonlari, ${s}. Soʻralgan narx, bitim narxi emas: auksion, takror va chetki qiymatlar chiqarilgan. Katak — ${w} m; 5 tadan kam eʼlonli katakda narx koʻrsatilmaydi.', { s: d.sana, w: fmt(narxSize(k)) })))] : [],
       null, D.narx));
   }
@@ -1130,6 +1138,8 @@ function renderRightH(): void {
     const all = NM?.pers === 'hammasi';
     cards.push(card(L('piyoda'), tr('OSM tarmoq'), r ? (all ? tf('${a} → ${b} ga · 10 daqiqa', { a: ha(r.area[0]), b: ha(r.area[r.area.length - 1]) }) : tf('${h} ga · 15 daqiqa', { h: ha(r.area[2]) })) : '—',
       r ? [all ? h('ul', { class: 'joy-norm' }, ...PERSONA_ALL.map((p, i) => h('li', {}, h('span', {}, h('i', { style: `display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:${p.col}` }), tr(p.name)), h('b', {}, tf('${a} ga', { a: ha(r.area[i]) })), h('em', {}, `${fmt(p.v, 1)} km/soat`)))) : tf('5 daqiqa: ${a} ga · 10 daqiqa: ${b} ga · 15 daqiqa: ${c} ga (yoʻllardan 40 m)', { a: ha(r.area[0]), b: ha(r.area[1]), c: ha(r.area[2]) }), h('br'),
+        // 05.12 (sinov 6): «5 daqiqa — 0,0 ga» sababsiz chiqardi
+        r.area[0] < 100 ? h('div', { class: 'sub' }, tr('5 daqiqalik hudud ≈ 0: markaz yaqinida OSM piyoda yoʻli yoʻq (tarmoqdan tashqarida). Markazni yoʻlga yaqinroq qoʻying yoki OSM yoʻllari yuklanganini tekshiring.')) : '',
         r.directness != null ? tf('Tarmoq toʻgʻriligi: ${d} (1 — toʻgʻri chiziq; 0,7 dan past — aylanma yoʻllar)', { d: fmt(r.directness, 2) }) : '',
         D.poi.v?.pErr ? h('div', { class: 'sub' }, tr('Xizmat obyektlari yuklanmadi — ularga masofa keyin koʻrsatiladi (Xizmatlar kartasida «Qayta urinish»).')) : h('ul', { class: 'joy-norm' }, ...(['bekat', 'metro', 'maktab', 'mtm', 'dorixona'] as Svc[]).map(k => { const d = nr[k], def = svcDef(k); return h('li', { class: d != null && d <= def.r ? 'ok' : 'warn' }, h('span', {}, tr(def.name)), h('b', {}, d == null ? tr('topilmadi') : tf('${m} m · ${t} daq', { m: fmt(d), t: Math.round(d / (WALK * (PERSONA[pers()]?.v / 5 || 1))) })), h('em', {}, `≤ ${def.r} m`)); })),
         h('span', { class: 'src' }, tr('Masofa — piyoda tarmogʻi boʻylab (Dijkstra, 5 km/soat). Meʼyor: ShNQ 2.07.01-23, 38-jadval; bekat — 382-band.'), pers() !== 'yosh' && PERSONA[pers()] ? ` ${tf('Vaqt — ${n} uchun (tezlik taxminiy).', { n: tr(PERSONA[pers()].note) })}` : all ? ` ${tr('Har persona — 10 daqiqa, tezliklar taxminiy; aravacha uchun zinapoya va bordyur hali hisobga olinmagan.')}` : '', D.poi.v?.rSrc === 'ofm' ? ` ${tr('Yoʻllar — OpenFreeMap plitkalaridan (soddalashtirilgan, tarmoqning bir qismi uzilgan boʻlishi mumkin).')}` : '')] : [],
@@ -1385,7 +1395,10 @@ async function reverse(c: LngLat): Promise<string> {
   const a = j.address ?? {}, road = a.road || a.pedestrian || a.neighbourhood || a.suburb;
   // 25.11 (egasi: Gʻallaorol plakatida «TOSHKENT»): shahar nomi geokoderdan — avval vaqt mintaqasidan olinardi (butun Oʻzbekiston — Asia/Tashkent)
   revCity = { c: c.join(), v: a.city || a.town || a.village || a.municipality || a.hamlet || a.county || a.state_district || '' };
-  return road ? `${road}${a.house_number ? `, ${a.house_number}` : ''}` : (j.name || j.display_name?.split(',')[0] || `${c[1].toFixed(4)}, ${c[0].toFixed(4)}`);
+  // 05.12 (sinov 2): pasport nomi «Jinsiz» — eng yaqin OSM obyektining nomi, qayerdaligi noaniq edi: aholi punkti va tuman qoʻshiladi
+  const base = road ? `${road}${a.house_number ? `, ${a.house_number}` : ''}` : (j.name || j.display_name?.split(',')[0] || '');
+  const where = [a.city || a.town || a.village || a.hamlet || '', a.county || a.city_district || ''].filter((x, i, A) => x && x !== base && A.indexOf(x) === i);
+  return base ? [base, ...where].join(', ') : where.length ? where.join(', ') : `${c[1].toFixed(4)}, ${c[0].toFixed(4)}`;
 }
 
 /* ---------------- xarita ---------------- */
@@ -2456,10 +2469,11 @@ async function report(kind: 'pdf' | 'svg' | 'chz'): Promise<void> {
     if (kind === 'pdf') { const { svgPdf } = await import('../ui/pdf'); await svgPdf(pages.map(svg => ({ svg, widthMm: S0[0], heightMm: S0[1] })), `${name}.pdf`, pages.length > 1 ? 'joy.passport.all' : 'joy.passport'); }   // E3
     else if (kind === 'svg') save2(`${name}.svg`, new Blob([pages[0]], { type: 'image/svg+xml' }));
     else {
-      const inner = pages[0].replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-      const vh = +(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(pages[0])?.[1] ?? S0[1]);
+      // 05.12 (sinov 8): pasport «1/2 · Davomi keyingi varaqda» — 2-sahifa albomga oʻtmasdi; endi qolgan sahifalar ham (more)
       const { sendSheet } = await import('../ui/chzsend');
-      if (await sendSheet({ name: `${tr('Joy pasporti')} · ${addr}`, kind: 'sheet', svg: inner, vb: [0, 0, S0[0], vh], w: S0[0], h: vh }, S.c) === false) { toast(tr('Brauzer xotirasi toʻla — varaq uzatilmadi')); return; }
+      const one = (i: number) => { const inner = pages[i].replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''), vh = +(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(pages[i])?.[1] ?? S0[1]);
+        return { name: `${tr('Joy pasporti')} · ${addr}${pages.length > 1 ? ` · ${i + 1}/${pages.length}` : ''}`, kind: 'sheet' as const, svg: inner, vb: [0, 0, S0[0], vh] as [number, number, number, number], w: S0[0], h: vh }; };
+      if (await sendSheet({ ...one(0), ...(pages.length > 1 ? { more: pages.slice(1).map((_, i) => one(i + 1)) } : {}) }, S.c) === false) { toast(tr('Brauzer xotirasi toʻla — varaq uzatilmadi')); return; }
     }
   } catch (e) { toast(`${tr('Hisobot tayyorlanmadi')}: ${(e as Error).message}`); }
   finally { repBusy = false; renderRight(); }
@@ -3011,7 +3025,10 @@ function chzInner(svg: string): string {
 /** 3-PR: Master reja loyihasi ichida birinchi ochilganda — tahlil markazi va hududi shu loyihadan */
 async function fromProject(): Promise<void> {
   const p = ctxProject(); if (!p || !FRESH) return;
-  const d = await (await import('../storage/db')).getProject(p).catch(() => null); if (!d) return;
+  const d = await (await import('../storage/db')).getProject(p).catch(() => null);
+  // 05.12 (sinov 1): yangi alohida Joyshunos loyihasi (Master rejasiz) oldingi joy va qatlamlar (Raqobatchilar · Qahvaxona) bilan ochilardi —
+  // endi faqat relyef yoqiq, joy qidiruvga taklif qilinadi
+  if (!d) { S.on = ['relyef']; S.act = undefined; save(); paint(); renderRight(); toast(tr('Yangi loyiha: joyni qidiruvda toping yoki xaritada bosing')); (document.getElementById('joyQ') as HTMLInputElement | null)?.focus(); return; }
   if (seedSite(p, d.site?.rings[0])) {
     const r = kpsSite();
     if (r) { const c: LngLat = [r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length]; pick(c, true); setSite(r, false); return; }
