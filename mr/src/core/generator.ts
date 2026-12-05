@@ -17,7 +17,7 @@ import { lowriseBlock } from './lowrise';
 import { logiLayout } from './logigen';
 import { openRing, despike } from './offset';
 import { kyOf } from './setback';
-import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, BUILTIN_CORE, SALES_SHARE, stallGross, PARK_MOD, type ParkModule } from './parking';
+import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
 import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, type NormSet } from '../norms/sets';
 
@@ -27,6 +27,8 @@ export type ParkingKind = 'yoq' | 'yer_osti' | 'stilobat' | 'yer_usti';
 
 export interface GenParams {
   typology: Typology;
+  /** 05.12 (egasi): 1-qavat savdosi — «kocha» (sukut): faqat koʻchaga qaragan seksiyada, hovli tomoni yordamchi; «hammasi» — har seksiyada butun qavat */
+  ground?: 'kocha' | 'hammasi';
   /** eng koʻp va eng kam qavat */
   maxF: number; minF: number;
   /** 12.11 (uchastka shartlari): binolar orasi, eng kam, m — qator oraligʻi shundan kam boʻlmaydi (xalqaro toʻplamda ADG oʻrniga) */
@@ -90,14 +92,14 @@ export interface GenParams {
   variant?: number;
 }
 /** Talab hisobi uchun loyiha sozlamalari */
-export interface GenOpts { use?: string; /** 02.11: logistika turi (ZoneLabel.sub) va yaqin temir yoʻl (mahalliy metr) — core/logigen */ logi?: string; rails?: XY[][]; aptNet?: number; netToGross?: number; /** 04.11: 29-jadval — Toshkent shahri/viloyati (sukut) yoki boshqa viloyat */ tashkent?: boolean; /** toʻsiqlar (mahalliy metr): saqlanadigan mavjud, qoʻlda chizilgan va boshqa guruh binolari, h — balandlik (m) */ avoid?: Obstacle3[] }
+export interface GenOpts { use?: string; /** 02.11: logistika turi (ZoneLabel.sub) va yaqin temir yoʻl (mahalliy metr) — core/logigen */ logi?: string; rails?: XY[][]; aptNet?: number; netToGross?: number; /** 04.11: 29-jadval — Toshkent shahri/viloyati (sukut) yoki boshqa viloyat */ tashkent?: boolean; /** toʻsiqlar (mahalliy metr): saqlanadigan mavjud, qoʻlda chizilgan va boshqa guruh binolari, h — balandlik (m) */ avoid?: Obstacle3[]; /** 05.12: seksiya koʻchaga (loyiha koridori yoki mavjud yoʻl) qaraganmi — 1-qavat savdosi uchun */ onStreet?: (s: GenSection) => boolean }
 
 /** 05.11: yer osti avtoturargoh chegarasi — kvartal chegarasidan, m (ANDOZA) */
 export const UG_STREET = 3, UG_SIDE = 1;
 export const DEFAULT_GEN: GenParams = { typology: 'perimetr', maxF: 12, minF: 5, depth: 15, secLen: 30, setback: 6, passages: true, nonRes: 1, far: 0, towerF: 16, stylobate: 0, parking: 'yoq', parkLevels: 1, parkModule: 'p90', parkNorm: true };
 
 /** face — hovliga qaragan fasad oʻrtasi va ichkari normal (qarshidagi binogacha masofa uchun) */
-export interface GenSection { ring: XY[]; floors: number; kind: SecKind; nonRes: number; /** past qavatli uy uchastkasi (lowrise) */ plot?: XY[]; /** derazasiz torets qirralari (ring[i]→ring[i+1]); generatsiyada belgilanadi */ blind?: number[]; face?: { p: XY; n: XY }; /** pastki sathi (qavatlarda) — stilobat ustidagi seksiyalar uchun */ z0?: number; use?: string; /** antiseysmik chok (L uy) */ joint?: boolean; /** 02.11: dok darvozalar — ring qirrasi va soni (core/logigen) */ docks?: { edge: number; n: number }[]; /** 02.11: zal balandligi, m (core/levels) */ hall?: number }
+export interface GenSection { ring: XY[]; floors: number; kind: SecKind; nonRes: number; /** past qavatli uy uchastkasi (lowrise) */ plot?: XY[]; /** derazasiz torets qirralari (ring[i]→ring[i+1]); generatsiyada belgilanadi */ blind?: number[]; face?: { p: XY; n: XY }; /** pastki sathi (qavatlarda) — stilobat ustidagi seksiyalar uchun */ z0?: number; use?: string; /** antiseysmik chok (L uy) */ joint?: boolean; /** 02.11: dok darvozalar — ring qirrasi va soni (core/logigen) */ docks?: { edge: number; n: number }[]; /** 02.11: zal balandligi, m (core/levels) */ hall?: number; /** 05.12: noturar qavat — koʻcha tomoni savdo, hovli yordamchi (core/parking: groundShare) */ ground?: 'yarim' | 'yordamchi' }
 export interface GenParking { kind: Exclude<ParkingKind, 'yoq'>; ring: XY[]; levels: number; spaces: number; need?: number; module?: ParkModule; stalls?: XY[][]; aisles?: XY[][]; /** 02.11: yuk hovlisi — stalls tirkama joylari, aisles apron (yengil avtomobil hisobiga kirmaydi); spur — temir yoʻl shoxobchasi */ truck?: true; spur?: XY[] }
 export interface GenResult { sections: GenSection[]; capFloors: number | null; notes: string[]; parking?: GenParking; typology?: Typology; far?: number }
 
@@ -1102,6 +1104,15 @@ export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: Ge
     r.sections = r.sections.map(s => ({ ...s, z0: st, nonRes: 0 }));
     r.sections.unshift({ ring: clean(outer!, 6), floors: st, kind: 'stilobat', nonRes: st, use: g.parking === 'stilobat' ? 'avtoturargoh' : 'savdo' });
   }
+  // 05.12 (egasi): turar joy seksiyalarining 1-qavati — koʻchaga qaragan seksiyada koʻcha tomoni savdo, hovli tomoni yordamchi xonalar;
+  // hovliga (yoki qoʻshni dahaga) qaragan seksiyada — turar joy (hovliga chiqadigan terassali xonadonlar). Koʻcha maʼlum boʻlmasa — oʻzgarmaydi
+  if ((g.ground ?? 'kocha') === 'kocha' && opts.onStreet && (opts.use ?? 'turar') === 'turar') {
+    let nS = 0, nC = 0;
+    const cand = r.sections.filter(s => (s.use ?? 'turar') === 'turar' && s.nonRes > 0 && !s.z0 && ['oddiy', 'burchak', 'minora'].includes(s.kind)), hit = cand.map(s => opts.onStreet!(s));
+    // birorta ham seksiya koʻchaga qaramasa (loyiha koʻchasi yoʻq, yoʻl uzoqda) — aniqlab boʻlmaydi, 1-qavat oʻzgarmaydi
+    if (hit.some(Boolean)) cand.forEach((s, i) => { if (hit[i]) { s.ground = 'yarim'; nS++; } else { s.nonRes = 0; nC++; } });
+    if (nS || nC) r.notes.push(`1-qavat: koʻchaga qaragan ${nS} seksiyada koʻcha tomoni — savdo va xizmat, hovli tomoni — yordamchi xonalar (kladovka, kolyaska, kir yuvish, mehmon zali); hovliga qaragan ${nC} seksiyada — turar joy (TALQIN)`);
+  }
   // avtoturargoh
   const pk = g.parking ?? 'yoq';
   // 05.11: yer osti — kvartal chegarasidan (koʻcha UG_STREET, qoʻshni UG_SIDE; ANDOZA), yer usti chekinishiga bogʻlanmaydi
@@ -1133,7 +1144,7 @@ export function blockParkingNeed(sections: GenSection[], opts: GenOpts = {}): Re
     else if (u === 'mehmonxona') hotel += a * s.floors;
     else if (u === 'poliklinika') clinic += a * s.floors;
     else if (u === 'savdo') trades.push(a * s.floors * 0.7);
-    else if (u === 'turar') { res += a * (s.floors - nr); if (nr > 0) builtIn.push(a * nr * (1 - BUILTIN_CORE)); }   // derive bilan bir xil (04.12)
+    else if (u === 'turar') { res += a * (s.floors - nr); const t = a * nr * (1 - BUILTIN_CORE) * groundShare(s.ground); if (t > 0) builtIn.push(t); }   // derive bilan bir xil (04.12)
     else if (u === 'aralash') { res += a * (s.floors - nr); if (nr > 0) trades.push(a * nr * SALES_SHARE); }
   }
   return parkingNeed({ apartments: res * (opts.netToGross ?? 0.75) / (opts.aptNet ?? 65), tashkent: opts.tashkent, ofisGfa: ofis, tradeAreas: trades, builtIn, hotelGfa: hotel, clinicGfa: clinic });

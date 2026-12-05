@@ -8503,6 +8503,13 @@
 "Koʻcha uchastka chegarasida tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing yoki «Uchlarini yoʻllarga ulash».": ["","The street ends at the site boundary with no road within 40 m — draw an access street or use “Connect ends to roads”.","Улица заканчивается на границе участка, в пределах 40 м дороги нет — нарисуйте подъездную улицу или нажмите «Подключить концы к дорогам»."],
 "${n} ta uch hali ulanmagan": ["","${n} ends still not connected","ещё не подключено концов: ${n}"],
 "${n} ta uch chegarada tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing": ["","${n} ends stop at the boundary with no road within 40 m — draw an access street","${n} концов упираются в границу, дороги в 40 м нет — нарисуйте подъездную улицу"],
-"Hamma uchlar yoʻllarga ulangan": ["","All ends are connected to roads","Все концы подключены к дорогам"]
+"Hamma uchlar yoʻllarga ulangan": ["","All ends are connected to roads","Все концы подключены к дорогам"],
+"Noturar qavat": ["","Non-residential floor","Нежилой этаж"],
+"Butun qavat — savdo va xizmat": ["","Whole floor — retail and services","Весь этаж — торговля и услуги"],
+"Koʻcha tomoni savdo, hovli tomoni yordamchi": ["","Street side retail, courtyard side ancillary","Со стороны улицы — торговля, со двора — вспомогательные"],
+"Yordamchi xonalar (kladovka, kolyaska, kir yuvish)": ["","Ancillary rooms (storage, prams, laundry)","Вспомогательные помещения (кладовые, колясочные, прачечная)"],
+"Koʻcha tomoni savdo, hovli tomoni yordamchi xonalar: ${d.groundN.yarim} ta bino — maydonning yarmi hisobda (TALQIN).": ["","Street side retail, courtyard side ancillary rooms: ${d.groundN.yarim} buildings — half of the area counted (INTERPRETATION).","Со стороны улицы — торговля, со двора — вспомогательные помещения: ${d.groundN.yarim} зданий — учтена половина площади (ТОЛКОВАНИЕ)."],
+"Faqat yordamchi xonalar (kladovka, kolyaska, kir yuvish): ${d.groundN.yordamchi} ta bino — talab yoʻq (TALQIN).": ["","Ancillary rooms only (storage, prams, laundry): ${d.groundN.yordamchi} buildings — no requirement (INTERPRETATION).","Только вспомогательные помещения (кладовые, колясочные, прачечная): ${d.groundN.yordamchi} зданий — требования нет (ТОЛКОВАНИЕ)."],
+"1-qavat: koʻchaga qaragan ${nS} seksiyada koʻcha tomoni — savdo va xizmat, hovli tomoni — yordamchi xonalar (kladovka, kolyaska, kir yuvish, mehmon zali); hovliga qaragan ${nC} seksiyada — turar joy (TALQIN)": ["","Ground floor: in ${nS} street-facing sections the street side is retail and services, the courtyard side ancillary rooms (storage, prams, laundry, guest lounge); in ${nC} courtyard-facing sections — housing (INTERPRETATION)","1-й этаж: в ${nS} секциях, выходящих на улицу, со стороны улицы — торговля и услуги, со двора — вспомогательные помещения (кладовые, колясочные, прачечная, гостевой зал); в ${nC} секциях, выходящих во двор, — жильё (ТОЛКОВАНИЕ)"]
 }
 }

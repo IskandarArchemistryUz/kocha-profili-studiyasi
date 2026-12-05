@@ -40,6 +40,9 @@ export const HOTEL_M2_PER_BED = 35, CLINIC_M2_PER_VISIT = 20;
  *  koʻrsatish obyektlari» qatori (binoning har 10 m² maydoniga 1). Joy maydoni — noturar qavat GFA sidan kirish guruhi, zina-lift tuguni va
  *  texnik xonalar ulushi chiqarilgan (BUILTIN_CORE, ANDOZA). */
 export const BUILTIN_CORE = 0.15, SALES_SHARE = 0.7;
+/** 05.12 (egasi): turar joy binosi noturar qavatining savdo/xizmat ulushi — butun qavat 1; koʻcha tomoni savdo, hovli tomoni yordamchi 0,5 (TALQIN:
+ *  seksiya chuqurligining yarmi); faqat yordamchi xonalar (kladovka, kolyaska, kir yuvish, mehmon zali) 0 — ular turar joyga xizmat qiladi, 29-jadval qatori yoʻq */
+export const groundShare = (g?: 'yarim' | 'yordamchi'): number => g === 'yarim' ? 0.5 : g === 'yordamchi' ? 0 : 1;
 export function builtInSplit(premises: number[]): { savdo: number; xizmat: number; big: number; small: number } {
   let savdo = 0, xizmat = 0, big = 0, small = 0;
   for (const a of premises) { if (a <= 0) continue; const s = a * SALES_SHARE; if (s > 200) { savdo += Math.ceil(s / 10 - 1e-9); big++; } else { xizmat += Math.ceil(a / 10 - 1e-9); small++; } }

@@ -8502,5 +8502,12 @@
 "Koʻcha uchastka chegarasida tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing yoki «Uchlarini yoʻllarga ulash».": "The street ends at the site boundary with no road within 40 m — draw an access street or use “Connect ends to roads”.",
 "${n} ta uch hali ulanmagan": "${n} ends still not connected",
 "${n} ta uch chegarada tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing": "${n} ends stop at the boundary with no road within 40 m — draw an access street",
-"Hamma uchlar yoʻllarga ulangan": "All ends are connected to roads"
+"Hamma uchlar yoʻllarga ulangan": "All ends are connected to roads",
+"Noturar qavat": "Non-residential floor",
+"Butun qavat — savdo va xizmat": "Whole floor — retail and services",
+"Koʻcha tomoni savdo, hovli tomoni yordamchi": "Street side retail, courtyard side ancillary",
+"Yordamchi xonalar (kladovka, kolyaska, kir yuvish)": "Ancillary rooms (storage, prams, laundry)",
+"Koʻcha tomoni savdo, hovli tomoni yordamchi xonalar: ${d.groundN.yarim} ta bino — maydonning yarmi hisobda (TALQIN).": "Street side retail, courtyard side ancillary rooms: ${d.groundN.yarim} buildings — half of the area counted (INTERPRETATION).",
+"Faqat yordamchi xonalar (kladovka, kolyaska, kir yuvish): ${d.groundN.yordamchi} ta bino — talab yoʻq (TALQIN).": "Ancillary rooms only (storage, prams, laundry): ${d.groundN.yordamchi} buildings — no requirement (INTERPRETATION).",
+"1-qavat: koʻchaga qaragan ${nS} seksiyada koʻcha tomoni — savdo va xizmat, hovli tomoni — yordamchi xonalar (kladovka, kolyaska, kir yuvish, mehmon zali); hovliga qaragan ${nC} seksiyada — turar joy (TALQIN)": "Ground floor: in ${nS} street-facing sections the street side is retail and services, the courtyard side ancillary rooms (storage, prams, laundry, guest lounge); in ${nC} courtyard-facing sections — housing (INTERPRETATION)"
 }

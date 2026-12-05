@@ -194,6 +194,8 @@ const builtInNote = (d: Derived): string => {
   const L = ['', `Turar joy binolarining noturar qavatlari: ${d.builtIn.length} ta bino, ${m2} m² (kirish guruhi va zina-lift tuguni chiqarilgan — ANDOZA).`];
   if (b.big) L.push(`«Savdo markazlari» qatori (savdo maydoni 200 m² dan katta): ${b.big} ta bino, ${b.savdo} joy.`);
   if (b.small) L.push(`«Maishiy va kommunal xizmat» qatori: ${b.small} ta bino, ${b.xizmat} joy.`);
+  if (d.groundN?.yarim) L.push(`Koʻcha tomoni savdo, hovli tomoni yordamchi xonalar: ${d.groundN.yarim} ta bino — maydonning yarmi hisobda (TALQIN).`);
+  if (d.groundN?.yordamchi) L.push(`Faqat yordamchi xonalar (kladovka, kolyaska, kir yuvish): ${d.groundN.yordamchi} ta bino — talab yoʻq (TALQIN).`);
   L.push('Har bino alohida obyekt; savdo maydoni — joy maydonining 0,7 qismi (TAXMIN) — TALQIN.');
   return L.join('\n');
 };
