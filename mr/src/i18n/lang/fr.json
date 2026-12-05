@@ -8544,5 +8544,6 @@
 "Loyiha uchastkasi": "Parcelle du projet",
 "Master rejadan: ${n}": "Depuis le Plan directeur : ${n}",
 "Hovli va yashil hudud meʼyorlari": "Normes des cours et espaces verts",
-"Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Calcul du Plan directeur (tout le projet) : ShNQ 2.07.01-23 — part d’espaces verts, espace vert par habitant, aires de jeux de cour et taille de la cour intérieure."
+"Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Calcul du Plan directeur (tout le projet) : ShNQ 2.07.01-23 — part d’espaces verts, espace vert par habitant, aires de jeux de cour et taille de la cour intérieure.",
+"${n} daraxt (Master rejadan ${m})": "${n} arbres (${m} du Plan directeur)"
 }
