@@ -8509,5 +8509,9 @@
 "Yordamchi xonalar (kladovka, kolyaska, kir yuvish)": "Ancillary rooms (storage, prams, laundry)",
 "Koʻcha tomoni savdo, hovli tomoni yordamchi xonalar: ${d.groundN.yarim} ta bino — maydonning yarmi hisobda (TALQIN).": "Street side retail, courtyard side ancillary rooms: ${d.groundN.yarim} buildings — half of the area counted (INTERPRETATION).",
 "Faqat yordamchi xonalar (kladovka, kolyaska, kir yuvish): ${d.groundN.yordamchi} ta bino — talab yoʻq (TALQIN).": "Ancillary rooms only (storage, prams, laundry): ${d.groundN.yordamchi} buildings — no requirement (INTERPRETATION).",
-"1-qavat: koʻchaga qaragan ${nS} seksiyada koʻcha tomoni — savdo va xizmat, hovli tomoni — yordamchi xonalar (kladovka, kolyaska, kir yuvish, mehmon zali); hovliga qaragan ${nC} seksiyada — turar joy (TALQIN)": "Ground floor: in ${nS} street-facing sections the street side is retail and services, the courtyard side ancillary rooms (storage, prams, laundry, guest lounge); in ${nC} courtyard-facing sections — housing (INTERPRETATION)"
+"1-qavat: koʻchaga qaragan ${nS} seksiyada koʻcha tomoni — savdo va xizmat, hovli tomoni — yordamchi xonalar (kladovka, kolyaska, kir yuvish, mehmon zali); hovliga qaragan ${nC} seksiyada — turar joy (TALQIN)": "Ground floor: in ${nS} street-facing sections the street side is retail and services, the courtyard side ancillary rooms (storage, prams, laundry, guest lounge); in ${nC} courtyard-facing sections — housing (INTERPRETATION)",
+"Loyiha koʻchalari": "Project streets",
+"Master rejaga qaytganda qoʻllanadi": "Will be applied when you return to the Master plan",
+"Loyihadagi ${n} ta koʻcha shu profilda": "${n} project streets use this profile",
+"Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha": "From Street Studio: street profile applied — ${n} streets"
 }

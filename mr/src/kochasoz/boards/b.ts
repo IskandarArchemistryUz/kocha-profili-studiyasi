@@ -10,10 +10,28 @@ import { PROFILES } from '../../core/profiles';
 import { PRESET_PROFILES } from '../../core/presets';
 import { profileToKs } from '../fromMr';
 import { KSZ, KIOSK_NOTE, kioskPropose, kioskChecks, kioskRule } from '../kiosk';
-import { tr, getLang } from '../../i18n';
+import { tr, tf, getLang } from '../../i18n';
 import UA_ from './ua.json';
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = {"PL": [{"t": "parklet", "z": 4, "y": 15, "l": 6}, {"t": "yuklash", "z": 8, "y": 9, "l": 8}, {"t": "taksi", "z": 8, "y": 24, "l": 6}, {"t": "velopark", "z": 2, "y": 8, "l": 5}, {"t": "shpalera", "z": 6, "y": 10, "l": 12}, {"t": "terrasa", "z": 12, "y": 5, "l": 6}], "els": [["front", 3, {"kafe": true}], ["piy", 3, {}], ["yash", 3, {"daraxt": true, "orin": true}], ["mebel", 0.6, {"fonar": true}], ["park", 2.5, {"mashina": true, "dchontak": true}], ["qat", 3.5, {"zebra": true}], ["med", 4, {"daraxt": true, "fonar": true}], ["qat", 3.5, {"zebra": true}], ["park", 2.5, {"mashina": true, "dchontak": true}], ["mebel", 0.6, {"fonar": true}], ["yash", 3, {"daraxt": true, "orin": true}], ["piy", 3, {}], ["front", 3, {"kafe": true}]], "rl": 35.2, "tplName": "Tuman koʻchasi", "TPL": [["Magistral · tramvayli", null, [["front", 2, {"kafe": true}], ["piy", 5, {}], ["velo", 1.8, {}], ["yash", 3, {"daraxt": true, "orin": true}], ["mebel", 0.6, {"fonar": true}], ["qat", 3.25, {}], ["qat", 3.25, {"zebra": true}], ["med", 2.5, {"fonar": true}], ["tram", 3.1, {"tayanch": true}], ["tram", 3.1, {"tayanch": true}], ["med", 2.5, {"fonar": true}], ["qat", 3.25, {"zebra": true}], ["qat", 3.25, {}], ["mebel", 0.6, {"fonar": true}], ["yash", 3, {"daraxt": true, "orin": true}], ["velo", 1.8, {}], ["piy", 5, {}], ["front", 2, {"kafe": true}]], "sh2", "U2", [{"t": "terrasa", "z": 0, "y": 4, "l": 7}, {"t": "velopark", "z": 3, "y": 22, "l": 5}, {"t": "samokat", "z": 3, "y": 29, "l": 3}, {"t": "shpalera", "z": 7, "y": 12, "l": 10}, {"t": "buta", "z": 10, "y": 20, "l": 4}, {"t": "gul", "z": 17, "y": 6, "l": 1}, {"t": "orindiq", "z": 14, "y": 16, "l": 2}]], ["Tuman koʻchasi", null, [["front", 3, {"kafe": true}], ["piy", 3, {}], ["yash", 3, {"daraxt": true, "orin": true}], ["mebel", 0.6, {"fonar": true}], ["park", 2.5, {"mashina": true, "dchontak": true}], ["qat", 3.5, {"zebra": true}], ["med", 4, {"daraxt": true, "fonar": true}], ["qat", 3.5, {"zebra": true}], ["park", 2.5, {"mashina": true, "dchontak": true}], ["mebel", 0.6, {"fonar": true}], ["yash", 3, {"daraxt": true, "orin": true}], ["piy", 3, {}], ["front", 3, {"kafe": true}]], "tm", "U3", [{"t": "parklet", "z": 4, "y": 15, "l": 6}, {"t": "yuklash", "z": 8, "y": 9, "l": 8}, {"t": "taksi", "z": 8, "y": 24, "l": 6}, {"t": "velopark", "z": 2, "y": 8, "l": 5}, {"t": "shpalera", "z": 6, "y": 10, "l": 12}, {"t": "terrasa", "z": 12, "y": 5, "l": 6}]], ["Avtobus koridori", null, [["front", 1, {}], ["piy", 5, {}], ["velo", 1.8, {}], ["yash", 3, {"daraxt": true, "velot": true}], ["mebel", 0.6, {"fonar": true}], ["bus", 3.75, {"bekat": true}], ["qat", 3.25, {"zebra": true}], ["med", 4, {"fonar": true, "orolcha": true}], ["qat", 3.25, {"zebra": true}], ["bus", 3.75, {"bekat": true}], ["mebel", 0.6, {"fonar": true}], ["yash", 3, {"daraxt": true, "velot": true}], ["velo", 1.8, {}], ["piy", 5, {}], ["front", 1, {}]], "sh2", "U2", [{"t": "bekat", "z": 3, "y": 12, "l": 10}, {"t": "velopark", "z": 11, "y": 8, "l": 5}, {"t": "samokat", "z": 11, "y": 16, "l": 3}]], ["Mahalla koʻchasi", null, [["front", 1.1, {"gul": true}], ["piy", 2.25, {}], ["yash", 3, {"daraxt": true, "buta": true}], ["mebel", 0.5, {"fonar": true}], ["qat", 3, {}], ["qat", 3, {}], ["mebel", 0.5, {"fonar": true}], ["yash", 3, {"daraxt": true, "buta": true}], ["piy", 2.25, {}], ["front", 1.1, {"gul": true}]], "mh", "M1", [{"t": "buta", "z": 2, "y": 6, "l": 4}, {"t": "orindiq", "z": 7, "y": 12, "l": 2}, {"t": "gul", "z": 9, "y": 5, "l": 1}]], ["Piyoda koʻchasi", null, [["front", 2, {"kafe": true}], ["piy", 5, {}], ["yash", 3, {"daraxt": true, "orin": true}], ["mebel", 0.5, {"fonar": true}], ["mebel", 0.5, {"fonar": true}], ["yash", 3, {"daraxt": true, "orin": true}], ["piy", 5, {}], ["front", 2, {"kafe": true}]], "pd", "U5", [{"t": "terrasa", "z": 0, "y": 3, "l": 10}, {"t": "terrasa", "z": 7, "y": 12, "l": 8}, {"t": "velopark", "z": 2, "y": 14, "l": 5}, {"t": "orindiq", "z": 5, "y": 8, "l": 2}]]], "sk": "tm", "uk": "U3", "sel": 4, "selU": -1, "view": 1, "gfx": 0, "showU": true, "bL": 7, "bR": 9, "U": []}; }
+  /** 05.12 (egasi): Master reja loyihasi ichidan (?p=) ochilsa — «Loyiha koʻchalari» guruhi (profil boʻyicha), birinchisi darhol tanlanadi;
+   *  tahrirlangan kesim «Master rejaga qoʻllash» bilan loyihaga qaytadi (Master reja ochilganda qoʻllanadi — ui/ksapply). Alohida ochilsa — oddiy rejim */
+  componentDidMount() { void this.loadPj(); }
+  async loadPj() {
+    const { ctxProject } = await import('../../core/projctx'), pid = ctxProject(); if (!pid) return;
+    try {
+      const { getProject } = await import('../../storage/db'), doc = await getProject(pid); if (!doc) return;
+      const P = await import('../../core/profiles'); P.setUserProfiles(doc.profiles);
+      const by = new Map();
+      for (const x of doc.streets || []) { if (!x.axis || x.axis.length < 2) continue; const e = by.get(x.profile) || { id: x.profile, streets: [] }; e.streets.push(x.id); by.set(x.profile, e); }
+      const { pendingKs } = await import('../ksapply'), pend = pendingKs(pid);
+      const PJ = Array.from(by.values()).map(function (e) { const pr = P.profileById(e.id), k = profileToKs(pr, pr.name), pd = pend[e.id];
+        return { id: e.id, n: 'Loyiha · ' + tr(pr.name) + (e.streets.length > 1 ? ' (' + e.streets.length + ')' : ''), streets: e.streets, els: pd ? pd.els : k.els, sk: pd ? pd.sk : k.sk, uk: pd ? pd.uk : k.uk, pend: !!pd }; });
+      if (!PJ.length) return;
+      const first = this.state.pjPid === pid ? null : PJ[0];
+      this.setState(Object.assign({ PJ: PJ, pjPid: pid }, first ? { tg: 'pj', pjSel: first.id, els: first.els.map(function (e) { return [e[0], e[1], Object.assign({}, e[2] || {})]; }), rl: Math.round(first.els.reduce(function (a, e) { return a + e[1]; }, 0) * 100) / 100, tplName: first.n, sk: first.sk, uk: first.uk, sel: 0, selU: -1, U: [], PL: [] } : {}));
+    } catch { /* loyiha oʻqilmadi — oddiy rejim */ }
+  }
   renderVals() {
     var s = this.state, self = this;
 
@@ -1036,8 +1054,8 @@ export default class Component extends DCLogic {
     SH.push({ l: pv(0), down: edown(-1) }, { l: pv(rl), down: edown(1) });
     /* tayyor kesimlar: Koʻchasoz namunalari + Master reja profillari (guruhlab) */
     var MRG = [{ id: 'mr-asosiy', n: 'Asosiy', list: PROFILES }].concat(Array.from(new Set(PRESET_PROFILES.map(function (p) { return p.group; }))).map(function (g) { return { id: 'mr-' + g, n: g, list: PRESET_PROFILES.filter(function (p) { return p.group === g; }) }; }));
-    var MY = s.MY || [], tg = s.tg || 'ks', TG = [{ id: 'my', n: 'Mening kesimlarim', c: MY.length }, { id: 'ks', n: 'Namunalar', c: s.TPL.length }].concat(MRG.map(function (g) { return { id: g.id, n: g.n, c: g.list.length }; }));
-    var TL = tg === 'my' ? MY : tg === 'ks' ? s.TPL : ((MRG.filter(function (g) { return g.id === tg; })[0] || MRG[0]).list.map(function (p) { var k2 = profileToKs(p); return [p.name, null, k2.els, k2.sk, k2.uk, []]; }));
+    var PJ = s.PJ || [], MY = s.MY || [], tg = s.tg || 'ks', TG = (PJ.length ? [{ id: 'pj', n: 'Loyiha koʻchalari', c: PJ.length }] : []).concat([{ id: 'my', n: 'Mening kesimlarim', c: MY.length }, { id: 'ks', n: 'Namunalar', c: s.TPL.length }]).concat(MRG.map(function (g) { return { id: g.id, n: g.n, c: g.list.length }; }));
+    var TL = tg === 'pj' ? PJ.map(function (p) { return [p.n, null, p.els, p.sk, p.uk, [], p.id]; }) : tg === 'my' ? MY : tg === 'ks' ? s.TPL : ((MRG.filter(function (g) { return g.id === tg; })[0] || MRG[0]).list.map(function (p) { var k2 = profileToKs(p); return [p.name, null, k2.els, k2.sk, k2.uk, []]; }));
     var MENUS = ['skMenu', 'ukMenu', 'peMenu', 'zaMenu', 'tgMenu'];
     var menuOnly = function (k) { var o = {}; MENUS.forEach(function (m) { o[m] = m === k ? !self.state[m] : false; }); return o; };
     var isPlanZone = s.selU < 0, cz = Math.min(s.sel, els.length - 1);
@@ -1062,11 +1080,17 @@ export default class Component extends DCLogic {
         list.unshift([nm, null, st0.els.map(function (e) { return [e[0], e[1], Object.assign({}, e[2] || {})]; }), st0.sk, st0.uk, (st0.PL || []).map(function (p) { return Object.assign({}, p); })]);
         self.setState({ MY: list, tplName: nm, tg: 'my', tOpen: true }); },
       myEmpty: tg === 'my' && !MY.length,
+      /* 05.12: loyiha koʻchasi tanlangan — oʻzgarish Master rejaga qaytadi */
+      pjOn: !!(s.pjSel && PJ.some(function (p) { return p.id === s.pjSel; })),
+      pjNote: (function () { var p = PJ.filter(function (q) { return q.id === s.pjSel; })[0]; if (!p) return ''; return p.pend ? tr('Master rejaga qaytganda qoʻllanadi') : tf('Loyihadagi ${n} ta koʻcha shu profilda', { n: p.streets.length }); })(),
+      pjApply: function () { var st0 = self.state, p = (st0.PJ || []).filter(function (q) { return q.id === st0.pjSel; })[0]; if (!p) return;
+        void import('../ksapply').then(function (m) { m.queueKs(st0.pjPid, { base: p.id, streets: p.streets, els: st0.els, sk: st0.sk, uk: st0.uk });
+          self.setState({ PJ: (st0.PJ || []).map(function (q) { return q.id === p.id ? Object.assign({}, q, { els: st0.els.map(function (e) { return [e[0], e[1], Object.assign({}, e[2] || {})]; }), sk: st0.sk, uk: st0.uk, pend: true }) : q; }) }); }); },
       tgs: TG.map(function (g) { return { n: g.n, c: g.c, p: tg === g.id ? 'true' : 'false', pick: function () { self.setState({ tg: g.id, tgMenu: false }); } }; }),
       tOpen: s.tOpen === false ? 'false' : 'true', tOpenB: s.tOpen !== false, tToggle: function () { self.setState({ tOpen: self.state.tOpen === false, tgMenu: false }); },
       tgMenu: s.tgMenu ? 'true' : 'false', tgMenuB: !!s.tgMenu, tgToggle: function () { self.setState({ tgMenu: !self.state.tgMenu }); },
       tgCur: (TG.filter(function (g) { return g.id === tg; })[0] || TG[0]).n, tCount: String(TG.reduce(function (a, g) { return a + g.c; }, 0)),
-      tpls: TL.map(function (t) { var w = 0; t[2].forEach(function (e) { w += e[1]; }); return { n: t[0], u: t[4], w: fm(w), th: thumb(t[2]), p: s.tplName === t[0] ? 'true' : 'false', del: tg === 'my' ? function () { self.setState({ MY: (self.state.MY || []).filter(function (m) { return m[0] !== t[0]; }) }); } : null, pick: function () { self.setState({ els: t[2].map(function (e) { return [e[0], e[1], Object.assign({}, e[2] || {})]; }), rl: Math.round(w * 100) / 100, tplName: t[0], sk: t[3], uk: t[4], sel: 0, selU: -1, U: [], PL: (t[5] || []).map(function (p) { return Object.assign({}, p); }) }); } }; }),
+      tpls: TL.map(function (t) { var w = 0; t[2].forEach(function (e) { w += e[1]; }); return { n: t[0], u: t[4], w: fm(w), th: thumb(t[2]), p: s.tplName === t[0] ? 'true' : 'false', del: tg === 'my' ? function () { self.setState({ MY: (self.state.MY || []).filter(function (m) { return m[0] !== t[0]; }) }); } : null, pick: function () { self.setState({ els: t[2].map(function (e) { return [e[0], e[1], Object.assign({}, e[2] || {})]; }), rl: Math.round(w * 100) / 100, tplName: t[0], sk: t[3], uk: t[4], sel: 0, selU: -1, U: [], PL: (t[5] || []).map(function (p) { return Object.assign({}, p); }), pjSel: tg === 'pj' ? t[6] : null }); } }; }),
       edL: EDGES.map(function (q) { return { n: q[1], p: String((s.eL || 'bino') === q[0]), pick: function () { self.setState({ eL: q[0] }); } }; }),
       edR: EDGES.map(function (q) { return { n: q[1], p: String((s.eR || 'bino') === q[0]), pick: function () { self.setState({ eR: q[0] }); } }; }),
       bLb: (s.eL || 'bino') === 'bino', bRb: (s.eR || 'bino') === 'bino',
