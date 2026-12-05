@@ -309,12 +309,13 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
     }, p.on && (seq || !p.role || p.role === 'plan' || p.album === true) && (!seq || probe()));   // 04.12 (sinov 47): album — ekonomika har albomda
     if (p.nav) {
       const nv = p.nav;
-      const m = add({ id: nv.id, role: 'locator', kind: 'aptnav', name: nv.name, title: nv.title } as Def, (r) => { try { return nv.draw(r); } catch { return ''; } }, p.on);
+      // 05.12: juft (vaziyat sxemasi, eksplikatsiya) — foydalanuvchi alohida oʻzgartirmagan boʻlsa, asosiy reja bilan birga yoqiladi/oʻchadi
+      const m = add({ id: nv.id, role: 'locator', kind: 'aptnav', name: nv.name, title: nv.title } as Def, (r) => { try { return nv.draw(r); } catch { return ''; } }, pm.visible);
       m.pair = p.id; m.level = 3; m.minor = true;
     }
     if (p.table) {
       const tb = p.table; let rows: string[][] | null | undefined;
-      const m = add({ id: tb.id, role: 'table', kind: 'expl', name: tb.name, title: tb.title } as Def, (r, ctx, bare) => { if (rows === undefined) { try { rows = tb.rows(); } catch { rows = null; } } return rows ? tableArt(rows, r, ctx, m, bare) : ''; }, p.on);
+      const m = add({ id: tb.id, role: 'table', kind: 'expl', name: tb.name, title: tb.title } as Def, (r, ctx, bare) => { if (rows === undefined) { try { rows = tb.rows(); } catch { rows = null; } } return rows ? tableArt(rows, r, ctx, m, bare) : ''; }, tb.free ? p.on : pm.visible);
       if (!tb.free) m.pair = p.id; else m.near = p.id;
     }
   }

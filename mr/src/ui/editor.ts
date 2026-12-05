@@ -5992,8 +5992,9 @@ export class Editor {
     };
     plans.slice(0, 12).forEach((pl, bi) => {
       const f = picked.get(`${bi}|first`), t = picked.get(`${bi}|typical`);
-      if (f) out.push(aptItem(pl, bi, f.gi, true, true, f.members));
-      out.push(aptItem(pl, bi, t?.gi, false, !!t || (!!f && !t), (t ?? f)?.members));   // tipik qavat (1 qavatli boʻlsa — faqat 1-qavat)
+      // 05.12 (egasi): seksiya qavat rejalari albomga sukut boʻyicha qoʻyilmaydi (23 varaqdan 12 tasi edi) — materiallarda bor, yoqiladi
+      if (f) out.push(aptItem(pl, bi, f.gi, true, false, f.members));
+      out.push(aptItem(pl, bi, t?.gi, false, false, (t ?? f)?.members));   // tipik qavat (1 qavatli boʻlsa — faqat 1-qavat)
     });
     // 18.11 (egasi: «albomda aksonometriya turlari va kesimlar boʻlsin — hammasi loyihaga tegishli»):
     // aksonometriya — sahnadan, Varaqlardagi akso uslublari bilan (oq maket, funksiya, fasad, qavatlilik, loyiha va kontekst, saqlanadi/buziladi)

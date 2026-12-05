@@ -12,9 +12,11 @@ test('Chizmadon «Loyihadan»: Master reja rejalari materiallar sifatida', async
   const mats = page.locator('#chStMats');
   for (const n of ['Bosh reja', 'Zonalashtirish (land use)', 'Funksional reja', 'Qavatlar soni', 'Figura-fon', 'Landshaft', 'Vaziyat sxemasi', 'Kvartirografiya · 1-bino'])
     await expect(mats.locator('.li', { hasText: n }).first()).toBeAttached();
-  // sukut (02.11, egasi: «barcha rejalar albomga sukut boʻyicha tushsin»): 7 reja namunasi va bino turining 1-qavat, tipik qavati yoqilgan; oʻchirib-yoqsa boʻladi
+  // sukut (02.11, egasi: «barcha rejalar albomga sukut boʻyicha tushsin»): 7 reja namunasi yoqilgan; 05.12 (egasi): seksiya qavat rejalari — oʻchiq (yoqsa boʻladi)
   for (const n of ['Bosh reja', 'Funksional reja', 'Qavatlar soni', 'Figura-fon', 'Landshaft', 'Vaziyat sxemasi']) await expect(mats.locator('.li', { hasText: n }).first()).toHaveAttribute('aria-pressed', 'true');
-  await expect(mats.locator('.li', { hasText: 'Kvartirografiya · 1-bino · 1-qavat' }).first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(mats.locator('.li', { hasText: 'Kvartirografiya · 1-bino · 1-qavat' }).first()).toHaveAttribute('aria-pressed', 'false');
+  await mats.locator('.li', { hasText: 'Kvartirografiya · 1-bino · 1-qavat' }).first().click();
+  await mats.locator('.li', { hasText: 'Kvartirografiya · 1-bino' }).filter({ hasNotText: '1-qavat' }).first().click();
   await mats.locator('.li', { hasText: 'Qavatlar soni' }).click();
   await expect(mats.locator('.li', { hasText: 'Qavatlar soni' })).toHaveAttribute('aria-pressed', 'false');
   await mats.locator('.li', { hasText: 'Qavatlar soni' }).click();
@@ -32,12 +34,14 @@ test('Chizmadon «Loyihadan»: Master reja rejalari materiallar sifatida', async
   expect(found).toBe(true);
   // 29-band: kvartirografiya — Varaqlardagi «Qavatlar» varagʻidek: vaziyat sxemasi va kvartiralar eksplikatsiyasi bilan
   let apt = false;
-  for (let i = 0; i < 8 && !apt; i++) { apt = /(Kvartiralar|Xonadonlar) eksplikatsiyasi|Apartment schedule|Экспликация квартир/i.test(await svgs()); if (!apt) { await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400); } }
+  // 05.12: «Loyiha albomi» — har reja alohida varaqda, kvartirografiya oxirroqda: varaqlar roʻyxatidan birma-bir
+  const npg = await page.locator('#chPages .ch-pg').count();
+  for (let i = npg - 1; i >= 0 && !apt; i--) { await page.click(`#chPages .ch-pg >> nth=${i}`); await page.waitForTimeout(300); apt = /(Kvartiralar|Xonadonlar) eksplikatsiyasi|Apartment schedule|Экспликация квартир/i.test(await svgs()); }
   expect(apt).toBe(true);
   expect(await svgs()).toMatch(/Vaziyat sxemasi|Location plan|Ситуационная схема/i);
   // eksplikatsiya — alohida jadval (oʻng panel), reja katagida emas: jadval elementi va reja bitta varaqda
   const els = () => page.evaluate(() => [...document.querySelectorAll('.ch-body [data-el]')].map(e => e.getAttribute('data-el') ?? ''));
-  for (let i = 0; i < 20 && !(await els()).some(x => x.startsWith('p:apt:')); i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); }
+  for (let i = 0; i < npg && !(await els()).some(x => x.startsWith('p:aptx:')); i++) { await page.click(`#chPages .ch-pg >> nth=${i}`); await page.waitForTimeout(250); }
   expect(await page.locator('.ch-body [data-el^="p:aptx:"]').count()).toBeGreaterThan(0);
   // jadvalda kvartira turi rang namunasi bilan (rejadagi rang bilan bir xil)
   // 1-qavat (noturar) jadvali boʻsh boʻlishi mumkin — tipik qavat varagʻiga oʻtiladi

@@ -132,7 +132,8 @@ export const defaultLayers = (): ChLayer[] => [
 export function blankPage(name = 'Varaq', paper: ChPaper = 'A3', landscape = true): ChPage {
   return { id: cid('p'), name, paper, landscape, layers: defaultLayers(), els: [] };
 }
-export const blankAuto = (): ChAuto => ({ fam: 'mr', fmt: {}, pal: 'arch', custom: null, site: null, force: {}, ov: [], mats: {}, view: 'one', slots: false, started: false, sec: { loyiha: true, varaq: true, qatlam: false, uslub: false, hudud: false, kutubxona: false }, txt: {}, ttl: {}, chap: {}, hide: {} });
+/** 05.12 (egasi): «bitta varaqqa bitta reja» — yangi albom sukut boʻyicha «Loyiha albomi» (har chizma alohida varaqda, katta) */
+export const blankAuto = (): ChAuto => ({ fam: 'la', fmt: {}, pal: 'arch', custom: null, site: null, force: {}, ov: [], mats: {}, view: 'one', slots: false, started: false, sec: { loyiha: true, varaq: true, qatlam: false, uslub: false, hudud: false, kutubxona: false }, txt: {}, ttl: {}, chap: {}, hide: {} });
 export function blankDoc(title = ''): ChDoc {
   return {
     v: 2, title, pages: [], cur: 0, auto: blankAuto(), hand: [], handLayers: defaultLayers(), palette: 'asosiy',

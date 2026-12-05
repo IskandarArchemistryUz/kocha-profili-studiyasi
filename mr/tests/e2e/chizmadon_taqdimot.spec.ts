@@ -20,17 +20,17 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`Chizmadon:
   await expect(page.locator('.ch-start .ch-stbox')).toBeVisible();
   await page.click('#chStFams [data-fam=tq]'); await page.click('#chStGo');
   await expect(page.locator('#chPages .ch-pg').first()).toBeVisible();
-  // ogohlantirish yoʻq; binolar guruhlaridan bittasi yoqiq, qolganlari oʻchiq
+  // ogohlantirish yoʻq; 05.12 (egasi): seksiya qavat rejalari sukut boʻyicha albomda yoʻq — binolar guruhlari hammasi oʻchiq
   await expect(page.locator('.ch-banner')).toBeHidden();
   const grp = page.locator('#chMats .ch-grp');
   expect(await grp.count()).toBeGreaterThan(1);
-  await expect(page.locator('#chMats .ch-grp:not(.off)')).toHaveCount(1);
+  await expect(page.locator('#chMats .ch-grp:not(.off)')).toHaveCount(0);
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/ch_taqdimot_${w}${dark ? 'd' : 'l'}.png` });
   // bir bosishda yoqiladi
   const off = page.locator('#chMats .ch-grp.off').first(), g = await off.getAttribute('data-grp');
   await off.locator('[data-vis^="grp:"]').click();
   await expect(page.locator(`#chMats .ch-grp[data-grp="${g}"]`)).not.toHaveClass(/\boff\b/);
-  // Albom shablonida taqdimot qoidasi qoʻllanmaydi: sukut boʻyicha yoqiq guruhlar soni koʻpayadi
+  // Albom shablonida ham sukut boʻyicha oʻchiq (faqat qoʻlda yoqilgani qoladi)
   await page.click('#chFam'); await page.click('.mi[data-fam=mr]');
-  expect(await page.locator('#chMats .ch-grp:not(.off)').count()).toBeGreaterThan(2);
+  expect(await page.locator('#chMats .ch-grp:not(.off)').count()).toBeLessThanOrEqual(1);
 });

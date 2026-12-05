@@ -272,7 +272,12 @@ export function paginateSeq(fam: LFamily, mats: Material[], force: Record<number
     else if (m.role === 'image') put('la-image', [m]);
     else if (m.role === 'page') put('la-page', [m]);
     else if (m.role === 'table') put('la-table', [m]);
-    else if (m.role === 'chart') put('la-chart', rest.filter(e => e.role === 'chart' && !used.has(e.id)));
+    else if (m.role === 'chart') {
+      const ch = rest.filter(e => e.role === 'chart' && !used.has(e.id)), tabs = pool.filter(e => e.role === 'table' && !used.has(e.id) && ch.some(c => e.near === c.id));
+      put('la-chart', ch);
+      // 05.12 (qayta sinov): diagramma bilan juft jadval (Yiriklashtirilgan smeta ↔ Xarajat tuzilmasi) — «Joy topilmadi» boʻlmasin, oʻz varagʻida
+      for (const t of tabs) put('la-table', [t]);
+    }
   }
   // qolgan shartli belgilar — tegishli varaqqa (attachLeft); qolganlar — joysiz
   // harorat — namuna (ERA5 ulanmagan): hudud varagʻiga sigʻmasa albomga kirmaydi, «joy topilmadi» deb koʻrsatilmaydi

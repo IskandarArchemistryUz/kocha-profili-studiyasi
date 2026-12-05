@@ -9,7 +9,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`Chizmadon:
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
-  await page.click('#chOpen'); await page.click('#chStGo');
+  await page.click('#chOpen'); await page.click('#chStFams [data-fam=mr]'); await page.click('#chStGo');
   const leg = page.locator('.li', { hasText: 'Shartli belgilar' }).first();
   await expect(leg).toContainText(/\d+-varaqda/);
   await expect(page.locator('.ch-banner')).not.toContainText('Shartli belgilar');
