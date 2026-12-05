@@ -9,6 +9,7 @@ import './bg.css';
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl';
 import type { LngLat } from '../core/doc';
 import { scoped, ctxProject } from '../core/projctx';
+import { mrCandidates, type MrCand } from './frommr';
 import { svcPickBtn } from '../ui/svcpick';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { frame } from '../core/geo';
@@ -186,8 +187,15 @@ function stepHudud(): Node[] {
   const out: Node[] = [h('div', { class: 'bg-search' }, ic('M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'), q)];
   if (found.length) out.push(h('div', { class: 'bg-res' }, ...found.slice(0, 6).map(p => h('button', { type: 'button', onclick: () => { found = []; S.c = p.at; map?.flyTo({ center: p.at as [number, number], zoom: 16 }); save(); render(); } }, h('b', {}, p.name), h('span', {}, p.detail)))));
   out.push(note(drawing ? tr('Burchaklarni bosing; tugatish — ikki marta bosish yoki Enter. Esc — bekor.') : tr('Xaritada bogʻ ichini bosing — OSM dagi chegarasi taklif qilinadi.')));
+  // 05.12 (egasi): loyiha ichida — Master rejadagi park va hovlilar, uchastka
+  if (mrC?.length) out.push(sec('Master rejadan'), h('div', { class: 'bg-res', id: 'bgMr' }, ...mrC.map(c => h('button', { type: 'button', 'data-mr': c.id, 'aria-pressed': S.site?.src === `MR ${c.id}`, onclick: () => useMr(c) }, h('b', {}, tr(c.kind === 'park' ? 'Park' : c.kind === 'hovli' ? 'Hovli' : 'Loyiha uchastkasi'), c.kind === 'uchastka' ? '' : ` · ${c.name.split(' · ')[1] ?? ''}`), h('span', {}, `${fmt(c.ha, 2)} ga`)))));
   if (cands.length) out.push(sec('Topilgan bogʻlar'), h('div', { class: 'bg-res', id: 'bgCands' }, ...cands.map(c => h('button', { type: 'button', 'data-id': c.id, onclick: () => setSite(c.ring, c.name, c.id) }, h('b', {}, c.name), h('span', {}, `${fmt(c.areaHa, 2)} ga · OSM ${c.id}`)))));
   out.push(h('button', { type: 'button', class: 'btn btn-block', id: 'bgDraw', onclick: () => { drawing = drawing ? null : []; cands = []; render(); paint(); } }, drawing ? tr('Chizishni bekor qilish') : tr('Chegarani qoʻlda chizish')));
+  if (S.site?.src?.startsWith('MR ') && mrNorms.length) {
+    const ST: Record<string, string> = { pass: 'mos', fail: 'mos emas', review: 'koʻrib chiqish', na: 'baholanmadi' };
+    out.push(sec('Hovli va yashil hudud meʼyorlari'), note(tr('Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.')),
+      h('div', { id: 'bgMrNorms' }, ...mrNorms.map(n => h('div', { class: 'bg-row', title: [n.src, n.note].filter(Boolean).join('\n') }, h('span', {}, tr(n.title)), h('b', {}, n.v, h('em', { class: 'tag' }, `${tr(ST[n.status] ?? n.status)}${n.lim ? ` · ${n.lim}` : ''}`))))));
+  }
   if (S.site) {
     const s = S.site;
     out.push(sec('Tanlangan hudud'), row(tr('Nomi'), s.name), row(tr('Maydoni'), `${fmt(ringAreaHa(s.boundary.map(p => frame(s.origin).toGeo(p))), 2)} ga`), row(tr('Manba'), s.src ?? tr('qoʻlda chizilgan')));
@@ -212,6 +220,28 @@ function stepHudud(): Node[] {
       h('label', { class: 'bg-lbl' }, tr('Saqlanishi shart obyektlar'), h('textarea', { class: 'input bg-ta', id: 'bgKeep', rows: 2, placeholder: tr('Masalan: yodgorlik, eski chinorlar xiyoboni, favvora'), onchange: (e: Event) => setB({ keep: (e.target as HTMLTextAreaElement).value.trim() }) }, B.keep)));
   }
   return out;
+}
+/** 05.12: Master reja hududlari (loyiha ichida, ?p=) */
+let mrC: MrCand[] | null = null;
+/** 05.12 (egasi: «hovli landshaftlarini qonun-qoidalari bilan tahlil qilsin»): Master reja hisobidagi hovli va yashil hudud meʼyorlari */
+let mrNorms: { title: string; status: string; v: string; lim: string; src: string; note: string }[] = [];
+const HOVLI_RULES = ['green-86', 'green-36', 'play-89', 'play-91', 'hovli-79-3', 'low-green-96'];
+function useMr(c: MrCand): void {
+  setSite(c.ring as LngLat[], `${tr(c.kind === 'park' ? 'Park' : c.kind === 'hovli' ? 'Hovli' : 'Loyiha uchastkasi')}${c.kind === 'uchastka' ? '' : ` · ${c.name.split(' · ')[1] ?? ''}`}`);
+  if (S.site) { S.site.src = `MR ${c.id}`; if (c.kind === 'hovli') { S.site.kind = 'turarjoy'; S.site.rekonstruksiya = false; } else if (c.kind === 'park') S.site.rekonstruksiya = false; save(); render(); }
+}
+async function loadMr(): Promise<void> {
+  const p = ctxProject(); if (!p) return;
+  const d = await (await import('../storage/db')).getProject(p).catch(() => null); if (!d) return;
+  mrC = mrCandidates(d);
+  try {
+    const [{ derive }, { evaluateAll }] = await Promise.all([import('../core/derive'), import('../norms/rules')]);
+    const rs = evaluateAll(derive(d), d).filter(r => HOVLI_RULES.includes(r.id));
+    mrNorms = rs.map(r => ({ title: r.title, status: r.status, v: r.value != null ? `${fmt(r.value, r.digits ?? 0)} ${r.unit ?? ''}`.trim() : '—', lim: r.limit ?? '', src: [r.source?.doc, r.source?.clause].filter(Boolean).join(', '), note: r.note ?? '' }));
+  } catch { mrNorms = []; }
+  // egasi: «oʻzi olsin» — hudud hali tanlanmagan boʻlsa: park, boʻlmasa eng katta hovli
+  if (!S.site && mrC.length) { const pick = mrC.find(c => c.kind === 'park') ?? [...mrC].filter(c => c.kind === 'hovli').sort((a, b) => b.ha - a.ha)[0]; if (pick) { useMr(pick); toast(tf('Master rejadan: ${n}', { n: (S.site as BgSite | null)?.name ?? '' })); return; } }
+  render();
 }
 function setSite(ring: LngLat[], name: string, srcId?: string): void {
   setSvcThumb(ctxProject(), ringSvg(ring as [number, number][], '#d62828'));   // 23.11: Loyihalarim kartasi — bogʻ chegarasi (doim qizil)
@@ -942,6 +972,7 @@ async function boot(): Promise<void> {
   if (S.dataKey) data = await cacheGet<BgData>(S.dataKey).catch(() => null);
   const want = S.step; S.step = data ? 2 : 1; render();
   await initMap();
+  await loadMr().catch(() => undefined);   // 05.12: Master reja hududlari (loyiha ichida)
   if (S.site) fit();
   if (data && S.site) { await runAnalyze(); if (A) { if (want >= 5) { await runDesign(); } if (want >= 6 && V) { S.step = want; await ensureMods(); } S.step = (want >= 3 ? want : 3) as Step; render(); paint(); } }
 }

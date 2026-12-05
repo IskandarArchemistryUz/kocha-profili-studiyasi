@@ -8532,5 +8532,9 @@
 "Renderga qaysi rakurs?": "Which view to render?",
 "Joriy koʻrinish": "Current view",
 "sahnada hozir koʻringani": "what the scene shows now",
-"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": "Sokak yapımı — yol temel katmanları, bordür, yağmur suyu drenajı, aydınlatma"
+"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": "Sokak yapımı — yol temel katmanları, bordür, yağmur suyu drenajı, aydınlatma",
+"Loyiha uchastkasi": "Proje arsası",
+"Master rejadan: ${n}": "Master plandan: ${n}",
+"Hovli va yashil hudud meʼyorlari": "Avlu ve yeşil alan normları",
+"Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Master plan hesabı (tüm proje): ShNQ 2.07.01-23 — yeşil oranı, kişi başına yeşil alan, avlu oyun alanları ve iç avlu boyutu."
 }

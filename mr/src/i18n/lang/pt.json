@@ -8532,5 +8532,9 @@
 "Renderga qaysi rakurs?": "Which view to render?",
 "Joriy koʻrinish": "Current view",
 "sahnada hozir koʻringani": "what the scene shows now",
-"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": "Obras de rua — camadas de base, lancis, drenagem pluvial, iluminação"
+"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": "Obras de rua — camadas de base, lancis, drenagem pluvial, iluminação",
+"Loyiha uchastkasi": "Lote do projeto",
+"Master rejadan: ${n}": "Do Plano diretor: ${n}",
+"Hovli va yashil hudud meʼyorlari": "Normas de pátios e áreas verdes",
+"Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Cálculo do Plano diretor (todo o projeto): ShNQ 2.07.01-23 — percentagem verde, área verde por pessoa, áreas de jogo do pátio e dimensão do pátio interior."
 }
