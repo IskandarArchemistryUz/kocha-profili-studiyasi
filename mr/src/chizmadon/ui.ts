@@ -93,11 +93,21 @@ type SecId = typeof SECS[number][0];
 const famList = () => [...LAYOUTS.families].sort((a, b) => (b.id === 'la' ? 1 : 0) - (a.id === 'la' ? 1 : 0));
 const fmtName = (k: string) => (LAYOUTS.formats[k]?.name ?? k).replace(' landshaft', '').replace(' portret', '');
 
+/** eskiz SVG → blob URL (mazmun boʻyicha kesh; eskilari boʻshatiladi) */
+const thumbUrls = new Map<string, string>();
+function thumbUrl(svg: string): string {
+  let h = 5381; for (let i = 0; i < svg.length; i += 7) h = ((h << 5) + h + svg.charCodeAt(i)) | 0;
+  const k = `${svg.length}:${h}`, got = thumbUrls.get(k); if (got) return got;
+  const u = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  thumbUrls.set(k, u);
+  if (thumbUrls.size > 200) { const [k0, u0] = thumbUrls.entries().next().value as [string, string]; thumbUrls.delete(k0); URL.revokeObjectURL(u0); }
+  return u;
+}
 export function openChizmadon(host: ChHost): void {
   document.querySelector('.gx.ch')?.remove();
   setSheetTr(tr, tf); setLocLang(getLang());
   let d: ChDoc = normDoc(host.data, '');
-  if (!d.title) d.title = tr('Taqdimot albomi');
+  if (!d.title) d.title = host.project || tr('Taqdimot albomi');   // 05.12 (sinov 48): albom nomi — loyiha nomi
   let tool: Tool = 'select';
   let sel = new Set<string>();
   /** tanlangan material (Loyihadan) */
@@ -167,7 +177,7 @@ export function openChizmadon(host: ChHost): void {
   /* ---------- 19-band (3): maket varaqlari matnlari — sukut loyiha maʼlumotidan (namuna matnlari oʻrniga) ---------- */
   const YEAR = new Date().getFullYear();
   const TXT_DEF = {
-    proj: () => [d.title || host.project, R ? tr(placeName(R)) : host.place].filter(Boolean).join(' · '),
+    proj: () => [(d.title && d.title !== tr('Taqdimot albomi') ? d.title : host.project || d.title), R ? tr(placeName(R)) : host.place].filter(Boolean).join(' · '),
     stamp: () => `Archemistry Lab  ·  ${d.album.author || '—'}  ·  ${YEAR}${host.norms ? `  ·  ${host.norms()}` : ''}`,
     shifr: () => '—',
     tik: () => tikOnce().filter(r => r[2] && r[2] !== '0' && r[2] !== '0,00').slice(0, 4).map(r => `${tr(r[0])} ${r[2]}${r[1] ? ' ' + tr(r[1]) : ''}`).join('  ·  '),
@@ -457,7 +467,10 @@ export function openChizmadon(host: ChHost): void {
   const thumbOf = (i: number): string => {
     const p = allPages()[i]; if (!p) return '';
     const { svg } = pageSvg(withToc(p), { tr, idp: `t${i}`, ...(isAuto(i) ? { bg: BG[i].replace(/\bid="([^"]+)"/g, `id="t${i}$1"`).replace(/url\(#([^)]+)\)/g, `url(#t${i}$1)`) } : albumDeco(i)) });
-    return svg.replace(/ width="[\d.]+mm" height="[\d.]+mm"/, '').replace(/ data-(el|k|id|layer|bg)="[^"]*"/g, '');
+    const out = svg.replace(/ width="[\d.]+mm" height="[\d.]+mm"/, '').replace(/ data-(el|k|id|layer|bg)="[^"]*"/g, '');
+    // 05.12 (egasi: «ThinkPad da albom juda uzoq yuklanadi»): eskiz — toʻliq SVG (har biri 1 MB gacha, 3 000 tugun; varaqlar roʻyxati
+    // qayta chizilganda sahifa sekundiga 2 kadr) emas, rasm: brauzer bir marta rastrlaydi. Mazmun oʻzgarmasa — oʻsha URL (kesh)
+    return `<img alt="" decoding="async" draggable="false" style="width:100%;height:auto;display:block" src="${thumbUrl(out)}">`;
   };
   function pagesSec(): (HTMLElement | string)[] {
     const grid = h('div', { class: 'ch-pgrid', id: 'chPages' }, ...allPages().map((p, i) => h('button', { class: `ch-pg${i === d.cur ? ' cur' : ''}`, 'data-page': i, 'aria-label': `${i + 1}. ${tr(p.name)}`, title: tr(p.name), onclick: () => goPage(i) },
