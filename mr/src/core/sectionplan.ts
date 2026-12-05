@@ -601,7 +601,10 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
         // (2,8 m) bilan fasadda, marshlar fasadga perpendikulyar; uzunligi 5,7 m — koridorgacha qolgan oraliq xoll; chuqurlik 5,7 m dan
         // kam boʻlsa — koridorgacha (qisqa katak, «koʻrib chiqish»)
         const dQ = Math.abs(vR - qv0), SLc = STAIR_W, Ls = Math.min(dQ, STAIR_LEN), vS = dQ - Ls < 0.6 ? qv0 - J.sB * 0.02 : vR - J.sB * Ls;
-        const stairOut = inter([box(A, uR - dirU * 0.02, uR + dirU * SLc, vR, vS)], [r]).filter(q => area(q) > 0.9 * SLc * Math.abs(vR - vS) && Math.abs((dirU > 0 ? A.u1 : A.u0) - uR) - SLc >= 6.6 && ringOrtho(r));   // qiyshiq (≠ 90°) burchakda — zina chorakda qoladi (ponasimon kvartira, hoʻl xona choʻziladi)   // qanot qoʻli zinadan keyin ≥ 2 modul — oxirgi kvartira zina atrofida «L» boʻlib qolmasin
+        const outAt = (minRest: number) => inter([box(A, uR - dirU * 0.02, uR + dirU * SLc, vR, vS)], [r]).filter(q => area(q) > 0.9 * SLc * Math.abs(vR - vS) && Math.abs((dirU > 0 ? A.u1 : A.u0) - uR) - SLc >= minRest && ringOrtho(r));   // qiyshiq (≠ 90°) burchakda — zina chorakda qoladi (ponasimon kvartira, hoʻl xona choʻziladi)   // qanot qoʻli zinadan keyin ≥ 2 modul — oxirgi kvartira zina atrofida «L» boʻlib qolmasin
+        // 05.12 (sinov 28): qisqa qoʻlli L (ichki burchakdan keyin 8 m) — zina chorakda derazasiz qolardi (325-band). Qoʻlda ikki oraliq
+        // qolmasa — bitta oraliq (3,3 m) qolishi bilan ham zina fasadga chiqadi: zina katagining yorugʻligi meʼyor, kvartira oraliqlari — qulaylik
+        const stairOut = outAt(6.6).length ? outAt(6.6) : outAt(MOD);
         if (stairOut.length && Math.abs(vS - qv0) > 0.05 && dQ - Ls >= 0.6) S.halls.push(box(A, uR - dirU * 0.02, uR + dirU * SLc, vS, qv0 - J.sB * 0.02));
         if (stairOut.length && Math.abs(vR - vS) < STAIR_LEN - 0.3) shortN++;
         if (stairOut.length) {
