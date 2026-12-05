@@ -1,0 +1,16 @@
+import { test, expect } from './fx';
+
+/** 05.12 (egasi): Master rejadan Renderga — saqlangan rakurslar koʻrinib turadi; tanlangani Render studiyasiga asos rasm boʻlib oʻtadi */
+test('Render tabi: rakurs tanlash oynasi, rakurs → Render studiyasi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await page.fill('#rw', '120'); await page.fill('#rh', '100'); await page.click('#rectSite');
+  await page.evaluate(() => { const ed = (window as any).__mr; ed.store.dispatch({ type: 'addView', view: { id: 'v_t1', name: 'Janubdan', frame: 'erkin', ...ed.scene.getCamera() } }); });
+  await page.click('#svcTab-ren');
+  const pick = page.locator('#renPick');
+  await expect(pick).toBeVisible();
+  await expect(pick.locator('[data-ren-view]')).toHaveCount(2);
+  await expect(pick.locator('[data-ren-view="v_t1"]')).toContainText('Janubdan');
+  await pick.locator('[data-ren-view="v_t1"]').click();
+  await page.waitForURL(/render\.html\?p=/, { timeout: 30_000 });
+});

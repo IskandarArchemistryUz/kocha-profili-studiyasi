@@ -8516,5 +8516,9 @@
 "Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha": "From Street Studio: street profile applied — ${n} streets",
 "Studiya": "Studio",
 "Zina-lift tuguni va koridor": "Stair-lift core and corridor",
-"tipik qavat · kvartiralar xonalar soni boʻyicha": "typical floor · apartments by number of rooms"
+"tipik qavat · kvartiralar xonalar soni boʻyicha": "typical floor · apartments by number of rooms",
+"Renderga yuborish": "Send to Render",
+"Renderga qaysi rakurs?": "Which view to render?",
+"Joriy koʻrinish": "Current view",
+"sahnada hozir koʻringani": "what the scene shows now"
 }
