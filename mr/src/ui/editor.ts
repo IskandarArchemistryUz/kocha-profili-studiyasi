@@ -2308,7 +2308,7 @@ export class Editor {
       const m = new Map<T, number>(); list.forEach(b => { const v = f(b); m.set(v, (m.get(v) ?? 0) + 1); });
       const top = [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; return { v: m.size === 1 ? top : null, top };
     };
-    const mat = pick(b => b.mat ?? 'suvoq'), win = pick(b => b.win ?? 'klassik')   /* 05.12 (sinov 31): sukut — sahnadagi kabi klassik derazalar (panel «koʻrsatilmaydi» derdi) */, bal = pick(b => b.bal ?? 'yoq'), shape = pick(b => roofShape(b.roof)), cover = pick(b => roofCover(b.roof)), par = pick(b => b.parapet ?? 0), shd = pick(b => b.shade ?? 'yoq'), wpat = pick(b => b.winPat ?? 'qator'), bpat = pick(b => b.balPat ?? 'har2');
+    const mat = pick(b => b.mat ?? 'suvoq'), win = pick(b => (b.win ?? 'klassik') as Win | 'yoq')   /* 05.12 (sinov 31): sukut — sahnadagi kabi klassik derazalar (panel «koʻrsatilmaydi» derdi) */, bal = pick(b => b.bal ?? 'yoq'), shape = pick(b => roofShape(b.roof)), cover = pick(b => roofCover(b.roof)), par = pick(b => b.parapet ?? 0), shd = pick(b => b.shade ?? 'yoq'), wpat = pick(b => b.winPat ?? 'qator'), bpat = pick(b => b.balPat ?? 'har2');
     const any = list.length > 0;
     // jonli fasad koʻrinishi
     body.append(h('div', { class: 'fpv', id: 'facPreview', role: 'img', 'aria-label': tr('Fasad koʻrinishi'), html: facadePreview({ mat: (mat.top ?? 'suvoq') as Mat, win: (win.top ?? 'yoq') as Win | 'yoq', bal: (bal.top ?? 'yoq') as Bal, shape: shape.top ?? 'tekis', cover: cover.top ?? 'oddiy', parapet: par.top ?? 0, shade: (shd.top ?? 'yoq') as Shade | 'yoq' }) }));
