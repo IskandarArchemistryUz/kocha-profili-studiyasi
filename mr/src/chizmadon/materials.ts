@@ -9,7 +9,7 @@
 import { T, R0, L0, para, wrap, n2, stf } from './sheet';
 import { type Resolved, geo, world, uzBB, rings, bbHit, rName, dName, sun, hm, f1, autoNote } from './location';
 import type { Material, MRole, Rect } from './autolayout';
-import type { ChMatSet, ChInbox, ChEl, ChPage } from './model';
+import { snapK, type ChMatSet, type ChInbox, type ChEl, type ChPage } from './model';
 import { elSvg } from './render';
 
 const D2R = Math.PI / 180;
@@ -198,7 +198,7 @@ export function fitMap(id: string, src0: { svg?: string; src?: string; vb?: [num
   if (src.svg) {
     const vb = src.vb ?? [0, 0, src.w, src.h], k0 = (src.contain ? Math.min : Math.max)(r.w / vb[2], r.h / vb[3]), bw = r.w / k0, bh = r.h / k0;
     // asosiy koʻrinish (markazda) → kattalashtirish va siljitish
-    const z = zoomed ? view!.z : 1, cx = vb[0] + vb[2] / 2 + (zoomed ? view!.cx * bw : 0), cy = vb[1] + vb[3] / 2 + (zoomed ? view!.cy * bh : 0), vw = bw / z, vh = bh / z, k = k0 * z;
+    const z = zoomed ? view!.z : 1, cx = vb[0] + vb[2] / 2 + (zoomed ? view!.cx * bw : 0), cy = vb[1] + vb[3] / 2 + (zoomed ? view!.cy * bh : 0), k = zoomed ? k0 * z : snapK(src.scale, k0), vw = r.w / k, vh = r.h / k;   // 05.12: qoʻlda kadrlansa — aynan foydalanuvchi masshtabi
     e.svg = src.svg; e.vb = [cx - vw / 2, cy - vh / 2, vw, vh];
     if (src.scale) { e.scale = Math.round(src.scale / k); e.natW = r.w; }
     if (Number.isFinite(src.north)) e.north = src.north;
