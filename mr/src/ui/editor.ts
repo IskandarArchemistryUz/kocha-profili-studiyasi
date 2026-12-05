@@ -16,7 +16,7 @@ import { staleGen, spacingIssues } from '../core/spacing';
 import type { Obstacle3 } from '../core/genfix';
 import { reconcileKeep, type KeepCand } from '../core/keep';
 import { Scene3D, STYLES, FRAMES, LENSES, type ViewMode, type SceneStyle } from '../scene/scene';
-import { autosave, exportJSON, cachePut, putProject, type AutoSaver } from '../storage/db';
+import { autosave, exportJSON, cachePut, cacheGet, putProject, type AutoSaver } from '../storage/db';
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
@@ -238,6 +238,15 @@ export const isDefaultName = (n: string): boolean => { const t = n.trim(); retur
 
 /** 20.11: Chizmadon hisobni kutayotgan muharrirlar (takroriy chaqiruv qayta kutmasin) */
 const incomingWait = new WeakSet<object>();
+/** 05.12: saqlangan insolyatsiya natijasi (IndexedDB, loyiha boʻyicha) */
+type InsolSaved = { sig: string; date: string; cell: number; pts: number[]; hours: number[]; stats: { mean: number; ge2: number; ge3: number; bins: number[]; n: number; date: string }; rule: Result | null };
+/** uchastka va binolar izi — insolyatsiya natijasi shu loyiha holatiga tegishlimi (FNV-1a) */
+function insolSig(d: Project): string {
+  const t = JSON.stringify([d.site?.rings ?? null, d.buildings.map(b => [b.footprint, b.floors, b.z0 ?? 0, b.tiers ?? null]), d.removed ?? []]);
+  let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193); }
+  return (x >>> 0).toString(36) + ':' + t.length;
+}
+
 export class Editor {
   readonly store: Store;
   private scene!: Scene3D;
@@ -307,6 +316,7 @@ export class Editor {
     { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); }); }; }
     this.renderAll(); this.recompute();
     void this.ensureContext();   // yuklanmagan boʻlsa — fon xaritasi
+    void this.restoreInsol();   // 05.12 (qayta sinov N8): oxirgi insolyatsiya natijasi — sahifa yangilansa yoʻqolmaydi
     // 18-band: boshqa xizmatdan «← Master reja» bilan qaytildi — oʻsha qadam va kamera
     const back = consumeMrBack(doc.id);
     if (back) {
@@ -1205,6 +1215,7 @@ export class Editor {
       this.ctx = { busy: false, msg: '', frac: 1, err: '' };
       if (this.store.doc.origin === doc.origin) this.showContext(b);
       this.gpFollow();
+      this.autoGrade();
     } catch (e) {
       const m = (e as Error).message;
       if (m === 'eskirdi') return;
@@ -1587,6 +1598,19 @@ export class Editor {
       if (this.step.id === 'muhandis') { this.showGrade(!!this.grd.res); this.renderPanel(); }
     }, 30);
   }
+  /** 05.12 (qayta sinov N8): vertikal reja bepul va deterministik — yoʻq yoki eskirgan boʻlsa shu yerda qayta hisoblanadi.
+   *  Varaqlar, albom, Excel va smeta varagʻi doim joriy loyihaga mos natija bilan chiqadi (jim «hisoblanmagan» yoki eski hajm emas). */
+  private freshGrade(): boolean {
+    const doc = this.store.doc; if (!doc.site) return false;
+    if (this.grd.res && this.grd.doc === doc) return true;
+    const t = this.gradeTerrain(); if (!t) return false;
+    try { this.grd.res = gradeProject(doc, t); this.grd.doc = doc; this.grd.err = ''; return true; } catch (e) { this.grd.err = (e as Error).message; return false; }
+  }
+  /** Atrof (relyef) yuklangach — loyiha ochilganda vertikal reja bir marta oʻzi hisoblanadi (oldin sahifa yangilansa yoʻqolardi) */
+  private autoGrade(): void {
+    if (this.grd.res || !this.store.doc.site || !this.gradeTerrain()) return;
+    setTimeout(() => { if (this.grd.res || this.grd.busy) return; if (this.freshGrade()) { this.renderPanel(); this.renderKpi(); } }, 400);
+  }
   /** 02.12: vertikal reja → meʼyoriy reyestr (core/graderules). Hisob bu yerda bajarilmaydi (relyef va ~1 s) — 10-qadam yoki varaq natijasi */
   private gradeRuleRows(): Result[] {
     const doc = this.store.doc;
@@ -1603,10 +1627,8 @@ export class Editor {
   private gradeSheet(): SheetCtx['grade'] {
     const doc = this.store.doc;
     if (!doc.site) return { err: 'Vertikal reja: avval uchastka chegarasini chizing (1-qadam)' };
-    if (!this.grd.res) {
-      const t = this.gradeTerrain(); if (!t) return { err: 'Relyef yuklanmagan — 1-qadamda atrofni yuklang (relyef qatlami bilan)' };
-      try { this.grd.res = gradeProject(doc, t); this.grd.doc = doc; } catch { this.grd.res = null; }
-    }
+    if (!this.gradeTerrain() && !this.grd.res) return { err: 'Relyef yuklanmagan — 1-qadamda atrofni yuklang (relyef qatlami bilan)' };
+    this.freshGrade();
     return this.grd.res ? sheetGrade(this.grd.res, this.grd.doc !== doc) : null;
   }
   private muhandisPanel(body: HTMLElement): void {
@@ -1665,9 +1687,10 @@ export class Editor {
    *  foydalanuvchi narxi, kurs, hudud koeffitsiyenti, svay va ustamalar `settings.cost` da saqlanadi. Narx kitobi — Oʻzbekiston bozori uchun */
   private costOpen = false;
   /** 04.12: «Yiriklashtirilgan smeta» varagʻi uchun — paneldagi bilan bitta hisob (vertikal reja hisoblangan boʻlsa — yer ishlari bilan) */
-  private costSheetIn(): CostSheetIn {
+  private costSheetIn(fresh = true): CostSheetIn {
     const doc = this.store.doc;
     if (this.normSet() !== 'UZ') return { err: 'Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.' };
+    if (fresh) this.freshGrade();   // 05.12: varaq, albom va Excel smetasi — joriy vertikal reja bilan (panel — oxirgi hisob, «eskirgan» belgisi bilan)
     const e = projectEstimate(doc, derive(doc), doc.settings.cost ?? {}, this.costIn());
     return e.lines.length ? e : { err: 'Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.' };
   }
@@ -1711,14 +1734,14 @@ export class Editor {
     F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete };
     return F;
   }
-  private swotIn(): SwotSheetIn {
-    const e = this.costSheetIn(); if (!e || 'err' in e) return e;
+  private swotIn(fresh = true): SwotSheetIn {
+    const e = this.costSheetIn(fresh); if (!e || 'err' in e) return e;
     const F = this.swotFacts(); return F ? swot(F, this.store.doc.settings.cost?.swot ?? {}) : null;
   }
   /** 04.12: SWOT — Lab taklifi; bandni yashirish va oʻz bandini qoʻshish (`settings.cost.swot`) */
   private swotOpen = false;
   private swotBlock(mut: (fn: (c: CostSet) => void) => void): HTMLElement | string {
-    const W = this.swotIn(); if (!W || 'err' in W) return '';
+    const W = this.swotIn(false); if (!W || 'err' in W) return '';
     const set: SwotSet = this.store.doc.settings.cost?.swot ?? {};
     const upd = (fn: (x: SwotSet) => void) => mut(c => { const x: SwotSet = JSON.parse(JSON.stringify(c.swot ?? {})); fn(x); if (x.off && !x.off.length) delete x.off; if (x.add && !x.add.length) delete x.add; if (Object.keys(x).length) c.swot = x; else delete c.swot; });
     const list = h('details', { class: 'how', id: 'swotList' }, h('summary', {}, svgIcon(IC.info), tr('Bandlar: yashirish va qoʻshish')), h('div', { class: 'col', style: 'gap:8px' },
@@ -1757,6 +1780,10 @@ export class Editor {
     const cs: CostSet = doc.settings.cost ?? {}, today = new Date().toISOString().slice(0, 10);
     const e = projectEstimate(doc, derive(doc), cs, this.costIn());
     if (!e.lines.length) { body.append(h('p', { class: 't-small', id: 'costEmpty' }, tr('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.'))); return; }
+    // 05.12 (qayta sinov N8): yer ishlari smetaga jim tushib qolmasin — yoʻq yoki eskirgan boʻlsa aytiladi
+    { const G = this.grd, t = !G.res ? (this.gradeTerrain() ? 'Yer ishlari hali hisoblanmagan — yuqorida «Hisoblash».' : 'Yer ishlari smetada yoʻq: relyef yuklanmagan (1-qadam).')
+        : G.doc !== doc ? 'Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan, «Hisoblash» ni bosing (varaq va albomda oʻzi yangilanadi).' : '';
+      if (t) body.append(h('div', { class: 'note warn', id: 'costGradeNote' }, tr(t))); }
     const mut = (f: (c: CostSet) => void) => {
       const c: CostSet = JSON.parse(JSON.stringify(this.store.doc.settings.cost ?? {})); f(c);
       if (c.prices && !Object.keys(c.prices).length) delete c.prices; if (c.pct && !Object.keys(c.pct).length) delete c.pct;
@@ -2039,7 +2066,20 @@ export class Editor {
     this.insol = { busy: false, stats: { mean: sum / n, ge2: ge2 / n, ge3: ge3 / n, bins: bins.map(v => v / n), n: hours.length, date: this.sunDate } };
     this.scene.setInsolation(pts, hours, cell);
     this.insolGrid = { pts, hours, cell, date: this.sunDate, buildings: doc.buildings };
+    void cachePut<InsolSaved>(`insol:${doc.id}`, { sig: insolSig(doc), date: this.sunDate, cell, pts: Array.from(pts.flat()), hours: Array.from(hours), stats: this.insol.stats!, rule: this.insolRule }).catch(() => undefined);
     this.renderPanel();
+  }
+  /** 05.12 (qayta sinov N8): insolyatsiya pullik hisob (tanga) — natija brauzerda loyiha boʻyicha saqlanadi va qayta ochilganda tiklanadi.
+   *  Uchastka yoki binolar oʻzgargan boʻlsa — «eskirgan» belgisi bilan (varaqda ham), jim emas. */
+  private async restoreInsol(): Promise<void> {
+    const doc = this.store.doc; if (this.insolGrid) return;
+    const v = await cacheGet<InsolSaved>(`insol:${doc.id}`).catch(() => null); if (!v || this.insolGrid || this.store.doc.id !== doc.id) return;
+    const pts: XY[] = []; for (let i = 0; i + 1 < v.pts.length; i += 2) pts.push([v.pts[i], v.pts[i + 1]]);
+    const hours = Float32Array.from(v.hours); if (pts.length !== hours.length) return;
+    const cur = this.store.doc, fresh = v.sig === insolSig(cur);
+    this.insolGrid = { pts, hours, cell: v.cell, date: v.date, buildings: fresh ? cur.buildings : null };
+    this.insol = { busy: false, stats: v.stats }; this.insolRule = fresh ? v.rule : null;
+    if (this.step.id === 'quyosh') { this.scene.setInsolation(pts, hours, v.cell); this.renderPanel(); }
   }
 
   /* ---------- shamol ---------- */
