@@ -143,6 +143,7 @@ import { LiveBase, liveSize } from '../context/basemap';
 import { logoSvg } from './logo';
 import { openKsWindow, scopeTarget } from './kswin';
 import { takeKs } from '../kochasoz/ksapply';
+import { takeSite } from '../core/joysite';
 import { ksToProfile } from '../kochasoz/fromMr';
 import { blockAptSvg } from '../core/blockapt';
 import { project, nextCutLabel } from '../core/streetcut';
@@ -321,6 +322,7 @@ export class Editor {
     { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); }); }; }
     this.renderAll(); this.recompute();
     this.consumeKs();   // 05.12: Koʻchasozda (loyiha ichidan) tahrirlangan koʻcha profillari
+    this.consumeJoySite();   // 05.12 (sinov 11): Joyshunosda chizilgan uchastka
     void this.ensureContext();   // yuklanmagan boʻlsa — fon xaritasi
     void this.restoreInsol();   // 05.12 (qayta sinov N8): oxirgi insolyatsiya natijasi — sahifa yangilansa yoʻqolmaydi
     // 18-band: boshqa xizmatdan «← Master reja» bilan qaytildi — oʻsha qadam va kamera
@@ -5027,6 +5029,13 @@ export class Editor {
       this.store.dispatch({ type: 'applyProfile', profile: { ...ksToProfile(q, base, t.id, t.name) }, streets }); n += streets.length;
     } }));
     if (n) { this.regenAfterStreets(prev); this.renderPanel(); toast(tf('Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha', { n })); }
+  }
+  /** 05.12 (sinov 11): Joyshunosda (loyiha ichidan) «Master rejaga» bosilgan uchastka — shu yerda qoʻllanadi (Ctrl+Z bilan qaytariladi) */
+  private consumeJoySite(): void {
+    const ring = takeSite(this.store.doc.id); if (!ring) return;
+    const had = !!this.store.doc.site?.rings[0]?.length;
+    this.run(() => this.store.dispatch({ type: 'setSite', rings: [ring] }));
+    toast(tr(had ? 'Joyshunosdan: uchastka chegarasi almashtirildi (Ctrl+Z — qaytarish)' : 'Joyshunosdan: uchastka chegarasi qoʻyildi'));
   }
   /** Koʻchasoz oynasi (MR ichida): tahrirlangan kesim loyiha profili boʻlib qaytadi va koʻcha(lar)ga beriladi — bitta qadam */
   private openKsWin(st: Street, p: Profile, k: number): void {

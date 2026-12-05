@@ -46,6 +46,14 @@ export function cardSvg(c: RepCard, x: number, y: number, w: number): { h: numbe
     for (const r of c.norms) {
       cy += 3.6;
       o.push(`<line x1="${n2(x + pad)}" x2="${n2(x + w - pad)}" y1="${n2(cy - 2.8)}" y2="${n2(cy - 2.8)}" stroke="${LINE}" stroke-width="0.15"/>`);
+      // 05.12 (sinov 8): uzun qiymat («OSM maʼlumotida topilmadi — joyida tekshiring») nom ustiga tushardi — sigʻmasa nom ostiga, oʻz qatoriga
+      const room = w - 2 * pad - 15, kw = r.k.length * 2.4 * 0.5, vw = r.v.length * 2.4 * 0.55;
+      if (kw + vw + 2 > room) {
+        o.push(`<text x="${n2(x + pad)}" y="${n2(cy)}" font-size="2.4" fill="${INK}">${esc(r.k)}</text>`);
+        o.push(`<text x="${n2(x + w - pad)}" y="${n2(cy)}" font-size="2.2" text-anchor="end" font-family="${MONO}" fill="${MUTED}">${esc(r.lim)}</text>`);
+        for (const l of wrap(r.v, w - 2 * pad - 2, 2.4)) { cy += 3.2; o.push(`<text x="${n2(x + pad + 2)}" y="${n2(cy)}" font-size="2.4" font-weight="700" fill="${r.warn ? WARN : r.ok ? OK : INK}">${esc(l)}</text>`); }
+        continue;
+      }
       o.push(`<text x="${n2(x + pad)}" y="${n2(cy)}" font-size="2.4" fill="${INK}">${esc(r.k)}</text>`);
       o.push(`<text x="${n2(x + w - pad - 15)}" y="${n2(cy)}" font-size="2.4" font-weight="700" text-anchor="end" font-family="${MONO}" fill="${r.warn ? WARN : r.ok ? OK : INK}">${esc(r.v)}</text>`);   // 01.12: maʼlumot qatori (yuza ulushi, uylar soni) — ogohlantirish rangida emas
       o.push(`<text x="${n2(x + w - pad)}" y="${n2(cy)}" font-size="2.2" text-anchor="end" font-family="${MONO}" fill="${MUTED}">${esc(r.lim)}</text>`);
