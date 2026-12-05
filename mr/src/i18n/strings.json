@@ -8517,6 +8517,10 @@
 "Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha": ["","From Street Studio: street profile applied — ${n} streets","Из Улицестроя: профиль улицы применён — ${n} улиц"],
 "Studiya": ["","Studio","Студия"],
 "Zina-lift tuguni va koridor": ["","Stair-lift core and corridor","Лестнично-лифтовой узел и коридор"],
-"tipik qavat · kvartiralar xonalar soni boʻyicha": ["","typical floor · apartments by number of rooms","типовой этаж · квартиры по числу комнат"]
+"tipik qavat · kvartiralar xonalar soni boʻyicha": ["","typical floor · apartments by number of rooms","типовой этаж · квартиры по числу комнат"],
+"Renderga yuborish": ["","Send to Render","Отправить в рендер"],
+"Renderga qaysi rakurs?": ["","Which view to render?","Какой ракурс отправить в рендер?"],
+"Joriy koʻrinish": ["","Current view","Текущий вид"],
+"sahnada hozir koʻringani": ["","what the scene shows now","то, что сейчас видно в сцене"]
 }
 }

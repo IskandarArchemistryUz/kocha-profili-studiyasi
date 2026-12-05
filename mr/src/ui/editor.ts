@@ -250,6 +250,8 @@ function insolSig(d: Project): string {
   return (x >>> 0).toString(36) + ':' + t.length;
 }
 
+/** Render belgisi (kamera ustida uchqun) */
+const REN_IC = '<path d="M4 9h3l2-3h6l2 3h3v10H4zM12 11a3 3 0 1 0 0 6a3 3 0 1 0 0-6M19 3l.6 1.4L21 5l-1.4.6L19 7l-.6-1.4L17 5l1.4-.6z"/>';
 export class Editor {
   readonly store: Store;
   private scene!: Scene3D;
@@ -672,7 +674,9 @@ export class Editor {
   private svcTabsEl(): HTMLElement {
     const page = (id: 'ks' | 'joy' | 'bg' | 'ren', href: string) => ({ id, go: (from: Element) => { this.closePop(); void this.saver.flush().finally(() => { otishTo(id, svcHref(href, this.store.doc.id), from); }); } });
     const by: Record<SvcTabId, SvcTab> = {
-      ks: page('ks', './kochasoz.html'), joy: page('joy', './joyshunos.html'), bg: page('bg', './bogshunos.html'), ren: page('ren', './render.html'),
+      ks: page('ks', './kochasoz.html'), joy: page('joy', './joyshunos.html'), bg: page('bg', './bogshunos.html'),
+      // 05.12 (egasi): Master rejadan Renderga — saqlangan rakurslar koʻrinib turadi, tanlangani asos rasm boʻlib oʻtadi
+      ren: { id: 'ren', go: from => this.renPick(from) },
       chz: { id: 'chz', go: from => { this.closePop(); otishRun('chz', () => this.openCh(), from); } },
     };
     return svcTabs(SVC_TAB_ORDER.map(k => by[k]));
@@ -934,9 +938,36 @@ export class Editor {
       doc.views.length ? h('div', { class: 'group views' }, ...doc.views.map(v => h('div', { class: 'li' },
         h('button', { class: 'vgo', 'data-view-id': v.id, onclick: () => { sc.setCamera(v); this.frameId = v.frame; this.syncFrame(); this.el.seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v.mode))); this.refreshPop(); } },
           svgIcon(CAM), h('span', { class: 'k' }, v.name, h('span', { class: 'sub' }, `${vname(v.mode)}${v.mode === 'persp' ? ` · ${v.lens} mm${v.twoPoint ? ` · ${tr('2 nuqta')}` : ''}` : ''} · ${tr(FRAMES.find(f => f.id === v.frame)?.name ?? 'Erkin')}`))),
+        h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'data-view-ren': v.id, title: tr('Renderga yuborish'), 'aria-label': `${v.name} — ${tr('Renderga yuborish')}`, onclick: () => { this.closePop(); void this.viewToRender(v); } }, svgIcon(REN_IC)),
         h('button', { class: 'btn icon-btn btn-sm btn-ghost', title: tr('Oʻchirish'), 'aria-label': `${v.name} — ${tr('oʻchirish')}`, onclick: () => { this.run(() => this.store.dispatch({ type: 'removeView', id: v.id })); this.refreshPop(); } }, svgIcon(IC.trash))))) : h('span', { class: 't-small' }, tr('Hali yoʻq. Kamerani joylang va saqlang — loyiha bilan birga saqlanadi.')),
       h('div', { class: 'row', style: 'gap:6px' }, name, h('button', { class: 'btn btn-primary', id: 'vSave', onclick: save }, tr('Saqlash'))),
       h('button', { class: 'btn btn-block', id: 'shotFrame', onclick: () => download(`${safe(doc.name)}_kadr.png`, sc.snapshot(FRAMES.find(f => f.id === this.frameId)?.r ?? 0)) }, ...icl('<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01"/>', tr('Kadrdagi rasm (PNG)'))));
+  }
+  /** 05.12 (egasi): saqlangan rakurs (yoki joriy koʻrinish) → Render studiyasi asos rasmi. Kadr nisbati rakursnikidan */
+  private async viewToRender(v?: Project['views'][number]): Promise<void> {
+    const sc = this.scene, doc = this.store.doc;
+    if (v) { sc.setCamera(v); this.frameId = v.frame; this.syncFrame(); this.el.seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v.mode))); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+    try {
+      const img = sc.snapshot(FRAMES.find(f => f.id === this.frameId)?.r ?? 0), { sendToRender } = await import('../render/inbox');
+      await this.saver.flush().catch(() => undefined);
+      await sendToRender({ name: v ? `${doc.name} · ${v.name}` : doc.name, from: 'mr', subj: 'reja', img }, svcHref('./render.html', doc.id));
+    } catch (e) { toast(`Render: ${(e as Error).message}`); }
+  }
+  /** Yuqoridagi «Render» tabi: rakurslar roʻyxati (har biri — kadr nomi va turi) va «Joriy koʻrinish»; rakurs yoʻq boʻlsa — darhol joriy */
+  private renPick(from: Element): void {
+    const doc = this.store.doc; this.closePop();
+    if (!doc.views.length) { void this.viewToRender(); return; }
+    const vname = (m: string) => tr(m === 'persp' ? 'Persp' : m === 'axo' ? 'Akso' : 'Reja');
+    const p = h('div', { class: 'pop', 'data-for': 'renPick', role: 'dialog', 'aria-label': tr('Renderga qaysi rakurs?') },
+      h('div', { class: 'popbody', id: 'renPick' },
+        h('div', { class: 'glabel' }, h('span', {}, tr('Renderga qaysi rakurs?'))),
+        h('div', { class: 'group views' }, ...doc.views.map(v => h('button', { class: 'mi', 'data-ren-view': v.id, onclick: () => { this.closePop(); void this.viewToRender(v); } },
+          h('b', {}, v.name), h('span', {}, `${vname(v.mode)}${v.mode === 'persp' ? ` · ${v.lens} mm` : ''} · ${tr(FRAMES.find(f => f.id === v.frame)?.name ?? 'Erkin')}`))),
+          h('button', { class: 'mi', 'data-ren-view': '', onclick: () => { this.closePop(); void this.viewToRender(); } }, h('b', {}, tr('Joriy koʻrinish')), h('span', {}, tr('sahnada hozir koʻringani'))))));
+    p.addEventListener('click', ev => ev.stopPropagation());
+    const r = from.getBoundingClientRect(); p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`;
+    document.body.append(p); this.pop = p;
+    const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); }; setTimeout(() => document.addEventListener('click', off), 0);
   }
   /** kadr chegarasi sahna ustida (tashqarisi xiralashgan) */
   private syncFrame(): void {
