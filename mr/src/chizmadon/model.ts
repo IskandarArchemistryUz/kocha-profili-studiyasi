@@ -251,6 +251,15 @@ export function fitTo(e: ChEl, from: [number, number, number, number], to: [numb
   if (e.t === 'icon' && e.w) { /* belgi — kvadrat */ const s = Math.max(n.w!, n.h!); n.w = s; n.h = s; }
   return n;
 }
+/** 05.12 (qayta sinov N10): standart masshtablar — katakka sigʻdirilgan xarita «1:6 857» emas, eng yaqin kichikroq standartga (1:10 000)
+ *  tushiriladi: oyna oʻlchami oʻzgarmaydi, atrofdan biroz koʻproq koʻrinadi */
+export const STD_SCALES = [50, 75, 100, 200, 250, 400, 500, 800, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000, 2000000, 2500000, 5000000];
+/** k — mm / koʻrinish birligi; scale0 — asl 1:N (k = 1 da). Natija masshtabi standart boʻladigan k (≤ k) */
+export function snapK(scale0: number | undefined, k: number): number {
+  if (!scale0 || !(k > 0)) return k;
+  const N = scale0 / k, S = STD_SCALES.find(s => s >= N * 0.999);
+  return S ? scale0 / S : k;
+}
 /** Xarita oynasi joriy masshtabi: asl 1:N × (asl kenglik / joriy kenglik) */
 /** Xarita oynasidagi shimol burchagi: maʼlum boʻlsa — oʻzi; masshtabli vektor xarita (Master rejadan) — tepaga */
 export const mapNorth = (e: ChEl): number | null => (e.t !== 'map' ? null : Number.isFinite(e.north) ? e.north! : e.svg && e.scale ? 0 : null);

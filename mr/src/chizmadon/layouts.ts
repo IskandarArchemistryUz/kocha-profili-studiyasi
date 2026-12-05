@@ -6,7 +6,7 @@
  * Har katak varaqqa `preset: "slot:<rol>"` belgisi bilan tushadi — keyin maʼlumot elementi rol boʻyicha shu katakka qoʻyiladi.
  * Koʻrish: «Chizmadon shablonlari» artifakti. Qoidalar: claude/chizmadon-shablonlar.md.
  */
-import { type ChEl, type ChPage, type ChPaper, blankPage, cid } from "./model";
+import { type ChEl, type ChPage, type ChPaper, blankPage, cid, snapK } from "./model";
 /** Namuna varaqni toʻldirish uchun loyiha maʼlumoti */
 export interface TplCtx {
   title: string; place: string; date: string; author: string;
@@ -65,7 +65,7 @@ export function buildLayoutPage(famId: string, pageId: string, fmt: string, c: T
       case "render": case "photo": case "figure": add({ t: "image", layer: L0, ...r, name: label, preset, style: {} }); break;
       case "map": case "map_small": case "locator": {
         const e: ChEl = { id: cid(), t: "map", layer: L0, ...r, name: label, preset, style: { width: 0.25 } };
-        if (c.map) { const k = Math.max(r.w / c.map.vb[2], r.h / c.map.vb[3]), vw = r.w / k, vh = r.h / k, [vx, vy, VW, VH] = c.map.vb; e.svg = c.map.svg; e.vb = [vx + (VW - vw) / 2, vy + (VH - vh) / 2, vw, vh]; if (c.map.scale) { e.scale = Math.round(c.map.scale / k); e.natW = r.w; } }
+        if (c.map) { const k = snapK(c.map.scale, Math.max(r.w / c.map.vb[2], r.h / c.map.vb[3])), vw = r.w / k, vh = r.h / k, [vx, vy, VW, VH] = c.map.vb; e.svg = c.map.svg; e.vb = [vx + (VW - vw) / 2, vy + (VH - vh) / 2, vw, vh]; if (c.map.scale) { e.scale = Math.round(c.map.scale / k); e.natW = r.w; } }
         p.els.push(e); break; }
       case "legend": add({ t: "legend", layer: L2, ...r, text: "Shartli belgilar", preset, style: { size: 2.5 * u * PT } }); break;
       case "table": case "checklist": case "kpi": {
