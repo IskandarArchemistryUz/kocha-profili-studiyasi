@@ -26,10 +26,10 @@ import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core
 import { feasibility, type Feas, type FeasSet } from '../core/feas';
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { sensitivity, type Sens } from '../core/sensitivity';
-import { sensXlsxRows, type SensSheetIn } from '../core/senssheet';
+import { sensXlsxRows, sensSheet, type SensSheetIn } from '../core/senssheet';
 import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/swot';
-import { swotXlsxRows, swotText, type SwotSheetIn } from '../core/swotsheet';
-import { feasXlsxRows, type FeasSheetIn } from '../core/feassheet';
+import { swotXlsxRows, swotSheet, swotText, type SwotSheetIn } from '../core/swotsheet';
+import { feasXlsxRows, feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
@@ -5737,7 +5737,7 @@ export class Editor {
       norms: () => normLine(this.store.doc, tr),
       normt: () => this.allRules().filter(r => r.status !== 'na').map(r => [tr(r.title), `${r.source.doc}, ${r.source.clause}`, r.limit != null && r.limit !== '' ? String(r.limit) : '—', r.value != null ? `${fmt(r.value, Math.abs(r.value) < 10 ? 2 : 0)}${r.unit ? ' ' + r.unit : ''}` : '—', r.status]),
       // 20.11: albom TIK i toʻliq (avval 14 qator); meʼyoriy tekshiruv — alohida jadval
-      tik: () => this.tep().filter(r => r.v != null && r.v !== '').slice(0, 60).map(r => [r.name, r.unit, typeof r.v === 'number' ? fmt(r.v, Math.abs(r.v) < 10 ? 2 : 0) : String(r.v)]),
+      tik: () => this.tep().filter(r => r.v != null && r.v !== '').slice(0, 60).map(r => [r.name, r.unit, typeof r.v === 'number' ? (r.v === 0 ? '—' : fmt(r.v, Math.abs(r.v) < 10 ? 2 : 0)) : String(r.v)]),   // 04.12 (sinov 10): hisoblanmagan — «—», «0,00» emas
       siteMap: () => {
         const d2 = this.store.doc; if (!d2.site && !d2.buildings.length) return undefined;
         const o: SheetOpts = { ...SHEET_DEFAULT, kind: 'zona', gstyle: this.chGs, show: { ...SHEET_DEFAULT.show, title: false, legend: false, plotTable: false, stamp: false, situation: false, frame: false, scaleBar: false, north: false } };
@@ -5799,8 +5799,13 @@ export class Editor {
         const c = ageChartSvg(D.population, r, r.name.replace(/\s+/g, ' ').trim(), DEMO.year, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h };
       }, table: { id: 'p:ehtiyoj', name: 'Ijtimoiy ehtiyoj', title: tr('Ijtimoiy ehtiyoj'), rows: () => { const D = this.last?.d; return D && D.population > 0 ? needTable(needs(D, demoRow(this.store.doc.settings.district)), tr) : null; } } },
       // 04.12: yiriklashtirilgan smeta — xarajat tuzilmasi (diagramma) va smeta jadvali; hisob «Narx» boʻlimi va varaq bilan bitta
-      { id: 'p:chart:smeta', name: 'Xarajat tuzilmasi', on: true, role: 'chart', get: () => { const e = this.costSheetIn(); if (!e || 'err' in e) return null; const c = costChartSvg(e, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h }; },
+      { id: 'p:chart:smeta', name: 'Xarajat tuzilmasi', on: true, album: true, role: 'chart', get: () => { const e = this.costSheetIn(); if (!e || 'err' in e) return null; const c = costChartSvg(e, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h }; },
         table: { id: 'p:smeta', name: 'Yiriklashtirilgan smeta', title: tr('Yiriklashtirilgan smeta'), rows: () => { const e = this.costSheetIn(); return e && !('err' in e) ? costTable(e, tr) : null; }, free: true } },
+      // 04.12 (sinov 47-band; siyosat: ekonomika albomda boʻlishi shart): moliyaviy natija, sezgirlik va SWOT — varaqlar bilan bir xil, tayyor sahifa sifatida
+      ...([['p:page:moliya', 'Moliyaviy natija', () => { const f = this.feasIn(); return f && !('err' in f) ? feasSheet(f, tr) : null; }],
+        ['p:page:sezgirlik', 'Sezgirlik tahlili', () => { const f = this.sensIn(); return f && !('err' in f) ? sensSheet(f, tr) : null; }],
+        ['p:page:swot', 'SWOT tahlili', () => { const f = this.swotIn(); return f && !('err' in f) ? swotSheet(f, tr) : null; }]] as const).map(([id, name, mk]): PlanSrc => ({ id, name, on: true, album: true, role: 'page',
+        get: () => { const S = mk(); if (!S) return null; const W = 390, H = 250; return { svg: `<g font-family="Archivo, Arial, sans-serif">${S.body(0, 0, W, H)}</g>`, vb: [0, 0, W, H], w: W, h: H, contain: true }; } })),
       // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
       ...(['vertikal', 'kartogramma'] as const).map((kd): PlanSrc => ({ id: `p:plan:${kd}`, name: kd === 'vertikal' ? 'Relyefni tashkil etish rejasi' : 'Yer massalari kartogrammasi', on: true, get: () => {
         const c = this.sheetCtxFor(kd); if (!c?.grade || 'err' in c.grade) return null;

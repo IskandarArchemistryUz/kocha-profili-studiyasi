@@ -157,8 +157,10 @@ function withSet(d: Def, s: ChMatSet | undefined, render: Material['render'], de
   const own = s?.src, R2: Material['render'] = own ? (r) => fitMap(`u${d.id.replace(/[^\w-]/g, '_')}`, { src: own, w: r.w, h: r.h }, r, d.name, s?.view) : render;
   return { ...d, visible: s?.visible ?? defVisible, accent: s?.accent ?? null, scale: s?.scale ?? 1, title: s?.title ?? d.title, text: s?.text ?? null, view: s?.view ?? null, ms: s?.ms ?? null, render: R2, ...(own ? { own: true } : {}) } as Material;
 }
+/** 04.12 (sinov 9-band): namuna maʼlumot (ERA5 ulanmagan harorat) albomga sukut boʻyicha kirmaydi — foydalanuvchi oʻzi yoqadi */
+const SAMPLE_OFF = new Set(['temp']);
 export function siteMaterials(R: () => Resolved, sets: Record<string, ChMatSet>): Material[] {
-  return SITE_DEFS.map(d => { const m: Material = withSet(d, sets[d.id], (r, ctx, bare) => drawEl(m, r, ctx, R(), bare)); return m; });
+  return SITE_DEFS.map(d => { const m: Material = withSet(d, sets[d.id], (r, ctx, bare) => drawEl(m, r, ctx, R(), bare), !SAMPLE_OFF.has(d.id)); return m; });
 }
 
 /** Master reja loyihasidan: bosh reja, TIK jadvali, sahna rasmi va «Chizmadonga» yuborilganlar */
@@ -167,6 +169,7 @@ export interface PlanMap { svg: string; vb: [number, number, number, number]; w:
   /** katak tepasida sarlavha (material nomi) va shu kichik sarlavha — qavat rejalari */ sub?: string }
 /** 19-band: Master reja rejalari — bosh reja, zonalashtirish (land use), funksional, qavatlilik, kvartirografiya…; get — dangasa (faqat koʻrinsa hisoblanadi) */
 export interface PlanSrc { id: string; name: string; on: boolean;
+  /** 04.12 (sinov 47): har albomda sukut boʻyicha yoqiladi (ekonomika: smeta, moliya, sezgirlik, SWOT) */ album?: boolean;
   /** 18.11: material roli — sukut «plan»; aksonometriya «axon», kesim/profil «section» */ role?: MRole;
   /** fit — katak oʻlchami (mm): berilsa, reja shu oʻlchamga mos masshtabda chiziladi (qavat rejalari) */
   get: (fit?: { w: number; h: number; scale?: number }) => PlanMap | null | undefined;
@@ -303,7 +306,7 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
       }
       const lay = planWithLegend(M.legend, r, ctx.u);
       return fitMap(p.id.replace(/[^\w-]/g, '_'), M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
-    }, p.on && (seq || !p.role || p.role === 'plan') && (!seq || probe()));
+    }, p.on && (seq || !p.role || p.role === 'plan' || p.album === true) && (!seq || probe()));   // 04.12 (sinov 47): album — ekonomika har albomda
     if (p.nav) {
       const nv = p.nav;
       const m = add({ id: nv.id, role: 'locator', kind: 'aptnav', name: nv.name, title: nv.title } as Def, (r) => { try { return nv.draw(r); } catch { return ''; } }, p.on);
