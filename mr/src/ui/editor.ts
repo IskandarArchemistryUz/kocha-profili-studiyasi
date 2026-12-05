@@ -3112,9 +3112,11 @@ export class Editor {
       toast(tf('${n} ta binoning 1-qavatiga MTM — ≈ ${m} oʻrin', { n: pick.length, m: got }) + (got < need ? ' · ' + tf('yana ${k} oʻrin yetishmaydi — MTM parseli kerak', { k: need - got }) : ''));
     } else {
       void useHeavy('gen').then(ok => {
-        if (!ok) return; const plan = this.plan(); let n = 0;
+        if (!ok) return; const plan = this.plan(); let n = 0; const d0 = derive(this.store.doc);
         this.store.batch(() => { for (let i = 0; i < plan.blocks.length; i++) { const b = plan.blocks[i]; if (useDef(b.use).res <= 0 || isSocial(b.use) || !this.savedGen(i)) continue; try { if (this.generateBlock(i, true, { parking: 'yer_osti', parkNorm: true })) n++; } catch (e) { console.error(e); } } });
-        toast(n ? tf('${n} ta kvartalga yer osti avtoturargoh qoʻshildi (sathlar — meʼyor boʻyicha)', { n }) : tr('Generatsiya qilingan turar joy kvartali yoʻq'));
+        // 04.12 (sinov 27-band): kvartallar qayta quriladi — hovlidagi yer usti turargoh boʻshagani uchun GFA va zichlik oʻzgarishi mumkin; foydalanuvchiga aytiladi
+        const d1 = derive(this.store.doc), dg = Math.round(d1.gfa - d0.gfa);
+        toast(n ? tf('${n} ta kvartalga yer osti avtoturargoh qoʻshildi (sathlar — meʼyor boʻyicha)', { n }) + (Math.abs(dg) > 0.02 * Math.max(1, d0.gfa) ? ' · ' + tf('kvartallar qayta qurildi: GFA ${a} → ${b} m² — zichlikni meʼyorlarda tekshiring', { a: Math.round(d0.gfa).toLocaleString('ru-RU'), b: Math.round(d1.gfa).toLocaleString('ru-RU') }) : '') : tr('Generatsiya qilingan turar joy kvartali yoʻq'));
       });
     }
     this.renderKpi();

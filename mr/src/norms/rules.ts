@@ -27,7 +27,7 @@ import { nextTier, schoolCapacity, mtmCapacity } from '../core/derive';
 import { MTM, mtmGroups, SCHOOL_M2, schoolPlotPer } from '../core/mtmrule';
 import { limitChecks, type SzzVerdict } from '../core/limitcheck';
 import { prodChecks } from '../core/prodcheck';
-import { isTashkent } from '../core/parking';
+import { isTashkent, builtInSplit } from '../core/parking';
 import { need413, T30, Q3, WIN30, SOC30, capCol, CAP_COL_NAME, pct5, ringDist, rampLen, ML, rampNeed, rampOk, liftNeed, evLoss } from '../core/mlpark';
 import { szzGreen, szzBelt, BELT_GAP } from '../core/szzgen';
 import { isActive, SZZ_DENY, limitZones, QAB100_BASIS } from '../core/limits';
@@ -186,6 +186,16 @@ export interface Rule {
 const SHNQ_2_07_01: Omit<Source, 'clause'> = { doc: 'ShNQ 2.07.01-23', edition: '2023 (joriy tahrir: 01/2-42, 01/2-3, 01/2-14, 01/2-15, 01/2-24)', verified: true };
 export { GREEN_86, GREEN_474 };
 /** 06.11 — Qurilish vazirining 09.12.2025 dagi 01/2-42-son buyrugʻi (AV 17.12.2025, № 380): ShNQ 2.07.01-23 ga 53 band oʻzgartirish */
+/** 04.12 (sinov 26-band): turar joy binolaridagi noturar qavatlar — qaysi 29-jadval qatori bilan hisoblangani */
+const builtInNote = (d: Derived): string => {
+  if (!d.builtIn?.length) return '';
+  const b = builtInSplit(d.builtIn), m2 = Math.round(d.builtIn.reduce((t, a) => t + a, 0));
+  const L = ['', `Turar joy binolarining noturar qavatlari: ${d.builtIn.length} ta bino, ${m2} m² (kirish guruhi va zina-lift tuguni chiqarilgan — ANDOZA).`];
+  if (b.big) L.push(`«Savdo markazlari» qatori (savdo maydoni 200 m² dan katta): ${b.big} ta bino, ${b.savdo} joy.`);
+  if (b.small) L.push(`«Maishiy va kommunal xizmat» qatori: ${b.small} ta bino, ${b.xizmat} joy.`);
+  L.push('Har bino alohida obyekt; savdo maydoni — joy maydonining 0,7 qismi (TAXMIN) — TALQIN.');
+  return L.join('\n');
+};
 const PARK_4242 = '01/2-42 buyrugʻi (09.12.2025): Toshkent shahri va viloyatida 10 kvartiraga 7 joy (avval kvartiraga 1); 29-jadval izohining 1-bandi (500 m gacha uzoqlikdagi avtoturargoh) kuchini yoʻqotgan.';
 const FIRE_6511 = '651¹-band (01/2-42): Ф1–Ф4, I–II darajali binolarda qarama-qarshi devor (yoki maxsus mustaqil devor) I-turdagi yongʻinga qarshi va oyna-eshiksiz boʻlsa — masofa normalanmaydi; modelda bunday devor belgilanmagan.';
 /** 06.11 (c61): 0103-25-son SanQvaN (SEO qoʻmitasi 15.08.2025 dagi 24-son qarori, AV 29.09.2025, № 373) — SanPiN 0350-17 oʻrniga (2-ilova, 3-band) */
@@ -357,7 +367,7 @@ export const RULES: Rule[] = [
       return { status: d.parkingProv >= d.parkingReq ? 'pass' : 'fail', value: d.parkingProv, unit: 'joy', limit: `≥ ${d.parkingReq}`,
         ...(lack > 0 ? { fix: { id: 'parking' as const, label: 'Yer osti avtoturargoh qoʻshish', hint: `Yetishmaydi ${lack} joy (≈ ${Math.round(lack * 30 / 1000) / 10} ming m² — 30 m²/joy). Turar joy kvartallari hovlisi ostiga yer osti avtoturargoh qoʻshiladi, sathlar soni meʼyor boʻyicha (1–4) — kvartallar qayta generatsiya qilinadi. Boshqa yoʻllar: stilobat ichida yoki alohida koʻp qavatli avtoturargoh (parsel «Avtoturargoh»).` } } : {}),
         // tarjima kaliti: ichma-ich shablonsiz (i18n ${…} namunasi bilan mos kelsin)
-        note: `Talab: ${parts} (${reg}). Taʼminot: «Avtoturargoh» parsellari (ochiq, 25 m²/joy, 413-band) + generator parkovkalari (yer osti/stilobat — 30 m²/joy brutto, taxmin). ${aptSrc(d, doc)}` + (mlSum(doc) ? `\nKoʻp qavatli avtoturargohlar: ${mlSum(doc)} joy — qavat rejalaridan (pandus, yoʻlak va zina-lift tugunlari chiqarilgan).` : '')
+        note: `Talab: ${parts} (${reg}). Taʼminot: «Avtoturargoh» parsellari (ochiq, 25 m²/joy, 413-band) + generator parkovkalari (yer osti/stilobat — 30 m²/joy brutto, taxmin). ${aptSrc(d, doc)}` + builtInNote(d) + (mlSum(doc) ? `\nKoʻp qavatli avtoturargohlar: ${mlSum(doc)} joy — qavat rejalaridan (pandus, yoʻlak va zina-lift tugunlari chiqarilgan).` : '')
           + '\n' + PARK_4242 };
     },
   },

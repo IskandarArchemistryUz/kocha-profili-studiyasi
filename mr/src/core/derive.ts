@@ -3,7 +3,7 @@
  * Aholi soni FAQAT shu yerda, bitta formula bilan hisoblanadi; maktab, MTM, yashillik va boshqa
  * ehtiyojlar keyingi bosqichlarda aynan shu sondan olinadi (KZ hujjatlaridagi «5 xil aholi» xatosi shu bilan yopiladi).
  */
-import { parkingNeed, isTashkent } from './parking';
+import { parkingNeed, isTashkent, BUILTIN_CORE, SALES_SHARE } from './parking';
 import { hasAntresol, ANTRESOL_SHARE } from './levels';
 import type { Project } from './doc';
 import { frame, polyArea, ringLocal, area, longFacadeAzimuths, obb2, type XY } from './geo';
@@ -85,7 +85,7 @@ export interface Derived {
   /** maktab va MTM parsellari maydoni, m² — meʼyor izohida keyingi pogʻona uchun */
   socialPlots: { use: 'maktab' | 'mtm'; area: number }[];
   /** avtoturargoh: talab (416-band, 29-jadval) va taʼminot (413-band, ochiq — 25 m²/joy) */
-  parkingReq: number; parkingProv: number; parkingParts: Record<string, number>;
+  parkingReq: number; parkingProv: number; parkingParts: Record<string, number>; builtIn: number[];
   /** turar joy seksiyalari va ulardan uzun fasadi gʻarbga (200–290°) qaraganlari — SanQvaN 0102-25, 15-band */
   resSections: number; westFacing: number; /** gʻarbga qaragan seksiyalar (sahnada koʻrsatish) */ westIds?: string[];
   /** ish oʻrinlari (taxmin, core/jobs.ts) va aholiga nisbati */
@@ -126,7 +126,7 @@ export const builtInMtm = (footprintM2: number): number => Math.floor(footprintM
 export function derive(doc: Project): Derived {
   const fr = frame(doc.origin);
   const siteM2 = doc.site ? polyArea(doc.site.rings.map(r => ringLocal(fr, r))) : 0;
-  let footprint = 0, gfa = 0, resGfa = 0, greenRoof = 0, solarRoof = 0; const gfaByUse: Record<string, number> = {}, tradeAreas: number[] = [];
+  let footprint = 0, gfa = 0, resGfa = 0, greenRoof = 0, solarRoof = 0; const gfaByUse: Record<string, number> = {}, tradeAreas: number[] = [], builtIn: number[] = [];
   for (const b of doc.buildings) {
     const r = ringLocal(fr, b.footprint), a = area(r);
     // stilobat ustidagi seksiyalar dogʻi stilobatniki ichida — ikki marta sanalmaydi. 04.11: arka (bino ostidan oʻtish) dogʻga kiradi —
@@ -145,7 +145,9 @@ export function derive(doc: Project): Derived {
     gfa += ant;
     gfaByUse[b.use] = (gfaByUse[b.use] ?? 0) + nonResGfa + ant;
     // 29-jadval: «savdo maydoni 200 m² dan ziyod savdo markazlari» — har bino alohida (savdo maydoni ≈ 0,7·GFA, TAXMIN)
-    if (b.use === 'savdo' || b.use === 'aralash' || b.use === 'turar') { const t = (nonResGfa + ant) * 0.7; if (t > 0) tradeAreas.push(t); }
+    // turar joy binosining noturar qavatlari — oʻrnatilgan joylar (core/parking: builtInSplit, 04.12); savdo/aralash binosi — savdo markazi
+    if (b.use === 'turar' && !b.mtm) { const t = (nonResGfa + ant) * (1 - BUILTIN_CORE); if (t > 0) builtIn.push(t); }
+    else if (b.use === 'savdo' || b.use === 'aralash') { const t = (nonResGfa + ant) * SALES_SHARE; if (t > 0) tradeAreas.push(t); }
   }
   const s = doc.settings;
   /* Taʼminot (m²/kishi) kvartiralar umumiy maydoniga nisbatan: kvartiralar maydoni = turar joy GFA × netto ulushi */
@@ -219,7 +221,7 @@ export function derive(doc: Project): Derived {
   // 29-jadval (core/parking): koʻp qavatli turar joy — Toshkent shahri/viloyatida 10 kvartiraga 7 (01/2-42 tahriri), boshqa viloyatlarda 2 kvartiraga 1
   // (yakka uy va blokli uylar kirmaydi — oʻz uchastkasida); maʼmuriy/ofis — har 10 m²; savdo markazi > 200 m² — har bino alohida;
   // maktab, MTM — 25 ga 1; poliklinika, mehmonxona — 5 ga 1 (sigʻim GFA dan, ANDOZA); park — har 0,05 ga
-  const parkingParts = parkingNeed({ apartments: Math.max(0, apartments - houses), tashkent: isTashkent(s.district), ofisGfa: (gfaByUse.ofis ?? 0) + (gfaByUse.mamuriy ?? 0), tradeAreas, school: schoolCap, mtm: mtmCap, greenArea, hotelGfa: gfaByUse.mehmonxona ?? 0, clinicGfa: gfaByUse.poliklinika ?? 0 });
+  const parkingParts = parkingNeed({ apartments: Math.max(0, apartments - houses), tashkent: isTashkent(s.district), ofisGfa: (gfaByUse.ofis ?? 0) + (gfaByUse.mamuriy ?? 0), tradeAreas, builtIn, school: schoolCap, mtm: mtmCap, greenArea, hotelGfa: gfaByUse.mehmonxona ?? 0, clinicGfa: gfaByUse.poliklinika ?? 0 });
   const parkingReq = Object.values(parkingParts).reduce((a, b) => a + b, 0);
   // 05.11: koʻp qavatli avtoturargoh turgan «Avtoturargoh» parseli ochiq (25 m²/joy) deb ikki marta hisoblanmaydi — joylar qavat rejalaridan
   const mlC = doc.garages.filter(g => g.kind === 'kop_qavatli').map(g => ctr(ringLocal(fr, g.ring)));
@@ -284,7 +286,7 @@ export function derive(doc: Project): Derived {
   const combs = yards.flatMap(y => y.social ? [] : y.play.filter(q => q.comb)), playComb = combs.length, playCombSmall = combs.filter(q => q.area < 150 - 0.5).length;   // maktab / MTM maydonchalari — 4-jadval talabiga kirmaydi
   return { antresol, umnBlocks, umn, housing82,
     resSections, westFacing, westIds, greenRoof, solarRoof, jobs, yardGreen: gb.yardGreen, yardPlay: gb.yardPlay, greenCounted: gb.counted, greenBase: gb.base, greenShareTotal: gb.share, yardTrees: gb.trees, playNeed, playGot, playNeed0, playRoof, playComb, playCombSmall, jobsRatio: population > 0 ? jobs / population : 0,
-    gfaByUse, apartments, aptSource, aptByRooms, resByFloors, redLineSocial, schoolCap, mtmCap, mtmBuiltIn, mtmPlots, schoolPlots, socialPlots, parkingReq, parkingProv, parkingParts,
+    gfaByUse, apartments, aptSource, aptByRooms, resByFloors, redLineSocial, schoolCap, mtmCap, mtmBuiltIn, mtmPlots, schoolPlots, socialPlots, parkingReq, parkingProv, parkingParts, builtIn,
     streetArea: plan.corridorArea, blocks: plan.blocks.length, zoneArea, greenArea, streetOverlap,
     greenPerPerson: population > 0 ? greenArea / population : 0, greenShare: siteM2 > 0 ? greenArea / siteM2 : 0,
     siteHa, balance: doc.limits?.length ? landBalance(doc) : null, buildings: doc.buildings.length, footprint, gfa, resGfa, resNet, population,

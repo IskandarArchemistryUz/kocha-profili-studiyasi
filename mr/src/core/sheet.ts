@@ -1215,7 +1215,7 @@ export function transportRows(doc: Project, tr: (s: string) => string = s => s):
 /** 12.11: avtoturargoh talabi (ShNQ 2.07.01-23, 29-jadval — toifalar boʻyicha) va taʼminot (turlar boʻyicha) — «Avtoturargohlar sxemasi» varagʻi */
 export function parkingRows(doc: Project, tr: (s: string) => string = s => s): BalanceRow[] {
   const d = derive(doc), gs = doc.garages.filter(q => !q.truck), sp = (k: string) => gs.filter(q => q.kind === k).reduce((t, q) => t + q.spaces, 0);
-  const NAMES: Record<string, string> = { kvartiralar: 'Kvartiralar', ofis: 'Maʼmuriy va ofis (har 10 m²)', savdo: 'Savdo markazlari (> 200 m²)', maktab: 'Maktab (25 oʻquvchiga 1)', mtm: 'MTM (25 bolaga 1)', park: 'Park (0,05 ga ga 1)', mehmonxona: 'Mehmonxona', poliklinika: 'Poliklinika' };
+  const NAMES: Record<string, string> = { kvartiralar: 'Kvartiralar', ofis: 'Maʼmuriy va ofis (har 10 m²)', savdo: 'Savdo markazlari (> 200 m²)', xizmat: 'Maishiy va kommunal xizmat (har 10 m²)', maktab: 'Maktab (25 oʻquvchiga 1)', mtm: 'MTM (25 bolaga 1)', park: 'Park (0,05 ga ga 1)', mehmonxona: 'Mehmonxona', poliklinika: 'Poliklinika' };
   if (d.parkingReq <= 0 && !gs.length) return [];
   const out: BalanceRow[] = [{ t: tr('Talab (29-jadval), joy'), v: d.parkingReq, vt: String(d.parkingReq), b: true }];
   for (const [kk, v] of Object.entries(d.parkingParts)) if (v > 0) out.push({ t: tr(NAMES[kk] ?? kk), v, vt: String(v) });
