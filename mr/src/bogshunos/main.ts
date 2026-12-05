@@ -26,7 +26,7 @@ import { svgPdf } from '../ui/pdf';
 import { osmQuery, parseOsm, overpass, loadTrees, loadDem, loadPop, REGISTRY_CITE } from './load';
 import { parksAt, ringAreaHa, type ParkCand } from './pick';
 import { fmt } from './albom';
-import type { BgData, BgSite, Variant } from './types';
+import type { BgData, BgSite, BgTree, Variant } from './types';
 import type { Analysis } from './analyze';
 import type { AnOpt, WIn, WOut, ModOut, VSum } from './worker';
 import { HILL_H, STEP_RISE } from './vertikal';
@@ -223,6 +223,8 @@ function stepHudud(): Node[] {
 }
 /** 05.12: Master reja hududlari (loyiha ichida, ?p=) */
 let mrC: MrCand[] | null = null;
+/** Master reja daraxtlar inventarizatsiyasi (loyiha ichida) */
+let mrTrees: NonNullable<import('../core/doc').Project['treeInv']> = [];
 /** 05.12 (egasi: «hovli landshaftlarini qonun-qoidalari bilan tahlil qilsin»): Master reja hisobidagi hovli va yashil hudud meʼyorlari */
 let mrNorms: { title: string; status: string; v: string; lim: string; src: string; note: string }[] = [];
 const HOVLI_RULES = ['green-86', 'green-36', 'play-89', 'play-91', 'hovli-79-3', 'low-green-96'];
@@ -233,7 +235,7 @@ function useMr(c: MrCand): void {
 async function loadMr(): Promise<void> {
   const p = ctxProject(); if (!p) return;
   const d = await (await import('../storage/db')).getProject(p).catch(() => null); if (!d) return;
-  mrC = mrCandidates(d);
+  mrC = mrCandidates(d); mrTrees = d.treeInv ?? [];
   try {
     const [{ derive }, { evaluateAll }] = await Promise.all([import('../core/derive'), import('../norms/rules')]);
     const rs = evaluateAll(derive(d), d).filter(r => HOVLI_RULES.includes(r.id));
@@ -271,7 +273,17 @@ async function loadData(): Promise<void> {
   busy = tr('Maʼlumot yuklanmoqda…'); render();
   await Promise.all([
     run('osm', async () => { d.osm = parseOsm(await overpass(osmQuery([g0[0], g0[1], g1[0], g1[1]]), fetch, m => { busy = m; renderStatus(); }), F); return tf('${n} obyekt', { n: fmt(d.osm.length) }); }),
-    run('trees', async () => { d.trees = await loadTrees([s0[0], s0[1], s1[0], s1[1]], F); return tf('${n} daraxt', { n: fmt(d.trees.length) }); }),
+    run('trees', async () => {
+      d.trees = await loadTrees([s0[0], s0[1], s1[0], s1[1]], F).catch(() => [] as BgTree[]);
+      // 05.12 (egasi: «daraxt reyestri Master rejaga chiqarilganmidi?»): loyiha ichida — Master reja daraxtlar inventarizatsiyasi
+      // (CSV / GeoJSON / DXF import) ham qoʻshiladi; reyestrdagi daraxt bilan 1,5 m ichida — bitta daraxt (reyestr ustun)
+      const inv = mrTrees.filter(t => t.at[0] >= s0[0] && t.at[0] <= s1[0] && t.at[1] >= s0[1] && t.at[1] <= s1[1]);
+      let add = 0;
+      for (const t of inv) { const p = F.toLocal(t.at) as XY; if (d.trees.some(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 1.5)) continue;
+        d.trees.push({ p, sp: t.sp ?? '—', d: t.d ?? 0, c: t.c ?? 0, h: t.h ?? 0, ok: !/quru|kasal|avar|halok|dead|sick/i.test(t.st ?? '') }); add++; }
+      if (!d.trees.length && !inv.length) throw new Error('trees');
+      return add ? tf('${n} daraxt (Master rejadan ${m})', { n: fmt(d.trees.length), m: fmt(add) }) : tf('${n} daraxt', { n: fmt(d.trees.length) });
+    }),
     run('dem', async () => { d.dem = await loadDem([s0[0], s0[1], s1[0], s1[1]], F, 5); return d.dem ? `${d.dem.nx}×${d.dem.ny}` : '—'; }),
     run('pop', async () => { const r = await loadPop(s.origin, 1500, F); d.pop = r.pop; d.popSrc = r.src; return tf('${n} katak', { n: fmt(d.pop.length) }); }),
   ]);
