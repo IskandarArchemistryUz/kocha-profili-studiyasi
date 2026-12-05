@@ -141,7 +141,9 @@ import { coverClassifier, surfaceT, heatColor, HEAT_BINS } from '../core/heat';
 import { loadBaseMap, type TerrainGrid } from '../context/tiles';
 import { LiveBase, liveSize } from '../context/basemap';
 import { logoSvg } from './logo';
-import { openKsWindow } from './kswin';
+import { openKsWindow, scopeTarget } from './kswin';
+import { takeKs } from '../kochasoz/ksapply';
+import { ksToProfile } from '../kochasoz/fromMr';
 import { project, nextCutLabel } from '../core/streetcut';
 import { nextSecLabel } from '../core/siluet';
 import { PALETTES, palOf, basePrefs, setBasePrefs } from '../context/mapstyle';
@@ -315,6 +317,7 @@ export class Editor {
     this.scene.onZoomOutLimit = () => { if (!this.world.open && !document.querySelector('.gx')) void this.openWorld(); };
     { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); }); }; }
     this.renderAll(); this.recompute();
+    this.consumeKs();   // 05.12: Koʻchasozda (loyiha ichidan) tahrirlangan koʻcha profillari
     void this.ensureContext();   // yuklanmagan boʻlsa — fon xaritasi
     void this.restoreInsol();   // 05.12 (qayta sinov N8): oxirgi insolyatsiya natijasi — sahifa yangilansa yoʻqolmaydi
     // 18-band: boshqa xizmatdan «← Master reja» bilan qaytildi — oʻsha qadam va kamera
@@ -4950,6 +4953,18 @@ export class Editor {
     body.append(h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Mavjud koʻchani tahrirlash')), h('div', {}, tr(this.normSet() === 'UZ' ? 'Mavjud koʻchani tahrirlash: sahnada OSM koʻchasini bosing → «Loyihaga olish». Qizil chiziqlar orasidagi kenglik = profil kengligi; har profil ShNQ 2.07.01-23 20-jadvali (310-band) va 1-izohi bilan tekshiriladi.' : 'Mavjud koʻchani tahrirlash: sahnada OSM koʻchasini bosing → «Loyihaga olish». Qizil chiziqlar orasidagi kenglik = profil kengligi; profil andoza bilan tekshiriladi (ShNQ 2.07.01-23 asosida) — mahalliy meʼyor bilan solishtiring.'))));
   }
 
+  /** 05.12 (egasi): toʻliq Koʻchasozda loyiha koʻchasi profili tahrirlanib «Master rejaga qoʻllash» bosilgan boʻlsa — shu yerda qoʻllanadi
+   *  (Koʻchasoz oynasidagi «Shu profildagi barcha koʻchalar» bilan bir xil yoʻl: applyProfile, qayta generatsiya, xabar) */
+  private consumeKs(): void {
+    const list = takeKs(this.store.doc.id); if (!list.length) return;
+    const prev = this.plan(); let n = 0;
+    this.run(() => this.store.batch(() => { for (const q of list) {
+      const doc = this.store.doc, same = doc.streets.filter(s => s.profile === q.base).map(s => s.id), streets = q.streets.filter(id => same.includes(id)); if (!streets.length) continue;
+      const base = profileById(q.base), t = scopeTarget({ base, label: base.name, street: streets[0], same, isUser: !!doc.profiles?.some(x => x.id === base.id) }, 'all');
+      this.store.dispatch({ type: 'applyProfile', profile: { ...ksToProfile(q, base, t.id, t.name) }, streets }); n += streets.length;
+    } }));
+    if (n) { this.regenAfterStreets(prev); this.renderPanel(); toast(tf('Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha', { n })); }
+  }
   /** Koʻchasoz oynasi (MR ichida): tahrirlangan kesim loyiha profili boʻlib qaytadi va koʻcha(lar)ga beriladi — bitta qadam */
   private openKsWin(st: Street, p: Profile, k: number): void {
     const doc = this.store.doc, same = doc.streets.filter(x => x.profile === st.profile).map(x => x.id);
