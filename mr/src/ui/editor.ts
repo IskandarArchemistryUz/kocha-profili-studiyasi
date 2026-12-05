@@ -144,6 +144,7 @@ import { logoSvg } from './logo';
 import { openKsWindow, scopeTarget } from './kswin';
 import { takeKs } from '../kochasoz/ksapply';
 import { ksToProfile } from '../kochasoz/fromMr';
+import { blockAptSvg } from '../core/blockapt';
 import { project, nextCutLabel } from '../core/streetcut';
 import { nextSecLabel } from '../core/siluet';
 import { PALETTES, palOf, basePrefs, setBasePrefs } from '../context/mapstyle';
@@ -5996,6 +5997,19 @@ export class Editor {
       if (f) out.push(aptItem(pl, bi, f.gi, true, false, f.members));
       out.push(aptItem(pl, bi, t?.gi, false, false, (t ?? f)?.members));   // tipik qavat (1 qavatli boʻlsa — faqat 1-qavat)
     });
+    // 05.12 (egasi): daha boʻyicha kvartirografiya — shu dahadagi barcha seksiyalar tipik qavati, kvartiralar faqat xonalar soni rangida (1–5, studiya);
+    // sukut boʻyicha albomda (seksiya qavat rejalari esa oʻchiq)
+    { const PB = this.plan(), cent = (r: XY[]): XY => [r.reduce((t, q) => t + q[0], 0) / r.length, r.reduce((t, q) => t + q[1], 0) / r.length];
+      const byBlock = new Map<number, SecPlan[]>();
+      for (const pl of plans) { if (!pl.layout.plan) continue; const c = cent(pl.ring), bi = PB.blocks.findIndex(k => pointIn(c, k.rings)); if (bi >= 0) byBlock.set(bi, [...(byBlock.get(bi) ?? []), pl]); }
+      for (const [bi, ps] of [...byBlock].sort((a, b) => a[0] - b[0]).slice(0, 12)) {
+        const nm = this.unitName(bi) || `${bi + 1}`, ring = PB.blocks[bi].rings[0];
+        let memo: { doc: Project; v: PlanMap | null } | null = null;
+        out.push({ id: `p:aptblk:${nm}`, name: `${tr('Kvartirografiya')} · ${nm}`, on: true, get: () => {
+          const doc = this.store.doc; if (memo?.doc === doc) return memo.v;
+          const v = blockAptSvg(ps, ring, tr); memo = { doc, v: v ? { svg: v.svg, vb: v.vb, w: v.w, h: v.h, scale: v.scale, north: 0, legend: v.legend, sub: tr('tipik qavat · kvartiralar xonalar soni boʻyicha') } : null }; return memo.v;
+        } });
+      } }
     // 18.11 (egasi: «albomda aksonometriya turlari va kesimlar boʻlsin — hammasi loyihaga tegishli»):
     // aksonometriya — sahnadan, Varaqlardagi akso uslublari bilan (oq maket, funksiya, fasad, qavatlilik, loyiha va kontekst, saqlanadi/buziladi)
     const AXO: [string, string, boolean][] = [['oq', 'Aksonometriya · oq maket', true], ['funksiya', 'Aksonometriya · funksiya', true], ['fasad', 'Aksonometriya · fasadlar', true], ['qavatlilik', 'Aksonometriya · qavatlilik', true], ['kontekst', 'Aksonometriya · loyiha va kontekst', true], ['demontaj', 'Aksonometriya · saqlanadi va buziladi', false], ['figura', 'Aksonometriya · figura-fon', false]];

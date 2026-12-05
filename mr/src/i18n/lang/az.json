@@ -8513,5 +8513,8 @@
 "Loyiha koʻchalari": "Project streets",
 "Master rejaga qaytganda qoʻllanadi": "Will be applied when you return to the Master plan",
 "Loyihadagi ${n} ta koʻcha shu profilda": "${n} project streets use this profile",
-"Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha": "From Street Studio: street profile applied — ${n} streets"
+"Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha": "From Street Studio: street profile applied — ${n} streets",
+"Studiya": "Studio",
+"Zina-lift tuguni va koridor": "Stair-lift core and corridor",
+"tipik qavat · kvartiralar xonalar soni boʻyicha": "typical floor · apartments by number of rooms"
 }
