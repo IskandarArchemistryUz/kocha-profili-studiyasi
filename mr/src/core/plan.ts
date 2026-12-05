@@ -104,6 +104,8 @@ export function interiorPoint(rings: XY[][]): XY {
 
 /** 27.10 yengillik: bir oʻzgarishda 5+ joydan chaqiriladi — natija faqat uchastka, koʻchalar, zonalar, parsellar yoki markaz oʻzgarsa qayta hisoblanadi */
 let planMemo: { k: unknown[]; v: PlanGeo } | null = null;
+/** 05.12: bundan kichik qoldiq (m²) daha hisoblanmaydi — «Koʻchalar va boshqa» ga qoladi (TALQIN: eng kichik ijtimoiy maydoncha ~300 m²) */
+export const MIN_BLOCK_M2 = 300;
 export function computePlan(doc: Project): PlanGeo {
   const k = [doc.site, doc.streets, doc.zones, doc.parcels, doc.origin, doc.rounds, doc.limits];
   if (planMemo && planMemo.k.every((x, i) => x === k[i])) return planMemo.v;
@@ -133,7 +135,7 @@ function computePlanRaw(doc: Project): PlanGeo {
     const a = Math.abs(ringArea(rings[0])) - rings.slice(1).reduce((s, h) => s + Math.abs(ringArea(h)), 0);
     const lab = labels.find(l => pointIn(l.p, rings));
     return { rings, area: a, use: lab?.z.use ?? 'turar', labelId: lab?.z.id ?? null, centroid: interiorPoint(rings), blockKey: 0 } as Block;
-  }).filter(b => b.area > 20).sort((a, b) => b.area - a.area);
+  }).filter(b => b.area > MIN_BLOCK_M2).sort((a, b) => b.area - a.area);   // 05.12 (qayta sinov 23): koʻcha va chegara orasidagi parchalar (0,00–0,02 ga) daha emas
   whole.forEach((b, i) => { b.blockKey = i; });
   // parsellarga boʻlingan kvartallar — parsellar bilan almashtiriladi (kvartal chegarasiga qirqib)
   const blocks: Block[] = [];

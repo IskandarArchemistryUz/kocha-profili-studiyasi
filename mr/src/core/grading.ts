@@ -265,17 +265,23 @@ export function grade(inp: GradeIn): GradeOut {
       const cut = Math.max(Math.abs(zs[a] - z0[a]), Math.abs(zs[b] - z0[b])); if (cut > 1) warns.push({ kind: 'street-cut', at: mid, v: cut });
     }
   });
-  let drop = 0, dropAt: XY | null = null, steep = 0, steepAt: XY | null = null;
+  let drop = 0, dropAt: XY | null = null, steep = 0, steepAt: XY | null = null; const sls: number[] = [];
   for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
     const q = idx(g, i, j); if (!inside[q] || street[q]) continue;
     for (const [di, dj, m] of NB) {
       const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.nx || b >= g.ny) continue; const p = idx(g, a, b); if (!inside[p]) continue;
       if (street[p]) { const v = Math.abs(D[q] - D[p]); if (v > drop) { drop = v; dropAt = [X(i), Y(j)]; } }
-      else if (!pad[q] && !pad[p]) { const sl = Math.abs(D[q] - D[p]) / (g.step * m); if (sl > steep) { steep = sl; steepAt = [X(i), Y(j)]; } }
+      else if (!pad[q] && !pad[p]) { const sl = Math.abs(D[q] - D[p]) / (g.step * m); sls.push(sl); if (sl > steep) { steep = sl; steepAt = [X(i), Y(j)]; } }
     }
   }
   if (dropAt && drop > 0.5) warns.push({ kind: 'edge-drop', at: dropAt, v: drop });
-  if (steepAt && steep > inp.surfMax * 1.05 + 1e-6) warns.push({ kind: 'surf-steep', at: steepAt, v: steep });
+  // 05.12 (qayta sinov 37: tekis dalada «603 ‰»): relyef — ochiq DSM (daraxt, bino tomi kiradi), yakka katak sakrashi — artefakt. Eng katta qiymat emas,
+  // 99-persentil olinadi; ogohlantirish faqat nishab chegaradan oshgan juftlar ≥ 1 % boʻlsa
+  if (steepAt && sls.length) {
+    sls.sort((a, b) => a - b);
+    const p99 = sls[Math.min(sls.length - 1, Math.floor(sls.length * 0.99))], k = sls.findIndex(v => v > inp.surfMax * 1.05 + 1e-6), over = k < 0 ? 0 : sls.length - k;
+    if (p99 > inp.surfMax * 1.05 + 1e-6 && over / sls.length >= 0.01) warns.push({ kind: 'surf-steep', at: steepAt, v: p99 });
+  }
 
   return { D, inside, street, shift, profiles, warns, ...volumes(g, E, D, insideXY) };
 }
