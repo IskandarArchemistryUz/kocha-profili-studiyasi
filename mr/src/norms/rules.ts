@@ -550,9 +550,9 @@ export const RULES: Rule[] = [
       const v = Math.round(sm.badShare * 1000) / 10;
       const list = g.parts.filter(p => gpFit(p) !== 'street').map(p => `${lab(p)} (${gpFit(p) === 'ok' ? 'mos' : gpFit(p) === 'no' ? 'mos emas' : 'aniqlash kerak'})`).join('; ');
       const tail = '\nMoslik — TALQIN: turar joy uchun «Aholi yashash joyi», «Aralash foydalanish», «Rivojlanish hududi» va ijtimoiy xizmat zonalari mos; qishloq xoʻjaligi, yashil hudud, suv, sanoat, texnik infratuzilma, qabriston, sanitariya-muhofaza zonalari va «Konservatsiya / muhofaza qilish» strategiyasi — yangi qurilish uchun mos emas. Bosh rejaga oʻzgartirish yoki batafsil rejalashtirish loyihasisiz qurilishga ruxsat berilmaydi — hokimiyat va Urbanizatsiya qoʻmitasi bilan aniqlang.';
-      if (sm.badM2 > Math.max(50, 0.02 * siteM2)) return { status: 'fail', value: v, digits: 1, unit: '%', limit: '0 %', note: `Uchastkaning ${String(v).replace('.', ',')} % i bosh rejada qurilish uchun moʻljallanmagan zonada: ${list}.` + tail };
-      if (sm.unk.length) return { status: 'review', value: v, digits: 1, unit: '%', limit: '0 %', note: `Zonalar: ${list}.` + tail };
-      return { status: 'pass', value: v, digits: 1, unit: '%', limit: '0 %', note: `Zonalar: ${list}.` };
+      if (sm.badM2 > Math.max(50, 0.02 * siteM2)) return { status: 'fail', value: v, digits: 1, unit: '%', limit: '0', note: `Uchastkaning ${String(v).replace('.', ',')} % i bosh rejada qurilish uchun moʻljallanmagan zonada: ${list}.` + tail };
+      if (sm.unk.length) return { status: 'review', value: v, digits: 1, unit: '%', limit: '0', note: `Zonalar: ${list}.` + tail };
+      return { status: 'pass', value: v, digits: 1, unit: '%', limit: '0', note: `Zonalar: ${list}.` };
     },
   },
   {
