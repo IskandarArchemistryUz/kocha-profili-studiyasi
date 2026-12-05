@@ -65,7 +65,7 @@ function toIFC(M, A, opt) {
     const inSt = [], spaces = []; const pl = () => E(`IFCLOCALPLACEMENT(${stPl},${AX()})`); const cnt = k => counts[k] = (counts[k] || 0) + 1;
     // devorlar: yoy devor — har bo'lagi bitta yechim (bir xil devor ichida bir nechta solid)
     const byWall = {}; La.walls.forEach(g => (byWall[g.w.id] = byWall[g.w.id] || []).push(g));
-    Object.entries(byWall).forEach(([id, gs]) => { const w = gs[0].w, h = w.h || Lv.h; const wl = E(`IFCWALL(${gid()},$,${str(id)},${str(TYPES.wall[w.type].uz)},${str(w.type)},${pl()},${shape(gs.map(g => extr(g.poly || g.body, 0, h)))},${str(id)},.STANDARD.)`); inSt.push(wl); cnt('IfcWall');
+    Object.entries(byWall).forEach(([id, gs]) => { const w = gs[0].w, h = w.h || Lv.h; const wl = E(`IFCWALL(${gid()},$,${str(id)},${str(typeOf(M, 'wall', w.type).uz)},${str(w.type)},${pl()},${shape(gs.map(g => extr(g.poly || g.body, 0, h)))},${str(id)},.STANDARD.)`); inSt.push(wl); cnt('IfcWall');
       La.openings.filter(o => !o.bad && o.o.host === id).forEach(O => { const g = O.host, u = g.u, nn = g.n, hw = O.T.w / 2, sill = O.T.sill || 0;
         const box = (lo, hi, a, b) => [V.add(V.add(O.c, V.mul(u, a)), V.mul(nn, lo)), V.add(V.add(O.c, V.mul(u, b)), V.mul(nn, lo)), V.add(V.add(O.c, V.mul(u, b)), V.mul(nn, hi)), V.add(V.add(O.c, V.mul(u, a)), V.mul(nn, hi))];
         const op = E(`IFCOPENINGELEMENT(${gid()},$,${str('Teshik ' + O.o.id)},$,$,${pl()},${shape([extr(box(g.lo - 50, g.hi + 50, -hw, hw), sill, O.T.h)])},$,.OPENING.)`); E(`IFCRELVOIDSELEMENT(${gid()},$,$,$,${wl},${op})`); cnt('IfcOpeningElement');
