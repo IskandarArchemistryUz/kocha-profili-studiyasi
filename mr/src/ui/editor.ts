@@ -1074,6 +1074,9 @@ export class Editor {
             // 04.11 (egasi: tahlil varaqlari — qurilish navbati): binoning navbati (1–5)
             row(tr('Qurilish navbati'), tr('«Qurilish navbati» varagʻi'), h('div', { class: 'seg sm', role: 'group', id: 'iStage', 'aria-label': tr('Qurilish navbati') }, ...[1, 2, 3, 4, 5].map(n => h('button', { 'aria-pressed': (b.stage ?? 1) === n, 'data-stage': n, onclick: () => upd({ stage: n === 1 ? undefined : n }) }, String(n))))),
             u.res > 0 ? row(tr('Noturar (pastda)'), `0–${Math.max(0, b.floors - 1)}`, stepper({ id: 'iNonRes', label: tr('Noturar (pastda)'), min: 0, max: Math.max(0, b.floors - 1), step: 1, value: b.nonRes, onchange: v => upd({ nonRes: v }, 'nr-' + b.id) })) : '',
+            // 05.12 (egasi): noturar qavat — butun qavat savdo, koʻcha tomoni savdo + hovli tomoni yordamchi, yoki faqat yordamchi xonalar (turargoh talabi shunga koʻra)
+            b.use === 'turar' && b.nonRes >= 1 && !b.mtm ? row(tr('Noturar qavat'), '', dropdown({ id: 'iGround', 'aria-label': tr('Noturar qavat'), onchange: v => upd({ ground: v === 'yarim' || v === 'yordamchi' ? v : undefined }) },
+              [{ value: '', label: tr('Butun qavat — savdo va xizmat'), selected: !b.ground }, { value: 'yarim', label: tr('Koʻcha tomoni savdo, hovli tomoni yordamchi'), selected: b.ground === 'yarim' }, { value: 'yordamchi', label: tr('Yordamchi xonalar (kladovka, kolyaska, kir yuvish)'), selected: b.ground === 'yordamchi' }])) : '',
             // 04.11 (egasi): 1-qavat balandligi har bir binoda (qoʻlda chizilgan turar joy uyida ham) — shu binoga yoziladi; stilobat ustidagi seksiyada — loyiha sozlamasi
             !(b.z0 ?? 0) && !b.hall ? row(`${tr('1-qavat balandligi')}, m`, tr(b.gh != null ? 'shu bino' : 'loyiha boʻyicha'), stepper({ id: 'iGroundH', label: tr('1-qavat balandligi'), min: 2.7, max: 7.5, step: 0.1, value: Math.round(bLevels(this.store.doc.settings, b).fh1 * 10) / 10, onchange: v => upd({ gh: Math.round(v * 10) / 10 }, 'gh-' + b.id) }))
             : (b.z0 ?? 0) > 0 ? row(`${tr('1-qavat balandligi')}, m`, tr('loyiha boʻyicha'), stepper({ id: 'iGroundH', label: tr('1-qavat balandligi'), min: 2.7, max: 7.5, step: 0.1, value: Math.round(groundH(this.store.doc.settings) * 10) / 10, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { groundH: Math.round(v * 10) / 10 } }, 'gh')) })) : '',
@@ -3248,6 +3251,25 @@ export class Editor {
 
   /** 18.11 (T0): bitta generatsiya — bitta amal (Store.batch): dispatch, kirishlar va meʼyoriy tuzatish sahnani bir marta qayta quradi.
    *  skip(sig) true boʻlsa — natija oldingi variant bilan bir xil, hujjat oʻzgarmaydi, −1 qaytadi */
+  /** 05.12 (egasi): seksiya koʻchaga qaraganmi — tashqi devoridan 3–20 m da loyiha koʻchasi koridori yoki mavjud (OSM) yoʻl boʻlsa.
+   *  Koʻcha ham, yoʻl ham maʼlum boʻlmasa — undefined (generator 1-qavatni oʻzgartirmaydi) */
+  private streetTest(): ((s: { ring: XY[] }) => boolean) | undefined {
+    const cors = this.plan().corridors, fr = frame(this.store.doc.origin);
+    const roads = (this.ctxMgr.current?.osm.roads ?? []).map(r => ({ pts: r.pts.map(fr.toLocal), hw: Math.max(3, (r.w || 7) / 2) }));
+    if (!cors.length && !roads.length) return undefined;
+    const segD = (p: XY, a: XY, b: XY) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+    const hit = (q: XY) => cors.some(c => pointIn(q, c)) || roads.some(r => r.pts.some((p, i) => i > 0 && segD(q, r.pts[i - 1], p) <= r.hw + 2));
+    return s => {
+      const R = s.ring, n = R.length; let A = 0; for (let i = 0; i < n; i++) { const p = R[i], q = R[(i + 1) % n]; A += p[0] * q[1] - q[0] * p[1]; }
+      const sg = A > 0 ? 1 : -1;
+      for (let i = 0; i < n; i++) {
+        const a = R[i], b = R[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 6) continue;
+        const nx = sg * dy / L, ny = -sg * dx / L, m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        for (const d of [3, 6, 10, 15, 20]) if (hit([m[0] + nx * d, m[1] + ny * d])) return true;
+      }
+      return false;
+    };
+  }
   private generateBlock(i: number, quiet = false, over: Partial<GenParams> = {}, panelAll = false, skip?: (sig: string) => boolean): number {
     return this.store.batch(() => this.generateBlockRaw(i, quiet, over, panelAll, skip));
   }
@@ -3268,8 +3290,8 @@ export class Editor {
     const sysK = this.store.doc.settings.construct ?? 'monolit', lim = lenLimit(sysK, this.store.doc.settings.seismic), g: GenParams = lim != null ? { ...g0, secLen: Math.min(g0.secLen, lim), maxLen: lim, maxProj: SYS[sysK].proj } : g0;
     // 12.11 (G1): chegaradagi tor berk tirqishlar (ichki servis yoʻllari) generatsiya uchun yopiladi — core/slits
     const slit = genRing(b.rings[0]), R0 = slit.ring;
-    const S = this.store.doc.settings, fr = frame(this.store.doc.origin), avoidG = this.genObstacles(b.parcelId ?? lab.id, b.rings[0]);
-    const run = (gx0: GenParams, edgeH?: (number | null)[]) => { const gx = this.siteCondGen(gx0), a = this.autoSb(i, gx, edgeH), ug = this.ugRing(i, gx); return { asb: a, r: generate(R0, { ...(a ? { ...gx, setback: a.dMin, ...(a.ring ? { setbackRing: a.ring } : {}) } : gx), ...(ug ? { ugRing: ug } : {}), ...(S.groundH ? { groundH: S.groundH } : {}), seismic: S.seismic, ...(S.recon ? { recon: true } : {}), lowFire: lowFireNeed(this.store.doc), norms: this.genNorms() }, S.floorHeight, { use: b.use, aptNet: S.aptNet, netToGross: S.netToGross, tashkent: isTashkent(S.district), avoid: avoidG, ...(b.use === 'logistika' ? { logi: this.store.doc.zones.find(q => q.id === b.labelId)?.sub, rails: (this.store.doc.limits ?? []).filter(l => l.kind === 'temiryol' && l.rings?.[0]).map(l => l.rings![0].map(fr.toLocal)) } : {}) }) }; };
+    const S = this.store.doc.settings, fr = frame(this.store.doc.origin), avoidG = this.genObstacles(b.parcelId ?? lab.id, b.rings[0]), streetT = this.streetTest();
+    const run = (gx0: GenParams, edgeH?: (number | null)[]) => { const gx = this.siteCondGen(gx0), a = this.autoSb(i, gx, edgeH), ug = this.ugRing(i, gx); return { asb: a, r: generate(R0, { ...(a ? { ...gx, setback: a.dMin, ...(a.ring ? { setbackRing: a.ring } : {}) } : gx), ...(ug ? { ugRing: ug } : {}), ...(S.groundH ? { groundH: S.groundH } : {}), seismic: S.seismic, ...(S.recon ? { recon: true } : {}), lowFire: lowFireNeed(this.store.doc), norms: this.genNorms() }, S.floorHeight, { use: b.use, aptNet: S.aptNet, netToGross: S.netToGross, tashkent: isTashkent(S.district), avoid: avoidG, onStreet: streetT, ...(b.use === 'logistika' ? { logi: this.store.doc.zones.find(q => q.id === b.labelId)?.sub, rails: (this.store.doc.limits ?? []).filter(l => l.kind === 'temiryol' && l.rings?.[0]).map(l => l.rings![0].map(fr.toLocal)) } : {}) }) }; };
     let { asb, r } = run(g);
     // 05.11 (egasi): 2-oʻtish — chekinish har qirrada shu qirraga qaragan seksiyalarning haqiqiy balandligidan (79-band 1-izoh: loyihalashtirilgan
     // binoning balandligi); janub qirrasi pastroq → chekinish kichik → hovli kengroq. Yaqinlashguncha (farq ≤ 0,3 m) koʻpi bilan 3 oʻtish
@@ -3306,7 +3328,7 @@ export class Editor {
     const grp = b.parcelId ?? lab.id, drop = staleGen(this.store.doc, grp, b.rings[0], r.sections.map(x => x.ring));
     if (drop.bids.length) this.genNotes = [...this.genNotes, tf('${n} ta eski avtomatik bino (oldingi generatsiyadan) almashtirildi — ustma-ust tushmasligi uchun', { n: drop.bids.length })];
     this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, drop, label: b.parcelId ? undefined : { ...lab, gen: { ...base } }, ...(b.parcelId ? { parcelGen: { ...base } } : {}),
-      sections: r.sections.map(x => ({ footprint: x.ring.map(fr.toGeo), floors: x.floors, nonRes: (use === 'turar' && x.kind === 'qator') ? 0 : x.nonRes, use: (x.use as Use) ?? use, kind: x.kind, z0: x.z0, blind: x.blind, ...(x.plot ? { plot: x.plot.map(fr.toGeo) } : {}), ...(x.joint ? { joint: true } : {}), ...(x.docks ? { docks: x.docks } : {}), ...(x.hall ? { hall: x.hall } : {}) })),
+      sections: r.sections.map(x => ({ footprint: x.ring.map(fr.toGeo), floors: x.floors, nonRes: (use === 'turar' && x.kind === 'qator') ? 0 : x.nonRes, use: (x.use as Use) ?? use, kind: x.kind, z0: x.z0, blind: x.blind, ...(x.plot ? { plot: x.plot.map(fr.toGeo) } : {}), ...(x.joint ? { joint: true } : {}), ...(x.docks ? { docks: x.docks } : {}), ...(x.hall ? { hall: x.hall } : {}), ...(x.ground ? { ground: x.ground } : {}) })),
       garage: r.parking ? { kind: r.parking.kind, ring: r.parking.ring.map(fr.toGeo), levels: r.parking.levels, spaces: r.parking.spaces, ...(r.parking.need != null ? { need: r.parking.need } : {}), ...(r.parking.module ? { module: r.parking.module } : {}), ...(r.parking.stalls ? { stalls: r.parking.stalls.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.aisles ? { aisles: r.parking.aisles.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.truck ? { truck: true as const } : {}), ...(r.parking.spur ? { spur: r.parking.spur.map(fr.toGeo) } : {}) } : null }));
     if (r.parking && (r.parking.kind === 'yer_osti' || r.parking.kind === 'stilobat')) this.placeEntries(grp, true);
     if (!quiet) { const fx = this.repairNorms(new Set([grp])); if (fx.length) this.genNotes = [...this.genNotes, ...fx]; }
