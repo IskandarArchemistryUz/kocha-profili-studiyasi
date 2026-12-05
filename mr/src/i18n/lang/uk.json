@@ -8532,5 +8532,9 @@
 "Renderga qaysi rakurs?": "Which view to render?",
 "Joriy koʻrinish": "Current view",
 "sahnada hozir koʻringani": "what the scene shows now",
-"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": "Влаштування вулиці — шари основи, бордюр, дощова каналізація, освітлення"
+"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": "Влаштування вулиці — шари основи, бордюр, дощова каналізація, освітлення",
+"Loyiha uchastkasi": "Ділянка проєкту",
+"Master rejadan: ${n}": "З Майстер-плану: ${n}",
+"Hovli va yashil hudud meʼyorlari": "Норми дворів і озеленення",
+"Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Розрахунок Майстер-плану (по всьому проєкту): ШНК 2.07.01-23 — частка озеленення, зелень на особу, дворові майданчики та розмір внутрішнього двору."
 }

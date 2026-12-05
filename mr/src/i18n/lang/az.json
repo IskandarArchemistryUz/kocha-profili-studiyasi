@@ -8532,5 +8532,9 @@
 "Renderga qaysi rakurs?": "Which view to render?",
 "Joriy koʻrinish": "Current view",
 "sahnada hozir koʻringani": "what the scene shows now",
-"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": "Küçə qurğusu — yol əsası qatları, bordür, yağış suyu şəbəkəsi, işıqlandırma"
+"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": "Küçə qurğusu — yol əsası qatları, bordür, yağış suyu şəbəkəsi, işıqlandırma",
+"Loyiha uchastkasi": "Layihə sahəsi",
+"Master rejadan: ${n}": "Master plandan: ${n}",
+"Hovli va yashil hudud meʼyorlari": "Həyət və yaşıl ərazi normaları",
+"Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Master plan hesabı (bütün layihə üzrə): ShNQ 2.07.01-23 — yaşıllıq payı, adambaşına yaşıl ərazi, həyət meydançaları və daxili həyət ölçüsü."
 }
