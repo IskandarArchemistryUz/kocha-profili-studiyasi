@@ -8273,6 +8273,8 @@
 "Bandlar boʻyicha jami": "Kalemler toplamı",
 "Xarajat tuzilmasi": "Maliyet yapısı",
 "Manbali narxlar ulushi": "Kaynaklı fiyatların payı",
+"Reyestrda jami ${n}: yana ${x} ta loyiha tekshiruvi (shartlar, seksiya rejalari, xizmatlar, vertikal reja)": "Kayıtta toplam ${n}: ${x} proje kontrolü daha (koşullar, seksiyon planları, hizmetler, tesviye)",
+"Chegara qavatlilik sinfidan (3-jadval: 2 200–7 500 m²/ga oraligʻida) — turar joy binolari qoʻyilgach aniqlanadi.": "Sınır kat sınıfına bağlıdır (Tablo 3: 2 200–7 500 m²/ha aralığında) — konut binaları yerleştirildikten sonra belirlenir.",
 "Yer ishlari hali hisoblanmagan — yuqorida «Hisoblash».": "Earthworks not calculated yet — press “Calculate” above.",
 "Yer ishlari smetada yoʻq: relyef yuklanmagan (1-qadam).": "Earthworks are not in the estimate: terrain not loaded (step 1).",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan, «Hisoblash» ni bosing (varaq va albomda oʻzi yangilanadi).": "Earthworks are from the previous grading plan — the project has changed; press “Calculate” (sheets and album update automatically).",

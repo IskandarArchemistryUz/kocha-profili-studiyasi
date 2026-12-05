@@ -8274,6 +8274,8 @@
 "Bandlar boʻyicha jami": ["","Subtotal for items","Итого по позициям"],
 "Xarajat tuzilmasi": ["","Cost structure","Структура затрат"],
 "Manbali narxlar ulushi": ["","Share based on sourced prices","Доля цен с источником"],
+"Reyestrda jami ${n}: yana ${x} ta loyiha tekshiruvi (shartlar, seksiya rejalari, xizmatlar, vertikal reja)": ["","${n} in the register: ${x} more project checks (conditions, section plans, services, grading)","В реестре всего ${n}: ещё ${x} проверок проекта (условия, планы секций, обслуживание, вертикальная планировка)"],
+"Chegara qavatlilik sinfidan (3-jadval: 2 200–7 500 m²/ga oraligʻida) — turar joy binolari qoʻyilgach aniqlanadi.": ["","The limit depends on the storey class (Table 3: within 2,200–7,500 m²/ha) — set once residential buildings are placed.","Предел зависит от класса этажности (табл. 3: в диапазоне 2 200–7 500 м²/га) — определяется после размещения жилых зданий."],
 "Yer ishlari hali hisoblanmagan — yuqorida «Hisoblash».": ["","Earthworks not calculated yet — press “Calculate” above.","Земляные работы ещё не рассчитаны — нажмите «Рассчитать» выше."],
 "Yer ishlari smetada yoʻq: relyef yuklanmagan (1-qadam).": ["","Earthworks are not in the estimate: terrain not loaded (step 1).","Земляных работ нет в смете: рельеф не загружен (шаг 1)."],
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan, «Hisoblash» ni bosing (varaq va albomda oʻzi yangilanadi).": ["","Earthworks are from the previous grading plan — the project has changed; press “Calculate” (sheets and album update automatically).","Земляные работы — по прежней вертикальной планировке: проект изменился, нажмите «Рассчитать» (листы и альбом обновятся сами)."],
