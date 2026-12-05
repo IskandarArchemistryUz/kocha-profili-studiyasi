@@ -106,6 +106,8 @@ import { injectCss as injectChzCss } from './chzsend';
 import { facadeSegs } from '../core/sectionplan';
 import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
+import { matchDistrict } from '../core/district';
+import { loadGeo, resolve } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
 import { analyze, boundaryPts, buildNet, svcDef, SERVICES, LOW_DENSITY_R, WALKABLE, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
@@ -471,6 +473,7 @@ export class Editor {
     if (([...new Set([...Object.keys(p), ...Object.keys(doc)])] as (keyof Project)[]).every(k => k === 'sheets' || k === 'sheetStyles' || k === 'updated' || p[k] === doc[k])) return;
     // 14.11: joy yoki meʼyor toʻplami oʻzgarsa — seysmiklik sukuti (xorijda 6); har qanday yoʻl bilan (qidiruv, xarita, API)
     if (p.origin !== doc.origin || p.settings.normSet !== doc.settings.normSet) queueMicrotask(() => this.syncSeismic());
+    if (p.origin !== doc.origin) void this.syncDistrict();
     // loyiha markazi koʻchdi (uchastka chizilgach, qidiruv, bekor qilish) — kamera va fon yerda joyida qoladi, sahna «sakramaydi»
     if (p.origin !== doc.origin) { const d = frame(p.origin).toLocal(doc.origin); if (Math.hypot(d[0], d[1]) < 60000) this.scene.shiftOrigin(d); }
     if (p.origin !== doc.origin || p.context !== doc.context || p.site !== doc.site || p.removed !== doc.removed || p.roadEdits !== doc.roadEdits || p.removedRoads !== doc.removedRoads || p.gstyle !== doc.gstyle) void this.ensureContext();
@@ -1679,9 +1682,15 @@ export class Editor {
   private swotFacts(): SwotFacts | null {
     const doc = this.store.doc, e = this.costSheetIn(); if (!e || 'err' in e) return null;
     const D = this.last?.d ?? derive(doc), F: SwotFacts = { siteHa: D.siteHa, seismic: doc.settings.seismic };
-    const S = this.svc; if (S.res && S.buildings === doc.buildings) F.svc = S.res.map(r => ({ name: svcDef(r.kind).name, share: r.share }));
+    // 04.12 (sinov 44-band): OSM yuklanmagan xizmat — «0 %» emas, maʼlumot yoʻq: SWOT ga kirmaydi (panelda «yuklanmadi» bilan bir xil shart)
+    const S = this.svc, miss: string[] = [];
+    if (S.res && S.buildings === doc.buildings) F.svc = S.res.filter(r => S.poi || r.sources > 0).map(r => ({ name: svcDef(r.kind).name, share: r.share }));
+    else miss.push('Xizmat radiuslari');
+    if (S.res && !S.poi) miss.push('OSM xizmat obyektlari (yuklanmadi)');
+    F.market = /^1726/.test(doc.settings.district) ? 'city' : /^1727/.test(doc.settings.district) ? 'region' : 'other';
     const dr = demoRow(doc.settings.district);
-    F.social = [{ name: 'Maktab', need: Math.round(socialDemand('maktab', D.population, dr)), cap: D.schoolCap }, { name: 'MTM (bogʻcha)', need: Math.round(socialDemand('mtm', D.population, dr)), cap: D.mtmCap }];
+    // 04.12 (sinov 43-band): ehtiyoj — meʼyorlar roʻyxatidagi bilan bir xil (ShNQ 2.07.01-23, 5-ilova, quyi chegara), demografik baho emas
+    void dr; F.social = [{ name: 'Maktab', need: Math.ceil(D.population * 0.165 - 1e-6), cap: D.schoolCap }, { name: 'MTM (bogʻcha)', need: Math.ceil(D.population * 0.07 - 1e-6), cap: D.mtmCap }];
     F.parking = { req: D.parkingReq, prov: D.parkingProv };
     if (doc.limits?.length) { const L = limitZones(doc), ha = (mp: XY[][][]) => mp.reduce((t, p) => t + Math.abs(area(p[0])) - p.slice(1).reduce((u, h2) => u + Math.abs(area(h2)), 0), 0) / 1e4;
       F.limits = { hardHa: Math.min(D.siteHa, ha(L.hard)), softHa: Math.min(D.siteHa, L.soft.reduce((t, z) => t + ha(z.polys), 0)), waterHa: L.water.reduce((t, z) => t + ha(z.polys), 0) }; }
@@ -1689,12 +1698,16 @@ export class Editor {
     if (this.grd.res) F.grade = { cut: this.grd.res.out.cut, fill: this.grd.res.out.fill };
     { const gs = gpSummary(doc.gpSite, D.siteHa * 1e4); if (gs && gs.bad.length && doc.site && doc.gpSite?.site === siteSig(doc.site)) F.genplan = { badShare: gs.badShare, zona: gpLabel(gs.bad[0].zona), ...(gs.bad[0].strategiya ? { strategiya: gpLabel(gs.bad[0].strategiya) } : {}) }; }
     { const n = (doc.limits ?? []).filter(l => l.kind === 'elu' && isActive(l)).length; if (n && F.limits && F.limits.hardHa > 0) F.elu = n; }
-    const res = this.last?.results; if (res?.length && this.normSet() === 'UZ') F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length };
-    if (this.heatCache?.stat) F.heat = this.heatCache.stat;
+    // 04.12 (sinov 43-band): meʼyorlar roʻyxati va pastki nishondagi bilan bir xil saralash (toʻplam va oʻchirilgan qoidalar)
+    const res = this.last ? this.allRules(true) : undefined; if (res?.length && this.normSet() === 'UZ') F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length };
+    if (this.heatCache?.stat) F.heat = this.heatCache.stat; else miss.push('Yuza qizishi');
+    if (!this.grd.res) miss.push('Vertikal reja');
     const HC = this.hydroCache, site = doc.site?.rings.map(r => r.map(frame(doc.origin).toLocal));
+    if (!HC) miss.push('Suv bosish xavfi (HAND)');
     if (HC && site) { let n = 0, a = 0; const { hy, g, c0 } = HC; for (let j = 0; j < g.n; j++) for (let i = 0; i < g.n; i++) { const p: XY = [-g.radius + i * g.step + c0[0], -g.radius + j * g.step + c0[1]]; if (!pointIn(p, site)) continue; n++; if (hy.hand[j * g.n + i] < 1) a++; } if (n) F.hand = { low: a / n }; }
     const fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, D), fs), st = stageGfa(doc), sn = sensitivity(e, f, st, fs.flow ?? {});
     const fl = cashflow(e, f, st, fs.flow ?? {}), fe = cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true });
+    if (miss.length) F.missing = miss;
     F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete };
     return F;
   }
@@ -1718,6 +1731,7 @@ export class Editor {
     list.open = this.swotOpen; list.addEventListener('toggle', () => { this.swotOpen = list.open; });
     return h('div', { class: 'col', id: 'swotRes', style: 'gap:6px' }, h('b', { style: 'font-size:12.5px' }, tr('SWOT tahlili')),
       h('div', { class: 'group' }, ...SWOT_Q.map(q => h('div', { class: 'li', id: `swot-${q}` }, h('span', { class: 'k' }, tr(SWOT_NAME[q])), h('b', { class: 'num' }, String(W.q[q].length))))),
+      W.missing.length ? h('span', { class: 't-small', id: 'swotMiss' }, tf('Hisoblanmagan tahlillar: ${a} — ular hisoblangach SWOT oʻzgaradi.', { a: W.missing.map(x => tr(x)).join(', ') })) : '',
       list);
   }
   /** 04.12 (4d): sezgirlik — xuddi shu smeta va tushumdan */
@@ -1794,7 +1808,9 @@ export class Editor {
       ...(() => { const f = feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]; })(),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
-        h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · '))),
+        h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · ')),
+        // 04.12 (sinov 41-band): sotuv narxi manbasi — Toshkent shahri bozori; uchastka shahardan tashqarida boʻlsa ogohlantirish
+        !/^1726/.test(doc.settings.district) && e.sale ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
       h('div', { class: 'field' }, h('label', {}, tr('Dollar kursi, soʻm')),
         h('input', { type: 'number', class: 'input', id: 'costRate', min: '1', step: 'any', value: String(e.rate), 'aria-label': tr('Dollar kursi, soʻm'),
           onchange: (ev: Event) => { const v = num(ev); mut(c => { if (v > 0 && v !== RATE0.v) { c.rate = v; c.rateAt = today; } else { delete c.rate; delete c.rateAt; } }); } }),
@@ -2819,6 +2835,19 @@ export class Editor {
   private genNorms(): NormSet { return this.concept() ? 'intl' : this.normSet(); }
   private normSet(): NormSet { const o = this.store.doc.origin; return this.store.doc.settings.normSet ?? placeOf(o[0], o[1]).norms; }
   /** 14.11 (egasi): ball tanlanmagan boʻlsa — xorijda 6 (seysmik emas, foydalanuvchi oʻzi tanlaydi), Oʻzbekistonga qaytsa — 8 */
+  /** 04.12 (sinov 34, 41): joy koʻchsa — stat.uz tumani joydan (aholi tarkibi, shahar toifasi, bozor, 29-jadval hududi).
+   *  Faqat viloyat oʻzgarganda yoki tanlangan qiymat viloyat darajasida boʻlsa; tuman nomi mos kelmasa — viloyat kodi. */
+  private async syncDistrict(): Promise<void> {
+    const doc0 = this.store.doc; if (placeOf(doc0.origin[0], doc0.origin[1]).country !== 'UZ') return;
+    if (!(await loadGeo())) return;
+    const doc = this.store.doc; if (doc !== doc0 && doc.origin !== doc0.origin) return;
+    const R = resolve(doc.origin[1], doc.origin[0]); if (!R.inside || !R.reg) return;
+    const code = matchDistrict(R.reg.n, R.dis?.n), cur = doc.settings.district;
+    if (!code || code === cur || (code.length === 4 && cur.startsWith(code))) return;
+    const sp = seisForDistrict(code);
+    this.store.dispatch({ type: 'setSettings', patch: { district: code, ...(sp && !doc.settings.seismicSet ? { seisPlace: seisKey(sp), seismic: sp.b } : {}) } });
+    // xabar chiqarilmaydi: joy tanlash paytidagi boshqa xabarlar (masalan, koordinata tizimi) ustiga yozilmasin; hudud — 1-qadamdagi «Aholi yosh tarkibi» roʻyxatida
+  }
   private syncSeismic(): void {
     const S = this.store.doc.settings; if (S.seismicSet) return;
     const want = this.normSet() === 'UZ' ? (S.seismic < 7 ? 8 : S.seismic) : 6;

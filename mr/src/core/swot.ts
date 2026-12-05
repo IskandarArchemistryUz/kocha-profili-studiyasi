@@ -45,6 +45,10 @@ export interface SwotFacts {
   genplan?: { badShare: number; zona: string; strategiya?: string };
   /** 04.12: uchastkani kesib oʻtuvchi faol ELU soni (muhofaza zonasi bilan) */
   elu?: number;
+  /** 04.12 (sinov 44-band): bozor maʼlumoti (CMWP) — faqat Toshkent shahri; uchastka qayerda */
+  market?: 'city' | 'region' | 'other';
+  /** 04.12 (sinov 43-band): hali hisoblanmagan tahlillar — SWOT ularsiz tuzilgan (panel va varaqda yoziladi) */
+  missing?: string[];
   /** meʼyor tekshiruvi natijalari soni */
   norms?: { fail: number; review: number; pass: number };
   /** tahlillar: yuza qizishi (uchastka oʻrtachasi, °C; ≥ 52 °C ulushi) va suv toʻplanish xavfi (HAND < 1 m ulushi) */
@@ -151,9 +155,11 @@ export function swotItems(F: SwotFacts): SwotItem[] {
     if (E.costBreak != null && E.costBreak < R.breakBad) add({ q: 'T', k: 'cbreak', t: 'Qurilish ${a} % qimmatlashsa foyda nolga tushadi', p: { a: pc(Math.max(0, E.costBreak), 1) }, src: 'Sezgirlik tahlili', money: 'Smeta', w: 4.5 });
     if (!E.escrowOn && E.peakEscrow > E.peak * 1.2) add({ q: 'T', k: 'escrow', t: 'Ulushli qurilish qonuni loyihasi (eskrou): mablagʻ ehtiyoji ${a} → ${b} mlrd soʻm', p: { a: mlrd(E.peak), b: mlrd(E.peakEscrow) }, src: 'Yillik pul oqimi', money: 'Moliyalash (kredit foizi)', w: 4 });
     // bozor (tashqi): CMWP maʼlumotlari — benchmark hujjati, 7-boʻlim
-    if (E.clsId === 'ekonom' || E.clsId === 'komfort') add({ q: 'O', k: 'demand', t: 'Talab: 2025-yilda Toshkentda topshirilgan yangi uylarning 85 % i — ekonom, komfort va komfort+', src: 'CMWP, 2025 yakuni (spot.uz, 06.01.2026)', money: 'Tushum: sotuv surʼati', w: 3 });
-    if (E.clsId === 'biznes' || E.clsId === 'premium') add({ q: 'T', k: 'demand', t: 'Bozor: 2025-yilda Toshkentda yangi premium loyiha boshlanmagan; ulushning 85 % i — ekonom va komfort', src: 'CMWP, 2025 yakuni (spot.uz, 06.01.2026)', money: 'Tushum: sotuv surʼati', w: 3 });
-    add({ q: 'O', k: 'growth', t: 'Narx oʻsishi: Toshkentda uy-joy 1 m² narxi dollarda yiliga oʻrtacha ≈ 5 % oshgan', src: 'CMWP Uzbekistan (spot.uz, 09.07.2024)', money: 'Tushum: narx', w: 2 });
+    const city = (F.market ?? 'city') === 'city';
+    if (!city) add({ q: 'T', k: 'market', t: 'Bozor maʼlumoti (talab, narx oʻsishi) faqat Toshkent shahri uchun — uchastka joylashgan hududning bozori tekshirilmagan', src: 'CMWP (Toshkent shahri)', money: 'Tushum: sotuv narxi va surʼati', w: 2.5 });
+    if (city && (E.clsId === 'ekonom' || E.clsId === 'komfort')) add({ q: 'O', k: 'demand', t: 'Talab: 2025-yilda Toshkentda topshirilgan yangi uylarning 85 % i — ekonom, komfort va komfort+', src: 'CMWP, 2025 yakuni (spot.uz, 06.01.2026)', money: 'Tushum: sotuv surʼati', w: 3 });
+    if (city && (E.clsId === 'biznes' || E.clsId === 'premium')) add({ q: 'T', k: 'demand', t: 'Bozor: 2025-yilda Toshkentda yangi premium loyiha boshlanmagan; ulushning 85 % i — ekonom va komfort', src: 'CMWP, 2025 yakuni (spot.uz, 06.01.2026)', money: 'Tushum: sotuv surʼati', w: 3 });
+    if (city) add({ q: 'O', k: 'growth', t: 'Narx oʻsishi: Toshkentda uy-joy 1 m² narxi dollarda yiliga oʻrtacha ≈ 5 % oshgan', src: 'CMWP Uzbekistan (spot.uz, 09.07.2024)', money: 'Tushum: narx', w: 2 });
     if (!E.complete) add({ q: 'W', k: 'incomplete', t: 'Hisob toʻliq emas: narxi yoki foizi kiritilmagan satrlar bor', src: 'Smeta', money: 'Xarajat kam koʻrsatilgan boʻlishi mumkin', w: 2 });
   }
   return out;
@@ -161,7 +167,7 @@ export function swotItems(F: SwotFacts): SwotItem[] {
 
 /** Foydalanuvchi sozlamasi: yashirilgan bandlar va oʻz bandlari */
 export interface SwotSet { off?: string[]; add?: { q: SwotQ; t: string }[] }
-export interface Swot { q: Record<SwotQ, SwotItem[]>; hidden: number; issues: SwotItem[] }
+export interface Swot { q: Record<SwotQ, SwotItem[]>; hidden: number; issues: SwotItem[]; /** hisoblanmagan tahlillar */ missing: string[] }
 
 /** Kvadrantlarga — ogʻirlik boʻyicha, koʻpi bilan 6 tadan (foydalanuvchi bandlari oxirida, chegaradan tashqari ham) */
 export function swot(F: SwotFacts, set: SwotSet = {}, max = 6): Swot {
@@ -170,5 +176,5 @@ export function swot(F: SwotFacts, set: SwotSet = {}, max = 6): Swot {
   (set.add ?? []).forEach((a, i) => { if (a.t.trim()) q[a.q].push({ q: a.q, k: `user:${i}`, t: a.t.trim(), src: 'Foydalanuvchi', user: true, w: 0 }); });
   // hal qilinadigan masalalar: pul oqibati bor zaif tomon va tahdidlar
   const issues = [...q.W, ...q.T].filter(x => x.money && !x.user).sort((a, b) => b.w - a.w).slice(0, 5);
-  return { q, hidden: all.filter(x => off.has(x.k)).length, issues };
+  return { q, hidden: all.filter(x => off.has(x.k)).length, issues, missing: F.missing ?? [] };
 }

@@ -8484,6 +8484,15 @@
 "Muddat: bosh rejaga oʻzgartirish yoki batafsil rejalashtirish loyihasi": ["","Time: master plan amendment or detailed planning project","Сроки: изменение генплана или проект детальной планировки"],
 "Tushum: sotiladigan maydon kamayadi; ELU koʻchirish xarajati": ["","Revenue: less sellable area; cost of relocating the power line","Выручка: меньше продаваемой площади; затраты на перенос ЛЭП"],
 "Reja hali yoʻq — yashil hudud baholanmadi.": ["","No plan yet — green area not assessed.","Плана ещё нет — озеленение не оценивалось."],
-"MTM va maktab yer uchastkalari ham turar joy hududi deb sanaladi — bolalar muassasasi hududi havo liniyasi ostida boʻlmasligi kerak (TALQIN).": ["","Kindergarten and school plots are also treated as residential territory — a children's facility site must not lie under an overhead line (INTERPRETATION).","Участки ДОО и школ также считаются жилой территорией — территория детского учреждения не должна находиться под воздушной линией (ТОЛКОВАНИЕ)."]
+"MTM va maktab yer uchastkalari ham turar joy hududi deb sanaladi — bolalar muassasasi hududi havo liniyasi ostida boʻlmasligi kerak (TALQIN).": ["","Kindergarten and school plots are also treated as residential territory — a children's facility site must not lie under an overhead line (INTERPRETATION).","Участки ДОО и школ также считаются жилой территорией — территория детского учреждения не должна находиться под воздушной линией (ТОЛКОВАНИЕ)."],
+"Bozor maʼlumoti (talab, narx oʻsishi) faqat Toshkent shahri uchun — uchastka joylashgan hududning bozori tekshirilmagan": ["","Market data (demand, price growth) covers only Tashkent city — the market of the site's area has not been checked","Рыночные данные (спрос, рост цен) — только по городу Ташкенту; рынок района участка не проверялся"],
+"CMWP (Toshkent shahri)": ["","CMWP (Tashkent city)","CMWP (город Ташкент)"],
+"Tushum: sotuv narxi va surʼati": ["","Revenue: sale price and pace","Выручка: цена и темп продаж"],
+"Hisoblanmagan tahlillar: ${a} — ular hisoblangach SWOT oʻzgaradi.": ["","Analyses not yet run: ${a} — SWOT will change once they are.","Не рассчитаны: ${a} — после расчёта SWOT изменится."],
+"hisoblanmagan: ${a}": ["","not run: ${a}","не рассчитано: ${a}"],
+"Xizmat radiuslari": ["","Service radii","Радиусы обслуживания"],
+"OSM xizmat obyektlari (yuklanmadi)": ["","OSM service facilities (not loaded)","Объекты обслуживания OSM (не загружены)"],
+"Hudud: ${n} (stat.uz) — joydan aniqlandi": ["","Area: ${n} (stat.uz) — detected from the location","Район: ${n} (stat.uz) — определён по месту"],
+"Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.": ["","Sale price — Tashkent city market (CMWP). The site is outside the city: enter the local price under “Price, land payment and interest”.","Цена продажи — рынок города Ташкента (CMWP). Участок за пределами города: введите местную цену в разделе «Цена, плата за землю и проценты»."]
 }
 }
