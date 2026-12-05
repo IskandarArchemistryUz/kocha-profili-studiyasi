@@ -251,9 +251,10 @@ export function paginateSeq(fam: LFamily, mats: Material[], force: Record<number
   pool = pool.filter(e => e.role !== 'title');
   const pg = (id: string) => fam.pages.find(p => p.id === id);
   const vis = new Set(pool.map(e => e.id)), used = new Set<string>(), out: Fill[] = [];
-  const put = (pageId: string, sub: Material[]) => {
+  const put = (pageId: string, sub: Material[], free = false) => {
     const forced = force[out.length], P = (forced && pg(forced)) || pg(pageId); if (!P) return;
-    const f = tryFill(P, sub.filter(e => !used.has(e.id)), fam, vis);
+    // free — juft jadval oʻz varagʻida: jufti (boshqa varaqda) uni bogʻlamaydi
+    const f = tryFill(P, sub.filter(e => !used.has(e.id)), fam, free ? new Set<string>() : vis);
     if (!f.assign.size) return;
     f.used.forEach(id => used.add(id)); out.push({ ...f, alts: [f] });
   };
@@ -272,7 +273,14 @@ export function paginateSeq(fam: LFamily, mats: Material[], force: Record<number
     else if (m.role === 'image') put('la-image', [m]);
     else if (m.role === 'page') put('la-page', [m]);
     else if (m.role === 'table') put('la-table', [m]);
-    else if (m.role === 'chart') put('la-chart', rest.filter(e => e.role === 'chart' && !used.has(e.id)));
+    else if (m.role === 'chart') {
+      const ch = rest.filter(e => e.role === 'chart' && !used.has(e.id)), tabs = pool.filter(e => e.role === 'table' && !used.has(e.id) && ch.some(c => e.near === c.id));
+      put('la-chart', ch);
+      // 05.12 (qayta sinov): diagramma bilan juft jadval (Yiriklashtirilgan smeta ↔ Xarajat tuzilmasi) — «Joy topilmadi» boʻlmasin, oʻz varagʻida
+      for (const t of tabs) put('la-table', [t], true);
+    }
+    // 05.12: jufti (near) boʻlgan jadval asosiy material varagʻiga sigʻmasa — oʻz varagʻida (masalan «Ijtimoiy ehtiyoj» ↔ «Moliyaviy natija»)
+    if (m.role !== 'plan') for (const t of mates) if (t.role === 'table' && !used.has(t.id)) put('la-table', [t], true);
   }
   // qolgan shartli belgilar — tegishli varaqqa (attachLeft); qolganlar — joysiz
   // harorat — namuna (ERA5 ulanmagan): hudud varagʻiga sigʻmasa albomga kirmaydi, «joy topilmadi» deb koʻrsatilmaydi

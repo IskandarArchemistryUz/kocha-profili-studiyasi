@@ -8514,6 +8514,9 @@
 "Loyiha koʻchalari": ["","Project streets","Улицы проекта"],
 "Master rejaga qaytganda qoʻllanadi": ["","Will be applied when you return to the Master plan","Будет применено при возврате в генплан"],
 "Loyihadagi ${n} ta koʻcha shu profilda": ["","${n} project streets use this profile","В проекте ${n} улиц с этим профилем"],
-"Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha": ["","From Street Studio: street profile applied — ${n} streets","Из Улицестроя: профиль улицы применён — ${n} улиц"]
+"Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha": ["","From Street Studio: street profile applied — ${n} streets","Из Улицестроя: профиль улицы применён — ${n} улиц"],
+"Studiya": ["","Studio","Студия"],
+"Zina-lift tuguni va koridor": ["","Stair-lift core and corridor","Лестнично-лифтовой узел и коридор"],
+"tipik qavat · kvartiralar xonalar soni boʻyicha": ["","typical floor · apartments by number of rooms","типовой этаж · квартиры по числу комнат"]
 }
 }

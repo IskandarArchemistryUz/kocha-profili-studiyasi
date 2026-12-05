@@ -64,7 +64,7 @@ test('Chizmadon: hudud — qidiruv, koordinata, janubiy yarim shar', async ({ pa
 test('Chizmadon: tutqichlar, guruh, tekislash, bekor qilish; tekshiruv; eksport; erkin varaq va namuna', async ({ page }) => {
   test.setTimeout(150_000);
   await project(page);
-  await openCh(page); await page.click('#chStGo');
+  await openCh(page); await page.click('#chStFams [data-fam=mr]'); await page.click('#chStGo');
   const v = (await page.locator('.ch-stage').boundingBox())!, P = (fx: number, fy: number) => [v.x + v.width * fx, v.y + v.height * fy] as const;
   for (const [a, b] of [[.1, .9], [.2, .9], [.3, .9]]) { await page.click('[data-tool=rect]'); await page.mouse.move(...P(a, b)); await page.mouse.down(); await page.mouse.move(...P(a + .04, b + .04), { steps: 3 }); await page.mouse.up(); }
   await expect(els(page)).toHaveCount(3);

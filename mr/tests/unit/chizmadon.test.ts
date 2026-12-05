@@ -31,7 +31,7 @@ describe('Chizmadon — kutubxona (eski Albom inventari)', () => {
 
 describe('Chizmadon — hujjat', () => {
   it('normDoc: yaroqsiz kirish → sukut; elementlar saqlanadi', () => {
-    expect(normDoc(null).pages).toHaveLength(0); expect(normDoc(null).v).toBe(2); expect(normDoc(null).auto.fam).toBe('mr');
+    expect(normDoc(null).pages).toHaveLength(0); expect(normDoc(null).v).toBe(2); expect(normDoc(null).auto.fam).toBe('la');
     const d = blankDoc('X'); d.pages.push(blankPage('Varaq 1')); d.pages[0].els.push({ id: 'a', t: 'rect', layer: d.pages[0].layers[0].id, x: 1, y: 2, w: 3, h: 4, style: { fill: '#ff0000' } });
     const n = normDoc(JSON.parse(JSON.stringify(d)));
     expect(n.pages[0].els[0]).toMatchObject({ id: 'a', t: 'rect', x: 1, w: 3 });
