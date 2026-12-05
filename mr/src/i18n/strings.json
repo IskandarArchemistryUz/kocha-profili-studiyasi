@@ -8523,6 +8523,7 @@
 "Renderga yuborish": ["","Send to Render","Отправить в рендер"],
 "Renderga qaysi rakurs?": ["","Which view to render?","Какой ракурс отправить в рендер?"],
 "Joriy koʻrinish": ["","Current view","Текущий вид"],
-"sahnada hozir koʻringani": ["","what the scene shows now","то, что сейчас видно в сцене"]
+"sahnada hozir koʻringani": ["","what the scene shows now","то, что сейчас видно в сцене"],
+"Koʻcha qurilmasi — yoʻl asosi qatlamlari, bordyur, yomgʻir suvi tarmogʻi, yoritish": ["","Street works — road base layers, kerbs, stormwater drainage, lighting","Устройство улицы — слои основания, бордюр, ливневая канализация, освещение"]
 }
 }

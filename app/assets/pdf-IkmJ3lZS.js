@@ -1,0 +1,1 @@
+export{r as svgPdf}from"./pdf-CLP0_XR6.js";
