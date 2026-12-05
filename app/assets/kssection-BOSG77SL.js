@@ -1,0 +1,1 @@
+export{t as ksSectionSvg}from"./kssection-DWL4sCUU.js";
