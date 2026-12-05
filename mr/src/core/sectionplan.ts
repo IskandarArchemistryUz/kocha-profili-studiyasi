@@ -1053,8 +1053,6 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     a.area = area(a.ring); a.mods = winsIn(a.ring, mods);
     const byArea = a.area <= (target(1) + target(2)) / 2 ? 1 : a.area <= (target(2) + target(3)) / 2 ? 2 : a.area <= (target(3) + target(4)) / 2 ? 3 : 4;
     if (!a.rooms || (!keepRooms && Math.abs(target(a.rooms) - a.area) > 0.2 * target(a.rooms))) a.rooms = byArea;
-    // 05.12 (sinov 32): maydon koʻtarmaydigan xona soni yoʻq — 3 xonali 55,9 m² (2 xonali bilan bir xil) chiqardi; foydalanuvchi tahriri saqlanadi
-    if (!keepRooms && a.rooms > byArea) a.rooms = byArea;
     a.rooms = Math.max(1, Math.min(a.rooms, a.mods.length));   // har yashash xonasi derazali
     // 05.11: C/L torets kvartirasida bitta deraza oraligʻi dahliz (koridor qoldigʻi) yonida qoladi — xonalar derazadan bitta kam
     // 05.11 (egasi, 20:30): uch (P/C) kvartirasi — 2x/3x
