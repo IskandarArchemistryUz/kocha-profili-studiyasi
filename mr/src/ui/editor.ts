@@ -272,8 +272,6 @@ export class Editor {
   constructor(host: HTMLElement, doc: Project, private onExit: () => void) {
     this.store = new Store(doc); this.prevDoc = doc;
     this.syncSeismic();   // 14.11: xorijiy loyihada seysmiklik sukuti — 6
-    // 05.12 (qayta sinov N9): tuman faqat joy koʻchganda aniqlanardi — sukutdagi «1726» bilan ochilgan eski loyihada ham bir marta
-    if (doc.settings.district === '1726') queueMicrotask(() => void this.syncDistrict());
     this.step = STEPS.find(s => s.id === (doc.site ? 'hajm' : 'uchastka'))!;
     // kirish talab qilinsa: sessiya aniqlanguncha 3-qadamdan keyingisi ochilmaydi (Uchastka koʻrsatiladi)
     if (needsLogin(this.step.id)) { const want = this.step; this.step = STEPS.find(s => s.id === 'uchastka')!; void checkAuth().then(m => { if (m && this.step.id === 'uchastka') this.go(want); }); }
