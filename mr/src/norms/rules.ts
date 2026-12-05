@@ -265,7 +265,7 @@ export const RULES: Rule[] = [
     source: { ...SHNQ_2_07_01, clause: '82-band, 3-jadval' },
     evaluate(d) {
       const h = d.housing82;
-      if (d.siteHa <= 0 || d.resNet <= 0 || !h) return { status: 'na', unit: 'm²/ga', limit: '2 200–7 500' };
+      if (d.siteHa <= 0 || d.resNet <= 0 || !h) return { status: 'na', unit: 'm²/ga', note: 'Chegara qavatlilik sinfidan (3-jadval: 2 200–7 500 m²/ga oraligʻida) — turar joy binolari qoʻyilgach aniqlanadi.' };   // 05.12 (sinov 29): «2 200–7 500» keyin «4 200–6 000» boʻlib oʻzgarayotgandek koʻrinardi
       // 04.11 (audit): chegara qavatlilik sinfi boʻyicha (3-jadval), aralash qurilishda — 4-izoh formulasi; hisob hududi — 3-izoh
       const lo = Math.round(h.lo), hi = Math.round(h.hi), v = h.v, lim = lo === hi ? `${n0(hi)}` : `${n0(lo)}–${n0(hi)}`;
       const mix = h.mix.map(x => `${x.cls} ${Math.round(x.share * 100)} %`).join(', ');

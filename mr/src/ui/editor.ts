@@ -107,7 +107,7 @@ import { facadeSegs } from '../core/sectionplan';
 import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
 import { matchDistrict } from '../core/district';
-import { loadGeo, resolve } from '../chizmadon/location';
+import { loadGeo, resolve, placeName } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
 import { analyze, boundaryPts, buildNet, svcDef, SERVICES, LOW_DENSITY_R, WALKABLE, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
@@ -507,7 +507,7 @@ export class Editor {
   private async recompute(): Promise<void> {
     // 11.11 (L4): eskirgan natija — faqat undan keyin yangi hisob boshlangan boʻlsa. Oldin `doc !== store.doc` edi: hisob paytida
     // faqat varaqlar / vaqt belgisi oʻzgarsa (onChange qayta hisob boshlamaydi) yangi natija ham tashlanib, KPI eski qolardi
-    const seq = ++this.recSeq, doc = this.store.doc, c = await this.compute.run(doc);
+    const seq = ++this.recSeq, doc = this.store.doc, live = this.distLive(), c = await this.compute.run(live === doc.settings.district ? doc : { ...doc, settings: { ...doc.settings, district: live } });   // 05.12 (sinov 34): tuman joydan
     if (seq !== this.recSeq) return;
     this.last = c; this.renderKpi(); this.refreshIssue();
     { this.scene.setStreetOverlap(c.d.streetOverlap.flatMap(x => { const b = doc.buildings.find(y => y.id === x.bid); const top = b ? bLevels(doc.settings, b).top : 0; return x.polys.map(ring => ({ ring, top })); })); }
@@ -1504,11 +1504,23 @@ export class Editor {
     this.search.pending = null; this.search.res = [];
     this.framedCtx = false;
     // 14.11 audit (Loyihalar): nomi hali sukutda boʻlsa — «joy, sana» (masalan «Chilonzor, 14.11»)
-    const autoName = isDefaultName(doc.name) && p.name ? `${p.name.split(',')[0].trim()}, ${new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}` : null;
+    // 05.12 (sinov 13): joy nomi koordinata boʻlsa («41.29100, 69.44») — nom tumandan (Chizmadon chegaralari), koordinata nom boʻlmaydi
+    const day = new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+    const coordName = !!p.name && /^\s*-?\d+(\.\d+)?\s*[,;\s]\s*-?\d/.test(p.name);
+    const autoName = isDefaultName(doc.name) && p.name && !coordName ? `${p.name.split(',')[0].trim()}, ${day}` : null;
+    if (isDefaultName(doc.name) && (coordName || !p.name)) void this.nameFromPlace(p.at, day);
     this.run(() => { this.store.dispatch({ type: 'moveProject', origin: p.at, carry: !!carry }); if (doc.context.area) this.store.dispatch({ type: 'setContext', patch: { area: null, radius: 500 } }); if (autoName) this.store.dispatch({ type: 'rename', name: autoName }); this.syncSeismic(); });
     if (halfW) { this.scene.frameView(0, 0, halfW); this.framedCtx = true; }   // dunyo xaritasidan — oʻsha masshtabda, fon chizilgach qayta moslanmaydi
     else this.scene.frameRadius(doc.site && carry ? 0 : 250);
     if (doc.site && carry) this.scene.frameDoc(this.store.doc);
+  }
+
+  /** Nomi hali sukutda — joyning tumani (yoki viloyati) bilan: «Yuqorichirchiq tumani, 05.12» */
+  private async nameFromPlace(at: [number, number], day: string): Promise<void> {
+    if (!(await loadGeo().catch(() => null))) return;
+    const doc = this.store.doc; if (!isDefaultName(doc.name) || doc.origin[0] !== at[0] || doc.origin[1] !== at[1]) return;
+    const R = resolve(at[1], at[0]); if (!R.inside) return;
+    this.store.dispatch({ type: 'rename', name: `${placeName(R)}, ${day}` });
   }
 
   /** Kvartalni bosib aniqlash: yoʻllar, temir yoʻl va suv — toʻsiq */
@@ -1748,8 +1760,8 @@ export class Editor {
     if (S.res && S.buildings === doc.buildings) F.svc = S.res.filter(r => S.poi || r.sources > 0).map(r => ({ name: svcDef(r.kind).name, share: r.share }));
     else miss.push('Xizmat radiuslari');
     if (S.res && !S.poi) miss.push('OSM xizmat obyektlari (yuklanmadi)');
-    F.market = /^1726/.test(doc.settings.district) ? 'city' : /^1727/.test(doc.settings.district) ? 'region' : 'other';
-    const dr = demoRow(doc.settings.district);
+    F.market = /^1726/.test(this.distLive()) ? 'city' : /^1727/.test(this.distLive()) ? 'region' : 'other';
+    const dr = demoRow(this.distLive());
     // 04.12 (sinov 43-band): ehtiyoj — meʼyorlar roʻyxatidagi bilan bir xil (ShNQ 2.07.01-23, 5-ilova, quyi chegara), demografik baho emas
     void dr; F.social = [{ name: 'Maktab', need: Math.ceil(D.population * 0.165 - 1e-6), cap: D.schoolCap }, { name: 'MTM (bogʻcha)', need: Math.ceil(D.population * 0.07 - 1e-6), cap: D.mtmCap }];
     F.parking = { req: D.parkingReq, prov: D.parkingProv };
@@ -2721,7 +2733,7 @@ export class Editor {
   }
 
   private districtField(): HTMLElement {
-    const doc = this.store.doc, cur = doc.settings.district, r = demoRow(cur);
+    const doc = this.store.doc, cur = this.distLive(), r = demoRow(cur);   // 05.12: sukut (Toshkent shahri) — joyning tumani koʻrsatiladi
     // stat.uz — faqat Oʻzbekiston tumanlari; boshqa davlatda Toshkent raqamlari chalgʻitadi (egasi, 24.10)
     if (placeOf(doc.origin[0], doc.origin[1]).country !== 'UZ') return h('div', { class: 'col', id: 'demoBox' }, h('div', { class: 'glabel' }, h('span', {}, tr('Aholi yosh tarkibi')), h('span', {}, 'stat.uz')),
       h('span', { class: 't-small', id: 'demoAbroad' }, tr('Faqat Oʻzbekiston tumanlari uchun (stat.uz). Bu davlat uchun aholi maʼlumoti hali ulanmagan.')));
@@ -2785,7 +2797,7 @@ export class Editor {
     doc.pois.forEach(p => add(p.kind, [fr.toLocal(p.at)]));   // qoʻlda belgilangan mavjud obyektlar
     // bekatgacha radius: hudud turi (kvartal funksiyasidan), shahar toifasi, markaz, relyef — ShNQ 2.07.01-23, 382–383-band
     // 14.11 audit: stat.uz shahri faqat Oʻzbekiston toʻplamida; xorijda toifa — qoʻlda (andoza — aholisiz)
-    const T = doc.settings.transit, city = this.normSet() === 'UZ' ? cityOf(doc.settings.district) : null, cat: CityCat = T.cat ?? cityCategory(city?.pop ?? 0);
+    const T = doc.settings.transit, city = this.normSet() === 'UZ' ? cityOf(this.distLive()) : null, cat: CityCat = T.cat ?? cityCategory(city?.pop ?? 0);
     const relief = !!this.ctxMgr.current?.terrain && doc.context.layers.relief;
     const stops = (src.bekat ?? []).flatMap(o => o.pts);
     let dh = 0;
@@ -2927,7 +2939,7 @@ export class Editor {
       if (placeOf(doc.origin[0], doc.origin[1]).country !== 'UZ' || !(await loadGeo())) return;
       const R = resolve(doc.origin[1], doc.origin[0]); if (!R.inside || !R.reg) return;
       const code = matchDistrict(R.reg.n, R.dis?.n); if (!code || this.dLive?.o !== key) return;
-      this.dLive = { o: key, code }; if (!code.startsWith('1726')) this.renderPanel();
+      this.dLive = { o: key, code }; if (code !== cur) { this.renderPanel(); void this.recompute(); }
     })().catch(() => undefined);
     return cur;
   }
@@ -3572,7 +3584,7 @@ export class Editor {
   /** sigʻim: ehtiyoj (loyiha aholisi × stat.uz yosh tarkibi) va parsel maydoni (41-jadval / 543-band) dan kichigi */
   private socTarget(i: number): { use: SocialUse; demand: number; plot: number; cap: number } | null {
     const b = this.plan().blocks[i]; if (!b || !isSocial(b.use)) return null;
-    const pop = this.last?.d.population ?? 0, demand = Math.round(socialDemand(b.use, pop, demoRow(this.store.doc.settings.district))), plot = plotCapacity(b.use, b.area);
+    const pop = this.last?.d.population ?? 0, demand = Math.round(socialDemand(b.use, pop, demoRow(this.distLive()))), plot = plotCapacity(b.use, b.area);
     const key = `${b.parcelId ?? b.labelId ?? String(i)}|${b.use}`, typical = { maktab: 1000, mtm: 240, poliklinika: 500 }[b.use], auto = demand > 0 ? Math.min(demand, plot) : Math.min(plot, typical);
     return { use: b.use, demand, plot, cap: this.socCap[key] ?? Math.max(b.use === 'poliklinika' ? 50 : 40, auto) };
   }
@@ -4558,6 +4570,9 @@ export class Editor {
       ...(auto === 'intl' ? [h('span', { class: 't-small', id: 'normLocal' }, tf('Mahalliy toʻplam: ${c} uchun hali ulanmagan.', { c: cn }))] : []),
       h('div', { class: 'rtiles', id: 'normCnt', style: 'grid-template-columns:repeat(3,minmax(0,1fr))' },
         ...([['majburiy', cnt.majburiy], ['tavsiya', cnt.tavsiya], ['oʻchiq', cnt.ochiq]] as const).map(([k, v]) => h('div', {}, h('b', {}, String(v)), h('small', {}, tr(k))))),
+      // 05.12 (sinov 19): plitkalar — asosiy qoidalar; reyestrda loyiha shartlari, seksiya rejalari, xizmatlar, vertikal reja ham bor («52 · 2» va «Hammasi · 58»)
+      ...(() => { let tot = 0; try { tot = this.last ? this.allRules(true).length : 0; } catch { tot = 0; }   // atrof maʼlumoti toʻliq boʻlmasa — panel yiqilmasin
+        const base = cnt.majburiy + cnt.tavsiya + cnt.ochiq; return tot > base ? [h('span', { class: 't-small', id: 'normExtra' }, tf('Reyestrda jami ${n}: yana ${x} ta loyiha tekshiruvi (shartlar, seksiya rejalari, xizmatlar, vertikal reja)', { n: tot, x: tot - base }))] : []; })(),
       ...(cur === 'UZ' ? [h('div', { class: 'li concept-row', id: 'conceptRow' }, h('span', { class: 'col', style: 'flex:1;gap:2px' }, h('b', {}, tr('Konsepsiya rejimi (erkin)')), h('span', { class: 't-small' }, tr('Eskiz bosqichi uchun: generator meʼyor bilan cheklamaydi, tekshiruv «koʻrib chiqish» boʻladi.'))),
           sw({ id: 'conceptOn', label: tr('Konsepsiya rejimi (erkin)'), on: doc.settings.concept === true, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { concept: v || undefined } })) })),
         ...(doc.settings.concept ? [h('div', { class: 'note warn', id: 'conceptNote' }, tr('Albom varaqlariga avtomatik yoziladi: «ShNQ tekshiruvidan oʻtmagan — konsepsiya». Hokimiyatga topshirish uchun rejimni oʻchiring.'))] : [])] : []),
@@ -5918,7 +5933,7 @@ export class Editor {
     const doc = this.store.doc;
     openChizmadon({
       own: doc.svc === 'chz', projects: () => void openChzProjects(doc.id),
-      project: doc.name, place: demoRow(doc.settings.district)?.name.replace(/\s+/g, ' ').trim() ?? '', origin: [doc.origin[0], doc.origin[1]], data: doc.chizmadon, incoming,
+      project: doc.name, place: demoRow(this.distLive())?.name.replace(/\s+/g, ' ').trim() ?? '', origin: [doc.origin[0], doc.origin[1]], data: doc.chizmadon, incoming,
       save: d => this.run(() => this.store.dispatch({ type: 'setChizmadon', data: d as unknown as Record<string, unknown> }, 'chizmadon')),
       norms: () => normLine(this.store.doc, tr),
       normt: () => this.allRules().filter(r => r.status !== 'na').map(r => [tr(r.title), `${r.source.doc}, ${r.source.clause}`, r.limit != null && r.limit !== '' ? String(r.limit) : '—', r.value != null ? `${fmt(r.value, Math.abs(r.value) < 10 ? 2 : 0)}${r.unit ? ' ' + r.unit : ''}` : '—', r.status]),
@@ -5981,9 +5996,9 @@ export class Editor {
       } },
       // 02.12: aholi yosh tarkibi (diagramma) va ijtimoiy ehtiyoj jadvali (talab ↔ loyihadagi sigʻim) — core/aholi.ts
       { id: 'p:chart:aholi', name: 'Aholi yosh tarkibi', on: true, role: 'chart', get: () => {
-        const D = this.last?.d, r = demoRow(this.store.doc.settings.district); if (!D || D.population <= 0 || !r) return null;
+        const D = this.last?.d, r = demoRow(this.distLive()); if (!D || D.population <= 0 || !r) return null;
         const c = ageChartSvg(D.population, r, r.name.replace(/\s+/g, ' ').trim(), DEMO.year, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h };
-      }, table: { id: 'p:ehtiyoj', name: 'Ijtimoiy ehtiyoj', title: tr('Ijtimoiy ehtiyoj'), rows: () => { const D = this.last?.d; return D && D.population > 0 ? needTable(needs(D, demoRow(this.store.doc.settings.district)), tr) : null; } } },
+      }, table: { id: 'p:ehtiyoj', name: 'Ijtimoiy ehtiyoj', title: tr('Ijtimoiy ehtiyoj'), rows: () => { const D = this.last?.d; return D && D.population > 0 ? needTable(needs(D, demoRow(this.distLive())), tr) : null; } } },
       // 04.12: yiriklashtirilgan smeta — xarajat tuzilmasi (diagramma) va smeta jadvali; hisob «Narx» boʻlimi va varaq bilan bitta
       { id: 'p:chart:smeta', name: 'Xarajat tuzilmasi', on: true, album: true, role: 'chart', get: () => { const e = this.costSheetIn(); if (!e || 'err' in e) return null; const c = costChartSvg(e, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h }; },
         table: { id: 'p:smeta', name: 'Yiriklashtirilgan smeta', title: tr('Yiriklashtirilgan smeta'), rows: () => { const e = this.costSheetIn(); return e && !('err' in e) ? costTable(e, tr) : null; }, free: true } },
