@@ -1,0 +1,43 @@
+{
+  "n": 111,
+  "clean": 12,
+  "pct": 10.8,
+  "parts": {
+    "etalon": {
+      "n": 39,
+      "clean": 2
+    },
+    "misol": {
+      "n": 4,
+      "clean": 0
+    },
+    "katalog": {
+      "n": 68,
+      "clean": 10
+    }
+  },
+  "byCheck": {
+    "ax-T1": 21,
+    "ax-T4a": 9,
+    "ax-T4b": 22,
+    "corrlight": 9,
+    "evac": 12,
+    "lift-230": 1,
+    "light": 2,
+    "q-texnik": 16,
+    "q-xona": 73,
+    "q-yadro": 26,
+    "stairlight": 12
+  },
+  "reviews": {
+    "ax-A3": 23,
+    "ax-T4a": 78,
+    "ax-T5min": 11,
+    "ax-T7": 111,
+    "evac": 60,
+    "h28": 19,
+    "rest": 13,
+    "sec": 2,
+    "zina-amaliyot": 75
+  }
+}
