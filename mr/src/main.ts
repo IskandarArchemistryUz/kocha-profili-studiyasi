@@ -3,6 +3,7 @@
  */
 import './ui/ds2.css';
 import './ui/style.css';
+import './ui/qobiq.css';   // 07.12: qobiq v2 — bosh sahifa tili (faqat muharrir, .app)
 import { isDark, toggleTheme, onTheme } from './ui/theme';
 import { blankProject, uid, type Project } from './core/doc';
 import { listProjects, getProject, putProject, deleteProject, importJSON, importJSONWithLayers, putLayerData, type ProjectMeta } from './storage/db';
