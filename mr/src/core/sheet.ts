@@ -13,6 +13,7 @@ import { frame, centroid, area, type XY } from './geo';
 import { treeStatus, mergeTrees } from './trees';
 import { decide, balance, minDist, type TreeOut, type Balance } from './treelaw';
 import { computePlan } from './plan';
+import { stageOfEff } from './phasing';
 import { useDef, USES } from './uses';
 import { profileById, profileWidth, type PartKind, type Cat } from './profiles';
 import { deriveMemo, ringDist } from './derive';
@@ -601,7 +602,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const lB = Ly('bld');
   if (nb.length && lB.on && !PR) {
     const order = [...nb].sort((a, b) => ((a.b.z0 ?? 0) + a.b.floors) - ((b.b.z0 ?? 0) + b.b.floors));
-    const fill = (b: Project['buildings'][number]) => GPK ? (GP_IN.has(b.id) ? '#e60000' : '#ffffff') : K === 'daraxt' ? '#ecebe7' : K === 'yongin' ? (FA?.bad.includes(b.id) ? '#f3c9c4' : FA?.side.has(b.id) ? '#dfe9d6' : bLevels(doc.settings, b).top >= 28 ? '#f1d9a8' : '#ecebe7') : K === 'parkstrat' ? (PS_D.has(b.id) ? mix(parseInt(PS_BAND(PS_D.get(b.id)!)[0].slice(1), 16), 0.55) : '#ecebe7') : K === 'parkovka' ? (PK_FAR.has(b.id) ? '#f6dcd5' : '#ecebe7') : K === 'ijtimoiy' ? (SOC.has(b.use) ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.08)) : mix(ucol(b.use), 0.62)) : K === 'navbat' ? STAGE_COL[stageOf(b) - 1] : K === 'figura' || VZ ? '#1d1d1b' : K === 'zona' ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.12)) : K === 'qavat' ? floorColor((b.z0 ?? 0) + b.floors) : lB.fill === 'none' ? 'none' : lB.fill === 'use' ? lite(mix(ucol(b.use), GS ? 0 : 0.1), lB.light) : '#ffffff';
+    const fill = (b: Project['buildings'][number]) => GPK ? (GP_IN.has(b.id) ? '#e60000' : '#ffffff') : K === 'daraxt' ? '#ecebe7' : K === 'yongin' ? (FA?.bad.includes(b.id) ? '#f3c9c4' : FA?.side.has(b.id) ? '#dfe9d6' : bLevels(doc.settings, b).top >= 28 ? '#f1d9a8' : '#ecebe7') : K === 'parkstrat' ? (PS_D.has(b.id) ? mix(parseInt(PS_BAND(PS_D.get(b.id)!)[0].slice(1), 16), 0.55) : '#ecebe7') : K === 'parkovka' ? (PK_FAR.has(b.id) ? '#f6dcd5' : '#ecebe7') : K === 'ijtimoiy' ? (SOC.has(b.use) ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.08)) : mix(ucol(b.use), 0.62)) : K === 'navbat' ? STAGE_COL[stageOf(b, doc) - 1] : K === 'figura' || VZ ? '#1d1d1b' : K === 'zona' ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.12)) : K === 'qavat' ? floorColor((b.z0 ?? 0) + b.floors) : lB.fill === 'none' ? 'none' : lB.fill === 'use' ? lite(mix(ucol(b.use), GS ? 0 : 0.1), lB.light) : '#ffffff';
     const stroke = K === 'figura' || VZ || !lB.outline ? 'none' : INK;
     const bw = (b: Project['buildings'][number]) => K === 'ijtimoiy' ? (SOC.has(b.use) ? 0.35 : 0.12) : K === 'bosh' ? lB.mm : Math.min(lB.mm, 0.3);
     g('Yangi_binolar', order.map(({ b, r }) => `<path d="${ringD(r)}" fill="${fill(b)}"${stroke !== 'none' ? ` stroke="${K === 'ijtimoiy' && !SOC.has(b.use) ? '#8e8a82' : stroke}" stroke-width="${lw(bw(b) * LW)}" stroke-linejoin="round"` : ''}/>`).join(''));
@@ -633,7 +634,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
       ...(TREE.hold.length ? [{ type: 'tree' as const, fill: '#4f8a3a', stroke: '#7a3fa8', label: `${tr('Mavjud — saqlanadi, loyiha oʻzgaradi (moratoriy)')} (${TREE.hold.length})` }] : []),
       { type: 'tree', fill: '#b9dca0', stroke: '#4f8a3a', label: `${tr('Yangi ekiladi')} (${NEWT.length})` });
   }
-  if (K === 'navbat') { const used = [...new Set(doc.buildings.map(stageOf))].sort(); for (const st of used) legend.push({ type: 'fill', fill: STAGE_COL[st - 1], stroke: '#1d1d1b', label: tf2(tr('${n}-navbat'), { n: st }) }); }
+  if (K === 'navbat') { const used = [...new Set(doc.buildings.map(b => stageOf(b, doc)))].sort(); for (const st of used) legend.push({ type: 'fill', fill: STAGE_COL[st - 1], stroke: '#1d1d1b', label: tf2(tr('${n}-navbat'), { n: st }) }); }
   if (ctx && S.context && K !== 'figura') {
     if (K === 'bosh' || LS || VZ) legend.push({ type: 'fill', fill: C.ctxB, stroke: C.ctxStroke === 'none' ? undefined : C.ctxStroke, label: tr('Mavjud binolar') });
     if (ctx.green.length && lG.on && !VZ) legend.push({ type: 'fill', fill: C.green, label: tr('Yashil hududlar') });
@@ -1242,16 +1243,16 @@ export function parkStratRows(doc: Project, dist: Map<string, number>, tr: (s: s
 }
 
 /** 04.11 (egasi: tahlil varaqlari — qurilish navbati): navbat raqami (yoʻq — 1), ranglari */
-export const stageOf = (b: { stage?: number }): number => Math.max(1, Math.min(5, Math.round(b.stage ?? 1)));
+export const stageOf = (b: { id?: string; stage?: number }, doc?: Project): number => (doc ? stageOfEff(doc, b) : Math.max(1, Math.min(5, Math.round(b.stage ?? 1))));   // 06.12 (B4): doc berilsa — amaldagi navbat (qoʻlda yoki taklif)
 export const STAGE_COL = ['#f2c14e', '#7fb3c8', '#e58e73', '#9ccf8a', '#b9a3d6'];
 const tf2 = (s: string, v: Record<string, unknown>) => s.replace(/\$\{(\w+)\}/g, (_m, e: string) => String(v[e]));
 /** Navbatlar jadvali: har navbat — binolar soni, umumiy maydon (GFA ≈ dogʻ × qavatlar), xonadonlar (derive) */
 export function stageRows(doc: Project, tr: (s: string) => string = s => s): BalanceRow[] {
-  const fr = frame(doc.origin), used = [...new Set(doc.buildings.filter(b => b.floors > 0).map(stageOf))].sort();
+  const fr = frame(doc.origin), used = [...new Set(doc.buildings.filter(b => b.floors > 0).map(b => stageOf(b, doc)))].sort();
   const out: BalanceRow[] = []; let G = 0, A = 0;
   const m2 = (v: number) => Math.round(v).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
   for (const st of used) {
-    const bs = doc.buildings.filter(b => b.floors > 0 && stageOf(b) === st), gfa = bs.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * b.floors, 0);
+    const bs = doc.buildings.filter(b => b.floors > 0 && stageOf(b, doc) === st), gfa = bs.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * b.floors, 0);
     const d = deriveMemo({ ...doc, buildings: bs }), ap = d.apartments ?? 0; G += gfa; A += ap;
     out.push({ t: tf2(tr('${n}-navbat'), { n: st }), vt: '', c: STAGE_COL[st - 1], b: true, sep: out.length > 0 });
     out.push({ t: tr('Binolar soni'), vt: String(bs.length) }, { t: tr('Umumiy maydon (GFA), m²'), vt: m2(gfa) });

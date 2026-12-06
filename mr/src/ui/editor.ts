@@ -70,7 +70,7 @@ import { GRID_PRESETS, DEFAULT_GRID, gridStreets, gridVariants, autoAngle, gridS
 import { insolCompass, type Compass } from '../core/kompas';
 import { FIRE_CLS, isLowHouse, lowFireNeed } from '../core/firedist';
 import { stageRows, normLine } from '../core/sheet';
-import { proposeStages } from '../core/phasing';
+import { proposeStages, stagePlan, STAGE_GFA0 } from '../core/phasing';
 import { lenLimit, SYS, SEIS_PLACES, seisKey, seisByKey, seisForDistrict, socialFloorLimit } from '../core/seysmik';
 import { CONSTRUCT_SYS } from '../core/doc';
 import { PRESET_PROFILES } from '../core/presets';
@@ -3740,11 +3740,36 @@ export class Editor {
       // 12.11 (eski navbat, 6-band): barcha kvartallar uchun navbatlarni taklif qilish (core/phasing — tashqi chegaradan ichkariga, ijtimoiy birinchi, GFA teng)
       h('div', { class: 'li', style: 'flex-wrap:wrap;gap:8px' },
         h('span', { class: 'k' }, tr('Navbatlarni taklif qilish'), h('span', { class: 'sub' }, tr('barcha kvartallar: chegaradan ichkariga, ijtimoiy obyektlar 1-navbatda, maydon teng'))),
-        h('div', { class: 'seg sm', role: 'group', id: 'stageAuto', 'aria-label': tr('Navbatlar soni') }, ...[2, 3, 4, 5].map(n => h('button', { 'data-nstage': n, title: tf('${n} navbat', { n }), onclick: () => {
-          const P = proposeStages(this.store.doc, n);
-          this.run(() => { for (const [id, st] of P.stage) { const b = this.store.doc.buildings.find(x => x.id === id); if (b && (b.stage ?? 1) !== st) this.store.dispatch({ type: 'updateBuilding', id, patch: { stage: st === 1 ? undefined : st } }, 'stage-auto'); } });
-          toast(tf('${n} navbat taklif qilindi — «Qurilish navbati» varagʻida koʻring', { n }));
-        } }, String(n))))));
+        h('div', { class: 'seg sm', role: 'group', id: 'stageAuto', 'aria-label': tr('Navbatlar soni') }, ...[2, 3, 4, 5].map(n => h('button', { 'data-nstage': n, title: tf('${n} navbat', { n }), onclick: () => this.applyStages(n) }, String(n))))));
+  }
+  /** 06.12 (B4): taklifni binolarga yozish (n = 1 — hamma 1-navbat); 5-qadam va 10-qadam bitta amal */
+  private applyStages(n: number): void {
+    const P = n > 1 ? proposeStages(this.store.doc, n).stage : new Map<string, number>();
+    this.run(() => {
+      for (const b of this.store.doc.buildings) { const st = P.get(b.id) ?? 1; if ((b.stage ?? 1) !== st) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { stage: st === 1 ? undefined : st } }, 'stage-auto'); }
+      // tanlangan son saqlanadi (1 — bitta navbat: taklif qayta ishlamasin)
+      const c = this.store.doc.settings.cost ?? {}, fe: FeasSet = { ...(c.feas ?? {}) }, fl: FlowSet = { ...(fe.flow ?? {}), phases: n };
+      this.store.dispatch({ type: 'setSettings', patch: { cost: { ...c, feas: { ...fe, flow: fl } } } }, 'stage-auto');
+    });
+    toast(n > 1 ? tf('${n} navbat taklif qilindi — «Qurilish navbati» varagʻida koʻring', { n }) : tr('Bitta navbat'));
+  }
+  /** 06.12 (B4, E4): 10-qadam boshi — qurilish navbatlari = iqtisodiy navbatlar. Qoʻlda belgilanmagan boʻlsa taklif oʻzi ishlaydi (`core/phasing stagePlan`);
+   *  pul oqimi, «Qurilish navbati» varagʻi va albom shu navbatlardan. Dahani 5-qadamda bosib oʻzgartiriladi. */
+  private stagesBlock(body: HTMLElement): void {
+    const doc = this.store.doc, E = stagePlan(doc), bs = doc.buildings.filter(b => b.floors > 0);
+    if (!bs.length) return;
+    const S: FlowSet = doc.settings.cost?.feas?.flow ?? {}, build = typeof S.build === 'number' && S.build >= 1 ? Math.round(S.build) : 2, step = typeof S.step === 'number' && S.step >= 0 ? Math.round(S.step) : build;
+    const tot = E.list.reduce((t, x) => t + x.gfa, 0) || 1;
+    body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Qurilish navbatlari'))),
+      h('div', { class: 'col', id: 'stagesRes', 'data-auto': String(E.auto), 'data-n': String(E.n), style: 'gap:6px' },
+        h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tf('${n} navbat', { n: E.n })),
+          h('span', { class: `chip ${E.auto ? 'na' : ''}`, id: 'stagesSrc', title: E.auto ? tr(STAGE_GFA0.src) : tr('Navbatlar 5-qadamda daha boʻyicha belgilangan') }, tr(E.auto ? 'taklif (P)' : 'qoʻlda'))),
+        h('div', { class: 'group' }, ...E.list.map((x, i) => h('div', { class: 'li', 'data-stage': x.st },
+          h('span', { class: 'k' }, tf('${n}-navbat', { n: x.st }), h('span', { class: 'sub' }, `${tf('${n} bino', { n: x.n })} · ${tf('${n}-yildan', { n: 1 + i * step })}`)),
+          h('b', { class: 'num' }, `${fmt(x.gfa / 1e3, 1)} ${tr('ming m²')} · ${fmt(x.gfa / tot * 100, 0)} %`)))),
+        h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Navbatlar soni')),
+          h('div', { class: 'seg sm', role: 'group', id: 'stagesN', 'aria-label': tr('Navbatlar soni') }, ...[1, 2, 3, 4, 5].map(n => h('button', { 'aria-pressed': !E.auto && E.n === n, 'data-nstage': n, title: tf('${n} navbat', { n }), onclick: () => this.applyStages(n) }, String(n))))),
+        h('span', { class: 't-small', id: 'stagesNote' }, tr('Taklif: koʻchalar va ijtimoiy obyektlar 1-navbatda, chegaradan ichkariga, maydon teng; sukutda navbatlar soni yalpi maydondan (namuna: bir navbat ≈ 40 ming m²). Dahani 5-qadamda bosib oʻzgartirasiz. Pul oqimi va «Qurilish navbati» varagʻi shu navbatlardan.'))));
   }
   private hajmPanel(body: HTMLElement): void {
     const doc = this.store.doc, fr = frame(doc.origin), plan = this.plan();
@@ -5727,7 +5752,7 @@ export class Editor {
     if (s.id === 'xizmat') this.xizmatPanel(body);
     if (s.id === 'parsel') this.parselPanel(body);
     if (s.id === 'yashil') this.yashilPanel(body);
-    if (s.id === 'muhandis') { this.muhandisPanel(body); this.costPanel(body); }
+    if (s.id === 'muhandis') { this.stagesBlock(body); this.muhandisPanel(body); this.costPanel(body); }
     if (s.id === 'tekshiruv') body.append(this.register());
     if (s.id === 'eksport') {
       // 14.11 (audit «Eksport» doskasi): 3 guruh — Taqdimot · Chizma va BIM · Maʼlumot; narx — tugmaning oʻzida (28.10 qarori);

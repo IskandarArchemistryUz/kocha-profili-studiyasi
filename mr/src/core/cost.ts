@@ -17,6 +17,7 @@
  * quruvchi maʼlumoti kelganda faqat narx kitobi toʻldiriladi, kod oʻzgarmaydi. Manbalar: loyiha hujjati `claude/smeta-holat.md`.
  */
 import type { Project, ConstructSys } from './doc';
+import { stagePlan } from './phasing';
 import type { Derived } from './derive';
 import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
@@ -212,11 +213,9 @@ export function feasQuantities(doc: Project, D: Derived): { res: number; com: nu
   return { res: Math.max(0, D.resNet), com: Math.max(0, com), park: Math.floor(pm / 33) };
 }
 
-/** 04.12 (4c): navbatlar — binolar yalpi maydoni navbat raqami boʻyicha (bino.stage; yoʻq — 1) */
-export function stageGfa(doc: Project): { st: number; gfa: number }[] {
-  const fr = frame(doc.origin), m = new Map<number, number>();
-  for (const b of doc.buildings) { if (!(b.floors > 0)) continue; const st = Math.max(1, Math.min(5, Math.round(b.stage ?? 1))); m.set(st, (m.get(st) ?? 0) + area(ringLocal(fr, b.footprint)) * b.floors); }
-  return [...m].map(([st, gfa]) => ({ st, gfa })).sort((a, b) => a.st - b.st);
+/** 04.12 (4c): navbatlar — binolar yalpi maydoni navbat raqami boʻyicha. 06.12 (B4): amaldagi navbatlar — qoʻlda yoki taklif (`core/phasing stagePlan`) */
+export function stageGfa(doc: Project): { st: number; gfa: number; auto?: boolean }[] {
+  const P = stagePlan(doc); return P.list.map(x => ({ st: x.st, gfa: x.gfa, ...(P.auto ? { auto: true } : {}) }));
 }
 
 export interface Tri { lo: number; mid: number; hi: number }

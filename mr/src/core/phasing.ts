@@ -41,3 +41,41 @@ export function proposeStages(doc: Project, n: number): StagePlan {
   for (const g of groups) for (const id of g.ids) { const b = bs.find(x => x.id === id)!; stage.set(id, useDef(b.use).group === 'Ijtimoiy' ? 1 : g.stage); }
   return { stage, groups };
 }
+
+/** 06.12 (B4, E4): navbat — iqtisodiy navbat ham. Foydalanuvchi navbat belgilamagan boʻlsa (barcha bino `stage` boʻsh) — taklif oʻzi ishlaydi:
+ *  navbatlar soni yalpi maydondan (`STAGE_GFA0`), taqsimot — `proposeStages`. Qoʻlda belgilangan navbat (birorta binoda `stage` ≥ 2) hamma joyda ustun.
+ *  Bitta manba: panel, pul oqimi, «Qurilish navbati» varagʻi va albom bir xil xaritadan oʻqiydi (`stagePlan`). */
+export const STAGE_GFA0 = { m2: 40_000, src: 'Namuna (P): bir navbat ≈ 40 ming m² yalpi maydon (≈ 400–500 xonadon), 2 yil qurilish — oʻrta quruvchi quvvati; Toshkent manbasi yoʻq, kompaniya oʻz navbatlarini belgilaydi' };
+/** Taklif qilinadigan navbatlar soni (1–5) — yalpi maydondan */
+export const autoStageCount = (gfa: number): number => Math.max(1, Math.min(5, Math.ceil(gfa / STAGE_GFA0.m2)));
+
+export interface StageEff {
+  /** bino id → navbat (1–5) */
+  map: Map<string, number>;
+  /** taklif — qoʻlda belgilanmagan va navbatlar soni tanlanmagan (`flow.phases`) */
+  auto: boolean;
+  /** navbatlar soni */
+  n: number;
+  /** navbatlar: raqam, binolar soni, yalpi maydon */
+  list: { st: number; n: number; gfa: number }[];
+}
+const EFF = new WeakMap<Project, StageEff>();
+/** Amaldagi navbatlar — qoʻlda yoki taklif (hujjat obyekti boʻyicha kesh, `deriveMemo` kabi) */
+export function stagePlan(doc: Project): StageEff {
+  let e = EFF.get(doc); if (e) return e;
+  const fr = frame(doc.origin), bs = doc.buildings.filter(b => b.floors > 0);
+  const gfaOf = (b: Project['buildings'][number]) => Math.abs(area(b.footprint.map(fr.toLocal))) * b.floors;
+  const manual = bs.some(b => (b.stage ?? 1) >= 2), ph = doc.settings.cost?.feas?.flow?.phases, chosen = typeof ph === 'number' && ph >= 1 && ph <= 5 ? Math.round(ph) : null;
+  const map = new Map<string, number>();
+  if (manual) for (const b of bs) map.set(b.id, Math.max(1, Math.min(5, Math.round(b.stage ?? 1))));
+  else {
+    const n = chosen ?? autoStageCount(bs.reduce((t, b) => t + gfaOf(b), 0));
+    if (n > 1) for (const [id, st] of proposeStages(doc, n).stage) map.set(id, st); else for (const b of bs) map.set(b.id, 1);
+  }
+  const used = [...new Set(map.values())].sort((a, b) => a - b);
+  const list = used.map(st => { const xs = bs.filter(b => map.get(b.id) === st); return { st, n: xs.length, gfa: xs.reduce((t, b) => t + gfaOf(b), 0) }; });
+  e = { map, auto: !manual && chosen == null, n: Math.max(1, used.length), list };
+  EFF.set(doc, e); return e;
+}
+/** Binoning amaldagi navbati (1–5) */
+export const stageOfEff = (doc: Project, b: { id?: string; stage?: number }): number => (b.id != null ? stagePlan(doc).map.get(b.id) : undefined) ?? Math.max(1, Math.min(5, Math.round(b.stage ?? 1)));

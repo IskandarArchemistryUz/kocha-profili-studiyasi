@@ -7,6 +7,7 @@
 import type { Project } from './doc';
 import type { LegendItem, SheetInner } from './sheet';
 import { STAGE_COL, stageOf } from './sheet';
+import { stagePlan } from './phasing';
 import { frame, area, type XY } from './geo';
 import { deriveMemo } from './derive';
 import { corridor } from './plan';
@@ -22,10 +23,10 @@ export interface StageSum { st: number; n: number; gfa: number; apts: number; cu
 
 /** Navbatlar boʻyicha jamlanma (faqat qavati bor binolar) */
 export function stageSums(doc: Project): StageSum[] {
-  const fr = frame(doc.origin), bs = doc.buildings.filter(b => b.floors > 0), used = [...new Set(bs.map(stageOf))].sort((a, b) => a - b);
+  const fr = frame(doc.origin), bs = doc.buildings.filter(b => b.floors > 0), used = [...new Set(bs.map(b => stageOf(b, doc)))].sort((a, b) => a - b);
   let cum = 0;
   return used.map(st => {
-    const xs = bs.filter(b => stageOf(b) === st), gfa = xs.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * b.floors, 0);
+    const xs = bs.filter(b => stageOf(b, doc) === st), gfa = xs.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * b.floors, 0);
     cum += gfa;
     return { st, n: xs.length, gfa, apts: Math.round(deriveMemo({ ...doc, buildings: xs }).apartments ?? 0), cumGfa: cum };
   });
@@ -47,7 +48,7 @@ export function stageSheet(doc: Project, tr: (s: string) => string): SheetInner 
   if (!sums.length) return { label: 'M —', name, body: (vx, vy, vw, vh) => `<text x="${n2(vx + vw / 2)}" y="${n2(vy + vh / 2)}" font-size="5" text-anchor="middle" fill="#6b6965">${esc(tr('Binolar yoʻq'))}</text>` };
   const fr = frame(doc.origin), L = (r: [number, number][]) => r.map(p => fr.toLocal(p) as XY);
   const site = doc.site ? doc.site.rings.map(L) : [];
-  const blds = doc.buildings.filter(b => b.floors > 0).map(b => ({ r: L(b.footprint), st: stageOf(b) }));
+  const blds = doc.buildings.filter(b => b.floors > 0).map(b => ({ r: L(b.footprint), st: stageOf(b, doc) }));
   const streets = doc.streets.flatMap(s => { try { return corridor(L(s.axis), profileWidth(profileById(s.profile)) / 2); } catch { return []; } });
   // umumiy chegaralar (uchastka, binolar)
   const pts = [...site.flat(), ...blds.flatMap(b => b.r)];
@@ -97,6 +98,8 @@ export function stageSheet(doc: Project, tr: (s: string) => string): SheetInner 
   const side = (x: number, y: number, w: number): string => {
     const o: string[] = [`<text x="${n2(x)}" y="${n2(y + 3)}" font-size="2.8" font-weight="700" fill="#1d1d1b">${esc(tr('Qurilish navbatlari'))}</text>`];
     let yy = y + 8;
+    // 06.12 (B4): navbatlar qoʻlda belgilanmagan — taklif (P): koʻchalar va ijtimoiy obyektlar 1-navbatda, chegaradan ichkariga, maydon teng; soni — yalpi maydondan
+    if (stagePlan(doc).auto) { o.push(`<text id="Navbat_taklif" x="${n2(x)}" y="${n2(yy)}" font-size="2.3" fill="#9a5b12">${esc(tr('Taklif (P): navbatlar qoʻlda belgilanmagan — chegaradan ichkariga, ijtimoiy obyektlar 1-navbatda, maydon teng'))}</text>`); yy += 4.5; }
     const row = (t: string, v: string, b = false) => { o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="2.5"${b ? ' font-weight="700"' : ''} fill="#1d1d1b">${esc(t)}</text><text x="${n2(x + w)}" y="${n2(yy)}" font-size="2.5" text-anchor="end"${b ? ' font-weight="700"' : ''} fill="#1d1d1b">${esc(v)}</text>`); yy += 4; };
     for (const s of sums) {
       o.push(`<rect x="${n2(x)}" y="${n2(yy - 2.6)}" width="3.4" height="3" fill="${STAGE_COL[s.st - 1]}" stroke="#1d1d1b" stroke-width="0.15"/>`);

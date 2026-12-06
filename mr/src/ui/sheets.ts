@@ -159,7 +159,7 @@ function syncSecSheets(doc: Project, sheets: SheetDoc[]): SheetDoc[] {
   return add.length ? [...sheets, ...add] : sheets;
 }
 /** 12.11: binolar bir nechta navbatga boʻlingan — albomga «Qurilish navbatlari ketma-ketligi» varagʻi (bitta, bor boʻlsa qoʻshilmaydi) */
-const multiStage = (doc: Project) => new Set(doc.buildings.filter(b => b.floors > 0).map(stageOf)).size > 1;
+const multiStage = (doc: Project) => new Set(doc.buildings.filter(b => b.floors > 0).map(b => stageOf(b, doc))).size > 1;   // 06.12 (B4): taklif navbatlari ham
 function syncStageSheet(doc: Project, sheets: SheetDoc[]): SheetDoc[] {
   if (!multiStage(doc) || sheets.some(s => (s.opts as Partial<SheetOpts>).mode === 'fazalar')) return sheets;
   return [...sheets, { id: uid('sh_'), opts: { ...lastOpts(), mode: 'fazalar', title: '', stamp: {}, scale: 0 } as unknown as Record<string, unknown> }];

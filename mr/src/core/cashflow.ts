@@ -22,12 +22,14 @@ export interface FlowSet {
   escrow?: boolean;
   /** qarz ulushi, % (sukut 0) va kredit stavkasi, % yillik */
   debt?: number; rate?: number;
+  /** 06.12 (B4): foydalanuvchi tanlagan navbatlar soni (1–5); binolarda qoʻlda navbat boʻlsa — u ustun; yoʻq — taklif shu songa, 1 — bitta navbat */
+  phases?: number;
 }
 export interface FlowYear { y: number; cost: number; rev: number; interest: number; net: number; cum: number }
 export interface Flow {
   years: FlowYear[]; build: number; step: number; sell: number; escrow: boolean; debt: number; rate: number | null;
-  /** navbatlar: raqam, yalpi maydon ulushi, boshlanish yili */
-  stages: { st: number; share: number; start: number }[];
+  /** navbatlar: raqam, yalpi maydon ulushi, boshlanish yili; 06.12 (B4): `auto` — taklif (qoʻlda belgilanmagan) */
+  stages: { st: number; share: number; start: number }[]; auto: boolean;
   /** eng katta mablagʻ ehtiyoji (musbat son), soʻm va u qaysi yil oxirida */
   peak: number; peakYear: number;
   /** jamgʻarma qaytadan ≥ 0 boʻladigan birinchi yil (1 dan sanaladi); null — loyiha muddatida qoplanmaydi */
@@ -44,7 +46,7 @@ const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'nu
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
 /** `stages` — navbat raqami va yalpi maydoni (bino.stage boʻyicha); boʻsh boʻlsa — bitta navbat */
-export function cashflow(e: Estimate, f: Feas, stagesIn: { st: number; gfa: number }[], s: FlowSet = {}): Flow {
+export function cashflow(e: Estimate, f: Feas, stagesIn: { st: number; gfa: number; auto?: boolean }[], s: FlowSet = {}): Flow {
   const build = int(s.build, 1, 10, 2), step = int(s.step, 0, 20, build), sell = int(s.sell, 1, 15, build + 1), escrow = !!s.escrow;
   const debt = num(s.debt) ? Math.min(100, s.debt) / 100 : 0, rate = num(s.rate) ? s.rate / 100 : null;
   const tot = stagesIn.reduce((t, x) => t + x.gfa, 0);
@@ -76,5 +78,5 @@ export function cashflow(e: Estimate, f: Feas, stagesIn: { st: number; gfa: numb
   let peak = 0, peakYear = 0;
   for (const r of years) if (-r.cum > peak) { peak = -r.cum; peakYear = r.y; }
   const payback = peak > 0 ? years.find(r => r.y > peakYear && r.cum >= 0)?.y ?? null : 1;
-  return { years, build, step, sell, escrow, debt: debt * 100, rate: rate == null ? null : rate * 100, stages, peak, peakYear, payback, interest, profit: (f.F ?? f.F0).mid - interest, rateMissing: debt > 0 && rate == null };
+  return { years, build, step, sell, escrow, debt: debt * 100, rate: rate == null ? null : rate * 100, stages, auto: stagesIn.some(x => x.auto === true), peak, peakYear, payback, interest, profit: (f.F ?? f.F0).mid - interest, rateMissing: debt > 0 && rate == null };
 }

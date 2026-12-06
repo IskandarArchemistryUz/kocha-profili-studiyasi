@@ -146,7 +146,9 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
       kl('Moliya_qoplash', tr('Qoplash yili'), fl.payback == null ? tr('muddat ichida qoplanmaydi') : `${fl.payback}-${tr('yil')}`, fl.payback == null);
       kl('Moliya_foiz', tr('Moliyalash (kredit foizi)'), fl.rateMissing ? tr('stavka kiritilmagan') : fl.debt > 0 ? big(fl.interest, tr) : tr('qarz ulushi 0'), fl.rateMissing || !(fl.debt > 0));
       kl('Moliya_foydaM', tr('Moliyalashdan keyingi foyda'), big(fl.profit, tr));
-      o.push(T(kx, qy, fit(`${fl.stages.length} ${tr('navbat')} · ${tr('qurilish')} ${fl.build} ${tr('yil')} · ${tr('sotuv')} ${fl.escrow ? tr('eskrou') : `${fl.sell} ${tr('yil')}`}`, kw2, 2.1), 2.1, { c: MUT }), '</g>');
+      o.push(T(kx, qy, fit(`${fl.stages.length} ${tr('navbat')}${fl.auto ? ` (${tr('taklif')})` : ''} · ${tr('qurilish')} ${fl.build} ${tr('yil')} · ${tr('sotuv')} ${fl.escrow ? tr('eskrou') : `${fl.sell} ${tr('yil')}`}`, kw2, 2.1), 2.1, { c: MUT }));   // 06.12 (B4): taklif navbatlari
+      if (fl.stages.length > 1) { qy += 3.2; fl.stages.forEach(g => { o.push(T(kx, qy, fit(`${tf2(tr('${n}-navbat'), { n: g.st })}: ${sp(g.share * 100, 0)} % · ${tf2(tr('${n}-yildan'), { n: g.start + 1 })}`, kw2, 2), 2, { c: MUT, m: true })); qy += 2.8; }); }
+      o.push('</g>');
     }
     return o.join('');
   };
@@ -190,6 +192,9 @@ export function feasXlsxRows(f: Feas, rate: number, tr: (s: string) => string = 
     rows.push([]); bold.push(rows.length); rows.push([tr('Yillik pul oqimi'), tr('yil'), `${tr('Xarajat')}, ${tr('soʻm')}`, `${tr('Tushum')}, ${tr('soʻm')}`, `${tr('Moliyalash (kredit foizi)')}, ${tr('soʻm')}`, `${tr('Yillik oqim')}, ${tr('soʻm')}`, `${tr('Jamgʻarma')}, ${tr('soʻm')}`]);
     for (const r of fl.years) rows.push(['', r.y, r1(r.cost), r1(r.rev), r1(r.interest), r1(r.net), r1(r.cum)]);
     rows.push([tr('Eng katta mablagʻ ehtiyoji'), tr('soʻm'), '', '', '', '', r1(fl.peak), '', usd(fl.peak)], [tr('Qoplash yili'), tr('yil'), fl.payback ?? '—'], [tr('Moliyalashdan keyingi foyda'), tr('soʻm'), '', '', '', '', r1(fl.profit), '', usd(fl.profit)]);
+    // 06.12 (B4): navbatlar — ulush va boshlanish yili (taklif boʻlsa — belgilanadi)
+    rows.push([`${tr('Qurilish navbatlari')}${fl.auto ? ` (${tr('taklif')})` : ''}`, tr('navbat'), `${tr('Umumiy maydon (GFA), m²')}, %`, tr('Boshlanish yili')]);
+    for (const g of fl.stages) rows.push(['', g.st, Math.round(g.share * 1000) / 10, g.start + 1]);
   }
   if (!f.complete) rows.push([tr('Toʻliq emas: narxi yoki foizi kiritilmagan qator bor — summaga kirmagan.')]);
   rows.push([tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.')]);
