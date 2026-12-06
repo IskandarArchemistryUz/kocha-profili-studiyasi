@@ -202,12 +202,12 @@ export function openGraphics(host: SheetsHost): void {
     // server: boʻlak ≤ 0,02°, daqiqasiga ≤ 10 soʻrov (kesh boʻlmaganda) → 3 × 3 boʻlakdan oshmaydi
     if (bb[2] - bb[0] > 0.059 || bb[3] - bb[1] > 0.059) { toast(tr('Uchastka reyestr uchun juda katta')); return; }
     const inRing = (ll: [number, number]) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > ll[1]) !== (b[1] > ll[1]) && ll[0] < (b[0] - a[0]) * (ll[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-    regBusy = true; toast(tr('Reyestr yuklanmoqda…'));
+    regBusy = true; toast(tr('Daraxtlar reyestri yuklanmoqda…'));
     try {
       const reg = await loadRegistry(bb, apiBase(), fetch.bind(globalThis), inRing);
       doc = host.treeInv([...(doc.treeInv ?? []).filter(t => t.src !== 'reyestr'), ...reg]); memo.clear(); render();
       toast(tf('${n} ta daraxt reyestrdan yuklandi', { n: reg.length }));
-    } catch { toast(tr('Reyestr javob bermadi')); } finally { regBusy = false; }
+    } catch { toast(tr('Daraxtlar reyestri javob bermadi')); } finally { regBusy = false; }
   };
   const ha = doc.site ? (() => { const r = doc.site!.rings[0]; let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2 * 111320 * 111132 * Math.cos(r[0][1] * Math.PI / 180) / 1e4; })() : 0;
   const plans = planApartments(doc), houses = houseTypes(doc);
