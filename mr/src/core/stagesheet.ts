@@ -8,7 +8,7 @@ import type { Project } from './doc';
 import type { LegendItem, SheetInner } from './sheet';
 import { STAGE_COL, stageOf } from './sheet';
 import { frame, area, type XY } from './geo';
-import { derive } from './derive';
+import { deriveMemo } from './derive';
 import { corridor } from './plan';
 import { profileById, profileWidth } from './profiles';
 
@@ -27,7 +27,7 @@ export function stageSums(doc: Project): StageSum[] {
   return used.map(st => {
     const xs = bs.filter(b => stageOf(b) === st), gfa = xs.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * b.floors, 0);
     cum += gfa;
-    return { st, n: xs.length, gfa, apts: Math.round(derive({ ...doc, buildings: xs }).apartments ?? 0), cumGfa: cum };
+    return { st, n: xs.length, gfa, apts: Math.round(deriveMemo({ ...doc, buildings: xs }).apartments ?? 0), cumGfa: cum };
   });
 }
 

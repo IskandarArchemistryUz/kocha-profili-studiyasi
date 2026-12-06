@@ -15,7 +15,7 @@ import { decide, balance, minDist, type TreeOut, type Balance } from './treelaw'
 import { computePlan } from './plan';
 import { useDef, USES } from './uses';
 import { profileById, profileWidth, type PartKind, type Cat } from './profiles';
-import { derive, ringDist } from './derive';
+import { deriveMemo, ringDist } from './derive';
 import { needs } from './aholi';
 import { demoRow } from './demography';
 import { fireLowAccess } from './fireaccess';
@@ -1040,7 +1040,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
       lay('Shartli_belgilar', 'Shartli belgilar', out.join('')); y += 9 + legend.length * rowH;
     }
     if (inner?.side) { lay('Eksplikatsiya', 'Eksplikatsiya', inner.side(x0, y + 2, w, yEnd - stampH - sitH - 2)); }
-    const side = inner ? null : K === 'daraxt' && TREE ? { id: 'Daraxtlar_balansi', title: 'Daraxtlar balansi', rows: treeRows(TREE, tr), cols: ['soni', ''] } : K === 'ijtimoiy' ? (() => { const D = derive(doc); if (D.population <= 0) return null; const nr = needs(D, demoRow(doc.settings.district)), sp = (v: number) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const side = inner ? null : K === 'daraxt' && TREE ? { id: 'Daraxtlar_balansi', title: 'Daraxtlar balansi', rows: treeRows(TREE, tr), cols: ['soni', ''] } : K === 'ijtimoiy' ? (() => { const D = deriveMemo(doc); if (D.population <= 0) return null; const nr = needs(D, demoRow(doc.settings.district)), sp = (v: number) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
       return { id: 'Ijtimoiy_ehtiyoj', title: 'Ijtimoiy ehtiyoj', rows: [{ t: `${tr('Aholi')}, ${tr('kishi')}`, v: 0, vt: sp(D.population), p: '', b: true, sep: true } as BalanceRow, ...nr.map((r): BalanceRow => ({ t: `${tr(r.name)}, ${tr(r.unit)}`, v: 0, vt: sp(r.need), p: sp(r.cap), ok: r.cap >= r.need }))], cols: [tr('talab'), tr('loyihada')] }; })() : GR0 ? { id: 'Hajmlar_vedomosti', title: 'Yer massalari hajmi, m³', rows: vedomost(GR0, tr).rows.map(([t0, a0, b0], i): BalanceRow => ({ t: t0, v: 0, vt: a0, p: b0, b: i === 3, sep: i === 3 })), cols: ['toʻkish', tr('qazish')] } : K === 'navbat' ? { id: 'Navbatlar', title: 'Qurilish navbatlari', rows: stageRows(doc, tr), cols: ['m² / soni', ''] } : K === 'parkovka' ? { id: 'Avtoturargoh_balansi', title: 'Avtoturargoh: talab va taʼminot', rows: parkingRows(doc, tr), cols: ['joy', ''] } : K === 'parkstrat' ? { id: 'Parkovka_strategiyasi', title: 'Parkovka strategiyasi', rows: parkStratRows(doc, PS_D, tr), cols: ['', ''] } : K === 'cheklov' && bal ? { id: 'Yer_balansi', title: 'Yer balansi', rows: balanceRows(doc, tr) } : GPK ? { id: 'Bosh_reja_va_loyiha', title: 'Shahar bosh rejasi va loyiha', rows: genplanRows(doc, GPZ, site, GP_IN.size, tr), cols: [tr('shahar bosh rejasi'), tr('loyiha')] } : K === 'transport' ? { id: 'Transport_balansi', title: 'Koʻchalar va avtoturargohlar', rows: transportRows(doc, tr), cols: ['km / joy', ''] } : K === 'yashil' ? { id: 'Yashil_balans', title: 'Yashil balans', rows: greenRows(doc, tr) } : PR ? { id: 'Parsellar_jadvali', title: 'Parsellar', rows: parcelRows(doc, plots, tr) } : null;
     if (side && side.rows.length) {
       // balans jadvali (02.11): yer balansi (cheklovlar varagʻi) yoki yashil balans (86, 87-band)
@@ -1202,7 +1202,7 @@ export function transportRows(doc: Project, tr: (s: string) => string = s => s):
   const km = (v: number) => v.toFixed(2).replace('.', ',');
   const out: BalanceRow[] = CAT_ORDER.filter(c => by.has(c)).map(c => ({ t: tr(CAT_NAME[c]), vt: km(by.get(c)!), c: CAT_COL[c] }));
   if (out.length) out.push({ t: tr('Koʻchalar jami, km'), vt: km([...by.values()].reduce((a, b) => a + b, 0)), b: true });
-  const d = derive(doc), gs = doc.garages.filter(q => !q.truck), sp = (k: string) => gs.filter(q => q.kind === k).reduce((t, q) => t + q.spaces, 0);
+  const d = deriveMemo(doc), gs = doc.garages.filter(q => !q.truck), sp = (k: string) => gs.filter(q => q.kind === k).reduce((t, q) => t + q.spaces, 0);
   if (d.parkingReq > 0 || gs.length) {
     out.push({ t: tr('Avtoturargoh talabi (29-jadval), joy'), vt: String(d.parkingReq), sep: true });
     for (const [k, n] of [['yer_osti', 'Yer osti avtoturargohi'], ['stilobat', 'Stilobatdagi avtoturargoh'], ['yer_usti', 'Ochiq avtoturargoh'], ['kop_qavatli', 'Koʻp qavatli avtoturargoh']] as const) { const v = sp(k); if (v) out.push({ t: tr(n), vt: String(v) }); }
@@ -1214,7 +1214,7 @@ export function transportRows(doc: Project, tr: (s: string) => string = s => s):
 
 /** 12.11: avtoturargoh talabi (ShNQ 2.07.01-23, 29-jadval — toifalar boʻyicha) va taʼminot (turlar boʻyicha) — «Avtoturargohlar sxemasi» varagʻi */
 export function parkingRows(doc: Project, tr: (s: string) => string = s => s): BalanceRow[] {
-  const d = derive(doc), gs = doc.garages.filter(q => !q.truck), sp = (k: string) => gs.filter(q => q.kind === k).reduce((t, q) => t + q.spaces, 0);
+  const d = deriveMemo(doc), gs = doc.garages.filter(q => !q.truck), sp = (k: string) => gs.filter(q => q.kind === k).reduce((t, q) => t + q.spaces, 0);
   const NAMES: Record<string, string> = { kvartiralar: 'Kvartiralar', ofis: 'Maʼmuriy va ofis (har 10 m²)', savdo: 'Savdo markazlari (> 200 m²)', xizmat: 'Maishiy va kommunal xizmat (har 10 m²)', maktab: 'Maktab (25 oʻquvchiga 1)', mtm: 'MTM (25 bolaga 1)', park: 'Park (0,05 ga ga 1)', mehmonxona: 'Mehmonxona', poliklinika: 'Poliklinika' };
   if (d.parkingReq <= 0 && !gs.length) return [];
   const out: BalanceRow[] = [{ t: tr('Talab (29-jadval), joy'), v: d.parkingReq, vt: String(d.parkingReq), b: true }];
@@ -1228,7 +1228,7 @@ export function parkingRows(doc: Project, tr: (s: string) => string = s => s): B
 
 /** 12.11: parkovka strategiyasi jadvali — turlar ulushi, talab/taʼminot, turar joydan masofa (oʻrtacha, eng uzoq, oraliqlar boʻyicha binolar) */
 export function parkStratRows(doc: Project, dist: Map<string, number>, tr: (s: string) => string = s => s): BalanceRow[] {
-  const d = derive(doc), gs = doc.garages.filter(q => !q.truck), tot = gs.reduce((t, q) => t + q.spaces, 0); if (!gs.length) return [];
+  const d = deriveMemo(doc), gs = doc.garages.filter(q => !q.truck), tot = gs.reduce((t, q) => t + q.spaces, 0); if (!gs.length) return [];
   const out: BalanceRow[] = [{ t: tr('Turlar ulushi'), b: true }];
   for (const [kk, n] of [['yer_osti', 'Yer osti avtoturargohi'], ['stilobat', 'Stilobatdagi avtoturargoh'], ['yer_usti', 'Ochiq avtoturargoh'], ['kop_qavatli', 'Koʻp qavatli avtoturargoh']] as const) { const v = gs.filter(q => q.kind === kk).reduce((t, q) => t + q.spaces, 0); if (v) out.push({ t: tr(n), v, vt: `${Math.round(v / tot * 100)} %` }); }
   out.push({ t: tr('Taʼminot / talab, joy'), v: d.parkingProv, vt: `${d.parkingProv} / ${d.parkingReq}`, b: true, sep: true, ok: d.parkingProv >= d.parkingReq, p: d.parkingProv >= d.parkingReq ? tr('mos') : `−${d.parkingReq - d.parkingProv}` });
@@ -1252,7 +1252,7 @@ export function stageRows(doc: Project, tr: (s: string) => string = s => s): Bal
   const m2 = (v: number) => Math.round(v).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
   for (const st of used) {
     const bs = doc.buildings.filter(b => b.floors > 0 && stageOf(b) === st), gfa = bs.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * b.floors, 0);
-    const d = derive({ ...doc, buildings: bs }), ap = d.apartments ?? 0; G += gfa; A += ap;
+    const d = deriveMemo({ ...doc, buildings: bs }), ap = d.apartments ?? 0; G += gfa; A += ap;
     out.push({ t: tf2(tr('${n}-navbat'), { n: st }), vt: '', c: STAGE_COL[st - 1], b: true, sep: out.length > 0 });
     out.push({ t: tr('Binolar soni'), vt: String(bs.length) }, { t: tr('Umumiy maydon (GFA), m²'), vt: m2(gfa) });
     if (ap) out.push({ t: tr('Xonadonlar'), vt: String(Math.round(ap)) });
@@ -1340,7 +1340,7 @@ export function genplanRows(doc: Project, zones: NonNullable<SheetCtx['genplan']
   if (!site || !zones.length) return [];
   const clR = (r: XY[]) => [...r, r[0]].map(p => [p[0], p[1]] as [number, number]);
   const ar = (z: XY[][][]) => { try { return polygonClipping.intersection(z.map(pl => pl.map(clR)) as MultiPolygon, site.map(clR) as Polygon).reduce((t, pl) => t + pl.reduce((u, r, i) => u + (i ? -1 : 1) * Math.abs(area(r.slice(0, -1) as XY[])), 0), 0); } catch { return 0; } };
-  const sA = Math.abs(area(site[0])), D = derive(doc), num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : null);
+  const sA = Math.abs(area(site[0])), D = deriveMemo(doc), num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : null);
   const fl = doc.buildings.length ? Math.max(...doc.buildings.map(b => (b.z0 ?? 0) + b.floors)) : 0;
   const cov = sA > 0 ? D.footprint / sA * 100 : 0, f1 = (v: number) => v.toFixed(1).replace('.', ',');
   const hit = zones.filter(z => !z.street).map(z => ({ z, a: ar(z.polys) })).filter(x => x.a > Math.max(20, sA * 0.01)).sort((a, b) => b.a - a.a).slice(0, 4);

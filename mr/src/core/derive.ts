@@ -123,6 +123,19 @@ export const MTM_BLD_M2 = 33, MTM_PLOT_BUILTIN = 29;
 export const builtInMtm = (footprintM2: number): number => Math.floor(footprintM2 / MTM_BLD_M2);
 
 
+/**
+ * A2 «bitta hisob» (06.12.2026, `claude/topshiriq-etalon-zanjir-06-12.md`): bir hujjat obyekti uchun `derive()` bir marta.
+ * Store har oʻzgarishda yangi `Project` obyekti beradi (`commands.apply` → `{ ...doc }`), joyida oʻzgartirish yoʻq; undo — eski obyekt, oʻz keshi bilan.
+ * Panel, KPI, 10-qadam smeta/moliya/SWOT, varaqlar va Excel shu orqali oʻqiydi — bir xil hujjatda sonlar farq qilmaydi (04.12 sinovi 25, 29, 32, 43)
+ * va `planApartments` bilan ogʻir hisob har chizishda qayta bajarilmaydi. Yangi obyekt (`{ ...doc, buildings }`) — yangi hisob (kesh tushmaydi).
+ */
+const MEMO = new WeakMap<Project, Derived>();
+export function deriveMemo(doc: Project): Derived {
+  let d = MEMO.get(doc);
+  if (!d) { d = derive(doc); MEMO.set(doc, d); }
+  return d;
+}
+
 export function derive(doc: Project): Derived {
   const fr = frame(doc.origin);
   const siteM2 = doc.site ? polyArea(doc.site.rings.map(r => ringLocal(fr, r))) : 0;
