@@ -58,6 +58,7 @@ CI yiqilsa, avval qaysi sinov ekanini koʻring. Quyidagilar sizning oʻzgarishin
 Boshqa xizmatning sinovini oʻzingiz «tuzatmang» — holatini oʻsha xizmat hujjatiga yozing va egasiga ayting.
 
 ## 7. Xizmatga xos
+- **Master reja — etalon (06.12, egasi):** `mr/tests/unit/etalon.test.ts` har PR da yashil boʻlishi shart (`tests/fixtures/etalon/README.md`). Etalon raqami ataylab oʻzgarsa — `ETALON_WRITE=1` bilan `expected.json` oʻsha PR da yangilanadi va PR matnida «nega» yoziladi. `ui/` va `*sheet*` fayllarida toʻgʻridan-toʻgʻri `derive(` yoʻq — `deriveMemo(` (`snapshot_guard`). A bosqichi (`claude/topshiriq-etalon-zanjir-06-12.md`) davomida Master reja yadrosiga yangi funksiya kirmaydi — faqat nuqson va etalon.
 - **Binokor:** manba — `mr/public/binokor*` (repo). Artifaktdan qayta yigʻilmaydi (`site_variant.py` ishlatilmasin — ustidan yozib yuboradi). `binokor.html` dagi skriptlar tartibi muhim; `binokor_manba` sinovi buni tekshiradi.
 
 ## 8. Hech qachon
