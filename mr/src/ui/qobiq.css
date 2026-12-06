@@ -16,15 +16,15 @@
   .app.pshut{ --q-scene-l:var(--pl) }
 
   /* ——— header: ekran tepasiga yopishgan, qog‘oz, pastda bitta chiziq ——— */
-  .app .top.glassbar{top:0;left:0;right:0;border-radius:0;background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--q-line);padding:0 10px 0 12px}
-  .app .top .seg{background:transparent;padding:0;gap:4px}
-  .app .top .seg button{background:transparent;box-shadow:none;border-radius:0;color:var(--muted);font-size:13.5px;padding:0 8px;height:100%}
+  .app .top.glassbar{top:0;left:0;right:0;border-radius:0;background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--q-line)}
+  .app .top .seg{background:transparent}
+  .app .top .seg button{background:transparent;box-shadow:none;border-radius:0;color:var(--muted)}   /* o‘lcham — style.css dagidek (1024 px da sig‘ishi) */
   .app .top .seg button[aria-pressed="true"]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
   .app .top .seg button:hover{color:var(--ink)}
   .app .top .btn{background:transparent}
   .app .top .btn:hover,.app .top .ib.sm:hover{background:var(--fill)}
   .app .top .popbtn[aria-expanded=true]{background:var(--ink);color:var(--surface)}
-  .app .top .save{background:transparent;padding:0 4px;font-family:var(--mono);font-size:11px;font-weight:400;color:var(--muted)}
+  .app .top .save{background:transparent;font-family:var(--mono);font-size:11px;font-weight:400;color:var(--muted)}
   .app .top .save i{background:var(--ok)}
   .app .top .save[data-s=pending]{background:transparent;color:var(--warn)}.app .top .save[data-s=pending] i{background:var(--warn)}
   .app .top .save[data-s=error]{background:transparent;color:var(--bad)}.app .top .save[data-s=error] i{background:var(--bad)}
