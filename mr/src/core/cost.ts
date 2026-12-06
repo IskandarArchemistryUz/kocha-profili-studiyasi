@@ -18,6 +18,7 @@
  */
 import type { Project, ConstructSys } from './doc';
 import { stagePlan } from './phasing';
+import { marketSale, type MarketSale } from './market';
 import type { Derived } from './derive';
 import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
@@ -235,6 +236,8 @@ export interface Estimate {
   budget: Tri; investor: Tri;
   /** uy-joy sinfi va uning bozor sotuv narxi (1 m², soʻm) */
   cls: HousingClass; sale: Tri | null;
+  /** 06.12 (B5): sotuv narxi manbasi — belgi, matn, joy (tuman / shahar; null — Toshkent shahri boʻyicha CMWP) */
+  saleT: PTag; saleSrc: string; salePlace: string | null;
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -255,7 +258,7 @@ export function unitPrice(it: PriceItem, ov?: NonNullable<CostSet['prices']>[str
 }
 
 /** Smeta: hajmlar × narx kitobi (+ foydalanuvchi narxlari), hudud koeffitsiyenti, ustamalar, dollar. `gfa` — 1 m² ga keltirish uchun */
-export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: PriceItem[] = PRICE0): Estimate {
+export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: PriceItem[] = PRICE0, mkt?: MarketSale): Estimate {
   const by = new Map(book.map(p => [p.k, p])), region = set.region && set.region > 0 ? set.region : 1;
   const rate = set.rate && set.rate > 0 ? set.rate : RATE0.v, rateAt = set.rate && set.rate > 0 ? set.rateAt ?? '' : RATE0.at;
   const lines: CostLine[] = [];
@@ -274,9 +277,10 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
   if (vat) { const ok = vat.on && typeof vat.pct === 'number' && vat.pct >= 0, sum = ok ? mul(plus(base, extra), vat.pct! / 100) : null; if (sum) extra = plus(extra, sum); pct.push({ k: vat.k, n: vat.n, pct: vat.pct ?? null, on: vat.on, sum, src: vat.src, sample: false }); }
   const total = plus(base, extra), unpriced = lines.filter(l => !l.sum).length + pct.filter(p => p.on && p.sum == null).length;
   const budget = lines.filter(l => l.payer === 'byudjet' && l.sum).reduce((t, l) => plus(t, l.sum!), ZERO), investor = tri(total.lo - budget.lo, total.mid - budget.mid, total.hi - budget.hi);
-  const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort', sl = CLASS0[cls].sale;
+  const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort', sl = mkt ? mkt.range : CLASS0[cls].sale;
   return { lines, secs, pct, base, total, usd: mul(total, 1 / rate), unpriced, complete: unpriced === 0 && lines.length > 0, perM2: gfa > 0 ? mul(total, 1 / gfa) : null, rate, rateAt, region,
-    budget, investor, cls, sale: sl ? tri(sl.lo, sl.mid ?? (sl.lo + sl.hi) / 2, sl.hi) : null };
+    budget, investor, cls, sale: sl ? tri(sl.lo, sl.mid ?? (sl.lo + sl.hi) / 2, sl.hi) : null,
+    saleT: sl?.t ?? 'P', saleSrc: sl?.src ?? 'Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting', salePlace: mkt?.place ?? null };
 }
 
 /** Loyihadan toʻgʻridan-toʻgʻri: hajmlar va smeta */
@@ -284,7 +288,8 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   const rate = set.rate && set.rate > 0 ? set.rate : RATE0.v, cu = o.comp?.usd;
   // koʻchirish: compensation.ts natijasi ($) bitta bandning narxi boʻladi; narxi kiritilmagan toifa boʻlsa — «—»
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate } : p));
-  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book);
+  const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
+  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district));   // 06.12 (B5): tuman narxi
 }
 
 /** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */

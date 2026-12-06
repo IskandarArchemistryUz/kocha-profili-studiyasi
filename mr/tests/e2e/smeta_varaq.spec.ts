@@ -217,3 +217,17 @@ test('B2 (06.12): turargoh sotilish ulushi — sukutda 50 % (namuna), oʻz ulush
   await openSheet(page, /Sezgirlik/);
   await expect(page.locator('#gxView svg [data-sens=park]')).toBeAttached({ timeout: 20000 });
 });
+
+test('B5 (06.12): sotuv narxi tuman boʻyicha — Yangihayot 11,0–13,2 mln (M), maʼlumot yoʻq hudud — «narx topilmadi»', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  const setD = (d: string) => page.evaluate(v => { const ed = (window as any).__mr; ed.run(() => ed.store.dispatch({ type: 'setSettings', patch: { district: v } })); }, d);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await page.locator('#feasIn summary').click();
+  await expect(page.locator('#feasSalePlace')).toContainText('Toshkent shahri');
+  await setD('1726292');
+  await expect(page.locator('#feasSalePlace')).toContainText('Yangihayot'); await expect(page.locator('#feasSalePlace')).toContainText('11');
+  await setD('1703');
+  await expect(page.locator('#feasSalePlace')).toContainText('topilmadi'); await expect(page.locator('#feasFlag')).toContainText('toʻliq emas');
+});
