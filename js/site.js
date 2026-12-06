@@ -48,7 +48,7 @@ if(window.HOME_D){for(var hk in window.HOME_D)D[hk]=window.HOME_D[hk];}
 var LANGS=['uz','en','ru','es','pt','fr','az','uk','tr','kk'],lang='en';try{lang=localStorage.getItem('mr-lang')||localStorage.getItem('kps_lang')||(function(){var a=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<a.length;i++){var b=String(a[i]||'').toLowerCase().split(/[-_]/)[0];if(LANGS.indexOf(b)>=0)return b;if(b==='ky'||b==='tg'||b==='tk'||b==='be')return 'ru';}return 'en';})();}catch(e){}if(LANGS.indexOf(lang)<0)lang='en';   // sukut — brauzer tili (tanlov saqlansa — u)
 /* 10 til: uz/en/ru — shu faylda; qolgan 7 tasi — js/i18n/<til>.json («t» — matnlar, «rx» — HOME_RX shablonlari), yoʻq satr — inglizcha */
 var NAT={uz:'Oʻzbekcha',en:'English',ru:'Русский',es:'Español',pt:'Português (BR)',fr:'Français',az:'Azərbaycanca',uk:'Українська',tr:'Türkçe',kk:'Қазақша'},EXT={es:1,pt:1,fr:1,az:1,uk:1,tr:1,kk:1},X=null;
-function loadX(l){if(!EXT[l]||(X&&X.l===l))return Promise.resolve();return fetch('js/i18n/'+l+'.json?v=5').then(function(r){return r.json();}).catch(function(){return {t:{},rx:[]};}).then(function(j){X=j;X.l=l;});}
+function loadX(l){if(!EXT[l]||(X&&X.l===l))return Promise.resolve();return fetch('js/i18n/'+l+'.json?v=6').then(function(r){return r.json();}).catch(function(){return {t:{},rx:[]};}).then(function(j){X=j;X.l=l;});}
 /* xizmat nomlari inglizcha va ruscha (mr/src/i18n/index.ts dagi BRAND bilan bir xil) */
 var BRAND={en:[[/Koʻchasoz\w*/g,'Street Designer'],[/Joyshunos\w*/g,'Site Explorer'],[/Chizmadon\w*/g,'Sheet Studio'],[/Bogʻshunos\w*/g,'Landscape Designer'],[/Yershunos\w*/g,'Terrain Explorer']],ru:[[/Koʻchasoz\w*/g,'Конструктор улиц'],[/Joyshunos\w*/g,'Анализ места'],[/Chizmadon\w*/g,'Студия листов'],[/Bogʻshunos\w*/g,'Ландшафтный конструктор'],[/Yershunos\w*/g,'Анализ территории']],es:[[/Koʻchasoz\w*/g,'Diseñador de calles'],[/Joyshunos\w*/g,'Explorador del sitio'],[/Chizmadon\w*/g,'Estudio de láminas'],[/Bogʻshunos\w*/g,'Diseñador de paisaje'],[/Yershunos\w*/g,'Explorador del territorio']],pt:[[/Koʻchasoz\w*/g,'Designer de Ruas'],[/Joyshunos\w*/g,'Explorador do Terreno'],[/Chizmadon\w*/g,'Estúdio de Pranchas'],[/Bogʻshunos\w*/g,'Designer de Paisagem'],[/Yershunos\w*/g,'Explorador do Território']],fr:[[/Koʻchasoz\w*/g,'Concepteur de rues'],[/Joyshunos\w*/g,'Explorateur de site'],[/Chizmadon\w*/g,'Studio de planches'],[/Bogʻshunos\w*/g,'Concepteur paysager'],[/Yershunos\w*/g,'Explorateur de territoire']],az:[[/Koʻchasoz\w*/g,'Küçə konstruktoru'],[/Joyshunos\w*/g,'Ərazi təhlili'],[/Chizmadon\w*/g,'Vərəq studiyası'],[/Bogʻshunos\w*/g,'Landşaft konstruktoru'],[/Yershunos\w*/g,'Region təhlili']],uk:[[/Koʻchasoz\w*/g,'Конструктор вулиць'],[/Joyshunos\w*/g,'Аналіз місця'],[/Chizmadon\w*/g,'Студія аркушів'],[/Bogʻshunos\w*/g,'Ландшафтний конструктор'],[/Yershunos\w*/g,'Аналіз території']],tr:[[/Koʻchasoz\w*/g,'Sokak Tasarımcısı'],[/Joyshunos\w*/g,'Alan Analizi'],[/Chizmadon\w*/g,'Pafta Stüdyosu'],[/Bogʻshunos\w*/g,'Peyzaj Tasarımcısı'],[/Yershunos\w*/g,'Bölge Analizi']],kk:[[/Koʻchasoz\w*/g,'Көше конструкторы'],[/Joyshunos\w*/g,'Орын талдауы'],[/Chizmadon\w*/g,'Парақтар студиясы'],[/Bogʻshunos\w*/g,'Ландшафт конструкторы'],[/Yershunos\w*/g,'Аумақ талдауы']]};
 function brand(x){var b=BRAND[lang];if(!b||!x)return x;for(var i=0;i<b.length;i++)x=x.replace(b[i][0],b[i][1]);return x;}
@@ -144,22 +144,201 @@ if(fs)fs.onclick=function(){var tx=document.getElementById('fbTxt'),v=(tx&&tx.va
 var on=document.getElementById('oldNote');
 if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var nn=R0&&Array.isArray(R0.list)?R0.list.length:0;
   if(nn){on.hidden=false;on.innerHTML=t('Avvalgi versiya loyihalari')+': '+nn+' — <a href="haqida.html#loyihalar">'+t('Batafsil sahifada')+'</a>';}}catch(e){}}
-/* nuqtali fon: sichqoncha atrofida nuqtalar kattalashadi (kanvas «minimal A2»). Harakat kamaytirilgan rejimda va sensorli ekranda — oddiy fon. */
-(function(){var root=document.querySelector('.st.dotfx'),cv=root&&root.querySelector('canvas.dotcv');if(!cv||!cv.getContext)return;
-  if((window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||(window.matchMedia&&matchMedia('(hover: none)').matches)){cv.remove();return;}
-  var ctx=cv.getContext('2d'),G=22,R=150,W=0,H=0,mx=-9999,my=-9999,tx=-9999,ty=-9999,raf=0;
-  function size(){var dpr=window.devicePixelRatio||1;W=root.offsetWidth;H=root.offsetHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);kick();}
-  function draw(){raf=0;var moving=Math.abs(tx-mx)+Math.abs(ty-my)>.3;mx+=(tx-mx)*.2;my+=(ty-my)*.2;if(tx<-9000){mx=my=-9999;}
-    ctx.clearRect(0,0,W,H);if(mx<-9000)return;
-    ctx.fillStyle=getComputedStyle(root).getPropertyValue('--dot').trim()||'#dcd9d2';
-    var x0=Math.max(G/2,Math.floor((mx-R)/G)*G+G/2),x1=Math.min(W,mx+R),y0=Math.max(G/2,Math.floor((my-R)/G)*G+G/2),y1=Math.min(H,my+R);
-    for(var y=y0;y<y1;y+=G)for(var x=x0;x<x1;x+=G){var d=Math.sqrt((x-mx)*(x-mx)+(y-my)*(y-my));if(d>=R)continue;var k=1-d/R,r=1+2.4*k*k;ctx.globalAlpha=.7+.3*k;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();}
-    ctx.globalAlpha=1;if(moving)kick();}
-  function kick(){if(!raf)raf=requestAnimationFrame(draw);}
-  root.addEventListener('mousemove',function(e){var r=root.getBoundingClientRect();tx=e.clientX-r.left;ty=e.clientY-r.top;if(mx<-9000){mx=tx;my=ty;}kick();});
-  root.addEventListener('mouseleave',function(){tx=ty=-9999;kick();});
-  if(window.ResizeObserver)new ResizeObserver(size).observe(root);else window.addEventListener('resize',size);
-  size();})();
+/* Bosh sahifa — nuqtali to‘r va «nuqtalar bilan chizilgan daha» (js/site.js ichidagi eski «minimal A2» bloki o‘rniga).
+   Tuzilish:
+   - kanvas ko‘rinish oynasiga yopishgan (position: fixed) — sahifa qancha uzun bo‘lmasin, kanvas = ekran × dpr;
+   - statik qatlam har kadrda 2 chaqiriq bilan: (1) to‘r — 1 nuqtali G×G plitka naqshi (hero dan tashqarida),
+     (2) hero qatlami — oldindan chizilgan ekrandan tashqari kanvas (to‘r + daha + halo);
+   - sichqoncha atrofidagi to‘rtburchak: tozalanadi va undagi har nuqta alohida chiziladi (surilish + qorayish, ease-out);
+   - harakat kamaytirilgan rejimda va sensorli ekranda — faqat statik qatlam, tinglovchi yo‘q (scroll va resize dan tashqari).
+   Maydon ma’lumoti: .st.dotfx[data-daha] → assets/bosh/daha.json (tools/bosh-daha/daha.py). */
+(function () {
+  var root = document.querySelector('.st.dotfx'), cv = root && root.querySelector('canvas.dotcv');
+  if (!cv || !cv.getContext) return;
+  var hero = root.querySelector('section.hero'), txt = root.querySelector('.hero .hz');
+  var mm = function (q) { return !!(window.matchMedia && matchMedia(q).matches); };
+  var still = mm('(prefers-reduced-motion: reduce)') || mm('(hover: none)');
+  var G = 18, R = 170, STR = 13, K = 0.14, PAD = 24, MOB = 900;
+  var ALPH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  var ctx = cv.getContext('2d'), dpr = 1, VW = 0, VH = 0, PW = 0;
+  var F = null, FV = null, FH = null;          // maydon: {sp, cols, rows, w, h}, qiymatlar Float32Array
+  var fx = 0, fy = 0, fk = 1, csz = 6;          // maydonning sahifadagi joyi va masshtabi
+  var heroR = null, txtR = null, heroCv = null, tile = null, pat = null;
+  var C0 = [220, 217, 210, 1], C1 = [20, 20, 20, 1];   // --dot → --fg (mavzudan o‘qiladi)
+  var cx = -1e4, cy = -1e4, mx = -1e4, my = -1e4, act = new Map(), raf = 0;   // cx, cy — ekran; mx, my — sahifa
+
+  function rgba(css) {                           // har qanday CSS rangni [r,g,b,a] ga
+    var c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#000'; c.fillStyle = css;
+    var s = c.fillStyle;                        // #rrggbb yoki rgba(…)
+    if (s[0] === '#') return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16), 1];
+    var m = s.match(/[\d.]+/g); return [+m[0], +m[1], +m[2], m[3] === undefined ? 1 : +m[3]];
+  }
+  var CACHE = {};
+  function mix(t, a) {                           // t: 0 — to‘r rangi, 1 — siyoh; a: qo‘shimcha shaffoflik (kesh: t 61 × a 21 pog‘ona)
+    var ti = Math.round(t * 60), ai = Math.round(a * 20), k = ti * 32 + ai;
+    return CACHE[k] || (CACHE[k] = mixRaw(ti / 60, ai / 20));
+  }
+  function mixRaw(t, a) {
+    return 'rgba(' + Math.round(C0[0] + (C1[0] - C0[0]) * t) + ',' + Math.round(C0[1] + (C1[1] - C0[1]) * t) + ',' +
+      Math.round(C0[2] + (C1[2] - C0[2]) * t) + ',' + ((C0[3] + (C1[3] - C0[3]) * t) * a).toFixed(3) + ')';
+  }
+  function theme() {
+    CACHE = {};
+    var cs = getComputedStyle(root);
+    C0 = rgba(cs.getPropertyValue('--dot').trim() || '#dcd9d2');
+    C1 = rgba(cs.getPropertyValue('--fg').trim() || cs.color || '#141414');
+  }
+  function pageRect(el) { var r = el.getBoundingClientRect(); return { l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY }; }
+
+  /* maydon katakchasining qiymati; matn ustida — 0 */
+  function cellIdx(x, y) {
+    if (!F || x < fx || x >= fx + F.w * fk || y < fy || y >= fy + F.h * fk) return -1;
+    var c = Math.floor((x - fx) / csz), r = Math.floor((y - fy) / csz);
+    return (c >= 0 && c < F.cols && r >= 0 && r < F.rows) ? r * F.cols + c : -1;
+  }
+  function underText(x, y) { return textFade(x, y) < 0.5; }
+  /* matn atrofida chizma va halo yumshoq eriydi (0 — matn ustida, 1 — FADE px narida); to‘rtburchak kesish yo‘q */
+  var FADE = 90;
+  function textFade(x, y) {
+    if (!txtR) return 1;
+    var dx = Math.max(txtR.l - PAD - x, 0, x - txtR.r - PAD), dy = Math.max(txtR.t - PAD - y, 0, y - txtR.b - PAD);
+    var d = Math.sqrt(dx * dx + dy * dy); if (d <= 0) return 0; if (d >= FADE) return 1;
+    var t = d / FADE; return t * t * (3 - 2 * t);
+  }
+
+  /* hero ichidagi barcha nuqtalar (sahifa koordinatasida) — statik qatlam va harakat uchun bir xil manba */
+  function heroDots(x0, y0, x1, y1, cb) {
+    // to‘r nuqtalari (chizma nuqtasi bor joyda tashlab ketiladi)
+    var gx0 = Math.floor((x0 - G / 2) / G) * G + G / 2, gy0 = Math.floor((y0 - G / 2) / G) * G + G / 2;
+    for (var y = gy0; y <= y1; y += G) for (var x = gx0; x <= x1; x += G) {
+      var i = cellIdx(x, y); if (i >= 0 && FV[i] * textFade(x, y) > 0.05) continue;   // chizma nuqtasi bor — to‘r nuqtasi tashlanadi
+      cb('g' + x + ',' + y, x, y, 0, 1);
+    }
+    if (!F) return;
+    // maydon nuqtalari: chizma (v) va halo (hl)
+    var c0 = Math.max(0, Math.floor((x0 - fx) / csz) - 1), c1 = Math.min(F.cols - 1, Math.ceil((x1 - fx) / csz) + 1);
+    var r0 = Math.max(0, Math.floor((y0 - fy) / csz) - 1), r1 = Math.min(F.rows - 1, Math.ceil((y1 - fy) / csz) + 1);
+    for (var rr = r0; rr <= r1; rr++) for (var cc = c0; cc <= c1; cc++) {
+      var j = rr * F.cols + cc, v = FV[j], h = FH[j];
+      var px = fx + (cc * F.sp + F.sp / 2) * fk, py = fy + (rr * F.sp + F.sp / 2) * fk;
+      var tf = textFade(px, py); if (tf < 0.03) continue;
+      if (v > 0.05) cb('f' + j, px, py, v * tf, 1);
+      else if (csz >= 4 && h > 0.02 && !(cc % 3 === 1 && rr % 3 === 1)) cb('h' + j, px, py, 0, Math.min(1, 0.15 + h * 1.1) * tf);   // mayda masshtabda halo yo‘q — dog‘ bo‘lib qoladi
+    }
+  }
+  var Q = {};                                    // uslub → [x, y, r, …]; flush() bitta fill bilan chizadi
+  function dot(c, x, y, v, a, e) {
+    var t = Math.max(v, e), st = mix(t, a * (0.95 + 0.05 * t));
+    var rad = v > 0 ? (0.9 + 1.3 * v + 0.5 * e) * fk + (1 - fk) * 0.4 : 1.35 + 1.0 * e;
+    (Q[st] || (Q[st] = [])).push(x, y, rad);
+  }
+  function flush(c) {
+    for (var st in Q) {
+      var q = Q[st]; c.fillStyle = st; c.beginPath();
+      for (var i = 0; i < q.length; i += 3) { c.moveTo(q[i] + q[i + 2], q[i + 1]); c.arc(q[i], q[i + 1], q[i + 2], 0, 6.2832); }
+      c.fill();
+    }
+    Q = {};
+  }
+
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    VW = document.documentElement.clientWidth; VH = window.innerHeight; PW = VW;
+    cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
+    theme();
+    heroR = hero ? pageRect(hero) : null; txtR = txt ? pageRect(txt) : null;
+    if (F && heroR) {
+      // keng ekranda 1440 ga nisbatan; tor ekranda (< MOB) daha ekran kengligiga yaqin chiziladi (chap chekka kesiladi)
+      fk = PW < MOB ? Math.min(PW / 1000, 0.62) : Math.min(1, PW / 1440); csz = F.sp * fk;
+      fx = PW - F.w * fk;
+      fy = heroR.t + (PW < MOB ? heroR.b - heroR.t - F.h * fk : 0);
+      if (PW < MOB) txtR = null;                 // telefonda maydon matn ostida — niqob kerak emas
+    }
+    // to‘r plitkasi
+    tile = document.createElement('canvas'); tile.width = Math.round(G * dpr); tile.height = Math.round(G * dpr);
+    var tc = tile.getContext('2d'); tc.scale(dpr, dpr); dot(tc, G / 2, G / 2, 0, 1, 0); flush(tc);
+    pat = ctx.createPattern(tile, 'repeat');
+    // hero qatlami
+    heroCv = null;
+    if (heroR) {
+      var hw = PW, hh = Math.ceil(heroR.b - heroR.t);
+      heroCv = document.createElement('canvas'); heroCv.width = Math.round(hw * dpr); heroCv.height = Math.round(hh * dpr);
+      var hc = heroCv.getContext('2d'); hc.scale(dpr, dpr); hc.translate(0, -heroR.t);
+      heroDots(0, heroR.t, hw, heroR.b, function (k, x, y, v, a) { dot(hc, x, y, v, a, 0); }); flush(hc);
+    }
+    act.clear(); frame();
+  }
+
+  function frame() {
+    raf = 0;
+    var sx = scrollX, sy = scrollY;
+    if (cx > -9e3) { mx = cx + sx; my = cy + sy; } else { mx = my = -1e4; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, VW, VH);
+    // 1) to‘r — hero dan tashqarida
+    ctx.save();
+    if (heroR) { ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.rect(0, heroR.t - sy, VW, heroR.b - heroR.t); ctx.clip('evenodd'); }
+    ctx.translate(-(sx % G), -(sy % G)); ctx.fillStyle = pat; ctx.fillRect(0, 0, VW + G, VH + G);
+    ctx.restore();
+    // 2) hero qatlami
+    if (heroCv && heroR.b > sy && heroR.t < sy + VH) ctx.drawImage(heroCv, 0, heroR.t - sy, heroCv.width / dpr, heroCv.height / dpr);
+    if (still) return;
+    // 3) sichqoncha atrofi: faol nuqtalar + kursor doirasi
+    var on = mx > -9e3, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, M = R + STR + 4;
+    if (on) { x0 = mx - M; y0 = my - M; x1 = mx + M; y1 = my + M; }
+    act.forEach(function (s) { x0 = Math.min(x0, s.x - M / 4); y0 = Math.min(y0, s.y - M / 4); x1 = Math.max(x1, s.x + M / 4); y1 = Math.max(y1, s.y + M / 4); });
+    if (x0 > x1) return;
+    x0 = Math.max(x0, sx); y0 = Math.max(y0, sy); x1 = Math.min(x1, sx + VW); y1 = Math.min(y1, sy + VH);
+    if (x0 >= x1 || y0 >= y1) return;
+    ctx.save(); ctx.translate(-sx, -sy);
+    ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+    var moving = false, seen = {};
+    var each = function (k, x, y, v, a) {
+      var tx = 0, ty = 0, te = 0;
+      if (on) {
+        var vx = x - mx, vy = y - my, d = Math.sqrt(vx * vx + vy * vy);
+        if (d < R) { var t = 1 - d / R, s = t * t * STR, inv = d > 0.01 ? 1 / d : 0; tx = vx * inv * s; ty = vy * inv * s; te = t * t; }
+      }
+      var st = act.get(k);
+      if (!st && !te) { dot(ctx, x, y, v, a, 0); return; }
+      if (!st) { st = { x: x, y: y, dx: 0, dy: 0, e: 0 }; act.set(k, st); }
+      var ddx = tx - st.dx, ddy = ty - st.dy, de = te - st.e;
+      if (Math.abs(ddx) > 0.02 || Math.abs(ddy) > 0.02 || Math.abs(de) > 0.004) { st.dx += ddx * K; st.dy += ddy * K; st.e += de * K; moving = true; }
+      else { st.dx = tx; st.dy = ty; st.e = te; if (!te) act.delete(k); }
+      seen[k] = 1; dot(ctx, x + st.dx, y + st.dy, v, a, underText(x, y) ? st.e * 0.35 : st.e);   // matn ostida qorayish yumshoq
+    };
+    var inHero = heroR && y1 > heroR.t && y0 < heroR.b;
+    if (inHero) heroDots(x0, Math.max(y0, heroR.t), x1, Math.min(y1, heroR.b), each);
+    // hero dan tashqaridagi to‘r nuqtalari
+    var gx0 = Math.floor((x0 - G / 2) / G) * G + G / 2, gy0 = Math.floor((y0 - G / 2) / G) * G + G / 2;
+    for (var y = gy0; y <= y1; y += G) {
+      if (heroR && y >= heroR.t && y < heroR.b) continue;
+      for (var x = gx0; x <= x1; x += G) each('g' + x + ',' + y, x, y, 0, 1);
+    }
+    flush(ctx);
+    act.forEach(function (s, k) { if (!seen[k]) act.delete(k); });
+    ctx.restore();
+    if (moving) kick();
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+  root.classList.add('dotlive');                // CSS fondagi to‘r o‘chadi — hammasini kanvas chizadi
+  if (!still) {
+    addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') return; cx = e.clientX; cy = e.clientY; kick(); }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', function () { cx = cy = -1e4; kick(); });
+  }
+  addEventListener('scroll', kick, { passive: true });   // kursor ekranda joyida, sahifada siljiydi
+  var rt = 0; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 120); });
+  if (window.MutationObserver) new MutationObserver(build).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'lang'] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);   // matn o‘lchami o‘zgaradi → niqob
+
+  build();
+  var src = root.getAttribute('data-daha');      // faqat bosh sahifada; boshqa sahifalarda — faqat to‘r
+  if (src) fetch(src).then(function (r) { return r.json(); }).then(function (j) {
+    F = j; FV = new Float32Array(j.cols * j.rows); FH = new Float32Array(j.cols * j.rows);
+    for (var i = 0; i < FV.length; i++) { FV[i] = ALPH.indexOf(j.v.charAt(i)) / 60; FH[i] = ALPH.indexOf(j.hl.charAt(i)) / 60; }
+    root.dataset.dahaOk = '1'; build();
+  }).catch(function () { /* maydonsiz — faqat to‘r */ });
+})();
 loadX(lang).then(apply);
 })();
 

@@ -12,7 +12,7 @@ test.beforeAll(async () => {
     if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
     if (!existsSync(p)) { s.statusCode = 404; s.end(''); return; }
     const ext = p.split('.').pop()!;
-    s.setHeader('content-type', ({ html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml' } as Record<string, string>)[ext] ?? 'application/octet-stream');
+    s.setHeader('content-type', ({ html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp' } as Record<string, string>)[ext] ?? 'application/octet-stream');
     s.end(readFileSync(p));
   });
   await new Promise<void>(r => srv.listen(PORT, '127.0.0.1', () => r()));
@@ -139,6 +139,39 @@ test('sukut tili — inglizcha; xizmat nomlari tarjima qilinadi; nuqtali fon', a
   await expect(page.locator('.st.dotbg canvas.dotcv')).toHaveCount(1);
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
   expect(await page.locator('nav.dots a.d .nm').first().textContent()).toBe('Конструктор улиц');
+});
+
+test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 12 qadam, lavhalar, 10 til', async ({ page }) => {
+  const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+  await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+  // daha maydoni yuklandi, kanvas oʻng tomonda chizilgan, matn ustida chizma yoʻq
+  await expect(page.locator('.st.dotfx')).toHaveAttribute('data-daha-ok', '1');
+  const ink = await page.evaluate(() => {
+    const c = document.querySelector('canvas.dotcv') as HTMLCanvasElement, x = c.getContext('2d')!, d = devicePixelRatio || 1;
+    const dark = (x0: number, y0: number, w: number, h: number) => { const a = x.getImageData(x0 * d, y0 * d, w * d, h * d).data; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200 && a[i] < 140) n++; return n; };
+    const r = document.querySelector('.hero5 .hz')!.getBoundingClientRect();
+    return { right: dark(innerWidth * .55, 120, innerWidth * .4, 480), text: dark(r.left, r.top, r.width, r.height) };
+  });
+  expect(ink.right).toBeGreaterThan(300); expect(ink.text).toBe(0);
+  await expect(page.locator('#ctaNamuna')).toHaveAttribute('href', 'app/#/namuna');
+  await expect(page.locator('.q12 li')).toHaveCount(12);
+  await expect(page.locator('.q12 li b').nth(9)).toHaveText('Muhandislik tayyorlash');
+  // 16 lavha: hammasi yuklanadi (lazy — pastga aylantirib)
+  await expect(page.locator('.lavha img')).toHaveCount(16);
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(300);
+  for (const img of await page.locator('.lavha img').all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth)).toBeGreaterThan(300); }
+  // tarjima: ru (HOME_D) va kk (js/i18n/kk.json); yangi boʻlimlarda oʻzbekcha qolmaydi
+  const left = async () => (await page.locator('.hero5, .qadam, .lavha').allInnerTexts()).join('\n').split('\n').filter(t => /ʻ|ʼ|\b(va|bilan|boʻyicha|uchun|qadam|natija)\b/i.test(t));
+  await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
+  await expect(page.locator('.qadam h2')).toHaveText('12 шагов. Каждый даёт свой результат.');
+  await expect(page.locator('.q12 li span span').nth(2)).toContainText('Улицы делят участок на кварталы');
+  expect(await left()).toEqual([]);
+  await page.evaluate(() => localStorage.setItem('mr-lang', 'kk')); await page.reload();
+  await expect(page.locator('.qadam h2')).toHaveText('12 қадам. Әрқайсысы өз нәтижесін береді.');
+  await expect(page.locator('#ctaNamuna')).toHaveText('Үлгі жобаны ашу');
+  expect(await left()).toEqual([]);
+  expect(errs).toEqual([]);
 });
 
 test('oferta va maxfiylik: uch til, rekvizitlar, oʻzaro havolalar, futer', async ({ page }) => {
