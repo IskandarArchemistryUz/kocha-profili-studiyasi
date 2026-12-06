@@ -1916,6 +1916,7 @@ export class Editor {
     const res = f.rev.find(r => r.k === 'res');
     const more = h('details', { class: 'how', id: 'feasIn' }, h('summary', {}, svgIcon(IC.info), tr('Narx, yer toʻlovi va foizlar')), h('div', { class: 'col', style: 'gap:6px' },
       inp('saleRes', tr('Turar joy narxi, soʻm/m²'), res?.p && !fs.saleRes ? fmt(res.p.mid, 0) : tr('soʻm'), tr('soʻm')),
+      fs.saleRes ? '' : h('span', { class: 't-small', id: 'feasSalePlace', title: res?.src ?? '' }, res?.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${fmt(res.p.lo / 1e6, 1)}–${fmt(res.p.hi / 1e6, 1)} ${tr('mln soʻm')} · ${res.t}` : tr('Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting')),
       f.rev.some(r => r.k === 'com') || fs.saleCom != null ? inp('saleCom', tr('Tijorat narxi, soʻm/m²'), tr('narx yoʻq'), tr('soʻm')) : '',
       f.park.n > 0 || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
       f.park.n > 0 || fs.parkSold != null ? inp('parkSold', tr('Turargoh: sotiladigan ulush, %'), `${PARK_SOLD0.v} (${tr('namuna')})`, '%') : '',

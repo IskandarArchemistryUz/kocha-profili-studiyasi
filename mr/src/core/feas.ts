@@ -46,6 +46,8 @@ export interface FeasQty { res: number; com: number; park: number }
 export interface RevLine { k: 'res' | 'com' | 'park'; n: string; u: string; q: number; p: Tri | null; sum: Tri | null; t: PTag | 'F'; src: string }
 export interface Feas {
   rev: RevLine[]; T: Tri;
+  /** 06.12 (B5): turar joy sotuv narxi qaysi joy boʻyicha (null — Toshkent shahri, CMWP sinf narxi) */
+  salePlace: string | null;
   /** 06.12 (B2): turargoh — loyihadagi joylar, sotiladigan ulush (%), namuna ulushmi (P), tushumdagi ulushi (oʻrta, 0..1; tushum yoʻq — null),
    *  hammasi sotilganda tushum (sezgirlik uchun; narx yoʻq — null), ogohlantirish (ulush > PARK_SHARE_WARN) */
   park: { n: number; sold: number; sample: boolean; share: number | null; full: Tri | null; warn: boolean };
@@ -73,7 +75,7 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
     const p = ok(user) ? one(user) : book?.p ?? null;
     rev.push({ k, n, u, q: qq, p, sum: p ? tri(p.lo * qq, p.mid * qq, p.hi * qq) : null, t: ok(user) ? 'F' : book?.t ?? 'P', src: ok(user) ? '' : book?.src ?? 'Narx topilmadi — oʻz narxingizni kiriting' });
   };
-  line('res', 'Turar joy', 'm²', q.res, f.saleRes, e.sale ? { p: e.sale, t: CLASS0[e.cls].sale!.t, src: CLASS0[e.cls].sale!.src } : null);
+  line('res', 'Turar joy', 'm²', q.res, f.saleRes, e.sale ? { p: e.sale, t: e.saleT ?? CLASS0[e.cls].sale!.t, src: e.saleSrc ?? CLASS0[e.cls].sale!.src } : null);   // 06.12 (B5): tuman narxi
   line('com', 'Tijorat va xizmat koʻrsatish maydonlari', 'm²', q.com, f.saleCom, null);
   // 06.12 (B2): turargoh — faqat sotiladigan ulushi tushumga kiradi (sukut — namuna yarmi, P); joy narxi — eʼlon (P) yoki oʻz narxi
   const parkSample = !(ok(f.parkSold) && f.parkSold <= 100), psv = parkSample ? PARK_SOLD0.v : f.parkSold!, parkN = Math.max(0, Math.floor(q.park));
@@ -102,5 +104,5 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const target = ok(f.target) && f.target < 100 ? f.target : null;
   const maxLand = target == null ? null : tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
   const unpriced = rev.filter(r => !r.sum).length;
-  return { rev, T, park, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
+  return { rev, T, salePlace: e.salePlace ?? null, park, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
 }
