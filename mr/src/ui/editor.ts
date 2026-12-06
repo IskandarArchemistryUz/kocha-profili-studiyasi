@@ -94,6 +94,7 @@ import { insetRobust } from '../core/offset';
 import { genRing } from '../core/slits';
 import { saveMrReturn, consumeMrBack } from './mrback';
 import { svcHref } from '../core/projctx';
+import { zanjirYoz } from '../core/obyekt';   // Zanjir 1-bosqich (06.12): obyekt almashinuvi reyestri — faqat yozuv
 import { USES, useDef, resShare } from '../core/uses';
 import { gridAngle, merge, splitPath, splitByZones, parcelVariants, type GridMode, type ParcelMethod, type ParcelVariant } from '../core/parcels';
 import { computeWhole } from '../core/plan';
@@ -956,6 +957,7 @@ export class Editor {
     try {
       const img = sc.snapshot(FRAMES.find(f => f.id === this.frameId)?.r ?? 0), { sendToRender } = await import('../render/inbox');
       await this.saver.flush().catch(() => undefined);
+      zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: v ? v.name : tr('Joriy koʻrinish'), obj: v?.id ?? 'joriy', payload: { updated: doc.updated, view: v?.id } });
       await sendToRender({ name: v ? `${doc.name} · ${v.name}` : doc.name, from: 'mr', subj: 'reja', img }, svcHref('./render.html', doc.id));
     } catch (e) { toast(`Render: ${(e as Error).message}`); }
   }
@@ -5067,7 +5069,9 @@ export class Editor {
     this.run(() => this.store.batch(() => { for (const q of list) {
       const doc = this.store.doc, same = doc.streets.filter(s => s.profile === q.base).map(s => s.id), streets = q.streets.filter(id => same.includes(id)); if (!streets.length) continue;
       const base = profileById(q.base), t = scopeTarget({ base, label: base.name, street: streets[0], same, isUser: !!doc.profiles?.some(x => x.id === base.id) }, 'all');
-      this.store.dispatch({ type: 'applyProfile', profile: { ...ksToProfile(q, base, t.id, t.name) }, streets }); n += streets.length;
+      const prof = ksToProfile(q, base, t.id, t.name);
+      this.store.dispatch({ type: 'applyProfile', profile: { ...prof }, streets }); n += streets.length;
+      zanjirYoz(doc.id, { tur: 'kocha_profil', dan: 'ks', ga: 'mr', nom: t.name, obj: streets[0], payload: prof });
     } }));
     if (n) { this.regenAfterStreets(prev); this.renderPanel(); toast(tf('Koʻchasozdan: koʻcha profili qoʻllandi — ${n} ta koʻcha', { n })); }
   }
@@ -5075,15 +5079,18 @@ export class Editor {
   private consumeJoySite(): void {
     const ring = takeSite(this.store.doc.id); if (!ring) return;
     const had = !!this.store.doc.site?.rings[0]?.length;
+    zanjirYoz(this.store.doc.id, { tur: 'uchastka', dan: 'joy', ga: 'mr', nom: 'Uchastka', payload: ring });
     this.run(() => this.store.dispatch({ type: 'setSite', rings: [ring] }));
     toast(tr(had ? 'Joyshunosdan: uchastka chegarasi almashtirildi (Ctrl+Z — qaytarish)' : 'Joyshunosdan: uchastka chegarasi qoʻyildi'));
   }
   /** Koʻchasoz oynasi (MR ichida): tahrirlangan kesim loyiha profili boʻlib qaytadi va koʻcha(lar)ga beriladi — bitta qadam */
   private openKsWin(st: Street, p: Profile, k: number): void {
     const doc = this.store.doc, same = doc.streets.filter(x => x.profile === st.profile).map(x => x.id);
+    zanjirYoz(doc.id, { tur: 'kocha_profil', dan: 'mr', ga: 'ks', nom: `${tf('Koʻcha ${n}', { n: k + 1 })} · ${p.name}`, obj: st.id, payload: p });
     openKsWindow({ base: p, label: tf('Koʻcha ${n}', { n: k + 1 }), street: st.id, same, isUser: !!doc.profiles?.some(x => x.id === p.id), intl: this.normSet() !== 'UZ', name: `${doc.name} · ${p.name}`,
       onApply: (np, streets, scope) => {
         const prev = this.plan();
+        zanjirYoz(doc.id, { tur: 'kocha_profil', dan: 'ks', ga: 'mr', nom: np.name, obj: scope === 'tpl' ? np.id : st.id, payload: np });
         this.run(() => this.store.dispatch({ type: 'applyProfile', profile: np, streets }));
         if (streets.length) this.regenAfterStreets(prev);
         if (scope === 'tpl') this.profile = np.id;
@@ -5805,12 +5812,14 @@ export class Editor {
             try {
               const b = await sc.exportGLB(false);
               await cachePut('joy-inbox', { name: `${safe(doc.name)}.glb`, buf: await b.arrayBuffer(), origin: doc.origin, colors: true });
+              zanjirYoz(doc.id, { tur: 'model_3d', dan: 'mr', ga: 'joy', nom: tr('Loyiha modeli (GLB)'), payload: { updated: doc.updated } });
               location.href = svcHref('./joyshunos.html#/axo', doc.id);
             } finally { sc.setStyle(this.stylePref); sc.setDetail(prevD); }
           })().catch(e => toast(`Joyshunos: ${(e as Error).message}`))),
           svc('exDk', 'Dizayn-kod', 'Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi', () => void this.saver.flush().finally(() => { location.href = svcHref('../dizaynkod.html', this.store.doc.id); })),
           svc('exRen', 'Render', 'Joriy 3D koʻrinish (kamera, uslub, quyosh) Render studiyasida asos rasm boʻladi — AI render, referenslar bilan', () => void (async () => {
             const img = this.scene.snapshot(); const { sendToRender } = await import('../render/inbox');
+            zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: tr('Joriy koʻrinish'), obj: 'joriy', payload: { updated: doc.updated } });
             await sendToRender({ name: doc.name, from: 'mr', subj: 'reja', img }, svcHref('./render.html', doc.id));
           })().catch(e => toast(`Render: ${(e as Error).message}`)))),
         h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Fayllar haqida')), h('div', {}, tr('Hisobot — yangi oynada: koʻrinishlar, TEP, meʼyoriy reyestr va taxminlar; «PDF saqlash» tugmasi A4 formatida saqlaydi. Excel — TEP, binolar va reyestr varaqlari. Kvartiralar va xizmatlar natijalari — tegishli qadamda hisoblangan boʻlsa qoʻshiladi. Loyiha fayli — toʻliq nusxa: boshqa kompyuterda «Fayldan ochish» bilan ochiladi. DXF — mahalliy metrda (markaz koordinatasi faylda yozilgan), qatlamlar: uchastka, qizil chiziqlar, kvartallar funksiya boʻyicha, binolar balandligi bilan (AutoCAD/ArchiCAD da 3D). GLB — Blender, SketchUp, Rhino, ArchiCAD ochadi. OBJ — har qanday 3D dastur (Rhino, SketchUp, 3ds Max). IFC4 — har seksiya IfcBuilding, har qavat IfcBuildingStorey va hajm (IfcBuildingElementProxy), «Archemistry_Bino» xususiyatlari: funksiya, qavatlar, GFA, material, tom; uchastka WGS84 koordinatasi bilan.'))));
@@ -6007,6 +6016,7 @@ export class Editor {
       setTimeout(tick, 500); return;
     }
     const doc = this.store.doc;
+    if (incoming) zanjirYoz(doc.id, { tur: 'varaq', dan: 'mr', ga: 'chz', nom: incoming.name, obj: incoming.name, payload: { updated: doc.updated, name: incoming.name } });
     openChizmadon({
       own: doc.svc === 'chz', projects: () => void openChzProjects(doc.id),
       project: doc.name, place: demoRow(this.distLive())?.name.replace(/\s+/g, ' ').trim() ?? '', origin: [doc.origin[0], doc.origin[1]], data: doc.chizmadon, incoming,
