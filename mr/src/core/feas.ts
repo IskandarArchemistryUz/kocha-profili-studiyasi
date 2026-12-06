@@ -49,6 +49,8 @@ export interface Feas {
   rev: RevLine[]; T: Tri;
   /** 06.12 (B5): turar joy sotuv narxi qaysi joy boʻyicha (null — Toshkent shahri, CMWP sinf narxi) */
   salePlace: string | null;
+  /** 06.12 (B7): QQS smetaga qoʻshilganmi */
+  vatOn: boolean;
   /** 06.12 (B2): turargoh — loyihadagi joylar, sotiladigan ulush (%), namuna ulushmi (P), tushumdagi ulushi (oʻrta, 0..1; tushum yoʻq — null),
    *  hammasi sotilganda tushum (sezgirlik uchun; narx yoʻq — null), ogohlantirish (ulush > PARK_SHARE_WARN) */
   park: { n: number; sold: number; sample: boolean; share: number | null; full: Tri | null; warn: boolean };
@@ -107,6 +109,6 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const target = ok(f.target) && f.target < 100 ? f.target : null;
   const maxLand = target == null ? null : tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
   const unpriced = rev.filter(r => !r.sum).length;
-  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, park, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
+  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, vatOn: !!e.vatOn, park, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
   return { ...out, trust: trust(e, out as Feas) };
 }

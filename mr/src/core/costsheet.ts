@@ -52,6 +52,10 @@ export function sourcedShare(e: Estimate): number {
 }
 
 export type CostSheetIn = Estimate | { err: string } | null;
+/** 06.12 (B7): QQS qarori — bitta matn (panel, smeta va moliya varaqlari, Excel) */
+export const VAT_OFF = 'QQS alohida qoʻshilmagan: Lab bazasi narxlari QQS bilan; eʼlon narxlarida QQS koʻrsatilmagan. Sotuv narxi — eʼlondagi yakuniy narx.';
+export const VAT_ON = 'QQS 12 % smetaga qoʻshilgan. Diqqat: Lab bazasi narxlarida QQS bor — ikki marta hisoblanmasin.';
+const my = (at: string | null): string => { if (!at) return '—'; const [y, m] = at.split('-'); return m ? `${m}.${y}` : y; };
 
 /** matnni kenglikka sigʻdirish (taxminiy: bitta belgi ≈ 0,5 × shrift oʻlchami) */
 const fit = (s: string, w: number, fs: number): string => { const n = Math.max(4, Math.floor(w / (fs * 0.5))); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
@@ -155,7 +159,7 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
 
   const side = (x: number, y: number, w: number, yMax: number): string => {
     const o: string[] = []; let yy = y + 3;
-    const head = (t: string) => { o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="2.8" font-weight="700" fill="#1d1d1b">${esc(t)}</text>`); yy += 4.4; };
+    const head = (t: string) => { if (yy > yMax) return; o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="2.8" font-weight="700" fill="#1d1d1b">${esc(t)}</text>`); yy += 4.4; };
     const line = (t: string, fs = 2.4, col = '#1d1d1b') => { for (const s of wrap(t, w, fs)) { if (yy > yMax) return; o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="${fs}" fill="${col}">${esc(s)}</text>`); yy += fs * 1.45; } };
     head(tr('Manba'));
     line(tr('M — manbali narx')); line(tr('P — eʼlon, taxmin yoki namuna foiz')); line(tr('F — oʻz narxingiz'));
@@ -167,6 +171,11 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
     line(`${sp(e.rate, Number.isInteger(e.rate) ? 0 : 2)}${e.rateAt ? ` · ${e.rateAt.split('-').reverse().join('.')}` : ''}`);
     if (e.region !== 1) { yy += 2; head(tr('Hudud koeffitsiyenti')); line(sp(e.region, 2)); }
     if (e.budget.hi > 0) { yy += 2; head(tr('Majburiyatlar taqsimoti')); line(`${tr('Investor ulushi')}: ${mln(e.investor.mid)} ${tr('mln soʻm')}`); line(`${tr('Byudjet ulushi')}: ${mln(e.budget.mid)} ${tr('mln soʻm')}`); }
+    // 06.12 (B7): narx sanasi va QQS — bitta joyda
+    yy += 2; head(tr('Narx sanasi va QQS'));
+    if (e.stale.n) line(tf2(tr('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.'), { n: e.stale.n, d: my(e.stale.oldest), p: sp(e.stale.share * 100, 0) }), 2.3, '#9a5b12');
+    else line(tr('Hamma narxlar 6 oydan yangi.'), 2.3);
+    line(tr(e.vatOn ? VAT_ON : VAT_OFF), 2.2, '#6b6965');
     yy += 2;
     if (!e.complete) line(tf2(tr('${n} band narxi topilmagan — summaga kirmagan.'), { n: e.unpriced }), 2.3, '#9a5b12');
     line(tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi hisobga olinmagan; koʻchirish — dastlabki baho, baholovchi xulosasi emas. Aniqroq natija uchun quruvchi narxlarini kiriting.'), 2.2, '#6b6965');
@@ -213,10 +222,12 @@ export function costXlsxRows(e: Estimate, tr: (s: string) => string = s => s): {
     const S = r.sum, L = r.kind === 'line' ? by.get(r.k) : undefined, P = r.kind === 'pct' ? e.pct.find(p => p.k === r.k) : undefined;
     const nm = r.kind === 'pct' ? `${tr(r.n)}${r.pct != null ? ` — ${r.pct} %` : ''}${P?.sample ? ` (${tr('namuna')})` : ''}` : tr(r.n);
     rows.push([nm, L ? tr(L.u) : r.kind === 'sec' ? `${Math.round((r.share ?? 0) * 1000) / 10} %` : '', L ? Math.round(L.q * 10) / 10 : '', L?.p ? r1(L.p.lo) : '', L?.p ? r1(L.p.hi) : '',
-      S ? r1(S.lo) : '—', S ? r1(S.mid) : '—', S ? r1(S.hi) : '—', S ? usd(S.mid) : '—', r.tag ?? '', L ? L.src : P ? P.src : '', L ? L.at : '']);
+      S ? r1(S.lo) : '—', S ? r1(S.mid) : '—', S ? r1(S.hi) : '—', S ? usd(S.mid) : '—', r.tag ?? '', L ? L.src : P ? P.src : '', L ? `${L.at}${L.stale ? ` (${tr('eskirgan')})` : ''}` : '']);
     if (r.kind !== 'line' && r.kind !== 'pct') bold.push(rows.length - 1);
   }
   rows.push([]);
+  if (e.stale.n) rows.push([tf2(tr('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.'), { n: e.stale.n, d: my(e.stale.oldest), p: Math.round(e.stale.share * 100) })]);
+  rows.push([tr(e.vatOn ? VAT_ON : VAT_OFF)]);
   if (e.budget.hi > 0) { rows.push([tr('Investor ulushi'), tr('soʻm'), '', '', '', r1(e.investor.lo), r1(e.investor.mid), r1(e.investor.hi), usd(e.investor.mid)]); rows.push([tr('Byudjet ulushi'), tr('soʻm'), '', '', '', r1(e.budget.lo), r1(e.budget.mid), r1(e.budget.hi), usd(e.budget.mid)]); }
   rows.push([tr('Uy-joy sinfi'), tr(CLASS0[e.cls].n)]);
   if (e.sale) rows.push([tr('Sotuv narxi, yangi uy, 1 m²'), tr('soʻm'), '', '', '', r1(e.sale.lo), r1(e.sale.mid), r1(e.sale.hi), usd(e.sale.mid), CLASS0[e.cls].sale!.t, CLASS0[e.cls].sale!.ref, CLASS0[e.cls].sale!.at]);

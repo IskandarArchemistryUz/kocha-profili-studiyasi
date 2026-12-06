@@ -221,7 +221,7 @@ export function stageGfa(doc: Project): { st: number; gfa: number; auto?: boolea
 }
 
 export interface Tri { lo: number; mid: number; hi: number }
-export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; ref: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean; /** kim toʻlaydi (ijtimoiy obyektlar) */ payer: 'investor' | 'byudjet' }
+export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; ref: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean; /** 06.12 (B7): narx sanasi `PRICE_STALE_M` oydan eski */ stale: boolean; /** kim toʻlaydi (ijtimoiy obyektlar) */ payer: 'investor' | 'byudjet' }
 export interface CostSec { id: SecId; name: string; sum: Tri; n: number; un: number }
 export interface PctLine { k: string; n: string; pct: number | null; on: boolean; sum: Tri | null; src: string; /** namuna foiz (P) — foydalanuvchi oʻzgartirmagan */ sample: boolean }
 export interface Estimate {
@@ -239,6 +239,8 @@ export interface Estimate {
   cls: HousingClass; sale: Tri | null;
   /** 06.12 (B5): sotuv narxi manbasi — belgi, matn, joy (tuman / shahar; null — Toshkent shahri boʻyicha CMWP) */
   saleT: PTag; saleSrc: string; salePlace: string | null;
+  /** 06.12 (B7): eskirgan narxli bandlar — soni, smeta summasidagi ulushi (oʻrta qiymat), eng eski sana; QQS holati (smetaga qoʻshilganmi) */
+  stale: { n: number; share: number; oldest: string | null }; vatOn: boolean;
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -259,14 +261,24 @@ export function unitPrice(it: PriceItem, ov?: NonNullable<CostSet['prices']>[str
 }
 
 /** Smeta: hajmlar × narx kitobi (+ foydalanuvchi narxlari), hudud koeffitsiyenti, ustamalar, dollar. `gfa` — 1 m² ga keltirish uchun */
-export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: PriceItem[] = PRICE0, mkt?: MarketSale): Estimate {
+/** 06.12 (B7, E7): narx sanasi eskirishi — 6 oydan eski narx ogohlantiriladi (2027-yilda narxlar «jim» eskirmasin) */
+export const PRICE_STALE_M = 6;
+/** «2026-07», «2026» (yil oʻrtasi deb olinadi) → necha oy oldin; sana yoʻq — null */
+export function monthsOld(at: string, now: Date = new Date()): number | null {
+  const m = /^(\d{4})(?:-(\d{2}))?/.exec(at ?? ''); if (!m) return null;
+  const y = +m[1], mo = m[2] ? +m[2] : 6;
+  return (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - mo);
+}
+export const isStale = (at: string, now: Date = new Date()): boolean => { const k = monthsOld(at, now); return k != null && k > PRICE_STALE_M; };
+
+export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: PriceItem[] = PRICE0, mkt?: MarketSale, now: Date = new Date()): Estimate {
   const by = new Map(book.map(p => [p.k, p])), region = set.region && set.region > 0 ? set.region : 1;
   const rate = set.rate && set.rate > 0 ? set.rate : RATE0.v, rateAt = set.rate && set.rate > 0 ? set.rateAt ?? '' : RATE0.at;
   const lines: CostLine[] = [];
   for (const x of qty) {
     const it = by.get(x.k); if (!it || !(x.q > 0)) continue;
     const ov = set.prices?.[x.k], u = unitPrice(it, ov);
-    lines.push({ k: it.k, sec: it.sec, n: it.n, u: it.u, q: x.q, p: u.p, midCalc: u.midCalc, sum: u.p ? mul(u.p, x.q * (it.sec === 'kochirish' && it.k === 'kochirish_komp' ? 1 : region)) : null, src: u.user ? ov?.src ?? '' : it.src, ref: u.user ? '' : it.ref ?? '', at: u.user ? ov?.at ?? '' : it.at, t: it.t, user: u.user, payer: set.payer?.[it.k as SocialKey] === 'byudjet' ? 'byudjet' : 'investor' });
+    lines.push({ k: it.k, sec: it.sec, n: it.n, u: it.u, q: x.q, p: u.p, midCalc: u.midCalc, sum: u.p ? mul(u.p, x.q * (it.sec === 'kochirish' && it.k === 'kochirish_komp' ? 1 : region)) : null, src: u.user ? ov?.src ?? '' : it.src, ref: u.user ? '' : it.ref ?? '', at: u.user ? ov?.at ?? '' : it.at, t: it.t, user: u.user, stale: !!u.p && isStale(u.user ? ov?.at ?? '' : it.at, now), payer: set.payer?.[it.k as SocialKey] === 'byudjet' ? 'byudjet' : 'investor' });
   }
   const secs: CostSec[] = SEC_ORDER.map(id => { const ls = lines.filter(l => l.sec === id); return { id, name: SEC_NAME[id], sum: ls.reduce((t, l) => (l.sum ? plus(t, l.sum) : t), ZERO), n: ls.length, un: ls.filter(l => !l.sum).length }; }).filter(x => x.n);
   const base = secs.reduce((t, x) => plus(t, x.sum), ZERO);
@@ -281,7 +293,9 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort', sl = mkt ? mkt.range : CLASS0[cls].sale;
   return { lines, secs, pct, base, total, usd: mul(total, 1 / rate), unpriced, complete: unpriced === 0 && lines.length > 0, perM2: gfa > 0 ? mul(total, 1 / gfa) : null, rate, rateAt, region,
     budget, investor, cls, sale: sl ? tri(sl.lo, sl.mid ?? (sl.lo + sl.hi) / 2, sl.hi) : null,
-    saleT: sl?.t ?? 'P', saleSrc: sl?.src ?? 'Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting', salePlace: mkt?.place ?? null };
+    saleT: sl?.t ?? 'P', saleSrc: sl?.src ?? 'Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting', salePlace: mkt?.place ?? null,
+    stale: (() => { const st = lines.filter(l => l.stale), all = lines.reduce((t, l) => t + (l.sum?.mid ?? 0), 0); const ats = st.map(l => l.at).sort(); return { n: st.length, share: all > 0 ? st.reduce((t, l) => t + l.sum!.mid, 0) / all : 0, oldest: ats[0] ?? null }; })(),
+    vatOn: !!pct.find(p => p.k === 'qqs' && p.sum) };
 }
 
 /** Loyihadan toʻgʻridan-toʻgʻri: hajmlar va smeta */

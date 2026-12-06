@@ -8,11 +8,12 @@ import { marketSale } from '../../src/core/market';
 /** 06.12 (B8): «Ishonch» qatori — qaysi tayanch manbali, qaysi namuna / kiritilmagan; daraja qoidasi ochiq */
 const id = (s: string) => s;
 const Q = { res: 10_000, com: 0, park: 0 };
+const NOW = new Date('2026-12-06');   // narx sanasi tekshiruvi vaqtga bogʻliq — sinovda qatʼiy sana
 describe('trust', () => {
   it('sukut: namuna ustamalar, yer yoʻq — «oʻrta»; har band matni va belgisi', () => {
     const E = estimate([{ k: 'bino_monolit', q: 10_000 }], {}, 12_000), f = feasibility(E, Q);
     const T = f.trust, k = T.items.map(x => x.k);
-    expect(k).toEqual(['smeta', 'soft', 'sale', 'land']);
+    expect(k).toEqual(['smeta', 'date', 'soft', 'sale', 'land']);
     expect(T.items.find(x => x.k === 'soft')!.ok).toBe(false);
     expect(T.items.find(x => x.k === 'land')!.ok).toBe(false);
     expect(T.items.find(x => x.k === 'sale')).toMatchObject({ ok: true, t: 'Sotuv narxi — manbali (M)' });
@@ -21,7 +22,7 @@ describe('trust', () => {
   });
   it('hammasi oʻz raqami bilan — «yuqori»; navbat taklifi bilan — yana «oʻrta»', () => {
     const own = { loyiha: { pct: 4 }, nazorat: { pct: 0.5 }, boshqaruv: { pct: 3 } };
-    const E = estimate([{ k: 'bino_monolit', q: 10_000 }], { pct: own }, 12_000), f = feasibility(E, { ...Q, park: 40 }, { salesPct: 3, land: 5e9, parkSold: 30 });
+    const E = estimate([{ k: 'bino_monolit', q: 10_000 }], { pct: own }, 12_000, undefined, undefined, NOW), f = feasibility(E, { ...Q, park: 40 }, { salesPct: 3, land: 5e9, parkSold: 30 });
     expect(f.trust.level).toBe('yuqori'); expect(f.trust.ok).toBe(f.trust.items.length);
     expect(withStages(f.trust, true)).toMatchObject({ level: 'oʻrta' }); expect(withStages(f.trust, false).level).toBe('yuqori');
   });
