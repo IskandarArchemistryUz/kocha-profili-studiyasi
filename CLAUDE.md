@@ -59,6 +59,7 @@ Boshqa xizmatning sinovini oʻzingiz «tuzatmang» — holatini oʻsha xizmat hu
 
 ## 7. Xizmatga xos
 - **Master reja — etalon (06.12, egasi):** `mr/tests/unit/etalon.test.ts` har PR da yashil boʻlishi shart (`tests/fixtures/etalon/README.md`). Etalon raqami ataylab oʻzgarsa — `ETALON_WRITE=1` bilan `expected.json` oʻsha PR da yangilanadi va PR matnida «nega» yoziladi. `ui/` va `*sheet*` fayllarida toʻgʻridan-toʻgʻri `derive(` yoʻq — `deriveMemo(` (`snapshot_guard`). A bosqichi (`claude/topshiriq-etalon-zanjir-06-12.md`) davomida Master reja yadrosiga yangi funksiya kirmaydi — faqat nuqson va etalon.
+- **Master reja — seksiya aniqligi (06.12):** `mr/tests/unit/seksiya_aniqlik.test.ts` — 111 seksiyali korpus, toʻsiq: aniqlik pasaymaydi va hech bir tekshiruv yomonlashmaydi (`mr/tests/fixtures/seksiya/README.md`). Generator (`sectionplan.ts`, `apartments.ts`, `aptplan.ts`, `seysmik.ts`) PR i yaxshilasa — `SEKSIYA_WRITE=1` bilan `aniqlik.expected.json` yangilanadi, PR matnida «X % → Y %».
 - **Binokor:** manba — `mr/public/binokor*` (repo). Artifaktdan qayta yigʻilmaydi (`site_variant.py` ishlatilmasin — ustidan yozib yuboradi). `binokor.html` dagi skriptlar tartibi muhim; `binokor_manba` sinovi buni tekshiradi.
 
 ## 8. Hech qachon
