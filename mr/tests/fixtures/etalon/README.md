@@ -12,5 +12,9 @@ Zanjir sinovi `tests/unit/etalon.test.ts` uchun (A1, 06.12.2026 — `claude/tops
 3. `expected.json` ni oching, raqamlarni saytdagi panel bilan solishtiring (aholi, GFA, kvartira, turargoh, smeta jami, tushum, foyda, zararsizlik, eng katta ehtiyoj). Farq boʻlsa — avval sababi (yer ishlari va koʻchirish etalonga kirmaydi — kutilgan farq), keyin commit.
 4. Har PR: `npx vitest run tests/unit/etalon`. Raqam ataylab oʻzgarsa — 2-qadam qayta, PR matnida «nega».
 
+## Etalonlar
+- `etalon-yt` — Yangi Toshkent, `p_36cbbfd2a4af` (eksport 06.12.2026 12:18 UTC; 8,00 ga, 40 bino, 3 koʻcha, 8 daha). **Jonli panel bilan tekshirildi (06.12):** uchastka, yaroqli maydon, GFA, aholi, xonadonlar, turargoh boʻlaklari, daha va koʻcha maydoni, tushum T, smeta boʻlimlari (bino, koʻcha, obodonlashtirish, tarmoq) — aynan bir xil; paneldagi «UMN» = `umnMax` (eng yuqori daha, 66-band). Farq faqat «Yer ishlari» boʻlimi (vertikal reja, brauzerda relyef bilan hisoblanadi, ≈ 15,1 mlrd) — shu miqdor F₀, zararsizlik narxi va eng katta ehtiyojda ham bir xil farq beradi. Meʼyorlar soni: panelda tahlilga bogʻliq qoidalar (insolyatsiya va b.) ham baholanadi — etalonda «na».
+- `sintetik-4bino` — Yunusobod uchastkasi, 4 toʻgʻri bino (mexanizm sinovi; GFA, resNet, aholi, turargoh 7/10, F₀ = T − X qoʻlda tekshirilgan).
+
 ## Chegaralar
 Butun sonlar aynan; qolganlari ±0,5 %. Etalonga kirmaydi: vertikal reja (yer ishlari), koʻchirish kompensatsiyasi, Overpass xizmatlari, yuza qizishi, HAND — ular brauzerda tashqi maʼlumot bilan hisoblanadi; jonli zanjir — e2e `etalon_albom.spec.ts`.

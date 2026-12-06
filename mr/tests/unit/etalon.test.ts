@@ -45,13 +45,13 @@ export function etalonNumbers(text: string): { nums: Nums; checks: string[] } {
   const doc = importJSON(text, () => 'etalon');
   const D = derive(doc), checks: string[] = [];
   const nums: Nums = {
-    // uchastka va reja
+    // uchastka va reja (umnMax — paneldagi «UMN» koʻrsatkichi: eng yuqori daha, 66-band qoidasi)
     siteHa: r(D.siteHa), usableHa: D.balance ? r(D.balance.usableHa) : null, streetArea: r(D.streetArea, 0), blocks: D.blocks, streets: doc.streets.length,
     zoneTurar: r(D.zoneArea.turar ?? 0, 0), zoneYashil: r(D.zoneArea.yashil ?? 0, 0), zoneMtm: r(D.zoneArea.mtm ?? 0, 0), zoneMaktab: r(D.zoneArea.maktab ?? 0, 0),
     // binolar va hajmlar
     buildings: D.buildings, footprint: r(D.footprint, 0), gfa: r(D.gfa, 0), resGfa: r(D.resGfa, 0), resNet: r(D.resNet, 0),
     population: r(D.population, 0), apartments: r(D.apartments, 0), apt1: D.aptByRooms[1] ?? 0, apt2: D.aptByRooms[2] ?? 0, apt3: D.aptByRooms[3] ?? 0,
-    far: r(D.far), umn: r(D.umn), housingDensity: r(D.housingDensity, 0), density: r(D.density, 1), avgFloors: r(D.avgFloors, 2),
+    far: r(D.far), umn: r(D.umn), umnMax: r(D.umnBlocks.reduce((t, b) => Math.max(t, b.umn), 0)), housingDensity: r(D.housingDensity, 0), density: r(D.density, 1), avgFloors: r(D.avgFloors, 2),
     // turargoh, ijtimoiy, yashil
     parkingReq: D.parkingReq, parkingProv: D.parkingProv, parkKvartira: D.parkingParts.kvartiralar ?? 0, parkSavdo: D.parkingParts.savdo ?? 0, parkXizmat: D.parkingParts.xizmat ?? 0,
     schoolCap: D.schoolCap, mtmCap: D.mtmCap, greenShare: r(D.greenShare), greenPerPerson: r(D.greenPerPerson, 2), yardGreen: r(D.yardGreen, 0), playNeed: r(D.playNeed, 0), playGot: r(D.playGot, 0),
@@ -112,6 +112,6 @@ describe('etalon loyihalar — zanjir', () => {
       }
       for (const k of Object.keys(nums)) if (!(k in exp)) bad.push(`${k}: yangi raqam — expected.json da yoʻq`);
       expect(bad, 'etalondan farq (ataylab boʻlsa — ETALON_WRITE=1 va PR matnida sabab)').toEqual([]);
-    });
+    }, 120_000);
   }
 });

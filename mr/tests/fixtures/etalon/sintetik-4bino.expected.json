@@ -20,6 +20,7 @@
  "apt3": 76,
  "far": 0.421,
  "umn": 0.423,
+ "umnMax": 0.423,
  "housingDensity": 3057,
  "density": 109.2,
  "avgFloors": 8.36,
