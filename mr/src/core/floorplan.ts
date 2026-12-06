@@ -427,8 +427,9 @@ function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number)
   }
   // chok chiziqlari (boʻlmalar orasida) — qalin
   for (const [c, d] of g.joints) { const a = pg(c), e = pg(d); out.push(`<path d="M${f2(a[0])} ${f2(a[1])}L${f2(e[0])} ${f2(e[1])}" stroke="#141414" stroke-width="0.5"/>`); }
-  if (coreMark) out.push(`<text x="${f2(W / 2)}" y="${f2(H - (g.blocks.length > 1 ? 10.5 : 6.5))}" font-size="${f2(1.8 * fs)}" text-anchor="middle" fill="#141414">${esc(tf('* — zina-lift yadrosi oraligʻi', {}))}</text>`);
-  if (g.blocks.length > 1) out.push(txt(W / 2, H - 6.5, tf('${n} seysmik boʻlma · antiseysmik chok ${w} mm (QMQ 2.01.03-19, 3.1.4)', { n: g.blocks.length, w: g.jointMm }), 2 * fs));
+  const nSeis = (g.seisBlocks ?? g.blocks).length;   // 06.12: seysmik boʻlmalar (3.1.1 boʻyicha choksiz L — bitta), toʻr boʻlaklari emas
+  if (coreMark) out.push(`<text x="${f2(W / 2)}" y="${f2(H - (nSeis > 1 ? 10.5 : 6.5))}" font-size="${f2(1.8 * fs)}" text-anchor="middle" fill="#141414">${esc(tf('* — zina-lift yadrosi oraligʻi', {}))}</text>`);
+  if (nSeis > 1) out.push(txt(W / 2, H - 6.5, tf('${n} seysmik boʻlma · antiseysmik chok ${w} mm (QMQ 2.01.03-19, 3.1.4)', { n: nSeis, w: g.jointMm }), 2 * fs));
 }
 
 /** Rejalar toʻplami — bitta SVG varaq, toʻrga joylangan */

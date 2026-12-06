@@ -112,9 +112,9 @@ describe('3.1.1 — chiqib turgan qism ≤ 6 m: chok yoʻq (06.12, egasi 1-misol
     const T5: XY[] = [[0, 0], [50, 0], [50, 15], [32, 15], [32, 20], [18, 20], [18, 15], [0, 15]];
     expect(jointScheme(T5, 60, undefined, [], 6).parts.length).toBe(1);
   });
-  it('structGrid: 33 × 21 L (qoʻl 5,9) — bitta boʻlma, choksiz; reja bitta yadro', () => {
+  it('structGrid: 33 × 21 L (qoʻl 5,9) — bitta seysmik boʻlma, choksiz (toʻr boʻlaklari — har qanot alohida); reja bitta yadro', () => {
     const g = structGrid(L59, null, { sys: 'monolit', seismic: 8, H: 23 });
-    expect(g.blocks.length).toBe(1); expect(g.joints.length).toBe(0);
+    expect(g.seisBlocks?.length).toBe(1); expect(g.joints.length).toBe(0); expect(g.blocks.length).toBe(2); expect(g.blocks.every(b => b.seis === 0 && !b.joint0 && !b.joint1)).toBe(true);
     const pl = layoutSection(L59, () => false, [20, 40, 30, 10], 3.3, 'M', null, g.joints, { system: 'wall', seismic: 8 }, { floors: 7, topZ: 19.8 }).plan!;
     expect(pl.sections.filter(s => s.apts.length).length).toBe(1); expect(pl.stairs.length).toBe(1);
   });
