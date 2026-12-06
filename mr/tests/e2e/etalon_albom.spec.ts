@@ -25,6 +25,9 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
   // 10-qadam: smeta paneli
   await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible({ timeout: 30000 });
   const panelMid = numOf(await page.locator('#costMid b').innerText()); expect(panelMid).toBeGreaterThan(0);
+  // 06.12 (B7): koʻcha qurilmasi narxi 2024-07 — 6 oydan eski: panelda ogohlantirish va bandda belgi; ishonch chipi bor
+  if (exp?.cost_kocha > 0) { await expect(page.locator('#costStale')).toBeVisible(); await page.locator('#costBook summary').click(); await expect(page.locator('[data-stale=kocha_qurilma]')).toBeVisible(); }
+  await expect(page.locator('#feasTrust')).toBeVisible();
   // 12-qadam: varaqlar — ekonomika varaqlari bor; smeta varagʻidagi jami = panel
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible({ timeout: 60000 });
   const names = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].map(e => e.textContent ?? ''));

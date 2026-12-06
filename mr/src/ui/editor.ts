@@ -25,6 +25,8 @@ import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, H
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0 } from '../core/feas';
 import { withStages, trustText } from '../core/trust';
+/** «2024-07» → «07.2024»; «2026» → «2026» */
+const monthYear = (at: string | null): string => { if (!at) return '—'; const [y, m] = at.split('-'); return m ? `${m}.${y}` : y; };
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { sensitivity, type Sens } from '../core/sensitivity';
 import { sensXlsxRows, sensSheet, type SensSheetIn } from '../core/senssheet';
@@ -1854,7 +1856,7 @@ export class Editor {
     const book = h('details', { class: 'how', id: 'costBook' }, h('summary', {}, svgIcon(IC.info), tr('Narx kitobi: bandlar, hajmlar, narxlar')),
       h('div', { class: 'col', style: 'gap:10px' },
         ...e.lines.map(l => h('div', { class: 'col', 'data-k': l.k, 'data-un': String(!l.sum), style: 'gap:3px' },
-          h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('span', { class: 't-small grow', style: 'font-weight:600' }, tr(l.n)), h('b', { class: 'num', style: 'font-size:12px;white-space:nowrap' }, l.sum ? one(l.sum.mid, 'uzs') : '—')),
+          h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('span', { class: 't-small grow', style: 'font-weight:600' }, tr(l.n), l.stale ? h('span', { class: 'chip warn', 'data-stale': l.k, style: 'margin-left:6px', title: tr('Narx 6 oydan eski — yangilang yoki oʻzingiznikini kiriting') }, `${tr('eskirgan')} · ${monthYear(l.at)}`) : ''), h('b', { class: 'num', style: 'font-size:12px;white-space:nowrap' }, l.sum ? one(l.sum.mid, 'uzs') : '—')),
           h('div', { class: 'row', style: 'gap:8px;align-items:center' },
             h('span', { class: 't-small grow' }, `${fmt(l.q, l.q < 100 ? 1 : 0)} ${tr(l.u)} × ${l.p ? rng(l.p, 'uzs') : tr('narx yoʻq')}`),
             h('input', { type: 'number', class: 'input', id: `costP-${l.k}`, 'data-k': l.k, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: tr('soʻm'), 'aria-label': `${tr(l.n)} — ${tr('oʻz narxingiz, soʻm')}`, value: l.user && l.p ? String(l.p.mid) : '',
@@ -1877,7 +1879,9 @@ export class Editor {
       h('div', { class: 'col', id: 'costRes', 'data-complete': String(e.complete) },
         h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Jami')),
           e.complete ? h('span', { class: 'chip na', id: 'costFlag' }, tr('taxminiy'))
-            : h('span', { class: 'chip warn', id: 'costFlag', title: tf('${n} band narxi topilmagan — summaga kirmagan.', { n: e.unpriced }) }, tr('toʻliq emas'))),
+            : h('span', { class: 'chip warn', id: 'costFlag', title: tf('${n} band narxi topilmagan — summaga kirmagan.', { n: e.unpriced }) }, tr('toʻliq emas')),
+          // 06.12 (B7): 6 oydan eski narxlar
+          e.stale.n ? h('span', { class: 'chip warn', id: 'costStale', title: tf('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.', { n: e.stale.n, d: monthYear(e.stale.oldest), p: fmt(e.stale.share * 100, 0) }) }, tf('${n} narx eskirgan', { n: e.stale.n })) : ''),
         h('div', { class: 'group' },
           row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',

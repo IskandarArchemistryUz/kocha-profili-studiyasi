@@ -9,11 +9,11 @@
 import type { Estimate } from './cost';
 import type { Feas } from './feas';
 
-export type TrustK = 'smeta' | 'soft' | 'sale' | 'park' | 'land' | 'stages';
+export type TrustK = 'smeta' | 'date' | 'soft' | 'sale' | 'park' | 'land' | 'stages';
 export interface TrustItem { k: TrustK; /** shablon (tarjima kaliti, `${a}` bilan) */ t: string; a?: string; ok: boolean }
 export interface Trust { level: 'past' | 'oʻrta' | 'yuqori'; items: TrustItem[]; src: number; ok: number; saleOk: boolean }
 
-export const TRUST_GOOD = 0.7, TRUST_BAD = 0.5;
+export const TRUST_GOOD = 0.7, TRUST_BAD = 0.5, STALE_OK = 0.1;
 
 /** Smeta summasining manbali qismi (M yoki foydalanuvchi narxi) — costsheet `sourcedShare` bilan bir xil */
 const sourced = (e: Estimate): number => {
@@ -25,6 +25,9 @@ const pc = (v: number) => String(Math.round(v * 100));
 export function trust(e: Estimate, f: Feas, stagesAuto?: boolean): Trust {
   const src = sourced(e), items: TrustItem[] = [];
   items.push({ k: 'smeta', t: 'Smetaning ${a} % i manbali narxda (M yoki oʻz narxingiz)', a: pc(src), ok: src >= TRUST_GOOD });
+  // 06.12 (B7): narx sanasi — eskirgan bandlar smetaning 10 % idan kam boʻlsa ✓
+  const st = e.stale ?? { n: 0, share: 0, oldest: null };
+  items.push(st.n ? { k: 'date', t: 'Narx sanasi: ${a} band 6 oydan eski', a: String(st.n), ok: st.share < STALE_OK } : { k: 'date', t: 'Narx sanasi: hammasi 6 oydan yangi', ok: true });
   const softSample = e.pct.some(p => p.sample) || f.salesSample;
   items.push({ k: 'soft', t: softSample ? 'Yumshoq xarajatlar — namuna foizlar (P)' : 'Yumshoq xarajatlar — kompaniya foizlari', ok: !softSample });
   const res = f.rev.find(r => r.k === 'res');

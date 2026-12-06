@@ -9,7 +9,7 @@ import type { SheetInner } from './sheet';
 import type { Feas } from './feas';
 import type { Flow } from './cashflow';
 import type { Tri } from './cost';
-import { sp, mln } from './costsheet';
+import { sp, mln, VAT_ON, VAT_OFF } from './costsheet';
 import { withStages, trustText, type Trust } from './trust';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
@@ -168,6 +168,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     line(tr('Oraliq ehtiyotkor: past foyda — past tushum va yuqori xarajat.'));
     yy += 2; head(tr('Manba'));
     line(tr('M — manbali narx')); line(tr('P — eʼlon yoki taxmin')); line(tr('F — oʻz narxingiz'));
+    line(tr(f.vatOn ? VAT_ON : VAT_OFF), 2.2, MUT);   // 06.12 (B7): QQS qarori
     yy += 2; head(tr(LEVEL[feasTrust(f).level]));
     for (const x of feasTrust(f).items) line(`${x.ok ? '✓' : '○'} ${trustText(x, tr)}`, 2.2, x.ok ? INK : '#9a5b12');
     yy += 2;
