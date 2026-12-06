@@ -111,6 +111,22 @@ function facadeMods(ring: XY[], blindAt: (p: XY) => boolean, modW: number, lines
       const cnt = Math.floor(l / modW + 0.2); if (cnt < 1) continue;
       cuts = Array.from({ length: cnt + 1 }, (_, k) => l * k / cnt);
     }
+    // 06.12 (2-PR): berk chegara (qoʻshni seksiya devorining uchi) modul ichidan oʻtsa — modul shu nuqtada boʻlinadi: bir qismi berk, bir qismi
+    // ochiq. Avval butun modul markazi boʻyicha berk yoki ochiq sanalardi: deraza qisman qoʻshni devor orqasida qolardi yoki 1,5 m gacha
+    // haqiqiy deraza «berk» boʻlib yoʻqolardi — yadroni berk qism chetiga qoʻyganda xoll derazasi va kirish notoʻgʻri baholanardi
+    const bAt = (t: number) => blindAt([a[0] + ux * t + n[0] * 0.8, a[1] + uy * t + n[1] * 0.8]);
+    // Chegara qirra uchiga 1,2 m dan yaqin boʻlsa — eʼtiborga olinmaydi (burchakdagi qoʻshni devor — modul markazi boʻyicha avvalgidek);
+    // oddiy boʻlinishda (toʻrsiz) eng yaqin kesim (≤ 1,2 m) chegaraga suriladi — tor (< 1,2 m) modul chiqmasin; toʻr boʻyicha boʻlinishda
+    // kesimlar oʻqlarda qoladi (T2: deraza oʻq ustida boʻlmasin) — chegara ikkala tomonda ≥ 1,2 m qoldirsa qoʻshiladi
+    // tez yoʻl: namunalar faqat qirra uchlari va kesim oʻrtalarida (blindAt — barcha binolar boʻyicha, qimmat); qoʻshni holat oʻzgargan
+    // oraliqdagina ikkiga boʻlib (bisection) chegara topiladi
+    { const ts = [0.1, ...cuts.slice(0, -1).map((c, k) => (c + cuts[k + 1]) / 2), l - 0.1].filter((t, k, arr) => k === 0 || t - arr[k - 1] > 0.05), bs = ts.map(bAt);
+      for (let i = 1; i < ts.length; i++) { if (bs[i] === bs[i - 1]) continue; const prev = bs[i - 1]; let x0 = ts[i - 1], x1 = ts[i]; for (let k = 0; k < 8; k++) { const m = (x0 + x1) / 2; if (bAt(m) === prev) x0 = m; else x1 = m; } const tb = (x0 + x1) / 2;
+      if (tb < 1.2 || tb > l - 1.2) continue;
+      const near = cuts.map((c, k) => ({ c, k })).filter(({ c }) => c > 0.05 && c < l - 0.05).sort((x, y) => Math.abs(x.c - tb) - Math.abs(y.c - tb))[0];
+      if (near && Math.abs(near.c - tb) < 0.3) continue;
+      if (!lines && near && Math.abs(near.c - tb) < 1.2) cuts[near.k] = tb; else if (cuts.every(c => Math.abs(c - tb) >= 1.2)) cuts.push(tb); } }
+    cuts.sort((x, y) => x - y);
     for (let k = 0; k + 1 < cuts.length; k++) {
       const t0 = cuts[k], t1 = cuts[k + 1], w = t1 - t0;
       const ma: XY = [a[0] + ux * t0, a[1] + uy * t0], mb: XY = [a[0] + ux * t1, a[1] + uy * t1], mid: XY = [(ma[0] + mb[0]) / 2, (ma[1] + mb[1]) / 2];
