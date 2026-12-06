@@ -89,23 +89,20 @@ export function socialFloorLimit(use: string, ball: number): number | null {
 }
 
 export interface BlockShape { /** eng katta oʻlcham (OBB), m */ len: number; /** chiqib turgan qismlar, m (toʻrtburchakda boʻsh) */ proj: number[]; /** toʻgʻri toʻrtburchakmi (OBB toʻldirilishi ≥ 92 %) */ rect: boolean }
-/** Kontur shakli: uzunligi va chiqib turgan qismlari (L, T, U qanotlari — asosiy qanotdan tashqariga qancha chiqadi) */
+/**
+ * Kontur shakli: uzunligi va chiqib turgan qismlari (L, T, U qanotlari — asosiy qanotdan tashqariga qancha chiqadi).
+ * 06.12: chiqish — har ichki (botiq) burchakda uchrashgan ikki qirraning qisqasi (splitBlocks bilan bir xil taʼrif): 48 × 36 L (qanot 15) — 21;
+ * burchak 21 × 21 — 6; 33 × 21 L, qoʻl 5,9 — 5,9. Avval splitAtReflex ning qaysi burchakdan kesishiga bogʻliq edi (5,9 oʻrniga 18 chiqardi).
+ */
 export function blockShape(r0: XY[]): BlockShape {
   const r = signedArea(r0) < 0 ? [...r0].reverse() : r0, o = obb2(r), fill = area(r) / Math.max(1e-6, o.L * o.S);
   if (fill >= 0.92 || r.length < 5) return { len: o.L, proj: [], rect: fill >= 0.92 };
-  const wings = splitAtReflex(r); if (!wings || wings.length < 2) return { len: o.L, proj: [], rect: false };
-  const main = wings.reduce((a, b) => area(b) > area(a) ? b : a), proj: number[] = [];
-  for (const w of wings) {
-    if (w === main) continue;
-    // asosiy qanotning har qirrasi: qanot shu qirraga tegsa — undan tashqariga eng uzoq nuqtasi
-    let best = Infinity;
-    for (let i = 0; i < main.length; i++) {
-      const a = main[i], b = main[(i + 1) % main.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = dy / L, ny = -dx / L;   // tashqi normal (CCW)
-      const ds = w.map(p => (p[0] - a[0]) * nx + (p[1] - a[1]) * ny);
-      if (Math.min(...ds.map(Math.abs)) > 0.3) continue;   // tegmaydi
-      const out = Math.max(...ds); if (out > 0.3 && out < best) best = out;
-    }
-    if (best < Infinity) proj.push(Math.round(best * 10) / 10);
+  const n = r.length, proj: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = r[(i - 1 + n) % n], b = r[i], c = r[(i + 1) % n];
+    if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-6) continue;   // qavariq burchak
+    const stub = Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]));
+    if (stub > 0.3) proj.push(Math.round(stub * 10) / 10);
   }
   return { len: o.L, proj, rect: false };
 }
