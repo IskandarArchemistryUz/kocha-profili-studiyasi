@@ -62,6 +62,8 @@ export interface SwotFacts {
     /** sinf nomi va bozor narxining yillik oʻsishi, % ($ da) */
     cls: string; clsId?: 'ekonom' | 'komfort' | 'biznes' | 'premium';
     complete: boolean;
+    /** 06.12 (B2): turargoh tushumining butun tushumdagi ulushi (0..1) va sotiladigan ulush, % */
+    park?: { share: number; sold: number };
   };
 }
 
@@ -80,6 +82,8 @@ export const SWOT_RULES = {
   mGood: 0.15, mBad: 0.1,
   /** zararsizlikkacha narx zaxirasi: < 10 % — tahdid, ≥ 20 % — kuchli */
   breakBad: 10, breakGood: 20,
+  /** 06.12 (B2): turargoh tushumi butun tushumning ≥ 15 % i — zaif (sotilish ulushiga bogʻliq) */
+  parkBad: 0.15,
   /** seysmiklik ≥ 8 ball — tahdid (QMQ 2.01.03-19: boʻlma uzunligi va qavat cheklovi, konstruksiya narxi) */
   seisBad: 8,
   /** yuza qizishi: ≥ 52 °C joy ≥ 30 % — tahdid; HAND < 1 m ≥ 10 % — tahdid */
@@ -152,6 +156,7 @@ export function swotItems(F: SwotFacts): SwotItem[] {
       if (E.priceBreak < R.breakBad) add({ q: 'T', k: 'pbreak', t: 'Narx ${a} % tushsa foyda nolga tushadi', p: { a: pc(Math.max(0, E.priceBreak), 1) }, src: 'Sezgirlik tahlili', money: 'Tushum', w: 5 });
       else if (E.priceBreak >= R.breakGood) add({ q: 'S', k: 'pbreak', t: 'Narx ${a} % gacha tushsa ham zarar yoʻq', p: { a: pc(E.priceBreak, 1) }, src: 'Sezgirlik tahlili', w: 3 });
     }
+    if (E.park && E.park.share > R.parkBad) add({ q: 'W', k: 'parkrev', t: 'Turargoh tushumi — tushumning ${a} % i (sotiladi deb olingan ${b} %): natija joylar sotilishiga bogʻliq', p: { a: pc(E.park.share * 100), b: pc(E.park.sold) }, src: 'Moliyaviy natija', money: 'Tushum: turargoh', w: 4 });
     if (E.costBreak != null && E.costBreak < R.breakBad) add({ q: 'T', k: 'cbreak', t: 'Qurilish ${a} % qimmatlashsa foyda nolga tushadi', p: { a: pc(Math.max(0, E.costBreak), 1) }, src: 'Sezgirlik tahlili', money: 'Smeta', w: 4.5 });
     if (!E.escrowOn && E.peakEscrow > E.peak * 1.2) add({ q: 'T', k: 'escrow', t: 'Ulushli qurilish qonuni loyihasi (eskrou): mablagʻ ehtiyoji ${a} → ${b} mlrd soʻm', p: { a: mlrd(E.peak), b: mlrd(E.peakEscrow) }, src: 'Yillik pul oqimi', money: 'Moliyalash (kredit foizi)', w: 4 });
     // bozor (tashqi): CMWP maʼlumotlari — benchmark hujjati, 7-boʻlim

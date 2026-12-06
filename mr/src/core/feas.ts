@@ -1,6 +1,7 @@
 /**
  * TIA moliyaviy natijasi — 4b (04.12.2026). Tahlil hujjati `claude/feasibility-ekonomika-swot-tahlil-04-12.md`, 7-boʻlim:
  *  · Tushum T = turar joy maydoni × narx + tijorat maydoni × narx + turargoh joylari × joy narxi.
+ *    06.12 (B2): turargoh joylarining faqat sotiladigan ulushi (sukut — namuna yarmi, P, `PARK_SOLD0`); ulushi tushumning 15 % idan oshsa — ogohlantirish.
  *    Koʻchirish pul bilan qoplanadi (smetadagi «Koʻchirish kompensatsiyasi») — maydon bilan qoplash varianti keyin; ikkalasi birga emas.
  *  · Xarajat X = smetaning investor ulushi (byudjet qiladigan ijtimoiy obyektlarsiz) + sotuv va reklama (tushumdan foiz, sukutda boʻsh).
  *  · Ikki qatlam (egasi, 04.12): avval **yersiz foyda** F₀ = T − X; ustiga **yer toʻlovi** Y (foydalanuvchi kiritadi): F = F₀ − Y; soliqdan keyin — sof foyda.
@@ -18,11 +19,18 @@ export const PARK_USD = { lo: 8_000, hi: 20_000, src: 'Yer osti avtoturargoh joy
 export const PROFIT_TAX = 15;
 /** 06.12 (B1): sotuv va reklama — namuna foiz (P), tushumdan; foydalanuvchi kiritmasa shu (0 kiritsa — yoʻq). Manba: tijorat taklifi (Rossiya, 2024) — tushumning 4,1 % i; UK amaliyoti 2,5–3,5 % (`claude/tia-ekonomika-benchmark-04-12.md`, 2-boʻlim) */
 export const SALES_PCT0 = { v: 4, src: 'Namuna (P): tijorat taklifi (Rossiya, 2024) — sotuv va reklama tushumning 4,1 % i; UK viability amaliyoti 2,5–3,5 %. Toshkent uchun manba yoʻq — kompaniya oʻz foizini kiritadi' };
+/** 06.12 (B2): turargoh joylarining sotiladigan ulushi, % — namuna (P). Ikki namuna hujjat zid (tijorat taklifi — hammasi sotiladi; KRT master-rejasi — turargoh tushumga kirmaydi);
+ *  Toshkent eʼlonlarida yer osti joylar yillar davomida sotilmay qoladi — sukutda yarmi, foydalanuvchi oʻz ulushini kiritadi (0 — turargoh sotilmaydi, 100 — hammasi) */
+export const PARK_SOLD0 = { v: 50, src: 'Namuna (P): turargoh joylarining yarmi sotiladi deb olinadi — Toshkentda yer osti joylar toʻliq va eʼlon narxida sotilmaydi; ikki namuna hujjat zid (hammasi / hech biri). Kompaniya oʻz ulushini kiritadi' };
+/** turargoh tushumi butun tushumning shu ulushidan oshsa — ogohlantirish (tushum sotilish ulushiga haddan tashqari bogʻliq) */
+export const PARK_SHARE_WARN = 0.15;
 
 /** Loyihada: `settings.cost.feas` */
 export interface FeasSet {
   /** oʻz narxi, soʻm/m² (turar joy, tijorat) va soʻm/joy (turargoh); yoʻq — bozor narxi (turar — sinf boʻyicha, tijorat — yoʻq) */
   saleRes?: number; saleCom?: number; salePark?: number;
+  /** turargoh joylarining sotiladigan ulushi, % (sukut — namuna `PARK_SOLD0`, P; 0 — sotilmaydi) */
+  parkSold?: number;
   /** yer toʻlovi, soʻm (butun uchastka) */
   land?: number;
   /** sotuv va reklama, tushumdan % (sukut — namuna `SALES_PCT0`, P; 0 — yoʻq) */
@@ -38,6 +46,9 @@ export interface FeasQty { res: number; com: number; park: number }
 export interface RevLine { k: 'res' | 'com' | 'park'; n: string; u: string; q: number; p: Tri | null; sum: Tri | null; t: PTag | 'F'; src: string }
 export interface Feas {
   rev: RevLine[]; T: Tri;
+  /** 06.12 (B2): turargoh — loyihadagi joylar, sotiladigan ulush (%), namuna ulushmi (P), tushumdagi ulushi (oʻrta, 0..1; tushum yoʻq — null),
+   *  hammasi sotilganda tushum (sezgirlik uchun; narx yoʻq — null), ogohlantirish (ulush > PARK_SHARE_WARN) */
+  park: { n: number; sold: number; sample: boolean; share: number | null; full: Tri | null; warn: boolean };
   /** smeta (investor ulushi), sotuv xarajati (null — 0 % kiritilgan), jami xarajat; salesSample — namuna foiz (P), foydalanuvchi kiritmagan */
   cost: Tri; sales: Tri | null; salesPct: number; salesSample: boolean; X: Tri;
   F0: Tri; land: number | null; F: Tri | null; net: Tri | null; tax: number;
@@ -64,8 +75,15 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   };
   line('res', 'Turar joy', 'm²', q.res, f.saleRes, e.sale ? { p: e.sale, t: CLASS0[e.cls].sale!.t, src: CLASS0[e.cls].sale!.src } : null);
   line('com', 'Tijorat va xizmat koʻrsatish maydonlari', 'm²', q.com, f.saleCom, null);
-  line('park', 'Turargoh joylari', 'joy', q.park, f.salePark, { p: tri(PARK_USD.lo * e.rate, (PARK_USD.lo + PARK_USD.hi) / 2 * e.rate, PARK_USD.hi * e.rate), t: PARK_USD.t, src: PARK_USD.src });
+  // 06.12 (B2): turargoh — faqat sotiladigan ulushi tushumga kiradi (sukut — namuna yarmi, P); joy narxi — eʼlon (P) yoki oʻz narxi
+  const parkSample = !(ok(f.parkSold) && f.parkSold <= 100), psv = parkSample ? PARK_SOLD0.v : f.parkSold!, parkN = Math.max(0, Math.floor(q.park));
+  const parkSold = Math.round(parkN * psv / 100), parkBook = { p: tri(PARK_USD.lo * e.rate, (PARK_USD.lo + PARK_USD.hi) / 2 * e.rate, PARK_USD.hi * e.rate), t: PARK_USD.t, src: PARK_USD.src };
+  line('park', 'Turargoh joylari', 'joy', parkSold, f.salePark, parkBook);
   const T = rev.reduce((t, r) => (r.sum ? tri(t.lo + r.sum.lo, t.mid + r.sum.mid, t.hi + r.sum.hi) : t), tri(0, 0, 0));
+  const parkL = rev.find(r => r.k === 'park'), parkP = ok(f.salePark) ? one(f.salePark) : parkBook.p;
+  const park: Feas['park'] = { n: parkN, sold: psv, sample: parkSample, share: parkL?.sum && T.mid > 0 ? parkL.sum.mid / T.mid : null,
+    full: parkN > 0 ? tri(parkP.lo * parkN, parkP.mid * parkN, parkP.hi * parkN) : null, warn: false };
+  park.warn = (park.share ?? 0) > PARK_SHARE_WARN;
   const salesSample = !(ok(f.salesPct) && f.salesPct <= 100), spv = salesSample ? SALES_PCT0.v : f.salesPct!, sp: number | null = spv > 0 ? spv / 100 : null;
   const sales = sp == null ? null : tri(T.lo * sp, T.mid * sp, T.hi * sp);
   const cost = e.investor, X = sales ? tri(cost.lo + sales.lo, cost.mid + sales.mid, cost.hi + sales.hi) : cost;
@@ -84,5 +102,5 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const target = ok(f.target) && f.target < 100 ? f.target : null;
   const maxLand = target == null ? null : tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
   const unpriced = rev.filter(r => !r.sum).length;
-  return { rev, T, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
+  return { rev, T, park, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { estimate, RATE0 } from '../../src/core/cost';
-import { feasibility, PARK_USD, PROFIT_TAX, SALES_PCT0 } from '../../src/core/feas';
-import { feasSheet, feasFall, feasXlsxRows } from '../../src/core/feassheet';
+import { feasibility, PARK_USD, PROFIT_TAX, SALES_PCT0, PARK_SOLD0, PARK_SHARE_WARN } from '../../src/core/feas';
+import { feasSheet, feasFall, feasXlsxRows, parkNote } from '../../src/core/feassheet';
 
 /** 4b (04.12.2026): tushum → yersiz foyda → yer toʻlovi → foyda; ikki marja, zararsizlik, yerga eng yuqori narx */
 const id = (s: string) => s;
@@ -54,6 +54,23 @@ describe('feasibility', () => {
     expect(p.p!.lo).toBeCloseTo(PARK_USD.lo * RATE0.v, 3); expect(p.t).toBe('P');
     const g = feasibility(E, { res: 10_000, com: 800, park: 50 }, { salesPct: 3, saleCom: 9e6 });
     expect(g.rev.find(r => r.k === 'com')!.t).toBe('F'); expect(g.unpriced).toBe(0);
+  });
+  it('06.12 (B2): turargoh — sukutda joylarning yarmi sotiladi (namuna, P); oʻz ulushi; 0 — tushumga kirmaydi; tushumdagi ulushi > 15 % — ogohlantirish', () => {
+    const f = feasibility(E, { res: 10_000, com: 0, park: 101 }, { salesPct: 0 }), p = f.rev.find(r => r.k === 'park')!;
+    expect(PARK_SOLD0.v).toBe(50); expect(f.park).toMatchObject({ n: 101, sold: 50, sample: true, warn: false });
+    expect(p.q).toBe(51); expect(p.sum!.mid).toBeCloseTo(51 * 14_000 * RATE0.v, 0);   // 8–20 ming $ oʻrtasi × kurs
+    expect(f.park.full!.mid).toBeCloseTo(101 * 14_000 * RATE0.v, 0); expect(f.park.share).toBeCloseTo(p.sum!.mid / f.T.mid, 9);
+    expect(parkNote(f, id)).toBe('101 joydan 50 % sotiladi (namuna)');
+    const all = feasibility(E, { res: 10_000, com: 0, park: 101 }, { salesPct: 0, parkSold: 100 });
+    expect(all.park.sample).toBe(false); expect(all.rev.find(r => r.k === 'park')!.q).toBe(101); expect(all.T.mid).toBeCloseTo(f.T.mid + 50 * 14_000 * RATE0.v, 0);
+    const none = feasibility(E, { res: 10_000, com: 0, park: 101 }, { salesPct: 0, parkSold: 0 });
+    expect(none.rev.some(r => r.k === 'park')).toBe(false); expect(none.park.share).toBeNull(); expect(none.T.mid).toBe(126e9); expect(none.park.full!.mid).toBeGreaterThan(0);
+    // 2 000 joy × 14 ming $ ÷ 2 ≈ 168 mlrd — tushumning 57 % i → ogohlantirish; varaq va Excel ham yozadi
+    const big = feasibility(E, { res: 10_000, com: 0, park: 2_000 }, { salesPct: 0 });
+    expect(big.park.share!).toBeGreaterThan(PARK_SHARE_WARN); expect(big.park.warn).toBe(true);
+    expect(feasSheet(big, id).body(0, 0, 420, 297)).toContain('id="Moliya_turargoh"');
+    expect(feasXlsxRows(big, RATE0.v).rows.some(r => String(r[0]).startsWith('Turargoh tushumi — tushumning'))).toBe(true);
+    expect(feasXlsxRows(big, RATE0.v).rows.find(r => r[0] === 'Turargoh joylari')![10]).toContain('2 000 joydan 50 % sotiladi (namuna)');
   });
   it('byudjet qiladigan ijtimoiy obyekt investor xarajatiga kirmaydi', () => {
     const e2 = estimate([{ k: 'bino_monolit', q: 10_000 }, { k: 'maktab', q: 500 }], { ...OFF, payer: { maktab: 'byudjet' } }, 12_000);

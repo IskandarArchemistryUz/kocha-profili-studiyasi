@@ -12,6 +12,9 @@ import type { Tri } from './cost';
 import { sp, mln } from './costsheet';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
+const tf2 = (s: string, v: Record<string, unknown>) => s.replace(/\$\{(\w+)\}/g, (_m, e: string) => String(v[e]));
+/** 06.12 (B2): turargoh qatori izohi — «N joydan P % sotiladi (namuna)» */
+export const parkNote = (f: Feas, tr: (s: string) => string): string => tf2(tr('${n} joydan ${p} % sotiladi'), { n: sp(f.park.n, 0), p: sp(f.park.sold, 0) }) + (f.park.sample ? ` (${tr('namuna')})` : '');
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const fit = (s: string, w: number, fs: number): string => { const n = Math.max(4, Math.floor(w / (fs * 0.5))); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const wrap = (s: string, w: number, fs: number): string[] => {
@@ -104,11 +107,14 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     o.push(hr(rx, cS, y, INK, 0.3), T(rx, y + 3.6, tr('Tushum turi'), 2.2, { c: MUT }), T(cQ, y + 3.6, tr('Hajm'), 2.2, { a: 'end', c: MUT }), T(cS, y + 3.6, `${tr('Summa, mln soʻm')} · ${tr('oʻrta')}`, 2.2, { a: 'end', c: MUT }), hr(rx, cS, y + 5));
     y += 5;
     for (const r of f.rev) {
+      const sub = `${r.p ? (r.p.lo === r.p.hi ? sp(r.p.lo) : `${sp(r.p.lo)}–${sp(r.p.hi)}`) : tr('narx yoʻq')} ${tr('soʻm')} · ${r.t}${r.k === 'park' ? ` · ${parkNote(f, tr)}` : ''}`;
       o.push(`<g data-rev="${r.k}">`, T(rx, y + rr * 0.68, fit(tr(r.n), rw * 0.4, fs), fs), T(cQ, y + rr * 0.68, `${sp(r.q, 0)} ${tr(r.u)}`, fs, { a: 'end', m: true }),
         T(cS, y + rr * 0.68, r.sum ? mln(r.sum.mid) : '—', fs, { a: 'end', m: true }),
-        T(rx, y + rr * 0.68 + 2.6, `${r.p ? (r.p.lo === r.p.hi ? sp(r.p.lo) : `${sp(r.p.lo)}–${sp(r.p.hi)}`) : tr('narx yoʻq')} ${tr('soʻm')} · ${r.t}`, 1.9, { c: MUT, m: true }), '</g>');
+        T(rx, y + rr * 0.68 + 2.6, fit(sub, rw, 1.9), 1.9, { c: MUT, m: true }), '</g>');
       y += rr + 2.6;
     }
+    // 06.12 (B2): turargoh tushumi butun tushumning 15 % idan oshsa — ogohlantirish (sotilish ulushiga bogʻliq)
+    if (f.park.warn) { o.push(T(rx, y + 1.8, fit(tf2(tr('Turargoh tushumi — tushumning ${a} % i: natija sotilish ulushiga bogʻliq'), { a: sp((f.park.share ?? 0) * 100, 0) }), rw, 2), 2, { c: '#9a5b12', id: 'Moliya_turargoh' })); y += 3.2; }
     o.push(hr(rx, cS, y, INK, 0.3));
     y += 6;
     const kv = (id: string, k: string, v: string, sub = '') => { o.push(`<g id="${id}">`, T(rx, y, fit(k, rw * 0.62, fs), fs), T(cS, y, v, fs, { a: 'end', m: true, b: true }), sub ? T(rx, y + 2.8, sub, 1.9, { c: MUT }) : '', hr(rx, cS, y + (sub ? 4.4 : 2), RULE, 0.15), '</g>'); y += sub ? 7.6 : 5.4; };
@@ -168,7 +174,8 @@ export function feasXlsxRows(f: Feas, rate: number, tr: (s: string) => string = 
   const r1 = (v: number) => Math.round(v), usd = (v: number) => Math.round(v / rate);
   const rows: (string | number)[][] = [[tr('Koʻrsatkich'), tr('Birlik'), tr('Hajm'), `${tr('Narx, soʻm')} · ${tr('past')}`, `${tr('Narx, soʻm')} · ${tr('yuqori')}`, `${tr('Summa')}, ${tr('soʻm')} · ${tr('past')}`, `${tr('Summa')}, ${tr('soʻm')} · ${tr('oʻrta')}`, `${tr('Summa')}, ${tr('soʻm')} · ${tr('yuqori')}`, `${tr('Summa')}, $ · ${tr('oʻrta')}`, tr('Belgi'), tr('Manba')]];
   const bold = [0];
-  for (const r of f.rev) rows.push([tr(r.n), tr(r.u), Math.round(r.q), r.p ? r1(r.p.lo) : '—', r.p ? r1(r.p.hi) : '—', r.sum ? r1(r.sum.lo) : '—', r.sum ? r1(r.sum.mid) : '—', r.sum ? r1(r.sum.hi) : '—', r.sum ? usd(r.sum.mid) : '—', r.t, r.src]);
+  for (const r of f.rev) rows.push([tr(r.n), tr(r.u), Math.round(r.q), r.p ? r1(r.p.lo) : '—', r.p ? r1(r.p.hi) : '—', r.sum ? r1(r.sum.lo) : '—', r.sum ? r1(r.sum.mid) : '—', r.sum ? r1(r.sum.hi) : '—', r.sum ? usd(r.sum.mid) : '—', r.t, r.k === 'park' ? `${parkNote(f, tr)}. ${r.src}` : r.src]);
+  if (f.park.warn) rows.push([tf2(tr('Turargoh tushumi — tushumning ${a} % i: natija sotilish ulushiga bogʻliq'), { a: Math.round((f.park.share ?? 0) * 100) })]);
   const tri = (n: string, t: Tri | null, b = false) => { if (b) bold.push(rows.length); rows.push([tr(n), tr('soʻm'), '', '', '', t ? r1(t.lo) : '—', t ? r1(t.mid) : '—', t ? r1(t.hi) : '—', t ? usd(t.mid) : '—']); };
   tri('Tushum', f.T, true); tri('Smeta (investor ulushi)', f.cost); tri(f.salesSample ? 'Sotuv va reklama (namuna)' : 'Sotuv va reklama', f.sales); tri('Xarajat', f.X, true);
   tri('Yersiz foyda', f.F0, true);
