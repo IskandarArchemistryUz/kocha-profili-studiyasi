@@ -9,10 +9,10 @@ const D0 = (o: Partial<Derived> = {}): Derived => ({ gfa: 12_000, resNet: 9_000,
 const id = (s: string) => s;
 
 describe('4a: toʻliq xarajat', () => {
-  it('yangi bandlar va boʻlim: narxi yoʻq — «—» (raqam oʻylab topilmaydi); boshqaruv foizi boʻsh', () => {
+  it('yangi bandlar va boʻlim: narxi yoʻq — «—» (raqam oʻylab topilmaydi); boshqaruv foizi — namuna (06.12)', () => {
     for (const k of ['buzish', 'tarmoq_ulanish', 'kochirish_komp']) { const p = PRICE0.find(x => x.k === k)!; expect(p.lo).toBeNull(); expect(p.hi).toBeNull(); }
     expect(SEC_ORDER[0]).toBe('kochirish');
-    const b = PCT0.find(p => p.k === 'boshqaruv')!; expect(b.pct).toBeNull(); expect(b.on).toBe(true);
+    const b = PCT0.find(p => p.k === 'boshqaruv')!; expect(b.pct).toBe(4); expect(b.on).toBe(true); expect(b.sample).toBe(true);   // 06.12 (B1): namuna foiz (P)
   });
   it('koʻchirish faqat buziladigan bino boʻlsa; tashqi ulanish — sotiladigan maydonga', () => {
     const doc = blankProject();

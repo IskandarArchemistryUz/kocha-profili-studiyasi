@@ -23,7 +23,7 @@ import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
 import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
-import { feasibility, type Feas, type FeasSet } from '../core/feas';
+import { feasibility, type Feas, type FeasSet, SALES_PCT0 } from '../core/feas';
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { sensitivity, type Sens } from '../core/sensitivity';
 import { sensXlsxRows, sensSheet, type SensSheetIn } from '../core/senssheet';
@@ -1862,8 +1862,8 @@ export class Editor {
           (SOCIAL_KEYS as string[]).includes(l.k) ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Byudjet hisobidan')),
             sw({ id: `costPay-${l.k}`, label: `${tr(l.n)} — ${tr('Byudjet hisobidan')}`, on: l.payer === 'byudjet', onchange: v => mut(c => { c.payer = { ...(c.payer ?? {}) }; if (v) c.payer[l.k as SocialKey] = 'byudjet'; else delete c.payer[l.k as SocialKey]; if (!Object.keys(c.payer).length) delete c.payer; }) })) : '')),
         h('div', { class: 'col', id: 'costPct', style: 'gap:6px' }, h('b', { style: 'font-size:12px' }, tr('Ustamalar, %')),
-          ...e.pct.filter(p => p.k !== 'qqs').map(p => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr(p.n)),
-            h('input', { type: 'number', class: 'input', id: `costPct-${p.k}`, min: '0', max: '100', step: 'any', style: 'width:84px;flex:none', placeholder: '—', 'aria-label': tr(p.n), value: p.pct == null ? '' : String(p.pct),
+          ...e.pct.filter(p => p.k !== 'qqs').map(p => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr(p.n), p.sample ? h('span', { class: 'chip na', 'data-sample': p.k, style: 'margin-left:6px', title: tr(p.src) }, tr('namuna')) : ''),
+            h('input', { type: 'number', class: 'input', id: `costPct-${p.k}`, min: '0', max: '100', step: 'any', style: 'width:84px;flex:none', placeholder: p.on ? '—' : tr('oʻchiq'), 'aria-label': tr(p.n), value: p.pct == null ? '' : String(p.pct),
               onchange: (ev: Event) => { const v = num(ev); mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v >= 0 && v <= 100) c.pct[p.k] = { pct: v }; else delete c.pct[p.k]; }); } }))),
           vat ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, `${tr('QQS qoʻshilsin')} (${fmt(vat.pct ?? 0)} %)`),
             sw({ id: 'costVat', label: tr('QQS qoʻshilsin'), on: vat.on, onchange: v => mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v) c.pct.qqs = { on: true }; else delete c.pct.qqs; }) })) : '',
@@ -1919,10 +1919,10 @@ export class Editor {
       f.rev.some(r => r.k === 'com') || fs.saleCom != null ? inp('saleCom', tr('Tijorat narxi, soʻm/m²'), tr('narx yoʻq'), tr('soʻm')) : '',
       f.rev.some(r => r.k === 'park') || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
       inp('land', tr('Yer toʻlovi, soʻm'), '—', tr('soʻm')),
-      inp('salesPct', tr('Sotuv va reklama, tushumdan %'), '—', '%'),
+      inp('salesPct', tr('Sotuv va reklama, tushumdan %'), `${SALES_PCT0.v} (${tr('namuna')})`, '%'),
       inp('tax', tr('Foyda soligʻi, %'), String(f.tax), '%'),
       inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), '—', '%'),
-      h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — natija yersiz foyda boʻyicha. Sotuv foizi va maqsad marja Toshkent uchun manbasiz — sukutda boʻsh.')))) as HTMLDetailsElement;
+      h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — natija yersiz foyda boʻyicha. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.')))) as HTMLDetailsElement;
     more.open = this.feasOpen; more.addEventListener('toggle', () => { this.feasOpen = more.open; });
     return h('div', { class: 'col', id: 'feasRes', 'data-complete': String(f.complete), style: 'gap:6px' },
       h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Tushum va foyda')),

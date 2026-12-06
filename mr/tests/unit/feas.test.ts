@@ -1,21 +1,32 @@
 import { describe, it, expect } from 'vitest';
 import { estimate, RATE0 } from '../../src/core/cost';
-import { feasibility, PARK_USD, PROFIT_TAX } from '../../src/core/feas';
+import { feasibility, PARK_USD, PROFIT_TAX, SALES_PCT0 } from '../../src/core/feas';
 import { feasSheet, feasFall, feasXlsxRows } from '../../src/core/feassheet';
 
 /** 4b (04.12.2026): tushum → yersiz foyda → yer toʻlovi → foyda; ikki marja, zararsizlik, yerga eng yuqori narx */
 const id = (s: string) => s;
-const E = estimate([{ k: 'bino_monolit', q: 10_000 }], {}, 12_000);   // 80–92 mlrd, komfort, sotuv 12,0–13,2 mln/m²
+/** 06.12 (B1): namuna ustamalar oʻchirilgan — sinov smeta = asos bilan ishlaydi; namuna sotuv foizi alohida sinovda */
+const OFF = { pct: { loyiha: { on: false }, nazorat: { on: false }, boshqaruv: { on: false } } };
+const E = estimate([{ k: 'bino_monolit', q: 10_000 }], OFF, 12_000);   // 80–92 mlrd, komfort, sotuv 12,0–13,2 mln/m²
 const Q = { res: 10_000, com: 0, park: 0 };
 
 describe('feasibility', () => {
-  it('tushum: turar joy — sinf sotuv narxi; oraliq ehtiyotkor (past = past tushum − yuqori xarajat)', () => {
-    const f = feasibility(E, Q);
+  it('tushum: turar joy — sinf sotuv narxi; oraliq ehtiyotkor (past = past tushum − yuqori xarajat); sotuv 0 % — xarajat = smeta', () => {
+    const f = feasibility(E, Q, { salesPct: 0 });
     expect(f.T).toEqual({ lo: 120e9, mid: 126e9, hi: 132e9 });
+    expect(f.sales).toBeNull(); expect(f.salesSample).toBe(false);
     expect(f.F0.lo).toBeCloseTo(120e9 - 92e9, 0); expect(f.F0.mid).toBeCloseTo(126e9 - 86e9, 0); expect(f.F0.hi).toBeCloseTo(132e9 - 80e9, 0);
     expect(f.F).toBeNull(); expect(f.land).toBeNull();
     expect(f.mRev).toBeCloseTo(40 / 126, 6); expect(f.mCost).toBeCloseTo(40 / 86, 6);
-    expect(f.complete).toBe(false); expect(f.unpriced).toBe(1);   // sotuv foizi kiritilmagan
+    expect(f.unpriced).toBe(0); expect(f.complete).toBe(E.complete);
+  });
+  it('06.12 (B1): sotuv foizi kiritilmasa — namuna (P) tushumdan; kiritilsa — oʻzi', () => {
+    const f = feasibility(E, Q);
+    expect(f.salesSample).toBe(true); expect(f.salesPct).toBe(SALES_PCT0.v);
+    expect(f.sales!.mid).toBeCloseTo(126e9 * SALES_PCT0.v / 100, 0); expect(f.X.mid).toBeCloseTo(86e9 + 126e9 * SALES_PCT0.v / 100, 0);
+    expect(feasFall(f).find(x => x.k === 'sales')!.n).toContain('namuna');
+    const g = feasibility(E, Q, { salesPct: 3 }); expect(g.salesSample).toBe(false); expect(g.salesPct).toBe(3);
+    expect(feasFall(g).find(x => x.k === 'sales')!.n).not.toContain('namuna');
   });
   it('yer toʻlovi ikkinchi qatlam: F = F₀ − Y; marja yer bilan; soliq faqat musbat foydaga', () => {
     const f = feasibility(E, Q, { land: 10e9, salesPct: 3 });
@@ -39,13 +50,13 @@ describe('feasibility', () => {
   it('tijorat narxi yoʻq — «—» va toʻliq emas; turargoh — $ eʼlon narxi kurs boʻyicha (P); oʻz narxi — F', () => {
     const f = feasibility(E, { res: 10_000, com: 800, park: 50 }, { salesPct: 3 });
     const c = f.rev.find(r => r.k === 'com')!, p = f.rev.find(r => r.k === 'park')!;
-    expect(c.sum).toBeNull(); expect(f.unpriced).toBe(1);
+    expect(c.sum).toBeNull(); expect(f.unpriced).toBe(1);   // tijorat narxi yoʻq
     expect(p.p!.lo).toBeCloseTo(PARK_USD.lo * RATE0.v, 3); expect(p.t).toBe('P');
     const g = feasibility(E, { res: 10_000, com: 800, park: 50 }, { salesPct: 3, saleCom: 9e6 });
     expect(g.rev.find(r => r.k === 'com')!.t).toBe('F'); expect(g.unpriced).toBe(0);
   });
   it('byudjet qiladigan ijtimoiy obyekt investor xarajatiga kirmaydi', () => {
-    const e2 = estimate([{ k: 'bino_monolit', q: 10_000 }, { k: 'maktab', q: 500 }], { payer: { maktab: 'byudjet' } }, 12_000);
+    const e2 = estimate([{ k: 'bino_monolit', q: 10_000 }, { k: 'maktab', q: 500 }], { ...OFF, payer: { maktab: 'byudjet' } }, 12_000);
     expect(feasibility(e2, Q).cost).toEqual(e2.investor);
     expect(feasibility(e2, Q).cost.mid).toBeCloseTo(86e9, 0);
   });

@@ -5,7 +5,7 @@ import { cashflow } from '../../src/core/cashflow';
 import { feasSheet, feasXlsxRows } from '../../src/core/feassheet';
 
 /** 4c (04.12.2026): navbatlar boʻyicha yillik oqim, eng katta mablagʻ ehtiyoji, qoplash yili, moliyalash formulasi */
-const E = estimate([{ k: 'bino_monolit', q: 10_000 }, { k: 'kocha_asfalt', q: 5_000 }], {}, 12_000);
+const E = estimate([{ k: 'bino_monolit', q: 10_000 }, { k: 'kocha_asfalt', q: 5_000 }], { pct: { loyiha: { on: false }, nazorat: { on: false }, boshqaruv: { on: false } } }, 12_000);   // 06.12 (B1): namuna ustamalar oʻchiq — smeta = asos
 const Q = { res: 10_000, com: 0, park: 0 };
 const sum = (a: number[]) => a.reduce((t, v) => t + v, 0);
 
@@ -18,7 +18,7 @@ describe('cashflow', () => {
     expect(fl.profit).toBeCloseTo(f.F!.mid, 0); expect(fl.interest).toBe(0);
   });
   it('navbatlar: ulush yalpi maydondan, boshlanish — oraliq bilan; hudud xarajati va yer — 1-navbat boshida', () => {
-    const f = feasibility(E, Q, { land: 5e9 }), fl = cashflow(E, f, [{ st: 1, gfa: 6000 }, { st: 2, gfa: 4000 }], { build: 2, step: 3, sell: 3 });
+    const f = feasibility(E, Q, { land: 5e9, salesPct: 0 }), fl = cashflow(E, f, [{ st: 1, gfa: 6000 }, { st: 2, gfa: 4000 }], { build: 2, step: 3, sell: 3 });   // sotuv foizi 0 — yillik xarajat faqat qurilish
     expect(fl.stages).toEqual([{ st: 1, share: 0.6, start: 0 }, { st: 2, share: 0.4, start: 3 }]);
     const site = E.lines.find(l => l.k === 'kocha_asfalt')!.sum!.mid;
     expect(fl.years[0].cost).toBeCloseTo(5e9 + site / 2 + (E.investor.mid - site) * 0.6 / 2, 0);

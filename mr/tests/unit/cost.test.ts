@@ -38,11 +38,21 @@ describe('narx kitobi', () => {
       const p = PRICE0.find(x => x.k === k)!; expect(p.lo).toBeNull(); expect(p.hi).toBeNull();
     }
   });
-  it('material narxlari va ustamalar: manbali; QQS 12 % va kutilmagan 7 % sukutda qoʻshilmaydi; boshqa foizlar boʻsh', () => {
+  it('material narxlari va ustamalar: manbali; QQS 12 % va kutilmagan 7 % sukutda qoʻshilmaydi; loyiha, nazorat, boshqaruv — namuna foiz (P), ekspertiza oʻchiq (06.12, B1)', () => {
     for (const m of MAT0) { expect(m.lo).toBeLessThanOrEqual(m.hi); expect(m.src.length).toBeGreaterThan(5); }
     const vat = PCT0.find(p => p.k === 'qqs')!; expect(vat.pct).toBe(12); expect(vat.on).toBe(false);
     expect(PCT0.find(p => p.k === 'kutilmagan')).toMatchObject({ pct: 7, on: false });
-    expect(PCT0.filter(p => p.k !== 'qqs' && p.k !== 'kutilmagan').every(p => p.pct === null && p.on)).toBe(true);
+    for (const [k, v] of [['loyiha', 4.5], ['nazorat', 0.5], ['boshqaruv', 4]] as const) { const p = PCT0.find(x => x.k === k)!; expect(p).toMatchObject({ pct: v, on: true, sample: true }); expect(p.src).toMatch(/^Namuna \(P\)/); }
+    expect(PCT0.find(p => p.k === 'ekspertiza')).toMatchObject({ pct: null, on: false });
+  });
+  it('06.12 (B1): namuna foizlar smetaga kiradi (sample = true, P); foydalanuvchi foiz kiritsa — namuna emas; kiritilgan foiz hisobga kiradi', () => {
+    const e = estimate([{ k: 'bino_monolit', q: 1000 }]);
+    const l = e.pct.find(p => p.k === 'loyiha')!; expect(l.sample).toBe(true); expect(l.sum!.mid).toBeCloseTo(e.base.mid * 0.045, 0);
+    expect(e.pct.find(p => p.k === 'ekspertiza')!.sum).toBeNull(); expect(e.unpriced).toBe(0);   // oʻchiq ustama «yoʻq» sanalmaydi
+    expect(e.total.mid).toBeCloseTo(e.base.mid * (1 + 0.045 + 0.005 + 0.04), 0);
+    const u = estimate([{ k: 'bino_monolit', q: 1000 }], { pct: { loyiha: { pct: 8 } } });
+    const l2 = u.pct.find(p => p.k === 'loyiha')!; expect(l2.sample).toBe(false); expect(l2.sum!.mid).toBeCloseTo(u.base.mid * 0.08, 0);
+    expect(u.pct.find(p => p.k === 'boshqaruv')!.sample).toBe(true);
   });
 });
 
@@ -103,15 +113,17 @@ describe('smeta', () => {
     const m = e.lines.find(l => l.k === 'maktab')!, b = e.lines.find(l => l.k === 'bino_karkas')!;
     expect(m.sum).toEqual({ lo: 42.8e9, mid: 54.3e9, hi: 56.1e9 }); expect(m.midCalc).toBe(false);
     expect(b.sum).toEqual({ lo: 80e9, mid: 86e9, hi: 92e9 }); expect(b.midCalc).toBe(true);
-    expect(e.base.mid).toBe(54.3e9 + 86e9); expect(e.total).toEqual(e.base);   // QQS va kutilmagan sukutda qoʻshilmaydi
-    expect(e.perM2!.mid).toBeCloseTo((54.3e9 + 86e9) / 14_000, 3);
-    expect(e.usd.mid).toBeCloseTo((54.3e9 + 86e9) / RATE0.v, 3); expect(e.rate).toBe(RATE0.v); expect(e.rateAt).toBe(RATE0.at);
+    expect(e.base.mid).toBe(54.3e9 + 86e9);
+    const K = 1 + 0.045 + 0.005 + 0.04;   // 06.12 (B1): namuna ustamalar; QQS va kutilmagan sukutda qoʻshilmaydi
+    expect(e.total.mid).toBeCloseTo(e.base.mid * K, 0); expect(e.total.lo).toBeCloseTo(e.base.lo * K, 0);
+    expect(e.perM2!.mid).toBeCloseTo((54.3e9 + 86e9) * K / 14_000, 3);
+    expect(e.usd.mid).toBeCloseTo((54.3e9 + 86e9) * K / RATE0.v, 3); expect(e.rate).toBe(RATE0.v); expect(e.rateAt).toBe(RATE0.at);
   });
   it('narxi yoʻq band «—»: summaga kirmaydi, smeta «toʻliq emas»', () => {
     const e = estimate([{ k: 'maktab', q: 100 }, { k: 'daraxt', q: 50 }, { k: 'turargoh_kop', q: 3000 }]);
     expect(e.lines.find(l => l.k === 'daraxt')!.sum).toBeNull();
     expect(e.base.mid).toBe(54.3e8); expect(e.complete).toBe(false);
-    expect(e.unpriced).toBe(2 + 4);   // 2 band + foizi topilmagan 4 ustama (boshqaruv — 04.12; kutilmagan — 7 %, oʻchiq)
+    expect(e.unpriced).toBe(2);   // 2 band; ustamalar — namuna foizlar bilan (06.12, B1), ekspertiza va kutilmagan oʻchiq
     expect(e.secs.find(s => s.id === 'obod')!.un).toBe(1);
   });
   it('quruvchi narxi kiritilsa — manba oʻrnini oladi; hammasi toʻlsa smeta toʻliq', () => {
@@ -124,7 +136,7 @@ describe('smeta', () => {
     expect(e.total.mid).toBeCloseTo(15.5e9 * 1.08, 0);
   });
   it('hudud koeffitsiyenti, kurs va QQS: QQS asos va boshqa ustamalar yigʻindisidan', () => {
-    const e = estimate([{ k: 'maktab', q: 100 }], { region: 0.8, rate: 12_500, rateAt: '2027-01-10', pct: { loyiha: { pct: 10 }, ekspertiza: { on: false }, nazorat: { on: false }, kutilmagan: { on: false }, qqs: { on: true } } });
+    const e = estimate([{ k: 'maktab', q: 100 }], { region: 0.8, rate: 12_500, rateAt: '2027-01-10', pct: { loyiha: { pct: 10 }, ekspertiza: { on: false }, nazorat: { on: false }, boshqaruv: { on: false }, kutilmagan: { on: false }, qqs: { on: true } } });
     expect(e.base.mid).toBeCloseTo(54.3e8 * 0.8, 0);
     expect(e.total.mid).toBeCloseTo(54.3e8 * 0.8 * 1.1 * 1.12, 0);
     expect(e.usd.mid).toBeCloseTo(e.total.mid / 12_500, 3); expect(e.rateAt).toBe('2027-01-10'); expect(e.region).toBe(0.8);

@@ -31,10 +31,10 @@ describe('costRows', () => {
     expect(rows.filter(r => r.kind === 'sec').reduce((t, r) => t + (r.share ?? 0), 0)).toBeCloseTo(1, 9);
     expect(rows.find(r => r.k === 'bino_noturar')!.sum).toBeNull();
   });
-  it('ustamalar: faqat yoqilganlari; foizi yoʻq — sum null; oʻchirilgan QQS va kutilmagan chiqmaydi', () => {
+  it('ustamalar: faqat yoqilganlari; namuna foizlar — P belgisi (06.12, B1); oʻchirilgan ekspertiza, QQS va kutilmagan chiqmaydi', () => {
     const pct = rows.filter(r => r.kind === 'pct');
-    expect(pct.map(r => r.k)).toEqual(['loyiha', 'ekspertiza', 'nazorat', 'boshqaruv']);
-    expect(pct.every(r => r.sum === null)).toBe(true);
+    expect(pct.map(r => r.k)).toEqual(['loyiha', 'nazorat', 'boshqaruv']);
+    expect(pct.every(r => r.sum !== null && r.tag === 'P')).toBe(true);
     expect(rows.some(r => r.kind === 'base')).toBe(true);
     const e2 = estimate(QTY, { pct: { loyiha: { on: false }, ekspertiza: { on: false }, nazorat: { on: false }, boshqaruv: { on: false }, qqs: { on: true } } }, 14_000), r2 = costRows(e2);
     expect(r2.filter(r => r.kind === 'pct').map(r => r.k)).toEqual(['qqs']);
