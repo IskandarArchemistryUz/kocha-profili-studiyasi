@@ -659,7 +659,8 @@ function furnish(L: Local, doors: InDoor[], walls: [XY, XY][] = [], aring?: XY[]
   // unitaz shart: sigʻmasa — eshik ichkarisidagi maydoncha boʻshatilib qayta urinadi
   const wc = (r: [number, number, number, number], poly: XY[] | undefined) => { if (tryAll(r, poly, ['v0', 'u1', 'u0', 'v1'], 0.4, 0.65, 'wc')) return; relax = true; tryAll(r, poly, ['v0', 'u1', 'u0', 'v1'], 0.4, 0.65, 'wc'); relax = false; };
   // oshxona qatori (umumiy xonada) — 01.11: birinchi qoʻyiladi, divan va karavot unga moslashadi (studiyada ustma-ust tushardi)
-  const fixed = (ring: XY[]) => { if (!backed(ring[2], ring[3])) { const c: XY = [(ring[0][0] + ring[2][0]) / 2, (ring[0][1] + ring[2][1]) / 2], q = L.rooms.find(x => c[0] > x.r[0] - 0.1 && c[0] < x.r[2] + 0.1 && c[1] > x.r[1] - 0.1 && c[1] < x.r[3] + 0.1); if (q) [3.0, 2.4, 1.8].some(w => tryAll(q.r, q.poly, ['v1', 'u0', 'u1', 'v0'], w, 0.6, 'counter')); return; } const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]); const bx: [number, number, number, number] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; boxes.push(bx); fboxes.push(bx); out.push({ k: 'counter', ring }); };
+  // 07.12: halqa tartibi put() bilan bir xil — orqa (devor) qirrasi birinchi (ring[0]–ring[1]); mebel sinovi va ko'rsatish shu qirrani tekshiradi
+  const fixed = (ring: XY[]) => { if (!backed(ring[0], ring[1])) { const c: XY = [(ring[0][0] + ring[2][0]) / 2, (ring[0][1] + ring[2][1]) / 2], q = L.rooms.find(x => c[0] > x.r[0] - 0.1 && c[0] < x.r[2] + 0.1 && c[1] > x.r[1] - 0.1 && c[1] < x.r[3] + 0.1); if (q) [3.0, 2.4, 1.8].some(w => tryAll(q.r, q.poly, ['v1', 'u0', 'u1', 'v0'], w, 0.6, 'counter')); return; } const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]); const bx: [number, number, number, number] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; boxes.push(bx); fboxes.push(bx); out.push({ k: 'counter', ring }); };
   if (L.kitchen) {
     const [[x0, y0], [x1, y1]] = L.kitchen;
     if (Math.abs(y1 - y0) < 0.01) {
@@ -667,8 +668,8 @@ function furnish(L: Local, doors: InDoor[], walls: [XY, XY][] = [], aring?: XY[]
       const um = L.rooms.find(q => q.kind === 'umumiy');
       // 01.11: qator sigʻmasa — qisqaroq (≥ 1,8 m: plita, moyka, ish yuzasi) va boshqa devorlar
       if (um) { const W0 = um.r[2] - um.r[0] - 0.4; [3.6, 3.0, 2.4, 1.8].some(w => w <= W0 + 1e-6 && put(um.r, um.poly, 'v1', Math.min(W0, w), 0.6, 'counter', [0.02, 0.5, 0.98])) || [2.4, 1.8].some(w => tryAll(um.r, um.poly, ['u0', 'u1'], w, 0.6, 'counter')); }
-      else fixed([[x0, y0 + 0.6], [x1, y0 + 0.6], [x1, y0], [x0, y0]]);
-    } else fixed([[x0 + 0.6, y0], [x0 + 0.6, y1], [x0, y1], [x0, y0]]);
+      else fixed([[x1, y0], [x0, y0], [x0, y0 + 0.6], [x1, y0 + 0.6]]);
+    } else fixed([[x0, y0], [x0, y1], [x0 + 0.6, y1], [x0 + 0.6, y0]]);
   }
   const small = L.rooms.filter(q => ['master', 'yotoq', 'xona'].includes(q.kind)).length <= 1 && L.rooms.reduce((s, q) => s + (q.r[2] - q.r[0]) * (q.r[3] - q.r[1]), 0) < 45;
   for (const q of L.rooms) {
