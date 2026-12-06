@@ -8464,6 +8464,8 @@
 "Turar joy narxi, soʻm/m²": ["","Residential price, UZS/m²","Цена жилья, сум/м²"],
 "Turargoh joyi narxi, soʻm": ["","Parking space price, UZS","Цена машино-места, сум"],
 "Turargoh joylari": ["","Parking spaces","Машино-места"],
+"Narx sanasi: ${a} band eskirgan, lekin smetaning ${b} % i — taʼsiri kichik": ["","Price dates: ${a} items outdated, but only ${b} % of the estimate — small effect","Даты цен: ${a} позиций устарели, но это ${b} % сметы — влияние небольшое"],
+"Narx sanasi: ${a} band eskirgan — smetaning ${b} % i": ["","Price dates: ${a} items outdated — ${b} % of the estimate","Даты цен: ${a} позиций устарели — ${b} % сметы"],
 "${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.": ["","${n} item prices are older than 6 months (oldest ${d}) — ${p} % of the estimate. Update them or enter your own.","Цены ${n} позиций старше 6 месяцев (самая старая — ${d}) — ${p} % сметы. Обновите или введите свои."],
 "${n} narx eskirgan": ["","${n} prices outdated","устаревших цен: ${n}"],
 "eskirgan": ["","outdated","устарела"],

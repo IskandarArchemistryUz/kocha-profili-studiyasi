@@ -8463,6 +8463,8 @@
 "Turar joy narxi, soʻm/m²": "Тұрғын үй бағасы, сум/м²",
 "Turargoh joyi narxi, soʻm": "Тұрақ орны бағасы, сум",
 "Turargoh joylari": "Тұрақ орындары",
+"Narx sanasi: ${a} band eskirgan, lekin smetaning ${b} % i — taʼsiri kichik": "Баға күні: ${a} тармақ ескірген, бірақ сметаның ${b} %-ы — әсері аз",
+"Narx sanasi: ${a} band eskirgan — smetaning ${b} % i": "Баға күні: ${a} тармақ ескірген — сметаның ${b} %-ы",
 "${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.": "${n} тармақтың бағасы 6 айдан ескі (ең ескісі ${d}) — сметаның ${p} %-ы. Бағаны жаңартыңыз немесе өзіңіздікін енгізіңіз.",
 "${n} narx eskirgan": "${n} баға ескірген",
 "eskirgan": "ескірген",

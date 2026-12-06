@@ -13,7 +13,8 @@ import { frame, centroid, area, type XY } from './geo';
 import { treeStatus, mergeTrees } from './trees';
 import { decide, balance, minDist, type TreeOut, type Balance } from './treelaw';
 import { computePlan } from './plan';
-import { stageOfEff } from './phasing';
+import { stageOfEff, stageApts } from './phasing';
+import { planApartments } from './apartments';
 import { useDef, USES } from './uses';
 import { profileById, profileWidth, type PartKind, type Cat } from './profiles';
 import { deriveMemo, ringDist } from './derive';
@@ -1249,11 +1250,11 @@ const tf2 = (s: string, v: Record<string, unknown>) => s.replace(/\$\{(\w+)\}/g,
 /** Navbatlar jadvali: har navbat — binolar soni, umumiy maydon (GFA ≈ dogʻ × qavatlar), xonadonlar (derive) */
 export function stageRows(doc: Project, tr: (s: string) => string = s => s): BalanceRow[] {
   const fr = frame(doc.origin), used = [...new Set(doc.buildings.filter(b => b.floors > 0).map(b => stageOf(b, doc)))].sort();
-  const out: BalanceRow[] = []; let G = 0, A = 0;
+  const out: BalanceRow[] = []; let G = 0, A = 0; const AP = stageApts(doc, planApartments(doc));
   const m2 = (v: number) => Math.round(v).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
   for (const st of used) {
     const bs = doc.buildings.filter(b => b.floors > 0 && stageOf(b, doc) === st), gfa = bs.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * b.floors, 0);
-    const d = deriveMemo({ ...doc, buildings: bs }), ap = d.apartments ?? 0; G += gfa; A += ap;
+    const ap = AP.get(st) ?? 0; G += gfa; A += ap;   // 06.12 (sinov): butun loyiha rejasidan (qism-loyiha qayta hisobi yigʻindini buzardi)
     out.push({ t: tf2(tr('${n}-navbat'), { n: st }), vt: '', c: STAGE_COL[st - 1], b: true, sep: out.length > 0 });
     out.push({ t: tr('Binolar soni'), vt: String(bs.length) }, { t: tr('Umumiy maydon (GFA), m²'), vt: m2(gfa) });
     if (ap) out.push({ t: tr('Xonadonlar'), vt: String(Math.round(ap)) });

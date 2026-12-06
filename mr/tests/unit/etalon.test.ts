@@ -87,6 +87,7 @@ export function etalonNumbers(text: string): { nums: Nums; checks: string[] } {
   if (f.F && Math.abs(fv('F0') - fv('land') - fv('F')) > 1) checks.push('sharshara: yersiz foyda − yer ≠ foyda');
   if (!feasXlsxRows(f, e.rate).rows.length || !sensXlsxRows(sn).length || !swotXlsxRows(W).rows.length) checks.push('moliya / sezgirlik / SWOT Excel boʻsh');
   const ss = stageSums(doc); if (Math.abs(ss.reduce((t, s) => t + s.gfa, 0) - st.reduce((t, s) => t + s.gfa, 0)) > 1) checks.push('navbatlar: varaq GFA ≠ oqim GFA');
+  if (Math.abs(ss.reduce((t, s) => t + s.apts, 0) - Math.round(D.apartments)) > 1) checks.push('navbatlar: varaq xonadonlari yigʻindisi ≠ umumiy xonadonlar');   // 06.12 (sinov): 1 326 ↔ 1 265
   const sumSec = e.secs.reduce((t, s) => t + s.sum.mid, 0); if (Math.abs(sumSec - e.base.mid) > 1) checks.push('smeta boʻlimlari yigʻindisi ≠ asos');
   const sumZone = Object.values(D.zoneArea).reduce((t, v) => t + v, 0); if (D.siteHa > 0 && sumZone + D.streetArea > D.siteHa * 1e4 * 1.02) checks.push('zonalar + koʻchalar > uchastka');
   return { nums, checks };

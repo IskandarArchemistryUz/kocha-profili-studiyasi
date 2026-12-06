@@ -79,3 +79,12 @@ export function stagePlan(doc: Project): StageEff {
 }
 /** Binoning amaldagi navbati (1–5) */
 export const stageOfEff = (doc: Project, b: { id?: string; stage?: number }): number => (b.id != null ? stagePlan(doc).map.get(b.id) : undefined) ?? Math.max(1, Math.min(5, Math.round(b.stage ?? 1)));
+
+/** 06.12 (sinov): navbat boʻyicha xonadonlar — butun loyiha rejasidan, bino id boʻyicha (qism-loyihadan qayta hisoblansa seksiyalar
+ *  boshqacha boʻlinadi va yigʻindi umumiy sondan farq qiladi: etalon-yt 1 326 ↔ 1 265). Yakka uy / taunhaus — 1 xonadon. */
+export function stageApts(doc: Project, plans: { bid: string; layout: { apts: unknown[] }; f0: number; f1: number }[]): Map<number, number> {
+  const M = stagePlan(doc).map, out = new Map<number, number>();
+  for (const p of plans) { const st = M.get(p.bid) ?? 1; out.set(st, (out.get(st) ?? 0) + p.layout.apts.length * (p.f1 - p.f0)); }
+  for (const b of doc.buildings) if ((b.gen?.kind === 'uy' || b.gen?.kind === 'taunhaus') && b.floors > 0 && useDef(b.use).res > 0) { const st = M.get(b.id) ?? 1; out.set(st, (out.get(st) ?? 0) + 1); }
+  return out;
+}
