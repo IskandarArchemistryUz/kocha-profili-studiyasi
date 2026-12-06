@@ -90,3 +90,32 @@ describe('«+», «U», «T» shakllar (30.10): markaz va tutashuvlar', () => {
     for (const ring of [[[0, 0], [36, 0], [36, 12], [24, 12], [24, 24], [12, 24], [12, 12], [0, 12]], [[0, 0], [45, 0], [45, 15], [15, 15], [15, 45], [0, 45]]] as XY[][]) expect(run(ring).bad).toEqual([]);
   });
 });
+
+import { jointScheme, splitBlocks } from '../../src/core/seysmik';
+import { structGrid } from '../../src/core/axes';
+describe('3.1.1 — chiqib turgan qism ≤ 6 m: chok yoʻq (06.12, egasi 1-misoli)', () => {
+  const L59: XY[] = [[0, 0], [33, 0], [33, 20.9], [18.2, 20.9], [18.2, 15], [0, 15]];   // 33 × 21, qoʻl 5,9 m
+  const L82: XY[] = [[0, 0], [23, 0], [23, 23], [8, 23], [8, 15], [0, 15]];             // 23 × 23, qoʻl 8 m (15 m eni)
+  it('qoʻl 5,9 m (monolit, 6 m) — bitta boʻlma, chok yoʻq; gʻisht (2 m) — chok bor', () => {
+    expect(splitBlocks(L59, 6)).toBeNull();
+    const m = jointScheme(L59, 45, undefined, [], 6); expect(m.parts.length).toBe(1); expect(m.cuts.length).toBe(0);
+    const g = jointScheme(L59, 30, undefined, [], 2); expect(g.parts.length).toBe(2); expect(g.cuts.length).toBe(1);
+  });
+  it('qoʻl 8 m — ichki burchakdan chok (ikki boʻlma); proj berilmasa — avvalgi yoʻl (har L da chok)', () => {
+    expect(jointScheme(L82, 45, undefined, [], 6).parts.length).toBe(2);
+    expect(jointScheme(L59, 45).parts.length).toBe(2);
+  });
+  it('T shakl (qanot 23 m) — tana va qanot (ikki boʻlma, bitta chok); T (qanot 5 m) — bitta; 21 × 23 L (qoʻl 8, lekin yon boʻlagi 6 m) — 3.1.1 ichida', () => {
+    const T: XY[] = [[0, 0], [50, 0], [50, 15], [32, 15], [32, 38], [18, 38], [18, 15], [0, 15]];
+    expect(jointScheme(T, 60, undefined, [], 6).parts.length).toBe(2);
+    expect(jointScheme([[0, 0], [21, 0], [21, 23], [6, 23], [6, 15], [0, 15]], 60, undefined, [], 6).parts.length).toBe(1);   // 15 × 23 ustun + chapda 6 × 15 boʻlak
+    const T5: XY[] = [[0, 0], [50, 0], [50, 15], [32, 15], [32, 20], [18, 20], [18, 15], [0, 15]];
+    expect(jointScheme(T5, 60, undefined, [], 6).parts.length).toBe(1);
+  });
+  it('structGrid: 33 × 21 L (qoʻl 5,9) — bitta boʻlma, choksiz; reja bitta yadro', () => {
+    const g = structGrid(L59, null, { sys: 'monolit', seismic: 8, H: 23 });
+    expect(g.blocks.length).toBe(1); expect(g.joints.length).toBe(0);
+    const pl = layoutSection(L59, () => false, [20, 40, 30, 10], 3.3, 'M', null, g.joints, { system: 'wall', seismic: 8 }, { floors: 7, topZ: 19.8 }).plan!;
+    expect(pl.sections.filter(s => s.apts.length).length).toBe(1); expect(pl.stairs.length).toBe(1);
+  });
+});

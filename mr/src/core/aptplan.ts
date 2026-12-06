@@ -692,10 +692,19 @@ function furnish(L: Local, doors: InDoor[], walls: [XY, XY][] = [], aring?: XY[]
       }
       case 'oshxona': tryAll(r, P, ['v1', 'u0', 'u1'], Math.min(3.0, Math.max(W, H) - 0.6), 0.6, 'counter'); if (small) tryAll(r, P, ['v0', 'u0', 'u1'], 1.8, 1.8, 'table'); else tryAll(r, P, ['v0'], 1.2, 0.8, 'table'); break;
       case 'vanna': if (!tryAll(r, P, ['u0', 'u1', 'v0', 'v1'], 1.7, 0.75, 'tub')) tryAll(r, P, ['u0', 'u1', 'v0', 'v1'], 0.9, 0.9, 'shower'); tryAll(r, P, ['v0', 'u1', 'u0', 'v1'], 0.5, 0.45, 'sink'); break;
-      case 'sanuzel':
+      case 'sanuzel': {
         // kichik (< 4 m²) — dush, kattasi — vanna; keyin unitaz va rakovina sigʻishi shart
-        if (W * H < 4 || !tryAll(r, P, ['u0', 'u1', 'v0', 'v1'], 1.7, 0.75, 'tub')) tryAll(r, P, ['u0', 'u1', 'v0', 'v1'], 0.9, 0.9, 'shower');
-        wc(r, P); tryAll(r, P, ['u1', 'v0', 'u0', 'v1'], 0.5, 0.45, 'sink'); break;
+        const bath = (sh: number) => { if (W * H < 4 || !tryAll(r, P, ['u0', 'u1', 'v0', 'v1'], 1.7, 0.75, 'tub')) tryAll(r, P, ['u0', 'u1', 'v0', 'v1'], sh, sh, 'shower'); };
+        const n0 = out.length, b0 = boxes.length, f0 = fboxes.length;
+        bath(0.9); wc(r, P);
+        // 06.12 (2,2 × 1,7 m sanuzel, eshik tor tomonda): 0,9 m dush qoʻyilgach unitazga joy qolmadi — kichikroq dush (0,8 m) bilan qayta;
+        // ikkalasi ham sigʻmasa — avvalgi natija (dush bor, unitaz yoʻq — tekshiruvda «unitaz sigʻmaydi»), xulq oʻzgarmaydi
+        if (!out.slice(n0).some(f => f.k === 'wc')) {
+          const keep = { out: out.slice(n0), boxes: boxes.slice(b0), fboxes: fboxes.slice(f0) };
+          out.length = n0; boxes.length = b0; fboxes.length = f0; bath(0.8); wc(r, P);
+          if (!(out.slice(n0).some(f => f.k === 'wc') && out.slice(n0).some(f => f.k === 'shower' || f.k === 'tub'))) { out.length = n0; boxes.length = b0; fboxes.length = f0; out.push(...keep.out); boxes.push(...keep.boxes); fboxes.push(...keep.fboxes); }
+        }
+        tryAll(r, P, ['u1', 'v0', 'u0', 'v1'], 0.5, 0.45, 'sink'); break; }
       case 'hx': wc(r, P); break;
       case 'kir': tryAll(r, P, ['v0', 'u1', 'u0', 'v1'], 0.6, 0.6, 'washer'); tryAll(r, P, ['v0', 'u1', 'u0', 'v1'], 0.6, 0.6, 'washer'); break;
       // 13.11 (egasi): garderob xonasida — garderob shkafi (#562, 0,6 m chuqur); sigʻmasa — eski 0,5 m javon

@@ -17,7 +17,7 @@
 import type { XY } from './geo';
 import { signedArea, obb2 } from './geo';
 import type { Prism, SunStep } from './sun';
-import { rulePlan, applyEdit, finishPlan, type RulePlan, type GridSys } from './sectionplan';
+import { rulePlan, applyEdit, finishPlan, type RulePlan, type GridSys, type SecOpts } from './sectionplan';
 import { structGrid, systemOf, stepSet, fillSpan, ptOf, type StructGrid } from './axes';
 import { bLevels } from './levels';
 import { fixLiftAdj } from './liftadj';
@@ -46,14 +46,14 @@ export const badness = (a: number) => (isWest(a) ? 2 : 0) + Math.cos(a * Math.PI
  * Fasad ~3,3 m li modullarga (derazalar) boʻlinadi; kvartiralar QAVAT REJASIDAN olinadi (sectionplan.ts):
  * avval zina-lift yadrosi va koridor, keyin har kvartira koridorga eshik va fasadga deraza bilan.
  */
-export function layoutSection(ring0: XY[], blindAt: (p: XY) => boolean, mix: number[] = MIX_DEFAULT, modW = MOD_W, size: AptSize = 'M', court: XY | null = null, walls: [XY, XY][] = [], gs?: GridSys): Layout {
+export function layoutSection(ring0: XY[], blindAt: (p: XY) => boolean, mix: number[] = MIX_DEFAULT, modW = MOD_W, size: AptSize = 'M', court: XY | null = null, walls: [XY, XY][] = [], gs?: GridSys, so?: SecOpts): Layout {
   const ring = signedArea(ring0) < 0 ? [...ring0].reverse() : ring0;
   const mods = facadeMods(ring, blindAt, modW);
-  // reja generatori bir necha variant yasaydi (sekin) — natija kesh: kontur, berk modullar, aralashma, oʻlcham, hovli nuqtasi
+  // reja generatori bir necha variant yasaydi (sekin) — natija kesh: kontur, berk modullar, aralashma, oʻlcham, hovli nuqtasi, qavat koʻrsatkichlari (06.12)
   const key = JSON.stringify([ring.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), mods.map(m => m.blind ? 1 : 0).join(''), mix, modW, size, court && [Math.round(court[0] * 1e3), Math.round(court[1] * 1e3)], walls.map(w => w.map(p => [Math.round(p[0] * 10), Math.round(p[1] * 10)]))]);
-  const key2 = gs ? key + JSON.stringify(gs) : key;
+  const key2 = (gs ? key + JSON.stringify(gs) : key) + (so ? JSON.stringify(so) : '');
   let base = PLAN_CACHE.get(key2);
-  if (!base) { base = rulePlan(ring, mods, mix, size, court, walls, gs); PLAN_CACHE.set(key2, base); if (PLAN_CACHE.size > 400) PLAN_CACHE.delete(PLAN_CACHE.keys().next().value!); }
+  if (!base) { base = rulePlan(ring, mods, mix, size, court, walls, gs, so); PLAN_CACHE.set(key2, base); if (PLAN_CACHE.size > 400) PLAN_CACHE.delete(PLAN_CACHE.keys().next().value!); }
   const plan = structuredClone(base);
   // 05.11 (egasi: «devorlar oynaga borib urilyapti»): toʻr birinchi — fasad modullari konstruktiv oʻqlar oraligʻiga moslanadi:
   // har oraliqda bitta deraza (oʻrtada), karkasda — yarim oraliqlarda; kvartira va xona devorlari modul chegarasida (= oʻqda) — derazaga tegmaydi
@@ -259,7 +259,11 @@ function planWithMix(doc: Project, mix: number[]): SecPlan[] {
     // 05.11: antiseysmik choklar avval (konstruktiv toʻr, QMQ 3.1.3) — reja seksiyalari chok chizigʻiga moslanadi, chok xonadan oʻtmaydi (3.1.4)
     const gOpts = { sys: doc.settings.construct ?? 'monolit', seismic: doc.settings.seismic ?? 8, H: bLevels(doc.settings, b).top, floors: b.floors } as const;
     const joints = structGrid(s.r, null, gOpts).joints;
-    const size = doc.settings.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic });
+    // 06.12 (egasi, 4-talab): seksiya uzunligi va liftlar soni qavatdan — ShNQ 2.08.01-24 (222, 224, 228, 6-ilova; 173–175): binoning qavatlari,
+    // yuqori qavat polining sathi (yer sathidan), qavat balandligi, qavatdagi yashovchilar (hisob uchun: kvartiralar maydoni / 1 kishiga m²)
+    const L = bLevels(doc.settings, b), topZ = L.at(b.floors - 1), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : doc.settings.floorHeight;
+    const so: SecOpts = { floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (doc.settings.netToGross || 0.75) / Math.max(10, doc.settings.m2PerPerson || 28), lifts: 'ikki' };
+    const size = doc.settings.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic }, so);
     // qoʻlda tahrir: kalit mos boʻlsa — tahrirlangan reja
     let edited: 'ok' | 'eskirgan' | undefined, genPlan: RulePlan | undefined;
     if (b.planEdit) {

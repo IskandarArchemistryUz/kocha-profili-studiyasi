@@ -136,8 +136,8 @@ export function fireComp(use: string, floors: number, sys: ConstructSys): { area
   return { area: T[i], src: `ShNQ 2.08.02-23, 2-ilova, 2-jadval (${deg}, CO)`, norm: true };
 }
 /** Antiseysmik chok bilan ajratilgan boʻlmalar: ichki (botiq) burchaklardan toʻgʻri toʻrtburchak qismlar (3.1.3) */
-export function jointBlocks(ring: XY[], maxLen?: number | null, maxArea?: number, avoid: XY[][] = []): XY[][] {
-  return jointScheme(ring, maxLen, maxArea, avoid).parts;
+export function jointBlocks(ring: XY[], maxLen?: number | null, maxArea?: number, avoid: XY[][] = [], proj?: number | null): XY[][] {
+  return jointScheme(ring, maxLen, maxArea, avoid, proj).parts;
 }
 /**
  * Avtomatik choklar sxemasi (31.10, egasi: «stilobatlar… avtomat choklar sxemasini ishlab chiqish kerak»):
@@ -146,8 +146,12 @@ export function jointBlocks(ring: XY[], maxLen?: number | null, maxArea?: number
  * konturlarini (stilobat ustidagi minoralar) kesmasligi uchun eng yaqin boʻsh joyga suriladi; joy boʻlmasa — oʻz oʻrnida.
  * Chok = antiseysmik chok + yongʻinga qarshi devor (bitta chiziq; andoza yechim).
  */
-export function jointScheme(ring: XY[], maxLen?: number | null, maxArea?: number, avoid: XY[][] = []): { parts: XY[][]; cuts: [XY, XY][] } {
-  const r = signedArea(ring) < 0 ? [...ring].reverse() : ring, w = r.length >= 5 ? splitAtReflex(r) : null;
+export function jointScheme(ring: XY[], maxLen?: number | null, maxArea?: number, avoid: XY[][] = [], proj?: number | null): { parts: XY[][]; cuts: [XY, XY][] } {
+  const r = signedArea(ring) < 0 ? [...ring].reverse() : ring;
+  // 06.12 (egasi, 1-misol: L qoʻli 5,9 m — chok chizilgan, reja bitta yadro): proj berilsa — 3.1.1 boʻyicha chiqib turgan qism
+  // (ichki burchakdagi ikki qirraning qisqasi) ≤ proj boʻlgan burchakda chok YOʻQ — bitta boʻlma; kattasida — har ichki burchakdan
+  // (U, T — bir nechta). proj berilmasa — avvalgi yoʻl: birinchi ichki burchakdan bitta kesim
+  const w = proj != null ? splitBlocks(r, proj) : r.length >= 5 ? splitAtReflex(r) : null;
   const base = w && w.length > 1 ? w : [r];
   const cuts: [XY, XY][] = [];
   if (base.length > 1) for (let i = 0; i < base.length; i++) for (let j = i + 1; j < base.length; j++) { const sh = sharedEdge(base[i], base[j]); if (sh) cuts.push(sh); }
@@ -193,6 +197,39 @@ function pick(a: number, b: number, n: number, maxLen: number | null | undefined
   if (maxLen && [a, ...out, b].some((x, k, e) => k && x - e[k - 1] > maxLen + 0.05)) return Array.from({ length: n - 1 }, (_, k) => a + step * (k + 1));
   return out;
 }
+/**
+ * QMQ 2.01.03-19, 3.1.1: «chiqib turgan qism» — ichki (botiq) burchakda uchrashgan ikki qirraning qisqasi (L qoʻlining chuqurligi;
+ * 48 × 36 L, qanot 15 — 21 m; burchak 21 × 21 — 6 m; 33 × 21 L, qoʻl 5,9 — 5,9 m). Chiqish ≤ proj — bu burchakdan chok qoʻyilmaydi
+ * (3.1.1 ruxsati: tosh/gʻisht 2 m, monolit/panel/karkas 6 m — SYS[].proj); kattasida — 3.1.3 boʻyicha shu burchakdan kesim.
+ * Kesim: ichki burchakka kelgan qirra yoʻnalishida yarim tekislik (roof.splitAtReflex bilan bir xil), qolgan boʻlaklar yana tekshiriladi.
+ */
+export function splitBlocks(r: XY[], proj: number, depth = 0): XY[][] | null {
+  const n = r.length; if (n < 5 || depth > 4) return null;
+  for (let i = 0; i < n; i++) {
+    const a = r[(i - 1 + n) % n], b = r[i], c = r[(i + 1) % n];
+    if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-6) continue;   // qavariq burchak
+    const stub = Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]));
+    if (stub <= proj + 0.05) continue;   // 3.1.1: kichik chiqish — chok yoʻq
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+    const side = (s: number): XY[] => { const out: XY[] = []; for (let k = 0; k < n; k++) { const p = r[k], q = r[(k + 1) % n], dp = ((p[0] - b[0]) * nx + (p[1] - b[1]) * ny) * s, dq = ((q[0] - b[0]) * nx + (q[1] - b[1]) * ny) * s; if (dp >= -1e-9) out.push(p); if ((dp >= -1e-9) !== (dq >= -1e-9)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return tidy(out); };
+    const A1 = side(1), A2 = side(-1);
+    if (A1.length < 3 || A2.length < 3 || Math.abs(area(A1) + area(A2) - area(r)) > 0.02 * area(r) || area(A1) <= 10 || area(A2) <= 10) continue;
+    return [A1, A2].flatMap(q => splitBlocks(q, proj, depth + 1) ?? [q]);
+  }
+  return null;
+}
+/** takroriy va bir chiziqda yotgan uchlarni olib tashlash */
+function tidy(r: XY[]): XY[] {
+  const q = r.slice();
+  for (let changed = true, g = 0; changed && g < 50 && q.length > 3; g++) {
+    changed = false;
+    for (let k = 0; k < q.length; k++) {
+      const a = q[(k - 1 + q.length) % q.length], b = q[k], c = q[(k + 1) % q.length];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6 || Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-6) { q.splice(k, 1); changed = true; break; }
+    }
+  }
+  return q;
+}
 /** Koʻpburchakni u ∈ [a, b] tasmaga qirqish (Sutherland–Hodgman, ikki yarim tekislik) */
 function clipU(r: XY[], U: XY, a: number, b: number): XY[] {
   const half = (pts: XY[], f: (p: XY) => number): XY[] => {
@@ -224,7 +261,7 @@ function sharedEdge(a: XY[], b: XY[]): [XY, XY] | null {
 }
 /** joint — bino chok bilan boʻlmalarga ajratilgan: har boʻlma alohida tekshiriladi, natija — eng yomoni */
 export function checkBlock(ring: XY[], sys: ConstructSys, ball: number, joint = false, opt: { area?: number; avoid?: XY[][] } = {}): BlockCheck {
-  if (joint) { const parts = jointBlocks(ring, lenLimit(sys, ball), opt.area, opt.avoid); if (parts.length > 1) { const cs = parts.map(p => checkBlock(p, sys, ball)); const bad = (c: BlockCheck) => (c.projOk ? 0 : 2) + (c.lenOk ? 0 : 1); return cs.reduce((a, c) => bad(c) > bad(a) || (bad(c) === bad(a) && c.len > a.len) ? c : a); } }
+  if (joint) { const parts = jointBlocks(ring, lenLimit(sys, ball), opt.area, opt.avoid, (SYS[sys] ?? SYS.monolit).proj); if (parts.length > 1) { const cs = parts.map(p => checkBlock(p, sys, ball)); const bad = (c: BlockCheck) => (c.projOk ? 0 : 2) + (c.lenOk ? 0 : 1); return cs.reduce((a, c) => bad(c) > bad(a) || (bad(c) === bad(a) && c.len > a.len) ? c : a); } }
   const sh = blockShape(ring), d = SYS[sys] ?? SYS.monolit, limit = lenLimit(sys, ball), proj = sh.proj.length ? Math.max(...sh.proj) : 0;
   return { len: Math.round(sh.len * 10) / 10, limit, lenOk: limit == null || sh.len <= limit + 0.05, proj, projLim: d.proj, projOk: proj <= d.proj + 0.05, rect: sh.rect };
 }

@@ -89,7 +89,8 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
   const tall = o.H > 70;
   const lim = tall ? null : lenLimit(o.sys, o.seismic);
   if (tall) notes.push('Bino 70 m dan baland — boʻlmalarga avtomatik ajratilmadi (ShNQ 2.01.06-25, 39-band: rejadagi oʻlchamlar asosida mustaqil bloklarga ajratishga yoʻl qoʻyilmaydi); uzunlik harorat va choʻkish hisobi bilan asoslanadi');
-  const sch = jointScheme(ring, lim && lim > 0 ? lim : null);
+  // 06.12: 3.1.1 — chiqib turgan qism ≤ SYS.proj (monolit/karkas 6 m, gʻisht 2 m) boʻlgan burchakda chok yoʻq (seysmik emas — lim null — ham: toʻr shakl boʻyicha)
+  const sch = jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], (SYS[o.sys] ?? SYS.monolit).proj);
   const jointMm = jointWidthMm(o.H), jw = jointMm / 1000;
   const blocks: GridBlock[] = [];
   const parts = sch.parts.length ? sch.parts : [ring];
