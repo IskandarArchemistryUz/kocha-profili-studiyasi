@@ -57,6 +57,17 @@ describe('swot', () => {
   });
 });
 
+describe('SWOT: turargoh tushumi ulushi (06.12, B2)', () => {
+  it('tushumning > 15 % i turargohdan — zaif tomon, pul oqibati bilan; kam boʻlsa — yoʻq', () => {
+    const E = { mRev: 0.14, priceBreak: 21, costBreak: 17, peak: 1e11, peakEscrow: 1e11, escrowOn: false, T: 1e12, cls: 'Komfort', clsId: 'komfort' as const, complete: true };
+    const w = swot({ siteHa: 9, econ: { ...E, park: { share: 0.34, sold: 50 } } }), ok = swot({ siteHa: 9, econ: { ...E, park: { share: 0.08, sold: 50 } } });
+    const it0 = w.q.W.find(x => x.k === 'parkrev')!;
+    expect(it0).toBeTruthy(); expect(swotText(it0, id)).toBe('Turargoh tushumi — tushumning 34 % i (sotiladi deb olingan 50 %): natija joylar sotilishiga bogʻliq');
+    expect(w.issues.some(x => x.k === 'parkrev')).toBe(true);
+    expect(ok.q.W.some(x => x.k === 'parkrev')).toBe(false);
+  });
+});
+
 describe('SWOT: bozor maʼlumoti faqat Toshkent shahri uchun (04.12, sinov 44)', () => {
   it('viloyatda — Toshkent bozori imkoniyat sifatida berilmaydi, tahdid sifatida yoziladi', () => {
     const E = { mRev: 0.14, priceBreak: 21, costBreak: 17, peak: 1e11, peakEscrow: 1e11, escrowOn: false, T: 1e12, cls: 'Komfort', clsId: 'komfort' as const, complete: true };

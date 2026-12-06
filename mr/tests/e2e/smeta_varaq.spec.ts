@@ -192,3 +192,28 @@ test('SWOT: panelda kvadrantlar, band yashiriladi va qoʻshiladi, «SWOT tahlili
   await expect(view.locator('#Swot_O')).toContainText('Metro liniyasi 2028');
   await expect(view.locator(`[data-swot="${k}"]`)).toHaveCount(0);
 });
+
+test('B2 (06.12): turargoh sotilish ulushi — sukutda 50 % (namuna), oʻz ulushi tushumni oʻzgartiradi, 0 — turargoh tushumga kirmaydi', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 220, 160);
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
+  await page.evaluate(() => { const m = (window as any).__mr; Object.assign(m.gen, { parking: 'yer_osti' }); m.renderPanel(); });
+  await page.click('#genGo');
+  await expect.poll(() => page.evaluate(() => (window as any).__mr.store.doc.garages.length)).toBeGreaterThan(0);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await page.locator('#feasIn summary').click();
+  await expect(page.locator('#feas-parkSold')).toHaveAttribute('placeholder', /^50 /); await expect(page.locator('#feas-parkSold')).toHaveValue('');
+  const t50 = numOf(await page.locator('#feasT b').innerText());
+  await page.fill('#feas-parkSold', '100'); await page.locator('#feas-parkSold').dispatchEvent('change');
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.feas)).toEqual({ parkSold: 100 });
+  const t100 = numOf(await page.locator('#feasT b').innerText());
+  await page.fill('#feas-parkSold', '0'); await page.locator('#feas-parkSold').dispatchEvent('change');
+  const t0 = numOf(await page.locator('#feasT b').innerText());
+  expect(t100).toBeGreaterThan(t50); expect(t50).toBeGreaterThan(t0);
+  expect(Math.abs((t100 - t0) - 2 * (t50 - t0))).toBeLessThan(Math.max(2.5, (t100 - t0) * 0.1));   // yarmi ≈ (hammasi − hech biri) ÷ 2 (panel yaxlitlashi bilan)
+  await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
+  await openSheet(page, /Sezgirlik/);
+  await expect(page.locator('#gxView svg [data-sens=park]')).toBeAttached({ timeout: 20000 });
+});

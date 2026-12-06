@@ -16,7 +16,7 @@ import { cashflow, type FlowSet } from './cashflow';
 const BLD = new Set(['bino', 'yerosti']);
 export const SENS_STEPS = [-20, -10, 0, 10, 20];
 
-export interface SensBar { k: 'price' | 'cost' | 'land' | 'sell'; n: string; lo: { d: string; v: number }; hi: { d: string; v: number } }
+export interface SensBar { k: 'price' | 'cost' | 'land' | 'sell' | 'park'; n: string; lo: { d: string; v: number }; hi: { d: string; v: number } }
 export interface Sens {
   base: number; T: number;
   bars: SensBar[];
@@ -39,6 +39,9 @@ export function sensitivity(e: Estimate, f: Feas, stages: { st: number; gfa: num
     { k: 'cost', n: 'Qurilish narxi', lo: { d: '+10 %', v: F(1, 1.1) }, hi: { d: '−10 %', v: F(1, 0.9) } },
   ];
   if (Y > 0) bars.push({ k: 'land', n: 'Yer toʻlovi', lo: { d: '+20 %', v: F(1, 1, Y * 1.2) }, hi: { d: '−20 %', v: F(1, 1, Y * 0.8) } });
+  // 06.12 (B2): turargoh sotilish ulushi — hech biri sotilmadi (tushum − hozirgi turargoh tushumi) … hammasi sotildi (sotuv foizi bilan birga)
+  const Tp = f.rev.find(r => r.k === 'park')?.sum?.mid ?? 0, Tpf = f.park.full?.mid ?? 0;
+  if (Tpf > 0) bars.push({ k: 'park', n: 'Turargoh sotilishi', lo: { d: '0 %', v: base - Tp * (1 - s) }, hi: { d: '100 %', v: base + (Tpf - Tp) * (1 - s) } });
   // sotuv muddati: faqat moliyalash orqali taʼsir qiladi (qarz boʻlsa) — pul oqimidan
   const fl0 = cashflow(e, f, stages, flow), sell = fl0.sell;
   const fl1 = cashflow(e, f, stages, { ...flow, sell: sell + 2 }), fl2 = cashflow(e, f, stages, { ...flow, sell: Math.max(1, sell - 1) });

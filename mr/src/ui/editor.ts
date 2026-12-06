@@ -23,7 +23,7 @@ import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
 import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
-import { feasibility, type Feas, type FeasSet, SALES_PCT0 } from '../core/feas';
+import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0 } from '../core/feas';
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { sensitivity, type Sens } from '../core/sensitivity';
 import { sensXlsxRows, sensSheet, type SensSheetIn } from '../core/senssheet';
@@ -1783,7 +1783,7 @@ export class Editor {
     const fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, D), fs), st = stageGfa(doc), sn = sensitivity(e, f, st, fs.flow ?? {});
     const fl = cashflow(e, f, st, fs.flow ?? {}), fe = cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true });
     if (miss.length) F.missing = miss;
-    F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete };
+    F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete, ...(f.park.share != null ? { park: { share: f.park.share, sold: f.park.sold } } : {}) };
     return F;
   }
   private swotIn(fresh = true): SwotSheetIn {
@@ -1917,16 +1917,19 @@ export class Editor {
     const more = h('details', { class: 'how', id: 'feasIn' }, h('summary', {}, svgIcon(IC.info), tr('Narx, yer toʻlovi va foizlar')), h('div', { class: 'col', style: 'gap:6px' },
       inp('saleRes', tr('Turar joy narxi, soʻm/m²'), res?.p && !fs.saleRes ? fmt(res.p.mid, 0) : tr('soʻm'), tr('soʻm')),
       f.rev.some(r => r.k === 'com') || fs.saleCom != null ? inp('saleCom', tr('Tijorat narxi, soʻm/m²'), tr('narx yoʻq'), tr('soʻm')) : '',
-      f.rev.some(r => r.k === 'park') || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
+      f.park.n > 0 || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
+      f.park.n > 0 || fs.parkSold != null ? inp('parkSold', tr('Turargoh: sotiladigan ulush, %'), `${PARK_SOLD0.v} (${tr('namuna')})`, '%') : '',
       inp('land', tr('Yer toʻlovi, soʻm'), '—', tr('soʻm')),
       inp('salesPct', tr('Sotuv va reklama, tushumdan %'), `${SALES_PCT0.v} (${tr('namuna')})`, '%'),
       inp('tax', tr('Foyda soligʻi, %'), String(f.tax), '%'),
       inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), '—', '%'),
-      h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — natija yersiz foyda boʻyicha. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.')))) as HTMLDetailsElement;
+      h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — natija yersiz foyda boʻyicha. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.')),
+      f.park.n > 0 ? h('span', { class: 't-small', id: 'feasParkNote' }, tr('Turargoh: sukutda joylarning yarmi sotiladi deb olinadi (namuna, P) — Toshkentda yer osti joylar toʻliq sotilmaydi; oʻz ulushingizni kiriting, 0 — sotilmaydi.')) : '')) as HTMLDetailsElement;
     more.open = this.feasOpen; more.addEventListener('toggle', () => { this.feasOpen = more.open; });
     return h('div', { class: 'col', id: 'feasRes', 'data-complete': String(f.complete), style: 'gap:6px' },
       h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Tushum va foyda')),
-        h('span', { class: `chip ${f.complete ? 'na' : 'warn'}`, id: 'feasFlag' }, tr(f.complete ? 'taxminiy' : 'toʻliq emas'))),
+        h('span', { class: `chip ${f.complete ? 'na' : 'warn'}`, id: 'feasFlag' }, tr(f.complete ? 'taxminiy' : 'toʻliq emas')),
+        f.park.warn ? h('span', { class: 'chip warn', id: 'feasParkWarn', title: tr('Turargoh tushumi butun tushumning 15 % idan koʻp — natija joylar sotilishiga bogʻliq') }, `${tr('turargoh')} ${fmt((f.park.share ?? 0) * 100, 0)} %`) : ''),
       h('div', { class: 'group' },
         row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')), row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),
         f.F ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',

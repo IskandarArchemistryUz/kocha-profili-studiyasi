@@ -27,6 +27,14 @@ describe('sensitivity', () => {
     const E3 = estimate(Q, { prices: { bino_monolit: { mid: 8_600_000 * (1 + S.costBreak! / 100) } } }, 12_000);
     expect(Math.abs(feasibility(E3, q, { salesPct: 3 }).F0.mid)).toBeLessThan(1);
   });
+  it('06.12 (B2): turargoh sotilishi — 0 % (tushumdan hozirgi turargoh tushumi ayriladi) … 100 % — qayta hisob bilan bir xil; turargoh yoʻq — omil yoʻq', () => {
+    expect(sensitivity(E, feasibility(E, q), []).bars.some(b => b.k === 'park')).toBe(false);
+    const qp = { res: 10_000, com: 0, park: 200 }, f = feasibility(E, qp, { salesPct: 3 }), S = sensitivity(E, f, []), b = S.bars.find(x => x.k === 'park')!;
+    expect(b.lo.d).toBe('0 %'); expect(b.hi.d).toBe('100 %');
+    expect(b.lo.v).toBeCloseTo(feasibility(E, qp, { salesPct: 3, parkSold: 0 }).F0.mid, 0);
+    expect(b.hi.v).toBeCloseTo(feasibility(E, qp, { salesPct: 3, parkSold: 100 }).F0.mid, 0);
+    expect(sensXlsxRows(S).some(r => r[0] === 'Turargoh sotilishi')).toBe(true);
+  });
   it('jadval 5 × 5, markazi — asos marjasi; narx oshsa marja oshadi, qurilish oshsa kamayadi', () => {
     const f = feasibility(E, q), S = sensitivity(E, f, []);
     expect(S.grid.length).toBe(SENS_STEPS.length); expect(S.grid[2][2].m).toBeCloseTo(f.mRev!, 6);
