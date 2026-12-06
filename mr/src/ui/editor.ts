@@ -5376,6 +5376,30 @@ export class Editor {
   }
 
   /* ===== 5-qadam: Yashil karkas (MR-Q2) ===== */
+  /** 06.12: mavjud daraxtlar — Toshkent daraxtlar reyestri (green.tashkent.uz, Lab proksi) yoki fayl inventarizatsiyasi (Varaqlar → Daraxtlar xaritasi) */
+  private regBusy = false;
+  private treeRegBox(): HTMLElement {
+    const inv = this.store.doc.treeInv ?? [], reg = inv.filter(t => t.src === 'reyestr').length;
+    return h('div', { class: 'group flat', id: 'treeReg', style: 'padding:12px;display:flex;flex-direction:column;gap:6px' },
+      h('b', {}, tr('Mavjud daraxtlar')),
+      h('span', { class: 'sub', id: 'treeRegN' }, inv.length ? tf('${n} ta (daraxtlar reyestri ${r}, fayl ${f})', { n: fmt(inv.length), r: fmt(reg), f: fmt(inv.length - reg) }) : tr('yuklanmagan')),
+      h('button', { class: 'btn btn-sm', id: 'treeRegLoad', style: 'align-self:flex-start', disabled: this.regBusy || !this.store.doc.site, onclick: () => void this.loadTreeReg() }, tr(reg ? 'Daraxtlar reyestrini yangilash' : 'Daraxtlar reyestridan yuklash')),
+      h('div', { class: 'note' }, tr('Sahnada toʻq yashil. Loyiha daraxtlari (hovli, koʻcha boʻyi) mavjud daraxtdan 4 m ichiga qoʻyilmaydi — faqat boʻsh joyga. Bino ostidagilari kesiladi deb koʻrsatilmaydi (Daraxtlar xaritasi varagʻi — batafsil).')));
+  }
+  private async loadTreeReg(): Promise<void> {
+    const ring = this.store.doc.site?.rings?.[0]; if (!ring?.length || this.regBusy) return;
+    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), pad = 0.0003;
+    const bb: [number, number, number, number] = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
+    if (bb[2] - bb[0] > 0.059 || bb[3] - bb[1] > 0.059) { toast(tr('Uchastka reyestr uchun juda katta')); return; }
+    const inRing = (ll: [number, number]) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > ll[1]) !== (b[1] > ll[1]) && ll[0] < (b[0] - a[0]) * (ll[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    this.regBusy = true; this.renderPanel(); toast(tr('Daraxtlar reyestri yuklanmoqda…'));
+    try {
+      const [{ loadRegistry }, { apiBase }] = await Promise.all([import('../core/trees'), import('../account/config')]);
+      const reg = await loadRegistry(bb, apiBase(), fetch.bind(globalThis), inRing);
+      this.run(() => this.store.dispatch({ type: 'setTreeInv', trees: [...(this.store.doc.treeInv ?? []).filter(t => t.src !== 'reyestr'), ...reg] }));
+      toast(reg.length ? tf('${n} ta daraxt reyestrdan yuklandi', { n: reg.length }) : tr('Reyestrda bu uchastkada daraxt yoʻq (reyestr faqat Toshkent shahri)'));
+    } catch { toast(tr('Daraxtlar reyestri javob bermadi')); } finally { this.regBusy = false; this.renderPanel(); }
+  }
   private yashilPanel(body: HTMLElement): void {
     const plan = this.plan(), d = this.last?.d, doc = this.store.doc, R = (id: string) => this.last?.results.find(r => r.id === id);
     const chip = (id: string, t: string) => { const r = R(id); if (!r) return ''; const c = r.status === 'pass' ? 'ok' : r.status === 'fail' ? 'bad' : r.status === 'review' ? 'warn' : 'na'; return h('span', { class: `chip ${c}`, 'data-s': r.status, title: r.note ?? '' }, h('i'), t); };
@@ -5398,6 +5422,8 @@ export class Editor {
         noYards ? h('div', { class: 'note warn row', id: 'yardsOff', style: 'align-items:center;justify-content:space-between' }, h('span', {}, tr('Hovlilar hisobga olinmayapti')),
           h('button', { class: 'btn btn-sm btn-primary', onclick: () => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { yards: true } })) }, tr('Yoqish'))) : '',
         h('span', { class: 'norm' }, svgIcon(IC.book), 'ShNQ 2.07.01-23 · 86-band')),
+      // 06.12 (egasi: «daraxt reyestri Master rejada ham koʻrinsin; loyiha daraxtlari boʻsh joyga va yoʻl chetiga»)
+      this.treeRegBox(),
       h('details', { class: 'how', id: 'greenMore' }, h('summary', {}, svgIcon(IC.info), tr('Batafsil: kishi boshiga, maydonchalar, daraxtlar')),
         h('div', { class: 'col' },
           h('div', { class: 'group', id: 'greenSt' },

@@ -76,7 +76,8 @@ const UZT: [RegExp, string | Rep][] = [
   [/\b([Pp])arsellar(i)?(ni|ga|da|dan|ning)?\b/g, (_m, p, _i, x) => cap(p, 'Y', 'y') + 'er uchastkalari' + (x ?? '')],
   [/\b([Pp])arsel(ga|ni|da|dan|ning|i)?\b/g, (_m, p, x) => cap(p, 'Y', 'y') + 'er uchastkasi' + (x && x !== 'i' ? x : '')],
   [/\b([Mm])eʼyoriy reyestr(da|ga|ni|i)?\b/g, (_m, m, x) => cap(m, 'M', 'm') + 'eʼyorlar roʻyxati' + (x && x !== 'i' ? x : '')],
-  [/\b([Rr])eyestr(da|ga|ni|i)?\b/g, (_m, r, x) => cap(r, 'M', 'm') + 'eʼyorlar roʻyxati' + (x && x !== 'i' ? x : '')],
+  // 06.12: daraxtlar reyestri (green.tashkent.uz) — «meʼyorlar roʻyxati» emas: «daraxt» soʻzi yonida almashtirilmaydi
+  [/(?<!daraxt[^.;:]{0,40})\b([Rr])eyestr(da|ga|ni|i)?\b(?![^.;:]{0,40}daraxt)/g, (_m, r, x) => cap(r, 'M', 'm') + 'eʼyorlar roʻyxati' + (x && x !== 'i' ? x : '')],
   [/\b([Pp])arkovkasi\b/g, (_m, p) => cap(p, 'A', 'a') + 'vtoturargohi'],
   [new RegExp('\\b([Pp])arkovka' + SFX + '\\b', 'g'), (_m, p, x) => cap(p, 'A', 'a') + 'vtoturargoh' + (x ?? '')],
   [/ \(pipetka\)/g, ''],

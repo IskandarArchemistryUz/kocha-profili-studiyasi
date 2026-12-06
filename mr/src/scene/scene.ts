@@ -33,7 +33,7 @@ import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, ty
 import { MOD_W } from '../core/apartments';
 import { seams, seamEdges, edgeCover, type Prism3 } from '../core/seams';
 import { LOW_END } from '../core/device';
-import { landscape, landscapeCached, primeLandscape, type Yard } from '../core/landscape';
+import { landscape, landscapeCached, primeLandscape, docCarriage, type Yard } from '../core/landscape';
 import { tierParts, type TierPart } from '../core/tiers';
 import { USES, useDef } from '../core/uses';
 import { gstyleById, gsScenePal, sceneBase, sceneTreeCols, type GStyle } from '../core/gstyle';
@@ -1184,6 +1184,22 @@ export class Scene3D {
   private zc(u: string): number | undefined { const c = this.gsc?.uses?.[u as keyof NonNullable<GStyle['uses']>]; return c ? parseInt(c.slice(1), 16) : ZONE_COL[u]; }
   /** shablon daraxtlari ranglari (null — asl dumaloq): «Chizma» uslubida — asl, «Gips maket»da — ochroq */
   /** 11.11 (egasi): sahnada — xira daraxt ranglari (sceneTreeCols), varaq/albom rasmida (drawingShot) — shablonning oʻz ranglari */
+  /** 06.12: mavjud daraxtlar (doc.treeInv: Toshkent reyestri yoki fayl) — lokal nuqtalar; bino izi ostidagilari chiqarib tashlanadi */
+  private exMemo: { inv: Project['treeInv']; b: Project['buildings']; o: Project['origin']; st: Project['streets']; pts: XY[]; grid: Map<string, XY[]> } | null = null;
+  private existTrees(doc: Project): XY[] { return this.exIdx(doc).pts; }
+  private exIdx(doc: Project): { pts: XY[]; grid: Map<string, XY[]> } {
+    const m = this.exMemo; if (m && m.inv === doc.treeInv && m.b === doc.buildings && m.o === doc.origin && m.st === doc.streets) return m;
+    // bino ostida va yangi koʻchaning qatnov qismida qolganlari kesiladi — sahnada koʻrsatilmaydi (Daraxtlar xaritasi varagʻi bilan bir xil)
+    const fr = frame(doc.origin), foot = doc.buildings.map(b => b.footprint.map(fr.toLocal) as XY[]), carr = docCarriage(doc);
+    const pts = (doc.treeInv ?? []).map(t => fr.toLocal(t.at) as XY).filter(p => !foot.some(f => inRings(p, [f])) && !carr.some(pg => inRings(p, pg)));
+    const grid = new Map<string, XY[]>(); for (const p of pts) { const k = `${Math.floor(p[0] / 8)},${Math.floor(p[1] / 8)}`; (grid.get(k) ?? grid.set(k, []).get(k)!).push(p); }
+    this.exMemo = { inv: doc.treeInv, b: doc.buildings, o: doc.origin, st: doc.streets, pts, grid }; return this.exMemo;
+  }
+  /** loyiha daraxti mavjud daraxtga 4 m dan yaqinmi (toj ~ 6–8 m) */
+  private existNear(doc: Project): (p: XY) => boolean {
+    const { grid, pts } = this.exIdx(doc); if (!pts.length) return () => false;
+    return p => { const gx = Math.floor(p[0] / 8), gy = Math.floor(p[1] / 8); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get(`${gx + i},${gy + j}`) ?? []) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 4) return true; return false; };
+  }
   private treeCols(): number[] | null { const T = this.inShot ? this.gsc?.trees3d : sceneTreeCols(this.gsc); return T && this.style !== 'minimal' ? (this.style === 'arctic' ? T.map(c => tint(c, 0.55)) : T) : null; }
   private treeObjs(pts: XY[], H: HeightFn, color: number): THREE.Object3D[] { const T = this.treeCols(); return T ? styledTreeMeshes(pts, H, T) : treeMeshes(pts, H, color); }
   /** 11.11: OSM kontekst daraxtlari ham shablon shakli va rangida (InstancedMesh, kam poligon); «Asl uslub»da — avvalgidek */
@@ -1251,6 +1267,7 @@ export class Scene3D {
           (fillB.get(bk) ?? fillB.set(bk, { c, order, gs: [] }).get(bk)!).gs.push(gg.index ? gg.toNonIndexed() : gg);
         });
         const yards = this.yardsOf(doc), trees: XY[] = [], siteRL = doc.site ? doc.site.rings[0].map(fr.toLocal) : null;
+        const exNear = this.existNear(doc);   // 06.12: mavjud daraxtlar (reyestr / inventarizatsiya) — loyiha daraxtlari faqat boʻsh joyga
         // maydoncha jihozlari (playkit): rang boʻyicha bitta mesh va bitta LineSegments — sahna yengil
         const kitF: Record<string, THREE.Shape[]> = {}, kitL: Record<string, number[]> = {}, fenceV: number[] = [], fenceTop: number[] = [];
         for (const y of yards) {
@@ -1301,7 +1318,7 @@ export class Scene3D {
             const v: number[] = []; for (const [i0, i1] of (zs[1] - zs[0] > zs[3] - zs[0] ? [[0, 1], [3, 2]] : [[0, 3], [1, 2]])) v.push(R[i0][0], zs[i0] + 0.9, -R[i0][1], R[i1][0], zs[i1] + 0.9, -R[i1][1]);   // toʻsiq (0,9 m)
             const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.world.add(new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ color: plainS ? 0xb9b6ae : 0xc0503a })));
           }
-          if (pb) { if (y.trees.length) this.world.add(...this.treeObjs(y.trees, Hy, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : alb ? 0xa9c993 : 0x6f9f4c)); } else trees.push(...y.trees);
+          if (pb) { if (y.trees.length) this.world.add(...this.treeObjs(y.trees, Hy, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : alb ? 0xa9c993 : 0x6f9f4c)); } else trees.push(...y.trees.filter(q => !exNear(q)));
         }
         if (fenceV.length) {
           const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fenceV, 3)); g.computeVertexNormals();
@@ -1428,9 +1445,13 @@ export class Scene3D {
       const ends = endShapes(doc), trees0 = ends.length ? sg.trees.filter(p => !ends.some(e => Math.hypot(p[0] - e.at[0], p[1] - e.at[1]) < (e.kind === 'maydon' ? 15 : e.kind === 'aylana' ? 18 : Math.hypot(e.outer[0][0] - e.at[0], e.outer[0][1] - e.at[1]) + 1))) : sg.trees;
       const trees1 = siteR ? trees0.filter(p => inRings(p, siteR)) : trees0;
       // 07.11 (c69): yongʻin yoʻlagi oʻtishidagi koʻcha daraxtlari olinadi (676-band ruhida — mashina oʻtadigan joyda daraxt yoʻq)
-      const trees = fx.polys.length ? trees1.filter(p => !fx.polys.some(r => inRings(p, [r]))) : trees1;
+      const trees2 = fx.polys.length ? trees1.filter(p => !fx.polys.some(r => inRings(p, [r]))) : trees1;
+      // 06.12 (egasi): koʻcha boʻyidagi loyiha daraxtlari — mavjud daraxt (reyestr) turgan joyga qoʻyilmaydi, faqat boʻsh joyga
+      const exN = this.existNear(doc), trees = trees2.filter(p => !exN(p));
       if (trees.length) this.world.add(...this.treeObjs(trees, this.H, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : this.album ? 0x9fbf86 : 0x6f9f4c).map(o => { o.userData.streetTrees = true; return o; }));
     }
+    // 06.12 (egasi: «daraxt reyestri Master rejada ham koʻrinsin»): mavjud daraxtlar — toʻqroq yashil; bino ostidagilari (kesiladi) koʻrsatilmaydi
+    { const ex = this.existTrees(doc); if (ex.length && st !== 'minimal') this.world.add(...this.treeObjs(ex, this.H, st === 'arctic' ? 0xdfe6dc : this.album ? 0x6f9a63 : 0x3f6b37).map(o => { o.userData.existTrees = true; return o; })); }
     tag(1);
     // uchastka ichidagi mavjud binolar: saqlanadigan — oddiy, qolgani — buziladigan (shaffof qizil)
     if (this.ctx?.inSite.length) {
