@@ -24,6 +24,7 @@ import { gradeRules } from '../core/graderules';
 import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0 } from '../core/feas';
+import { withStages, trustText } from '../core/trust';
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { sensitivity, type Sens } from '../core/sensitivity';
 import { sensXlsxRows, sensSheet, type SensSheetIn } from '../core/senssheet';
@@ -1930,6 +1931,7 @@ export class Editor {
     return h('div', { class: 'col', id: 'feasRes', 'data-complete': String(f.complete), style: 'gap:6px' },
       h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Tushum va foyda')),
         h('span', { class: `chip ${f.complete ? 'na' : 'warn'}`, id: 'feasFlag' }, tr(f.complete ? 'taxminiy' : 'toʻliq emas')),
+        (() => { const T = withStages(f.trust, stagePlan(this.store.doc).auto); return h('span', { class: `chip ${T.level === 'past' ? 'warn' : 'na'}`, id: 'feasTrust', 'data-level': T.level, title: T.items.map(x => `${x.ok ? '✓' : '○'} ${trustText(x, tr)}`).join('\n') }, `${tr(T.level === 'past' ? 'Ishonch: past' : T.level === 'yuqori' ? 'Ishonch: yuqori' : 'Ishonch: oʻrta')} · ${T.ok}/${T.items.length}`); })(),
         f.park.warn ? h('span', { class: 'chip warn', id: 'feasParkWarn', title: tr('Turargoh tushumi butun tushumning 15 % idan koʻp — natija joylar sotilishiga bogʻliq') }, `${tr('turargoh')} ${fmt((f.park.share ?? 0) * 100, 0)} %`) : ''),
       h('div', { class: 'group' },
         row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')), row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),

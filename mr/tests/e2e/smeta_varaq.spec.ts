@@ -231,3 +231,18 @@ test('B5 (06.12): sotuv narxi tuman boʻyicha — Yangihayot 11,0–13,2 mln (M)
   await setD('1703');
   await expect(page.locator('#feasSalePlace')).toContainText('topilmadi'); await expect(page.locator('#feasFlag')).toContainText('toʻliq emas');
 });
+
+test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer kiritilsa band oʻzgaradi, Moliya varagʻida `#Moliya_ishonch`', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  const chip = page.locator('#feasTrust');
+  await expect(chip).toHaveAttribute('data-level', 'oʻrta'); await expect(chip).toHaveAttribute('title', /○ Yer toʻlovi kiritilmagan/);
+  await page.locator('#feasIn summary').click();
+  await page.fill('#feas-land', '5000000000'); await page.locator('#feas-land').dispatchEvent('change');
+  await expect(chip).toHaveAttribute('title', /✓ Yer toʻlovi kiritilgan/);
+  await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
+  await openSheet(page, /Moliyaviy natija/);
+  await expect(page.locator('#gxView svg #Moliya_ishonch')).toContainText('Ishonch', { timeout: 20000 });
+});

@@ -12,6 +12,7 @@
  * NPV / IRR — yoʻq (egasi, 04.12). Narxi yoʻq tushum turi «—», natija «toʻliq emas». Raqam oʻylab topilmaydi.
  */
 import { CLASS0, type Estimate, type PTag, type Tri } from './cost';
+import { trust, type Trust } from './trust';
 
 /** Turargoh joyi sotuv narxi, $ (smeta-holat 4.4: urbo.uz, domtut.uz, 2025 — P) */
 export const PARK_USD = { lo: 8_000, hi: 20_000, src: 'Yer osti avtoturargoh joyi sotuvi: 8 000–20 000 $ (urbo.uz, domtut.uz eʼlonlari, 2025)', ref: 'urbo.uz · domtut.uz', at: '2025', t: 'P' as PTag };
@@ -62,6 +63,8 @@ export interface Feas {
   maxLand: Tri | null; target: number | null;
   /** narxsiz tushum turlari + kiritilmagan sotuv foizi; 0 — toʻliq (smetaning oʻzi toʻliqligi alohida) */
   unpriced: number; complete: boolean;
+  /** 06.12 (B8): ishonch qatori — qaysi tayanch manbali, qaysi namuna (navbatlarsiz; oqim bilan — `withStages`) */
+  trust: Trust;
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -104,5 +107,6 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const target = ok(f.target) && f.target < 100 ? f.target : null;
   const maxLand = target == null ? null : tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
   const unpriced = rev.filter(r => !r.sum).length;
-  return { rev, T, salePlace: e.salePlace ?? null, park, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
+  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, park, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
+  return { ...out, trust: trust(e, out as Feas) };
 }

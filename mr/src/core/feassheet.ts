@@ -10,6 +10,7 @@ import type { Feas } from './feas';
 import type { Flow } from './cashflow';
 import type { Tri } from './cost';
 import { sp, mln } from './costsheet';
+import { withStages, trustText, type Trust } from './trust';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const tf2 = (s: string, v: Record<string, unknown>) => s.replace(/\$\{(\w+)\}/g, (_m, e: string) => String(v[e]));
@@ -27,6 +28,9 @@ const big = (v: number, tr: (s: string) => string): string => { const a = Math.a
 const pc = (v: number | null) => (v == null ? '—' : `${sp(v * 100, 1)} %`);
 
 export type FeasSheetIn = (Feas & { flow?: Flow }) | { err: string } | null;
+/** 06.12 (B8): ishonch — oqim boʻlsa navbatlar bandi bilan */
+export const feasTrust = (f: Feas & { flow?: Flow }): Trust => (f.flow ? withStages(f.trust, f.flow.auto) : f.trust);
+const LEVEL: Record<Trust['level'], string> = { past: 'Ishonch: past', 'oʻrta': 'Ishonch: oʻrta', yuqori: 'Ishonch: yuqori' };
 
 /** Sharshara qadamlari (oʻrta qiymat): + tushum, − xarajatlar, = oraliq natijalar */
 export interface FallStep { k: string; n: string; v: number; kind: 'add' | 'sub' | 'sum' }
@@ -55,12 +59,13 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     const T = (x: number, y: number, s: string, fs: number, o2: { a?: 'start' | 'middle' | 'end'; b?: boolean; c?: string; m?: boolean; id?: string } = {}) =>
       `<text${o2.id ? ` id="${o2.id}"` : ''} x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${o2.a && o2.a !== 'start' ? ` text-anchor="${o2.a}"` : ''}${o2.b ? ' font-weight="700"' : ''}${o2.m ? ` ${MONO}` : ''} fill="${o2.c ?? INK}">${esc(s)}</text>`;
     const hr = (x1: number, x2: number, y: number, c = RULE, w = 0.2) => `<line x1="${n2(x1)}" y1="${n2(y)}" x2="${n2(x2)}" y2="${n2(y)}" stroke="${c}" stroke-width="${w}"/>`;
-    const res = f.F ?? f.F0;
+    const res = f.F ?? f.F0, TR = feasTrust(f);
     // A) sarlavha — xabar
     o.push('<g id="Moliya_sarlavha">',
       T(vx, vy + 5.2, `${tr(f.F ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${big(res.mid, tr)} · ${pc(f.mRev)} ${tr('tushumdan')}`, 5, { b: true }),
       T(vx, vy + 10, `${tr('Tushum')} ${big(f.T.mid, tr)} − ${tr('Xarajat')} ${big(f.X.mid, tr)}${f.land ? ` − ${tr('Yer toʻlovi')} ${big(f.land, tr)}` : ''} · ${tr('oraliq')} ${rng(res)}`, 2.7, { c: MUT }),
       T(vx + vw, vy + 5.2, tr(f.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: f.complete ? MUT : '#9a5b12' }),
+      T(vx + vw, vy + 10, `${tr(LEVEL[TR.level])} · ${TR.ok}/${TR.items.length} ${tr('tayanch manbali')}`, 2.3, { a: 'end', c: TR.level === 'past' ? '#9a5b12' : MUT, id: 'Moliya_ishonch' }),
       hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
     // B) koʻrsatkichlar — qutisiz, ustunlar ingichka chiziq bilan ajratilgan
     const ky = vy + 15, kh = 15, kw = vw / 5;
@@ -163,6 +168,8 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     line(tr('Oraliq ehtiyotkor: past foyda — past tushum va yuqori xarajat.'));
     yy += 2; head(tr('Manba'));
     line(tr('M — manbali narx')); line(tr('P — eʼlon yoki taxmin')); line(tr('F — oʻz narxingiz'));
+    yy += 2; head(tr(LEVEL[feasTrust(f).level]));
+    for (const x of feasTrust(f).items) line(`${x.ok ? '✓' : '○'} ${trustText(x, tr)}`, 2.2, x.ok ? INK : '#9a5b12');
     yy += 2;
     if (!f.complete) line(tr('Toʻliq emas: narxi yoki foizi kiritilmagan qator bor — summaga kirmagan.'), 2.3, '#9a5b12');
     line(tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.'), 2.2, MUT);
@@ -196,6 +203,10 @@ export function feasXlsxRows(f: Feas, rate: number, tr: (s: string) => string = 
     rows.push([`${tr('Qurilish navbatlari')}${fl.auto ? ` (${tr('taklif')})` : ''}`, tr('navbat'), `${tr('Umumiy maydon (GFA), m²')}, %`, tr('Boshlanish yili')]);
     for (const g of fl.stages) rows.push(['', g.st, Math.round(g.share * 1000) / 10, g.start + 1]);
   }
+  // 06.12 (B8): ishonch qatori
+  const TR = feasTrust(f as Feas & { flow?: Flow });
+  rows.push([]); bold.push(rows.length); rows.push([tr(LEVEL[TR.level]), `${TR.ok}/${TR.items.length} ${tr('tayanch manbali')}`]);
+  for (const x of TR.items) rows.push([`${x.ok ? '✓' : '○'} ${trustText(x, tr)}`]);
   if (!f.complete) rows.push([tr('Toʻliq emas: narxi yoki foizi kiritilmagan qator bor — summaga kirmagan.')]);
   rows.push([tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.')]);
   return { rows, bold };
