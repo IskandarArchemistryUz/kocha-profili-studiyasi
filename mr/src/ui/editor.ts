@@ -114,7 +114,7 @@ import { analyze, boundaryPts, buildNet, svcDef, SERVICES, LOW_DENSITY_R, WALKAB
 import type { PoiBundle } from '../context/poi';
 import { CITY_CATS, catName, cityCategory, cityOf, stopRadius, stopZone, ZONE_NAME, type CityCat, type StopZone } from '../core/transit';
 import { centroid, area, signedArea } from '../core/geo';
-import { builtInMtm, derive } from '../core/derive';
+import { builtInMtm, deriveMemo } from '../core/derive';
 import { blockShape, checkBlock, isPodium, jointOpt } from '../core/seysmik';
 import { toDxf } from '../core/dxf';
 import { toIfc } from '../core/ifc';
@@ -1743,20 +1743,20 @@ export class Editor {
     const doc = this.store.doc;
     if (this.normSet() !== 'UZ') return { err: 'Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.' };
     if (fresh) this.freshGrade();   // 05.12: varaq, albom va Excel smetasi — joriy vertikal reja bilan (panel — oxirgi hisob, «eskirgan» belgisi bilan)
-    const e = projectEstimate(doc, derive(doc), doc.settings.cost ?? {}, this.costIn());
+    const e = projectEstimate(doc, deriveMemo(doc), doc.settings.cost ?? {}, this.costIn());
     return e.lines.length ? e : { err: 'Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.' };
   }
   /** 04.12 (4b): tushum va foyda — smeta (investor ulushi) ustiga; panel, «Moliyaviy natija» varagʻi va Excel uchun bitta hisob */
   private feasIn(): FeasSheetIn {
     const e = this.costSheetIn(); if (!e || 'err' in e) return e;
-    const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, derive(doc)), fs);
+    const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), fs);
     return { ...f, flow: cashflow(e, f, stageGfa(doc), fs.flow ?? {}) };
   }
   /** 04.12 (egasi: «tahlillardan ham olgin SWOT uchun»): SWOT faktlari — hisoblar (derive, meʼyorlar, smeta, tushum, oqim, sezgirlik)
    *  va tahlillar (xizmat radiusi, cheklov zonalari, koʻchirish, vertikal reja, yuza qizishi, suv toʻplanish xavfi). Hisoblanmagan tahlil kiritilmaydi */
   private swotFacts(): SwotFacts | null {
     const doc = this.store.doc, e = this.costSheetIn(); if (!e || 'err' in e) return null;
-    const D = this.last?.d ?? derive(doc), F: SwotFacts = { siteHa: D.siteHa, seismic: doc.settings.seismic };
+    const D = this.last?.d ?? deriveMemo(doc), F: SwotFacts = { siteHa: D.siteHa, seismic: doc.settings.seismic };
     // 04.12 (sinov 44-band): OSM yuklanmagan xizmat — «0 %» emas, maʼlumot yoʻq: SWOT ga kirmaydi (panelda «yuklanmadi» bilan bir xil shart)
     const S = this.svc, miss: string[] = [];
     if (S.res && S.buildings === doc.buildings) F.svc = S.res.filter(r => S.poi || r.sources > 0).map(r => ({ name: svcDef(r.kind).name, share: r.share }));
@@ -1812,7 +1812,7 @@ export class Editor {
   /** 04.12 (4d): sezgirlik — xuddi shu smeta va tushumdan */
   private sensIn(): SensSheetIn {
     const e = this.costSheetIn(); if (!e || 'err' in e) return e;
-    const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, derive(doc)), fs);
+    const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), fs);
     return sensitivity(e, f, stageGfa(doc), fs.flow ?? {});
   }
   /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
@@ -1830,7 +1830,7 @@ export class Editor {
     body.append(h('div', { class: 'glabel', style: 'margin-top:14px' }, h('span', {}, tr('Narx — yiriklashtirilgan smeta'))));
     if (this.normSet() !== 'UZ') { body.append(h('p', { class: 't-small', id: 'costNoUz' }, tr('Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.'))); return; }
     const cs: CostSet = doc.settings.cost ?? {}, today = new Date().toISOString().slice(0, 10);
-    const e = projectEstimate(doc, derive(doc), cs, this.costIn());
+    const e = projectEstimate(doc, deriveMemo(doc), cs, this.costIn());
     if (!e.lines.length) { body.append(h('p', { class: 't-small', id: 'costEmpty' }, tr('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.'))); return; }
     // 05.12 (qayta sinov N8): yer ishlari smetaga jim tushib qolmasin — yoʻq yoki eskirgan boʻlsa aytiladi
     { const G = this.grd, t = !G.res ? (this.gradeTerrain() ? 'Yer ishlari hali hisoblanmagan — yuqorida «Hisoblash».' : 'Yer ishlari smetada yoʻq: relyef yuklanmagan (1-qadam).')
@@ -1884,7 +1884,7 @@ export class Editor {
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
-      ...(() => { const f = feasibility(e, feasQuantities(doc, derive(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]; })(),
+      ...(() => { const f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]; })(),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · ')),
@@ -3130,14 +3130,14 @@ export class Editor {
 
   /** 31.10 (egasi): meʼyorga moslash — «Tuzat» tugmalari */
   /** 06.11 (c58): qoidani berilgan hujjatda baholash (fix simulyatsiyasi uchun) */
-  private evalRule(id: string, doc: Project, d?: ReturnType<typeof derive>): Result | null {
+  private evalRule(id: string, doc: Project, d?: ReturnType<typeof deriveMemo>): Result | null {
     const r = RULES.find(x => x.id === id); if (!r) return null;
-    return { id: r.id, title: r.title, source: r.source, ...r.evaluate(d ?? derive(doc), doc) } as Result;
+    return { id: r.id, title: r.title, source: r.source, ...r.evaluate(d ?? deriveMemo(doc), doc) } as Result;
   }
   /** 06.11 (c58): qoida «mos» boʻlguncha buzuvchilar ichidan eng baland binoning turar qavatini bittadan kamaytirish (≥ 3 qavat, stilobat emas) */
   private shrinkFloors(rid: string, ids?: (d: Project) => string[]): { ch: { id: string; floors: number }[]; drop: number; left: boolean } {
     const doc0 = this.store.doc, f0 = new Map(doc0.buildings.map(b => [b.id, b.floors])); let bs = doc0.buildings, left = true;
-    const d0 = derive(doc0);   // hovli-79-3, seismic-height, spacing-79 Derived dan foydalanmaydi — har qadamda qayta hisoblanmaydi
+    const d0 = deriveMemo(doc0);   // hovli-79-3, seismic-height, spacing-79 Derived dan foydalanmaydi — har qadamda qayta hisoblanmaydi
     for (let it = 0; it < 300; it++) {
       const cur = { ...doc0, buildings: bs };
       let want: Set<string>;
@@ -3161,7 +3161,7 @@ export class Editor {
       toast(bad.length ? tf('${n} ta binoga antiseysmik chok qoʻyildi', { n: bad.length }) : tr('Chok bilan tuzatiladigan bino topilmadi — uzunlikni kamaytirib qayta generatsiya qiling'));
     } else if (id === 'floors-down') {
       // zichlik (84-band) va uy-joy fondi (82-band) — qaysi biri qattiqroq; turar qavatlar mutanosib kamayadi
-      const d = derive(doc), f = Math.min(d.density > 400 ? 400 / d.density : 1, d.housingDensity > 7500 ? 7500 / d.housingDensity : 1) * 0.99;
+      const d = deriveMemo(doc), f = Math.min(d.density > 400 ? 400 / d.density : 1, d.housingDensity > 7500 ? 7500 / d.housingDensity : 1) * 0.99;
       if (f >= 1) return;
       const ch = doc.buildings.filter(b => useDef(b.use).res > 0 && b.floors - b.nonRes > 1).map(b => { const rf = b.floors - b.nonRes, nr = Math.max(1, Math.floor(rf * f)); return { b, floors: b.nonRes + nr }; }).filter(x => x.floors < x.b.floors);
       this.run(() => { for (const x of ch) this.store.dispatch({ type: 'updateBuilding', id: x.b.id, patch: { floors: x.floors } }); });
@@ -3247,17 +3247,17 @@ export class Editor {
       this.run(() => { for (const b of ch) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { footprint: b.footprint } }); });
       toast(tf('${n} ta bino qizil chiziqdan surildi', { n: ch.length }) + ' · ' + tr('Qoʻshni binolar bilan masofani tekshiring.'));
     } else if (id === 'mtm') {
-      const d = derive(doc), need = Math.ceil(d.population * 0.07) - d.mtmCap; if (need <= 0) return;
+      const d = deriveMemo(doc), need = Math.ceil(d.population * 0.07) - d.mtmCap; if (need <= 0) return;
       const cand = doc.buildings.filter(b => !b.mtm && useDef(b.use).res > 0 && b.floors >= 3 && !['uy', 'taunhaus', 'villa', 'stilobat'].includes(b.gen?.kind ?? '')).map(b => ({ b, n: builtInMtm(area(b.footprint.map(fr.toLocal))) })).filter(x => x.n >= 15).sort((p, q) => q.n - p.n);
       let got = 0; const pick: typeof cand = []; for (const x of cand) { if (got >= need) break; pick.push(x); got += x.n; }
       this.run(() => { for (const { b } of pick) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { mtm: true, nonRes: Math.max(1, b.nonRes) } }); });
       toast(tf('${n} ta binoning 1-qavatiga MTM — ≈ ${m} oʻrin', { n: pick.length, m: got }) + (got < need ? ' · ' + tf('yana ${k} oʻrin yetishmaydi — MTM parseli kerak', { k: need - got }) : ''));
     } else {
       void useHeavy('gen').then(ok => {
-        if (!ok) return; const plan = this.plan(); let n = 0; const d0 = derive(this.store.doc);
+        if (!ok) return; const plan = this.plan(); let n = 0; const d0 = deriveMemo(this.store.doc);
         this.store.batch(() => { for (let i = 0; i < plan.blocks.length; i++) { const b = plan.blocks[i]; if (useDef(b.use).res <= 0 || isSocial(b.use) || !this.savedGen(i)) continue; try { if (this.generateBlock(i, true, { parking: 'yer_osti', parkNorm: true })) n++; } catch (e) { console.error(e); } } });
         // 04.12 (sinov 27-band): kvartallar qayta quriladi — hovlidagi yer usti turargoh boʻshagani uchun GFA va zichlik oʻzgarishi mumkin; foydalanuvchiga aytiladi
-        const d1 = derive(this.store.doc), dg = Math.round(d1.gfa - d0.gfa);
+        const d1 = deriveMemo(this.store.doc), dg = Math.round(d1.gfa - d0.gfa);
         toast(n ? tf('${n} ta kvartalga yer osti avtoturargoh qoʻshildi (sathlar — meʼyor boʻyicha)', { n }) + (Math.abs(dg) > 0.02 * Math.max(1, d0.gfa) ? ' · ' + tf('kvartallar qayta qurildi: GFA ${a} → ${b} m² — zichlikni meʼyorlarda tekshiring', { a: Math.round(d0.gfa).toLocaleString('ru-RU'), b: Math.round(d1.gfa).toLocaleString('ru-RU') }) : '') : tr('Generatsiya qilingan turar joy kvartali yoʻq'));
       });
     }
