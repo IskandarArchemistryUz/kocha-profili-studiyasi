@@ -29,7 +29,7 @@ export type FeasSheetIn = (Feas & { flow?: Flow }) | { err: string } | null;
 export interface FallStep { k: string; n: string; v: number; kind: 'add' | 'sub' | 'sum' }
 export function feasFall(f: Feas): FallStep[] {
   const s: FallStep[] = [{ k: 'T', n: 'Tushum', v: f.T.mid, kind: 'add' }, { k: 'cost', n: 'Smeta (investor ulushi)', v: f.cost.mid, kind: 'sub' }];
-  if (f.sales) s.push({ k: 'sales', n: 'Sotuv va reklama', v: f.sales.mid, kind: 'sub' });
+  if (f.sales) s.push({ k: 'sales', n: f.salesSample ? 'Sotuv va reklama (namuna)' : 'Sotuv va reklama', v: f.sales.mid, kind: 'sub' });   // 06.12 (B1): namuna foiz (P)
   s.push({ k: 'F0', n: 'Yersiz foyda', v: f.F0.mid, kind: 'sum' });
   if (f.F) s.push({ k: 'land', n: 'Yer toʻlovi', v: f.land ?? 0, kind: 'sub' }, { k: 'F', n: 'Foyda (yerdan keyin)', v: f.F.mid, kind: 'sum' });
   if (f.net) { const b = (f.F ?? f.F0).mid; if (b > 0) s.push({ k: 'tax', n: 'Foyda soligʻi', v: b - f.net.mid, kind: 'sub' }); s.push({ k: 'net', n: 'Sof foyda', v: f.net.mid, kind: 'sum' }); }
@@ -170,7 +170,7 @@ export function feasXlsxRows(f: Feas, rate: number, tr: (s: string) => string = 
   const bold = [0];
   for (const r of f.rev) rows.push([tr(r.n), tr(r.u), Math.round(r.q), r.p ? r1(r.p.lo) : '—', r.p ? r1(r.p.hi) : '—', r.sum ? r1(r.sum.lo) : '—', r.sum ? r1(r.sum.mid) : '—', r.sum ? r1(r.sum.hi) : '—', r.sum ? usd(r.sum.mid) : '—', r.t, r.src]);
   const tri = (n: string, t: Tri | null, b = false) => { if (b) bold.push(rows.length); rows.push([tr(n), tr('soʻm'), '', '', '', t ? r1(t.lo) : '—', t ? r1(t.mid) : '—', t ? r1(t.hi) : '—', t ? usd(t.mid) : '—']); };
-  tri('Tushum', f.T, true); tri('Smeta (investor ulushi)', f.cost); tri('Sotuv va reklama', f.sales); tri('Xarajat', f.X, true);
+  tri('Tushum', f.T, true); tri('Smeta (investor ulushi)', f.cost); tri(f.salesSample ? 'Sotuv va reklama (namuna)' : 'Sotuv va reklama', f.sales); tri('Xarajat', f.X, true);
   tri('Yersiz foyda', f.F0, true);
   rows.push([tr('Yer toʻlovi'), tr('soʻm'), '', '', '', '', f.land ?? '—']);
   tri('Foyda (yerdan keyin)', f.F, true); tri('Sof foyda', f.net);

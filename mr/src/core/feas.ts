@@ -16,6 +16,8 @@ import { CLASS0, type Estimate, type PTag, type Tri } from './cost';
 export const PARK_USD = { lo: 8_000, hi: 20_000, src: 'Yer osti avtoturargoh joyi sotuvi: 8 000–20 000 $ (urbo.uz, domtut.uz eʼlonlari, 2025)', ref: 'urbo.uz · domtut.uz', at: '2025', t: 'P' as PTag };
 /** Foyda soligʻi, % (2026-yil stavkasi) */
 export const PROFIT_TAX = 15;
+/** 06.12 (B1): sotuv va reklama — namuna foiz (P), tushumdan; foydalanuvchi kiritmasa shu (0 kiritsa — yoʻq). Manba: tijorat taklifi (Rossiya, 2024) — tushumning 4,1 % i; UK amaliyoti 2,5–3,5 % (`claude/tia-ekonomika-benchmark-04-12.md`, 2-boʻlim) */
+export const SALES_PCT0 = { v: 4, src: 'Namuna (P): tijorat taklifi (Rossiya, 2024) — sotuv va reklama tushumning 4,1 % i; UK viability amaliyoti 2,5–3,5 %. Toshkent uchun manba yoʻq — kompaniya oʻz foizini kiritadi' };
 
 /** Loyihada: `settings.cost.feas` */
 export interface FeasSet {
@@ -23,7 +25,7 @@ export interface FeasSet {
   saleRes?: number; saleCom?: number; salePark?: number;
   /** yer toʻlovi, soʻm (butun uchastka) */
   land?: number;
-  /** sotuv va reklama, tushumdan % (sukut — boʻsh) */
+  /** sotuv va reklama, tushumdan % (sukut — namuna `SALES_PCT0`, P; 0 — yoʻq) */
   salesPct?: number;
   /** foyda soligʻi, % (sukut 15) */
   tax?: number;
@@ -36,8 +38,8 @@ export interface FeasQty { res: number; com: number; park: number }
 export interface RevLine { k: 'res' | 'com' | 'park'; n: string; u: string; q: number; p: Tri | null; sum: Tri | null; t: PTag | 'F'; src: string }
 export interface Feas {
   rev: RevLine[]; T: Tri;
-  /** smeta (investor ulushi), sotuv xarajati (null — foiz kiritilmagan), jami xarajat */
-  cost: Tri; sales: Tri | null; X: Tri;
+  /** smeta (investor ulushi), sotuv xarajati (null — 0 % kiritilgan), jami xarajat; salesSample — namuna foiz (P), foydalanuvchi kiritmagan */
+  cost: Tri; sales: Tri | null; salesPct: number; salesSample: boolean; X: Tri;
   F0: Tri; land: number | null; F: Tri | null; net: Tri | null; tax: number;
   /** marja (oʻrta qiymatlar boʻyicha), ulush 0..1; yer kiritilmasa — yersiz foydadan */
   mRev: number | null; mCost: number | null;
@@ -64,7 +66,7 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   line('com', 'Tijorat va xizmat koʻrsatish maydonlari', 'm²', q.com, f.saleCom, null);
   line('park', 'Turargoh joylari', 'joy', q.park, f.salePark, { p: tri(PARK_USD.lo * e.rate, (PARK_USD.lo + PARK_USD.hi) / 2 * e.rate, PARK_USD.hi * e.rate), t: PARK_USD.t, src: PARK_USD.src });
   const T = rev.reduce((t, r) => (r.sum ? tri(t.lo + r.sum.lo, t.mid + r.sum.mid, t.hi + r.sum.hi) : t), tri(0, 0, 0));
-  const sp = ok(f.salesPct) && f.salesPct <= 100 ? f.salesPct / 100 : null;
+  const salesSample = !(ok(f.salesPct) && f.salesPct <= 100), spv = salesSample ? SALES_PCT0.v : f.salesPct!, sp: number | null = spv > 0 ? spv / 100 : null;
   const sales = sp == null ? null : tri(T.lo * sp, T.mid * sp, T.hi * sp);
   const cost = e.investor, X = sales ? tri(cost.lo + sales.lo, cost.mid + sales.mid, cost.hi + sales.hi) : cost;
   // ehtiyotkor oraliq: past foyda — past tushum va yuqori xarajat
@@ -77,10 +79,10 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const mRev = T.mid > 0 ? base.mid / T.mid : null, mCost = cMid > 0 ? base.mid / cMid : null;
   const resL = rev.find(r => r.k === 'res'), other = rev.filter(r => r.k !== 'res' && r.sum).reduce((t, r) => tri(t.lo + r.sum!.lo, t.mid + r.sum!.mid, t.hi + r.sum!.hi), tri(0, 0, 0));
   // zararsizlik: sotuv foizi turar joy narxiga bogʻliq — (X₀ + Y − boshqa·(1 − s)) ÷ (maydon · (1 − s))
-  const s0 = sp ?? 0, L = land ?? 0;
+  const s0 = sp ?? 0, L = land ?? 0;   // 06.12: sotuv foizi — namuna yoki kiritilgan; 0 — yoʻq
   const breakEven = resL && s0 < 1 ? tri((cost.lo + L - other.hi * (1 - s0)) / (resL.q * (1 - s0)), (cost.mid + L - other.mid * (1 - s0)) / (resL.q * (1 - s0)), (cost.hi + L - other.lo * (1 - s0)) / (resL.q * (1 - s0))) : null;
   const target = ok(f.target) && f.target < 100 ? f.target : null;
   const maxLand = target == null ? null : tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
-  const unpriced = rev.filter(r => !r.sum).length + (sp == null ? 1 : 0);
-  return { rev, T, cost, sales, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
+  const unpriced = rev.filter(r => !r.sum).length;
+  return { rev, T, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
 }

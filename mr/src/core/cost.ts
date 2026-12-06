@@ -105,13 +105,19 @@ export const MAT0: MatPrice[] = [
   { k: 'asfalt', n: 'Asfalt-beton qorishmasi', u: 't', lo: 570_000, hi: 660_000, src: 'asfalt-master.uz (B turi, II marka — 570 ming soʻmdan), asfalt.uz (660 ming soʻm)', at: '2026', t: 'P' },
 ];
 
-/** Ustamalar — hisob asosidan foiz. pct = null — foiz manbasi topilmadi («—»); on = false — sukutda qoʻshilmaydi */
-export interface PctItem { k: string; n: string; pct: number | null; on: boolean; src: string }
+/**
+ * Ustamalar — hisob asosidan foiz. pct = null — foiz manbasi topilmadi («—»); on = false — sukutda qoʻshilmaydi.
+ * 06.12 (B1, egasi: «yumshoq xarajatlar sukutda namuna oraligʻi bilan, P belgisi; kompaniya oʻz foizini kiritadi»): loyiha, nazorat va boshqaruv —
+ * **namuna foizlar** (`sample`), manbasi — 04.12 da egasi bergan tijorat taklifi (Rossiya, 2024; `claude/feasibility-ekonomika-swot-tahlil-04-12.md`, 1.2–1.3)
+ * va UK viability amaliyoti (`claude/tia-ekonomika-benchmark-04-12.md`, 2-boʻlim). Toshkent uchun bevosita manba yoʻq — shuning uchun P, varaqda «namuna»;
+ * foydalanuvchi foiz kiritsa namuna belgisi ketadi («Kompaniya sozlamasi» barcha loyihalarga). Sukutda boʻsh qoldirish foydani oshirib koʻrsatardi (04.12 sinovi 39-band).
+ */
+export interface PctItem { k: string; n: string; pct: number | null; on: boolean; src: string; /** namuna foiz (P) — Toshkent manbasi yoʻq, taqqoslash hujjatlaridan */ sample?: boolean }
 export const PCT0: PctItem[] = [
-  { k: 'loyiha', n: 'Loyiha-qidiruv ishlari', pct: null, on: true, src: 'Vazirlar Mahkamasining 21.10.2026 y. 584-son qarori (24.01.2027 dan): qurilish qiymati va murakkablik toifasidan; foizlar jadvali topilmadi' },
-  { k: 'ekspertiza', n: 'Ekspertiza', pct: null, on: true, src: 'Foiz topilmadi' },
-  { k: 'nazorat', n: 'Texnik va mualliflik nazorati', pct: null, on: true, src: 'Mualliflik nazorati — loyiha ishlari qiymatining 10 % (584-son qaror); texnik nazorat foizi topilmadi' },
-  { k: 'boshqaruv', n: 'Ishlab chiquvchining boshqaruv xarajatlari', pct: null, on: true, src: 'Kompaniya sozlamasi: Toshkent uchun manba topilmadi (quruvchi smetalarida yoʻq) — foizni kompaniya kiritadi' },
+  { k: 'loyiha', n: 'Loyiha-qidiruv ishlari', pct: 4.5, on: true, sample: true, src: 'Namuna (P): tijorat taklifi (Rossiya, 2024) — loyiha ishlari (PPT, AGO, loyihalash) qurilishning 4,5 % i; UK viability amaliyoti 8–10 %. Oʻzbekiston: VM 21.10.2026 y. 584-son qarori (24.01.2027 dan) — qurilish qiymati va murakkablik toifasidan, jadval topilmadi. Kompaniya oʻz foizini kiritadi' },
+  { k: 'ekspertiza', n: 'Ekspertiza', pct: null, on: false, src: 'Sukutda loyiha ishlari ichida (namuna taklifda alohida satr emas); foiz topilmadi — kompaniya alohida kiritsa yoqiladi' },
+  { k: 'nazorat', n: 'Texnik va mualliflik nazorati', pct: 0.5, on: true, sample: true, src: 'Namuna (P): mualliflik nazorati — loyiha ishlari qiymatining 10 % (584-son qaror, byudjet obyektlari) ≈ qurilishning 0,5 % i; texnik nazorat foizi topilmadi — kompaniya kiritadi' },
+  { k: 'boshqaruv', n: 'Ishlab chiquvchining boshqaruv xarajatlari', pct: 4, on: true, sample: true, src: 'Namuna (P): tijorat taklifi (Rossiya, 2024) — loyihani boshqarish jami xarajatning 4,1 % i. Toshkent uchun manba topilmadi (quruvchi smetalarida yoʻq) — kompaniya oʻz foizini kiritadi' },
   { k: 'kutilmagan', n: 'Kutilmagan xarajatlar', pct: 7, on: false, src: 'Archemistry Lab narx bazasi: 7 %. Bino narxlarida allaqachon bor — sukutda qoʻshilmaydi' },
   { k: 'qqs', n: 'QQS', pct: 12, on: false, src: 'QQS stavkasi 12 % (2026-yil soliq siyosati). Lab bazasidagi narxlarda QQS bor; eʼlon narxlarida koʻrsatilmagan — sukutda qoʻshilmaydi' },
 ];
@@ -216,7 +222,7 @@ export function stageGfa(doc: Project): { st: number; gfa: number }[] {
 export interface Tri { lo: number; mid: number; hi: number }
 export interface CostLine { k: string; sec: SecId; n: string; u: string; q: number; /** birlik narxi, soʻm (null — narx yoʻq) */ p: Tri | null; /** oʻrta qiymat hisoblangan (manbada yoʻq) */ midCalc: boolean; sum: Tri | null; src: string; ref: string; at: string; t: PTag; /** narx foydalanuvchi tomonidan kiritilgan */ user: boolean; /** kim toʻlaydi (ijtimoiy obyektlar) */ payer: 'investor' | 'byudjet' }
 export interface CostSec { id: SecId; name: string; sum: Tri; n: number; un: number }
-export interface PctLine { k: string; n: string; pct: number | null; on: boolean; sum: Tri | null; src: string }
+export interface PctLine { k: string; n: string; pct: number | null; on: boolean; sum: Tri | null; src: string; /** namuna foiz (P) — foydalanuvchi oʻzgartirmagan */ sample: boolean }
 export interface Estimate {
   lines: CostLine[]; secs: CostSec[]; pct: PctLine[];
   /** narxli bandlar yigʻindisi (ustamalarsiz) va jami (ustamalar bilan), soʻm */
@@ -262,11 +268,11 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
   const secs: CostSec[] = SEC_ORDER.map(id => { const ls = lines.filter(l => l.sec === id); return { id, name: SEC_NAME[id], sum: ls.reduce((t, l) => (l.sum ? plus(t, l.sum) : t), ZERO), n: ls.length, un: ls.filter(l => !l.sum).length }; }).filter(x => x.n);
   const base = secs.reduce((t, x) => plus(t, x.sum), ZERO);
   // ustamalar: har biri asosdan; QQS — asos va boshqa ustamalar yigʻindisidan
-  const P = PCT0.map(p => ({ ...p, ...(set.pct?.[p.k] ?? {}) }));
+  const P = PCT0.map(p => { const o = set.pct?.[p.k] ?? {}; return { ...p, ...o, sample: !!p.sample && (o.pct == null) }; });
   let extra = ZERO;
-  const pct: PctLine[] = P.filter(p => p.k !== 'qqs').map(p => { const ok = p.on && typeof p.pct === 'number' && p.pct >= 0, sum = ok ? mul(base, p.pct! / 100) : null; if (sum) extra = plus(extra, sum); return { k: p.k, n: p.n, pct: p.pct ?? null, on: p.on, sum, src: p.src }; });
+  const pct: PctLine[] = P.filter(p => p.k !== 'qqs').map(p => { const ok = p.on && typeof p.pct === 'number' && p.pct >= 0, sum = ok ? mul(base, p.pct! / 100) : null; if (sum) extra = plus(extra, sum); return { k: p.k, n: p.n, pct: p.pct ?? null, on: p.on, sum, src: p.src, sample: p.sample && ok }; });
   const vat = P.find(p => p.k === 'qqs');
-  if (vat) { const ok = vat.on && typeof vat.pct === 'number' && vat.pct >= 0, sum = ok ? mul(plus(base, extra), vat.pct! / 100) : null; if (sum) extra = plus(extra, sum); pct.push({ k: vat.k, n: vat.n, pct: vat.pct ?? null, on: vat.on, sum, src: vat.src }); }
+  if (vat) { const ok = vat.on && typeof vat.pct === 'number' && vat.pct >= 0, sum = ok ? mul(plus(base, extra), vat.pct! / 100) : null; if (sum) extra = plus(extra, sum); pct.push({ k: vat.k, n: vat.n, pct: vat.pct ?? null, on: vat.on, sum, src: vat.src, sample: false }); }
   const total = plus(base, extra), unpriced = lines.filter(l => !l.sum).length + pct.filter(p => p.on && p.sum == null).length;
   const budget = lines.filter(l => l.payer === 'byudjet' && l.sum).reduce((t, l) => plus(t, l.sum!), ZERO), investor = tri(total.lo - budget.lo, total.mid - budget.mid, total.hi - budget.hi);
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort', sl = CLASS0[cls].sale;

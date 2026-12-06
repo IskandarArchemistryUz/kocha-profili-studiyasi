@@ -101,10 +101,12 @@ test('4a: yumshoq xarajat foizlari — kompaniya sozlamasi sifatida saqlanadi va
     await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page); await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible(); };
   await start();
   await page.locator('#costBook summary').click();
-  await expect(page.locator('#costPct-boshqaruv')).toHaveValue('');
+  // 06.12 (B1): sukutda namuna foiz (P) — maydonda 4, yonida «namuna» belgisi; kompaniya kiritsa belgi ketadi
+  await expect(page.locator('#costPct-boshqaruv')).toHaveValue('4'); await expect(page.locator('[data-sample=boshqaruv]')).toBeVisible();
   await expect(page.locator('#costCoSave')).toBeDisabled();
   await page.fill('#costPct-boshqaruv', '3'); await page.locator('#costPct-boshqaruv').dispatchEvent('change');
   await page.fill('#costPct-loyiha', '4.5'); await page.locator('#costPct-loyiha').dispatchEvent('change');
+  await expect(page.locator('[data-sample=boshqaruv]')).toHaveCount(0);
   await page.click('#costCoSave');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('archemistry.costCompanyPct') ?? '{}'))).toEqual({ boshqaruv: { pct: 3 }, loyiha: { pct: 4.5 } });
   await start();

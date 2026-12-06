@@ -39,7 +39,7 @@ export function costRows(e: Estimate): CostRow[] {
   if (on.length) {
     out.push({ kind: 'base', k: 'base', n: 'Bandlar boʻyicha jami', sum: e.base });
     out.push({ kind: 'pcthead', k: 'pct', n: 'Ustamalar, %', sum: null });
-    for (const p of on) out.push({ kind: 'pct', k: p.k, n: p.n, pct: p.pct, sum: p.sum });
+    for (const p of on) out.push({ kind: 'pct', k: p.k, n: p.n, pct: p.pct, sum: p.sum, ...(p.sample ? { tag: 'P' as const } : {}) });   // 06.12 (B1): namuna foiz — P
   }
   out.push({ kind: 'total', k: 'total', n: 'Jami', sum: e.total });
   return out;
@@ -158,7 +158,7 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
     const head = (t: string) => { o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="2.8" font-weight="700" fill="#1d1d1b">${esc(t)}</text>`); yy += 4.4; };
     const line = (t: string, fs = 2.4, col = '#1d1d1b') => { for (const s of wrap(t, w, fs)) { if (yy > yMax) return; o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="${fs}" fill="${col}">${esc(s)}</text>`); yy += fs * 1.45; } };
     head(tr('Manba'));
-    line(tr('M — manbali narx')); line(tr('P — eʼlon yoki taxmin')); line(tr('F — oʻz narxingiz'));
+    line(tr('M — manbali narx')); line(tr('P — eʼlon, taxmin yoki namuna foiz')); line(tr('F — oʻz narxingiz'));
     yy += 2; head(tr('Uy-joy sinfi'));
     line(tr(CLASS0[e.cls].n), 2.6);
     if (e.sale) line(`${tr('Sotuv narxi, yangi uy, 1 m²')}: ${mln(e.sale.lo)}–${mln(e.sale.hi)} ${tr('mln soʻm')}`);
@@ -210,10 +210,10 @@ export function costXlsxRows(e: Estimate, tr: (s: string) => string = s => s): {
   const bold = [0], by = new Map(e.lines.map(l => [l.k, l]));
   for (const r of costRows(e)) {
     if (r.kind === 'pcthead') { rows.push([tr(r.n)]); bold.push(rows.length - 1); continue; }
-    const S = r.sum, L = r.kind === 'line' ? by.get(r.k) : undefined;
-    const nm = r.kind === 'pct' ? `${tr(r.n)}${r.pct != null ? ` — ${r.pct} %` : ''}` : tr(r.n);
+    const S = r.sum, L = r.kind === 'line' ? by.get(r.k) : undefined, P = r.kind === 'pct' ? e.pct.find(p => p.k === r.k) : undefined;
+    const nm = r.kind === 'pct' ? `${tr(r.n)}${r.pct != null ? ` — ${r.pct} %` : ''}${P?.sample ? ` (${tr('namuna')})` : ''}` : tr(r.n);
     rows.push([nm, L ? tr(L.u) : r.kind === 'sec' ? `${Math.round((r.share ?? 0) * 1000) / 10} %` : '', L ? Math.round(L.q * 10) / 10 : '', L?.p ? r1(L.p.lo) : '', L?.p ? r1(L.p.hi) : '',
-      S ? r1(S.lo) : '—', S ? r1(S.mid) : '—', S ? r1(S.hi) : '—', S ? usd(S.mid) : '—', r.tag ?? '', L ? L.src : '', L ? L.at : '']);
+      S ? r1(S.lo) : '—', S ? r1(S.mid) : '—', S ? r1(S.hi) : '—', S ? usd(S.mid) : '—', r.tag ?? '', L ? L.src : P ? P.src : '', L ? L.at : '']);
     if (r.kind !== 'line' && r.kind !== 'pct') bold.push(rows.length - 1);
   }
   rows.push([]);
