@@ -1,0 +1,40 @@
+import { test, expect } from './fx';
+// @ts-ignore
+import * as fs from 'node:fs';
+
+/** Etalon loyihalar — jonli zanjir (A1, 06.12.2026; `claude/topshiriq-etalon-zanjir-06-12.md`): `tests/fixtures/etalon/*.archemistry.json`
+ *  fayldan ochiladi → 10-qadam smeta paneli → 12-qadam varaqlar (soni kutilgandek, smeta varagʻi panel bilan bir xil son) → albom roʻyxati.
+ *  Tashqi xaritalar va Overpass 404 — natija tarmoqqa bogʻliq boʻlmasin. Etalon fayl yoʻq boʻlsa sinov oʻtkazib yuboriladi. */
+const DIR = 'tests/fixtures/etalon';
+const files = fs.existsSync(DIR) ? (fs.readdirSync(DIR) as string[]).filter(f => f.endsWith('.archemistry.json')) : [];
+const numOf = (s: string) => parseFloat(s.replace(/\s/g, '').replace(',', '.'));
+
+test.skip(files.length === 0, 'etalon fayl yoʻq — tests/fixtures/etalon/README.md');
+for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fayl → smeta → varaqlar → albom`, async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.route(/^(?!http:\/\/127\.0\.0\.1)(?=.*(?:overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws|cartocdn|tile))/, r => r.fulfill({ status: 404, body: '' }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./');
+  await page.setInputFiles('#file', { name: f, mimeType: 'application/json', buffer: fs.readFileSync(`${DIR}/${f}`) });
+  await expect(page).toHaveURL(/#\/p\/p_/);
+  await page.waitForFunction(() => !!(window as any).__mr?.store);
+  const exp = fs.existsSync(`${DIR}/${f.replace(/\.archemistry\.json$/, '.expected.json')}`) ? JSON.parse(fs.readFileSync(`${DIR}/${f.replace(/\.archemistry\.json$/, '.expected.json')}`, 'utf8')) : null;
+  // yuklangan hujjat — fixture bilan bir xil hajm (binolar soni)
+  const nB = await page.evaluate(() => (window as any).__mr.store.doc.buildings.length);
+  expect(nB).toBeGreaterThan(0); if (exp) expect(nB).toBe(exp.buildings);
+  // 10-qadam: smeta paneli
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible({ timeout: 30000 });
+  const panelMid = numOf(await page.locator('#costMid b').innerText()); expect(panelMid).toBeGreaterThan(0);
+  // 12-qadam: varaqlar — ekonomika varaqlari bor; smeta varagʻidagi jami = panel
+  await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible({ timeout: 60000 });
+  const names = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].map(e => e.textContent ?? ''));
+  expect(names.length).toBeGreaterThanOrEqual(10);
+  for (const re of [/Yiriklashtirilgan smeta/, /Moliyaviy natija/, /Sezgirlik/, /SWOT/]) expect(names.some(n => re.test(n)), re.source).toBe(true);
+  await page.locator('[data-sheet]').nth(names.findIndex(n => /Yiriklashtirilgan smeta/.test(n))).click();
+  const view = page.locator('#gxView svg');
+  await expect(view.locator('#Smeta_jami')).toBeAttached({ timeout: 30000 });
+  const big = await view.locator('#Smeta_jami text').nth(1).textContent();
+  expect(numOf(big!)).toBeCloseTo(panelMid, 1);
+  await page.keyboard.press('Escape');
+  if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/etalon_${f.replace(/\.archemistry\.json$/, '')}.png` });
+});
