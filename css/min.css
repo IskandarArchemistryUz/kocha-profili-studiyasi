@@ -316,6 +316,13 @@ body.min{margin:0;background:#fff}
 .st.th.dotfx > section,.st.th.dotfx > header,.st.th.dotfx > footer,.st.th.dotfx > nav,.st.th.dotfx > p{position:relative;z-index:1}
 .st.th.dotfx > nav.dots{position:absolute;z-index:4}
 @media (max-width:1100px){.st.th.dotfx > nav.dots{position:relative;left:auto;top:auto}}
+/* 07.12: ochilgan xizmatlar menyusi — fonsiz (egasi: oq panel xunuk); hero matni vaqtincha yashirinadi, shunda nomlar va lavha ustma-ust aralashmaydi; lavha bitta joyda, ro‘yxatning o‘ngida */
+@media (min-width:1101px) and (hover:hover){
+  .st.th.dotfx > nav.dots .d{position:static}
+  .st.th.dotfx > nav.dots .pv{left:176px;top:40px}
+  .st.th.dotfx .hero5 .hz{transition:opacity .2s ease}
+  .st.th.dotfx:has(> nav.dots:hover) .hero5 .hz{opacity:0}
+}
 /* tarjima tugaguncha (inglizcha/ruscha) — oʻzbekcha matn koʻrinib qolmasin */
 html.i18n .st{visibility:hidden}
 .st.th.dotfx > header{z-index:10}
@@ -325,14 +332,15 @@ html.i18n .st{visibility:hidden}
 .st.th.dotfx canvas.dotcv{position:fixed;inset:0;width:100vw;height:100vh}
 .st.th{--dotg:18px}
 .st.th.dotbg{background-size:var(--dotg) var(--dotg);background-position:calc(var(--dotg)/2) calc(var(--dotg)/2)}
-.st .hero5{min-height:min(820px,100svh);padding:0 64px 0 128px!important;display:flex;flex-direction:column;justify-content:center;align-items:flex-start!important;text-align:left!important}
+.st .hero5{min-height:min(820px,100svh);padding:0 64px 0 calc(max(0px,(100% - 1440px) / 2) + 128px)!important;display:flex;flex-direction:column;justify-content:center;align-items:flex-start!important;text-align:left!important}
 .st .hero5 .hz{align-items:flex-start!important;padding:0!important;max-width:460px;gap:0!important}
 .st .hero5 .hL{font-size:56px!important;line-height:60px!important;letter-spacing:-.025em!important;font-weight:700!important;text-wrap:balance}
 .st .hero5 .leadL{margin:20px 0 0;text-align:left!important;max-width:36ch!important;font-size:17px!important;line-height:26px}
-.st .hero5 .ctas{margin-top:28px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.st .hero5 .ctas{margin-top:28px;padding-bottom:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.st .hero5 .ctaw{position:relative;display:inline-flex}
 .st .hero5 .ctas .cta{height:46px;font-size:15px;padding:0 24px}
 .st .hero5 .sec{display:inline-block;box-sizing:border-box;height:46px;line-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line,#e3e1dc);background:var(--bg);color:var(--fg);font-size:15px;font-weight:500;text-decoration:none}
-.st .hero5 .free{margin-top:12px;font-size:12px}
+.st .hero5 .free{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:7px;font-size:12px;line-height:14px;white-space:nowrap}
 .st .qadam,.st .lavha{max-width:1440px;margin:0 auto;padding:88px 64px 0 128px}
 .st .qadam h2,.st .lavha h2{margin:0;font-size:34px;line-height:40px;letter-spacing:-.02em;font-weight:700}
 .st .qadam .leadL,.st .lavha .leadL{margin:14px 0 0;text-align:left;max-width:46ch;font-size:17px;line-height:26px}

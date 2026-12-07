@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bosh sahifa hero: «nuqtalar bilan chizilgan daha» maydoni.
 Daha geometriyasi izometriyada chiziladi → G/3 px to'rda nuqta qiymatlari (v) + atrofdagi zichlashuv (hl).
-Chiqish: assets/bosh/daha.json  {sp, cols, rows, w, h, v, hl}  — v va hl base62 (0..60 → '0'..'9A'..'Za'..'y').
+Chiqish: assets/bosh/daha.json  {sp, cols, rows, w, h, rx, v, hl}  (rx — o'ngdagi zaxira, px: sahifa w − rx ni ustun chetiga qo'yadi)  — v va hl base62 (0..60 → '0'..'9A'..'Za'..'y').
 Ishga tushirish:  python3 tools/bosh-daha/daha.py [--grid 18] [--out assets/bosh/daha.json] [--png assets/bosh/daha@2x.png]
 Talab: Pillow, numpy, scipy.
 """
@@ -11,7 +11,9 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
 ALPH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
-W, H = 1180, 820                 # maydon (CSS px, 1440 kenglikda); hero o'ng chetiga yopishadi
+W0, H = 1180, 820                # ko'rinadigan maydon (CSS px, 1440 kenglikda); 1440 li ustunning o'ng chetiga yopishadi
+RX = 240                          # 07.12: o'ngga zaxira — keng ekranda ustundan o'ngda chizma va halo silliq so'nadi (to'g'ri chiziq bilan kesilmaydi)
+W = W0 + RX
 C30, S30 = 0.8660, 0.5
 
 def drawing(S=3.2, OX=619, OY=193, LW=2):
@@ -43,7 +45,7 @@ def drawing(S=3.2, OX=619, OY=193, LW=2):
         ring(tx, ty, 3.5, 230, LINE, n=24)
     return img
 
-def field(img, sp, edge=0.55, face=0.55, feather=60):
+def field(img, sp, edge=0.55, face=0.55, feather=60, feather_r=RX - 20):
     a = np.asarray(img).astype(float) / 255
     line = (a < 0.08).astype(float)
     dark = np.clip((1 - a - 0.03) / 0.45, 0, 1); dark[line > 0] = 0
@@ -51,7 +53,8 @@ def field(img, sp, edge=0.55, face=0.55, feather=60):
     cm = lambda m: m[:rows * sp, :cols * sp].reshape(rows, sp, cols, sp).mean((1, 3))
     v = np.maximum(np.clip(cm(line) * sp / 2.0, 0, 1) * edge, cm(dark) * face)
     xs = (np.arange(cols) * sp + sp / 2)[None, :]; ys = (np.arange(rows) * sp + sp / 2)[:, None]
-    f = np.clip(np.minimum(np.minimum(xs / feather, ys / feather), np.minimum((H - ys) / feather, (W - xs) / feather)), 0, 1)
+    fr = np.clip((W - xs) / feather_r, 0, 1); fr = fr * fr * (3 - 2 * fr)   # o'ng chekka — keng, silliq
+    f = np.clip(np.minimum(np.minimum(xs / feather, ys / feather), np.minimum((H - ys) / feather, fr)), 0, 1)
     return v * f, f
 
 def halo(v, f, sp, reach=150, gamma=1.4, peak=0.85):
@@ -88,6 +91,6 @@ if __name__ == '__main__':
     if sp != int(sp): raise SystemExit('grid 3 ga bo\'linishi kerak (18, 21, 24 …)')
     sp = int(sp)
     v, f = field(drawing(), sp); h = halo(v, f, sp)
-    json.dump({'sp': sp, 'cols': v.shape[1], 'rows': v.shape[0], 'w': W, 'h': H, 'v': enc(v), 'hl': enc(h)}, open(a.out, 'w'), separators=(',', ':'))
+    json.dump({'sp': sp, 'cols': v.shape[1], 'rows': v.shape[0], 'w': W, 'h': H, 'rx': RX, 'v': enc(v), 'hl': enc(h)}, open(a.out, 'w'), separators=(',', ':'))
     if a.png: png(v, h, sp, a.png)
     print(a.out, v.shape, int((v > 0.05).sum()), 'chizma nuqtasi')

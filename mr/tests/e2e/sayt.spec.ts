@@ -174,6 +174,36 @@ test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 12 qadam, lavhalar,
   expect(errs).toEqual([]);
 });
 
+test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash ostida oʻrtada, menyu ochilsa hero yashirinadi', async ({ page }) => {
+  const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+  await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
+  await page.setViewportSize({ width: 2560, height: 1260 });
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+  await expect(page.locator('.st.dotfx')).toHaveAttribute('data-daha-ok', '1');
+  const g = await page.evaluate(() => {
+    const r = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+    const h = r('.hero5 .hL'), q = r('.qadam h2'), b = r('#ctaNew'), f = r('.hero5 .free');
+    return { heroL: h.left, qadamL: q.left, bc: b.left + b.width / 2, fc: f.left + f.width / 2, fTop: f.top, bBot: b.bottom };
+  });
+  expect(Math.abs(g.heroL - g.qadamL)).toBeLessThan(2);          // hero va 12 qadam — bitta ustun
+  expect(g.heroL).toBeGreaterThan(600);                           // 2560 da chap chekkaga yopishmaydi
+  expect(Math.abs(g.bc - g.fc)).toBeLessThan(1.5);                // «bepul» — tugma oʻrtasida
+  expect(g.fTop).toBeGreaterThan(g.bBot);
+  // daha ustunning oʻng qismida: 1440 li ustundan oʻngda chizma yoʻq (faqat soʻnayotgan halo)
+  const ink = await page.evaluate(() => {
+    const c = document.querySelector('canvas.dotcv') as HTMLCanvasElement, x = c.getContext('2d')!, d = devicePixelRatio || 1;
+    const dark = (x0: number, w: number) => { const a = x.getImageData(x0 * d, 100 * d, w * d, 600 * d).data; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200 && a[i] < 140) n++; return n; };
+    const L = (innerWidth - 1440) / 2; return { inCol: dark(L + 720, 700), outside: dark(L + 1440 + 40, 200) };
+  });
+  expect(ink.inCol).toBeGreaterThan(300); expect(ink.outside).toBe(0);
+  // menyu ochilganda — fonsiz; hero matni deyarli yashirinadi (nomlar va lavha ustma-ust aralashmaydi)
+  await page.hover('nav.dots a.d >> nth=2'); await page.waitForTimeout(400);
+  expect(+(await page.locator('.hero5 .hz').evaluate(e => getComputedStyle(e).opacity))).toBeLessThan(0.1);
+  await page.mouse.move(1800, 900); await page.waitForTimeout(400);
+  expect(+(await page.locator('.hero5 .hz').evaluate(e => getComputedStyle(e).opacity))).toBe(1);
+  expect(errs).toEqual([]);
+});
+
 test('oferta va maxfiylik: uch til, rekvizitlar, oʻzaro havolalar, futer', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g/, r => r.abort());

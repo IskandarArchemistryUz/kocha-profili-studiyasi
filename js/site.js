@@ -158,7 +158,7 @@ if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var n
   var hero = root.querySelector('section.hero'), txt = root.querySelector('.hero .hz');
   var mm = function (q) { return !!(window.matchMedia && matchMedia(q).matches); };
   var still = mm('(prefers-reduced-motion: reduce)') || mm('(hover: none)');
-  var G = 18, R = 170, STR = 13, K = 0.14, PAD = 24, MOB = 900;
+  var G = 18, R = 170, STR = 13, K = 0.14, PAD = 24, MOB = 900, CW = 1440;   // CW — sahifa ustuni (.lavha bilan bir xil)
   var ALPH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
   var ctx = cv.getContext('2d'), dpr = 1, VW = 0, VH = 0, PW = 0;
   var F = null, FV = null, FH = null;          // maydon: {sp, cols, rows, w, h}, qiymatlar Float32Array
@@ -197,6 +197,15 @@ if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var n
     return (c >= 0 && c < F.cols && r >= 0 && r < F.rows) ? r * F.cols + c : -1;
   }
   function underText(x, y) { return textFade(x, y) < 0.5; }
+  /* halo maydon chekkalarida va hero ostida yumshoq so‘nadi — to‘rtburchak chegarasi ko‘rinmaydi */
+  function edgeFade(x, y, ef, xo) {              // ef: halo — 120 px, chizma to‘ldirmasi — 72 px (xo: faqat chap/o‘ng chekka)
+    var b = fy + F.h * fk; if (heroR) b = Math.min(b, heroR.b);
+    var d = Math.min(x - fx, fx + F.w * fk - x); if (!xo) d = Math.min(d, y - fy, b - y);
+    if (d <= 0) return 0; if (d >= ef) return 1;
+    var t = d / ef; return t * t * (3 - 2 * t);
+  }
+  /* halo zichligi: 0 dan boshlab silliq o‘sadi (avval 0.15 dan sakrardi — chegara chizig‘i ko‘rinardi) */
+  function haloA(h) { var t = Math.min(1, h / 0.75); return t * t * (3 - 2 * t) * 0.85; }
   /* matn atrofida chizma va halo yumshoq eriydi (0 — matn ustida, 1 — FADE px narida); to‘rtburchak kesish yo‘q */
   var FADE = 90;
   function textFade(x, y) {
@@ -211,8 +220,8 @@ if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var n
     // to‘r nuqtalari (chizma nuqtasi bor joyda tashlab ketiladi)
     var gx0 = Math.floor((x0 - G / 2) / G) * G + G / 2, gy0 = Math.floor((y0 - G / 2) / G) * G + G / 2;
     for (var y = gy0; y <= y1; y += G) for (var x = gx0; x <= x1; x += G) {
-      var i = cellIdx(x, y); if (i >= 0 && FV[i] * textFade(x, y) > 0.05) continue;   // chizma nuqtasi bor — to‘r nuqtasi tashlanadi
-      cb('g' + x + ',' + y, x, y, 0, 1);
+      var i = cellIdx(x, y); if (i >= 0 && FV[i] * textFade(x, y) > 0.05 && edgeFade(x, y, 72, 1) > 0.5) continue;   // chizma nuqtasi bor — to‘r nuqtasi tashlanadi
+      cb('g' + x + ',' + y, x, y, 0, 1, 0);
     }
     if (!F) return;
     // maydon nuqtalari: chizma (v) va halo (hl)
@@ -222,14 +231,17 @@ if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var n
       var j = rr * F.cols + cc, v = FV[j], h = FH[j];
       var px = fx + (cc * F.sp + F.sp / 2) * fk, py = fy + (rr * F.sp + F.sp / 2) * fk;
       var tf = textFade(px, py); if (tf < 0.03) continue;
-      if (v > 0.05) cb('f' + j, px, py, v * tf, 1);
-      else if (csz >= 4 && h > 0.02 && !(cc % 3 === 1 && rr % 3 === 1)) cb('h' + j, px, py, 0, Math.min(1, 0.15 + h * 1.1) * tf);   // mayda masshtabda halo yo‘q — dog‘ bo‘lib qoladi
+      if (v > 0.05) { var va = edgeFade(px, py, 72, 1); if (va > 0.03) cb('f' + j, px, py, v * tf, va, 0); }   // och to‘ldirma ham chekkada shaffoflashadi
+      else if (csz >= 4 && h > 0.02 && !(cc % 3 === 1 && rr % 3 === 1)) {   // mayda masshtabda halo yo‘q — dog‘ bo‘lib qoladi; har 3-katak — to‘r nuqtasi
+        var ha = haloA(h) * tf * edgeFade(px, py, 120); if (ha > 0.02) cb('h' + j, px, py, 0, ha, 1);
+      }
     }
   }
   var Q = {};                                    // uslub → [x, y, r, …]; flush() bitta fill bilan chizadi
-  function dot(c, x, y, v, a, e) {
+  function dot(c, x, y, v, a, e, hl) {          // hl — halo nuqtasi: mayda va kursorda kam qorayadi
+    if (hl) e *= 0.4;
     var t = Math.max(v, e), st = mix(t, a * (0.95 + 0.05 * t));
-    var rad = v > 0 ? (0.9 + 1.3 * v + 0.5 * e) * fk + (1 - fk) * 0.4 : 1.35 + 1.0 * e;
+    var rad = v > 0 ? (0.75 + 1.1 * v + 0.5 * e) * fk + (1 - fk) * 0.4 : hl ? 0.9 + 0.6 * e : 1.35 + 1.0 * e;
     (Q[st] || (Q[st] = [])).push(x, y, rad);
   }
   function flush(c) {
@@ -248,15 +260,18 @@ if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var n
     theme();
     heroR = hero ? pageRect(hero) : null; txtR = txt ? pageRect(txt) : null;
     if (F && heroR) {
-      // keng ekranda 1440 ga nisbatan; tor ekranda (< MOB) daha ekran kengligiga yaqin chiziladi (chap chekka kesiladi)
-      fk = PW < MOB ? Math.min(PW / 1000, 0.62) : Math.min(1, PW / 1440); csz = F.sp * fk;
-      fx = PW - F.w * fk;
+      // keng ekranda 1440 li ustun ichida (ustun o‘rtada, daha uning o‘ng chekkasida — matn bilan bir kompozitsiya);
+      // tor ekranda (< MOB) daha ekran kengligiga yaqin chiziladi (chap chekka kesiladi)
+      var cw = Math.min(PW, CW), cl = (PW - cw) / 2;
+      fk = PW < MOB ? Math.min(PW / 1000, 0.62) : cw / CW; csz = F.sp * fk;
+      fx = cl + cw - (F.w - (F.rx || 0)) * fk;   // rx — maydonning o‘ngdagi zaxirasi: ustun chetidan o‘ngda silliq so‘nadi
       fy = heroR.t + (PW < MOB ? heroR.b - heroR.t - F.h * fk : 0);
+      if (fk === 1) { fx = Math.round(fx / G) * G; fy = Math.round(fy / G) * G; }   // halo katagi to‘r bilan ustma-ust — har 3-katakda to‘r nuqtasi
       if (PW < MOB) txtR = null;                 // telefonda maydon matn ostida — niqob kerak emas
     }
     // to‘r plitkasi
     tile = document.createElement('canvas'); tile.width = Math.round(G * dpr); tile.height = Math.round(G * dpr);
-    var tc = tile.getContext('2d'); tc.scale(dpr, dpr); dot(tc, G / 2, G / 2, 0, 1, 0); flush(tc);
+    var tc = tile.getContext('2d'); tc.scale(dpr, dpr); dot(tc, G / 2, G / 2, 0, 1, 0, 0); flush(tc);
     pat = ctx.createPattern(tile, 'repeat');
     // hero qatlami
     heroCv = null;
@@ -264,7 +279,7 @@ if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var n
       var hw = PW, hh = Math.ceil(heroR.b - heroR.t);
       heroCv = document.createElement('canvas'); heroCv.width = Math.round(hw * dpr); heroCv.height = Math.round(hh * dpr);
       var hc = heroCv.getContext('2d'); hc.scale(dpr, dpr); hc.translate(0, -heroR.t);
-      heroDots(0, heroR.t, hw, heroR.b, function (k, x, y, v, a) { dot(hc, x, y, v, a, 0); }); flush(hc);
+      heroDots(0, heroR.t, hw, heroR.b, function (k, x, y, v, a, hl) { dot(hc, x, y, v, a, 0, hl); }); flush(hc);
     }
     act.clear(); frame();
   }
@@ -292,19 +307,19 @@ if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var n
     ctx.save(); ctx.translate(-sx, -sy);
     ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
     var moving = false, seen = {};
-    var each = function (k, x, y, v, a) {
+    var each = function (k, x, y, v, a, hl) {
       var tx = 0, ty = 0, te = 0;
       if (on) {
         var vx = x - mx, vy = y - my, d = Math.sqrt(vx * vx + vy * vy);
         if (d < R) { var t = 1 - d / R, s = t * t * STR, inv = d > 0.01 ? 1 / d : 0; tx = vx * inv * s; ty = vy * inv * s; te = t * t; }
       }
       var st = act.get(k);
-      if (!st && !te) { dot(ctx, x, y, v, a, 0); return; }
+      if (!st && !te) { dot(ctx, x, y, v, a, 0, hl); return; }
       if (!st) { st = { x: x, y: y, dx: 0, dy: 0, e: 0 }; act.set(k, st); }
       var ddx = tx - st.dx, ddy = ty - st.dy, de = te - st.e;
       if (Math.abs(ddx) > 0.02 || Math.abs(ddy) > 0.02 || Math.abs(de) > 0.004) { st.dx += ddx * K; st.dy += ddy * K; st.e += de * K; moving = true; }
       else { st.dx = tx; st.dy = ty; st.e = te; if (!te) act.delete(k); }
-      seen[k] = 1; dot(ctx, x + st.dx, y + st.dy, v, a, underText(x, y) ? st.e * 0.35 : st.e);   // matn ostida qorayish yumshoq
+      seen[k] = 1; dot(ctx, x + st.dx, y + st.dy, v, a, underText(x, y) ? st.e * 0.35 : st.e, hl);   // matn ostida qorayish yumshoq
     };
     var inHero = heroR && y1 > heroR.t && y0 < heroR.b;
     if (inHero) heroDots(x0, Math.max(y0, heroR.t), x1, Math.min(y1, heroR.b), each);
@@ -312,7 +327,7 @@ if(on){try{var R0=JSON.parse(localStorage.getItem('kps_projects')||'null');var n
     var gx0 = Math.floor((x0 - G / 2) / G) * G + G / 2, gy0 = Math.floor((y0 - G / 2) / G) * G + G / 2;
     for (var y = gy0; y <= y1; y += G) {
       if (heroR && y >= heroR.t && y < heroR.b) continue;
-      for (var x = gx0; x <= x1; x += G) each('g' + x + ',' + y, x, y, 0, 1);
+      for (var x = gx0; x <= x1; x += G) each('g' + x + ',' + y, x, y, 0, 1, 0);
     }
     flush(ctx);
     act.forEach(function (s, k) { if (!seen[k]) act.delete(k); });
