@@ -8607,5 +8607,17 @@
 "Viloyat shaharlari": "Bölge şehirleri",
 "Yozuvsiz uchastkalar": "Etiketsiz parseller",
 "Uchastkalar belgilangan": "Etiketlenen parseller",
-"qisqa yozuv": "kısa etiket"
+"qisqa yozuv": "kısa etiket",
+"Yengil (sahna uslubi)": "Hafif",
+"Karton": "Karton",
+"Shtrix (sahna uslubi)": "Çizgi",
+"ish rejimi — ingichka chiziq, deyarli soyasiz, atrof juda och": "çalışma modu — ince çizgi, neredeyse gölgesiz, çevre çok açık",
+"daha funksiyasi rangda, binolar oq": "adalar işlev renginde, binalar beyaz",
+"hammasi oq-kulrang, tanlangan daha och koʻk va qalin silet": "her şey beyaz-gri, seçili ada açık mavi ve kalın konturlu",
+"loyiha binolari material rangida, atrof oq": "proje binaları malzeme renginde, çevre beyaz",
+"gips maket — hammasi oq, yumshoq soya, daraxtlar oq sharchalar": "alçı maket — her şey beyaz, yumuşak gölge, ağaçlar beyaz küreler",
+"kraft karton — atrof och va tumanda, loyiha toʻq kraft, daraxtlar qogʻoz sharchalar": "kraft karton — çevre açık ve puslu, proje koyu kraft, ağaçlar kâğıt küreler",
+"qora-oq chizma — bosma va hisobot uchun": "siyah-beyaz çizim — baskı ve rapor için",
+"qora qogʻoz, loyiha iliq och kulrang — tungi rejim va taqdimot": "siyah kâğıt, proje sıcak açık gri — gece modu ve sunum",
+"Grafika shabloni tanlansa — sahna ranglari shablondan (varaqlar bilan bir xil)": "Grafik şablon seçilirse sahne renkleri şablondan gelir (paftalarla aynı)"
 }

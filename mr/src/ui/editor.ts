@@ -15,7 +15,7 @@ import { korinishVga, korColor, korStat, KOR_COLS, type KorJob, type KorOut } fr
 import { staleGen, spacingIssues } from '../core/spacing';
 import type { Obstacle3 } from '../core/genfix';
 import { reconcileKeep, type KeepCand } from '../core/keep';
-import { Scene3D, STYLES, FRAMES, LENSES, type ViewMode, type SceneStyle } from '../scene/scene';
+import { Scene3D, STYLES2, FRAMES, LENSES, migrateStyle, type ViewMode, type SceneStyle, type SceneStyle2 } from '../scene/scene';
 import { autosave, exportJSON, cachePut, cacheGet, putProject, type AutoSaver } from '../storage/db';
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
@@ -303,7 +303,7 @@ export class Editor {
     host.replaceChildren(this.root);
     this.scene = new Scene3D(this.el.scene);
     // tungi rejimda sahna foni: html[data-theme] boʻyicha (tema tugmasi ham, tashqi oʻrnatish ham)
-    { const de = document.documentElement, sync = () => this.scene.setDark(de.dataset.theme === 'dark'); sync();
+    { const de = document.documentElement, sync = () => { const dk = de.dataset.theme === 'dark'; this.scene.setDark(dk); if (dk !== this.night) { this.night = dk; this.nightPick = null; this.syncFade(); } }; sync();
       const mo = new MutationObserver(sync); mo.observe(de, { attributes: true, attributeFilter: ['data-theme'] }); this.off.push(() => mo.disconnect()); }
     try { if (localStorage.getItem('mr-paper') !== '0') this.el.scene.setAttribute('data-paper', ''); } catch { this.el.scene.setAttribute('data-paper', ''); }
     this.scene.onLabels = () => this.renderLblBar();
@@ -564,12 +564,20 @@ export class Editor {
     return { footprint: moved.map(fr.toGeo), sh };
   }
 
-  /** koʻrinish uslubi: «Albom» (taqdimot, sukut boʻyicha) yoki «Rangli» (OSM ranglari, sunʼiy yoʻldosh) */
-  private stylePref: SceneStyle = (() => { try { const v = localStorage.getItem('mr-style'); return STYLES.some(x => x.id === v) ? v as SceneStyle : 'albom'; } catch { return 'albom'; } })();
+  /**
+   * Sahna uslubi (07.12, R1 — topshiriq claude/topshiriq-renderer-uslublar-07-12.md): 8 uslub (`scene/styles2.ts`), sukut — Yengil.
+   * Eski tanlov (`albom`, `rangli`, `arctic`, `funksiya`, `minimal`) yangisiga koʻchiriladi (`migrateStyle`). Tungi mavzuda sahna
+   * avtomatik Studiya, kunduzga qaytsa — oldingi uslub; tunda boshqa uslub tanlansa — shu tun uchun (saqlanmaydi).
+   */
+  private stylePref: SceneStyle2 = (() => { try { return migrateStyle(localStorage.getItem('mr-style')); } catch { return 'yengil'; } })();
+  private night = false;
+  private nightPick: SceneStyle2 | null = null;
+  private get styleEff(): SceneStyle2 { return this.night ? this.nightPick ?? 'studiya' : this.stylePref; }
+  private pickStyle(id: SceneStyle2): void { if (this.night) this.nightPick = id; else this.stylePref = id; this.syncFade(); }
   private syncFade(): void {
-    this.scene.setStyle(this.stylePref);
+    this.scene.setLook(this.styleEff);
     try { localStorage.setItem('mr-style', this.stylePref); } catch { /* */ }
-    document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.style === this.stylePref)));
+    document.querySelectorAll('[data-style]').forEach(b => { const on = String((b as HTMLElement).dataset.style === this.styleEff); b.setAttribute('aria-pressed', on); if (b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', on); });
   }
 
   /* ---------- yuqori paneldagi ochiluvchi oynalar: uslub va kamera ---------- */
@@ -739,11 +747,19 @@ export class Editor {
         h('button', { class: 'uchip', 'data-pal': k, title: p.n, 'aria-pressed': basePrefs().pal === k, onclick: () => { setBasePrefs({ pal: k }); void this.showBaseMap(); this.refreshPop(); } },
           h('i', { style: `background:linear-gradient(135deg, ${p.bg} 0 45%, ${p.bld} 45% 70%, ${p.water} 70%)` }), tr(p.n))))) : '',
       pal ? h('div', { class: 'group' }, li(tr('Koʻcha va joy nomlari'), '', sw({ id: 'palLab', label: tr('Koʻcha va joy nomlari'), on: basePrefs().labels, onchange: v => { setBasePrefs({ labels: v }); void this.showBaseMap(); } }))) : '',
-      h('div', { class: 'glabel' }, h('span', {}, tr('Uslub')), h('span', {}, tf('${n} ta', { n: STYLES.length }))),
-      h('div', { class: 'tiles c2' }, ...STYLES.map(x => tile({ 'data-style': x.id, 'aria-pressed': x.id === this.stylePref, onclick: () => { this.stylePref = x.id; this.syncFade(); } }, tr(x.name), tr(x.note)))),
+      // 07.12 (R1): 8 uslub bitta guruhda — namuna (fon, atrof, loyiha, uslub rangi) va nom; izoh — sichqoncha ustida
+      h('div', { class: 'glabel' }, h('span', {}, tr('Uslub')), h('span', {}, tf('${n} ta', { n: STYLES2.length }))),
+      h('div', { class: 'tiles c4', id: 'styleSw', role: 'radiogroup', 'aria-label': tr('Uslub') }, ...STYLES2.map(x => {
+        const key = x.zone?.turar ?? x.accent?.top ?? x.mat?.gisht[0] ?? x.proj.side;
+        return h('button', { class: 'tile', role: 'radio', 'data-style': x.id, 'aria-pressed': x.id === this.styleEff, 'aria-checked': x.id === this.styleEff, title: tr(x.note), onclick: () => this.pickStyle(x.id) },
+          h('i', { 'aria-hidden': 'true', style: `display:block;width:100%;height:14px;margin-bottom:4px;border-radius:4px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);background:linear-gradient(135deg, ${x.bg} 0 34%, ${x.ctx.side} 34% 52%, ${key} 52% 78%, ${x.proj.line} 78%)` }),
+          h('b', {}, tr(x.tkey ?? x.name)));
+      })),
       // c74: sahna grafika shabloni — loyihada saqlanadi (doc.gstyle); funksiya ranglari va daraxtlar; varaqlar va albom — oʻz sozlamasida
       h('div', { class: 'glabel' }, h('span', {}, tr('Grafika shabloni')), h('span', {}, tr('loyihada saqlanadi'))),
       gstylePicker('scGStyle', this.store.doc.gstyle, v => { this.run(() => this.store.dispatch({ type: 'setGStyle', id: v })); this.refreshPop(); }),
+      // 07.12 (R1): shablon tanlangan boʻlsa — sahna uslubi ranglari oʻrniga shablon ranglari (avvalgidek)
+      this.store.doc.gstyle && this.store.doc.gstyle !== 'joriy' ? h('span', { class: 't-small', id: 'gsNote' }, tr('Grafika shabloni tanlansa — sahna ranglari shablondan (varaqlar bilan bir xil)')) : '',
       h('div', { class: 'group' },
         li(tr('Batafsil fasad (3D)'), tr('derazalar, romlar, balkonlar'), sw({ id: 'detOn', label: tr('Batafsil fasad (3D)'), on: this.scene.detail, onchange: v => { this.scene.setDetail(v); try { localStorage.setItem('mr-detail', v ? '1' : '0'); } catch { /* */ } } })),
         li(tr('Qogʻoz teksturasi'), tr('mayda don va gʻijim — faqat ekranda, eksportga kirmaydi'), sw({ id: 'paperOn', label: tr('Qogʻoz teksturasi'), on: this.el.scene.hasAttribute('data-paper'), onchange: v => { this.el.scene.toggleAttribute('data-paper', v); try { localStorage.setItem('mr-paper', v ? '1' : '0'); } catch { /* */ } } })),
@@ -5849,7 +5865,7 @@ export class Editor {
               await cachePut('joy-inbox', { name: `${safe(doc.name)}.glb`, buf: await b.arrayBuffer(), origin: doc.origin, colors: true });
               zanjirYoz(doc.id, { tur: 'model_3d', dan: 'mr', ga: 'joy', nom: tr('Loyiha modeli (GLB)'), payload: { updated: doc.updated } });
               location.href = svcHref('./joyshunos.html#/axo', doc.id);
-            } finally { sc.setStyle(this.stylePref); sc.setDetail(prevD); }
+            } finally { sc.setLook(this.styleEff); sc.setDetail(prevD); }
           })().catch(e => toast(`Joyshunos: ${(e as Error).message}`))),
           svc('exDk', 'Dizayn-kod', 'Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi', () => void this.saver.flush().finally(() => { location.href = svcHref('../dizaynkod.html', this.store.doc.id); })),
           svc('exRen', 'Render', 'Joriy 3D koʻrinish (kamera, uslub, quyosh) Render studiyasida asos rasm boʻladi — AI render, referenslar bilan', () => void (async () => {
@@ -6259,7 +6275,7 @@ export class Editor {
         sc.setAxoApply(resolveAxo(edit, look, doc.buildings, u => tr(useDef(u).name), tf));
         const url = sc.snapshot(ratio); this.axoPicksLast = sc.axoPicks(ratio); return url;
       }, { labels });
-    } finally { sc.setAxoApply(null); sc.setPaint(null); sc.setGStyleOverride(null); sc.setStyle(this.stylePref); sc.setDetail(prevD); sc.setCamera(cam); }
+    } finally { sc.setAxoApply(null); sc.setPaint(null); sc.setGStyleOverride(null); sc.setLook(this.styleEff); sc.setDetail(prevD); sc.setCamera(cam); }
   }
   /** Akso varagʻi legendasi — faqat sahnada bor toifalar (uslub 4–6) */
   private axoLegend(look: string | undefined): LegendItem[] {

@@ -7,9 +7,9 @@ test('kvartiralar: miks, deraza insolyatsiyasi, fasad belgilari, reyestr', async
   await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
   await page.click('#stylePop');
-  await expect(page.locator('[data-style=albom]')).toHaveAttribute('aria-pressed', 'true');
-  await page.click('[data-style=rangli]'); await expect(page.locator('[data-style=albom]')).toHaveAttribute('aria-pressed', 'false');
-  await page.click('[data-style=albom]'); await page.click('#stylePop');
+  await expect(page.locator('[data-style=yengil]')).toHaveAttribute('aria-pressed', 'true');   // 07.12 (R1): sukut — Yengil
+  await page.click('[data-style=zona]'); await expect(page.locator('[data-style=yengil]')).toHaveAttribute('aria-pressed', 'false');
+  await page.click('[data-style=yengil]'); await page.click('#stylePop');
   await expect(page.locator('.pop')).toHaveCount(0);
   await page.click('[data-step=fasad]');
   await page.click('[data-row=win]'); await page.click('[data-win=klassik]');

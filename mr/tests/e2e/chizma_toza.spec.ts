@@ -22,13 +22,13 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`chizma —
   const clean = { fasad: await shot('fasad'), oq: await shot('oq') };
   expect(await diff(clean.fasad, clean.oq)).toBeGreaterThan(1);   // uslublar farq qiladi
   // ish holati: funksional uslub, izolyatsiya, tanlangan bino, gorizontal kesim
-  await page.evaluate(() => { const m = (window as any).__mr, sc = m.scene; m.stylePref = 'funksiya'; sc.setStyle('funksiya'); m.setIso(0); const b = m.store.doc.buildings[0]; m.sel = b.id; sc.select(b.id); sc.setSection({ kind: 'h', z: 12 }); });
+  await page.evaluate(() => { const m = (window as any).__mr, sc = m.scene; m.pickStyle('zona'); m.setIso(0); const b = m.store.doc.buildings[0]; m.sel = b.id; sc.select(b.id); sc.setSection({ kind: 'h', z: 12 }); });
   const busy = { fasad: await shot('fasad'), oq: await shot('oq') };
   expect(await diff(clean.fasad, busy.fasad)).toBeLessThan(1.5);
   expect(await diff(clean.oq, busy.oq)).toBeLessThan(1.5);
   // sahna holati qaytgan
-  const st = await page.evaluate(() => { const sc = (window as any).__mr.scene; return { iso: sc.isolated, style: sc.style, clip: sc.renderer.clippingPlanes.length, sel: sc.selected }; });
-  expect(st.iso).toBe(true); expect(st.style).toBe('funksiya'); expect(st.clip).toBe(1); expect(st.sel).toBeTruthy();
+  const st = await page.evaluate(() => { const sc = (window as any).__mr.scene; return { iso: sc.isolated, style: sc.lookId, clip: sc.renderer.clippingPlanes.length, sel: sc.selected }; });
+  expect(st.iso).toBe(true); expect(st.style).toBe('zona'); expect(st.clip).toBe(1); expect(st.sel).toBeTruthy();
   if (process.env.GX_SHOTS) {
     const fs = await import('fs');
     for (const [k, u] of Object.entries({ ...Object.fromEntries(Object.entries(clean).map(([k, v]) => [`toza_${k}`, v])), ...Object.fromEntries(Object.entries(busy).map(([k, v]) => [`band_${k}`, v])) }))
