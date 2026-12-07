@@ -37,6 +37,36 @@ export const MATS: { id: Mat; name: string; color: number; hint: string; paint: 
   { id: 'terrakota', name: 'Terrakota', color: 0xd08a63, hint: 'Keramik panel, baget', paint: 'palitra', pal: [0xd08a63, 0xb86b48, 0xa75b3f, 0xc9a07a, 0xd9b391] },
   { id: 'koshin', name: 'Koshin', color: 0x3f86a8, hint: 'Sirlangan sopol — aksent uchun', paint: 'erkin', pal: [0x3f86a8, 0x2e9aa8, 0x2b5fa5, 0x1f3f8a, 0x3d8b5f, 0xd8b04a, 0xeef0ee] },
 ];
+/**
+ * 07.12 (egasi, T3): tom shakli va qoplamasi — alohida. roof — shakl (tekis / ikki / toʻrt / bir nishabli);
+ * roofUse — tomning BOʻSH qismidagi ulushlar (0–1): pv — quyosh panellari, green — yashil, terr — foydalaniladigan (terrasa).
+ * Eski «yashil» / «quyosh» qiymatlari ham oʻqiladi (roofUseOf) va faylda shaklga koʻchiriladi (migrate).
+ * Yashil va terrasa — faqat tekis tomda (ShNQ 2.03.10-24, 268-band: foydalaniladigan va yashil tom nishabi 1–5 %); quyosh — har qanday tomda.
+ */
+export type RoofShape = 'tekis' | 'ikki' | 'tort' | 'bir';
+export type GreenType = 'ekstensiv' | 'intensiv';
+export interface RoofUse { pv?: number; green?: number; terr?: number; gt?: GreenType }
+export interface RoofUseN { pv: number; green: number; terr: number; gt: GreenType }
+export const shapeOf = (r?: Roof): RoofShape => r === 'ikki' || r === 'tort' || r === 'bir' ? r : 'tekis';
+const c01 = (v: unknown) => typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+/** Ulushlar: 0–1, yigʻindi ≤ 1 (oshsa — mutanosib kamaytiriladi); qiya tomda yashil va terrasa yoʻq */
+export function normRoofUse(u: RoofUse | null | undefined, flat: boolean): RoofUseN {
+  let pv = c01(u?.pv), green = flat ? c01(u?.green) : 0, terr = flat ? c01(u?.terr) : 0;
+  const s = pv + green + terr; if (s > 1) { pv /= s; green /= s; terr /= s; }
+  const r = (x: number) => Math.round(x * 100) / 100;
+  return { pv: r(pv), green: r(green), terr: r(terr), gt: u?.gt === 'intensiv' ? 'intensiv' : 'ekstensiv' };
+}
+export function roofUseOf(b: { roof?: Roof; roofUse?: RoofUse }): RoofUseN {
+  const u = b.roofUse ?? (b.roof === 'quyosh' ? { pv: 1 } : b.roof === 'yashil' ? { green: 1 } : {});
+  return normRoofUse(u, shapeOf(b.roof) === 'tekis');
+}
+/** Hujjatga yoziladigan koʻrinish: boʻsh boʻlsa — undefined */
+export function packRoofUse(u: RoofUseN): RoofUse | undefined {
+  const o: RoofUse = {}; if (u.pv) o.pv = u.pv; if (u.green) o.green = u.green; if (u.terr) o.terr = u.terr; if (u.green && u.gt === 'intensiv') o.gt = 'intensiv';
+  return Object.keys(o).length ? o : undefined;
+}
+export const isRoofUse = (v: unknown): v is RoofUse => !!v && typeof v === 'object' && !Array.isArray(v);
+
 /** Qiya tom tizmasining eng katta balandligi, m: keng binolarda nishab shunga koʻra yassilanadi */
 export const ROOF_RISE_MAX = 6;
 export const isRoof = (v: unknown): v is Roof => ROOFS.some(r => r.id === v);

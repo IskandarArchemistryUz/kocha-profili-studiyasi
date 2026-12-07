@@ -8660,5 +8660,14 @@
 "${n} ta binoda yongʻin sinfi sertifikat bilan tasdiqlansin.": "Confirmer la classe au feu par certificat sur ${n} bâtiments.",
 "Sinf material turi boʻyicha taxminiy — hal qiluvchisi materialning yongʻin sertifikati.": "La classe est estimée d’après le type de matériau — le certificat feu du matériau fait foi.",
 "Kompozit panel: PE yadro — yonuvchan, FR — kam yonuvchan, A2 — yonmaydigan.": "Panneau composite : âme PE — combustible, FR — faiblement combustible, A2 — incombustible.",
-"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": "L’isolation thermique n’est pas nommée séparément dans l’article."
+"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": "L’isolation thermique n’est pas nommée séparément dans l’article.",
+"Quyosh + yashil": "Solaire + végétalisée",
+"Terrasa + quyosh": "Terrasse + solaire",
+"Yashil tom turi": "Type de toiture végétalisée",
+"Ekstensiv": "Extensive",
+"Intensiv": "Intensive",
+"terrasa": "terrasse",
+"oddiy": "simple",
+"Qiya tomda — faqat quyosh paneli; yashil va terrasa tanlansa tom tekis boʻladi (ShNQ 2.03.10-24, 268-band: nishab 1–5 %).": "Sur toit en pente — panneaux solaires uniquement ; choisir végétalisée ou terrasse rend le toit plat (ShNQ 2.03.10-24, art. 268 : pente 1–5 %).",
+"Ulushlar — tomning boʻsh qismidan (texnik ustqurmalar va chekka zonadan tashqari). SanQvaN 0102-25, 116-band: koʻp qavatli turar joyda boʻsh qismning kamida 50 % i — quyosh panellari va geliokollektorlar.": "Les parts portent sur la partie libre du toit (hors édicules et bande de rive). SanQvaN 0102-25, art. 116 : en logement collectif, au moins 50 % de la partie libre — panneaux et capteurs solaires."
 }

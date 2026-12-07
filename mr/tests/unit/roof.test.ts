@@ -17,7 +17,7 @@ describe('Tom', () => {
   });
   it('L shakl — qiya tom qurilmaydi', () => { expect(pitchedRoof([[0, 0], [30, 0], [30, 10], [10, 10], [10, 30], [0, 30]], 'ikki')).toBeNull(); });
   it('quyosh panellari taxmini', () => { const p = pvEstimate(1000); expect(p.kwp).toBeCloseTo(120); expect(p.mwh).toBeCloseTo(180); });
-  it('buyruq: material va tom bir nechta binoga; migratsiya saqlaydi', () => { const { after, migrated } = styleTestDoc(); expect(after.buildings.map(b => b.roof)).toEqual(['quyosh', 'quyosh', undefined]); expect(migrated.buildings[0].mat).toBe('gisht'); });
+  it('buyruq: material va tom bir nechta binoga; migratsiya saqlaydi', () => { const { after, migrated } = styleTestDoc(); expect(after.buildings.map(b => b.roof)).toEqual(['tekis', 'tekis', undefined]); expect(after.buildings.map(b => b.roofUse?.pv)).toEqual([1, 1, undefined]); expect(migrated.buildings[0].mat).toBe('gisht'); expect(migrated.buildings[0].roofUse).toEqual({ pv: 1 }); });   // 07.12 (T3): eski «quyosh» buyrugʻi — tekis tom + quyosh ulushi
 });
 
 import { roofParts, splitAtReflex } from '../../src/core/roof';

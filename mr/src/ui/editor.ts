@@ -129,10 +129,10 @@ import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
 import { JOBS_NOTE } from '../core/jobs';
 import { landscape } from '../core/landscape';
-import { MATS, PV, roofParts, pvEstimate, hexStr, type Mat, type Roof } from '../core/roof';
+import { MATS, PV, roofParts, pvEstimate, hexStr, roofUseOf, type Mat, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { winDef, type Win, type Bal } from '../core/facade';
-import { facadePreview, roofShape, roofCover, roofOf, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, COVER_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
+import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
@@ -2368,10 +2368,10 @@ export class Editor {
       const m = new Map<T, number>(); list.forEach(b => { const v = f(b); m.set(v, (m.get(v) ?? 0) + 1); });
       const top = [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; return { v: m.size === 1 ? top : null, top };
     };
-    const mat = pick(b => b.mat ?? 'suvoq'), colP = pick(b => b.col ?? ''), win = pick(b => (b.win ?? 'klassik') as Win | 'yoq')   /* 05.12 (sinov 31): sukut — sahnadagi kabi klassik derazalar (panel «koʻrsatilmaydi» derdi) */, bal = pick(b => b.bal ?? 'yoq'), shape = pick(b => roofShape(b.roof)), cover = pick(b => roofCover(b.roof)), par = pick(b => b.parapet ?? 0), shd = pick(b => b.shade ?? 'yoq'), wpat = pick(b => b.winPat ?? 'qator'), bpat = pick(b => b.balPat ?? 'har2');
+    const mat = pick(b => b.mat ?? 'suvoq'), colP = pick(b => b.col ?? ''), win = pick(b => (b.win ?? 'klassik') as Win | 'yoq')   /* 05.12 (sinov 31): sukut — sahnadagi kabi klassik derazalar (panel «koʻrsatilmaydi» derdi) */, bal = pick(b => b.bal ?? 'yoq'), shape = pick(b => roofShape(b.roof)), cover = pick(b => roofCover(b)), useTop = roofUseOf(list.find(b => roofCover(b) === cover.top) ?? list[0] ?? {}), par = pick(b => b.parapet ?? 0), shd = pick(b => b.shade ?? 'yoq'), wpat = pick(b => b.winPat ?? 'qator'), bpat = pick(b => b.balPat ?? 'har2');
     const any = list.length > 0;
     // jonli fasad koʻrinishi
-    body.append(h('div', { class: 'fpv', id: 'facPreview', role: 'img', 'aria-label': tr('Fasad koʻrinishi'), html: facadePreview({ mat: (mat.top ?? 'suvoq') as Mat, col: colP.top || undefined, win: (win.top ?? 'yoq') as Win | 'yoq', bal: (bal.top ?? 'yoq') as Bal, shape: shape.top ?? 'tekis', cover: cover.top ?? 'oddiy', parapet: par.top ?? 0, shade: (shd.top ?? 'yoq') as Shade | 'yoq' }) }));
+    body.append(h('div', { class: 'fpv', id: 'facPreview', role: 'img', 'aria-label': tr('Fasad koʻrinishi'), html: facadePreview({ mat: (mat.top ?? 'suvoq') as Mat, col: colP.top || undefined, win: (win.top ?? 'yoq') as Win | 'yoq', bal: (bal.top ?? 'yoq') as Bal, shape: shape.top ?? 'tekis', cover: coverLook(useTop), parapet: par.top ?? 0, shade: (shd.top ?? 'yoq') as Shade | 'yoq' }) }));
     // qaysi binolarga
     const useSel = dropdown({ id: 'lookUse', 'aria-label': tr('Funksiya'), onchange: v => { this.lookUse = v; this.renderPanel(); } }, uses.map(u => ({ value: u, label: useDef(u).name, selected: u === this.lookUse })));
     body.append(h('div', { class: 'group flat', style: 'padding:8px;display:flex;flex-direction:column;gap:8px' },
@@ -2421,10 +2421,25 @@ export class Editor {
         note: bal.top === 'yoq' ? 'Avval balkon turini tanlang.' : undefined,
         opts: BALPAT_OPTS.map(x => ({ key: 'bpat', val: x.id, n: tr(x.n), on: bpat.v === x.id, g: 'bpat', gk: x.id, dis: bal.top === 'yoq', set: () => apply({ balPat: x.id }) })) },
       { id: 'roof', k: 'Tom shakli', v: nm(SHAPE_OPTS, shape.v), ic: pg('roof', shape.top ?? 'tekis', 28), cols: 4,
-        opts: SHAPE_OPTS.map(x => ({ key: 'roof', val: x.id, n: tr(x.n), on: shape.v === x.id, g: 'roof', gk: x.id, set: () => apply({ roof: roofOf(x.id, x.id === 'tekis' ? (cover.v ?? 'oddiy') : 'oddiy') }) })) },
-      { id: 'cover', k: 'Tom qoplamasi', v: flatOnly && shape.v != null ? '—' : nm(COVER_OPTS, cover.v), ic: pg('cover', cover.top ?? 'oddiy', 28), cols: 3,
-        note: flatOnly ? 'Yashil tom va quyosh paneli tekis tomga qoʻyiladi — tanlansa tom tekis boʻladi.' : undefined,
-        opts: COVER_OPTS.map(x => ({ key: 'cover', val: x.id, n: tr(x.n), on: cover.v === x.id && !flatOnly, g: 'cover', gk: x.id, set: () => apply({ roof: roofOf('tekis', x.id) }) })) },
+        opts: SHAPE_OPTS.map(x => ({ key: 'roof', val: x.id, n: tr(x.n), on: shape.v === x.id, g: 'roof', gk: x.id, set: () => apply({ roof: x.id }) })) },   // qoplama ulushlari saqlanadi (qiya tomda — faqat quyosh)
+      (() => {   // 07.12 (T3): qoplama — tomning boʻsh qismidagi ulushlar; andoza plitkalari + aniq ulushlar
+        const opts: Opt[] = COVER_PRESETS.map(x => ({ key: 'cover', val: x.id, n: tr(x.n), on: cover.v === x.id, g: 'cover', gk: x.id,
+          set: () => apply(x.flat && flatOnly ? { roof: 'tekis', roofUse: x.use } : { roofUse: x.use }) }));
+        const u = useTop, sl: HTMLElement[] = [];
+        const slider = (k: 'pv' | 'green' | 'terr', label: string, off: boolean) => {
+          const inp = h('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(u[k] * 100), id: `ru-${k}`, 'aria-label': tr(label), disabled: off || !any, style: 'flex:1;min-width:0' }) as HTMLInputElement;
+          const out = h('b', { style: 'width:44px;text-align:right;font-variant-numeric:tabular-nums' }, `${Math.round(u[k] * 100)} %`);
+          inp.oninput = () => { out.textContent = `${inp.value} %`; };
+          inp.onchange = () => { const v = Number(inp.value) / 100, rest = (['pv', 'green', 'terr'] as const).filter(x => x !== k).reduce((t, x) => t + u[x], 0); apply({ roofUse: { pv: u.pv, green: u.green, terr: u.terr, gt: u.gt, [k]: Math.min(v, Math.max(0, 1 - rest)) } }); };
+          return h('div', { style: `display:flex;align-items:center;gap:8px;${off ? 'opacity:.45' : ''}` }, h('span', { class: 't-small', style: 'width:96px' }, tr(label)), inp, out);
+        };
+        sl.push(slider('pv', 'Quyosh paneli', false), slider('green', 'Yashil', flatOnly), slider('terr', 'Terrasa', flatOnly));
+        if (u.green > 0) sl.push(h('div', { class: 'seg', role: 'group', id: 'gtSeg', 'aria-label': tr('Yashil tom turi') },
+          ...(['ekstensiv', 'intensiv'] as const).map(g => h('button', { 'data-gt': g, 'aria-pressed': u.gt === g, onclick: () => apply({ roofUse: { pv: u.pv, green: u.green, terr: u.terr, gt: g } }) }, tr(g === 'ekstensiv' ? 'Ekstensiv' : 'Intensiv')))));
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, h('div', { class: 'tiles' }, ...opts.map(mk)), h('div', { id: 'ruSliders', style: 'display:flex;flex-direction:column;gap:6px' }, ...sl));
+        return { id: 'cover', k: 'Tom qoplamasi', v: cover.v == null ? tr('aralash') : cover.v === 'boshqa' ? useShort(u, tr) : tr(COVER_PRESETS.find(x => x.id === cover.v)!.n), ic: pg('cover', cover.top && cover.top !== 'boshqa' ? cover.top : coverLook(u), 28), cols: 3, opts: [], custom,
+          note: (flatOnly ? tr('Qiya tomda — faqat quyosh paneli; yashil va terrasa tanlansa tom tekis boʻladi (ShNQ 2.03.10-24, 268-band: nishab 1–5 %).') + ' ' : '') + tr('Ulushlar — tomning boʻsh qismidan (texnik ustqurmalar va chekka zonadan tashqari). SanQvaN 0102-25, 116-band: koʻp qavatli turar joyda boʻsh qismning kamida 50 % i — quyosh panellari va geliokollektorlar.') };
+      })(),
       { id: 'par', k: 'Parapet', v: nm(PARAPET_OPTS, par.v), ic: pg('par', par.top ?? 0, 28), cols: 4,
         opts: PARAPET_OPTS.map(x => ({ key: 'par', val: String(x.v), n: tr(x.n), on: par.v === x.v, g: 'par', gk: x.v, set: () => apply({ parapet: x.v }) })) },
       { id: 'shade', k: 'Quyosh himoyasi', v: nm(SHADE_OPTS, shd.v), ic: pg('shade', shd.top ?? 'yoq', 28), cols: 3,
@@ -2471,8 +2486,8 @@ export class Editor {
       row(tr('Quyoshdan himoya kerak'), `${fmt(hot / n * 100, 0)} % ${tr('deraza 90–290° ga qaragan')} · 16-band`, hot === 0 || shaded ? 'ok' : 'warn', hot === 0 ? tr('kerak emas') : shaded ? tr('bor') : `${fmt(hot / n * 100, 0)} %`);
       if (this.normSet() === 'UZ') row(tr('Gʻarbga qaragan derazalar'), `${fmt(west / n * 100, 0)} % · ${tr('yashash xonasi qoʻyilmaydi')} · 15-band · ${fmt(n)} ${tr('modul bir qavatda')}`, west === 0 ? 'ok' : 'warn', `${fmt(west / n * 100, 0)} %`);
     }
-    const solar = doc.buildings.filter(b => b.roof === 'quyosh').reduce((t, b) => t + area(b.footprint.map(fr.toLocal)), 0), pv = pvEstimate(solar);
-    const green = doc.buildings.filter(b => b.roof === 'yashil').reduce((t, b) => t + area(b.footprint.map(fr.toLocal)), 0);
+    const solar = doc.buildings.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * roofUseOf(b).pv, 0), pv = pvEstimate(solar);
+    const green = doc.buildings.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * roofUseOf(b).green, 0);
     const flatFallback = doc.buildings.filter(b => (b.roof === 'ikki' || b.roof === 'tort' || b.roof === 'bir') && !roofParts(b.footprint.map(fr.toLocal), b.roof)).length;
     const roofSt: HTMLElement[] = [];
     if (solar > 0) roofSt.push(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Quyosh panellari'), h('span', { class: 'sub' }, `${tr('taxmin')}: ${tr('tomning')} ${PV.cover * 100} %, ${PV.kwpPerM2} kWp/m², ~${PV.yield} kWh/kWp`)), ch('ok', `${fmt(pv.kwp)} kWp · ~${fmt(pv.mwh)} MWh/yil`)));
@@ -5602,7 +5617,7 @@ export class Editor {
 
   /* ---------- asboblar: tanlash, qoʻl, chizgʻich, kesim, pipetka ---------- */
   private mode: ToolMode = 'select';
-  private copied: { use: Use; floors: number; nonRes: number; mat?: Mat; col?: string; roof?: Roof; parapet?: number; shade?: Shade; from: string } | null = null;
+  private copied: { use: Use; floors: number; nonRes: number; mat?: Mat; col?: string; roof?: Roof; roofUse?: RoofUse; parapet?: number; shade?: Shade; from: string } | null = null;
   private setMode(k: ToolMode): void {
     if (this.mode === 'measure' || this.mode === 'section') this.setTool(null);
     this.mode = this.mode === k && k !== 'select' ? 'select' : k;
@@ -5633,7 +5648,7 @@ export class Editor {
   /** pipetka: namuna → boshqa binolarga */
   private pipette(id: string): void {
     const doc = this.store.doc, b = doc.buildings.find(x => x.id === id); if (!b) return;
-    if (!this.copied) { this.copied = { use: b.use, floors: b.floors, nonRes: b.nonRes, mat: b.mat, col: b.col, roof: b.roof, parapet: b.parapet, shade: b.shade, from: `${useDef(b.use).name}, ${b.floors} qavat` }; this.renderToolPanel(); return; }
+    if (!this.copied) { this.copied = { use: b.use, floors: b.floors, nonRes: b.nonRes, mat: b.mat, col: b.col, roof: b.roof, roofUse: b.roofUse, parapet: b.parapet, shade: b.shade, from: `${useDef(b.use).name}, ${b.floors} qavat` }; this.renderToolPanel(); return; }
     const { from: _f, ...patch } = this.copied; void _f;
     this.run(() => this.store.dispatch({ type: 'updateBuilding', id, patch }));
   }
