@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { marketSale, PLACES, CITY_AVG, NEW_BUILD_UP, YT_CODE } from '../../src/core/market';
+import { marketSale, marketCom, PLACES, CITY_AVG, NEW_BUILD_UP, YT_CODE, COM_D, COM_CITY_AVG, COM_RATIO, COM_AT } from '../../src/core/market';
 import { CLASS0, estimate } from '../../src/core/cost';
 import { feasibility } from '../../src/core/feas';
 import { DEMO } from '../../src/core/demography';
@@ -59,5 +59,46 @@ describe('07.12: Yangi Toshkent (alohida shahar, stat.uz kodi yoʻq) va qoʻlda 
   it('qoʻlda tanlangan joy loyiha tumanidan ustun; nomaʼlum kod — eʼtiborsiz (tumandan)', () => {
     expect(marketSale('komfort', '1726292', '1726277').place).toBe('Shayxontohur tumani');
     expect(marketSale('komfort', '1726292', 'yoq-joy').place).toBe('Yangihayot tumani');
+  });
+});
+
+/** 07.12 (S4): tijorat (noturar) sotuv narxi — Ommaviy baholash markazi, noturar obyektlar, 01.07.2026 (spot.uz, 04.07.2026) */
+describe('marketCom', () => {
+  const r4 = (v: number) => Math.round(v / 1e4) * 1e4;
+  it('manba raqamlari: shahar 16,0 mln; 8 tuman; nisbat 16 ÷ 16,5', () => {
+    expect(COM_CITY_AVG).toBe(16); expect(COM_RATIO).toBeCloseTo(16 / 16.5, 9); expect(COM_AT).toBe('2026-07');
+    expect(COM_D).toEqual({ '1726269': 24.4, '1726273': 23.0, '1726287': 18.6, '1726277': 18.6, '1726266': 18.6, '1726283': 9.9, '1726292': 9.8, '1726264': 8.3 });
+    for (const c of Object.keys(COM_D)) expect(PLACES.some(p => p.code === c)).toBe(true);   // kodlar turar joy jadvali bilan bir xil
+  });
+  it('tumanning oʻz noturar narxi (M): [d; 1,2 d] — Yangihayot 9,8 → 9,8–11,76', () => {
+    const m = marketCom('1726292');
+    expect(m.place).toBe('Yangihayot tumani'); expect(m.range).toMatchObject({ lo: 9_800_000, hi: r4(9.8 * 1.2 * 1e6), t: 'M', at: '2026-07' });
+    expect(m.range!.src).toContain('noturar oʻrtacha 9,8 mln');
+  });
+  it('noturar eʼlon qilinmagan tuman (Chilonzor) — turar joy oraligʻi × 0,97 (P)', () => {
+    const m = marketCom('1726294');
+    expect(m.range).toMatchObject({ lo: r4(16.7 * COM_RATIO * 1e6), hi: r4(16.7 * (1 + NEW_BUILD_UP) * COM_RATIO * 1e6), t: 'P' });
+    expect(m.range!.src).toContain('noturar narxi eʼlon qilinmagan');
+  });
+  it('tuman tanlanmagan Toshkent shahri — komfort yangi uy narxi × 0,97 (P, ehtiyotkor; shahar noturar oʻrtachasi emas)', () => {
+    const k = CLASS0.komfort.sale!, m = marketCom(undefined);
+    expect(m).toMatchObject({ place: null, range: { lo: r4(k.lo * COM_RATIO), hi: r4(k.hi * COM_RATIO), t: 'P' } });
+    expect(marketCom('1726')).toEqual(m);
+  });
+  it('Yangi Toshkent — «Sharq bahori» oraligʻi × 0,97 (P); qoʻlda tanlangan joy ustun', () => {
+    const m = marketCom('1726', YT_CODE);
+    expect(m).toMatchObject({ place: 'Yangi Toshkent', range: { lo: r4(10.9 * COM_RATIO * 1e6), hi: r4(13.9 * COM_RATIO * 1e6), t: 'P' } });
+    expect(marketCom('1726292', '1726269').range!.lo).toBe(24_400_000);
+  });
+  it('viloyat: shahar — turar joy × 0,97 (P); tuman maʼlumoti yoʻq — viloyat markazi; viloyat ham yoʻq — null', () => {
+    expect(marketCom('1718401').range).toMatchObject({ lo: r4(11.8 * COM_RATIO * 1e6), t: 'P' });
+    expect(marketCom('1710999')).toMatchObject({ place: 'Qarshi shahri' });
+    expect(marketCom('1703201')).toEqual({ range: null, place: null });
+  });
+  it('sinfga bogʻliq emas; estimate → feasibility tijorat qatori shu narxda', () => {
+    const E = estimate([{ k: 'bino_monolit', q: 10_000 }], { cls: 'biznes' }, 12_000, undefined, marketSale('biznes', '1726292'), new Date(), marketCom('1726292').range);
+    expect(E.saleCom!.lo).toBe(9_800_000); expect(E.saleComT).toBe('M');
+    const c = feasibility(E, { res: 10_000, com: 500, park: 0 }).rev.find(r => r.k === 'com')!;
+    expect(c.sum!.lo).toBe(9_800_000 * 500); expect(c.src).toContain('Yangihayot');
   });
 });

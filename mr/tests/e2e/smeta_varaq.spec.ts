@@ -228,8 +228,11 @@ test('B5 (06.12): sotuv narxi tuman boʻyicha — Yangihayot 11,0–13,2 mln (M)
   await expect(page.locator('#feasSalePlace')).toContainText('Toshkent shahri');
   await setD('1726292');
   await expect(page.locator('#feasSalePlace')).toContainText('Yangihayot'); await expect(page.locator('#feasSalePlace')).toContainText('11');
+  // 07.12 (S4): tijorat narxi — tumanning noturar oʻrtachasi (Ommaviy baholash markazi, 01.07.2026): Yangihayot 9,8–11,8 mln (M) — tushumda
+  expect(await page.evaluate(() => (window as any).__mr.feasIn()?.rev?.find((r: any) => r.k === 'com'))).toMatchObject({ t: 'M', p: { lo: 9_800_000, hi: 11_760_000 } });
   await setD('1703');
   await expect(page.locator('#feasSalePlace')).toContainText('topilmadi'); await expect(page.locator('#feasFlag')).toContainText('toʻliq emas');
+  expect(await page.evaluate(() => (window as any).__mr.feasIn()?.rev?.find((r: any) => r.k === 'com')?.sum ?? null)).toBeNull();
 });
 
 test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer kiritilsa band oʻzgaradi, Moliya varagʻida `#Moliya_ishonch`', async ({ page }) => {

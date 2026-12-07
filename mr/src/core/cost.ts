@@ -18,7 +18,7 @@
  */
 import type { Project, ConstructSys } from './doc';
 import { stagePlan } from './phasing';
-import { marketSale, type MarketSale } from './market';
+import { marketSale, marketCom, type MarketSale } from './market';
 import type { Derived } from './derive';
 import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
@@ -241,6 +241,8 @@ export interface Estimate {
   cls: HousingClass; sale: Tri | null;
   /** 06.12 (B5): sotuv narxi manbasi — belgi, matn, joy (tuman / shahar; null — Toshkent shahri boʻyicha CMWP) */
   saleT: PTag; saleSrc: string; salePlace: string | null;
+  /** 07.12 (S4): tijorat (noturar) sotuv narxi, 1 m² soʻm — joy boʻyicha sukut (`market.marketCom`); null — maʼlumot yoʻq («—») */
+  saleCom: Tri | null; saleComT: PTag; saleComSrc: string;
   /** 06.12 (B7): eskirgan narxli bandlar — soni, smeta summasidagi ulushi (oʻrta qiymat), eng eski sana; QQS holati (smetaga qoʻshilganmi) */
   stale: { n: number; share: number; oldest: string | null }; vatOn: boolean;
 }
@@ -273,7 +275,7 @@ export function monthsOld(at: string, now: Date = new Date()): number | null {
 }
 export const isStale = (at: string, now: Date = new Date()): boolean => { const k = monthsOld(at, now); return k != null && k > PRICE_STALE_M; };
 
-export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: PriceItem[] = PRICE0, mkt?: MarketSale, now: Date = new Date()): Estimate {
+export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: PriceItem[] = PRICE0, mkt?: MarketSale, now: Date = new Date(), com?: ClassRange | null): Estimate {
   const by = new Map(book.map(p => [p.k, p])), region = set.region && set.region > 0 ? set.region : 1;
   const rate = set.rate && set.rate > 0 ? set.rate : RATE0.v, rateAt = set.rate && set.rate > 0 ? set.rateAt ?? '' : RATE0.at;
   const lines: CostLine[] = [];
@@ -293,9 +295,11 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
   const total = plus(base, extra), unpriced = lines.filter(l => !l.sum).length + pct.filter(p => p.on && p.sum == null).length;
   const budget = lines.filter(l => l.payer === 'byudjet' && l.sum).reduce((t, l) => plus(t, l.sum!), ZERO), investor = tri(total.lo - budget.lo, total.mid - budget.mid, total.hi - budget.hi);
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort', sl = mkt ? mkt.range : CLASS0[cls].sale;
+  const cm = com !== undefined ? com : marketCom(undefined).range;   // 07.12 (S4): berilmasa — Toshkent shahri oʻrtachasi
   return { lines, secs, pct, base, total, usd: mul(total, 1 / rate), unpriced, complete: unpriced === 0 && lines.length > 0, perM2: gfa > 0 ? mul(total, 1 / gfa) : null, rate, rateAt, region,
     budget, investor, cls, sale: sl ? tri(sl.lo, sl.mid ?? (sl.lo + sl.hi) / 2, sl.hi) : null,
     saleT: sl?.t ?? 'P', saleSrc: sl?.src ?? 'Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting', salePlace: mkt?.place ?? null,
+    saleCom: cm ? tri(cm.lo, cm.mid ?? (cm.lo + cm.hi) / 2, cm.hi) : null, saleComT: cm?.t ?? 'P', saleComSrc: cm?.src ?? 'Bu hudud uchun tijorat narxi topilmadi — oʻz narxingizni kiriting',
     stale: (() => { const st = lines.filter(l => l.stale), all = lines.reduce((t, l) => t + (l.sum?.mid ?? 0), 0); const ats = st.map(l => l.at).sort(); return { n: st.length, share: all > 0 ? st.reduce((t, l) => t + l.sum!.mid, 0) / all : 0, oldest: ats[0] ?? null }; })(),
     vatOn: !!pct.find(p => p.k === 'qqs' && p.sum) };
 }
@@ -306,7 +310,7 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   // koʻchirish: compensation.ts natijasi ($) bitta bandning narxi boʻladi; narxi kiritilmagan toifa boʻlsa — «—»
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
-  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, set.place));   // 06.12 (B5): tuman narxi
+  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, set.place), new Date(), marketCom(doc.settings.district, set.place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
 }
 
 /** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */
