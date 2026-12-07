@@ -78,7 +78,9 @@ export const PG: Record<string, Record<string, string>> = {
   "0": "<path d=\"M3 36H37\" class=\"gd\"/><rect x=\"10\" y=\"14\" width=\"20\" height=\"24\" rx=\"0\" class=\"f1\"/><path d=\"M10 36V14H30V36\" class=\"s\"/>",
   "0.6": "<path d=\"M3 36H37\" class=\"gd\"/><rect x=\"10\" y=\"14\" width=\"20\" height=\"24\" rx=\"0\" class=\"f1\"/><path d=\"M10 36V14H30V36\" class=\"s\"/><rect x=\"10\" y=\"12\" width=\"20\" height=\"2\" rx=\"0\" class=\"f2\"/><path d=\"M10 14v-2h20v2\" class=\"s\"/>",
   "1": "<path d=\"M3 36H37\" class=\"gd\"/><rect x=\"10\" y=\"14\" width=\"20\" height=\"24\" rx=\"0\" class=\"f1\"/><path d=\"M10 36V14H30V36\" class=\"s\"/><rect x=\"10\" y=\"10.5\" width=\"20\" height=\"3.5\" rx=\"0\" class=\"f2\"/><path d=\"M10 14v-3.5h20v3.5\" class=\"s\"/>",
-  "1.2": "<path d=\"M3 36H37\" class=\"gd\"/><rect x=\"10\" y=\"14\" width=\"20\" height=\"24\" rx=\"0\" class=\"f1\"/><path d=\"M10 36V14H30V36\" class=\"s\"/><rect x=\"10\" y=\"9\" width=\"20\" height=\"5\" rx=\"0\" class=\"f2\"/><path d=\"M10 14v-5h20v5\" class=\"s\"/>"
+  "1.2": "<path d=\"M3 36H37\" class=\"gd\"/><rect x=\"10\" y=\"14\" width=\"20\" height=\"24\" rx=\"0\" class=\"f1\"/><path d=\"M10 36V14H30V36\" class=\"s\"/><rect x=\"10\" y=\"9\" width=\"20\" height=\"5\" rx=\"0\" class=\"f2\"/><path d=\"M10 14v-5h20v5\" class=\"s\"/>",
+  "1.5": "<path d=\"M3 36H37\" class=\"gd\"/><rect x=\"10\" y=\"14\" width=\"20\" height=\"24\" rx=\"0\" class=\"f1\"/><path d=\"M10 36V14H30V36\" class=\"s\"/><rect x=\"10\" y=\"8\" width=\"20\" height=\"6\" rx=\"0\" class=\"f2\"/><path d=\"M10 14v-6h20v6\" class=\"s\"/>",
+  "1.8": "<path d=\"M3 36H37\" class=\"gd\"/><rect x=\"10\" y=\"14\" width=\"20\" height=\"24\" rx=\"0\" class=\"f1\"/><path d=\"M10 36V14H30V36\" class=\"s\"/><rect x=\"10\" y=\"7\" width=\"20\" height=\"7\" rx=\"0\" class=\"f2\"/><path d=\"M10 14v-7h20v7\" class=\"s\"/>"
  },
  "win": {
   "yoq": "<path d=\"M3 36H37\" class=\"gd\"/><g transform=\"translate(20 0) scale(1.3 1) translate(-20 0)\"><rect x=\"9\" y=\"6\" width=\"22\" height=\"30\" rx=\"0\" class=\"f1\"/><path d=\"M9 36V6H31V36\" class=\"s\"/><path d=\"M9 13.5h22M9 21h22M9 28.5h22\" class=\"s2\"/></g>",

@@ -52,3 +52,33 @@ test('kompozit panel yadrosi: PE — mos emas, A2 — sertifikat bilan (6.191)',
   expect(await acp()).toEqual(['a2']);
   await expect(page.locator('.chip[data-s=review]').filter({ hasText: 'sertifikat bilan' }).first()).toBeVisible();
 });
+
+/** 07.12 (egasi: «parapet 1,2 kam, unga yana qoʻshish kerak»): baland parapet + ustidagi toʻsiq; ShNQ 2.03.10-24, 65, 68 */
+test('parapet: 1,5 / 1,8 m va qoʻlda; ustida panjara yoki toʻr; talab va «Parapet 1,2 m» tuzatishi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
+  await page.fill('#rw', '160'); await page.fill('#rh', '120'); await page.click('#rectSite');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
+  await page.click('[data-typ=qatorlar]'); await page.click('#genGo');
+  await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
+  await page.click('[data-step=fasad]');
+  await page.click('[data-row=par]');
+  await expect(page.locator('#strip-par .chip[data-s=review]')).toBeVisible();      // parapetsiz 3+ qavat — anker tizimi bilan
+  await page.click('[data-par="1.5"]');
+  const P = () => page.evaluate(() => [...new Set((window as any).__mr.store.doc.buildings.map((b: any) => `${b.parapet ?? 0}|${b.rail?.t ?? ''}|${b.rail?.h ?? ''}`))]);
+  expect(await P()).toEqual(['1.5||']);
+  await page.fill('#parIn', '0.9'); await page.press('#parIn', 'Enter');
+  expect(await P()).toEqual(['0.9||']);
+  await page.click('#railSeg [data-rail=metall]');
+  expect(await P()).toEqual(['0.9|metall|0.6']);
+  await expect(page.locator('#strip-par .chip[data-s=pass]')).toBeVisible();
+  await page.fill('#railH', '1.2'); await page.press('#railH', 'Enter');
+  expect(await P()).toEqual(['0.9|metall|1.2']);
+  await page.click('#railSeg [data-rail=yoq]');
+  await page.click('[data-par="0"]');
+  expect(await P()).toEqual(['0||']);
+  // terrasa — foydalaniladigan tom: 1,2 m talab; tuzatish tugmasi
+  await page.click('[data-row=cover]'); await page.click('[data-cover=terrasa]');
+  await page.evaluate(() => (window as any).__mr.applyFix('parapet'));   // meʼyorlar roʻyxatidagi «Parapet 1,2 m» tugmasi bilan bir xil
+  expect(await P()).toEqual(['1.2||']);
+});
