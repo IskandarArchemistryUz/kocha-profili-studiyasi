@@ -1,4 +1,4 @@
-import { test, expect, rectSite, pickLang } from './fx';
+import { test, expect, rectSite } from './fx';
 
 /** «Narx» boʻlimi — yiriklashtirilgan smeta (02.12.2026): 10-qadam, vertikal rejadan keyin. Hajm loyihadan, narx — narx kitobidan yoki foydalanuvchidan */
 type P = import('@playwright/test').Page;
@@ -10,6 +10,18 @@ const house = (page: P) => page.evaluate(() => {   // uchastka oʻrtasida 60 × 
   ed.run(() => ed.store.dispatch({ type: 'addBuilding', footprint: r.map(p => [c[0] + (p[0] - c[0]) * 0.3, c[1] + (p[1] - c[1]) * 0.3]), floors: 9, nonRes: 1, use: 'turar' }));
 });
 const type = async (page: P, sel: string, v: string) => { await page.locator(sel).fill(v); await page.locator(sel).press('Tab'); };
+/** 07.12 (S12): CI da (#900, #902) til menyusi baʼzan ochilmay qoladi — tugma bosilgan, `.lm-pop` chiqmaydi va `pickLang`
+ *  60 s kutib yiqilardi; mahalliy CPU ×8 sekinlashtirishda ham takrorlanmadi. Sinov maqsadi — smeta panelidagi tarjima, til
+ *  menyusining oʻzi emas (u 13 ta boshqa sinovda `pickLang` bilan ishlatiladi, masalan `qobiq.spec.ts`): menyu 5 s ichida chiqmasa — yopib, qayta ochiladi (3 urinish). */
+const toLang = async (page: P, l: string) => {
+  for (let i = 0; ; i++) {
+    const r = page.locator('#langSw').first();
+    if (!(await r.isVisible().catch(() => false)) && await page.locator('#prefPop').count()) await page.locator('#prefPop').click();
+    await r.locator('.lm-btn, .eko-lb, .kl-btn').first().click();
+    try { await page.locator(`[data-lang=${l}]:visible`).first().click({ timeout: 5000 }); return; }
+    catch (e) { if (i >= 2) throw e; await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); }
+  }
+};
 
 test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; svay, quruvchi narxi, ustama, kurs, QQS — saqlanadi', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
@@ -67,7 +79,7 @@ test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; s
 test('narx: ruscha — atamalar tarjima qilingan, oʻzbekcha qoldiq yoʻq', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await pickLang(page, 'ru');
+  await toLang(page, 'ru');
   await page.click('[data-step=muhandis]'); await page.click('#costBook summary'); await page.locator('#costPiles').click();
   await expect(page.locator('#costBook div[data-k=poydevor_svay]')).toBeVisible();
   const t = await page.locator('.panel.sp').innerText();
