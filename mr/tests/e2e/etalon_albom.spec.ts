@@ -51,6 +51,13 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
     });
     expect(near, re.source).toEqual([]);
   }
+  // 07.12 (S6): roʻyxatda «!» — faqat haqiqiy eslatmada (avval yozuv chizilmaydigan varaqlarda ham uchastkalar sanalib, har varaqda «!» turardi)
+  await page.locator('[data-sheet]').nth(names.findIndex(n => /Bosh reja/.test(n))).click();
+  await expect(view.locator('#Mazmun, #Yangi_binolar').first()).toBeAttached({ timeout: 30000 });
+  for (const re of [/Bosh reja/, /Yiriklashtirilgan smeta/, /Moliyaviy natija/, /Sezgirlik/, /SWOT/]) {
+    const w = await page.locator('[data-sheet]').nth(names.findIndex(n => re.test(n))).locator('.chip.warn').evaluateAll(es => es.map(e => e.getAttribute('title')));
+    expect(w, re.source).toEqual([]);
+  }
   await page.keyboard.press('Escape');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/etalon_${f.replace(/\.archemistry\.json$/, '')}.png` });
 });

@@ -192,7 +192,11 @@ export const scaleRange = (k: SheetKind): [number, number] => k === 'vaziyat' ? 
 
 export interface LegendItem { type: 'fill' | 'line' | 'dash' | 'tree' | 'swatch' | 'stop' | 'hatch' | 'text'; fill?: string; stroke?: string; label: string }
 export interface PlotRow { code: string; use: string; color: string; ha: number; level: number; /** parsellar rejasidagi toʻliq rang */ full?: string }
-export interface SheetResult { svg: string; scale: number; widthMm: number; heightMm: number; legend: LegendItem[]; plots: PlotRow[]; labels: { full: number; total: number }; minText: number; fits: boolean; auto: boolean }
+export interface SheetResult { svg: string; scale: number; widthMm: number; heightMm: number; legend: LegendItem[]; plots: PlotRow[];
+  /** uchastka yozuvlari (07.12, S6): total — yozuv chiziladigan varaqda uchastkalar soni (aks holda 0); full — tanlangan rejimning
+   *  eng yuqori sathida; short — qisqartirilgan (kod qoldi); none — yozuvsiz qolgan */
+  labels: { full: number; total: number; short: number; none: number }; minText: number; fits: boolean; auto: boolean;
+  /** ichki mazmunli varaq (smeta, moliya, shaxmatka, qavat rejasi…) — masshtab va hudud tekshiruvi maʼnosiz */ inner: boolean }
 
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 /** rangni oqga aralashtirish (0 — oʻzi, 1 — oq) */
@@ -880,7 +884,11 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
 
   // 5. yer uchastkasi yozuvlari (4.1): boʻsh joyda, varaqda kod 3,5 mm, qolgani 2,5 mm
   const plots: PlotRow[] = [];
-  let full = 0;
+  // 07.12 (S6, jonli sinov): «toʻliq» — tanlangan rejimning eng yuqori sathi (avval doim 3 edi: «Faqat kod» rejimida ham «!»);
+  // yozuv chizilmaydigan varaqda (yozuvlar oʻchiq, vaziyat sxemasi, figura-fon, ichki mazmunli varaq) hisob yuritilmaydi — avval
+  // 47 varaqning hammasida «6 / 8» yoki «0 / 8» chiqib, roʻyxatda har varaqqa «!» qoʻyardi
+  let full = 0, none = 0, short = 0;
+  const lblMax = S.labels && !VZ && K !== 'figura' && !inner ? modeMax(o.labelMode ?? 'auto') : 0;
   {
     const idx = new Map<number, number>(), obst = PR ? [] : nb.map(x => x.r), kM = scale / 1000, max = S.labels ? modeMax(o.labelMode ?? 'auto') : 0, out: string[] = [];
     const angDeg = (a: number) => -(a - rot) * 180 / Math.PI;
@@ -890,7 +898,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
       const rect = VZ || K === 'figura' ? null : freeRect(b.rings, obst);
       const lv = max ? pickLevel(rect, code, use, ar, kM, 3.5, 2.5, max as 0 | 1 | 2 | 3) : 0;
       plots.push({ code, use: tr(useDef(b.use).name), color: mix(ucol(b.use), GS ? 0.05 : 0.15), full: parcelFill(b.use), ha: b.area / 1e4, level: lv });
-      if (lv === 3) full++;
+      if (lblMax) { if (lv === lblMax) full++; else if (lv) short++; else none++; }
       if (!lv || !rect) return;
       const lines = labelLines(lv, code, use, ar), halo = K === 'zona' ? plotFill(b.use) : PR ? parcelFill(b.use) : '#ffffff';
       const v = toV(rect.c), fsz = lines.map((_t, i) => i ? 2.5 : 3.5), gapL = 0.35 * 2.5, H = fsz.reduce((a2, b2) => a2 + b2, 0) + gapL * (lines.length - 1);
@@ -1138,7 +1146,7 @@ ${ai ? `<g id="Fon" i:layer="yes" inkscape:groupmode="layer" inkscape:label="Fon
 ${ai ? L.join('\n') : `<g clip-path="url(#vp)">${L.join('\n')}</g>`}
 ${A.join('\n')}
 </svg>`;
-  return { svg, scale, widthMm: pw, heightMm: ph, legend, plots, labels: { full, total: plots.length }, minText, fits, auto };
+  return { svg, scale, widthMm: pw, heightMm: ph, legend, plots, labels: { full, total: lblMax ? plots.length : 0, short, none }, minText, fits, auto, inner: !!inner };
 }
 
 /** Balans jadvali qatori: v — ga (yoʻq — faqat izoh), p — foiz matni, ok — meʼyorga mos / mos emas (rang), sep — oldidan ajratuvchi chiziq */
@@ -1285,11 +1293,17 @@ export function sheetChecks(r: SheetResult, o: SheetOpts, tr: (s: string) => str
   const [lo, hi] = scaleRange(o.kind), std = SCALES.includes(r.scale);
   const sc: SheetCheck = r.auto ? { id: 'scale', ok: false, text: tr('Masshtab «andoza» qoidadan — tasdiqlang yoki oʻzgartiring') }
     : !std || r.scale < lo || r.scale > hi ? { id: 'scale', ok: false, text: `${tr('Nostandart yoki tavsiyadan tashqari masshtab')} 1:${r.scale}` } : { id: 'scale', ok: true, text: `${tr('Masshtab')} 1:${r.scale}` };
+  // 07.12 (S6): yozuv chizilmaydigan varaqda yozuv tekshiruvi yoʻq; ichki mazmunli varaqda masshtab va hudud tekshiruvi yoʻq.
+  // Ogohlantirish — faqat yozuvsiz qolgan uchastka; qisqa yozuv (kod qoldi) — maʼlumot: toʻliq yozuv uchastkalar jadvalida
+  const L = r.labels;
+  const lab: SheetCheck | null = !L.total ? null : L.none
+    ? { id: 'labels', ok: false, text: `${tr('Yozuvsiz uchastkalar')}: ${L.none} / ${L.total}` }
+    : { id: 'labels', ok: true, text: `${tr('Uchastkalar belgilangan')}: ${L.total} / ${L.total}${L.short ? ` · ${tr('qisqa yozuv')}: ${L.short}` : ''}` };
   return [
-    sc,
-    { id: 'labels', ok: r.labels.full === r.labels.total, text: `${r.labels.full} / ${r.labels.total} ${tr('yozuv toʻliq sigʻdi')}` },
+    ...(r.inner ? [] : [sc]),
+    ...(lab ? [lab] : []),
     { id: 'text', ok: r.minText >= 2.5, text: r.minText >= 2.5 ? tr('Matn ≥ 2,5 mm') : `${tr('Matn')} ${String(r.minText).replace('.', ',')} mm < 2,5 mm` },
-    { id: 'fit', ok: r.fits, text: r.fits ? tr('Hudud varaqqa sigʻdi') : tr('Hudud varaqdan chiqib ketgan') },
+    ...(r.inner ? [] : [{ id: 'fit' as const, ok: r.fits, text: r.fits ? tr('Hudud varaqqa sigʻdi') : tr('Hudud varaqdan chiqib ketgan') }]),
     { id: 'stamp', ok: !(o.show.stamp ?? true) || !!(o.stamp?.author), text: !(o.show.stamp ?? true) || o.stamp?.author ? tr('Shtamp toʻldirilgan') : tr('Shtampda muallif yoʻq') },
   ];
 }
