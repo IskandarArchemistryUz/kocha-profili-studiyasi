@@ -8,13 +8,15 @@ test('uslublar, portlatilgan qatlamlar, kamera: obyektiv, koʻz sathi, 2 nuqta, 
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
   await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
   await page.click('#stylePop');
-  for (const st of ['arctic', 'funksiya', 'minimal']) {
+  // 07.12 (R1): 8 uslub bitta guruhda (styles2.ts)
+  await expect(page.locator('#styleSw [data-style]')).toHaveCount(8);
+  for (const st of ['zona', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya', 'yengil']) {
     await page.click(`[data-style=${st}]`);
     await expect(page.locator(`[data-style=${st}]`)).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#stylePop span')).not.toHaveText('Albom');
+    expect(await page.evaluate(() => (window as any).__mr.scene.lookId)).toBe(st);
     if (shots) await page.screenshot({ path: `${shots}/st_${st}.png` });
   }
-  await page.click('[data-style=arctic]');
+  await page.click('[data-style=maket]');
   await page.check('#exOn');
   // 17-band: har qatlam (koʻchalar, kvartallar, binolar) tagida yer plitasi
   const plates = () => page.evaluate(() => (window as any).__mr.scene.explodeLabels.filter((o: any) => o.userData.explodePlate).length);
@@ -52,4 +54,41 @@ test('uslublar, portlatilgan qatlamlar, kamera: obyektiv, koʻz sathi, 2 nuqta, 
   await page.keyboard.press('Control+z');
   await page.click('#camPop');
   await expect(page.locator('.pop')).toContainText('Hali yoʻq');
+});
+
+/** 07.12 (R1, topshiriq claude/topshiriq-renderer-uslublar-07-12.md, 7-bo‘lim): eski tanlov ko‘chadi; tungi mavzu — Studiya; loyiha ham uslub rangida */
+test('sahna uslublari: eski tanlov ko‘chadi, tunda Studiya, loyiha binolari uslub rangida', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('r1')) { localStorage.setItem('mr-style', 'arctic'); sessionStorage.setItem('r1', '1'); } } catch { /* */ } });
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
+  await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
+  await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
+  const st = () => page.evaluate(() => { const sc = (window as any).__mr.scene; return { look: sc.lookId, base: sc.style, bg: '#' + sc.scene.background.getHexString(), ls: localStorage.getItem('mr-style') }; });
+  // Gips maket → Maket; tanlov yangi nom bilan saqlanadi
+  expect(await st()).toEqual({ look: 'maket', base: 'arctic', bg: '#f3f1ec', ls: 'maket' });
+  await page.click('#stylePop');
+  await expect(page.locator('[data-style=maket]')).toHaveAttribute('aria-pressed', 'true');
+  // loyiha binosi tomi — uslub toni (Karton: kraft), atrof — bir pog‘ona och
+  const roof = () => page.evaluate(() => { const sc = (window as any).__mr.scene; const m = sc.world.children.find((o: any) => o.userData.bOwner && Array.isArray(o.material)); return m ? '#' + m.material[0].color.getHexString() : null; });
+  await page.click('[data-style=karton]');
+  expect(await roof()).toBe('#f2e9d6');
+  expect((await st()).bg).toBe('#e8dcc4');
+  await page.click('[data-style=yengil]');
+  expect(await roof()).toBe('#ffffff');
+  // tungi mavzu — avtomatik Studiya (saqlangan tanlov o‘zgarmaydi), kunduzga qaytsa — oldingi uslub
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await expect.poll(async () => (await st()).look).toBe('studiya');
+  expect(await st()).toMatchObject({ bg: '#15181c', ls: 'yengil' });
+  expect(await roof()).toBe('#dedad2');
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  await expect.poll(async () => (await st()).look).toBe('yengil');
+  // Studiya kunduzgi mavzuda ham tanlanadi
+  if (!(await page.locator('[data-style=studiya]').isVisible())) await page.click('#stylePop');
+  await page.click('[data-style=studiya]');
+  expect(await st()).toMatchObject({ look: 'studiya', bg: '#15181c', ls: 'studiya' });
+  await page.click('[data-style=yengil]');
+  // varaq aksonometriyasi — eski uslubda; keyin sahna yangi uslubiga qaytadi
+  const back = await page.evaluate(() => { const m = (window as any).__mr, sc = m.scene; m.axoShot('oq', undefined, false, 1.4); return { look: sc.lookId, base: sc.style }; });
+  expect(back).toEqual({ look: 'yengil', base: 'arctic' });
 });

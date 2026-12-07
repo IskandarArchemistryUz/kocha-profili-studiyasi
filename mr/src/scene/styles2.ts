@@ -99,3 +99,64 @@ export function luminance(hex: string): number {
   const n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
+
+/* ---------- R1 (07.12): yangi uslubni sahnaga qo‘llash ---------- */
+
+/**
+ * Yangi uslubning eski asosi: obyektlar tuzilishi (oq maket — derazasiz, oq hovlilar; Fasad — material va fasad teksturasi;
+ * Shtrix — qora chiziq) shu eski uslubdan quriladi, ranglar ustidan `tone` / `toneBld` bilan o‘tkaziladi.
+ * Eski uslublar o‘zi o‘zgarmaydi — varaq aksonometriyasi aynan ular bilan chiziladi.
+ */
+export const LOOK_BASE: Record<SceneStyle2, 'albom' | 'arctic' | 'minimal'> = {
+  yengil: 'arctic', zona: 'arctic', aksent: 'arctic', fasad: 'albom', maket: 'arctic', karton: 'arctic', shtrix: 'minimal', studiya: 'arctic',
+};
+/** Oq maket (`arctic`) foni — tonlash shunga nisbatan (Yengil foni ham shu: rang o‘zgarmaydi) */
+export const BASE_BG = 0xfafaf8;
+export const hexN = (s: string): number => parseInt(s.slice(1), 16);
+const ch = (c: number): [number, number, number] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+const pack = (r: number, g: number, b: number): number => {
+  const q = (x: number) => Math.max(0, Math.min(255, Math.round(x)));
+  return (q(r) << 16) | (q(g) << 8) | q(b);
+};
+function toHsl(c: number): [number, number, number] {
+  const [r, g, b] = ch(c).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1)), h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+function fromHsl(h: number, s: number, l: number): number {
+  const k = (n: number) => (n + h * 12) % 12, a = s * Math.min(l, 1 - l), f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return pack(f(0) * 255, f(8) * 255, f(4) * 255);
+}
+/** To‘yingan o‘rta tonli rang — ma’noli (uchastka chizig‘i, tanlov, kirish, cheklov, suv bosishi): uslub uni o‘zgartirmaydi */
+export const meaningful = (c: number): boolean => { const [, s, l] = toHsl(c); return s > 0.42 && l > 0.18 && l < 0.82; };
+/** Ikki rang orasida (t = 0 → a, 1 → b) */
+export const mixHex = (a: number, b: number, t: number): number => { const A = ch(a), B = ch(b); return pack(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t); };
+
+/**
+ * Yer sathidagi obyektlar va atrof: oq maket rangini uslub qog‘oziga o‘tkazish.
+ * Och uslublar — qog‘oz rangiga ko‘paytirish (oq → fon, kulrang → fon rangidagi kulrang); Studiya — yorqinlik teskari:
+ * oq → fondan bir pog‘ona och, to‘qroq → ochroq, rang tusi saqlanadi, to‘yinganlik pasayadi. Ma’noli ranglar — o‘zgarmaydi.
+ */
+export function tone(L: StyleDef, c: number): number {
+  if (meaningful(c)) return c;
+  if (L.dark) {   // kulrang tonlar — fon tusida (sovuq), rangli (maysa, suv) — o‘z tusida, xiraroq
+    const [h, s, l] = toHsl(c), [bh, bs, bl] = toHsl(hexN(L.bg)), grey = s < 0.2;
+    return fromHsl(grey ? bh : h, grey ? bs : s * 0.45, Math.min(0.9, bl + 0.025 + (1 - l) * 0.55));
+  }
+  const bg = ch(hexN(L.bg)), b0 = ch(BASE_BG), v = ch(c);
+  return pack(v[0] * bg[0] / b0[0], v[1] * bg[1] / b0[1], v[2] * bg[2] / b0[2]);
+}
+/** Loyiha binosining qolgan qismlari (qiya tom, parapet, balkon, quyosh himoyasi): loyiha tonining yon rangiga ko‘paytirish */
+export function toneBld(L: StyleDef, c: number): number {
+  if (meaningful(c)) return c;
+  const t = ch(hexN(L.proj.top)), v = ch(c);
+  return pack(v[0] * t[0] / 255, v[1] * t[1] / 255, v[2] * t[2] / 255);
+}
+/** Zona: daha yeri rangi funksiya bo‘yicha (turar · aralash · maktab · yashil); qolganlari — funksiya rangining pastel toni */
+export function zoneHex(L: StyleDef, use: string | undefined, fallback: number): number {
+  const z = L.zone; if (!z) return fallback;
+  const k = use === 'turar' || use === 'yakka' ? 'turar' : use === 'aralash' ? 'aralash' : use === 'maktab' || use === 'mtm' ? 'maktab'
+    : use === 'yashil' || use === 'himoya' || use === 'maydon' || use === 'sport' ? 'yashil' : null;
+  return k ? hexN(z[k]) : mixHex(fallback, hexN(L.bg), 0.45);
+}

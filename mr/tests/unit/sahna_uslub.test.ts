@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { XY } from '../../src/core/geo';
 import { FOG, fogAt, fogField, fogSample, insideRings, distToRings } from '../../src/scene/fog';
-import { STYLES2, STYLE2, migrateStyle, luminance } from '../../src/scene/styles2';
+import { STYLES2, STYLE2, migrateStyle, luminance, LOOK_BASE, BASE_BG, tone, toneBld, zoneHex, meaningful, mixHex, hexN } from '../../src/scene/styles2';
 import { STYLES } from '../../src/scene/styles';
 
 /** 07.12 — sahna uslublari va niqobli tuman: asos (topshiriq claude/topshiriq-renderer-uslublar-07-12.md, R0) */
@@ -92,5 +92,42 @@ describe('ko‘chirish — eski sahna uslubi', () => {
   });
   it('eski jadval o‘zgarmagan — varaq uslublari shunga tayanadi', () => {
     expect(STYLES.map(s => s.id)).toEqual(['albom', 'rangli', 'arctic', 'funksiya', 'minimal']);
+  });
+});
+
+/** 07.12 (R1): yangi uslubni sahnaga qo‘llash — sof funksiyalar */
+describe('uslubni qo‘llash — asos va tonlash', () => {
+  it('har uslubning eski asosi bor va u varaq uslublaridan biri (yangi id varaqqa tushmaydi)', () => {
+    for (const s of STYLES2) expect(STYLES.map(x => x.id)).toContain(LOOK_BASE[s.id]);
+    expect(LOOK_BASE.fasad).toBe('albom'); expect(LOOK_BASE.shtrix).toBe('minimal'); expect(LOOK_BASE.maket).toBe('arctic');
+  });
+  it('ma’noli ranglar (uchastka qizili, tanlov ko‘ki) hech bir uslubda o‘zgarmaydi', () => {
+    for (const c of [0xc0392b, 0x2a6fb0, 0xd9534f]) { expect(meaningful(c)).toBe(true); for (const s of STYLES2) { expect(tone(s, c)).toBe(c); expect(toneBld(s, c)).toBe(c); } }
+    for (const c of [0xffffff, 0xf4f3f0, 0x8d877d, 0x3c3c3c]) expect(meaningful(c)).toBe(false);
+  });
+  it('Yengil — oq maket ranglari o‘zgarmaydi; Karton va Maket — qog‘oz rangiga ko‘paytiriladi', () => {
+    for (const c of [0xffffff, 0xf4f3f0, 0xeceee8, 0x8d877d]) expect(tone(STYLE2.yengil, c)).toBe(c);
+    expect(tone(STYLE2.karton, BASE_BG)).toBe(hexN(STYLE2.karton.bg));
+    expect(tone(STYLE2.maket, BASE_BG)).toBe(hexN(STYLE2.maket.bg));
+    expect(luminance('#' + tone(STYLE2.karton, 0xf4f3f0).toString(16).padStart(6, '0'))).toBeLessThan(luminance('#f4f3f0'));
+  });
+  it('Studiya — yorqinlik teskari: oq → fondan bir pog‘ona och, to‘qroq → ochroq, kulrang — fon tusida', () => {
+    const S = STYLE2.studiya, L = (c: number) => luminance('#' + c.toString(16).padStart(6, '0')), bg = luminance(S.bg);
+    const w = tone(S, 0xffffff), g = tone(S, 0x8d877d);
+    expect(L(w)).toBeGreaterThan(bg); expect(L(w)).toBeLessThan(bg + 0.03);
+    expect(L(g)).toBeGreaterThan(L(w));
+    const [r, , b] = [(w >> 16) & 255, (w >> 8) & 255, w & 255]; expect(b).toBeGreaterThanOrEqual(r);   // sovuq (fon kabi), iliq emas
+  });
+  it('loyiha binosi qismlari — loyiha toniga ko‘paytiriladi (Studiyada ham och: «ko‘zga yaqin, ko‘zni olmaydigan»)', () => {
+    expect(toneBld(STYLE2.yengil, 0xffffff)).toBe(0xffffff);
+    expect(toneBld(STYLE2.studiya, 0xffffff)).toBe(hexN(STYLE2.studiya.proj.top));
+    expect(luminance('#' + toneBld(STYLE2.studiya, 0xf3f1ec).toString(16).padStart(6, '0'))).toBeGreaterThan(0.5);
+  });
+  it('Zona: daha rangi funksiya bo‘yicha; boshqa uslubda — o‘zgarmaydi', () => {
+    const Z = STYLE2.zona, f = 0x8fa6d6;
+    expect(zoneHex(Z, 'turar', f)).toBe(hexN(Z.zone!.turar)); expect(zoneHex(Z, 'yakka', f)).toBe(hexN(Z.zone!.turar));
+    expect(zoneHex(Z, 'mtm', f)).toBe(hexN(Z.zone!.maktab)); expect(zoneHex(Z, 'himoya', f)).toBe(hexN(Z.zone!.yashil));
+    expect(zoneHex(Z, 'ofis', f)).toBe(mixHex(f, hexN(Z.bg), 0.45));
+    expect(zoneHex(STYLE2.yengil, 'turar', f)).toBe(f);
   });
 });
