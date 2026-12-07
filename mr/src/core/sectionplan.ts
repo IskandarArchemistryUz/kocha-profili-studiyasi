@@ -333,6 +333,8 @@ const ringSig = (a: RuleApt) => `${a.rooms}|${a.ring.map(p => `${p[0].toFixed(2)
 const BAD_MEMO = new Map<string, boolean>();
 /** 07.12: chegaraviy kvartiraning ichki reja boʻyicha sof maydoni (finishPlan koʻp marta chaqiriladi) */
 const NET_MEMO = new Map<string, number>();
+/** 07.12: tor modulli 3+ xonali kvartirada «bir xona kam» qarori (kalit — xonalar, kontur, eshik, modullar) */
+const KDOWN_MEMO = new Map<string, boolean>();
 const aptBad = (a: RuleApt, mods: FacadeMod[]): boolean => {
   const key = `${ringSig(a)}|${a.door?.map(v => v.toFixed(2)).join(',')}|${a.mods.map(i => { const m = mods[i]; return m ? `${m.a[0].toFixed(1)},${m.a[1].toFixed(1)},${m.b[0].toFixed(1)},${m.b[1].toFixed(1)}` : ''; }).join(';')}`;
   const hit = BAD_MEMO.get(key); if (hit !== undefined) return hit;
@@ -1810,6 +1812,19 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
       let net = NET_MEMO.get(key);
       if (net === undefined) { const I = aptInteriorK({ ...a, rooms: k1, walls: [] }, mods); net = I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
       if (net >= MIN_AREA[k1] - 0.05) { a.rooms = k1; a.net = Math.round(net * 10) / 10; }
+    }
+    // 07.12 kech (egasi: «1»): 3+ xonali kvartirada derazali modullar tor (< 3,0 m — umumiy xona eni) va andoza reja sigʻmasa
+    // (zaxira reja yoki kamroq xona), bir xona kami bilan andoza chiqsa — kvartira bir xona kam (1-jadval maydoni bu xonalar soniga ham mos)
+    if (a.rooms >= 3 && a.mods.some(i => mods[i] && Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) < 3.0 - 1e-6)) {
+      const key = `K${a.rooms}|${a.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}|${a.door[0].toFixed(2)},${a.door[1].toFixed(2)}|${a.mods.join(',')}`;
+      let down = KDOWN_MEMO.get(key);
+      if (down === undefined) {
+        const I = aptInteriorK({ ...a, walls: [] }, mods), bad = !I || I.simple || (!!I.kFit && I.kFit < a.rooms);
+        const J = bad ? aptInteriorK({ ...a, rooms: a.rooms - 1, walls: [] }, mods) : null;
+        down = bad && !!J && !J.simple && !(J.kFit && J.kFit < a.rooms - 1);
+        if (KDOWN_MEMO.size > 3000) KDOWN_MEMO.clear(); KDOWN_MEMO.set(key, down);
+      }
+      if (down) { a.rooms -= 1; delete a.net; }
     }
     a.walls = roomWalls(a, mods);
   }
