@@ -8601,6 +8601,10 @@
 "Master rejadan: ${n}": ["","From the Master plan: ${n}","Из Мастер-плана: ${n}"],
 "Hovli va yashil hudud meʼyorlari": ["","Courtyard and green space norms","Нормы дворов и озеленения"],
 "Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": ["","Master plan calculation (whole project): ShNQ 2.07.01-23 — green share, green space per person, courtyard play areas and inner courtyard size.","Расчёт Мастер-плана (по всему проекту): ШНК 2.07.01-23 — доля озеленения, зелень на человека, дворовые площадки и размер внутреннего двора."],
-"${n} daraxt (Master rejadan ${m})": ["","${n} trees (${m} from the Master plan)","${n} деревьев (из Мастер-плана: ${m})"]
+"${n} daraxt (Master rejadan ${m})": ["","${n} trees (${m} from the Master plan)","${n} деревьев (из Мастер-плана: ${m})"],
+"Sotuv narxi joyi": ["","Sale price location","Место для цены продажи"],
+"Avto — loyiha tumanidan": ["","Auto — from the project district","Авто — по району проекта"],
+"Yangi shahar": ["","New city","Новый город"],
+"Viloyat shaharlari": ["","Regional cities","Города областей"]
 }
 }

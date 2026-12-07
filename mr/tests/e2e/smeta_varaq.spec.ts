@@ -257,3 +257,14 @@ test('S9 (07.12): ekonomika sozlamalari sahifa qayta yuklanganda saqlanadi (sinf
   expect(page.url()).toBe(url);
   expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost)).toEqual({ cls: 'biznes', feas: { land: 5e9, parkSold: 30, flow: { phases: 2 } } });
 });
+
+test('07.12: sotuv narxi joyi — «Yangi Toshkent» tanlanadi, narx 10,9–13,9 mln (P), saqlanadi', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await page.locator('#feasIn summary').click();
+  await page.selectOption('#feasPlace', 'yangi-toshkent');
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.place)).toBe('yangi-toshkent');
+  await expect(page.locator('#feasSalePlace')).toContainText('Yangi Toshkent'); await expect(page.locator('#feasSalePlace')).toContainText('10,9');
+});

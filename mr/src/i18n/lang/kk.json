@@ -8600,5 +8600,9 @@
 "Master rejadan: ${n}": "Бас жоспардан: ${n}",
 "Hovli va yashil hudud meʼyorlari": "Аула және жасыл аумақ нормалары",
 "Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Бас жоспар есебі (бүкіл жоба бойынша): ҚНжЕ 2.07.01-23 — жасыл үлесі, адам басына жасыл аумақ, аула алаңдары және ішкі аула өлшемі.",
-"${n} daraxt (Master rejadan ${m})": "${n} ағаш (Бас жоспардан ${m})"
+"${n} daraxt (Master rejadan ${m})": "${n} ағаш (Бас жоспардан ${m})",
+"Sotuv narxi joyi": "Сату бағасының орны",
+"Avto — loyiha tumanidan": "Авто — жоба ауданынан",
+"Yangi shahar": "Жаңа қала",
+"Viloyat shaharlari": "Облыс қалалары"
 }

@@ -8600,5 +8600,9 @@
 "Master rejadan: ${n}": "Master plandan: ${n}",
 "Hovli va yashil hudud meʼyorlari": "Həyət və yaşıl ərazi normaları",
 "Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Master plan hesabı (bütün layihə üzrə): ShNQ 2.07.01-23 — yaşıllıq payı, adambaşına yaşıl ərazi, həyət meydançaları və daxili həyət ölçüsü.",
-"${n} daraxt (Master rejadan ${m})": "${n} ağac (Master plandan ${m})"
+"${n} daraxt (Master rejadan ${m})": "${n} ağac (Master plandan ${m})",
+"Sotuv narxi joyi": "Satış qiymətinin yeri",
+"Avto — loyiha tumanidan": "Avto — layihə rayonundan",
+"Yangi shahar": "Yeni şəhər",
+"Viloyat shaharlari": "Vilayət şəhərləri"
 }
