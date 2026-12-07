@@ -111,6 +111,13 @@ describe('uslubni qo‘llash — asos va tonlash', () => {
     expect(tone(STYLE2.maket, BASE_BG)).toBe(hexN(STYLE2.maket.bg));
     expect(luminance('#' + tone(STYLE2.karton, 0xf4f3f0).toString(16).padStart(6, '0'))).toBeLessThan(luminance('#f4f3f0'));
   });
+  it('Karton: loyiha hududi qogʻozi fondan sal oqroq — atrofdan ajraladi (egasi 07.12)', () => {
+    const K = STYLE2.karton;
+    expect(tone(K, BASE_BG, K.site)).toBe(hexN(K.site!));
+    expect(luminance(K.site!)).toBeGreaterThan(luminance(K.bg));
+    expect(luminance(K.site!)).toBeGreaterThan(luminance(K.ctx.top));   // atrof binolaridan ham och
+    expect(luminance('#' + tone(K, 0xf4f3f0, K.site).toString(16).padStart(6, '0'))).toBeGreaterThan(luminance('#' + tone(K, 0xf4f3f0).toString(16).padStart(6, '0')));
+  });
   it('Studiya — yorqinlik teskari: oq → fondan bir pog‘ona och, to‘qroq → ochroq, kulrang — fon tusida', () => {
     const S = STYLE2.studiya, L = (c: number) => luminance('#' + c.toString(16).padStart(6, '0')), bg = luminance(S.bg);
     const w = tone(S, 0xffffff), g = tone(S, 0x8d877d);

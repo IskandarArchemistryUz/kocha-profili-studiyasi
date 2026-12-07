@@ -1905,7 +1905,7 @@ export class Scene3D {
           else if (bld) c = toneBld(L, c0);
           else if (o.userData.block != null && L.zone) { c = this.gsc ? this.zc(o.userData.use as string) ?? c0 : zoneHex(L, o.userData.use as string | undefined, c0); op = Math.max(op, o.userData.block === this.selBlock ? 0.95 : 0.85); }
           else if (L.zone && o.userData.yardOrder != null && o.userData.yardOrder < 4) { c = tone(L, c0); op = o.userData.yardOrder === 2 ? 0.45 : 0.12; }   // Zona: qoplama, maysa va yoʻlaklar orqali daha rangi koʻrinadi
-          else c = tone(L, c0);
+          else c = tone(L, c0, L.site);   // loyiha hududi — oʻz qogʻozida (Karton: sal oqroq)
           m.color.setHex(c); m.opacity = op;
         });
         // instansiya rangli daraxtlar (shablon shakllari) — uslubning bitta yashili ± 8 %

@@ -19,6 +19,8 @@ export interface StyleDef {
   note: string;
   /** fon (tuman rangi ham shu) */
   bg: string;
+  /** loyiha hududining yer sathi qogʻozi (hovli, daha, loyiha koʻchalari), boʻlmasa — fon. Karton: sal oqroq — atrofdan ajralsin (egasi 07.12) */
+  site?: string;
   /** atrof (OSM) binolari */
   ctx: Tone;
   /** loyiha binolari (Fasad — material, Zona — daha yeri alohida) */
@@ -70,7 +72,7 @@ export const STYLES2: StyleDef[] = [
     proj: { top: '#fdfcfa', side: '#ede9e1', side2: '#dfdad0', line: '#e2ded5' },
     tree: '#f1efe9', shadow: 0.16, win: null, fog: 1, silet: { proj: 1.5, inner: 0.6, ctx: 0.5 }, sel: SEL },
   { id: 'karton', name: 'Karton', note: 'kraft karton — atrof och va tumanda, loyiha toʻq kraft, daraxtlar qogʻoz sharchalar',
-    bg: '#e8dcc4', ctx: { top: '#efe6d3', side: '#e2d6bd', side2: '#d8cbaf', line: '#cdbd9c' },
+    bg: '#e8dcc4', site: '#f3ecdd', ctx: { top: '#efe6d3', side: '#e2d6bd', side2: '#d8cbaf', line: '#cdbd9c' },
     proj: { top: '#f2e9d6', side: '#d9c7a4', side2: '#c6b188', line: '#8b7355' },
     tree: '#ddd2b8', shadow: 0.20, win: { c: '#8b7355', op: 0.35 }, fog: 1, silet: { proj: 1.7, inner: 0.6, ctx: 0.5 }, sel: SEL },
   { id: 'shtrix', name: 'Shtrix', tkey: 'Shtrix (sahna uslubi)', note: 'qora-oq chizma — bosma va hisobot uchun',
@@ -140,13 +142,13 @@ export const mixHex = (a: number, b: number, t: number): number => { const A = c
  * Och uslublar — qog‘oz rangiga ko‘paytirish (oq → fon, kulrang → fon rangidagi kulrang); Studiya — yorqinlik teskari:
  * oq → fondan bir pog‘ona och, to‘qroq → ochroq, rang tusi saqlanadi, to‘yinganlik pasayadi. Ma’noli ranglar — o‘zgarmaydi.
  */
-export function tone(L: StyleDef, c: number): number {
+export function tone(L: StyleDef, c: number, paper: string = L.bg): number {
   if (meaningful(c)) return c;
   if (L.dark) {   // kulrang tonlar — fon tusida (sovuq), rangli (maysa, suv) — o‘z tusida, xiraroq
     const [h, s, l] = toHsl(c), [bh, bs, bl] = toHsl(hexN(L.bg)), grey = s < 0.2;
     return fromHsl(grey ? bh : h, grey ? bs : s * 0.45, Math.min(0.9, bl + 0.025 + (1 - l) * 0.55));
   }
-  const bg = ch(hexN(L.bg)), b0 = ch(BASE_BG), v = ch(c);
+  const bg = ch(hexN(paper)), b0 = ch(BASE_BG), v = ch(c);
   return pack(v[0] * bg[0] / b0[0], v[1] * bg[1] / b0[1], v[2] * bg[2] / b0[2]);
 }
 /** Loyiha binosining qolgan qismlari (qiya tom, parapet, balkon, quyosh himoyasi): loyiha tonining yon rangiga ko‘paytirish */
