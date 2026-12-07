@@ -57,6 +57,51 @@ const REGION_CENTRE: Record<string, string> = { '1718': '1718401', '1706': '1706
 /** Komfort oraligʻi — tuman oʻrtachasidan ≤ 20 % yuqori */
 export const NEW_BUILD_UP = 0.2;
 
+/**
+ * 07.12 (S4, jonli sinov): tijorat va xizmat koʻrsatish maydonlari (1-qavat noturar) — sotuv narxi sukuti. Avval narx yoʻq edi —
+ * sinov lotida 13,6 ming m² tijorat tushumga kirmasdi («toʻliq emas»).
+ * Manba (M): Koʻchmas mulkni ommaviy baholash milliy markazi — noturar obyektlar, 1 m² oʻrtacha taklif narxi (eʼlonlar, bitim emas),
+ * 01.07.2026: Toshkent shahri 16 mln; 8 tuman (spot.uz, 04.07.2026). Chilonzor, Olmazor, Uchtepa, Yashnobod, viloyat shaharlari va
+ * Yangi Toshkent uchun eʼlon qilinmagan.
+ * Usul (P, Lab — turar joy bilan bir xil): yangi uy = [d; 1,2 × d]; tuman noturar maʼlumoti yoʻq — oʻsha joyning turar joy
+ * oraligʻi × shahar nisbati (noturar 16 ÷ turar joy 16,5 ≈ 0,97). Tuman tanlanmagan Toshkent shahri — komfort yangi uy narxi
+ * (CMWP, turar joy sukuti bilan bir xil) × 0,97: shahar noturar oʻrtachasi markaz hisobiga baland (chekkada noturar turar joydan
+ * arzon: Yangihayot 9,8 ↔ 11,0, Sergeli 9,9 ↔ 11,45) — ehtiyotkor sukut. Uy-joy sinfiga bogʻliq emas. Oʻz narxi kiritilsa — u ustun.
+ */
+export const COM_AT = '2026-07';
+export const COM_SRC = 'Koʻchmas mulkni ommaviy baholash milliy markazi (Kadastr agentligi): noturar obyektlar, 1 m² oʻrtacha taklif narxi, 01.07.2026 (spot.uz, 04.07.2026)';
+export const COM_CITY_AVG = 16.0;
+/** tuman → noturar oʻrtacha, mln soʻm/m² (01.07.2026) */
+export const COM_D: Record<string, number> = {
+  '1726269': 24.4, '1726273': 23.0, '1726287': 18.6, '1726277': 18.6, '1726266': 18.6,   // Mirzo Ulugʻbek, Mirobod, Yakkasaroy, Shayxontohur, Yunusobod
+  '1726283': 9.9, '1726292': 9.8, '1726264': 8.3,                                         // Sergeli, Yangihayot, Bektemir
+};
+/** noturar ÷ turar joy — Toshkent shahri oʻrtachalari nisbati (tuman noturar maʼlumoti yoʻq joy uchun, P) */
+export const COM_RATIO = COM_CITY_AVG / CITY_AVG;
+
+const mlnTxt = (v: number) => (Math.round(v * 10) / 10).toString().replace('.', ',');
+const r4 = (v: number) => Math.round(v / 1e4) * 1e4;
+const NB = `Yangi uy: oʻrtachadan 0–20 % yuqori (Lab usuli, P)`;
+const rng = (lo: number, hi: number, src: string, t: 'M' | 'P', at: string): ClassRange => ({ lo: r4(lo * 1e6), hi: r4(hi * 1e6), src, ref: 'ommaviy baholash markazi', at, t });
+const K = COM_RATIO.toFixed(2).replace('.', ','), RATIO_TXT = `× ${K} (Toshkent shahri: noturar ${mlnTxt(COM_CITY_AVG)} ÷ turar joy ${mlnTxt(CITY_AVG)} mln soʻm/m²; ${COM_SRC})`;
+
+/** Tijorat (noturar) sotuv narxi, soʻm/m² — joy (stat.uz kodi) yoki foydalanuvchi tanlagan joy boʻyicha; maʼlumot yoʻq — null («—») */
+export function marketCom(code: string | undefined, place?: string): { range: ClassRange | null; place: string | null } {
+  const pick = place ? PLACES.find(p => p.code === place) : undefined, c = pick ? pick.code : code ?? '1726';
+  if (c === '1726') {
+    const k = CLASS0.komfort.sale!;
+    return { range: rng(k.lo / 1e6 * COM_RATIO, k.hi / 1e6 * COM_RATIO, `Toshkent shahri (tuman tanlanmagan): komfort yangi uy ${mlnTxt(k.lo / 1e6)}–${mlnTxt(k.hi / 1e6)} mln soʻm/m² (${k.src}) ${RATIO_TXT} — Lab usuli, P`, 'P', COM_AT), place: null };
+  }
+  const own = PLACES.find(p => p.code === c), P = own ?? PLACES.find(p => p.code === REGION_CENTRE[c.slice(0, 4)]);
+  if (!P) return { range: null, place: null };
+  const d = COM_D[P.code];
+  if (d != null) return { range: rng(d, d * (1 + NEW_BUILD_UP), `${P.n}: noturar oʻrtacha ${mlnTxt(d)} mln soʻm/m² (${COM_SRC}). ${NB}`, own ? 'M' : 'P', COM_AT), place: P.n };
+  const tash = P.code.startsWith('1726'), hi = P.hi ?? P.d * (1 + NEW_BUILD_UP);
+  const resSrc = P.src ? P.src : `turar joy oʻrtachasi ${mlnTxt(P.d)} mln soʻm/m² (${tash ? MARKET_SRC.city : MARKET_SRC.region}); ${NB}`;
+  const src = `${P.n}: noturar narxi eʼlon qilinmagan — turar joy oraligʻi ${mlnTxt(P.d)}–${mlnTxt(hi)} mln ${RATIO_TXT}. Turar joy: ${resSrc}${own ? '' : ' — viloyat markazi narxi (tuman maʼlumoti yoʻq)'} — Lab usuli, P`;
+  return { range: rng(P.d * COM_RATIO, hi * COM_RATIO, src, 'P', P.at ?? (tash ? COM_AT : MARKET_AT.region)), place: P.n };
+}
+
 export interface MarketSale { range: ClassRange | null; place: string | null; kind: 'city' | 'district' | 'region' | 'none' }
 
 /** Sotuv narxi (soʻm/m²) — sinf va joy (stat.uz kodi) boʻyicha */

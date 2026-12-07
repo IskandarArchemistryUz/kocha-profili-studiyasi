@@ -28,7 +28,7 @@ export const PARK_SHARE_WARN = 0.15;
 
 /** Loyihada: `settings.cost.feas` */
 export interface FeasSet {
-  /** oʻz narxi, soʻm/m² (turar joy, tijorat) va soʻm/joy (turargoh); yoʻq — bozor narxi (turar — sinf boʻyicha, tijorat — yoʻq) */
+  /** oʻz narxi, soʻm/m² (turar joy, tijorat) va soʻm/joy (turargoh); yoʻq — bozor narxi (turar — sinf va joy boʻyicha, tijorat — joy boʻyicha noturar narxi, 07.12) */
   saleRes?: number; saleCom?: number; salePark?: number;
   /** turargoh joylarining sotiladigan ulushi, % (sukut — namuna `PARK_SOLD0`, P; 0 — sotilmaydi) */
   parkSold?: number;
@@ -81,7 +81,7 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
     rev.push({ k, n, u, q: qq, p, sum: p ? tri(p.lo * qq, p.mid * qq, p.hi * qq) : null, t: ok(user) ? 'F' : book?.t ?? 'P', src: ok(user) ? '' : book?.src ?? 'Narx topilmadi — oʻz narxingizni kiriting' });
   };
   line('res', 'Turar joy', 'm²', q.res, f.saleRes, e.sale ? { p: e.sale, t: e.saleT ?? CLASS0[e.cls].sale!.t, src: e.saleSrc ?? CLASS0[e.cls].sale!.src } : null);   // 06.12 (B5): tuman narxi
-  line('com', 'Tijorat va xizmat koʻrsatish maydonlari', 'm²', q.com, f.saleCom, null);
+  line('com', 'Tijorat va xizmat koʻrsatish maydonlari', 'm²', q.com, f.saleCom, e.saleCom ? { p: e.saleCom, t: e.saleComT, src: e.saleComSrc } : null);   // 07.12 (S4): noturar narxi joy boʻyicha
   // 06.12 (B2): turargoh — faqat sotiladigan ulushi tushumga kiradi (sukut — namuna yarmi, P); joy narxi — eʼlon (P) yoki oʻz narxi
   const parkSample = !(ok(f.parkSold) && f.parkSold <= 100), psv = parkSample ? PARK_SOLD0.v : f.parkSold!, parkN = Math.max(0, Math.floor(q.park));
   const parkSold = Math.round(parkN * psv / 100), parkBook = { p: tri(PARK_USD.lo * e.rate, (PARK_USD.lo + PARK_USD.hi) / 2 * e.rate, PARK_USD.hi * e.rate), t: PARK_USD.t, src: PARK_USD.src };

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { estimate, RATE0 } from '../../src/core/cost';
+import { marketSale, marketCom, COM_RATIO } from '../../src/core/market';
 import { feasibility, PARK_USD, PROFIT_TAX, SALES_PCT0, PARK_SOLD0, PARK_SHARE_WARN } from '../../src/core/feas';
 import { feasSheet, feasFall, feasXlsxRows, parkNote } from '../../src/core/feassheet';
 
@@ -47,10 +48,14 @@ describe('feasibility', () => {
     expect(f.maxLand!.mid).toBeCloseTo(f.F0.mid - 0.15 * f.T.mid, 0);
     const g = feasibility(E, Q, { target: 15, land: f.maxLand!.mid }); expect(g.mRev).toBeCloseTo(0.15, 6);
   });
-  it('tijorat narxi yoʻq — «—» va toʻliq emas; turargoh — $ eʼlon narxi kurs boʻyicha (P); oʻz narxi — F', () => {
+  it('07.12 (S4): tijorat narxi — sukutda joy boʻyicha (Toshkent shahri: komfort × 0,97, P); maʼlumot yoʻq hudud — «—» va toʻliq emas; turargoh — $ eʼlon narxi kurs boʻyicha (P); oʻz narxi — F', () => {
     const f = feasibility(E, { res: 10_000, com: 800, park: 50 }, { salesPct: 3 });
     const c = f.rev.find(r => r.k === 'com')!, p = f.rev.find(r => r.k === 'park')!;
-    expect(c.sum).toBeNull(); expect(f.unpriced).toBe(1);   // tijorat narxi yoʻq
+    expect(c.t).toBe('P'); expect(c.p!.lo).toBe(Math.round(12e6 * COM_RATIO / 1e4) * 1e4); expect(c.sum!.mid).toBeCloseTo(c.p!.mid * 800, 3); expect(f.unpriced).toBe(0);
+    // maʼlumot yoʻq hudud (stat.uz kodi topilmaydi) — turar joy ham, tijorat ham «—»
+    const N = estimate([{ k: 'bino_monolit', q: 10_000 }], OFF, 12_000, undefined, marketSale('komfort', '1703201'), new Date(), marketCom('1703201').range);
+    const fn = feasibility(N, { res: 10_000, com: 800, park: 0 }, { salesPct: 3 });
+    expect(fn.rev.find(r => r.k === 'com')!.sum).toBeNull(); expect(fn.unpriced).toBe(2);
     expect(p.p!.lo).toBeCloseTo(PARK_USD.lo * RATE0.v, 3); expect(p.t).toBe('P');
     const g = feasibility(E, { res: 10_000, com: 800, park: 50 }, { salesPct: 3, saleCom: 9e6 });
     expect(g.rev.find(r => r.k === 'com')!.t).toBe('F'); expect(g.unpriced).toBe(0);
