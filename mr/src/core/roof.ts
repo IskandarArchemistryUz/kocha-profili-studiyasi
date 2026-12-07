@@ -6,16 +6,30 @@ import { area, obb2, type XY } from './geo';
 import { skeletonRoof } from './roofsk';
 
 export type Roof = 'tekis' | 'yashil' | 'quyosh' | 'ikki' | 'tort' | 'bir';
-export type Mat = 'suvoq' | 'gisht' | 'beton' | 'tosh' | 'yogoch' | 'metall' | 'shisha' | 'terrakota';
+export type Mat = 'suvoq' | 'gisht' | 'keramogranit' | 'tosh' | 'kompozit' | 'fibrotsement' | 'metall' | 'shisha' | 'beton' | 'yogoch' | 'terrakota' | 'koshin';
 
 export const ROOFS: { id: Roof; name: string }[] = [
   { id: 'tekis', name: 'Tekis' }, { id: 'yashil', name: 'Yashil' }, { id: 'quyosh', name: 'Quyosh panelli' },
   { id: 'ikki', name: 'Ikki nishabli' }, { id: 'tort', name: 'Toʻrt nishabli' }, { id: 'bir', name: 'Bir nishabli' },
 ];
-export const MATS: { id: Mat; name: string; color: number }[] = [
-  { id: 'suvoq', name: 'Suvoq', color: 0xf1ebe1 }, { id: 'gisht', name: 'Gʻisht', color: 0xc07a5e }, { id: 'beton', name: 'Beton', color: 0xcfcdc8 },
-  { id: 'tosh', name: 'Tosh', color: 0xdcd1bc }, { id: 'yogoch', name: 'Yogʻoch', color: 0xc49a6c }, { id: 'metall', name: 'Metall', color: 0xa7afb6 },
-  { id: 'shisha', name: 'Shisha', color: 0xa9c2d1 }, { id: 'terrakota', name: 'Terrakota', color: 0xd08a63 },
+/**
+ * Fasad qoplamasi (tashqi qatlam). 07.12 (egasi): roʻyxat Toshkent amaliyoti boʻyicha — keng tarqalganidan;
+ * «alyukobond» — savdo belgisi, umumiy nomi «alyuminiy kompozit panel» (`claude/topshiriq-material-tom-07-12.md`, 2-boʻlim).
+ * Ganch — ichki pardoz, fasad materiali emas (roʻyxatda yoʻq). hint — plitka ustidagi qisqa izoh.
+ */
+export const MATS: { id: Mat; name: string; color: number; hint: string }[] = [
+  { id: 'suvoq', name: 'Suvoq', color: 0xf1ebe1, hint: 'Fasad suvogʻi, dekorativ shtukaturka' },
+  { id: 'gisht', name: 'Gʻisht', color: 0xc07a5e, hint: 'Pishiq gʻisht, klinker' },
+  { id: 'keramogranit', name: 'Keramogranit', color: 0xd9d4cb, hint: 'Ventfasad plitalari' },
+  { id: 'tosh', name: 'Tosh', color: 0xdcd1bc, hint: 'Tabiiy tosh: travertin, marmar, granit' },
+  { id: 'kompozit', name: 'Kompozit panel', color: 0xd6d9dc, hint: 'Alyuminiy kompozit panel (xalq orasida — alyukobond)' },
+  { id: 'fibrotsement', name: 'Fibrotsement', color: 0xc2bfb8, hint: 'Fibrotsement va fibrobeton plitalar' },
+  { id: 'metall', name: 'Metall', color: 0xa7afb6, hint: 'Kasseta, profil list, perforatsiyali panel' },
+  { id: 'shisha', name: 'Shisha', color: 0xa9c2d1, hint: 'Vitraj, strukturali oynalash' },
+  { id: 'beton', name: 'Beton', color: 0xcfcdc8, hint: 'Ochiq (arxitektura) betoni' },
+  { id: 'yogoch', name: 'Yogʻoch', color: 0xc49a6c, hint: 'Yogʻoch, termoyogʻoch, HPL' },
+  { id: 'terrakota', name: 'Terrakota', color: 0xd08a63, hint: 'Keramik panel, baget' },
+  { id: 'koshin', name: 'Koshin', color: 0x3f86a8, hint: 'Sirlangan sopol — aksent uchun' },
 ];
 /** Qiya tom tizmasining eng katta balandligi, m: keng binolarda nishab shunga koʻra yassilanadi */
 export const ROOF_RISE_MAX = 6;

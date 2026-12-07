@@ -198,7 +198,7 @@ const hexS = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const shade = (c: number, k: number) => { const f = (x: number) => Math.max(0, Math.min(255, Math.round(x * k))); return (f(c >> 16 & 255) << 16) | (f(c >> 8 & 255) << 8) | f(c & 255); };
 /** Material teksturasi: kind — material id, color — asosiy rang. Kanvas = `m` metr */
 export function matTexture(kind: string, color: number, aniso = 4): { t: THREE.CanvasTexture; m: number } | null {
-  const m = ({ gisht: 1.2, beton: 3.3, tosh: 2.4, yogoch: 1.2, metall: 1.2, terrakota: 1.2, suvoq: 2.0 } as Record<string, number>)[kind]; if (!m) return null;
+  const m = ({ gisht: 1.2, beton: 3.3, tosh: 2.4, yogoch: 1.2, metall: 1.2, terrakota: 1.2, suvoq: 2.0, keramogranit: 2.4, kompozit: 3.0, fibrotsement: 2.4, koshin: 0.6 } as Record<string, number>)[kind]; if (!m) return null;
   const key = `${kind}|${color}`; let t = texC.get(key);
   if (!t) {
     const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!, px = S / m;
@@ -219,6 +219,20 @@ export function matTexture(kind: string, color: number, aniso = 4): { t: THREE.C
       for (let x = 0; x < S; x += 0.2 * px) { g.fillStyle = hexS(shade(color, 0.82)); g.fillRect(x, 0, 3, S); g.fillStyle = hexS(shade(color, 1.08)); g.fillRect(x + 3, 0, 3, S); }
     } else if (kind === 'terrakota') {
       for (let y = 0; y < S; y += 0.2 * px) { g.fillStyle = hexS(shade(color, 0.8)); g.fillRect(0, y, S, 4); }
+    } else if (kind === 'keramogranit') {   // 0,6 × 1,2 m plitalar, ingichka chok
+      const tw = 0.6 * px, th = 1.2 * px;
+      for (let y = 0; y < S; y += th) for (let x = 0; x < S; x += tw) { g.fillStyle = hexS(shade(color, 0.96 + rnd() * 0.07)); g.fillRect(x + 1, y + 1, tw - 2, th - 2); }
+    } else if (kind === 'kompozit') {       // kassetalar 1,0 × 1,5 m, 20 mm qora chok
+      g.fillStyle = hexS(shade(color, 0.55)); g.fillRect(0, 0, S, S);
+      const cw = 1.0 * px, ch = 1.5 * px, j = Math.max(2, 0.02 * px);
+      for (let y = 0; y < S; y += ch) for (let x = 0; x < S; x += cw) { const gr = g.createLinearGradient(x, y, x, y + ch); gr.addColorStop(0, hexS(shade(color, 1.04))); gr.addColorStop(1, hexS(shade(color, 0.96))); g.fillStyle = gr; g.fillRect(x + j / 2, y + j / 2, cw - j, ch - j); }
+    } else if (kind === 'fibrotsement') {   // plitalar 1,2 × 2,4 m, mahkamlagich nuqtalari
+      const pw = 1.2 * px, ph = 2.4 * px; g.strokeStyle = hexS(shade(color, 0.8)); g.lineWidth = 2;
+      for (let y = 0; y < S; y += ph) for (let x = 0; x < S; x += pw) { g.strokeRect(x + 1, y + 1, pw - 2, ph - 2); g.fillStyle = hexS(shade(color, 0.72)); for (const [u, v] of [[0.1, 0.06], [0.9, 0.06], [0.1, 0.94], [0.9, 0.94], [0.1, 0.5], [0.9, 0.5]]) { g.beginPath(); g.arc(x + u * pw, y + v * ph, 1.6, 0, 7); g.fill(); } }
+      for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(0,0,0,${0.02 + rnd() * 0.03})`; g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 3, 1 + rnd() * 3); }
+    } else if (kind === 'koshin') {         // 0,1 m sirlangan koshinlar, och chok
+      const k = 0.1 * px; g.fillStyle = hexS(shade(color, 1.35)); g.fillRect(0, 0, S, S);
+      for (let y = 0; y < S; y += k) for (let x = 0; x < S; x += k) { g.fillStyle = hexS(shade(color, 0.88 + rnd() * 0.24)); g.fillRect(x + 1, y + 1, k - 2, k - 2); }
     } else if (kind === 'suvoq') {
       for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '255,255,255'},${0.025 + rnd() * 0.03})`; g.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 6, 2 + rnd() * 6); }
     }

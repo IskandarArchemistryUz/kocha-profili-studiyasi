@@ -8622,6 +8622,22 @@
 "qora qogʻoz, loyiha iliq och kulrang — tungi rejim va taqdimot": ["","black paper, project in warm light grey — night mode and presentations","чёрная бумага, проект тёплый светло-серый — ночной режим и презентация"],
 "funksiya ranglari — loyihada, varaqlar bilan bir xil": ["","function colours — saved in the project, same as on the sheets","цвета функций — в проекте, как на листах"],
 "Bu hudud uchun tijorat narxi topilmadi — oʻz narxingizni kiriting": ["","No commercial space price found for this area — enter your own","Для этой местности цена коммерческих помещений не найдена — введите свою"],
-"Toshkent shahrida tuman joydan aniqlanmaydi — roʻyxatdan tanlang: sotuv narxi va aholi tarkibi tumanga bogʻliq.": ["","In Tashkent city the district is not detected from the location — pick it from the list: the sale price and population structure depend on it.","В Ташкенте район не определяется по месту — выберите его из списка: от него зависят цена продажи и структура населения."]
+"Toshkent shahrida tuman joydan aniqlanmaydi — roʻyxatdan tanlang: sotuv narxi va aholi tarkibi tumanga bogʻliq.": ["","In Tashkent city the district is not detected from the location — pick it from the list: the sale price and population structure depend on it.","В Ташкенте район не определяется по месту — выберите его из списка: от него зависят цена продажи и структура населения."],
+"Keramogranit": ["","Porcelain stoneware","Керамогранит"],
+"Kompozit panel": ["","Composite panel","Композитная панель"],
+"Fibrotsement": ["","Fibre cement","Фиброцемент"],
+"Koshin": ["","Glazed tile (koshin)","Кошин (глазурованная плитка)"],
+"Fasad suvogʻi, dekorativ shtukaturka": ["","Facade render, decorative plaster","Фасадная и декоративная штукатурка"],
+"Pishiq gʻisht, klinker": ["","Fired brick, clinker","Керамический кирпич, клинкер"],
+"Ventfasad plitalari": ["","Ventilated facade panels","Плиты вентфасада"],
+"Tabiiy tosh: travertin, marmar, granit": ["","Natural stone: travertine, marble, granite","Натуральный камень: травертин, мрамор, гранит"],
+"Alyuminiy kompozit panel (xalq orasida — alyukobond)": ["","Aluminium composite panel (ACP; often called “Alucobond”)","Алюминиевая композитная панель (АКП; в быту — «алюкобонд»)"],
+"Fibrotsement va fibrobeton plitalar": ["","Fibre cement and GRC panels","Фиброцементные и фибробетонные плиты"],
+"Kasseta, profil list, perforatsiyali panel": ["","Cassettes, profiled sheet, perforated panels","Кассеты, профлист, перфорированные панели"],
+"Vitraj, strukturali oynalash": ["","Curtain wall, structural glazing","Витраж, структурное остекление"],
+"Ochiq (arxitektura) betoni": ["","Exposed (architectural) concrete","Открытый (архитектурный) бетон"],
+"Yogʻoch, termoyogʻoch, HPL": ["","Timber, thermowood, HPL","Дерево, термодревесина, HPL"],
+"Keramik panel, baget": ["","Ceramic panels, baguettes","Керамические панели, багеты"],
+"Sirlangan sopol — aksent uchun": ["","Glazed ceramic — for accents","Глазурованная керамика — для акцентов"]
 }
 }
