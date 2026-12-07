@@ -756,10 +756,10 @@ export class Editor {
           h('b', {}, tr(x.tkey ?? x.name)));
       })),
       // c74: sahna grafika shabloni — loyihada saqlanadi (doc.gstyle); funksiya ranglari va daraxtlar; varaqlar va albom — oʻz sozlamasida
-      h('div', { class: 'glabel' }, h('span', {}, tr('Grafika shabloni')), h('span', {}, tr('loyihada saqlanadi'))),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Grafika shabloni'))),
+      // 07.12 (egasi): ikki qatlam — uslub sahnani qanday chizadi, shablon nima qanday rangda (funksiya ranglari)
+      h('span', { class: 't-small', id: 'gsNote', style: 'margin-top:-4px' }, tr('funksiya ranglari — loyihada, varaqlar bilan bir xil')),
       gstylePicker('scGStyle', this.store.doc.gstyle, v => { this.run(() => this.store.dispatch({ type: 'setGStyle', id: v })); this.refreshPop(); }),
-      // 07.12 (R1): shablon tanlangan boʻlsa — sahna uslubi ranglari oʻrniga shablon ranglari (avvalgidek)
-      this.store.doc.gstyle && this.store.doc.gstyle !== 'joriy' ? h('span', { class: 't-small', id: 'gsNote' }, tr('Grafika shabloni tanlansa — sahna ranglari shablondan (varaqlar bilan bir xil)')) : '',
       h('div', { class: 'group' },
         li(tr('Batafsil fasad (3D)'), tr('derazalar, romlar, balkonlar'), sw({ id: 'detOn', label: tr('Batafsil fasad (3D)'), on: this.scene.detail, onchange: v => { this.scene.setDetail(v); try { localStorage.setItem('mr-detail', v ? '1' : '0'); } catch { /* */ } } })),
         li(tr('Qogʻoz teksturasi'), tr('mayda don va gʻijim — faqat ekranda, eksportga kirmaydi'), sw({ id: 'paperOn', label: tr('Qogʻoz teksturasi'), on: this.el.scene.hasAttribute('data-paper'), onchange: v => { this.el.scene.toggleAttribute('data-paper', v); try { localStorage.setItem('mr-paper', v ? '1' : '0'); } catch { /* */ } } })),

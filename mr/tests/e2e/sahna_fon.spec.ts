@@ -147,8 +147,9 @@ for (const [w, dark] of SIZES) test(`sahna foni va shablon daraxtlari · ${w}px$
   await expect.poll(async () => (await st(page)).map, { timeout: 20000 }).toBe(false);
   s = await st(page);
   expect(s).toMatchObject({ gstyle: 'pastel', base: 'sputnik', gsSat: false, trees: 'shablon' });   // asl uslubdagi tanlov saqlanadi
-  expect(s.bld).toBe('#ffffff');                       // atrof binolari — shablon atrofi (oq)
-  if (!dark) expect(s.bg).toBe(s.ground);               // fon va yer bir xil och rang (tungi rejimda fon qorongʻi — avvalgidek)
+  // 07.12 (egasi): ikki qatlam — fon va atrof binolari sahna uslubidan (Yengil; tunda Studiya), shablondan — funksiya ranglari va daraxt shakllari
+  expect(s.bld).toBe(dark ? '#262b31' : '#f3f2ee');
+  expect(s.bg).toBe(dark ? '#15181c' : '#fafaf8');
   await pop(page, true);
   await expect(page.locator('#baseSw [data-base=maket]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#baseGs')).toBeVisible();
@@ -159,7 +160,7 @@ for (const [w, dark] of SIZES) test(`sahna foni va shablon daraxtlari · ${w}px$
   // uchastka ichidagi OSM daraxtlari yashirin (shablon daraxtlarida ham)
   const inSite = await page.evaluate(() => { const ctx = (window as any).__mr.scene.ctx, m = ctx.group.children.find((o: any) => o.userData.ctxTree && o.userData.tree === 'trunk'), a = m.instanceMatrix.array as Float32Array; let z = 0; for (let j = 0; j < m.count; j++) if (a[j * 16] === 0 && a[j * 16 + 5] === 0) z++; return z; });
   expect(inSite).toBeGreaterThan(0);
-  // 11.11: yoʻllar chetida bordyur tasmasi (shablon chiziq rangidan); sahna daraxtlari — xira ranglar
+  // 11.11: yoʻllar chetida bordyur tasmasi; 07.12 — rangi uslubning atrof chizigʻi; sahna daraxtlari — xira ranglar
   expect(s.kerb).toMatch(/^#[0-9a-f]{6}$/); expect(s.kerb).not.toBe('#ffffff');
   { const T = await crownCols(page); expect(T.cols.length).toBeGreaterThan(0); expect(T.sMax).toBeLessThan(0.33); }
   await shot('b_pastel_vektor');

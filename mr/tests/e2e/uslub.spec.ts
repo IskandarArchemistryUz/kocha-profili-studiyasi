@@ -92,3 +92,31 @@ test('sahna uslublari: eski tanlov ko‘chadi, tunda Studiya, loyiha binolari us
   const back = await page.evaluate(() => { const m = (window as any).__mr, sc = m.scene; m.axoShot('oq', undefined, false, 1.4); return { look: sc.lookId, base: sc.style }; });
   expect(back).toEqual({ look: 'yengil', base: 'arctic' });
 });
+
+/** 07.12 (egasi): uslub va grafika shabloni — ikki qatlam: uslub qogʻoz va material, shablon funksiya ranglari; bir-birini bekor qilmaydi */
+test('uslub + grafika shabloni: Zona dahalari shablon rangida, fon uslubdan, varaq rasmi — shablonning oʻzi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
+  await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
+  await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
+  await page.click('#stylePop');
+  await expect(page.locator('#gsNote')).toContainText('funksiya ranglari');
+  await page.click('[data-style=zona]');
+  const blk = () => page.evaluate(() => { const sc = (window as any).__mr.scene; const m = sc.world.children.find((o: any) => o.userData.block != null); return { c: '#' + m.material.color.getHexString(), use: m.userData.use, bg: '#' + sc.scene.background.getHexString(), look: sc.lookId }; });
+  const z0 = await blk();
+  await page.click('#scGStyle [data-gstyle=yorqin]');
+  await expect(page.locator('#scGStyle [data-gstyle=yorqin]')).toHaveAttribute('aria-pressed', 'true');
+  const z1 = await blk();
+  const tpl = await page.evaluate(u => { const g = (window as any).__mr.scene.gsc; return g?.uses?.[u] ?? null; }, z1.use);
+  expect(z1).toMatchObject({ look: 'zona', bg: '#fafaf8' });   // uslub qoladi
+  if (tpl) expect(z1.c).toBe(tpl.toLowerCase());               // daha — shablon rangida
+  expect(z1.c).not.toBe(z0.c);
+  // Karton: fon — uslubdan (kraft), shablon tanlangan boʻlsa ham
+  if (!(await page.locator('[data-style=karton]').isVisible())) await page.click('#stylePop');
+  await page.click('[data-style=karton]');
+  expect((await blk()).bg).toBe('#e8dcc4');
+  // varaq aksonometriyasi — shablonning oʻzi (eski uslub), keyin sahna uslubi qaytadi
+  const back = await page.evaluate(() => { const m = (window as any).__mr, sc = m.scene; m.axoShot('oq', undefined, false, 1.4); return { look: sc.lookId, bg: '#' + sc.scene.background.getHexString() }; });
+  expect(back).toEqual({ look: 'karton', bg: '#e8dcc4' });
+});
