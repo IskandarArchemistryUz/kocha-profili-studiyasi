@@ -1210,14 +1210,22 @@ export class Scene3D {
     const { grid, pts } = this.exIdx(doc); if (!pts.length) return () => false;
     return p => { const gx = Math.floor(p[0] / 8), gy = Math.floor(p[1] / 8); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get(`${gx + i},${gy + j}`) ?? []) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 4) return true; return false; };
   }
-  private treeCols(): number[] | null { const T = this.inShot ? this.gsc?.trees3d : sceneTreeCols(this.gsc); return T && this.style !== 'minimal' ? (this.style === 'arctic' ? T.map(c => tint(c, 0.55)) : T) : null; }
+  private treeCols(): number[] | null {
+    const L = this.lk;   // 07.12: uslubda shablon daraxtlari — shablon shakli, uslub rangi (atrofniki loyihanikidan bir ton och)
+    if (L && this.gsc) { const t = mixHex(hexN(L.tree), hexN(L.bg), 0.35); return [mixHex(t, 0xffffff, 0.06), t, mixHex(t, 0x000000, 0.06)]; }
+    const T = this.inShot ? this.gsc?.trees3d : sceneTreeCols(this.gsc); return T && this.style !== 'minimal' ? (this.style === 'arctic' ? T.map(c => tint(c, 0.55)) : T) : null; }
   private treeObjs(pts: XY[], H: HeightFn, color: number): THREE.Object3D[] { const T = this.treeCols(); return T ? styledTreeMeshes(pts, H, T) : treeMeshes(pts, H, color); }
   /** 11.11: OSM kontekst daraxtlari ham shablon shakli va rangida (InstancedMesh, kam poligon); «Asl uslub»da — avvalgidek */
-  private syncCtxTrees(): void { if (!this.ctx) return; const was = this.ctx.treeStyle; this.ctx.setTreeStyle(this.treeCols()); if (was !== this.ctx.treeStyle && (this.iso || this.aptView)) this.applyIsoCtx(); }
+  private syncCtxTrees(): void {
+    if (!this.ctx) return; const was = this.ctx.treeStyle, cols = this.treeCols(), k = cols?.join(',') ?? '', ch = k !== this.ctxTreeKey; this.ctxTreeKey = k;
+    this.ctx.setTreeStyle(cols); if (was !== this.ctx.treeStyle && (this.iso || this.aptView)) this.applyIsoCtx();
+    if (ch && this.lk) this.applyStyle();   // 07.12: yangi daraxt meshlari (tanalari) — uslub rangida
+  }
+  private ctxTreeKey = '';
   /** kontekst sputnik tasviri bilan qurilganmi (shablon foni sputnikda qoʻllanmaydi) */
   private ctxSat = false;
   /** 11.11: shablonning och vektor foni — kontekst qismlari ranglari (sputnikda, «Chizma» va «Gips maket» uslublarida — yoʻq) */
-  private gsPal(): ReturnType<typeof gsScenePal> { return this.gsc && !this.ctxSat && this.style !== 'minimal' && this.style !== 'arctic' ? gsScenePal(this.gsc) : null; }
+  private gsPal(): ReturnType<typeof gsScenePal> { return this.gsc && !this.lk && !this.ctxSat && this.style !== 'minimal' && this.style !== 'arctic' ? gsScenePal(this.gsc) : null; }
   /** Varaq aksonometriyasi: shu varaq shabloni bilan suratga olish (null — loyihaniki) */
   setGStyleOverride(id: string | null): void { if (id === this.gsOv) return; this.gsOv = id; if (this.lastDoc) this.update(this.lastDoc); }
   get gstyle(): string { return this.gsc?.id ?? 'joriy'; }
@@ -1854,14 +1862,18 @@ export class Scene3D {
    * Grafika shabloni tanlangan boʻlsa — shablon ranglari ustun (eski «Qogʻoz» asosida, avvalgidek).
    */
   look: StyleDef | null = null;
-  /** amaldagi yangi uslub (shablonda — yoʻq) */
-  private get lk(): StyleDef | null { return this.gsc ? null : this.look; }
+  /**
+   * Amaldagi yangi uslub. 07.12 (egasi): ikki qatlam — uslub = qogʻoz va material (fon, atrof, bino tonlari, daraxt rangi, soya),
+   * grafika shabloni = funksiya ranglari (daha va zona ranglari, daraxt shakllari). Chizma suratida (drawingShot) shablon tanlangan
+   * boʻlsa — shablon toʻliq, avvalgidek (varaq rasmi shablonning oʻz ranglarida).
+   */
+  private get lk(): StyleDef | null { return this.gsc && this.inShot ? null : this.look; }
   get lookId(): SceneStyle2 | null { return this.look?.id ?? null; }
   setLook(id: SceneStyle2): void {
     const L = STYLE2[id] ?? STYLE2.yengil; if (L === this.look) return;
     this.look = L; this.syncBase(); this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc);
   }
-  private syncBase(): void { if (!this.look) return; this.style = this.gsc ? 'albom' : LOOK_BASE[this.look.id]; this.album = true; }
+  private syncBase(): void { if (!this.look) return; this.style = this.gsc && this.inShot ? 'albom' : LOOK_BASE[this.look.id]; this.album = true; }
   /**
    * Loyiha obyektlari ranglari yangi uslubda. Asl rang materialda saqlanadi (userData.s0c) — qayta chaqirish va uslub almashishi
    * xavfsiz, uslub oʻchsa asl rang qaytadi. Binolar: tom — loyiha toni, devor — tom va yon orasi, chiziq — uslub chizigʻi, qolgan
@@ -1891,7 +1903,7 @@ export class Scene3D {
           else if (bld && line) { c = c0 === C.preview ? selC : lineC; if (op >= 0.2) op = L.id === 'shtrix' ? 0.95 : 0.85; }
           else if (bld && arr.length === 2 && !dim) c = k === 0 ? (sel ? (acc ? acc.top : mixHex(top, selC, 0.28)) : c0 === 0xf6f5f2 ? top : toneBld(L, c0)) : (sel && acc ? acc.wall : wallC);   // [tom, devor]; yashil tom — oʻz toni
           else if (bld) c = toneBld(L, c0);
-          else if (o.userData.block != null && L.zone) { c = zoneHex(L, o.userData.use as string | undefined, c0); op = Math.max(op, o.userData.block === this.selBlock ? 0.95 : 0.85); }
+          else if (o.userData.block != null && L.zone) { c = this.gsc ? this.zc(o.userData.use as string) ?? c0 : zoneHex(L, o.userData.use as string | undefined, c0); op = Math.max(op, o.userData.block === this.selBlock ? 0.95 : 0.85); }
           else if (L.zone && o.userData.yardOrder != null && o.userData.yardOrder < 4) { c = tone(L, c0); op = o.userData.yardOrder === 2 ? 0.45 : 0.12; }   // Zona: qoplama, maysa va yoʻlaklar orqali daha rangi koʻrinadi
           else c = tone(L, c0);
           m.color.setHex(c); m.opacity = op;
@@ -1909,7 +1921,7 @@ export class Scene3D {
   private applyStyle(): void {
     const L = this.lk, GP = this.gsPal(), S = GP ? { pal: GP.pal, lerp: 0.65, line: GP.line, bg: GP.bg } : L ? STYLE_PAL[L.id === 'shtrix' ? 'minimal' : 'arctic'] : this.style === 'rangli' ? null : STYLE_PAL[this.style];   // yangi uslubda atrof — oq maket asosidan (Fasadda ham «atrof oq»)
     // 07.12 (R1): atrof yangi uslubda — binolar atrof tonida, daraxtlar loyiha daraxtidan bir ton och, qolgani — `tone`
-    const ctxC = (name: string, line: boolean, c: number): number => !L ? c : line ? hexN(L.ctx.line) : name === 'binolar' ? hexN(L.ctx.top) : name === 'tomlar' ? hexN(L.ctx.side) : name === 'daraxtlar' ? mixHex(hexN(L.tree), hexN(L.bg), 0.35) : tone(L, c);
+    const ctxC = (name: string, line: boolean, c: number): number => !L ? c : line || name === 'bordyurlar' ? hexN(L.ctx.line) : name === 'binolar' ? hexN(L.ctx.top) : name === 'tomlar' ? hexN(L.ctx.side) : name === 'daraxtlar' ? mixHex(hexN(L.tree), hexN(L.bg), 0.35) : tone(L, c);
     const W = new THREE.Color(0xffffff), roots: THREE.Object3D[] = [...(this.ctx ? [this.ctx.group] : []), ...this.far];
     type M = THREE.Material & { color?: THREE.Color; map?: THREE.Texture | null };
     for (const root of roots) root.traverse(o => {
@@ -1919,13 +1931,13 @@ export class Scene3D {
         const u = m.userData as { s0?: { c?: THREE.Color; map?: THREE.Texture | null } };
         u.s0 ??= { c: m.color?.clone(), map: m.map ?? null };
         const f = u.s0;
-        if (o.name === 'bordyurlar') o.visible = !!GP;   // 11.11: bordyur tasmasi — faqat shablon vektor fonida
+        if (o.name === 'bordyurlar') o.visible = !!GP || (!!L && !!this.gsc && !this.ctxSat);   // 11.11: bordyur tasmasi — faqat shablon vektor fonida; 07.12: uslubda ham (rangi uslubdan)
         const sat = !!f.map && !!this.tex && f.map === this.tex.t;   // sunʼiy yoʻldosh tasviri — har uslubda saqlanadi
         if (S && sat) { if (f.c) m.color?.copy(f.c); m.map = f.map; }
         else if (S) {
           const pal = S.pal[o.name], isLine = o instanceof THREE.LineSegments;
           if (m.color && f.c) { if (isLine && S.line != null) m.color.setHex(S.line); else if (pal != null) m.color.setHex(pal); else m.color.copy(f.c).lerp(W, isLine ? 0.55 : S.lerp); }
-          if (m.color && L) m.color.setHex(ctxC(o.name, isLine, m.color.getHex()));
+          if (m.color && L && !(o.userData.ctxTree && (o as THREE.InstancedMesh).instanceColor)) m.color.setHex(ctxC(o.name, isLine, m.color.getHex()));   // shablon daraxtlari — rang instansiyada
           if ('map' in m && f.map) m.map = null;
         } else { if (f.c) m.color?.copy(f.c); if ('map' in m && f.map) m.map = f.map; }
         m.needsUpdate = true;
@@ -2483,7 +2495,7 @@ export class Scene3D {
     const dk = this.dark; if (dk) { this.dark = false; this.applyStyle(); }
     // 07.12 (R1): Studiya (tungi) uslubida ham chizma yorugʻ — vaqtincha Yengil
     const lk0 = this.look; if (lk0?.dark) { this.look = STYLE2.yengil; this.syncBase(); this.applyStyle(); }
-    this.inShot = true; this.applyIsoCtx(); if (d) this.update(d);
+    this.inShot = true; if (this.look && this.gsc) { this.syncBase(); this.applyStyle(); this.syncCtxTrees(); } this.applyIsoCtx(); if (d) this.update(d);
     this.labelsOff = o.labels === false;   // update yozuvlarni qayta quradi — joylashtirishda (fitSprites) yashiriladi
     try { return fn(); } finally {
       this.iso = saved.iso; this.aptView = saved.apt; this.selected = saved.sel; this.selBlock = saved.selB; this.renderer.clippingPlanes = saved.clip;
@@ -2491,7 +2503,7 @@ export class Scene3D {
       if (saved.expl) { this.exploded = true; this.applyExplode(); }
       if (dk) { this.dark = true; this.applyStyle(); }
       if (lk0?.dark) { this.look = lk0; this.syncBase(); this.applyStyle(); }
-      this.inShot = false; this.applyIsoCtx(); if (d) this.update(d); this.invalidate();
+      this.inShot = false; if (this.look && this.gsc) { this.syncBase(); this.applyStyle(); this.syncCtxTrees(); } this.applyIsoCtx(); if (d) this.update(d); this.invalidate();
     }
   }
 
