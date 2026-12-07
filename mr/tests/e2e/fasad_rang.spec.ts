@@ -98,6 +98,9 @@ test('quyosh: 116-band (boʻsh qismning 50 % i) — «Quyosh panellari 50 %» tu
   await expect(page.locator('#pv116 .chip[data-s=pass]')).toBeVisible();
   await expect(page.locator('#pvRow')).toContainText('kWp');
   await expect(page.locator('#pvRow')).toContainText('93-band');
+  await expect(page.locator('#roofBudget svg rect')).toHaveCount(5);              // H2: tom byudjeti — texnik, quyosh, yashil, terrasa, foydalanilmagan
+  // sahnada quyosh tasmasi (tomzona.ts)
+  expect(await page.evaluate(() => { let n = 0; (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.roofZone === 'pv') n++; }); return n; })).toBeGreaterThan(0);
   const d = await page.evaluate(() => { const D = (window as any).__mr.store.doc; return D.buildings.map((b: any) => b.roofUse?.pv ?? 0); });
   expect(Math.min(...d)).toBeGreaterThanOrEqual(0.5);
 });

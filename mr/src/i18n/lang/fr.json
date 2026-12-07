@@ -8726,5 +8726,12 @@
 "Boʻsh qism = tom − ustqurmalar (zina, lift) − chekka zona 1 m − boshqa texnik uskunalar 5 % (taxminiy).": "Partie libre = toiture − émergences (escalier, ascenseur) − bande de rive de 1 m − autres équipements 5 % (estimé).",
 "ShNQ 2.08.01-24 ning 315-bandi butun tomdan sanaydi (qatʼiyroq); hisobda asos — boʻsh qism.": "L’art. 315 de la ShNQ 2.08.01-24 compte sur toute la toiture (plus strict) ; le calcul retient la partie libre.",
 "Quvvat ${kwp} kWp, yiliga ~${mwh} MWh (ShNQ 2.04.15-23, 93-band).": "Puissance ${kwp} kWc, ~${mwh} MWh par an (ShNQ 2.04.15-23, art. 93).",
-"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": "Les capteurs solaires ne sont pas modélisés à part — ils comptent aussi dans la part."
+"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": "Les capteurs solaires ne sont pas modélisés à part — ils comptent aussi dans la part.",
+"Tom byudjeti": "Bilan du toit",
+"foydalanilmagan": "inutilisé",
+"boʻsh qismning 50 % i — quyosh uchun (SanQvaN 0102-25, 116-band)": "50 % de la partie libre — pour le solaire (SanQvaN 0102-25, art. 116)",
+"Yashil tom yuki": "Charge de la toiture végétalisée",
+"ekstensiv": "extensive",
+"intensiv": "intensive",
+"toʻyingan holatda, ANDOZA": "saturé, VALEUR TYPE"
 }

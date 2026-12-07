@@ -8727,6 +8727,13 @@
 "Boʻsh qism = tom − ustqurmalar (zina, lift) − chekka zona 1 m − boshqa texnik uskunalar 5 % (taxminiy).": ["","Free part = roof − superstructures (stairs, lifts) − 1 m edge zone − other plant 5 % (assumed).","Свободная часть = кровля − надстройки (лестница, лифт) − краевая зона 1 м − прочее оборудование 5 % (условно)."],
 "ShNQ 2.08.01-24 ning 315-bandi butun tomdan sanaydi (qatʼiyroq); hisobda asos — boʻsh qism.": ["","ShNQ 2.08.01-24, cl. 315 counts from the whole roof (stricter); this calculation uses the free part.","П. 315 ШНК 2.08.01-24 считает от всей кровли (строже); в расчёте основа — свободная часть."],
 "Quvvat ${kwp} kWp, yiliga ~${mwh} MWh (ShNQ 2.04.15-23, 93-band).": ["","Capacity ${kwp} kWp, ~${mwh} MWh per year (ShNQ 2.04.15-23, cl. 93).","Мощность ${kwp} кВт·п, ~${mwh} МВт·ч в год (ШНК 2.04.15-23, п. 93)."],
-"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": ["","Solar collectors are not modelled separately — they also count toward the share.","Гелиоколлекторы в модели отдельно не заданы — они тоже входят в долю."]
+"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": ["","Solar collectors are not modelled separately — they also count toward the share.","Гелиоколлекторы в модели отдельно не заданы — они тоже входят в долю."],
+"Tom byudjeti": ["","Roof budget","Баланс кровли"],
+"foydalanilmagan": ["","unused","не используется"],
+"boʻsh qismning 50 % i — quyosh uchun (SanQvaN 0102-25, 116-band)": ["","50 % of the free part — for solar (SanQvaN 0102-25, clause 116)","50 % свободной части — под солнечные панели (СанПиН 0102-25, п. 116)"],
+"Yashil tom yuki": ["","Green roof load","Нагрузка зелёной кровли"],
+"ekstensiv": ["","extensive","экстенсивная"],
+"intensiv": ["","intensive","интенсивная"],
+"toʻyingan holatda, ANDOZA": ["","saturated, DEFAULT","в насыщенном состоянии, ШАБЛОН"]
 }
 }

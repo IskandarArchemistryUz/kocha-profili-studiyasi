@@ -133,6 +133,7 @@ import { MATS, roofParts, hexStr, roofUseOf, type Mat, type Roof, type RoofUse }
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type Rail } from '../core/tomtosiq';
 import { ROOF_EDGE, ROOF_OTHER } from '../core/tomust';
+import { GREEN_LOAD, greenLoadT } from '../core/tomzona';
 import { PV2, gcr, k0, pvNeed, withPvMin } from '../core/quyosh';
 import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
@@ -2522,6 +2523,20 @@ export class Editor {
       if (rb.length && S('roof') > 0) roofSt.push(h('div', { class: 'li', id: 'roofBal' }, h('span', { class: 'k' }, tr('Tomning boʻsh qismi'),
         h('span', { class: 'sub' }, `${tr('tom')} ${fmt(S('roof'))} − ${tr('ustqurmalar')} ${fmt(S('boxes'))} − ${tr('chekka zona')} ${fmt(S('edge'))} (${fmt(ROOF_EDGE, 1)} m) − ${tr('boshqa texnik')} ${fmt(S('other'))} (${fmt(ROOF_OTHER * 100)} %) m²`)),
         ch('ok', `${fmt(S('free'))} m² · ${fmt(S('free') / S('roof') * 100)} %`)));
+      // 07.12 (H2): tom «byudjeti» — texnik · quyosh · yashil · terrasa · foydalanilmagan; chiziq — boʻsh qismning 50 % i (SanQvaN 0102-25, 116)
+      if (rb.length && S('roof') > 0) {
+        const R = S('roof'), tech = S('boxes') + S('edge') + S('other'), sh = (k: 'pv' | 'green' | 'terr') => rb.reduce((t, r) => t + r.free * roofUseOf(list.find(b => b.id === r.bid)!)[k], 0);
+        const seg = [{ k: 'texnik', v: tech, c: '#b9b4ab' }, { k: 'quyosh', v: sh('pv'), c: '#2f4a6e' }, { k: 'yashil', v: sh('green'), c: '#8fbf72' }, { k: 'terrasa', v: sh('terr'), c: '#d2c4aa' }];
+        const used = seg.reduce((t, x) => t + x.v, 0); seg.push({ k: 'foydalanilmagan', v: Math.max(0, R - used), c: '#ece8e0' });
+        let x0 = 0; const rects = seg.map(x => { const w = x.v / R * 100, r2 = `<rect x="${x0.toFixed(2)}%" y="0" width="${w.toFixed(2)}%" height="12" fill="${x.c}"/>`; x0 += w; return r2; }).join('');
+        const m50 = (tech + S('free') * 0.5) / R * 100;
+        roofSt.push(h('div', { class: 'li', id: 'roofBudget', style: 'flex-direction:column;align-items:stretch;gap:6px' },
+          h('span', { class: 'k' }, tr('Tom byudjeti'), h('span', { class: 'sub' }, seg.filter(x => x.v > 0.5).map(x => `${tr(x.k)} ${fmt(x.v / R * 100)} %`).join(' · '))),
+          h('div', { html: `<svg viewBox="0 0 100 16" preserveAspectRatio="none" style="width:100%;height:16px;display:block" role="img" aria-label="${tr('Tom byudjeti')}"><g>${rects}</g><path d="M${m50.toFixed(2)} 0V16" stroke="#141414" stroke-width=".5" stroke-dasharray="1.5 1" vector-effect="non-scaling-stroke"/></svg>` }),
+          h('span', { class: 't-small' }, `┆ ${tr('boʻsh qismning 50 % i — quyosh uchun (SanQvaN 0102-25, 116-band)')}`)));
+        const gl = rb.reduce((t, r) => { const b = list.find(x => x.id === r.bid)!, u = roofUseOf(b); return t + greenLoadT(r.free * u.green, u.gt); }, 0);
+        if (gl > 0) roofSt.push(h('div', { class: 'li', id: 'greenLoad' }, h('span', { class: 'k' }, tr('Yashil tom yuki'), h('span', { class: 'sub' }, `${tr('ekstensiv')} ~${GREEN_LOAD.ekstensiv} kg/m², ${tr('intensiv')} ~${GREEN_LOAD.intensiv} kg/m² (≥ 150 mm — ShNQ 2.03.10-24, 282-band) · ${tr('toʻyingan holatda, ANDOZA')}`)), ch('warn', `+${fmt(gl)} t`)));
+      }
     }
     if (pv.kwp > 0) roofSt.push(h('div', { class: 'li', id: 'pvRow' }, h('span', { class: 'k' }, tr('Quyosh panellari'), h('span', { class: 'sub' }, `${fmt(solar)} m² ${tr('boʻsh qismdan')} → ${tr('panellar')} ${fmt(pv.panel)} m² (${tr('qatorlar')} ${PV2.tilt}°, ${tr('soyasiz oraliq')} ${fmt(gcr(), 2)}) × ${fmt(PV2.p, 2)} kWp/m² · E ${fmt(PV2.E)} × K₀ ${fmt(k0(PV2.tilt, 0), 2)} × (1 − ${fmt(PV2.Kyoq, 3)}) · ShNQ 2.04.15-23, 93-band`)), ch('ok', `${fmt(pv.kwp)} kWp · ~${fmt(pv.mwh)} MWh/${tr('yil')}`)));
     { const nd = pvNeed(doc); if (nd.length) { const ok = nd.filter(r => r.ok).length; roofSt.push(h('div', { class: 'li', id: 'pv116' }, h('span', { class: 'k' }, tr('Quyosh panellari — boʻsh qismning 50 % i'), h('span', { class: 'sub' }, `${tr('koʻp qavatli turar joy')} · SanQvaN 0102-25, 116-band`)), ch(ok === nd.length ? 'ok' : 'bad', `${ok} / ${nd.length}`))); } }

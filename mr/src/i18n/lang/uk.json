@@ -8726,5 +8726,12 @@
 "Boʻsh qism = tom − ustqurmalar (zina, lift) − chekka zona 1 m − boshqa texnik uskunalar 5 % (taxminiy).": "Вільна частина = покрівля − надбудови (сходи, ліфт) − крайова зона 1 м − інше обладнання 5 % (умовно).",
 "ShNQ 2.08.01-24 ning 315-bandi butun tomdan sanaydi (qatʼiyroq); hisobda asos — boʻsh qism.": "П. 315 ШНК 2.08.01-24 рахує від усієї покрівлі (суворіше); у розрахунку основа — вільна частина.",
 "Quvvat ${kwp} kWp, yiliga ~${mwh} MWh (ShNQ 2.04.15-23, 93-band).": "Потужність ${kwp} кВт·п, ~${mwh} МВт·год на рік (ШНК 2.04.15-23, п. 93).",
-"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": "Геліоколектори в моделі окремо не задані — вони теж входять у частку."
+"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": "Геліоколектори в моделі окремо не задані — вони теж входять у частку.",
+"Tom byudjeti": "Баланс покрівлі",
+"foydalanilmagan": "не використовується",
+"boʻsh qismning 50 % i — quyosh uchun (SanQvaN 0102-25, 116-band)": "50 % вільної частини — під сонячні панелі (СанПіН 0102-25, п. 116)",
+"Yashil tom yuki": "Навантаження зеленої покрівлі",
+"ekstensiv": "екстенсивна",
+"intensiv": "інтенсивна",
+"toʻyingan holatda, ANDOZA": "у насиченому стані, ШАБЛОН"
 }
