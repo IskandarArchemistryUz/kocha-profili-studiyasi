@@ -29,6 +29,7 @@ import { limitChecks, type SzzVerdict } from '../core/limitcheck';
 import { prodChecks } from '../core/prodcheck';
 import { facadeFire } from '../core/fasadfire';
 import { roofFence } from '../core/tomtosiq';
+import { pvNeed } from '../core/quyosh';
 import { gpFit, gpSummary, siteSig, type GpSitePart } from '../core/gpsite';
 import { gpLabel } from '../context/genplan';
 import { isTashkent, builtInSplit } from '../core/parking';
@@ -162,7 +163,7 @@ export type Status = 'pass' | 'fail' | 'review' | 'na';
 export interface Source { doc: string; clause: string; edition: string; verified: boolean }
 
 /** «Tuzat» tugmalari (31.10): har biri bitta bekor qilinadigan amal (Ctrl+Z) */
-export type FixId = 'parapet' | 'parking' | 'mtm' | 'seismic-joint' | 'podium-joint' | 'floors-down' | 'yards-on' | 'street-clear' | 'dead-end' | 'play-ug' | 'szz-belt' | 'park-30' | 'hovli-floors' | 'seismic-floors' | 'spacing-floors' | 'redline-move';
+export type FixId = 'pv-50' | 'parapet' | 'parking' | 'mtm' | 'seismic-joint' | 'podium-joint' | 'floors-down' | 'yards-on' | 'street-clear' | 'dead-end' | 'play-ug' | 'szz-belt' | 'park-30' | 'hovli-floors' | 'seismic-floors' | 'spacing-floors' | 'redline-move';
 export interface Result {
   id: string; title: string; status: Status;
   value?: number; limit?: string; unit?: string;
@@ -1268,6 +1269,23 @@ export const RULES: Rule[] = [
       L.push('Ichki suv oqizishda toʻsiq — parapet, qiya tomda — karniz boʻylab toʻsiq (351, 352-bandlar).', '69-band «kamida 1,1 m» deydi — 65-band bilan bir buyruqda; qatʼiyrogʻi olingan.', 'Sport maydonchasi — 4 m gacha metall toʻr (7-ilova).');
       return { status: bad.length ? 'fail' : rev.length ? 'review' : 'pass', value: bad.length + rev.length, unit: 'bino', limit: '0', note: L.join(' '),
         ...(bad.length || rev.length ? { where: { bids: [...bad, ...rev].map(r => r.id) }, fix: { id: 'parapet' as const, label: 'Parapet 1,2 m', hint: 'Toʻsiq yetmagan tekis tomlarga 1,2 m parapet qoʻyiladi (foydalaniladigan tomda ham yetadi).' } } : {}) };
+    },
+  },
+  {
+    // 07.12 (egasi: asos — tomning boʻsh qismi): SanQvaN 0102-25, 116-band; ShNQ 2.08.01-24, 315-band (butun tomdan) — maʼlumot uchun
+    id: 'quyosh-116',
+    title: 'Quyosh panellari — tomning boʻsh qismining kamida 50 % i',
+    source: { doc: 'SanQvaN 0102-25', edition: '2025 (SEO qoʻmitasi 04.08.2025 dagi 22-son qarori)', clause: '116-band; ShNQ 2.08.01-24, 315-band', verified: true },
+    evaluate(d, doc) {
+      const rows = pvNeed(doc);
+      if (!rows.length) return { status: 'na', note: 'Koʻp qavatli turar joy binolari yoʻq.' };
+      const bad = rows.filter(r => !r.ok);
+      // 07.12: har gap — alohida tarjima kaliti (hisobot boshqa tillarda)
+      const L = ['Koʻp qavatli turar joyda tomlar boʻsh qismining kamida 50 % ida quyosh panellari va geliokollektorlar (116-band).', `${rows.length} ta binodan ${rows.length - bad.length} tasida bajarilgan.`,
+        'Boʻsh qism = tom − ustqurmalar (zina, lift) − chekka zona 1 m − boshqa texnik uskunalar 5 % (taxminiy).', 'ShNQ 2.08.01-24 ning 315-bandi butun tomdan sanaydi (qatʼiyroq); hisobda asos — boʻsh qism.'];
+      if (d.pv?.kwp) L.push(`Quvvat ${Math.round(d.pv.kwp)} kWp, yiliga ~${Math.round(d.pv.mwh)} MWh (ShNQ 2.04.15-23, 93-band).`, 'Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.');
+      return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: 'bino', limit: '0', note: L.join(' '),
+        ...(bad.length ? { where: { bids: bad.map(r => r.bid) }, fix: { id: 'pv-50' as const, label: 'Quyosh panellari 50 %', hint: 'Talab qilingan binolarda tomning boʻsh qismining 50 % i quyosh panellariga beriladi; yashil va terrasa qolgan qismga sigʻdiriladi.' } } : {}) };
     },
   },
 ];

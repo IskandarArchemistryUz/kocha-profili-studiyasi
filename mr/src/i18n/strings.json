@@ -8708,6 +8708,25 @@
 "ustqurmalar": ["","rooftop structures","надстройки"],
 "chekka zona": ["","edge zone","краевая зона"],
 "boshqa texnik": ["","other equipment","прочее оборудование"],
-"tom": ["","roof","кровля"]
+"tom": ["","roof","кровля"],
+"boʻsh qismdan": ["","of free roof","свободной части"],
+"panellar": ["","panels","панели"],
+"qatorlar": ["","rows","ряды"],
+"soyasiz oraliq": ["","shade-free spacing","без затенения"],
+"Quyosh panellari — boʻsh qismning 50 % i": ["","Solar panels — 50 % of free roof","Солнечные панели — 50 % свободной части"],
+"koʻp qavatli turar joy": ["","multi-storey housing","многоэтажное жильё"],
+"Quyosh panellari — tomning boʻsh qismining kamida 50 % i": ["","Solar panels — at least 50 % of the free roof","Солнечные панели — не менее 50 % свободной части кровли"],
+"Quyosh panellari 50 %": ["","Solar panels 50 %","Солнечные панели 50 %"],
+"Talab qilingan binolarda tomning boʻsh qismining 50 % i quyosh panellariga beriladi; yashil va terrasa qolgan qismga sigʻdiriladi.": ["","In the required buildings 50 % of the free roof is given to solar panels; green roof and terrace are fitted into the rest.","В требуемых зданиях 50 % свободной части кровли отводится под солнечные панели; зелень и терраса размещаются на остальной части."],
+"${n} ta binoda quyosh panellari — boʻsh qismning 50 % i": ["","Solar panels on 50 % of the free roof in ${n} buildings","Солнечные панели на 50 % свободной части кровли — ${n} зданий"],
+"Quyosh panellari quvvati": ["","Solar panel capacity","Мощность солнечных панелей"],
+"Yillik ishlab chiqarish": ["","Annual generation","Годовая выработка"],
+"Koʻp qavatli turar joy binolari yoʻq.": ["","No multi-storey residential buildings.","Многоэтажных жилых домов нет."],
+"Koʻp qavatli turar joyda tomlar boʻsh qismining kamida 50 % ida quyosh panellari va geliokollektorlar (116-band).": ["","Multi-storey residential buildings need solar panels and solar collectors on at least 50 % of the free roof area (cl. 116).","В многоэтажных жилых домах не менее 50 % свободной части кровель — солнечные панели и гелиоколлекторы (п. 116)."],
+"${n} ta binodan ${k} tasida bajarilgan.": ["","Met in ${k} of ${n} buildings.","Выполнено в ${k} из ${n} зданий."],
+"Boʻsh qism = tom − ustqurmalar (zina, lift) − chekka zona 1 m − boshqa texnik uskunalar 5 % (taxminiy).": ["","Free part = roof − superstructures (stairs, lifts) − 1 m edge zone − other plant 5 % (assumed).","Свободная часть = кровля − надстройки (лестница, лифт) − краевая зона 1 м − прочее оборудование 5 % (условно)."],
+"ShNQ 2.08.01-24 ning 315-bandi butun tomdan sanaydi (qatʼiyroq); hisobda asos — boʻsh qism.": ["","ShNQ 2.08.01-24, cl. 315 counts from the whole roof (stricter); this calculation uses the free part.","П. 315 ШНК 2.08.01-24 считает от всей кровли (строже); в расчёте основа — свободная часть."],
+"Quvvat ${kwp} kWp, yiliga ~${mwh} MWh (ShNQ 2.04.15-23, 93-band).": ["","Capacity ${kwp} kWp, ~${mwh} MWh per year (ShNQ 2.04.15-23, cl. 93).","Мощность ${kwp} кВт·п, ~${mwh} МВт·ч в год (ШНК 2.04.15-23, п. 93)."],
+"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": ["","Solar collectors are not modelled separately — they also count toward the share.","Гелиоколлекторы в модели отдельно не заданы — они тоже входят в долю."]
 }
 }

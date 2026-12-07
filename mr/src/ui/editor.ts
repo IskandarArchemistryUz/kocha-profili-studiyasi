@@ -129,10 +129,11 @@ import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
 import { JOBS_NOTE } from '../core/jobs';
 import { landscape } from '../core/landscape';
-import { MATS, PV, roofParts, pvEstimate, hexStr, roofUseOf, type Mat, type Roof, type RoofUse } from '../core/roof';
+import { MATS, roofParts, hexStr, roofUseOf, type Mat, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type Rail } from '../core/tomtosiq';
 import { ROOF_EDGE, ROOF_OTHER } from '../core/tomust';
+import { PV2, gcr, k0, pvNeed, withPvMin } from '../core/quyosh';
 import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
@@ -2511,8 +2512,8 @@ export class Editor {
       row(tr('Quyoshdan himoya kerak'), `${fmt(hot / n * 100, 0)} % ${tr('deraza 90–290° ga qaragan')} · 16-band`, hot === 0 || shaded ? 'ok' : 'warn', hot === 0 ? tr('kerak emas') : shaded ? tr('bor') : `${fmt(hot / n * 100, 0)} %`);
       if (this.normSet() === 'UZ') row(tr('Gʻarbga qaragan derazalar'), `${fmt(west / n * 100, 0)} % · ${tr('yashash xonasi qoʻyilmaydi')} · 15-band · ${fmt(n)} ${tr('modul bir qavatda')}`, west === 0 ? 'ok' : 'warn', `${fmt(west / n * 100, 0)} %`);
     }
-    const solar = doc.buildings.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * roofUseOf(b).pv, 0), pv = pvEstimate(solar);
-    const green = doc.buildings.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * roofUseOf(b).green, 0);
+    const DD = deriveMemo(doc), solar = DD.solarRoof, pv = DD.pv;   // 07.12 (H1): ShNQ 2.04.15-23, 93-band; tomning boʻsh qismidan
+    const green = DD.greenRoof;
     const flatFallback = doc.buildings.filter(b => (b.roof === 'ikki' || b.roof === 'tort' || b.roof === 'bir') && !roofParts(b.footprint.map(fr.toLocal), b.roof)).length;
     const roofSt: HTMLElement[] = [];
     {   // 07.12 (T2): tom balansi — tanlangan binolar (tekis tom): boʻsh qism = tom − ustqurmalar − chekka zona − boshqa texnik
@@ -2522,7 +2523,8 @@ export class Editor {
         h('span', { class: 'sub' }, `${tr('tom')} ${fmt(S('roof'))} − ${tr('ustqurmalar')} ${fmt(S('boxes'))} − ${tr('chekka zona')} ${fmt(S('edge'))} (${fmt(ROOF_EDGE, 1)} m) − ${tr('boshqa texnik')} ${fmt(S('other'))} (${fmt(ROOF_OTHER * 100)} %) m²`)),
         ch('ok', `${fmt(S('free'))} m² · ${fmt(S('free') / S('roof') * 100)} %`)));
     }
-    if (solar > 0) roofSt.push(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Quyosh panellari'), h('span', { class: 'sub' }, `${tr('taxmin')}: ${tr('tomning')} ${PV.cover * 100} %, ${PV.kwpPerM2} kWp/m², ~${PV.yield} kWh/kWp`)), ch('ok', `${fmt(pv.kwp)} kWp · ~${fmt(pv.mwh)} MWh/yil`)));
+    if (pv.kwp > 0) roofSt.push(h('div', { class: 'li', id: 'pvRow' }, h('span', { class: 'k' }, tr('Quyosh panellari'), h('span', { class: 'sub' }, `${fmt(solar)} m² ${tr('boʻsh qismdan')} → ${tr('panellar')} ${fmt(pv.panel)} m² (${tr('qatorlar')} ${PV2.tilt}°, ${tr('soyasiz oraliq')} ${fmt(gcr(), 2)}) × ${fmt(PV2.p, 2)} kWp/m² · E ${fmt(PV2.E)} × K₀ ${fmt(k0(PV2.tilt, 0), 2)} × (1 − ${fmt(PV2.Kyoq, 3)}) · ShNQ 2.04.15-23, 93-band`)), ch('ok', `${fmt(pv.kwp)} kWp · ~${fmt(pv.mwh)} MWh/${tr('yil')}`)));
+    { const nd = pvNeed(doc); if (nd.length) { const ok = nd.filter(r => r.ok).length; roofSt.push(h('div', { class: 'li', id: 'pv116' }, h('span', { class: 'k' }, tr('Quyosh panellari — boʻsh qismning 50 % i'), h('span', { class: 'sub' }, `${tr('koʻp qavatli turar joy')} · SanQvaN 0102-25, 116-band`)), ch(ok === nd.length ? 'ok' : 'bad', `${ok} / ${nd.length}`))); } }
     if (green > 0) roofSt.push(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Yashil tomlar'), h('span', { class: 'sub' }, tr('yashil maydon hisobiga alohida koʻrsatiladi'))), ch('ok', `${fmt(green)} m²`)));
     if (flatFallback > 0) roofSt.push(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Qiya tom qurilmadi'), h('span', { class: 'sub' }, `${flatFallback} ${tr('ta murakkab shakldagi seksiyada — tekis koʻrsatiladi')}`)), ch('warn', String(flatFallback))));
     body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Tekshiruv'))), h('div', { class: 'group', id: 'facCheck' }, ...chk, roofSt.length ? h('div', { id: 'roofSt', style: 'display:contents' }, ...roofSt) : ''),
@@ -3297,6 +3299,11 @@ export class Editor {
       const ch = doc.buildings.filter(b => useDef(b.use).res > 0 && b.floors - b.nonRes > 1).map(b => { const rf = b.floors - b.nonRes, nr = Math.max(1, Math.floor(rf * f)); return { b, floors: b.nonRes + nr }; }).filter(x => x.floors < x.b.floors);
       this.run(() => { for (const x of ch) this.store.dispatch({ type: 'updateBuilding', id: x.b.id, patch: { floors: x.floors } }); });
       toast(tf('${n} ta binoning turar qavatlari kamaytirildi (≈ ${p} %)', { n: ch.length, p: Math.round((1 - f) * 100) }));
+    } else if (id === 'pv-50') {
+      // 07.12: SanQvaN 0102-25, 116-band — boʻsh qismning 50 % i quyosh panellariga
+      const ids = new Set(pvNeed(doc).filter(r => !r.ok).map(r => r.bid));
+      this.run(() => { for (const b of doc.buildings) if (ids.has(b.id)) this.store.dispatch({ type: 'styleBuildings', ids: [b.id], roofUse: withPvMin(roofUseOf(b)) }); });
+      toast(tf('${n} ta binoda quyosh panellari — boʻsh qismning 50 % i', { n: ids.size }));
     } else if (id === 'parapet') {
       // 07.12: toʻsiq yetmagan tekis tomlarga 1,2 m parapet (ShNQ 2.03.10-24, 65, 68-bandlar)
       const ids = roofFence(doc).filter(r => (r.status === 'fail' || r.status === 'review') && r.need > 0).map(r => r.id);

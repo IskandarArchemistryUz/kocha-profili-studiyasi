@@ -23,7 +23,7 @@ export const RULE_KIND: Readonly<Record<string, RuleKind>> = {
   // B — mintaqaviy siyosat
   'pop-61': 'B', school: 'B', mtm: 'B', 'school-plot': 'B', 'mtm-plot': 'B', 'park-30': 'B', 'ug-park-415': 'B', 'velo-88': 'B',
   'tp-257': 'B', 'red-line-39': 'B', 'west-facing': 'B', 'renov-green-7': 'B', 'green-86': 'B', 'green-474': 'B', 'trees-474': 'B',
-  'green-36': 'B', 'spacing-79': 'B', 'hovli-79-3': 'B', 'waste-346': 'B', 'play-89': 'B', 'play-91': 'B', 'low-green-96': 'B',
+  'green-36': 'B', 'spacing-79': 'B', 'hovli-79-3': 'B', 'waste-346': 'B', 'play-89': 'B', 'quyosh-116': 'B', 'play-91': 'B', 'low-green-96': 'B',
   // C — loyiha konverti
   'density-84': 'C', 'umn-66': 'C', 'housing-82': 'C', parking: 'C', 'redline-79': 'C', 'qoshni-79': 'C',
   // D — cheklovlar

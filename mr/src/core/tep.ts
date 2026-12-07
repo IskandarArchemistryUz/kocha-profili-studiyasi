@@ -8,7 +8,7 @@ import type { Project } from './doc';
 import { frame, area } from './geo';
 import { useDef } from './uses';
 import type { CompResult } from './compensation';
-import { pvEstimate, PV } from './roof';
+import { PV2 } from './quyosh';
 
 export interface TepRow { g: string; name: string; unit: string; v: number | string | null; note?: string }
 export interface Demolition { gone: number; kept: number; foot: number; floorArea: number }
@@ -50,7 +50,7 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   if (d.yardGreen > 0) { add('Yashil', 'Hovlilar maysasi', 'm²', d.yardGreen); add('Yashil', 'Hovli maydonchalari', 'm²', d.playGot, `talab ${Math.round(d.playNeed)} (4-jadval)`); add('Yashil', 'Hovli daraxtlari', 'ta', d.yardTrees); }
   add('Yashil', 'Yashillik darajasi (86-band)', '%', d.greenShareTotal * 100, '≥ 30');
   if (d.greenRoof > 0) add('Yashil', 'Yashil tomlar', 'm²', d.greenRoof);
-  if (d.solarRoof > 0) { const pv = pvEstimate(d.solarRoof); add('Energiya', 'Quyosh panellari quvvati (taxmin)', 'kWp', pv.kwp, `tomning ${PV.cover * 100} % i, ${PV.kwpPerM2} kWp/m²`); add('Energiya', 'Yillik ishlab chiqarish (taxmin)', 'MWh/yil', pv.mwh, `~${PV.yield} kWh/kWp (Toshkent)`); }
+  if (d.pv.kwp > 0) { add('Energiya', 'Quyosh panellari quvvati', 'kWp', d.pv.kwp, `panellar ${Math.round(d.pv.panel)} m² × ${String(PV2.p).replace('.', ',')} kWp/m² (tomning boʻsh qismidan ${Math.round(d.solarRoof)} m²; qatorlar ${PV2.tilt}°, soyasiz oraliq)`); add('Energiya', 'Yillik ishlab chiqarish', 'MWh/yil', d.pv.mwh, `ShNQ 2.04.15-23, 93-band: E ${PV2.E} kWh/m² (Toshkent) × K₀ × (1 − ${String(PV2.Kyoq).replace('.', ',')})`); }
   add('Transport', 'Avtoturargoh talabi', 'joy', d.parkingReq, '416-band, 29-jadval');
   add('Transport', 'Avtoturargoh taʼminoti', 'joy', d.parkingProv);
   for (const x of extra?.svc ?? []) add('Xizmatlar', `${x.name} — ${x.r} m radiusda aholi`, '%', x.share * 100, /bekat/i.test(x.name) ? '382-band' : /metro/i.test(x.name) ? 'taxmin (800 m)' : '539-band, 38-jadval');

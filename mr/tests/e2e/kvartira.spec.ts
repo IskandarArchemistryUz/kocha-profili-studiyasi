@@ -16,7 +16,9 @@ test('kvartiralar: miks, deraza insolyatsiyasi, fasad belgilari, reyestr', async
   await expect(page.locator('#facCheck')).toContainText('1:');
   await page.click('[data-win=panorama]');
   await expect(page.locator('#facCheck')).toContainText('93-band');   // 0102-25, 93-band: faqat yuqori chegara (1:10 gacha) — panorama 1:2,4 mos
-  await expect(page.locator('#facCheck .chip.bad')).toHaveCount(0);
+  // 07.12: fasad qatorlari — mos; tom qatorlari (#roofSt) alohida: koʻp qavatli turar joyda panelsiz tom 116-band boʻyicha «mos emas» (H1)
+  await expect(page.locator('#facCheck > .li .chip.bad')).toHaveCount(0);
+  await expect(page.locator('#pv116 .chip.bad')).toHaveCount(1);
   await page.click('[data-win=klassik]');
   await page.click('[data-step=kvartira]');
   await expect(page.locator('#aptPlan')).toContainText('xonadon');

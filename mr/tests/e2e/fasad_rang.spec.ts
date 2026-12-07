@@ -82,3 +82,22 @@ test('parapet: 1,5 / 1,8 m va qoʻlda; ustida panjara yoki toʻr; talab va «Par
   await page.evaluate(() => (window as any).__mr.applyFix('parapet'));   // meʼyorlar roʻyxatidagi «Parapet 1,2 m» tugmasi bilan bir xil
   expect(await P()).toEqual(['1.2||']);
 });
+
+/** 07.12 (egasi: «solar panel qanday hisoblanadi, kilovati»; asos — boʻsh qism): ShNQ 2.04.15-23, 93-band; SanQvaN 0102-25, 116-band */
+test('quyosh: 116-band (boʻsh qismning 50 % i) — «Quyosh panellari 50 %» tuzatishi, kWp va MWh/yil', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
+  await page.fill('#rw', '160'); await page.fill('#rh', '120'); await page.click('#rectSite');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
+  await page.click('[data-typ=qatorlar]'); await page.click('#genGo');
+  await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
+  await page.click('[data-step=fasad]');
+  await expect(page.locator('#pv116 .chip[data-s=fail]')).toBeVisible();
+  await expect(page.locator('#pvRow')).toHaveCount(0);
+  await page.evaluate(() => (window as any).__mr.applyFix('pv-50'));
+  await expect(page.locator('#pv116 .chip[data-s=pass]')).toBeVisible();
+  await expect(page.locator('#pvRow')).toContainText('kWp');
+  await expect(page.locator('#pvRow')).toContainText('93-band');
+  const d = await page.evaluate(() => { const D = (window as any).__mr.store.doc; return D.buildings.map((b: any) => b.roofUse?.pv ?? 0); });
+  expect(Math.min(...d)).toBeGreaterThanOrEqual(0.5);
+});
