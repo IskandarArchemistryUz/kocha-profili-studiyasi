@@ -335,6 +335,9 @@ const BAD_MEMO = new Map<string, boolean>();
 const NET_MEMO = new Map<string, number>();
 /** 07.12: tor modulli 3+ xonali kvartirada «bir xona kam» qarori (kalit — xonalar, kontur, eshik, modullar) */
 const KDOWN_MEMO = new Map<string, boolean>();
+/** finishPlan dagi ichki reja tekshiruvlari (sof maydon, tor modul) faqat shu maydongacha — liftadj.ts INTERIOR_MAX_M2 (S11, 07.12) bilan bir xil:
+ *  chuqur korpusdagi 384–1 754 m² li «kvartira» uchun ichki reja soniyalab vaqt oladi */
+const INTERIOR_CAP = 250;
 const aptBad = (a: RuleApt, mods: FacadeMod[]): boolean => {
   const key = `${ringSig(a)}|${a.door?.map(v => v.toFixed(2)).join(',')}|${a.mods.map(i => { const m = mods[i]; return m ? `${m.a[0].toFixed(1)},${m.a[1].toFixed(1)},${m.b[0].toFixed(1)},${m.b[1].toFixed(1)}` : ''; }).join(';')}`;
   const hit = BAD_MEMO.get(key); if (hit !== undefined) return hit;
@@ -1807,7 +1810,7 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     // 07.12 (egasi: «0,7 m² yetmayapti xolos — 2x qilsakchi?»): 1-jadval maydoni — kvartiraning sof maydoni (yashash + yordamchi xonalar,
     // 34-band). 0,85 ANDOZA koeffitsiyenti bitta xonaga kam chiqarsa (chegaraviy, ≤ 4 m²) — shu xonalar soni bilan ichki reja tuziladi va
     // xonalar yigʻindisi tekshiriladi: yetsa — xonalar soni saqlanadi, sof maydon (net) yoziladi
-    if (a.rooms < kWant && a.rooms < 6 && a.area * NET_OF_GROSS >= MIN_AREA[a.rooms + 1] - 4) {
+    if (a.rooms < kWant && a.rooms < 6 && a.area <= INTERIOR_CAP && a.area * NET_OF_GROSS >= MIN_AREA[a.rooms + 1] - 4) {
       const k1 = a.rooms + 1, key = `${k1}|${a.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}|${a.door[0].toFixed(2)},${a.door[1].toFixed(2)}|${a.mods.join(',')}`;
       let net = NET_MEMO.get(key);
       if (net === undefined) { const I = aptInteriorK({ ...a, rooms: k1, walls: [] }, mods); net = I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
@@ -1815,7 +1818,7 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     }
     // 07.12 kech (egasi: «1»): 3+ xonali kvartirada derazali modullar tor (< 3,0 m — umumiy xona eni) va andoza reja sigʻmasa
     // (zaxira reja yoki kamroq xona), bir xona kami bilan andoza chiqsa — kvartira bir xona kam (1-jadval maydoni bu xonalar soniga ham mos)
-    if (a.rooms >= 3 && a.mods.some(i => mods[i] && Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) < 3.0 - 1e-6)) {
+    if (a.rooms >= 3 && a.area <= INTERIOR_CAP && a.mods.some(i => mods[i] && Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) < 3.0 - 1e-6)) {
       const key = `K${a.rooms}|${a.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}|${a.door[0].toFixed(2)},${a.door[1].toFixed(2)}|${a.mods.join(',')}`;
       let down = KDOWN_MEMO.get(key);
       if (down === undefined) {
