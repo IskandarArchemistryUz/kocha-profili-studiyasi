@@ -111,7 +111,7 @@ import { injectCss as injectChzCss } from './chzsend';
 import { facadeSegs } from '../core/sectionplan';
 import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
-import { matchDistrict } from '../core/district';
+import { matchDistrict, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
 import { loadGeo, resolve, placeName } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
@@ -1562,7 +1562,9 @@ export class Editor {
   private async nameFromPlace(at: [number, number], day: string): Promise<void> {
     if (!(await loadGeo().catch(() => null))) return;
     const doc = this.store.doc; if (!isDefaultName(doc.name) || doc.origin[0] !== at[0] || doc.origin[1] !== at[1]) return;
-    const R = resolve(at[1], at[0]); if (!R.inside) return;
+    const R0 = resolve(at[1], at[0]); if (!R0.inside) return;
+    // 07.12 (T1): Toshkent shahrida tuman chegaralari qoʻpol — nom «Toshkent shahri» (avval «Qibray tumani», «Yakkasaroy tumani» chiqardi)
+    const R = noAutoDistrict(R0.reg?.n) ? { ...R0, dis: null } : R0;
     this.store.dispatch({ type: 'rename', name: `${placeName(R)}, ${day}` });
   }
 
@@ -2795,7 +2797,9 @@ export class Editor {
     const sel = dropdown({ id: 'district', 'aria-label': tr('Aholi yosh tarkibi (stat.uz)'), onchange: v => { const sp = seisForDistrict(v); this.run(() => this.store.dispatch({ type: 'setSettings', patch: { district: v, ...(sp ? { seisPlace: seisKey(sp), seismic: sp.b } : {}) } })); } },   // 04.11: seysmiklik ham shu shahardan (1-ilova)
       demoTree().flatMap(t => [t.region, ...t.parts].map(x => ({ value: x.code, label: x.code === t.region.code ? `${x.name} (${tr('jami')})` : x.name, selected: x.code === cur, group: t.region.name }))));
     const k = r ? perThousand(r) : null;
-    return h('div', { class: 'col', id: 'demoBox' }, h('div', { class: 'glabel' }, h('span', {}, tr('Aholi yosh tarkibi')), h('span', {}, 'stat.uz')), sel,
+    // 07.12 (T1): Toshkent shahrida tuman joydan aniqlanmaydi — tanlanmagan boʻlsa eslatma (narx va aholi tarkibi shunga bogʻliq)
+    const pick = NO_AUTO_DISTRICT.has(cur) ? h('span', { class: 't-small', id: 'distPick' }, tr('Toshkent shahrida tuman joydan aniqlanmaydi — roʻyxatdan tanlang: sotuv narxi va aholi tarkibi tumanga bogʻliq.')) : '';
+    return h('div', { class: 'col', id: 'demoBox' }, h('div', { class: 'glabel' }, h('span', {}, tr('Aholi yosh tarkibi')), h('span', {}, 'stat.uz')), sel, pick,
       r && k ? h('span', { class: 't-small' }, tf('${fmt(r.pop)} kishi (${DEMO.year}). 1000 kishiga: maktab yoshi (7–17) ${fmt(k.school, 0)}, maktabgacha (3–6) ${fmt(k.mtm, 0)}, 65+ — ${fmt(k.elderly, 0)}. Maktab va MTM tekshiruvida taqqoslanadi; 3–5 yosh qoldiq usulida hisoblangan.', { 'fmt(r.pop)': fmt(r.pop), 'DEMO.year': DEMO.year, 'fmt(k.school, 0)': fmt(k.school, 0), 'fmt(k.mtm, 0)': fmt(k.mtm, 0), 'fmt(k.elderly, 0)': fmt(k.elderly, 0) })) : '');
   }
 
