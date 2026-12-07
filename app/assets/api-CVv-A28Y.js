@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-CinKh38-.js";

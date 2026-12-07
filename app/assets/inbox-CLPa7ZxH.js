@@ -1,1 +1,0 @@
-export{u as sendToRender}from"./inbox-DUKP8-ac.js";
