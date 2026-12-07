@@ -909,7 +909,7 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
           const ue0 = fd === fd0 ? p.ua : b, ue1 = fd === fd0 ? a : p.ub, vo = cSide > 0 ? w.v0 : w.v1;
           const pa = cut(box(w, ue0, ue1, cSide > 0 ? vo - 1 : vIn, cSide > 0 ? vIn : vo + 1)).filter(z => area(z) > 2).sort((x, y) => area(y) - area(x))[0];
           const pc = union([...cut(box(w, Math.min(ue0, u0), Math.max(ue1, u1), cSide > 0 ? vIn : vOut - 1, cSide > 0 ? vOut + 1 : vIn))]);
-          if (pa && pc.length === 1 && area(pa) >= TOR_STUDIO && area(pc[0]) >= 28 && sharedAny(pa, secMop[p.sec] ?? []).len >= 0.9 && sharedAny(pc[0], secMop[p.sec] ?? []).len >= 0.9) { fd.ring = pa; fd.area = area(pa); fd.court = false; fd.torets = true; fd.rooms = 1; apts.push(mk(pc[0], 1, wi, p.sec, true)); continue; }
+          if (pa && pc.length === 1 && area(pa) >= TOR_STUDIO && area(pc[0]) >= MIN_AREA[1] / NET_OF_GROSS && sharedAny(pa, secMop[p.sec] ?? []).len >= 0.9 && sharedAny(pc[0], secMop[p.sec] ?? []).len >= 0.9) { fd.ring = pa; fd.area = area(pa); fd.court = false; fd.torets = true; fd.rooms = 1; apts.push(mk(pc[0], 1, wi, p.sec, true)); continue; }
         }
         const u = union([fd.ring, ...ext]);
         if (u.length === 1) { if (!fd.torets) wantK.take(fd === fd0 ? (cExt.m0 != null && oExt.m0 != null ? 3 : 2) : (cExt.m1 != null && oExt.m1 != null ? 3 : 2)); fd.ring = u[0]; fd.area = area(u[0]); fd.court = false; fd.torets = true; }
@@ -943,7 +943,7 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
   const front = (ring: XY[]) => winOf(ring).reduce((t, i) => t + Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]), 0);
   const door = (a: RuleApt) => sharedAny(a.ring, secMop[a.sec] ?? []).len >= 0.9;
   const lit = (ring: XY[]) => { const f = front(ring); return f > 0 && area(ring) / f <= MAX_DEPTH; };
-  const ok = (a: RuleApt) => door(a) && lit(a.ring) && area(a.ring) >= (a.torets ? TOR_STUDIO : 28);
+  const ok = (a: RuleApt) => door(a) && lit(a.ring) && area(a.ring) >= (a.torets ? TOR_STUDIO : MIN_AREA[1] / NET_OF_GROSS);
   // shakl: choʻziq (eni:boʻyi > 1:3,2) yoki notekis (oʻrab turgan toʻrtburchakning < 70 %) — qoʻshni bilan birlashtirishga urinish
   const shapeOk = (q: XY[]) => { const o = obb2(q); return o.L / Math.max(0.1, o.S) <= 3.2 && area(q) / (o.L * o.S) >= 0.7; };
   // 06.12 (2-PR): mayda qoldiqni yutgan kvartira (L shakl) — keyingi bosqichda toʻr chizigʻida ikkiga boʻlib koʻriladi (avval bu faqat
@@ -998,7 +998,7 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
   }
   const rest: XY[][] = [];
   // yakuniy saralash: yorugʻlik chegarasi 10 % yumshoq (qiyshiq uchdagi kvartira 10,7 m chuqurlik uchun texnikka aylanmasin)
-  const okFinal = (a: RuleApt) => { if (!SECS[a.sec]?.stairs.length) return ok(a); const f = front(a.ring); return door(a) && area(a.ring) >= (a.torets ? TOR_STUDIO : 28) && f > 0 && area(a.ring) / f <= MAX_DEPTH * 1.1; };   // zinasiz (arka ustidagi) boʻlakda — avvalgi qatʼiy qoida
+  const okFinal = (a: RuleApt) => { if (!SECS[a.sec]?.stairs.length) return ok(a); const f = front(a.ring); return door(a) && area(a.ring) >= (a.torets ? TOR_STUDIO : MIN_AREA[1] / NET_OF_GROSS) && f > 0 && area(a.ring) / f <= MAX_DEPTH * 1.1; };   // zinasiz (arka ustidagi) boʻlakda — avvalgi qatʼiy qoida
   for (let i = apts.length - 1; i >= 0; i--) if (!okFinal(apts[i])) { rest.push(apts[i].ring); apts.splice(i, 1); }
   // 5.13 (ShNQ 2.01.02-04): seksiya qavatida kvartiralar > 500 m² — ikkinchi evakuatsiya zinasi. Birinchi zinadan eng uzoq,
   // koridorga tegib turgan kvartiraning koridor tomonidan zina oʻrni olinadi (qolgani kvartira boʻlib qolsa — kvartira, aks holda qoldiq)
