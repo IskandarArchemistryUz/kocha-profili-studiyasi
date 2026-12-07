@@ -1,1 +1,0 @@
-export{t as DCLogic,n as mount}from"./dc-CHoAMA6E.js";

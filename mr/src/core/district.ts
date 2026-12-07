@@ -14,10 +14,21 @@ export const nameSkel = (s: string): string => s.toLowerCase().normalize('NFKD')
   .replace(/\b(tumani|shahri|tuman|district|city)\b/g, '').replace(/[ʻʼ'`‘’]/g, '').replace(/kh/g, 'h').replace(/q/g, 'k').replace(/x/g, 'h')
   .replace(/dzh|dj|zh/g, 'j').replace(/[aeiouy\s-]/g, '').replace(/(.)\1+/g, '$1');
 
+/**
+ * 07.12 (etalon-mu, T1): Toshkent shahri tumanlari joydan aniqlanmaydi. uz-geo.json dagi shahar tumanlari chegaralari qoʻpol (6–8 nuqta)
+ * va siljigan: Sergeli 8 → Yakkasaroy, Chorsu va Toshkent City → Yunusobod, Doʻrmon yoʻli (Mirzo Ulugʻbek) → «Kibray». Natija — boshqa
+ * tumanning sotuv narxi (M belgisi bilan; Sergeli 11,45 oʻrniga Yakkasaroy 20,5 mln soʻm/m²), aholi tarkibi va shahar toifasi.
+ * Aniq chegaralar boʻlguncha shaharda kod — shahar darajasida (1726): narx — shahar oʻrtachasi, tumanni foydalanuvchi roʻyxatdan tanlaydi.
+ * Viloyatlar (tuman maydoni katta, xato kichik) — oldingidek.
+ */
+export const NO_AUTO_DISTRICT = new Set(['1726']);
+/** viloyat (uz-geo nomi) tumani joydan aniqlanmaydimi */
+export const noAutoDistrict = (reg: string | null | undefined): boolean => !!reg && NO_AUTO_DISTRICT.has(UZ_R[reg] ?? '');
+
 /** Viloyat (uz-geo nomi) va tuman (uz-geo nomi) → stat.uz kodi; tuman topilmasa — viloyat kodi; viloyat ham boʻlmasa — null */
 export function matchDistrict(reg: string | null | undefined, dis: string | null | undefined): string | null {
   const rc = reg ? UZ_R[reg] : undefined; if (!rc) return null;
-  if (!dis) return rc;
+  if (!dis || NO_AUTO_DISTRICT.has(rc)) return rc;
   const city = / city$/.test(dis), k = nameSkel(dis);
   let hit = DEMO.rows.filter(r => r.code.length > 4 && r.code.startsWith(rc) && nameSkel(r.name) === k);
   if (hit.length > 1) hit = hit.filter(r => /shahri/i.test(r.name) === city);
