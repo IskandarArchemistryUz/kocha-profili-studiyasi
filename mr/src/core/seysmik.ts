@@ -11,6 +11,7 @@
  *   4 — qoʻlda terilgan kompleks konstruksiyali devorlar, oliy va I toifa: 80 / 60 / 40;
  *   5 — qoʻlda terilgan sopol/beton tosh, gʻisht, oliy va I toifa: 40 / 30 / 20.
  */
+import polygonClipping from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import { splitAtReflex } from './roof';
 import type { Building, ConstructSys } from './doc';
@@ -201,19 +202,48 @@ function pick(a: number, b: number, n: number, maxLen: number | null | undefined
  * Kesim: ichki burchakka kelgan qirra yoʻnalishida yarim tekislik (roof.splitAtReflex bilan bir xil), qolgan boʻlaklar yana tekshiriladi.
  */
 export function splitBlocks(r: XY[], proj: number, depth = 0): XY[][] | null {
-  const n = r.length; if (n < 5 || depth > 4) return null;
+  const best = bestSplit(r, proj, depth);
+  return best.length > 1 ? best : null;
+}
+/**
+ * 07.12 (egasi, 07-misol Z: chok oʻrta qismning yuqori qanotga tutashgan chizigʻida; 10-misol: burchak seksiyasi L — qoʻli ≤ 6 m):
+ * har ichki burchakdagi kesim nomzodlari — ikki qirra davomi va har biri 0 yoki proj (6 m) ga kesilayotgan qoʻl tomon surilgan;
+ * eng kam boʻlma, teng boʻlsa — chiqishi ≤ proj boʻlgan L boʻlma (burchak seksiyasi bitta boʻlmada) va boʻlmalar maydoni tengroq.
+ * Kesim qoʻlni toʻla kesadi (yarim tekislik bilan, polygon-clipping); surilgan kesimdan keyin qoʻlning qolgani ≥ 6 m.
+ */
+function bestSplit(r0: XY[], proj: number, depth: number): XY[][] {
+  const t = tidy(r0), r = signedArea(t) < 0 ? [...t].reverse() : t, n = r.length;
+  if (n < 5 || depth > 3) return [r];
+  const A0 = area(r);
+  const half = (pt: XY, nr: XY, s: number): XY[][] => {
+    const d: XY = [-nr[1], nr[0]], F = 1e4, b: XY[] = [[pt[0] - d[0] * F, pt[1] - d[1] * F], [pt[0] + d[0] * F, pt[1] + d[1] * F], [pt[0] + d[0] * F + nr[0] * s * F, pt[1] + d[1] * F + nr[1] * s * F], [pt[0] - d[0] * F + nr[0] * s * F, pt[1] - d[1] * F + nr[1] * s * F]];
+    const cl = (q: XY[]) => [[...q, q[0]].map(p => [p[0], p[1]] as [number, number])];
+    try { return polygonClipping.intersection(cl(r) as never, cl(b) as never).map(pp => tidy((pp[0] as [number, number][]).slice(0, -1) as XY[])).filter(q => q.length >= 3 && area(q) > 1); } catch { return []; }
+  };
+  const reflex = (q0: XY[]) => { const q = signedArea(q0) < 0 ? [...q0].reverse() : q0, m = q.length; return q.some((b, k) => { const a = q[(k - 1 + m) % m], c = q[(k + 1) % m]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < -1e-6; }); };
+  const score = (parts: XY[][]) => { const as = parts.map(area); return parts.length * 1000 - (parts.length > 1 && parts.some(reflex) ? 100 : 0) + (Math.max(...as) / Math.max(1, Math.min(...as))) * 10; };
+  let best: XY[][] | null = null, bs = Infinity, over = false;
   for (let i = 0; i < n; i++) {
     const a = r[(i - 1 + n) % n], b = r[i], c = r[(i + 1) % n];
     if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-6) continue;   // qavariq burchak
     const stub = Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]));
     if (stub <= proj + 0.05) continue;   // 3.1.1: kichik chiqish — chok yoʻq
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
-    const side = (s: number): XY[] => { const out: XY[] = []; for (let k = 0; k < n; k++) { const p = r[k], q = r[(k + 1) % n], dp = ((p[0] - b[0]) * nx + (p[1] - b[1]) * ny) * s, dq = ((q[0] - b[0]) * nx + (q[1] - b[1]) * ny) * s; if (dp >= -1e-9) out.push(p); if ((dp >= -1e-9) !== (dq >= -1e-9)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return tidy(out); };
-    const A1 = side(1), A2 = side(-1);
-    if (A1.length < 3 || A2.length < 3 || Math.abs(area(A1) + area(A2) - area(r)) > 0.02 * area(r) || area(A1) <= 10 || area(A2) <= 10) continue;
-    return [A1, A2].flatMap(q => splitBlocks(q, proj, depth + 1) ?? [q]);
+    over = true;
+    for (const [p0, oth] of [[a, c], [c, a]] as [XY, XY][]) {
+      const L = Math.hypot(b[0] - p0[0], b[1] - p0[1]) || 1, d: XY = [(b[0] - p0[0]) / L, (b[1] - p0[1]) / L], nr: XY = [-d[1], d[0]];
+      const so = Math.sign((oth[0] - b[0]) * nr[0] + (oth[1] - b[1]) * nr[1]) || 1;
+      const ext = Math.max(...r.map(p => ((p[0] - b[0]) * nr[0] + (p[1] - b[1]) * nr[1]) * so));
+      for (const off of [0, proj]) {
+        if (off > 0 && ext < off + 6) continue;
+        const pt: XY = [b[0] + nr[0] * so * off, b[1] + nr[1] * so * off];
+        const P1 = half(pt, nr, so), P2 = half(pt, nr, -so);
+        if (!P1.length || !P2.length || [...P1, ...P2].some(q => area(q) < 30) || Math.abs([...P1, ...P2].reduce((s2, q) => s2 + area(q), 0) - A0) > 0.01 * A0) continue;
+        const parts = [...P1, ...P2].flatMap(q => bestSplit(q, proj, depth + 1)), sc = score(parts);
+        if (sc < bs) { bs = sc; best = parts; }
+      }
+    }
   }
-  return null;
+  return over && best ? best : [r];
 }
 /** takroriy va bir chiziqda yotgan uchlarni olib tashlash */
 function tidy(r: XY[]): XY[] {
