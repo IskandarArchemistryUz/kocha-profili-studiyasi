@@ -358,6 +358,29 @@ html.i18n .st{visibility:hidden}
 .st .lg figcaption{margin-top:12px;font-size:13px;line-height:18px}
 .st .lg figcaption b{font-weight:600}.st .lg figcaption span{display:block;color:var(--mut)}
 .st .lavha{padding-bottom:72px}
+/* 07.12: «tirik» xizmat kartalari — kartasiz: ustida ingichka chiziq, nomi, bir jumla, nuqtali maydon (js/xizmat.js) */
+.st.th{--line:#e3e1dc}[data-theme=dark] .st.th{--line:rgba(255,255,255,.12)}
+.st .xizmat{max-width:1440px;margin:0 auto;padding:88px 64px 0 128px}
+.st .xizmat h2{margin:0;font-size:34px;line-height:40px;letter-spacing:-.02em;font-weight:700}
+.st .xizmat .leadL{margin:14px 0 0;text-align:left;max-width:46ch;font-size:17px;line-height:26px}
+.st .xg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:48px 40px;margin-top:44px;counter-reset:xk}
+.st .xk{counter-increment:xk;display:flex;flex-direction:column;padding-top:16px;border-top:1px solid var(--line,#e3e1dc);color:var(--fg);text-decoration:none!important}
+.st .xk::before{content:counter(xk,decimal-leading-zero);font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:14px;color:var(--mut2)}
+.st .xk b{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:19px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.st .xk b::before{content:'';width:8px;height:8px;border-radius:4px;background:var(--c);flex:none}
+.st .xk .xd{display:block;margin-top:6px;min-height:40px;font-size:14px;line-height:20px;color:var(--mut)}
+.st .xk .xf{display:block;position:relative;height:192px;margin-top:16px}
+.st .xk .xf canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.st .xk .xo{margin-top:10px;font-size:13px;line-height:18px;color:var(--mut2);transition:color .2s}
+.st .xk:hover .xo,.st .xk:focus-visible .xo{color:var(--fg)}
+.st .xk:focus-visible{outline:2px solid var(--c);outline-offset:6px}
+@media (max-width:1100px){.st .xizmat{padding-left:48px}.st .xg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.st .xizmat{padding:64px 24px 0}}
+@media (max-width:640px){
+  .st .xg{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;margin:32px -24px 0;padding:0 24px 8px;scrollbar-width:none}
+  .st .xg::-webkit-scrollbar{display:none}
+  .st .xk{flex:0 0 78%;scroll-snap-align:start;scroll-margin-left:24px}
+}
 @media (max-width:1100px){.st .hero5,.st .qadam,.st .lavha{padding-left:48px!important}}
 @media (max-width:900px){
   .st .hero5{min-height:0;padding:120px 24px 560px!important;justify-content:flex-start}

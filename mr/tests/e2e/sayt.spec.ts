@@ -204,6 +204,38 @@ test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash
   expect(errs).toEqual([]);
 });
 
+test('bosh sahifa (07.12): «tirik» xizmat kartalari — 8 karta, nuqtali maydon xizmat rangida, tarjima, telefonda karusel', async ({ page }) => {
+  const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+  await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
+  await page.addInitScript(() => { try { localStorage.setItem('mr-lang', 'uz'); } catch { /* */ } });
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+  const cards = page.locator('.xizmat .xk');
+  await expect(cards).toHaveCount(8);
+  expect(await cards.evaluateAll(a => a.map(e => e.getAttribute('href')))).toEqual(['app/#/', 'app/kochasoz.html', 'app/joyshunos.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'dizaynkod.html', 'app/render.html']);
+  await page.locator('.xizmat').scrollIntoViewIfNeeded(); await page.waitForTimeout(1900);
+  // har maydonda nuqtalar chizilgan; Koʻchasoz maydonida koʻk nuqtalar bor
+  const ink = await page.evaluate(() => [...document.querySelectorAll('.xk .xf canvas')].map(c => {
+    const cv = c as HTMLCanvasElement, d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; let n = 0, blue = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; if (d[i + 2] > d[i] + 60) blue++; }
+    return { n, blue };
+  }));
+  for (const k of ink) expect(k.n).toBeGreaterThan(400);
+  expect(ink[1].blue).toBeGreaterThan(200);
+  // sichqoncha ustida — harakat (kadr oʻzgaradi)
+  const f = page.locator('.xk .xf').nth(1), shot = () => f.evaluate(e => (e.querySelector('canvas') as HTMLCanvasElement).toDataURL());
+  await f.hover(); await page.waitForTimeout(150); const a1 = await shot(); await page.waitForTimeout(500); expect(await shot()).not.toBe(a1);
+  // tarjima
+  await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
+  await expect(page.locator('#xH')).toHaveText('Сервисы.');
+  await expect(cards.nth(0).locator('.xd')).toHaveText('От участка до чертёжного листа — 12 шагов.');
+  await expect(cards.nth(1).locator('b')).not.toHaveText('Koʻchasoz');
+  // telefon: gorizontal karusel
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
+  const sc = await page.locator('.xg').evaluate(e => ({ sw: e.scrollWidth, cw: e.clientWidth, snap: getComputedStyle(e).scrollSnapType }));
+  expect(sc.sw).toBeGreaterThan(sc.cw * 4); expect(sc.snap).toContain('x');
+  expect(errs).toEqual([]);
+});
+
 test('oferta va maxfiylik: uch til, rekvizitlar, oʻzaro havolalar, futer', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g/, r => r.abort());
