@@ -362,6 +362,11 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
   const gw = grid ? gridWindows(grid, pl0.layout.mods).map(w => T(w.c)) : null;
   mods.forEach((m, i) => { if (!used.has(i)) return; const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], l = Math.hypot(dx, dy) || 1, w = Math.min(1.6, l * 0.5), c: XY = gw?.[i] ?? [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], ux = dx / l * w / 2, uy = dy / l * w / 2;
     out.push(seg([c[0] - ux, c[1] - uy], [c[0] + ux, c[1] + uy], 'stroke="#fff" stroke-width="0.9"'), seg([c[0] - ux, c[1] - uy], [c[0] + ux, c[1] + uy], 'stroke="#141414" stroke-width="0.25"')); });
+  // 07.12 (egasi: lift xolli oynasi): MOP ning poldan shiftgacha oynasi — fasad boʻylab butun uzunlikda, qoʻsh chiziq
+  for (const q of (P0.sections ?? []).flatMap(s => s.glaze ?? []).map(TR)) for (const [p1, p2] of facadeSegs(q, r)) {
+    if (Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) < 0.5) continue;
+    out.push(seg(p1, p2, 'stroke="#fff" stroke-width="0.9"'), seg(p1, p2, 'stroke="#141414" stroke-width="0.25"'));
+  }
   // 05.11: konstruktiv oʻqlar — haqiqiy toʻrdan (seysmik boʻlmalar, yadro, kvartira devorlari); raqamli oʻqlar pastda, harfli chapda,
   // oʻlcham zanjiri haqiqiy qadamlardan, gabarit alohida qator; chok juft oʻqlari «3с | 1с»
   if (o.dims && grid) drawAxes(out, grid, T, X, Y, k, fs, W, H, tf);

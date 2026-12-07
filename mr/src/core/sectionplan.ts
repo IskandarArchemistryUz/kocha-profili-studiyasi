@@ -1353,7 +1353,8 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
       if (sharedAny(PK, [r]).len < 1.5 || mods.some(m => m.blind && sharedAny([m.a, m.b, [(m.a[0] + m.b[0]) / 2 + (m.b[1] - m.a[1]) * 0.01, (m.a[1] + m.b[1]) / 2 - (m.b[0] - m.a[0]) * 0.01]], [PK]).len >= 0.9)) continue;
       if (inter([PK], SECS.flatMap(Z => [...Z.stairs, ...Z.lifts])).reduce((t, q) => t + area(q), 0) > 0.5) continue;
       const hits = apts.map((a, i) => ({ a, i })).filter(x => inter([x.a.ring], [PK]).reduce((t, q) => t + area(q), 0) > 0.5);
-      let good = hits.length > 0; const nr: [number, XY[]][] = [];
+      // 07.12 kech (egasi, 07-misol: choʻntak qoʻshni seksiya kvartirasidan olinib, yongʻin devoridan oʻtib ketgan edi) — faqat oʻz seksiyasidan
+      let good = hits.length > 0 && hits.every(h => h.a.sec === pz.sec); const nr: [number, XY[]][] = [];
       // qolgan kvartira — eshik, maydon va yorugʻlik (derazali modullar boʻyicha, ShNQ 2.08.01-24: chuqurlik ≤ 10,5 m — TAXMIN) shartlari
       for (const h of hits) { const d = diff([h.a.ring], [PK], 'none').filter(q => area(q) > 1); if (d.length !== 1 || !ok({ ...h.a, ring: d[0], area: area(d[0]) })) { good = false; break; } nr.push([h.i, d[0]]); }
       if (!good) continue;
@@ -1465,6 +1466,42 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
     for (const q of M) if (!S.glaze.includes(q) && mods.some(m => !m.blind && sharedEdge(seg(m), q).len >= 0.9)) S.glaze.push(q);
     wa = 0; for (const m of mods) { if (m.blind) continue; const e = sharedAny(seg(m), M); if (e.len < 0.9) continue; const g = Math.min(e.len, sharedAny(seg(m), S.glaze).len); wa += g * 2.4 + (e.len - g) * 1.5; }
     if (wa >= fl / 16 - 1e-6 || !S.stairs.length) return;
+    // 07.12 kech (egasi, 07-misol): xoll fasadga chiqmasa — yoʻlak uchi derazasi (174-band): MOP ga tegib turgan oʻz seksiyasidagi kvartiradan
+    // MOP bilan umumiy oraliq chekkasida 2,2 m enli tasma qarama-qarshi ochiq fasadgacha olinadi (oyna poldan shiftgacha). Qolgan kvartira
+    // shartlarni bajarsa va oyna 1:16 ga yetsa; eng kichik, teng boʻlsa liftlarga yaqin tasma
+    {
+      let best: { i: number; rest: XY[]; strip: XY[]; sc: number } | null = null;
+      const lc = S.lifts.length ? cen(S.lifts[0]) : cen(S.stairs[0]);
+      apts.forEach((a, i) => {
+        if (a.sec !== s) return;
+        const R = a.ring, n = R.length, c = cen(R);
+        for (let k = 0; k < n; k++) {
+          const p = R[k], q = R[(k + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 2.2) continue;
+          const e: XY = [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; let nv: XY = [-e[1], e[0]]; if ((c[0] - p[0]) * nv[0] + (c[1] - p[1]) * nv[1] < 0) nv = [-nv[0], -nv[1]];
+          const onM = (t: number) => { const u: XY = [p[0] + e[0] * t, p[1] + e[1] * t], w: XY = [u[0] + e[0] * 2.2, u[1] + e[1] * 2.2]; return sharedAny([u, w, [(u[0] + w[0]) / 2 + (w[1] - u[1]) * 0.001, (u[1] + w[1]) / 2 - (w[0] - u[0]) * 0.001]], M).len >= 2.15; };
+          // tasma butun eni bilan MOP ga tegishi shart (yoʻlakdan fasadgacha): MOP bilan umumiy oraliqning ikki chekkasi sinanadi
+          const ts: number[] = []; for (let t = 0; t <= L - 2.2 + 1e-6; t += 0.1) if (onM(t)) ts.push(t);
+          if (!ts.length) continue;
+          for (const t0 of [...new Set([ts[0], ts[ts.length - 1]])]) {
+            const a0: XY = [p[0] + e[0] * t0, p[1] + e[1] * t0], a1: XY = [a0[0] + e[0] * 2.2, a0[1] + e[1] * 2.2];
+            const big: XY[] = [a0, a1, [a1[0] + nv[0] * 30, a1[1] + nv[1] * 30], [a0[0] + nv[0] * 30, a0[1] + nv[1] * 30]];
+            const st = inter([big], [R]).filter(x => area(x) > 0.5); if (st.length !== 1 || area(st[0]) > 18) continue;
+            if (!mods.some(m => !m.blind && sharedEdge(seg(m), st[0]).len >= 2.0)) continue;
+            // boshqa kvartiraga tegmasin (aks holda uning eshigi tasmaga koʻchib, ichki reja buziladi)
+            if (apts.some((o, j) => j !== i && sharedEdge(st[0], o.ring).len >= 0.9)) continue;
+            const rs = diff([R], [st[0]], 'none').filter(x => area(x) > 1); if (rs.length !== 1 || !ok({ ...a, ring: rs[0], area: area(rs[0]) })) continue;
+            const M2 = unionOuter([...M, st[0]]), fl2 = M2.reduce((t, x) => t + area(x), 0), G2 = [...S.glaze, st[0]];
+            let w2 = 0; for (const m of mods) { if (m.blind) continue; const ee = sharedAny(seg(m), M2); if (ee.len < 0.9) continue; const g = Math.min(ee.len, sharedAny(seg(m), G2).len); w2 += g * 2.4 + (ee.len - g) * 1.5; }
+            if (w2 < fl2 / 16 - 1e-6) continue;
+            // eng kichik tasma, teng boʻlsa — lift xolliga yaqini (egasi: «lift xoll uchun oyna»)
+            const cs = cen(st[0]), sc = area(st[0]) + 0.5 * Math.hypot(cs[0] - lc[0], cs[1] - lc[1]);
+            if (!best || sc < best.sc) best = { i, rest: rs[0], strip: st[0], sc };
+          }
+        }
+      });
+      const B = best as { i: number; rest: XY[]; strip: XY[]; sc: number } | null;
+      if (B) { const a = apts[B.i]; a.ring = B.rest; a.area = area(B.rest); a.rooms = 0; pocketCut.add(a); S.halls.push(B.strip); S.glaze.push(B.strip); secMop[s] = unionOuter([...M, B.strip]); return; }
+    }
     // xoll baribir derazasiz — 173-band: eng uzoq kvartira eshigidan zinagacha ≤ 12 m (uzoqdagisi qoʻshnisiga qoʻshiladi)
     mergeFarFlats(apts, s, M, S.stairs, target(4) * 1.15);
   });
