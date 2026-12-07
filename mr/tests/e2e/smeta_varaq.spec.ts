@@ -226,12 +226,17 @@ test('B5 (06.12): sotuv narxi tuman boʻyicha — Yangihayot 11,0–13,2 mln (M)
   await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
   await page.locator('#feasIn summary').click();
   await expect(page.locator('#feasSalePlace')).toContainText('Toshkent shahri');
+  await expect(page.locator('#feasComPlace')).toContainText('Toshkent shahri');   // 07.12: tijorat narxi qatori — komfort × 0,97 (P)
+  await expect(page.locator('#feasComPlace')).toContainText('P');
   await setD('1726292');
   await expect(page.locator('#feasSalePlace')).toContainText('Yangihayot'); await expect(page.locator('#feasSalePlace')).toContainText('11');
   // 07.12 (S4): tijorat narxi — tumanning noturar oʻrtachasi (Ommaviy baholash markazi, 01.07.2026): Yangihayot 9,8–11,8 mln (M) — tushumda
   expect(await page.evaluate(() => (window as any).__mr.feasIn()?.rev?.find((r: any) => r.k === 'com'))).toMatchObject({ t: 'M', p: { lo: 9_800_000, hi: 11_760_000 } });
+  await expect(page.locator('#feasComPlace')).toContainText('Yangihayot'); await expect(page.locator('#feasComPlace')).toContainText('9,8'); await expect(page.locator('#feasComPlace')).toContainText('M');
+  expect(await page.getAttribute('#feas-saleCom', 'placeholder')).not.toBe('narx yoʻq');
   await setD('1703');
   await expect(page.locator('#feasSalePlace')).toContainText('topilmadi'); await expect(page.locator('#feasFlag')).toContainText('toʻliq emas');
+  await expect(page.locator('#feasComPlace')).toContainText('tijorat narxi topilmadi');
   expect(await page.evaluate(() => (window as any).__mr.feasIn()?.rev?.find((r: any) => r.k === 'com')?.sum ?? null)).toBeNull();
 });
 

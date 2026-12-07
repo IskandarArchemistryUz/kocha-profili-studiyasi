@@ -1958,7 +1958,7 @@ export class Editor {
     const setF = (k: keyof FeasSet, v: number) => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }; if (Number.isFinite(v) && v >= 0) x[k] = v; else delete x[k]; if (Object.keys(x).length) c.feas = x; else delete c.feas; });
     const inp = (k: keyof FeasSet, label: string, ph: string, unit: string) => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, label),
       h('input', { type: 'number', class: 'input', id: `feas-${k}`, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: ph, 'aria-label': `${label}, ${unit}`, value: fs[k] == null ? '' : String(fs[k]), onchange: (ev: Event) => setF(k, num(ev)) }));
-    const res = f.rev.find(r => r.k === 'res');
+    const res = f.rev.find(r => r.k === 'res'), com = f.rev.find(r => r.k === 'com');
     const more = h('details', { class: 'how', id: 'feasIn' }, h('summary', {}, svgIcon(IC.info), tr('Narx, yer toʻlovi va foizlar')), h('div', { class: 'col', style: 'gap:6px' },
       inp('saleRes', tr('Turar joy narxi, soʻm/m²'), res?.p && !fs.saleRes ? fmt(res.p.mid, 0) : tr('soʻm'), tr('soʻm')),
       // 07.12: sotuv narxi joyi — loyiha tumanidan (avto) yoki qoʻlda; Yangi Toshkent (2026, alohida shahar) — stat.uz kodi hali yoʻq
@@ -1967,7 +1967,9 @@ export class Editor {
           [{ value: '', label: tr('Avto — loyiha tumanidan'), selected: !cs.place },
             ...PLACES.map(p => ({ value: p.code, label: p.n, selected: cs.place === p.code, group: p.code === YT_CODE ? tr('Yangi shahar') : p.code.startsWith('1726') ? tr('Toshkent shahri') : tr('Viloyat shaharlari'), sub: `${fmt(p.d, p.d % 1 ? 1 : 0)}${p.hi ? `–${fmt(p.hi, 1)}` : ''} ${tr('mln soʻm')}` }))])),
       fs.saleRes ? '' : h('span', { class: 't-small', id: 'feasSalePlace', title: res?.src ?? '' }, res?.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${fmt(res.p.lo / 1e6, 1)}–${fmt(res.p.hi / 1e6, 1)} ${tr('mln soʻm')} · ${res.t}` : tr('Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting')),
-      f.rev.some(r => r.k === 'com') || fs.saleCom != null ? inp('saleCom', tr('Tijorat narxi, soʻm/m²'), tr('narx yoʻq'), tr('soʻm')) : '',
+      com || fs.saleCom != null ? inp('saleCom', tr('Tijorat narxi, soʻm/m²'), com?.p && !fs.saleCom ? fmt(com.p.mid, 0) : tr('narx yoʻq'), tr('soʻm')) : '',
+      // 07.12 (S4, #909 davomi): tijorat narxi qayerdan — turar joy qatori kabi joy, oraliq va belgi; manba matni — ustida (title)
+      com && !fs.saleCom ? h('span', { class: 't-small', id: 'feasComPlace', title: com.src ?? '' }, com.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${fmt(com.p.lo / 1e6, 1)}–${fmt(com.p.hi / 1e6, 1)} ${tr('mln soʻm')} · ${com.t}` : tr('Bu hudud uchun tijorat narxi topilmadi — oʻz narxingizni kiriting')) : '',
       f.park.n > 0 || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
       f.park.n > 0 || fs.parkSold != null ? inp('parkSold', tr('Turargoh: sotiladigan ulush, %'), `${PARK_SOLD0.v} (${tr('namuna')})`, '%') : '',
       inp('land', tr('Yer toʻlovi, soʻm'), '—', tr('soʻm')),
