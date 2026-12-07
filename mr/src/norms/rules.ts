@@ -27,6 +27,7 @@ import { nextTier, schoolCapacity, mtmCapacity } from '../core/derive';
 import { MTM, mtmGroups, SCHOOL_M2, schoolPlotPer } from '../core/mtmrule';
 import { limitChecks, type SzzVerdict } from '../core/limitcheck';
 import { prodChecks } from '../core/prodcheck';
+import { facadeFire } from '../core/fasadfire';
 import { gpFit, gpSummary, siteSig, type GpSitePart } from '../core/gpsite';
 import { gpLabel } from '../context/genplan';
 import { isTashkent, builtInSplit } from '../core/parking';
@@ -1230,6 +1231,24 @@ export const RULES: Rule[] = [
       if (!c.p174.length) return { status: 'pass', value: 0, unit: 'kvartal', limit: '0', note: 'Logistika zonalari magistral koʻcha yoki temir yoʻl yonida.' };
       return { status: 'review', value: c.p174.length, unit: 'kvartal', limit: '0',
         note: `${c.p174.length} ta logistika zonasi magistral koʻcha yoki temir yoʻldan uzoq (yuk terminali — temir yoʻldan ≤ 150 m, qolganlari ≤ 300 m; masofa — andoza). Magistral koʻcha loyiha koʻchalari va kiritilgan temir yoʻl boʻyicha tekshiriladi.` };
+    },
+  },
+  {
+    // 07.12 (egasi, materiallar tahlili): ShNQ 2.01.02-04 ga 01/2-11 (18.03.2026) bilan qoʻshilgan 6.191-band — fasad qoplamasining yonuvchanligi
+    id: 'fasad-yongin-6191',
+    title: 'Fasad qoplamasining yonuvchanligi (balandlik va funksiya boʻyicha)',
+    source: { doc: 'ShNQ 2.01.02-04', edition: '01/2-11 (18.03.2026, AV № 391) bilan qoʻshilgan band', clause: '6.191-band', verified: true },
+    evaluate(_d, doc) {
+      const rows = facadeFire(doc);
+      if (!rows.length) return { status: 'na', note: 'Binolar yoʻq.' };
+      const bad = rows.filter(r => r.status === 'fail'), rev = rows.filter(r => r.status === 'review');
+      // 07.12: har gap — alohida tarjima kaliti (hisobot boshqa tillarda)
+      const L = ['Fasadni pardozlash va qoplashda 28 m gacha boʻlgan binoda YO2–YO4, 28 m va undan baland binoda hamda taʼlim va tibbiyot binolarida YO1–YO4 sinfli materiallar taqiqlanadi.'];
+      if (bad.length) L.push(`${bad.length} ta binoda qoplama ruxsat etilmaydi.`);
+      if (rev.length) L.push(`${rev.length} ta binoda yongʻin sinfi sertifikat bilan tasdiqlansin.`);
+      L.push('Sinf material turi boʻyicha taxminiy — hal qiluvchisi materialning yongʻin sertifikati.', 'Kompozit panel: PE yadro — yonuvchan, FR — kam yonuvchan, A2 — yonmaydigan.', 'Issiqlik izolyatsiyasi bandda alohida nomlanmagan.');
+      return { status: bad.length ? 'fail' : rev.length ? 'review' : 'pass', value: bad.length, unit: 'bino', limit: '0', note: L.join(' '),
+        ...(bad.length || rev.length ? { where: { bids: [...bad, ...rev].map(r => r.id) } } : {}) };
     },
   },
 ];

@@ -8642,6 +8642,25 @@
 "material rangi": ["","material colour","цвет материала"],
 "Material rangi": ["","Material colour","Цвет материала"],
 "Boʻyaladigan material — istalgan rang.": ["","Paintable material — any colour.","Окрашиваемый материал — любой цвет."],
-"Tabiiy material — rang oʻz tonlari ichida.": ["","Natural material — colour within its own tones.","Натуральный материал — цвет в пределах его оттенков."]
+"Tabiiy material — rang oʻz tonlari ichida.": ["","Natural material — colour within its own tones.","Натуральный материал — цвет в пределах его оттенков."],
+"Kompozit panel yadrosi": ["","Composite panel core","Сердечник композитной панели"],
+"PE yadro": ["","PE core","PE-сердечник"],
+"FR yadro": ["","FR core","FR-сердечник"],
+"A2 yadro": ["","A2 core","A2-сердечник"],
+"polietilen — yonuvchan": ["","polyethylene — combustible","полиэтилен — горючий"],
+"mineral toʻldirilgan — kam yonuvchan": ["","mineral-filled — low combustibility","минеральный наполнитель — слабогорючий"],
+"mineral > 90 % — yonmaydigan (sertifikat bilan)": ["","mineral > 90 % — non-combustible (with certificate)","минерал > 90 % — негорючий (по сертификату)"],
+"Yongʻin sinfi yadroga bogʻliq: PE — yonuvchan, FR — kam yonuvchan (YO1), A2 — yonmaydigan. Hal qiluvchisi — sertifikat (ShNQ 2.01.02-04, 6.191-band).": ["","The fire class depends on the core: PE — combustible, FR — low combustibility (G1), A2 — non-combustible. The certificate is decisive (ShNQ 2.01.02-04, clause 6.191).","Класс горючести зависит от сердечника: PE — горючий, FR — слабогорючий (Г1), A2 — негорючий. Решает сертификат (ШНК 2.01.02-04, п. 6.191)."],
+"Fasad yonuvchanligi": ["","Facade combustibility","Горючесть фасада"],
+"ta bino mos emas": ["","buildings do not comply","зданий не соответствуют"],
+"sertifikat bilan": ["","with certificate","по сертификату"],
+"Fasad qoplamasining yonuvchanligi (balandlik va funksiya boʻyicha)": ["","Facade cladding combustibility (by height and use)","Горючесть облицовки фасада (по высоте и назначению)"],
+"balandlik va funksiyaga koʻra": ["","by height and use","по высоте и назначению"],
+"Fasadni pardozlash va qoplashda 28 m gacha boʻlgan binoda YO2–YO4, 28 m va undan baland binoda hamda taʼlim va tibbiyot binolarida YO1–YO4 sinfli materiallar taqiqlanadi.": ["","For facade finishing and cladding, combustibility classes G2–G4 are prohibited on buildings up to 28 m, and G1–G4 on buildings 28 m and taller and on education and health buildings.","Для отделки и облицовки фасадов запрещены материалы классов Г2–Г4 на зданиях высотой до 28 м и Г1–Г4 на зданиях высотой 28 м и более, а также на зданиях образования и здравоохранения."],
+"${n} ta binoda qoplama ruxsat etilmaydi.": ["","Cladding not permitted on ${n} buildings.","На ${n} зданиях облицовка не допускается."],
+"${n} ta binoda yongʻin sinfi sertifikat bilan tasdiqlansin.": ["","Confirm the fire class with a certificate on ${n} buildings.","На ${n} зданиях класс горючести подтвердить сертификатом."],
+"Sinf material turi boʻyicha taxminiy — hal qiluvchisi materialning yongʻin sertifikati.": ["","The class is estimated from the material type — the material’s fire certificate is decisive.","Класс оценён по типу материала — решает сертификат пожарной безопасности материала."],
+"Kompozit panel: PE yadro — yonuvchan, FR — kam yonuvchan, A2 — yonmaydigan.": ["","Composite panel: PE core — combustible, FR — low combustibility, A2 — non-combustible.","Композитная панель: сердечник PE — горючий, FR — слабогорючий, A2 — негорючий."],
+"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": ["","Thermal insulation is not named separately in the clause.","Теплоизоляция в пункте отдельно не названа."]
 }
 }

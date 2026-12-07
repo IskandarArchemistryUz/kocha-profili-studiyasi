@@ -130,6 +130,7 @@ import { reportHtml } from './report';
 import { JOBS_NOTE } from '../core/jobs';
 import { landscape } from '../core/landscape';
 import { MATS, PV, roofParts, pvEstimate, hexStr, type Mat, type Roof } from '../core/roof';
+import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, roofOf, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, COVER_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
@@ -2402,6 +2403,13 @@ export class Editor {
         return { id: 'col', k: 'Rang', v: colP.v == null ? tr('aralash') : colP.v ? colP.v.toUpperCase() : tr('material rangi'), ic: colIcon(colP.top || base), cols: 6, opts: [], custom,
           note: M.paint === 'erkin' ? 'Boʻyaladigan material — istalgan rang.' : 'Tabiiy material — rang oʻz tonlari ichida.' };
       })(),
+      ...(mat.top === 'kompozit' ? [(() => {   // 07.12: kompozit panel yadrosi — yongʻin sinfi shunga bogʻliq (ShNQ 2.01.02-04, 6.191)
+        const kp = list.filter(b => b.mat === 'kompozit'), cur = pick(b => b.mat === 'kompozit' ? b.acp ?? 'fr' : null), c = cur.v ?? null;
+        const custom = h('div', { class: 'seg', role: 'group', id: 'acpSeg', 'aria-label': tr('Kompozit panel yadrosi') },
+          ...ACP_CORES.map(x => h('button', { 'data-acp': x.id, 'aria-pressed': c === x.id, title: tr(x.note), disabled: !kp.length, onclick: () => { const l = kp.map(b => b.id); this.run(() => this.store.dispatch({ type: 'styleBuildings', ids: l, acp: x.id })); } }, tr(x.name))));
+        return { id: 'acp', k: 'Kompozit panel yadrosi', v: c ? tr(ACP_CORES.find(x => x.id === c)!.name) : tr('aralash'), ic: pg('mat', 'kompozit', 28), cols: 3, opts: [], custom,
+          note: 'Yongʻin sinfi yadroga bogʻliq: PE — yonuvchan, FR — kam yonuvchan (YO1), A2 — yonmaydigan. Hal qiluvchisi — sertifikat (ShNQ 2.01.02-04, 6.191-band).' };
+      })()] : []),
       { id: 'win', k: 'Derazalar', v: nm(WIN_OPTS, win.v), ic: pg('win', win.top ?? 'yoq', 28), cols: 4,
         opts: WIN_OPTS.map(w => ({ key: 'win', val: w.id, n: tr(w.n), on: win.v === w.id, g: 'win', gk: w.id, set: () => apply({ win: w.id }) })) },
       { id: 'wpat', k: 'Derazalar joylashuvi', v: nm(WINPAT_OPTS, wpat.v), ic: pg('wpat', wpat.top ?? 'qator', 28), cols: 3,
@@ -2448,6 +2456,10 @@ export class Editor {
     if (ws) {
       const k = MOD_W * this.roomDepth / (ws.w * MOD_W * (ws.head - ws.sill)), okK = k <= 10 + 1e-6;   /* 93-band: tirqish maydoni / pol maydoni 1:10 gacha */
       row(`${tr('Yorugʻlik koeffitsiyenti')} 1:${fmt(k, 1)}`, `${tr(ws.name)}: ${tr('deraza')} ${fmt(ws.w * MOD_W, 1)} × ${fmt(ws.head - ws.sill, 2)} m · ${tr('meʼyor')} 1:10 gacha · 93-band`, okK ? 'ok' : 'bad', tr(okK ? 'mos' : 'mos emas'));
+    }
+    {   // 07.12: fasad qoplamasining yonuvchanligi — tanlangan binolar (ShNQ 2.01.02-04, 6.191-band)
+      const fr6 = facadeFire(doc).filter(r => list.some(b => b.id === r.id)), bad = fr6.filter(r => r.status === 'fail').length, rev = fr6.filter(r => r.status === 'review').length;
+      if (fr6.length) row(tr('Fasad yonuvchanligi'), `${tr('balandlik va funksiyaga koʻra')} · ShNQ 2.01.02-04, 6.191`, bad ? 'bad' : rev ? 'warn' : 'ok', bad ? `${bad} ${tr('ta bino mos emas')}` : rev ? tr('sertifikat bilan') : tr('mos'));
     }
     const okD = this.roomDepth <= 6 + 1e-6 && this.roomDepth <= 2 * MOD_W + 1e-6;
     row(tr('Xona chuqurligi'), `≤ 6 m va ≤ 2 × eni · SanQvaN 0102-25, 97-band`, okD ? 'ok' : 'bad', tr(okD ? 'mos' : 'mos emas'), h('span', { class: 'unit', style: 'width:76px' }, dep, h('span', {}, 'm')));

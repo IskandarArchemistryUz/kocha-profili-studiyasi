@@ -17,13 +17,13 @@ for (const [w, dark] of [[1024, true], [1440, false]] as const) test(`Meʼyorlar
   await expect(page.locator('#secNorms b')).toHaveText('4');
   await expect(page.locator('#secLimits b')).toHaveText('5');
   await expect(page.locator('#normBox [data-norms=UZ]')).toHaveAttribute('aria-checked', 'true');
-  // 02.12: UZ_TAVSIYA (street-overlap, szz-belt) — tavsiya; 04.12: +genplan-zone — 53 majburiy, 2 tavsiya
-  await expect(page.locator('#normCnt b')).toHaveText(['53', '2', '0']);
+  // 02.12: UZ_TAVSIYA (street-overlap, szz-belt) — tavsiya; 04.12: +genplan-zone — 53 majburiy, 2 tavsiya; 07.12: +fasad-yongin-6191 (A)
+  await expect(page.locator('#normCnt b')).toHaveText(['54', '2', '0']);
   await expect(page.locator('#normLocal')).toHaveCount(0);
   // taqqoslash uchun — xalqaro andoza
   await page.click('#normBox [data-norms=intl]');
   await expect(page.locator('#normBox [data-norms=intl]')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('#normCnt b')).toHaveText(['0', '33', '22']);
+  await expect(page.locator('#normCnt b')).toHaveText(['0', '34', '22']);
   await expect(page.locator('#normNote')).toBeVisible();
   expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.normSet)).toBe('intl');
   await page.locator('#secNorms').scrollIntoViewIfNeeded();
