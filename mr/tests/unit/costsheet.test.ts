@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { estimate, PRICE0 } from '../../src/core/cost';
-import { costRows, costSheet, sourcedShare, sp, mln, SEC_COL, costTable, costChartSvg, costXlsxRows } from '../../src/core/costsheet';
+import { costRows, costSheet, sourcedShare, sp, mln, SEC_COL, costTable, costChartSvg, costXlsxRows, PAD } from '../../src/core/costsheet';
 
 /** «Yiriklashtirilgan smeta» varagʻi (04.12.2026): qatorlar, manbali narxlar ulushi, chizma. Hisob — core/cost.ts (bu yerda qayta hisoblanmaydi) */
 const QTY = [{ k: 'bino_monolit', q: 10_000 }, { k: 'bino_noturar', q: 500 }, { k: 'kocha_asfalt', q: 2_000 }, { k: 'tarmoq', q: 10_000 }];
@@ -80,10 +80,10 @@ describe('costSheet', () => {
     // narxsiz band va foizi yoʻq ustama — «—»; holat — «toʻliq emas»
     expect(svg.slice(svg.indexOf('data-cost-row="line:bino_noturar"'), svg.indexOf('data-cost-row="sec:kocha"'))).toContain('>—<');
     expect(T).toContain('toʻliq emas'); expect(T.some(t => t.startsWith('Manbali narxlar ulushi: '))).toBe(true);
-    // tuzilma: har boʻlimga bitta boʻlak, kengliklar yigʻindisi = varaq kengligi
+    // tuzilma: har boʻlimga bitta boʻlak, kengliklar yigʻindisi = mazmun kengligi (07.12, S5: varaq kengligi − 2 × PAD.x)
     const w = [...svg.matchAll(/data-cost-share="(\w+)" x="[\d.]+" y="[\d.]+" width="([\d.]+)"/g)];
     expect(w.map(m => m[1])).toEqual(e.secs.map(s => s.id));
-    expect(w.reduce((t, m) => t + +m[2], 0)).toBeCloseTo(300, 0);
+    expect(w.reduce((t, m) => t + +m[2], 0)).toBeCloseTo(300 - 2 * PAD.x, 0);
     expect(S.legend!.map(l => l.fill)).toEqual(e.secs.map(s => SEC_COL[s.id]));
   });
   it('yon ustun: belgilar, kurs, cheklovlar; yMax dan oshmaydi', () => {
