@@ -8605,6 +8605,9 @@
 "Sotuv narxi joyi": ["","Sale price location","Место для цены продажи"],
 "Avto — loyiha tumanidan": ["","Auto — from the project district","Авто — по району проекта"],
 "Yangi shahar": ["","New city","Новый город"],
-"Viloyat shaharlari": ["","Regional cities","Города областей"]
+"Viloyat shaharlari": ["","Regional cities","Города областей"],
+"Yozuvsiz uchastkalar": ["","Unlabelled plots","Участки без подписи"],
+"Uchastkalar belgilangan": ["","Plots labelled","Подписано участков"],
+"qisqa yozuv": ["","short label","краткая подпись"]
 }
 }

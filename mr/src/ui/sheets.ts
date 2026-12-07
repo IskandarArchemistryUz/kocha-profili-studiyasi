@@ -417,14 +417,15 @@ export function openGraphics(host: SheetsHost): void {
   /* ---------- chap: varaqlar toʻplami (V2) ---------- */
   function renderList(): void {
     const res = (i: number): SheetResult | null => { if (i === cur) return last; const r = peek(i); if (!r) later(i); return r; };
-    const warn = (i: number) => { const r = res(i); return !!r && sheetChecks(r, norm(sheets[i].opts), tr).some(c => !c.ok && c.id !== 'stamp' && c.id !== 'scale'); };
+    // 07.12 (S6): «!» ustida sabab koʻrinadi (avval faqat «Eslatma bor»)
+    const warns = (i: number): string[] => { const r = res(i); return r ? sheetChecks(r, norm(sheets[i].opts), tr).filter(c => !c.ok && c.id !== 'stamp' && c.id !== 'scale').map(c => c.text) : []; };
     list.replaceChildren(
       h('div', { class: 'sh-lh' }, h('b', {}, tr('Varaqlar toʻplami')), h('span', { class: 't-small' }, tf('${n} varaq · bitta PDF albom', { n: sheets.length }))),
       h('div', { class: 'sh-items', role: 'listbox', 'aria-label': tr('Varaqlar') }, ...sheets.map((s, i) => {
         const o = norm(s.opts), num = o.stamp?.num || `MR-${String(i + 1).padStart(2, '0')}`;
         return h('div', { class: 'sh-item', role: 'option', 'aria-selected': i === cur, 'data-sheet': i, onclick: () => { cur = i; render(); } },
           h('span', { class: 'mono t-small' }, num), h('b', {}, sheetName(i)), h('span', { class: 't-small' }, `1:${o.scale ? o.scale.toLocaleString('ru-RU') : (res(i)?.scale.toLocaleString('ru-RU') ?? '…')} · ${o.paper === 'fit' ? tr('Moslash') : o.paper}`),
-          warn(i) ? h('span', { class: 'chip warn', title: tr('Eslatma bor') }, '!') : '',
+          (() => { const w = warns(i); return w.length ? h('span', { class: 'chip warn', title: `${tr('Eslatma bor')}: ${w.join('; ')}`, 'aria-label': `${tr('Eslatma bor')}: ${w.join('; ')}` }, '!') : ''; })(),
           h('span', { class: 'sh-acts' },
             h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': tr('Yuqoriga'), disabled: !i, onclick: (e: Event) => { e.stopPropagation(); [sheets[i - 1], sheets[i]] = [sheets[i], sheets[i - 1]]; if (cur === i) cur--; else if (cur === i - 1) cur++; persist(); render(); } }, svgIcon('<path d="M6 15l6-6 6 6"/>')),
             h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': tr('Pastga'), disabled: i === sheets.length - 1, onclick: (e: Event) => { e.stopPropagation(); [sheets[i + 1], sheets[i]] = [sheets[i], sheets[i + 1]]; if (cur === i) cur++; else if (cur === i + 1) cur--; persist(); render(); } }, svgIcon('<path d="M6 9l6 6 6-6"/>')),
