@@ -92,6 +92,38 @@ export function pointIn(p: XY, rings: XY[][]): boolean {
   return inR(rings[0]) && !rings.slice(1).some(inR);
 }
 
+/**
+ * 07.12 (etalon-mu, Mirzo Ulugʻbek): koʻcha uchastka chegarasida tugasa, koridorning toʻgʻri uchi qiya chegara bilan bir necha
+ * santimetrga mos kelmaydi — chegara boʻyida ingichka «ip» qoladi va ikki daha shu ip orqali bitta kvartal boʻlib hisoblanadi
+ * (beshburchak lotda 4 daha → 3; generator birlashgan kvartalning faqat bir qismini qurdi, ikkinchisi boʻsh qoldi).
+ * Kesish uchun oʻqning chegaradagi uchi tashqariga uzaytiriladi: half ÷ sin α + 1 m (α — oʻq va chegara qirrasi orasidagi burchak,
+ * kamida 15°). Uzaytma uchastkaga qayta kirsa — kirish joyidan oldin toʻxtaydi (botiq chegara). Oʻzgarmasa — oʻsha massiv qaytadi.
+ */
+export function reachOut(axis: XY[], rings: XY[][], half: number, tol = 1): XY[] {
+  if (axis.length < 2 || !rings.length || !rings[0].length) return axis;
+  let out: XY[] | null = null;
+  for (const [i, j] of [[0, 1], [axis.length - 1, axis.length - 2]] as const) {
+    const p = axis[i], q = axis[j], dx = p[0] - q[0], dy = p[1] - q[1], L = Math.hypot(dx, dy); if (L < 0.01) continue;
+    const ux = dx / L, uy = dy / L;
+    let best = Infinity, ex = 0, ey = 0;
+    for (const r of rings) for (let k = 0; k < r.length; k++) {
+      const a = r[k], b = r[(k + 1) % r.length], sx = b[0] - a[0], sy = b[1] - a[1], L2 = sx * sx + sy * sy || 1;
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * sx + (p[1] - a[1]) * sy) / L2)), d = Math.hypot(p[0] - a[0] - sx * t, p[1] - a[1] - sy * t);
+      if (d < best) { best = d; ex = sx; ey = sy; }
+    }
+    if (best > tol) continue;
+    const el = Math.hypot(ex, ey) || 1, sin = Math.abs(ux * ey - uy * ex) / el;
+    const want = half / Math.max(sin, Math.sin(Math.PI / 12)) + 1;
+    // tashqariga qaraganmi: 0,5 m dan keyin uchastkadan tashqarida boʻlsin; keyin har 0,5 m da qayta kirmaslik tekshiriladi
+    if (pointIn([p[0] + ux * 0.5, p[1] + uy * 0.5], rings)) continue;
+    let ext = 0.5;
+    while (ext < want) { const s = Math.min(want, ext + 0.5); if (pointIn([p[0] + ux * s, p[1] + uy * s], rings)) break; ext = s; }
+    out ??= axis.map(v => [v[0], v[1]] as XY);
+    out[i] = [p[0] + ux * ext, p[1] + uy * ext];
+  }
+  return out ?? axis;
+}
+
 /** Koʻpburchak ichidagi nuqta (markaz tashqarida boʻlsa — gorizontal kesim oʻrtasi) */
 export function interiorPoint(rings: XY[][]): XY {
   const r = rings[0]; let cx = 0, cy = 0; r.forEach(p => { cx += p[0]; cy += p[1]; }); cx /= r.length; cy /= r.length;
@@ -121,7 +153,10 @@ function computePlanRaw(doc: Project): PlanGeo {
   const site: Polygon = doc.site.rings.map(r => close(r.map(fr.toLocal)));
   const tryOp = <T>(f: () => T, fb: T): T => { try { return f(); } catch { return fb; } };
   const inSite = corrU.length ? tryOp(() => polygonClipping.intersection(site, corrU), []) : [];
-  let blocksMP = corrU.length ? tryOp(() => polygonClipping.difference(site, corrU), [site]) : [site];
+  // 07.12 (etalon-mu): kvartallarni kesish uchun — chegarada tugagan koʻcha oxiri tashqariga uzaytiriladi (qizil chiziq va koʻcha maydoni oʻzgarmaydi)
+  const siteL = doc.site.rings.map(r => r.map(fr.toLocal)), cutExt = doc.streets.map(s => { const hw = profileWidth(profileById(s.profile)) / 2, ax = s.axis.map(fr.toLocal), ex = reachOut(ax, siteL, hw); return ex === ax ? null : corridor(ex, hw); });
+  const cutU: MultiPolygon = cutExt.some(Boolean) ? tryOp(() => safeUnion([...corr, ...cutExt.filter((m): m is MultiPolygon => !!m && m.length > 0)]), corrU) : corrU;
+  let blocksMP = cutU.length ? tryOp(() => polygonClipping.difference(site, cutU), [site]) : [site];
   // 02.11: qurib boʻlmaydigan joy (saqlanadigan cheklov konturi, temir yoʻl, ELU muhofaza zonasi — core/limits.ts) kvartallardan ayiriladi
   // 04.11 (egasi): ELU muhofaza zonasi kvartaldan kesilmaydi (koʻkalam, yoʻl mumkin) — faqat bino qoʻyilmaydi (generator toʻsigʻi, elu-1050)
   const LZ = doc.limits?.length ? limitZones(doc) : null;
