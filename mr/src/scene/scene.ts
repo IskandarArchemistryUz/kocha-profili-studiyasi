@@ -28,6 +28,7 @@ import { profileById } from '../core/profiles';
 import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
+import type { RoofBox } from '../core/tomust';
 import { roofGroups } from '../core/roofsk';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
@@ -1135,6 +1136,14 @@ export class Scene3D {
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : dim || plain ? 0xf6f5f2 : C.roof, side: THREE.DoubleSide })); m.castShadow = true; m.userData.bid = b.id; this.world.add(m);
       }
     }
+    // 07.12 (T2): tom ustqurmalari (zina chiqishi, lift mashina xonasi) — tekis tomda, oddiy kubik
+    if (roofK === 'tekis' && !fn) for (const x of B.RB.get(b.id) ?? []) {
+      const g = new THREE.ExtrudeGeometry(new THREE.Shape(x.ring.map(toV2)), { depth: x.h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, topZ, 0);
+      const c = dim ? 0xf1efea : plain ? 0xf6f5f2 : pc != null ? pc : tint(topC, 0.18);
+      const m = new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ color: dim || plain ? 0xf6f5f2 : C.roof }), new THREE.MeshLambertMaterial({ color: c })]);
+      m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; m.userData.roofBox = x.kind; this.world.add(m);
+      this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edgeMat()));
+    }
     // tanlangan qavat — yarim shaffof qatlam
     if (sel && this.selFloor != null && this.selFloor >= 1 && this.selFloor <= b.floors) {
       const f = this.selFloor, t = tiers.find(x => f > x.f0 && f <= x.f1) ?? last;
@@ -1600,7 +1609,11 @@ export class Scene3D {
     const focus = this.selected && doc.buildings.some(b => b.id === this.selected);
     // tutash seksiyalar (bir xil qavat va qiya tom turi, pogʻonasiz) — bitta yaxlit tom (endova, uzluksiz tizma)
     const GR = roofGroups(doc.buildings.flatMap(b => (b.roof === 'ikki' || b.roof === 'tort') && !b.tiers?.length ? [{ id: b.id, ring: b.footprint.map(fr.toLocal), kind: b.roof, key: `${(b.z0 ?? 0) + b.floors}` }] : []), ROOF_RISE_MAX);
-    const B: BCtx = { doc, fr, fh, aniso, TP, GR, P3, SM, smOf, focus: !!focus, st, plain, toV2 };
+    // 07.12 (T2): tomdagi ustqurmalar — zina chiqishi, lift mashina xonasi (seksiya rejasidan), boshqa binolarda — yadro
+    // 08.12: koʻpburchaklar hisob workeridan (setRoofBoxes) — seksiya rejasi asosiy oqimda hisoblanmaydi (etalonda ~8 s, fayl ochish qotardi).
+    // Bino surilgan boʻlsa (izi boshqa) — eski ustqurma chizilmaydi, yangi hisob kelganda shu bino qayta quriladi
+    const RB = new Map<string, RoofBox[]>(); for (const b of doc.buildings) { const e = this.rbLast.get(b.id); if (e && e.fp === b.footprint && e.fl === b.floors) RB.set(b.id, e.boxes); }
+    const B: BCtx = { doc, fr, fh, aniso, TP, GR, RB, P3, SM, smOf, focus: !!focus, st, plain, toV2 };
     this.bctx = B;
     doc.buildings.forEach((_, bi) => this.buildTagged(doc, bi, B));
     this.drawDocks(doc, fr);
@@ -2293,6 +2306,21 @@ export class Scene3D {
   private marks: THREE.Mesh | null = null;
   private overlapG: THREE.Group | null = null;
   /** Koʻcha koridoriga tushgan bino boʻlaklari — qizil shaffof koʻpburchaklar yer sathida (30.10) */
+  /** 08.12 (T2): hisob workeridan kelgan tom ustqurmalari — faqat ustqurmasi oʻzgargan binolar qayta quriladi */
+  private rbLast = new Map<string, { fp: unknown; fl: number; boxes: RoofBox[]; sig: string }>();
+  setRoofBoxes(doc: Project, list: RoofBox[]): void {
+    const by = new Map<string, RoofBox[]>(); for (const x of list) (by.get(x.bid) ?? by.set(x.bid, []).get(x.bid)!).push(x);
+    const sigOf = (bx: RoofBox[]) => bx.map(x => `${x.kind}${x.h}:${x.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}`).join('|');
+    const B = this.bctx, changed = new Set<string>(), next = new Map<string, { fp: unknown; fl: number; boxes: RoofBox[]; sig: string }>();
+    for (const b of doc.buildings) {
+      const bx = by.get(b.id) ?? [], sig = sigOf(bx); next.set(b.id, { fp: b.footprint, fl: b.floors, boxes: bx, sig });
+      if (!B || B.doc.buildings !== doc.buildings) continue;
+      const drawn = B.RB.get(b.id) ?? [];
+      if (sigOf(drawn) !== sig) { changed.add(b.id); if (bx.length) B.RB.set(b.id, bx); else B.RB.delete(b.id); }
+    }
+    this.rbLast = next;
+    if (changed.size) this.rebuildBuildings(changed);
+  }
   setStreetOverlap(polys: { ring: XY[]; top: number }[] | null): void {
     if (this.overlapG) { this.scene.remove(this.overlapG); this.overlapG.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); (m.material as THREE.Material)?.dispose?.(); }); this.overlapG = null; }
     if (polys?.length) {
@@ -2741,7 +2769,7 @@ function densify(pts: XY[], step: number, closed = false): XY[] {
 }
 
 type GeoSet = Partial<Record<Layer, THREE.BufferGeometry>>;
-interface BCtx { doc: Project; fr: ReturnType<typeof frame>; fh: number; aniso: number; TP: TierPart[][]; /** tutash binolarning yaxlit qiya tomi (har bino — oʻz qismi) */ GR: Map<string, RoofPart>; P3: Prism3[]; SM: ReturnType<typeof seams>; smOf: Map<string, number>; focus: boolean; st: SceneStyle; plain: boolean; toV2: (p: XY) => THREE.Vector2 }
+interface BCtx { doc: Project; fr: ReturnType<typeof frame>; fh: number; aniso: number; TP: TierPart[][]; /** tutash binolarning yaxlit qiya tomi (har bino — oʻz qismi) */ GR: Map<string, RoofPart>; /** 07.12 (T2): tom ustqurmalari */ RB: Map<string, RoofBox[]>; P3: Prism3[]; SM: ReturnType<typeof seams>; smOf: Map<string, number>; focus: boolean; st: SceneStyle; plain: boolean; toV2: (p: XY) => THREE.Vector2 }
 /** Fasad massivlari → Float32 BufferGeometry (keshda; disposeGroup ularni oʻchirmaydi) */
 function toGeoSet(g: FacadeGeo): GeoSet {
   const out: GeoSet = {};

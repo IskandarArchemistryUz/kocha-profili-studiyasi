@@ -132,6 +132,7 @@ import { landscape } from '../core/landscape';
 import { MATS, PV, roofParts, pvEstimate, hexStr, roofUseOf, type Mat, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type Rail } from '../core/tomtosiq';
+import { ROOF_EDGE, ROOF_OTHER } from '../core/tomust';
 import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
@@ -532,6 +533,7 @@ export class Editor {
     const seq = ++this.recSeq, doc = this.store.doc, live = this.distLive(), c = await this.compute.run(live === doc.settings.district ? doc : { ...doc, settings: { ...doc.settings, district: live } });   // 05.12 (sinov 34): tuman joydan
     if (seq !== this.recSeq) return;
     this.last = c; this.renderKpi(); this.refreshIssue();
+    this.scene.setRoofBoxes(doc, c.d.roofBoxes ?? []);   // 08.12 (T2): tom ustqurmalari workerdan
     { this.scene.setStreetOverlap(c.d.streetOverlap.flatMap(x => { const b = doc.buildings.find(y => y.id === x.bid); const top = b ? bLevels(doc.settings, b).top : 0; return x.polys.map(ring => ({ ring, top })); })); }
   }
 
@@ -2513,6 +2515,13 @@ export class Editor {
     const green = doc.buildings.reduce((t, b) => t + area(b.footprint.map(fr.toLocal)) * roofUseOf(b).green, 0);
     const flatFallback = doc.buildings.filter(b => (b.roof === 'ikki' || b.roof === 'tort' || b.roof === 'bir') && !roofParts(b.footprint.map(fr.toLocal), b.roof)).length;
     const roofSt: HTMLElement[] = [];
+    {   // 07.12 (T2): tom balansi — tanlangan binolar (tekis tom): boʻsh qism = tom − ustqurmalar − chekka zona − boshqa texnik
+      const rb = deriveMemo(doc).roofBal.filter(r => list.some(b => b.id === r.bid && roofShape(b.roof) === 'tekis'));
+      const S = (k: 'roof' | 'boxes' | 'edge' | 'other' | 'free') => rb.reduce((t, r) => t + r[k], 0);
+      if (rb.length && S('roof') > 0) roofSt.push(h('div', { class: 'li', id: 'roofBal' }, h('span', { class: 'k' }, tr('Tomning boʻsh qismi'),
+        h('span', { class: 'sub' }, `${tr('tom')} ${fmt(S('roof'))} − ${tr('ustqurmalar')} ${fmt(S('boxes'))} − ${tr('chekka zona')} ${fmt(S('edge'))} (${fmt(ROOF_EDGE, 1)} m) − ${tr('boshqa texnik')} ${fmt(S('other'))} (${fmt(ROOF_OTHER * 100)} %) m²`)),
+        ch('ok', `${fmt(S('free'))} m² · ${fmt(S('free') / S('roof') * 100)} %`)));
+    }
     if (solar > 0) roofSt.push(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Quyosh panellari'), h('span', { class: 'sub' }, `${tr('taxmin')}: ${tr('tomning')} ${PV.cover * 100} %, ${PV.kwpPerM2} kWp/m², ~${PV.yield} kWh/kWp`)), ch('ok', `${fmt(pv.kwp)} kWp · ~${fmt(pv.mwh)} MWh/yil`)));
     if (green > 0) roofSt.push(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Yashil tomlar'), h('span', { class: 'sub' }, tr('yashil maydon hisobiga alohida koʻrsatiladi'))), ch('ok', `${fmt(green)} m²`)));
     if (flatFallback > 0) roofSt.push(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Qiya tom qurilmadi'), h('span', { class: 'sub' }, `${flatFallback} ${tr('ta murakkab shakldagi seksiyada — tekis koʻrsatiladi')}`)), ch('warn', String(flatFallback))));
