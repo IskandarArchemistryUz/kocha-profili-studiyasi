@@ -8607,5 +8607,17 @@
 "Viloyat shaharlari": "Обласні міста",
 "Yozuvsiz uchastkalar": "Ділянки без підпису",
 "Uchastkalar belgilangan": "Підписано ділянок",
-"qisqa yozuv": "короткий підпис"
+"qisqa yozuv": "короткий підпис",
+"Yengil (sahna uslubi)": "Легкий",
+"Karton": "Картон",
+"Shtrix (sahna uslubi)": "Штрих",
+"ish rejimi — ingichka chiziq, deyarli soyasiz, atrof juda och": "робочий режим — тонкі лінії, майже без тіней, оточення дуже світле",
+"daha funksiyasi rangda, binolar oq": "квартали в кольорі функції, будівлі білі",
+"hammasi oq-kulrang, tanlangan daha och koʻk va qalin silet": "усе біло-сіре, вибраний квартал — світло-блакитний із товстим силуетом",
+"loyiha binolari material rangida, atrof oq": "будівлі проєкту в кольорі матеріалу, оточення біле",
+"gips maket — hammasi oq, yumshoq soya, daraxtlar oq sharchalar": "гіпсовий макет — усе біле, м’які тіні, дерева — білі кульки",
+"kraft karton — atrof och va tumanda, loyiha toʻq kraft, daraxtlar qogʻoz sharchalar": "крафт-картон — оточення світле, у серпанку, проєкт — темний крафт, дерева — паперові кульки",
+"qora-oq chizma — bosma va hisobot uchun": "чорно-біле креслення — для друку та звітів",
+"qora qogʻoz, loyiha iliq och kulrang — tungi rejim va taqdimot": "чорний папір, проєкт теплий світло-сірий — нічний режим і презентація",
+"Grafika shabloni tanlansa — sahna ranglari shablondan (varaqlar bilan bir xil)": "Якщо вибрано графічний шаблон — кольори сцени беруться з шаблону (як на аркушах)"
 }

@@ -8607,5 +8607,17 @@
 "Viloyat shaharlari": "Villes régionales",
 "Yozuvsiz uchastkalar": "Parcelles sans étiquette",
 "Uchastkalar belgilangan": "Parcelles étiquetées",
-"qisqa yozuv": "étiquette courte"
+"qisqa yozuv": "étiquette courte",
+"Yengil (sahna uslubi)": "Léger",
+"Karton": "Carton",
+"Shtrix (sahna uslubi)": "Trait",
+"ish rejimi — ingichka chiziq, deyarli soyasiz, atrof juda och": "mode travail — traits fins, presque sans ombres, abords très clairs",
+"daha funksiyasi rangda, binolar oq": "îlots colorés selon leur fonction, bâtiments blancs",
+"hammasi oq-kulrang, tanlangan daha och koʻk va qalin silet": "tout en blanc et gris ; l’îlot sélectionné en bleu clair avec un contour épais",
+"loyiha binolari material rangida, atrof oq": "bâtiments du projet couleur matériau, abords blancs",
+"gips maket — hammasi oq, yumshoq soya, daraxtlar oq sharchalar": "maquette en plâtre — tout blanc, ombres douces, arbres en sphères blanches",
+"kraft karton — atrof och va tumanda, loyiha toʻq kraft, daraxtlar qogʻoz sharchalar": "carton kraft — abords clairs et estompés, projet en kraft foncé, arbres en sphères de papier",
+"qora-oq chizma — bosma va hisobot uchun": "dessin noir et blanc — pour l’impression et les rapports",
+"qora qogʻoz, loyiha iliq och kulrang — tungi rejim va taqdimot": "papier noir, projet gris clair chaud — mode nuit et présentations",
+"Grafika shabloni tanlansa — sahna ranglari shablondan (varaqlar bilan bir xil)": "Avec un modèle graphique choisi, les couleurs de la scène viennent du modèle (comme sur les planches)"
 }

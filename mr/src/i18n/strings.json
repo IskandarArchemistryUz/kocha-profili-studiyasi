@@ -8608,6 +8608,18 @@
 "Viloyat shaharlari": ["","Regional cities","Города областей"],
 "Yozuvsiz uchastkalar": ["","Unlabelled plots","Участки без подписи"],
 "Uchastkalar belgilangan": ["","Plots labelled","Подписано участков"],
-"qisqa yozuv": ["","short label","краткая подпись"]
+"qisqa yozuv": ["","short label","краткая подпись"],
+"Yengil (sahna uslubi)": ["Yengil","Light","Лёгкий"],
+"Karton": ["","Cardboard","Картон"],
+"Shtrix (sahna uslubi)": ["Shtrix","Line","Штрих"],
+"ish rejimi — ingichka chiziq, deyarli soyasiz, atrof juda och": ["","work mode — thin lines, almost no shadows, very light surroundings","рабочий режим — тонкие линии, почти без теней, окружение очень светлое"],
+"daha funksiyasi rangda, binolar oq": ["","blocks coloured by function, buildings white","кварталы в цвете функции, здания белые"],
+"hammasi oq-kulrang, tanlangan daha och koʻk va qalin silet": ["","all white and grey, the selected block light blue with a bold outline","всё бело-серое, выбранный квартал — светло-голубой с толстым силуэтом"],
+"loyiha binolari material rangida, atrof oq": ["","project buildings in material colours, surroundings white","здания проекта в цвете материала, окружение белое"],
+"gips maket — hammasi oq, yumshoq soya, daraxtlar oq sharchalar": ["","plaster model — all white, soft shadows, trees as white spheres","гипсовый макет — всё белое, мягкие тени, деревья — белые шарики"],
+"kraft karton — atrof och va tumanda, loyiha toʻq kraft, daraxtlar qogʻoz sharchalar": ["","kraft cardboard — light, hazy surroundings, project in dark kraft, trees as paper spheres","крафт-картон — окружение светлое, в дымке, проект — тёмный крафт, деревья — бумажные шарики"],
+"qora-oq chizma — bosma va hisobot uchun": ["","black-and-white drawing — for print and reports","чёрно-белый чертёж — для печати и отчётов"],
+"qora qogʻoz, loyiha iliq och kulrang — tungi rejim va taqdimot": ["","black paper, project in warm light grey — night mode and presentations","чёрная бумага, проект тёплый светло-серый — ночной режим и презентация"],
+"Grafika shabloni tanlansa — sahna ranglari shablondan (varaqlar bilan bir xil)": ["","With a graphic template selected, scene colours come from the template (same as the sheets)","Если выбран графический шаблон — цвета сцены берутся из шаблона (как на листах)"]
 }
 }
