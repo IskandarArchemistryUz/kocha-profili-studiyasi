@@ -9,7 +9,7 @@ import type { SheetInner } from './sheet';
 import type { Feas } from './feas';
 import type { Flow } from './cashflow';
 import type { Tri } from './cost';
-import { sp, mln, VAT_ON, VAT_OFF } from './costsheet';
+import { sp, mln, VAT_ON, VAT_OFF, inset } from './costsheet';
 import { withStages, trustText, type Trust } from './trust';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
@@ -176,7 +176,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     line(tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.'), 2.2, MUT);
     return `<g id="Moliya_izohlar">${o.join('')}</g>`;
   };
-  return { label: 'M —', name, body, side };
+  return { label: 'M —', name, body: inset(body), side };
 }
 
 /** Excel «Moliya» varagʻi: tushum qatorlari va koʻrsatkichlar (soʻm, $) */

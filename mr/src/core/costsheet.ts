@@ -68,6 +68,14 @@ const wrap = (s: string, w: number, fs: number): string[] => {
 const big = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2)} ${tr('mlrd soʻm')}` : a >= 1e6 ? `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln soʻm')}` : `${sp(v / 1e3, 0)} ${tr('ming soʻm')}`; };
 const bigUsd = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, 2)} ${tr('mlrd $')}` : a >= 1e6 ? `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln $')}` : `${sp(v / 1e3, 0)} ${tr('ming $')}`; };
 
+/** 07.12 (S5, jonli sinov): ekonomika varaqlari (smeta, moliya, sezgirlik, SWOT) mazmuni ramkadan ichkarida chiziladi.
+ *  Oldin `body` ramka ichki chizigʻidan boshlanardi — chapdagi matn ramkaga yopishar, oʻng chetga tekislangan ustun
+ *  («Belgi», «toʻliq emas», «Summa, mln soʻm · oʻrta») ramka ustiga tushib, `#vp` kesimi bilan qisman kesilardi.
+ *  Umumiy `sheet.ts` ga tegilmaydi: `inner` yoʻlidan boshqa varaqlar (shaxmatka, qavat…) ham foydalanadi. */
+export const PAD = { x: 4, y: 3 };
+type Body = SheetInner['body'];
+export const inset = (body: Body): Body => (vx, vy, vw, vh) => body(vx + PAD.x, vy + PAD.y, vw - 2 * PAD.x, vh - 2 * PAD.y);
+
 export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInner {
   const name = 'Yiriklashtirilgan smeta';
   const msg = (t: string): SheetInner => ({ label: 'M —', name, body: (vx, vy, vw, vh) => `<text id="Smeta_izoh" x="${n2(vx + vw / 2)}" y="${n2(vy + vh / 2)}" font-size="5" text-anchor="middle" fill="#6b6965">${esc(tr(t))}</text>` });
@@ -181,7 +189,7 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
     line(tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi hisobga olinmagan; koʻchirish — dastlabki baho, baholovchi xulosasi emas. Aniqroq natija uchun quruvchi narxlarini kiriting.'), 2.2, '#6b6965');
     return `<g id="Smeta_izohlar">${o.join('')}</g>`;
   };
-  return { label: 'M —', name, legend, body, side };
+  return { label: 'M —', name, legend, body: inset(body), side };
 }
 
 /* ---------- 04.12: Chizmadon (diagramma + jadval) va Excel — bir xil `costRows` dan ---------- */

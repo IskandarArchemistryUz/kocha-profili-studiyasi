@@ -38,6 +38,19 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
   await expect(view.locator('#Smeta_jami')).toBeAttached({ timeout: 30000 });
   const big = await view.locator('#Smeta_jami text').nth(1).textContent();
   expect(numOf(big!)).toBeCloseTo(panelMid, 1);
+  // 07.12 (S5): ekonomika varaqlari mazmuni ramkadan ichkarida — hech bir matn, chiziq yoki toʻrtburchak `#vp` chetidan 1 mm dan yaqin emas
+  // (oldin «Belgi» ustuni, «toʻliq emas», «Summa, mln soʻm · oʻrta» ramka ustiga tushib kesilardi; chap matn ramkaga yopishardi)
+  for (const re of [/Yiriklashtirilgan smeta/, /Moliyaviy natija/, /Sezgirlik/, /SWOT/]) {
+    await page.locator('[data-sheet]').nth(names.findIndex(n => re.test(n))).click();
+    await expect(view.locator('#Mazmun text').first()).toBeAttached({ timeout: 30000 });
+    const near = await view.evaluate((svg: SVGSVGElement) => {
+      const r = svg.querySelector('#vp rect')!, L = +r.getAttribute('x')!, T = +r.getAttribute('y')!, R = L + +r.getAttribute('width')!, B = T + +r.getAttribute('height')!;
+      return ([...svg.querySelectorAll('#Mazmun text, #Mazmun line, #Mazmun rect')] as SVGGraphicsElement[]).map(el => ({ el, b: el.getBBox() }))
+        .filter(({ b }) => (b.width || b.height) && Math.min(b.x - L, R - b.x - b.width, b.y - T, B - b.y - b.height) < 1)
+        .slice(0, 5).map(({ el }) => `${el.tagName} «${(el.textContent ?? '').slice(0, 30)}»`);
+    });
+    expect(near, re.source).toEqual([]);
+  }
   await page.keyboard.press('Escape');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/etalon_${f.replace(/\.archemistry\.json$/, '')}.png` });
 });

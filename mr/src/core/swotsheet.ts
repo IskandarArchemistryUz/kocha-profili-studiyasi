@@ -4,6 +4,7 @@
  */
 import type { SheetInner } from './sheet';
 import { SWOT_NAME, type Swot, type SwotItem, type SwotQ } from './swot';
+import { inset } from './costsheet';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -70,7 +71,7 @@ export function swotSheet(inp: SwotSheetIn, tr: (s: string) => string): SheetInn
     line(tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.'), 2.2, MUT);
     return `<g id="Swot_izohlar">${o.join('')}</g>`;
   };
-  return { label: 'M —', name, body, side };
+  return { label: 'M —', name, body: inset(body), side };
 }
 
 /** Excel «SWOT» varagʻi */

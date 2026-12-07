@@ -4,7 +4,7 @@
  */
 import type { SheetInner } from './sheet';
 import type { Sens } from './sensitivity';
-import { sp, mln } from './costsheet';
+import { sp, mln, inset } from './costsheet';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -93,7 +93,7 @@ export function sensSheet(inp: SensSheetIn, tr: (s: string) => string): SheetInn
     line(tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.'), 2.2, MUT);
     return `<g id="Sezgir_izohlar">${o.join('')}</g>`;
   };
-  return { label: 'M —', name, body, side };
+  return { label: 'M —', name, body: inset(body), side };
 }
 
 /** Excel: sezgirlik qatorlari (Moliya varagʻi oxiriga) */
