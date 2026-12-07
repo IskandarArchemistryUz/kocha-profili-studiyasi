@@ -8463,6 +8463,8 @@
 "Turar joy narxi, soʻm/m²": "Ціна житла, сум/м²",
 "Turargoh joyi narxi, soʻm": "Ціна машиномісця, сум",
 "Turargoh joylari": "Машиномісця",
+"Narx sanasi: ${a} band eskirgan, lekin smetaning ${b} % i — taʼsiri kichik": "Дати цін: ${a} позицій застаріли, але це ${b} % кошторису — вплив невеликий",
+"Narx sanasi: ${a} band eskirgan — smetaning ${b} % i": "Дати цін: ${a} позицій застаріли — ${b} % кошторису",
 "${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.": "Ціни ${n} позицій старші за 6 місяців (найстаріша — ${d}) — ${p} % кошторису. Оновіть або введіть свої.",
 "${n} narx eskirgan": "застарілих цін: ${n}",
 "eskirgan": "застаріла",

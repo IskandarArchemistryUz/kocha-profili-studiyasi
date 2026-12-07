@@ -8463,6 +8463,8 @@
 "Turar joy narxi, soʻm/m²": "Precio residencial, UZS/m²",
 "Turargoh joyi narxi, soʻm": "Precio por plaza de aparcamiento, UZS",
 "Turargoh joylari": "Plazas de aparcamiento",
+"Narx sanasi: ${a} band eskirgan, lekin smetaning ${b} % i — taʼsiri kichik": "Fechas de precios: ${a} partidas desactualizadas, pero solo el ${b} % del presupuesto — efecto pequeño",
+"Narx sanasi: ${a} band eskirgan — smetaning ${b} % i": "Fechas de precios: ${a} partidas desactualizadas — el ${b} % del presupuesto",
 "${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.": "Los precios de ${n} partidas tienen más de 6 meses (el más antiguo, ${d}): el ${p} % del presupuesto. Actualícelos o introduzca los suyos.",
 "${n} narx eskirgan": "${n} precios desactualizados",
 "eskirgan": "desactualizado",

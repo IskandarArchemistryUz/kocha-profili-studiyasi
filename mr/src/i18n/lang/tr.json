@@ -8463,6 +8463,8 @@
 "Turar joy narxi, soʻm/m²": "Konut fiyatı, UZS/m²",
 "Turargoh joyi narxi, soʻm": "Otopark yeri fiyatı, UZS",
 "Turargoh joylari": "Otopark yerleri",
+"Narx sanasi: ${a} band eskirgan, lekin smetaning ${b} % i — taʼsiri kichik": "Fiyat tarihleri: ${a} kalem eskimiş, ancak keşifin yalnızca %${b}'i — etkisi küçük",
+"Narx sanasi: ${a} band eskirgan — smetaning ${b} % i": "Fiyat tarihleri: ${a} kalem eskimiş — keşifin %${b}'i",
 "${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.": "${n} kalemin fiyatı 6 aydan eski (en eskisi ${d}) — keşifin %${p}'i. Fiyatı güncelleyin veya kendi fiyatınızı girin.",
 "${n} narx eskirgan": "${n} fiyat eskidi",
 "eskirgan": "eskimiş",
