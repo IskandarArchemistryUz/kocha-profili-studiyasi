@@ -4,6 +4,8 @@
  * - Xizmat holati (tahlil hududi, qatlamlar, koʻcha, render asosi) shu loyihaga ajratiladi: `kalit@<id>` —
  *   bir loyihaning tahlili boshqasiga aralashmaydi. Bosh sahifadan alohida ochilganda (p yoʻq) — avvalgidek umumiy kalitlar.
  */
+import { zanjirYoz } from './obyekt';
+
 const ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
 
 /** Joriy sahifa qaysi loyiha ichida ochilgan (yoʻq — alohida xizmat) */
@@ -54,6 +56,7 @@ export function seedSite(p: string, ring: [number, number][] | null | undefined,
   try {
     if (store.getItem(k)) return false;
     store.setItem(k, JSON.stringify({ t: Date.now(), mode: 'poly', ring: ring.map(q => [+q[1].toFixed(6), +q[0].toFixed(6)]), center: null, from: 'mr' }));
+    zanjirYoz(p, { tur: 'uchastka', dan: 'mr', ga: 'joy', nom: 'Uchastka', payload: ring }, store);   // Zanjir 1-bosqich (06.12): reyestrga
     return true;
   } catch { return false; }
 }
