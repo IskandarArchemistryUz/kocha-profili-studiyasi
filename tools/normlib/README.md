@@ -18,6 +18,8 @@ python3 tools/normlib/build_norms.py tools/normlib/src
 | ShNQ 2.08.01-24 (№ 376, 384, 398 oʻzgartirishlari bilan) | lex.uz .doc | 349 band (165 — kuchini yoʻqotgan), 9 ilova |
 | SanQvaN 0102-25 | PDF matni (`_txt`) | 125 band, 10 ilova |
 | ShNQ 2.08.02-23 | PDF matni (`_txt`), kirill | 903 band |
+| ShNQ 2.03.10-24 «Томлар ва том қопламалари» (01/2-10, 18.03.2026 tahriri bilan) | `D:\Work\normalar` (lex.uz .doc, asl nomi `01_2-2 10.01.2025.doc`), kirill | 376 band + 353¹, 12 jadval, 12 ilova |
+| ShNQ 2.04.15-23 «Фотоэлектрик станциялар (тизимлар)» | PDF matni (`_txt`), kirill | 107 band, 6 ilova (2–3-ilovalar — Toshkent uchun hisob misoli) |
 | VMQ № 1050 (26.12.2018) | lex.uz .doc, kirill | 56 band |
 | OʻRQ-1149 (Shaharsozlik renovatsiyasi toʻgʻrisida) | lex.uz .doc | 61 modda |
 | VM 101 (04.04.2011), 1-ilova | loyiha hujjati | 50-band |
