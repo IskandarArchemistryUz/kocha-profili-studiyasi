@@ -17,7 +17,7 @@
 import type { XY } from './geo';
 import { signedArea, obb2 } from './geo';
 import type { Prism, SunStep } from './sun';
-import { rulePlan, applyEdit, finishPlan, type RulePlan, type GridSys } from './sectionplan';
+import { rulePlan, applyEdit, finishPlan, type RulePlan, type GridSys, type SecOpts } from './sectionplan';
 import { structGrid, systemOf, stepSet, fillSpan, ptOf, type StructGrid } from './axes';
 import { bLevels } from './levels';
 import { fixLiftAdj } from './liftadj';
@@ -46,14 +46,14 @@ export const badness = (a: number) => (isWest(a) ? 2 : 0) + Math.cos(a * Math.PI
  * Fasad ~3,3 m li modullarga (derazalar) boʻlinadi; kvartiralar QAVAT REJASIDAN olinadi (sectionplan.ts):
  * avval zina-lift yadrosi va koridor, keyin har kvartira koridorga eshik va fasadga deraza bilan.
  */
-export function layoutSection(ring0: XY[], blindAt: (p: XY) => boolean, mix: number[] = MIX_DEFAULT, modW = MOD_W, size: AptSize = 'M', court: XY | null = null, walls: [XY, XY][] = [], gs?: GridSys): Layout {
+export function layoutSection(ring0: XY[], blindAt: (p: XY) => boolean, mix: number[] = MIX_DEFAULT, modW = MOD_W, size: AptSize = 'M', court: XY | null = null, walls: [XY, XY][] = [], gs?: GridSys, so?: SecOpts): Layout {
   const ring = signedArea(ring0) < 0 ? [...ring0].reverse() : ring0;
   const mods = facadeMods(ring, blindAt, modW);
-  // reja generatori bir necha variant yasaydi (sekin) — natija kesh: kontur, berk modullar, aralashma, oʻlcham, hovli nuqtasi
+  // reja generatori bir necha variant yasaydi (sekin) — natija kesh: kontur, berk modullar, aralashma, oʻlcham, hovli nuqtasi, qavat koʻrsatkichlari (06.12)
   const key = JSON.stringify([ring.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), mods.map(m => m.blind ? 1 : 0).join(''), mix, modW, size, court && [Math.round(court[0] * 1e3), Math.round(court[1] * 1e3)], walls.map(w => w.map(p => [Math.round(p[0] * 10), Math.round(p[1] * 10)]))]);
-  const key2 = gs ? key + JSON.stringify(gs) : key;
+  const key2 = (gs ? key + JSON.stringify(gs) : key) + (so ? JSON.stringify(so) : '');
   let base = PLAN_CACHE.get(key2);
-  if (!base) { base = rulePlan(ring, mods, mix, size, court, walls, gs); PLAN_CACHE.set(key2, base); if (PLAN_CACHE.size > 400) PLAN_CACHE.delete(PLAN_CACHE.keys().next().value!); }
+  if (!base) { base = rulePlan(ring, mods, mix, size, court, walls, gs, so); PLAN_CACHE.set(key2, base); if (PLAN_CACHE.size > 400) PLAN_CACHE.delete(PLAN_CACHE.keys().next().value!); }
   const plan = structuredClone(base);
   // 05.11 (egasi: «devorlar oynaga borib urilyapti»): toʻr birinchi — fasad modullari konstruktiv oʻqlar oraligʻiga moslanadi:
   // har oraliqda bitta deraza (oʻrtada), karkasda — yarim oraliqlarda; kvartira va xona devorlari modul chegarasida (= oʻqda) — derazaga tegmaydi
@@ -111,6 +111,22 @@ function facadeMods(ring: XY[], blindAt: (p: XY) => boolean, modW: number, lines
       const cnt = Math.floor(l / modW + 0.2); if (cnt < 1) continue;
       cuts = Array.from({ length: cnt + 1 }, (_, k) => l * k / cnt);
     }
+    // 06.12 (2-PR): berk chegara (qoʻshni seksiya devorining uchi) modul ichidan oʻtsa — modul shu nuqtada boʻlinadi: bir qismi berk, bir qismi
+    // ochiq. Avval butun modul markazi boʻyicha berk yoki ochiq sanalardi: deraza qisman qoʻshni devor orqasida qolardi yoki 1,5 m gacha
+    // haqiqiy deraza «berk» boʻlib yoʻqolardi — yadroni berk qism chetiga qoʻyganda xoll derazasi va kirish notoʻgʻri baholanardi
+    const bAt = (t: number) => blindAt([a[0] + ux * t + n[0] * 0.8, a[1] + uy * t + n[1] * 0.8]);
+    // Chegara qirra uchiga 1,2 m dan yaqin boʻlsa — eʼtiborga olinmaydi (burchakdagi qoʻshni devor — modul markazi boʻyicha avvalgidek);
+    // oddiy boʻlinishda (toʻrsiz) eng yaqin kesim (≤ 1,2 m) chegaraga suriladi — tor (< 1,2 m) modul chiqmasin; toʻr boʻyicha boʻlinishda
+    // kesimlar oʻqlarda qoladi (T2: deraza oʻq ustida boʻlmasin) — chegara ikkala tomonda ≥ 1,2 m qoldirsa qoʻshiladi
+    // tez yoʻl: namunalar faqat qirra uchlari va kesim oʻrtalarida (blindAt — barcha binolar boʻyicha, qimmat); qoʻshni holat oʻzgargan
+    // oraliqdagina ikkiga boʻlib (bisection) chegara topiladi
+    { const ts = [0.1, ...cuts.slice(0, -1).map((c, k) => (c + cuts[k + 1]) / 2), l - 0.1].filter((t, k, arr) => k === 0 || t - arr[k - 1] > 0.05), bs = ts.map(bAt);
+      for (let i = 1; i < ts.length; i++) { if (bs[i] === bs[i - 1]) continue; const prev = bs[i - 1]; let x0 = ts[i - 1], x1 = ts[i]; for (let k = 0; k < 8; k++) { const m = (x0 + x1) / 2; if (bAt(m) === prev) x0 = m; else x1 = m; } const tb = (x0 + x1) / 2;
+      if (tb < 1.2 || tb > l - 1.2) continue;
+      const near = cuts.map((c, k) => ({ c, k })).filter(({ c }) => c > 0.05 && c < l - 0.05).sort((x, y) => Math.abs(x.c - tb) - Math.abs(y.c - tb))[0];
+      if (near && Math.abs(near.c - tb) < 0.3) continue;
+      if (!lines && near && Math.abs(near.c - tb) < 1.2) cuts[near.k] = tb; else if (cuts.every(c => Math.abs(c - tb) >= 1.2)) cuts.push(tb); } }
+    cuts.sort((x, y) => x - y);
     for (let k = 0; k + 1 < cuts.length; k++) {
       const t0 = cuts[k], t1 = cuts[k + 1], w = t1 - t0;
       const ma: XY = [a[0] + ux * t0, a[1] + uy * t0], mb: XY = [a[0] + ux * t1, a[1] + uy * t1], mid: XY = [(ma[0] + mb[0]) / 2, (ma[1] + mb[1]) / 2];
@@ -259,7 +275,11 @@ function planWithMix(doc: Project, mix: number[]): SecPlan[] {
     // 05.11: antiseysmik choklar avval (konstruktiv toʻr, QMQ 3.1.3) — reja seksiyalari chok chizigʻiga moslanadi, chok xonadan oʻtmaydi (3.1.4)
     const gOpts = { sys: doc.settings.construct ?? 'monolit', seismic: doc.settings.seismic ?? 8, H: bLevels(doc.settings, b).top, floors: b.floors } as const;
     const joints = structGrid(s.r, null, gOpts).joints;
-    const size = doc.settings.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic });
+    // 06.12 (egasi, 4-talab): seksiya uzunligi va liftlar soni qavatdan — ShNQ 2.08.01-24 (222, 224, 228, 6-ilova; 173–175): binoning qavatlari,
+    // yuqori qavat polining sathi (yer sathidan), qavat balandligi, qavatdagi yashovchilar (hisob uchun: kvartiralar maydoni / 1 kishiga m²)
+    const L = bLevels(doc.settings, b), topZ = L.at(b.floors - 1), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : doc.settings.floorHeight;
+    const so: SecOpts = { floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (doc.settings.netToGross || 0.75) / Math.max(10, doc.settings.m2PerPerson || 28), lifts: 'ikki' };
+    const size = doc.settings.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic }, so);
     // qoʻlda tahrir: kalit mos boʻlsa — tahrirlangan reja
     let edited: 'ok' | 'eskirgan' | undefined, genPlan: RulePlan | undefined;
     if (b.planEdit) {

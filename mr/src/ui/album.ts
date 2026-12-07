@@ -233,7 +233,7 @@ export function openAlbum(o: AlbumOpts): void {
       h('div', { class: 'glabel' }, h('span', {}, tr('Oʻqlar'))),
       h('div', { class: 'group', id: 'albAxes' },
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Konstruktiv tizim'), h('span', { class: 'sub' }, g.system === 'frame' ? tr('karkas: qadam 6,0–7,2 m, kvartira yarim oraliq aniqligida') : tr('devor-pilonli: qadam 3,0–4,2 m, kvartira = butun oraliqlar'))), sysSeg),
-        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, g.blocks.length > 1 ? tfm('chok ${w} mm (QMQ 2.01.03-19, 3.1.4)', { w: g.jointMm }) : tr('bitta boʻlma — chok yoʻq'))), h('span', { class: 'v' }, String(g.blocks.length))),
+        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, (g.seisBlocks ?? g.blocks).length > 1 ? tfm('chok ${w} mm (QMQ 2.01.03-19, 3.1.4)', { w: g.jointMm }) : tr('bitta boʻlma — chok yoʻq'))), h('span', { class: 'v' }, String((g.seisBlocks ?? g.blocks).length))),
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Qadamlar, mm'), h('span', { class: 'sub', id: 'albAxSteps' }, steps)), h('span', { class: 'v' }, `${g.seismic} ${tr('ball')}`)),
         ...g.notes.map(n => h('div', { class: 'note warn' }, tr(n))),
         h('div', { class: bad.length ? 'note bad' : rev.length ? 'note warn' : 'note ok', id: 'albAxChk' }, bad.length ? `${tr('Buzilgan')}: ${bad.map(c => tr(c.title)).join('; ')}` : rev.length ? `${tr('Koʻrib chiqish')}: ${rev.map(c => tr(c.title)).join('; ')}` : tr('T1–T7 tekshiruvlari oʻtdi')),

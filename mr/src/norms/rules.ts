@@ -1022,7 +1022,7 @@ export const RULES: Rule[] = [
       const pods = doc.buildings.filter(isPodium);
       if (!pods.length) return { status: 'na', note: 'Stilobat yoʻq.' };
       const fr = frame(doc.origin), sys = doc.settings.construct ?? 'monolit', lim = lenLimit(sys, doc.settings.seismic);
-      const rows = pods.map(b => { const r = b.footprint.map(fr.toLocal), o = jointOpt(b, doc.buildings, fr.toLocal, sys), sc = b.joint ? jointScheme(r, lim, o.area, o.avoid) : { parts: [r], cuts: [] }, fc = fireComp(b.use, b.floors, sys);
+      const rows = pods.map(b => { const r = b.footprint.map(fr.toLocal), o = jointOpt(b, doc.buildings, fr.toLocal, sys), sc = b.joint ? jointScheme(r, lim, o.area, o.avoid, (SYS[sys] ?? SYS.monolit).proj) : { parts: [r], cuts: [] }, fc = fireComp(b.use, b.floors, sys);
         return { b, n: sc.parts.length, max: Math.max(...sc.parts.map(p => areaOf(p))), cuts: sc.cuts.length, fc }; });
       const bad = rows.filter(x => x.max > x.fc.area + 1), worst = rows.reduce((a, x) => x.max / x.fc.area > a.max / a.fc.area ? x : a);
       const anyAnd = rows.some(x => !x.fc.norm);

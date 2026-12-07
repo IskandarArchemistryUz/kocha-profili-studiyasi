@@ -30,7 +30,10 @@ describe('Kvartiralar', () => {
   });
   it('miks: 100 % ikki xonali → hammasi 2 xonali (oxirgisidan tashqari)', () => {
     const L = layoutSection(rect(0, 0, 60, 12), () => false, [0, 100, 0, 0]);
-    expect(L.apts.filter(a => a.rooms === 2).length).toBeGreaterThanOrEqual(L.apts.length * 0.6);
+    // 06.12 (ShNQ 2.08.01-24, 34-band, 1-jadval): 2 xonali ≥ 48 m² normalanadigan maydon (≈ 56,5 m² oʻqlar orasida) — 12 m chuqur qanotda
+    // 3 oraliqli (≈ 52 m²) kvartira endi 1 xonali sanaladi; shuning uchun 60 % → 50 %. Har 2 xonali 1-jadvalga mos boʻlsin
+    expect(L.apts.filter(a => a.rooms === 2).length).toBeGreaterThanOrEqual(L.apts.length * 0.5);
+    for (const a of L.apts) if (a.rooms === 2) expect(a.area).toBeGreaterThanOrEqual(48 - 0.5);   // layout.apts.area — netto (× 0,85)
   });
   it('meʼyor qoidalari — SanQvaN 0102-25 (94, 95, 15-bandlar)', () => {
     const n = { need: 2.0 };

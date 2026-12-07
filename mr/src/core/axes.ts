@@ -35,11 +35,13 @@ export interface GridBlock {
   /** barcha yadrolar (har seksiyada oʻz yadrosi) */ cores: { from: number; to: number }[];
   /** qadamlar (asosiy oʻqlar orasi), m */ steps: number[];
   /** chok: boshi / oxiri */ joint0: boolean; joint1: boolean;
+  /** 06.12: seysmik boʻlma indeksi (seisBlocks) — 3.1.1 boʻyicha choksiz L da ikki toʻr boʻlagi bitta boʻlma */ seis?: number;
 }
 export interface StructGrid {
   ring: XY[]; blocks: GridBlock[]; system: GridSystem; sys: ConstructSys; seismic: number; H: number;
   /** antiseysmik chok eni, mm (QMQ 3.1.4; ShNQ 2.01.06-25 172 bilan kattasi) */ jointMm: number;
   /** choklar (bino koordinatalarida) */ joints: [XY, XY][];
+  /** 06.12: seysmik boʻlmalar (choklar bilan ajratilgan) — toʻr boʻlaklari (blocks) har qanotda alohida, boʻlma esa 3.1.1 boʻyicha */ seisBlocks?: XY[][];
   notes: string[];
 }
 export interface GridOpts { sys: ConstructSys; seismic: number; /** bino balandligi, m */ H: number; /** qavatlar (3.1.5) */ floors?: number }
@@ -89,10 +91,14 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
   const tall = o.H > 70;
   const lim = tall ? null : lenLimit(o.sys, o.seismic);
   if (tall) notes.push('Bino 70 m dan baland — boʻlmalarga avtomatik ajratilmadi (ShNQ 2.01.06-25, 39-band: rejadagi oʻlchamlar asosida mustaqil bloklarga ajratishga yoʻl qoʻyilmaydi); uzunlik harorat va choʻkish hisobi bilan asoslanadi');
-  const sch = jointScheme(ring, lim && lim > 0 ? lim : null);
+  // 06.12: 3.1.1 — chiqib turgan qism ≤ SYS.proj (monolit/karkas 6 m, gʻisht 2 m) boʻlgan burchakda chok yoʻq: seysmik boʻlmalar (sch) shunday;
+  // toʻr boʻlaklari (grd) esa har ichki burchakdan — har qanotning oʻz ortogonal toʻri (L ning qoʻlida koʻndalang devorlar oʻz oʻqlarida, T1)
+  const sch = jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], (SYS[o.sys] ?? SYS.monolit).proj);
+  const grd = jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
   const jointMm = jointWidthMm(o.H), jw = jointMm / 1000;
   const blocks: GridBlock[] = [];
-  const parts = sch.parts.length ? sch.parts : [ring];
+  const parts = grd.parts.length ? grd.parts : [ring], seisBlocks = sch.parts.length ? sch.parts : [ring];
+  const seisOf = (q: XY[]): number => { const c = cen(q); const i = seisBlocks.findIndex(b => pointIn(c, b)); return i < 0 ? 0 : i; };
   const isJointLine = (a: XY, b: XY) => sch.cuts.some(([c, d]) => { const dx = d[0] - c[0], dy = d[1] - c[1], L = Math.hypot(dx, dy) || 1; const dd = (p: XY) => Math.abs((p[0] - c[0]) * dy - (p[1] - c[1]) * dx) / L; return dd(a) < 0.3 && dd(b) < 0.3; });
   // bino bosh oʻqlari: butun kontur OBB — boʻlma toʻri shunga parallel boʻlsa, yoʻnalish shu boʻyicha (raqamlar chapdan oʻngga / pastdan yuqoriga)
   const om = obb2(ring), Um = om.U, Vm: XY = [-Um[1], Um[0]];
@@ -190,12 +196,12 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     const vy = [...vs].sort((a, b) => a - b).filter((v, i, arr) => i === 0 || v - arr[i - 1] >= 0.8);
     const y: Axis[] = vy.map((v, i) => ({ id: LETTERS[i] ?? `Я${i}`, pos: v, kind: 'main' as AxisKind }));
     const steps = x.slice(1).map((a, i) => r2(a.pos - x[i].pos));
-    blocks.push({ ring: q, U, V, u0, u1, v0, v1, x: [...x, ...subs], y, core, cores: coreList, steps, joint0, joint1 });
+    blocks.push({ ring: q, U, V, u0, u1, v0, v1, x: [...x, ...subs], y, core, cores: coreList, steps, joint0, joint1, seis: seisOf(q) });
     if (bi === 0 && system === 'frame' && steps.some(s => s > frameStepLimit(o.seismic) + 0.05)) notes.push(`Karkas ramalar qadami ${frameStepLimit(o.seismic)} m dan katta (QMQ 2.01.03-19, 3.1-jadval, 1.2.2 б) — yadro oraligʻi yoki langar devorlar`);
   });
   renumber(blocks, Um, Vm);
-  if (blocks.length > 1) notes.push(`${blocks.length} ta seysmik boʻlma, chok eni ${jointMm} mm (QMQ 2.01.03-19, 3.1.4: 30 mm + har 5 m ga 20 mm; ShNQ 2.01.06-25, 172-band bilan kattasi)`);
-  return { ring, blocks, system, sys: o.sys, seismic: o.seismic, H: o.H, jointMm, joints: sch.cuts, notes };
+  if (seisBlocks.length > 1) notes.push(`${seisBlocks.length} ta seysmik boʻlma, chok eni ${jointMm} mm (QMQ 2.01.03-19, 3.1.4: 30 mm + har 5 m ga 20 mm; ShNQ 2.01.06-25, 172-band bilan kattasi)`);
+  return { ring, blocks, system, sys: o.sys, seismic: o.seismic, H: o.H, jointMm, joints: sch.cuts, seisBlocks, notes };
 }
 
 /**
@@ -277,10 +283,12 @@ export function gridChecks(g: StructGrid, plan: RulePlan, mods: FacadeMod[], flo
   let through = 0;
   for (const [c, d] of g.joints) { const dx = d[0] - c[0], dy = d[1] - c[1], L = Math.hypot(dx, dy) || 1; const sd = (p: XY) => ((p[0] - c[0]) * dy - (p[1] - c[1]) * dx) / L; for (const a of plan.apts) { const s = a.ring.map(sd); if (Math.min(...s) < -0.3 && Math.max(...s) > 0.3) through++; } }
   out.push({ id: 'ax-T4a', title: 'Antiseysmik chok xonadan oʻtmaydi', ok: g.joints.length ? through === 0 : null, value: g.joints.length ? (through ? `${through} kvartira chok ustida` : `${g.joints.length} chok, ${g.jointMm} mm`) : 'chok yoʻq', norm: 'chok faqat kvartiralararo devorda', source: `${QMQ}, 3.1.4` });
-  if (floors >= 3) { const noSt = g.blocks.filter(b => !plan.stairs.some(s => pointIn(cen(s), b.ring))).length; out.push({ id: 'ax-T4b', title: 'Har boʻlmada zinapoya katagi', ok: noSt === 0, value: noSt ? `${noSt} boʻlmada zina yoʻq` : `${g.blocks.length} boʻlma — har birida zina`, norm: '≥ 1 zina / boʻlma (3+ qavat)', source: `${QMQ}, 3.1.5` }); }
-  const lim = g.H > 70 ? null : lenLimit(g.sys, g.seismic), lens = g.blocks.map(b => b.u1 - b.u0), tooLong = lim ? lens.filter(l => l > lim + 0.05).length : 0;
+  // 06.12: boʻlma = seysmik boʻlma (seisBlocks; 3.1.1 boʻyicha choksiz L — bitta), toʻr boʻlagi emas
+  const SB = g.seisBlocks ?? g.blocks.map(b => b.ring);
+  if (floors >= 3) { const noSt = SB.filter(q => !plan.stairs.some(s => pointIn(cen(s), q))).length; out.push({ id: 'ax-T4b', title: 'Har boʻlmada zinapoya katagi', ok: noSt === 0, value: noSt ? `${noSt} boʻlmada zina yoʻq` : `${SB.length} boʻlma — har birida zina`, norm: '≥ 1 zina / boʻlma (3+ qavat)', source: `${QMQ}, 3.1.5` }); }
+  const lim = g.H > 70 ? null : lenLimit(g.sys, g.seismic), lens = SB.map(q => obb2(q).L), tooLong = lim ? lens.filter(l => l > lim + 0.05).length : 0;
   out.push({ id: 'ax-T4c', title: 'Boʻlma uzunligi 3.1-jadvaldan oshmaydi', ok: lim ? tooLong === 0 : null, value: `${lens.map(f1).join(' / ')} m${lim ? ` (chegara ${lim})` : ' (> 70 m — 39-band, hisob bilan)'}`, norm: lim ? `≤ ${lim} m` : '—', source: `${QMQ}, 3.1.3, 3.1-jadval (${SYS[g.sys].row})` });
-  const pj = g.blocks.flatMap(b => blockShape(b.ring).proj), pl = SYS[g.sys].proj, badP = pj.filter(p => p > pl + 0.05).length;
+  const pj = SB.flatMap(q => blockShape(q).proj), pl = SYS[g.sys].proj, badP = pj.filter(p => p > pl + 0.05).length;
   out.push({ id: 'ax-T4d', title: 'Chiqib turgan qismlar', ok: badP === 0, value: pj.length ? `${pj.map(f1).join(' / ')} m` : 'yoʻq', norm: `≤ ${pl} m`, source: `${QMQ}, 3.1.1` });
   // T5: karkas qadami
   if (g.system === 'frame') { const L5 = frameStepLimit(g.seismic), bad = g.blocks.flatMap(b => b.steps).filter(s => s > L5 + 0.05).length; out.push({ id: 'ax-T5', title: 'Karkas ramalar qadami', ok: bad === 0, value: bad ? `${bad} oraliq > ${L5} m` : `≤ ${L5} m`, norm: `${g.seismic} ballda ≤ ${L5} m`, source: `${QMQ}, 3.1-jadval, 1.2.2 б` }); }

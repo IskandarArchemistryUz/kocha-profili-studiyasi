@@ -41,9 +41,32 @@ describe('Seksiyali reja (qoida boʻyicha)', () => {
     expect(pl.sections.length).toBe(1); expect(cenOf(pl.stairs[0])[1]).toBeGreaterThan(7.5);   // hovli — shimolda (y > 7,5)
   });
   it('24 × 12 — ikki tomonlama (12 m qanot: markaziy koridor, kvartira chuqurligi 5,2 m — 30.10); 24 × 10 — bir tomonlama', () => { const r = rect(0, 0, 24, 12); expect(rules(plan(r), r).kind).toBe('ikki'); const r2 = rect(0, 0, 24, 10); expect(rules(plan(r2), r2).kind).toBe('bir'); });
-  it('72 × 15 — uch seksiya (25–30 m), uzun umumiy koridor yoʻq', () => {
+  it('72 × 15 — ikki seksiya (06.12: bitta yadroli seksiya ≤ 58,8 m — ShNQ 2.08.01-24, 173–175; avval 32 m TAXMIN — uchta), koridor ≤ 40 m', () => {
     const r = rect(0, 0, 72, 15), pl = rules(plan(r), r);
-    expect(pl.sections.length).toBe(3); expect(pl.corridorLen).toBeLessThan(30); expect(pl.fireWalls.length).toBeGreaterThan(0);
+    expect(pl.secMax).toBeCloseTo(58.8, 1);
+    expect(pl.sections.length).toBe(2); expect(pl.corridorLen).toBeLessThanOrEqual(40); expect(pl.fireWalls.length).toBeGreaterThan(0);
+  });
+  it('42 × 15, 8 qavat (egasi 3-misoli) — bitta seksiya, bitta zina-lift yadrosi, 2 lift; 34,5 × 15, 7 qavat (4-misol) — bitta yadro', () => {
+    for (const [L, f] of [[42, 8], [34.5, 7]] as const) {
+      const r = rect(0, 0, L, 15), pl = rulePlan(r, modsOf(r), [45, 35, 15, 5], 'M', [L / 2, 60], [], undefined, { floors: f, topZ: (f - 1) * 3.3 });
+      rules(pl, r);
+      expect(pl.sections.length).toBe(1); expect(pl.lifts.length).toBe(2); expect(pl.liftRule?.kg).toEqual([630, 630]);
+      expect(pl.sections[0].stairs.length).toBeGreaterThanOrEqual(1);
+    }
+  });
+  it('liftlar qavatdan (ShNQ 2.08.01-24, 222, 228, 6-ilova): 4 qavat — liftsiz; 12 qavat — 2 lift, bittasi 1000 kg (yongʻin); 10+ qavatda seksiya ≤ 32,8 m', () => {
+    const r = rect(0, 0, 33, 15);
+    const p4 = rulePlan(r, modsOf(r), [20, 40, 30, 10], 'M', [16, 60], [], undefined, { floors: 4, topZ: 3 * 3.3 }); rules(p4, r);
+    expect(p4.lifts.length).toBe(0); expect(p4.liftRule?.n).toBe(0); expect(p4.stairs.length).toBeGreaterThanOrEqual(1);
+    const p12 = rulePlan(r, modsOf(r), [20, 40, 30, 10], 'M', [16, 60], [], undefined, { floors: 12, topZ: 11 * 3.3 }); rules(p12, r);
+    expect(p12.liftRule?.n).toBe(2); expect(p12.liftRule?.fire).toBe(true); expect(p12.liftRule?.kg).toEqual([1000, 630]); expect(p12.lifts.length).toBe(2);
+    expect(p12.secMax).toBeCloseTo(32.8, 1); expect(p12.sections.length).toBe(1);   // 33 m — ikkiga boʻlinsa 16,5 m (< 250 m²) — bitta qoladi, evac tekshiruvi koʻrsatadi
+    const r40 = rect(0, 0, 40, 15), p40 = rulePlan(r40, modsOf(r40), [20, 40, 30, 10], 'M', [20, 60], [], undefined, { floors: 12, topZ: 11 * 3.3 }); rules(p40, r40);
+    expect(p40.sections.length).toBe(2); expect(p40.lifts.length).toBe(4);   // 40 m > 32,8 — 175-band (≥ 28 m: ≤ 12 m) → ikki seksiya, har birida 2 lift
+    const p40b = rulePlan(r40, modsOf(r40), [20, 40, 30, 10], 'M', [20, 60], [], undefined, { floors: 8, topZ: 7 * 3.3 });
+    expect(p40b.sections.length).toBe(1);   // 8 qavat (< 28 m): 40 m — bitta seksiya
+    const p9 = rulePlan(r, modsOf(r), [20, 40, 30, 10], 'M', [16, 60], [], undefined, { floors: 9, topZ: 8 * 3.3, lifts: 'norma' });
+    expect(p9.liftRule?.n).toBe(1); expect(p9.lifts.length).toBe(1);   // meʼyor minimumi: 9 qavatgacha — 1 lift
   });
   it('burchak seksiya: yadro ichki burchakda, zina hovli fasadida', () => {
     const r: XY[] = [[0, 0], [23, 0], [23, 15], [15, 15], [15, 23], [0, 23]], pl = rules(plan(r), r);
