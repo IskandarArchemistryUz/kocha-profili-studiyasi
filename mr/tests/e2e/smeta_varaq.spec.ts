@@ -246,3 +246,14 @@ test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer ki
   await openSheet(page, /Moliyaviy natija/);
   await expect(page.locator('#gxView svg #Moliya_ishonch')).toContainText('Ishonch', { timeout: 20000 });
 });
+
+test('S9 (07.12): ekonomika sozlamalari sahifa qayta yuklanganda saqlanadi (sinf, yer toʻlovi, turargoh ulushi)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  await page.evaluate(() => { const ed = (window as any).__mr; ed.run(() => ed.store.dispatch({ type: 'setSettings', patch: { cost: { cls: 'biznes', feas: { land: 5e9, parkSold: 30, flow: { phases: 2 } } } } })); });
+  await page.waitForTimeout(1500);   // IndexedDB ga yozilishi
+  const url = page.url(); await page.reload(); await page.waitForFunction(() => !!(window as any).__mr?.store?.doc?.buildings?.length);
+  expect(page.url()).toBe(url);
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost)).toEqual({ cls: 'biznes', feas: { land: 5e9, parkSold: 30, flow: { phases: 2 } } });
+});
