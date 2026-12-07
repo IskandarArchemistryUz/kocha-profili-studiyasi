@@ -416,7 +416,24 @@ export function migrate(raw: unknown): Project {
         for (const [k, v] of Object.entries(q.pct as Record<string, any>).slice(0, 40)) { if (!key(k) || !v || typeof v !== 'object') continue; const e: NonNullable<CostSet['pct']>[string] = {};
           if (v.pct === null || (isNum(v.pct) && v.pct >= 0 && v.pct <= 100)) e.pct = v.pct; if (typeof v.on === 'boolean') e.on = v.on;
           if (Object.keys(e).length) P[k] = e; }
-        if (Object.keys(P).length) o.pct = P; } }
+        if (Object.keys(P).length) o.pct = P; }
+      // 07.12 (sinov S9): 04.12 dan keyin qoʻshilgan sozlamalar ham saqlansin — oldin bu yerda tashlab yuborilardi va loyiha qayta ochilganda
+      // uy-joy sinfi, majburiyatlar, tushum/foyda (yer toʻlovi, sotuv foizi, turargoh ulushi, oqim, navbatlar soni) va SWOT yoʻqolardi
+      if (['ekonom', 'komfort', 'biznes', 'premium'].includes(q.cls)) o.cls = q.cls;
+      if (q.payer && typeof q.payer === 'object') { const P: NonNullable<CostSet['payer']> = {}; for (const k of ['maktab', 'mtm', 'poliklinika'] as const) if (q.payer[k] === 'byudjet') P[k] = 'byudjet'; if (Object.keys(P).length) o.payer = P; }
+      if (q.feas && typeof q.feas === 'object') { const f = q.feas, F: NonNullable<CostSet['feas']> = {}, pc = (v: unknown): v is number => isNum(v) && v >= 0 && v <= 100;
+        for (const k of ['saleRes', 'saleCom', 'salePark', 'land'] as const) if (sum(f[k])) F[k] = f[k];
+        for (const k of ['salesPct', 'parkSold', 'tax', 'target'] as const) if (pc(f[k])) F[k] = f[k];
+        if (f.flow && typeof f.flow === 'object') { const w = f.flow, W: NonNullable<NonNullable<CostSet['feas']>['flow']> = {};
+          if (isNum(w.build) && w.build >= 1 && w.build <= 10) W.build = Math.round(w.build); if (isNum(w.step) && w.step >= 0 && w.step <= 20) W.step = Math.round(w.step);
+          if (isNum(w.sell) && w.sell >= 1 && w.sell <= 15) W.sell = Math.round(w.sell); if (w.escrow === true) W.escrow = true;
+          if (pc(w.debt)) W.debt = w.debt; if (isNum(w.rate) && w.rate >= 0 && w.rate <= 200) W.rate = w.rate; if (isNum(w.phases) && w.phases >= 1 && w.phases <= 5) W.phases = Math.round(w.phases);
+          if (Object.keys(W).length) F.flow = W; }
+        if (Object.keys(F).length) o.feas = F; }
+      if (q.swot && typeof q.swot === 'object') { const w = q.swot, W: NonNullable<CostSet['swot']> = {};
+        if (Array.isArray(w.off)) { const off = w.off.filter((x: unknown) => typeof x === 'string' && x.length <= 80).slice(0, 100); if (off.length) W.off = off; }
+        if (Array.isArray(w.add)) { const add = w.add.filter((x: any) => x && ['S', 'W', 'O', 'T'].includes(x.q) && typeof x.t === 'string').slice(0, 20).map((x: any) => ({ q: x.q, t: String(x.t).slice(0, 300) })); if (add.length) W.add = add; }
+        if (Object.keys(W).length) o.swot = W; } }
     if (Object.keys(o).length) s.cost = o; else delete s.cost; }
   { const t = (s.transit && typeof s.transit === 'object' ? s.transit : {}) as Partial<Settings['transit']>;
     s.transit = { cat: ['engyirik', 'yirik', 'katta', 'orta', 'kichik'].includes(t.cat as string) ? t.cat! : null, center: t.center === true, relief: t.relief !== false }; }
