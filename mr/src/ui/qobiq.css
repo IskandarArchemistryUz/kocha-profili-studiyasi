@@ -1,0 +1,125 @@
+/* ============================================================
+   Qobiq v2 (07.12.2026, egasi tasdiqlagan kanvas «Ilova · 5-qadam», I1–I4)
+   Bosh sahifa tili: yassi qog‘oz, hairline chiziqlar, shisha / soya / kulrang quti yo‘q.
+   Faqat Master reja muharriri (.app) — boshqa xizmatlar va «Loyihalarim» o‘zgarmaydi.
+   style.css dan KEYIN yuklanadi (main.ts): bir xil og‘irlikdagi qoida shu yerdagisi bilan almashadi.
+   Joylashuv tokenlar orqali: header, rail va panel ekran chetiga yopishadi (--edge 0), sahna qolgan joyda.
+   Telefon (≤ 760 px) — eski joylashuv (faqat ko‘rish).
+   ============================================================ */
+@media (min-width:761px){
+  .app{
+    --edge:0px; --top-y:0px; --hdr-h:52px; --chrome-y:52px; --rail-w:56px; --pl:56px; --panel-w:336px;
+    --paper:#fafaf8; --q-line:#e3e1dc; --q-stat:36px;
+    --q-scene-l:calc(var(--pl) + var(--panel-w));   /* sahnaning chap cheti */
+  }
+  [data-theme="dark"] .app{ --paper:#1a1a19; --q-line:rgba(255,255,255,.1) }
+  .app.pshut{ --q-scene-l:var(--pl) }
+
+  /* ——— header: ekran tepasiga yopishgan, qog‘oz, pastda bitta chiziq ——— */
+  .app .top.glassbar{top:0;left:0;right:0;padding:0 20px;border-radius:0;background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--q-line)}   /* ichki eni — avvalgidek (12 + 8 px): tablar va 1024 px dagi sig‘ish mantiqi o‘zgarmaydi */
+  .app .top .seg{background:transparent}
+  .app .top .seg button{background:transparent;box-shadow:none;border-radius:0;color:var(--muted)}   /* o‘lcham — style.css dagidek (1024 px da sig‘ishi) */
+  .app .top .seg button[aria-pressed="true"]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
+  .app .top .seg button:hover{color:var(--ink)}
+  .app .top .btn{background:transparent}
+  .app .top .btn:hover,.app .top .ib.sm:hover{background:var(--fill)}
+  .app .top .popbtn[aria-expanded=true]{background:var(--ink);color:var(--surface)}
+  .app .top .save{background:transparent;font-family:var(--mono);font-size:11px;font-weight:400;color:var(--muted)}
+  .app .top .save i{background:var(--ok)}
+  .app .top .save[data-s=pending]{background:transparent;color:var(--warn)}.app .top .save[data-s=pending] i{background:var(--warn)}
+  .app .top .save[data-s=error]{background:transparent;color:var(--bad)}.app .top .save[data-s=error] i{background:var(--bad)}
+  .app .top .pname{font-weight:500;color:var(--ink-2)}
+
+  /* ——— qadamlar ustuni: chapga yopishgan, ikonkalar qoladi ——— */
+  .app .rail{left:0;top:var(--chrome-y);bottom:0;max-height:none;border-radius:0;background:var(--bg);box-shadow:none;padding:12px 6px;gap:4px}
+  .app .rail .rb:hover{background:var(--fill)}
+  .app .rail .rb .n{color:var(--muted)}
+  .app .rail .rb[aria-current="step"] .n{color:#bdbab3}
+  .app .rail button[data-done]::after,.app .rail .rb .dn{box-shadow:none}
+  .app .rail .rb[data-paid="true"]::after{box-shadow:none}
+
+  /* ——— qadam paneli: qog‘oz varaq, kartasiz ——— */
+  .app .panel.sp{left:var(--pl);top:var(--chrome-y);bottom:0;width:var(--panel-w);border-radius:0;box-shadow:none;background:var(--paper);border-left:1px solid var(--q-line);border-right:1px solid var(--q-line);animation:none}
+  .app .panel.sp>header{padding:20px 24px 12px}
+  .app .panel.sp>header .sp-step{font-family:var(--mono);font-weight:400;color:var(--muted)}
+  .app .panel.sp>header .sp-prog{height:2px;background:var(--q-line)}.app .panel.sp>header .sp-prog i{background:var(--ink)}
+  .app .panel.sp>header h2{margin:12px 0 4px;font-size:30px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+  .app .panel.sp>header p,.app .panel.sp>header .sp-lead{font-size:14px;line-height:20px;color:var(--ink-2)}
+  .app .panel.sp>.body{padding:4px 24px 16px;gap:12px}
+  .app .panel.sp>footer{padding:12px 24px 16px;border-top:1px solid var(--q-line)}
+
+  /* kartalar → qatorlar: ustida bitta chiziq */
+  .app .panel.sp .group,.app .panel.sp .group.flat{background:transparent;border-radius:0;box-shadow:none;border-top:1px solid var(--q-line);overflow:visible}
+  .app .panel.sp .group .li{padding-left:0;padding-right:0}
+  .app .panel.sp .li + .li::before{left:0;background:var(--q-line);height:1px}
+  .app .panel.sp button.li:hover{background:transparent;color:var(--ink)}
+  .app .panel.sp .typo-pick{background:transparent;border-radius:0;border-top:1px solid var(--q-line)}
+  .app .panel.sp .typo-pick>summary{padding:10px 0}
+  .app .panel.sp .typo-pick>.glabel,.app .panel.sp .typo-pick>.tiles{margin-left:0;margin-right:0}
+  .app .panel.sp .gen-more>summary{background:transparent;border-radius:0;border-top:1px solid var(--q-line);border-bottom:1px solid var(--q-line);padding:0}
+  .app .panel.sp .note,.app .panel.sp .how,.app .panel.sp .locked,.app .panel.sp .list,.app .panel.sp .empty{border-radius:8px}
+  .app .panel.sp .glabel{margin-left:0;margin-right:0}
+
+  /* tugma va kiritish: oq, hairline (bosh sahifadagi ikkilamchi tugma) */
+  .app .panel.sp .btn:not(.btn-primary):not(.primary):not(.btn-ghost):not(.btn-danger):not(.danger),
+  .app .panel.sp .stepper,.app .panel.sp .input,.app .panel.sp .select,
+  .app .panel.sp input[type=text],.app .panel.sp input[type=number],.app .panel.sp select{background:var(--surface);box-shadow:inset 0 0 0 1px var(--q-line)}
+  .app .panel.sp .btn:not(.btn-primary):not(.primary):not(.btn-ghost):not(.btn-danger):not(.danger):hover{background:var(--fill)}
+  .app .panel.sp .btn-lg{border-radius:8px}
+  .app .panel.sp .tile{background:var(--surface);box-shadow:inset 0 0 0 1px var(--q-line)}
+  .app .panel.sp .tile:hover{background:var(--fill)}
+  .app .panel.sp .tile[aria-pressed="true"]{background:var(--ink);box-shadow:none}
+  .app .panel.sp .seg{background:var(--bg);box-shadow:inset 0 0 0 1px var(--q-line)}
+
+  /* ——— pastki holat chizig‘i: ko‘rsatkichlar qutisiz ——— */
+  .app .kpibar,.app .kpibar.all{left:var(--q-scene-l);right:0;bottom:0;height:var(--q-stat);max-width:none;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--paper);border-top:1px solid var(--q-line);padding:0 8px 0 16px;gap:18px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .app .kpibar::-webkit-scrollbar{display:none}
+  .app .kpibar .kpi{flex-direction:row;align-items:baseline;gap:5px;padding:0;margin:0}
+  .app .kpibar .kpi+.kpi::before{display:none}
+  .app .kpibar .kpi b{font-size:14px;letter-spacing:0}
+  .app .kpibar .kpi span{font-size:12px;max-width:none;display:inline}
+  .app .kpibar>:last-child{margin-left:auto}
+  .app .kpibar .more{height:26px}
+
+  /* ——— sahna ustidagi boshqaruvlar: yassi, sahna chetidan 12–16 px ——— */
+  .app .tb.glassbar{bottom:calc(var(--q-stat) + 12px);left:calc(var(--q-scene-l) + (100% - var(--q-scene-l)) / 2);transform:translateX(-50%);height:46px;border-radius:12px;background:var(--paper);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--q-line)}
+  .app .tb .rb{border-radius:8px}
+  .app .hint{left:calc(var(--q-scene-l) + (100% - var(--q-scene-l)) / 2);transform:translateX(-50%);bottom:calc(var(--q-stat) + 66px)}
+  .app .toolpanel{top:calc(var(--chrome-y) + 12px);left:calc(var(--q-scene-l) + 16px);max-width:calc(100% - var(--q-scene-l) - 32px)}
+  .app .ctxbadge{top:calc(var(--chrome-y) + 12px);left:calc(var(--q-scene-l) + 16px);background:var(--paper);box-shadow:none;border:1px solid var(--q-line)}
+  .app .mapctl{top:calc(var(--chrome-y) + 12px);right:16px}
+  .app .mapctl.one{background:var(--paper);box-shadow:none;border:1px solid var(--q-line);border-radius:10px}
+  .app .mapctl.one .mapbtn{border-radius:7px}
+  .app .maplegend{right:16px;top:calc(var(--chrome-y) + 64px);box-shadow:none;border:1px solid var(--q-line);background:var(--paper)}
+  .app .ulcard{right:16px;top:calc(var(--chrome-y) + 64px)}
+  .app .insp{top:calc(var(--chrome-y) + 12px);right:16px}
+  .app .drawer{right:16px;bottom:calc(var(--q-stat) + 12px)}
+  .app .lblbar{right:16px;bottom:calc(var(--q-stat) + 12px)}
+  .app .lblbar .chip,.app .lblbar .btn{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--q-line)}
+  .app .issuecard{right:16px;bottom:calc(var(--q-stat) + 60px)}
+  .app .attr{left:calc(var(--q-scene-l) + 8px);bottom:calc(var(--q-stat) + 4px);background:color-mix(in srgb,var(--paper) 80%,transparent)}
+
+  /* sahna rejimi (P): panellar yashirin — asboblar ekran markazida, pastki chiziq yo‘q */
+  .sahna .app .tb.glassbar,html.sahna .app .tb.glassbar{left:50%;bottom:12px}
+  .sahna .app .attr{left:8px;bottom:4px}
+}
+
+/* ixcham ekran (balandlik ≤ 720: ThinkPad 1280 × 720, proyektor) */
+@media (min-width:761px) and (max-height:720px){
+  .app{--hdr-h:44px;--chrome-y:44px;--rail-w:44px;--pl:44px;--q-stat:32px}
+  .app .top.glassbar{padding:0 14px}
+  .app .rail{padding:8px 0}
+  .app .panel.sp>header{padding:12px 18px 8px}
+  .app .panel.sp>header h2{margin:6px 0 2px;font-size:22px;line-height:26px}
+  .app .panel.sp>.body{padding:4px 18px 12px}
+  .app .panel.sp>footer{padding:8px 18px 10px}
+  .app .tb.glassbar{height:42px}
+}
+/* planshet (≤ 1180): panel 300 px */
+@media (min-width:761px) and (max-width:1180px){
+  .app{--panel-w:300px}
+}
+/* tik planshet (761–900): header ikki qatorda */
+@media (min-width:761px) and (max-width:900px){
+  .app{--hdr-h:88px;--chrome-y:88px}
+}
