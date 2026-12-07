@@ -8600,5 +8600,9 @@
 "Master rejadan: ${n}": "Del Plan maestro: ${n}",
 "Hovli va yashil hudud meʼyorlari": "Normas de patios y zonas verdes",
 "Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.": "Cálculo del Plan maestro (todo el proyecto): ShNQ 2.07.01-23 — proporción verde, zona verde por persona, áreas de juego del patio y tamaño del patio interior.",
-"${n} daraxt (Master rejadan ${m})": "${n} árboles (${m} del Plan maestro)"
+"${n} daraxt (Master rejadan ${m})": "${n} árboles (${m} del Plan maestro)",
+"Sotuv narxi joyi": "Ubicación del precio de venta",
+"Avto — loyiha tumanidan": "Auto — según el distrito del proyecto",
+"Yangi shahar": "Ciudad nueva",
+"Viloyat shaharlari": "Ciudades regionales"
 }

@@ -136,6 +136,8 @@ export interface CostSet {
   pct?: Record<string, { pct?: number | null; on?: boolean }>;
   /** 04.12: uy-joy sinfi (sukut komfort) */
   cls?: HousingClass;
+  /** 07.12: sotuv narxi joyi — `core/market.ts PLACES` kodi (tuman, shahar, «yangi-toshkent»); yoʻq — loyiha tumanidan */
+  place?: string;
   /** 04.12 (4a): majburiyatlar taqsimoti — ijtimoiy obyektni byudjet qursa (sukut: investor) */
   payer?: Partial<Record<SocialKey, 'byudjet'>>;
   /** 04.12 (4b): tushum va foyda sozlamalari (core/feas.ts) */
@@ -304,7 +306,7 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   // koʻchirish: compensation.ts natijasi ($) bitta bandning narxi boʻladi; narxi kiritilmagan toifa boʻlsa — «—»
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
-  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district));   // 06.12 (B5): tuman narxi
+  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, set.place));   // 06.12 (B5): tuman narxi
 }
 
 /** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */

@@ -18,7 +18,10 @@
  */
 import { CLASS0, type ClassRange, type HousingClass } from './cost';
 
-export interface Place { code: string; n: string; d: number }
+export interface Place { code: string; n: string; d: number; /** 07.12: oʻz manbasi boʻlgan joy — komfort yuqori chegarasi, manba, sana, belgi (yoʻq — umumiy jadval) */ hi?: number; src?: string; at?: string; t?: 'M' | 'P' }
+/** 07.12: Yangi Toshkent — Prezidentning 10.11.2026 farmoni bilan hokimligi tuzildi (maxsus huquqiy rejim, maʼmuriy-hududiy birlik
+ *  tashkil etilgunga qadar) — stat.uz kodi va Ommaviy baholash markazi oʻrtachasi hali yoʻq. Narx — bitta loyiha eʼloni (P). */
+export const YT_CODE = 'yangi-toshkent';
 /** 1 m² oʻrtacha taklif narxi, mln soʻm */
 export const MARKET_AT = { city: '2026-07', region: '2026-09' };
 export const MARKET_SRC = {
@@ -34,6 +37,8 @@ export const PLACES: Place[] = [
   { code: '1726290', n: 'Yashnobod tumani', d: 14.2 }, { code: '1726280', n: 'Olmazor tumani', d: 14.2 },
   { code: '1726262', n: 'Uchtepa tumani', d: 13.7 }, { code: '1726264', n: 'Bektemir tumani', d: 11.5 },
   { code: '1726283', n: 'Sergeli tumani', d: 11.45 }, { code: '1726292', n: 'Yangihayot tumani', d: 11.0 },
+  // 07.12: Yangi Toshkent — alohida shahar (2026, hokimlik tuzildi), stat.uz kodi hali yoʻq
+  { code: YT_CODE, n: 'Yangi Toshkent', d: 10.9, hi: 13.9, src: 'Yangi Toshkent: «Sharq bahori» turar joy majmuasi eʼloni 10,9–13,9 mln soʻm/m² (spot.uz, 30.11.2026) — bitta loyiha; Ommaviy baholash markazi oʻrtachasi hali yoʻq', at: '2026-11', t: 'P' },
   // viloyat shaharlari
   { code: '1718401', n: 'Samarqand shahri', d: 11.8 }, { code: '1727419', n: 'Chirchiq shahri', d: 9.0 },
   { code: '1706401', n: 'Buxoro shahri', d: 8.4 }, { code: '1727424', n: 'Yangiyoʻl shahri', d: 8.2 },
@@ -55,8 +60,8 @@ export const NEW_BUILD_UP = 0.2;
 export interface MarketSale { range: ClassRange | null; place: string | null; kind: 'city' | 'district' | 'region' | 'none' }
 
 /** Sotuv narxi (soʻm/m²) — sinf va joy (stat.uz kodi) boʻyicha */
-export function marketSale(cls: HousingClass, code: string | undefined): MarketSale {
-  const base = CLASS0[cls].sale, c = code ?? '1726';
+export function marketSale(cls: HousingClass, code: string | undefined, place?: string): MarketSale {
+  const base = CLASS0[cls].sale, pick = place ? PLACES.find(p => p.code === place) : undefined, c = pick ? pick.code : code ?? '1726';   // 07.12: foydalanuvchi tanlagan joy ustun
   if (c === '1726') return { range: base, place: null, kind: 'city' };
   const own = PLACES.find(p => p.code === c), reg = own ? null : PLACES.find(p => p.code === REGION_CENTRE[c.slice(0, 4)]);
   const P = own ?? reg;
@@ -64,8 +69,11 @@ export function marketSale(cls: HousingClass, code: string | undefined): MarketS
   const tash = c.startsWith('1726');
   if (tash && (cls === 'biznes' || cls === 'premium')) return { range: base, place: P.n, kind: 'district' };
   const kmf = CLASS0.komfort.sale!, mid = (r: ClassRange) => r.mid ?? (r.lo + r.hi) / 2, ratio = mid(base!) / mid(kmf);
-  const lo = P.d * 1e6 * ratio, hi = P.d * 1e6 * (1 + NEW_BUILD_UP) * ratio;
+  const lo = P.d * 1e6 * ratio, hi = (P.hi ?? P.d * (1 + NEW_BUILD_UP)) * 1e6 * ratio;
   const kindSrc = own ? '' : ` — ${P.n} narxi (viloyat markazi; tuman maʼlumoti yoʻq)`;
-  const src = `${P.n}: oʻrtacha ${P.d.toString().replace('.', ',')} mln soʻm/m² (${tash ? MARKET_SRC.city : MARKET_SRC.region})${kindSrc}. Yangi uy: oʻrtachadan 0–20 % yuqori${cls === 'komfort' ? '' : `, sinf nisbati × ${ratio.toFixed(2).replace('.', ',')}`} (Lab usuli, P)`;
-  return { range: { lo: Math.round(lo / 1e4) * 1e4, hi: Math.round(hi / 1e4) * 1e4, src, ref: 'ommaviy baholash markazi', at: tash ? MARKET_AT.city : MARKET_AT.region, t: own && cls === 'komfort' ? 'M' : 'P' }, place: P.n, kind: own ? 'district' : 'region' };
+  const tail = cls === 'komfort' ? '' : `, sinf nisbati × ${ratio.toFixed(2).replace('.', ',')}`;
+  const src = P.src ? `${P.src}${tail ? ` (Lab usuli${tail}, P)` : ''}`
+    : `${P.n}: oʻrtacha ${P.d.toString().replace('.', ',')} mln soʻm/m² (${tash ? MARKET_SRC.city : MARKET_SRC.region})${kindSrc}. Yangi uy: oʻrtachadan 0–20 % yuqori${tail} (Lab usuli, P)`;
+  const t = P.t ? (cls === 'komfort' ? P.t : 'P') : own && cls === 'komfort' ? 'M' : 'P';
+  return { range: { lo: Math.round(lo / 1e4) * 1e4, hi: Math.round(hi / 1e4) * 1e4, src, ref: P.src ? 'spot.uz' : 'ommaviy baholash markazi', at: P.at ?? (tash ? MARKET_AT.city : MARKET_AT.region), t }, place: P.n, kind: own ? 'district' : 'region' };
 }

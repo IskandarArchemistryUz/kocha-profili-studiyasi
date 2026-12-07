@@ -8,7 +8,7 @@ describe('settings.cost — migrate saqlaydi', () => {
     const cost = {
       rate: 12500, rateAt: '2026-12-04', region: 0.9, piles: true,
       prices: { bino_monolit: { mid: 9e6, at: '2026-12' } }, pct: { boshqaruv: { pct: 3 }, qqs: { on: true } },
-      cls: 'biznes', payer: { maktab: 'byudjet' },
+      cls: 'biznes', place: 'yangi-toshkent', payer: { maktab: 'byudjet' },
       feas: { saleRes: 14e6, saleCom: 15e6, salePark: 2e8, land: 5e9, salesPct: 3, parkSold: 30, tax: 15, target: 18,
         flow: { build: 3, step: 2, sell: 4, escrow: true, debt: 40, rate: 22, phases: 3 } },
       swot: { off: ['park', 'svc:Maktab'], add: [{ q: 'O', t: 'Metro liniyasi 2028' }] },

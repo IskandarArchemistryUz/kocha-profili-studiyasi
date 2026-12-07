@@ -420,6 +420,7 @@ export function migrate(raw: unknown): Project {
       // 07.12 (sinov S9): 04.12 dan keyin qoʻshilgan sozlamalar ham saqlansin — oldin bu yerda tashlab yuborilardi va loyiha qayta ochilganda
       // uy-joy sinfi, majburiyatlar, tushum/foyda (yer toʻlovi, sotuv foizi, turargoh ulushi, oqim, navbatlar soni) va SWOT yoʻqolardi
       if (['ekonom', 'komfort', 'biznes', 'premium'].includes(q.cls)) o.cls = q.cls;
+      if (typeof q.place === 'string' && /^[a-z0-9-]{3,40}$/.test(q.place)) o.place = q.place;   // 07.12: sotuv narxi joyi
       if (q.payer && typeof q.payer === 'object') { const P: NonNullable<CostSet['payer']> = {}; for (const k of ['maktab', 'mtm', 'poliklinika'] as const) if (q.payer[k] === 'byudjet') P[k] = 'byudjet'; if (Object.keys(P).length) o.payer = P; }
       if (q.feas && typeof q.feas === 'object') { const f = q.feas, F: NonNullable<CostSet['feas']> = {}, pc = (v: unknown): v is number => isNum(v) && v >= 0 && v <= 100;
         for (const k of ['saleRes', 'saleCom', 'salePark', 'land'] as const) if (sum(f[k])) F[k] = f[k];
