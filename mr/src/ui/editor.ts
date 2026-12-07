@@ -210,6 +210,9 @@ const LOW_T: Typology[] = ['yakka', 'juft', 'taunhaus', 'hovli', 'klaster'];
 /** 18.11 (T0): generatsiya natijasi imzosi (mahalliy metr, 1 m ga yaxlitlangan halqalar + qavat) — takror variantni aniqlash uchun */
 const secSig = (xs: { ring: XY[]; floors: number }[]): string => xs.map(x => `${Math.round(x.floors)}:${x.ring.map(p => `${Math.round(p[0])},${Math.round(p[1])}`).join(';')}`).sort().join('|');
 const ICON = {
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>',
+  share: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/>',
   undo: '<path d="M9 7 4 12l5 5"/><path d="M4 12h11a5 5 0 0 1 0 10h-2"/>',
   redo: '<path d="m15 7 5 5-5 5"/><path d="M20 12H9a5 5 0 0 0 0 10h2"/>',
   back: '<path d="M15 6 9 12l6 6"/>',
@@ -360,12 +363,26 @@ export class Editor {
     } catch (e) { toast((e as Error).message); }
     finally { this.conflictOpen = false; }
   }
+  /** 07.12 (qobiq 1b): «Kamera» — koʻrinish tugmalari yonida belgi (avval matnli menyu tugmasi edi); menyu oʻzi oʻzgarmagan */
+  private camBtn(): HTMLElement {
+    const b = this.popBtn('camPop', tr('Kamera'), () => this.camPop());
+    b.classList.add('ib', 'sm', 'camb'); b.classList.remove('btn'); b.replaceChildren(svgIcon(ICON.camera)); b.setAttribute('aria-label', tr('Kamera'));
+    return b;
+  }
+  /** 04.11 (egasi: sahnani yengillashtirish, B): «Sodda» — uzoqdan derazalar va daraxt tanalari oʻchadi, yaqinlashganda qaytadi; «Toʻliq» — doim toʻliq.
+   *  07.12 (qobiq 1b): yuqori paneldan «Uslub» menyusiga (id va tugmalar oʻsha) */
+  private liteSeg(): HTMLElement {
+    let lite0: 'sodda' | 'toliq' = 'sodda'; try { if (localStorage.getItem('mr-lite') === 'toliq') lite0 = 'toliq'; } catch { /* */ }
+    const liteSeg = h('div', { class: 'seg sm', role: 'group', id: 'liteSeg', 'aria-label': tr('Sahna tafsiloti'), title: tr('Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi (yengil sahna), yaqinlashganda qaytadi. Rasm, albom va eksport doim toʻliq.') },
+      ...([['sodda', 'Sodda'], ['toliq', 'Toʻliq']] as const).map(([k, t]) => h('button', { 'data-lite': k, 'aria-pressed': lite0 === k, onclick: () => { this.scene.setLite(k); try { localStorage.setItem('mr-lite', k); } catch { /* */ } liteSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.lite === k))); } }, tr(t))));
+    return liteSeg;
+  }
   private teamBtn(): HTMLElement {
     const b = this.popBtn('teamPop', tr('Jamoa'), () => h('div', { class: 'col menu-col' },
       h('button', { class: 'mi', id: 'shareBtn', onclick: () => { this.closePop(); void this.openShare(); } }, h('b', {}, tr('Ulashish'))),
       h('button', { class: 'mi', id: 'teamBtn', onclick: () => { this.closePop(); this.openTeam(); } }, h('b', {}, tr('Izohlar va dahalar')))));
-    b.classList.add('ib', 'sm'); b.classList.remove('btn');
-    b.replaceChildren(svgIcon('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.4c2.1.7 3.5 2.7 3.5 5.6"/>')); b.setAttribute('aria-label', tr('Jamoa'));
+    // 07.12 (qobiq 1b, I1): yorliqli tugma «Ulashish» — menyusi avvalgidek (Ulashish · Izohlar va dahalar)
+    b.classList.add('teamb'); b.replaceChildren(svgIcon(ICON.share), h('span', {}, tr('Ulashish'))); b.setAttribute('aria-label', tr('Jamoa'));
     return b;
   }
   private team: TeamPanel | null = null;
@@ -409,33 +426,30 @@ export class Editor {
     const save = h('span', { class: 'save', 'data-s': 'saved', role: 'status' }, h('i'), saveT);
     const seg = h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Koʻrinish') },
       ...([['plan', 'Reja'], ['axo', 'Akso'], ['persp', 'Persp']] as [ViewMode, string][]).map(([k, t]) => h('button', { 'data-view': k, 'aria-pressed': k === 'plan', onclick: () => this.setView(k) }, tr(t))));
-    // 04.11 (egasi: sahnani yengillashtirish, B): «Sodda» — uzoqdan derazalar va daraxt tanalari oʻchadi, yaqinlashganda qaytadi; «Toʻliq» — doim toʻliq
-    let lite0: 'sodda' | 'toliq' = 'sodda'; try { if (localStorage.getItem('mr-lite') === 'toliq') lite0 = 'toliq'; } catch { /* */ }
-    const liteSeg = h('div', { class: 'seg sm', role: 'group', id: 'liteSeg', 'aria-label': tr('Sahna tafsiloti'), title: tr('Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi (yengil sahna), yaqinlashganda qaytadi. Rasm, albom va eksport doim toʻliq.') },
-      ...([['sodda', 'Sodda'], ['toliq', 'Toʻliq']] as const).map(([k, t]) => h('button', { 'data-lite': k, 'aria-pressed': lite0 === k, onclick: () => { this.scene.setLite(k); try { localStorage.setItem('mr-lite', k); } catch { /* */ } liteSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.lite === k))); } }, tr(t))));
     // til: 10 til, menyu (butun interfeys qayta chiziladi)
     const lang = langMenu(l => { void this.setLang(l); });
     const theme = ib('themeBtn', isDark() ? 'Yorugʻ rejim' : 'Tungi rejim', isDark() ? ICON.sun : ICON.moon, () => toggleTheme(), 'ib sm');
     this.off.push(onTheme(() => { theme.replaceChildren(svgIcon(isDark() ? ICON.sun : ICON.moon)); theme.title = theme.ariaLabel = isDark() ? 'Yorugʻ rejim' : 'Tungi rejim'; }));
+    // 07.12 (qobiq 1b, I1 — egasi tasdiqlagan): yuqori panel 15 → 8 — logo · Master reja ▾ (+ xizmat tablari) · loyiha nomi · saqlandi |
+    // Reja · Akso · Persp (+ Kamera) | Maslahatchi · Taqdimot · Ulashish · hisob · ⋯. Hech bir id va funksiya olib tashlanmagan:
+    // «Loyihalar» (#back), til va tema — «⋯» menyusida; «Sodda / Toʻliq» (#liteSeg) va «Dunyo» (#worldBtn) — sahnadagi «Uslub» menyusida.
     const top = h('div', { class: 'top glassbar' },
-      ib('back', tr('Loyihalar'), ICON.back, () => this.onExit(), 'ib sm'),
       h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab portali' }, logoSvg(18), 'Archemistry Lab'),
       this.svcBtn(), this.svcTabsEl(),
       name, save,
-      // 01.12 (jamoa ishi): bitta belgi — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts).
-      // Ikkita alohida tugma yuqori panelga sigʻmaydi (kk · 1600 px); ≤ 1180 px da bu belgi ham yashirinadi — «Sozlamalar» menyusida.
-      this.teamBtn(),
       h('span', { class: 'spacer' }),
-      seg, liteSeg,
-      this.popBtn('camPop', tr('Kamera'), () => this.camPop()),
-      // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda (Grafika, Chizmadon); id lar saqlangan
+      seg, this.camBtn(),
+      h('span', { class: 'spacer spacer2' }),
+      this.agentBtn(),
+      // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda; id lar saqlangan. 07.12: birinchi — sahna (taqdimot) rejimi
       this.popBtn('presPop', tr('Taqdimot'), () => h('div', { class: 'col menu-col' },
+        // 18.11 (T1, egasi: taqdimotda noutbuk ekranida sahna koʻrinmay qoldi): sahna rejimi; P / Esc
+        h('button', { class: 'mi', id: 'sahnaBtn', 'aria-pressed': String(this.sahna), onclick: () => { this.closePop(); this.setSahna(!this.sahna); } }, h('b', {}, tr('Sahna rejimi (P)')), h('span', {}, tr('Panellar yashiriladi — taqdimot uchun. Chiqish: Esc'))),
         h('button', { class: 'mi', id: 'gxOpen', onclick: () => { this.closePop(); this.startFrame(); } }, h('b', {}, tr('Grafika')), h('span', {}, tr('Masshtabli varaqlar: bosh reja, zonalash, figure-ground, landshaft — SVG/PNG'))),
-        h('button', { class: 'mi', id: 'chOpen', onclick: () => { this.closePop(); this.openCh(); } }, h('b', {}, tr('Chizmadon')), h('span', {}, tr('Taqdimot albomi va tahlil diagrammalari'))),
-        // 18.11 (T1, egasi: taqdimotda noutbuk ekranida sahna koʻrinmay qoldi): sahna rejimi — yuqori panelga yangi tugma sigʻmaydi (kk, 1024 px), shu menyuda; P / Esc
-        h('button', { class: 'mi', id: 'sahnaBtn', 'aria-pressed': String(this.sahna), onclick: () => { this.closePop(); this.setSahna(!this.sahna); } }, h('b', {}, tr('Sahna rejimi (P)')), h('span', {}, tr('Panellar yashiriladi — taqdimot uchun. Chiqish: Esc'))))),
-      // til va tema — bitta «Sozlamalar» tugmasida
-      this.agentBtn(), this.prefBtn(lang, theme), this.acctBtn());
+        h('button', { class: 'mi', id: 'chOpen', onclick: () => { this.closePop(); this.openCh(); } }, h('b', {}, tr('Chizmadon')), h('span', {}, tr('Taqdimot albomi va tahlil diagrammalari'))))),
+      // 01.12 (jamoa ishi): bitta tugma — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts)
+      this.teamBtn(),
+      this.acctBtn(), this.prefBtn(lang, theme));
     const rail = h('nav', { class: 'rail', 'aria-label': tr('Qadamlar') });
     const panel = h('section', { class: 'panel sp', 'aria-live': 'polite' });
     // 04.11 (beqaror testlar): hisob tugab panel qayta chizilishi yozuv paytida kechiktiriladi — fokus paneldan chiqqanda chiziladi
@@ -452,9 +466,8 @@ export class Editor {
     attr.innerHTML = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> hissachilari · Relyef: AWS Terrain Tiles · <span class="sat">Tasvir: Esri, Maxar, Earthstar Geographics</span><span class="carto" hidden> · Fon: Esri, HERE, Garmin</span><span class="ovt" hidden> · Overture Maps Foundation</span>';
     // tepada oʻngda: xarita (fon va uslub) va tahliliy qatlamlar
     const mapctl = h('div', { class: 'mapctl one' },
-      this.popBtn('stylePop', tr('Xarita'), () => this.stylePop(), 'down', ICON.map),
-      this.popBtn('layPop', tr('Qatlamlar'), () => this.layPop(), 'down', ICON.layers),
-      h('button', { type: 'button', class: 'mapbtn glassbar', id: 'worldBtn', title: tr('Dunyo xaritasi'), onclick: () => void this.openWorld() }, svgIcon(ICON.globe), h('span', {}, tr('Dunyo'))));
+      this.popBtn('stylePop', tr('Uslub'), () => this.stylePop(), 'down', ICON.map),
+      this.popBtn('layPop', tr('Qatlamlar'), () => this.layPop(), 'down', ICON.layers));
     const ulcard = h('div', { class: 'ulcard glassbar', hidden: true, role: 'dialog', 'aria-label': tr('Qatlam obyekti') });
     const stage = h('div', { class: 'stage' }, scene, this.world.el, rail, panel, hint, drawer, kpi, tb, attr, badge, mapctl, lblbar, ulcard);
     Object.assign(this.el, { name, save, saveT, seg, rail, panel, kpi, tb, drawer, hint, scene, stage, attr, badge, lblbar, ulcard });
@@ -565,12 +578,14 @@ export class Editor {
   /** Til va tema (31.10, A variant): sarlavhada bitta tishli gʻildirak; ichida — oʻsha boshqaruvlar (id lar: langSw, themeBtn) */
   private prefBtn(lang: HTMLElement, theme: HTMLElement): HTMLElement {
     const b = this.popBtn('prefPop', tr('Sozlamalar'), () => h('div', { class: 'col menu-col' },
+      // 07.12 (qobiq 1b): «Loyihalar» — yuqori panel chap chetidan shu menyuga (id saqlangan)
+      h('button', { class: 'mi', id: 'back', onclick: () => { this.closePop(); this.onExit(); } }, h('b', {}, tr('Loyihalar'))),
       h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Til')), lang),
       h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tungi rejim')), theme),
       // 01.12: tor ekranda (≤ 1180 px) yuqori paneldagi «Ulashish» belgisi sigʻmaydi — shu menyuda (style.css)
       h('button', { class: 'mi', id: 'shareMenu', onclick: () => { this.closePop(); void this.openShare(); } }, h('b', {}, tr('Ulashish'))),
       h('button', { class: 'mi', id: 'teamMenu', onclick: () => { this.closePop(); this.openTeam(); } }, h('b', {}, tr('Izohlar va dahalar')))));
-    b.classList.add('ib', 'sm'); b.classList.remove('btn'); b.replaceChildren(svgIcon(ICON.gear)); b.setAttribute('aria-label', tr('Sozlamalar'));
+    b.classList.add('ib', 'sm'); b.classList.remove('btn'); b.replaceChildren(svgIcon(ICON.more)); b.setAttribute('aria-label', tr('Sozlamalar'));
     return b;
   }
   private acctBtn(): HTMLElement {
@@ -690,7 +705,7 @@ export class Editor {
   }
   private fitTabs = (): void => { const t = this.root.querySelector<HTMLElement>('.top'); if (t) fitSvcTabs(t); };
   private closePop(): void { if (!this.pop) return; this.root.querySelector(`#${this.pop.dataset.for}`)?.setAttribute('aria-expanded', 'false'); this.pop.remove(); this.pop = null; }
-  private refreshPop(): void { const p = this.pop; if (!p) return; const id = p.dataset.for!; p.replaceChildren(id === 'stylePop' ? this.stylePop() : id === 'layPop' ? this.layPop() : this.camPop()); }
+  private refreshPop(): void { const p = this.pop; if (!p) return; const id = p.dataset.for!; p.replaceChildren(id === 'stylePop' || id === 'sahnaStyle' ? this.stylePop() : id === 'layPop' ? this.layPop() : this.camPop()); }
 
   /** 11.11: sahna fon xaritasi — shablonda och vektor fon (sputnik — faqat qoʻlda, context.gsSat), «Asl uslub»da — context.base */
   private get effBase(): 'maket' | 'sputnik' { const d = this.store.doc; return sceneBase(d.gstyle, d.context); }
@@ -711,6 +726,10 @@ export class Editor {
     const tile = (attrs: Record<string, unknown>, t: string, sub: string) => h('button', { class: 'tile', ...attrs }, h('b', {}, t), h('span', { class: 'sub' }, sub));
     const pal = !(cs.loaded || eb === 'sputnik') && !gsBg;
     return h('div', { class: 'popbody' },
+      // 07.12 (qobiq 1b, I1): yuqori paneldan — sahna tafsiloti (Sodda / Toʻliq) va dunyo xaritasi
+      h('div', { class: 'glabel' }, h('span', {}, tr('Sahna tafsiloti'))),
+      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, this.liteSeg(),
+        h('button', { type: 'button', class: 'btn btn-sm', id: 'worldBtn', title: tr('Dunyo xaritasi'), onclick: () => { this.closePop(); void this.openWorld(); } }, svgIcon(ICON.globe), h('span', {}, tr('Dunyo')))),
       h('div', { class: 'glabel' }, h('span', {}, tr('Fon xaritasi')), gsBg ? h('span', { id: 'baseGs' }, tr('shablon rangida')) : ''),
       h('div', { class: 'tiles c2', role: 'group', id: 'baseSw' }, ...([['maket', cs.loaded ? 'Maket' : 'Stilistik', cs.loaded ? 'oq relyef, OSM qatlamlari' : 'cheksiz vektor xarita'], ['sputnik', 'Sunʼiy yoʻldosh', img || !cs.loaded ? 'Esri World Imagery' : 'atrofni qayta yuklang']] as const).map(([k, t, n]) =>
         tile({ 'data-base': k, 'aria-pressed': eb === k, disabled: k === 'sputnik' && !img && cs.loaded, onclick: () => { this.pickBase(k); this.refreshPop(); } }, tr(t), tr(n)))),
@@ -2088,7 +2107,7 @@ export class Editor {
     const [m, d] = this.sunDate.split('-').map(Number), o = this.store.doc.origin;
     const p = sunPosition(localToUtcAt(2026, m, d, this.sunTime, o[1], o[0]), o[1], o[0]);
     this.scene.setSun(p.alt, p.az);
-    this.scene.setLiveShadows(this.step.id === 'quyosh' && p.alt > 0);   // L9: faqat shu qadamda (surgich onchange qadam almashgach ham kelishi mumkin)
+    this.scene.setLiveShadows((this.step.id === 'quyosh' || this.sahna) && p.alt > 0);   // L9: faqat shu qadamda (surgich onchange qadam almashgach ham kelishi mumkin); 07.12 — va taqdimot rejimida
     const t = this.el.panel.querySelector<HTMLElement>('#sunInfo');
     if (t) t.textContent = `${String(Math.floor(this.sunTime)).padStart(2, '0')}:${String(Math.round(this.sunTime % 1 * 60)).padStart(2, '0')} · balandlik ${fmt(p.alt, 1)}° · azimut ${fmt(p.az, 0)}°`;
   }
@@ -5674,7 +5693,7 @@ export class Editor {
     if (this.sframe) this.endFrame();
     document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; track(`mr/step/${s.id}`, true);
     if (!this.last) void this.recompute();   // 11.11 (L2/L4): natija yoʻq qolgan boʻlsa — qadam almashganda qayta hisob
-    if (s.id !== 'quyosh') this.scene.setLiveShadows(false);   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida
+    if (s.id !== 'quyosh' && !this.sahna) this.scene.setLiveShadows(false);   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida (07.12: va taqdimot rejimida)
     this.closePop(); if (this.el.drawer.dataset.kind === 'section') this.el.drawer.hidden = true;   // oldingi qadamning ochiq oynalari yopiladi
     if (s.id !== 'kocha' && this.selStreet) { this.selStreet = null; this.scene.selectStreet(null); }
     if (s.id !== 'kocha' && this.osmPick) { this.osmPick = null; this.scene.setPreview([]); }
@@ -5706,11 +5725,21 @@ export class Editor {
       d.addEventListener('toggle', () => { if (d.open) this.openDet.add(d.id); else this.openDet.delete(d.id); });
     });
   }
+  /** 07.12 (qobiq 1b, I3): panel va qadamlar ustunini yigʻish / ochish (Tab, sarlavhadagi tugma, qadam chipi) */
+  private togglePanel(open: boolean): void { this.panelOpen = open; this.closePop(); this.renderRail(); this.renderPanel(); }
+  /** Panel yigʻilganda pastki chapda: «5 · Hajmlar · Tab — panelni ochish»; bosilsa panel ochiladi */
+  private syncStepChip(shut: boolean): void {
+    let c = this.el.stage?.querySelector<HTMLElement>('#stepChip') ?? null;
+    if (!shut || this.sahna) { c?.remove(); return; }
+    if (!c) { c = h('button', { type: 'button', class: 'stepchip', id: 'stepChip', onclick: () => this.togglePanel(true) }); this.el.stage.append(c); }
+    c.title = `${tr('Panelni ochish')} (Tab)`;   // lugʻatdagi mavjud kalitlar (ochiq #902 lugʻatga tegadi — yangi kalit qoʻshilmadi)
+    c.replaceChildren(h('b', {}, `${this.step.n} · ${tr(this.step.title)}`), h('span', { class: 'mono' }, `Tab — ${tr('Panelni ochish')}`));
+  }
   private renderPanel(): void {
     this.panelDirty = false;
     this.showAptBoxes(); this.syncBTools(); this.syncHandles();
     if (this.sframe) { this.el.panel.classList.remove('shut'); this.root?.classList.remove('pshut'); this.renderFramePanel(); return; }
-    const shut = !this.panelOpen && !this.inspOn(); this.el.panel.classList.toggle('shut', shut); this.root?.classList.toggle('pshut', shut);
+    const shut = !this.panelOpen && !this.inspOn(); this.el.panel.classList.toggle('shut', shut); this.root?.classList.toggle('pshut', shut); this.syncStepChip(shut);
     if (this.houseBig && (this.inspOn() || this.step.id !== 'kvartira')) { this.houseBig = false; this.houseBigOverlay(); }
     if (this.inspOn()) { this.renderInspector(); return; }
     const s = this.step, i = STEPS.indexOf(s), p = this.el.panel;
@@ -5731,7 +5760,9 @@ export class Editor {
     this.keepDetails(body);
     clampLong(body, this.clampOpen);
     p.replaceChildren(
-      h('header', {}, h('div', { class: 'sp-step' }, h('span', {}, tf('${s.n}-qadam / ${t}', { 's.n': s.n, t: STEPS.length })), h('span', { class: 'sp-prog' }, h('i', { style: `width:${Math.round(s.n / STEPS.length * 100)}%` }))), h('h2', {}, tr(s.title)), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
+      h('header', {}, h('div', { class: 'sp-step' }, h('span', {}, tf('${s.n}-qadam / ${t}', { 's.n': s.n, t: STEPS.length })), h('span', { class: 'sp-prog' }, h('i', { style: `width:${Math.round(s.n / STEPS.length * 100)}%` })),
+        // 07.12 (qobiq 1b, I3): panelni yigʻish — sahna toʻliq kenglikda; ochish — pastki chapdagi qadam chipi yoki Tab
+        h('button', { type: 'button', class: 'ib sm phide', id: 'panelHide', title: `${tr('Panelni yigʻish')} (Tab)`, 'aria-label': `${tr('Panelni yigʻish')} (Tab)`, onclick: () => this.togglePanel(false) }, svgIcon(IC.back))), h('h2', {}, tr(s.title)), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
       body,
       h('footer', {},
         h('button', { class: 'btn', disabled: !prev, onclick: () => prev && this.go(prev) }, ...icl(IC.back, tr('Oldingi'))),
@@ -6760,26 +6791,52 @@ export class Editor {
     });
   }
 
-  /** 18.11 (T1): sahna rejimi — taqdimot uchun: qadamlar, panel, koʻrsatkichlar, yozuvlar yashiriladi; qoladi — yuqori panel, asboblar,
-   *  pastda ixcham «Oldingi · qadam · Keyingi» va chiqish. Saqlanmaydi: loyiha har doim panellar bilan ochiladi */
+  /** 18.11 (T1): sahna rejimi — taqdimot uchun: qadamlar, panel, koʻrsatkichlar, yozuvlar yashiriladi. Saqlanmaydi: loyiha har doim panellar bilan ochiladi.
+   *  07.12 (qobiq 1b, I4 — egasi tasdiqlagan «Taqdimot»): yuqori panel va tanlov ham yashiriladi; chap yuqorida — loyiha nomi va 4 raqam (mono);
+   *  pastda markazda bitta guruh: Oldingi · qadam · Keyingi · quyosh (sana, soat) · Uslub · Chiqish (Esc). Quyosh — jonli soyalar bilan. */
   sahna = false;
   private sahnaBar: HTMLElement | null = null;
+  private sahnaInfo: HTMLElement | null = null;
   private setSahna(on: boolean): void {
     this.sahna = on; this.root.classList.toggle('sahna', on);
     const b = this.root.querySelector('#sahnaBtn'); b?.setAttribute('aria-pressed', String(on));
-    if (on) this.renderSahnaBar(); else { this.sahnaBar?.remove(); this.sahnaBar = null; }
+    this.closePop();
+    if (on) { this.scene.select(null); this.renderSahnaBar(); }
+    else { this.sahnaBar?.remove(); this.sahnaBar = null; this.sahnaInfo?.remove(); this.sahnaInfo = null; this.scene.select(this.sel ?? null); }
+    this.applySun(); this.syncStepChip(this.root.classList.contains('pshut'));
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   }
+  private static readonly SAHNA_DATES: [string, string][] = [['03-22', '22 mar'], ['04-22', '22 apr'], ['06-22', '22 iyn'], ['09-22', '22 sen'], ['12-22', '22 dek']];
   private renderSahnaBar(): void {
     if (!this.sahna) return;
     const i = STEPS.findIndex(x => x.id === this.step.id), prev = STEPS[i - 1], next = STEPS[i + 1];
+    const hhmm = (t: number) => `${String(Math.floor(t)).padStart(2, '0')}:${String(Math.round(t % 1 * 60)).padStart(2, '0')}`;
+    const D = Editor.SAHNA_DATES, di = Math.max(0, D.findIndex(x => x[0] === this.sunDate));
+    const tl = h('span', { class: 'mono sb-t' }, hhmm(this.sunTime));
+    const dateB = h('button', { type: 'button', class: 'btn btn-sm mono', id: 'sbDate', title: tr('Sana'), onclick: () => { this.sunDate = D[(di + 1) % D.length][0]; this.applySun(); this.renderSahnaBar(); } }, tr(D[di][1]));
+    const sun = range({ min: 5, max: 20, step: 0.25, value: this.sunTime, id: 'sbSun', 'aria-label': tr('Vaqt'), oninput: v => { this.sunTime = v; this.applySun(); tl.textContent = hhmm(v); } });
+    const sty = this.popBtn('sahnaStyle', tr('Uslub'), () => this.stylePop(), 'up');
     const bar = h('div', { class: 'sahna-bar glassbar', role: 'toolbar', 'aria-label': tr('Sahna rejimi') },
       h('button', { class: 'ib sm', disabled: !prev, title: tr('Oldingi'), 'aria-label': tr('Oldingi'), onclick: () => { if (prev) { this.go(prev); this.renderSahnaBar(); } } }, svgIcon(IC.back)),
       h('span', { class: 'sb-step' }, `${i + 1}. ${tr(this.step.title)}`),
       h('button', { class: 'ib sm', disabled: !next, title: tr('Keyingi'), 'aria-label': tr('Keyingi'), onclick: () => { if (next) { this.go(next); this.renderSahnaBar(); } } }, svgIcon(IC.next)),
+      h('span', { class: 'sb-sep' }),
+      h('span', { class: 'sb-sun' }, svgIcon(ICON.sun), dateB, sun, tl),
+      h('span', { class: 'sb-sep' }),
+      sty,
       h('button', { class: 'btn btn-sm', id: 'sahnaExit', onclick: () => this.setSahna(false) }, tr('Sahna rejimidan chiqish (Esc)')));
     if (this.sahnaBar) this.sahnaBar.replaceWith(bar); else this.el.stage.append(bar);
     this.sahnaBar = bar;
+    // chap yuqorida: loyiha nomi va 4 asosiy raqam (holat chizigʻidagilar bilan bir xil manba)
+    const d = this.last?.d, num = (v: string, k: string) => h('span', {}, h('b', {}, v), ' ', tr(k));
+    const umn = this.last ? abroadRules(this.last.results.filter(r => r.id === 'umn-66'), this.normSet(), this.store.doc.settings.normOn)[0] : undefined;
+    const info = h('div', { class: 'sahna-info', id: 'sahnaInfo', 'aria-label': tr('Asosiy koʻrsatkichlar') },
+      h('b', { class: 'si-name' }, this.store.doc.name),
+      h('div', { class: 'si-nums mono' },
+        num(d?.siteHa ? fmt(d.siteHa, 2) : '—', 'ga'), num(d?.gfa ? fmt(d.gfa) : '—', 'GFA, m²'),
+        num(umn?.value ? fmt(umn.value, 2) : '—', 'UMN'), num(d?.population ? fmt(d.population) : '—', 'Aholi')));
+    if (this.sahnaInfo) this.sahnaInfo.replaceWith(info); else this.el.stage.append(info);
+    this.sahnaInfo = info;
   }
 
   private bindKeys(): void {
@@ -6794,7 +6851,7 @@ export class Editor {
       if (typing) return;
       if (this.sahna && e.key === 'Escape') { e.preventDefault(); this.setSahna(false); return; }
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'p' && !this.tool) { e.preventDefault(); this.setSahna(!this.sahna); return; }
-      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement && document.activeElement !== document.body && this.root.contains(document.activeElement) && document.activeElement.closest('.panel,.pop,.drawer'))) { e.preventDefault(); this.panelOpen = !this.panelOpen; this.closePop(); this.renderRail(); this.renderPanel(); return; }
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement && document.activeElement !== document.body && this.root.contains(document.activeElement) && document.activeElement.closest('.panel,.pop,.drawer'))) { e.preventDefault(); this.togglePanel(!this.panelOpen); return; }
       const z = e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey);
       if (z && !e.shiftKey) { e.preventDefault(); this.store.undo(); }
       else if ((z && e.shiftKey) || (e.key.toLowerCase() === 'y' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); this.store.redo(); }

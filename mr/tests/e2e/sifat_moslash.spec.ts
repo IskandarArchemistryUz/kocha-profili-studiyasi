@@ -14,8 +14,10 @@ test('sifat moslashadi · retina', async ({ page }) => {
   await page.evaluate(() => (window as any).__mr.scene.ctl.dispatchEvent({ type: 'change' }));
   expect(await pr()).toBe(1);
   await expect.poll(pr, { timeout: 3000 }).toBe(2);
+  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); // 07.12: «Uslub» menyusida
   await page.click('#liteSeg [data-lite=toliq]');
   expect(await sh()).toBe(4096);
+  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); // 07.12: «Uslub» menyusida
   await page.click('#liteSeg [data-lite=sodda]');
   expect(await sh()).toBe(2048);
 });

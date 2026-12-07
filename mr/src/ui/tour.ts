@@ -135,12 +135,12 @@ function close(mark = true): void {
   if (prevFocus instanceof HTMLElement) prevFocus.focus({ preventScroll: true });
 }
 
-/** Xarita tugmalari qatorida (Xarita · Qatlamlar · Dunyo yonida) «?» tugmasi — yuqori panel 1024 px da sigʻishi uchun u yerga qoʻyilmaydi.
- *  Muharrir qayta chizsa — qaytadan qoʻyiladi. */
+/** Xarita tugmalari qatorida (Uslub · Qatlamlar yonida) «?» tugmasi — yuqori panel 1024 px da sigʻishi uchun u yerga qoʻyilmaydi.
+ *  Muharrir qayta chizsa — qaytadan qoʻyiladi. 07.12: «Dunyo» «Uslub» menyusiga oʻtdi — «?» endi «Qatlamlar» dan keyin. */
 function ensureBtn(): void {
   if (document.getElementById('tourBtn')) return;
-  const w = document.getElementById('worldBtn'); if (!w?.parentElement) return;
-  const b = el('button', w.className || 'mapbtn', '?');
+  const w = document.getElementById('layPop'); if (!w?.parentElement?.classList.contains('mapctl')) return;
+  const b = el('button', 'mapbtn glassbar', '?');
   b.id = 'tourBtn'; b.type = 'button';
   b.setAttribute('aria-label', tourText('Tanishtiruvni qayta ochish')); b.title = tourText('Tanishtiruvni qayta ochish');
   b.onclick = () => startTour(0);

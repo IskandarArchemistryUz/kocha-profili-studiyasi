@@ -12,6 +12,8 @@ for (const lang of ['uz', 'ru', 'kk'] as const) for (const w of [1024, 1280, 136
   expect(over).toEqual([]);
   // CI shriftlari biroz kengroq — kamida 16 px zaxira (oraliq)
   expect(await page.evaluate(() => Math.round((document.querySelector('.top .spacer') as HTMLElement).getBoundingClientRect().width))).toBeGreaterThanOrEqual(16);
-  await expect(page.locator('#liteSeg')).toBeVisible();
+  // 07.12 (qobiq 1b): «Sodda / Toʻliq» yuqori paneldan «Uslub» menyusiga oʻtdi
+  await expect(page.locator('.top #liteSeg')).toHaveCount(0);
+  await page.click('#stylePop'); await expect(page.locator('.pop #liteSeg')).toBeVisible(); await page.click('#stylePop');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/yuqori_${lang}_${w}.png`, clip: { x: 0, y: 0, width: w, height: 70 } });
 });
