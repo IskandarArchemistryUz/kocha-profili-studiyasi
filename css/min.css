@@ -316,14 +316,12 @@ body.min{margin:0;background:#fff}
 .st.th.dotfx > section,.st.th.dotfx > header,.st.th.dotfx > footer,.st.th.dotfx > nav,.st.th.dotfx > p{position:relative;z-index:1}
 .st.th.dotfx > nav.dots{position:absolute;z-index:4}
 @media (max-width:1100px){.st.th.dotfx > nav.dots{position:relative;left:auto;top:auto}}
-/* 07.12: ochilgan xizmatlar menyusi — fonli panel: nomlar va lavha hero matni ustiga aralashib chiqmaydi; lavha bitta joyda, ro‘yxatning o‘ngida */
+/* 07.12: ochilgan xizmatlar menyusi — fonsiz (egasi: oq panel xunuk); hero matni vaqtincha yashirinadi, shunda nomlar va lavha ustma-ust aralashmaydi; lavha bitta joyda, ro‘yxatning o‘ngida */
 @media (min-width:1101px) and (hover:hover){
   .st.th.dotfx > nav.dots .d{position:static}
   .st.th.dotfx > nav.dots .pv{left:176px;top:40px}
-  .st.th.dotfx > nav.dots::before{content:'';position:absolute;left:-22px;top:-14px;bottom:-14px;width:452px;background:var(--bg);border:1px solid var(--hairline,rgba(20,20,20,.09));border-radius:14px;box-shadow:0 18px 40px -24px rgba(0,0,0,.28);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s;z-index:-1}
-  .st.th.dotfx > nav.dots:hover::before{opacity:1;visibility:visible}
-  .st.th.dotfx:has(> nav.dots:hover) .hero5 .hz{opacity:.12}
-  .st.th.dotfx .hero5 .hz{transition:opacity .18s ease}
+  .st.th.dotfx .hero5 .hz{transition:opacity .2s ease}
+  .st.th.dotfx:has(> nav.dots:hover) .hero5 .hz{opacity:0}
 }
 /* tarjima tugaguncha (inglizcha/ruscha) — oʻzbekcha matn koʻrinib qolmasin */
 html.i18n .st{visibility:hidden}

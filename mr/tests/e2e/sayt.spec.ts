@@ -174,7 +174,7 @@ test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 12 qadam, lavhalar,
   expect(errs).toEqual([]);
 });
 
-test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash ostida oʻrtada, xizmatlar menyusi panelda', async ({ page }) => {
+test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash ostida oʻrtada, menyu ochilsa hero yashirinadi', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
   await page.setViewportSize({ width: 2560, height: 1260 });
@@ -196,10 +196,11 @@ test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash
     const L = (innerWidth - 1440) / 2; return { inCol: dark(L + 720, 700), outside: dark(L + 1440 + 40, 200) };
   });
   expect(ink.inCol).toBeGreaterThan(300); expect(ink.outside).toBe(0);
-  // menyu ochilganda — fonli panel, hero matni xiralashadi
+  // menyu ochilganda — fonsiz; hero matni deyarli yashirinadi (nomlar va lavha ustma-ust aralashmaydi)
   await page.hover('nav.dots a.d >> nth=2'); await page.waitForTimeout(400);
-  const m = await page.evaluate(() => ({ bg: getComputedStyle(document.querySelector('nav.dots')!, '::before').opacity, hz: getComputedStyle(document.querySelector('.hero5 .hz')!).opacity }));
-  expect(+m.bg).toBe(1); expect(+m.hz).toBeLessThan(0.3);
+  expect(+(await page.locator('.hero5 .hz').evaluate(e => getComputedStyle(e).opacity))).toBeLessThan(0.1);
+  await page.mouse.move(1800, 900); await page.waitForTimeout(400);
+  expect(+(await page.locator('.hero5 .hz').evaluate(e => getComputedStyle(e).opacity))).toBe(1);
   expect(errs).toEqual([]);
 });
 
