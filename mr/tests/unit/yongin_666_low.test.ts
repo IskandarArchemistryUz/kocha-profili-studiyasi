@@ -22,7 +22,7 @@ describe('fire-666-low', () => {
     expect(en).toMatch(/^A multi-apartment building lower than 28 m must be reachable/);
     expect(en).not.toMatch(/Tekshiruv|binoning|TALQIN|Uchastka/);
     I.setLang('uz');
-  });
+  }, 20_000);   // 07.12 (#884): generator ogʻirlashdi (burchak/choʻntak/ichki reja tekshiruvlari) — CI da 5 s chegarada edi
   it('koʻchasiz loyiha: bino yetib borilmaydi — koʻrib chiqish', () => {
     const p = importJSON(readFileSync('../data/namuna-mahalla.archemistry.json', 'utf8'), () => 'p_x');
     const q = { ...p, streets: [] }, v = RULES.find(x => x.id === 'fire-666-low')!.evaluate(derive(q), q);

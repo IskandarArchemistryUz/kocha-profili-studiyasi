@@ -574,7 +574,11 @@ function build(L: Local): { walls: [XY, XY][]; doors: InDoor[] } {
  * Har buyum xona devoriga taqaladi, eshik tabaqasi aylanasiga va boshqa buyumga tegmaydi, oʻtish uchun joy qoladi. Mahalliy koordinatalarda.
  */
 const FRONT: Partial<Record<FurnKind, number>> = { wc: 0.45, sink: 0.45, washer: 0.5, counter: 0.6, bed: 0.5, bed1: 0.5, sofa: 0.5 };
+/** 07.12: tekshiruv uchun ichki reja (sof maydon, xonalar soni) — mebelsiz (mebel joylash va yoʻl tekshiruvi eng qimmat qism) */
+let NO_FURN = false;
+export function noFurniture<T>(f: () => T): T { const o = NO_FURN; NO_FURN = true; try { return f(); } finally { NO_FURN = o; } }
 function furnish(L: Local, doors: InDoor[], walls: [XY, XY][] = [], aring?: XY[]): Furn[] {
+  if (NO_FURN) return [];
   const out: Furn[] = [], boxes: [number, number, number, number][] = [], fboxes: [number, number, number, number][] = [];
   // eshik tabaqasi egallaydigan kvadrat (ochilish tomonida) va kirish eshigi oldidagi 1 × 1 m maydoncha
   // 01.11 (mebel tekshiruvi): eshikning ikkala tomonida ham oʻtish maydonchasi — ochilish tomonida max(eni, 0,9 m), qarshi tomonda 0,9 m
@@ -776,10 +780,15 @@ export function furnBlocked(L: { rooms: { r: [number, number, number, number]; p
   if (s < 0) return 99;
   const seen = new Uint8Array(N), st = [s]; seen[s] = 1;
   while (st.length) { const c = st.pop()!, i = c % nx, j = (c / nx) | 0; for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const e = b * nx + a; if (!seen[e] && dist[e] >= R) { seen[e] = 1; st.push(e); } } }
-  const pts: XY[] = []; for (let c = 0; c < N; c++) if (seen[c]) pts.push(P(c));
+  // 07.12 (tezlik): yetib boriladigan kataklar boʻyicha tekshiruv — faqat xona / mebel atrofidagi kataklarda (natija avvalgi bilan bir xil)
+  const anyIn = (x0b: number, y0b: number, x1b: number, y1b: number, pred: (px: number, py: number) => boolean) => {
+    for (let j = Math.max(0, Math.floor((y0b - y0) / C) - 1); j <= Math.min(ny - 1, Math.ceil((y1b - y0) / C) + 1); j++)
+      for (let i = Math.max(0, Math.floor((x0b - x0) / C) - 1); i <= Math.min(nx - 1, Math.ceil((x1b - x0) / C) + 1); i++) { const c = j * nx + i; if (seen[c] && pred(x0 + i * C, y0 + j * C)) return true; }
+    return false;
+  };
   let bad = 0;
-  for (const r of L.rooms) if ((r.r[2] - r.r[0]) * (r.r[3] - r.r[1]) > 1.2 && !pts.some(p => p[0] > r.r[0] && p[0] < r.r[2] && p[1] > r.r[1] && p[1] < r.r[3])) bad++;
-  F.forEach((f, i) => { if (!KEY_FURN.includes(f.k)) return; const b = bb[i]; if (!pts.some(p => Math.hypot(Math.max(b[0] - p[0], 0, p[0] - b[2]), Math.max(b[1] - p[1], 0, p[1] - b[3])) < R + 0.25)) bad++; });
+  for (const r of L.rooms) if ((r.r[2] - r.r[0]) * (r.r[3] - r.r[1]) > 1.2 && !anyIn(r.r[0], r.r[1], r.r[2], r.r[3], (px, py) => px > r.r[0] && px < r.r[2] && py > r.r[1] && py < r.r[3])) bad++;
+  F.forEach((f, i) => { if (!KEY_FURN.includes(f.k)) return; const b = bb[i], e = R + 0.25; if (!anyIn(b[0] - e, b[1] - e, b[2] + e, b[3] + e, (px, py) => Math.hypot(Math.max(b[0] - px, 0, px - b[2]), Math.max(b[1] - py, 0, py - b[3])) < e)) bad++; });
   return bad;
 }
 

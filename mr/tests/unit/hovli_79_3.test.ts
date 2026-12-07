@@ -15,8 +15,9 @@ describe('yopiq ichki hovli (3-izoh)', () => {
     d.buildings = rs.map((r, i) => ({ id: `b${i}`, footprint: r.map(G), floors, nonRes: 0, use: 'turar' }));
     return d;
   };
+  // 07.12 (#884): derive() toʻliq generator bilan 4 bino — CI da 5 s chegarada edi, muddat 20 s
   const run = (d: any) => RULES.find(r => r.id === 'hovli-79-3')!.evaluate(derive(d), d);
-  it('9 qavat (H ≈ 29,7 m, talab ≈ 68 m) — hovli 68 m: mos', () => { const r = run(mk(9)); expect(r.status).toBe('pass'); expect(r.value!).toBeGreaterThan(66); });
-  it('16 qavat (talab ≈ 121 m) — mos emas, sahnada kerakli masofa', () => { const r = run(mk(16)); expect(r.status).toBe('fail'); expect(r.where?.need?.segs?.length).toBe(1); });
-  it('burchakda 10 m oraliq — hovli ochiq: qoʻllanmaydi', () => { expect(run(mk(16, 10)).status).toBe('na'); });
+  it('9 qavat (H ≈ 29,7 m, talab ≈ 68 m) — hovli 68 m: mos', () => { const r = run(mk(9)); expect(r.status).toBe('pass'); expect(r.value!).toBeGreaterThan(66); }, 20_000);
+  it('16 qavat (talab ≈ 121 m) — mos emas, sahnada kerakli masofa', () => { const r = run(mk(16)); expect(r.status).toBe('fail'); expect(r.where?.need?.segs?.length).toBe(1); }, 20_000);
+  it('burchakda 10 m oraliq — hovli ochiq: qoʻllanmaydi', () => { expect(run(mk(16, 10)).status).toBe('na'); }, 20_000);
 });

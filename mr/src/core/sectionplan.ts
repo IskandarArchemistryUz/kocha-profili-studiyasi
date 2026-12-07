@@ -19,7 +19,7 @@
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import { splitAtReflex } from './roof';
-import { aptInteriorK } from './aptplan';
+import { aptInteriorK, noFurniture } from './aptplan';
 import { snapMarks, stepSet, fillSpan, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
 
@@ -1813,7 +1813,9 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     if (a.rooms < kWant && a.rooms < 6 && a.area <= INTERIOR_CAP && a.area * NET_OF_GROSS >= MIN_AREA[a.rooms + 1] - 4) {
       const k1 = a.rooms + 1, key = `${k1}|${a.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}|${a.door[0].toFixed(2)},${a.door[1].toFixed(2)}|${a.mods.join(',')}`;
       let net = NET_MEMO.get(key);
-      if (net === undefined) { const I = aptInteriorK({ ...a, rooms: k1, walls: [] }, mods); net = I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
+      if (net === undefined) { const okI = (I: ReturnType<typeof aptInteriorK>) => I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0;
+        // tezlik: avval mebelsiz (arzon) — yetmasa, mebelli tekshirilmaydi; yetsa — mebelli (yakuniy reja bilan bir xil) bilan tasdiqlanadi
+        net = okI(noFurniture(() => aptInteriorK({ ...a, rooms: k1, walls: [] }, mods))) >= MIN_AREA[k1] - 0.05 ? okI(aptInteriorK({ ...a, rooms: k1, walls: [] }, mods)) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
       if (net >= MIN_AREA[k1] - 0.05) { a.rooms = k1; a.net = Math.round(net * 10) / 10; }
     }
     // 07.12 kech (egasi: «1»): 3+ xonali kvartirada derazali modullar tor (< 3,0 m — umumiy xona eni) va andoza reja sigʻmasa
