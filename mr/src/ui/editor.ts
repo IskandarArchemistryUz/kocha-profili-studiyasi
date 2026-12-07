@@ -5726,7 +5726,9 @@ export class Editor {
     });
   }
   /** 07.12 (qobiq 1b, I3): panel va qadamlar ustunini yigʻish / ochish (Tab, sarlavhadagi tugma, qadam chipi) */
-  private togglePanel(open: boolean): void { this.panelOpen = open; this.closePop(); this.renderRail(); this.renderPanel(); }
+  private togglePanel(open: boolean): void { this.panelOpen = open; this.railShut = !open; this.closePop(); this.renderRail(); this.renderPanel(); }
+  /** Tab / sarlavhadagi tugma bilan yigʻilgan — qadamlar ustuni ham yashirin (faol qadamni railda qayta bosish — faqat panel, avvalgidek) */
+  private railShut = false;
   /** Panel yigʻilganda pastki chapda: «5 · Hajmlar · Tab — panelni ochish»; bosilsa panel ochiladi */
   private syncStepChip(shut: boolean): void {
     let c = this.el.stage?.querySelector<HTMLElement>('#stepChip') ?? null;
@@ -5739,7 +5741,9 @@ export class Editor {
     this.panelDirty = false;
     this.showAptBoxes(); this.syncBTools(); this.syncHandles();
     if (this.sframe) { this.el.panel.classList.remove('shut'); this.root?.classList.remove('pshut'); this.renderFramePanel(); return; }
-    const shut = !this.panelOpen && !this.inspOn(); this.el.panel.classList.toggle('shut', shut); this.root?.classList.toggle('pshut', shut); this.syncStepChip(shut);
+    const shut = !this.panelOpen && !this.inspOn(); this.el.panel.classList.toggle('shut', shut); this.root?.classList.toggle('pshut', shut);
+    if (!shut) this.railShut = false;
+    this.root?.classList.toggle('rshut', shut && this.railShut); this.syncStepChip(shut && this.railShut);
     if (this.houseBig && (this.inspOn() || this.step.id !== 'kvartira')) { this.houseBig = false; this.houseBigOverlay(); }
     if (this.inspOn()) { this.renderInspector(); return; }
     const s = this.step, i = STEPS.indexOf(s), p = this.el.panel;
@@ -6803,7 +6807,7 @@ export class Editor {
     this.closePop();
     if (on) { this.scene.select(null); this.renderSahnaBar(); }
     else { this.sahnaBar?.remove(); this.sahnaBar = null; this.sahnaInfo?.remove(); this.sahnaInfo = null; this.scene.select(this.sel ?? null); }
-    this.applySun(); this.syncStepChip(this.root.classList.contains('pshut'));
+    this.applySun(); this.syncStepChip(this.root.classList.contains('rshut'));
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   }
   private static readonly SAHNA_DATES: [string, string][] = [['03-22', '22 mar'], ['04-22', '22 apr'], ['06-22', '22 iyn'], ['09-22', '22 sen'], ['12-22', '22 dek']];

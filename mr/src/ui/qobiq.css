@@ -13,7 +13,8 @@
     --q-scene-l:calc(var(--pl) + var(--panel-w));   /* sahnaning chap cheti */
   }
   [data-theme="dark"] .app{ --paper:#1a1a19; --q-line:rgba(255,255,255,.1) }
-  .app.pshut{ --q-scene-l:0px }   /* 07.12 (1b, I3): yig‘ilganda qadamlar ustuni ham yashirinadi — sahna to‘liq kenglikda */
+  .app.pshut{ --q-scene-l:var(--pl) }
+  .app.rshut{ --q-scene-l:0px }   /* 07.12 (1b, I3): Tab / sarlavha tugmasi — qadamlar ustuni ham yashirinadi, sahna to‘liq kenglikda */
 
   /* ——— header: ekran tepasiga yopishgan, qog‘oz, pastda bitta chiziq ——— */
   .app .top.glassbar{top:0;left:0;right:0;padding:0 20px;border-radius:0;background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--q-line)}   /* ichki eni — avvalgidek (12 + 8 px): tablar va 1024 px dagi sig‘ish mantiqi o‘zgarmaydi */
@@ -109,13 +110,13 @@
   .app .top .teamb{gap:6px}
   .app .top .camb{margin-left:2px}
   /* I3: panel yig‘ilgan — qadamlar ustuni yashirin, pastki chapda qadam chipi; panel sarlavhasida yig‘ish tugmasi */
-  .app.pshut .rail{display:none}
+  .app.rshut .rail{display:none}
   .app .stepchip{position:absolute;left:16px;bottom:calc(var(--q-stat) + 12px);z-index:13;display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 12px;border-radius:8px;background:var(--paper);border:1px solid var(--q-line);font:inherit;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap}
   .app .stepchip b{font-weight:600}
   .app .stepchip .mono{font-family:var(--mono);font-size:11px;color:var(--muted)}
   .app .stepchip:hover,.app .stepchip:focus-visible{border-color:var(--ink)}
   .app .panel.sp>header .sp-step{display:flex;align-items:center;gap:10px}
-  .app .panel.sp>header .phide{margin-left:auto;width:26px;height:26px;color:var(--muted)}
+  .app .panel.sp>header .phide{margin:-6px -6px -6px auto;width:24px;height:24px;color:var(--muted)}   /* manfiy chet — sarlavha qatori balandligi o‘zgarmaydi */
   .app .panel.sp>header .phide:hover{color:var(--ink);background:var(--fill)}
   /* I4 «Taqdimot» (sahna rejimi): yuqori panel va asboblar yashirin; chap yuqorida loyiha nomi va 4 raqam; pastda markazda bitta guruh — shishasiz, qog‘oz 94 % */
   .app.sahna{--chrome-y:0px}
