@@ -129,9 +129,9 @@ import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
 import { JOBS_NOTE } from '../core/jobs';
 import { landscape } from '../core/landscape';
-import { MATS, PV, roofParts, pvEstimate, type Mat, type Roof } from '../core/roof';
+import { MATS, PV, roofParts, pvEstimate, hexStr, type Mat, type Roof } from '../core/roof';
 import { winDef, type Win, type Bal } from '../core/facade';
-import { facadePreview, roofShape, roofCover, roofOf, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, COVER_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord } from './facadeui';
+import { facadePreview, roofShape, roofCover, roofOf, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, COVER_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
@@ -2367,10 +2367,10 @@ export class Editor {
       const m = new Map<T, number>(); list.forEach(b => { const v = f(b); m.set(v, (m.get(v) ?? 0) + 1); });
       const top = [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; return { v: m.size === 1 ? top : null, top };
     };
-    const mat = pick(b => b.mat ?? 'suvoq'), win = pick(b => (b.win ?? 'klassik') as Win | 'yoq')   /* 05.12 (sinov 31): sukut — sahnadagi kabi klassik derazalar (panel «koʻrsatilmaydi» derdi) */, bal = pick(b => b.bal ?? 'yoq'), shape = pick(b => roofShape(b.roof)), cover = pick(b => roofCover(b.roof)), par = pick(b => b.parapet ?? 0), shd = pick(b => b.shade ?? 'yoq'), wpat = pick(b => b.winPat ?? 'qator'), bpat = pick(b => b.balPat ?? 'har2');
+    const mat = pick(b => b.mat ?? 'suvoq'), colP = pick(b => b.col ?? ''), win = pick(b => (b.win ?? 'klassik') as Win | 'yoq')   /* 05.12 (sinov 31): sukut — sahnadagi kabi klassik derazalar (panel «koʻrsatilmaydi» derdi) */, bal = pick(b => b.bal ?? 'yoq'), shape = pick(b => roofShape(b.roof)), cover = pick(b => roofCover(b.roof)), par = pick(b => b.parapet ?? 0), shd = pick(b => b.shade ?? 'yoq'), wpat = pick(b => b.winPat ?? 'qator'), bpat = pick(b => b.balPat ?? 'har2');
     const any = list.length > 0;
     // jonli fasad koʻrinishi
-    body.append(h('div', { class: 'fpv', id: 'facPreview', role: 'img', 'aria-label': tr('Fasad koʻrinishi'), html: facadePreview({ mat: (mat.top ?? 'suvoq') as Mat, win: (win.top ?? 'yoq') as Win | 'yoq', bal: (bal.top ?? 'yoq') as Bal, shape: shape.top ?? 'tekis', cover: cover.top ?? 'oddiy', parapet: par.top ?? 0, shade: (shd.top ?? 'yoq') as Shade | 'yoq' }) }));
+    body.append(h('div', { class: 'fpv', id: 'facPreview', role: 'img', 'aria-label': tr('Fasad koʻrinishi'), html: facadePreview({ mat: (mat.top ?? 'suvoq') as Mat, col: colP.top || undefined, win: (win.top ?? 'yoq') as Win | 'yoq', bal: (bal.top ?? 'yoq') as Bal, shape: shape.top ?? 'tekis', cover: cover.top ?? 'oddiy', parapet: par.top ?? 0, shade: (shd.top ?? 'yoq') as Shade | 'yoq' }) }));
     // qaysi binolarga
     const useSel = dropdown({ id: 'lookUse', 'aria-label': tr('Funksiya'), onchange: v => { this.lookUse = v; this.renderPanel(); } }, uses.map(u => ({ value: u, label: useDef(u).name, selected: u === this.lookUse })));
     body.append(h('div', { class: 'group flat', style: 'padding:8px;display:flex;flex-direction:column;gap:8px' },
@@ -2386,9 +2386,22 @@ export class Editor {
     const mk = (o: Opt) => h('button', { class: 'tile', [`data-${o.key}`]: o.val, 'aria-pressed': o.on, disabled: !!o.dis || !any, title: o.hint ? `${o.n} — ${o.hint}` : o.n, onclick: o.set, html: (o.html ?? pg(o.g, o.gk)) + `<span>${o.n}</span>` });
     const nm = <T,>(arr: { id?: T; v?: T; n: string }[], v: T | null) => v == null ? tr('aralash') : tr(arr.find(x => (x.id ?? x.v) === v)?.n ?? '—');
     const flatOnly = shape.v != null ? shape.v !== 'tekis' : list.some(b => roofShape(b.roof) !== 'tekis');
-    const rows: { id: string; k: string; v: string; ic: string; opts: Opt[]; note?: string; cols: number }[] = [
+    const rows: { id: string; k: string; v: string; ic: string; opts: Opt[]; note?: string; cols: number; custom?: HTMLElement }[] = [
       { id: 'mat', k: 'Material', v: mat.v ? MATS.find(m => m.id === mat.v)!.name : tr('aralash'), ic: pg('mat', mat.top ?? 'suvoq', 28), cols: 4,
         opts: MATS.map(m => ({ key: 'mat', val: m.id, n: shyWord(tr(m.name)), hint: tr(m.hint), on: mat.v === m.id, g: 'mat', gk: m.id, set: () => apply({ mat: m.id }) })) },
+      (() => {   // 07.12 (egasi): rang — materialdan alohida; boʻyaladigan materialda istalgan, tabiiyda — oʻz tonlari
+        const M = MATS.find(m => m.id === (mat.top ?? 'suvoq')) ?? MATS[0], base = hexStr(M.color);
+        const sw = (c: string, on: boolean, lab: string, set: () => void) => h('button', { class: 'swb', type: 'button', 'data-col': c, 'aria-pressed': on, title: lab, 'aria-label': lab, disabled: !any, onclick: set,
+          style: `width:30px;height:30px;flex:none;border-radius:50%;cursor:pointer;background:${c};background-clip:content-box;${on ? 'padding:2px;border:2px solid var(--ink, #141414)' : 'padding:0;border:1px solid rgba(0,0,0,.18)'}` });
+        const pick2 = h('input', { type: 'color', id: 'colPick', value: colP.top || base, 'aria-label': tr('Boshqa rang'), disabled: !any, style: 'width:28px;height:28px;flex:none;padding:0;border:0;background:none;cursor:pointer' }) as HTMLInputElement;
+        pick2.onchange = () => apply({ col: pick2.value });
+        const custom = h('div', { id: 'colStrip', style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center' },
+          sw(base, colP.v === '', tr('Material rangi'), () => apply({ col: null })),
+          ...M.pal.filter(c => c !== M.color).map(c => { const x = hexStr(c); return sw(x, colP.v === x, x.toUpperCase(), () => apply({ col: x })); }),
+          ...(M.paint === 'erkin' ? [h('label', { class: 't-small', style: 'display:flex;align-items:center;gap:6px;cursor:pointer' }, pick2, tr('Boshqa rang'))] : []));
+        return { id: 'col', k: 'Rang', v: colP.v == null ? tr('aralash') : colP.v ? colP.v.toUpperCase() : tr('material rangi'), ic: colIcon(colP.top || base), cols: 6, opts: [], custom,
+          note: M.paint === 'erkin' ? 'Boʻyaladigan material — istalgan rang.' : 'Tabiiy material — rang oʻz tonlari ichida.' };
+      })(),
       { id: 'win', k: 'Derazalar', v: nm(WIN_OPTS, win.v), ic: pg('win', win.top ?? 'yoq', 28), cols: 4,
         opts: WIN_OPTS.map(w => ({ key: 'win', val: w.id, n: tr(w.n), on: win.v === w.id, g: 'win', gk: w.id, set: () => apply({ win: w.id }) })) },
       { id: 'wpat', k: 'Derazalar joylashuvi', v: nm(WINPAT_OPTS, wpat.v), ic: pg('wpat', wpat.top ?? 'qator', 28), cols: 3,
@@ -2423,7 +2436,7 @@ export class Editor {
       const head = h('button', { class: 'li frow', 'data-row': r.id, 'aria-expanded': open, onclick: () => { this.facOpen = open ? null : r.id; this.renderPanel(); } },
         h('span', { class: 'fic', html: r.ic }), h('span', { class: 'k' }, tr(r.k)), h('span', { class: 'v' }, r.v), svgIcon(open ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>'));
       head.lastElementChild?.setAttribute('class', 'chev');
-      return [head, open ? h('div', { class: 'frowin', id: `strip-${r.id}` }, h('div', { class: r.cols === 4 ? 'tiles c4' : 'tiles' }, ...r.opts.map(mk)), r.note ? h('span', { class: 't-small' }, tr(r.note)) : '') : ''];
+      return [head, open ? h('div', { class: 'frowin', id: `strip-${r.id}` }, r.custom ?? h('div', { class: r.cols === 4 ? 'tiles c4' : 'tiles' }, ...r.opts.map(mk)), r.note ? h('span', { class: 't-small' }, tr(r.note)) : '') : ''];
     })));
     // tekshiruv — oxirida bitta guruhda, har birida band
     const ws = win.top && win.top !== 'yoq' ? winDef(win.top as Win) : null;
@@ -5577,7 +5590,7 @@ export class Editor {
 
   /* ---------- asboblar: tanlash, qoʻl, chizgʻich, kesim, pipetka ---------- */
   private mode: ToolMode = 'select';
-  private copied: { use: Use; floors: number; nonRes: number; mat?: Mat; roof?: Roof; parapet?: number; shade?: Shade; from: string } | null = null;
+  private copied: { use: Use; floors: number; nonRes: number; mat?: Mat; col?: string; roof?: Roof; parapet?: number; shade?: Shade; from: string } | null = null;
   private setMode(k: ToolMode): void {
     if (this.mode === 'measure' || this.mode === 'section') this.setTool(null);
     this.mode = this.mode === k && k !== 'select' ? 'select' : k;
@@ -5608,7 +5621,7 @@ export class Editor {
   /** pipetka: namuna → boshqa binolarga */
   private pipette(id: string): void {
     const doc = this.store.doc, b = doc.buildings.find(x => x.id === id); if (!b) return;
-    if (!this.copied) { this.copied = { use: b.use, floors: b.floors, nonRes: b.nonRes, mat: b.mat, roof: b.roof, parapet: b.parapet, shade: b.shade, from: `${useDef(b.use).name}, ${b.floors} qavat` }; this.renderToolPanel(); return; }
+    if (!this.copied) { this.copied = { use: b.use, floors: b.floors, nonRes: b.nonRes, mat: b.mat, col: b.col, roof: b.roof, parapet: b.parapet, shade: b.shade, from: `${useDef(b.use).name}, ${b.floors} qavat` }; this.renderToolPanel(); return; }
     const { from: _f, ...patch } = this.copied; void _f;
     this.run(() => this.store.dispatch({ type: 'updateBuilding', id, patch }));
   }

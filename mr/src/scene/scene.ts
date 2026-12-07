@@ -26,7 +26,7 @@ import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive } from '../core/limits';
 import { profileById } from '../core/profiles';
 import { entryRing } from '../core/parkentry';
-import { MATS, roofParts, ROOF_RISE_MAX, type RoofPart } from '../core/roof';
+import { MATS, roofParts, ROOF_RISE_MAX, wallColor, type RoofPart } from '../core/roof';
 import { roofGroups } from '../core/roofsk';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
@@ -812,7 +812,7 @@ export class Scene3D {
         this.world.add(m);
       });
     };
-    const resC = MAT_C(b.mat) ?? topC;
+    const resC = b.col ? wallColor(b) : MAT_C(b.mat) ?? topC;
     add(G.res, resC, b.mat ?? 'suvoq', false);
     add(G.shop, baseC, 'suvoq', true);
   }
@@ -1027,7 +1027,7 @@ export class Scene3D {
     const det = !fn && this.facadeEligible(b) && this.detIds.has(b.id);
     const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, top = false, outline = false) => {
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(toV2)), { depth: z1 - z0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, base + z0, 0);
-      if (b.mat && tinted && kind !== 'shop') color = matHex(L, b.mat) ?? MATS.find(m => m.id === b.mat)!.color;
+      if ((b.mat || b.col) && tinted && kind !== 'shop') color = b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b);   // 07.12: oʻz rangi (col) ustun
       const wall = new THREE.MeshLambertMaterial({ color: dim ? 0xf4f3f0 : color });   // tanlangan — oʻz rangida, koʻk kontur bilan (fasad koʻrinsin)
       if (kind && spec && (!plain || L?.win) && !fn) { wall.map = facadeTex(kind, spec, fh, MOD_W, aniso, L?.win); wall.userData.winMap = wall.map; if (this.liteOn) wall.map = null; }
       if (det && (kind === 'res' || kind === 'shop')) wall.visible = false;   // devorni geometrik fasad almashtiradi
@@ -1043,7 +1043,7 @@ export class Scene3D {
     if (b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus')) {
       // past uylar — qiya tom bilan (kontekstdagi kabi); 31.10: material, tom turi, derazalar, eshik, ayvon, balkon (fasad qadami)
       const flatRoof = b.roof === 'tekis' || b.roof === 'yashil' || b.roof === 'quyosh';
-      const objs = buildingMeshes([{ id: 0, rings: [r], h: LV.h, kind: flatRoof ? 'tekis' : 'house' }], this.H, new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? pc : plain ? 0xffffff : b.mat && st !== 'funksiya' ? MATS.find(m => m.id === b.mat)!.color : st === 'funksiya' ? this.zc(b.use) ?? C.bld : (USE_COL[b.use] ?? C.bld) }), new THREE.MeshLambertMaterial({ color: plain ? 0xf1efea : b.roof === 'yashil' ? 0x93b873 : b.roof === 'quyosh' ? 0x4c5866 : 0xc98f7a, side: THREE.DoubleSide }), new THREE.LineBasicMaterial({ color: C.edge, transparent: true, opacity: 0.45 }));
+      const objs = buildingMeshes([{ id: 0, rings: [r], h: LV.h, kind: flatRoof ? 'tekis' : 'house' }], this.H, new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? pc : plain ? 0xffffff : (b.mat || b.col) && st !== 'funksiya' ? wallColor(b) : st === 'funksiya' ? this.zc(b.use) ?? C.bld : (USE_COL[b.use] ?? C.bld) }), new THREE.MeshLambertMaterial({ color: plain ? 0xf1efea : b.roof === 'yashil' ? 0x93b873 : b.roof === 'quyosh' ? 0x4c5866 : 0xc98f7a, side: THREE.DoubleSide }), new THREE.LineBasicMaterial({ color: C.edge, transparent: true, opacity: 0.45 }));
       objs.forEach(o => { o.userData.bid = b.id; o.castShadow = o.receiveShadow = true; this.world.add(o); });
       if (!dim && st !== 'funksiya' && pc == null) { const hd = houseDetail(b, r, Math.min(...r.map(p => this.H(p[0], p[1]))), fh, doc.buildings.filter(o => o !== b && o.gen && (o.gen.kind === 'uy' || o.gen.kind === 'taunhaus')).map(o => o.footprint.map(fr.toLocal)), plain); if (hd) { hd.userData.bid = b.id; this.world.add(hd); } }
       return;
@@ -1088,7 +1088,7 @@ export class Scene3D {
         this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), new THREE.LineBasicMaterial({ color: st === 'minimal' ? 0x1d1d1b : C.edge, transparent: true, opacity: dim ? 0.18 : 0.45 })));
         if (w.length) {
           const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(w, 3)); gw.computeVertexNormals();
-          const wc = dim ? 0xf4f3f0 : (b.mat && !plain && st !== 'funksiya') ? MATS.find(x => x.id === b.mat)!.color : topC;
+          const wc = dim ? 0xf4f3f0 : ((b.mat || b.col) && !plain && st !== 'funksiya') ? wallColor(b) : topC;
           const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: wc, side: THREE.DoubleSide })); mw.castShadow = true; mw.userData.bid = b.id; this.world.add(mw);
         }
       }
