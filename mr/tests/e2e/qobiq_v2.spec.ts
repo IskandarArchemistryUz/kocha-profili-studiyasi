@@ -46,3 +46,47 @@ test('qobiq v2: panel yig‘ilsa — holat chizig‘i va asboblar sahna bo‘yla
   expect(r.kpiL).toBe(0);
   expect(Math.abs(r.tbMid)).toBeLessThanOrEqual(2);
 });
+
+/** 07.12 (qobiq 1b, egasi tasdiqlagan I1, I3, I4): yuqori panel qisqardi — hech bir id yoʻqolmadi, menyularga koʻchdi;
+ *  Tab / sarlavhadagi tugma — panel va qadamlar ustuni yigʻiladi, pastki chapda qadam chipi; «Taqdimot» — yuqori panel ham yashirin */
+test('qobiq 1b: yuqori panel 15 → 8, menyularda — Loyihalar, Sodda/Toʻliq, Dunyo', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await expect(page.locator('.rail .rb')).toHaveCount(12);
+  for (const s of ['#back', '#liteSeg', '#worldBtn']) await expect(page.locator(`.top ${s}, .mapctl ${s}`)).toHaveCount(0);
+  for (const s of ['#svcPop', '[data-view=plan]', '#camPop', '#presPop', '#teamPop', '#prefPop']) await expect(page.locator(`.top ${s}`)).toBeVisible();
+  await expect(page.locator('#teamPop')).toContainText('Ulashish');
+  await page.click('#prefPop'); await expect(page.locator('.pop #back')).toBeVisible(); await expect(page.locator('.pop #themeBtn')).toBeVisible(); await page.click('#prefPop');
+  await page.click('#stylePop'); await expect(page.locator('.pop #liteSeg [data-lite=toliq]')).toBeVisible(); await expect(page.locator('.pop #worldBtn')).toBeVisible();
+  await page.click('#stylePop');
+  // koʻrinish tugmalari ikki oraliq orasida — yuqori panel oʻrtasiga yaqin
+  const mid = await page.evaluate(() => { const r = document.querySelector('.top .seg')!.getBoundingClientRect(); return Math.round((r.left + r.right) / 2 - innerWidth / 2); });
+  expect(Math.abs(mid)).toBeLessThan(220);
+});
+
+test('qobiq 1b: Tab — panel va qadamlar yigʻiladi, qadam chipi; «Taqdimot» rejimi', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await expect(page.locator('.rail .rb')).toHaveCount(12); await page.waitForTimeout(600);
+  await page.click('#panelHide');
+  await expect(page.locator('.panel.sp')).toBeHidden(); await expect(page.locator('.rail')).toBeHidden();
+  await expect(page.locator('#stepChip')).toContainText('1 ·'); await expect(page.locator('#stepChip')).toContainText('Tab');
+  const kl = await page.evaluate(() => Math.round(document.querySelector('.kpibar')!.getBoundingClientRect().left));
+  expect(kl).toBe(0);
+  await page.click('#stepChip');
+  await expect(page.locator('.panel.sp')).toBeVisible(); await expect(page.locator('.rail')).toBeVisible(); await expect(page.locator('#stepChip')).toHaveCount(0);
+  // Tab (fokus panelda emas) — yigʻadi va ochadi
+  await page.mouse.click(900, 400); await page.keyboard.press('Tab');
+  await expect(page.locator('#stepChip')).toBeVisible();
+  await page.keyboard.press('Tab'); await expect(page.locator('.panel.sp')).toBeVisible();
+  // Taqdimot: yuqori panel, asboblar, holat chizigʻi yashirin; nomi va raqamlar; quyosh surgichi; Esc — chiqish
+  await page.click('#presPop'); await page.click('#sahnaBtn');
+  for (const s of ['.top', '.tb', '.kpibar', '.rail']) await expect(page.locator(s)).toBeHidden();
+  await expect(page.locator('#sahnaInfo')).toContainText('UMN');
+  await expect(page.locator('.sahna-bar #sbSun')).toBeAttached(); await expect(page.locator('.sahna-bar #sahnaStyle')).toBeVisible();
+  const d0 = await page.locator('#sbDate').textContent(); await page.click('#sbDate'); await expect(page.locator('#sbDate')).not.toHaveText(d0 ?? '');
+  const bar = await page.evaluate(() => { const r = document.querySelector('.sahna-bar')!.getBoundingClientRect(); return Math.round((r.left + r.right) / 2 - innerWidth / 2); });
+  expect(Math.abs(bar)).toBeLessThanOrEqual(2);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.top')).toBeVisible(); await expect(page.locator('#sahnaInfo')).toHaveCount(0);
+});

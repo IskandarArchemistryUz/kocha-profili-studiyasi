@@ -57,8 +57,10 @@ test('atrof daraxtlari uzoqdan soddalashadi, «Toʻliq» va sahna rasmida — to
   });
   expect(shot.ok).toBe(true); expect(shot.seen).toEqual([240, true, true]); expect(shot.after).toEqual([60, false, false]);
   // «Toʻliq» rejim — uzoqdan ham toʻliq
+  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); // 07.12: «Uslub» menyusida
   await page.click('#liteSeg [data-lite=toliq]');
   expect((await at(400)).st).toEqual([240, true, true, true]);
+  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); // 07.12: «Uslub» menyusida
   await page.click('#liteSeg [data-lite=sodda]');
   expect((await at(400)).st).toEqual([60, false, false, true]);
 
@@ -98,6 +100,7 @@ test('loyiha daraxtlari juda uzoqdan kam uchburchakli, yaqindan va GLB da — to
   expect(glb.size).toBeGreaterThan(1000); expect(glb.seen).toEqual([240]);
   expect(new Set(await crowns())).toEqual(new Set([60]));
   // «Toʻliq» — uzoqdan ham toʻliq
+  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); // 07.12: «Uslub» menyusida
   await page.click('#liteSeg [data-lite=toliq]');
   expect(new Set(await crowns())).toEqual(new Set([240]));
 });

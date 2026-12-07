@@ -13,8 +13,9 @@ test('xizmat tablari: 5 ta, nomi va izohi bilan; menyu oʻz joyida; tor ekranda 
   // hech narsa paneldan chiqmaydi, oʻrtada zaxira qoladi
   const room = () => page.evaluate(() => { const t = document.querySelector('.top') as HTMLElement; return { sp: Math.round((t.querySelector('.spacer') as HTMLElement).getBoundingClientRect().width), over: t.scrollWidth - t.clientWidth }; });
   expect((await room()).sp).toBeGreaterThanOrEqual(48); expect((await room()).over).toBeLessThanOrEqual(1);
-  // tor ekran: tablar yashirinadi, menyu qoladi; kengayganda qaytadi
-  await page.setViewportSize({ width: 1024, height: 700 });
+  // tor ekran: tablar yashirinadi, menyu qoladi; kengayganda qaytadi.
+  // 07.12 (qobiq 1b): yuqori panel 15 → 8 — 1024 px da tablar endi sigʻadi; yashirinish chegarasi ~ 920 px
+  await page.setViewportSize({ width: 900, height: 700 });
   await expect(tabs).toBeHidden(); await expect(page.locator('#svcPop')).toBeVisible();
   expect((await room()).sp).toBeGreaterThanOrEqual(16);
   await page.setViewportSize({ width: 1440, height: 900 });

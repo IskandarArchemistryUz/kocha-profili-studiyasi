@@ -64,12 +64,12 @@ test('eksport → import: fayldan nusxa ochiladi', async ({ page }) => {
   await page.click('[data-step=eksport]');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exJson')]);
   const path = await dl.path();
-  await page.click('#back');
+  await page.click('#prefPop'); await page.click('#back');   // 07.12 (qobiq 1b): «Loyihalar» — «⋯» menyusida
   await expect(page.locator('#newP')).toBeVisible();
   await page.setInputFiles('#file', path!);
   await expect(page.locator('.pname')).toHaveValue('Eksport sinovi');
   await expect(page.locator('#kSite b')).toHaveText('1,20');
-  await page.click('#back');
+  await page.click('#prefPop'); await page.click('#back');   // 07.12 (qobiq 1b): «Loyihalar» — «⋯» menyusida
   await expect(page.locator('.card', { hasText: 'Eksport sinovi' })).toHaveCount(2);
 });
 

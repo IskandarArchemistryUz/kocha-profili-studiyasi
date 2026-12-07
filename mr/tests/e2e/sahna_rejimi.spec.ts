@@ -21,7 +21,9 @@ for (const [w, hh, dark] of [[1280, 600, false], [1366, 650, true]] as const) te
   await expect(page.locator('.sahna-bar')).toBeVisible();
   for (const s of ['.panel.sp', '.rail', '.kpibar']) await expect(page.locator(s)).toBeHidden();
   await expect(page.locator('.sahna-bar .sb-step')).toContainText('Hajmlar');
-  await expect(page.locator('.tb')).toBeVisible();
+  // 07.12 (qobiq 1b, I4 «Taqdimot»): yuqori panel va asboblar ham yashirinadi; chap yuqorida — loyiha nomi va raqamlar
+  for (const s of ['.top', '.tb']) await expect(page.locator(s)).toBeHidden();
+  await expect(page.locator('#sahnaInfo')).toContainText('UMN');
   await page.locator('.sahna-bar button[aria-label="Keyingi"]').click();
   await expect(page.locator('.sahna-bar .sb-step')).toContainText('6.');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/sahna_${w}${dark ? 'd' : 'l'}.png` });

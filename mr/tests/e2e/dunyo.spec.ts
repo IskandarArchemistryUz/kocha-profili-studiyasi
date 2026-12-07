@@ -36,7 +36,7 @@ test('davlat qidirilsa — dunyo xaritasida ochiladi, «Shu yerda ochish» bilan
 test('«Dunyo» tugmasi va Esc; uzoqlashtirish chegarasida dunyo xaritasi ochiladi', async ({ page, context }) => {
   await mockNet(context);
   await newProject(page);
-  await page.click('#worldBtn');
+  await page.click('#stylePop'); await page.click('#worldBtn');   // 07.12 (qobiq 1b): «Dunyo» — «Uslub» menyusida
   await expect(page.locator('#worldMap')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#worldMap')).toBeHidden();
