@@ -190,7 +190,8 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     // harfli oʻqlar: fasad – koridor devorlari – fasad
     const vs = new Set<number>([r2(v0), r2(v1)]);
     if (plan) {
-      const mops = plan.mop.filter(m => inB(cen(m)) && (Math.max(...m.map(pu)) - Math.min(...m.map(pu))) > 4);
+      // 07.12: MOP bitta (teshikli/kalit teshikli) boʻlak boʻlishi mumkin — qavariq boʻlmaga qirqib olinadi (har boʻlmaning oʻz koridori), aks holda avvalgidek markazi boʻlmada
+      const cvx = convexRing(q), mops = (cvx ? plan.mop.map(m => clipConvex(m, q)).filter(m => m.length >= 3 && area(m) > 1) : plan.mop.filter(m => inB(cen(m)))).filter(m => (Math.max(...m.map(pu)) - Math.min(...m.map(pu))) > 4);
       for (const m of mops) { const a = m.map(pv), lo = r2(Math.min(...a)), hi = r2(Math.max(...a)); if (lo - v0 > 1.2) vs.add(lo); if (v1 - hi > 1.2) vs.add(hi); }
     }
     const vy = [...vs].sort((a, b) => a - b).filter((v, i, arr) => i === 0 || v - arr[i - 1] >= 0.8);
@@ -215,6 +216,7 @@ function renumber(blocks: GridBlock[], Um: XY, Vm: XY): void {
   const isH = (b: GridBlock) => Math.abs(b.U[0] * Um[0] + b.U[1] * Um[1]) >= 0.7;
   const c = (b: GridBlock): XY => cen(b.ring), pj = (p: XY, d: XY) => p[0] * d[0] + p[1] * d[1];
   const order = [...blocks].sort((a, b) => (isH(a) === isH(b) ? (isH(a) ? pj(c(a), Um) - pj(c(b), Um) : pj(c(a), Vm) - pj(c(b), Vm)) : isH(a) ? -1 : 1));
+  blocks.splice(0, blocks.length, ...order);   // 07.12: boʻlmalar roʻyxati ham nomlash tartibida (seysmik kesim boʻlaklari tartibi oʻzgarishi mumkin)
   let n = 0;
   for (const b of order) {
     const main = b.x.filter(a => a.kind !== 'sub').sort((p, q) => p.pos - q.pos), subs: Axis[] = [];
@@ -232,6 +234,23 @@ function renumber(blocks: GridBlock[], Um: XY, Vm: XY): void {
 /** Nuqta qaysi boʻlmada */
 export function blockAt(g: StructGrid, p: XY): GridBlock | null { return g.blocks.find(b => pointIn(p, b.ring)) ?? null; }
 /** Boʻlma U-koordinatasi */
+/** qavariq koʻpburchakmi (har uchda burilish bir tomonga) */
+function convexRing(q: XY[]): boolean {
+  let sg = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], c = q[(i + 2) % q.length], z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(z) < 1e-9) continue; const s = Math.sign(z); if (sg && s !== sg) return false; sg = s; }
+  return true;
+}
+/** Sutherland–Hodgman: koʻpburchakni qavariq kontur bilan qirqish */
+function clipConvex(P: XY[], C: XY[]): XY[] {
+  const ccw = signedArea(C) > 0; let out = P.slice();
+  for (let i = 0; i < C.length && out.length; i++) {
+    const a = C[i], b = C[(i + 1) % C.length], inside = (p: XY) => ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * (ccw ? 1 : -1) >= -1e-9;
+    const src = out; out = [];
+    for (let k = 0; k < src.length; k++) { const p = src[k], q = src[(k + 1) % src.length], ip = inside(p), iq = inside(q);
+      if (ip) out.push(p);
+      if (ip !== iq) { const dx = q[0] - p[0], dy = q[1] - p[1], den = (b[0] - a[0]) * dy - (b[1] - a[1]) * dx; if (Math.abs(den) > 1e-12) { const t = ((b[0] - a[0]) * (a[1] - p[1]) - (b[1] - a[1]) * (a[0] - p[0])) / den; out.push([p[0] + dx * t, p[1] + dy * t]); } } }
+  }
+  return out;
+}
 export const uOf = (b: GridBlock, p: XY) => p[0] * b.U[0] + p[1] * b.U[1];
 export const vOf = (b: GridBlock, p: XY) => p[0] * b.V[0] + p[1] * b.V[1];
 export const ptOf = (b: GridBlock, u: number, v: number): XY => [b.U[0] * u + b.V[0] * v, b.U[1] * u + b.V[1] * v];
@@ -245,6 +264,8 @@ export function gridWindows(g: StructGrid, mods: FacadeMod[]): { c: XY; moved: b
     const c: XY = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2];
     const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], L = Math.hypot(dx, dy) || 1, n: XY = [-dy / L, dx / L];   // ichki normal (CCW halqa)
     const b = blockAt(g, [c[0] + n[0] * 0.5, c[1] + n[1] * 0.5]); if (!b || m.blind) return { c, moved: false, onAxis: false };
+    // 07.12: qiyshiq (kesik burchak) modul na U ga, na V ga parallel — oynani surish uni fasaddan xona ichiga olib kirardi; joyida qoladi
+    if (Math.max(Math.abs(dx * b.U[0] + dy * b.U[1]), Math.abs(dx * b.V[0] + dy * b.V[1])) / L < 0.95) return { c, moved: false, onAxis: false };
     // modul boʻlma U ga parallel boʻlsa — raqamli oʻqlar, aks holda harfli
     const alongU = Math.abs((dx * b.U[0] + dy * b.U[1]) / L) > 0.7, ax = alongU ? b.x.filter(a => a.kind !== 'sub') : b.y, t = alongU ? uOf(b, c) : vOf(b, c);
     const near = ax.find(a => Math.abs(a.pos - t) < 0.5); if (!near) return { c, moved: false, onAxis: false };
@@ -272,7 +293,12 @@ export function gridChecks(g: StructGrid, plan: RulePlan, mods: FacadeMod[], flo
   const QMQ = 'QMQ 2.01.03-19', SH = 'ShNQ 2.01.06-25';
   // T1: kvartiralararo / yadro devorlari oʻq ustida
   let off = 0, nW = 0;
-  for (const a of plan.apts) { const b = blockAt(g, cen(a.ring)); if (!b) continue; const us = a.ring.map(p => uOf(b, p)); for (const u of [Math.min(...us), Math.max(...us)]) { if (u < b.u0 - 0.1 || u > b.u1 + 0.1) continue; /* burchak kvartirasi — qoʻshni qanot toʻrida */ nW++; if (!b.x.some(x => x.kind !== 'sub' && Math.abs(x.pos - u) < 0.12)) off++; } }
+  // 07.12 (egasi: burchakdagi kvartiralar chegarasi koridor devorlari chizigʻining davomi): burchak kvadrati bir boʻlmaga tegishli, lekin
+  // unga perpendikulyar qoʻshni boʻlmaning boʻylama (harfli) oʻqlari — koridor va fasad devorlari — shu kvadratga davom etadi; devor shu
+  // oʻqlardan birining davomida boʻlsa ham oʻq ustida hisoblanadi
+  const onAxis = (b: GridBlock, u: number) => b.x.some(x => x.kind !== 'sub' && Math.abs(x.pos - u) < 0.12)
+    || g.blocks.some(b2 => { if (b2 === b) return false; const d = b2.V[0] * b.U[0] + b2.V[1] * b.U[1]; return Math.abs(d) > 0.99 && b2.y.some(y => y.kind !== 'sub' && Math.abs(y.pos - Math.sign(d) * u) < 0.12); });
+  for (const a of plan.apts) { const b = blockAt(g, cen(a.ring)); if (!b) continue; const us = a.ring.map(p => uOf(b, p)); for (const u of [Math.min(...us), Math.max(...us)]) { if (u < b.u0 - 0.1 || u > b.u1 + 0.1) continue; /* burchak kvartirasi — qoʻshni qanot toʻrida */ nW++; if (!onAxis(b, u)) off++; } }
   out.push({ id: 'ax-T1', title: 'Yuk koʻtaruvchi devorlar oʻq ustida', ok: off === 0, value: off ? `${off} / ${nW} devor oʻqdan tashqarida` : `${nW} devor oʻqda`, norm: 'ogʻish 0', source: `${SH}, 40-band (elementlar ikki bosh oʻq boʻyicha); AMALIYOT` });
   // T2: oʻq deraza oʻrnidan oʻtmaydi
   const win = gridWindows(g, mods), onAx = win.filter(w => w.onAxis).length;

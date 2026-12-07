@@ -138,7 +138,7 @@ function facadeMods(ring: XY[], blindAt: (p: XY) => boolean, modW: number, lines
 const PLAN_CACHE = new Map<string, RulePlan>();
 /** Rejadagi kvartiralar → insolyatsiya va hisob uchun roʻyxat (yashash xonalari — eng yaxshi yoʻnalishdagi derazalar) */
 export function aptsOf(plan: RulePlan, mods: Module[]): Apt[] {
-  return plan.apts.map(a => ({ rooms: a.rooms, mods: a.mods, living: [...a.mods].sort((x, y) => badness(mods[x].az) - badness(mods[y].az)).slice(0, a.rooms), area: a.area * 0.85 }));
+  return plan.apts.map(a => ({ rooms: a.rooms, mods: a.mods, living: [...a.mods].sort((x, y) => badness(mods[x].az) - badness(mods[y].az)).slice(0, a.rooms), area: a.net ?? a.area * 0.85 }));
 }
 
 

@@ -12,10 +12,11 @@ describe('liftlar soni — ShNQ 2.08.01-24, 222, 224, 228-bandlar, 6-ilova (06.1
     expect(liftRule({ floors: 12, topZ: 36.3, pref: 'norma' }).n).toBe(2);
     const r16 = liftRule({ floors: 16, topZ: 49.5, pref: 'norma' }); expect(r16.n).toBe(2); expect(r16.areaCap).toBe(500);
   });
-  it('228: > 28 m — bittasi yongʻin lifti 1000 kg (shaxta 2,4 × 3,0 rejada); 9-jadval — 630 kg 2,2 × 2,2', () => {
+  // 07.12 (egasi eskizi): 1000 kg shaxta koʻndalang — eshik uzun (3,0 m) tomonda, chuqurligi 2,4 m; 630 kg bilan zina yonida 5,2 m
+  it('228: > 28 m — bittasi yongʻin lifti 1000 kg (shaxta 3,0 × 2,4 rejada, eshik uzun tomonda); 9-jadval — 630 kg 2,2 × 2,2', () => {
     const r = liftRule({ floors: 12, topZ: 36.3 }); expect(r.fire).toBe(true); expect(r.kg).toEqual([1000, 630]);
     expect(liftRule({ floors: 8, topZ: 23.1 }).fire).toBe(false);
-    expect(liftDim(1000)).toEqual({ w: 2.4, d: 3.0 }); expect(liftDim(630)).toEqual({ w: 2.2, d: 2.2 });
+    expect(liftDim(1000)).toEqual({ w: 3.0, d: 2.4 }); expect(liftDim(630)).toEqual({ w: 2.2, d: 2.2 });
   });
   it('3-izoh: qavat maydoni jadvaldan katta — hisob belgisi; 17+ qavat — hisob (jadval yoʻq)', () => {
     expect(liftRule({ floors: 9, topZ: 26.4, floorArea: 650 }).calc).toBe(true);

@@ -111,7 +111,8 @@ function judge(c: Case): Row {
   const rest = Math.max(0, tech.reduce((t, v) => t + v, 0) + P.rest.reduce((t, q) => t + area(q), 0) - coreTech);
   if (rest > REST_MAX) fails.push('q-texnik');
   // q-xona: 1-jadval
-  if (P.apts.some(a => a.rooms >= 1 && a.area * NET < (MIN_NET[Math.min(6, a.rooms)] ?? 0) - 0.05)) fails.push('q-xona');
+  // 07.12: sof maydon — rejada hisoblangan boʻlsa (chegaraviy kvartira, ichki reja xonalari yigʻindisi — 34-band), aks holda yalpi × 0,85 (ANDOZA)
+  if (P.apts.some(a => a.rooms >= 1 && (a.net ?? a.area * NET) < (MIN_NET[Math.min(6, a.rooms)] ?? 0) - 0.05)) fails.push('q-xona');
   return { id: c.id, part: c.part, fails, reviews, apts: P.apts.length, cores, rest: Math.round(rest) };
 }
 function obbLong(r: XY[]): number {

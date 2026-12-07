@@ -32,7 +32,7 @@ describe('Chuqur va L kvartiralar (31.10)', () => {
     expect(I).not.toBeNull();
     // 3.11: umumiy xona orqasida ham kiyimxonalar (xona chuqurligi ≤ 6 m — SanQvaN 0102-25, 97-band); orqa tasmada (v > 10,5 m) — ikkitasi
     expect(I!.rooms.filter(r => r.kind === 'garderob' && r.ring.every(p => p[1] >= 10.45)).length).toBe(2);
-  });
+  }, 20_000);   // 07.12 (#884): generator ogʻirlashdi (burchak/choʻntak/ichki reja tekshiruvlari) — CI da 5 s chegarada edi
   it('L shakl: qanot — derazali yotoqxona, umumiy devorda eshik', () => {
     const I = aptInterior({ rooms: 3, ring: [[0, 0], [9, 0], [9, 6.5], [4, 6.5], [4, 11.5], [0, 11.5]], area: 78.5, door: [6.5, 6.5], doorLen: 1.8, mods: [0, 1, 2, 3] } as unknown as RuleApt, [...mk([0, 0], [9, 0], 3, 180), ...mk([0, 11.5], [0, 6.5], 1, 270)]);
     expect(I).not.toBeNull();

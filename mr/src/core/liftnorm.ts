@@ -43,9 +43,14 @@ export interface LiftInput {
   /** hisob uchun: turar qavatlar soni (sukut — floors − 1: 1-qavat noturar) */ resFloors?: number;
 }
 
-/** Lift shaxtasi oʻlchami rejada, m (9-jadval + devorlar 0,2 m): eni (fasad boʻylab) × chuqurligi */
+/**
+ * Lift shaxtasi oʻlchami rejada, m (9-jadval + devorlar 0,2 m): w — eshik devori boʻylab, d — eshikka perpendikulyar (chuqurligi).
+ * 07.12 (egasi eskizi: «katta liftni koʻndalang qoʻyib, eshigini uzun tomonga»): 1000 kg — shaxta 2000 × 2600 mm koʻndalang
+ * (kabina 2100 × 1100, eshik keng tomonda): rejada 3,0 × 2,4 m — 630 kg (1850 × 1850 → 2,2 × 2,2) bilan birga zina yonida 5,2 m.
+ * TALQIN: yongʻin-qutqaruv lifti (228-band) zambil kiritish uchun eshik eni ishlab chiqaruvchi bilan tasdiqlanadi.
+ */
 export function liftDim(kg: number): { w: number; d: number } {
-  return kg >= 1000 ? { w: 2.4, d: 3.0 } : { w: 2.2, d: 2.2 };   // 1000 kg — 2000×2600; 630 kg — 1850×1850 (+ devorlar)
+  return kg >= 1000 ? { w: 3.0, d: 2.4 } : { w: 2.2, d: 2.2 };
 }
 /** Lift oldi maydonchasi eni, m (229-band) */
 export const liftHallW = (kg: number) => (kg >= 1000 ? 2.1 : kg >= 630 ? 1.6 : 1.5);

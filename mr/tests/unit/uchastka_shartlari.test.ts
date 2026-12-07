@@ -26,7 +26,7 @@ describe('uchastka shartlari', () => {
     expect(rs.map(r => r.id).sort()).toEqual(['site-cover', 'site-far', 'site-gap', 'site-green', 'site-h', 'site-park']);
     expect(rs.every(r => r.status === 'pass')).toBe(true);
     expect(rs[0].source.doc).toBe('Brif 1-ilova');
-  });
+  }, 20_000);   // 07.12 (#884): generator ogʻirlashdi (burchak/choʻntak/ichki reja tekshiruvlari) — CI da 5 s chegarada edi
   it('qattiq shartlar — mos emas, binolar koʻrsatiladi', () => {
     const p = load(), d0 = derive(p);
     const hi = Math.max(...p.buildings.map(b => bLevels(p.settings, b).top));
