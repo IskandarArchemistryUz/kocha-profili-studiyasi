@@ -12,7 +12,19 @@
  */
 import { aptInterior, type InKind, type AptInterior } from './aptplan';
 import { sharedEdge, type RulePlan, type FacadeMod, type PlanCheck, type RuleApt } from './sectionplan';
-import type { XY } from './geo';
+import { area, type XY } from './geo';
+
+/**
+ * 07.12 (S11, egasi «ok»): ichki reja chiziladigan eng katta kvartira, m². Generator 1–4 xonali kvartira beradi
+ * (komfort 4 xona ≈ 100–140 m², biznes / premium ≈ 200 m² gacha). Undan kattasi — seksiya boʻlinishi nuqsoni
+ * (chuqur korpus: 60 × 48 m → 4 ta 384–1 754 m² li «kvartira»); bunda `aptInterior` 7–23 s ishlaydi, 1,7 ming m² da
+ * `Invalid array length` gacha xotira oladi (brauzerda 2,4–2,9 GB, CI da Excel eksportida «Page crashed»).
+ * Bunday kvartiraning ichki rejasi chizilmaydi — tutashuv «nomaʼlum» (lift-230 → koʻrib chiqish).
+ * Bu — reyestr yoʻli uchun himoya; `aptInterior` ning oʻz chegarasi va boʻlinish — generator ishi
+ * (`claude/s11-lift-tekshiruv-xotira-07-12.md`).
+ */
+export const INTERIOR_MAX_M2 = 250;
+const tooBig = (a: RuleApt) => area(a.ring) > INTERIOR_MAX_M2;
 
 const LIVING: InKind[] = ['umumiy', 'xona', 'yotoq', 'master'];
 const BED: InKind[] = ['xona', 'yotoq', 'master'];
@@ -25,6 +37,7 @@ export function liftAdj(P: RulePlan, mods: FacadeMod[], interior: (a: RuleApt) =
   P.apts.forEach((a, i) => {
     const nl = P.lifts.filter(l => touch(a.ring, l) > 0.3), ns = P.stairs.filter(s => touch(a.ring, s) > 0.3);
     if (!nl.length && !ns.length) return;
+    if (tooBig(a)) { if (nl.length) unknown++; return; }
     let I: AptInterior | null = null; try { I = interior(a); } catch { I = null; }
     if (!I) { if (nl.length) unknown++; return; }
     for (const r of I.rooms) {
@@ -43,7 +56,7 @@ export function fixLiftAdj(P: RulePlan, mods: FacadeMod[]): number {
   const lenOf = (a: RuleApt) => { let I: AptInterior | null = null; try { I = aptInterior(a, mods); } catch { I = null; } if (!I) return Infinity; return I.rooms.filter(r => LIVING.includes(r.kind)).reduce((t, r) => t + P.lifts.reduce((s, l) => s + touch(r.ring, l), 0), 0); };
   let fixed = 0;
   P.apts.forEach(a => {
-    if (a.inner?.flip != null || !P.lifts.some(l => touch(a.ring, l) > 0.3)) return;
+    if (a.inner?.flip != null || tooBig(a) || !P.lifts.some(l => touch(a.ring, l) > 0.3)) return;
     const l0 = lenOf(a); if (!(l0 > 0.3)) return;
     const b: RuleApt = { ...a, inner: { ...(a.inner ?? {}), flip: true } }, l1 = lenOf(b);
     if (l1 < l0 - 0.3) { a.inner = b.inner; fixed++; }
