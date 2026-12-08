@@ -3,9 +3,8 @@
  *
  * Konstruktiv toʻr (`structGrid`) bino boʻyicha — har qanot oʻz boʻlagi (GridBlock). Chizmada esa har seksiyaning **bitta toʻri**:
  *  - nomlar har seksiyada 1 va A dan (egasi 08.12: «har seksiya 1 / A dan»; 05.11 dagi «bino boʻyicha yagona» oʻrniga);
- *  - asosiy yoʻnalish — seksiyaning eng katta qismi tushgan boʻlak (qanot) U oʻqi;
- *  - asosiy qanotning koʻndalang oʻqlari — raqamlar, boʻylama — harflar; ikkinchi qanotning boʻylama oʻqlari raqamlarni,
- *    koʻndalanglari harflarni davom ettiradi (90° burchakda ular bir yoʻnalishda); qiyshiq qanot oʻqlari — shtrix bilan (5′, E′);
+ *  - bitta qoida (egasi 08.12 kech): chizmada tik oʻqlar — raqamlar (chapdan oʻngga), yotiq oʻqlar — harflar (pastdan yuqoriga);
+ *    qiyshiq qanot oʻqlari — yaqin yoʻnalish boʻyicha, shtrix bilan (5′, E′); chok / seksiya chegarasida — ikki oʻq, har seksiyaga alohida;
  *  - har oʻq seksiya konturi ichida uzluksiz (burchakdan oʻtib ikkinchi qanot fasadigacha), bir chiziqdagi oʻqlar — bitta nom;
  *  - harflar lotincha (I va O yoʻq — 1 va 0 bilan adashmasin); rus interfeysida — kirillcha (GOST 21.101 roʻyxati).
  */
@@ -14,7 +13,7 @@ import polygonClipping from 'polygon-clipping';
 import { ptOf, LETTERS, LETTERS_CYR, type StructGrid } from './axes';
 
 export interface SecAxis {
-  /** nom: «3», «12′», «4с» (chok), «B», «E′» */ id: string;
+  /** nom: «3», «12′», «B», «E′» (chok oʻqi — oddiy nom, har seksiyada alohida) */ id: string;
   /** raqamli (asosiy qanotga koʻndalang) yoki harfli */ fam: 'num' | 'let';
   /** qiyshiq qanot oʻqi */ prime: boolean;
   /** antiseysmik chok oʻqi */ joint: boolean;
@@ -65,20 +64,32 @@ export function sectionAxes(g: StructGrid, ring: XY[], cyr = false): SecAxis[] {
   const L = cyr ? LETTERS_CYR : LETTERS;
   const ov = g.blocks.map(b => overlapArea(b.ring, ring));
   const ri = ov.reduce((m, v, i) => (v > ov[m] ? i : m), 0); if (ov[ri] < 1) return [];
-  // yoʻnalishlar chizma boʻyicha: raqamlar chapdan oʻngga / pastdan yuqoriga, harflar pastdan yuqoriga / chapdan oʻngga
-  // (chizma bino OBB siga buriladi: Ub — gorizontal, Vb — tik)
+  // chizma bino OBB siga buriladi: Ub — gorizontal, Vb — tik; raqamlar chapdan oʻngga, harflar pastdan yuqoriga
   const Ub = obb2(g.ring).U, Vb: XY = [-Ub[1], Ub[0]];
-  const orient = (d: XY): XY => { const a = dot(d, Ub), b = dot(d, Vb); return (Math.abs(a) >= Math.abs(b) ? a : b) < 0 ? [-d[0], -d[1]] : d; };
-  const U = orient(g.blocks[ri].U), V = orient([-U[1], U[0]]), c3 = Math.cos(3 * Math.PI / 180), s3 = Math.sin(3 * Math.PI / 180);
+  const U = Ub, V = Vb, s3 = Math.sin(3 * Math.PI / 180);
   type C = { p: XY; d: XY; fam: 'num' | 'let'; prime: boolean; joint: boolean };
   const cs: C[] = [];
+  // chiziq yoʻnalishi chizma boʻyicha: tik — raqam, yotiq — harf; qiyshiq — yaqin yoʻnalish, shtrix bilan
+  const famOf = (d: XY): { fam: 'num' | 'let'; prime: boolean } => { const a = Math.abs(dot(d, U)), b = Math.abs(dot(d, V)); return { fam: b >= a ? 'num' : 'let', prime: Math.min(a, b) > s3 }; };
   g.blocks.forEach((b, bi) => {
     if (ov[bi] < 0.5) return;
-    const cu = Math.abs(dot(b.U, U)), par = cu >= c3, perp = cu <= s3, prime = !par && !perp;
     const mv = (b.v0 + b.v1) / 2, mu = (b.u0 + b.u1) / 2;
-    for (const a of b.x) if (a.kind !== 'sub') cs.push({ p: ptOf(b, a.pos, mv), d: b.V, fam: par ? 'num' : 'let', prime, joint: a.kind === 'joint' });
-    for (const a of b.y) cs.push({ p: ptOf(b, mu, a.pos), d: b.U, fam: par ? 'let' : 'num', prime, joint: false });
+    for (const a of b.x) if (a.kind !== 'sub') cs.push({ p: ptOf(b, a.pos, mv), d: b.V, ...famOf(b.V), joint: a.kind === 'joint' });
+    for (const a of b.y) cs.push({ p: ptOf(b, mu, a.pos), d: b.U, ...famOf(b.U), joint: false });
   });
+  // 08.12 kech (egasi: «oʻqlar chokda ikkita boʻladi, ikkita seksiya uchun alohida»): antiseysmik chok — har seksiyaning oʻz oʻqi
+  // chok chizigʻidan ½ chok eni oʻz tomoniga; chok yonidagi (≤ 0,4 m) toʻr oʻqi shu oʻq bilan almashtiriladi
+  const jw = g.jointMm / 1000;
+  for (const [c0, c1] of g.joints) {
+    const L0 = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]); if (L0 < 1) continue;
+    const dj: XY = [(c1[0] - c0[0]) / L0, (c1[1] - c0[1]) / L0], nj: XY = [-dj[1], dj[0]];
+    for (const sd of [1, -1]) {
+      const pj = at(c0, nj, sd * jw / 2), sg = insideTol(pj, dj, ring);
+      if (sg.reduce((t, [a, b]) => t + b - a, 0) < 0.5) continue;
+      for (let i = cs.length - 1; i >= 0; i--) if (Math.abs(cross(cs[i].d, dj)) < s3 && Math.abs(cross(dj, [cs[i].p[0] - c0[0], cs[i].p[1] - c0[1]])) < 0.4) cs.splice(i, 1);
+      cs.push({ p: pj, d: dj, ...famOf(dj), joint: true });
+    }
+  }
   // bir chiziqdagi oʻqlar (qoʻshni qanotlarda davom etadigan) — bitta; qiyshiq boʻlmagani ustun
   const same = (x: C, y: C) => x.fam === y.fam && x.joint === y.joint && Math.abs(cross(x.d, y.d)) < s3 && Math.abs(cross(x.d, [y.p[0] - x.p[0], y.p[1] - x.p[1]])) < (x.joint ? 0.01 : 0.15);
   const ms: C[] = [];
@@ -90,7 +101,7 @@ export function sectionAxes(g: StructGrid, ring: XY[], cyr = false): SecAxis[] {
     const fl = lines.filter(c => c.fam === fam).sort((x, y) => (Number(x.prime) - Number(y.prime)) || (key(x) - key(y)));
     fl.forEach((c, i) => {
       const pr = c.prime ? '′' : '';
-      const id = fam === 'num' ? `${i + 1}${c.joint ? 'с' : ''}${pr}` : `${L[i] ?? `${L[L.length - 1]}${i - L.length + 2}`}${pr}`;
+      const id = fam === 'num' ? `${i + 1}${pr}` : `${L[i] ?? `${L[L.length - 1]}${i - L.length + 2}`}${pr}`;
       out.push({ id, fam, prime: c.prime, joint: c.joint, p: c.p, d: c.d, segs: c.segs });
     });
   }
