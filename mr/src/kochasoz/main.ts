@@ -9,11 +9,11 @@ import { setSvcThumb, shrink } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
 // 3b-1: loyiha ichida — holat oʻzgarsa, loyiha bulutda boʻlsa bulutga yuboriladi
 { const p = ctxProject(); if (p) { svcWatch(p); setTimeout(() => { void import('./totarmoq').then(m => m.warmOsm(p)); }, 1500); } }
-import { langMenu } from '../ui/langmenu';
+import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
 import { sahnaBtn } from '../ui/sahna';
 import '../ui/ds2.css';
 import './ks.css';
-import { toggleTheme, isDark, onTheme } from '../ui/theme';
+import { onTheme } from '../ui/theme';
 import { h, svgIcon, toast, download } from '../ui/dom';
 import { svcGlow } from '../ui/backdrop';
 import { otishEnter, otishLinks } from '../ui/otish';
@@ -127,8 +127,8 @@ function renderHeader(): void {
     (() => { const b = ib('ksVaraq', 'Chizmadon varagʻi', ICON.sheet, () => go('varaq')); b.setAttribute('aria-pressed', String(cur === 'varaq')); return b; })(),
     fileMenu(),
     sahnaBtn(),   // 18.11 (T1): sahna rejimi — P / Esc
-    langMenu(l => { void setLang(l); }),
-    ib('themeBtn', isDark() ? 'Yorugʻ rejim' : 'Tungi rejim', isDark() ? ICON.sun : ICON.moon, () => toggleTheme()),
+    // 08.12 (egasi: bitta Sozlamalar): til, tema va hisob — bitta tugma (ui/settings.ts)
+    userMenu('ks', { onLang: l => setLang(l) }),
   );
 }
 

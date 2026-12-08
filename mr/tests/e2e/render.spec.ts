@@ -1,4 +1,4 @@
-import { test, expect, type Page, pickLang } from './fx';
+import { test, expect, type Page, pickLang, themeToggle } from './fx';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -137,7 +137,7 @@ test('Render studiyasi: kalitsiz — server navbati, R2 ga yuklash, 2 variant, h
   await expect(page.locator('#eng [data-eng=pro4k]')).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => localStorage.getItem('kps_air'))).toBeNull();
   // tungi rejim va planshet
-  await page.locator('#themeBtn').click();
+  await themeToggle(page);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.screenshot({ path: 'test-results/render-dark-1024.png' });
   // Chizmadonga
