@@ -207,11 +207,4 @@ function simplify(r: XY[]): XY[] {
 const isConvex = (r: XY[]) => r.every((b, i) => { const a = r[(i - 1 + r.length) % r.length], c = r[(i + 1) % r.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-6; });
 const signedA = (r: XY[]) => { let s = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; s += p[0] * q[1] - q[0] * p[1]; } return s / 2; };
 
-/**
- * Quyosh panellari salohiyati — TAXMIN: tom maydonining 60 % i panel, 0,2 kWp/m²,
- * Toshkentda yillik solishtirma ishlab chiqarish ~1 500 kWh/kWp (Global Solar Atlas maʼlumotlari oraligʻida).
- */
-export const PV = { cover: 0.6, kwpPerM2: 0.2, yield: 1500 };
-export function pvEstimate(roofM2: number): { kwp: number; mwh: number } {
-  const kwp = roofM2 * PV.cover * PV.kwpPerM2; return { kwp, mwh: kwp * PV.yield / 1000 };
-}
+/* 07.12 (H1): quyosh panellari hisobi — core/quyosh.ts (ShNQ 2.04.15-23, 93-band; tomning boʻsh qismidan) */

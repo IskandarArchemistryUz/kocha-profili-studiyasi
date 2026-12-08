@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-DeQF4U1-.js";

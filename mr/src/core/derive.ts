@@ -18,6 +18,7 @@ import { landscape, greenBalance, PLAY_NORM } from './landscape';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { roofUseOf } from './roof';
 import { roofBalance, roofBoxes, type RoofBal, type RoofBox } from './tomust';
+import { pvCalc, type PvRow } from './quyosh';
 
 export interface Derived {
   /** uchastka maydoni, ga (teshiklar ayirilgan) */
@@ -98,6 +99,8 @@ export interface Derived {
   roofBal: RoofBal[];
   /** 08.12: tom ustqurmalari koʻpburchaklari — sahna ularni shu yerdan oladi (seksiya rejasi asosiy oqimda hisoblanmaydi) */
   roofBoxes: RoofBox[];
+  /** 07.12 (H1): quyosh panellari — quvvat kWp, yillik MWh, panel maydoni m², binolar boʻyicha (quyosh.ts) */
+  pv: { kwp: number; mwh: number; panel: number; rows: PvRow[] };
   /** hovli obodonlashtirish va yashillik balansi (core/landscape.ts) */
   yardGreen: number; yardPlay: number; greenCounted: number; greenBase: number; greenShareTotal: number; yardTrees: number;
   /** 4-jadval maydonchalari: talab va joylashtirilgan, m² */
@@ -154,7 +157,6 @@ export function derive(doc: Project): Derived {
     // cheginishlar (terrasalar) boʻlsa — oʻrtacha qavat maydoni kamayadi; turar/noturar ulushi shu nisbatda
     const g = b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors, k = g / (a * b.floors || 1);
     gfa += g;
-    { const u = roofUseOf(b); greenRoof += a * u.green; solarRoof += a * u.pv; }   // 07.12 (T3): ulushlar; boʻsh qism — H1
     const rg = k * a * Math.max(0, b.floors - b.nonRes) * resShare(b.use, b.nonRes);
     resGfa += rg;
     const nonResGfa = g - rg;
@@ -179,6 +181,11 @@ export function derive(doc: Project): Derived {
   // kvartiralar: sxemadan (har seksiya × turar qavat); yakka uy va taunhaus — har biri 1 xonadon
   const plans = planApartments(doc);
   const roofBoxL = roofBoxes(doc, plans), roofBal = roofBalance(doc, plans, roofBoxL);
+  // 07.12 (H1): quyosh — ShNQ 2.04.15-23, 93-band; yashil va quyosh maydoni — tomning boʻsh qismidan (tomust.ts)
+  const pvRows = pvCalc(doc, roofBal), freeOf = new Map(roofBal.map(r => [r.bid, r.free]));
+  solarRoof = pvRows.reduce((t, r) => t + r.zone, 0);
+  greenRoof = doc.buildings.reduce((t, b) => t + (freeOf.get(b.id) ?? 0) * roofUseOf(b).green, 0);
+  const pv = { kwp: pvRows.reduce((t, r) => t + r.kwp, 0), mwh: pvRows.reduce((t, r) => t + r.mwh, 0), panel: pvRows.reduce((t, r) => t + r.panel, 0), rows: pvRows };
   const houses = doc.buildings.filter(b => (b.gen?.kind === 'uy' || b.gen?.kind === 'taunhaus') && useDef(b.use).res > 0).length;
   const fromPlan = plans.reduce((t, p) => t + p.layout.apts.length * (p.f1 - p.f0), 0) + houses;
   const aptSource: 'sxema' | 'taxmin' = fromPlan > 0 ? 'sxema' : 'taxmin';
@@ -305,7 +312,7 @@ export function derive(doc: Project): Derived {
   const playRoof = yards.reduce((t, y) => t + (!y.social && y.z ? y.areas.play : 0), 0);
   const combs = yards.flatMap(y => y.social ? [] : y.play.filter(q => q.comb)), playComb = combs.length, playCombSmall = combs.filter(q => q.area < 150 - 0.5).length;   // maktab / MTM maydonchalari — 4-jadval talabiga kirmaydi
   return { antresol, umnBlocks, umn, housing82,
-    resSections, westFacing, westIds, greenRoof, solarRoof, roofBal, roofBoxes: roofBoxL, jobs, yardGreen: gb.yardGreen, yardPlay: gb.yardPlay, greenCounted: gb.counted, greenBase: gb.base, greenShareTotal: gb.share, yardTrees: gb.trees, playNeed, playGot, playNeed0, playRoof, playComb, playCombSmall, jobsRatio: population > 0 ? jobs / population : 0,
+    resSections, westFacing, westIds, greenRoof, solarRoof, roofBal, roofBoxes: roofBoxL, pv, jobs, yardGreen: gb.yardGreen, yardPlay: gb.yardPlay, greenCounted: gb.counted, greenBase: gb.base, greenShareTotal: gb.share, yardTrees: gb.trees, playNeed, playGot, playNeed0, playRoof, playComb, playCombSmall, jobsRatio: population > 0 ? jobs / population : 0,
     gfaByUse, apartments, aptSource, aptByRooms, resByFloors, redLineSocial, schoolCap, mtmCap, mtmBuiltIn, mtmPlots, schoolPlots, socialPlots, parkingReq, parkingProv, parkingParts, builtIn, groundN,
     streetArea: plan.corridorArea, blocks: plan.blocks.length, zoneArea, greenArea, streetOverlap,
     greenPerPerson: population > 0 ? greenArea / population : 0, greenShare: siteM2 > 0 ? greenArea / siteM2 : 0,
