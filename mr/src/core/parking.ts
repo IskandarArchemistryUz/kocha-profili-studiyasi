@@ -68,7 +68,7 @@ export function stallGross(mod: ParkModule): number {
   return (d + M.A / 2) * p;
 }
 
-export interface StallLayout { stalls: XY[][]; aisles: XY[][]; n: number; module: ParkModule; angle: number }
+export interface StallLayout { stalls: XY[][]; aisles: XY[][]; n: number; module: ParkModule; angle: number; /** 08.12: ustunlar (gap > 0 boʻlsa) */ cols?: XY[][] }
 
 const inside = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 function segD(p: XY, a: XY, b: XY): number {
@@ -97,7 +97,9 @@ function ok(q: XY[], area: XY[], obs: Obstacle[]): boolean {
 }
 
 /** Bitta yoʻnalish va siljish uchun joylashtirish (mahalliy u — boʻlak boʻylab, v — unga tik) */
-function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number): StallLayout {
+/** gap — har COL_EVERY joydan keyin ustun uchun oraliq (m), 0 — ustunsiz (yer usti) */
+export const COL_EVERY = 3, COL_W = 0.5;
+function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number, gap = 0): StallLayout {
   const M = PARK_MOD[mod], a = M.deg * Math.PI / 180;
   const U: XY = [Math.cos(ang), Math.sin(ang)], V: XY = [-U[1], U[0]];
   const loc = (p: XY): XY => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]];
@@ -120,19 +122,28 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
     const dv = Math.min(...pts.map(q => side * (q[1] - ve)));
     return pts.map(q => glob(q[0], q[1] - side * dv));
   };
-  const stalls: XY[][] = [], aisles: XY[][] = [];
-  const nU = Math.floor((u1 - u0) / p);
+  const stalls: XY[][] = [], aisles: XY[][] = [], cols: XY[][] = [];
+  // 08.12: ustun oraligʻi — har COL_EVERY joydan keyin gap (ustun 0,5 × 0,5 m); uI — i-oʻrin boshi
+  const uI = (i: number) => u0 + i * p + Math.floor(i / COL_EVERY) * gap;
+  let nU = 0; while (uI(nU) + p <= u1 + 1e-6) nU++;
   for (let vb = v0 + off; vb + d + M.A <= v1 + 1e-6; vb += mw) {
     const aLo = vb + d, aHi = aLo + M.A;
     // boʻlak katakchalari
-    const cell = (i: number) => [[u0 + i * p, aLo], [u0 + (i + 1) * p, aLo], [u0 + (i + 1) * p, aHi], [u0 + i * p, aHi]].map(q => glob(q[0], q[1])) as XY[];
+    const cell = (i: number) => [[uI(i), aLo], [uI(i) + p, aLo], [uI(i) + p, aHi], [uI(i), aHi]].map(q => glob(q[0], q[1])) as XY[];
     const okA: boolean[] = []; for (let i = 0; i < nU; i++) okA.push(ok(cell(i), area, obs));
     const got: boolean[] = new Array(nU).fill(false), bay: XY[][] = [];
     for (let i = 0; i < nU; i++) {
       if (!okA[i]) continue;
       for (const side of [-1, 1]) {
-        const q = stall(u0 + i * p, side < 0 ? aLo : aHi, side);
-        if (ok(q, area, obs)) { bay.push(q); got[i] = true; }
+        const q = stall(uI(i), side < 0 ? aLo : aHi, side);
+        if (ok(q, area, obs)) {
+          bay.push(q); got[i] = true;
+          // ustunlar: joy guruhidan keyingi oraliqda, boʻlak chetidan 0,3 m ichkarida va qator orqasida
+          if (gap > 0 && i % COL_EVERY === COL_EVERY - 1 && i + 1 < nU) {
+            const ve = side < 0 ? aLo : aHi, uc = uI(i) + p + (gap - COL_W) / 2;
+            for (const t of [0.3, d - COL_W]) { const v0 = ve + side * t, v1 = v0 + side * COL_W; cols.push([[uc, v0], [uc + COL_W, v0], [uc + COL_W, v1], [uc, v1]].map(q => glob(q[0], q[1])) as XY[]); }
+          }
+        }
       }
     }
     if (!bay.length) continue;
@@ -142,15 +153,15 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
       if (!okA[i]) { i++; continue; }
       let j = i; while (j + 1 < nU && okA[j + 1]) j++;
       let a0 = -1, a1 = -1; for (let k = i; k <= j; k++) if (got[k]) { if (a0 < 0) a0 = k; a1 = k; }
-      if (a0 >= 0) aisles.push([[u0 + a0 * p, aLo], [u0 + (a1 + 1) * p, aLo], [u0 + (a1 + 1) * p, aHi], [u0 + a0 * p, aHi]].map(q => glob(q[0], q[1])) as XY[]);
+      if (a0 >= 0) aisles.push([[uI(a0), aLo], [uI(a1) + p, aLo], [uI(a1) + p, aHi], [uI(a0), aHi]].map(q => glob(q[0], q[1])) as XY[]);
       i = j + 1;
     }
   }
-  return { stalls, aisles, n: stalls.length, module: mod, angle: ang };
+  return { stalls, aisles, n: stalls.length, module: mod, angle: ang, ...(gap > 0 ? { cols } : {}) };
 }
 
 /** Eng koʻp joy beradigan yoʻnalish (maydon qirralari boʻyicha) va siljish */
-export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule): StallLayout {
+export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule, gap = 0): StallLayout {
   const angs: number[] = [];
   for (let i = 0; i < area.length; i++) {
     const a = area[i], b = area[(i + 1) % area.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 8) continue;
@@ -161,7 +172,7 @@ export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule): Stal
   const M = PARK_MOD[mod], d = M.deg === 0 ? M.W : M.L * Math.sin(M.deg * Math.PI / 180) + M.W * Math.cos(M.deg * Math.PI / 180), mw = 2 * d + M.A;
   let best: StallLayout = { stalls: [], aisles: [], n: 0, module: mod, angle: 0 };
   for (const t of angs.slice(0, 6)) for (const ang of [t, t + Math.PI / 2]) for (const f of [0, 1 / 3, 2 / 3]) {
-    const r = layoutAt(area, obs, mod, ang, f * mw);
+    const r = layoutAt(area, obs, mod, ang, f * mw, gap);
     if (r.n > best.n) best = r;
   }
   return best;

@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SafeOrbitControls as OrbitControls } from './orbit';
 import type { LngLat, Project, Shade } from '../core/doc';
 import { frame, centroid, area, signedArea, type XY } from '../core/geo';
+import { markLines, accStalls } from '../core/parkplan';
 import type { ContextBundle } from '../context/load';
 import { terrainSampler } from '../context/tiles';
 import { buildContext, buildingMeshes, houseRoofRise, satTint, type ContextScene, type HeightFn } from './context3d';
@@ -1559,8 +1560,15 @@ export class Scene3D {
         const mat = (c: number) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
         const ga = new THREE.Mesh(drape(flatG(A), this.H, 0.38, this.ctx ? 8 : 1e9), mat(0x8e9298)); ga.renderOrder = 6.5; ga.userData.garage = gr.id; this.world.add(ga);
         const gs = new THREE.Mesh(drape(flatG(S), this.H, 0.39, 1e9), mat(0xb4b8bd)); gs.renderOrder = 6.6; gs.userData.garage = gr.id; this.world.add(gs);
-        const lp: number[] = [];
-        for (const q of S) for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; lp.push(a[0], this.H(a[0], a[1]) + 0.42, -a[1], b[0], this.H(b[0], b[1]) + 0.42, -b[1]); }
+        // 08.12 (egasi): razmetka — joyning boʻlak tomoni ochiq; nogironlar joylari (411-band, 5 %) koʻk — oʻz binolariga eng yaqin; boʻlakda ikki yoʻnalish strelkasi
+        const lp: number[] = [], zH = (p: XY) => this.H(p[0], p[1]) + 0.42;
+        for (const [a, b] of markLines(S, A)) lp.push(a[0], zH(a), -a[1], b[0], zH(b), -b[1]);
+        if (!gr.truck) {
+          const tg = doc.buildings.filter(b => b.gen?.grp === gr.grp).flatMap(b => b.footprint.map(fr.toLocal));
+          const acc = accStalls(S, tg, gr.spaces).map(i => S[i]);
+          if (acc.length) { const m = new THREE.Mesh(drape(flatG(acc), this.H, 0.4, 1e9), mat(0x3d7cc9)); m.renderOrder = 6.65; m.userData.garage = gr.id; this.world.add(m); }
+          for (const a of A) aisleArrows(a, lp, zH);
+        }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
         const ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })); ls.renderOrder = 6.7; this.world.add(ls);
       } else if (gr.kind === 'kop_qavatli' && gr.stalls?.length) {
@@ -1572,7 +1580,8 @@ export class Scene3D {
         const S = loc(gr.stalls), A = loc(gr.aisles), R = loc(gr.ramps), C = loc(gr.cores);
         for (const [qs, c, dz] of [[A, 0x8e9298, 0], [S, 0xc3c7cc, 0.01], [R, 0xd9a441, 0.02], [C, 0x5f6369, 0.02]] as const) { if (!qs.length) continue; const m = new THREE.Mesh(flat(qs as XY[][], dz), mat(c)); m.renderOrder = 11; m.userData.garage = gr.id; this.world.add(m); }
         const lp: number[] = [];
-        for (const q of [...S, ...R]) for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; lp.push(a[0], z0 + 0.3, -a[1], b[0], z0 + 0.3, -b[1]); }
+        for (const [a, b] of markLines(S, A)) lp.push(a[0], z0 + 0.3, -a[1], b[0], z0 + 0.3, -b[1]);   // 08.12: boʻlak tomoni ochiq
+        for (const q of R) for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; lp.push(a[0], z0 + 0.3, -a[1], b[0], z0 + 0.3, -b[1]); }
         // pandus yoʻnalishi — har yoʻlak boʻylab strelka
         R.forEach((q, ri) => { const e0: XY = [(q[0][0] + q[3][0]) / 2, (q[0][1] + q[3][1]) / 2], e1: XY = [(q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2], m0 = ri % 2 ? e1 : e0, m1 = ri % 2 ? e0 : e1, L = Math.hypot(m1[0] - m0[0], m1[1] - m0[1]) || 1, ux = (m1[0] - m0[0]) / L, uy = (m1[1] - m0[1]) / L;
           const tip: XY = [m0[0] + ux * L * 0.75, m0[1] + uy * L * 0.75]; lp.push(m0[0] + ux * L * 0.25, z0 + 0.3, -(m0[1] + uy * L * 0.25), tip[0], z0 + 0.3, -tip[1]);
@@ -1591,6 +1600,7 @@ export class Scene3D {
           fm.renderOrder = 6.4; fm.userData.garage = gr.id; fm.userData.ugPark = true; this.world.add(fm);
           const c0 = centroid(r), v0 = r[0], dl = Math.hypot(c0[0] - v0[0], c0[1] - v0[1]) || 1, k = Math.min(1, 12 / dl), c: XY = [v0[0] + (c0[0] - v0[0]) * k, v0[1] + (c0[1] - v0[1]) * k], sp = labelSprite('P', true, true); sp.position.set(c[0], this.H(c[0], c[1]) + 0.8, -c[1]); sp.userData.pvMark = true; sp.visible = this.pvVisible();   // burchak yonida — daha yorligʻi bilan ustma-ust tushmasin sp.center.set(0.5, 0.5); sp.userData.ugPark = true; if (this.entryMarks) this.world.add(sp);
         }
+        if (gr.stalls?.length) this.ugPlanMarks(gr, r, ug ? 0x4f6b86 : 0x7a4fb0, fr);   // 08.12: tipik sath razmetkasi — faqat reja koʻrinishida
         const l = line(densify(r, 6, true), col, 0.5, true, 8, this.H); (l.material as THREE.Material).dispose();
         l.material = new THREE.LineDashedMaterial({ color: col, dashSize: ug ? 6 : 2, gapSize: ug ? 2 : 1.5 }); l.computeLineDistances(); l.userData.ugPark = ug; this.world.add(l);
       }
@@ -2210,7 +2220,24 @@ export class Scene3D {
   pvStep = false;
   pvVisible(): boolean { return this.mode === 'plan' && this.pvStep; }
   setPvStep(on: boolean): void { if (this.pvStep === on) return; this.pvStep = on; this.syncPv(); }
-  private syncPv(): void { const v = this.pvVisible(); this.world.traverse(o => { if (o.userData.pvMark) o.visible = v; }); this.invalidate(); }
+  private syncPv(): void { const v = this.pvVisible(), pl = this.mode === 'plan'; this.world.traverse(o => { if (o.userData.pvMark) o.visible = v; if (o.userData.ugPlan) o.visible = pl; }); this.invalidate(); }
+  /** 08.12 (egasi): yer osti / stilobat avtoturargohining tipik sathi — joylar (ochiq razmetka), boʻlaklar, rampa (strelka bilan), zina-lift
+   *  tugunlari, ustunlar va nogironlar joylari (tugunlar yonida). Faqat reja koʻrinishida (3D da — kontur va «P», #931 tamoyili), binolar ustidan. */
+  private ugPlanMarks(gr: Project['garages'][number], ring: XY[], col: number, fr: ReturnType<typeof frame>): void {
+    const loc = (rs?: [number, number][][]) => (rs ?? []).map(q => q.map(fr.toLocal));
+    const S = loc(gr.stalls), A = loc(gr.aisles), R = loc(gr.ramps), C = loc(gr.cores), K = loc(gr.cols);
+    const z = Math.min(...ring.map(p => this.H(p[0], p[1]))) + 0.6, vis = this.mode === 'plan';
+    const flat = (qs: XY[][]) => { const a: number[] = []; for (const q of qs) for (let i = 1; i + 1 < q.length; i++) a.push(q[0][0], z, -q[0][1], q[i][0], z, -q[i][1], q[i + 1][0], z, -q[i + 1][1]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g; };
+    const add = (o: THREE.Object3D, ro: number) => { o.renderOrder = ro; o.userData.ugPlan = true; o.userData.garage = gr.id; o.visible = vis; this.world.add(o); };
+    const mat = (c: number, op: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    const acc = accStalls(S, [...C.map(centroid), ...R.map(centroid)], gr.spaces).map(i => S[i]);
+    for (const [qs, c, op, ro] of [[A, col, 0.10, 44], [acc, 0x3d7cc9, 0.55, 44.2], [R, 0xd9a441, 0.6, 44.3], [C, 0x3f4349, 0.75, 44.4], [K, 0x3f4349, 0.85, 44.4]] as const) if (qs.length) add(new THREE.Mesh(flat(qs as XY[][]), mat(c, op)), ro);
+    const lp: number[] = [], zf = () => z;
+    for (const [a, b] of markLines(S, A)) lp.push(a[0], z, -a[1], b[0], z, -b[1]);
+    for (const q of R) { for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; lp.push(a[0], z, -a[1], b[0], z, -b[1]); } aisleArrows(q, lp, zf); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+    add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.8, depthTest: false })), 44.5);
+  }
   setEntryMarks(on: boolean): void { this.entryMarks = on; try { localStorage.setItem('mr.entryMarks', on ? '1' : '0'); } catch { /* */ } if (this.lastDoc) this.update(this.lastDoc); }
   setFloorLabels(on: boolean): void { this.floorLabels = on; if (this.lastDoc) this.update(this.lastDoc); }
   private explodeStep = 0;
@@ -2783,6 +2810,21 @@ function line(pts: XY[], color: number, lift: number, closed: boolean, order: nu
  * Tekis shaklni relyefga yotqizish: uchburchaklarni qirrasi `maxEdge` m dan oshmaguncha boʻlib,
  * har uchini relyef balandligiga koʻtaradi (aks holda katta uchburchak tepaliklar ichida yoʻqoladi).
  */
+/** 08.12: boʻlak (toʻrtburchak) oʻrtasida ikki yoʻnalish strelkasi — har yarmida oʻz yoʻnalishi (oʻngdan harakat); qisqa tomoni — eni */
+function aisleArrows(q: XY[], lp: number[], z: (p: XY) => number): void {
+  if (q.length !== 4) return;
+  const e1 = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), e2 = Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1]);
+  const [a, b, c, d] = e1 >= e2 ? [q[0], q[1], q[2], q[3]] : [q[1], q[2], q[3], q[0]], len = Math.max(e1, e2), wid = Math.min(e1, e2);
+  if (len < 8 || wid < 3) return;
+  const u: XY = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], m: XY = [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4], v: XY = [(d[0] - a[0]) / wid, (d[1] - a[1]) / wid];
+  const lanes = wid >= 5.5 ? [-1, 1] : [0], L = Math.min(4, len * 0.3), hh = Math.min(0.9, wid * 0.15);
+  for (const k of lanes) {
+    const sg = k === 0 ? 1 : k, o: XY = [m[0] + v[0] * k * wid / 4, m[1] + v[1] * k * wid / 4], dx = u[0] * sg, dy = u[1] * sg;
+    const t0: XY = [o[0] - dx * L / 2, o[1] - dy * L / 2], t1: XY = [o[0] + dx * L / 2, o[1] + dy * L / 2];
+    const seg = (p: XY, q2: XY) => lp.push(p[0], z(p), -p[1], q2[0], z(q2), -q2[1]);
+    seg(t0, t1); for (const s2 of [1, -1]) seg(t1, [t1[0] - dx * 1.1 - dy * s2 * hh, t1[1] - dy * 1.1 + dx * s2 * hh]);
+  }
+}
 function drape(g0: THREE.BufferGeometry, H: HeightFn, lift: number, maxEdge: number): THREE.BufferGeometry {
   const src = g0.index ? g0.toNonIndexed() : g0; g0.dispose();
   const p = src.attributes.position as THREE.BufferAttribute;
