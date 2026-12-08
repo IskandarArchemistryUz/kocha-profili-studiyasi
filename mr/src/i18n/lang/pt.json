@@ -8785,5 +8785,10 @@
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Foram contabilizados ${Math.round(st)} m² de gramados e áreas de lazer na cobertura do embasamento (configuração do projeto): o embasamento é uma estrutura acima do solo — INTERPRETAÇÃO.",
 "Usiz ulush ${P1(vNo)} %.": "Sem ela a parcela é ${P1(vNo)} %.",
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Não foram contabilizados ${Math.round(st)} m² de gramados e áreas de lazer na cobertura do embasamento: o embasamento é uma estrutura acima do solo e o ponto 92 prevê apenas as coberturas de estruturas subterrâneas e semienterradas.",
-"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Com eles a parcela é ${P1(d.greenShareSt * 100)} % (etapa Verde: «Contabilizar a cobertura do embasamento»)."
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Com eles a parcela é ${P1(d.greenShareSt * 100)} % (etapa Verde: «Contabilizar a cobertura do embasamento»).",
+"Iqtisodiyot": "Economia",
+"Texnik-iqtisodiy asoslash: qurilish navbatlari, xarajat (TIA yoki batafsil smeta), tushum, foyda va SWOT. Narxlar — Oʻzbekiston bozori, manba va sana bilan.": "Estudo de viabilidade: fases de construção, custos (viabilidade ou orçamento detalhado), receita, lucro e SWOT. Preços — mercado do Uzbequistão, com fonte e data.",
+"Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Fases de construção. Por enquanto, custos e receitas apenas para o mercado do Uzbequistão — um método para outros países está em preparação.",
+"Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Terraplenagem ainda não calculada — clique em “Calcular” na etapa 10 “Preparação do terreno”.",
+"Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "A terraplenagem é do plano de nivelamento anterior — o projeto mudou: clique em “Calcular” na etapa 10 (folhas e álbum atualizam sozinhos)."
 }

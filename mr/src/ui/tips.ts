@@ -19,7 +19,7 @@ const TIPS: Tip[] = [
   /* yuqori panel */
   { sel: '#back', d: 'Loyihalar roʻyxatiga qaytish. Loyiha avtomatik saqlangan.' },
   { sel: 'input.pname', d: 'Loyiha nomi: oʻzgartiring va Enter bosing.' },
-  { sel: '.save[data-s]', d: 'Loyiha shu brauzerda avtomatik saqlanadi. Boshqa kompyuter uchun — 12-qadamda «Loyiha fayli (JSON)».' },
+  { sel: '.save[data-s]', d: 'Loyiha shu brauzerda avtomatik saqlanadi. Boshqa kompyuter uchun — 13-qadamda «Loyiha fayli (JSON)».' },
   { sel: '[data-view="plan"]', d: 'Yuqoridan koʻrinish. Chizish shu rejimda ishlaydi.', a: ['27'] },
   { sel: '[data-view="axo"]', d: 'Hajmlarni burchakdan, perspektivasiz koʻrish.', a: ['27'] },
   { sel: '[data-view="persp"]', d: 'Inson koʻzi kabi koʻrinish. Koʻz sathi — «Kamera» menyusida.', a: ['27'] },
@@ -97,7 +97,7 @@ const TIPS: Tip[] = [
   { sel: '#aptGo', d: 'Har derazaning insolyatsiya davomiyligi.', p: { heavy: 'flats' }, a: ['16B', '16A'] },
   { sel: '#planEditBtn', d: 'Poetaj rejalar albomini ochish.' },
   { sel: '#poiAdd', d: 'Xaritada yoʻq xizmat obyektini qoʻlda belgilash.' },
-  /* 11-qadam */
+  /* 13-qadam — taqdimot va eksport */
   { sel: '#exPdf', d: 'Hisobot brauzer chop etish oynasi orqali PDF boʻladi.', p: 'free' },
   { sel: '#exJson', d: 'Toʻliq zaxira — boshqa kompyuterda ochish uchun.', p: 'free' },
   { sel: '#exXlsx', d: 'TEP va meʼyorlar reyestri Excel jadvalda.', p: { item: 'mr.tik', only: true } },

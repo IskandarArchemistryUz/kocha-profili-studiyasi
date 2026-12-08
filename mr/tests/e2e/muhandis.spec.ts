@@ -54,7 +54,7 @@ test('muhandislik: relyefsiz — yoʻriq; relyef bilan — hajmlar, nolli balans
 
   await page.click('[data-step=tekshiruv]');
   expect(await page.evaluate(() => (window as any).__mr.grd.on)).toBe(false);
-  await expect(page.locator('.sp-step')).toContainText('11');
+  await expect(page.locator('.sp-step')).toContainText('12-qadam');   // 08.12: 11 — «Iqtisodiyot», tekshiruv — 12
 });
 
 test('muhandislik: ruscha — atamalar tarjima qilingan, oʻzbekcha qoldiq yoʻq', async ({ page }) => {

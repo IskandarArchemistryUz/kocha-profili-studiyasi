@@ -16,7 +16,11 @@ test('TIA: yangi loyiha sukutda TIA — 6 satr, batafsil bloklar yashirin; «Bat
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
   expect(await mode(page)).toBe('tia');
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]');
+  // 08.12 (egasi «a»): iqtisodiyot — alohida 11-qadam; 10-qadamda faqat vertikal reja
+  await page.click('[data-step=muhandis]'); await expect(page.locator('#gradeGo, #gradeNoRelief').first()).toBeVisible();
+  await expect(page.locator('#costMode')).toHaveCount(0); await expect(page.locator('#stagesRes')).toHaveCount(0);
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('.sp-step')).toContainText('11-qadam / 13');
+  await expect(page.locator('#stagesRes')).toBeVisible();
   await expect(page.locator('#costMode [data-mode=tia]')).toHaveAttribute('aria-pressed', 'true');
   const res = page.locator('#tiaRes'); await expect(res).toBeVisible();
   await expect(res.locator('.li[id^="tia-"]:not(#tiaX):not(#tiaXusd):not(#tiaBud)')).toHaveCount(6);

@@ -27,11 +27,11 @@ const toLang = async (page: P, l: string) => {
 
 test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; svay, quruvchi narxi, ustama, kurs, QQS — saqlanadi', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
-  await page.click('[data-step=muhandis]');
+  await page.click('[data-step=iqtisod]');
   await expect(page.locator('#costEmpty')).toBeVisible(); await expect(page.locator('#costRes')).toHaveCount(0);
 
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]');
+  await page.click('[data-step=iqtisod]');
   await expect(page.locator('#costRes')).toBeVisible();
   // manbali narx bilan oraliq; ustamalar foizi topilmagan — «toʻliq emas»
   await expect(page.locator('#costFlag')).toHaveText('toʻliq emas');
@@ -82,7 +82,7 @@ test('narx: ruscha — atamalar tarjima qilingan, oʻzbekcha qoldiq yoʻq', asyn
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await toLang(page, 'ru');
-  await page.click('[data-step=muhandis]'); await page.click('#costBook summary'); await page.locator('#costPiles').click();
+  await page.click('[data-step=iqtisod]'); await page.click('#costBook summary'); await page.locator('#costPiles').click();
   await expect(page.locator('#costBook div[data-k=poydevor_svay]')).toBeVisible();
   const t = await page.locator('.panel.sp').innerText();
   for (const w of ['Стоимость — укрупнённая смета', 'неполная', 'млрд сум', 'В долларах', 'Курс доллара', 'Свайный фундамент', 'Жилой дом — монолитные железобетонные стены', 'нет цены', 'Проектно-изыскательские работы', 'НДС']) expect(t).toContain(w);

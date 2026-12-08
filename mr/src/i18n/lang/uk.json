@@ -8785,5 +8785,10 @@
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Газони й майданчики на покрівлі стилобата ${Math.round(st)} м² враховано (налаштування проєкту): стилобат — надземна споруда — ТЛУМАЧЕННЯ.",
 "Usiz ulush ${P1(vNo)} %.": "Без неї частка ${P1(vNo)} %.",
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Газони й майданчики на покрівлі стилобата ${Math.round(st)} м² не враховано: стилобат — надземна споруда, п. 92 передбачає лише покрівлі підземних і напівпідземних споруд.",
-"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "З ними частка ${P1(d.greenShareSt * 100)} % (крок «Озеленення»: «Враховувати покрівлю стилобата»)."
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "З ними частка ${P1(d.greenShareSt * 100)} % (крок «Озеленення»: «Враховувати покрівлю стилобата»).",
+"Iqtisodiyot": "Економіка",
+"Texnik-iqtisodiy asoslash: qurilish navbatlari, xarajat (TIA yoki batafsil smeta), tushum, foyda va SWOT. Narxlar — Oʻzbekiston bozori, manba va sana bilan.": "Техніко-економічне обґрунтування: черги будівництва, витрати (ТЕО або детальний кошторис), виручка, прибуток і SWOT. Ціни — ринок Узбекистану, з джерелом і датою.",
+"Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Черги будівництва. Розрахунок витрат і виручки поки лише для ринку Узбекистану — методика для інших країн готується.",
+"Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Земляні роботи ще не розраховано — натисніть «Розрахувати» на кроці 10 «Інженерна підготовка».",
+"Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Земляні роботи — за попереднім вертикальним плануванням: проєкт змінився, натисніть «Розрахувати» на кроці 10 (аркуші й альбом оновляться самі)."
 }
