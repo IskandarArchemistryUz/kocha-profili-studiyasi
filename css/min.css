@@ -327,7 +327,7 @@ body.min{margin:0;background:#fff}
 html.i18n .st{visibility:hidden}
 .st.th.dotfx > header{z-index:10}
 
-/* bosh sahifa v5 (06.12): chapda matn, oʻngda nuqtalar bilan chizilgan daha; 12 qadam; lavhalar — css/min.css oxiriga */
+/* bosh sahifa v5 (06.12): chapda matn, oʻngda nuqtalar bilan chizilgan daha; 13 qadam (08.12); lavhalar — css/min.css oxiriga */
 .st.th.dotbg.dotlive{background-image:none}
 .st.th.dotfx canvas.dotcv{position:fixed;inset:0;width:100vw;height:100vh}
 .st.th{--dotg:18px}
@@ -344,7 +344,7 @@ html.i18n .st{visibility:hidden}
 .st .qadam,.st .lavha{max-width:1440px;margin:0 auto;padding:88px 64px 0 128px}
 .st .qadam h2,.st .lavha h2{margin:0;font-size:34px;line-height:40px;letter-spacing:-.02em;font-weight:700}
 .st .qadam .leadL,.st .lavha .leadL{margin:14px 0 0;text-align:left;max-width:46ch;font-size:17px;line-height:26px}
-.st .q12{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(6,auto);column-gap:48px;counter-reset:q}
+.st .q12{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(7,auto);column-gap:48px;counter-reset:q}
 .st .q12 li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;gap:14px;padding:16px 0;border-top:1px solid var(--line,#e3e1dc)}
 .st .q12 li::before{content:counter(q,decimal-leading-zero);font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--mut2);padding-top:4px}
 .st .q12 b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
