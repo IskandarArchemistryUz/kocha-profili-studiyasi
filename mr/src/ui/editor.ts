@@ -309,7 +309,7 @@ export class Editor {
     track(`mr/step/${this.step.id}`, true);   // boshlangʻich qadam ham voronkaga (egasi paneli)
     this.root = this.build();
     host.replaceChildren(this.root);
-    this.scene = new Scene3D(this.el.scene);
+    this.scene = new Scene3D(this.el.scene); this.scene.pvStep = this.step.id === 'hajm';
     // tungi rejimda sahna foni: html[data-theme] boʻyicha (tema tugmasi ham, tashqi oʻrnatish ham)
     { const de = document.documentElement, sync = () => { const dk = de.dataset.theme === 'dark'; this.scene.setDark(dk); if (dk !== this.night) { this.night = dk; this.nightPick = null; this.syncFade(); } }; sync();
       const mo = new MutationObserver(sync); mo.observe(de, { attributes: true, attributeFilter: ['data-theme'] }); this.off.push(() => mo.disconnect()); }
@@ -5852,7 +5852,7 @@ export class Editor {
     if (this.locked(s) && s.phase > BUILT_PHASE) { toast(`«${s.title}» — ${this.locked(s)}`); }
     else if (this.locked(s)) { toast(this.locked(s)!); return; }
     if (this.sframe) this.endFrame();
-    document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; track(`mr/step/${s.id}`, true);
+    document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; this.scene.setPvStep(s.id === 'hajm' && !this.sahna); track(`mr/step/${s.id}`, true);
     if (!this.last) void this.recompute();   // 11.11 (L2/L4): natija yoʻq qolgan boʻlsa — qadam almashganda qayta hisob
     if (s.id !== 'quyosh' && !this.sahna) this.scene.setLiveShadows(false);   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida (07.12: va taqdimot rejimida)
     this.closePop(); if (this.el.drawer.dataset.kind === 'section') this.el.drawer.hidden = true;   // oldingi qadamning ochiq oynalari yopiladi
@@ -6953,7 +6953,7 @@ export class Editor {
         if (p) { const i = this.plan().blocks.findIndex(b => pointIn(p, b.rings)); this.selBlock = i >= 0 ? i : null; this.scene.selectBlock(this.selBlock); }
       }
       if (id && this.step.id === 'fasad') this.lookTarget = 'sel';
-      else if (id && ['uchastka', 'kocha', 'yashil'].includes(this.step.id) && !this.locked(HAJM()) && !needsLogin(HAJM().id)) this.step = HAJM();
+      else if (id && ['uchastka', 'kocha', 'yashil'].includes(this.step.id) && !this.locked(HAJM()) && !needsLogin(HAJM().id)) { this.step = HAJM(); this.scene.setPvStep(!this.sahna); }
       this.renderAll();
     });
   }
@@ -6965,7 +6965,7 @@ export class Editor {
   private sahnaBar: HTMLElement | null = null;
   private sahnaInfo: HTMLElement | null = null;
   private setSahna(on: boolean): void {
-    this.sahna = on; this.root.classList.toggle('sahna', on);
+    this.sahna = on; this.root.classList.toggle('sahna', on); this.scene.setPvStep(this.step.id === 'hajm' && !on);
     const b = this.root.querySelector('#sahnaBtn'); b?.setAttribute('aria-pressed', String(on));
     this.closePop();
     if (on) { this.scene.select(null); this.renderSahnaBar(); }

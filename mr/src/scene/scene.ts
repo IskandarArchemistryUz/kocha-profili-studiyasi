@@ -267,6 +267,7 @@ export class Scene3D {
       : this.cam.position.distanceTo(target) * tanH;
     const h = Math.max(25, half);
     this.mode = m;
+    if (this.world) this.syncPv();
     this.ctl.dispose();
     if (m === 'persp') {
       this.cam = this.persp;
@@ -1573,7 +1574,7 @@ export class Scene3D {
           const sh = new THREE.Shape(r.map(toV2)), fg = drape(new THREE.ShapeGeometry(sh), this.H, 0.3, this.ctx ? 8 : 1e9);
           const fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0x8fa3b8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
           fm.renderOrder = 6.4; fm.userData.garage = gr.id; fm.userData.ugPark = true; this.world.add(fm);
-          const c0 = centroid(r), v0 = r[0], dl = Math.hypot(c0[0] - v0[0], c0[1] - v0[1]) || 1, k = Math.min(1, 12 / dl), c: XY = [v0[0] + (c0[0] - v0[0]) * k, v0[1] + (c0[1] - v0[1]) * k], sp = labelSprite('P'); sp.position.set(c[0], this.H(c[0], c[1]) + 0.8, -c[1]);   // burchak yonida — daha yorligʻi bilan ustma-ust tushmasin sp.center.set(0.5, 0.5); sp.userData.ugPark = true; if (this.entryMarks) this.world.add(sp);
+          const c0 = centroid(r), v0 = r[0], dl = Math.hypot(c0[0] - v0[0], c0[1] - v0[1]) || 1, k = Math.min(1, 12 / dl), c: XY = [v0[0] + (c0[0] - v0[0]) * k, v0[1] + (c0[1] - v0[1]) * k], sp = labelSprite('P', true, true); sp.position.set(c[0], this.H(c[0], c[1]) + 0.8, -c[1]); sp.userData.pvMark = true; sp.visible = this.pvVisible();   // burchak yonida — daha yorligʻi bilan ustma-ust tushmasin sp.center.set(0.5, 0.5); sp.userData.ugPark = true; if (this.entryMarks) this.world.add(sp);
         }
         const l = line(densify(r, 6, true), col, 0.5, true, 8, this.H); (l.material as THREE.Material).dispose();
         l.material = new THREE.LineDashedMaterial({ color: col, dashSize: ug ? 6 : 2, gapSize: ug ? 2 : 1.5 }); l.computeLineDistances(); l.userData.ugPark = ug; this.world.add(l);
@@ -1593,7 +1594,8 @@ export class Scene3D {
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
         const ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x1d1d1b })); ls.renderOrder = 12.5; ls.userData.entry = true; this.world.add(ls);
         // 05.11 (egasi: «P va V lar halaqit qilyapti»): harf belgilari Qatlamlar → Yozuvlar dan oʻchiriladi; pandus/shaxta shakli qoladi
-        if (this.entryMarks) { const sp = labelSprite(e.kind === 'rampa' ? 'P' : 'V', true); sp.position.set(at[0], z + 0.6, -at[1]); sp.userData.entry = true; this.world.add(sp); }
+        // 08.12 (egasi: «koʻzni qamashtirmasin, oʻz boʻlimida va faqat rejada»): sokin belgi, faqat reja koʻrinishida va «Hajmlar» qadamida
+        if (this.entryMarks) { const sp = labelSprite(e.kind === 'rampa' ? 'P' : 'V', true, true); sp.position.set(at[0], z + 0.6, -at[1]); sp.userData.entry = true; sp.userData.pvMark = true; sp.visible = this.pvVisible(); this.world.add(sp); }
       }
     });
     // 02.11: temir yoʻl shoxobchasi (yuk terminali) — ikki rels (1520 mm) va shpallar
@@ -2189,6 +2191,11 @@ export class Scene3D {
   floorLabels = false;
   /** Avtoturargoh «P» / «V» harf belgilari (pandus, shamollatish shaxtasi, yer osti parkovka) */
   entryMarks = (() => { try { return localStorage.getItem('mr.entryMarks') !== '0'; } catch { return true; } })();
+  /** 08.12: P/V belgilari faqat reja koʻrinishida va shu qadamda (editor: «Hajmlar») */
+  pvStep = false;
+  pvVisible(): boolean { return this.mode === 'plan' && this.pvStep; }
+  setPvStep(on: boolean): void { if (this.pvStep === on) return; this.pvStep = on; this.syncPv(); }
+  private syncPv(): void { const v = this.pvVisible(); this.world.traverse(o => { if (o.userData.pvMark) o.visible = v; }); this.invalidate(); }
   setEntryMarks(on: boolean): void { this.entryMarks = on; try { localStorage.setItem('mr.entryMarks', on ? '1' : '0'); } catch { /* */ } if (this.lastDoc) this.update(this.lastDoc); }
   setFloorLabels(on: boolean): void { this.floorLabels = on; if (this.lastDoc) this.update(this.lastDoc); }
   private explodeStep = 0;
@@ -2698,7 +2705,8 @@ interface GLab { kind: 'block' | 'daha' | 'street' | 'num'; block: number; daha:
 const USE_LABEL: Record<string, string> = { turar: 'Turar joy', yakka: 'Yakka uylar', aralash: 'Aralash', maktab: 'Maktab', mtm: 'MTM', poliklinika: 'Poliklinika', ijtimoiy: 'Ijtimoiy', savdo: 'Savdo', ofis: 'Ofis', mehmonxona: 'Mehmonxona', sport: 'Sport', yashil: 'Park', maydon: 'Skver', avtoturargoh: 'Avtoturargoh', texnik: 'Muhandislik' };
 
 /** Matnli yorliq (ekranda doimiy oʻlchamda) */
-function labelSprite(text: string, badge = false): THREE.Sprite {
+function labelSprite(text: string, badge = false, quiet = false): THREE.Sprite {
+  if (quiet) return quietBadge(text);
   const c = document.createElement('canvas'), g = c.getContext('2d')!, fs = badge ? 26 : 30;
   g.font = `600 ${fs}px Archivo, system-ui, sans-serif`; const w = Math.ceil(g.measureText(text).width) + 28;
   c.width = w; c.height = fs + 22; g.font = `600 ${fs}px Archivo, system-ui, sans-serif`;
@@ -2707,6 +2715,19 @@ function labelSprite(text: string, badge = false): THREE.Sprite {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.own = true;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: badge, sizeAttenuation: false }));
   const k = badge ? 0.5 : 0.55; sp.userData.px = [c.width * k, c.height * k]; sp.center.set(badge ? 0.5 : 0, 0); sp.renderOrder = 50;
+  return sp;
+}
+
+/** 08.12: sokin harf belgisi (P, V) — kichik, och fon, ingichka kulrang chiziq */
+function quietBadge(text: string): THREE.Sprite {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, fs = 18;
+  g.font = `600 ${fs}px Archivo, system-ui, sans-serif`; const w = Math.max(fs + 10, Math.ceil(g.measureText(text).width) + 14);
+  c.width = w; c.height = fs + 10; g.font = `600 ${fs}px Archivo, system-ui, sans-serif`;
+  g.fillStyle = 'rgba(255,255,255,0.82)'; g.strokeStyle = 'rgba(110,107,100,0.7)'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(1, 1, w - 2, c.height - 2, c.height / 2); g.fill(); g.stroke();
+  g.fillStyle = '#6e6b64'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(text, w / 2, c.height / 2 + 1);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.own = true;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: true, sizeAttenuation: false, transparent: true }));
+  sp.userData.px = [c.width * 0.5, c.height * 0.5]; sp.center.set(0.5, 0); sp.renderOrder = 50;
   return sp;
 }
 
