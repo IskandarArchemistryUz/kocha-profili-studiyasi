@@ -8835,5 +8835,17 @@
 "Tahlil xaritasi": "Təhlil xəritəsi",
 "${n}-qadam": "${n}-ci addım",
 "Yer sathi xaritalari — oʻz qadamida: yuza qizishi — 6-qadam, koʻrinish — 9-qadam, suv bosish (HAND) va namlik (TWI) — 10-qadam.": "Yer səthi xəritələri öz addımındadır: səth istiliyi — 6-cı addım, görünüş — 9-cu addım, su basma (HAND) və rütubət (TWI) — 10-cu addım.",
-"Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.": "Layihə dəyişsə xəritə avtomatik yenilənmir — yenidən seçin. Təkrar basılsa — silinir."
+"Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.": "Layihə dəyişsə xəritə avtomatik yenilənmir — yenidən seçin. Təkrar basılsa — silinir.",
+"Inshoot ustidagi grunt qalinligi (maysa, butalar, daraxtlar)": "Tikili üzərində qrunt qalınlığı (qazon, kollar, ağaclar)",
+"Yer osti avtoturargohi yoki stilobat tomi ustida koʻkalamzorlik yoʻq.": "Yeraltı avtodayanacağın üstündə və ya stilobatın damında yaşıllıq yoxdur.",
+"Yer osti avtoturargohi va stilobat tomi ustidagi grunt ${P2(s)} m (Yashil qadami).": "Yeraltı avtodayanacağın üstündə və stilobatın damında qrunt ${P2(s)} m (Yaşıllıq addımı).",
+"ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40 sm, daraxtlar 70–90 sm.": "ShNQ 2.03.10-24, 7-ci əlavə, 3-cü bənd: qazon 20–25 sm, kollar 30–40 sm, ağaclar 70–90 sm.",
+"Daraxtlar ekiladi (grunt ≥ 0,9 m).": "Ağaclar əkilir (qrunt ≥ 0,9 m).",
+"Inshoot ustidan ${d.treesOff} ta daraxt olib tashlandi (grunt < 0,9 m) — oʻrniga kadkalar yoki grunt qalinlashtiriladi.": "Tikili üzərindən ${d.treesOff} ağac çıxarıldı (qrunt < 0,9 m) — əvəzində çənlər və ya qalın qrunt.",
+"Maysa uchun ham grunt yetmaydi (20–25 sm) — 92-band koʻkalamzorlashtirishi bajarilmaydi.": "Qrunt hətta qazon üçün də yetmir (20–25 sm) — 92-ci bənd üzrə yaşıllaşdırma yerinə yetirilmir.",
+"Butalar uchun grunt yetmaydi (30–40 sm) — faqat maysa.": "Qrunt kollar üçün yetmir (30–40 sm) — yalnız qazon.",
+"Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Nəm qrunt yükü (287-ci bənd, 700 kq/m³): ${P2(s * SOIL_RHO)} t/m², cəmi ≈ ${Math.round(d.soilLoad)} t — dam konstruksiyası bu yükə hesablanır.",
+"Inshoot ustidagi grunt": "Tikili üzərində qrunt",
+"daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "ağac ≥ 0,9 m · kol ≥ 0,4 · qazon ≥ 0,25 · yük ≈ ${t} t",
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Qrunt nazikdir — tikili üzərindən ${n} ağac çıxarıldı"
 }

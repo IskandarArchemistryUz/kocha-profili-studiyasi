@@ -141,7 +141,7 @@ test('sukut tili — inglizcha; xizmat nomlari tarjima qilinadi; nuqtali fon', a
   expect(await page.locator('nav.dots a.d .nm').first().textContent()).toBe('Конструктор улиц');
 });
 
-test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 12 qadam, lavhalar, 10 til', async ({ page }) => {
+test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 13 qadam (08.12), lavhalar, 10 til', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
@@ -155,7 +155,8 @@ test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 12 qadam, lavhalar,
   });
   expect(ink.right).toBeGreaterThan(300); expect(ink.text).toBe(0);
   await expect(page.locator('#ctaNamuna')).toHaveAttribute('href', 'app/#/namuna');
-  await expect(page.locator('.q12 li')).toHaveCount(12);
+  await expect(page.locator('.q12 li')).toHaveCount(13);
+  await expect(page.locator('.q12 li b').nth(10)).toHaveText('Iqtisodiyot');
   await expect(page.locator('.q12 li b').nth(9)).toHaveText('Muhandislik tayyorlash');
   // 16 lavha: hammasi yuklanadi (lazy — pastga aylantirib)
   await expect(page.locator('.lavha img')).toHaveCount(16);
@@ -164,11 +165,11 @@ test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 12 qadam, lavhalar,
   // tarjima: ru (HOME_D) va kk (js/i18n/kk.json); yangi boʻlimlarda oʻzbekcha qolmaydi
   const left = async () => (await page.locator('.hero5, .qadam, .lavha').allInnerTexts()).join('\n').split('\n').filter(t => /ʻ|ʼ|\b(va|bilan|boʻyicha|uchun|qadam|natija)\b/i.test(t));
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
-  await expect(page.locator('.qadam h2')).toHaveText('12 шагов. Каждый даёт свой результат.');
+  await expect(page.locator('.qadam h2')).toHaveText('13 шагов. Каждый даёт свой результат.');
   await expect(page.locator('.q12 li span span').nth(2)).toContainText('Улицы делят участок на кварталы');
   expect(await left()).toEqual([]);
   await page.evaluate(() => localStorage.setItem('mr-lang', 'kk')); await page.reload();
-  await expect(page.locator('.qadam h2')).toHaveText('12 қадам. Әрқайсысы өз нәтижесін береді.');
+  await expect(page.locator('.qadam h2')).toHaveText('13 қадам. Әрқайсысы өз нәтижесін береді.');
   await expect(page.locator('#ctaNamuna')).toHaveText('Үлгі жобаны ашу');
   expect(await left()).toEqual([]);
   expect(errs).toEqual([]);
@@ -185,7 +186,7 @@ test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash
     const h = r('.hero5 .hL'), q = r('.qadam h2'), b = r('#ctaNew'), f = r('.hero5 .free');
     return { heroL: h.left, qadamL: q.left, bc: b.left + b.width / 2, fc: f.left + f.width / 2, fTop: f.top, bBot: b.bottom };
   });
-  expect(Math.abs(g.heroL - g.qadamL)).toBeLessThan(2);          // hero va 12 qadam — bitta ustun
+  expect(Math.abs(g.heroL - g.qadamL)).toBeLessThan(2);          // hero va 13 qadam — bitta ustun
   expect(g.heroL).toBeGreaterThan(600);                           // 2560 da chap chekkaga yopishmaydi
   expect(Math.abs(g.bc - g.fc)).toBeLessThan(1.5);                // «bepul» — tugma oʻrtasida
   expect(g.fTop).toBeGreaterThan(g.bBot);
@@ -227,7 +228,7 @@ test('bosh sahifa (07.12): «tirik» xizmat kartalari — 8 karta, nuqtali maydo
   // tarjima
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
   await expect(page.locator('#xH')).toHaveText('Сервисы.');
-  await expect(cards.nth(0).locator('.xd')).toHaveText('От участка до чертёжного листа — 12 шагов.');
+  await expect(cards.nth(0).locator('.xd')).toHaveText('От участка до чертёжного листа — 13 шагов.');
   await expect(cards.nth(1).locator('b')).not.toHaveText('Koʻchasoz');
   // telefon: gorizontal karusel
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
