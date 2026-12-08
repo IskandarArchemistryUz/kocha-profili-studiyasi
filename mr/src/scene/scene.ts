@@ -29,6 +29,7 @@ import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
 import type { RoofBox } from '../core/tomust';
+import { roofZones } from '../core/tomzona';
 import { roofGroups } from '../core/roofsk';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
@@ -1022,20 +1023,19 @@ export class Scene3D {
     const r = b.footprint.map(fr.toLocal), LV = bLevels(B.doc.settings, b), g0 = Math.min(...r.map(p => this.H(p[0], p[1]))), base = g0 + LV.z0, Fz = (f: number) => LV.at(f) - LV.z0, Zb = (f: number) => base + Fz(f), sel = b.id === this.selected, dim = focus && !sel;
     const pc = this.paint ? paintColor(this.paint, b.floors) : null, pe = this.paint ? paintEdge(this.paint) : null;   // varaq uslubi (4–6) — sodda hajm, bitta rang
     const L = this.lk;   // 07.12 (R1): yangi sahna uslubi — ranglar keyin `restyle` da; bu yerda faqat deraza va Fasad materiali
-    const roofK = shapeOf(b.roof), ru = roofUseOf(b), greenTop = ru.green > 0 && ru.green >= ru.pv, tinted = !plain && st !== 'funksiya' && pc == null;
+    const roofK = shapeOf(b.roof), ru = roofUseOf(b), tinted = !plain && st !== 'funksiya' && pc == null;
     const spec: WinSpec | null = this.facadeSpec(b);
     // geometrik fasad: deraza oʻyiqlari, romlar, balkonlar — faqat kamera atrofidagi binolarda (LOD), qolganlari teksturada
     const fn = st === 'funksiya' || pc != null;   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
     const det = !fn && this.facadeEligible(b) && this.detIds.has(b.id);
-    const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, top = false, outline = false) => {
+    const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, _top = false, outline = false) => {
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(toV2)), { depth: z1 - z0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, base + z0, 0);
       if ((b.mat || b.col) && tinted && kind !== 'shop') color = b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b);   // 07.12: oʻz rangi (col) ustun
       const wall = new THREE.MeshLambertMaterial({ color: dim ? 0xf4f3f0 : color });   // tanlangan — oʻz rangida, koʻk kontur bilan (fasad koʻrinsin)
       if (kind && spec && (!plain || L?.win) && !fn) { wall.map = facadeTex(kind, spec, fh, MOD_W, aniso, L?.win); wall.userData.winMap = wall.map; if (this.liteOn) wall.map = null; }
       if (det && (kind === 'res' || kind === 'shop')) wall.visible = false;   // devorni geometrik fasad almashtiradi
       const cap = new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? color : dim || plain ? 0xf6f5f2 : st === 'funksiya' ? color : C.roof });
-      if (top && !sel && !dim && pc == null && greenTop) cap.color.setHex(plain ? 0xe6ece0 : 0x93b873);
-      if (top && !sel && !dim && pc == null && !greenTop && ru.pv > 0 && roofK === 'tekis' && !plain) { cap.color.setHex(0xffffff); cap.map = solarTex(); }
+      // 07.12 (H2): tekis tom qoplamasi — zonalar alohida (quyosh, yashil, terrasa — tomzona.ts), qopqoq — tom rangi
       const m = new THREE.Mesh(g, [cap, wall]);
       m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
       if (sel) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x2a6fb0, depthTest: false, transparent: true, opacity: 0.9 })); e.renderOrder = 30; this.world.add(e); }
@@ -1143,6 +1143,16 @@ export class Scene3D {
       const m = new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ color: dim || plain ? 0xf6f5f2 : C.roof }), new THREE.MeshLambertMaterial({ color: c })]);
       m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; m.userData.roofBox = x.kind; this.world.add(m);
       this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edgeMat()));
+    }
+    // 07.12 (H2): tom zonalari — terrasa, yashil, quyosh tasmalari (boʻsh qismdagi ulushlarga mutanosib), chekka zona ichida
+    if (roofK === 'tekis' && !fn && !dim && pc == null && (ru.pv > 0 || ru.green > 0 || ru.terr > 0)) {
+      const Z = roofZones(last.ring, ru), zc = { terr: plain ? 0xefebe4 : 0xd9cdb8, green: plain ? 0xe6ece0 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f, pv: plain ? 0xdfe3e8 : 0xffffff };
+      for (const k of ['terr', 'green', 'pv'] as const) for (const zr of Z[k]) {
+        if (zr.length < 3) continue;
+        const g = new THREE.ShapeGeometry(new THREE.Shape(zr.map(toV2))); g.rotateX(-Math.PI / 2); g.translate(0, topZ + 0.05, 0);
+        const mz = new THREE.Mesh(g, new THREE.MeshLambertMaterial(k === 'pv' && !plain ? { map: solarTex() } : { color: zc[k] }));
+        mz.receiveShadow = true; mz.userData.bid = b.id; mz.userData.roofZone = k; this.world.add(mz);
+      }
     }
     // tanlangan qavat — yarim shaffof qatlam
     if (sel && this.selFloor != null && this.selFloor >= 1 && this.selFloor <= b.floors) {

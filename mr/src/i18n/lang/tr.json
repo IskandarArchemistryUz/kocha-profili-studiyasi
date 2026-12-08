@@ -8726,5 +8726,12 @@
 "Boʻsh qism = tom − ustqurmalar (zina, lift) − chekka zona 1 m − boshqa texnik uskunalar 5 % (taxminiy).": "Boş kısım = çatı − üst yapılar (merdiven, asansör) − 1 m kenar bölgesi − diğer teknik ekipman % 5 (varsayım).",
 "ShNQ 2.08.01-24 ning 315-bandi butun tomdan sanaydi (qatʼiyroq); hisobda asos — boʻsh qism.": "ShNQ 2.08.01-24 md. 315 tüm çatıdan sayar (daha katı); hesapta esas boş kısımdır.",
 "Quvvat ${kwp} kWp, yiliga ~${mwh} MWh (ShNQ 2.04.15-23, 93-band).": "Güç ${kwp} kWp, yılda ~${mwh} MWh (ShNQ 2.04.15-23, md. 93).",
-"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": "Güneş kolektörleri modelde ayrıca yok — onlar da paya dahildir."
+"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": "Güneş kolektörleri modelde ayrıca yok — onlar da paya dahildir.",
+"Tom byudjeti": "Çatı bütçesi",
+"foydalanilmagan": "kullanılmayan",
+"boʻsh qismning 50 % i — quyosh uchun (SanQvaN 0102-25, 116-band)": "boş kısmın %50'si — güneş için (SanQvaN 0102-25, madde 116)",
+"Yashil tom yuki": "Yeşil çatı yükü",
+"ekstensiv": "ekstansif",
+"intensiv": "yoğun",
+"toʻyingan holatda, ANDOZA": "doygun hâlde, VARSAYILAN"
 }

@@ -1,1 +1,0 @@
-export{u as sendToRender}from"./inbox-Dr76w2db.js";

@@ -8726,5 +8726,12 @@
 "Boʻsh qism = tom − ustqurmalar (zina, lift) − chekka zona 1 m − boshqa texnik uskunalar 5 % (taxminiy).": "Parte libre = cubierta − volúmenes técnicos (escalera, ascensor) − franja perimetral de 1 m − otros equipos 5 % (supuesto).",
 "ShNQ 2.08.01-24 ning 315-bandi butun tomdan sanaydi (qatʼiyroq); hisobda asos — boʻsh qism.": "El apdo. 315 de ShNQ 2.08.01-24 cuenta sobre toda la cubierta (más estricto); el cálculo usa la parte libre.",
 "Quvvat ${kwp} kWp, yiliga ~${mwh} MWh (ShNQ 2.04.15-23, 93-band).": "Potencia ${kwp} kWp, ~${mwh} MWh al año (ShNQ 2.04.15-23, apdo. 93).",
-"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": "Los colectores solares no se modelan por separado; también cuentan en la cuota."
+"Geliokollektorlar modelda alohida yoʻq — ular ham ulushga kiradi.": "Los colectores solares no se modelan por separado; también cuentan en la cuota.",
+"Tom byudjeti": "Balance de la cubierta",
+"foydalanilmagan": "sin uso",
+"boʻsh qismning 50 % i — quyosh uchun (SanQvaN 0102-25, 116-band)": "50 % de la parte libre — para solar (SanQvaN 0102-25, apdo. 116)",
+"Yashil tom yuki": "Carga de la cubierta verde",
+"ekstensiv": "extensiva",
+"intensiv": "intensiva",
+"toʻyingan holatda, ANDOZA": "saturado, VALOR TIPO"
 }
