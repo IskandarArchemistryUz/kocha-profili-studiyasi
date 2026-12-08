@@ -69,10 +69,10 @@ test('sahna uslublari: eski tanlov ko‘chadi, tunda Studiya, loyiha binolari us
   expect(await st()).toEqual({ look: 'maket', base: 'arctic', bg: '#f3f1ec', ls: 'maket' });
   await page.click('#stylePop');
   await expect(page.locator('[data-style=maket]')).toHaveAttribute('aria-pressed', 'true');
-  // loyiha binosi tomi — uslub toni (Karton: kraft), atrof — bir pog‘ona och
+  // loyiha binosi tomi — uslub toni (Karton: 08.12 dan oq karton, atrof kraft)
   const roof = () => page.evaluate(() => { const sc = (window as any).__mr.scene; const m = sc.world.children.find((o: any) => o.userData.bOwner && Array.isArray(o.material)); return m ? '#' + m.material[0].color.getHexString() : null; });
   await page.click('[data-style=karton]');
-  expect(await roof()).toBe('#f2e9d6');
+  expect(await roof()).toBe('#fffcf5');
   expect((await st()).bg).toBe('#e8dcc4');
   await page.click('[data-style=yengil]');
   expect(await roof()).toBe('#ffffff');
