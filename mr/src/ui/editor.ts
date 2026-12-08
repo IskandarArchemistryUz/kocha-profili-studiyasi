@@ -1978,11 +1978,13 @@ export class Editor {
       com && !fs.saleCom ? h('span', { class: 't-small', id: 'feasComPlace', title: com.src ?? '' }, com.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${fmt(com.p.lo / 1e6, 1)}–${fmt(com.p.hi / 1e6, 1)} ${tr('mln soʻm')} · ${com.t}` : tr('Bu hudud uchun tijorat narxi topilmadi — oʻz narxingizni kiriting')) : '',
       f.park.n > 0 || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
       f.park.n > 0 || fs.parkSold != null ? inp('parkSold', tr('Turargoh: sotiladigan ulush, %'), `${PARK_SOLD0.v} (${tr('namuna')})`, '%') : '',
-      inp('land', tr('Yer toʻlovi, soʻm'), '—', tr('soʻm')),
+      inp('land', tr('Yer toʻlovi, soʻm'), f.landSample && f.land != null ? `≈ ${fmt(f.land / 1e9, 1)} ${tr('mlrd soʻm')}` : '—', tr('soʻm')),
+      // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × uchastka (P); manba — ustida
+      f.landSample && f.landBook ? h('span', { class: 't-small', id: 'feasLandSrc', title: f.landBook.src }, `${tr('Bozor narxi')}: ${tr('Toshkent auksionlari')} · ${fmt(f.landBook.loM2 / 1e6, 1)}–${fmt(f.landBook.perM2 / 1e6, 1)} ${tr('mln soʻm')}/m² × ${fmt(f.landBook.m2 / 1e4, 2)} ${tr('ga')} · P`) : '',
       inp('salesPct', tr('Sotuv va reklama, tushumdan %'), `${SALES_PCT0.v} (${tr('namuna')})`, '%'),
       inp('tax', tr('Foyda soligʻi, %'), String(f.tax), '%'),
       inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), '—', '%'),
-      h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — natija yersiz foyda boʻyicha. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.')),
+      h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — Toshkent shahrida auksionlar oʻrtachasi (P), boshqa joyda natija yersiz foyda boʻyicha; 0 — toʻlov yoʻq. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.')),
       f.park.n > 0 ? h('span', { class: 't-small', id: 'feasParkNote' }, tr('Turargoh: sukutda joylarning yarmi sotiladi deb olinadi (namuna, P) — Toshkentda yer osti joylar toʻliq sotilmaydi; oʻz ulushingizni kiriting, 0 — sotilmaydi.')) : '')) as HTMLDetailsElement;
     more.open = this.feasOpen; more.addEventListener('toggle', () => { this.feasOpen = more.open; });
     return h('div', { class: 'col', id: 'feasRes', 'data-complete': String(f.complete), style: 'gap:6px' },

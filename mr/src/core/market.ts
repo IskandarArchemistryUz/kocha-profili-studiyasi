@@ -102,6 +102,30 @@ export function marketCom(code: string | undefined, place?: string): { range: Cl
   return { range: rng(P.d * COM_RATIO, hi * COM_RATIO, src, 'P', P.at ?? (tash ? COM_AT : MARKET_AT.region)), place: P.n };
 }
 
+/**
+ * 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri yer auksionlari. Manba (M, oʻrtacha): Toshkent shahar hokimligi maʼlumoti
+ * (anhor.uz soʻroviga, 2026): 2024-yil boshidan 01.08.2026 gacha 967 uchastka, 204,1 ga, 4,951 trln soʻm; 1 sotix oʻrtacha
+ * boshlangʻich $15 737, yakuniy $20 215 (12 000 soʻm/$ — maqola kursi). Maqsad (uy-joy, tijorat) va tuman boʻyicha boʻlinish
+ * berilmagan — shuning uchun lotga qoʻllash P (shahar oʻrtachasi). Tekshiruv: Mirzo Ulugʻbek, Alisherobod 25,5 ga — 522,7 mlrd soʻm
+ * (2,05 mln soʻm/m², 01.2025, 4–6 qavatli uy-joy, 49 yil ijara) — oraliq ichida.
+ * Usul: yakuniy oʻrtacha × uchastka maydoni (oʻrta va yuqori); boshlangʻich oʻrtacha — pastki chegara. Toshkent shahridan tashqarida
+ * (Yangi Toshkent, viloyatlar) — maʼlumot yoʻq, sukut yoʻq: natija yersiz foyda boʻyicha, foydalanuvchi oʻzi kiritadi.
+ * Hokimning tumanlar va iqtisodiy zonalar kesimidagi eng past narx qarori (auksion boshlangʻich narxi shundan) — ochiq raqamlari topilmadi.
+ */
+export const LAND_AT = '2026-08';
+/** soʻm / m² yer: 1 sotix = 100 m², 12 000 soʻm/$ */
+export const LAND_TASH = { lo: 15_737 * 120, v: 20_215 * 120 };
+export const LAND_SRC = 'Toshkent shahar hokimligi: yer auksionlari, 2024 – 01.08.2026 — 967 uchastka, 204,1 ga, 4,951 trln soʻm; 1 sotix oʻrtacha boshlangʻich $15 737, yakuniy $20 215 (anhor.uz, 2026)';
+export interface LandBook { perM2: number; lo: number; t: 'P'; src: string; at: string }
+
+/** Yer toʻlovi sukuti (soʻm / m² yer) — joy boʻyicha; Toshkent shahridan tashqarida — null */
+export function marketLand(code: string | undefined, place?: string): LandBook | null {
+  const pick = place ? PLACES.find(p => p.code === place) : undefined, c = pick ? pick.code : code ?? '1726';
+  if (!c.startsWith('1726')) return null;
+  return { perM2: LAND_TASH.v, lo: LAND_TASH.lo, t: 'P', at: LAND_AT,
+    src: `${LAND_SRC}. Yakuniy oʻrtacha ${mlnTxt(LAND_TASH.v / 1e6)} mln soʻm/m² (boshlangʻich ${mlnTxt(LAND_TASH.lo / 1e6)}) × uchastka maydoni — shahar oʻrtachasi, barcha maqsadlar; tuman va maqsad boʻyicha maʼlumot yoʻq — Lab usuli, P` };
+}
+
 export interface MarketSale { range: ClassRange | null; place: string | null; kind: 'city' | 'district' | 'region' | 'none' }
 
 /** Sotuv narxi (soʻm/m²) — sinf va joy (stat.uz kodi) boʻyicha */

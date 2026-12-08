@@ -8734,6 +8734,10 @@
 "Yashil tom yuki": ["","Green roof load","Нагрузка зелёной кровли"],
 "ekstensiv": ["","extensive","экстенсивная"],
 "intensiv": ["","intensive","интенсивная"],
-"toʻyingan holatda, ANDOZA": ["","saturated, DEFAULT","в насыщенном состоянии, ШАБЛОН"]
+"toʻyingan holatda, ANDOZA": ["","saturated, DEFAULT","в насыщенном состоянии, ШАБЛОН"],
+"Yer toʻlovi — namuna: Toshkent auksionlari oʻrtachasi (P)": ["","Land payment — sample: Tashkent auction average (P)","Плата за землю — образец: среднее по аукционам Ташкента (P)"],
+"Toshkent auksionlari": ["","Tashkent auctions","Аукционы Ташкента"],
+"Yer toʻlovi kiritilmasa — Toshkent shahrida auksionlar oʻrtachasi (P), boshqa joyda natija yersiz foyda boʻyicha; 0 — toʻlov yoʻq. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.": ["","If no land payment is entered — in Tashkent city the auction average is used (P), elsewhere the result is profit before land; 0 — no payment. Sales percentage — sample (P, commercial proposal); enter your own, 0 — none. Target margin — empty by default.","Если плата за землю не введена — в Ташкенте берётся среднее по аукционам (P), в других местах результат — прибыль без земли; 0 — платы нет. Процент продаж — образец (P, коммерческое предложение); введите свой, 0 — нет. Целевая маржа — по умолчанию пусто."],
+"Yer toʻlovi — namuna (P): Toshkent shahri yer auksionlari oʻrtachasi (hokimlik, 2024 – 01.08.2026) × uchastka maydoni.": ["","Land payment — sample (P): Tashkent city land auction average (city khokimiyat, 2024 – 01.08.2026) × site area.","Плата за землю — образец (P): среднее по земельным аукционам Ташкента (хокимият, 2024 – 01.08.2026) × площадь участка."]
 }
 }
