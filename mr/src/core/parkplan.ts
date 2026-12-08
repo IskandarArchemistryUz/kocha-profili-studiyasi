@@ -86,6 +86,38 @@ function clipConvex(S: XY[], C: XY[]): XY[] {
   }
   return out;
 }
+/** takroriy, bir chiziqdagi va «tikan» (orqaga qaytuvchi) uchlarni olib tashlash */
+function clean(P: XY[]): XY[] {
+  let r = P.slice(), ch = true;
+  while (ch && r.length > 3) {
+    ch = false;
+    for (let i = 0; i < r.length; i++) {
+      const p = r[(i + r.length - 1) % r.length], c = r[i], q = r[(i + 1) % r.length], a: XY = [c[0] - p[0], c[1] - p[1]], b: XY = [q[0] - c[0], q[1] - c[1]];
+      if (dist(p, c) < 1e-6 || Math.abs(a[0] * b[1] - a[1] * b[0]) < 1e-6 * (Math.hypot(...a) * Math.hypot(...b) + 1e-9)) { r.splice(i, 1); ch = true; break; }
+    }
+  }
+  return r;
+}
+/** L shakl: bitta ichki (>180°) burchakdan qirralar davomi boʻyicha kesish — ikki boʻlakdan kichigi (qanot), qatorlar yoʻnalishi bilan */
+export function wingZone(A: XY[]): { Z: XY[]; ang: number } | null {
+  const n = A.length, sg = (() => { let s = 0; for (let i = 0; i < n; i++) { const a = A[i], b = A[(i + 1) % n]; s += a[0] * b[1] - b[0] * a[1]; } return Math.sign(s); })();
+  const refl: number[] = [];
+  for (let i = 0; i < n; i++) { const p = A[(i + n - 1) % n], c = A[i], q = A[(i + 1) % n], cr = (c[0] - p[0]) * (q[1] - c[1]) - (c[1] - p[1]) * (q[0] - c[0]); if (cr * sg < -1e-6 && dist(p, c) > 8 && dist(c, q) > 8) refl.push(i); }
+  if (refl.length !== 1) return null;
+  const i = refl[0], c = A[i], R = 1e4;
+  let best: { Z: XY[]; ang: number; big: number } | null = null;
+  for (const e of [A[(i + n - 1) % n], A[(i + 1) % n]]) {
+    const l = dist(e, c), u: XY = [(c[0] - e[0]) / l, (c[1] - e[1]) / l], nn: XY = [-u[1], u[0]];
+    // yarim tekislik: c dan u yoʻnalishidagi chiziqning ikki tomoni
+    const half = (s: number): XY[] => [[c[0] - u[0] * R, c[1] - u[1] * R], [c[0] + u[0] * R, c[1] + u[1] * R], [c[0] + u[0] * R + nn[0] * s * R, c[1] + u[1] * R + nn[1] * s * R], [c[0] - u[0] * R + nn[0] * s * R, c[1] - u[1] * R + nn[1] * s * R]];
+    const P1 = clean(clipConvex(A, half(1))), P2 = clean(clipConvex(A, half(-1)));
+    if (P1.length < 3 || P2.length < 3) continue;
+    const [sm, bg] = area(P1) < area(P2) ? [P1, P2] : [P2, P1];
+    if (area(sm) < 600) continue;
+    if (!best || area(bg) > best.big) best = { Z: sm, ang: angOf(sm), big: area(bg) };
+  }
+  return best ? { Z: best.Z, ang: best.ang } : null;
+}
 /** hit, tol — tegish ruxsati (m, chiziqli) */
 function hitT(a: XY[], b: XY[], tol: number): boolean {
   for (const P of [a, b]) for (let i = 0; i < P.length; i++) {
@@ -214,18 +246,29 @@ export function colGrid(A: XY[], blds: XY[][], seismic = 8, lead?: XY[]): (ColGr
   return { ang, lines, ...(bands ? { bands } : {}), step: sb, aligned: al.length, skew: skewB.length, skewB };
 }
 
-export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nRamps = 1, ang?: number): UgPlan | null {
+export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nRamps = 1, ang?: number, combo = 0): (UgPlan & { combos: number }) | null {
   // burilgan binolar zonalari: bino OBB + ZONE_M, kontur bilan kesishgani; asosiy reja ularni toʻsiq sifatida chetlab oʻtadi.
   // Asosiy toʻr nomzodlari: odatiy (colGrid) va har burilgan bino yoʻnalishi — eng koʻp joy bergani (ikkalasida ham ustunlar bino oʻqlarida)
   const sm = o.seismic ?? 8, cgB = o.blds?.length ? colGrid(A, o.blds, sm) : null, cg0 = cgB ?? (ang != null ? { ang, lines: [], step: YARD_STEP, aligned: 0, skew: 0, skewB: [] } : null);
-  const zonesOf = (g: typeof cg0) => (g?.skewB ?? []).map(b => { const Z = clipConvex(A, obb(b, ZONE_M)); return Z.length >= 3 && area(Z) > 150 ? { b, Z } : null; }).filter((z): z is { b: XY[]; Z: XY[] } => !!z);
-  const zLay = (zs: { b: XY[]; Z: XY[] }[]) => zs.map(z => { const g = colGrid(z.Z, [z.b], sm); return g ? layoutStalls(z.Z, [], mod, COL_GAP, g) : null; });
+  type Zone = { b?: XY[]; Z: XY[]; ang?: number };
+  const zonesOf = (g: typeof cg0): Zone[] => (g?.skewB ?? []).map(b => { const Z = clipConvex(A, obb(b, ZONE_M)); return Z.length >= 3 && area(Z) > 150 ? { b, Z } : null; }).filter((z): z is { b: XY[]; Z: XY[] } => !!z);
+  const zLay = (zs: Zone[]) => zs.map(z => {
+    if (z.b) { const g = colGrid(z.Z, [z.b], sm); return g ? layoutStalls(z.Z, [], mod, COL_GAP, g) : null; }
+    // qanot zonasi: qatorlar qanot boʻylab; ostidagi binolar boʻlsa — ularning oʻqlari
+    const inZ = (o.blds ?? []).filter(b => inside(cen(b), z.Z)), g = inZ.length ? colGrid(z.Z, inZ, sm) : null;
+    return layoutStalls(z.Z, [], mod, COL_GAP, g && g.skew === 0 ? g : { ang: z.ang!, lines: [] });
+  });
   const grids = [cg0, ...(cg0?.skewB ?? []).map(b => colGrid(A, o.blds!, sm, b))];
-  let best: { cg: typeof cg0; zones: { b: XY[]; Z: XY[] }[]; L: ReturnType<typeof layoutStalls>; Lz: (ReturnType<typeof layoutStalls> | null)[]; n: number } | null = null;
-  for (const g of grids) {
-    const zs = zonesOf(g), L1 = layoutStalls(A, zs.map(z => ({ ring: z.Z, buf: 0 })), mod, COL_GAP, g ?? undefined), Lz1 = zLay(zs), n = L1.n + Lz1.reduce((t, x) => t + (x?.n ?? 0), 0);
-    if (!best || n > best.n) best = { cg: g, zones: zs, L: L1, Lz: Lz1, n };
+  // aniqlik (08.12): L shakl (bitta ichki burchak) — kichik qanot alohida zona, qatorlar uning uzunligi boʻylab
+  const wing = wingZone(A);
+  // nomzodlar (toʻr × qanot) xom joylar soni boʻyicha; ugPlan eng yaxshi bir nechtasini toʻliq reja bilan solishtiradi (combo)
+  const combos: { cg: typeof cg0; zones: Zone[]; L: ReturnType<typeof layoutStalls>; Lz: (ReturnType<typeof layoutStalls> | null)[]; n: number }[] = [];
+  for (const g of grids) for (const w of wing ? [null, wing] : [null]) {
+    const zs = [...zonesOf(g), ...(w ? [w] : [])], L1 = layoutStalls(A, zs.map(z => ({ ring: z.Z, buf: 0 })), mod, COL_GAP, g ?? undefined), Lz1 = zLay(zs), n = L1.n + Lz1.reduce((t, x) => t + (x?.n ?? 0), 0);
+    combos.push({ cg: g, zones: zs, L: L1, Lz: Lz1, n });
   }
+  combos.sort((a, b) => b.n - a.n);
+  const best = combos[Math.min(combo, combos.length - 1)];
   const cg = best!.cg, zones = best!.zones, L = best!.L, Lzs = best!.Lz;
   if (!L.n) return null;
   const notes: string[] = [];
@@ -262,7 +305,7 @@ export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nR
     const ok = Lz.stalls.filter(clear), okA = Lz.aisles.filter(q => !stalls.some(s => hitT(q, s, 0.05)));
     stalls.push(...ok); aisles.push(...okA); cols.push(...(Lz.cols ?? []).filter(clear));
   }
-  if (zones.length) notes.push(`Burchak ostidagi ${zones.length} ta bino ostida — alohida zona, joylar va ustunlar bino oʻqlari boʻyicha (ShNQ 2.01.06-25, 34-band — TALQIN)`);
+  if (zones.some(z => z.b)) notes.push(`Burchak ostidagi ${zones.filter(z => z.b).length} ta bino ostida — alohida zona, joylar va ustunlar bino oʻqlari boʻyicha (ShNQ 2.01.06-25, 34-band — TALQIN)`);
   if (!turnOk(aw, aw)) notes.push(`Burilish: ${aw} m boʻlakdan ${aw} m ulovchiga 6,2 m radius sigʻmaydi (1-ilova)`);
   // 2) rampalar: pandus kirishidan (toʻgʻri; sigʻmasa — R ≥ 7,4 m egri bilan chegara boʻylab), qolgani chegaraga yaqin boʻlak uchidan
   const rw = lanes === 2 ? 2 * ML.lane + ML.sep : ML.lane, ramps: XY[][] = [], leads: XY[][] = [];
@@ -382,13 +425,14 @@ export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nR
     for (let r = 1; r <= 12; r++) { let bi = -1, bd = Infinity; for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (const j of gi.get(`${gx + dx},${gy + dy}`) ?? []) { const d = dist(p, net.pts[j]); if (d < bd) { bd = d; bi = j; } } if (bi >= 0 && bd <= r * cell) return { i: bi, d: bd }; }
     const i = nearestIdx(net.pts, p); return { i, d: dist(p, net.pts[i]) };
   };
-  // tugun izi: 3 joy eni; orqama-orqa qatorlar orasida boʻlsa — ikkala qator chuqurligida (ikki boʻlakka chiqadi), aks holda bitta qator
+  // tugun izi: 2 joy eni (5 m); orqama-orqa qatorlar orasida boʻlsa — ikkala qator chuqurligida (5 × 11 m: zina katagi ≥ 1 m marsh (39-band),
+  // lift va tambur-shlyuz — ANDOZA; ikki boʻlakka chiqadi), aks holda bitta qator. 08.12 aniqlik: 3 joy (7,5 m) ortiqcha edi
   const coreAt = (q: XY[]): XY[] => {
-    const lu = q.map(T), lv = q.map(Vv), w = Math.max(...lu) - Math.min(...lu), uc = (Math.max(...lu) + Math.min(...lu)) / 2, v0 = Math.min(...lv), v1 = Math.max(...lv), d = v1 - v0;
-    const r1 = [G(uc - 1.5 * w, v0), G(uc + 1.5 * w, v0), G(uc + 1.5 * w, v1), G(uc - 1.5 * w, v1)];
+    const lu = q.map(T), lv = q.map(Vv), w = Math.max(...lu) - Math.min(...lu), uc = Math.min(...lu) + w, v0 = Math.min(...lv), v1 = Math.max(...lv), d = v1 - v0;
+    const r1 = [G(uc - w, v0), G(uc + w, v0), G(uc + w, v1), G(uc - w, v1)];
     const vc = (v0 + v1) / 2, nearA = aisles.some(a => inside(G(uc, v1 + 0.5), a)) ? 1 : aisles.some(a => inside(G(uc, v0 - 0.5), a)) ? -1 : 0;
     if (!nearA) return r1;
-    const b0 = nearA > 0 ? v0 - d : v0, b1 = nearA > 0 ? v1 : v1 + d, r2 = [G(uc - 1.5 * w, b0), G(uc + 1.5 * w, b0), G(uc + 1.5 * w, b1), G(uc - 1.5 * w, b1)];
+    const b0 = nearA > 0 ? v0 - d : v0, b1 = nearA > 0 ? v1 : v1 + d, r2 = [G(uc - w, b0), G(uc + w, b0), G(uc + w, b1), G(uc - w, b1)];
     void vc;
     return within(r2, A, 0) && !aisles.some(a => hit(r2, a)) ? r2 : r1;
   };
@@ -435,7 +479,7 @@ export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nR
   const S = alive.map(i => stalls[i]).filter(q => !cores.some(k => hitT(q, k, 0.05)));
   if (evac > EVAC_MAX) notes.push(`Evakuatsiya: eng uzoq joydan zinagacha ${Math.round(evac)} m > 40 m (1081-band) — tugunlar yetmadi`);
   const keepCol = cols.filter(c => free(c) && !conns.some(k => hit(c, k)) && !cores.some(k => inside(cen(c), k)));
-  return { stalls: S, aisles, ramps, cores, cols: keepCol, per: S.length, angle: L.angle, shafts, evac: Math.round(evac * 10) / 10, otsek, nRamps: nR, rampFit, notes };
+  return { stalls: S, aisles, ramps, cores, cols: keepCol, per: S.length, angle: L.angle, shafts, evac: Math.round(evac * 10) / 10, otsek, nRamps: nR, rampFit, notes, combos: combos.length };
 }
 
 /**
@@ -451,7 +495,12 @@ export function ugPlan(A0: XY[], mod: ParkModule = 'p90', levels = 1, o: PlanOpt
     const raw = es.map(a => ({ a, n: layoutStalls(A, [], mod, COL_GAP, { ang: a, lines: [] }).n })).sort((x, y) => y.n - x.n).slice(0, 3);
     angs.length = 0; angs.push(...raw.map(r => r.a));
   }
-  const run = (lanes: 1 | 2, nr = 1) => { let b: UgPlan | null = null; for (const a of angs) { const P = planOnce(A, mod, lanes, o, nr, a); if (P && (!b || P.per > b.per)) b = P; } return b; };
+  const run = (lanes: 1 | 2, nr = 1) => {
+    let b: UgPlan | null = null;
+    for (const a of angs) { const P0 = planOnce(A, mod, lanes, o, nr, a); if (!P0) continue; if (!b || P0.per > b.per) b = P0; for (let k = 1; k < Math.min(3, P0.combos); k++) { const P = planOnce(A, mod, lanes, o, nr, a, k); if (P && P.per > b.per) b = P; } }
+    if (b) delete (b as Partial<UgPlan & { combos: number }>).combos;
+    return b;
+  };
   let two = run(2);
   if (!two) return null;
   const nr = Math.max(1, rampNeed(two.per * Math.max(1, levels)).two);
