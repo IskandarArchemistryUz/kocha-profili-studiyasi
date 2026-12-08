@@ -8771,5 +8771,19 @@
 "Tana bilan bir xil": "Негізгі көлеммен бірдей",
 "tana bilan bir xil": "негізгі көлеммен бірдей",
 "noturar qavatlar": "тұрғын емес қабаттар",
-"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Подиум — төменгі қабаттар өз материалымен. Әдепкі бойынша тұрғын емес қабаттар, олар болмаса 1-қабат. Өрт қауіпсіздігі тексеруі екі бөлікті де қамтиды."
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Подиум — төменгі қабаттар өз материалымен. Әдепкі бойынша тұрғын емес қабаттар, олар болмаса 1-қабат. Өрт қауіпсіздігі тексеруі екі бөлікті де қамтиды.",
+"shundan yer osti avtoturargohi ustida (92-band)": "оның ішінде жерасты автотұрағының үстінде (92-тармақ)",
+"shundan yer osti avtoturargohi ustida": "оның ішінде жерасты автотұрағының үстінде",
+"Stilobat tomi: maysa va maydonchalar (hisobga kiritildi, TALQIN)": "Стилобат шатыры: көгал мен алаңдар (есепке алынды, ТҮСІНДІРМЕ)",
+"Stilobat tomi: maysa va maydonchalar (hisobga kirmaydi)": "Стилобат шатыры: көгал мен алаңдар (есепке алынбайды)",
+"Stilobat tomida": "Стилобат шатырында",
+"Stilobat tomini hisobga olish": "Стилобат шатырын есепке алу",
+"Tomda ${a} m² maysa va maydonchalar · u bilan ${p} % · TALQIN": "Шатырда ${a} м² көгал мен алаң · онымен ${p} % · ТҮСІНДІРМЕ",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — 92-band: uy-joy zichligi ${Math.round(dens)} m²/ga (> 7000), yer osti inshootlari tomini koʻkalamzorlashtirish meʼyorga erishish usuli.": "Оның ішінде жерасты автотұрағының үстінде ${Math.round(d.greenUg)} м² — 92-тармақ: тұрғын үй тығыздығы ${Math.round(dens)} м²/га (> 7000), жерасты құрылыстарының шатырын көгалдандыру — нормаға жету тәсілі.",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — uy-joy zichligi ${Math.round(dens)} m²/ga (≤ 7000): 92-band tomlarni zich hudud uchun nazarda tutadi, taqiqlamaydi (TALQIN).": "Оның ішінде жерасты автотұрағының үстінде ${Math.round(d.greenUg)} м² — тұрғын үй тығыздығы ${Math.round(dens)} м²/га (≤ 7000): 92-тармақ шатырларды тығыз аумаққа арнайды, тыйым салмайды (ТҮСІНДІРМЕ).",
+"Usiz ulush ${P1(vNo)} % — meʼyorga yer osti avtoturargohi ustidagi maysa bilan yetiladi.": "Онсыз үлес ${P1(vNo)} % — нормаға тек жерасты автотұрағының үстіндегі көгалмен жетеді.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Стилобат шатырындағы ${Math.round(st)} м² көгал мен алаңдар есепке алынды (жоба баптауы): стилобат — жер үсті құрылысы — ТҮСІНДІРМЕ.",
+"Usiz ulush ${P1(vNo)} %.": "Онсыз үлес ${P1(vNo)} %.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Стилобат шатырындағы ${Math.round(st)} м² көгал мен алаңдар есепке алынбады: стилобат — жер үсті құрылысы, 92-тармақ тек жерасты және жартылай жерасты құрылыстарының шатырын көздейді.",
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Олармен үлес ${P1(d.greenShareSt * 100)} % («Көгалдандыру» қадамы: «Стилобат шатырын есепке алу»)."
 }

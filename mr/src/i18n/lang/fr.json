@@ -8771,5 +8771,19 @@
 "Tana bilan bir xil": "Comme le corps",
 "tana bilan bir xil": "comme le corps",
 "noturar qavatlar": "niveaux non résidentiels",
-"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Socle — les niveaux inférieurs avec leur propre matériau. Par défaut les niveaux non résidentiels, sinon le rez-de-chaussée. Le contrôle incendie couvre les deux parties."
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Socle — les niveaux inférieurs avec leur propre matériau. Par défaut les niveaux non résidentiels, sinon le rez-de-chaussée. Le contrôle incendie couvre les deux parties.",
+"shundan yer osti avtoturargohi ustida (92-band)": "dont au-dessus du parking souterrain (art. 92)",
+"shundan yer osti avtoturargohi ustida": "dont au-dessus du parking souterrain",
+"Stilobat tomi: maysa va maydonchalar (hisobga kiritildi, TALQIN)": "Toit du socle : pelouses et aires de jeux (comptées, INTERPRÉTATION)",
+"Stilobat tomi: maysa va maydonchalar (hisobga kirmaydi)": "Toit du socle : pelouses et aires de jeux (non comptées)",
+"Stilobat tomida": "Sur le toit du socle",
+"Stilobat tomini hisobga olish": "Compter le toit du socle",
+"Tomda ${a} m² maysa va maydonchalar · u bilan ${p} % · TALQIN": "${a} m² de pelouses et d’aires de jeux sur le toit · avec lui ${p} % · INTERPRÉTATION",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — 92-band: uy-joy zichligi ${Math.round(dens)} m²/ga (> 7000), yer osti inshootlari tomini koʻkalamzorlashtirish meʼyorga erishish usuli.": "Dont ${Math.round(d.greenUg)} m² au-dessus du parking souterrain — art. 92 : densité résidentielle ${Math.round(dens)} m²/ha (> 7000), la végétalisation des toits des ouvrages souterrains est un moyen d’atteindre la norme.",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — uy-joy zichligi ${Math.round(dens)} m²/ga (≤ 7000): 92-band tomlarni zich hudud uchun nazarda tutadi, taqiqlamaydi (TALQIN).": "Dont ${Math.round(d.greenUg)} m² au-dessus du parking souterrain — densité résidentielle ${Math.round(dens)} m²/ha (≤ 7000) : l’art. 92 prévoit les toits pour les zones denses sans les interdire ailleurs (INTERPRÉTATION).",
+"Usiz ulush ${P1(vNo)} % — meʼyorga yer osti avtoturargohi ustidagi maysa bilan yetiladi.": "Sans elle la part est de ${P1(vNo)} % : la norme n’est atteinte qu’avec la pelouse au-dessus du parking souterrain.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "${Math.round(st)} m² de pelouses et d’aires de jeux sur le toit du socle sont comptés (réglage du projet) : le socle est un ouvrage hors sol — INTERPRÉTATION.",
+"Usiz ulush ${P1(vNo)} %.": "Sans elle la part est de ${P1(vNo)} %.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "${Math.round(st)} m² de pelouses et d’aires de jeux sur le toit du socle ne sont pas comptés : le socle est un ouvrage hors sol, et l’art. 92 ne vise que les toits des ouvrages souterrains et semi-enterrés.",
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Avec eux la part est de ${P1(d.greenShareSt * 100)} % (étape Vert : « Compter le toit du socle »)."
 }

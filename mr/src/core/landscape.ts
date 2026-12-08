@@ -731,17 +731,30 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
 export const GREEN_86 = 30;
 /** 474-band, 1-xatboshi: aholi punkti hududlari, shu jumladan mavzening umumiy koʻkalamzorlashtirilganlik darajasi ≥ 25 % */
 export const GREEN_474 = 25;
-/** Yashillik balansi: yashil kvartallar + hovli maysasi (+ 87-band: maydoncha va yoʻlaklar, agar ≤ 30 %) */
-export function greenBalance(doc: Project, yards: Yard[]): { blocksGreen: number; yardGreen: number; yardPlay: number; counted: number; base: number; share: number; trees: number } {
+/** Yashillik balansi: yashil kvartallar + hovli maysasi (+ 87-band: maydoncha va yoʻlaklar, agar ≤ 30 %).
+ *  08.12 (egasi, 3-band «tavsiya boʻyicha»): hovli maysasi uch xil joyda — tabiiy gruntda; yer osti avtoturargohi ustida (ugGreen — hovli yer sathida,
+ *  86-band hisobiga kiradi: ShNQ 2.07.01-23, 92-band); yer usti stilobat tomida (stGreen, stPlay — sukutda kirmaydi, `settings.stGreen` bilan — TALQIN).
+ *  Lab stilobati yer sathida turadi (poli yerda) — yarim yer osti emas (ShNQ 2.08.01-24 atamasi: pol yerdan qavat balandligining yarmigacha past). */
+export function greenBalance(doc: Project, yards: Yard[]): { blocksGreen: number; yardGreen: number; yardPlay: number; counted: number; base: number; share: number; trees: number;
+  ugGreen: number; stGreen: number; stPlay: number; stIn: boolean; shareSt: number; shareNoUg: number } {
   const plan = computePlan(doc);
   const blocksGreen = plan.blocks.filter(b => b.use === 'yashil').reduce((t, b) => t + b.area, 0);
   // 86-band: maktab va MTM uchastkalarisiz
   const base = plan.blocks.filter(b => b.use !== 'maktab' && b.use !== 'mtm').reduce((t, b) => t + b.area, 0) + plan.corridorArea;
-  let yardGreen = 0, yardPlay = 0;
+  let yardGreen = 0, yardPlay = 0, ugGreen = 0, stGreen = 0, stPlay = 0;
   const greenBlocks = new Set(plan.blocks.map((b, i) => b.use === 'yashil' ? i : -1).filter(i => i >= 0));
+  const fr = frame(doc.origin), ugR = doc.garages.filter(g => g.kind === 'yer_osti' && g.ring.length >= 3).map(g => [g.ring.map(fr.toLocal)] as Polygon);
+  const ug: MultiPolygon = ugR.length ? tryOp(() => polygonClipping.union(ugR[0], ...ugR.slice(1)), ugR) : [];
+  const capped = (y: Yard) => { const pp = y.areas.play + y.areas.paths; return pp <= 0.3 * y.areas.block ? pp : 0.3 * y.areas.block; };
   // yashil kvartal butunlay hisoblangan — uning hovli eskizi (yoʻlaklar, maysa) ikkinchi marta qoʻshilmaydi
-  // stilobat tomi maysasi (y.z) yer yashil hududi hisobiga kirmaydi (ehtiyot: 86-band «yashil hudud» — yer sathida); maydonchalari — 4-jadvalda
-  for (const y of yards) { if (greenBlocks.has(y.block)) continue; if (y.z || y.social) continue; yardGreen += y.areas.green; const pp = y.areas.play + y.areas.paths; yardPlay += pp <= 0.3 * y.areas.block ? pp : 0.3 * y.areas.block; }
-  const counted = blocksGreen + yardGreen + yardPlay;
-  return { blocksGreen, yardGreen, yardPlay, counted, base, share: base > 0 ? counted / base : 0, trees: yards.reduce((t, y) => t + y.trees.length, 0) };
+  for (const y of yards) {
+    if (greenBlocks.has(y.block) || y.social) continue;
+    if (y.z) { stGreen += y.areas.green; stPlay += capped(y); continue; }
+    yardGreen += y.areas.green; yardPlay += capped(y);
+    if (ug.length && y.green.length) ugGreen += mpArea(tryOp(() => polygonClipping.intersection(y.green as MultiPolygon, ug), [] as MultiPolygon));
+  }
+  const stIn = doc.settings.stGreen === true && stGreen + stPlay > 0;
+  const c0 = blocksGreen + yardGreen + yardPlay, counted = c0 + (stIn ? stGreen + stPlay : 0), sh = (v: number) => base > 0 ? v / base : 0;
+  return { blocksGreen, yardGreen, yardPlay, counted, base, share: sh(counted), trees: yards.reduce((t, y) => t + y.trees.length, 0),
+    ugGreen, stGreen, stPlay, stIn, shareSt: sh(c0 + stGreen + stPlay), shareNoUg: sh(counted - ugGreen) };
 }

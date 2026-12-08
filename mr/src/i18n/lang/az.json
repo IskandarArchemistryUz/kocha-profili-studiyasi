@@ -8771,5 +8771,19 @@
 "Tana bilan bir xil": "Gövdə ilə eyni",
 "tana bilan bir xil": "gövdə ilə eyni",
 "noturar qavatlar": "qeyri-yaşayış mərtəbələri",
-"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Podium — aşağı mərtəbələr öz materialı ilə. Susmaya görə qeyri-yaşayış mərtəbələri, yoxdursa 1-ci mərtəbə. Yanğın yoxlaması hər iki hissəni yoxlayır."
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Podium — aşağı mərtəbələr öz materialı ilə. Susmaya görə qeyri-yaşayış mərtəbələri, yoxdursa 1-ci mərtəbə. Yanğın yoxlaması hər iki hissəni yoxlayır.",
+"shundan yer osti avtoturargohi ustida (92-band)": "o cümlədən yeraltı avtodayanacağın üstündə (92-ci bənd)",
+"shundan yer osti avtoturargohi ustida": "o cümlədən yeraltı avtodayanacağın üstündə",
+"Stilobat tomi: maysa va maydonchalar (hisobga kiritildi, TALQIN)": "Stilobatın damı: qazon və meydançalar (hesaba daxil edildi, ŞƏRH)",
+"Stilobat tomi: maysa va maydonchalar (hisobga kirmaydi)": "Stilobatın damı: qazon və meydançalar (hesaba daxil edilmir)",
+"Stilobat tomida": "Stilobatın damında",
+"Stilobat tomini hisobga olish": "Stilobatın damını hesaba almaq",
+"Tomda ${a} m² maysa va maydonchalar · u bilan ${p} % · TALQIN": "Damda ${a} m² qazon və meydança · onunla ${p} % · ŞƏRH",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — 92-band: uy-joy zichligi ${Math.round(dens)} m²/ga (> 7000), yer osti inshootlari tomini koʻkalamzorlashtirish meʼyorga erishish usuli.": "O cümlədən yeraltı avtodayanacağın üstündə ${Math.round(d.greenUg)} m² — 92-ci bənd: yaşayış sıxlığı ${Math.round(dens)} m²/ha (> 7000), yeraltı tikililərin damının yaşıllaşdırılması normaya çatmaq üsuludur.",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — uy-joy zichligi ${Math.round(dens)} m²/ga (≤ 7000): 92-band tomlarni zich hudud uchun nazarda tutadi, taqiqlamaydi (TALQIN).": "O cümlədən yeraltı avtodayanacağın üstündə ${Math.round(d.greenUg)} m² — yaşayış sıxlığı ${Math.round(dens)} m²/ha (≤ 7000): 92-ci bənd damları sıx ərazi üçün nəzərdə tutur, qadağan etmir (ŞƏRH).",
+"Usiz ulush ${P1(vNo)} % — meʼyorga yer osti avtoturargohi ustidagi maysa bilan yetiladi.": "Onsuz pay ${P1(vNo)} % — normaya yalnız yeraltı avtodayanacağın üstündəki qazonla çatılır.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Stilobatın damındakı ${Math.round(st)} m² qazon və meydançalar hesaba daxil edildi (layihə ayarı): stilobat yerüstü tikilidir — ŞƏRH.",
+"Usiz ulush ${P1(vNo)} %.": "Onsuz pay ${P1(vNo)} %.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Stilobatın damındakı ${Math.round(st)} m² qazon və meydançalar hesaba daxil edilmədi: stilobat yerüstü tikilidir, 92-ci bənd yalnız yeraltı və yarımyeraltı tikililərin damını nəzərdə tutur.",
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Onlarla pay ${P1(d.greenShareSt * 100)} % (Yaşıllıq addımı: «Stilobatın damını hesaba almaq»)."
 }

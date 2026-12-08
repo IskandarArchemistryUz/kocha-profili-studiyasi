@@ -5651,17 +5651,25 @@ export class Editor {
     if (!d) { void this.recompute(); body.append(h('div', { class: 'note', id: 'greenWait' }, tr('Hisoblanmoqda…'))); return; }
     const share = (d?.greenShareTotal ?? 0) * 100, base = Math.max(1, d?.greenBase ?? 0), noYards = !doc.settings.yards && doc.buildings.length > 0;
     // 27.10 (A variant): bitta foiz + manbalar boʻyicha toʻplangan chiziq; qolganlari «Batafsil» ichida
-    const seg = (cls: string, v: number) => v > 0 ? h('i', { class: cls, style: `width:${Math.min(100, v / base * 100).toFixed(2)}%` }) : '';
-    const leg = (cls: string, name: string, v: string) => h('span', { class: 'gl' }, h('i', { class: cls }), `${tr(name)} ${v}`);
+    const seg = (cls: string, v: number, bg = '') => v > 0 ? h('i', { class: cls, style: `width:${Math.min(100, v / base * 100).toFixed(2)}%${bg ? ';background:' + bg : ''}` }) : '';
+    const leg = (cls: string, name: string, v: string, bg = '') => h('span', { class: 'gl' }, h('i', { class: cls, ...(bg ? { style: `background:${bg}` } : {}) }), `${tr(name)} ${v}`);
+    // 08.12 (3-band): yer osti avtoturargohi ustidagi maysa — shtrix (hovli maysasi ichida, 92-band); yer usti stilobat tomi — sozlama bilan
+    const UGB = 'repeating-linear-gradient(45deg,#7fb067 0 2px,#c4dfb2 2px 5px)', STB = '#7fc0b4', ug = d?.greenUg ?? 0, st = (d?.greenSt ?? 0) + (d?.playSt ?? 0);
     body.append(
       h('div', { class: 'group flat', id: 'greenKpi', style: 'padding:12px;display:flex;flex-direction:column;gap:8px' },
         h('div', { class: 'row' }, h('div', { class: 'kpi', style: 'flex:1' }, h('b', {}, `${fmt(share, 0)} %`), h('span', {}, tr('Yashillik darajasi'))), chip('green-86', `${tr('meʼyor')} ≥ ${GREEN_86} %`)),
         h('div', { class: 'gbar', role: 'img', 'aria-label': `${tr('Yashillik darajasi')} ${fmt(share, 0)} %` },
-          h('div', { class: 'gfill' }, seg('g-park', d?.greenArea ?? 0), seg('g-yard', d?.yardGreen ?? 0), seg('g-play', d?.yardPlay ?? 0)), h('b', { style: `left:${GREEN_86}%`, title: `${GREEN_86} %` })),
+          h('div', { class: 'gfill' }, seg('g-park', d?.greenArea ?? 0), seg('g-yard', (d?.yardGreen ?? 0) - ug), seg('g-ug', ug, UGB), seg('g-play', d?.yardPlay ?? 0), d?.greenStIn ? seg('g-st', st, STB) : ''), h('b', { style: `left:${GREEN_86}%`, title: `${GREEN_86} %` })),
         h('div', { class: 'glegend' },
           leg('g-park', 'Park va skverlar', `${fmt(d?.greenArea ?? 0)} m²`),
           leg('g-yard', 'Hovli maysasi', noYards ? `— ${tr('oʻchiq')}` : `${fmt(d?.yardGreen ?? 0)} m²`),
-          leg('g-play', 'Maydonchalar', `${fmt(d?.yardPlay ?? 0)} m²`)),
+          ug > 0 ? leg('g-ug', 'shundan yer osti avtoturargohi ustida', `${fmt(ug)} m²`, UGB) : '',
+          leg('g-play', 'Maydonchalar', `${fmt(d?.yardPlay ?? 0)} m²`),
+          st > 0 && d?.greenStIn ? leg('g-st', 'Stilobat tomida', `${fmt(st)} m²`, STB) : ''),
+        // yer usti stilobat tomi: sukutda 86-band ulushiga kirmaydi (92-band — faqat yer osti va yarim yer osti inshootlari); yoqilsa — TALQIN, «koʻrib chiqish»
+        st > 0 ? h('div', { class: 'li', id: 'stGreenRow', style: 'padding:0' }, h('span', { class: 'k' }, tr('Stilobat tomini hisobga olish'),
+            h('span', { class: 'sub' }, tf('Tomda ${a} m² maysa va maydonchalar · u bilan ${p} % · TALQIN', { a: fmt(st), p: fmt((d?.greenShareSt ?? 0) * 100, 0) }))),
+          sw({ id: 'stGreen', label: tr('Stilobat tomini hisobga olish'), on: doc.settings.stGreen === true, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { stGreen: v ? true : undefined } })) })) : '',
         noYards ? h('div', { class: 'note warn row', id: 'yardsOff', style: 'align-items:center;justify-content:space-between' }, h('span', {}, tr('Hovlilar hisobga olinmayapti')),
           h('button', { class: 'btn btn-sm btn-primary', onclick: () => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { yards: true } })) }, tr('Yoqish'))) : '',
         h('span', { class: 'norm' }, svgIcon(IC.book), 'ShNQ 2.07.01-23 · 86-band')),

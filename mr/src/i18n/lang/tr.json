@@ -8771,5 +8771,19 @@
 "Tana bilan bir xil": "Gövdeyle aynı",
 "tana bilan bir xil": "gövdeyle aynı",
 "noturar qavatlar": "konut dışı katlar",
-"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Podyum — kendi malzemesiyle alt katlar. Varsayılan olarak konut dışı katlar, yoksa zemin kat. Yangın kontrolü her iki kısmı da kapsar."
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Podyum — kendi malzemesiyle alt katlar. Varsayılan olarak konut dışı katlar, yoksa zemin kat. Yangın kontrolü her iki kısmı da kapsar.",
+"shundan yer osti avtoturargohi ustida (92-band)": "bunun yer altı otoparkı üzerindeki kısmı (md. 92)",
+"shundan yer osti avtoturargohi ustida": "bunun yer altı otoparkı üzerindeki kısmı",
+"Stilobat tomi: maysa va maydonchalar (hisobga kiritildi, TALQIN)": "Podyum çatısı: çim ve oyun alanları (hesaba katıldı, YORUM)",
+"Stilobat tomi: maysa va maydonchalar (hisobga kirmaydi)": "Podyum çatısı: çim ve oyun alanları (hesaba katılmaz)",
+"Stilobat tomida": "Podyum çatısında",
+"Stilobat tomini hisobga olish": "Podyum çatısını hesaba kat",
+"Tomda ${a} m² maysa va maydonchalar · u bilan ${p} % · TALQIN": "Çatıda ${a} m² çim ve oyun alanı · onunla %${p} · YORUM",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — 92-band: uy-joy zichligi ${Math.round(dens)} m²/ga (> 7000), yer osti inshootlari tomini koʻkalamzorlashtirish meʼyorga erishish usuli.": "Bunun ${Math.round(d.greenUg)} m²’si yer altı otoparkı üzerinde — md. 92: konut yoğunluğu ${Math.round(dens)} m²/ha (> 7000); yer altı yapılarının çatılarını yeşillendirmek standarda ulaşmanın bir yoludur.",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — uy-joy zichligi ${Math.round(dens)} m²/ga (≤ 7000): 92-band tomlarni zich hudud uchun nazarda tutadi, taqiqlamaydi (TALQIN).": "Bunun ${Math.round(d.greenUg)} m²’si yer altı otoparkı üzerinde — konut yoğunluğu ${Math.round(dens)} m²/ha (≤ 7000): md. 92 çatıları yoğun alanlar için öngörür, diğerlerinde yasaklamaz (YORUM).",
+"Usiz ulush ${P1(vNo)} % — meʼyorga yer osti avtoturargohi ustidagi maysa bilan yetiladi.": "O olmadan pay %${P1(vNo)} — standarda yalnızca yer altı otoparkı üzerindeki çimle ulaşılır.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Podyum çatısındaki ${Math.round(st)} m² çim ve oyun alanı hesaba katıldı (proje ayarı): podyum zemin üstü bir yapıdır — YORUM.",
+"Usiz ulush ${P1(vNo)} %.": "O olmadan pay %${P1(vNo)}.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Podyum çatısındaki ${Math.round(st)} m² çim ve oyun alanı hesaba katılmadı: podyum zemin üstü bir yapıdır, md. 92 yalnızca yer altı ve yarı yer altı yapıların çatılarını öngörür.",
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Onlarla pay %${P1(d.greenShareSt * 100)} (Yeşil adımı: «Podyum çatısını hesaba kat»)."
 }

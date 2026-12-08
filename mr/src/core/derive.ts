@@ -103,6 +103,9 @@ export interface Derived {
   pv: { kwp: number; mwh: number; panel: number; rows: PvRow[] };
   /** hovli obodonlashtirish va yashillik balansi (core/landscape.ts) */
   yardGreen: number; yardPlay: number; greenCounted: number; greenBase: number; greenShareTotal: number; yardTrees: number;
+  /** 08.12 (3-band): yer osti avtoturargohi ustidagi hovli maysasi (yardGreen ichida); yer usti stilobat tomidagi maysa va maydonchalar (87-band chegarasi bilan);
+   *  stilobat tomi hisobga kiritilganmi (settings.stGreen); stilobat tomi bilan va yer osti ustidagi maysasiz ulush — core/landscape.greenBalance */
+  greenUg: number; greenSt: number; playSt: number; greenStIn: boolean; greenShareSt: number; greenShareNoUg: number;
   /** 4-jadval maydonchalari: talab va joylashtirilgan, m² */
   playNeed: number; playGot: number;
   /** 05.11: 90-band qisqartirishidan oldingi talab; stilobat tomidagi maydonchalar (92-band); birlashtirilgan maydonchalar (91-band) soni va 150 m² dan kichiklari */
@@ -312,7 +315,7 @@ export function derive(doc: Project): Derived {
   const playRoof = yards.reduce((t, y) => t + (!y.social && y.z ? y.areas.play : 0), 0);
   const combs = yards.flatMap(y => y.social ? [] : y.play.filter(q => q.comb)), playComb = combs.length, playCombSmall = combs.filter(q => q.area < 150 - 0.5).length;   // maktab / MTM maydonchalari — 4-jadval talabiga kirmaydi
   return { antresol, umnBlocks, umn, housing82,
-    resSections, westFacing, westIds, greenRoof, solarRoof, roofBal, roofBoxes: roofBoxL, pv, jobs, yardGreen: gb.yardGreen, yardPlay: gb.yardPlay, greenCounted: gb.counted, greenBase: gb.base, greenShareTotal: gb.share, yardTrees: gb.trees, playNeed, playGot, playNeed0, playRoof, playComb, playCombSmall, jobsRatio: population > 0 ? jobs / population : 0,
+    resSections, westFacing, westIds, greenRoof, solarRoof, roofBal, roofBoxes: roofBoxL, pv, jobs, yardGreen: gb.yardGreen, yardPlay: gb.yardPlay, greenCounted: gb.counted, greenBase: gb.base, greenShareTotal: gb.share, greenUg: gb.ugGreen, greenSt: gb.stGreen, playSt: gb.stPlay, greenStIn: gb.stIn, greenShareSt: gb.shareSt, greenShareNoUg: gb.shareNoUg, yardTrees: gb.trees, playNeed, playGot, playNeed0, playRoof, playComb, playCombSmall, jobsRatio: population > 0 ? jobs / population : 0,
     gfaByUse, apartments, aptSource, aptByRooms, resByFloors, redLineSocial, schoolCap, mtmCap, mtmBuiltIn, mtmPlots, schoolPlots, socialPlots, parkingReq, parkingProv, parkingParts, builtIn, groundN,
     streetArea: plan.corridorArea, blocks: plan.blocks.length, zoneArea, greenArea, streetOverlap,
     greenPerPerson: population > 0 ? greenArea / population : 0, greenShare: siteM2 > 0 ? greenArea / siteM2 : 0,

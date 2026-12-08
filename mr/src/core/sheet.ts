@@ -1187,7 +1187,10 @@ export function greenRows(doc: Project, tr: (s: string) => string = s => s): Bal
   const out: BalanceRow[] = [
     R({ t: tr('Yashil kvartallar'), v: g.blocksGreen / 1e4, c: '#bcd9a3' }),
     R({ t: tr('Hovli maysasi'), v: g.yardGreen / 1e4, c: '#cfe3bc' }),
+    // 08.12 (3-band): yer osti avtoturargohi ustidagi qismi (92-band) — «Hovli maysasi» ichida; yer usti stilobat tomi — alohida
+    ...(g.ugGreen > 0 ? [R({ t: `— ${tr('shundan yer osti avtoturargohi ustida (92-band)')}`, v: g.ugGreen / 1e4 })] : []),
     R({ t: tr('Maydoncha va yoʻlaklar (87-band, ≤ 30 %)'), v: g.yardPlay / 1e4, c: '#f6dcae' }),
+    ...(g.stGreen + g.stPlay > 0 ? [R({ t: tr(g.stIn ? 'Stilobat tomi: maysa va maydonchalar (hisobga kiritildi, TALQIN)' : 'Stilobat tomi: maysa va maydonchalar (hisobga kirmaydi)'), v: (g.stGreen + g.stPlay) / 1e4, c: '#bfe0da' })] : []),
     { t: `${tr('Jami yashil')} (${tr('meʼyor')} ≥ ${GREEN_86} %)`, v: g.counted / 1e4, p: pct(g.share), ok: g.share >= GREEN_86 / 100, b: true, sep: true },
     { t: tr('Hisob asosi (maktab va MTM uchastkalarisiz)'), v: g.base / 1e4, p: '100,0 %' },
   ];

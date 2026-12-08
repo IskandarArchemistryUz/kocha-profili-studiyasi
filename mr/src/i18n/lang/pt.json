@@ -8771,5 +8771,19 @@
 "Tana bilan bir xil": "Igual ao corpo",
 "tana bilan bir xil": "igual ao corpo",
 "noturar qavatlar": "pisos não residenciais",
-"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Pódio — os pisos inferiores com material próprio. Por omissão, os pisos não residenciais; se não houver, o 1.º piso. A verificação de incêndio abrange ambas as partes."
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Pódio — os pisos inferiores com material próprio. Por omissão, os pisos não residenciais; se não houver, o 1.º piso. A verificação de incêndio abrange ambas as partes.",
+"shundan yer osti avtoturargohi ustida (92-band)": "dos quais sobre o estacionamento subterrâneo (ponto 92)",
+"shundan yer osti avtoturargohi ustida": "dos quais sobre o estacionamento subterrâneo",
+"Stilobat tomi: maysa va maydonchalar (hisobga kiritildi, TALQIN)": "Cobertura do embasamento: gramados e áreas de lazer (contabilizados, INTERPRETAÇÃO)",
+"Stilobat tomi: maysa va maydonchalar (hisobga kirmaydi)": "Cobertura do embasamento: gramados e áreas de lazer (não contabilizados)",
+"Stilobat tomida": "Na cobertura do embasamento",
+"Stilobat tomini hisobga olish": "Contabilizar a cobertura do embasamento",
+"Tomda ${a} m² maysa va maydonchalar · u bilan ${p} % · TALQIN": "${a} m² de gramados e áreas de lazer na cobertura · com ela ${p} % · INTERPRETAÇÃO",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — 92-band: uy-joy zichligi ${Math.round(dens)} m²/ga (> 7000), yer osti inshootlari tomini koʻkalamzorlashtirish meʼyorga erishish usuli.": "Dos quais ${Math.round(d.greenUg)} m² sobre o estacionamento subterrâneo — ponto 92: densidade habitacional ${Math.round(dens)} m²/ha (> 7000); ajardinar as coberturas de estruturas subterrâneas é uma forma de cumprir a norma.",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — uy-joy zichligi ${Math.round(dens)} m²/ga (≤ 7000): 92-band tomlarni zich hudud uchun nazarda tutadi, taqiqlamaydi (TALQIN).": "Dos quais ${Math.round(d.greenUg)} m² sobre o estacionamento subterrâneo — densidade habitacional ${Math.round(dens)} m²/ha (≤ 7000): o ponto 92 prevê as coberturas para zonas densas e não as proíbe nas outras (INTERPRETAÇÃO).",
+"Usiz ulush ${P1(vNo)} % — meʼyorga yer osti avtoturargohi ustidagi maysa bilan yetiladi.": "Sem ele a parcela é ${P1(vNo)} %: a norma só é cumprida com o gramado sobre o estacionamento subterrâneo.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Foram contabilizados ${Math.round(st)} m² de gramados e áreas de lazer na cobertura do embasamento (configuração do projeto): o embasamento é uma estrutura acima do solo — INTERPRETAÇÃO.",
+"Usiz ulush ${P1(vNo)} %.": "Sem ela a parcela é ${P1(vNo)} %.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Não foram contabilizados ${Math.round(st)} m² de gramados e áreas de lazer na cobertura do embasamento: o embasamento é uma estrutura acima do solo e o ponto 92 prevê apenas as coberturas de estruturas subterrâneas e semienterradas.",
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Com eles a parcela é ${P1(d.greenShareSt * 100)} % (etapa Verde: «Contabilizar a cobertura do embasamento»)."
 }
