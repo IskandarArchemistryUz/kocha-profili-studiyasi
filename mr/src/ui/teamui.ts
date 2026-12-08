@@ -1,6 +1,9 @@
 /**
  * «Jamoa» paneli (01.12.2026): rejadagi izohlar va dahani odamga biriktirish. Server — /collab/<sk>/… (storage/collab.ts).
- * Yengil: oʻng tomonda bitta tor panel, ikki boʻlim («Izohlar» · «Dahalar»); rejada faqat raqamli nuqtalar.
+ * Yengil: oʻng tomonda bitta tor panel, uch boʻlim («Muhokama» · «Dahalar» · «Qadamlar»); rejada faqat raqamli nuqtalar.
+ * 08.12 (egasi: «barcha soha vakillaridan kimdir kirib tekshirishi yoki toʻldirishi»; «farqi yoʻq kim kirishi, asosiysi jamoa boʻlib
+ * ishlash imkoniyati»): «Qadamlar» — har 13 qadamga masʼul, holat va qisqa eslatma; «Tayyor» ni boshqa aʼzo qoʻysa — «Tekshirdi».
+ * Server oʻzgarmaydi: dahalar bilan bitta biriktirish jadvali, kod — `q/<qadam id>` (STEP_UNIT).
  * Nuqtalar — sahna ustidagi HTML qatlam; joylashuv faqat panel ochiqligida, har kadrda yangilanadi (kamera aylanadi).
  * Barcha matn textContent bilan chiqadi (izoh HTML sifatida talqin qilinmaydi).
  */
@@ -11,6 +14,7 @@ import { unitList, unitAt, type Unit } from '../core/units';
 import { teamKey, listComments, addComment, patchComment, delComment, listAssign, setAssign, STATUSES, type Comment, type Assign, type Person, type TeamRole, type Status } from '../storage/collab';
 import { current as currentUser, check as checkAuth } from '../account/session';
 import { loginDialog } from '../account/login';
+import { STEPS } from './steps';
 
 export interface TeamHost {
   doc(): Project;
@@ -22,7 +26,11 @@ export interface TeamHost {
   step(): number;
   openShare(): void;
 }
-export interface TeamPanel { open(tab?: 'c' | 'u'): void; close(): void; readonly isOpen: boolean; dispose(): void }
+export type TeamTab = 'c' | 'u' | 'q';
+export interface TeamPanel { open(tab?: TeamTab): void; close(): void; readonly isOpen: boolean; dispose(): void }
+/** qadam biriktirishining kodi (dahalar bilan bitta jadvalda; daha kodi «D-…» — toʻqnashmaydi) */
+export const STEP_UNIT = (id: string): string => `q/${id}`;
+const isStepUnit = (u: string): boolean => u.startsWith('q/');
 
 const CSS = `
 .tm{--bg:#fff;--fg:#141414;--mut:#6b6862;--ln:#e4e1da;--hi:#f4f2ed;position:fixed;right:12px;top:72px;bottom:136px;z-index:40;width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--bg);color:var(--fg);border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.16),0 0 0 .5px var(--ln);font:13px/1.4 inherit;overflow:hidden}
@@ -60,6 +68,13 @@ const CSS = `
 .tm-u b{font-weight:600}
 .tm-u .sel{grid-column:1/-1;display:flex;gap:6px}
 .tm-u .sel select{flex:1 1 0}
+.tm-q{grid-template-columns:18px 1fr;padding:6px 0}
+.tm-q>b{color:var(--mut);font-size:11.5px}
+.tm-q.on{background:var(--hi);margin:0 -6px;padding:6px;border-radius:8px}
+.tm-q input,.tm-q .tm-meta{grid-column:2/-1}
+.tm-q input{font:inherit;font-size:12.5px;color:var(--fg);background:var(--bg);border:1px solid var(--ln);border-radius:9px;height:28px;padding:0 8px;min-width:0}
+.tm-q .ok{color:#1e7a3c;font-weight:600}
+[data-theme=dark] .tm-q .ok{color:#7fd39a}
 .tm-pins{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .tm-pin{all:unset;position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:11px 11px 11px 2px;background:#141414;color:#fff;font:700 11.5px/22px inherit;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.3);will-change:transform}
 .tm-pin.on{background:#c0392b}
@@ -85,7 +100,7 @@ const short = (email: string | null): string => (email ? email.split('@')[0] : '
 export function teamPanel(h: TeamHost): TeamPanel {
   css();
   let box: HTMLElement | null = null, body: HTMLElement, pins: HTMLElement | null = null;
-  let tab: 'c' | 'u' = 'c', sk: string | null = null, role: TeamRole = 'comment', me = '';
+  let tab: TeamTab = 'c', sk: string | null = null, role: TeamRole = 'comment', me = '';
   let comments: Comment[] = [], assigns: Assign[] = [], people: Person[] = [];
   let active: number | null = null, showDone = false, placing = false, draft: { x: number; y: number; unit?: string } | null = null;
   let raf = 0, poll: ReturnType<typeof setInterval> | null = null, gate: 'view' | 'local' | 'login' | 'err' | null = null, errMsg = '', busy = false;
@@ -235,7 +250,34 @@ export function teamPanel(h: TeamHost): TeamPanel {
     };
     for (const u of us) out.push(row(u.code, `${(u.area / 1e4).toFixed(2).replace('.', ',')} ${tr('ga')}`, false));
     const known = new Set(us.map(u => u.code));
-    for (const a of assigns) if (!known.has(a.unit)) out.push(row(a.unit, tr('rejada yoʻq'), true));
+    for (const a of assigns) if (!known.has(a.unit) && !isStepUnit(a.unit)) out.push(row(a.unit, tr('rejada yoʻq'), true));
+    return out;
+  }
+
+  /** 08.12: 13 qadam — masʼul, holat, eslatma; kim oxirgi oʻzgartirgani va «Tayyor» ni kim tasdiqlagani */
+  function viewSteps(): Kid[] {
+    const by = new Map(assigns.map(a => [a.unit, a])), full = role !== 'comment', cur = h.step();
+    const out: Kid[] = [el('p', { class: 'tm-note' }, role === 'comment' ? tr('Sizga biriktirilgan qadam holati va eslatmasini oʻzgartira olasiz.')
+      : tr('Har qadamga bitta masʼul va holat — jamoaning istalgan aʼzosi. Ish tugasa «Tekshiruvda», boshqa aʼzo tekshirib «Tayyor» qiladi.'))];
+    for (const s of STEPS) {
+      const code = STEP_UNIT(s.id), a = by.get(code) ?? null, own = !!a?.email && a.email === me, n = s.n;
+      const who = personSel(a?.email ?? null, tf('${n}-qadam masʼuli', { n }), tr('Masʼul yoʻq')); who.dataset.qstep = s.id; who.disabled = !full;
+      who.onchange = () => void act(() => setAssign(sk!, { unit: code, email: who.value || null }));
+      const st = el('select', { 'aria-label': tf('${n}-qadam holati', { n }) }); st.dataset.qstatus = s.id; st.disabled = !(full || own);
+      for (const x of STATUSES) { const o = el('option', { value: x }, statusName(x)); o.selected = (a?.status ?? 'todo') === x; st.append(o); }
+      st.onchange = () => void act(() => setAssign(sk!, { unit: code, status: st.value as Status }));
+      const nt = el('input', { type: 'text', maxlength: '300', placeholder: tr('Qisqa eslatma'), 'aria-label': tf('${n}-qadam eslatmasi', { n }) });
+      nt.value = a?.note ?? ''; nt.dataset.qnote = s.id; nt.disabled = !(full || own);
+      nt.onchange = () => { const v = nt.value.trim(); if (v !== (a?.note ?? '')) void act(() => setAssign(sk!, { unit: code, note: v || null })); };
+      // «Tayyor» ni masʼuldan boshqa kishi qoʻysa — tekshiruv; oʻzi qoʻysa — tekshirilmagan
+      const meta = !a ? null : a.status === 'done'
+        ? (a.email && a.by !== a.email ? el('span', { class: 'ok' }, `✓ ${tf('Tekshirdi: ${who} · ${t}', { who: short(a.by), t: when(a.updated) })}`) : el('span', {}, tf('Tayyor, tekshirilmagan: ${who} · ${t}', { who: short(a.by), t: when(a.updated) })))
+        : el('span', {}, tf('Oxirgi oʻzgarish: ${who} · ${t}', { who: short(a.by), t: when(a.updated) }));
+      if (meta) meta.title = a!.by;
+      // yengil: masʼul yoki eslatma boʻlmasa — faqat ikki tanlov (eslatma maydoni chiqmaydi)
+      out.push(el('div', { class: `tm-u tm-q${n === cur ? ' on' : ''}`, 'data-q': s.id }, el('b', {}, String(n)), el('span', {}, tr(s.title)),
+        el('div', { class: 'sel', style: 'grid-column:2/-1' }, who, st), a?.email || a?.note ? nt : null, meta ? el('span', { class: 'tm-meta' }, meta) : null));
+    }
     return out;
   }
 
@@ -248,10 +290,13 @@ export function teamPanel(h: TeamHost): TeamPanel {
     else if (gate === 'local') { const b = btn(tr('Ulashish'), 'pri', 'tmShare'); b.onclick = () => { api.close(); h.openShare(); }; kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Izohlar va biriktirish bulutdagi loyihada ishlaydi. Avval loyihani bulutga koʻchiring va jamoani taklif qiling.')), el('div', { class: 'tm-row' }, b)); }
     else if (gate === 'err') { const b = btn(tr('Qayta urinish'), '', 'tmRetry'); b.onclick = () => void load(); kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg), el('div', { class: 'tm-row' }, b)); }
     else if (!sk) kids.push(el('p', { class: 'tm-note' }, tr('Yuklanmoqda…')));
-    else { if (errMsg) kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg)); kids.push(...(tab === 'c' ? viewComments() : viewUnits())); }
+    else { if (errMsg) kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg)); kids.push(...(tab === 'c' ? viewComments() : tab === 'u' ? viewUnits() : viewSteps())); }
     const top = body.scrollTop;
+    // yozilayotgan qadam eslatmasi qayta chizishda (fon yangilanishi, boshqa tanlov) yoʻqolmaydi
+    const ae = document.activeElement as HTMLInputElement | null, keep = ae && body.contains(ae) && ae.dataset.qnote ? { id: ae.dataset.qnote, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd } : null;
     body.replaceChildren(...kids.filter((k): k is Node | string => k != null && k !== false));
     body.scrollTop = top;
+    if (keep) { const n = body.querySelector<HTMLInputElement>(`input[data-qnote="${keep.id}"]`); if (n && !n.disabled) { n.value = keep.v; n.focus(); n.setSelectionRange(keep.a, keep.b); } }
     drawPins();
   }
 
@@ -261,9 +306,9 @@ export function teamPanel(h: TeamHost): TeamPanel {
       if (t) tab = t;
       if (box) { render(); return; }
       body = el('div', { class: 'tm-body' });
-      const mk = (id: 'c' | 'u', text: string) => { const b = el('button', { type: 'button', class: 'tm-tab', role: 'tab', 'data-tab': id, id: id === 'c' ? 'tmTabC' : 'tmTabU' }, text); b.onclick = () => { tab = id; if (placing) setPlacing(false); render(); }; return b; };
+      const mk = (id: TeamTab, text: string) => { const b = el('button', { type: 'button', class: 'tm-tab', role: 'tab', 'data-tab': id, id: id === 'c' ? 'tmTabC' : id === 'u' ? 'tmTabU' : 'tmTabQ' }, text); b.onclick = () => { tab = id; if (placing) setPlacing(false); render(); }; return b; };
       const x = el('button', { type: 'button', class: 'tm-x', id: 'tmClose', 'aria-label': tr('Yopish'), title: tr('Yopish') }, '×'); x.onclick = () => api.close();
-      box = el('aside', { class: 'tm', id: 'teamPanel', 'aria-label': tr('Jamoa') }, el('div', { class: 'tm-h' }, el('div', { class: 'tm-tabs', role: 'tablist' }, mk('c', tr('Muhokama')), mk('u', tr('Dahalar'))), x), body);
+      box = el('aside', { class: 'tm', id: 'teamPanel', 'aria-label': tr('Jamoa') }, el('div', { class: 'tm-h' }, el('div', { class: 'tm-tabs', role: 'tablist' }, mk('c', tr('Muhokama')), mk('u', tr('Dahalar')), mk('q', tr('Qadamlar'))), x), body);
       document.body.append(box);
       pins = el('div', { class: 'tm-pins', id: 'tmPins' }); h.scene.append(pins);
       raf = requestAnimationFrame(loop);

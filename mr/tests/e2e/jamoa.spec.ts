@@ -71,6 +71,23 @@ test('Jamoa: egasi rejaga izoh qoʻyadi va daha biriktiradi → izohchi javob yo
   await expect.poll(() => st.assigns.get(code)?.email).toBe('sami@mail.uz');
   await rows.nth(1).locator('select[data-status]').selectOption('review');
   await expect.poll(() => st.assigns.get(code2)?.status).toBe('review');
+
+  /* 08.12: qadamlar — 13 qadam; 11-qadamga masʼul, holat va eslatma; dahalar roʻyxatiga aralashmaydi */
+  await page.locator('#tmTabQ').click();
+  await expect(page.locator('.tm-q')).toHaveCount(13);
+  const q11 = page.locator('.tm-q[data-q="iqtisod"]');
+  await expect(q11).toContainText('Iqtisodiyot');
+  await q11.locator('select[data-qstep]').selectOption('sami@mail.uz');
+  await expect.poll(() => st.assigns.get('q/iqtisod')?.email).toBe('sami@mail.uz');
+  await q11.locator('select[data-qstatus]').selectOption('doing');
+  await expect.poll(() => st.assigns.get('q/iqtisod')?.status).toBe('doing');
+  await q11.locator('input[data-qnote]').fill('Sotuv narxini tekshirish');
+  await q11.locator('input[data-qnote]').press('Enter');
+  await expect.poll(() => st.assigns.get('q/iqtisod')?.note).toBe('Sotuv narxini tekshirish');
+  await expect(q11.locator('.tm-meta')).toContainText('ali');
+  await page.locator('#tmTabU').click();
+  await expect(page.locator('.tm-u[data-u="q/iqtisod"]')).toHaveCount(0);
+  await expect(page.locator('.tm-u')).toHaveCount(n);
   await page.locator('#tmClose').click();
   await expect(page.locator('#tmPins')).toHaveCount(0);   // panel yopilsa nuqtalar ham ketadi
 
@@ -104,8 +121,23 @@ test('Jamoa: egasi rejaga izoh qoʻyadi va daha biriktiradi → izohchi javob yo
   await mine.locator('select[data-status]').selectOption('doing');
   await expect.poll(() => st.assigns.get(code)?.status).toBe('doing');
   expect(st.assigns.get(code)?.email).toBe('sami@mail.uz');
+  // qadamlar: izohchi faqat oʻziga biriktirilgan qadamni «Tekshiruvda» qiladi; «Tayyor» ni boshqa aʼzo qoʻysa — «Tekshirdi»
+  await p2.locator('#tmTabQ').click();
+  const m11 = p2.locator('.tm-q[data-q="iqtisod"]');
+  await expect(m11.locator('select[data-qstep]')).toBeDisabled();
+  await expect(m11.locator('select[data-qstatus]')).toBeEnabled();
+  await expect(p2.locator('.tm-q[data-q="uchastka"] select[data-qstatus]')).toBeDisabled();
+  await expect(m11.locator('input[data-qnote]')).toHaveValue('Sotuv narxini tekshirish');
+  await m11.locator('select[data-qstatus]').selectOption('review');
+  await expect.poll(() => st.assigns.get('q/iqtisod')?.status).toBe('review');
   expect(st.calls.filter(c => c.startsWith('sami') && /upload|commit/.test(c))).toEqual([]);   // izohchi rejani oʻzgartirmagan
   await c2.close();
+  await openTeam(page);
+  await page.locator('#tmTabQ').click();
+  const o11 = page.locator('.tm-q[data-q="iqtisod"]');
+  await expect(o11.locator('select[data-qstatus]')).toHaveValue('review', { timeout: 20_000 });
+  await o11.locator('select[data-qstatus]').selectOption('done');
+  await expect(o11.locator('.tm-meta .ok')).toContainText('ali');   // ✓ Tekshirdi: ali
 });
 
 test('Jamoa: havola bilan ochilgan loyihada izohlar yoʻq; tor ekranda panel «Sozlamalar» menyusidan', async ({ page, browser }) => {
