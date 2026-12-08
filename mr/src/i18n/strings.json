@@ -8765,6 +8765,13 @@
 "Qurilish (binolar, yer osti qismi, turargoh)": ["","Construction (buildings, underground part, parking)","Строительство (здания, подземная часть, паркинг)"],
 "Loyiha, nazorat, boshqaruv va sotuv": ["","Design, supervision, management and sales","Проектирование, надзор, управление и продажи"],
 "butun loyiha": ["","whole project","весь проект"],
-"Fasad — tanlangan material farqi (asos: keramogranit ventfasad)": ["","Facade — difference for the chosen material (baseline: ventilated porcelain stoneware facade)","Фасад — разница выбранного материала (база: вентфасад из керамогранита)"]
+"Fasad — tanlangan material farqi (asos: keramogranit ventfasad)": ["","Facade — difference for the chosen material (baseline: ventilated porcelain stoneware facade)","Фасад — разница выбранного материала (база: вентфасад из керамогранита)"],
+"Pastki qavatlar": ["","Lower floors","Нижние этажи"],
+"Pastki qavatlar materiali": ["","Lower floors material","Материал нижних этажей"],
+"Pastki qavatlar soni": ["","Number of lower floors","Число нижних этажей"],
+"Tana bilan bir xil": ["","Same as the body","Как основной объём"],
+"tana bilan bir xil": ["","same as the body","как основной объём"],
+"noturar qavatlar": ["","non-residential floors","нежилые этажи"],
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": ["","Podium — the lower floors with their own material. By default the non-residential floors, or the 1st floor if there are none. The fire check covers both parts.","Подиум — нижние этажи со своим материалом. По умолчанию — нежилые этажи, если их нет — 1-й этаж. Проверка пожарной безопасности учитывает обе части."]
 }
 }

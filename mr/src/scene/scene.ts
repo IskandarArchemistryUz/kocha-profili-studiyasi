@@ -26,7 +26,7 @@ import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive } from '../core/limits';
 import { profileById } from '../core/profiles';
 import { entryRing } from '../core/parkentry';
-import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, type RoofPart } from '../core/roof';
+import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
 import type { RoofBox } from '../core/tomust';
 import { roofZones } from '../core/tomzona';
@@ -242,7 +242,7 @@ export class Scene3D {
   /** kamera oʻzgarganda (sahnadagi HTML belgilarni joylash uchun) */
   onView: (() => void) | null = null;
 
-  dispose(): void { clearTimeout(this.lodT); this.facCache.forEach(G => { disposeGeoSet(G.res); disposeGeoSet(G.shop); }); this.facCache.clear(); this.facMats.forEach(m => m.dispose()); this.facMats.clear(); cancelAnimationFrame(this.raf); this.ctl.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose(): void { clearTimeout(this.lodT); this.facCache.forEach(G => { disposeGeoSet(G.res); disposeGeoSet(G.shop); if (G.lo) disposeGeoSet(G.lo); }); this.facCache.clear(); this.facMats.forEach(m => m.dispose()); this.facMats.clear(); cancelAnimationFrame(this.raf); this.ctl.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   /** 22.11: soya xaritasi kanvas oʻlchamiga bogʻliq emas (soya kamerasi atrof qutisiga qotirilgan) — oʻlcham yoki piksel zichligi
    *  oʻzgarganda (shadow = false) qayta chizilmaydi. Avval har kamera harakati boshida va oxirida (zichlik 1 ↔ asl) butun soya oʻtishi chizilardi */
@@ -617,7 +617,7 @@ export class Scene3D {
   detail = true;
   setDetail(on: boolean): void { if (on === this.detail) return; this.detail = on; if (this.lastDoc) this.update(this.lastDoc); }
   /** Geometrik fasad keshi: tayyor BufferGeometry (Float32), oxirgi ishlatilganlar saqlanadi (LRU) */
-  private facCache = new Map<string, { res: GeoSet; shop: GeoSet }>();
+  private facCache = new Map<string, { res: GeoSet; shop: GeoSet; lo?: GeoSet }>();
   private static FAC_CACHE = 40;
   /** Fasad qatlamlari materiallari — rang/material boʻyicha umumiy (har bino uchun yangisi yaratilmaydi) */
   private facMats = new Map<string, THREE.Material>();
@@ -778,19 +778,23 @@ export class Scene3D {
   /** Geometrik fasadli binolar soni (tekshiruv va testlar uchun) */
   get detailCount(): number { return this.detIds.size; }
   private facadeGeo(b: Project['buildings'][number], tiers: TierPart[], nr: number, Z: (f: number) => number, fh: number, shared: (ti: number, k: number) => boolean, spec: WinSpec, parking: boolean, baseC: number, topC: number, P3: Prism3[]): void {
-    const resP: PartIn[] = [], shopP: PartIn[] = [];
+    const resP: PartIn[] = [], shopP: PartIn[] = [], loP: PartIn[] = [];
+    // 08.12: pastki qavatlar (asos) — oʻz materiali bilan alohida toʻplam (vitrina va turar qavatlar ham)
+    const nb = baseFloors(b), bm = nb ? b.base!.mat : null;
     const covAll = tiers.map(t => edgeCover({ ring: t.ring, base: Z(t.f0), top: Z(t.f1) }, P3));
     tiers.forEach((t, ti) => {
       const skip = (k: number) => shared(ti, k), cover = (k: number) => covAll[ti][k];
-      if (t.f0 < nr && !parking) shopP.push({ ring: t.ring, z0: Z(t.f0), floors: Math.min(t.f1, nr) - t.f0, fh: (Z(Math.min(t.f1, nr)) - Z(t.f0)) / Math.max(1, Math.min(t.f1, nr) - t.f0), kind: 'shop', spec, bal: null, skip, cover, floor0: t.f0, bands: false });
-      if (t.f1 > nr) { const f0 = Math.max(t.f0, nr); resP.push({ ring: t.ring, z0: Z(f0), floors: t.f1 - f0, fh, kind: 'res', spec, bal: b.bal ?? null, skip, cover, floor0: f0, bands: b.mat !== 'shisha' && b.mat !== 'metall', pat: b.winPat, bpat: b.balPat, seed: strSeed(b.id), topF: b.floors }); }
+      const shopOf = (f0: number, f1: number): PartIn => ({ ring: t.ring, z0: Z(f0), floors: f1 - f0, fh: (Z(f1) - Z(f0)) / Math.max(1, f1 - f0), kind: 'shop', spec, bal: null, skip, cover, floor0: f0, bands: false });
+      const resOf = (f0: number, f1: number, m: string | null | undefined): PartIn => ({ ring: t.ring, z0: Z(f0), floors: f1 - f0, fh, kind: 'res', spec, bal: b.bal ?? null, skip, cover, floor0: f0, bands: m !== 'shisha' && m !== 'metall', pat: b.winPat, bpat: b.balPat, seed: strSeed(b.id), topF: b.floors });
+      if (t.f0 < nr && !parking) { const e = Math.min(t.f1, nr), m = Math.min(e, Math.max(t.f0, nb)); if (m > t.f0) loP.push(shopOf(t.f0, m)); if (e > m) shopP.push(shopOf(m, e)); }
+      if (t.f1 > nr) { const f0 = Math.max(t.f0, nr), m = Math.min(t.f1, Math.max(f0, nb)); if (m > f0) loP.push(resOf(f0, m, bm)); if (t.f1 > m) resP.push(resOf(m, t.f1, b.mat)); }
     });
-    const key = JSON.stringify([resP.map(p => [p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k)])]), shopP.map(p => [p.ring, p.z0, p.floors]), fh, spec, b.bal, b.mat, b.winPat, b.balPat, b.winPat === 'tasodifiy' || b.balPat === 'tasodifiy' ? b.id : '']);
+    const key = JSON.stringify([resP.map(p => [p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k)])]), shopP.map(p => [p.ring, p.z0, p.floors]), loP.map(p => [p.kind, p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k)])]), fh, spec, b.bal, b.mat, bm, b.winPat, b.balPat, b.winPat === 'tasodifiy' || b.balPat === 'tasodifiy' ? b.id : '']);
     let G = this.facCache.get(key);
     if (G) this.facCache.delete(key);   // LRU: oxiriga oʻtkaziladi
     else {
-      G = { res: toGeoSet(buildFacade(resP, emptyGeo())), shop: toGeoSet(buildFacade(shopP, emptyGeo())) };
-      while (this.facCache.size >= Scene3D.FAC_CACHE) { const [k0, old] = this.facCache.entries().next().value!; this.facCache.delete(k0); disposeGeoSet(old.res); disposeGeoSet(old.shop); }
+      G = { res: toGeoSet(buildFacade(resP, emptyGeo())), shop: toGeoSet(buildFacade(shopP, emptyGeo())), ...(loP.length ? { lo: toGeoSet(buildFacade(loP, emptyGeo())) } : {}) };
+      while (this.facCache.size >= Scene3D.FAC_CACHE) { const [k0, old] = this.facCache.entries().next().value!; this.facCache.delete(k0); disposeGeoSet(old.res); disposeGeoSet(old.shop); if (old.lo) disposeGeoSet(old.lo); }
     }
     this.facCache.set(key, G);
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
@@ -819,6 +823,7 @@ export class Scene3D {
     const resC = b.col ? wallColor(b) : MAT_C(b.mat) ?? topC;
     add(G.res, resC, b.mat ?? 'suvoq', false);
     add(G.shop, baseC, 'suvoq', true);
+    if (G.lo && bm) add(G.lo, MAT_C(bm) ?? topC, bm, nr > 0);   // 08.12: pastki qavatlar
   }
 
   /**
@@ -1029,9 +1034,10 @@ export class Scene3D {
     // geometrik fasad: deraza oʻyiqlari, romlar, balkonlar — faqat kamera atrofidagi binolarda (LOD), qolganlari teksturada
     const fn = st === 'funksiya' || pc != null;   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
     const det = !fn && this.facadeEligible(b) && this.detIds.has(b.id);
-    const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, _top = false, outline = false) => {
+    const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, _top = false, outline = false, forced = false) => {
+      if (z1 - z0 < 1e-3) return;
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(toV2)), { depth: z1 - z0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, base + z0, 0);
-      if ((b.mat || b.col) && tinted && kind !== 'shop') color = b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b);   // 07.12: oʻz rangi (col) ustun
+      if (!forced && (b.mat || b.col) && tinted && kind !== 'shop') color = b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b);   // 07.12: oʻz rangi (col) ustun
       const wall = new THREE.MeshLambertMaterial({ color: dim ? 0xf4f3f0 : color });   // tanlangan — oʻz rangida, koʻk kontur bilan (fasad koʻrinsin)
       if (kind && spec && (!plain || L?.win) && !fn) { wall.map = facadeTex(kind, spec, fh, MOD_W, aniso, L?.win); wall.userData.winMap = wall.map; if (this.liteOn) wall.map = null; }
       if (det && (kind === 'res' || kind === 'shop')) wall.visible = false;   // devorni geometrik fasad almashtiradi
@@ -1056,10 +1062,17 @@ export class Scene3D {
     const baseC = pc != null ? pc : dim ? 0xebe9e4 : plain ? (st === 'minimal' ? 0xe6e6e6 : 0xf0eee9) : st === 'funksiya' ? tint(BASE_COL[b.use] ?? 0x9c7b6e, 0.15) : BASE_COL[b.use] ?? 0x9c7b6e;
     const topC = pc != null ? pc : dim ? 0xf4f3f0 : plain ? 0xffffff : st === 'funksiya' ? this.zc(b.use) ?? C.bld : L?.mat ? matHex(L, 'suvoq')! : USE_COL[b.use] ?? C.bld;   // Fasad: materialsiz bino — suvoq
     const tiers = TP[bi], last = tiers[tiers.length - 1];
+    // 08.12: pastki qavatlar (asos, podium) — oʻz materiali; faqat material ranglarini koʻrsatadigan uslublarda (tinted)
+    const nb = tinted && b.base ? baseFloors(b) : 0, loC = nb ? matHex(L, b.base!.mat) ?? wallColor({ mat: b.base!.mat }) : 0;
     tiers.forEach((t, ti) => {
       const up = ti > 0;   // yuqori pogʻonalar — toʻliq kontur bilan
-      if (t.f0 < nr) part(t.ring, Fz(t.f0), Fz(Math.min(t.f1, nr)), baseC, parking ? null : 'shop', t === last && t.f1 <= nr, up);
-      if (t.f1 > nr) part(t.ring, Fz(Math.max(t.f0, nr)), Fz(t.f1), topC, b.hall ? null : office ? 'glass' : 'res', t === last, up);   // katta oraliqli zal (ombor) — derazasiz devor
+      const seg = (f0: number, f1: number, c: number, kind: 'res' | 'shop' | 'glass' | null, top: boolean) => {
+        if (f1 <= f0) return;
+        if (nb > f0) { const m = Math.min(f1, nb); part(t.ring, Fz(f0), Fz(m), loC, kind, top && m >= f1, up, true); if (m < f1) part(t.ring, Fz(m), Fz(f1), c, kind, top, up); }
+        else part(t.ring, Fz(f0), Fz(f1), c, kind, top, up);
+      };
+      if (t.f0 < nr) seg(t.f0, Math.min(t.f1, nr), baseC, parking ? null : 'shop', t === last && t.f1 <= nr);
+      if (t.f1 > nr) seg(Math.max(t.f0, nr), t.f1, topC, b.hall ? null : office ? 'glass' : 'res', t === last);   // katta oraliqli zal (ombor) — derazasiz devor
     });
     // «Funksiya ranglari»: har qavat chegarasida chiziq — qayerda nechanchi qavat ekani oson koʻrinsin (seksiyalar choki — avvalgidek)
     const fl = (st === 'funksiya' || this.paint === 'qavatlilik') && !dim;
