@@ -14,7 +14,7 @@
  */
 import type { Project, Building } from './doc';
 import type { Mat } from './roof';
-import { MATS } from './roof';
+import { MATS, baseFloors } from './roof';
 import { frame, type XY } from './geo';
 import { bLevels } from './levels';
 import { tierParts } from './tiers';
@@ -53,6 +53,8 @@ export interface FasArea {
   glass: number;
   /** berk (qoplanadigan) yuza, m² */
   opaque: number;
+  /** 08.12: asos (pastki qavatlar, oʻz materiali) ulushi — yuqoridagi uchtasining bir qismi; asos yoʻq — 0 */
+  baseGross: number; baseGlass: number; baseOpaque: number;
 }
 
 const MOD = 3.3, SHOP_W = 0.86, SHOP_SILL = 0.15, SHOP_HEAD = 3.0;
@@ -75,65 +77,84 @@ export function facadeAreas(doc: Project): FasArea[] {
   return doc.buildings.map((b, i) => {
     const L = bLevels(S, b), stil = b.gen?.kind === 'stilobat', parking = stil && b.use === 'avtoturargoh';
     const office = b.use === 'ofis' || b.use === 'mehmonxona', house = b.gen?.kind === 'uy' || b.gen?.kind === 'taunhaus';
-    const nr = house ? 0 : Math.min(b.nonRes ?? 0, b.floors - (stil ? 0 : 1));
+    const nr = house ? 0 : Math.min(b.nonRes ?? 0, b.floors - (stil ? 0 : 1)), nb = baseFloors(b);
     const spec = winDef(b.win ?? 'klassik'), seed = strSeed(b.id);
     const parts = tierParts(rings[i], b.floors, b.tiers);
-    let gross = 0, glass = 0;
+    let gross = 0, glass = 0, bG = 0, bW = 0;
     parts.forEach((t, ti) => {
       const r = t.ring, last = ti === parts.length - 1;
       for (let k = 0; k < r.length; k++) {
         const a = r[k], c = r[(k + 1) % r.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]); if (len < 0.3) continue;
-        const z0 = L.at(t.f0), z1 = L.at(t.f1) + (last ? Math.max(0, b.parapet ?? 0) : 0), m: XY = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+        const z0 = L.at(t.f0), top = L.at(t.f1), z1 = top + (last ? Math.max(0, b.parapet ?? 0) : 0), m: XY = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
         // qoʻshni bino bilan tutash devor — qoʻshni tepasigacha yopiq
         let cov = z0;
         if (ti === 0) doc.buildings.forEach((_o, j) => { if (j !== i && rings[j].some((q, kk) => segD(m, q, rings[j][(kk + 1) % rings[j].length]) < 0.3)) cov = Math.max(cov, Math.min(z1, tops[j])); });
-        const h = Math.max(0, z1 - cov); if (h <= 0) continue;
-        gross += len * h;
-        if (b.hall || parking) continue;
-        const nm = len >= 2.6 ? Math.max(1, Math.round(len / MOD)) : 0; if (!nm) continue;
-        const bw = len / nm;
+        if (z1 - cov <= 0) continue;
+        const nm = b.hall || parking ? 0 : len >= 2.6 ? Math.max(1, Math.round(len / MOD)) : 0, bw = nm ? len / nm : len;
         for (let f = t.f0; f < t.f1; f++) {
           const fz0 = L.at(f), fh = L.at(f + 1) - fz0; if (fh <= 0) continue;
           const vis = Math.max(0, Math.min(1, (fz0 + fh - Math.max(fz0, cov)) / fh)); if (!vis) continue;   // qoʻshni devor ortidagi qavat — derazasiz
-          let a1: number;
-          if (f < nr) a1 = nm * Math.min(SHOP_W * bw, bw - 0.3) * Math.max(0, Math.min(SHOP_HEAD, fh - 0.45) - SHOP_SILL);
-          else if (office) a1 = nm * Math.min(0.94 * bw, bw - 0.3) * Math.max(0, fh - 0.25 - 0.05);
-          else a1 = nm * Math.min(spec.w * bw, bw - 0.3) * patFill(b.winPat, nm, seed, k, f, f + 1, b.floors) * Math.max(0, Math.min(spec.head, fh - 0.15) - spec.sill);
-          glass += Math.max(0, a1) * vis;
+          const g1 = len * fh * vis;
+          let a1 = 0;
+          if (nm) {
+            if (f < nr) a1 = nm * Math.min(SHOP_W * bw, bw - 0.3) * Math.max(0, Math.min(SHOP_HEAD, fh - 0.45) - SHOP_SILL);
+            else if (office) a1 = nm * Math.min(0.94 * bw, bw - 0.3) * Math.max(0, fh - 0.25 - 0.05);
+            else a1 = nm * Math.min(spec.w * bw, bw - 0.3) * patFill(b.winPat, nm, seed, k, f, f + 1, b.floors) * Math.max(0, Math.min(spec.head, fh - 0.15) - spec.sill);
+          }
+          const w1 = Math.min(g1, Math.max(0, a1) * vis);
+          gross += g1; glass += w1; if (f < nb) { bG += g1; bW += w1; }
         }
+        if (z1 > top) gross += len * Math.max(0, z1 - Math.max(top, cov));   // parapet — tana materiali
       }
     });
     glass = Math.min(glass, gross);
-    return { bid: b.id, gross, glass, opaque: gross - glass };
+    return { bid: b.id, gross, glass, opaque: gross - glass, baseGross: bG, baseGlass: bW, baseOpaque: bG - bW };
   });
 }
 
+export interface FasZone {
+  /** tana (asosiy material) yoki asos (pastki qavatlar) */
+  z: 'tana' | 'asos'; mat: Mat; gross: number; glass: number; opaque: number;
+  lo: number | null; hi: number | null; dLo: number | null; dHi: number | null; mark: 'M' | 'P' | null;
+  /** material aniq tanlanganmi (tanasi tanlanmagan bino — smetada asos, farqsiz) */
+  chosen: boolean;
+}
 export interface FasCost {
   bid: string; mat: Mat; area: FasArea;
-  /** tanlangan materialdagi fasad qiymati, soʻm (null — narx topilmadi) */
+  /** tanlangan materiallardagi fasad qiymati, soʻm (null — biror qismning narxi topilmadi) */
   lo: number | null; hi: number | null;
   /** asosdan (bino narxidagi fasad) farq, soʻm; material tanlanmagan bino — 0 */
   dLo: number | null; dHi: number | null;
   mark: 'M' | 'P' | null;
-  /** material binoda aniq tanlanganmi (tanlanmagan — sahnada suvoq, smetada asos) */
+  /** biror material aniq tanlanganmi (tana yoki asos) */
   chosen: boolean;
+  /** 08.12: qismlar — tana va (boʻlsa) asos */
+  zones: FasZone[];
 }
 
-/** Fasad qiymati va asosdan farq — bino boʻyicha. prices — foydalanuvchi narxi (soʻm/m²) material oʻrniga */
+function zoneCost(z: FasZone['z'], mat: Mat, chosen: boolean, g: number, w: number, prices: Partial<Record<Mat, number>>): FasZone {
+  const base = FAS0[FAS_BASE]!, op = g - w, own = prices[mat], P = own != null ? { lo: own, hi: own, mark: 'M' as const } : FAS0[mat];
+  if (!P) return { z, mat, gross: g, glass: w, opaque: op, lo: null, hi: null, dLo: chosen ? null : 0, dHi: chosen ? null : 0, mark: null, chosen };
+  const hi = P.hi ?? P.lo, open = P.hi == null && own == null;
+  // vitraj — butun yuza, derazalar oʻrniga; qolganlari — berk yuza
+  const lo = mat === 'shisha' ? g * P.lo : op * P.lo, hi2 = mat === 'shisha' ? g * hi : op * hi;
+  const winLo = mat === 'shisha' ? w * WIN_PRICE.lo : 0, winHi = mat === 'shisha' ? w * (WIN_PRICE.hi ?? WIN_PRICE.lo) : 0;
+  // farq: bozor darajasi bir xil deb (pastki − pastki, yuqori − yuqori), oraliq tartiblanadi
+  const d1 = lo - op * base.lo - winLo, d2 = hi2 - op * (base.hi ?? base.lo) - winHi;
+  return { z, mat, gross: g, glass: w, opaque: op, lo, hi: open ? null : hi2, dLo: chosen ? (open ? d1 : Math.min(d1, d2)) : 0, dHi: chosen ? (open ? null : Math.max(d1, d2)) : 0, mark: P.mark, chosen };
+}
+
+/** Fasad qiymati va asosdan farq — bino boʻyicha (tana va asos qismlari). prices — foydalanuvchi narxi (soʻm/m²) material oʻrniga */
 export function facadeCosts(doc: Project, prices: Partial<Record<Mat, number>> = {}): FasCost[] {
-  const base = FAS0[FAS_BASE]!, A = facadeAreas(doc);
+  const A = facadeAreas(doc);
   return doc.buildings.map((b: Building, i) => {
-    const mat: Mat = b.mat ?? 'suvoq', area = A[i], own = prices[mat], P = own != null ? { lo: own, hi: own, mark: 'M' as const } : FAS0[mat];
-    const baseLo = area.opaque * base.lo, baseHi = area.opaque * (base.hi ?? base.lo);
-    if (!P) return { bid: b.id, mat, area, lo: null, hi: null, dLo: b.mat ? null : 0, dHi: b.mat ? null : 0, mark: null, chosen: !!b.mat };
-    const hi = P.hi ?? P.lo;
-    // vitraj — butun yuza, derazalar oʻrniga; qolganlari — berk yuza
-    const lo = mat === 'shisha' ? area.gross * P.lo : area.opaque * P.lo, hi2 = mat === 'shisha' ? area.gross * hi : area.opaque * hi;
-    const winLo = mat === 'shisha' ? area.glass * WIN_PRICE.lo : 0, winHi = mat === 'shisha' ? area.glass * (WIN_PRICE.hi ?? WIN_PRICE.lo) : 0;
-    // farq: bozor darajasi bir xil deb (pastki − pastki, yuqori − yuqori), oraliq tartiblanadi
-    const d1 = lo - baseLo - winLo, d2 = hi2 - baseHi - winHi, open = P.hi == null && own == null;
-    const dLo = b.mat ? (open ? d1 : Math.min(d1, d2)) : 0, dHi = b.mat ? (open ? null : Math.max(d1, d2)) : 0;
-    return { bid: b.id, mat, area, lo, hi: open ? null : hi2, dLo, dHi, mark: P.mark, chosen: !!b.mat };
+    const mat: Mat = b.mat ?? 'suvoq', area = A[i], nb = baseFloors(b);
+    const zones: FasZone[] = [zoneCost('tana', mat, !!b.mat, area.gross - area.baseGross, area.glass - area.baseGlass, prices)];
+    if (nb > 0 && b.base) zones.push(zoneCost('asos', b.base.mat, true, area.baseGross, area.baseGlass, prices));
+    const sum = (k: 'lo' | 'dLo') => zones.some(z => z[k] == null) ? null : zones.reduce((t, z) => t + z[k]!, 0);
+    const sumH = (k: 'hi' | 'dHi', f: 'lo' | 'dLo') => zones.some(z => z[f] == null) ? null : zones.some(z => z[k] == null && z[f] != null && z.chosen) ? null : zones.reduce((t, z) => t + (z[k] ?? z[f]!), 0);
+    const mark = zones.some(z => z.mark == null) ? null : zones.every(z => z.mark === 'M') ? 'M' : 'P';
+    return { bid: b.id, mat, area, lo: sum('lo'), hi: sumH('hi', 'lo'), dLo: sum('dLo'), dHi: sumH('dHi', 'dLo'), mark, chosen: zones.some(z => z.chosen), zones };
   });
 }
 
@@ -145,13 +166,14 @@ const mlnS = (v: number) => (v / 1e6).toFixed(2).replace('.', ',');
  *  Narxi topilmagan material boʻlsa — lo/hi null (band narxsiz, smeta «toʻliq emas»). */
 export function facadeDelta(doc: Project): { lo: number | null; hi: number | null; t: 'M' | 'P'; src: string; at: string; n: number } | null {
   const C = facadeCosts(doc).filter(c => c.chosen); if (!C.length) return null;
-  const miss = C.filter(c => c.dLo == null), by = new Map<Mat, number>();
-  C.forEach(c => by.set(c.mat, (by.get(c.mat) ?? 0) + 1));
-  const b = FAS0[FAS_BASE]!, used = [...by.keys()].map(m => FAS0[m]).filter((x): x is FasPrice => !!x);
-  const mats = [...by].map(([m, n]) => `${matName(m)} — ${n} ta bino (${FAS0[m] ? `${mlnS(FAS0[m]!.lo)}${FAS0[m]!.hi != null && FAS0[m]!.hi !== FAS0[m]!.lo ? `–${mlnS(FAS0[m]!.hi!)}` : ''} mln, ${FAS0[m]!.mark}` : 'narx topilmadi'})`).join('; ');
+  const Z = C.flatMap(c => c.zones.filter(z => z.chosen)), miss = Z.filter(z => z.dLo == null), by = new Map<string, { m: Mat; n: number }>();
+  Z.forEach(z => { const k = `${z.mat}|${z.z}`, e = by.get(k); if (e) e.n++; else by.set(k, { m: z.mat, n: 1 }); });
+  const b = FAS0[FAS_BASE]!, used = [...new Set(Z.map(z => z.mat))].map(m => FAS0[m]).filter((x): x is FasPrice => !!x);
+  const pr = (m: Mat) => FAS0[m] ? `${mlnS(FAS0[m]!.lo)}${FAS0[m]!.hi != null && FAS0[m]!.hi !== FAS0[m]!.lo ? `–${mlnS(FAS0[m]!.hi!)}` : ''} mln, ${FAS0[m]!.mark}` : 'narx topilmadi';
+  const mats = [...by].map(([k, e]) => `${matName(e.m)}${k.endsWith('|asos') ? ' (pastki qavatlar)' : ''} — ${e.n} ta bino (${pr(e.m)})`).join('; ');
   const src = `Fasad berk yuzasi × (tanlangan material narxi − asos narxi); vitrajda — butun yuza, oddiy derazalar narxi ayiriladi. Asos (bino narxi ichida) — keramogranit ventfasad ${mlnS(b.lo)}–${mlnS(b.hi ?? b.lo)} mln soʻm/m² (Archemistry Lab narx bazasi). Materiallar, soʻm/m²: ${mats}.`;
   const at = [b.date, ...used.map(x => x.date)].sort()[0];
   if (miss.length) return { lo: null, hi: null, t: 'P', src, at, n: C.length };
   const lo = C.reduce((t, c) => t + c.dLo!, 0), hi = C.reduce((t, c) => t + (c.dHi ?? c.dLo!), 0);
-  return { lo: Math.min(lo, hi), hi: Math.max(lo, hi), t: C.every(c => c.mark === 'M') ? 'M' : 'P', src, at, n: C.length };
+  return { lo: Math.min(lo, hi), hi: Math.max(lo, hi), t: Z.every(z => z.mark === 'M') ? 'M' : 'P', src, at, n: C.length };
 }

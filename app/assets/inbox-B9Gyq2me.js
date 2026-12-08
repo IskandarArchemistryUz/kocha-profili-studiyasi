@@ -1,1 +1,0 @@
-export{u as sendToRender}from"./inbox-D_Cxio2M.js";

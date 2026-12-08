@@ -71,6 +71,15 @@ export const isRoofUse = (v: unknown): v is RoofUse => !!v && typeof v === 'obje
 export const ROOF_RISE_MAX = 6;
 export const isRoof = (v: unknown): v is Roof => ROOFS.some(r => r.id === v);
 export const isMat = (v: unknown): v is Mat => MATS.some(m => m.id === v);
+/** 08.12 (egasi: «bir binoda ikki material»): binoning pastki qismi — asos (podium) oʻz materiali bilan; f — asos qavatlari soni
+ *  (yoʻq boʻlsa — noturar qavatlar, ular ham yoʻq boʻlsa 1). Tana — binoning asosiy materiali (mat). */
+export interface MatBase { mat: Mat; f?: number }
+export const isMatBase = (v: unknown): v is MatBase => !!v && typeof v === 'object' && isMat((v as MatBase).mat) && ((v as MatBase).f === undefined || (Number.isFinite((v as MatBase).f) && (v as MatBase).f! >= 1 && (v as MatBase).f! <= 6));
+/** Asos qavatlari soni: asos yoʻq yoki bino 1 qavatli — 0; aks holda 1 … qavatlar − 1 */
+export function baseFloors(b: { base?: MatBase; nonRes?: number; floors: number }): number {
+  if (!b.base || b.floors < 2) return 0;
+  return Math.max(1, Math.min(b.floors - 1, Math.round(b.base.f ?? ((b.nonRes ?? 0) > 0 ? b.nonRes! : 1))));
+}
 /** Hujjatdagi rang: «#rrggbb» */
 export const isHexCol = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 export const hexStr = (c: number): string => '#' + c.toString(16).padStart(6, '0');

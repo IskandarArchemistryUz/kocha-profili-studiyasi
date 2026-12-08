@@ -8764,5 +8764,12 @@
 "Qurilish (binolar, yer osti qismi, turargoh)": "Construction (bâtiments, partie souterraine, stationnement)",
 "Loyiha, nazorat, boshqaruv va sotuv": "Conception, contrôle, gestion et ventes",
 "butun loyiha": "projet entier",
-"Fasad — tanlangan material farqi (asos: keramogranit ventfasad)": "Façade — écart du matériau choisi (base : façade ventilée en grès cérame)"
+"Fasad — tanlangan material farqi (asos: keramogranit ventfasad)": "Façade — écart du matériau choisi (base : façade ventilée en grès cérame)",
+"Pastki qavatlar": "Niveaux inférieurs",
+"Pastki qavatlar materiali": "Matériau des niveaux inférieurs",
+"Pastki qavatlar soni": "Nombre de niveaux inférieurs",
+"Tana bilan bir xil": "Comme le corps",
+"tana bilan bir xil": "comme le corps",
+"noturar qavatlar": "niveaux non résidentiels",
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Socle — les niveaux inférieurs avec leur propre matériau. Par défaut les niveaux non résidentiels, sinon le rez-de-chaussée. Le contrôle incendie couvre les deux parties."
 }
