@@ -8791,5 +8791,17 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "İnşaat etapları. Maliyet ve gelir hesabı şimdilik yalnızca Özbekistan piyasası için — diğer ülkeler için yöntem hazırlanıyor.",
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Hafriyat henüz hesaplanmadı — 10. adım «Arazi hazırlığı» içinde «Hesapla».",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Hafriyat önceki tesviye planına göre — proje değişti: 10. adımda «Hesapla» (paftalar ve albüm kendiliğinden güncellenir).",
-"7–13-qadamlar": "7–13. adımlar"
+"7–13-qadamlar": "7–13. adımlar",
+"Inshoot ustidagi grunt qalinligi (maysa, butalar, daraxtlar)": "Yapı üzerindeki toprak kalınlığı (çim, çalılar, ağaçlar)",
+"Yer osti avtoturargohi yoki stilobat tomi ustida koʻkalamzorlik yoʻq.": "Yer altı otoparkı üzerinde veya podyum çatısında yeşil alan yok.",
+"Yer osti avtoturargohi va stilobat tomi ustidagi grunt ${P2(s)} m (Yashil qadami).": "Yer altı otoparkı üzerinde ve podyum çatısında toprak ${P2(s)} m (Yeşil adımı).",
+"ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40 sm, daraxtlar 70–90 sm.": "ShNQ 2.03.10-24, ek 7, md. 3: çim 20–25 cm, çalılar 30–40 cm, ağaçlar 70–90 cm.",
+"Daraxtlar ekiladi (grunt ≥ 0,9 m).": "Ağaçlar dikilir (toprak ≥ 0,9 m).",
+"Inshoot ustidan ${d.treesOff} ta daraxt olib tashlandi (grunt < 0,9 m) — oʻrniga kadkalar yoki grunt qalinlashtiriladi.": "Yapıların üzerinden ${d.treesOff} ağaç kaldırıldı (toprak < 0,9 m) — yerine saksılar veya daha kalın toprak.",
+"Maysa uchun ham grunt yetmaydi (20–25 sm) — 92-band koʻkalamzorlashtirishi bajarilmaydi.": "Toprak çim için bile yetmiyor (20–25 cm) — md. 92 yeşillendirmesi sağlanmıyor.",
+"Butalar uchun grunt yetmaydi (30–40 sm) — faqat maysa.": "Toprak çalılar için yetmiyor (30–40 cm) — yalnızca çim.",
+"Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Islak toprak yükü (md. 287, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², toplam ≈ ${Math.round(d.soilLoad)} t — çatı taşıyıcısı bu yüke göre hesaplanır.",
+"Inshoot ustidagi grunt": "Yapı üzerindeki toprak",
+"daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "ağaç ≥ 0,9 m · çalı ≥ 0,4 · çim ≥ 0,25 · yük ≈ ${t} t",
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Toprak ince — yapıların üzerinden ${n} ağaç kaldırıldı"
 }
