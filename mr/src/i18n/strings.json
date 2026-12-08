@@ -8703,6 +8703,11 @@
 "${n} ta binoda toʻsiq yoʻq yoki past — anker xavfsizlik tizimi boʻlsa ruxsat (66-band).": ["","${n} buildings have no guard or a low one — allowed if an anchor safety system is provided (cl. 66).","У ${n} зданий ограждения нет или оно низкое — допустимо при анкерной страховочной системе (п. 66)."],
 "Ichki suv oqizishda toʻsiq — parapet, qiya tomda — karniz boʻylab toʻsiq (351, 352-bandlar).": ["","With internal drainage the guard is the parapet; on a pitched roof, a guard along the eaves (cl. 351, 352).","При внутреннем водостоке ограждение — парапет, на скатной кровле — ограждение по карнизу (пп. 351, 352)."],
 "69-band «kamida 1,1 m» deydi — 65-band bilan bir buyruqda; qatʼiyrogʻi olingan.": ["","Cl. 69 says “at least 1,1 m” — in the same order as cl. 65; the stricter value is used.","П. 69 говорит «не менее 1,1 м» — в одном приказе с п. 65; принято более строгое значение."],
-"Sport maydonchasi — 4 m gacha metall toʻr (7-ilova).": ["","Sports pitch — metal netting up to 4 m (Annex 7).","Спортивная площадка — металлическая сетка до 4 м (прил. 7)."]
+"Sport maydonchasi — 4 m gacha metall toʻr (7-ilova).": ["","Sports pitch — metal netting up to 4 m (Annex 7).","Спортивная площадка — металлическая сетка до 4 м (прил. 7)."],
+"Tomning boʻsh qismi": ["","Free roof area","Свободная часть кровли"],
+"ustqurmalar": ["","rooftop structures","надстройки"],
+"chekka zona": ["","edge zone","краевая зона"],
+"boshqa texnik": ["","other equipment","прочее оборудование"],
+"tom": ["","roof","кровля"]
 }
 }
