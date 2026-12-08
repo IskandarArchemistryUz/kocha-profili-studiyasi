@@ -12,6 +12,8 @@ const b = await chromium.launch({ executablePath: exe, channel: exe ? undefined 
 const ctx = await b.newContext({ viewport: { width: 1520, height: 1074 }, deviceScaleFactor: 1 });
 await ctx.addInitScript(() => { try { localStorage.setItem('mr-lang', 'uz'); localStorage.setItem('kps_lang', 'uz'); localStorage.setItem('kps_owner', '1'); localStorage.setItem('mr-acc', '0'); localStorage.setItem('mr-tour', 'done'); } catch { } });
 const p = await ctx.newPage();
+// LOYIHA=<fayl.archemistry.json> — namuna oʻrniga shu loyiha ochiladi (namuna soʻrovi shu fayl bilan javob beradi)
+if (process.env.LOYIHA) { const body = fs.readFileSync(process.env.LOYIHA, 'utf8'); await p.route(/namuna-mahalla\.archemistry\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body })); }
 await p.goto(`${BASE}/app/#/namuna`);
 await p.waitForFunction(() => location.hash.startsWith('#/p/') && window.__mr?.store?.doc?.buildings?.length > 0, null, { timeout: 120000 });
 await p.waitForTimeout(+(process.env.WAIT || 25000));   // atrof (OSM, xarita) yuklanishi
