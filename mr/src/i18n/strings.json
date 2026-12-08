@@ -8612,6 +8612,8 @@
 "Yengil (sahna uslubi)": ["Yengil","Light","Лёгкий"],
 "Karton": ["","Cardboard","Картон"],
 "Shtrix (sahna uslubi)": ["Shtrix","Line","Штрих"],
+"Funksiya (sahna uslubi)": ["Funksiya","Function","Функция"],
+"binolar funksiya rangida, qavatlar chiziq bilan, zonalar och": ["","buildings in function colours, floors outlined, zones light","здания в цвете функции, этажи разделены линией, зоны светлые"],
 "ish rejimi — ingichka chiziq, deyarli soyasiz, atrof juda och": ["","work mode — thin lines, almost no shadows, very light surroundings","рабочий режим — тонкие линии, почти без теней, окружение очень светлое"],
 "daha funksiyasi rangda, binolar oq": ["","blocks coloured by function, buildings white","кварталы в цвете функции, здания белые"],
 "hammasi oq-kulrang, tanlangan daha och koʻk va qalin silet": ["","all white and grey, the selected block light blue with a bold outline","всё бело-серое, выбранный квартал — светло-голубой с толстым силуэтом"],

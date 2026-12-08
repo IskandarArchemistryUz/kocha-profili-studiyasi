@@ -6,7 +6,7 @@
  * Qiymatlar — kanvas doskalaridagi boshlang‘ich qiymatlar; Rohatda ko‘z bilan tasdiqlanadi va faqat shu faylda o‘zgartiriladi.
  * Umumiy qoida (Uslub-tuzatish doskasi): atrof = fon + 1 pog‘ona, loyiha = fon − 3 pog‘ona, tuman = fon rangi; rang faqat ma’noli.
  */
-export type SceneStyle2 = 'yengil' | 'zona' | 'aksent' | 'fasad' | 'maket' | 'karton' | 'shtrix' | 'studiya';
+export type SceneStyle2 = 'yengil' | 'zona' | 'funksiya' | 'aksent' | 'fasad' | 'maket' | 'karton' | 'shtrix' | 'studiya';
 
 /** Bino rangi: tom, chap yon, o‘ng yon, qirra chizig‘i */
 export interface Tone { top: string; side: string; side2: string; line: string }
@@ -42,6 +42,8 @@ export interface StyleDef {
   zone?: Record<'turar' | 'aralash' | 'maktab' | 'yashil', string>;
   /** Fasad: material (tom, chap, o‘ng) */
   mat?: Record<'gisht' | 'suvoq' | 'beton' | 'yogoch', [string, string, string]>;
+  /** Funksiya: loyiha binolari funksiya rangida (shablon palitrasi), har qavat chizigʻi; daha yeri och (08.12, egasi) */
+  fn?: boolean;
   /** Aksent: tanlangan daha yuzalari (och ko‘k — indigo emas) */
   accent?: Tone;
 }
@@ -59,10 +61,15 @@ export const STYLES2: StyleDef[] = [
     proj: { top: '#ffffff', side: '#f1efe9', side2: '#e4e2db', line: '#8a877f' },
     tree: '#cfdcc3', shadow: 0.14, win: null, fog: 1, silet: { proj: 1, inner: 0.6, ctx: 0.5 }, sel: SEL,
     zone: { turar: '#e9c9a8', aralash: '#d8c3dc', maktab: '#f3dc8f', yashil: '#c8dcb5' } },
+  // 08.12 (egasi: «Funksiya» qaytsin): zonalar och, binolar funksiya rangida, qavatlar chiziq bilan ajratilgan — eski «Funksional» asosida
+  { id: 'funksiya', name: 'Funksiya', tkey: 'Funksiya (sahna uslubi)', note: 'binolar funksiya rangida, qavatlar chiziq bilan, zonalar och',
+    bg: '#fafaf8', ctx: LIGHT_CTX, proj: { top: '#f4f2ee', side: '#e9e6e0', side2: '#dfdbd3', line: '#6b6660' },
+    tree: '#cbd9bf', shadow: 0.14, win: null, fog: 1, silet: { proj: 1.2, inner: 0.6, ctx: 0.5 }, sel: SEL, fn: true },
+  // 08.12 (egasi: «ushlangan model yorqinroq koʻrinmayapti»): tanlov rangi toʻyinganroq (hali ham och, indigo emas) va butun binoga
   { id: 'aksent', name: 'Aksent', note: 'hammasi oq-kulrang, tanlangan daha och koʻk va qalin silet',
     bg: '#fafaf8', ctx: LIGHT_CTX, proj: { top: '#ffffff', side: '#f1f0ec', side2: '#e6e5e0', line: '#9a978f' },
     tree: '#edf0e8', shadow: 0.10, win: null, fog: 1, silet: { proj: 2.2, inner: 0.6, ctx: 0.5 }, sel: SEL,
-    accent: { top: '#d6e4f2', side: '#c6d8ec', side2: '#b9cfe6', line: SEL } },
+    accent: { top: '#b3d4f5', side: '#9cc5ef', side2: '#8fbdec', line: SEL } },
   { id: 'fasad', name: 'Fasad', note: 'loyiha binolari material rangida, atrof oq',
     bg: '#fafaf8', ctx: LIGHT_CTX, proj: { top: '#efe7d9', side: '#e3d9c8', side2: '#d4c9b6', line: '#6b6660' },
     tree: '#b7c9a7', shadow: 0.18, win: { c: '#5a4a3e', op: 0.35 }, fog: 0.85, silet: { proj: 1, inner: 0.6, ctx: 0.5 }, sel: SEL,
@@ -93,7 +100,7 @@ export function migrateStyle(old: string | null | undefined): SceneStyle2 {
   switch (old) {
     case 'albom': case 'minimal': return 'yengil';
     case 'arctic': return 'maket';
-    case 'funksiya': case 'rangli': return 'zona';
+    case 'rangli': return 'zona';
     default: return 'yengil';
   }
 }
@@ -111,8 +118,8 @@ export function luminance(hex: string): number {
  * Shtrix — qora chiziq) shu eski uslubdan quriladi, ranglar ustidan `tone` / `toneBld` bilan o‘tkaziladi.
  * Eski uslublar o‘zi o‘zgarmaydi — varaq aksonometriyasi aynan ular bilan chiziladi.
  */
-export const LOOK_BASE: Record<SceneStyle2, 'albom' | 'arctic' | 'minimal'> = {
-  yengil: 'arctic', zona: 'arctic', aksent: 'arctic', fasad: 'albom', maket: 'arctic', karton: 'arctic', shtrix: 'minimal', studiya: 'arctic',
+export const LOOK_BASE: Record<SceneStyle2, 'albom' | 'arctic' | 'minimal' | 'funksiya'> = {
+  yengil: 'arctic', zona: 'arctic', funksiya: 'funksiya', aksent: 'arctic', fasad: 'albom', maket: 'arctic', karton: 'arctic', shtrix: 'minimal', studiya: 'arctic',
 };
 /** Oq maket (`arctic`) foni — tonlash shunga nisbatan (Yengil foni ham shu: rang o‘zgarmaydi) */
 export const BASE_BG = 0xfafaf8;

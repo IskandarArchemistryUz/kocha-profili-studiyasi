@@ -1937,7 +1937,7 @@ export class Scene3D {
     const acc = L?.accent ? { top: hexN(L.accent.top), wall: mixHex(hexN(L.accent.top), hexN(L.accent.side), 0.5) } : null;
     const tree = L ? hexN(L.tree) : 0;
     for (const root of objs) {
-      const own = root.userData.bOwner as string | undefined, bld = !!own && L?.id !== 'fasad', sel = !!own && own === this.selected, dim = !!own && !sel && !!this.bctx?.focus;
+      const own = root.userData.bOwner as string | undefined, bld = !!own && L?.id !== 'fasad' && !L?.fn, sel = !!own && own === this.selected, dim = !!own && !sel && !!this.bctx?.focus;
       root.traverse(o => {
         if ((o as THREE.Sprite).isSprite) return;
         const mm = (o as THREE.Mesh).material as M | M[] | undefined; if (!mm) return;
@@ -1950,9 +1950,12 @@ export class Scene3D {
           if (!L) { m.color.setHex(c0); m.opacity = u.s0o; return; }
           let c = c0, op = u.s0o;
           if (o.userData.tree === 'crown') c = tree;
-          else if (bld && line) { c = c0 === C.preview ? selC : lineC; if (op >= 0.2) op = L.id === 'shtrix' ? 0.95 : 0.85; }
+          else if (bld && line) { c = c0 === C.preview || (sel && acc) ? selC : lineC; if (op >= 0.2) op = L.id === 'shtrix' ? 0.95 : 0.85; }   // Aksent: tanlangan bino konturi — tanlov rangida
           else if (bld && arr.length === 2 && !dim) c = k === 0 ? (sel ? (acc ? acc.top : mixHex(top, selC, 0.28)) : c0 === 0xf6f5f2 ? top : toneBld(L, c0)) : (sel && acc ? acc.wall : wallC);   // [tom, devor]; yashil tom — oʻz toni
+          else if (bld && sel && acc) c = acc.wall;   // 08.12: Aksent — tanlangan binoning barcha qismlari (seksiya, tom, parapet) koʻk, faqat tom emas
           else if (bld) c = toneBld(L, c0);
+          else if (o.userData.block != null && acc && o.userData.block === this.selBlock) { c = acc.top; op = Math.max(op, 0.9); }   // Aksent: tanlangan daha yeri
+          else if (o.userData.block != null && L.fn) { c = mixHex(c0, hexN(L.bg), 0.55); op = Math.min(op, 0.6); }   // Funksiya: zonalar och — rang binolarda
           else if (o.userData.block != null && L.zone) { c = this.gsc ? this.zc(o.userData.use as string) ?? c0 : zoneHex(L, o.userData.use as string | undefined, c0); op = Math.max(op, o.userData.block === this.selBlock ? 0.95 : 0.85); }
           else if (L.zone && o.userData.yardOrder != null && o.userData.yardOrder < 4) { c = tone(L, c0); op = o.userData.yardOrder === 2 ? 0.45 : 0.12; }   // Zona: qoplama, maysa va yoʻlaklar orqali daha rangi koʻrinadi
           else c = tone(L, c0, L.site);   // loyiha hududi — oʻz qogʻozida (Karton: sal oqroq)

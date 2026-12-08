@@ -49,7 +49,7 @@ describe('niqobli tuman — maydon', () => {
 
 describe('yangi uslublar jadvali', () => {
   it('egasi qarori: 6 asosiy + Shtrix + Studiya, Sinka yo‘q', () => {
-    expect(STYLES2.map(s => s.id)).toEqual(['yengil', 'zona', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya']);
+    expect(STYLES2.map(s => s.id)).toEqual(['yengil', 'zona', 'funksiya', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya']);
     expect(STYLES2.some(s => /sinka/i.test(s.id + s.name))).toBe(false);
     expect(STYLE2.studiya.dark).toBe(true);
   });
@@ -84,7 +84,7 @@ describe('ko‘chirish — eski sahna uslubi', () => {
     expect(migrateStyle('albom')).toBe('yengil');
     expect(migrateStyle('minimal')).toBe('yengil');
     expect(migrateStyle('arctic')).toBe('maket');
-    expect(migrateStyle('funksiya')).toBe('zona');
+    expect(migrateStyle('funksiya')).toBe('funksiya');   // 08.12: Funksiya qaytdi
     expect(migrateStyle('rangli')).toBe('zona');
     expect(migrateStyle('karton')).toBe('karton');
     expect(migrateStyle(null)).toBe('yengil');

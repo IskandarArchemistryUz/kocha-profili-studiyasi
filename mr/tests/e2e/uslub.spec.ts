@@ -9,8 +9,8 @@ test('uslublar, portlatilgan qatlamlar, kamera: obyektiv, koʻz sathi, 2 nuqta, 
   await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
   await page.click('#stylePop');
   // 07.12 (R1): 8 uslub bitta guruhda (styles2.ts)
-  await expect(page.locator('#styleSw [data-style]')).toHaveCount(8);
-  for (const st of ['zona', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya', 'yengil']) {
+  await expect(page.locator('#styleSw [data-style]')).toHaveCount(9);
+  for (const st of ['zona', 'funksiya', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya', 'yengil']) {
     await page.click(`[data-style=${st}]`);
     await expect(page.locator(`[data-style=${st}]`)).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => (window as any).__mr.scene.lookId)).toBe(st);
