@@ -8638,6 +8638,10 @@
 "Ochiq (arxitektura) betoni": ["","Exposed (architectural) concrete","Открытый (архитектурный) бетон"],
 "Yogʻoch, termoyogʻoch, HPL": ["","Timber, thermowood, HPL","Дерево, термодревесина, HPL"],
 "Keramik panel, baget": ["","Ceramic panels, baguettes","Керамические панели, багеты"],
-"Sirlangan sopol — aksent uchun": ["","Glazed ceramic — for accents","Глазурованная керамика — для акцентов"]
+"Sirlangan sopol — aksent uchun": ["","Glazed ceramic — for accents","Глазурованная керамика — для акцентов"],
+"material rangi": ["","material colour","цвет материала"],
+"Material rangi": ["","Material colour","Цвет материала"],
+"Boʻyaladigan material — istalgan rang.": ["","Paintable material — any colour.","Окрашиваемый материал — любой цвет."],
+"Tabiiy material — rang oʻz tonlari ichida.": ["","Natural material — colour within its own tones.","Натуральный материал — цвет в пределах его оттенков."]
 }
 }

@@ -11,6 +11,7 @@ import type { GpSite } from './gpsite';
 import type { Limit } from './limits';
 import type { Profile } from './profiles';
 import { isGStyle } from './gstyle';
+import { isHexCol, keepCol } from './roof';
 
 export type Command =
   | { type: 'rename'; name: string }
@@ -55,7 +56,7 @@ export type Command =
   | { type: 'addPoi'; poi: ManualPoi }
   | { type: 'removePoi'; id: string }
   /** bir nechta binoga material va/yoki tom turi */
-  | { type: 'styleBuildings'; ids: string[]; mat?: Building['mat']; roof?: Building['roof']; win?: Building['win'] | 'yoq'; bal?: Building['bal']; parapet?: number; shade?: Building['shade'] | 'yoq'; winPat?: Building['winPat'] | 'qator'; balPat?: Building['balPat'] | 'har2'; ayvon?: Building['ayvon'] }
+  | { type: 'styleBuildings'; ids: string[]; mat?: Building['mat']; col?: string | null; roof?: Building['roof']; win?: Building['win'] | 'yoq'; bal?: Building['bal']; parapet?: number; shade?: Building['shade'] | 'yoq'; winPat?: Building['winPat'] | 'qator'; balPat?: Building['balPat'] | 'har2'; ayvon?: Building['ayvon'] }
   | { type: 'addView'; view: SavedView }
   /** varaqlar toʻplami va saqlangan uslublar (MR-Varaqlar) */
   | { type: 'setSheets'; sheets?: SheetDoc[]; styles?: Project['sheetStyles'] }
@@ -111,7 +112,7 @@ export function label(c: Command): string {
     case 'setCtxUse': return tr('Atrofdagi bino vazifasi');
     case 'addPoi': return tr('Xizmat obyekti qoʻshildi');
     case 'removePoi': return tr('Xizmat obyekti oʻchirildi');
-    case 'styleBuildings': return c.ayvon ? tr('Ayvon') : c.roof ? tr('Tom turi') : c.win ? tr('Deraza turi') : c.bal ? tr('Balkon turi') : c.parapet != null ? tr('Parapet') : c.shade ? tr('Quyosh himoyasi') : tr('Fasad materiali');
+    case 'styleBuildings': return c.col !== undefined && !c.mat ? tr('Fasad rangi') : c.ayvon ? tr('Ayvon') : c.roof ? tr('Tom turi') : c.win ? tr('Deraza turi') : c.bal ? tr('Balkon turi') : c.parapet != null ? tr('Parapet') : c.shade ? tr('Quyosh himoyasi') : tr('Fasad materiali');
     case 'addView': return tr('Koʻrinish saqlandi');
     case 'setSheets': return tr('Varaqlar');
     case 'setGStyle': return tr('Grafika shabloni');
@@ -257,7 +258,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
     case 'setCtxUse': { const m = { ...doc.ctxUse }; for (const id of c.ids) { if (c.use) m[String(id)] = c.use; else delete m[String(id)]; } if (Object.keys(m).length) d.ctxUse = m; else delete d.ctxUse; return d; }
     case 'addPoi': d.pois = [...doc.pois, { ...c.poi, at: [c.poi.at[0], c.poi.at[1]] }]; return d;
     case 'removePoi': d.pois = doc.pois.filter(x => x.id !== c.id); return d;
-    case 'styleBuildings': { const ids = new Set(c.ids); d.buildings = doc.buildings.map(b => ids.has(b.id) ? { ...b, ...(c.mat ? { mat: c.mat } : {}), ...(c.roof ? { roof: c.roof } : {}), ...(c.win ? { win: c.win === 'yoq' ? undefined : c.win } : {}), ...(c.bal ? (c.bal === 'yoq' ? { bal: undefined } : { bal: c.bal }) : {}), ...(c.parapet != null ? { parapet: c.parapet || undefined } : {}), ...(c.shade ? { shade: c.shade === 'yoq' ? undefined : c.shade } : {}), ...(c.winPat ? { winPat: c.winPat === 'qator' ? undefined : c.winPat } : {}), ...(c.balPat ? { balPat: c.balPat === 'har2' ? undefined : c.balPat } : {}), ...(c.ayvon ? { ayvon: c.ayvon } : {}) } : b); return d; }
+    case 'styleBuildings': { const ids = new Set(c.ids); d.buildings = doc.buildings.map(b => ids.has(b.id) ? { ...b, ...(c.mat ? { mat: c.mat, col: c.col !== undefined ? (isHexCol(c.col) ? c.col.toLowerCase() : undefined) : keepCol(b.col, c.mat) } : c.col !== undefined ? { col: isHexCol(c.col) ? c.col.toLowerCase() : undefined } : {}), ...(c.roof ? { roof: c.roof } : {}), ...(c.win ? { win: c.win === 'yoq' ? undefined : c.win } : {}), ...(c.bal ? (c.bal === 'yoq' ? { bal: undefined } : { bal: c.bal }) : {}), ...(c.parapet != null ? { parapet: c.parapet || undefined } : {}), ...(c.shade ? { shade: c.shade === 'yoq' ? undefined : c.shade } : {}), ...(c.winPat ? { winPat: c.winPat === 'qator' ? undefined : c.winPat } : {}), ...(c.balPat ? { balPat: c.balPat === 'har2' ? undefined : c.balPat } : {}), ...(c.ayvon ? { ayvon: c.ayvon } : {}) } : b); return d; }
     case 'setChizmadon': d.chizmadon = JSON.parse(JSON.stringify(c.data)); return d;
     case 'addUserLayer': {
       const L = doc.userLayers ?? [];

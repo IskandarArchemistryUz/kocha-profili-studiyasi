@@ -86,6 +86,8 @@ export const roofCover = (r: Roof | undefined): RoofCover => r === 'yashil' || r
 /** shakl + qoplama → hujjatdagi tom turi (qoplama faqat tekis tomda) */
 export const roofOf = (s: RoofShape, c: RoofCover): Roof => s !== 'tekis' ? s : c === 'oddiy' ? 'tekis' : c;
 
+/** Rang belgisi (qator ikonkasi): 28 × 28 */
+export const colIcon = (c: string): string => `<svg class="pg" viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="5" width="18" height="18" rx="4" fill="${c}" stroke="rgba(0,0,0,.25)"/></svg>`;
 /** Material namunasi (kichik SVG) */
 export function matSwatch(m: Mat, w = 40, h = 26): string {
   const L = MAT_LOOK[m];
@@ -106,7 +108,7 @@ const PATTERNS = `<defs>
 </defs>`;
 
 /** Jonli fasad koʻrinishi: 3 qavatli namunaviy fasad (material, deraza, balkon, tom, qoplama, parapet) */
-export function facadePreview(o: { mat: Mat; win: Win | 'yoq'; bal: Bal; shape: RoofShape; cover: RoofCover; parapet: number; shade: Shade | 'yoq' }): string {
+export function facadePreview(o: { mat: Mat; col?: string; win: Win | 'yoq'; bal: Bal; shape: RoofShape; cover: RoofCover; parapet: number; shade: Shade | 'yoq' }): string {
   const R = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}z`;
   let win = '', mull = '', back = '', slab = '', glass = '', rail = '', shade = '';
   for (let k = 0; k < 3; k++) {
@@ -141,7 +143,7 @@ export function facadePreview(o: { mat: Mat; win: Win | 'yoq'; bal: Bal; shape: 
   const top = par ? 60 - 4 - o.parapet * 8 : 56;
   if (flat && o.cover === 'yashil') cover = R(44, top - 6, 112, 6);
   if (flat && o.cover === 'quyosh') { const y0 = top - 1; cover = `M48 ${y0}l8-9h22l-8 9zM84 ${y0}l8-9h22l-8 9zM120 ${y0}l8-9h22l-8 9z`; }
-  const L = MAT_LOOK[o.mat];
+  const L = o.col ? { ...MAT_LOOK[o.mat], c: o.col } : MAT_LOOK[o.mat];
   const p = (d: string, a: string) => d ? `<path d="${d}" ${a}/>` : '';
   return `<svg viewBox="0 0 200 222" role="img" aria-label="Fasad koʻrinishi">${PATTERNS}
 <path d="M14 211h172" stroke="#c9c6bf" stroke-width="1"/>

@@ -17,24 +17,44 @@ export const ROOFS: { id: Roof; name: string }[] = [
  * «alyukobond» — savdo belgisi, umumiy nomi «alyuminiy kompozit panel» (`claude/topshiriq-material-tom-07-12.md`, 2-boʻlim).
  * Ganch — ichki pardoz, fasad materiali emas (roʻyxatda yoʻq). hint — plitka ustidagi qisqa izoh.
  */
-export const MATS: { id: Mat; name: string; color: number; hint: string }[] = [
-  { id: 'suvoq', name: 'Suvoq', color: 0xf1ebe1, hint: 'Fasad suvogʻi, dekorativ shtukaturka' },
-  { id: 'gisht', name: 'Gʻisht', color: 0xc07a5e, hint: 'Pishiq gʻisht, klinker' },
-  { id: 'keramogranit', name: 'Keramogranit', color: 0xd9d4cb, hint: 'Ventfasad plitalari' },
-  { id: 'tosh', name: 'Tosh', color: 0xdcd1bc, hint: 'Tabiiy tosh: travertin, marmar, granit' },
-  { id: 'kompozit', name: 'Kompozit panel', color: 0xd6d9dc, hint: 'Alyuminiy kompozit panel (xalq orasida — alyukobond)' },
-  { id: 'fibrotsement', name: 'Fibrotsement', color: 0xc2bfb8, hint: 'Fibrotsement va fibrobeton plitalar' },
-  { id: 'metall', name: 'Metall', color: 0xa7afb6, hint: 'Kasseta, profil list, perforatsiyali panel' },
-  { id: 'shisha', name: 'Shisha', color: 0xa9c2d1, hint: 'Vitraj, strukturali oynalash' },
-  { id: 'beton', name: 'Beton', color: 0xcfcdc8, hint: 'Ochiq (arxitektura) betoni' },
-  { id: 'yogoch', name: 'Yogʻoch', color: 0xc49a6c, hint: 'Yogʻoch, termoyogʻoch, HPL' },
-  { id: 'terrakota', name: 'Terrakota', color: 0xd08a63, hint: 'Keramik panel, baget' },
-  { id: 'koshin', name: 'Koshin', color: 0x3f86a8, hint: 'Sirlangan sopol — aksent uchun' },
+/**
+ * 07.12 (egasi: «shtukaturka boʻlsa rangi har xil boʻlishi mumkin-ku»): rang — materialdan alohida parametr (Building.col).
+ * paint: 'erkin' — boʻyaladigan (suvoq, kompozit, metall, fibrotsement, koshin sirlari): istalgan rang, pal — tavsiyalar;
+ * 'palitra' — tabiiy material (gʻisht, tosh, keramogranit, beton, yogʻoch, terrakota, shisha): faqat oʻz tonlari.
+ */
+export type Paint = 'erkin' | 'palitra';
+export const MATS: { id: Mat; name: string; color: number; hint: string; paint: Paint; pal: number[] }[] = [
+  { id: 'suvoq', name: 'Suvoq', color: 0xf1ebe1, hint: 'Fasad suvogʻi, dekorativ shtukaturka', paint: 'erkin', pal: [0xf4efe6, 0xe9e2d3, 0xdccfb7, 0xd9b98f, 0xc9a27e, 0xe3c7b8, 0xc8ccc4, 0xb9c3c6, 0x9fa8a3, 0x8f8a83, 0x5e5d5b, 0xffffff] },
+  { id: 'gisht', name: 'Gʻisht', color: 0xc07a5e, hint: 'Pishiq gʻisht, klinker', paint: 'palitra', pal: [0xc07a5e, 0xa85f45, 0x8a4a38, 0xd2ae7c, 0xe3cda5, 0x9a9089, 0x5a4b44] },
+  { id: 'keramogranit', name: 'Keramogranit', color: 0xd9d4cb, hint: 'Ventfasad plitalari', paint: 'palitra', pal: [0xebe7df, 0xd9d4cb, 0xbdb7ad, 0x93908a, 0x5f5c58, 0x3e3c3a, 0xcdb397, 0xa4876a] },
+  { id: 'tosh', name: 'Tosh', color: 0xdcd1bc, hint: 'Tabiiy tosh: travertin, marmar, granit', paint: 'palitra', pal: [0xdcd1bc, 0xece4d2, 0xf1efea, 0xd2b48c, 0xa9a6a1, 0xb08a7a] },
+  { id: 'kompozit', name: 'Kompozit panel', color: 0xd6d9dc, hint: 'Alyuminiy kompozit panel (xalq orasida — alyukobond)', paint: 'erkin', pal: [0xf2f2f0, 0xd6d9dc, 0xb7bcc1, 0x8a9096, 0x4a4e53, 0x2b2d30, 0xa8875a, 0xb06a45, 0x2f5f8a, 0xa33a32, 0x3f6b4f] },
+  { id: 'fibrotsement', name: 'Fibrotsement', color: 0xc2bfb8, hint: 'Fibrotsement va fibrobeton plitalar', paint: 'erkin', pal: [0xc2bfb8, 0xe6e3dc, 0x9c9892, 0x5d5b58, 0xb9876b, 0x8d9a8a] },
+  { id: 'metall', name: 'Metall', color: 0xa7afb6, hint: 'Kasseta, profil list, perforatsiyali panel', paint: 'erkin', pal: [0xa7afb6, 0xd2d6da, 0x6d737a, 0x3b3f44, 0x8a4b2a, 0xb06a45, 0x9aa3a8] },
+  { id: 'shisha', name: 'Shisha', color: 0xa9c2d1, hint: 'Vitraj, strukturali oynalash', paint: 'palitra', pal: [0xa9c2d1, 0x9fbfb4, 0x8d959b, 0x9b8a78, 0x7f9fc0, 0xc3ced4] },
+  { id: 'beton', name: 'Beton', color: 0xcfcdc8, hint: 'Ochiq (arxitektura) betoni', paint: 'palitra', pal: [0xcfcdc8, 0xb8b5ae, 0x9e9b95, 0xdad2c3, 0x7b7873] },
+  { id: 'yogoch', name: 'Yogʻoch', color: 0xc49a6c, hint: 'Yogʻoch, termoyogʻoch, HPL', paint: 'palitra', pal: [0xc49a6c, 0xd9bf98, 0xa77a50, 0x7a5a3c, 0x9c968c] },
+  { id: 'terrakota', name: 'Terrakota', color: 0xd08a63, hint: 'Keramik panel, baget', paint: 'palitra', pal: [0xd08a63, 0xb86b48, 0xa75b3f, 0xc9a07a, 0xd9b391] },
+  { id: 'koshin', name: 'Koshin', color: 0x3f86a8, hint: 'Sirlangan sopol — aksent uchun', paint: 'erkin', pal: [0x3f86a8, 0x2e9aa8, 0x2b5fa5, 0x1f3f8a, 0x3d8b5f, 0xd8b04a, 0xeef0ee] },
 ];
 /** Qiya tom tizmasining eng katta balandligi, m: keng binolarda nishab shunga koʻra yassilanadi */
 export const ROOF_RISE_MAX = 6;
 export const isRoof = (v: unknown): v is Roof => ROOFS.some(r => r.id === v);
 export const isMat = (v: unknown): v is Mat => MATS.some(m => m.id === v);
+/** Hujjatdagi rang: «#rrggbb» */
+export const isHexCol = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+export const hexStr = (c: number): string => '#' + c.toString(16).padStart(6, '0');
+/** Bino devori rangi: oʻz rangi (col) yoki material rangi; material yoʻq — suvoq */
+export function wallColor(b: { mat?: Mat; col?: string }): number {
+  if (isHexCol(b.col)) return parseInt(b.col.slice(1), 16);
+  return (MATS.find(m => m.id === b.mat) ?? MATS[0]).color;
+}
+/** Material almashganda rang saqlanadimi: boʻyaladigan materialda — ha; tabiiyda — faqat oʻsha material palitrasida boʻlsa */
+export function keepCol(col: string | undefined, mat: Mat): string | undefined {
+  if (!isHexCol(col)) return undefined;
+  const M = MATS.find(m => m.id === mat); if (!M) return undefined;
+  return M.paint === 'erkin' || M.pal.includes(parseInt(col.slice(1), 16)) ? col.toLowerCase() : undefined;
+}
 
 /** Qiya tom boʻlagi: tris — tom yuzalari, walls — fronton va baland tomondagi devor (bino devori rangida); x, y — mahalliy, z — tom asosidan */
 export interface RoofPart { tris: number[]; walls: number[]; h: number }
