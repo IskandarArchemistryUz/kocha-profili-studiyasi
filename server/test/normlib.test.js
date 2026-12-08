@@ -33,6 +33,20 @@ describe('band matnlari kutubxonasi', () => {
     expect(lookup('SanQvaN 0103-25', '1-ilova').text).toContain('Azot birikmalarni');
     expect(lookup('SHNQ 2.08.01-24', '142¹').found).toBe(true);
   });
+  it('07.12: tom va quyosh normalari — ShNQ 2.03.10-24, ShNQ 2.04.15-23 uzluksiz', () => {
+    for (const [doc, max] of [['ShNQ 2.03.10-24', 376], ['ShNQ 2.04.15-23', 107]]) {
+      const d = findDoc(doc), nums = new Set(Object.keys(d.clauses).filter(k => /^\d+$/.test(k)).map(Number));
+      expect(Math.max(...nums), doc).toBe(max);
+      expect([...Array(max).keys()].every(i => nums.has(i + 1)), doc).toBe(true);
+    }
+    const r = lookup('SHNQ 2.03.10-24', '65');
+    expect(r.text).toContain('камида 1,2 m');
+    expect(r.amend[0]).toContain('01/2-10');
+    expect(lookup('ShNQ 2.03.10-24', '353¹').found).toBe(true);
+    expect(lookup('ShNQ 2.03.10-24', '7-ilova').found).toBe(true);
+    expect(lookup('ShNQ 2.04.15-23', '93').text).toContain('Кйўқ');
+    expect(lookup('ShNQ 2.04.15-23', '2-ilova').text).toContain('1 684');
+  });
   it('band yozuvini ajratish', () => {
     expect(parseClause('86')).toMatchObject({ kind: 'clause', key: '86' });
     expect(parseClause('jadval 5')).toEqual({ kind: 'table', key: '5' });
