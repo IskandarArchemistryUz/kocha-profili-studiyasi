@@ -125,6 +125,7 @@ function nearestIdx(pts: XY[], p: XY): number { let bi = 0, bd = Infinity; pts.f
 export interface PlanOpts {
   /** pandus kirishi (parkentry): rampa undan ichkariga */ entry?: { at: XY; dir: number };
   /** shamollatish shaxtalari (parkentry.autoShafts) — eng yaqin joy oʻrniga koʻchiriladi */ shafts?: XY[];
+  /** shaxta nuqtasi 415-band masofalariga mosmi (parkentry.entryChecks) — koʻchirilgan joy ham mos boʻlsin */ shaftOk?: (p: XY) => boolean;
   /** bino izlari — shaxta ularning ostiga tushmaydi */ avoid?: XY[][];
   /** 2-tur: garaj ustidagi binolar izlari — ustun toʻri ularning oʻqlariga moslanadi */ blds?: XY[][];
   /** seysmiklik, ball (karkas qadami chegarasi) */ seismic?: number;
@@ -240,8 +241,10 @@ function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nRamps = 
   // 3) shamollatish shaxtalari — eng yaqin joy oʻrniga (boʻlakka tushmaydi), bino ostida emas
   const shafts: XY[] = [];
   for (const sp of o.shafts ?? []) {
+    // sinov (08.12): koʻchirilgan shaxta derazagacha 15 m ni buzmasin — asl nuqta mos boʻlsa, faqat mos joylar orasidan
     let bi = -1, bd = Infinity;
-    stalls.forEach((s, i) => { const c = cen(s); if ((o.avoid ?? []).some(b => inside(c, b) || ringD(c, b) < 1)) return; const d = dist(c, sp); if (d < bd) { bd = d; bi = i; } });
+    const need = !!o.shaftOk && o.shaftOk(sp);
+    stalls.forEach((s, i) => { const c = cen(s); if ((o.avoid ?? []).some(b => inside(c, b) || ringD(c, b) < 1)) return; const d = dist(c, sp); if (d < bd && (!need || o.shaftOk!(c))) { bd = d; bi = i; } });
     if (bi < 0) { shafts.push(sp); continue; }
     shafts.push(cen(stalls[bi])); stalls.splice(bi, 1);
   }

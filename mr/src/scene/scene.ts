@@ -1603,7 +1603,7 @@ export class Scene3D {
           fm.renderOrder = 6.4; fm.userData.garage = gr.id; fm.userData.ugPark = true; this.world.add(fm);
           const c0 = centroid(r), v0 = r[0], dl = Math.hypot(c0[0] - v0[0], c0[1] - v0[1]) || 1, k = Math.min(1, 12 / dl), c: XY = [v0[0] + (c0[0] - v0[0]) * k, v0[1] + (c0[1] - v0[1]) * k], sp = labelSprite('P', true, true); sp.position.set(c[0], this.H(c[0], c[1]) + 0.8, -c[1]); sp.userData.pvMark = true; sp.visible = this.pvVisible();   // burchak yonida — daha yorligʻi bilan ustma-ust tushmasin sp.center.set(0.5, 0.5); sp.userData.ugPark = true; if (this.entryMarks) this.world.add(sp);
         }
-        if (gr.stalls?.length) this.ugPlanMarks(gr, r, ug ? 0x4f6b86 : 0x7a4fb0, fr);   // 08.12: tipik sath razmetkasi — faqat reja koʻrinishida
+        if (gr.stalls?.length) this.ugPlanMarks(gr, r, ug ? 0x4f6b86 : 0x7a4fb0, fr, doc.buildings.map(b => b.footprint.map(fr.toLocal)));   // 08.12: tipik sath razmetkasi — faqat reja koʻrinishida
         const l = line(densify(r, 6, true), col, 0.5, true, 8, this.H); (l.material as THREE.Material).dispose();
         l.material = new THREE.LineDashedMaterial({ color: col, dashSize: ug ? 6 : 2, gapSize: ug ? 2 : 1.5 }); l.computeLineDistances(); l.userData.ugPark = ug; this.world.add(l);
       }
@@ -2245,7 +2245,7 @@ export class Scene3D {
   private syncPv(): void { const v = this.pvVisible(), pl = this.mode === 'plan'; this.world.traverse(o => { if (o.userData.pvMark) o.visible = v; if (o.userData.ugPlan) o.visible = pl; }); this.invalidate(); }
   /** 08.12 (egasi): yer osti / stilobat avtoturargohining tipik sathi — joylar (ochiq razmetka), boʻlaklar, rampa (strelka bilan), zina-lift
    *  tugunlari, ustunlar va nogironlar joylari (tugunlar yonida). Faqat reja koʻrinishida (3D da — kontur va «P», #931 tamoyili), binolar ustidan. */
-  private ugPlanMarks(gr: Project['garages'][number], ring: XY[], col: number, fr: ReturnType<typeof frame>): void {
+  private ugPlanMarks(gr: Project['garages'][number], ring: XY[], col: number, fr: ReturnType<typeof frame>, blds: XY[][] = []): void {
     const loc = (rs?: [number, number][][]) => (rs ?? []).map(q => q.map(fr.toLocal));
     const S = loc(gr.stalls), A = loc(gr.aisles), R = loc(gr.ramps), C = loc(gr.cores), K = loc(gr.cols);
     const z = Math.min(...ring.map(p => this.H(p[0], p[1]))) + 0.6, vis = this.mode === 'plan';
@@ -2259,6 +2259,11 @@ export class Scene3D {
     for (const q of R) { for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; lp.push(a[0], z, -a[1], b[0], z, -b[1]); } aisleArrows(q, lp, zf); }
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
     add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.8, depthTest: false })), 44.5);
+    // sinov (08.12): razmetka binolarni yopib qoʻymasin — garaj ustidagi binolar konturi razmetka ustidan, ustunlar bino ostida koʻrinadi
+    const inPoly = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+    const bp: number[] = [], zb = z + 0.05;
+    for (const q of blds) if (q.some(p => inPoly(p, ring)) || ring.some(p => inPoly(p, q))) for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; bp.push(a[0], zb, -a[1], b[0], zb, -b[1]); }
+    if (bp.length) { const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); add(new THREE.LineSegments(bg, new THREE.LineBasicMaterial({ color: 0x1f2328, transparent: true, opacity: 0.95, depthTest: false })), 44.6); }
   }
   setEntryMarks(on: boolean): void { this.entryMarks = on; try { localStorage.setItem('mr.entryMarks', on ? '1' : '0'); } catch { /* */ } if (this.lastDoc) this.update(this.lastDoc); }
   setFloorLabels(on: boolean): void { this.floorLabels = on; if (this.lastDoc) this.update(this.lastDoc); }
