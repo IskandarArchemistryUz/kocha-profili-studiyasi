@@ -18,7 +18,7 @@
  */
 import type { Project, ConstructSys } from './doc';
 import { stagePlan } from './phasing';
-import { marketSale, marketCom, marketLand, type MarketSale } from './market';
+import { marketSale, marketCom, marketLand, autoPlace, type MarketSale } from './market';
 import type { Derived } from './derive';
 import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
@@ -321,9 +321,10 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate }
     : p.k === 'fasad_farq' && fd ? { ...p, lo: fd.lo, hi: fd.hi, t: fd.t, src: fd.src, at: fd.at, ref: fd.t === 'M' ? 'archemistry lab' : 'archemistry lab · eʼlonlar' } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
-  const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, set.place), new Date(), marketCom(doc.settings.district, set.place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
+  const place = set.place ?? autoPlace(doc.origin);   // 08.12: Yangi Toshkent chegarasi ichida — YT narxi (stat.uz da «Yuqorichirchiq» edi)
+  const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, place), new Date(), marketCom(doc.settings.district, place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
   // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × butun uchastka (P)
-  const lb = marketLand(doc.settings.district, set.place), m2 = D.siteHa * 1e4;
+  const lb = marketLand(doc.settings.district, place), m2 = D.siteHa * 1e4;
   return { ...e, land: lb && m2 > 0 ? { v: Math.round(lb.perM2 * m2), lo: Math.round(lb.lo * m2), perM2: lb.perM2, m2, t: lb.t, src: lb.src, at: lb.at } : null };
 }
 

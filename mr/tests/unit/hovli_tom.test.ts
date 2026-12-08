@@ -9,11 +9,12 @@ import * as fs from 'node:fs';
 import { importJSON } from '../../src/storage/db';
 import { migrate, type Project } from '../../src/core/doc';
 import { derive } from '../../src/core/derive';
-import { landscape, greenBalance } from '../../src/core/landscape';
+import { landscape, greenBalance, SOIL_DEF } from '../../src/core/landscape';
 import { evaluateAll } from '../../src/norms/rules';
 import { greenRows } from '../../src/core/sheet';
 
 const mu = (): Project => importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-mu.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
+const soil = (d: Project, v: number): Project => ({ ...d, settings: { ...d.settings, soil: v } });
 const st = (on = false): Project => { const d = migrate(JSON.parse(fs.readFileSync(new URL('../fixtures/hovli/stilobat-1q.json', import.meta.url), 'utf8'))); return on ? { ...d, settings: { ...d.settings, stGreen: true } } : d; };
 const rule = (doc: Project, id: string) => evaluateAll(derive(doc), doc).find(r => r.id === id)!;
 
@@ -42,6 +43,21 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     const r = rule(on, 'green-86');
     expect(r.value).toBeGreaterThan(30); expect(r.status).toBe('review'); expect(r.note).toContain('hisobga kiritildi'); expect(r.note).toContain('Usiz ulush');
     expect(greenRows(on).find(x => x.t.startsWith('Stilobat tomi'))?.t).toContain('hisobga kiritildi');
+  });
+  it('grunt qalinligi (H2): sukut 1,0 m — daraxtlar qoladi; 0,4 m — inshoot ustidan olinadi; 0,2 m — «mos emas»', () => {
+    const m0 = mu(), d0 = derive(m0), r0 = rule(m0, 'tom-grunt');
+    expect(d0.soil).toBe(SOIL_DEF); expect(d0.treesOff).toBe(0); expect(r0.status).toBe('pass'); expect(r0.note).toContain('Daraxtlar ekiladi');
+    expect(d0.soilLoad).toBeCloseTo(d0.greenUg * 1.0 * 0.7, 3);
+    const m1 = soil(m0, 0.4), d1 = derive(m1), r1 = rule(m1, 'tom-grunt');
+    expect(d1.treesOff).toBeGreaterThan(50); expect(d1.yardTrees).toBe(d0.yardTrees - d1.treesOff);
+    expect(r1.status).toBe('pass'); expect(r1.note).toContain('daraxt olib tashlandi');
+    const r2 = rule(soil(m0, 0.2), 'tom-grunt');
+    expect(r2.status).toBe('fail'); expect(r2.note).toContain('Maysa uchun ham grunt yetmaydi');
+    const s1 = derive(soil(st(), 0.4));
+    expect(s1.treesOff).toBeGreaterThan(50);
+    const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
+    expect(rule(yt, 'tom-grunt').status).toBe('na');
+    expect(migrate(soil(st(), 9)).settings.soil).toBeUndefined(); expect(migrate(soil(st(), 0.4)).settings.soil).toBe(0.4);
   });
   it('migratsiya: stGreen faqat true', () => {
     const d = st();

@@ -10,7 +10,7 @@ import type { Project } from '../core/doc';
 import { CATS, checkProfile, profileById, profileWidth } from '../core/profiles';
 import { DEMO, demoRow, perThousand, mtmNeedPerThousand } from '../core/demography';
 import { spacingIssues } from '../core/spacing';
-import { landscape, GREEN_86, GREEN_474 } from '../core/landscape';
+import { landscape, GREEN_86, GREEN_474, SOIL_LAWN, SOIL_SHRUB, SOIL_TREE, SOIL_RHO } from '../core/landscape';
 import { fireLowAccess, FIRE_LOW_D } from '../core/fireaccess';
 import { FIRE_LINK_MAX, FIRE_LINK_R } from '../core/firelink';
 import { frame, centroid, type XY } from '../core/geo';
@@ -643,6 +643,24 @@ export const RULES: Rule[] = [
       return { status, value: v, unit: '%', limit: lim, delta: v < L ? (v / L - 1) * 100 : undefined,
         ...(noYards && v < L ? { fix: { id: 'yards-on' as const, label: 'Hovlilarni obodonlashtirish', hint: 'Hovlilar avtomatik obodonlashtiriladi (trotuar, maysa, 4-jadval maydonchalari, daraxtlar) — hovli maysasi va maydonchalar (87-band) hisobga kiradi.' } } : {}),
         note: (noYards ? 'Hovli maysasi hisobga olinmadi — «Hovlilarni avtomatik obodonlashtirish» oʻchiq (Yashil qadami).\n' : '') + `Hisob: yashil kvartallar ${Math.round(d.greenArea)} m² + hovli maysasi ${Math.round(d.yardGreen)} m² + maydoncha va yoʻlaklar ${Math.round(d.yardPlay)} m² (87-band: uchastkaning 30 % idan oshmasa) ÷ mavze maydoni (maktab va MTM uchastkalarisiz, 86-band) ${Math.round(d.greenBase)} m².` + (extra.length ? ' ' + extra.join(' ') : '') };
+    },
+  },
+  {
+    // 08.12 (egasi, H2): yer osti avtoturargohi va stilobat tomi ustidagi grunt — ShNQ 2.03.10-24, 7-ilova, 3-band (yuqori chegaralar), 287-band (yuk)
+    id: 'tom-grunt',
+    title: 'Inshoot ustidagi grunt qalinligi (maysa, butalar, daraxtlar)',
+    source: { doc: 'ShNQ 2.03.10-24', edition: '2025 (01/2-10, 18.03.2026 tahriri bilan)', clause: '7-ilova, 3-band; 282, 287-bandlar', verified: true },
+    evaluate(d) {
+      if (d.greenUg + d.greenSt <= 0) return { status: 'na', unit: 'm', limit: '≥ 0,25', note: 'Yer osti avtoturargohi yoki stilobat tomi ustida koʻkalamzorlik yoʻq.' };
+      const s = d.soil, P2 = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',');
+      // har gap — alohida tarjima kaliti (hisobot boshqa tillarda)
+      const L = [`Yer osti avtoturargohi va stilobat tomi ustidagi grunt ${P2(s)} m (Yashil qadami).`, 'ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40 sm, daraxtlar 70–90 sm.'];
+      if (s >= SOIL_TREE - 1e-9) L.push('Daraxtlar ekiladi (grunt ≥ 0,9 m).');
+      else L.push(`Inshoot ustidan ${d.treesOff} ta daraxt olib tashlandi (grunt < 0,9 m) — oʻrniga kadkalar yoki grunt qalinlashtiriladi.`);
+      if (s < SOIL_LAWN - 1e-9) L.push('Maysa uchun ham grunt yetmaydi (20–25 sm) — 92-band koʻkalamzorlashtirishi bajarilmaydi.');
+      else if (s < SOIL_SHRUB - 1e-9) L.push('Butalar uchun grunt yetmaydi (30–40 sm) — faqat maysa.');
+      L.push(`Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.`);
+      return { status: s < SOIL_LAWN - 1e-9 ? 'fail' : 'pass', value: s, unit: 'm', limit: '≥ 0,25', note: L.join(' ') };
     },
   },
   {
