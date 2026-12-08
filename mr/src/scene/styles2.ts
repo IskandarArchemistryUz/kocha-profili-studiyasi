@@ -69,7 +69,7 @@ export const STYLES2: StyleDef[] = [
     tree: '#cbd9bf', shadow: 0.14, win: null, fog: 1, silet: { proj: 1.2, inner: 0.6, ctx: 0.5 }, sel: SEL, fn: true },
   // 08.12 (egasi: «ushlangan model yorqinroq koʻrinmayapti»): tanlov rangi toʻyinganroq (hali ham och, indigo emas) va butun binoga
   { id: 'aksent', name: 'Aksent', note: 'hammasi oq-kulrang, tanlangan daha och koʻk va qalin silet',
-    bg: '#fafaf8', ctx: LIGHT_CTX, proj: { top: '#ffffff', side: '#f1f0ec', side2: '#e6e5e0', line: '#9a978f' },
+    bg: '#fafaf8', ctx: LIGHT_CTX, proj: { top: '#ffffff', side: '#f1f0ec', side2: '#e6e5e0', line: '#7d7a73' },   // 08.12: qavat chiziqlari koʻrinsin (Yengil bilan bir xil)
     tree: '#edf0e8', shadow: 0.10, win: null, fog: 1, silet: { proj: 2.2, inner: 0.6, ctx: 0.5 }, sel: SEL,
     accent: { top: '#b3d4f5', side: '#9cc5ef', side2: '#8fbdec', line: SEL }, simple: true },
   { id: 'fasad', name: 'Fasad', note: 'loyiha binolari material rangida, atrof oq',
