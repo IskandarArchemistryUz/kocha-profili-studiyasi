@@ -20,7 +20,7 @@ test('smeta varagʻi: albomda bor, sonlar «Narx» boʻlimi bilan bir xil, quruv
   test.setTimeout(120_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#costRes')).toBeVisible();
   const panelMid = numOf(await page.locator('#costMid b').innerText());
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   await openSheet(page, /Yiriklashtirilgan smeta/);
@@ -78,7 +78,7 @@ test('uy-joy sinfi: «Narx» boʻlimida tanlanadi, bino narxi va varaq shu sinfg
   test.setTimeout(120_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#costRes')).toBeVisible();
   await expect(page.locator('#costCls [data-cls=komfort]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#costClsNote')).toContainText('12,0–13,2');
   const m0 = numOf(await page.locator('#costMid b').innerText());
@@ -93,14 +93,14 @@ test('uy-joy sinfi: «Narx» boʻlimida tanlanadi, bino narxi va varaq shu sinfg
   await expect(view.locator('[data-cost-row="line:bino_monolit"]')).toContainText('12 800 000–20 200 000', { timeout: 20000 });
   await expect(view.locator('#Smeta_izohlar')).toContainText('Premium');
   await page.keyboard.press('Escape');
-  await page.click('[data-step=muhandis]'); await page.click('#costCls [data-cls=komfort]');
+  await page.click('[data-step=iqtisod]'); await page.click('#costCls [data-cls=komfort]');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.cls)).toBeUndefined();
 });
 
 test('4a: yumshoq xarajat foizlari — kompaniya sozlamasi sifatida saqlanadi va boshqa loyihada qoʻllanadi', async ({ page }) => {
   test.setTimeout(120_000);
   const start = async () => { await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
-    await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page); await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible(); };
+    await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page); await page.click('[data-step=iqtisod]'); await expect(page.locator('#costRes')).toBeVisible(); };
   await start();
   await page.locator('#costBook summary').click();
   // 06.12 (B1): sukutda namuna foiz (P) — maydonda 4, yonida «namuna» belgisi; kompaniya kiritsa belgi ketadi
@@ -121,7 +121,7 @@ test('4b: tushum va foyda — panel, yer toʻlovi qatlami, «Moliyaviy natija» 
   test.setTimeout(150_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#feasRes')).toBeVisible();
   // 08.12 (B3): Toshkent shahrida yer toʻlovi sukutda — auksionlar oʻrtachasi (P), foyda yerdan keyin ham koʻrinadi
   await expect(page.locator('#feasF0 b')).toContainText('soʻm'); await expect(page.locator('#feasF')).toBeVisible();
   await page.locator('#feasIn summary').click();
@@ -149,7 +149,7 @@ test('4c: yillik pul oqimi — eskrou mablagʻ ehtiyojini oshiradi; varaqda oqim
   test.setTimeout(150_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#flowRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#flowRes')).toBeVisible();
   const peak = async () => numOf((await page.locator('#flowPeak b').innerText()).split('·')[0]);
   const p0 = await peak();
   await page.locator('#flowIn summary').click();
@@ -169,7 +169,7 @@ test('4d: sezgirlik — panelda chegaralar, «Sezgirlik tahlili» varagʻi (torn
   test.setTimeout(150_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#sensRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#sensRes')).toBeVisible();
   // 08.12 (B3): kichik uy katta uchastkada — sukut yer toʻlovi bilan zarar; chegaralarni koʻrish uchun yer bor (0)
   await page.locator('#feasIn summary').click(); await page.fill('#feas-land', '0'); await page.locator('#feas-land').dispatchEvent('change');
   await expect(page.locator('#sens-price')).toBeVisible(); await expect(page.locator('#sensPB b')).toContainText('%');
@@ -185,7 +185,7 @@ test('SWOT: panelda kvadrantlar, band yashiriladi va qoʻshiladi, «SWOT tahlili
   test.setTimeout(150_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#swotRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#swotRes')).toBeVisible();
   await page.locator('#swotList summary').click();
   await page.fill('#swotAdd-O', 'Metro liniyasi 2028'); await page.press('#swotAdd-O', 'Enter');
   await expect.poll(() => page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.swot?.add)).toEqual([{ q: 'O', t: 'Metro liniyasi 2028' }]);
@@ -209,7 +209,7 @@ test('B2 (06.12): turargoh sotilish ulushi — sukutda 50 % (namuna), oʻz ulush
   await page.evaluate(() => { const m = (window as any).__mr; Object.assign(m.gen, { parking: 'yer_osti' }); m.renderPanel(); });
   await page.click('#genGo');
   await expect.poll(() => page.evaluate(() => (window as any).__mr.store.doc.garages.length)).toBeGreaterThan(0);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#feasRes')).toBeVisible();
   await page.locator('#feasIn summary').click();
   await expect(page.locator('#feas-parkSold')).toHaveAttribute('placeholder', /^50 /); await expect(page.locator('#feas-parkSold')).toHaveValue('');
   const t50 = numOf(await page.locator('#feasT b').innerText());
@@ -230,7 +230,7 @@ test('B5 (06.12): sotuv narxi tuman boʻyicha — Yangihayot 11,0–13,2 mln (M)
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   const setD = (d: string) => page.evaluate(v => { const ed = (window as any).__mr; ed.run(() => ed.store.dispatch({ type: 'setSettings', patch: { district: v } })); }, d);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#feasRes')).toBeVisible();
   await page.locator('#feasIn summary').click();
   await expect(page.locator('#feasSalePlace')).toContainText('Toshkent shahri');
   await expect(page.locator('#feasComPlace')).toContainText('Toshkent shahri');   // 07.12: tijorat narxi qatori — komfort × 0,97 (P)
@@ -251,7 +251,7 @@ test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer ki
   test.setTimeout(150_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#feasRes')).toBeVisible();
   const chip = page.locator('#feasTrust');
   await expect(chip).toHaveAttribute('data-level', 'oʻrta'); await expect(chip).toHaveAttribute('title', /○ Yer toʻlovi — namuna: Toshkent auksionlari/);   // 08.12 (B3)
   await page.locator('#feasIn summary').click();
@@ -277,7 +277,7 @@ test('07.12: sotuv narxi joyi — «Yangi Toshkent» tanlanadi, narx 10,9–13,9
   test.setTimeout(150_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#feasRes')).toBeVisible();
   await page.locator('#feasIn summary').click();
   await page.selectOption('#feasPlace', 'yangi-toshkent');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.place)).toBe('yangi-toshkent');

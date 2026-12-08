@@ -8785,5 +8785,10 @@
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Se computan ${Math.round(st)} m² de césped y áreas de juego en la cubierta del podio (ajuste del proyecto): el podio es una estructura sobre rasante — INTERPRETACIÓN.",
 "Usiz ulush ${P1(vNo)} %.": "Sin ella la proporción es ${P1(vNo)} %.",
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "No se computan ${Math.round(st)} m² de césped y áreas de juego en la cubierta del podio: el podio es una estructura sobre rasante y el apdo. 92 solo prevé las cubiertas de estructuras subterráneas y semisubterráneas.",
-"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Con ellos la proporción es ${P1(d.greenShareSt * 100)} % (paso Verde: «Computar la cubierta del podio»)."
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Con ellos la proporción es ${P1(d.greenShareSt * 100)} % (paso Verde: «Computar la cubierta del podio»).",
+"Iqtisodiyot": "Economía",
+"Texnik-iqtisodiy asoslash: qurilish navbatlari, xarajat (TIA yoki batafsil smeta), tushum, foyda va SWOT. Narxlar — Oʻzbekiston bozori, manba va sana bilan.": "Estudio de viabilidad: fases de construcción, costes (viabilidad o presupuesto detallado), ingresos, beneficio y DAFO. Precios — mercado de Uzbekistán, con fuente y fecha.",
+"Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Fases de construcción. Por ahora, costes e ingresos solo para el mercado de Uzbekistán; se prepara un método para otros países.",
+"Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Movimiento de tierras aún sin calcular: pulse «Calcular» en el paso 10 «Preparación del terreno».",
+"Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "El movimiento de tierras es del plan de nivelación anterior: el proyecto cambió; pulse «Calcular» en el paso 10 (hojas y álbum se actualizan solos)."
 }

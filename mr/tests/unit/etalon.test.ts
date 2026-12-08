@@ -1,7 +1,7 @@
 /**
  * Etalon loyihalar — zanjir sinovi (A1, 06.12.2026; loyiha hujjati `claude/topshiriq-etalon-zanjir-06-12.md`).
  *
- * `tests/fixtures/etalon/<nom>.archemistry.json` — Labdan eksport qilingan toʻliq loyiha (12-qadam → «Loyiha fayli»), binolar joylashgan
+ * `tests/fixtures/etalon/<nom>.archemistry.json` — Labdan eksport qilingan toʻliq loyiha (13-qadam → «Loyiha fayli»), binolar joylashgan
  * holda: generator qayta ishlamaydi, zanjir deterministik. Har etalon uchun `<nom>.expected.json` — qoʻlda tekshirilgan tayanch raqamlar.
  * Sinov zanjirni boshidan oxirigacha yuradi: derive → meʼyorlar → smeta → tushum va foyda → yillik oqim → sezgirlik → SWOT → varaq va Excel
  * qatorlari, va har raqamni kutilgani bilan solishtiradi (butun sonlar — aynan; qolganlari — ±0,5 %).

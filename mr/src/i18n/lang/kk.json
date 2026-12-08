@@ -8785,5 +8785,10 @@
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Стилобат шатырындағы ${Math.round(st)} м² көгал мен алаңдар есепке алынды (жоба баптауы): стилобат — жер үсті құрылысы — ТҮСІНДІРМЕ.",
 "Usiz ulush ${P1(vNo)} %.": "Онсыз үлес ${P1(vNo)} %.",
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Стилобат шатырындағы ${Math.round(st)} м² көгал мен алаңдар есепке алынбады: стилобат — жер үсті құрылысы, 92-тармақ тек жерасты және жартылай жерасты құрылыстарының шатырын көздейді.",
-"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Олармен үлес ${P1(d.greenShareSt * 100)} % («Көгалдандыру» қадамы: «Стилобат шатырын есепке алу»)."
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Олармен үлес ${P1(d.greenShareSt * 100)} % («Көгалдандыру» қадамы: «Стилобат шатырын есепке алу»).",
+"Iqtisodiyot": "Экономика",
+"Texnik-iqtisodiy asoslash: qurilish navbatlari, xarajat (TIA yoki batafsil smeta), tushum, foyda va SWOT. Narxlar — Oʻzbekiston bozori, manba va sana bilan.": "Техникалық-экономикалық негіздеме: құрылыс кезектері, шығындар (ТЭН немесе толық смета), түсім, пайда және SWOT. Бағалар — Өзбекстан нарығы, дереккөзі мен күнімен.",
+"Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Құрылыс кезектері. Шығын мен түсім есебі әзірге тек Өзбекстан нарығы үшін — басқа елдер үшін әдістеме дайындалуда.",
+"Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Жер жұмыстары әлі есептелмеген — 10-қадам «Инженерлік дайындық» → «Есептеу».",
+"Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Жер жұмыстары бұрынғы тік жоспарлау бойынша — жоба өзгерді: 10-қадамда «Есептеу» (парақтар мен альбом өзі жаңарады)."
 }
