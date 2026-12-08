@@ -8825,5 +8825,17 @@
 "Loyihalar bulutda saqlanishi, tangalar va toza fayllar uchun hisobga kiring.": "Увійдіть, щоб зберігати проєкти в хмарі, користуватися монетами й отримувати чисті файли.",
 "Balans va tanga tarixini koʻrish uchun hisobga kiring.": "Увійдіть, щоб побачити баланс та історію монет.",
 "Hisob, tangalar, til, kompaniya foizlari": "Обліковий запис, монети, мова, відсотки компанії",
-"7–13-qadamlar": "кроки 7–13"
+"7–13-qadamlar": "кроки 7–13",
+"Inshoot ustidagi grunt qalinligi (maysa, butalar, daraxtlar)": "Товщина ґрунту над спорудами (газон, кущі, дерева)",
+"Yer osti avtoturargohi yoki stilobat tomi ustida koʻkalamzorlik yoʻq.": "Озеленення над підземною автостоянкою чи на покрівлі стилобата немає.",
+"Yer osti avtoturargohi va stilobat tomi ustidagi grunt ${P2(s)} m (Yashil qadami).": "Ґрунт над підземною автостоянкою та на покрівлі стилобата — ${P2(s)} м (крок «Озеленення»).",
+"ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40 sm, daraxtlar 70–90 sm.": "ШНК 2.03.10-24, дод. 7, п. 3: газон 20–25 см, кущі 30–40 см, дерева 70–90 см.",
+"Daraxtlar ekiladi (grunt ≥ 0,9 m).": "Дерева висаджуються (ґрунт ≥ 0,9 м).",
+"Inshoot ustidan ${d.treesOff} ta daraxt olib tashlandi (grunt < 0,9 m) — oʻrniga kadkalar yoki grunt qalinlashtiriladi.": "Над спорудами прибрано дерев: ${d.treesOff} (ґрунт < 0,9 м) — замість них кадки або товщий ґрунт.",
+"Maysa uchun ham grunt yetmaydi (20–25 sm) — 92-band koʻkalamzorlashtirishi bajarilmaydi.": "Ґрунту не вистачає навіть для газону (20–25 см) — озеленення за п. 92 не виконується.",
+"Butalar uchun grunt yetmaydi (30–40 sm) — faqat maysa.": "Ґрунту не вистачає для кущів (30–40 см) — лише газон.",
+"Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Навантаження від вологого ґрунту (п. 287, 700 кг/м³): ${P2(s * SOIL_RHO)} т/м², усього ≈ ${Math.round(d.soilLoad)} т — конструкцію покриття розраховують на це навантаження.",
+"Inshoot ustidagi grunt": "Ґрунт над спорудами",
+"daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "дерево ≥ 0,9 м · кущ ≥ 0,4 · газон ≥ 0,25 · навантаження ≈ ${t} т",
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Ґрунт тонкий — над спорудами прибрано дерев: ${n}"
 }

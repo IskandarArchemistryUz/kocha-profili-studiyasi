@@ -106,6 +106,8 @@ export interface Yard {
   /** 31.10: maktab / MTM uchastkasi — turar joy hovlisi hisoblariga (86-band balansi, 4-jadval maydonchalari) kirmaydi */
   social?: 'maktab' | 'mtm';
   trees: XY[];
+  /** 08.12 (H2): grunt yupqa — inshoot ustidan olingan daraxtlar soni (core/landscape.soilTrees) */
+  treesOff?: number;
   /** hovliga kirishlar (genplanda): arka, binolar oraligʻi (torets orasidan), podyezd — p nuqta, d hovli tomon yoʻnalish (birlik) */
   entries?: Entry[];
   /** yongʻin-qutqaruv yoʻlagi hovlida (faqat kerak boʻlsa): lane — qoplama, w — eni, d — devorgacha (ichki chetidan), hmax — eng baland bino */
@@ -161,7 +163,7 @@ function diffSafe(a: Polygon | MultiPolygon, rest: (Polygon | MultiPolygon)[], f
 const rectAt = (c: XY, a: number): XY[] => { const w = Math.min(40, Math.sqrt(a * 1.5)), h = a / w; return [[c[0] - w / 2, c[1] - h / 2], [c[0] + w / 2, c[1] - h / 2], [c[0] + w / 2, c[1] + h / 2], [c[0] - w / 2, c[1] + h / 2]]; };
 
 let memo: { k: unknown[]; v: Yard[] } | null = null;
-const landKey = (doc: Project): unknown[] => [doc.site, doc.buildings, doc.streets, doc.zones, doc.parcels, doc.garages, doc.origin, doc.settings.m2PerPerson, doc.settings.netToGross, doc.keepRings, doc.limits];
+const landKey = (doc: Project): unknown[] => [doc.site, doc.buildings, doc.streets, doc.zones, doc.parcels, doc.garages, doc.origin, doc.settings.m2PerPerson, doc.settings.netToGross, doc.keepRings, doc.limits, doc.settings.soil];
 export function landscape(doc: Project): Yard[] {
   const k = landKey(doc);
   if (memo && memo.k.every((x, i) => x === k[i])) return memo.v;
@@ -246,7 +248,25 @@ function landscapeRaw(doc: Project): Yard[] {
     if (y0) out.push({ ...y0, block: bi });
     out.push(...roofs);
   });
-  return fireLinks(doc, plan, bl, out);
+  return soilTrees(doc, fireLinks(doc, plan, bl, out));
+}
+/** 08.12 (egasi, H2): inshoot ustidagi grunt — ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40, daraxtlar 70–90 sm (yuqori chegaralar olinadi);
+ *  287-band: nam substrat yuki 700 kg/m³. Sukut 1,0 m — ANDOZA (yer osti avtoturargohi ustidagi hovlilarda odatiy qalinlik; loyihachi aniqlaydi) */
+export const SOIL_LAWN = 0.25, SOIL_SHRUB = 0.4, SOIL_TREE = 0.9, SOIL_DEF = 1.0, SOIL_RHO = 0.7;
+export const soilOf = (doc: Project): number => doc.settings.soil ?? SOIL_DEF;
+/** Yer osti avtoturargohlari izi (mahalliy koordinatalarda, birlashtirilgan) */
+export function ugUnion(doc: Project): MultiPolygon {
+  const fr = frame(doc.origin), ugR = doc.garages.filter(g => g.kind === 'yer_osti' && g.ring.length >= 3).map(g => [g.ring.map(fr.toLocal)] as Polygon);
+  return ugR.length ? tryOp(() => polygonClipping.union(ugR[0], ...ugR.slice(1)), ugR) : [];
+}
+/** Grunt daraxt uchun yupqa boʻlsa — stilobat tomidan va yer osti avtoturargohi ustidan daraxtlar olinadi (treesOff — nechtasi); keshdagi hovlilar oʻzgartirilmaydi */
+function soilTrees(doc: Project, ys: Yard[]): Yard[] {
+  if (soilOf(doc) >= SOIL_TREE - 1e-9) return ys;
+  const ug = ugUnion(doc), inUg = (p: XY) => ug.some(poly => pointIn(p, poly as XY[][]));
+  return ys.map(y => {
+    const keep = y.z ? [] : ug.length ? y.trees.filter(p => !inUg(p)) : y.trees;
+    return keep.length === y.trees.length ? y : { ...y, trees: keep, treesOff: y.trees.length - keep.length };
+  });
 }
 /**
  * 07.11 (c69, egasi: «yongʻin yoʻllari koʻchalarga ulanmayapti»): hovlidagi yoʻlak kvartal chetida (qizil chiziqda) tugar edi —
@@ -743,8 +763,7 @@ export function greenBalance(doc: Project, yards: Yard[]): { blocksGreen: number
   const base = plan.blocks.filter(b => b.use !== 'maktab' && b.use !== 'mtm').reduce((t, b) => t + b.area, 0) + plan.corridorArea;
   let yardGreen = 0, yardPlay = 0, ugGreen = 0, stGreen = 0, stPlay = 0;
   const greenBlocks = new Set(plan.blocks.map((b, i) => b.use === 'yashil' ? i : -1).filter(i => i >= 0));
-  const fr = frame(doc.origin), ugR = doc.garages.filter(g => g.kind === 'yer_osti' && g.ring.length >= 3).map(g => [g.ring.map(fr.toLocal)] as Polygon);
-  const ug: MultiPolygon = ugR.length ? tryOp(() => polygonClipping.union(ugR[0], ...ugR.slice(1)), ugR) : [];
+  const ug = ugUnion(doc);
   const capped = (y: Yard) => { const pp = y.areas.play + y.areas.paths; return pp <= 0.3 * y.areas.block ? pp : 0.3 * y.areas.block; };
   // yashil kvartal butunlay hisoblangan — uning hovli eskizi (yoʻlaklar, maysa) ikkinchi marta qoʻshilmaydi
   for (const y of yards) {

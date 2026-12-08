@@ -8825,5 +8825,17 @@
 "Loyihalar bulutda saqlanishi, tangalar va toza fayllar uchun hisobga kiring.": "Жобаларды бұлтта сақтау, тиындар және таза файлдар үшін тіркелгіге кіріңіз.",
 "Balans va tanga tarixini koʻrish uchun hisobga kiring.": "Баланс пен тиын тарихын көру үшін тіркелгіге кіріңіз.",
 "Hisob, tangalar, til, kompaniya foizlari": "Тіркелгі, тиындар, тіл, компания пайыздары",
-"7–13-qadamlar": "7–13-қадамдар"
+"7–13-qadamlar": "7–13-қадамдар",
+"Inshoot ustidagi grunt qalinligi (maysa, butalar, daraxtlar)": "Құрылыс үстіндегі топырақ қалыңдығы (көгал, бұталар, ағаштар)",
+"Yer osti avtoturargohi yoki stilobat tomi ustida koʻkalamzorlik yoʻq.": "Жерасты автотұрағының үстінде немесе стилобат шатырында көгалдандыру жоқ.",
+"Yer osti avtoturargohi va stilobat tomi ustidagi grunt ${P2(s)} m (Yashil qadami).": "Жерасты автотұрағының үстіндегі және стилобат шатырындағы топырақ ${P2(s)} м («Көгалдандыру» қадамы).",
+"ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40 sm, daraxtlar 70–90 sm.": "ШНҚ 2.03.10-24, 7-қосымша, 3-тармақ: көгал 20–25 см, бұталар 30–40 см, ағаштар 70–90 см.",
+"Daraxtlar ekiladi (grunt ≥ 0,9 m).": "Ағаштар отырғызылады (топырақ ≥ 0,9 м).",
+"Inshoot ustidan ${d.treesOff} ta daraxt olib tashlandi (grunt < 0,9 m) — oʻrniga kadkalar yoki grunt qalinlashtiriladi.": "Құрылыс үстінен ${d.treesOff} ағаш алынды (топырақ < 0,9 м) — орнына кадкалар немесе қалыңырақ топырақ.",
+"Maysa uchun ham grunt yetmaydi (20–25 sm) — 92-band koʻkalamzorlashtirishi bajarilmaydi.": "Топырақ тіпті көгалға да жетпейді (20–25 см) — 92-тармақ бойынша көгалдандыру орындалмайды.",
+"Butalar uchun grunt yetmaydi (30–40 sm) — faqat maysa.": "Топырақ бұталарға жетпейді (30–40 см) — тек көгал.",
+"Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Ылғал топырақ жүктемесі (287-тармақ, 700 кг/м³): ${P2(s * SOIL_RHO)} т/м², барлығы ≈ ${Math.round(d.soilLoad)} т — шатыр конструкциясы осы жүктемеге есептеледі.",
+"Inshoot ustidagi grunt": "Құрылыс үстіндегі топырақ",
+"daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "ағаш ≥ 0,9 м · бұта ≥ 0,4 · көгал ≥ 0,25 · жүктеме ≈ ${t} т",
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Топырақ жұқа — құрылыс үстінен ${n} ағаш алынды"
 }

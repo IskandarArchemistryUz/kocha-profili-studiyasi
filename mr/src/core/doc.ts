@@ -193,6 +193,9 @@ export interface Settings {
   /** 08.12 (egasi, «tavsiya boʻyicha»): yer usti stilobat tomidagi maysa va maydonchalar 86-band ulushiga qoʻshilsinmi — sukut: yoʻq.
    *  92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi; yoqilsa — TALQIN, holat «koʻrib chiqish» (core/landscape.greenBalance) */
   stGreen?: true;
+  /** 08.12 (egasi, H2): yer osti avtoturargohi va stilobat tomi ustidagi grunt qalinligi, m (sukut 1,0 — ANDOZA). ShNQ 2.03.10-24, 7-ilova, 3-band:
+   *  maysa 20–25 sm, butalar 30–40, daraxtlar 70–90 sm — 0,9 m dan kam boʻlsa inshoot ustiga daraxt ekilmaydi (core/landscape) */
+  soil?: number;
   /** 06.11 (c61, egasi): SMZ daraxt-buta tasmasi tekshiruvi — bekor qilingan SanPiN 0350-17, 2.19 (AMALIYOT); 0103-25 da yoʻq, sukut — oʻchiq */
   szzBelt?: boolean;
   /** yuk koʻtaruvchi tizim — QMQ 2.01.03-19, 3.1-jadval (boʻlma uzunligi chegarasi); yoʻq — monolit devorlar */
@@ -414,6 +417,7 @@ export function migrate(raw: unknown): Project {
   if (s.normOn !== undefined) { const a = Array.isArray(s.normOn) ? [...new Set(s.normOn.filter((x: unknown) => typeof x === 'string' && x.length < 40))].slice(0, 60) : []; if (a.length) s.normOn = a; else delete s.normOn; }
   if (s.siteCond !== undefined) { const c = cleanSiteCond(s.siteCond); if (c) s.siteCond = c; else delete s.siteCond; }
   if (s.stGreen !== undefined && s.stGreen !== true) delete s.stGreen;
+  if (s.soil !== undefined && !(typeof s.soil === 'number' && s.soil >= 0.05 && s.soil <= 3)) delete s.soil;
   if (s.play90 !== undefined) { const q = s.play90 as any; if (!q || typeof q !== 'object') delete s.play90; else s.play90 = { ...(q.sport === true ? { sport: true } : {}), ...(q.dust === true ? { dust: true } : {}) }; }
   if (s.construct !== undefined && !CONSTRUCT_SYS.includes(s.construct)) delete s.construct;
   if (s.studio1 !== undefined && typeof s.studio1 !== 'boolean') delete s.studio1;

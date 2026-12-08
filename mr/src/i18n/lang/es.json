@@ -8825,5 +8825,17 @@
 "Loyihalar bulutda saqlanishi, tangalar va toza fayllar uchun hisobga kiring.": "Inicie sesión para guardar proyectos en la nube, usar monedas y obtener archivos limpios.",
 "Balans va tanga tarixini koʻrish uchun hisobga kiring.": "Inicie sesión para ver su saldo y el historial de monedas.",
 "Hisob, tangalar, til, kompaniya foizlari": "Cuenta, monedas, idioma, porcentajes de la empresa",
-"7–13-qadamlar": "pasos 7–13"
+"7–13-qadamlar": "pasos 7–13",
+"Inshoot ustidagi grunt qalinligi (maysa, butalar, daraxtlar)": "Espesor de suelo sobre estructuras (césped, arbustos, árboles)",
+"Yer osti avtoturargohi yoki stilobat tomi ustida koʻkalamzorlik yoʻq.": "No hay vegetación sobre un aparcamiento subterráneo ni en la cubierta del podio.",
+"Yer osti avtoturargohi va stilobat tomi ustidagi grunt ${P2(s)} m (Yashil qadami).": "Suelo sobre el aparcamiento subterráneo y en la cubierta del podio: ${P2(s)} m (paso Verde).",
+"ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40 sm, daraxtlar 70–90 sm.": "ShNQ 2.03.10-24, anexo 7, apdo. 3: césped 20–25 cm, arbustos 30–40 cm, árboles 70–90 cm.",
+"Daraxtlar ekiladi (grunt ≥ 0,9 m).": "Se plantan árboles (suelo ≥ 0,9 m).",
+"Inshoot ustidan ${d.treesOff} ta daraxt olib tashlandi (grunt < 0,9 m) — oʻrniga kadkalar yoki grunt qalinlashtiriladi.": "Se retiraron ${d.treesOff} árboles sobre las estructuras (suelo < 0,9 m): usar jardineras o engrosar el suelo.",
+"Maysa uchun ham grunt yetmaydi (20–25 sm) — 92-band koʻkalamzorlashtirishi bajarilmaydi.": "El suelo no basta ni para césped (20–25 cm): no se cumple el ajardinamiento del apdo. 92.",
+"Butalar uchun grunt yetmaydi (30–40 sm) — faqat maysa.": "El suelo no basta para arbustos (30–40 cm): solo césped.",
+"Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Carga del suelo húmedo (apdo. 287, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², total ≈ ${Math.round(d.soilLoad)} t; la estructura de cubierta se calcula para esta carga.",
+"Inshoot ustidagi grunt": "Suelo sobre estructuras",
+"daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "árbol ≥ 0,9 m · arbusto ≥ 0,4 · césped ≥ 0,25 · carga ≈ ${t} t",
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Suelo insuficiente: se retiraron ${n} árboles sobre las estructuras"
 }
