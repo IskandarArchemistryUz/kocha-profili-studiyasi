@@ -60,7 +60,9 @@ export function jointWidthMm(H: number): number {
   return Math.max(q, s);
 }
 /** Harfli oʻqlar — GOST 21.101 tartibi (Ё, З, Й, О, Х, Ц, Ч, Щ, Ъ, Ы, Ь tashlanadi) */
-export const LETTERS = ['А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ж', 'И', 'К', 'Л', 'М', 'Н', 'П', 'Р', 'С', 'Т', 'У', 'Ф', 'Ш', 'Э', 'Ю', 'Я'];
+/** 08.12 (egasi): harfli oʻqlar lotincha (I va O — 1 va 0 bilan adashmasin); rus interfeysida — kirillcha (GOST 21.101 roʻyxati, LETTERS_CYR) */
+export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
+export const LETTERS_CYR = ['А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ж', 'И', 'К', 'Л', 'М', 'Н', 'П', 'Р', 'С', 'Т', 'У', 'Ф', 'Ш', 'Э', 'Ю', 'Я'];
 
 const r2 = (v: number) => Math.round(v * 20) / 20;
 const pointIn = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
@@ -167,7 +169,7 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     }
     // yaqin langarlar (< 0,6 m) birlashtiriladi — boʻlma uchlari va yadro ustun
     const keep = new Set<number>([r2(u0), r2(u1), ...coreList.flatMap(c => [c.from, c.to])]);
-    const A = [...anchors].filter(u => u > u0 - 0.01 && u < u1 + 0.01).sort((a, b) => a - b).filter((u, i, arr) => keep.has(u) || (i === 0 || u - arr[i - 1] >= 0.6) && !arr.some(w => w !== u && keep.has(w) && Math.abs(w - u) < 0.6));
+    const A = [...anchors].filter(u => u > u0 - 0.03 && u < u1 + 0.03).sort((a, b) => a - b).filter((u, i, arr) => keep.has(u) || (i === 0 || u - arr[i - 1] >= 0.6) && !arr.some(w => w !== u && keep.has(w) && Math.abs(w - u) < 0.6));
     // oraliqlarni toʻldirish
     const pos: number[] = [A[0]];
     for (let i = 1; i < A.length; i++) { const span = A[i] - A[i - 1]; const isCore = coreList.some(c => A[i - 1] >= c.from - 1e-6 && A[i] <= c.to + 1e-6); const left = !!core && A[i] <= core.from + 1e-6, st0 = isCore ? [span] : fillSpan(span, S), st = left ? [...st0].reverse() : st0; /* qoldiq yadro tomonda — simmetriya */ let u = A[i - 1]; for (const s of st) { u = r2(u + s); pos.push(u); } pos[pos.length - 1] = A[i]; }
@@ -193,9 +195,14 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
       // 07.12: MOP bitta (teshikli/kalit teshikli) boʻlak boʻlishi mumkin — qavariq boʻlmaga qirqib olinadi (har boʻlmaning oʻz koridori), aks holda avvalgidek markazi boʻlmada
       const cvx = convexRing(q), mops = (cvx ? plan.mop.map(m => clipConvex(m, q)).filter(m => m.length >= 3 && area(m) > 1) : plan.mop.filter(m => inB(cen(m)))).filter(m => (Math.max(...m.map(pu)) - Math.min(...m.map(pu))) > 4);
       for (const m of mops) { const a = m.map(pv), lo = r2(Math.min(...a)), hi = r2(Math.max(...a)); if (lo - v0 > 1.2) vs.add(lo); if (v1 - hi > 1.2) vs.add(hi); }
+      // 08.12 (egasi: «oʻqlar yetishmaydi»): lift xolli fasadgacha chiqsa MOP chegarasi fasadga tushadi va koridorning ikkinchi devori
+      // oʻqsiz qolardi — koridor devorlari MOP ning U ga parallel uzun qirralaridan (sath boʻyicha jami ≥ 6 m)
+      const lev = new Map<number, number>();
+      for (const m of mops) for (let i = 0; i < m.length; i++) { const a = m[i], b = m[(i + 1) % m.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 2 || Math.abs((b[0] - a[0]) * V[0] + (b[1] - a[1]) * V[1]) / L > 0.05) continue; const lv = r2((pv(a) + pv(b)) / 2); lev.set(lv, (lev.get(lv) ?? 0) + L); }
+      for (const [lv, L] of lev) if (L >= 6 && lv - v0 > 1.2 && v1 - lv > 1.2) vs.add(lv);
     }
     const vy = [...vs].sort((a, b) => a - b).filter((v, i, arr) => i === 0 || v - arr[i - 1] >= 0.8);
-    const y: Axis[] = vy.map((v, i) => ({ id: LETTERS[i] ?? `Я${i}`, pos: v, kind: 'main' as AxisKind }));
+    const y: Axis[] = vy.map((v, i) => ({ id: LETTERS[i] ?? `Z${i}`, pos: v, kind: 'main' as AxisKind }));
     const steps = x.slice(1).map((a, i) => r2(a.pos - x[i].pos));
     blocks.push({ ring: q, U, V, u0, u1, v0, v1, x: [...x, ...subs], y, core, cores: coreList, steps, joint0, joint1, seis: seisOf(q) });
     if (bi === 0 && system === 'frame' && steps.some(s => s > frameStepLimit(o.seismic) + 0.05)) notes.push(`Karkas ramalar qadami ${frameStepLimit(o.seismic)} m dan katta (QMQ 2.01.03-19, 3.1-jadval, 1.2.2 б) — yadro oraligʻi yoki langar devorlar`);
@@ -229,7 +236,7 @@ function renumber(blocks: GridBlock[], Um: XY, Vm: XY): void {
   const worldOf = (b: GridBlock, v: number): { h: boolean; w: number } => { const h = isH(b), p = ptOf(b, (b.u0 + b.u1) / 2, v); return { h, w: h ? pj(p, Vm) : pj(p, Um) }; };
   for (const b of order) for (const a of b.y) { const k = worldOf(b, a.pos); if (!keys.some(x => x.h === k.h && Math.abs(x.w - k.w) < 0.15)) keys.push(k); }
   keys.sort((a, b) => (a.h === b.h ? a.w - b.w : a.h ? -1 : 1));
-  for (const b of order) { for (const a of b.y) { const k = worldOf(b, a.pos), i = keys.findIndex(x => x.h === k.h && Math.abs(x.w - k.w) < 0.15); a.id = LETTERS[i] ?? `Я${i}`; } b.y.sort((p, q) => p.pos - q.pos); }
+  for (const b of order) { for (const a of b.y) { const k = worldOf(b, a.pos), i = keys.findIndex(x => x.h === k.h && Math.abs(x.w - k.w) < 0.15); a.id = LETTERS[i] ?? `Z${i}`; } b.y.sort((p, q) => p.pos - q.pos); }
 }
 /** Nuqta qaysi boʻlmada */
 export function blockAt(g: StructGrid, p: XY): GridBlock | null { return g.blocks.find(b => pointIn(p, b.ring)) ?? null; }

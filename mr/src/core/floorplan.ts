@@ -11,6 +11,7 @@ import { rulePlan, planChecks, floorVariant, sharedEdge, facadeSegs, type RulePl
 import type { Bal } from './facade';
 import { aptInterior, IN_LABEL, type AptInterior, type Furn } from './aptplan';
 import { gridChecks, gridWindows, ptOf, type StructGrid } from './axes';
+import { sectionAxes } from './secaxes';
 import { liftChecks } from './liftadj';
 import { FURN_BLOCKS } from './furnblocks';
 
@@ -57,6 +58,8 @@ function furnSvg(f: Furn, X: (v: number) => string, Y: (v: number) => string): s
 }
 
 export interface PlanOpts {
+  /** 08.12: harfli oʻqlar kirillcha (rus interfeysi); sukut — lotincha */
+  axCyr?: boolean;
   /** 07.12 (egasi: «yon seksiyalar bitta seksiya koʻrsatilganda koʻrsatilmaydi»): faqat shu seksiya rejasi; qolgan bino — juda och kontur, rejasiz, varaq oʻlchami seksiyadan */
   sec?: number;
   scale: number; /** oʻqlar va oʻlchamlar */ dims: boolean; title: string;
@@ -369,7 +372,11 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
   }
   // 05.11: konstruktiv oʻqlar — haqiqiy toʻrdan (seysmik boʻlmalar, yadro, kvartira devorlari); raqamli oʻqlar pastda, harfli chapda,
   // oʻlcham zanjiri haqiqiy qadamlardan, gabarit alohida qator; chok juft oʻqlari «3с | 1с»
-  if (o.dims && grid) drawAxes(out, grid, T, X, Y, k, fs, W, H, tf);
+  if (o.dims && grid) {
+    // 08.12: har seksiya oʻz toʻri — seksiya varagʻida bittasi, qavat rejasida hammasi
+    const rings = o.sec != null ? [sectionRing(P0)] : P0.sections.length > 1 ? P0.sections.map((_, i) => sectionRing(onlySection(P0, i))) : [sectionRing(P0)];
+    drawAxes(out, grid, T, X, Y, k, fs, W, H, tf, rings.filter(q => q.length >= 3), !!o.axCyr);
+  }
   // oʻqlar va oʻlchamlar: pastda — modullar, chapda — chuqurlik
   if (o.dims && !grid) {
     const { L, S } = obb2(r);
@@ -399,76 +406,86 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
 }
 
 /**
- * Konstruktiv oʻqlar chizmasi. Har boʻlma oʻz U/V oʻqlarida: raqamli (koʻndalang) oʻqlar — chiziq butun boʻlma boʻylab, doira va
- * raqam sahifada pastki uchida (vertikal qanotda — chap uchida); harfli — chap (vertikal qanotda — pastki) uchida.
- * Oʻlcham zanjiri — asosiy oʻqlar orasidagi qadamlar, keyin gabarit. Chok oʻqlari «с» bilan, chok chizigʻi qalinroq.
+ * Konstruktiv oʻqlar chizmasi (08.12, egasi — seksiya generatori 2-bosqich): har seksiyaning bitta toʻri (`sectionAxes`) — nomlar har
+ * seksiyada 1 / A dan, oʻq seksiya konturi ichida uzluksiz (burchakdan oʻtib), harflar lotincha (rus interfeysida — kirillcha).
+ * Yorliq (doira) — oʻqning boʻsh uchida (bino va boshqa seksiya ustiga tushmaydi): tik oʻq — pastda, yotiq — chapda.
+ * Oʻlcham zanjiri — bir chiziqda turgan yorliqlar boʻyicha: raqamlilarda qadamlar va gabarit, harflilarda qadamlar.
  */
-function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number) => string, Y: (y: number) => string, k: number, fs: number, W: number, H: number, tf: (k: string, v: Record<string, unknown>) => string): void {
+function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number) => string, Y: (y: number) => string, k: number, fs: number, W: number, H: number, tf: (k: string, v: Record<string, unknown>) => string, secRings: XY[][], cyr: boolean): void {
   const pg = (p: XY): [number, number] => { const q = T(p); return [Number(X(q[0])), Number(Y(q[1]))]; };
   const f2 = (v: number) => v.toFixed(2), txt = (x: number, y: number, t: string, size: number, extra = '') => `<text x="${f2(x)}" y="${f2(y)}" font-size="${f2(size)}" text-anchor="middle" fill="#141414"${extra}>${esc(t)}</text>`;
-  const circle = (x: number, y: number, t: string) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(2 * fs)}" fill="#fff" stroke="#141414" stroke-width="0.25"/>` + txt(x, y + 0.7 * fs, t, 1.7 * fs, ' font-weight="600"');
+  const circle = (x: number, y: number, t: string) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(2 * fs)}" fill="#fff" stroke="#141414" stroke-width="0.25"/>` + txt(x, y + 0.7 * fs, t, (t.length > 2 ? 1.4 : 1.7) * fs, ' font-weight="600"');
   const ext = 6 / fs;   // mm, oʻq chizigʻi konturdan tashqarida
+  const dashes = 'stroke="#141414" stroke-width="0.18" stroke-dasharray="5 1.2 0.8 1.2"';
+  const busy = (p: XY) => pin(p, g.ring) || secRings.some(r => pin(p, r));
+  type Lab = { q: [number, number]; base: [number, number]; od: [number, number]; id: string; num: boolean; pos: number; sec: number };
+  const labs: Lab[] = [];
   let coreMark = false;
-  for (const b of g.blocks) {
-    const ud = T([b.U[0], b.U[1]]), horiz = Math.abs(ud[0]) >= Math.abs(ud[1]);
-    // raqamli oʻqlar (u = const): chiziq v0−ext … v1+ext
-    const numAt = (u: number): [[number, number], [number, number]] => [pg(ptOf(b, u, b.v0 - ext / k)), pg(ptOf(b, u, b.v1 + ext / k))];
-    const letAt = (v: number): [[number, number], [number, number]] => [pg(ptOf(b, b.u0 - ext / k, v)), pg(ptOf(b, b.u1 + ext / k, v))];
-    // yorliq tomoni: raqamli — pastda (gorizontal qanot) / chapda (vertikal); harfli — chapda / pastda (vertikal qanotda — tepada);
-    // L/П shaklda yorliq boshqa qanot ichiga tushsa — qarama-qarshi uchiga (05.11)
-    const others = g.blocks.filter(o => o !== b);
-    const free = (p: XY) => !others.some(o => pin(p, o.ring)) && !pin(p, g.ring);
-    const numFree = (u: number): [boolean, boolean] => [free(ptOf(b, u, b.v0 - (ext + 12 * fs) / k)), free(ptOf(b, u, b.v1 + (ext + 12 * fs) / k))];
-    const letFree = (v: number): [boolean, boolean] => [free(ptOf(b, b.u0 - (ext + 12 * fs) / k, v)), free(ptOf(b, b.u1 + (ext + 12 * fs) / k, v))];
-    const pick = (e: [[number, number], [number, number]], mode: 'down' | 'left' | 'up', fr: [boolean, boolean]): [number, number] => {
-      const i0 = mode === 'down' ? (e[0][1] >= e[1][1] ? 0 : 1) : mode === 'up' ? (e[0][1] <= e[1][1] ? 0 : 1) : (e[0][0] <= e[1][0] ? 0 : 1);
-      return fr[i0] || !fr[1 - i0] ? e[i0] : e[1 - i0];
-    };
-    const numMode: 'down' | 'left' = horiz ? 'down' : 'left', letMode: 'down' | 'left' | 'up' = horiz ? 'left' : 'up';
-    // yorliqlar bir boʻlmada bitta tomonda (aks holda oʻlcham zanjiri reja ustidan oʻtadi): koʻpchilik ovozi
-    const vote = (fr: [boolean, boolean][]): [boolean, boolean] => { const a = fr.filter(f => f[0]).length, c = fr.filter(f => f[1]).length; return [a >= c, c > a]; };
-    const numSide = vote(b.x.filter(a => a.kind !== 'sub').map(a => numFree(a.pos))), letSide = vote(b.y.map(a => letFree(a.pos)));
-    const dashes = 'stroke="#141414" stroke-width="0.18" stroke-dasharray="5 1.2 0.8 1.2"';
-    const mains = b.x.filter(a => a.kind !== 'sub');
-    const lab: { p: [number, number]; id: string; pos: number }[] = []; let labOd: [number, number] | null = null;
-    for (const a of mains) {
-      const e = numAt(a.pos); out.push(`<path d="M${f2(e[0][0])} ${f2(e[0][1])}L${f2(e[1][0])} ${f2(e[1][1])}" ${a.kind === 'joint' ? 'stroke="#141414" stroke-width="0.35"' : dashes}/>`);
-      const p = pick(e, numMode, numSide), o = p === e[0] ? e[1] : e[0], dv = [p[0] - o[0], p[1] - o[1]], dl = Math.hypot(dv[0], dv[1]) || 1, q: [number, number] = [p[0] + dv[0] / dl * 2.6 * fs, p[1] + dv[1] / dl * 2.6 * fs];
-      labOd = [dv[0] / dl, dv[1] / dl];
-      // chok juft oʻqlari «8с | 1с»: doiralar bir-birining ustiga tushmasin — boʻlma ichiga qarab suriladi
-      if (a.kind === 'joint') { const sg = a === mains[0] ? 1 : -1, ul = Math.hypot(ud[0], ud[1]) || 1; q[0] += sg * ud[0] / ul * 2.3 * fs; q[1] -= sg * ud[1] / ul * 2.3 * fs; }
+  // yadro oraliqlari (bino koordinatalarida) — «*» belgisi uchun
+  const coreSegs: [XY, XY][] = g.blocks.flatMap(b => b.cores.map(c => [ptOf(b, c.from, (b.v0 + b.v1) / 2), ptOf(b, c.to, (b.v0 + b.v1) / 2)] as [XY, XY]));
+  secRings.forEach((ring, si) => {
+    for (const a of sectionAxes(g, ring, cyr)) {
+      const P = (t: number): XY => [a.p[0] + a.d[0] * t, a.p[1] + a.d[1] * t], last = a.segs.length - 1;
+      a.segs.forEach(([t0, t1], j) => { const e0 = pg(P(t0 - (j === 0 ? ext / k : 0))), e1 = pg(P(t1 + (j === last ? ext / k : 0))); out.push(`<path d="M${f2(e0[0])} ${f2(e0[1])}L${f2(e1[0])} ${f2(e1[1])}" ${a.joint ? 'stroke="#141414" stroke-width="0.35"' : dashes}/>`); });
+      const tA = a.segs[0][0] - ext / k, tB = a.segs[last][1] + ext / k, eA = pg(P(tA)), eB = pg(P(tB));
+      const vert = Math.abs(eB[1] - eA[1]) >= Math.abs(eB[0] - eA[0]);
+      // afzal uch: tik oʻq — pastki (sahifada y katta), yotiq — chap
+      const prefA = vert ? eA[1] >= eB[1] : eA[0] <= eB[0];
+      const freeA = !busy(P(tA - 12 * fs / k)), freeB = !busy(P(tB + 12 * fs / k));
+      const useA = prefA ? (freeA || !freeB) : !(freeB || !freeA);
+      const p = useA ? eA : eB, o = useA ? eB : eA, dl = Math.hypot(p[0] - o[0], p[1] - o[1]) || 1, od: [number, number] = [(p[0] - o[0]) / dl, (p[1] - o[1]) / dl];
+      const q: [number, number] = [p[0] + od[0] * 2.6 * fs, p[1] + od[1] * 2.6 * fs];
       out.push(`<path d="M${f2(p[0])} ${f2(p[1])}L${f2(q[0])} ${f2(q[1])}" stroke="#141414" stroke-width="0.18"/>`);
-      lab.push({ p: q, id: a.id, pos: a.pos });
+      const al: [number, number] = [-od[1], od[0]];
+      labs.push({ q: [q[0], q[1]], base: q, od, id: a.id, num: a.fam === 'num', pos: (q[0] * al[0] + q[1] * al[1]) / k, sec: si });
     }
-    for (const l of lab) out.push(circle(l.p[0], l.p[1], l.id));
-    // oʻlcham zanjiri: yorliq doiralaridan tashqarida (od — tashqi yoʻnalish); qadamlar, keyin gabarit
-    const chain = (ls: { p: [number, number]; pos: number }[], od: [number, number], d: number, size: number, bold: boolean, whole: boolean, mark: (a: number, b: number) => boolean = () => false) => {
-      if (ls.length < 2) return;
-      const at = (q: [number, number]): [number, number] => [q[0] + od[0] * d, q[1] + od[1] * d], al: [number, number] = [-od[1], od[0]];
-      const c0 = at(ls[0].p), c1 = at(ls[ls.length - 1].p);
-      out.push(`<path d="M${f2(c0[0])} ${f2(c0[1])}L${f2(c1[0])} ${f2(c1[1])}" stroke="#141414" stroke-width="0.25"/>`);
-      const rot = (Math.atan2(al[1], al[0]) * 180 / Math.PI + 360) % 360, rr = rot > 90 && rot < 270 ? rot - 180 : rot;   // matn chapdan oʻngga / pastdan tepaga
-      const label = (m: [number, number], t: string) => { const tp: [number, number] = [m[0] - od[0] * 0.8, m[1] - od[1] * 0.8]; return `<text transform="translate(${f2(tp[0])} ${f2(tp[1])}) rotate(${f2(rr)})" font-size="${f2(size)}"${bold ? ' font-weight="600"' : ''} text-anchor="middle" fill="#141414">${t}</text>`; };
-      const idx = whole ? [0, ls.length - 1] : ls.map((_, i) => i);
-      for (const i of idx) { const q = at(ls[i].p); out.push(`<path d="M${f2(q[0] - od[0] * 1.2)} ${f2(q[1] - od[1] * 1.2)}L${f2(q[0] + od[0] * 1.2)} ${f2(q[1] + od[1] * 1.2)}" stroke="#141414" stroke-width="0.25"/>`); }
-      if (whole) out.push(label([(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2], String(Math.round(Math.abs(ls[ls.length - 1].pos - ls[0].pos) * 1000))));
-      else for (let i = 1; i < ls.length; i++) { const a = at(ls[i - 1].p), q = at(ls[i].p); out.push(label([(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], String(Math.round(Math.abs(ls[i].pos - ls[i - 1].pos) * 1000)) + (mark(ls[i - 1].pos, ls[i].pos) ? '*' : ''))); }
-    };
-    // yadro oraligʻi qadami toʻplamdan tashqari boʻlishi mumkin — «*» bilan belgilanadi (izoh pastda)
-    const isCore = (a: number, c: number) => b.cores.some(k => Math.min(a, c) >= k.from - 0.06 && Math.max(a, c) <= k.to + 0.06);
-    if (mains.some((a, i) => i && isCore(mains[i - 1].pos, a.pos))) coreMark = true;
-    if (mains.length >= 2 && labOd) { chain(lab, labOd, 4.2 * fs, 1.6 * fs, false, false, isCore); chain(lab, labOd, 7.4 * fs, 1.8 * fs, true, true); }
-    // harfli oʻqlar
-    const labY: { p: [number, number]; id: string; pos: number }[] = []; let labYOd: [number, number] | null = null;
-    for (const a of b.y) {
-      const e = letAt(a.pos); out.push(`<path d="M${f2(e[0][0])} ${f2(e[0][1])}L${f2(e[1][0])} ${f2(e[1][1])}" ${dashes}/>`);
-      const p = pick(e, letMode, letSide), o = p === e[0] ? e[1] : e[0], dv = [p[0] - o[0], p[1] - o[1]], dl = Math.hypot(dv[0], dv[1]) || 1, q: [number, number] = [p[0] + dv[0] / dl * 2.6 * fs, p[1] + dv[1] / dl * 2.6 * fs];
-      labYOd = [dv[0] / dl, dv[1] / dl];
-      out.push(`<path d="M${f2(p[0])} ${f2(p[1])}L${f2(q[0])} ${f2(q[1])}" stroke="#141414" stroke-width="0.18"/>`);
-      labY.push({ p: q, id: a.id, pos: a.pos });
-    }
-    for (const l of labY) out.push(circle(l.p[0], l.p[1], l.id));
-    if (labY.length >= 2 && labYOd) chain(labY, labYOd, 4.2 * fs, 1.6 * fs, false, false);
+  });
+  // oʻlcham zanjirlari: bir seksiyada, bir tomonga qaragan va bir chiziqda turgan yorliqlar
+  const chain = (ls: Lab[], od: [number, number], d: number, size: number, bold: boolean, whole: boolean, mark: (a: number, b: number) => boolean = () => false) => {
+    if (ls.length < 2) return;
+    const atp = (q: [number, number]): [number, number] => [q[0] + od[0] * d, q[1] + od[1] * d], al: [number, number] = [-od[1], od[0]];
+    const c0 = atp(ls[0].base), c1 = atp(ls[ls.length - 1].base);
+    out.push(`<path d="M${f2(c0[0])} ${f2(c0[1])}L${f2(c1[0])} ${f2(c1[1])}" stroke="#141414" stroke-width="0.25"/>`);
+    const rot = (Math.atan2(al[1], al[0]) * 180 / Math.PI + 360) % 360, rr = rot > 90 && rot < 270 ? rot - 180 : rot;   // matn chapdan oʻngga / pastdan tepaga
+    const label = (m: [number, number], t: string) => { const tp: [number, number] = [m[0] - od[0] * 0.8, m[1] - od[1] * 0.8]; return `<text transform="translate(${f2(tp[0])} ${f2(tp[1])}) rotate(${f2(rr)})" font-size="${f2(size)}"${bold ? ' font-weight="600"' : ''} text-anchor="middle" fill="#141414">${t}</text>`; };
+    const idx = whole ? [0, ls.length - 1] : ls.map((_, i) => i);
+    for (const i of idx) { const q = atp(ls[i].base); out.push(`<path d="M${f2(q[0] - od[0] * 1.2)} ${f2(q[1] - od[1] * 1.2)}L${f2(q[0] + od[0] * 1.2)} ${f2(q[1] + od[1] * 1.2)}" stroke="#141414" stroke-width="0.25"/>`); }
+    if (whole) out.push(label([(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2], String(Math.round(Math.abs(ls[ls.length - 1].pos - ls[0].pos) * 1000))));
+    else for (let i = 1; i < ls.length; i++) { const a = atp(ls[i - 1].base), q = atp(ls[i].base); out.push(label([(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], String(Math.round(Math.abs(ls[i].pos - ls[i - 1].pos) * 1000)) + (mark(ls[i - 1].pos, ls[i].pos) ? '*' : ''))); }
+  };
+  const groups: Lab[][] = [];
+  for (const l of labs) {
+    const gp = groups.find(G => G[0].sec === l.sec && G[0].num === l.num && G[0].od[0] * l.od[0] + G[0].od[1] * l.od[1] > Math.cos(3 * Math.PI / 180) && Math.abs((G[0].base[0] - l.base[0]) * l.od[0] + (G[0].base[1] - l.base[1]) * l.od[1]) < 0.8);
+    if (gp) gp.push(l); else groups.push([l]);
+  }
+  // zanjir bino ustidan oʻtmasin: qoʻshni yorliqlar orasi bino ichida yoki > 18 m — alohida zanjir
+  const ringS = g.ring.map(pg);
+  const runs: Lab[][] = [];
+  for (const G0 of groups) {
+    G0.sort((x, y) => x.pos - y.pos);
+    let cur: Lab[] = [G0[0]];
+    for (let i = 1; i < G0.length; i++) { const a = G0[i - 1].base, b = G0[i].base, m: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pin(m, ringS) || G0[i].pos - G0[i - 1].pos > 18) { runs.push(cur); cur = []; } cur.push(G0[i]); }
+    runs.push(cur);
+  }
+  for (const G of runs) {
+    const od = G[0].od, al: [number, number] = [-od[1], od[0]];
+    // yadro oraligʻi qadami toʻplamdan tashqari boʻlishi mumkin — «*» bilan (izoh pastda)
+    const cores = coreSegs.map(([c0, c1]) => { const a = pg(c0), b = pg(c1), ux = b[0] - a[0], uy = b[1] - a[1], ul = Math.hypot(ux, uy) || 1; return Math.abs((ux * al[0] + uy * al[1]) / ul) > 0.99 ? [Math.min(a[0] * al[0] + a[1] * al[1], b[0] * al[0] + b[1] * al[1]) / k, Math.max(a[0] * al[0] + a[1] * al[1], b[0] * al[0] + b[1] * al[1]) / k] : null; }).filter((x): x is number[] => !!x);
+    const isCore = (a: number, c: number) => cores.some(([f, t]) => Math.min(a, c) >= f - 0.06 && Math.max(a, c) <= t + 0.06);
+    if (G[0].num && G.some((l, i) => i && isCore(G[i - 1].pos, l.pos))) coreMark = true;
+    if (G[0].num) { chain(G, od, 4.2 * fs, 1.6 * fs, false, false, isCore); chain(G, od, 7.4 * fs, 1.8 * fs, true, true); }
+    else chain(G, od, 4.2 * fs, 1.6 * fs, false, false);
+  }
+  // doiralar bir-birining ustiga tushmasin (chok juft oʻqlari, qoʻshni seksiyalarning umumiy devori) — zanjir boʻylab suriladi
+  for (let it = 0; it < 4; it++) for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) {
+    const A = labs[i], B = labs[j], dx = B.q[0] - A.q[0], dy = B.q[1] - A.q[1], dd = Math.hypot(dx, dy), need = 4.2 * fs;
+    if (dd >= need) continue;
+    const al: [number, number] = [-A.od[1], A.od[0]], sg = dd > 1e-6 ? Math.sign(dx * al[0] + dy * al[1]) || 1 : (j % 2 ? 1 : -1), mv = (need - dd) / 2 + 0.05;
+    A.q = [A.q[0] - al[0] * sg * mv, A.q[1] - al[1] * sg * mv]; B.q = [B.q[0] + al[0] * sg * mv, B.q[1] + al[1] * sg * mv];
+  }
+  for (const l of labs) {
+    if (Math.hypot(l.q[0] - l.base[0], l.q[1] - l.base[1]) > 0.2) out.push(`<path d="M${f2(l.base[0])} ${f2(l.base[1])}L${f2(l.q[0])} ${f2(l.q[1])}" stroke="#141414" stroke-width="0.18"/>`);
+    out.push(circle(l.q[0], l.q[1], l.id));
   }
   // chok chiziqlari (boʻlmalar orasida) — qalin
   for (const [c, d] of g.joints) { const a = pg(c), e = pg(d); out.push(`<path d="M${f2(a[0])} ${f2(a[1])}L${f2(e[0])} ${f2(e[1])}" stroke="#141414" stroke-width="0.5"/>`); }
