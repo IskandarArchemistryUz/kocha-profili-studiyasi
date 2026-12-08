@@ -46,6 +46,8 @@ export interface StyleDef {
   fn?: boolean;
   /** Aksent: tanlangan daha yuzalari (och ko‘k — indigo emas) */
   accent?: Tone;
+  /** sodda hajm: deraza, balkon, geometrik fasad yoʻq — faqat qavat chiziqlari (Aksent, 08.12 egasi) */
+  simple?: boolean;
 }
 
 const SEL = '#2a6fb0';
@@ -67,20 +69,21 @@ export const STYLES2: StyleDef[] = [
     tree: '#cbd9bf', shadow: 0.14, win: null, fog: 1, silet: { proj: 1.2, inner: 0.6, ctx: 0.5 }, sel: SEL, fn: true },
   // 08.12 (egasi: «ushlangan model yorqinroq koʻrinmayapti»): tanlov rangi toʻyinganroq (hali ham och, indigo emas) va butun binoga
   { id: 'aksent', name: 'Aksent', note: 'hammasi oq-kulrang, tanlangan daha och koʻk va qalin silet',
-    bg: '#fafaf8', ctx: LIGHT_CTX, proj: { top: '#ffffff', side: '#f1f0ec', side2: '#e6e5e0', line: '#9a978f' },
+    bg: '#fafaf8', ctx: LIGHT_CTX, proj: { top: '#ffffff', side: '#f1f0ec', side2: '#e6e5e0', line: '#7d7a73' },   // 08.12: qavat chiziqlari koʻrinsin (Yengil bilan bir xil)
     tree: '#edf0e8', shadow: 0.10, win: null, fog: 1, silet: { proj: 2.2, inner: 0.6, ctx: 0.5 }, sel: SEL,
-    accent: { top: '#b3d4f5', side: '#9cc5ef', side2: '#8fbdec', line: SEL } },
+    accent: { top: '#b3d4f5', side: '#9cc5ef', side2: '#8fbdec', line: SEL }, simple: true },
   { id: 'fasad', name: 'Fasad', note: 'loyiha binolari material rangida, atrof oq',
     bg: '#fafaf8', ctx: LIGHT_CTX, proj: { top: '#efe7d9', side: '#e3d9c8', side2: '#d4c9b6', line: '#6b6660' },
     tree: '#b7c9a7', shadow: 0.18, win: { c: '#5a4a3e', op: 0.35 }, fog: 0.85, silet: { proj: 1, inner: 0.6, ctx: 0.5 }, sel: SEL,
     mat: { gisht: ['#c78a6c', '#b87a5e', '#a66b50'], suvoq: ['#efe7d9', '#e3d9c8', '#d4c9b6'], beton: ['#c9c5bd', '#b8b4ab', '#a6a299'], yogoch: ['#d7b58a', '#c6a377', '#b39266'] } },
   { id: 'maket', name: 'Maket', note: 'gips maket — hammasi oq, yumshoq soya, daraxtlar oq sharchalar',
-    bg: '#f3f1ec', ctx: { top: '#fbfaf7', side: '#ebe9e3', side2: '#dedbd3', line: '#dcd9d1' },
+    bg: '#f3f1ec', ctx: { top: '#f3f1ec', side: '#e4e1da', side2: '#d8d4cb', line: '#d6d2c9' },   // 08.12: atrof — fon tusida, loyiha oqi ajralsin
     proj: { top: '#fdfcfa', side: '#ede9e1', side2: '#dfdad0', line: '#e2ded5' },
     tree: '#f1efe9', shadow: 0.16, win: null, fog: 1, silet: { proj: 1.5, inner: 0.6, ctx: 0.5 }, sel: SEL },
-  { id: 'karton', name: 'Karton', note: 'kraft karton — atrof och va tumanda, loyiha toʻq kraft, daraxtlar qogʻoz sharchalar',
-    bg: '#e8dcc4', site: '#f3ecdd', ctx: { top: '#efe6d3', side: '#e2d6bd', side2: '#d8cbaf', line: '#cdbd9c' },
-    proj: { top: '#f2e9d6', side: '#d9c7a4', side2: '#c6b188', line: '#8b7355' },
+  // 08.12 (egasi: «kartonda atrof sariq, bizning obyektlar oqroq boʻlsin»): atrof — kraft (fonga yaqin, tumanda), loyiha — oq karton
+  { id: 'karton', name: 'Karton', note: 'kraft karton — atrof kraft va tumanda, loyiha oq karton, daraxtlar qogʻoz sharchalar',
+    bg: '#e8dcc4', site: '#f3ecdd', ctx: { top: '#e6d8bc', side: '#d9c9a9', side2: '#cfbe9c', line: '#c2ae8a' },
+    proj: { top: '#fffcf5', side: '#f1e8d6', side2: '#e4d7bf', line: '#8b7355' },
     tree: '#ddd2b8', shadow: 0.20, win: { c: '#8b7355', op: 0.35 }, fog: 1, silet: { proj: 1.7, inner: 0.6, ctx: 0.5 }, sel: SEL },
   { id: 'shtrix', name: 'Shtrix', tkey: 'Shtrix (sahna uslubi)', note: 'qora-oq chizma — bosma va hisobot uchun',
     bg: '#ffffff', ctx: { top: '#ffffff', side: '#ffffff', side2: '#ffffff', line: '#6b6965' },
