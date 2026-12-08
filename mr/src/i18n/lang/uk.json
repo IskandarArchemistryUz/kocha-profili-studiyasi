@@ -8771,5 +8771,19 @@
 "Tana bilan bir xil": "Як основний об’єм",
 "tana bilan bir xil": "як основний об’єм",
 "noturar qavatlar": "нежитлові поверхи",
-"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Подіум — нижні поверхи з власним матеріалом. Типово — нежитлові поверхи, якщо їх немає — 1-й поверх. Перевірка пожежної безпеки враховує обидві частини."
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Подіум — нижні поверхи з власним матеріалом. Типово — нежитлові поверхи, якщо їх немає — 1-й поверх. Перевірка пожежної безпеки враховує обидві частини.",
+"shundan yer osti avtoturargohi ustida (92-band)": "у т. ч. над підземною автостоянкою (п. 92)",
+"shundan yer osti avtoturargohi ustida": "у т. ч. над підземною автостоянкою",
+"Stilobat tomi: maysa va maydonchalar (hisobga kiritildi, TALQIN)": "Покрівля стилобата: газони й майданчики (враховано, ТЛУМАЧЕННЯ)",
+"Stilobat tomi: maysa va maydonchalar (hisobga kirmaydi)": "Покрівля стилобата: газони й майданчики (не враховуються)",
+"Stilobat tomida": "На покрівлі стилобата",
+"Stilobat tomini hisobga olish": "Враховувати покрівлю стилобата",
+"Tomda ${a} m² maysa va maydonchalar · u bilan ${p} % · TALQIN": "На покрівлі ${a} м² газонів і майданчиків · з нею ${p} % · ТЛУМАЧЕННЯ",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — 92-band: uy-joy zichligi ${Math.round(dens)} m²/ga (> 7000), yer osti inshootlari tomini koʻkalamzorlashtirish meʼyorga erishish usuli.": "У т. ч. над підземною автостоянкою ${Math.round(d.greenUg)} м² — п. 92: щільність житлової забудови ${Math.round(dens)} м²/га (> 7000), озеленення покрівель підземних споруд — спосіб досягти нормативу.",
+"Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — uy-joy zichligi ${Math.round(dens)} m²/ga (≤ 7000): 92-band tomlarni zich hudud uchun nazarda tutadi, taqiqlamaydi (TALQIN).": "У т. ч. над підземною автостоянкою ${Math.round(d.greenUg)} м² — щільність житлової забудови ${Math.round(dens)} м²/га (≤ 7000): п. 92 передбачає покрівлі для щільної забудови, але не забороняє (ТЛУМАЧЕННЯ).",
+"Usiz ulush ${P1(vNo)} % — meʼyorga yer osti avtoturargohi ustidagi maysa bilan yetiladi.": "Без неї частка ${P1(vNo)} % — норматив досягається лише газоном над підземною автостоянкою.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Газони й майданчики на покрівлі стилобата ${Math.round(st)} м² враховано (налаштування проєкту): стилобат — надземна споруда — ТЛУМАЧЕННЯ.",
+"Usiz ulush ${P1(vNo)} %.": "Без неї частка ${P1(vNo)} %.",
+"Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Газони й майданчики на покрівлі стилобата ${Math.round(st)} м² не враховано: стилобат — надземна споруда, п. 92 передбачає лише покрівлі підземних і напівпідземних споруд.",
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "З ними частка ${P1(d.greenShareSt * 100)} % (крок «Озеленення»: «Враховувати покрівлю стилобата»)."
 }

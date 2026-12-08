@@ -622,9 +622,27 @@ export const RULES: Rule[] = [
       const v = d.greenShareTotal * 100;
       // hovli obodonlashtirish oʻchiq — hovli maysasi hisobga kirmagan: «mos emas» emas, «koʻrib chiqish» (hisob toʻliq emas)
       const noYards = !doc.settings.yards && doc.buildings.length > 0;
-      return { status: v >= L ? 'pass' : noYards ? 'review' : 'fail', value: v, unit: '%', limit: lim, delta: v < L ? (v / L - 1) * 100 : undefined,
+      let status: Status = v >= L ? 'pass' : noYards ? 'review' : 'fail';
+      // 08.12 (egasi, 3-band «tavsiya boʻyicha»): yer osti avtoturargohi ustidagi maysa (hovli yer sathida) — 92-band: zichlik > 7000 m²/ga — NORMA;
+      // ≤ 7000 — taqiq yoʻq (TALQIN): meʼyorga faqat u bilan yetilsa — «koʻrib chiqish». Yer usti stilobat tomi — sukutda kirmaydi; sozlama bilan — TALQIN
+      const P1 = (x: number) => String(Math.round(x * 10) / 10).replace('.', ','), extra: string[] = [];
+      if (d.greenUg > 0) {
+        const dens = d.housing82?.v ?? d.housingDensity, vNo = d.greenShareNoUg * 100;
+        if (dens > 7000) extra.push(`Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — 92-band: uy-joy zichligi ${Math.round(dens)} m²/ga (> 7000), yer osti inshootlari tomini koʻkalamzorlashtirish meʼyorga erishish usuli.`);
+        else {
+          extra.push(`Shundan yer osti avtoturargohi ustida ${Math.round(d.greenUg)} m² — uy-joy zichligi ${Math.round(dens)} m²/ga (≤ 7000): 92-band tomlarni zich hudud uchun nazarda tutadi, taqiqlamaydi (TALQIN).`);
+          if (status === 'pass' && vNo < L) { status = 'review'; extra.push(`Usiz ulush ${P1(vNo)} % — meʼyorga yer osti avtoturargohi ustidagi maysa bilan yetiladi.`); }
+        }
+      }
+      const st = d.greenSt + d.playSt;
+      if (st > 0 && d.greenStIn) {
+        const vNo = v - st / d.greenBase * 100;
+        extra.push(`Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.`, `Usiz ulush ${P1(vNo)} %.`);
+        if (status === 'pass' && vNo < L) status = 'review';
+      } else if (st > 0) extra.push(`Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.`, `Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).`);
+      return { status, value: v, unit: '%', limit: lim, delta: v < L ? (v / L - 1) * 100 : undefined,
         ...(noYards && v < L ? { fix: { id: 'yards-on' as const, label: 'Hovlilarni obodonlashtirish', hint: 'Hovlilar avtomatik obodonlashtiriladi (trotuar, maysa, 4-jadval maydonchalari, daraxtlar) — hovli maysasi va maydonchalar (87-band) hisobga kiradi.' } } : {}),
-        note: (noYards ? 'Hovli maysasi hisobga olinmadi — «Hovlilarni avtomatik obodonlashtirish» oʻchiq (Yashil qadami).\n' : '') + `Hisob: yashil kvartallar ${Math.round(d.greenArea)} m² + hovli maysasi ${Math.round(d.yardGreen)} m² + maydoncha va yoʻlaklar ${Math.round(d.yardPlay)} m² (87-band: uchastkaning 30 % idan oshmasa) ÷ mavze maydoni (maktab va MTM uchastkalarisiz, 86-band) ${Math.round(d.greenBase)} m².` };
+        note: (noYards ? 'Hovli maysasi hisobga olinmadi — «Hovlilarni avtomatik obodonlashtirish» oʻchiq (Yashil qadami).\n' : '') + `Hisob: yashil kvartallar ${Math.round(d.greenArea)} m² + hovli maysasi ${Math.round(d.yardGreen)} m² + maydoncha va yoʻlaklar ${Math.round(d.yardPlay)} m² (87-band: uchastkaning 30 % idan oshmasa) ÷ mavze maydoni (maktab va MTM uchastkalarisiz, 86-band) ${Math.round(d.greenBase)} m².` + (extra.length ? ' ' + extra.join(' ') : '') };
     },
   },
   {
