@@ -523,7 +523,15 @@ button.li.frow{min-height:48px}
 details.manual{border-top:0;padding-top:0;display:block}
 .tile>span{max-width:100%;overflow-wrap:break-word;hyphens:auto}   /* 22.11 (audit): «anywhere» soʻzni oʻrtasidan uzardi (Undergroun|d) — endi boʻgʻin boʻyicha */
 .tiles.c4 .tile>span{font-size:10.5px}
-.li .k{overflow-wrap:anywhere}
+.li .k{overflow-wrap:break-word}
+/* 08.12 (egasi): ensiz panelda yorliq harfma-harf vertikal boʻlib qolardi. Yorliq hech qachon 7em dan torayib soʻz ichida uzilmaydi;
+   joy yetmasa boshqaruv keyingi qatorga oʻtadi (oʻngga tekislanadi), select esa doim yorliq ostida — toʻliq kenglikda */
+.ibody .li,.li:has(>.dd){flex-wrap:wrap;row-gap:6px}
+.ibody .li>.k{min-width:min(7em,100%)}
+.ibody .li>:last-child:not(.k):not(.v){margin-left:auto}
+.li>.dd{flex:1 1 100%;width:auto;margin-left:0}
+.hrow>.grow{min-width:0}   /* qavat kesimi yonidagi guruh ensiz panelda siqila olsin — boshqaruvlar oʻng chetda kesilmasin */
+.ibody .hrow{flex-wrap:wrap;row-gap:8px}.ibody .hrow>.grow{flex:1 1 220px}.ibody .hrow>.msec{margin-left:auto}   /* 300 px panelda kesim guruh ostiga tushadi */
 .range{margin:0 11px}
 @media (max-width:1180px){.kpibar{bottom:70px}.drawer{bottom:126px}.kpibar.all{bottom:70px}}
 .ibody .unit .input{width:100%;max-width:none}.ibody .hrow{gap:8px}
@@ -1236,3 +1244,5 @@ body:has(.home2){background-color:var(--bg);background-image:radial-gradient(col
 .home2 .card .thumb.svc.pic{background:#fff}
 .home2 .card .thumb.svc.pic img{display:block;width:100%;height:100%;object-fit:contain}
 [data-theme=dark] .home2 .card .thumb.svc.pic img{filter:brightness(.92)}
+/* 08.12: 9-qadam xizmatlar jadvali 300 px panelda «Aholi» ustuni kesilardi — katakchalar ixchamroq */
+#svcTab th,#svcTab td{padding-left:3px;padding-right:3px}#svcTab th:first-child,#svcTab td:first-child{padding-left:6px}#svcTab .chip{padding:0 6px}#svcTab .chip.na{font-size:10px;font-weight:500;padding:0 5px}
