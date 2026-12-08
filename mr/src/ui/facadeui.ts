@@ -13,7 +13,16 @@ export type RoofCover = 'oddiy' | 'yashil' | 'quyosh';
 export const MAT_LOOK: Record<Mat, { c: string; pat: string }> = {
   suvoq: { c: '#efe9df', pat: '' }, gisht: { c: '#c4704f', pat: 'brick' }, beton: { c: '#cfcdc7', pat: 'panel' }, tosh: { c: '#e3d4b8', pat: 'stone' },
   yogoch: { c: '#c69a6a', pat: 'wood' }, metall: { c: '#a6adb4', pat: 'metal' }, shisha: { c: '#b9d3e0', pat: 'glass' }, terrakota: { c: '#d9845a', pat: 'terra' },
+  keramogranit: { c: '#dcd7ce', pat: 'tile' }, kompozit: { c: '#d9dcdf', pat: 'cass' }, fibrotsement: { c: '#c6c3bc', pat: 'panel' }, koshin: { c: '#3f86a8', pat: 'mosaic' },
 };
+/** Plitka yozuvi: 10 harfdan uzun soʻzga boʻgʻin chegarasida yumshoq tire (Keramo-granit, Fibro-tsement) — soʻz oʻrtasidan uzilmasin */
+export function shyWord(s: string): string {
+  return s.replace(/\p{L}{11,}/gu, w => {
+    const V = /[aeiouəıöüаеёиоуыэюяіїєөүұ]/i, mid = w.length / 2; let best = -1;
+    for (let i = 2; i < w.length - 3; i++) if (V.test(w[i - 1]) && !V.test(w[i]) && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+    return best > 0 ? w.slice(0, best) + '\u00ad' + w.slice(best) : w;
+  });
+}
 export const WIN_OPTS: { id: Win | 'yoq'; n: string; d: string }[] = [
   { id: 'yoq', n: 'Koʻrsatilmaydi', d: F },
   { id: 'klassik', n: 'Klassik', d: F + 'M7 8h4v6H7zM13 8h4v6h-4z' },
@@ -91,6 +100,9 @@ const PATTERNS = `<defs>
 <pattern id="fp-metal" width="4" height="10" patternUnits="userSpaceOnUse"><path d="M.5 0V10" stroke="rgba(255,255,255,.45)" stroke-width=".8" fill="none"/></pattern>
 <pattern id="fp-glass" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 14L14 0" stroke="rgba(255,255,255,.7)" stroke-width="1" fill="none"/></pattern>
 <pattern id="fp-terra" width="20" height="7" patternUnits="userSpaceOnUse"><path d="M0 .5H20" stroke="rgba(0,0,0,.18)" stroke-width=".8" fill="none"/></pattern>
+<pattern id="fp-tile" width="16" height="10" patternUnits="userSpaceOnUse"><path d="M0 .5H16M.5 0V10" stroke="rgba(0,0,0,.13)" stroke-width=".7" fill="none"/></pattern>
+<pattern id="fp-cass" width="20" height="16" patternUnits="userSpaceOnUse"><path d="M0 .75H20M.75 0V16" stroke="rgba(0,0,0,.22)" stroke-width="1.5" fill="none"/></pattern>
+<pattern id="fp-mosaic" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 .4H5M.4 0V5" stroke="rgba(255,255,255,.4)" stroke-width=".6" fill="none"/></pattern>
 </defs>`;
 
 /** Jonli fasad koʻrinishi: 3 qavatli namunaviy fasad (material, deraza, balkon, tom, qoplama, parapet) */

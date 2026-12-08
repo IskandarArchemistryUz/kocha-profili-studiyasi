@@ -793,7 +793,7 @@ export class Scene3D {
     const MAT_C = (id?: string) => id ? MATS.find(m => m.id === id)?.color : undefined;
     const lam = (o: THREE.MeshLambertMaterialParameters) => new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, ...o });
     const add = (g: GeoSet, wallC: number, matId: string, shop: boolean) => {
-      const tex = matTexture(matId, wallC, aniso), light = matId === 'gisht' || matId === 'terrakota' || matId === 'yogoch';
+      const tex = matTexture(matId, wallC, aniso), light = matId === 'gisht' || matId === 'terrakota' || matId === 'yogoch' || matId === 'koshin';
       const mk: Record<Layer, () => THREE.Material> = {
         wall: () => lam(tex ? { map: tex.t } : { color: wallC }),
         trim: () => lam({ color: tint(wallC, light ? 0.45 : 0.25) }),
