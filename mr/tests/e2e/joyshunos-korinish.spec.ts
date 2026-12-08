@@ -1,4 +1,4 @@
-import { test, expect, type Page, joyClick } from './fx';
+import { test, expect, type Page, joyClick, themeToggle } from './fx';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
@@ -302,11 +302,11 @@ test('shovqin: nuqtalar uslubi va bir tusli palitra (03.12)', async ({ page }) =
   const lg = page.locator('.joy-legend .lg', { hasText: 'Shovqin' }).locator('span i');
   await expect(lg).toHaveCount(6); await expect(lg.last()).toHaveCSS('border-radius', '50%');
   // tungi rejim: past daraja toʻq, yuqori — yorqin
-  await page.locator('#themeBtn').click();
+  await themeToggle(page);
   await expect(page.locator('.joy-legend .lg', { hasText: 'Shovqin' }).locator('span i').first()).toHaveCSS('background-color', 'rgb(43, 36, 40)');
   await expect(page.locator('.joy-legend .lg', { hasText: 'Shovqin' }).locator('span i').last()).toHaveCSS('background-color', 'rgb(255, 143, 179)');
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_nuqta_dark.png` });
-  await page.locator('#themeBtn').click();
+  await themeToggle(page);
   if (process.env.SHOT_DIR) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_nuqta_light.png` }); await page.locator('.jv-st button', { hasText: 'Zonalar' }).click(); await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.SHOT_DIR}/shovqin_sirt_light.png` }); }
   expect(errs).toEqual([]);
 });
