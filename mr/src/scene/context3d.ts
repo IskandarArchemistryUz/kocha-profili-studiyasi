@@ -284,7 +284,8 @@ export function buildContext(b: ContextBundle, fr: Frame, cs: ContextSettings, H
   const cut = (ls: { pts: XY[]; w: number }[]) => ls.flatMap(l => clipLine(l.pts, C0[0] - R, C0[1] - R, C0[0] + R, C0[1] + R).map(pts => ({ pts, w: l.w })));
 
   // yer: relyef toʻri (+ sunʼiy yoʻldosh UV)
-  const seg = Math.min(160, Math.max(40, Math.round(2 * R / 10)));
+  // 08.12: toposyomka qoʻshilgan relyef — toʻr qadamida (≤ 600), aks holda ~10 m (≤ 160)
+  const tp = b.terrain?.topo, seg = tp ? Math.min(600, Math.round(2 * R / tp.step)) : Math.min(160, Math.max(40, Math.round(2 * R / 10)));
   const geo = new THREE.PlaneGeometry(2 * R, 2 * R, seg, seg); geo.rotateX(-Math.PI / 2); geo.translate(C0[0], 0, -C0[1]);
   const P = geo.attributes.position as THREE.BufferAttribute, uv = geo.attributes.uv as THREE.BufferAttribute;
   for (let i = 0; i < P.count; i++) {

@@ -1860,7 +1860,7 @@ export class Scene3D {
     // 11.11: grafika shablonida xarita qatlami — shablonning och vektor foni (sputnik — faqat qoʻlda, cs.gsSat); «Asl uslub»da — cs.base
     const { gsSat: _gs, ...cs0 } = doc.context, cs = { ...cs0, base: sceneBase(doc.gstyle, doc.context) };
     const adopted = [...doc.streets.filter(x => x.osm != null).map(x => x.osm!), ...(doc.removedRoads ?? [])];
-    const baseKey = b ? `${b.fetched}|${doc.origin.join(',')}|${JSON.stringify(cs)}|${JSON.stringify(doc.site)}` : '';
+    const baseKey = b ? `${b.fetched}|${b.terrain?.topo?.id ?? ''}|${doc.origin.join(',')}|${JSON.stringify(cs)}|${JSON.stringify(doc.site)}` : '';
     const roadKey = `${adopted.join(',')}|${JSON.stringify(doc.roadEdits ?? [])}`, bldKey = `${(doc.removed ?? []).join(',')}|${this.hideOsmKey}`;
     const key = b ? `${baseKey}|${roadKey}|${bldKey}` : '';
     if (key === this.ctxKey) return;

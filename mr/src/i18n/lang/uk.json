@@ -8791,5 +8791,22 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Черги будівництва. Розрахунок витрат і виручки поки лише для ринку Узбекистану — методика для інших країн готується.",
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Земляні роботи ще не розраховано — натисніть «Розрахувати» на кроці 10 «Інженерна підготовка».",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Земляні роботи — за попереднім вертикальним плануванням: проєкт змінився, натисніть «Розрахувати» на кроці 10 (аркуші й альбом оновляться самі).",
-"7–13-qadamlar": "кроки 7–13"
+"7–13-qadamlar": "кроки 7–13",
+"Toposyomka": "Топозйомка",
+"Toposyomka oʻqilmoqda…": "Читання топозйомки…",
+"Toposyomka: ${n} nuqta, ${g} gorizont · ${c}": "Топозйомка: ${n} точок, ${g} горизонталей · ${c}",
+"${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}": "${n} точок · ${g} горизонталей · ${a}–${b} м · ${c}",
+"Relyef s'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m": "Рельєф за зйомкою: ${a} га, сітка ${s} м; різниця з рельєфом плиток ${d} м",
+"Atrof yuklangach relyefga qoʻshiladi": "Буде додано до рельєфу після завантаження оточення",
+"Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang": "Точки не знайдено в цьому браузері — завантажте файл знову",
+"Mahalliy koordinata tizimi: s'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. Aniq bogʻlash (tayanch nuqtalar) — keyingi bosqich.": "Місцева система координат: зйомку розміщено в центрі ділянки без повороту — положення приблизне. Точна прив'язка (опорні точки) — наступний етап.",
+"Koordinata tizimi aniqlanmadi (WGS84 / UTM emas) — mahalliy tizim deb olindi: s'yomka markazi uchastka markaziga qoʻyildi, burilishsiz. Joylashuv taxminiy.": "Систему координат не визначено (не WGS84 / UTM) — прийнято місцеву: центр зйомки розміщено в центрі ділянки, без повороту. Положення приблизне.",
+"Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.": "У геометрії немає висот — використано підписи позначок (TEXT): точка вставки підпису = точка позначки.",
+"S'yomka loyiha joyidan uzoqda": "Зйомка далеко від місця проєкту",
+"Faylda balandlikli nuqta yoki gorizont topilmadi (kamida 3 ta nuqta kerak)": "У файлі не знайдено точок або горизонталей з висотою (потрібно щонайменше 3 точки)",
+"X va Y ustunlari oʻrnini almashtirib qayta oʻqish": "Поміняти стовпці X і Y та прочитати знову",
+"X ↔ Y almashtirish": "Поміняти X ↔ Y",
+"Boshqa fayl": "Інший файл",
+"Toposyomka yuklash": "Завантажити топозйомку",
+"DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.": "DXF: 3D горизонталі, точки позначок або підписи позначок. CSV / TXT: X Y Z або N E Z (можна з номером точки). Координати: WGS84 або UTM визначаються автоматично; інакше — місцева система."
 }

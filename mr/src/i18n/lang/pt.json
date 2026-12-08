@@ -8791,5 +8791,22 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Fases de construção. Por enquanto, custos e receitas apenas para o mercado do Uzbequistão — um método para outros países está em preparação.",
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Terraplenagem ainda não calculada — clique em “Calcular” na etapa 10 “Preparação do terreno”.",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "A terraplenagem é do plano de nivelamento anterior — o projeto mudou: clique em “Calcular” na etapa 10 (folhas e álbum atualizam sozinhos).",
-"7–13-qadamlar": "etapas 7–13"
+"7–13-qadamlar": "etapas 7–13",
+"Toposyomka": "Levantamento topográfico",
+"Toposyomka oʻqilmoqda…": "Lendo o levantamento…",
+"Toposyomka: ${n} nuqta, ${g} gorizont · ${c}": "Levantamento: ${n} pontos, ${g} curvas de nível · ${c}",
+"${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}": "${n} pontos · ${g} curvas · ${a}–${b} m · ${c}",
+"Relyef s'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m": "Relevo do levantamento: ${a} ha, malha ${s} m; diferença do relevo de blocos ${d} m",
+"Atrof yuklangach relyefga qoʻshiladi": "Será aplicado ao relevo quando o entorno carregar",
+"Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang": "Pontos não encontrados neste navegador — envie o arquivo novamente",
+"Mahalliy koordinata tizimi: s'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. Aniq bogʻlash (tayanch nuqtalar) — keyingi bosqich.": "Sistema de coordenadas local: o levantamento foi colocado no centro do terreno sem rotação; a posição é aproximada. O georreferenciamento exato (pontos de controle) vem na próxima etapa.",
+"Koordinata tizimi aniqlanmadi (WGS84 / UTM emas) — mahalliy tizim deb olindi: s'yomka markazi uchastka markaziga qoʻyildi, burilishsiz. Joylashuv taxminiy.": "Sistema de coordenadas não detectado (não é WGS84 / UTM) — tratado como local: o centro do levantamento foi colocado no centro do terreno, sem rotação. Posição aproximada.",
+"Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.": "A geometria não tem cotas — foram usados os rótulos de cota (TEXT): ponto de inserção do rótulo = ponto de cota.",
+"S'yomka loyiha joyidan uzoqda": "O levantamento está longe do projeto",
+"Faylda balandlikli nuqta yoki gorizont topilmadi (kamida 3 ta nuqta kerak)": "Nenhum ponto ou curva com cota encontrado no arquivo (são necessários pelo menos 3 pontos)",
+"X va Y ustunlari oʻrnini almashtirib qayta oʻqish": "Trocar as colunas X e Y e ler novamente",
+"X ↔ Y almashtirish": "Trocar X ↔ Y",
+"Boshqa fayl": "Outro arquivo",
+"Toposyomka yuklash": "Enviar levantamento topográfico",
+"DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.": "DXF: curvas de nível 3D, pontos de cota ou rótulos de cota. CSV / TXT: X Y Z ou N E Z (também com número do ponto). Coordenadas: WGS84 ou UTM automáticas; caso contrário, sistema local."
 }

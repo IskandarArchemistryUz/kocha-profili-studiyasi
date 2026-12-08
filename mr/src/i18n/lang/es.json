@@ -8791,5 +8791,22 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Fases de construcción. Por ahora, costes e ingresos solo para el mercado de Uzbekistán; se prepara un método para otros países.",
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Movimiento de tierras aún sin calcular: pulse «Calcular» en el paso 10 «Preparación del terreno».",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "El movimiento de tierras es del plan de nivelación anterior: el proyecto cambió; pulse «Calcular» en el paso 10 (hojas y álbum se actualizan solos).",
-"7–13-qadamlar": "pasos 7–13"
+"7–13-qadamlar": "pasos 7–13",
+"Toposyomka": "Levantamiento topográfico",
+"Toposyomka oʻqilmoqda…": "Leyendo el levantamiento…",
+"Toposyomka: ${n} nuqta, ${g} gorizont · ${c}": "Levantamiento: ${n} puntos, ${g} curvas de nivel · ${c}",
+"${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}": "${n} puntos · ${g} curvas · ${a}–${b} m · ${c}",
+"Relyef s'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m": "Relieve del levantamiento: ${a} ha, malla ${s} m; diferencia con el relieve de teselas ${d} m",
+"Atrof yuklangach relyefga qoʻshiladi": "Se aplicará al relieve al cargar el entorno",
+"Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang": "No se encontraron los puntos en este navegador: vuelve a subir el archivo",
+"Mahalliy koordinata tizimi: s'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. Aniq bogʻlash (tayanch nuqtalar) — keyingi bosqich.": "Sistema de coordenadas local: el levantamiento se colocó en el centro del terreno sin rotación; la posición es aproximada. La georreferenciación exacta (puntos de control) llegará en la siguiente etapa.",
+"Koordinata tizimi aniqlanmadi (WGS84 / UTM emas) — mahalliy tizim deb olindi: s'yomka markazi uchastka markaziga qoʻyildi, burilishsiz. Joylashuv taxminiy.": "No se detectó el sistema de coordenadas (no es WGS84 / UTM): se tomó como local; el centro del levantamiento se colocó en el centro del terreno, sin rotación. Posición aproximada.",
+"Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.": "La geometría no tiene cotas: se usaron los rótulos de cota (TEXT); el punto de inserción del rótulo = punto de cota.",
+"S'yomka loyiha joyidan uzoqda": "El levantamiento está lejos del proyecto",
+"Faylda balandlikli nuqta yoki gorizont topilmadi (kamida 3 ta nuqta kerak)": "No se encontraron puntos ni curvas con cota en el archivo (se necesitan al menos 3 puntos)",
+"X va Y ustunlari oʻrnini almashtirib qayta oʻqish": "Intercambiar las columnas X e Y y volver a leer",
+"X ↔ Y almashtirish": "Intercambiar X ↔ Y",
+"Boshqa fayl": "Otro archivo",
+"Toposyomka yuklash": "Subir levantamiento topográfico",
+"DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.": "DXF: curvas de nivel 3D, puntos de cota o rótulos de cota. CSV / TXT: X Y Z o N E Z (también con número de punto). Coordenadas: WGS84 o UTM automáticas; si no, sistema local."
 }

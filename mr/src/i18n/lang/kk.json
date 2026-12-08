@@ -8791,5 +8791,22 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Құрылыс кезектері. Шығын мен түсім есебі әзірге тек Өзбекстан нарығы үшін — басқа елдер үшін әдістеме дайындалуда.",
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Жер жұмыстары әлі есептелмеген — 10-қадам «Инженерлік дайындық» → «Есептеу».",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Жер жұмыстары бұрынғы тік жоспарлау бойынша — жоба өзгерді: 10-қадамда «Есептеу» (парақтар мен альбом өзі жаңарады).",
-"7–13-qadamlar": "7–13-қадамдар"
+"7–13-qadamlar": "7–13-қадамдар",
+"Toposyomka": "Топотүсірілім",
+"Toposyomka oʻqilmoqda…": "Топотүсірілім оқылуда…",
+"Toposyomka: ${n} nuqta, ${g} gorizont · ${c}": "Топотүсірілім: ${n} нүкте, ${g} горизонталь · ${c}",
+"${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}": "${n} нүкте · ${g} горизонталь · ${a}–${b} м · ${c}",
+"Relyef s'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m": "Түсірілімнен бедер: ${a} га, тор ${s} м; плитка бедерінен айырма ${d} м",
+"Atrof yuklangach relyefga qoʻshiladi": "Айнала жүктелгеннен кейін бедерге қосылады",
+"Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang": "Нүктелер бұл браузерде табылмады — файлды қайта жүктеңіз",
+"Mahalliy koordinata tizimi: s'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. Aniq bogʻlash (tayanch nuqtalar) — keyingi bosqich.": "Жергілікті координаттар жүйесі: түсірілім учаске ортасына бұрылыссыз қойылды — орны шамамен. Нақты байлау (тірек нүктелер) — келесі кезең.",
+"Koordinata tizimi aniqlanmadi (WGS84 / UTM emas) — mahalliy tizim deb olindi: s'yomka markazi uchastka markaziga qoʻyildi, burilishsiz. Joylashuv taxminiy.": "Координаттар жүйесі анықталмады (WGS84 / UTM емес) — жергілікті деп алынды: түсірілім ортасы учаске ортасына бұрылыссыз қойылды. Орны шамамен.",
+"Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.": "Геометрияда биіктік жоқ — белгі жазулары (TEXT) қолданылды: жазудың қойылу нүктесі = белгі нүктесі.",
+"S'yomka loyiha joyidan uzoqda": "Түсірілім жоба орнынан алыс",
+"Faylda balandlikli nuqta yoki gorizont topilmadi (kamida 3 ta nuqta kerak)": "Файлда биіктігі бар нүкте немесе горизонталь табылмады (кемінде 3 нүкте керек)",
+"X va Y ustunlari oʻrnini almashtirib qayta oʻqish": "X және Y бағандарын ауыстырып, қайта оқу",
+"X ↔ Y almashtirish": "X ↔ Y ауыстыру",
+"Boshqa fayl": "Басқа файл",
+"Toposyomka yuklash": "Топотүсірілімді жүктеу",
+"DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.": "DXF: 3D горизонтальдар, белгі нүктелері немесе белгі жазулары. CSV / TXT: X Y Z немесе N E Z (нүкте нөмірімен де). Координаттар: WGS84 немесе UTM автоматты; анықталмаса — жергілікті жүйе."
 }

@@ -8792,6 +8792,23 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": ["","Construction phases. Cost and revenue are calculated only for the Uzbekistan market for now — a method for other countries is being prepared.","Очереди строительства. Расчёт затрат и выручки пока только для рынка Узбекистана — методика для других стран готовится."],
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": ["","Earthworks not calculated yet — press “Calculate” in step 10 “Site engineering”.","Земляные работы ещё не рассчитаны — нажмите «Рассчитать» на шаге 10 «Инженерная подготовка»."],
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": ["","Earthworks are from the previous grading plan — the project has changed: press “Calculate” in step 10 (sheets and album update automatically).","Земляные работы — по прежней вертикальной планировке: проект изменился, нажмите «Рассчитать» на шаге 10 (листы и альбом обновятся сами)."],
-"7–13-qadamlar": ["","steps 7–13","шаги 7–13"]
+"7–13-qadamlar": ["","steps 7–13","шаги 7–13"],
+"Toposyomka": ["","Topographic survey","Топосъёмка"],
+"Toposyomka oʻqilmoqda…": ["","Reading the survey…","Чтение топосъёмки…"],
+"Toposyomka: ${n} nuqta, ${g} gorizont · ${c}": ["","Survey: ${n} points, ${g} contours · ${c}","Топосъёмка: ${n} точек, ${g} горизонталей · ${c}"],
+"${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}": ["","${n} points · ${g} contours · ${a}–${b} m · ${c}","${n} точек · ${g} горизонталей · ${a}–${b} м · ${c}"],
+"Relyef s'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m": ["","Terrain from the survey: ${a} ha, grid ${s} m; difference from tile terrain ${d} m","Рельеф по съёмке: ${a} га, сетка ${s} м; отличие от рельефа плиток ${d} м"],
+"Atrof yuklangach relyefga qoʻshiladi": ["","Will be applied to the terrain once the surroundings load","Будет добавлена в рельеф после загрузки окружения"],
+"Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang": ["","Points not found in this browser — upload the file again","Точки не найдены в этом браузере — загрузите файл снова"],
+"Mahalliy koordinata tizimi: s'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. Aniq bogʻlash (tayanch nuqtalar) — keyingi bosqich.": ["","Local coordinate system: the survey was placed at the site centre without rotation, so its position is approximate. Exact georeferencing (control points) comes in the next stage.","Местная система координат: съёмка поставлена в центр участка без поворота — положение приблизительное. Точная привязка (опорные точки) — следующий этап."],
+"Koordinata tizimi aniqlanmadi (WGS84 / UTM emas) — mahalliy tizim deb olindi: s'yomka markazi uchastka markaziga qoʻyildi, burilishsiz. Joylashuv taxminiy.": ["","Coordinate system not detected (not WGS84 / UTM) — treated as local: the survey centre was placed at the site centre, without rotation. Position is approximate.","Система координат не определена (не WGS84 / UTM) — принята местная: центр съёмки поставлен в центр участка, без поворота. Положение приблизительное."],
+"Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.": ["","Geometry has no elevations — elevation labels (TEXT) were used: the label insertion point = the spot height point.","В геометрии нет высот — использованы подписи отметок (TEXT): точка вставки подписи = точка отметки."],
+"S'yomka loyiha joyidan uzoqda": ["","The survey is far from the project location","Съёмка далеко от места проекта"],
+"Faylda balandlikli nuqta yoki gorizont topilmadi (kamida 3 ta nuqta kerak)": ["","No points or contours with elevation found in the file (at least 3 points needed)","В файле не найдено точек или горизонталей с высотой (нужно минимум 3 точки)"],
+"X va Y ustunlari oʻrnini almashtirib qayta oʻqish": ["","Swap the X and Y columns and read again","Поменять столбцы X и Y и прочитать заново"],
+"X ↔ Y almashtirish": ["","Swap X ↔ Y","Поменять X ↔ Y"],
+"Boshqa fayl": ["","Another file","Другой файл"],
+"Toposyomka yuklash": ["","Upload topographic survey","Загрузить топосъёмку"],
+"DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.": ["","DXF: 3D contours, spot height points or elevation labels. CSV / TXT: X Y Z or N E Z (with point number too). Coordinates: WGS84 or UTM detected automatically; otherwise a local system.","DXF: 3D горизонтали, точки отметок или подписи отметок. CSV / TXT: X Y Z или N E Z (можно с номером точки). Координаты: WGS84 или UTM определяются автоматически; иначе — местная система."]
 }
 }

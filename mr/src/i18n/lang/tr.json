@@ -8791,5 +8791,22 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "İnşaat etapları. Maliyet ve gelir hesabı şimdilik yalnızca Özbekistan piyasası için — diğer ülkeler için yöntem hazırlanıyor.",
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Hafriyat henüz hesaplanmadı — 10. adım «Arazi hazırlığı» içinde «Hesapla».",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Hafriyat önceki tesviye planına göre — proje değişti: 10. adımda «Hesapla» (paftalar ve albüm kendiliğinden güncellenir).",
-"7–13-qadamlar": "7–13. adımlar"
+"7–13-qadamlar": "7–13. adımlar",
+"Toposyomka": "Topografik harita",
+"Toposyomka oʻqilmoqda…": "Harita okunuyor…",
+"Toposyomka: ${n} nuqta, ${g} gorizont · ${c}": "Harita: ${n} nokta, ${g} eş yükselti eğrisi · ${c}",
+"${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}": "${n} nokta · ${g} eğri · ${a}–${b} m · ${c}",
+"Relyef s'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m": "Haritadan arazi: ${a} ha, ızgara ${s} m; karo arazisinden fark ${d} m",
+"Atrof yuklangach relyefga qoʻshiladi": "Çevre yüklendikten sonra araziye eklenecek",
+"Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang": "Noktalar bu tarayıcıda bulunamadı — dosyayı yeniden yükleyin",
+"Mahalliy koordinata tizimi: s'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. Aniq bogʻlash (tayanch nuqtalar) — keyingi bosqich.": "Yerel koordinat sistemi: harita parselin merkezine döndürülmeden yerleştirildi — konum yaklaşıktır. Kesin bağlama (dayanak noktaları) sonraki aşamada.",
+"Koordinata tizimi aniqlanmadi (WGS84 / UTM emas) — mahalliy tizim deb olindi: s'yomka markazi uchastka markaziga qoʻyildi, burilishsiz. Joylashuv taxminiy.": "Koordinat sistemi belirlenemedi (WGS84 / UTM değil) — yerel kabul edildi: harita merkezi parsel merkezine döndürülmeden konuldu. Konum yaklaşıktır.",
+"Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.": "Geometride yükseklik yok — kot yazıları (TEXT) kullanıldı: yazının yerleşim noktası = kot noktası.",
+"S'yomka loyiha joyidan uzoqda": "Harita proje yerinden uzakta",
+"Faylda balandlikli nuqta yoki gorizont topilmadi (kamida 3 ta nuqta kerak)": "Dosyada yükseklikli nokta veya eğri bulunamadı (en az 3 nokta gerekli)",
+"X va Y ustunlari oʻrnini almashtirib qayta oʻqish": "X ve Y sütunlarını değiştirip yeniden oku",
+"X ↔ Y almashtirish": "X ↔ Y değiştir",
+"Boshqa fayl": "Başka dosya",
+"Toposyomka yuklash": "Topografik harita yükle",
+"DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.": "DXF: 3B eş yükselti eğrileri, kot noktaları veya kot yazıları. CSV / TXT: X Y Z veya N E Z (nokta numarasıyla da). Koordinatlar: WGS84 veya UTM otomatik; bulunamazsa yerel sistem."
 }

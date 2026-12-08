@@ -29,7 +29,9 @@ export function tileRange(b: BBox, z: number): { x0: number; y0: number; x1: num
 export const terrarium = (r: number, g: number, b: number) => r * 256 + g + b / 256 - 32768;
 
 /** Balandlik toʻri: mahalliy kvadrat [-R, R]², qadam `step` m; qiymatlar mutlaq (dengiz sathidan) */
-export interface TerrainGrid { n: number; step: number; radius: number; h: Float32Array; center: LngLat; min: number; max: number }
+export interface TerrainGrid { n: number; step: number; radius: number; h: Float32Array; center: LngLat; min: number; max: number;
+  /** toposyomka qoʻshilgan boʻlsa (core/topo.ts mergeTopo) — id, TIN maydoni, toʻr qadami */
+  topo?: { id: string; ha: number; step: number; tris: number; dz: number } }
 
 async function bitmap(url: string, f: typeof fetch): Promise<ImageBitmap> {
   const r = await f(url, { mode: 'cors' });
