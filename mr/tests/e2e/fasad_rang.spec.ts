@@ -142,7 +142,11 @@ test('pastki qavatlar: oʻz materiali, qavatlar soni, «tana bilan bir xil»', a
   await expect(page.locator('[data-row=base] .v')).toContainText('Tosh');
   await page.click('#baseFl [data-bf="2"]');
   expect(await base()).toEqual([JSON.stringify({ mat: 'tosh', f: 2 })]);
-  expect(await page.locator('#facPreview svg rect[y="160"]').count()).toBeGreaterThan(0);   // koʻrinishda pastki qavat — oʻz materiali
+  await expect(page.locator('#facPreview svg rect[data-base-fl="2"]')).toHaveCount(1);   // koʻrinishda pastki qavatlar — oʻz materiali, tanlangan soni bilan
+  await page.click('#baseFl [data-bf="3"]');
+  await expect(page.locator('#facPreview svg rect[data-base-fl="3"]')).toHaveCount(1);
+  await page.click('#baseFl [data-bf="1"]');
+  await expect(page.locator('#facPreview svg rect[data-base-fl="1"]')).toHaveCount(1);
   await page.click('[data-base=yoq]');
   expect(await base()).toEqual(['null']);
 });

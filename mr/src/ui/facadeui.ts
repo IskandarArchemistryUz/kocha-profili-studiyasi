@@ -121,11 +121,13 @@ const PATTERNS = `<defs>
 </defs>`;
 
 /** Jonli fasad koʻrinishi: 3 qavatli namunaviy fasad (material, deraza, balkon, tom, qoplama, parapet) */
-export function facadePreview(o: { mat: Mat; col?: string; /** 08.12: pastki qavatlar materiali (podium) — pastki qavat shu bilan */ base?: Mat; win: Win | 'yoq'; bal: Bal; shape: RoofShape; cover: RoofCover; parapet: number; shade: Shade | 'yoq' }): string {
+export function facadePreview(o: { mat: Mat; col?: string; /** 08.12: pastki qavatlar materiali (podium) — pastki qavat shu bilan */ base?: Mat; /** 08.12: pastki qavatlar soni — namunada shuncha qavat (1–4), tepada kamida 2 qavat tana */ baseN?: number; win: Win | 'yoq'; bal: Bal; shape: RoofShape; cover: RoofCover; parapet: number; shade: Shade | 'yoq' }): string {
   const R = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}z`;
   let win = '', mull = '', back = '', slab = '', glass = '', rail = '', shade = '';
-  for (let k = 0; k < 3; k++) {
-    const T = 160 - 50 * k, B = T + 50;
+  // 08.12: pastki qavatlar soni namunada koʻrinsin — 1 qavat: 3 qavatli namuna; 2–4 qavat: namuna baland boʻladi (tana kamida 2 qavat)
+  const nb = o.base ? Math.max(1, Math.min(4, Math.round(o.baseN ?? 1))) : 0, n = Math.max(3, nb + 2), bot = 60 + 50 * n;
+  for (let k = 0; k < n; k++) {
+    const T = bot - 50 - 50 * k, B = T + 50;
     switch (o.win) {
       case 'klassik': win += R(58, T + 10, 28, 30) + R(114, T + 10, 28, 30); mull += `M72 ${T + 10}v30M128 ${T + 10}v30`; break;
       case 'kvadrat': win += R(62, T + 14, 20, 20) + R(118, T + 14, 20, 20); break;
@@ -158,10 +160,11 @@ export function facadePreview(o: { mat: Mat; col?: string; /** 08.12: pastki qav
   if (flat && o.cover === 'quyosh') { const y0 = top - 1; cover = `M48 ${y0}l8-9h22l-8 9zM84 ${y0}l8-9h22l-8 9zM120 ${y0}l8-9h22l-8 9z`; }
   const L = o.col ? { ...MAT_LOOK[o.mat], c: o.col } : MAT_LOOK[o.mat];
   const p = (d: string, a: string) => d ? `<path d="${d}" ${a}/>` : '';
-  return `<svg viewBox="0 0 200 222" role="img" aria-label="Fasad koʻrinishi">${PATTERNS}
-<path d="M14 211h172" stroke="#c9c6bf" stroke-width="1"/>
+  const vh = bot + 12, vw = 200 * vh / 222, vx = (200 - vw) / 2;
+  return `<svg viewBox="${+vx.toFixed(1)} 0 ${+vw.toFixed(1)} ${vh}" role="img" aria-label="Fasad koʻrinishi">${PATTERNS}
+<path d="M14 ${bot + 1}h172" stroke="#c9c6bf" stroke-width="1"/>
 ${p(roof, `fill="${flat ? '#8d877d' : coverC}" stroke="#5e5850" stroke-width=".8"`)}${p(cover, `fill="${coverC}"`)}
-<rect x="40" y="60" width="120" height="150" fill="${L.c}" stroke="#7d776d" stroke-width=".8"/>${L.pat ? `<rect x="40" y="60" width="120" height="150" fill="url(#fp-${L.pat})"/>` : ''}${o.base ? (() => { const B = MAT_LOOK[o.base]; return `<rect x="40" y="160" width="120" height="50" fill="${B.c}" stroke="#7d776d" stroke-width=".8"/>${B.pat ? `<rect x="40" y="160" width="120" height="50" fill="url(#fp-${B.pat})"/>` : ''}`; })() : ''}
+<rect x="40" y="60" width="120" height="${bot - 60}" fill="${L.c}" stroke="#7d776d" stroke-width=".8"/>${L.pat ? `<rect x="40" y="60" width="120" height="${bot - 60}" fill="url(#fp-${L.pat})"/>` : ''}${o.base ? (() => { const B = MAT_LOOK[o.base], y = bot - 50 * nb; return `<rect x="40" y="${y}" width="120" height="${50 * nb}" fill="${B.c}" stroke="#7d776d" stroke-width=".8" data-base-fl="${nb}"/>${B.pat ? `<rect x="40" y="${y}" width="120" height="${50 * nb}" fill="url(#fp-${B.pat})"/>` : ''}`; })() : ''}
 ${p(back, 'fill="rgba(0,0,0,.14)"')}${p(win, 'fill="#a9bccb" stroke="#5e6670" stroke-width=".9"')}${p(mull, 'fill="none" stroke="#5e6670" stroke-width=".9"')}
 ${p(shade, o.shade === 'panjara' ? 'fill="none" stroke="#6b5f4e" stroke-width="1.2" opacity=".8"' : 'fill="#6b5f4e" opacity=".75"')}
 ${p(slab, 'fill="#8d877d"')}${p(glass, 'fill="rgba(185,211,224,.6)" stroke="#5e6670" stroke-width=".7"')}${p(rail, 'fill="none" stroke="#3a3936" stroke-width="1"')}</svg>`;
