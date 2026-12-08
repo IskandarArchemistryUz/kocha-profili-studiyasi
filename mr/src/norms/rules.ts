@@ -28,6 +28,7 @@ import { MTM, mtmGroups, SCHOOL_M2, schoolPlotPer } from '../core/mtmrule';
 import { limitChecks, type SzzVerdict } from '../core/limitcheck';
 import { prodChecks } from '../core/prodcheck';
 import { facadeFire } from '../core/fasadfire';
+import { roofFence } from '../core/tomtosiq';
 import { gpFit, gpSummary, siteSig, type GpSitePart } from '../core/gpsite';
 import { gpLabel } from '../context/genplan';
 import { isTashkent, builtInSplit } from '../core/parking';
@@ -161,7 +162,7 @@ export type Status = 'pass' | 'fail' | 'review' | 'na';
 export interface Source { doc: string; clause: string; edition: string; verified: boolean }
 
 /** «Tuzat» tugmalari (31.10): har biri bitta bekor qilinadigan amal (Ctrl+Z) */
-export type FixId = 'parking' | 'mtm' | 'seismic-joint' | 'podium-joint' | 'floors-down' | 'yards-on' | 'street-clear' | 'dead-end' | 'play-ug' | 'szz-belt' | 'park-30' | 'hovli-floors' | 'seismic-floors' | 'spacing-floors' | 'redline-move';
+export type FixId = 'parapet' | 'parking' | 'mtm' | 'seismic-joint' | 'podium-joint' | 'floors-down' | 'yards-on' | 'street-clear' | 'dead-end' | 'play-ug' | 'szz-belt' | 'park-30' | 'hovli-floors' | 'seismic-floors' | 'spacing-floors' | 'redline-move';
 export interface Result {
   id: string; title: string; status: Status;
   value?: number; limit?: string; unit?: string;
@@ -1249,6 +1250,24 @@ export const RULES: Rule[] = [
       L.push('Sinf material turi boʻyicha taxminiy — hal qiluvchisi materialning yongʻin sertifikati.', 'Kompozit panel: PE yadro — yonuvchan, FR — kam yonuvchan, A2 — yonmaydigan.', 'Issiqlik izolyatsiyasi bandda alohida nomlanmagan.');
       return { status: bad.length ? 'fail' : rev.length ? 'review' : 'pass', value: bad.length, unit: 'bino', limit: '0', note: L.join(' '),
         ...(bad.length || rev.length ? { where: { bids: [...bad, ...rev].map(r => r.id) } } : {}) };
+    },
+  },
+  {
+    // 07.12 (egasi: «parapet balandligi 1,2 kam, unga yana qoʻshish kerak») — ShNQ 2.03.10-24 (01/2-10 tahriri), ShNQ 2.08.01-24
+    id: 'tom-tosiq-65',
+    title: 'Tom toʻsigʻi (parapet va panjara)',
+    source: { doc: 'ShNQ 2.03.10-24', edition: '2025 (01/2-10, 18.03.2026 tahriri bilan)', clause: '65, 66, 68, 351–353-bandlar; ShNQ 2.08.01-24, 180-band', verified: true },
+    evaluate(_d, doc) {
+      const rows = roofFence(doc).filter(r => r.status !== 'na');
+      if (!rows.length) return { status: 'na', note: 'Toʻsiq talab qilinadigan tom yoʻq.' };
+      const bad = rows.filter(r => r.status === 'fail'), rev = rows.filter(r => r.status === 'review');
+      // 07.12: har gap — alohida tarjima kaliti (hisobot boshqa tillarda)
+      const L = ['Foydalaniladigan tomda toʻsiq kamida 1,2 m (65 va 353-bandlar).', '3 va undan koʻp qavatli turar joy hamda 10 m dan baland jamoat binosi tomida perimetr boʻylab toʻsiq kamida 0,6 m (68-band).'];
+      if (bad.length) L.push(`${bad.length} ta foydalaniladigan tomda toʻsiq 1,2 m dan past.`);
+      if (rev.length) L.push(`${rev.length} ta binoda toʻsiq yoʻq yoki past — anker xavfsizlik tizimi boʻlsa ruxsat (66-band).`);
+      L.push('Ichki suv oqizishda toʻsiq — parapet, qiya tomda — karniz boʻylab toʻsiq (351, 352-bandlar).', '69-band «kamida 1,1 m» deydi — 65-band bilan bir buyruqda; qatʼiyrogʻi olingan.', 'Sport maydonchasi — 4 m gacha metall toʻr (7-ilova).');
+      return { status: bad.length ? 'fail' : rev.length ? 'review' : 'pass', value: bad.length + rev.length, unit: 'bino', limit: '0', note: L.join(' '),
+        ...(bad.length || rev.length ? { where: { bids: [...bad, ...rev].map(r => r.id) }, fix: { id: 'parapet' as const, label: 'Parapet 1,2 m', hint: 'Toʻsiq yetmagan tekis tomlarga 1,2 m parapet qoʻyiladi (foydalaniladigan tomda ham yetadi).' } } : {}) };
     },
   },
 ];

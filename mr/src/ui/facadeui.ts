@@ -68,6 +68,8 @@ export const PARAPET_OPTS: { v: number; n: string; d: string }[] = [
   { v: 0.6, n: '0,6 m', d: 'M3 21h18M5 21V10h14v11M4 10V8.5h16V10' },
   { v: 1, n: '1,0 m', d: 'M3 21h18M5 21V10h14v11M4 10V7.5h16V10' },
   { v: 1.2, n: '1,2 m', d: 'M3 21h18M5 21V10h14v11M4 10V6.5h16V10' },
+  { v: 1.5, n: '1,5 m', d: 'M3 21h18M5 21V10h14v11M4 10V5.5h16V10' },
+  { v: 1.8, n: '1,8 m', d: 'M3 21h18M5 21V10h14v11M4 10V4.5h16V10' },
 ];
 export const SHADE_OPTS: { id: Shade | 'yoq'; n: string; note: string; d: string }[] = [
   { id: 'yoq', n: 'Yoʻq', note: '', d: F + 'M8 8h3v4H8zM13 8h3v4h-3z' },

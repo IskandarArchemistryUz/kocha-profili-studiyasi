@@ -27,6 +27,7 @@ import { limitZones, hatchSegs, isActive } from '../core/limits';
 import { profileById } from '../core/profiles';
 import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, type RoofPart } from '../core/roof';
+import { isRail } from '../core/tomtosiq';
 import { roofGroups } from '../core/roofsk';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
@@ -1102,10 +1103,26 @@ export class Scene3D {
           const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: wc, side: THREE.DoubleSide })); mw.castShadow = true; mw.userData.bid = b.id; this.world.add(mw);
         }
       }
-    } else if (b.parapet) {
+    } else if (b.parapet || isRail(b.rail)) {
       // parapet: tom chetidagi devorcha (qoʻshni seksiya bilan umumiy chokda — yoʻq)
-      const ring = last.ring, n = ring.length, ccw = signedArea(ring) > 0, v: number[] = [], th = 0.25, ph = b.parapet;
-      for (let k = 0; k < n; k++) {
+      const ring = last.ring, n = ring.length, ccw = signedArea(ring) > 0, v: number[] = [], th = 0.25, ph = b.parapet ?? 0;
+      // 07.12 (T1): parapet ustidagi toʻsiq — panjara (ustunlar + tutqich), shisha yoki sport toʻri
+      if (isRail(b.rail) && !dim) {
+        const rl = b.rail, z0 = topZ + ph, z1 = z0 + rl.h, ln: number[] = [], qd: number[] = [], step = rl.t === 'tor' ? 0.5 : 1.5;
+        for (let k = 0; k < n; k++) {
+          if (shared(tiers.length - 1, k)) continue;
+          const a2 = ring[k], b2 = ring[(k + 1) % n], L = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]) || 1, ux = (b2[0] - a2[0]) / L, uy = (b2[1] - a2[1]) / L;
+          const nx = (ccw ? 1 : -1) * -uy * 0.12, ny = (ccw ? 1 : -1) * ux * 0.12, P = (t: number): XY => [a2[0] + ux * t + nx, a2[1] + uy * t + ny];
+          const A = P(0), Bp = P(L);
+          ln.push(A[0], z1, -A[1], Bp[0], z1, -Bp[1]);
+          for (let t = 0; t <= L + 1e-6; t += Math.min(step, L)) { const q = P(Math.min(t, L)); ln.push(q[0], z0, -q[1], q[0], z1, -q[1]); }
+          if (rl.t === 'tor') for (let z = z0 + 0.5; z < z1 - 1e-6; z += 0.5) ln.push(A[0], z, -A[1], Bp[0], z, -Bp[1]);
+          if (rl.t !== 'metall') qd.push(A[0], z0, -A[1], Bp[0], z0, -Bp[1], Bp[0], z1, -Bp[1], A[0], z0, -A[1], Bp[0], z1, -Bp[1], A[0], z1, -A[1]);
+        }
+        if (ln.length) { const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(ln, 3)); const ml = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ color: plain ? 0x9a9792 : 0x4a4e53, transparent: true, opacity: rl.t === 'tor' ? 0.55 : 0.9 })); ml.userData.bid = b.id; this.world.add(ml); }
+        if (qd.length) { const gq = new THREE.BufferGeometry(); gq.setAttribute('position', new THREE.Float32BufferAttribute(qd, 3)); gq.computeVertexNormals(); const mq = new THREE.Mesh(gq, new THREE.MeshPhongMaterial({ color: rl.t === 'shisha' ? 0xcfe0ea : 0x8a8f95, transparent: true, opacity: rl.t === 'shisha' ? 0.35 : 0.12, depthWrite: false, side: THREE.DoubleSide })); mq.renderOrder = 12; mq.userData.bid = b.id; this.world.add(mq); }
+      }
+      for (let k = 0; k < n && ph > 0; k++) {
         if (shared(tiers.length - 1, k)) continue;
         const a2 = ring[k], b2 = ring[(k + 1) % n], L = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]) || 1, nx = (ccw ? -1 : 1) * -(b2[1] - a2[1]) / L * th, ny = (ccw ? -1 : 1) * (b2[0] - a2[0]) / L * th;
         const ai: XY = [a2[0] - nx, a2[1] - ny], bi2: XY = [b2[0] - nx, b2[1] - ny];

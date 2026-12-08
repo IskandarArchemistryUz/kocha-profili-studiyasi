@@ -131,6 +131,7 @@ import { JOBS_NOTE } from '../core/jobs';
 import { landscape } from '../core/landscape';
 import { MATS, PV, roofParts, pvEstimate, hexStr, roofUseOf, type Mat, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
+import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type Rail } from '../core/tomtosiq';
 import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
@@ -2440,8 +2441,30 @@ export class Editor {
         return { id: 'cover', k: 'Tom qoplamasi', v: cover.v == null ? tr('aralash') : cover.v === 'boshqa' ? useShort(u, tr) : tr(COVER_PRESETS.find(x => x.id === cover.v)!.n), ic: pg('cover', cover.top && cover.top !== 'boshqa' ? cover.top : coverLook(u), 28), cols: 3, opts: [], custom,
           note: (flatOnly ? tr('Qiya tomda — faqat quyosh paneli; yashil va terrasa tanlansa tom tekis boʻladi (ShNQ 2.03.10-24, 268-band: nishab 1–5 %).') + ' ' : '') + tr('Ulushlar — tomning boʻsh qismidan (texnik ustqurmalar va chekka zonadan tashqari). SanQvaN 0102-25, 116-band: koʻp qavatli turar joyda boʻsh qismning kamida 50 % i — quyosh panellari va geliokollektorlar.') };
       })(),
-      { id: 'par', k: 'Parapet', v: nm(PARAPET_OPTS, par.v), ic: pg('par', par.top ?? 0, 28), cols: 4,
-        opts: PARAPET_OPTS.map(x => ({ key: 'par', val: String(x.v), n: tr(x.n), on: par.v === x.v, g: 'par', gk: x.v, set: () => apply({ parapet: x.v }) })) },
+      (() => {   // 07.12 (egasi: «1,2 kam, unga yana qoʻshish kerak»): parapet 0–3 m + ustidagi toʻsiq (panjara, shisha, sport toʻri)
+        const pv = par.v, opts: Opt[] = PARAPET_OPTS.map(x => ({ key: 'par', val: String(x.v), n: tr(x.n), on: pv === x.v, g: 'par', gk: x.v, set: () => apply({ parapet: x.v }) }));
+        const pin = h('input', { type: 'number', class: 'input', id: 'parIn', min: 0, max: 3, step: 0.1, value: par.top ?? 0, 'aria-label': tr('Parapet balandligi, m'), disabled: !any, style: 'width:72px' }) as HTMLInputElement;
+        pin.onchange = () => { const v = Math.round(Number(pin.value) * 10) / 10; if (v >= 0 && v <= 3) apply({ parapet: v }); };
+        const railP = pick(b => isRail(b.rail) ? b.rail.t : 'yoq'), rt = railP.top ?? 'yoq', rhTop = list.find(b => isRail(b.rail) && b.rail.t === rt)?.rail?.h ?? (rt === 'tor' ? 3 : 0.6);
+        const rin = h('input', { type: 'number', class: 'input', id: 'railH', min: 0.3, max: RAIL_TYPES.find(r => r.id === rt)?.max ?? 1.5, step: 0.1, value: rhTop, 'aria-label': tr('Toʻsiq balandligi, m'), disabled: !any || rt === 'yoq', style: 'width:72px' }) as HTMLInputElement;
+        rin.onchange = () => { const mx = RAIL_TYPES.find(r => r.id === rt)?.max ?? 1.5, v = Math.round(Number(rin.value) * 10) / 10; if (rt !== 'yoq' && v >= 0.3 && v <= mx) apply({ rail: { t: rt as RailType, h: v } }); };
+        const seg = h('div', { class: 'seg', role: 'group', id: 'railSeg', 'aria-label': tr('Parapet ustidagi toʻsiq') },
+          h('button', { 'data-rail': 'yoq', 'aria-pressed': railP.v === 'yoq', disabled: !any, onclick: () => apply({ rail: null }) }, tr('Yoʻq')),
+          ...RAIL_TYPES.map(r => h('button', { 'data-rail': r.id, 'aria-pressed': railP.v === r.id, title: tr(r.name), disabled: !any, onclick: () => apply({ rail: { t: r.id, h: r.id === 'tor' ? 3 : 0.6 } }) }, tr(r.id === 'metall' ? 'Panjara' : r.id === 'shisha' ? 'Shisha' : 'Toʻr'))));
+        // talab: tanlangan binolardan eng qattigʻi
+        const rows6 = roofFence(this.store.doc).filter(r => list.some(b => b.id === r.id) && r.need > 0), need = Math.max(0, ...rows6.map(r => r.need));
+        const hs = [...new Set(list.map(b => fenceH(b)))], short = rows6.filter(r => r.have < r.need - 1e-6), exBad = short.some(r => r.need >= 1.2), ex = list.some(b => exploited(b));
+        const chip = (st: 'ok' | 'warn' | 'bad', v: string) => h('span', { class: `chip ${st}`, 'data-s': st === 'ok' ? 'pass' : st === 'warn' ? 'review' : 'fail' }, h('i'), v);
+        const sum = h('div', { class: 'li', style: 'padding:6px 0 0' }, h('span', { class: 'k' }, `${tr('Jami toʻsiq')}: ${hs.length === 1 ? `${fmt(hs[0], 1)} m` : tr('aralash')}`, h('span', { class: 'sub' }, need ? `${tr('talab')} ≥ ${fmt(need, 1)} m · ${tr(ex ? 'foydalaniladigan tom — 65-band' : 'tom perimetri — 68-band')} · ShNQ 2.03.10-24` : tr('talab yoʻq'))),
+          need ? chip(!short.length ? 'ok' : exBad ? 'bad' : 'warn', !short.length ? tr('mos') : list.length > 1 ? `${short.length} ${tr('ta bino')}` : tr(exBad ? 'mos emas' : 'anker tizimi bilan')) : '');
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
+          h('div', { class: 'tiles c3' }, ...opts.map(mk)),
+          h('label', { class: 't-small', style: 'display:flex;align-items:center;gap:8px' }, tr('Boshqa balandlik'), pin, h('span', {}, 'm')),
+          h('div', { class: 't-small', style: 'font-weight:600;margin-top:2px' }, tr('Parapet ustidagi toʻsiq')), seg,
+          rt !== 'yoq' ? h('label', { class: 't-small', style: 'display:flex;align-items:center;gap:8px' }, tr('Balandligi'), rin, h('span', {}, 'm')) : '', sum);
+        return { id: 'par', k: 'Parapet', v: pv == null ? tr('aralash') : `${fmt(pv, 1)} m${railP.v && railP.v !== 'yoq' ? ` + ${tr(railP.v === 'tor' ? 'toʻr' : railP.v === 'shisha' ? 'shisha' : 'panjara')}` : ''}`, ic: pg('par', PARAPET_OPTS.some(x => x.v === par.top) ? par.top! : (par.top ?? 0) >= 1.2 ? 1.2 : 0.6, 28), cols: 3, opts: [], custom,
+          note: tr('Sport maydonchasi boʻlsa — 4 m gacha metall toʻr (ShNQ 2.03.10-24, 7-ilova, 12-band). Toʻsiq oʻrniga anker xavfsizlik tizimiga ham yoʻl qoʻyiladi (66-band).') };
+      })(),
       { id: 'shade', k: 'Quyosh himoyasi', v: nm(SHADE_OPTS, shd.v), ic: pg('shade', shd.top ?? 'yoq', 28), cols: 3,
         note: 'SanQvaN 0102-25, 16-band: yashash xonalari derazalari 90–290° ga qaratilmasligi lozim — qaragan boʻlsa himoya. Avtomatik — janubda naves, sharq va gʻarbda lamellar.',
         opts: SHADE_OPTS.map(x => ({ key: 'shade', val: x.id, n: tr(x.n), on: shd.v === x.id, g: 'shade', gk: x.id, set: () => apply({ shade: x.id }) })) },
@@ -3265,6 +3288,11 @@ export class Editor {
       const ch = doc.buildings.filter(b => useDef(b.use).res > 0 && b.floors - b.nonRes > 1).map(b => { const rf = b.floors - b.nonRes, nr = Math.max(1, Math.floor(rf * f)); return { b, floors: b.nonRes + nr }; }).filter(x => x.floors < x.b.floors);
       this.run(() => { for (const x of ch) this.store.dispatch({ type: 'updateBuilding', id: x.b.id, patch: { floors: x.floors } }); });
       toast(tf('${n} ta binoning turar qavatlari kamaytirildi (≈ ${p} %)', { n: ch.length, p: Math.round((1 - f) * 100) }));
+    } else if (id === 'parapet') {
+      // 07.12: toʻsiq yetmagan tekis tomlarga 1,2 m parapet (ShNQ 2.03.10-24, 65, 68-bandlar)
+      const ids = roofFence(doc).filter(r => (r.status === 'fail' || r.status === 'review') && r.need > 0).map(r => r.id);
+      this.run(() => { for (const id2 of ids) this.store.dispatch({ type: 'updateBuilding', id: id2, patch: { parapet: Math.max(1.2, doc.buildings.find(b => b.id === id2)!.parapet ?? 0) } }); });
+      toast(ids.length ? tf('${n} ta binoga 1,2 m parapet qoʻyildi', { n: ids.length }) : tr('Tekis tomli bino topilmadi — qiya tomda karniz toʻsigʻi yoki anker tizimi'));
     } else if (id === 'yards-on') {
       this.run(() => this.store.dispatch({ type: 'setSettings', patch: { yards: true } }));
       toast(tr('Hovlilar obodonlashtirildi'));
@@ -5617,7 +5645,7 @@ export class Editor {
 
   /* ---------- asboblar: tanlash, qoʻl, chizgʻich, kesim, pipetka ---------- */
   private mode: ToolMode = 'select';
-  private copied: { use: Use; floors: number; nonRes: number; mat?: Mat; col?: string; roof?: Roof; roofUse?: RoofUse; parapet?: number; shade?: Shade; from: string } | null = null;
+  private copied: { use: Use; floors: number; nonRes: number; mat?: Mat; col?: string; roof?: Roof; roofUse?: RoofUse; rail?: Rail; parapet?: number; shade?: Shade; from: string } | null = null;
   private setMode(k: ToolMode): void {
     if (this.mode === 'measure' || this.mode === 'section') this.setTool(null);
     this.mode = this.mode === k && k !== 'select' ? 'select' : k;
@@ -5648,7 +5676,7 @@ export class Editor {
   /** pipetka: namuna → boshqa binolarga */
   private pipette(id: string): void {
     const doc = this.store.doc, b = doc.buildings.find(x => x.id === id); if (!b) return;
-    if (!this.copied) { this.copied = { use: b.use, floors: b.floors, nonRes: b.nonRes, mat: b.mat, col: b.col, roof: b.roof, roofUse: b.roofUse, parapet: b.parapet, shade: b.shade, from: `${useDef(b.use).name}, ${b.floors} qavat` }; this.renderToolPanel(); return; }
+    if (!this.copied) { this.copied = { use: b.use, floors: b.floors, nonRes: b.nonRes, mat: b.mat, col: b.col, roof: b.roof, roofUse: b.roofUse, rail: b.rail, parapet: b.parapet, shade: b.shade, from: `${useDef(b.use).name}, ${b.floors} qavat` }; this.renderToolPanel(); return; }
     const { from: _f, ...patch } = this.copied; void _f;
     this.run(() => this.store.dispatch({ type: 'updateBuilding', id, patch }));
   }
