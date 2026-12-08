@@ -3864,9 +3864,13 @@ export class Editor {
     const fr = frame(this.store.doc.origin), es = autoEntries(this.store.doc, g);
     // 08.12: yer osti / stilobat tipik sathi — rampa pandus kirishidan ichkariga qayta quriladi (sigʻim shu rejadan)
     const ramp = es.find(e => e.kind === 'rampa'), ug = (g.kind === 'yer_osti' || g.kind === 'stilobat') && !!g.stalls?.length;
-    const P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', g.levels, { at: ramp.at, dir: ramp.dir ?? 0 }, inset) : null;
+    // 2-tur (egasi): shaxtalar yoʻlak ustiga tushmasin — rejadagi eng yaqin joy oʻrniga koʻchiriladi (bino ostida emas)
+    const sh = es.filter(e => e.kind === 'shaxta'), avoid = this.store.doc.buildings.map(b => b.footprint.map(fr.toLocal));
+    const P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', g.levels, { entry: { at: ramp.at, dir: ramp.dir ?? 0 }, shafts: sh.map(e => e.at), avoid, blds: avoid, seismic: this.store.doc.settings.seismic }, inset) : null;
+    if (P) sh.forEach((e, k) => { if (P.shafts[k]) e.at = P.shafts[k]; });
     const G = (qs: XY[][]) => qs.map(q => q.map(fr.toGeo));
     const plan = P && P.per > 0 ? { stalls: G(P.stalls), aisles: G(P.aisles), ramps: G(P.ramps), cores: G(P.cores), cols: G(P.cols), spaces: P.per * g.levels } : {};
+    if (P?.notes.length && !quiet) toast(P.notes.join(' · '));
     this.run(() => this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { entries: es.map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) })), ...plan } }, `gent-${g.id}`));
     if (!quiet) { toast(tf('Kirish-chiqish joylashtirildi: ${n} ta (pandus va shaxtalar)', { n: es.length })); this.syncHandles(); this.renderPanel(); }
   }

@@ -1166,12 +1166,13 @@ function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: Ge
     if (pk === 'stilobat' && !r.sections.some(s => s.kind === 'stilobat')) { r.notes.push('Stilobat ichida parkovka uchun stilobat qavatini kiriting'); return null; }
     // 08.12 (egasi): tipik sath rejasi — joylar, boʻlaklar, rampa, zina-lift tugunlari va ustunlar chiziladi; sigʻim chizilgan joylardan
     // (avval: modul joylari × 0,8). Rampa tasmalari soni 37-band boʻyicha sathlar soniga bogʻliq — sathlar avval taxminiy reja bilan topiladi
-    const P0 = ugPlan(A, mod, 4, undefined, inset);
+    const upper = r.sections.filter(s => s.kind !== 'stilobat').map(s => s.ring), po = { blds: upper, seismic: g.seismic ?? 8 };
+    const P0 = ugPlan(A, mod, 4, po, inset);
     if (!P0 || P0.per <= 0) { r.notes.push('Avtoturargoh uchun joy yetarli emas'); return null; }
     const lv = pk === 'stilobat' ? st : norm ? Math.max(1, Math.min(4, Math.ceil(need / P0.per))) : Math.max(1, Math.round(g.parkLevels ?? 1));
-    const P = ugPlan(A, mod, lv, undefined, inset) ?? P0, per = P.per;
+    const P = ugPlan(A, mod, lv, po, inset) ?? P0, per = P.per;
     out = { kind: pk, ring: A, levels: lv, spaces: per * lv, ...(intlP ? {} : { need }), module: mod, stalls: P.stalls, aisles: P.aisles, ramps: P.ramps, cores: P.cores, cols: P.cols };
-    r.notes.push(`Avtoturargoh (${PARK_NAME[pk]}): ${out.spaces} joy — ${lv} sath × ${per} joy (${modTxt}; tipik sath: rampa ${P.ramps.length}, zina-lift tuguni ${P.cores.length}, ustunlar har 3 joyda)`);
+    r.notes.push(`Avtoturargoh (${PARK_NAME[pk]}): ${out.spaces} joy — ${lv} sath × ${per} joy (${modTxt}; tipik sath: rampa ${P.nRamps}, zina-lift tuguni ${P.cores.length}, yongʻin boʻlmasi ${P.otsek} (≤ 3000 m²), eng uzoq joydan zinagacha ${String(P.evac).replace('.', ',')} m yoʻlak boʻylab (≤ 40 m, 1081-band))`, ...P.notes);
   } else {
     // yer usti: binolardan bufer (turar — 10 m, boshqa — 3 m); joylar va boʻlaklar hovlining koʻpi bilan 35 % ida, savdo markazida — butun hovli
     const ground = r.sections.filter(s => !s.z0 && !(s.kind === 'stilobat' && s.use === 'avtoturargoh'));

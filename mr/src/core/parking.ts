@@ -99,7 +99,10 @@ function ok(q: XY[], area: XY[], obs: Obstacle[]): boolean {
 /** Bitta yoʻnalish va siljish uchun joylashtirish (mahalliy u — boʻlak boʻylab, v — unga tik) */
 /** gap — har COL_EVERY joydan keyin ustun uchun oraliq (m), 0 — ustunsiz (yer usti) */
 export const COL_EVERY = 3, COL_W = 0.5;
-function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number, gap = 0): StallLayout {
+/** 2-tur (egasi, 08.12): ustun oʻqlari berilsa (lines — U = (cos ang, sin ang) boʻylab mutlaq u, oʻsish tartibida) joylar oʻqlar orasiga
+ *  teriladi (har oraliqqa ⌊(qadam − gap) / p⌋ joy), ustunlar oʻqlar ustida; berilmasa — har COL_EVERY joydan keyin gap */
+export interface ColGrid { ang: number; lines: number[] }
+function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number, gap = 0, lines?: number[]): StallLayout {
   const M = PARK_MOD[mod], a = M.deg * Math.PI / 180;
   const U: XY = [Math.cos(ang), Math.sin(ang)], V: XY = [-U[1], U[0]];
   const loc = (p: XY): XY => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]];
@@ -124,8 +127,17 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
   };
   const stalls: XY[][] = [], aisles: XY[][] = [], cols: XY[][] = [];
   // 08.12: ustun oraligʻi — har COL_EVERY joydan keyin gap (ustun 0,5 × 0,5 m); uI — i-oʻrin boshi
-  const uI = (i: number) => u0 + i * p + Math.floor(i / COL_EVERY) * gap;
-  let nU = 0; while (uI(nU) + p <= u1 + 1e-6) nU++;
+  const pos: number[] = [], colAt: (number | null)[] = [];
+  if (lines && lines.length > 1 && gap > 0) {
+    for (let k = 0; k + 1 < lines.length; k++) {
+      const a0 = lines[k] + gap / 2, b0 = lines[k + 1] - gap / 2, n = Math.floor((b0 - a0) / p + 1e-6);
+      for (let j = 0; j < n; j++) { pos.push(a0 + j * p); colAt.push(j === n - 1 ? lines[k + 1] : null); }
+    }
+  } else {
+    const uG = (i: number) => u0 + i * p + Math.floor(i / COL_EVERY) * gap;
+    for (let i = 0; uG(i) + p <= u1 + 1e-6; i++) { pos.push(uG(i)); colAt.push(gap > 0 && i % COL_EVERY === COL_EVERY - 1 ? uG(i) + p + gap / 2 : null); }
+  }
+  const uI = (i: number) => pos[i], nU = pos.length;
   for (let vb = v0 + off; vb + d + M.A <= v1 + 1e-6; vb += mw) {
     const aLo = vb + d, aHi = aLo + M.A;
     // boʻlak katakchalari
@@ -139,8 +151,8 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
         if (ok(q, area, obs)) {
           bay.push(q); got[i] = true;
           // ustunlar: joy guruhidan keyingi oraliqda, boʻlak chetidan 0,3 m ichkarida va qator orqasida
-          if (gap > 0 && i % COL_EVERY === COL_EVERY - 1 && i + 1 < nU) {
-            const ve = side < 0 ? aLo : aHi, uc = uI(i) + p + (gap - COL_W) / 2;
+          if (colAt[i] != null && i + 1 < nU) {
+            const ve = side < 0 ? aLo : aHi, uc = colAt[i]! - COL_W / 2;
             for (const t of [0.3, d - COL_W]) { const v0 = ve + side * t, v1 = v0 + side * COL_W; cols.push([[uc, v0], [uc + COL_W, v0], [uc + COL_W, v1], [uc, v1]].map(q => glob(q[0], q[1])) as XY[]); }
           }
         }
@@ -161,8 +173,14 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
 }
 
 /** Eng koʻp joy beradigan yoʻnalish (maydon qirralari boʻyicha) va siljish */
-export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule, gap = 0): StallLayout {
+export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule, gap = 0, grid?: ColGrid): StallLayout {
   const angs: number[] = [];
+  if (grid) {
+    const M = PARK_MOD[mod], d = M.deg === 0 ? M.W : M.L * Math.sin(M.deg * Math.PI / 180) + M.W * Math.cos(M.deg * Math.PI / 180), mw = 2 * d + M.A;
+    let best: StallLayout = { stalls: [], aisles: [], n: 0, module: mod, angle: grid.ang };
+    for (let k = 0; k < 6; k++) { const r = layoutAt(area, obs, mod, grid.ang, k / 6 * mw, gap, grid.lines); if (r.n > best.n) best = r; }
+    return best;
+  }
   for (let i = 0; i < area.length; i++) {
     const a = area[i], b = area[(i + 1) % area.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 8) continue;
     const t = ((Math.atan2(b[1] - a[1], b[0] - a[0]) % Math.PI) + Math.PI) % Math.PI;
