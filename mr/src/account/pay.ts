@@ -303,7 +303,7 @@ export async function siteGate(pid: string, ha: number): Promise<boolean> {
   return new Promise<boolean>(resolve => {
     let ok = false, busy = false;
     const D = dialog('kdSite', tf('Uchastka ${a} ga', { a: fmt(ha, 2) }), tf('${f} ga dan katta uchastkada 1–6-qadamlar bepul. Fasad, kvartiralar, xizmatlar, tekshiruv va eksport — loyihani ochgandan keyin (shu loyiha uchun bir marta).', { f: FREE_SITE_HA }));
-    const go = opt('kdSiteGo', 'pri', tr('Loyihani ochish'), k > 1 ? tf('maydon koeffitsiyenti ×${k}', { k: String(k).replace('.', ',') }) : tr('7–12-qadamlar'), price == null ? '…' : tf('${n} tanga', { n: fmt(price) }), async () => {
+    const go = opt('kdSiteGo', 'pri', tr('Loyihani ochish'), k > 1 ? tf('maydon koeffitsiyenti ×${k}', { k: String(k).replace('.', ',') }) : tr('7–13-qadamlar'), price == null ? '…' : tf('${n} tanga', { n: fmt(price) }), async () => {
       if (busy) return; busy = true; go.disabled = true; D.msg.hidden = true;
       try {
         D.wrap.hidden = true;
