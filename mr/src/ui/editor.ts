@@ -759,7 +759,7 @@ export class Editor {
       // 07.12 (R1): 8 uslub bitta guruhda — namuna (fon, atrof, loyiha, uslub rangi) va nom; izoh — sichqoncha ustida
       h('div', { class: 'glabel' }, h('span', {}, tr('Uslub')), h('span', {}, tf('${n} ta', { n: STYLES2.length }))),
       h('div', { class: 'tiles c4', id: 'styleSw', role: 'radiogroup', 'aria-label': tr('Uslub') }, ...STYLES2.map(x => {
-        const key = x.zone?.turar ?? x.accent?.top ?? x.mat?.gisht[0] ?? x.proj.side;
+        const key = x.zone?.turar ?? (x.fn ? '#e0a47c' : undefined) ?? x.accent?.top ?? x.mat?.gisht[0] ?? x.proj.side;
         return h('button', { class: 'tile', role: 'radio', 'data-style': x.id, 'aria-pressed': x.id === this.styleEff, 'aria-checked': x.id === this.styleEff, title: tr(x.note), onclick: () => this.pickStyle(x.id) },
           h('i', { 'aria-hidden': 'true', style: `display:block;width:100%;height:14px;margin-bottom:4px;border-radius:4px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);background:linear-gradient(135deg, ${x.bg} 0 34%, ${x.ctx.side} 34% 52%, ${key} 52% 78%, ${x.proj.line} 78%)` }),
           h('b', {}, tr(x.tkey ?? x.name)));
