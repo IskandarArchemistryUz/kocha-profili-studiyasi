@@ -40,9 +40,9 @@ test('kirish: 6-qadamdan pochta kodi bilan, chiqish, Chizmadon ham yopiq', async
   await page.fill('#kdCode', '123456'); await page.click('#kdGo');
   await expect(page.locator('#kirish')).toHaveCount(0);
   await expect(page.locator('.panel h2')).toHaveText('Quyosh va shamol');
-  await expect(page.locator('#acctPop')).toHaveText('A');
+  await expect(page.locator('#prefPop')).toHaveText('A');   // 08.12: hisob va «⋯» — bitta tugma
   // chiqish → yana 1-qadam, Chizmadon soʻraydi
-  await page.click('#acctPop'); await expect(page.locator('#acctBal')).toHaveText('50'); await page.click('#acctOut');
+  await page.click('#prefPop'); await expect(page.locator('#acctBal')).toHaveText('50'); await page.click('#acctOut');
   await expect(page.locator('#acctIn')).toBeVisible();
   await expect(page.locator('.panel h2')).toHaveText('Joy va uchastka');
   await page.click('#chOpen'); await expect(page.locator('#kirish')).toBeVisible();
@@ -66,7 +66,7 @@ test('kirish: tungi rejim va 1024 px, server javob bermasa — tushunarli xabar'
 
 test('kirish oʻchirilsa (kps_auth=0) — hamma qadam ochiq, «Kirish» tugmasi yoʻq', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('kps_owner', '0'); localStorage.setItem('kps_auth', '0'); });
-  await page.goto('./'); await expect(page.locator('#homeAcct')).toBeHidden();
+  await page.goto('./'); await expect(page.locator('#homeIn')).toHaveCount(0); await expect(page.locator('#homeMe')).toBeVisible();   // 08.12: sozlamalar tugmasi qoladi
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
   await expect(page.locator('#acctBox')).toBeHidden();
   await page.click('[data-step=uchastka]'); await page.click('#rectSite'); await page.click('[data-step=kocha]');
@@ -81,20 +81,23 @@ test('kirish: loyihalar sahifasida «Kirish» → hisob qatori → chiqish', asy
   await page.fill('#kdEmail', 'ali@mail.uz'); await page.click('#kdGo');
   await page.fill('#kdCode', '123456'); await page.click('#kdGo');
   await expect(page.locator('#kirish')).toHaveCount(0);
-  await expect(page.locator('#homeAcct .who')).toHaveText('ali@mail.uz');
+  await expect(page.locator('#homeMe')).toHaveText('A');
+  await page.click('#homeMe');   // 08.12: hisob — bitta tugma menyusida
+  await expect(page.locator('.um-who b')).toHaveText('ali@mail.uz');
   await expect(page.locator('#homeBal')).toContainText('50');
   if (process.env.GX_SHOTS) {
     await page.screenshot({ path: `${process.env.GX_SHOTS}/home-acct.png` });
     await page.setViewportSize({ width: 1024, height: 700 }); await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')); await page.waitForTimeout(600);
     await page.screenshot({ path: `${process.env.GX_SHOTS}/home-acct_1024_dark.png` });
   }
+  if (!(await page.locator('#homeOut').isVisible())) await page.click('#homeMe');   // oyna oʻlchami oʻzgarsa menyu yopiladi
   await page.click('#homeOut'); await expect(page.locator('#homeIn')).toBeVisible();
 });
 
 test('kirish: sukut boʻyicha yoqilgan, egasi rejimida loyihalar sahifasida hisob qatori yashirin', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#newP')).toBeVisible();
-  await expect(page.locator('#homeAcct')).toBeHidden();
+  await expect(page.locator('#homeIn')).toHaveCount(0); await expect(page.locator('#homeMe')).not.toHaveClass(/\bme\b/);
 });
 
 /** Egalik akkauntga bogʻlangan: server /me → owner: true — kirgach suv belgisisiz (havolasiz), chiqqanda — yana belgili */
@@ -107,6 +110,6 @@ test('egasi akkaunti: kirganda belgisiz, chiqqanda belgili', async ({ page }) =>
   await expect(page.locator('#kirish')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => [localStorage.getItem('kps_owner'), localStorage.getItem('kps_owner_acct')].join())).toBe('1,1');
   // hisob menyusi koʻrinadi (akkaunt egasi — havola egasi emas), chiqish — belgi qaytadi
-  await page.click('#acctPop'); await page.click('#acctOut');
+  await page.click('#prefPop'); await page.click('#acctOut');
   await expect.poll(() => page.evaluate(() => [localStorage.getItem('kps_owner'), localStorage.getItem('kps_owner_acct')].join())).toBe(',');
 });

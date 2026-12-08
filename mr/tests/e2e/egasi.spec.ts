@@ -57,7 +57,7 @@ async function mockApi(page: Page, owner: boolean, stats: unknown = STATS) {
 test('egasi: bosh sahifada «Panel» → koʻrsatkichlar, jadvallar, havolalar', async ({ page }) => {
   const hits = await mockApi(page, true);
   await page.goto('./');
-  await page.click('#homeOwner');
+  await page.click('#homeMe'); await page.click('#homeOwner');   // 08.12: hisob menyusida
   await expect(page.locator('#ownerPage')).toBeVisible();
   await expect(page.locator('[data-k=users] b')).toHaveText('42');
   await expect(page.locator('[data-k=revenue] b')).toContainText('177');
@@ -90,7 +90,7 @@ test('egasi: oddiy foydalanuvchida havola yoʻq, sahifa yopiq', async ({ page })
   const hits = await mockApi(page, false);
   await page.goto('./');
   await expect(page.locator('#homeAcct')).toBeVisible();
-  await expect(page.locator('#homeOwner')).toHaveCount(0);
+  await page.click('#homeMe'); await expect(page.locator('#homeBuy')).toBeVisible(); await expect(page.locator('#homeOwner')).toHaveCount(0);
   await page.goto('./#/egasi'); await page.reload();
   await expect(page.locator('#ownDenied')).toBeVisible();
   expect(hits.stats).toBe(0);

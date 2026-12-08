@@ -23,7 +23,7 @@ async function mockApi(page: Page, opts: { payme?: boolean; click?: boolean; mul
 test('tanga: toʻplam va Click tanlanadi → toʻlov sahifasi → qaytishda balans', async ({ page }) => {
   const st = await mockApi(page);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
-  await page.click('#acctPop'); await page.click('#acctBuy');
+  await page.click('#prefPop'); await page.click('#acctBuy');
   await expect(page.locator('#tanga')).toBeVisible();
   await expect(page.locator('#tanga .tb-pack')).toHaveCount(4);
   await expect(page.locator('[data-pack=p30]')).toHaveAttribute('aria-pressed', 'true');
@@ -41,7 +41,7 @@ test('tanga: toʻplam va Click tanlanadi → toʻlov sahifasi → qaytishda bala
 test('tanga: faqat Multicard ulangan — bitta tugma «Karta, Payme yoki Click»', async ({ page }) => {
   await mockApi(page, { payme: false, click: false });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
-  await page.click('#acctPop'); await page.click('#acctBuy');
+  await page.click('#prefPop'); await page.click('#acctBuy');
   await expect(page.locator('#tanga .tb-prov')).toHaveCount(1);
   await expect(page.locator('[data-prov=multicard]')).toContainText('Karta, Payme yoki Click');
   await expect(page.locator('[data-prov=multicard]')).toHaveAttribute('aria-pressed', 'true');
@@ -51,7 +51,7 @@ test('tanga: faqat Multicard ulangan — bitta tugma «Karta, Payme yoki Click»
 test('tanga: xorijiy karta (Multicard) tanlanadi', async ({ page }) => {
   const st = await mockApi(page);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
-  await page.click('#acctPop'); await page.click('#acctBuy');
+  await page.click('#prefPop'); await page.click('#acctBuy');
   await page.click('[data-prov=multicard]'); await page.click('#tbGo');
   await expect(page.locator('.toast').last()).toContainText('tanga qoʻshildi');
   expect(st.orders).toEqual([{ pack: 'p30', provider: 'multicard' }]);
@@ -62,7 +62,9 @@ test('tanga: 1024 px, tungi rejim; toʻlov ulanmagan boʻlsa — xabar, tugma o�
   await mockApi(page, { payme: false, click: false, multicard: false });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
   await page.click('[aria-label="Tungi rejim"]');
-  await page.click('#acctPop'); await page.click('#acctBuy');
+  // 08.12: tema va hisob — bitta «⋯» menyusida; menyu ochiq qolgan boʻlsa qayta bosilmaydi
+  if (!(await page.locator('#acctBuy').isVisible())) await page.click('#prefPop');
+  await page.click('#acctBuy');
   await expect(page.locator('#tanga .kd-msg')).toContainText('tez orada');
   await expect(page.locator('#tbGo')).toBeDisabled();
   await expect(page.locator('#tanga .tb-prov')).toHaveCount(0);

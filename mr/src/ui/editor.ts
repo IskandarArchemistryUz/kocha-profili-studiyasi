@@ -56,6 +56,8 @@ import { siteAccess, accessVerdict, type Access } from '../core/access';
 const HAJM = () => STEPS.find(x => x.id === 'hajm')!;
 import { tr, tf, getLang, setLang, type Lang } from '../i18n';
 import { toggleTheme, isDark, onTheme } from './theme';
+import { openSettings, whoOf, initialOf, type SetOpts } from './settings';
+import { startTour } from './tour';   // 08.12: bitta Sozlamalar oynasi
 import { dropdown, range, stepper, sw } from './controls';
 import { pg } from './pictos';
 import { LABEL_MODES } from '../core/labels';
@@ -593,34 +595,46 @@ export class Editor {
   private pop: HTMLElement | null = null;
   /** Hisob: kirilmagan — «Kirish», kirgan — pochta bosh harfi va menyu (pochta, balans, chiqish). Kirish talab qilinmasa — yashirin. */
   /** Til va tema (31.10, A variant): sarlavhada bitta tishli gʻildirak; ichida — oʻsha boshqaruvlar (id lar: langSw, themeBtn) */
+  /** 08.12 (egasi: «Claude dagi kabi bitta Sozlamalar»): hisob va «⋯» — bitta tugma (#prefPop). Kirgan — ism harfi; menyu: balans, tanga,
+   *  Loyihalar, til, tema, ulashish, «Sozlamalar» oynasi (ui/settings.ts), chiqish. id lar avvalgidek (#acctBal, #acctBuy, #acctCoins, #acctOut, #back, #langSw, #themeBtn) */
+  private setOpts(): SetOpts { return { onLang: l => this.setLang(l), onLogout: () => this.afterLogout(), tour: () => startTour(0) }; }
+  private afterLogout(): void { if (needsLogin(this.step.id)) this.go(STEPS.find(x => x.id === 'uchastka')!); }
+  private acctOn(): boolean { return !!currentUser() && authRequired() && !isLinkOwner(); }
   private prefBtn(lang: HTMLElement, theme: HTMLElement): HTMLElement {
-    const b = this.popBtn('prefPop', tr('Sozlamalar'), () => h('div', { class: 'col menu-col' },
-      // 07.12 (qobiq 1b): «Loyihalar» — yuqori panel chap chetidan shu menyuga (id saqlangan)
-      h('button', { class: 'mi', id: 'back', onclick: () => { this.closePop(); this.onExit(); } }, h('b', {}, tr('Loyihalar'))),
-      h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Til')), lang),
-      h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tungi rejim')), theme),
-      // 01.12: tor ekranda (≤ 1180 px) yuqori paneldagi «Ulashish» belgisi sigʻmaydi — shu menyuda (style.css)
-      h('button', { class: 'mi', id: 'shareMenu', onclick: () => { this.closePop(); void this.openShare(); } }, h('b', {}, tr('Ulashish'))),
-      h('button', { class: 'mi', id: 'teamMenu', onclick: () => { this.closePop(); this.openTeam(); } }, h('b', {}, tr('Izohlar va dahalar')))));
-    b.classList.add('ib', 'sm'); b.classList.remove('btn'); b.replaceChildren(svgIcon(ICON.more)); b.setAttribute('aria-label', tr('Sozlamalar'));
+    const mi = (id: string, t: string, fn: () => void, sub = '') => h('button', { class: 'mi', id, onclick: () => { this.closePop(); fn(); } }, h('b', {}, tr(t)), sub ? h('span', {}, sub) : '');
+    const b = this.popBtn('prefPop', tr('Sozlamalar'), () => {
+      const m = this.acctOn() ? currentUser()! : null, who = m ? whoOf(m) : '';
+      return h('div', { class: 'col menu-col acct-pop' },
+        m ? h('div', { class: 'li um-who' }, h('b', {}, who), m.email && m.email !== who ? h('span', { class: 'sub' }, m.email) : '') : '',
+        m ? h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tangalar')), h('span', { class: 'v mono', id: 'acctBal' }, fmt(m.balance))) : '',
+        m ? mi('acctBuy', 'Tanga sotib olish', () => void buyDialog()) : '',
+        m ? mi('acctCoins', 'Mening tangalarim', () => void coinsDialog()) : '',
+        m && autoPayOn() ? mi('acctAutoOff', 'Soʻramasdan yechishni oʻchirish', () => { autoPayOff(); toast(tr('Bu loyihada endi har toʻlovdan oldin soʻraladi')); }) : '',
+        // 07.12 (qobiq 1b): «Loyihalar» — yuqori panel chap chetidan shu menyuga (id saqlangan)
+        mi('back', 'Loyihalar', () => this.onExit()),
+        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Til')), lang),
+        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tungi rejim')), theme),
+        // 01.12: tor ekranda (≤ 1180 px) yuqori paneldagi «Ulashish» belgisi sigʻmaydi — shu menyuda (style.css)
+        mi('shareMenu', 'Ulashish', () => void this.openShare()),
+        mi('teamMenu', 'Izohlar va dahalar', () => this.openTeam()),
+        mi('setOpen', 'Sozlamalar', () => openSettings(m ? 'hisob' : 'korinish', this.setOpts()), tr('Hisob, tangalar, til, kompaniya foizlari')),
+        m ? mi('acctOut', 'Chiqish', () => void logout().then(() => { toast(tr('Hisobdan chiqdingiz')); this.afterLogout(); })) : '');
+    });
+    b.classList.add('ib', 'sm'); b.classList.remove('btn');
+    const paint = () => {
+      const m = this.acctOn() ? currentUser()! : null;
+      if (m) { b.replaceChildren(h('span', {}, initialOf(m))); b.classList.add('acct-me'); b.title = whoOf(m); b.setAttribute('aria-label', `${tr('Hisob va sozlamalar')}: ${whoOf(m)}`); }
+      else { b.replaceChildren(svgIcon(ICON.more)); b.classList.remove('acct-me'); b.title = tr('Sozlamalar'); b.setAttribute('aria-label', tr('Sozlamalar')); }
+    };
+    paint(); this.off.push(onAuth(paint));
     return b;
   }
+  /** Kirilmagan — yuqori panelda «Hisobga kirish» (#acctIn); kirgandan keyin hisob #prefPop da */
   private acctBtn(): HTMLElement {
     const box = h('span', { class: 'acct', id: 'acctBox' });
     const draw = () => {
       box.hidden = !authRequired();
-      const m = currentUser();
-      if (!m) { box.replaceChildren(h('button', { class: 'btn btn-sm', id: 'acctIn', onclick: () => void loginDialog() }, tr('Hisobga kirish'))); return; }
-      const who = m.name || m.email || m.phone || '';
-      const b = this.popBtn('acctPop', who, () => h('div', { class: 'col acct-pop' },
-        h('div', { class: 'li' }, h('span', { class: 'k' }, h('b', {}, who), m.email && m.email !== who ? h('span', { class: 'sub' }, m.email) : '')),
-        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tangalar')), h('span', { class: 'v mono', id: 'acctBal' }, fmt(m.balance))),
-        h('button', { class: 'btn btn-sm btn-primary', id: 'acctBuy', onclick: () => { this.closePop(); void buyDialog(); } }, tr('Tanga sotib olish')),
-        h('button', { class: 'btn btn-sm', id: 'acctCoins', onclick: () => { this.closePop(); void coinsDialog(); } }, tr('Mening tangalarim')),
-        autoPayOn() ? h('button', { class: 'btn btn-sm btn-ghost', id: 'acctAutoOff', onclick: () => { autoPayOff(); this.closePop(); toast(tr('Bu loyihada endi har toʻlovdan oldin soʻraladi')); } }, tr('Soʻramasdan yechishni oʻchirish')) : '',
-        h('button', { class: 'btn btn-sm', id: 'acctOut', onclick: () => { this.closePop(); void logout().then(() => { toast(tr('Hisobdan chiqdingiz')); if (needsLogin(this.step.id)) this.go(STEPS.find(x => x.id === 'uchastka')!); }); } }, tr('Chiqish'))));
-      b.classList.add('acct-me'); b.querySelector('span')!.textContent = (who[0] ?? '?').toUpperCase(); b.title = who;
-      box.replaceChildren(b);
+      box.replaceChildren(currentUser() ? '' : h('button', { class: 'btn btn-sm', id: 'acctIn', onclick: () => void loginDialog() }, tr('Hisobga kirish')));
     };
     draw(); this.off.push(onAuth(draw)); this.off.push(onPrices(() => { this.root.querySelectorAll<HTMLElement>('[data-ptag]').forEach(el => { el.textContent = priceTag(el.dataset.ptag as Parameters<typeof priceTag>[0]); el.hidden = !el.textContent; }); this.root.querySelectorAll<HTMLElement>('[data-itag]').forEach(el => { el.textContent = itemTag(el.dataset.itag!); el.hidden = !el.textContent; }); }));   // faqat yozuvlar — panel qayta chizilmaydi (kiritilgan qiymatlar saqlanadi)
     if (authRequired() && !isLinkOwner()) void checkAuth();
