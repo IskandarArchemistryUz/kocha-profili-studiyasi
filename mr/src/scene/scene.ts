@@ -20,7 +20,8 @@ import { applyVisibility, buildUserLayer, geomKey, paintUserLayer, type UL3D } f
 import type { ULFeature } from '../core/userlayers';
 import { endShapes } from '../core/streetends';
 import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings, inRings } from './streets3d';
-import { siteMask, outsideAs } from './siteFade';
+import { siteMask, outsideAs, siteFogUniforms, withSiteFog } from './siteFade';
+import { fogField } from './fog';
 import { CC } from './context3d';
 import { computePlan, interiorPoint, corridor } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
@@ -133,6 +134,8 @@ const DARK = { bg: 0x161615, ground: 0x252523, gridTint: 0x3a3a38 };
 const FENCE_H = 1.8;
 /** loyiha koʻchasi qatlamlari: asfalt turidagilar (tashqi qism kontekst asfalti rangida) */
 const ASPH_K = /^(qatnov|avtobus|tramvay|parkovka|velo)$/;
+/** 08.12 (egasi): yoʻllar uslubda biroz koʻrinsin — atrof yoʻli juda oz, loyiha yoʻli undan biroz toʻqroq (uslub chizigʻi tomon) */
+const ROAD_CTX = 0.22, ROAD_SITE = 0.4;
 const C = { ground: 0xeceae5, grid: 0xd9d6cf, gridMajor: 0xc6c2b9, site: 0xf3e3b4, siteLine: 0xc0392b, bld: 0xf7f6f2, bldSel: 0xcfe0f1, roof: 0xdedad2, edge: 0x3c3c3c, preview: 0x2a6fb0 };
 
 const bbox = (r: XY[]): [number, number, number, number] => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of r) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); } return [a, b, c, d]; };
@@ -1033,7 +1036,7 @@ export class Scene3D {
     const roofK = shapeOf(b.roof), ru = roofUseOf(b), tinted = !plain && st !== 'funksiya' && pc == null;
     const spec: WinSpec | null = this.facadeSpec(b);
     // geometrik fasad: deraza oʻyiqlari, romlar, balkonlar — faqat kamera atrofidagi binolarda (LOD), qolganlari teksturada
-    const fn = st === 'funksiya' || pc != null;   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
+    const fn = st === 'funksiya' || pc != null || !!L?.simple;   // 08.12: Aksent ham — derazasiz, faqat qavat chiziqlari   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
     const det = !fn && this.facadeEligible(b) && this.detIds.has(b.id);
     const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, _top = false, outline = false, forced = false) => {
       if (z1 - z0 < 1e-3) return;
@@ -1057,7 +1060,7 @@ export class Scene3D {
       const flatRoof = shapeOf(b.roof) === 'tekis';
       const objs = buildingMeshes([{ id: 0, rings: [r], h: LV.h, kind: flatRoof ? 'tekis' : 'house' }], this.H, new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? pc : plain ? 0xffffff : (b.mat || b.col) && st !== 'funksiya' ? wallColor(b) : st === 'funksiya' ? this.zc(b.use) ?? C.bld : (USE_COL[b.use] ?? C.bld) }), new THREE.MeshLambertMaterial({ color: plain ? 0xf1efea : b.roof === 'yashil' ? 0x93b873 : b.roof === 'quyosh' ? 0x4c5866 : 0xc98f7a, side: THREE.DoubleSide }), new THREE.LineBasicMaterial({ color: C.edge, transparent: true, opacity: 0.45 }));
       objs.forEach(o => { o.userData.bid = b.id; o.castShadow = o.receiveShadow = true; this.world.add(o); });
-      if (!dim && st !== 'funksiya' && pc == null) { const hd = houseDetail(b, r, Math.min(...r.map(p => this.H(p[0], p[1]))), fh, doc.buildings.filter(o => o !== b && o.gen && (o.gen.kind === 'uy' || o.gen.kind === 'taunhaus')).map(o => o.footprint.map(fr.toLocal)), plain); if (hd) { hd.userData.bid = b.id; this.world.add(hd); } }
+      if (!dim && st !== 'funksiya' && pc == null && !L?.simple) { const hd = houseDetail(b, r, Math.min(...r.map(p => this.H(p[0], p[1]))), fh, doc.buildings.filter(o => o !== b && o.gen && (o.gen.kind === 'uy' || o.gen.kind === 'taunhaus')).map(o => o.footprint.map(fr.toLocal)), plain); if (hd) { hd.userData.bid = b.id; this.world.add(hd); } }
       return;
     }
     const nr = Math.min(b.nonRes, b.floors - (b.gen?.kind === 'stilobat' ? 0 : 1));
@@ -1078,7 +1081,7 @@ export class Scene3D {
       if (t.f1 > nr) seg(Math.max(t.f0, nr), t.f1, topC, b.hall ? null : office ? 'glass' : 'res', t === last);   // katta oraliqli zal (ombor) — derazasiz devor
     });
     // «Funksiya ranglari»: har qavat chegarasida chiziq — qayerda nechanchi qavat ekani oson koʻrinsin (seksiyalar choki — avvalgidek)
-    const fl = (st === 'funksiya' || this.paint === 'qavatlilik') && !dim;
+    const fl = (st === 'funksiya' || this.paint === 'qavatlilik' || !!L) && !dim;   // 08.12 (egasi): qavat chiziqlari — barcha yangi uslublarda
     { const k = smOf.get(b.id)!, A = P3[bi], f1 = tiers[0]?.f1 ?? b.floors, bands = fl ? Array.from({ length: Math.max(0, f1 - 1) }, (_, i) => Zb(i + 1)) : (nr > 0 && nr < f1 ? [Zb(nr)] : []), segs = seamEdges(A, SM[k], bands);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(segs.flatMap(([x, y, z]) => [x, z, -y]), 3));
       this.world.add(new THREE.LineSegments(g, edgeMat()));
@@ -1683,6 +1686,7 @@ export class Scene3D {
     });
     tag(3);
     this.restyle(this.world.children);
+    this.syncFog(doc);
     this.applyExplode();
     if (this.liveSh) this.syncShadowCatcher();
     this.invalidate();
@@ -1985,6 +1989,7 @@ export class Scene3D {
           else if (o.userData.block != null && L.fn) { c = mixHex(c0, hexN(L.bg), 0.55); op = Math.min(op, 0.6); }   // Funksiya: zonalar och — rang binolarda
           else if (o.userData.block != null && L.zone) { c = this.gsc ? this.zc(o.userData.use as string) ?? c0 : zoneHex(L, o.userData.use as string | undefined, c0); op = Math.max(op, o.userData.block === this.selBlock ? 0.95 : 0.85); }
           else if (L.zone && o.userData.yardOrder != null && o.userData.yardOrder < 4) { c = tone(L, c0); op = o.userData.yardOrder === 2 ? 0.45 : 0.12; }   // Zona: qoplama, maysa va yoʻlaklar orqali daha rangi koʻrinadi
+          else if (ASPH_K.test(o.userData.part as string) && o.userData.part !== 'velo') c = mixHex(tone(L, c0, L.site), hexN(L.ctx.line), ROAD_SITE);   // 08.12: loyiha qatnov qismi — atrof yoʻlidan biroz toʻqroq
           else c = tone(L, c0, L.site);   // loyiha hududi — oʻz qogʻozida (Karton: sal oqroq)
           m.color.setHex(c); m.opacity = op;
         });
@@ -2001,7 +2006,7 @@ export class Scene3D {
   private applyStyle(): void {
     const L = this.lk, GP = this.gsPal(), S = GP ? { pal: GP.pal, lerp: 0.65, line: GP.line, bg: GP.bg } : L ? STYLE_PAL[L.id === 'shtrix' ? 'minimal' : 'arctic'] : this.style === 'rangli' ? null : STYLE_PAL[this.style];   // yangi uslubda atrof — oq maket asosidan (Fasadda ham «atrof oq»)
     // 07.12 (R1): atrof yangi uslubda — binolar atrof tonida, daraxtlar loyiha daraxtidan bir ton och, qolgani — `tone`
-    const ctxC = (name: string, line: boolean, c: number): number => !L ? c : line || name === 'bordyurlar' ? hexN(L.ctx.line) : name === 'binolar' ? hexN(L.ctx.top) : name === 'tomlar' ? hexN(L.ctx.side) : name === 'daraxtlar' ? mixHex(hexN(L.tree), hexN(L.bg), 0.35) : tone(L, c);
+    const ctxC = (name: string, line: boolean, c: number): number => !L ? c : line || name === 'bordyurlar' ? hexN(L.ctx.line) : name === 'binolar' ? hexN(L.ctx.top) : name === 'tomlar' ? hexN(L.ctx.side) : name === 'daraxtlar' ? mixHex(hexN(L.tree), hexN(L.bg), 0.35) : name === 'yoʻllar' || name === 'koʻpriklar' ? mixHex(tone(L, c), hexN(L.ctx.line), ROAD_CTX) : tone(L, c);   // 08.12: atrof yoʻli — juda oz toʻqroq, koʻz ilgʻasin
     const W = new THREE.Color(0xffffff), roots: THREE.Object3D[] = [...(this.ctx ? [this.ctx.group] : []), ...this.far];
     type M = THREE.Material & { color?: THREE.Color; map?: THREE.Texture | null };
     for (const root of roots) root.traverse(o => {
@@ -2023,10 +2028,27 @@ export class Scene3D {
         m.needsUpdate = true;
       }
     });
+    // 08.12: niqobli tuman — atrof, uzoq binolar va yer uslub foniga singadi (maydon — syncFog)
+    for (const root of [...roots, this.ground]) root.traverse(o => { if ((o as THREE.Sprite).isSprite) return; const mm = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (mm) for (const m of Array.isArray(mm) ? mm : [mm]) withSiteFog(m, this.fogU); });
+    this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0;
     this.scene.background = new THREE.Color(L ? hexN(L.bg) : this.dark ? DARK.bg : GP ? GP.bg : S ? (this.gsc ? 0xffffff : S.bg) : 0xf4f3f1);   // c74: shablonda atrof oq; 11.11 — shablon fonining yer rangi
     (this.ground.material as THREE.MeshLambertMaterial).color.setHex(this.groundHex());
     for (const g of this.grid) ((g as THREE.LineSegments).material as THREE.LineBasicMaterial).color.setHex(L?.dark ? hexN(L.ctx.side) : L ? 0xffffff : this.dark ? DARK.gridTint : 0xffffff);
     this.invalidate();
+  }
+  /** 08.12: tuman maydoni (uchastka halqalari boʻyicha, `fog.ts`) — uchastka oʻzgarganda qayta hisoblanadi */
+  private fogU = siteFogUniforms();
+  private fogF = false; private fogKey = '';
+  private syncFog(doc: Project): void {
+    const key = doc.site ? JSON.stringify([doc.origin, doc.site.rings]) : '';
+    if (key !== this.fogKey) {
+      this.fogKey = key; const fr = frame(doc.origin), F = doc.site ? fogField(doc.site.rings.map(r => r.map(fr.toLocal))) : null;
+      this.fogF = !!F;
+      if (F) { const t = new THREE.DataTexture(F.data, F.n, F.n, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; this.fogU.sfgT.value.dispose(); this.fogU.sfgT.value = t; this.fogU.sfgM.value.set(F.minX, F.minY, F.cell * F.n, 0); }
+    }
+    // loyiha koʻchalarining uchastkadan tashqari qismi (atrof yoʻli rangida) — atrof bilan birga tumanga
+    this.world.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m) && m.userData?.siteOut != null) withSiteFog(m, this.fogU); });
+    const L = this.lk; this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0;
   }
   /** 31.10 (egasi: «tungi rejimda sahna foni yorugʻ qolyapti»): sahna foni, yer va toʻr — tungi rejimda qorongʻi; loyiha ranglari oʻzgarmaydi */
   private dark = false;
