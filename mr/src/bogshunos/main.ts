@@ -15,9 +15,9 @@ import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { frame } from '../core/geo';
 import { h, svgIcon, toast } from '../ui/dom';
 import { tr, tf, setLang } from '../i18n';
-import { langMenu } from '../ui/langmenu';
+import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
 import { logoSvg } from '../ui/logo';
-import { toggleTheme, isDark, onTheme } from '../ui/theme';
+import { isDark, onTheme } from '../ui/theme';
 import { mrBackBtn } from '../ui/mrback';
 import { mapStyle, basePrefs } from '../context/mapstyle';
 import { geocode, type Place } from '../context/geocode';
@@ -111,8 +111,8 @@ function renderHeader(): void {
     h('span', { class: 'sp' }),
     vseg,
     ...viewCtl(),
-    langMenu(l => { void setLang(l); }),
-    h('button', { class: 'btn btn-sm btn-ghost icon-btn', id: 'themeBtn', type: 'button', 'aria-label': tr(isDark() ? 'Yorugʻ rejim' : 'Tungi rejim'), onclick: () => toggleTheme() }, ic(isDark() ? 'M12 4v2M12 18v2M4 12h2M18 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6M12 8a4 4 0 100 8 4 4 0 000-8z' : 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z')),
+    // 08.12 (egasi: bitta Sozlamalar): til, tema va hisob — bitta tugma (ui/settings.ts)
+    userMenu('bg', { onLang: l => setLang(l) }),
   );
 }
 document.addEventListener('click', () => { if (svcOpen) { svcOpen = false; renderHeader(); } });

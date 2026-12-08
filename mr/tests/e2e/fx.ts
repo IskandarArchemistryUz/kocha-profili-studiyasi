@@ -58,6 +58,11 @@ export { expect, type Page, type BrowserContext };
 /** Til menyusi (10 til): menyuni ochib, tilni tanlash. Ilovalarda — #langSw, eski sahifalar sarlavhasida — #kpsLang */
 export async function pickLang(page: Page, l: string, root = '#langSw'): Promise<void> {
   const r = page.locator(root).first();
+  // 08.12: xizmatlarda til — sarlavhadagi bitta tugma menyusida (ui/settings.ts userMenu, .um-btn)
+  if (root === '#langSw' && !(await r.count()) && await page.locator('.um-btn').count()) {
+    if (!(await page.locator('.um-pop').isVisible().catch(() => false))) await page.locator('.um-btn').first().click();
+    await page.locator(`.um-pop [data-lang=${l}]`).click(); return;
+  }
   if (root === '#langSw' && !(await r.isVisible().catch(() => false)) && await page.locator('#prefPop').count()) await page.locator('#prefPop').click();
   await r.locator('.lm-btn, .eko-lb, .kl-btn').first().click();
   // ilovalarda menyu body ga koʻchadi (.lm-pop), eski sahifalarda — sarlavha ichida
@@ -91,4 +96,14 @@ export async function rectSite(page: Page, w: number, hgt: number): Promise<void
     await page.click('#rectSite'); await page.waitForTimeout(300);
   }
   if (!(await ok())) throw new Error(`uchastka ${w} m boʻlmadi (${await siteW()})`);
+}
+
+/** 08.12: tema almashtirish — xizmatlarda sarlavhadagi bitta tugma menyusidan (Yorugʻ ↔ Tungi), boshqa joyda — #themeBtn */
+export async function themeToggle(page: Page): Promise<void> {
+  const um = page.locator('.um-btn').first();
+  if (!(await um.count())) { await page.locator('#themeBtn').click(); return; }
+  const dark = (await page.locator('html').getAttribute('data-theme')) === 'dark';
+  if (!(await page.locator('.um-pop').isVisible().catch(() => false))) await um.click();
+  await page.locator(`.um-pop [data-theme-k=${dark ? 'light' : 'dark'}]`).click();
+  await page.keyboard.press('Escape');
 }

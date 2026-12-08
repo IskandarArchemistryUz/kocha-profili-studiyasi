@@ -172,7 +172,6 @@ const closeMenu = () => { if (!menuOpen) return; menuOpen.pop.remove(); menuOpen
 if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', e => { if (menuOpen && !menuOpen.pop.contains(e.target as Node) && !menuOpen.btn.contains(e.target as Node)) closeMenu(); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
-  if (typeof window !== 'undefined') window.addEventListener('resize', closeMenu);
 }
 
 /**

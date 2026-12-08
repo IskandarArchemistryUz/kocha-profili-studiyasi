@@ -1,4 +1,4 @@
-import { test, expect, type Page, pickLang } from './fx';
+import { test, expect, type Page, pickLang, themeToggle } from './fx';
 import { readFileSync } from 'fs';
 
 /** Koʻchasoz (app/kochasoz.html): kanvas maketlari A, B, C, E, Grafika, Varaq — rejimlar, kesim tahriri, saqlash, A→B, Varaq→Chizmadon */
@@ -124,7 +124,7 @@ test('til va tungi rejim', async ({ page }) => {
   await pickLang(page, 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect(await page.evaluate(() => [localStorage.getItem('mr-lang'), localStorage.getItem('kps_lang')])).toEqual(['en', 'en']);
-  await page.locator('#themeBtn').click();
+  await themeToggle(page);
   const t = await page.locator('html').getAttribute('data-theme');
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', t!);
   expect(errs).toEqual([]);

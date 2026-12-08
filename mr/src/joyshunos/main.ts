@@ -12,14 +12,14 @@ import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
 // 3b-1: loyiha ichida — holat oʻzgarsa, loyiha bulutda boʻlsa bulutga yuboriladi
 { const p = ctxProject(); if (p) svcWatch(p); }
-import { langMenu } from '../ui/langmenu';
+import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
 import { sahnaBtn } from '../ui/sahna';
 import { autoHideTop, topPinBtn } from '../ui/autohide';
 import '../ui/ds2.css';
 import './joy.css';
 import type { Map as MLMap, GeoJSONSource, Marker } from 'maplibre-gl';
 import type { LngLat } from '../core/doc';
-import { toggleTheme, isDark, onTheme } from '../ui/theme';
+import { isDark, onTheme } from '../ui/theme';
 import { h, svgIcon, fmt, toast } from '../ui/dom';
 import { svcGlow } from '../ui/backdrop';
 import { otishEnter, otishLinks } from '../ui/otish';
@@ -833,10 +833,9 @@ function renderHeader(): void {
     h('span', { class: 'sp' }),
     modeSw,   // 24.11: Xarita / Aksonometriya — sarlavha ichida (avval ustiga absolute qoʻyilgan va xizmatlar roʻyxatini yopardi)
     sahnaBtn(),   // 18.11 (T1): sahna rejimi — P / Esc
-    topPinBtn(),   // 24.11: yuqori panel — avtomatik yashirish / qadash
     agentBtn(),
-    langMenu(l => { void setLang(l); }),
-    (() => { const b = h('button', { class: 'btn btn-sm btn-ghost icon-btn', id: 'themeBtn', type: 'button', title: tr(isDark() ? 'Yorugʻ rejim' : 'Tungi rejim'), 'aria-label': tr(isDark() ? 'Yorugʻ rejim' : 'Tungi rejim'), onclick: () => toggleTheme() }); b.append(ic(isDark() ? ICON.sun : ICON.moon)); return b; })(),
+    // 08.12 (egasi: bitta Sozlamalar): til, tema, qadash va hisob — bitta tugma (ui/settings.ts)
+    userMenu('joy', { onLang: l => setLang(l), items: () => [h('div', { class: 'um-quick um-pin' }, h('span', {}, tr('Yuqori panel')), h('label', { class: 'um-pinl' }, topPinBtn('btn btn-sm btn-ghost icon-btn'), h('span', {}, tr('Yuqori panelni qadab qoʻyish'))))] }),
   );
 }
 

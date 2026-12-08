@@ -41,3 +41,5 @@
 /* Master reja: hisob va «⋯» — bitta tugma (#prefPop); kirgan — ism harfi */
 #prefPop.acct-me{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--surface);font-weight:600;font-size:13px;justify-content:center;padding:0}
 .acct-pop .um-who{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px}.acct-pop .um-who .sub{font-size:12px;color:var(--muted)}
+/* Joyshunos: yuqori panelni qadash — menyuda */
+.um-pinl{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}.um-pinl .icon-btn[aria-pressed=true]{background:var(--fill-2,var(--fill))}

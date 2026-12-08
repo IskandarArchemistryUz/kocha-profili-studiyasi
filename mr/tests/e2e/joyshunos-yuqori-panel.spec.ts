@@ -42,13 +42,16 @@ test('yuqori panel: yashirin → tepaga borganda chiqadi → ketganda yashirinad
   await expect(hdr).toHaveCSS('opacity', '1');
 
   // qadash: panel doim koʻrinadi, chap panel sarlavha ostida; qayta yuklanganda saqlanadi
+  await page.locator('#joyMe').click();   // 08.12: qadash — sarlavhadagi bitta tugma menyusida
   await page.locator('#topPin').click();
   await expect(page.locator('#topPin')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveClass(/top-ah(\s|$)/);
   await page.mouse.move(683, 500); await page.waitForTimeout(900);
   await expect(hdr).toHaveCSS('opacity', '1');
   expect((await left.boundingBox())!.y).toBeGreaterThan(70);
   await page.reload();
+  await page.locator('#joyMe').click();
   await expect(page.locator('#topPin')).toHaveAttribute('aria-pressed', 'true');
   await expect(hdr).toHaveCSS('opacity', '1');
   expect(errs).toEqual([]);
