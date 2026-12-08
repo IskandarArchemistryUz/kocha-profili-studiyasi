@@ -272,7 +272,7 @@ export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nR
   const cg = best!.cg, zones = best!.zones, L = best!.L, Lzs = best!.Lz;
   if (!L.n) return null;
   const notes: string[] = [];
-  if (cg && cgB) notes.push(`Ustunlar: bino ostida karkas qadami ${String(cg.step).replace('.', ',')} m (${o.seismic ?? 8} ball, QMQ 2.01.03-19, 3.1-jadval), hovli ostida ${String(YARD_STEP).replace('.', ',')} m; oʻqlar bino torets fasadidan (ShNQ 2.01.06-25, 34-band — TALQIN)` + (cg.skew ? `; ${cg.skew} ta bino toʻrga burchak ostida — uning ustunlari alohida tekshirilsin` : ''));
+  if (cg && cgB) notes.push(`Ustunlar: bino ostida karkas qadami ${String(cg.step).replace('.', ',')} m (${o.seismic ?? 8} ball, QMQ 2.01.03-19, 3.1-jadval), hovli ostida ${String(YARD_STEP).replace('.', ',')} m; oʻqlar bino torets fasadidan (ShNQ 2.01.06-25, 34-band — TALQIN)` + (cg.skew - zones.filter(z => z.b).length > 0 ? `; ${cg.skew - zones.filter(z => z.b).length} ta bino toʻrga burchak ostida va zona sigʻmadi — uning ustunlari alohida tekshirilsin` : ''));
   let stalls = L.stalls.slice();
   const aisles = L.aisles.slice(), cols = (L.cols ?? []).slice(), U: XY = [Math.cos(L.angle), Math.sin(L.angle)], V: XY = [-U[1], U[0]];
   const T = (p: XY) => p[0] * U[0] + p[1] * U[1], Vv = (p: XY) => p[0] * V[0] + p[1] * V[1], G = (t: number, s: number): XY => [U[0] * t + V[0] * s, U[1] * t + V[1] * s];
