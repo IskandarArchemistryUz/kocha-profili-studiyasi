@@ -2,6 +2,8 @@ import { test, expect, rectSite } from './fx';
 
 /** «Narx» boʻlimi — yiriklashtirilgan smeta (02.12.2026): 10-qadam, vertikal rejadan keyin. Hajm loyihadan, narx — narx kitobidan yoki foydalanuvchidan */
 type P = import('@playwright/test').Page;
+/** 08.12: yangi loyiha sukutda TIA rejimida — bu sinovlar «Batafsil hisob» (narx kitobi, pul oqimi, sezgirlik) ni tekshiradi */
+const batafsil = (page: P) => page.evaluate(() => { const ed = (window as any).__mr; ed.run(() => ed.store.dispatch({ type: 'setSettings', patch: { cost: { ...(ed.store.doc.settings.cost ?? {}), mode: 'batafsil' } } })); });
 const cost = (page: P) => page.evaluate(() => (window as any).__mr.store.doc.settings.cost);
 const first = async (page: P, id: string) => parseFloat((await page.locator(`#${id} b`).innerText()).replace(/\s/g, '').replace(',', '.'));
 const house = (page: P) => page.evaluate(() => {   // uchastka oʻrtasida 60 × 48 m, 9 qavat, 1-qavat noturar
@@ -24,7 +26,7 @@ const toLang = async (page: P, l: string) => {
 };
 
 test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; svay, quruvchi narxi, ustama, kurs, QQS — saqlanadi', async ({ page }) => {
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=muhandis]');
   await expect(page.locator('#costEmpty')).toBeVisible(); await expect(page.locator('#costRes')).toHaveCount(0);
 
@@ -77,7 +79,7 @@ test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; s
 });
 
 test('narx: ruscha — atamalar tarjima qilingan, oʻzbekcha qoldiq yoʻq', async ({ page }) => {
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await toLang(page, 'ru');
   await page.click('[data-step=muhandis]'); await page.click('#costBook summary'); await page.locator('#costPiles').click();

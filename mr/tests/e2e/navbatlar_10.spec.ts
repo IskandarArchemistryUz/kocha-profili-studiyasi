@@ -3,6 +3,8 @@ import { test, expect } from './fx';
 /** 06.12 (B4, E4): 10-qadam boshida «Qurilish navbatlari» — qoʻlda belgilanmagan boʻlsa taklif (P) oʻzi ishlaydi (soni yalpi maydondan),
  *  pul oqimi shu navbatlardan; navbatlar soni tanlanadi va saqlanadi (1 — bitta navbat); «Qurilish navbatlari» varagʻi albomga oʻzi qoʻshiladi */
 type P = Parameters<Parameters<typeof test>[2]>[0]['page'];
+/** 08.12: yangi loyiha sukutda TIA rejimida — bu sinovlar «Batafsil hisob» (narx kitobi, pul oqimi, sezgirlik) ni tekshiradi */
+const batafsil = (page: P) => page.evaluate(() => { const ed = (window as any).__mr; ed.run(() => ed.store.dispatch({ type: 'setSettings', patch: { cost: { ...(ed.store.doc.settings.cost ?? {}), mode: 'batafsil' } } })); });
 const rectSite = async (page: P, w: number, h: number) => { await page.fill('#rw', String(w)); await page.fill('#rh', String(h)); await page.click('#rectSite'); };
 /** ikki bino 60 × 48 m, 9 qavat (2 × 25 920 = 51 840 m² → taklif 2 navbat) */
 const houses = (page: P) => page.evaluate(() => {
@@ -15,7 +17,7 @@ const houses = (page: P) => page.evaluate(() => {
 test('10-qadam: navbatlar taklifi (P), soni tanlanadi va saqlanadi, oqim va varaq shu navbatlardan', async ({ page }) => {
   test.setTimeout(150_000);
   await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 260, 160); await houses(page);
   await page.click('[data-step=muhandis]');
   const res = page.locator('#stagesRes');

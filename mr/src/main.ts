@@ -5,7 +5,7 @@ import './ui/ds2.css';
 import './ui/style.css';
 import './ui/qobiq.css';   // 07.12: qobiq v2 — bosh sahifa tili (faqat muharrir, .app)
 import { isDark, toggleTheme, onTheme } from './ui/theme';
-import { blankProject, uid, type Project } from './core/doc';
+import { blankProject, newMrProject, uid, type Project } from './core/doc';
 import { listProjects, getProject, putProject, deleteProject, importJSON, importJSONWithLayers, putLayerData, type ProjectMeta } from './storage/db';
 import * as cloud from './storage/cloud';
 import { getVia, dropVia, canWrite, type Via } from './storage/via';
@@ -51,7 +51,7 @@ let editor: Editor | null = null;
 async function route(): Promise<void> {
   editor?.dispose(); editor = null;
   // bosh sahifadan: #/yangi — yangi loyiha, #/namuna — namuna loyiha (data/ dan nusxa)
-  if (location.hash === '#/yangi') { const p = blankProject(); await putProject(p); location.replace(`#/p/${p.id}`); return; }
+  if (location.hash === '#/yangi') { const p = newMrProject(); await putProject(p); location.replace(`#/p/${p.id}`); return; }
   if (location.hash === '#/namuna') {
     // 14.11 audit: namuna har bosilganda yangi nusxa yaratmaydi — shu brauzerdagi nusxa ochiladi
     let keep: string | null = null; try { keep = localStorage.getItem('mr-namuna-id'); } catch { /* */ }
@@ -220,7 +220,7 @@ let svcF: SvcF = (() => { try { return (sessionStorage.getItem('home-svcF') as S
 const svcHrefOf = (k: SvcKind, id: string) => k === 'dk' ? `../dizaynkod.html?p=${encodeURIComponent(id)}` : `./${k === 'ks' ? 'kochasoz' : k === 'joy' ? 'joyshunos' : k === 'bg' ? 'bogshunos' : 'render'}.html?p=${encodeURIComponent(id)}`;
 /** Yangi loyiha — tanlangan servisda boʻsh sahna */
 async function newIn(k: Exclude<SvcF, 'all'>): Promise<void> {
-  if (k === 'mr') { const p = blankProject(tr('Yangi loyiha')); await putProject(p); location.hash = `#/p/${p.id}`; return; }
+  if (k === 'mr') { const p = newMrProject(tr('Yangi loyiha')); await putProject(p); location.hash = `#/p/${p.id}`; return; }
   if (k === 'chz') { const p: Project = { ...blankProject(tr('Taqdimot albomi')), svc: 'chz' }; await putProject(p); location.hash = `#/p/${p.id}/chizmadon`; return; }
   const p = createSvc(k, `${tr(k === 'dk' ? 'Peshlavha' : 'Yangi loyiha')} ${listSvc(k).length + 1}`); location.href = svcHrefOf(k, p.id);
 }

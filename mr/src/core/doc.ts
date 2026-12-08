@@ -344,6 +344,12 @@ export function blankProject(name = 'Yangi loyiha', now = new Date()): Project {
   };
 }
 
+/** 08.12 (egasi: TIA rejimi): yangi Master reja loyihasi — iqtisodiy qism sukutda TIA darajasida (eski loyihalarda `mode` yoʻq — «Batafsil»).
+ *  `blankProject` oʻzgarmaydi (sinovlar va boshqa xizmatlar undan foydalanadi) */
+export function newMrProject(name?: string, now?: Date): Project {
+  const p = blankProject(name, now); p.settings.cost = { mode: 'tia' }; return p;
+}
+
 export class SchemaError extends Error {}
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -431,6 +437,7 @@ export function migrate(raw: unknown): Project {
       // uy-joy sinfi, majburiyatlar, tushum/foyda (yer toʻlovi, sotuv foizi, turargoh ulushi, oqim, navbatlar soni) va SWOT yoʻqolardi
       if (['ekonom', 'komfort', 'biznes', 'premium'].includes(q.cls)) o.cls = q.cls;
       if (typeof q.place === 'string' && /^[a-z0-9-]{3,40}$/.test(q.place)) o.place = q.place;   // 07.12: sotuv narxi joyi
+      if (q.mode === 'tia' || q.mode === 'batafsil') o.mode = q.mode;   // 08.12: ekonomika darajasi
       if (q.payer && typeof q.payer === 'object') { const P: NonNullable<CostSet['payer']> = {}; for (const k of ['maktab', 'mtm', 'poliklinika'] as const) if (q.payer[k] === 'byudjet') P[k] = 'byudjet'; if (Object.keys(P).length) o.payer = P; }
       if (q.feas && typeof q.feas === 'object') { const f = q.feas, F: NonNullable<CostSet['feas']> = {}, pc = (v: unknown): v is number => isNum(v) && v >= 0 && v <= 100;
         for (const k of ['saleRes', 'saleCom', 'salePark', 'land'] as const) if (sum(f[k])) F[k] = f[k];

@@ -138,6 +138,8 @@ export interface CostSet {
   cls?: HousingClass;
   /** 07.12: sotuv narxi joyi — `core/market.ts PLACES` kodi (tuman, shahar, «yangi-toshkent»); yoʻq — loyiha tumanidan */
   place?: string;
+  /** 08.12: ekonomika darajasi — 'tia' (yuqori: 6 satr, bitta varaq; sukut) yoki 'batafsil' (smeta bandlari, pul oqimi, sezgirlik) */
+  mode?: 'tia' | 'batafsil';
   /** 04.12 (4a): majburiyatlar taqsimoti — ijtimoiy obyektni byudjet qursa (sukut: investor) */
   payer?: Partial<Record<SocialKey, 'byudjet'>>;
   /** 04.12 (4b): tushum va foyda sozlamalari (core/feas.ts) */

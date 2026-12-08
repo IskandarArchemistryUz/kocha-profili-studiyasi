@@ -34,6 +34,9 @@ import { sensXlsxRows, sensSheet, type SensSheetIn } from '../core/senssheet';
 import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/swot';
 import { swotXlsxRows, swotSheet, swotText, type SwotSheetIn } from '../core/swotsheet';
 import { feasXlsxRows, feasSheet, type FeasSheetIn } from '../core/feassheet';
+import { tia } from '../core/tia';
+import { tiaSheet, tiaXlsxRows, type TiaSheetIn } from '../core/tiasheet';
+import { stageSums } from '../core/stagesheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
@@ -1864,6 +1867,14 @@ export class Editor {
     const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), fs);
     return sensitivity(e, f, stageGfa(doc), fs.flow ?? {});
   }
+  /** 08.12 (egasi: TIA rejimi): iqtisodiy qism yuqori darajada — xarajat 6 satrda, tushum, foyda, rentabellik. Yangi loyihalar sukutda TIA
+   *  (main.ts), eski loyihalarda `mode` yoʻq — «Batafsil» (avvalgidek). Hisob bitta: TIA satrlari batafsil smetadan yigʻiladi */
+  private tiaMode(): boolean { return this.store.doc.settings.cost?.mode === 'tia'; }
+  private tiaIn(): TiaSheetIn {
+    const e = this.costSheetIn(); if (!e || 'err' in e) return e;
+    const doc = this.store.doc, f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), doc.settings.cost?.feas ?? {});
+    return { t: tia(e, f), f, stages: stageSums(doc) };
+  }
   /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
   private costIn(): CostIn {
     const G = this.grd, o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {};
@@ -1881,6 +1892,8 @@ export class Editor {
     const cs: CostSet = doc.settings.cost ?? {}, today = new Date().toISOString().slice(0, 10);
     const e = projectEstimate(doc, deriveMemo(doc), cs, this.costIn());
     if (!e.lines.length) { body.append(h('p', { class: 't-small', id: 'costEmpty' }, tr('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.'))); return; }
+    // 08.12 (egasi: TIA rejimi): «TIA» — yuqori daraja (6 satr, tushum, foyda); «Batafsil» — narx kitobi, pul oqimi va sezgirlik. Hisob bitta
+    const isTia = cs.mode === 'tia';
     // 05.12 (qayta sinov N8): yer ishlari smetaga jim tushib qolmasin — yoʻq yoki eskirgan boʻlsa aytiladi
     { const G = this.grd, t = !G.res ? (this.gradeTerrain() ? 'Yer ishlari hali hisoblanmagan — yuqorida «Hisoblash».' : 'Yer ishlari smetada yoʻq: relyef yuklanmagan (1-qadam).')
         : G.doc !== doc ? 'Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan, «Hisoblash» ni bosing (varaq va albomda oʻzi yangilanadi).' : '';
@@ -1921,7 +1934,27 @@ export class Editor {
             (() => { const co = this.costCompany(); return co && Object.keys(co).length ? h('button', { class: 'btn btn-sm', id: 'costCoApply', onclick: () => mut(c => { c.pct = { ...(c.pct ?? {}), ...co }; }) }, tr('Kompaniya foizlarini qoʻllash')) : ''; })()),
           h('span', { class: 't-small' }, tr('Yumshoq xarajat foizlari Toshkent uchun manbasiz — sukutda boʻsh. Kompaniyangiz foizlarini bir marta kiritib saqlang, keyingi loyihalarda qoʻllang.'))))) as HTMLDetailsElement;
     book.open = this.costOpen; book.addEventListener('toggle', () => { this.costOpen = book.open; });
+    const f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), cs.feas ?? {});
     body.append(
+      h('div', { class: 'field', id: 'costModeF' },
+        h('div', { class: 'seg sm seg-flex', role: 'group', id: 'costMode', 'aria-label': tr('Iqtisodiy hisob darajasi') }, ...([['tia', 'TIA'], ['batafsil', 'Batafsil hisob']] as const).map(([m, t]) =>
+          h('button', { 'aria-pressed': (isTia ? 'tia' : 'batafsil') === m, 'data-mode': m, onclick: () => mut(c => { c.mode = m; }) }, tr(t)))),
+        h('span', { class: 't-small', id: 'costModeNote' }, tr(isTia ? 'TIA: xarajat 6 satrda, tushum, foyda va rentabellik — texnik-iqtisodiy asoslash darajasi. Narx kitobi, pul oqimi va sezgirlik — «Batafsil hisob» da.' : 'Batafsil hisob: narx kitobi, bandlar, pul oqimi va sezgirlik. Raqamlar TIA bilan bir xil.'))));
+    if (isTia) {
+      const T = tia(e, f);
+      body.append(h('div', { class: 'col', id: 'tiaRes', 'data-complete': String(T.complete) },
+        h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Xarajat')),
+          e.complete ? h('span', { class: 'chip na', id: 'costFlag' }, tr('taxminiy'))
+            : h('span', { class: 'chip warn', id: 'costFlag', title: tf('${n} band narxi topilmagan — summaga kirmagan.', { n: e.unpriced }) }, tr('toʻliq emas')),
+          e.stale.n ? h('span', { class: 'chip warn', id: 'costStale', title: tf('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.', { n: e.stale.n, d: monthYear(e.stale.oldest), p: fmt(e.stale.share * 100, 0) }) }, tf('${n} narx eskirgan', { n: e.stale.n })) : ''),
+        h('div', { class: 'group' }, ...T.lines.map(l => h('div', { class: 'li', id: `tia-${l.k}`, 'data-share': String(Math.round(l.share * 1000) / 10) },
+          h('span', { class: 'k' }, tr(l.n), l.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: l.un })) : ''),
+          h('b', { class: 'num', style: 'white-space:nowrap' }, l.sum.hi > 0 ? `${one(l.sum.mid, 'uzs')} · ${fmt(l.share * 100, l.share < 0.1 ? 1 : 0)} %` : '—')))),
+        h('div', { class: 'group' },
+          row('tiaX', tr('Jami xarajat (investor)'), rng(T.X, 'uzs')), row('tiaXusd', tr('Dollarda'), rng({ lo: T.X.lo / e.rate, mid: T.X.mid / e.rate, hi: T.X.hi / e.rate }, 'usd')),
+          e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
+          T.budgetSum.hi > 0 ? row('tiaBud', tr('Byudjet hisobidan (majburiyatlar)'), rng(T.budgetSum, 'uzs')) : '')));
+    } else body.append(
       h('div', { class: 'col', id: 'costRes', 'data-complete': String(e.complete) },
         h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Jami')),
           e.complete ? h('span', { class: 'chip na', id: 'costFlag' }, tr('taxminiy'))
@@ -1934,8 +1967,10 @@ export class Editor {
           e.budget.hi > 0 ? row('costInv', tr('Investor ulushi'), rng(e.investor, 'uzs')) : '', e.budget.hi > 0 ? row('costBud', tr('Byudjet ulushi'), rng(e.budget, 'uzs')) : ''),
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
-          h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))),
-      ...(() => { const f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), cs.feas ?? {}); return [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]; })(),
+          h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))));
+    body.append(
+      ...(isTia ? [this.feasBlock(f, cs, mut, rng, one, row, num), this.swotBlock(mut)]
+        : [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · ')),
@@ -1949,7 +1984,7 @@ export class Editor {
         stepper({ id: 'costRegion', label: tr('Hudud koeffitsiyenti'), min: 0.5, max: 1.5, step: 0.05, value: e.region, onchange: v => mut(c => { const r = Math.round(v * 100) / 100; if (r === 1) delete c.region; else c.region = r; }) })),
       h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Svay poydevor')),
         sw({ id: 'costPiles', label: tr('Svay poydevor'), on: !!cs.piles, onchange: v => mut(c => { if (v) c.piles = true; else delete c.piles; }) })),
-      book,
+      isTia ? '' : book,
       h('details', { class: 'how', id: 'costHow' }, h('summary', {}, svgIcon(IC.info), tr('Usul va cheklovlar')), h('div', { class: 'col' },
         h('span', {}, tr('Smeta konsepsiya bosqichi uchun: loyihadan olingan hajm birlik narxiga koʻpaytiriladi. Narxlar ochiq manbalardan (eʼlonlar va davlat dasturlari) olingan, har bandda manba koʻrsatilgan. Past va yuqori chegara — manbalardagi eng kam va eng koʻp narx.')),
         h('span', {}, tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi hisobga olinmagan; koʻchirish — dastlabki baho, baholovchi xulosasi emas. Aniqroq natija uchun quruvchi narxlarini kiriting.')))));
@@ -3246,7 +3281,10 @@ export class Editor {
     ];
     // 04.12: smeta varagʻi (Oʻzbekiston meʼyorlari toʻplamida, hajm boʻlsa) — soʻm va $, manba va sana bilan
     const ce = this.costSheetIn();
-    if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold });
+    // 08.12: TIA rejimida — bitta «TIA» varagʻi (6 satr, tushum, natija) va SWOT; batafsil smeta, moliya va sezgirlik — «Batafsil» rejimida
+    if (ce && !('err' in ce) && this.tiaMode()) { const ti = this.tiaIn(); if (ti && !('err' in ti)) { const x = tiaXlsxRows(ti.t, ti.f, ce.rate); sheets.splice(1, 0, { name: 'TIA', widths: [52, 18, 18, 18, 14, 10], rows: x.rows, bold: x.bold }); }
+      const sw = this.swotIn(); if (sw && !('err' in sw)) { const z = swotXlsxRows(sw); sheets.splice(2, 0, { name: 'SWOT', widths: [26, 90, 30, 46], rows: z.rows, bold: z.bold }); } }
+    else if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold });
       const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); const se = this.sensIn(); if (se && !('err' in se)) y.rows.push(...sensXlsxRows(se));
         const sw = this.swotIn(); if (sw && !('err' in sw)) { const z = swotXlsxRows(sw); sheets.splice(3, 0, { name: 'SWOT', widths: [26, 90, 30, 46], rows: z.rows, bold: z.bold }); } sheets.splice(2, 0, { name: 'Moliya', widths: [52, 14, 12, 16, 16, 18, 18, 18, 14, 7, 60], rows: y.rows, bold: y.bold }); } }
     return toXlsx(sheets);
@@ -6244,11 +6282,13 @@ export class Editor {
         const c = ageChartSvg(D.population, r, r.name.replace(/\s+/g, ' ').trim(), DEMO.year, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h };
       }, table: { id: 'p:ehtiyoj', name: 'Ijtimoiy ehtiyoj', title: tr('Ijtimoiy ehtiyoj'), rows: () => { const D = this.last?.d; return D && D.population > 0 ? needTable(needs(D, demoRow(this.distLive())), tr) : null; } } },
       // 04.12: yiriklashtirilgan smeta — xarajat tuzilmasi (diagramma) va smeta jadvali; hisob «Narx» boʻlimi va varaq bilan bitta
-      { id: 'p:chart:smeta', name: 'Xarajat tuzilmasi', on: true, album: true, role: 'chart', get: () => { const e = this.costSheetIn(); if (!e || 'err' in e) return null; const c = costChartSvg(e, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h }; },
-        table: { id: 'p:smeta', name: 'Yiriklashtirilgan smeta', title: tr('Yiriklashtirilgan smeta'), rows: () => { const e = this.costSheetIn(); return e && !('err' in e) ? costTable(e, tr) : null; }, free: true } },
+      // 08.12 (egasi: TIA rejimi): TIA rejimida albomda bitta «Moliyaviy-iqtisodiy model» sahifasi; batafsil smeta, moliya va sezgirlik — «Batafsil» rejimida
+      ...(this.tiaMode() ? [] : [{ id: 'p:chart:smeta', name: 'Xarajat tuzilmasi', on: true, album: true, role: 'chart', get: () => { const e = this.costSheetIn(); if (!e || 'err' in e) return null; const c = costChartSvg(e, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h }; },
+        table: { id: 'p:smeta', name: 'Yiriklashtirilgan smeta', title: tr('Yiriklashtirilgan smeta'), rows: () => { const e = this.costSheetIn(); return e && !('err' in e) ? costTable(e, tr) : null; }, free: true } } as PlanSrc]),
       // 04.12 (sinov 47-band; siyosat: ekonomika albomda boʻlishi shart): moliyaviy natija, sezgirlik va SWOT — varaqlar bilan bir xil, tayyor sahifa sifatida
-      ...([['p:page:moliya', 'Moliyaviy natija', () => { const f = this.feasIn(); return f && !('err' in f) ? feasSheet(f, tr) : null; }],
-        ['p:page:sezgirlik', 'Sezgirlik tahlili', () => { const f = this.sensIn(); return f && !('err' in f) ? sensSheet(f, tr) : null; }],
+      ...([...(this.tiaMode() ? [['p:page:tia', 'Moliyaviy-iqtisodiy model', () => { const f = this.tiaIn(); return f && !('err' in f) ? tiaSheet(f, tr) : null; }]] as const : [
+        ['p:page:moliya', 'Moliyaviy natija', () => { const f = this.feasIn(); return f && !('err' in f) ? feasSheet(f, tr) : null; }],
+        ['p:page:sezgirlik', 'Sezgirlik tahlili', () => { const f = this.sensIn(); return f && !('err' in f) ? sensSheet(f, tr) : null; }]] as const),
         ['p:page:swot', 'SWOT tahlili', () => { const f = this.swotIn(); return f && !('err' in f) ? swotSheet(f, tr) : null; }]] as const).map(([id, name, mk]): PlanSrc => ({ id, name, on: true, album: true, role: 'page',
         get: () => { const S = mk(); if (!S) return null; const W = 390, H = 250; return { svg: `<g font-family="Archivo, Arial, sans-serif">${S.body(0, 0, W, H)}</g>`, vb: [0, 0, W, H], w: W, h: H, contain: true }; } })),
       // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
@@ -6393,7 +6433,7 @@ export class Editor {
 
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),
