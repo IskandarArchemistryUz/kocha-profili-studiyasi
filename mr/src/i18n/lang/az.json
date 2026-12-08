@@ -8825,5 +8825,15 @@
 "Loyihalar bulutda saqlanishi, tangalar va toza fayllar uchun hisobga kiring.": "Layihələri buludda saxlamaq, sikkələr və təmiz fayllar üçün hesaba daxil olun.",
 "Balans va tanga tarixini koʻrish uchun hisobga kiring.": "Balansı və sikkə tarixçəsini görmək üçün hesaba daxil olun.",
 "Hisob, tangalar, til, kompaniya foizlari": "Hesab, sikkələr, dil, şirkət faizləri",
-"7–13-qadamlar": "7–13-cü addımlar"
+"7–13-qadamlar": "7–13-cü addımlar",
+"Fon rangi va nomlar": "Fon rəngi və adlar",
+"${n} rang · koʻcha nomlari": "${n} rəng · küçə adları",
+"butun xarita": "bütün xəritə",
+"Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi": "Sadə: uzaqdan pəncərələr və ağac gövdələri göstərilmir",
+"Batafsil yozuvlar": "Ətraflı yazılar",
+"qavatlar, koʻcha nomlari, uy raqamlari, P/V": "mərtəbələr, küçə adları, ev nömrələri, P/V",
+"Tahlil xaritasi": "Təhlil xəritəsi",
+"${n}-qadam": "${n}-ci addım",
+"Yer sathi xaritalari — oʻz qadamida: yuza qizishi — 6-qadam, koʻrinish — 9-qadam, suv bosish (HAND) va namlik (TWI) — 10-qadam.": "Yer səthi xəritələri öz addımındadır: səth istiliyi — 6-cı addım, görünüş — 9-cu addım, su basma (HAND) və rütubət (TWI) — 10-cu addım.",
+"Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.": "Layihə dəyişsə xəritə avtomatik yenilənmir — yenidən seçin. Təkrar basılsa — silinir."
 }

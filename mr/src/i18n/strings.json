@@ -8826,6 +8826,16 @@
 "Loyihalar bulutda saqlanishi, tangalar va toza fayllar uchun hisobga kiring.": ["Loyihalar bulutda saqlanishi, tangalar va toza fayllar uchun hisobga kiring.","Sign in to keep projects in the cloud, use coins and get clean files.","Войдите, чтобы хранить проекты в облаке, пользоваться монетами и получать чистые файлы."],
 "Balans va tanga tarixini koʻrish uchun hisobga kiring.": ["Balans va tanga tarixini koʻrish uchun hisobga kiring.","Sign in to see your balance and coin history.","Войдите, чтобы увидеть баланс и историю монет."],
 "Hisob, tangalar, til, kompaniya foizlari": ["Hisob, tangalar, til, kompaniya foizlari","Account, coins, language, company percentages","Аккаунт, монеты, язык, проценты компании"],
-"7–13-qadamlar": ["","steps 7–13","шаги 7–13"]
+"7–13-qadamlar": ["","steps 7–13","шаги 7–13"],
+"Fon rangi va nomlar": ["Fon rangi va nomlar","Background colour and labels","Цвет фона и подписи"],
+"${n} rang · koʻcha nomlari": ["${n} rang · koʻcha nomlari","${n} colours · street names","${n} цветов · названия улиц"],
+"butun xarita": ["butun xarita","whole map","вся карта"],
+"Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi": ["Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi","Simple: windows and tree trunks are hidden from afar","Просто: издали окна и стволы деревьев не показываются"],
+"Batafsil yozuvlar": ["Batafsil yozuvlar","More labels","Подробные подписи"],
+"qavatlar, koʻcha nomlari, uy raqamlari, P/V": ["qavatlar, koʻcha nomlari, uy raqamlari, P/V","floors, street names, house numbers, P/V","этажи, названия улиц, номера домов, P/V"],
+"Tahlil xaritasi": ["Tahlil xaritasi","Analysis map","Аналитическая карта"],
+"${n}-qadam": ["${n}-qadam","step ${n}","шаг ${n}"],
+"Yer sathi xaritalari — oʻz qadamida: yuza qizishi — 6-qadam, koʻrinish — 9-qadam, suv bosish (HAND) va namlik (TWI) — 10-qadam.": ["Yer sathi xaritalari — oʻz qadamida: yuza qizishi — 6-qadam, koʻrinish — 9-qadam, suv bosish (HAND) va namlik (TWI) — 10-qadam.","Ground maps live in their steps: surface heat — step 6, visibility — step 9, flood risk (HAND) and wetness (TWI) — step 10.","Карты поверхности — на своих шагах: нагрев поверхности — шаг 6, видимость — шаг 9, подтопление (HAND) и влажность (TWI) — шаг 10."],
+"Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.": ["Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.","The map does not update when the project changes — select it again. Click again to remove it.","Карта не обновляется при изменении проекта — выберите снова. Повторное нажатие убирает её."]
 }
 }

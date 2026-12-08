@@ -8825,5 +8825,15 @@
 "Loyihalar bulutda saqlanishi, tangalar va toza fayllar uchun hisobga kiring.": "Inicie sesión para guardar proyectos en la nube, usar monedas y obtener archivos limpios.",
 "Balans va tanga tarixini koʻrish uchun hisobga kiring.": "Inicie sesión para ver su saldo y el historial de monedas.",
 "Hisob, tangalar, til, kompaniya foizlari": "Cuenta, monedas, idioma, porcentajes de la empresa",
-"7–13-qadamlar": "pasos 7–13"
+"7–13-qadamlar": "pasos 7–13",
+"Fon rangi va nomlar": "Color de fondo y rótulos",
+"${n} rang · koʻcha nomlari": "${n} colores · nombres de calles",
+"butun xarita": "mapa completo",
+"Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi": "Simple: de lejos no se muestran ventanas ni troncos",
+"Batafsil yozuvlar": "Más rótulos",
+"qavatlar, koʻcha nomlari, uy raqamlari, P/V": "plantas, nombres de calles, números, P/V",
+"Tahlil xaritasi": "Mapa de análisis",
+"${n}-qadam": "paso ${n}",
+"Yer sathi xaritalari — oʻz qadamida: yuza qizishi — 6-qadam, koʻrinish — 9-qadam, suv bosish (HAND) va namlik (TWI) — 10-qadam.": "Los mapas del terreno están en su paso: calor superficial — paso 6, visibilidad — paso 9, inundación (HAND) y humedad (TWI) — paso 10.",
+"Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.": "El mapa no se actualiza si cambia el proyecto: vuelva a elegirlo. Otro clic lo quita."
 }

@@ -8825,5 +8825,15 @@
 "Loyihalar bulutda saqlanishi, tangalar va toza fayllar uchun hisobga kiring.": "Projeleri bulutta tutmak, jeton kullanmak ve temiz dosya almak için giriş yapın.",
 "Balans va tanga tarixini koʻrish uchun hisobga kiring.": "Bakiyeyi ve jeton geçmişini görmek için giriş yapın.",
 "Hisob, tangalar, til, kompaniya foizlari": "Hesap, jetonlar, dil, şirket yüzdeleri",
-"7–13-qadamlar": "7–13. adımlar"
+"7–13-qadamlar": "7–13. adımlar",
+"Fon rangi va nomlar": "Arka plan rengi ve adlar",
+"${n} rang · koʻcha nomlari": "${n} renk · sokak adları",
+"butun xarita": "tüm harita",
+"Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi": "Sade: uzaktan pencereler ve ağaç gövdeleri gösterilmez",
+"Batafsil yozuvlar": "Ayrıntılı etiketler",
+"qavatlar, koʻcha nomlari, uy raqamlari, P/V": "katlar, sokak adları, kapı numaraları, P/V",
+"Tahlil xaritasi": "Analiz haritası",
+"${n}-qadam": "${n}. adım",
+"Yer sathi xaritalari — oʻz qadamida: yuza qizishi — 6-qadam, koʻrinish — 9-qadam, suv bosish (HAND) va namlik (TWI) — 10-qadam.": "Zemin haritaları kendi adımında: yüzey ısınması — 6. adım, görünürlük — 9. adım, taşkın (HAND) ve nem (TWI) — 10. adım.",
+"Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.": "Proje değişirse harita kendiliğinden güncellenmez — yeniden seçin. Tekrar tıklanırsa kaldırılır."
 }

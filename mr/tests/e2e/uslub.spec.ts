@@ -17,6 +17,7 @@ test('uslublar, portlatilgan qatlamlar, kamera: obyektiv, koʻz sathi, 2 nuqta, 
     if (shots) await page.screenshot({ path: `${shots}/st_${st}.png` });
   }
   await page.click('[data-style=maket]');
+  await page.click('#presPop');   // 08.12: portlatilgan qatlamlar — «Taqdimot» menyusida
   await page.check('#exOn');
   // 17-band: har qatlam (koʻchalar, kvartallar, binolar) tagida yer plitasi
   const plates = () => page.evaluate(() => (window as any).__mr.scene.explodeLabels.filter((o: any) => o.userData.explodePlate).length);
@@ -24,7 +25,7 @@ test('uslublar, portlatilgan qatlamlar, kamera: obyektiv, koʻz sathi, 2 nuqta, 
   if (shots) await page.screenshot({ path: `${shots}/st_exploded.png` });
   await page.uncheck('#exOn');
   expect(await plates()).toBe(0);
-  await page.click('#stylePop');
+  await page.click('#presPop');
   // kamera
   await page.click('#camPop');
   await page.click('[data-lens="24"]');
@@ -101,8 +102,9 @@ test('uslub + grafika shabloni: Zona dahalari shablon rangida, fon uslubdan, var
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
   await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
   await page.click('#stylePop');
-  await expect(page.locator('#gsNote')).toContainText('funksiya ranglari');
   await page.click('[data-style=zona]');
+  await page.click('#presPop'); await page.click('#gsMore summary');   // 08.12: grafika shabloni — «Taqdimot» menyusida
+  await expect(page.locator('#gsNote')).toContainText('funksiya ranglari');
   const blk = () => page.evaluate(() => { const sc = (window as any).__mr.scene; const m = sc.world.children.find((o: any) => o.userData.block != null); return { c: '#' + m.material.color.getHexString(), use: m.userData.use, bg: '#' + sc.scene.background.getHexString(), look: sc.lookId }; });
   const z0 = await blk();
   await page.click('#scGStyle [data-gstyle=yorqin]');
@@ -113,6 +115,7 @@ test('uslub + grafika shabloni: Zona dahalari shablon rangida, fon uslubdan, var
   if (tpl) expect(z1.c).toBe(tpl.toLowerCase());               // daha — shablon rangida
   expect(z1.c).not.toBe(z0.c);
   // Karton: fon — uslubdan (kraft), shablon tanlangan boʻlsa ham
+  await page.click('#presPop');   // «Taqdimot» menyusini yopish
   if (!(await page.locator('[data-style=karton]').isVisible())) await page.click('#stylePop');
   await page.click('[data-style=karton]');
   expect((await blk()).bg).toBe('#e8dcc4');
