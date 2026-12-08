@@ -1040,7 +1040,9 @@ export class Scene3D {
       if (!forced && (b.mat || b.col) && tinted && kind !== 'shop') color = b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b);   // 07.12: oʻz rangi (col) ustun
       const wall = new THREE.MeshLambertMaterial({ color: dim ? 0xf4f3f0 : color });   // tanlangan — oʻz rangida, koʻk kontur bilan (fasad koʻrinsin)
       if (kind && spec && (!plain || L?.win) && !fn) { wall.map = facadeTex(kind, spec, fh, MOD_W, aniso, L?.win); wall.userData.winMap = wall.map; if (this.liteOn) wall.map = null; }
-      if (det && (kind === 'res' || kind === 'shop')) wall.visible = false;   // devorni geometrik fasad almashtiradi
+      // devorni geometrik fasad almashtiradi. 08.12: `visible = false` emas — u soya xaritasidan ham tushib qolardi va soyada deraza
+      // teshiklari koʻrinardi (oyna soya tashlamaydi). Endi devor ekranga chizilmaydi, lekin soyani butun hajmdan tashlaydi.
+      if (det && (kind === 'res' || kind === 'shop')) { wall.colorWrite = false; wall.depthWrite = false; wall.userData.shadowOnly = true; }
       const cap = new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? color : dim || plain ? 0xf6f5f2 : st === 'funksiya' ? color : C.roof });
       // 07.12 (H2): tekis tom qoplamasi — zonalar alohida (quyosh, yashil, terrasa — tomzona.ts), qopqoq — tom rangi
       const m = new THREE.Mesh(g, [cap, wall]);
