@@ -1,0 +1,43 @@
+/* 08.12: bitta «Sozlamalar» oynasi (ui/settings.ts) va sarlavhadagi hisob tugmasi — hamma xizmatda (ds2 tokenlari) */
+.kd.set .set-box{position:relative;width:min(760px,100%);height:min(560px,calc(100vh - 32px));background:var(--surface);color:var(--ink);border-radius:var(--r-panel,16px);box-shadow:var(--sh-float);display:flex;flex-direction:column;overflow:hidden}
+.set-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px 22px;border-bottom:.5px solid var(--hairline)}
+.set-head h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em}.set-head .kd-x{position:static}
+.set-cols{flex:1;display:grid;grid-template-columns:200px 1fr;min-height:0}
+.set-nav{display:flex;flex-direction:column;gap:2px;padding:12px 10px;border-right:.5px solid var(--hairline);overflow:auto;background:var(--grouped,transparent)}
+.set-ni{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:500 13.5px var(--sans,inherit);text-align:left;cursor:pointer}
+.set-ni:hover{background:var(--fill)}.set-ni[aria-current=page]{background:var(--fill-2,var(--fill));font-weight:600}
+.set-ni svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.set-ni:focus-visible,.set-langs button:focus-visible,.um-btn:focus-visible{outline:2px solid var(--sel,var(--ink));outline-offset:2px}
+.set-body{padding:18px 22px 22px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.set-body h3{margin:0 0 2px;font-size:16px;font-weight:600}
+.set-lead{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.set-muted{color:var(--muted);font-size:12.5px;margin:0}
+.set-note{margin:0;font-size:12.5px}.set-note a{color:inherit}
+.set-row{display:grid;grid-template-columns:minmax(150px,1fr) auto;align-items:center;gap:6px 16px;padding:10px 0;border-top:.5px solid var(--hairline)}
+.set-row:has(.set-langs){grid-template-columns:1fr}
+.set-k{display:flex;flex-direction:column;gap:2px;min-width:0}.set-k b{font-size:13.5px;font-weight:600}.set-k span{color:var(--muted);font-size:12px}
+.set-v{display:flex;justify-content:flex-end;min-width:0;font-size:13px}.set-row:has(.set-langs) .set-v{justify-content:stretch}
+.set-btns{display:flex;gap:8px;flex-wrap:wrap}
+.set-list{display:flex;flex-direction:column;border-radius:var(--r-card,12px);background:var(--grouped,var(--fill))}
+.set-li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-top:.5px solid var(--hairline);font-size:13px}.set-li:first-child{border-top:0}
+.set-langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px;width:100%}
+.set-langs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:6px 8px;border:1px solid var(--hairline);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.set-langs button b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.set-langs button span{font:500 10.5px var(--mono);color:var(--muted)}
+.set-langs button[aria-pressed=true]{border-color:var(--accent,var(--sel,var(--ink)));box-shadow:0 0 0 1px var(--accent,var(--sel,var(--ink))) inset}
+@media (max-width:640px){.set-cols{grid-template-columns:1fr;grid-template-rows:auto 1fr}.set-nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:.5px solid var(--hairline)}.set-ni span{white-space:nowrap}.set-langs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* sarlavha tugmasi va tezkor menyu */
+.um{display:inline-flex;align-items:center;gap:6px;flex:none}
+.um-btn{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--ink);cursor:pointer;font:600 13px var(--sans,inherit)}
+.um-btn:hover{background:var(--fill-2,var(--fill))}.um-btn.me{background:var(--ink);color:var(--surface)}
+.um-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.um-pop{position:fixed;z-index:1001;width:300px;max-height:calc(100vh - 80px);overflow:auto;background:var(--surface);color:var(--ink);border-radius:var(--r-card,14px);box-shadow:var(--sh-pop,var(--sh-float));padding:6px}
+.um-col{display:flex;flex-direction:column;gap:2px}
+.um-col .mi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit;text-decoration:none}
+.um-col .mi:hover,.um-col .mi:focus-visible{background:var(--fill)}.um-col .mi b{font-size:13.5px;font-weight:600}.um-col .mi span{font-size:11.5px;color:var(--muted)}
+.um-who{display:flex;flex-direction:column;gap:1px;padding:8px 10px 4px}.um-who b{font-size:13.5px}.um-who span{font-size:12px;color:var(--muted)}
+.um-bal{display:flex;justify-content:space-between;align-items:baseline;padding:4px 10px 8px;border-bottom:.5px solid var(--hairline);margin-bottom:2px;font-size:12.5px;color:var(--muted)}.um-bal b{color:var(--ink);font-size:14px}
+.um-quick{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-top:.5px solid var(--hairline)}.um-quick>span{font-size:11.5px;color:var(--muted);font-weight:600}
+.um-quick .set-langs{grid-template-columns:repeat(5,minmax(0,1fr))}.um-quick .set-langs button{align-items:center;padding:4px 2px}.um-quick .set-langs button b{display:none}.um-quick .set-langs button span{font-size:11.5px;color:var(--ink)}
+.um-quick .set-langs button[aria-pressed=true] span{font-weight:700}
+/* Master reja: hisob va «⋯» — bitta tugma (#prefPop); kirgan — ism harfi */
+#prefPop.acct-me{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--surface);font-weight:600;font-size:13px;justify-content:center;padding:0}
+.acct-pop .um-who{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px}.acct-pop .um-who .sub{font-size:12px;color:var(--muted)}

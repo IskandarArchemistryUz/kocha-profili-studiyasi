@@ -68,7 +68,7 @@ test('tanga yetmasa — xabar va «Tanga olish»; tarix oynasi', async ({ page }
   await expect(page.locator('#kdExport .kd-msg')).toContainText('kerak 3, balansda 1');
   await expect(page.locator('#kdExport .kd-msg button')).toHaveText('Tanga olish');
   await page.keyboard.press('Escape');
-  await page.goto('./#/'); await page.click('#homeCoins');
+  await page.goto('./#/'); await page.click('#homeMe'); await page.click('#homeCoins');
   await expect(page.locator('#kdCoins')).toBeVisible();
   await expect(page.locator('#kdCoins .kd-hist .row')).toHaveCount(2);
   await expect(page.locator('#kdCoins .kd-hist')).toContainText('Toza fayl');
