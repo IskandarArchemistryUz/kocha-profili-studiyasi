@@ -1895,9 +1895,11 @@ export class Editor {
     // 08.12 (egasi: TIA rejimi): «TIA» — yuqori daraja (6 satr, tushum, foyda); «Batafsil» — narx kitobi, pul oqimi va sezgirlik. Hisob bitta
     const isTia = cs.mode === 'tia';
     // 05.12 (qayta sinov N8): yer ishlari smetaga jim tushib qolmasin — yoʻq yoki eskirgan boʻlsa aytiladi
-    { const G = this.grd, t = !G.res ? (this.gradeTerrain() ? 'Yer ishlari hali hisoblanmagan — yuqorida «Hisoblash».' : 'Yer ishlari smetada yoʻq: relyef yuklanmagan (1-qadam).')
-        : G.doc !== doc ? 'Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan, «Hisoblash» ni bosing (varaq va albomda oʻzi yangilanadi).' : '';
-      if (t) body.append(h('div', { class: 'note warn', id: 'costGradeNote' }, tr(t))); }
+    // 08.12: smeta alohida qadamda (11) — vertikal reja 10-qadamda, oʻtish tugmasi bilan
+    { const G = this.grd, t = !G.res ? (this.gradeTerrain() ? 'Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».' : 'Yer ishlari smetada yoʻq: relyef yuklanmagan (1-qadam).')
+        : G.doc !== doc ? 'Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).' : '';
+      const mu = STEPS.find(x => x.id === 'muhandis')!;
+      if (t) body.append(h('div', { class: 'note warn', id: 'costGradeNote' }, h('span', {}, tr(t)), this.gradeTerrain() ? h('button', { class: 'btn btn-sm', id: 'costGradeGo', style: 'margin-top:6px', onclick: () => this.go(mu) }, `${mu.n} · ${tr(mu.title)}`) : '')); }
     const mut = (f: (c: CostSet) => void) => {
       const c: CostSet = JSON.parse(JSON.stringify(this.store.doc.settings.cost ?? {})); f(c);
       if (c.prices && !Object.keys(c.prices).length) delete c.prices; if (c.pct && !Object.keys(c.pct).length) delete c.pct;
@@ -5991,7 +5993,8 @@ export class Editor {
     if (s.id === 'xizmat') this.xizmatPanel(body);
     if (s.id === 'parsel') this.parselPanel(body);
     if (s.id === 'yashil') this.yashilPanel(body);
-    if (s.id === 'muhandis') { this.stagesBlock(body); this.muhandisPanel(body); this.costPanel(body); }
+    if (s.id === 'muhandis') this.muhandisPanel(body);
+    if (s.id === 'iqtisod') { this.stagesBlock(body); this.costPanel(body); }   // 08.12: alohida qadam (navbatlar → smeta / TIA → tushum → SWOT)
     if (s.id === 'tekshiruv') body.append(this.register());
     if (s.id === 'eksport') {
       // 14.11 (audit «Eksport» doskasi): 3 guruh — Taqdimot · Chizma va BIM · Maʼlumot; narx — tugmaning oʻzida (28.10 qarori);

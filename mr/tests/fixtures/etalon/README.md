@@ -3,7 +3,7 @@
 Zanjir sinovi `tests/unit/etalon.test.ts` uchun (A1, 06.12.2026 — `claude/topshiriq-etalon-zanjir-06-12.md`).
 
 ## Fayllar
-- `<nom>.archemistry.json` — Labdan eksport qilingan toʻliq loyiha: Master reja → 12-qadam «Taqdimot va eksport» → «Loyiha fayli» (JSON). Binolar joylashgan holda — generator qayta ishlamaydi.
+- `<nom>.archemistry.json` — Labdan eksport qilingan toʻliq loyiha: Master reja → 13-qadam «Taqdimot va eksport» → «Loyiha fayli» (JSON). Binolar joylashgan holda — generator qayta ishlamaydi.
 - `<nom>.expected.json` — tayanch raqamlar (≈ 60): uchastka, hajmlar, aholi, kvartiralar, turargoh, ijtimoiy sigʻim, yashillik, meʼyorlar soni, smeta boʻlimlari, tushum va foyda, oqim, sezgirlik, SWOT. **Qoʻlda tekshirib** tasdiqlanadi — jonli sayt paneli va sinov jurnali (`claude/sinov-*.md`) bilan solishtirib.
 
 ## Tartib

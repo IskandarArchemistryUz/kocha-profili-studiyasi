@@ -3,7 +3,7 @@ import { test, expect } from './fx';
 import * as fs from 'node:fs';
 
 /** Etalon loyihalar — jonli zanjir (A1, 06.12.2026; `claude/topshiriq-etalon-zanjir-06-12.md`): `tests/fixtures/etalon/*.archemistry.json`
- *  fayldan ochiladi → 10-qadam smeta paneli → 12-qadam varaqlar (soni kutilgandek, smeta varagʻi panel bilan bir xil son) → albom roʻyxati.
+ *  fayldan ochiladi → 11-qadam «Iqtisodiyot» (smeta paneli) → 13-qadam varaqlar (soni kutilgandek, smeta varagʻi panel bilan bir xil son) → albom roʻyxati.
  *  Tashqi xaritalar va Overpass 404 — natija tarmoqqa bogʻliq boʻlmasin. Etalon fayl yoʻq boʻlsa sinov oʻtkazib yuboriladi. */
 const DIR = 'tests/fixtures/etalon';
 const files = fs.existsSync(DIR) ? (fs.readdirSync(DIR) as string[]).filter(f => f.endsWith('.archemistry.json')) : [];
@@ -23,12 +23,12 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
   const nB = await page.evaluate(() => (window as any).__mr.store.doc.buildings.length);
   expect(nB).toBeGreaterThan(0); if (exp) expect(nB).toBe(exp.buildings);
   // 10-qadam: smeta paneli
-  await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible({ timeout: 30000 });
+  await page.click('[data-step=iqtisod]'); await expect(page.locator('#costRes')).toBeVisible({ timeout: 30000 });
   const panelMid = numOf(await page.locator('#costMid b').innerText()); expect(panelMid).toBeGreaterThan(0);
   // 06.12 (B7): koʻcha qurilmasi narxi 2024-07 — 6 oydan eski: panelda ogohlantirish va bandda belgi; ishonch chipi bor
   if (exp?.cost_kocha > 0) { await expect(page.locator('#costStale')).toBeVisible(); await page.locator('#costBook summary').click(); await expect(page.locator('[data-stale=kocha_qurilma]')).toBeVisible(); }
   await expect(page.locator('#feasTrust')).toBeVisible();
-  // 12-qadam: varaqlar — ekonomika varaqlari bor; smeta varagʻidagi jami = panel
+  // 13-qadam: varaqlar — ekonomika varaqlari bor; smeta varagʻidagi jami = panel
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible({ timeout: 60000 });
   const names = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].map(e => e.textContent ?? ''));
   expect(names.length).toBeGreaterThanOrEqual(10);

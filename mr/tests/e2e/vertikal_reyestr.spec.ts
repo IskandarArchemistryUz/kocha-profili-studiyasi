@@ -1,6 +1,6 @@
 import { test, expect, rectSite, pickLang } from './fx';
 
-/** 02.12.2026: vertikal reja → 11-qadam meʼyoriy reyestri (601-band, 55-jadval, koʻcha qiyaligi) */
+/** 02.12.2026: vertikal reja → 12-qadam meʼyoriy reyestri (601-band, 55-jadval, koʻcha qiyaligi) */
 const relief = (page: import('@playwright/test').Page) => page.evaluate(() => {
   const ed = (window as any).__mr, n = 81, step = 10, r = (n - 1) / 2 * step, h = new Float32Array(n * n), o = ed.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), G = (x: number, y: number) => [o[0] + x / mx, o[1] + y / 111132];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = 420 + 0.02 * (-r + i * step) + 0.005 * (-r + j * step);

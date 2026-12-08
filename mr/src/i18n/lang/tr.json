@@ -8785,5 +8785,10 @@
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Podyum çatısındaki ${Math.round(st)} m² çim ve oyun alanı hesaba katıldı (proje ayarı): podyum zemin üstü bir yapıdır — YORUM.",
 "Usiz ulush ${P1(vNo)} %.": "O olmadan pay %${P1(vNo)}.",
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Podyum çatısındaki ${Math.round(st)} m² çim ve oyun alanı hesaba katılmadı: podyum zemin üstü bir yapıdır, md. 92 yalnızca yer altı ve yarı yer altı yapıların çatılarını öngörür.",
-"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Onlarla pay %${P1(d.greenShareSt * 100)} (Yeşil adımı: «Podyum çatısını hesaba kat»)."
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Onlarla pay %${P1(d.greenShareSt * 100)} (Yeşil adımı: «Podyum çatısını hesaba kat»).",
+"Iqtisodiyot": "Ekonomi",
+"Texnik-iqtisodiy asoslash: qurilish navbatlari, xarajat (TIA yoki batafsil smeta), tushum, foyda va SWOT. Narxlar — Oʻzbekiston bozori, manba va sana bilan.": "Fizibilite etüdü: inşaat etapları, maliyet (fizibilite veya ayrıntılı keşif), gelir, kâr ve SWOT. Fiyatlar — Özbekistan piyasası, kaynak ve tarihle.",
+"Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "İnşaat etapları. Maliyet ve gelir hesabı şimdilik yalnızca Özbekistan piyasası için — diğer ülkeler için yöntem hazırlanıyor.",
+"Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Hafriyat henüz hesaplanmadı — 10. adım «Arazi hazırlığı» içinde «Hesapla».",
+"Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Hafriyat önceki tesviye planına göre — proje değişti: 10. adımda «Hesapla» (paftalar ve albüm kendiliğinden güncellenir)."
 }

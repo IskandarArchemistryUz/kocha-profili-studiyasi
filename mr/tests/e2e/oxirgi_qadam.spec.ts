@@ -1,7 +1,7 @@
 import { test, expect } from './fx';
 
 /** 03.12 audit: oxirgi qadamda oʻchiq «Keyingi» oʻrniga «Tayyor» — loyihalar roʻyxatiga qaytadi */
-test('12-qadam: «Tayyor» loyihalarga qaytaradi', async ({ page }) => {
+test('13-qadam (eksport): «Tayyor» loyihalarga qaytaradi', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
   await page.click('[data-step=tekshiruv]');
   await expect(page.locator('.panel.sp footer #stepDone')).toHaveCount(0);

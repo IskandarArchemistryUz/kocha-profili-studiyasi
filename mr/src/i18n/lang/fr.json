@@ -8785,5 +8785,10 @@
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "${Math.round(st)} m² de pelouses et d’aires de jeux sur le toit du socle sont comptés (réglage du projet) : le socle est un ouvrage hors sol — INTERPRÉTATION.",
 "Usiz ulush ${P1(vNo)} %.": "Sans elle la part est de ${P1(vNo)} %.",
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "${Math.round(st)} m² de pelouses et d’aires de jeux sur le toit du socle ne sont pas comptés : le socle est un ouvrage hors sol, et l’art. 92 ne vise que les toits des ouvrages souterrains et semi-enterrés.",
-"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Avec eux la part est de ${P1(d.greenShareSt * 100)} % (étape Vert : « Compter le toit du socle »)."
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Avec eux la part est de ${P1(d.greenShareSt * 100)} % (étape Vert : « Compter le toit du socle »).",
+"Iqtisodiyot": "Économie",
+"Texnik-iqtisodiy asoslash: qurilish navbatlari, xarajat (TIA yoki batafsil smeta), tushum, foyda va SWOT. Narxlar — Oʻzbekiston bozori, manba va sana bilan.": "Étude de faisabilité : phases de construction, coûts (faisabilité ou estimation détaillée), recettes, bénéfice et SWOT. Prix — marché de l’Ouzbékistan, avec source et date.",
+"Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Phases de construction. Coûts et recettes calculés pour l’instant uniquement pour le marché ouzbek — une méthode pour d’autres pays est en préparation.",
+"Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Terrassements pas encore calculés — appuyez sur « Calculer » à l’étape 10 « Préparation du terrain ».",
+"Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Terrassements issus du nivellement précédent — le projet a changé : « Calculer » à l’étape 10 (planches et album se mettent à jour seuls)."
 }
