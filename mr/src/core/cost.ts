@@ -22,6 +22,7 @@ import { marketSale, marketCom, marketLand, type MarketSale } from './market';
 import type { Derived } from './derive';
 import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
+import { facadeDelta } from './fasadnarx';
 
 export type PTag = 'M' | 'P';
 export type SecId = 'kochirish' | 'bino' | 'yerosti' | 'kocha' | 'obod' | 'yer' | 'tarmoq';
@@ -75,6 +76,8 @@ export const PRICE0: PriceItem[] = [
   RC('toldirgich', 'Turar joy binosi — toʻldiruvchili karkas (gʻisht, blok)'),
   { k: 'bino_gisht', sec: 'bino', n: 'Turar joy binosi — gʻisht devorlar', u: 'm² sotiladigan maydon', lo: 5_600_000, hi: 7_500_000, src: 'Past: «sof tannarx» boʻsagʻasi, gʻishtli uy — 5,6 mln soʻm/m² (upl.uz, taklif, 12.2025). Yuqori: yakka uy, gʻisht quti — 5,5–7,5 mln soʻm/m² (ustabor.uz, 04.2026)', ref: 'upl.uz · ustabor.uz', at: '2026-04', t: 'P' },
   { k: 'bino_noturar', sec: 'bino', n: 'Alohida noturar bino (savdo, ofis, mehmonxona va boshqa)', u: 'm² yalpi maydon', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
+  // 08.12: fasad — tanlangan material farqi; asos (keramogranit ventfasad) bino narxi ichida, material tanlanmagan bino — farqsiz. Narx — loyihadan (core/fasadnarx.ts, projectEstimate)
+  { k: 'fasad_farq', sec: 'bino', n: 'Fasad — tanlangan material farqi (asos: keramogranit ventfasad)', u: 'butun loyiha', lo: null, hi: null, src: 'Fasad materiali tanlangan binolar yoʻq', ref: 'fasad', at: '', t: 'P' },
   { k: 'maktab', sec: 'bino', n: 'Maktab', u: 'oʻrin', lo: 42_800_000, hi: 56_100_000, mid: 54_300_000, src: 'Toshkent dasturi: yangi maktab 1 855 oʻrin — 100,7 mlrd soʻm; qoʻshimcha korpuslar 945 oʻrin — 40,4 mlrd va 1 505 oʻrin — 84,5 mlrd soʻm (anhor.uz)', ref: 'anhor.uz', at: '2026-09', t: 'M' },
   { k: 'mtm', sec: 'bino', n: 'Maktabgacha taʼlim tashkiloti (alohida bino)', u: 'oʻrin', lo: 30_800_000, hi: 30_800_000, src: 'Bitta misol: Buxoro, 120 oʻrin — 3,7 mlrd soʻm (uza.uz)', ref: 'uza.uz', at: '2025-07', t: 'P' },
   { k: 'poliklinika', sec: 'bino', n: 'Poliklinika', u: 'qatnov/smena', lo: 68_600_000, hi: 68_600_000, src: 'Bitta misol: Buxoro, 9-son oilaviy poliklinika, 350 qatnov — 24 mlrd soʻmdan ortiq (buxoroisharif.uz)', ref: 'buxoroisharif.uz', at: '2026-09', t: 'P' },
@@ -176,6 +179,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   const builtIn = Object.entries(g).filter(([u]) => RES_USES.has(u)).reduce((t, [, v]) => t + v, 0);
   add(`bino_${s.construct ?? 'monolit'}`, D.resNet + builtIn * s.netToGross);
   add('bino_noturar', Object.entries(g).filter(([u]) => !RES_USES.has(u) && !OWN_UNIT.has(u)).reduce((t, [, v]) => t + v, 0));
+  if (doc.buildings.some(b => b.mat)) add('fasad_farq', 1);   // 08.12: narx — projectEstimate (fasadnarx.facadeDelta)
   add('maktab', D.schoolCap);
   add('mtm', (D.mtmPlots ?? []).reduce((t, p) => t + p.cap, 0));
   add('poliklinika', Math.floor((g.poliklinika ?? 0) / 15));
@@ -312,7 +316,10 @@ export function estimate(qty: CostQty[], set: CostSet = {}, gfa = 0, book: Price
 export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: CostIn = {}): Estimate {
   const rate = set.rate && set.rate > 0 ? set.rate : RATE0.v, cu = o.comp?.usd;
   // koʻchirish: compensation.ts natijasi ($) bitta bandning narxi boʻladi; narxi kiritilmagan toifa boʻlsa — «—»
-  const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate } : p));
+  // 08.12: fasad farqi — loyihadan (manfiy boʻlishi mumkin: asosdan arzon material)
+  const fd = doc.buildings.some(b => b.mat) ? facadeDelta(doc) : null;
+  const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate }
+    : p.k === 'fasad_farq' && fd ? { ...p, lo: fd.lo, hi: fd.hi, t: fd.t, src: fd.src, at: fd.at, ref: fd.t === 'M' ? 'archemistry lab' : 'archemistry lab · eʼlonlar' } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
   const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, set.place), new Date(), marketCom(doc.settings.district, set.place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
   // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × butun uchastka (P)

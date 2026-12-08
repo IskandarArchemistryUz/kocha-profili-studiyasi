@@ -104,3 +104,23 @@ test('quyosh: 116-band (boʻsh qismning 50 % i) — «Quyosh panellari 50 %» tu
   const d = await page.evaluate(() => { const D = (window as any).__mr.store.doc; return D.buildings.map((b: any) => b.roofUse?.pv ?? 0); });
   expect(Math.min(...d)).toBeGreaterThanOrEqual(0.5);
 });
+
+/** 08.12 (egasi: «tavsiya boʻyicha» — A varianti; 12:50 — narx materiallar boʻlimida emas, iqtisodiy boʻlimda): material tanlansa — smetada «Fasad — material farqi» bandi */
+test('fasad narxi: material tanlansa smetada alohida band; tanlanmasa — yoʻq; materiallar boʻlimida narx yoʻq', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
+  await page.fill('#rw', '160'); await page.fill('#rh', '120'); await page.click('#rectSite');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
+  await page.click('[data-typ=qatorlar]'); await page.click('#genGo');
+  await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
+  await page.click('[data-step=muhandis]');
+  await page.click('#costMode [data-mode=batafsil]');
+  await page.click('#costBook summary');
+  await expect(page.locator('#costP-fasad_farq')).toHaveCount(0);       // material tanlanmagan — smetada asos (bino narxi ichida)
+  await page.click('[data-step=fasad]');
+  await page.click('[data-mat=gisht]');
+  await expect(page.locator('#fasCost')).toHaveCount(0);   // 12:50 (egasi): materiallar boʻlimida narx koʻrsatilmaydi — u iqtisodiy boʻlimda
+  await page.click('[data-step=muhandis]');
+  if (!(await page.locator('#costP-fasad_farq').count())) await page.click('#costBook summary');
+  await expect(page.locator('#costP-fasad_farq')).toHaveCount(1);
+});
