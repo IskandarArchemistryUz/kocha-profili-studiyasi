@@ -882,6 +882,7 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
     }
   });
   if (b.chok) plan.joints = joints;
+  plan.gridCuts = b.nodes.map(nd => nd.kind === 'mi' ? [nd.ic, nd.O] as [XY, XY] : [nd.B.P(nd.B.ra, -b.H), nd.B.P(nd.B.ra, b.H)] as [XY, XY]);
   // egasi 08.12: qurilmagan qoldiq olib tashlanadi — reja qisqartirilgan kontur boʻyicha (texnik xona emas)
   if (!ext && b.dropped?.length) {
     const arms = chain.arms.map(a => ({ ...a })), a0 = arms[0], a1 = arms[arms.length - 1];

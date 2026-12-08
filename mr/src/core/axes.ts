@@ -118,7 +118,8 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
   // toʻr boʻlaklari (grd) esa har ichki burchakdan — har qanotning oʻz ortogonal toʻri (L ning qoʻlida koʻndalang devorlar oʻz oʻqlarida, T1)
   // 08.12 (egasi, 1-variant): qanotlar zanjiri generatori choklarni oʻzi tanlaydi — seksiyalar chegarasida (plan.joints)
   const sch = plan?.joints ? splitByJoints(ring, plan.joints) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], (SYS[o.sys] ?? SYS.monolit).proj);
-  const grd = jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
+  // 08.12 (egasi: «har qanotga oʻz toʻri»): qanotlar zanjiri rejasida toʻr boʻlaklari — qanotlar chegarasi (qiya kesim, 90° da kvadrat cheti)
+  const grd = plan?.gridCuts?.length ? splitByJoints(ring, plan.gridCuts) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
   const jointMm = jointWidthMm(o.H), jw = jointMm / 1000;
   const blocks: GridBlock[] = [];
   const parts = grd.parts.length ? grd.parts : [ring], seisBlocks = sch.parts.length ? sch.parts : [ring];

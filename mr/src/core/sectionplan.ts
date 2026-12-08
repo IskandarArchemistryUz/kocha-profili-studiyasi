@@ -67,6 +67,8 @@ export interface RulePlan {
   unbuilt?: XY[][];
   /** 08.12 (egasi): qoldiq oʻrniga bino uchi uzaytirildi — reja shu kontur boʻyicha (layoutSection va chizma shundan); uzunlik, m */
   extRing?: XY[]; chainExt?: number;
+  /** 08.12: konstruktiv toʻr boʻlaklari chegarasi — har qanotning oʻz toʻri (qiya kesim chizigʻi; 90° da burchak kvadrati cheti) */
+  gridCuts?: [XY, XY][];
   stairs: XY[][]; lifts: XY[][];
   /** 07.12 (egasi: «liftdan chiqish eshigiga ombor toʻgʻri kelmoqda»): har lift eshigi qirrasi — lift oldi xolliga qaragan tomon (lifts bilan bir tartibda) */
   liftDoors?: [XY, XY][];
