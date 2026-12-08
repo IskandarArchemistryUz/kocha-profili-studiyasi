@@ -67,15 +67,15 @@ export function sectionAxes(g: StructGrid, ring: XY[], cyr = false): SecAxis[] {
   // chizma bino OBB siga buriladi: Ub — gorizontal, Vb — tik; raqamlar chapdan oʻngga, harflar pastdan yuqoriga
   const Ub = obb2(g.ring).U, Vb: XY = [-Ub[1], Ub[0]];
   const U = Ub, V = Vb, s3 = Math.sin(3 * Math.PI / 180);
-  type C = { p: XY; d: XY; fam: 'num' | 'let'; prime: boolean; joint: boolean };
+  type C = { p: XY; d: XY; fam: 'num' | 'let'; prime: boolean; joint: boolean; /** 08.12 tun: toʻr boʻlagi — oʻq faqat oʻz boʻlagida (qiyshiq qanot oʻqi boshqa qanotni kesmaydi) */ blk?: XY[][] };
   const cs: C[] = [];
   // chiziq yoʻnalishi chizma boʻyicha: tik — raqam, yotiq — harf; qiyshiq — yaqin yoʻnalish, shtrix bilan
   const famOf = (d: XY): { fam: 'num' | 'let'; prime: boolean } => { const a = Math.abs(dot(d, U)), b = Math.abs(dot(d, V)); return { fam: b >= a ? 'num' : 'let', prime: Math.min(a, b) > s3 }; };
   g.blocks.forEach((b, bi) => {
     if (ov[bi] < 0.5) return;
     const mv = (b.v0 + b.v1) / 2, mu = (b.u0 + b.u1) / 2;
-    for (const a of b.x) if (a.kind !== 'sub') cs.push({ p: ptOf(b, a.pos, mv), d: b.V, ...famOf(b.V), joint: a.kind === 'joint' });
-    for (const a of b.y) cs.push({ p: ptOf(b, mu, a.pos), d: b.U, ...famOf(b.U), joint: false });
+    for (const a of b.x) if (a.kind !== 'sub') cs.push({ p: ptOf(b, a.pos, mv), d: b.V, ...famOf(b.V), joint: a.kind === 'joint', blk: [b.ring] });
+    for (const a of b.y) cs.push({ p: ptOf(b, mu, a.pos), d: b.U, ...famOf(b.U), joint: false, blk: [b.ring] });
   });
   // 08.12 kech (egasi: «oʻqlar chokda ikkita boʻladi, ikkita seksiya uchun alohida»): antiseysmik chok — har seksiyaning oʻz oʻqi
   // chok chizigʻidan ½ chok eni oʻz tomoniga; chok yonidagi (≤ 0,4 m) toʻr oʻqi shu oʻq bilan almashtiriladi
@@ -83,6 +83,9 @@ export function sectionAxes(g: StructGrid, ring: XY[], cyr = false): SecAxis[] {
   for (const [c0, c1] of g.joints) {
     const L0 = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]); if (L0 < 1) continue;
     const dj: XY = [(c1[0] - c0[0]) / L0, (c1[1] - c0[1]) / L0], nj: XY = [-dj[1], dj[0]];
+    // 08.12 tun: chok shu seksiyaga tegmasa (U / Z ning boshqa qanoti) — oʻtkazilmaydi
+    const mid: XY = [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2];
+    if (!ring.some((p, i) => { const q = ring[(i + 1) % ring.length], ex = q[0] - p[0], ey = q[1] - p[1], l2 = ex * ex + ey * ey || 1, t = Math.max(0, Math.min(1, ((mid[0] - p[0]) * ex + (mid[1] - p[1]) * ey) / l2)); return Math.hypot(p[0] + ex * t - mid[0], p[1] + ey * t - mid[1]) < 1.0; }) && !pin(mid, ring)) continue;
     for (const sd of [1, -1]) {
       const pj = at(c0, nj, sd * jw / 2), sg = insideTol(pj, dj, ring);
       if (sg.reduce((t, [a, b]) => t + b - a, 0) < 0.5) continue;
@@ -93,8 +96,19 @@ export function sectionAxes(g: StructGrid, ring: XY[], cyr = false): SecAxis[] {
   // bir chiziqdagi oʻqlar (qoʻshni qanotlarda davom etadigan) — bitta; qiyshiq boʻlmagani ustun
   const same = (x: C, y: C) => x.fam === y.fam && x.joint === y.joint && Math.abs(cross(x.d, y.d)) < s3 && Math.abs(cross(x.d, [y.p[0] - x.p[0], y.p[1] - x.p[1]])) < (x.joint ? 0.01 : 0.15);
   const ms: C[] = [];
-  for (const c of cs) { const m = ms.find(x => same(x, c)); if (!m) ms.push({ ...c }); else if (m.prime && !c.prime) Object.assign(m, c); }
-  const lines = ms.map(c => ({ ...c, segs: insideTol(c.p, c.d, ring) })).filter(c => c.segs.reduce((t, [a, b]) => t + b - a, 0) >= 0.5);
+  for (const c of cs) { const m = ms.find(x => same(x, c)); if (!m) ms.push({ ...c }); else { const blk = m.blk && c.blk ? [...m.blk, ...c.blk] : undefined; if (m.prime && !c.prime) Object.assign(m, c); m.blk = blk; } }
+  // seksiya konturi ichida va (bir nechta toʻr boʻlagi boʻlsa) oʻz boʻlagi ichida
+  const multi = g.blocks.filter((_, bi) => ov[bi] >= 0.5).length > 1;
+  const clipBlk = (c: C, sg: [number, number][]): [number, number][] => {
+    if (!multi || !c.blk) return sg;
+    const bs = c.blk.flatMap(r => insideTol(c.p, c.d, r).map(([a, b]) => [a - 0.05, b + 0.05] as [number, number]));
+    const out: [number, number][] = [];
+    for (const [a, b] of sg) for (const [x, y] of bs) { const lo = Math.max(a, x), hi = Math.min(b, y); if (hi - lo > 0.05) out.push([lo, hi]); }
+    out.sort((x, y) => x[0] - y[0]); const m: [number, number][] = [];
+    for (const q of out) { const l = m[m.length - 1]; if (l && q[0] <= l[1] + 1e-3) l[1] = Math.max(l[1], q[1]); else m.push([...q]); }
+    return m;
+  };
+  const lines = ms.map(c => ({ ...c, segs: clipBlk(c, insideTol(c.p, c.d, ring)) })).filter(c => c.segs.length && c.segs.reduce((t, [a, b]) => t + b - a, 0) >= 0.5);
   const key = (c: (typeof lines)[number]) => { const t = (c.segs[0][0] + c.segs[c.segs.length - 1][1]) / 2, q = at(c.p, c.d, t); return dot(q, c.fam === 'num' ? U : V); };
   const out: SecAxis[] = [];
   for (const fam of ['num', 'let'] as const) {
