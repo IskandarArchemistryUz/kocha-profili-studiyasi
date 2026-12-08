@@ -40,4 +40,19 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`avtoturarg
   await expect.poll(() => page.evaluate(() => { let c = 0; (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.entry) c++; }); return c; })).toBeGreaterThan(1);
   if (process.env.GX_SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.GX_SHOTS}/kirish_pv_off_${w}${dark ? 'd' : 'l'}.png` }); }
   await page.locator('#pvOn').click(); await expect.poll(sprites, { timeout: 10_000 }).toBeGreaterThan(1);
+  // 08.12 (egasi: «koʻzni qamashtirmasin, oʻz boʻlimida va faqat rejada»): harflar faqat reja koʻrinishida va «Hajmlar» qadamida
+  const shown = () => page.evaluate(() => { let c = 0; (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.pvMark && o.visible) c++; }); return c; });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => (window as any).__mr.setView('plan'));
+  await expect.poll(shown).toBeGreaterThan(1);
+  await page.evaluate(() => (window as any).__mr.setView('axo'));
+  await expect.poll(shown).toBe(0);
+  await page.evaluate(() => (window as any).__mr.setView('plan'));
+  await expect.poll(shown).toBeGreaterThan(1);
+  await page.click('[data-step=fasad]');
+  await expect.poll(shown).toBe(0);
+  await page.click('[data-step=hajm]');
+  await expect.poll(shown).toBeGreaterThan(1);
+  await page.evaluate(() => (window as any).__mr.setSahna(true));
+  await expect.poll(shown).toBe(0);
 });
