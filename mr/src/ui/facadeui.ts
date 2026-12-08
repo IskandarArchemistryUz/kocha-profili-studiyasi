@@ -121,7 +121,7 @@ const PATTERNS = `<defs>
 </defs>`;
 
 /** Jonli fasad koʻrinishi: 3 qavatli namunaviy fasad (material, deraza, balkon, tom, qoplama, parapet) */
-export function facadePreview(o: { mat: Mat; col?: string; win: Win | 'yoq'; bal: Bal; shape: RoofShape; cover: RoofCover; parapet: number; shade: Shade | 'yoq' }): string {
+export function facadePreview(o: { mat: Mat; col?: string; /** 08.12: pastki qavatlar materiali (podium) — pastki qavat shu bilan */ base?: Mat; win: Win | 'yoq'; bal: Bal; shape: RoofShape; cover: RoofCover; parapet: number; shade: Shade | 'yoq' }): string {
   const R = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}z`;
   let win = '', mull = '', back = '', slab = '', glass = '', rail = '', shade = '';
   for (let k = 0; k < 3; k++) {
@@ -161,7 +161,7 @@ export function facadePreview(o: { mat: Mat; col?: string; win: Win | 'yoq'; bal
   return `<svg viewBox="0 0 200 222" role="img" aria-label="Fasad koʻrinishi">${PATTERNS}
 <path d="M14 211h172" stroke="#c9c6bf" stroke-width="1"/>
 ${p(roof, `fill="${flat ? '#8d877d' : coverC}" stroke="#5e5850" stroke-width=".8"`)}${p(cover, `fill="${coverC}"`)}
-<rect x="40" y="60" width="120" height="150" fill="${L.c}" stroke="#7d776d" stroke-width=".8"/>${L.pat ? `<rect x="40" y="60" width="120" height="150" fill="url(#fp-${L.pat})"/>` : ''}
+<rect x="40" y="60" width="120" height="150" fill="${L.c}" stroke="#7d776d" stroke-width=".8"/>${L.pat ? `<rect x="40" y="60" width="120" height="150" fill="url(#fp-${L.pat})"/>` : ''}${o.base ? (() => { const B = MAT_LOOK[o.base]; return `<rect x="40" y="160" width="120" height="50" fill="${B.c}" stroke="#7d776d" stroke-width=".8"/>${B.pat ? `<rect x="40" y="160" width="120" height="50" fill="url(#fp-${B.pat})"/>` : ''}`; })() : ''}
 ${p(back, 'fill="rgba(0,0,0,.14)"')}${p(win, 'fill="#a9bccb" stroke="#5e6670" stroke-width=".9"')}${p(mull, 'fill="none" stroke="#5e6670" stroke-width=".9"')}
 ${p(shade, o.shade === 'panjara' ? 'fill="none" stroke="#6b5f4e" stroke-width="1.2" opacity=".8"' : 'fill="#6b5f4e" opacity=".75"')}
 ${p(slab, 'fill="#8d877d"')}${p(glass, 'fill="rgba(185,211,224,.6)" stroke="#5e6670" stroke-width=".7"')}${p(rail, 'fill="none" stroke="#3a3936" stroke-width="1"')}</svg>`;

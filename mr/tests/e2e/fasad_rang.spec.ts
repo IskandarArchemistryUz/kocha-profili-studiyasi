@@ -124,3 +124,25 @@ test('fasad narxi: material tanlansa smetada alohida band; tanlanmasa — yoʻq;
   if (!(await page.locator('#costP-fasad_farq').count())) await page.click('#costBook summary');
   await expect(page.locator('#costP-fasad_farq')).toHaveCount(1);
 });
+
+/** 08.12 (egasi: «bir binoda ikki material»): pastki qavatlar (podium) — oʻz materiali va qavatlar soni */
+test('pastki qavatlar: oʻz materiali, qavatlar soni, «tana bilan bir xil»', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
+  await page.fill('#rw', '160'); await page.fill('#rh', '120'); await page.click('#rectSite');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
+  await page.click('[data-typ=qatorlar]'); await page.click('#genGo');
+  await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
+  await page.click('[data-step=fasad]');
+  await page.click('[data-row=base]');
+  await expect(page.locator('#baseFl')).toHaveCount(0);                      // asos yoʻq — qavatlar tanlovi yoʻq
+  await page.click('[data-base=tosh]');
+  const base = () => page.evaluate(() => [...new Set((window as any).__mr.store.doc.buildings.map((b: any) => JSON.stringify(b.base ?? null)))]);
+  expect(await base()).toEqual([JSON.stringify({ mat: 'tosh' })]);
+  await expect(page.locator('[data-row=base] .v')).toContainText('Tosh');
+  await page.click('#baseFl [data-bf="2"]');
+  expect(await base()).toEqual([JSON.stringify({ mat: 'tosh', f: 2 })]);
+  expect(await page.locator('#facPreview svg rect[y="160"]').count()).toBeGreaterThan(0);   // koʻrinishda pastki qavat — oʻz materiali
+  await page.click('[data-base=yoq]');
+  expect(await base()).toEqual(['null']);
+});

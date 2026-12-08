@@ -8764,5 +8764,12 @@
 "Qurilish (binolar, yer osti qismi, turargoh)": "Construção (edifícios, parte subterrânea, estacionamento)",
 "Loyiha, nazorat, boshqaruv va sotuv": "Projeto, fiscalização, gestão e vendas",
 "butun loyiha": "todo o projeto",
-"Fasad — tanlangan material farqi (asos: keramogranit ventfasad)": "Fachada — diferença do material escolhido (base: fachada ventilada de grés porcelânico)"
+"Fasad — tanlangan material farqi (asos: keramogranit ventfasad)": "Fachada — diferença do material escolhido (base: fachada ventilada de grés porcelânico)",
+"Pastki qavatlar": "Pisos inferiores",
+"Pastki qavatlar materiali": "Material dos pisos inferiores",
+"Pastki qavatlar soni": "Número de pisos inferiores",
+"Tana bilan bir xil": "Igual ao corpo",
+"tana bilan bir xil": "igual ao corpo",
+"noturar qavatlar": "pisos não residenciais",
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Pódio — os pisos inferiores com material próprio. Por omissão, os pisos não residenciais; se não houver, o 1.º piso. A verificação de incêndio abrange ambas as partes."
 }

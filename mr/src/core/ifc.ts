@@ -9,7 +9,7 @@ import type { Project } from './doc';
 import { bLevels } from './levels';
 import { frame, area, signedArea } from './geo';
 import { useDef } from './uses';
-import { shapeOf, roofUseOf } from './roof';
+import { shapeOf, roofUseOf, baseFloors } from './roof';
 /** IFC «Tom»: shakl va qoplama ulushlari (masalan «tekis; quyosh 50 %, yashil 50 %») */
 const roofLabel = (b: { roof?: Parameters<typeof shapeOf>[0]; roofUse?: Parameters<typeof roofUseOf>[0]['roofUse'] }): string => { const u = roofUseOf(b), p = [u.pv && `quyosh ${Math.round(u.pv * 100)} %`, u.green && `yashil ${Math.round(u.green * 100)} %`, u.terr && `terrasa ${Math.round(u.terr * 100)} %`].filter(Boolean); return shapeOf(b.roof) + (p.length ? `; ${p.join(', ')}` : ''); };
 
@@ -94,7 +94,7 @@ export function toIfc(doc: Project, now = new Date()): string {
     const props = [
       P('Funksiya', `IFCLABEL(${stepStr(u.name)})`), P('Qavatlar', `IFCINTEGER(${b.floors})`), P('NoturarQavatlar', `IFCINTEGER(${b.nonRes})`),
       P('StilobatUstida', `IFCINTEGER(${b.z0 ?? 0})`), P('Dog', `IFCAREAMEASURE(${num(a)})`), P('GFA', `IFCAREAMEASURE(${num(a * b.floors)})`),
-      P('Balandlik', `IFCLENGTHMEASURE(${num(LV.top)})`), P('Material', `IFCLABEL(${stepStr(b.mat ?? 'suvoq')})`), P('Tom', `IFCLABEL(${stepStr(roofLabel(b))})`),
+      P('Balandlik', `IFCLENGTHMEASURE(${num(LV.top)})`), P('Material', `IFCLABEL(${stepStr(b.mat ?? 'suvoq')})`), ...(b.base && b.floors >= 2 ? [P('Material (pastki qavatlar)', `IFCLABEL(${stepStr(`${b.base.mat}, ${baseFloors(b)} qavat`)})`)] : []), P('Tom', `IFCLABEL(${stepStr(roofLabel(b))})`),
     ];
     e(`IFCRELDEFINESBYPROPERTIES(${guid(`${k}-dp`)},$,$,$,(${bld}),${e(`IFCPROPERTYSET(${guid(`${k}-ps`)},$,'Archemistry_Bino',$,(${props.join(',')}))`)})`);
   });

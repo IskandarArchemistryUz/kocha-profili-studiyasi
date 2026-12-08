@@ -8764,5 +8764,12 @@
 "Qurilish (binolar, yer osti qismi, turargoh)": "İnşaat (binalar, yeraltı kısmı, otopark)",
 "Loyiha, nazorat, boshqaruv va sotuv": "Proje, denetim, yönetim ve satış",
 "butun loyiha": "tüm proje",
-"Fasad — tanlangan material farqi (asos: keramogranit ventfasad)": "Cephe — seçilen malzemenin farkı (esas: porselen seramik havalandırmalı cephe)"
+"Fasad — tanlangan material farqi (asos: keramogranit ventfasad)": "Cephe — seçilen malzemenin farkı (esas: porselen seramik havalandırmalı cephe)",
+"Pastki qavatlar": "Alt katlar",
+"Pastki qavatlar materiali": "Alt katların malzemesi",
+"Pastki qavatlar soni": "Alt kat sayısı",
+"Tana bilan bir xil": "Gövdeyle aynı",
+"tana bilan bir xil": "gövdeyle aynı",
+"noturar qavatlar": "konut dışı katlar",
+"Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.": "Podyum — kendi malzemesiyle alt katlar. Varsayılan olarak konut dışı katlar, yoksa zemin kat. Yangın kontrolü her iki kısmı da kapsar."
 }

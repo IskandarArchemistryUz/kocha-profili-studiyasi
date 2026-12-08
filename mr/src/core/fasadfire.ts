@@ -30,9 +30,12 @@ export const EDU_MED = ['maktab', 'mtm', 'poliklinika'] as const;
 export interface FireRow { id: string; fire: Fire; h: number; strict: boolean; status: 'pass' | 'review' | 'fail'; why: string }
 export function facadeFire(doc: Project): FireRow[] {
   return doc.buildings.map(b => {
-    const h = bLevels(doc.settings, b).top, edu = (EDU_MED as readonly string[]).includes(b.use), strict = h >= 28 || edu, f = fireOf(b);
+    // 08.12: asos (podium) materiali ham — ikkalasidan yomonrogʻi (6.191 butun fasadga)
+    const h = bLevels(doc.settings, b).top, edu = (EDU_MED as readonly string[]).includes(b.use), strict = h >= 28 || edu;
+    const fs = [fireOf(b), ...(b.base && b.floors >= 2 ? [fireOf({ mat: b.base.mat, acp: b.acp })] : [])], RANK: Fire[] = ['NG', 'YO1', 'YO2', 'YO3', 'YO4'];
+    const f = fs.reduce((a, x) => (RANK.indexOf(x) > RANK.indexOf(a) ? x : a), 'NG' as Fire), kp = b.mat === 'kompozit' || (b.base?.mat === 'kompozit' && b.floors >= 2);
     const why = edu ? 'taʼlim/tibbiyot — faqat yonmaydigan' : h >= 28 ? '28 m va undan baland — faqat yonmaydigan' : '28 m gacha — yonmaydigan yoki YO1';
-    const status = f === 'NG' ? (b.mat === 'kompozit' ? 'review' : 'pass') : strict || f !== 'YO1' ? 'fail' : 'review';
+    const status = f === 'NG' ? (kp ? 'review' : 'pass') : strict || f !== 'YO1' ? 'fail' : 'review';
     return { id: b.id, fire: f, h, strict, status, why };
   });
 }

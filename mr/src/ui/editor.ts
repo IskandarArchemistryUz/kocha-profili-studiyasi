@@ -132,7 +132,7 @@ import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
 import { JOBS_NOTE } from '../core/jobs';
 import { landscape } from '../core/landscape';
-import { MATS, roofParts, hexStr, roofUseOf, type Mat, type Roof, type RoofUse } from '../core/roof';
+import { MATS, roofParts, hexStr, roofUseOf, baseFloors, type Mat, type MatBase, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type Rail } from '../core/tomtosiq';
 import { ROOF_EDGE, ROOF_OTHER } from '../core/tomust';
@@ -2413,7 +2413,7 @@ export class Editor {
     const mat = pick(b => b.mat ?? 'suvoq'), colP = pick(b => b.col ?? ''), win = pick(b => (b.win ?? 'klassik') as Win | 'yoq')   /* 05.12 (sinov 31): sukut — sahnadagi kabi klassik derazalar (panel «koʻrsatilmaydi» derdi) */, bal = pick(b => b.bal ?? 'yoq'), shape = pick(b => roofShape(b.roof)), cover = pick(b => roofCover(b)), useTop = roofUseOf(list.find(b => roofCover(b) === cover.top) ?? list[0] ?? {}), par = pick(b => b.parapet ?? 0), shd = pick(b => b.shade ?? 'yoq'), wpat = pick(b => b.winPat ?? 'qator'), bpat = pick(b => b.balPat ?? 'har2');
     const any = list.length > 0;
     // jonli fasad koʻrinishi
-    body.append(h('div', { class: 'fpv', id: 'facPreview', role: 'img', 'aria-label': tr('Fasad koʻrinishi'), html: facadePreview({ mat: (mat.top ?? 'suvoq') as Mat, col: colP.top || undefined, win: (win.top ?? 'yoq') as Win | 'yoq', bal: (bal.top ?? 'yoq') as Bal, shape: shape.top ?? 'tekis', cover: coverLook(useTop), parapet: par.top ?? 0, shade: (shd.top ?? 'yoq') as Shade | 'yoq' }) }));
+    body.append(h('div', { class: 'fpv', id: 'facPreview', role: 'img', 'aria-label': tr('Fasad koʻrinishi'), html: facadePreview({ mat: (mat.top ?? 'suvoq') as Mat, col: colP.top || undefined, base: (() => { const m = new Map<Mat, number>(); list.forEach(b => { if (b.base && b.floors >= 2) m.set(b.base.mat, (m.get(b.base.mat) ?? 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; })(), win: (win.top ?? 'yoq') as Win | 'yoq', bal: (bal.top ?? 'yoq') as Bal, shape: shape.top ?? 'tekis', cover: coverLook(useTop), parapet: par.top ?? 0, shade: (shd.top ?? 'yoq') as Shade | 'yoq' }) }));
     // qaysi binolarga
     const useSel = dropdown({ id: 'lookUse', 'aria-label': tr('Funksiya'), onchange: v => { this.lookUse = v; this.renderPanel(); } }, uses.map(u => ({ value: u, label: useDef(u).name, selected: u === this.lookUse })));
     body.append(h('div', { class: 'group flat', style: 'padding:8px;display:flex;flex-direction:column;gap:8px' },
@@ -2444,6 +2444,21 @@ export class Editor {
           ...(M.paint === 'erkin' ? [h('label', { class: 't-small', style: 'display:flex;align-items:center;gap:6px;cursor:pointer' }, pick2, tr('Boshqa rang'))] : []));
         return { id: 'col', k: 'Rang', v: colP.v == null ? tr('aralash') : colP.v ? colP.v.toUpperCase() : tr('material rangi'), ic: colIcon(colP.top || base), cols: 6, opts: [], custom,
           note: M.paint === 'erkin' ? 'Boʻyaladigan material — istalgan rang.' : 'Tabiiy material — rang oʻz tonlari ichida.' };
+      })(),
+      (() => {   // 08.12 (egasi: «bir binoda ikki material»): pastki qavatlar (podium) — oʻz materiali; sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat
+        const bp = pick(b => b.base?.mat ?? ''), bf = pick(b => (b.base ? b.base.f ?? 0 : -1)), on = list.some(b => b.base);
+        const setBase = (m: Mat | null, f?: number) => { const l = ids(); if (!l.length) { toast(tr('Binolar yoʻq')); return; }
+          this.run(() => this.store.dispatch({ type: 'styleBuildings', ids: l, base: m ? { mat: m, ...(f ? { f } : {}) } : null })); };
+        const cur = (bf.v != null && bf.v > 0 ? bf.v : undefined);
+        const tiles = h('div', { class: 'tiles c4' },
+          h('button', { class: 'tile', 'data-base': 'yoq', 'aria-pressed': bp.v === '', disabled: !any, title: tr('Tana bilan bir xil'), onclick: () => setBase(null), html: pg('mat', mat.top ?? 'suvoq') + `<span>${tr('Tana bilan bir xil')}</span>` }),
+          ...MATS.map(m => h('button', { class: 'tile', 'data-base': m.id, 'aria-pressed': bp.v === m.id, disabled: !any, title: `${tr(m.name)} — ${tr(m.hint)}`, onclick: () => setBase(m.id, cur), html: pg('mat', m.id) + `<span>${shyWord(tr(m.name))}</span>` })));
+        const fl = (lab: string, f: number) => h('button', { 'data-bf': String(f), 'aria-pressed': on && bf.v === f, disabled: !on, onclick: () => { const l = list.filter(b => b.base); if (!l.length) return; this.run(() => this.store.dispatch({ type: 'styleBuildings', ids: l.map(b => b.id), base: { mat: l[0].base!.mat, ...(f ? { f } : {}) } })); } }, lab);
+        const seg = h('div', { class: 'seg', role: 'group', id: 'baseFl', 'aria-label': tr('Pastki qavatlar soni') }, fl(tr('noturar qavatlar'), 0), fl('1', 1), fl('2', 2), fl('3', 3));
+        const n = list.filter(b => b.base).map(b => baseFloors(b)), nTxt = n.length ? (Math.min(...n) === Math.max(...n) ? `${n[0]} ${tr('qavat')}` : `${Math.min(...n)}–${Math.max(...n)} ${tr('qavat')}`) : '';
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, tiles, on ? seg : '');
+        return { id: 'base', k: 'Pastki qavatlar', v: bp.v == null ? tr('aralash') : bp.v === '' ? tr('tana bilan bir xil') : `${tr(MATS.find(m => m.id === bp.v)!.name)}${nTxt ? ` · ${nTxt}` : ''}`, ic: pg('mat', (bp.top || mat.top || 'suvoq') as Mat, 28), cols: 4, opts: [], custom,
+          note: 'Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.' };
       })(),
       ...(mat.top === 'kompozit' ? [(() => {   // 07.12: kompozit panel yadrosi — yongʻin sinfi shunga bogʻliq (ShNQ 2.01.02-04, 6.191)
         const kp = list.filter(b => b.mat === 'kompozit'), cur = pick(b => b.mat === 'kompozit' ? b.acp ?? 'fr' : null), c = cur.v ?? null;
@@ -5716,7 +5731,7 @@ export class Editor {
 
   /* ---------- asboblar: tanlash, qoʻl, chizgʻich, kesim, pipetka ---------- */
   private mode: ToolMode = 'select';
-  private copied: { use: Use; floors: number; nonRes: number; mat?: Mat; col?: string; roof?: Roof; roofUse?: RoofUse; rail?: Rail; parapet?: number; shade?: Shade; from: string } | null = null;
+  private copied: { use: Use; floors: number; nonRes: number; mat?: Mat; col?: string; base?: MatBase; roof?: Roof; roofUse?: RoofUse; rail?: Rail; parapet?: number; shade?: Shade; from: string } | null = null;
   private setMode(k: ToolMode): void {
     if (this.mode === 'measure' || this.mode === 'section') this.setTool(null);
     this.mode = this.mode === k && k !== 'select' ? 'select' : k;
@@ -5747,7 +5762,7 @@ export class Editor {
   /** pipetka: namuna → boshqa binolarga */
   private pipette(id: string): void {
     const doc = this.store.doc, b = doc.buildings.find(x => x.id === id); if (!b) return;
-    if (!this.copied) { this.copied = { use: b.use, floors: b.floors, nonRes: b.nonRes, mat: b.mat, col: b.col, roof: b.roof, roofUse: b.roofUse, rail: b.rail, parapet: b.parapet, shade: b.shade, from: `${useDef(b.use).name}, ${b.floors} qavat` }; this.renderToolPanel(); return; }
+    if (!this.copied) { this.copied = { use: b.use, floors: b.floors, nonRes: b.nonRes, mat: b.mat, col: b.col, base: b.base, roof: b.roof, roofUse: b.roofUse, rail: b.rail, parapet: b.parapet, shade: b.shade, from: `${useDef(b.use).name}, ${b.floors} qavat` }; this.renderToolPanel(); return; }
     const { from: _f, ...patch } = this.copied; void _f;
     this.run(() => this.store.dispatch({ type: 'updateBuilding', id, patch }));
   }
