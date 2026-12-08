@@ -17,8 +17,9 @@ export const TRUST_GOOD = 0.7, TRUST_BAD = 0.5, STALE_OK = 0.1;
 
 /** Smeta summasining manbali qismi (M yoki foydalanuvchi narxi) — costsheet `sourcedShare` bilan bir xil */
 const sourced = (e: Estimate): number => {
-  const all = e.lines.reduce((t, l) => t + (l.sum?.mid ?? 0), 0);
-  return all > 0 ? e.lines.reduce((t, l) => t + (l.sum && (l.user || l.t === 'M') ? l.sum.mid : 0), 0) / all : 0;
+  // 08.12: modul boʻyicha — manfiy band (fasad farqi) ulushni 1 dan oshirmasin
+  const all = e.lines.reduce((t, l) => t + Math.abs(l.sum?.mid ?? 0), 0);
+  return all > 0 ? e.lines.reduce((t, l) => t + (l.sum && (l.user || l.t === 'M') ? Math.abs(l.sum.mid) : 0), 0) / all : 0;
 };
 const pc = (v: number) => String(Math.round(v * 100));
 
