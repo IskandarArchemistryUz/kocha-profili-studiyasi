@@ -4,7 +4,8 @@
 import './ui/ds2.css';
 import './ui/style.css';
 import './ui/qobiq.css';   // 07.12: qobiq v2 — bosh sahifa tili (faqat muharrir, .app)
-import { isDark, toggleTheme, onTheme } from './ui/theme';
+import { onTheme } from './ui/theme';
+import { userMenu } from './ui/settings';   // 08.12: bitta Sozlamalar
 import { blankProject, newMrProject, uid, type Project } from './core/doc';
 import { listProjects, getProject, putProject, deleteProject, importJSON, importJSONWithLayers, putLayerData, type ProjectMeta } from './storage/db';
 import * as cloud from './storage/cloud';
@@ -13,18 +14,16 @@ import { sharedWithMe, openShared, type SharedItem } from './storage/share';
 import { check } from './ui/controls';
 import { Editor } from './ui/editor';
 import { h, toast, icl, IC, svgIcon } from './ui/dom';
-import { tr, tf, autoTranslate } from './i18n';
+import { tr, tf, autoTranslate, setLang } from './i18n';
 import { initTips } from './ui/tips';   // tugma izohlari (tanishtiruv, A qism)
 import { initTour, tourText } from './ui/tour';   // yoʻlboshlovchi tur (tanishtiruv, B qism)
 import { initStats } from './core/stats';
-import { coinsDialog } from './account/pay';   // + yuklash darvozasi: bepul (belgili) / toza (tanga)
+import './account/pay';   // yuklash darvozasi: bepul (belgili) / toza (tanga)
 import { handlePayReturn, buyDialog } from './account/buy';
-import { authRequired } from './account/config';
-import { check as checkAuth, current as currentUser, onAuth, logout } from './account/session';
+import { check as checkAuth, current as currentUser } from './account/session';
 import { loginDialog } from './account/login';
 import { ownerPage } from './account/owner';
 import { isLinkOwner } from './core/wm';
-import { fmt } from './ui/dom';
 import { cleanThumb, thumbSvg, type ThumbData } from './core/projthumb';
 import { listSvc, createSvc, removeSvc, type SvcKind } from './storage/svcprojects';
 import { getSvcThumb } from './storage/svcthumb';
@@ -136,23 +135,9 @@ function takeKsInbox(): Parameters<Editor['openCh']>[0] {
 let offAcct: (() => void) | null = null;
 let offThemeHome: (() => void) | null = null;
 function homeAcct(): HTMLElement {
-  const box = h('div', { class: 'home-acct', id: 'homeAcct' });
-  const draw = () => {
-    box.hidden = !authRequired() || isLinkOwner();
-    const m = currentUser();
-    if (!m) { box.replaceChildren(h('button', { class: 'btn btn-primary btn-sm', id: 'homeIn', onclick: () => void loginDialog() }, tr('Hisobga kirish'))); return; }
-    const who = m.name || m.email || m.phone || '';
-    box.replaceChildren(
-      h('span', { class: 't-small who', title: who }, who),
-      h('span', { class: 't-small mono', id: 'homeBal' }, `${tr('Tangalar')}: ${fmt(m.balance)}`),
-      h('button', { class: 'btn btn-sm', id: 'homeBuy', onclick: () => void buyDialog() }, tr('Tanga sotib olish')),
-      h('button', { class: 'btn btn-sm btn-ghost', id: 'homeCoins', onclick: () => void coinsDialog() }, tr('Tanga tarixi')),
-      m.owner ? h('a', { class: 'btn btn-sm btn-ghost', id: 'homeOwner', href: '#/egasi', style: 'text-decoration:none' }, tr('Panel')) : '',
-      h('button', { class: 'btn btn-sm btn-ghost', id: 'homeOut', onclick: () => void logout().then(() => toast(tr('Hisobdan chiqdingiz'))) }, tr('Chiqish')));
-  };
-  offAcct?.(); draw(); offAcct = onAuth(draw);
-  if (authRequired() && !isLinkOwner()) void checkAuth();
-  return box;
+  // 08.12 (egasi: bitta Sozlamalar): sarlavhadagi 6 ta hisob tugmasi + tema → bitta tugma (ui/settings.ts userMenu): menyuda balans, tanga, egasi paneli, til, tema, Sozlamalar, chiqish
+  offAcct?.(); offAcct = null;
+  return userMenu('home', { ownerHref: '#/egasi', noAcct: isLinkOwner, onLang: l => setLang(l).then(() => { if (location.hash === '' || location.hash === '#/' || location.hash === '#') void home(); }) });
 }
 
 /** 14.11 audit (Loyihalar): qidiruv va saralash — 6 tadan koʻp loyihada */
@@ -289,8 +274,6 @@ async function home(): Promise<void> {
   const TRASH = '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', OPEN = '<path d="M4 7h6l2 2h8v10H4zM4 7V5h6"/>';
   // 14.11 (egasi): loyihalar sahifasi — kanvas «Oʻtish: boʻlim → loyihalar» dagi loyihalar ekrani: shisha sarlavha, nuqtali fon, eskizli kartalar
   let first = false; try { first = !sessionStorage.getItem('home-in'); sessionStorage.setItem('home-in', '1'); } catch { /* */ }
-  const themeB = h('button', { class: 'btn btn-sm btn-ghost icon-btn', id: 'homeTheme', type: 'button', 'aria-label': tr(isDark() ? 'Yorugʻ rejim' : 'Tungi rejim'), title: tr(isDark() ? 'Yorugʻ rejim' : 'Tungi rejim'), onclick: () => toggleTheme() },
-    svgIcon(isDark() ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' : '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'));
   offThemeHome?.(); offThemeHome = onTheme(() => { if (location.hash === '' || location.hash === '#/' || location.hash === '#') void home(); });
   const q = projQ.trim().toLowerCase();
   // 23.11: boshqa servislar loyihalari (filtr va qidiruv bilan)
@@ -313,7 +296,7 @@ async function home(): Promise<void> {
       h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, ...icl(IC.back, 'Archemistry Lab')),
       h('span', { class: 'svcbadge home-svc' }, h('i'), tr('Loyihalarim')),
       h('span', { class: 'sp' }),
-      homeAcct(), themeB),
+      homeAcct()),
     h('h1', { class: 't-display' }, tr('Loyihalarim')),
     h('p', { class: 't-small lead' }, tr('Barcha servislardagi loyihalaringiz. Yangi loyiha har doim boʻsh sahnadan boshlanadi — servisni tanlang.')),
     h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },

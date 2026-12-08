@@ -62,6 +62,9 @@ export function autoHideTop(header: HTMLElement): void {
   apply();
 }
 
+/** 08.12 (Sozlamalar oynasi): qadash holatini tashqaridan oʻrnatish — barcha xizmat uchun bitta kalit */
+export function setTopPinned(v: boolean): void { try { localStorage.setItem(TOP_PIN_KEY, v ? '1' : '0'); } catch { /* */ } if (bar) apply(); else btns.forEach(b => b.setAttribute('aria-pressed', String(v))); }
+
 /** Panel ichidagi «qadash» tugmasi (sarlavha qayta chizilganda yangisi yaratiladi) */
 export function topPinBtn(cls = 'btn btn-sm btn-ghost icon-btn'): HTMLButtonElement {
   const b = h('button', { class: cls, id: 'topPin', type: 'button', 'aria-pressed': String(isTopPinned()), onclick: () => { try { localStorage.setItem(TOP_PIN_KEY, isTopPinned() ? '0' : '1'); } catch { /* */ } apply(); } }, svgIcon(PIN)) as HTMLButtonElement;
