@@ -17,6 +17,7 @@
  * u ham yoʻq — narx yoʻq («—»): foydalanuvchi oʻz narxini kiritadi. Raqam oʻylab topilmaydi.
  */
 import { CLASS0, type ClassRange, type HousingClass } from './cost';
+import { inYangiToshkent } from './yangitoshkent';
 
 export interface Place { code: string; n: string; d: number; /** 07.12: oʻz manbasi boʻlgan joy — komfort yuqori chegarasi, manba, sana, belgi (yoʻq — umumiy jadval) */ hi?: number; src?: string; at?: string; t?: 'M' | 'P' }
 /** 07.12: Yangi Toshkent — Prezidentning 10.11.2026 farmoni bilan hokimligi tuzildi (maxsus huquqiy rejim, maʼmuriy-hududiy birlik
@@ -51,6 +52,11 @@ export const PLACES: Place[] = [
   { code: '1730412', n: 'Margʻilon shahri', d: 5.6 }, { code: '1710229', n: 'Koson tumani', d: 4.8 },
   { code: '1733406', n: 'Xiva shahri', d: 4.8 }, { code: '1730408', n: 'Quvasoy shahri', d: 4.5 },
 ];
+/** 08.12 (jonli sinov, 10-qadam): narx joyi joydan — Yangi Toshkent chegarasi ichida (stat.uz da «Yuqorichirchiq», viloyat markazi Angren
+ *  narxi chiqardi) — `YT_CODE`; aks holda undefined (loyiha tumani boʻyicha). Foydalanuvchi tanlagan joy (`place`) bundan ustun. */
+export function autoPlace(origin: readonly [number, number] | undefined): string | undefined {
+  return origin && inYangiToshkent(origin[0], origin[1]) ? YT_CODE : undefined;
+}
 /** viloyat → markazi (maʼlumoti yoʻq tuman uchun, P). Toshkent viloyati — markaz (Nurafshon) maʼlumoti yoʻq: viloyat shaharlari medianasi (Angren/Olmaliq 7,1) */
 const REGION_CENTRE: Record<string, string> = { '1718': '1718401', '1706': '1706401', '1712': '1712401', '1722': '1722401', '1733': '1733401', '1710': '1710401', '1735': '1735401', '1727': '1727407' };
 
