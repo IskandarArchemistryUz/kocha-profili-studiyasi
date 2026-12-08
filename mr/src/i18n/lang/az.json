@@ -8785,5 +8785,10 @@
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kiritildi (loyiha sozlamasi): stilobat yer usti inshoot — TALQIN.": "Stilobatın damındakı ${Math.round(st)} m² qazon və meydançalar hesaba daxil edildi (layihə ayarı): stilobat yerüstü tikilidir — ŞƏRH.",
 "Usiz ulush ${P1(vNo)} %.": "Onsuz pay ${P1(vNo)} %.",
 "Stilobat tomidagi ${Math.round(st)} m² maysa va maydonchalar hisobga kirmadi: stilobat yer usti inshoot, 92-band faqat yer osti va yarim yer osti inshootlari tomini nazarda tutadi.": "Stilobatın damındakı ${Math.round(st)} m² qazon və meydançalar hesaba daxil edilmədi: stilobat yerüstü tikilidir, 92-ci bənd yalnız yeraltı və yarımyeraltı tikililərin damını nəzərdə tutur.",
-"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Onlarla pay ${P1(d.greenShareSt * 100)} % (Yaşıllıq addımı: «Stilobatın damını hesaba almaq»)."
+"Ular bilan ulush ${P1(d.greenShareSt * 100)} % (Yashil qadami: «Stilobat tomini hisobga olish»).": "Onlarla pay ${P1(d.greenShareSt * 100)} % (Yaşıllıq addımı: «Stilobatın damını hesaba almaq»).",
+"Iqtisodiyot": "İqtisadiyyat",
+"Texnik-iqtisodiy asoslash: qurilish navbatlari, xarajat (TIA yoki batafsil smeta), tushum, foyda va SWOT. Narxlar — Oʻzbekiston bozori, manba va sana bilan.": "Texniki-iqtisadi əsaslandırma: tikinti növbələri, xərclər (TİƏ və ya ətraflı smeta), gəlir, mənfəət və SWOT. Qiymətlər — Özbəkistan bazarı, mənbə və tarixlə.",
+"Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Tikinti növbələri. Xərc və gəlir hesabı hələlik yalnız Özbəkistan bazarı üçündür — digər ölkələr üçün metodika hazırlanır.",
+"Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Torpaq işləri hələ hesablanmayıb — 10-cu addımda «Mühəndis hazırlığı» → «Hesabla».",
+"Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Torpaq işləri əvvəlki şaquli planla — layihə dəyişib: 10-cu addımda «Hesabla» (vərəq və albom özü yenilənir)."
 }

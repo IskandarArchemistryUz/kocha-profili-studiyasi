@@ -1,4 +1,4 @@
-/** 12 qadam (27.10: «Hudud» va «Uchastka» birlashdi; 01.12: «Muhandislik tayyorlash» — 9 va 10 orasiga, egasi qarori) — ish tartibining yagona taʼrifi (nomi, belgisi, qaysi bosqichda quriladi). Belgilar — dizayn «Ikonkalar»: 24 × 24, chiziq 1,75 */
+/** 13 qadam (27.10: «Hudud» va «Uchastka» birlashdi; 01.12: «Muhandislik tayyorlash» — 9 va 10 orasiga, egasi qarori; 08.12: «Iqtisodiyot» — 10 dan keyin, egasi «a») — ish tartibining yagona taʼrifi (nomi, belgisi, qaysi bosqichda quriladi). Belgilar — dizayn «Ikonkalar»: 24 × 24, chiziq 1,75 */
 export interface StepDef { id: string; n: number; title: string; lead: string; /** 14.11: xorijiy loyihada (Oʻzbekiston meʼyorlarisiz) izoh */ leadIntl?: string; icon: string; phase: number }
 
 export const STEPS: StepDef[] = [
@@ -13,8 +13,11 @@ export const STEPS: StepDef[] = [
   { id: 'xizmat', n: 9, title: 'Xizmatlar va piyoda', lead: 'Bogʻcha, maktab, poliklinika, dorixona, doʻkon, sport va jamoat transporti bekatlari: piyoda yoʻllari boʻylab masofa ShNQ 2.07.01-23 radiuslariga (38-jadval; bekat — 382-band) solishtiriladi.', phase: 5, icon: '<path d="M11.5 4.5a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0M10 21l2.2-6.2 2.8 2.7V21M8.5 11.5L12 8.5l2.8 2 2.7 1M12 8.5l-1.8 6.3"/>' },
   // 01.12: vertikal rejalashtirish — birinchi boʻlim; rejadagi «Muhandislik va narx» (tarmoqlar, smeta) ham shu qadamga qoʻshiladi
   { id: 'muhandis', n: 10, title: 'Muhandislik tayyorlash', lead: 'Vertikal rejalashtirish: loyiha otmetkalari, yer ishlari hajmi va balansi (ShNQ 2.07.01-23, 601-band, 55-jadval). Hajmlar taxminiy — relyef maʼlumoti aniqligiga bogʻliq.', leadIntl: 'Vertikal rejalashtirish: loyiha otmetkalari, yer ishlari hajmi va balansi. Nishab chegaralari — andoza, mahalliy meʼyor bilan tekshiring.', phase: 5, icon: '<path d="M3 17l5-6 4 3 5-7 4 4M3 21h18M8 11v10M17 7v14"/>' },
-  { id: 'tekshiruv', n: 11, title: 'Meʼyoriy tekshiruv', lead: 'Barcha meʼyorlar bitta jadvalda: band, qiymat, chegara, natija.', phase: 0, icon: '<path d="M4 4h16v16H4zM8 12l3 3 5-6"/>' },
-  { id: 'eksport', n: 12, title: 'Taqdimot va eksport', lead: 'Loyiha fayli, rasm, DXF (reja va hajmlar) va GLB (3D model).', phase: 0, icon: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' },
+  // 08.12 (egasi: «bu yerda qilgandim topolmadim» → «a»): iqtisodiy qism 10-qadam ichida yoʻqolardi — alohida qadam.
+  // Tartib — KRT namunasi kabi: qurilish navbatlari → xarajat (TIA yoki batafsil smeta) → tushum va foyda → pul oqimi, sezgirlik → SWOT
+  { id: 'iqtisod', n: 11, title: 'Iqtisodiyot', lead: 'Texnik-iqtisodiy asoslash: qurilish navbatlari, xarajat (TIA yoki batafsil smeta), tushum, foyda va SWOT. Narxlar — Oʻzbekiston bozori, manba va sana bilan.', leadIntl: 'Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.', phase: 5, icon: '<path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M6.5 10v4M17.5 10v4"/>' },
+  { id: 'tekshiruv', n: 12, title: 'Meʼyoriy tekshiruv', lead: 'Barcha meʼyorlar bitta jadvalda: band, qiymat, chegara, natija.', phase: 0, icon: '<path d="M4 4h16v16H4zM8 12l3 3 5-6"/>' },
+  { id: 'eksport', n: 13, title: 'Taqdimot va eksport', lead: 'Loyiha fayli, rasm, DXF (reja va hajmlar) va GLB (3D model).', phase: 0, icon: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' },
 ];
 
 /** Hozirgi qurilgan bosqich — undan kattasi «tez orada» deb koʻrsatiladi */

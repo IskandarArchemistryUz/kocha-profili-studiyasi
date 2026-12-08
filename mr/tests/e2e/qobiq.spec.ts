@@ -1,9 +1,9 @@
 import { test, expect, pickLang } from './fx';
 
-/** Qobiq (DS-03): rail — faqat 12 qadam; asboblar pastda; Tab — panelni yigʻish; til va tungi rejim */
+/** Qobiq (DS-03): rail — faqat 13 qadam (08.12: «Iqtisodiyot» qoʻshildi); asboblar pastda; Tab — panelni yigʻish; til va tungi rejim */
 test('qobiq: rail, asboblar paneli, Tab, til, tungi rejim', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
-  await expect(page.locator('.rail [data-step]')).toHaveCount(12);
+  await expect(page.locator('.rail [data-step]')).toHaveCount(13);
   await expect(page.locator('.rail [data-tool]')).toHaveCount(0);
   await expect(page.locator('.tb [data-tool]')).toHaveCount(5);
   await expect(page.locator('.tb #undo')).toBeDisabled();

@@ -7,7 +7,7 @@ for (const [nm, w, h] of [['1440', 1440, 900], ['1280x720', 1280, 720], ['1366',
   test(`qobiq v2: ${nm} — chetga yopishgan, yassi`, async ({ page }, info) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
-    await expect(page.locator('.rail .rb')).toHaveCount(12);
+    await expect(page.locator('.rail .rb')).toHaveCount(13);
     await page.waitForTimeout(600);
     const r = await page.evaluate(() => {
       const R = (s: string) => { const e = document.querySelector(s) as HTMLElement | null; return e ? e.getBoundingClientRect() : null; };
@@ -35,7 +35,7 @@ for (const [nm, w, h] of [['1440', 1440, 900], ['1280x720', 1280, 720], ['1366',
 
 test('qobiq v2: panel yig‘ilsa — holat chizig‘i va asboblar sahna bo‘ylab', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
-  await expect(page.locator('.rail .rb')).toHaveCount(12);
+  await expect(page.locator('.rail .rb')).toHaveCount(13);
   await page.waitForTimeout(600);
   await page.locator('.rail .rb[aria-current="step"]').click();
   await expect(page.locator('.panel.sp')).toBeHidden();
@@ -52,7 +52,7 @@ test('qobiq v2: panel yig‘ilsa — holat chizig‘i va asboblar sahna bo‘yla
 test('qobiq 1b: yuqori panel 15 → 8, menyularda — Loyihalar, Sodda/Toʻliq, Dunyo', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
-  await expect(page.locator('.rail .rb')).toHaveCount(12);
+  await expect(page.locator('.rail .rb')).toHaveCount(13);
   for (const s of ['#back', '#liteSeg', '#worldBtn']) await expect(page.locator(`.top ${s}, .mapctl ${s}`)).toHaveCount(0);
   for (const s of ['#svcPop', '[data-view=plan]', '#camPop', '#presPop', '#teamPop', '#prefPop']) await expect(page.locator(`.top ${s}`)).toBeVisible();
   await expect(page.locator('#teamPop')).toContainText('Ulashish');
@@ -67,7 +67,7 @@ test('qobiq 1b: yuqori panel 15 → 8, menyularda — Loyihalar, Sodda/Toʻliq, 
 test('qobiq 1b: Tab — panel va qadamlar yigʻiladi, qadam chipi; «Taqdimot» rejimi', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
-  await expect(page.locator('.rail .rb')).toHaveCount(12); await page.waitForTimeout(600);
+  await expect(page.locator('.rail .rb')).toHaveCount(13); await page.waitForTimeout(600);
   await page.click('#panelHide');
   await expect(page.locator('.panel.sp')).toBeHidden(); await expect(page.locator('.rail')).toBeHidden();
   await expect(page.locator('#stepChip')).toContainText('1 ·'); await expect(page.locator('#stepChip')).toContainText('Tab');

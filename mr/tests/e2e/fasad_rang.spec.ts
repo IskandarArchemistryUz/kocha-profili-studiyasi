@@ -113,14 +113,14 @@ test('fasad narxi: material tanlansa smetada alohida band; tanlanmasa — yoʻq;
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
   await page.click('[data-typ=qatorlar]'); await page.click('#genGo');
   await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
-  await page.click('[data-step=muhandis]');
+  await page.click('[data-step=iqtisod]');
   await page.click('#costMode [data-mode=batafsil]');
   await page.click('#costBook summary');
   await expect(page.locator('#costP-fasad_farq')).toHaveCount(0);       // material tanlanmagan — smetada asos (bino narxi ichida)
   await page.click('[data-step=fasad]');
   await page.click('[data-mat=gisht]');
   await expect(page.locator('#fasCost')).toHaveCount(0);   // 12:50 (egasi): materiallar boʻlimida narx koʻrsatilmaydi — u iqtisodiy boʻlimda
-  await page.click('[data-step=muhandis]');
+  await page.click('[data-step=iqtisod]');
   if (!(await page.locator('#costP-fasad_farq').count())) await page.click('#costBook summary');
   await expect(page.locator('#costP-fasad_farq')).toHaveCount(1);
 });

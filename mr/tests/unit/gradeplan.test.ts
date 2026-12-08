@@ -88,9 +88,10 @@ describe('gradeplan · hisob kirishi va natija', () => {
 });
 
 describe('qadamlar', () => {
-  it('12 qadam; «Muhandislik tayyorlash» — 10, xizmatlar va tekshiruv orasida', () => {
-    expect(STEPS.map(s => s.n)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+  it('13 qadam; «Muhandislik tayyorlash» — 10, keyin «Iqtisodiyot» — 11', () => {
+    expect(STEPS.map(s => s.n)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1));
     const i = STEPS.findIndex(s => s.id === 'muhandis');
-    expect(STEPS[i].n).toBe(10); expect(STEPS[i - 1].id).toBe('xizmat'); expect(STEPS[i + 1].id).toBe('tekshiruv'); expect(STEPS[11].id).toBe('eksport');
+    // 08.12 (egasi «a»): 10-qadamdan keyin «Iqtisodiyot» (11), keyin tekshiruv (12) va eksport (13)
+    expect(STEPS[i].n).toBe(10); expect(STEPS[i - 1].id).toBe('xizmat'); expect(STEPS[i + 1].id).toBe('iqtisod'); expect(STEPS[i + 2].id).toBe('tekshiruv'); expect(STEPS[12].id).toBe('eksport');
   });
 });

@@ -19,7 +19,7 @@ test('10-qadam: navbatlar taklifi (P), soni tanlanadi va saqlanadi, oqim va vara
   await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 260, 160); await houses(page);
-  await page.click('[data-step=muhandis]');
+  await page.click('[data-step=iqtisod]');
   const res = page.locator('#stagesRes');
   await expect(res).toBeVisible(); await expect(res).toHaveAttribute('data-auto', 'true'); await expect(res).toHaveAttribute('data-n', '2');
   await expect(res.locator('[data-stage]')).toHaveCount(2); await expect(page.locator('#stagesSrc')).toContainText('taklif');
