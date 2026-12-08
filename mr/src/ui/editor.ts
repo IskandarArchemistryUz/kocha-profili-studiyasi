@@ -25,7 +25,7 @@ import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, H
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0 } from '../core/feas';
 import { withStages, trustText } from '../core/trust';
-import { PLACES, YT_CODE } from '../core/market';
+import { PLACES, YT_CODE, autoPlace } from '../core/market';
 /** «2024-07» → «07.2024»; «2026» → «2026» */
 const monthYear = (at: string | null): string => { if (!at) return '—'; const [y, m] = at.split('-'); return m ? `${m}.${y}` : y; };
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
@@ -1979,7 +1979,7 @@ export class Editor {
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · ')),
         // 04.12 (sinov 41-band): sotuv narxi manbasi — Toshkent shahri bozori; uchastka shahardan tashqarida boʻlsa ogohlantirish
-        !/^1726/.test(this.distLive()) && e.sale ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
+        !/^1726/.test(this.distLive()) && e.sale && !(cs.place ?? autoPlace(doc.origin)) ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
       h('div', { class: 'field' }, h('label', {}, tr('Dollar kursi, soʻm')),
         h('input', { type: 'number', class: 'input', id: 'costRate', min: '1', step: 'any', value: String(e.rate), 'aria-label': tr('Dollar kursi, soʻm'),
           onchange: (ev: Event) => { const v = num(ev); mut(c => { if (v > 0 && v !== RATE0.v) { c.rate = v; c.rateAt = today; } else { delete c.rate; delete c.rateAt; } }); } }),
