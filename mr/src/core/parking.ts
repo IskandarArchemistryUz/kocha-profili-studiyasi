@@ -101,14 +101,16 @@ function ok(q: XY[], area: XY[], obs: Obstacle[]): boolean {
 export const COL_EVERY = 3, COL_W = 0.5;
 /** 2-tur (egasi, 08.12): ustun oʻqlari berilsa (lines — U = (cos ang, sin ang) boʻylab mutlaq u, oʻsish tartibida) joylar oʻqlar orasiga
  *  teriladi (har oraliqqa ⌊(qadam − gap) / p⌋ joy), ustunlar oʻqlar ustida; berilmasa — har COL_EVERY joydan keyin gap */
-export interface ColGrid { ang: number; lines: number[] }
-function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number, gap = 0, lines?: number[]): StallLayout {
+export interface ColGrid { ang: number; lines: number[]; /** 08.12: v oraligʻidagi qatorlar uchun oʻz chiziqlari (bino ostida) */ bands?: { v0: number; v1: number; lines: number[] }[] }
+function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number, gap = 0, lines0?: number[], bands?: ColGrid['bands']): StallLayout {
   const M = PARK_MOD[mod], a = M.deg * Math.PI / 180;
   const U: XY = [Math.cos(ang), Math.sin(ang)], V: XY = [-U[1], U[0]];
   const loc = (p: XY): XY => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]];
   const glob = (u: number, v: number): XY => [u * U[0] + v * V[0], u * U[1] + v * V[1]];
   const L = area.map(loc);
-  const u0 = Math.min(...L.map(p => p[0])), u1 = Math.max(...L.map(p => p[0])), v0 = Math.min(...L.map(p => p[1])), v1 = Math.max(...L.map(p => p[1]));
+  // 08.12 (parkovka aniqligi): yer osti (gap > 0) — devorga tegib turgan qator chegarada «ichkarida emas» deb tushib qolmasin: 1 sm ichkaridan
+  const eps = gap > 0 ? 0.01 : 0;
+  const u0 = Math.min(...L.map(p => p[0])) + eps, u1 = Math.max(...L.map(p => p[0])) - eps, v0 = Math.min(...L.map(p => p[1])) + eps, v1 = Math.max(...L.map(p => p[1])) - eps;
   // qator chuqurligi d va boʻlak boʻylab qadam p
   const par = M.deg === 0;
   const d = par ? M.W : M.L * Math.sin(a) + M.W * Math.cos(a), p = par ? M.L : M.W / Math.sin(a);
@@ -127,18 +129,26 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
   };
   const stalls: XY[][] = [], aisles: XY[][] = [], cols: XY[][] = [];
   // 08.12: ustun oraligʻi — har COL_EVERY joydan keyin gap (ustun 0,5 × 0,5 m); uI — i-oʻrin boshi
-  const pos: number[] = [], colAt: (number | null)[] = [];
-  if (lines && lines.length > 1 && gap > 0) {
-    for (let k = 0; k + 1 < lines.length; k++) {
-      const a0 = lines[k] + gap / 2, b0 = lines[k + 1] - gap / 2, n = Math.floor((b0 - a0) / p + 1e-6);
-      for (let j = 0; j < n; j++) { pos.push(a0 + j * p); colAt.push(j === n - 1 ? lines[k + 1] : null); }
+  let pos: number[] = [], colAt: (number | null)[] = [];
+  const posFor = (lines?: number[]) => {
+    pos = []; colAt = [];
+    if (lines && lines.length > 1 && gap > 0) {
+      for (let k = 0; k + 1 < lines.length; k++) {
+        const a0 = lines[k] + gap / 2, b0 = lines[k + 1] - gap / 2, n = Math.floor((b0 - a0) / p + 1e-6);
+        for (let j = 0; j < n; j++) { pos.push(a0 + j * p); colAt.push(j === n - 1 ? lines[k + 1] : null); }
+      }
+    } else {
+      const uG = (i: number) => u0 + i * p + Math.floor(i / COL_EVERY) * gap;
+      for (let i = 0; uG(i) + p <= u1 + 1e-6; i++) { pos.push(uG(i)); colAt.push(gap > 0 && i % COL_EVERY === COL_EVERY - 1 ? uG(i) + p + gap / 2 : null); }
     }
-  } else {
-    const uG = (i: number) => u0 + i * p + Math.floor(i / COL_EVERY) * gap;
-    for (let i = 0; uG(i) + p <= u1 + 1e-6; i++) { pos.push(uG(i)); colAt.push(gap > 0 && i % COL_EVERY === COL_EVERY - 1 ? uG(i) + p + gap / 2 : null); }
-  }
-  const uI = (i: number) => pos[i], nU = pos.length;
+  };
+  const uI = (i: number) => pos[i];
+  let nU = 0;
   for (let vb = v0 + off; vb + d + M.A <= v1 + 1e-6; vb += mw) {
+    // modul qaysi bino guruhi ostida (≥ 2 m ustma-ust) — oʻsha guruh chiziqlari; aks holda umumiy
+    let ln = lines0, bo = 2;
+    for (const b of bands ?? []) { const o = Math.min(vb + mw, b.v1) - Math.max(vb, b.v0); if (o > bo) { bo = o; ln = b.lines; } }
+    posFor(ln); nU = pos.length;
     const aLo = vb + d, aHi = aLo + M.A;
     // boʻlak katakchalari
     const cell = (i: number) => [[uI(i), aLo], [uI(i) + p, aLo], [uI(i) + p, aHi], [uI(i), aHi]].map(q => glob(q[0], q[1])) as XY[];
@@ -178,7 +188,7 @@ export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule, gap =
   if (grid) {
     const M = PARK_MOD[mod], d = M.deg === 0 ? M.W : M.L * Math.sin(M.deg * Math.PI / 180) + M.W * Math.cos(M.deg * Math.PI / 180), mw = 2 * d + M.A;
     let best: StallLayout = { stalls: [], aisles: [], n: 0, module: mod, angle: grid.ang };
-    for (let k = 0; k < 6; k++) { const r = layoutAt(area, obs, mod, grid.ang, k / 6 * mw, gap, grid.lines); if (r.n > best.n) best = r; }
+    for (let k = 0; k < 6; k++) { const r = layoutAt(area, obs, mod, grid.ang, k / 6 * mw, gap, grid.lines, grid.bands); if (r.n > best.n) best = r; }
     return best;
   }
   for (let i = 0; i < area.length; i++) {
