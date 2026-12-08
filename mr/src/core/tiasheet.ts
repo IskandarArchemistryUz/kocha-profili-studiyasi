@@ -113,7 +113,7 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
     // D) pastda — usul izohi (bir qator)
     const by = vy + vh - 2;
     o.push(hr(vx, vx + vw, by - 4.2, RULE, 0.2),
-      T(vx, by, fit(tr('TIA darajasi: xarajat batafsil smetadan 6 satrga yigʻilgan, raqamlar bir xil. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil» rejimida.'), vw, 2.1), 2.1, { c: MUT, id: 'TIA_usul' }));
+      T(vx, by, fit(tr('TIA darajasi: xarajat batafsil smetadan 6 satrga yigʻilgan, raqamlar bir xil. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.'), vw, 2.1), 2.1, { c: MUT, id: 'TIA_usul' }));
     return o.join('');
   };
   return { label: 'M —', name, body: inset(body) };

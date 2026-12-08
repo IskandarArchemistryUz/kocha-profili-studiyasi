@@ -344,6 +344,12 @@ export function blankProject(name = 'Yangi loyiha', now = new Date()): Project {
   };
 }
 
+/** 08.12 (egasi: TIA rejimi): yangi Master reja loyihasi — iqtisodiy qism sukutda TIA darajasida (eski loyihalarda `mode` yoʻq — «Batafsil»).
+ *  `blankProject` oʻzgarmaydi (sinovlar va boshqa xizmatlar undan foydalanadi) */
+export function newMrProject(name?: string, now?: Date): Project {
+  const p = blankProject(name, now); p.settings.cost = { mode: 'tia' }; return p;
+}
+
 export class SchemaError extends Error {}
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

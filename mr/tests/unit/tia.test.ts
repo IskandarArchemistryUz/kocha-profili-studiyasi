@@ -9,6 +9,7 @@ import { derive } from '../../src/core/derive';
 import { projectEstimate, feasQuantities } from '../../src/core/cost';
 import { feasibility } from '../../src/core/feas';
 import { tia, tiaGroup, TIA_ORDER } from '../../src/core/tia';
+import { blankProject, newMrProject, migrate } from '../../src/core/doc';
 
 const chain = (name: string) => {
   const doc = importJSON(fs.readFileSync(new URL(`../fixtures/etalon/${name}.archemistry.json`, import.meta.url), 'utf8'), () => 't');
@@ -17,6 +18,11 @@ const chain = (name: string) => {
 };
 
 describe('TIA rejimi (yuqori daraja)', () => {
+  it('yangi Master reja loyihasi sukutda TIA, eski (mode yoʻq) — batafsil; rejim saqlanadi', () => {
+    expect(newMrProject('x').settings.cost?.mode).toBe('tia');
+    expect(blankProject('x').settings.cost).toBeUndefined();   // sinovlar va boshqa xizmatlar uchun oʻzgarmagan
+    expect(migrate(JSON.parse(JSON.stringify(newMrProject('x')))).settings.cost?.mode).toBe('tia');
+  });
   it('bandlar guruhi: turargoh inshootlari — qurilishga, koʻcha qoplamasi — koʻchalarga, yer ishlari — obodonlashtirishga', () => {
     expect(tiaGroup({ k: 'turargoh_kop', sec: 'kocha' })).toBe('qurilish');
     expect(tiaGroup({ k: 'kocha_asfalt', sec: 'kocha' })).toBe('kocha');

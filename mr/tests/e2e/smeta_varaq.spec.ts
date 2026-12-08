@@ -3,6 +3,8 @@ import { test, expect, rectSite, pickLang } from './fx';
 /** 04.12.2026: «Yiriklashtirilgan smeta» varagʻi (Varaqlar → Smeta). Hisob — 10-qadamdagi «Narx» boʻlimi bilan bitta (core/cost.ts);
  *  varaq albomga oʻzi qoʻshiladi (bino yoki koʻcha bor boʻlsa); hajm yoʻq — sababi yoziladi. */
 type P = import('@playwright/test').Page;
+/** 08.12: yangi loyiha sukutda TIA rejimida — bu sinovlar «Batafsil hisob» (narx kitobi, pul oqimi, sezgirlik) ni tekshiradi */
+const batafsil = (page: P) => page.evaluate(() => { const ed = (window as any).__mr; ed.run(() => ed.store.dispatch({ type: 'setSettings', patch: { cost: { ...(ed.store.doc.settings.cost ?? {}), mode: 'batafsil' } } })); });
 const openSheet = async (page: P, re: RegExp) => {
   const idx = await page.evaluate(s => [...document.querySelectorAll('[data-sheet]')].findIndex(e => new RegExp(s).test(e.textContent ?? '')), re.source);
   expect(idx).toBeGreaterThanOrEqual(0); await page.locator('[data-sheet]').nth(idx).click();
@@ -16,7 +18,7 @@ const numOf = (s: string) => parseFloat(s.replace(/\s/g, '').replace(',', '.'));
 
 test('smeta varagʻi: albomda bor, sonlar «Narx» boʻlimi bilan bir xil, quruvchi narxi varaqqa oʻtadi', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible();
   const panelMid = numOf(await page.locator('#costMid b').innerText());
@@ -37,7 +39,7 @@ test('smeta varagʻi: albomda bor, sonlar «Narx» boʻlimi bilan bir xil, quruv
 
 test('smeta varagʻi: hajm yoʻq — «Smeta» rejimi yoʻq va varaq qoʻshilmaydi; inglizcha — tarjima bilan', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160);
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   await expect(page.locator('#shMode [data-mode=smeta]')).toHaveCount(0);
@@ -52,7 +54,7 @@ test('smeta varagʻi: hajm yoʻq — «Smeta» rejimi yoʻq va varaq qoʻshilmay
 
 test('smeta Chizmadonda (diagramma + jadval) va Excel faylida («Smeta» varagʻi, soʻm va $)', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=eksport]');
   const [xl] = await Promise.all([page.waitForEvent('download'), page.click('#exXlsx')]);
@@ -63,7 +65,7 @@ test('smeta Chizmadonda (diagramma + jadval) va Excel faylida («Smeta» varagʻ
   for (const t of ['Birlik narxi, soʻm', 'Summa, $', 'Jami', 'Manbali narxlar ulushi', 'Dollar kursi, soʻm']) expect(sh).toContain(t);
   // Chizmadon «Loyihadan»: chizmadon_royxat.spec.ts bilan bir xil loyiha (generator binolari).
   // 04.12 NUQSON (main da ham): bitta 60 × 48 m, 9 qavatli, 1-qavati noturar bino bilan «Albomni tuzish» sahifani qotiradi — sinov jurnalida.
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
   await page.click('#chOpen'); await page.click('#chStGo');
@@ -74,7 +76,7 @@ test('smeta Chizmadonda (diagramma + jadval) va Excel faylida («Smeta» varagʻ
 
 test('uy-joy sinfi: «Narx» boʻlimida tanlanadi, bino narxi va varaq shu sinfga oʻtadi', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible();
   await expect(page.locator('#costCls [data-cls=komfort]')).toHaveAttribute('aria-pressed', 'true');
@@ -97,7 +99,7 @@ test('uy-joy sinfi: «Narx» boʻlimida tanlanadi, bino narxi va varaq shu sinfg
 
 test('4a: yumshoq xarajat foizlari — kompaniya sozlamasi sifatida saqlanadi va boshqa loyihada qoʻllanadi', async ({ page }) => {
   test.setTimeout(120_000);
-  const start = async () => { await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  const start = async () => { await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
     await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page); await page.click('[data-step=muhandis]'); await expect(page.locator('#costRes')).toBeVisible(); };
   await start();
   await page.locator('#costBook summary').click();
@@ -117,7 +119,7 @@ test('4a: yumshoq xarajat foizlari — kompaniya sozlamasi sifatida saqlanadi va
 
 test('4b: tushum va foyda — panel, yer toʻlovi qatlami, «Moliyaviy natija» varagʻi va Excel «Moliya»', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
   // 08.12 (B3): Toshkent shahrida yer toʻlovi sukutda — auksionlar oʻrtachasi (P), foyda yerdan keyin ham koʻrinadi
@@ -145,7 +147,7 @@ test('4b: tushum va foyda — panel, yer toʻlovi qatlami, «Moliyaviy natija» 
 
 test('4c: yillik pul oqimi — eskrou mablagʻ ehtiyojini oshiradi; varaqda oqim diagrammasi', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#flowRes')).toBeVisible();
   const peak = async () => numOf((await page.locator('#flowPeak b').innerText()).split('·')[0]);
@@ -165,7 +167,7 @@ test('4c: yillik pul oqimi — eskrou mablagʻ ehtiyojini oshiradi; varaqda oqim
 
 test('4d: sezgirlik — panelda chegaralar, «Sezgirlik tahlili» varagʻi (tornado va jadval)', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#sensRes')).toBeVisible();
   // 08.12 (B3): kichik uy katta uchastkada — sukut yer toʻlovi bilan zarar; chegaralarni koʻrish uchun yer bor (0)
@@ -181,7 +183,7 @@ test('4d: sezgirlik — panelda chegaralar, «Sezgirlik tahlili» varagʻi (torn
 
 test('SWOT: panelda kvadrantlar, band yashiriladi va qoʻshiladi, «SWOT tahlili» varagʻi', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#swotRes')).toBeVisible();
   await page.locator('#swotList summary').click();
@@ -201,7 +203,7 @@ test('SWOT: panelda kvadrantlar, band yashiriladi va qoʻshiladi, «SWOT tahlili
 test('B2 (06.12): turargoh sotilish ulushi — sukutda 50 % (namuna), oʻz ulushi tushumni oʻzgartiradi, 0 — turargoh tushumga kirmaydi', async ({ page }) => {
   test.setTimeout(150_000);
   await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 220, 160);
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
   await page.evaluate(() => { const m = (window as any).__mr; Object.assign(m.gen, { parking: 'yer_osti' }); m.renderPanel(); });
@@ -225,7 +227,7 @@ test('B2 (06.12): turargoh sotilish ulushi — sukutda 50 % (namuna), oʻz ulush
 
 test('B5 (06.12): sotuv narxi tuman boʻyicha — Yangihayot 11,0–13,2 mln (M), maʼlumot yoʻq hudud — «narx topilmadi»', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   const setD = (d: string) => page.evaluate(v => { const ed = (window as any).__mr; ed.run(() => ed.store.dispatch({ type: 'setSettings', patch: { district: v } })); }, d);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
@@ -247,7 +249,7 @@ test('B5 (06.12): sotuv narxi tuman boʻyicha — Yangihayot 11,0–13,2 mln (M)
 
 test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer kiritilsa band oʻzgaradi, Moliya varagʻida `#Moliya_ishonch`', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
   const chip = page.locator('#feasTrust');
@@ -262,7 +264,7 @@ test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer ki
 
 test('S9 (07.12): ekonomika sozlamalari sahifa qayta yuklanganda saqlanadi (sinf, yer toʻlovi, turargoh ulushi)', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.evaluate(() => { const ed = (window as any).__mr; ed.run(() => ed.store.dispatch({ type: 'setSettings', patch: { cost: { cls: 'biznes', feas: { land: 5e9, parkSold: 30, flow: { phases: 2 } } } } })); });
   await page.waitForTimeout(1500);   // IndexedDB ga yozilishi
@@ -273,7 +275,7 @@ test('S9 (07.12): ekonomika sozlamalari sahifa qayta yuklanganda saqlanadi (sinf
 
 test('07.12: sotuv narxi joyi — «Yangi Toshkent» tanlanadi, narx 10,9–13,9 mln (P), saqlanadi', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
   await page.locator('#feasIn summary').click();
