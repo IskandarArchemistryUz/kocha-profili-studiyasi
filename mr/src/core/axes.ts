@@ -20,6 +20,7 @@
  *  yadro butun oraliq(lar)ni egallaydi; kvartira = butun oraliqlar; deraza oraliq ichida; L/П qanotlar — oʻz toʻri.
  * TALQIN: 70 m dan past binoda ShNQ 2.01.06-25 majburiyligi — konstruktor tasdigʻi (hujjat 8-boʻlim).
  */
+import polygonClipping from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import type { ConstructSys } from './doc';
 import { jointScheme, lenLimit, heightLimit, blockShape, SYS } from './seysmik';
@@ -87,15 +88,36 @@ export function fillSpan(span: number, S: ReturnType<typeof stepSet>): number[] 
  * devorlari, kvartiralararo devorlar, seksiya yongʻin devorlari) va ular orasini qadam toʻplami bilan toʻldirish; harfli oʻqlar —
  * fasad / koridor devorlari / fasad. plan = null — langarsiz toʻr (faqat qadamlar, yadro oʻrtada).
  */
+/** Konturni chok kesmalari boʻylab boʻlaklarga ajratish (har kesma qanot enini toʻla kesadi; boʻlaklar orasida 2 mm) */
+function splitByJoints(ring: XY[], joints: [XY, XY][]): { parts: XY[][]; cuts: [XY, XY][] } {
+  const strips = joints.map(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n: XY = [-u[1] * 0.001, u[0] * 0.001], e = 0.3;
+    const p0: XY = [a[0] - u[0] * e, a[1] - u[1] * e], p1: XY = [b[0] + u[0] * e, b[1] + u[1] * e];
+    return [[[p0[0] - n[0], p0[1] - n[1]], [p1[0] - n[0], p1[1] - n[1]], [p1[0] + n[0], p1[1] + n[1]], [p0[0] + n[0], p0[1] + n[1]], [p0[0] - n[0], p0[1] - n[1]]]] as [number, number][][]; });
+  try {
+    const mp = polygonClipping.difference([[...ring, ring[0]].map(p => [p[0], p[1]] as [number, number])], ...strips);
+    const parts = mp.map(pg => pg[0].slice(0, -1).map(p => [p[0], p[1]] as XY)).filter(q => q.length >= 3 && area(q) > 1);
+    return { parts: parts.length > 1 ? parts : [ring], cuts: parts.length > 1 ? joints : [] };
+  } catch { return { parts: [ring], cuts: joints }; }
+}
+
 export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): StructGrid {
-  const ring = signedArea(ring0) < 0 ? [...ring0].reverse() : ring0;
+  let ring = signedArea(ring0) < 0 ? [...ring0].reverse() : ring0;
+  // 08.12: qanotlar zanjiri generatori qurmagan bino uchi (plan.unbuilt) — toʻr va boʻlmalar faqat qurilgan qismda
+  if (plan?.unbuilt?.length) {
+    try {
+      const mp = polygonClipping.difference([[...ring, ring[0]].map(p => [p[0], p[1]] as [number, number])], ...plan.unbuilt.map(q => [[...q, q[0]].map(p => [p[0], p[1]] as [number, number])]));
+      const big = mp.map(pg => pg[0].slice(0, -1).map(p => [p[0], p[1]] as XY)).sort((a, b) => area(b) - area(a))[0];
+      if (big && big.length >= 3) ring = signedArea(big) < 0 ? [...big].reverse() : big;
+    } catch { /* asl kontur */ }
+  }
   const system = systemOf(o.sys), S = stepSet(system, o.seismic), notes: string[] = [];
   const tall = o.H > 70;
   const lim = tall ? null : lenLimit(o.sys, o.seismic);
   if (tall) notes.push('Bino 70 m dan baland — boʻlmalarga avtomatik ajratilmadi (ShNQ 2.01.06-25, 39-band: rejadagi oʻlchamlar asosida mustaqil bloklarga ajratishga yoʻl qoʻyilmaydi); uzunlik harorat va choʻkish hisobi bilan asoslanadi');
   // 06.12: 3.1.1 — chiqib turgan qism ≤ SYS.proj (monolit/karkas 6 m, gʻisht 2 m) boʻlgan burchakda chok yoʻq: seysmik boʻlmalar (sch) shunday;
   // toʻr boʻlaklari (grd) esa har ichki burchakdan — har qanotning oʻz ortogonal toʻri (L ning qoʻlida koʻndalang devorlar oʻz oʻqlarida, T1)
-  const sch = jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], (SYS[o.sys] ?? SYS.monolit).proj);
+  // 08.12 (egasi, 1-variant): qanotlar zanjiri generatori choklarni oʻzi tanlaydi — seksiyalar chegarasida (plan.joints)
+  const sch = plan?.joints ? splitByJoints(ring, plan.joints) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], (SYS[o.sys] ?? SYS.monolit).proj);
   const grd = jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
   const jointMm = jointWidthMm(o.H), jw = jointMm / 1000;
   const blocks: GridBlock[] = [];

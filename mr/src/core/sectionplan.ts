@@ -22,6 +22,9 @@ import { splitAtReflex } from './roof';
 import { aptInteriorK, noFurniture } from './aptplan';
 import { snapMarks, stepSet, fillSpan, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
+import { chainPlan } from './chainplan';
+import { lenLimit } from './seysmik';
+import { liftAdj, fixLiftAdj } from './liftadj';
 
 export interface FacadeMod { a: XY; b: XY; az: number; blind: boolean; /** 05.11: modul konstruktiv oʻqlar oraligʻida (chegaralari oʻqda) */ grid?: true }
 export interface RuleApt {
@@ -56,6 +59,14 @@ export interface RulePlan {
   liftRule?: LiftRule; liftShort?: number;
   /** 06.12: bitta yadroli seksiyaning chegaraviy uzunligi, m (173–175-bandlar, secMaxLen) */
   secMax?: number;
+  /** 08.12 (egasi, seysmik 1-variant): qanotlar zanjiri generatorida qurilmagan qoldiq uzunligi, m — burchak seksiyasidan keyingi qism kichik seksiyaga yetmadi */
+  chainDrop?: number;
+  /** 08.12 (egasi, seysmik 1-variant): antiseysmik choklar — generator tanlagan seksiyalar chegarasi (core/axes structGrid shulardan boʻlmalar tuzadi) */
+  joints?: [XY, XY][];
+  /** 08.12: qurilmagan qoldiq (bino uchi) — rest ichida ham; konstruktiv toʻr shu qismsiz quriladi */
+  unbuilt?: XY[][];
+  /** 08.12 (egasi): qoldiq oʻrniga bino uchi uzaytirildi — reja shu kontur boʻyicha (layoutSection va chizma shundan); uzunlik, m */
+  extRing?: XY[]; chainExt?: number;
   stairs: XY[][]; lifts: XY[][];
   /** 07.12 (egasi: «liftdan chiqish eshigiga ombor toʻgʻri kelmoqda»): har lift eshigi qirrasi — lift oldi xolliga qaragan tomon (lifts bilan bir tartibda) */
   liftDoors?: [XY, XY][];
@@ -388,7 +399,38 @@ function robust(pl: RulePlan): boolean {
   return true;
 }
 
+/** 08.12 (egasi): yangi generator — qanotlar zanjiri (blok, L, qiyshiq L, U, Z) prototip qoidalari bilan (core/chainplan); oʻchirib qoʻyish — CHAIN.on = false */
+export const CHAIN = { on: true };
+const CHAIN_MEMO = new Map<string, RulePlan | null>();
+function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts): RulePlan | null {
+  if (!CHAIN.on) return null;
+  const tall = (so?.topZ ?? 0) >= 28 - 1e-6;
+  const key = JSON.stringify([r.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), mods.map(m => m.blind ? 1 : 0).join(''), tall, gs?.seismic ?? 8]);
+  if (CHAIN_MEMO.has(key)) { const hit = CHAIN_MEMO.get(key); return hit ? structuredClone(hit) : null; }
+  const LR: LiftRule | null = so?.floors != null && so.topZ != null ? liftRule({ floors: so.floors, topZ: so.topZ, floorArea: area(r) * 0.85, pref: so.lifts, floorH: so.floorH, popPerFloor: so.popPerFloor }) : null;
+  const blind = mods.filter(m => m.blind), blindAt = blind.length ? (p: XY) => blind.some(m => { const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - m.a[0]) * dx + (p[1] - m.a[1]) * dy) / L2)); return Math.hypot(m.a[0] + dx * t - p[0], m.a[1] + dy * t - p[1]) < 0.3; }) : undefined;
+  // seysmik 1-variant (egasi 08.12): chok — seksiyalar chegarasida; konstruktiv tizim berilmagan (eski sinovlar) — choksiz, butun bino
+  const chok = !!gs && gs.seismic >= 7, maxLen = gs ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
+  const make = (liftBuf: boolean): RulePlan | null => {
+    const res = chainPlan(r, { tall, kgs: LR && LR.kg.length === 2 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf }); if (!res) return null;
+    const p = res.plan;
+    p.liftRule = LR ?? { n: 2, kg: [630, 630], fire: false, min: 1, calc: false, areaCap: null, src: 'qavat soni berilmagan — sukut 2 lift (630 kg)' };
+    p.secMax = secMaxLen(so);
+    if (res.dropped > 0.05) p.chainDrop = Math.round(res.dropped * 10) / 10;
+    if (res.ext) { p.extRing = res.ext.ring; if (res.ext.len > 0) p.chainExt = Math.round(res.ext.len * 10) / 10; }
+    finishPlan(p, res.ext ? facadeModsFor(res.ext.ring, mods) : mods, size);
+    return p;
+  };
+  // 230-band (egasi 08.12): avval qoʻshni kvartira ichki rejasi aylantiriladi (lift devoriga sanuzel / dahliz / oshxona); yetmasa — lift orqasida ombor
+  const hits = (p: RulePlan) => { const m = p.extRing ? facadeModsFor(p.extRing, mods) : mods; fixLiftAdj(p, m); return new Set(liftAdj(p, m).lift.map(h => h.apt)).size; };
+  let pl = make(false);
+  if (pl && hits(pl) > 0) { const p2 = make(true); if (p2 && hits(p2) < hits(pl)) pl = p2; }
+  if (CHAIN_MEMO.size > 200) CHAIN_MEMO.delete(CHAIN_MEMO.keys().next().value!);
+  CHAIN_MEMO.set(key, pl);
+  return pl ? structuredClone(pl) : null;
+}
 function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | 'L', court: XY | null, splitAbove?: number, walls: [XY, XY][] = [], gs?: GridSys, torExt = true, so?: SecOpts): RulePlan {
+  const cp = chainOnce(r, mods, size, gs, so); if (cp) return cp;
   // ozgina qiyshiq devorlar: reja ichki toʻgʻri burchakli shaklda quriladi, devor yonidagi ponasimon qoldiq — kvartiraga (lodjiya)
   const R = rectify(r), p0 = planCore(r, mods, mix, size, court, splitAbove, false, walls, gs, torExt, so);
   if (slimApts(p0, r, mods)) finishPlan(p0, mods, size);
@@ -2170,6 +2212,9 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
     { id: 'stairlight', title: 'Zinapoya katagining tabiiy yoritilishi', ok: !mods.length || !stairsAll.length ? null : darkStairs ? false : pl.shortStairs ? null : true, value: !mods.length ? 'fasad modullari berilmagan' : !stairsAll.length ? 'zina yoʻq' : darkStairs ? 'zina katagi tashqi devorga chiqmaydi (derazasiz)' : pl.shortStairs ? 'zina katagi fasadda, lekin marsh uzunligi 5,7 m dan kam — koʻrib chiqish' : `zina katagi tashqi devorda derazali: ${nStairs} ta`, norm: h < 28 ? 'har qavatda tashqi devorda deraza (L1 zinapoya)' : 'tabiiy yoritilgan zinapoya katagi; > 28 m — tutunsiz zina turi ShNQ 2.01.02-04 boʻyicha (TALQIN)', source: h < 28 ? 'ShNQ 2.08.01-24, 325, 168-bandlar' : 'ShNQ 2.08.01-24, 325-band' },
     { id: 'corrlight', title: 'Umumiy yoʻlakning tabiiy yoritilishi', ok: !mods.length ? null : corrBad.length ? false : true, value: !mods.length ? 'fasad modullari berilmagan' : !corrSecs.length ? 'seksiya turi — derazasiz xoll (eshikdan zinagacha ≤ 12 m)' : corrBad.length ? 'yoʻlakli seksiyada yoʻlak derazasi pol yuzasining 1:16 dan kam' : `yoʻlakli seksiya: deraza / pol ${ratioTxt}`, norm: 'yoʻlakli turda deraza yuzasi ≥ pol yuzasining 1:16 (deraza balandligi 1,5 m — ANDOZA); seksiya turida (eshikdan zinagacha ≤ 12 m) derazasiz xollga ruxsat — TALQIN', source: 'ShNQ 2.08.01-24, 325, 328, 173, 174-bandlar' },
     ...(rest > 3 ? [{ id: 'rest', title: 'Kvartiraga aylanmagan maydon (texnik)', ok: rest < 15 ? true : null, value: `≈ ${Math.round(rest)} m²`, norm: 'kam boʻlsin', source: 'Rejalash qoidasi' } as PlanCheck] : []),
+    // 08.12 (egasi, seysmik 1-variant): chok seksiyalar chegarasida, burchak seksiyasining ikkinchi qanoti ≤ 6 m — qolgan qism kichik seksiyaga yetmasa qurilmaydi
+    ...(pl.chainExt ? [{ id: 'chainext', title: 'Bino uchi seksiyaga moslab uzaytirildi', ok: null, value: `${f1(pl.chainExt)} m uzaytirildi — chokdan keyingi qoldiq kichik seksiyaga yetmadi, oʻrniga eng kichik seksiya (≥ 275 m², ≥ 4 kvartira); bino massivini ham shu uzunlikka oʻzgartiring`, norm: 'seksiya chegarasi = antiseysmik chok; burchakdan chiqqan qism ≤ 6 m; seksiya ≥ 275 m² va ≥ 4 kvartira', source: 'QMQ 2.01.03-19, 3.1.1, 3.1.5; egasi qarori 08.12' } as PlanCheck] : []),
+    ...(pl.chainDrop ? [{ id: 'chaindrop', title: 'Bino toʻliq seksiyalarga boʻlinadi', ok: false, value: `${f1(pl.chainDrop)} m qurilmadi — qoldiq kichik seksiyaga (≥ 275 m², ≥ 4 kvartira) yetmaydi; qanotni qisqartiring yoki seksiya sigʻadigan qilib uzaytiring`, norm: 'seksiya chegarasi = antiseysmik chok; burchakdan chiqqan qism ≤ 6 m; seksiya ≥ 275 m² va ≥ 4 kvartira', source: 'QMQ 2.01.03-19, 3.1.1, 3.1.5; egasi qarori 08.12' } as PlanCheck] : []),
   ];
 }
 

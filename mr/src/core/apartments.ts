@@ -47,7 +47,7 @@ export const badness = (a: number) => (isWest(a) ? 2 : 0) + Math.cos(a * Math.PI
  * avval zina-lift yadrosi va koridor, keyin har kvartira koridorga eshik va fasadga deraza bilan.
  */
 export function layoutSection(ring0: XY[], blindAt: (p: XY) => boolean, mix: number[] = MIX_DEFAULT, modW = MOD_W, size: AptSize = 'M', court: XY | null = null, walls: [XY, XY][] = [], gs?: GridSys, so?: SecOpts): Layout {
-  const ring = signedArea(ring0) < 0 ? [...ring0].reverse() : ring0;
+  let ring = signedArea(ring0) < 0 ? [...ring0].reverse() : ring0;
   const mods = facadeMods(ring, blindAt, modW);
   // reja generatori bir necha variant yasaydi (sekin) — natija kesh: kontur, berk modullar, aralashma, oʻlcham, hovli nuqtasi, qavat koʻrsatkichlari (06.12)
   const key = JSON.stringify([ring.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), mods.map(m => m.blind ? 1 : 0).join(''), mix, modW, size, court && [Math.round(court[0] * 1e3), Math.round(court[1] * 1e3)], walls.map(w => w.map(p => [Math.round(p[0] * 10), Math.round(p[1] * 10)]))]);
@@ -55,6 +55,8 @@ export function layoutSection(ring0: XY[], blindAt: (p: XY) => boolean, mix: num
   let base = PLAN_CACHE.get(key2);
   if (!base) { base = rulePlan(ring, mods, mix, size, court, walls, gs, so); PLAN_CACHE.set(key2, base); if (PLAN_CACHE.size > 400) PLAN_CACHE.delete(PLAN_CACHE.keys().next().value!); }
   const plan = structuredClone(base);
+  // 08.12 (egasi): qanotlar zanjiri generatori bino uchini uzaytirgan boʻlsa — fasad modullari va reja uzaytirilgan kontur boʻyicha
+  if (plan.extRing) ring = signedArea(plan.extRing) < 0 ? [...plan.extRing].reverse() : plan.extRing;
   // 05.11 (egasi: «devorlar oynaga borib urilyapti»): toʻr birinchi — fasad modullari konstruktiv oʻqlar oraligʻiga moslanadi:
   // har oraliqda bitta deraza (oʻrtada), karkasda — yarim oraliqlarda; kvartira va xona devorlari modul chegarasida (= oʻqda) — derazaga tegmaydi
   // minora (nuqtali) rejasi — kvartiralar fasadga tik kesilgan: koʻndalang devorlar (bir uchi fasadda) oʻq boʻladi
@@ -293,16 +295,18 @@ function planWithMix(doc: Project, mix: number[]): SecPlan[] {
     if (doc.settings.studio1 && layout.plan) for (const a of layout.plan.apts) if ((a.rooms || 1) <= 1 && a.inner?.studio == null) a.inner = { ...(a.inner ?? {}), studio: true };
     // 05.11: ShNQ 2.08.01-24, 230-band — liftga tutash yashash xonasi boʻlsa ichki rejaning ikkinchi varianti (qoʻlda tahrir qilinmagan rejada)
     if (layout.plan && edited !== 'ok') fixLiftAdj(layout.plan, layout.mods);
-    const halfDepth = Math.max(4, Math.min(9, sectionDepth(s.r, layout.mods) / 2));
+    // 08.12: bino uchi uzaytirilgan boʻlsa (qanotlar zanjiri generatori) — seksiya rejasi, toʻr va chizma uzaytirilgan kontur boʻyicha
+    const sr = layout.plan?.extRing ?? s.r;
+    const halfDepth = Math.max(4, Math.min(9, sectionDepth(sr, layout.mods) / 2));
     // 05.11: konstruktiv toʻr — hujjat sozlamalari (tizim, seysmiklik) va shu seksiya rejasidan (yadro, kvartira devorlari — langarlar)
-    const grid = layout.plan ? structGrid(s.r, layout.plan, gOpts) : undefined;
+    const grid = layout.plan ? structGrid(sr, layout.plan, gOpts) : undefined;
     // 05.11: fasad modullari toʻrning barcha oʻqlari (raqamli va harfli) fasadni kesgan joylarda boʻlinadi — deraza hech qachon oʻq ustida emas (T2)
     if (grid && layout.plan && layout.plan.axisLines?.length) {
       const gl: [XY, XY][] = grid.blocks.flatMap(b => [...b.x.filter(a => a.kind !== 'sub').map(a => [ptOf(b, a.pos, b.v0), ptOf(b, a.pos, b.v1)] as [XY, XY]), ...b.y.map(a => [ptOf(b, b.u0, a.pos), ptOf(b, b.u1, a.pos)] as [XY, XY])]);
-      const m3 = facadeMods(s.r, blindAt, MOD_W, gl, stepSet(grid.system, grid.seismic));
+      const m3 = facadeMods(sr, blindAt, MOD_W, gl, stepSet(grid.system, grid.seismic));
       if (m3.length) { layout.mods = m3; finishPlan(layout.plan, m3, size, true); layout.apts = aptsOf(layout.plan, m3); }
     }
-    if (layout.apts.length) out.push({ bid: b.id, ring: s.r, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) });
+    if (layout.apts.length) out.push({ bid: b.id, ring: sr, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) });
   }
   return out;
 }
