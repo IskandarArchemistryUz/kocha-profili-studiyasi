@@ -8791,5 +8791,17 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Phases de construction. Coûts et recettes calculés pour l’instant uniquement pour le marché ouzbek — une méthode pour d’autres pays est en préparation.",
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Terrassements pas encore calculés — appuyez sur « Calculer » à l’étape 10 « Préparation du terrain ».",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "Terrassements issus du nivellement précédent — le projet a changé : « Calculer » à l’étape 10 (planches et album se mettent à jour seuls).",
-"7–13-qadamlar": "étapes 7–13"
+"7–13-qadamlar": "étapes 7–13",
+"Inshoot ustidagi grunt qalinligi (maysa, butalar, daraxtlar)": "Épaisseur de terre sur ouvrages (pelouse, arbustes, arbres)",
+"Yer osti avtoturargohi yoki stilobat tomi ustida koʻkalamzorlik yoʻq.": "Aucune végétation au-dessus d’un parking souterrain ni sur le toit du socle.",
+"Yer osti avtoturargohi va stilobat tomi ustidagi grunt ${P2(s)} m (Yashil qadami).": "Terre au-dessus du parking souterrain et sur le toit du socle : ${P2(s)} m (étape Vert).",
+"ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40 sm, daraxtlar 70–90 sm.": "ShNQ 2.03.10-24, annexe 7, art. 3 : pelouse 20–25 cm, arbustes 30–40 cm, arbres 70–90 cm.",
+"Daraxtlar ekiladi (grunt ≥ 0,9 m).": "Les arbres sont plantés (terre ≥ 0,9 m).",
+"Inshoot ustidan ${d.treesOff} ta daraxt olib tashlandi (grunt < 0,9 m) — oʻrniga kadkalar yoki grunt qalinlashtiriladi.": "${d.treesOff} arbres retirés au-dessus des ouvrages (terre < 0,9 m) : prévoir des bacs ou épaissir la terre.",
+"Maysa uchun ham grunt yetmaydi (20–25 sm) — 92-band koʻkalamzorlashtirishi bajarilmaydi.": "La terre ne suffit même pas pour une pelouse (20–25 cm) : la végétalisation de l’art. 92 n’est pas réalisée.",
+"Butalar uchun grunt yetmaydi (30–40 sm) — faqat maysa.": "La terre ne suffit pas pour des arbustes (30–40 cm) : pelouse seulement.",
+"Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Charge de terre humide (art. 287, 700 kg/m³) : ${P2(s * SOIL_RHO)} t/m², total ≈ ${Math.round(d.soilLoad)} t — la structure de couverture est calculée pour cette charge.",
+"Inshoot ustidagi grunt": "Terre sur ouvrages",
+"daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "arbre ≥ 0,9 m · arbuste ≥ 0,4 · pelouse ≥ 0,25 · charge ≈ ${t} t",
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Terre trop mince — ${n} arbres retirés au-dessus des ouvrages"
 }

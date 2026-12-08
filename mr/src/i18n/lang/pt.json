@@ -8791,5 +8791,17 @@
 "Qurilish navbatlari. Xarajat va tushum hisobi hozircha faqat Oʻzbekiston bozori uchun — boshqa davlatlar uchun metodika tayyorlanmoqda.": "Fases de construção. Por enquanto, custos e receitas apenas para o mercado do Uzbequistão — um método para outros países está em preparação.",
 "Yer ishlari hali hisoblanmagan — 10-qadam «Muhandislik tayyorlash»da «Hisoblash».": "Terraplenagem ainda não calculada — clique em “Calcular” na etapa 10 “Preparação do terreno”.",
 "Yer ishlari oldingi vertikal reja boʻyicha — loyiha oʻzgargan: 10-qadamda «Hisoblash» (varaq va albomda oʻzi yangilanadi).": "A terraplenagem é do plano de nivelamento anterior — o projeto mudou: clique em “Calcular” na etapa 10 (folhas e álbum atualizam sozinhos).",
-"7–13-qadamlar": "etapas 7–13"
+"7–13-qadamlar": "etapas 7–13",
+"Inshoot ustidagi grunt qalinligi (maysa, butalar, daraxtlar)": "Espessura de solo sobre estruturas (gramado, arbustos, árvores)",
+"Yer osti avtoturargohi yoki stilobat tomi ustida koʻkalamzorlik yoʻq.": "Não há vegetação sobre estacionamento subterrâneo nem na cobertura do embasamento.",
+"Yer osti avtoturargohi va stilobat tomi ustidagi grunt ${P2(s)} m (Yashil qadami).": "Solo sobre o estacionamento subterrâneo e na cobertura do embasamento: ${P2(s)} m (etapa Verde).",
+"ShNQ 2.03.10-24, 7-ilova, 3-band: maysa 20–25 sm, butalar 30–40 sm, daraxtlar 70–90 sm.": "ShNQ 2.03.10-24, anexo 7, ponto 3: gramado 20–25 cm, arbustos 30–40 cm, árvores 70–90 cm.",
+"Daraxtlar ekiladi (grunt ≥ 0,9 m).": "As árvores são plantadas (solo ≥ 0,9 m).",
+"Inshoot ustidan ${d.treesOff} ta daraxt olib tashlandi (grunt < 0,9 m) — oʻrniga kadkalar yoki grunt qalinlashtiriladi.": "Foram retiradas ${d.treesOff} árvores sobre as estruturas (solo < 0,9 m): usar floreiras ou engrossar o solo.",
+"Maysa uchun ham grunt yetmaydi (20–25 sm) — 92-band koʻkalamzorlashtirishi bajarilmaydi.": "O solo não basta nem para gramado (20–25 cm): o ajardinamento do ponto 92 não é cumprido.",
+"Butalar uchun grunt yetmaydi (30–40 sm) — faqat maysa.": "O solo não basta para arbustos (30–40 cm): só gramado.",
+"Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Carga do solo úmido (ponto 287, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², total ≈ ${Math.round(d.soilLoad)} t; a estrutura da cobertura é dimensionada para esta carga.",
+"Inshoot ustidagi grunt": "Solo sobre estruturas",
+"daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "árvore ≥ 0,9 m · arbusto ≥ 0,4 · gramado ≥ 0,25 · carga ≈ ${t} t",
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Solo insuficiente: foram retiradas ${n} árvores sobre as estruturas"
 }

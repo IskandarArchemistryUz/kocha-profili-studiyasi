@@ -133,7 +133,7 @@ import { tepRows, buildingRows, BUILDING_HEAD } from '../core/tep';
 import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
 import { JOBS_NOTE } from '../core/jobs';
-import { landscape } from '../core/landscape';
+import { landscape, SOIL_DEF } from '../core/landscape';
 import { MATS, roofParts, hexStr, roofUseOf, baseFloors, type Mat, type MatBase, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type Rail } from '../core/tomtosiq';
@@ -5683,6 +5683,16 @@ export class Editor {
         st > 0 ? h('div', { class: 'li', id: 'stGreenRow', style: 'padding:0' }, h('span', { class: 'k' }, tr('Stilobat tomini hisobga olish'),
             h('span', { class: 'sub' }, tf('Tomda ${a} m² maysa va maydonchalar · u bilan ${p} % · TALQIN', { a: fmt(st), p: fmt((d?.greenShareSt ?? 0) * 100, 0) }))),
           sw({ id: 'stGreen', label: tr('Stilobat tomini hisobga olish'), on: doc.settings.stGreen === true, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { stGreen: v ? true : undefined } })) })) : '',
+        // 08.12 (egasi, H2): inshoot ustidagi grunt — ShNQ 2.03.10-24, 7-ilova, 3-band; 0,9 m dan yupqa boʻlsa inshoot ustiga daraxt ekilmaydi
+        ug > 0 || (d?.greenSt ?? 0) > 0 ? (() => {
+          const s0 = d?.soil ?? SOIL_DEF, cm = (v: number) => String(v).replace('.', ',');
+          const b = (v: number) => h('button', { 'data-soil': String(v), 'aria-pressed': Math.abs(s0 - v) < 0.005, onclick: () => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { soil: v === SOIL_DEF ? undefined : v } })) }, cm(v));
+          return h('div', { id: 'soilRow', style: 'display:flex;flex-direction:column;gap:6px' },
+            h('div', { class: 'li', style: 'padding:0' }, h('span', { class: 'k' }, tr('Inshoot ustidagi grunt'),
+              h('span', { class: 'sub' }, tf('daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t', { t: fmt(d?.soilLoad ?? 0) }))), chip('tom-grunt', 'ShNQ 2.03.10-24')),
+            h('div', { class: 'seg', role: 'group', 'aria-label': tr('Inshoot ustidagi grunt') }, b(0.25), b(0.4), b(0.9), b(1), b(1.5)),
+            d?.treesOff ? h('span', { class: 't-small', id: 'soilTreesOff' }, tf('Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi', { n: d.treesOff })) : '');
+        })() : '',
         noYards ? h('div', { class: 'note warn row', id: 'yardsOff', style: 'align-items:center;justify-content:space-between' }, h('span', {}, tr('Hovlilar hisobga olinmayapti')),
           h('button', { class: 'btn btn-sm btn-primary', onclick: () => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { yards: true } })) }, tr('Yoqish'))) : '',
         h('span', { class: 'norm' }, svgIcon(IC.book), 'ShNQ 2.07.01-23 · 86-band')),
