@@ -8661,6 +8661,15 @@
 "${n} ta binoda yongʻin sinfi sertifikat bilan tasdiqlansin.": ["","Confirm the fire class with a certificate on ${n} buildings.","На ${n} зданиях класс горючести подтвердить сертификатом."],
 "Sinf material turi boʻyicha taxminiy — hal qiluvchisi materialning yongʻin sertifikati.": ["","The class is estimated from the material type — the material’s fire certificate is decisive.","Класс оценён по типу материала — решает сертификат пожарной безопасности материала."],
 "Kompozit panel: PE yadro — yonuvchan, FR — kam yonuvchan, A2 — yonmaydigan.": ["","Composite panel: PE core — combustible, FR — low combustibility, A2 — non-combustible.","Композитная панель: сердечник PE — горючий, FR — слабогорючий, A2 — негорючий."],
-"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": ["","Thermal insulation is not named separately in the clause.","Теплоизоляция в пункте отдельно не названа."]
+"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": ["","Thermal insulation is not named separately in the clause.","Теплоизоляция в пункте отдельно не названа."],
+"Quyosh + yashil": ["","Solar + green","Солнечные панели + зелёная"],
+"Terrasa + quyosh": ["","Terrace + solar","Терраса + солнечные панели"],
+"Yashil tom turi": ["","Green roof type","Тип зелёной кровли"],
+"Ekstensiv": ["","Extensive","Экстенсивная"],
+"Intensiv": ["","Intensive","Интенсивная"],
+"terrasa": ["","terrace","терраса"],
+"oddiy": ["","plain","обычная"],
+"Qiya tomda — faqat quyosh paneli; yashil va terrasa tanlansa tom tekis boʻladi (ShNQ 2.03.10-24, 268-band: nishab 1–5 %).": ["","On a pitched roof — solar panels only; choosing green or terrace makes the roof flat (ShNQ 2.03.10-24, clause 268: slope 1–5 %).","На скатной кровле — только солнечные панели; при выборе зелёной кровли или террасы кровля станет плоской (ШНК 2.03.10-24, п. 268: уклон 1–5 %)."],
+"Ulushlar — tomning boʻsh qismidan (texnik ustqurmalar va chekka zonadan tashqari). SanQvaN 0102-25, 116-band: koʻp qavatli turar joyda boʻsh qismning kamida 50 % i — quyosh panellari va geliokollektorlar.": ["","Shares are of the free roof area (excluding rooftop structures and the edge zone). SanQvaN 0102-25, clause 116: in multi-storey housing at least 50 % of the free part — solar panels and solar collectors.","Доли — от свободной части кровли (без надстроек и краевой зоны). СанПиН 0102-25, п. 116: в многоэтажном жилье не менее 50 % свободной части — солнечные панели и гелиоколлекторы."]
 }
 }

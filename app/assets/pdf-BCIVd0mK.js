@@ -1,1 +1,0 @@
-export{r as svgPdf}from"./pdf-BuddvVg8.js";

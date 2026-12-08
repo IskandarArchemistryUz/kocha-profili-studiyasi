@@ -16,6 +16,7 @@ import { jobsFrom } from './jobs';
 import { tieredGfa } from './tiers';
 import { landscape, greenBalance, PLAY_NORM } from './landscape';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
+import { roofUseOf } from './roof';
 
 export interface Derived {
   /** uchastka maydoni, ga (teshiklar ayirilgan) */
@@ -148,7 +149,7 @@ export function derive(doc: Project): Derived {
     // cheginishlar (terrasalar) boʻlsa — oʻrtacha qavat maydoni kamayadi; turar/noturar ulushi shu nisbatda
     const g = b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors, k = g / (a * b.floors || 1);
     gfa += g;
-    if (b.roof === 'yashil') greenRoof += a; if (b.roof === 'quyosh') solarRoof += a;
+    { const u = roofUseOf(b); greenRoof += a * u.green; solarRoof += a * u.pv; }   // 07.12 (T3): ulushlar; boʻsh qism — H1
     const rg = k * a * Math.max(0, b.floors - b.nonRes) * resShare(b.use, b.nonRes);
     resGfa += rg;
     const nonResGfa = g - rg;

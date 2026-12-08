@@ -8660,5 +8660,14 @@
 "${n} ta binoda yongʻin sinfi sertifikat bilan tasdiqlansin.": "Confirmar la clase de reacción al fuego con certificado en ${n} edificios.",
 "Sinf material turi boʻyicha taxminiy — hal qiluvchisi materialning yongʻin sertifikati.": "La clase se estima por el tipo de material; decide el certificado de fuego del material.",
 "Kompozit panel: PE yadro — yonuvchan, FR — kam yonuvchan, A2 — yonmaydigan.": "Panel composite: núcleo PE — combustible, FR — baja combustibilidad, A2 — no combustible.",
-"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": "El aislamiento térmico no se nombra por separado en el apartado."
+"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": "El aislamiento térmico no se nombra por separado en el apartado.",
+"Quyosh + yashil": "Solar + verde",
+"Terrasa + quyosh": "Terraza + solar",
+"Yashil tom turi": "Tipo de cubierta verde",
+"Ekstensiv": "Extensiva",
+"Intensiv": "Intensiva",
+"terrasa": "terraza",
+"oddiy": "simple",
+"Qiya tomda — faqat quyosh paneli; yashil va terrasa tanlansa tom tekis boʻladi (ShNQ 2.03.10-24, 268-band: nishab 1–5 %).": "En cubierta inclinada — solo paneles solares; si elige verde o terraza, la cubierta pasa a ser plana (ShNQ 2.03.10-24, apdo. 268: pendiente 1–5 %).",
+"Ulushlar — tomning boʻsh qismidan (texnik ustqurmalar va chekka zonadan tashqari). SanQvaN 0102-25, 116-band: koʻp qavatli turar joyda boʻsh qismning kamida 50 % i — quyosh panellari va geliokollektorlar.": "Las cuotas son de la parte libre de la cubierta (sin construcciones en cubierta ni franja perimetral). SanQvaN 0102-25, apdo. 116: en vivienda plurifamiliar, al menos el 50 % de la parte libre — paneles y colectores solares."
 }

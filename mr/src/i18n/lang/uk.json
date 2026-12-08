@@ -8660,5 +8660,14 @@
 "${n} ta binoda yongʻin sinfi sertifikat bilan tasdiqlansin.": "На ${n} будівлях клас горючості підтвердити сертифікатом.",
 "Sinf material turi boʻyicha taxminiy — hal qiluvchisi materialning yongʻin sertifikati.": "Клас оцінено за типом матеріалу — вирішує пожежний сертифікат матеріалу.",
 "Kompozit panel: PE yadro — yonuvchan, FR — kam yonuvchan, A2 — yonmaydigan.": "Композитна панель: осердя PE — горюче, FR — слабогорюче, A2 — негорюче.",
-"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": "Теплоізоляція в пункті окремо не названа."
+"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": "Теплоізоляція в пункті окремо не названа.",
+"Quyosh + yashil": "Сонячні панелі + зелена",
+"Terrasa + quyosh": "Тераса + сонячні панелі",
+"Yashil tom turi": "Тип зеленої покрівлі",
+"Ekstensiv": "Екстенсивна",
+"Intensiv": "Інтенсивна",
+"terrasa": "тераса",
+"oddiy": "звичайна",
+"Qiya tomda — faqat quyosh paneli; yashil va terrasa tanlansa tom tekis boʻladi (ShNQ 2.03.10-24, 268-band: nishab 1–5 %).": "На скатній покрівлі — лише сонячні панелі; якщо обрати зелену або терасу, покрівля стане плоскою (ШНК 2.03.10-24, п. 268: ухил 1–5 %).",
+"Ulushlar — tomning boʻsh qismidan (texnik ustqurmalar va chekka zonadan tashqari). SanQvaN 0102-25, 116-band: koʻp qavatli turar joyda boʻsh qismning kamida 50 % i — quyosh panellari va geliokollektorlar.": "Частки — від вільної частини покрівлі (без надбудов і крайової зони). СанПіН 0102-25, п. 116: у багатоповерховому житлі не менше 50 % вільної частини — сонячні панелі та геліоколектори."
 }

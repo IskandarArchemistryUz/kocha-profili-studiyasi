@@ -3,11 +3,12 @@
  * bitta ikonka tili (fasad koʻrinishi, 24 × 24, pastda pol chizigʻi), jonli fasad koʻrinishi va tanlov roʻyxatlari.
  */
 import { WIN_PATS, BAL_PATS, type Win, type Bal, type WinPat, type BalPat } from '../core/facade';
-import type { Mat, Roof } from '../core/roof';
+import { shapeOf, roofUseOf, normRoofUse, type Mat, type Roof, type RoofUse, type RoofUseN } from '../core/roof';
 import type { Shade } from '../core/doc';
 
 const F = 'M3 21h18M5 21V5h14v16';
-export type RoofShape = 'tekis' | 'ikki' | 'tort' | 'bir';
+export type { RoofShape } from '../core/roof';
+import type { RoofShape } from '../core/roof';
 export type RoofCover = 'oddiy' | 'yashil' | 'quyosh';
 
 export const MAT_LOOK: Record<Mat, { c: string; pat: string }> = {
@@ -62,11 +63,6 @@ export const SHAPE_OPTS: { id: RoofShape; n: string; d: string }[] = [
   { id: 'tort', n: 'Toʻrt nishabli', d: 'M3 21h18M5 21V12l4-5h6l4 5v9' },
   { id: 'bir', n: 'Bir nishabli', d: 'M3 21h18M5 21V12l14-6v15' },
 ];
-export const COVER_OPTS: { id: RoofCover; n: string; d: string }[] = [
-  { id: 'oddiy', n: 'Oddiy', d: 'M4 15l8-7 8 7M6 13v6h12v-6' },
-  { id: 'yashil', n: 'Yashil', d: 'M12 21v-6M12 15c-4 0-6-3-6-6a6 6 0 0 1 12 0c0 3-2 6-6 6z' },
-  { id: 'quyosh', n: 'Quyosh paneli', d: 'M4 17l3-8h14l-3 8zM9.5 9l-2 8M14.5 9l-2 8M5.5 13h14' },
-];
 export const PARAPET_OPTS: { v: number; n: string; d: string }[] = [
   { v: 0, n: 'Yoʻq', d: 'M3 21h18M5 21V9h14v12' },
   { v: 0.6, n: '0,6 m', d: 'M3 21h18M5 21V10h14v11M4 10V8.5h16V10' },
@@ -81,10 +77,25 @@ export const SHADE_OPTS: { id: Shade | 'yoq'; n: string; note: string; d: string
   { id: 'panjara', n: 'Panjara', note: 'mashrabiya, fasaddan 0,35 m', d: F + 'M7 7h10v12H7zM7 11h10M7 15h10M10.5 7v12M13.5 7v12' },
 ];
 
-export const roofShape = (r: Roof | undefined): RoofShape => r === 'ikki' || r === 'tort' || r === 'bir' ? r : 'tekis';
-export const roofCover = (r: Roof | undefined): RoofCover => r === 'yashil' || r === 'quyosh' ? r : 'oddiy';
-/** shakl + qoplama → hujjatdagi tom turi (qoplama faqat tekis tomda) */
-export const roofOf = (s: RoofShape, c: RoofCover): Roof => s !== 'tekis' ? s : c === 'oddiy' ? 'tekis' : c;
+export const roofShape = (r: Roof | undefined): RoofShape => shapeOf(r);
+/** 07.12 (T3): tom qoplamasi andozalari — tomning boʻsh qismidagi ulushlar (aniq ulushlar — slayderlarda) */
+export type CoverPreset = 'oddiy' | 'quyosh' | 'yashil' | 'biosolar' | 'terrasa';
+export const COVER_PRESETS: { id: CoverPreset; n: string; use: RoofUse; flat: boolean }[] = [
+  { id: 'oddiy', n: 'Oddiy', use: {}, flat: false },
+  { id: 'quyosh', n: 'Quyosh paneli', use: { pv: 1 }, flat: false },
+  { id: 'yashil', n: 'Yashil', use: { green: 1 }, flat: true },
+  { id: 'biosolar', n: 'Quyosh + yashil', use: { pv: 0.5, green: 0.5 }, flat: true },
+  { id: 'terrasa', n: 'Terrasa + quyosh', use: { pv: 0.5, terr: 0.5 }, flat: true },
+];
+/** Binoning qoplamasi qaysi andozaga toʻgʻri keladi ('boshqa' — oʻz ulushlari) */
+export function roofCover(b: { roof?: Roof; roofUse?: RoofUse }): CoverPreset | 'boshqa' {
+  const u = roofUseOf(b);
+  return COVER_PRESETS.find(c => { const v = normRoofUse(c.use, true); return v.pv === u.pv && v.green === u.green && v.terr === u.terr; })?.id ?? 'boshqa';
+}
+/** Fasad namunasidagi tom koʻrinishi: ustun ulush */
+export const coverLook = (u: RoofUseN): RoofCover => u.green > 0 && u.green >= u.pv ? 'yashil' : u.pv > 0 ? 'quyosh' : 'oddiy';
+/** Ulushlar qisqa yozuvi: «Q 60 % · Y 40 %» */
+export const useShort = (u: RoofUseN, t: (s: string) => string = s => s): string => [u.pv && `${t('quyosh')} ${Math.round(u.pv * 100)} %`, u.green && `${t('yashil')} ${Math.round(u.green * 100)} %`, u.terr && `${t('terrasa')} ${Math.round(u.terr * 100)} %`].filter(Boolean).join(' · ') || t('oddiy');
 
 /** Rang belgisi (qator ikonkasi): 28 × 28 */
 export const colIcon = (c: string): string => `<svg class="pg" viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="5" width="18" height="18" rx="4" fill="${c}" stroke="rgba(0,0,0,.25)"/></svg>`;

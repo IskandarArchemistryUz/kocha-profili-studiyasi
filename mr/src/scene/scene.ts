@@ -26,7 +26,7 @@ import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive } from '../core/limits';
 import { profileById } from '../core/profiles';
 import { entryRing } from '../core/parkentry';
-import { MATS, roofParts, ROOF_RISE_MAX, wallColor, type RoofPart } from '../core/roof';
+import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, type RoofPart } from '../core/roof';
 import { roofGroups } from '../core/roofsk';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
@@ -1020,7 +1020,7 @@ export class Scene3D {
     const r = b.footprint.map(fr.toLocal), LV = bLevels(B.doc.settings, b), g0 = Math.min(...r.map(p => this.H(p[0], p[1]))), base = g0 + LV.z0, Fz = (f: number) => LV.at(f) - LV.z0, Zb = (f: number) => base + Fz(f), sel = b.id === this.selected, dim = focus && !sel;
     const pc = this.paint ? paintColor(this.paint, b.floors) : null, pe = this.paint ? paintEdge(this.paint) : null;   // varaq uslubi (4–6) — sodda hajm, bitta rang
     const L = this.lk;   // 07.12 (R1): yangi sahna uslubi — ranglar keyin `restyle` da; bu yerda faqat deraza va Fasad materiali
-    const roofK = b.roof ?? 'tekis', tinted = !plain && st !== 'funksiya' && pc == null;
+    const roofK = shapeOf(b.roof), ru = roofUseOf(b), greenTop = ru.green > 0 && ru.green >= ru.pv, tinted = !plain && st !== 'funksiya' && pc == null;
     const spec: WinSpec | null = this.facadeSpec(b);
     // geometrik fasad: deraza oʻyiqlari, romlar, balkonlar — faqat kamera atrofidagi binolarda (LOD), qolganlari teksturada
     const fn = st === 'funksiya' || pc != null;   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
@@ -1032,8 +1032,8 @@ export class Scene3D {
       if (kind && spec && (!plain || L?.win) && !fn) { wall.map = facadeTex(kind, spec, fh, MOD_W, aniso, L?.win); wall.userData.winMap = wall.map; if (this.liteOn) wall.map = null; }
       if (det && (kind === 'res' || kind === 'shop')) wall.visible = false;   // devorni geometrik fasad almashtiradi
       const cap = new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? color : dim || plain ? 0xf6f5f2 : st === 'funksiya' ? color : C.roof });
-      if (top && !sel && !dim && pc == null && roofK === 'yashil') cap.color.setHex(plain ? 0xe6ece0 : 0x93b873);
-      if (top && !sel && !dim && pc == null && roofK === 'quyosh' && !plain) { cap.color.setHex(0xffffff); cap.map = solarTex(); }
+      if (top && !sel && !dim && pc == null && greenTop) cap.color.setHex(plain ? 0xe6ece0 : 0x93b873);
+      if (top && !sel && !dim && pc == null && !greenTop && ru.pv > 0 && roofK === 'tekis' && !plain) { cap.color.setHex(0xffffff); cap.map = solarTex(); }
       const m = new THREE.Mesh(g, [cap, wall]);
       m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
       if (sel) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x2a6fb0, depthTest: false, transparent: true, opacity: 0.9 })); e.renderOrder = 30; this.world.add(e); }
@@ -1042,7 +1042,7 @@ export class Scene3D {
     const edgeMat = () => pe ? new THREE.LineBasicMaterial({ color: pe.color, transparent: true, opacity: pe.opacity }) : new THREE.LineBasicMaterial({ color: st === 'minimal' ? 0x1d1d1b : C.edge, transparent: true, opacity: dim ? 0.18 : st === 'minimal' ? 0.9 : st === 'arctic' ? 0.22 : 0.5 });
     if (b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus')) {
       // past uylar — qiya tom bilan (kontekstdagi kabi); 31.10: material, tom turi, derazalar, eshik, ayvon, balkon (fasad qadami)
-      const flatRoof = b.roof === 'tekis' || b.roof === 'yashil' || b.roof === 'quyosh';
+      const flatRoof = shapeOf(b.roof) === 'tekis';
       const objs = buildingMeshes([{ id: 0, rings: [r], h: LV.h, kind: flatRoof ? 'tekis' : 'house' }], this.H, new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? pc : plain ? 0xffffff : (b.mat || b.col) && st !== 'funksiya' ? wallColor(b) : st === 'funksiya' ? this.zc(b.use) ?? C.bld : (USE_COL[b.use] ?? C.bld) }), new THREE.MeshLambertMaterial({ color: plain ? 0xf1efea : b.roof === 'yashil' ? 0x93b873 : b.roof === 'quyosh' ? 0x4c5866 : 0xc98f7a, side: THREE.DoubleSide }), new THREE.LineBasicMaterial({ color: C.edge, transparent: true, opacity: 0.45 }));
       objs.forEach(o => { o.userData.bid = b.id; o.castShadow = o.receiveShadow = true; this.world.add(o); });
       if (!dim && st !== 'funksiya' && pc == null) { const hd = houseDetail(b, r, Math.min(...r.map(p => this.H(p[0], p[1]))), fh, doc.buildings.filter(o => o !== b && o.gen && (o.gen.kind === 'uy' || o.gen.kind === 'taunhaus')).map(o => o.footprint.map(fr.toLocal)), plain); if (hd) { hd.userData.bid = b.id; this.world.add(hd); } }
@@ -1085,6 +1085,16 @@ export class Scene3D {
         if (tiles) g.setAttribute('uv', new THREE.Float32BufferAttribute(roofUV(v), 2));
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(tiles ? { map: tileTexture(rc, aniso), side: THREE.DoubleSide } : { color: rc, side: THREE.DoubleSide }));
         m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
+        // 07.12 (T3): qiya tomda quyosh paneli — janubga qaragan qiyaliklarda (shimol — −z), tomdan 3 sm yuqorida
+        if (tiles && ru.pv > 0) {
+          const ps: number[] = [], nA = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+          for (let i = 0; i < v.length; i += 9) {
+            e1.set(v[i + 3] - v[i], v[i + 4] - v[i + 1], v[i + 5] - v[i + 2]); e2.set(v[i + 6] - v[i], v[i + 7] - v[i + 1], v[i + 8] - v[i + 2]); nA.crossVectors(e1, e2).normalize(); if (nA.y < 0) nA.negate();
+            if (nA.z > 0.25 && nA.y < 0.98) for (let k = 0; k < 9; k += 3) ps.push(v[i + k] + nA.x * 0.03, v[i + k + 1] + nA.y * 0.03, v[i + k + 2] + nA.z * 0.03);
+          }
+          if (ps.length) { const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); gp.setAttribute('uv', new THREE.Float32BufferAttribute(roofUV(ps), 2)); gp.computeVertexNormals();
+            const mp = new THREE.Mesh(gp, new THREE.MeshLambertMaterial({ map: solarTex(), side: THREE.DoubleSide })); mp.receiveShadow = true; mp.userData.bid = b.id; this.world.add(mp); }
+        }
         this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), new THREE.LineBasicMaterial({ color: st === 'minimal' ? 0x1d1d1b : C.edge, transparent: true, opacity: dim ? 0.18 : 0.45 })));
         if (w.length) {
           const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(w, 3)); gw.computeVertexNormals();

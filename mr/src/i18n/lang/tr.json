@@ -8660,5 +8660,14 @@
 "${n} ta binoda yongʻin sinfi sertifikat bilan tasdiqlansin.": "${n} binada yangın sınıfı sertifikayla doğrulansın.",
 "Sinf material turi boʻyicha taxminiy — hal qiluvchisi materialning yongʻin sertifikati.": "Sınıf malzeme türüne göre tahminidir — belirleyici olan malzemenin yangın sertifikasıdır.",
 "Kompozit panel: PE yadro — yonuvchan, FR — kam yonuvchan, A2 — yonmaydigan.": "Kompozit panel: PE çekirdek — yanıcı, FR — zor yanıcı, A2 — yanmaz.",
-"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": "Isı yalıtımı maddede ayrıca adlandırılmamıştır."
+"Issiqlik izolyatsiyasi bandda alohida nomlanmagan.": "Isı yalıtımı maddede ayrıca adlandırılmamıştır.",
+"Quyosh + yashil": "Güneş + yeşil",
+"Terrasa + quyosh": "Teras + güneş",
+"Yashil tom turi": "Yeşil çatı türü",
+"Ekstensiv": "Ekstansif",
+"Intensiv": "Yoğun",
+"terrasa": "teras",
+"oddiy": "sade",
+"Qiya tomda — faqat quyosh paneli; yashil va terrasa tanlansa tom tekis boʻladi (ShNQ 2.03.10-24, 268-band: nishab 1–5 %).": "Eğimli çatıda yalnız güneş paneli; yeşil veya teras seçilirse çatı düz olur (ShNQ 2.03.10-24, madde 268: eğim %1–5).",
+"Ulushlar — tomning boʻsh qismidan (texnik ustqurmalar va chekka zonadan tashqari). SanQvaN 0102-25, 116-band: koʻp qavatli turar joyda boʻsh qismning kamida 50 % i — quyosh panellari va geliokollektorlar.": "Paylar çatının boş kısmındandır (teknik çatı yapıları ve kenar şeridi hariç). SanQvaN 0102-25, madde 116: çok katlı konutta boş kısmın en az %50'si — güneş panelleri ve güneş kolektörleri."
 }
