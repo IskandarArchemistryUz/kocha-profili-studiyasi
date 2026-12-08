@@ -1949,7 +1949,7 @@ export class Editor {
           e.stale.n ? h('span', { class: 'chip warn', id: 'costStale', title: tf('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.', { n: e.stale.n, d: monthYear(e.stale.oldest), p: fmt(e.stale.share * 100, 0) }) }, tf('${n} narx eskirgan', { n: e.stale.n })) : ''),
         h('div', { class: 'group' }, ...T.lines.map(l => h('div', { class: 'li', id: `tia-${l.k}`, 'data-share': String(Math.round(l.share * 1000) / 10) },
           h('span', { class: 'k' }, tr(l.n), l.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: l.un })) : ''),
-          h('b', { class: 'num', style: 'white-space:nowrap' }, l.sum.hi > 0 ? `${one(l.sum.mid, 'uzs')} · ${fmt(l.share * 100, 0)} %` : '—')))),
+          h('b', { class: 'num', style: 'white-space:nowrap' }, l.sum.hi > 0 ? `${one(l.sum.mid, 'uzs')} · ${fmt(l.share * 100, l.share < 0.1 ? 1 : 0)} %` : '—')))),
         h('div', { class: 'group' },
           row('tiaX', tr('Jami xarajat (investor)'), rng(T.X, 'uzs')), row('tiaXusd', tr('Dollarda'), rng({ lo: T.X.lo / e.rate, mid: T.X.mid / e.rate, hi: T.X.hi / e.rate }, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
