@@ -57,6 +57,8 @@ export interface Feas {
   /** smeta (investor ulushi), sotuv xarajati (null — 0 % kiritilgan), jami xarajat; salesSample — namuna foiz (P), foydalanuvchi kiritmagan */
   cost: Tri; sales: Tri | null; salesPct: number; salesSample: boolean; X: Tri;
   F0: Tri; land: number | null; F: Tri | null; net: Tri | null; tax: number;
+  /** 08.12 (B3): yer toʻlovi sukutdan (Toshkent auksionlari oʻrtachasi, P) — foydalanuvchi kiritmagan; landBook — uning manbasi (kiritilgan boʻlsa — null) */
+  landSample: boolean; landBook: { perM2: number; loM2: number; lo: number; m2: number; t: string; src: string } | null;
   /** marja (oʻrta qiymatlar boʻyicha), ulush 0..1; yer kiritilmasa — yersiz foydadan */
   mRev: number | null; mCost: number | null;
   /** zararsizlik narxi, soʻm / m² turar joy */
@@ -96,7 +98,11 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const cost = e.investor, X = sales ? tri(cost.lo + sales.lo, cost.mid + sales.mid, cost.hi + sales.hi) : cost;
   // ehtiyotkor oraliq: past foyda — past tushum va yuqori xarajat
   const F0 = tri(T.lo - X.hi, T.mid - X.mid, T.hi - X.lo);
-  const land = ok(f.land) ? f.land : null, F = land == null ? null : tri(F0.lo - land, F0.mid - land, F0.hi - land);
+  // 08.12 (B3): yer toʻlovi — kiritilgan (0 — toʻlov yoʻq) yoki sukut (Toshkent auksionlari, P); ehtiyotkor oraliq: past foyda — yuqori yer narxi
+  const landIn = ok(f.land) ? f.land : null, lb = landIn == null && e.land ? e.land : null;
+  const land = landIn ?? lb?.v ?? null, landLo = lb ? lb.lo : land;
+  const F = land == null ? null : tri(F0.lo - land, F0.mid - land, F0.hi - landLo!);
+  const landBook: Feas['landBook'] = lb ? { perM2: lb.perM2, loM2: lb.m2 > 0 ? lb.lo / lb.m2 : 0, lo: lb.lo, m2: lb.m2, t: lb.t, src: lb.src } : null;   // lo — butun uchastka, loM2 — 1 m²
   const tax = ok(f.tax) && f.tax <= 100 ? f.tax : PROFIT_TAX, k = 1 - tax / 100;
   const after = (v: number) => (v > 0 ? v * k : v);
   const base = F ?? F0, net = tri(after(base.lo), after(base.mid), after(base.hi));
@@ -109,6 +115,6 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const target = ok(f.target) && f.target < 100 ? f.target : null;
   const maxLand = target == null ? null : tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
   const unpriced = rev.filter(r => !r.sum).length;
-  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, vatOn: !!e.vatOn, park, cost, sales, salesPct: spv, salesSample, X, F0, land, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
+  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, vatOn: !!e.vatOn, park, cost, sales, salesPct: spv, salesSample, X, F0, land, landSample: !!lb, landBook, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
   return { ...out, trust: trust(e, out as Feas) };
 }

@@ -8733,5 +8733,9 @@
 "Yashil tom yuki": "Charge de la toiture végétalisée",
 "ekstensiv": "extensive",
 "intensiv": "intensive",
-"toʻyingan holatda, ANDOZA": "saturé, VALEUR TYPE"
+"toʻyingan holatda, ANDOZA": "saturé, VALEUR TYPE",
+"Yer toʻlovi — namuna: Toshkent auksionlari oʻrtachasi (P)": "Paiement du terrain — exemple : moyenne des enchères de Tachkent (P)",
+"Toshkent auksionlari": "Enchères de Tachkent",
+"Yer toʻlovi kiritilmasa — Toshkent shahrida auksionlar oʻrtachasi (P), boshqa joyda natija yersiz foyda boʻyicha; 0 — toʻlov yoʻq. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.": "Si le paiement du terrain n’est pas saisi — à Tachkent, la moyenne des enchères est utilisée (P) ; ailleurs, le résultat est le bénéfice hors terrain ; 0 — pas de paiement. Pourcentage de vente — exemple (P, offre commerciale) ; saisissez le vôtre, 0 — aucun. Marge cible — vide par défaut.",
+"Yer toʻlovi — namuna (P): Toshkent shahri yer auksionlari oʻrtachasi (hokimlik, 2024 – 01.08.2026) × uchastka maydoni.": "Paiement du terrain — exemple (P) : moyenne des enchères foncières de Tachkent (hokimiyat, 2024 – 01.08.2026) × superficie de la parcelle."
 }

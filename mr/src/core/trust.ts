@@ -35,7 +35,8 @@ export function trust(e: Estimate, f: Feas, stagesAuto?: boolean): Trust {
     ? { k: 'sale', t: res.t === 'F' ? 'Sotuv narxi — oʻz narxingiz' : res.t === 'M' ? 'Sotuv narxi — manbali (M)' : 'Sotuv narxi — taxmin (P)', ok: res.t !== 'P' }
     : { k: 'sale', t: 'Sotuv narxi yoʻq', ok: false });
   if (f.park.n > 0) items.push({ k: 'park', t: f.park.sample ? 'Turargoh — yarmi sotiladi deb olingan (P)' : 'Turargoh — oʻz ulushingiz', ok: !f.park.sample });
-  items.push(f.land == null ? { k: 'land', t: 'Yer toʻlovi kiritilmagan — natija yersiz foyda', ok: false } : { k: 'land', t: 'Yer toʻlovi kiritilgan', ok: true });
+  // 08.12 (B3): sukut — Toshkent auksionlari oʻrtachasi (P): ✗ — kompaniyaning haqiqiy yer toʻlovi kiritilmagan
+  items.push(f.land == null ? { k: 'land', t: 'Yer toʻlovi kiritilmagan — natija yersiz foyda', ok: false } : f.landSample ? { k: 'land', t: 'Yer toʻlovi — namuna: Toshkent auksionlari oʻrtachasi (P)', ok: false } : { k: 'land', t: 'Yer toʻlovi kiritilgan', ok: true });
   const T = grade(items, src, !!res?.sum);
   return stagesAuto == null ? T : withStages(T, stagesAuto);
 }

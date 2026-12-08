@@ -168,6 +168,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     line(tr('Oraliq ehtiyotkor: past foyda — past tushum va yuqori xarajat.'));
     yy += 2; head(tr('Manba'));
     line(tr('M — manbali narx')); line(tr('P — eʼlon yoki taxmin')); line(tr('F — oʻz narxingiz'));
+    if (f.landSample) { yy += 1; line(tr('Yer toʻlovi — namuna (P): Toshkent shahri yer auksionlari oʻrtachasi (hokimlik, 2024 – 01.08.2026) × uchastka maydoni.')); }   // 08.12 (B3)
     line(tr(f.vatOn ? VAT_ON : VAT_OFF), 2.2, MUT);   // 06.12 (B7): QQS qarori
     yy += 2; head(tr(LEVEL[feasTrust(f).level]));
     for (const x of feasTrust(f).items) line(`${x.ok ? '✓' : '○'} ${trustText(x, tr)}`, 2.2, x.ok ? INK : '#9a5b12');
@@ -189,7 +190,9 @@ export function feasXlsxRows(f: Feas, rate: number, tr: (s: string) => string = 
   const tri = (n: string, t: Tri | null, b = false) => { if (b) bold.push(rows.length); rows.push([tr(n), tr('soʻm'), '', '', '', t ? r1(t.lo) : '—', t ? r1(t.mid) : '—', t ? r1(t.hi) : '—', t ? usd(t.mid) : '—']); };
   tri('Tushum', f.T, true); tri('Smeta (investor ulushi)', f.cost); tri(f.salesSample ? 'Sotuv va reklama (namuna)' : 'Sotuv va reklama', f.sales); tri('Xarajat', f.X, true);
   tri('Yersiz foyda', f.F0, true);
-  rows.push([tr('Yer toʻlovi'), tr('soʻm'), '', '', '', '', f.land ?? '—']);
+  // 08.12 (B3): yer — sukut boʻlsa maydon (m²), 1 m² narxi (boshlangʻich … yakuniy oʻrtacha) va P; kiritilgan — F
+  const lb = f.landSample ? f.landBook : null;
+  rows.push([tr('Yer toʻlovi'), lb ? 'm²' : tr('soʻm'), lb ? Math.round(lb.m2) : '', lb ? r1(lb.loM2) : '', lb ? r1(lb.perM2) : '', lb ? r1(lb.lo) : '', f.land ?? '—', lb ? r1(f.land!) : '', f.land != null ? usd(f.land) : '—', lb ? 'P' : f.land != null ? 'F' : '']);
   tri('Foyda (yerdan keyin)', f.F, true); tri('Sof foyda', f.net);
   rows.push([`${tr('Foyda ÷ tushum')}, %`, '', f.mRev == null ? '—' : Math.round(f.mRev * 1000) / 10], [`${tr('Foyda ÷ xarajat')}, %`, '', f.mCost == null ? '—' : Math.round(f.mCost * 1000) / 10]);
   rows.push([tr('Zararsizlik narxi'), `${tr('soʻm')} / m²`, '', '', '', f.breakEven ? r1(f.breakEven.lo) : '—', f.breakEven ? r1(f.breakEven.mid) : '—', f.breakEven ? r1(f.breakEven.hi) : '—', f.breakEven ? usd(f.breakEven.mid) : '—']);

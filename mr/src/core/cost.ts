@@ -18,7 +18,7 @@
  */
 import type { Project, ConstructSys } from './doc';
 import { stagePlan } from './phasing';
-import { marketSale, marketCom, type MarketSale } from './market';
+import { marketSale, marketCom, marketLand, type MarketSale } from './market';
 import type { Derived } from './derive';
 import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
@@ -243,6 +243,8 @@ export interface Estimate {
   saleT: PTag; saleSrc: string; salePlace: string | null;
   /** 07.12 (S4): tijorat (noturar) sotuv narxi, 1 m² soʻm — joy boʻyicha sukut (`market.marketCom`); null — maʼlumot yoʻq («—») */
   saleCom: Tri | null; saleComT: PTag; saleComSrc: string;
+  /** 08.12 (B3): yer toʻlovi sukuti — butun uchastka, soʻm: v — oʻrta va yuqori, lo — past; perM2 — 1 m² yer narxi; Toshkent shahridan tashqarida — null */
+  land?: { v: number; lo: number; perM2: number; m2: number; t: PTag; src: string; at: string } | null;
   /** 06.12 (B7): eskirgan narxli bandlar — soni, smeta summasidagi ulushi (oʻrta qiymat), eng eski sana; QQS holati (smetaga qoʻshilganmi) */
   stale: { n: number; share: number; oldest: string | null }; vatOn: boolean;
 }
@@ -310,7 +312,10 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   // koʻchirish: compensation.ts natijasi ($) bitta bandning narxi boʻladi; narxi kiritilmagan toifa boʻlsa — «—»
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
-  return estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, set.place), new Date(), marketCom(doc.settings.district, set.place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
+  const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, set.place), new Date(), marketCom(doc.settings.district, set.place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
+  // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × butun uchastka (P)
+  const lb = marketLand(doc.settings.district, set.place), m2 = D.siteHa * 1e4;
+  return { ...e, land: lb && m2 > 0 ? { v: Math.round(lb.perM2 * m2), lo: Math.round(lb.lo * m2), perM2: lb.perM2, m2, t: lb.t, src: lb.src, at: lb.at } : null };
 }
 
 /** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */

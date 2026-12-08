@@ -120,10 +120,13 @@ test('4b: tushum va foyda — panel, yer toʻlovi qatlami, «Moliyaviy natija» 
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
-  await expect(page.locator('#feasF0 b')).toContainText('soʻm'); await expect(page.locator('#feasF')).toHaveCount(0);
+  // 08.12 (B3): Toshkent shahrida yer toʻlovi sukutda — auksionlar oʻrtachasi (P), foyda yerdan keyin ham koʻrinadi
+  await expect(page.locator('#feasF0 b')).toContainText('soʻm'); await expect(page.locator('#feasF')).toBeVisible();
   await page.locator('#feasIn summary').click();
+  await expect(page.locator('#feasLandSrc')).toContainText('Toshkent auksionlari'); await expect(page.locator('#feasLandSrc')).toContainText('P');
+  expect(await page.getAttribute('#feas-land', 'placeholder')).not.toBe('—');
   await page.fill('#feas-land', '5000000000'); await page.locator('#feas-land').dispatchEvent('change');
-  await expect(page.locator('#feasF')).toBeVisible();
+  await expect(page.locator('#feasF')).toBeVisible(); await expect(page.locator('#feasLandSrc')).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.feas)).toEqual({ land: 5e9 });
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   await openSheet(page, /Moliyaviy natija/);
@@ -165,6 +168,8 @@ test('4d: sezgirlik — panelda chegaralar, «Sezgirlik tahlili» varagʻi (torn
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#sensRes')).toBeVisible();
+  // 08.12 (B3): kichik uy katta uchastkada — sukut yer toʻlovi bilan zarar; chegaralarni koʻrish uchun yer bor (0)
+  await page.locator('#feasIn summary').click(); await page.fill('#feas-land', '0'); await page.locator('#feas-land').dispatchEvent('change');
   await expect(page.locator('#sens-price')).toBeVisible(); await expect(page.locator('#sensPB b')).toContainText('%');
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   await openSheet(page, /Sezgirlik tahlili/);
@@ -246,7 +251,7 @@ test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer ki
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await page.click('[data-step=muhandis]'); await expect(page.locator('#feasRes')).toBeVisible();
   const chip = page.locator('#feasTrust');
-  await expect(chip).toHaveAttribute('data-level', 'oʻrta'); await expect(chip).toHaveAttribute('title', /○ Yer toʻlovi kiritilmagan/);
+  await expect(chip).toHaveAttribute('data-level', 'oʻrta'); await expect(chip).toHaveAttribute('title', /○ Yer toʻlovi — namuna: Toshkent auksionlari/);   // 08.12 (B3)
   await page.locator('#feasIn summary').click();
   await page.fill('#feas-land', '5000000000'); await page.locator('#feas-land').dispatchEvent('change');
   await expect(chip).toHaveAttribute('title', /✓ Yer toʻlovi kiritilgan/);

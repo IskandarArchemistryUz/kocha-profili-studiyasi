@@ -8733,5 +8733,9 @@
 "Yashil tom yuki": "Carga de la cubierta verde",
 "ekstensiv": "extensiva",
 "intensiv": "intensiva",
-"toʻyingan holatda, ANDOZA": "saturado, VALOR TIPO"
+"toʻyingan holatda, ANDOZA": "saturado, VALOR TIPO",
+"Yer toʻlovi — namuna: Toshkent auksionlari oʻrtachasi (P)": "Pago por el terreno — muestra: promedio de subastas de Taskent (P)",
+"Toshkent auksionlari": "Subastas de Taskent",
+"Yer toʻlovi kiritilmasa — Toshkent shahrida auksionlar oʻrtachasi (P), boshqa joyda natija yersiz foyda boʻyicha; 0 — toʻlov yoʻq. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.": "Si no se introduce el pago por el terreno: en la ciudad de Taskent se usa el promedio de subastas (P); en otros lugares el resultado es el beneficio sin terreno; 0 — sin pago. Porcentaje de ventas — muestra (P, propuesta comercial); introduzca el suyo, 0 — ninguno. Margen objetivo — vacío por defecto.",
+"Yer toʻlovi — namuna (P): Toshkent shahri yer auksionlari oʻrtachasi (hokimlik, 2024 – 01.08.2026) × uchastka maydoni.": "Pago por el terreno — muestra (P): promedio de subastas de terrenos de Taskent (jokimiyat, 2024 – 01.08.2026) × superficie de la parcela."
 }
