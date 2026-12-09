@@ -211,6 +211,9 @@ import { mrTools, type MrHost } from '../agent/tools-mr';
 import { quote as quoteApi } from '../account/session';
 import { pgaToBall, SEIS_HINT, SCALE_TXT } from '../core/seismichint';
 import { suggestBall } from '../core/seismicgrid';
+import { eskizMenu, paintEskizBtn } from './eskizui';
+import { openBase } from '../core/eskiz';
+import type { EskizKpi } from '../core/doc';
 import { VARIANT_FREE, coinsDialog, useHeavy, useCtxArea, siteGate, siteOk, PAID_STEP_FROM, priceTag, itemTag, onPrices, autoPayOn, autoPayOff } from '../account/pay';
 
 /** yer sathi xaritasi legendasi (Qatlamlar paneli va varaq) */
@@ -321,6 +324,7 @@ export class Editor {
   private ul!: UserLayersUI;
 
   constructor(host: HTMLElement, doc: Project, private onExit: () => void) {
+    doc = openBase(doc);   // 09.12: eskizlar — loyiha asosiy eskizda ochiladi
     this.store = new Store(doc); this.prevDoc = doc;
     this.syncSeismic();   // 14.11: xorijiy loyihada seysmiklik sukuti — 6
     this.step = STEPS.find(s => s.id === (doc.site ? 'hajm' : 'uchastka'))!;
@@ -469,7 +473,7 @@ export class Editor {
     const top = h('div', { class: 'top glassbar' },
       h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab portali' }, logoSvg(18), 'Archemistry Lab'),
       this.svcBtn(), this.svcTabsEl(),
-      name, save,
+      name, this.eskizBtn(), save,
       h('span', { class: 'spacer' }),
       seg, this.camBtn(),
       h('span', { class: 'spacer spacer2' }),
@@ -547,6 +551,7 @@ export class Editor {
     if (this.sel && !doc.buildings.some(b => b.id === this.sel)) this.sel = null;
     if (p.buildings !== doc.buildings && this.apt.stats) this.clearApt();
     (this.el.name as HTMLInputElement).value = doc.name;
+    if (p.eskizActive !== doc.eskizActive || p.eskizlar !== doc.eskizlar) paintEskizBtn(this.el.eskiz, doc);
     this.scene.setSelection(this.sel); this.safeSceneUpdate(doc);
     if (p.userLayers !== doc.userLayers || p.origin !== doc.origin || p.settings.floorHeight !== doc.settings.floorHeight) this.ul.sync(doc);
     this.renderAll(); this.recompute();
@@ -725,6 +730,23 @@ export class Editor {
     } });
     if (icon) b.append(svgIcon(icon), h('span', {}, label)); else b.append(h('span', {}, label), svgIcon(IC.chevDown));
     return b;
+  }
+  /** 09.12 (egasi tasdiqlagan prototip): eskizlar — loyiha nomi yonida; roʻyxat, nusxa / toza, asosiy (ui/eskizui.ts, core/eskiz.ts) */
+  private eskizBtn(): HTMLElement {
+    const b = this.popBtn('eskizPop', tr('Eskizlar'), () => eskizMenu({
+      doc: () => this.store.doc, close: () => this.closePop(), kpi: () => this.eskizKpi(),
+      apply: (next, label) => this.run(() => this.store.replace(next, label)),
+    }));
+    b.classList.add('eskb'); paintEskizBtn(b, this.store.doc); this.el.eskiz = b;
+    return b;
+  }
+  /** Joriy eskizning oxirgi hisobi — roʻyxatda va boshqa eskizga oʻtganda saqlanadi */
+  private eskizKpi(): EskizKpi | undefined {
+    const c = this.last; if (!c) return undefined;
+    const u = c.results.find(r => r.id === 'umn-66');
+    const k: EskizKpi = { ...(c.d.gfa ? { gfa: Math.round(c.d.gfa) } : {}), ...(u?.value ? { umn: Math.round(u.value * 100) / 100 } : {}), ...(c.d.population ? { pop: Math.round(c.d.population) } : {}) };
+    try { k.fail = this.allRules(true).filter(r => r.status === 'fail').length; } catch { /* meʼyorlar hali hisoblanmagan */ }
+    return k;
   }
   /** 3-PR (14.11): «Master reja ▾» — shu loyiha ichida boshqa xizmatni ochish (?p= — kontekst manzilda, holat loyihaga ajratilgan) */
   private svcBtn(): HTMLElement {

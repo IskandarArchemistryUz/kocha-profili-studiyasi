@@ -306,7 +306,17 @@ export interface Project {
   userLayers?: UserLayerMeta[];
   /** 04.12 (sinov 17-band): uchastka bosh reja zonalarida — qisqa xulosa (core/gpsite); bosh reja qatlamidan hisoblanadi */
   gpSite?: GpSite;
+  /** 09.12 (egasi): eskizlar — bitta uchastkada bir nechta bosh reja varianti (core/eskiz.ts). Faol eskiz maʼlumoti hujjatning oʻzida, qolganlari `data` da */
+  eskizlar?: EskizEntry[];
+  eskizActive?: string;
+  /** asosiy eskiz — loyiha ochilganda shu ochiladi */
+  eskizBase?: string;
 }
+
+/** Eskizning oxirgi hisobi (roʻyxat va solishtirish uchun; hisob oʻzi — derive) */
+export interface EskizKpi { gfa?: number; umn?: number; pop?: number; fail?: number }
+/** data — eskizga xos maydonlar (core/eskiz ESKIZ_KEYS), ochilganda migrate bilan tozalanadi; faol eskizda yoʻq */
+export interface EskizEntry { id: string; name: string; created: string; kpi?: EskizKpi; data?: Record<string, unknown> }
 
 /** Varaq: sozlamalar oddiy obyekt sifatida saqlanadi (sxema core/sheet.ts da), yaroqsizlari ochilganda sukut bilan toʻldiriladi */
 export interface SheetDoc { id: string; opts: Record<string, unknown> }
@@ -538,6 +548,7 @@ export function migrate(raw: unknown): Project {
     ...(d.svc === 'chz' ? { svc: 'chz' as const } : {}),
     ...(() => { const ul = cleanUserLayers(d.userLayers); return ul.length ? { userLayers: ul } : {}; })(),
     ...(() => { const g = cleanGpSite(d.gpSite); return g ? { gpSite: g } : {}; })(),
+    ...cleanEskizlar(d),
     ...(() => { const st = (Array.isArray(d.sheetStyles) ? d.sheetStyles : []).filter((x: any) => x && typeof x.id === 'string' && typeof x.name === 'string' && x.opts && typeof x.opts === 'object').slice(0, 30).map((x: any) => ({ id: x.id, name: x.name.slice(0, 60), opts: JSON.parse(JSON.stringify(x.opts)) })); return st.length ? { sheetStyles: st } : {}; })(),
   };
 }
@@ -555,4 +566,21 @@ export function cleanProfile(x: any): Profile | null {
   if (k && Array.isArray(k.els) && k.els.every((e: any) => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'number'))
     p.ks = { els: k.els.map((e: any) => [e[0], e[1], e[2] && typeof e[2] === 'object' ? Object.fromEntries(Object.entries(e[2]).filter(([, v]) => typeof v === 'boolean')) as Record<string, boolean> : {}]), ...(typeof k.sk === 'string' ? { sk: k.sk } : {}), ...(typeof k.uk === 'string' ? { uk: k.uk } : {}) };
   return p;
+}
+
+/** 09.12: eskizlar roʻyxati — tuzilma tekshiruvi (data ichi eskiz ochilganda migrate bilan tozalanadi). Buzuq boʻlsa — eskizlarsiz */
+function cleanEskizlar(d: Record<string, unknown>): Pick<Project, 'eskizlar' | 'eskizActive' | 'eskizBase'> {
+  if (!Array.isArray(d.eskizlar) || typeof d.eskizActive !== 'string') return {};
+  const num = (v: unknown) => (isNum(v) && Math.abs(v) < 1e12 ? v : undefined);
+  const seen = new Set<string>();
+  const L: EskizEntry[] = d.eskizlar.filter((e: any) => e && typeof e.id === 'string' && /^[\w-]{1,40}$/.test(e.id) && !seen.has(e.id) && seen.add(e.id)).slice(0, 10).map((e: any) => {
+    const k = e.kpi && typeof e.kpi === 'object' ? { gfa: num(e.kpi.gfa), umn: num(e.kpi.umn), pop: num(e.kpi.pop), fail: num(e.kpi.fail) } : null;
+    const kpi = k ? Object.fromEntries(Object.entries(k).filter(([, v]) => v !== undefined)) as EskizKpi : null;
+    return { id: e.id, name: typeof e.name === 'string' && e.name.trim() ? e.name.slice(0, 60) : 'Eskiz', created: typeof e.created === 'string' ? e.created : '',
+      ...(kpi && Object.keys(kpi).length ? { kpi } : {}),
+      ...(e.id !== d.eskizActive && e.data && typeof e.data === 'object' && !Array.isArray(e.data) ? { data: JSON.parse(JSON.stringify(e.data)) } : {}) };
+  });
+  if (L.length < 2 || !L.some(e => e.id === d.eskizActive)) return {};
+  const base = typeof d.eskizBase === 'string' && L.some(e => e.id === d.eskizBase) ? d.eskizBase : d.eskizActive as string;
+  return { eskizlar: L, eskizActive: d.eskizActive as string, eskizBase: base };
 }
