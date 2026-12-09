@@ -10,6 +10,7 @@ import { prodChecks } from '../core/prodcheck';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SafeOrbitControls as OrbitControls } from './orbit';
+import { WorldBatcher } from './batch';
 import type { LngLat, Project, Shade } from '../core/doc';
 import { frame, centroid, area, signedArea, type XY } from '../core/geo';
 import { markLines, accStalls } from '../core/parkplan';
@@ -166,6 +167,8 @@ export class Scene3D {
   private cam: THREE.Camera;
   private ctl: OrbitControls;
   private world = new THREE.Group();
+  /** 09.12: jonli kadrda bir xil materialli obyektlar paketlanadi (chizish chaqiruvlari 5 230 → yuzlab); tanlangan bino — alohida */
+  readonly batch = new WorldBatcher(this.world, o => !!this.selected && o.userData.bid === this.selected);
   private prev = new THREE.Group();
   private ground: THREE.Mesh;
   private ray = new THREE.Raycaster();
@@ -211,7 +214,8 @@ export class Scene3D {
     this.scene.add(this.ground);
     const g1 = new THREE.GridHelper(2000, 200, C.grid, C.grid); g1.position.y = 0.01; (g1.material as THREE.Material).transparent = true; (g1.material as THREE.Material).opacity = 0.55;
     const g2 = new THREE.GridHelper(2000, 20, C.gridMajor, C.gridMajor); g2.position.y = 0.02;
-    this.scene.add(g1, g2, this.world, this.prev); this.grid = [g1, g2];
+    this.scene.add(g1, g2, this.world, this.prev, this.batch.group); this.grid = [g1, g2];
+    this.batch.onReady = () => this.invalidate(false);
 
     this.persp = new THREE.PerspectiveCamera(35, 1, 0.5, 40000);
     this.ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -10000, 10000);
@@ -234,7 +238,7 @@ export class Scene3D {
     }, { passive: true, capture: true });
     new ResizeObserver(() => this.resize(false)).observe(host);
     this.resize();
-    const loop = () => { this.raf = requestAnimationFrame(loop); if (this.liteDirty) { this.liteDirty = false; this.applyLite(true); } if (this.dirty) { this.dirty = false; this.noteFrame(); if (this.shadowDirty) { this.shadowDirty = false; this.renderer.shadowMap.needsUpdate = true; } const c = this.rcam(); this.fitSprites(c); this.fogGain(); this.renderer.render(this.scene, c); } };
+    const loop = () => { this.raf = requestAnimationFrame(loop); if (this.liteDirty) { this.liteDirty = false; this.applyLite(true); } if (this.dirty) { this.dirty = false; this.noteFrame(); if (this.shadowDirty) { this.shadowDirty = false; this.renderer.shadowMap.needsUpdate = true; } const c = this.rcam(); this.fitSprites(c); this.fogGain(); const undo = this.batch.begin(); try { this.renderer.render(this.scene, c); } finally { undo(); } } };
     loop();
   }
 
@@ -253,7 +257,7 @@ export class Scene3D {
   /** kamera oʻzgarganda (sahnadagi HTML belgilarni joylash uchun) */
   onView: (() => void) | null = null;
 
-  dispose(): void { clearTimeout(this.lodT); this.facCache.forEach(G => { disposeGeoSet(G.res); disposeGeoSet(G.shop); if (G.lo) disposeGeoSet(G.lo); }); this.facCache.clear(); this.facMats.forEach(m => m.dispose()); this.facMats.clear(); cancelAnimationFrame(this.raf); this.ctl.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose(): void { this.batch.dispose(); clearTimeout(this.lodT); this.facCache.forEach(G => { disposeGeoSet(G.res); disposeGeoSet(G.shop); if (G.lo) disposeGeoSet(G.lo); }); this.facCache.clear(); this.facMats.forEach(m => m.dispose()); this.facMats.clear(); cancelAnimationFrame(this.raf); this.ctl.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   /** 22.11: soya xaritasi kanvas oʻlchamiga bogʻliq emas (soya kamerasi atrof qutisiga qotirilgan) — oʻlcham yoki piksel zichligi
    *  oʻzgarganda (shadow = false) qayta chizilmaydi. Avval har kamera harakati boshida va oxirida (zichlik 1 ↔ asl) butun soya oʻtishi chizilardi */
