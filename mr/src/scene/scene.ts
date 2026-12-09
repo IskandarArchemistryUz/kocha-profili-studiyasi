@@ -721,7 +721,7 @@ export class Scene3D {
       const k: unknown[] = [...G, b, sel, sel ? this.selFloor : null, det, det ? (p3s ??= JSON.stringify(B.P3)) : null, si != null ? JSON.stringify(B.SM[si]) : null, gr ? JSON.stringify(gr) : null, B.RB.get(b.id) ?? null, isHouse(b) ? this.hfVer : null];
       keys.push(k);
       const c = this.bCache.get(b.id);
-      if (c && Scene3D.sameKey(c.k, k)) { hit.set(b.id, c); keep.push(...c.objs); } else this.bCache.delete(b.id);
+      if (c && Scene3D.sameKey(c.k, k)) { hit.set(b.id, c); keep.push(...c.objs); for (const o of c.objs) this.reused.add(o); } else this.bCache.delete(b.id);
     });
     for (const id of [...this.bCache.keys()]) if (!ids.has(id)) this.bCache.delete(id);
     this.detach(keep);
@@ -1591,8 +1591,11 @@ export class Scene3D {
    * secHit — retireGroup dan OLDIN: kalit mos kelsa obyektlar sahnadan ajratib qoʻyiladi; secBuild — joyida qaytariladi yoki quriladi
    */
   private secC = new Map<string, { k: unknown[]; objs: THREE.Object3D[] }>();
+  /** update ichida keshdan qaytgan obyektlar — restyle faqat yangilariga (uslub/tanlov oʻzgarmagan boʻlsa) */
+  private reused = new Set<THREE.Object3D>();
+  private restyleKey: unknown[] = [];
   private secHit(name: string, k: unknown[]): boolean {
-    const c = this.secC.get(name); if (c && Scene3D.sameKey(c.k, k)) { this.detach(c.objs); return true; }
+    const c = this.secC.get(name); if (c && Scene3D.sameKey(c.k, k)) { this.detach(c.objs); for (const o of c.objs) this.reused.add(o); return true; }
     this.secC.delete(name); return false;
   }
   private secBuild(name: string, k: unknown[], hit: boolean, build: () => void): void {
@@ -1632,6 +1635,7 @@ export class Scene3D {
     const RB = new Map<string, RoofBox[]>(); for (const b of doc.buildings) { const e = this.rbLast.get(b.id); if (e && e.fp === b.footprint && e.fl === b.floors) RB.set(b.id, e.boxes); }
     const B: BCtx = { doc, fr, fh, aniso, TP, GR, RB, P3, SM, smOf, focus: !!focus, st, plain, toV2 };
     this.bctx = B;
+    this.reused.clear();
     const bk = this.bKeys(doc, B);   // 09.12: kaliti oʻzgarmagan binolar sahnadan ajratib qoʻyiladi (retireGroup ularga tegmaydi)
     // 09.12: koʻchalar va parkovkalar qatlamlari — kalit oʻzgarmasa qayta qurilmaydi (183 binoli loyihada 40–50 + 25–35 ms edi)
     const isoS = this.isoLocal ? JSON.stringify(this.isoLocal) : '', yardsNow = doc.settings.yards ? this.yardsOf(doc) : null;
@@ -1639,7 +1643,7 @@ export class Scene3D {
     const kS: unknown[] = [doc.streets, doc.origin, doc.site, doc.settings, doc.sections ?? null, doc.cuts ?? null, doc.keep, doc.treeInv ?? null, doc.treeInv?.length ? this.exIdx(doc) : null, this.ctx, this.H, st, this.album, this.paint, this.inShot, this.selStreet, this.hideGone, this.entryMarks, this.pvVisible(), isoS, yardsNow, this.ctx?.inSite.length ?? 0, this.ctx?.roads?.length ?? 0];
     const kG: unknown[] = [doc.garages, doc.origin, doc.settings, this.H, !!this.ctx, st, this.entryMarks, this.pvVisible(), isoS, this.parkVer];
     const hS = this.secHit('streets', kS), hG = this.secHit('garages', kG);
-    if (reuseY) this.detach(this.yardC!.objs);
+    if (reuseY) { this.detach(this.yardC!.objs); for (const o of this.yardC!.objs) this.reused.add(o); }
     else this.yardC = null;
     retireGroup(this.world);
     if (doc.site) {
@@ -1909,7 +1913,11 @@ export class Scene3D {
       const sp = labelSprite(String((b.z0 ?? 0) + b.floors), true); sp.position.set(c[0], top + rh + 2, -c[1]); sp.userData.floorLbl = true; sp.userData.lblBid = b.id; this.world.add(sp);
     });
     tag(3);
-    this.restyle(this.world.children);
+    // 09.12: uslub/tanlov oʻzgarmagan boʻlsa — restyle faqat yangi obyektlarga (keshdan qaytganlari allaqachon uslubda)
+    { const rk: unknown[] = [this.lk, this.selected, this.selBlock, B.focus, this.gsc, this.style, this.paint];
+      const same = Scene3D.sameKey(rk, this.restyleKey); this.restyleKey = rk;
+      this.restyle(same && this.reused.size ? this.world.children.filter(o => !this.reused.has(o)) : this.world.children); }
+    this.reused.clear();
     this.syncFog(doc);
     this.applyExplode();
     if (this.liveSh) this.syncShadowCatcher();
