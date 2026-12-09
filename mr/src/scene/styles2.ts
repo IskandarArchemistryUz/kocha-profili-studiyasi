@@ -161,7 +161,7 @@ export const mixHex = (a: number, b: number, t: number): number => { const A = c
 export function tone(L: StyleDef, c: number, paper: string = L.bg): number {
   if (meaningful(c)) return c;
   if (L.dark) {   // kulrang tonlar — fon tusida (sovuq), rangli (maysa, suv) — o‘z tusida, xiraroq
-    const [h, s, l] = toHsl(c), [bh, bs, bl] = toHsl(hexN(L.bg)), grey = s < 0.2;
+    const [h, s, l] = toHsl(c), [bh, bs, bl] = toHsl(hexN(L.bg)), v = ch(c), grey = s < 0.2 || Math.max(...v) - Math.min(...v) < 20;   // 09.12: deyarli oq iliq kulrang (relyef f7f6f3: HSL s=0,2) ham kulrang — aks holda Studiyada jigarrang yer
     return fromHsl(grey ? bh : h, grey ? bs : s * 0.45, Math.min(0.9, bl + 0.025 + (1 - l) * 0.55));
   }
   const bg = ch(hexN(paper)), b0 = ch(BASE_BG), v = ch(c);
