@@ -14,7 +14,7 @@ import { catOf, featureColor, heightOf, type ULFeature, type UserLayerMeta } fro
 import { buildingMeshes, type HeightFn } from './context3d';
 
 export interface UL3D {
-  group: THREE.Group; byCat: Map<string, THREE.Object3D[]>; fills: THREE.Material[]; labels: THREE.Sprite[];
+  group: THREE.Group; byCat: Map<string, THREE.Object3D[]>; fills: THREE.Material[]; labels: THREE.Sprite[]; ghost?: boolean;
   /** bosib tanlanadigan sirtlar (`fid` atributli): binolar devori va tomi, toʻldirishlar */
   pickable: THREE.Mesh[];
   /** obyektlar markazi (mahalliy metr) — ramka bilan tanlash uchun; markazsiz (chiziq) obyektlarda NaN */
@@ -27,6 +27,9 @@ export interface UL3D {
 export const NOCAT = '\u0000';
 /** tanlangan obyekt rangi (DS: --sel) — asl rang bilan aralashtiriladi */
 const SEL = new THREE.Color(0x2a6fb0);
+/** 09.12: «faqat kontur» qatlam (toʻldirish ~0, masalan kadastr uchastkalari) — tanlangan obyekt baribir koʻrinsin: toʻldirish vertex alfasi bilan */
+const GHOST = 0.05, GHOST_SEL = 0.4;
+const ghost = (m: Pick<UserLayerMeta, 'opacity'>): boolean => m.opacity < GHOST;
 
 function fill(polys: { fid: number; rings: XY[][] }[], H: HeightFn, lift: number): THREE.BufferGeometry | null {
   const pos: number[] = [], fid: number[] = [];
@@ -80,7 +83,7 @@ export function buildUserLayer(m: UserLayerMeta, data: ULFeature[], fr: Frame, H
     } else if (m.kind === 'yer' || m.kind === 'chegara') {
       const polys = idx.flatMap(i => L(data[i]).map(rings => ({ fid: i, rings }))), g = fill(polys, H, m.kind === 'yer' ? 0.12 : 0.16);
       if (g) {
-        const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: m.opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+        const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: ghost(m) ? 1 : m.opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
         const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = m.kind === 'yer' ? 4 : 5; mesh.frustumCulled = false; put(k, mesh); fills.push(mat); pickable.push(mesh);
       }
       const e = segs(polys.flatMap(p => p.rings), true, H, 0.3);
@@ -107,12 +110,13 @@ export function applyVisibility(u: UL3D, m: UserLayerMeta): void {
   u.group.visible = m.visible;
   const off = new Set(m.cats.filter(c => !c.on).map(c => c.v));
   for (const [k, objs] of u.byCat) for (const o of objs) o.visible = !off.has(k);
-  for (const f of u.fills) (f as THREE.MeshBasicMaterial).opacity = m.opacity;
+  for (const f of u.fills) (f as THREE.MeshBasicMaterial).opacity = ghost(m) ? 1 : m.opacity;
+  if (ghost(m) !== u.ghost) u.paintKey = '';   // alfa qayta boʻyaladi
 }
 
 /** Ranglar kaliti: toifa ranglari, qatlam rangi, alohida ranglar, tanlov — oʻzgarsa qayta boʻyaladi (qurilmaydi) */
 export function paintKey(m: UserLayerMeta, sel: Set<number> | null): string {
-  return JSON.stringify([m.colorBy, m.color, m.cats.map(c => [c.v, c.color]), m.overrides ?? 0, sel ? [...sel].sort((a, b) => a - b) : 0]);
+  return JSON.stringify([m.colorBy, m.color, m.cats.map(c => [c.v, c.color]), m.overrides ?? 0, sel ? [...sel].sort((a, b) => a - b) : 0, ghost(m)]);
 }
 
 /**
@@ -121,22 +125,23 @@ export function paintKey(m: UserLayerMeta, sel: Set<number> | null): string {
  */
 export function paintUserLayer(u: UL3D, m: UserLayerMeta, data: ULFeature[], sel: Set<number> | null): void {
   const key = paintKey(m, sel); if (u.paintKey === key) return; u.paintKey = key;
-  const cache = new Map<number, [number, number, number]>(), c = new THREE.Color();
-  const rgb = (i: number): [number, number, number] => {
+  const cache = new Map<number, [number, number, number, number]>(), c = new THREE.Color(), gh = ghost(m); u.ghost = gh;
+  const rgb = (i: number): [number, number, number, number] => {
     let v = cache.get(i);
     if (!v) {
-      const f = data[i]; c.set(f ? featureColor(m, f, i) : m.color);
-      if (sel?.has(i)) c.lerp(SEL, 0.55);
-      v = [c.r, c.g, c.b]; cache.set(i, v);
+      const f = data[i], on = !!sel?.has(i); c.set(f ? featureColor(m, f, i) : m.color);
+      if (on) c.lerp(SEL, 0.55);
+      v = [c.r, c.g, c.b, gh ? (on ? GHOST_SEL : 0) : 1]; cache.set(i, v);
     }
     return v;
   };
   for (const mesh of u.pickable) {
     const g = mesh.geometry, fid = g.getAttribute('fid') as THREE.BufferAttribute | undefined; if (!fid) continue;
     let col = g.getAttribute('color') as THREE.BufferAttribute | undefined;
-    if (!col || col.count !== fid.count) { col = new THREE.Float32BufferAttribute(new Float32Array(fid.count * 3), 3); g.setAttribute('color', col); }
+    const n = u.fills.includes(mesh.material as THREE.Material) ? 4 : 3;   // toʻldirish — RGBA (three: 4 komponentli rang — vertex alfasi)
+    if (!col || col.count !== fid.count || col.itemSize !== n) { col = new THREE.Float32BufferAttribute(new Float32Array(fid.count * n), n); g.setAttribute('color', col); }
     const a = col.array as Float32Array, ids = fid.array as Int32Array;
-    for (let k = 0; k < ids.length; k++) { const v = rgb(ids[k]); a[3 * k] = v[0]; a[3 * k + 1] = v[1]; a[3 * k + 2] = v[2]; }
+    for (let k = 0; k < ids.length; k++) { const v = rgb(ids[k]); for (let j = 0; j < n; j++) a[n * k + j] = v[j]; }
     col.needsUpdate = true;
   }
 }
