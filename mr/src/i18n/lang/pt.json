@@ -8887,9 +8887,13 @@
 "Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Arraste no mapa — uma nova área será desenhada.",
 "Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Arraste no mapa ou puxe um canto ou borda para ampliar — o preço atualiza na hora.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "grátis até ${a} ha, depois +1 moeda a cada ${b} ha",
-"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Aberto por enquanto — nenhuma moeda é cobrada; este preço vale quando o pagamento for ativado.",
+"Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "O preço é confirmado ao carregar; recarregar a mesma área é grátis.",
 "chegara boʻyicha": "pelo limite",
 "Hududni oʻzgartirish": "Alterar área",
 "Hududni qayta yuklash": "Recarregar área",
-"Atrof belgilangan hudud ichida yuklanadi.": "O entorno é carregado dentro da área marcada."
+"Atrof belgilangan hudud ichida yuklanadi.": "O entorno é carregado dentro da área marcada.",
+"Katta atrof hududi": "Área de entorno grande",
+"Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Entre para uma área de entorno grande. Até 400 ha é grátis.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "Grátis até ${a} ha, depois +1 moeda a cada ${b} ha. Recarregar a mesma área é grátis.",
+"Atrofni yuklash": "Carregar entorno"
 }
