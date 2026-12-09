@@ -8880,5 +8880,16 @@
 "Loyiha chegarasi qilib olish": "Proje sınırı olarak al",
 "Uchastkalar tutash emas — eng kattasi olindi": "Arsalar bitişik değil — en büyüğü alındı",
 "Uchastka chegarasi kadastr boʻyicha almashtirildi (Ctrl+Z — qaytarish)": "Alan sınırı kadastroya göre değiştirildi (Ctrl+Z — geri al)",
-"Uchastka chegarasi kadastr boʻyicha qoʻyildi": "Alan sınırı kadastroya göre belirlendi"
+"Uchastka chegarasi kadastr boʻyicha qoʻyildi": "Alan sınırı kadastroya göre belirlendi",
+"Atrof hududi": "Çevre alanı",
+"Hudud shakli": "Alan şekli",
+"Tez:": "Hızlı:",
+"Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Haritada sürükleyin — yeni bir alan çizilecek.",
+"Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Haritada sürükleyin veya köşe ya da kenar tutamacını çekerek büyütün — fiyat anında güncellenir.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "${a} ha’ya kadar ücretsiz, sonra her ${b} ha için +1 jeton",
+"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Şimdilik açık — jeton düşülmez; ödeme etkinleşince bu fiyat uygulanır.",
+"chegara boʻyicha": "sınıra göre",
+"Hududni oʻzgartirish": "Alanı değiştir",
+"Hududni qayta yuklash": "Alanı yeniden yükle",
+"Atrof belgilangan hudud ichida yuklanadi.": "Çevre işaretlenen alan içinde yüklenir."
 }

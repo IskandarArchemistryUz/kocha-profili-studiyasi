@@ -1815,6 +1815,21 @@ export class Scene3D {
     this.invalidate();
   }
 
+  /** 09.12 (egasi): atrof hududi belgilanayotganda hududdan tashqari xiralashadi — ring atrofida 30 km qora parda, ichi teshik */
+  private dimOut: THREE.Mesh | null = null;
+  setOutsideDim(ring: XY[] | null): void {
+    if (this.dimOut) { this.scene.remove(this.dimOut); this.dimOut.geometry.dispose(); (this.dimOut.material as THREE.Material).dispose(); this.dimOut = null; }
+    if (ring && ring.length >= 3) {
+      const cx = ring.reduce((a, p) => a + p[0], 0) / ring.length, cy = ring.reduce((a, p) => a + p[1], 0) / ring.length, R = 30000;
+      const sh = new THREE.Shape([new THREE.Vector2(cx - R, cy - R), new THREE.Vector2(cx + R, cy - R), new THREE.Vector2(cx + R, cy + R), new THREE.Vector2(cx - R, cy + R)]);
+      sh.holes.push(new THREE.Path(ring.map(p => new THREE.Vector2(p[0], p[1]))));
+      const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x141414, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      m.position.y = 2; m.renderOrder = 15; m.name = 'atrof-parda'; this.dimOut = m; this.scene.add(m);
+    }
+    this.invalidate();
+  }
+
   /** Tahrirlash tutqichlari (koʻcha uchlari, blok burchaklari): v — tutqich, m — oraliq (yangi nuqta qoʻshish) */
   private handles: THREE.Points[] = [];
   private static dotTex: THREE.Texture | null = null;

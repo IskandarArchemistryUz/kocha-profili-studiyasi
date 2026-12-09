@@ -8880,5 +8880,16 @@
 "Loyiha chegarasi qilib olish": "Usar como limite do projeto",
 "Uchastkalar tutash emas — eng kattasi olindi": "Os lotes não são contíguos — foi usado o maior",
 "Uchastka chegarasi kadastr boʻyicha almashtirildi (Ctrl+Z — qaytarish)": "Limite do terreno substituído pelo cadastro (Ctrl+Z para desfazer)",
-"Uchastka chegarasi kadastr boʻyicha qoʻyildi": "Limite do terreno definido pelo cadastro"
+"Uchastka chegarasi kadastr boʻyicha qoʻyildi": "Limite do terreno definido pelo cadastro",
+"Atrof hududi": "Área do entorno",
+"Hudud shakli": "Forma da área",
+"Tez:": "Rápido:",
+"Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Arraste no mapa — uma nova área será desenhada.",
+"Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Arraste no mapa ou puxe um canto ou borda para ampliar — o preço atualiza na hora.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "grátis até ${a} ha, depois +1 moeda a cada ${b} ha",
+"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Aberto por enquanto — nenhuma moeda é cobrada; este preço vale quando o pagamento for ativado.",
+"chegara boʻyicha": "pelo limite",
+"Hududni oʻzgartirish": "Alterar área",
+"Hududni qayta yuklash": "Recarregar área",
+"Atrof belgilangan hudud ichida yuklanadi.": "O entorno é carregado dentro da área marcada."
 }
