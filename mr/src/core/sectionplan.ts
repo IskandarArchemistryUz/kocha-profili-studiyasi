@@ -1807,6 +1807,12 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     if (a.endArm) { const td = throughDoor(a, plan.sections[a.sec]?.mop ?? plan.mop, mods); if (td) a.door = td; }
     if (a.torets) { const bd = sideDoorBack(a, plan.sections[a.sec]?.mop ?? plan.mop, mods); if (bd) a.door = bd; }
     a.wet = wetZone(a.ring, a.door);
+    if (a.rooms === 1 && a.area * NET_OF_GROSS < MIN_AREA[1] - 0.05 && a.area <= INTERIOR_CAP) {
+      const key = `N1|${a.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}|${a.door[0].toFixed(2)},${a.door[1].toFixed(2)}|${a.mods.join(',')}`;
+      let net = NET_MEMO.get(key);
+      if (net === undefined) { const I = aptInteriorK({ ...a, rooms: 1, walls: [] }, mods); net = I && !I.simple ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
+      if (net >= MIN_AREA[1] - 0.05) a.net = Math.round(net * 10) / 10;
+    }
     // 07.12 (egasi: «0,7 m² yetmayapti xolos — 2x qilsakchi?»): 1-jadval maydoni — kvartiraning sof maydoni (yashash + yordamchi xonalar,
     // 34-band). 0,85 ANDOZA koeffitsiyenti bitta xonaga kam chiqarsa (chegaraviy, ≤ 4 m²) — shu xonalar soni bilan ichki reja tuziladi va
     // xonalar yigʻindisi tekshiriladi: yetsa — xonalar soni saqlanadi, sof maydon (net) yoziladi
