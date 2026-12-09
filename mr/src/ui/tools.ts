@@ -16,6 +16,25 @@ export interface Tool {
   cancel(): void;
   /** «Tugatish» tugmasi: boshlangan chizmani saqlash (yetarli nuqta boʻlsa) */
   commit?(): void;
+  /** 09.12 PROTOTIP (Hektar g‘oyasi 2): kursor yonidagi oʻlcham kartasi — qatorlar (on — yozilayotgan maydon) */
+  hud?(): HudRow[] | null;
+}
+export interface HudRow { k: string; v: string; u?: string; on?: boolean }
+
+const fmtN = (v: number, d = 1): string => v.toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u00a0/g, '\u2009');
+let hudEl: HTMLElement | null = null, hudX = 0, hudY = 0;
+/** Kursor yonidagi oʻlcham kartasi: asbob qatorlar bersa koʻrinadi, aks holda yashirin. x, y — ekran nuqtasi (berilmasa — oxirgisi) */
+export function showHud(t: Tool | null | undefined, x?: number, y?: number): void {
+  if (x != null && y != null) { hudX = x; hudY = y; }
+  const rows = t?.hud?.() ?? null;
+  if (!rows || !rows.length) { if (hudEl) hudEl.hidden = true; return; }
+  if (!hudEl) { hudEl = document.createElement('div'); hudEl.className = 'drawhud'; hudEl.setAttribute('role', 'status'); document.body.appendChild(hudEl); }
+  hudEl.hidden = false;
+  hudEl.replaceChildren(...rows.map(r => { const d = document.createElement('div'); d.className = r.on ? 'r on' : 'r';
+    const a = document.createElement('span'); a.textContent = r.k; const b = document.createElement('b'); b.textContent = r.v; if (r.on) b.appendChild(Object.assign(document.createElement('i'), { className: 'car' }));
+    const u = document.createElement('em'); u.textContent = r.u ?? ''; d.append(a, b, u); return d; }));
+  const W = window.innerWidth, H = window.innerHeight, w = hudEl.offsetWidth || 170, h = hudEl.offsetHeight || 90;
+  hudEl.style.left = `${Math.min(W - w - 8, hudX + 22)}px`; hudEl.style.top = `${Math.min(H - h - 8, hudY + 16)}px`;
 }
 
 /** Ikki marta bosish: Chrome pointerup da e.detail = 0 boʻladi — vaqt (≤ 400 ms) va masofa (≤ 8 px) boʻyicha aniqlanadi */
@@ -107,6 +126,20 @@ export class PolygonTool implements Tool {
     this.scene.setPreview(c && this.pts.length ? [...this.pts, c] : this.pts, false, true);
   }
   cancel(): void { this.pts = []; this.cur = null; this.buf = ''; this.scene.setPreview([]); }
+  hud(): HudRow[] | null {
+    if (!this.pts.length) return null;
+    const p = this.pts[this.pts.length - 1], v = this.buf ? parseLen(this.buf) : null, d = this.dir(v?.ang ?? null);
+    const c: XY | null = v ? [p[0] + d[0] * v.len, p[1] + d[1] * v.len] : this.cur; if (!c) return null;
+    const len = Math.hypot(c[0] - p[0], c[1] - p[1]), ang = ((Math.atan2(c[1] - p[1], c[0] - p[0]) * 180 / Math.PI) + 360) % 360;
+    let per = 0; for (let i = 1; i < this.pts.length; i++) per += Math.hypot(this.pts[i][0] - this.pts[i - 1][0], this.pts[i][1] - this.pts[i - 1][1]);
+    const ring = [...this.pts, c];
+    return [
+      { k: 'Uzunlik', v: this.buf ? this.buf.split('<')[0] : fmtN(len), u: 'm', on: !!this.buf && !this.buf.includes('<') },
+      { k: 'Burchak', v: this.buf.includes('<') ? this.buf.split('<')[1] : fmtN(ang), u: '°', on: this.buf.includes('<') },
+      { k: 'Perimetr', v: fmtN(per + len), u: 'm' },
+      ...(ring.length >= 3 ? [{ k: 'Maydon', v: fmtN(area(ring), 0), u: 'm²' }] : []),
+    ];
+  }
 }
 
 /**
@@ -159,6 +192,16 @@ export class RectTool implements Tool {
     return false;
   }
   cancel(): void { this.a = null; this.cur = null; this.buf = ''; this.scene.setPreview([]); }
+  hud(): HudRow[] | null {
+    if (!this.a) return null;
+    const v = this.buf ? parseWH(this.buf) : null, b = v ? this.corner(v[0], v[1]) : this.cur; if (!b) return null;
+    const w = Math.abs(b[0] - this.a[0]), h = Math.abs(b[1] - this.a[1]), parts = this.buf.split(/[x×*хX ]/);
+    return [
+      { k: 'Eni', v: this.buf ? parts[0] : fmtN(w), u: 'm', on: !!this.buf && parts.length < 2 },
+      { k: 'Boʻyi', v: this.buf && parts.length > 1 ? parts[1] : fmtN(h), u: 'm', on: parts.length > 1 },
+      { k: 'Maydon', v: fmtN(w * h, 0), u: 'm²' },
+    ];
+  }
 }
 
 /**

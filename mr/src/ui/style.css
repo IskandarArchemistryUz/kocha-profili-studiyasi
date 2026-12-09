@@ -412,6 +412,7 @@ body{background:var(--bg)}
 .kpibar{position:absolute;right:12px;bottom:12px;z-index:11;display:flex;align-items:center;gap:4px;padding:6px 8px 6px 14px;border-radius:16px;max-width:calc(100% - 24px)}
 .kpibar .kpi{padding:2px 10px 2px 0;margin-right:6px;position:relative;white-space:nowrap}
 .kpibar .kpi+.kpi::before{content:'';position:absolute;left:-10px;top:4px;bottom:4px;width:.5px;background:var(--hairline)}
+.kpibar .kpi.hov{cursor:default;border-radius:6px}.kpibar .kpi.hov:hover{background:#e8eeff;color:#1c4cb6}.kpibar .kpi.hov:hover b{color:#1c4cb6}
 .kpibar .kpi[data-s=fail] b{color:var(--bad)}.kpibar .kpi[data-s=pass] b{color:var(--ok)}
 .kpibar:not(.all) .kpi.x{display:none}
 .kpibar .more{height:var(--h-sm);padding:0 10px;font-size:12px;border-radius:8px}
@@ -1246,3 +1247,11 @@ body:has(.home2){background-color:var(--bg);background-image:radial-gradient(col
 [data-theme=dark] .home2 .card .thumb.svc.pic img{filter:brightness(.92)}
 /* 08.12: 9-qadam xizmatlar jadvali 300 px panelda «Aholi» ustuni kesilardi — katakchalar ixchamroq */
 #svcTab th,#svcTab td{padding-left:3px;padding-right:3px}#svcTab th:first-child,#svcTab td:first-child{padding-left:6px}#svcTab .chip{padding:0 6px}#svcTab .chip.na{font-size:10px;font-weight:500;padding:0 5px}
+/* 09.12 PROTOTIP (Hektar g‘oyasi 2): kursor yonidagi oʻlcham kartasi */
+.drawhud{position:fixed;z-index:60;pointer-events:none;min-width:168px;padding:6px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 20px rgba(0,0,0,.1);font-size:12.5px;color:#1b1a18}
+.drawhud .r{display:grid;grid-template-columns:1fr auto 22px;align-items:center;gap:6px;padding:4px 8px;border-radius:6px}
+.drawhud .r span{color:#8a867e}.drawhud .r b{font-variant-numeric:tabular-nums;font-weight:650;text-align:right}.drawhud .r em{font-style:normal;color:#9a968e}
+.drawhud .r.on{background:#f1efea;outline:1.5px solid #1b1a18}
+.drawhud .car{display:inline-block;width:1.5px;height:13px;background:#1b1a18;margin-left:1px;vertical-align:-2px;animation:hudcar 1s steps(1) infinite}
+@keyframes hudcar{50%{opacity:0}}
+[data-theme=dark] .drawhud{background:#22252a;color:#eee}[data-theme=dark] .drawhud .r.on{background:#2d3138;outline-color:#eee}

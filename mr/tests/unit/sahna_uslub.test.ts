@@ -49,7 +49,7 @@ describe('niqobli tuman — maydon', () => {
 
 describe('yangi uslublar jadvali', () => {
   it('egasi qarori: 6 asosiy + Shtrix + Studiya, Sinka yo‘q', () => {
-    expect(STYLES2.map(s => s.id)).toEqual(['yengil', 'zona', 'funksiya', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya']);
+    expect(STYLES2.map(s => s.id)).toEqual(['yengil', 'zona', 'funksiya', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya', 'oqmaket']);
     expect(STYLES2.some(s => /sinka/i.test(s.id + s.name))).toBe(false);
     expect(STYLE2.studiya.dark).toBe(true);
   });
