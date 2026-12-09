@@ -42,7 +42,7 @@ import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from '
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
 import { shareDialog } from './shareui';
-import { teamPanel, type TeamPanel } from './teamui';
+import { teamPanel, stepStrip, type TeamPanel, type TeamTab } from './teamui';
 import { Compute, type Computed } from '../workers/compute';
 import { paintLegend, type LegendItem } from '../core/axopaint';
 import { resolveAxo, type AxoEdit, type AxoPick } from '../core/axoedit';
@@ -403,15 +403,18 @@ export class Editor {
     return b;
   }
   private team: TeamPanel | null = null;
-  /** «Jamoa» paneli (izohlar, dahalar): ochiq boʻlsa — yopadi */
-  private openTeam(): void {
+  /** 09.12: qadam sarlavhasi ostidagi «Masʼul · holat» (Jamoa → «Qadamlar» maʼlumoti) */
+  private owners = stepStrip({ docId: () => this.store.doc.id, openSteps: () => this.openTeam('q') });
+  /** «Jamoa» paneli (izohlar, dahalar, qadamlar): ochiq boʻlsa — yopadi; boʻlim berilsa — oʻsha boʻlim ochiladi */
+  private openTeam(tab?: TeamTab): void {
     this.team ??= teamPanel({
       doc: () => this.store.doc, scene: this.el.scene, step: () => STEPS.indexOf(this.step) + 1,
       pick: (x, y) => this.scene.pick(x, y),
       toScreen: (x, y) => this.scene.toScreen(x, y, this.scene.H(x, y)),
       openShare: () => void this.openShare(),
+      changed: () => this.owners.refresh(),
     });
-    if (this.team.isOpen) this.team.close(); else this.team.open();
+    if (tab) this.team.open(tab); else if (this.team.isOpen) this.team.close(); else this.team.open();
   }
   /** «Ulashish» oynasi; loyiha shu yerda bulutga koʻchirilsa — sinxron qayta ulanadi; aʼzo chiqib ketsa — loyihalar sahifasiga */
   private async openShare(): Promise<void> {
@@ -429,7 +432,7 @@ export class Editor {
     } catch { /* internet yoʻq — keyinroq sinxron */ }
   }
 
-  dispose(): void { this.team?.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
+  dispose(): void { this.team?.dispose(); this.owners.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
     { const c = this.cloud; void c.flush().catch(() => {}).finally(() => c.dispose()); } this.off.forEach(f => f()); this.ul.dispose(); this.scene.dispose(); }
 
   /* ---------- qobiq ---------- */
@@ -6028,7 +6031,7 @@ export class Editor {
     p.replaceChildren(
       h('header', {}, h('div', { class: 'sp-step' }, h('span', {}, tf('${s.n}-qadam / ${t}', { 's.n': s.n, t: STEPS.length })), h('span', { class: 'sp-prog' }, h('i', { style: `width:${Math.round(s.n / STEPS.length * 100)}%` })),
         // 07.12 (qobiq 1b, I3): panelni yigʻish — sahna toʻliq kenglikda; ochish — pastki chapdagi qadam chipi yoki Tab
-        h('button', { type: 'button', class: 'ib sm phide', id: 'panelHide', title: `${tr('Panelni yigʻish')} (Tab)`, 'aria-label': `${tr('Panelni yigʻish')} (Tab)`, onclick: () => this.togglePanel(false) }, svgIcon(IC.back))), h('h2', {}, tr(s.title)), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
+        h('button', { type: 'button', class: 'ib sm phide', id: 'panelHide', title: `${tr('Panelni yigʻish')} (Tab)`, 'aria-label': `${tr('Panelni yigʻish')} (Tab)`, onclick: () => this.togglePanel(false) }, svgIcon(IC.back))), h('h2', {}, tr(s.title)), this.owners.mount(s.id, s.n), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
       body,
       h('footer', {},
         h('button', { class: 'btn', disabled: !prev, onclick: () => prev && this.go(prev) }, ...icl(IC.back, tr('Oldingi'))),

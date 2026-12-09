@@ -138,6 +138,26 @@ test('Jamoa: egasi rejaga izoh qoʻyadi va daha biriktiradi → izohchi javob yo
   await expect(o11.locator('select[data-qstatus]')).toHaveValue('review', { timeout: 20_000 });
   await o11.locator('select[data-qstatus]').selectOption('done');
   await expect(o11.locator('.tm-meta .ok')).toContainText('ali');   // ✓ Tekshirdi: ali
+  // 09.12 (namuna A): qadam sarlavhasi ostida «Masʼul · holat» (oxirida: qadam almashsa loyiha saqlanadi — izohchi sahifasida «yangi versiya» oynasi chiqmasin; bepul qadamlarda — 7+ toʻlov oynasini ochishi mumkin)
+  await page.locator('#tmTabQ').click();
+  const q1 = page.locator('.tm-q[data-q="uchastka"]');
+  await q1.locator('select[data-qstep]').selectOption('sami@mail.uz');
+  await expect.poll(() => st.assigns.get('q/uchastka')?.email).toBe('sami@mail.uz');
+  await q1.locator('select[data-qstatus]').selectOption('review');
+  await expect.poll(() => st.assigns.get('q/uchastka')?.status).toBe('review');
+  await page.locator('#tmClose').click();
+  await page.click('[data-step=uchastka]');
+  await expect(page.locator('#stepOwner')).toContainText('sami');
+  await expect(page.locator('#stepOwner')).toContainText('Tekshiruvda');
+  await page.click('[data-step=kocha]');
+  await expect(page.locator('#stepOwner')).toContainText('Masʼul biriktirish');
+  await page.locator('#stepOwner').click();
+  await expect(page.locator('#tmTabQ')).toHaveAttribute('aria-selected', 'true');
+  await page.locator('.tm-q[data-q="uchastka"] select[data-qstatus]').selectOption('done');   // boshqa aʼzo (egasi) — tekshirdi
+  await expect.poll(() => st.assigns.get('q/uchastka')?.status).toBe('done');
+  await page.locator('#tmClose').click();
+  await page.click('[data-step=uchastka]');
+  await expect(page.locator('#stepOwner .so-ok')).toContainText('ali');   // ✓ Tekshirdi: ali
 });
 
 test('Jamoa: havola bilan ochilgan loyihada izohlar yoʻq; tor ekranda panel «Sozlamalar» menyusidan', async ({ page, browser }) => {

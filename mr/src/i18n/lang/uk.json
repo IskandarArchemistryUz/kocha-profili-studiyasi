@@ -8073,6 +8073,7 @@
 "Tayyor, tekshirilmagan: ${who} · ${t}": "Готово, не перевірено: ${who} · ${t}",
 "Oxirgi oʻzgarish: ${who} · ${t}": "Остання зміна: ${who} · ${t}",
 "Qisqa eslatma": "Коротка примітка",
+"+ Masʼul biriktirish": "+ Призначити відповідального",
 "Havola orqali ochilgan loyihada izohlar koʻrinmaydi. Izoh yozish uchun egasi sizni pochta orqali taklif qilishi kerak.": "У проєкті, відкритому за посиланням, коментарі не показуються. Щоб коментувати, власник має запросити вас поштою.",
 "Izohlar va biriktirish uchun hisobga kiring.": "Увійдіть, щоб користуватися коментарями та призначеннями.",
 "Izohlar va biriktirish bulutdagi loyihada ishlaydi. Avval loyihani bulutga koʻchiring va jamoani taklif qiling.": "Коментарі та призначення працюють у хмарному проєкті. Спершу перенесіть проєкт у хмару та запросіть команду.",

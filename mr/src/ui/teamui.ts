@@ -25,6 +25,8 @@ export interface TeamHost {
   /** joriy qadam raqami (izoh qaysi qadamda yozilgani) */
   step(): number;
   openShare(): void;
+  /** 09.12: biriktirish oʻzgardi — qadam sarlavhasidagi «Masʼul · holat» qatori yangilansin */
+  changed?(): void;
 }
 export type TeamTab = 'c' | 'u' | 'q';
 export interface TeamPanel { open(tab?: TeamTab): void; close(): void; readonly isOpen: boolean; dispose(): void }
@@ -82,6 +84,17 @@ const CSS = `
 .tm-pin.draft{background:#c0392b;pointer-events:none}
 .tm-placing #scene,.tm-placing #scene canvas{cursor:crosshair !important}
 #teamMenu{display:none}
+.so{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 2px;font-size:12.5px;color:inherit;cursor:pointer;background:none;border:0;padding:2px 0;text-align:left;font-family:inherit;border-radius:8px}
+.so:empty{display:none}
+.so:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.so-av{width:22px;height:22px;border-radius:50%;background:#141414;color:#fff;font:600 10px/22px ui-monospace,monospace;text-align:center;flex:none}
+[data-theme=dark] .so-av{background:#ecebe7;color:#141414}
+.so-st{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid var(--ln,#e4e1da);font-size:11.5px}
+.so-st i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.so-mut{color:var(--mut,#6b6862);font-size:11.5px}
+.so-ln{flex-basis:100%;padding-left:30px;font-size:11.5px}
+.so-ok{color:#1e7a3c;font-weight:600}
+[data-theme=dark] .so-ok{color:#7fd39a}
 @media (max-width:1180px){.top #teamPop{display:none}#teamMenu{display:block}}`;
 let cssOn = false;
 function css(): void { if (cssOn || typeof document === 'undefined') return; cssOn = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
@@ -170,10 +183,16 @@ export function teamPanel(h: TeamHost): TeamPanel {
     }
     if (box) render();
   }
-  async function act(fn: () => Promise<unknown>): Promise<void> {
-    if (busy) return; busy = true; errMsg = '';
-    try { await fn(); await load(true); } catch (e) { errMsg = (e as Error)?.message || tr('Server xatosi'); }
-    busy = false; if (box) render();
+  // 09.12: amallar navbat bilan — tez ketma-ket tanlov (masʼul, keyin holat) tashlab yuborilmaydi (avval band paytida yoʻqolardi)
+  let queue: Promise<void> = Promise.resolve();
+  function act(fn: () => Promise<unknown>): Promise<void> {
+    const run = queue.then(async () => {
+      busy = true; errMsg = '';
+      try { await fn(); await load(true); h.changed?.(); } catch (e) { errMsg = (e as Error)?.message || tr('Server xatosi'); }
+      busy = false; if (box) render();
+    });
+    queue = run.catch(() => undefined);
+    return run;
   }
 
   /* ───── chizish ───── */
@@ -324,4 +343,58 @@ export function teamPanel(h: TeamHost): TeamPanel {
     dispose() { api.close(); },
   };
   return api;
+}
+
+/* ───── 09.12 (egasi, namuna A): qadam sarlavhasi ostida «Masʼul · holat» ───── */
+const DOT: Record<Status, string> = { todo: '#8a8780', doing: '#2f6fd6', review: '#d89b1d', done: '#1e7a3c' };
+const initials = (email: string): string => { const n = email.split('@')[0].replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' '); return ((n[0]?.[0] ?? '') + (n[1]?.[0] ?? n[0]?.[1] ?? '')).toUpperCase(); };
+export interface StepStrip { mount(stepId: string, n: number): HTMLElement; refresh(): void; dispose(): void }
+/**
+ * Loyiha ulashilgan va jamoada 2+ aʼzo boʻlsa: joriy qadam masʼuli, holati va «✓ Tekshirdi» (Jamoa → «Qadamlar» bilan bitta maʼlumot).
+ * Ulashilmagan, kirilmagan yoki xato — hech narsa chiqmaydi (yengil). Bosilsa — Jamoa → «Qadamlar».
+ */
+export function stepStrip(host: { docId(): string; openSteps(): void }): StepStrip {
+  let doc = '', sk: string | null = null, assigns: Assign[] = [], people: Person[] = [], ok = false, busy = false;
+  let cur: { el: HTMLElement; id: string; n: number } | null = null;
+  const timer = setInterval(() => { if (cur?.el.isConnected && document.visibilityState === 'visible') refresh(); }, 60_000);
+  function paint(): void {
+    if (!cur) return;
+    const { el: box, id, n } = cur;
+    box.replaceChildren();
+    if (!ok || people.length < 2) return;
+    const a = assigns.find(x => x.unit === STEP_UNIT(id)) ?? null;
+    box.setAttribute('aria-label', tf('${n}-qadam masʼuli', { n }));
+    if (!a || (!a.email && a.status === 'todo')) { box.append(el('span', { class: 'so-mut' }, tr('+ Masʼul biriktirish'))); return; }
+    if (a.email) box.append(el('span', { class: 'so-av' }, initials(a.email)), el('span', {}, short(a.email)));
+    const st = el('span', { class: 'so-st' }, el('i', { style: `background:${DOT[a.status]}` }), statusName(a.status));
+    box.append(st);
+    if (a.status !== 'done') { box.append(el('span', { class: 'so-mut' }, when(a.updated))); return; }
+    box.append(a.email && a.by !== a.email
+      ? el('span', { class: 'so-ln so-ok' }, `✓ ${tf('Tekshirdi: ${who} · ${t}', { who: short(a.by), t: when(a.updated) })}`)
+      : el('span', { class: 'so-ln so-mut' }, tf('Tayyor, tekshirilmagan: ${who} · ${t}', { who: short(a.by), t: when(a.updated) })));
+  }
+  function refresh(): void {
+    if (busy) return;
+    const d = host.docId(); if (d !== doc) { doc = d; sk = null; ok = false; assigns = []; people = []; }
+    busy = true;
+    void (async () => {
+      try {
+        if (!sk) { const k = await teamKey(d); if ('no' in k) { ok = false; return; } sk = k.sk; }
+        const a = await listAssign(sk); if (d !== doc) return;
+        assigns = a.items; people = a.people; ok = true;
+      } catch { ok = false; }
+      finally { busy = false; paint(); }
+    })();
+  }
+  return {
+    mount(id, n) {
+      const box = el('button', { type: 'button', class: 'so', id: 'stepOwner' });
+      box.onclick = () => host.openSteps();
+      cur = { el: box, id, n }; paint();
+      if (host.docId() !== doc || !ok) refresh();
+      return box;
+    },
+    refresh,
+    dispose() { clearInterval(timer); cur = null; },
+  };
 }

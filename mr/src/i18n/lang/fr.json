@@ -8073,6 +8073,7 @@
 "Tayyor, tekshirilmagan: ${who} · ${t}": "Prêt, non vérifié : ${who} · ${t}",
 "Oxirgi oʻzgarish: ${who} · ${t}": "Dernière modification : ${who} · ${t}",
 "Qisqa eslatma": "Note courte",
+"+ Masʼul biriktirish": "+ Attribuer un responsable",
 "Havola orqali ochilgan loyihada izohlar koʻrinmaydi. Izoh yozish uchun egasi sizni pochta orqali taklif qilishi kerak.": "Les commentaires ne sont pas affichés dans un projet ouvert par lien. Pour commenter, le propriétaire doit vous inviter par e-mail.",
 "Izohlar va biriktirish uchun hisobga kiring.": "Connectez-vous pour utiliser les commentaires et les attributions.",
 "Izohlar va biriktirish bulutdagi loyihada ishlaydi. Avval loyihani bulutga koʻchiring va jamoani taklif qiling.": "Les commentaires et les attributions fonctionnent dans un projet cloud. Déplacez d’abord le projet vers le cloud et invitez l’équipe.",
