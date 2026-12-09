@@ -8887,9 +8887,13 @@
 "Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Haritada sürükleyin — yeni bir alan çizilecek.",
 "Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Haritada sürükleyin veya köşe ya da kenar tutamacını çekerek büyütün — fiyat anında güncellenir.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "${a} ha’ya kadar ücretsiz, sonra her ${b} ha için +1 jeton",
-"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Şimdilik açık — jeton düşülmez; ödeme etkinleşince bu fiyat uygulanır.",
+"Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "Fiyat yüklemede onaylanır; aynı alanı yeniden yüklemek ücretsizdir.",
 "chegara boʻyicha": "sınıra göre",
 "Hududni oʻzgartirish": "Alanı değiştir",
 "Hududni qayta yuklash": "Alanı yeniden yükle",
-"Atrof belgilangan hudud ichida yuklanadi.": "Çevre işaretlenen alan içinde yüklenir."
+"Atrof belgilangan hudud ichida yuklanadi.": "Çevre işaretlenen alan içinde yüklenir.",
+"Katta atrof hududi": "Büyük çevre alanı",
+"Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Büyük çevre alanı için giriş yapın. 400 ha’ya kadar ücretsiz.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "${a} ha’ya kadar ücretsiz, sonra her ${b} ha için +1 jeton. Aynı alanı yeniden yüklemek ücretsizdir.",
+"Atrofni yuklash": "Çevreyi yükle"
 }
