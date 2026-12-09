@@ -738,7 +738,7 @@ function coreOpts(b: Bld, P0: number, P1: number): Core[] {
       for (const pk of [false, true]) for (const gv of b.explore ? [false, true] : [false]) { const q = coreQ(b, nd, vr, pk, gv); if (q) out.push(q); }
     }
     // 09.12 (variantlar sanogʻi): oʻtkir burchakda yadro burchakda emas — qanotdagi F yadro, ikkala qorongʻi pona ombor yoki qoʻshni kvartiraga
-    if (b.explore && nd.kind === 'mi' && nd.th < 90 - 1e-6) for (const gv of [false, true]) for (const c of armCores(b, P0, P1)) out.push(withWedges(b, nd, c, gv));
+    if (b.explore && nd.kind === 'mi' && nd.th < 90 - 1e-6) for (const gv of [false, true]) for (const c of [...armCores(b, P0, P1), ...armZCores(b, P0, P1)]) out.push(withWedges(b, nd, c, gv));
     return out;
   }
   for (const nd of edge) {
@@ -750,6 +750,31 @@ function coreOpts(b: Bld, P0: number, P1: number): Core[] {
     out.push(c);
   }
   return [...out, ...armCores(b, P0, P1)];
+}
+/** 09.12 (egasi: «zinani C shaklli qilib, orasiga lift joylasak»): qanotda B zina bloki — 3 marshli (C) zina, lift(lar) uning orasida,
+ *  zina fasadda (oyna, 168), blok bilan yoʻlak orasida lift oldi (1,6 m). Zina hajmida ≤ 2 lift — faqat ≤ 28 m (185). w — 2 modul (2 lift) / 1,5 (1 lift) */
+function coreZ(b: Bld, arm: Arm, k: number, sd: number, w: number, pocket: boolean): Core | null {
+  const H = b.H, hm = arm.st / 2; if (b.tall || H - SBD - CE < 1.6 - 1e-6) return null;
+  const zB: ZB = { arm: arm.name, s0: k, si: sd, w, poly: arm.box(k, k + w, sd * (H - SBD), sd * H) };
+  const lobby = [arm.box(k, k + w, sd * CE, sd * (H - SBD))], glaze: [XY, XY][] = [[arm.P(k, sd * H), arm.P(k + w, sd * H)]];
+  let end = k + w;
+  if (pocket) { lobby.push(arm.box(k + w, k + w + hm, sd * CE, sd * H)); glaze.push([arm.P(k + w, sd * H), arm.P(k + w + hm, sd * H)]); end += hm; }
+  return { kind: 'J', var: `Z${w < 2 * arm.st - 1e-6 ? '1' : ''}${pocket ? 'p' : ''}`, arm: arm.name, stair: null, tamb: [], lifts: [], lobby, ombor: [], tex: [], give: [], glaze, zB,
+    occ: [[arm.name, sd, k, end]], door: [arm.name, k + w / 2], window: pocket, facade: end - k, pocket,
+    entry: arm.box(k + w / 2 - hm / 2, k + w / 2 + hm / 2, -sd * H, -sd * CE) };
+}
+/** qanotlardagi C zina yadrolari (variantlar sanogʻi) — barcha oʻqlarda, ikkala tomonda */
+function armZCores(b: Bld, P0: number, P1: number): Core[] {
+  const out: Core[] = [];
+  for (const a of b.arms.filter(a => a.p(a.L) > P0 + 1e-6 && a.p(0) < P1 - 1e-6)) {
+    const lo = Math.max(a.ra, a.s_of(P0)), hi = Math.min(a.rb, a.s_of(P1));
+    for (const w of b.kgs.length === 1 ? [1.5 * a.st, 2 * a.st] : [2 * a.st]) for (const x of [...a.axes(), lo, hi - w].filter((x, i, arr) => arr.findIndex(y => Math.abs(y - x) < 0.05) === i))
+      for (const sd of [1, -1]) for (const pk of [false, true]) {
+        if (x < lo - 0.05 || x + w + (pk ? a.st / 2 : 0) > hi + 0.05 || isBlind(a, sd, x, x + w)) continue;
+        const c = coreZ(b, a, x, sd, w, pk); if (c) out.push(c);
+      }
+  }
+  return out;
 }
 /** F yadroli burchak seksiyasi (variantlar sanogʻi): oʻtkir burchakning ikkala ichki ponasi — ombor yoki qoʻshni kvartiraga */
 function withWedges(b: Bld, nd: Nd, c: Core, give: boolean): Core {
@@ -953,8 +978,8 @@ const polyArea = (q: XY[]) => absA(q);
 function toRing(q: XY[]): XY[] { return ccw(cleanR(q.map(p => [Math.round(p[0] * 1e4) / 1e4, Math.round(p[1] * 1e4) / 1e4] as XY))); }
 /** zB bloki ichidagi 2 lift (3 marshli zina oʻrtasida): eshiklari blok ichidagi xoll tomonida */
 function zbLifts(b: Bld, zb: ZB): Lift[] {
-  const arm = armOf(b, zb.arm), P = (s: number, d: number) => arm.P(zb.s0 + s, zb.si * (b.H - SBD + d)), d1 = 0.1 + 1.6, lw = 2.15, l0 = (zb.w - 2 * lw) / 2;
-  return [0, 1].map(k => { const a = l0 + k * lw, c = a + lw; return { q: [P(a, d1), P(c, d1), P(c, d1 + 2.25), P(a, d1 + 2.25)], kg: 630, door: [P(a, d1), P(c, d1)] as [XY, XY] }; });
+  const n = Math.max(1, Math.min(2, b.kgs.length)), arm = armOf(b, zb.arm), P = (s: number, d: number) => arm.P(zb.s0 + s, zb.si * (b.H - SBD + d)), d1 = 0.1 + 1.6, lw = 2.15, l0 = (zb.w - n * lw) / 2;
+  return Array.from({ length: n }, (_, k) => { const a = l0 + k * lw, c = a + lw; return { q: [P(a, d1), P(c, d1), P(c, d1 + 2.25), P(a, d1 + 2.25)], kg: 630, door: [P(a, d1), P(c, d1)] as [XY, XY] }; });
 }
 
 /**
