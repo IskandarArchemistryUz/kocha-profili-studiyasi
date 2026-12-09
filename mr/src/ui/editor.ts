@@ -116,7 +116,9 @@ import { injectCss as injectChzCss } from './chzsend';
 import { facadeSegs } from '../core/sectionplan';
 import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
-import { matchDistrict, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
+import { placeCode, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
+import { inToshkentShahar } from '../core/toshkentshahar';
+import { inYangiToshkent } from '../core/yangitoshkent';
 import { loadGeo, resolve, placeName } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
@@ -1587,8 +1589,10 @@ export class Editor {
     const doc = this.store.doc; if (!isDefaultName(doc.name) || doc.origin[0] !== at[0] || doc.origin[1] !== at[1]) return;
     const R0 = resolve(at[1], at[0]); if (!R0.inside) return;
     // 07.12 (T1): Toshkent shahrida tuman chegaralari qoʻpol — nom «Toshkent shahri» (avval «Qibray tumani», «Yakkasaroy tumani» chiqardi)
-    const R = noAutoDistrict(R0.reg?.n) ? { ...R0, dis: null } : R0;
-    this.store.dispatch({ type: 'rename', name: `${placeName(R)}, ${day}` });
+    // 09.12 (Q1, Q6): shahar yoki viloyat — oʻz aniq chegarasi bilan (Sergeli loti «Yakkasaroy tumani» deb nomlanardi); Yangi Toshkent — oʻz nomi
+    const city = inToshkentShahar(at[0], at[1]), tasR = !city && R0.reg?.n === 'Tashkent';
+    const R = city || tasR ? { ...R0, reg: { ...(R0.reg ?? { n: '' }), n: city ? 'Tashkent' : 'Tashkent Region' } as NonNullable<typeof R0.reg>, dis: null } : noAutoDistrict(R0.reg?.n) ? { ...R0, dis: null } : R0;
+    this.store.dispatch({ type: 'rename', name: `${inYangiToshkent(at[0], at[1]) ? 'Yangi Toshkent' : placeName(R)}, ${day}` });
   }
 
   /** Kvartalni bosib aniqlash: yoʻllar, temir yoʻl va suv — toʻsiq */
@@ -3156,7 +3160,7 @@ export class Editor {
     void (async () => {
       if (placeOf(doc.origin[0], doc.origin[1]).country !== 'UZ' || !(await loadGeo())) return;
       const R = resolve(doc.origin[1], doc.origin[0]); if (!R.inside || !R.reg) return;
-      const code = matchDistrict(R.reg.n, R.dis?.n); if (!code || this.dLive?.o !== key) return;
+      const code = placeCode(R.reg.n, R.dis?.n, doc.origin[0], doc.origin[1]); if (!code || this.dLive?.o !== key) return;   // 09.12 (Q1): shahar/viloyat — aniq chegara
       this.dLive = { o: key, code }; if (code !== cur) { this.renderPanel(); void this.recompute(); }
     })().catch(() => undefined);
     return cur;
@@ -3166,7 +3170,7 @@ export class Editor {
     if (!(await loadGeo())) return;
     const doc = this.store.doc; if (doc !== doc0 && doc.origin !== doc0.origin) return;
     const R = resolve(doc.origin[1], doc.origin[0]); if (!R.inside || !R.reg) return;
-    const code = matchDistrict(R.reg.n, R.dis?.n), cur = doc.settings.district;
+    const code = placeCode(R.reg.n, R.dis?.n, doc.origin[0], doc.origin[1]), cur = doc.settings.district;   // 09.12 (Q1)
     if (!code || code === cur || (code.length === 4 && cur.startsWith(code))) return;
     const sp = seisForDistrict(code);
     this.store.dispatch({ type: 'setSettings', patch: { district: code, ...(sp && !doc.settings.seismicSet ? { seisPlace: seisKey(sp), seismic: sp.b } : {}) } });
