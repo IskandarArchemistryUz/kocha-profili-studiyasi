@@ -2926,15 +2926,18 @@ function line(pts: XY[], color: number, lift: number, closed: boolean, order: nu
  * har uchini relyef balandligiga koʻtaradi (aks holda katta uchburchak tepaliklar ichida yoʻqoladi).
  */
 /** 08.12: boʻlak (toʻrtburchak) oʻrtasida ikki yoʻnalish strelkasi — har yarmida oʻz yoʻnalishi (oʻngdan harakat); qisqa tomoni — eni */
-function aisleArrows(q: XY[], lp: number[], z: (p: XY) => number): void {
+export function aisleArrows(q: XY[], lp: number[], z: (p: XY) => number): void {
   if (q.length !== 4) return;
   const e1 = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), e2 = Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1]);
   const [a, b, c, d] = e1 >= e2 ? [q[0], q[1], q[2], q[3]] : [q[1], q[2], q[3], q[0]], len = Math.max(e1, e2), wid = Math.min(e1, e2);
   if (len < 8 || wid < 3) return;
   const u: XY = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], m: XY = [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4], v: XY = [(d[0] - a[0]) / wid, (d[1] - a[1]) / wid];
   const lanes = wid >= 5.5 ? [-1, 1] : [0], L = Math.min(4, len * 0.3), hh = Math.min(0.9, wid * 0.15);
+  // 09.12 (egasi: «yoʻnalish britancha boʻlib qolgan, bizda oʻng tomonlama harakat»): +u yoʻnalishdagi tasma u ning oʻng tomonida —
+  // v chap tomonga qarasa (toʻrtburchak soat strelkasiga teskari), +v tasmasi −u yoʻnalishda
+  const left = u[0] * v[1] - u[1] * v[0] > 0 ? -1 : 1;
   for (const k of lanes) {
-    const sg = k === 0 ? 1 : k, o: XY = [m[0] + v[0] * k * wid / 4, m[1] + v[1] * k * wid / 4], dx = u[0] * sg, dy = u[1] * sg;
+    const sg = k === 0 ? 1 : k * left, o: XY = [m[0] + v[0] * k * wid / 4, m[1] + v[1] * k * wid / 4], dx = u[0] * sg, dy = u[1] * sg;
     const t0: XY = [o[0] - dx * L / 2, o[1] - dy * L / 2], t1: XY = [o[0] + dx * L / 2, o[1] + dy * L / 2];
     const seg = (p: XY, q2: XY) => lp.push(p[0], z(p), -p[1], q2[0], z(q2), -q2[1]);
     seg(t0, t1); for (const s2 of [1, -1]) seg(t1, [t1[0] - dx * 1.1 - dy * s2 * hh, t1[1] - dy * 1.1 + dx * s2 * hh]);
