@@ -1,0 +1,30 @@
+{
+ "usti": {
+  "pct": 50,
+  "clean": 28,
+  "total": 56,
+  "by": {
+   "ustma-ust": 0,
+   "kontur": 0,
+   "kirish": 0,
+   "ulanish": 0,
+   "bufer": 0,
+   "samara": 28
+  }
+ },
+ "kop": {
+  "pct": 100,
+  "clean": 32,
+  "total": 32,
+  "by": {
+   "ustma-ust": 0,
+   "kontur": 0,
+   "kirish": 0,
+   "rampa": 0,
+   "evak": 0,
+   "lift": 0,
+   "burilish": 0,
+   "yer": 0
+  }
+ }
+}

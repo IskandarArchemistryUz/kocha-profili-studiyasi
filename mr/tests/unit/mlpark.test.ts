@@ -33,7 +33,8 @@ describe('koʻp qavatli avtoturargoh (05.11)', () => {
     expect(m.perFloor[0]).toBe(m.perFloor[1] - ML.gateStalls);
     expect(m.spaces).toBe(m.perFloor.reduce((a, b) => a + b, 0));
     expect(m.ramps).toHaveLength(2);
-    expect(m.cores).toHaveLength(2);
+    // 09.12: tugunlar — kamida 2, evakuatsiya ≤ 40 m (1081-band) va liftlar (34-band) uchun qoʻshimchalari bilan
+    expect(m.cores.length).toBeGreaterThanOrEqual(2); expect(m.lifts).toBe(m.cores.length * ML.liftsPerCore);
     // har joy 2,5 × 5,5 m (SHNQ 2.05.07-24, 1-ilova 4-izoh), bino ichida, bir-biriga tushmaydi
     const A = area(m.ring);
     expect(m.stalls.length * 2.5 * 5.5).toBeLessThan(A);

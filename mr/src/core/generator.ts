@@ -17,6 +17,7 @@ import { lowriseBlock } from './lowrise';
 import { logiLayout } from './logigen';
 import { openRing, despike } from './offset';
 import { kyOf } from './setback';
+import { ugPlan } from './parkplan';
 import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
 import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, type NormSet } from '../norms/sets';
@@ -100,7 +101,7 @@ export const DEFAULT_GEN: GenParams = { typology: 'perimetr', maxF: 12, minF: 5,
 
 /** face — hovliga qaragan fasad oʻrtasi va ichkari normal (qarshidagi binogacha masofa uchun) */
 export interface GenSection { ring: XY[]; floors: number; kind: SecKind; nonRes: number; /** past qavatli uy uchastkasi (lowrise) */ plot?: XY[]; /** derazasiz torets qirralari (ring[i]→ring[i+1]); generatsiyada belgilanadi */ blind?: number[]; face?: { p: XY; n: XY }; /** pastki sathi (qavatlarda) — stilobat ustidagi seksiyalar uchun */ z0?: number; use?: string; /** antiseysmik chok (L uy) */ joint?: boolean; /** 02.11: dok darvozalar — ring qirrasi va soni (core/logigen) */ docks?: { edge: number; n: number }[]; /** 02.11: zal balandligi, m (core/levels) */ hall?: number; /** 05.12: noturar qavat — koʻcha tomoni savdo, hovli yordamchi (core/parking: groundShare) */ ground?: 'yarim' | 'yordamchi' }
-export interface GenParking { kind: Exclude<ParkingKind, 'yoq'>; ring: XY[]; levels: number; spaces: number; need?: number; module?: ParkModule; stalls?: XY[][]; aisles?: XY[][]; /** 02.11: yuk hovlisi — stalls tirkama joylari, aisles apron (yengil avtomobil hisobiga kirmaydi); spur — temir yoʻl shoxobchasi */ truck?: true; spur?: XY[] }
+export interface GenParking { kind: Exclude<ParkingKind, 'yoq'>; ring: XY[]; levels: number; spaces: number; need?: number; module?: ParkModule; stalls?: XY[][]; aisles?: XY[][]; /** 08.12: yer osti / stilobat tipik sathi — rampa, tugunlar, ustunlar */ ramps?: XY[][]; cores?: XY[][]; cols?: XY[][]; /** 02.11: yuk hovlisi — stalls tirkama joylari, aisles apron (yengil avtomobil hisobiga kirmaydi); spur — temir yoʻl shoxobchasi */ truck?: true; spur?: XY[] }
 export interface GenResult { sections: GenSection[]; capFloors: number | null; notes: string[]; parking?: GenParking; typology?: Typology; far?: number }
 
 const sub = (a: XY, b: XY): XY => [a[0] - b[0], a[1] - b[1]];
@@ -1163,12 +1164,15 @@ function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: Ge
   if (pk === 'yer_osti' || pk === 'stilobat') {
     const st = Math.max(0, Math.round(g.stylobate ?? 0));
     if (pk === 'stilobat' && !r.sections.some(s => s.kind === 'stilobat')) { r.notes.push('Stilobat ichida parkovka uchun stilobat qavatini kiriting'); return null; }
-    // bitta sath: modul boʻyicha joylar; rampa, zinapoya-lift tugunlari, ustunlar va texnik xonalar uchun −20 %
-    const per = Math.floor(layoutStalls(A, [], mod).n * 0.8);
-    if (per <= 0) { r.notes.push('Avtoturargoh uchun joy yetarli emas'); return null; }
-    const lv = pk === 'stilobat' ? st : norm ? Math.max(1, Math.min(4, Math.ceil(need / per))) : Math.max(1, Math.round(g.parkLevels ?? 1));
-    out = { kind: pk, ring: A, levels: lv, spaces: per * lv, ...(intlP ? {} : { need }), module: mod };
-    r.notes.push(`Avtoturargoh (${PARK_NAME[pk]}): ${out.spaces} joy — ${lv} sath × ${per} joy (${modTxt}; rampa, tugunlar va ustunlar −20 %)`);
+    // 08.12 (egasi): tipik sath rejasi — joylar, boʻlaklar, rampa, zina-lift tugunlari va ustunlar chiziladi; sigʻim chizilgan joylardan
+    // (avval: modul joylari × 0,8). Rampa tasmalari soni 37-band boʻyicha sathlar soniga bogʻliq — sathlar avval taxminiy reja bilan topiladi
+    const upper = r.sections.filter(s => s.kind !== 'stilobat').map(s => s.ring), po = { blds: upper, seismic: g.seismic ?? 8 };
+    const P0 = ugPlan(A, mod, 4, po, inset);
+    if (!P0 || P0.per <= 0) { r.notes.push('Avtoturargoh uchun joy yetarli emas'); return null; }
+    const lv = pk === 'stilobat' ? st : norm ? Math.max(1, Math.min(4, Math.ceil(need / P0.per))) : Math.max(1, Math.round(g.parkLevels ?? 1));
+    const P = ugPlan(A, mod, lv, po, inset) ?? P0, per = P.per;
+    out = { kind: pk, ring: A, levels: lv, spaces: per * lv, ...(intlP ? {} : { need }), module: mod, stalls: P.stalls, aisles: P.aisles, ramps: P.ramps, cores: P.cores, cols: P.cols };
+    r.notes.push(`Avtoturargoh (${PARK_NAME[pk]}): ${out.spaces} joy — ${lv} sath × ${per} joy (${modTxt}; tipik sath: rampa ${P.nRamps}, zina-lift tuguni ${P.cores.length}, yongʻin boʻlmasi ${P.otsek} (≤ 3000 m²), eng uzoq joydan zinagacha ${String(P.evac).replace('.', ',')} m yoʻlak boʻylab (≤ 40 m, 1081-band))`, ...P.notes);
   } else {
     // yer usti: binolardan bufer (turar — 10 m, boshqa — 3 m); joylar va boʻlaklar hovlining koʻpi bilan 35 % ida, savdo markazida — butun hovli
     const ground = r.sections.filter(s => !s.z0 && !(s.kind === 'stilobat' && s.use === 'avtoturargoh'));

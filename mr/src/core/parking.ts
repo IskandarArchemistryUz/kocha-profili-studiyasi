@@ -68,7 +68,7 @@ export function stallGross(mod: ParkModule): number {
   return (d + M.A / 2) * p;
 }
 
-export interface StallLayout { stalls: XY[][]; aisles: XY[][]; n: number; module: ParkModule; angle: number }
+export interface StallLayout { stalls: XY[][]; aisles: XY[][]; n: number; module: ParkModule; angle: number; /** 08.12: ustunlar (gap > 0 boʻlsa) */ cols?: XY[][]; /** 09.12: lift-zina tuguni kesgan boʻlak kataklari */ cut?: number }
 
 const inside = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 function segD(p: XY, a: XY, b: XY): number {
@@ -81,7 +81,7 @@ const cross = (o: XY, a: XY, b: XY) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o
 const segX = (a: XY, b: XY, c: XY, d: XY) => cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0;
 
 /** Toʻsiq: halqa va undan bufer masofasi (m) */
-export interface Obstacle { ring: XY[]; buf: number }
+export interface Obstacle { ring: XY[]; buf: number; /** 09.12 (egasi: «liftlar kolonnalar boʻladi»): bino lift-zina tuguni — boʻlakni kesmasin (kesgani jarima) */ hard?: boolean }
 
 /** Toʻrtburchak (qavariq) maydon ichida va toʻsiqlardan uzoqmi */
 function ok(q: XY[], area: XY[], obs: Obstacle[]): boolean {
@@ -97,13 +97,20 @@ function ok(q: XY[], area: XY[], obs: Obstacle[]): boolean {
 }
 
 /** Bitta yoʻnalish va siljish uchun joylashtirish (mahalliy u — boʻlak boʻylab, v — unga tik) */
-function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number): StallLayout {
+/** gap — har COL_EVERY joydan keyin ustun uchun oraliq (m), 0 — ustunsiz (yer usti) */
+export const COL_EVERY = 3, COL_W = 0.5;
+/** 2-tur (egasi, 08.12): ustun oʻqlari berilsa (lines — U = (cos ang, sin ang) boʻylab mutlaq u, oʻsish tartibida) joylar oʻqlar orasiga
+ *  teriladi (har oraliqqa ⌊(qadam − gap) / p⌋ joy), ustunlar oʻqlar ustida; berilmasa — har COL_EVERY joydan keyin gap */
+export interface ColGrid { ang: number; lines: number[]; /** 08.12: v oraligʻidagi qatorlar uchun oʻz chiziqlari (bino ostida) */ bands?: { v0: number; v1: number; lines: number[] }[] }
+function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number, gap = 0, lines0?: number[], bands?: ColGrid['bands'], shift = true): StallLayout {
   const M = PARK_MOD[mod], a = M.deg * Math.PI / 180;
   const U: XY = [Math.cos(ang), Math.sin(ang)], V: XY = [-U[1], U[0]];
   const loc = (p: XY): XY => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]];
   const glob = (u: number, v: number): XY => [u * U[0] + v * V[0], u * U[1] + v * V[1]];
   const L = area.map(loc);
-  const u0 = Math.min(...L.map(p => p[0])), u1 = Math.max(...L.map(p => p[0])), v0 = Math.min(...L.map(p => p[1])), v1 = Math.max(...L.map(p => p[1]));
+  // 08.12 (parkovka aniqligi): yer osti (gap > 0) — devorga tegib turgan qator chegarada «ichkarida emas» deb tushib qolmasin: 1 sm ichkaridan
+  const eps = gap > 0 ? 0.01 : 0;
+  const u0 = Math.min(...L.map(p => p[0])) + eps, u1 = Math.max(...L.map(p => p[0])) - eps, v0 = Math.min(...L.map(p => p[1])) + eps, v1 = Math.max(...L.map(p => p[1])) - eps;
   // qator chuqurligi d va boʻlak boʻylab qadam p
   const par = M.deg === 0;
   const d = par ? M.W : M.L * Math.sin(a) + M.W * Math.cos(a), p = par ? M.L : M.W / Math.sin(a);
@@ -120,19 +127,49 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
     const dv = Math.min(...pts.map(q => side * (q[1] - ve)));
     return pts.map(q => glob(q[0], q[1] - side * dv));
   };
-  const stalls: XY[][] = [], aisles: XY[][] = [];
-  const nU = Math.floor((u1 - u0) / p);
+  const stalls: XY[][] = [], aisles: XY[][] = [], cols: XY[][] = [];
+  // 08.12: ustun oraligʻi — har COL_EVERY joydan keyin gap (ustun 0,5 × 0,5 m); uI — i-oʻrin boshi
+  let pos: number[] = [], colAt: (number | null)[] = [];
+  const posFor = (lines?: number[]) => {
+    pos = []; colAt = [];
+    if (lines && lines.length > 1 && gap > 0) {
+      for (let k = 0; k + 1 < lines.length; k++) {
+        const a0 = lines[k] + gap / 2, b0 = lines[k + 1] - gap / 2, n = Math.floor((b0 - a0) / p + 1e-6);
+        for (let j = 0; j < n; j++) { pos.push(a0 + j * p); colAt.push(j === n - 1 ? lines[k + 1] : null); }
+      }
+    } else {
+      const uG = (i: number) => u0 + i * p + Math.floor(i / COL_EVERY) * gap;
+      for (let i = 0; uG(i) + p <= u1 + 1e-6; i++) { pos.push(uG(i)); colAt.push(gap > 0 && i % COL_EVERY === COL_EVERY - 1 ? uG(i) + p + gap / 2 : null); }
+    }
+  };
+  const uI = (i: number) => pos[i];
+  let nU = 0, cut = 0;
+  const hard = obs.filter(o => o.hard), soft = obs.filter(o => !o.hard);
+  const lnAt = (vb: number) => { let ln = lines0, bo = 2; for (const b of bands ?? []) { const o = Math.min(vb + mw, b.v1) - Math.max(vb, b.v0); if (o > bo) { bo = o; ln = b.lines; } } return ln; };
+  // 09.12: lift-zina tuguni boʻlakni kesadimi (vb dagi modul uchun) — kesadigan boʻlsa modul tugundan oʻtib ketguncha suriladi (boʻlak berk boʻlmasin)
+  const cutAt = (vb: number) => { posFor(lnAt(vb)); const lo = vb + d, hi = lo + M.A; for (let i = 0; i < pos.length; i++) { const c = [[pos[i], lo], [pos[i] + p, lo], [pos[i] + p, hi], [pos[i], hi]].map(q => glob(q[0], q[1])) as XY[]; if (ok(c, area, soft) && !ok(c, area, hard)) return true; } return false; };
   for (let vb = v0 + off; vb + d + M.A <= v1 + 1e-6; vb += mw) {
+    if (shift && hard.length && cutAt(vb)) for (let dv = 0.5; dv <= mw + 1e-6 && vb + dv + d + M.A <= v1 + 1e-6; dv += 0.5) if (!cutAt(vb + dv)) { vb += dv; break; }
+    // modul qaysi bino guruhi ostida (≥ 2 m ustma-ust) — oʻsha guruh chiziqlari; aks holda umumiy
+    const ln = lnAt(vb);
+    posFor(ln); nU = pos.length;
     const aLo = vb + d, aHi = aLo + M.A;
     // boʻlak katakchalari
-    const cell = (i: number) => [[u0 + i * p, aLo], [u0 + (i + 1) * p, aLo], [u0 + (i + 1) * p, aHi], [u0 + i * p, aHi]].map(q => glob(q[0], q[1])) as XY[];
-    const okA: boolean[] = []; for (let i = 0; i < nU; i++) okA.push(ok(cell(i), area, obs));
+    const cell = (i: number) => [[uI(i), aLo], [uI(i) + p, aLo], [uI(i) + p, aHi], [uI(i), aHi]].map(q => glob(q[0], q[1])) as XY[];
+    const okA: boolean[] = []; for (let i = 0; i < nU; i++) { const c = cell(i), k = ok(c, area, obs); okA.push(k); if (!k && hard.length && ok(c, area, soft)) cut++; }
     const got: boolean[] = new Array(nU).fill(false), bay: XY[][] = [];
     for (let i = 0; i < nU; i++) {
       if (!okA[i]) continue;
       for (const side of [-1, 1]) {
-        const q = stall(u0 + i * p, side < 0 ? aLo : aHi, side);
-        if (ok(q, area, obs)) { bay.push(q); got[i] = true; }
+        const q = stall(uI(i), side < 0 ? aLo : aHi, side);
+        if (ok(q, area, obs)) {
+          bay.push(q); got[i] = true;
+          // ustunlar: joy guruhidan keyingi oraliqda, boʻlak chetidan 0,3 m ichkarida va qator orqasida
+          if (colAt[i] != null && i + 1 < nU) {
+            const ve = side < 0 ? aLo : aHi, uc = colAt[i]! - COL_W / 2;
+            for (const t of [0.3, d - COL_W]) { const v0 = ve + side * t, v1 = v0 + side * COL_W; cols.push([[uc, v0], [uc + COL_W, v0], [uc + COL_W, v1], [uc, v1]].map(q => glob(q[0], q[1])) as XY[]); }
+          }
+        }
       }
     }
     if (!bay.length) continue;
@@ -142,16 +179,27 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
       if (!okA[i]) { i++; continue; }
       let j = i; while (j + 1 < nU && okA[j + 1]) j++;
       let a0 = -1, a1 = -1; for (let k = i; k <= j; k++) if (got[k]) { if (a0 < 0) a0 = k; a1 = k; }
-      if (a0 >= 0) aisles.push([[u0 + a0 * p, aLo], [u0 + (a1 + 1) * p, aLo], [u0 + (a1 + 1) * p, aHi], [u0 + a0 * p, aHi]].map(q => glob(q[0], q[1])) as XY[]);
+      if (a0 >= 0) aisles.push([[uI(a0), aLo], [uI(a1) + p, aLo], [uI(a1) + p, aHi], [uI(a0), aHi]].map(q => glob(q[0], q[1])) as XY[]);
       i = j + 1;
     }
   }
-  return { stalls, aisles, n: stalls.length, module: mod, angle: ang };
+  return { stalls, aisles, n: stalls.length, module: mod, angle: ang, ...(gap > 0 ? { cols } : {}), ...(cut ? { cut } : {}) };
 }
+/** 09.12: bino lift-zina tuguni boʻlakni kesgan har katak uchun jarima (joy hisobida) — boʻlak berk boʻlib qoladi */
+export const CUT_PEN = 8;
+const score = (r: StallLayout) => r.n - CUT_PEN * (r.cut ?? 0);
 
 /** Eng koʻp joy beradigan yoʻnalish (maydon qirralari boʻyicha) va siljish */
-export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule): StallLayout {
+/** noCut — 09.12: lift-zina tuguni boʻlakni kesmaydigan (modul suriladigan) variantlargina */
+export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule, gap = 0, grid?: ColGrid, noCut = false): StallLayout {
+  const shs = obs.some(o => o.hard) ? (noCut ? [true] : [false, true]) : [false];
   const angs: number[] = [];
+  if (grid) {
+    const M = PARK_MOD[mod], d = M.deg === 0 ? M.W : M.L * Math.sin(M.deg * Math.PI / 180) + M.W * Math.cos(M.deg * Math.PI / 180), mw = 2 * d + M.A;
+    let best: StallLayout = { stalls: [], aisles: [], n: 0, module: mod, angle: grid.ang };
+    for (let k = 0; k < 6; k++) for (const sh of shs) { const r = layoutAt(area, obs, mod, grid.ang, k / 6 * mw, gap, grid.lines, grid.bands, sh); if (!best.n || score(r) > score(best)) best = r; }
+    return best;
+  }
   for (let i = 0; i < area.length; i++) {
     const a = area[i], b = area[(i + 1) % area.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 8) continue;
     const t = ((Math.atan2(b[1] - a[1], b[0] - a[0]) % Math.PI) + Math.PI) % Math.PI;
@@ -161,8 +209,7 @@ export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule): Stal
   const M = PARK_MOD[mod], d = M.deg === 0 ? M.W : M.L * Math.sin(M.deg * Math.PI / 180) + M.W * Math.cos(M.deg * Math.PI / 180), mw = 2 * d + M.A;
   let best: StallLayout = { stalls: [], aisles: [], n: 0, module: mod, angle: 0 };
   for (const t of angs.slice(0, 6)) for (const ang of [t, t + Math.PI / 2]) for (const f of [0, 1 / 3, 2 / 3]) {
-    const r = layoutAt(area, obs, mod, ang, f * mw);
-    if (r.n > best.n) best = r;
+    for (const sh of shs) { const r = layoutAt(area, obs, mod, ang, f * mw, gap, undefined, undefined, sh); if (!best.n || score(r) > score(best)) best = r; }
   }
   return best;
 }
@@ -222,6 +269,12 @@ export interface ParkAccess { lanes: XY[][]; len: number; removed: number; exit:
  *     mahalliy koʻcha chorrahasidan ≥ 20 m; kvartal burchagi — chorraha deb olinadi, taxmin);
  *  eni — 5,5 m (ShNQ 2.07.06-24, 106-band: turar joyga kirish yoʻli). Yoʻl ustidagi joylar olib tashlanadi.
  */
+/** qavariq koʻpburchakni yarim tekislik bilan kesish: (x − o)·n ≥ 0 qismi */
+function clipHalf(r: XY[], o: XY, n: XY): XY[] {
+  const f = (p: XY) => (p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1], out: XY[] = [];
+  for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], fa = f(a), fb = f(b); if (fa >= 0) out.push(a); if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
+  return out;
+}
 function accessGroup(L: StallLayout, aisles: XY[][], A: XY[], blds: XY[][], w: number, gap: number): { lanes: XY[][]; len: number; exit: XY } | null {
   if (!aisles.length) return null;
   const u: XY = [Math.cos(L.angle), Math.sin(L.angle)], v: XY = [-u[1], u[0]];
@@ -239,8 +292,10 @@ function accessGroup(L: StallLayout, aisles: XY[][], A: XY[], blds: XY[][], w: n
       t = Math.max((gap + w / 2) / el, Math.min(1 - (gap + w / 2) / el, t));
       const q: XY = [a[0] + ex * t, a[1] + ey * t], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (b && len >= b.len) continue;
-      const lane = len > 1 ? band(p, q, w) : null;
-      if (lane && (blocked(lane) || !inside([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], A))) continue;
+      // 09.12 (aniqlik): qiya yoʻlning chegaradan chiqib turgan uchi — chiqish qirrasi boʻyicha kesiladi (yoʻl kvartal ichida qoladi)
+      const lane0 = len > 1 ? band(p, q, w) : null, nIn: XY = [-ey / el, ex / el], sgn = inside([q[0] + nIn[0] * 0.5, q[1] + nIn[1] * 0.5], A) ? 1 : -1;
+      const lane = lane0 ? clipHalf(lane0, a, [nIn[0] * sgn, nIn[1] * sgn]) : null;
+      if (lane && (lane.length < 3 || blocked(lane) || !inside([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], A) || !lane.every(x => inside(x, A) || ringD(x, A) < 0.05))) continue;
       b = { lane, len, q };
     }
     return b;

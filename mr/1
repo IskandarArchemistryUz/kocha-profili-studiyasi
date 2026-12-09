@@ -1,0 +1,149 @@
+# yangi (core/openlot)
+r60x40/yoq/90                        73 joy   32.9 m²  toza
+r60x40/yoq/60                        69 joy   34.8 m²  toza
+r60x40/yoq/45                        65 joy   36.9 m²  toza
+r60x40/yoq/90-daraxt6                48 joy     50 m²  toza
+r60x40/yoq/90-tasma-gazon            44 joy   54.5 m²  toza
+r60x40/yoq/60-beton-daraxt8          49 joy     49 m²  toza
+r60x40/minora/90                      0 joy      0 m²  kirish: joy yoʻq
+r60x40/minora/60                      0 joy      0 m²  kirish: joy yoʻq
+r60x40/minora/45                      0 joy      0 m²  kirish: joy yoʻq
+r60x40/minora/90-daraxt6              0 joy      0 m²  kirish: joy yoʻq
+r60x40/minora/90-tasma-gazon          0 joy      0 m²  kirish: joy yoʻq
+r60x40/minora/60-beton-daraxt8        0 joy      0 m²  kirish: joy yoʻq
+r100x70/yoq/90                      256 joy   27.3 m²  toza
+r100x70/yoq/60                      221 joy   31.7 m²  toza
+r100x70/yoq/45                      217 joy   32.3 m²  toza
+r100x70/yoq/90-daraxt6              192 joy   36.5 m²  toza
+r100x70/yoq/90-tasma-gazon          168 joy   41.7 m²  toza
+r100x70/yoq/60-beton-daraxt8        177 joy   39.5 m²  toza
+r100x70/minora/90                    72 joy   97.2 m²  toza
+r100x70/minora/60                    72 joy   97.2 m²  toza
+r100x70/minora/45                    72 joy   97.2 m²  toza
+r100x70/minora/90-daraxt6            52 joy  134.6 m²  toza
+r100x70/minora/90-tasma-gazon        48 joy  145.8 m²  toza
+r100x70/minora/60-beton-daraxt8      52 joy  134.6 m²  toza
+r150x120/yoq/90                     707 joy   25.5 m²  toza
+r150x120/yoq/60                     637 joy   28.3 m²  toza
+r150x120/yoq/45                     597 joy   30.2 m²  toza
+r150x120/yoq/90-daraxt6             513 joy   35.1 m²  toza
+r150x120/yoq/90-tasma-gazon         486 joy     37 m²  toza
+r150x120/yoq/60-beton-daraxt8       505 joy   35.6 m²  toza
+r150x120/minora/90                  152 joy  118.4 m²  toza
+r150x120/minora/60                  292 joy   61.6 m²  toza
+r150x120/minora/45                  267 joy   67.4 m²  toza
+r150x120/minora/90-daraxt6          247 joy   72.9 m²  toza
+r150x120/minora/90-tasma-gazon      220 joy   81.8 m²  toza
+r150x120/minora/60-beton-daraxt8    241 joy   74.7 m²  toza
+tor120x22/yoq/90                     80 joy     33 m²  toza
+tor120x22/yoq/60                     24 joy    110 m²  toza
+tor120x22/yoq/45                      0 joy      0 m²  kirish: joy yoʻq
+tor120x22/yoq/90-daraxt6             60 joy     44 m²  toza
+tor120x22/yoq/90-tasma-gazon         56 joy   47.1 m²  toza
+tor120x22/yoq/60-beton-daraxt8        0 joy      0 m²  kirish: joy yoʻq
+tor120x22/minora/90                  32 joy   82.5 m²  toza
+tor120x22/minora/60                   0 joy      0 m²  kirish: joy yoʻq
+tor120x22/minora/45                   0 joy      0 m²  kirish: joy yoʻq
+tor120x22/minora/90-daraxt6          24 joy    110 m²  ulanish: 3 boʻlak ajralgan
+tor120x22/minora/90-tasma-gazon      20 joy    132 m²  ulanish: 3 boʻlak ajralgan
+tor120x22/minora/60-beton-daraxt8     0 joy      0 m²  kirish: joy yoʻq
+L120x100/yoq/90                     217 joy   33.2 m²  toza
+L120x100/yoq/60                     204 joy   35.3 m²  toza
+L120x100/yoq/45                     196 joy   36.7 m²  toza
+L120x100/yoq/90-daraxt6             164 joy   43.9 m²  toza
+L120x100/yoq/90-tasma-gazon         149 joy   48.3 m²  toza
+L120x100/yoq/60-beton-daraxt8       145 joy   49.7 m²  toza
+L120x100/minora/90                   90 joy     80 m²  toza
+L120x100/minora/60                   86 joy   83.7 m²  toza
+L120x100/minora/45                   86 joy   83.7 m²  toza
+L120x100/minora/90-daraxt6           64 joy  112.5 m²  toza
+L120x100/minora/90-tasma-gazon       90 joy     80 m²  toza
+L120x100/minora/60-beton-daraxt8     92 joy   78.3 m²  toza
+trap140/yoq/90                      316 joy   27.8 m²  toza
+trap140/yoq/60                      292 joy   30.1 m²  toza
+trap140/yoq/45                      262 joy   33.6 m²  toza
+trap140/yoq/90-daraxt6              249 joy   35.3 m²  toza
+trap140/yoq/90-tasma-gazon          208 joy   42.3 m²  toza
+trap140/yoq/60-beton-daraxt8        235 joy   37.4 m²  toza
+trap140/minora/90                    58 joy  151.7 m²  toza
+trap140/minora/60                    58 joy  151.7 m²  toza
+trap140/minora/45                    58 joy  151.7 m²  toza
+trap140/minora/90-daraxt6            79 joy  111.4 m²  toza
+trap140/minora/90-tasma-gazon        76 joy  115.8 m²  toza
+trap140/minora/60-beton-daraxt8      82 joy  107.3 m²  toza
+egri150x110/yoq/90                  607 joy   25.9 m²  toza
+egri150x110/yoq/60                  543 joy   28.9 m²  toza
+egri150x110/yoq/45                  497 joy   31.6 m²  toza
+egri150x110/yoq/90-daraxt6          438 joy   35.9 m²  toza
+egri150x110/yoq/90-tasma-gazon      402 joy   39.1 m²  toza
+egri150x110/yoq/60-beton-daraxt8    422 joy   37.2 m²  toza
+egri150x110/minora/90               265 joy   59.3 m²  toza
+egri150x110/minora/60               221 joy   71.1 m²  toza
+egri150x110/minora/45               217 joy   72.4 m²  toza
+egri150x110/minora/90-daraxt6       182 joy   86.3 m²  toza
+egri150x110/minora/90-tasma-gazon   163 joy   96.4 m²  toza
+egri150x110/minora/60-beton-daraxt8  163 joy   96.4 m²  toza
+qiya100x80/yoq/90                   291 joy   27.5 m²  toza
+qiya100x80/yoq/60                   267 joy     30 m²  toza
+qiya100x80/yoq/45                   243 joy   32.9 m²  toza
+qiya100x80/yoq/90-daraxt6           227 joy   35.2 m²  toza
+qiya100x80/yoq/90-tasma-gazon       200 joy     40 m²  toza
+qiya100x80/yoq/60-beton-daraxt8     217 joy   36.9 m²  toza
+qiya100x80/minora/90                 98 joy   81.6 m²  toza
+qiya100x80/minora/60                 98 joy   81.6 m²  toza
+qiya100x80/minora/45                 98 joy   81.6 m²  toza
+qiya100x80/minora/90-daraxt6         72 joy  111.1 m²  toza
+qiya100x80/minora/90-tasma-gazon     66 joy  121.2 m²  toza
+qiya100x80/minora/60-beton-daraxt8   74 joy  108.1 m²  toza
+yangi: 86.5 % (83/96), 16734 joy {"ustma-ust":0,"kontur":0,"chekka":0,"kirish":11,"ulanish":2,"tupik":0,"burilish":0,"chiqish":0,"bufer":0,"daraxt":0,"yer":0}
+# eski (layoutStalls + parkAccess), faqat 90/60/45
+r60x40/yoq/90                        79 joy   30.4 m²  chekka: 19 joy chegaraga < 0,7 m · tupik: 2 berk uch aylanib olish joyisiz · burilish: 1 yoʻl < 5,5 m
+r60x40/yoq/60                        71 joy   33.8 m²  chekka: 24 joy chegaraga < 0,7 m · tupik: 2 berk uch aylanib olish joyisiz, 2 bir tomonlama boʻlak bir uchidan ulangan · burilish: 1 yoʻl < 5,5 m
+r60x40/yoq/45                        57 joy   42.1 m²  chekka: 17 joy chegaraga < 0,7 m · kirish: 2 joy yoʻlga chiqmaydi · tupik: 2 berk uch aylanib olish joyisiz, 2 bir tomonlama boʻlak bir uchidan ulangan · burilish: 1 yoʻl < 5,5 m
+r60x40/minora/90                      6 joy    400 m²  chekka: 5 joy chegaraga < 0,7 m · tupik: 6 berk uch aylanib olish joyisiz · burilish: 2 yoʻl < 5,5 m
+r60x40/minora/60                      5 joy    480 m²  chekka: 5 joy chegaraga < 0,7 m · tupik: 4 berk uch aylanib olish joyisiz, 3 bir tomonlama boʻlak bir uchidan ulangan · burilish: 3 yoʻl < 5,5 m
+r60x40/minora/45                      8 joy    300 m²  chekka: 6 joy chegaraga < 0,7 m · kirish: 4 joy yoʻlga chiqmaydi · tupik: 6 berk uch aylanib olish joyisiz, 4 bir tomonlama boʻlak bir uchidan ulangan · burilish: 3 yoʻl < 5,5 m
+r100x70/yoq/90                      308 joy   22.7 m²  chekka: 46 joy chegaraga < 0,7 m · tupik: 2 berk uch aylanib olish joyisiz · burilish: 2 burilish R 6,2 m sigʻmaydi · yer: 22.7 < 25 m²/joy
+r100x70/yoq/60                      260 joy   26.9 m²  chekka: 36 joy chegaraga < 0,7 m · tupik: 4 berk uch aylanib olish joyisiz, 4 bir tomonlama boʻlak bir uchidan ulangan
+r100x70/yoq/45                      213 joy   32.9 m²  chekka: 31 joy chegaraga < 0,7 m · kirish: 5 joy yoʻlga chiqmaydi · tupik: 4 berk uch aylanib olish joyisiz, 4 bir tomonlama boʻlak bir uchidan ulangan
+r100x70/minora/90                    91 joy   76.9 m²  chekka: 22 joy chegaraga < 0,7 m · tupik: 4 berk uch aylanib olish joyisiz · burilish: 1 burilish R 6,2 m sigʻmaydi, 3 yoʻl < 5,5 m
+r100x70/minora/60                    71 joy   98.6 m²  chekka: 19 joy chegaraga < 0,7 m · tupik: 4 berk uch aylanib olish joyisiz, 8 bir tomonlama boʻlak bir uchidan ulangan · burilish: 1 burilish R 6,2 m sigʻmaydi, 6 yoʻl < 5,5 m
+r100x70/minora/45                    54 joy  129.6 m²  chekka: 8 joy chegaraga < 0,7 m · kirish: 8 joy yoʻlga chiqmaydi · tupik: 4 berk uch aylanib olish joyisiz, 8 bir tomonlama boʻlak bir uchidan ulangan · burilish: 7 yoʻl < 5,5 m
+r150x120/yoq/90                     822 joy   21.9 m²  chekka: 72 joy chegaraga < 0,7 m · tupik: 5 berk uch aylanib olish joyisiz · burilish: 2 burilish R 6,2 m sigʻmaydi · yer: 21.9 < 25 m²/joy
+r150x120/yoq/60                     710 joy   25.4 m²  chekka: 60 joy chegaraga < 0,7 m · tupik: 7 berk uch aylanib olish joyisiz, 7 bir tomonlama boʻlak bir uchidan ulangan
+r150x120/yoq/45                     574 joy   31.4 m²  kirish: 16 joy yoʻlga chiqmaydi · tupik: 9 berk uch aylanib olish joyisiz, 9 bir tomonlama boʻlak bir uchidan ulangan · burilish: 9 burilish R 6,2 m sigʻmaydi, 2 yoʻl < 5,5 m
+r150x120/minora/90                  206 joy   87.4 m²  chekka: 39 joy chegaraga < 0,7 m · tupik: 7 berk uch aylanib olish joyisiz · burilish: 1 burilish R 6,2 m sigʻmaydi, 1 yoʻl < 5,5 m
+r150x120/minora/60                  172 joy  104.7 m²  chekka: 35 joy chegaraga < 0,7 m · tupik: 7 berk uch aylanib olish joyisiz, 14 bir tomonlama boʻlak bir uchidan ulangan · burilish: 1 burilish R 6,2 m sigʻmaydi, 12 yoʻl < 5,5 m
+r150x120/minora/45                  283 joy   63.6 m²  kirish: 14 joy yoʻlga chiqmaydi · tupik: 15 berk uch aylanib olish joyisiz, 15 bir tomonlama boʻlak bir uchidan ulangan · burilish: 11 burilish R 6,2 m sigʻmaydi, 4 yoʻl < 5,5 m
+tor120x22/yoq/90                     85 joy   31.1 m²  chekka: 39 joy chegaraga < 0,7 m · tupik: 1 berk uch aylanib olish joyisiz
+tor120x22/yoq/60                     72 joy   36.7 m²  chekka: 33 joy chegaraga < 0,7 m · tupik: 1 berk uch aylanib olish joyisiz, 1 bir tomonlama boʻlak bir uchidan ulangan
+tor120x22/yoq/45                     59 joy   44.7 m²  chekka: 27 joy chegaraga < 0,7 m · kirish: 2 joy yoʻlga chiqmaydi · tupik: 1 berk uch aylanib olish joyisiz, 1 bir tomonlama boʻlak bir uchidan ulangan
+tor120x22/minora/90                  46 joy   57.4 m²  chekka: 22 joy chegaraga < 0,7 m · tupik: 3 berk uch aylanib olish joyisiz
+tor120x22/minora/60                  38 joy   69.5 m²  chekka: 19 joy chegaraga < 0,7 m · tupik: 3 berk uch aylanib olish joyisiz, 2 bir tomonlama boʻlak bir uchidan ulangan · burilish: 2 yoʻl < 5,5 m
+tor120x22/minora/45                  30 joy     88 m²  chekka: 15 joy chegaraga < 0,7 m · kirish: 3 joy yoʻlga chiqmaydi · tupik: 3 berk uch aylanib olish joyisiz, 2 bir tomonlama boʻlak bir uchidan ulangan · burilish: 1 yoʻl < 5,5 m
+L120x100/yoq/90                     287 joy   25.1 m²  chekka: 55 joy chegaraga < 0,7 m · tupik: 5 berk uch aylanib olish joyisiz · burilish: 1 burilish R 6,2 m sigʻmaydi
+L120x100/yoq/60                     247 joy   29.1 m²  chekka: 52 joy chegaraga < 0,7 m · tupik: 6 berk uch aylanib olish joyisiz, 6 bir tomonlama boʻlak bir uchidan ulangan
+L120x100/yoq/45                     209 joy   34.4 m²  chekka: 40 joy chegaraga < 0,7 m · kirish: 8 joy yoʻlga chiqmaydi · tupik: 6 berk uch aylanib olish joyisiz, 6 bir tomonlama boʻlak bir uchidan ulangan
+L120x100/minora/90                  111 joy   64.9 m²  chekka: 34 joy chegaraga < 0,7 m · tupik: 2 berk uch aylanib olish joyisiz · burilish: 1 burilish R 6,2 m sigʻmaydi, 1 yoʻl < 5,5 m
+L120x100/minora/60                   92 joy   78.3 m²  chekka: 31 joy chegaraga < 0,7 m · tupik: 2 berk uch aylanib olish joyisiz, 8 bir tomonlama boʻlak bir uchidan ulangan · burilish: 6 yoʻl < 5,5 m
+L120x100/minora/45                   80 joy     90 m²  chekka: 29 joy chegaraga < 0,7 m · kirish: 12 joy yoʻlga chiqmaydi · tupik: 2 berk uch aylanib olish joyisiz, 8 bir tomonlama boʻlak bir uchidan ulangan · burilish: 6 yoʻl < 5,5 m
+trap140/yoq/90                      373 joy   23.6 m²  chekka: 52 joy chegaraga < 0,7 m · tupik: 5 berk uch aylanib olish joyisiz · burilish: 5 burilish R 6,2 m sigʻmaydi, 3 yoʻl < 5,5 m · yer: 23.6 < 25 m²/joy
+trap140/yoq/60                      322 joy   27.3 m²  chekka: 47 joy chegaraga < 0,7 m · tupik: 6 berk uch aylanib olish joyisiz, 5 bir tomonlama boʻlak bir uchidan ulangan · burilish: 4 burilish R 6,2 m sigʻmaydi, 3 yoʻl < 5,5 m
+trap140/yoq/45                      288 joy   30.6 m²  chekka: 39 joy chegaraga < 0,7 m · kirish: 7 joy yoʻlga chiqmaydi · tupik: 6 berk uch aylanib olish joyisiz, 5 bir tomonlama boʻlak bir uchidan ulangan · burilish: 4 burilish R 6,2 m sigʻmaydi, 2 yoʻl < 5,5 m
+trap140/minora/90                    60 joy  146.7 m²  chekka: 21 joy chegaraga < 0,7 m · tupik: 8 berk uch aylanib olish joyisiz · burilish: 1 yoʻl < 5,5 m
+trap140/minora/60                    50 joy    176 m²  chekka: 18 joy chegaraga < 0,7 m · tupik: 10 berk uch aylanib olish joyisiz, 8 bir tomonlama boʻlak bir uchidan ulangan · burilish: 5 yoʻl < 5,5 m
+trap140/minora/45                    43 joy  204.7 m²  chekka: 15 joy chegaraga < 0,7 m · kirish: 6 joy yoʻlga chiqmaydi · tupik: 9 berk uch aylanib olish joyisiz, 7 bir tomonlama boʻlak bir uchidan ulangan · burilish: 5 yoʻl < 5,5 m
+egri150x110/yoq/90                  670 joy   23.4 m²  chekka: 11 joy chegaraga < 0,7 m · tupik: 5 berk uch aylanib olish joyisiz · burilish: 1 burilish R 6,2 m sigʻmaydi · yer: 23.4 < 25 m²/joy
+egri150x110/yoq/60                  579 joy   27.1 m²  chekka: 11 joy chegaraga < 0,7 m · tupik: 6 berk uch aylanib olish joyisiz, 6 bir tomonlama boʻlak bir uchidan ulangan
+egri150x110/yoq/45                  498 joy   31.5 m²  chekka: 1 joy chegaraga < 0,7 m · kirish: 9 joy yoʻlga chiqmaydi · tupik: 9 berk uch aylanib olish joyisiz, 9 bir tomonlama boʻlak bir uchidan ulangan · burilish: 3 burilish R 6,2 m sigʻmaydi, 1 yoʻl < 5,5 m
+egri150x110/minora/90               289 joy   54.4 m²  chekka: 13 joy chegaraga < 0,7 m · tupik: 6 berk uch aylanib olish joyisiz
+egri150x110/minora/60               246 joy   63.9 m²  chekka: 15 joy chegaraga < 0,7 m · tupik: 6 berk uch aylanib olish joyisiz, 12 bir tomonlama boʻlak bir uchidan ulangan · burilish: 1 burilish R 6,2 m sigʻmaydi, 10 yoʻl < 5,5 m
+egri150x110/minora/45               189 joy   83.1 m²  chekka: 1 joy chegaraga < 0,7 m · kirish: 13 joy yoʻlga chiqmaydi · tupik: 19 berk uch aylanib olish joyisiz, 15 bir tomonlama boʻlak bir uchidan ulangan · burilish: 5 burilish R 6,2 m sigʻmaydi, 2 yoʻl < 5,5 m
+qiya100x80/yoq/90                   325 joy   24.6 m²  chekka: 29 joy chegaraga < 0,7 m · tupik: 3 berk uch aylanib olish joyisiz · burilish: 1 burilish R 6,2 m sigʻmaydi · yer: 24.6 < 25 m²/joy
+qiya100x80/yoq/60                   260 joy   30.8 m²  chekka: 20 joy chegaraga < 0,7 m · tupik: 6 berk uch aylanib olish joyisiz, 6 bir tomonlama boʻlak bir uchidan ulangan · burilish: 5 yoʻl < 5,5 m
+qiya100x80/yoq/45                   236 joy   33.9 m²  chekka: 10 joy chegaraga < 0,7 m · tupik: 5 berk uch aylanib olish joyisiz, 5 bir tomonlama boʻlak bir uchidan ulangan · burilish: 2 yoʻl < 5,5 m
+qiya100x80/minora/90                 29 joy  275.9 m²  chekka: 13 joy chegaraga < 0,7 m · tupik: 8 berk uch aylanib olish joyisiz · burilish: 1 burilish R 6,2 m sigʻmaydi, 2 yoʻl < 5,5 m
+qiya100x80/minora/60                 73 joy  109.6 m²  chekka: 8 joy chegaraga < 0,7 m · tupik: 10 berk uch aylanib olish joyisiz, 10 bir tomonlama boʻlak bir uchidan ulangan · burilish: 1 burilish R 6,2 m sigʻmaydi, 9 yoʻl < 5,5 m
+qiya100x80/minora/45                 69 joy  115.9 m²  chekka: 9 joy chegaraga < 0,7 m · kirish: 7 joy yoʻlga chiqmaydi · tupik: 7 berk uch aylanib olish joyisiz, 10 bir tomonlama boʻlak bir uchidan ulangan · burilish: 9 yoʻl < 5,5 m
+eski: 0 % (0/48), 9945 joy {"ustma-ust":0,"kontur":0,"chekka":46,"kirish":15,"ulanish":0,"tupik":48,"burilish":37,"chiqish":0,"bufer":0,"daraxt":0,"yer":5}
+yangi (faqat 90/60/45): 87.5 % (42/48), 9273 joy

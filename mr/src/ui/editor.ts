@@ -90,10 +90,15 @@ import { gstyleById, useColorOf, sceneBase } from '../core/gstyle';
 import { clipLine } from '../scene/context3d';
 import type { Use, ZoneLabel, RoundKind } from '../core/doc';
 import { autoSetback, blockStreetWidth, SB_HW, edgeKinds, boundaryNeed, azOf, insetVar, sb79Applies, edgeHeights, type AutoSetback, type EdgeKind } from '../core/setback';
-import { DEFAULT_GEN, UG_STREET, UG_SIDE, generate, minWidth, usePreset, typoAllowed, useCompatible, PARK_NAME, TYPO_NAME, type GenParams, type ParkingKind, type Typology } from '../core/generator';
+import { DEFAULT_GEN, UG_STREET, UG_SIDE, generate, inset, minWidth, usePreset, typoAllowed, useCompatible, PARK_NAME, TYPO_NAME, type GenParams, type ParkingKind, type Typology } from '../core/generator';
 import { PARK_MOD, PARK_MODS, isTashkent } from '../core/parking';
+import { openLot, type LotCover } from '../core/openlot';
+/** 09.12: «Avtoturargoh» parseli panel holati — tur, qavatlar; ochiq uchun variant (joy burchagi, daraxt, yashil tasma, qoplama) */
+type MlSt = { t: 'ochiq' | 'kop'; f: number; mod: 'p90' | 'p60' | 'p45'; trees: number; strip: boolean; cover: LotCover };
+import { ugPlan, liftCores } from '../core/parkplan';
 import { mlParking, need413, pct5, ML, OPEN_413, trimT30, ringDist, type T30Obs } from '../core/mlpark';
-import { autoEntries, entryReport, hasEntryRules, isUg } from '../core/parkenv';
+import { autoEntries, entryEnv, entryReport, hasEntryRules, isUg } from '../core/parkenv';
+import { entryChecks } from '../core/parkentry';
 import { aptRooms } from '../core/aptrooms';
 import { insetRobust } from '../core/offset';
 import { genRing } from '../core/slits';
@@ -3792,6 +3797,7 @@ export class Editor {
     const ud = useDef(b.use), name = this.unitName(i);
     // 05.11: «Avtoturargoh» — koʻp qavatli tanlangan boʻlsa, «Hammasi» ham qayta quradi
     if (b.use === 'avtoturargoh' && this.savedGen(i)?.mlType === 'kop') return this.generateParking(i, Number(this.savedGen(i)?.mlFloors) || 3, quiet);
+    if (b.use === 'avtoturargoh' && this.savedGen(i)?.mlType === 'ochiq') return this.generateOpenLot(i, this.mlState(i), quiet);
     if (!ud.build) { if (!quiet) toast(`${name} — «${ud.name}», binolar joylashtirilmaydi`); return 0; }
     if (isSocial(b.use)) return this.generateSocial(i, quiet, skip);
     // 02.11: past qavatli tipologiya, chuqur kvartal — avval ichki koʻchalar, keyin har yangi kvartal alohida (faqat bitta kvartal tugmasida)
@@ -3843,7 +3849,7 @@ export class Editor {
     if (drop.bids.length) this.genNotes = [...this.genNotes, tf('${n} ta eski avtomatik bino (oldingi generatsiyadan) almashtirildi — ustma-ust tushmasligi uchun', { n: drop.bids.length })];
     this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, drop, label: b.parcelId ? undefined : { ...lab, gen: { ...base } }, ...(b.parcelId ? { parcelGen: { ...base } } : {}),
       sections: r.sections.map(x => ({ footprint: x.ring.map(fr.toGeo), floors: x.floors, nonRes: (use === 'turar' && x.kind === 'qator') ? 0 : x.nonRes, use: (x.use as Use) ?? use, kind: x.kind, z0: x.z0, blind: x.blind, ...(x.plot ? { plot: x.plot.map(fr.toGeo) } : {}), ...(x.joint ? { joint: true } : {}), ...(x.docks ? { docks: x.docks } : {}), ...(x.hall ? { hall: x.hall } : {}), ...(x.ground ? { ground: x.ground } : {}) })),
-      garage: r.parking ? { kind: r.parking.kind, ring: r.parking.ring.map(fr.toGeo), levels: r.parking.levels, spaces: r.parking.spaces, ...(r.parking.need != null ? { need: r.parking.need } : {}), ...(r.parking.module ? { module: r.parking.module } : {}), ...(r.parking.stalls ? { stalls: r.parking.stalls.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.aisles ? { aisles: r.parking.aisles.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.truck ? { truck: true as const } : {}), ...(r.parking.spur ? { spur: r.parking.spur.map(fr.toGeo) } : {}) } : null }));
+      garage: r.parking ? { kind: r.parking.kind, ring: r.parking.ring.map(fr.toGeo), levels: r.parking.levels, spaces: r.parking.spaces, ...(r.parking.need != null ? { need: r.parking.need } : {}), ...(r.parking.module ? { module: r.parking.module } : {}), ...(r.parking.stalls ? { stalls: r.parking.stalls.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.aisles ? { aisles: r.parking.aisles.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.ramps ? { ramps: r.parking.ramps.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.cores ? { cores: r.parking.cores.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.cols ? { cols: r.parking.cols.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.truck ? { truck: true as const } : {}), ...(r.parking.spur ? { spur: r.parking.spur.map(fr.toGeo) } : {}) } : null }));
     if (r.parking && (r.parking.kind === 'yer_osti' || r.parking.kind === 'stilobat')) this.placeEntries(grp, true);
     if (!quiet) { const fx = this.repairNorms(new Set([grp])); if (fx.length) this.genNotes = [...this.genNotes, ...fx]; }
     if (!quiet) toast(r.sections.length ? `${name}: ${r.sections.length} seksiya` : (r.notes[0] ?? 'Seksiya joylashmadi'));
@@ -4071,11 +4077,28 @@ export class Editor {
     return sp.sections.length;
   }
   /** 05.11: «Avtoturargoh» birligi — tur tanlovi (ochiq / koʻp qavatli), qavatlar; tanlov joylashtirilguncha shu yerda */
-  private mlPick = new Map<string, { t: 'ochiq' | 'kop'; f: number }>();
+  private mlPick = new Map<string, MlSt>();
   private mlGrp(i: number): string | null { const b = this.plan().blocks[i]; return b ? b.parcelId ?? this.blockLabel(i)?.id ?? null : null; }
-  private mlState(i: number): { t: 'ochiq' | 'kop'; f: number } {
-    const grp = this.mlGrp(i), sg = this.savedGen(i), gar = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli');
-    return (grp ? this.mlPick.get(grp) : undefined) ?? { t: gar || sg?.mlType === 'kop' ? 'kop' : 'ochiq', f: gar?.levels ?? (Number(sg?.mlFloors) || 3) };
+  private mlState(i: number): MlSt {
+    const grp = this.mlGrp(i), sg = this.savedGen(i), gar = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli'), og = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'yer_usti');
+    const mod = (['p90', 'p60', 'p45'] as const).find(m => m === (sg?.lotMod ?? og?.module)) ?? 'p90';
+    return (grp ? this.mlPick.get(grp) : undefined) ?? { t: gar || sg?.mlType === 'kop' ? 'kop' : 'ochiq', f: gar?.levels ?? (Number(sg?.mlFloors) || 3),
+      mod, trees: Number(sg?.lotTrees ?? 0) || 0, strip: !!sg?.lotStrip, cover: (['asfalt', 'beton', 'gazon'] as const).find(c => c === (sg?.lotCover ?? og?.cover)) ?? 'asfalt' };
+  }
+  /** 09.12 (egasi): alohida «Avtoturargoh» parselida ochiq avtoturargoh — core/openlot (halqa yoki yigʻuvchi yoʻl, variantlar) */
+  private generateOpenLot(i: number, st: MlSt, quiet = false): number {
+    const plan = this.plan(), b = plan.blocks[i], lab = this.blockLabel(i); if (!b || !lab) return 0;
+    const fr = frame(this.store.doc.origin), grp = b.parcelId ?? lab.id, name = this.unitName(i);
+    const L = openLot(b.rings[0], { mod: st.mod, trees: st.trees, strip: st.strip, cover: st.cover });
+    if (!L) { this.genNotes = [tr('Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik')]; if (!quiet) { toast(this.genNotes[0]); this.renderPanel(); } return 0; }
+    const gen = { mlType: 'ochiq', lotMod: st.mod, lotTrees: st.trees, lotStrip: st.strip, lotCover: st.cover }, G = (rs: XY[][]) => rs.map(r => r.map(fr.toGeo));
+    this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, ...(b.parcelId ? { parcelGen: gen } : { label: { ...lab, gen } }), sections: [],
+      garage: { kind: 'yer_usti', ring: b.rings[0].map(fr.toGeo), levels: 1, spaces: L.n, module: st.mod, stalls: G(L.stalls), aisles: G([...L.aisles, ...L.drive, L.entry, ...L.turns, ...L.fillets]),
+        islands: G([...L.islands, ...L.strips, ...L.corners]), trees: L.trees.map(t => fr.toGeo(t.p)), cover: st.cover, acc: L.acc, sweeps: G(L.sweeps) } }));
+    this.mlPick.delete(grp);
+    this.genNotes = L.notes;
+    if (!quiet) toast(tf('${n}: ochiq avtoturargoh — ${k} joy', { n: name, k: L.n }));
+    return 1;
   }
   private generateParking(i: number, floors: number, quiet = false): number {
     const plan = this.plan(), b = plan.blocks[i], lab = this.blockLabel(i); if (!b || !lab) return 0;
@@ -4086,7 +4109,7 @@ export class Editor {
       sections: [{ footprint: m.ring.map(fr.toGeo), floors: m.levels, nonRes: m.levels, use: 'avtoturargoh', kind: 'parking' }],
       garage: { kind: 'kop_qavatli', ring: m.ring.map(fr.toGeo), levels: m.levels, spaces: m.spaces, module: 'p90', stalls: G(m.stalls), aisles: G(m.aisles), ramps: G(m.ramps), cores: G(m.cores), perFloor: m.perFloor } }));
     this.mlPick.delete(grp); this.placeEntries(grp, true);
-    this.genNotes = [tf('Bino ${l} × ${w} m, ${n} qator; pandus ikki yoʻnalishli, ${r} m (qiyalik 18 %, ANDOZA)', { l: fmt(m.L, 1), w: fmt(m.W, 1), n: m.bays, r: fmt(m.rampL, 1) })];
+    this.genNotes = [tf('Bino ${l} × ${w} m, ${n} qator; pandus ikki yoʻnalishli, ${r} m (qiyalik 18 %, ANDOZA)', { l: fmt(m.L, 1), w: fmt(m.W, 1), n: m.bays, r: fmt(m.rampL, 1) }), ...m.notes];
     if (!quiet) toast(tf('${n}: koʻp qavatli avtoturargoh — ${k} joy', { n: name, k: m.spaces }));
     return 1;
   }
@@ -4094,8 +4117,22 @@ export class Editor {
   private garageOf(grp: string | null): Garage | null { return grp ? this.store.doc.garages.find(g => g.grp === grp && hasEntryRules(g)) ?? null : null; }
   private placeEntries(grp: string | null, quiet = false): void {
     const g = this.garageOf(grp); if (!g) return;
-    const fr = frame(this.store.doc.origin), es = autoEntries(this.store.doc, g);
-    this.run(() => this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { entries: es.map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) })) } }, `gent-${g.id}`));
+    const fr = frame(this.store.doc.origin), es = autoEntries(this.store.doc, g), env = entryEnv(this.store.doc, g);
+    // 08.12: yer osti / stilobat tipik sathi — rampa pandus kirishidan ichkariga qayta quriladi (sigʻim shu rejadan)
+    const ramp = es.find(e => e.kind === 'rampa'), ug = (g.kind === 'yer_osti' || g.kind === 'stilobat') && !!g.stalls?.length;
+    // 2-tur (egasi): shaxtalar yoʻlak ustiga tushmasin — rejadagi eng yaqin joy oʻrniga koʻchiriladi (bino ostida emas)
+    const sh = es.filter(e => e.kind === 'shaxta'), avoid = this.store.doc.buildings.map(b => b.footprint.map(fr.toLocal));
+    // 09.12 (egasi: «liftlar kolonnalar boʻladi»): seksiyalarning lift-zina tugunlari garajgacha tushadi — reja ularni chetlab oʻtadi
+    const bldCores = ug && ramp ? planApartments(this.store.doc).flatMap(pl => { const P0 = pl.layout.plan; return P0 ? liftCores(P0.sections?.length ? P0.sections : [P0], pl.ring) : []; }) : [];
+    const po = { entry: ramp ? { at: ramp.at, dir: ramp.dir ?? 0 } : undefined, shafts: sh.map(e => e.at), shaftOk: (q: XY) => entryChecks(q, env, true, 'shaxta').every(c => c.ok), avoid, blds: avoid, seismic: this.store.doc.settings.seismic, bldCores };
+    let lv = g.levels, P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) : null;
+    // 09.12: liftlar tufayli sathdagi joy kamaysa — yer osti sathlari talabga qarab qayta (≤ 4, generator bilan bir xil qoida)
+    if (P && P.per > 0 && g.kind === 'yer_osti' && g.need && P.per * lv < g.need && lv < 4) { const lv2 = Math.min(4, Math.ceil(g.need / P.per)); if (lv2 > lv) { lv = lv2; P = ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) ?? P; } }
+    if (P) { const P1 = P; sh.forEach((e, k) => { if (P1.shafts[k]) e.at = P1.shafts[k]; }); }
+    const G = (qs: XY[][]) => qs.map(q => q.map(fr.toGeo));
+    const plan = P && P.per > 0 ? { stalls: G(P.stalls), aisles: G(P.aisles), ramps: G(P.ramps), cores: G(P.cores), cols: G(P.cols), spaces: P.per * lv, ...(lv !== g.levels ? { levels: lv } : {}) } : {};
+    if (P?.notes.length && !quiet) toast(P.notes.join(' · '));
+    this.run(() => this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { entries: es.map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) })), ...plan } }, `gent-${g.id}`));
     if (!quiet) { toast(tf('Kirish-chiqish joylashtirildi: ${n} ta (pandus va shaxtalar)', { n: es.length })); this.syncHandles(); this.renderPanel(); }
   }
   private entrySection(i: number): HTMLElement | '' {
@@ -4114,7 +4151,7 @@ export class Editor {
   private parkingSection(i: number): HTMLElement {
     const plan = this.plan(), b = plan.blocks[i], grp = this.mlGrp(i), st = this.mlState(i), doc = this.store.doc;
     const gar = doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli');
-    const pick = (p: Partial<{ t: 'ochiq' | 'kop'; f: number }>) => { if (grp) this.mlPick.set(grp, { ...st, ...p }); this.renderPanel(); };
+    const pick = (p: Partial<MlSt>) => { if (grp) this.mlPick.set(grp, { ...st, ...p }); this.renderPanel(); };
     const box = h('div', { class: 'group', id: 'mlPark' },
       // 05.11: 1024 px da yorliq ikkiga notoʻgʻri boʻlinardi — yorliq va tugmalar alohida qatorda
       h('div', { class: 'li', style: 'flex-wrap:wrap;row-gap:8px' }, h('span', { class: 'k', style: 'flex:1 1 100%' }, tr('Avtoturargoh turi'), h('span', { class: 'sub' }, tr('ShNQ 2.07.01-23, 410 va 413-bandlar'))),
@@ -4122,7 +4159,22 @@ export class Editor {
           h('button', { 'data-ptype': 'ochiq', 'aria-pressed': st.t === 'ochiq', onclick: () => pick({ t: 'ochiq' }) }, tr('Ochiq')),
           h('button', { 'data-ptype': 'kop', 'aria-pressed': st.t === 'kop', onclick: () => pick({ t: 'kop' }) }, tr('Koʻp qavatli')))));
     if (st.t === 'ochiq') {
-      box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Ochiq avtoturargoh'), h('span', { class: 'sub' }, tf('${a} m²/joy (413-band)', { a: OPEN_413 }))), h('b', { class: 'num', id: 'mlOpen' }, tf('≈ ${n} joy', { n: Math.floor((b?.area ?? 0) / OPEN_413) }))));
+      // 09.12 (egasi): variantlar — joy burchagi, daraxt orolchalari, yashil tasma, qoplama; «Joylashtirish» — core/openlot
+      const og = doc.garages.find(g => g.grp === grp && g.kind === 'yer_usti'), green = st.trees > 0 || st.strip, need = green ? 35 : OPEN_413;
+      const seg = (id: string, label: string, sub: string, items: [string, string, boolean, () => void][]) => h('div', { class: 'li', style: 'flex-wrap:wrap;row-gap:8px' }, h('span', { class: 'k', style: 'flex:1 1 100%' }, tr(label), h('span', { class: 'sub' }, sub)),
+        h('div', { class: 'seg sm', id, role: 'group', 'aria-label': tr(label), style: 'flex:1 1 100%' }, ...items.map(([v, n, on, f]) => h('button', { 'data-v': v, 'aria-pressed': on, onclick: f }, n))));
+      box.append(
+        seg('lotMod', 'Burchak', tr('SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m'), (['p90', 'p60', 'p45'] as const).map(m => [m, PARK_MOD[m].short, st.mod === m, () => pick({ mod: m })])),
+        seg('lotTrees', 'Daraxt orolchasi har N joyda', tr('Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA'), ([0, 8, 6, 4] as const).map(n => [String(n), n ? String(n) : tr('Yoʻq'), st.trees === n, () => pick({ trees: n })])),
+        seg('lotStrip', 'Yashil tasma', tr('Qatorlar orasida 2 m maysa va daraxtlar'), [['0', tr('Yoʻq'), !st.strip, () => pick({ strip: false })], ['1', tr('Bor'), st.strip, () => pick({ strip: true })]]),
+        seg('lotCover', 'Qoplama', tr(st.cover === 'gazon' ? 'Maysali beton panjara: joylarda beton toʻr, kataklarida maysa' : st.cover === 'beton' ? 'Beton plita' : 'SHNQ 2.05.07-24, 52 va 263-bandlar'), [['asfalt', tr('Asfalt'), st.cover === 'asfalt', () => pick({ cover: 'asfalt' })], ['beton', tr('Beton'), st.cover === 'beton', () => pick({ cover: 'beton' })], ['gazon', tr('Maysali'), st.cover === 'gazon', () => pick({ cover: 'gazon' })]]));
+      if (og) {
+        const A = b?.area ?? 0;
+        box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Sigʻim'), h('span', { class: 'sub' }, tf('413-band: bir joyga ≥ ${a} m² yer', { a: need }))), h('b', { class: 'num', id: 'mlOpen' }, tf('${n} joy · ${a} m²/joy', { n: og.spaces, a: fmt(og.spaces ? A / og.spaces : 0, 1) }))),
+          h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Nogironlar uchun joy'), h('span', { class: 'sub' }, tr('411-band: kamida 5 %, kamida 1 — 1-qavatda'))), h('b', { class: 'num' }, String(og.acc?.length ?? pct5(og.spaces)))),
+          ...(og.trees?.length ? [h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Daraxtlar')), h('b', { class: 'num', id: 'lotTreesN' }, String(og.trees.length)))] : []));
+      } else box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Ochiq avtoturargoh'), h('span', { class: 'sub' }, tf('${a} m²/joy (413-band)', { a: need }))), h('b', { class: 'num', id: 'mlOpen' }, tf('≈ ${n} joy', { n: Math.floor((b?.area ?? 0) / need) }))),
+        h('div', { class: 't-small', id: 'mlHint' }, tr('«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.')));
       if (gar) box.append(h('div', { class: 'note warn' }, tr('Bu parselda koʻp qavatli avtoturargoh qurilgan — «Tozalash» bilan olib tashlang.')));
       return box;
     }
@@ -4238,7 +4290,8 @@ export class Editor {
     if (parkI != null) {
       const st = this.mlState(parkI);
       body.append(this.parkingSection(parkI), this.entrySection(parkI),
-        h('div', { class: 'row' }, st.t === 'kop' ? h('button', { class: 'btn btn-primary btn-lg grow', id: 'genGo', onclick: () => void useHeavy('gen').then(ok => { if (ok) { this.generateParking(parkI, st.f); this.renderPanel(); } }) }, tr('Joylashtirish'), this.ptag('gen')) : h('span', { class: 'grow' }), allBtn(), clearBtn(parkI)));
+        h('div', { class: 'row' }, h('button', { class: 'btn btn-primary btn-lg grow', id: 'genGo', onclick: () => void useHeavy('gen').then(ok => { if (ok) { if (st.t === 'kop') this.generateParking(parkI, st.f); else this.generateOpenLot(parkI, st); this.renderPanel(); } }) }, tr('Joylashtirish'), this.ptag('gen'))),
+        h('div', { class: 'row', id: 'genRow2' }, (() => { const b = allBtn(); b.classList.add('grow'); return b; })(), clearBtn(parkI)));
       if (this.genNotes.length) body.append(h('div', { class: 'note warn', id: 'genNotes' }, ...this.genNotes.map(n => h('div', {}, n))));
     } else if (socI != null) {
       body.append(this.socialSection(socI),

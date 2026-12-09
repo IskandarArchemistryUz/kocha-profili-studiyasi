@@ -107,7 +107,9 @@ describe('Tipologiyalar, UMN, stilobat, parkovka', () => {
   });
   it('yer osti parkovka sathlar bilan oʻsadi', () => {
     const a = generate(B, { ...DEFAULT_GEN, parking: 'yer_osti', parkLevels: 1, parkNorm: false }), b = generate(B, { ...DEFAULT_GEN, parking: 'yer_osti', parkLevels: 2, parkNorm: false });
-    expect(b.parking!.spaces).toBe(2 * a.parking!.spaces);
+    // 08.12 (parkovka rejasi): 1000 dan ortiq joyda 37-band boʻyicha ikkinchi rampa — sath sigʻimi biroz kamayadi
+    expect(b.parking!.spaces).toBeGreaterThan(1.9 * a.parking!.spaces);
+    expect(b.parking!.spaces).toBeLessThanOrEqual(2 * a.parking!.spaces);
   });
 });
 
