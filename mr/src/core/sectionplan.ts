@@ -412,6 +412,27 @@ function robust(pl: RulePlan): boolean {
 /** 08.12 (egasi): yangi generator — qanotlar zanjiri (blok, L, qiyshiq L, U, Z) prototip qoidalari bilan (core/chainplan); oʻchirib qoʻyish — CHAIN.on = false */
 export const CHAIN = { on: true, /** qoldiq kesilgan reja oʻrniga eski generator (egasi 09.12: kesish maqbul — false) */ dropFallback: false, /** qoldiq oʻrniga bino uchini uzaytirish (false: qoldiq kesiladi) */ extend: true };
 const CHAIN_MEMO = new Map<string, RulePlan | null>();
+/** 09.12 (egasi: «100 lab generatsiya»): qanotlar zanjirida burchak seksiyasining barcha yaroqli variantlari — butun bino rejasi bilan
+ *  (chainOnce dagi kabi: liftlar qoidasi, qisqartirilgan / uzaytirilgan kontur, finishPlan). Tadqiqot va variantlar sahifasi uchun */
+export function chainExplore(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, tipOvers = [75, 95, 130], oneLift = false): { plan: RulePlan; desc: string; gen: string[] }[] {
+  const tall = (so?.topZ ?? 0) >= 28 - 1e-6;
+  const LR: LiftRule | null = so?.floors != null && so.topZ != null ? liftRule({ floors: so.floors, topZ: so.topZ, floorArea: area(r) * 0.85, pref: so.lifts, floorH: so.floorH, popPerFloor: so.popPerFloor }) : null;
+  const chok = !!gs && gs.seismic >= 7, maxLen = gs ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
+  const out: { plan: RulePlan; desc: string; gen: string[] }[] = [];
+  // 1 lift — «meʼyor minimumi» (≤ 9 qavat, 6-ilova); sukut — 2 lift (egasi 06.12); liftBuf — 230-band: lift orqasida ombor (chainOnce dagi ikkinchi oʻtish)
+  for (const liftBuf of [false, true]) chainPlan(r, { tall, kgs: oneLift ? [630] : LR && LR.kg.length === 2 ? LR.kg : undefined, chok, maxLen, liftBuf, extend: CHAIN.extend, explore: { tipOvers, onPlan: (res, desc0, gen) => {
+    const desc = liftBuf ? `${desc0}|lb` : desc0;
+    const p = res.plan;
+    p.liftRule = LR ?? { n: 2, kg: [630, 630], fire: false, min: 1, calc: false, areaCap: null, src: 'qavat soni berilmagan — sukut 2 lift (630 kg)' };
+    p.secMax = secMaxLen(so);
+    if (res.dropped > 0.05) p.chainDrop = Math.round(res.dropped * 10) / 10;
+    if (res.ext) { p.extRing = res.ext.ring; if (res.ext.len > 0) p.chainExt = Math.round(res.ext.len * 10) / 10; }
+    if (oneLift) p.liftRule = { ...p.liftRule, n: 1, kg: [630], src: '1 lift — meʼyor minimumi (6-ilova)' };
+    finishPlan(p, res.ext ? facadeModsFor(res.ext.ring, mods) : mods, size);
+    out.push({ plan: p, desc: oneLift ? `${desc}|1L` : desc, gen });
+  } } });
+  return out;
+}
 /** 09.12 (egasi): minora rejalari — oʻchirib qoʻyish TOWER.on = false (eski towerPlan) */
 export const TOWER = { on: true };
 function towerOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', so?: SecOpts): RulePlan[] | null {
