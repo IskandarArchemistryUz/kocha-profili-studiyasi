@@ -8880,5 +8880,16 @@
 "Loyiha chegarasi qilib olish": "Зробити межею проєкту",
 "Uchastkalar tutash emas — eng kattasi olindi": "Ділянки не суміжні — взято найбільшу",
 "Uchastka chegarasi kadastr boʻyicha almashtirildi (Ctrl+Z — qaytarish)": "Межу ділянки замінено за кадастром (Ctrl+Z — скасувати)",
-"Uchastka chegarasi kadastr boʻyicha qoʻyildi": "Межу ділянки задано за кадастром"
+"Uchastka chegarasi kadastr boʻyicha qoʻyildi": "Межу ділянки задано за кадастром",
+"Atrof hududi": "Територія оточення",
+"Hudud shakli": "Форма території",
+"Tez:": "Швидко:",
+"Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Протягніть мишею по мапі — буде намальовано нову територію.",
+"Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Протягніть по мапі або потягніть кут чи край, щоб розширити — ціна оновиться одразу.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "безкоштовно до ${a} га, далі +1 монета за кожні ${b} га",
+"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Поки відкрито — монети не списуються; ця ціна діятиме після підключення оплати.",
+"chegara boʻyicha": "за межею",
+"Hududni oʻzgartirish": "Змінити територію",
+"Hududni qayta yuklash": "Перезавантажити територію",
+"Atrof belgilangan hudud ichida yuklanadi.": "Оточення завантажиться всередині позначеної території."
 }

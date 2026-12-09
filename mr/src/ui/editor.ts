@@ -155,6 +155,8 @@ import { hydrology, HAND_BINS, TWI_BINS, type Hydro } from '../core/hydro';
 import { UserLayersUI } from './userlayersui';
 import { parseBoundary, crsLabel, areaFrame, clipOsmToArea, ringAreaM2, BOUNDARY_ACCEPT, AREA_FREE_RADIUS, type Boundary } from '../core/boundary';
 import { CTX_R_MIN, CTX_R_MAX } from '../core/doc';
+import { CtxArea, caFromRing, caRing, caHa, caPrice, caSize, caPriceText, type CAShape } from './ctxarea';
+import { CTX_FREE_HA, CTX_STEP_HA } from '../core/boundary';
 import { featureColor, withOverrides, UL_KINDS, type ULFeature } from '../core/userlayers';
 import { openColor, closeColor } from './colorpicker';
 import { coverClassifier, surfaceT, heatColor, HEAT_BINS } from '../core/heat';
@@ -291,6 +293,9 @@ export class Editor {
   private last: Computed | null = null;
   private step: StepDef;
   private tool: Tool | null = null;
+  /** 09.12: atrof hududi — toʻrtburchak / doira (ui/ctxarea.ts); careaEdit — atrof yuklangach hududni oʻzgartirish rejimi */
+  private carea!: CtxArea;
+  private careaEdit = false;
   private sel: string | null = null;
   private floors = 9;
   private nonRes = 1;
@@ -322,6 +327,7 @@ export class Editor {
     this.root = this.build();
     host.replaceChildren(this.root);
     this.scene = new Scene3D(this.el.scene); this.scene.pvStep = this.step.id === 'hajm';
+    this.carea = new CtxArea(this.scene, this.el.scene, () => this.store.doc.origin, { live: () => this.careaLive(), done: () => this.renderPanel() });
     // tungi rejimda sahna foni: html[data-theme] boʻyicha (tema tugmasi ham, tashqi oʻrnatish ham)
     { const de = document.documentElement, sync = () => { const dk = de.dataset.theme === 'dark'; this.scene.setDark(dk); if (dk !== this.night) { this.night = dk; this.nightPick = null; this.syncFade(); } }; sync();
       const mo = new MutationObserver(sync); mo.observe(de, { attributes: true, attributeFilter: ['data-theme'] }); this.off.push(() => mo.disconnect()); }
@@ -347,7 +353,7 @@ export class Editor {
     this.off.push(this.store.subscribe(c => this.onChange(c.doc)));
     this.bindScene(); this.bindKeys();
     this.scene.onZoomOutLimit = () => { if (!this.world.open && !document.querySelector('.gx')) void this.openWorld(); };
-    { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); }); }; }
+    { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); this.careaFollow(); }); }; }
     this.renderAll(); this.recompute();
     this.consumeKs();   // 05.12: Koʻchasozda (loyiha ichidan) tahrirlangan koʻcha profillari
     this.consumeJoySite();   // 05.12 (sinov 11): Joyshunosda chizilgan uchastka
@@ -2166,6 +2172,75 @@ export class Editor {
         row('sensCB', tr('Foyda nolga tushadigan qurilish qimmatlashishi'), pct(S.costBreak, '+'))));
   }
 
+  /* ===== 1-qadam: atrof hududi — toʻrtburchak / doira (09.12, egasi) ===== */
+  /** Shakl sahnada faqat 1-qadamning «Joy» boʻlimi ochiq va atrof yuklanmagan (yoki oʻzgartirish rejimi) paytda */
+  private syncCArea(): void {
+    if (!this.carea) return;
+    const cs = this.store.doc.context, P = this.el.panel, joy = P.querySelector('#secJoyBody') as HTMLElement | null;
+    const on = this.step.id === 'uchastka' && !this.sframe && !this.tool && !P.classList.contains('shut') && P.dataset.mode === 'step'
+      && !!P.querySelector('#caBox') && (!joy || !joy.hidden) && (!cs.loaded || this.careaEdit);
+    if (on && !this.carea.state) this.initCArea();
+    this.carea.show(on);
+  }
+  private initCArea(): void {
+    const doc = this.store.doc, cs = doc.context, s = cs.area ? caFromRing(cs.area) : null;
+    if (s) { this.carea.set(s, true); return; }
+    const c = cs.loaded ? (cs.area ? areaFrame(cs.area).center : doc.origin) : frame(doc.origin).toGeo(this.scene.viewExtent().c);
+    this.carea.set({ shape: 'rect', c, hw: cs.radius, hh: cs.radius, r: cs.radius }, cs.loaded);
+  }
+  /** sukut shakli (tegilmagan) ekran markaziga ergashadi — «Atrofni yuklash» ham shu yerda yuklaydi */
+  private careaFollow(): void {
+    if (!this.carea?.visible || this.carea.touched || this.store.doc.context.loaded) return;
+    this.carea.follow(frame(this.store.doc.origin).toGeo(this.scene.viewExtent().c));
+  }
+  /** sudrash paytida panel raqamlari (butun panel qayta chizilmaydi) */
+  private careaLive(): void {
+    const s = this.carea.state, P = this.el.panel; if (!s) return;
+    const set = (id: string, t: string) => { const e = P.querySelector(`#${id}`); if (e) e.textContent = t; };
+    const ha = caHa(s), n = caPrice(s);
+    set('caSize', caSize(s)); set('caHa', `${fmt(ha, ha < 100 ? 1 : 0)} ga`); set('caPrice', caPriceText(n));
+    const pe = P.querySelector('#caPrice') as HTMLElement | null; if (pe) pe.dataset.paid = n ? '1' : '0';
+  }
+  private loadCArea(): void {
+    const s = this.carea.state, doc = this.store.doc; if (!s) return;
+    const wasEdit = this.careaEdit; this.careaEdit = false;
+    if (!this.carea.touched && !wasEdit) {
+      // shakl tegilmagan: avvalgidek — ekran markazida, kvadrat (radius) boʻyicha
+      this.run(() => {
+        const c = this.scene.viewExtent().c;
+        if (!doc.site && !doc.buildings.length && Math.hypot(c[0], c[1]) > 60) { this.framedCtx = false; this.store.dispatch({ type: 'moveProject', origin: frame(doc.origin).toGeo(c), carry: false }); this.syncSeismic(); }
+        this.store.dispatch({ type: 'setContext', patch: { loaded: true } });
+      });
+    } else this.applyArea(caRing(s));
+    this.carea.set(null); this.carea.show(false); this.renderPanel();
+  }
+  /** Shakl, oʻlcham, maydon va narx; tez oʻlchamlar */
+  private ctxAreaBlock(): HTMLElement {
+    if (!this.carea.state) this.initCArea();
+    const s = this.carea.state!, ha = caHa(s), n = caPrice(s);
+    const km = (m: number) => fmt(m / 1000, m % 1000 ? 1 : 0);
+    return h('div', { class: 'col', id: 'caBox', style: 'gap:6px' },
+      h('div', { class: 'glabel' }, h('span', {}, tr('Atrof hududi'))),
+      h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Hudud shakli') }, ...(['rect', 'circle'] as CAShape[]).map(k => h('button', { 'aria-pressed': s.shape === k, 'data-cashape': k,
+        title: tr('Xaritada sichqoncha bilan torting — yangi hudud chiziladi.'), onclick: () => { this.carea.setShape(k); this.renderPanel(); } }, tr(k === 'rect' ? 'Toʻrtburchak' : 'Doira')))),
+      h('span', { class: 't-small', id: 'caHint' }, this.carea.drawing ? tr('Xaritada sichqoncha bilan torting — yangi hudud chiziladi.') : tr('Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.')),
+      h('div', { class: 'group' },
+        h('div', { class: 'li' }, h('span', { class: 'k' }, tr(s.shape === 'rect' ? 'Toʻrtburchak' : 'Doira'), h('span', { class: 'sub', id: 'caSize' }, caSize(s))), h('span', { class: 'v mono', id: 'caHa', style: 'white-space:nowrap' }, `${fmt(ha, ha < 100 ? 1 : 0)} ga`)),
+        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Narx'), h('span', { class: 'sub' }, tf('${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga', { a: fmt(CTX_FREE_HA), b: fmt(CTX_STEP_HA) }))),
+          h('b', { class: 'v', id: 'caPrice', 'data-paid': n ? '1' : '0', style: 'white-space:nowrap' }, caPriceText(n)))),
+      h('div', { class: 'row', style: 'gap:4px;flex-wrap:wrap;align-items:center' }, h('span', { class: 't-small' }, tr('Tez:')),
+        ...[500, 1000, 2000].map(m => h('button', { class: 'btn btn-sm', 'data-caq': String(m), onclick: () => { this.carea.quick(m, s.c); this.renderPanel(); } }, s.shape === 'rect' ? `${km(2 * m)} × ${km(2 * m)} km` : `r ${km(m)} km`))),
+      n ? h('div', { class: 'note', id: 'caPaidNote' }, h('span', { class: 'chip', style: 'margin-right:6px' }, caPriceText(n)), tr('Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.')) : '');
+  }
+  /** Atrof yuklangan: joriy hudud qatori va «Hududni oʻzgartirish» */
+  private ctxAreaRow(): HTMLElement {
+    const cs = this.store.doc.context, s = cs.area ? caFromRing(cs.area) : null;
+    const ha = cs.area ? ringAreaM2(cs.area) / 1e4 : (2 * cs.radius) ** 2 / 1e4;
+    const what = s ? caSize(s) : cs.area ? tr('chegara boʻyicha') : `${fmt(2 * cs.radius / 1000, 1)} × ${fmt(2 * cs.radius / 1000, 1)} km`;
+    return h('div', { class: 'group' }, h('div', { class: 'li', id: 'caRow' }, h('span', { class: 'k' }, tr('Atrof hududi'), h('span', { class: 'sub' }, `${what} · ${fmt(ha, ha < 100 ? 1 : 0)} ga`)),
+      h('button', { class: 'btn btn-sm', id: 'caEdit', onclick: () => { this.careaEdit = true; this.carea.set(null); this.renderPanel(); } }, tr('Hududni oʻzgartirish'))));
+  }
+
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */
   private hududPanel(body: HTMLElement): void {
     // 27.10 (1+2 birlashdi): asosiy — qidiruv va «Atrofni yuklash»; markaz, radius, chegara, qatlamlar va oʻz maʼlumotlar — «Atrof sozlamalari» ichida
@@ -2188,16 +2263,16 @@ export class Editor {
       body.append(h('div', { class: 'group res', role: 'listbox', 'aria-label': tr('Qidiruv natijalari') }, ...S.res.map(p => h('button', { class: 'li it', role: 'option', onclick: () => this.pickPlace(p) }, h('span', { class: 'k' }, p.name, h('span', { class: 'sub' }, p.detail))))));
     }
     more.append(h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Loyiha markazi'), h('span', { class: 'sub' }, tr('Xaritada oʻng tugma → «Markazni shu yerga koʻchirish»'))), h('span', { class: 'v mono', id: 'orig' }, `${doc.origin[1].toFixed(5)}, ${doc.origin[0].toFixed(5)}`))));
-    (cs.loaded ? more : body).append(h('div', { class: 'glabel' }, h('span', {}, tr('Atrof radiusi'))),
-      h('div', { class: 'seg seg-wrap', role: 'group', 'aria-label': tr('Radius') }, ...[300, 500, 750, 1000, 1500, 1800, 2500, 3000, 4000].map(r => h('button', { 'aria-pressed': !cs.area && cs.radius === r, onclick: () => this.run(() => this.store.dispatch({ type: 'setContext', patch: { radius: r, area: null } })) }, r < 1000 ? `${r} m` : `${fmt(r / 1000, r % 1000 ? 1 : 0)} km`))));
+    // 09.12 (egasi): radius tugmalari oʻrniga — xaritada toʻrtburchak yoki doira, narx maydonga qarab (ui/ctxarea.ts)
+    if (!cs.loaded || this.careaEdit) body.append(this.ctxAreaBlock());
+    else body.append(this.ctxAreaRow());
     more.append(this.areaBlock());
     if (this.ctx.busy) body.append(h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(this.ctx.frac * 100)}%;background:var(--svc)` })), h('span', { class: 't-small', id: 'ctxMsg' }, this.ctx.msg));
-    else if (!cs.loaded) body.append(h('button', { class: 'btn btn-primary btn-block btn-lg', id: 'ctxLoad', onclick: () => this.run(() => {
-      // xarita surilgan boʻlsa — loyiha markazi ekran markaziga koʻchadi (atrof shu yerda yuklanadi), aks holda eski markaz (Amir Temur) qolib ketardi
-      const c = this.scene.viewExtent().c;
-      if (!doc.site && !doc.buildings.length && Math.hypot(c[0], c[1]) > 60) { this.framedCtx = false; this.store.dispatch({ type: 'moveProject', origin: frame(doc.origin).toGeo(c), carry: false }); this.syncSeismic(); }
-      this.store.dispatch({ type: 'setContext', patch: { loaded: true } });
-    }) }, tr('Atrofni yuklash (OSM, relyef, sunʼiy yoʻldosh)')), h('span', { class: 't-small' }, tr('Atrof ekran markazidagi joy atrofida yuklanadi — xaritani kerakli joyga suring.')));
+    else if (!cs.loaded) body.append(h('button', { class: 'btn btn-primary btn-block btn-lg', id: 'ctxLoad', onclick: () => this.loadCArea() }, tr('Atrofni yuklash (OSM, relyef, sunʼiy yoʻldosh)')),
+      h('span', { class: 't-small' }, this.carea.touched ? tr('Atrof belgilangan hudud ichida yuklanadi.') : tr('Atrof ekran markazidagi joy atrofida yuklanadi — xaritani kerakli joyga suring.')));
+    else if (this.careaEdit) body.append(h('div', { class: 'row' },
+      h('button', { class: 'btn btn-primary btn-sm', id: 'caApply', onclick: () => this.loadCArea() }, tr('Hududni qayta yuklash')),
+      h('button', { class: 'btn btn-ghost btn-sm', id: 'caCancel', onclick: () => { this.careaEdit = false; this.carea.set(null); this.renderPanel(); } }, tr('Bekor qilish'))));
     if (this.ctx.err) body.append(h('div', { class: 'note bad', id: 'ctxErr' }, this.ctx.err, ' ', h('button', { class: 'btn btn-sm', onclick: () => void this.ensureContext(true) }, tr('Qayta urinish'))));
     if (cs.loaded && b && !this.ctx.busy) {
       const s = summary(b.osm), est = b.osm.buildings.filter(x => x.hSrc === 'taxmin').length;
@@ -6069,6 +6144,7 @@ export class Editor {
   }
   private renderPanel(): void {
     this.panelDirty = false;
+    queueMicrotask(() => this.syncCArea());
     this.showAptBoxes(); this.syncBTools(); this.syncHandles();
     if (this.sframe) { this.el.panel.classList.remove('shut'); this.root?.classList.remove('pshut'); this.renderFramePanel(); return; }
     const shut = !this.panelOpen && !this.inspOn(); this.el.panel.classList.toggle('shut', shut); this.root?.classList.toggle('pshut', shut);
