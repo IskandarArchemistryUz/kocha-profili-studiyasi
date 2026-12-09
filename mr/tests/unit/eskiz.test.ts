@@ -94,6 +94,8 @@ describe('eskizlar', { timeout: 60000 }, () => {
     const [A, B] = d.eskizlar!;
     d = renameEskiz(d, B.id, '  Minoralar  ');
     expect(d.eskizlar![1].name).toBe('Minoralar');
+    // nom roʻyxatdagi harf bilan bir xil: B qayta nomlangan boʻlsa ham uchinchisi — «Eskiz C» (C harfi ostida)
+    expect(addEskiz(d, 'toza').eskizlar![2].name).toBe('Eskiz C');
     d = setBaseEskiz(d, B.id);
     expect(eskizRows(d)[1].base).toBe(true);
     const away = switchEskiz(d, A.id);

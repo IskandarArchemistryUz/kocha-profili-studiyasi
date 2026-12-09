@@ -726,7 +726,10 @@ export class Editor {
       else if (icon) { p.style.top = `${r.bottom + 6}px`; p.style.right = `${Math.max(8, window.innerWidth - r.right)}px`; p.style.maxHeight = `${window.innerHeight - r.bottom - 20}px`; }
       else { p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`; }
       document.body.append(p); this.pop = p; b.setAttribute('aria-expanded', 'true');
-      const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); }; setTimeout(() => document.addEventListener('click', off), 0);
+      const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); document.removeEventListener('keydown', esc, true); }; setTimeout(() => document.addEventListener('click', off), 0);
+      // Esc — menyuni yopadi (sahna asbobiga yetmaydi)
+      const esc = (ev: KeyboardEvent) => { if (ev.key !== 'Escape') return; document.removeEventListener('keydown', esc, true); if (this.pop !== p) return; ev.stopPropagation(); this.closePop(); document.removeEventListener('click', off); };
+      document.addEventListener('keydown', esc, true);
     } });
     if (icon) b.append(svgIcon(icon), h('span', {}, label)); else b.append(h('span', {}, label), svgIcon(IC.chevDown));
     return b;

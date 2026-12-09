@@ -66,6 +66,8 @@ export function eskizRows(doc: Project): EskizRow[] {
 
 /** Keyingi boʻsh nom: «Eskiz B», «Eskiz C» … */
 function nextName(L: EskizEntry[]): string {
+  // roʻyxatdagi harf bilan bir xil boʻlsin (yangi qator — L.length-oʻrinda); band boʻlsa — birinchi boʻsh harf
+  const own = LETTERS[L.length]; if (own && !L.some(e => e.name === `Eskiz ${own}`)) return `Eskiz ${own}`;
   for (const ch of LETTERS) { const n = `Eskiz ${ch}`; if (!L.some(e => e.name === n)) return n; }
   return `Eskiz ${L.length + 1}`;
 }

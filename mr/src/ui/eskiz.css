@@ -7,7 +7,7 @@
 .app .top .popbtn.eskb[aria-expanded=true]{background:var(--fill);color:var(--ink)}
 .app .top .popbtn.eskb[aria-expanded=true] .eskl{background:var(--ink);color:var(--surface)}
 @media (max-width:1280px){.app .top .eskb .eskn,.app .top .eskb small{display:none}.app .top .eskb{padding:0 6px 0 4px}}
-.pop[data-for="eskizPop"]{width:440px;padding:12px}
+.pop[data-for="eskizPop"]{width:480px;padding:12px}
 .esk-cap{display:flex;flex-direction:column;gap:2px;font:600 13.5px var(--sans);padding:0 4px 8px}
 .esk-cap span{font:600 11px var(--sans);color:var(--muted)}
 .esk-list{display:flex;flex-direction:column;gap:6px}

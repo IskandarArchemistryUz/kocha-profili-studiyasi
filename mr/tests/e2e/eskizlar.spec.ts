@@ -43,7 +43,7 @@ test('eskizlar: toza, nusxa, almashtirish, asosiy', async ({ page }) => {
   // oxirgi hisob roʻyxatda: tark etilgan eskizlar GFA si bilan
   await expect(page.locator('.esk-row').nth(0)).toContainText('m²');
   if (shot) { await page.waitForTimeout(600); } if (shot) await page.screenshot({ path: `${shot}/eskiz-3.png` });
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await expect(page.locator('.pop')).toHaveCount(0);   // Esc menyuni yopadi
   await page.evaluate(async () => { await (window as any).__mr.saver?.flush?.(); });
   await page.waitForTimeout(1200);
   await page.reload();
