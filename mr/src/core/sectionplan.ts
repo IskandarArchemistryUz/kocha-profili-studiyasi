@@ -23,6 +23,7 @@ import { aptInteriorK, noFurniture } from './aptplan';
 import { snapMarks, stepSet, fillSpan, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
 import { chainPlan } from './chainplan';
+import { towerPlans } from './towerplan';
 import { lenLimit } from './seysmik';
 import { liftAdj, fixLiftAdj } from './liftadj';
 
@@ -69,6 +70,10 @@ export interface RulePlan {
   extRing?: XY[]; chainExt?: number;
   /** 08.12: konstruktiv toʻr boʻlaklari chegarasi — har qanotning oʻz toʻri (qiya kesim chizigʻi; 90° da burchak kvadrati cheti) */
   gridCuts?: [XY, XY][];
+  /** 09.12 (egasi): bosimli tutunsiz zinalar (N2/N3, derazasiz — 197-band) — tabiiy yoritilish talab qilinmaydi, «muhandislik» belgisi */
+  pressStairs?: XY[][];
+  /** 09.12 (egasi): minora oilasi (core/towerplan) */
+  tower?: 'T1' | 'T2' | 'T3';
   stairs: XY[][]; lifts: XY[][];
   /** 07.12 (egasi: «liftdan chiqish eshigiga ombor toʻgʻri kelmoqda»): har lift eshigi qirrasi — lift oldi xolliga qaragan tomon (lifts bilan bir tartibda) */
   liftDoors?: [XY, XY][];
@@ -366,6 +371,9 @@ export function planVariants(ring0: XY[], mods: FacadeMod[], mix: number[], size
   const r = signedArea(ring0) < 0 ? [...ring0].reverse() : ring0, want = normMix(mix);
   const ev = (pl: RulePlan): PlanVariant => { const real = planMix(pl), dev = mixDevOf(real, want), eff = pl.apts.reduce((t, a) => t + a.area, 0) / (area(r) || 1); return { plan: pl, score: planScore(pl, r, mods) - 0.3 * dev, eff, mix: real, mixDev: dev }; };
   const out: PlanVariant[] = [];
+  // 09.12 (egasi): minora — T1 / T2 / T3 oilalari (core/towerplan), meʼyorni buzmaydiganlari variant sifatida
+  const tw = towerOnce(r, mods, size, so);
+  if (tw) return tw.map(ev).sort((a, b) => b.score - a.score);
   let inMix = mix, split: number | undefined;
   for (let k = 0; k < n; k++) {
     // 12.11 (P/C torets 12–13 m va 18 m qanotlarda): kengaytirilgan torets qoʻyilgan seksiyada biror kvartiraning ichki rejasi chiqmasa
@@ -404,6 +412,21 @@ function robust(pl: RulePlan): boolean {
 /** 08.12 (egasi): yangi generator — qanotlar zanjiri (blok, L, qiyshiq L, U, Z) prototip qoidalari bilan (core/chainplan); oʻchirib qoʻyish — CHAIN.on = false */
 export const CHAIN = { on: true, /** qoldiq kesilgan reja oʻrniga eski generator (egasi 09.12: kesish maqbul — false) */ dropFallback: false, /** qoldiq oʻrniga bino uchini uzaytirish (false: qoldiq kesiladi) */ extend: true };
 const CHAIN_MEMO = new Map<string, RulePlan | null>();
+/** 09.12 (egasi): minora rejalari — oʻchirib qoʻyish TOWER.on = false (eski towerPlan) */
+export const TOWER = { on: true };
+function towerOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', so?: SecOpts): RulePlan[] | null {
+  if (!TOWER.on) return null;
+  const LR: LiftRule | null = so?.floors != null && so.topZ != null ? liftRule({ floors: so.floors, topZ: so.topZ, floorArea: area(r) * 0.85, pref: so.lifts, floorH: so.floorH, popPerFloor: so.popPerFloor }) : null;
+  const blind = mods.filter(m => m.blind), blindAt = blind.length ? (p: XY) => blind.some(m => { const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - m.a[0]) * dx + (p[1] - m.a[1]) * dy) / L2)); return Math.hypot(m.a[0] + dx * t - p[0], m.a[1] + dy * t - p[1]) < 0.3; }) : undefined;
+  const res = towerPlans(r, { topZ: so?.topZ, kgs: LR?.kg, stairL: stairLen(so?.floorH ?? 3.3), blindAt });
+  if (!res) return null;
+  return res.map(({ plan }) => {
+    plan.liftRule = LR ?? { n: 2, kg: [630, 630], fire: false, min: 1, calc: false, areaCap: null, src: 'qavat soni berilmagan — sukut 2 lift (630 kg)' };
+    plan.secMax = secMaxLen(so);
+    finishPlan(plan, mods, size);
+    return plan;
+  });
+}
 function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts): RulePlan | null {
   if (!CHAIN.on) return null;
   const tall = (so?.topZ ?? 0) >= 28 - 1e-6;
@@ -2182,7 +2205,9 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
   const openSeg = (m: FacadeMod): XY[] => [m.a, m.b, [(m.a[0] + m.b[0]) / 2 + (m.b[1] - m.a[1]) * 0.01, (m.a[1] + m.b[1]) / 2 - (m.b[0] - m.a[0]) * 0.01]];
   const winLen = (rs: XY[][]) => mods.filter(m => !m.blind).reduce((t, m) => { const e = sharedAny(openSeg(m), rs); return t + (e.len >= 0.9 ? e.len : 0); }, 0);
   const stairsAll = secs.flatMap(sc => sc.apts.length ? sc.stairs : []);
-  const darkStairs = mods.length ? stairsAll.filter(q => winLen([q]) < 0.9).length : 0;
+  const cenQ = (q: XY[]): XY => [q.reduce((t, p) => t + p[0], 0) / q.length, q.reduce((t, p) => t + p[1], 0) / q.length];
+  const isPress = (q: XY[]) => (pl.pressStairs ?? []).some(p => { const a = cenQ(p), b = cenQ(q); return Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.2; });
+  const darkStairs = mods.length ? stairsAll.filter(q => !isPress(q) && winLen([q]) < 0.9).length : 0;
   // 325, 328-bandlar — «yoʻlakli turdagi» binolarda umumiy yoʻlak tabiiy yoritiladi, deraza yuzasi ≥ pol yuzasining 1/16.
   // TALQIN: 173-band seksiyada derazasiz xollga ruxsat beradi (eng uzoq kvartira eshigidan zinagacha ≤ 12 m) — shunday seksiya
   // «seksiya turi»; masofa > 12 m boʻlsa — «yoʻlakli tur» (174-band ham yoʻlakda deraza talab qiladi). Deraza balandligi 1,5 m — ANDOZA
@@ -2218,6 +2243,7 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
     // kirish (egasi, 30.10): har seksiya xolli (1-qavatda skvoznoy kirish bilan) kamida ikki qarama-qarshi fasadga — koʻcha va hovli — chiqadi
     { id: 'kirish', title: 'Kirish: koʻcha va hovli tomondan', ok: entryBad.length ? false : entryNa ? null : true, value: entryBad.length ? `${entryBad.length} seksiya faqat bir tomonga chiqadi` : entryNa ? (mods.length ? 'burchak boʻlmasi — ochiq fasadlar bir tomonda; hovliga chiqish qoʻshni boʻlma orqali' : 'fasad modullari berilmagan') : `${secs.length} seksiya — ikki tomonlama`, norm: 'seksiya xolli (skvoznoy kirish) ikki qarama-qarshi fasadga chiqadi', source: 'Rejalash qoidasi (Strelka, «Kirish guruhi»)' },
     { id: 'evac', title: 'Eng uzoq kvartira eshigidan zinagacha (boshi berk yoʻlak)', ok: evacOk, value: `≈ ${f1(far)} m`, norm: h >= 28 ? '≤ 12 m (28 m va undan baland bino)' : evacOk === null ? '≤ 12 m derazasiz yoʻlakda; yoʻlakda deraza yoki tutun chiqarish klapani boʻlsa ≤ 25 m (I, II daraja, CO — TALQIN)' : '≤ 12 m derazasiz yoʻlakda (deraza yoki tutun chiqarish klapani bilan ≤ 25 m)', source: 'ShNQ 2.08.01-24, 172–175-bandlar, 7-jadval' },
+    ...(pl.pressStairs?.length ? [{ id: 'zina-n2', title: 'Bosimli tutunsiz zina (N2, derazasiz)', ok: null, value: `${pl.pressStairs.length} ta — havo bosimi tizimi muhandislik loyihasida; liftlar alohida shaxtada, eshiklari xollga`, norm: 'bino ≤ 50 m, qavatda kvartiralar ≤ 500 m², liftlardan biri yongʻin lifti; tutunsiz zina hajmida lift yoʻq', source: 'ShNQ 2.08.01-24, 197, 185-bandlar' } as PlanCheck] : []),
     { id: 'stairlight', title: 'Zinapoya katagining tabiiy yoritilishi', ok: !mods.length || !stairsAll.length ? null : darkStairs ? false : pl.shortStairs ? null : true, value: !mods.length ? 'fasad modullari berilmagan' : !stairsAll.length ? 'zina yoʻq' : darkStairs ? 'zina katagi tashqi devorga chiqmaydi (derazasiz)' : pl.shortStairs ? 'zina katagi fasadda, lekin marsh uzunligi 5,7 m dan kam — koʻrib chiqish' : `zina katagi tashqi devorda derazali: ${nStairs} ta`, norm: h < 28 ? 'har qavatda tashqi devorda deraza (L1 zinapoya)' : 'tabiiy yoritilgan zinapoya katagi; > 28 m — tutunsiz zina turi ShNQ 2.01.02-04 boʻyicha (TALQIN)', source: h < 28 ? 'ShNQ 2.08.01-24, 325, 168-bandlar' : 'ShNQ 2.08.01-24, 325-band' },
     { id: 'corrlight', title: 'Umumiy yoʻlakning tabiiy yoritilishi', ok: !mods.length ? null : corrBad.length ? false : true, value: !mods.length ? 'fasad modullari berilmagan' : !corrSecs.length ? 'seksiya turi — derazasiz xoll (eshikdan zinagacha ≤ 12 m)' : corrBad.length ? 'yoʻlakli seksiyada yoʻlak derazasi pol yuzasining 1:16 dan kam' : `yoʻlakli seksiya: deraza / pol ${ratioTxt}`, norm: 'yoʻlakli turda deraza yuzasi ≥ pol yuzasining 1:16 (deraza balandligi 1,5 m — ANDOZA); seksiya turida (eshikdan zinagacha ≤ 12 m) derazasiz xollga ruxsat — TALQIN', source: 'ShNQ 2.08.01-24, 325, 328, 173, 174-bandlar' },
     ...(rest > 3 ? [{ id: 'rest', title: 'Kvartiraga aylanmagan maydon (texnik)', ok: rest < 15 ? true : null, value: `≈ ${Math.round(rest)} m²`, norm: 'kam boʻlsin', source: 'Rejalash qoidasi' } as PlanCheck] : []),

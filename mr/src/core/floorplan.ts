@@ -307,6 +307,16 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
   const MOPS = G.mop;
   for (const st of G.stairs) {
     out.push(`<path d="${path(st)}" fill="#f4f2ee" stroke="#141414" stroke-width="0.5"/>`);
+    // 09.12 (egasi, minora): liftlarni oʻrab olgan 3 marshli zina (U: chap marsh, yuqori maydoncha/marsh, oʻng marsh) — towerplan
+    if (st.length === 8) {
+      const [p0, p1, p2, , p4, p5, , p7] = st, sub2 = (a: XY, b: XY): XY => [b[0] - a[0], b[1] - a[1]], nrm = (v: XY): XY => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+      const uA = nrm(sub2(p0, p1)), uB = nrm(sub2(p0, p7)), Hh = Math.hypot(...sub2(p0, p7)), wL = Math.hypot(...sub2(p0, p1)), wR = Math.hypot(...sub2(p4, p5)), dl = Math.hypot(...sub2(p1, p2));
+      const at = (o: XY, a: number, b: number): XY => [o[0] + uA[0] * a + uB[0] * b, o[1] + uA[1] * a + uB[1] * b];
+      for (let t = 0.6; t <= Math.min(dl + 0.6, Hh - 1.2) + 1e-6; t += 0.3) out.push(seg(at(p0, 0, t), at(p0, wL, t), 'stroke="#141414" stroke-width="0.15"'), seg(at(p4, 0, t), at(p4, wR, t), 'stroke="#141414" stroke-width="0.15"'));
+      const a0 = at(p0, wL / 2, 0.8), a1 = at(p0, wL / 2, Hh - wL / 2), a2 = at(p4, wR / 2, Hh - wR / 2), a3 = at(p4, wR / 2, 1.4);
+      out.push(`<path d="M${X(a0[0])} ${Y(a0[1])}L${X(a1[0])} ${Y(a1[1])}L${X(a2[0])} ${Y(a2[1])}L${X(a3[0])} ${Y(a3[1])}" fill="none" stroke="#141414" stroke-width="0.22"/>`);
+      continue;
+    }
     if (st.length !== 4) continue;
     const [a, b, , d] = st, e1 = Math.hypot(b[0] - a[0], b[1] - a[1]), e2 = Math.hypot(d[0] - a[0], d[1] - a[1]);
     const [o0, L, W2, uL, uW] = e1 >= e2 ? [a, e1, e2, [(b[0] - a[0]) / e1, (b[1] - a[1]) / e1], [(d[0] - a[0]) / e2, (d[1] - a[1]) / e2]] as const : [a, e2, e1, [(d[0] - a[0]) / e2, (d[1] - a[1]) / e2], [(b[0] - a[0]) / e1, (b[1] - a[1]) / e1]] as const;
