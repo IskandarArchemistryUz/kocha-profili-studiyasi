@@ -1,1 +1,0 @@
-export{t as ksSectionSvg}from"./kssection-Dr4g6mox.js";
