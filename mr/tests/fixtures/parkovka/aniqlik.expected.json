@@ -1,6 +1,6 @@
 {
- "pct": 47.3,
- "clean": 35,
+ "pct": 24.3,
+ "clean": 18,
  "total": 74,
  "by": {
   "ustma-ust": 0,
@@ -8,12 +8,13 @@
   "kirish": 0,
   "ulanish": 0,
   "ustun-oraliq": 0,
-  "ustun-oq": 5,
+  "ustun-oq": 50,
   "rampa": 0,
   "evak": 0,
   "burilish": 0,
   "shaxta": 0,
   "lift": 2,
+  "prolyot": 54,
   "samara": 36
  },
  "m2": 48

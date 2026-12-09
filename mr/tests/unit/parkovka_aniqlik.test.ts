@@ -18,6 +18,9 @@
  *   shaxta     — shaxta boʻlak, rampa yoki bino ostida emas;
  *   lift       — binolarning lift-zina tugunlari (seksiya rejasidan, rulePlan) garajgacha tushadi: joy, boʻlak, rampa, ustun bilan
  *                kesishmaydi va boʻlakka ≤ 3 m da chiqadi (09.12, egasi: «bu yerda liftlar kolonnalar boʻladi»);
+ *   prolyot    — binolar konstruktiv toʻri (structGrid, egasi 09.12: «mavjud binolar kolonna prolyotlari») oʻqlari kesishmasidagi
+ *                har ustun rejada bor va joy / boʻlak / rampa bilan kesishmaydi; tizim PARKOVKA_SYS (standart monolit), PARKOVKA_TRANSFER=1;
+ *                PARKOVKA_AX=1 — rejaga bino toʻri beriladi (bldAxes; standartda — yoʻq, ilova hali bermaydi)
  *   samara     — ≥ 2500 m² sathda joyga ≤ 40 m² (real misollar 25–32 m², `knowledge/claude/parkovka-misollar-tahlil.md`).
  *
  * Toʻsiq: `fixtures/parkovka/aniqlik.expected.json`. Yiqiladi, agar umumiy aniqlik pasaysa yoki biror tekshiruv boʻyicha nuqsonli
@@ -26,7 +29,9 @@
 import { describe, it, expect } from 'vitest';
 // @ts-ignore
 import * as fs from 'node:fs';
-import { ugPlan, bldStep, turnOk, liftCores, CAR_W, EVAC_MAX, type UgPlan } from '../../src/core/parkplan';
+import { ugPlan, turnOk, liftCores, axisPosts, CAR_W, EVAC_MAX, type UgPlan, type BldAxes } from '../../src/core/parkplan';
+import { structGrid } from '../../src/core/axes';
+import type { ConstructSys } from '../../src/core/doc';
 import { rulePlan } from '../../src/core/sectionplan';
 import { rampNeed } from '../../src/core/mlpark';
 import { inset } from '../../src/core/generator';
@@ -54,8 +59,6 @@ function hit(a: XY[], b: XY[], tol = 0.02): boolean {
 }
 /** qavariq koʻpburchaklar orasidagi masofa (kesishmasa) */
 const box = (q: XY[]) => { const xs = q.map(p => p[0]), ys = q.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
-const angOf = (r: XY[]) => { let bl = 0, ba = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], l = dist(a, b); if (l > bl) { bl = l; ba = Math.atan2(b[1] - a[1], b[0] - a[0]); } } return ((ba % Math.PI) + Math.PI) % Math.PI; };
-const angDiff90 = (a: number, b: number) => { const d = Math.abs(((a - b) % (Math.PI / 2) + Math.PI / 2) % (Math.PI / 2)); return Math.min(d, Math.PI / 2 - d); };
 
 // ---------- korpus ----------
 const rect = (L: number, D: number, x0 = 0, y0 = 0): XY[] => [[x0, y0], [x0 + L, y0], [x0 + L, y0 + D], [x0, y0 + D]];
@@ -65,17 +68,23 @@ const trap = (a: number, b: number, h: number): XY[] => [[0, 0], [a, 0], [(a + b
 /** egri burchakli (namunadagi kabi): toʻgʻri toʻrtburchak, bir burchagi R radiusli yoy */
 const rounded = (L: number, D: number, R: number): XY[] => { const out: XY[] = [[0, 0], [L - R, 0]]; for (let k = 1; k < 8; k++) { const t = -Math.PI / 2 + k * Math.PI / 16; out.push([L - R + R * Math.cos(t), R + R * Math.sin(t)]); } out.push([L, R], [L, D], [0, D]); return out; };
 
-type Case = { id: string; A: XY[]; blds: XY[][]; entry?: { at: XY; dir: number }; shafts: XY[]; cores: XY[][] };
-/** bino seksiyalari lift-zina tugunlari (generator rejasi, miks 30/40/20/10) — bir xil bino uchun bir marta */
-const coreMemo = new Map<string, XY[][]>();
-function coresOf(blds: XY[][]): XY[][] {
-  return blds.flatMap(b => {
-    const k = JSON.stringify(b.map(p => p.map(v => Math.round(v * 100))));
-    let r = coreMemo.get(k);
-    if (!r) { try { const pl = rulePlan(b, [], [0.3, 0.4, 0.2, 0.1]); r = liftCores(pl.sections.length ? pl.sections : [pl], b); } catch { r = []; } coreMemo.set(k, r); }
-    return r;
-  });
+type Case = { id: string; A: XY[]; blds: XY[][]; entry?: { at: XY; dir: number }; shafts: XY[]; cores: XY[][]; axes: BldAxes[] };
+const SYS = (ENV.PARKOVKA_SYS ?? 'monolit') as ConstructSys, TRANSFER = !!ENV.PARKOVKA_TRANSFER;
+/** bino seksiyalari lift-zina tugunlari va konstruktiv toʻri (generator rejasi, miks 30/40/20/10; 9 qavat, 8 ball) — bir xil bino uchun bir marta */
+const memo = new Map<string, { cores: XY[][]; axes: BldAxes[] }>();
+function bOf(b: XY[]): { cores: XY[][]; axes: BldAxes[] } {
+  const k = JSON.stringify(b.map(p => p.map(v => Math.round(v * 100))));
+  let r = memo.get(k);
+  if (!r) {
+    try {
+      const pl = rulePlan(b, [], [0.3, 0.4, 0.2, 0.1]), g = structGrid(b, pl, { sys: SYS, seismic: 8, H: 27, floors: 9 });
+      r = { cores: liftCores(pl.sections.length ? pl.sections : [pl], b), axes: g.blocks.map(x => ({ ring: x.ring, U: x.U, xs: x.x.map(a => a.pos), ys: x.y.map(a => a.pos) })) };
+    } catch { r = { cores: [], axes: [] }; }
+    memo.set(k, r);
+  }
+  return r;
 }
+const coresOf = (blds: XY[][]) => blds.flatMap(b => bOf(b).cores), axesOf = (blds: XY[][]) => blds.flatMap(b => bOf(b).axes);
 function bldsFor(kind: string, A: XY[]): XY[][] {
   const [x0, y0, x1, y1] = box(A), W = x1 - x0, H = y1 - y0, d = 15, s = 3;
   if (kind === 'yoq') return [];
@@ -101,23 +110,23 @@ function corpus(): Case[] {
   // jonli namuna (Perimetral blok, yer osti) — haqiqiy generator chiqishi: garaj konturi, binolar, pandus kirishi va shaxtalar
   const nm = JSON.parse(fs.readFileSync(new URL('../fixtures/parkovka/namuna.json', import.meta.url), 'utf8')) as { A: XY[]; blds: XY[][]; entries: { kind: string; at: XY; dir?: number }[] };
   const ramp = nm.entries.find(e => e.kind === 'rampa'), nsh = nm.entries.filter(e => e.kind === 'shaxta').map(e => e.at);
-  out.push({ id: 'namuna/perimetral', A: nm.A, blds: nm.blds, shafts: nsh, cores: coresOf(nm.blds) });
-  if (ramp) out.push({ id: 'namuna/perimetral/kirish', A: nm.A, blds: nm.blds, shafts: nsh, cores: coresOf(nm.blds), entry: { at: ramp.at, dir: ramp.dir ?? 0 } });
+  out.push({ id: 'namuna/perimetral', A: nm.A, blds: nm.blds, shafts: nsh, cores: coresOf(nm.blds), axes: axesOf(nm.blds) });
+  if (ramp) out.push({ id: 'namuna/perimetral/kirish', A: nm.A, blds: nm.blds, shafts: nsh, cores: coresOf(nm.blds), axes: axesOf(nm.blds), entry: { at: ramp.at, dir: ramp.dir ?? 0 } });
   for (const [sid, A] of shapes) for (const bk of ['yoq', 'perimetr', 'burchak', 'minora']) {
     const blds = bldsFor(bk, A);
     if (bk !== 'yoq' && !blds.length) continue;
     // kirish: pastki tomon oʻrtasi, tashqariga; shaxtalar — kontur ichida ikki nuqta
     const [x0, y0, x1, y1] = box(A), e0 = A[0], e1 = A[1], m: XY = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2], ang = Math.atan2(e1[1] - e0[1], e1[0] - e0[0]) - Math.PI / 2;
     const sh = ([[x0 + (x1 - x0) * 0.3, y0 + (y1 - y0) * 0.5], [x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.35]] as XY[]).filter(p => inR(p, A));
-    const cores = coresOf(blds);
-    out.push({ id: `${sid}/${bk}`, A, blds, shafts: sh, cores });
-    out.push({ id: `${sid}/${bk}/kirish`, A, blds, shafts: sh, cores, entry: { at: m, dir: ang } });
+    const cores = coresOf(blds), axes = axesOf(blds);
+    out.push({ id: `${sid}/${bk}`, A, blds, shafts: sh, cores, axes });
+    out.push({ id: `${sid}/${bk}/kirish`, A, blds, shafts: sh, cores, axes, entry: { at: m, dir: ang } });
   }
   return out;
 }
 
 // ---------- tekshiruvlar ----------
-const CHECKS = ['ustma-ust', 'kontur', 'kirish', 'ulanish', 'ustun-oraliq', 'ustun-oq', 'rampa', 'evak', 'burilish', 'shaxta', 'lift', 'samara'] as const;
+const CHECKS = ['ustma-ust', 'kontur', 'kirish', 'ulanish', 'ustun-oraliq', 'ustun-oq', 'rampa', 'evak', 'burilish', 'shaxta', 'lift', 'prolyot', 'samara'] as const;
 type Check = typeof CHECKS[number];
 function check(c: Case, P: UgPlan, A: XY[]): Partial<Record<Check, string>> {
   const bad: Partial<Record<Check, string>> = {};
@@ -169,21 +178,18 @@ function check(c: Case, P: UgPlan, A: XY[]): Partial<Record<Check, string>> {
     }
   }
   if (cg) bad['ustun-oraliq'] = `${cg} joyda kuzov yonidan ustungacha < 0,5 m`;
-  // ustun-oʻq: bino ostidagi ustunlar bino oʻqlarida
-  const step = bldStep(8); let ax = 0, under = 0; const axB: string[] = [];
-  for (const [bi, b] of c.blds.entries()) { const ax0 = ax;
-    // oʻq — bino toretsidan (uzun oʻq boʻylab) yoki boʻylama fasadidan (qisqa oʻq boʻylab) karkas qadamiga karrali chiziq; ustun ikki
-    // oilaning kamida birida boʻlsa — oʻqda (ikkinchi oila parkovka qatorlari bilan kesishadi — boʻlak / qator orqasi)
-    const a = angOf(b), fam = [a, a + Math.PI / 2].map(t => { const U: XY = [Math.cos(t), Math.sin(t)], T = (p: XY) => p[0] * U[0] + p[1] * U[1], tb = b.map(T); return { T, t0: Math.min(...tb), t1: Math.max(...tb) }; });
-    for (const k of K) {
-      const ck = cen(k); if (!inR(ck, b) || ringD(ck, b) < 0.6) continue; under++;
-      const ka = Math.atan2(k[1][1] - k[0][1], k[1][0] - k[0][0]);
-      const onAx = fam.some(f => { const u = f.T(ck) - f.t0, r = u - Math.round(u / step) * step; return Math.abs(r) <= 0.35 || Math.abs(f.T(ck) - f.t1) <= 0.35; });
-      if (angDiff90(ka, a) > 0.035 || !onAx) ax++;
-    }
-    if (ax > ax0) axB.push(`b${bi}:${ax - ax0}`);
+  // ustun-oʻq: bino ostidagi har ustun — bino toʻri oʻqlari kesishmasida (structGrid; ≤ 0,35 m)
+  const posts = axisPosts(c.axes, TRANSFER).filter(q => inR(cen(q), A) && !c.cores.some(k => inR(cen(q), k))), pc = posts.map(cen);
+  let ax = 0, under = 0;
+  for (const k of K) { const ck = cen(k); if (!c.blds.some(b => inR(ck, b) && ringD(ck, b) > 0.6)) continue; under++; if (!pc.some(p => dist(p, ck) <= 0.35)) ax++; }
+  if (ax) bad['ustun-oq'] = `${ax} / ${under} ustun bino oʻqlari kesishmasida emas`;
+  // prolyot: bino toʻri ustunlari rejada bor va joy / boʻlak / rampa bilan kesishmaydi
+  const pk: Record<string, number> = {}; let miss = 0;
+  for (const q of posts) {
+    if (!K.some(k => dist(cen(k), cen(q)) <= 0.35)) miss++;
+    for (const [nm, L] of [['joy', S], ['boʻlak', Ai], ['rampa', R]] as const) if (L.some(o => hit(q, o))) pk[nm] = (pk[nm] ?? 0) + 1;
   }
-  if (ax) bad['ustun-oq'] = `${ax} / ${under} ustun bino oʻqida emas (${axB.join(' ')})`;
+  if (miss || Object.keys(pk).length) bad.prolyot = `${posts.length} ustundan: ${[...(miss ? [`rejada yoʻq ${miss}`] : []), ...Object.entries(pk).map(([k2, v]) => `${k2} ustida ${v}`)].join(', ')}`;
   // rampa
   const need = Math.max(1, rampNeed(P.per * LEVELS).two + (rampNeed(P.per * LEVELS).two ? 0 : 0));
   if (!P.rampFit || P.nRamps < need || !R.length) bad.rampa = `rampa ${P.nRamps}/${need}${P.rampFit ? '' : ', sigʻmadi'}`;
@@ -225,6 +231,7 @@ function svg(c: Case, P: UgPlan, bad: Partial<Record<Check, string>>): void {
   for (const q of P.cols) s += pg(q, '#000');
   for (const q of c.blds) s += pg(q, 'none', '#c0f');
   for (const q of c.cores) s += pg(q, '#d33', '#900', 0.85);
+  for (const q of axisPosts(c.axes, TRANSFER)) s += pg(q, '#f0f', '#a0a');
   for (const p of P.shafts) s += pg([[p[0] - 1, p[1] - 1], [p[0] + 1, p[1] - 1], [p[0] + 1, p[1] + 1], [p[0] - 1, p[1] + 1]], '#2a8', '#063');
   s += `<text x="6" y="17" font-size="14" font-family="sans-serif">${c.id}: ${P.per} joy · evak ${P.evac} m · tugun ${P.cores.length} · ${Object.entries(bad).map(([k2, v]) => `${k2}: ${v}`).join(' · ') || 'toza'}</text></svg>`;
   fs.mkdirSync(ENV.PARKOVKA_SVG, { recursive: true }); fs.writeFileSync(`${ENV.PARKOVKA_SVG}/${c.id.replace(/\//g, '_')}.svg`, s);
@@ -235,7 +242,7 @@ function measure(): { rows: Row[]; clean: number; total: number; pct: number; by
   const rows: Row[] = [];
   for (const c of corpus()) {
     const A = inset(c.A, 0.3) ?? c.A;
-    const P = ugPlan(c.A, 'p90', LEVELS, { blds: c.blds, avoid: c.blds, seismic: 8, shafts: c.shafts, ...(ENV.PARKOVKA_NOCORE ? {} : { bldCores: c.cores }), ...(c.entry ? { entry: c.entry } : {}) }, inset);
+    const P = ugPlan(c.A, 'p90', LEVELS, { blds: c.blds, avoid: c.blds, seismic: 8, shafts: c.shafts, ...(ENV.PARKOVKA_NOCORE ? {} : { bldCores: c.cores }), ...(ENV.PARKOVKA_AX ? { bldAxes: c.axes, transfer: TRANSFER } : {}), ...(c.entry ? { entry: c.entry } : {}) }, inset);
     if (!P) { rows.push({ id: c.id, per: 0, m2: 0, bad: { samara: 'reja yoʻq' } }); continue; }
     const bad = check(c, P, A);
     rows.push({ id: c.id, per: P.per, m2: Math.round(area(c.A) / Math.max(1, P.per) * 10) / 10, bad });
