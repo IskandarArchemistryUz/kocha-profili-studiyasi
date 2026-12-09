@@ -269,6 +269,12 @@ export interface ParkAccess { lanes: XY[][]; len: number; removed: number; exit:
  *     mahalliy koʻcha chorrahasidan ≥ 20 m; kvartal burchagi — chorraha deb olinadi, taxmin);
  *  eni — 5,5 m (ShNQ 2.07.06-24, 106-band: turar joyga kirish yoʻli). Yoʻl ustidagi joylar olib tashlanadi.
  */
+/** qavariq koʻpburchakni yarim tekislik bilan kesish: (x − o)·n ≥ 0 qismi */
+function clipHalf(r: XY[], o: XY, n: XY): XY[] {
+  const f = (p: XY) => (p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1], out: XY[] = [];
+  for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], fa = f(a), fb = f(b); if (fa >= 0) out.push(a); if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
+  return out;
+}
 function accessGroup(L: StallLayout, aisles: XY[][], A: XY[], blds: XY[][], w: number, gap: number): { lanes: XY[][]; len: number; exit: XY } | null {
   if (!aisles.length) return null;
   const u: XY = [Math.cos(L.angle), Math.sin(L.angle)], v: XY = [-u[1], u[0]];
@@ -286,8 +292,10 @@ function accessGroup(L: StallLayout, aisles: XY[][], A: XY[], blds: XY[][], w: n
       t = Math.max((gap + w / 2) / el, Math.min(1 - (gap + w / 2) / el, t));
       const q: XY = [a[0] + ex * t, a[1] + ey * t], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (b && len >= b.len) continue;
-      const lane = len > 1 ? band(p, q, w) : null;
-      if (lane && (blocked(lane) || !inside([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], A))) continue;
+      // 09.12 (aniqlik): qiya yoʻlning chegaradan chiqib turgan uchi — chiqish qirrasi boʻyicha kesiladi (yoʻl kvartal ichida qoladi)
+      const lane0 = len > 1 ? band(p, q, w) : null, nIn: XY = [-ey / el, ex / el], sgn = inside([q[0] + nIn[0] * 0.5, q[1] + nIn[1] * 0.5], A) ? 1 : -1;
+      const lane = lane0 ? clipHalf(lane0, a, [nIn[0] * sgn, nIn[1] * sgn]) : null;
+      if (lane && (lane.length < 3 || blocked(lane) || !inside([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], A) || !lane.every(x => inside(x, A) || ringD(x, A) < 0.05))) continue;
       b = { lane, len, q };
     }
     return b;
