@@ -22,7 +22,9 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`konstrukti
   // «Oʻlchamlar»: oʻq doiralari (raqam va harf) chizmada
   await page.click('#albView [data-view=olcham]');
   const txt = await page.locator('#albPlan svg').first().evaluate(s => s.textContent ?? '');
-  expect(txt).toContain('А'); expect(txt).toMatch(/\b1\b/);
+  // 08.12: harflar lotincha (rus interfeysida — kirillcha)
+  const lets = await page.locator('#albPlan svg').first().evaluate(s => [...s.querySelectorAll('text')].filter(t => t.textContent === 'A' || t.textContent === 'А').length);
+  expect(lets).toBeGreaterThan(0); expect(txt).toMatch(/\b1\b/);
   if (process.env.GX_SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.GX_SHOTS}/oqlar_${w}${dark ? 'd' : 'l'}.png` }); }
   // tizim → karkas: albom qayta ochiladi, qadamlar kattaroq (≥ 5,4 m)
   await page.click('#albAxSys [data-sys=karkas]');

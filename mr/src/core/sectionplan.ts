@@ -1586,9 +1586,37 @@ function sideDoorBack(a: RuleApt, mop: XY[][], mods: FacadeMod[]): XY | null {
   }
   return null;
 }
+/** 08.12 (egasi, 1-bosqich): evakuatsiya yoʻli — MOP (yoʻlak, xoll, tambur) ichidagi eng qisqa yoʻl (koʻrinish grafi + Dijkstra).
+ *  Avval global oʻqlarda Manxetten masofa olinardi: burilgan binoda 1,4 martagacha oshib ketar, U / burchak koridorida aylanib oʻtishni
+ *  sezmasdi. Nuqta «ichida» — MOP halqalaridan birining ichida yoki chegarasidan ≤ 6 sm (eshiklar devor ustida turadi).
+ *  Manbalardan (zina eshiklari) bir marta hisoblanadi; har kvartira eshigi uchun — koʻrinadigan tugunlar orqali. Yoʻl topilmasa — null. */
+export function mopPaths(rings: XY[][], sources: XY[]): (p: XY) => number | null {
+  const R = rings.filter(r => r.length >= 3); if (!R.length || !sources.length) return () => null;
+  const TOL = 0.06, STEP = 0.2;
+  const nearEdge = (q: XY) => R.some(r => r.some((a, k) => { const b = r[(k + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]) <= TOL; }));
+  const ins = (q: XY) => R.some(r => pointIn(q, r)) || nearEdge(q);
+  const vis = (a: XY, b: XY) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / STEP)); for (let k = 1; k < n; k++) { const t = k / n; if (!ins([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return false; } return true; };
+  const V: XY[] = []; for (const r of R) for (const v of r) if (!V.some(w => Math.hypot(w[0] - v[0], w[1] - v[1]) < 0.02)) V.push(v);
+  const S = sources.filter(ins); if (!S.length) return () => null;
+  const dist = (a: XY, b: XY) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const D = V.map(v => Math.min(Infinity, ...S.filter(c => vis(c, v)).map(c => dist(c, v))));
+  const done = V.map(() => false);
+  for (;;) {
+    let i = -1; for (let k = 0; k < V.length; k++) if (!done[k] && D[k] < Infinity && (i < 0 || D[k] < D[i])) i = k;
+    if (i < 0) break; done[i] = true;
+    for (let k = 0; k < V.length; k++) if (!done[k]) { const w = D[i] + dist(V[i], V[k]); if (w < D[k] - 1e-9 && vis(V[i], V[k])) D[k] = w; }
+  }
+  return (p: XY) => {
+    if (!ins(p)) return null;
+    let best = Math.min(Infinity, ...S.filter(c => vis(p, c)).map(c => dist(p, c)));
+    for (let k = 0; k < V.length; k++) if (D[k] < Infinity && D[k] + dist(p, V[k]) < best && vis(p, V[k])) best = D[k] + dist(p, V[k]);
+    return best < Infinity ? best : null;
+  };
+}
 /** 07.12: derazasiz xollli seksiya (ShNQ 2.08.01-24, 173-band — eng uzoq kvartira eshigidan zina katagigacha ≤ 12 m): eshigi zinadan
  *  uzoq (> 12 m) kvartira — odatda boʻlinishdan qolgan yarmi — eshigi yaqinroq qoʻshnisiga qoʻshiladi (birlashma bitta halqa, ≤ cap m²).
- *  Masofa — MOP bilan eng uzun umumiy qirra oʻrtasidan zina eshigigacha (Manxetten), planChecks dagi evac bilan bir xil yondashuv */
+ *  Masofa — MOP bilan eng uzun umumiy qirra oʻrtasidan zina eshigigacha (Manxetten; 08.12 dan planChecks MOP yoʻlidan oʻlchaydi — bu yerda
+ *  hali Manxetten: generatsiya natijasi oʻzgarmasin, keyingi bosqichda) */
 function mergeFarFlats(apts: RuleApt[], sec: number, M: XY[][], stairs: XY[][], cap: number) {
   const stD = stairs.map(q => sharedAny(q, M)).filter(e => e.len >= 0.5).map(e => e.mid); if (!stD.length) return;
   const dist = (q: XY[]) => { const e = sharedAny(q, M); return e.len < 0.9 ? 0 : Math.min(...stD.map(c => Math.abs(e.mid[0] - c[0]) + Math.abs(e.mid[1] - c[1]))); };
@@ -2050,7 +2078,7 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
   let overlap = 0; for (let i = 0; i < pl.apts.length; i++) for (let j = i + 1; j < pl.apts.length; j++) overlap += inter([pl.apts[i].ring], [pl.apts[j].ring]).reduce((s, q) => s + area(q), 0);
   const big = secs.map(s => totalArea(pl, s.apts)), over = big.filter((A, k) => A > 550 && secs[k].stairs.length < 2).length, mid550 = big.filter((A, k) => A > 500 && A <= 550 && secs[k].stairs.length < 2).length;
   const perSec = secs.map(s => s.apts.length), maxPer = Math.max(0, ...perSec);
-  // 05.11: kvartira eshigi (koridor bilan umumiy qirra oʻrtasi) → zina katagi eshigi (koridor bilan umumiy qirra); yoʻlak boʻylab — Manhetten masofasi
+  // 05.11: kvartira eshigi (koridor bilan umumiy qirra oʻrtasi) → zina katagi eshigi (koridor bilan umumiy qirra); 08.12 dan — MOP ichidagi eng qisqa yoʻl (mopPaths)
   // 07.12: zina katagining MOP bilan umumiy qirralari bir nechta boʻlishi mumkin (koridor + liftlar orqasidagi xoll) — eshik sifatida
   // kvartira eshigiga eng yaqini olinadi (avval eng uzun umumiy qirra — xoll tomoni — olinib masofa 2–3 m ga oshib ketardi)
   // 07.12 (TALQIN): andoza zina oldidagi tambur — zina katagining qismi (yongʻinga chidamli eshik bilan); eshik tamburning koridor tomonida —
@@ -2083,7 +2111,15 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
     return out.length ? out.map(d => viaTambur(d, q, tb)) : [cen(q)];
   };
   // kvartira eshigi — finishPlan/doorEdge tanlagan oʻrin (koridor tomonidagi devor), MOP bilan eng uzun umumiy qirra emas (u xoll tomoniga tushib masofani oshirardi)
-  const far = Math.max(0, ...pl.apts.map((a, i) => { const s = secOf(i), mop = s?.mop ?? pl.mop, d = a.door; const sc = (s?.stairs ?? pl.stairs).flatMap(q => stairDoors(q, mop, s?.tambur ?? [])); return sc.length ? Math.min(...sc.map(c => Math.abs(d[0] - c[0]) + Math.abs(d[1] - c[1]))) : 0; }));
+  // 08.12 (egasi, 1-bosqich): masofa MOP ichidagi eng qisqa yoʻl boʻylab (mopPaths); yoʻl topilmasa — avvalgi Manxetten (zaxira)
+  const pathOf = new Map<number, (p: XY) => number | null>();
+  const far = Math.max(0, ...pl.apts.map((a, i) => {
+    const s = secOf(i), mop = s?.mop ?? pl.mop, d = a.door; const sc = (s?.stairs ?? pl.stairs).flatMap(q => stairDoors(q, mop, s?.tambur ?? [])); if (!sc.length) return 0;
+    const key = s ? secs.indexOf(s) : -1;
+    if (!pathOf.has(key)) pathOf.set(key, mopPaths([...mop, ...(s?.tambur ?? [])], sc));
+    const g = pathOf.get(key)!(d);
+    return g ?? Math.min(...sc.map(c => Math.abs(d[0] - c[0]) + Math.abs(d[1] - c[1])));
+  }));
   // ShNQ 2.08.01-24: 173-band — derazasiz yoʻlakda eng uzoq kvartira eshigidan zinagacha ≤ 12 m; 174-band — yoʻlakda deraza yoki tutun chiqarish
   // klapani boʻlsa 7-jadvalning «boshi berk yoʻlak» ustuni (I, II olovbardoshlik, CO — 25 m; daraja sukuti TALQIN); 175-band — 28 m va undan baland binoda ≤ 12 m
   // 07.12: baho koʻrsatilgan (0,1 m gacha yaxlitlangan) qiymat boʻyicha — «≈ 12,1 m» yozilib «mos» chiqmasin

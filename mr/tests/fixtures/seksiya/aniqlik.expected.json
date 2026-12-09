@@ -1,11 +1,11 @@
 {
   "n": 111,
-  "clean": 90,
-  "pct": 81.1,
+  "clean": 100,
+  "pct": 90.1,
   "parts": {
     "etalon": {
       "n": 39,
-      "clean": 29
+      "clean": 39
     },
     "misol": {
       "n": 4,
@@ -17,7 +17,7 @@
     }
   },
   "byCheck": {
-    "ax-T1": 16,
+    "ax-T1": 5,
     "ax-T4a": 1,
     "ax-T4b": 2,
     "corrlight": 2,
@@ -32,7 +32,7 @@
     "ax-T5min": 21,
     "ax-T7": 111,
     "berk": 41,
-    "evac": 68,
+    "evac": 52,
     "h28": 19,
     "lift-230": 10,
     "liftn": 21,
