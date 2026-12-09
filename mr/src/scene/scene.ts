@@ -1712,6 +1712,7 @@ export class Scene3D {
     // 07.12 (R1): soya kuchi — uslubdan (Yengil deyarli soyasiz, Shtrix — soyasiz)
     const m = new THREE.Mesh(g, new THREE.ShadowMaterial({ opacity: this.lk ? this.lk.shadow * 1.5 : 0.3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
     m.receiveShadow = true; m.renderOrder = 8; m.name = 'soya'; m.userData.shadowCatcher = true;
+    withSiteFog(m.material, this.fogU);   // 09.12: atrof soyalari ham tumanda soʻnadi (sfgM.w = 0 — uslubsiz rejimda taʼsiri yoʻq)
     this.scene.add(m); this.shCatch = m;
   }
 

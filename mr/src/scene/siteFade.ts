@@ -65,6 +65,8 @@ export function siteFogUniforms(): SiteFogU {
 export function withSiteFog(mat: THREE.Material, U: SiteFogU, ground = false): void {
   if (mat.userData.siteFog || (mat as THREE.ShaderMaterial).isShaderMaterial || (mat as THREE.SpriteMaterial).isSpriteMaterial) return;
   mat.userData.siteFog = true;
+  const shadow = !!(mat as THREE.ShadowMaterial).isShadowMaterial;   // 09.12: soya tutqich (ShadowMaterial) — rang emas, shaffoflik soʻnadi; yer kabi tez (aks holda uzoq binolar soyasi tumanda «dogʻ»)
+  if (shadow) ground = true;
   const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r);
@@ -75,9 +77,9 @@ export function withSiteFog(mat: THREE.Material, U: SiteFogU, ground = false): v
     sfgW = instanceMatrix * sfgW;
   #endif
     sfgW = modelMatrix * sfgW; vSfg = vec2(sfgW.x, -sfgW.z); }`);
-    sh.fragmentShader = 'uniform sampler2D sfgT;\nuniform vec4 sfgM;\nuniform vec3 sfgC;\nuniform float sfgG;\nvarying vec2 vSfg;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (sfgM.w > 0.0) {${ground ? ' gl_FragColor.rgb *= sfgG;' : ''} float sfgT0 = texture2D(sfgT, (vSfg - sfgM.xy) / sfgM.z).r; float sfgF = mix(sfgT0 * sfgM.w, 1.0, smoothstep(0.85, 1.0, sfgT0));${ground ? ' sfgF = max(sfgF, smoothstep(0.0, 0.25, sfgT0));' : ''} gl_FragColor.rgb = mix(gl_FragColor.rgb, sfgC, clamp(sfgF, 0.0, 1.0)); }
+    sh.fragmentShader = 'uniform sampler2D sfgT;\nuniform vec4 sfgM;\nuniform vec3 sfgC;\nuniform float sfgG;\nvarying vec2 vSfg;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (sfgM.w > 0.0) {${ground && !shadow ? ' gl_FragColor.rgb *= sfgG;' : ''} float sfgT0 = texture2D(sfgT, (vSfg - sfgM.xy) / sfgM.z).r; float sfgF = mix(sfgT0 * sfgM.w, 1.0, smoothstep(0.85, 1.0, sfgT0));${ground ? ' sfgF = max(sfgF, smoothstep(0.0, 0.25, sfgT0));' : ''}${shadow ? ' gl_FragColor.a *= 1.0 - clamp(sfgF, 0.0, 1.0);' : ' gl_FragColor.rgb = mix(gl_FragColor.rgb, sfgC, clamp(sfgF, 0.0, 1.0));'} }
 #include <tonemapping_fragment>`);
   };
-  mat.customProgramCacheKey = () => prevKey() + (ground ? '|sfgG' : '|sfg');
+  mat.customProgramCacheKey = () => prevKey() + (shadow ? '|sfgS' : ground ? '|sfgG' : '|sfg');
   mat.needsUpdate = true;
 }
