@@ -38,3 +38,17 @@ describe('variantlar xilma-xilligi (18.11)', () => {
     it(`${nm} ${t} UMN ${far}: 8 tadan kamida 5 tasi farqli`, () => { expect(distinct(blk, t, far)).toBeGreaterThanOrEqual(5); });
   }
 });
+
+/** 09.12 (egasi: «generatsiya koʻp variant bera olmayapti» — D-11, perimetral blok, aniq oʻlcham): avval aniq oʻlcham rejimida 24 variantdan
+ *  1–2 xil joylashuv chiqardi (notekis kvartalda qirralar navbati oʻzgarmasdi, seksiya uzunligi qatʼiy). Endi — qirralar navbati, ochiq tomon,
+ *  qoldiq uchi; joylashuv (qavatlarsiz, 4 m aniqlikda) 12 tadan kamida 5 xil */
+describe('variantlar: aniq oʻlcham rejimida ham joylashuv oʻzgaradi (09.12)', () => {
+  const r12 = (r: XY[], deg: number): XY[] => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return r.map(p => [p[0] * c - p[1] * s, p[0] * s + p[1] * c] as XY); };
+  const lay = (r: ReturnType<typeof generate>) => r.sections.filter(s => s.kind !== 'arka').map(s => s.ring.map(p => p.map(x => Math.round(x / 4)).join(',')).join(';')).sort().join('|');
+  const cases: [string, XY[]][] = [['D-11 kabi qiya', r12([[0, 0], [72, -6], [92, 178], [16, 168]], -12)], ['130x100', rect(130, 100)], ['L', L]];
+  for (const [nm, blk] of cases) for (const far of [0, 2.3]) it(`${nm}, perimetr, UMN ${far}`, () => {
+    const seen = new Set<string>();
+    for (let v = 0; v < 12; v++) { const r = generate(blk, { ...DEFAULT_GEN, typology: 'perimetr', maxF: 14, minF: 5, far, exact: true, maxLen: 48, variant: v }, 3.3, {}); expect(r.sections.length).toBeGreaterThan(0); seen.add(lay(r)); }
+    expect(seen.size).toBeGreaterThanOrEqual(5);
+  });
+});

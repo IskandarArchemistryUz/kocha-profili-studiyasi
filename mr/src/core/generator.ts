@@ -116,7 +116,11 @@ let XS = { full: 0, short: 0, gap: 0, stretch: 0 };
 /** 18.11 (T0): variant boʻyicha joylashuv tutqichlari — generate() har chaqiruvda oʻrnatadi. ox/oy — nuqtali binolar toʻrining
  *  boʻsh joyda siljishi (0 — bir chetga, 0,5 — markaz, 1 — ikkinchi chetga); stg — har ikkinchi qatorni yarim qadamga surish (shaxmat);
  *  cs — «blok + minora» da minora burchaklari: 0 — ikkala shimoliy, 1 — shimoli-gʻarbiy, 2 — shimoli-sharqiy. Meʼyoriy masofalar oʻzgarmaydi */
-let PV = { ox: 0.5, oy: 0.5, stg: false, cs: 0 };
+let PV = PV0();
+/** 09.12 (egasi: «generatsiya koʻp variant bera olmayapti»): variant 0 — asosiy; qolgan tutqichlar ham shu yerda.
+ *  eo — qirralar navbati: qaysi qirra birinchi quriladi (notekis kvartal) / qaysi tomoni ochiq (perimetr: 0 yopiq, 1 janub, 2 sharq, 3 gʻarb);
+ *  mir — aniq oʻlchamda qoldiq qirraning boshida (oxirida emas); sc — balandlik sxemasi (varyScheme); ra — qatorlar yoʻnalishi (rows) */
+function PV0() { return { ox: 0.5, oy: 0.5, stg: false, cs: 0, eo: 0, mir: false, sc: 0, ra: 0 }; }
 /** 11.11 (L3): UMN maqsadi boʻyicha tanlovda erishilgan eng kam / eng koʻp UMN (qavat minF…maxF) */
 let farLo = Infinity, farHi = 0;
 /**
@@ -125,6 +129,11 @@ let farLo = Infinity, farHi = 0;
  * 3–9 m — oraliq (oʻrtada; bitta seksiyada — oxirida), < 3 m — oxirgi seksiyaga qoʻshiladi (izohda koʻrsatiladi).
  */
 function spans(c0: number, c1: number, len: number, exact: boolean, maxLen?: number): [number, number][] {
+  // 09.12: variant — qoldiq (qisqa seksiya yoki oraliq) qirraning boshida: boʻlaklar teskari tomondan oʻlchanadi
+  if (PV.mir && exact) return spansRaw(c0, c1, len, exact, maxLen).map(([a, b]) => [c0 + c1 - b, c0 + c1 - a] as [number, number]).reverse();
+  return spansRaw(c0, c1, len, exact, maxLen);
+}
+function spansRaw(c0: number, c1: number, len: number, exact: boolean, maxLen?: number): [number, number][] {
   const span = c1 - c0, out: [number, number][] = [];
   // teng boʻlaklar: seysmik chegara berilsa — boʻlak undan oshmasin (yaxlitlash 1,5·len gacha chiqarishi mumkin edi)
   if (!exact) { const m = Math.max(1, Math.round(span / len), maxLen ? Math.ceil(span / maxLen - 1e-6) : 1), st = span / m; for (let k = 0; k < m; k++) out.push([c0 + k * st, c0 + (k + 1) * st]); return out; }
@@ -200,7 +209,7 @@ export function generateBase(block: XY[], g: GenParams, floorH = FLOOR_H): GenRe
   const outer0 = (g.setbackRing ?? inset(clean(block), g.setback));
   if (!outer0) return { sections: [], capFloors: null, notes: ['Kvartal juda tor yoki shakli murakkab — chekinishdan keyin joy qolmadi'] };
   const A = clean(outer0, Math.max(6, g.depth * 0.6));
-  if (g.typology === 'qatorlar') return rows(A, g, floorH, notes);
+  if (g.typology === 'qatorlar') return PV.ra ? rowsTurned(A, g, floorH, notes) : rows(A, g, floorH, notes);
   // toza perimetr (L-burchaklar) faqat qavariq va yetarli keng kvartalda; aks holda — istalgan shakl uchun zaxira algoritm
   const allConvex = A.every((_, i) => cross(unit(sub(A[i], A[(i - 1 + A.length) % A.length])), unit(sub(A[(i + 1) % A.length], A[i]))) > -0.05);
   // perimetrning L-burchak mantigʻi ~90° burchak uchun; oʻtkir (< 50°) burchakda burchak seksiyasi qurilmay, qoʻshni seksiyalar
@@ -263,7 +272,7 @@ export function edgeFill(A: XY[], g: GenParams, notes: string[]): GenResult {
   const poly: Polygon = P(A);
   const placed: Polygon[] = [];
   const meta: { edge: number; first: boolean; last: boolean }[] = [];
-  const order = A.map((_, i) => i).sort((a, b) => len(sub(A[(b + 1) % n], A[b])) - len(sub(A[(a + 1) % n], A[a])));
+  const order = edgeOrder(A);
   const southward = (N: XY) => N[1] > 0.55; // ichkari normal shimolga → qirra janubda
   const ringsOf = (mp: [number, number][][][]): XY[][] => mp.map(pp => { const r = pp[0].slice(0, -1).map(q => [q[0], q[1]] as XY); return signedArea(r) < 0 ? r.reverse() : r; });
   /** kichik boʻlakni tegib turgan seksiyaga qoʻshish (birlashma — bitta teshiksiz halqa boʻlsa) */
@@ -322,6 +331,14 @@ export function edgeFill(A: XY[], g: GenParams, notes: string[]): GenResult {
   return { sections, capFloors: null, notes };
 }
 
+/** Qirralar navbati: uzunidan qisqasiga; 09.12 (variant, PV.eo): eo-chi uzun qirra birinchi — qolgan qirralar unga moslashadi
+ *  (boshqa tomonda qator, boshqa burchakda L). Qisqa (< 20 m) qirralar navbat boshiga chiqarilmaydi */
+function edgeOrder(A: XY[]): number[] {
+  const n = A.length, L = (i: number) => len(sub(A[(i + 1) % n], A[i]));
+  const o = A.map((_, i) => i).sort((a, b) => L(b) - L(a)), ok = o.filter(i => L(i) >= 20).length;
+  if (!PV.eo || ok < 2) return o;
+  const j = PV.eo % ok; return [o[j], ...o.filter((_, k) => k !== j)];
+}
 /**
  * Notekis kvartal (27.10, tester izohi «qiyshiq, noodatiy shakllar»): seksiyalar faqat TOʻGʻRI TOʻRTBURCHAK.
  * Har qirra boʻylab chuqurligi D boʻlgan tasma kataklarga (1 m) boʻlinadi; katak kvartal ichida toʻliq yotsa va oldin
@@ -334,7 +351,7 @@ export function orthoFill(A: XY[], g: GenParams, notes: string[]): GenResult {
   const placed: { ring: XY[]; u: XY }[] = [];
   const inA = (p: XY) => inside(p, A);
   const segD = (p: XY, r: XY[]) => { let d = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], ab = sub(b, a), L2 = ab[0] * ab[0] + ab[1] * ab[1], t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / L2)) : 0; d = Math.min(d, len(sub(p, add(a, mul(ab, t))))); } return d; };
-  const order = A.map((_, i) => i).sort((a, b) => len(sub(A[(b + 1) % n], A[b])) - len(sub(A[(a + 1) % n], A[a])));
+  const order = edgeOrder(A);
   const minRun = Math.max(12, Math.min(g.secLen * 0.6, 20));
   // tutashmaydigan (qiya) seksiyalar orasi: uzun tomon ↔ torets 2·Hmax·0,3, ≥ 6 m (79-band 2-jadval)
   const gapT = Math.max(6, 0.6 * g.maxF * FLOOR_H);
@@ -734,6 +751,17 @@ function perimeter(A: XY[], g: GenParams, floorH: number, notes: string[]): GenR
     }
   }
   if (!sections.length) notes.push('Seksiya joylashmadi — parametrlarni kamaytiring');
+  // 09.12 (variant, PV.eo): perimetrning bir tomoni ochiq (U-shakl) — janub (hovliga quyosh), sharq yoki gʻarb; burchak seksiyalari qoladi.
+  // Faqat seksiya olib tashlanadi — oraliq va insolyatsiya buzilmaydi
+  if (PV.eo) {
+    const want = [null, (m: XY) => m[1] > 0.55, (m: XY) => m[0] < -0.55, (m: XY) => m[0] > 0.55][PV.eo]!;   // ichkari normal: janubiy qirrada shimolga
+    const drop = new Set(sections.filter(x => x.kind === 'oddiy' && x.face && want(x.face.n))), live = sections.filter(x => x.kind !== 'arka').length;
+    if (drop.size && live - drop.size >= 4) {
+      const keep = sections.filter(x => !drop.has(x) && !(x.kind === 'arka' && [...drop].some(d => sharedWall(d.ring, x.ring) > 3)));
+      sections.length = 0; sections.push(...keep);
+      notes.push(`Variant: ${['', 'janubiy', 'sharqiy', 'gʻarbiy'][PV.eo]} tomoni ochiq (${drop.size} ta seksiya qoʻyilmadi) — hovli ochiladi`);
+    }
+  }
   return { sections, capFloors: cap, notes };
 }
 
@@ -759,6 +787,24 @@ function mergeCorners(A: XY[], S: GenSection[], meta: { edge: number; first: boo
   return cnt;
 }
 
+/**
+ * 09.12 (variant, PV.ra toq): qatorlar kvartal uzun qirrasi boʻylab (kvartal qiya boʻlsa). Ruxsat etilgan oraliq −15…+30°
+ * (soat mili teskarisiga): janubiy fasad 150–195° (janubi-sharq … janub), shimoliy fasad 330–15° — SanQvaN 0102-25, 3-band
+ * (janubiy, janubi-sharqiy, sharqiy yoʻnalish) va 15-band (xona derazalari 200–290° ga emas). Oraliqlar qatorlarga tik oʻlchanadi
+ */
+function rowsTurned(A: XY[], g: GenParams, floorH: number, notes: string[]): GenResult {
+  const ax = ((longestAngle(A) * 180 / Math.PI) % 180 + 270) % 180 - 90;   // −90…90
+  // toʻgʻri toʻrtburchak kvartalda burilgan qatorlar chegarada qiyshiq boʻlaklarga kesiladi (amalda qoʻllanmaydi) — faqat kvartal oʻzi qiya boʻlsa
+  // kvartal oʻqi −15…+30° oraligʻida boʻlsagina (aks holda qatorlar diagonal kesilib, fasad gʻarbga buriladi)
+  const deg = PV.ra % 2 && Math.abs(ax) >= 5 && ax >= -15 && ax <= 30 ? ax : 0;
+  if (!deg) return rows(A, g, floorH, notes);
+  const a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+  const to = (p: XY): XY => [p[0] * c + p[1] * sn, -p[0] * sn + p[1] * c], back = (p: XY): XY => [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c];
+  const r = rows(A.map(to), g, floorH, notes);
+  r.sections = r.sections.map(x => ({ ...x, ring: x.ring.map(back), ...(x.face ? { face: { p: back(x.face.p), n: back(x.face.n) } } : {}) }));
+  if (Math.round(deg)) r.notes.push(`Variant: qatorlar ${Math.round(deg) > 0 ? '+' : ''}${Math.round(deg)}° burilgan — janubiy fasad ${Math.round(180 - deg)}° (SanQvaN 0102-25, 3 va 15-bandlar: 200–290° emas)`);
+  return r;
+}
 function rows(A: XY[], g: GenParams, floorH: number, notes: string[]): GenResult {
   // kenglik boʻylab qatorlar (uzun oʻqi sharq–gʻarb): SanQvaN 0102-25, 3-band — turar joy obyektlari janubiy, janubi-sharqiy, sharqiy, shimoli-sharqiy yoʻnalishda;
   // 15-band — xona derazalari gʻarbga (200–290°) yoʻnaltirilmaydi, bu joylashuvda fasadlar janub va shimolga qaraydi
@@ -772,7 +818,8 @@ function rows(A: XY[], g: GenParams, floorH: number, notes: string[]): GenResult
   for (const p of A) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const poly: Polygon = [[...A, A[0]].map(p => [p[0], p[1]] as [number, number])];
   const sections: GenSection[] = [];
-  const count = Math.max(1, Math.floor((y1 - y0 - D) / (D + gap)) + 1), used = (count - 1) * (D + gap) + D, ys = y0 + (y1 - y0 - used) / 2;
+  // 09.12 (variant, PV.oy): qatorlar guruhi markazda (asosiy), shimolga yoki janubga surilgan — boʻsh joy (hovli) bir tomonda
+  const count = Math.max(1, Math.floor((y1 - y0 - D) / (D + gap)) + 1), used = (count - 1) * (D + gap) + D, ys = y0 + (y1 - y0 - used) * PV.oy;
   for (let k = 0; k < count; k++) {
     const by = ys + k * (D + gap);
     for (let x = x0; x < x1 - 6; x += g.secLen) {
@@ -1015,34 +1062,38 @@ export function varyGen(block: XY[], g: GenParams): { block: XY[]; g: GenParams 
 
 /** 18.11 (T0): variant raqamidan joylashuv tutqichlari (PV); 0 — asosiy (markazda, shaxmatsiz, ikkala burchak) */
 export function pvOf(v0: number): typeof PV {
-  const v = Math.max(0, Math.round(v0)); if (!v) return { ox: 0.5, oy: 0.5, stg: false, cs: 0 };
-  const O = [0, 1, 0.5];
-  return { ox: O[v % 3], oy: O[Math.floor(v / 3) % 3], stg: Math.floor(v / 2) % 2 === 1, cs: v % 3 };
+  const v = Math.max(0, Math.round(v0)); if (!v) return PV0();
+  const O = [0, 1, 0.5], k = v - 1;
+  // 09.12: joylashuv (eo) har bosishda almashadi, balandlik sxemasi (sc, 5 xil) u bilan birga emas — siljigan sikl (4 × 5 = 20 ta juftlik),
+  // har 4 tadan keyin qoldiq qirraning boshqa uchida (mir) — 40 ta turlicha birikma; qatorlar yoʻnalishi (ra) — 4 xil
+  return { ox: O[v % 3], oy: O[Math.floor(v / 3) % 3], stg: Math.floor(v / 2) % 2 === 1, cs: v % 3, eo: k % 4, mir: Math.floor(k / 4) % 2 === 1, sc: (k * 3 + 1) % 5, ra: k % 4 };
 }
 
 /**
- * 12.11: variant sxemasi (faqat qavatni pasaytiradi yoki seksiyani olib tashlaydi — oraliq va insolyatsiya cheklovlari buzilmaydi):
- * v % 4 = 1 — janubga pasayish (hovliga quyosh), 2 — perimetrning janubiy tomoni ochiq (U-shakl; ≥ 6 seksiya), 3 — ritm (har ikkinchi
- * seksiya 3 qavat past). UMN maqsadi berilganda qavatlar oʻzgarmaydi (faqat joylashuv). AMALIYOT
+ * 12.11 / 09.12: variant balandlik sxemasi (faqat qavatni pasaytiradi — oraliq va insolyatsiya cheklovlari buzilmaydi), PV.sc:
+ * 1 — janubga pasayish (hovliga quyosh), 2 — dominanta bir uchida, qolgani pasayib boradi, 3 — ritm (har ikkinchi seksiya 3 qavat past),
+ * 4 — markaz baland, chetlari past. 0 — generatorning oʻz taqsimoti. UMN maqsadi berilganda sxemadan keyingi natija tanlanadi. AMALIYOT
  */
-function varyScheme(r: GenResult, g: GenParams, t: Typology, far: number): void {
-  const v = Math.max(0, Math.round(g.variant ?? 0)), sch = v % 4; if (!v || !sch) return;
+function varyScheme(r: GenResult, g: GenParams, _t: Typology, far: number): void {
+  const v = Math.max(0, Math.round(g.variant ?? 0)), sch = PV.sc; if (!v || !sch || far > 0) return;
   const live = r.sections.filter(s => ['oddiy', 'burchak', 'qator', 'minora'].includes(s.kind));
   if (live.length < 2) return;
-  const cy = (s: GenSection) => s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length;
-  const ys = live.map(cy), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  if (sch === 2 && t === 'perimetr' && live.length >= 6 && y1 - y0 > 2 * g.depth) {
-    const drop = new Set(live.filter(s => cy(s) < y0 + 0.6 * g.depth && s.kind !== 'burchak'));
-    if (drop.size && live.length - drop.size >= 4) { r.sections = r.sections.filter(s => !drop.has(s)); r.notes.push(`Variant ${v}: janubiy tomon ochiq (${drop.size} ta seksiya olinmadi) — hovliga quyosh`); return; }
-  }
-  if (far > 0) return;
-  const lo = Math.max(1, g.minF);
+  const cy = (s: GenSection) => s.ring.reduce((a, p) => a + p[1], 0) / s.ring.length, cx = (q: GenSection) => q.ring.reduce((a, p) => a + p[0], 0) / q.ring.length;
+  const ys = live.map(cy), xs = live.map(cx), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const lo = Math.max(1, g.minF), lower = (s: GenSection, k: number) => { s.floors = Math.max(lo, Math.min(s.floors, Math.round(lo + (s.floors - lo) * (0.45 + 0.55 * k)))); };
+  if (sch === 1 && y1 - y0 > g.depth) { for (const s of live) lower(s, (cy(s) - y0) / (y1 - y0)); r.notes.push(`Variant ${v}: qavatlar janubga pasayadi`); return; }
   if (sch === 1 || sch === 2) {
-    // shimol–janub farqi kichik boʻlsa (masalan, bitta qatordagi seksiyalar) — dominanta variantga qarab bir uchida, qolgani pasayadi
-    const cx = (q: GenSection) => q.ring.reduce((a, p) => a + p[0], 0) / q.ring.length, xs = live.map(cx), flip = (v >> 2) % 2 === 1;
-    const ns = y1 - y0 > g.depth, pr = (q: GenSection) => ns ? cy(q) : flip ? -cx(q) : cx(q), p0 = ns ? y0 : flip ? -Math.max(...xs) : Math.min(...xs), p1 = ns ? y1 : flip ? -Math.min(...xs) : Math.max(...xs);
-    for (const s of live) { const k = p1 - p0 > 1 ? (pr(s) - p0) / (p1 - p0) : 1; s.floors = Math.max(lo, Math.min(s.floors, Math.round(lo + (s.floors - lo) * (0.45 + 0.55 * k)))); } r.notes.push(ns ? `Variant ${v}: qavatlar janubga pasayadi` : `Variant ${v}: dominanta bir uchida, qavatlar pasayib boradi`); }
-  else if (sch === 3) { live.sort((a, b) => cy(a) - cy(b) || a.ring[0][0] - b.ring[0][0]).forEach((s, i) => { if (i % 2) s.floors = Math.max(lo, s.floors - 3); }); r.notes.push(`Variant ${v}: balandlik ritmi (har ikkinchi seksiya 3 qavat past)`); }
+    // dominanta uzun oʻqning bir uchida (qaysi uchi — variantga qarab), qolgani pasayib boradi
+    const ns = y1 - y0 >= x1 - x0, flip = PV.mir !== (PV.eo % 2 === 1), pr = (q: GenSection) => (ns ? cy(q) : cx(q)) * (flip ? -1 : 1);
+    const ps = live.map(pr), p0 = Math.min(...ps), p1 = Math.max(...ps);
+    for (const s of live) lower(s, p1 - p0 > 1 ? (pr(s) - p0) / (p1 - p0) : 1);
+    r.notes.push(`Variant ${v}: dominanta bir uchida, qavatlar pasayib boradi`); return;
+  }
+  if (sch === 3) { live.sort((a, b) => cy(a) - cy(b) || a.ring[0][0] - b.ring[0][0]).forEach((s, i) => { if (i % 2) s.floors = Math.max(lo, s.floors - 3); }); r.notes.push(`Variant ${v}: balandlik ritmi (har ikkinchi seksiya 3 qavat past)`); return; }
+  // 4: markaz baland — kvartal markazidan uzoqlashgan sari pasayadi
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, R = Math.max(1, ...live.map(s => Math.hypot(cx(s) - mx, cy(s) - my)));
+  for (const s of live) lower(s, 1 - Math.hypot(cx(s) - mx, cy(s) - my) / R);
+  r.notes.push(`Variant ${v}: markaz baland, chetlari past`);
 }
 
 export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: GenOpts = {}): GenResult {
