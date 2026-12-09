@@ -93,9 +93,9 @@ export const STYLES2: StyleDef[] = [
     bg: '#15181c', ctx: { top: '#262b31', side: '#2d333a', side2: '#22272c', line: '#3a4148' },
     proj: { top: '#dedad2', side: '#c9c5bd', side2: '#b6b2aa', line: '#8e8a82' },
     tree: '#2f4a3a', shadow: 0.25, win: { c: '#8e8a82', op: 0.5 }, fog: 0.9, silet: { proj: 1, inner: 0.6, ctx: 0.5 }, sel: '#8ad1b6', dark: true },
-  // 09.12 PROTOTIP (egasi: Hektar soddaligi — claude hektar-goyalar-09-12): oq maket stol ustida — iliq kulrang bo‘shliq, sof oq binolar
+  // 09.12 (egasi: Hektar soddaligi — hektar-goyalar-09-12): oq maket stol ustida — iliq kulrang bo‘shliq, sof oq binolar
   // (atrof ham, loyiha ham oq; loyiha qirrasi to‘qroq), och yashil low-poly daraxt, aniq yumshoq soya; rang faqat ma’noga (kadastr, tanlov)
-  { id: 'oqmaket', name: 'Oq maket', note: 'Hektar uslubida: oq maket, rang faqat maʼlumotga — kadastr qizil, tanlov koʻk, daraxt och yashil',
+  { id: 'oqmaket', name: 'Oq maket', note: 'oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil',
     bg: '#eeece8', site: '#f8f7f4', ctx: { top: '#ffffff', side: '#f4f2ee', side2: '#e6e3de', line: '#c4c0b8' },
     proj: { top: '#ffffff', side: '#f6f4f0', side2: '#e8e5df', line: '#8a867e' },
     tree: '#9fbaa2', shadow: 0.24, win: null, fog: 0.8, silet: { proj: 1.4, inner: 0.6, ctx: 0.5 }, sel: '#425ff6', simple: true },

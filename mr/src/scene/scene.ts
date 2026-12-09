@@ -912,7 +912,7 @@ export class Scene3D {
   }
   /** Tanlovni sahnani qayta qurmasdan oʻrnatish (keyin baribir update chaqiriladigan joylar uchun) */
   setSelection(id: string | null): void { this.selected = id; }
-  /** 09.12 PROTOTIP (Hektar g‘oyasi 3): ko‘rsatkich qatori ustida — unga kiradigan binolar sahnada ko‘k (yarim shaffof qobiq + kontur) */
+  /** 09.12 (egasi, Hektar g‘oyasi 3): ko‘rsatkich qatori ustida — unga kiradigan binolar sahnada ko‘k (yarim shaffof qobiq + kontur) */
   private hoverG: THREE.Group | null = null;
   setHoverBuildings(doc: Project, ids: string[] | null): void {
     if (this.hoverG) { disposeGroup(this.hoverG); this.scene.remove(this.hoverG); this.hoverG = null; }

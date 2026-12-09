@@ -16,7 +16,7 @@ export interface Tool {
   cancel(): void;
   /** «Tugatish» tugmasi: boshlangan chizmani saqlash (yetarli nuqta boʻlsa) */
   commit?(): void;
-  /** 09.12 PROTOTIP (Hektar g‘oyasi 2): kursor yonidagi oʻlcham kartasi — qatorlar (on — yozilayotgan maydon) */
+  /** 09.12 (egasi, Hektar g‘oyasi 2): kursor yonidagi oʻlcham kartasi — qatorlar (on — yozilayotgan maydon) */
   hud?(): HudRow[] | null;
 }
 export interface HudRow { k: string; v: string; u?: string; on?: boolean }
