@@ -8913,5 +8913,15 @@
 "Hudud cheklovlari": "Contraintes du site",
 "obyekt va uning SMZ / muhofaza zonasi": "objet et sa zone sanitaire / de protection",
 "Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": "Les contraintes masquées ne sont cachées que dans la scène — les calculs et le contrôle des normes les prennent en compte.",
-"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "maquette blanche sur la table — couleur seulement pour les données : cadastre rouge, sélection bleue, arbres vert clair"
+"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "maquette blanche sur la table — couleur seulement pour les données : cadastre rouge, sélection bleue, arbres vert clair",
+"Kadastr xaritasi": "Plan cadastral",
+"yer uchastkalari chegaralari: turar (yakka, koʻp kvartirali), noturar, binosiz; uchastkaga tushganlari (maʼlumot uchun)": "limites des parcelles : résidentiel (individuel, collectif), non résidentiel, non bâti ; parcelles dans le site (à titre indicatif)",
+"Kadastr uchastkalari yuklanmagan — 1-qadam «Yer uchastkalari (kadastr)»": "Parcelles cadastrales non chargées — étape 1 « Parcelles (cadastre) »",
+"Uchastkadagi kadastr uchastkalari": "Parcelles cadastrales dans le site",
+"soni": "nombre",
+"Jami uchastkada": "Total dans le site",
+"Kadastrsiz qism (koʻcha va boshqa)": "Hors cadastre (rues et autres)",
+"Yakka tartibdagi uy": "Maison individuelle",
+"Koʻp kvartirali uy": "Immeuble collectif",
+"Yer uchastkasi (binosiz)": "Parcelle (non bâtie)"
 }

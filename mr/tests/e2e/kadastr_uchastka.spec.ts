@@ -32,6 +32,11 @@ test('kadastr uchastkalari: xato — xabar; yuklansa — kontur; rang rejimlari;
   await expect(page.locator('#kdNote')).toContainText('rasmiy koʻchirma emas'); await expect(page.locator('#kdErr')).toHaveCount(0);
   expect(await layer(page)).toMatchObject({ colorBy: 'bir', opacity: 0, n: 3, n2: 1 });
   await expect(page.locator('#kdMode [data-kd=kontur]')).toHaveAttribute('aria-pressed', 'true');
+  // 09.12: «Kadastr xaritasi» varagʻi uchun — turi rangida, sahnada qatlam yashirilsa ham
+  await page.evaluate(() => { const ed = (window as any).__mr, m = ed.store.doc.userLayers[0]; ed.run(() => ed.store.dispatch({ type: 'updateUserLayer', id: m.id, patch: { visible: false } })); });
+  expect(await page.evaluate(() => { const k = (window as any).__mr.kadastrSheet(); return k && { n: k.parcels.length, t: [...new Set(k.parcels.map((q: any) => q.turi))].sort(), src: k.src }; }))
+    .toEqual({ n: 3, t: ['Noturar', 'Yakka tartibdagi uy'], src: 'open.ngis.uz' });
+  await page.evaluate(() => { const ed = (window as any).__mr, m = ed.store.doc.userLayers[0]; ed.run(() => ed.store.dispatch({ type: 'updateUserLayer', id: m.id, patch: { visible: true } })); });
 
   await page.click('#kdMode [data-kd=turi]');
   expect(await layer(page)).toMatchObject({ colorBy: 'toifa', catField: 'turi', cats: ['Yakka tartibdagi uy', 'Noturar'] });

@@ -8915,6 +8915,16 @@
 "Maysali beton panjara: joylarda beton toʻr, kataklarida maysa": ["","Concrete grass pavers: concrete grid in the spaces, grass in the cells","Газонная решётка: бетонная решётка на местах, в ячейках трава"],
 "Hudud cheklovlari": ["","Site constraints","Ограничения территории"],
 "obyekt va uning SMZ / muhofaza zonasi": ["","object and its sanitary / protection zone","объект и его СЗЗ / охранная зона"],
-"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": ["","Hidden constraints are only hidden in the scene — calculations and code checks still include them.","Скрытые ограничения не видны только в сцене — расчёт и проверка норм их учитывают."]
+"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": ["","Hidden constraints are only hidden in the scene — calculations and code checks still include them.","Скрытые ограничения не видны только в сцене — расчёт и проверка норм их учитывают."],
+"Kadastr xaritasi": ["","Cadastral map","Кадастровая карта"],
+"yer uchastkalari chegaralari: turar (yakka, koʻp kvartirali), noturar, binosiz; uchastkaga tushganlari (maʼlumot uchun)": ["","land plot boundaries: residential (detached, multi-apartment), non-residential, vacant; plots within the site (for reference)","границы земельных участков: жилые (ИЖС, многоквартирные), нежилые, без застройки; участки в границах проекта (для справки)"],
+"Kadastr uchastkalari yuklanmagan — 1-qadam «Yer uchastkalari (kadastr)»": ["","Cadastral plots not loaded — step 1 “Land plots (cadastre)”","Кадастровые участки не загружены — шаг 1 «Земельные участки (кадастр)»"],
+"Uchastkadagi kadastr uchastkalari": ["","Cadastral plots within the site","Кадастровые участки в границах проекта"],
+"soni": ["","count","кол-во"],
+"Jami uchastkada": ["","Total within site","Всего в границах"],
+"Kadastrsiz qism (koʻcha va boshqa)": ["","Without cadastre (streets and other)","Без кадастра (улицы и прочее)"],
+"Yakka tartibdagi uy": ["","Detached house","Индивидуальный дом"],
+"Koʻp kvartirali uy": ["","Multi-apartment building","Многоквартирный дом"],
+"Yer uchastkasi (binosiz)": ["","Land plot (vacant)","Земельный участок (без застройки)"]
 }
 }

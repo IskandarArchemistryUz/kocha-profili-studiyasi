@@ -8913,5 +8913,15 @@
 "Hudud cheklovlari": "Restrições do terreno",
 "obyekt va uning SMZ / muhofaza zonasi": "objeto e sua zona sanitária / de proteção",
 "Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": "As restrições ocultas só não aparecem na cena — os cálculos e a verificação de normas as consideram.",
-"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "maquete branca sobre a mesa — cor só para dados: cadastro vermelho, seleção azul, árvores verde-claras"
+"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "maquete branca sobre a mesa — cor só para dados: cadastro vermelho, seleção azul, árvores verde-claras",
+"Kadastr xaritasi": "Mapa cadastral",
+"yer uchastkalari chegaralari: turar (yakka, koʻp kvartirali), noturar, binosiz; uchastkaga tushganlari (maʼlumot uchun)": "limites de lotes: residencial (unifamiliar, multifamiliar), não residencial, vago; lotes dentro do terreno (para referência)",
+"Kadastr uchastkalari yuklanmagan — 1-qadam «Yer uchastkalari (kadastr)»": "Lotes cadastrais não carregados — etapa 1 «Lotes (cadastro)»",
+"Uchastkadagi kadastr uchastkalari": "Lotes cadastrais dentro do terreno",
+"soni": "quantidade",
+"Jami uchastkada": "Total no terreno",
+"Kadastrsiz qism (koʻcha va boshqa)": "Sem cadastro (ruas e outros)",
+"Yakka tartibdagi uy": "Casa unifamiliar",
+"Koʻp kvartirali uy": "Edifício multifamiliar",
+"Yer uchastkasi (binosiz)": "Lote (vago)"
 }
