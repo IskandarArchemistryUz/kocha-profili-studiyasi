@@ -36,7 +36,7 @@ describe('konstruktiv oʻqlar (05.11)', () => {
     const L = b.steps.slice(0, 2), R = [...b.steps].reverse().slice(0, 2);
     expect(L).toEqual(R);                                   // simmetrik
     expect(b.steps.every(s => s <= 5.75)).toBe(true);
-    expect(b.y.map(a => a.id)).toEqual(['А', 'Б']);         // plansiz — faqat fasadlar
+    expect(b.y.map(a => a.id)).toEqual(['A', 'B']);         // plansiz — faqat fasadlar; 08.12 dan harflar lotincha
   });
   it('50 m, 8 ball, devorli → 2 boʻlma + chok (3.1-jadval: 45 m); 70 m dan baland — boʻlinmaydi', () => {
     const g = structGrid(rect(50, 14), null, { sys: 'monolit', seismic: 8, H: 30 });
