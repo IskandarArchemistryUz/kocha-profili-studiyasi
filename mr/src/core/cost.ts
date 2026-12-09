@@ -20,6 +20,8 @@ import type { Project, ConstructSys } from './doc';
 import { stagePlan } from './phasing';
 import { marketSale, marketCom, marketLand, autoPlace, type MarketSale } from './market';
 import { cityCode } from './district';
+import { placeOf } from './place';
+import { constructionK, ICP_REF, ICP_AT } from './icp';
 import type { Derived } from './derive';
 import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
@@ -254,6 +256,9 @@ export interface Estimate {
   land?: { v: number; lo: number; perM2: number; m2: number; t: PTag; src: string; at: string } | null;
   /** 06.12 (B7): eskirgan narxli bandlar — soni, smeta summasidagi ulushi (oʻrta qiymat), eng eski sana; QQS holati (smetaga qoʻshilganmi) */
   stale: { n: number; share: number; oldest: string | null }; vatOn: boolean;
+  /** 09.12 (X1): xorijiy loyiha — mamlakat (ISO alfa-2) va narx kitobi koeffitsiyenti k = PLI ÷ PLI(UZ) (ICP 2021, P);
+   *  k = null — mamlakat ICP da yoʻq: narxlar «—», oʻz narxi kiritiladi. Oʻzbekistonda — yoʻq */
+  intl?: { country: string; k: number | null; pli: number | null; pliUz: number; ref: string; at: string } | null;
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -322,12 +327,34 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate }
     : p.k === 'fasad_farq' && fd ? { ...p, lo: fd.lo, hi: fd.hi, t: fd.t, src: fd.src, at: fd.at, ref: fd.t === 'M' ? 'archemistry lab' : 'archemistry lab · eʼlonlar' } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
+  // 09.12 (X1): xorijda — narx kitobi × k (ICP 2021), bozor sukutlari yoʻq
+  const cc = doc.origin ? placeOf(doc.origin[0], doc.origin[1]).country : 'UZ', X = cc && cc !== 'UZ' ? intlBook(book, cc) : null;
+  if (X) {
+    const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, X.book, { range: null, place: null, kind: 'none' }, new Date(), null);
+    return { ...e, saleSrc: 'Xorijiy loyiha: sotuv narxi sukuti hali yoʻq — oʻz narxingizni kiriting (yoki zararsizlik narxiga qarang)', land: null, intl: X.intl };
+  }
   const place = set.place ?? autoPlace(doc.origin);   // 08.12: Yangi Toshkent chegarasi ichida — YT narxi (stat.uz da «Yuqorichirchiq» edi)
   const dist = cityCode(doc.settings.district, doc.origin);   // 09.12 (Q1): Toshkent shahri ichidagi uchastka viloyat narxini olmaydi
   const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, dist, place), new Date(), marketCom(dist, place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
   // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × butun uchastka (P)
   const lb = marketLand(dist, place), m2 = D.siteHa * 1e4;
   return { ...e, land: lb && m2 > 0 ? { v: Math.round(lb.perM2 * m2), lo: Math.round(lb.lo * m2), perM2: lb.perM2, m2, t: lb.t, src: lb.src, at: lb.at } : null };
+}
+
+/**
+ * 09.12 (X1; egasi 08.12, 19:45: «xorijda hech boʻlmaganda feasibility darajasida»; `claude/xalqaro-ekonomika-metodika-08-12.md`, 2-boʻlim):
+ * xorijiy loyiha — hisob tuzilmasi oʻsha, faqat narx manbasi almashadi: Lab narx kitobi × k, k = mamlakat qurilish narxi darajasi ÷
+ * Oʻzbekistonniki (Jahon banki ICP 2021, `core/icp.ts`, P). Sotuv, tijorat va yer toʻlovi sukuti yoʻq (X2 gacha) — oʻz narxi kiritiladi,
+ * aks holda natija — xarajat va zararsizlik narxi. Mamlakat ICP da boʻlmasa — narxlar «—» (oʻylab topilmaydi).
+ * Koʻchirish kompensatsiyasi (oʻz hisobi, $) koʻpaytirilmaydi.
+ */
+export function intlBook(book: PriceItem[], country: string): { book: PriceItem[]; intl: NonNullable<Estimate['intl']> } {
+  const ck = constructionK(country), k = ck?.k ?? null;
+  const kTxt = k != null ? k.toFixed(2).replace('.', ',') : '';
+  const out = book.map(p => p.k === 'kochirish_komp' ? p : k == null ? { ...p, lo: null, hi: null, mid: undefined }
+    : { ...p, lo: p.lo != null ? p.lo * k : null, hi: p.hi != null ? p.hi * k : null, mid: p.mid != null ? p.mid * k : undefined, t: 'P' as PTag, ref: `${p.ref ?? 'archemistry lab'} × ICP`,
+      src: `${p.src} × ${kTxt} — ${country}: qurilish narxi darajasi ${ck!.pli.toString().replace('.', ',')} ÷ Oʻzbekiston ${ck!.pliUz.toString().replace('.', ',')} (Jahon banki, ICP ${ICP_AT}; Lab usuli, P)` });
+  return { book: out, intl: { country, k, pli: ck?.pli ?? null, pliUz: ck?.pliUz ?? constructionK('UZ')!.pliUz, ref: ICP_REF, at: ICP_AT } };
 }
 
 /** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */
