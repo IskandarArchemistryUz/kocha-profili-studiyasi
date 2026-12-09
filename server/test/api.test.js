@@ -148,6 +148,24 @@ describe('hamyon va eksport', () => {
   });
 });
 
+describe('atrof hududi (09.12)', () => {
+  it('narx: 400 ga gacha bepul, keyin har boshlangan 900 ga +1; bir hudud bir marta; shift', async () => {
+    const c = await login();
+    const uid = (await get('/me', c)).json().id;
+    expect((await post('/ctx/area', { areaHa: 266, ref: 'p_a:1' }, c)).json()).toMatchObject({ free: true, charged: 0 });
+    expect((await post('/ctx/area', { areaHa: 1600, ref: 'p_a:2' }, c)).statusCode).toBe(402);   // 2 tanga, balans 0
+    await app.wallet.credit(uid, 5, 'gift', 't1');
+    expect((await post('/ctx/area', { areaHa: 1600, ref: 'p_a:2', project: 'p_a' }, c)).json()).toMatchObject({ charged: 2, price: 2, balance: 3 });
+    expect((await post('/ctx/area', { areaHa: 1600, ref: 'p_a:2', project: 'p_a' }, c)).json()).toMatchObject({ already: true, charged: 0, balance: 3 });
+    expect((await post('/ctx/area', { areaHa: 452, ref: 'p_a:3' }, c)).json()).toMatchObject({ charged: 1, balance: 2 });
+    expect((await post('/ctx/area', { areaHa: 99999, ref: 'p_a:4' }, c)).statusCode).toBe(400);
+    expect((await post('/ctx/area', { areaHa: 900, ref: 'x' }, c)).statusCode).toBe(400);
+    expect((await get('/me', c)).json().trialsLeft).toBe(3);   // haftalik sinovga kirmaydi
+    expect((await post('/ctx/area', { areaHa: 900, ref: 'p_a:5' })).statusCode).toBe(401);
+    expect((await get('/prices')).json().ctxArea).toMatchObject({ freeHa: 400, stepHa: 900 });
+  });
+});
+
 describe('haftalik sinovlar', () => {
   it('hafta — Toshkent vaqti boʻyicha dushanbadan', () => {
     expect(weekKey(new Date('2026-10-18T18:59:00Z'))).toBe('2026-10-12'); // yakshanba 23:59 Toshkent
