@@ -426,12 +426,11 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   // 230-band (egasi 08.12): avval qoʻshni kvartira ichki rejasi aylantiriladi (lift devoriga sanuzel / dahliz / oshxona); yetmasa — lift orqasida ombor
   const hits = (p: RulePlan) => { const m = p.extRing ? facadeModsFor(p.extRing, mods) : mods; fixLiftAdj(p, m); return new Set(liftAdj(p, m).lift.map(h => h.apt)).size; };
   let pl = make(false);
-  // lift shaxtasi kvartira devoriga tegadimi (geometriya: 0,1 m devor orqali) — ichki reja keyin oʻzgarishi mumkin, shuning uchun shu ham
+  // lift shaxtasi kvartira devoriga tegadimi (0,1 m devor orqali); tegsa — ichki reja bilan tekshiriladi, yetmasa ombor rejimi
   const touch = (p: RulePlan) => p.apts.filter(a => p.lifts.some(l => sharedEdge(a.ring, l, 0.16).len > 0.5)).length;
-  const sumA = (p: RulePlan) => p.apts.reduce((t, a) => t + a.area, 0);
-  if (pl && (hits(pl) > 0 || touch(pl) > 0)) {
-    const p2 = make(true);
-    if (p2 && (hits(p2) < hits(pl) || (hits(p2) <= hits(pl) && touch(p2) < touch(pl) && sumA(p2) >= 0.97 * sumA(pl)))) pl = p2;
+  if (pl && touch(pl) > 0) {
+    const h1 = hits(pl);
+    if (h1 > 0) { const p2 = make(true); if (p2) { const h2 = touch(p2) === 0 ? 0 : hits(p2); if (h2 < h1) pl = p2; } }
   }
   // 09.12: qoldiqni uzaytirib ham seksiyaga aylantirib boʻlmasa (kichik L, berk fasadli blok) — hozircha eski generator
   if (pl?.chainDrop) pl = null;
