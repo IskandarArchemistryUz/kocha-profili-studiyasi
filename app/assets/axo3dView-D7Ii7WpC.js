@@ -1,1 +1,0 @@
-import"./i18n-1T7uXk_z.js";import"./three.core-Cz6_jOio.js";import"./three.module-B184UY3g.js";import"./vehicles-D4V3SFG1.js";async function e(e=2){return null}export{e as axoPng};

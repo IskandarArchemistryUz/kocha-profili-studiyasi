@@ -41,6 +41,7 @@ export function fmt(v: number, d = 0): string {
 
 let toastT: ReturnType<typeof setTimeout> | undefined;
 export function toast(msg: string): void {
+  if (CHUNK_ERR.test(msg)) { staleSite(); return; }   // eski sahifa — «Failed to fetch dynamically imported module» oʻrniga tushunarli xabar
   let el = document.querySelector<HTMLDivElement>('.toast');
   if (!el) { el = h('div', { class: 'toast', role: 'status' }); document.body.appendChild(el); }
   el.textContent = msg; el.hidden = false;
@@ -80,3 +81,18 @@ export const IC = {
 };
 /** ikonka + matn (tugma ichida) */
 export function icl(icon: string, label: string): (Node | string)[] { const s = svgIcon(icon); s.classList.add('ic'); return [s, label]; }
+
+/** 09.12: sayt yangi versiyaga chiqarilgandan keyin ochiq qolgan eski sahifa oʻchirilgan qismni (chunk) soʻraydi →
+ *  brauzer xatosi oʻrniga «Sayt yangilandi» va «Yangilash» tugmasi. Vite har bir import() xatosida `vite:preloadError` chiqaradi
+ *  (131 ta kechiktirib yuklanadigan qism — Render, eksport, xizmatlar); qoʻlda tutilgan xatolar toast() orqali shu yerga keladi. */
+const CHUNK_ERR = /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS/i;
+let staleEl: HTMLDivElement | null = null;
+export function staleSite(): void {
+  if (staleEl) { staleEl.hidden = false; return; }
+  staleEl = h('div', { class: 'toast stale-site', role: 'alert' },
+    h('span', {}, tr('Sayt yangilandi. Davom etish uchun sahifani yangilang')),
+    h('button', { class: 'btn', onclick: () => location.reload() }, tr('Yangilash')));
+  staleEl.style.cssText = 'position:fixed;left:50%;top:16px;bottom:auto;transform:translateX(-50%);z-index:9999';
+  document.body.appendChild(staleEl);
+}
+if (typeof window !== 'undefined') window.addEventListener('vite:preloadError', () => staleSite());
