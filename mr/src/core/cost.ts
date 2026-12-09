@@ -103,6 +103,9 @@ export const PRICE0: PriceItem[] = [
   // tom gidroizolyatsiyasi va styajkasi avtoturargoh narxida. Grunt hajmi = shu maydon × 4-qadamdagi qalinlik (H2, sukut 1,0 m)
   { k: 'inshoot_drenaj', sec: 'obod', n: 'Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)', u: 'm²', lo: 42_000, hi: 72_000, src: 'Profilli drenaj membranasi 14–22 ming va geotekstil 4 ming soʻm/m² (Toshkent eʼlonlari) + yotqizish 24–46 ming soʻm/m² (Archemistry Lab narx bazasi)', ref: 'prom.uz', at: '2026-12', t: 'P' },
   { k: 'inshoot_grunt', sec: 'obod', n: 'Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
+  // 09.12 (egasi): hovlidagi qattiq qoplamalar smetada yoʻq edi — hajm Lab hovli geometriyasidan (Yard.areas.paving + paths, yongʻin yoʻlagi alohida)
+  { k: 'hovli_qoplama', sec: 'obod', n: 'Hovli qoplamasi va piyoda yoʻlaklari — bruschatka', u: 'm²', lo: 73_000, hi: 123_500, src: 'Trotuar narxi: material 48 000–98 500 soʻm/m² (olx.uz eʼlonlari, 10.2026) va terish 25 000 soʻm/m² (bizorg.su); asos qatlami va bordyur kirmagan', ref: 'olx.uz · bizorg.su', at: '2026-10', t: 'P' },
+  { k: 'hovli_yongin', sec: 'obod', n: 'Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)', u: 'm²', ...ASPHALT },
   { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: 150_000, hi: 150_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): qazish, yuklash va tashib ketish', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'tarmoq_ulanish', sec: 'tarmoq', n: 'Shahar tarmoqlariga ulanish (texnik shartlar)', u: 'm² sotiladigan maydon', lo: null, hi: null, src: 'Narx topilmadi: texnik shartlar va ulanish toʻlovi har obyekt uchun alohida beriladi', at: '', t: 'P' },
@@ -215,6 +218,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   add('maydoncha', D.playGot ?? 0);
   add('daraxt', D.yardTrees ?? 0);
   { const ob = (D.greenUg ?? 0) + (D.greenSt ?? 0); add('inshoot_drenaj', ob); add('inshoot_grunt', ob * (D.soil ?? 1)); }   // 09.12: inshoot ustidagi maysa ostidagi qatlamlar
+  add('hovli_qoplama', D.yardPave ?? 0); add('hovli_yongin', D.yardFire ?? 0);   // 09.12: hovlidagi qoplamalar (maktab/MTM uchastkalarisiz)
   add('yer_qazish', o.cut ?? 0); add('yer_tokish', o.fill ?? 0);
   add('tarmoq_ulanish', D.gfa * s.netToGross);
   add('tarmoq', D.gfa * s.netToGross);

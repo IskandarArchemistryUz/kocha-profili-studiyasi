@@ -8958,6 +8958,8 @@
 "Eskiz: ${n} · jami ${k} ta": ["Eskiz: ${n} · jami ${k} ta","Sketch: ${n} · ${k} in total","Эскиз: ${n} · всего ${k}"],
 "Eskizga oʻtish: ${n}": ["Eskizga oʻtish: ${n}","Switch to sketch: ${n}","Переход к эскизу: ${n}"],
 "Eskizlar ${n} tagacha": ["Eskizlar ${n} tagacha","Up to ${n} sketches","До ${n} эскизов"],
-"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": ["«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.","Delete sketch “${n}”? You can bring it back with Undo.","Удалить эскиз «${n}»? Его можно вернуть кнопкой «Отменить»."]
+"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": ["«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.","Delete sketch “${n}”? You can bring it back with Undo.","Удалить эскиз «${n}»? Его можно вернуть кнопкой «Отменить»."],
+"Hovli qoplamasi va piyoda yoʻlaklari — bruschatka": ["","Courtyard paving and footpaths — paving blocks","Покрытие двора и пешеходные дорожки — брусчатка"],
+"Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)": ["","Fire access lane in the courtyard — surface for 16 t loads (asphalt or reinforced paving)","Пожарный проезд во дворе — покрытие под нагрузку 16 т (асфальт или усиленная брусчатка)"]
 }
 }
