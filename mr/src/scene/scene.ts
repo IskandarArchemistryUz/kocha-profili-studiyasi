@@ -2043,7 +2043,7 @@ export class Scene3D {
   /** Soyasiz tekis yer yorugʻligi (Lambert: (osmon + quyosh·cos) / π) — yer uslub rangida chiqishi uchun teskarisi */
   private fogGain(): void {
     const d = this.sun.position.clone().sub(this.sun.target.position).normalize(), E = (this.hemi?.intensity ?? 0) + this.sun.intensity * Math.max(0, d.y);
-    this.fogU.sfgG.value = E > 0.05 ? Math.min(2, Math.PI / E) : 1;
+    this.fogU.sfgG.value = E > 0.05 && !this.lk?.dark ? Math.min(2, Math.PI / E) : 1;   // Studiya (qorongʻi) — qoplanmaydi: yorugʻlashtirsa jigarrang halqa chiqardi
   }
   private syncFog(doc: Project): void {
     const key = doc.site ? JSON.stringify([doc.origin, doc.site.rings]) : '';
