@@ -8880,5 +8880,16 @@
 "Loyiha chegarasi qilib olish": "Layihə sərhədi kimi götür",
 "Uchastkalar tutash emas — eng kattasi olindi": "Sahələr bitişik deyil — ən böyüyü götürüldü",
 "Uchastka chegarasi kadastr boʻyicha almashtirildi (Ctrl+Z — qaytarish)": "Sahə sərhədi kadastra görə dəyişdirildi (Ctrl+Z — geri qaytar)",
-"Uchastka chegarasi kadastr boʻyicha qoʻyildi": "Sahə sərhədi kadastra görə qoyuldu"
+"Uchastka chegarasi kadastr boʻyicha qoʻyildi": "Sahə sərhədi kadastra görə qoyuldu",
+"Atrof hududi": "Ətraf ərazi",
+"Hudud shakli": "Ərazinin forması",
+"Tez:": "Tez:",
+"Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Xəritədə siçanla sürüşdürün — yeni ərazi çəkiləcək.",
+"Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Xəritədə sürüşdürün və ya künc, kənar tutacağını çəkib böyüdün — qiymət dərhal yenilənir.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "${a} ha-ya qədər pulsuz, sonra hər ${b} ha üçün +1 sikkə",
+"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Hələlik açıqdır — sikkə tutulmur; ödəniş qoşulanda bu qiymət tətbiq olunacaq.",
+"chegara boʻyicha": "sərhəd üzrə",
+"Hududni oʻzgartirish": "Ərazini dəyişmək",
+"Hududni qayta yuklash": "Ərazini yenidən yükləmək",
+"Atrof belgilangan hudud ichida yuklanadi.": "Ətraf qeyd olunmuş ərazi daxilində yüklənir."
 }
