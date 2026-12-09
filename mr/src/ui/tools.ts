@@ -34,7 +34,7 @@ export function showHud(t: Tool | null | undefined, x?: number, y?: number): voi
     const a = document.createElement('span'); a.textContent = r.k; const b = document.createElement('b'); b.textContent = r.v; if (r.on) b.appendChild(Object.assign(document.createElement('i'), { className: 'car' }));
     const u = document.createElement('em'); u.textContent = r.u ?? ''; d.append(a, b, u); return d; }));
   const W = window.innerWidth, H = window.innerHeight, w = hudEl.offsetWidth || 170, h = hudEl.offsetHeight || 90;
-  hudEl.style.left = `${Math.min(W - w - 8, hudX + 22)}px`; hudEl.style.top = `${Math.min(H - h - 8, hudY + 16)}px`;
+  hudEl.style.left = `${Math.min(W - w - 8, hudX + 36)}px`; hudEl.style.top = `${Math.min(H - h - 8, hudY + 40)}px`;
 }
 
 /** Ikki marta bosish: Chrome pointerup da e.detail = 0 boʻladi — vaqt (≤ 400 ms) va masofa (≤ 8 px) boʻyicha aniqlanadi */
