@@ -7,19 +7,19 @@ import { STYLES } from '../../src/scene/styles';
 /** 07.12 — sahna uslublari va niqobli tuman: asos (topshiriq claude/topshiriq-renderer-uslublar-07-12.md, R0) */
 
 describe('niqobli tuman — fogAt', () => {
-  it('egasi qoidasi: 40 m gacha 0, 400 m da 0,55, 800 m va undan uzoqda 0,96; ichkarida 0', () => {
+  it('egasi qoidasi: 40 m gacha 0, 400 m da 0,55, 800 m va undan uzoqda 1 (09.12: toʻliq fon); ichkarida 0', () => {
     expect(fogAt(-5)).toBe(0);
     expect(fogAt(0)).toBe(0);
     expect(fogAt(FOG.clear)).toBe(0);
     expect(fogAt(400)).toBeCloseTo(0.55, 6);
-    expect(fogAt(800)).toBeCloseTo(0.96, 6);
-    expect(fogAt(2000)).toBeCloseTo(0.96, 6);
+    expect(fogAt(800)).toBeCloseTo(1, 6);
+    expect(fogAt(2000)).toBeCloseTo(1, 6);
     expect(fogAt(NaN)).toBe(0);
   });
   it('monoton o‘sadi va uslub kuchiga ko‘paytiriladi (0…1)', () => {
     let prev = 0;
     for (let d = 0; d <= 1200; d += 10) { const f = fogAt(d); expect(f).toBeGreaterThanOrEqual(prev - 1e-12); prev = f; }
-    expect(fogAt(800, 0.85)).toBeCloseTo(0.96 * 0.85, 6);
+    expect(fogAt(800, 0.85)).toBeCloseTo(0.85, 6);
     expect(fogAt(800, 2)).toBe(1);
   });
 });
@@ -33,7 +33,7 @@ describe('niqobli tuman — maydon', () => {
     expect(distToRings([100, 60], site)).toBeCloseTo(20, 6);
     expect(distToRings([-400, 60], site)).toBeCloseTo(400, 6);
   });
-  it('maydon: uchastka ichida 0, 400 m da ≈ 0,55, uzoqda ≈ 0,96', () => {
+  it('maydon: uchastka ichida 0, 400 m da ≈ 0,55, uzoqda 1', () => {
     const F = fogField(site, 256)!;
     expect(F.n).toBe(256);
     expect(fogSample(F, [50, 60])).toBe(0);

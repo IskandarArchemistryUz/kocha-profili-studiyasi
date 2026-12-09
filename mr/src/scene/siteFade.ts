@@ -49,7 +49,7 @@ export function outsideAs<M extends THREE.Material>(mat: M, m: SiteMask, outside
 /**
  * 08.12 (egasi: «atrof tuman boʻlib qolmayapti»): niqobli tuman (`fog.ts`, R2) — atrof uchastkadan uzoqlashgan sari uslub foniga
  * singadi. Maydon (`fogField`) R8 tekstura sifatida, uniformlar bitta obyektda — barcha materiallar bir xil qiymatni oʻqiydi
- * (sfgM = minX, minY, oʻlcham, kuch; kuch 0 — tuman yoʻq). Rang tonemapping oldidan aralashtiriladi — `outsideAs` dan keyin.
+ * (sfgM = minX, minY, oʻlcham, kuch; kuch 0 — tuman yoʻq). 09.12: uzoqda (maydon ≥ 0,85) kuchdan qatʼi nazar toʻliq fon. Rang tonemapping oldidan aralashtiriladi — `outsideAs` dan keyin.
  */
 export interface SiteFogU { sfgT: { value: THREE.Texture }; sfgM: { value: THREE.Vector4 }; sfgC: { value: THREE.Color } }
 export function siteFogUniforms(): SiteFogU {
@@ -70,7 +70,7 @@ export function withSiteFog(mat: THREE.Material, U: SiteFogU): void {
     sfgW = instanceMatrix * sfgW;
   #endif
     sfgW = modelMatrix * sfgW; vSfg = vec2(sfgW.x, -sfgW.z); }`);
-    sh.fragmentShader = 'uniform sampler2D sfgT;\nuniform vec4 sfgM;\nuniform vec3 sfgC;\nvarying vec2 vSfg;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (sfgM.w > 0.0) { float sfgF = texture2D(sfgT, (vSfg - sfgM.xy) / sfgM.z).r * sfgM.w; gl_FragColor.rgb = mix(gl_FragColor.rgb, sfgC, clamp(sfgF, 0.0, 1.0)); }
+    sh.fragmentShader = 'uniform sampler2D sfgT;\nuniform vec4 sfgM;\nuniform vec3 sfgC;\nvarying vec2 vSfg;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (sfgM.w > 0.0) { float sfgT0 = texture2D(sfgT, (vSfg - sfgM.xy) / sfgM.z).r; float sfgF = mix(sfgT0 * sfgM.w, 1.0, smoothstep(0.85, 1.0, sfgT0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, sfgC, clamp(sfgF, 0.0, 1.0)); }
 #include <tonemapping_fragment>`);
   };
   mat.customProgramCacheKey = () => prevKey() + '|sfg';

@@ -533,6 +533,7 @@ export class Scene3D {
     // atrof yuklangan boʻlsa — relyef ostida (atrofdan tashqarida koʻrinadi, ichida yer qoplaydi)
     g.rotateX(-Math.PI / 2); g.translate((a[0] + c[0]) / 2, this.ctx ? this.ground.position.y + 0.1 : 0.02, -(a[1] + c[1]) / 2);
     const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); mesh.renderOrder = this.ctx ? -1 : 1; mesh.name = 'fon-xarita';
+    withSiteFog(mesh.material, this.fogU);   // 09.12 (egasi): fon xaritasi ham uzoqlashgan sari tumanga singadi
     this.scene.add(mesh); this.baseMap = { mesh, blob: img.image ?? null };
     if (old) { this.scene.remove(old.mesh); old.mesh.geometry.dispose(); const m = old.mesh.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.dispose(); }
     if (img.bg) (this.ground.material as THREE.MeshLambertMaterial).color.set(img.bg);
@@ -557,7 +558,7 @@ export class Scene3D {
     uv.needsUpdate = true; g.computeVertexNormals();
     const mat = new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     mat.onBeforeCompile = satTint;
-    const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 1; mesh.name = 'tiniq-tasvir'; mesh.receiveShadow = true;
+    const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 1; mesh.name = 'tiniq-tasvir'; mesh.receiveShadow = true; withSiteFog(mat, this.fogU);
     this.scene.add(mesh); this.satLayer = { mesh }; drop(); this.invalidate();
   }
   get hasSatLayer(): boolean { return !!this.satLayer; }
