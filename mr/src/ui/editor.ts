@@ -3985,10 +3985,13 @@ export class Editor {
     const sh = es.filter(e => e.kind === 'shaxta'), avoid = this.store.doc.buildings.map(b => b.footprint.map(fr.toLocal));
     // 09.12 (egasi: «liftlar kolonnalar boʻladi»): seksiyalarning lift-zina tugunlari garajgacha tushadi — reja ularni chetlab oʻtadi
     const bldCores = ug && ramp ? planApartments(this.store.doc).flatMap(pl => { const P0 = pl.layout.plan; return P0 ? liftCores(P0.sections?.length ? P0.sections : [P0], pl.ring) : []; }) : [];
-    const P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', g.levels, { entry: { at: ramp.at, dir: ramp.dir ?? 0 }, shafts: sh.map(e => e.at), shaftOk: (q: XY) => entryChecks(q, env, true, 'shaxta').every(c => c.ok), avoid, blds: avoid, seismic: this.store.doc.settings.seismic, bldCores }, inset) : null;
-    if (P) sh.forEach((e, k) => { if (P.shafts[k]) e.at = P.shafts[k]; });
+    const po = { entry: ramp ? { at: ramp.at, dir: ramp.dir ?? 0 } : undefined, shafts: sh.map(e => e.at), shaftOk: (q: XY) => entryChecks(q, env, true, 'shaxta').every(c => c.ok), avoid, blds: avoid, seismic: this.store.doc.settings.seismic, bldCores };
+    let lv = g.levels, P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) : null;
+    // 09.12: liftlar tufayli sathdagi joy kamaysa — yer osti sathlari talabga qarab qayta (≤ 4, generator bilan bir xil qoida)
+    if (P && P.per > 0 && g.kind === 'yer_osti' && g.need && P.per * lv < g.need && lv < 4) { const lv2 = Math.min(4, Math.ceil(g.need / P.per)); if (lv2 > lv) { lv = lv2; P = ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) ?? P; } }
+    if (P) { const P1 = P; sh.forEach((e, k) => { if (P1.shafts[k]) e.at = P1.shafts[k]; }); }
     const G = (qs: XY[][]) => qs.map(q => q.map(fr.toGeo));
-    const plan = P && P.per > 0 ? { stalls: G(P.stalls), aisles: G(P.aisles), ramps: G(P.ramps), cores: G(P.cores), cols: G(P.cols), spaces: P.per * g.levels } : {};
+    const plan = P && P.per > 0 ? { stalls: G(P.stalls), aisles: G(P.aisles), ramps: G(P.ramps), cores: G(P.cores), cols: G(P.cols), spaces: P.per * lv, ...(lv !== g.levels ? { levels: lv } : {}) } : {};
     if (P?.notes.length && !quiet) toast(P.notes.join(' · '));
     this.run(() => this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { entries: es.map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) })), ...plan } }, `gent-${g.id}`));
     if (!quiet) { toast(tf('Kirish-chiqish joylashtirildi: ${n} ta (pandus va shaxtalar)', { n: es.length })); this.syncHandles(); this.renderPanel(); }
