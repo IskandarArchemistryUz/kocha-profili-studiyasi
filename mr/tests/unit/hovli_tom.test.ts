@@ -69,6 +69,9 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     expect(b('inshoot_drenaj')).toBeCloseTo(a('inshoot_drenaj'), 3); expect(b('inshoot_grunt')).toBeCloseTo(a('inshoot_drenaj') * 0.4, 3);
     const s = derive(st()), c = q(st());
     expect(s.greenSt).toBeGreaterThan(0); expect(c('inshoot_drenaj')).toBeCloseTo(s.greenUg + s.greenSt, 3);
+    // 09.12: stilobat tomidagi maysa smetadagi «maysa» bandida ham (avval tushib qolardi)
+    const m0q = costQuantities(st(), { ...s, greenSt: 0 }).find(x => x.k === 'maysa')?.q ?? 0;
+    expect(c('maysa') - m0q).toBeCloseTo(s.greenSt, 3);
     const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
     expect(q(yt)('inshoot_drenaj')).toBe(0); expect(q(yt)('inshoot_grunt')).toBe(0);
   });
