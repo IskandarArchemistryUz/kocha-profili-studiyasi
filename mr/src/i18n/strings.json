@@ -1,4 +1,6 @@
 {"_meta": {"version":"2026-10-18 v2","source":"kocha-profili-studiyasi mr/src (6-bosqich)","glossary":"claude/atamalar-lugat-uz-en-ru.md","note":"kalit — koddagi asl oʻzbekcha satr; ${...} — oʻzgarmaydigan joy egasi"},
+"Oq maket": ["","White model","Белый макет"],
+"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": ["","white model on a table — colour only for data: cadastre red, selection blue, trees light green","белый макет на столе — цвет только для данных: кадастр красный, выделение синее, деревья светло-зелёные"],
 "strings": {
 "Yoʻl yoki suv ustini bosdingiz — kvartal ichini bosing": ["Yoʻl yoki suv ustini bosdingiz — daha ichini bosing","You clicked a road or water — click inside a block","Вы нажали на дорогу или воду — нажмите внутри квартала"],
 "Kvartal yopiq emas yoki ${Math.round(win / 2)} m dan katta — yoʻllar ulanmagan boʻlishi mumkin. Uchastkani qoʻlda chizing": ["Daha yopiq emas yoki ${Math.round(win / 2)} m dan katta — yoʻllar ulanmagan boʻlishi mumkin. Uchastkani qoʻlda chizing","Block is not closed or is larger than ${Math.round(win / 2)} m — roads may be disconnected. Draw the site manually","Квартал не замкнут или больше ${Math.round(win / 2)} м — дороги могут быть не соединены. Нарисуйте участок вручную"],

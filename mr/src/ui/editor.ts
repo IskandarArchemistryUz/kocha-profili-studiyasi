@@ -61,7 +61,7 @@ import { startTour } from './tour';   // 08.12: bitta Sozlamalar oynasi
 import { dropdown, range, stepper, sw } from './controls';
 import { pg } from './pictos';
 import { LABEL_MODES } from '../core/labels';
-import { ClickTool, LineTool, PolygonTool, RectTool, AxisTool, MeasureTool, SectionLineTool, StripTool, type Tool } from './tools';
+import { ClickTool, LineTool, PolygonTool, RectTool, AxisTool, MeasureTool, SectionLineTool, StripTool, showHud, type Tool } from './tools';
 import { stripSections } from '../core/stripline';
 import { szzOf, suvZones, objZone, OBJ, OBJ_BY, OBJ_GROUPS, OQOVA_Q, SUV_NAMES, SUV_Q, SUV_QS, limitAreaHa, isActive, limitZones, bufferLocal, SZZ_DENY, type Limit, type LimitKind, type SuvType, type ObjGroup } from '../core/limits';
 import { computePlan, pointIn, offsetLine, safeUnion, type PlanGeo, type Block } from '../core/plan';
@@ -6843,6 +6843,16 @@ export class Editor {
       k('Ish oʻrni', d.jobs >= 1 ? fmt(d.jobs) : '—', undefined, 'kJobs', true),
       h('button', { class: 'ib sm', id: 'kAll', 'aria-label': tr(this.kpiAll ? 'Asosiy koʻrsatkichlar' : 'Barcha koʻrsatkichlar'), title: tr(this.kpiAll ? 'Asosiy koʻrsatkichlar' : 'Barcha koʻrsatkichlar'), 'aria-pressed': this.kpiAll, onclick: () => { this.kpiAll = !this.kpiAll; this.renderKpi(); } }, svgIcon(this.kpiAll ? '<path d="M15 6l-6 6 6 6"/>' : '<path d="M9 6l6 6-6 6"/>')),
       h('button', { class: `btn more${open && this.el.drawer.dataset.kind === 'reg' ? ' on' : ''}`, id: 'kMore', 'aria-expanded': open && this.el.drawer.dataset.kind === 'reg', onclick: () => { const reg = this.el.drawer.dataset.kind === 'reg'; this.el.drawer.dataset.kind = 'reg'; this.el.drawer.hidden = reg ? !this.el.drawer.hidden : false; this.renderKpi(); } }, tr('Meʼyorlar'), (() => { /* 31.10 (A variant, 3-bosqich): holat doim koʻrinadi — mos emaslar soni (xorijda — andoza holatlari bilan) */ /* 13.11: reyestr va Maslahatchi bilan bir xil toʻplam; xonadon rejasi qoidalari (planRules, 50 binoda ~7 s) — faqat allaqachon hisoblangan boʻlsa */ const rs = this.allRules(true), nf = rs.filter(r => r.status === 'fail').length, nr = rs.filter(r => r.status === 'review').length; return h('span', { class: 'kst', id: 'kStat', 'data-s': nf ? 'fail' : nr ? 'review' : 'pass', title: nf ? tf('${n} ta meʼyor mos emas', { n: nf }) : nr ? tf('${n} ta koʻrib chiqish', { n: nr }) : tr('Hammasi mos') }, h('i'), nf ? tf('${n} mos emas', { n: nf }) : nr ? tf('${n} koʻrib chiqish', { n: nr }) : '✓'); })()));
+    // 09.12 (egasi, Hektar g‘oyasi 3): koʻrsatkich ustiga kelinsa — unga kiradigan binolar sahnada koʻk
+    { const B = this.store.doc.buildings, RES = new Set(['turar', 'yakka', 'aralash']);
+      const pick: Record<string, () => string[]> = {
+        kGfa: () => B.map(b => b.id), kUmn: () => B.filter(b => RES.has(b.use)).map(b => b.id), kFar: () => B.map(b => b.id),
+        kPop: () => B.filter(b => RES.has(b.use)).map(b => b.id), kDens: () => B.filter(b => RES.has(b.use)).map(b => b.id),
+        kJobs: () => B.filter(b => !RES.has(b.use) || b.nonRes > 0).map(b => b.id) };
+      for (const [id, f] of Object.entries(pick)) { const el = this.el.kpi.querySelector<HTMLElement>('#' + id); if (!el) continue;
+        el.classList.add('hov');
+        el.onmouseenter = () => { const ids = f(); el.dataset.n = String(ids.length); this.scene.setHoverBuildings(this.store.doc, ids); };
+        el.onmouseleave = () => this.scene.setHoverBuildings(this.store.doc, null); } }
     if (!this.el.drawer.hidden && this.el.drawer.dataset.kind === 'reg') this.el.drawer.replaceChildren(h('div', { class: 'dhead' }, h('h3', {}, tr('Meʼyoriy reyestr')), h('button', { class: 'ib sm', 'aria-label': tr('Yopish'), onclick: () => { this.el.drawer.hidden = true; this.renderKpi(); } }, svgIcon(IC.x))), this.register());
     // 04.11 (beqaror testlar): son maydoniga yozilayotganda (masalan uchastka eni) qayta chizilsa, son belgilashi oʻqilmagani uchun yangi
     // qiymat eskisiga qoʻshilib ketardi («120» + «400» → «120400» — uchastka qoʻyilmasdi). Yozuv tugaguncha (fokus paneldan chiqguncha) kutiladi.
@@ -7159,7 +7169,7 @@ export class Editor {
         const a = hdrag.a0.map((q, k) => k === hdrag!.i ? p : q);
         hs.apply(a, hdrag.key); return;
       }
-      if (!this.tool?.move) return; const p0 = this.scene.pick(e.clientX, e.clientY); if (p0) { this.tool.move(this.tool.snapTo ? this.snapPt(p0, true) : p0); const hh = this.tool.hint; if (hh !== this.lastHint) { this.lastHint = hh; this.el.hint.textContent = hh; } }
+      if (!this.tool?.move) { showHud(null); return; } const p0 = this.scene.pick(e.clientX, e.clientY); if (p0) { this.tool.move(this.tool.snapTo ? this.snapPt(p0, true) : p0); showHud(this.tool, e.clientX, e.clientY); const hh = this.tool.hint; if (hh !== this.lastHint) { this.lastHint = hh; this.el.hint.textContent = hh; } }
     });
     c.addEventListener('pointerup', e => {
       if (e.button === 2) { if (rdown && Math.hypot(e.clientX - rdown.x, e.clientY - rdown.y) < 5) this.ctxMenu(e.clientX, e.clientY); rdown = null; return; }
@@ -7333,7 +7343,7 @@ export class Editor {
       if (!typing && this.dragKeys?.(e)) { e.preventDefault(); return; }
       // oʻlcham yozilayotgan boʻlsa Esc faqat yozuvni oʻchiradi, asbob qoladi
       const hadBuf = !!(this.tool as { buf?: string } | null)?.buf;
-      if (!typing && this.tool?.key?.(e)) { e.preventDefault(); if (this.tool) this.el.hint.textContent = this.tool.hint; if (e.key === 'Escape' && !hadBuf) this.setTool(null); return; }
+      if (!typing && this.tool?.key?.(e)) { e.preventDefault(); showHud(this.tool); if (this.tool) this.el.hint.textContent = this.tool.hint; if (e.key === 'Escape' && !hadBuf) this.setTool(null); return; }
       if (typing) return;
       if (this.sahna && e.key === 'Escape') { e.preventDefault(); this.setSahna(false); return; }
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'p' && !this.tool) { e.preventDefault(); this.setSahna(!this.sahna); return; }
