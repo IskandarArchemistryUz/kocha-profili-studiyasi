@@ -49,6 +49,18 @@ export const TRIALS = Object.freeze({
   'gen':   { coins: 1, mr: true },  // «Variant taklif qil»
   'view':  { coins: 2, mr: true },  // koʻrinish tekshiruvi — hozir ↔ loyiha (VGA), 13.11
 });
+/**
+ * Atrof hududi (Master reja 1-qadam, 09.12.2026, egasi): toʻrtburchak / doira maydoni boʻyicha — freeHa gacha bepul,
+ * keyin har boshlangan stepHa uchun +1 tanga (Joyshunosdagi 3 km radius ham 3 tanga). Klient: mr/src/core/boundary.ts ctxAreaPrice.
+ * Bir hudud uchun bir marta (ref), loyiha shiftiga kiradi.
+ */
+export const CTX_AREA = Object.freeze({ freeHa: 400, stepHa: 900, maxHa: 14500 });
+export function ctxAreaCoins(ha) {
+  const a = Number(ha);
+  if (!Number.isFinite(a) || a < 0 || a > CTX_AREA.maxHa) throw new PriceError('maydon notoʻgʻri');
+  return a <= CTX_AREA.freeHa ? 0 : Math.ceil((a - CTX_AREA.freeHa - 1e-6) / CTX_AREA.stepHa);
+}
+
 /** Roʻyxatdan oʻtish sovgʻasi (16.11.2026): bitta toza DXF (12) + bitta quyosh hisobi sigʻadigan miqdor.
  *  Egasi paneli: 87 foydalanuvchining hammasida balans 0 — pullik eksportni hech kim sinab koʻra olmagan. Env SIGNUP_BONUS bilan oʻzgartiriladi. */
 export const SIGNUP_BONUS = 15;

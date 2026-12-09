@@ -167,7 +167,7 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     }
     // yaqin langarlar (< 0,6 m) birlashtiriladi — boʻlma uchlari va yadro ustun
     const keep = new Set<number>([r2(u0), r2(u1), ...coreList.flatMap(c => [c.from, c.to])]);
-    const A = [...anchors].filter(u => u > u0 - 0.01 && u < u1 + 0.01).sort((a, b) => a - b).filter((u, i, arr) => keep.has(u) || (i === 0 || u - arr[i - 1] >= 0.6) && !arr.some(w => w !== u && keep.has(w) && Math.abs(w - u) < 0.6));
+    const A = [...anchors].filter(u => u > u0 - 0.03 && u < u1 + 0.03).sort((a, b) => a - b).filter((u, i, arr) => keep.has(u) || (i === 0 || u - arr[i - 1] >= 0.6) && !arr.some(w => w !== u && keep.has(w) && Math.abs(w - u) < 0.6));
     // oraliqlarni toʻldirish
     const pos: number[] = [A[0]];
     for (let i = 1; i < A.length; i++) { const span = A[i] - A[i - 1]; const isCore = coreList.some(c => A[i - 1] >= c.from - 1e-6 && A[i] <= c.to + 1e-6); const left = !!core && A[i] <= core.from + 1e-6, st0 = isCore ? [span] : fillSpan(span, S), st = left ? [...st0].reverse() : st0; /* qoldiq yadro tomonda — simmetriya */ let u = A[i - 1]; for (const s of st) { u = r2(u + s); pos.push(u); } pos[pos.length - 1] = A[i]; }
