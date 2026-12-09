@@ -33,7 +33,10 @@ export function denyZone(doc: Project, use: Use): MultiPolygon {
   // 07.11 (c70): ShNQ masofalari (TP — 257, GTP — ShNQ 2.04.08-22, 240) — oʻz roʻyxati boʻyicha
   for (const s of lz.soft) if (s.deny ? s.deny === 'all' || s.deny.includes(use) : szzVerdict(use) === 'deny' || (s.kind === 'qabriston' && QAB100_DENY.includes(use))) parts.push(s.polys.map(p => p.map(close)) as MultiPolygon);
   // 06.11 (c65): qabriston chegarasidan 100 m — turar joy, jamoat binolari, dam olish zonalari qoʻyilmaydi (VM 101, 50-band); garaj, avtoturargoh — mumkin
-  if (QAB100_DENY.includes(use)) for (const q of lz.qab) parts.push(q.polys.map(p => p.map(close)) as MultiPolygon);
+  // 09.12 (egasi): SMZ qoʻlda kiritilgan boʻlsa (masalan sanepid kelishuvi bilan 50 m) — generator faqat shu qiymatga amal qiladi;
+  // 100 m talab normalar tekshiruvida (qab-100) va sahnadagi uzuq chiziqda qoladi
+  const own = new Set((doc.limits ?? []).filter(l => l.kind === 'qabriston' && l.szz != null && l.szz >= 0).map(l => l.id));
+  if (QAB100_DENY.includes(use)) for (const q of lz.qab) if (!own.has(q.id)) parts.push(q.polys.map(p => p.map(close)) as MultiPolygon);
   if (DENY_146.includes(use) || useDef(use).res > 0) for (const z of prodChecks(doc).zones) {
     const own: Polygon = z.rings.map(close);
     parts.push(tryMP(() => polygonClipping.difference(bufferLocal(z.rings[0], z.szz, true), own), []));
