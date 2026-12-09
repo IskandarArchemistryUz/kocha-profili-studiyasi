@@ -27,16 +27,15 @@ describe('xorijda TIA — narx kitobi × ICP (X1)', () => {
     const { book, intl } = intlBook(classBook('komfort'), 'TM');
     expect(intl.k).toBeNull(); expect(book.filter(p => p.k !== 'kochirish_komp').every(p => p.lo == null && p.hi == null)).toBe(true);
   });
-  it('loyiha: Olmaotaga koʻchirilgan etalon — xarajat ≈ Toshkentniki × 1,37; sotuv, tijorat, yer sukuti yoʻq', () => {
+  it('loyiha: Olmaotaga koʻchirilgan etalon — xarajat ≈ Toshkentniki × 1,37; tijorat va yer sukuti yoʻq (sotuv narxi — X2, `xorij_sotuv.test.ts`)', () => {
     const t0 = mu(), D0 = derive(t0), e0 = projectEstimate(t0, D0, t0.settings.cost ?? {}, {});
     const a = at(76.95, 43.24), D = derive(a), e = projectEstimate(a, D, a.settings.cost ?? {}, {});
     expect(e0.intl).toBeUndefined();
     expect(e.intl).toMatchObject({ country: 'KZ' });
-    expect(e.sale).toBeNull(); expect(e.saleCom).toBeNull(); expect(e.land).toBeNull();
+    expect(e.saleCom).toBeNull(); expect(e.land).toBeNull();
     expect(e.base.mid / e0.base.mid).toBeGreaterThan(1.3); expect(e.base.mid / e0.base.mid).toBeLessThan(1.45);
     const f = feasibility(e, feasQuantities(a, D), {});
-    expect(f.T.mid).toBe(0);
-    const t = tia(e, f); expect(t.lines.length).toBeGreaterThan(0); expect(t.X.mid).toBeCloseTo(f.X.mid, 0); expect(t.T.mid).toBe(0);
+    const t = tia(e, f); expect(t.lines.length).toBeGreaterThan(0); expect(t.X.mid).toBeCloseTo(f.X.mid, 0); expect(t.T.mid).toBeCloseTo(f.T.mid, 0);
   }, 120_000);
   it('Zanzibar (sinov loyihasi) → Tanzaniya, k ≈ 2,07', () => {
     const z = at(39.19, -6.16), e = projectEstimate(z, derive(z), z.settings.cost ?? {}, {});
