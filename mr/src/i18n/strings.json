@@ -8074,6 +8074,7 @@
 "Tayyor, tekshirilmagan: ${who} · ${t}": ["","Ready, not checked: ${who} · ${t}","Готово, не проверено: ${who} · ${t}"],
 "Oxirgi oʻzgarish: ${who} · ${t}": ["","Last change: ${who} · ${t}","Последнее изменение: ${who} · ${t}"],
 "Qisqa eslatma": ["","Short note","Короткое примечание"],
+"+ Masʼul biriktirish": ["","+ Assign owner","+ Назначить ответственного"],
 "Havola orqali ochilgan loyihada izohlar koʻrinmaydi. Izoh yozish uchun egasi sizni pochta orqali taklif qilishi kerak.": ["","Comments are not shown in a project opened by link. To comment, the owner has to invite you by email.","В проекте, открытом по ссылке, комментарии не показываются. Чтобы комментировать, владелец должен пригласить вас по почте."],
 "Izohlar va biriktirish uchun hisobga kiring.": ["","Sign in to use comments and assignments.","Войдите, чтобы пользоваться комментариями и назначениями."],
 "Izohlar va biriktirish bulutdagi loyihada ishlaydi. Avval loyihani bulutga koʻchiring va jamoani taklif qiling.": ["","Comments and assignments work in a cloud project. First move the project to the cloud and invite your team.","Комментарии и назначения работают в облачном проекте. Сначала перенесите проект в облако и пригласите команду."],

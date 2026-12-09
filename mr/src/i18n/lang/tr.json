@@ -8073,6 +8073,7 @@
 "Tayyor, tekshirilmagan: ${who} · ${t}": "Hazır, kontrol edilmedi: ${who} · ${t}",
 "Oxirgi oʻzgarish: ${who} · ${t}": "Son değişiklik: ${who} · ${t}",
 "Qisqa eslatma": "Kısa not",
+"+ Masʼul biriktirish": "+ Sorumlu ata",
 "Havola orqali ochilgan loyihada izohlar koʻrinmaydi. Izoh yozish uchun egasi sizni pochta orqali taklif qilishi kerak.": "Bağlantıyla açılan projede yorumlar gösterilmez. Yorum yazmak için sahibin sizi e-postayla davet etmesi gerekir.",
 "Izohlar va biriktirish uchun hisobga kiring.": "Yorumlar ve atamalar için giriş yapın.",
 "Izohlar va biriktirish bulutdagi loyihada ishlaydi. Avval loyihani bulutga koʻchiring va jamoani taklif qiling.": "Yorumlar ve atamalar buluttaki projede çalışır. Önce projeyi buluta taşıyın ve ekibi davet edin.",
