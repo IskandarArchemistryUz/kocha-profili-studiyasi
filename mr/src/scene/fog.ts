@@ -7,7 +7,7 @@
  */
 import type { XY } from '../core/geo';
 
-export const FOG = { clear: 40, mid: 150, far: 350, midF: 0.8, farF: 1 } as const;   // 09.12 (egasi: 300–500 m dagi binolar «dogʻ» boʻlib qolgan): 150 m da 0,8, 350 m dan toʻliq fon
+export const FOG = { clear: 30, mid: 100, far: 200, midF: 0.85, farF: 1 } as const;   // 09.12 (egasi, 2-marta: 150–350 m dagi binolar ham «dogʻ»): 100 m da 0,85, 200 m dan toʻliq fon
 
 const ss = (t: number): number => { const x = t < 0 ? 0 : t > 1 ? 1 : t; return x * x * (3 - 2 * x); };
 
