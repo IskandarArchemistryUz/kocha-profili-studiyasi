@@ -8862,6 +8862,25 @@
 "daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": ["","tree ≥ 0.9 m · shrub ≥ 0.4 · lawn ≥ 0.25 · load ≈ ${t} t","дерево ≥ 0,9 м · кустарник ≥ 0,4 · газон ≥ 0,25 · нагрузка ≈ ${t} т"],
 "Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": ["","Soil too thin — ${n} trees removed from above the structures","Грунт тонкий — над сооружениями убрано деревьев: ${n}"],
 "Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)": ["","Planting over structures — drainage layer and filter (geotextile)","Озеленение над сооружениями — дренажный слой и фильтр (геотекстиль)"],
-"Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash": ["","Soil over structures — delivery, placing and compaction","Грунт над сооружениями — завоз, отсыпка и уплотнение"]
+"Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash": ["","Soil over structures — delivery, placing and compaction","Грунт над сооружениями — завоз, отсыпка и уплотнение"],
+"Maydon, m²": ["","Area, m²","Площадь, м²"],
+"Yer uchastkalari (kadastr)": ["","Land plots (cadastre)","Земельные участки (кадастр)"],
+"Kadastr uchastkalarini yuklash": ["","Load cadastral plots","Загрузить кадастровые участки"],
+"Uchastkalar yuklanmoqda…": ["","Loading plots…","Загрузка участков…"],
+"Kadastr agentligi geoportalidan (open.ngis.uz): uchastka chegaralari, yer turi, turar yoki noturar. Loyiha atrofi uchun yuklanadi.": ["","From the Cadastre Agency geoportal (open.ngis.uz): plot boundaries, land type, residential or non-residential. Loaded for the project surroundings.","С геопортала Кадастрового агентства (open.ngis.uz): границы участков, вид земель, жилое или нежилое. Загружается для окрестностей проекта."],
+"${n} uchastka": ["","${n} plots","Участков: ${n}"],
+"turar: ${a}, noturar: ${b}": ["","residential: ${a}, non-residential: ${b}","жилые: ${a}, нежилые: ${b}"],
+"Uchastkalar rangi": ["","Plot colours","Цвет участков"],
+"Turar / noturar": ["","Residential / non-residential","Жилое / нежилое"],
+"Yer turi": ["","Land type","Вид земель"],
+"Uchastkani bosing — pasport va «Loyiha chegarasi qilib olish».": ["","Click a plot for its passport and “Use as project boundary”.","Нажмите на участок — паспорт и «Сделать границей проекта»."],
+"Bu joy uchun kadastr uchastkalari topilmadi.": ["","No cadastral plots found for this location.","Для этого места кадастровые участки не найдены."],
+"Kadastr uchastkalari yuklanmadi. Portal javob bermadi — keyinroq urinib koʻring.": ["","Cadastral plots did not load. The portal did not respond — try again later.","Кадастровые участки не загрузились. Портал не ответил — попробуйте позже."],
+"Hudud katta yoki portal qisman javob berdi — qatlam toʻliq boʻlmasligi mumkin. Radiusni kichraytiring.": ["","The area is large or the portal answered only partly — the layer may be incomplete. Reduce the radius.","Территория большая или портал ответил частично — слой может быть неполным. Уменьшите радиус."],
+"Maʼlumot uchun: bu rasmiy koʻchirma emas. Uchastka chegarasi va maqsadi — kadastr hujjatlari va joyidagi oʻlchov bilan aniqlanadi.": ["","For reference only: this is not an official extract. Plot boundaries and purpose are confirmed by cadastral documents and an on-site survey.","Для информации: это не официальная выписка. Границы и назначение участка подтверждаются кадастровыми документами и съёмкой на месте."],
+"Loyiha chegarasi qilib olish": ["","Use as project boundary","Сделать границей проекта"],
+"Uchastkalar tutash emas — eng kattasi olindi": ["","The plots are not adjacent — the largest one was used","Участки не смежные — взят самый большой"],
+"Uchastka chegarasi kadastr boʻyicha almashtirildi (Ctrl+Z — qaytarish)": ["","Site boundary replaced from the cadastre (Ctrl+Z to undo)","Граница участка заменена по кадастру (Ctrl+Z — отменить)"],
+"Uchastka chegarasi kadastr boʻyicha qoʻyildi": ["","Site boundary set from the cadastre","Граница участка задана по кадастру"]
 }
 }
