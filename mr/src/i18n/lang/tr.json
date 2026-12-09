@@ -8887,7 +8887,6 @@
 "Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Haritada sürükleyin — yeni bir alan çizilecek.",
 "Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Haritada sürükleyin veya köşe ya da kenar tutamacını çekerek büyütün — fiyat anında güncellenir.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "${a} ha’ya kadar ücretsiz, sonra her ${b} ha için +1 jeton",
-"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Şimdilik açık — jeton düşülmez; ödeme etkinleşince bu fiyat uygulanır.",
 "chegara boʻyicha": "sınıra göre",
 "Hududni oʻzgartirish": "Alanı değiştir",
 "Hududni qayta yuklash": "Alanı yeniden yükle",
@@ -8905,5 +8904,10 @@
 "${n} joy · ${a} m²/joy": "${n} yer · ${a} m²/yer",
 "«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Yerleştir»: çevre veya toplayıcı yol, yerler, ağaç adacıkları; en çok yer veren şema seçilir.",
 "Daraxt orolchasi har N joyda": "Her N yerde bir ağaç adacığı",
-"Gazon": "Çim"
+"Gazon": "Çim",
+"Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "Fiyat yüklemede onaylanır; aynı alanı yeniden yüklemek ücretsizdir.",
+"Katta atrof hududi": "Büyük çevre alanı",
+"Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Büyük çevre alanı için giriş yapın. 400 ha’ya kadar ücretsiz.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "${a} ha’ya kadar ücretsiz, sonra her ${b} ha için +1 jeton. Aynı alanı yeniden yüklemek ücretsizdir.",
+"Atrofni yuklash": "Çevreyi yükle"
 }

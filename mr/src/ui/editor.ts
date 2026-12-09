@@ -211,7 +211,7 @@ import { mrTools, type MrHost } from '../agent/tools-mr';
 import { quote as quoteApi } from '../account/session';
 import { pgaToBall, SEIS_HINT, SCALE_TXT } from '../core/seismichint';
 import { suggestBall } from '../core/seismicgrid';
-import { VARIANT_FREE, coinsDialog, useHeavy, siteGate, siteOk, PAID_STEP_FROM, priceTag, itemTag, onPrices, autoPayOn, autoPayOff } from '../account/pay';
+import { VARIANT_FREE, coinsDialog, useHeavy, useCtxArea, siteGate, siteOk, PAID_STEP_FROM, priceTag, itemTag, onPrices, autoPayOn, autoPayOff } from '../account/pay';
 
 /** yer sathi xaritasi legendasi (Qatlamlar paneli va varaq) */
 type MapInfo = { title: string; bins: { color: number; label: string }[]; stats: string[]; note: string };
@@ -2214,7 +2214,17 @@ export class Editor {
         if (!doc.site && !doc.buildings.length && Math.hypot(c[0], c[1]) > 60) { this.framedCtx = false; this.store.dispatch({ type: 'moveProject', origin: frame(doc.origin).toGeo(c), carry: false }); this.syncSeismic(); }
         this.store.dispatch({ type: 'setContext', patch: { loaded: true } });
       });
-    } else this.applyArea(caRing(s));
+    } else {
+      // 09.12: 400 ga dan katta hudud — narx tasdigʻi va tanga (account/pay.ts useCtxArea); bekor qilinsa — shakl joyida qoladi
+      const n = caPrice(s), ring = caRing(s);
+      if (n > 0) {
+        const ref = `${s.shape}:${s.c[0].toFixed(5)},${s.c[1].toFixed(5)}:${Math.round(s.hw / 10)}x${Math.round(s.hh / 10)}x${Math.round(s.r / 10)}`;
+        this.careaEdit = wasEdit;
+        void useCtxArea(caHa(s), n, caSize(s), ref).then(ok => { if (!ok) return; this.careaEdit = false; this.applyArea(ring); this.carea.set(null); this.carea.show(false); this.renderPanel(); });
+        return;
+      }
+      this.applyArea(ring);
+    }
     this.carea.set(null); this.carea.show(false); this.renderPanel();
   }
   /** Shakl, oʻlcham, maydon va narx; tez oʻlchamlar */
@@ -2233,7 +2243,7 @@ export class Editor {
           h('b', { class: 'v', id: 'caPrice', 'data-paid': n ? '1' : '0', style: 'white-space:nowrap' }, caPriceText(n)))),
       h('div', { class: 'row', style: 'gap:4px;flex-wrap:wrap;align-items:center' }, h('span', { class: 't-small' }, tr('Tez:')),
         ...[500, 1000, 2000].map(m => h('button', { class: 'btn btn-sm', 'data-caq': String(m), onclick: () => { this.carea.quick(m, s.c); this.renderPanel(); } }, s.shape === 'rect' ? `${km(2 * m)} × ${km(2 * m)} km` : `r ${km(m)} km`))),
-      n ? h('div', { class: 'note', id: 'caPaidNote' }, h('span', { class: 'chip', style: 'margin-right:6px' }, caPriceText(n)), tr('Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.')) : '');
+      n ? h('div', { class: 'note', id: 'caPaidNote' }, h('span', { class: 'chip', style: 'margin-right:6px' }, caPriceText(n)), tr('Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.')) : '');
   }
   /** Atrof yuklangan: joriy hudud qatori va «Hududni oʻzgartirish» */
   private ctxAreaRow(): HTMLElement {

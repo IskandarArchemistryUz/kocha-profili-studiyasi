@@ -8887,7 +8887,6 @@
 "Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Картада тінтуірмен созыңыз — жаңа аумақ сызылады.",
 "Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Картада созыңыз немесе бұрыш, шет тұтқасын тартып кеңейтіңіз — баға бірден жаңарады.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "${a} га-ға дейін тегін, кейін әр ${b} га үшін +1 тиын",
-"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Әзірге ашық — тиын алынбайды; төлем қосылғанда осы баға қолданылады.",
 "chegara boʻyicha": "шекара бойынша",
 "Hududni oʻzgartirish": "Аумақты өзгерту",
 "Hududni qayta yuklash": "Аумақты қайта жүктеу",
@@ -8905,5 +8904,10 @@
 "${n} joy · ${a} m²/joy": "${n} орын · ${a} м²/орын",
 "«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Орналастыру» — айналма немесе жинағыш жол, орындар, ағаш аралшықтары; ең көп орын беретін сызба таңдалады.",
 "Daraxt orolchasi har N joyda": "Әр N орында ағаш аралшығы",
-"Gazon": "Көгал"
+"Gazon": "Көгал",
+"Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "Баға жүктеу кезінде расталады; сол аумақты қайта жүктеу тегін.",
+"Katta atrof hududi": "Үлкен айнала аумағы",
+"Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Үлкен аумақ үшін кіріңіз. 400 га-ға дейін тегін.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "${a} га-ға дейін тегін, кейін әр ${b} га үшін +1 тиын. Сол аумақты қайта жүктеу тегін.",
+"Atrofni yuklash": "Айналаны жүктеу"
 }

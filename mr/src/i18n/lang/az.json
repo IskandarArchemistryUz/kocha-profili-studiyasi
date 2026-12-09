@@ -8887,7 +8887,6 @@
 "Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": "Xəritədə siçanla sürüşdürün — yeni ərazi çəkiləcək.",
 "Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": "Xəritədə sürüşdürün və ya künc, kənar tutacağını çəkib böyüdün — qiymət dərhal yenilənir.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": "${a} ha-ya qədər pulsuz, sonra hər ${b} ha üçün +1 sikkə",
-"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": "Hələlik açıqdır — sikkə tutulmur; ödəniş qoşulanda bu qiymət tətbiq olunacaq.",
 "chegara boʻyicha": "sərhəd üzrə",
 "Hududni oʻzgartirish": "Ərazini dəyişmək",
 "Hududni qayta yuklash": "Ərazini yenidən yükləmək",
@@ -8905,5 +8904,10 @@
 "${n} joy · ${a} m²/joy": "${n} yer · ${a} m²/yer",
 "«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Yerləşdir» — dairəvi və ya toplayıcı yol, yerlər, ağac adacıqları; ən çox yer verən sxem seçilir.",
 "Daraxt orolchasi har N joyda": "Hər N yerdən bir ağac adacığı",
-"Gazon": "Qazon"
+"Gazon": "Qazon",
+"Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "Qiymət yükləmədə təsdiqlənir; eyni ərazini yenidən yükləmək pulsuzdur.",
+"Katta atrof hududi": "Böyük ətraf ərazi",
+"Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Böyük ətraf ərazi üçün daxil olun. 400 ha-ya qədər pulsuzdur.",
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "${a} ha-ya qədər pulsuz, sonra hər ${b} ha üçün +1 sikkə. Eyni ərazini yenidən yükləmək pulsuzdur.",
+"Atrofni yuklash": "Ətrafı yükləmək"
 }

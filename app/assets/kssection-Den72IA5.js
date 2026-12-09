@@ -1,1 +1,0 @@
-export{t as ksSectionSvg}from"./kssection-Cx5KuN45.js";
