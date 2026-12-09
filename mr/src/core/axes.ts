@@ -119,7 +119,7 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
   // 08.12 (egasi, 1-variant): qanotlar zanjiri generatori choklarni oʻzi tanlaydi — seksiyalar chegarasida (plan.joints)
   const sch = plan?.joints ? splitByJoints(ring, plan.joints) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], (SYS[o.sys] ?? SYS.monolit).proj);
   // 08.12 (egasi: «har qanotga oʻz toʻri»): qanotlar zanjiri rejasida toʻr boʻlaklari — qanotlar chegarasi (qiya kesim, 90° da kvadrat cheti)
-  const grd = plan?.gridCuts?.length ? splitByJoints(ring, plan.gridCuts) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
+  const grd = plan?.gridCuts?.length ? splitByJoints(ring, [...plan.gridCuts, ...(plan.joints ?? [])]) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
   const jointMm = jointWidthMm(o.H), jw = jointMm / 1000;
   const blocks: GridBlock[] = [];
   const parts = grd.parts.length ? grd.parts : [ring], seisBlocks = sch.parts.length ? sch.parts : [ring];
@@ -190,6 +190,8 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     } else {
       const mid = (u0 + u1) / 2, cw = system === 'frame' ? S.pref : 5.7; core = { from: r2(mid - cw / 2), to: r2(mid + cw / 2) }; coreList.push(core); anchors.add(core.from); anchors.add(core.to);
     }
+    // 09.12 (egasi: oʻqlar kvartira devorlarida — prototip): qanotlar zanjiri rejasida har koʻndalang devor — qatʼiy langar
+    if (plan?.gridCuts?.length) for (const sv of soft) anchors.add(sv);
     // yaqin langarlar (< 0,6 m) birlashtiriladi — boʻlma uchlari va yadro ustun
     const keep = new Set<number>([r2(u0), r2(u1), ...coreList.flatMap(c => [c.from, c.to])]);
     const A = [...anchors].filter(u => u > u0 - 0.03 && u < u1 + 0.03).sort((a, b) => a - b).filter((u, i, arr) => keep.has(u) || (i === 0 || u - arr[i - 1] >= 0.6) && !arr.some(w => w !== u && keep.has(w) && Math.abs(w - u) < 0.6));

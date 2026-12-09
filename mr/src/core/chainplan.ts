@@ -939,16 +939,19 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
   }
   // modul oʻqlari — fasad derazalari har modulda bittadan (layoutSection: axisLines boʻyicha)
   plan.axisLines = [];
-  for (const a of b.arms) for (const x of a.axes()) if (x > a.ra + 0.05 || a.e0.kind !== 'node') if (x < a.rb - 0.05 || a.e1.kind !== 'node') plan.axisLines.push([a.P(x, -b.H), a.P(x, b.H)]);
+  const modLines: [XY, XY][] = [];
+  for (const a of b.arms) for (const x of a.axes()) if (x > a.ra + 0.05 || a.e0.kind !== 'node') if (x < a.rb - 0.05 || a.e1.kind !== 'node') modLines.push([a.P(x, -b.H), a.P(x, b.H)]);
   // kvartiralararo koʻndalang devorlar (bir uchi fasadda, fasadga tik) — modul chizigʻida boʻlmasa ham (burchak, qiya kesim)
-  const R = ccw(ring), segD = (p: XY, a: XY, c: XY) => { const d = sub(c, a), L2 = dot(d, d) || 1, t = Math.max(0, Math.min(1, dot(sub(p, a), d) / L2)); return hyp(add(a, mul(d, t)), p); };
+  const R = b.outline, segD = (p: XY, a: XY, c: XY) => { const d = sub(c, a), L2 = dot(d, d) || 1, t = Math.max(0, Math.min(1, dot(sub(p, a), d) / L2)); return hyp(add(a, mul(d, t)), p); };
   const onEdge = (p: XY) => R.findIndex((a, i) => segD(p, a, R[(i + 1) % R.length]) < 0.15);
   for (const ap of plan.apts) for (let k = 0; k < ap.ring.length; k++) {
     const p = ap.ring[k], q = ap.ring[(k + 1) % ap.ring.length]; if (hyp(p, q) < 1) continue;
-    const ep = onEdge(p), eq = onEdge(q); if ((ep < 0) === (eq < 0)) continue;
+    const ep = onEdge(p), eq = onEdge(q); if (ep < 0 && eq < 0) continue;   // kamida bir uchi fasadda (toʻla chuqurlikdagi devor ham)
     const e = ep >= 0 ? ep : eq, ed = unit(sub(R[(e + 1) % R.length], R[e])); if (Math.abs(dot(unit(sub(q, p)), ed)) > 0.1) continue;
     if (!plan.axisLines.some(([u, v]) => Math.abs(cross(unit(sub(v, u)), sub(p, u))) < 0.05 && Math.abs(cross(unit(sub(v, u)), sub(q, u))) < 0.05)) plan.axisLines.push([p, q]);
   }
+  // modul chiziqlari — devor yaqinida (≤ 0,9 m) boʻlmaganlari (devorsiz modul chizigʻi devorni oʻqdan siqib chiqarmasin)
+  for (const [p, q] of modLines) { const d = unit(sub(q, p)); if (!plan.axisLines.some(([u, v]) => Math.abs(cross(d, unit(sub(v, u)))) < 0.05 && Math.abs(cross(d, sub(u, p))) < 0.9)) plan.axisLines.push([p, q]); }
   const dropped = (b.dropped ?? []).reduce((t, r) => t + r[1] - r[0], 0);
   return { plan, secs: info, dropped, chain, ...(ext ? { ext } : {}) };
 }
