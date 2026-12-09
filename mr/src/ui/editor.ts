@@ -6010,6 +6010,7 @@ export class Editor {
     if (s.id !== 'quyosh' && !this.sahna) this.scene.setLiveShadows(false);   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida (07.12: va taqdimot rejimida)
     this.closePop(); if (this.el.drawer.dataset.kind === 'section') this.el.drawer.hidden = true;   // oldingi qadamning ochiq oynalari yopiladi
     if (s.id !== 'kocha' && this.selStreet) { this.selStreet = null; this.scene.selectStreet(null); }
+    if (s.id !== 'uchastka' && this.selLimit) { this.selLimit = null; this.scene.selectLimit(null); }   // 09.12: tanlangan cheklov pardasi faqat 1-qadamda
     if (s.id !== 'kocha' && this.osmPick) { this.osmPick = null; this.scene.setPreview([]); }
     if (s.id !== 'xizmat') this.scene.setNetMap(null); else if (this.svc.res) this.showSvc();
     if (s.id === 'kocha') this.showRedLines();
@@ -7184,6 +7185,7 @@ export class Editor {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.step.id === 'kocha' && this.osmPick) { e.preventDefault(); this.removeOsmRoad(this.osmPick.id); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.step.id === 'kocha' && this.selStreet) { e.preventDefault(); this.store.dispatch({ type: 'removeStreet', id: this.selStreet }); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel) { e.preventDefault(); this.store.dispatch({ type: 'removeBuilding', id: this.sel }); }
+      else if (e.key === 'Escape' && this.selLimit && !this.tool) this.pickLimit(null);   // 09.12: qorongʻu pardani yopish
       else if (e.key === 'Escape' && this.sel) { this.sel = null; this.scene.select(null); this.renderAll(); }
       else if (!typing && !e.ctrlKey && !e.metaKey && ['v', 'h', 'm', 's', 'i'].includes(e.key.toLowerCase())) { this.setMode(({ v: 'select', h: 'hand', m: 'measure', s: 'section', i: 'pipette' } as Record<string, ToolMode>)[e.key.toLowerCase()]); }
       else if (!typing && e.key.toLowerCase() === 'f' && this.sel) this.scene.frameBuilding(this.store.doc, this.sel);
