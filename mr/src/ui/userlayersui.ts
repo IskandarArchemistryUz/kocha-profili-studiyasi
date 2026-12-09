@@ -157,7 +157,8 @@ export class UserLayersUI {
     this.upd(id, kdModePatch(m, d, mode));
   }
 
-  private upd(id: string, patch: Partial<UserLayerMeta>): void { this.host.run(() => this.host.store.dispatch({ type: 'updateUserLayer', id, patch })); }
+  /** 09.12 (egasi: «Hammasini oʻchirish» bosilsa kalitlar yashil qolardi): hujjat oʻzgargach oyna qayta chiziladi — kalitlar va tugma yozuvi holatga mos */
+  private upd(id: string, patch: Partial<UserLayerMeta>): void { this.host.run(() => this.host.store.dispatch({ type: 'updateUserLayer', id, patch })); this.host.refresh(); }
 
   /** «Qatlamlar» oynasidagi boʻlim */
   section(): HTMLElement {

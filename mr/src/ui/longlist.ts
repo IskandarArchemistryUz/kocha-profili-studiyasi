@@ -20,8 +20,9 @@ export interface LLItem {
   nodes: HTMLElement[];
   sel?: boolean;
 }
-export interface LLState { flip: Set<string>; more: Set<string>; q: string }
-export const llState = (): LLState => ({ flip: new Set(), more: new Set(), q: '' });
+/** shut — tanlangan qatori bor, lekin foydalanuvchi yopgan guruhlar; sel — oxirgi koʻrilgan tanlov (yangi tanlovda shut tozalanadi) */
+export interface LLState { flip: Set<string>; more: Set<string>; q: string; shut?: Set<string>; sel?: string }
+export const llState = (): LLState => ({ flip: new Set(), more: new Set(), q: '', shut: new Set() });
 
 const CHEV = '<path d="m6 9 6 6 6-6"/>';
 const chev = (open: boolean) => {
@@ -45,13 +46,20 @@ export function longList(box: HTMLElement, items: LLItem[], st: LLState, redraw:
   // ARIA: guruhlar boʻlsa, har guruh tanasi — oʻz roʻyxati (sarlavha tugmasi listbox ichida turmasin)
   const lb = box.getAttribute('role') === 'listbox' && many;
   if (lb) box.removeAttribute('role');
+  // 09.12 (egasi: «yigʻish va ochish yaxshi ishlamayapti»): tanlangan qatori bor guruh ham yopiladi; yangi qator tanlansa — yana ochiladi
+  const shut = st.shut ??= new Set(), selKey = items.find(x => x.sel)?.text ?? '';
+  if (selKey !== (st.sel ?? '')) { shut.clear(); st.sel = selKey; }
   const refs: { g: string; head: HTMLElement | null; cnt: HTMLElement | null; body: HTMLElement; rows: { it: LLItem; extra: boolean }[]; moreBtn: HTMLElement | null; open: boolean }[] = [];
   for (const g of order) {
     const list = by.get(g)!, hasSel = list.some(x => x.sel);
-    const open = !many || hasSel || (few !== st.flip.has(g));
+    const open = !many || (hasSel ? !shut.has(g) : few !== st.flip.has(g));
     const cnt = many ? h('span', { class: 'v', 'data-llcnt': g }, String(list.length)) : null;
     const head = many ? h('button', { class: 'li ll-head', type: 'button', 'data-llg': g, 'aria-expanded': open,
-      onclick: () => { if (st.flip.has(g)) st.flip.delete(g); else st.flip.add(g); redraw(); } },
+      onclick: () => {
+        if (hasSel) { if (open) shut.add(g); else shut.delete(g); }
+        else if (st.flip.has(g)) st.flip.delete(g); else st.flip.add(g);
+        redraw();
+      } },
       list[0].color ? h('i', { class: 'sw', style: `background:${list[0].color}` }) : '',
       h('span', { class: 'k' }, list[0].groupLabel), cnt, chev(open)) : null;
     const body = h('div', { class: 'll-body', 'data-llb': g, role: lb ? 'listbox' : null, 'aria-label': lb ? list[0].groupLabel : null });
