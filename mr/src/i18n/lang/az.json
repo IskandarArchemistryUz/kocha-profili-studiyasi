@@ -8858,5 +8858,7 @@
 "Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Nəm qrunt yükü (287-ci bənd, 700 kq/m³): ${P2(s * SOIL_RHO)} t/m², cəmi ≈ ${Math.round(d.soilLoad)} t — dam konstruksiyası bu yükə hesablanır.",
 "Inshoot ustidagi grunt": "Tikili üzərində qrunt",
 "daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "ağac ≥ 0,9 m · kol ≥ 0,4 · qazon ≥ 0,25 · yük ≈ ${t} t",
-"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Qrunt nazikdir — tikili üzərindən ${n} ağac çıxarıldı"
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Qrunt nazikdir — tikili üzərindən ${n} ağac çıxarıldı",
+"Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)": "Tikili üzərində yaşıllaşdırma — drenaj qatı və filtr (geotekstil)",
+"Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash": "Tikili üzərində qrunt — gətirilməsi, tökülməsi və bərkidilməsi"
 }

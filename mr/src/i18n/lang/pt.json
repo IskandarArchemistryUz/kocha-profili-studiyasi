@@ -8858,5 +8858,7 @@
 "Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Carga do solo úmido (ponto 287, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², total ≈ ${Math.round(d.soilLoad)} t; a estrutura da cobertura é dimensionada para esta carga.",
 "Inshoot ustidagi grunt": "Solo sobre estruturas",
 "daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "árvore ≥ 0,9 m · arbusto ≥ 0,4 · gramado ≥ 0,25 · carga ≈ ${t} t",
-"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Solo insuficiente: foram retiradas ${n} árvores sobre as estruturas"
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Solo insuficiente: foram retiradas ${n} árvores sobre as estruturas",
+"Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)": "Paisagismo sobre estruturas — camada drenante e filtro (geotêxtil)",
+"Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash": "Solo sobre estruturas — fornecimento, lançamento e compactação"
 }

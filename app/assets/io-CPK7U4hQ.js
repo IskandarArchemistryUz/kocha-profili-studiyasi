@@ -1,1 +1,0 @@
-import"./chzsend-evarblvj.js";export{c as sendToChizmadon}from"./io-DpySWtYS.js";

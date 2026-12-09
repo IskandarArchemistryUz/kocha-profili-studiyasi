@@ -8858,5 +8858,7 @@
 "Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Carga del suelo húmedo (apdo. 287, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², total ≈ ${Math.round(d.soilLoad)} t; la estructura de cubierta se calcula para esta carga.",
 "Inshoot ustidagi grunt": "Suelo sobre estructuras",
 "daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "árbol ≥ 0,9 m · arbusto ≥ 0,4 · césped ≥ 0,25 · carga ≈ ${t} t",
-"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Suelo insuficiente: se retiraron ${n} árboles sobre las estructuras"
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Suelo insuficiente: se retiraron ${n} árboles sobre las estructuras",
+"Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)": "Ajardinamiento sobre estructuras — capa drenante y filtro (geotextil)",
+"Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash": "Suelo sobre estructuras — suministro, vertido y compactación"
 }

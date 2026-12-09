@@ -1,0 +1,1 @@
+export{u as sendToRender}from"./inbox-d-PMMGt2.js";

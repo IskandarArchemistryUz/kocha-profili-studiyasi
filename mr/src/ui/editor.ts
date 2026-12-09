@@ -5742,7 +5742,9 @@ export class Editor {
           const b = (v: number) => h('button', { 'data-soil': String(v), 'aria-pressed': Math.abs(s0 - v) < 0.005, onclick: () => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { soil: v === SOIL_DEF ? undefined : v } })) }, cm(v));
           return h('div', { id: 'soilRow', style: 'display:flex;flex-direction:column;gap:6px' },
             h('div', { class: 'li', style: 'padding:0' }, h('span', { class: 'k' }, tr('Inshoot ustidagi grunt'),
-              h('span', { class: 'sub' }, tf('daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t', { t: fmt(d?.soilLoad ?? 0) }))), chip('tom-grunt', 'ShNQ 2.03.10-24')),
+              // 09.12 (egasi): izoh faqat « · » da uziladi — «buta ≥» va «0,4» bir qatorda qoladi
+              h('span', { class: 'sub', id: 'soilHint' }, ...tf('daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t', { t: fmt(d?.soilLoad ?? 0) }).split(' · ')
+                .flatMap((x, i) => [i ? ' · ' : '', h('span', { style: 'white-space:nowrap' }, x)]))), chip('tom-grunt', 'ShNQ 2.03.10-24')),
             h('div', { class: 'seg', role: 'group', 'aria-label': tr('Inshoot ustidagi grunt') }, b(0.25), b(0.4), b(0.9), b(1), b(1.5)),
             d?.treesOff ? h('span', { class: 't-small', id: 'soilTreesOff' }, tf('Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi', { n: d.treesOff })) : '');
         })() : '',

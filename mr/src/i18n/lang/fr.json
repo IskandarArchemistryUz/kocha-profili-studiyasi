@@ -8858,5 +8858,7 @@
 "Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Charge de terre humide (art. 287, 700 kg/m³) : ${P2(s * SOIL_RHO)} t/m², total ≈ ${Math.round(d.soilLoad)} t — la structure de couverture est calculée pour cette charge.",
 "Inshoot ustidagi grunt": "Terre sur ouvrages",
 "daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "arbre ≥ 0,9 m · arbuste ≥ 0,4 · pelouse ≥ 0,25 · charge ≈ ${t} t",
-"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Terre trop mince — ${n} arbres retirés au-dessus des ouvrages"
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Terre trop mince — ${n} arbres retirés au-dessus des ouvrages",
+"Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)": "Végétalisation sur ouvrages — couche drainante et filtre (géotextile)",
+"Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash": "Terre sur ouvrages — apport, mise en place et compactage"
 }
