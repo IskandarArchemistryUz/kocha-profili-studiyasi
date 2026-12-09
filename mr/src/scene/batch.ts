@@ -166,10 +166,22 @@ export class WorldBatcher {
     this.timer = window.setTimeout(() => { const f = this.fingerprint(); if (f !== this.pend) { this.pend = NaN; this.schedule(f); return; } this.build(); this.fp = this.fingerprint(); this.pend = NaN; this.onReady?.(); }, WorldBatcher.DELAY);   // iz — yigʻishdan KEYIN (updateMatrixWorld yangi obyektlar matritsasini oʻzgartiradi)
   }
   /** jonli kadr oldidan: paket dolzarb boʻlsa — yoqadi va asl obyektlarni yashiradi; qaytgan funksiya holatni tiklaydi */
+  /**
+   * 10.12: sahna oʻzgarganda — tinch holatdan keyingi BIRINCHI oʻzgarish va oxirgi yigʻish tez boʻlsa (SYNC_MAX) darhol yigʻiladi:
+   * paketli kadr (3 ms) + yigʻish (35–50 ms) ≈ bitta paketsiz kadr (5 000 chaqiruv, 40 ms), keyingi kadrlar esa tez va 300 ms
+   * kutish yoʻq. Ketma-ket oʻzgarishlar (surish, animatsiya) — avvalgidek kechiktirib (paketsiz kadrlar)
+   */
+  static SYNC_MAX = 120;
+  static QUIET = 250;
+  private lastChange = -Infinity;
   begin(): () => void {
     if (!this.enabled) return () => {};
     const fp = this.fingerprint();
-    if (fp !== this.fp) { this.schedule(fp); return () => {}; }
+    if (fp !== this.fp) {
+      const now = performance.now(), quiet = now - this.lastChange > WorldBatcher.QUIET; this.lastChange = now;
+      if (!quiet || (this.stats.builds > 0 && this.stats.ms > WorldBatcher.SYNC_MAX)) { this.schedule(fp); return () => {}; }
+      clearTimeout(this.timer); this.pend = NaN; this.build(); this.fp = this.fingerprint();
+    }
     if (!this.items.length) return () => {};
     for (const o of this.items) o.visible = false; this.group.visible = true;
     return () => { for (const o of this.items) o.visible = true; this.group.visible = false; };
