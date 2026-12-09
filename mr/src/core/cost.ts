@@ -19,6 +19,7 @@
 import type { Project, ConstructSys } from './doc';
 import { stagePlan } from './phasing';
 import { marketSale, marketCom, marketLand, autoPlace, type MarketSale } from './market';
+import { intlSale, intlTax } from './intlmarket';
 import { cityCode } from './district';
 import { placeOf } from './place';
 import { constructionK, ICP_REF, ICP_AT } from './icp';
@@ -263,7 +264,9 @@ export interface Estimate {
   stale: { n: number; share: number; oldest: string | null }; vatOn: boolean;
   /** 09.12 (X1): xorijiy loyiha — mamlakat (ISO alfa-2) va narx kitobi koeffitsiyenti k = PLI ÷ PLI(UZ) (ICP 2021, P);
    *  k = null — mamlakat ICP da yoʻq: narxlar «—», oʻz narxi kiritiladi. Oʻzbekistonda — yoʻq */
-  intl?: { country: string; k: number | null; pli: number | null; pliUz: number; ref: string; at: string } | null;
+  intl?: { country: string; k: number | null; pli: number | null; pliUz: number; ref: string; at: string;
+    /** 09.12 (X2): foyda soligʻi sukuti, % (OECD, `intlmarket.intlTax`; null — jadvalda yoʻq) va manbasi; sotuv narxi dollarda, 1 m² (null — sukut yoʻq) */
+    tax?: number | null; taxSrc?: string; saleUsd?: [number, number] | null } | null;
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -332,11 +335,13 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate }
     : p.k === 'fasad_farq' && fd ? { ...p, lo: fd.lo, hi: fd.hi, t: fd.t, src: fd.src, at: fd.at, ref: fd.t === 'M' ? 'archemistry lab' : 'archemistry lab · eʼlonlar' } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
-  // 09.12 (X1): xorijda — narx kitobi × k (ICP 2021), bozor sukutlari yoʻq
+  // 09.12 (X1): xorijda — narx kitobi × k (ICP 2021); X2: sotuv narxi — rasmiy statistika (KZ, KG, TJ), foyda soligʻi — OECD; tijorat va yer sukuti yoʻq
   const cc = doc.origin ? placeOf(doc.origin[0], doc.origin[1]).country : 'UZ', X = cc && cc !== 'UZ' ? intlBook(book, cc) : null;
   if (X) {
-    const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, X.book, { range: null, place: null, kind: 'none' }, new Date(), null);
-    return { ...e, saleSrc: 'Xorijiy loyiha: sotuv narxi sukuti hali yoʻq — oʻz narxingizni kiriting (yoki zararsizlik narxiga qarang)', land: null, intl: X.intl };
+    const S = intlSale(cls, cc!, doc.origin, rate), tx = intlTax(cc!);
+    const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, X.book, S, new Date(), null);
+    return { ...e, saleSrc: S.range ? e.saleSrc : 'Xorijiy loyiha: bu mamlakat uchun rasmiy sotuv narxi hali yoʻq — oʻz narxingizni kiriting (yoki zararsizlik narxiga qarang)', land: null,
+      intl: { ...X.intl, tax: tx?.v ?? null, taxSrc: tx?.src ?? `${cc}: OECD foyda soligʻi jadvalida yoʻq — sukut Oʻzbekiston stavkasi; oʻz stavkangizni kiriting`, saleUsd: S.usd } };
   }
   const place = set.place ?? autoPlace(doc.origin);   // 08.12: Yangi Toshkent chegarasi ichida — YT narxi (stat.uz da «Yuqorichirchiq» edi)
   const dist = cityCode(doc.settings.district, doc.origin);   // 09.12 (Q1): Toshkent shahri ichidagi uchastka viloyat narxini olmaydi

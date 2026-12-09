@@ -2032,7 +2032,10 @@ export class Editor {
       this.run(() => this.store.dispatch({ type: 'setSettings', patch: { cost: Object.keys(c).length ? c : undefined } }));
     };
     const UZS = { mlrd: 'mlrd soʻm', mln: 'mln soʻm', ming: 'ming soʻm', '': 'soʻm' } as const, USD = { mlrd: 'mlrd $', mln: 'mln $', ming: 'ming $', '': '$' } as const;
-    const rng = (t: Tri, cur: 'uzs' | 'usd'): string => {
+    // 09.12 (X2; metodika 1-boʻlim): xorijda asosiy valyuta — dollar: «soʻm» qiymatlar dollarga oʻtkazib koʻrsatiladi (hisob soʻmda, kurs — loyiha kursi)
+    const xr = e.intl ? e.rate : 0, uzs = (t: Tri, cur: 'uzs' | 'usd'): string => fmtR(t, cur);
+    const rng = (t: Tri, cur: 'uzs' | 'usd'): string => (xr && cur === 'uzs' ? fmtR({ lo: t.lo / xr, mid: t.mid / xr, hi: t.hi / xr }, 'usd') : fmtR(t, cur));
+    const fmtR = (t: Tri, cur: 'uzs' | 'usd'): string => {
       const sc = moneyScale(t.hi), top = t.hi / sc.div, d = sc.div === 1 ? 0 : top >= 100 ? 0 : top >= 10 ? 1 : 2, a = fmt(t.lo / sc.div, d), b = fmt(t.hi / sc.div, d), u = cur === 'uzs' ? UZS[sc.unit] : USD[sc.unit];
       return `${a === b ? a : `${a}–${b}`} ${u === '$' ? u : tr(u)}`;
     };
@@ -2046,8 +2049,8 @@ export class Editor {
           h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('span', { class: 't-small grow', style: 'font-weight:600' }, tr(l.n), l.stale ? h('span', { class: 'chip warn', 'data-stale': l.k, style: 'margin-left:6px', title: tr('Narx 6 oydan eski — yangilang yoki oʻzingiznikini kiriting') }, `${tr('eskirgan')} · ${monthYear(l.at)}`) : ''), h('b', { class: 'num', style: 'font-size:12px;white-space:nowrap' }, l.sum ? one(l.sum.mid, 'uzs') : '—')),
           h('div', { class: 'row', style: 'gap:8px;align-items:center' },
             h('span', { class: 't-small grow' }, `${fmt(l.q, l.q < 100 ? 1 : 0)} ${tr(l.u)} × ${l.p ? rng(l.p, 'uzs') : tr('narx yoʻq')}`),
-            h('input', { type: 'number', class: 'input', id: `costP-${l.k}`, 'data-k': l.k, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: tr('soʻm'), 'aria-label': `${tr(l.n)} — ${tr('oʻz narxingiz, soʻm')}`, value: l.user && l.p ? String(l.p.mid) : '',
-              onchange: (ev: Event) => { const v = num(ev); mut(c => { c.prices = { ...(c.prices ?? {}) }; if (v >= 0) c.prices[l.k] = { mid: v, at: today }; else delete c.prices[l.k]; }); } })),
+            h('input', { type: 'number', class: 'input', id: `costP-${l.k}`, 'data-k': l.k, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: xr ? '$' : tr('soʻm'), 'aria-label': `${tr(l.n)} — ${tr(xr ? 'oʻz narxingiz, $' : 'oʻz narxingiz, soʻm')}`, value: l.user && l.p ? String(xr ? Math.round(l.p.mid / xr * 100) / 100 : l.p.mid) : '',
+              onchange: (ev: Event) => { const v = num(ev); mut(c => { c.prices = { ...(c.prices ?? {}) }; if (v >= 0) c.prices[l.k] = { mid: xr ? v * xr : v, at: today }; else delete c.prices[l.k]; }); } })),
           l.ref ? h('span', { class: 't-small', 'data-notr': '', style: 'opacity:.75' }, `${l.ref} · ${l.at}`) : '',
           (SOCIAL_KEYS as string[]).includes(l.k) ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Byudjet hisobidan')),
             sw({ id: `costPay-${l.k}`, label: `${tr(l.n)} — ${tr('Byudjet hisobidan')}`, on: l.payer === 'byudjet', onchange: v => mut(c => { c.payer = { ...(c.payer ?? {}) }; if (v) c.payer[l.k as SocialKey] = 'byudjet'; else delete c.payer[l.k as SocialKey]; if (!Object.keys(c.payer).length) delete c.payer; }) })) : '')),
@@ -2079,7 +2082,7 @@ export class Editor {
           h('span', { class: 'k' }, tr(l.n), l.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: l.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, l.sum.hi > 0 ? `${one(l.sum.mid, 'uzs')} · ${fmt(l.share * 100, l.share < 0.1 ? 1 : 0)} %` : '—')))),
         h('div', { class: 'group' },
-          row('tiaX', tr('Jami xarajat (investor)'), rng(T.X, 'uzs')), row('tiaXusd', tr('Dollarda'), rng({ lo: T.X.lo / e.rate, mid: T.X.mid / e.rate, hi: T.X.hi / e.rate }, 'usd')),
+          row('tiaX', tr('Jami xarajat (investor)'), rng(T.X, 'uzs')), xr ? row('tiaXusd', tr('Soʻmda'), uzs(T.X, 'uzs')) : row('tiaXusd', tr('Dollarda'), rng({ lo: T.X.lo / e.rate, mid: T.X.mid / e.rate, hi: T.X.hi / e.rate }, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
           T.budgetSum.hi > 0 ? row('tiaBud', tr('Byudjet hisobidan (majburiyatlar)'), rng(T.budgetSum, 'uzs')) : '')));
     } else body.append(
@@ -2090,20 +2093,20 @@ export class Editor {
           // 06.12 (B7): 6 oydan eski narxlar
           e.stale.n ? h('span', { class: 'chip warn', id: 'costStale', title: tf('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.', { n: e.stale.n, d: monthYear(e.stale.oldest), p: fmt(e.stale.share * 100, 0) }) }, tf('${n} narx eskirgan', { n: e.stale.n })) : ''),
         h('div', { class: 'group' },
-          row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
+          row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), xr ? row('costUsd', tr('Soʻmda'), uzs(e.total, 'uzs')) : row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
           e.budget.hi > 0 ? row('costInv', tr('Investor ulushi'), rng(e.investor, 'uzs')) : '', e.budget.hi > 0 ? row('costBud', tr('Byudjet ulushi'), rng(e.budget, 'uzs')) : ''),
         h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))));
     body.append(
-      ...(isTia ? [this.feasBlock(f, cs, mut, rng, one, row, num), this.swotBlock(mut)]
-        : [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]),
+      ...(isTia ? [this.feasBlock(f, cs, mut, rng, one, row, num, xr, e.intl?.taxSrc), this.swotBlock(mut)]
+        : [this.feasBlock(f, cs, mut, rng, one, row, num, xr, e.intl?.taxSrc), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · ')),
         // 04.12 (sinov 41-band): sotuv narxi manbasi — Toshkent shahri bozori; uchastka shahardan tashqarida boʻlsa ogohlantirish
-        !/^1726/.test(this.distLive()) && e.sale && !(cs.place ?? autoPlace(doc.origin)) ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
+        !xr && !/^1726/.test(this.distLive()) && e.sale && !(cs.place ?? autoPlace(doc.origin)) ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
       h('div', { class: 'field' }, h('label', {}, tr('Dollar kursi, soʻm')),
         h('input', { type: 'number', class: 'input', id: 'costRate', min: '1', step: 'any', value: String(e.rate), 'aria-label': tr('Dollar kursi, soʻm'),
           onchange: (ev: Event) => { const v = num(ev); mut(c => { if (v > 0 && v !== RATE0.v) { c.rate = v; c.rateAt = today; } else { delete c.rate; delete c.rateAt; } }); } }),
@@ -2121,31 +2124,36 @@ export class Editor {
   /** 04.12 (4b): «Tushum va foyda» — natija va kiritish (narx, yer toʻlovi, sotuv foizi, soliq, maqsad marja) */
   private feasOpen = false;
   private feasBlock(f: Feas | null, cs: CostSet, mut: (fn: (c: CostSet) => void) => void, rng: (t: Tri, c: 'uzs' | 'usd') => string, one: (v: number, c: 'uzs' | 'usd') => string,
-    row: (id: string, k: string, v: string) => HTMLElement, num: (ev: Event) => number): HTMLElement | string {
+    row: (id: string, k: string, v: string) => HTMLElement, num: (ev: Event) => number, xr = 0, taxSrc?: string): HTMLElement | string {
     if (!f) return '';
     const fs: FeasSet = cs.feas ?? {}, pc = (v: number | null) => (v == null ? '—' : `${fmt(v * 100, 1)} %`);
-    const setF = (k: keyof FeasSet, v: number) => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }; if (Number.isFinite(v) && v >= 0) x[k] = v; else delete x[k]; if (Object.keys(x).length) c.feas = x; else delete c.feas; });
+    // 09.12 (X2): xorijda pul kiritish — dollarda (saqlanishi soʻmda, loyiha kursi bilan); xr = 0 — Oʻzbekiston
+    const MONEY = new Set<keyof FeasSet>(['saleRes', 'saleCom', 'salePark', 'land']), cu = xr ? '$' : tr('soʻm');
+    const m2r = (p: Tri) => (xr ? `${fmt(p.lo / xr, 0)}–${fmt(p.hi / xr, 0)} $/m²` : `${fmt(p.lo / 1e6, 1)}–${fmt(p.hi / 1e6, 1)} ${tr('mln soʻm')}`);
+    const setF = (k: keyof FeasSet, v0: number) => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }, v = xr && MONEY.has(k) ? v0 * xr : v0; if (Number.isFinite(v) && v >= 0) x[k] = v; else delete x[k]; if (Object.keys(x).length) c.feas = x; else delete c.feas; });
     const inp = (k: keyof FeasSet, label: string, ph: string, unit: string) => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, label),
-      h('input', { type: 'number', class: 'input', id: `feas-${k}`, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: ph, 'aria-label': `${label}, ${unit}`, value: fs[k] == null ? '' : String(fs[k]), onchange: (ev: Event) => setF(k, num(ev)) }));
+      h('input', { type: 'number', class: 'input', id: `feas-${k}`, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: ph, 'aria-label': `${label}, ${unit}`, value: fs[k] == null ? '' : String(xr && MONEY.has(k) ? Math.round((fs[k] as number) / xr * 100) / 100 : fs[k]), onchange: (ev: Event) => setF(k, num(ev)) }));
     const res = f.rev.find(r => r.k === 'res'), com = f.rev.find(r => r.k === 'com');
     const more = h('details', { class: 'how', id: 'feasIn' }, h('summary', {}, svgIcon(IC.info), tr('Narx, yer toʻlovi va foizlar')), h('div', { class: 'col', style: 'gap:6px' },
-      inp('saleRes', tr('Turar joy narxi, soʻm/m²'), res?.p && !fs.saleRes ? fmt(res.p.mid, 0) : tr('soʻm'), tr('soʻm')),
+      inp('saleRes', tr(xr ? 'Turar joy narxi, $/m²' : 'Turar joy narxi, soʻm/m²'), res?.p && !fs.saleRes ? fmt(res.p.mid / (xr || 1), 0) : cu, cu),
       // 07.12: sotuv narxi joyi — loyiha tumanidan (avto) yoki qoʻlda; Yangi Toshkent (2026, alohida shahar) — stat.uz kodi hali yoʻq
-      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Sotuv narxi joyi')),
+      xr ? '' : h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Sotuv narxi joyi')),
         dropdown({ id: 'feasPlace', 'aria-label': tr('Sotuv narxi joyi'), onchange: v => mut(c => { if (v) c.place = v; else delete c.place; }) },
           [{ value: '', label: tr('Avto — loyiha tumanidan'), selected: !cs.place },
             ...PLACES.map(p => ({ value: p.code, label: p.n, selected: cs.place === p.code, group: p.code === YT_CODE ? tr('Yangi shahar') : p.code.startsWith('1726') ? tr('Toshkent shahri') : tr('Viloyat shaharlari'), sub: `${fmt(p.d, p.d % 1 ? 1 : 0)}${p.hi ? `–${fmt(p.hi, 1)}` : ''} ${tr('mln soʻm')}` }))])),
-      fs.saleRes ? '' : h('span', { class: 't-small', id: 'feasSalePlace', title: res?.src ?? '' }, res?.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${fmt(res.p.lo / 1e6, 1)}–${fmt(res.p.hi / 1e6, 1)} ${tr('mln soʻm')} · ${res.t}` : tr('Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting')),
-      com || fs.saleCom != null ? inp('saleCom', tr('Tijorat narxi, soʻm/m²'), com?.p && !fs.saleCom ? fmt(com.p.mid, 0) : tr('narx yoʻq'), tr('soʻm')) : '',
+      fs.saleRes ? '' : h('span', { class: 't-small', id: 'feasSalePlace', title: res?.src ?? '' }, res?.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${m2r(res.p)} · ${res.t}` : tr('Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting')),
+      com || fs.saleCom != null ? inp('saleCom', tr(xr ? 'Tijorat narxi, $/m²' : 'Tijorat narxi, soʻm/m²'), com?.p && !fs.saleCom ? fmt(com.p.mid / (xr || 1), 0) : tr('narx yoʻq'), cu) : '',
       // 07.12 (S4, #909 davomi): tijorat narxi qayerdan — turar joy qatori kabi joy, oraliq va belgi; manba matni — ustida (title)
-      com && !fs.saleCom ? h('span', { class: 't-small', id: 'feasComPlace', title: com.src ?? '' }, com.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${fmt(com.p.lo / 1e6, 1)}–${fmt(com.p.hi / 1e6, 1)} ${tr('mln soʻm')} · ${com.t}` : tr('Bu hudud uchun tijorat narxi topilmadi — oʻz narxingizni kiriting')) : '',
-      f.park.n > 0 || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
+      com && !fs.saleCom ? h('span', { class: 't-small', id: 'feasComPlace', title: com.src ?? '' }, com.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${m2r(com.p)} · ${com.t}` : tr('Bu hudud uchun tijorat narxi topilmadi — oʻz narxingizni kiriting')) : '',
+      f.park.n > 0 || fs.salePark != null ? inp('salePark', tr(xr ? 'Turargoh joyi narxi, $' : 'Turargoh joyi narxi, soʻm'), cu, cu) : '',
       f.park.n > 0 || fs.parkSold != null ? inp('parkSold', tr('Turargoh: sotiladigan ulush, %'), `${PARK_SOLD0.v} (${tr('namuna')})`, '%') : '',
-      inp('land', tr('Yer toʻlovi, soʻm'), f.landSample && f.land != null ? `≈ ${fmt(f.land / 1e9, 1)} ${tr('mlrd soʻm')}` : '—', tr('soʻm')),
+      inp('land', tr(xr ? 'Yer toʻlovi, $' : 'Yer toʻlovi, soʻm'), f.landSample && f.land != null ? `≈ ${fmt(f.land / 1e9, 1)} ${tr('mlrd soʻm')}` : '—', cu),
       // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × uchastka (P); manba — ustida
       f.landSample && f.landBook ? h('span', { class: 't-small', id: 'feasLandSrc', title: f.landBook.src }, `${tr('Bozor narxi')}: ${tr('Toshkent auksionlari')} · ${fmt(f.landBook.loM2 / 1e6, 1)}–${fmt(f.landBook.perM2 / 1e6, 1)} ${tr('mln soʻm')}/m² × ${fmt(f.landBook.m2 / 1e4, 2)} ${tr('ga')} · P`) : '',
       inp('salesPct', tr('Sotuv va reklama, tushumdan %'), `${SALES_PCT0.v} (${tr('namuna')})`, '%'),
       inp('tax', tr('Foyda soligʻi, %'), String(f.tax), '%'),
+      // 09.12 (X2): xorijda soliq sukuti — OECD jadvali (manba — ustida)
+      xr && taxSrc && fs.tax == null ? h('span', { class: 't-small', id: 'feasTaxSrc', title: taxSrc }, `${tr('Foyda soligʻi')}: ${fmt(f.tax, f.tax % 1 ? 2 : 0)} % · ${/OECD jadvalida yoʻq/.test(taxSrc) ? tr('OECD jadvalida yoʻq — Oʻzbekiston stavkasi') : 'OECD, M'}`) : '',
       inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), '—', '%'),
       h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — Toshkent shahrida auksionlar oʻrtachasi (P), boshqa joyda natija yersiz foyda boʻyicha; 0 — toʻlov yoʻq. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.')),
       f.park.n > 0 ? h('span', { class: 't-small', id: 'feasParkNote' }, tr('Turargoh: sukutda joylarning yarmi sotiladi deb olinadi (namuna, P) — Toshkentda yer osti joylar toʻliq sotilmaydi; oʻz ulushingizni kiriting, 0 — sotilmaydi.')) : '')) as HTMLDetailsElement;
@@ -2159,7 +2167,7 @@ export class Editor {
         row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')), row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),
         f.F ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',
         row('feasM', tr('Foyda ÷ tushum'), pc(f.mRev)), row('feasMc', tr('Foyda ÷ xarajat'), pc(f.mCost)),
-        f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${tr('soʻm')}/m²`, one(f.breakEven.mid, 'uzs')) : '',
+        f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${cu}/m²`, one(f.breakEven.mid, 'uzs')) : '',
         f.maxLand ? row('feasMaxL', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), rng(f.maxLand, 'uzs')) : ''),
       more);
   }
