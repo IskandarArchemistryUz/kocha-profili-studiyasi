@@ -8899,15 +8899,15 @@
 "Bor": "Є",
 "Qoplama": "Покриття",
 "SHNQ 2.05.07-24, 52 va 263-bandlar": "ШНК 2.05.07-24, пп. 52 і 263",
-"Beton plitka": "Бетонна плитка",
-"Gazon panjara": "Газонна решітка",
 "${n} joy · ${a} m²/joy": "${n} місць · ${a} м²/місце",
 "«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Розмістити» — кільцевий або збірний проїзд, місця, острівці з деревами; обирається схема з найбільшою кількістю місць.",
 "Daraxt orolchasi har N joyda": "Острівець з деревом через N місць",
-"Gazon": "Газон",
 "Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "Ціна підтверджується під час завантаження; повторне завантаження тієї ж території безкоштовне.",
 "Katta atrof hududi": "Велика територія оточення",
 "Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Увійдіть, щоб завантажити велику територію. До 400 га — безкоштовно.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "Безкоштовно до ${a} га, далі +1 монета за кожні ${b} га. Повторне завантаження тієї ж території безкоштовне.",
-"Atrofni yuklash": "Завантажити оточення"
+"Atrofni yuklash": "Завантажити оточення",
+"Maysali": "Екорешітка",
+"Beton plita": "Бетонна плитка",
+"Maysali beton panjara: joylarda beton toʻr, kataklarida maysa": "Бетонна газонна решітка: решітка на місцях, у комірках трава"
 }

@@ -1562,12 +1562,13 @@ export class Scene3D {
       if (!this.inIso(r)) return;
       if (gr.kind === 'yer_usti' && (gr.stalls?.length || gr.truck)) {   // yuk hovlisi (02.11) — tirkamasiz boʻlsa ham apron chiziladi
         // modul boʻyicha: manevr boʻlaklari (toʻq asfalt), joylar (ochroq) va oq chiziqlar
-        const flatG = (qs: XY[][]) => { const a: number[] = []; for (const q of qs) for (let i = 1; i + 1 < q.length; i++) a.push(q[0][0], q[0][1], 0, q[i][0], q[i][1], 0, q[i + 1][0], q[i + 1][1], 0); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g; };
+        const flatG = (qs: XY[][]) => { const a: number[] = []; for (const q of qs) { if (q.length <= 4) { for (let i = 1; i + 1 < q.length; i++) a.push(q[0][0], q[0][1], 0, q[i][0], q[i][1], 0, q[i + 1][0], q[i + 1][1], 0); continue; }
+          for (const t of THREE.ShapeUtils.triangulateShape(q.map(p => new THREE.Vector2(p[0], p[1])), [])) for (const k of t) a.push(q[k][0], q[k][1], 0); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g; };
         const loc = (rs: [number, number][][]) => rs.map(q => q.map(fr.toLocal));
         const S = loc(gr.stalls ?? []), A = loc(gr.aisles ?? []);
         const mat = (c: number) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
-        // 09.12: qoplama — asfalt (toʻq), beton plitka (och), gazon panjara (joylar yashil, yoʻllar asfalt)
-        const cv = gr.cover ?? 'asfalt', cA = cv === 'beton' ? 0xc2bdb2 : 0x7f8389, cS = cv === 'gazon' ? 0x9cc27a : cv === 'beton' ? 0xcdc8bd : 0x8f9399;
+        // 09.12: qoplama — asfalt (toʻq), beton plita (och), maysali beton panjara (joylar kulrang-yashil, yoʻllar asfalt)
+        const cv = gr.cover ?? 'asfalt', cA = cv === 'beton' ? 0xc2bdb2 : 0x7f8389, cS = cv === 'gazon' ? 0xa7b48f : cv === 'beton' ? 0xcdc8bd : 0x8f9399;
         const ga = new THREE.Mesh(drape(flatG(A), this.H, 0.38, this.ctx ? 8 : 1e9), mat(gr.cover ? cA : 0x8e9298)); ga.renderOrder = 6.5; ga.userData.garage = gr.id; this.world.add(ga);
         const gs = new THREE.Mesh(drape(flatG(S), this.H, 0.39, 1e9), mat(gr.cover ? cS : 0xb4b8bd)); gs.renderOrder = 6.6; gs.userData.garage = gr.id; this.world.add(gs);
         if (gr.islands?.length) { const gi = new THREE.Mesh(drape(flatG(loc(gr.islands)), this.H, 0.4, 1e9), mat(0x8fbd68)); gi.renderOrder = 6.62; gi.userData.garage = gr.id; this.world.add(gi); }
@@ -1583,6 +1584,9 @@ export class Scene3D {
         }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
         const ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })); ls.renderOrder = 6.7; this.world.add(ls);
+        // 09.12 (egasi: «burilish radiuslari koʻrinmagan»): tashqi burchaklarda avtomobil izi R 6,2 m — toʻq sariq uzuq chiziq
+        if (gr.sweeps?.length) { const sp: number[] = []; for (const w of loc(gr.sweeps)) for (let i = 0; i + 1 < w.length; i++) if (i % 2 === 0) sp.push(w[i][0], zH(w[i]) + 0.01, -w[i][1], w[i + 1][0], zH(w[i + 1]) + 0.01, -w[i + 1][1]);
+          const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); const sl = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xf08c1e })); sl.renderOrder = 6.72; this.world.add(sl); }
       } else if (gr.kind === 'kop_qavatli' && gr.stalls?.length) {
         // 05.11: koʻp qavatli avtoturargoh — tipik qavat rejasi tom ustida: yoʻlaklar, joylar, pandus (sariq) va zina-lift tugunlari
         const pb = doc.buildings.find(b => b.gen?.grp === gr.grp && b.use === 'avtoturargoh'), z0 = Math.min(...r.map(p => this.H(p[0], p[1]))) + (pb ? bLevels(doc.settings, pb).top : gr.levels * doc.settings.floorHeight) + 0.3;

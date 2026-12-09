@@ -8899,15 +8899,15 @@
 "Bor": "Var",
 "Qoplama": "Kaplama",
 "SHNQ 2.05.07-24, 52 va 263-bandlar": "SHNQ 2.05.07-24, madde 52 ve 263",
-"Beton plitka": "Beton parke",
-"Gazon panjara": "Çim taşı",
 "${n} joy · ${a} m²/joy": "${n} yer · ${a} m²/yer",
 "«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Yerleştir»: çevre veya toplayıcı yol, yerler, ağaç adacıkları; en çok yer veren şema seçilir.",
 "Daraxt orolchasi har N joyda": "Her N yerde bir ağaç adacığı",
-"Gazon": "Çim",
 "Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "Fiyat yüklemede onaylanır; aynı alanı yeniden yüklemek ücretsizdir.",
 "Katta atrof hududi": "Büyük çevre alanı",
 "Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Büyük çevre alanı için giriş yapın. 400 ha’ya kadar ücretsiz.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "${a} ha’ya kadar ücretsiz, sonra her ${b} ha için +1 jeton. Aynı alanı yeniden yüklemek ücretsizdir.",
-"Atrofni yuklash": "Çevreyi yükle"
+"Atrofni yuklash": "Çevreyi yükle",
+"Maysali": "Çim taşı",
+"Beton plita": "Beton parke",
+"Maysali beton panjara: joylarda beton toʻr, kataklarida maysa": "Beton çim taşı: yerlerde beton ızgara, gözlerde çim"
 }

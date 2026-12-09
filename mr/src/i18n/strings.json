@@ -8900,16 +8900,16 @@
 "Bor": ["","Yes","Есть"],
 "Qoplama": ["","Paving","Покрытие"],
 "SHNQ 2.05.07-24, 52 va 263-bandlar": ["","SHNQ 2.05.07-24, clauses 52 and 263","ШНК 2.05.07-24, пп. 52 и 263"],
-"Beton plitka": ["","Concrete pavers","Бетонная плитка"],
-"Gazon panjara": ["","Grass pavers","Газонная решётка"],
 "${n} joy · ${a} m²/joy": ["","${n} spaces · ${a} m²/space","${n} мест · ${a} м²/место"],
 "«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": ["","“Place” — loop or collector drive, spaces, tree islands; the layout with the most spaces is chosen.","«Разместить» — кольцевой или сборный проезд, места, островки с деревьями; выбирается схема с наибольшим числом мест."],
 "Daraxt orolchasi har N joyda": ["","Tree island every N spaces","Островок с деревом через N мест"],
-"Gazon": ["","Grass","Газон"],
 "Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": ["","The price is confirmed on loading; reloading the same area is free.","Цена подтверждается при загрузке; повторная загрузка той же территории бесплатна."],
 "Katta atrof hududi": ["","Large surrounding area","Большая территория окружения"],
 "Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": ["","Sign in for a large surrounding area. Up to 400 ha is free.","Войдите, чтобы загрузить большую территорию. До 400 га — бесплатно."],
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": ["","Free up to ${a} ha, then +1 coin per ${b} ha. Reloading the same area is free.","Бесплатно до ${a} га, далее +1 монета за каждые ${b} га. Повторная загрузка той же территории бесплатна."],
-"Atrofni yuklash": ["","Load surroundings","Загрузить окружение"]
+"Atrofni yuklash": ["","Load surroundings","Загрузить окружение"],
+"Maysali": ["","Grass pavers","Эко-решётка"],
+"Beton plita": ["","Concrete pavers","Бетонная плитка"],
+"Maysali beton panjara: joylarda beton toʻr, kataklarida maysa": ["","Concrete grass pavers: concrete grid in the spaces, grass in the cells","Газонная решётка: бетонная решётка на местах, в ячейках трава"]
 }
 }

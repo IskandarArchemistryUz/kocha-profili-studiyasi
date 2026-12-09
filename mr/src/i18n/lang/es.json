@@ -8899,15 +8899,15 @@
 "Bor": "Sí",
 "Qoplama": "Pavimento",
 "SHNQ 2.05.07-24, 52 va 263-bandlar": "SHNQ 2.05.07-24, apdos. 52 y 263",
-"Beton plitka": "Adoquín de hormigón",
-"Gazon panjara": "Adoquín césped",
 "${n} joy · ${a} m²/joy": "${n} plazas · ${a} m²/plaza",
 "«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Colocar»: vía perimetral o colectora, plazas, isletas con árboles; se elige el esquema con más plazas.",
 "Daraxt orolchasi har N joyda": "Isleta con árbol cada N plazas",
-"Gazon": "Césped",
 "Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "El precio se confirma al cargar; volver a cargar la misma área es gratis.",
 "Katta atrof hududi": "Área de entorno grande",
 "Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Inicie sesión para un área de entorno grande. Hasta 400 ha es gratis.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "Gratis hasta ${a} ha, luego +1 moneda por cada ${b} ha. Volver a cargar la misma área es gratis.",
-"Atrofni yuklash": "Cargar entorno"
+"Atrofni yuklash": "Cargar entorno",
+"Maysali": "Celosía",
+"Beton plita": "Adoquín de hormigón",
+"Maysali beton panjara: joylarda beton toʻr, kataklarida maysa": "Celosía de hormigón: rejilla en las plazas, césped en las celdas"
 }

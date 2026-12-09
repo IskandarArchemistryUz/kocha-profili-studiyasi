@@ -8899,15 +8899,15 @@
 "Bor": "Oui",
 "Qoplama": "Revêtement",
 "SHNQ 2.05.07-24, 52 va 263-bandlar": "SHNQ 2.05.07-24, art. 52 et 263",
-"Beton plitka": "Pavés béton",
-"Gazon panjara": "Dalle gazon",
 "${n} joy · ${a} m²/joy": "${n} places · ${a} m²/place",
 "«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "« Placer » : voie en boucle ou collectrice, places, îlots plantés ; le schéma offrant le plus de places est retenu.",
 "Daraxt orolchasi har N joyda": "Îlot planté toutes les N places",
-"Gazon": "Gazon",
 "Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.": "Le prix est confirmé au chargement ; recharger la même zone est gratuit.",
 "Katta atrof hududi": "Grande zone d'environnement",
 "Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Connectez-vous pour une grande zone d'environnement. Jusqu’à 400 ha, c’est gratuit.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "Gratuit jusqu'à ${a} ha, puis +1 pièce par ${b} ha. Recharger la même zone est gratuit.",
-"Atrofni yuklash": "Charger l’environnement"
+"Atrofni yuklash": "Charger l’environnement",
+"Maysali": "Dalles gazon",
+"Beton plita": "Pavés béton",
+"Maysali beton panjara: joylarda beton toʻr, kataklarida maysa": "Dalles gazon béton : grille béton sur les places, gazon dans les alvéoles"
 }

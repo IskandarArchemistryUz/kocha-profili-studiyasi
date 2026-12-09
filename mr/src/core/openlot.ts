@@ -21,7 +21,8 @@
 import type { XY } from './geo';
 import { PARK_MOD, type ParkModule, type Obstacle } from './parking';
 import { insetRobust } from './offset';
-import { turnOk } from './parkplan';
+import { turnOk, TURN_R_OUT } from './parkplan';
+import polygonClipping, { type Polygon } from 'polygon-clipping';
 
 export type LotCover = 'asfalt' | 'beton' | 'gazon';
 export interface LotOpts {
@@ -37,11 +38,11 @@ export interface LotOpts {
   exitEdge?: number;
   obstacles?: Obstacle[];
   /** sxema: avto — eng koʻp joy beradigani; halqa / tupik — majburan */
-  scheme?: 'avto' | 'halqa' | 'tupik';
+  scheme?: 'avto' | 'halqa' | 'tupik' | 'ulangan';
 }
 export interface LotTree { p: XY; r: number }
 export interface OpenLot {
-  scheme: 'halqa' | 'tupik';
+  scheme: 'halqa' | 'tupik' | 'ulangan';
   mod: ParkModule; angle: number;
   stalls: XY[][];
   /** manevr boʻlaklari (joylar orasida) */
@@ -54,6 +55,11 @@ export interface OpenLot {
   /** berk uchdagi aylanib olish choʻntaklari */
   turns: XY[][];
   islands: XY[][]; strips: XY[][]; trees: LotTree[];
+  /** burilish burchaklari: ichki burchakda yoʻlga qoʻshiladigan qayrilma (bordyur radiusi), tashqi burchakda yoʻldan olinib koʻkalamzorga
+   *  beriladigan boʻlak (tashqi radius — avtomobil izi R 6,2 m + 0,5 m) */
+  fillets: XY[][]; corners: XY[][];
+  /** koʻrsatish uchun: avtomobil tashqi izi yoylari (R 6,2 m) */
+  sweeps: XY[][];
   /** strelkalar: [boshi, uchi] (ikki tomonlama boʻlakda — ikkita qarama-qarshi) */
   arrows: [XY, XY][];
   /** boʻlak bir tomonlamami (qiya modul) — aisles indeksi boʻyicha */
@@ -158,7 +164,7 @@ function islandMask(m: number, N: number): boolean[] {
  * Ichki modul boʻlaklari: R maydonda (lokal U, V), har modul — qator + boʻlak + qator; strip boʻlsa modullar orasida yashil tasma.
  * ext: boʻlak uchlarini R chegarasidan tashqariga (halqa yoʻlga) uzaytirish; deadLo/Hi: qaysi uchi ulanmaydi (tupik) — choʻntak.
  */
-function rows(R: XY[], obs: Obstacle[], M: Mod, ang: number, off: number, o: LotOpts, connect: (u: number, vLo: number, vHi: number, dir: -1 | 1) => number | null): Rows {
+function rows(R: XY[], obs: Obstacle[], M: Mod, ang: number, off: number, o: LotOpts, connect: (u: number, vLo: number, vHi: number, dir: -1 | 1) => number | null, both = false): Rows {
   const F = fr(ang), L = R.map(F.loc);
   const u0 = Math.min(...L.map(p => p[0])), u1 = Math.max(...L.map(p => p[0])), v0 = Math.min(...L.map(p => p[1])), v1 = Math.max(...L.map(p => p[1]));
   const { d, p, A, a, par } = M, gap = o.strip ? STRIP_W : 0;
@@ -186,7 +192,7 @@ function rows(R: XY[], obs: Obstacle[], M: Mod, ang: number, off: number, o: Lot
       const uA = u0 + i * p, uB = u0 + (j + 1) * p;
       const eLo = connect(uA, aLo, aHi, -1), eHi = connect(uB, aLo, aHi, 1);
       // qiya modul: bir tomonlama — ikki uchi ham ulangan boʻlishi shart; 90°: kamida bir uchi
-      if (M.deg !== 90 && !par ? (eLo == null || eHi == null) : (eLo == null && eHi == null)) { i = j + 1; continue; }
+      if ((M.deg !== 90 && !par) || both ? (eLo == null || eHi == null) : (eLo == null && eHi == null)) { i = j + 1; continue; }
       // berk uchda (90°) aylanib olish choʻntagi: oxirgi katakning bir tomonidagi joy olinmaydi (2-ilova 2-rasm)
       const sides: { side: number; ks: number[] }[] = [];
       for (const side of [-1, 1]) {
@@ -283,12 +289,15 @@ function exitCands(A: XY[], o: LotOpts): { i: number; q: XY; n: XY }[] {
 }
 const band = (p: XY, dir: XY, len: number, w: number): XY[] => { const n: XY = [-dir[1] * w / 2, dir[0] * w / 2]; return [[p[0] + n[0], p[1] + n[1]], [p[0] + dir[0] * len + n[0], p[1] + dir[1] * len + n[1]], [p[0] + dir[0] * len - n[0], p[1] + dir[1] * len - n[1]], [p[0] - n[0], p[1] - n[1]]]; };
 
-function finish(A: XY[], lot0: Omit<OpenLot, 'acc' | 'area' | 'm2PerStall' | 'notes' | 'n'>, o: LotOpts): OpenLot {
+function finish(A: XY[], lot0: Omit<OpenLot, 'acc' | 'area' | 'm2PerStall' | 'notes' | 'n' | 'fillets' | 'corners' | 'sweeps'>, o: LotOpts, round = false): OpenLot {
   // daraxtlar: bir-biriga 4 m dan yaqin boʻlsa — bittasi (orolcha daraxti ustun; tasmadagilar orolcha yonida tushiriladi)
   let lot = lot0; const tr: LotTree[] = []; for (const t of lot.trees) if (!tr.some(x => dist(x.p, t.p) < 4)) tr.push(t);
   lot = { ...lot, trees: tr };
+  // burilish burchaklari (faqat yakuniy rejada — tanlov paytida tezlik uchun hisoblanmaydi)
+  const rc = round ? roundCorners(A, [...lot.drive, ...lot.aisles, lot.entry, ...lot.turns], lot.stalls, [...lot.islands, ...lot.strips], o.obstacles ?? []) : { fillets: [], corners: [], sweeps: [], cut: new Map<number, XY[]>() };
+  if (rc.cut.size) { const soft = [...lot.islands, ...lot.strips].map((q, i) => rc.cut.get(i) ?? q); lot = { ...lot, islands: soft.slice(0, lot.islands.length), strips: soft.slice(lot.islands.length) }; }
   const n = lot.stalls.length, site = aOf(A);
-  const paved = [...lot.aisles, ...lot.drive, lot.entry, ...lot.turns].reduce((t, q) => t + aOf(q), 0);
+  const paved = [...lot.aisles, ...lot.drive, lot.entry, ...lot.turns].reduce((t, q) => t + aOf(q), 0) + rc.fillets.reduce((t, q) => t + aOf(q), 0) - rc.corners.reduce((t, q) => t + aOf(q), 0);
   const st = lot.stalls.reduce((t, q) => t + aOf(q), 0);
   const grid = o.cover === 'gazon' ? st : 0, green = Math.max(0, site - paved - st);
   // 411-band: ≥ 5 %, ≥ 1 — kirishga eng yaqin joylar
@@ -298,11 +307,69 @@ function finish(A: XY[], lot0: Omit<OpenLot, 'acc' | 'area' | 'm2PerStall' | 'no
   const notes: string[] = [];
   const M = PARK_MOD[lot.mod];
   notes.push(`${M.name}: joy ${String(M.W).replace('.', ',')} × ${String(M.L).replace('.', ',')} m (SHNQ 2.05.07-24, 1-ilova 4-izoh), boʻlak ${String(M.A).replace('.', ',')} m${M.deg !== 90 && M.deg !== 0 ? ', bir tomonlama' : ', ikki tomonlama'}`);
-  notes.push(lot.scheme === 'halqa' ? `Halqa yoʻl ${String(DRIVE_W).replace('.', ',')} m: har boʻlak ikki uchidan ulanadi` : `Yigʻuvchi yoʻl ${String(DRIVE_W).replace('.', ',')} m; berk uchlarda aylanib olish joyi (2-ilova, 2-rasm)`);
+  notes.push(lot.scheme === 'halqa' ? `Halqa yoʻl ${String(DRIVE_W).replace('.', ',')} m: har boʻlak ikki uchidan ulanadi` : lot.scheme === 'ulangan' ? `Yigʻuvchi yoʻllar ${String(DRIVE_W).replace('.', ',')} m: har boʻlak ikki uchidan ulanadi, berk uch yoʻq` : `Yigʻuvchi yoʻl ${String(DRIVE_W).replace('.', ',')} m; berk uchlarda aylanib olish joyi (2-ilova, 2-rasm)`);
+  if (round) notes.push(`Burilish: tashqi burchaklar R ${String(TURN_R_OUT).replace('.', ',')} m (avtomobil izi 6,2 m + 0,5 m, 1-ilova), ichki burchaklarda bordyur R ${String(KERB_R).replace('.', ',')} m gacha (ANDOZA)`);
   notes.push(`Yer: ${m2.toFixed(1).replace('.', ',')} m²/joy (413-band: ochiq — ≥ 25, koʻkalamzor bilan — ≥ 35)`);
   if (lot.trees.length) notes.push(`Daraxtlar: ${lot.trees.length} ta${o.trees ? `, orolcha har ${o.trees} joydan keyin va qator uchlarida` : ''}${o.strip ? `, qatorlar orasida ${STRIP_W} m yashil tasma` : ''} (ANDOZA)`);
   notes.push(`Nogironlar uchun: ${k} joy kirish yonida (411-band, ≥ 5 %)`);
-  return { ...lot, n, acc, area: { site, paved, stalls: st, green, grid }, m2PerStall: m2, notes };
+  return { ...lot, fillets: rc.fillets, corners: rc.corners, sweeps: rc.sweeps, n, acc, area: { site, paved, stalls: st, green, grid }, m2PerStall: m2, notes };
+}
+
+/** ichki burchak bordyur radiusi — ANDOZA (joy yoki toʻsiq xalal bersa 2 / 1 m ga kichrayadi; 1 m — joy burchagi ustidan ham) */
+export const KERB_R = 4.0;
+/**
+ * Yoʻllar birlashmasining burchaklari: tashqi (qavariq) burchak — avtomobil tashqi izi R 6,2 m + 0,5 m bilan yumaloqlanadi (burchak
+ * boʻlagi koʻkalamzorga), ichki (botiq) burchak — bordyur radiusi bilan yoʻlga qoʻshiladi; joyga tegsa kichrayadi yoki qoʻyilmaydi,
+ * orolcha / tasmani esa kesadi (daraxt orolchasining yumaloq «burni»). Uchastka chegarasidagi uchlar (koʻchaga chiqish) — tegilmaydi.
+ */
+function roundCorners(A: XY[], roads: XY[][], solid: XY[][], soft: XY[][], obs: Obstacle[]): { fillets: XY[][]; corners: XY[][]; sweeps: XY[][]; cut: Map<number, XY[]> } {
+  const out = { fillets: [] as XY[][], corners: [] as XY[][], sweeps: [] as XY[][], cut: new Map<number, XY[]>() };
+  let U: XY[][][];
+  // polygon-clipping deyarli ustma-ust qirralarda yiqiladi — koordinatalar 1 mm (yiqilsa 1 sm) toʻrga tortiladi
+  const uni = (g: number): XY[][][] | null => {
+    const P = roads.filter(q => q.length >= 3 && aOf(q) > 0.01).map(q => [[...q, q[0]].map(p => [Math.round(p[0] / g) * g, Math.round(p[1] / g) * g] as [number, number])] as Polygon); if (!P.length) return null;
+    try { return polygonClipping.union(P[0], ...P.slice(1)) as XY[][][]; } catch { return null; }
+  };
+  const U0 = uni(0.001) ?? uni(0.01) ?? uni(0.05); if (!U0) return out; U = U0;
+  const inRoad = (p: XY) => U.some(pl => inside(p, pl[0]) && !pl.slice(1).some(h => inside(p, h)));
+  const un = (a: XY, b: XY): XY => { const l = dist(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  for (const pl of U) for (const r0 of pl) {
+    const r = dist(r0[0], r0[r0.length - 1]) < 1e-6 ? r0.slice(0, -1) : r0.slice(), n = r.length;
+    for (let i = 0; i < n; i++) {
+      const v = r[i], a = r[(i - 1 + n) % n], b = r[(i + 1) % n];
+      if (ringD(v, A) < 0.3) continue;
+      const ea = un(v, a), eb = un(v, b), th = Math.acos(Math.max(-1, Math.min(1, ea[0] * eb[0] + ea[1] * eb[1])));
+      if (th > 170 * Math.PI / 180 || th < 20 * Math.PI / 180) continue;
+      const bl = Math.hypot(ea[0] + eb[0], ea[1] + eb[1]) || 1, bis: XY = [(ea[0] + eb[0]) / bl, (ea[1] + eb[1]) / bl];
+      const convex = inRoad([v[0] + bis[0] * 0.05, v[1] + bis[1] * 0.05]);
+      const lim = 0.49 * Math.min(dist(v, a), dist(v, b)), tg = Math.tan(th / 2);
+      for (const R0 of convex ? [TURN_R_OUT] : [KERB_R, 2, 1]) {
+        const R = Math.min(R0, lim * tg); if (R < (convex ? 1.5 : 0.8)) break;
+        const t = R / tg, T1: XY = [v[0] + ea[0] * t, v[1] + ea[1] * t], T2: XY = [v[0] + eb[0] * t, v[1] + eb[1] * t];
+        const cd = R / Math.sin(th / 2), c: XY = [v[0] + bis[0] * cd, v[1] + bis[1] * cd];
+        const arc = (rr: number): XY[] => {
+          const s0 = Math.atan2(T1[1] - c[1], T1[0] - c[0]); let s1 = Math.atan2(T2[1] - c[1], T2[0] - c[0]), d = s1 - s0;
+          while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; s1 = s0 + d;
+          const k = Math.max(4, Math.ceil(Math.abs(d) / (Math.PI / 16))), pts: XY[] = [];
+          for (let j = 0; j <= k; j++) { const s = s0 + d * j / k; pts.push([c[0] + Math.cos(s) * rr, c[1] + Math.sin(s) * rr]); }
+          return pts;
+        };
+        const patch = [v, ...arc(R)], tri: XY[] = [v, T1, T2];
+        if (convex) { out.corners.push(patch); if (R > 0.6) out.sweeps.push(arc(R - 0.5)); break; }
+        // R 1 m — joyning old burchagini ham kesadi (avtomobil burchagi joy chizigʻidan ~0,35 / 0,4 m ichkarida — sigʻadi)
+        if (R0 > 1 && solid.some(q => convexHit(tri, q, 0.03))) continue;
+        if (!tri.every(p => inside(p, A) || ringD(p, A) < 0.05) || hitsObs(tri, obs.map(x => ({ ...x, buf: 0 })))) continue;
+        out.fillets.push(patch);
+        soft.forEach((q, j) => {
+          const cur = out.cut.get(j) ?? q; if (!convexHit(tri, q, 0.03)) return;
+          try { const d = polygonClipping.difference([[...cur, cur[0]].map(p => [p[0], p[1]] as [number, number])] as Polygon, [[...patch, patch[0]].map(p => [p[0], p[1]] as [number, number])] as Polygon) as XY[][][];
+            const big = d.map(x => x[0]).sort((x, y) => aOf(y) - aOf(x))[0]; if (big) out.cut.set(j, dist(big[0], big[big.length - 1]) < 1e-6 ? big.slice(0, -1) : big); } catch { /* kesilmaydi */ }
+        });
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -320,7 +387,10 @@ export function openLot(A0: XY[], o: LotOpts): OpenLot | null {
     const cut = L.n - cap, base = { ...L, stalls: keep.map(i => L!.stalls[i]) };
     L = finish(A0, base, o); L.notes.push(`413-band: ${cut} joy maysaga aylantirildi (≥ ${req} m²/joy)`);
   }
-  return L;
+  if (!L) return null;
+  const extra = L.notes.filter(x => x.startsWith('413-band:'));
+  const R = finish(A0, L, o, true); R.notes.push(...extra);
+  return R;
 }
 function openLot0(A0: XY[], o: LotOpts): OpenLot | null {
   const A = norm(A0); if (A.length < 3) return null;
@@ -341,7 +411,7 @@ function openLot0(A0: XY[], o: LotOpts): OpenLot | null {
   const exits = exitCands(A, o);
 
   // ---- halqa ----
-  if (o.scheme !== 'tupik') for (const outer of [true, false]) {
+  if (!o.scheme || o.scheme === 'avto' || o.scheme === 'halqa') for (const outer of [true, false]) {
     const dOut = outer ? P90.d : 0, O1 = dOut ? miter(S, dOut) : S, O2 = O1 ? miter(S, dOut + DRIVE_W) : null;
     if (!O1 || !O2) continue;
     const R = insetRobust(O2, 0.05) ?? O2;
@@ -365,7 +435,7 @@ function openLot0(A0: XY[], o: LotOpts): OpenLot | null {
           // uzaytma halqa yoʻlga tushishi kerak (O1 ichida)
           return inside(F.glob(e, (vLo + vHi) / 2), O1) ? e : null;
         };
-        const rw = rows(R, obs, Mm, ang, f * Mm.mw, o, connect);
+        const rw = rows(R, obs, Mm, ang, f * Mm.mw, o, connect, true);   // 09.12: berk uchsiz
         const lot = finish(A, { scheme: 'halqa', mod: o.mod, angle: ang, stalls: [...per.stalls, ...rw.stalls], aisles: rw.aisles, drive, entry, exit: ex.q, turns: (rw as Rows & { turns?: XY[][] }).turns ?? [],
           islands: [...per.islands, ...rw.islands], strips: rw.strips, trees: [...per.trees, ...rw.trees], arrows: arrowsOf(rw.aisles, ang, angled), oneWay: rw.aisles.map(() => angled) }, o);
         take(lot);
@@ -374,8 +444,67 @@ function openLot0(A0: XY[], o: LotOpts): OpenLot | null {
     }
   }
 
-  // ---- tupik (faqat 90° / parallel): yigʻuvchi V boʻylab istalgan joyda, boʻlaklar ikki tomonidan unga ulanadi, uzoq uchlari berk ----
-  if (!angled && o.scheme !== 'halqa') for (const ang of angs) {
+  // ---- ulangan (faqat 90° / parallel): V boʻylab bir nechta yigʻuvchi — ikki chetda va oraliqda; har boʻlak ikki uchidan ulanadi,
+  //      berk uch yoʻq (09.12, egasi: «qator uchlari qoʻshni boʻlakka ulansin») ----
+  if (!angled && (!o.scheme || o.scheme === 'avto' || o.scheme === 'ulangan')) for (const ang of angs) {
+    const F = fr(ang), L = S.map(F.loc), uMin = Math.min(...L.map(p => p[0])), uMax = Math.max(...L.map(p => p[0])), vMin = Math.min(...L.map(p => p[1])), vMax = Math.max(...L.map(p => p[1]));
+    const span = (us: number): [number, number] | null => {
+      const iv: number[] = []; for (let v = vMin; v < vMax; v += 0.5) iv.push(within([[us, v], [us + DRIVE_W, v], [us + DRIVE_W, v + 0.5], [us, v + 0.5]].map(q => F.glob(q[0], q[1])) as XY[], S) ? 1 : 0);
+      let bs = -1, bl = 0; for (let k = 0; k < iv.length;) { if (!iv[k]) { k++; continue; } let e = k; while (e + 1 < iv.length && iv[e + 1]) e++; if (e - k + 1 > bl) { bl = e - k + 1; bs = k; } k = e + 1; }
+      return bl * 0.5 < DRIVE_W * 2 ? null : [vMin + bs * 0.5, vMin + bs * 0.5 + bl * 0.5];
+    };
+    const run = (uss: number[]) => {
+      const sp = uss.map(span); if (sp.some(x => !x)) return;
+      const ivs = sp as [number, number][];
+      // kirish: biror yigʻuvchi uchidan V boʻylab A chegarasiga, burchakdan ≥ EXIT_GAP (eng qisqasi)
+      let ent: { i: number; vs: number; sg: number; t: number; q: XY } | null = null;
+      uss.forEach((us, i) => { for (const [vs, sg] of [[ivs[i][0], -1], [ivs[i][1], 1]] as const) {
+        const um = us + DRIVE_W / 2, t = rayHit(F.glob(um, vs), [F.V[0] * sg, F.V[1] * sg], A); if (t == null || t >= 40) continue;
+        const q = F.glob(um, vs + sg * t); if (Math.min(...A.map(c => dist(c, q))) < EXIT_GAP + DRIVE_W / 2) continue;
+        if (!ent || t < ent.t) ent = { i, vs, sg, t, q };
+      } });
+      if (!ent) return; const E = ent as { i: number; vs: number; sg: number; t: number; q: XY };
+      const entry = band(F.glob(uss[E.i] + DRIVE_W / 2, E.vs), [F.V[0] * E.sg, F.V[1] * E.sg], E.t, DRIVE_W); if (hitsObs(entry, obs0)) return;
+      for (const f of [0, 1 / 3, 2 / 3]) {
+        const parts: { rw: Rows; l: number; r: number }[] = [];
+        for (let k = 0; k + 1 < uss.length; k++) {
+          const a = uss[k] + DRIVE_W, b = uss[k + 1]; if (b - a < Mm.p * 2) continue;
+          const reg = clipConvex(S, ([[a, vMin - 1], [b, vMin - 1], [b, vMax + 1], [a, vMax + 1]] as XY[]).map(q => F.glob(q[0], q[1]))); if (!reg) continue;
+          const conn = (u: number, vLo: number, vHi: number, d2: -1 | 1): number | null => {
+            const j = d2 < 0 ? k : k + 1, edge = d2 < 0 ? a : b;
+            if (vLo < ivs[j][0] - 1e-6 || vHi > ivs[j][1] + 1e-6) return null;
+            return Math.abs(edge - u) < Mm.p + 3 ? edge + d2 * 0.6 : null;
+          };
+          const rw = rows(reg, obs, Mm, ang, f * Mm.mw, o, conn, true);
+          if (rw.aisles.length) parts.push({ rw, l: k, r: k + 1 });
+        }
+        if (!parts.length) continue;
+        // yigʻuvchilar: faqat ulangan boʻlaklar oraligʻida (+ kirish tomoni) — ortiqcha «dum» qolmaydi
+        // bogʻlanish: kirish yigʻuvchisidan boʻlaklar orqali har bir ishlatilgan yigʻuvchiga yetib borish kerak
+        const reach = new Set([E.i]); for (let ch = true; ch;) { ch = false; for (const pp of parts) if (reach.has(pp.l) !== reach.has(pp.r)) { reach.add(pp.l); reach.add(pp.r); ch = true; } }
+        const keep = parts.filter(pp => reach.has(pp.l)); if (!keep.length) continue; parts.length = 0; parts.push(...keep);
+        const drive: XY[][] = []; let blocked = false;
+        uss.forEach((us, j) => {
+          let lo = Infinity, hi = -Infinity;
+          for (const pp of parts) if (pp.l === j || pp.r === j) for (const q of pp.rw.aisles) for (const p of q) { const v = F.loc(p)[1]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+          if (j === E.i) { if (E.sg < 0) lo = Math.min(lo, E.vs); else hi = Math.max(hi, E.vs); }
+          if (!(hi - lo > 1)) return;
+          const q = [[us, lo], [us + DRIVE_W, lo], [us + DRIVE_W, hi], [us, hi]].map(x => F.glob(x[0], x[1])) as XY[];
+          if (hitsObs(q, obs0)) blocked = true; else drive.push(q);
+        });
+        if (blocked) continue;
+        const cat = <K extends keyof Rows>(kk: K) => parts.flatMap(x => x.rw[kk] as unknown as XY[][]);
+        take(finish(A, { scheme: 'ulangan', mod: o.mod, angle: ang, stalls: cat('stalls'), aisles: cat('aisles'), drive, entry, exit: E.q, turns: [],
+          islands: cat('islands'), strips: cat('strips'), trees: parts.flatMap(x => x.rw.trees), arrows: arrowsOf(cat('aisles'), ang, false), oneWay: cat('aisles').map(() => false) }, o));
+      }
+    };
+    const W = uMax - DRIVE_W - uMin;
+    for (let k = 1; k <= 4; k++) { if (W / k < 2 * Mm.p + DRIVE_W) break; run(Array.from({ length: k + 1 }, (_, j) => uMin + j * W / k)); }
+  }
+
+  // ---- tupik (faqat 90° / parallel): yigʻuvchi V boʻylab istalgan joyda, boʻlaklar ikki tomonidan unga ulanadi, uzoq uchlari berk —
+  //      faqat majburan yoki boshqa sxema sigʻmasa ----
+  if (!angled && (o.scheme === 'tupik' || ((!o.scheme || o.scheme === 'avto') && !best))) for (const ang of angs) {
     const F = fr(ang), L = S.map(F.loc), uMin = Math.min(...L.map(p => p[0])), uMax = Math.max(...L.map(p => p[0])), vMin = Math.min(...L.map(p => p[1])), vMax = Math.max(...L.map(p => p[1]));
     // yigʻuvchi oʻrni: avval 5 m qadam, keyin eng yaxshi ikkitasi atrofida 1 m qadam (tezlik)
     const at = (us: number): OpenLot | null => {

@@ -1,6 +1,6 @@
 /**
- * Ochiq avtoturargoh rejasining «real» koʻrinishi (SVG, yuqoridan): asfalt / beton plitka / gazon panjara, oq razmetka (joyning boʻlak
- * tomoni ochiq), bordyur, orolcha va tasmalarda daraxt tojlari, strelkalar, nogironlar joylari, kirishda shlagbaum.
+ * Ochiq avtoturargoh rejasining «real» koʻrinishi (SVG, yuqoridan): asfalt / beton plita / maysali beton panjara, oq razmetka (joyning boʻlak
+ * tomoni ochiq), bordyur (hoshiya tosh), burilish burchaklari va avtomobil izi (R 6,2 m), orolcha va tasmalarda daraxt tojlari, strelkalar, nogironlar joylari, kirishda shlagbaum.
  * 09.12.2026 — prototip (egasi koʻrib tanlaydi), keyin varaq va 3D ga koʻchiriladi.
  */
 import type { XY } from './geo';
@@ -10,7 +10,7 @@ const cen = (q: XY[]): XY => [q.reduce((s, p) => s + p[0], 0) / q.length, q.redu
 const dist = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const inside = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 
-export const COVER_NAME: Record<LotCover, string> = { asfalt: 'Asfalt', beton: 'Beton plitka', gazon: 'Gazon panjara (joylarda)' };
+export const COVER_NAME: Record<LotCover, string> = { asfalt: 'Asfalt', beton: 'Beton plita', gazon: 'Maysali beton panjara (joylarda)' };
 
 /** joyning boʻlakka qaragan qirrasi (indeks): qirra oʻrtasidan tashqariga 0,6 m da yoʻl */
 export function openEdge(q: XY[], ways: XY[][]): number {
@@ -34,7 +34,8 @@ export function lotSvg(A: XY[], L: OpenLot, o: { cover: LotCover; title?: string
   const pave = o.cover === 'beton' ? 'url(#pav)' : ASF, stallF = o.cover === 'gazon' ? 'url(#grs)' : o.cover === 'beton' ? 'url(#pav)' : ASF2;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wp.toFixed(0)}" height="${Hp.toFixed(0)}" font-family="Inter,Arial,sans-serif">`;
   const g = 0.5 * k;
-  s += `<defs><pattern id="grs" width="${g}" height="${g}" patternUnits="userSpaceOnUse"><rect width="${g}" height="${g}" fill="#8fb86c"/><rect x="${g * 0.12}" y="${g * 0.12}" width="${g * 0.76}" height="${g * 0.76}" fill="#a7cc84" stroke="#c9cdc4" stroke-width="${Math.max(0.6, g * 0.1)}"/></pattern>`;
+  // maysali beton panjara: beton toʻr (0,5 m katak), kataklarda maysa
+  s += `<defs><pattern id="grs" width="${g}" height="${g}" patternUnits="userSpaceOnUse"><rect width="${g}" height="${g}" fill="#bdb9af"/><rect x="${g * 0.2}" y="${g * 0.2}" width="${g * 0.6}" height="${g * 0.6}" rx="${g * 0.12}" fill="#86b35f"/><rect x="${g * 0.3}" y="${g * 0.3}" width="${g * 0.3}" height="${g * 0.25}" rx="${g * 0.08}" fill="#9cc874"/></pattern>`;
   const pv = 0.6 * k;
   s += `<pattern id="pav" width="${pv * 2}" height="${pv}" patternUnits="userSpaceOnUse"><rect width="${pv * 2}" height="${pv}" fill="#c9c4b9"/><path d="M0 0H${pv * 2}M0 ${pv}H${pv * 2}M${pv} 0V${pv}" stroke="#b3ad9f" stroke-width="${Math.max(0.5, k * 0.04)}"/></pattern>`;
   s += `<radialGradient id="crown" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#7fb35a"/><stop offset="0.7" stop-color="#4f8a3a"/><stop offset="1" stop-color="#3d6f2c"/></radialGradient></defs>`;
@@ -43,11 +44,14 @@ export function lotSvg(A: XY[], L: OpenLot, o: { cover: LotCover; title?: string
   s += pg(A, LAWN, '#c43c2f', Math.max(1, k * 0.15));
   for (const b of o.blds ?? []) s += pg(b, '#ffffff', '#8a8a8a', 1);
   // yoʻllar (bordyur bilan)
-  const ways = [...L.drive, ...L.aisles, L.entry, ...L.turns];
+  const ways = [...L.drive, ...L.aisles, L.entry, ...L.turns, ...(L.fillets ?? [])];
   for (const q of ways) s += pg(q, KERB, KERB, k * 0.5);
   for (const q of L.stalls) s += pg(q, KERB, KERB, k * 0.5);
   for (const q of ways) s += pg(q, pave, pave, 0.6);
   for (const q of L.stalls) s += pg(q, stallF, stallF === ASF2 ? ASF2 : 'none', stallF === ASF2 ? 0.6 : 0);
+  for (const q of L.fillets ?? []) s += pg(q, pave, 'none');
+  // tashqi burchaklar: yoʻl R 6,7 m bilan yumaloq — burchak boʻlagi koʻkalamzor
+  for (const q of L.corners ?? []) s += pg(q, LAWN, LAWN, k * 0.5) + `<polyline points="${q.slice(1).map(X).join(' ')}" fill="none" stroke="${KERB}" stroke-width="${k * 0.5}"/>`;
   // orolchalar va tasmalar
   for (const q of [...L.islands, ...L.strips]) s += pg(q, ISL, KERB, k * 0.25);
   // razmetka: joyning boʻlakka qaragan qirrasidan boshqa uch qirrasi (gazonda — beton chegara)
@@ -83,6 +87,12 @@ export function lotSvg(A: XY[], L: OpenLot, o: { cover: LotCover; title?: string
   // daraxtlar (soya + toj)
   for (const t of L.trees) { const [cx, cy] = X(t.p).split(',').map(Number); s += `<circle cx="${cx + k * 0.6}" cy="${cy + k * 0.6}" r="${t.r * k}" fill="#000" opacity="0.13"/>`; }
   for (const t of L.trees) { const [cx, cy] = X(t.p).split(',').map(Number); s += `<circle cx="${cx}" cy="${cy}" r="${t.r * k}" fill="url(#crown)" stroke="#3b6a2b" stroke-width="0.8" opacity="0.93"/>`; }
+  // avtomobil tashqi izi R 6,2 m (SHNQ 2.05.07-24, 1-ilova) — tashqi burchaklarda
+  let lab = false;
+  for (const w of L.sweeps ?? []) {
+    s += `<polyline points="${w.map(X).join(' ')}" fill="none" stroke="#f08c1e" stroke-width="${Math.max(1.2, k * 0.16)}" stroke-dasharray="${k * 0.8},${k * 0.5}"/>`;
+    if (!lab && w.length > 2) { lab = true; const [mx, my] = X(w[Math.floor(w.length / 2)]).split(',').map(Number); s += `<text x="${mx}" y="${my - 4}" font-size="${Math.max(11, k * 1.4).toFixed(1)}" font-weight="600" fill="#c2650a" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3">R 6,2</text>`; }
+  }
   // sarlavha
   s += `<text x="12" y="26" font-size="20" font-weight="600" fill="#1d1d1b">${o.title ?? ''}</text><text x="12" y="50" font-size="14" fill="#55585c">${o.sub ?? ''}</text>`;
   // masshtab: 10 m

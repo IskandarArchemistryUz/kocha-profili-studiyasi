@@ -16,9 +16,11 @@ test('ochiq avtoturargoh · variantlar va joylashtirish', async ({ page }) => {
   await expect(page.locator('#lotTrees [data-v="6"]')).toHaveAttribute('aria-pressed', 'true');
   await page.click('#genGo');
   await expect(page.locator('#mlOpen')).toContainText('m²/joy');
-  const g = await page.evaluate(() => { const d = (window as any).__mr.store.doc; const x = d.garages.find((q: any) => q.kind === 'yer_usti'); return x ? { sp: x.spaces, st: x.stalls?.length, tr: x.trees?.length, is: x.islands?.length, cv: x.cover, acc: x.acc?.length } : null; });
+  const g = await page.evaluate(() => { const d = (window as any).__mr.store.doc; const x = d.garages.find((q: any) => q.kind === 'yer_usti'); return x ? { sp: x.spaces, st: x.stalls?.length, tr: x.trees?.length, is: x.islands?.length, cv: x.cover, acc: x.acc?.length, sw: x.sweeps?.length, big: (x.aisles ?? []).filter((q: any) => q.length > 5).length } : null; });
   expect(g).not.toBeNull();
   expect(g!.sp).toBe(g!.st); expect(g!.sp).toBeGreaterThan(100); expect(g!.tr).toBeGreaterThan(10); expect(g!.is).toBeGreaterThan(10); expect(g!.cv).toBe('gazon');
+  // 09.12 (egasi: «burilish radiuslari koʻrinmagan»): tashqi burchaklarda avtomobil izi R 6,2 m, burchaklarda yumaloq qayrilmalar
+  expect(g!.sw).toBeGreaterThan(0); expect(g!.big).toBeGreaterThan(0);
   expect(g!.acc).toBeGreaterThanOrEqual(Math.ceil(g!.sp * 0.05));
   // 413-band: koʻkalamzorli ochiq — ≥ 35 m²/joy
   expect(7000 / g!.sp).toBeGreaterThanOrEqual(35 - 0.05);

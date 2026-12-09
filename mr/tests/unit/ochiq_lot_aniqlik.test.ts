@@ -9,6 +9,7 @@
  *   chekka    — joydan uchastka chegarasigacha ≥ 0,7 m (SHNQ 2.05.07-24, 1-ilova 1-izoh: avtomobil oldi va toʻsiq orasida 0,7 m);
  *   kirish    — har joyning qisqa tomoni yoʻlga ochiladi;   ulanish — har yoʻl boʻlagi koʻchaga (uchastka chegarasi) chiqadi;
  *   tupik     — 90° boʻlakning ulanmagan uchida aylanib olish joyi (2-ilova 2-rasm); qiya (bir tomonlama) boʻlak ikki uchidan ulanadi;
+ *   berk      — 09.12 (egasi): har boʻlak ikki uchidan ulangan, berk uch (aylanib olish choʻntagi bilan ham) yoʻq;
  *   burilish  — boʻlakdan yigʻuvchi / halqa yoʻlga 6,2 m radius (1-ilova, turnOk), yoʻl eni ≥ 5,5 m (ShNQ 2.07.06-24, 106-band);
  *   chiqish   — koʻchaga chiqish uchastka burchagidan ≥ 20 m (ShNQ 2.07.01-23, 414-band; burchak — chorraha deb, TAXMIN);
  *   bufer     — joydan turar binogacha ≥ 30-jadval masofasi;   daraxt — variantda N berilsa, qatorda ketma-ket joylar ≤ N;
@@ -99,7 +100,7 @@ export const VARIANTS: [string, LotOpts][] = [
 const tower = (A: XY[]): XY[] => { const [x0, y0, x1, y1] = box(A); return rot(rect(18, 18, (x0 + x1) / 2 - 9, (y0 + y1) / 2 - 9), 15); };
 
 type Plan = { stalls: XY[][]; aisles: XY[][]; ways: XY[][]; turns: XY[][]; green: XY[][]; exit: XY | null; oneWay: boolean[] };
-const CHECKS = ['ustma-ust', 'kontur', 'chekka', 'kirish', 'ulanish', 'tupik', 'burilish', 'chiqish', 'bufer', 'daraxt', 'yer'] as const;
+const CHECKS = ['ustma-ust', 'kontur', 'chekka', 'kirish', 'ulanish', 'tupik', 'berk', 'burilish', 'chiqish', 'bufer', 'daraxt', 'yer'] as const;
 function check(A: XY[], blds: XY[][], P: Plan, o: LotOpts): Record<string, string> {
   const bad: Record<string, string> = {}, S = P.stalls, ways = [...P.aisles, ...P.ways, ...P.turns];
   let ov = 0; const k2: Record<string, number> = {};
@@ -119,7 +120,7 @@ function check(A: XY[], blds: XY[][], P: Plan, o: LotOpts): Record<string, strin
   const na = S.filter(q => !opens(q, ways)).length; if (na) bad.kirish = `${na} joy yoʻlga chiqmaydi`;
   if (P.aisles.length) { const parts = connected(ways, A); if (parts || !P.exit) bad.ulanish = `${parts} boʻlak ajralgan${P.exit ? '' : ', chiqish yoʻq'}`; }
   // tupik: boʻlak uchlari
-  let dead = 0, ow = 0, tn = 0;
+  let dead = 0, ow = 0, tn = 0, ends = 0;
   P.aisles.forEach((q, i) => {
     const ax = axis(q), others = ways.filter(w => w !== q);
     const endOk = (p: XY, s: number) => { const t: XY = [p[0] + ax.u[0] * s * 0.8, p[1] + ax.u[1] * s * 0.8]; return others.some(w => inR(t, w)); };
@@ -127,11 +128,13 @@ function check(A: XY[], blds: XY[][], P: Plan, o: LotOpts): Record<string, strin
     const pocket = (p: XY) => P.turns.some(t => dist(cen(t), p) < 7.5);
     const lo = endOk(ax.a, -1), hi = endOk(ax.b, 1);
     if (P.oneWay[i] && !(lo && hi)) ow++;
-    for (const [okE, p] of [[lo, ax.a], [hi, ax.b]] as const) if (!okE && !pocket(p) && ringD(p, A) > 1) dead++;
+    for (const [okE, p] of [[lo, ax.a], [hi, ax.b]] as const) { if (!okE && !pocket(p) && ringD(p, A) > 1) dead++; if (!okE) ends++; }
     // burilish: boʻlak eni → ulanish yoʻli eni
     for (const [okE, p, s] of [[lo, ax.a, -1], [hi, ax.b, 1]] as const) if (okE) { const t: XY = [p[0] + ax.u[0] * s * 0.8, p[1] + ax.u[1] * s * 0.8], w = others.find(x => inR(t, x)); if (w && !turnOk(ax.w, axis(w).w)) tn++; }
   });
   if (dead || ow) bad.tupik = [dead ? `${dead} berk uch aylanib olish joyisiz` : '', ow ? `${ow} bir tomonlama boʻlak bir uchidan ulangan` : ''].filter(Boolean).join(', ');
+  // berk: 09.12 (egasi) — qator uchlari qoʻshni boʻlakka ulansin, berk uch (choʻntakli boʻlsa ham) boʻlmasin
+  if (ends) bad.berk = `${ends} berk uch`;
   // yoʻl eni: chegaraga tegib turgan boʻlakda — chegara boʻylab oʻlchami (kirish), aks holda qisqa tomoni
   const wOf = (w: XY[]) => { for (let i = 0; i < w.length; i++) { const a = w[i], b = w[(i + 1) % w.length]; if (ringD(a, A) < 0.1 && ringD(b, A) < 0.1 && dist(a, b) > 1) return dist(a, b); } return axis(w).w; };
   const narrow = P.ways.filter(w => wOf(w) < 5.5 - 0.05).length;

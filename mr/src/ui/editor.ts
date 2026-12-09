@@ -4060,8 +4060,8 @@ export class Editor {
     if (!L) { this.genNotes = [tr('Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik')]; if (!quiet) { toast(this.genNotes[0]); this.renderPanel(); } return 0; }
     const gen = { mlType: 'ochiq', lotMod: st.mod, lotTrees: st.trees, lotStrip: st.strip, lotCover: st.cover }, G = (rs: XY[][]) => rs.map(r => r.map(fr.toGeo));
     this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, ...(b.parcelId ? { parcelGen: gen } : { label: { ...lab, gen } }), sections: [],
-      garage: { kind: 'yer_usti', ring: b.rings[0].map(fr.toGeo), levels: 1, spaces: L.n, module: st.mod, stalls: G(L.stalls), aisles: G([...L.aisles, ...L.drive, L.entry, ...L.turns]),
-        islands: G([...L.islands, ...L.strips]), trees: L.trees.map(t => fr.toGeo(t.p)), cover: st.cover, acc: L.acc } }));
+      garage: { kind: 'yer_usti', ring: b.rings[0].map(fr.toGeo), levels: 1, spaces: L.n, module: st.mod, stalls: G(L.stalls), aisles: G([...L.aisles, ...L.drive, L.entry, ...L.turns, ...L.fillets]),
+        islands: G([...L.islands, ...L.strips, ...L.corners]), trees: L.trees.map(t => fr.toGeo(t.p)), cover: st.cover, acc: L.acc, sweeps: G(L.sweeps) } }));
     this.mlPick.delete(grp);
     this.genNotes = L.notes;
     if (!quiet) toast(tf('${n}: ochiq avtoturargoh — ${k} joy', { n: name, k: L.n }));
@@ -4134,7 +4134,7 @@ export class Editor {
         seg('lotMod', 'Burchak', tr('SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m'), (['p90', 'p60', 'p45'] as const).map(m => [m, PARK_MOD[m].short, st.mod === m, () => pick({ mod: m })])),
         seg('lotTrees', 'Daraxt orolchasi har N joyda', tr('Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA'), ([0, 8, 6, 4] as const).map(n => [String(n), n ? String(n) : tr('Yoʻq'), st.trees === n, () => pick({ trees: n })])),
         seg('lotStrip', 'Yashil tasma', tr('Qatorlar orasida 2 m maysa va daraxtlar'), [['0', tr('Yoʻq'), !st.strip, () => pick({ strip: false })], ['1', tr('Bor'), st.strip, () => pick({ strip: true })]]),
-        seg('lotCover', 'Qoplama', tr(st.cover === 'gazon' ? 'Gazon panjara' : st.cover === 'beton' ? 'Beton plitka' : 'SHNQ 2.05.07-24, 52 va 263-bandlar'), [['asfalt', tr('Asfalt'), st.cover === 'asfalt', () => pick({ cover: 'asfalt' })], ['beton', tr('Beton'), st.cover === 'beton', () => pick({ cover: 'beton' })], ['gazon', tr('Gazon'), st.cover === 'gazon', () => pick({ cover: 'gazon' })]]));
+        seg('lotCover', 'Qoplama', tr(st.cover === 'gazon' ? 'Maysali beton panjara: joylarda beton toʻr, kataklarida maysa' : st.cover === 'beton' ? 'Beton plita' : 'SHNQ 2.05.07-24, 52 va 263-bandlar'), [['asfalt', tr('Asfalt'), st.cover === 'asfalt', () => pick({ cover: 'asfalt' })], ['beton', tr('Beton'), st.cover === 'beton', () => pick({ cover: 'beton' })], ['gazon', tr('Maysali'), st.cover === 'gazon', () => pick({ cover: 'gazon' })]]));
       if (og) {
         const A = b?.area ?? 0;
         box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Sigʻim'), h('span', { class: 'sub' }, tf('413-band: bir joyga ≥ ${a} m² yer', { a: need }))), h('b', { class: 'num', id: 'mlOpen' }, tf('${n} joy · ${a} m²/joy', { n: og.spaces, a: fmt(og.spaces ? A / og.spaces : 0, 1) }))),
