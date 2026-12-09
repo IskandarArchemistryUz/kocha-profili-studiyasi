@@ -200,7 +200,7 @@ export class Scene3D {
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0xb9b2a4, 1.6); this.scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-300, 500, 250); sun.castShadow = true;
-    sun.shadow.mapSize.setScalar(Scene3D.LOW ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -400, right: 400, top: 400, bottom: -400, near: 1, far: 2000 }); sun.shadow.bias = -0.0005;
+    sun.shadow.mapSize.setScalar(Scene3D.LOW ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -400, right: 400, top: 400, bottom: -400, near: 1, far: 2000 }); Scene3D.shadowBias(sun);
     this.scene.add(sun); this.sun = sun;
 
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(200000, 200000), new THREE.MeshLambertMaterial({ color: C.ground }));
@@ -236,6 +236,11 @@ export class Scene3D {
   }
 
   /** shadow = false — faqat kamera oʻzgardi (soya xaritasi qayta chizilmaydi) */
+  /**
+   * 09.12 (egasi: bino yonidagi soyada oq chiziqchalar): bias chuqurlik oraligʻiga nisbatan — eski −0,0005 atrof bilan (far 4000) ≈ 2 m edi,
+   * soya bino tagidan uzilib, oraligʻida tishli oq chiziqlar qolardi. Endi ≈ 0,2 m + normalBias (akne boʻlmasin).
+   */
+  static shadowBias(sun: THREE.DirectionalLight): void { const c = sun.shadow.camera; sun.shadow.bias = -0.2 / Math.max(1, c.far - c.near); sun.shadow.normalBias = 0.1; }
   invalidate(shadow = true): void { this.dirty = true; if (shadow) this.shadowDirty = true; }
   private shadowDirty = true;
   /** Uzoqlashtirish chegarasiga yetildi va foydalanuvchi yana uzoqlashtirmoqchi */
@@ -1909,7 +1914,7 @@ export class Scene3D {
     const T = cs.layers.relief ? b.terrain : null;
     this.ground.position.y = T ? T.min - T.h[((T.n - 1) >> 1) * T.n + ((T.n - 1) >> 1)] - h0 - 1 : -0.3;
     const r = Math.max(300, b.radius);
-    Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, far: 4000 }); this.sun.shadow.mapSize.setScalar(this.shadowSize());
+    Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, far: 4000 }); Scene3D.shadowBias(this.sun); this.sun.shadow.mapSize.setScalar(this.shadowSize());
     this.sun.shadow.map?.dispose(); (this.sun.shadow as { map: unknown }).map = null; this.sun.shadow.camera.updateProjectionMatrix();
     this.update(doc);
   }

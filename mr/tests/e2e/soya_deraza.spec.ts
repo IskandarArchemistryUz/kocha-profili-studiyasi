@@ -23,3 +23,10 @@ test('soya: geometrik fasadli binoning soyasi teshiksiz', async ({ page }) => {
   expect(w.off).toBe(0);              // `visible = false` material yoʻq — soya xaritasidan tushmaydi
   if (process.env.GX_SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.GX_SHOTS}/soya_deraza.png` }); }
 });
+
+/** 09.12 (egasi): bino yonidagi soyada oq tishli chiziqlar — bias atrof bilan (far 4000) ≈ 2 m edi, soya obyekt tagidan uzilardi */
+test('soya: bias chuqurlik oraligʻiga nisbatan — soya obyekt tagidan uzilmaydi', async ({ page }) => {
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.scene);
+  const m = (far: number) => page.evaluate((far) => { const sc = (window as any).__mr.scene, c = sc.sun.shadow.camera; c.far = far; sc.constructor.shadowBias(sc.sun); return { off: -sc.sun.shadow.bias * (c.far - c.near), nb: sc.sun.shadow.normalBias }; }, far);
+  for (const far of [2000, 4000]) { const r = await m(far); expect(r.off).toBeLessThan(0.3); expect(r.off).toBeGreaterThan(0.05); expect(r.nb).toBeGreaterThan(0); }
+});
