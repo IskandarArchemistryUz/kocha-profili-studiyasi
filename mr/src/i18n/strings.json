@@ -8910,6 +8910,9 @@
 "Atrofni yuklash": ["","Load surroundings","Загрузить окружение"],
 "Maysali": ["","Grass pavers","Эко-решётка"],
 "Beton plita": ["","Concrete pavers","Бетонная плитка"],
-"Maysali beton panjara: joylarda beton toʻr, kataklarida maysa": ["","Concrete grass pavers: concrete grid in the spaces, grass in the cells","Газонная решётка: бетонная решётка на местах, в ячейках трава"]
+"Maysali beton panjara: joylarda beton toʻr, kataklarida maysa": ["","Concrete grass pavers: concrete grid in the spaces, grass in the cells","Газонная решётка: бетонная решётка на местах, в ячейках трава"],
+"Hudud cheklovlari": ["","Site constraints","Ограничения территории"],
+"obyekt va uning SMZ / muhofaza zonasi": ["","object and its sanitary / protection zone","объект и его СЗЗ / охранная зона"],
+"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": ["","Hidden constraints are only hidden in the scene — calculations and code checks still include them.","Скрытые ограничения не видны только в сцене — расчёт и проверка норм их учитывают."]
 }
 }

@@ -1,0 +1,1 @@
+export{r as svgPdf}from"./pdf-D2M4__zl.js";
