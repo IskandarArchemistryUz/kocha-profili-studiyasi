@@ -8891,5 +8891,19 @@
 "chegara boʻyicha": "за межею",
 "Hududni oʻzgartirish": "Змінити територію",
 "Hududni qayta yuklash": "Перезавантажити територію",
-"Atrof belgilangan hudud ichida yuklanadi.": "Оточення завантажиться всередині позначеної території."
+"Atrof belgilangan hudud ichida yuklanadi.": "Оточення завантажиться всередині позначеної території.",
+"Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik": "Відкрита автостоянка не вмістилася: ділянка надто вузька або мала",
+"${n}: ochiq avtoturargoh — ${k} joy": "${n}: відкрита автостоянка — ${k} місць",
+"SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m": "ШНК 2.05.07-24, п. 19; місце 2,5 × 5,5 м",
+"Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA": "Острівці з деревами між місцями і на кінцях рядів — ШАБЛОН",
+"Qatorlar orasida 2 m maysa va daraxtlar": "Газон 2 м з деревами між рядами",
+"Bor": "Є",
+"Qoplama": "Покриття",
+"SHNQ 2.05.07-24, 52 va 263-bandlar": "ШНК 2.05.07-24, пп. 52 і 263",
+"Beton plitka": "Бетонна плитка",
+"Gazon panjara": "Газонна решітка",
+"${n} joy · ${a} m²/joy": "${n} місць · ${a} м²/місце",
+"«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Розмістити» — кільцевий або збірний проїзд, місця, острівці з деревами; обирається схема з найбільшою кількістю місць.",
+"Daraxt orolchasi har N joyda": "Острівець з деревом через N місць",
+"Gazon": "Газон"
 }

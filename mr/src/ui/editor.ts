@@ -92,6 +92,9 @@ import type { Use, ZoneLabel, RoundKind } from '../core/doc';
 import { autoSetback, blockStreetWidth, SB_HW, edgeKinds, boundaryNeed, azOf, insetVar, sb79Applies, edgeHeights, type AutoSetback, type EdgeKind } from '../core/setback';
 import { DEFAULT_GEN, UG_STREET, UG_SIDE, generate, inset, minWidth, usePreset, typoAllowed, useCompatible, PARK_NAME, TYPO_NAME, type GenParams, type ParkingKind, type Typology } from '../core/generator';
 import { PARK_MOD, PARK_MODS, isTashkent } from '../core/parking';
+import { openLot, type LotCover } from '../core/openlot';
+/** 09.12: «Avtoturargoh» parseli panel holati — tur, qavatlar; ochiq uchun variant (joy burchagi, daraxt, yashil tasma, qoplama) */
+type MlSt = { t: 'ochiq' | 'kop'; f: number; mod: 'p90' | 'p60' | 'p45'; trees: number; strip: boolean; cover: LotCover };
 import { ugPlan, liftCores } from '../core/parkplan';
 import { mlParking, need413, pct5, ML, OPEN_413, trimT30, ringDist, type T30Obs } from '../core/mlpark';
 import { autoEntries, entryEnv, entryReport, hasEntryRules, isUg } from '../core/parkenv';
@@ -3751,6 +3754,7 @@ export class Editor {
     const ud = useDef(b.use), name = this.unitName(i);
     // 05.11: «Avtoturargoh» — koʻp qavatli tanlangan boʻlsa, «Hammasi» ham qayta quradi
     if (b.use === 'avtoturargoh' && this.savedGen(i)?.mlType === 'kop') return this.generateParking(i, Number(this.savedGen(i)?.mlFloors) || 3, quiet);
+    if (b.use === 'avtoturargoh' && this.savedGen(i)?.mlType === 'ochiq') return this.generateOpenLot(i, this.mlState(i), quiet);
     if (!ud.build) { if (!quiet) toast(`${name} — «${ud.name}», binolar joylashtirilmaydi`); return 0; }
     if (isSocial(b.use)) return this.generateSocial(i, quiet, skip);
     // 02.11: past qavatli tipologiya, chuqur kvartal — avval ichki koʻchalar, keyin har yangi kvartal alohida (faqat bitta kvartal tugmasida)
@@ -4030,11 +4034,28 @@ export class Editor {
     return sp.sections.length;
   }
   /** 05.11: «Avtoturargoh» birligi — tur tanlovi (ochiq / koʻp qavatli), qavatlar; tanlov joylashtirilguncha shu yerda */
-  private mlPick = new Map<string, { t: 'ochiq' | 'kop'; f: number }>();
+  private mlPick = new Map<string, MlSt>();
   private mlGrp(i: number): string | null { const b = this.plan().blocks[i]; return b ? b.parcelId ?? this.blockLabel(i)?.id ?? null : null; }
-  private mlState(i: number): { t: 'ochiq' | 'kop'; f: number } {
-    const grp = this.mlGrp(i), sg = this.savedGen(i), gar = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli');
-    return (grp ? this.mlPick.get(grp) : undefined) ?? { t: gar || sg?.mlType === 'kop' ? 'kop' : 'ochiq', f: gar?.levels ?? (Number(sg?.mlFloors) || 3) };
+  private mlState(i: number): MlSt {
+    const grp = this.mlGrp(i), sg = this.savedGen(i), gar = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli'), og = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'yer_usti');
+    const mod = (['p90', 'p60', 'p45'] as const).find(m => m === (sg?.lotMod ?? og?.module)) ?? 'p90';
+    return (grp ? this.mlPick.get(grp) : undefined) ?? { t: gar || sg?.mlType === 'kop' ? 'kop' : 'ochiq', f: gar?.levels ?? (Number(sg?.mlFloors) || 3),
+      mod, trees: Number(sg?.lotTrees ?? 0) || 0, strip: !!sg?.lotStrip, cover: (['asfalt', 'beton', 'gazon'] as const).find(c => c === (sg?.lotCover ?? og?.cover)) ?? 'asfalt' };
+  }
+  /** 09.12 (egasi): alohida «Avtoturargoh» parselida ochiq avtoturargoh — core/openlot (halqa yoki yigʻuvchi yoʻl, variantlar) */
+  private generateOpenLot(i: number, st: MlSt, quiet = false): number {
+    const plan = this.plan(), b = plan.blocks[i], lab = this.blockLabel(i); if (!b || !lab) return 0;
+    const fr = frame(this.store.doc.origin), grp = b.parcelId ?? lab.id, name = this.unitName(i);
+    const L = openLot(b.rings[0], { mod: st.mod, trees: st.trees, strip: st.strip, cover: st.cover });
+    if (!L) { this.genNotes = [tr('Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik')]; if (!quiet) { toast(this.genNotes[0]); this.renderPanel(); } return 0; }
+    const gen = { mlType: 'ochiq', lotMod: st.mod, lotTrees: st.trees, lotStrip: st.strip, lotCover: st.cover }, G = (rs: XY[][]) => rs.map(r => r.map(fr.toGeo));
+    this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, ...(b.parcelId ? { parcelGen: gen } : { label: { ...lab, gen } }), sections: [],
+      garage: { kind: 'yer_usti', ring: b.rings[0].map(fr.toGeo), levels: 1, spaces: L.n, module: st.mod, stalls: G(L.stalls), aisles: G([...L.aisles, ...L.drive, L.entry, ...L.turns]),
+        islands: G([...L.islands, ...L.strips]), trees: L.trees.map(t => fr.toGeo(t.p)), cover: st.cover, acc: L.acc } }));
+    this.mlPick.delete(grp);
+    this.genNotes = L.notes;
+    if (!quiet) toast(tf('${n}: ochiq avtoturargoh — ${k} joy', { n: name, k: L.n }));
+    return 1;
   }
   private generateParking(i: number, floors: number, quiet = false): number {
     const plan = this.plan(), b = plan.blocks[i], lab = this.blockLabel(i); if (!b || !lab) return 0;
@@ -4087,7 +4108,7 @@ export class Editor {
   private parkingSection(i: number): HTMLElement {
     const plan = this.plan(), b = plan.blocks[i], grp = this.mlGrp(i), st = this.mlState(i), doc = this.store.doc;
     const gar = doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli');
-    const pick = (p: Partial<{ t: 'ochiq' | 'kop'; f: number }>) => { if (grp) this.mlPick.set(grp, { ...st, ...p }); this.renderPanel(); };
+    const pick = (p: Partial<MlSt>) => { if (grp) this.mlPick.set(grp, { ...st, ...p }); this.renderPanel(); };
     const box = h('div', { class: 'group', id: 'mlPark' },
       // 05.11: 1024 px da yorliq ikkiga notoʻgʻri boʻlinardi — yorliq va tugmalar alohida qatorda
       h('div', { class: 'li', style: 'flex-wrap:wrap;row-gap:8px' }, h('span', { class: 'k', style: 'flex:1 1 100%' }, tr('Avtoturargoh turi'), h('span', { class: 'sub' }, tr('ShNQ 2.07.01-23, 410 va 413-bandlar'))),
@@ -4095,7 +4116,22 @@ export class Editor {
           h('button', { 'data-ptype': 'ochiq', 'aria-pressed': st.t === 'ochiq', onclick: () => pick({ t: 'ochiq' }) }, tr('Ochiq')),
           h('button', { 'data-ptype': 'kop', 'aria-pressed': st.t === 'kop', onclick: () => pick({ t: 'kop' }) }, tr('Koʻp qavatli')))));
     if (st.t === 'ochiq') {
-      box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Ochiq avtoturargoh'), h('span', { class: 'sub' }, tf('${a} m²/joy (413-band)', { a: OPEN_413 }))), h('b', { class: 'num', id: 'mlOpen' }, tf('≈ ${n} joy', { n: Math.floor((b?.area ?? 0) / OPEN_413) }))));
+      // 09.12 (egasi): variantlar — joy burchagi, daraxt orolchalari, yashil tasma, qoplama; «Joylashtirish» — core/openlot
+      const og = doc.garages.find(g => g.grp === grp && g.kind === 'yer_usti'), green = st.trees > 0 || st.strip, need = green ? 35 : OPEN_413;
+      const seg = (id: string, label: string, sub: string, items: [string, string, boolean, () => void][]) => h('div', { class: 'li', style: 'flex-wrap:wrap;row-gap:8px' }, h('span', { class: 'k', style: 'flex:1 1 100%' }, tr(label), h('span', { class: 'sub' }, sub)),
+        h('div', { class: 'seg sm', id, role: 'group', 'aria-label': tr(label), style: 'flex:1 1 100%' }, ...items.map(([v, n, on, f]) => h('button', { 'data-v': v, 'aria-pressed': on, onclick: f }, n))));
+      box.append(
+        seg('lotMod', 'Burchak', tr('SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m'), (['p90', 'p60', 'p45'] as const).map(m => [m, PARK_MOD[m].short, st.mod === m, () => pick({ mod: m })])),
+        seg('lotTrees', 'Daraxt orolchasi har N joyda', tr('Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA'), ([0, 8, 6, 4] as const).map(n => [String(n), n ? String(n) : tr('Yoʻq'), st.trees === n, () => pick({ trees: n })])),
+        seg('lotStrip', 'Yashil tasma', tr('Qatorlar orasida 2 m maysa va daraxtlar'), [['0', tr('Yoʻq'), !st.strip, () => pick({ strip: false })], ['1', tr('Bor'), st.strip, () => pick({ strip: true })]]),
+        seg('lotCover', 'Qoplama', tr(st.cover === 'gazon' ? 'Gazon panjara' : st.cover === 'beton' ? 'Beton plitka' : 'SHNQ 2.05.07-24, 52 va 263-bandlar'), [['asfalt', tr('Asfalt'), st.cover === 'asfalt', () => pick({ cover: 'asfalt' })], ['beton', tr('Beton'), st.cover === 'beton', () => pick({ cover: 'beton' })], ['gazon', tr('Gazon'), st.cover === 'gazon', () => pick({ cover: 'gazon' })]]));
+      if (og) {
+        const A = b?.area ?? 0;
+        box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Sigʻim'), h('span', { class: 'sub' }, tf('413-band: bir joyga ≥ ${a} m² yer', { a: need }))), h('b', { class: 'num', id: 'mlOpen' }, tf('${n} joy · ${a} m²/joy', { n: og.spaces, a: fmt(og.spaces ? A / og.spaces : 0, 1) }))),
+          h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Nogironlar uchun joy'), h('span', { class: 'sub' }, tr('411-band: kamida 5 %, kamida 1 — 1-qavatda'))), h('b', { class: 'num' }, String(og.acc?.length ?? pct5(og.spaces)))),
+          ...(og.trees?.length ? [h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Daraxtlar')), h('b', { class: 'num', id: 'lotTreesN' }, String(og.trees.length)))] : []));
+      } else box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Ochiq avtoturargoh'), h('span', { class: 'sub' }, tf('${a} m²/joy (413-band)', { a: need }))), h('b', { class: 'num', id: 'mlOpen' }, tf('≈ ${n} joy', { n: Math.floor((b?.area ?? 0) / need) }))),
+        h('div', { class: 't-small', id: 'mlHint' }, tr('«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.')));
       if (gar) box.append(h('div', { class: 'note warn' }, tr('Bu parselda koʻp qavatli avtoturargoh qurilgan — «Tozalash» bilan olib tashlang.')));
       return box;
     }
@@ -4211,7 +4247,8 @@ export class Editor {
     if (parkI != null) {
       const st = this.mlState(parkI);
       body.append(this.parkingSection(parkI), this.entrySection(parkI),
-        h('div', { class: 'row' }, st.t === 'kop' ? h('button', { class: 'btn btn-primary btn-lg grow', id: 'genGo', onclick: () => void useHeavy('gen').then(ok => { if (ok) { this.generateParking(parkI, st.f); this.renderPanel(); } }) }, tr('Joylashtirish'), this.ptag('gen')) : h('span', { class: 'grow' }), allBtn(), clearBtn(parkI)));
+        h('div', { class: 'row' }, h('button', { class: 'btn btn-primary btn-lg grow', id: 'genGo', onclick: () => void useHeavy('gen').then(ok => { if (ok) { if (st.t === 'kop') this.generateParking(parkI, st.f); else this.generateOpenLot(parkI, st); this.renderPanel(); } }) }, tr('Joylashtirish'), this.ptag('gen'))),
+        h('div', { class: 'row', id: 'genRow2' }, (() => { const b = allBtn(); b.classList.add('grow'); return b; })(), clearBtn(parkI)));
       if (this.genNotes.length) body.append(h('div', { class: 'note warn', id: 'genNotes' }, ...this.genNotes.map(n => h('div', {}, n))));
     } else if (socI != null) {
       body.append(this.socialSection(socI),

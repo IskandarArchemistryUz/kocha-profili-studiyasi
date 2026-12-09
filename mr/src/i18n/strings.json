@@ -8892,6 +8892,20 @@
 "chegara boʻyicha": ["","by boundary","по границе"],
 "Hududni oʻzgartirish": ["","Change area","Изменить территорию"],
 "Hududni qayta yuklash": ["","Reload area","Перезагрузить территорию"],
-"Atrof belgilangan hudud ichida yuklanadi.": ["","The surroundings load inside the marked area.","Окружение загрузится внутри отмеченной территории."]
+"Atrof belgilangan hudud ichida yuklanadi.": ["","The surroundings load inside the marked area.","Окружение загрузится внутри отмеченной территории."],
+"Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik": ["","Surface parking does not fit: the plot is too narrow or small","Открытая автостоянка не поместилась: участок слишком узкий или маленький"],
+"${n}: ochiq avtoturargoh — ${k} joy": ["","${n}: surface parking — ${k} spaces","${n}: открытая автостоянка — ${k} мест"],
+"SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m": ["","SHNQ 2.05.07-24, clause 19; space 2.5 × 5.5 m","ШНК 2.05.07-24, п. 19; место 2,5 × 5,5 м"],
+"Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA": ["","Tree islands between spaces and at row ends — TEMPLATE","Островки с деревьями между местами и на концах рядов — ШАБЛОН"],
+"Qatorlar orasida 2 m maysa va daraxtlar": ["","2 m lawn with trees between rows","Газон 2 м с деревьями между рядами"],
+"Bor": ["","Yes","Есть"],
+"Qoplama": ["","Paving","Покрытие"],
+"SHNQ 2.05.07-24, 52 va 263-bandlar": ["","SHNQ 2.05.07-24, clauses 52 and 263","ШНК 2.05.07-24, пп. 52 и 263"],
+"Beton plitka": ["","Concrete pavers","Бетонная плитка"],
+"Gazon panjara": ["","Grass pavers","Газонная решётка"],
+"${n} joy · ${a} m²/joy": ["","${n} spaces · ${a} m²/space","${n} мест · ${a} м²/место"],
+"«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": ["","“Place” — loop or collector drive, spaces, tree islands; the layout with the most spaces is chosen.","«Разместить» — кольцевой или сборный проезд, места, островки с деревьями; выбирается схема с наибольшим числом мест."],
+"Daraxt orolchasi har N joyda": ["","Tree island every N spaces","Островок с деревом через N мест"],
+"Gazon": ["","Grass","Газон"]
 }
 }

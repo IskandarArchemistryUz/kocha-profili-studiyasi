@@ -1566,14 +1566,18 @@ export class Scene3D {
         const loc = (rs: [number, number][][]) => rs.map(q => q.map(fr.toLocal));
         const S = loc(gr.stalls ?? []), A = loc(gr.aisles ?? []);
         const mat = (c: number) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
-        const ga = new THREE.Mesh(drape(flatG(A), this.H, 0.38, this.ctx ? 8 : 1e9), mat(0x8e9298)); ga.renderOrder = 6.5; ga.userData.garage = gr.id; this.world.add(ga);
-        const gs = new THREE.Mesh(drape(flatG(S), this.H, 0.39, 1e9), mat(0xb4b8bd)); gs.renderOrder = 6.6; gs.userData.garage = gr.id; this.world.add(gs);
+        // 09.12: qoplama — asfalt (toʻq), beton plitka (och), gazon panjara (joylar yashil, yoʻllar asfalt)
+        const cv = gr.cover ?? 'asfalt', cA = cv === 'beton' ? 0xc2bdb2 : 0x7f8389, cS = cv === 'gazon' ? 0x9cc27a : cv === 'beton' ? 0xcdc8bd : 0x8f9399;
+        const ga = new THREE.Mesh(drape(flatG(A), this.H, 0.38, this.ctx ? 8 : 1e9), mat(gr.cover ? cA : 0x8e9298)); ga.renderOrder = 6.5; ga.userData.garage = gr.id; this.world.add(ga);
+        const gs = new THREE.Mesh(drape(flatG(S), this.H, 0.39, 1e9), mat(gr.cover ? cS : 0xb4b8bd)); gs.renderOrder = 6.6; gs.userData.garage = gr.id; this.world.add(gs);
+        if (gr.islands?.length) { const gi = new THREE.Mesh(drape(flatG(loc(gr.islands)), this.H, 0.4, 1e9), mat(0x8fbd68)); gi.renderOrder = 6.62; gi.userData.garage = gr.id; this.world.add(gi); }
+        if (gr.trees?.length) for (const o of this.treeObjs(gr.trees.map(fr.toLocal), this.H, 0x5f9444)) { o.userData.garage = gr.id; this.world.add(o); }
         // 08.12 (egasi): razmetka — joyning boʻlak tomoni ochiq; nogironlar joylari (411-band, 5 %) koʻk — oʻz binolariga eng yaqin; boʻlakda ikki yoʻnalish strelkasi
         const lp: number[] = [], zH = (p: XY) => this.H(p[0], p[1]) + 0.42;
         for (const [a, b] of markLines(S, A)) lp.push(a[0], zH(a), -a[1], b[0], zH(b), -b[1]);
         if (!gr.truck) {
           const tg = doc.buildings.filter(b => b.gen?.grp === gr.grp).flatMap(b => b.footprint.map(fr.toLocal));
-          const acc = accStalls(S, tg, gr.spaces).map(i => S[i]);
+          const acc = (gr.acc?.length ? gr.acc.filter(i => i < S.length) : accStalls(S, tg, gr.spaces)).map(i => S[i]);
           if (acc.length) { const m = new THREE.Mesh(drape(flatG(acc), this.H, 0.4, 1e9), mat(0x3d7cc9)); m.renderOrder = 6.65; m.userData.garage = gr.id; this.world.add(m); }
           for (const a of A) aisleArrows(a, lp, zH);
         }

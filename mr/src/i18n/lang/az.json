@@ -8891,5 +8891,19 @@
 "chegara boʻyicha": "sərhəd üzrə",
 "Hududni oʻzgartirish": "Ərazini dəyişmək",
 "Hududni qayta yuklash": "Ərazini yenidən yükləmək",
-"Atrof belgilangan hudud ichida yuklanadi.": "Ətraf qeyd olunmuş ərazi daxilində yüklənir."
+"Atrof belgilangan hudud ichida yuklanadi.": "Ətraf qeyd olunmuş ərazi daxilində yüklənir.",
+"Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik": "Açıq avtodayanacaq yerləşmədi: sahə çox dar və ya kiçikdir",
+"${n}: ochiq avtoturargoh — ${k} joy": "${n}: açıq avtodayanacaq — ${k} yer",
+"SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m": "SHNQ 2.05.07-24, 19-cu bənd; yer 2,5 × 5,5 m",
+"Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA": "Yerlər arasında və cərgə uclarında ağac adacıqları — ŞABLON",
+"Qatorlar orasida 2 m maysa va daraxtlar": "Cərgələr arasında 2 m çəmən və ağaclar",
+"Bor": "Var",
+"Qoplama": "Örtük",
+"SHNQ 2.05.07-24, 52 va 263-bandlar": "SHNQ 2.05.07-24, 52 və 263-cü bəndlər",
+"Beton plitka": "Beton plitə",
+"Gazon panjara": "Qazon barmaqlığı",
+"${n} joy · ${a} m²/joy": "${n} yer · ${a} m²/yer",
+"«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Yerləşdir» — dairəvi və ya toplayıcı yol, yerlər, ağac adacıqları; ən çox yer verən sxem seçilir.",
+"Daraxt orolchasi har N joyda": "Hər N yerdən bir ağac adacığı",
+"Gazon": "Qazon"
 }

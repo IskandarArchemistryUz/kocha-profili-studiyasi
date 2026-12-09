@@ -8891,5 +8891,19 @@
 "chegara boʻyicha": "selon la limite",
 "Hududni oʻzgartirish": "Modifier la zone",
 "Hududni qayta yuklash": "Recharger la zone",
-"Atrof belgilangan hudud ichida yuklanadi.": "L’environnement est chargé dans la zone indiquée."
+"Atrof belgilangan hudud ichida yuklanadi.": "L’environnement est chargé dans la zone indiquée.",
+"Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik": "Le parking de surface ne tient pas : la parcelle est trop étroite ou petite",
+"${n}: ochiq avtoturargoh — ${k} joy": "${n} : parking de surface — ${k} places",
+"SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m": "SHNQ 2.05.07-24, art. 19 ; place 2,5 × 5,5 m",
+"Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA": "Îlots plantés entre les places et en bout de rangée — MODÈLE",
+"Qatorlar orasida 2 m maysa va daraxtlar": "Bande de pelouse de 2 m plantée entre les rangées",
+"Bor": "Oui",
+"Qoplama": "Revêtement",
+"SHNQ 2.05.07-24, 52 va 263-bandlar": "SHNQ 2.05.07-24, art. 52 et 263",
+"Beton plitka": "Pavés béton",
+"Gazon panjara": "Dalle gazon",
+"${n} joy · ${a} m²/joy": "${n} places · ${a} m²/place",
+"«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "« Placer » : voie en boucle ou collectrice, places, îlots plantés ; le schéma offrant le plus de places est retenu.",
+"Daraxt orolchasi har N joyda": "Îlot planté toutes les N places",
+"Gazon": "Gazon"
 }

@@ -8891,5 +8891,19 @@
 "chegara boʻyicha": "según el límite",
 "Hududni oʻzgartirish": "Cambiar área",
 "Hududni qayta yuklash": "Recargar área",
-"Atrof belgilangan hudud ichida yuklanadi.": "El entorno se carga dentro del área marcada."
+"Atrof belgilangan hudud ichida yuklanadi.": "El entorno se carga dentro del área marcada.",
+"Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik": "El aparcamiento en superficie no cabe: la parcela es demasiado estrecha o pequeña",
+"${n}: ochiq avtoturargoh — ${k} joy": "${n}: aparcamiento en superficie — ${k} plazas",
+"SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m": "SHNQ 2.05.07-24, apdo. 19; plaza 2,5 × 5,5 m",
+"Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA": "Isletas con árboles entre plazas y en los extremos de las filas — PLANTILLA",
+"Qatorlar orasida 2 m maysa va daraxtlar": "Franja de césped de 2 m con árboles entre filas",
+"Bor": "Sí",
+"Qoplama": "Pavimento",
+"SHNQ 2.05.07-24, 52 va 263-bandlar": "SHNQ 2.05.07-24, apdos. 52 y 263",
+"Beton plitka": "Adoquín de hormigón",
+"Gazon panjara": "Adoquín césped",
+"${n} joy · ${a} m²/joy": "${n} plazas · ${a} m²/plaza",
+"«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Colocar»: vía perimetral o colectora, plazas, isletas con árboles; se elige el esquema con más plazas.",
+"Daraxt orolchasi har N joyda": "Isleta con árbol cada N plazas",
+"Gazon": "Césped"
 }

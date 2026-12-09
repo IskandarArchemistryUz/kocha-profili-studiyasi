@@ -8891,5 +8891,19 @@
 "chegara boʻyicha": "pelo limite",
 "Hududni oʻzgartirish": "Alterar área",
 "Hududni qayta yuklash": "Recarregar área",
-"Atrof belgilangan hudud ichida yuklanadi.": "O entorno é carregado dentro da área marcada."
+"Atrof belgilangan hudud ichida yuklanadi.": "O entorno é carregado dentro da área marcada.",
+"Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik": "O estacionamento de superfície não cabe: o lote é muito estreito ou pequeno",
+"${n}: ochiq avtoturargoh — ${k} joy": "${n}: estacionamento de superfície — ${k} vagas",
+"SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m": "SHNQ 2.05.07-24, item 19; vaga 2,5 × 5,5 m",
+"Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA": "Ilhas com árvores entre vagas e nas pontas das fileiras — MODELO",
+"Qatorlar orasida 2 m maysa va daraxtlar": "Faixa de grama de 2 m com árvores entre fileiras",
+"Bor": "Sim",
+"Qoplama": "Pavimento",
+"SHNQ 2.05.07-24, 52 va 263-bandlar": "SHNQ 2.05.07-24, itens 52 e 263",
+"Beton plitka": "Bloquete de concreto",
+"Gazon panjara": "Piso grama",
+"${n} joy · ${a} m²/joy": "${n} vagas · ${a} m²/vaga",
+"«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.": "«Posicionar»: via perimetral ou coletora, vagas, ilhas com árvores; escolhe-se o esquema com mais vagas.",
+"Daraxt orolchasi har N joyda": "Ilha com árvore a cada N vagas",
+"Gazon": "Grama"
 }

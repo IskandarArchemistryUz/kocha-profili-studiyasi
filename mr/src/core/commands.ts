@@ -146,6 +146,8 @@ export function apply(doc: Project, c: Command, now = new Date()): Project {
   const d = apply0(doc, c, now);
   if (!d.garages?.length) return d;
   const live = new Set<string>(); for (const b of d.buildings) if (b.gen) live.add(b.gen.grp);
+  // 09.12: alohida «Avtoturargoh» parselidagi ochiq avtoturargoh — binosiz; parsel (yoki daha yorligʻi) oʻsha funksiyada qolsa saqlanadi
+  for (const g of d.garages) if (g.kind === 'yer_usti' && (d.parcels.some(p => p.id === g.grp && p.use === 'avtoturargoh') || d.zones.some(z => z.id === g.grp && z.use === 'avtoturargoh'))) live.add(g.grp);
   return d.garages.every(g => live.has(g.grp)) ? d : { ...d, garages: d.garages.filter(g => live.has(g.grp)) };
 }
 function apply0(doc: Project, c: Command, now: Date): Project {
@@ -318,7 +320,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
         const floors = Math.max(1, Math.round(x.floors));
         return { ...(st0 ? { stage: st0 } : {}), id: uid('b_'), footprint: copyRing(x.footprint), floors, nonRes: x.kind === 'stilobat' || x.kind === 'parking' ? floors : Math.max(0, Math.min(floors - 1, Math.round(x.nonRes))), use: x.use, gen: { grp: c.grp, kind: x.kind, ...(x.blind?.length ? { blind: [...x.blind] } : {}), ...(x.plot?.length ? { plot: copyRing(x.plot) } : {}) }, ...(x.z0 ? { z0: x.z0 } : {}), ...(x.joint ? { joint: true as const } : {}), ...(x.docks?.length ? { docks: x.docks.map(q => ({ ...q })) } : {}), ...(x.hall ? { hall: x.hall } : {}), ...(x.ground ? { ground: x.ground } : {}) };
       })];
-      d.garages = [...doc.garages.filter(g => g.grp !== c.grp && !dropG.has(g.id)), ...(c.garage ? [{ ...c.garage, id: uid('g_'), grp: c.grp, ring: copyRing(c.garage.ring), ...(c.garage.stalls ? { stalls: c.garage.stalls.map(copyRing) } : {}), ...(c.garage.aisles ? { aisles: c.garage.aisles.map(copyRing) } : {}), ...(c.garage.spur ? { spur: copyRing(c.garage.spur) } : {}), ...(c.garage.ramps ? { ramps: c.garage.ramps.map(copyRing) } : {}), ...(c.garage.cores ? { cores: c.garage.cores.map(copyRing) } : {}), ...(c.garage.cols ? { cols: c.garage.cols.map(copyRing) } : {}), ...(c.garage.perFloor ? { perFloor: [...c.garage.perFloor] } : {}), ...(c.garage.entries ? { entries: c.garage.entries.map(e => ({ ...e, at: [e.at[0], e.at[1]] as LngLat })) } : {}) }] : [])];
+      d.garages = [...doc.garages.filter(g => g.grp !== c.grp && !dropG.has(g.id)), ...(c.garage ? [{ ...c.garage, id: uid('g_'), grp: c.grp, ring: copyRing(c.garage.ring), ...(c.garage.stalls ? { stalls: c.garage.stalls.map(copyRing) } : {}), ...(c.garage.aisles ? { aisles: c.garage.aisles.map(copyRing) } : {}), ...(c.garage.spur ? { spur: copyRing(c.garage.spur) } : {}), ...(c.garage.ramps ? { ramps: c.garage.ramps.map(copyRing) } : {}), ...(c.garage.cores ? { cores: c.garage.cores.map(copyRing) } : {}), ...(c.garage.cols ? { cols: c.garage.cols.map(copyRing) } : {}), ...(c.garage.perFloor ? { perFloor: [...c.garage.perFloor] } : {}), ...(c.garage.islands ? { islands: c.garage.islands.map(copyRing) } : {}), ...(c.garage.trees ? { trees: c.garage.trees.map(t => [t[0], t[1]] as LngLat) } : {}), ...(c.garage.acc ? { acc: [...c.garage.acc] } : {}), ...(c.garage.entries ? { entries: c.garage.entries.map(e => ({ ...e, at: [e.at[0], e.at[1]] as LngLat })) } : {}) }] : [])];
       if (c.parcelGen) d.parcels = doc.parcels.map(p => p.id === c.grp ? { ...p, gen: { ...c.parcelGen } } : p);
       if (c.label) { const z = c.label; d.zones = [...doc.zones.filter(q => q.id !== z.id), { ...z, at: [z.at[0], z.at[1]] as LngLat }]; }
       return d;

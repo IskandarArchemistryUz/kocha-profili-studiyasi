@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-COIT5Y99.js";
