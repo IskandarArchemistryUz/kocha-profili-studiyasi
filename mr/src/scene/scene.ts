@@ -914,6 +914,10 @@ export class Scene3D {
   }
   /** Tanlovni sahnani qayta qurmasdan oʻrnatish (keyin baribir update chaqiriladigan joylar uchun) */
   setSelection(id: string | null): void { this.selected = id; }
+  /** 09.12 (egasi: «hududdagi cheklovlar alohida qatlam boʻlsin»): sahnada yashirilgan cheklov turlari — faqat koʻrinish */
+  private limHide = new Set<string>();
+  get limitHidden(): ReadonlySet<string> { return this.limHide; }
+  setLimitHidden(kinds: Iterable<string>): void { this.limHide = new Set(kinds); if (this.lastDoc) this.update(this.lastDoc); }
   selectLimit(id: string | null): void { if (this.selLimit === id) return; this.selLimit = id; if (this.lastDoc) this.update(this.lastDoc); }
   selectBlock(i: number | null): void { this.selBlock = i; if (this.lastDoc) this.update(this.lastDoc); }
   setFacade(st: FacadeStyle): void { this.facade = st; if (this.lastDoc) this.update(this.lastDoc); }
@@ -1390,7 +1394,8 @@ export class Scene3D {
         else if (b.parcelId) b.rings.forEach(r => { const l = line(densify(r, 10, true), plain ? 0xb9b5ad : 0x9a8a68, 0.22, true, 7.5, this.H); l.userData.layer = 2; l.userData.parcelLine = true; this.world.add(l); });   // parsel chegarasi (bir xil rangli qoʻshnilardan ajratish)
       });
       rings.forEach(r => { const l = line(densify(r, 10, true), C.siteLine, 0.4, true, 7, this.H); l.userData.layer = 2; l.userData.siteLine = true; this.world.add(l); });
-      this.drawLimits(doc, fr);
+      // 09.12 (egasi): «Qatlamlar» oynasida yashirilgan cheklov turlari chizilmaydi (tanlangani — doim); hisobga taʼsir qilmaydi
+      this.drawLimits(this.limHide.size && doc.limits ? { ...doc, limits: doc.limits.filter(l => l.id === this.selLimit || !this.limHide.has(l.kind)) } : doc, fr);
       // 02.11: ishlab chiqarish zonalari SMZ (core/prodcheck: tur boʻyicha bufer) — uzuq kontur, ichiga shtrix tushmaydi (zona oʻzi rangli)
       for (const r of prodChecks(doc).zoneRings) {
         const l = line(densify(r, 6, true), plain ? 0x8a8780 : 0x9c6b2e, 0.5, true, 7.8, this.H); (l.material as THREE.Material).dispose();

@@ -8896,6 +8896,9 @@
 "Katta atrof hududi": ["","Large surrounding area","Большая территория окружения"],
 "Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": ["","Sign in for a large surrounding area. Up to 400 ha is free.","Войдите, чтобы загрузить большую территорию. До 400 га — бесплатно."],
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": ["","Free up to ${a} ha, then +1 coin per ${b} ha. Reloading the same area is free.","Бесплатно до ${a} га, далее +1 монета за каждые ${b} га. Повторная загрузка той же территории бесплатна."],
-"Atrofni yuklash": ["","Load surroundings","Загрузить окружение"]
+"Atrofni yuklash": ["","Load surroundings","Загрузить окружение"],
+"Hudud cheklovlari": ["","Site constraints","Ограничения территории"],
+"obyekt va uning SMZ / muhofaza zonasi": ["","object and its sanitary / protection zone","объект и его СЗЗ / охранная зона"],
+"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": ["","Hidden constraints are only hidden in the scene — calculations and code checks still include them.","Скрытые ограничения не видны только в сцене — расчёт и проверка норм их учитывают."]
 }
 }
