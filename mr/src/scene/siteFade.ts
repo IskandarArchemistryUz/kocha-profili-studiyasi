@@ -51,13 +51,17 @@ export function outsideAs<M extends THREE.Material>(mat: M, m: SiteMask, outside
  * singadi. Maydon (`fogField`) R8 tekstura sifatida, uniformlar bitta obyektda — barcha materiallar bir xil qiymatni oʻqiydi
  * (sfgM = minX, minY, oʻlcham, kuch; kuch 0 — tuman yoʻq). 09.12: uzoqda (maydon ≥ 0,85) kuchdan qatʼi nazar toʻliq fon. Rang tonemapping oldidan aralashtiriladi — `outsideAs` dan keyin.
  */
-export interface SiteFogU { sfgT: { value: THREE.Texture }; sfgM: { value: THREE.Vector4 }; sfgC: { value: THREE.Color } }
+export interface SiteFogU { sfgT: { value: THREE.Texture }; sfgM: { value: THREE.Vector4 }; sfgC: { value: THREE.Color }; /** yer yoritilishini qoplash (π / soyasiz tekis yer yorugʻligi) */ sfgG: { value: number } }
 export function siteFogUniforms(): SiteFogU {
   const t = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat); t.needsUpdate = true;
-  return { sfgT: { value: t }, sfgM: { value: new THREE.Vector4(0, 0, 1, 0) }, sfgC: { value: new THREE.Color(0xffffff) } };
+  return { sfgT: { value: t }, sfgM: { value: new THREE.Vector4(0, 0, 1, 0) }, sfgC: { value: new THREE.Color(0xffffff) }, sfgG: { value: 1 } };
 }
-/** Materialga tuman (bir marta; takror chaqirish xavfsiz). Sprite va ShaderMaterial — tegilmaydi. */
-export function withSiteFog(mat: THREE.Material, U: SiteFogU): void {
+/**
+ * Materialga tuman (bir marta; takror chaqirish xavfsiz). Sprite va ShaderMaterial — tegilmaydi.
+ * ground — yer (relyef): 09.12 (egasi: uchastka atrofida «qoramtir» halqa) — yoritilgan Lambert yer fondan ~10 % toʻq chiqardi va
+ * tuman oraligʻida koʻrinardi; uslubda soyasiz tekis yer aynan oʻz rangida (≈ fon) chiqadi, soyalar saqlanadi.
+ */
+export function withSiteFog(mat: THREE.Material, U: SiteFogU, ground = false): void {
   if (mat.userData.siteFog || (mat as THREE.ShaderMaterial).isShaderMaterial || (mat as THREE.SpriteMaterial).isSpriteMaterial) return;
   mat.userData.siteFog = true;
   const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey.bind(mat);
@@ -70,9 +74,9 @@ export function withSiteFog(mat: THREE.Material, U: SiteFogU): void {
     sfgW = instanceMatrix * sfgW;
   #endif
     sfgW = modelMatrix * sfgW; vSfg = vec2(sfgW.x, -sfgW.z); }`);
-    sh.fragmentShader = 'uniform sampler2D sfgT;\nuniform vec4 sfgM;\nuniform vec3 sfgC;\nvarying vec2 vSfg;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (sfgM.w > 0.0) { float sfgT0 = texture2D(sfgT, (vSfg - sfgM.xy) / sfgM.z).r; float sfgF = mix(sfgT0 * sfgM.w, 1.0, smoothstep(0.85, 1.0, sfgT0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, sfgC, clamp(sfgF, 0.0, 1.0)); }
+    sh.fragmentShader = 'uniform sampler2D sfgT;\nuniform vec4 sfgM;\nuniform vec3 sfgC;\nuniform float sfgG;\nvarying vec2 vSfg;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (sfgM.w > 0.0) {${ground ? ' gl_FragColor.rgb *= sfgG;' : ''} float sfgT0 = texture2D(sfgT, (vSfg - sfgM.xy) / sfgM.z).r; float sfgF = mix(sfgT0 * sfgM.w, 1.0, smoothstep(0.85, 1.0, sfgT0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, sfgC, clamp(sfgF, 0.0, 1.0)); }
 #include <tonemapping_fragment>`);
   };
-  mat.customProgramCacheKey = () => prevKey() + '|sfg';
+  mat.customProgramCacheKey = () => prevKey() + (ground ? '|sfgG' : '|sfg');
   mat.needsUpdate = true;
 }

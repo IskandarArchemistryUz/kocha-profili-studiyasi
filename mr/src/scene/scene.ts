@@ -198,7 +198,7 @@ export class Scene3D {
     host.appendChild(this.renderer.domElement);
     this.scene.background = new THREE.Color(0xf4f3f1);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xb9b2a4, 1.6); this.scene.add(hemi);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xb9b2a4, 1.6); this.scene.add(hemi); this.hemi = hemi;
     const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-300, 500, 250); sun.castShadow = true;
     sun.shadow.mapSize.setScalar(Scene3D.LOW ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -400, right: 400, top: 400, bottom: -400, near: 1, far: 2000 }); Scene3D.shadowBias(sun);
     this.scene.add(sun); this.sun = sun;
@@ -231,7 +231,7 @@ export class Scene3D {
     }, { passive: true, capture: true });
     new ResizeObserver(() => this.resize(false)).observe(host);
     this.resize();
-    const loop = () => { this.raf = requestAnimationFrame(loop); if (this.liteDirty) { this.liteDirty = false; this.applyLite(true); } if (this.dirty) { this.dirty = false; this.noteFrame(); if (this.shadowDirty) { this.shadowDirty = false; this.renderer.shadowMap.needsUpdate = true; } const c = this.rcam(); this.fitSprites(c); this.renderer.render(this.scene, c); } };
+    const loop = () => { this.raf = requestAnimationFrame(loop); if (this.liteDirty) { this.liteDirty = false; this.applyLite(true); } if (this.dirty) { this.dirty = false; this.noteFrame(); if (this.shadowDirty) { this.shadowDirty = false; this.renderer.shadowMap.needsUpdate = true; } const c = this.rcam(); this.fitSprites(c); this.fogGain(); this.renderer.render(this.scene, c); } };
     loop();
   }
 
@@ -2029,7 +2029,7 @@ export class Scene3D {
       }
     });
     // 08.12: niqobli tuman — atrof, uzoq binolar va yer uslub foniga singadi (maydon — syncFog)
-    for (const root of [...roots, this.ground]) root.traverse(o => { if ((o as THREE.Sprite).isSprite) return; const mm = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (mm) for (const m of Array.isArray(mm) ? mm : [mm]) withSiteFog(m, this.fogU); });
+    for (const root of [...roots, this.ground]) root.traverse(o => { if ((o as THREE.Sprite).isSprite) return; const mm = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (mm) for (const m of Array.isArray(mm) ? mm : [mm]) withSiteFog(m, this.fogU, o === this.ground || o.name === 'relyef'); });
     this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0; this.syncBaseVis();
     this.scene.background = new THREE.Color(L ? hexN(L.bg) : this.dark ? DARK.bg : GP ? GP.bg : S ? (this.gsc ? 0xffffff : S.bg) : 0xf4f3f1);   // c74: shablonda atrof oq; 11.11 — shablon fonining yer rangi
     (this.ground.material as THREE.MeshLambertMaterial).color.setHex(this.groundHex());
@@ -2039,6 +2039,12 @@ export class Scene3D {
   /** 08.12: tuman maydoni (uchastka halqalari boʻyicha, `fog.ts`) — uchastka oʻzgarganda qayta hisoblanadi */
   private fogU = siteFogUniforms();
   private fogF = false; private fogKey = '';
+  private hemi: THREE.HemisphereLight | null = null;
+  /** Soyasiz tekis yer yorugʻligi (Lambert: (osmon + quyosh·cos) / π) — yer uslub rangida chiqishi uchun teskarisi */
+  private fogGain(): void {
+    const d = this.sun.position.clone().sub(this.sun.target.position).normalize(), E = (this.hemi?.intensity ?? 0) + this.sun.intensity * Math.max(0, d.y);
+    this.fogU.sfgG.value = E > 0.05 ? Math.min(2, Math.PI / E) : 1;
+  }
   private syncFog(doc: Project): void {
     const key = doc.site ? JSON.stringify([doc.origin, doc.site.rings]) : '';
     if (key !== this.fogKey) {
