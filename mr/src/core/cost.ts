@@ -322,8 +322,8 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate }
     : p.k === 'fasad_farq' && fd ? { ...p, lo: fd.lo, hi: fd.hi, t: fd.t, src: fd.src, at: fd.at, ref: fd.t === 'M' ? 'archemistry lab' : 'archemistry lab · eʼlonlar' } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
-  const place = set.place ?? autoPlace(doc.origin);
-  const dist = cityCode(doc.settings.district, doc.origin);   // 09.12 (Q1): Toshkent shahri ichidagi uchastka viloyat narxini olmaydi   // 08.12: Yangi Toshkent chegarasi ichida — YT narxi (stat.uz da «Yuqorichirchiq» edi)
+  const place = set.place ?? autoPlace(doc.origin);   // 08.12: Yangi Toshkent chegarasi ichida — YT narxi (stat.uz da «Yuqorichirchiq» edi)
+  const dist = cityCode(doc.settings.district, doc.origin);   // 09.12 (Q1): Toshkent shahri ichidagi uchastka viloyat narxini olmaydi
   const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, dist, place), new Date(), marketCom(dist, place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
   // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × butun uchastka (P)
   const lb = marketLand(dist, place), m2 = D.siteHa * 1e4;
