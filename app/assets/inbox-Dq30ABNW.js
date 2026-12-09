@@ -1,0 +1,1 @@
+export{u as sendToRender}from"./inbox-1w5lRai4.js";
