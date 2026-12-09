@@ -536,10 +536,14 @@ export class Scene3D {
     withSiteFog(mesh.material, this.fogU);   // 09.12 (egasi): fon xaritasi ham uzoqlashgan sari tumanga singadi
     this.scene.add(mesh); this.baseMap = { mesh, blob: img.image ?? null };
     if (old) { this.scene.remove(old.mesh); old.mesh.geometry.dispose(); const m = old.mesh.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.dispose(); }
-    if (img.bg) (this.ground.material as THREE.MeshLambertMaterial).color.set(img.bg);
+    if (img.bg && !this.lk) (this.ground.material as THREE.MeshLambertMaterial).color.set(img.bg);   // uslubda yer — uslub rangida (fon xaritasi rangi emas)
+    this.syncBaseVis();
     this.grid.forEach(gr => gr.visible = false); this.invalidate();
   }
   get hasBaseMap(): boolean { return !!this.baseMap; }
+  /** 09.12 (egasi: «yuklangan hudud chegarasi, orasida tagida xarita koʻrinib qolyapti»): atrof yuklangan va yangi uslub boʻlsa —
+   *  fon xaritasi chizilmaydi, atrofdan tashqari — faqat uslub foni (tuman). Atrof yuklanmagan boʻlsa xarita joy topish uchun qoladi. */
+  private syncBaseVis(): void { if (this.baseMap) this.baseMap.mesh.visible = !(this.lk && this.ctx); }
   /** Yaqin koʻrinish uchun tiniq sunʼiy yoʻldosh qatlami (z ≤ 19): relyef ustiga yopishtirilgan toʻrtburchak */
   private satLayer: { mesh: THREE.Mesh } | null = null;
   setSatLayer(img: { canvas: HTMLCanvasElement; nw: LngLat; se: LngLat } | null, origin: LngLat): void {
@@ -1887,7 +1891,7 @@ export class Scene3D {
     }
     this.ctxKey = key; this.bundle = b; this.ctxBase = baseKey; this.ctxRoad = roadKey; this.ctxBld = bldKey;
     if (this.ctx) { this.scene.remove(this.ctx.group); this.ctx.dispose(); this.ctx = null; }
-    if (!b) { this.ctxSat = false; this.H = () => 0; this.setSatLayer(null, doc.origin); this.grid.forEach(g => g.visible = !this.baseMap); this.ground.position.y = 0; this.update(doc); return; }
+    if (!b) { this.ctxSat = false; this.H = () => 0; this.setSatLayer(null, doc.origin); this.grid.forEach(g => g.visible = !this.baseMap); this.ground.position.y = 0; this.syncBaseVis(); this.update(doc); return; }
     const fr = frame(doc.origin);
     // relyef markazi — loyiha markazi (kontekst keshi boshqa markazda olingan boʻlishi mumkin)
     const base = terrainSampler(cs.layers.relief ? b.terrain : null);
@@ -2026,7 +2030,7 @@ export class Scene3D {
     });
     // 08.12: niqobli tuman — atrof, uzoq binolar va yer uslub foniga singadi (maydon — syncFog)
     for (const root of [...roots, this.ground]) root.traverse(o => { if ((o as THREE.Sprite).isSprite) return; const mm = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (mm) for (const m of Array.isArray(mm) ? mm : [mm]) withSiteFog(m, this.fogU); });
-    this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0;
+    this.fogU.sfgC.value.setHex(L ? hexN(L.bg) : 0xffffff); this.fogU.sfgM.value.w = L && this.fogF ? L.fog : 0; this.syncBaseVis();
     this.scene.background = new THREE.Color(L ? hexN(L.bg) : this.dark ? DARK.bg : GP ? GP.bg : S ? (this.gsc ? 0xffffff : S.bg) : 0xf4f3f1);   // c74: shablonda atrof oq; 11.11 — shablon fonining yer rangi
     (this.ground.material as THREE.MeshLambertMaterial).color.setHex(this.groundHex());
     for (const g of this.grid) ((g as THREE.LineSegments).material as THREE.LineBasicMaterial).color.setHex(L?.dark ? hexN(L.ctx.side) : L ? 0xffffff : this.dark ? DARK.gridTint : 0xffffff);

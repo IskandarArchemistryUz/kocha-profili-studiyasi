@@ -7,7 +7,7 @@
  */
 import type { XY } from '../core/geo';
 
-export const FOG = { clear: 40, mid: 400, far: 800, midF: 0.55, farF: 1 } as const;
+export const FOG = { clear: 40, mid: 300, far: 600, midF: 0.7, farF: 1 } as const;   // 09.12 (egasi: atrofdagi xira «dogʻlar»): tezroq — 300 m da 0,7, 600 m dan toʻliq fon
 
 const ss = (t: number): number => { const x = t < 0 ? 0 : t > 1 ? 1 : t; return x * x * (3 - 2 * x); };
 
