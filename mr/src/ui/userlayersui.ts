@@ -11,6 +11,7 @@ import type { ContextBundle } from '../context/load';
 import { CRS_LIST, UL_KINDS, UL_LIMITS, categoriesOf, extentKm2, floorsOf, guessFields, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
 import { deleteLayerData, getLayerData, putLayerData } from '../storage/db';
 import { fetchGenplan, genplanLayer, isGenplanLayer } from '../context/genplan';
+import { fetchKadastr, kadastrLayer, isKadastrLayer, kdModePatch, type KdMode } from '../context/kadastr';
 import type { BBox } from '../context/osm';
 import { h, svgIcon, toast, fmt } from './dom';
 import { dropdown, range, seg, sw } from './controls';
@@ -130,6 +131,30 @@ export class UserLayersUI {
       else this.host.run(() => this.host.store.dispatch({ type: 'addUserLayer', meta: { ...pl.meta, id, added } }));
     } catch { this.gp.err = 'Shahar bosh rejasi yuklanmadi. Geoportal javob bermadi — keyinroq urinib koʻring.'; }
     finally { this.gp.busy = false; this.host.refresh(); }
+  }
+
+  /** 09.12: yer uchastkalari (kadastr, open.ngis.uz) — loyiha atrofi uchun jonli soʻrov, qatlam sifatida; bor boʻlsa — yangilaydi (rang rejimi va
+   *  oʻchirilgan toifalar saqlanadi). Xato — `kd.err` da (1-qadam paneli koʻrsatadi) */
+  readonly kd = { busy: false, err: '', cut: false, failed: 0 };
+  async loadKadastr(bb: BBox, name: string, f: typeof fetch = fetch): Promise<void> {
+    if (this.kd.busy) return;
+    this.kd.busy = true; this.kd.err = ''; this.kd.cut = false; this.kd.failed = 0;
+    try {
+      const k = await fetchKadastr(bb, f), pl = kadastrLayer(k, name), doc = this.host.store.doc;
+      if (!pl) { this.kd.err = 'Bu joy uchun kadastr uchastkalari topilmadi.'; return; }
+      const old = (doc.userLayers ?? []).find(isKadastrLayer), id = old?.id ?? uid('ul_'), added = new Date().toISOString();
+      await putLayerData(doc.id, id, pl.features);
+      this.data.set(id, pl.features); this.kd.cut = k.cut; this.kd.failed = k.failed;
+      if (old) { const mode = old.colorBy !== 'toifa' ? 'kontur' : old.catField === 'maqsad' ? 'maqsad' : 'turi';
+        this.host.run(() => this.host.store.dispatch({ type: 'updateUserLayer', id, patch: { count: pl.meta.count, bbox: pl.meta.bbox, added, ...kdModePatch(old, pl.features, mode) } })); }
+      else this.host.run(() => this.host.store.dispatch({ type: 'addUserLayer', meta: { ...pl.meta, id, added } }));
+    } catch { this.kd.err = 'Kadastr uchastkalari yuklanmadi. Portal javob bermadi — keyinroq urinib koʻring.'; }
+    finally { this.kd.busy = false; this.host.refresh(); }
+  }
+  /** Kadastr qatlami rangi: kontur / turar-noturar / yer turi */
+  kdMode(id: string, mode: KdMode): void {
+    const m = this.host.store.doc.userLayers?.find(x => x.id === id), d = this.data.get(id); if (!m || !d) return;
+    this.upd(id, kdModePatch(m, d, mode));
   }
 
   private upd(id: string, patch: Partial<UserLayerMeta>): void { this.host.run(() => this.host.store.dispatch({ type: 'updateUserLayer', id, patch })); }

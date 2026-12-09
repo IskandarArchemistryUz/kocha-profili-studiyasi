@@ -186,6 +186,7 @@ import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
 import { summary, bboxAround } from '../context/osm';
 import { isGenplanLayer, gpCovers, gpLabel, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
+import { isKadastrLayer, kdModeOf, kdRing, KADASTR_SITE, KD_YAKKA, KD_KOP, type KdMode } from '../context/kadastr';
 import { gpSiteParts, siteSig, gpSummary } from '../core/gpsite';
 import { snapToCorridor, streetFit, type Corridor } from '../core/redline';
 import { geocode, bboxKm, type Place } from '../context/geocode';
@@ -1166,17 +1167,39 @@ export class Editor {
     const own = fids.filter(i => m.overrides?.[i] != null).length;
     const sw = h('button', { class: 'ulsw big', type: 'button', id: 'ulSelColor', title: tr('Rang tanlash'), 'aria-label': tr('Rang tanlash') }, h('i', { style: `background:${hx}` }));
     sw.addEventListener('click', () => openColor(sw, hx, { title: tr('Obyekt rangi'), onChange: v => { (sw.firstChild as HTMLElement).style.background = v; }, onDone: v => this.ulColor(parseInt(v.slice(1), 16)), onCancel: v => { (sw.firstChild as HTMLElement).style.background = v; } }));
-    const props = one ? Object.entries(one.p).filter(([k, v]) => v != null && v !== '' && !/^(guid|id)$/i.test(k)).slice(0, 8) : [];
+    // 09.12: kadastr uchastkasi — oʻqiladigan pasport (turi, maydon, tuman, mahalla; maqsad — sarlavhada, toifa — izohda)
+    const kd = isKadastrLayer(m), KDL: Record<string, string> = { turi: 'Turi', maydon_m2: 'Maydon, m²', tuman: 'Tuman', mahalla: 'Mahalla' };
+    const props = !one ? [] : kd ? Object.keys(KDL).filter(k => one.p[k] != null && one.p[k] !== '').map(k => [tr(KDL[k]), one.p[k]] as [string, string | number | null])
+      : Object.entries(one.p).filter(([k, v]) => v != null && v !== '' && !/^(guid|id)$/i.test(k)).slice(0, 8);
     el.replaceChildren(
       h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:10px' },
-        h('b', {}, one ? (m.nameField && one.p[m.nameField] ? String(one.p[m.nameField]) : tf('Obyekt #${n}', { n: fids[0] + 1 })) : tf('${n} ta obyekt', { n: fids.length })),
+        h('b', {}, one ? (kd && one.p.maqsad ? String(one.p.maqsad) : m.nameField && one.p[m.nameField] ? String(one.p[m.nameField]) : tf('Obyekt #${n}', { n: fids[0] + 1 })) : kd ? tf('${n} uchastka', { n: fids.length }) : tf('${n} ta obyekt', { n: fids.length })),
         h('button', { class: 'ib', type: 'button', title: tr('Yopish (Esc)'), 'aria-label': tr('Yopish (Esc)'), onclick: () => this.setUlSel('', []) }, svgIcon(IC.x))),
-      h('span', { class: 't-small' }, `${m.name} · ${tr(kind.name)}`),
-      props.length ? h('div', { class: 'ulprops' }, ...props.map(([k, v]) => h('div', {}, h('span', { class: 'k' }, k), h('span', {}, typeof v === 'number' ? fmt(v) : String(v))))) : '',
+      h('span', { class: 't-small' }, kd ? (one?.p.toifa ? `${String(one.p.toifa)} · ` : '') + `${KADASTR_SITE}` : `${m.name} · ${tr(kind.name)}`),
+      props.length ? h('div', { class: 'ulprops', style: kd ? 'grid-template-columns:1fr' : '' }, ...props.map(([k, v]) => h('div', kd ? { style: 'display:flex;justify-content:space-between;gap:12px' } : {}, h('span', { class: 'k' }, k), h('span', kd ? { style: 'text-align:right' } : {}, typeof v === 'number' ? fmt(v) : String(v))))) : '',
       h('div', { class: 'row', style: 'gap:8px;align-items:center' }, sw, h('span', { class: 't-small' }, own ? (fids.length === 1 ? tr('Alohida rang') : tf('Alohida rang — ${n} ta', { n: own })) : tr('Toifa / qatlam rangi')),
         own ? h('button', { class: 'btn btn-ghost btn-sm', id: 'ulSelReset', onclick: () => this.ulColor(null) }, tr('Rangni tiklash')) : ''),
+      isKadastrLayer(m) ? h('button', { class: 'btn btn-sm btn-primary', id: 'kdToSite', onclick: () => this.kdToSite() }, tr('Loyiha chegarasi qilib olish')) : '',
       h('span', { class: 't-small' }, tr('Shift + bosish yoki Shift + ramka — tanlovga qoʻshish · Esc — bekor')));
     el.hidden = false;
+  }
+
+  /** 09.12: tanlangan kadastr uchastka(lar)i → loyiha chegarasi. Bir nechta tutash uchastka — birlashtiriladi; tutash boʻlmasa — eng kattasi */
+  private kdToSite(): void {
+    const { layer, fids } = this.ulSel, data = this.ul.data.get(layer); if (!data || !fids.length) return;
+    const fs = fids.map(i => data[i]).filter(Boolean);
+    let ring = kdRing(fs);
+    if (fs.length > 1) {
+      try {
+        const fr = frame(this.store.doc.origin), loc = (r: LngLat[]) => [[...r, r[0]].map(q => fr.toLocal(q) as [number, number])];
+        const u = polygonClipping.union(...fs.flatMap(f => (f.polys ?? []).map(p => loc(p[0]))) as [[[number, number][]]]);
+        if (u.length === 1) ring = u[0][0].slice(0, -1).map(q => fr.toGeo(q as XY));
+        else toast(tr('Uchastkalar tutash emas — eng kattasi olindi'));
+      } catch { /* eng kattasi */ }
+    }
+    if (!ring) return;
+    const had = !!this.store.doc.site?.rings[0]?.length;
+    void this.putSite([ring], () => { this.setUlSel('', []); toast(tr(had ? 'Uchastka chegarasi kadastr boʻyicha almashtirildi (Ctrl+Z — qaytarish)' : 'Uchastka chegarasi kadastr boʻyicha qoʻyildi')); });
   }
 
   /* ---------- bino muharriri (tanlangan bino; har qadamda) ---------- */
@@ -2224,6 +2247,32 @@ export class Editor {
       if (GP.err) body.append(h('div', { class: 'note bad', id: 'gpErr' }, tr(GP.err)));
       if (GP.failed) body.append(h('div', { class: 'note warn', id: 'gpPart' }, tf('${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.', { n: GP.failed })));
       if (gm) body.append(h('div', { class: 'note', id: 'gpNote' }, tr('Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.')));
+      // 09.12 (egasi): yer uchastkalari — Kadastr agentligi geoportali (open.ngis.uz); faqat chegara, yer turi, turar / noturar (ega maʼlumoti olinmaydi).
+      // Sukut — kontur (bosh reja zonalari ustida oʻqiladi), rang — tugma bilan; uchastkani bosib — loyiha chegarasi qilib olish
+      { const km = (doc.userLayers ?? []).find(isKadastrLayer), KD = this.ul.kd, bb = bboxAround(doc.origin, doc.context.radius);
+        const load = () => { void this.ul.loadKadastr(bboxAround(this.store.doc.origin, this.store.doc.context.radius), tr('Yer uchastkalari (kadastr)')).then(() => this.renderPanel()); this.renderPanel(); };
+        const away = !!km && !gpCovers(km, bb), data = km ? this.ul.data.get(km.id) : undefined;
+        body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Yer uchastkalari (kadastr)'))));
+        if (km) {
+          const turar = data ? data.filter(f => f.p.turi === KD_YAKKA || f.p.turi === KD_KOP).length : 0, mode = kdModeOf(km);
+          body.append(h('div', { class: 'group' }, h('div', { class: 'li', id: 'kdSt' },
+            h('span', { class: 'k' }, h('b', {}, tf('${n} uchastka', { n: fmt(km.count) })), data ? ` · ${tf('turar: ${a}, noturar: ${b}', { a: fmt(turar), b: fmt(data.length - turar) })}` : '',
+              h('span', { class: 'sub', 'data-notr': '' }, `${KADASTR_SITE}, ${new Date(km.added).toLocaleDateString('ru-RU')}`)))),
+            h('span', { class: 't-small' }, tr('Rang')),
+            h('div', { class: 'seg sm seg-flex', role: 'group', id: 'kdMode', style: 'width:100%', 'aria-label': tr('Uchastkalar rangi') },
+              ...([['kontur', 'Kontur'], ['turi', 'Turar / noturar'], ['maqsad', 'Yer turi']] as [KdMode, string][]).map(([k, t]) => h('button', { 'data-kd': k, 'aria-pressed': k === mode, style: 'flex:auto;white-space:nowrap', onclick: () => { this.ul.kdMode(km.id, k); this.renderPanel(); } }, tr(t)))),
+            mode === 'kontur' ? '' : h('div', { class: 'col', id: 'kdLegend', style: 'gap:3px' }, ...km.cats.slice(0, 8).map(c => h('div', { class: 'row', style: 'gap:8px;align-items:center;font-size:12px' },
+              h('i', { style: `display:inline-block;width:12px;height:12px;border-radius:3px;flex:none;background:#${c.color.toString(16).padStart(6, '0')};opacity:${c.on ? 1 : 0.3}` }),
+              h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: c.label }, c.label), h('span', { class: 't-small' }, fmt(c.n))))),
+            away ? h('div', { class: 'note warn', id: 'kdAway' }, tr('Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.')) : '',
+            h('div', { class: 'row' },
+              h('button', { class: away ? 'btn btn-sm btn-primary' : 'btn btn-sm', id: 'kdRefresh', disabled: KD.busy, onclick: load }, tr(KD.busy ? 'Uchastkalar yuklanmoqda…' : away ? 'Shu joy uchun yuklash' : 'Yangilash'))),
+            h('span', { class: 't-small' }, tr('Uchastkani bosing — pasport va «Loyiha chegarasi qilib olish».')));
+        } else body.append(h('button', { class: 'btn btn-block', id: 'kdLoad', disabled: KD.busy, onclick: load }, tr(KD.busy ? 'Uchastkalar yuklanmoqda…' : 'Kadastr uchastkalarini yuklash')),
+          h('span', { class: 't-small' }, tr('Kadastr agentligi geoportalidan (open.ngis.uz): uchastka chegaralari, yer turi, turar yoki noturar. Loyiha atrofi uchun yuklanadi.')));
+        if (KD.err) body.append(h('div', { class: 'note bad', id: 'kdErr' }, tr(KD.err)));
+        if (KD.cut || KD.failed) body.append(h('div', { class: 'note warn', id: 'kdPart' }, tr('Hudud katta yoki portal qisman javob berdi — qatlam toʻliq boʻlmasligi mumkin. Radiusni kichraytiring.')));
+        if (km) body.append(h('div', { class: 'note', id: 'kdNote' }, tr('Maʼlumot uchun: bu rasmiy koʻchirma emas. Uchastka chegarasi va maqsadi — kadastr hujjatlari va joyidagi oʻlchov bilan aniqlanadi.'))); }
     }
     body.append(more);
   }
