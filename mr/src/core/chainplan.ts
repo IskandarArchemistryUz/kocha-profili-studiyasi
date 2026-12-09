@@ -61,7 +61,9 @@ export function wingChain(ring0: XY[]): Chain | null {
   }
   if (!pairs.length) return null;
   // eng koʻp uchraydigan en (0,1 m aniqlikda, ustma-ust uzunligi ogʻirligi bilan)
-  const hist = new Map<number, number>(); for (const p of pairs) { const k = Math.round(p.d * 10) / 10; hist.set(k, (hist.get(k) ?? 0) + p.ov); }
+  // qisqa qanotli L da (27×27 q15) qanot boʻyi ham «en» boʻlib koʻrinadi — avval seksiya chuqurligiga mos (11,5–19 m) juftlar
+  const plaus = pairs.filter(p => p.d >= 11.5 - 0.15 && p.d <= 19 + 0.15), src = plaus.length ? plaus : pairs;
+  const hist = new Map<number, number>(); for (const p of src) { const k = Math.round(p.d * 10) / 10; hist.set(k, (hist.get(k) ?? 0) + p.ov); }
   const D = [...hist.entries()].sort((a, b) => b[1] - a[1])[0][0], H = D / 2;
   const good = pairs.filter(p => Math.abs(p.d - D) <= 0.15);
   // qanot oʻqlari: har juftning oʻrta chizigʻi (nuqta + yoʻnalish); bir chiziqdagilari birlashadi
@@ -760,9 +762,11 @@ function bestSection(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t0
   const armsIn = b.arms.filter(a => a.p(a.L) > P0 + 1e-6 && a.p(0) < P1 - 1e-6);
   let best: Best = null;
   const whole = Math.abs(P0 - b.p0) < 1e-6 && Math.abs(P1 - b.p1) < 1e-6, amax = b.tall ? 500 : b.amax;
-  // tezlik: qanotlar zanjirida seksiya maydoni = oʻq uzunligi × eni; kvartiralar — koridorsiz, yadro ≈ 25–45 m²
-  const gross = (P1 - P0) * (b.D - CW) * NET;
-  if (gross - 25 * NET > amax + 1e-6 || (!whole && gross < SECMIN - 1e-6)) { memo.set(key, null); return null; }
+  // tezlik: kvartiralar maydoni ≈ oʻq uzunligi × (en − yoʻlak) × 0,85; yadro ≈ 25–45 m²
+  const netEst = (P1 - P0) * (b.D - CW) * NET;
+  // egasi 09.12: eng kichik seksiya — seksiyaning qavat maydoni (yoʻlak, zina, lift bilan) ≥ 275 m²; zanjirda = oʻq uzunligi × en
+  const gross = (P1 - P0) * b.D;
+  if (netEst - 25 * NET > amax + 1e-6 || (!whole && gross < SECMIN - 1e-6)) { memo.set(key, null); return null; }
   // chokli rejimda seksiya = seysmik boʻlma: uzunligi 3.1-jadvaldan oshmaydi (oʻq chizigʻi boʻyicha — xavfsiz tomon)
   if (b.chok && b.maxLen && P1 - P0 > b.maxLen + 1e-6) { memo.set(key, null); return null; }
   // qiyshiq uchli qanot: boʻlma uzunligi kontur boʻyicha (oʻq chizigʻidan uzun) — bitta qanotli seksiyada aniq oʻlcham
@@ -774,7 +778,7 @@ function bestSection(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t0
   const top: [number, Core, string, string][] = [], wwList: [Core, string, string][] = [];
   const tryPlan = (core: Core, e0: string, e1: string, it0: number): SecPl | null => {
     let pl: SecPl; try { pl = sectionPlan(b, P0, P1, core, [e0, e1], it0, [t0, t1]); } catch { return null; }
-    if (pl.flats.length < 4 || (pl.net < SECMIN && !whole)) return null;    // egasi: kichik va 4 tadan kam kvartirali seksiya qilinmaydi
+    if (pl.flats.length < 4) return null;    // egasi: 4 tadan kam kvartirali seksiya qilinmaydi (maydon — yuqorida, qavat maydoni boʻyicha)
     if (pl.net > amax + 1e-6 || pl.evac > pl.lim + 0.05) return null;
     if (overlapAny(b, pl) || pl.noacc) return null;
     // qorongʻi kvartira yoʻq: maydon / fasad ≤ 10,5 m (sectionplan MAX_DEPTH)
@@ -908,7 +912,9 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
   try { secs = solve(b); } catch { return null; }
   // egasi 08.12: chokdan keyingi qoldiq seksiyaga (≥ 275 m², ≥ 4 kvartira) yetmasa — olib tashlanadi, oʻrniga bino uchi uzaytirilib
   // eng kichik seksiya quriladi (bino massivi ham shunga uzaytiriladi — tekshiruvda yoziladi)
-  if (o.extend !== false && b.dropped?.length) {
+  // egasi 09.12: qoldiq kesilganda bino bitta seksiya boʻlib qolsa (kichik L: burchakdan chiqish ≤ 6 m, chok kerak emas) — uzaytirilmaydi, kesiladi
+  const oneLeft = !!secs && secs.length === 1;
+  if (o.extend !== false && b.dropped?.length && !oneLeft) {
     const dS = b.dropped.filter(r => r[0] < 1e-6).reduce((t, r) => t + r[1] - r[0], 0), dE = b.dropped.filter(r => r[0] >= 1e-6).reduce((t, r) => t + r[1] - r[0], 0);
     // nomzodlar: koʻp tashlangan uchdan, keyin ikkinchisidan, keyin ikkalasidan — eng qisqa uzaytirish
     const cand: [number, number][] = [];
