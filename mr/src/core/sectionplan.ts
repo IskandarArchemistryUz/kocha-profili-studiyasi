@@ -426,7 +426,15 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   // 230-band (egasi 08.12): avval qoʻshni kvartira ichki rejasi aylantiriladi (lift devoriga sanuzel / dahliz / oshxona); yetmasa — lift orqasida ombor
   const hits = (p: RulePlan) => { const m = p.extRing ? facadeModsFor(p.extRing, mods) : mods; fixLiftAdj(p, m); return new Set(liftAdj(p, m).lift.map(h => h.apt)).size; };
   let pl = make(false);
-  if (pl && hits(pl) > 0) { const p2 = make(true); if (p2 && hits(p2) < hits(pl)) pl = p2; }
+  // lift shaxtasi kvartira devoriga tegadimi (geometriya: 0,1 m devor orqali) — ichki reja keyin oʻzgarishi mumkin, shuning uchun shu ham
+  const touch = (p: RulePlan) => p.apts.filter(a => p.lifts.some(l => sharedEdge(a.ring, l, 0.16).len > 0.5)).length;
+  const sumA = (p: RulePlan) => p.apts.reduce((t, a) => t + a.area, 0);
+  if (pl && (hits(pl) > 0 || touch(pl) > 0)) {
+    const p2 = make(true);
+    if (p2 && (hits(p2) < hits(pl) || (hits(p2) <= hits(pl) && touch(p2) < touch(pl) && sumA(p2) >= 0.97 * sumA(pl)))) pl = p2;
+  }
+  // 09.12: qoldiqni uzaytirib ham seksiyaga aylantirib boʻlmasa (kichik L, berk fasadli blok) — hozircha eski generator
+  if (pl?.chainDrop) pl = null;
   if (CHAIN_MEMO.size > 200) CHAIN_MEMO.delete(CHAIN_MEMO.keys().next().value!);
   CHAIN_MEMO.set(key, pl);
   return pl ? structuredClone(pl) : null;
