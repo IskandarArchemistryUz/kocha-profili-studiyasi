@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SafeOrbitControls as OrbitControls } from './orbit';
 import type { LngLat, Project, Shade } from '../core/doc';
+import type { Limit } from '../core/limits';
 import { frame, centroid, area, signedArea, type XY } from '../core/geo';
 import type { ContextBundle } from '../context/load';
 import { terrainSampler } from '../context/tiles';
@@ -24,7 +25,7 @@ import { fogField } from './fog';
 import { CC } from './context3d';
 import { computePlan, interiorPoint, corridor } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
-import { limitZones, hatchSegs, isActive } from '../core/limits';
+import { limitZones, hatchSegs, isActive, bufferLocal, szzOf } from '../core/limits';
 import { profileById } from '../core/profiles';
 import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, type RoofPart } from '../core/roof';
@@ -1194,28 +1195,33 @@ export class Scene3D {
   private drawLimits(doc: Project, fr: ReturnType<typeof frame>): void {
     const ls = doc.limits ?? []; if (!ls.length) return;
     const z = limitZones(doc), SZZC: Record<string, number> = { I: 0x8e2f2f, II: 0xb0443a, III: 0xc8682c, IV: 0xb8901c, V: 0x6f8f3a }, plain = this.style === 'arctic' || this.style === 'minimal';
-    const segs = (list: [XY, XY][], color: number, lift: number, order: number) => {
+    // PROTOTIP (09.12, egasi: «tanlangan obyekt xaritada koʻrinmaydi»): ajratish varianti — localStorage 'mr-limhl' = A | B | C | D
+    const hl = this.limHl(), selL = this.selLimit ? ls.find(l => l.id === this.selLimit) : undefined, selOn = !!selL && isActive(selL);
+    const dim = selOn && (hl === 'A' || hl === 'C'), DIM = 0xbdb9b0, DIM_O = 0.35, ACC = 0x1f6fd1;
+    const segs = (list: [XY, XY][], color: number, lift: number, order: number, op = 1) => {
       if (!list.length) return; const v: number[] = [];
       for (const [a, b] of list) v.push(a[0], this.H(a[0], a[1]) + lift, -a[1], b[0], this.H(b[0], b[1]) + lift, -b[1]);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-      const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color })); m.renderOrder = order; m.userData.layer = 2; m.userData.limit = true; this.world.add(m);
+      const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: op < 1, opacity: op })); m.renderOrder = order; m.userData.layer = 2; m.userData.limit = true; this.world.add(m);
     };
-    const dashed = (r: XY[], color: number, lift: number, order: number, closed = true, d = 3) => {
+    const dashed = (r: XY[], color: number, lift: number, order: number, closed = true, d = 3, op = 1) => {
       const l = line(densify(r, 6, closed), color, lift, closed, order, this.H); (l.material as THREE.Material).dispose();
-      l.material = new THREE.LineDashedMaterial({ color, dashSize: d, gapSize: d * 0.7 }); l.computeLineDistances(); l.userData.layer = 2; l.userData.limit = true; this.world.add(l);
+      l.material = new THREE.LineDashedMaterial({ color, dashSize: d, gapSize: d * 0.7, transparent: op < 1, opacity: op }); l.computeLineDistances(); l.userData.layer = 2; l.userData.limit = true; this.world.add(l);
     };
     for (const s of z.soft) {
-      const c = plain ? 0x8a8780 : s.kind === 'temiryol' ? 0x7a5c99 : SZZC[s.cls ?? 'IV'] ?? 0xb8901c;
-      segs(hatchSegs([s.rings], 9, -45), c, 0.46, 7.6);
-      s.rings.forEach(r => dashed(r, c, 0.5, 7.8));
+      const me = selOn && s.id === selL!.id, acc = me && (hl === 'B' || hl === 'C');
+      const c = acc ? ACC : dim && !me ? DIM : plain ? 0x8a8780 : s.kind === 'temiryol' ? 0x7a5c99 : SZZC[s.cls ?? 'IV'] ?? 0xb8901c, op = dim && !me ? DIM_O : 1;
+      segs(hatchSegs([s.rings], acc ? 6 : 9, -45), c, 0.46, acc ? 7.95 : 7.6, op);
+      s.rings.forEach(r => dashed(r, c, 0.5, acc ? 7.96 : 7.8, true, 3, op));
     }
     // 04.11: suvni muhofaza qilish zonasi — koʻk uzuq kontur (SMZ emas, shtrixsiz)
-    for (const w of z.water) w.rings.forEach(r => dashed(r, plain ? 0x8a8780 : 0x2f7fb5, 0.5, 7.8));
+    for (const w of z.water) w.rings.forEach(r => dashed(r, dim && w.id !== selL!.id ? DIM : plain ? 0x8a8780 : 0x2f7fb5, 0.5, 7.8, true, 3, dim && w.id !== selL!.id ? DIM_O : 1));
     // 06.11 (c65): qabristondan 100 m — turar joy, jamoat binolari, dam olish zonalari (VM 101, 50-band); SMZ ≥ 100 m boʻlsa ustma-ust — chizilmaydi
     for (const q of z.qab) if (q.smz < q.m) q.rings.forEach(r => dashed(r, plain ? 0x6a6a6a : 0x5b4a6e, 0.52, 7.85, true, 5));
-    segs(hatchSegs(z.hard, 3, 45), plain ? 0x6a6a6a : 0x4b4b4b, 0.48, 7.7);
+    segs(hatchSegs(z.hard, 3, 45), dim ? DIM : plain ? 0x6a6a6a : 0x4b4b4b, 0.48, 7.7, dim ? DIM_O : 1);
+    if (selL && hl) this.drawLimitFocus(selL, fr, hl); else this.lastFocus = null;
     for (const l of ls) {
-      const sel = l.id === this.selLimit, on = isActive(l), col = sel ? C.preview : on ? 0x2f2f2f : 0x8a8780;
+      const sel = l.id === this.selLimit, on = isActive(l), col = sel ? (hl ? ACC : C.preview) : dim ? DIM : on ? 0x2f2f2f : 0x8a8780;
       // 4-bosqich: ELU tayanchlari (OSM power=tower/pole) — tik chiziq va tepada nuqta, simlar tayanchlar tepasi boʻylab.
       // Balandlik kuchlanishga qarab — TAXMIN (normada yoʻq): ≤ 1 kV 9 m, ≤ 20 kV 11 m, 35 kV 18 m, 110 kV 26 m, 220 kV 32 m, undan yuqori 40 m
       if (l.kind === 'elu' && l.poles?.length && l.elu !== 'kabel' && l.elu !== 'demontaj') {
@@ -1232,6 +1238,78 @@ export class Scene3D {
       if (l.kind === 'suv' && !l.rings?.length && l.axis) { const p = l.axis.map(fr.toLocal), ln = line(densify(p, 6, false), sel ? C.preview : on ? 0x2f7fb5 : 0x8a8780, 0.6, false, 8.2, this.H); ln.userData.limit = true; this.world.add(ln); continue; }
       if (l.kind === 'elu') { if (!l.axis) continue; const p = l.axis.map(fr.toLocal); if (on) { const ln = line(densify(p, 6, false), sel ? C.preview : 0x7a4fb0, 0.6, false, 8.2, this.H); ln.userData.limit = true; this.world.add(ln); } else dashed(p, col, 0.6, 8.2, false); continue; }
       for (const r of l.rings ?? []) { const p = r.map(fr.toLocal); if (on) { const ln = line(densify(p, 6, true), col, 0.55, true, 8.1, this.H); ln.userData.limit = true; this.world.add(ln); } else dashed(p, col, 0.55, 8.1); }
+    }
+  }
+
+  /** PROTOTIP (09.12): tanlangan cheklovni ajratish varianti — localStorage 'mr-limhl' (A fokus, B aksent, C fokus+aksent+zoom, D belgi); '' — joriy */
+  private limHl(): '' | 'A' | 'B' | 'C' | 'D' { try { const v = localStorage.getItem('mr-limhl'); return v === 'A' || v === 'B' || v === 'C' || v === 'D' ? v : ''; } catch { return ''; } }
+  private lastFocus: string | null = null;
+  /** tanlangan cheklov: toʻldirish, qalin kontur, toʻliq bufer halqasi (uchastka bilan kesilmagan), yorliq; D — belgi va halqalar */
+  private drawLimitFocus(l: Limit, fr: ReturnType<typeof frame>, hl: 'A' | 'B' | 'C' | 'D'): void {
+    const ACC = 0x1f6fd1, pts = l.rings?.[0]?.map(fr.toLocal) ?? l.axis?.map(fr.toLocal); if (!pts || pts.length < 2) return;
+    const closed = !!l.rings?.[0], aHa = closed ? Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e4 : 0;
+    const zm = l.kind === 'suv' || l.kind === 'elu' ? 0 : (l.szz ?? szzOf(l, aHa).m);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const add = (o: THREE.Object3D) => { o.userData.layer = 2; o.userData.limit = true; o.userData.limFocus = true; this.world.add(o); };
+    // qalin tasma (metrda): har kesma — toʻrtburchak, burchaklar — doira
+    const band = (r: XY[], w: number, color: number, op: number, lift: number, order: number, cl = true) => {
+      const P = cl ? [...r, r[0]] : r, v: number[] = [], h = (x: number, y: number) => this.H(x, y) + lift;
+      for (let i = 0; i + 1 < P.length; i++) {
+        const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1e-6) continue;
+        const nx = -dy / L * w / 2, ny = dx / L * w / 2, A1 = [a[0] + nx, a[1] + ny], A2 = [a[0] - nx, a[1] - ny], B1 = [b[0] + nx, b[1] + ny], B2 = [b[0] - nx, b[1] - ny];
+        for (const q of [A1, A2, B2, A1, B2, B1]) v.push(q[0], h(q[0], q[1]), -q[1]);
+      }
+      for (const a of P) for (let k = 0; k < 8; k++) { const t0 = k / 8 * Math.PI * 2, t1 = (k + 1) / 8 * Math.PI * 2; v.push(a[0], h(a[0], a[1]), -a[1], a[0] + Math.cos(t0) * w / 2, h(a[0], a[1]), -(a[1] + Math.sin(t0) * w / 2), a[0] + Math.cos(t1) * w / 2, h(a[0], a[1]), -(a[1] + Math.sin(t1) * w / 2)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); m.renderOrder = order; add(m);
+    };
+    const fillRing = (r: XY[], holes: XY[][], color: number, op: number, lift: number, order: number) => {
+      const sh = new THREE.Shape(r.map(p => new THREE.Vector2(p[0], p[1]))); holes.forEach(hh => sh.holes.push(new THREE.Path(hh.map(p => new THREE.Vector2(p[0], p[1])))));
+      const g = drape(new THREE.ShapeGeometry(sh), this.H, lift, this.ctx ? 8 : 1e9);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); m.renderOrder = order; add(m);
+    };
+    const tag = (text: string, x: number, y: number, h0: number, big = false) => {
+      const c = document.createElement('canvas'), dpr = 2, fs = (big ? 15 : 13) * dpr, x2 = c.getContext('2d')!, font = `600 ${fs}px "IBM Plex Sans", system-ui, sans-serif`; x2.font = font;
+      const tw = x2.measureText(text).width, pad = 8 * dpr; c.width = Math.ceil(tw + pad * 2); c.height = Math.ceil(fs * 1.9);
+      const x3 = c.getContext('2d')!; x3.font = font; x3.fillStyle = '#1f6fd1'; const rr = c.height / 2; x3.beginPath(); x3.roundRect(0, 0, c.width, c.height, rr); x3.fill();
+      x3.fillStyle = '#fff'; x3.textBaseline = 'middle'; x3.fillText(text, pad, c.height / 2 + dpr);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+      sp.center.set(0.5, 0); sp.position.set(x, this.H(x, y) + h0, -y); sp.renderOrder = 30; add(sp);
+      // ekranda doimiy oʻlcham (px): har kadrda metr/px boʻyicha masshtab
+      const fit = (cam: THREE.Camera) => { const hp = this.host.clientHeight || 1, wpp = cam === this.ortho ? 2 * ((this.ortho.userData.s as number) || 200) / this.ortho.zoom / hp : 2 * cam.position.distanceTo(sp.position) * Math.tan(this.persp.fov * Math.PI / 360) / hp; sp.scale.set(c.width / dpr * wpp, c.height / dpr * wpp, 1); };
+      fit(this.cam); sp.onBeforeRender = (_r, _s, cam) => fit(cam);
+    };
+    const name = `C-${(this.lastDoc?.limits ?? []).indexOf(l) + 1}`;
+    if (hl === 'A') tag(`${name}${zm > 0 ? ` · SMZ ${zm} m` : ''}`, cx, Math.max(...ys) + 4, 1);
+    if (hl === 'B' || hl === 'C') {
+      // bufer: toʻliq halqa (uchastka chegarasi bilan kesilmagan) va juda och toʻldirish
+      if (zm > 0) {
+        const mp = bufferLocal(pts, zm, closed), w = Math.max(1.6, zm * 0.012);
+        for (const poly of mp) { fillRing(poly[0], poly.slice(1), ACC, hl === 'C' ? 0.06 : 0.045, 0.62, 7.9); poly.forEach(r => band(r, w, ACC, 0.85, 0.66, 8.6)); }
+        const top = mp.flatMap(p => p[0]).reduce((a, p) => p[1] > a[1] ? p : a, [cx, cy] as XY);
+        tag(`${name} · SMZ ${zm} m`, top[0], top[1], 1);
+      }
+      if (closed) { fillRing(pts, [], ACC, 0.55, 0.7, 8.7); band(pts, Math.max(1.2, Math.sqrt(aHa * 1e4) * 0.08), ACC, 1, 0.74, 8.8); }
+      // juda kichik obyekt (< 40 m): atrofida nishon doirasi — bufer ichida ham koʻzga tashlanadi
+      const dia = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      if (closed && dia < 40) { const R1 = dia / 2 + 14, cr: XY[] = Array.from({ length: 48 }, (_, i) => [cx + Math.cos(i / 48 * Math.PI * 2) * R1, cy + Math.sin(i / 48 * Math.PI * 2) * R1] as XY); fillRing(cr, [], 0xffffff, 0.85, 0.68, 8.65); band(cr, 2.2, ACC, 1, 0.72, 8.75); }
+      else band(pts, 2.5, ACC, 1, 0.74, 8.8, false);
+      if (zm <= 0 || !closed) tag(name, cx, Math.max(...ys), 1);
+    }
+    if (hl === 'D') {
+      // belgi: nishon doiralari (pulsatsiya kadri) va tepasida yorliq — juda kichik obyekt ham koʻrinadi
+      const R0 = Math.max(12, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 6), circ = (r: number): XY[] => Array.from({ length: 48 }, (_, i) => [cx + Math.cos(i / 48 * Math.PI * 2) * r, cy + Math.sin(i / 48 * Math.PI * 2) * r] as XY);
+      fillRing(circ(R0), [], ACC, 0.25, 0.7, 8.6); band(circ(R0), 2, ACC, 1, 0.72, 8.7);
+      [[2.2, 0.55], [3.6, 0.3], [5.2, 0.14]].forEach(([k, o]) => band(circ(R0 * k), 2.5, ACC, o, 0.72, 8.65));
+      if (closed) { fillRing(pts, [], ACC, 0.7, 0.74, 8.8); }
+      tag(`${name}${zm > 0 ? ` · SMZ ${zm} m` : ''}`, cx, cy + R0 * 5.2, 1, true);
+    }
+    // C: tanlash oʻzgarganda avto-zoom — bufer (yoki obyekt) ekranga sigʻadi
+    if (hl === 'C' && this.lastFocus !== l.id) {
+      this.lastFocus = l.id; const R = zm > 0 ? zm : 0;
+      const ring: XY[] = [[Math.min(...xs) - R, Math.min(...ys) - R], [Math.max(...xs) + R, Math.min(...ys) - R], [Math.max(...xs) + R, Math.max(...ys) + R], [Math.min(...xs) - R, Math.max(...ys) + R]];
+      requestAnimationFrame(() => { this.frameRings([ring]); this.invalidate(); });
     }
   }
 
