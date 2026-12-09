@@ -24,7 +24,7 @@ import { fogField } from './fog';
 import { CC } from './context3d';
 import { computePlan, interiorPoint, corridor } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
-import { limitZones, hatchSegs, isActive } from '../core/limits';
+import { limitZones, hatchSegs, isActive, bufferLocal, szzOf, type Limit } from '../core/limits';
 import { profileById } from '../core/profiles';
 import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, type RoofPart } from '../core/roof';
@@ -135,6 +135,8 @@ const FENCE_H = 1.8;
 const ASPH_K = /^(qatnov|avtobus|tramvay|parkovka|velo)$/;
 /** 08.12 (egasi): yoʻllar uslubda biroz koʻrinsin — atrof yoʻli juda oz, loyiha yoʻli undan biroz toʻqroq (uslub chizigʻi tomon) */
 const ROAD_CTX = 0.22, ROAD_SITE = 0.4;
+/** 09.12: tanlangan cheklov rangi (sahnada ajratish) */
+const LIM_ACC = 0x1f6fd1;
 const C = { ground: 0xeceae5, grid: 0xd9d6cf, gridMajor: 0xc6c2b9, site: 0xf3e3b4, siteLine: 0xc0392b, bld: 0xf7f6f2, bldSel: 0xcfe0f1, roof: 0xdedad2, edge: 0x3c3c3c, preview: 0x2a6fb0 };
 
 const bbox = (r: XY[]): [number, number, number, number] => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of r) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); } return [a, b, c, d]; };
@@ -1199,28 +1201,31 @@ export class Scene3D {
   private drawLimits(doc: Project, fr: ReturnType<typeof frame>): void {
     const ls = doc.limits ?? []; if (!ls.length) return;
     const z = limitZones(doc), SZZC: Record<string, number> = { I: 0x8e2f2f, II: 0xb0443a, III: 0xc8682c, IV: 0xb8901c, V: 0x6f8f3a }, plain = this.style === 'arctic' || this.style === 'minimal';
-    const segs = (list: [XY, XY][], color: number, lift: number, order: number) => {
+    // 09.12 (egasi): tanlangan cheklov — sahna qorongʻulashadi, qolgan cheklovlar xira, tanlangani va buferi koʻk (drawLimitFocus)
+    const selL = this.inShot ? undefined : ls.find(l => l.id === this.selLimit), dim = !!selL, DIM = 0xbdb9b0, DIM_O = 0.35, ACC = LIM_ACC;
+    const segs = (list: [XY, XY][], color: number, lift: number, order: number, op = 1) => {
       if (!list.length) return; const v: number[] = [];
       for (const [a, b] of list) v.push(a[0], this.H(a[0], a[1]) + lift, -a[1], b[0], this.H(b[0], b[1]) + lift, -b[1]);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-      const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color })); m.renderOrder = order; m.userData.layer = 2; m.userData.limit = true; this.world.add(m);
+      const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: op < 1, opacity: op })); m.renderOrder = order; m.userData.layer = 2; m.userData.limit = true; this.world.add(m);
     };
-    const dashed = (r: XY[], color: number, lift: number, order: number, closed = true, d = 3) => {
+    const dashed = (r: XY[], color: number, lift: number, order: number, closed = true, d = 3, op = 1) => {
       const l = line(densify(r, 6, closed), color, lift, closed, order, this.H); (l.material as THREE.Material).dispose();
-      l.material = new THREE.LineDashedMaterial({ color, dashSize: d, gapSize: d * 0.7 }); l.computeLineDistances(); l.userData.layer = 2; l.userData.limit = true; this.world.add(l);
+      l.material = new THREE.LineDashedMaterial({ color, dashSize: d, gapSize: d * 0.7, transparent: op < 1, opacity: op }); l.computeLineDistances(); l.userData.layer = 2; l.userData.limit = true; this.world.add(l);
     };
     for (const s of z.soft) {
-      const c = plain ? 0x8a8780 : s.kind === 'temiryol' ? 0x7a5c99 : SZZC[s.cls ?? 'IV'] ?? 0xb8901c;
-      segs(hatchSegs([s.rings], 9, -45), c, 0.46, 7.6);
-      s.rings.forEach(r => dashed(r, c, 0.5, 7.8));
+      const me = !!selL && s.id === selL.id, c = me ? ACC : dim ? DIM : plain ? 0x8a8780 : s.kind === 'temiryol' ? 0x7a5c99 : SZZC[s.cls ?? 'IV'] ?? 0xb8901c, op = dim && !me ? DIM_O : 1;
+      segs(hatchSegs([s.rings], me ? 6 : 9, -45), c, 0.46, me ? 7.95 : 7.6, op);
+      s.rings.forEach(r => dashed(r, c, 0.5, me ? 7.96 : 7.8, true, 3, op));
     }
     // 04.11: suvni muhofaza qilish zonasi — koʻk uzuq kontur (SMZ emas, shtrixsiz)
-    for (const w of z.water) w.rings.forEach(r => dashed(r, plain ? 0x8a8780 : 0x2f7fb5, 0.5, 7.8));
+    for (const w of z.water) { const o = dim && w.id !== selL!.id; w.rings.forEach(r => dashed(r, o ? DIM : plain ? 0x8a8780 : 0x2f7fb5, 0.5, 7.8, true, 3, o ? DIM_O : 1)); }
     // 06.11 (c65): qabristondan 100 m — turar joy, jamoat binolari, dam olish zonalari (VM 101, 50-band); SMZ ≥ 100 m boʻlsa ustma-ust — chizilmaydi
-    for (const q of z.qab) if (q.smz < q.m) q.rings.forEach(r => dashed(r, plain ? 0x6a6a6a : 0x5b4a6e, 0.52, 7.85, true, 5));
-    segs(hatchSegs(z.hard, 3, 45), plain ? 0x6a6a6a : 0x4b4b4b, 0.48, 7.7);
+    for (const q of z.qab) if (q.smz < q.m) q.rings.forEach(r => dashed(r, dim ? DIM : plain ? 0x6a6a6a : 0x5b4a6e, 0.52, 7.85, true, 5, dim ? DIM_O : 1));
+    segs(hatchSegs(z.hard, 3, 45), dim ? DIM : plain ? 0x6a6a6a : 0x4b4b4b, 0.48, 7.7, dim ? DIM_O : 1);
+    if (selL) this.drawLimitFocus(selL, fr);
     for (const l of ls) {
-      const sel = l.id === this.selLimit, on = isActive(l), col = sel ? C.preview : on ? 0x2f2f2f : 0x8a8780;
+      const sel = l.id === this.selLimit, on = isActive(l), col = sel ? ACC : dim ? DIM : on ? 0x2f2f2f : 0x8a8780;
       // 4-bosqich: ELU tayanchlari (OSM power=tower/pole) — tik chiziq va tepada nuqta, simlar tayanchlar tepasi boʻylab.
       // Balandlik kuchlanishga qarab — TAXMIN (normada yoʻq): ≤ 1 kV 9 m, ≤ 20 kV 11 m, 35 kV 18 m, 110 kV 26 m, 220 kV 32 m, undan yuqori 40 m
       if (l.kind === 'elu' && l.poles?.length && l.elu !== 'kabel' && l.elu !== 'demontaj') {
@@ -1238,6 +1243,61 @@ export class Scene3D {
       if (l.kind === 'elu') { if (!l.axis) continue; const p = l.axis.map(fr.toLocal); if (on) { const ln = line(densify(p, 6, false), sel ? C.preview : 0x7a4fb0, 0.6, false, 8.2, this.H); ln.userData.limit = true; this.world.add(ln); } else dashed(p, col, 0.6, 8.2, false); continue; }
       for (const r of l.rings ?? []) { const p = r.map(fr.toLocal); if (on) { const ln = line(densify(p, 6, true), col, 0.55, true, 8.1, this.H); ln.userData.limit = true; this.world.add(ln); } else dashed(p, col, 0.55, 8.1); }
     }
+  }
+
+  /**
+   * 09.12 (egasi: «tanlangan obyekt xaritada koʻrinmaydi — sahna qorongʻulashib, faqat ushlagan narsa koʻrinsin»):
+   * butun sahna ustida qora parda (62 %), teshigi — obyektning toʻliq bufer zonasi (uchastka bilan kesilmagan); teshik cheti koʻk tasma,
+   * obyekt koʻk toʻldirilgan, kichik obyekt (< 40 m) atrofida oq nishon doirasi, tepasida «C-n · SMZ m» yorligʻi (ekranda doimiy oʻlcham).
+   * Faol boʻlmagan (buziladi, koʻchiriladi) yoki buferi yoʻq cheklov — obyekt atrofidagi doira teshik.
+   */
+  private drawLimitFocus(l: Limit, fr: ReturnType<typeof frame>): void {
+    const ACC = LIM_ACC, pts = l.rings?.[0]?.map(fr.toLocal) ?? l.axis?.map(fr.toLocal); if (!pts || pts.length < 2) return;
+    const closed = !!l.rings?.[0] && pts.length >= 3, aHa = closed ? Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e4 : 0;
+    const zm = !isActive(l) || l.kind === 'suv' || l.kind === 'elu' || !closed ? 0 : szzOf(l, aHa).m;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, dia = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    const add = (o: THREE.Object3D) => { o.userData.layer = 2; o.userData.limit = true; o.userData.limFocus = true; this.world.add(o); };
+    const circ = (x: number, y: number, r: number): XY[] => Array.from({ length: 64 }, (_, i) => [x + Math.cos(i / 64 * Math.PI * 2) * r, y + Math.sin(i / 64 * Math.PI * 2) * r] as XY);
+    const mat = (color: number, op: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+    // qalin tasma (metrda): har kesma — toʻrtburchak, burchaklar — doira
+    const band = (r: XY[], w: number, order: number, cl = true) => {
+      const P = cl ? [...r, r[0]] : r, v: number[] = [], h = (x: number, y: number) => this.H(x, y) + 0.9;
+      for (let i = 0; i + 1 < P.length; i++) {
+        const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1e-6) continue;
+        const nx = -dy / L * w / 2, ny = dx / L * w / 2, A1 = [a[0] + nx, a[1] + ny], A2 = [a[0] - nx, a[1] - ny], B1 = [b[0] + nx, b[1] + ny], B2 = [b[0] - nx, b[1] - ny];
+        for (const q of [A1, A2, B2, A1, B2, B1]) v.push(q[0], h(q[0], q[1]), -q[1]);
+      }
+      for (const a of P) for (let k = 0; k < 8; k++) { const t0 = k / 8 * Math.PI * 2, t1 = (k + 1) / 8 * Math.PI * 2, z = h(a[0], a[1]); v.push(a[0], z, -a[1], a[0] + Math.cos(t0) * w / 2, z, -(a[1] + Math.sin(t0) * w / 2), a[0] + Math.cos(t1) * w / 2, z, -(a[1] + Math.sin(t1) * w / 2)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      const m = new THREE.Mesh(g, mat(ACC, 1)); m.renderOrder = order; add(m);
+    };
+    const fillRing = (r: XY[], color: number, op: number, order: number) => {
+      const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(new THREE.Shape(r.map(p => new THREE.Vector2(p[0], p[1])))), this.H, 0.85, this.ctx ? 8 : 1e9), mat(color, op)); m.renderOrder = order; add(m);
+    };
+    // parda: katta kvadrat, teshigi — bufer (yoki obyekt atrofidagi doira)
+    const R = zm > 0 ? zm : Math.max(30, dia / 2 + 20);
+    const hole = zm > 0 ? bufferLocal(pts, zm, true) : [[circ(cx, cy, R)]];
+    const E = 30000, sh = new THREE.Shape([new THREE.Vector2(cx - E, cy - E), new THREE.Vector2(cx + E, cy - E), new THREE.Vector2(cx + E, cy + E), new THREE.Vector2(cx - E, cy + E)]);
+    for (const poly of hole) sh.holes.push(new THREE.Path(poly[0].map(p => new THREE.Vector2(p[0], p[1]))));
+    const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, this.H(cx, cy) + 0.8, 0);
+    const veil = new THREE.Mesh(g, mat(0x14171c, 0.62)); veil.renderOrder = 20; veil.userData.limVeil = true; add(veil);
+    for (const poly of hole) poly.forEach(r => band(r, Math.max(1.6, R * 0.01), 21));
+    // obyekt: koʻk toʻldirish; juda kichigi — oq nishon doirasi ichida
+    if (closed) {
+      if (dia < 40) { const cr = circ(cx, cy, dia / 2 + 14); fillRing(cr, 0xffffff, 0.85, 21.1); band(cr, 2.2, 21.2); }
+      fillRing(pts, ACC, 0.6, 21.3);
+    } else band(pts, 2.5, 21.3, false);
+    // yorliq: «C-n · SMZ 300 m»
+    const name = `C-${(this.lastDoc?.limits ?? []).indexOf(l) + 1}`, text = zm > 0 ? `${name} · ${tr('SMZ')} ${zm} m` : name;
+    const c = document.createElement('canvas'), dpr = 2, fs = 13 * dpr, font = `600 ${fs}px "IBM Plex Sans", system-ui, sans-serif`;
+    const x0 = c.getContext('2d')!; x0.font = font; const pad = 8 * dpr; c.width = Math.ceil(x0.measureText(text).width + pad * 2); c.height = Math.ceil(fs * 1.9);
+    const x = c.getContext('2d')!; x.font = font; x.fillStyle = '#' + ACC.toString(16).padStart(6, '0'); x.beginPath(); x.roundRect(0, 0, c.width, c.height, c.height / 2); x.fill();
+    x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(text, pad, c.height / 2 + dpr);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })), ly = closed ? Math.max(...ys) + (dia < 40 ? dia / 2 + 16 : 4) : Math.max(...ys) + 4;
+    sp.center.set(0.5, 0); sp.position.set(cx, this.H(cx, ly) + 1, -ly); sp.renderOrder = 30;
+    const fit = (cam: THREE.Camera) => { const hp = this.host.clientHeight || 1, wpp = cam === this.ortho ? 2 * ((this.ortho.userData.s as number) || 200) / this.ortho.zoom / hp : 2 * cam.position.distanceTo(sp.position) * Math.tan(this.persp.fov * Math.PI / 360) / hp; sp.scale.set(c.width / dpr * wpp, c.height / dpr * wpp, 1); };
+    fit(this.cam); sp.onBeforeRender = (_r, _s, cam) => fit(cam); add(sp);
   }
 
   /** 02.11: dok darvozalar (logistika) — fasadda toʻq toʻrtburchaklar (3 × 3 m, qadam 4 m, chetlardan 6 m — ANDOZA) */
