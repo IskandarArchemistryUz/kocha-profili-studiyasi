@@ -8899,5 +8899,15 @@
 "oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "білий макет на столі — колір лише для даних: кадастр червоний, виділення синє, дерева світло-зелені",
 "Hudud cheklovlari": "Обмеження території",
 "obyekt va uning SMZ / muhofaza zonasi": "обʼєкт і його СЗЗ / охоронна зона",
-"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": "Приховані обмеження не видно лише у сцені — розрахунок і перевірка норм їх враховують."
+"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": "Приховані обмеження не видно лише у сцені — розрахунок і перевірка норм їх враховують.",
+"Kadastr xaritasi": "Кадастрова карта",
+"yer uchastkalari chegaralari: turar (yakka, koʻp kvartirali), noturar, binosiz; uchastkaga tushganlari (maʼlumot uchun)": "межі земельних ділянок: житлові (садибні, багатоквартирні), нежитлові, вільні; ділянки в межах проєкту (для довідки)",
+"Kadastr uchastkalari yuklanmagan — 1-qadam «Yer uchastkalari (kadastr)»": "Кадастрові ділянки не завантажено — крок 1 «Земельні ділянки (кадастр)»",
+"Uchastkadagi kadastr uchastkalari": "Кадастрові ділянки в межах проєкту",
+"soni": "к-сть",
+"Jami uchastkada": "Усього в межах",
+"Kadastrsiz qism (koʻcha va boshqa)": "Без кадастру (вулиці та інше)",
+"Yakka tartibdagi uy": "Садибний будинок",
+"Koʻp kvartirali uy": "Багатоквартирний будинок",
+"Yer uchastkasi (binosiz)": "Земельна ділянка (вільна)"
 }
