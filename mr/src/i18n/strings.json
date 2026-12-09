@@ -8881,6 +8881,17 @@
 "Loyiha chegarasi qilib olish": ["","Use as project boundary","Сделать границей проекта"],
 "Uchastkalar tutash emas — eng kattasi olindi": ["","The plots are not adjacent — the largest one was used","Участки не смежные — взят самый большой"],
 "Uchastka chegarasi kadastr boʻyicha almashtirildi (Ctrl+Z — qaytarish)": ["","Site boundary replaced from the cadastre (Ctrl+Z to undo)","Граница участка заменена по кадастру (Ctrl+Z — отменить)"],
-"Uchastka chegarasi kadastr boʻyicha qoʻyildi": ["","Site boundary set from the cadastre","Граница участка задана по кадастру"]
+"Uchastka chegarasi kadastr boʻyicha qoʻyildi": ["","Site boundary set from the cadastre","Граница участка задана по кадастру"],
+"Atrof hududi": ["","Surrounding area","Территория окружения"],
+"Hudud shakli": ["","Area shape","Форма территории"],
+"Tez:": ["","Quick:","Быстро:"],
+"Xaritada sichqoncha bilan torting — yangi hudud chiziladi.": ["","Drag on the map — a new area will be drawn.","Протяните мышью по карте — будет нарисована новая территория."],
+"Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.": ["","Drag on the map or pull a corner or edge handle to enlarge — the price updates instantly.","Протяните по карте или потяните угол или край, чтобы расширить — цена обновится сразу."],
+"${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga": ["","free up to ${a} ha, then +1 coin per ${b} ha","бесплатно до ${a} га, далее +1 монета за каждые ${b} га"],
+"Hozircha ochiq — tanga yechilmaydi; toʻlov ulanganda shu narx qoʻllanadi.": ["","Open for now — no coins are charged; this price applies once payment is enabled.","Пока открыто — монеты не списываются; эта цена начнёт действовать после подключения оплаты."],
+"chegara boʻyicha": ["","by boundary","по границе"],
+"Hududni oʻzgartirish": ["","Change area","Изменить территорию"],
+"Hududni qayta yuklash": ["","Reload area","Перезагрузить территорию"],
+"Atrof belgilangan hudud ichida yuklanadi.": ["","The surroundings load inside the marked area.","Окружение загрузится внутри отмеченной территории."]
 }
 }
