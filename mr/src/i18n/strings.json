@@ -4207,6 +4207,7 @@
 "Toʻlovlar va bankka oʻtkazmalar — Multicard ↗": ["","Payments and bank payouts — Multicard ↗","Платежи и выплаты на счёт — Multicard ↗"],
 "GoatCounter: sahifa koʻrishlar, qayerdan kelgan, mamlakat va hodisalar (ev/… — qadamlar, eksportlar, ogʻir hisoblar). Statistika anonim.": ["","GoatCounter: page views, referrers, countries and events (ev/… — steps, exports, heavy calculations). Statistics are anonymous.","GoatCounter: просмотры, источники, страны и события (ev/… — шаги, экспорт, тяжёлые расчёты). Статистика анонимна."],
 "Yangilash": ["","Refresh","Обновить"],
+"Sayt yangilandi. Davom etish uchun sahifani yangilang": ["","The site has been updated. Refresh the page to continue","Сайт обновлён. Обновите страницу, чтобы продолжить"],
 "Bu sahifa faqat sayt egasi uchun.": ["","This page is for the site owner only.","Эта страница только для владельца сайта."],
 "Yangilangan: ${t}": ["","Updated: ${t}","Обновлено: ${t}"],
 "Oʻq boʻylab": ["","Along an axis","Вдоль оси"],
