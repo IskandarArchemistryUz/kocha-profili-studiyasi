@@ -257,7 +257,7 @@ export class Scene3D {
   /** kamera oʻzgarganda (sahnadagi HTML belgilarni joylash uchun) */
   onView: (() => void) | null = null;
 
-  dispose(): void { this.batch.dispose(); clearTimeout(this.lodT); this.facCache.forEach(G => { disposeGeoSet(G.res); disposeGeoSet(G.shop); if (G.lo) disposeGeoSet(G.lo); }); this.facCache.clear(); this.facMats.forEach(m => m.dispose()); this.facMats.clear(); cancelAnimationFrame(this.raf); this.ctl.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose(): void { this.batch.dispose(); this.bCache.clear(); clearTimeout(this.lodT); this.facCache.forEach(G => { disposeGeoSet(G.res); disposeGeoSet(G.shop); if (G.lo) disposeGeoSet(G.lo); }); this.facCache.clear(); this.facMats.forEach(m => m.dispose()); this.facMats.clear(); cancelAnimationFrame(this.raf); this.ctl.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 
   /** 22.11: soya xaritasi kanvas oʻlchamiga bogʻliq emas (soya kamerasi atrof qutisiga qotirilgan) — oʻlcham yoki piksel zichligi
    *  oʻzgarganda (shadow = false) qayta chizilmaydi. Avval har kamera harakati boshida va oxirida (zichlik 1 ↔ asl) butun soya oʻtishi chizilardi */
@@ -675,7 +675,7 @@ export class Scene3D {
         if (d && e.data.v) { primeLandscape(d, e.data.v); this.land = { doc: d, v: e.data.v }; }
         const n = this.landNext; this.landNext = null;
         if (n && n !== d) this.landAsk(n);
-        else if (d && this.lastDoc === d) this.update(d);   // hovlilar tayyor — qayta chizish (natija keshda, worker chaqirilmaydi)
+        else if (d && this.lastDoc === d) this.refreshYards(d);   // hovlilar tayyor — faqat hovlilar qatlami qayta chiziladi (natija keshda, worker chaqirilmaydi)
       };
       w.onerror = () => { this.landW = null; this.landBusy = false; if (this.lastDoc) this.update(this.lastDoc); };
       this.landW = w;
@@ -688,7 +688,45 @@ export class Scene3D {
     this.landBusy = true; this.landSent = doc; this.landW!.postMessage({ id: 1, doc });
   }
   /** 18.11 (T2b): hovlilar qatlami keshi — kalit va obyektlar (update ichida qayta ishlatiladi) */
-  private yardC: { k: unknown[]; objs: THREE.Object3D[] } | null = null;
+  private yardC: { k: unknown[]; objs: THREE.Object3D[]; yj: string[] } | null = null;
+  /**
+   * 09.12: hovli boʻlaklari geometriyasi memosi — hovli (JSON) va sath oʻzgarmasa uchburchaklash (earcut) va yongʻin yoʻli konturlari
+   * qayta hisoblanmaydi: worker qaytganda 183 binoli loyihada odatda bitta daha hovlisi oʻzgaradi, qolgani tayyor
+   */
+  private yardMemo: { H: HeightFn; ctx: boolean; plan: unknown; site: unknown; m: Map<string, YardMemo> } | null = null;
+  /**
+   * 09.12 (egasi: «sahna juda ogʻir»): bino obyektlari keshi — bitta bino tahririda 183 bino qayta qurilardi (~120 ms + GPU ga qayta yuklash).
+   * Endi kalit (bino obyekti, sozlamalar, uslub, tanlov, LOD, qoʻshni choklar/tomlar) oʻzgarmagan bino obyektlari sahnada qoladi
+   */
+  private bCache = new Map<string, { k: unknown[]; objs: THREE.Object3D[] }>();
+  private hfPrev: XY[][] | null = null;
+  private hfVer = 0;
+  private static sameKey(a: unknown[], b: unknown[]): boolean { return a.length === b.length && a.every((x, i) => x === b[i]); }
+  /** obyektlarni sahnadan tez ajratish (world.remove har biriga indexOf — 4 000 bolada sekin) */
+  private detach(objs: Iterable<THREE.Object3D>): void {
+    const s = new Set(objs); if (!s.size) return;
+    this.world.children = this.world.children.filter(o => !s.has(o)); for (const o of s) o.parent = null;
+  }
+  private bKeys(doc: Project, B: BCtx): { keys: unknown[][]; hit: Map<string, { k: unknown[]; objs: THREE.Object3D[] }> } {
+    const isHouse = (b: Project['buildings'][number]) => !!b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus');
+    const hf = doc.buildings.filter(isHouse).map(b => b.footprint);   // past uylar detallari qoʻshni uylar iziga bogʻliq
+    if (!(this.hfPrev && hf.length === this.hfPrev.length && hf.every((x, i) => x === this.hfPrev![i]))) this.hfVer++;
+    this.hfPrev = hf;
+    const G: unknown[] = [doc.settings, this.H, !!this.ctx, this.style, this.paint, this.lk, this.facade, this.detail, this.album, this.gsc, this.liteOn, this.aptView, this.isoLocal ? JSON.stringify(this.isoLocal) : '', B.focus, B.aniso, B.fh];
+    let p3s: string | null = null;
+    const keys: unknown[][] = [], hit = new Map<string, { k: unknown[]; objs: THREE.Object3D[] }>(), keep: THREE.Object3D[] = [], ids = new Set<string>();
+    doc.buildings.forEach(b => {
+      ids.add(b.id);
+      const sel = b.id === this.selected, det = this.detIds.has(b.id), si = B.smOf.get(b.id), gr = B.GR.get(b.id);
+      const k: unknown[] = [...G, b, sel, sel ? this.selFloor : null, det, det ? (p3s ??= JSON.stringify(B.P3)) : null, si != null ? JSON.stringify(B.SM[si]) : null, gr ? JSON.stringify(gr) : null, B.RB.get(b.id) ?? null, isHouse(b) ? this.hfVer : null];
+      keys.push(k);
+      const c = this.bCache.get(b.id);
+      if (c && Scene3D.sameKey(c.k, k)) { hit.set(b.id, c); keep.push(...c.objs); } else this.bCache.delete(b.id);
+    });
+    for (const id of [...this.bCache.keys()]) if (!ids.has(id)) this.bCache.delete(id);
+    this.detach(keep);
+    return { keys, hit };
+  }
   private lodKey = '';
   private lodT = 0;
   private lodSoon(): void { clearTimeout(this.lodT); this.lodT = window.setTimeout(() => { this.applyLite(); this.refreshLod(); }, 250); }
@@ -1060,6 +1098,7 @@ export class Scene3D {
     this.liteDirty = true;
     const B = this.bctx, doc = B?.doc; if (!B || !doc || !ids.size) return;
     const old = this.world.children.filter(o => ids.has(o.userData.bOwner as string));
+    for (const id of ids) this.bCache.delete(id);   // 09.12: kesh — keyingi update da qayta quriladi
     if (old.length) { const tmp = new THREE.Group(); old.forEach(o => tmp.add(o)); disposeGroup(tmp); }
     doc.buildings.forEach((b, bi) => {
       if (!ids.has(b.id)) return;
@@ -1390,10 +1429,179 @@ export class Scene3D {
   /** kontekst sputnik tasviri bilan qurilganmi (shablon foni sputnikda qoʻllanmaydi) */
   private ctxSat = false;
   /** 11.11: shablonning och vektor foni — kontekst qismlari ranglari (sputnikda, «Chizma» va «Gips maket» uslublarida — yoʻq) */
+  /**
+   * Hovlilar qatlami: trotuar, maysa, yoʻlaklar, maydonchalar, daraxtlar, kirishlar (09.12: update() dan ajratildi —
+   * hovli workeri natijasi kelganda butun sahna emas, faqat shu qatlam qayta quriladi: refreshYards)
+   */
+  private buildYards(doc: Project, plan: ReturnType<typeof computePlan>, fr: ReturnType<typeof frame>, st: SceneStyle, yk: unknown[]): void {
+    const toV2 = (p: XY) => new THREE.Vector2(p[0], p[1]);
+    const yardN0 = this.world.children.length;
+    const alb = this.album, plainS = st === 'arctic' || st === 'minimal';
+    const col = { pave: plainS ? 0xf4f3f0 : alb ? 0xf1eee8 : 0xdcd6cb, green: plainS ? 0xeceee8 : alb ? 0xd5e4c4 : 0xa9cc8c, path: plainS ? 0xf7f6f4 : alb ? 0xf6f3ee : 0xe7e0d2,
+      bolalar: plainS ? 0xf0ede8 : 0xf0c58a, kattalar: plainS ? 0xf0ede8 : 0xeadfc8, sport: plainS ? 0xe9ece6 : 0x8fbf98, xojalik: plainS ? 0xeeeeee : 0xcfcac1, tajriba: plainS ? 0xeceee8 : 0xc9b48f };
+    // 02.11 (egasi: «sahna juda ogʻir»): hovli boʻlaklari (qoplama, maysa, yoʻlak, maydoncha) rang va sath boʻyicha bitta mesh —
+    // avval har boʻlak alohida mesh edi (94 binoli loyihada ~1000 chizish chaqiruvi, koʻpi bitta uchburchak)
+    const fillB = new Map<string, { c: number; order: number; gs: THREE.BufferGeometry[] }>();
+    const bucket = (bk: string, c: number, order: number) => fillB.get(bk) ?? fillB.set(bk, { c, order, gs: [] }).get(bk)!;
+    let rec: YardMemo['fills'] | null = null;   // joriy hovli memosi (yozish)
+    const fill = (mp: XY[][][], c: number, lift: number, order: number, Hf: HeightFn = this.H) => mp.forEach(poly => {
+      if (!poly[0] || poly[0].length < 3) return;
+      const gg = fillGeo(poly, Hf, lift, this.ctx ? 8 : 1e9), bk = `${c}|${order}`;
+      const g = gg.index ? gg.toNonIndexed() : gg; bucket(bk, c, order).gs.push(g); rec?.push({ bk, c, order, g });
+    });
+    const yards = this.yardsOf(doc), trees: XY[] = [], siteRL = doc.site ? doc.site.rings[0].map(fr.toLocal) : null;
+    const yj = yards.map(y => JSON.stringify(y));
+    const M = this.yardMemo, memo = M && M.H === this.H && M.ctx === !!this.ctx && M.plan === plan && M.site === doc.site ? M.m : new Map<string, YardMemo>();
+    const next = new Map<string, YardMemo>();
+    this.yardMemo = { H: this.H, ctx: !!this.ctx, plan, site: doc.site, m: next };
+    const exNear = this.existNear(doc);   // 06.12: mavjud daraxtlar (reyestr / inventarizatsiya) — loyiha daraxtlari faqat boʻsh joyga
+    // maydoncha jihozlari (playkit): rang boʻyicha bitta mesh va bitta LineSegments — sahna yengil
+    const kitF: Record<string, THREE.Shape[]> = {}, kitL: Record<string, number[]> = {}, fenceV: number[] = [], fenceTop: number[] = [];
+    yards.forEach((y, yi) => {
+      // 31.10: stilobat tomi landshafti — tom sathida (bino asosi + stilobat balandligi)
+      const pb = y.roofOf ? doc.buildings.find(b => b.id === y.roofOf) : undefined;
+      const zr = pb ? Math.min(...pb.footprint.map(fr.toLocal).map(p => this.H(p[0], p[1]))) + (y.z ?? 0) : 0;
+      const Hy: HeightFn = pb ? () => zr : this.H;
+      if (this.isoLocal && plan.blocks[y.block] && !this.inIso(plan.blocks[y.block].rings[0])) return;   // izolyatsiya: faqat hudud hovlilari
+      // memo: shu hovli (JSON) va sath avval uchburchaklangan boʻlsa — tayyor geometriya va yongʻin yoʻli konturlari
+      const mk = `${yj[yi]}|${zr}|${alb ? 1 : 0}|${plainS ? 1 : 0}`, hitM = memo.get(mk), cur = hitM ?? { fills: [], fire: [] }; next.set(mk, cur); rec = hitM ? null : cur.fills;
+      if (hitM) for (const f of hitM.fills) bucket(f.bk, f.c, f.order).gs.push(f.g);
+      else fill(y.paving, col.pave, 0.32, 1, Hy), fill(y.green, col.green, 0.33, 2, Hy), fill(y.paths, col.path, 0.34, 3, Hy);
+      if (y.fire) {
+        if (!hitM) {
+          fill(y.fire.lane, plainS ? 0xe6e4df : alb ? 0xe4ddd0 : 0xcdc4b4, 0.345, 3.5, Hy); if (y.fire.turns?.length) fill(y.fire.turns, plainS ? 0xe6e4df : alb ? 0xe4ddd0 : 0xcdc4b4, 0.345, 3.5, Hy);
+          const fe = [plan.blocks[y.block]?.rings[0] ?? [], ...(siteRL ? [siteRL] : [])];
+          for (const poly of y.fire.lane) for (const r of poly) for (const pl of (y.z ? [[...r, r[0]]] : openOnEdge(r, fe, 0.4, (y.fire.mouths ?? []).map(m => ({ p: m.p, r: y.fire!.w / 2 + 3.5 }))))) cur.fire.push(pl);
+        }
+        for (const pl of cur.fire) { const l = line(densify(pl, 6), plainS ? 0xb9b6ae : 0xc0503a, 0.42, false, 6.55, Hy); l.userData.fireLane = true; this.world.add(l); }
+      }
+      rec = null;
+      for (const q of y.play) {
+        fill([[q.ring]], col[q.kind], 0.35, 4, Hy); this.world.add(line(densify([...q.ring], 6, true), plainS ? 0xc9c6bf : 0x9a8f7c, 0.4, true, 6.5, Hy));
+        // 06.11 (c62): MTM guruh maydonchasi soyaboni — 2,6 m balandlikda yupqa tom va 4 ustun (ANDOZA)
+        if (q.canopy) {
+          const c0 = q.canopy.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4] as XY, [0, 0] as XY), z0 = Hy(c0[0], c0[1]);
+          const g = new THREE.ExtrudeGeometry(new THREE.Shape(q.canopy.map(toV2)), { depth: 0.15, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+          const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: plainS ? 0xf2f1ee : 0xe9dcc4 })); m.position.y = z0 + 2.6; m.castShadow = true; m.userData.canopy = true; this.world.add(m);
+          for (const p of q.canopy) { const pg = new THREE.BoxGeometry(0.14, 2.6, 0.14), pm = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ color: plainS ? 0xb9b6ae : 0x8a6f4e })); const ux = p[0] + (c0[0] - p[0]) * 0.04, uy = p[1] + (c0[1] - p[1]) * 0.04; pm.position.set(ux, z0 + 1.3, -uy); pm.userData.canopy = true; this.world.add(pm); }
+        }
+        for (const k of q.kit ?? []) {
+          if (k.f) (kitF[pb ? `${k.c}@${zr}` : k.c] ??= []).push(new THREE.Shape(k.f.map(toV2)));
+          if (k.l) { const a = (kitL[k.c] ??= []); for (let i = 1; i < k.l.length; i++) { const p0 = k.l[i - 1], p1 = k.l[i]; a.push(p0[0], Hy(p0[0], p0[1]) + 0.43, -p0[1], p1[0], Hy(p1[0], p1[1]) + 0.43, -p1[1]); } }
+        }
+      }
+      // sport hududi (31.10): maydon rangi, oq belgilar, yopiq majmua — past quti
+      for (const q of y.sport ?? []) {
+        const SC: Record<string, number> = plainS ? { stadion: 0xe6ebe2, yolka: 0xeee6e2, futbol: 0xe6ebe2, minifutbol: 0xe6ebe2, tennis: 0xe2e8ee, basket: 0xeee8e0, voley: 0xeee8e0, workout: 0xe8e8e8, basseyn: 0xe0ecf2, yopiq: 0xf2f2f2 }
+          : { stadion: 0x5ea85a, yolka: 0xc4644c, futbol: 0x5ea85a, minifutbol: 0x6bb06a, tennis: 0x4f86b8, basket: 0xcf8a4e, voley: 0xd8b56a, workout: 0x9a9890, basseyn: 0x58b6de, yopiq: 0xdfe3e8 };
+        if (q.k === 'basseyn' && q.lines[0]) fill([[q.lines[0].slice(0, -1)]], plainS ? 0xf4f3f0 : 0xe8e2d6, 0.355, 4.5, Hy);
+        fill([[q.ring]], SC[q.k] ?? 0x8fbf98, q.k === 'stadion' ? 0.37 : 0.36, q.k === 'stadion' ? 5.5 : 5);
+        for (const ln of q.k === 'basseyn' ? [] : q.lines) this.world.add(line(densify([...ln], 4, false), plainS ? 0xb9b6ae : 0xffffff, q.k === 'yolka' ? 0.42 : 0.4, false, 6.6, Hy));
+        if (q.k === 'yopiq' && q.h) {
+          const sh = new THREE.Shape(q.ring.map(toV2)), g = new THREE.ExtrudeGeometry(sh, { depth: q.h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+          const c0 = q.ring.reduce((a, p) => [a[0] + p[0] / q.ring.length, a[1] + p[1] / q.ring.length] as XY, [0, 0] as XY);
+          const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: plainS ? 0xf4f4f4 : 0xdfe6ee })); m.position.y = Hy(c0[0], c0[1]); m.castShadow = true; m.receiveShadow = true; m.userData.sport = true; this.world.add(m);
+        }
+      }
+      // past uylar uchastkalari devori (31.10: «devorlari koʻrinmayapti») — 1,8 m (andoza), bitta birlashtirilgan mesh
+      for (const r of y.fences ?? []) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], ha = Hy(a[0], a[1]), hb = Hy(b[0], b[1]); fenceV.push(a[0], ha, -a[1], b[0], hb, -b[1], b[0], hb + FENCE_H, -b[1], a[0], ha, -a[1], b[0], hb + FENCE_H, -b[1], a[0], ha + FENCE_H, -a[1]); fenceTop.push(a[0], ha + FENCE_H, -a[1], b[0], hb + FENCE_H, -b[1]); }
+      for (const k of y.kit ?? []) if (k.f) (kitF[pb ? `${k.c}@${zr}` : k.c] ??= []).push(new THREE.Shape(k.f.map(toV2)));   // uchastka ichidagi ekin pushtalari
+      // yongʻin rampasi: yerdan (t = 0) tom sathigacha (t = len) qiya tekislik; ikki yonida chiziq
+      if (pb && y.ramp) {
+        const R = y.ramp.ring, lo = y.ramp.lo, hi = y.ramp.hi, dx = hi[0] - lo[0], dy = hi[1] - lo[1], L2 = dx * dx + dy * dy || 1, g0 = this.H(lo[0], lo[1]);
+        const zs = R.map(p => { const f = Math.max(0, Math.min(1, ((p[0] - lo[0]) * dx + (p[1] - lo[1]) * dy) / L2)); return g0 + (zr - g0) * f + 0.05; });
+        if (y.ramp.inside) fill([[R]], plainS ? 0x9a978f : 0x5c5953, 0.36, 5, Hy);   // stilobat tomidagi ochiq tuynuk (rampa ichida)
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(R.flatMap((p, k) => [p[0], zs[k], -p[1]]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: plainS ? 0xe6e4df : 0xcdc4b4, side: THREE.DoubleSide })); m.receiveShadow = true; m.userData.ramp = true; this.world.add(m);
+        const v: number[] = []; for (const [i0, i1] of (zs[1] - zs[0] > zs[3] - zs[0] ? [[0, 1], [3, 2]] : [[0, 3], [1, 2]])) v.push(R[i0][0], zs[i0] + 0.9, -R[i0][1], R[i1][0], zs[i1] + 0.9, -R[i1][1]);   // toʻsiq (0,9 m)
+        const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.world.add(new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ color: plainS ? 0xb9b6ae : 0xc0503a })));
+      }
+      if (pb) { if (y.trees.length) this.world.add(...this.treeObjs(y.trees, Hy, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : alb ? 0xa9c993 : 0x6f9f4c)); } else trees.push(...y.trees.filter(q => !exNear(q)));
+    });
+    if (fenceV.length) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fenceV, 3)); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: plainS ? 0xeeece8 : alb ? 0xe9e3d8 : 0xd8cbb4, side: THREE.DoubleSide })); m.castShadow = true; m.receiveShadow = true; m.userData.fence = true; this.world.add(m);
+      const gt = new THREE.BufferGeometry(); gt.setAttribute('position', new THREE.Float32BufferAttribute(fenceTop, 3));
+      const lt = new THREE.LineSegments(gt, new THREE.LineBasicMaterial({ color: plainS ? 0xb9b6ae : 0x8a7f6c })); lt.userData.fence = true; this.world.add(lt);
+    }
+    const KC: Record<string, number> = plainS ? { qum: 0xece9e2, jihoz: 0xc9c6bf, yogoch: 0xb9b6ae, oq: 0xffffff, chiziq: 0xa9a59c, gul: 0xe4e6df, ekin: 0xdfe3d8 }
+      : { qum: 0xf3dea6, jihoz: 0xd9654b, yogoch: 0x9c7752, oq: 0xffffff, chiziq: 0x6b6458, gul: 0xd98fa8, ekin: 0x7fa95c };
+    for (const [ck, sh] of Object.entries(kitF)) {
+      const [c, zk] = ck.split('@'), zz = zk != null ? Number(zk) : NaN;
+      const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), Number.isFinite(zz) ? () => zz : this.H, 0.38, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: KC[c], transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -10 }));
+      m.renderOrder = 6.3; m.userData.playKit = c; this.world.add(m);
+    }
+    for (const [c, v] of Object.entries(kitL)) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      const ls = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: KC[c], transparent: true, opacity: 1 })); ls.renderOrder = 6.6; ls.userData.playKit = c; this.world.add(ls);
+    }
+    for (const { c, order, gs } of fillB.values()) {
+      const keep = (g: THREE.BufferGeometry) => { for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); return g; };
+      const mg = mergeGeometries(gs.map(keep), false); if (!mg) continue;   // 09.12: har doim nusxa — manba geometriyalar memoda qoladi (GPU ga yuklanmaydi)
+      const m = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5 - order, polygonOffsetUnits: -5 - order }));
+      m.renderOrder = 6.2 + order * 0.01; m.userData.yardOrder = order; this.world.add(m);
+    }
+    if (trees.length) this.world.add(...this.treeObjs(trees, this.H, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : alb ? 0xa9c993 : 0x6f9f4c));
+    // hovliga kirishlar: arka (toʻq sariq), binolar oraligʻi (koʻk) — strelka hovliga; podyezd — kichik toʻq kvadrat
+    const shp: Record<'arka' | 'oraliq' | 'podyezd', THREE.Shape[]> = { arka: [], oraliq: [], podyezd: [] };
+    for (const y of yards) for (const e of y.entries ?? []) {
+      if (this.isoLocal && plan.blocks[y.block] && !this.inIso(plan.blocks[y.block].rings[0])) continue;
+      const [px, py] = e.p, [dx, dy] = e.d, nx = -dy, ny = dx;
+      if (e.kind === 'podyezd') { const k = 1.1; shp.podyezd.push(new THREE.Shape([[px + (dx + nx) * k, py + (dy + ny) * k], [px + (dx - nx) * k, py + (dy - ny) * k], [px + (-dx - nx) * k, py + (-dy - ny) * k], [px + (-dx + nx) * k, py + (-dy + ny) * k]].map(q => toV2(q as XY)))); continue; }
+      const L = 5, W = 2.6; shp[e.kind].push(new THREE.Shape([[px + dx * L / 2, py + dy * L / 2], [px - dx * L / 2 + nx * W, py - dy * L / 2 + ny * W], [px - dx * L / 4, py - dy * L / 4], [px - dx * L / 2 - nx * W, py - dy * L / 2 - ny * W]].map(q => toV2(q as XY))));
+    }
+    const ecol = { arka: plainS ? 0x8d877d : 0xd2692f, oraliq: plainS ? 0x8d877d : 0x2a6fb0, podyezd: plainS ? 0x5c5a55 : 0x3b3a37 };
+    for (const kk of ['arka', 'oraliq', 'podyezd'] as const) if (shp[kk].length) {
+      const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(shp[kk]), this.H, 0.45, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: ecol[kk], transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
+      m.renderOrder = 6.6; m.userData.entries = kk; this.world.add(m);
+    }
+    this.yardC = { k: yk, objs: this.world.children.slice(yardN0), yj };
+  }
+  /** hovlilar qatlami kaliti: kirish maʼlumoti oʻzgarmasa qatlam qayta qurilmaydi (update va refreshYards) */
+  private yardKey(doc: Project): unknown[] {
+    return doc.site && doc.settings.yards ? [this.yardsOf(doc), computePlan(doc), this.style, this.album, this.gsc, this.lk, this.isoLocal ? JSON.stringify(this.iso) : '', this.H, !!this.ctx] : [];
+  }
+  /**
+   * 09.12 (egasi: «sahna juda ogʻir» — tahrirdan keyin 1–1,5 s): hovli workeri natijasi kelganda avval butun sahna qayta qurilardi
+   * (183 binoli loyihada ~400 ms + birinchi kadr ~250 ms). Endi faqat hovlilar qatlami almashtiriladi
+   */
+  private refreshYards(doc: Project): void {
+    if (!doc.site || !doc.settings.yards || this.lastDoc !== doc || !this.bctx || this.bctx.doc !== doc) { this.update(doc); return; }
+    const yk = this.yardKey(doc);
+    if (this.yardC && this.yardC.k.length === yk.length && this.yardC.k.every((x, i) => x === yk[i])) return;
+    if (doc.streets.length && this.fxSig !== JSON.stringify(this.fireCross(doc))) { this.update(doc); return; }   // yongʻin oʻtish joylari (koʻchalar qatlamida) oʻzgardi
+    { const ys = this.yardsOf(doc), c = this.yardC; if (c && c.yj.length === ys.length && ys.every((y, i) => JSON.stringify(y) === c.yj[i])) { c.k = yk; return; } }   // worker natijasi avvalgi bilan bir xil — qayta qurish shart emas
+    let at = -1;   // yangi hovli obyektlari eski oʻrniga (update dagi tartib saqlanadi — bir sathdagi shaffof yuzalar tartibi oʻzgarmasin)
+    if (this.yardC) { const objs = this.yardC.objs; at = objs.length ? this.world.children.indexOf(objs[0]) : -1; this.detach(objs); const tmp = new THREE.Group(); tmp.add(...objs); retireGroup(tmp); this.yardC = null; }
+    const n0 = this.world.children.length;
+    this.buildYards(doc, computePlan(doc), frame(doc.origin), this.style, yk);
+    const objs = this.world.children.slice(n0);
+    if (at >= 0 && at < n0) { this.world.children.length = n0; this.world.children.splice(at, 0, ...objs); }
+    for (const o of objs) o.userData.layer ??= 2;
+    this.restyle(objs);
+    for (const o of objs) { const Ly = o.userData.layer as number | undefined; o.userData.y0 ??= o.position.y; o.position.y = (o.userData.y0 as number) + (Ly ? Ly * this.explodeStep : 0); }
+    this.invalidate();
+  }
   private gsPal(): ReturnType<typeof gsScenePal> { return this.gsc && !this.lk && !this.ctxSat && this.style !== 'minimal' && this.style !== 'arctic' ? gsScenePal(this.gsc) : null; }
   /** Varaq aksonometriyasi: shu varaq shabloni bilan suratga olish (null — loyihaniki) */
   setGStyleOverride(id: string | null): void { if (id === this.gsOv) return; this.gsOv = id; if (this.lastDoc) this.update(this.lastDoc); }
   get gstyle(): string { return this.gsc?.id ?? 'joriy'; }
+  /**
+   * 09.12: qatlam keshi (koʻchalar, parkovkalar) — kirish maʼlumoti oʻzgarmasa obyektlar sahnada qoladi (hovlilar keshi kabi).
+   * secHit — retireGroup dan OLDIN: kalit mos kelsa obyektlar sahnadan ajratib qoʻyiladi; secBuild — joyida qaytariladi yoki quriladi
+   */
+  private secC = new Map<string, { k: unknown[]; objs: THREE.Object3D[] }>();
+  private secHit(name: string, k: unknown[]): boolean {
+    const c = this.secC.get(name); if (c && Scene3D.sameKey(c.k, k)) { this.detach(c.objs); return true; }
+    this.secC.delete(name); return false;
+  }
+  private secBuild(name: string, k: unknown[], hit: boolean, build: () => void): void {
+    if (hit) { this.world.add(...this.secC.get(name)!.objs); return; }
+    const n0 = this.world.children.length; build(); this.secC.set(name, { k, objs: this.world.children.slice(n0) });
+  }
+  private fxSig = '';
+  private parkPrev: Project['buildings'] | null = null;
+  private parkVer = 0;
   update(doc: Project): void {
     this.lastDoc = doc;
     { const g = gstyleById(this.gsOv ?? doc.gstyle), was = this.gsc; this.gsc = g.id === 'joriy' ? null : g; if (was !== this.gsc) { this.syncBase(); this.applyStyle(); } this.syncCtxTrees(); }
@@ -1402,15 +1610,38 @@ export class Scene3D {
     // 18.11 (T2b, egasi: «generatsiyada qotadi»): hovlilar qatlami (qoplama, maysa, maydonchalar, daraxtlar, kirishlar) — kirish
     // maʼlumoti (landscape memo, kvartallar, uslub, izolyatsiya, relyef) oʻzgarmasa qayta qurilmaydi va GPU ga qayta yuklanmaydi.
     // Eski obyektlar sahnadan darhol olinadi, xotiradan boʻshatish keyinroq (retireGroup) — bosish javobini kutdirmaydi
-    const yk: unknown[] = doc.site && doc.settings.yards ? [this.yardsOf(doc), computePlan(doc), this.style, this.album, this.gsc, this.lk, this.isoLocal ? JSON.stringify(this.iso) : '', this.H, !!this.ctx] : [];
+    const yk = this.yardKey(doc);
     const reuseY = !!this.yardC && yk.length > 0 && this.yardC.k.length === yk.length && this.yardC.k.every((x, i) => x === yk[i]);
-    if (reuseY) for (const o of this.yardC!.objs) this.world.remove(o);
-    else this.yardC = null;
-    retireGroup(this.world);
     const fr = frame(doc.origin);
     const toV2 = (p: XY) => new THREE.Vector2(p[0], p[1]);
     const tag = (L: number) => { for (const o of this.world.children) o.userData.layer ??= L; };
     const st = this.style, plain = st === 'arctic' || st === 'minimal';
+    // loyiha binolari / seksiyalari: noturar pastki qavatlar toʻq tasma, har seksiya alohida (chegaralari koʻrinadi)
+    const fh = doc.settings.floorHeight, aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    // qoʻshni seksiyalar choklari (umumiy devor, bir xil balandlikdagi tom) — chizilmaydi
+    const flat = (b: Project['buildings'][number]) => !(b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus'));
+    const TP = doc.buildings.map(b => tierParts(b.footprint.map(fr.toLocal), b.floors, b.tiers));
+    const P3 = doc.buildings.map((b, i) => { const r = b.footprint.map(fr.toLocal), L = bLevels(doc.settings, b), g = Math.min(...r.map(p => this.H(p[0], p[1]))); return { ring: r, base: g + L.z0, top: g + L.at(TP[i][0]?.f1 ?? b.floors) }; });
+    const SM = seams(P3.filter((_, i) => flat(doc.buildings[i]))), smOf = new Map<string, number>(); let si = 0; doc.buildings.forEach(b => { if (flat(b)) smOf.set(b.id, si++); });
+    const focus = this.selected && doc.buildings.some(b => b.id === this.selected);
+    // tutash seksiyalar (bir xil qavat va qiya tom turi, pogʻonasiz) — bitta yaxlit tom (endova, uzluksiz tizma)
+    const GR = roofGroups(doc.buildings.flatMap(b => (b.roof === 'ikki' || b.roof === 'tort') && !b.tiers?.length ? [{ id: b.id, ring: b.footprint.map(fr.toLocal), kind: b.roof, key: `${(b.z0 ?? 0) + b.floors}` }] : []), ROOF_RISE_MAX);
+    // 07.12 (T2): tomdagi ustqurmalar — zina chiqishi, lift mashina xonasi (seksiya rejasidan), boshqa binolarda — yadro
+    // 08.12: koʻpburchaklar hisob workeridan (setRoofBoxes) — seksiya rejasi asosiy oqimda hisoblanmaydi (etalonda ~8 s, fayl ochish qotardi).
+    // Bino surilgan boʻlsa (izi boshqa) — eski ustqurma chizilmaydi, yangi hisob kelganda shu bino qayta quriladi
+    const RB = new Map<string, RoofBox[]>(); for (const b of doc.buildings) { const e = this.rbLast.get(b.id); if (e && e.fp === b.footprint && e.fl === b.floors) RB.set(b.id, e.boxes); }
+    const B: BCtx = { doc, fr, fh, aniso, TP, GR, RB, P3, SM, smOf, focus: !!focus, st, plain, toV2 };
+    this.bctx = B;
+    const bk = this.bKeys(doc, B);   // 09.12: kaliti oʻzgarmagan binolar sahnadan ajratib qoʻyiladi (retireGroup ularga tegmaydi)
+    // 09.12: koʻchalar va parkovkalar qatlamlari — kalit oʻzgarmasa qayta qurilmaydi (183 binoli loyihada 40–50 + 25–35 ms edi)
+    const isoS = this.isoLocal ? JSON.stringify(this.isoLocal) : '', yardsNow = doc.settings.yards ? this.yardsOf(doc) : null;
+    { const pk = doc.buildings.filter(b => b.use === 'avtoturargoh'); if (!(this.parkPrev && pk.length === this.parkPrev.length && pk.every((x, i) => x === this.parkPrev![i]))) this.parkVer++; this.parkPrev = pk; }
+    const kS: unknown[] = [doc.streets, doc.origin, doc.site, doc.settings, doc.sections ?? null, doc.cuts ?? null, doc.keep, doc.treeInv ?? null, doc.treeInv?.length ? this.exIdx(doc) : null, this.ctx, this.H, st, this.album, this.paint, this.inShot, this.selStreet, this.hideGone, this.entryMarks, this.pvVisible(), isoS, yardsNow, this.ctx?.inSite.length ?? 0, this.ctx?.roads?.length ?? 0];
+    const kG: unknown[] = [doc.garages, doc.origin, doc.settings, this.H, !!this.ctx, st, this.entryMarks, this.pvVisible(), isoS, this.parkVer];
+    const hS = this.secHit('streets', kS), hG = this.secHit('garages', kG);
+    if (reuseY) this.detach(this.yardC!.objs);
+    else this.yardC = null;
+    retireGroup(this.world);
     if (doc.site) {
       const rings = doc.site.rings.map(r => r.map(fr.toLocal));
       // kvartallar (uchastka − koʻcha koridorlari), funksiya rangida
@@ -1435,117 +1666,11 @@ export class Scene3D {
       // daha va yer uchastkasi yozuvlari (4.1): yerga yotadi, boʻsh joyda, masshtabga qarab qisqaradi; tanlanganida — oq kartochka
       this.buildLabels(doc, plan, fr);
       // hovlilar: trotuar, maysa, yoʻlaklar, maydonchalar, daraxtlar
-      const yardN0 = this.world.children.length;
       if (doc.settings.yards && reuseY) this.world.add(...this.yardC!.objs);
-      else if (doc.settings.yards) {
-        const alb = this.album, plainS = st === 'arctic' || st === 'minimal';
-        const col = { pave: plainS ? 0xf4f3f0 : alb ? 0xf1eee8 : 0xdcd6cb, green: plainS ? 0xeceee8 : alb ? 0xd5e4c4 : 0xa9cc8c, path: plainS ? 0xf7f6f4 : alb ? 0xf6f3ee : 0xe7e0d2,
-          bolalar: plainS ? 0xf0ede8 : 0xf0c58a, kattalar: plainS ? 0xf0ede8 : 0xeadfc8, sport: plainS ? 0xe9ece6 : 0x8fbf98, xojalik: plainS ? 0xeeeeee : 0xcfcac1, tajriba: plainS ? 0xeceee8 : 0xc9b48f };
-        // 02.11 (egasi: «sahna juda ogʻir»): hovli boʻlaklari (qoplama, maysa, yoʻlak, maydoncha) rang va sath boʻyicha bitta mesh —
-        // avval har boʻlak alohida mesh edi (94 binoli loyihada ~1000 chizish chaqiruvi, koʻpi bitta uchburchak)
-        const fillB = new Map<string, { c: number; order: number; gs: THREE.BufferGeometry[] }>();
-        const fill = (mp: XY[][][], c: number, lift: number, order: number, Hf: HeightFn = this.H) => mp.forEach(poly => {
-          if (!poly[0] || poly[0].length < 3) return;
-          const sh = new THREE.Shape(poly[0].map(toV2)); poly.slice(1).forEach(hh => sh.holes.push(new THREE.Path(hh.map(toV2))));
-          const gg = drape(new THREE.ShapeGeometry(sh), Hf, lift, this.ctx ? 8 : 1e9), bk = `${c}|${order}`;
-          (fillB.get(bk) ?? fillB.set(bk, { c, order, gs: [] }).get(bk)!).gs.push(gg.index ? gg.toNonIndexed() : gg);
-        });
-        const yards = this.yardsOf(doc), trees: XY[] = [], siteRL = doc.site ? doc.site.rings[0].map(fr.toLocal) : null;
-        const exNear = this.existNear(doc);   // 06.12: mavjud daraxtlar (reyestr / inventarizatsiya) — loyiha daraxtlari faqat boʻsh joyga
-        // maydoncha jihozlari (playkit): rang boʻyicha bitta mesh va bitta LineSegments — sahna yengil
-        const kitF: Record<string, THREE.Shape[]> = {}, kitL: Record<string, number[]> = {}, fenceV: number[] = [], fenceTop: number[] = [];
-        for (const y of yards) {
-          // 31.10: stilobat tomi landshafti — tom sathida (bino asosi + stilobat balandligi)
-          const pb = y.roofOf ? doc.buildings.find(b => b.id === y.roofOf) : undefined;
-          const zr = pb ? Math.min(...pb.footprint.map(fr.toLocal).map(p => this.H(p[0], p[1]))) + (y.z ?? 0) : 0;
-          const Hy: HeightFn = pb ? () => zr : this.H;
-          if (this.isoLocal && plan.blocks[y.block] && !this.inIso(plan.blocks[y.block].rings[0])) continue;   // izolyatsiya: faqat hudud hovlilari
-          fill(y.paving, col.pave, 0.32, 1, Hy); fill(y.green, col.green, 0.33, 2, Hy); fill(y.paths, col.path, 0.34, 3, Hy);
-          if (y.fire) { fill(y.fire.lane, plainS ? 0xe6e4df : alb ? 0xe4ddd0 : 0xcdc4b4, 0.345, 3.5, Hy); if (y.fire.turns?.length) fill(y.fire.turns, plainS ? 0xe6e4df : alb ? 0xe4ddd0 : 0xcdc4b4, 0.345, 3.5, Hy); const fe = [plan.blocks[y.block]?.rings[0] ?? [], ...(siteRL ? [siteRL] : [])]; for (const poly of y.fire.lane) for (const r of poly) for (const pl of (y.z ? [[...r, r[0]]] : openOnEdge(r, fe, 0.4, (y.fire.mouths ?? []).map(m => ({ p: m.p, r: y.fire!.w / 2 + 3.5 }))))) { const l = line(densify(pl, 6), plainS ? 0xb9b6ae : 0xc0503a, 0.42, false, 6.55, Hy); l.userData.fireLane = true; this.world.add(l); } }
-          for (const q of y.play) {
-            fill([[q.ring]], col[q.kind], 0.35, 4, Hy); this.world.add(line(densify([...q.ring], 6, true), plainS ? 0xc9c6bf : 0x9a8f7c, 0.4, true, 6.5, Hy));
-            // 06.11 (c62): MTM guruh maydonchasi soyaboni — 2,6 m balandlikda yupqa tom va 4 ustun (ANDOZA)
-            if (q.canopy) {
-              const c0 = q.canopy.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4] as XY, [0, 0] as XY), z0 = Hy(c0[0], c0[1]);
-              const g = new THREE.ExtrudeGeometry(new THREE.Shape(q.canopy.map(toV2)), { depth: 0.15, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
-              const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: plainS ? 0xf2f1ee : 0xe9dcc4 })); m.position.y = z0 + 2.6; m.castShadow = true; m.userData.canopy = true; this.world.add(m);
-              for (const p of q.canopy) { const pg = new THREE.BoxGeometry(0.14, 2.6, 0.14), pm = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ color: plainS ? 0xb9b6ae : 0x8a6f4e })); const ux = p[0] + (c0[0] - p[0]) * 0.04, uy = p[1] + (c0[1] - p[1]) * 0.04; pm.position.set(ux, z0 + 1.3, -uy); pm.userData.canopy = true; this.world.add(pm); }
-            }
-            for (const k of q.kit ?? []) {
-              if (k.f) (kitF[pb ? `${k.c}@${zr}` : k.c] ??= []).push(new THREE.Shape(k.f.map(toV2)));
-              if (k.l) { const a = (kitL[k.c] ??= []); for (let i = 1; i < k.l.length; i++) { const p0 = k.l[i - 1], p1 = k.l[i]; a.push(p0[0], Hy(p0[0], p0[1]) + 0.43, -p0[1], p1[0], Hy(p1[0], p1[1]) + 0.43, -p1[1]); } }
-            }
-          }
-          // sport hududi (31.10): maydon rangi, oq belgilar, yopiq majmua — past quti
-          for (const q of y.sport ?? []) {
-            const SC: Record<string, number> = plainS ? { stadion: 0xe6ebe2, yolka: 0xeee6e2, futbol: 0xe6ebe2, minifutbol: 0xe6ebe2, tennis: 0xe2e8ee, basket: 0xeee8e0, voley: 0xeee8e0, workout: 0xe8e8e8, basseyn: 0xe0ecf2, yopiq: 0xf2f2f2 }
-              : { stadion: 0x5ea85a, yolka: 0xc4644c, futbol: 0x5ea85a, minifutbol: 0x6bb06a, tennis: 0x4f86b8, basket: 0xcf8a4e, voley: 0xd8b56a, workout: 0x9a9890, basseyn: 0x58b6de, yopiq: 0xdfe3e8 };
-            if (q.k === 'basseyn' && q.lines[0]) fill([[q.lines[0].slice(0, -1)]], plainS ? 0xf4f3f0 : 0xe8e2d6, 0.355, 4.5, Hy);
-            fill([[q.ring]], SC[q.k] ?? 0x8fbf98, q.k === 'stadion' ? 0.37 : 0.36, q.k === 'stadion' ? 5.5 : 5);
-            for (const ln of q.k === 'basseyn' ? [] : q.lines) this.world.add(line(densify([...ln], 4, false), plainS ? 0xb9b6ae : 0xffffff, q.k === 'yolka' ? 0.42 : 0.4, false, 6.6, Hy));
-            if (q.k === 'yopiq' && q.h) {
-              const sh = new THREE.Shape(q.ring.map(toV2)), g = new THREE.ExtrudeGeometry(sh, { depth: q.h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
-              const c0 = q.ring.reduce((a, p) => [a[0] + p[0] / q.ring.length, a[1] + p[1] / q.ring.length] as XY, [0, 0] as XY);
-              const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: plainS ? 0xf4f4f4 : 0xdfe6ee })); m.position.y = Hy(c0[0], c0[1]); m.castShadow = true; m.receiveShadow = true; m.userData.sport = true; this.world.add(m);
-            }
-          }
-          // past uylar uchastkalari devori (31.10: «devorlari koʻrinmayapti») — 1,8 m (andoza), bitta birlashtirilgan mesh
-          for (const r of y.fences ?? []) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], ha = Hy(a[0], a[1]), hb = Hy(b[0], b[1]); fenceV.push(a[0], ha, -a[1], b[0], hb, -b[1], b[0], hb + FENCE_H, -b[1], a[0], ha, -a[1], b[0], hb + FENCE_H, -b[1], a[0], ha + FENCE_H, -a[1]); fenceTop.push(a[0], ha + FENCE_H, -a[1], b[0], hb + FENCE_H, -b[1]); }
-          for (const k of y.kit ?? []) if (k.f) (kitF[pb ? `${k.c}@${zr}` : k.c] ??= []).push(new THREE.Shape(k.f.map(toV2)));   // uchastka ichidagi ekin pushtalari
-          // yongʻin rampasi: yerdan (t = 0) tom sathigacha (t = len) qiya tekislik; ikki yonida chiziq
-          if (pb && y.ramp) {
-            const R = y.ramp.ring, lo = y.ramp.lo, hi = y.ramp.hi, dx = hi[0] - lo[0], dy = hi[1] - lo[1], L2 = dx * dx + dy * dy || 1, g0 = this.H(lo[0], lo[1]);
-            const zs = R.map(p => { const f = Math.max(0, Math.min(1, ((p[0] - lo[0]) * dx + (p[1] - lo[1]) * dy) / L2)); return g0 + (zr - g0) * f + 0.05; });
-            if (y.ramp.inside) fill([[R]], plainS ? 0x9a978f : 0x5c5953, 0.36, 5, Hy);   // stilobat tomidagi ochiq tuynuk (rampa ichida)
-            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(R.flatMap((p, k) => [p[0], zs[k], -p[1]]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
-            const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: plainS ? 0xe6e4df : 0xcdc4b4, side: THREE.DoubleSide })); m.receiveShadow = true; m.userData.ramp = true; this.world.add(m);
-            const v: number[] = []; for (const [i0, i1] of (zs[1] - zs[0] > zs[3] - zs[0] ? [[0, 1], [3, 2]] : [[0, 3], [1, 2]])) v.push(R[i0][0], zs[i0] + 0.9, -R[i0][1], R[i1][0], zs[i1] + 0.9, -R[i1][1]);   // toʻsiq (0,9 m)
-            const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.world.add(new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ color: plainS ? 0xb9b6ae : 0xc0503a })));
-          }
-          if (pb) { if (y.trees.length) this.world.add(...this.treeObjs(y.trees, Hy, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : alb ? 0xa9c993 : 0x6f9f4c)); } else trees.push(...y.trees.filter(q => !exNear(q)));
-        }
-        if (fenceV.length) {
-          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fenceV, 3)); g.computeVertexNormals();
-          const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: plainS ? 0xeeece8 : alb ? 0xe9e3d8 : 0xd8cbb4, side: THREE.DoubleSide })); m.castShadow = true; m.receiveShadow = true; m.userData.fence = true; this.world.add(m);
-          const gt = new THREE.BufferGeometry(); gt.setAttribute('position', new THREE.Float32BufferAttribute(fenceTop, 3));
-          const lt = new THREE.LineSegments(gt, new THREE.LineBasicMaterial({ color: plainS ? 0xb9b6ae : 0x8a7f6c })); lt.userData.fence = true; this.world.add(lt);
-        }
-        const KC: Record<string, number> = plainS ? { qum: 0xece9e2, jihoz: 0xc9c6bf, yogoch: 0xb9b6ae, oq: 0xffffff, chiziq: 0xa9a59c, gul: 0xe4e6df, ekin: 0xdfe3d8 }
-          : { qum: 0xf3dea6, jihoz: 0xd9654b, yogoch: 0x9c7752, oq: 0xffffff, chiziq: 0x6b6458, gul: 0xd98fa8, ekin: 0x7fa95c };
-        for (const [ck, sh] of Object.entries(kitF)) {
-          const [c, zk] = ck.split('@'), zz = zk != null ? Number(zk) : NaN;
-          const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), Number.isFinite(zz) ? () => zz : this.H, 0.38, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: KC[c], transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -10 }));
-          m.renderOrder = 6.3; m.userData.playKit = c; this.world.add(m);
-        }
-        for (const [c, v] of Object.entries(kitL)) {
-          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-          const ls = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: KC[c], transparent: true, opacity: 1 })); ls.renderOrder = 6.6; ls.userData.playKit = c; this.world.add(ls);
-        }
-        for (const { c, order, gs } of fillB.values()) {
-          const keep = (g: THREE.BufferGeometry) => { for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); return g; };
-          const mg = gs.length === 1 ? keep(gs[0]) : mergeGeometries(gs.map(keep), false); if (!mg) continue;
-          if (gs.length > 1) gs.forEach(g => g.dispose());
-          const m = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5 - order, polygonOffsetUnits: -5 - order }));
-          m.renderOrder = 6.2 + order * 0.01; m.userData.yardOrder = order; this.world.add(m);
-        }
-        if (trees.length) this.world.add(...this.treeObjs(trees, this.H, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : alb ? 0xa9c993 : 0x6f9f4c));
-        // hovliga kirishlar: arka (toʻq sariq), binolar oraligʻi (koʻk) — strelka hovliga; podyezd — kichik toʻq kvadrat
-        const shp: Record<'arka' | 'oraliq' | 'podyezd', THREE.Shape[]> = { arka: [], oraliq: [], podyezd: [] };
-        for (const y of yards) for (const e of y.entries ?? []) {
-          if (this.isoLocal && plan.blocks[y.block] && !this.inIso(plan.blocks[y.block].rings[0])) continue;
-          const [px, py] = e.p, [dx, dy] = e.d, nx = -dy, ny = dx;
-          if (e.kind === 'podyezd') { const k = 1.1; shp.podyezd.push(new THREE.Shape([[px + (dx + nx) * k, py + (dy + ny) * k], [px + (dx - nx) * k, py + (dy - ny) * k], [px + (-dx - nx) * k, py + (-dy - ny) * k], [px + (-dx + nx) * k, py + (-dy + ny) * k]].map(q => toV2(q as XY)))); continue; }
-          const L = 5, W = 2.6; shp[e.kind].push(new THREE.Shape([[px + dx * L / 2, py + dy * L / 2], [px - dx * L / 2 + nx * W, py - dy * L / 2 + ny * W], [px - dx * L / 4, py - dy * L / 4], [px - dx * L / 2 - nx * W, py - dy * L / 2 - ny * W]].map(q => toV2(q as XY))));
-        }
-        const ecol = { arka: plainS ? 0x8d877d : 0xd2692f, oraliq: plainS ? 0x8d877d : 0x2a6fb0, podyezd: plainS ? 0x5c5a55 : 0x3b3a37 };
-        for (const kk of ['arka', 'oraliq', 'podyezd'] as const) if (shp[kk].length) {
-          const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(shp[kk]), this.H, 0.45, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: ecol[kk], transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
-          m.renderOrder = 6.6; m.userData.entries = kk; this.world.add(m);
-        }
-        this.yardC = { k: yk, objs: this.world.children.slice(yardN0) };
-      }
+      else if (doc.settings.yards) this.buildYards(doc, plan, fr, st, yk);
     }
     tag(2);
+    this.secBuild('streets', kS, hS, () => {
     // loyiha koʻchalari: profil boʻlaklari, chiziqlar, daraxtlar, qizil chiziqlar
     if (doc.streets.length) {
       // koʻcha geometriyasi (OSM yoʻllar bilan ulanish, qizil chiziqlar) qimmat — koʻchalar, markaz yoki kontekst oʻzgarmasa keshdan
@@ -1649,8 +1774,11 @@ export class Scene3D {
         objs.forEach(o => { o.userData.cid = b.id; if (k) { o.castShadow = o.receiveShadow = true; } o.renderOrder = 10; this.world.add(o); });
       }
     }
+    });
+    this.fxSig = JSON.stringify(this.fireCross(doc));   // refreshYards: oʻtish joylari oʻzgarsa — toʻliq yangilash
     this.ctx?.maskTrees(doc.site ? doc.site.rings[0].map(fr.toLocal) : null);
     tag(3);
+    this.secBuild('garages', kG, hG, () => {
     // parkovkalar: yer osti — siyohrang uzuq kontur, yer usti — kulrang maydon
     doc.garages.forEach(gr => {
       const r = gr.ring.map(fr.toLocal);
@@ -1746,24 +1874,12 @@ export class Scene3D {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
       const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: plain ? 0x6a6a6a : 0x5a4a3c })); m.renderOrder = 6.8; m.userData.spur = gr.id; this.world.add(m);
     });
+    });
     tag(2);
-    // loyiha binolari / seksiyalari: noturar pastki qavatlar toʻq tasma, har seksiya alohida (chegaralari koʻrinadi)
-    const fh = doc.settings.floorHeight, aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    // qoʻshni seksiyalar choklari (umumiy devor, bir xil balandlikdagi tom) — chizilmaydi
-    const flat = (b: Project['buildings'][number]) => !(b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus'));
-    const TP = doc.buildings.map(b => tierParts(b.footprint.map(fr.toLocal), b.floors, b.tiers));
-    const P3 = doc.buildings.map((b, i) => { const r = b.footprint.map(fr.toLocal), L = bLevels(doc.settings, b), g = Math.min(...r.map(p => this.H(p[0], p[1]))); return { ring: r, base: g + L.z0, top: g + L.at(TP[i][0]?.f1 ?? b.floors) }; });
-    const SM = seams(P3.filter((_, i) => flat(doc.buildings[i]))), smOf = new Map<string, number>(); let si = 0; doc.buildings.forEach(b => { if (flat(b)) smOf.set(b.id, si++); });
-    const focus = this.selected && doc.buildings.some(b => b.id === this.selected);
-    // tutash seksiyalar (bir xil qavat va qiya tom turi, pogʻonasiz) — bitta yaxlit tom (endova, uzluksiz tizma)
-    const GR = roofGroups(doc.buildings.flatMap(b => (b.roof === 'ikki' || b.roof === 'tort') && !b.tiers?.length ? [{ id: b.id, ring: b.footprint.map(fr.toLocal), kind: b.roof, key: `${(b.z0 ?? 0) + b.floors}` }] : []), ROOF_RISE_MAX);
-    // 07.12 (T2): tomdagi ustqurmalar — zina chiqishi, lift mashina xonasi (seksiya rejasidan), boshqa binolarda — yadro
-    // 08.12: koʻpburchaklar hisob workeridan (setRoofBoxes) — seksiya rejasi asosiy oqimda hisoblanmaydi (etalonda ~8 s, fayl ochish qotardi).
-    // Bino surilgan boʻlsa (izi boshqa) — eski ustqurma chizilmaydi, yangi hisob kelganda shu bino qayta quriladi
-    const RB = new Map<string, RoofBox[]>(); for (const b of doc.buildings) { const e = this.rbLast.get(b.id); if (e && e.fp === b.footprint && e.fl === b.floors) RB.set(b.id, e.boxes); }
-    const B: BCtx = { doc, fr, fh, aniso, TP, GR, RB, P3, SM, smOf, focus: !!focus, st, plain, toV2 };
-    this.bctx = B;
-    doc.buildings.forEach((_, bi) => this.buildTagged(doc, bi, B));
+    doc.buildings.forEach((b, bi) => {
+      const c = bk.hit.get(b.id); if (c) { this.world.add(...c.objs); return; }
+      const n0 = this.world.children.length; this.buildTagged(doc, bi, B); this.bCache.set(b.id, { k: bk.keys[bi], objs: this.world.children.slice(n0) });
+    });
     this.drawDocks(doc, fr);
     // antiseysmik choklar (QMQ 2.01.03-19, 3.1.3): tegib turgan seksiyalar orasidagi devor — qizil chiziq (tom va yer sathida)
     if ((doc.settings.seismic ?? 0) >= 7 && !this.aptView) {
@@ -2406,7 +2522,8 @@ export class Scene3D {
     this.explodeLabels = [];
     // qatlam oraligʻi: uchastka (yoki binolar) oʻlchamiga nisbatan
     this.world.children.forEach(o => { if (o.userData.y0 != null) o.position.y = o.userData.y0 as number; });   // oʻlcham — asl holatda
-    const box = new THREE.Box3(); this.world.children.forEach(o => { if (o.userData.layer != null) box.expandByObject(o); });
+    // 09.12: qatlamlar yoyilmagan boʻlsa oʻlcham hisoblanmaydi (2 900 obyektda expandByObject ~35 ms edi — har yangilashda)
+    const box = new THREE.Box3(); if (this.exploded) this.world.children.forEach(o => { if (o.userData.layer != null) box.expandByObject(o); });
     const size = box.isEmpty() ? 200 : Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
     const step = this.exploded ? Math.max(12, size * 0.22 * this.explodeGap) : 0;
     const dy = 1.5 * (step - this.explodeStep); this.explodeStep = step;
@@ -3007,6 +3124,23 @@ function drape(g0: THREE.BufferGeometry, H: HeightFn, lift: number, maxEdge: num
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); return g;
 }
 
+/**
+ * 09.12: hovli boʻlagi (kontur + teshiklar) geometriyasi — ShapeGeometry oʻrniga toʻgʻridan-toʻgʻri earcut (Shape/Path egri chiziqlari,
+ * Vector2 massivlari va keyingi toNonIndexed yoʻq): 183 binoli loyihada 988 boʻlak 100 ms → ~25 ms. Relyef (maxEdge) boʻlsa — drape orqali
+ */
+function fillGeo(poly: XY[][], H: HeightFn, lift: number, maxEdge: number): THREE.BufferGeometry {
+  const outer = poly[0].map(p => new THREE.Vector2(p[0], p[1])), holes = poly.slice(1).map(h => h.map(p => new THREE.Vector2(p[0], p[1])));
+  const tris = THREE.ShapeUtils.triangulateShape(outer, holes), pts = holes.length ? outer.concat(...holes) : outer;
+  if (maxEdge < 1e8) {
+    const pos = new Float32Array(pts.length * 3); pts.forEach((p, i) => { pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(tris.flat());
+    return drape(g, H, lift, maxEdge);
+  }
+  const out = new Float32Array(tris.length * 9); let k = 0;
+  for (const t of tris) for (const i of t) { const p = pts[i]; out[k++] = p.x; out[k++] = H(p.x, p.y) + lift; out[k++] = -p.y; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); return g;
+}
+
 /** Relyefga yopishishi uchun uzun qirralarni boʻlish */
 function densify(pts: XY[], step: number, closed = false): XY[] {
   const out: XY[] = [], n = pts.length;
@@ -3020,6 +3154,8 @@ function densify(pts: XY[], step: number, closed = false): XY[] {
 }
 
 type GeoSet = Partial<Record<Layer, THREE.BufferGeometry>>;
+/** 09.12: hovli boʻlaklari memosi — bucket kaliti boʻyicha tayyor geometriyalar va yongʻin yoʻli konturlari */
+type YardMemo = { fills: { bk: string; c: number; order: number; g: THREE.BufferGeometry }[]; fire: XY[][] };
 interface BCtx { doc: Project; fr: ReturnType<typeof frame>; fh: number; aniso: number; TP: TierPart[][]; /** tutash binolarning yaxlit qiya tomi (har bino — oʻz qismi) */ GR: Map<string, RoofPart>; /** 07.12 (T2): tom ustqurmalari */ RB: Map<string, RoofBox[]>; P3: Prism3[]; SM: ReturnType<typeof seams>; smOf: Map<string, number>; focus: boolean; st: SceneStyle; plain: boolean; toV2: (p: XY) => THREE.Vector2 }
 /** Fasad massivlari → Float32 BufferGeometry (keshda; disposeGroup ularni oʻchirmaydi) */
 function toGeoSet(g: FacadeGeo): GeoSet {
