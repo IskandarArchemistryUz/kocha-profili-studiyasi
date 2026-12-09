@@ -1197,7 +1197,7 @@ export class Scene3D {
     const z = limitZones(doc), SZZC: Record<string, number> = { I: 0x8e2f2f, II: 0xb0443a, III: 0xc8682c, IV: 0xb8901c, V: 0x6f8f3a }, plain = this.style === 'arctic' || this.style === 'minimal';
     // PROTOTIP (09.12, egasi: «tanlangan obyekt xaritada koʻrinmaydi»): ajratish varianti — localStorage 'mr-limhl' = A | B | C | D
     const hl = this.limHl(), selL = this.selLimit ? ls.find(l => l.id === this.selLimit) : undefined, selOn = !!selL && isActive(selL);
-    const dim = selOn && (hl === 'A' || hl === 'C'), DIM = 0xbdb9b0, DIM_O = 0.35, ACC = this.limAcc();
+    const dim = selOn && (hl === 'A' || hl === 'C' || hl === 'S'), DIM = 0xbdb9b0, DIM_O = 0.35, ACC = this.limAcc();
     const segs = (list: [XY, XY][], color: number, lift: number, order: number, op = 1) => {
       if (!list.length) return; const v: number[] = [];
       for (const [a, b] of list) v.push(a[0], this.H(a[0], a[1]) + lift, -a[1], b[0], this.H(b[0], b[1]) + lift, -b[1]);
@@ -1242,12 +1242,12 @@ export class Scene3D {
   }
 
   /** PROTOTIP (09.12): tanlangan cheklovni ajratish varianti — localStorage 'mr-limhl' (A fokus, B aksent, C fokus+aksent+zoom, D belgi); '' — joriy */
-  private limHl(): '' | 'A' | 'B' | 'C' | 'D' { try { const v = localStorage.getItem('mr-limhl'); return v === 'A' || v === 'B' || v === 'C' || v === 'D' ? v : ''; } catch { return ''; } }
+  private limHl(): '' | 'A' | 'B' | 'C' | 'D' | 'S' { try { const v = localStorage.getItem('mr-limhl'); return v === 'A' || v === 'B' || v === 'C' || v === 'D' || v === 'S' ? v : ''; } catch { return ''; } }
   /** PROTOTIP: aksent rangi — localStorage 'mr-limhl-c' (#rrggbb), sukut koʻk */
   private limAcc(): number { try { const v = localStorage.getItem('mr-limhl-c'); return v && /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : 0x1f6fd1; } catch { return 0x1f6fd1; } }
   private lastFocus: string | null = null;
   /** tanlangan cheklov: toʻldirish, qalin kontur, toʻliq bufer halqasi (uchastka bilan kesilmagan), yorliq; D — belgi va halqalar */
-  private drawLimitFocus(l: Limit, fr: ReturnType<typeof frame>, hl: 'A' | 'B' | 'C' | 'D'): void {
+  private drawLimitFocus(l: Limit, fr: ReturnType<typeof frame>, hl: 'A' | 'B' | 'C' | 'D' | 'S'): void {
     const ACC = this.limAcc(), pts = l.rings?.[0]?.map(fr.toLocal) ?? l.axis?.map(fr.toLocal); if (!pts || pts.length < 2) return;
     const closed = !!l.rings?.[0], aHa = closed ? Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e4 : 0;
     const zm = l.kind === 'suv' || l.kind === 'elu' ? 0 : (l.szz ?? szzOf(l, aHa).m);
@@ -1283,8 +1283,18 @@ export class Scene3D {
       fit(this.cam); sp.onBeforeRender = (_r, _s, cam) => fit(cam);
     };
     const name = `C-${(this.lastDoc?.limits ?? []).indexOf(l) + 1}`;
-    if (hl === 'A' && closed) { fillRing(pts, [], ACC, 0.6, 0.7, 8.7); const dia = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); if (dia < 40) { const R1 = dia / 2 + 14, cr: XY[] = Array.from({ length: 48 }, (_, i) => [cx + Math.cos(i / 48 * Math.PI * 2) * R1, cy + Math.sin(i / 48 * Math.PI * 2) * R1] as XY); fillRing(cr, [], 0xffffff, 0.85, 0.68, 8.65); band(cr, 2.2, ACC, 1, 0.72, 8.75); } }
-    if (hl === 'A') tag(`${name}${zm > 0 ? ` · SMZ ${zm} m` : ''}`, cx, Math.max(...ys) + 4, 1);
+    // S (09.12, egasi: «sahna qorongʻulashib, faqat ushlagan narsa koʻrinsin»): butun sahna ustida qora parda, bufer — teshik
+    if (hl === 'S') {
+      const R = zm > 0 ? zm : Math.max(30, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 20);
+      const hole = zm > 0 ? bufferLocal(pts, zm, closed) : [[Array.from({ length: 64 }, (_, i) => [cx + Math.cos(i / 64 * Math.PI * 2) * R, cy + Math.sin(i / 64 * Math.PI * 2) * R] as XY)]];
+      const E = 30000, sh = new THREE.Shape([new THREE.Vector2(cx - E, cy - E), new THREE.Vector2(cx + E, cy - E), new THREE.Vector2(cx + E, cy + E), new THREE.Vector2(cx - E, cy + E)]);
+      for (const poly of hole) sh.holes.push(new THREE.Path(poly[0].map(p => new THREE.Vector2(p[0], p[1]))));
+      const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, this.H(cx, cy) + 0.8, 0);
+      const veil = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x14171c, transparent: true, opacity: 0.62, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); veil.renderOrder = 20; add(veil);
+      for (const poly of hole) poly.forEach(r => band(r, Math.max(1.6, R * 0.01), ACC, 1, 0.9, 21));
+    }
+    if ((hl === 'A' || hl === 'S') && closed) { fillRing(pts, [], ACC, 0.6, 0.7, 8.7); const dia = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); if (dia < 40) { const R1 = dia / 2 + 14, cr: XY[] = Array.from({ length: 48 }, (_, i) => [cx + Math.cos(i / 48 * Math.PI * 2) * R1, cy + Math.sin(i / 48 * Math.PI * 2) * R1] as XY); fillRing(cr, [], 0xffffff, 0.85, 0.68, 8.65); band(cr, 2.2, ACC, 1, 0.72, 8.75); } }
+    if (hl === 'A' || hl === 'S') tag(`${name}${zm > 0 ? ` · SMZ ${zm} m` : ''}`, cx, Math.max(...ys) + 4, 1);
     if (hl === 'B' || hl === 'C') {
       // bufer: toʻliq halqa (uchastka chegarasi bilan kesilmagan) va juda och toʻldirish
       if (zm > 0) {
