@@ -119,8 +119,9 @@ let XS = { full: 0, short: 0, gap: 0, stretch: 0 };
 let PV = PV0();
 /** 09.12 (egasi: «generatsiya koʻp variant bera olmayapti»): variant 0 — asosiy; qolgan tutqichlar ham shu yerda.
  *  eo — qirralar navbati: qaysi qirra birinchi quriladi (notekis kvartal) / qaysi tomoni ochiq (perimetr: 0 yopiq, 1 janub, 2 sharq, 3 gʻarb);
- *  mir — aniq oʻlchamda qoldiq qirraning boshida (oxirida emas); sc — balandlik sxemasi (varyScheme); ra — qatorlar yoʻnalishi (rows) */
-function PV0() { return { ox: 0.5, oy: 0.5, stg: false, cs: 0, eo: 0, mir: false, sc: 0, ra: 0 }; }
+ *  mir — aniq oʻlchamda qoldiq qirraning boshida (oxirida emas); sc — balandlik sxemasi (varyScheme); ra — qatorlar yoʻnalishi (rows);
+ *  fill — perimetr hovlisiga ichki qatorlar (fillCourt; har uchinchi variantda hovli ochiq qoladi) */
+function PV0() { return { ox: 0.5, oy: 0.5, stg: false, cs: 0, eo: 0, mir: false, sc: 0, ra: 0, fill: true }; }
 /** 11.11 (L3): UMN maqsadi boʻyicha tanlovda erishilgan eng kam / eng koʻp UMN (qavat minF…maxF) */
 let farLo = Infinity, farHi = 0;
 /**
@@ -1029,8 +1030,67 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
       }
       return r;
     }
-    default: return generateBase(block, { ...g, typology: t === 'qatorlar' ? 'qatorlar' : 'perimetr' }, floorH);
+    default: {
+      const r = generateBase(block, { ...g, typology: t === 'qatorlar' ? 'qatorlar' : 'perimetr' }, floorH);
+      if (t === 'perimetr' && PV.fill) fillCourt(A, r, g, floorH);
+      return r;
+    }
   }
+}
+
+/**
+ * 09.12 (egasi: «qavat past va masofa yetsa ham hovli boʻsh qoladi — joy boʻlsa maksimal joylash kerak»): perimetr hovlisiga ichki
+ * qatorlar. Qatorlar sharq–gʻarb yoʻnalishida (yoki shu yoʻnalishga eng yaqin kvartal qirrasi boʻylab, ≤ 30°) — derazalar janub/shimolga
+ * (SanQvaN 0102-25, 3 va 15-bandlar). Masofalar mavjud generator qoidasi bilan (norms/sets facingMaxH): uzun fasadlar orasi ≥ k2·H,
+ * uzun fasad ↔ torets ≥ 0,3·k2·H va ≥ 6 m (ShNQ 2.07.01-23, 79-band 2-jadval, izoh 8), H — ikki binoning balandrogʻi. Perimetr
+ * qavatlari oʻzgarmaydi; ichki qator qavati minF…maxF dan qoʻshimcha GFA eng koʻp boʻlgani. Qator janubdan shimolga (variantda — teskari)
+ * zich joylanadi; qisqa (< 24 m) boʻlak qoʻyilmaydi
+ */
+function fillCourt(A: XY[], r: GenResult, g: GenParams, floorH: number): void {
+  const D = g.depth, k2 = 2 * rk(g), live = r.sections.filter(x => x.kind !== 'arka' && x.kind !== 'stilobat');
+  if (live.length < 3 || g.maxF < 2) return;
+  // talab qilinadigan masofa (H boʻyicha, yaxlitlangan keshda): facingMaxH(d) ≥ H boʻladigan eng kichik d
+  const memo = new Map<string, number>(), dReq = (H: number, long: boolean) => { const k = `${Math.round(H * 10)}${long ? 'L' : 'T'}`; let d = memo.get(k); if (d == null) { d = Infinity; for (let x = 6; x < 400; x += 0.5) if (facingMaxH(g.norms, x, long, k2) >= H) { d = x; break; } memo.set(k, d); } return d; };
+  // qatorlar yoʻnalishi: sharq–gʻarbga ≤ 30° yaqin eng uzun qirra (boʻlmasa — aniq sharq–gʻarb)
+  let th = 0, bl = 0;
+  for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length], L = len(sub(b, a)); let d = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; d = ((d % 180) + 270) % 180 - 90; if (Math.abs(d) <= 30 && L > bl) { bl = L; th = d; } }
+  const ang = th * Math.PI / 180, c = Math.cos(ang), sn = Math.sin(ang);
+  const to = (p: XY): XY => [p[0] * c + p[1] * sn, -p[0] * sn + p[1] * c], back = (p: XY): XY => [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c];
+  const AR = A.map(to); let y0 = Infinity, y1 = -Infinity;
+  for (const p of AR) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const box = (ring: XY[]) => { const q = ring.map(to); return { x0: Math.min(...q.map(p => p[0])), x1: Math.max(...q.map(p => p[0])), y0: Math.min(...q.map(p => p[1])), y1: Math.max(...q.map(p => p[1])) }; };
+  const obs0 = live.map(x => ({ ...box(x.ring), H: (x.floors + (x.z0 ?? 0)) * floorH }));
+  type Iv = [number, number];
+  /** gorizontal chiziq kvartal ichida qolgan oraliqlari */
+  const scan = (y: number): Iv[] => { const xs: number[] = []; for (let i = 0; i < AR.length; i++) { const a = AR[i], b = AR[(i + 1) % AR.length]; if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); } xs.sort((p, q) => p - q); const o: Iv[] = []; for (let i = 0; i + 1 < xs.length; i += 2) o.push([xs[i], xs[i + 1]]); return o; };
+  const meet = (A1: Iv[], B1: Iv[]): Iv[] => { const o: Iv[] = []; for (const a of A1) for (const b of B1) { const l = Math.max(a[0], b[0]), r = Math.min(a[1], b[1]); if (r > l) o.push([l, r]); } return o; };
+  const cut = (A1: Iv[], f: Iv): Iv[] => A1.flatMap(([l, r]): Iv[] => f[1] <= l || f[0] >= r ? [[l, r]] : [...(f[0] > l ? [[l, f[0]] as Iv] : []), ...(f[1] < r ? [[f[1], r] as Iv] : [])]);
+  const minRun = Math.max(24, 0.8 * g.secLen);
+  const plan = (f: number) => {
+    const Hr = f * floorH, obs = [...obs0], rowsOut: [number, number, number][] = [];
+    const ys: number[] = []; for (let y = y0 + 0.01; y <= y1 - D - 0.01; y += 1) ys.push(y); if (PV.mir) ys.reverse();
+    for (const y of ys) {
+      let free = meet(meet(scan(y), scan(y + D)), scan(y + D / 2));
+      for (const o of obs) {
+        if (!free.length) break;
+        const H = Math.max(o.H, Hr), gy = Math.max(o.y0 - (y + D), y - o.y1), dE = Math.max(6, dReq(H, false));
+        if (gy < dReq(H, true)) free = cut(free, [o.x0 + 0.5, o.x1 - 0.5]);   // uzun fasadlar bir-biriga qaraydi — ustma-ust (x boʻyicha) boʻlmasin
+        if (gy < dE) { const ex = Math.sqrt(dE * dE - Math.max(0, gy) ** 2); free = cut(free, [o.x0 - ex, o.x1 + ex]); }   // torets oraligʻi
+      }
+      for (const [l, r] of free) if (r - l >= minRun) { rowsOut.push([l, r, y]); obs.push({ x0: l, x1: r, y0: y, y1: y + D, H: Hr }); }
+    }
+    return { rowsOut, gfa: rowsOut.reduce((a, q) => a + (q[1] - q[0]) * D * f, 0) };
+  };
+  let best: { f: number; rowsOut: [number, number, number][]; gfa: number } | null = null;
+  for (let f = g.maxF; f >= Math.max(1, g.minF); f--) { const p = plan(f); if (p.gfa > (best?.gfa ?? 0) + 1) best = { f, ...p }; }
+  if (!best) return;
+  let n = 0;
+  for (const [xa, xb, y] of best.rowsOut) for (const [ta, tb] of spans(xa, xb, g.secLen, !!g.exact, g.maxLen)) {
+    if (tb - ta < 9) continue;
+    const ring = ([[ta, y], [tb, y], [tb, y + D], [ta, y + D]] as XY[]).map(back);
+    r.sections.push({ ring, floors: best.f, kind: 'oddiy', nonRes: 0 }); n++;
+  }
+  if (n) r.notes.push(`Hovli ichida ${best.rowsOut.length} ta qator (${n} seksiya, ${best.f} qavat): uzun fasadlar orasi ≥ ${String(k2).replace('.', ',')}·H, toretsgacha ≥ ${String(0.3 * k2).replace('.', ',')}·H (79-band 2-jadval)`);
 }
 
 /** UMN boʻyicha avtomatik tipologiya (Planimetric dagi kabi chegaralar: 0,6 / 1,3 / 3,5) */
@@ -1066,7 +1126,7 @@ export function pvOf(v0: number): typeof PV {
   const O = [0, 1, 0.5], k = v - 1;
   // 09.12: joylashuv (eo) har bosishda almashadi, balandlik sxemasi (sc, 5 xil) u bilan birga emas — siljigan sikl (4 × 5 = 20 ta juftlik),
   // har 4 tadan keyin qoldiq qirraning boshqa uchida (mir) — 40 ta turlicha birikma; qatorlar yoʻnalishi (ra) — 4 xil
-  return { ox: O[v % 3], oy: O[Math.floor(v / 3) % 3], stg: Math.floor(v / 2) % 2 === 1, cs: v % 3, eo: k % 4, mir: Math.floor(k / 4) % 2 === 1, sc: (k * 3 + 1) % 5, ra: k % 4 };
+  return { ox: O[v % 3], oy: O[Math.floor(v / 3) % 3], stg: Math.floor(v / 2) % 2 === 1, cs: v % 3, eo: k % 4, mir: Math.floor(k / 4) % 2 === 1, sc: (k * 3 + 1) % 5, ra: k % 4, fill: k % 3 !== 2 };
 }
 
 /**

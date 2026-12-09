@@ -52,3 +52,15 @@ describe('variantlar: aniq oʻlcham rejimida ham joylashuv oʻzgaradi (09.12)', 
     expect(seen.size).toBeGreaterThanOrEqual(5);
   });
 });
+
+/** 09.12 (egasi: «joy boʻlsa maksimal joylash — hovli boʻsh qolmasin»): katta hovlida ichki qator; masofa ≥ 2·H (uzun fasadlar) */
+describe('perimetr hovlisiga ichki qator (09.12)', () => {
+  it('150×150, 6–9 qavat, UMN 2,3 — hovlida qator bor va janubiy/shimoliy qatorgacha ≥ 2·H', () => {
+    const r = generate(rect(150, 150), { ...DEFAULT_GEN, typology: 'perimetr', maxF: 9, minF: 6, far: 2.3, exact: true, maxLen: 48 }, 3.3, {});
+    const inner = r.sections.filter(s => s.ring.every(p => p[0] > 30 && p[0] < 120 && p[1] > 30 && p[1] < 120));
+    expect(inner.length).toBeGreaterThan(0);
+    const ys = inner.flatMap(s => s.ring.map(p => p[1])), lo = Math.min(...ys), hi = Math.max(...ys);
+    const H = Math.max(...r.sections.map(s => s.floors)) * 3.3;
+    for (const s of r.sections) { if (inner.includes(s) || s.ring.some(p => p[0] < 25 || p[0] > 125)) continue; const sy = s.ring.map(p => p[1]); const gap = Math.max(Math.min(...sy) - hi, lo - Math.max(...sy)); expect(gap).toBeGreaterThanOrEqual(2 * H - 0.5); }
+  });
+});
