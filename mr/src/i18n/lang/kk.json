@@ -8896,5 +8896,8 @@
 "Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Үлкен аумақ үшін кіріңіз. 400 га-ға дейін тегін.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "${a} га-ға дейін тегін, кейін әр ${b} га үшін +1 тиын. Сол аумақты қайта жүктеу тегін.",
 "Atrofni yuklash": "Айналаны жүктеу",
-"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "үстелдегі ақ макет — түс тек деректер үшін: кадастр қызыл, таңдау көк, ағаштар ашық жасыл"
+"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "үстелдегі ақ макет — түс тек деректер үшін: кадастр қызыл, таңдау көк, ағаштар ашық жасыл",
+"Hudud cheklovlari": "Аумақ шектеулері",
+"obyekt va uning SMZ / muhofaza zonasi": "нысан және оның СҚА / қорғау аймағы",
+"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": "Жасырылған шектеулер тек сахнада көрінбейді — есеп пен норма тексеруі оларды ескереді."
 }

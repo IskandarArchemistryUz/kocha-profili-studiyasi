@@ -332,6 +332,7 @@ export class Editor {
     try { if (localStorage.getItem('mr-paper') !== '0') this.el.scene.setAttribute('data-paper', ''); } catch { this.el.scene.setAttribute('data-paper', ''); }
     this.scene.onLabels = () => this.renderLblBar();
     try { if (localStorage.getItem('mr-detail') === '0') this.scene.detail = false; } catch { /* */ }
+    try { const v = JSON.parse(localStorage.getItem('mr-limhide') ?? '[]'); if (Array.isArray(v) && v.length) this.scene.setLimitHidden(v); } catch { /* */ }
     try { if (localStorage.getItem('mr-lite') === 'toliq') this.scene.lite = 'toliq'; } catch { /* */ }
     // 18.11 (T3): «Toʻliq» rejimida kamera harakatida kadrlar sekin (≤ 18 kadr/s) — bir marta «Sodda»ga oʻtiladi va aytiladi
     this.scene.onSlow = () => { (this.root?.querySelector('#liteSeg [data-lite=sodda]') as HTMLButtonElement | null)?.click(); toast(tr('Sahna sekin ishlayapti — «Sodda» rejim yoqildi (uzoqdagi derazalar va daraxt tanalari yashirindi). «Toʻliq» ga qaytish mumkin.')); };
@@ -843,6 +844,29 @@ export class Editor {
   private mapInfo: MapInfo | null = null;
   private mapBusy = false;
   private hydroCache: { key: string; hy: Hydro; g: TerrainGrid; c0: XY } | null = null;
+  /**
+   * 09.12 (egasi: «hududdagi cheklovlar ham alohida qatlam boʻlib, oʻchirib-yoqsa boʻlsin»): «Qatlamlar» oynasida cheklovlar turi boʻyicha —
+   * har biri oʻz kaliti bilan (obyekt + SMZ / muhofaza zonasi birga). Faqat sahna koʻrinishi: hisob, meʼyor tekshiruvi va varaqlar oʻzgarmaydi.
+   */
+  private static LIM_COL: Partial<Record<LimitKind, string>> = { qabriston: '#5b4a6e', temiryol: '#7a5c99', elu: '#7a4fb0', suv: '#2f7fb5', sanoat: '#b0443a', obyekt: '#c8682c', meros: '#8e2f2f' };
+  private limLayers(): HTMLElement | '' {
+    const ls = this.store.doc.limits ?? []; if (!ls.length) return '';
+    const kinds = Editor.LIM_KINDS.map(([k]) => k).filter(k => ls.some(l => l.kind === k)), hid = this.scene.limitHidden;
+    const set = (next: Set<string>) => { this.scene.setLimitHidden(next); try { localStorage.setItem('mr-limhide', JSON.stringify([...next])); } catch { /* */ } this.refreshPop(); };
+    const allOn = kinds.every(k => !hid.has(k));
+    return h('div', { class: 'col', id: 'limLay', style: 'gap:6px' },
+      h('div', { class: 'glabel' }, h('span', {}, tr('Hudud cheklovlari')), h('span', {}, tf('${n} ta', { n: ls.length }))),
+      h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, h('span', { class: 't-small' }, tr('obyekt va uning SMZ / muhofaza zonasi')),
+        h('button', { class: 'btn btn-ghost btn-sm', id: 'limLayAll', type: 'button', onclick: () => set(new Set(allOn ? kinds : [])) }, tr(allOn ? 'Hammasini oʻchirish' : 'Hammasini yoqish'))),
+      h('div', { class: 'leg ulcats', id: 'limLayList' }, ...kinds.map(k => {
+        const on = !hid.has(k), n = ls.filter(l => l.kind === k).length;
+        return h('div', { 'data-limk': k },
+          h('label', { class: 'ulsw', style: 'cursor:default' }, h('i', { style: `background:${Editor.LIM_COL[k] ?? '#b8901c'}` })),
+          h('span', { style: on ? '' : 'opacity:.45;text-decoration:line-through' }, this.limName(k)), h('b', {}, String(n)),
+          sw({ label: tf('${c} — koʻrsatish', { c: this.limName(k) }), on, onchange: v => { const nx = new Set(hid); if (v) nx.delete(k); else nx.add(k); set(nx); } }));
+      })),
+      hid.size ? h('span', { class: 't-small', id: 'limLayNote' }, tr('Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.')) : '');
+  }
   private layPop(): HTMLElement {
     const li2 = (k: string, sub: string, ctl: Node) => h('div', { class: 'li' }, h('span', { class: 'k' }, k, h('span', { class: 'sub' }, sub)), ctl);
     const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -850,6 +874,7 @@ export class Editor {
     return h('div', { class: 'popbody' },
       cs.loaded && this.ctxMgr.current ? this.ctxLayerChips() : '',
       this.ul.section(),
+      this.limLayers(),
       h('div', { class: 'glabel' }, h('span', {}, tr('Yozuvlar'))),
       h('div', { class: 'col', style: 'gap:6px' }, h('span', { class: 't-small', style: 'font-weight:600;color:var(--ink-2)' }, tr('Daha va yer uchastkasi')),
         h('div', { class: 'seg sm', id: 'lblMode', role: 'group', 'aria-label': tr('Daha va yer uchastkasi') }, ...LABEL_MODES.map(m => h('button', { 'data-lmode': m.id, 'aria-pressed': this.scene.labelMode === m.id, onclick: () => { this.scene.setLabelMode(m.id); this.refreshPop(); } }, tr(m.name)))),

@@ -8896,5 +8896,8 @@
 "Katta atrof hududi uchun kiring. 400 ga gacha — bepul.": "Connectez-vous pour une grande zone d'environnement. Jusqu’à 400 ha, c’est gratuit.",
 "${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.": "Gratuit jusqu'à ${a} ha, puis +1 pièce par ${b} ha. Recharger la même zone est gratuit.",
 "Atrofni yuklash": "Charger l’environnement",
-"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "maquette blanche sur la table — couleur seulement pour les données : cadastre rouge, sélection bleue, arbres vert clair"
+"oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "maquette blanche sur la table — couleur seulement pour les données : cadastre rouge, sélection bleue, arbres vert clair",
+"Hudud cheklovlari": "Contraintes du site",
+"obyekt va uning SMZ / muhofaza zonasi": "objet et sa zone sanitaire / de protection",
+"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": "Les contraintes masquées ne sont cachées que dans la scène — les calculs et le contrôle des normes les prennent en compte."
 }
