@@ -86,12 +86,13 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   line('com', 'Tijorat va xizmat koʻrsatish maydonlari', 'm²', q.com, f.saleCom, e.saleCom ? { p: e.saleCom, t: e.saleComT, src: e.saleComSrc } : null);   // 07.12 (S4): noturar narxi joy boʻyicha
   // 06.12 (B2): turargoh — faqat sotiladigan ulushi tushumga kiradi (sukut — namuna yarmi, P); joy narxi — eʼlon (P) yoki oʻz narxi
   const parkSample = !(ok(f.parkSold) && f.parkSold <= 100), psv = parkSample ? PARK_SOLD0.v : f.parkSold!, parkN = Math.max(0, Math.floor(q.park));
-  const parkSold = Math.round(parkN * psv / 100), parkBook = { p: tri(PARK_USD.lo * e.rate, (PARK_USD.lo + PARK_USD.hi) / 2 * e.rate, PARK_USD.hi * e.rate), t: PARK_USD.t, src: PARK_USD.src };
+  // 09.12 (X1): xorijda Toshkent eʼlon narxi sukut emas — oʻz narxi kiritilmasa «—»
+  const parkSold = Math.round(parkN * psv / 100), parkBook = e.intl ? null : { p: tri(PARK_USD.lo * e.rate, (PARK_USD.lo + PARK_USD.hi) / 2 * e.rate, PARK_USD.hi * e.rate), t: PARK_USD.t, src: PARK_USD.src };
   line('park', 'Turargoh joylari', 'joy', parkSold, f.salePark, parkBook);
   const T = rev.reduce((t, r) => (r.sum ? tri(t.lo + r.sum.lo, t.mid + r.sum.mid, t.hi + r.sum.hi) : t), tri(0, 0, 0));
-  const parkL = rev.find(r => r.k === 'park'), parkP = ok(f.salePark) ? one(f.salePark) : parkBook.p;
+  const parkL = rev.find(r => r.k === 'park'), parkP = ok(f.salePark) ? one(f.salePark) : parkBook?.p ?? null;
   const park: Feas['park'] = { n: parkN, sold: psv, sample: parkSample, share: parkL?.sum && T.mid > 0 ? parkL.sum.mid / T.mid : null,
-    full: parkN > 0 ? tri(parkP.lo * parkN, parkP.mid * parkN, parkP.hi * parkN) : null, warn: false };
+    full: parkN > 0 && parkP ? tri(parkP.lo * parkN, parkP.mid * parkN, parkP.hi * parkN) : null, warn: false };
   park.warn = (park.share ?? 0) > PARK_SHARE_WARN;
   const salesSample = !(ok(f.salesPct) && f.salesPct <= 100), spv = salesSample ? SALES_PCT0.v : f.salesPct!, sp: number | null = spv > 0 ? spv / 100 : null;
   const sales = sp == null ? null : tri(T.lo * sp, T.mid * sp, T.hi * sp);

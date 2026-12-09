@@ -116,6 +116,7 @@ import { injectCss as injectChzCss } from './chzsend';
 import { facadeSegs } from '../core/sectionplan';
 import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
+import { COUNTRY_UZ } from '../core/countries-uz';
 import { placeCode, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
 import { inToshkentShahar } from '../core/toshkentshahar';
 import { inYangiToshkent } from '../core/yangitoshkent';
@@ -1811,7 +1812,7 @@ export class Editor {
   /** 04.12: «Yiriklashtirilgan smeta» varagʻi uchun — paneldagi bilan bitta hisob (vertikal reja hisoblangan boʻlsa — yer ishlari bilan) */
   private costSheetIn(fresh = true): CostSheetIn {
     const doc = this.store.doc;
-    if (this.normSet() !== 'UZ') return { err: 'Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.' };
+    // 09.12 (X1): xorijda ham — narx kitobi × ICP koeffitsiyenti (`cost.ts intlBook`)
     if (fresh) this.freshGrade();   // 05.12: varaq, albom va Excel smetasi — joriy vertikal reja bilan (panel — oxirgi hisob, «eskirgan» belgisi bilan)
     const e = projectEstimate(doc, deriveMemo(doc), doc.settings.cost ?? {}, this.costIn());
     return e.lines.length ? e : { err: 'Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.' };
@@ -1906,9 +1907,15 @@ export class Editor {
   private costPanel(body: HTMLElement): void {
     const doc = this.store.doc;
     body.append(h('div', { class: 'glabel', style: 'margin-top:14px' }, h('span', {}, tr('Narx — yiriklashtirilgan smeta'))));
-    if (this.normSet() !== 'UZ') { body.append(h('p', { class: 't-small', id: 'costNoUz' }, tr('Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.'))); return; }
     const cs: CostSet = doc.settings.cost ?? {}, today = new Date().toISOString().slice(0, 10);
     const e = projectEstimate(doc, deriveMemo(doc), cs, this.costIn());
+    // 09.12 (X1; egasi 08.12 «xorijda hech boʻlmaganda feasibility darajasida»): xorijiy loyiha — narxlar qayerdan
+    if (e.intl) {
+      const I = e.intl, L = getLang(), c = (L === 'uz' && COUNTRY_UZ[I.country]) || (() => { try { return new Intl.DisplayNames([L], { type: 'region' }).of(I.country) ?? I.country; } catch { return I.country; } })();
+      body.append(h('p', { class: 't-small note', id: 'costIntl' }, I.k != null
+        ? tf('Xorijiy loyiha (${c}): narxlar — Lab narx kitobi × ${k} (qurilish narxi darajasi, Jahon banki ICP ${y}; P). Sotuv narxi, turargoh va yer — oʻz qiymatingiz; kiritilmasa natija — xarajat va zararsizlik narxi.', { c, k: I.k.toFixed(2).replace('.', ','), y: I.at })
+        : tf('Xorijiy loyiha (${c}): bu mamlakat uchun ICP qurilish narxi darajasi yoʻq — narxlarni oʻzingiz kiriting.', { c })));
+    }
     if (!e.lines.length) { body.append(h('p', { class: 't-small', id: 'costEmpty' }, tr('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.'))); return; }
     // 08.12 (egasi: TIA rejimi): «TIA» — yuqori daraja (6 satr, tushum, foyda); «Batafsil» — narx kitobi, pul oqimi va sezgirlik. Hisob bitta
     const isTia = cs.mode === 'tia';
