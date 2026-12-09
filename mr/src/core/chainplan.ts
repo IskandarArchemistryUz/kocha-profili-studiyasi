@@ -392,6 +392,37 @@ function coreR(b: Bld, nd: Nd, vr: 'A' | 'B', mode: 0 | 1, pocket = true): Core 
     entry: arm.box(S((ts0 + ts1) / 2) - hm / 2, S((ts0 + ts1) / 2) + hm / 2, -si * H, -si * CE) };
 }
 
+/** Oʻtkir burchak (egasi 09.12, chizmada belgilagan): bitta yadro ichki burchakda — zina ichki fasadda burchak zonasi yonida
+ *  (bir modul, derazali), 2 lift shu tomondagi qorongʻi ponada (eshiklari yoʻlakka), ikkinchi pona — ombor.
+ *  Chok — ikkinchi qanotda burchak zonasidan ≤ 6 m keyin (K); oʻtkir uch kvartiralari oʻq boʻyicha. */
+function coreQ(b: Bld, nd: Nd, vr: 'A' | 'B', pocket = false): Core | null {
+  if (nd.kind !== 'mi' || nd.th >= 90 - 1e-6) return null;
+  const H = b.H, si = nd.tsg, c = nd.c, A = nd.A, B = nd.B, arm = vr === 'A' ? A : B, st = arm.st, hm = st / 2;
+  const S = (t: number) => vr === 'A' ? A.rb - t : B.ra + t;
+  const box = (t0: number, t1: number, v0: number, v1: number) => arm.box(Math.min(S(t0), S(t1)), Math.max(S(t0), S(t1)), si * v0, si * v1);
+  const [w, d] = LDIM[630], Wl = 2 * w;
+  // pona (ic, kesim, Mi): gipotenuza kesimdan t masofada v = H − t · H / c — liftlar (2w × d) sigʻishi kerak
+  if (H - Wl * H / c < CE + d + 0.1) return null;
+  const P = (t: number, v: number) => vr === 'A' ? A.P(A.rb + t, si * v) : B.P(B.ra - t, si * v);
+  const lifts: Lift[] = [];
+  for (let k = 0; k < 2; k++) { const t0 = k * w, t1 = (k + 1) * w; lifts.push({ q: [P(t0, CE), P(t1, CE), P(t1, CE + d), P(t0, CE + d)], kg: 630, door: [P(t0, CE), P(t1, CE)] }); }
+  const wA = armClip(b, A, A.box(A.rb, A.L + 2 * c + 1, si * CE, si * H)), wB = armClip(b, B, B.box(-2 * c - 1, B.ra, si * CE, si * H));
+  const own = vr === 'A' ? wA : wB, oth = vr === 'A' ? wB : wA;
+  // oʻz ponasi: liftlar orqasi — texnik (kommunikatsiya), ikkinchi pona — ombor
+  const sw = (p: XY) => vr === 'A' ? A.sOfPt(p) - A.rb : B.ra - B.sOfPt(p), vw = (p: XY) => { const a = vr === 'A' ? A : B; return si * ((p[0] - a.o[0]) * a.n[0] + (p[1] - a.o[1]) * a.n[1]); };
+  const behind = (q: XY[]) => clipHp(q, p => sw(p) - Wl), above = (q: XY[]) => clipHp(clipHp(q, p => Wl - sw(p)), p => vw(p) - (CE + d));
+  const tex: XY[][] = [], omb: XY[][] = [], lob: XY[][] = [], glaze: [XY, XY][] = [];
+  for (const q of [behind(own), above(own)]) if (q.length >= 3 && absA(q) > 0.3) (b.liftBuf ? tex : omb).push(q);
+  if (oth.length >= 3 && absA(oth) > 0.3) omb.push(oth);
+  const stair = box(0, st, CE, H); glaze.push([arm.P(S(0), si * H), arm.P(S(st), si * H)]);
+  let tEnd = st;
+  if (pocket) { lob.push(box(st, st + hm, CE, H)); glaze.push([arm.P(S(st), si * H), arm.P(S(st + hm), si * H)]); tEnd = st + hm; }
+  const occ: Occ[] = vr === 'A' ? [[A.name, si, S(tEnd), A.L + 2 * c + 1], [B.name, si, -2 * c - 1, B.ra]] : [[B.name, si, -2 * c - 1, S(tEnd)], [A.name, si, A.rb, A.L + 2 * c + 1]];
+  return { kind: 'J', node: nd.k, var: `Q${vr}${pocket ? 'p' : ''}`, arm: arm.name, stair, tamb: [], lifts, lobby: lob, ombor: omb, tex, give: [], glaze, zB: null, occ,
+    door: [arm.name, S(st / 2)], window: pocket, facade: tEnd, pocket: false,
+    entry: arm.box(S(st / 2) - hm / 2, S(st / 2) + hm / 2, -si * H, -si * CE) };
+}
+
 // ---------------------------------------------------------------- kvartiralar
 const PATTERN = [3, 2, 3, 4, 1.5, 3, 2, 4];          // modullarda: 2x, 1x, 2x, 3x, S, 2x, 1x, 3x
 const kindByArea = (a: number) => a < 38 ? 'S' : a < 56.5 ? '1x' : a < 75.3 ? '2x' : a < 106 ? '3x' : '4x';
@@ -646,7 +677,9 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
   const net = flats.reduce((t, f) => t + f.area!, 0) * NET;
   const bad = flats.filter(f => f.area! * NET < MINA[f.kind!] - 1e-6).length;
   const wall: [boolean, boolean] = [P0, P1].map((P, j) => !(Math.abs(P - (j === 0 ? b.p0 : b.p1)) < 1e-6 || trim[j])) as [boolean, boolean];
-  const corrLen = corrMeta.reduce((t, c) => t + c[2] - c[1], 0);
+  // yoʻlak uzunligi oʻq chizigʻi boʻyicha: qiya kesimda (mi) oʻq tugun nuqtasida tugaydi (oʻtkir burchakda kesim oraligʻi uzun — 09.12)
+  const isMi = (e: End) => e.kind === 'node' && b.nodes[e.k].kind === 'mi';
+  const corrLen = corrMeta.reduce((t, [an, lo, hi]) => { const a = armOf(b, an); return t + Math.max(0, (isMi(a.e1) ? Math.min(hi, a.L) : hi) - (isMi(a.e0) ? Math.max(lo, 0) : lo)); }, 0);
   return { P0, P1, flats, corr, core, ends, wall, net, evac, lim, window, xlobby: xl, glaze, bad, waste, noacc, corrLen };
 }
 
@@ -699,6 +732,7 @@ function coreOpts(b: Bld, P0: number, P1: number): Core[] {
       for (const pk of [false, true]) out.push(coreJ(b, nd, vr, pk));
       out.push(samePocket(b, nd, coreJ(b, nd, vr, false)));
       for (const mode of [0, 1] as const) for (const pk of mode === 0 ? [true, false] : [false]) { const r = coreR(b, nd, vr, mode, pk); if (r) out.push(r); }
+      for (const pk of [false, true]) { const q = coreQ(b, nd, vr, pk); if (q) out.push(q); }
     }
     return out;
   }
@@ -912,9 +946,10 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
   try { secs = solve(b); } catch { return null; }
   // egasi 08.12: chokdan keyingi qoldiq seksiyaga (≥ 275 m², ≥ 4 kvartira) yetmasa — olib tashlanadi, oʻrniga bino uchi uzaytirilib
   // eng kichik seksiya quriladi (bino massivi ham shunga uzaytiriladi — tekshiruvda yoziladi)
-  // egasi 09.12: qoldiq kesilganda bino bitta seksiya boʻlib qolsa (kichik L: burchakdan chiqish ≤ 6 m, chok kerak emas) — uzaytirilmaydi, kesiladi
-  const oneLeft = !!secs && secs.length === 1;
-  if (o.extend !== false && b.dropped?.length && !oneLeft) {
+  // egasi 09.12: qoldiq seksiyaga yetmasa — kesiladi (kichik L: 27×27 da 6 m, 30×24 da 5,6 m); uzaytirish faqat u kesishdan qisqa boʻlsa
+  // (bino massivi kamroq oʻzgaradi: oʻtkir burchakli uzun L da ikki uchdan 30 m kesish oʻrniga 3,3 m uzaytirish)
+  const cutLen = (b.dropped ?? []).reduce((t, r) => t + r[1] - r[0], 0);
+  if (o.extend !== false && b.dropped?.length) {
     const dS = b.dropped.filter(r => r[0] < 1e-6).reduce((t, r) => t + r[1] - r[0], 0), dE = b.dropped.filter(r => r[0] >= 1e-6).reduce((t, r) => t + r[1] - r[0], 0);
     // nomzodlar: koʻp tashlangan uchdan, keyin ikkinchisidan, keyin ikkalasidan — eng qisqa uzaytirish
     const cand: [number, number][] = [];
@@ -922,7 +957,9 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
     for (let k = 1; k <= 8; k++) { if (dE >= dS) cand.push([k, 0]); else cand.push([0, k]); }
     for (let k = 1; k <= 4; k++) cand.push([k, k]);
     cand.sort((x, y) => x[0] + x[1] - y[0] - y[1]);
-    for (const [ks, ke] of cand) {
+    // berk uch (qoʻshni binoga taqalgan) uzaytirilmaydi
+    const free0 = b.arms[0].e0.kind === 'free', free1 = b.arms[b.arms.length - 1].e1.kind === 'free';
+    for (const [ks, ke] of cand.filter(([ks, ke]) => (ks + ke) * STEP0 < cutLen - 1e-6 && (!ks || free0) && (!ke || free1))) {
       const arms = ch.arms.map(a => ({ ...a })), a0 = arms[0], a1 = arms[arms.length - 1], ds = ks * STEP0, de = ke * STEP0;
       if (ds) { a0.o = add(a0.o, mul(a0.u, -ds)); a0.L += ds; }
       if (de) a1.L += de;
@@ -985,8 +1022,9 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
     const ov = (u: XY, v: XY) => { const d = unit(sub(v, u)); if (Math.abs(cross(d, sub(p, u))) > 0.05 || Math.abs(cross(d, sub(q, u))) > 0.05) return false; const t0 = dot(sub(p, u), d), t1 = dot(sub(q, u), d), L = hyp(u, v); return Math.min(Math.max(t0, t1), L) - Math.max(Math.min(t0, t1), 0) > 0.5 * hyp(p, q); };
     if (!plan.axisLines.some(([u, v]) => ov(u, v))) plan.axisLines.push([p, q]);
   }
-  // modul chiziqlari — devor yaqinida (≤ 0,9 m) boʻlmaganlari (devorsiz modul chizigʻi devorni oʻqdan siqib chiqarmasin)
-  for (const [p, q] of modLines) { const d = unit(sub(q, p)); if (!plan.axisLines.some(([u, v]) => Math.abs(cross(d, unit(sub(v, u)))) < 0.05 && Math.abs(cross(d, sub(u, p))) < 0.9)) plan.axisLines.push([p, q]); }
+  // modul chiziqlari — devor yaqinida (< 1,2 m) boʻlmaganlari: devorsiz modul chizigʻi devorni oʻqdan siqib chiqarmasin va fasadda
+  // < 1,2 m boʻlak qolmasin (facadeMods uni berk sanaydi — kvartira derazasi yoʻqoladi, 09.12)
+  for (const [p, q] of modLines) { const d = unit(sub(q, p)); if (!plan.axisLines.some(([u, v]) => Math.abs(cross(d, unit(sub(v, u)))) < 0.05 && Math.abs(cross(d, sub(u, p))) < 1.2)) plan.axisLines.push([p, q]); }
   const dropped = (b.dropped ?? []).reduce((t, r) => t + r[1] - r[0], 0);
   return { plan, secs: info, dropped, chain, ...(ext ? { ext } : {}) };
 }
