@@ -186,7 +186,7 @@ import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
 import { summary, bboxAround } from '../context/osm';
 import { isGenplanLayer, gpCovers, gpLabel, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
-import { isKadastrLayer, kdModeOf, kdRing, KADASTR_SITE, KD_YAKKA, KD_KOP, type KdMode } from '../context/kadastr';
+import { isKadastrLayer, kdModeOf, kdRing, KADASTR_SITE, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_TURI_COLORS, type KdMode } from '../context/kadastr';
 import { gpSiteParts, siteSig, gpSummary } from '../core/gpsite';
 import { snapToCorridor, streetFit, type Corridor } from '../core/redline';
 import { geocode, bboxKm, type Place } from '../context/geocode';
@@ -6433,14 +6433,25 @@ export class Editor {
     const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
     return { pts: I.pts, hours: I.hours, cell: I.cell, date: I.date, stale: I.buildings !== this.store.doc.buildings, bins: INSOL_BINS.map(([t, c, l]) => [t, hex(c), l] as [number, string, string]) };
   }
-  /** 02.12: shahar bosh rejasi qatlami varaqlar uchun (mahalliy metrda); oʻchirilgan toifalar va qatlam oʻchiq boʻlsa — yoʻq */
+  /** 02.12: shahar bosh rejasi qatlami varaqlar uchun (mahalliy metrda).
+   *  09.12 (egasi: «varaqlarda bosh reja sahnada ochiq boʻlishiga qaramasdan koʻrsatishi kerak»; #969 qarori): sahnadagi kalitlar — qatlamni
+   *  yashirish va toifalarni oʻchirish — faqat sahna uchun; varaqda barcha zonalar chiqadi (avval qatlam yashirilsa varaq «yuklanmagan» derdi) */
   private genplanSheet(): SheetCtx['genplan'] {
     const doc = this.store.doc, m = (doc.userLayers ?? []).find(isGenplanLayer), fs = m ? this.ul.data.get(m.id) : undefined;
-    if (!m || !m.visible || !fs?.length) return null;
+    if (!m || !fs?.length) return null;
     const fr = frame(doc.origin), col = (c: number) => '#' + c.toString(16).padStart(6, '0'), cat = new Map(m.cats.map(c => [c.v, c]));
-    const zones = fs.flatMap(f => { const v = String(f.p.zona ?? ''), c = cat.get(v); if (!c || !c.on || !f.polys?.length) return [];
+    const zones = fs.flatMap(f => { const v = String(f.p.zona ?? ''), c = cat.get(v); if (!c || !f.polys?.length) return [];
       return [{ polys: f.polys.map(pl => pl.map(r => r.map(fr.toLocal))), color: col(c.color), cat: c.label, street: v === GP_STREET_LABEL, p: f.p as Record<string, string | number | null> }]; });
     return zones.length ? { zones, src: GENPLAN_SITE, date: new Date(m.added).toLocaleDateString('ru-RU') } : null;
+  }
+  /** 09.12: yer uchastkalari (kadastr) qatlami «Kadastr xaritasi» varagʻi uchun — mahalliy metrda, turi rangida; sahnadagi kalitlarga qaramaydi */
+  private kadastrSheet(): SheetCtx['kadastr'] {
+    const doc = this.store.doc, m = (doc.userLayers ?? []).find(isKadastrLayer), fs = m ? this.ul.data.get(m.id) : undefined;
+    if (!m || !fs?.length) return null;
+    const fr = frame(doc.origin), col = (c: number) => '#' + c.toString(16).padStart(6, '0');
+    const parcels = fs.flatMap(f => { if (!f.polys?.length) return []; const t = String(f.p.turi ?? KD_NOTURAR);
+      return [{ polys: f.polys.map(pl => pl.map(r => r.map(fr.toLocal))), turi: t, color: col(KD_TURI_COLORS[t] ?? KD_TURI_COLORS[KD_NOTURAR]), m2: Number(f.p.maydon_m2) || 0 }]; });
+    return parcels.length ? { parcels, src: KADASTR_SITE, date: new Date(m.added).toLocaleDateString('ru-RU') } : null;
   }
   private sheetCtx(): SheetCtx | null {
     const b = this.ctxMgr.current; if (!b) return null;
@@ -6455,6 +6466,7 @@ export class Editor {
       trees: o.trees.map(fr.toLocal),
       // 04.11: «Relyef» varagʻi — balandlik toʻri (mahalliy markaz bilan)
       genplan: this.genplanSheet(),
+      kadastr: this.kadastrSheet(),
       terrain: b.terrain ? { n: b.terrain.n, step: b.terrain.step, radius: b.terrain.radius, c0: fr.toLocal(b.terrain.center), h: b.terrain.h } : null,
       stops: [...(this.svc.poi?.pois ?? []).filter(p => p.kind === 'bekat' || p.kind === 'metro').map(p => ({ p: fr.toLocal(p.at), kind: p.kind as 'bekat' | 'metro' })), ...this.store.doc.pois.filter(p => p.kind === 'bekat' || p.kind === 'metro').map(p => ({ p: fr.toLocal(p.at), kind: p.kind as 'bekat' | 'metro' }))],
     };

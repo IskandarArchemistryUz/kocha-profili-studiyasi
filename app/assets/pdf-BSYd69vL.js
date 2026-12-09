@@ -1,1 +1,0 @@
-export{r as svgPdf}from"./pdf-B13uBn2k.js";

@@ -8899,5 +8899,15 @@
 "oq maket stol ustida — rang faqat maʼlumotga: kadastr qizil, tanlov koʻk, daraxt och yashil": "maqueta blanca sobre la mesa — color solo para datos: catastro rojo, selección azul, árboles verde claro",
 "Hudud cheklovlari": "Restricciones del sitio",
 "obyekt va uning SMZ / muhofaza zonasi": "objeto y su zona sanitaria / de protección",
-"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": "Las restricciones ocultas solo no se ven en la escena: los cálculos y la verificación de normas las incluyen."
+"Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.": "Las restricciones ocultas solo no se ven en la escena: los cálculos y la verificación de normas las incluyen.",
+"Kadastr xaritasi": "Mapa catastral",
+"yer uchastkalari chegaralari: turar (yakka, koʻp kvartirali), noturar, binosiz; uchastkaga tushganlari (maʼlumot uchun)": "límites de parcelas: residencial (unifamiliar, plurifamiliar), no residencial, sin edificar; parcelas dentro del sitio (de referencia)",
+"Kadastr uchastkalari yuklanmagan — 1-qadam «Yer uchastkalari (kadastr)»": "Parcelas catastrales no cargadas — paso 1 «Parcelas (catastro)»",
+"Uchastkadagi kadastr uchastkalari": "Parcelas catastrales dentro del sitio",
+"soni": "cantidad",
+"Jami uchastkada": "Total en el sitio",
+"Kadastrsiz qism (koʻcha va boshqa)": "Sin catastro (calles y otros)",
+"Yakka tartibdagi uy": "Vivienda unifamiliar",
+"Koʻp kvartirali uy": "Edificio plurifamiliar",
+"Yer uchastkasi (binosiz)": "Parcela (sin edificar)"
 }
