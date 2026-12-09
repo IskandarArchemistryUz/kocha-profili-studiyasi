@@ -8858,5 +8858,7 @@
 "Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": "Навантаження від вологого ґрунту (п. 287, 700 кг/м³): ${P2(s * SOIL_RHO)} т/м², усього ≈ ${Math.round(d.soilLoad)} т — конструкцію покриття розраховують на це навантаження.",
 "Inshoot ustidagi grunt": "Ґрунт над спорудами",
 "daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": "дерево ≥ 0,9 м · кущ ≥ 0,4 · газон ≥ 0,25 · навантаження ≈ ${t} т",
-"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Ґрунт тонкий — над спорудами прибрано дерев: ${n}"
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": "Ґрунт тонкий — над спорудами прибрано дерев: ${n}",
+"Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)": "Озеленення над спорудами — дренажний шар і фільтр (геотекстиль)",
+"Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash": "Ґрунт над спорудами — завезення, відсипання та ущільнення"
 }

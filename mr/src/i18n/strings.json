@@ -8859,6 +8859,8 @@
 "Nam grunt yuki (287-band, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², jami ≈ ${Math.round(d.soilLoad)} t — tom konstruksiyasi shu yukka hisoblanadi.": ["","Wet soil load (cl. 287, 700 kg/m³): ${P2(s * SOIL_RHO)} t/m², total ≈ ${Math.round(d.soilLoad)} t — the roof structure is designed for this load.","Нагрузка от влажного грунта (п. 287, 700 кг/м³): ${P2(s * SOIL_RHO)} т/м², всего ≈ ${Math.round(d.soilLoad)} т — конструкция покрытия рассчитывается на эту нагрузку."],
 "Inshoot ustidagi grunt": ["","Soil over structures","Грунт над сооружениями"],
 "daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t": ["","tree ≥ 0.9 m · shrub ≥ 0.4 · lawn ≥ 0.25 · load ≈ ${t} t","дерево ≥ 0,9 м · кустарник ≥ 0,4 · газон ≥ 0,25 · нагрузка ≈ ${t} т"],
-"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": ["","Soil too thin — ${n} trees removed from above the structures","Грунт тонкий — над сооружениями убрано деревьев: ${n}"]
+"Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi": ["","Soil too thin — ${n} trees removed from above the structures","Грунт тонкий — над сооружениями убрано деревьев: ${n}"],
+"Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)": ["","Planting over structures — drainage layer and filter (geotextile)","Озеленение над сооружениями — дренажный слой и фильтр (геотекстиль)"],
+"Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash": ["","Soil over structures — delivery, placing and compaction","Грунт над сооружениями — завоз, отсыпка и уплотнение"]
 }
 }

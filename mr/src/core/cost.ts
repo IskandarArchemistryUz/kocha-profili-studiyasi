@@ -98,6 +98,10 @@ export const PRICE0: PriceItem[] = [
   { k: 'maysa', sec: 'obod', n: 'Koʻkalamzorlashtirish — maysa (yoʻlak, jihoz va daraxtlarsiz)', u: 'm²', lo: 40_000, hi: 45_000, src: 'Rulonli maysa 40–45 ming soʻm/m² (prom.uz eʼloni)', ref: 'prom.uz', at: '2026', t: 'P' },
   { k: 'maydoncha', sec: 'obod', n: 'Bolalar va sport maydonchalari — rezina qoplama', u: 'm²', lo: 190_000, hi: 310_000, src: 'Rezina plita 190–310 ming soʻm/m² (stroyka.uz eʼloni); faqat qoplama materiali', ref: 'stroyka.uz', at: '2026', t: 'P' },
   { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati (ekish bilan)', u: 'dona', lo: null, hi: null, src: 'Eʼlon narxi topilmadi — pitomnikdan soʻraladi', at: '', t: 'P' },
+  // 09.12 (egasi «ok»): inshoot ustidagi koʻkalamzorlik «pirogi» — yer osti avtoturargohi va stilobat tomidagi maysa ostida (ShNQ 2.03.10-24, 281-band);
+  // tom gidroizolyatsiyasi va styajkasi avtoturargoh narxida. Grunt hajmi = shu maydon × 4-qadamdagi qalinlik (H2, sukut 1,0 m)
+  { k: 'inshoot_drenaj', sec: 'obod', n: 'Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)', u: 'm²', lo: 42_000, hi: 72_000, src: 'Profilli drenaj membranasi 14–22 ming va geotekstil 4 ming soʻm/m² (Toshkent eʼlonlari) + yotqizish 24–46 ming soʻm/m² (Archemistry Lab narx bazasi)', ref: 'prom.uz', at: '2026-12', t: 'P' },
+  { k: 'inshoot_grunt', sec: 'obod', n: 'Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: 150_000, hi: 150_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): qazish, yuklash va tashib ketish', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'tarmoq_ulanish', sec: 'tarmoq', n: 'Shahar tarmoqlariga ulanish (texnik shartlar)', u: 'm² sotiladigan maydon', lo: null, hi: null, src: 'Narx topilmadi: texnik shartlar va ulanish toʻlovi har obyekt uchun alohida beriladi', at: '', t: 'P' },
@@ -209,6 +213,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   add('maysa', (D.greenArea ?? 0) + (D.yardGreen ?? 0));
   add('maydoncha', D.playGot ?? 0);
   add('daraxt', D.yardTrees ?? 0);
+  { const ob = (D.greenUg ?? 0) + (D.greenSt ?? 0); add('inshoot_drenaj', ob); add('inshoot_grunt', ob * (D.soil ?? 1)); }   // 09.12: inshoot ustidagi maysa ostidagi qatlamlar
   add('yer_qazish', o.cut ?? 0); add('yer_tokish', o.fill ?? 0);
   add('tarmoq_ulanish', D.gfa * s.netToGross);
   add('tarmoq', D.gfa * s.netToGross);

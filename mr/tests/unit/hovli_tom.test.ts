@@ -12,6 +12,7 @@ import { derive } from '../../src/core/derive';
 import { landscape, greenBalance, SOIL_DEF } from '../../src/core/landscape';
 import { evaluateAll } from '../../src/norms/rules';
 import { greenRows } from '../../src/core/sheet';
+import { costQuantities } from '../../src/core/cost';
 
 const mu = (): Project => importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-mu.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
 const soil = (d: Project, v: number): Project => ({ ...d, settings: { ...d.settings, soil: v } });
@@ -58,6 +59,18 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
     expect(rule(yt, 'tom-grunt').status).toBe('na');
     expect(migrate(soil(st(), 9)).settings.soil).toBeUndefined(); expect(migrate(soil(st(), 0.4)).settings.soil).toBe(0.4);
+  });
+  it('smeta (09.12): inshoot ustidagi drenaj va filtr — m², grunt — m² × qalinlik; inshoot yoʻq boʻlsa — band yoʻq', () => {
+    const q = (doc: Project) => { const r = costQuantities(doc, derive(doc)); return (k: string) => r.find(x => x.k === k)?.q ?? 0; };
+    const m0 = mu(), d0 = derive(m0), a = q(m0);
+    expect(a('inshoot_drenaj')).toBeCloseTo(d0.greenUg + d0.greenSt, 3); expect(a('inshoot_drenaj')).toBeGreaterThan(10_000);
+    expect(a('inshoot_grunt')).toBeCloseTo(a('inshoot_drenaj') * 1.0, 3);
+    const b = q(soil(m0, 0.4));
+    expect(b('inshoot_drenaj')).toBeCloseTo(a('inshoot_drenaj'), 3); expect(b('inshoot_grunt')).toBeCloseTo(a('inshoot_drenaj') * 0.4, 3);
+    const s = derive(st()), c = q(st());
+    expect(s.greenSt).toBeGreaterThan(0); expect(c('inshoot_drenaj')).toBeCloseTo(s.greenUg + s.greenSt, 3);
+    const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
+    expect(q(yt)('inshoot_drenaj')).toBe(0); expect(q(yt)('inshoot_grunt')).toBe(0);
   });
   it('migratsiya: stGreen faqat true', () => {
     const d = st();
