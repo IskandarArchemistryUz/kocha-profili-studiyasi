@@ -92,7 +92,7 @@ import type { Use, ZoneLabel, RoundKind } from '../core/doc';
 import { autoSetback, blockStreetWidth, SB_HW, edgeKinds, boundaryNeed, azOf, insetVar, sb79Applies, edgeHeights, type AutoSetback, type EdgeKind } from '../core/setback';
 import { DEFAULT_GEN, UG_STREET, UG_SIDE, generate, inset, minWidth, usePreset, typoAllowed, useCompatible, PARK_NAME, TYPO_NAME, type GenParams, type ParkingKind, type Typology } from '../core/generator';
 import { PARK_MOD, PARK_MODS, isTashkent } from '../core/parking';
-import { ugPlan } from '../core/parkplan';
+import { ugPlan, liftCores } from '../core/parkplan';
 import { mlParking, need413, pct5, ML, OPEN_413, trimT30, ringDist, type T30Obs } from '../core/mlpark';
 import { autoEntries, entryEnv, entryReport, hasEntryRules, isUg } from '../core/parkenv';
 import { entryChecks } from '../core/parkentry';
@@ -3934,7 +3934,9 @@ export class Editor {
     const ramp = es.find(e => e.kind === 'rampa'), ug = (g.kind === 'yer_osti' || g.kind === 'stilobat') && !!g.stalls?.length;
     // 2-tur (egasi): shaxtalar yoʻlak ustiga tushmasin — rejadagi eng yaqin joy oʻrniga koʻchiriladi (bino ostida emas)
     const sh = es.filter(e => e.kind === 'shaxta'), avoid = this.store.doc.buildings.map(b => b.footprint.map(fr.toLocal));
-    const P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', g.levels, { entry: { at: ramp.at, dir: ramp.dir ?? 0 }, shafts: sh.map(e => e.at), shaftOk: (q: XY) => entryChecks(q, env, true, 'shaxta').every(c => c.ok), avoid, blds: avoid, seismic: this.store.doc.settings.seismic }, inset) : null;
+    // 09.12 (egasi: «liftlar kolonnalar boʻladi»): seksiyalarning lift-zina tugunlari garajgacha tushadi — reja ularni chetlab oʻtadi
+    const bldCores = ug && ramp ? planApartments(this.store.doc).flatMap(pl => { const P0 = pl.layout.plan; return P0 ? liftCores(P0.sections?.length ? P0.sections : [P0], pl.ring) : []; }) : [];
+    const P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', g.levels, { entry: { at: ramp.at, dir: ramp.dir ?? 0 }, shafts: sh.map(e => e.at), shaftOk: (q: XY) => entryChecks(q, env, true, 'shaxta').every(c => c.ok), avoid, blds: avoid, seismic: this.store.doc.settings.seismic, bldCores }, inset) : null;
     if (P) sh.forEach((e, k) => { if (P.shafts[k]) e.at = P.shafts[k]; });
     const G = (qs: XY[][]) => qs.map(q => q.map(fr.toGeo));
     const plan = P && P.per > 0 ? { stalls: G(P.stalls), aisles: G(P.aisles), ramps: G(P.ramps), cores: G(P.cores), cols: G(P.cols), spaces: P.per * g.levels } : {};
