@@ -36,7 +36,7 @@ export interface FeasSet {
   land?: number;
   /** sotuv va reklama, tushumdan % (sukut — namuna `SALES_PCT0`, P; 0 — yoʻq) */
   salesPct?: number;
-  /** foyda soligʻi, % (sukut 15) */
+  /** foyda soligʻi, % (sukut 15; 09.12 X2: xorijda — mamlakat stavkasi, OECD) */
   tax?: number;
   /** maqsad marja (foyda ÷ tushum), % — yer uchun eng yuqori narx shundan */
   target?: number;
@@ -104,7 +104,7 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const land = landIn ?? lb?.v ?? null, landLo = lb ? lb.lo : land;
   const F = land == null ? null : tri(F0.lo - land, F0.mid - land, F0.hi - landLo!);
   const landBook: Feas['landBook'] = lb ? { perM2: lb.perM2, loM2: lb.m2 > 0 ? lb.lo / lb.m2 : 0, lo: lb.lo, m2: lb.m2, t: lb.t, src: lb.src } : null;   // lo — butun uchastka, loM2 — 1 m²
-  const tax = ok(f.tax) && f.tax <= 100 ? f.tax : PROFIT_TAX, k = 1 - tax / 100;
+  const tax = ok(f.tax) && f.tax <= 100 ? f.tax : e.intl?.tax ?? PROFIT_TAX, k = 1 - tax / 100;   // 09.12 (X2): xorijda — OECD stavkasi
   const after = (v: number) => (v > 0 ? v * k : v);
   const base = F ?? F0, net = tri(after(base.lo), after(base.mid), after(base.hi));
   const cMid = X.mid + (land ?? 0);
