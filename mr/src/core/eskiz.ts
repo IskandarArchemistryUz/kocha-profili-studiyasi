@@ -2,7 +2,7 @@
  * Eskizlar (09.12.2026, egasi: «bitta loyihada Master rejaning bir nechta eskizi — almashish va solishtirish»).
  * Bitta uchastkada bir nechta bosh reja varianti. 1-qadam (joy, uchastka, atrof, saqlanadigan binolar, cheklovlar, daraxtlar
  * inventari, import qatlamlari) va joyga bogʻliq sozlamalar (seysmiklik, meʼyorlar toʻplami, hudud) — hamma eskizda bitta.
- * Koʻchalar, dahalar, parsellar, binolar, avtoturargohlar va qolgan sozlamalar — har eskizda oʻziniki.
+ * Koʻchalar (mavjud yoʻllarni olib tashlash va kesish ham), dahalar, parsellar, binolar, avtoturargohlar va qolgan sozlamalar — har eskizda oʻziniki.
  *
  * Saqlash: faol eskiz maʼlumoti — hujjatning oʻzida (sahna, hisob, varaqlar oʻzgarishsiz ishlaydi), qolganlari `eskizlar[i].data` da.
  * Almashtirish — sof funksiya: joriy eskiz `data` ga yigʻiladi, tanlangani hujjatga yoyiladi (migrate bilan tozalanib).
@@ -12,7 +12,8 @@ import { migrate, uid, type EskizEntry, type EskizKpi, type Project, type Settin
 
 export const ESKIZ_MAX = 6;
 /** Har eskizda oʻziniki boʻlgan hujjat maydonlari */
-export const ESKIZ_KEYS = ['buildings', 'streets', 'cuts', 'sections', 'rounds', 'zones', 'garages', 'parcels', 'settings'] as const;
+/** 09.12 (egasi): mavjud (OSM) yoʻllarni olib tashlash va kesish ham eskizga xos — bir eskizda yoʻl buziladi, boshqasida saqlanadi */
+export const ESKIZ_KEYS = ['buildings', 'streets', 'cuts', 'sections', 'rounds', 'zones', 'garages', 'parcels', 'removedRoads', 'roadEdits', 'settings'] as const;
 /** Sozlamalardan joyga bogʻliqlari — hamma eskizda bitta (faol eskizniki olinadi) */
 export const SHARED_SETTINGS = ['norms', 'seismic', 'seismicSet', 'seismicPga', 'seisPlace', 'normSet', 'siteCond', 'normOn', 'district'] as const satisfies readonly (keyof Settings)[];
 const LETTERS = 'ABCDEFGHIJ';
@@ -34,7 +35,7 @@ function unpack(doc: Project, data: Record<string, unknown>): Pick<Project, type
   const m = migrate({ ...base, ...data, settings: { ...((data.settings as object) ?? doc.settings) } });
   const settings = { ...m.settings } as Settings & Record<string, unknown>;
   for (const k of SHARED_SETTINGS) { const v = doc.settings[k]; if (v === undefined) delete settings[k]; else settings[k] = v as never; }
-  return { buildings: m.buildings, streets: m.streets, cuts: m.cuts, sections: m.sections, rounds: m.rounds, zones: m.zones, garages: m.garages, parcels: m.parcels, settings };
+  return { buildings: m.buildings, streets: m.streets, cuts: m.cuts, sections: m.sections, rounds: m.rounds, zones: m.zones, garages: m.garages, parcels: m.parcels, removedRoads: m.removedRoads, roadEdits: m.roadEdits, settings };
 }
 
 /** Hujjatga eskiz maydonlarini qoʻyish; yoʻq (undefined) ixtiyoriy maydon — olib tashlanadi */

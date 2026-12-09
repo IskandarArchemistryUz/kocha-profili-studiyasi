@@ -60,6 +60,22 @@ describe('eskizlar', { timeout: 60000 }, () => {
     expect(bb.settings.aptMix).toEqual([10, 20, 30, 40]);
   });
 
+  it('mavjud yoʻllar tahriri — eskizga xos', () => {
+    const d = mu();
+    const b = addEskiz(d, 'nusxa');
+    const b2 = { ...b, removedRoads: [111, 222], roadEdits: [{ id: 333, parts: [[[69.2, 41.3], [69.21, 41.31]]] as [number, number][][] }] };
+    const a = switchEskiz(b2, b2.eskizlar![0].id);
+    expect(a.removedRoads ?? []).toEqual(d.removedRoads ?? []);
+    expect(a.roadEdits ?? []).toEqual(d.roadEdits ?? []);
+    const bb = switchEskiz(a, a.eskizlar![1].id);
+    expect(bb.removedRoads).toEqual([111, 222]);
+    expect(bb.roadEdits?.[0].id).toBe(333);
+    // toza eskiz — mavjud yoʻllar asl holida
+    const t = addEskiz(bb, 'toza');
+    expect(t.removedRoads).toBeUndefined();
+    expect(t.roadEdits).toBeUndefined();
+  });
+
   it('fayl va migrate orqali saqlanadi', () => {
     const d = addEskiz(addEskiz(mu(), 'nusxa'), 'toza');
     const back = migrate(JSON.parse(exportJSON(d)).project);
