@@ -224,6 +224,10 @@ const TYPO_GROUPS: [string, Typology[]][] = [['Past qavatli', ['yakka', 'juft', 
 const LOW_T: Typology[] = ['yakka', 'juft', 'taunhaus', 'hovli', 'klaster'];
 /** 18.11 (T0): generatsiya natijasi imzosi (mahalliy metr, 1 m ga yaxlitlangan halqalar + qavat) — takror variantni aniqlash uchun */
 const secSig = (xs: { ring: XY[]; floors: number }[]): string => xs.map(x => `${Math.round(x.floors)}:${x.ring.map(p => `${Math.round(p[0])},${Math.round(p[1])}`).join(';')}`).sort().join('|');
+/** 08.12: yer sathi xaritalari — nomi, izohi va qaysi qadamda */
+const MAP_NAME: Record<string, string> = { yoq: 'Yoʻq', issiq: 'Yuza qizishi', hand: 'Suv bosish xavfi (HAND)', twi: 'Namlik (TWI)', kor: 'Koʻrinish — loyiha', kor0: 'Koʻrinish — hozir' };
+const MAP_NOTE: Record<string, string> = { yoq: 'xaritani olib tashlash', issiq: 'taxmin: qoplama + soya, 15 iyul 11–17', hand: 'drenajdan balandlik, relyef boʻyicha', twi: 'suv yigʻiladigan pastliklar', kor: 'har nuqtadan 100 m atrofga koʻrinadigan maydon', kor0: 'oʻsha nuqtalar, faqat mavjud binolar' };
+const MAP_STEP: Record<string, string> = { yoq: '', issiq: 'quyosh', hand: 'muhandis', twi: 'muhandis', kor: 'xizmat', kor0: 'xizmat' };
 const ICON = {
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>',
@@ -457,11 +461,7 @@ export class Editor {
       h('span', { class: 'spacer spacer2' }),
       this.agentBtn(),
       // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda; id lar saqlangan. 07.12: birinchi — sahna (taqdimot) rejimi
-      this.popBtn('presPop', tr('Taqdimot'), () => h('div', { class: 'col menu-col' },
-        // 18.11 (T1, egasi: taqdimotda noutbuk ekranida sahna koʻrinmay qoldi): sahna rejimi; P / Esc
-        h('button', { class: 'mi', id: 'sahnaBtn', 'aria-pressed': String(this.sahna), onclick: () => { this.closePop(); this.setSahna(!this.sahna); } }, h('b', {}, tr('Sahna rejimi (P)')), h('span', {}, tr('Panellar yashiriladi — taqdimot uchun. Chiqish: Esc'))),
-        h('button', { class: 'mi', id: 'gxOpen', onclick: () => { this.closePop(); this.startFrame(); } }, h('b', {}, tr('Grafika')), h('span', {}, tr('Masshtabli varaqlar: bosh reja, zonalash, figure-ground, landshaft — SVG/PNG'))),
-        h('button', { class: 'mi', id: 'chOpen', onclick: () => { this.closePop(); this.openCh(); } }, h('b', {}, tr('Chizmadon')), h('span', {}, tr('Taqdimot albomi va tahlil diagrammalari'))))),
+      this.popBtn('presPop', tr('Taqdimot'), () => this.presBody()),
       // 01.12 (jamoa ishi): bitta tugma — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts)
       this.teamBtn(),
       this.acctBtn(), this.prefBtn(lang, theme));
@@ -602,7 +602,7 @@ export class Editor {
   /** Til va tema (31.10, A variant): sarlavhada bitta tishli gʻildirak; ichida — oʻsha boshqaruvlar (id lar: langSw, themeBtn) */
   /** 08.12 (egasi: «Claude dagi kabi bitta Sozlamalar»): hisob va «⋯» — bitta tugma (#prefPop). Kirgan — ism harfi; menyu: balans, tanga,
    *  Loyihalar, til, tema, ulashish, «Sozlamalar» oynasi (ui/settings.ts), chiqish. id lar avvalgidek (#acctBal, #acctBuy, #acctCoins, #acctOut, #back, #langSw, #themeBtn) */
-  private setOpts(): SetOpts { return { onLang: l => this.setLang(l), onLogout: () => this.afterLogout(), tour: () => startTour(0) }; }
+  private setOpts(): SetOpts { return { onLang: l => this.setLang(l), onLogout: () => this.afterLogout(), tour: () => startTour(0), scene: () => this.sceneSettings() }; }
   private afterLogout(): void { if (needsLogin(this.step.id)) this.go(STEPS.find(x => x.id === 'uchastka')!); }
   private acctOn(): boolean { return !!currentUser() && authRequired() && !isLinkOwner(); }
   private prefBtn(lang: HTMLElement, theme: HTMLElement): HTMLElement {
@@ -754,28 +754,24 @@ export class Editor {
     const g = this.store.doc.gstyle, gs = !!g && g !== 'joriy';
     this.run(() => this.store.dispatch({ type: 'setContext', patch: gs ? { gsSat: k === 'sputnik' } : { base: k } }));
   }
+  /** 08.12 (egasi tanlovi «Eskizdagidek qil»): «Uslub» — bitta uslub tanlovi (9), fon (Sxematik · Sunʼiy yoʻldosh · Dunyo), yigʻiq «Fon rangi va nomlar».
+   *  Koʻchdi (id lar oʻsha): grafika shabloni (#scGStyle) va portlatilgan qatlamlar (#exOn, #exGap) — «Taqdimot» menyusiga;
+   *  sahna tafsiloti (#liteSeg), batafsil fasad (#detOn), qogʻoz (#paperOn) — Sozlamalar › Koʻrinish (bir marta tanlanadi) */
   private stylePop(): HTMLElement {
     const cs = this.store.doc.context, img = !!this.ctxMgr.current?.imagery, eb = this.effBase, gsBg = this.gsBg;
-    const gapR = range({ min: 0.2, max: 1.5, step: 0.05, value: this.scene.explodeGap, id: 'exGap', 'aria-label': tr('Qatlamlar oraligʻi'), disabled: !this.scene.exploded, oninput: v => this.scene.setExploded(this.scene.exploded, v) });
-    const gapIn = gapR.querySelector('input')!;
     const li = (k: string, sub: string, ctl: Node) => h('div', { class: 'li' }, h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : ''), ctl);
     const tile = (attrs: Record<string, unknown>, t: string, sub: string) => h('button', { class: 'tile', ...attrs }, h('b', {}, t), h('span', { class: 'sub' }, sub));
     const pal = !(cs.loaded || eb === 'sputnik') && !gsBg;
-    return h('div', { class: 'popbody' },
-      // 07.12 (qobiq 1b, I1): yuqori paneldan — sahna tafsiloti (Sodda / Toʻliq) va dunyo xaritasi
-      h('div', { class: 'glabel' }, h('span', {}, tr('Sahna tafsiloti'))),
-      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, this.liteSeg(),
-        h('button', { type: 'button', class: 'btn btn-sm', id: 'worldBtn', title: tr('Dunyo xaritasi'), onclick: () => { this.closePop(); void this.openWorld(); } }, svgIcon(ICON.globe), h('span', {}, tr('Dunyo')))),
-      h('div', { class: 'glabel' }, h('span', {}, tr('Fon xaritasi')), gsBg ? h('span', { id: 'baseGs' }, tr('shablon rangida')) : ''),
-      h('div', { class: 'tiles c2', role: 'group', id: 'baseSw' }, ...([['maket', cs.loaded ? 'Maket' : 'Stilistik', cs.loaded ? 'oq relyef, OSM qatlamlari' : 'cheksiz vektor xarita'], ['sputnik', 'Sunʼiy yoʻldosh', img || !cs.loaded ? 'Esri World Imagery' : 'atrofni qayta yuklang']] as const).map(([k, t, n]) =>
-        tile({ 'data-base': k, 'aria-pressed': eb === k, disabled: k === 'sputnik' && !img && cs.loaded, onclick: () => { this.pickBase(k); this.refreshPop(); } }, tr(t), tr(n)))),
-      gsBg ? h('span', { class: 't-small', id: 'baseGsNote' }, tr('Grafika shablonida fon — shablonning och vektor xaritasi. Sunʼiy yoʻldoshni shu yerda qoʻlda yoqish mumkin.')) : '',
-      pal ? h('div', { class: 'glabel' }, h('span', {}, tr('Xarita uslubi')), h('span', {}, tf('${n} ta', { n: Object.keys(PALETTES).length }))) : '',
-      pal ? h('div', { class: 'ugrp', role: 'group', id: 'palSw', 'aria-label': tr('Xarita uslubi') }, h('div', {}, ...Object.entries(PALETTES).map(([k, p]) =>
+    const more = h('details', { class: 'how', id: 'palMore' }, h('summary', {}, h('span', { style: 'display:flex;flex-direction:column;gap:1px' }, h('b', {}, tr('Fon rangi va nomlar')), h('span', { class: 't-small', style: 'font-weight:400' }, tf('${n} rang · koʻcha nomlari', { n: Object.keys(PALETTES).length })))),
+      h('div', { class: 'col', style: 'gap:8px' },
+        h('div', { class: 'ugrp', role: 'group', id: 'palSw', 'aria-label': tr('Xarita uslubi') }, h('div', {}, ...Object.entries(PALETTES).map(([k, p]) =>
         h('button', { class: 'uchip', 'data-pal': k, title: p.n, 'aria-pressed': basePrefs().pal === k, onclick: () => { setBasePrefs({ pal: k }); void this.showBaseMap(); this.refreshPop(); } },
-          h('i', { style: `background:linear-gradient(135deg, ${p.bg} 0 45%, ${p.bld} 45% 70%, ${p.water} 70%)` }), tr(p.n))))) : '',
-      pal ? h('div', { class: 'group' }, li(tr('Koʻcha va joy nomlari'), '', sw({ id: 'palLab', label: tr('Koʻcha va joy nomlari'), on: basePrefs().labels, onchange: v => { setBasePrefs({ labels: v }); void this.showBaseMap(); } }))) : '',
-      // 07.12 (R1): 8 uslub bitta guruhda — namuna (fon, atrof, loyiha, uslub rangi) va nom; izoh — sichqoncha ustida
+          h('i', { style: `background:linear-gradient(135deg, ${p.bg} 0 45%, ${p.bld} 45% 70%, ${p.water} 70%)` }), tr(p.n))))),
+        h('div', { class: 'group' }, li(tr('Koʻcha va joy nomlari'), '', sw({ id: 'palLab', label: tr('Koʻcha va joy nomlari'), on: basePrefs().labels, onchange: v => { setBasePrefs({ labels: v }); void this.showBaseMap(); } })))
+      )) as HTMLDetailsElement;
+    more.open = this.palOpen; more.addEventListener('toggle', () => { this.palOpen = more.open; });
+    return h('div', { class: 'popbody' },
+      // 07.12 (R1): uslublar bitta guruhda — namuna (fon, atrof, loyiha, uslub rangi) va nom; izoh — sichqoncha ustida
       h('div', { class: 'glabel' }, h('span', {}, tr('Uslub')), h('span', {}, tf('${n} ta', { n: STYLES2.length }))),
       h('div', { class: 'tiles c4', id: 'styleSw', role: 'radiogroup', 'aria-label': tr('Uslub') }, ...STYLES2.map(x => {
         const key = x.zone?.turar ?? (x.fn ? '#e0a47c' : undefined) ?? x.accent?.top ?? x.mat?.gisht[0] ?? x.proj.side;
@@ -783,17 +779,52 @@ export class Editor {
           h('i', { 'aria-hidden': 'true', style: `display:block;width:100%;height:14px;margin-bottom:4px;border-radius:4px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);background:linear-gradient(135deg, ${x.bg} 0 34%, ${x.ctx.side} 34% 52%, ${key} 52% 78%, ${x.proj.line} 78%)` }),
           h('b', {}, tr(x.tkey ?? x.name)));
       })),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Fon')), gsBg ? h('span', { id: 'baseGs' }, tr('shablon rangida')) : ''),
+      h('div', { class: 'tiles c3', role: 'group', id: 'baseSw' }, ...([['maket', cs.loaded ? 'Maket' : 'Stilistik', cs.loaded ? 'oq relyef, OSM qatlamlari' : 'cheksiz vektor xarita'], ['sputnik', 'Sunʼiy yoʻldosh', img || !cs.loaded ? 'Esri World Imagery' : 'atrofni qayta yuklang']] as const).map(([k, t, n]) =>
+        tile({ 'data-base': k, 'aria-pressed': eb === k, disabled: k === 'sputnik' && !img && cs.loaded, onclick: () => { this.pickBase(k); this.refreshPop(); } }, tr(t), tr(n))),
+        // 08.12 (egasi: Uslub soddalashtirish): «Dunyo» — fon tanlovi qatorida
+        tile({ id: 'worldBtn', title: tr('Dunyo xaritasi'), onclick: () => { this.closePop(); void this.openWorld(); } }, tr('Dunyo'), tr('butun xarita'))),
+      gsBg ? h('span', { class: 't-small', id: 'baseGsNote' }, tr('Grafika shablonida fon — shablonning och vektor xaritasi. Sunʼiy yoʻldoshni shu yerda qoʻlda yoqish mumkin.')) : '',
+      pal ? more : '',
+      h('span', { class: 't-small' }, tr('Fon va uslub faqat koʻrinishga taʼsir qiladi — loyiha, hisob-kitob va meʼyorlar oʻzgarmaydi.')));
+  }
+  private palOpen = false;
+  /** 08.12: «Taqdimot» menyusida — grafika shabloni (funksiya ranglari) va portlatilgan qatlamlar (avval «Uslub» da edi) */
+  /** «Taqdimot» menyusi: sahna rejimi, Grafika, Chizmadon; 08.12 — portlatilgan qatlamlar va grafika shabloni */
+  private presBody(): HTMLElement {
+    return h('div', { class: 'col menu-col' },
+        // 18.11 (T1, egasi: taqdimotda noutbuk ekranida sahna koʻrinmay qoldi): sahna rejimi; P / Esc
+        h('button', { class: 'mi', id: 'sahnaBtn', 'aria-pressed': String(this.sahna), onclick: () => { this.closePop(); this.setSahna(!this.sahna); } }, h('b', {}, tr('Sahna rejimi (P)')), h('span', {}, tr('Panellar yashiriladi — taqdimot uchun. Chiqish: Esc'))),
+        h('button', { class: 'mi', id: 'gxOpen', onclick: () => { this.closePop(); this.startFrame(); } }, h('b', {}, tr('Grafika')), h('span', {}, tr('Masshtabli varaqlar: bosh reja, zonalash, figure-ground, landshaft — SVG/PNG'))),
+        h('button', { class: 'mi', id: 'chOpen', onclick: () => { this.closePop(); this.openCh(); } }, h('b', {}, tr('Chizmadon')), h('span', {}, tr('Taqdimot albomi va tahlil diagrammalari'))),
+      ...this.presExtras());
+  }
+  private presExtras(): HTMLElement[] {
+    const gapR = range({ min: 0.2, max: 1.5, step: 0.05, value: this.scene.explodeGap, id: 'exGap', 'aria-label': tr('Qatlamlar oraligʻi'), disabled: !this.scene.exploded, oninput: v => this.scene.setExploded(this.scene.exploded, v) });
+    const gapIn = gapR.querySelector('input')!;
+    const li = (k: string, sub: string, ctl: Node) => h('div', { class: 'li' }, h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : ''), ctl);
+    const gs = h('details', { class: 'how', id: 'gsMore' }, h('summary', {}, tr('Grafika shabloni')),
       // c74: sahna grafika shabloni — loyihada saqlanadi (doc.gstyle); funksiya ranglari va daraxtlar; varaqlar va albom — oʻz sozlamasida
-      h('div', { class: 'glabel' }, h('span', {}, tr('Grafika shabloni'))),
-      // 07.12 (egasi): ikki qatlam — uslub sahnani qanday chizadi, shablon nima qanday rangda (funksiya ranglari)
-      h('span', { class: 't-small', id: 'gsNote', style: 'margin-top:-4px' }, tr('funksiya ranglari — loyihada, varaqlar bilan bir xil')),
-      gstylePicker('scGStyle', this.store.doc.gstyle, v => { this.run(() => this.store.dispatch({ type: 'setGStyle', id: v })); this.refreshPop(); }),
-      h('div', { class: 'group' },
-        li(tr('Batafsil fasad (3D)'), tr('derazalar, romlar, balkonlar'), sw({ id: 'detOn', label: tr('Batafsil fasad (3D)'), on: this.scene.detail, onchange: v => { this.scene.setDetail(v); try { localStorage.setItem('mr-detail', v ? '1' : '0'); } catch { /* */ } } })),
-        li(tr('Qogʻoz teksturasi'), tr('mayda don va gʻijim — faqat ekranda, eksportga kirmaydi'), sw({ id: 'paperOn', label: tr('Qogʻoz teksturasi'), on: this.el.scene.hasAttribute('data-paper'), onchange: v => { this.el.scene.toggleAttribute('data-paper', v); try { localStorage.setItem('mr-paper', v ? '1' : '0'); } catch { /* */ } } })),
+      h('div', { class: 'col', style: 'gap:6px' },
+        h('span', { class: 't-small', id: 'gsNote' }, tr('funksiya ranglari — loyihada, varaqlar bilan bir xil')),
+        gstylePicker('scGStyle', this.store.doc.gstyle, v => { this.run(() => this.store.dispatch({ type: 'setGStyle', id: v })); this.refreshPres(); }))) as HTMLDetailsElement;
+    gs.open = this.gsOpen; gs.addEventListener('toggle', () => { this.gsOpen = gs.open; });
+    return [
+      h('div', { class: 'group', style: 'margin-top:6px' },
         li(tr('Portlatilgan qatlamlar'), tr('atrof → koʻchalar → kvartallar → binolar'), sw({ id: 'exOn', label: tr('Portlatilgan qatlamlar'), on: this.scene.exploded, onchange: v => { this.scene.setExploded(v, Number(gapIn.value)); gapIn.disabled = !v; gapR.classList.toggle('off', !v); } }))),
-      h('div', { class: 'row', style: 'gap:10px;align-items:center' }, h('span', { class: 't-small', style: 'white-space:nowrap' }, tr('Qatlamlar oraligʻi')), h('div', { style: 'flex:1;min-width:0' }, gapR)),
-      h('span', { class: 't-small' }, tr('Fon va uslub faqat koʻrinishga taʼsir qiladi — loyiha, hisob-kitob va meʼyorlar oʻzgarmaydi. Portlatilgan qatlamlar taqdimot uchun aksonometriyada yaxshi koʻrinadi.')));
+      h('div', { class: 'row', style: 'gap:10px;align-items:center;padding:0 10px' }, h('span', { class: 't-small', style: 'white-space:nowrap' }, tr('Qatlamlar oraligʻi')), h('div', { style: 'flex:1;min-width:0' }, gapR)),
+      gs];
+  }
+  private gsOpen = false;
+  private refreshPres(): void { const p = this.pop; if (p?.dataset.for !== 'presPop') return; p.replaceChildren(this.presBody()); }
+  /** 08.12: Sozlamalar › Koʻrinish — Master reja sahnasi (bir marta tanlanadi, shu brauzerda saqlanadi) */
+  private sceneSettings(): HTMLElement[] {
+    const li = (k: string, sub: string, ctl: Node) => h('div', { class: 'set-row' }, h('div', { class: 'set-k' }, h('b', {}, k), sub ? h('span', {}, sub) : ''), h('div', { class: 'set-v' }, ctl));
+    return [
+      li(tr('Sahna tafsiloti'), tr('Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi'), this.liteSeg()),
+      li(tr('Batafsil fasad (3D)'), tr('derazalar, romlar, balkonlar'), sw({ id: 'detOn', label: tr('Batafsil fasad (3D)'), on: this.scene.detail, onchange: v => { this.scene.setDetail(v); try { localStorage.setItem('mr-detail', v ? '1' : '0'); } catch { /* */ } } })),
+      li(tr('Qogʻoz teksturasi'), tr('mayda don va gʻijim — faqat ekranda, eksportga kirmaydi'), sw({ id: 'paperOn', label: tr('Qogʻoz teksturasi'), on: this.el.scene.hasAttribute('data-paper'), onchange: v => { this.el.scene.toggleAttribute('data-paper', v); try { localStorage.setItem('mr-paper', v ? '1' : '0'); } catch { /* */ } } })),
+    ];
   }
 
   /* ---------- tahliliy qatlamlar: qavatlar soni, yuza qizishi, suv bosish (HAND), namlik (TWI) ---------- */
@@ -806,7 +837,6 @@ export class Editor {
   private hydroCache: { key: string; hy: Hydro; g: TerrainGrid; c0: XY } | null = null;
   private layPop(): HTMLElement {
     const li2 = (k: string, sub: string, ctl: Node) => h('div', { class: 'li' }, h('span', { class: 'k' }, k, h('span', { class: 'sub' }, sub)), ctl);
-    const opt = (k: typeof this.mapKind, t: string, note: string) => h('button', { class: 'tile', 'data-map': k, 'aria-pressed': this.mapKind === k, disabled: this.mapBusy, onclick: () => void this.runMap(k) }, h('b', {}, tr(t)), h('span', { class: 'sub' }, tr(note)));
     const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
     const cs = this.store.doc.context;
     return h('div', { class: 'popbody' },
@@ -816,24 +846,33 @@ export class Editor {
       h('div', { class: 'col', style: 'gap:6px' }, h('span', { class: 't-small', style: 'font-weight:600;color:var(--ink-2)' }, tr('Daha va yer uchastkasi')),
         h('div', { class: 'seg sm', id: 'lblMode', role: 'group', 'aria-label': tr('Daha va yer uchastkasi') }, ...LABEL_MODES.map(m => h('button', { 'data-lmode': m.id, 'aria-pressed': this.scene.labelMode === m.id, onclick: () => { this.scene.setLabelMode(m.id); this.refreshPop(); } }, tr(m.name)))),
         h('span', { class: 't-small' }, tr('Avtomatik — masshtab va boʻsh joyga qarab (sukut). Boshqasi — eng yuqori daraja; sigʻmasa baribir pasayadi.'))),
+      (() => { const d = h('details', { class: 'how', id: 'lblMore' }, h('summary', {}, h('span', { style: 'display:flex;flex-direction:column;gap:1px' }, h('b', {}, tr('Batafsil yozuvlar')), h('span', { class: 't-small', style: 'font-weight:400' }, tr('qavatlar, koʻcha nomlari, uy raqamlari, P/V')))),
+        h('div', { class: 'col', style: 'gap:8px' },
       h('div', { class: 'group' },
-        li2(tr('Qavatlar soni'), tr('bino tomida, faqat ≥ 1:2000 da'), sw({ id: 'flOn', label: tr('Qavatlar soni (raqam)'), on: this.scene.floorLabels, onchange: v => this.scene.setFloorLabels(v) })),
-        li2(tr('Koʻcha nomlari'), tr('oʻq boʻylab'), sw({ id: 'stNames', label: tr('Koʻcha nomlari'), on: this.scene.streetNames, onchange: v => this.scene.setStreetNames(v) })),
-        li2(tr('Atrof binolari raqami'), 'OSM', sw({ id: 'hNums', label: tr('Atrof binolari raqami'), on: this.scene.houseNums, onchange: v => this.scene.setHouseNums(v) })),
-        li2(tr('Avtoturargoh belgilari'), tr('P — pandus va yer osti parkovka, V — shamollatish shaxtasi'), sw({ id: 'pvOn', label: tr('Avtoturargoh belgilari'), on: this.scene.entryMarks, onchange: v => this.scene.setEntryMarks(v) }))),
-      h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Qanday tanlanadi')), h('div', {}, tr('Har uchastkada binolardan 2 m nari eng katta boʻsh toʻrtburchak topiladi. 3 → 2 → 1 daraja ketma-ket sinaladi; birinchi sigʻgani chiziladi. Ekranda shrift 12/11 px, varaqda 3,5/2,5 mm (GOST 2.304-81 qatoridan). Sigʻmagan yozuvlar «Yer uchastkalari» jadvalida.'))),
-      h('div', { class: 'glabel' }, h('span', {}, tr('Yer sathi xaritasi'))),
-      h('div', { class: 'tiles c2' },
-        opt('yoq', 'Yoʻq', 'xaritani olib tashlash'),
-        opt('issiq', 'Yuza qizishi', 'taxmin: qoplama + soya, 15 iyul 11–17'),
-        opt('hand', 'Suv bosish xavfi (HAND)', 'drenajdan balandlik, relyef boʻyicha'),
-        opt('twi', 'Namlik (TWI)', 'suv yigʻiladigan pastliklar'),
-        opt('kor', 'Koʻrinish — loyiha', 'har nuqtadan 100 m atrofga koʻrinadigan maydon'),
-        opt('kor0', 'Koʻrinish — hozir', 'oʻsha nuqtalar, faqat mavjud binolar')),
+          li2(tr('Qavatlar soni'), tr('bino tomida, faqat ≥ 1:2000 da'), sw({ id: 'flOn', label: tr('Qavatlar soni (raqam)'), on: this.scene.floorLabels, onchange: v => this.scene.setFloorLabels(v) })),
+          li2(tr('Koʻcha nomlari'), tr('oʻq boʻylab'), sw({ id: 'stNames', label: tr('Koʻcha nomlari'), on: this.scene.streetNames, onchange: v => this.scene.setStreetNames(v) })),
+          li2(tr('Atrof binolari raqami'), 'OSM', sw({ id: 'hNums', label: tr('Atrof binolari raqami'), on: this.scene.houseNums, onchange: v => this.scene.setHouseNums(v) })),
+          li2(tr('Avtoturargoh belgilari'), tr('P — pandus va yer osti parkovka, V — shamollatish shaxtasi'), sw({ id: 'pvOn', label: tr('Avtoturargoh belgilari'), on: this.scene.entryMarks, onchange: v => this.scene.setEntryMarks(v) }))),
+        h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Qanday tanlanadi')), h('div', {}, tr('Har uchastkada binolardan 2 m nari eng katta boʻsh toʻrtburchak topiladi. 3 → 2 → 1 daraja ketma-ket sinaladi; birinchi sigʻgani chiziladi. Ekranda shrift 12/11 px, varaqda 3,5/2,5 mm (GOST 2.304-81 qatoridan). Sigʻmagan yozuvlar «Yer uchastkalari» jadvalida.')))
+        )) as HTMLDetailsElement; d.open = this.lblOpen; d.addEventListener('toggle', () => { this.lblOpen = d.open; }); return d; })(),
+      // 08.12 (egasi: «Qatlamlar»ni soddalashtirish): yer sathi xaritalari — oʻz qadamida (6 · 9 · 10); bu yerda faqat yoqilgani va oʻchirish
+      this.mapKind !== 'yoq' ? h('div', { class: 'glabel' }, h('span', {}, tr('Tahlil xaritasi'))) : '',
+      this.mapKind !== 'yoq' ? h('div', { class: 'li', id: 'mapActive' }, h('span', { class: 'k' }, tr(MAP_NAME[this.mapKind]), h('span', { class: 'sub' }, tf('${n}-qadam', { n: STEPS.find(x => x.id === MAP_STEP[this.mapKind])?.n ?? '' }))),
+        h('button', { class: 'ib sm', id: 'mapOff', title: tr('Xaritani olib tashlash'), 'aria-label': tr('Xaritani olib tashlash'), onclick: () => void this.runMap('yoq') }, svgIcon(IC.x))) : '',
       this.mapBusy ? h('div', { class: 'note', id: 'mapBusy' }, tr('Hisoblanmoqda…')) : '',
-      h('span', { class: 't-small' }, tr('Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Insolyatsiya va shamol xaritalari ham shu qatlamni ishlatadi.')),
+      h('span', { class: 't-small' }, tr('Yer sathi xaritalari — oʻz qadamida: yuza qizishi — 6-qadam, koʻrinish — 9-qadam, suv bosish (HAND) va namlik (TWI) — 10-qadam.')),
       this.mapInfo ? h('div', { class: 'glabel' }, h('span', {}, tr('Xarita legendasi')), h('span', {}, tr('tanlangan xarita boʻyicha'))) : '',
       this.mapInfo ? h('div', { class: 'leg' }, ...this.mapInfo.bins.map(b => h('div', {}, h('i', { style: `background:${hex(b.color)}` }), h('span', {}, tr(b.label))))) : '');
+  }
+  private lblOpen = false;
+  /** 08.12: yer sathi xaritasi tugmalari — qadam panelida (6: yuza qizishi · 9: koʻrinish · 10: HAND, TWI) */
+  private mapTiles(keys: (typeof this.mapKind)[]): HTMLElement {
+    const opt = (k: typeof this.mapKind) => h('button', { class: 'tile', 'data-map': k, 'aria-pressed': this.mapKind === k, disabled: this.mapBusy, onclick: () => void this.runMap(this.mapKind === k ? 'yoq' : k) }, h('b', {}, tr(MAP_NAME[k])), h('span', { class: 'sub' }, tr(MAP_NOTE[k])));
+    return h('div', { class: 'col', id: 'mapTiles', style: 'gap:6px;margin-top:14px' },
+      h('div', { class: 'glabel' }, h('span', {}, tr('Yer sathi xaritasi'))),
+      h('div', { class: 'tiles c2' }, ...keys.map(opt)),
+      this.mapBusy ? h('div', { class: 'note', id: 'mapBusy2' }, tr('Hisoblanmoqda…')) : '',
+      h('span', { class: 't-small' }, tr('Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.')));
   }
   private renderMapLegend(): void {
     let el = this.el.stage.querySelector<HTMLDivElement>('.maplegend');
@@ -846,11 +885,11 @@ export class Editor {
   }
   private async runMap(k: typeof this.mapKind): Promise<void> {
     this.mapKind = k;
-    if (k === 'yoq') { this.scene.setGroundMap(null); this.mapInfo = null; this.renderMapLegend(); this.refreshPop(); return; }
-    this.mapBusy = true; this.refreshPop();
+    if (k === 'yoq') { this.scene.setGroundMap(null); this.mapInfo = null; this.renderMapLegend(); this.refreshPop(); if (['quyosh', 'xizmat', 'muhandis'].includes(this.step.id)) this.renderPanel(); return; }
+    this.mapBusy = true; this.refreshPop(); if (['quyosh', 'xizmat', 'muhandis'].includes(this.step.id)) this.renderPanel();
     try { if (k === 'issiq') await this.heatMap(); else if (k === 'kor' || k === 'kor0') await this.korMap(k === 'kor0'); else this.hydroMap(k); }
     catch (e) { toast((e as Error).message); this.mapKind = 'yoq'; this.mapInfo = null; this.scene.setGroundMap(null); }
-    finally { this.mapBusy = false; this.refreshPop(); this.renderMapLegend(); }
+    finally { this.mapBusy = false; this.refreshPop(); this.renderMapLegend(); if (['quyosh', 'xizmat', 'muhandis'].includes(this.step.id)) this.renderPanel(); }
   }
   /** hisob oynasi: uchastka (+ chekka) yoki markaz atrofida 250 m */
   private mapWindow(margin: number): [number, number, number, number] {
@@ -6033,13 +6072,13 @@ export class Editor {
     }
     if (s.id === 'hajm') this.hajmPanel(body);
     if (s.id === 'kocha') this.kochaPanel(body);
-    if (s.id === 'quyosh') this.quyoshPanel(body);
+    if (s.id === 'quyosh') { this.quyoshPanel(body); body.append(this.mapTiles(['issiq'])); }
     if (s.id === 'fasad') this.fasadPanel(body);
     if (s.id === 'kvartira') this.kvartiraPanel(body);
-    if (s.id === 'xizmat') this.xizmatPanel(body);
+    if (s.id === 'xizmat') { this.xizmatPanel(body); body.append(this.mapTiles(['kor', 'kor0'])); }
     if (s.id === 'parsel') this.parselPanel(body);
     if (s.id === 'yashil') this.yashilPanel(body);
-    if (s.id === 'muhandis') this.muhandisPanel(body);
+    if (s.id === 'muhandis') { this.muhandisPanel(body); body.append(this.mapTiles(['hand', 'twi'])); }
     if (s.id === 'iqtisod') { this.stagesBlock(body); this.costPanel(body); }   // 08.12: alohida qadam (navbatlar → smeta / TIA → tushum → SWOT)
     if (s.id === 'tekshiruv') body.append(this.register());
     if (s.id === 'eksport') {

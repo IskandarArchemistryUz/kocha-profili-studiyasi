@@ -31,22 +31,22 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`grafika sh
   const tag = `${w}${dark ? 'd' : 'l'}`;
 
   // ---------- 3D sahna: shablon loyihada saqlanadi ----------
-  await page.click('#stylePop');
+  await page.click('#presPop');   // 08.12: grafika shabloni — «Taqdimot» menyusida
   await expect(page.locator('#scGStyle [data-gstyle]')).toHaveCount(STYLES.length);
   await expect(page.locator('#scGStyle [data-gstyle=joriy]')).toHaveAttribute('aria-pressed', 'true');
-  await page.click('#stylePop');
+  await page.click('#presPop');
   await page.evaluate(() => { const sc = (window as any).__mr.scene; sc.setView('axo'); sc.frameDoc((window as any).__mr.store.doc); });
   for (const s of STYLES) {
-    await page.click('#stylePop'); await page.click(`#scGStyle [data-gstyle=${s}]`);
+    await page.click('#presPop'); await page.click(`#scGStyle [data-gstyle=${s}]`);
     await expect(page.locator(`#scGStyle [data-gstyle=${s}]`)).toHaveAttribute('aria-pressed', 'true');
-    await page.click('#stylePop');
+    await page.click('#presPop');
     expect(await page.evaluate(() => (window as any).__mr.store.doc.gstyle ?? 'joriy')).toBe(s);
     // 3D daraxtlar: shablonda — bir nechta shakl (InstancedMesh), asl uslubda — bitta dumaloq toj
     const crowns = await page.evaluate(() => { const g: number[] = []; (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.tree === 'crown') g.push(o.geometry.type === 'IcosahedronGeometry' ? 1 : 2); }); return g; });
     if (s === 'joriy') expect(crowns.every(x => x === 1)).toBe(true); else expect(crowns.length).toBeGreaterThan(0);
     if (SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: `${SHOTS}/sahna_${s}_${tag}.png` }); }
   }
-  await page.click('#stylePop'); await page.click('#scGStyle [data-gstyle=joriy]'); await page.click('#stylePop');
+  await page.click('#presPop'); await page.click('#scGStyle [data-gstyle=joriy]'); await page.click('#presPop');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.gstyle)).toBeUndefined();
 
   // ---------- Varaqlar ----------

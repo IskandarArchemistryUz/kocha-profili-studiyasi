@@ -107,3 +107,11 @@ export async function themeToggle(page: Page): Promise<void> {
   await page.locator(`.um-pop [data-theme-k=${dark ? 'light' : 'dark'}]`).click();
   await page.keyboard.press('Escape');
 }
+
+/** 08.12: Master reja sahna sozlamalari (#liteSeg, #detOn, #paperOn) — Sozlamalar › Koʻrinish oynasida */
+export async function sceneSettings(page: Page): Promise<void> {
+  if (await page.locator('#settings #liteSeg').isVisible().catch(() => false)) return;
+  if (await page.locator('.pop').count()) await page.mouse.click(5, 300);
+  await page.locator('#prefPop').click(); await page.locator('#setOpen').click(); await page.locator('#setNav-korinish').click();
+}
+export async function closeSettings(page: Page): Promise<void> { if (await page.locator('#settings').count()) await page.locator('#setClose').click(); }
