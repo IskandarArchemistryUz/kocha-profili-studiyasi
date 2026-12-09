@@ -919,6 +919,27 @@ export class Scene3D {
   }
   /** Tanlovni sahnani qayta qurmasdan oʻrnatish (keyin baribir update chaqiriladigan joylar uchun) */
   setSelection(id: string | null): void { this.selected = id; }
+  /** 09.12 (egasi, Hektar g‘oyasi 3): ko‘rsatkich qatori ustida — unga kiradigan binolar sahnada ko‘k (yarim shaffof qobiq + kontur) */
+  private hoverG: THREE.Group | null = null;
+  setHoverBuildings(doc: Project, ids: string[] | null): void {
+    if (this.hoverG) { disposeGroup(this.hoverG); this.scene.remove(this.hoverG); this.hoverG = null; }
+    if (ids && ids.length) {
+      const fr = frame(doc.origin), g = new THREE.Group(); g.name = 'kpi-hover'; g.renderOrder = 40;
+      const fill = new THREE.MeshBasicMaterial({ color: 0xa9c4ff, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const edge = new THREE.LineBasicMaterial({ color: 0x425ff6, transparent: true, opacity: 0.95 });
+      const set = new Set(ids);
+      for (const b of doc.buildings) {
+        if (!set.has(b.id) || b.footprint.length < 3) continue;
+        const r = b.footprint.map(fr.toLocal), LV = bLevels(doc.settings, b), g0 = Math.min(...r.map(p => this.H(p[0], p[1]))), h = Math.max(1, LV.h);
+        const sh = new THREE.Shape(r.map(p => new THREE.Vector2(p[0], p[1])));
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: h + 0.15, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(geo, fill); m.position.y = g0 + LV.z0 - 0.05; m.renderOrder = 40; g.add(m);
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), edge); e.position.copy(m.position); e.renderOrder = 41; g.add(e);
+      }
+      this.scene.add(g); this.hoverG = g;
+    }
+    this.invalidate(false);
+  }
   /** 09.12 (egasi: «hududdagi cheklovlar alohida qatlam boʻlsin»): sahnada yashirilgan cheklov turlari — faqat koʻrinish */
   private limHide = new Set<string>();
   get limitHidden(): ReadonlySet<string> { return this.limHide; }
