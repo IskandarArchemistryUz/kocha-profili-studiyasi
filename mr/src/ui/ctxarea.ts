@@ -86,7 +86,7 @@ export class CtxArea {
     if (this.on) this.paint();
   }
 
-  private clear(): void { this.scene.setPreview([]); this.scene.setHandles([]); this.scene.setDragLabel(null); }
+  private clear(): void { this.scene.setPreview([]); this.scene.setHandles([]); this.scene.setDragLabel(null); this.scene.setOutsideDim(null); }
 
   /** tutqichlar (mahalliy XY, loyiha markazi tizimida) */
   private handles(fr: ReturnType<typeof frame>, s: CAState): { k: Hit; p: XY }[] {
@@ -100,6 +100,7 @@ export class CtxArea {
     const s = this.state; if (!this.on) return;
     if (!s) { this.clear(); return; }
     const fr = frame(this.origin()), ring = caRing(s).map(p => fr.toLocal(p)), hs = this.handles(fr, s), c = fr.toLocal(s.c);
+    this.scene.setOutsideDim(ring);   // 09.12 (egasi): hududdan tashqari xiraroq
     this.scene.setPreview([], false, false, [ring]);   // faqat chiziq (doirada 72 ta nuqta belgisi koʻrinmasin)
     this.scene.setHandles(hs.filter(x => x.k !== 'move').map(x => x.p), [c]);
     const top: XY = s.shape === 'rect' ? [c[0], c[1] + s.hh] : [c[0], c[1] + s.r];
