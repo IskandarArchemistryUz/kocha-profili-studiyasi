@@ -59,7 +59,8 @@ export function siteFogUniforms(): SiteFogU {
 /**
  * Materialga tuman (bir marta; takror chaqirish xavfsiz). Sprite va ShaderMaterial — tegilmaydi.
  * ground — yer (relyef): 09.12 (egasi: uchastka atrofida «qoramtir» halqa) — yoritilgan Lambert yer fondan ~10 % toʻq chiqardi va
- * tuman oraligʻida koʻrinardi; uslubda soyasiz tekis yer aynan oʻz rangida (≈ fon) chiqadi, soyalar saqlanadi.
+ * tuman oraligʻida koʻrinardi; uslubda soyasiz tekis yer aynan oʻz rangida (≈ fon) chiqadi, soyalar saqlanadi. Yer binolardan tezroq
+ * (≈ 150 m da) toʻliq fonga oʻtadi — Studiyada ham iliq halqa qolmaydi.
  */
 export function withSiteFog(mat: THREE.Material, U: SiteFogU, ground = false): void {
   if (mat.userData.siteFog || (mat as THREE.ShaderMaterial).isShaderMaterial || (mat as THREE.SpriteMaterial).isSpriteMaterial) return;
@@ -74,7 +75,7 @@ export function withSiteFog(mat: THREE.Material, U: SiteFogU, ground = false): v
     sfgW = instanceMatrix * sfgW;
   #endif
     sfgW = modelMatrix * sfgW; vSfg = vec2(sfgW.x, -sfgW.z); }`);
-    sh.fragmentShader = 'uniform sampler2D sfgT;\nuniform vec4 sfgM;\nuniform vec3 sfgC;\nuniform float sfgG;\nvarying vec2 vSfg;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (sfgM.w > 0.0) {${ground ? ' gl_FragColor.rgb *= sfgG;' : ''} float sfgT0 = texture2D(sfgT, (vSfg - sfgM.xy) / sfgM.z).r; float sfgF = mix(sfgT0 * sfgM.w, 1.0, smoothstep(0.85, 1.0, sfgT0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, sfgC, clamp(sfgF, 0.0, 1.0)); }
+    sh.fragmentShader = 'uniform sampler2D sfgT;\nuniform vec4 sfgM;\nuniform vec3 sfgC;\nuniform float sfgG;\nvarying vec2 vSfg;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `if (sfgM.w > 0.0) {${ground ? ' gl_FragColor.rgb *= sfgG;' : ''} float sfgT0 = texture2D(sfgT, (vSfg - sfgM.xy) / sfgM.z).r; float sfgF = mix(sfgT0 * sfgM.w, 1.0, smoothstep(0.85, 1.0, sfgT0));${ground ? ' sfgF = max(sfgF, smoothstep(0.0, 0.25, sfgT0));' : ''} gl_FragColor.rgb = mix(gl_FragColor.rgb, sfgC, clamp(sfgF, 0.0, 1.0)); }
 #include <tonemapping_fragment>`);
   };
   mat.customProgramCacheKey = () => prevKey() + (ground ? '|sfgG' : '|sfg');
