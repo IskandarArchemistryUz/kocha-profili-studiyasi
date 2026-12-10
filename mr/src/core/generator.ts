@@ -127,7 +127,7 @@ let farLo = Infinity, farHi = 0;
 /**
  * Qirra oraligʻini [c0, c1] seksiyalarga boʻlish.
  * Moʻljal rejimi — teng boʻlaklar (uzunlik ≈ len). Aniq rejim — har seksiya aynan len; qoldiq ≥ 9 m — qisqa seksiya (oxirida),
- * 3–9 m — oraliq (oʻrtada; bitta seksiyada — oxirida), < 3 m — oxirgi seksiyaga qoʻshiladi (izohda koʻrsatiladi).
+ * 6–9 m — oraliq (oʻrtada; bitta seksiyada — oxirida), 3–6 m — oxirgi seksiya bilan teng ikki qisqa seksiya, < 3 m — oxirgi seksiyaga qoʻshiladi (izohda koʻrsatiladi).
  */
 function spans(c0: number, c1: number, len: number, exact: boolean, maxLen?: number): [number, number][] {
   // 09.12: variant — qoldiq (qisqa seksiya yoki oraliq) qirraning boshida: boʻlaklar teskari tomondan oʻlchanadi
@@ -142,6 +142,14 @@ function spansRaw(c0: number, c1: number, len: number, exact: boolean, maxLen?: 
   if (m === 0) { XS.short++; return [[c0, c1]]; }
   if (rem < 0.5) { for (let k = 0; k < m; k++) out.push([c0 + k * len, c0 + (k + 1) * len]); XS.full += m; return out; }
   if (rem >= 9) { for (let k = 0; k < m; k++) out.push([c0 + k * len, c0 + (k + 1) * len]); out.push([c0 + m * len, c1]); XS.full += m; XS.short++; return out; }
+  // 10.12 (egasi: «yonidan boshqa seksiya generatsiya boʻlaveradi, minimumdan tushmagan m²da»): 3–6 m oraliq yongʻin masofasidan
+  // (56-jadval, 6 m) kam — Meʼyorga moslash seksiyani olib tashlardi (burchak yonida teshik). Endi oxirgi toʻliq seksiya + qoldiq
+  // teng ikki qisqa seksiyaga boʻlinadi (har biri ≥ (len + 3) / 2 ≥ 9 m)
+  if (rem < 6 && rem >= 3) {
+    for (let k = 0; k < m - 1; k++) out.push([c0 + k * len, c0 + (k + 1) * len]);
+    const t0 = c0 + (m - 1) * len, h = (c1 - t0) / 2; out.push([t0, t0 + h], [t0 + h, c1]);
+    XS.full += m - 1; XS.short += 2; return out;
+  }
   if (rem >= 3) {
     const a = m >= 2 ? Math.ceil(m / 2) : m; let t = c0;   // bitta seksiyada — oraliq oxirida
     for (let k = 0; k < m; k++) { if (k === a) t += rem; out.push([t, t + len]); t += len; }
@@ -761,10 +769,14 @@ function perimeter(A: XY[], g: GenParams, floorH: number, notes: string[]): GenR
   const L = (i: number) => len(sub(P(i + 1), P(i)));
   const convex = (i: number) => cross(U(i - 1), U(i)) > 0.2; // i-uch qavariq (yetarli burilish)
   // har qirra uchun burchak qoʻllari (uchlardan masofa)
-  const arm = D + Math.min(g.maxProj ?? 8, g.secLen * 0.3);
+  // 10.12 (egasi: «burchak seksiya bir tomondan 6 m dan uzun boʻlib ketmaydi»): chiqiq (QMQ 2.01.03-19, 3.1.1) qoʻshni qanotning
+  // hovli fasadidan oʻlchanadi — qiya burchakda ichki uch (inner) qirra boʻylab D dan uzoqroq yoki yaqinroq tushadi; 90° da avvalgidek D + chiqiq
+  const proj = Math.min(g.maxProj ?? 8, g.secLen * 0.3);
+  const tIn0 = (i: number) => Math.max(D * 0.5, (inner[(i + n) % n][0] - P(i)[0]) * U(i)[0] + (inner[(i + n) % n][1] - P(i)[1]) * U(i)[1]);   // i-qirra boshida
+  const tIn1 = (i: number) => Math.max(D * 0.5, (P(i + 1)[0] - inner[(i + 1) % n][0]) * U(i)[0] + (P(i + 1)[1] - inner[(i + 1) % n][1]) * U(i)[1]);   // i-qirra oxirida
   const a0: number[] = [], a1: number[] = [];
   for (let i = 0; i < n; i++) {
-    let s = convex(i) ? arm : D, e = convex(i + 1) ? arm : D;
+    let s = convex(i) ? tIn0(i) + proj : D, e = convex(i + 1) ? tIn1(i) + proj : D;
     if (s + e > L(i) - 4) { const k2 = (L(i) - 1) / (s + e); s *= k2; e *= k2; }
     a0.push(s); a1.push(e);
   }
