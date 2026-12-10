@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 // @ts-ignore
 import * as fs from 'node:fs';
 import { importJSON } from '../../src/storage/db';
-import { planApartments, aptCache, clearAptCaches, seedSecPlans } from '../../src/core/apartments';
+import { planApartments, aptCache, clearAptCaches, seedSecPlans, peekSecPlans } from '../../src/core/apartments';
 import type { Project } from '../../src/core/doc';
 
 const load = (n: string): Project => importJSON(fs.readFileSync(new URL(`../fixtures/etalon/${n}.archemistry.json`, import.meta.url), 'utf8'), () => 'kesh');
@@ -46,10 +46,17 @@ describe('kvartira rejasi keshi', () => {
 
   it('workerdan kelgan rejalar asosiy oqim keshini toʻldiradi', () => {
     clearAptCaches(); aptCache.collect = true;
-    const w = run(d0), list = structuredClone(aptCache.fresh);
-    aptCache.collect = false; clearAptCaches();
+    const w = run(d0), list = structuredClone(aptCache.fresh), used = [...aptCache.used];
     expect(list.length).toBe(w.miss);
-    seedSecPlans(list);
+    // ishlatilgan kalitlar: yangi hisoblanganlarning hammasi shu roʻyxatda; ikkinchi hisobda (hammasi keshdan) roʻyxat oʻsha-oʻsha
+    expect(list.every(([k]) => used.includes(k))).toBe(true);
+    aptCache.used.clear(); run(d0);
+    expect([...aptCache.used].sort()).toEqual([...used].sort());
+    const kept = structuredClone(peekSecPlans(used));
+    expect(kept.length).toBe(used.length);
+    aptCache.collect = false; clearAptCaches();
+    // brauzer xotirasidan oʻqilgandek: faqat oxirgi hisobda ishlatilgan yozuvlar bilan — qayta hisob yoʻq, natija bir xil
+    seedSecPlans(kept);
     const m = run(d0);
     expect(m.miss).toBe(0);
     expect(m.v === w.v).toBe(true);
