@@ -1583,7 +1583,7 @@ export class Scene3D {
     if (doc.streets.length && this.fxSig !== JSON.stringify(this.fireCross(doc))) { this.update(doc); return; }   // yongʻin oʻtish joylari (koʻchalar qatlamida) oʻzgardi
     { const ys = this.yardsOf(doc), c = this.yardC; if (c && c.yj.length === ys.length && ys.every((y, i) => JSON.stringify(y) === c.yj[i])) { c.k = yk; return; } }   // worker natijasi avvalgi bilan bir xil — qayta qurish shart emas
     let at = -1;   // yangi hovli obyektlari eski oʻrniga (update dagi tartib saqlanadi — bir sathdagi shaffof yuzalar tartibi oʻzgarmasin)
-    if (this.yardC) { const objs = this.yardC.objs; at = objs.length ? this.world.children.indexOf(objs[0]) : -1; this.detach(objs); const tmp = new THREE.Group(); tmp.add(...objs); retireGroup(tmp); this.yardC = null; }
+    if (this.yardC) { const objs = this.yardC.objs; at = objs.length ? this.world.children.indexOf(objs[0]) : -1; this.detach(objs); const tmp = new THREE.Group(); addAll(tmp, objs); retireGroup(tmp); this.yardC = null; }
     const n0 = this.world.children.length;
     this.buildYards(doc, computePlan(doc), frame(doc.origin), this.style, yk);
     const objs = this.world.children.slice(n0);
@@ -1610,7 +1610,7 @@ export class Scene3D {
     this.secC.delete(name); return false;
   }
   private secBuild(name: string, k: unknown[], hit: boolean, build: () => void): void {
-    if (hit) { this.world.add(...this.secC.get(name)!.objs); return; }
+    if (hit) { addAll(this.world, this.secC.get(name)!.objs); return; }
     const n0 = this.world.children.length; build(); this.secC.set(name, { k, objs: this.world.children.slice(n0) });
   }
   private fxSig = '';
@@ -1685,7 +1685,7 @@ export class Scene3D {
       // daha va yer uchastkasi yozuvlari (4.1): yerga yotadi, boʻsh joyda, masshtabga qarab qisqaradi; tanlanganida — oq kartochka
       this.buildLabels(doc, plan, fr);
       // hovlilar: trotuar, maysa, yoʻlaklar, maydonchalar, daraxtlar
-      if (doc.settings.yards && reuseY) this.world.add(...this.yardC!.objs);
+      if (doc.settings.yards && reuseY) addAll(this.world, this.yardC!.objs);
       else if (doc.settings.yards) this.buildYards(doc, plan, fr, st, yk);
     }
     tag(2);
@@ -1896,7 +1896,7 @@ export class Scene3D {
     });
     tag(2);
     doc.buildings.forEach((b, bi) => {
-      const c = bk.hit.get(b.id); if (c) { this.world.add(...c.objs); return; }
+      const c = bk.hit.get(b.id); if (c) { addAll(this.world, c.objs); return; }
       const n0 = this.world.children.length; this.buildTagged(doc, bi, B); this.bCache.set(b.id, { k: bk.keys[bi], objs: this.world.children.slice(n0) });
     });
     this.drawDocks(doc, fr);
@@ -3178,6 +3178,8 @@ function densify(pts: XY[], step: number, closed = false): XY[] {
 
 type GeoSet = Partial<Record<Layer, THREE.BufferGeometry>>;
 /** tom ustqurmalari mazmuni imzosi (setRoofBoxes solishtiruvi va bino keshi kaliti) */
+/** 10.12: keshdagi obyektlarni qaytarish — roʻyxat boʻsh boʻlishi mumkin (koʻchasiz, parkovkasiz loyiha): `add()` argumentsiz chaqirilsa three.js konsolga xato yozadi */
+const addAll = (to: THREE.Object3D, objs: THREE.Object3D[]): void => { if (objs.length) to.add(...objs); };
 const rbSig = (bx: RoofBox[]): string => bx.map(x => `${x.kind}${x.h}:${x.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}`).join('|');
 const isHouseB = (b: Project['buildings'][number]): boolean => !!b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus');
 /** 09.12: hovli boʻlaklari memosi — bucket kaliti boʻyicha tayyor geometriyalar va yongʻin yoʻli konturlari */
