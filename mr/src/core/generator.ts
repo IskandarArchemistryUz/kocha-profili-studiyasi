@@ -224,13 +224,19 @@ export function generateBase(block: XY[], g: GenParams, floorH = FLOOR_H): GenRe
   // tekislanadi va chekinish chizigʻi ichiga suriladi — burchak seksiyalari toʻgʻri burchakli. Kattaroq ogʻishda — avvalgidek kvartal burchagiga ergashadi
   const Aq = allConvex && maxDev > 0.05 && maxDev <= ORTHO_TOL ? orthoSnap(A) : null;
   const AP = Aq ?? A;
-  let r = allConvex && minAng >= 50 && maxDev <= 12 && insetMiter(AP, g.depth) ? perimeter(AP, g, floorH, notes) : null;
+  let r = allConvex && minAng >= 50 && maxDev <= PERIM_DEV && insetMiter(AP, g.depth) ? perimeter(AP, g, floorH, notes) : null;
   // hovli shunchalik torki, minimal qavat ham sigʻmaydi — yopiq perimetr oʻrniga qirralar boʻylab (qarshi qatorlar olib tashlanadi)
   if (!r || !r.sections.length || (r.capFloors != null && r.capFloors < g.minF)) { notes.length = 0; r = orthoFill(A, g, notes); }
   facingCap(r, g, floorH);
   return r;
 }
 
+/**
+ * 10.12 (egasi: «90° va boshqa burchaklarda burchak seksiya qoʻyilmayapti, prototip boʻyicha qoʻyishi kerak»): qavariq kvartalda
+ * klassik perimetr (burchak seksiyasi uch burchagiga ergashadi) 90° ± 40° gacha; avval ± 12° edi — qiya kvartal orthoFill ga tushib,
+ * burchaklar boʻsh qolardi. Oraliq seksiyalar baribir toʻgʻri toʻrtburchak (qirra boʻylab)
+ */
+const PERIM_DEV = 40;
 /** 07.11: «koʻzga toʻgʻri» kvartal — burchaklari 90° dan shuncha (°) farq qilsa toʻgʻri burchakka tekislanadi (TALQIN) */
 export const ORTHO_TOL = 4;
 /**
@@ -349,7 +355,7 @@ function edgeOrder(A: XY[]): number[] {
  */
 export function orthoFill(A: XY[], g: GenParams, notes: string[]): GenResult {
   const D = g.depth, n = A.length, sections: GenSection[] = [], meta: { edge: number; first: boolean; last: boolean }[] = [];
-  const placed: { ring: XY[]; u: XY }[] = [];
+  const placed: { ring: XY[]; u: XY }[] = [], runs: { edge: number; t0: number; t1: number; off: number }[] = [];
   const inA = (p: XY) => inside(p, A);
   const segD = (p: XY, r: XY[]) => { let d = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], ab = sub(b, a), L2 = ab[0] * ab[0] + ab[1] * ab[1], t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / L2)) : 0; d = Math.min(d, len(sub(p, add(a, mul(ab, t))))); } return d; };
   const order = edgeOrder(A);
@@ -384,7 +390,7 @@ export function orthoFill(A: XY[], g: GenParams, notes: string[]): GenResult {
     for (const [r0, r1] of best.runs) {
       const base = add(a, mul(N, best.off));
       const rect = (t0: number, t1: number): XY[] => { const oa = add(base, mul(u, t0)), ob = add(base, mul(u, t1)); return [oa, ob, add(ob, mul(N, D)), add(oa, mul(N, D))]; };
-      placed.push({ ring: rect(r0, r1), u });
+      placed.push({ ring: rect(r0, r1), u }); runs.push({ edge: i, t0: r0, t1: r1, off: best.off });
       // hovliga oʻtish (arka) — keyingi bosqichda seksiya ichida; bu yerda tasma uzluksiz (L/T kvartal bitta zanjir)
       const cuts: [number, number][] = [], arches: XY[][] = [];
       if (g.passages && r1 - r0 > 70) {
@@ -405,12 +411,49 @@ export function orthoFill(A: XY[], g: GenParams, notes: string[]): GenResult {
     }
   }
   if (!sections.length) { notes.push('Seksiya joylashmadi — kvartal bu chuqurlik uchun juda kichik yoki tor'); return { sections, capFloors: null, notes }; }
+  // 10.12 (egasi: «90° va boshqa burchaklarda burchak seksiya qoʻyilmayapti»): ikki qirra tasmasi uchda bir-biriga yetmay qolsa
+  // (qiya burchakda torets oraligʻi tufayli, tik burchakda — chekinish chizigʻi sinig'i) — orasidagi joy burchak seksiyasi bilan toʻldiriladi
+  const nc = cornerFill(A, D, runs, sections);
+  if (nc) notes.push(`${nc} ta burchak seksiyasi qoʻshildi — ikki qirradagi binolar burchakda tutashtirildi`);
   // tik tutashgan qoʻshni seksiyalar — bitta L-shakl burchak binosi
   const merged = mergeTouching(sections, D, g.secLen, g.maxLen, g.maxProj);
   if (merged) notes.push(`${merged} ta burchak — bitta L-shakl bino (ikki seksiya birlashtirildi)`);
   const wedges = endWedges(A, sections, D, gapT, g.maxLen);
   if (wedges) notes.push(`${wedges} ta seksiya uchi qiya chegaragacha davom ettirildi — uchburchak (ponasimon) kvartiralar`);
   return { sections, capFloors: null, notes };
+}
+
+/**
+ * 10.12: burchak seksiyasi. Har qavariq uchda (ichki burchak 50…150°) ikki qoʻshni qirrada tasma boʻlsa va ular uchdan ≤ 45 m da
+ * tugasa — ikki tasmaning uchgacha davomi (kvartal ichida) birlashtiriladi, mavjud seksiyalar ayirib tashlanadi; natija bitta
+ * oddiy koʻpburchak, ≥ 120 m² va ikkala qoʻshni seksiyaga umumiy devor bilan tutashsa — «burchak» seksiya (qavati qoʻshnilarning kattasi)
+ */
+function cornerFill(A: XY[], D: number, runs: { edge: number; t0: number; t1: number; off: number }[], S: GenSection[]): number {
+  const n = A.length; let cnt = 0;
+  const Pg = (r: XY[]): Polygon => [[...r, r[0]].map(p => [p[0], p[1]] as [number, number])];
+  for (let v = 0; v < n; v++) {
+    const pe = (v - 1 + n) % n, a0 = A[pe], c = A[v], b1 = A[(v + 1) % n], L1 = len(sub(c, a0)), L2 = len(sub(b1, c));
+    if (L1 < 1 || L2 < 1) continue;
+    const u1 = unit(sub(c, a0)), u2 = unit(sub(b1, c)); if (cross(u1, u2) < 0.15) continue;   // botiq yoki deyarli toʻgʻri davom
+    const ang = Math.acos(Math.max(-1, Math.min(1, -(u1[0] * u2[0] + u1[1] * u2[1])))) * 180 / Math.PI; if (ang < 50 || ang > 150) continue;
+    const r1 = runs.filter(r => r.edge === pe).sort((x, y) => y.t1 - x.t1)[0], r2 = runs.filter(r => r.edge === v).sort((x, y) => x.t0 - y.t0)[0];
+    if (!r1 || !r2 || L1 - r1.t1 > 45 || r2.t0 > 45 || (L1 - r1.t1 < 0.5 && r2.t0 < 0.5)) continue;
+    const N1: XY = [-u1[1], u1[0]], N2: XY = [-u2[1], u2[0]];
+    const strip = (a: XY, u: XY, N: XY, off: number, t0: number, t1: number): XY[] => { const b = add(a, mul(N, off)); return [add(b, mul(u, t0)), add(b, mul(u, t1)), add(add(b, mul(u, t1)), mul(N, D)), add(add(b, mul(u, t0)), mul(N, D))]; };
+    let piece: [number, number][][][] = [];
+    try {
+      const s1 = strip(a0, u1, N1, r1.off, r1.t1, L1 + D), s2 = strip(c, u2, N2, r2.off, -D, r2.t0);
+      piece = polygonClipping.intersection(polygonClipping.union(Pg(s1), Pg(s2)), Pg(A));
+      if (piece.length && S.length) piece = polygonClipping.difference(piece, ...S.map(x => Pg(x.ring)));
+    } catch { continue; }
+    let best: XY[] | null = null, ba = 0;
+    for (const pg of piece) { if (pg.length !== 1) continue; const q = pg[0].slice(0, -1).map(p => [p[0], p[1]] as XY), a = Math.abs(signedArea(q)); if (a > ba) { ba = a; best = q; } }
+    if (!best || ba < 120) continue;
+    const ring = clean(signedArea(best) < 0 ? best.reverse() : best, 0.8); if (!isSimple(ring)) continue;
+    const nb = S.filter(x => sharedWall(x.ring, ring) > 3); if (nb.length < 2) continue;
+    S.push({ ring, floors: Math.max(...nb.map(x => x.floors)), kind: 'burchak', nonRes: nb[0].nonRes }); cnt++;
+  }
+  return cnt;
 }
 
 /**
@@ -535,7 +578,17 @@ function dropStrays(S: GenSection[], gap: number, notes: string[]): void {
     const s = S[i]; if (s.kind === 'stilobat' || s.kind === 'villa' || s.kind === 'uy' || s.kind === 'minora') continue;
     const others = S.filter(o => o !== s && o.kind !== 'stilobat');
     if (others.some(o => touching(s.ring, o.ring) && sharedWall(s.ring, o.ring) >= 3)) continue;
-    if (others.some(o => dist(s.ring, o.ring) < gap - 0.5) && Math.abs(signedArea(s.ring)) < Math.max(...others.map(o => Math.abs(signedArea(o.ring))))) { S.splice(i, 1); n++; }
+    // 10.12: bir chiziqdagi qoʻshni (torets ↔ torets, aniq oʻlcham oraligʻi 3–9 m yoki oʻtish) — uzun fasad ↔ torets masofasi talab qilinmaydi;
+    // avval bunday seksiya «yakka» deb olinib, katta kvartalda perimetr oʻrtasi boʻsh qolardi
+    const inline = (o: GenSection): boolean => {
+      // o ning s ga gap dan yaqin biror nuqtasi s ning uzun fasadi roʻparasida boʻlmasa (faqat torets oldida yoki diagonalda) va ≥ 2,9 m
+      if (!s.face || dist(s.ring, o.ring) < 2.9) return false;
+      const N = s.face.n, dn = (p: XY) => p[0] * N[0] + p[1] * N[1], du = (p: XY) => p[1] * N[0] - p[0] * N[1], tn = s.ring.map(dn), n0 = Math.min(...tn), n1 = Math.max(...tn), tu = s.ring.map(du), u0 = Math.min(...tu), u1 = Math.max(...tu);
+      if (n1 - n0 > 30) return false;
+      for (let k = 0; k < o.ring.length; k++) { const a = o.ring[k], b = o.ring[(k + 1) % o.ring.length], m = Math.max(1, Math.ceil(len(sub(b, a)))); for (let q = 0; q <= m; q++) { const p = add(a, mul(sub(b, a), q / m)); if (segD(p, s.ring) < gap - 0.5 && (dn(p) < n0 - 1 || dn(p) > n1 + 1) && du(p) > u0 + 0.5 && du(p) < u1 - 0.5) return false; } }
+      return true;
+    };
+    if (others.some(o => dist(s.ring, o.ring) < gap - 0.5 && !inline(o)) && Math.abs(signedArea(s.ring)) < Math.max(...others.map(o => Math.abs(signedArea(o.ring))))) { S.splice(i, 1); n++; }
   }
   if (n) notes.push(`${n} ta yakka boʻlak olib tashlandi: qoʻshni binoga meʼyordan yaqin (≥ 2·Hmax·0,3, ≥ 6 m)`);
 }

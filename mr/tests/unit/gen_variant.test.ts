@@ -64,3 +64,15 @@ describe('perimetr hovlisiga ichki qator (09.12)', () => {
     for (const s of r.sections) { if (inner.includes(s) || s.ring.some(p => p[0] < 25 || p[0] > 125)) continue; const sy = s.ring.map(p => p[1]); const gap = Math.max(Math.min(...sy) - hi, lo - Math.max(...sy)); expect(gap).toBeGreaterThanOrEqual(2 * H - 0.5); }
   });
 });
+
+// 10.12 (egasi: «90° va boshqa burchaklarda burchak seksiya qoʻyilmayapti»): qiya qavariq kvartalda har uchda burchak seksiyasi
+describe('qiya kvartal burchaklari', () => {
+  it('trapetsiya va notekis beshburchakda burchak seksiyalari bor, perimetr oʻrtasi boʻsh qolmaydi', () => {
+    const cases: [XY[], number][] = [[[[0, 0], [180, 0], [150, 110], [-10, 130]], 4], [[[0, 0], [140, -20], [190, 70], [110, 150], [-10, 110]], 4]];
+    for (const [b, nc] of cases) {
+      const r = generate(b, { ...DEFAULT_GEN, typology: 'perimetr', maxF: 12, minF: 5, exact: true, maxLen: 48 }, 3.3, {});
+      expect(r.sections.filter(s => s.kind === 'burchak').length).toBeGreaterThanOrEqual(nc);
+      expect(r.notes.some(n => n.includes('yakka boʻlak'))).toBe(false);
+    }
+  });
+});
