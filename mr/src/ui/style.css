@@ -968,6 +968,7 @@ textarea.ch-inedit{padding:10px 12px}
 .panel.sp>header details.sp-lead p{margin:4px 0 0}
 .sp-more{margin-left:6px;font-weight:600;color:var(--ink-2,var(--ink));white-space:nowrap}
 details.sp-lead[open] .sp-more{display:none}
+details.gen-notes>summary{cursor:pointer;display:block;list-style:none}details.gen-notes>summary::-webkit-details-marker{display:none}details.gen-notes[open] .sp-more{display:none}details.gen-notes>div{margin-top:4px}
 .typo-pick{border-radius:var(--r-card,16px);background:var(--grouped)}
 .typo-pick>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:10px 12px;cursor:pointer}
 .typo-pick>summary::-webkit-details-marker{display:none}

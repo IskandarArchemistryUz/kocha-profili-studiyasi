@@ -12,7 +12,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`chekinish 
   await page.evaluate(() => { const m = (window as any).__mr; m.store.dispatch({ type: 'setSettings', patch: { seismic: 7 } }); Object.assign(m.gen, { typology: 'qatorlar', minF: 5, maxF: 12, setbackAuto: true, parking: 'yoq' }); m.renderPanel(); });
   await page.click('#genGo');
   await expect(page.locator('#genNotes')).toContainText('79-band');
-  const info = await page.evaluate(() => { const m = (window as any).__mr, d = m.store.doc, fr = m.frame ? m.frame(d.origin) : null; const bs = d.buildings.filter((b: any) => b.gen); return { n: bs.length, floors: bs.map((b: any) => b.floors), notes: Array.from(document.querySelectorAll('#genNotes *')).map(e => (e as HTMLElement).innerText).join(' ') }; });
+  const info = await page.evaluate(() => { const m = (window as any).__mr, d = m.store.doc, fr = m.frame ? m.frame(d.origin) : null; const bs = d.buildings.filter((b: any) => b.gen); return { n: bs.length, floors: bs.map((b: any) => b.floors), notes: Array.from(document.querySelectorAll('#genNotes *')).map(e => e.textContent).join(' ') }; });
   expect(info.n).toBeGreaterThan(1);
   // 2-oʻtish izohi: qirralar boʻyicha H oraligʻi (seksiyalar balandligi turlicha boʻlsa) yoki bitta H
   expect(info.notes).toMatch(/Chekinish \(79-band, 2-jadval\): H/);
