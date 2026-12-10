@@ -35,6 +35,9 @@ test('tanlov: faqat binolar qayta quriladi, natija toʻliq qayta qurish bilan bi
   await page.click('[data-step=kocha]'); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
   await page.click('[data-step=hajm]'); await page.click('#genAll');
   await page.waitForFunction(() => (window as any).__mr.store.doc.buildings.length > 6, null, { timeout: 60_000 });
+  // 10.12: fon hisobi natijasi (tom ustqurmalari sahnaga shu bilan keladi) rasmlardan oldin kelsin — aks holda u ikki rasm orasiga tushib,
+  // «toʻliq qayta qurish» rasmi boshqacha chiqadi (hisob tezligi oʻzgarganda sinov tasodifan yiqilardi)
+  await page.waitForFunction(() => { const m = (window as any).__mr; return m.last?.d.buildings === m.store.doc.buildings.length; }, null, { timeout: 120_000, polling: 200 });
   await page.click('[data-view=axo]'); await page.waitForTimeout(500);
   const r = await page.evaluate(async () => {
     const m = (window as any).__mr, sc = m.scene, doc = m.store.doc, id = doc.buildings[3].id;

@@ -30,8 +30,9 @@ const queueSave = (id: string, used: string[]): void => {
 };
 
 /* ---- 10.12: sovuq hisob parallel (planpool.ts) — keshda yoʻq seksiyalar koʻp boʻlsa, yordamchi oqimlarga boʻlinadi ---- */
-/** shundan kam seksiya — oʻzi hisoblaydi (oddiy tahrir: 1–3 seksiya) */
-const POOL_MIN = 12;
+/** shundan kam seksiya — oʻzi hisoblaydi: oddiy tahrir 1–3 seksiya; kichik loyihada (10–30 seksiya, ~1 s) oqimlarni ochish va isitish
+ *  hisobning oʻzidan qimmat (bulutdagi sinovda natija 2 s kechikdi) */
+const POOL_MIN = 40;
 /** yordamchi oqimlardan kelgan rejalar: keshga va darhol asosiy oynaga (u ham keshiga yozadi — panel kutmasdan ochilsa, qolganinigina hisoblaydi) */
 const onPlans = (list: [string, Plan][]): void => {
   seedSecPlans(list);
