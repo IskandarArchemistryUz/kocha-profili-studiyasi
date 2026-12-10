@@ -72,6 +72,20 @@ export class Store {
     this.emit({ doc: next, reason: 'dispatch', label: label(c) }); return next;
   }
 
+  /**
+   * 09.12 (eskizlar): butun hujjatni almashtirish — tarixda bitta qadam (bekor qilish bilan qaytadi). Buyruq tizimidan tashqaridagi
+   * sof funksiyalar uchun (core/eskiz: eskiz qoʻshish, almashtirish, oʻchirish) — ular hujjatning koʻp maydonini birdan oʻzgartiradi.
+   */
+  replace(next: Project, lbl: string): Project {
+    if (next === this.cur) return next;
+    if (this.depth > 0) { if (!this.bPushed) { this.past.push({ doc: this.bStart!, label: this.bLabel || lbl, t: this.clock() }); if (this.past.length > this.limit) this.past.shift(); this.bPushed = true; } this.future = []; this.cur = next; return next; }
+    this.past.push({ doc: this.cur, label: lbl, t: this.clock() });
+    if (this.past.length > this.limit) this.past.shift();
+    this.future = []; this.cur = next;
+    this.emit({ doc: next, reason: 'dispatch', label: lbl });
+    return next;
+  }
+
   undo(): boolean {
     const e = this.past.pop(); if (!e) return false;
     this.future.push({ doc: this.cur, label: e.label, t: this.clock() });
