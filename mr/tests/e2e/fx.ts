@@ -12,6 +12,8 @@ export const UZ_INIT = () => { try {
   if (!sessionStorage.getItem('wm-test') && localStorage.getItem('kps_owner') == null) localStorage.setItem('kps_owner', '1');
   // 24.11: yuqori panel testlarda sukut boʻyicha qadalgan (eski koʻrinish); avtomatik yashirishning oʻz testi — joyshunos-yuqori-panel.spec.ts
   if (!sessionStorage.getItem('ah-test') && localStorage.getItem('top-pin') == null) localStorage.setItem('top-pin', '1');
+  // 10.12: «Albom tarkibi» oynasi testlarda sukut boʻyicha oʻchiq — Varaqlar avvalgidek hamma sukut varaqlari bilan ochiladi; oynaning oʻz testi — varaq_tanlash.spec.ts
+  if (!sessionStorage.getItem('alb-test') && localStorage.getItem('mr-albom-tanlash') == null) localStorage.setItem('mr-albom-tanlash', '0');
 } catch { /* */ } };
 
 /** Sarlavha menyularidagi boshqaruvlar → menyu tugmasi */
