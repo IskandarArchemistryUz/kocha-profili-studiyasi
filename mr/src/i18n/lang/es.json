@@ -8958,5 +8958,12 @@
 "TIK darajasi": "nivel de indicadores técnico-económicos",
 "TIK darajasi (НЦС 81-02-01 tuzilishi): koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.": "Nivel de indicadores técnico-económicos (estructura NCS 81-02-01): no incluye reasentamiento ni calles colindantes; el aparcamiento en estructuras sigue el requisito de la tabla 29. Estimación detallada, flujo de caja y sensibilidad — en el modo «Cálculo detallado».",
 "Hovli qoplamasi va piyoda yoʻlaklari — bruschatka": "Pavimento del patio y senderos peatonales — adoquín",
-"Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)": "Vía de bomberos en el patio — firme para 16 t (asfalto o adoquín reforzado)"
+"Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)": "Vía de bomberos en el patio — firme para 16 t (asfalto o adoquín reforzado)",
+"Avtoturargoh yoʻlagi": "Pasillo de aparcamiento",
+"Avtomobil joyi": "Plaza de aparcamiento",
+"Nogironlar joyi (411-band)": "Plaza accesible (cl. 411)",
+"Daraxt orolchasi, yashil tasma": "Isleta con árbol, franja verde",
+"Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": "Acceso conectado a la vía más cercana: ${d} m (cl. 414 — compruebe 20/50 m desde el cruce)",
+"Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": "No hay vía a menos de 60 m — acceso en el lado más largo",
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Aún no hay vía — acceso en el lado más largo; al trazar una calle el aparcamiento se replanifica"
 }

@@ -8958,5 +8958,12 @@
 "TIK darajasi": "niveau indicateurs technico-économiques",
 "TIK darajasi (НЦС 81-02-01 tuzilishi): koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.": "Niveau indicateurs technico-économiques (structure NCS 81-02-01) : le relogement et les rues adjacentes ne sont pas inclus, le stationnement en ouvrage suit l’exigence du tableau 29. Estimation détaillée, flux de trésorerie et sensibilité — en mode « Calcul détaillé ».",
 "Hovli qoplamasi va piyoda yoʻlaklari — bruschatka": "Revêtement de la cour et allées piétonnes — pavés",
-"Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)": "Voie pompiers dans la cour — revêtement pour 16 t (enrobé ou pavés renforcés)"
+"Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)": "Voie pompiers dans la cour — revêtement pour 16 t (enrobé ou pavés renforcés)",
+"Avtoturargoh yoʻlagi": "Allée de parking",
+"Avtomobil joyi": "Place de stationnement",
+"Nogironlar joyi (411-band)": "Place PMR (art. 411)",
+"Daraxt orolchasi, yashil tasma": "Îlot planté, bande verte",
+"Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": "Accès raccordé à la voie la plus proche : ${d} m (art. 414 — vérifiez 20/50 m du carrefour)",
+"Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": "Aucune voie à moins de 60 m — accès sur le côté le plus long",
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Pas encore de voie — accès sur le côté le plus long ; le parking se recompose dès qu'une rue est tracée"
 }
