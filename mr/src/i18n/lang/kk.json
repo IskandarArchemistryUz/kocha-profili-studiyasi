@@ -8954,5 +8954,7 @@
 "Eskiz: ${n} · jami ${k} ta": "Эскиз: ${n} · барлығы ${k}",
 "Eskizga oʻtish: ${n}": "Эскизге ауысу: ${n}",
 "Eskizlar ${n} tagacha": "${n} эскизге дейін",
-"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": "«${n}» эскизі жойылсын ба? «Болдырмау» арқылы қайтаруға болады."
+"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": "«${n}» эскизі жойылсын ба? «Болдырмау» арқылы қайтаруға болады.",
+"TIK darajasi": "ТЭК деңгейі",
+"TIK darajasi (НЦС 81-02-01 tuzilishi): koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.": "ТЭК деңгейі (НЦС 81-02-01 құрылымы): көшіру және іргелес көшелер кірмейді, ғимараттағы тұрақ — 29-кесте талабы бойынша. Толық смета, ақша ағыны және сезімталдық — «Толық есеп» режимінде."
 }

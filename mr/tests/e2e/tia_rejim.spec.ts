@@ -10,7 +10,7 @@ const house = (page: P) => page.evaluate(() => {   // uchastka oʻrtasida 60 × 
 });
 const mode = (page: P) => page.evaluate(() => (window as any).__mr.store.doc.settings.cost?.mode);
 
-test('TIA: yangi loyiha sukutda TIA — 6 satr, batafsil bloklar yashirin; «Batafsil hisob» bir bosishda va saqlanadi', async ({ page }) => {
+test('TIA: yangi loyiha sukutda TIA — TIK satrlari, batafsil bloklar yashirin; «Batafsil hisob» bir bosishda va saqlanadi', async ({ page }) => {
   test.setTimeout(150_000);
   await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
@@ -23,7 +23,9 @@ test('TIA: yangi loyiha sukutda TIA — 6 satr, batafsil bloklar yashirin; «Bat
   await expect(page.locator('#stagesRes')).toBeVisible();
   await expect(page.locator('#costMode [data-mode=tia]')).toHaveAttribute('aria-pressed', 'true');
   const res = page.locator('#tiaRes'); await expect(res).toBeVisible();
-  await expect(res.locator('.li[id^="tia-"]:not(#tiaX):not(#tiaXusd):not(#tiaBud)')).toHaveCount(6);
+  // 10.12 (TIK): koʻchirish va tutash koʻchalar kirmaydi — 4 satr: tarmoqlar, obodonlashtirish, qurilish, loyiha/nazorat/boshqaruv
+  await expect(res.locator('.li[id^="tia-"]:not(#tiaX):not(#tiaXusd):not(#tiaBud)')).toHaveCount(4);
+  for (const id of ['#tia-kochirish', '#tia-kocha']) await expect(page.locator(id)).toHaveCount(0);
   await expect(page.locator('#tia-qurilish b')).not.toHaveText('—');
   await expect(page.locator('#tiaX b')).toContainText('soʻm');
   // yuqori daraja: tushum va foyda bor; narx kitobi, bandlar, pul oqimi va sezgirlik — yoʻq
@@ -54,7 +56,8 @@ test('TIA: albomda «Moliyaviy-iqtisodiy model» varagʻi (smeta, moliya, sezgir
   const wb = strFromU8(z['xl/workbook.xml']);
   expect(wb).toContain('name="TIA"'); expect(wb).toContain('name="SWOT"'); expect(wb).not.toContain('name="Smeta"'); expect(wb).not.toContain('name="Moliya"');
   const sh = strFromU8(z['xl/worksheets/sheet2.xml']);
-  for (const t of ['Koʻchirish va buzish', 'Loyiha, nazorat, boshqaruv va sotuv', 'Jami xarajat (investor)', 'Jami tushum', 'Rentabellik (foyda ÷ xarajat)']) expect(sh).toContain(t);
+  expect(sh).not.toContain('Koʻchirish va buzish');   // 10.12 (TIK)
+  for (const t of ['Muhandislik tarmoqlari', 'Loyiha, nazorat, boshqaruv va sotuv', 'Jami xarajat (investor)', 'Jami tushum', 'Rentabellik (foyda ÷ xarajat)']) expect(sh).toContain(t);
   // varaqlar: «Moliyaviy-iqtisodiy model» bor, «Yiriklashtirilgan smeta» yoʻq; rejim tugmalarida «TIA», «Smeta» yoʻq
   await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   const names = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].map(e => e.textContent ?? ''));

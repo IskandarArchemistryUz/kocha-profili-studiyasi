@@ -8954,5 +8954,7 @@
 "Eskiz: ${n} · jami ${k} ta": "Boceto: ${n} · ${k} en total",
 "Eskizga oʻtish: ${n}": "Cambiar al boceto: ${n}",
 "Eskizlar ${n} tagacha": "Hasta ${n} bocetos",
-"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": "¿Eliminar el boceto «${n}»? Puede recuperarlo con Deshacer."
+"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": "¿Eliminar el boceto «${n}»? Puede recuperarlo con Deshacer.",
+"TIK darajasi": "nivel de indicadores técnico-económicos",
+"TIK darajasi (НЦС 81-02-01 tuzilishi): koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.": "Nivel de indicadores técnico-económicos (estructura NCS 81-02-01): no incluye reasentamiento ni calles colindantes; el aparcamiento en estructuras sigue el requisito de la tabla 29. Estimación detallada, flujo de caja y sensibilidad — en el modo «Cálculo detallado»."
 }

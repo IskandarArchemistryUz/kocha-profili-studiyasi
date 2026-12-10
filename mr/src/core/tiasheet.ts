@@ -39,7 +39,7 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
       T(vx, vy + 5.2, `${tr(t.F ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${big(res.mid, tr)} · ${tr('rentabellik')} ${pc(t.mCost)} · ${pc(t.mRev)} ${tr('tushumdan')}`, 4.6, { b: true }),
       T(vx, vy + 10, `${tr('Tushum')} ${big(t.T.mid, tr)} − ${tr('Xarajat')} ${big(t.X.mid, tr)}${t.land ? ` − ${tr('Yer toʻlovi')} ${big(t.land, tr)}${t.landSample ? ' (P)' : ''}` : ''} · ${tr('oʻrta qiymatlar')}`, 2.7, { c: MUT }),
       T(vx + vw, vy + 5.2, tr(t.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: t.complete ? MUT : WARN }),
-      T(vx + vw, vy + 10, tr('TIA darajasi'), 2.3, { a: 'end', c: MUT }),
+      T(vx + vw, vy + 10, tr('TIK darajasi'), 2.3, { a: 'end', c: MUT }),
       hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
     // B) chapda — xarajat satrlari (booktabs + ulush chizigʻi), byudjet majburiyatlari
     const lx = vx, lw = vw * 0.54, cBar = lx + lw * 0.52, barW = lw * 0.2, cSum = lx + lw, fs = 2.6, rh = 6.2;
@@ -113,7 +113,7 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
     // D) pastda — usul izohi (bir qator)
     const by = vy + vh - 2;
     o.push(hr(vx, vx + vw, by - 4.2, RULE, 0.2),
-      T(vx, by, fit(tr('TIA darajasi: xarajat batafsil smetadan 6 satrga yigʻilgan, raqamlar bir xil. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.'), vw, 2.1), 2.1, { c: MUT, id: 'TIA_usul' }));
+      T(vx, by, fit(tr('TIK darajasi (НЦС 81-02-01 tuzilishi): koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.'), vw, 2.1), 2.1, { c: MUT, id: 'TIA_usul' }));
     return o.join('');
   };
   return { label: 'M —', name, body: inset(body) };

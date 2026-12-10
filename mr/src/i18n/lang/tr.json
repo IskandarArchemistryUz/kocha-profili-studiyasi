@@ -8954,5 +8954,7 @@
 "Eskiz: ${n} · jami ${k} ta": "Eskiz: ${n} · toplam ${k}",
 "Eskizga oʻtish: ${n}": "Eskize geçiş: ${n}",
 "Eskizlar ${n} tagacha": "En fazla ${n} eskiz",
-"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": "«${n}» eskizi silinsin mi? Geri Al ile geri getirebilirsiniz."
+"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": "«${n}» eskizi silinsin mi? Geri Al ile geri getirebilirsiniz.",
+"TIK darajasi": "teknik-ekonomik göstergeler düzeyi",
+"TIK darajasi (НЦС 81-02-01 tuzilishi): koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.": "Teknik-ekonomik göstergeler düzeyi (NCS 81-02-01 yapısı): yeniden yerleşim ve bitişik sokaklar dahil değildir, yapı içi otopark tablo 29 gereğine göre. Ayrıntılı keşif, nakit akışı ve duyarlılık — «Ayrıntılı hesap» modunda."
 }
