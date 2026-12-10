@@ -1,6 +1,6 @@
 import { test, expect, rectSite } from './fx';
 
-/** 10.12 (egasi: «ha» — albom PDF ni boʻlaklab chizish): «Albom — PDF» varaqlarni bittadan chizadi — jarayon oynasi («N / M varaq chizildi»)
+/** 10.12 (egasi: «ha» — albom PDF ni boʻlaklab chizish; 23:12 «yengillashtirish» — PDF bosqichi ham): «Albom — PDF» varaqlarni bittadan chizadi — jarayon oynasi («N / M varaq chizildi»)
  *  chizish davomida yangilanib turadi (avval hamma varaq bitta uzun vazifada chizilib, oyna qotardi); Esc / «Bekor qilish» — toʻxtatadi,
  *  fayl yuklanmaydi; oxirida PDF avvalgidek yuklanadi. */
 type P = import('@playwright/test').Page;
@@ -43,4 +43,12 @@ test('albom PDF: varaqlar bittadan chiziladi, jarayon koʻrinadi, bekor qilish m
   expect(seen.length, seen.join(' | ')).toBeGreaterThanOrEqual(3);   // avval: bitta uzun vazifa — orada birorta kadr yoʻq edi
   expect(seen.every(t => t.includes(`/ ${n}`))).toBe(true);
   await expect(page.locator('#shBusy')).toHaveCount(0);
+
+  // 3) PDF bosqichi ham boʻlaklab (ui/pdf.ts): «N / M sahifa PDF ga yozildi» chiqqanda «Bekor qilish» — fayl saqlanmaydi
+  const before = downloads;
+  await page.evaluate(() => { const mo = new MutationObserver(() => { if (/sahifa/.test(document.querySelector('#shBusyN')?.textContent ?? '')) { mo.disconnect(); (document.querySelector('#shBusyStop') as HTMLElement).click(); } }); mo.observe(document.body, { subtree: true, childList: true, characterData: true }); });
+  await page.click('#shAlbum');
+  await expect(page.locator('.toast').filter({ hasText: 'Albom bekor qilindi' }).first()).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('#shBusy')).toHaveCount(0);
+  await page.waitForTimeout(2000); expect(downloads).toBe(before);
 });

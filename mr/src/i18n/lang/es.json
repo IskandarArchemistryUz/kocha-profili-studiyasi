@@ -1272,6 +1272,7 @@
 "Albom tayyorlanmoqda…": "Preparando álbum…",
 "${i} / ${n} varaq chizildi": "${i} / ${n} láminas dibujadas",
 "Albom bekor qilindi": "Álbum cancelado",
+"${i} / ${n} sahifa PDF ga yozildi": "${i} / ${n} páginas escritas en el PDF",
 "Yuklab olish · joriy varaq": "Exportar · lámina actual",
 "PDF — vektor": "PDF: vectorial",
 "SVG — qatlamlar bilan": "SVG: con capas",

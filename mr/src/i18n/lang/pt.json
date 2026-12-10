@@ -1272,6 +1272,7 @@
 "Albom tayyorlanmoqda…": "Preparando o álbum…",
 "${i} / ${n} varaq chizildi": "${i} / ${n} pranchas desenhadas",
 "Albom bekor qilindi": "Álbum cancelado",
+"${i} / ${n} sahifa PDF ga yozildi": "${i} / ${n} páginas gravadas no PDF",
 "Yuklab olish · joriy varaq": "Exportar · prancha atual",
 "PDF — vektor": "PDF — vetorial",
 "SVG — qatlamlar bilan": "SVG — com camadas",
