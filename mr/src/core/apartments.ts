@@ -328,6 +328,7 @@ function planWithMix(doc: Project, mix: number[]): SecPlan[] {
     let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null]);
     all.forEach((o, oi) => { if (oi !== si && o.bb[0] <= s.bb[2] + NB && o.bb[2] >= s.bb[0] - NB && o.bb[1] <= s.bb[3] + NB && o.bb[3] >= s.bb[1] - NB) key += '\u0001' + nbSig[oi]; });
     key = hash2(key);
+    if (aptCache.collect) aptCache.used.add(key);
     const kept = SEC_CACHE.get(key);
     if (kept !== undefined) { SEC_CACHE.delete(key); SEC_CACHE.set(key, kept); aptCache.hit++; if (kept) hits.push(slots.length); slots.push(kept); return; }
     const sp = planOne(s), keep = sp && structuredClone(sp);
@@ -351,15 +352,21 @@ const SEC_CACHE = new Map<string, SecPlan | null>();
 /** binoma-bino kesh sigʻimi — bir hisobda eng koʻpi bilan 3 oʻtish × binolar soni yozuv kerak (+ oxirgi tahrirlar uchun zaxira) */
 let cacheCap = 400;
 /** oʻlchov va uzatish: hit/miss — kesh urilishi; fresh — collect yoqilganda yangi hisoblangan yozuvlar (worker → asosiy oqim) */
-export const aptCache = { passes: 0, hit: 0, miss: 0, collect: false, fresh: [] as [string, SecPlan | null][], /** miks tuzatish koʻpaytuvchisini yaxlitlash qadami (0 — oʻchiq: aniq, lekin har tahrirda toʻliq qayta hisob) */ mixStep: 0.05 };
+export const aptCache = { passes: 0, hit: 0, miss: 0, collect: false, fresh: [] as [string, SecPlan | null][], /** collect yoqilganda: shu hisobda ishlatilgan (keshdan olingan yoki hisoblangan) kalitlar */ used: new Set<string>(), /** miks tuzatish koʻpaytuvchisini yaxlitlash qadami (0 — oʻchiq: aniq, lekin har tahrirda toʻliq qayta hisob) */ mixStep: 0.05 };
 /** hisob workeridan kelgan yozuvlar — asosiy oqim keshiga (panel shu rejani qayta hisoblamaydi) */
 export function seedSecPlans(list: [string, SecPlan | null][]): void {
   cacheCap = Math.max(cacheCap, list.length + 64);
   for (const [k, v] of list) { SEC_CACHE.delete(k); SEC_CACHE.set(k, v); }
   while (SEC_CACHE.size > cacheCap) SEC_CACHE.delete(SEC_CACHE.keys().next().value!);
 }
+/** keshdagi yozuvlar (toza nusxalar — oʻzgartirilmaydi): workerdan asosiy oqimga va brauzer xotirasiga uzatish uchun */
+export function peekSecPlans(keys: Iterable<string>): [string, SecPlan | null][] {
+  const out: [string, SecPlan | null][] = [];
+  for (const k of keys) { const v = SEC_CACHE.get(k); if (v !== undefined) out.push([k, v]); }
+  return out;
+}
 /** sinov uchun: keshlarni boʻshatish */
-export function clearAptCaches(): void { SEC_CACHE.clear(); PLAN_CACHE.clear(); aptMemo = null; aptCache.fresh = []; }
+export function clearAptCaches(): void { SEC_CACHE.clear(); PLAN_CACHE.clear(); aptMemo = null; aptCache.fresh = []; aptCache.used.clear(); }
 /** uzun kalit → 106 bitli qisqa imzo (ikki xil urugʻli cyrb53) — xotirada uzun satr saqlanmaydi */
 function hash2(str: string): string {
   const h = (seed: number) => { let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed; for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); a = Math.imul(a ^ ch, 2654435761); b = Math.imul(b ^ ch, 1597334677); }
