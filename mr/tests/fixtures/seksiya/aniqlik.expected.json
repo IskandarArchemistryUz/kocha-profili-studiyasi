@@ -1,7 +1,7 @@
 {
   "n": 111,
-  "clean": 100,
-  "pct": 90.1,
+  "clean": 102,
+  "pct": 91.9,
   "parts": {
     "etalon": {
       "n": 39,
@@ -13,11 +13,11 @@
     },
     "katalog": {
       "n": 68,
-      "clean": 57
+      "clean": 59
     }
   },
   "byCheck": {
-    "ax-T1": 5,
+    "ax-T1": 3,
     "ax-T4a": 1,
     "ax-T4b": 2,
     "corrlight": 2,

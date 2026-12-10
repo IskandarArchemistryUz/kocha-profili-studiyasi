@@ -296,8 +296,19 @@ export function gridChecks(g: StructGrid, plan: RulePlan, mods: FacadeMod[], flo
   // 07.12 (egasi: burchakdagi kvartiralar chegarasi koridor devorlari chizigʻining davomi): burchak kvadrati bir boʻlmaga tegishli, lekin
   // unga perpendikulyar qoʻshni boʻlmaning boʻylama (harfli) oʻqlari — koridor va fasad devorlari — shu kvadratga davom etadi; devor shu
   // oʻqlardan birining davomida boʻlsa ham oʻq ustida hisoblanadi
+  // 09.12: MOP (koridor) u-chegaralari — burchak/L binoda koridor devori raqamli oʻqqa tushadi (parallel boʻlmalarda cross-block ishlamaydi)
+  const mopUEdges = new Map<GridBlock, number[]>();
+  for (const b of g.blocks) {
+    const pu2 = (p: XY) => p[0] * b.U[0] + p[1] * b.U[1];
+    const cvx = convexRing(b.ring), inB = (p: XY) => pointIn(p, b.ring);
+    const mops = (cvx ? plan.mop.map(m => clipConvex(m, b.ring)).filter(m => m.length >= 3 && area(m) > 1) : plan.mop.filter(m => inB(cen(m)))).filter(m => (Math.max(...m.map(pu2)) - Math.min(...m.map(pu2))) > 4);
+    const vals: number[] = [];
+    for (const m of mops) { const a = m.map(pu2), lo = Math.min(...a), hi = Math.max(...a); if (lo - b.u0 > 1.2) vals.push(lo); if (b.u1 - hi > 1.2) vals.push(hi); }
+    if (vals.length) mopUEdges.set(b, vals);
+  }
   const onAxis = (b: GridBlock, u: number) => b.x.some(x => x.kind !== 'sub' && Math.abs(x.pos - u) < 0.12)
-    || g.blocks.some(b2 => { if (b2 === b) return false; const d = b2.V[0] * b.U[0] + b2.V[1] * b.U[1]; return Math.abs(d) > 0.99 && b2.y.some(y => y.kind !== 'sub' && Math.abs(y.pos - Math.sign(d) * u) < 0.12); });
+    || g.blocks.some(b2 => { if (b2 === b) return false; const d = b2.V[0] * b.U[0] + b2.V[1] * b.U[1]; return Math.abs(d) > 0.99 && b2.y.some(y => y.kind !== 'sub' && Math.abs(y.pos - Math.sign(d) * u) < 0.12); })
+    || (mopUEdges.get(b) ?? []).some(v => Math.abs(v - u) < 0.12);
   for (const a of plan.apts) { const b = blockAt(g, cen(a.ring)); if (!b) continue; const us = a.ring.map(p => uOf(b, p)); for (const u of [Math.min(...us), Math.max(...us)]) { if (u < b.u0 - 0.1 || u > b.u1 + 0.1) continue; /* burchak kvartirasi — qoʻshni qanot toʻrida */ nW++; if (!onAxis(b, u)) off++; } }
   out.push({ id: 'ax-T1', title: 'Yuk koʻtaruvchi devorlar oʻq ustida', ok: off === 0, value: off ? `${off} / ${nW} devor oʻqdan tashqarida` : `${nW} devor oʻqda`, norm: 'ogʻish 0', source: `${SH}, 40-band (elementlar ikki bosh oʻq boʻyicha); AMALIYOT` });
   // T2: oʻq deraza oʻrnidan oʻtmaydi
