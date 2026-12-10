@@ -1270,6 +1270,8 @@
 "Master rejaga qaytish": "Повернутися до майстер-плану",
 "PDF tayyorlanmoqda…": "Готуємо PDF…",
 "Albom tayyorlanmoqda…": "Готуємо альбом…",
+"${i} / ${n} varaq chizildi": "Намальовано аркушів: ${i} / ${n}",
+"Albom bekor qilindi": "Альбом скасовано",
 "Yuklab olish · joriy varaq": "Експорт · поточний аркуш",
 "PDF — vektor": "PDF — вектор",
 "SVG — qatlamlar bilan": "SVG — із шарами",

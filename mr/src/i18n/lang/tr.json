@@ -1270,6 +1270,8 @@
 "Master rejaga qaytish": "Master plana dön",
 "PDF tayyorlanmoqda…": "PDF hazırlanıyor…",
 "Albom tayyorlanmoqda…": "Albüm hazırlanıyor…",
+"${i} / ${n} varaq chizildi": "${i} / ${n} pafta çizildi",
+"Albom bekor qilindi": "Albüm iptal edildi",
 "Yuklab olish · joriy varaq": "Dışa aktar · geçerli pafta",
 "PDF — vektor": "PDF — vektör",
 "SVG — qatlamlar bilan": "SVG — katmanlı",

@@ -1270,6 +1270,8 @@
 "Master rejaga qaytish": "Мастер-жоспарға оралу",
 "PDF tayyorlanmoqda…": "PDF дайындалуда…",
 "Albom tayyorlanmoqda…": "Альбом дайындалуда…",
+"${i} / ${n} varaq chizildi": "${i} / ${n} парақ сызылды",
+"Albom bekor qilindi": "Альбом бас тартылды",
 "Yuklab olish · joriy varaq": "Экспорт · ағымдағы парақ",
 "PDF — vektor": "PDF — вектор",
 "SVG — qatlamlar bilan": "SVG — қабатшалармен",

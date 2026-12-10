@@ -1270,6 +1270,8 @@
 "Master rejaga qaytish": "Retour au plan directeur",
 "PDF tayyorlanmoqda…": "Préparation du PDF…",
 "Albom tayyorlanmoqda…": "Préparation de l'album…",
+"${i} / ${n} varaq chizildi": "${i} / ${n} planches dessinées",
+"Albom bekor qilindi": "Album annulé",
 "Yuklab olish · joriy varaq": "Exporter · planche actuelle",
 "PDF — vektor": "PDF — vectoriel",
 "SVG — qatlamlar bilan": "SVG — avec calques",
