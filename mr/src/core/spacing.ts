@@ -67,9 +67,11 @@ export function spacingIssues(doc: Project): { pairs: SpacingPair[]; checked: nu
     // toifa: res — koʻp kvartirali turar joy (3+ qavat), sleep — yotoq oʻrinli (mehmonxona), low — uchastkali past qavatli uy
     return { b, r, bb: bbOf(r), H: bLevels(doc.settings, b).top, low, res: !low && u.res > 0 && b.floors >= 3, sleep: b.use === 'mehmonxona' && b.floors >= 3 };
   });
-  const out: SpacingPair[] = []; let checked = 0, recon = doc.settings.recon === true; const seis8 = (doc.settings.seismic ?? 0) >= 8;
+  const out: SpacingPair[] = []; let checked = 0; const seis8 = (doc.settings.seismic ?? 0) >= 8;
   // 7-izoh: jadval masofalari ikki barobargacha qisqaradi, lekin 6 m (*) dan kam emas; 05.11: 2·Hmax (8-izoh) ham — TALQIN (s8 belgisi)
-  const red = (d: number, need: number) => recon && d >= Math.max(6, need / 2) - 0.5;
+  // 10.12 (egasi, kartada «Ha, doim»): 7-izoh qisqartirishi faqat rekonstruksiyada emas, doim — yarmidan (≥ 6 m) koʻp juftlar
+  // buzilish emas, SanQvaN 0102-25 boʻyicha insolyatsiya hisobi bilan asoslanadi (koʻrib chiqish). Generator joylashni toʻliq masofa bilan qiladi.
+  const red = (d: number, need: number) => d >= Math.max(6, need / 2) - 0.5;
   // 10.12 (egasi): «bino uzilmaguncha bitta bino; qayerda uzilsa, keyingisi boshqa bino; bitta bino ichida bir necha seksiya
   // chok bilan ulanadi». Tutash (< 0,5 m) seksiyalar zanjiri — bitta bino: ular orasiga (masalan, ichki burchakda qanotlar)
   // 2-jadval masofasi qoʻyilmaydi, qavatlari teng yoki har xil boʻlishi mumkin. Ustma-ust tushish baribir buzilish.
