@@ -8992,6 +8992,24 @@
 "Daraxt koʻchati": ["","Tree sapling","Саженец дерева"],
 "Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon": ["","Children's playground equipment — play complex, swings, sandpit","Оборудование детской площадки — игровой комплекс, качели, песочница"],
 "Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar": ["","Sports ground equipment — workout complex, outdoor fitness machines","Оборудование спортивной площадки — воркаут-комплекс, уличные тренажёры"],
-"Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing": ["","There is no 3D massing in the scene yet — add a site and buildings first","В сцене пока нет 3D-объёмов — сначала добавьте участок и здания"]
+"Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing": ["","There is no 3D massing in the scene yet — add a site and buildings first","В сцене пока нет 3D-объёмов — сначала добавьте участок и здания"],
+"${n} — solishtirishga": ["","${n} — add to comparison","${n} — в сравнение"],
+"Solishtirishga belgilash (2–3 ta)": ["","Tick to compare (2–3)","Отметить для сравнения (2–3)"],
+"${n} eskizini ochish": ["","Open sketch ${n}","Открыть эскиз ${n}"],
+"Boʻsh: binolar yoʻq": ["","Empty: no buildings","Пусто: зданий нет"],
+"Xonadon": ["","Units","Квартиры"],
+"Eskiz kartalari": ["","Sketch cards","Карточки эскизов"],
+"${l} solishtirish": ["","Compare ${l}","Сравнить ${l}"],
+"+ Yangi": ["","+ New","+ Новый"],
+"nusxa yoki toza": ["","copy or blank","копия или пустой"],
+"Kartalarni yopish": ["","Close cards","Закрыть карточки"],
+"Eskizlarni solishtirish": ["","Compare sketches","Сравнение эскизов"],
+"Solishtirish · ${l}": ["","Comparison · ${l}","Сравнение · ${l}"],
+"Faqat farqlar": ["","Differences only","Только различия"],
+"Farq — birinchi belgilangan eskizga nisbatan. Yashil — qatordagi eng yaxshisi. Smeta yer ishlari va buzish kompensatsiyasisiz; meʼyorlar — tez tekshiruv (insolyatsiya va kvartira rejasisiz).": ["","Difference is relative to the first ticked sketch. Green is the best in the row. Cost excludes earthworks and demolition compensation; norms are a quick check (without insolation and flat plans).","Разница — относительно первого отмеченного эскиза. Зелёным — лучшее в строке. Смета без земляных работ и компенсации за снос; нормы — быстрая проверка (без инсоляции и планировок квартир)."],
+"Kartalar va solishtirish": ["","Cards and comparison","Карточки и сравнение"],
+"koeffitsiyent": ["","ratio","коэффициент"],
+"% talabdan": ["","% of requirement","% от потребности"],
+"Meʼyorlar mos emas": ["","Norms not met","Нормы не соблюдены"]
 }
 }

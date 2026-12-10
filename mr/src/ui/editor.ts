@@ -212,7 +212,8 @@ import { quote as quoteApi } from '../account/session';
 import { pgaToBall, SEIS_HINT, SCALE_TXT } from '../core/seismichint';
 import { suggestBall } from '../core/seismicgrid';
 import { eskizMenu, paintEskizBtn } from './eskizui';
-import { openBase } from '../core/eskiz';
+import { EskizCards } from './eskizcards';
+import { openBase, switchEskiz } from '../core/eskiz';
 import type { EskizKpi } from '../core/doc';
 import { VARIANT_FREE, coinsDialog, useHeavy, useCtxArea, siteGate, siteOk, PAID_STEP_FROM, priceTag, itemTag, onPrices, autoPayOn, autoPayOff } from '../account/pay';
 
@@ -551,7 +552,7 @@ export class Editor {
     if (this.sel && !doc.buildings.some(b => b.id === this.sel)) this.sel = null;
     if (p.buildings !== doc.buildings && this.apt.stats) this.clearApt();
     (this.el.name as HTMLInputElement).value = doc.name;
-    if (p.eskizActive !== doc.eskizActive || p.eskizlar !== doc.eskizlar) paintEskizBtn(this.el.eskiz, doc);
+    if (p.eskizActive !== doc.eskizActive || p.eskizlar !== doc.eskizlar) { paintEskizBtn(this.el.eskiz, doc); this.eskCards.changed(); }
     this.scene.setSelection(this.sel); this.safeSceneUpdate(doc);
     if (p.userLayers !== doc.userLayers || p.origin !== doc.origin || p.settings.floorHeight !== doc.settings.floorHeight) this.ul.sync(doc);
     this.renderAll(); this.recompute();
@@ -564,6 +565,7 @@ export class Editor {
     const seq = ++this.recSeq, doc = this.store.doc, live = this.distLive(), c = await this.compute.run(live === doc.settings.district ? doc : { ...doc, settings: { ...doc.settings, district: live } });   // 05.12 (sinov 34): tuman joydan
     if (seq !== this.recSeq) return;
     this.last = c; this.renderKpi(); this.refreshIssue();
+    this.eskCards.live(doc, c);   // 10.12: eskiz kartalari (ochiq boʻlsa)
     this.scene.setRoofBoxes(doc, c.d.roofBoxes ?? []);   // 08.12 (T2): tom ustqurmalari workerdan
     { this.scene.setStreetOverlap(c.d.streetOverlap.flatMap(x => { const b = doc.buildings.find(y => y.id === x.bid); const top = b ? bLevels(doc.settings, b).top : 0; return x.polys.map(ring => ({ ring, top })); })); }
   }
@@ -737,11 +739,20 @@ export class Editor {
   /** 09.12 (egasi tasdiqlagan prototip): eskizlar — loyiha nomi yonida; roʻyxat, nusxa / toza, asosiy (ui/eskizui.ts, core/eskiz.ts) */
   private eskizBtn(): HTMLElement {
     const b = this.popBtn('eskizPop', tr('Eskizlar'), () => eskizMenu({
-      doc: () => this.store.doc, close: () => this.closePop(), kpi: () => this.eskizKpi(),
+      doc: () => this.store.doc, close: () => this.closePop(), kpi: () => this.eskizKpi(), cards: () => this.eskCards.toggle(true),
       apply: (next, label) => this.run(() => this.store.replace(next, label)),
     }));
     b.classList.add('eskb'); paintEskizBtn(b, this.store.doc); this.el.eskiz = b;
     return b;
+  }
+  /** 10.12 (2-bosqich): sahna pastidagi eskiz kartalari va solishtirish jadvali */
+  private eskCardsI: EskizCards | null = null;
+  private get eskCards(): EskizCards {
+    return this.eskCardsI ??= new EskizCards({
+      doc: () => this.store.doc, stage: this.el.stage, openMenu: () => this.el.eskiz?.click(),
+      prep: d => { const live = this.distLive(); return live === d.settings.district ? d : { ...d, settings: { ...d.settings, district: live } }; },
+      switchTo: (id, name) => this.run(() => this.store.replace({ ...switchEskiz(this.store.doc, id, this.eskizKpi()), updated: new Date().toISOString() }, tf('Eskizga oʻtish: ${n}', { n: name }))),
+    });
   }
   /** Joriy eskizning oxirgi hisobi — roʻyxatda va boshqa eskizga oʻtganda saqlanadi */
   private eskizKpi(): EskizKpi | undefined {

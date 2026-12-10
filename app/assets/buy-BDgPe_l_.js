@@ -1,1 +1,0 @@
-export{t as buyDialog}from"./buy-BuUa-_G6.js";

@@ -17,6 +17,8 @@ export interface EskizHost {
   /** joriy eskizning oxirgi hisobi */
   kpi(): EskizKpi | undefined;
   close(): void;
+  /** 10.12: sahna pastidagi kartalar va solishtirish */
+  cards?: () => void;
 }
 
 const STAR = '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>';
@@ -77,5 +79,6 @@ export function eskizMenu(host: EskizHost): HTMLElement {
     h('div', { class: 'esk-add' },
       h('button', { class: 'btn', id: 'eskCopy', disabled: full, onclick: () => go(() => addEskiz(host.doc(), 'nusxa', live), tr('Yangi eskiz (nusxa)')) }, tr('+ Joriydan nusxa')),
       h('button', { class: 'btn', id: 'eskNew', disabled: full, onclick: () => go(() => addEskiz(host.doc(), 'toza', live), tr('Yangi eskiz (toza)')) }, tr('+ Toza eskiz'))),
+    ...(host.cards && rows.length > 1 ? [h('button', { class: 'btn esk-cards', id: 'eskCards', onclick: () => { host.close(); host.cards!(); } }, tr('Kartalar va solishtirish'))] : []),
     h('p', { class: 'esk-note' }, full ? tf('Eskizlar ${n} tagacha', { n: ESKIZ_MAX }) : tr('Nusxa — joriy eskizning hammasi: koʻchalar, dahalar, binolar, sozlamalar. Toza — faqat uchastka va atrof. Bir eskizdagi oʻzgarish boshqasiga tegmaydi.')));
 }
