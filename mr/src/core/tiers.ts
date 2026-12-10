@@ -6,7 +6,7 @@ import { area, signedArea, type XY } from './geo';
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 
 /** inset > 0 — ichkariga (terrasa), < 0 — tashqariga (konsol) */
-export interface Tier { from: number; inset: number; edge?: number; chain?: boolean }
+export interface Tier { from: number; inset: number; edge?: number; chain?: boolean; edge2?: number; inset2?: number }
 /* 10.12 (prototip, qiya kesilgan hajm — core/slant.ts): chain — cheginish oldingi pogʻonaning oʻsha devoridan (edge) davom etadi;
    chain boʻlmasa avvalgidek: edge faqat birinchi pogʻonada, keyingilari — barcha tomondan. */
 export interface TierPart { f0: number; f1: number; ring: XY[] }
@@ -63,22 +63,24 @@ function insetAll(c: XY[], d: number, minArea = 20): XY[] | null {
   return out.length >= 3 ? out : null;
 }
 
-export function insetRing(r: XY[], d: number, edge?: number, minArea = 20): XY[] | null {
+export function insetRing(r: XY[], d: number, edge?: number, minArea = 20, edge2?: number, d2 = 0): XY[] | null {
   const c = ccw(r), flip = c !== r, n = c.length;
   if (edge == null) return insetAll(c, d, minArea);
   const e = flip ? (n - 2 - edge + n) % n : edge;   // teskari tartibda qirra raqami
-  const out = offsetEdges(c, c.map((_, k) => (k === e ? d : 0)), d < 0);
+  const e2 = edge2 == null ? -1 : flip ? (n - 2 - edge2 + n) % n : edge2;
+  const out = offsetEdges(c, c.map((_, k) => (k === e ? d : k === e2 ? d2 : 0)), d < 0);
   return out ? cleanRing(out, 0.3) : null;
 }
 
 export function tierParts(r: XY[], floors: number, tiers: Tier[] = []): TierPart[] {
   const list = [...tiers].filter(t => t.from >= 2 && t.from <= floors && t.inset !== 0).sort((a, b) => a.from - b.from);
-  const out: TierPart[] = []; let cur = r, f = 0, line: [XY, XY] | null = null;
+  const out: TierPart[] = []; let cur = r, f = 0, line: [XY, XY] | null = null, line2: [XY, XY] | null = null;
+  const lineOf = (c: XY[], k: number): [XY, XY] => { const n = c.length; return signedArea(c) >= 0 ? [c[k], c[(k + 1) % n]] : [c[(k + 1) % n], c[k]]; };
   for (const t of list) {
-    let e = cur === r ? t.edge : undefined;
-    if (cur !== r && t.chain && line) e = matchEdge(cur, line);
-    const next = insetRing(cur, t.inset, e); if (!next) continue;
-    if (e != null) { const c = cur, n = c.length, k = e; const ccwC = signedArea(c) >= 0; line = ccwC ? [c[k], c[(k + 1) % n]] : [c[(k + 1) % n], c[k]]; }
+    let e = cur === r ? t.edge : undefined, e2 = cur === r ? t.edge2 : undefined;
+    if (cur !== r && t.chain && line) { e = matchEdge(cur, line); e2 = line2 ? matchEdge(cur, line2) : undefined; }
+    const next = insetRing(cur, t.inset, e, 20, e2, t.inset2 ?? 0); if (!next) continue;
+    if (e != null) { line = lineOf(cur, e); line2 = e2 != null ? lineOf(cur, e2) : null; }
     if (t.from - 1 > f) out.push({ f0: f, f1: t.from - 1, ring: cur });
     f = Math.max(f, t.from - 1); cur = next;
   }

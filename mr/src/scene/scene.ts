@@ -29,12 +29,12 @@ import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive, bufferLocal, szzOf, type Limit } from '../core/limits';
 import { profileById } from '../core/profiles';
 import { entryRing } from '../core/parkentry';
-import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, type RoofPart } from '../core/roof';
+import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, roofFloors, roofRise, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
 import type { RoofBox } from '../core/tomust';
 import { roofZones } from '../core/tomzona';
 import { roofGroups } from '../core/roofsk';
-import { isSlant, slantWedge, slantCenter } from '../core/slant';
+import { isSlant, slantWedge, slantCenter, slantRidge } from '../core/slant';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
 import { MOD_W } from '../core/apartments';
@@ -1120,6 +1120,52 @@ export class Scene3D {
     });
     this.invalidate();
   }
+  /** 10.12 (PROTOTIP): tom derazalari — qiya yuzalarda, har tom qavati oʻrtasida 3,2 m qadam bilan qora oyna (v — three koordinatalari, uchburchaklar) */
+  private skylights(v: number[], fh: number, bid: string, z0?: number, rf?: number): void {
+    const q: number[] = [], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), u = new THREE.Vector3(), sv = new THREE.Vector3();
+    let ymin = Infinity, ymax = -Infinity; for (let i = 1; i < v.length; i += 3) { ymin = Math.min(ymin, v[i]); ymax = Math.max(ymax, v[i]); }
+    const lv: number[] = []; if (z0 != null && rf) for (let j = 0; j < rf; j++) lv.push(z0 + (j + 0.55) * fh); else for (let y = ymin + fh * 0.6; y < ymax - 0.8; y += fh) lv.push(y);
+    for (let i = 0; i < v.length; i += 9) {
+      const A = [v[i], v[i + 1], v[i + 2]], Bv = [v[i + 3], v[i + 4], v[i + 5]], Cv = [v[i + 6], v[i + 7], v[i + 8]];
+      e1.set(Bv[0] - A[0], Bv[1] - A[1], Bv[2] - A[2]); e2.set(Cv[0] - A[0], Cv[1] - A[1], Cv[2] - A[2]); n.crossVectors(e1, e2).normalize(); if (n.y < 0) n.negate();
+      if (n.y < 0.2 || n.y > 0.95) continue;
+      for (const yc of lv) {
+        const pts: number[][] = []; for (const [P, Q] of [[A, Bv], [Bv, Cv], [Cv, A]]) { if ((P[1] - yc) * (Q[1] - yc) < 0) { const t = (yc - P[1]) / (Q[1] - P[1]); pts.push([P[0] + (Q[0] - P[0]) * t, yc, P[2] + (Q[2] - P[2]) * t]); } }
+        if (pts.length < 2) continue;
+        const L = Math.hypot(pts[1][0] - pts[0][0], pts[1][2] - pts[0][2]); if (L < 2.4) continue;
+        u.set((pts[1][0] - pts[0][0]) / L, 0, (pts[1][2] - pts[0][2]) / L); sv.crossVectors(n, u).normalize(); if (sv.y < 0) sv.negate();
+        const k = Math.floor((L - 1.6) / 3.2) + 1, off = (L - (k - 1) * 3.2) / 2;
+        for (let j = 0; j < k; j++) {
+          const t = off + j * 3.2, c = [pts[0][0] + u.x * t + n.x * 0.06, yc + n.y * 0.06, pts[0][2] + u.z * t + n.z * 0.06];
+          const P = (a: number, b2: number) => [c[0] + u.x * a + sv.x * b2, c[1] + sv.y * b2, c[2] + u.z * a + sv.z * b2];
+          const p1 = P(-0.45, -0.65), p2 = P(0.45, -0.65), p3 = P(0.45, 0.65), p4 = P(-0.45, 0.65); q.push(...p1, ...p2, ...p3, ...p1, ...p3, ...p4);
+        }
+      }
+    }
+    if (!q.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x34424d, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); m.userData.bid = bid; this.world.add(m);
+  }
+  /** 10.12 (PROTOTIP): terrasalarda daraxtlar — har pogʻonaning ochiq qismida (keyingi pogʻona tashqarisida) 3,4 m toʻrda */
+  private terraceTrees(tiers: { f0: number; f1: number; ring: XY[] }[], Zb: (f: number) => number, bid: string): void {
+    const inR = (p: XY, R: XY[]) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    const dR = (p: XY, R: XY[]) => Math.min(...R.map((a, i) => segDist(p, a, R[(i + 1) % R.length])));
+    const at: number[] = [];
+    for (let i = 0; i < tiers.length - 1; i++) {
+      const t = tiers[i], nx = tiers[i + 1].ring, xs = t.ring.map(p => p[0]), ys = t.ring.map(p => p[1]);
+      for (let x = Math.min(...xs) + 1.7; x < Math.max(...xs); x += 3.4) for (let y = Math.min(...ys) + 1.7; y < Math.max(...ys); y += 3.4) {
+        const p: XY = [x, y]; if (!inR(p, t.ring) || inR(p, nx) || dR(p, t.ring) < 1.1 || dR(p, nx) < 1.3) continue;
+        if ((Math.floor(x * 7.3 + y * 3.1) & 3) === 0) continue;   // biroz siyrak
+        at.push(x, Zb(t.f1), y);
+      }
+    }
+    const n = at.length / 3; if (!n) return;
+    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.15, 0), new THREE.MeshLambertMaterial({ color: 0x6f9a52, flatShading: true }), n);
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 1.4, 5), new THREE.MeshLambertMaterial({ color: 0x6b5a48 }), n);
+    const M = new THREE.Matrix4();
+    for (let i = 0; i < n; i++) { const s = 0.8 + ((i * 37) % 10) / 25; M.makeScale(s, s * 1.15, s).setPosition(at[3 * i], at[3 * i + 1] + 1.4 + s, -at[3 * i + 2]); crown.setMatrixAt(i, M); M.makeScale(1, 1, 1).setPosition(at[3 * i], at[3 * i + 1] + 0.7, -at[3 * i + 2]); trunk.setMatrixAt(i, M); }
+    for (const o of [crown, trunk]) { o.castShadow = true; o.userData.bid = bid; o.userData.layer = 3; this.world.add(o); }
+  }
   private buildOne(doc: Project, bi: number, B: BCtx): void {
     const b = doc.buildings[bi], { fr, fh, aniso, TP, P3, SM, smOf, focus, st, plain, toV2 } = B;
     const r = b.footprint.map(fr.toLocal), LV = bLevels(B.doc.settings, b), g0 = Math.min(...r.map(p => this.H(p[0], p[1]))), base = g0 + LV.z0, Fz = (f: number) => LV.at(f) - LV.z0, Zb = (f: number) => base + Fz(f), sel = b.id === this.selected, dim = focus && !sel;
@@ -1159,15 +1205,22 @@ export class Scene3D {
     const parking = b.gen?.kind === 'stilobat' && b.use === 'avtoturargoh', office = b.use === 'ofis' || b.use === 'mehmonxona';
     const baseC = pc != null ? pc : dim ? 0xebe9e4 : plain ? (st === 'minimal' ? 0xe6e6e6 : 0xf0eee9) : st === 'funksiya' ? tint(BASE_COL[b.use] ?? 0x9c7b6e, 0.15) : BASE_COL[b.use] ?? 0x9c7b6e;
     const topC = pc != null ? pc : dim ? 0xf4f3f0 : plain ? 0xffffff : st === 'funksiya' ? this.zc(b.use) ?? C.bld : L?.mat ? matHex(L, 'suvoq')! : USE_COL[b.use] ?? C.bld;   // Fasad: materialsiz bino — suvoq
-    const tiers = TP[bi], last = tiers[tiers.length - 1];
+    // 10.12 (PROTOTIP): tom ichidagi qavatlar — devor fTop gacha, qolgan qavatlar tik nishabli tom (yoki mansarda) ichida;
+    // qiya tizma — devor lo qavatgacha, undan yuqorisi qiya karnizli prizma (slantRidge)
+    const rf = roofK === 'tekis' ? 0 : roofFloors(b), tz = isSlant(b.slant) && b.slant.mode === 'tizma' && roofK === 'tekis' ? Math.max(1, Math.min(b.floors - 1, b.slant.lo)) : 0;
+    const fTop = tz || b.floors - rf;
+    const tiers = fTop < b.floors ? TP[bi].filter(t => t.f0 < fTop).map(t => ({ ...t, f1: Math.min(t.f1, fTop) })) : TP[bi], last = tiers[tiers.length - 1];
+    // yuqori qavatlar (penthaus) — oʻz materiali: tf dan yuqorisi
+    const ntop = tinted && b.topMat ? Math.max(1, Math.min(3, b.topMat.f ?? 2)) : 0, tf = ntop ? Math.max(nr, fTop - ntop) : Infinity, hiC = ntop ? matHex(L, b.topMat!.mat) ?? wallColor({ mat: b.topMat!.mat }) : 0;
     // 08.12: pastki qavatlar (asos, podium) — oʻz materiali; faqat material ranglarini koʻrsatadigan uslublarda (tinted)
     const nb = tinted && b.base ? baseFloors(b) : 0, loC = nb ? matHex(L, b.base!.mat) ?? wallColor({ mat: b.base!.mat }) : 0;
     tiers.forEach((t, ti) => {
       const up = ti > 0;   // yuqori pogʻonalar — toʻliq kontur bilan
       const seg = (f0: number, f1: number, c: number, kind: 'res' | 'shop' | 'glass' | null, top: boolean) => {
         if (f1 <= f0) return;
-        if (nb > f0) { const m = Math.min(f1, nb); part(t.ring, Fz(f0), Fz(m), loC, kind, top && m >= f1, up, true); if (m < f1) part(t.ring, Fz(m), Fz(f1), c, kind, top, up); }
-        else part(t.ring, Fz(f0), Fz(f1), c, kind, top, up);
+        const hi = (a: number, z: number, tp: boolean) => { if (z <= a) return; if (tf < z) { const m = Math.max(a, tf); if (m > a) part(t.ring, Fz(a), Fz(m), c, kind, false, up); part(t.ring, Fz(m), Fz(z), hiC, kind === 'res' ? 'glass' : kind, tp, true, true); } else part(t.ring, Fz(a), Fz(z), c, kind, tp, up); };
+        if (nb > f0) { const m = Math.min(f1, nb); part(t.ring, Fz(f0), Fz(m), loC, kind, top && m >= f1, up, true); if (m < f1) hi(m, f1, top); }
+        else hi(f0, f1, top);
       };
       if (t.f0 < nr) seg(t.f0, Math.min(t.f1, nr), baseC, parking ? null : 'shop', t === last && t.f1 <= nr);
       if (t.f1 > nr) seg(Math.max(t.f0, nr), t.f1, topC, b.hall ? null : office ? 'glass' : 'res', t === last);   // katta oraliqli zal (ombor) — derazasiz devor
@@ -1175,20 +1228,43 @@ export class Scene3D {
     // «Funksiya ranglari»: har qavat chegarasida chiziq — qayerda nechanchi qavat ekani oson koʻrinsin (seksiyalar choki — avvalgidek)
     const fl = (st === 'funksiya' || this.paint === 'qavatlilik' || !!L) && !dim;   // 08.12 (egasi): qavat chiziqlari — barcha yangi uslublarda
     { const k = smOf.get(b.id)!, A = P3[bi], f1 = tiers[0]?.f1 ?? b.floors, bands = fl ? Array.from({ length: Math.max(0, f1 - 1) }, (_, i) => Zb(i + 1)) : (nr > 0 && nr < f1 ? [Zb(nr)] : []), segs = seamEdges(A, SM[k], bands);
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(segs.flatMap(([x, y, z]) => [x, z, -y]), 3));
+      const zc = fTop < b.floors ? Zb(fTop) : Infinity, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(segs.flatMap(([x, y, z]) => [x, Math.min(z, zc), -y]), 3));   // tom ichidagi qavatlar / tizma — chok chiziqlari devor tepasigacha
       this.world.add(new THREE.LineSegments(g, edgeMat()));
       // yuqori pogʻonalar (chekinishlar) — har qavat konturi
       if (fl) for (const t of tiers.slice(1)) { const v: number[] = []; for (let f = t.f0 + 1; f < t.f1; f++) { const z = Zb(f); for (let i = 0; i < t.ring.length; i++) { const p = t.ring[i], q = t.ring[(i + 1) % t.ring.length]; v.push(p[0], z, -p[1], q[0], z, -q[1]); } }
         if (v.length) { const gt = new THREE.BufferGeometry(); gt.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.world.add(new THREE.LineSegments(gt, edgeMat())); } } }
     const shared = (ti: number, k: number) => ti === 0 && SM[smOf.get(b.id)!].edgeTop[k] >= Zb(tiers[0].f1) - 0.05;
     // quyosh himoyasi
-    if (b.shade && !dim && !fn) this.shading(b.shade, tiers, nr, Zb, fh, shared, st === 'minimal' || plain ? 0xe9e7e2 : 0xd9d4ca);
+    const tiersF = ntop ? tiers.filter(t => t.f0 < tf).map(t => ({ ...t, f1: Math.min(t.f1, tf) })) : tiers;   // penthaus qavatlarida — balkon/geometrik fasad yoʻq (katta oynalar)
+    if (b.shade && !dim && !fn) this.shading(b.shade, tiersF, nr, Zb, fh, shared, st === 'minimal' || plain ? 0xe9e7e2 : 0xd9d4ca);
     // balkonlar (turar qavatlarda, 2-qavatdan)
-    if (det) this.facadeGeo(b, tiers, nr, Zb, fh, shared, spec!, parking, baseC, topC, P3.filter((_, i) => i !== bi));
-    else if (b.bal && !dim && !office && !parking && !fn) this.balconies(b.bal, tiers, Math.max(nr, 1), Zb, fh, shared, plain, b.balPat, strSeed(b.id));
-    const topZ = Zb(last?.f1 ?? b.floors);
+    if (det) this.facadeGeo(b, tiersF, nr, Zb, fh, shared, spec!, parking, baseC, topC, P3.filter((_, i) => i !== bi));
+    else if (b.bal && !dim && !office && !parking && !fn) this.balconies(b.bal, tiersF, Math.max(nr, 1), Zb, fh, shared, plain, b.balPat, strSeed(b.id));
+    const topZ = Zb(last?.f1 ?? fTop);
     // 10.12 (PROTOTIP, core/slant.ts): qiya kesilgan hajm — qiya rejimda pogʻonalar ustida pona (qiya tom + yon devorlar), pogʻona rejimida terrasalar
-    if (isSlant(b.slant) && roofK === 'tekis' && tiers.length > 1) {
+    const terrC0 = dim ? 0xf1efea : plain ? 0xeef0ea : pc != null ? pc : ru.terr > ru.green ? 0xd9cdb8 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f;
+    if (tz) {   // qiya tizma (Krøyers Plads)
+      const rg = slantRidge(r, b.floors, b.slant!, f => Zb(f), slantCenter(doc.buildings, b, fr.toLocal));
+      if (rg) {
+        const mk = (a: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.flatMap((_x, i, q) => i % 3 === 0 ? [q[i], q[i + 2], -q[i + 1]] : []), 3)); g.computeVertexNormals(); return g; };
+        const gw = mk(rg.walls), wc = dim ? 0xf4f3f0 : ((b.mat || b.col) && tinted) ? (b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b)) : topC;
+        const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: wc, side: THREE.DoubleSide })); mw.castShadow = mw.receiveShadow = true; mw.userData.bid = b.id; this.world.add(mw);
+        this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(gw, 20), edgeMat()));
+        const gr2 = mk(rg.roof), rv = Array.from(gr2.getAttribute('position').array as Float32Array);
+        const tl = !plain && st !== 'funksiya' && pc == null && !dim && this.detail, rc = pc != null ? pc : dim ? 0xf1efea : plain ? 0xf3f1ec : this.album ? 0x9a948c : 0x6f6a66;
+        if (tl) gr2.setAttribute('uv', new THREE.Float32BufferAttribute(roofUV(rv), 2));
+        const mr = new THREE.Mesh(gr2, new THREE.MeshLambertMaterial(tl ? { map: tileTexture(rc, aniso), side: THREE.DoubleSide } : { color: rc, side: THREE.DoubleSide })); mr.castShadow = mr.receiveShadow = true; mr.userData.bid = b.id; this.world.add(mr);
+        this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(gr2, 20), edgeMat()));
+        if (!fn && !dim) this.skylights(rv, fh, b.id);
+      }
+    }
+    if (!tz && !isSlant(b.slant) && roofK === 'tekis' && tiers.length > 1 && !fn && (ru.green > 0 || ru.terr > 0)) for (const t of tiers.slice(0, -1)) {   // oddiy cheginish ham — terrasa qoplamasi
+      const g = new THREE.ShapeGeometry(new THREE.Shape(t.ring.map(toV2))); g.rotateX(-Math.PI / 2); g.translate(0, Zb(t.f1) + 0.04, 0);
+      const mz = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: terrC0 })); mz.receiveShadow = true; mz.userData.bid = b.id; this.world.add(mz);
+    }
+    // terrasada daraxtlar: intensiv yashil yoki pogʻonali qiya kesish
+    if (!tz && roofK === 'tekis' && tiers.length > 1 && !fn && !dim && ((ru.green > 0 && ru.gt === 'intensiv') || (isSlant(b.slant) && b.slant.mode === 'pogona') || (isSlant(b.slant) && !!b.slant.corner)) && ru.green > 0) this.terraceTrees(tiers, Zb, b.id);
+    if (!tz && isSlant(b.slant) && roofK === 'tekis' && tiers.length > 1) {
       const terrC = dim ? 0xf1efea : plain ? 0xeef0ea : pc != null ? pc : ru.terr > ru.green ? 0xd9cdb8 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f;
       const wg = b.slant.mode === 'qiya' ? slantWedge(r, b.floors, b.slant, f => Zb(f), slantCenter(doc.buildings, b, fr.toLocal)) : null;
       if (wg) {
@@ -1207,18 +1283,19 @@ export class Scene3D {
         const mz = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: terrC })); mz.receiveShadow = true; mz.userData.bid = b.id; this.world.add(mz);
       }
     }
-    if (roofK === 'ikki' || roofK === 'tort' || roofK === 'bir') {
-      const gr = B.GR.get(b.id), parts = gr ? [gr] : roofParts(last.ring, roofK);
+    if (roofK === 'ikki' || roofK === 'tort' || roofK === 'bir' || roofK === 'mansard') {
+      const gr = rf ? undefined : B.GR.get(b.id), parts = gr ? [gr] : rf ? roofParts(last.ring, roofK, roofRise(rf, fh, roofK)) : roofParts(last.ring, roofK);
       if (parts) {
         const v: number[] = [], w: number[] = [];
         for (const pr of parts) { for (let i = 0; i < pr.tris.length; i += 3) v.push(pr.tris[i], topZ + pr.tris[i + 2], -pr.tris[i + 1]); for (let i = 0; i < pr.walls.length; i += 3) w.push(pr.walls[i], topZ + pr.walls[i + 2], -pr.walls[i + 1]); }
         // tom rangi uslubga koʻra: Albom — xira terrakota, Rangli — toʻyingan, Arctic/Minimal — oq, Funksiya — zona rangi
-        const rc = pc != null ? pc : dim ? 0xf1efea : plain ? 0xf3f1ec : st === 'funksiya' ? tint(this.zc(b.use) ?? C.bld, 0.35) : this.album ? 0xcfb2a3 : 0xb9765c;
+        const rc = pc != null ? pc : dim ? 0xf1efea : plain ? 0xf3f1ec : st === 'funksiya' ? tint(this.zc(b.use) ?? C.bld, 0.35) : roofK === 'mansard' ? (this.album ? 0x9aa0a6 : 0x5e666e) : this.album ? 0xcfb2a3 : 0xb9765c;   // mansarda — shifer/rux (kulrang)
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
         const tiles = !plain && st !== 'funksiya' && pc == null && !dim && this.detail;
         if (tiles) g.setAttribute('uv', new THREE.Float32BufferAttribute(roofUV(v), 2));
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(tiles ? { map: tileTexture(rc, aniso), side: THREE.DoubleSide } : { color: rc, side: THREE.DoubleSide }));
         m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
+        if (rf && !fn && !dim) this.skylights(v, fh, b.id, topZ, rf);   // tom ichidagi qavatlar — tom derazalari
         // 07.12 (T3): qiya tomda quyosh paneli — janubga qaragan qiyaliklarda (shimol — −z), tomdan 3 sm yuqorida
         if (tiles && ru.pv > 0) {
           const ps: number[] = [], nA = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
@@ -1236,7 +1313,7 @@ export class Scene3D {
           const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: wc, side: THREE.DoubleSide })); mw.castShadow = true; mw.userData.bid = b.id; this.world.add(mw);
         }
       }
-    } else if (b.parapet || isRail(b.rail)) {
+    } else if (!tz && (b.parapet || isRail(b.rail))) {
       // parapet: tom chetidagi devorcha (qoʻshni seksiya bilan umumiy chokda — yoʻq)
       const ring = last.ring, n = ring.length, ccw = signedArea(ring) > 0, v: number[] = [], th = 0.25, ph = b.parapet ?? 0;
       // 07.12 (T1): parapet ustidagi toʻsiq — panjara (ustunlar + tutqich), shisha yoki sport toʻri
@@ -1277,7 +1354,7 @@ export class Scene3D {
       this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edgeMat()));
     }
     // 07.12 (H2): tom zonalari — terrasa, yashil, quyosh tasmalari (boʻsh qismdagi ulushlarga mutanosib), chekka zona ichida
-    if (roofK === 'tekis' && !fn && !dim && pc == null && (ru.pv > 0 || ru.green > 0 || ru.terr > 0)) {
+    if (roofK === 'tekis' && !tz && !(isSlant(b.slant) && b.slant.mode === 'qiya' && tiers.length > 1) && !fn && !dim && pc == null && (ru.pv > 0 || ru.green > 0 || ru.terr > 0)) {
       const Z = roofZones(last.ring, ru), zc = { terr: plain ? 0xefebe4 : 0xd9cdb8, green: plain ? 0xe6ece0 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f, pv: plain ? 0xdfe3e8 : 0xffffff };
       for (const k of ['terr', 'green', 'pv'] as const) for (const zr of Z[k]) {
         if (zr.length < 3) continue;
@@ -1662,7 +1739,7 @@ export class Scene3D {
     const SM = seams(P3.filter((_, i) => flat(doc.buildings[i]))), smOf = new Map<string, number>(); let si = 0; doc.buildings.forEach(b => { if (flat(b)) smOf.set(b.id, si++); });
     const focus = this.selected && doc.buildings.some(b => b.id === this.selected);
     // tutash seksiyalar (bir xil qavat va qiya tom turi, pogʻonasiz) — bitta yaxlit tom (endova, uzluksiz tizma)
-    const GR = roofGroups(doc.buildings.flatMap(b => (b.roof === 'ikki' || b.roof === 'tort') && !b.tiers?.length ? [{ id: b.id, ring: b.footprint.map(fr.toLocal), kind: b.roof, key: `${(b.z0 ?? 0) + b.floors}` }] : []), ROOF_RISE_MAX);
+    const GR = roofGroups(doc.buildings.flatMap(b => (b.roof === 'ikki' || b.roof === 'tort') && !b.tiers?.length && !b.roofF ? [{ id: b.id, ring: b.footprint.map(fr.toLocal), kind: b.roof, key: `${(b.z0 ?? 0) + b.floors}` }] : []), ROOF_RISE_MAX);
     // 07.12 (T2): tomdagi ustqurmalar — zina chiqishi, lift mashina xonasi (seksiya rejasidan), boshqa binolarda — yadro
     // 08.12: koʻpburchaklar hisob workeridan (setRoofBoxes) — seksiya rejasi asosiy oqimda hisoblanmaydi (etalonda ~8 s, fayl ochish qotardi).
     // Bino surilgan boʻlsa (izi boshqa) — eski ustqurma chizilmaydi, yangi hisob kelganda shu bino qayta quriladi
@@ -1945,7 +2022,7 @@ export class Scene3D {
       const c = centroid(r), top = Math.min(...r.map(p => this.H(p[0], p[1]))) + bLevels(doc.settings, b).top;
       // qiya tomda — tizma ustida (aks holda raqam tom ichida qoladi)
       // tutash seksiyalar yaxlit tomida (arka ham) — guruh tizmasi balandligi
-      const gr = this.bctx?.GR.get(b.id), rh = gr ? gr.h : b.roof === 'ikki' || b.roof === 'tort' || b.roof === 'bir' ? Math.max(0, ...(roofParts(r, b.roof) ?? []).map(q => q.h)) : 0;
+      const gr = this.bctx?.GR.get(b.id), rh = gr ? gr.h : roofFloors(b) ? roofRise(roofFloors(b), doc.settings.floorHeight, shapeOf(b.roof)) : roofFloors(b) ? roofRise(roofFloors(b), 3, shapeOf(b.roof)) : b.roof === 'ikki' || b.roof === 'tort' || b.roof === 'bir' ? Math.max(0, ...(roofParts(r, b.roof) ?? []).map(q => q.h)) : 0;
       const sp = labelSprite(String((b.z0 ?? 0) + b.floors), true); sp.position.set(c[0], top + rh + 2, -c[1]); sp.userData.floorLbl = true; sp.userData.lblBid = b.id; this.world.add(sp);
     });
     tag(3);

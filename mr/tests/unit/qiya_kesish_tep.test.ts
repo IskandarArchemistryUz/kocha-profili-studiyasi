@@ -1,5 +1,6 @@
 import { it } from 'vitest';
-import { readFileSync } from 'fs';
+// @ts-ignore
+import { readFileSync } from 'node:fs';
 import 'fake-indexeddb/auto';
 import { importJSON } from '../../src/storage/db';
 import { frame, area } from '../../src/core/geo';
