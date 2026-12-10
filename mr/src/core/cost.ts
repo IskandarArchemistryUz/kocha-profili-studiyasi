@@ -225,11 +225,41 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
 /** 04.12 (4b): tushum uchun maydonlar — turar joy (kvartiralar, `resNet`), tijorat (noturar qavatlar va binolar × netto ulushi),
  *  turargoh joylari (yer osti, stilobat, koʻp qavatli garajlar maydoni ÷ 33 m²/joy — narx kitobidagi nisbat) */
 export function feasQuantities(doc: Project, D: Derived): { res: number; com: number; park: number } {
-  const s = doc.settings, g = D.gfaByUse ?? {}, fr = frame(doc.origin);
+  const s = doc.settings, g = D.gfaByUse ?? {};
   const com = Object.entries(g).filter(([u]) => !OWN_UNIT.has(u)).reduce((t, [, v]) => t + v, 0) * s.netToGross;
-  let pm = 0;
-  for (const q of doc.garages) { if (q.truck || !(q.kind === 'yer_osti' || q.kind === 'stilobat' || q.kind === 'kop_qavatli')) continue; pm += area(ringLocal(fr, q.ring)) * Math.max(1, q.levels || 1); }
-  return { res: Math.max(0, D.resNet), com: Math.max(0, com), park: Math.floor(pm / 33) };
+  const P = tikPark(doc, D);
+  return { res: Math.max(0, D.resNet), com: Math.max(0, com), park: s.cost?.mode === 'tia' ? Math.min(P.drawn, P.need) : P.drawn };   // 10.12: TIK — talab boʻyicha
+}
+
+/**
+ * 10.12 (egasi, 09.12: «yengil hisobni rus analogidagi shablon asosida tuzsak»; prototip — claude.ai/artifact/Wc798J9Fe1ZcyRRM5G1TPy):
+ * TIK (texnik-iqtisodiy koʻrsatkichlar) rejimi — НЦС 81-02-01 tuzilishi: binolar, turargoh, uchastka ichidagi tarmoqlar va obodonlashtirish,
+ * buyurtmachi xarajatlari. Batafsil smetadan farqi:
+ *  · koʻchirish va tutash koʻchalar kirmaydi (НЦС: uchastkadan tashqari obyektlar alohida) — ular batafsil smetada qoladi;
+ *  · inshootdagi turargoh (yer osti, stilobat, koʻp qavatli) — chizilgan sigʻim emas, ShNQ 2.07.01-23, 29-jadval talabi:
+ *    talab − ochiq joylar; chizilgani kam boʻlsa — chizilgani. Sabab: generator garajni butun sathlar bilan quradi (07.12: talabdan 1,9–3 barobar).
+ */
+export const TIK_DROP_SEC = new Set<SecId>(['kochirish']);
+export const TIK_KEEP_KOCHA = new Set(['turargoh_stilobat', 'turargoh_kop', 'turargoh_ochiq']);
+export const TIK_PARK_KEYS = new Set(['yerosti_turargoh', 'turargoh_stilobat', 'turargoh_kop']);
+/** inshootdagi turargoh: chizilgan joylar (maydon ÷ 33 m²) va TIK talabi (29-jadval talabi − ochiq joylar) */
+export function tikPark(doc: Project, D: Derived): { drawn: number; need: number; k: number } {
+  const fr = frame(doc.origin);
+  let pm = 0, inStruct = 0;
+  for (const q of doc.garages) {
+    if (q.truck) continue;
+    if (!(q.kind === 'yer_osti' || q.kind === 'stilobat' || q.kind === 'kop_qavatli')) continue;
+    pm += area(ringLocal(fr, q.ring)) * Math.max(1, q.levels || 1); inStruct += q.spaces;
+  }
+  const drawn = Math.floor(pm / 33), open = Math.max(0, D.parkingProv - inStruct);
+  const need = Math.max(0, D.parkingReq - open);
+  return { drawn, need, k: drawn > 0 ? Math.min(1, need / drawn) : 1 };
+}
+/** TIK hajmlari: koʻchirish va tutash koʻchalar chiqariladi, inshootdagi turargoh — talab boʻyicha */
+export function tikQuantities(q: CostQty[], book: PriceItem[], k: number): CostQty[] {
+  const sec = new Map(book.map(p => [p.k, p.sec]));
+  return q.filter(x => { const s = sec.get(x.k); return !(s && TIK_DROP_SEC.has(s)) && !(s === 'kocha' && !TIK_KEEP_KOCHA.has(x.k)); })
+    .map(x => (TIK_PARK_KEYS.has(x.k) ? { ...x, q: x.q * k } : x));
 }
 
 /** 04.12 (4c): navbatlar — binolar yalpi maydoni navbat raqami boʻyicha. 06.12 (B4): amaldagi navbatlar — qoʻlda yoki taklif (`core/phasing stagePlan`) */
@@ -345,7 +375,8 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   }
   const place = set.place ?? autoPlace(doc.origin);   // 08.12: Yangi Toshkent chegarasi ichida — YT narxi (stat.uz da «Yuqorichirchiq» edi)
   const dist = cityCode(doc.settings.district, doc.origin);   // 09.12 (Q1): Toshkent shahri ichidagi uchastka viloyat narxini olmaydi
-  const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, dist, place), new Date(), marketCom(dist, place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
+  const q0 = costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), qs = set.mode === 'tia' ? tikQuantities(q0, book, tikPark(doc, D).k) : q0;   // 10.12: TIK
+  const e = estimate(qs, set, D.gfa, book, marketSale(cls, dist, place), new Date(), marketCom(dist, place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
   // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × butun uchastka (P)
   const lb = marketLand(dist, place), m2 = D.siteHa * 1e4;
   return { ...e, land: lb && m2 > 0 ? { v: Math.round(lb.perM2 * m2), lo: Math.round(lb.lo * m2), perM2: lb.perM2, m2, t: lb.t, src: lb.src, at: lb.at } : null };

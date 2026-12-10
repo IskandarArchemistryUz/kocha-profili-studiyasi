@@ -8954,5 +8954,7 @@
 "Eskiz: ${n} · jami ${k} ta": "Eskiz: ${n} · cəmi ${k}",
 "Eskizga oʻtish: ${n}": "Eskizə keçid: ${n}",
 "Eskizlar ${n} tagacha": "${n} eskizə qədər",
-"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": "«${n}» eskizi silinsin? «Geri al» ilə qaytarmaq olar."
+"«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": "«${n}» eskizi silinsin? «Geri al» ilə qaytarmaq olar.",
+"TIK darajasi": "TİG səviyyəsi",
+"TIK darajasi (НЦС 81-02-01 tuzilishi): koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.": "TİG səviyyəsi (NCS 81-02-01 strukturu): köçürmə və bitişik küçələr daxil deyil, qurğudakı dayanacaq — 29-cu cədvəlin tələbinə görə. Ətraflı smeta, pul axını və həssaslıq — «Ətraflı hesab» rejimində."
 }
