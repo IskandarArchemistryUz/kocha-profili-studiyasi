@@ -299,6 +299,7 @@ function exitCands(A: XY[], o: LotOpts): { i: number; q: XY; n: XY }[] {
 }
 const band = (p: XY, dir: XY, len: number, w: number): XY[] => { const n: XY = [-dir[1] * w / 2, dir[0] * w / 2]; return [[p[0] + n[0], p[1] + n[1]], [p[0] + dir[0] * len + n[0], p[1] + dir[1] * len + n[1]], [p[0] + dir[0] * len - n[0], p[1] + dir[1] * len - n[1]], [p[0] - n[0], p[1] - n[1]]]; };
 
+const pip = (q: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > q[1]) !== (yj > q[1]) && q[0] < (xj - xi) * (q[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
 function finish(A: XY[], lot0: Omit<OpenLot, 'acc' | 'area' | 'm2PerStall' | 'notes' | 'n' | 'fillets' | 'corners' | 'sweeps'>, o: LotOpts, round = false): OpenLot {
   // daraxtlar: bir-biriga 4 m dan yaqin boʻlsa — bittasi (orolcha daraxti ustun; tasmadagilar orolcha yonida tushiriladi)
   let lot = lot0; const tr: LotTree[] = []; for (const t of lot.trees) if (!tr.some(x => dist(x.p, t.p) < 4)) tr.push(t);
@@ -306,6 +307,21 @@ function finish(A: XY[], lot0: Omit<OpenLot, 'acc' | 'area' | 'm2PerStall' | 'no
   // burilish burchaklari (faqat yakuniy rejada — tanlov paytida tezlik uchun hisoblanmaydi)
   const rc = round ? roundCorners(A, [...lot.drive, ...lot.aisles, lot.entry, ...lot.turns], lot.stalls, [...lot.islands, ...lot.strips], o.obstacles ?? []) : { fillets: [], corners: [], sweeps: [], cut: new Map<number, XY[]>() };
   if (rc.cut.size) { const soft = [...lot.islands, ...lot.strips].map((q, i) => rc.cut.get(i) ?? q); lot = { ...lot, islands: soft.slice(0, lot.islands.length), strips: soft.slice(lot.islands.length) }; }
+  // 10.12 (egasi skrinshotda: «bu joylarga mashina kira olmaydi»): joy oldida yoʻlak boʻlishi shart — joyning biror qirrasi butun eni
+  // boʻyicha yoʻlakka (boʻlak, halqa, kirish, qayrilma; burchakdagi koʻkalamzor boʻlagidan tashqari) ochilsin va oldida boʻlak
+  // chuqurligining yarmicha yoʻl boʻlsin; aks holda joy olib tashlanadi (burchakdagi va qiya chetdagi berk joylar)
+  let dead = 0;
+  if (round && lot.stalls.length) {
+    const road = [...lot.drive, ...lot.aisles, lot.entry, ...lot.turns, ...rc.fillets], soft = rc.corners, Ad = PARK_MOD[lot.mod].A, sq = PARK_MOD[lot.mod].deg === 90 || PARK_MOD[lot.mod].deg === 0, th = (90 - PARK_MOD[lot.mod].deg) * Math.PI / 180, d0 = sq ? 0.8 : 0.5 + PARK_MOD[lot.mod].W / 2 * Math.tan(th);
+    const onRoad = (q: XY) => road.some(r => pip(q, r)) && !soft.some(r => pip(q, r));
+    const ok = (S: XY[]) => { const c = cen(S); return S.some((a, i) => { const b = S[(i + 1) % S.length], L = dist(a, b); if (L < 2) return false;
+      const u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let nv: XY = [-u[1], u[0]];
+      if ((m[0] - c[0]) * nv[0] + (m[1] - c[1]) * nv[1] < 0) nv = [-nv[0], -nv[1]];
+      const at = (t: number, d: number): XY => [a[0] + u[0] * t + nv[0] * d, a[1] + u[1] * t + nv[1] * d];
+      // 90° — joy eni boʻyicha toʻliq ochiq; qiya joy (aylantirilgan toʻrtburchak) uchlari va yoʻlak orasida uchburchak qoladi — oʻrtasi boʻyicha
+      return (sq ? [0.3, L / 2, L - 0.3].every(t => onRoad(at(t, 0.8))) : onRoad(at(L / 2, d0))) && onRoad(at(L / 2, d0 + Ad / 2)); }); };
+    const keep = lot.stalls.filter(ok); dead = lot.stalls.length - keep.length; if (dead) lot = { ...lot, stalls: keep };
+  }
   const n = lot.stalls.length, site = aOf(A);
   const paved = [...lot.aisles, ...lot.drive, lot.entry, ...lot.turns].reduce((t, q) => t + aOf(q), 0) + rc.fillets.reduce((t, q) => t + aOf(q), 0) - rc.corners.reduce((t, q) => t + aOf(q), 0);
   const st = lot.stalls.reduce((t, q) => t + aOf(q), 0);
@@ -322,6 +338,7 @@ function finish(A: XY[], lot0: Omit<OpenLot, 'acc' | 'area' | 'm2PerStall' | 'no
   notes.push(`Yer: ${m2.toFixed(1).replace('.', ',')} m²/joy (413-band: ochiq — ≥ 25, koʻkalamzor bilan — ≥ 35)`);
   if (lot.trees.length) notes.push(`Daraxtlar: ${lot.trees.length} ta${o.trees ? `, orolcha har ${o.trees} joydan keyin va qator uchlarida` : ''}${o.strip ? `, qatorlar orasida ${STRIP_W} m yashil tasma` : ''} (ANDOZA)`);
   notes.push(`Nogironlar uchun: ${k} joy kirish yonida (411-band, ≥ 5 %)`);
+  if (dead) notes.push(`${dead} joy olib tashlandi: oldida yoʻlak yoʻq (burchak koʻkalamzori yoki qiya chet) — mashina kira olmaydi`);
   return { ...lot, fillets: rc.fillets, corners: rc.corners, sweeps: rc.sweeps, n, acc, area: { site, paved, stalls: st, green, grid }, m2PerStall: m2, notes };
 }
 
