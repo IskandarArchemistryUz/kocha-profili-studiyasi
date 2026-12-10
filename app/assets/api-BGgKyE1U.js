@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-BEQ2ys9R.js";
