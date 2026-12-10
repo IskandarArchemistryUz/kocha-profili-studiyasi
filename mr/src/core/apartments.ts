@@ -251,7 +251,7 @@ function planApartmentsRaw(doc: Project): SecPlan[] {
   let best = planWithMix(doc, want), bd = dev(best);
   let mix: number[] = want;
   for (let it = 0; it < 2 && bd > 0.05; it++) {
-    // 10.12 (taklif, sukutda oʻchiq — etalon raqamini siljitadi): mixStep > 0 boʻlsa tuzatish koʻpaytuvchisi shu qadamga yaxlitlanadi (0,05 → ×0,95, ×1,00,
+    // 10.12 (egasi qarori kutilmoqda — etalon-mu raqamlarini siljitadi): tuzatish koʻpaytuvchisi mixStep qadamiga yaxlitlanadi (0,05 → ×0,95, ×1,00,
     // ×1,05 …). Aks holda koʻpaytuvchi amaldagi ulushlarga uzluksiz bogʻliq: bitta binoda qavat ±1 ham miksni siljitadi va BARCHA seksiyalar yangi
     // miks bilan qayta rejalanadi (183 binoda ~9 s), garchi natija deyarli oʻzgarmasa ham. Yaxlitlangan koʻpaytuvchi kichik oʻzgarishda oʻsha-oʻsha
     // qoladi — qolgan binolar rejasi keshdan olinadi. Natija hujjatning oʻzidangina kelib chiqadi (tahrirlar tarixiga bogʻliq emas)
@@ -351,7 +351,7 @@ const SEC_CACHE = new Map<string, SecPlan | null>();
 /** binoma-bino kesh sigʻimi — bir hisobda eng koʻpi bilan 3 oʻtish × binolar soni yozuv kerak (+ oxirgi tahrirlar uchun zaxira) */
 let cacheCap = 400;
 /** oʻlchov va uzatish: hit/miss — kesh urilishi; fresh — collect yoqilganda yangi hisoblangan yozuvlar (worker → asosiy oqim) */
-export const aptCache = { passes: 0, hit: 0, miss: 0, collect: false, fresh: [] as [string, SecPlan | null][], /** miks tuzatish koʻpaytuvchisini yaxlitlash qadami (0 — oʻchiq, aniq; taklif 0,05) */ mixStep: 0 };
+export const aptCache = { passes: 0, hit: 0, miss: 0, collect: false, fresh: [] as [string, SecPlan | null][], /** miks tuzatish koʻpaytuvchisini yaxlitlash qadami (0 — oʻchiq: aniq, lekin har tahrirda toʻliq qayta hisob) */ mixStep: 0.05 };
 /** hisob workeridan kelgan yozuvlar — asosiy oqim keshiga (panel shu rejani qayta hisoblamaydi) */
 export function seedSecPlans(list: [string, SecPlan | null][]): void {
   cacheCap = Math.max(cacheCap, list.length + 64);
