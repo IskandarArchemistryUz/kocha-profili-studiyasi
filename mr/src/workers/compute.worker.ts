@@ -14,7 +14,8 @@ const sent = new Set<string>();
 
 /* ---- 10.12: rejalar brauzer xotirasida (plankesh.ts) — loyiha qayta ochilganda hisob takrorlanmaydi ---- */
 const ver = (() => { try { return planVer(self.location.pathname); } catch { return ''; } })();
-const store = ver && typeof indexedDB !== 'undefined' ? openPlanStore<Plan>(ver) : null;
+// xotira yopiq boʻlsa (maxfiy rejim, cheklangan muhit) `open` xato tashlashi mumkin — worker yiqilmasin, kesh shunchaki ishlamaydi
+const store = (() => { try { return ver && typeof indexedDB !== 'undefined' ? openPlanStore<Plan>(ver) : null; } catch { return null; } })();
 let pid: string | null = null;
 let pend: { pid: string; used: string[] } | null = null, saveT = 0, gcDone = false;
 const flush = (): void => {

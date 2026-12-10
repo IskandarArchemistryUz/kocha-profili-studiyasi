@@ -24,10 +24,12 @@ export class Compute {
    *  aks holda ochilgan zahoti «Fasad va tom» / «Kvartiralar» paneli rejani oʻzi hisoblab, oynani qotiradi. Oʻqilgan kalitlar workerga
    *  aytiladi (`have`) — u oʻsha rejalarni natija bilan qayta yubormaydi */
   private store: PlanStore<SecPlan | null> | null = null;
+  /** kuzatuv (sinovlar): brauzer xotirasidan oʻqilgan rejalar soni */
+  readonly stats = { stored: 0 };
   private pid: string | null = null;
   private preload(pid: string): void {
     const s = this.store; if (!s) return;
-    void s.load(pid).then(list => { if (!list.length) return; seedSecPlans(list); this.w?.postMessage({ have: list.map(x => x[0]) }); }).catch(() => {});
+    void s.load(pid).then(list => { if (!list.length) return; seedSecPlans(list); this.stats.stored += list.length; this.w?.postMessage({ have: list.map(x => x[0]) }); }).catch(() => {});
   }
   private send(id: number, doc: Project): void {
     this.busy = true;
