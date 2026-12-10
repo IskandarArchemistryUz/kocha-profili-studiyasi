@@ -2093,9 +2093,9 @@ export class Editor {
     const f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), cs.feas ?? {});
     body.append(
       h('div', { class: 'field', id: 'costModeF' },
-        h('div', { class: 'seg sm seg-flex', role: 'group', id: 'costMode', 'aria-label': tr('Iqtisodiy hisob darajasi') }, ...([['tia', 'TIA'], ['batafsil', 'Batafsil hisob']] as const).map(([m, t]) =>
+        h('div', { class: 'seg sm seg-flex', role: 'group', id: 'costMode', 'aria-label': tr('Iqtisodiy hisob darajasi') }, ...([['tia', 'TIK'], ['batafsil', 'Batafsil hisob']] as const).map(([m, t]) =>
           h('button', { 'aria-pressed': (isTia ? 'tia' : 'batafsil') === m, 'data-mode': m, onclick: () => mut(c => { c.mode = m; }) }, tr(t)))),
-        h('span', { class: 't-small', id: 'costModeNote' }, tr(isTia ? 'TIA: xarajat 6 satrda, tushum, foyda va rentabellik — texnik-iqtisodiy asoslash darajasi. Narx kitobi, pul oqimi va sezgirlik — «Batafsil hisob» da.' : 'Batafsil hisob: narx kitobi, bandlar, pul oqimi va sezgirlik. Raqamlar TIA bilan bir xil.'))));
+        h('span', { class: 't-small', id: 'costModeNote' }, tr(isTia ? 'TIK: texnik-iqtisodiy koʻrsatkichlar (НЦС tuzilishi) — xarajat satrlari, tushum, foyda va rentabellik. Koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Narx kitobi, pul oqimi va sezgirlik — «Batafsil hisob» da.' : 'Batafsil hisob: narx kitobi, bandlar, pul oqimi va sezgirlik. Koʻchirish, tutash koʻchalar va chizilgan turargoh toʻliq kiradi — natija TIK dan farq qilishi mumkin.'))));
     if (isTia) {
       const T = tia(e, f);
       body.append(h('div', { class: 'col', id: 'tiaRes', 'data-complete': String(T.complete) },
@@ -3563,7 +3563,7 @@ export class Editor {
     // 04.12: smeta varagʻi (Oʻzbekiston meʼyorlari toʻplamida, hajm boʻlsa) — soʻm va $, manba va sana bilan
     const ce = this.costSheetIn();
     // 08.12: TIA rejimida — bitta «TIA» varagʻi (6 satr, tushum, natija) va SWOT; batafsil smeta, moliya va sezgirlik — «Batafsil» rejimida
-    if (ce && !('err' in ce) && this.tiaMode()) { const ti = this.tiaIn(); if (ti && !('err' in ti)) { const x = tiaXlsxRows(ti.t, ti.f, ce.rate); sheets.splice(1, 0, { name: 'TIA', widths: [52, 18, 18, 18, 14, 10], rows: x.rows, bold: x.bold }); }
+    if (ce && !('err' in ce) && this.tiaMode()) { const ti = this.tiaIn(); if (ti && !('err' in ti)) { const x = tiaXlsxRows(ti.t, ti.f, ce.rate); sheets.splice(1, 0, { name: 'TIK', widths: [52, 18, 18, 18, 14, 10], rows: x.rows, bold: x.bold }); }
       const sw = this.swotIn(); if (sw && !('err' in sw)) { const z = swotXlsxRows(sw); sheets.splice(2, 0, { name: 'SWOT', widths: [26, 90, 30, 46], rows: z.rows, bold: z.bold }); } }
     else if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold });
       const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); const se = this.sensIn(); if (se && !('err' in se)) y.rows.push(...sensXlsxRows(se));

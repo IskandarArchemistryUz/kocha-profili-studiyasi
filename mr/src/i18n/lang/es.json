@@ -8965,5 +8965,7 @@
 "Daraxt orolchasi, yashil tasma": "Isleta con árbol, franja verde",
 "Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": "Acceso conectado a la vía más cercana: ${d} m (cl. 414 — compruebe 20/50 m desde el cruce)",
 "Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": "No hay vía a menos de 60 m — acceso en el lado más largo",
-"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Aún no hay vía — acceso en el lado más largo; al trazar una calle el aparcamiento se replanifica"
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Aún no hay vía — acceso en el lado más largo; al trazar una calle el aparcamiento se replanifica",
+"TIK: texnik-iqtisodiy koʻrsatkichlar (НЦС tuzilishi) — xarajat satrlari, tushum, foyda va rentabellik. Koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Narx kitobi, pul oqimi va sezgirlik — «Batafsil hisob» da.": "Indicadores técnico-económicos (estructura NCS): líneas de coste, ingresos, beneficio y rentabilidad. No incluye reasentamiento ni calles colindantes; el aparcamiento en estructuras sigue la tabla 29. Lista de precios, flujo de caja y sensibilidad — en «Cálculo detallado».",
+"Batafsil hisob: narx kitobi, bandlar, pul oqimi va sezgirlik. Koʻchirish, tutash koʻchalar va chizilgan turargoh toʻliq kiradi — natija TIK dan farq qilishi mumkin.": "Cálculo detallado: lista de precios, partidas, flujo de caja y sensibilidad. Reasentamiento, calles colindantes y el aparcamiento dibujado se incluyen completos — el resultado puede diferir de los indicadores técnico-económicos."
 }

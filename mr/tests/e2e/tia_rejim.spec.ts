@@ -54,7 +54,7 @@ test('TIA: albomda «Moliyaviy-iqtisodiy model» varagʻi (smeta, moliya, sezgir
   const { unzipSync, strFromU8 } = await import('fflate');
   const z = unzipSync(new Uint8Array(await (await import('node:fs/promises')).readFile((await xl.path())!)));
   const wb = strFromU8(z['xl/workbook.xml']);
-  expect(wb).toContain('name="TIA"'); expect(wb).toContain('name="SWOT"'); expect(wb).not.toContain('name="Smeta"'); expect(wb).not.toContain('name="Moliya"');
+  expect(wb).toContain('name="TIK"'); expect(wb).toContain('name="SWOT"'); expect(wb).not.toContain('name="Smeta"'); expect(wb).not.toContain('name="Moliya"');
   const sh = strFromU8(z['xl/worksheets/sheet2.xml']);
   expect(sh).not.toContain('Koʻchirish va buzish');   // 10.12 (TIK)
   for (const t of ['Muhandislik tarmoqlari', 'Loyiha, nazorat, boshqaruv va sotuv', 'Jami xarajat (investor)', 'Jami tushum', 'Rentabellik (foyda ÷ xarajat)']) expect(sh).toContain(t);

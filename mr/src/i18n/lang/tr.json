@@ -8965,5 +8965,7 @@
 "Daraxt orolchasi, yashil tasma": "Ağaçlı ada, yeşil şerit",
 "Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": "Giriş yolu en yakın yola bağlandı: ${d} m (414. madde — kavşaktan 20/50 m'yi kontrol edin)",
 "Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": "60 m içinde yol yok — giriş en uzun kenarda",
-"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Henüz yol yok — giriş en uzun kenarda; sokak çizilince otopark kendini yeniden yerleştirir"
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Henüz yol yok — giriş en uzun kenarda; sokak çizilince otopark kendini yeniden yerleştirir",
+"TIK: texnik-iqtisodiy koʻrsatkichlar (НЦС tuzilishi) — xarajat satrlari, tushum, foyda va rentabellik. Koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Narx kitobi, pul oqimi va sezgirlik — «Batafsil hisob» da.": "Teknik-ekonomik göstergeler (NCS yapısı): maliyet satırları, gelir, kâr ve kârlılık. Yeniden yerleşim ve bitişik sokaklar dahil değildir, yapı içi otopark tablo 29 gereğine göre. Fiyat listesi, nakit akışı ve duyarlılık — «Ayrıntılı hesap» içinde.",
+"Batafsil hisob: narx kitobi, bandlar, pul oqimi va sezgirlik. Koʻchirish, tutash koʻchalar va chizilgan turargoh toʻliq kiradi — natija TIK dan farq qilishi mumkin.": "Ayrıntılı hesap: fiyat listesi, kalemler, nakit akışı ve duyarlılık. Yeniden yerleşim, bitişik sokaklar ve çizilen otopark tamamen dahildir — sonuç teknik-ekonomik göstergelerden farklı olabilir."
 }
