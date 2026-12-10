@@ -69,6 +69,9 @@ export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: n
     for (const p of uz ? failingSpacing(doc) : []) {
       const c = pick([p.a, p.b]); if (!c.length) { left.push('spacing-79'); continue; }
       if (p.kind === 'ustma-ust' || p.need <= 6.01 || p.d < 6 - 0.05) { const s = c.reduce((a, b) => (areaOf(b) < areaOf(a) ? b : a)); del(s); gone.add(s.id); changed = true; continue; }
+      // 10.12: balandrogʻi shu aylanishda allaqachon pasaytirilgan boʻlsa — keyingi aylanishda qayta oʻlchanadi
+      // (aks holda pastrogʻi «pasaytirib boʻlmaydi» deb olib tashlanardi — trapetsiyada qarama-qarshi qanot seksiyasi yoʻqolardi)
+      if (gone.has(p.ha >= p.hb ? p.a : p.b)) continue;
       const t = c.reduce((a, b) => (H(b) > H(a) ? b : a)), Hmax = Math.max(p.ha, p.hb), target = Hmax * (p.d / p.need) - 0.1;
       const f = floorsUnder(doc, t, target);
       if (f >= 3 && setF(t, f)) { gone.add(t.id); changed = true; } else { del(t); gone.add(t.id); changed = true; }

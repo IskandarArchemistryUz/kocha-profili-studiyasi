@@ -79,6 +79,8 @@ export function spacingIssues(doc: Project): { pairs: SpacingPair[]; checked: nu
     if (gapInfo(B[i].r, B[j].r).d < 0.5) par[root(i)] = root(j);
   }
   const viaJoint = (i: number, j: number) => root(i) === root(j);
+  // 10.12 22:35 (egasi, 16 holat): bitta bino ichida faqat bir-biriga parallel qaragan uzun fasadlar tekshiriladi
+  // (yopiq perimetr / П / taroq qarama-qarshi qanotlari, arkali perimetr) — kind 'uzun'; ichki burchak, torets, pogʻona — yoʻq.
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
     const x = B[i], y = B[j], Hm = Math.max(x.H, y.H);
     // 04.11 (audit): qidiruv masofasi eng katta talabgacha — kʏ = 2,3 (2-ilova, 40–50°) Hmax·2,3 > 2·Hmax
@@ -91,9 +93,10 @@ export function spacingIssues(doc: Project): { pairs: SpacingPair[]; checked: nu
     if (ov > 1) { out.push({ a: x.b.id, b: y.b.id, kind: 'ustma-ust', d: 0, need: 0, ha: x.H, hb: y.H }); continue; }
     const g = gapInfo(x.r, y.r);
     if (g.d < 0.5) continue;                                      // umumiy devor — bitta bino seksiyalari
-    if (viaJoint(i, j)) continue;                                 // bitta bino (chok bilan tutashgan seksiyalar zanjiri)
+    const one = viaJoint(i, j);                                   // bitta bino (chok bilan tutashgan seksiyalar zanjiri)
     // 02.11 (egasi): fasadlar bir-biriga qaramasa — faqat burchaklar diagonal yaqin, fasad roʻparasida bino yoʻq — jadval talabi qoʻyilmaydi
     if (!fronts(x.r, y.r, reach) && !fronts(y.r, x.r, reach)) continue;
+    if (one && !(g.parallel >= 10)) continue;                     // bitta bino: ichki burchak, torets, pogʻona — talab yoʻq
     // 6-izoh: koʻp qavatli turar joy ↔ uchastkali past uy — ≥ koʻp qavatli bino balandligi; oynasiz tomondan — yarmi
     if (x.low !== y.low) {
       const m = x.low ? y : x, mi = x.low ? g.ib : g.ia; if (!m.res) continue;

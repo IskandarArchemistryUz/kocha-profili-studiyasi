@@ -137,4 +137,8 @@ describe('10.12 (egasi): ichki burchak — chok bilan tutashgan qanotlar bitta b
   it('burchak seksiyasi boʻlmasa — alohida binolar, oddiy talab', () => {
     expect(spacingIssues(doc([a, b])).pairs.length).toBeGreaterThan(0);
   });
+  it('bitta bino ichida parallel qaragan qanotlar (П shakl) — 2·H talabi qoladi', () => {
+    const u = [bld('l', rect(0, 0, 15, 60), 12, 'g'), bld('m', rect(15, 0, 30, 15), 12, 'g'), bld('r', rect(45, 0, 15, 60), 12, 'g')];
+    expect(spacingIssues(doc(u)).pairs.map(p => p.kind)).toEqual(['uzun']);
+  });
 });
