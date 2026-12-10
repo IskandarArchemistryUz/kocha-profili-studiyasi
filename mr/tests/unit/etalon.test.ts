@@ -65,6 +65,10 @@ export function etalonNumbers(text: string): { nums: Nums; checks: string[] } {
   Object.assign(nums, { costBase: r(e.base.mid, 0), costTotal: r(e.total.mid, 0), costUsd: r(e.usd.mid, 0), costUnpriced: e.unpriced, costPerM2: e.perM2 ? r(e.perM2.mid, 0) : null, costLines: e.lines.length, costBudget: r(e.budget.mid, 0) });
   const q = feasQuantities(doc, D), fs0 = set.feas ?? {}, f = feasibility(e, q, fs0), st = stageGfa(doc);
   Object.assign(nums, { revRes: r(q.res, 0), revCom: r(q.com, 0), revPark: q.park, T: r(f.T.mid, 0), F0: r(f.F0.mid, 0), F: f.F ? r(f.F.mid, 0) : null, mRev: f.mRev == null ? null : r(f.mRev, 4), mCost: f.mCost == null ? null : r(f.mCost, 4), breakEven: f.breakEven ? r(f.breakEven.mid, 0) : null, feasUnpriced: f.unpriced });
+  // 10.12 (X6): xorijiy etalon — ICP koeffitsiyenti, sotuv narxi va xarajat dollarda, soliq (OECD). Oʻzbekiston etalonlarida bu raqamlar yoʻq
+  if (e.intl) Object.assign(nums, { intlK: e.intl.k == null ? null : r(e.intl.k, 4), intlTax: e.intl.tax ?? null, tax: f.tax,
+    saleUsdLo: e.intl.saleUsd ? r(e.intl.saleUsd[0], 2) : null, saleUsdHi: e.intl.saleUsd ? r(e.intl.saleUsd[1], 2) : null,
+    perM2Usd: e.perM2 ? r(e.perM2.mid / e.rate, 2) : null, breakEvenUsd: f.breakEven ? r(f.breakEven.mid / e.rate, 2) : null });
   const fl = cashflow(e, f, st, fs0.flow ?? {}), sn = sensitivity(e, f, st, fs0.flow ?? {});
   Object.assign(nums, { stages: st.length, flowYears: fl.years.length, peak: r(fl.peak, 0), peakYear: fl.peakYear, payback: fl.payback, flowProfit: r(fl.profit, 0), priceBreak: sn.priceBreak == null ? null : r(sn.priceBreak, 2), costBreak: sn.costBreak == null ? null : r(sn.costBreak, 2) });
   // SWOT — faqat hisobdan chiqadigan faktlar (xizmat radiusi, qizish, HAND — tahlillardan, bu yerda yoʻq)
