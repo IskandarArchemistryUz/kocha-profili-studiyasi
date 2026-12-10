@@ -29,7 +29,7 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
   await expect(page.locator('#costRes')).toBeVisible({ timeout: 30000 });
   const panelMid = numOf(await page.locator('#costMid b').innerText()); expect(panelMid).toBeGreaterThan(0);
   // 06.12 (B7): koʻcha qurilmasi narxi 2024-07 — 6 oydan eski: panelda ogohlantirish va bandda belgi; ishonch chipi bor
-  if (exp?.cost_kocha > 0) { await expect(page.locator('#costStale')).toBeVisible(); await page.locator('#costBook summary').click(); await expect(page.locator('[data-stale=kocha_qurilma]')).toBeVisible(); }
+  if (exp?.cost_kocha > 0) { await expect(page.locator('#costStale')).toBeVisible(); await page.locator('[data-secb=kocha]').click(); await expect(page.locator('[data-stale=kocha_qurilma]')).toBeVisible(); }
   await expect(page.locator('#feasTrust')).toBeVisible();
   // 10.12 (X6): xorijiy etalon (Olmaota) — panel dollarda, «Soʻmda» qatori bilan; jami = etalon raqami (soʻm → $ loyiha kursi bilan).
   // X7: xorijda ekonomika varaqlari ham bor va dollarda — quyidagi zanjir (varaq jami = panel) ikkala valyutada bir xil tekshiriladi

@@ -3,7 +3,7 @@ import { test, expect } from './fx';
 import * as fs from 'node:fs';
 
 /** 10.12 (egasi «ok», maket «Obodonlashtirish smetasi — soddalashtirilgan panel»): 11-qadamda obodonlashtirish — bitta blok.
- *  Batafsil: jami, ulush shkalasi, 4 guruh; guruh → bandlar, band → manba va «oʻz narxingiz» (narx kitobida obod bandlari yoʻq).
+ *  Batafsil: jami, ulush shkalasi, 4 guruh; guruh → bandlar, band → manba va «oʻz narxingiz». Boshqa boʻlimlar ham shunday ochiladi (narx kitobi yoʻq).
  *  Ochiq guruh panel qayta chizilganda saqlanadi. TIK: faqat tepa qismi va guruhlar izohi. Etalon — Mirzo Ulugʻbek. */
 const F = 'tests/fixtures/etalon/etalon-mu.archemistry.json';
 const numOf = (s: string) => parseFloat(s.replace(/\s/g, '').replace(',', '.'));
@@ -41,7 +41,7 @@ test('obodonlashtirish bloki: guruhlar, band narxi, narx kitobi va TIK', async (
   await expect(card.locator('[data-grp=ug]')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#costP-hovli_yongin')).toHaveCount(0);
   await card.locator('[data-item=hovli_yongin]').click();
-  await expect(page.locator('#obodDet-hovli_yongin')).toContainText('16 t');
+  await expect(page.locator('#costDet-hovli_yongin')).toContainText('16 t');
   await expect(card.locator('[data-stale=hovli_yongin]')).toHaveCount(1);
   await page.fill('#costP-hovli_yongin', '100000'); await page.press('#costP-hovli_yongin', 'Tab');
   await expect.poll(async () => numOf(await page.locator('#obodSum').innerText())).toBeLessThan(sum0);
@@ -51,11 +51,15 @@ test('obodonlashtirish bloki: guruhlar, band narxi, narx kitobi va TIK', async (
   await expect(page.locator('[data-stale=hovli_yongin]')).toHaveCount(0);
   await page.fill('#costP-hovli_yongin', ''); await page.press('#costP-hovli_yongin', 'Tab');
   await expect.poll(async () => numOf(await page.locator('#obodSum').innerText())).toBeCloseTo(sum0, 1);
-  // narx kitobida obod bandlari yoʻq, izoh bor
-  await page.click('#costBook summary');
-  await expect(page.locator('#costBookObod')).toBeVisible();
-  for (const k of ['maysa', 'daraxt', 'inshoot_drenaj', 'hovli_qoplama', 'jihoz_bolalar']) await expect(page.locator(`#costBook div[data-k=${k}]`)).toHaveCount(0);
-  await expect(page.locator('#costBook div[data-k=bino_monolit]')).toHaveCount(1);
+  // narx kitobi yoʻq (faqat ustamalar); boshqa boʻlimlar ham bosib ochiladi, bitta bandli boʻlimda band darhol ochiq
+  await expect(page.locator('#costBook')).toHaveCount(0); await expect(page.locator('#costPctBox')).toHaveCount(1);
+  await expect(page.locator('.csec-items')).toHaveCount(0);
+  await page.click('[data-secb=bino]');
+  await expect(page.locator('[data-secb=bino]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#costP-bino_monolit')).toBeVisible();
+  await page.click('[data-secb=tarmoq]');   // boshqa roʻyxatdagi boʻlim — avvalgisi yopiladi
+  await expect(page.locator('[data-secb=bino]')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#costSec-tarmoq .obod-it')).toHaveCount(2);
   // TIK: faqat tepa qismi — guruhlar roʻyxati va bandlar yoʻq, izoh 4 guruh
   await page.click('#costMode [data-mode=tia]');
   const mini = page.locator('#tiaObod');
