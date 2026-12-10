@@ -34,6 +34,7 @@ import { isRail } from '../core/tomtosiq';
 import type { RoofBox } from '../core/tomust';
 import { roofZones } from '../core/tomzona';
 import { roofGroups } from '../core/roofsk';
+import { isSlant, slantWedge, slantCenter } from '../core/slant';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
 import { MOD_W } from '../core/apartments';
@@ -1186,6 +1187,26 @@ export class Scene3D {
     if (det) this.facadeGeo(b, tiers, nr, Zb, fh, shared, spec!, parking, baseC, topC, P3.filter((_, i) => i !== bi));
     else if (b.bal && !dim && !office && !parking && !fn) this.balconies(b.bal, tiers, Math.max(nr, 1), Zb, fh, shared, plain, b.balPat, strSeed(b.id));
     const topZ = Zb(last?.f1 ?? b.floors);
+    // 10.12 (PROTOTIP, core/slant.ts): qiya kesilgan hajm — qiya rejimda pogʻonalar ustida pona (qiya tom + yon devorlar), pogʻona rejimida terrasalar
+    if (isSlant(b.slant) && roofK === 'tekis' && tiers.length > 1) {
+      const terrC = dim ? 0xf1efea : plain ? 0xeef0ea : pc != null ? pc : ru.terr > ru.green ? 0xd9cdb8 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f;
+      const wg = b.slant.mode === 'qiya' ? slantWedge(r, b.floors, b.slant, f => Zb(f), slantCenter(doc.buildings, b, fr.toLocal)) : null;
+      if (wg) {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wg.tris.flatMap((_x, i, a) => i % 3 === 0 ? [a[i], a[i + 2] + 0.03, -a[i + 1]] : []), 3)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: ru.green > 0 || ru.terr > 0 ? terrC : dim || plain ? 0xf1efea : 0x8c939a, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+        m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
+        this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), edgeMat()));
+        if (wg.walls.length) {
+          const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(wg.walls.flatMap((_x, i, a) => i % 3 === 0 ? [a[i], a[i + 2], -a[i + 1]] : []), 3)); gw.computeVertexNormals();
+          const wc = dim ? 0xf4f3f0 : ((b.mat || b.col) && !plain && st !== 'funksiya') ? wallColor(b) : topC;
+          const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: wc, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); mw.castShadow = true; mw.userData.bid = b.id; this.world.add(mw);
+          this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(gw, 20), edgeMat()));
+        }
+      } else if (!fn) for (const t of tiers.slice(0, -1)) {   // pogʻona: har terrasa — yashil yoki taxta qoplama (yuqori pogʻona qolganini yopadi)
+        const g = new THREE.ShapeGeometry(new THREE.Shape(t.ring.map(toV2))); g.rotateX(-Math.PI / 2); g.translate(0, Zb(t.f1) + 0.04, 0);
+        const mz = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: terrC })); mz.receiveShadow = true; mz.userData.bid = b.id; this.world.add(mz);
+      }
+    }
     if (roofK === 'ikki' || roofK === 'tort' || roofK === 'bir') {
       const gr = B.GR.get(b.id), parts = gr ? [gr] : roofParts(last.ring, roofK);
       if (parts) {
@@ -1248,7 +1269,7 @@ export class Scene3D {
       }
     }
     // 07.12 (T2): tom ustqurmalari (zina chiqishi, lift mashina xonasi) — tekis tomda, oddiy kubik
-    if (roofK === 'tekis' && !fn) for (const x of B.RB.get(b.id) ?? []) {
+    if (roofK === 'tekis' && !fn && !isSlant(b.slant)) for (const x of B.RB.get(b.id) ?? []) {   // 10.12: qiya kesilgan hajmda ustqurmalar — PROTOTIPda koʻrsatilmaydi (zina chiqishi yuqori pogʻonaga koʻchishi kerak)
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(x.ring.map(toV2)), { depth: x.h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, topZ, 0);
       const c = dim ? 0xf1efea : plain ? 0xf6f5f2 : pc != null ? pc : tint(topC, 0.18);
       const m = new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ color: dim || plain ? 0xf6f5f2 : C.roof }), new THREE.MeshLambertMaterial({ color: c })]);

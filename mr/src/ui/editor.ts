@@ -152,6 +152,7 @@ import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
+import { isSlant, slantTiers, slantEdge, slantCenter, type Slant } from '../core/slant';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
 import type { Shade } from '../core/doc';
 import { hydrology, HAND_BINS, TWI_BINS, type Hydro } from '../core/hydro';
@@ -2745,6 +2746,33 @@ export class Editor {
         opts: BALPAT_OPTS.map(x => ({ key: 'bpat', val: x.id, n: tr(x.n), on: bpat.v === x.id, g: 'bpat', gk: x.id, dis: bal.top === 'yoq', set: () => apply({ balPat: x.id }) })) },
       { id: 'roof', k: 'Tom shakli', v: nm(SHAPE_OPTS, shape.v), ic: pg('roof', shape.top ?? 'tekis', 28), cols: 4,
         opts: SHAPE_OPTS.map(x => ({ key: 'roof', val: x.id, n: tr(x.n), on: shape.v === x.id, g: 'roof', gk: x.id, set: () => apply({ roof: x.id }) })) },   // qoplama ulushlari saqlanadi (qiya tomda — faqat quyosh)
+      (() => {   // 10.12 (PROTOTIP, egasi: «diagonallik — Kopengagenda koʻp»): qiya kesilgan hajm — core/slant.ts
+        const cand = list.filter(b => b.floors >= 3 && !(b.gen && ['uy', 'taunhaus', 'stilobat'].includes(b.gen.kind)));
+        const mm = new Set(cand.map(b => isSlant(b.slant) ? b.slant.mode : 'yoq')), mode = { v: mm.size === 1 ? [...mm][0] : null as string | null }, loTop = cand.find(b => isSlant(b.slant))?.slant?.lo;
+        const setSl = (f: (b: Project['buildings'][number]) => Slant | null) => {
+          if (!cand.length) { toast(tr('Qiya kesish uchun 3 qavatdan baland binolar kerak')); return; }
+          this.run(() => { for (const b of cand) { const sl = f(b); const r = b.footprint.map(fr.toLocal);
+            this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: sl ? { slant: sl, tiers: slantTiers(r, b.floors, sl, slantCenter(doc.buildings, b, fr.toLocal)), roof: 'tekis' } : { slant: undefined, tiers: isSlant(b.slant) ? undefined : b.tiers } }); } });
+        };
+        const cur = (b: Project['buildings'][number]): Slant => isSlant(b.slant) ? b.slant : { lo: Math.max(1, Math.round(b.floors * 0.4)), edge: 'hovli', mode: 'qiya' };
+        const MODES = [{ id: 'yoq', n: 'Yoʻq' }, { id: 'qiya', n: 'Qiya tekislik' }, { id: 'pogona', n: 'Pogʻonali' }] as const;
+        const seg = h('div', { class: 'seg', role: 'group', id: 'slantSeg', 'aria-label': tr('Qiya kesish') },
+          ...MODES.map(m => h('button', { 'data-slant': m.id, 'aria-pressed': mode.v === m.id, disabled: !cand.length, onclick: () => setSl(b => m.id === 'yoq' ? null : { ...cur(b), mode: m.id }) }, tr(m.n))));
+        const on = cand.some(b => isSlant(b.slant));
+        const lin = h('input', { type: 'number', class: 'input', id: 'slantLo', min: 1, max: 40, step: 1, value: loTop ?? 3, 'aria-label': tr('Past tomon, qavat'), disabled: !on, style: 'width:64px' }) as HTMLInputElement;
+        lin.onchange = () => { const v = Math.round(Number(lin.value)); if (v >= 1) setSl(b => isSlant(b.slant) ? { ...b.slant, lo: Math.min(b.floors - 1, v) } : null); };
+        const side = h('div', { class: 'seg', role: 'group', id: 'slantSide', 'aria-label': tr('Past tomon') },
+          h('button', { 'data-side': 'hovli', 'aria-pressed': on && cand.every(b => !isSlant(b.slant) || b.slant.edge === 'hovli'), disabled: !on, title: tr('Har qanot hovli tomonda past — hovliga quyosh va osmon'), onclick: () => setSl(b => isSlant(b.slant) ? { ...b.slant, edge: 'hovli' } : null) }, tr('Hovliga')),
+          h('button', { 'data-side': 'avto', 'aria-pressed': on && cand.every(b => !isSlant(b.slant) || b.slant.edge === 'avto'), disabled: !on, onclick: () => setSl(b => isSlant(b.slant) ? { ...b.slant, edge: 'avto' } : null) }, tr('Janubga')),
+          h('button', { 'data-side': 'next', disabled: !on, title: tr('Past tomonni keyingi devorga oʻtkazish'), onclick: () => setSl(b => { if (!isSlant(b.slant)) return null; const r = b.footprint.map(fr.toLocal); return { ...b.slant, edge: (slantEdge(r, b.slant.edge, slantCenter(doc.buildings, b, fr.toLocal)) + 1) % r.length }; }) }, '↻'));
+        const gfaK = (() => { let a = 0, g = 0; for (const b of cand) { const r = b.footprint.map(fr.toLocal); a += area(r) * b.floors; g += b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : area(r) * b.floors; } return a ? g / a : 1; })();
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, seg,
+          on ? h('label', { class: 't-small', style: 'display:flex;align-items:center;gap:8px' }, tr('Past tomon'), lin, h('span', {}, tr('qavat'))) : '',
+          on ? side : '',
+          on ? h('div', { class: 't-small', id: 'slantGfa' }, `${tr('Qavatlar maydoni')}: ${Math.round(gfaK * 100)} % ${tr('toʻliq hajmdan')}`) : '');
+        return { id: 'slant', k: 'Qiya kesish', v: mode.v == null ? tr('aralash') : tr(MODES.find(m => m.id === mode.v)!.n), ic: pg('roof', 'bir', 28), cols: 3, opts: [], custom,
+          note: tr('PROTOTIP. Bino tepasi past tomondan baland tomonga qavatma-qavat koʻtariladi (Kopengagen: 8 House, Nordhavn). Sukutda har qanot hovli tomonda past — janubiy qanot hovliga soya tashlamaydi, hovliga quyosh va osmon ochiladi. Pogʻonali rejimda har qavatda terrasa — foydalaniladigan tom, toʻsiq ≥ 1,2 m (ShNQ 2.03.10-24, 65-band).') };
+      })(),
       (() => {   // 07.12 (T3): qoplama — tomning boʻsh qismidagi ulushlar; andoza plitkalari + aniq ulushlar
         const opts: Opt[] = COVER_PRESETS.map(x => ({ key: 'cover', val: x.id, n: tr(x.n), on: cover.v === x.id, g: 'cover', gk: x.id,
           set: () => apply(x.flat && flatOnly ? { roof: 'tekis', roofUse: x.use } : { roofUse: x.use }) }));

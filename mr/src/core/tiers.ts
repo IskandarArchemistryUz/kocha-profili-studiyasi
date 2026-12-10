@@ -6,7 +6,9 @@ import { area, signedArea, type XY } from './geo';
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 
 /** inset > 0 — ichkariga (terrasa), < 0 — tashqariga (konsol) */
-export interface Tier { from: number; inset: number; edge?: number }
+export interface Tier { from: number; inset: number; edge?: number; chain?: boolean }
+/* 10.12 (prototip, qiya kesilgan hajm — core/slant.ts): chain — cheginish oldingi pogʻonaning oʻsha devoridan (edge) davom etadi;
+   chain boʻlmasa avvalgidek: edge faqat birinchi pogʻonada, keyingilari — barcha tomondan. */
 export interface TierPart { f0: number; f1: number; ring: XY[] }
 
 const ccw = (r: XY[]) => (signedArea(r) < 0 ? [...r].reverse() : r);
@@ -71,14 +73,30 @@ export function insetRing(r: XY[], d: number, edge?: number, minArea = 20): XY[]
 
 export function tierParts(r: XY[], floors: number, tiers: Tier[] = []): TierPart[] {
   const list = [...tiers].filter(t => t.from >= 2 && t.from <= floors && t.inset !== 0).sort((a, b) => a.from - b.from);
-  const out: TierPart[] = []; let cur = r, f = 0;
+  const out: TierPart[] = []; let cur = r, f = 0, line: [XY, XY] | null = null;
   for (const t of list) {
-    const next = insetRing(cur, t.inset, cur === r ? t.edge : undefined); if (!next) continue;
+    let e = cur === r ? t.edge : undefined;
+    if (cur !== r && t.chain && line) e = matchEdge(cur, line);
+    const next = insetRing(cur, t.inset, e); if (!next) continue;
+    if (e != null) { const c = cur, n = c.length, k = e; const ccwC = signedArea(c) >= 0; line = ccwC ? [c[k], c[(k + 1) % n]] : [c[(k + 1) % n], c[k]]; }
     if (t.from - 1 > f) out.push({ f0: f, f1: t.from - 1, ring: cur });
     f = Math.max(f, t.from - 1); cur = next;
   }
   if (floors > f) out.push({ f0: f, f1: floors, ring: cur });
   return out;
+}
+
+/** chain: oldingi siljitilgan devorga parallel va eng yaqin qirra (cur — CCW boʻlishi mumkin, insetRing raqamni oʻzi moslaydi) */
+function matchEdge(cur: XY[], line: [XY, XY]): number | undefined {
+  const [a, b] = line, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, ccwC = signedArea(cur) >= 0, n = cur.length;
+  let best: number | undefined, bd = Infinity;
+  for (let k = 0; k < n; k++) {
+    const p = ccwC ? cur[k] : cur[(k + 1) % n], q = ccwC ? cur[(k + 1) % n] : cur[k], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    if (((q[0] - p[0]) * ux + (q[1] - p[1]) * uy) / l < 0.995) continue;
+    const m: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], dist = Math.abs((m[0] - a[0]) * -uy + (m[1] - a[1]) * ux);
+    if (dist < bd) { bd = dist; best = k; }
+  }
+  return best;
 }
 
 /** Qavatlar maydoni (cheginishlar hisobga olingan) */
