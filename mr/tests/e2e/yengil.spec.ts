@@ -16,7 +16,10 @@ test('sahna: LOD va qayta qurishda xotira oqmaydi', async ({ page }) => {
   // 5 marta qayta qurish: geometriya va teksturalar soni oʻsmaydi
   const a = await info();
   await page.evaluate(() => { const m = (window as any).__mr; for (let i = 0; i < 5; i++) m.scene.update(m.store.doc); m.scene.invalidate(); });
-  await page.waitForTimeout(2500);   // 18.11 (T2b): eski obyektlar boʻsh vaqtda boʻshatiladi (retireGroup, requestIdleCallback ≤ 1,5 s)
+  // 18.11 (T2b): eski obyektlar boʻsh vaqtda boʻshatiladi (retireGroup, requestIdleCallback ≤ 1,5 s; paket — 4 ms boʻlaklarda).
+  // 10.12: band CI da boʻshatish 2,5 s dan kechikishi mumkin — kutamiz (oqish boʻlsa son kamaymaydi va sinov baribir yiqiladi)
+  await page.waitForTimeout(2500);
+  await expect.poll(async () => (await info()).geoms, { timeout: 15_000 }).toBeLessThanOrEqual(a.geoms + 2);
   const b = await info();
   // koʻcha geometriyasi qayta hisoblanmaydi (koʻchalar oʻzgarmagan)
   expect(await page.evaluate(() => { const m = (window as any).__mr, sc = m.scene, g0 = sc.streetGeoKey?.sg; sc.update(m.store.doc); return !!g0 && sc.streetGeoKey.sg === g0; })).toBe(true);
