@@ -707,18 +707,27 @@ export class Scene3D {
     const s = new Set(objs); if (!s.size) return;
     this.world.children = this.world.children.filter(o => !s.has(o)); for (const o of s) o.parent = null;
   }
+  /** bino kaliti — umumiy qism (sozlamalar, relyef, uslub, rejimlar) */
+  private bKeyG(doc: Project, B: BCtx): unknown[] {
+    return [doc.settings, this.H, !!this.ctx, this.style, this.paint, this.lk, this.facade, this.detail, this.album, this.gsc, this.liteOn, this.aptView, this.isoLocal ? JSON.stringify(this.isoLocal) : '', B.focus, B.aniso, B.fh];
+  }
+  /**
+   * bino kaliti — shu binoga xos qism: bino obyekti, tanlov, LOD (va atrofdagi prizmalar), qoʻshni choklar, yaxlit tom, tom ustqurmalari
+   * (10.12: ustqurmalar — massiv oʻzi emas, mazmuni boʻyicha: har hisobdan keyin setRoofBoxes yangi massiv beradi), past uylar izi
+   */
+  private bKey1(b: Project['buildings'][number], B: BCtx, G: unknown[], p3: { s: string | null }): unknown[] {
+    const sel = b.id === this.selected, det = this.detIds.has(b.id), si = B.smOf.get(b.id), gr = B.GR.get(b.id), rb = B.RB.get(b.id);
+    return [...G, b, sel, sel ? this.selFloor : null, det, det ? (p3.s ??= JSON.stringify(B.P3)) : null, si != null ? JSON.stringify(B.SM[si]) : null, gr ? JSON.stringify(gr) : null, rb ? rbSig(rb) : null, isHouseB(b) ? this.hfVer : null];
+  }
   private bKeys(doc: Project, B: BCtx): { keys: unknown[][]; hit: Map<string, { k: unknown[]; objs: THREE.Object3D[] }> } {
-    const isHouse = (b: Project['buildings'][number]) => !!b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus');
-    const hf = doc.buildings.filter(isHouse).map(b => b.footprint);   // past uylar detallari qoʻshni uylar iziga bogʻliq
+    const hf = doc.buildings.filter(isHouseB).map(b => b.footprint);   // past uylar detallari qoʻshni uylar iziga bogʻliq
     if (!(this.hfPrev && hf.length === this.hfPrev.length && hf.every((x, i) => x === this.hfPrev![i]))) this.hfVer++;
     this.hfPrev = hf;
-    const G: unknown[] = [doc.settings, this.H, !!this.ctx, this.style, this.paint, this.lk, this.facade, this.detail, this.album, this.gsc, this.liteOn, this.aptView, this.isoLocal ? JSON.stringify(this.isoLocal) : '', B.focus, B.aniso, B.fh];
-    let p3s: string | null = null;
+    const G = this.bKeyG(doc, B), p3 = { s: null as string | null };
     const keys: unknown[][] = [], hit = new Map<string, { k: unknown[]; objs: THREE.Object3D[] }>(), keep: THREE.Object3D[] = [], ids = new Set<string>();
     doc.buildings.forEach(b => {
       ids.add(b.id);
-      const sel = b.id === this.selected, det = this.detIds.has(b.id), si = B.smOf.get(b.id), gr = B.GR.get(b.id);
-      const k: unknown[] = [...G, b, sel, sel ? this.selFloor : null, det, det ? (p3s ??= JSON.stringify(B.P3)) : null, si != null ? JSON.stringify(B.SM[si]) : null, gr ? JSON.stringify(gr) : null, B.RB.get(b.id) ?? null, isHouse(b) ? this.hfVer : null];
+      const k = this.bKey1(b, B, G, p3);
       keys.push(k);
       const c = this.bCache.get(b.id);
       if (c && Scene3D.sameKey(c.k, k)) { hit.set(b.id, c); keep.push(...c.objs); for (const o of c.objs) this.reused.add(o); } else this.bCache.delete(b.id);
@@ -1098,11 +1107,13 @@ export class Scene3D {
     this.liteDirty = true;
     const B = this.bctx, doc = B?.doc; if (!B || !doc || !ids.size) return;
     const old = this.world.children.filter(o => ids.has(o.userData.bOwner as string));
-    for (const id of ids) this.bCache.delete(id);   // 09.12: kesh — keyingi update da qayta quriladi
+    for (const id of ids) this.bCache.delete(id);
+    const G = this.bKeyG(doc, B), p3 = { s: null as string | null };   // 10.12: qayta qurilgan binolar keshga kaliti bilan yoziladi — tanlovdan keyingi birinchi tahrir ham tez
     if (old.length) { const tmp = new THREE.Group(); old.forEach(o => tmp.add(o)); disposeGroup(tmp); }
     doc.buildings.forEach((b, bi) => {
       if (!ids.has(b.id)) return;
       const n0 = this.world.children.length; this.buildTagged(doc, bi, B);
+      this.bCache.set(b.id, { k: this.bKey1(b, B, G, p3), objs: this.world.children.slice(n0) });
       this.restyle(this.world.children.slice(n0));
       for (let i = n0; i < this.world.children.length; i++) { const o = this.world.children[i]; o.userData.layer ??= 3; o.userData.y0 = o.position.y; o.position.y += (o.userData.layer as number) * this.explodeStep; }
     });
@@ -2654,7 +2665,7 @@ export class Scene3D {
   private rbLast = new Map<string, { fp: unknown; fl: number; boxes: RoofBox[]; sig: string }>();
   setRoofBoxes(doc: Project, list: RoofBox[]): void {
     const by = new Map<string, RoofBox[]>(); for (const x of list) (by.get(x.bid) ?? by.set(x.bid, []).get(x.bid)!).push(x);
-    const sigOf = (bx: RoofBox[]) => bx.map(x => `${x.kind}${x.h}:${x.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}`).join('|');
+    const sigOf = rbSig;
     const B = this.bctx, changed = new Set<string>(), next = new Map<string, { fp: unknown; fl: number; boxes: RoofBox[]; sig: string }>();
     for (const b of doc.buildings) {
       const bx = by.get(b.id) ?? [], sig = sigOf(bx); next.set(b.id, { fp: b.footprint, fl: b.floors, boxes: bx, sig });
@@ -3162,6 +3173,9 @@ function densify(pts: XY[], step: number, closed = false): XY[] {
 }
 
 type GeoSet = Partial<Record<Layer, THREE.BufferGeometry>>;
+/** tom ustqurmalari mazmuni imzosi (setRoofBoxes solishtiruvi va bino keshi kaliti) */
+const rbSig = (bx: RoofBox[]): string => bx.map(x => `${x.kind}${x.h}:${x.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}`).join('|');
+const isHouseB = (b: Project['buildings'][number]): boolean => !!b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus');
 /** 09.12: hovli boʻlaklari memosi — bucket kaliti boʻyicha tayyor geometriyalar va yongʻin yoʻli konturlari */
 type YardMemo = { fills: { bk: string; c: number; order: number; g: THREE.BufferGeometry }[]; fire: XY[][] };
 interface BCtx { doc: Project; fr: ReturnType<typeof frame>; fh: number; aniso: number; TP: TierPart[][]; /** tutash binolarning yaxlit qiya tomi (har bino — oʻz qismi) */ GR: Map<string, RoofPart>; /** 07.12 (T2): tom ustqurmalari */ RB: Map<string, RoofBox[]>; P3: Prism3[]; SM: ReturnType<typeof seams>; smOf: Map<string, number>; focus: boolean; st: SceneStyle; plain: boolean; toV2: (p: XY) => THREE.Vector2 }
