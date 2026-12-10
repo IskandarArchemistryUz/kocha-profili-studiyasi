@@ -3166,7 +3166,7 @@ export class Editor {
   private houseType = 0; private houseFloor = 1; private houseStyle: 'milliy' | 'zamonaviy' | null = null;
   private planFloor: number | null = null;
   private planSelSeen: string | null = null;
-  static readonly APT_COL: Record<number, number> = { 1: 0xf2b134, 2: 0xf08a4b, 3: 0x4fb08a, 4: 0x3f5b8a };
+  static readonly APT_COL: Record<number, number> = { 0: 0xc88ab8, 1: 0xf2b134, 2: 0xf08a4b, 3: 0x4fb08a, 4: 0x3f5b8a };
   /** kvartira «terisi» 3D da (turi yoki insolyatsiya natijasi boʻyicha) */
   private showAptBoxes(): void {
     this.scene.setLiteOff(this.step.id === 'fasad');   // 04.11 (egasi): Fasad qadamida materiallar uzoqdan ham koʻrinsin

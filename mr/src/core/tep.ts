@@ -33,7 +33,7 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   add('Turar joy', 'Kvartiralar umumiy maydoni (netto)', 'm²', d.resNet, `GFA × ${s.netToGross}`);
   add('Turar joy', 'Kvartiralar soni', 'ta', Math.round(d.apartments), d.aptSource === 'sxema' ? `kvartira sxemasi (miks ${s.aptMix.join('/')} %)` : `oʻrtacha ${s.aptNet} m² boʻyicha taxmin`);
   // 20.11 (Qamashi albomi): kvartiralar xonalar soni boʻyicha va turar joy binolari qavatlar boʻyicha — albom TIK ida toʻliq
-  for (const [k, n] of Object.entries(d.aptByRooms ?? {}).sort((a, b) => +a[0] - +b[0])) if (n > 0) add('Turar joy', `${k} xonali`, 'ta', n, d.apartments > 0 ? `${Math.round(n / d.apartments * 100)} %` : undefined);
+  for (const [k, n] of Object.entries(d.aptByRooms ?? {}).sort((a, b) => +a[0] - +b[0])) if (n > 0) add('Turar joy', +k === 0 ? 'Studiya' : `${k} xonali`, 'ta', n, d.apartments > 0 ? `${Math.round(n / d.apartments * 100)} %` : undefined);
   if (d.apartments > 0) add('Turar joy', 'Oʻrtacha kvartira (netto)', 'm²', d.resNet / d.apartments);
   if (extra?.aptOk != null && extra.apts) add('Turar joy', 'Insolyatsiya va yoʻnalish talabiga mos kvartiralar', '%', extra.aptOk / extra.apts * 100, 'SanQvaN 0102-25, 94, 95, 15');
   add('Turar joy', 'Aholi', 'kishi', Math.round(d.population), `${s.m2PerPerson} m²/kishi`);

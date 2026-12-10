@@ -1,7 +1,7 @@
 {
   "n": 111,
-  "clean": 102,
-  "pct": 91.9,
+  "clean": 104,
+  "pct": 93.7,
   "parts": {
     "etalon": {
       "n": 39,
@@ -13,7 +13,7 @@
     },
     "katalog": {
       "n": 68,
-      "clean": 59
+      "clean": 61
     }
   },
   "byCheck": {
@@ -23,7 +23,6 @@
     "corrlight": 2,
     "evac": 3,
     "q-texnik": 1,
-    "q-xona": 5,
     "stairlight": 2
   },
   "reviews": {
