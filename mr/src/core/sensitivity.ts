@@ -24,6 +24,8 @@ export interface Sens {
   priceBreak: number | null; costBreak: number | null;
   /** jadval: qatorlar — narx oʻzgarishi, ustunlar — qurilish narxi oʻzgarishi; qiymat — foyda ÷ tushum (0..1) yoki null */
   grid: { p: number; c: number; m: number | null }[][];
+  /** 10.12 (X7): xorijiy loyiha — varaqda dollarda (1 $ = cur soʻm) */
+  cur?: number;
 }
 
 export function sensitivity(e: Estimate, f: Feas, stages: { st: number; gfa: number }[], flow: FlowSet = {}): Sens {
@@ -50,5 +52,5 @@ export function sensitivity(e: Estimate, f: Feas, stages: { st: number; gfa: num
   bars.sort((a, b) => Math.abs(b.hi.v - b.lo.v) - Math.abs(a.hi.v - a.lo.v));
   const priceBreak = Tr > 0 && s < 1 ? (base / (Tr * (1 - s))) * 100 : null, costBreak = Q > 0 ? (base / Q) * 100 : null;
   const grid = SENS_STEPS.map(p => SENS_STEPS.map(c => { const t = T(1 + p / 100); return { p, c, m: t > 0 ? F(1 + p / 100, 1 + c / 100) / t : null }; }));
-  return { base, T: f.T.mid, bars, priceBreak, costBreak, grid };
+  return { base, T: f.T.mid, bars, priceBreak, costBreak, grid, ...(f.cur ? { cur: f.cur } : {}) };
 }

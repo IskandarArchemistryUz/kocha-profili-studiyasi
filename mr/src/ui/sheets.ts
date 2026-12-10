@@ -13,7 +13,6 @@ import { feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { sensSheet, type SensSheetIn } from '../core/senssheet';
 import { swotSheet, type SwotSheetIn } from '../core/swotsheet';
 import { tiaSheet, type TiaSheetIn } from '../core/tiasheet';
-import { placeOf } from '../core/place';
 import { parseTrees, loadRegistry, inRegistry, REG_ATTR } from '../core/trees';
 import { apiBase } from '../account/config';
 import { bLevels, hasAntresol, ANTRESOL_SHARE } from '../core/levels';
@@ -168,8 +167,9 @@ function syncStageSheet(doc: Project, sheets: SheetDoc[]): SheetDoc[] {
   return [...sheets, { id: uid('sh_'), opts: { ...lastOpts(), mode: 'fazalar', title: '', stamp: {}, scale: 0 } as unknown as Record<string, unknown> }];
 }
 /** Avvalgi loyihalar (eski sukut toʻplami bilan): yangi namunalar va rejalar bir marta qoʻshiladi — mavjud varaqlar tegilmaydi */
-/** 04.12: hisoblanadigan hajm bor (bino yoki koʻcha) va Oʻzbekiston meʼyorlari toʻplami — albomga «Yiriklashtirilgan smeta» varagʻi (bitta, bor boʻlsa qoʻshilmaydi) */
-const hasCost = (doc: Project) => (doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms) === 'UZ' && (doc.buildings.some(b => b.floors > 0) || doc.streets.length > 0);
+/** 04.12: hisoblanadigan hajm bor (bino yoki koʻcha) — albomga «Yiriklashtirilgan smeta» varagʻi (bitta, bor boʻlsa qoʻshilmaydi).
+ *  10.12 (X7): «faqat Oʻzbekiston toʻplami» sharti olib tashlandi — xorijda ham (narx kitobi × ICP, summalar dollarda; X1 da 11-qadamdan olib tashlangan edi) */
+const hasCost = (doc: Project) => doc.buildings.some(b => b.floors > 0) || doc.streets.length > 0;
 /** 08.12 (egasi): TIA rejimi — iqtisodiy qism yuqori darajada; albomga batafsil smeta, moliya va sezgirlik oʻrniga bitta «Moliyaviy-iqtisodiy model» varagʻi */
 const tiaOn = (doc: Project) => doc.settings.cost?.mode === 'tia';
 function syncCostSheet(doc: Project, sheets: SheetDoc[]): SheetDoc[] {

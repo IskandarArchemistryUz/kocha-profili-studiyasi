@@ -67,7 +67,28 @@ const wrap = (s: string, w: number, fs: number): string[] => {
   return out;
 };
 const big = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2)} ${tr('mlrd soʻm')}` : a >= 1e6 ? `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln soʻm')}` : `${sp(v / 1e3, 0)} ${tr('ming soʻm')}`; };
-const bigUsd = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, 2)} ${tr('mlrd $')}` : a >= 1e6 ? `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln $')}` : `${sp(v / 1e3, 0)} ${tr('ming $')}`; };
+export const bigUsd = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, 2)} ${tr('mlrd $')}` : a >= 1e6 ? `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln $')}` : `${sp(v / 1e3, 0)} ${tr('ming $')}`; };
+
+/**
+ * 10.12 (X7; metodika 1-boʻlim — xorijda asosiy valyuta dollar): varaqlar va Excel uchun koʻrsatish valyutasi.
+ * Hisob ichida hamma summa soʻmda; xorijiy loyihada (`Estimate.intl`) varaqda dollarga oʻtkaziladi — loyiha kursi bilan, 11-qadam paneli bilan bir xil.
+ * `Cur` — xorijda 1 $ necha soʻm, Oʻzbekistonda `undefined` (varaq oʻzgarmaydi).
+ */
+export type Cur = number | undefined;
+export const curOf = (e: { intl?: unknown; rate: number }): Cur => (e.intl ? e.rate : undefined);
+const cv = (v: number, c: Cur): number => (c ? v / c : v);
+/** mln soʻm yoki mln $ (raqam, birliksiz) */
+export const mlnC = (v: number, c: Cur): string => mln(cv(v, c));
+/** «mln soʻm» / «mln $» */
+export const uMln = (c: Cur, tr: (s: string) => string): string => tr(c ? 'mln $' : 'mln soʻm');
+/** «soʻm» / «$» */
+export const uCur = (c: Cur, tr: (s: string) => string): string => (c ? '$' : tr('soʻm'));
+/** birlik narxi: soʻm — butun; $ — 100 dan kichigi ikki kasr bilan */
+export const priceC = (v: number, c: Cur): string => (c ? sp(v / c, Math.abs(v / c) < 100 ? 2 : 0) : sp(v));
+/** «Summa, mln soʻm» / «Summa, mln $» */
+export const sumLabel = (c: Cur, tr: (s: string) => string): string => (c ? `${tr('Summa')}, ${tr('mln $')}` : tr('Summa, mln soʻm'));
+/** 1 m² ga narx: soʻm — «N mln soʻm/m²»; $ — «N $/m²» */
+export const perM2C = (v: number, c: Cur, tr: (s: string) => string, d = 2): string => (c ? `${sp(v / c, 0)} $/m²` : `${sp(v / 1e6, d)} ${tr('mln soʻm')}/m²`);
 
 /** 07.12 (S5, jonli sinov): ekonomika varaqlari (smeta, moliya, sezgirlik, SWOT) mazmuni ramkadan ichkarida chiziladi.
  *  Oldin `body` ramka ichki chizigʻidan boshlanardi — chapdagi matn ramkaga yopishar, oʻng chetga tekislangan ustun
@@ -82,7 +103,9 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
   const msg = (t: string): SheetInner => ({ label: 'M —', name, body: (vx, vy, vw, vh) => `<text id="Smeta_izoh" x="${n2(vx + vw / 2)}" y="${n2(vy + vh / 2)}" font-size="5" text-anchor="middle" fill="#6b6965">${esc(tr(t))}</text>` });
   if (!inp) return msg('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.');
   if ('err' in inp) return msg(inp.err);
-  const e = inp, rows = costRows(e), src = sourcedShare(e);
+  const e = inp, rows = costRows(e), src = sourcedShare(e), c = curOf(e);
+  // 10.12 (X7): xorijda summalar dollarda, «Soʻmda» — qoʻshimcha koʻrsatkich
+  const B = (v: number): string => (c ? bigUsd(v / c, tr) : big(v, tr)), PM = (v: number): string => (c ? `${sp(v / c, 0)} $` : big(v, tr));
   const legend: LegendItem[] = e.secs.map(s => ({ type: 'fill', fill: SEC_COL[s.id], stroke: '#1d1d1b', label: tr(s.name) }));
 
   const body = (vx: number, vy: number, vw: number, vh: number): string => {
@@ -95,8 +118,8 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
     // A) sarlavha
     const top = [...e.secs].sort((a, b) => b.sum.mid - a.sum.mid)[0], base = e.base.mid;
     o.push('<g id="Smeta_sarlavha">',
-      T(vx, vy + 5.2, `${tr('Yiriklashtirilgan smeta')}: ${big(e.total.mid, tr)}${e.perM2 ? ` · ${sp(e.perM2.mid / 1e6, 1)} ${tr('mln soʻm')}/m²` : ''}`, 5, { b: true }),
-      T(vx, vy + 10, `${tr('oraliq')} ${big(e.total.lo, tr)} – ${big(e.total.hi, tr)} · ${bigUsd(e.usd.mid, tr)}${top && base > 0 ? ` · ${tr(top.name)} — ${sp(top.sum.mid / base * 100, 0)} %` : ''}`, 2.7, { c: MUT }),
+      T(vx, vy + 5.2, `${tr('Yiriklashtirilgan smeta')}: ${B(e.total.mid)}${e.perM2 ? ` · ${perM2C(e.perM2.mid, c, tr, 1)}` : ''}`, 5, { b: true }),
+      T(vx, vy + 10, `${tr('oraliq')} ${B(e.total.lo)} – ${B(e.total.hi)} · ${c ? big(e.total.mid, tr) : bigUsd(e.usd.mid, tr)}${top && base > 0 ? ` · ${tr(top.name)} — ${sp(top.sum.mid / base * 100, 0)} %` : ''}`, 2.7, { c: MUT }),
       T(vx + vw, vy + 5.2, tr(e.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: e.complete ? MUT : '#9a5b12' }),
       hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
     // B) koʻrsatkichlar
@@ -109,21 +132,22 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
         T(x + p, ky + 13.6, fit(sub, kw - 6, 2.2), 2.2, { c: MUT, m: true }), '</g>');
     };
     o.push('<g id="Smeta_korsatkichlar">');
-    kpi(0, 'Smeta_jami', `${tr('Jami')} · ${tr('Oʻrtacha')}`, big(e.total.mid, tr), `${big(e.total.lo, tr)} – ${big(e.total.hi, tr)}`);
-    kpi(1, 'Smeta_usd', tr('Dollarda'), bigUsd(e.usd.mid, tr), `${bigUsd(e.usd.lo, tr)} – ${bigUsd(e.usd.hi, tr)}`);
-    kpi(2, 'Smeta_m2', tr('1 m² yalpi maydonga'), e.perM2 ? big(e.perM2.mid, tr) : '—', e.perM2 ? `${big(e.perM2.lo, tr)} – ${big(e.perM2.hi, tr)}` : '');
+    kpi(0, 'Smeta_jami', `${tr('Jami')} · ${tr('Oʻrtacha')}`, B(e.total.mid), `${B(e.total.lo)} – ${B(e.total.hi)}`);
+    if (c) kpi(1, 'Smeta_usd', tr('Soʻmda'), big(e.total.mid, tr), `${big(e.total.lo, tr)} – ${big(e.total.hi, tr)}`);
+    else kpi(1, 'Smeta_usd', tr('Dollarda'), bigUsd(e.usd.mid, tr), `${bigUsd(e.usd.lo, tr)} – ${bigUsd(e.usd.hi, tr)}`);
+    kpi(2, 'Smeta_m2', tr('1 m² yalpi maydonga'), e.perM2 ? PM(e.perM2.mid) : '—', e.perM2 ? `${PM(e.perM2.lo)} – ${PM(e.perM2.hi)}` : '');
     kpi(3, 'Smeta_holat', `${tr('Manbali narxlar ulushi')}: ${Math.round(src * 100)} %`, tr(e.complete ? 'taxminiy' : 'toʻliq emas'), e.complete ? '' : tf2(tr('${n} band narxsiz'), { n: e.unpriced }), !e.complete);
     o.push('</g>', hr(vx, vx + vw, ky + kh + 1));
     // C) xarajat tuzilmasi — butun = 100 % chiziq, boʻlaklar orasida oq oraliq, yorliqlar ostida
     const sy = ky + kh + 6, bh = 4.2;
-    o.push('<g id="Xarajat_tuzilmasi">', T(vx, sy, tr('Xarajat tuzilmasi'), 3, { b: true }), T(vx + vw, sy, `${tr('Summa, mln soʻm')} · ${tr('oʻrta')}`, 2.3, { a: 'end', c: MUT }));
+    o.push('<g id="Xarajat_tuzilmasi">', T(vx, sy, tr('Xarajat tuzilmasi'), 3, { b: true }), T(vx + vw, sy, `${sumLabel(c, tr)} · ${tr('oʻrta')}`, 2.3, { a: 'end', c: MUT }));
     if (base > 0) {
       let x = vx; const byy = sy + 2.5;
       for (const s of e.secs) {
         const w = (s.sum.mid / base) * vw; if (!(w > 0)) { continue; }
         const pcs = `${sp((s.sum.mid / base) * 100, s.sum.mid / base < 0.1 ? 1 : 0)} %`;
         o.push(`<rect data-cost-share="${s.id}" x="${n2(x)}" y="${n2(byy)}" width="${n2(w)}" height="${n2(bh)}" fill="${SEC_COL[s.id]}" stroke="#ffffff" stroke-width="0.5"/>`);
-        if (w > 14) o.push(T(x + 0.6, byy + bh + 3.2, fit(tr(s.name), w - 1.5, 2.2), 2.2), T(x + 0.6, byy + bh + 6, `${pcs} · ${mln(s.sum.mid)}`, 2.1, { c: MUT, m: true }));
+        if (w > 14) o.push(T(x + 0.6, byy + bh + 3.2, fit(tr(s.name), w - 1.5, 2.2), 2.2), T(x + 0.6, byy + bh + 6, `${pcs} · ${mlnC(s.sum.mid, c)}`, 2.1, { c: MUT, m: true }));
         x += w;
       }
     }
@@ -136,8 +160,8 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
     const txt = (x: number, y: number, s: string, a: 'start' | 'end' = 'start', b = false, col = INK, m = false) => `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${a === 'end' ? ' text-anchor="end"' : ''}${b ? ' font-weight="700"' : ''}${m ? ` ${MONO}` : ''} fill="${col}">${esc(s)}</text>`;
     o.push('<g id="Smeta_jadvali">', hr(vx, vx + vw, ty, INK, 0.35));
     const h1 = ty + headH * 0.42, h2 = ty + headH * 0.84;
-    o.push(T(X[0], h2, tr('Band'), 2.3, { c: MUT }), T(X[1], h2, tr('Birlik'), 2.3, { c: MUT }), T(X[3] - 1.5, h2, tr('Hajm'), 2.3, { a: 'end', c: MUT }), T(X[4] - 1.5, h2, tr('Birlik narxi, soʻm'), 2.3, { a: 'end', c: MUT }),
-      T(X[7] - 1.5, h1, tr('Summa, mln soʻm'), 2.3, { a: 'end', c: MUT }), hr(X[4] + 2, X[7] - 1.5, h1 + 1.1, RULE, 0.15),
+    o.push(T(X[0], h2, tr('Band'), 2.3, { c: MUT }), T(X[1], h2, tr('Birlik'), 2.3, { c: MUT }), T(X[3] - 1.5, h2, tr('Hajm'), 2.3, { a: 'end', c: MUT }), T(X[4] - 1.5, h2, tr(c ? 'Birlik narxi, $' : 'Birlik narxi, soʻm'), 2.3, { a: 'end', c: MUT }),
+      T(X[7] - 1.5, h1, sumLabel(c, tr), 2.3, { a: 'end', c: MUT }), hr(X[4] + 2, X[7] - 1.5, h1 + 1.1, RULE, 0.15),
       T(X[5] - 1.5, h2, tr('past'), 2.3, { a: 'end', c: MUT }), T(X[6] - 1.5, h2, tr('oʻrta'), 2.3, { a: 'end', c: MUT }), T(X[7] - 1.5, h2, tr('yuqori'), 2.3, { a: 'end', c: MUT }), T(X[8], h2, tr('Belgi'), 2.3, { a: 'end', c: MUT }),
       hr(vx, vx + vw, ty + headH, INK, 0.2));
     let y = ty + headH;
@@ -152,10 +176,10 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
       if (r.kind === 'sec' && r.share != null && r.sum) o.push(txt(X[4] - 1.5, by, `${sp(r.share * 100, r.share < 0.1 ? 1 : 0)} %`, 'end', false, MUT, true));
       if (r.kind === 'line') {
         o.push(txt(X[1], by, fit(tr(r.u ?? ''), C[1] - 2, fs), 'start', false, MUT), txt(X[3] - 1.5, by, sp(r.q ?? 0, (r.q ?? 0) < 100 ? 1 : 0), 'end', false, INK, true),
-          txt(X[4] - 1.5, by, r.p ? (r.p.lo === r.p.hi ? sp(r.p.lo) : `${sp(r.p.lo)}–${sp(r.p.hi)}`) : '—', 'end', false, r.p ? INK : MUT, true), txt(X[8], by, r.tag ?? '', 'end', false, MUT, true));
+          txt(X[4] - 1.5, by, r.p ? (r.p.lo === r.p.hi ? priceC(r.p.lo, c) : `${priceC(r.p.lo, c)}–${priceC(r.p.hi, c)}`) : '—', 'end', false, r.p ? INK : MUT, true), txt(X[8], by, r.tag ?? '', 'end', false, MUT, true));
       }
       if (r.kind !== 'pcthead') {
-        if (r.sum) o.push(txt(X[5] - 1.5, by, mln(r.sum.lo), 'end', strong, INK, true), txt(X[6] - 1.5, by, mln(r.sum.mid), 'end', strong, INK, true), txt(X[7] - 1.5, by, mln(r.sum.hi), 'end', strong, INK, true));
+        if (r.sum) o.push(txt(X[5] - 1.5, by, mlnC(r.sum.lo, c), 'end', strong, INK, true), txt(X[6] - 1.5, by, mlnC(r.sum.mid, c), 'end', strong, INK, true), txt(X[7] - 1.5, by, mlnC(r.sum.hi, c), 'end', strong, INK, true));
         else o.push(txt(X[6] - 1.5, by, '—', 'end', false, MUT));
       }
       o.push('</g>');
@@ -174,12 +198,12 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
     line(tr('M — manbali narx')); line(tr('P — eʼlon, taxmin yoki namuna foiz')); line(tr('F — oʻz narxingiz'));
     yy += 2; head(tr('Uy-joy sinfi'));
     line(tr(CLASS0[e.cls].n), 2.6);
-    if (e.sale) line(`${tr('Sotuv narxi, yangi uy, 1 m²')}: ${mln(e.sale.lo)}–${mln(e.sale.hi)} ${tr('mln soʻm')}`);
+    if (e.sale) line(c ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${sp(e.sale.lo / c)}–${sp(e.sale.hi / c)} $` : `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${mln(e.sale.lo)}–${mln(e.sale.hi)} ${tr('mln soʻm')}`);
     if (e.cls !== 'komfort') line(tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.'), 2.2, '#6b6965');
     yy += 2; head(tr('Dollar kursi, soʻm'));
     line(`${sp(e.rate, Number.isInteger(e.rate) ? 0 : 2)}${e.rateAt ? ` · ${e.rateAt.split('-').reverse().join('.')}` : ''}`);
     if (e.region !== 1) { yy += 2; head(tr('Hudud koeffitsiyenti')); line(sp(e.region, 2)); }
-    if (e.budget.hi > 0) { yy += 2; head(tr('Majburiyatlar taqsimoti')); line(`${tr('Investor ulushi')}: ${mln(e.investor.mid)} ${tr('mln soʻm')}`); line(`${tr('Byudjet ulushi')}: ${mln(e.budget.mid)} ${tr('mln soʻm')}`); }
+    if (e.budget.hi > 0) { yy += 2; head(tr('Majburiyatlar taqsimoti')); line(`${tr('Investor ulushi')}: ${mlnC(e.investor.mid, c)} ${uMln(c, tr)}`); line(`${tr('Byudjet ulushi')}: ${mlnC(e.budget.mid, c)} ${uMln(c, tr)}`); }
     // 06.12 (B7): narx sanasi va QQS — bitta joyda
     yy += 2; head(tr('Narx sanasi va QQS'));
     if (e.stale.n) line(tf2(tr('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.'), { n: e.stale.n, d: my(e.stale.oldest), p: sp(e.stale.share * 100, 0) }), 2.3, '#9a5b12');
@@ -197,11 +221,11 @@ export function costSheet(inp: CostSheetIn, tr: (s: string) => string): SheetInn
 
 /** Chizmadon jadvali: band, birlik, hajm, summa (oʻrta, mln soʻm), belgi; boʻlim va jami qatorlari bilan */
 export function costTable(e: Estimate, tr: (s: string) => string = s => s): string[][] {
-  const out: string[][] = [[tr('Band'), tr('Birlik'), tr('Hajm'), `${tr('Summa, mln soʻm')} · ${tr('oʻrta')}`, tr('Belgi')]];
+  const c = curOf(e), out: string[][] = [[tr('Band'), tr('Birlik'), tr('Hajm'), `${sumLabel(c, tr)} · ${tr('oʻrta')}`, tr('Belgi')]];
   for (const r of costRows(e)) {
     if (r.kind === 'pcthead') continue;
     const nm = r.kind === 'pct' ? `${tr(r.n)}${r.pct != null ? ` — ${sp(r.pct, Number.isInteger(r.pct) ? 0 : 1)} %` : ''}` : tr(r.n);
-    out.push([r.kind === 'line' || r.kind === 'pct' ? `   ${nm}` : nm, r.kind === 'line' ? tr(r.u ?? '') : r.kind === 'sec' && r.sum ? `${sp((r.share ?? 0) * 100, (r.share ?? 0) < 0.1 ? 1 : 0)} %` : '', r.kind === 'line' ? sp(r.q ?? 0, (r.q ?? 0) < 100 ? 1 : 0) : '', r.sum ? mln(r.sum.mid) : '—', r.tag ?? '']);
+    out.push([r.kind === 'line' || r.kind === 'pct' ? `   ${nm}` : nm, r.kind === 'line' ? tr(r.u ?? '') : r.kind === 'sec' && r.sum ? `${sp((r.share ?? 0) * 100, (r.share ?? 0) < 0.1 ? 1 : 0)} %` : '', r.kind === 'line' ? sp(r.q ?? 0, (r.q ?? 0) < 100 ? 1 : 0) : '', r.sum ? mlnC(r.sum.mid, c) : '—', r.tag ?? '']);
   }
   return out;
 }
@@ -216,15 +240,18 @@ export function costChartSvg(e: Estimate, tr: (s: string) => string = s => s): {
       `<rect data-cost-bar="${s.id}" x="${lx}" y="${n2(y + 1)}" width="${n2(Math.max(0.3, f * bw))}" height="${rh - 2.4}" fill="${SEC_COL[s.id]}"/>`,
       `<text x="${n2(lx + f * bw + 1.5)}" y="${n2(y + 4.2)}" font-size="2.6" fill="#1d1d1b">${sp(f * 100, f < 0.1 ? 1 : 0)} %</text>`);
   });
-  o.push(`<text x="0" y="${n2(h - 1)}" font-size="2.3" fill="#6b6965">${esc(`${tr('Jami')} · ${tr('Oʻrtacha')}: ${mln(e.total.mid)} ${tr('mln soʻm')}`)}</text>`);
+  o.push(`<text x="0" y="${n2(h - 1)}" font-size="2.3" fill="#6b6965">${esc(`${tr('Jami')} · ${tr('Oʻrtacha')}: ${mlnC(e.total.mid, curOf(e))} ${uMln(curOf(e), tr)}`)}</text>`);
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${n2(h)}" font-family="Archivo, Helvetica, Arial, sans-serif">${o.join('')}</svg>`, w, h };
 }
 
 /** Excel «Smeta» varagʻi: sonlar son boʻlib (soʻm va $), manba va sana bilan; sarlavha va yigʻma qatorlar qalin */
 export function costXlsxRows(e: Estimate, tr: (s: string) => string = s => s): { rows: (string | number)[][]; bold: number[] } {
-  const r1 = (v: number) => Math.round(v), usd = (v: number) => Math.round(v / e.rate);
-  const rows: (string | number)[][] = [[tr('Band'), tr('Birlik'), tr('Hajm'), `${tr('Birlik narxi, soʻm')} · ${tr('past')}`, `${tr('Birlik narxi, soʻm')} · ${tr('yuqori')}`,
-    `${tr('Summa')}, ${tr('soʻm')} · ${tr('past')}`, `${tr('Summa')}, ${tr('soʻm')} · ${tr('oʻrta')}`, `${tr('Summa')}, ${tr('soʻm')} · ${tr('yuqori')}`, `${tr('Summa')}, $ · ${tr('oʻrta')}`, tr('Belgi'), tr('Manba'), tr('Sana')]];
+  // 10.12 (X7): xorijda asosiy ustunlar dollarda (sent bilan), qoʻshimcha ustun — soʻmda
+  const c = curOf(e), U = uCur(c, tr), U2 = c ? tr('soʻm') : '$';
+  const r1 = (v: number) => (c ? Math.round(v / c * 100) / 100 : Math.round(v)), usd = (v: number) => (c ? Math.round(v) : Math.round(v / e.rate));
+  const PU = tr(c ? 'Birlik narxi, $' : 'Birlik narxi, soʻm');
+  const rows: (string | number)[][] = [[tr('Band'), tr('Birlik'), tr('Hajm'), `${PU} · ${tr('past')}`, `${PU} · ${tr('yuqori')}`,
+    `${tr('Summa')}, ${U} · ${tr('past')}`, `${tr('Summa')}, ${U} · ${tr('oʻrta')}`, `${tr('Summa')}, ${U} · ${tr('yuqori')}`, `${tr('Summa')}, ${U2} · ${tr('oʻrta')}`, tr('Belgi'), tr('Manba'), tr('Sana')]];
   const bold = [0], by = new Map(e.lines.map(l => [l.k, l]));
   for (const r of costRows(e)) {
     if (r.kind === 'pcthead') { rows.push([tr(r.n)]); bold.push(rows.length - 1); continue; }
@@ -237,12 +264,12 @@ export function costXlsxRows(e: Estimate, tr: (s: string) => string = s => s): {
   rows.push([]);
   if (e.stale.n) rows.push([tf2(tr('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.'), { n: e.stale.n, d: my(e.stale.oldest), p: Math.round(e.stale.share * 100) })]);
   rows.push([tr(e.vatOn ? VAT_ON : VAT_OFF)]);
-  if (e.budget.hi > 0) { rows.push([tr('Investor ulushi'), tr('soʻm'), '', '', '', r1(e.investor.lo), r1(e.investor.mid), r1(e.investor.hi), usd(e.investor.mid)]); rows.push([tr('Byudjet ulushi'), tr('soʻm'), '', '', '', r1(e.budget.lo), r1(e.budget.mid), r1(e.budget.hi), usd(e.budget.mid)]); }
+  if (e.budget.hi > 0) { rows.push([tr('Investor ulushi'), U, '', '', '', r1(e.investor.lo), r1(e.investor.mid), r1(e.investor.hi), usd(e.investor.mid)]); rows.push([tr('Byudjet ulushi'), U, '', '', '', r1(e.budget.lo), r1(e.budget.mid), r1(e.budget.hi), usd(e.budget.mid)]); }
   rows.push([tr('Uy-joy sinfi'), tr(CLASS0[e.cls].n)]);
-  if (e.sale) rows.push([tr('Sotuv narxi, yangi uy, 1 m²'), tr('soʻm'), '', '', '', r1(e.sale.lo), r1(e.sale.mid), r1(e.sale.hi), usd(e.sale.mid), CLASS0[e.cls].sale!.t, CLASS0[e.cls].sale!.ref, CLASS0[e.cls].sale!.at]);
+  if (e.sale) rows.push([tr('Sotuv narxi, yangi uy, 1 m²'), U, '', '', '', r1(e.sale.lo), r1(e.sale.mid), r1(e.sale.hi), usd(e.sale.mid), c ? e.saleT : CLASS0[e.cls].sale!.t, c ? e.saleSrc : CLASS0[e.cls].sale!.ref, c ? '' : CLASS0[e.cls].sale!.at]);   // xorijda — rasmiy statistika manbasi (intlmarket)
   rows.push([tr('Dollar kursi, soʻm'), '', e.rate, '', '', '', '', '', '', '', e.rateAt]);
   if (e.region !== 1) rows.push([tr('Hudud koeffitsiyenti'), '', e.region]);
-  if (e.perM2) rows.push([tr('1 m² yalpi maydonga'), tr('soʻm'), '', '', '', r1(e.perM2.lo), r1(e.perM2.mid), r1(e.perM2.hi), usd(e.perM2.mid)]);
+  if (e.perM2) rows.push([tr('1 m² yalpi maydonga'), U, '', '', '', r1(e.perM2.lo), r1(e.perM2.mid), r1(e.perM2.hi), usd(e.perM2.mid)]);
   rows.push([`${tr('Manbali narxlar ulushi')}, %`, '', Math.round(sourcedShare(e) * 1000) / 10]);
   if (!e.complete) rows.push([tf2(tr('${n} band narxi topilmagan — summaga kirmagan.'), { n: e.unpriced })]);
   rows.push([tr('Cheklovlar: bu ekspertizaga topshiriladigan smeta emas. Narxi topilmagan band summaga kirmaydi. Yer narxi hisobga olinmagan; koʻchirish — dastlabki baho, baholovchi xulosasi emas. Aniqroq natija uchun quruvchi narxlarini kiriting.')]);

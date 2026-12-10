@@ -69,6 +69,8 @@ export interface Feas {
   unpriced: number; complete: boolean;
   /** 06.12 (B8): ishonch qatori — qaysi tayanch manbali, qaysi namuna (navbatlarsiz; oqim bilan — `withStages`) */
   trust: Trust;
+  /** 10.12 (X7): xorijiy loyiha — varaqlarda summalar dollarda, 1 $ = cur soʻm (`costsheet.Cur`); Oʻzbekistonda yoʻq */
+  cur?: number;
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -117,5 +119,5 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const maxLand = target == null ? null : tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
   const unpriced = rev.filter(r => !r.sum).length;
   const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, vatOn: !!e.vatOn, park, cost, sales, salesPct: spv, salesSample, X, F0, land, landSample: !!lb, landBook, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
-  return { ...out, trust: trust(e, out as Feas) };
+  return { ...out, trust: trust(e, out as Feas), ...(e.intl ? { cur: e.rate } : {}) };
 }
