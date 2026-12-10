@@ -85,7 +85,10 @@ const ringD = (p: XY, r: XY[]) => { let d = Infinity; for (let i = 0; i < r.leng
 const cross = (o: XY, a: XY, b: XY) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 const segX = (a: XY, b: XY, c: XY, d: XY) => cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0;
 /** qavariq toʻrtburchak q butunlay r ichida (uchlari 2 sm markazga surilib), qirralari r ni kesmaydi */
+const BB = new WeakMap<XY[], number[]>();
+const bbOf = (r: XY[]) => { let b = BB.get(r); if (!b) { b = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of r) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } BB.set(r, b); } return b; };
 function within(q: XY[], r: XY[]): boolean {
+  const B = bbOf(r); if (q.some(p => p[0] < B[0] - 0.05 || p[0] > B[2] + 0.05 || p[1] < B[1] - 0.05 || p[1] > B[3] + 0.05)) return false;   // tez rad (uchlar 2 sm ichkariga suriladi — 5 sm zaxira)
   const c = cen(q);
   if (!q.every(p => { const l = dist(p, c) || 1; return inside([p[0] + (c[0] - p[0]) * 0.02 / l, p[1] + (c[1] - p[1]) * 0.02 / l], r); })) return false;
   const qs = q.map(p => { const l = dist(p, c) || 1; return [p[0] + (c[0] - p[0]) * 0.02 / l, p[1] + (c[1] - p[1]) * 0.02 / l] as XY; });
@@ -302,7 +305,12 @@ const band = (p: XY, dir: XY, len: number, w: number): XY[] => { const n: XY = [
 const pip = (q: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > q[1]) !== (yj > q[1]) && q[0] < (xj - xi) * (q[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
 function finish(A: XY[], lot0: Omit<OpenLot, 'acc' | 'area' | 'm2PerStall' | 'notes' | 'n' | 'fillets' | 'corners' | 'sweeps'>, o: LotOpts, round = false): OpenLot {
   // daraxtlar: bir-biriga 4 m dan yaqin boʻlsa — bittasi (orolcha daraxti ustun; tasmadagilar orolcha yonida tushiriladi)
-  let lot = lot0; const tr: LotTree[] = []; for (const t of lot.trees) if (!tr.some(x => dist(x.p, t.p) < 4)) tr.push(t);
+  let lot = lot0; const tr: LotTree[] = [];
+  // 10.12 (egasi: «sudraganda sahna qotmasin»): 4 m toʻr bilan — har nomzodda n² taqqoslash edi (katta daraxtli rejada ~0,3 s)
+  { const G = new Map<string, LotTree[]>(), key = (i: number, j: number) => i + ',' + j;
+    for (const t of lot.trees) { const i = Math.floor(t.p[0] / 4), j = Math.floor(t.p[1] / 4); let near = false;
+      for (let di = -1; di <= 1 && !near; di++) for (let dj = -1; dj <= 1 && !near; dj++) near = (G.get(key(i + di, j + dj)) ?? []).some(x => dist(x.p, t.p) < 4);
+      if (!near) { tr.push(t); const k = key(i, j); G.set(k, [...(G.get(k) ?? []), t]); } } }
   lot = { ...lot, trees: tr };
   // burilish burchaklari (faqat yakuniy rejada — tanlov paytida tezlik uchun hisoblanmaydi)
   const rc = round ? roundCorners(A, [...lot.drive, ...lot.aisles, lot.entry, ...lot.turns], lot.stalls, [...lot.islands, ...lot.strips], o.obstacles ?? []) : { fillets: [], corners: [], sweeps: [], cut: new Map<number, XY[]>() };
