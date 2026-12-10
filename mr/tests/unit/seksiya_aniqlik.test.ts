@@ -73,6 +73,8 @@ function katalog(): Project[] {
   for (const s of [21, 24]) for (const f of [12, 16]) one(`minora ${s}x${s} ${f}q`, f, rect(s, s));
   for (const L of [30, 36, 42]) one(`qiyshiq uch ${L}x15 20° 9q`, 9, skewEnd(L, 15, 20));
   for (const deg of [110, 120]) one(`qiyshiq burchak ${deg}° 33/33 q15 9q`, 9, skewL(33, 33, 15, deg));
+  // 10.12 (egasi): oʻtkir burchak, uzun qanotlar — burchak seksiyasi + qoʻl seksiyalari
+  for (const deg of [110, 120]) one(`qiyshiq burchak ${deg}° 45/45 q15 9q`, 9, skewL(45, 45, 15, deg));
   return out;
 }
 
@@ -113,6 +115,13 @@ function judge(c: Case): Row {
   // q-xona: 1-jadval
   // 07.12: sof maydon — rejada hisoblangan boʻlsa (chegaraviy kvartira, ichki reja xonalari yigʻindisi — 34-band), aks holda yalpi × 0,85 (ANDOZA)
   if (P.apts.some(a => a.rooms >= 1 && (a.net ?? a.area * NET) < (MIN_NET[Math.min(6, a.rooms)] ?? 0) - 0.05)) fails.push('q-xona');
+  // 10.12 (egasi: «kvartiralarni boʻlishni nuqsonlarsiz 99 % ga chiqarsak»): boʻlish nuqsonlari
+  // q-ombor: ombor / texnik xona devori oʻqlarga (konstruktiv toʻr boʻlmalari) va konturga na parallel, na tik — «diagonal boʻyicha boʻlingan ombor»
+  const dirs: XY[] = [...(c.plan.grid?.blocks ?? []).flatMap(bk => [bk.U, bk.V] as XY[]), ...c.plan.ring.map((p, i) => { const q = c.plan.ring[(i + 1) % c.plan.ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l] as XY; })];
+  const along = (d: XY) => dirs.some(u => { const c2 = Math.abs(d[0] * u[0] + d[1] * u[1]); return c2 > 0.998 || c2 < 0.06; });
+  if (dirs.length && P.rooms.some(r => r.ring.some((p, i) => { const q = r.ring[(i + 1) % r.ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return l >= 0.5 && !along([(q[0] - p[0]) / l, (q[1] - p[1]) / l]); }))) fails.push('q-ombor');
+  // q-seksiya: bir nechta seksiyali binoda seksiya qavat maydoni (haqiqiy konturlar) ≥ 275 m² va ≥ 4 kvartira (egasi 09.12, 10.12)
+  if (P.sections.length > 1 && P.sections.some((sc, k) => { const g = sc.apts.reduce((t, i) => t + area(P.apts[i].ring), 0) + [...sc.mop, ...sc.stairs, ...sc.lifts].reduce((t, q) => t + area(q), 0) + P.rooms.filter(r => r.sec === k).reduce((t, r) => t + area(r.ring), 0); return sc.apts.length && (sc.apts.length < 4 || g < 275 - 0.5); })) fails.push('q-seksiya');
   return { id: c.id, part: c.part, fails, reviews, apts: P.apts.length, cores, rest: Math.round(rest) };
 }
 function obbLong(r: XY[]): number {

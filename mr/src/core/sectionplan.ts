@@ -1906,7 +1906,9 @@ export const winCredit = (ring: XY[], mods: FacadeMod[]) => {
   return t;
 };
 const winsIn = (ring: XY[], mods: FacadeMod[]) => mods.map((m, i) => ({ m, i })).filter(({ m }) => { if (m.blind) return false; const c: XY = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2], dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], l = Math.hypot(dx, dy) || 1; return pointIn([c[0] - dy / l * 0.4, c[1] + dx / l * 0.4], ring); }).map(x => x.i);
-const secOfRing = (pl: RulePlan, ring: XY[], fallback: number) => { let bs = fallback, bl = -1; pl.sections.forEach((s, k) => { const l = sharedAny(ring, s.mop).len; if (l > bl + 0.01) { bl = l; bs = k; } }); return bs; };
+// 10.12: kvartira oʻz seksiyasi MOP iga ≥ 0,9 m tegsa — oʻsha seksiyada qoladi (chok ortidagi qoʻshni seksiya xolli uzunroq tegsa ham:
+// 70°·45 da T3 uch kvartirasi qoʻshni seksiyaga oʻtib, seksiya 3 kvartira / 200 m² qolardi)
+const secOfRing = (pl: RulePlan, ring: XY[], fallback: number) => { if (pl.sections[fallback] && sharedAny(ring, pl.sections[fallback].mop).len >= 0.9) return fallback; let bs = fallback, bl = -1; pl.sections.forEach((s, k) => { const l = sharedAny(ring, s.mop).len; if (l > bl + 0.01) { bl = l; bs = k; } }); return bs; };
 /**
  * Kvartiralarning hosila maydonlari: maydon, derazalar, xonalar soni (maydonga koʻra, derazalardan koʻp emas), eshik
  * (oʻz seksiyasi MOP i bilan eng uzun umumiy chegara), sanuzel, xona boʻlinmalari; seksiyalar roʻyxati. Tahrirdan keyin ham chaqiriladi.
