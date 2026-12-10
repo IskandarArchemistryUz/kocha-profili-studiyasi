@@ -1270,6 +1270,8 @@
 "Master rejaga qaytish": "Voltar ao masterplan",
 "PDF tayyorlanmoqda…": "Preparando o PDF…",
 "Albom tayyorlanmoqda…": "Preparando o álbum…",
+"${i} / ${n} varaq chizildi": "${i} / ${n} pranchas desenhadas",
+"Albom bekor qilindi": "Álbum cancelado",
 "Yuklab olish · joriy varaq": "Exportar · prancha atual",
 "PDF — vektor": "PDF — vetorial",
 "SVG — qatlamlar bilan": "SVG — com camadas",

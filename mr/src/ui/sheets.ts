@@ -41,6 +41,7 @@ import { useDef } from '../core/uses';
 import { onKsReady } from '../kochasoz/kssection';
 import { catalogItems, HAS_ALL, type AlbumHas, type AlbumItem } from '../core/albumpick';
 import { openAlbumPick } from './albumpick';
+import './varaqlar.css';
 
 export interface SheetsHost {
   doc: Project;
@@ -349,7 +350,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   let rKs = 0;
   const offKs = onKsReady(() => { if (rKs) return; rKs = requestAnimationFrame(() => { rKs = 0; memo.clear(); render(); }); });
   const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); offKs(); };
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement)?.closest?.('input,select')) { const m = wrap.querySelector('.sh-menu'); if (m) m.remove(); else close(); } };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement)?.closest?.('input,select')) { if (albumJob) { albumJob.stop = true; return; } const m = wrap.querySelector('.sh-menu'); if (m) m.remove(); else close(); } };
 
   /* ---------- koʻrinish (zoom) ---------- */
   const PX = 96 / 25.4;
@@ -422,7 +423,35 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     img.src = url;
   };
   const pdfOne = () => { toast(tr('PDF tayyorlanmoqda…')); svgPdf([last], `${safe(doc.name)}_${O().kind}.pdf`).catch(e => toast(`PDF: ${(e as Error).message}`)); };
-  const pdfAll = () => { toast(tr('Albom tayyorlanmoqda…')); svgPdf(sheets.map((s, i) => run(norm(s.opts), i)), `${safe(doc.name)}_albom.pdf`).catch(e => toast(`PDF: ${(e as Error).message}`)); };
+  /**
+   * 10.12 (egasi: «ha» — albom PDF ni boʻlaklab chizish): avval hamma varaq bitta uzun vazifada chizilardi (xizmat radiuslari, vertikal reja,
+   * HAND/TWI hisobi bilan) — oyna qotib qolardi. Endi varaqlar bittadan, har biridan keyin brauzerga navbat berib chiziladi; jarayon va
+   * «Bekor qilish» koʻrinadi (Esc ham). Navbat — setTimeout emas (fon tabida 1 s gacha choʻziladi), scheduler.yield / MessageChannel.
+   * Chizish davomida varaqlar roʻyxati yopiq (pardasi bor) — tartib oʻzgarmaydi. Keyin PDF avvalgidek (svgPdf: darvoza, boʻlaklar).
+   */
+  let albumJob: { stop: boolean } | null = null;
+  const pdfAll = async (): Promise<void> => {
+    if (albumJob) return;
+    const job: { stop: boolean } = { stop: false }, n = sheets.length, pages: SheetResult[] = [], keep = lastInner;
+    const cnt = h('span', { class: 'sh-busy-n num', id: 'shBusyN' }), nm = h('span', { class: 't-small sh-busy-nm' }), bar = h('i');
+    const pane = h('div', { class: 'sh-busy', id: 'shBusy', role: 'status', 'aria-live': 'polite' },
+      h('div', { class: 'sh-busy-box' }, h('b', {}, tr('Albom tayyorlanmoqda…')), cnt, h('div', { class: 'sh-busy-bar' }, bar), nm,
+        h('button', { type: 'button', class: 'btn btn-sm', id: 'shBusyStop', onclick: () => { job.stop = true; } }, tr('Bekor qilish'))));
+    const show = (i: number) => { cnt.textContent = tf('${i} / ${n} varaq chizildi', { i, n }); bar.style.width = `${Math.round(i / n * 100)}%`; nm.textContent = i < n ? sheetName(i) : ''; };
+    albumJob = job; show(0); wrap.append(pane);
+    try {
+      await uiTurn();
+      for (let i = 0; i < n; i++) {
+        if (job.stop || !wrap.isConnected) { if (wrap.isConnected) toast(tr('Albom bekor qilindi')); return; }
+        show(i); await uiTurn();
+        pages.push(run(norm(sheets[i].opts), i));
+      }
+      show(n);
+    } catch (e) { toast(`PDF: ${(e as Error).message}`); return; }
+    finally { lastInner = keep; pane.remove(); albumJob = null; }
+    toast(tr('Albom tayyorlanmoqda…'));
+    svgPdf(pages, `${safe(doc.name)}_albom.pdf`).catch(e => toast(`PDF: ${(e as Error).message}`));
+  };
   function menu(): void {
     popMenu(dl, [h('div', { class: 'mh' }, tr('Yuklab olish · joriy varaq')),
       mi('gxPdf', tr('PDF — vektor'), pdfOne),
@@ -431,7 +460,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
       mi('gxPng', 'PNG 150 dpi', () => png(150)), mi('gxPng3', 'PNG 300 dpi', () => png(300)),
       mi('gxDxf', tr('DXF — chiziqlar'), () => host.dxf()),
       h('hr'), h('div', { class: 'mh' }, tr('Hamma varaqlar')),
-      mi('gxAlbum', tf('Albom — PDF (${n} varaq)', { n: sheets.length }), pdfAll)]);
+      mi('gxAlbum', tf('Albom — PDF (${n} varaq)', { n: sheets.length }), () => { void pdfAll(); })]);
   }
   function showChecks(): void {
     const ch = sheetChecks(last, O(), tr);
@@ -470,7 +499,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
       h('button', { class: 'btn btn-sm btn-block', id: 'shAdd', onclick: () => { sheets.push({ id: uid('sh_'), opts: { ...O(), stamp: { ...(O().stamp ?? {}), num: '', sheet: '' } } as unknown as Record<string, unknown> }); cur = sheets.length - 1; persist(); render(); } }, ...icl(IC.plus, tr('Varaq qoʻshish'))),
       h('span', { class: 't-small' }, tr('Har varaq oʻz namunasi, masshtabi va formatini saqlaydi.')),
       h('span', { class: 'spacer' }),
-      h('button', { class: 'btn btn-primary btn-block', id: 'shAlbum', onclick: pdfAll }, ...icl('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>', tr('Albom — PDF'))));
+      h('button', { class: 'btn btn-primary btn-block', id: 'shAlbum', onclick: () => { void pdfAll(); } }, ...icl('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>', tr('Albom — PDF'))));
   }
 
 
@@ -722,6 +751,16 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   render();
   requestAnimationFrame(applyZoom);
   new ResizeObserver(() => { if (!zoom) applyZoom(); }).observe(view);
+}
+
+/**
+ * Brauzerga navbat berish (10.12): kiritish (Esc, «Bekor qilish») va kadr chizish uchun. Tab koʻrinib tursa — keyingi kadr chizilgandan keyin
+ * (rAF → xabar: jarayon yozuvi har varaqdan keyin ekranda yangilanadi); fon tabida rAF kelmaydi, setTimeout esa 1 s gacha choʻziladi —
+ * MessageChannel xabari (kadrsiz, kechikishsiz).
+ */
+function uiTurn(): Promise<void> {
+  const post = (r: () => void) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); };
+  return new Promise(r => { if (document.visibilityState === 'visible') requestAnimationFrame(() => post(r)); else post(r); });
 }
 
 /** Varaq nomi — roʻyxatda va «Albom tarkibi» oynasida (10.12: openGraphics ichidan chiqarildi) */

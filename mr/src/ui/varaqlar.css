@@ -1,0 +1,9 @@
+/* 10.12: Varaqlar — albom PDF jarayoni (ui/sheets.ts pdfAll): varaqlar bittadan chiziladi, roʻyxat pardasi ostida */
+.sh-busy{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,20,20,.18);animation:fadeIn .2s var(--ease,ease)}
+.sh-busy-box{width:min(360px,calc(100% - 32px));display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--sh-float)}
+.sh-busy-box b{font-size:15px;font-weight:600}
+.sh-busy-n{font-size:13px;font-variant-numeric:tabular-nums}
+.sh-busy-bar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden}
+.sh-busy-bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:3px;transition:width .2s var(--ease,ease)}
+.sh-busy-nm{min-height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-busy-box .btn{align-self:flex-end}

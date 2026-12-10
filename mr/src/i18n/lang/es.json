@@ -1270,6 +1270,8 @@
 "Master rejaga qaytish": "Volver al plan maestro",
 "PDF tayyorlanmoqda…": "Preparando PDF…",
 "Albom tayyorlanmoqda…": "Preparando álbum…",
+"${i} / ${n} varaq chizildi": "${i} / ${n} láminas dibujadas",
+"Albom bekor qilindi": "Álbum cancelado",
 "Yuklab olish · joriy varaq": "Exportar · lámina actual",
 "PDF — vektor": "PDF: vectorial",
 "SVG — qatlamlar bilan": "SVG: con capas",
