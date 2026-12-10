@@ -40,6 +40,10 @@ export const PLACES: Place[] = [
   { code: '1726283', n: 'Sergeli tumani', d: 11.45 }, { code: '1726292', n: 'Yangihayot tumani', d: 11.0 },
   // 07.12: Yangi Toshkent — alohida shahar (2026, hokimlik tuzildi), stat.uz kodi hali yoʻq
   { code: YT_CODE, n: 'Yangi Toshkent', d: 10.9, hi: 13.9, src: 'Yangi Toshkent: «Sharq bahori» turar joy majmuasi eʼloni 10,9–13,9 mln soʻm/m² (spot.uz, 30.11.2026) — bitta loyiha; Ommaviy baholash markazi oʻrtachasi hali yoʻq', at: '2026-11', t: 'P' },
+  // 10.12 (egasi, 09.12: «Keles Toshkentga yaqin, u yerda qimmatroq»): Toshkent tumani (viloyat) — Ommaviy baholash markazi roʻyxatida yoʻq,
+  // avval viloyat medianasi (Angren/Olmaliq 7,1) olinardi. OLX «Keles» eʼlonlari, 09.12.2026: 23 ta kvartira (hovli uylar va xato raqamlar chiqarilgan),
+  // mediana 12,4, oʻrtadagi yarmi 10,5–13,6 mln soʻm/m² — soʻralgan narx, P. Tumanning Kelesdan uzoq qishloq qismi arzonroq boʻlishi mumkin.
+  { code: '1727265', n: 'Toshkent tumani', d: 12.4, hi: 13.6, src: 'Toshkent tumani (Keles): OLX eʼlonlari, 23 ta kvartira — mediana 12,4, oʻrtadagi yarmi 10,5–13,6 mln soʻm/m² (09.12.2026); Ommaviy baholash markazi oʻrtachasi yoʻq', at: '2026-12', t: 'P' },
   // viloyat shaharlari
   { code: '1718401', n: 'Samarqand shahri', d: 11.8 }, { code: '1727419', n: 'Chirchiq shahri', d: 9.0 },
   { code: '1706401', n: 'Buxoro shahri', d: 8.4 }, { code: '1727424', n: 'Yangiyoʻl shahri', d: 8.2 },
