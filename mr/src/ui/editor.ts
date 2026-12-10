@@ -39,6 +39,8 @@ import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/s
 import { swotXlsxRows, swotSheet, swotText, type SwotSheetIn } from '../core/swotsheet';
 import { feasXlsxRows, feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { tia } from '../core/tia';
+import { obodSummary } from '../core/obod';
+import { obodBlock, obodMini, secsWithObod } from './obodui';   // 10.12: obodonlashtirish — guruhlangan blok
 import { tiaSheet, tiaXlsxRows, type TiaSheetIn } from '../core/tiasheet';
 import { stageSums } from '../core/stagesheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
@@ -2261,9 +2263,12 @@ export class Editor {
     const row = (id: string, k: string, v: string) => h('div', { class: 'li', id }, h('span', { class: 'k' }, k), h('b', { class: 'num' }, v));
     const num = (ev: Event) => parseFloat((ev.target as HTMLInputElement).value.replace(',', '.'));
     const vat = e.pct.find(p => p.k === 'qqs');
+    // 10.12 (egasi «ok», maket): obodonlashtirish — alohida blokda guruhlab; narx kitobida uning bandlari yoʻq
+    const ob = obodSummary(e), obIn = ob ? { ob, rng, one, xr, today, mut, goSoil: () => this.go(STEPS.find(x => x.id === 'yashil')!) } : null;
     const book = h('details', { class: 'how', id: 'costBook' }, h('summary', {}, svgIcon(IC.info), tr('Narx kitobi: bandlar, hajmlar, narxlar')),
       h('div', { class: 'col', style: 'gap:10px' },
-        ...e.lines.map(l => h('div', { class: 'col', 'data-k': l.k, 'data-un': String(!l.sum), style: 'gap:3px' },
+        ob ? h('span', { class: 't-small', id: 'costBookObod' }, tr('Obodonlashtirish narxlari — yuqoridagi blokda: guruhni, keyin bandni bosing.')) : '',
+        ...e.lines.filter(l => !ob || l.sec !== 'obod').map(l => h('div', { class: 'col', 'data-k': l.k, 'data-un': String(!l.sum), style: 'gap:3px' },
           h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('span', { class: 't-small grow', style: 'font-weight:600' }, tr(l.n), l.stale ? h('span', { class: 'chip warn', 'data-stale': l.k, style: 'margin-left:6px', title: tr('Narx 6 oydan eski — yangilang yoki oʻzingiznikini kiriting') }, `${tr('eskirgan')} · ${monthYear(l.at)}`) : ''), h('b', { class: 'num', style: 'font-size:12px;white-space:nowrap' }, l.sum ? one(l.sum.mid, 'uzs') : '—')),
           h('div', { class: 'row', style: 'gap:8px;align-items:center' },
             h('span', { class: 't-small grow' }, `${fmt(l.q, l.q < 100 ? 1 : 0)} ${tr(l.u)} × ${l.p ? rng(l.p, 'uzs') : tr('narx yoʻq')}`),
@@ -2303,6 +2308,7 @@ export class Editor {
           row('tiaX', tr('Jami xarajat (investor)'), rng(T.X, 'uzs')), xr ? row('tiaXusd', tr('Soʻmda'), uzs(T.X, 'uzs')) : row('tiaXusd', tr('Dollarda'), rng({ lo: T.X.lo / e.rate, mid: T.X.mid / e.rate, hi: T.X.hi / e.rate }, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
           T.budgetSum.hi > 0 ? row('tiaBud', tr('Byudjet hisobidan (majburiyatlar)'), rng(T.budgetSum, 'uzs')) : '')));
+      if (obIn) body.append(obodMini(obIn));
     } else body.append(
       h('div', { class: 'col', id: 'costRes', 'data-complete': String(e.complete) },
         h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Jami')),
@@ -2314,9 +2320,9 @@ export class Editor {
           row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), xr ? row('costUsd', tr('Soʻmda'), uzs(e.total, 'uzs')) : row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
           e.budget.hi > 0 ? row('costInv', tr('Investor ulushi'), rng(e.investor, 'uzs')) : '', e.budget.hi > 0 ? row('costBud', tr('Byudjet ulushi'), rng(e.budget, 'uzs')) : ''),
-        h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
+        ...secsWithObod(e.secs, x => h('div', { class: 'li', id: `costSec-${x.id}` },
           h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
-          h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))));
+          h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—')), obIn ? obodBlock(obIn) : null)));
     body.append(
       ...(isTia ? [this.feasBlock(f, cs, mut, rng, one, row, num, xr, e.intl?.taxSrc), this.swotBlock(mut)]
         : [this.feasBlock(f, cs, mut, rng, one, row, num, xr, e.intl?.taxSrc), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]),
