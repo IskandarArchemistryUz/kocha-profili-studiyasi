@@ -19,7 +19,7 @@
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import { splitAtReflex } from './roof';
-import { aptInteriorK, noFurniture } from './aptplan';
+import { aptInteriorK, aptInterior, deepLit, noFurniture } from './aptplan';
 import { snapMarks, stepSet, fillSpan, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
 import { chainPlan } from './chainplan';
@@ -2169,7 +2169,29 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
   const noDoor = pl.apts.filter((a, i) => sharedAny(a.ring, secOf(i)?.mop ?? []).len < 0.9).length;
   const noWin = pl.apts.filter(a => !a.mods.length).length;
   const fr = (a: RuleApt) => mods.length && a.mods.every(i => mods[i]) ? winCredit(a.ring, mods) : a.mods.reduce((t, i) => t + (mods[i] ? Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) : MOD), 0);
-  const deep = pl.apts.map(a => a.area / Math.max(0.1, fr(a))), maxDeep = Math.max(0, ...deep), dark = deep.filter(d => d > MAX_DEPTH + 0.05).length;
+  const deep = pl.apts.map(a => a.area / Math.max(0.1, fr(a))), maxDeep = Math.max(0, ...deep);
+  // 10.12 (egasi): chuqur kvartira — ichki rejada yashash xonalari va oshxona derazali, qorongʻi qismida faqat dahliz, yoʻlak, hoʻl xonalar,
+  // kiyimxona boʻlsa yaroqli (aptplan.deepLit); fasad modullari boʻlmasa — eski qoida
+  // 10.12 (egasi: «ikkalasiyam bizni qoidalarga zid» — 87,5 m² li 1 xonali va 18,5 m² kir yuvish xonali «4x → 2x»): chuqurligi ≤ 10,5 m
+  // boʻlsa ham, derazali fasaddan 7,5 m (15 m qanotning yarmi) dan uzoq qismi > 10 m² kvartira — ichki reja bilan tekshiriladi
+  const DARK_D = 7.5, DARK_MIN = 10;
+  // 0,5 m katakli tanlov (polygon-clipping qoʻshni modul tasmalarida yiqiladi): katak markazi kvartira ichida va hech bir derazali modulga
+  // DARK_D dan yaqin emas — qorongʻi
+  const darkPart = (a: RuleApt): number => {
+    const segs = a.mods.map(i => mods[i]).filter(m => m && !m.blind), S = 0.5, xs = a.ring.map(p => p[0]), ys = a.ring.map(p => p[1]);
+    const pin = (x: number, y: number) => { let c = false; for (let i = 0, j = a.ring.length - 1; i < a.ring.length; j = i++) { const [xi, yi] = a.ring[i], [xj, yj] = a.ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const near = (x: number, y: number) => segs.some(m => { const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - m.a[0]) * dx + (y - m.a[1]) * dy) / L2)); return Math.hypot(x - m.a[0] - t * dx, y - m.a[1] - t * dy) <= DARK_D; });
+    let n = 0;
+    for (let x = Math.min(...xs) + S / 2; x < Math.max(...xs); x += S) for (let y = Math.min(...ys) + S / 2; y < Math.max(...ys); y += S) if (pin(x, y) && !near(x, y)) n++;
+    return n * S * S;
+  };
+  // qiyshiq qirrali kvartira (oʻtkir / qiyshiq burchak ponasi) — qorongʻi qism geometriyadan koʻrinmaydi (pona deraza boshiga yaqin, lekin
+  // xona devori ortida): har doim ichki reja bilan tekshiriladi
+  const skew = (q: XY[]): boolean => { let L = 0, u: XY = [1, 0]; for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length], l = Math.hypot(r[0] - p[0], r[1] - p[1]); if (l > L) { L = l; u = [(r[0] - p[0]) / l, (r[1] - p[1]) / l]; } }
+    return q.some((p, i) => { const r = q[(i + 1) % q.length], l = Math.hypot(r[0] - p[0], r[1] - p[1]); if (l < 0.5) return false; const c = Math.abs(((r[0] - p[0]) * u[0] + (r[1] - p[1]) * u[1]) / l); return c > 0.05 && c < 0.999; }); };
+  const dpart = pl.apts.map(a => !mods.length ? 0 : skew(a.ring) ? Infinity : darkPart(a));
+  const deepN = pl.apts.filter((_a, i) => deep[i] > MAX_DEPTH + 0.05 || dpart[i] > DARK_MIN).length;
+  const dark = pl.apts.filter((a, i) => { const dp = deep[i] > MAX_DEPTH + 0.05; if (!dp && dpart[i] <= DARK_MIN) return false; return !(mods.length && deepLit(aptInterior(a, mods), a, mods, dp)); }).length;
   let overlap = 0; for (let i = 0; i < pl.apts.length; i++) for (let j = i + 1; j < pl.apts.length; j++) overlap += inter([pl.apts[i].ring], [pl.apts[j].ring]).reduce((s, q) => s + area(q), 0);
   const big = secs.map(s => totalArea(pl, s.apts)), over = big.filter((A, k) => A > 550 && secs[k].stairs.length < 2).length, mid550 = big.filter((A, k) => A > 500 && A <= 550 && secs[k].stairs.length < 2).length;
   const perSec = secs.map(s => s.apts.length), maxPer = Math.max(0, ...perSec);
@@ -2250,7 +2272,7 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
     ...(mods.length ? [{ id: 'berk', title: 'Berk tutashuv (qoʻshni seksiya devori) uzunligi', ok: blindLen <= BERK_MAX ? true : null, value: blindLen ? `eng uzuni ≈ ${f1(blindLen)} m` : 'berk tutashuv yoʻq', norm: `≤ ${f1(BERK_MAX)} m (yadro + ≤ 15 m² ombor); uzunroq — seksiya burchakli, ortiqcha qism qoʻshni seksiyaga yoki ochiq qoladi (5-qadam)`, source: 'Rejalash qoidasi (egasi, 07.12); ShNQ 2.08.01-24, 334-band (berk devorda yashash xonasi yoʻq)' } as PlanCheck] : []),
     { id: 'mop', title: 'Har kvartiraga eshik oʻz seksiyasi koridoridan', ok: noDoor === 0 && overlap < 0.5, value: noDoor ? `${noDoor} ta kvartiraga MOP dan kirish yoʻq` : `${pl.apts.length} / ${pl.apts.length}, boshqa kvartira orqali kirish yoʻq`, norm: 'kirish → zina-lift → koridor → kvartira', source: 'Rejalash qoidasi (evakuatsiya yoʻli faqat umumiy joylar orqali)' },
     { id: 'win', title: 'Har kvartirada deraza', ok: noWin === 0, value: noWin ? `${noWin} ta derazasiz` : 'hammasida', norm: 'har yashash xonasi fasadda', source: 'Rejalash qoidasi; insolyatsiya — SanQvaN 0102-25, 94–95' },
-    { id: 'light', title: 'Kvartira chuqurligi (maydon / deraza fasadi)', ok: dark === 0, value: dark ? `${dark} ta qorongʻi kvartira` : `eng chuquri ≈ ${f1(maxDeep)} m`, norm: `≤ ${f1(MAX_DEPTH)} m (TAXMIN)`, source: 'Rejalash qoidasi; xona chuqurligi ≤ 6 m — SanQvaN 0102-25, 97-band' },
+    { id: 'light', title: 'Kvartira chuqurligi va qorongʻi qismi', ok: dark === 0, value: dark ? `${dark} ta qorongʻi kvartira` : deepN ? `${deepN} ta chuqur kvartira — qorongʻi qismida faqat dahliz, yoʻlak, hoʻl xonalar, kiyimxona` : `eng chuquri ≈ ${f1(maxDeep)} m`, norm: `maydon / deraza fasadi ≤ ${f1(MAX_DEPTH)} m (TAXMIN); chuqurroq — yashash xonalari va oshxona derazali (≤ 6 m), xonalar soni sigʻgan; fasaddan ${f1(DARK_D)} m dan uzoq qismi > ${DARK_MIN} m² boʻlsa ham — qorongʻi qismida faqat dahliz, yoʻlak, hoʻl xonalar (≤ 12 m²), kiyimxona (≤ 14 m²) (egasi, 10.12)`, source: 'Rejalash qoidasi; ShNQ 2.08.01-24, 325, 330-bandlar; xona chuqurligi ≤ 6 m — SanQvaN 0102-25, 97-band' },
     { id: 'sec', title: 'Seksiyalar va kvartiralar soni seksiyada', ok: maxPer <= 8 ? true : null, value: `${secs.length} seksiya; seksiyada ${perSec.join(' / ')} kvartira`, norm: `bitta zina-lift yadroli seksiya ≤ ${pl.secMax ? f1(pl.secMax) : '—'} m (eshikdan zinagacha ${h >= 28 ? '12' : '25'} m + chetki kvartira); ≤ 8 kvartira — tavsiya`, source: 'ShNQ 2.08.01-24, 173–175-bandlar, 7-jadval; Strelka katalogi (≤ 8 kvartira — tavsiya)' },
     // 06.12 (egasi, 4-talab): liftlar soni qavatdan — 222 (13 m), 224 + 6-ilova (jadval), 228 (> 28 m — yongʻin lifti), 3-izoh (hisob)
     { id: 'liftn', title: 'Liftlar soni va sigʻimi', ok: !pl.liftRule ? null : pl.liftShort ? null : pl.liftRule.calc ? null : true,

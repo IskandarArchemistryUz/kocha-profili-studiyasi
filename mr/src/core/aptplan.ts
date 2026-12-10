@@ -1354,6 +1354,29 @@ export function normViol(I: AptInterior, a: RuleApt, mods: FacadeMod[]): [number
 /** buzilishlar ogʻirligi yigʻindisi */
 export const normScore = (v: [number, string][]) => v.reduce((t, x) => t + x[0], 0);
 /**
+ * 10.12 (egasi: «ok» — qorongʻi qismi faqat dahliz, sanuzel yoki garderob boʻlib, yashash xonalari fasadda qolsa, 10,5 m qoidasi yumshaydi;
+ * «ikkalasiyam bizni qoidalarga zid» — 87,5 m² li 1 xonali (xonasi 67,7 m²) va 18,5 m² kir yuvish xonali «4x → 2x»):
+ * qorongʻi qismi katta kvartira ichki rejasi bilan tekshiriladi. Yaroqli, agar:
+ *   - reja bor; har yashash xonasi derazali (normViol: «derazasiz» yoʻq), derazasiz xonalar faqat dahliz, yoʻlak, hoʻl xonalar, kiyimxona;
+ *   - derazasizlari aqlga sigʻadigan oʻlchovda (sane() chegaralari: hoʻl xona ≤ 12, dahliz ≤ 16, kiyimxona ≤ 14, yoʻlak ≤ 16,5 m²);
+ *   strict (maydon / deraza fasadi > 10,5 m — yumshatilgan qoida) qoʻshimcha:
+ *   - zaxira («ustunli») reja emas, xonalar soni sigʻgan (kFit);
+ *   - bir tomondan yoritilgan xona chuqurligi ≤ 6 m (SanQvaN 0102-25, 97-band), xona ≤ 55 m²;
+ *   - oshxona derazali — ShNQ 2.08.01-24, 325-band; 1 xonalida istisno — 330-band (elektr plitali, ventilyatsiyali ovqat tayyorlash zonasi).
+ */
+export function deepLit(I: AptInterior | null, a: RuleApt, mods: FacadeMod[], strict = true): boolean {
+  if (!I || !I.rooms.length) return false;
+  if (strict && (I.simple || (I.kFit !== undefined && I.kFit < (a.rooms || 1)))) return false;
+  if (normViol(I, a, mods).some(([, t]) => (strict ? /derazasiz|97-band|haddan katta/ : /derazasiz/).test(t))) return false;
+  const CAPS: Partial<Record<InKind, number>> = { sanuzel: 12, vanna: 12, hx: 12, kir: 12, prixojaya: 16, garderob: 14, xoll: 16.5 };
+  const k = I.kFit ?? Math.max(1, a.rooms || 1);
+  const wins: [XY, XY][] = a.mods.map(i => mods[i]).filter(m => m && !m.blind).map(m => [m.a, m.b]);
+  // oʻlchov chegarasi — derazasiz (qorongʻi) xonalarga
+  if (I.rooms.some(q => (CAPS[q.kind] ?? Infinity) < area(q.ring) - 0.05 && !litSides(q.ring, wins).length)) return false;
+  const DARK: InKind[] = ['prixojaya', 'xoll', 'sanuzel', 'vanna', 'hx', 'garderob', 'kir'];
+  return I.rooms.every(q => DARK.includes(q.kind) || (q.kind === 'oshxona' && (!strict || k <= 1)) || litSides(q.ring, wins).length > 0);
+}
+/**
  * 3.11: variantlar tartibi — asosiy shablon; shu xonalar sonida boshqa shablonlar (ikki fasadli, yon kirishli); xonalar soni kamroq;
  * oʻrab turgan toʻrtburchak; oddiy zaxira. Birinchi «aqlga sigʻadigan» (sane) va meʼyorning qatʼiy (ogʻirligi ≥ 4) bandlari
  * buzilmagan reja olinadi; hech biri mos kelmasa — buzilishlar ogʻirligi eng kichigi (kvartira plansiz qolmaydi, buzilishlar
