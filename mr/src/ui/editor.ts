@@ -6822,7 +6822,7 @@ export class Editor {
 
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), has: () => ({ wind: !!this.windNow(), heat: !!this.heatCache, relief: !!this.gradeTerrain(), insol: !!this.insolGrid }), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),

@@ -39,6 +39,8 @@ import { svgPdf } from './pdf';
 import { AXO_LAYERS, AXO_LAYER_IDS, AXO_MATS, normAxoEdit, axoEditKey, axoEditCount, copyAxoEdit, hitPick, type AxoEdit, type AxoLayerId, type AxoMatId, type AxoPick } from '../core/axoedit';
 import { useDef } from '../core/uses';
 import { onKsReady } from '../kochasoz/kssection';
+import { catalogItems, HAS_ALL, type AlbumHas, type AlbumItem } from '../core/albumpick';
+import { openAlbumPick } from './albumpick';
 
 export interface SheetsHost {
   doc: Project;
@@ -86,6 +88,8 @@ export interface SheetsHost {
   axoLegend?: (look: NonNullable<SheetOpts['axo']>['look']) => { color: number; label: string; hatch?: boolean }[];
   /** saqlangan koʻrinishlar (Kamera) */
   views?: { id: string; name: string }[];
+  /** 10.12: «Albom tarkibi» oynasi uchun — qaysi tahlil natijasi bor (hisob ishga tushirilmaydi) */
+  has?: () => AlbumHas;
 }
 
 const safe = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'loyiha';
@@ -190,9 +194,29 @@ export function downloadIllustrator(doc: Project, ctx: SheetCtx | null, o: Sheet
   download(`${safe(doc.name)}_${o.kind}_illustrator.svg`, sheetSvg(doc, ctx, o, new Date(), true, tr).svg, 'image/svg+xml');
 }
 
+/**
+ * 10.12 (egasi: «varaqlarda boshida qandaydir oyna chiqsada odam oʻzi tanlasa qaysi listlarni qoʻshmoqchi»; prototipdan A varianti):
+ * albom hali yoʻq — avval «Albom tarkibi» oynasi, faqat tanlangan varaqlar yaratiladi. Albom bor — yangi turlar endi oʻzi qoʻshilmaydi
+ * (upgradeSheets, smeta va navbat varaqlari — oynadan); kesim va fasad chiziqlarining varaqlari avvalgidek oʻzi qoʻshiladi.
+ * Testlar uchun: localStorage «mr-albom-tanlash» = '0' — oynasiz avvalgi sukut toʻplami (tests/e2e/fx.ts; oynaning oʻz testi — varaq_tanlash.spec.ts).
+ */
+const legacyAlbum = (): boolean => { try { return localStorage.getItem('mr-albom-tanlash') === '0'; } catch { return false; } };
+/** Oyna katalogi: barcha sukut namunalari, binolar rejalari, kesimlar, navbatlar va iqtisodiyot varaqlari (chizilmaydi) */
+function albumCatalog(doc: Project, host: SheetsHost): AlbumItem[] {
+  return catalogItems([...defaultSheets(doc), ...syncCostSheet(doc, [])], host.has?.() ?? HAS_ALL);
+}
 export function openGraphics(host: SheetsHost): void {
+  if (host.doc.sheets?.length || legacyAlbum()) { openSheets(host); return; }
+  const doc = host.doc, plans = planApartments(doc), houses = houseTypes(doc);
+  openAlbumPick({ title: doc.name, items: albumCatalog(doc, host), cur: null, name: it => nameOf(doc, norm(it.doc.opts), plans, houses),
+    onDone: r => { host.save(r.sheets, [...(doc.sheetStyles ?? [])]); toast(tf('${n} varaq yaratildi', { n: r.sheets.length })); openSheets(host, r.sheets); } });
+}
+function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   let doc = host.doc;
-  let sheets: SheetDoc[] = syncCostSheet(doc, syncStageSheet(doc, syncSecSheets(doc, syncCutSheets(doc, doc.sheets?.length ? upgradeSheets(doc, doc.sheets.map(s => ({ id: s.id, opts: s.opts }))) : defaultSheets(doc)))));
+  const own = doc.sheets?.map(s => ({ id: s.id, opts: s.opts }));
+  let sheets: SheetDoc[] = init ?? (legacyAlbum() || !own?.length
+    ? syncCostSheet(doc, syncStageSheet(doc, syncSecSheets(doc, syncCutSheets(doc, own?.length ? upgradeSheets(doc, own) : defaultSheets(doc)))))
+    : syncSecSheets(doc, syncCutSheets(doc, own)));
   try { localStorage.setItem(`mr-sheets-v${SET_V}:${doc.id}`, '1'); } catch { /* */ }
   let styles = [...(doc.sheetStyles ?? [])];
   let cur = Math.max(0, Math.min(sheets.length - 1, host.start ?? 0));
@@ -283,12 +307,9 @@ export function openGraphics(host: SheetsHost): void {
     const k = mkey(o, i), c = memo.get(k); if (c) { lastInner = c.inner; return c.r; }
     const st = o.stamp ?? {}; const r = sheetSvg(doc, ctxOf(o), { ...o, stamp: { ...st, num: st.num || `MR-${String(i + 1).padStart(2, '0')}`, index: i + 1, total: sheets.length } }, new Date(), false, tr, (lastInner = innerOf(o))); r.svg = trSvg(r.svg); innerLabel.set(r, lastInner?.label ?? '');
     if (memo.size > 200) memo.clear(); memo.set(k, { r, inner: lastInner }); return r; };
+  // 10.12 (egasi: «qotib ancha vaqtni olyapti»): boshqa varaqlar endi fonda chizilmaydi (avval har varaq — xizmat radiuslari, vertikal reja,
+  // HAND/TWI hisobi bilan — «!» belgisi uchun boʻsh vaqtda chizilardi). Masshtab va «!» — ochilgan (keshdagi) varaqlar uchun.
   const peek = (i: number): SheetResult | null => memo.get(mkey(norm(sheets[i].opts), i))?.r ?? null;
-  // roʻyxatdagi boshqa varaqlar — boʻsh vaqtda bittadan hisoblanadi, tayyor boʻlganda roʻyxat yangilanadi
-  let idleQ: number[] = [], idleT: ReturnType<typeof setTimeout> | null = null; const failed = new Set<string>();
-  const idle = () => { idleT = null; if (!list.isConnected) { idleQ = []; return; } const i = idleQ.shift(); if (i == null || i >= sheets.length) { if (!idleQ.length) renderList(); else idleT = setTimeout(idle, 0); return; }
-    const keep = lastInner, o = norm(sheets[i].opts); try { run(o, i); } catch { failed.add(mkey(o, i)); } lastInner = keep; idleT = setTimeout(idle, idleQ.length ? 16 : 0); };
-  const later = (i: number) => { if (failed.has(mkey(norm(sheets[i].opts), i))) return; if (!idleQ.includes(i)) idleQ.push(i); if (!idleT) idleT = setTimeout(idle, 120); };
   let last = run(O());
 
   /** 11.11: «Bir xil kulrang» tusi — tayyor namunalar (och → toʻq) va istalgan HEX (ilovaning rang tanlash oynasi; native input yoʻq) */
@@ -376,7 +397,7 @@ export function openGraphics(host: SheetsHost): void {
     h('span', { class: 'sh-name' }, `${doc.name} · ${tr('Varaqlar')}`), h('span', { class: 'spacer' }),
     checksBtn, h('button', { class: 'btn btn-ghost', id: 'gxClose', onclick: close }, tr('Yopish (Esc)')));
 
-  const sheetName = (i: number) => { const o = norm(sheets[i].opts); if (o.stamp?.sheet) return tr(o.stamp.sheet); if (o.mode === 'fazalar') return tr('Qurilish navbatlari ketma-ketligi'); if (o.mode === 'smeta') return tr('Yiriklashtirilgan smeta'); if (o.mode === 'moliya') return tr('Moliyaviy natija'); if (o.mode === 'sezgirlik') return tr('Sezgirlik tahlili'); if (o.mode === 'swot') return tr('SWOT tahlili'); if (o.mode === 'tia') return tr('Moliyaviy-iqtisodiy model'); if (o.mode === 'kesim') { const c = doc.cuts?.find(x => x.id === o.cut) ?? doc.cuts?.[0]; return `${tr('Koʻcha profili')} ${c ? `${c.label}–${c.label}` : '—'}`; } if (o.mode === 'siluet') { if (o.sec === '*') return `${tr('Kesim va fasad')} · ${tr('barcha kesimlar')}`; const c = doc.sections?.find(x => x.id === o.sec) ?? doc.sections?.[0]; return `${tr('Kesim va fasad')} ${c ? `${c.label}–${c.label}` : '—'}`; } if ((o.mode ?? 'reja') === 'reja' && o.kind === 'xizmat') return `${tr('Xizmat radiusi')} · ${tr(SERVICES.find(x => x.id === (o.svc ?? 'mtm'))?.name ?? '')}`; if (o.mode === 'uy' && houses.length) { const T = houses[Math.max(0, Math.min(houses.length - 1, (o.plan?.floor ?? 1) - 1))]; return `${tr(T.name)} · ${tf('${n}-qavat', { n: Math.max(1, Math.min(T.floors, o.plan?.grp ?? 1)) })}`; } if (o.mode === 'shaxmatka') { if (o.shx?.scope === 'loyiha') return tr(o.shx?.insol ? 'Insolyatsiya shaxmatkasi' : 'Loyiha shaxmatkasi'); const bi = Math.max(0, Math.min(plans.length - 1, o.shx?.bi ?? 0)); return `${tr(`${bi + 1}-bino`)} · ${tr(o.shx?.insol ? 'insolyatsiya' : 'shaxmatka')}`; } if (o.mode === 'qavat' && plans.length) { const bi = Math.max(0, Math.min(plans.length - 1, (o.plan?.floor ?? 1) - 1)), g = sheetGroup(plans[bi], o.plan?.grp); return `${tr(`${bi + 1}-bino`)} · ${tr(groupName(g))}`; } return tr(SHEET_KINDS.find(k => k.id === o.kind)!.name); };
+  const sheetName = (i: number) => nameOf(doc, norm(sheets[i].opts), plans, houses);
 
   /* ---------- menyular ---------- */
   function popMenu(anchor: HTMLElement, items: (HTMLElement | string)[]): void {
@@ -420,9 +441,16 @@ export function openGraphics(host: SheetsHost): void {
       h('div', { class: 't-small', style: 'padding:4px 10px 6px' }, tr('Qatorni bosish — tegishli sozlamani ochadi.'))]);
   }
 
+  /* ---------- 10.12: «Albom tarkibi» — varaqlarni qoʻshish va olib tashlash (katalog varaqlari; oʻzi qoʻshilgan varaqlar tegilmaydi) ---------- */
+  function pickAgain(): void {
+    const id = sheets[cur]?.id;
+    openAlbumPick({ title: doc.name, items: albumCatalog(doc, host), cur: sheets, name: it => nameOf(doc, norm(it.doc.opts), plans, houses),
+      onDone: r => { sheets = r.sheets; cur = Math.max(0, sheets.findIndex(s => s.id === id)); memo.clear(); persist(); render(); toast(tf('Albom tarkibi oʻzgardi: +${a} · −${d}', { a: r.added, d: r.removed })); } });
+  }
+
   /* ---------- chap: varaqlar toʻplami (V2) ---------- */
   function renderList(): void {
-    const res = (i: number): SheetResult | null => { if (i === cur) return last; const r = peek(i); if (!r) later(i); return r; };
+    const res = (i: number): SheetResult | null => (i === cur ? last : peek(i));
     // 07.12 (S6): «!» ustida sabab koʻrinadi (avval faqat «Eslatma bor»)
     const warns = (i: number): string[] => { const r = res(i); return r ? sheetChecks(r, norm(sheets[i].opts), tr).filter(c => !c.ok && c.id !== 'stamp' && c.id !== 'scale').map(c => c.text) : []; };
     list.replaceChildren(
@@ -430,7 +458,7 @@ export function openGraphics(host: SheetsHost): void {
       h('div', { class: 'sh-items', role: 'listbox', 'aria-label': tr('Varaqlar') }, ...sheets.map((s, i) => {
         const o = norm(s.opts), num = o.stamp?.num || `MR-${String(i + 1).padStart(2, '0')}`;
         return h('div', { class: 'sh-item', role: 'option', 'aria-selected': i === cur, 'data-sheet': i, onclick: () => { cur = i; render(); } },
-          h('span', { class: 'mono t-small' }, num), h('b', {}, sheetName(i)), h('span', { class: 't-small' }, `1:${o.scale ? o.scale.toLocaleString('ru-RU') : (res(i)?.scale.toLocaleString('ru-RU') ?? '…')} · ${o.paper === 'fit' ? tr('Moslash') : o.paper}`),
+          h('span', { class: 'mono t-small' }, num), h('b', {}, sheetName(i)), h('span', { class: 't-small' }, `${o.scale ? `1:${o.scale.toLocaleString('ru-RU')}` : (() => { const r = res(i); return r ? `1:${r.scale.toLocaleString('ru-RU')}` : tr('Avto'); })()} · ${o.paper === 'fit' ? tr('Moslash') : o.paper}`),
           (() => { const w = warns(i); return w.length ? h('span', { class: 'chip warn', title: `${tr('Eslatma bor')}: ${w.join('; ')}`, 'aria-label': `${tr('Eslatma bor')}: ${w.join('; ')}` }, '!') : ''; })(),
           h('span', { class: 'sh-acts' },
             h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': tr('Yuqoriga'), disabled: !i, onclick: (e: Event) => { e.stopPropagation(); [sheets[i - 1], sheets[i]] = [sheets[i], sheets[i - 1]]; if (cur === i) cur--; else if (cur === i - 1) cur++; persist(); render(); } }, svgIcon('<path d="M6 15l6-6 6 6"/>')),
@@ -438,6 +466,7 @@ export function openGraphics(host: SheetsHost): void {
             h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': tr('Nusxa'), onclick: (e: Event) => { e.stopPropagation(); sheets.splice(i + 1, 0, { id: uid('sh_'), opts: JSON.parse(JSON.stringify(s.opts)) }); cur = i + 1; persist(); render(); } }, svgIcon('<path d="M8 8h11v11H8zM5 15V5h10"/>')),
             h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': tr('Oʻchirish'), disabled: sheets.length < 2, onclick: (e: Event) => { e.stopPropagation(); sheets.splice(i, 1); cur = Math.min(cur, sheets.length - 1); persist(); render(); } }, svgIcon(IC.trash))));
       })),
+      h('button', { class: 'btn btn-sm btn-block', id: 'shPick', title: tr('Albom tarkibi'), onclick: pickAgain }, ...icl('<path d="M4 6h10M4 12h10M4 18h6M17 15l2 2 3-4"/>', tr('Albom tarkibi'))),
       h('button', { class: 'btn btn-sm btn-block', id: 'shAdd', onclick: () => { sheets.push({ id: uid('sh_'), opts: { ...O(), stamp: { ...(O().stamp ?? {}), num: '', sheet: '' } } as unknown as Record<string, unknown> }); cur = sheets.length - 1; persist(); render(); } }, ...icl(IC.plus, tr('Varaq qoʻshish'))),
       h('span', { class: 't-small' }, tr('Har varaq oʻz namunasi, masshtabi va formatini saqlaydi.')),
       h('span', { class: 'spacer' }),
@@ -693,6 +722,11 @@ export function openGraphics(host: SheetsHost): void {
   render();
   requestAnimationFrame(applyZoom);
   new ResizeObserver(() => { if (!zoom) applyZoom(); }).observe(view);
+}
+
+/** Varaq nomi — roʻyxatda va «Albom tarkibi» oynasida (10.12: openGraphics ichidan chiqarildi) */
+function nameOf(doc: Project, o: SheetOpts, plans: ReturnType<typeof planApartments>, houses: ReturnType<typeof houseTypes>): string {
+  if (o.stamp?.sheet) return tr(o.stamp.sheet); if (o.mode === 'fazalar') return tr('Qurilish navbatlari ketma-ketligi'); if (o.mode === 'smeta') return tr('Yiriklashtirilgan smeta'); if (o.mode === 'moliya') return tr('Moliyaviy natija'); if (o.mode === 'sezgirlik') return tr('Sezgirlik tahlili'); if (o.mode === 'swot') return tr('SWOT tahlili'); if (o.mode === 'tia') return tr('Moliyaviy-iqtisodiy model'); if (o.mode === 'kesim') { const c = doc.cuts?.find(x => x.id === o.cut) ?? doc.cuts?.[0]; return `${tr('Koʻcha profili')} ${c ? `${c.label}–${c.label}` : '—'}`; } if (o.mode === 'siluet') { if (o.sec === '*') return `${tr('Kesim va fasad')} · ${tr('barcha kesimlar')}`; const c = doc.sections?.find(x => x.id === o.sec) ?? doc.sections?.[0]; return `${tr('Kesim va fasad')} ${c ? `${c.label}–${c.label}` : '—'}`; } if ((o.mode ?? 'reja') === 'reja' && o.kind === 'xizmat') return `${tr('Xizmat radiusi')} · ${tr(SERVICES.find(x => x.id === (o.svc ?? 'mtm'))?.name ?? '')}`; if (o.mode === 'uy' && houses.length) { const T = houses[Math.max(0, Math.min(houses.length - 1, (o.plan?.floor ?? 1) - 1))]; return `${tr(T.name)} · ${tf('${n}-qavat', { n: Math.max(1, Math.min(T.floors, o.plan?.grp ?? 1)) })}`; } if (o.mode === 'shaxmatka') { if (o.shx?.scope === 'loyiha') return tr(o.shx?.insol ? 'Insolyatsiya shaxmatkasi' : 'Loyiha shaxmatkasi'); const bi = Math.max(0, Math.min(plans.length - 1, o.shx?.bi ?? 0)); return `${tr(`${bi + 1}-bino`)} · ${tr(o.shx?.insol ? 'insolyatsiya' : 'shaxmatka')}`; } if (o.mode === 'qavat' && plans.length) { const bi = Math.max(0, Math.min(plans.length - 1, (o.plan?.floor ?? 1) - 1)), g = sheetGroup(plans[bi], o.plan?.grp); return `${tr(`${bi + 1}-bino`)} · ${tr(groupName(g))}`; } return tr(SHEET_KINDS.find(k => k.id === o.kind)!.name);
 }
 
 /** Akso varagʻi legendasi (mm): chap pastki burchakda, faqat bor toifalar; legenda boʻsh boʻlsa — hech narsa */
