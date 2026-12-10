@@ -4,7 +4,7 @@
  */
 import type { SheetInner } from './sheet';
 import type { Sens } from './sensitivity';
-import { sp, mln, inset } from './costsheet';
+import { sp, inset, bigUsd, mlnC, uMln, uCur } from './costsheet';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -27,7 +27,9 @@ export function sensSheet(inp: SensSheetIn, tr: (s: string) => string): SheetInn
   const msg = (t: string): SheetInner => ({ label: 'M —', name, body: (vx, vy, vw, vh) => `<text id="Sezgir_izoh" x="${n2(vx + vw / 2)}" y="${n2(vy + vh / 2)}" font-size="5" text-anchor="middle" fill="${MUT}">${esc(tr(t))}</text>` });
   if (!inp) return msg('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.');
   if ('err' in inp) return msg(inp.err);
-  const S = inp;
+  const S = inp, c = S.cur;
+  // 10.12 (X7): xorijda dollarda
+  const B = (v: number): string => (c ? bigUsd(v / c, tr) : big(v, tr)), mln = (v: number): string => mlnC(v, c);
   const T = (x: number, y: number, s: string, fs: number, q: { a?: 'start' | 'middle' | 'end'; b?: boolean; c?: string; m?: boolean } = {}) =>
     `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${q.a && q.a !== 'start' ? ` text-anchor="${q.a}"` : ''}${q.b ? ' font-weight="700"' : ''}${q.m ? ` ${MONO}` : ''} fill="${q.c ?? INK}">${esc(s)}</text>`;
   const hr = (x1: number, x2: number, y: number, c = RULE, w = 0.2) => `<line x1="${n2(x1)}" y1="${n2(y)}" x2="${n2(x2)}" y2="${n2(y)}" stroke="${c}" stroke-width="${w}"/>`;
@@ -35,13 +37,13 @@ export function sensSheet(inp: SensSheetIn, tr: (s: string) => string): SheetInn
     const o: string[] = [], p10 = S.bars.find(b => b.k === 'price');
     o.push('<g id="Sezgir_sarlavha">',
       T(vx, vy + 5.2, S.priceBreak != null ? `${tr('Foyda nolga tushadi')}: ${tr('narx')} −${sp(Math.max(0, S.priceBreak), 1)} % ${tr('yoki')} ${tr('qurilish')} +${sp(Math.max(0, S.costBreak ?? 0), 1)} %` : tr('Sezgirlik tahlili'), 5, { b: true }),
-      T(vx, vy + 10, `${tr('Asos')}: ${big(S.base, tr)}${p10 ? ` · ${tr('narx')} −10 % → ${big(p10.lo.v, tr)}` : ''} · ${tr('soliqdan oldin, oʻrta qiymatlar')}`, 2.7, { c: MUT }),
+      T(vx, vy + 10, `${tr('Asos')}: ${B(S.base)}${p10 ? ` · ${tr('narx')} −10 % → ${B(p10.lo.v)}` : ''} · ${tr('soliqdan oldin, oʻrta qiymatlar')}`, 2.7, { c: MUT }),
       hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
     // A) tornado
     const ty = vy + 20, lw = vw * 0.55, labW = lw * 0.3, bx = vx + labW + 2, bw = lw - labW - 18, rh = 9;
     const vals = S.bars.flatMap(b => [b.lo.v, b.hi.v, S.base]), mx = Math.max(...vals), mn = Math.min(...vals), pad = (mx - mn) * 0.05 || 1;
     const X = (v: number) => bx + (v - (mn - pad)) / ((mx + pad) - (mn - pad)) * bw;
-    o.push('<g id="Sezgir_tornado">', T(vx, ty, tr('Omillar taʼsiri'), 3, { b: true }), T(vx + lw, ty, `${tr('Foyda')}, ${tr('mln soʻm')}`, 2.3, { a: 'end', c: MUT }));
+    o.push('<g id="Sezgir_tornado">', T(vx, ty, tr('Omillar taʼsiri'), 3, { b: true }), T(vx + lw, ty, `${tr('Foyda')}, ${uMln(c, tr)}`, 2.3, { a: 'end', c: MUT }));
     const y0 = ty + 4;
     o.push(`<line x1="${n2(X(S.base))}" y1="${n2(y0 - 1)}" x2="${n2(X(S.base))}" y2="${n2(y0 + S.bars.length * rh + 1)}" stroke="${INK}" stroke-width="0.3"/>`, T(X(S.base), y0 + S.bars.length * rh + 4, `${tr('Asos')} ${mln(S.base)}`, 2.1, { a: 'middle', c: MUT, m: true }));
     if (mn - pad < 0 && mx + pad > 0) o.push(`<line x1="${n2(X(0))}" y1="${n2(y0 - 1)}" x2="${n2(X(0))}" y2="${n2(y0 + S.bars.length * rh + 1)}" stroke="${MUT}" stroke-width="0.2" stroke-dasharray="0.8 0.6"/>`, T(X(0), y0 - 1.8, '0', 2, { a: 'middle', c: MUT, m: true }));
@@ -98,8 +100,8 @@ export function sensSheet(inp: SensSheetIn, tr: (s: string) => string): SheetInn
 
 /** Excel: sezgirlik qatorlari (Moliya varagʻi oxiriga) */
 export function sensXlsxRows(S: Sens, tr: (s: string) => string = s => s): (string | number)[][] {
-  const r1 = (v: number) => Math.round(v);
-  const rows: (string | number)[][] = [[], [tr('Sezgirlik tahlili'), tr('oʻzgarish'), `${tr('Foyda')}, ${tr('soʻm')}`, tr('oʻzgarish'), `${tr('Foyda')}, ${tr('soʻm')}`], [tr('Asos'), '', r1(S.base)]];
+  const c = S.cur, r1 = (v: number) => (c ? Math.round(v / c) : Math.round(v)), U = uCur(c, tr);   // 10.12 (X7): xorijda dollarda
+  const rows: (string | number)[][] = [[], [tr('Sezgirlik tahlili'), tr('oʻzgarish'), `${tr('Foyda')}, ${U}`, tr('oʻzgarish'), `${tr('Foyda')}, ${U}`], [tr('Asos'), '', r1(S.base)]];
   for (const b of S.bars) rows.push([tr(b.n), tr(b.lo.d), r1(b.lo.v), tr(b.hi.d), r1(b.hi.v)]);
   rows.push([`${tr('Foyda nolga tushadigan narx pasayishi')}, %`, '', S.priceBreak == null ? '—' : Math.round(S.priceBreak * 10) / 10], [`${tr('Foyda nolga tushadigan qurilish qimmatlashishi')}, %`, '', S.costBreak == null ? '—' : Math.round(S.costBreak * 10) / 10]);
   rows.push([], [`${tr('Foyda ÷ tushum')}, % · ${tr('Qatorlar — turar joy sotuv narxi, %')}`, ...S.grid[0].map(c => `${tr('Qurilish narxi')} ${c.c > 0 ? '+' : ''}${c.c} %`)]);

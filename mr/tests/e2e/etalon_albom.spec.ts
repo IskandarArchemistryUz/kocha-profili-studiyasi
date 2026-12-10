@@ -32,7 +32,7 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
   if (exp?.cost_kocha > 0) { await expect(page.locator('#costStale')).toBeVisible(); await page.locator('#costBook summary').click(); await expect(page.locator('[data-stale=kocha_qurilma]')).toBeVisible(); }
   await expect(page.locator('#feasTrust')).toBeVisible();
   // 10.12 (X6): xorijiy etalon (Olmaota) — panel dollarda, «Soʻmda» qatori bilan; jami = etalon raqami (soʻm → $ loyiha kursi bilan).
-  // Xorijda ekonomika varaqlari hali yoʻq (`ui/sheets.ts hasCost` — faqat Oʻzbekiston toʻplami) — varaqlar ($) keyingi PR da, shunda bu qaytish olib tashlanadi
+  // X7: xorijda ekonomika varaqlari ham bor va dollarda — quyidagi zanjir (varaq jami = panel) ikkala valyutada bir xil tekshiriladi
   if (exp?.intlK != null) {
     await expect(page.locator('#costIntl')).toBeVisible();
     await expect(page.locator('#costMid')).toContainText('$'); await expect(page.locator('#costUsd')).toContainText('Soʻmda');
@@ -40,7 +40,6 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
     const tx = await page.locator('#costMid').innerText(), sc = /mlrd/.test(tx) ? 1e9 : /mln/.test(tx) ? 1e6 : /ming/.test(tx) ? 1e3 : 1;
     expect(Math.abs(panelMid * sc / (e.mid / e.rate) - 1), `panel ${tx}`).toBeLessThan(0.01);
     expect(Math.abs(e.mid / exp.costTotal - 1), 'panel jami = etalon').toBeLessThan(0.005);
-    return;
   }
   // 13-qadam: varaqlar — ekonomika varaqlari bor; smeta varagʻidagi jami = panel
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible({ timeout: 60000 });
@@ -52,6 +51,7 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
   await expect(view.locator('#Smeta_jami')).toBeAttached({ timeout: 30000 });
   const big = await view.locator('#Smeta_jami text').nth(1).textContent();
   expect(numOf(big!)).toBeCloseTo(panelMid, 1);
+  if (exp?.intlK != null) expect(big).toContain('$');   // 10.12 (X7): xorijda varaq ham dollarda
   // 07.12 (S5): ekonomika varaqlari mazmuni ramkadan ichkarida — hech bir matn, chiziq yoki toʻrtburchak `#vp` chetidan 1 mm dan yaqin emas
   // (oldin «Belgi» ustuni, «toʻliq emas», «Summa, mln soʻm · oʻrta» ramka ustiga tushib kesilardi; chap matn ramkaga yopishardi)
   for (const re of [/Yiriklashtirilgan smeta/, /Moliyaviy natija/, /Sezgirlik/, /SWOT/]) {

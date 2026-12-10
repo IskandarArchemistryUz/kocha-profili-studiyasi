@@ -8,7 +8,7 @@ import type { SheetInner } from './sheet';
 import type { Tri } from './cost';
 import type { Feas } from './feas';
 import type { Tia } from './tia';
-import { sp, mln, inset } from './costsheet';
+import { sp, inset, bigUsd, mlnC, uMln, uCur, priceC } from './costsheet';
 import { parkNote } from './feassheet';
 import type { StageSum } from './stagesheet';
 
@@ -26,8 +26,10 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
   const msg = (s: string): SheetInner => ({ label: 'M —', name, body: (vx, vy, vw, vh) => `<text id="TIA_izoh" x="${n2(vx + vw / 2)}" y="${n2(vy + vh / 2)}" font-size="5" text-anchor="middle" fill="#6b6965">${esc(tr(s))}</text>` });
   if (!inp) return msg('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.');
   if ('err' in inp) return msg(inp.err);
-  const { t, f } = inp, stages = inp.stages ?? [], INK = '#1d1d1b', MUT = '#6b6965', OUT = '#d0692e', IN = '#2a78b5', RULE = '#d8d6d0', WARN = '#9a5b12';
+  const { t, f } = inp, c = f.cur, stages = inp.stages ?? [], INK = '#1d1d1b', MUT = '#6b6965', OUT = '#d0692e', IN = '#2a78b5', RULE = '#d8d6d0', WARN = '#9a5b12';
   const MONO = 'font-family="IBM Plex Mono, Menlo, monospace"';
+  // 10.12 (X7): xorijda dollarda (11-qadam paneli bilan bir xil)
+  const B = (v: number): string => (c ? bigUsd(v / c, tr) : big(v, tr)), mln = (v: number): string => mlnC(v, c);
   const body = (vx: number, vy: number, vw: number, vh: number): string => {
     const o: string[] = [];
     const T = (x: number, y: number, s: string, fs: number, o2: { a?: 'start' | 'end'; b?: boolean; c?: string; m?: boolean; id?: string } = {}) =>
@@ -36,15 +38,15 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
     const res = t.F ?? t.F0;
     // A) sarlavha — xabar: natija, rentabellik (namuna taʼrifi) va tushumdan ulush
     o.push('<g id="TIA_sarlavha">',
-      T(vx, vy + 5.2, `${tr(t.F ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${big(res.mid, tr)} · ${tr('rentabellik')} ${pc(t.mCost)} · ${pc(t.mRev)} ${tr('tushumdan')}`, 4.6, { b: true }),
-      T(vx, vy + 10, `${tr('Tushum')} ${big(t.T.mid, tr)} − ${tr('Xarajat')} ${big(t.X.mid, tr)}${t.land ? ` − ${tr('Yer toʻlovi')} ${big(t.land, tr)}${t.landSample ? ' (P)' : ''}` : ''} · ${tr('oʻrta qiymatlar')}`, 2.7, { c: MUT }),
+      T(vx, vy + 5.2, `${tr(t.F ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${B(res.mid)} · ${tr('rentabellik')} ${pc(t.mCost)} · ${pc(t.mRev)} ${tr('tushumdan')}`, 4.6, { b: true }),
+      T(vx, vy + 10, `${tr('Tushum')} ${B(t.T.mid)} − ${tr('Xarajat')} ${B(t.X.mid)}${t.land ? ` − ${tr('Yer toʻlovi')} ${B(t.land)}${t.landSample ? ' (P)' : ''}` : ''} · ${tr('oʻrta qiymatlar')}`, 2.7, { c: MUT }),
       T(vx + vw, vy + 5.2, tr(t.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: t.complete ? MUT : WARN }),
       T(vx + vw, vy + 10, tr('TIK darajasi'), 2.3, { a: 'end', c: MUT }),
       hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
     // B) chapda — xarajat satrlari (booktabs + ulush chizigʻi), byudjet majburiyatlari
     const lx = vx, lw = vw * 0.54, cBar = lx + lw * 0.52, barW = lw * 0.2, cSum = lx + lw, fs = 2.6, rh = 6.2;
     let y = vy + 21;
-    o.push('<g id="TIA_xarajat">', T(lx, y, tr('Xarajat'), 3.2, { b: true }), T(cSum, y, tr('mln soʻm'), 2.3, { a: 'end', c: MUT }));
+    o.push('<g id="TIA_xarajat">', T(lx, y, tr('Xarajat'), 3.2, { b: true }), T(cSum, y, uMln(c, tr), 2.3, { a: 'end', c: MUT }));
     y += 2.5; o.push(hr(lx, cSum, y, INK, 0.3)); y += 1;
     for (const l of t.lines) {
       const w = Math.max(0, Math.min(1, l.share)) * barW;
@@ -85,10 +87,10 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
     // C) oʻngda — tushum va natija
     const rx = vx + lw + 10, rw = vw - lw - 10, cQ = rx + rw * 0.58, cS = rx + rw;
     let yr = vy + 21;
-    o.push('<g id="TIA_tushum">', T(rx, yr, tr('Tushum'), 3.2, { b: true }), T(cS, yr, tr('mln soʻm'), 2.3, { a: 'end', c: MUT }));
+    o.push('<g id="TIA_tushum">', T(rx, yr, tr('Tushum'), 3.2, { b: true }), T(cS, yr, uMln(c, tr), 2.3, { a: 'end', c: MUT }));
     yr += 2.5; o.push(hr(rx, cS, yr, INK, 0.3)); yr += 1;
     for (const r of f.rev) {
-      const sub = `${r.p ? (r.p.lo === r.p.hi ? sp(r.p.lo) : `${sp(r.p.lo)}–${sp(r.p.hi)}`) : tr('narx yoʻq')} ${tr('soʻm')} · ${r.t}${r.k === 'park' ? ` · ${parkNote(f, tr)}` : ''}`;
+      const sub = `${r.p ? (r.p.lo === r.p.hi ? priceC(r.p.lo, c) : `${priceC(r.p.lo, c)}–${priceC(r.p.hi, c)}`) : tr('narx yoʻq')} ${uCur(c, tr)} · ${r.t}${r.k === 'park' ? ` · ${parkNote(f, tr)}` : ''}`;
       o.push(`<g data-rev="${r.k}">`, T(rx, yr + 4, fit(tr(r.n), rw * 0.46, fs), fs), T(cQ, yr + 4, `${sp(r.q, 0)} ${tr(r.u)}`, fs, { a: 'end', m: true }),
         T(cS, yr + 4, r.sum ? mln(r.sum.mid) : '—', fs, { a: 'end', m: true }), T(rx, yr + 6.6, fit(sub, rw, 1.9), 1.9, { c: MUT, m: true }), '</g>');
       yr += 8.4;
@@ -121,8 +123,10 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
 
 /** Excel «TIA» varagʻi: xarajat satrlari, byudjet, tushum va natija (soʻm, $) */
 export function tiaXlsxRows(t: Tia, f: Feas, rate: number, tr: (s: string) => string = s => s): { rows: (string | number)[][]; bold: number[] } {
-  const r1 = (v: number) => Math.round(v), usd = (v: number) => Math.round(v / rate);
-  const rows: (string | number)[][] = [[tr('Koʻrsatkich'), `${tr('soʻm')} · ${tr('past')}`, `${tr('soʻm')} · ${tr('oʻrta')}`, `${tr('soʻm')} · ${tr('yuqori')}`, '$', tr('Ulush, %')]];
+  // 10.12 (X7): xorijda asosiy ustunlar dollarda (sent bilan), qoʻshimcha ustun — soʻmda
+  const c = f.cur, U = uCur(c, tr), U2 = c ? tr('soʻm') : '$';
+  const r1 = (v: number) => (c ? Math.round(v / c * 100) / 100 : Math.round(v)), usd = (v: number) => (c ? Math.round(v) : Math.round(v / rate));
+  const rows: (string | number)[][] = [[tr('Koʻrsatkich'), `${U} · ${tr('past')}`, `${U} · ${tr('oʻrta')}`, `${U} · ${tr('yuqori')}`, U2, tr('Ulush, %')]];
   const bold = [0];
   const tri = (n: string, v: Tri | null, b = false, share?: number) => { if (b) bold.push(rows.length); rows.push([tr(n), v ? r1(v.lo) : '—', v ? r1(v.mid) : '—', v ? r1(v.hi) : '—', v ? usd(v.mid) : '—', share == null ? '' : Math.round(share * 1000) / 10]); };
   for (const l of t.lines) tri(l.n, l.sum, false, l.share);
@@ -131,7 +135,7 @@ export function tiaXlsxRows(t: Tia, f: Feas, rate: number, tr: (s: string) => st
   for (const r of f.rev) tri(r.n, r.sum);
   tri('Jami tushum', t.T, true);
   tri('Yersiz foyda', t.F0, true);
-  rows.push([t.landSample ? `${tr('Yer toʻlovi')} (P)` : tr('Yer toʻlovi'), '', t.land ?? '—', '', t.land != null ? usd(t.land) : '—', '']);
+  rows.push([t.landSample ? `${tr('Yer toʻlovi')} (P)` : tr('Yer toʻlovi'), '', t.land != null ? (c ? r1(t.land) : t.land) : '—', '', t.land != null ? usd(t.land) : '—', '']);
   tri('Foyda (yerdan keyin)', t.F, true); tri('Sof foyda', t.net, true);
   rows.push([tr('Rentabellik (foyda ÷ xarajat)'), '', t.mCost == null ? '—' : Math.round(t.mCost * 1000) / 10, '', '', '%'], [tr('Foyda ÷ tushum'), '', t.mRev == null ? '—' : Math.round(t.mRev * 1000) / 10, '', '', '%']);
   return { rows, bold };
