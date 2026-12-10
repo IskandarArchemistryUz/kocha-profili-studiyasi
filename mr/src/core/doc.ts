@@ -25,6 +25,8 @@ import { isRail, type Rail } from './tomtosiq';
 import type { Tier } from './tiers';
 import { isULKind, type UserLayerMeta } from './userlayers';
 import { cleanGpSite, type GpSite } from './gpsite';
+import { cleanTopo, type TopoMeta } from './topo';
+import { cleanPads, type Pad } from './pads';
 import { isWin, isBal, isWinPat, isBalPat, type Win, type Bal, type WinPat, type BalPat } from './facade';
 import { cleanLimit, type Limit } from './limits';
 import type { Profile, Part, PartKind, Cat } from './profiles';
@@ -311,6 +313,10 @@ export interface Project {
   eskizActive?: string;
   /** asosiy eskiz — loyiha ochilganda shu ochiladi */
   eskizBase?: string;
+  /** 08.12: toposyomka (core/topo.ts) — tavsif; nuqtalar IndexedDB da (`putLayerData(doc.id, topo.id, …)`) */
+  topo?: TopoMeta;
+  /** 09.12: relyef tahriri — maydonchalar (core/pads.ts): poligon + otmetka + qiyalik */
+  pads?: Pad[];
 }
 
 /** Eskizning oxirgi hisobi (roʻyxat va solishtirish uchun; hisob oʻzi — derive) */
@@ -549,6 +555,8 @@ export function migrate(raw: unknown): Project {
     ...(() => { const ul = cleanUserLayers(d.userLayers); return ul.length ? { userLayers: ul } : {}; })(),
     ...(() => { const g = cleanGpSite(d.gpSite); return g ? { gpSite: g } : {}; })(),
     ...cleanEskizlar(d),
+    ...(() => { const t = cleanTopo(d.topo); return t ? { topo: t } : {}; })(),
+    ...(() => { const p = cleanPads(d.pads); return p ? { pads: p } : {}; })(),
     ...(() => { const st = (Array.isArray(d.sheetStyles) ? d.sheetStyles : []).filter((x: any) => x && typeof x.id === 'string' && typeof x.name === 'string' && x.opts && typeof x.opts === 'object').slice(0, 30).map((x: any) => ({ id: x.id, name: x.name.slice(0, 60), opts: JSON.parse(JSON.stringify(x.opts)) })); return st.length ? { sheetStyles: st } : {}; })(),
   };
 }

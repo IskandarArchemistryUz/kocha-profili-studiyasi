@@ -16,7 +16,9 @@ import { staleGen, spacingIssues } from '../core/spacing';
 import type { Obstacle3 } from '../core/genfix';
 import { reconcileKeep, type KeepCand } from '../core/keep';
 import { Scene3D, STYLES2, FRAMES, LENSES, migrateStyle, type ViewMode, type SceneStyle, type SceneStyle2 } from '../scene/scene';
-import { autosave, exportJSON, cachePut, cacheGet, putProject, type AutoSaver } from '../storage/db';
+import { autosave, exportJSON, cachePut, cacheGet, putProject, getLayerData, putLayerData, deleteLayerData, type AutoSaver } from '../storage/db';
+import { parseTopo, planTopo, mergeTopo, topoCrsLabel, TOPO_ACCEPT, type TopoMeta } from '../core/topo';
+import { applyPads, padGround, padBalanceZ, PAD_SLOPES, type Pad } from '../core/pads';
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
@@ -341,7 +343,7 @@ export class Editor {
     track(`mr/step/${this.step.id}`, true);   // boshlangʻich qadam ham voronkaga (egasi paneli)
     this.root = this.build();
     host.replaceChildren(this.root);
-    this.scene = new Scene3D(this.el.scene); this.scene.pvStep = this.step.id === 'hajm';
+    this.scene = new Scene3D(this.el.scene); this.scene.pvStep = this.step.id === 'hajm'; this.scene.padsOn = this.step.id === 'muhandis';
     this.carea = new CtxArea(this.scene, this.el.scene, () => this.store.doc.origin, { live: () => this.careaLive(), done: () => this.renderPanel() });
     // tungi rejimda sahna foni: html[data-theme] boʻyicha (tema tugmasi ham, tashqi oʻrnatish ham)
     { const de = document.documentElement, sync = () => { const dk = de.dataset.theme === 'dark'; this.scene.setDark(dk); if (dk !== this.night) { this.night = dk; this.nightPick = null; this.syncFade(); } }; sync();
@@ -562,6 +564,7 @@ export class Editor {
     if (p.eskizActive !== doc.eskizActive || p.eskizlar !== doc.eskizlar) { paintEskizBtn(this.el.eskiz, doc); this.eskCards.changed(); }
     this.scene.setSelection(this.sel); this.safeSceneUpdate(doc);
     if (p.userLayers !== doc.userLayers || p.origin !== doc.origin || p.settings.floorHeight !== doc.settings.floorHeight) this.ul.sync(doc);
+    if (p.topo !== doc.topo || p.pads !== doc.pads) void this.syncTopo();
     this.renderAll(); this.recompute();
   }
 
@@ -1455,6 +1458,8 @@ export class Editor {
       if (dist(doc.origin, c) > (cs.loaded ? Math.min(300, cs.radius * 0.3) : 150)) { this.run(() => this.store.dispatch({ type: 'setOrigin', origin: c })); return; }   // kamera onChange da joyida qoladi
     }
     if (!cs.loaded) { this.showContext(null); void this.showBaseMap(); return; }
+    // toposyomka: joriy atrof — xom atrof + s'yomka (boshqa loyihaning s'yomkasi qolib ketmasin)
+    if (this.ctxRaw && this.ctxMgr.current && (this.ctxMgr.current === this.ctxRaw || this.ctxMgr.current === this.topoMemo?.v || this.ctxMgr.current === this.padMemo?.v)) this.ctxMgr.current = this.withTopo(this.ctxRaw);
     const cur = this.ctxMgr.current, C = cs.area ? areaFrame(cs.area).center : doc.origin;   // chegara boʻyicha — atrof markazi chegara qutisi markazida
     const covers = (b: ContextBundle | null) => !!b && b.radius >= cs.radius && dist(b.center, C) + cs.radius <= b.radius + 60;
     if (!force && covers(cur)) { this.showContext(cur); return; }
@@ -1462,7 +1467,9 @@ export class Editor {
     if (this.ctx.busy && !force) return;
     this.ctx = { busy: true, msg: 'Keshdan…', frac: 0.02, err: '' }; this.renderPanel(); this.renderBadge();
     try {
-      const b = await this.ctxMgr.load(C, cs.radius, (msg, frac) => { this.ctx.msg = msg; this.ctx.frac = frac; this.renderCtxProgress(); }, force);
+      const b0 = await this.ctxMgr.load(C, cs.radius, (msg, frac) => { this.ctx.msg = msg; this.ctx.frac = frac; this.renderCtxProgress(); }, force);
+      this.ctxRaw = b0; await this.loadTopoData();
+      const b = this.ctxMgr.current = this.withTopo(b0);
       this.ctx = { busy: false, msg: '', frac: 1, err: '' };
       if (this.store.doc.origin === doc.origin) this.showContext(b);
       this.gpFollow();
@@ -1809,6 +1816,140 @@ export class Editor {
     return best;
   }
 
+  /* ---------- toposyomka (08.12, 1-bosqich; core/topo.ts) ---------- */
+  /** Tarmoqdan / keshdan kelgan atrof (s'yomkasiz) — s'yomka almashsa shundan qayta birlashtiriladi */
+  private ctxRaw: ContextBundle | null = null;
+  /** S'yomka nuqtalari (WGS84 [lng, lat, z]) — IndexedDB dan */
+  private topoData: { id: string; xyz: number[] } | null = null;
+  private topoMemo: { raw: ContextBundle; id: string; v: ContextBundle } | null = null;
+  private topoBusy = '';
+  /** Atrof + s'yomka: relyef toʻri s'yomka bilan almashtiriladi (eslab qolinadi) */
+  private withTopo(raw: ContextBundle): ContextBundle { return this.withPads(this.withTopo0(raw)); }
+  /** 09.12: relyef tahriri — maydonchalar s'yomka/plitka relyefi ustidan qo'llanadi (core/pads.ts) */
+  private padMemo: { base: ContextBundle; pads: Pad[] | undefined; v: ContextBundle } | null = null;
+  private withPads(base: ContextBundle): ContextBundle {
+    const pads = this.store.doc.pads;
+    if (!pads?.length || !base.terrain) return base;
+    if (this.padMemo?.base === base && this.padMemo.pads === pads) return this.padMemo.v;
+    const v = { ...base, terrain: applyPads(base.terrain, pads) };
+    this.padMemo = { base, pads, v }; return v;
+  }
+  private withTopo0(raw: ContextBundle): ContextBundle {
+    const t = this.store.doc.topo, d = t && this.topoData?.id === t.id ? this.topoData : null;
+    if (!t || !d || !raw.terrain) return raw;
+    if (this.topoMemo?.raw === raw && this.topoMemo.id === t.id) return this.topoMemo.v;
+    const v = { ...raw, terrain: mergeTopo(raw.terrain, d.xyz, t.id) };
+    this.topoMemo = { raw, id: t.id, v }; return v;
+  }
+  private async loadTopoData(): Promise<void> {
+    const doc = this.store.doc, t = doc.topo;
+    if (!t) { this.topoData = null; return; }
+    if (this.topoData?.id === t.id) return;
+    try { const r = await getLayerData<{ xyz: number[] }>(doc.id, t.id); this.topoData = r?.[0]?.xyz ? { id: t.id, xyz: r[0].xyz } : null; }
+    catch { this.topoData = null; }
+  }
+  /** Hujjatdagi s'yomka oʻzgardi (import, olib tashlash, bekor qilish, boshqa loyiha) — relyef qayta birlashtiriladi */
+  private async syncTopo(): Promise<void> {
+    await this.loadTopoData();
+    // atrof boshqa yoʻl bilan oʻrnatilgan boʻlsa (s'yomkasiz) — shu xom atrof
+    const cur = this.ctxMgr.current;
+    if (!this.ctxRaw && cur && !cur.terrain?.topo && !cur.terrain?.pads) this.ctxRaw = cur;
+    const raw = this.ctxRaw;
+    if (!raw) { this.renderPanel(); return; }
+    const v = this.withTopo(raw);
+    if (v === this.ctxMgr.current) return;
+    this.ctxMgr.current = v;
+    this.grd.res = null;   // vertikal reja — yangi relyefda qayta
+    this.showContext(v); this.autoGrade(); this.renderPanel();
+  }
+  private pickTopo(swap?: boolean, again?: { name: string; text: string }): void {
+    const go = async (name: string, text: string) => {
+      const doc = this.store.doc, anchor: LngLat = doc.site?.rings[0]?.length ? [doc.site.rings[0].reduce((a, p) => a + p[0], 0) / doc.site.rings[0].length, doc.site.rings[0].reduce((a, p) => a + p[1], 0) / doc.site.rings[0].length] : doc.origin;
+      this.topoBusy = tr('Toposyomka oʻqilmoqda…'); this.renderPanel();
+      try {
+        const p = planTopo(parseTopo(name, text), anchor, swap);
+        const id = `topo_${uid().replace(/[^\w-]/g, '').slice(0, 30)}`;
+        await putLayerData(doc.id, id, [{ xyz: p.xyz }]);
+        this.topoData = { id, xyz: p.xyz }; this.topoFile = { name, text };
+        const old = doc.topo;
+        const meta: TopoMeta = { id, name: name.slice(0, 120), crs: p.crs, swapped: p.swapped, nPts: p.nPts, nLines: p.nLines, zmin: p.zmin, zmax: p.zmax, bbox: p.bbox, added: new Date().toISOString().slice(0, 10) };
+        this.topoWarn = p.warn;
+        this.run(() => this.store.dispatch({ type: 'setTopo', topo: meta }));
+        if (old && old.id !== id) void deleteLayerData(doc.id, old.id).catch(() => {});
+        track('mr/topo', true);
+        toast(tf('Toposyomka: ${n} nuqta, ${g} gorizont · ${c}', { n: fmt(p.nPts), g: fmt(p.nLines), c: tr(topoCrsLabel(p.crs)) }));
+      } catch (e) { toast(tr((e as Error).message || 'Faylni oʻqib boʻlmadi')); }
+      this.topoBusy = ''; this.renderPanel();
+    };
+    if (again) { void go(again.name, again.text); return; }
+    const inp = h('input', { type: 'file', accept: TOPO_ACCEPT, hidden: true, id: 'topoFile' }) as HTMLInputElement;
+    inp.addEventListener('change', async () => { const f = inp.files?.[0]; inp.remove(); if (f) void go(f.name, await f.text()); });
+    this.root.append(inp); inp.click();
+  }
+  /** Oxirgi yuklangan fayl matni (ustunlarni almashtirish uchun qayta oʻqiladi; sahifa yangilansa — yoʻq) */
+  private topoFile: { name: string; text: string } | null = null;
+  private topoWarn: string[] = [];
+  /** 1-qadam: «Relyef tahriri» — maydonchalar (09.12, egasi: Hektar namunasi) */
+  private padsBlock(): HTMLElement {
+    const doc = this.store.doc, pads = doc.pads ?? [], g = this.ctxMgr.current?.terrain, box = h('div', { class: 'col', id: 'padBox', style: 'gap:6px' });
+    const drawing = this.tool instanceof PolygonTool && this.padDraw;
+    box.append(h('div', { class: 'glabel' }, h('span', {}, tr('Relyef tahriri')), h('span', {}, tr('Maydonchalar (terrasa)'))));
+    const put = (p: Pad) => this.run(() => this.store.dispatch({ type: 'putPad', pad: p }));
+    pads.forEach((p, i) => {
+      const st = g?.pads?.find(q => q.id === p.id);
+      const z = h('input', { type: 'number', class: 'inp', step: '0.1', value: String(p.z), id: `padZ${i}`, 'aria-label': tr('Otmetka, m'), style: 'width:88px',
+        onchange: (e: Event) => { const v = parseFloat((e.target as HTMLInputElement).value.replace(',', '.')); if (Number.isFinite(v)) put({ ...p, z: Math.round(v * 100) / 100 }); } }) as HTMLInputElement;
+      const nudge = (d: number, lbl: string) => h('button', { class: 'btn btn-sm btn-ghost', type: 'button', 'aria-label': lbl, onclick: () => put({ ...p, z: Math.round((p.z + d) * 100) / 100 }) }, d > 0 ? '+0,5' : '−0,5');
+      const sl = h('select', { class: 'inp', id: `padS${i}`, 'aria-label': tr('Qiyalik'), onchange: (e: Event) => put({ ...p, slope: parseFloat((e.target as HTMLSelectElement).value) }) },
+        ...PAD_SLOPES.map(m => h('option', { value: String(m), selected: m === p.slope }, `1:${fmt(m, Number.isInteger(m) ? 0 : 1)}`)));
+      box.append(h('div', { class: 'group', id: `pad${i}` },
+        h('div', { class: 'li' }, h('span', { class: 'k' }, h('b', {}, tf('Maydoncha ${n}', { n: i + 1 })),
+          st ? h('span', { class: 'sub', id: `padSt${i}` }, tf('${a} m² · yer ${l}–${u} m · qazish ${c} m³ · toʻkish ${f} m³', { a: fmt(st.area), l: fmt(st.hMin, 1), u: fmt(st.hMax, 1), c: fmt(st.cut), f: fmt(st.fill) })) : ''),
+          h('button', { class: 'btn icon-btn btn-ghost', id: `padDel${i}`, 'aria-label': tr('Maydonchani oʻchirish'), title: tr('Maydonchani oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'removePad', id: p.id })) }, svgIcon(IC.trash))),
+        h('div', { class: 'row', style: 'gap:4px;align-items:center;flex-wrap:wrap' }, h('span', { class: 't-small' }, tr('Otmetka')), z, h('span', { class: 't-small' }, 'm'), nudge(-0.5, tr('Pastga 0,5 m')), nudge(0.5, tr('Yuqoriga 0,5 m')), h('span', { class: 't-small' }, tr('Qiyalik')), sl),
+        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', id: `padBal${i}`, title: tr('Otmetkani qazish = toʻkish boʻladigan qilib tanlash'), disabled: !this.padMemo?.base.terrain, onclick: () => {
+          const b = this.padMemo?.base.terrain, z = b ? padBalanceZ(b, this.store.doc.pads ?? [], i) : null;
+          if (z !== null && z !== p.z) put({ ...p, z }); } }, st ? tf('Balansga keltirish (${b} m³)', { b: `${st.fill - st.cut > 0 ? '+' : ''}${fmt(st.fill - st.cut)}` }) : tr('Balansga keltirish'))));
+    });
+    const tot = (g?.pads ?? []).reduce((a, q) => ({ c: a.c + q.cut, f: a.f + q.fill }), { c: 0, f: 0 });
+    if (pads.length > 1 && g?.pads) box.append(h('span', { class: 't-small', id: 'padTot' }, tf('Jami: qazish ${c} m³ · toʻkish ${f} m³', { c: fmt(tot.c), f: fmt(tot.f) })));
+    box.append(h('div', { class: 'row' }, h('button', { class: drawing ? 'btn btn-sm btn-primary' : 'btn btn-sm', id: 'padAdd', disabled: !g, onclick: () => {
+      if (drawing) { this.padDraw = false; this.setTool(null); return; }
+      this.padDraw = true;
+      this.setTool(new PolygonTool(this.scene, r => {
+        this.padDraw = false; this.setTool(null);
+        const f = frame(this.store.doc.origin), ring = r.map(f.toGeo), t = this.ctxMgr.current?.terrain, gr = t ? padGround(t, ring) : null;
+        put({ id: `pad_${uid().replace(/[^\w-]/g, '').slice(0, 30)}`, ring, z: gr ? Math.round(gr.mean * 10) / 10 : 0, slope: 2 });
+      }, toast));
+    } }, ...icl(drawing ? IC.x : IC.plus, drawing ? tr('Bekor qilish') : tr('Maydoncha chizish')))));
+    box.append(h('span', { class: 't-small' }, g ? tr('Poligon chizing — ichida yer tekis otmetkaga keltiriladi, atrofida qiyalik oʻzi hosil boʻladi. Hajmlar — taxminiy, relyef aniqligiga bogʻliq.') : tr('Avval atrofni (relyef bilan) yuklang.')));
+    return box;
+  }
+  private padDraw = false;
+  /** Maydonchalar yer ishlari jami (relyefga qo'llangan bo'lsa), m³ */
+  private padTotals(): { cut: number; fill: number } | null {
+    const ps = this.store.doc.pads?.length ? this.ctxMgr.current?.terrain?.pads : undefined;
+    return ps?.length ? ps.reduce((a, q) => ({ cut: a.cut + q.cut, fill: a.fill + q.fill }), { cut: 0, fill: 0 }) : null;
+  }
+  /** 1-qadam: «Toposyomka» bloki */
+  private topoBlock(): HTMLElement {
+    const doc = this.store.doc, t = doc.topo, g = this.ctxMgr.current?.terrain, box = h('div', { class: 'col', id: 'topoBox', style: 'gap:6px' });
+    box.append(h('div', { class: 'glabel' }, h('span', {}, tr('Toposyomka')), h('span', {}, 'DXF · CSV')));
+    if (t) {
+      const st = g?.topo?.id === t.id ? g.topo : null;
+      box.append(h('div', { class: 'group' }, h('div', { class: 'li', id: 'topoSt' }, h('span', { class: 'k' }, h('b', {}, t.name),
+        h('span', { class: 'sub' }, tf('${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}', { n: fmt(t.nPts), g: fmt(t.nLines), a: fmt(t.zmin, 1), b: fmt(t.zmax, 1), c: tr(topoCrsLabel(t.crs)) })),
+          st ? h('span', { class: 'sub' }, tf('Relyef s\'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m', { a: fmt(st.ha, 2), s: fmt(st.step, Number.isInteger(st.step) ? 0 : 1), d: fmt(st.dz, 1) })) : h('span', { class: 'sub' }, this.topoData?.id === t.id ? tr('Atrof yuklangach relyefga qoʻshiladi') : tr('Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang'))),
+        h('button', { class: 'btn btn-sm btn-ghost', id: 'topoOff', onclick: () => { this.run(() => this.store.dispatch({ type: 'setTopo', topo: null })); this.topoFile = null; this.topoWarn = []; } }, tr('Olib tashlash')))));
+      if (t.crs === 'mahalliy') box.append(h('div', { class: 'note warn', id: 'topoLocal' }, tr('Mahalliy koordinata tizimi: s\'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. Aniq bogʻlash (tayanch nuqtalar) — keyingi bosqich.')));
+      for (const w of this.topoWarn) if (!(t.crs === 'mahalliy' && w.startsWith('Koordinata tizimi aniqlanmadi'))) box.append(h('div', { class: 'note warn' }, tr(w)));   // 09.12: mahalliy tizim izohi bir marta
+      if (this.topoFile) box.append(h('div', { class: 'row' }, h('button', { class: 'btn btn-sm btn-ghost', id: 'topoSwap', title: tr('X va Y ustunlari oʻrnini almashtirib qayta oʻqish'), onclick: () => this.pickTopo(!t.swapped, this.topoFile!) }, tr('X ↔ Y almashtirish'))));
+    }
+    box.append(h('div', { class: 'row' }, h('button', { class: 'btn btn-sm', id: 'topoAdd', disabled: !!this.topoBusy, onclick: () => this.pickTopo() }, ...icl(IC.plus, this.topoBusy || (t ? tr('Boshqa fayl') : tr('Toposyomka yuklash'))))));
+    box.append(h('span', { class: 't-small' }, tr('DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.')));
+    return box;
+  }
+
   /** Atrof (OSM) qatlamlari — ixcham chiplar. 1-qadamda va xaritadagi «Qatlamlar» oynasida bir xil holat. */
   private ctxLayerChips(): HTMLElement {
     const L = this.store.doc.context.layers, has = !!this.ctxMgr.current;
@@ -1852,14 +1993,20 @@ export class Editor {
   private grd: { res: GradeResult | null; doc: Project | null; busy: boolean; on: boolean; err: string } = { res: null, doc: null, busy: false, on: false, err: '' };
   private gradeTerrain(): Terrain | null {
     const b = this.ctxMgr.current; if (!b?.terrain) return null;
-    return { n: b.terrain.n, step: b.terrain.step, radius: b.terrain.radius, c0: frame(this.store.doc.origin).toLocal(b.terrain.center), h: b.terrain.h };
+    // 10.12: maydonchalar bo'lsa — mavjud yer maydonchasiz relyef (hajm unga nisbatan), maydonchali relyef — qat'iy otmetka (gradePad)
+    const t = this.store.doc.pads?.length && this.padMemo?.v === b && this.padMemo.base.terrain ? this.padMemo.base.terrain : b.terrain;
+    return { n: t.n, step: t.step, radius: t.radius, c0: frame(this.store.doc.origin).toLocal(t.center), h: t.h };
+  }
+  private gradePad(): Terrain | null {
+    const b = this.ctxMgr.current, t = b?.terrain; if (!t || !this.store.doc.pads?.length || this.padMemo?.v !== b) return null;
+    return { n: t.n, step: t.step, radius: t.radius, c0: frame(this.store.doc.origin).toLocal(t.center), h: t.h };
   }
   private runGrade(): void {
     const t = this.gradeTerrain(); if (!t || this.grd.busy) return;
     this.grd.busy = true; this.grd.err = ''; this.renderPanel();
     setTimeout(() => {   // avval «Hisoblanmoqda…» chiziladi
       const doc = this.store.doc;
-      try { this.grd.res = gradeProject(doc, t); this.grd.doc = doc; track('mr/grade', true); }
+      try { this.grd.res = gradeProject(doc, t, this.gradePad()); this.grd.doc = doc; track('mr/grade', true); }
       catch (e) { this.grd.res = null; this.grd.err = (e as Error).message; }
       this.grd.busy = false;
       if (this.step.id === 'muhandis') { this.showGrade(!!this.grd.res); this.renderPanel(); }
@@ -1871,7 +2018,7 @@ export class Editor {
     const doc = this.store.doc; if (!doc.site) return false;
     if (this.grd.res && this.grd.doc === doc) return true;
     const t = this.gradeTerrain(); if (!t) return false;
-    try { this.grd.res = gradeProject(doc, t); this.grd.doc = doc; this.grd.err = ''; return true; } catch (e) { this.grd.err = (e as Error).message; return false; }
+    try { this.grd.res = gradeProject(doc, t, this.gradePad()); this.grd.doc = doc; this.grd.err = ''; return true; } catch (e) { this.grd.err = (e as Error).message; return false; }
   }
   /** Atrof (relyef) yuklangach — loyiha ochilganda vertikal reja bir marta oʻzi hisoblanadi (oldin sahifa yangilansa yoʻqolardi) */
   private autoGrade(): void {
@@ -1888,6 +2035,7 @@ export class Editor {
   private showGrade(on: boolean): void {
     this.grd.on = on && !!this.grd.res;
     if (this.grd.on) { const c = gradeCells(this.grd.res!); this.scene.setGroundMap(c.pts, c.cols, c.cell); } else this.scene.setGroundMap(null);
+    this.scene.setPadsOn(this.step.id === 'muhandis', this.step.id === 'muhandis' && !this.grd.on);
   }
   /** 01.12: varaqlar uchun vertikal reja natijasi. Hali hisoblanmagan boʻlsa — shu yerda bir marta hisoblanadi (relyef va uchastka boʻlsa);
    *  loyiha keyin oʻzgargan boʻlsa — eski natija «qayta hisoblang» belgisi bilan (har chizishda qayta hisoblanmaydi) */
@@ -1903,6 +2051,7 @@ export class Editor {
     body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Relyef va yer ishlari'))));
     if (!doc.site) { body.append(h('p', { class: 't-small', id: 'gradeNoSite' }, tr('Avval uchastka chegarasini chizing (1-qadam).'))); return; }
     if (!this.gradeTerrain()) { body.append(h('p', { class: 't-small', id: 'gradeNoRelief' }, tr('Relyef yuklanmagan: 1-qadamda atrofni yuklang (relyef qatlami bilan)'))); return; }
+    body.append(this.padsBlock());   // 09.12: relyef tahriri — maydonchalar (terrasa), vertikal rejadan oldin
     const s = gradeSet(doc), lim = surfLimits(s), set = (patch: Partial<typeof s>) => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { grade: { ...(doc.settings.grade ?? {}), ...patch } } }));
     const unit = s.unit === 'foiz' ? '%' : '‰';
     body.append(
@@ -1937,6 +2086,7 @@ export class Editor {
           row('gradeMax', `${tr('Eng chuqur qazish / eng baland toʻkish')}, m`, `${fmt(o.maxCut, 2)} / ${fmt(o.maxFill, 2)}`),
           row('gradeShift', `${tr('Balans uchun surilish')}, m`, `${o.shift > 0 ? '+' : ''}${fmt(o.shift, 2)}`),
           row('gradeArea', `${tr('Hisob maydoni')}, ${tr('ga')}`, fmt(o.area / 1e4, 2))),
+        r.inp.fixed ? h('span', { class: 't-small', id: 'gradeTot' }, tr('Hajmlar maydonchalar bilan birga: terrasa va otkoslar qatʼiy, qolgan sirt ularga moslab tekislangan.')) : '',
         h('div', { class: 'leg' }, ...GRADE_BINS.map(([, c, t]) => h('div', {}, h('i', { style: `background:#${c.toString(16).padStart(6, '0')}` }), h('span', {}, tr(t))))),
         (flat || sc.length || ed || st) ? h('div', { class: 'col', id: 'gradeWarn', style: 'gap:4px' },
           flat ? h('span', { class: 't-small' }, tf('Koʻchaning ${n} boʻlagida boʻylama qiyalik 4 ‰ dan kam — suv oqishi uchun arrasimon profil va yomgʻir qabul qilgich kerak.', { n: flat })) : '',
@@ -2040,7 +2190,7 @@ export class Editor {
   }
   /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
   private costIn(): CostIn {
-    const G = this.grd, o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {};
+    const G = this.grd, pt = this.padTotals(), o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : pt ? { cut: pt.cut, fill: pt.fill } : {};   // 10.12: vertikal reja maydonchalarni o'z ichiga oladi; hisoblanmagan bo'lsa — faqat maydonchalar
     const R = this.scene.inSite.length ? this.comp() : null;
     if (R) o.comp = { usd: R.missing.length ? null : R.total, area: R.rows.reduce((t, r) => t + r.floorArea, 0) };
     return o;
@@ -2372,6 +2522,10 @@ export class Editor {
       if (b.stale) body.append(h('div', { class: 'note warn', id: 'ctxStale' }, tf('OSM serveri hozir javob bermadi — keshdagi ${new Date(b.fetched).toLocaleDateString(\'ru-RU\')} nusxasi koʻrsatilmoqda. Keyinroq «OSM dan yangilash» ni bosing.', { "new Date(b.fetched).toLocaleDateString('ru-RU')": new Date(b.fetched).toLocaleDateString('ru-RU') })));
       if (b.missing.length) body.append(h('div', { class: 'note warn' }, tf('Yuklanmadi: ${b.missing.join(\', \')}. Qolgan qatlamlar ishlaydi.', { "b.missing.join(', ')": b.missing.join(', ') })));
       body.append(this.ctxLayerChips());   // 27.10: qatlamlar yana koʻrinadigan joyda (#277 da «Atrof sozlamalari» ichida yashirinib qolgandi)
+      body.append(this.topoBlock());   // 08.12: toposyomka importi
+      { const mu = STEPS.find(x => x.id === 'muhandis')!, np = this.store.doc.pads?.length ?? 0;   // 09.12 (egasi): maydonchalar — 10-qadamda (vertikal reja bilan bitta yer ishlari)
+        if (this.ctxMgr.current?.terrain) body.append(h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('span', { class: 't-small grow', id: 'padLink' }, np ? tf('Relyef tahriri: ${n} maydoncha', { n: np }) : tr('Relyef tahriri (maydonchalar, terrasa)')),
+          h('button', { class: 'btn btn-sm btn-ghost', id: 'padGo', onclick: () => this.go(mu) }, `${mu.n} · ${tr(mu.title)}`))); }
       more.append(
         h('div', { class: 'glabel' }, h('span', {}, tr('Yer qoplami'))),
         h('div', { class: 'seg sm', role: 'group' }, ...([['maket', 'Maket'], ['sputnik', 'Sunʼiy yoʻldosh']] as const).map(([k, t]) => h('button', { 'aria-pressed': this.effBase === k, 'data-base': k, disabled: k === 'sputnik' && !b.imagery, onclick: () => this.pickBase(k) }, tr(t)))),
@@ -6244,7 +6398,7 @@ export class Editor {
     if (this.locked(s) && s.phase > BUILT_PHASE) { toast(`«${s.title}» — ${this.locked(s)}`); }
     else if (this.locked(s)) { toast(this.locked(s)!); return; }
     if (this.sframe) this.endFrame();
-    document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; this.scene.setPvStep(s.id === 'hajm' && !this.sahna); track(`mr/step/${s.id}`, true);
+    document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; this.scene.setPvStep(s.id === 'hajm' && !this.sahna); this.scene.setPadsOn(s.id === 'muhandis', s.id === 'muhandis' && !this.grd.on); track(`mr/step/${s.id}`, true);
     if (!this.last) void this.recompute();   // 11.11 (L2/L4): natija yoʻq qolgan boʻlsa — qadam almashganda qayta hisob
     if (s.id !== 'quyosh' && !this.sahna) this.scene.setLiveShadows(false);   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida (07.12: va taqdimot rejimida)
     this.closePop(); if (this.el.drawer.dataset.kind === 'section') this.el.drawer.hidden = true;   // oldingi qadamning ochiq oynalari yopiladi
@@ -7370,7 +7524,7 @@ export class Editor {
         if (p) { const i = this.plan().blocks.findIndex(b => pointIn(p, b.rings)); this.selBlock = i >= 0 ? i : null; this.scene.selectBlock(this.selBlock); }
       }
       if (id && this.step.id === 'fasad') this.lookTarget = 'sel';
-      else if (id && ['uchastka', 'kocha', 'yashil'].includes(this.step.id) && !this.locked(HAJM()) && !needsLogin(HAJM().id)) { this.step = HAJM(); this.scene.setPvStep(!this.sahna); }
+      else if (id && ['uchastka', 'kocha', 'yashil'].includes(this.step.id) && !this.locked(HAJM()) && !needsLogin(HAJM().id)) { this.step = HAJM(); this.scene.setPvStep(!this.sahna); this.scene.setPadsOn(false); }
       this.renderAll();
     });
   }

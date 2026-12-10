@@ -75,6 +75,7 @@ export function metaOf(doc: Project): Record<string, unknown> {
 async function payload(doc: Project, svc: Record<string, string>): Promise<string> {
   const layers: Record<string, unknown[]> = {};
   for (const l of doc.userLayers ?? []) { const f = await getLayerData<unknown>(doc.id, l.id).catch(() => null); if (f) layers[l.id] = f; }
+  if (doc.topo) { const f = await getLayerData<unknown>(doc.id, doc.topo.id).catch(() => null); if (f) layers[doc.topo.id] = f; }   // 08.12: toposyomka nuqtalari
   return exportJSON(doc, layers, Object.keys(svc).length ? { svc } : undefined);
 }
 
@@ -108,7 +109,7 @@ export async function download(id: string, version?: number): Promise<Project> {
   const j = JSON.parse(await gunzip(await r.arrayBuffer()));
   if (!j || j.kind !== FILE_KIND || !j.project) throw new CloudError('bad_file', tr('Bulutdagi fayl buzilgan'));
   const p: Project = { ...migrate(j.project), id };
-  const ids = new Set((p.userLayers ?? []).map(l => l.id));
+  const ids = new Set([...(p.userLayers ?? []).map(l => l.id), ...(p.topo ? [p.topo.id] : [])]);
   for (const [lid, fs] of Object.entries(j.layers ?? {})) if (ids.has(lid) && Array.isArray(fs)) await putLayerData(id, lid, fs as unknown[]);
   restoreSvc(id, j.svc);
   await putProject(p);

@@ -76,6 +76,18 @@ describe('eskizlar', { timeout: 60000 }, () => {
     expect(t.roadEdits).toBeUndefined();
   });
 
+  it('maydonchalar (relyef tahriri) — eskizga xos, toposyomka — umumiy', () => {
+    const d = mu();
+    const b = addEskiz(d, 'nusxa');
+    const pad = { id: 'pad_x1', ring: [[69.2, 41.3], [69.201, 41.3], [69.201, 41.301]] as [number, number][], z: 500, slope: 2 };
+    const b2 = { ...b, pads: [pad] };
+    const a = switchEskiz(b2, b2.eskizlar![0].id);
+    expect(a.pads).toBeUndefined();
+    const bb = switchEskiz(a, a.eskizlar![1].id);
+    expect(bb.pads?.[0].id).toBe('pad_x1');
+    expect(addEskiz(bb, 'toza').pads).toBeUndefined();
+  });
+
   it('fayl va migrate orqali saqlanadi', () => {
     const d = addEskiz(addEskiz(mu(), 'nusxa'), 'toza');
     const back = migrate(JSON.parse(exportJSON(d)).project);
