@@ -2654,11 +2654,19 @@ export class Scene3D {
 
   /** OBJ (Wavefront): faqat sirtlar (chiziqlar va yorliqlarsiz); Y — yuqori, metr */
   async exportOBJ(withCtx = false): Promise<string> {
+    // 10.12 (egasi: «OBJ 0 bayt»): GLB kabi — «Sodda» rejimda yashirilgan daraxt tanalari ham chiqsin
+    this.forceFull = true; this.applyLite();
+    try { return await this.exportOBJ0(withCtx); } finally { this.forceFull = false; this.applyLite(); }
+  }
+  /** Sahnada eksport qilinadigan (koʻrinadigan) sirt bormi — boʻsh loyihada 0 baytli fayl yuklanmasin */
+  get hasModel(): boolean { let ok = false; this.world.traverse(o => { if (!ok && (o as THREE.Mesh).isMesh && o.visible) ok = true; }); return ok; }
+  private async exportOBJ0(withCtx: boolean): Promise<string> {
     const { OBJExporter } = await import('three/addons/exporters/OBJExporter.js');
     const root = new THREE.Group(); root.name = 'Archemistry';
     const add = (src: THREE.Object3D, name: string) => { const g = new THREE.Group(); g.name = name; src.updateMatrixWorld(true); src.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible) return; if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) return; const c = new THREE.Mesh(m.geometry, m.material); c.name = m.name || name; m.matrixWorld.decompose(c.position, c.quaternion, c.scale); g.add(c); }); root.add(g); };
     add(this.world, 'loyiha');
     if (withCtx && this.ctx) add(this.ctx.group, 'atrof');
+    root.updateMatrixWorld(true);   // OBJExporter matrixWorld ni oladi — yangilanmasa siljigan sirtlar (masalan, yer) joyidan chiqadi
     return new OBJExporter().parse(root);
   }
 
