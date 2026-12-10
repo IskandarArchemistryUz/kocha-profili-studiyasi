@@ -12,7 +12,7 @@ import { derive } from '../../src/core/derive';
 import { landscape, greenBalance, SOIL_DEF } from '../../src/core/landscape';
 import { evaluateAll } from '../../src/norms/rules';
 import { greenRows } from '../../src/core/sheet';
-import { costQuantities } from '../../src/core/cost';
+import { costQuantities, PRICE0 } from '../../src/core/cost';
 
 const mu = (): Project => importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-mu.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
 const soil = (d: Project, v: number): Project => ({ ...d, settings: { ...d.settings, soil: v } });
@@ -90,6 +90,17 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     }
     const sy = landscape(yt).filter(y => y.social);
     expect(sy.length).toBeGreaterThan(0);   // etalon-yt da maktab/MTM uchastkasi bor — u maktab narxida
+  });
+  it('smeta (10.12): maydoncha jihozlari — bolalar va sport maydonchasi maydoni boʻyicha; daraxt koʻchati narxli', () => {
+    const doc = mu(), d = derive(doc), r = costQuantities(doc, d), q = (k: string) => r.find(x => x.k === k)?.q ?? 0;
+    const own = landscape(doc).filter(y => !y.social).flatMap(y => y.play);
+    const kids = own.filter(p => p.kind === 'bolalar').reduce((t, p) => t + p.area, 0), sport = own.filter(p => p.kind === 'sport').reduce((t, p) => t + p.area, 0);
+    expect(kids).toBeGreaterThan(1_000); expect(sport).toBeGreaterThan(300);
+    expect(d.playKids).toBeCloseTo(kids, 3); expect(d.playSport).toBeCloseTo(sport, 3);
+    expect(q('jihoz_bolalar')).toBeCloseTo(kids, 3); expect(q('jihoz_sport')).toBeCloseTo(sport, 3);
+    expect(d.playKids + d.playSport).toBeLessThanOrEqual(d.playGot + 1);
+    const dar = PRICE0.find(x => x.k === 'daraxt')!; expect(dar.lo).toBeGreaterThan(0); expect(dar.hi).toBeGreaterThan(dar.lo!);
+    expect(q('daraxt')).toBeGreaterThan(50);
   });
   it('migratsiya: stGreen faqat true', () => {
     const d = st();

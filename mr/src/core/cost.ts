@@ -98,7 +98,10 @@ export const PRICE0: PriceItem[] = [
   { k: 'kocha_tramvay', sec: 'kocha', n: 'Tramvay yoʻli', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
   { k: 'maysa', sec: 'obod', n: 'Koʻkalamzorlashtirish — maysa (yoʻlak, jihoz va daraxtlarsiz)', u: 'm²', lo: 40_000, hi: 45_000, src: 'Rulonli maysa 40–45 ming soʻm/m² (prom.uz eʼloni)', ref: 'prom.uz', at: '2026', t: 'P' },
   { k: 'maydoncha', sec: 'obod', n: 'Bolalar va sport maydonchalari — rezina qoplama', u: 'm²', lo: 190_000, hi: 310_000, src: 'Rezina plita 190–310 ming soʻm/m² (stroyka.uz eʼloni); faqat qoplama materiali', ref: 'stroyka.uz', at: '2026', t: 'P' },
-  { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati (ekish bilan)', u: 'dona', lo: null, hi: null, src: 'Eʼlon narxi topilmadi — pitomnikdan soʻraladi', at: '', t: 'P' },
+  // 10.12 (egasi «ok», 2-bosqich): daraxt koʻchati va maydoncha jihozlari — Toshkent eʼlonlari (P)
+  { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati', u: 'dona', lo: 250_000, hi: 700_000, src: 'Chinor koʻchati 250–700 ming soʻm/dona (olx.uz eʼlonlari, Toshkent, 05.2026); ekish ishi kirmagan', ref: 'olx.uz', at: '2026-05', t: 'P' },
+  { k: 'jihoz_bolalar', sec: 'obod', n: 'Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon', u: 'm²', lo: 60_000, hi: 180_000, src: 'Koʻcha oʻyin majmuasi 10,5–30 mln soʻm (Toshkent sotuvchilari eʼlonlari, 2026) ÷ Lab maydoncha moduli 14 × 12 m (168 m²)', ref: 'tkmd.gl.uz · joymax.uz', at: '2026-12', t: 'P' },
+  { k: 'jihoz_sport', sec: 'obod', n: 'Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar', u: 'm²', lo: 16_000, hi: 50_000, src: 'Workout majmuasi 5,3–10,3 mln, sport majmuasi 18–28,5 mln, basketbol ustuni 4,8 mln soʻm (Toshkent eʼlonlari, 2026) — modulga 10–30 mln ÷ Lab sport moduli 32 × 19 m (608 m²)', ref: 'turnik.uz · flagma.uz', at: '2026-12', t: 'P' },
   // 09.12 (egasi «ok»): inshoot ustidagi koʻkalamzorlik «pirogi» — yer osti avtoturargohi va stilobat tomidagi maysa ostida (ShNQ 2.03.10-24, 281-band);
   // tom gidroizolyatsiyasi va styajkasi avtoturargoh narxida. Grunt hajmi = shu maydon × 4-qadamdagi qalinlik (H2, sukut 1,0 m)
   { k: 'inshoot_drenaj', sec: 'obod', n: 'Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)', u: 'm²', lo: 42_000, hi: 72_000, src: 'Profilli drenaj membranasi 14–22 ming va geotekstil 4 ming soʻm/m² (Toshkent eʼlonlari) + yotqizish 24–46 ming soʻm/m² (Archemistry Lab narx bazasi)', ref: 'prom.uz', at: '2026-12', t: 'P' },
@@ -219,6 +222,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   add('daraxt', D.yardTrees ?? 0);
   { const ob = (D.greenUg ?? 0) + (D.greenSt ?? 0); add('inshoot_drenaj', ob); add('inshoot_grunt', ob * (D.soil ?? 1)); }   // 09.12: inshoot ustidagi maysa ostidagi qatlamlar
   add('hovli_qoplama', D.yardPave ?? 0); add('hovli_yongin', D.yardFire ?? 0);   // 09.12: hovlidagi qoplamalar (maktab/MTM uchastkalarisiz)
+  add('jihoz_bolalar', D.playKids ?? 0); add('jihoz_sport', D.playSport ?? 0);   // 10.12: maydoncha jihozlari (maktab/MTM uchastkalarisiz)
   add('yer_qazish', o.cut ?? 0); add('yer_tokish', o.fill ?? 0);
   add('tarmoq_ulanish', D.gfa * s.netToGross);
   add('tarmoq', D.gfa * s.netToGross);

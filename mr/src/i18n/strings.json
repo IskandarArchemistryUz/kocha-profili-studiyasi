@@ -8969,6 +8969,9 @@
 "Daraxt orolchasi, yashil tasma": ["","Tree island, green strip","Островок с деревом, зелёная полоса"],
 "Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": ["","Entrance driveway connected to the nearest road: ${d} m (cl. 414 — check 20/50 m from the intersection)","Въезд примкнут к ближайшей дороге: ${d} м (п. 414 — проверьте 20/50 м от перекрёстка)"],
 "Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": ["","No road within 60 m — entrance on the longest edge","В радиусе 60 м дороги нет — въезд на самой длинной стороне"],
-"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": ["","No road yet — entrance on the longest edge; the car park re-plans itself once a street is drawn","Дороги нет — въезд на самой длинной стороне; после прокладки улицы парковка перестроится сама"]
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": ["","No road yet — entrance on the longest edge; the car park re-plans itself once a street is drawn","Дороги нет — въезд на самой длинной стороне; после прокладки улицы парковка перестроится сама"],
+"Daraxt koʻchati": ["","Tree sapling","Саженец дерева"],
+"Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon": ["","Children's playground equipment — play complex, swings, sandpit","Оборудование детской площадки — игровой комплекс, качели, песочница"],
+"Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar": ["","Sports ground equipment — workout complex, outdoor fitness machines","Оборудование спортивной площадки — воркаут-комплекс, уличные тренажёры"]
 }
 }
