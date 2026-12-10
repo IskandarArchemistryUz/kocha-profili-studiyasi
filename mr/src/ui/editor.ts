@@ -254,6 +254,13 @@ const ICON = {
 };
 
 const DL = '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', EYE = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6"/>', SUN = '<path d="M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', WALK = '<path d="M11.5 4.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M10 21l2.2-6.2 2.8 2.7V21M8.5 11.5L12 8.5l2.8 2 2.7 1M12 8.5l-1.8 6.3"/>';
+/** 10.12: generatsiya izohlari sarlavhasi — birinchi izoh qavsgacha (meʼyor havolasisiz), qolganlari soni bilan */
+function genHead(ns: string[]): string {
+  const f = ns.find(n => n.startsWith('Meʼyorga moslash')) ?? ns[0];
+  let a = f.replace(/\s*\([^()]*\)/g, '').replace(/[.:;,\s]+$/, '');
+  if (a.length > 90) a = a.slice(0, 88).replace(/\s+\S*$/, '') + '…';
+  return ns.length > 1 ? `${a} · ${tf('yana ${n} ta', { n: ns.length - 1 })}` : a;
+}
 /** 31.10 (A variant): qadam izohi — birinchi gap koʻrinadi, qolgani «Batafsil» ostida (matn oʻzgarmagan) */
 function leadEl(t: string): HTMLElement {
   const m = /^(.{24,}?[.:;])\s+(.+)$/s.exec(t);
@@ -2624,7 +2631,7 @@ export class Editor {
         h('div', { class: 'kpi', style: 'grid-column:1 / -1;order:3' }, h('b', {}, `${rumbName(pv.k)}`), h('span', {}, `${tr('ustun yoʻnalish')} · ${fmt(pv.share * 100, 0)} %`)),
         h('div', { class: 'kpi' }, h('b', {}, `${fmt(st.p95, 1)} m/s`), h('span', {}, tr('5 % vaqt oshadi')))),
       this.windRose(st),
-      h('span', { class: 't-small', id: 'windSrc' }, tr(windSrcLine(src)), ` ${srcAttr(src)}.`),
+      h('span', { class: 't-small', id: 'windSrc', title: srcAttr(src) }, tr(windSrcLine(src)), src === 'era5' || src === 'power' ? ` ${srcAttr(src)}.` : ' (climate.onebuilding.org)'),   // 10.12: TMYx toʻliq iqtibosi — sichqoncha ostida
       h('div', { class: 'field' }, h('label', {}, tr('Hisob yoʻnalishi (qayerdan esadi)')), sel),
       h('button', { class: 'btn btn-block', id: 'windGo', disabled: this.wind.busy, onclick: () => void this.runWind() }, tr(this.wind.busy ? 'Hisoblanmoqda… (5–15 s)' : 'Shamol oqimi (piyoda sathi)'), this.wind.busy ? '' : this.ptag('wind'))));
     const w = this.wind.stats;
@@ -3330,7 +3337,6 @@ export class Editor {
       this.trCatOpen ? catSel : h('button', { class: 'btn btn-sm', id: 'trCatEdit', style: 'align-self:flex-start', onclick: () => { this.trCatOpen = true; this.renderPanel(); } }, ...icl(IC.pencil, tr('Toifani qoʻlda oʻzgartirish'))),
       h('details', { class: 'gen-more', id: 'trTbl' }, h('summary', {}, tr('Toifa va radius jadvallari')), h('div', { class: 'col', style: 'gap:8px;margin-top:8px' },
       tbl([tr('Toifa'), tr('Aholi')], CITY_CATS.map(c => [tr(c.name), c.range])),
-      h('span', { class: 't-small' }, tr('Aholi soni stat.uz dan avtomatik (1-qadamdagi hudud). Chegaralar — SNiP 2.07.01-89 asosidagi andoza, manba tasdiqlanmagan; ShNQ 2.07.01-23 matnida berilmagan. Asl manba topilsa — almashtiriladi.')),
       tbl([tr('Hudud'), tr('Radius'), tr('Band')], [
         [tr('Turar joy, ishxona (odatdagi)'), '400 m', '382'],
         [tr('Yakka tartibdagi uy-joy'), h('span', {}, '600 m', h('br'), h('span', { class: 't-small' }, `${tr('oʻrta, kichik')}: 800`)), tr('382, 2-qism')],
@@ -4439,7 +4445,9 @@ export class Editor {
             sw({ id: 'allOwn', label: tr('«Hammasi» — har daha oʻz sozlamasi bilan'), on: this.allOwn, onchange: v => { this.allOwn = v; try { localStorage.setItem('mr-all-own', v ? '1' : '0'); } catch { /* */ } this.renderPanel(); } }))),
           stageEl); return more; })());
       if (this.selBlock != null) { const es = this.entrySection(this.selBlock); if (es) body.append(es); }
-      if (this.genNotes.length || this.genFar != null) body.append(h('div', { class: 'note warn', id: 'genNotes' }, ...(this.genFar != null ? [h('div', {}, h('b', {}, `${tr('Parsel UMN')}: ${fmt(this.genFar, 2)}`))] : []), ...this.genNotes.map(n => h('div', {}, n))));
+      // 10.12 (egasi: izohlar qisqartirilsin): generatsiya izohlari bir qatorga yigʻiladi — birinchi izohning boshi koʻrinadi, hammasi «Batafsil» ostida
+      if (this.genNotes.length || this.genFar != null) body.append(h('div', { class: 'note warn', id: 'genNotes' }, ...(this.genFar != null ? [h('div', {}, h('b', {}, `${tr('Parsel UMN')}: ${fmt(this.genFar, 2)}`))] : []),
+        ...(this.genNotes.length ? [h('details', { class: 'gen-notes' }, h('summary', {}, genHead(this.genNotes), h('span', { class: 'sp-more' }, tr('Batafsil'))), ...this.genNotes.map(n => h('div', {}, n)))] : [])));
       // 12.11 (egasi): SMZ ichidagi qism — ruxsat etilgan funksiya taklifi
       { const sm = this.smzParts(); if (sm.length) { const ha = sm.reduce((t, x) => t + x.area, 0) / 1e4;
         const opt = (u: Use, t: string, why: string) => h('button', { class: 'btn btn-sm grow', 'data-smzuse': u, title: why, onclick: () => { const n = this.smzAssign(u); toast(n ? tf('SMZ qismi ajratildi: ${n} ta parsel — «${f}». Endi «Hammasi» ni bosing.', { n, f: tr(useDef(u).name) }) : tr('Ajratib boʻlmadi — parsellarni 3-qadamda qoʻlda ajrating.')); this.renderPanel(); } }, tr(t));
@@ -5976,8 +5984,7 @@ export class Editor {
     return h('div', { class: 'group flat', id: 'treeReg', style: 'padding:12px;display:flex;flex-direction:column;gap:6px' },
       h('b', {}, tr('Mavjud daraxtlar')),
       h('span', { class: 'sub', id: 'treeRegN' }, inv.length ? tf('${n} ta (daraxtlar reyestri ${r}, fayl ${f})', { n: fmt(inv.length), r: fmt(reg), f: fmt(inv.length - reg) }) : tr('yuklanmagan')),
-      h('button', { class: 'btn btn-sm', id: 'treeRegLoad', style: 'align-self:flex-start', disabled: this.regBusy || !this.store.doc.site, onclick: () => void this.loadTreeReg() }, tr(reg ? 'Daraxtlar reyestrini yangilash' : 'Daraxtlar reyestridan yuklash')),
-      h('div', { class: 'note' }, tr('Sahnada toʻq yashil. Loyiha daraxtlari (hovli, koʻcha boʻyi) mavjud daraxtdan 4 m ichiga qoʻyilmaydi — faqat boʻsh joyga. Bino ostidagilari kesiladi deb koʻrsatilmaydi (Daraxtlar xaritasi varagʻi — batafsil).')));
+      h('button', { class: 'btn btn-sm', id: 'treeRegLoad', style: 'align-self:flex-start', disabled: this.regBusy || !this.store.doc.site, onclick: () => void this.loadTreeReg() }, tr(reg ? 'Daraxtlar reyestrini yangilash' : 'Daraxtlar reyestridan yuklash')));   // 10.12 (egasi): izoh yashirildi
   }
   private async loadTreeReg(): Promise<void> {
     const ring = this.store.doc.site?.rings?.[0]; if (!ring?.length || this.regBusy) return;
