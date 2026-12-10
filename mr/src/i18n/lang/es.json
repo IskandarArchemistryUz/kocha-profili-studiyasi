@@ -8962,5 +8962,8 @@
 "Avtoturargoh yoʻlagi": "Pasillo de aparcamiento",
 "Avtomobil joyi": "Plaza de aparcamiento",
 "Nogironlar joyi (411-band)": "Plaza accesible (cl. 411)",
-"Daraxt orolchasi, yashil tasma": "Isleta con árbol, franja verde"
+"Daraxt orolchasi, yashil tasma": "Isleta con árbol, franja verde",
+"Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": "Acceso conectado a la vía más cercana: ${d} m (cl. 414 — compruebe 20/50 m desde el cruce)",
+"Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": "No hay vía a menos de 60 m — acceso en el lado más largo",
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Aún no hay vía — acceso en el lado más largo; al trazar una calle el aparcamiento se replanifica"
 }

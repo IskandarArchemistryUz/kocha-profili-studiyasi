@@ -92,7 +92,7 @@ import type { Use, ZoneLabel, RoundKind } from '../core/doc';
 import { autoSetback, blockStreetWidth, SB_HW, edgeKinds, boundaryNeed, azOf, insetVar, sb79Applies, edgeHeights, type AutoSetback, type EdgeKind } from '../core/setback';
 import { DEFAULT_GEN, UG_STREET, UG_SIDE, generate, inset, minWidth, usePreset, typoAllowed, useCompatible, PARK_NAME, TYPO_NAME, type GenParams, type ParkingKind, type Typology } from '../core/generator';
 import { PARK_MOD, PARK_MODS, isTashkent } from '../core/parking';
-import { openLot, type LotCover } from '../core/openlot';
+import { openLot, DRIVE_W, type LotCover } from '../core/openlot';
 /** 09.12: «Avtoturargoh» parseli panel holati — tur, qavatlar; ochiq uchun variant (joy burchagi, daraxt, yashil tasma, qoplama) */
 type MlSt = { t: 'ochiq' | 'kop'; f: number; mod: 'p90' | 'p60' | 'p45'; trees: number; strip: boolean; cover: LotCover };
 import { ugPlan, liftCores } from '../core/parkplan';
@@ -4001,6 +4001,13 @@ export class Editor {
    * saqlangan generator parametrlari bilan qayta generatsiya qilinadi (binolar yoʻlga moslanadi). Qoʻlda chizilgan binolar tegilmaydi
    * (replaceGroup faqat eski avtomatik binolarni almashtiradi). Sudrash paytida 400 ms kechikish bilan — oxirgi holat boʻyicha.
    */
+  /** 10.12 (egasi: «ushlab tortsa generatsiya qila oladimi»): ochiq avtoturargoh parseli chegarasi surilsa — joylar qayta joylashadi */
+  private lotTimer: ReturnType<typeof setTimeout> | null = null;
+  private regenLot(parcelId: string): void {
+    if (this.lotTimer) clearTimeout(this.lotTimer);
+    this.lotTimer = setTimeout(() => { this.lotTimer = null; const i = this.plan().blocks.findIndex(b => b.parcelId === parcelId);
+      if (i >= 0 && this.savedGen(i)?.mlType === 'ochiq' && this.store.doc.garages.some(g => g.grp === parcelId)) { this.store.batch(() => this.generateOpenLot(i, this.mlState(i), true)); this.renderPanel(); this.renderKpi(); } }, 400);
+  }
   private regenTimer: ReturnType<typeof setTimeout> | null = null;
   private regenPrev: PlanGeo | null = null;
   private regenAfterStreets(prev: PlanGeo): void {
@@ -4013,7 +4020,8 @@ export class Editor {
       const todo: number[] = [], editedN: number[] = [];
       cur.blocks.forEach((b, i) => {
         const grp = b.parcelId ?? b.labelId; if (!grp) return;
-        const auto = doc.buildings.filter(x => x.gen?.grp === grp); if (!auto.length || !this.savedGen(i)) return;
+        const lot = this.savedGen(i)?.mlType === 'ochiq' && doc.garages.some(g => g.grp === grp);   // 10.12: ochiq avtoturargoh ham (binosiz)
+        const auto = doc.buildings.filter(x => x.gen?.grp === grp); if ((!auto.length && !lot) || !this.savedGen(i)) return;
         const was = oldKey.get(grp); if (was == null || was === keyOf(b.rings[0])) return;   // chegara oʻzgarmagan
         todo.push(i); const ne = auto.filter(x => x.gen?.edited).length; if (ne) editedN.push(ne);
       });
@@ -4111,17 +4119,34 @@ export class Editor {
       mod, trees: Number(sg?.lotTrees ?? 0) || 0, strip: !!sg?.lotStrip, cover: (['asfalt', 'beton', 'gazon'] as const).find(c => c === (sg?.lotCover ?? og?.cover)) ?? 'asfalt' };
   }
   /** 09.12 (egasi): alohida «Avtoturargoh» parselida ochiq avtoturargoh — core/openlot (halqa yoki yigʻuvchi yoʻl, variantlar) */
+  /** 10.12: avtomobil yoʻllari (mahalliy m): loyiha koʻchalari (piyodadan tashqari, yarim qatnov qismi) va atrof OSM yoʻllari */
+  private lotRoads(): { pts: XY[]; hw: number }[] {
+    const fr = frame(this.store.doc.origin);
+    const own = this.store.doc.streets.map(s => ({ s, prof: profileById(s.profile) })).filter(x => x.prof.cat !== 'piyoda').map(({ s, prof }) => ({ pts: s.axis.map(fr.toLocal), hw: Math.max(2.75, prof.parts.filter(pt => pt.k === 'qatnov').reduce((t, pt) => t + pt.w, 0) / 2) }));
+    const osm = (this.ctxMgr.current?.osm.roads ?? []).filter(r => !/footway|path|pedestrian|cycleway|steps/.test(r.cls ?? '')).map(r => ({ pts: r.pts.map(fr.toLocal), hw: Math.max(2.75, (r.w || 7) / 2) }));
+    return [...own, ...osm];
+  }
   private generateOpenLot(i: number, st: MlSt, quiet = false): number {
     const plan = this.plan(), b = plan.blocks[i], lab = this.blockLabel(i); if (!b || !lab) return 0;
     const fr = frame(this.store.doc.origin), grp = b.parcelId ?? lab.id, name = this.unitName(i);
-    const L = openLot(b.rings[0], { mod: st.mod, trees: st.trees, strip: st.strip, cover: st.cover });
+    // 10.12 (egasi: «atrofdagi yoʻlga ulanishi kerak, hozir alohida turibdi»): chiqish eng yaqin avtomobil yoʻliga qaragan qirrada,
+    // chiqishdan yoʻlning qatnov qismigacha kirish yoʻli (6 m) chiziladi
+    const A0 = b.rings[0], road = this.lotRoads(), segN = (q: XY, a: XY, c: XY): XY => { const dx = c[0] - a[0], dy = c[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)) : 0; return [a[0] + t * dx, a[1] + t * dy]; };
+    const near = (q: XY) => { let best: { p: XY; d: number; hw: number } | null = null; for (const r of road) for (let k = 1; k < r.pts.length; k++) { const p = segN(q, r.pts[k - 1], r.pts[k]), d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!best || d - r.hw < best.d - best.hw) best = { p, d, hw: r.hw }; } return best; };
+    let exitAt: XY | undefined, bestD = 60;
+    A0.forEach((a, k) => { const c = A0[(k + 1) % A0.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]); if (len < 46) return; const q: XY = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], m = near(q); if (m && m.d - m.hw < bestD) { bestD = m.d - m.hw; exitAt = q; } });
+    const L = openLot(A0, { mod: st.mod, trees: st.trees, strip: st.strip, cover: st.cover, ...(exitAt ? { exitAt } : {}) });
     if (!L) { this.genNotes = [tr('Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik')]; if (!quiet) { toast(this.genNotes[0]); this.renderPanel(); } return 0; }
+    const m = near(L.exit), link: XY[][] = [];
+    if (m && m.d - m.hw > 0.3 && m.d < 60) { const len = m.d - m.hw, u: XY = [(m.p[0] - L.exit[0]) / m.d, (m.p[1] - L.exit[1]) / m.d], w: XY = [-u[1] * DRIVE_W / 2, u[0] * DRIVE_W / 2], e: XY = [L.exit[0] + u[0] * len, L.exit[1] + u[1] * len];
+      link.push([[L.exit[0] + w[0], L.exit[1] + w[1]], [e[0] + w[0], e[1] + w[1]], [e[0] - w[0], e[1] - w[1]], [L.exit[0] - w[0], L.exit[1] - w[1]]]); }
+    const notes = road.length ? (m && m.d < 60 ? [tf('Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)', { d: fmt(Math.max(0, m.d - m.hw), 1) })] : [tr('Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada')]) : [tr('Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi')];
     const gen = { mlType: 'ochiq', lotMod: st.mod, lotTrees: st.trees, lotStrip: st.strip, lotCover: st.cover }, G = (rs: XY[][]) => rs.map(r => r.map(fr.toGeo));
     this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, ...(b.parcelId ? { parcelGen: gen } : { label: { ...lab, gen } }), sections: [],
-      garage: { kind: 'yer_usti', ring: b.rings[0].map(fr.toGeo), levels: 1, spaces: L.n, module: st.mod, stalls: G(L.stalls), aisles: G([...L.aisles, ...L.drive, L.entry, ...L.turns, ...L.fillets]),
+      garage: { kind: 'yer_usti', ring: b.rings[0].map(fr.toGeo), levels: 1, spaces: L.n, module: st.mod, stalls: G(L.stalls), aisles: G([...L.aisles, ...L.drive, L.entry, ...L.turns, ...L.fillets, ...link]),
         islands: G([...L.islands, ...L.strips, ...L.corners]), trees: L.trees.map(t => fr.toGeo(t.p)), cover: st.cover, acc: L.acc, sweeps: G(L.sweeps) } }));
     this.mlPick.delete(grp);
-    this.genNotes = L.notes;
+    this.genNotes = [...notes, ...L.notes];
     if (!quiet) toast(tf('${n}: ochiq avtoturargoh — ${k} joy', { n: name, k: L.n }));
     return 1;
   }
@@ -4723,7 +4748,7 @@ export class Editor {
     if (st === 'uchastka' && doc.site) { const r = doc.site.rings;
       return { id: 'site', pts: r[0].map(fr.toLocal), closed: true, min: 3, apply: (pts, key) => { const rr = [pts.map(fr.toGeo), ...r.slice(1)]; this.run(() => this.store.dispatch({ type: 'setSite', rings: rr }, key)); } }; }
     if (st === 'parsel' && this.selBlock != null) { const b = this.plan().blocks[this.selBlock], pc = b?.parcelId ? doc.parcels.find(p => p.id === b.parcelId) : null; if (!pc) return null;
-      return { id: pc.id, pts: pc.rings[0].map(fr.toLocal), closed: true, min: 3, apply: (pts, key) => this.run(() => this.store.dispatch({ type: 'updateParcel', id: pc.id, patch: { rings: [pts.map(fr.toGeo), ...pc.rings.slice(1)] } }, key)) }; }
+      return { id: pc.id, pts: pc.rings[0].map(fr.toLocal), closed: true, min: 3, apply: (pts, key) => { this.run(() => this.store.dispatch({ type: 'updateParcel', id: pc.id, patch: { rings: [pts.map(fr.toGeo), ...pc.rings.slice(1)] } }, key)); this.regenLot(pc.id); } }; }
     if (st === 'hajm' && !this.sel && !this.tool && this.selBlock != null) {
       // 05.11: avtoturargoh kirish-chiqish va shaxta nuqtalari — alohida tutqichlar (oraliq nuqtasi yoʻq)
       const g = this.garageOf(this.mlGrp(this.selBlock)); if (!g || !g.entries?.length) return null;

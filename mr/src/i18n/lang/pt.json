@@ -8962,5 +8962,8 @@
 "Avtoturargoh yoʻlagi": "Corredor do estacionamento",
 "Avtomobil joyi": "Vaga",
 "Nogironlar joyi (411-band)": "Vaga acessível (item 411)",
-"Daraxt orolchasi, yashil tasma": "Ilha com árvore, faixa verde"
+"Daraxt orolchasi, yashil tasma": "Ilha com árvore, faixa verde",
+"Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": "Acesso ligado à via mais próxima: ${d} m (item 414 — verifique 20/50 m do cruzamento)",
+"Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": "Sem via a 60 m — acesso no lado mais longo",
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Ainda sem via — acesso no lado mais longo; ao traçar uma rua o estacionamento se refaz"
 }

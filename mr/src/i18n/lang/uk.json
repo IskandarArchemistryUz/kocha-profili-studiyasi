@@ -8962,5 +8962,8 @@
 "Avtoturargoh yoʻlagi": "Проїзд парковки",
 "Avtomobil joyi": "Машиномісце",
 "Nogironlar joyi (411-band)": "Місце для МГН (п. 411)",
-"Daraxt orolchasi, yashil tasma": "Острівець із деревом, зелена смуга"
+"Daraxt orolchasi, yashil tasma": "Острівець із деревом, зелена смуга",
+"Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": "В'їзд приєднано до найближчої дороги: ${d} м (п. 414 — перевірте 20/50 м від перехрестя)",
+"Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": "У радіусі 60 м дороги немає — в'їзд на найдовшій стороні",
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Дороги немає — в'їзд на найдовшій стороні; після прокладання вулиці парковка перебудується сама"
 }

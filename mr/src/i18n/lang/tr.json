@@ -8962,5 +8962,8 @@
 "Avtoturargoh yoʻlagi": "Otopark koridoru",
 "Avtomobil joyi": "Park yeri",
 "Nogironlar joyi (411-band)": "Engelli park yeri (411. madde)",
-"Daraxt orolchasi, yashil tasma": "Ağaçlı ada, yeşil şerit"
+"Daraxt orolchasi, yashil tasma": "Ağaçlı ada, yeşil şerit",
+"Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)": "Giriş yolu en yakın yola bağlandı: ${d} m (414. madde — kavşaktan 20/50 m'yi kontrol edin)",
+"Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada": "60 m içinde yol yok — giriş en uzun kenarda",
+"Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi": "Henüz yol yok — giriş en uzun kenarda; sokak çizilince otopark kendini yeniden yerleştirir"
 }

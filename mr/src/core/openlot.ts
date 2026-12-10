@@ -36,6 +36,8 @@ export interface LotOpts {
   margin?: number;
   /** koʻchaga chiqish qirrasi (A indeks); yoʻq boʻlsa — eng uzun qirra */
   exitEdge?: number;
+  /** 10.12: chiqish shu nuqtaga eng yaqin qirrada (koʻcha tomoni; exitEdge dan ustun — qirralar tartibi norm() da oʻzgarishi mumkin) */
+  exitAt?: XY;
   obstacles?: Obstacle[];
   /** sxema: avto — eng koʻp joy beradigani; halqa / tupik — majburan */
   scheme?: 'avto' | 'halqa' | 'tupik' | 'ulangan';
@@ -276,9 +278,17 @@ function perimeterRow(S: XY[], O1: XY[], obs: Obstacle[], o: LotOpts, block: XY[
   return out;
 }
 
+const segDist = (q: XY, a: XY, b: XY) => { const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / L2)) : 0; return dist(q, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); };
+/** 10.12: q koʻcha tomonidagi qirrada (exitAt ga eng yaqin qirra) emasmi — exitAt boʻlmasa hamisha false */
+function offExit(A: XY[], o: LotOpts, q: XY): boolean {
+  if (!o.exitAt) return false;
+  let bi = 0, bd = Infinity; A.forEach((a, i) => { const d = segDist(o.exitAt!, a, A[(i + 1) % A.length]); if (d < bd) { bd = d; bi = i; } });
+  return segDist(q, A[bi], A[(bi + 1) % A.length]) > 0.5;
+}
 /** chiqish nuqtasi: A ning qirrasida, burchaklardan ≥ EXIT_GAP; eng uzun (yoki berilgan) qirradan boshlab */
 function exitCands(A: XY[], o: LotOpts): { i: number; q: XY; n: XY }[] {
-  const idx = A.map((_, i) => i).sort((x, y) => (o.exitEdge === x ? -1 : o.exitEdge === y ? 1 : 0) || dist(A[(y + 1) % A.length], A[y]) - dist(A[(x + 1) % A.length], A[x]));
+  const md = (i: number) => { const a = A[i], b = A[(i + 1) % A.length], L = dist(a, b), t = L ? Math.max(0, Math.min(1, ((o.exitAt![0] - a[0]) * (b[0] - a[0]) + (o.exitAt![1] - a[1]) * (b[1] - a[1])) / (L * L))) : 0; return dist(o.exitAt!, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); };
+  const idx = A.map((_, i) => i).sort((x, y) => (o.exitAt ? md(x) - md(y) : 0) || (o.exitEdge === x ? -1 : o.exitEdge === y ? 1 : 0) || dist(A[(y + 1) % A.length], A[y]) - dist(A[(x + 1) % A.length], A[x]));
   const out: { i: number; q: XY; n: XY }[] = [];
   for (const i of idx) {
     const a = A[i], b = A[(i + 1) % A.length], L = dist(a, b); if (L < 2 * EXIT_GAP + DRIVE_W) continue;
@@ -461,10 +471,11 @@ function openLot0(A0: XY[], o: LotOpts): OpenLot | null {
       uss.forEach((us, i) => { for (const [vs, sg] of [[ivs[i][0], -1], [ivs[i][1], 1]] as const) {
         const um = us + DRIVE_W / 2, t = rayHit(F.glob(um, vs), [F.V[0] * sg, F.V[1] * sg], A); if (t == null || t >= 40) continue;
         const q = F.glob(um, vs + sg * t); if (Math.min(...A.map(c => dist(c, q))) < EXIT_GAP + DRIVE_W / 2) continue;
-        if (!ent || t < ent.t) ent = { i, vs, sg, t, q };
+        const tk = t + (offExit(A, o, q) ? 1000 : 0);   // 10.12: koʻcha tomonidagi qirra ustun
+        if (!ent || tk < ent.t) ent = { i, vs, sg, t: tk, q };
       } });
       if (!ent) return; const E = ent as { i: number; vs: number; sg: number; t: number; q: XY };
-      const entry = band(F.glob(uss[E.i] + DRIVE_W / 2, E.vs), [F.V[0] * E.sg, F.V[1] * E.sg], E.t, DRIVE_W); if (hitsObs(entry, obs0)) return;
+      const entry = band(F.glob(uss[E.i] + DRIVE_W / 2, E.vs), [F.V[0] * E.sg, F.V[1] * E.sg], E.t % 1000, DRIVE_W); if (hitsObs(entry, obs0)) return;
       for (const f of [0, 1 / 3, 2 / 3]) {
         const parts: { rw: Rows; l: number; r: number }[] = [];
         for (let k = 0; k + 1 < uss.length; k++) {
