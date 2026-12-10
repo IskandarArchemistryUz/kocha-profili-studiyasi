@@ -16,7 +16,7 @@ export interface BlockAptMap { svg: string; vb: [number, number, number, number]
 
 /** rooms → toifa kaliti va rangi (studiya — 1 xonali, ichki «studio» belgisi bilan) */
 export function aptCat(rooms: number, studio?: boolean): { k: string; fill: string } {
-  if (studio) return { k: 'S', fill: STUDIO_FILL };
+  if (studio || rooms === 0) return { k: 'S', fill: STUDIO_FILL };
   const r = Math.max(1, Math.round(rooms));
   return r >= 5 ? { k: '5', fill: BIG_FILL } : { k: String(r), fill: APT_FILL[r] ?? APT_FILL[4] };
 }

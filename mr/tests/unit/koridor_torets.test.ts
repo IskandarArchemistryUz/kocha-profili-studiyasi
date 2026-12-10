@@ -64,7 +64,7 @@ describe('koridor uchi va torets kvartiralari (05.11, egasi chizmasi)', () => {
     TORETS.split = true;
     try {
       const { L, pl } = run(rect(33, 15.01));   // boshqa oyoq izi — layoutSection keshidan emas
-      expect(pl.apts.filter(a => a.torets).every(a => a.rooms === 1)).toBe(true);
+      expect(pl.apts.filter(a => a.torets).every(a => a.rooms <= 1)).toBe(true);
       expect(pl.apts.length).toBeGreaterThan(7);
       expect(planChecks(pl, 25, L.mods).find(c => c.id === 'mop')?.ok).toBe(true);
     } finally { TORETS.split = false; }

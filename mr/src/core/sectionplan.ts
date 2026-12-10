@@ -126,8 +126,8 @@ const AREA: Record<'S' | 'M' | 'L', number[]> = { S: [0, 36, 52, 70, 88], M: [0,
 export const MIN_AREA = [0, 28, 48, 64, 80, 96, 114];
 /** oʻqlar orasidagi (brutto) maydondan devorlar ulushi chiqarilgach qolgan normalanadigan maydon — ANDOZA 0,85 (totalArea va sinov darvozasi bilan bir xil) */
 export const NET_OF_GROSS = 0.85;
-/** 06.12: shu maydonga sigʻadigan eng koʻp xonalar soni (1-jadval); 1 dan kam emas */
-export const roomsFit = (grossArea: number, k: number): number => { let r = Math.max(1, Math.min(6, k)); while (r > 1 && grossArea * NET_OF_GROSS < MIN_AREA[r] - 0.05) r--; return r; };
+/** 06.12: shu maydonga sigʻadigan eng koʻp xonalar soni (1-jadval); yetmasa studiya (0) */
+export const roomsFit = (grossArea: number, k: number): number => { let r = Math.max(1, Math.min(6, k)); while (r > 1 && grossArea * NET_OF_GROSS < MIN_AREA[r] - 0.05) r--; if (r === 1 && grossArea * NET_OF_GROSS < MIN_AREA[1] - 0.05) r = 0; return r; };
 
 /** koordinatalar 1 mm ga yaxlitlanadi — polygon-clipping suzuvchi nuqta xatolarida yiqilmasin */
 const q3 = (v: number) => Math.round(v * 1000) / 1000;
