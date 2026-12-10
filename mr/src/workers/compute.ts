@@ -6,6 +6,7 @@ import type { Project } from '../core/doc';
 import type { Derived } from '../core/derive';
 import { derive } from '../core/derive';
 import { evaluateAll, type Result } from '../norms/rules';
+import { seedSecPlans, type SecPlan } from '../core/apartments';
 
 export interface Computed { d: Derived; results: Result[] }
 
@@ -22,7 +23,9 @@ export class Compute {
   constructor() {
     try {
       this.w = new Worker(new URL('./compute.worker.ts', import.meta.url), { type: 'module' });
-      this.w.onmessage = (e: MessageEvent<{ id: number; d?: Derived; results?: Result[]; error?: string }>) => {
+      this.w.onmessage = (e: MessageEvent<{ id: number; d?: Derived; results?: Result[]; plans?: [string, SecPlan | null][]; error?: string }>) => {
+        // 10.12: workerda hisoblangan seksiya rejalari — asosiy oqim keshiga (natija eskirgan boʻlsa ham: kalit mazmun boʻyicha, keyin kerak boʻladi)
+        if (e.data.plans?.length) seedSecPlans(e.data.plans);
         const f = this.wait.get(e.data.id); this.wait.delete(e.data.id);
         if (f && e.data.d) f({ d: e.data.d, results: e.data.results! });
         else if (e.data.error) console.error('Hisob xatosi:', e.data.error);
