@@ -75,6 +75,22 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
     expect(q(yt)('inshoot_drenaj')).toBe(0); expect(q(yt)('inshoot_grunt')).toBe(0);
   });
+  it('smeta (09.12): hovli qoplamasi va yoʻlaklari, hovlidagi yongʻin yoʻlagi — alohida, takrorsiz; maktab/MTM uchastkasi kirmaydi', () => {
+    const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
+    for (const doc of [mu(), yt]) {
+      const d = derive(doc), ys = landscape(doc), r = costQuantities(doc, d), q = (k: string) => r.find(x => x.k === k)?.q ?? 0;
+      const own = ys.filter(y => !y.social);
+      const fire = own.reduce((t, y) => t + (y.fire?.area ?? 0), 0);
+      const hard = own.reduce((t, y) => t + y.areas.paving + y.areas.paths, 0);
+      expect(fire).toBeGreaterThan(500); expect(d.yardFire).toBeCloseTo(fire, 3);
+      expect(d.yardPave).toBeCloseTo(hard - fire, 3); expect(d.yardPave).toBeGreaterThan(5_000);
+      expect(q('hovli_qoplama')).toBeCloseTo(d.yardPave, 3); expect(q('hovli_yongin')).toBeCloseTo(d.yardFire, 3);
+      // qoplama, yoʻlak, maydoncha va maysa hovlidan katta emas (qatlamlar bir-birini takrorlamaydi)
+      for (const y of own) expect(y.areas.paving + y.areas.paths + y.areas.play + y.areas.green).toBeLessThanOrEqual(y.areas.block + 1);
+    }
+    const sy = landscape(yt).filter(y => y.social);
+    expect(sy.length).toBeGreaterThan(0);   // etalon-yt da maktab/MTM uchastkasi bor — u maktab narxida
+  });
   it('migratsiya: stGreen faqat true', () => {
     const d = st();
     expect(migrate({ ...d, settings: { ...d.settings, stGreen: 'ha' as never } }).settings.stGreen).toBeUndefined();
