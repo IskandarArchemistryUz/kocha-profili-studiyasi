@@ -309,6 +309,28 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const vis = (r: XY[]) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of r) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } return x1 > cx - R && x0 < cx + R && y1 > cy - R && y0 < cy + R; };
   const lw = (mm: number) => n2(mm);
   let minText = 99; const T = (mm: number) => { minText = Math.min(minText, mm); return n2(mm); };
+  // 10.12 (egasi: «ochiq parkovkani maydon emas, joylari bilan koʻrsat»): yer usti avtoturargohi — yoʻlaklar, har joy chizigʻi,
+  // daraxt orolchalari va yashil tasmalar, daraxtlar, nogironlar joylari (core/openlot); joylari yoʻq eski garaj — faqat maydon
+  const LOT_COVER: Record<string, string> = { asfalt: '#e3e6ea', beton: '#ecebe6', gazon: '#dfe6d3' };
+  const lotHas = (q: Project['garages'][number]) => q.kind === 'yer_usti' && !!q.stalls?.length;
+  const lotSvg = (q: Project['garages'][number]) => {
+    // yengil: bir xil turdagi shakllar bitta <path> ga birlashtiriladi (yuzlab joy — 4–5 element)
+    const L = (a: [number, number][]) => ringD(a.map(fr.toLocal)), acc = new Set(q.acc ?? []), st = q.stalls ?? [];
+    const one = (rs: [number, number][][], attr: string) => rs.length ? `<path d="${rs.map(L).join('')}" ${attr}/>` : '';
+    return `<path d="${L(q.ring)}" fill="#f4f3ef" stroke="#4b5563" stroke-width="${lw(0.2)}"/>`
+      + one(q.aisles ?? [], 'fill="#d9dce0" stroke="none"')
+      + one(st.filter((_, i) => !acc.has(i)), `fill="${LOT_COVER[q.cover ?? 'asfalt'] ?? '#e3e6ea'}" stroke="#55524b" stroke-width="${lw(0.08)}"`)
+      + one(st.filter((_, i) => acc.has(i)), `fill="#c9dcf2" stroke="#55524b" stroke-width="${lw(0.08)}"`)
+      + one(q.islands ?? [], `fill="#cfe3bc" stroke="#7d9a68" stroke-width="${lw(0.08)}"`)
+      + (q.trees ?? []).map(t => treeSvg(fr.toLocal(t), Math.max(0.5, 2.5 * k), '#9cc27f', '#5f8f3e', 0.08)).join('');
+  };
+  const lotLegend = (gs: Project['garages']) => {
+    if (!gs.some(lotHas)) return;
+    legend.push({ type: 'fill', fill: '#d9dce0', label: tr('Avtoturargoh yoʻlagi') });
+    legend.push({ type: 'fill', fill: '#e3e6ea', stroke: '#55524b', label: tr('Avtomobil joyi') });
+    if (gs.some(q => lotHas(q) && q.acc?.length)) legend.push({ type: 'fill', fill: '#c9dcf2', stroke: '#55524b', label: tr('Nogironlar joyi (411-band)') });
+    if (gs.some(q => lotHas(q) && q.islands?.length)) legend.push({ type: 'fill', fill: '#cfe3bc', stroke: '#7d9a68', label: tr('Daraxt orolchasi, yashil tasma') });
+  };
 
   const L: string[] = [], legend: LegendItem[] = [];
   const g = (id: string, body: string, attrs = '') => { if (body) L.push(ai ? `<g id="${id}" i:layer="yes" inkscape:groupmode="layer" inkscape:label="${id}"><g clip-path="url(#vp)"${attrs}>${body}</g></g>` : `<g id="${id}" inkscape:groupmode="layer" inkscape:label="${id}"${attrs}>${body}</g>`); };
@@ -565,6 +587,9 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (yards.some(y => y.play.length)) legend.push({ type: 'fill', fill: L2 ? '#f6dcae' : '#ffffff', stroke: '#8f8676', label: tr('Hovli maydonchalari (4-jadval)') });
   }
 
+  // 2c. ochiq avtoturargohlar bosh rejada (10.12) — joylari bilan
+  if (K === 'bosh' || LS) { const lots = doc.garages.filter(q => !q.truck && lotHas(q)); if (lots.length) { g('Ochiq_avtoturargohlar', lots.map(lotSvg).join('')); lotLegend(lots); } }
+
   // 3. loyiha koʻchalari — 06.11: sahna bilan bir xil geometriya (tugunlar, bordyur yoylari, trotuar burchakda aylanadi, qizil chiziq
   //    burchagi yoy bilan, koʻcha ogʻzi va berk uch ochiq); varaqda faqat uchastka (loyiha chegarasi) ichida — tashqarisi kesiladi
   const lS = Ly('streets');
@@ -792,16 +817,17 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (strip.length) { g('Koʻcha_parkovka', strip.join('')); legend.push({ type: 'line', stroke: '#8fa3b8', label: tr('Koʻcha boʻyidagi parkovka (profil)') }); }
     if (gs.length) {
       g('Radius_300m', PK_G.map(r => { const c = centroid(r), rr = Math.max(...r.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))); return `<circle cx="${X(c)}" cy="${Y(c)}" r="${n2((PK_R + rr) * k)}" fill="none" stroke="#5f7488" stroke-width="${lw(0.25)}" stroke-dasharray="2 1"/>`; }).join(''));
-      g('Avtoturargohlar', gs.map(q => { const r = q.ring.map(fr.toLocal); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="${q.kind === 'yer_osti' ? 0.55 : 0.9}" stroke="#4b5563" stroke-width="${lw(0.3)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/>`; }).join('')
-        + gs.flatMap(q => (q.aisles ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="#f6f5f2" stroke="none"/>`)).join('')
-        + gs.flatMap(q => (q.stalls ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="none" stroke="#6b7280" stroke-width="${lw(0.1)}"/>`)).join('')
+      g('Avtoturargohlar', gs.map(q => { if (lotHas(q)) return lotSvg(q); const r = q.ring.map(fr.toLocal); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="${q.kind === 'yer_osti' ? 0.55 : 0.9}" stroke="#4b5563" stroke-width="${lw(0.3)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/>`; }).join('')
+        + gs.filter(q => !lotHas(q)).flatMap(q => (q.aisles ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="#f6f5f2" stroke="none"/>`)).join('')
+        + gs.filter(q => !lotHas(q)).flatMap(q => (q.stalls ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="none" stroke="#6b7280" stroke-width="${lw(0.1)}"/>`)).join('')
         + gs.flatMap(q => [...(q.ramps ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="#d9a441" fill-opacity="0.55" stroke="#1d1d1b" stroke-width="${lw(0.12)}"/>`), ...(q.cores ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="#4b5563" stroke="none"/>`)]).join(''));
       // yer osti avtoturargohi ustidagi binolar — qayta (yer usti yuqorida)
       if (gs.some(q => q.kind === 'yer_osti' || q.kind === 'stilobat')) g('Binolar_yer_ustida', nb.map(({ b, r }) => `<path d="${ringD(r)}" fill="${PK_FAR.has(b.id) ? '#f6dcd5' : '#ecebe7'}" stroke="${INK}" stroke-width="${lw(0.18)}" stroke-linejoin="round"/>`).join(''));
       // yozuv: joylar soni va sathlar — garajning pastki chetida (markazda daha yozuvi turadi)
       g('Avtoturargoh_yozuvlari', gs.filter(q => area(q.ring.map(fr.toLocal)) * k * k > 40).map(q => { const rl = q.ring.map(fr.toLocal), c0 = centroid(rl), c: XY = [c0[0], Math.min(...rl.map(p => p[1])) + 7 / k], t1 = `${q.spaces} ${tr('joy')}`, t2 = q.levels > 1 ? tf2(tr('${n} sath'), { n: q.levels }) : '';
         return `<rect x="${n2(+X(c) - 9)}" y="${n2(+Y(c) - 3.4)}" width="18" height="${t2 ? 7.4 : 4.4}" rx="0.8" fill="#ffffff" fill-opacity="0.9"/><text x="${X(c)}" y="${n2(+Y(c) - 0.3)}" font-size="${T(2.8)}" font-weight="700" text-anchor="middle" fill="#1d1d1b">${esc(t1)}</text>${t2 ? `<text x="${X(c)}" y="${n2(+Y(c) + 2.8)}" font-size="${T(2.5)}" text-anchor="middle" fill="#55524b">${esc(t2)}</text>` : ''}`; }).join(''));
-      for (const kk of ['yer_osti', 'stilobat', 'yer_usti', 'kop_qavatli']) if (gs.some(q => q.kind === kk)) legend.push({ type: 'fill', fill: GK[kk][0], stroke: '#4b5563', label: tr(GK[kk][1]) });
+      for (const kk of ['yer_osti', 'stilobat', 'yer_usti', 'kop_qavatli']) if (gs.some(q => q.kind === kk && !lotHas(q))) legend.push({ type: 'fill', fill: GK[kk][0], stroke: '#4b5563', label: tr(GK[kk][1]) });
+      lotLegend(gs);
       if (gs.some(q => q.ramps?.length)) legend.push({ type: 'fill', fill: '#e9c98a', stroke: '#1d1d1b', label: tr('Pandus (koʻp qavatli)') });
       const ents = gs.flatMap(q => (q.entries ?? []).map(e => ({ at: fr.toLocal(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}) })));
       if (ents.length) {
@@ -866,8 +892,9 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     const GK: Record<string, [string, string]> = { yer_osti: ['#cdd6e0', 'Yer osti avtoturargohi'], stilobat: ['#b8bfc6', 'Stilobatdagi avtoturargoh'], yer_usti: ['#e3e6ea', 'Ochiq avtoturargoh'], kop_qavatli: ['#aeb4bb', 'Koʻp qavatli avtoturargoh'] };
     const gs = doc.garages.filter(q => !q.truck);
     if (gs.length) {
-      g('Avtoturargohlar', gs.map(q => { const r = q.ring.map(fr.toLocal), c = centroid(r); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="0.85" stroke="#4b5563" stroke-width="${lw(0.25)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/><text x="${X(c)}" y="${n2(+Y(c) + 1.2)}" font-size="${T(3.2)}" font-weight="700" text-anchor="middle" fill="#1f3a68">P</text>`; }).join(''));
-      for (const k of ['yer_osti', 'stilobat', 'yer_usti', 'kop_qavatli']) if (gs.some(q => q.kind === k)) legend.push({ type: 'fill', fill: GK[k][0], stroke: '#4b5563', label: tr(GK[k][1]) });
+      g('Avtoturargohlar', gs.map(q => { if (lotHas(q)) return lotSvg(q); const r = q.ring.map(fr.toLocal), c = centroid(r); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="0.85" stroke="#4b5563" stroke-width="${lw(0.25)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/><text x="${X(c)}" y="${n2(+Y(c) + 1.2)}" font-size="${T(3.2)}" font-weight="700" text-anchor="middle" fill="#1f3a68">P</text>`; }).join(''));
+      for (const k of ['yer_osti', 'stilobat', 'yer_usti', 'kop_qavatli']) if (gs.some(q => q.kind === k && !lotHas(q))) legend.push({ type: 'fill', fill: GK[k][0], stroke: '#4b5563', label: tr(GK[k][1]) });
+      lotLegend(gs);
       // 05.11: kirish-chiqish (pandus) va shamollatish shaxtalari (414, 415-bandlar; SanPiN 6.4.1 8-izoh)
       const ents = gs.flatMap(q => (q.entries ?? []).map(e => ({ at: fr.toLocal(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}) })));
       if (ents.length) {

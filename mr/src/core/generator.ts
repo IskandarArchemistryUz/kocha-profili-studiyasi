@@ -1151,6 +1151,35 @@ export function blockParkingNeed(sections: GenSection[], opts: GenOpts = {}): Re
   return parkingNeed({ apartments: res * (opts.netToGross ?? 0.75) / (opts.aptNet ?? 65), tashkent: opts.tashkent, ofisGfa: ofis, tradeAreas: trades, builtIn, hotelGfa: hotel, clinicGfa: clinic });
 }
 
+/**
+ * 10.12: yer osti avtoturargoh izini talabga qadar qisqartirish — dahaning eng uzun qirrasi boʻylab bir uchidan kesiladi (ikki uchi sinanadi),
+ * kesim eni ikkiga boʻlib qidiriladi: sathdagi joylar ≥ perNeed boʻladigan eng tor iz. Natija — iz va uning tipik sath rejasi.
+ */
+export function fitUg(A: XY[], perNeed: number, mod: ParkModule, lv: number, po: Parameters<typeof ugPlan>[3]): { ring: XY[]; P: NonNullable<ReturnType<typeof ugPlan>> } | null {
+  let bi = 0, bl = 0; for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > bl) { bl = l; bi = i; } }
+  const a = A[bi], b = A[(bi + 1) % A.length], u: XY = [(b[0] - a[0]) / bl, (b[1] - a[1]) / bl], v: XY = [-u[1], u[0]];
+  const ts = A.map(p => p[0] * u[0] + p[1] * u[1]), ss = A.map(p => p[0] * v[0] + p[1] * v[1]);
+  const t0 = Math.min(...ts), t1 = Math.max(...ts), s0 = Math.min(...ss) - 1, s1 = Math.max(...ss) + 1, L = t1 - t0;
+  const P2 = (t: number, s: number): [number, number] => [u[0] * t + v[0] * s, u[1] * t + v[1] * s];
+  const cut = (lo: number, hi: number): XY[] | null => {
+    try {
+      const r = polygonClipping.intersection([[...A, A[0]].map(p => [p[0], p[1]] as [number, number])] as Polygon, [[P2(lo, s0), P2(hi, s0), P2(hi, s1), P2(lo, s1), P2(lo, s0)]] as Polygon);
+      const big = r.map(x => x[0]).sort((x, y) => Math.abs(signedArea(y as XY[])) - Math.abs(signedArea(x as XY[])))[0];
+      return big ? (big.slice(0, -1) as XY[]) : null;
+    } catch { return null; }
+  };
+  type Fit = { ring: XY[]; P: NonNullable<ReturnType<typeof ugPlan>> };
+  let best: Fit | null = null as Fit | null;
+  for (const side of [0, 1]) {
+    const at = (w: number): Fit | null => { const R = side ? cut(t1 - w, t1 + 1) : cut(t0 - 1, t0 + w); const P = R ? ugPlan(R, mod, lv, po, inset) : null; return R && P && P.per > 0 ? { ring: R, P } : null; };
+    let lo = Math.min(L, 24), hi = L, got: Fit | null = null as Fit | null;
+    const f0 = at(lo); if (f0 && f0.P.per >= perNeed) got = f0;
+    else for (let k = 0; k < 7 && hi - lo > 2; k++) { const m = (lo + hi) / 2, f = at(m); if (f && f.P.per >= perNeed) { got = f; hi = m; } else lo = m; }
+    if (got && (!best || got.P.per < best.P.per || (got.P.per === best.P.per && Math.abs(signedArea(got.ring)) < Math.abs(signedArea(best.ring))))) best = got;
+  }
+  return best;
+}
+
 const NEED_NAME: Record<string, string> = { kvartiralar: 'xonadonlar', ofis: 'ofis', savdo: 'savdo', maktab: 'maktab', mtm: 'MTM', park: 'park' };
 /** Avtoturargoh: joylar modul boʻyicha (dizayn-kod 6.3), soni — 29-jadval talabi boʻyicha (yoki sigʻimicha) */
 function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: GenOpts): GenParking | null {
@@ -1170,8 +1199,12 @@ function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: Ge
     const P0 = ugPlan(A, mod, 4, po, inset);
     if (!P0 || P0.per <= 0) { r.notes.push('Avtoturargoh uchun joy yetarli emas'); return null; }
     const lv = pk === 'stilobat' ? st : norm ? Math.max(1, Math.min(4, Math.ceil(need / P0.per))) : Math.max(1, Math.round(g.parkLevels ?? 1));
-    const P = ugPlan(A, mod, lv, po, inset) ?? P0, per = P.per;
-    out = { kind: pk, ring: A, levels: lv, spaces: per * lv, ...(intlP ? {} : { need }), module: mod, stalls: P.stalls, aisles: P.aisles, ramps: P.ramps, cores: P.cores, cols: P.cols };
+    let P = ugPlan(A, mod, lv, po, inset) ?? P0, ring = A;
+    // 10.12 (egasi: «har kvartiraga 2 tadan oshiq joy chiqdi, iqtisodga qimmat tushdi»): sath dahaning butun maydonida emas — talabni
+    // qoplaydigan qismida (sathlar soni talabdan, iz — qolgan talabgacha qisqaradi); qoʻlda sath tanlansa — toʻliq sath (avvalgidek)
+    if (pk === 'yer_osti' && norm && need > 0 && P.per * lv > need) { const f = fitUg(A, Math.ceil(need / lv), mod, lv, po); if (f && f.P.per < P.per) { P = f.P; ring = f.ring; } }
+    const per = P.per;
+    out = { kind: pk, ring, levels: lv, spaces: per * lv, ...(intlP ? {} : { need }), module: mod, stalls: P.stalls, aisles: P.aisles, ramps: P.ramps, cores: P.cores, cols: P.cols };
     r.notes.push(`Avtoturargoh (${PARK_NAME[pk]}): ${out.spaces} joy — ${lv} sath × ${per} joy (${modTxt}; tipik sath: rampa ${P.nRamps}, zina-lift tuguni ${P.cores.length}, yongʻin boʻlmasi ${P.otsek} (≤ 3000 m²), eng uzoq joydan zinagacha ${String(P.evac).replace('.', ',')} m yoʻlak boʻylab (≤ 40 m, 1081-band))`, ...P.notes);
   } else {
     // yer usti: binolardan bufer (turar — 10 m, boshqa — 3 m); joylar va boʻlaklar hovlining koʻpi bilan 35 % ida, savdo markazida — butun hovli

@@ -8960,6 +8960,10 @@
 "Eskizlar ${n} tagacha": ["Eskizlar ${n} tagacha","Up to ${n} sketches","До ${n} эскизов"],
 "«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.": ["«${n}» eskizi oʻchirilsinmi? «Bekor qilish» bilan qaytarsa boʻladi.","Delete sketch “${n}”? You can bring it back with Undo.","Удалить эскиз «${n}»? Его можно вернуть кнопкой «Отменить»."],
 "Hovli qoplamasi va piyoda yoʻlaklari — bruschatka": ["","Courtyard paving and footpaths — paving blocks","Покрытие двора и пешеходные дорожки — брусчатка"],
-"Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)": ["","Fire access lane in the courtyard — surface for 16 t loads (asphalt or reinforced paving)","Пожарный проезд во дворе — покрытие под нагрузку 16 т (асфальт или усиленная брусчатка)"]
+"Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)": ["","Fire access lane in the courtyard — surface for 16 t loads (asphalt or reinforced paving)","Пожарный проезд во дворе — покрытие под нагрузку 16 т (асфальт или усиленная брусчатка)"],
+"Avtoturargoh yoʻlagi": ["","Parking aisle","Проезд парковки"],
+"Avtomobil joyi": ["","Parking space","Машино-место"],
+"Nogironlar joyi (411-band)": ["","Accessible space (cl. 411)","Место для МГН (п. 411)"],
+"Daraxt orolchasi, yashil tasma": ["","Tree island, green strip","Островок с деревом, зелёная полоса"]
 }
 }
