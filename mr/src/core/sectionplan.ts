@@ -339,7 +339,7 @@ const KDOWN_MEMO = new Map<string, boolean>();
  *  chuqur korpusdagi 384–1 754 m² li «kvartira» uchun ichki reja soniyalab vaqt oladi */
 const INTERIOR_CAP = 250;
 const aptBad = (a: RuleApt, mods: FacadeMod[]): boolean => {
-  const key = `${ringSig(a)}|${a.door?.map(v => v.toFixed(2)).join(',')}|${a.mods.map(i => { const m = mods[i]; return m ? `${m.a[0].toFixed(1)},${m.a[1].toFixed(1)},${m.b[0].toFixed(1)},${m.b[1].toFixed(1)}` : ''; }).join(';')}`;
+  const key = `${a.rooms}|${JSON.stringify([a.ring, a.door ?? null, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
   const hit = BAD_MEMO.get(key); if (hit !== undefined) return hit;
   const I = aptInteriorK(a, mods), bad = !I || !!I.simple || (I.kFit !== undefined && I.kFit < a.rooms);
   if (BAD_MEMO.size > 3000) BAD_MEMO.clear(); BAD_MEMO.set(key, bad); return bad;
@@ -1836,7 +1836,7 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     if (a.torets) { const bd = sideDoorBack(a, plan.sections[a.sec]?.mop ?? plan.mop, mods); if (bd) a.door = bd; }
     a.wet = wetZone(a.ring, a.door);
     if (a.rooms === 1 && a.area * NET_OF_GROSS < MIN_AREA[1] - 0.05 && a.area <= INTERIOR_CAP) {
-      const key = `N1|${a.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}|${a.door[0].toFixed(2)},${a.door[1].toFixed(2)}|${a.mods.join(',')}`;
+      const key = `N1|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let net = NET_MEMO.get(key);
       if (net === undefined) { const I = aptInteriorK({ ...a, rooms: 1, walls: [] }, mods); net = I && !I.simple ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
       if (net >= MIN_AREA[1] - 0.05) a.net = Math.round(net * 10) / 10;
@@ -1845,7 +1845,7 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     // 34-band). 0,85 ANDOZA koeffitsiyenti bitta xonaga kam chiqarsa (chegaraviy, ≤ 4 m²) — shu xonalar soni bilan ichki reja tuziladi va
     // xonalar yigʻindisi tekshiriladi: yetsa — xonalar soni saqlanadi, sof maydon (net) yoziladi
     if (a.rooms < kWant && a.rooms < 6 && a.area <= INTERIOR_CAP && a.area * NET_OF_GROSS >= MIN_AREA[a.rooms + 1] - 4) {
-      const k1 = a.rooms + 1, key = `${k1}|${a.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}|${a.door[0].toFixed(2)},${a.door[1].toFixed(2)}|${a.mods.join(',')}`;
+      const k1 = a.rooms + 1, key = `${k1}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let net = NET_MEMO.get(key);
       if (net === undefined) { const okI = (I: ReturnType<typeof aptInteriorK>) => I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0;
         // tezlik: avval mebelsiz (arzon) — yetmasa, mebelli tekshirilmaydi; yetsa — mebelli (yakuniy reja bilan bir xil) bilan tasdiqlanadi
@@ -1855,7 +1855,7 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     // 07.12 kech (egasi: «1»): 3+ xonali kvartirada derazali modullar tor (< 3,0 m — umumiy xona eni) va andoza reja sigʻmasa
     // (zaxira reja yoki kamroq xona), bir xona kami bilan andoza chiqsa — kvartira bir xona kam (1-jadval maydoni bu xonalar soniga ham mos)
     if (a.rooms >= 3 && a.area <= INTERIOR_CAP && a.mods.some(i => mods[i] && Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) < 3.0 - 1e-6)) {
-      const key = `K${a.rooms}|${a.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}|${a.door[0].toFixed(2)},${a.door[1].toFixed(2)}|${a.mods.join(',')}`;
+      const key = `K${a.rooms}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let down = KDOWN_MEMO.get(key);
       if (down === undefined) {
         const I = aptInteriorK({ ...a, walls: [] }, mods), bad = !I || I.simple || (!!I.kFit && I.kFit < a.rooms);
