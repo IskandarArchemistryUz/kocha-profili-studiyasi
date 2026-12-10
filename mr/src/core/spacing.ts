@@ -70,6 +70,15 @@ export function spacingIssues(doc: Project): { pairs: SpacingPair[]; checked: nu
   const out: SpacingPair[] = []; let checked = 0, recon = doc.settings.recon === true; const seis8 = (doc.settings.seismic ?? 0) >= 8;
   // 7-izoh: jadval masofalari ikki barobargacha qisqaradi, lekin 6 m (*) dan kam emas; 05.11: 2·Hmax (8-izoh) ham — TALQIN (s8 belgisi)
   const red = (d: number, need: number) => recon && d >= Math.max(6, need / 2) - 0.5;
+  // 10.12 (egasi): «bino uzilmaguncha bitta bino; qayerda uzilsa, keyingisi boshqa bino; bitta bino ichida bir necha seksiya
+  // chok bilan ulanadi». Tutash (< 0,5 m) seksiyalar zanjiri — bitta bino: ular orasiga (masalan, ichki burchakda qanotlar)
+  // 2-jadval masofasi qoʻyilmaydi, qavatlari teng yoki har xil boʻlishi mumkin. Ustma-ust tushish baribir buzilish.
+  const par = B.map((_, i) => i), root = (i: number): number => (par[i] === i ? i : (par[i] = root(par[i])));
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+    if (!bbHit(B[i].bb, B[j].bb, 1) || overlapArea(B[i].r, B[j].r) > 1) continue;
+    if (gapInfo(B[i].r, B[j].r).d < 0.5) par[root(i)] = root(j);
+  }
+  const viaJoint = (i: number, j: number) => root(i) === root(j);
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
     const x = B[i], y = B[j], Hm = Math.max(x.H, y.H);
     // 04.11 (audit): qidiruv masofasi eng katta talabgacha — kʏ = 2,3 (2-ilova, 40–50°) Hmax·2,3 > 2·Hmax
@@ -82,6 +91,7 @@ export function spacingIssues(doc: Project): { pairs: SpacingPair[]; checked: nu
     if (ov > 1) { out.push({ a: x.b.id, b: y.b.id, kind: 'ustma-ust', d: 0, need: 0, ha: x.H, hb: y.H }); continue; }
     const g = gapInfo(x.r, y.r);
     if (g.d < 0.5) continue;                                      // umumiy devor — bitta bino seksiyalari
+    if (viaJoint(i, j)) continue;                                 // bitta bino (chok bilan tutashgan seksiyalar zanjiri)
     // 02.11 (egasi): fasadlar bir-biriga qaramasa — faqat burchaklar diagonal yaqin, fasad roʻparasida bino yoʻq — jadval talabi qoʻyilmaydi
     if (!fronts(x.r, y.r, reach) && !fronts(y.r, x.r, reach)) continue;
     // 6-izoh: koʻp qavatli turar joy ↔ uchastkali past uy — ≥ koʻp qavatli bino balandligi; oynasiz tomondan — yarmi

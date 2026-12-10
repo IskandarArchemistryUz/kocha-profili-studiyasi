@@ -125,3 +125,16 @@ describe('04.11 audit: QMQ 2.01.03-19, 3.1-jadval balandlik va 2-izoh', () => {
     expect(r.evaluate({} as never, d([{ ...bld('k', rect(0, 0, 30, 15), 3), use: 'mtm' } as Building], 10)).status).toBe('fail');
   });
 });
+
+describe('10.12 (egasi): ichki burchak — chok bilan tutashgan qanotlar bitta bino', () => {
+  // burchak seksiyasi c, pastki qanot a chapdan tutash, oʻng qanot b (qiya, oʻtkir burchak) c ustidan tutash va a fasadiga yaqin qaraydi
+  const a = bld('a', rect(0, 0, 30, 15), 12, 'g'), c = bld('c', rect(30, 0, 15, 15), 12, 'g');
+  const b = bld('b', [[33, 15], [45, 15], [38, 45], [26, 45]], 12, 'g');
+  it('ikkalasi bitta burchak seksiyasiga tegsa — masofa talab qilinmaydi (qavatlar teng yoki har xil)', () => {
+    expect(spacingIssues(doc([a, b, c])).pairs).toEqual([]);
+    expect(spacingIssues(doc([a, { ...b, floors: 5 }, c])).pairs).toEqual([]);
+  });
+  it('burchak seksiyasi boʻlmasa — alohida binolar, oddiy talab', () => {
+    expect(spacingIssues(doc([a, b])).pairs.length).toBeGreaterThan(0);
+  });
+});
