@@ -119,3 +119,10 @@ export function deleteEskiz(doc: Project, id: string): Project {
 export function openBase(doc: Project): Project {
   return doc.eskizBase && doc.eskizBase !== doc.eskizActive ? switchEskiz(doc, doc.eskizBase) : doc;
 }
+
+/** Istalgan eskizning toʻliq hujjati (faol — oʻzi; boshqasi — umumiy qism + uning maʼlumoti). Solishtirish hisoblari uchun */
+export function eskizDoc(doc: Project, id: string): Project {
+  if (!doc.eskizlar?.length || id === doc.eskizActive) return doc;
+  const e = doc.eskizlar.find(x => x.id === id); if (!e) return doc;
+  return { ...put(doc, unpack(doc, e.data ?? {})), eskizActive: id };
+}
