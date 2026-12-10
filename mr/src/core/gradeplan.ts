@@ -11,7 +11,7 @@ import type { Project, GradeSet } from './doc';
 import type { XY } from './geo';
 import { frame } from './geo';
 import { PROFILES, type Cat } from './profiles';
-import { grade, cartogram, type GGrid, type GradeIn, type GradeOut, type Carto } from './grading';
+import { grade, cartogram, inPoly, type GGrid, type GradeIn, type GradeOut, type Carto } from './grading';
 
 export type Soil = 'loy' | 'qum' | 'lyoss' | 'chokuvchan';
 export const SOILS: Soil[] = ['loy', 'qum', 'lyoss', 'chokuvchan'];
@@ -49,7 +49,8 @@ const tSample = (t: Terrain, x: number, y: number): number => {
 
 export const GRADE_STEP = 5, GRADE_MAX_NODES = 160_000;
 /** null — uchastka yoʻq */
-export function gradeInput(doc: Project, t: Terrain): GradeIn | null {
+/** tPad — maydonchalar qoʻllangan relyef (core/pads.ts); berilsa, u `t` dan farq qilgan tugunlar qatʼiy loyiha otmetkasi boʻladi */
+export function gradeInput(doc: Project, t: Terrain, tPad?: Terrain | null): GradeIn | null {
   if (!doc.site?.rings?.length) return null;
   const fr = frame(doc.origin), s = gradeSet(doc), lim = surfLimits(s);
   const site = doc.site.rings.map(r => r.map(p => fr.toLocal(p)));
@@ -67,12 +68,21 @@ export function gradeInput(doc: Project, t: Terrain): GradeIn | null {
     return { axis: st.axis.map(q => fr.toLocal(q)), half: w / 2, smax: STREET_SMAX[p?.cat ?? 'mahalliy'] / 1000, smin: STREET_SMIN / 1000 };
   });
   const buildings = doc.buildings.filter(b => b.footprint.length >= 3).map(b => ({ ring: b.footprint.map(q => fr.toLocal(q)) }));
-  return { grid, E, site, streets, buildings, surfMin: lim.min, surfMax: lim.max, balance: s.balance, compact: s.compact, band: 30 };
+  let fixed: GradeIn['fixed'];
+  if (tPad) {
+    const Z = new Float32Array(E.length), mask = new Uint8Array(E.length), rings = (doc.pads ?? []).map(p => [p.ring.map(q => fr.toLocal(q))]); let any = false;
+    for (let j = 0; j < grid.ny; j++) for (let i = 0; i < grid.nx; i++) {
+      const q = j * grid.nx + i, x = x0 + i * step, y = y0 + j * step, z = tSample(tPad, x, y); Z[q] = z;
+      if (Math.abs(z - E[q]) > 0.01 || rings.some(r => inPoly(x, y, r))) { mask[q] = 1; any = true; }   // maydoncha ichi (yer bilan teng joyi ham) va otkos
+    }
+    if (any) fixed = { mask, Z };
+  }
+  return { grid, E, site, streets, buildings, surfMin: lim.min, surfMax: lim.max, balance: s.balance, compact: s.compact, band: 30, ...(fixed ? { fixed } : {}) };
 }
 
 export interface GradeResult { inp: GradeIn; out: GradeOut; carto: Carto; set: Required<GradeSet>; limits: { min: number; max: number; raw: [number, number] }; ms: number }
-export function gradeProject(doc: Project, t: Terrain): GradeResult | null {
-  const inp = gradeInput(doc, t); if (!inp) return null;
+export function gradeProject(doc: Project, t: Terrain, tPad?: Terrain | null): GradeResult | null {
+  const inp = gradeInput(doc, t, tPad); if (!inp) return null;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0, out = grade(inp), set = gradeSet(doc);
   return { inp, out, carto: cartogram(inp.grid, inp.E, out.D, inp.site, set.q), set, limits: surfLimits(set), ms: (typeof performance !== 'undefined' ? performance.now() : 0) - t0 };
 }
