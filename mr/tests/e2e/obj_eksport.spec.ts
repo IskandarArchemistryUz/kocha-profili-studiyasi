@@ -10,5 +10,6 @@ test('obj: bo‘sh loyiha — xabar; binolar bilan — fayl', async ({ page }) =
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo'); await page.waitForTimeout(3000);
   await page.click('[data-step=eksport]');
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#exObj')]);
+  const t = await readFile((await d.path())!, 'utf8');
   expect(t).toMatch(/^v /m);
 });
