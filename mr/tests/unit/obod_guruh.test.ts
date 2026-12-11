@@ -45,9 +45,9 @@ describe('obodonlashtirish guruhlari', { timeout: 60_000 }, () => {
     expect(m2(A.ug)).toBeCloseTo(D.greenUg + D.greenSt, -1); expect(A.ug.length).toBeGreaterThan(0);
     expect(m2(A.play)).toBeCloseTo(D.playGot, -1);
     // maysa: hovli + yashil kvartal + koʻcha tasmalari — smetadagi `maysa` hajmidan ±5 % (koʻcha tasmalari chorrahada birlashadi)
-    const ms = projectEstimate(doc, D).lines.find(l => l.k === 'maysa')!.q; expect(Math.abs(m2(A.green) - ms) / ms).toBeLessThan(0.05);
-    // qoplama, yoʻlak va yongʻin yoʻlagi rejada qisman ustma-ust — birlashmasi smeta yigʻindisidan ±5 %
-    const pv = m2(A.pave), q = D.yardPave + D.yardFire; expect(Math.abs(pv - q) / q).toBeLessThan(0.05);
+    const ms = projectEstimate(doc, D).lines.find(l => l.k === 'maysa')!.q; expect(Math.abs(m2(A.green) - ms) / ms).toBeLessThan(0.01);
+    // 11.12: qoplama + yongʻin yoʻlagi = ularning rejadagi birlashmasi (smeta hajmi ham shundan)
+    expect(m2(A.pave)).toBeCloseTo(D.yardPave + D.yardFire, -1);
     expect(obodAreas(doc, landscape(doc))).toBe(A);   // eslab qolinadi
     // stilobat tomidagi maysa — tom sathida (z > 0), hajmi `greenSt` ga teng
     const st = migrate(JSON.parse(fs.readFileSync(new URL('../fixtures/hovli/stilobat-1q.json', import.meta.url), 'utf8'))), Ds = derive(st), As = obodAreas(st, landscape(st));

@@ -80,10 +80,14 @@ function obodAreasRaw(doc: Project, yards: Yard[]): AreaSet {
   const out: AreaSet = { ug: [], pave: [], play: [], green: [] };
   for (const y of live) {
     const z = y.z ?? 0, gb = greenB.has(y.block);
+    // 11.12: yongʻin yoʻlagi — ogʻizdagi davomi va aylanish maydonchasi bilan (smetadagi `yardHard` bilan bir xil); uning ostidagi maysa — maysa emas
+    const fire = uni([mp(y.fire?.lane ?? []), mp(y.fire?.turns ?? [])]);
+    const green = fire.length && y.green.length ? op(() => polygonClipping.difference(mp(y.green), fire), mp(y.green)) : mp(y.green);
+    // inshoot ustida — `greenUg + greenSt` bilan bir xil (86-band balansidan; yongʻin yoʻlagi ayirilmaydi)
     if (!gb && y.green.length) out.ug.push(...polys(z > 0 ? mp(y.green) : ug.length ? op(() => polygonClipping.intersection(mp(y.green), ug), []) : [], z));
-    out.pave.push(...polys(uni([mp(y.paving), mp(y.paths), mp(y.fire?.lane ?? [])]), z));
+    out.pave.push(...polys(uni([mp(y.paving), mp(y.paths), fire]), z));
     out.play.push(...y.play.filter(q => q.ring.length >= 3).map(q => ({ rings: [q.ring], z })));
-    if (!gb && y.green.length) out.green.push(...polys(mp(y.green), z));
+    if (!gb && green.length) out.green.push(...polys(green, z));
   }
   for (const i of greenB) out.green.push(...polys(mp([plan.blocks[i].rings]), 0));
   // koʻcha profilidagi yashil va ajratuvchi tasmalar (smetada — `STREET_KEY` → maysa); chorrahalarda birlashtiriladi

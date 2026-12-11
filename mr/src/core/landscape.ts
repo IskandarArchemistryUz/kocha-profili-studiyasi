@@ -254,6 +254,25 @@ function landscapeRaw(doc: Project): Yard[] {
  *  287-band: nam substrat yuki 700 kg/m³. Sukut 1,0 m — ANDOZA (yer osti avtoturargohi ustidagi hovlilarda odatiy qalinlik; loyihachi aniqlaydi) */
 export const SOIL_LAWN = 0.25, SOIL_SHRUB = 0.4, SOIL_TREE = 0.9, SOIL_DEF = 1.0, SOIL_RHO = 0.7;
 export const soilOf = (doc: Project): number => doc.settings.soil ?? SOIL_DEF;
+/**
+ * 11.12 (egasi «ok»; `claude/inshoot-obod-narx-08-12.md` 5-boʻlim): hovlidagi qattiq qoplama — rejadagi maydon, har m² bir marta.
+ * `areas.paving` = qoplama izi + yongʻin yoʻlagining dastlabki maydoni (`fire.area`); keyin yoʻlakka ogʻizdagi davomi qoʻshiladi (qoplama
+ * ustiga tushadi) va boshi berk uchida aylanish maydonchasi (`fire.turns`) — avvalgi smeta formulasi (`paving − fire.area + paths`, `fire.area`)
+ * davomini ikki marta sanardi, aylanish maydonchasini sanamas edi. fire — yongʻin yoʻlagi (davomi va aylanish maydonchasi bilan, birlashma);
+ * pave — qoplama va yoʻlaklarning yongʻin yoʻlagidan tashqari qismi; greenFire — maysaning yongʻin yoʻlagi ostidagi qismi (smetadagi maysadan
+ * ayiriladi; 86-band balansi bu yerda oʻzgarmaydi).
+ */
+const HARD = new WeakMap<Yard, { pave: number; fire: number; greenFire: number }>();
+export function yardHard(y: Yard): { pave: number; fire: number; greenFire: number } {
+  const hit = HARD.get(y); if (hit) return hit;
+  const cl = (r: XY[]): [number, number][] => (r.length && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.map(p => [p[0], p[1]] as [number, number]) : close(r));
+  const mp = (x: XY[][][] | undefined) => (x ?? []).filter(p => p[0]?.length >= 3).map(p => p.map(cl)) as MultiPolygon;
+  const uni = (ms: MultiPolygon[]): MultiPolygon => { const m = ms.filter(x => x.length); return m.length ? tryOp(() => polygonClipping.union(m[0], ...m.slice(1)), m.flat()) : []; };
+  const fire = uni([mp(y.fire?.lane), mp(y.fire?.turns)]), hard = uni([mp(y.paving), mp(y.paths)]);
+  const pave = fire.length && hard.length ? tryOp(() => polygonClipping.difference(hard, fire), hard) : hard;
+  const gr = mp(y.green), gf = fire.length && gr.length ? tryOp(() => polygonClipping.intersection(gr, fire), [] as MultiPolygon) : [];
+  const v = { pave: mpArea(pave), fire: mpArea(fire), greenFire: mpArea(gf) }; HARD.set(y, v); return v;
+}
 /** Yer osti avtoturargohlari izi (mahalliy koordinatalarda, birlashtirilgan) */
 export function ugUnion(doc: Project): MultiPolygon {
   const fr = frame(doc.origin), ugR = doc.garages.filter(g => g.kind === 'yer_osti' && g.ring.length >= 3).map(g => [g.ring.map(fr.toLocal)] as Polygon);
