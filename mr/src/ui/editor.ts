@@ -148,7 +148,7 @@ import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
 import { JOBS_NOTE } from '../core/jobs';
 import { landscape, SOIL_DEF } from '../core/landscape';
-import { MATS, roofParts, hexStr, roofUseOf, baseFloors, type Mat, type MatBase, type Roof, type RoofUse } from '../core/roof';
+import { MATS, roofParts, hexStr, roofUseOf, baseFloors, shapeOf, roofFloors, roofRise, type Mat, type MatBase, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type Rail } from '../core/tomtosiq';
 import { ROOF_EDGE, ROOF_OTHER } from '../core/tomust';
@@ -158,6 +158,7 @@ import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
+import { isSlant, slantTiers, slantEdge, slantCenter, slantSharedOf, tizmaPlan, type Slant } from '../core/slant';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
 import type { Shade } from '../core/doc';
 import { hydrology, HAND_BINS, TWI_BINS, type Hydro } from '../core/hydro';
@@ -2933,6 +2934,18 @@ export class Editor {
         return { id: 'base', k: 'Pastki qavatlar', v: bp.v == null ? tr('aralash') : bp.v === '' ? tr('tana bilan bir xil') : `${tr(MATS.find(m => m.id === bp.v)!.name)}${nTxt ? ` · ${nTxt}` : ''}`, ic: pg('mat', (bp.top || mat.top || 'suvoq') as Mat, 28), cols: 4, opts: [], custom,
           note: 'Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.' };
       })(),
+      (() => {   // 10.12 (egasi namunasi: pogʻona + bogʻ + toʻq penthaus): yuqori qavatlar — oʻz materiali
+        const tp = pick(b => b.topMat?.mat ?? ''), tfP = pick(b => b.topMat ? b.topMat.f ?? 2 : -1), on = list.some(b => b.topMat);
+        const setTop = (m: Mat | null, f?: number) => { if (!list.length) { toast(tr('Binolar yoʻq')); return; }
+          this.run(() => { for (const b of list) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { topMat: m ? { mat: m, f: f ?? b.topMat?.f ?? 2 } : undefined } }); }); };
+        const tiles = h('div', { class: 'tiles c4' },
+          h('button', { class: 'tile', 'data-top': 'yoq', 'aria-pressed': tp.v === '', disabled: !any, title: tr('Tana bilan bir xil'), onclick: () => setTop(null), html: pg('mat', mat.top ?? 'suvoq') + `<span>${tr('Tana bilan bir xil')}</span>` }),
+          ...MATS.map(m => h('button', { class: 'tile', 'data-top': m.id, 'aria-pressed': tp.v === m.id, disabled: !any, title: `${tr(m.name)} — ${tr(m.hint)}`, onclick: () => setTop(m.id), html: pg('mat', m.id) + `<span>${shyWord(tr(m.name))}</span>` })));
+        const seg = h('div', { class: 'seg', role: 'group', id: 'topFl', 'aria-label': tr('Yuqori qavatlar soni') }, ...[1, 2, 3].map(f => h('button', { 'data-tf': String(f), 'aria-pressed': on && tfP.v === f, disabled: !on, onclick: () => { const l = list.filter(b => b.topMat); this.run(() => { for (const b of l) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { topMat: { mat: b.topMat!.mat, f } } }); }); } }, `${f} ${tr('qavat')}`)));
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, tiles, on ? seg : '');
+        return { id: 'topMat', k: 'Yuqori qavatlar', v: tp.v == null ? tr('aralash') : tp.v === '' ? tr('tana bilan bir xil') : `${tr(MATS.find(m => m.id === tp.v)!.name)}${tfP.v && tfP.v > 0 ? ` · ${tfP.v} ${tr('qavat')}` : ''}`, ic: pg('mat', (tp.top || mat.top || 'suvoq') as Mat, 28), cols: 4, opts: [], custom,
+          note: tr('Penthaus — yuqori 1–3 qavat boshqa material va katta oynalar bilan (pogʻona yoki cheginish ustida yaxshi koʻrinadi).') };
+      })(),
       ...(mat.top === 'kompozit' ? [(() => {   // 07.12: kompozit panel yadrosi — yongʻin sinfi shunga bogʻliq (ShNQ 2.01.02-04, 6.191)
         const kp = list.filter(b => b.mat === 'kompozit'), cur = pick(b => b.mat === 'kompozit' ? b.acp ?? 'fr' : null), c = cur.v ?? null;
         const custom = h('div', { class: 'seg', role: 'group', id: 'acpSeg', 'aria-label': tr('Kompozit panel yadrosi') },
@@ -2951,7 +2964,66 @@ export class Editor {
         note: bal.top === 'yoq' ? 'Avval balkon turini tanlang.' : undefined,
         opts: BALPAT_OPTS.map(x => ({ key: 'bpat', val: x.id, n: tr(x.n), on: bpat.v === x.id, g: 'bpat', gk: x.id, dis: bal.top === 'yoq', set: () => apply({ balPat: x.id }) })) },
       { id: 'roof', k: 'Tom shakli', v: nm(SHAPE_OPTS, shape.v), ic: pg('roof', shape.top ?? 'tekis', 28), cols: 4,
-        opts: SHAPE_OPTS.map(x => ({ key: 'roof', val: x.id, n: tr(x.n), on: shape.v === x.id, g: 'roof', gk: x.id, set: () => apply({ roof: x.id }) })) },   // qoplama ulushlari saqlanadi (qiya tomda — faqat quyosh)
+        opts: SHAPE_OPTS.map(x => ({ key: 'roof', val: x.id, n: tr(x.n), on: shape.v === x.id, g: 'roof', gk: x.id, set: () => apply({ roof: x.id }) })) },
+      (() => {   // 10.12 (egasi namunalari: Kopengagen/Oslo frontonli qatorlar, mansarda): tom ichidagi qavatlar va tom derazalari
+        const pl = list.filter(b => ['ikki', 'tort', 'mansard'].includes(shapeOf(b.roof)) && b.floors >= 3), rfP = pick(b => roofFloors(b)), ok = pl.length > 0;
+        const setRf = (n: number) => { if (!ok) { toast(tr('Avval tom shaklini tanlang: ikki, toʻrt nishabli yoki mansardali')); return; }
+          this.run(() => { for (const b of pl) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { roofF: n } }); }); };
+        const seg = h('div', { class: 'seg', role: 'group', id: 'roofFSeg', 'aria-label': tr('Tom ichidagi qavatlar') },
+          ...[0, 1, 2].map(n => h('button', { 'data-rf': String(n), 'aria-pressed': ok && rfP.v === n, disabled: !ok, onclick: () => setRf(n) }, n ? `${n} ${tr('qavat')}` : tr('Yoʻq'))));
+        const b0 = pl[0], rf0 = b0 ? roofFloors(b0) : 0;
+        const deg = (() => { if (!b0 || !rf0) return 0; if (shapeOf(b0.roof) === 'mansard') return 70; const r = b0.footprint.map(fr.toLocal), xs = r.map(q => q[0]), ys = r.map(q => q[1]), w = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); return Math.round(Math.atan2(roofRise(rf0, doc.settings.floorHeight, shapeOf(b0.roof)), w / 2) * 180 / Math.PI); })();
+        const dmP = pick(b => b.roofWin ?? 'oyna'), setDm = (v: 'oyna' | 'dormer') => this.run(() => { for (const b of pl) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { roofWin: v === 'dormer' ? 'dormer' : undefined } }); });
+        const dseg = h('div', { class: 'seg', role: 'group', id: 'roofWinSeg', 'aria-label': tr('Tom derazasi') },
+          h('button', { 'data-rw': 'oyna', 'aria-pressed': ok && dmP.v === 'oyna', disabled: !ok || !rfP.v, onclick: () => setDm('oyna') }, tr('Tom oynasi')),
+          h('button', { 'data-rw': 'dormer', 'aria-pressed': ok && dmP.v === 'dormer', disabled: !ok || !rfP.v, title: tr('Tomdan chiqib turgan deraza uychasi — xonada tik deraza va toʻliq balandlik'), onclick: () => setDm('dormer') }, tr('Dormer')));
+        const ml = pl.filter(b => shapeOf(b.roof) === 'mansard'), msP = pick(b => b.mStyle ?? 'klassik'), setMs = (v: 'klassik' | 'zamonaviy') => this.run(() => { for (const b of ml) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { mStyle: v === 'zamonaviy' ? 'zamonaviy' : undefined } }); });
+        const mseg = ml.length ? h('div', { class: 'seg', role: 'group', id: 'mStyleSeg', 'aria-label': tr('Mansarda uslubi') },   // 11.12
+          h('button', { 'data-ms': 'klassik', 'aria-pressed': msP.v === 'klassik', title: tr('Toʻrt tomoni tik, shifer, dormerlar'), onclick: () => setMs('klassik') }, tr('Klassik')),
+          h('button', { 'data-ms': 'zamonaviy', 'aria-pressed': msP.v === 'zamonaviy', title: tr('Tik toʻq tom, tepasi tekis, uchlari gʻisht fronton; dormerlar faqat koʻcha va hovli tomonda'), onclick: () => setMs('zamonaviy') }, tr('Zamonaviy'))) : '';
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, seg, dseg, mseg,
+          deg ? h('div', { class: 't-small', id: 'roofFDeg' }, `${tr('Nishab')} ≈ ${deg}° (${Math.round(Math.tan(deg * Math.PI / 180) * 100)} %) · ${tr('tom derazalari har tom qavatida')}`) : '');
+        return { id: 'roofF', k: 'Tom ichidagi qavatlar', v: !ok ? tr('faqat qiya tomda') : rfP.v == null ? tr('aralash') : rfP.v ? `${rfP.v} ${tr('qavat')}` : tr('Yoʻq'), ic: pg('roof', shape.top === 'mansard' ? 'tort' : shape.top ?? 'ikki', 28), cols: 3, opts: [], custom,
+          note: tr('Yuqori 1–2 qavat tik nishabli tom ichida (Kopengagen, Oslo frontonli qatorlari; mansarda). Qavatlar soni oʻzgarmaydi — devor pastroq, tom balandroq. ShNQ 2.03.10-24, 1-jadval: cherepitsa uchun nishab 40–50 % (22–27°) — undan tiki uchun mahkamlash alohida hisoblanadi.') };
+      })(),
+      (() => {   // 11.12: karniz chiqishi — qiya tomda devor va derazalarga soya, yomgʻir suvi devordan uzoqda
+        const pl = list.filter(b => shapeOf(b.roof) !== 'tekis'), eP = pick(b => b.eave ?? 0), ok = pl.length > 0;
+        const setE = (e: number) => { if (!ok) { toast(tr('Karniz — qiya tomda')); return; } this.run(() => { for (const b of pl) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { eave: e || undefined } }); }); };
+        const seg = h('div', { class: 'seg', role: 'group', id: 'eaveSeg', 'aria-label': tr('Karniz chiqishi') }, ...[0, 0.3, 0.6, 0.9].map(e => h('button', { 'data-eave': String(e), 'aria-pressed': ok && eP.v === e, disabled: !ok, onclick: () => setE(e) }, e ? `${fmt(e, 1)} m` : tr('Yoʻq'))));
+        return { id: 'eave', k: 'Karniz chiqishi', v: !ok ? tr('faqat qiya tomda') : eP.v == null ? tr('aralash') : eP.v ? `${fmt(eP.v, 1)} m` : tr('Yoʻq'), ic: pg('roof', shape.top === 'mansard' ? 'tort' : shape.top ?? 'ikki', 28), cols: 4, opts: [], custom: h('div', {}, seg),
+          note: tr('Tom devordan tashqariga chiqadi: yozda devor va yuqori qavat derazalariga soya, yomgʻir suvi devordan uzoqda tushadi. Odatda 0,5–0,8 m.') };
+      })(),   // qoplama ulushlari saqlanadi (qiya tomda — faqat quyosh)
+      (() => {   // 10.12 (egasi: «diagonallik — Kopengagenda koʻp»): qiya kesilgan hajm — core/slant.ts
+        const cand = list.filter(b => b.floors >= 3 && !(b.gen && ['uy', 'taunhaus', 'stilobat'].includes(b.gen.kind)));
+        const mm = new Set(cand.map(b => isSlant(b.slant) ? b.slant.mode : 'yoq')), mode = { v: mm.size === 1 ? [...mm][0] : null as string | null }, loTop = cand.find(b => isSlant(b.slant))?.slant?.lo;
+        const setSl = (f: (b: Project['buildings'][number]) => Slant | null) => {
+          if (!cand.length) { toast(tr('Qiya kesish uchun 3 qavatdan baland binolar kerak')); return; }
+          // 11.12: tizmada qoʻshni seksiyalar choklarda bir balandlikda uchrashadi (tizmaPlan), qolgan rejimlarda tutash devor past tomon boʻlmaydi
+          const tp = cand.some(b => f(b)?.mode === 'tizma') ? tizmaPlan(cand, fr.toLocal) : null;
+          this.run(() => { for (const b of cand) { let sl = f(b); const r = b.footprint.map(fr.toLocal);
+            if (sl?.mode === 'tizma' && tp) { const k = tp.get(b.id); sl = { ...sl, edge: k ?? sl.edge }; }
+            this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: sl ? { slant: sl, tiers: slantTiers(r, b.floors, sl, slantCenter(doc.buildings, b, fr.toLocal), slantSharedOf(doc.buildings, b, fr.toLocal)), roof: 'tekis' } : { slant: undefined, tiers: isSlant(b.slant) ? undefined : b.tiers } }); } });
+        };
+        const cur = (b: Project['buildings'][number]): Slant => isSlant(b.slant) ? b.slant : { lo: Math.max(1, Math.round(b.floors * 0.4)), edge: 'hovli', mode: 'qiya' };
+        const MODES = [{ id: 'yoq', n: 'Yoʻq' }, { id: 'qiya', n: 'Qiya' }, { id: 'pogona', n: 'Pogʻona' }, { id: 'tizma', n: 'Tizma' }, { id: 'siniq', n: 'Siniq' }] as const;   // Qiya — qiya tekislik, Tizma — qiya tizmali tom
+        const seg = h('div', { class: 'seg', role: 'group', id: 'slantSeg', style: 'flex-wrap:wrap', 'aria-label': tr('Qiya kesish') },
+          ...MODES.map(m => h('button', { 'data-slant': m.id, 'aria-pressed': mode.v === m.id, disabled: !cand.length, onclick: () => setSl(b => m.id === 'yoq' ? null : { ...cur(b), mode: m.id, ...(m.id === 'tizma' || m.id === 'siniq' ? { lo: Math.max(1, b.floors - 3), corner: undefined, ...(cur(b).mode === 'siniq' || cur(b).mode === 'tizma' ? {} : { edge: 'hovli' as const }) } : cur(b).mode === 'tizma' || cur(b).mode === 'siniq' ? { edge: 'hovli' as const } : {}) }) }, tr(m.n))));
+        const on = cand.some(b => isSlant(b.slant));
+        const lin = h('input', { type: 'number', class: 'input', id: 'slantLo', min: 1, max: 40, step: 1, value: loTop ?? 3, 'aria-label': tr('Past tomon, qavat'), disabled: !on, style: 'width:64px' }) as HTMLInputElement;
+        lin.onchange = () => { const v = Math.round(Number(lin.value)); if (v >= 1) setSl(b => isSlant(b.slant) ? { ...b.slant, lo: Math.min(b.floors - 1, v) } : null); };
+        const side = h('div', { class: 'seg', role: 'group', id: 'slantSide', 'aria-label': tr('Past tomon') },
+          h('button', { 'data-side': 'hovli', 'aria-pressed': on && cand.every(b => !isSlant(b.slant) || b.slant.edge === 'hovli'), disabled: !on, title: tr('Har qanot hovli tomonda past — hovliga quyosh va osmon'), onclick: () => setSl(b => isSlant(b.slant) ? { ...b.slant, edge: 'hovli' } : null) }, tr('Hovliga')),
+          h('button', { 'data-side': 'avto', 'aria-pressed': on && cand.every(b => !isSlant(b.slant) || b.slant.edge === 'avto'), disabled: !on, onclick: () => setSl(b => isSlant(b.slant) ? { ...b.slant, edge: 'avto' } : null) }, tr('Janubga')),
+          h('button', { 'data-side': 'corner', 'aria-pressed': on && cand.some(b => isSlant(b.slant) && !!b.slant.corner), disabled: !on, title: tr('Ikki qoʻshni devordan pogʻona — burchakka tushib boradi (Oslo)'), onclick: () => { const c2 = !cand.some(b => isSlant(b.slant) && !!b.slant.corner); setSl(b => isSlant(b.slant) ? { ...b.slant, corner: c2 || undefined } : null); } }, tr('Burchak')),
+          h('button', { 'data-side': 'next', disabled: !on, title: tr('Past tomonni keyingi devorga oʻtkazish'), onclick: () => setSl(b => { if (!isSlant(b.slant)) return null; const r = b.footprint.map(fr.toLocal); return { ...b.slant, edge: (slantEdge(r, b.slant.edge, slantCenter(doc.buildings, b, fr.toLocal)) + 1) % r.length }; }) }, '↻'));
+        const gfaK = (() => { let a = 0, g = 0; for (const b of cand) { const r = b.footprint.map(fr.toLocal); a += area(r) * b.floors; g += b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : area(r) * b.floors; } return a ? g / a : 1; })();
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, seg,
+          on ? h('label', { class: 't-small', style: 'display:flex;align-items:center;gap:8px' }, tr('Past tomon'), lin, h('span', {}, tr('qavat'))) : '',
+          on ? side : '',
+          on ? h('div', { class: 't-small', id: 'slantGfa' }, `${tr('Qavatlar maydoni')}: ${Math.round(gfaK * 100)} % ${tr('toʻliq hajmdan')}`) : '');
+        return { id: 'slant', k: 'Qiya kesish', v: mode.v == null ? tr('aralash') : tr(MODES.find(m => m.id === mode.v)!.n), ic: pg('roof', 'bir', 28), cols: 3, opts: [], custom,
+          note: tr('Bino tepasi past tomondan baland tomonga qavatma-qavat koʻtariladi (Kopengagen: 8 House, Nordhavn). Sukutda har qanot hovli tomonda past — janubiy qanot hovliga soya tashlamaydi, hovliga quyosh va osmon ochiladi. Pogʻonali rejimda har qavatda terrasa — foydalaniladigan tom, toʻsiq ≥ 1,2 m (ShNQ 2.03.10-24, 65-band).') };
+      })(),
       (() => {   // 07.12 (T3): qoplama — tomning boʻsh qismidagi ulushlar; andoza plitkalari + aniq ulushlar
         const opts: Opt[] = COVER_PRESETS.map(x => ({ key: 'cover', val: x.id, n: tr(x.n), on: cover.v === x.id, g: 'cover', gk: x.id,
           set: () => apply(x.flat && flatOnly ? { roof: 'tekis', roofUse: x.use } : { roofUse: x.use }) }));
