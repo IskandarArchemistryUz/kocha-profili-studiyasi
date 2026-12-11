@@ -1707,7 +1707,10 @@ function towerPlan(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | 
       : { tag, len, full: box(cu - a, cu - a + SW, v0, v0 + L2), st: box(cu - a, cu - a + SW, v0, v0 + L2), strip: null, blind: blindSide(0, v0, 0) }; };
   const exts = scs.map(c => ext(c.tag, c.len));
   const okC = (c: SC, need: number) => c.len >= need && !c.blind && inR(c.full) && openTouchT(c.st);
-  const pick0 = cross ? null : scs.find(c => okC(c, SL)), pick1 = cross || pick0 ? null : exts.filter(c => okC(c, 4.0 - CORR_W)).sort((x, y) => y.len - x.len)[0] ?? null;
+  // 11.12: halqaga chuqurroq kirgan zina (pick1) ikkala tomondan MOP ga tegadi — evac masofasini qisqartiradi;
+  // tashqi zina (pick0) faqat bir tomondan tegib uzun halqada evac > 12 m boʻladi (minora 24×24, ≥ 28 m)
+  const pick1 = cross ? null : exts.filter(c => okC(c, 4.0 - CORR_W)).sort((x, y) => y.len - x.len)[0] ?? null;
+  const pick0 = cross || pick1 ? null : scs.find(c => okC(c, SL));
   // 12.11 (eski navbat, 8-band; 06.11 egasi, bino 47): «+» minorada ham zina fasadga — qanotning ichki burchak yonidagi yon devoriga
   // (tor tomoni fasadda, 08.11 qoidasi): katak qanot boshida, vestibyulga tegadi; qanotning qolgan eni boʻyicha shu tasma — MOP (kvartiralar eshigi)
   type XC = { tag: 'v+' | 'u+' | 'v-' | 'u-'; st: XY[]; strip: XY[] };
@@ -2163,7 +2166,8 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
   // TALQIN: 173-band seksiyada derazasiz xollga ruxsat beradi (eng uzoq kvartira eshigidan zinagacha ≤ 12 m) — shunday seksiya
   // «seksiya turi»; masofa > 12 m boʻlsa — «yoʻlakli tur» (174-band ham yoʻlakda deraza talab qiladi). Deraza balandligi 1,5 m — ANDOZA
   const WIN_H = 1.5;
-  const farOf = (sc: (typeof secs)[number]) => Math.max(0, ...sc.apts.map(i => { const a = pl.apts[i], d = a.door; const st = sc.stairs.flatMap(q => stairDoors(q, sc.mop, (sc as { tambur?: XY[][] }).tambur ?? [])); return st.length ? Math.min(...st.map(c => Math.abs(d[0] - c[0]) + Math.abs(d[1] - c[1]))) : 0; }));
+  // 11.12: MOP ichidagi eng qisqa yoʻl (mopPaths) orqali — evac bilan bir xil usul; aks holda Manxetten masofa halqa koridorli minorada notoʻgʻri katta boʻladi
+  const farOf = (sc: (typeof secs)[number]) => { const key = secs.indexOf(sc); const pf = pathOf.get(key) ?? mopPaths([...sc.mop, ...((sc as { tambur?: XY[][] }).tambur ?? [])], sc.stairs.flatMap(q => stairDoors(q, sc.mop, (sc as { tambur?: XY[][] }).tambur ?? []))); return Math.max(0, ...sc.apts.map(i => { const a = pl.apts[i], d = a.door, g = pf(d); const st = sc.stairs.flatMap(q => stairDoors(q, sc.mop, (sc as { tambur?: XY[][] }).tambur ?? [])); return g ?? (st.length ? Math.min(...st.map(c => Math.abs(d[0] - c[0]) + Math.abs(d[1] - c[1]))) : 0); })); };
   const corrSecs = secs.filter(sc => sc.apts.length && farOf(sc) > 12.05);
   // 07.12: yorugʻlik choʻntagidagi oyna poldan shiftgacha (balandligi 2,4 m — ANDOZA, 3,0–3,3 m qavatda); boshqalari 1,5 m
   const FULL_H = 2.4;
