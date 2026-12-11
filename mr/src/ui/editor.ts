@@ -184,6 +184,7 @@ import { PALETTES, palOf, basePrefs, setBasePrefs } from '../context/mapstyle';
 import { projectStreetsGeo, CURB_R, CURB_R_RECON } from '../scene/streets3d';
 import { openGraphics, downloadIllustrator } from './graphics';
 import { norm as normSheet } from './sheets';
+import type { AlbumHas, FillKind, FillRes } from '../core/albumpick';   // 11.12: «Yuklab toʻldirish»
 import { openChizmadon } from '../chizmadon/ui';
 import type { ChInbox } from '../chizmadon/model';
 import type { PlanSrc, PlanMap } from '../chizmadon/materials';
@@ -7120,9 +7121,50 @@ export class Editor {
     return paintLegend(look, doc.buildings.filter(b => b.floors > 0), d?.kept ?? 0, d?.gone ?? 0);
   }
 
+  /** 10.12: «Albom tarkibi» — qaysi tahlil natijasi bor; 11.12 (albom tekshiruvi 5): xizmat obyektlari va bekatlar ham */
+  private albumHas(): Omit<AlbumHas, 'social' | 'limits'> {
+    const doc = this.store.doc;
+    let svc: Record<string, boolean> | undefined;
+    try { const s = this.svcSheet(); if (s.length) svc = Object.fromEntries(s.map(x => [x.id, x.src.length > 0])); } catch { /* nomaʼlum — varaq «bor» */ }
+    const stops = (this.svc.poi?.pois ?? []).some(p => p.kind === 'bekat' || p.kind === 'metro') || doc.pois.some(q => q.kind === 'bekat' || q.kind === 'metro');
+    return { wind: !!this.windNow(), heat: !!this.heatCache, relief: !!this.gradeTerrain(), insol: !!this.insolGrid, svc, stops };
+  }
+  /**
+   * 11.12 (albom tekshiruvi 5, egasi «ok» maketga): «Albom tarkibi» → «Yuklab toʻldirish» — mavjud yuklash va hisoblarni chaqiradi
+   * (1-qadam atrofi va relyefi, 9-qadam atrof obyektlari, 6-qadam iqlimi, insolyatsiya, yuza qizishi). Soʻralmasa hech narsa yuklanmaydi.
+   */
+  private async albumFill(k: FillKind): Promise<FillRes> {
+    const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+    const until = async (f: () => boolean, ms: number) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(300); return f(); };
+    try {
+      switch (k) {
+        case 'ctx': {
+          if (!this.store.doc.context.loaded) this.run(() => this.store.dispatch({ type: 'setContext', patch: { loaded: true } }));
+          await wait(400); await until(() => !this.ctx.busy, 180_000);
+          // atrof bor, relyef yoʻq (avval yiqilgan) — bir marta qayta yuklash
+          if (!this.gradeTerrain() && this.ctxMgr.current && !this.ctxMgr.current.terrain && !this.ctx.err) { await this.ensureContext(true); await until(() => !this.ctx.busy, 180_000); }
+          return this.gradeTerrain() ? 'ok' : this.ctx.err ? 'err' : 'none';
+        }
+        case 'poi': {
+          await this.loadPoi(); this.runServices(true);
+          const h = this.albumHas();
+          return Object.values(h.svc ?? {}).some(Boolean) || h.stops ? 'ok' : this.svc.err ? 'err' : 'none';
+        }
+        case 'wind': {
+          await this.loadClimate();
+          await until(() => { if (!this.windNow()) this.loadEra(); return !!this.windNow() || this.era?.v?.kind === 'none'; }, 60_000);
+          return this.windNow() ? 'ok' : 'err';
+        }
+        case 'insol': { if (!this.store.doc.site) return 'none'; await this.runInsolation(); return this.insolGrid ? 'ok' : 'skip'; }
+        case 'heat': { const prev = this.mapKind; await this.runMap('issiq'); if (prev !== 'issiq') await this.runMap(prev); return this.heatCache ? 'ok' : 'err'; }
+      }
+    } catch { return 'err'; }
+    return 'err';
+  }
+
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), has: () => ({ wind: !!this.windNow(), heat: !!this.heatCache, relief: !!this.gradeTerrain(), insol: !!this.insolGrid }), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), has: () => this.albumHas(), fill: k => this.albumFill(k), ctxNow: () => this.sheetCtx(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),

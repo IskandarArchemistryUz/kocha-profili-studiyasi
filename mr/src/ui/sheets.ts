@@ -41,7 +41,7 @@ import { svgPdf } from './pdf';
 import { AXO_LAYERS, AXO_LAYER_IDS, AXO_MATS, normAxoEdit, axoEditKey, axoEditCount, copyAxoEdit, hitPick, type AxoEdit, type AxoLayerId, type AxoMatId, type AxoPick } from '../core/axoedit';
 import { useDef } from '../core/uses';
 import { onKsReady } from '../kochasoz/kssection';
-import { catalogItems, HAS_ALL, type AlbumHas, type AlbumItem } from '../core/albumpick';
+import { catalogItems, docHas, HAS_ALL, offReason, type AlbumHas, type AlbumItem, type FillKind, type FillRes } from '../core/albumpick';
 import { openAlbumPick } from './albumpick';
 import { isGenplanLayer } from '../context/genplan';
 import { isKadastrLayer } from '../context/kadastr';
@@ -93,8 +93,11 @@ export interface SheetsHost {
   axoLegend?: (look: NonNullable<SheetOpts['axo']>['look']) => { color: number; label: string; hatch?: boolean }[];
   /** saqlangan koʻrinishlar (Kamera) */
   views?: { id: string; name: string }[];
-  /** 10.12: «Albom tarkibi» oynasi uchun — qaysi tahlil natijasi bor (hisob ishga tushirilmaydi) */
-  has?: () => AlbumHas;
+  /** 10.12: «Albom tarkibi» oynasi uchun — qaysi tahlil natijasi bor (hisob ishga tushirilmaydi); ijtimoiy bino va cheklov — hujjatdan (docHas) */
+  has?: () => Omit<AlbumHas, 'social' | 'limits'>;
+  /** 11.12 (albom tekshiruvi 5): «Yuklab toʻldirish» — yetishmayotgan maʼlumotni yuklash yoki hisoblash; keyin yangi atrof (ctxNow) */
+  fill?: (k: FillKind) => Promise<FillRes>;
+  ctxNow?: () => SheetCtx | null;
 }
 
 const safe = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'loyiha';
@@ -211,13 +214,21 @@ function albumCatalog(doc: Project, host: SheetsHost): AlbumItem[] {
   // 11.12: shahar bosh rejasi koʻchirmasi va kadastr xaritasi (sukut toʻplamida yoʻq, 1-qadam qatlamlaridan) — vaziyat sxemasidan keyin
   const base = defaultSheets(doc), at = base.findIndex(s => (s.opts as Partial<SheetOpts>).kind === 'vaziyat') + 1, lo = lastOpts();
   const extra = (['genplan', 'kadastr'] as const).map(kind => ({ id: uid('sh_'), opts: { ...lo, mode: 'reja', title: '', stamp: {}, kind, scale: 0 } as unknown as Record<string, unknown> }));
-  const ul = doc.userLayers ?? [], has: AlbumHas = { ...(host.has?.() ?? HAS_ALL), genplan: ul.some(isGenplanLayer), kadastr: ul.some(isKadastrLayer) };
-  return catalogItems([...base.slice(0, at), ...extra, ...base.slice(at), ...syncCostSheet(doc, [])], has);
+  return catalogItems([...base.slice(0, at), ...extra, ...base.slice(at), ...syncCostSheet(doc, [])], albumHasOf(doc, host));
 }
+/** Varaqlarda qaysi maʼlumot bor: muharrirdan (tahlillar, obyektlar), hujjatdan (ijtimoiy bino, cheklov) va 1-qadam qatlamlaridan */
+function albumHasOf(doc: Project, host: SheetsHost): AlbumHas {
+  const ul = doc.userLayers ?? [];
+  return { ...HAS_ALL, ...(host.has?.() ?? {}), ...docHas(doc), genplan: ul.some(isGenplanLayer), kadastr: ul.some(isKadastrLayer) };
+}
+/** «Yuklab toʻldirish»: muharrirda yuklab, keyin varaqlar yangi atrof bilan chiziladi (atrof — oyna ochilgandagi nusxa edi) */
+const fillOf = (host: SheetsHost, after: () => void): ((k: FillKind) => Promise<FillRes>) | undefined => host.fill
+  ? async k => { const r = await host.fill!(k); host.ctx = host.ctxNow?.() ?? host.ctx; after(); return r; } : undefined;
 export function openGraphics(host: SheetsHost): void {
   if (host.doc.sheets?.length || legacyAlbum()) { openSheets(host); return; }
   const doc = host.doc, plans = planApartments(doc), houses = houseTypes(doc);
   openAlbumPick({ title: doc.name, items: albumCatalog(doc, host), cur: null, name: it => nameOf(doc, norm(it.doc.opts), plans, houses),
+    fill: fillOf(host, () => {}), refresh: () => albumCatalog(doc, host),
     onDone: r => { host.save(r.sheets, [...(doc.sheetStyles ?? [])]); toast(tf('${n} varaq yaratildi', { n: r.sheets.length })); openSheets(host, r.sheets); } });
 }
 function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
@@ -311,10 +322,11 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     return o.kind === 'insol' ? { ...base, insol: host.insol?.() ?? null } : o.kind === 'shamol' ? { ...base, wind: host.wind?.() ?? null } : { ...base, svc: svcs() };
   };
   const memo = new Map<string, { r: SheetResult; inner: SheetInner | undefined }>();
-  const mkey = (o: SheetOpts, i: number) => `${i}|${sheets.length}|${JSON.stringify(o)}`;
-  const run = (o: SheetOpts, i = cur): SheetResult => {
-    const k = mkey(o, i), c = memo.get(k); if (c) { lastInner = c.inner; return c.r; }
-    const st = o.stamp ?? {}; const r = sheetSvg(doc, ctxOf(o), { ...o, stamp: { ...st, author: st.author || acct()?.name || '', num: st.num || `MR-${String(i + 1).padStart(2, '0')}`, index: i + 1, total: sheets.length } }, new Date(), false, tr, (lastInner = innerOf(o))); r.svg = trSvg(r.svg); innerLabel.set(r, lastInner?.label ?? '');
+  const mkey = (o: SheetOpts, i: number, total = sheets.length) => `${i}|${total}|${JSON.stringify(o)}`;
+  /** total — albomdagi varaqlar soni (11.12: PDF da maʼlumoti yoʻq varaqlar chiqariladi — raqam va «N / M» qolganlar boʻyicha) */
+  const run = (o: SheetOpts, i = cur, total = sheets.length): SheetResult => {
+    const k = mkey(o, i, total), c = memo.get(k); if (c) { lastInner = c.inner; return c.r; }
+    const st = o.stamp ?? {}; const r = sheetSvg(doc, ctxOf(o), { ...o, stamp: { ...st, author: st.author || acct()?.name || '', num: st.num || `MR-${String(i + 1).padStart(2, '0')}`, index: i + 1, total } }, new Date(), false, tr, (lastInner = innerOf(o))); r.svg = trSvg(r.svg); innerLabel.set(r, lastInner?.label ?? '');
     r.svg = stripNormRefs(r.svg, !!o.show?.normRefs);   // 11.12 (albom tekshiruvi 6): meʼyor havolalari — bezak yoqilganda; talqin izohlari — hech qachon
     if (memo.size > 200) memo.clear(); memo.set(k, { r, inner: lastInner }); return r; };
   // 10.12 (egasi: «qotib ancha vaqtni olyapti»): boshqa varaqlar endi fonda chizilmaydi (avval har varaq — xizmat radiuslari, vertikal reja,
@@ -450,15 +462,18 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   };
   const pdfAll = async (): Promise<void> => {
     if (albumJob) return;
-    const job: { stop: boolean } = { stop: false }, n = sheets.length, pages: SheetResult[] = [], keep = lastInner, file = `${safe(doc.name)}_albom.pdf`;
-    const show = (p: ReturnType<typeof busyPane>, i: number) => p.set(tf('${i} / ${n} varaq chizildi', { i, n }), i / n, i < n ? sheetName(i) : '');
+    // 11.12 (albom tekshiruvi 5, egasi): maʼlumoti yoʻq varaq (relyef, obyekt, bekat… yoʻq) mijoz albomiga kirmaydi — ilovada koʻrsatma bilan qoladi
+    const has = albumHasOf(doc, host), keepI = sheets.map((_, i) => i).filter(i => !offReason(sheets[i].opts, has)), skipped = sheets.length - keepI.length;
+    if (!keepI.length) { toast(tr('Albomda maʼlumoti bor varaq yoʻq')); return; }
+    const job: { stop: boolean } = { stop: false }, n = keepI.length, pages: SheetResult[] = [], keep = lastInner, file = `${safe(doc.name)}_albom.pdf`;
+    const show = (p: ReturnType<typeof busyPane>, i: number) => p.set(tf('${i} / ${n} varaq chizildi', { i, n }), i / n, i < n ? sheetName(keepI[i]) : '');
     albumJob = job; const pane = busyPane(tr('Albom tayyorlanmoqda…'), job); show(pane, 0);
     try {
       await uiTurn();
       for (let i = 0; i < n; i++) {
         if (job.stop || !wrap.isConnected) { if (wrap.isConnected) toast(tr('Albom bekor qilindi')); return; }
         show(pane, i); await uiTurn();
-        pages.push(run(norm(sheets[i].opts), i));
+        pages.push(run(norm(sheets[keepI[i]].opts), i, n));
       }
       show(pane, n);
     } catch (e) { toast(`PDF: ${(e as Error).message}`); return; }
@@ -472,6 +487,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
         pdfPane.set(tf('${i} / ${n} sahifa PDF ga yozildi', { i: d, n: t }), d / t);
       });
       if (job.stop) toast(tr('Albom bekor qilindi'));
+      else if (skipped) toast(tf('${n} ta varaq maʼlumot yoʻqligi uchun albomga kirmadi', { n: skipped }));
     } catch (e) { toast(`PDF: ${(e as Error).message}`); }
     finally { (pdfPane as ReturnType<typeof busyPane> | null)?.el.remove(); albumJob = null; }
   };
@@ -497,6 +513,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   function pickAgain(): void {
     const id = sheets[cur]?.id;
     openAlbumPick({ title: doc.name, items: albumCatalog(doc, host), cur: sheets, name: it => nameOf(doc, norm(it.doc.opts), plans, houses),
+      fill: fillOf(host, () => { svcData = undefined; gradeData = undefined; memo.clear(); render(); }), refresh: () => albumCatalog(doc, host),
       onDone: r => { sheets = r.sheets; cur = Math.max(0, sheets.findIndex(s => s.id === id)); memo.clear(); persist(); render(); toast(tf('Albom tarkibi oʻzgardi: +${a} · −${d}', { a: r.added, d: r.removed })); } });
   }
 

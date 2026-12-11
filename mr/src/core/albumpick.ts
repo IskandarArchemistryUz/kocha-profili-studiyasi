@@ -4,7 +4,10 @@
  * Toza funksiyalar (DOM yoʻq): varaq imzosi, guruh, maʼlumoti yoʻq varaq sababi, tayyor toʻplamlar va joriy albom bilan birlashtirish.
  * Oyna — ui/albumpick.ts, chaqiruvchi — ui/sheets.ts.
  */
-import type { SheetDoc } from './doc';
+import type { Project, SheetDoc } from './doc';
+import { USES } from './uses';
+import { limitZones, isActive } from './limits';
+import { prodChecks } from './prodcheck';
 
 export type AlbumGroup = 'asosiy' | 'tahlil' | 'xizmat' | 'tabiiy' | 'muhandis' | 'bino' | 'navbat' | 'iqtisod' | 'kesim';
 export const ALBUM_GROUPS: { id: AlbumGroup; name: string }[] = [
@@ -16,8 +19,23 @@ export type AlbumPreset = 'taqdimot' | 'asosiy' | 'toliq';
 export const ALBUM_PRESETS: { id: AlbumPreset; name: string }[] = [{ id: 'taqdimot', name: 'Taqdimot' }, { id: 'asosiy', name: 'Asosiy albom' }, { id: 'toliq', name: 'Toʻliq' }];
 
 /** Tahlil natijasi bormi — muharrir holatidan, hisob ishga tushirilmaydi (tanlash oynasi tez ochilishi uchun) */
-export interface AlbumHas { wind: boolean; heat: boolean; relief: boolean; insol: boolean; /** 11.12: 1-qadam qatlamlari */ genplan?: boolean; kadastr?: boolean }
+export interface AlbumHas {
+  wind: boolean; heat: boolean; relief: boolean; insol: boolean; /** 11.12: 1-qadam qatlamlari */ genplan?: boolean; kadastr?: boolean;
+  /** 11.12 (albom tekshiruvi 5): xizmat turi → obyekt bormi (yoʻq — nomaʼlum, varaq «bor» deb hisoblanadi) */
+  svc?: Record<string, boolean>;
+  /** bekat yoki metro (OSM yoki qoʻlda), loyihada ijtimoiy bino, belgilangan cheklov */
+  stops?: boolean; social?: boolean; limits?: boolean;
+}
 export const HAS_ALL: AlbumHas = { wind: true, heat: true, relief: true, insol: true, genplan: true, kadastr: true };
+
+const SOC = new Set(USES.filter(u => u.group === 'Ijtimoiy').map(u => u.id as string));
+/** 11.12: hujjatdan bilinadigan qism — ijtimoiy bino va cheklov bormi (varaqlardagi shart bilan bir xil: core/sheet.ts «ijtimoiy», «cheklov») */
+export function docHas(doc: Project): Pick<AlbumHas, 'social' | 'limits'> {
+  const social = doc.buildings.some(b => SOC.has(b.use));
+  let limits = (doc.limits ?? []).some(l => l.kind === 'elu' && isActive(l) && !!l.axis && l.axis.length > 1);
+  if (!limits) { try { const z = limitZones(doc); limits = !!(z.soft.length || z.hard.length || z.water.length || z.qab.length || prodChecks(doc).zones.length); } catch { limits = true; } }
+  return { social, limits };
+}
 
 /** Katalogdagi bitta varaq: imzo, guruh, tayyor sozlama; off — maʼlumot yoʻq (sabab), lock — albomdan olib boʻlmaydi (kesim chizigʻi bor) */
 export interface AlbumItem { sig: string; group: AlbumGroup; doc: SheetDoc; off: string | null; lock: boolean }
@@ -59,8 +77,53 @@ export function offReason(opts: Record<string, unknown>, has: AlbumHas): string 
     // 11.12 (Qizgʻaldoq sinovi): bosh reja koʻchirmasi va kadastr xaritasi katalogda yoʻq edi — oynada koʻrinmasdi, qoʻshib boʻlmasdi
     case 'genplan': return has.genplan === false ? 'Shahar bosh rejasi qatlami yuklanmagan — 1-qadamda yuklang' : null;
     case 'kadastr': return has.kadastr === false ? 'Yer uchastkalari (kadastr) qatlami yuklanmagan — 1-qadamda yuklang' : null;
+    // 11.12 (albom tekshiruvi 5, egasi): obyekti yoʻq xizmat radiusi, bekatsiz transport, ijtimoiy binosiz va cheklovsiz varaqlar ham — «maʼlumot yoʻq»
+    case 'xizmat': return has.svc?.[x.svc ?? 'mtm'] === false ? 'obyekt topilmadi: atrofni yuklang yoki qoʻlda belgilang' : null;
+    case 'transport': return has.stops === false ? 'Bekatlar yoʻq — atrofni yuklang yoki 9-qadamda qoʻlda belgilang' : null;
+    case 'ijtimoiy': return has.social === false ? 'Loyihada ijtimoiy bino yoʻq — «Hajmlar» qadamida funksiyani belgilang' : null;
+    case 'cheklov': return has.limits === false ? 'Cheklov belgilanmagan (1-qadam «Mavjud holat va cheklovlar»)' : null;
   }
   return null;
+}
+
+/**
+ * 11.12 (albom tekshiruvi 5, egasi «ok» maketga): «Yuklab toʻldirish» — maʼlumoti yoʻq varaqni nima toʻldiradi.
+ * load — internetdan (1-qadam atrofi va relyefi, 9-qadam atrof obyektlari, 6-qadam iqlimi); calc — kompyuterda hisob;
+ * manual — avtomatik emas, foydalanuvchi oʻzi belgilaydi. Toʻldirib boʻlmagan varaq PDF albomga kirmaydi (ui/sheets.ts pdfAll).
+ */
+export type FillKind = 'ctx' | 'poi' | 'wind' | 'insol' | 'heat';
+export type FillNeed = FillKind | 'social' | 'limits' | 'layers';
+export type FillHow = 'load' | 'calc' | 'manual';
+/** ok — toʻldi; none — yuklandi, lekin topilmadi; skip — foydalanuvchi rad etdi (kirish, tanga); err — xato */
+export type FillRes = 'ok' | 'none' | 'skip' | 'err';
+export const FILL_ROWS: { k: FillNeed; how: FillHow; name: string; note: string }[] = [
+  { k: 'ctx', how: 'load', name: 'Atrof va relyef', note: '1-qadamdagi «Atrofni yuklash»: atrofdagi binolar, yoʻllar va relyef — sahna ogʻirlashadi' },
+  { k: 'poi', how: 'load', name: 'Atrofdagi obyektlar', note: 'Maktab, bogʻcha, poliklinika, bekatlar — sahnaga faqat belgilar tushadi. Yaqinda topilmasa — 9-qadamda oʻzingiz belgilaysiz' },
+  { k: 'wind', how: 'load', name: 'Shamol', note: 'Iqlim maʼlumoti — sahnaga taʼsir qilmaydi' },
+  { k: 'insol', how: 'calc', name: 'Insolyatsiya', note: 'Ogʻir hisob (haftalik bepul yoki tanga); sahnada faqat qatlam yoqilganda koʻrinadi' },
+  { k: 'heat', how: 'calc', name: 'Yuza qizishi', note: 'Sahnada faqat qatlam yoqilganda koʻrinadi' },
+  { k: 'social', how: 'manual', name: 'Ijtimoiy binolar', note: 'Qaysi bino maktab yoki bogʻcha — «Hajmlar» qadamida' },
+  { k: 'limits', how: 'manual', name: 'Cheklovlar', note: 'Qizil chiziq, himoya zonalari — 1-qadamda' },
+  { k: 'layers', how: 'manual', name: 'Bosh reja va kadastr qatlamlari', note: '1-qadamda qatlamlardan yuklang' },
+];
+/** varaq turi → uni nima toʻldiradi */
+export function needOf(opts: Record<string, unknown>): FillNeed | null {
+  const x = opts as O; if ((x.mode ?? 'reja') !== 'reja') return null;
+  switch (x.kind) {
+    case 'hand': case 'twi': case 'relyef': case 'vertikal': case 'kartogramma': return 'ctx';
+    case 'xizmat': case 'transport': return 'poi';
+    case 'shamol': return 'wind';
+    case 'insol': return 'insol';
+    case 'issiq': return 'heat';
+    case 'ijtimoiy': return 'social';
+    case 'cheklov': return 'limits';
+    case 'genplan': case 'kadastr': return 'layers';
+  }
+  return null;
+}
+/** «Yuklab toʻldirish» roʻyxati: maʼlumoti yoʻq varaqlari bor qatorlar (FILL_ROWS tartibida) */
+export function fillPlan(items: AlbumItem[]): { k: FillNeed; how: FillHow; name: string; note: string; items: AlbumItem[] }[] {
+  return FILL_ROWS.map(r => ({ ...r, items: items.filter(i => i.off && needOf(i.doc.opts) === r.k) })).filter(r => r.items.length);
 }
 
 /** Nomzod varaqlardan katalog (takror imzo — birinchisi qoladi) */
