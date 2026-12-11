@@ -9,7 +9,6 @@ import { sp, inset, bigUsd, mlnC, uMln, uCur } from './costsheet';
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const fit = (s: string, w: number, fs: number): string => { const n = Math.max(4, Math.floor(w / (fs * 0.5))); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
-const wrap = (s: string, w: number, fs: number): string[] => { const n = Math.max(8, Math.floor(w / (fs * 0.5))), out: string[] = []; let cur = ''; for (const word of s.split(/\s+/)) { if (cur && (cur + ' ' + word).length > n) { out.push(cur); cur = word; } else cur = cur ? cur + ' ' + word : word; } if (cur) out.push(cur); return out; };
 const big = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2)} ${tr('mlrd soʻm')}` : a >= 1e6 ? `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln soʻm')}` : `${sp(v / 1e3, 0)} ${tr('ming soʻm')}`; };
 
 export type SensSheetIn = Sens | { err: string } | null;
@@ -83,19 +82,8 @@ export function sensSheet(inp: SensSheetIn, tr: (s: string) => string): SheetInn
     }
     return o.join('');
   };
-  const side = (x: number, y: number, w: number, yMax: number): string => {
-    const o: string[] = []; let yy = y + 3;
-    const head = (s: string) => { o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="2.8" font-weight="700" fill="${INK}">${esc(s)}</text>`); yy += 4.4; };
-    const line = (s: string, fs = 2.4, col = INK) => { for (const q of wrap(s, w, fs)) { if (yy > yMax) return; o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="${fs}" fill="${col}">${esc(q)}</text>`); yy += fs * 1.45; } };
-    head(tr('Usul'));
-    line(tr('Har omil alohida oʻzgartiriladi, qolganlari asos qiymatida.'));
-    line(tr('Qurilish narxi — binolar va yer osti qismi; hudud xarajatlari oʻzgarmaydi.'));
-    line(tr('Sotuv muddati foydaga faqat kredit foizi orqali taʼsir qiladi (qarz boʻlsa).'));
-    yy += 2;
-    line(tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.'), 2.2, MUT);
-    return `<g id="Sezgir_izohlar">${o.join('')}</g>`;
-  };
-  return { label: 'M —', name, body: inset(body), side };
+  // 11.12 (albom 9-A): yon ustundagi «Usul» izohlari albomda yoʻq
+  return { label: 'M —', name, body: inset(body) };
 }
 
 /** Excel: sezgirlik qatorlari (Moliya varagʻi oxiriga) */

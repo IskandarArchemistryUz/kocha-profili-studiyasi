@@ -51,6 +51,8 @@ describe('swot', () => {
     const s = swot(F), it0 = s.q.W.find(x => x.k === 'park')!;
     expect(swotText(it0, id)).toBe('Avtoturargoh: talab 1000 joy, taʼminot 800 — 200 joy yetishmaydi');
     const b = swotSheet(s, id).body(0, 0, 280, 180);
+    // 11.12 (albom 10): manba, bogʻlanish va usul albomda yoʻq
+    expect(b).not.toContain('Lab faktlaridan'); expect(b).not.toContain('qaysi satrga taʼsir qiladi'); if (it0.money) expect(b).not.toContain(`→ ${it0.money}`); expect(swotSheet(s, id).side).toBeUndefined();
     for (const k of ['Swot_sarlavha', 'Swot_S', 'Swot_W', 'Swot_O', 'Swot_T', 'Swot_masalalar']) expect(b).toContain(`id="${k}"`);
     expect(b).toContain('data-swot="park"');
     expect(swotXlsxRows(s).rows.some(r => r[1] === swotText(it0, id))).toBe(true);

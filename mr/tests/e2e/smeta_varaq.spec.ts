@@ -30,10 +30,11 @@ test('smeta varagʻi: albomda bor, sonlar «Narx» boʻlimi bilan bir xil, quruv
   // jami (oʻrtacha) — paneldagi bilan bir xil son
   const big = await view.locator('#Smeta_jami text').nth(1).textContent();
   expect(big).toContain('mlrd soʻm'); expect(numOf(big!)).toBeCloseTo(panelMid, 2);
-  await expect(view.locator('#Smeta_holat')).toContainText('toʻliq emas');
+  // 11.12 (albom 9-A): varaqda holat belgisi («toʻliq emas») yoʻq — uy-joy sinfi va sotuv narxi
+  await expect(view.locator('#Smeta_holat')).toContainText('Uy-joy sinfi'); await expect(view.locator('#Smeta_holat')).not.toContainText('toʻliq emas');
   await expect(view.locator('[data-cost-row="line:bino_monolit"]')).toContainText('8 000 000–9 200 000');
   await expect(view.locator('[data-cost-row="total:total"]')).toBeAttached();
-  await expect(page.locator('#gxView')).toContainText('M — manbali narx');
+  await expect(page.locator('#gxView #Smeta_izohlar')).toContainText('Hisob uchun boshlangʻich maʼlumotlar'); await expect(page.locator('#gxView')).not.toContainText('M — manbali narx');
   if (process.env.GX_SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.GX_SHOTS}/varaq_smeta.png` }); }
 });
 
@@ -247,7 +248,7 @@ test('B5 (06.12): sotuv narxi tuman boʻyicha — Yangihayot 11,0–13,2 mln (M)
   expect(await page.evaluate(() => (window as any).__mr.feasIn()?.rev?.find((r: any) => r.k === 'com')?.sum ?? null)).toBeNull();
 });
 
-test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer kiritilsa band oʻzgaradi, Moliya varagʻida `#Moliya_ishonch`', async ({ page }) => {
+test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer kiritilsa band oʻzgaradi; Moliya varagʻida yoʻq (11.12, albom 9-A), yer toʻlovi — boshlangʻich maʼlumotlarda', async ({ page }) => {
   test.setTimeout(150_000);
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
@@ -259,7 +260,8 @@ test('B8 (06.12): «Ishonch» qatori — panelda chip (sukut «oʻrta»), yer ki
   await expect(chip).toHaveAttribute('title', /✓ Yer toʻlovi kiritilgan/);
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   await openSheet(page, /Moliyaviy natija/);
-  await expect(page.locator('#gxView svg #Moliya_ishonch')).toContainText('Ishonch', { timeout: 20000 });
+  await expect(page.locator('#gxView svg #Moliya_izohlar')).toContainText('Yer toʻlovi', { timeout: 20000 });
+  await expect(page.locator('#gxView svg #Moliya_ishonch')).toHaveCount(0);
 });
 
 test('S9 (07.12): ekonomika sozlamalari sahifa qayta yuklanganda saqlanadi (sinf, yer toʻlovi, turargoh ulushi)', async ({ page }) => {

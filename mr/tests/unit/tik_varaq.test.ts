@@ -26,7 +26,10 @@ describe('TIK varagʻi (11.12)', () => {
     expect(body).toContain('id="TIA_m2"'); expect(body).toContain('id="TIA_m2_xarajat"'); expect(body).toContain('id="TIA_m2_zarar"');
     expect(sh.side).toBeTypeOf('function');
     const side = sh.side!(0, 0, 60, 250);
-    expect(side).toContain('id="TIA_izohlar"'); expect(side).toContain('TIK: xarajat'); expect(side).toContain('Ishonch:');
+    expect(side).toContain('id="TIA_izohlar"'); expect(side).toContain('Hisob uchun boshlangʻich maʼlumotlar'); expect(side).toContain('Smetaga kirmagan'); expect(side).toContain('Koʻchirish va buzish');
+    expect(side).not.toContain('Ishonch:'); expect(side).not.toContain('Usul');
+    const body2 = tiaSheet({ t, f }, tr).body(0, 0, 380, 250);
+    for (const s of ['taxminiy', 'toʻliq emas', 'TIK darajasi', 'namuna', ' · M<', ' · P<', 'band narxsiz']) expect(body2).not.toContain(s);
   }, 120_000);
 
   it('joy yetmasa pastki bloklar chizilmaydi (varaq chetidan chiqmaydi)', () => {

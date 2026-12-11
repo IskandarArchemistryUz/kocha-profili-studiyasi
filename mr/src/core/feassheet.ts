@@ -9,21 +9,17 @@ import type { SheetInner } from './sheet';
 import type { Feas } from './feas';
 import type { Flow } from './cashflow';
 import type { Tri } from './cost';
-import { sp, VAT_ON, VAT_OFF, inset, bigUsd, mlnC, uMln, uCur, priceC, sumLabel, perM2C } from './costsheet';
+import { sp, inset, bigUsd, mlnC, uMln, uCur, priceC, sumLabel, perM2C } from './costsheet';
 import { withStages, trustText, type Trust } from './trust';
+import { inputsSide, type InputsIn } from './inputsside';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const tf2 = (s: string, v: Record<string, unknown>) => s.replace(/\$\{(\w+)\}/g, (_m, e: string) => String(v[e]));
 /** 06.12 (B2): turargoh qatori izohi — «N joydan P % sotiladi (namuna)» */
-export const parkNote = (f: Feas, tr: (s: string) => string): string => tf2(tr('${n} joydan ${p} % sotiladi'), { n: sp(f.park.n, 0), p: sp(f.park.sold, 0) }) + (f.park.sample ? ` (${tr('namuna')})` : '');
+/** 11.12 (albom 9-A): albom varaqlarida tag = false — «(namuna)» belgisisiz; Excel va ilova — avvalgidek */
+export const parkNote = (f: Feas, tr: (s: string) => string, tag = true): string => tf2(tr('${n} joydan ${p} % sotiladi'), { n: sp(f.park.n, 0), p: sp(f.park.sold, 0) }) + (tag && f.park.sample ? ` (${tr('namuna')})` : '');
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const fit = (s: string, w: number, fs: number): string => { const n = Math.max(4, Math.floor(w / (fs * 0.5))); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
-const wrap = (s: string, w: number, fs: number): string[] => {
-  const n = Math.max(8, Math.floor(w / (fs * 0.5))), out: string[] = []; let cur = '';
-  for (const word of s.split(/\s+/)) { if (cur && (cur + ' ' + word).length > n) { out.push(cur); cur = word; } else cur = cur ? cur + ' ' + word : word; }
-  if (cur) out.push(cur);
-  return out;
-};
 const big = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2)} ${tr('mlrd soʻm')}` : a >= 1e6 ? `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln soʻm')}` : `${sp(v / 1e3, 0)} ${tr('ming soʻm')}`; };
 const pc = (v: number | null) => (v == null ? '—' : `${sp(v * 100, 1)} %`);
 
@@ -39,7 +35,7 @@ export function fallSvg(f: Feas, tr: (s: string) => string, vx: number, my: numb
   const T = (x: number, y: number, s: string, fs: number, o2: { a?: 'start' | 'middle' | 'end'; b?: boolean; c?: string; m?: boolean; id?: string } = {}) =>
     `<text${o2.id ? ` id="${o2.id}"` : ''} x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${o2.a && o2.a !== 'start' ? ` text-anchor="${o2.a}"` : ''}${o2.b ? ' font-weight="700"' : ''}${o2.m ? ` ${MONO}` : ''} fill="${o2.c ?? INK}">${esc(s)}</text>`;
   const hr = (x1: number, x2: number, y: number, col = RULE, w = 0.2) => `<line x1="${n2(x1)}" y1="${n2(y)}" x2="${n2(x2)}" y2="${n2(y)}" stroke="${col}" stroke-width="${w}"/>`;
-  const steps = feasFall(f), rh = Math.min(6.4, 58 / steps.length), labW = lw * 0.3, valW = lw * 0.17, bx = vx + labW, bw = lw - labW - valW;
+  const steps = feasFall(f).map(s => (s.k === 'sales' ? { ...s, n: 'Sotuv va reklama' } : s)), rh = Math.min(6.4, 58 / steps.length), labW = lw * 0.3, valW = lw * 0.17, bx = vx + labW, bw = lw - labW - valW;
   let run = 0; const ext: number[] = [0];
   for (const s of steps) { run = s.kind === 'add' ? run + s.v : s.kind === 'sub' ? run - s.v : s.v; ext.push(run, s.v); }
   const mx = Math.max(1, ...ext), mn = Math.min(0, ...ext), X = (v: number) => bx + (v - mn) / (mx - mn) * bw;
@@ -62,30 +58,11 @@ export function fallSvg(f: Feas, tr: (s: string) => string, vx: number, my: numb
   return { svg: o.join(''), end: fallEnd };
 }
 
-/** Varaq yon ustuni: usul, manba belgilari, ishonch va «toʻliq emas» (Moliya va 11.12 dan TIK varaqlari uchun umumiy) */
-export function feasSide(f: Feas & { flow?: Flow }, tr: (s: string) => string, id = 'Moliya_izohlar', lead: string[] = []): (x: number, y: number, w: number, yMax: number) => string {
-  const INK = '#1d1d1b', MUT = '#6b6965';
-  return (x: number, y: number, w: number, yMax: number): string => {
-    const o: string[] = []; let yy = y + 3;
-    const head = (s: string) => { o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="2.8" font-weight="700" fill="${INK}">${esc(s)}</text>`); yy += 4.4; };
-    const line = (s: string, fs = 2.4, col = INK) => { for (const q of wrap(s, w, fs)) { if (yy > yMax) return; o.push(`<text x="${n2(x)}" y="${n2(yy)}" font-size="${fs}" fill="${col}">${esc(q)}</text>`); yy += fs * 1.45; } };
-    head(tr('Usul'));
-    for (const s of lead) line(s);
-    line(tr('Yersiz foyda = tushum − xarajat (smetaning investor ulushi va sotuv xarajati).'));
-    line(tr('Foyda = yersiz foyda − yer toʻlovi; sof foyda — foyda soligʻidan keyin.'));
-    line(tr('Zararsizlik narxi = (xarajat + yer − boshqa tushum) ÷ turar joy maydoni.'));
-    line(tr('Oraliq ehtiyotkor: past foyda — past tushum va yuqori xarajat.'));
-    yy += 2; head(tr('Manba'));
-    line(tr('M — manbali narx')); line(tr('P — eʼlon yoki taxmin')); line(tr('F — oʻz narxingiz'));
-    if (f.landSample) { yy += 1; line(tr('Yer toʻlovi — namuna (P): Toshkent shahri yer auksionlari oʻrtachasi (hokimlik, 2024 – 01.08.2026) × uchastka maydoni.')); }   // 08.12 (B3)
-    line(tr(f.vatOn ? VAT_ON : VAT_OFF), 2.2, MUT);   // 06.12 (B7): QQS qarori
-    yy += 2; head(tr(LEVEL[feasTrust(f).level]));
-    for (const x of feasTrust(f).items) line(`${x.ok ? '✓' : '○'} ${trustText(x, tr)}`, 2.2, x.ok ? INK : '#9a5b12');
-    yy += 2;
-    if (!f.complete) line(tr('Toʻliq emas: narxi yoki foizi kiritilmagan qator bor — summaga kirmagan.'), 2.3, '#9a5b12');
-    line(tr('Konsepsiya bosqichidagi baho; smeta va baholash hujjati emas. Diskontlash (NPV, IRR) qilinmagan.'), 2.2, MUT);
-    return `<g id="${id}">${o.join('')}</g>`;
-  };
+
+/** 11.12 (albom 9-A): yon ustun uchun loyiha qiymatlari (Moliya va TIK varaqlari) */
+export function feasInputs(f: Feas, extra: Partial<InputsIn> = {}): InputsIn {
+  const pr = (k: 'res' | 'com') => { const r = f.rev.find(x => x.k === k); return r?.p ? { lo: r.p.lo, hi: r.p.hi } : null; };
+  return { cur: f.cur, res: pr('res'), com: pr('com'), park: f.park.n > 0 ? { n: f.park.n, sold: f.park.sold } : null, land: f.land, salesPct: f.sales ? f.salesPct : null, tax: f.tax, vatOn: f.vatOn, target: f.target, ...extra };
 }
 
 /** Sharshara qadamlari (oʻrta qiymat): + tushum, − xarajatlar, = oraliq natijalar */
@@ -118,13 +95,12 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     const T = (x: number, y: number, s: string, fs: number, o2: { a?: 'start' | 'middle' | 'end'; b?: boolean; c?: string; m?: boolean; id?: string } = {}) =>
       `<text${o2.id ? ` id="${o2.id}"` : ''} x="${n2(x)}" y="${n2(y)}" font-size="${n2(fs)}"${o2.a && o2.a !== 'start' ? ` text-anchor="${o2.a}"` : ''}${o2.b ? ' font-weight="700"' : ''}${o2.m ? ` ${MONO}` : ''} fill="${o2.c ?? INK}">${esc(s)}</text>`;
     const hr = (x1: number, x2: number, y: number, c = RULE, w = 0.2) => `<line x1="${n2(x1)}" y1="${n2(y)}" x2="${n2(x2)}" y2="${n2(y)}" stroke="${c}" stroke-width="${w}"/>`;
-    const res = f.F ?? f.F0, TR = feasTrust(f);
+    const res = f.F ?? f.F0;
     // A) sarlavha — xabar
     o.push('<g id="Moliya_sarlavha">',
       T(vx, vy + 5.2, `${tr(f.F && f.land ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${B(res.mid)} · ${pc(f.mRev)} ${tr('tushumdan')}`, 5, { b: true }),
       T(vx, vy + 10, `${tr('Tushum')} ${B(f.T.mid)} − ${tr('Xarajat')} ${B(f.X.mid)}${f.land ? ` − ${tr('Yer toʻlovi')} ${B(f.land)}` : ''} · ${tr('oraliq')} ${rng(res)}`, 2.7, { c: MUT }),
-      T(vx + vw, vy + 5.2, tr(f.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: f.complete ? MUT : '#9a5b12' }),
-      T(vx + vw, vy + 10, `${tr(LEVEL[TR.level])} · ${TR.ok}/${TR.items.length} ${tr('tayanch manbali')}`, 2.3, { a: 'end', c: TR.level === 'past' ? '#9a5b12' : MUT, id: 'Moliya_ishonch' }),
+      // 11.12 (albom 9-A): «taxminiy / toʻliq emas» va ishonch qatori albomda yoʻq
       hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
     // B) koʻrsatkichlar — qutisiz, ustunlar ingichka chiziq bilan ajratilgan
     const ky = vy + 15, kh = 15, kw = vw / 5;
@@ -154,7 +130,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     o.push(hr(rx, cS, y, INK, 0.3), T(rx, y + 3.6, tr('Tushum turi'), 2.2, { c: MUT }), T(cQ, y + 3.6, tr('Hajm'), 2.2, { a: 'end', c: MUT }), T(cS, y + 3.6, `${sumLabel(c, tr)} · ${tr('oʻrta')}`, 2.2, { a: 'end', c: MUT }), hr(rx, cS, y + 5));
     y += 5;
     for (const r of f.rev) {
-      const sub = `${r.p ? (r.p.lo === r.p.hi ? priceC(r.p.lo, c) : `${priceC(r.p.lo, c)}–${priceC(r.p.hi, c)}`) : tr('narx yoʻq')} ${uCur(c, tr)} · ${r.t}${r.k === 'park' ? ` · ${parkNote(f, tr)}` : ''}`;
+      const sub = `${r.p ? (r.p.lo === r.p.hi ? priceC(r.p.lo, c) : `${priceC(r.p.lo, c)}–${priceC(r.p.hi, c)}`) : tr('narx yoʻq')} ${uCur(c, tr)}${r.k === 'park' ? ` · ${parkNote(f, tr, false)}` : ''}`;   // 11.12 (albom 9-A): manba belgisi (M/P) va «(namuna)» yoʻq
       o.push(`<g data-rev="${r.k}">`, T(rx, y + rr * 0.68, fit(tr(r.n), rw * 0.4, fs), fs), T(cQ, y + rr * 0.68, `${sp(r.q, 0)} ${tr(r.u)}`, fs, { a: 'end', m: true }),
         T(cS, y + rr * 0.68, r.sum ? mln(r.sum.mid) : '—', fs, { a: 'end', m: true }),
         T(rx, y + rr * 0.68 + 2.6, fit(sub, rw, 1.9), 1.9, { c: MUT, m: true }), '</g>');
@@ -166,7 +142,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     y += 6;
     const kv = (id: string, k: string, v: string, sub = '') => { o.push(`<g id="${id}">`, T(rx, y, fit(k, rw * 0.62, fs), fs), T(cS, y, v, fs, { a: 'end', m: true, b: true }), sub ? T(rx, y + 2.8, sub, 1.9, { c: MUT }) : '', hr(rx, cS, y + (sub ? 4.4 : 2), RULE, 0.15), '</g>'); y += sub ? 7.6 : 5.4; };
     kv('Moliya_zararsizlik', tr('Zararsizlik narxi'), f.breakEven ? perM2C(f.breakEven.mid, c, tr) : '—', f.breakEven ? `${priceC(f.breakEven.lo, c)}–${priceC(f.breakEven.hi, c)} ${uCur(c, tr)}/m²` : '');
-    kv('Moliya_maxYer', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), f.maxLand ? B(f.maxLand.mid) : '—', f.target != null ? `${tr('Maqsad marja (foyda ÷ tushum), %')}: ${sp(f.target, 1)}${f.targetSample ? ` (${tr('namuna')})` : ''}` : tr('maqsad marja kiritilmagan'));
+    kv('Moliya_maxYer', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), f.maxLand ? B(f.maxLand.mid) : '—', f.target != null ? `${tr('Maqsad marja (foyda ÷ tushum), %')}: ${sp(f.target, 1)}` : '');
     kv('Moliya_soliq', `${tr('Foyda soligʻi')}, %`, sp(f.tax, 0));
     o.push('</g>');
     // D) 4c: yillik pul oqimi — toʻliq kenglikda, pastda
@@ -199,7 +175,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     }
     return o.join('');
   };
-  return { label: 'M —', name, body: inset(body), side: feasSide(f, tr) };
+  return { label: 'M —', name, body: inset(body), side: inputsSide(feasInputs(f), tr, 'Moliya_izohlar') };
 }
 
 /** Excel «Moliya» varagʻi: tushum qatorlari va koʻrsatkichlar (soʻm, $) */
