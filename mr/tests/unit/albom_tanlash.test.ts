@@ -44,6 +44,13 @@ describe('albom tarkibi — imzo va guruh', () => {
     expect(offReason({ kind: 'bosh' }, NONE)).toBeNull();
     for (const k of ['shamol', 'insol', 'twi', 'issiq', 'vertikal']) expect(offReason({ kind: k }, HAS_ALL)).toBeNull();
   });
+  it('11.12: shahar bosh rejasi koʻchirmasi va kadastr xaritasi — 1-qadam qatlami boʻlmasa «maʼlumot yoʻq», guruh — tahlil', () => {
+    expect(offReason({ kind: 'genplan' }, { ...NONE, genplan: false })).toMatch(/bosh rejasi qatlami/);
+    expect(offReason({ kind: 'kadastr' }, { ...NONE, kadastr: false })).toMatch(/kadastr/);
+    expect(offReason({ kind: 'genplan' }, { ...NONE, genplan: true })).toBeNull();
+    expect(offReason({ kind: 'kadastr' }, NONE)).toBeNull();   // nomaʼlum — eski chaqiruvchi: belgilanmaydi
+    expect(groupOf({ kind: 'genplan' })).toBe('tahlil'); expect(groupOf({ kind: 'kadastr' })).toBe('tahlil');
+  });
 });
 
 describe('albom tarkibi — tayyor toʻplamlar', () => {
