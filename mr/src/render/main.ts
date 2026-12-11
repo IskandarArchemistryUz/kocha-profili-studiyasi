@@ -1,7 +1,7 @@
 /**
  * Render studiyasi (beta) — app/render.html. Kanvasdagi «Render studiyasi — maket» (R-1, R-2, R-3).
  *   Kirish: asos rasm (geometriya va kadr) + 4 tagacha referens (uslub · material · yorugʻlik · kontekst).
- *   Render: uslub, asosga sodiqlik, soʻrov, variantlar, sifat (Tez · Pro 2K · Pro 4K) → server navbati (fal.ai, markaziy kalit), tanga bilan.
+ *   Render: uslub, asosga sodiqlik, soʻrov, variantlar, sifat (Seedream 5 Lite · GPT Image 2 2K/4K · Nano Banana 3) → server navbati (fal.ai, markaziy kalit), tanga bilan.
  *   13.11 (Render 1-bosqich): kalit maydonlari va provayder tanlovi yoʻq; kadr 2048 px WebP qilib R2 ga yuklanadi, holat har 3 s soʻraladi,
  *   tarix serverdan (IndexedDB — faqat eskiz keshi).
  *   Natija: asl bilan solishtirish, PNG, Chizmadonga, asos yoki referens qilish.
@@ -81,7 +81,7 @@ let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); retur
 const upLabel = (e: string): string => { const u = upOf(e); if (!u) return ''; return u[0] === 'a' ? u[1] : `${u[1]} · ${tr((UP_MODES.find(x => x[0] === u[0]) ?? UP_MODES[0])[1])}`; };
 const engName = (e: string) => {
   if (upOf(e)) return `${tr('Kattalashtirish')} ${upLabel(e)}`;
-  if (e === 'enhance') return tr('Tiniqlashtirish'); const l = LAB.find(x => x[0] === e); return l ? l[1] : `Archemistry ${tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1])}`; };
+  if (e === 'enhance') return tr('Tiniqlashtirish'); const l = LAB.find(x => x[0] === e); return l ? l[1] : tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1]); };
 let viewer: { id: string; mode: 'natija' | 'cmp' | 'yon' } | null = null;
 const base = () => SRC.find(s => s.id === baseId) ?? null;
 const setBase = (id: string) => { baseId = id; allOuts = false; try { localStorage.setItem(scoped('render-base'), id); } catch { /* */ } const s = base(); if (s && s.subj) A.subj = s.subj; view = 'asos';
@@ -254,7 +254,7 @@ function renderRight(): void {
     ...(own && LAB.some(([k]) => CFG?.engines?.[k]) ? [
       h('div', { class: 'glabel' }, h('span', {}, tr('Sinov modellari (faqat egasi)'))),
       h('div', { class: 'ren-chips', role: 'group', 'aria-label': tr('Sinov modellari (faqat egasi)'), id: 'engLab' }, ...LAB.filter(([k]) => CFG?.engines?.[k]).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': A.engine === k, 'data-eng': k, onclick: () => { A.engine = k; save(); renderRight(); } }, n)))] : []),
-    h('p', { class: 't-small' }, LAB.some(([k]) => k === A.engine) ? engName(A.engine) : tr(A.engine === 'fast' ? 'Tez — eskiz va variantlar uchun, taxminan 20 soniya.' : A.engine === 'pro' ? 'Pro 2K — geometriya va materiallar aniqroq, taxminan 40 soniya.' : A.engine === 'nb3' ? 'Badiiy 2K — uslublar va grafika uchun eng kuchli, taxminan 30 soniya.' : 'Pro 4K — taqdimot va chop etish uchun, taxminan 1 daqiqa.')),
+    h('p', { class: 't-small' }, LAB.some(([k]) => k === A.engine) ? engName(A.engine) : tr(A.engine === 'fast' ? 'Seedream 5 Lite — eskiz va variantlar uchun, taxminan 20 soniya.' : A.engine === 'pro' ? 'GPT Image 2 · 2K — geometriya va materiallar aniqroq, taxminan 40 soniya.' : A.engine === 'nb3' ? 'Nano Banana 3 — uslublar va grafika uchun eng kuchli, taxminan 30 soniya.' : 'GPT Image 2 · 4K — taqdimot va chop etish uchun, taxminan 1 daqiqa.')),
     ...(PLUS_ENGINES.includes(A.engine) && (!A.sty || STY_GROUPS[0][1].includes(A.sty)) ? [h('button', { type: 'button', class: 'ren-plus', id: 'renPlus', 'aria-pressed': !!A.plus, title: tr('Render tayyor boʻlgach «Ijodiy» ×2 kattalashtirish avtomatik bajariladi: teksturalar, soyalar va mayda detallar qoʻshiladi, geometriya saqlanadi.'), onclick: () => { A.plus = !A.plus; save(); renderRight(); } },
       h('b', {}, 'Foto+'), ' ', h('span', {}, tr('realizm · Ijodiy ×2')), own ? null : h('em', {}, `+${tf('${c} tanga', { c: coinsOf('ui2') })}`))] : []),
     h('div', { class: 'ren-row' }, h('span', { class: 'glabel' }, h('span', {}, tr('Variantlar'))),
