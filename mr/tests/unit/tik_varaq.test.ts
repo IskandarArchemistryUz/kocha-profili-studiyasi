@@ -28,6 +28,7 @@ describe('TIK varagʻi (11.12)', () => {
     const side = sh.side!(0, 0, 60, 250);
     expect(side).toContain('id="TIA_izohlar"'); expect(side).toContain('Hisob uchun boshlangʻich maʼlumotlar'); expect(side).toContain('Smetaga kirmagan'); expect(side).toContain('Koʻchirish va buzish');
     expect(side).not.toContain('Ishonch:'); expect(side).not.toContain('Usul');
+    expect(tiaSheet({ t, f }, tr).body(0, 0, 380, 250)).not.toContain('243');   // 11.12: QQS manbasi (Soliq kodeksi) albomda yoʻq
     const body2 = tiaSheet({ t, f }, tr).body(0, 0, 380, 250);
     for (const s of ['taxminiy', 'toʻliq emas', 'TIK darajasi', 'namuna', ' · M<', ' · P<', 'band narxsiz']) expect(body2).not.toContain(s);
   }, 120_000);

@@ -15,6 +15,8 @@ export interface InputsIn {
   /** null — kiritilmagan va namuna yoʻq (yersiz foyda), 0 — hisobga olinmagan */
   land?: number | null;
   salesPct?: number | null; tax?: number | null; vatOn?: boolean;
+  /** 11.12 (#1008): sotuvdagi QQS — null: xorij (qoʻllanmaydi) */
+  vatSale?: { on: boolean; rate: number } | null;
   rate?: number; rateAt?: string; region?: number; target?: number | null;
   budget?: { investor: number; budget: number } | null;
   /** smetaga kirmagan bandlar (nomlari, tarjima qilinadi) */
@@ -54,6 +56,7 @@ export function inputsSide(inp: InputsIn, tr: (s: string) => string, id = 'Boshl
     if (inp.salesPct != null) kv(tr('Sotuv va reklama xarajati'), `${sp(inp.salesPct, inp.salesPct % 1 ? 1 : 0)} % ${tr('tushumdan')}`);
     if (inp.tax != null) kv(tr('Foyda soligʻi, %'), sp(inp.tax, 0));
     if (inp.vatOn !== undefined) kv(tr('QQS'), tr(inp.vatOn ? 'smetaga qoʻshilgan (12 %)' : 'narxlar QQS bilan'));
+    if (inp.vatSale) kv(tr('QQS (sotuvdan)'), inp.vatSale.on ? `${sp(inp.vatSale.rate, 0)} %` : tr('hisobga olinmagan'));
     if (inp.target != null) kv(tr('Maqsad marja (foyda ÷ tushum), %'), sp(inp.target, 1));
     if (inp.rate) kv(tr('Dollar kursi, soʻm'), `${sp(inp.rate, Number.isInteger(inp.rate) ? 0 : 2)}${inp.rateAt ? ` · ${inp.rateAt.split('-').reverse().join('.')}` : ''}`);
     if (inp.region != null && inp.region !== 1) kv(tr('Hudud koeffitsiyenti'), sp(inp.region, 2));

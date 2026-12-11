@@ -62,7 +62,7 @@ export function fallSvg(f: Feas, tr: (s: string) => string, vx: number, my: numb
 /** 11.12 (albom 9-A): yon ustun uchun loyiha qiymatlari (Moliya va TIK varaqlari) */
 export function feasInputs(f: Feas, extra: Partial<InputsIn> = {}): InputsIn {
   const pr = (k: 'res' | 'com') => { const r = f.rev.find(x => x.k === k); return r?.p ? { lo: r.p.lo, hi: r.p.hi } : null; };
-  return { cur: f.cur, res: pr('res'), com: pr('com'), park: f.park.n > 0 ? { n: f.park.n, sold: f.park.sold } : null, land: f.land, salesPct: f.sales ? f.salesPct : null, tax: f.tax, vatOn: f.vatOn, target: f.target, ...extra };
+  return { cur: f.cur, res: pr('res'), com: pr('com'), park: f.park.n > 0 ? { n: f.park.n, sold: f.park.sold } : null, land: f.land, salesPct: f.sales ? f.salesPct : null, tax: f.tax, vatOn: f.vatOn, vatSale: f.vat ? { on: f.vat.on, rate: f.vat.rate } : null, target: f.target, ...extra };
 }
 
 /** Sharshara qadamlari (oʻrta qiymat): + tushum, − xarajatlar, = oraliq natijalar */
