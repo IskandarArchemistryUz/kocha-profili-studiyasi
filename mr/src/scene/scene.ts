@@ -1181,6 +1181,44 @@ export class Scene3D {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x34424d, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); m.userData.bid = bid; this.world.add(m);
   }
+  /**
+   * 11.12 (PROTOTIP): zamonaviy mansarda dormerlari — bitta quti barcha tom qavatlari balandligida, tepasi tekis tom sathida (tomdan chiqmaydi).
+   * Bir tekislikdagi uchburchaklar birlashtiriladi (chokda ikki dormer tushmasin), chetlardan 1,2 m, qadam 3,3 m.
+   */
+  private boxDormers(v: number[], fh: number, bid: string, z0: number, rf: number, col: number): void {
+    const by = z0 + 0.25, top = z0 + rf * fh - 0.04, yc = z0 + 0.6, H = top - by; if (H < 1.5) return;
+    const segs = new Map<string, { hx: number; hz: number; ux: number; uz: number; off: number; a: number; b: number; tg: number }>();
+    const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
+    for (let i = 0; i < v.length; i += 9) {
+      const A = [v[i], v[i + 1], v[i + 2]], B = [v[i + 3], v[i + 4], v[i + 5]], C = [v[i + 6], v[i + 7], v[i + 8]];
+      e1.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]); e2.set(C[0] - A[0], C[1] - A[1], C[2] - A[2]); n.crossVectors(e1, e2).normalize(); if (n.y < 0) n.negate();
+      if (n.y < 0.05 || n.y > 0.6) continue;
+      const pts: number[][] = []; for (const [P, Q] of [[A, B], [B, C], [C, A]]) if ((P[1] - yc) * (Q[1] - yc) < 0) { const t = (yc - P[1]) / (Q[1] - P[1]); pts.push([P[0] + (Q[0] - P[0]) * t, P[2] + (Q[2] - P[2]) * t]); }
+      if (pts.length < 2) continue;
+      const hl = Math.hypot(n.x, n.z), hx = n.x / hl, hz = n.z / hl, ux = -hz, uz = hx, off = pts[0][0] * hx + pts[0][1] * hz;
+      const s0 = pts[0][0] * ux + pts[0][1] * uz, s1 = pts[1][0] * ux + pts[1][1] * uz, key = `${Math.round(hx * 200)}|${Math.round(hz * 200)}|${Math.round(off * 2)}`;
+      const g = segs.get(key); if (g) { g.a = Math.min(g.a, s0, s1); g.b = Math.max(g.b, s0, s1); } else segs.set(key, { hx, hz, ux, uz, off, a: Math.min(s0, s1), b: Math.max(s0, s1), tg: hl / n.y });
+    }
+    const dw: number[] = [], dr: number[] = [], dq: number[] = [], w = 0.75, step = 3.3, mg = 1.2;
+    for (const g of segs.values()) {
+      const L = g.b - g.a - 2 * mg; if (L < 1.6) continue;
+      const k = Math.floor((L - 1.5) / step) + 1, st = g.a + mg + (L - (k - 1) * step) / 2;
+      for (let j = 0; j < k; j++) {
+        const s = st + j * step, sh = (yc - by) / g.tg, b0 = [g.ux * s + g.hx * (g.off + sh), by, g.uz * s + g.hz * (g.off + sh)];
+        const at = (side: number, up: number, back: number) => [b0[0] + g.ux * w * side - g.hx * back, b0[1] + up, b0[2] + g.uz * w * side - g.hz * back];
+        const D1 = H / g.tg + 0.05, FL = at(-1, 0, 0), FR = at(1, 0, 0), TL = at(-1, H, 0), TR = at(1, H, 0), BL = at(-1, H, D1), BR = at(1, H, D1);
+        dw.push(...FL, ...FR, ...TR, ...FL, ...TR, ...TL, ...FL, ...TL, ...BL, ...FR, ...TR, ...BR);
+        const TLo = at(-1.08, H, -0.1), TRo = at(1.08, H, -0.1), BLo = at(-1.08, H, D1), BRo = at(1.08, H, D1); dr.push(...TLo, ...TRo, ...BRo, ...TLo, ...BRo, ...BLo);
+        const o = (side: number, up: number) => [b0[0] + g.ux * side + g.hx * 0.03, b0[1] + up, b0[2] + g.uz * side + g.hz * 0.03];
+        for (let f = 0; f < rf; f++) { const a0 = Math.max(0.12, z0 + f * fh + 0.1 - by), a1 = Math.min(H - 0.12, z0 + (f + 1) * fh - 0.2 - by); if (a1 - a0 > 0.5) dq.push(...o(-0.62, a0), ...o(0.62, a0), ...o(0.62, a1), ...o(-0.62, a0), ...o(0.62, a1), ...o(-0.62, a1)); }
+      }
+    }
+    for (const [a, c] of [[dw, col], [dr, col], [dq, 0x34424d]] as [number[], number][]) if (a.length) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, ...(a === dq ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) })); m.castShadow = a !== dq; m.userData.bid = bid; this.world.add(m);
+      if (a !== dq) this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x3a3a3a, transparent: true, opacity: 0.35 })));
+    }
+  }
   /** 11.12 (PROTOTIP): terrasa toʻsigʻi — pogʻonaning ochiq (keyingi pogʻona tashqarisidagi) chetida, 1,2 m (ShNQ 2.03.10-24, 65-band: foydalaniladigan tom) */
   private terraceRails(tiers: { f0: number; f1: number; ring: XY[] }[], Zb: (f: number) => number, bid: string, H = 1.2): void {
     const inR = (p: XY, R: XY[]) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
@@ -1394,7 +1432,7 @@ export class Scene3D {
         const mzT = mz && tiles ? matTexture(b.mat ?? 'suvoq', wcM, aniso)?.t : undefined;
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(tiles ? { map: tileTexture(rc, aniso), side: THREE.DoubleSide } : { color: rc, side: THREE.DoubleSide }));
         m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
-        if (rf && !fn && !dim && mz) { this.skylights(v, fh, b.id, topZ, rf, { wall: rc, roof: rc, box: true }); this.skylights(w, fh, b.id, topZ, rf, undefined, true); }   // zamonaviy: tik qiyalikda baland quti-dormerlar, gʻisht frontonda katta derazalar
+        if (rf && !fn && !dim && mz) this.boxDormers(v, fh, b.id, topZ, rf, rc);   // zamonaviy: koʻcha/hovli qiyaligida baland quti-dormerlar; toretsda deraza yoʻq (egasi)
         else if (rf && !fn && !dim) this.skylights(v, fh, b.id, topZ, rf, b.roofWin === 'dormer' ? { wall: (b.mat || b.col) && tinted ? (b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b)) : topC, roof: rc } : undefined);   // tom ichidagi qavatlar — tom derazalari
         // 07.12 (T3): qiya tomda quyosh paneli — janubga qaragan qiyaliklarda (shimol — −z), tomdan 3 sm yuqorida
         if (tiles && ru.pv > 0) {
