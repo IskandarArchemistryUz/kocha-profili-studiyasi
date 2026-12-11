@@ -9161,5 +9161,12 @@
 "Qiya": "Eğimli",
 "Siniq": "Kırık",
 "Tizma": "Mahya",
-"Yuqori qavatlar": "Üst katlar"
+"Yuqori qavatlar": "Üst katlar",
+"QQS (sotuvdan)": "Satışlardan KDV",
+"Sotuvdagi QQS ni hisobga olish": "Satışlardan KDV'yi hesaba kat",
+"tushum QQS i": "hasılat KDV'si",
+"xarajat QQS i": "gider KDV'si",
+"Soliq kodeksi, 243-modda": "Vergi Kanunu, md. 243",
+"QQS hisobga olinmagan — foyda oshib koʻrinadi": "KDV dahil değil — kâr olduğundan yüksek görünür",
+"Soliq kodeksi, 243-modda: kvartira sotuvi QQS dan ozod emas. Davlat yeri va aholiga koʻchirish kompensatsiyasi QQS siz — xarajat QQS iga kirmaydi.": "Vergi Kanunu, md. 243: daire satışı KDV'den muaf değildir. Devlet arazisi ve sakinlere ödenen yeniden yerleşim tazminatı KDV'siz olup gider KDV'sine girmez."
 }

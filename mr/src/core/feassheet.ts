@@ -37,6 +37,7 @@ export interface FallStep { k: string; n: string; v: number; kind: 'add' | 'sub'
 export function feasFall(f: Feas): FallStep[] {
   const s: FallStep[] = [{ k: 'T', n: 'Tushum', v: f.T.mid, kind: 'add' }, { k: 'cost', n: 'Smeta (investor ulushi)', v: f.cost.mid, kind: 'sub' }];
   if (f.sales) s.push({ k: 'sales', n: f.salesSample ? 'Sotuv va reklama (namuna)' : 'Sotuv va reklama', v: f.sales.mid, kind: 'sub' });   // 06.12 (B1): namuna foiz (P)
+  if (f.vat?.on && f.vat.sum.mid > 0) s.push({ k: 'vat', n: 'QQS (sotuvdan)', v: f.vat.sum.mid, kind: 'sub' });   // 11.12: sotuvdagi QQS
   s.push({ k: 'F0', n: 'Yersiz foyda', v: f.F0.mid, kind: 'sum' });
   if (f.F && f.land) s.push({ k: 'land', n: 'Yer toʻlovi', v: f.land, kind: 'sub' }, { k: 'F', n: 'Foyda (yerdan keyin)', v: f.F.mid, kind: 'sum' });   // 11.12: 0 — hisobga olinmagan
   if (f.net) { const b = (f.F ?? f.F0).mid; if (b > 0) s.push({ k: 'tax', n: 'Foyda soligʻi', v: b - f.net.mid, kind: 'sub' }); s.push({ k: 'net', n: 'Sof foyda', v: f.net.mid, kind: 'sum' }); }
@@ -193,6 +194,7 @@ export function feasXlsxRows(f: Feas, rate: number, tr: (s: string) => string = 
   if (f.park.warn) rows.push([tf2(tr('Turargoh tushumi — tushumning ${a} % i: natija sotilish ulushiga bogʻliq'), { a: Math.round((f.park.share ?? 0) * 100) })]);
   const tri = (n: string, t: Tri | null, b = false) => { if (b) bold.push(rows.length); rows.push([tr(n), U, '', '', '', t ? r1(t.lo) : '—', t ? r1(t.mid) : '—', t ? r1(t.hi) : '—', t ? usd(t.mid) : '—']); };
   tri('Tushum', f.T, true); tri('Smeta (investor ulushi)', f.cost); tri(f.salesSample ? 'Sotuv va reklama (namuna)' : 'Sotuv va reklama', f.sales); tri('Xarajat', f.X, true);
+  if (f.vat?.on) tri('QQS (sotuvdan)', f.vat.sum);   // 11.12: sotuvdagi QQS
   tri('Yersiz foyda', f.F0, true);
   // 08.12 (B3): yer — sukut boʻlsa maydon (m²), 1 m² narxi (boshlangʻich … yakuniy oʻrtacha) va P; kiritilgan — F
   const lb = f.landSample ? f.landBook : null;

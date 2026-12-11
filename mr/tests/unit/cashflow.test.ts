@@ -13,12 +13,12 @@ describe('cashflow', () => {
   it('oqim yigʻindisi = foyda (moliyalashsiz): tushum va xarajat toʻliq taqsimlanadi', () => {
     const f = feasibility(E, Q, { land: 5e9, salesPct: 3 }), fl = cashflow(E, f, [{ st: 1, gfa: 6000 }, { st: 2, gfa: 4000 }]);
     expect(sum(fl.years.map(r => r.rev))).toBeCloseTo(f.T.mid, 0);
-    expect(sum(fl.years.map(r => r.cost))).toBeCloseTo(f.X.mid + 5e9, 0);
+    expect(sum(fl.years.map(r => r.cost))).toBeCloseTo(f.X.mid + f.vat!.sum.mid + 5e9, 0);   // 11.12: sotuvdagi QQS tushum bilan
     expect(fl.years[fl.years.length - 1].cum).toBeCloseTo(f.F!.mid, 0);
     expect(fl.profit).toBeCloseTo(f.F!.mid, 0); expect(fl.interest).toBe(0);
   });
   it('navbatlar: ulush yalpi maydondan, boshlanish — oraliq bilan; hudud xarajati va yer — 1-navbat boshida', () => {
-    const f = feasibility(E, Q, { land: 5e9, salesPct: 0 }), fl = cashflow(E, f, [{ st: 1, gfa: 6000 }, { st: 2, gfa: 4000 }], { build: 2, step: 3, sell: 3 });   // sotuv foizi 0 — yillik xarajat faqat qurilish
+    const f = feasibility(E, Q, { land: 5e9, salesPct: 0, vatSale: false }), fl = cashflow(E, f, [{ st: 1, gfa: 6000 }, { st: 2, gfa: 4000 }], { build: 2, step: 3, sell: 3 });   // sotuv foizi 0 — yillik xarajat faqat qurilish
     expect(fl.stages).toEqual([{ st: 1, share: 0.6, start: 0 }, { st: 2, share: 0.4, start: 3 }]);
     const site = E.lines.find(l => l.k === 'kocha_asfalt')!.sum!.mid;
     expect(fl.years[0].cost).toBeCloseTo(5e9 + site / 2 + (E.investor.mid - site) * 0.6 / 2, 0);
