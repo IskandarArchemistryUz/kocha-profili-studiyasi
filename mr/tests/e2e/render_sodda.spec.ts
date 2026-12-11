@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /* 11.12 (egasi: «1-2-5-6-8») — Render «sodda» koʻrinishi prototipi: bitta yozish qatori, andoza kartalari,
-   Sahna | Taxta, natija ustida asboblar, «/» koʻnikmalar. Eski koʻrinish oʻzgarmaydi («Avvalgi»). Soxta server — tanga sarflanmaydi. */
+   Sahna | Taxta, natija ustida asboblar, «/» koʻnikmalar. 23:03: «Avvalgi» yoʻq; Animatsiya va rasmli uslublar. Soxta server — tanga sarflanmaydi. */
 const B64 = readFileSync(join(process.cwd(), 'tests/e2e/fixtures/terrarium.png')).toString('base64');
 const API = 'https://api.test', R2 = 'https://r2.test';
 
@@ -21,7 +21,7 @@ async function mock(page: Page): Promise<Record<string, unknown>[]> {
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: 40, trialsLeft: 0, owner: false });
-    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: false, parallel: 4 });
+    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { vid: { coins: 6 }, fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: false, parallel: 4 });
     if (u.pathname === '/render/upload-url') return json(200, { key: 'in/u1/1.webp', url: `${R2}/put/1`, method: 'PUT', headers: { 'content-type': 'image/webp' } });
     if (u.pathname === '/render/jobs' && m === 'POST') { const b = r.request().postDataJSON(); posted.push(b); const id = String(posted.length); jobs.set(id, { n: 0, body: b }); return json(200, { id, status: 'running', engine: b.engine, coins: 2, downgraded: false, balance: 38 }); }
     const jm = /^\/render\/jobs\/(\d+)$/.exec(u.pathname);
@@ -39,7 +39,7 @@ async function mock(page: Page): Promise<Record<string, unknown>[]> {
   return posted;
 }
 
-test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/», Nozik sozlash, Taxta, «Avvalgi»', async ({ page }) => {
+test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/», Nozik sozlash, Animatsiya, Taxta, rasmli uslublar', async ({ page }) => {
   const errs: string[] = [];
   page.on('pageerror', e => errs.push(e.message));
   page.on('dialog', d => { errs.push(`dialog: ${d.message()}`); void d.dismiss(); });
@@ -53,12 +53,14 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
     const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
     await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v: [{ id: 'sMR1', name: 'Hovli tomondan', from: 'mr', subj: 'reja', t: new Date().toISOString(), img: `data:image/png;base64,${b64}`, w: 256, h: 256 }], t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
   }, B64);
-  await page.goto('./render.html?asosiy=1&ui=sodda#/s/sMR1');
+  await page.goto('./render.html?asosiy=1#/s/sMR1');
 
   // boʻsh holat: andoza kartalari, eski uch ustun yashirin
   await expect(page.locator('#rsStart h1')).toHaveText('Bugun nimani koʻrsatamiz?');
   await expect(page.locator('#rsCards .rs-card')).toHaveCount(6);
+  await expect(page.locator('#rsStyles .rs-sty')).toHaveCount(13);
   await expect(page.locator('.ren-body')).toBeHidden();
+  await expect(page.locator('#rsUi')).toHaveCount(0);   // «Avvalgi» yoʻq
   await expect(page.locator('#rsRow [data-pop=asos]')).toContainText('Hovli tomondan');
 
   // Nozik sozlash: eski oʻng paneldagi tanlovlar shu yerda
@@ -89,19 +91,36 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   await page.locator('#rsView button', { hasText: 'Solishtirish' }).click();
   await expect(page.locator('#rsStage .ren-cmp')).toBeVisible();
 
-  // Taxta: asos va 4 natija, tanlanganda pastda asboblar
+  // Animatsiya: natija ustidagi tugma → harakat, davomiylik, narx → video natija
+  await page.locator('#rsView button', { hasText: 'Natija' }).click();
+  await page.locator('#rsTools [data-tool=video]').click();
+  await expect(page.locator('.rs-pop.p-video')).toBeVisible();
+  await page.locator('#rsMove [data-move=yaqinlashish]').click();
+  await expect(page.locator('#rsVid')).toContainText('Yaqinlashish · 5 s');
+  await expect(page.locator('#rsGo')).toContainText('Video yaratish');
+  await expect(page.locator('#rsGo .ren-price')).toContainText('6');
+  await page.locator('#rsGo').click();
+  await expect.poll(() => { const b = posted[posted.length - 1]; return `${b.engine}:${b.motion}:${b.dur}`; }, { timeout: 15_000 }).toBe('vid:yaqinlashish:5');
+  await expect(page.locator('#rsRail button.v')).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.locator('#rsVideo')).toBeAttached();
+  await expect(page.locator('#rsView button', { hasText: 'Solishtirish' })).toBeDisabled();
+  await expect(page.locator('#rsVid')).toHaveCount(0);   // bir martalik
+
+  // Taxta: asos, 4 rasm va video (video oʻz natijasiga ulangan), tanlanganda pastda asboblar
   await page.locator('#rsMode [data-mode=taxta]').click();
   await expect(page.locator('#rsBoard .rs-node.base')).toHaveCount(1);
-  await expect(page.locator('#rsBoard .rs-node.res')).toHaveCount(4);
-  await expect(page.locator('#rsBoard .rs-wires path')).toHaveCount(4);
+  await expect(page.locator('#rsBoard .rs-node.res')).toHaveCount(5);
+  await expect(page.locator('#rsBoard .rs-node.vid')).toHaveCount(1);
+  await expect(page.locator('#rsBoard .rs-wires path')).toHaveCount(5);
+  await expect(page.locator('#rsBoard .rs-wires path.d')).toHaveCount(1);
   await page.locator('#rsBoard .rs-node.res').first().click();
   await expect(page.locator('#rsNodeBar')).toBeVisible();
 
-  // «Avvalgi» — eski koʻrinish oʻz joyida
-  await page.locator('#rsUi [data-ui=eski]').click();
-  await expect(page.locator('#renRight')).toBeVisible();
-  await expect(page.locator('#rsBody')).toBeHidden();
-  await page.reload();
-  await expect(page.locator('#renRight')).toBeVisible();
+  // rasmli uslublar
+  await page.locator('#rsMode [data-mode=sahna]').click();
+  await page.locator('#rsRow [data-pop=uslub]').click();
+  await expect(page.locator('.rs-pop.p-uslub .rs-sty')).toHaveCount(13);
+  await page.locator('.rs-pop.p-uslub [data-sty=akvarel]').click();
+  await expect(page.locator('#rsRow [data-pop=uslub]')).toContainText('Akvarel eskiz');
   expect(errs).toEqual([]);
 });

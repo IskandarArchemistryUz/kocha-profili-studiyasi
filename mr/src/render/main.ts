@@ -73,7 +73,7 @@ const UP = new Map<string, { key: string; w: number; h: number }>();   // mahall
 const FOLLOW = new Set<string>();         // kuzatilayotgan ishlar
 const HIDDEN_K = 'ren-hidden';
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDDEN_K) || '[]') as string[]; } catch { return []; } };
-const DEF_COINS: Record<Engine, number> = { fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
+const DEF_COINS: Record<Engine, number> = { vid: 6, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
 const coinsOf = (e: Engine) => CFG?.engines?.[e]?.coins ?? DEF_COINS[e];
 let upBusy = '';
 const UPM_K = 'ren-up-mode';
@@ -82,7 +82,7 @@ let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); retur
 const upLabel = (e: string): string => { const u = upOf(e); if (!u) return ''; return u[0] === 'a' ? u[1] : `${u[1]} · ${tr((UP_MODES.find(x => x[0] === u[0]) ?? UP_MODES[0])[1])}`; };
 const engName = (e: string) => {
   if (upOf(e)) return `${tr('Kattalashtirish')} ${upLabel(e)}`;
-  if (e === 'enhance') return tr('Tiniqlashtirish'); const l = LAB.find(x => x[0] === e); return l ? l[1] : tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1]); };
+  if (e === 'enhance') return tr('Tiniqlashtirish'); if (e === 'vid') return VID_MODEL; const l = LAB.find(x => x[0] === e); return l ? l[1] : tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1]); };
 let viewer: { id: string; mode: 'natija' | 'cmp' | 'yon' } | null = null;
 const base = () => SRC.find(s => s.id === baseId) ?? null;
 const setBase = (id: string) => { baseId = id; allOuts = false; try { localStorage.setItem(scoped('render-base'), id); } catch { /* */ } const s = base(); if (s && s.subj) A.subj = s.subj; view = 'asos';
@@ -107,8 +107,10 @@ let fileFor: 'base' | 'ref' = 'base';
 const oldBody = h('div', { class: 'ren-body' }, left, stage, right);
 /* 11.12 (egasi: «Arco kabi sodda», tanlov 1-2-5-6-8) — sodda koʻrinish, PROTOTIP. Pastda «SODDA KOʻRINISH» boʻlimi.
    Avvalgi uch ustun oʻzgarmagan: sarlavhadagi «Yangi | Avvalgi» (?ui=sodda|eski, localStorage «ren-ui») */
-const UI_K = 'ren-ui', MODE_K = 'ren-mode';
-let SODDA = (() => { try { const q = new URLSearchParams(location.search).get('ui'); if (q === 'sodda' || q === 'eski') localStorage.setItem(UI_K, q); return localStorage.getItem(UI_K) === 'sodda'; } catch { return false; } })();
+const MODE_K = 'ren-mode';
+/** Egasi 11.12 23:03: «Avvalgi tugmasi kerak emas» — sodda koʻrinish yagona. Eski uch ustunli koʻrinish foydalanuvchiga chiqmaydi:
+ *  faqat eski e2e sinovlari uchun (localStorage ren-ui-test=eski). PR da sinovlar yangi koʻrinishga koʻchiriladi va eski kod olib tashlanadi. */
+const SODDA = (() => { try { return localStorage.getItem('ren-ui-test') !== 'eski'; } catch { return true; } })();
 let MODE: 'sahna' | 'taxta' = (() => { try { return localStorage.getItem(MODE_K) === 'taxta' ? 'taxta' : 'sahna'; } catch { return 'sahna'; } })();
 const rs = h('div', { class: 'rs-body', id: 'rsBody', hidden: true });
 const rsMain = h('div', { class: 'rs-main', id: 'rsMain' });
@@ -128,7 +130,6 @@ function renderHeader(): void {
     h('nav', { class: 'svc', 'aria-label': tr('Xizmatlar') }, ...SERVICES.map(s => h('a', { href: s.href, class: s.cur ? 'on' : '', 'aria-current': s.cur ? 'page' : null, 'data-svc': s.id }, h('i', { style: `background:${s.color}` }), tr(s.name), s.beta ? h('em', { class: 'beta' }, 'beta') : null))),
     h('span', { class: 'sp' }),
     ...(SODDA ? [h('div', { class: 'seg sm rs-modes', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'rsMode' }, ...([['sahna', 'Sahna', IC2.image], ['taxta', 'Taxta', IC2.board]] as const).map(([k, n, i]) => h('button', { type: 'button', 'aria-pressed': MODE === k, 'data-mode': k, onclick: () => setMode(k) }, ic(i), tr(n))))] : []),
-    h('div', { class: 'seg sm rs-ui', role: 'group', 'aria-label': tr('Interfeys'), id: 'rsUi', title: tr('Yangi sodda koʻrinish — prototip') }, ...([[true, 'Yangi'], [false, 'Avvalgi']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': SODDA === k, 'data-ui': k ? 'sodda' : 'eski', onclick: () => setUi(k) }, tr(n)))),
     // 08.12 (egasi: bitta Sozlamalar): til, tema va hisob — bitta tugma (ui/settings.ts)
     userMenu('ren', { onLang: l => setLang(l) }),
   );
@@ -321,14 +322,14 @@ async function createWithRoom(b: JobBody): Promise<{ id: string; downgraded: boo
   }
 }
 /** Tayyor ish → kesh: 512 px eskiz va asosning kichik nusxasi; toʻliq rasm havolasi — xotirada */
-async function keep(j: Job, srcId: string, name: string, orig: string): Promise<RenderOut | null> {
+async function keep(j: Job, srcId: string, name: string, orig: string, more: Partial<RenderOut> = {}): Promise<RenderOut | null> {
   if (j.status !== 'done' || !j.thumb) return null;
-  if (j.out) FULL.set(j.id, j.out);
+  if (j.out && !more.vid) FULL.set(j.id, j.out);   // video havolasi rasm oʻrnida ishlatilmasin
   let th = j.thumb;
   try { th = await dataUrl(await jobBlob(j.id, 'thumb', j.thumb)); } catch { /* havola qoladi (1 soat) */ }
   if (th.startsWith('data:')) void shrinkThumb(th).then(u => setSvcThumb(ctxProject(), u));   // 23.11: kartada oxirgi natija
   const sty = j.params.style ?? '';
-  return addOut({ job: j.id, status: j.status, srcId, src: th, orig, name, prompt: j.prompt ?? '', model: engName(j.engine), sty, fid: j.params.fid ?? 'qatiy', refs: j.params.refs ?? 0, t: j.created });
+  return addOut({ job: j.id, status: j.status, srcId, src: th, orig, name, prompt: j.prompt ?? '', model: engName(j.engine), sty, fid: j.params.fid ?? 'qatiy', refs: j.params.refs ?? 0, t: j.created, ...more });
 }
 function errText(e: unknown): string {
   needBuy = false;
@@ -345,6 +346,7 @@ function errText(e: unknown): string {
 }
 
 async function go(): Promise<void> {
+  if (SODDA && VID) return videoGo();
   const b = base(); if (!b || busy) return;
   track('ren/run');
   if (!CFG && !await loadCfg()) { err = errText(new ApiError('offline', '')); renderRight(); return; }
@@ -392,7 +394,7 @@ async function go(): Promise<void> {
     if (bad) err = ok ? tf('${n} ta render bajarilmadi — tanga qaytarildi', { n: bad }) : tr('Render bajarilmadi — tanga qaytarildi. Boshqa uslub yoki rasm bilan urinib koʻring.');
     if (bad && why) err += ` · ${why}`;   // faqat egasiga keladi (server errDetail)
   } catch (e) { err = errText(e); }
-  busy = false; prog = ''; BATCH = null; andoza = null; renderStage(); renderRight();
+  busy = false; prog = ''; BATCH = null; andoza = null; VID = null; renderStage(); renderRight();
   if (first && OUT.some(o => o.id === first)) { if (SODDA) { selOut = first; view = 'natija'; startOff = true; paintSodda(); } else openViewer(first); }
 }
 
@@ -539,11 +541,35 @@ const IC2 = {
   slides: '<path d="M4 5h16v12H4zM9 21h6M12 17v4"/>',
   base: '<path d="M12 4v10M7 9l5 5 5-5M4 20h16"/>',
   file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',
+  play: '<path d="M8 5.5l10.5 6.5L8 18.5z"/>',
+  dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
 };
 /** ochiq oyna: plus | asos | uslub | model | tune | ppl | slash | at | role:N */
 let pop = '', slashQ = '', slashI = 0, selOut = '', selNode = '', startOff = false;
 /** tanlangan andoza va bir bosishdagi uslublar roʻyxati (go() oʻqiydi) */
 let andoza: string | null = null, BATCH: string[] | null = null;
+/** 11.12 23:03 egasi: «animatsiyani topolmadim» — Animatsiya rejimi: rasmdan qisqa video (go() → videoGo()) */
+let VID: { move: string; dur: 5 | 10; life: string[]; from: string } | null = null;
+const VID_MODEL = 'Seedance 2.5';
+const MOVES: [string, string, string][] = [
+  ['aylanma', 'Aylanma', 'Kamera binolar atrofida sekin aylanadi.'],
+  ['yaqinlashish', 'Yaqinlashish', 'Kamera markazga sekin yaqinlashadi.'],
+  ['dron', 'Dron uchishi', 'Kamera hudud ustidan oldinga uchib oʻtadi.'],
+  ['piyoda', 'Piyoda yurish', 'Kamera koʻz balandligida koʻcha boʻylab yuradi.'],
+  ['statik', 'Statik', 'Kamera turadi, faqat sahna jonlanadi.'],
+];
+const LIFE: [string, string][] = [['odamlar', 'Odamlar yuradi'], ['transport', 'Transport'], ['daraxt', 'Daraxtlar shamolda'], ['kech', 'Kundan kechga']];
+const vidPrice = (): number => coinsOf('vid') * ((VID?.dur ?? 5) / 5);
+const styImg = (k: string): string => `./uslub/${k}.webp`;
+/** Animatsiya rejimiga oʻtish: boshlangʻich kadr — tanlangan natija (rasm) yoki asos */
+function enterVid(from = ''): void {
+  andoza = null; BATCH = null; startOff = true;
+  VID = { move: 'aylanma', dur: 5, life: ['odamlar', 'transport'], from };
+  if (MODE !== 'sahna') { MODE = 'sahna'; try { localStorage.setItem(MODE_K, MODE); } catch { /* */ } renderHeader(); }
+  if (from) { selOut = from; view = 'natija'; }
+  pop = 'video'; paintSodda();
+}
+const imgOuts = (): RenderOut[] => outsOf().filter(o => !o.vid);
 const BV = { x: 40, y: 40, k: 0.8, fit: true };
 let WB = { w: 1, h: 1 };
 let rq = false;
@@ -556,14 +582,6 @@ const styName = (k: string): string => tr((STY.find(x => x[0] === k) ?? ['', 'Re
 const engDesc = (k: Engine): string => tr(k === 'fast' ? 'eskiz va variantlar uchun, taxminan 20 soniya' : k === 'pro' ? 'geometriya va materiallar aniqroq, taxminan 40 soniya' : k === 'nb3' ? 'uslublar va grafika uchun eng kuchli, taxminan 30 soniya' : k === 'pro4k' ? 'taqdimot va chop etish uchun, taxminan 1 daqiqa' : 'sinov modeli');
 const engLabel = (k: Engine): string => (LAB.some(([x]) => x === k) ? engName(k) : tr((ENGINES.find(x => x[0] === k) ?? ENGINES[1])[1]));
 
-function setUi(on: boolean): void {
-  SODDA = on; try { localStorage.setItem(UI_K, on ? 'sodda' : 'eski'); } catch { /* */ }
-  try { const u = new URL(location.href); if (u.searchParams.has('ui')) { u.searchParams.delete('ui'); history.replaceState(history.state, '', u); } } catch { /* */ }   // qayta yuklashda tanlov saqlansin
-  pop = ''; andoza = null; BATCH = null;
-  if (on) { left.replaceChildren(); stage.replaceChildren(); right.replaceChildren(); if (lastOut()) view = 'natija'; }
-  else { rsMain.replaceChildren(); rsRow.replaceChildren(); rsNote.replaceChildren(); rsPop.replaceChildren(); }
-  renderAll();
-}
 function setMode(m: 'sahna' | 'taxta'): void {
   MODE = m; try { localStorage.setItem(MODE_K, m); } catch { /* */ }
   if (m === 'taxta') BV.fit = true; else startOff = true;
@@ -573,17 +591,19 @@ function openPop(name: string): void { pop = name; if (name === 'slash') slashI 
 function closePop(): void { pop = ''; if (rsTa.value.startsWith('/')) rsTa.value = A.extra; paintSodda(); }
 
 /* ---- andozalar (2) ---- */
-interface Card { id: string; t: string; tag: string; d: () => string; img?: () => string; f?: string; soon?: boolean }
+/** 11.12: karta rasmlari — haqiqiy Nano Banana 3 natijalari (bitta loyiha, 13 uslub sinovi), video — Seedance sinovi */
+interface Card { id: string; t: string; tag: string; d: () => string; img?: () => string | string[]; f?: string; soon?: boolean; play?: boolean }
 const CARDS: Card[] = [
-  { id: 'foto', t: 'Foto-real koʻrinish', tag: 'Rasm', d: () => tf('bitta kadr · ${c} tanga', { c: coinsOf(A.engine) }) },
-  { id: 'kun', t: 'Kun vaqti va fasl', tag: 'Rasm × 4', d: () => tf('kunduz, oltin soat, kechki chiroqlar, qish · ${c} tanga', { c: coinsOf(A.engine) * 4 }), f: 'sepia(.5) saturate(1.5) hue-rotate(-12deg) brightness(.95)' },
-  { id: 'grafik', t: 'Grafik varaq', tag: 'Grafika', d: () => tr('akvarel, ruchka, kollaj va yana 4 uslub'), f: 'grayscale(1) contrast(1.25) brightness(1.12)' },
+  { id: 'foto', t: 'Foto-real koʻrinish', tag: 'Rasm', d: () => tf('bitta kadr · ${c} tanga', { c: coinsOf(A.engine) }), img: () => styImg('foto') },
+  { id: 'kun', t: 'Kun vaqti va fasl', tag: 'Rasm × 4', d: () => tf('kunduz, oltin soat, kechki chiroqlar, qish · ${c} tanga', { c: coinsOf(A.engine) * 4 }), img: () => ['foto', 'oltin', 'kech', 'qish'].map(styImg) },
+  { id: 'grafik', t: 'Grafik varaq', tag: 'Grafika', d: () => tr('akvarel, ruchka, kollaj va yana 4 uslub'), img: () => styImg('akvarel') },
   { id: 'odamlar', t: 'Odamlar bilan', tag: 'Referens', d: () => tr('13 personaj, 3 fasl'), img: () => personaSrc('ona', 'bahor') },
+  { id: 'video', t: 'Animatsiya', tag: 'Video', d: () => tf('aylanma, yaqinlashish, dron · 5 soniya · ${c} tanga', { c: coinsOf('vid') }), img: () => './uslub/video.webp', play: true },
   { id: 'taxta', t: 'Bosh reja taxtasi', tag: 'Loyihadan', d: () => tr('yozuv va raqamlar loyihadan · bepul'), f: 'saturate(.3) sepia(.25) brightness(1.08)', soon: true },
-  { id: 'video', t: 'Animatsiya', tag: 'Video', d: () => tr('aylanma, 5 soniya'), f: 'saturate(.2) brightness(1.05)', soon: true },
 ];
 function useCard(id: string): void {
-  andoza = null; BATCH = null; pop = '';
+  andoza = null; BATCH = null; pop = ''; VID = null;
+  if (id === 'video') { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); if (!base()) { fileFor = 'base'; fileIn.click(); } return; }
   if (id === 'foto') A.sty = 'foto';
   else if (id === 'kun') { andoza = 'kun'; BATCH = ['foto', 'oltin', 'kech', 'qish']; A.sty = 'foto'; }
   else if (id === 'grafik') { A.sty = 'akvarel'; pop = 'uslub'; }
@@ -609,16 +629,16 @@ const SKILLS: Skill[] = [
   { c: 'sozlash', t: 'Nozik sozlash: nima tasvirlangan, sodiqlik, variantlar, Foto+', i: IC2.tune, run: () => openPop('tune') },
   { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, on: () => false },
   { c: 'rakurslar', t: 'Rakurslar toʻplami: sahnadagi kameralardan', i: IC2.cam, on: () => false },
-  { c: 'video', t: 'Animatsiya: aylanma video', i: IC2.film, on: () => false },
+  { c: 'video', t: 'Animatsiya: natija yoki asosdan qisqa video (aylanma, yaqinlashish, dron)', i: IC2.film, p: () => tf('${c} tanga', { c: coinsOf('vid') }), on: () => !!base(), run: () => { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); } },
   { c: 'taqdimot', t: 'Master reja taqdimoti', i: IC2.slides, on: () => false },
 ];
-const SOON = new Set(['belgilab', 'rakurslar', 'video', 'taqdimot']);
+const SOON = new Set(['belgilab', 'rakurslar', 'taqdimot']);
 const slashList = (): Skill[] => { const q = slashQ.toLowerCase(); return SKILLS.filter(s => !q || s.c.startsWith(q) || tr(s.t).toLowerCase().includes(q)); };
 const skillOn = (s: Skill): boolean => !SOON.has(s.c) && (s.on ? s.on() : true);
 function runSkill(s: Skill): void {
   if (!skillOn(s)) return;
   rsTa.value = A.extra; fitTa(); pop = '';
-  s.run?.(); paintSodda();
+  s.run?.(); if (pop === 'slash') pop = ''; paintSodda();
 }
 
 /* ---- yozish qatori (1) ---- */
@@ -654,15 +674,23 @@ function rowEl(): (Node | null)[] {
       h('img', { src: r.img, alt: r.name }),
       h('button', { type: 'button', class: 'rl', 'data-pop': `role:${i}`, 'aria-haspopup': 'listbox', 'aria-expanded': pop === `role:${i}`, onclick: () => (pop === `role:${i}` ? closePop() : openPop(`role:${i}`)) }, tr((ROLES.find(x => x[0] === r.role) ?? ROLES[0])[1])),
       h('button', { type: 'button', class: 'x', 'aria-label': tr('Referensni olib tashlash'), onclick: () => { REFS.splice(i, 1); saveRefs(); paintSodda(); } }, ic(ICON.x)))),
-    andoza ? h('span', { class: 'rs-chip tpl', id: 'rsTpl' }, ic(ICON.sun), h('span', {}, tr('Andoza')), h('b', {}, tr('Kun vaqti va fasl')), h('button', { type: 'button', class: 'x', 'aria-label': tr('Andozani olib tashlash'), onclick: () => { andoza = null; BATCH = null; paintSodda(); } }, ic(ICON.x)))
-      : chipBtn('uslub', [h('span', {}, tr('Uslub')), h('b', {}, A.sty ? styName(A.sty) : tr('Referens boʻyicha')), ic(ICON.chev)]),
-    chipBtn('model', [h('b', {}, engLabel(A.engine)), own ? null : h('span', { class: 'n' }, tf('${c} tanga', { c: coinsOf(A.engine) })), ic(ICON.chev)]),
-    chipBtn('tune', [ic(IC2.tune), tuned ? h('i', { class: 'dot' }) : null], 'q', tr('Nozik sozlash')),
+    ...(VID ? [
+      h('span', { class: 'rs-chip tpl', id: 'rsVid' },
+        h('button', { type: 'button', class: 'rl', 'data-pop': 'video', 'aria-haspopup': 'true', 'aria-expanded': pop === 'video', onclick: () => (pop === 'video' ? closePop() : openPop('video')) },
+          ic(IC2.film), h('span', {}, tr('Animatsiya')), h('b', {}, `${tr((MOVES.find(x => x[0] === VID!.move) ?? MOVES[0])[1])} · ${tf('${d} s', { d: VID.dur })}`), ic(ICON.chev)),
+        h('button', { type: 'button', class: 'x', 'aria-label': tr('Animatsiyani bekor qilish'), onclick: () => { VID = null; pop = ''; paintSodda(); } }, ic(ICON.x))),
+      h('span', { class: 'rs-chip st' }, h('b', {}, VID_MODEL), h('span', { class: 'n' }, '720p')),
+    ] : [
+      andoza ? h('span', { class: 'rs-chip tpl', id: 'rsTpl' }, ic(ICON.sun), h('span', {}, tr('Andoza')), h('b', {}, tr('Kun vaqti va fasl')), h('button', { type: 'button', class: 'x', 'aria-label': tr('Andozani olib tashlash'), onclick: () => { andoza = null; BATCH = null; paintSodda(); } }, ic(ICON.x)))
+        : chipBtn('uslub', [A.sty ? h('img', { src: styImg(A.sty), alt: '' }) : null, h('span', {}, tr('Uslub')), h('b', {}, A.sty ? styName(A.sty) : tr('Referens boʻyicha')), ic(ICON.chev)]),
+      chipBtn('model', [h('b', {}, engLabel(A.engine)), own ? null : h('span', { class: 'n' }, tf('${c} tanga', { c: coinsOf(A.engine) })), ic(ICON.chev)]),
+      chipBtn('tune', [ic(IC2.tune), tuned ? h('i', { class: 'dot' }) : null], 'q', tr('Nozik sozlash')),
+    ]),
     h('span', { class: 'sp' }),
     h('button', { type: 'button', class: 'btn btn-primary rs-go', id: 'rsGo', title: tr('Ctrl + Enter'), disabled: busy || !b || off, onclick: () => void go() },
-      busy ? sirkul(16) : ic(ICON.spark),
-      busy ? prog : BATCH ? tf('Render · ${n} ta rasm', { n: BATCH.length * (A.n ?? 1) }) : (A.n ?? 1) > 1 ? tf('Render qilish · ${n} variant', { n: A.n ?? 1 }) : tr('Render qilish'),
-      busy || own ? null : h('em', { class: 'ren-price' }, tf('${c} tanga', { c: priceNow() }))),
+      busy ? sirkul(16) : ic(VID ? IC2.film : ICON.spark),
+      busy ? prog : VID ? tf('Video yaratish · ${d} s', { d: VID.dur }) : BATCH ? tf('Render · ${n} ta rasm', { n: BATCH.length * (A.n ?? 1) }) : (A.n ?? 1) > 1 ? tf('Render qilish · ${n} variant', { n: A.n ?? 1 }) : tr('Render qilish'),
+      busy || own ? null : h('em', { class: 'ren-price' }, tf('${c} tanga', { c: VID ? vidPrice() : priceNow() }))),
   ];
 }
 
@@ -674,6 +702,10 @@ async function refFromOut(o: RenderOut): Promise<void> {
   if (REFS.length >= MAX_REFS || REFS.some(r => r.id === o.id)) return;
   const im = await shrink(await readable(o), 1024).catch(() => ({ url: o.src }));
   REFS.push({ id: o.id, img: im.url, name: o.name, role: 'uslub' }); saveRefs(); toast(tr('Referensga qoʻshildi')); paintSodda();
+}
+function styTile(k: string, fn: () => void): HTMLElement {
+  return h('button', { type: 'button', class: 'rs-sty', 'aria-pressed': A.sty === k && !andoza && !VID, 'data-sty': k, title: styName(k), onclick: fn },
+    h('img', { src: styImg(k), alt: '', loading: 'lazy', draggable: 'false' }), h('span', {}, styName(k)));
 }
 function popKids(): (Node | null)[] {
   const b = base(), own = !!CFG?.owner, kind = pop.split(':')[0];
@@ -694,8 +726,9 @@ function popKids(): (Node | null)[] {
     mi(IC2.file, 'Fayldan yuklash', () => { closePop(); fileFor = 'base'; fileIn.click(); }),
   ];
   if (kind === 'uslub') return [
-    ...STY_GROUPS.map(([g, ids]) => h('div', { class: 'ren-styg' }, h('span', { class: 't-small' }, tr(g)),
-      h('div', { class: 'tiles c3' }, ...ids.map(k => h('button', { type: 'button', class: 'tile', 'aria-pressed': A.sty === k, 'data-sty': k, onclick: () => { A.sty = k; andoza = null; BATCH = null; save(); closePop(); } }, styName(k)))))),
+    h('div', { class: 'rs-ph' }, h('b', {}, tr('Uslub')), h('span', {}, tr('namunalar — Nano Banana 3, bitta loyiha'))),
+    ...STY_GROUPS.map(([g, ids]) => h('div', { class: 'rs-styg' }, h('span', { class: 'glabel' }, tr(g)),
+      h('div', { class: 'rs-stys' }, ...ids.map(k => styTile(k, () => { A.sty = k; andoza = null; BATCH = null; save(); closePop(); }))))),
     REFS.length ? h('button', { type: 'button', class: 'tile wide', 'aria-pressed': !A.sty, 'data-sty': '', onclick: () => { A.sty = ''; save(); closePop(); } }, tr('Referens boʻyicha')) : null,
   ];
   if (kind === 'model') return [
@@ -718,6 +751,24 @@ function popKids(): (Node | null)[] {
       ...(PLUS_ENGINES.includes(A.engine) && (!A.sty || STY_GROUPS[0][1].includes(A.sty)) ? [h('button', { type: 'button', class: 'ren-plus', id: 'rsPlus', 'aria-pressed': !!A.plus, onclick: () => { A.plus = !A.plus; save(); paintSodda(); } },
         h('b', {}, 'Foto+'), ' ', h('span', {}, tr('realizm · Ijodiy ×2')), own ? null : h('em', {}, `+${tf('${c} tanga', { c: coinsOf('ui2') })}`))]
         : [h('p', { class: 't-small' }, tr('Foto+ faqat Seedream 5 Lite va GPT Image 2 · 2K da, foto uslublarida.'))]),
+    ];
+  }
+  if (kind === 'video' && VID && b) {
+    const v = VID, mv = MOVES.find(x => x[0] === v.move) ?? MOVES[0];
+    const fr = (id: string, img: string, name: string) => h('button', { type: 'button', class: 'rs-fr', 'aria-pressed': v.from === id, 'data-from': id || 'asos', title: name, onclick: () => { v.from = id; if (id) { selOut = id; view = 'natija'; } else view = 'asos'; paintSodda(); } }, h('img', { src: img, alt: '' }), h('span', {}, name));
+    return [
+      h('div', { class: 'rs-ph' }, h('b', {}, tr('Animatsiya')), h('span', {}, tr('rasmdan qisqa video'))),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Boshlangʻich kadr'))),
+      h('div', { class: 'rs-frs', id: 'rsFrom' }, fr('', b.img, tr('Asos rasm')), ...imgOuts().slice(0, 7).map(o => fr(o.id, o.src, o.name.split(' · ').slice(1).join(' · ') || o.name))),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Kamera harakati'))),
+      h('div', { class: 'ren-chips', role: 'group', 'aria-label': tr('Kamera harakati'), id: 'rsMove' }, ...MOVES.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v.move === k, 'data-move': k, onclick: () => { v.move = k; paintSodda(); } }, tr(n)))),
+      h('p', { class: 't-small' }, tr(mv[2])),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Davomiylik'))),
+      h('div', { class: 'seg', role: 'group', 'aria-label': tr('Davomiylik'), id: 'rsDur' }, ...([5, 10] as const).map(d => h('button', { type: 'button', 'aria-pressed': v.dur === d, onclick: () => { v.dur = d; paintSodda(); } }, tf('${d} soniya', { d })))),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Sahna hayoti'))),
+      h('div', { class: 'ren-chips', role: 'group', 'aria-label': tr('Sahna hayoti'), id: 'rsLife' }, ...LIFE.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v.life.includes(k), 'data-life': k, onclick: () => { v.life = v.life.includes(k) ? v.life.filter(x => x !== k) : [...v.life, k]; paintSodda(); } }, tr(n)))),
+      h('div', { class: 'rs-vsum' }, h('span', {}, `${VID_MODEL} · 720p · ${tf('${d} soniya', { d: v.dur })}`), own ? null : h('b', {}, tf('${c} tanga', { c: vidPrice() }))),
+      h('p', { class: 't-small' }, tr('Binolar va kamera boshlangʻich kadrdan olinadi. Harakat davomida mayda detallar oʻzgarishi mumkin.')),
     ];
   }
   if (kind === 'ppl') return [h('h3', {}, tf('Odamlar · referens ${n} / ${m}', { n: REFS.length, m: MAX_REFS })), pplPicker()];
@@ -768,31 +819,76 @@ function startEl(b: RenderSrc | null): HTMLElement {
     h('div', { class: 'rs-cards', id: 'rsCards' }, ...CARDS.map(c => {
       const src = c.img?.() ?? b?.img ?? null;
       return h('button', { type: 'button', class: 'rs-card', 'data-card': c.id, disabled: !!c.soon, onclick: c.soon ? undefined : () => useCard(c.id) },
-        h('span', { class: 'im' }, src ? h('img', { src, alt: '', style: c.f ? `filter:${c.f}` : null }) : ic(IC2.image), h('span', { class: 'tg' }, tr(c.tag)), c.soon ? h('em', { class: 'soon' }, tr('tez orada')) : null),
+        h('span', { class: `im${Array.isArray(src) ? ' quad' : ''}` }, ...(Array.isArray(src) ? src.map(u => h('img', { src: u, alt: '' })) : [src ? h('img', { src, alt: '', style: c.f ? `filter:${c.f}` : null }) : ic(IC2.image)]),
+          h('span', { class: 'tg' }, tr(c.tag)), c.play ? h('span', { class: 'pl' }, ic(IC2.play)) : null, c.soon ? h('em', { class: 'soon' }, tr('tez orada')) : null),
         h('span', { class: 'tx' }, h('b', {}, tr(c.t)), h('span', {}, c.d())));
-    })));
+    })),
+    h('div', { class: 'rs-stystrip', id: 'rsStyles' },
+      h('div', { class: 'hd' }, h('b', {}, tr('Uslublar')), h('span', {}, tf('${n} ta · bittasini bosing, keyin «Render qilish»', { n: STY.length }))),
+      h('div', { class: 'row' }, ...STY.map(([k]) => styTile(k, () => { A.sty = k; andoza = null; BATCH = null; VID = null; save(); startOff = true; paintSodda(); rsTa.focus(); })))));
 }
 
 /* ---- sahna: natija ustida asboblar (6) va tarix tasmasi ---- */
+/** video elementi qayta chizishda yangilanmaydi (aks holda har bosishda boshidan boshlanadi) */
+let VEL: { id: string; el: HTMLVideoElement } | null = null;
+function vidEl(o: RenderOut): HTMLVideoElement {
+  if (VEL?.id === o.id) return VEL.el;
+  const el = h('video', { class: 'ren-img rs-video', id: 'rsVideo', src: o.vid, poster: o.src, controls: true, loop: true, playsinline: true, preload: 'auto' }) as HTMLVideoElement;
+  el.muted = true; el.autoplay = true;
+  VEL = { id: o.id, el }; return el;
+}
+/** Animatsiya: boshlangʻich kadr → server (engine 'vid') → video natija; ota natija (par) taxtada ulanadi */
+async function videoGo(): Promise<void> {
+  const b = base(), v = VID; if (!b || busy || !v) return;
+  track('ren/video');
+  if (!CFG && !await loadCfg()) { err = errText(new ApiError('offline', '')); paintSodda(); return; }
+  if (!CFG!.enabled) { err = tr('Render vaqtincha ishlamayapti'); paintSodda(); return; }
+  if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) return;
+  err = ''; needBuy = false; busy = true; pop = '';
+  prog = tr('Kadr yuklanmoqda…'); paintSodda();
+  const o = v.from ? OUT.find(x => x.id === v.from) ?? null : null;
+  const mv = tr((MOVES.find(x => x[0] === v.move) ?? MOVES[0])[1]);
+  try {
+    const inp = await upKey(`v:${o?.id ?? b.id}`, o ? await readable(o) : b.img, CFG!.maxSide || 2048);
+    const orig = (await shrink(b.img, 512)).url;
+    prog = tr('Video yaratilmoqda… (1–2 daqiqa)'); paintSodda();
+    const j = await createWithRoom({ engine: 'vid', input: inp, motion: v.move, dur: v.dur, life: v.life, extra: A.extra.trim() || undefined, subj: A.subj ?? 'reja', source: b.from, tag: b.id });
+    FOLLOW.add(j.id);
+    const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
+    const it = r.status === 'done' && r.out ? await keep(r, b.id, `${b.name} · ${tr('Animatsiya')} · ${mv} · ${tf('${d} s', { d: v.dur })}`, orig, { vid: r.out, par: o?.id, sty: 'video' }) : null;
+    if (it) { OUT = await listOut(); selOut = it.id; view = 'natija'; VID = null; }
+    else err = tr('Video yaratilmadi — tanga qaytarildi') + (r.errDetail ? ` · ${r.errDetail}` : '');
+  } catch (e) { err = errText(e); }
+  busy = false; prog = ''; startOff = true; paintSodda();
+}
 function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
-  const o = curOut(), v = o ? view : 'asos', own = !!CFG?.owner;
-  const body = v === 'cmp' && o ? cmpBox(b.img, fullOf(o)) : h('img', { class: 'ren-img', src: v === 'natija' && o ? fullOf(o) : b.img, alt: b.name });
+  const o = curOut(), v0 = o ? view : 'asos', own = !!CFG?.owner;
+  const v = o?.vid && v0 === 'cmp' ? 'natija' : v0;   // videoda solishtirish yoʻq
+  const body = v === 'cmp' && o ? cmpBox(b.img, fullOf(o)) : o?.vid && v === 'natija' ? vidEl(o) : h('img', { class: 'ren-img', src: v === 'natija' && o ? fullOf(o) : b.img, alt: b.name });
   const tool = (k: string, icon: string, label: string, fn: (() => void) | null, title = '') => h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': k, disabled: !fn, title: title || null, onclick: fn ?? undefined }, ic(icon), tr(label));
   return h('div', { class: 'rs-stage', id: 'rsStage' },
     h('div', { class: 'rs-frame' }, body),
     o && v !== 'asos' ? h('div', { class: 'rs-tools glass', id: 'rsTools', role: 'toolbar', 'aria-label': tr('Natija bilan') },
-      h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
-      tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
-      tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
-      tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
-      tool('chz', ICON.arrow, 'Chizmadonga', () => void toChizmadon(o)),
-      tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('PNG, kattalashtirish usullari, soʻrov matni, oʻchirish'))) : null,
+      ...(o.vid ? [
+        h('a', { class: 'btn btn-sm', 'data-tool': 'mp4', href: o.vid, download: `${o.name.replace(/[^\p{L}\p{N} ._-]+/gu, '')}.mp4`, target: '_blank', rel: 'noopener' }, ic(IC2.dl), tr('Yuklab olish')),
+        tool('video', IC2.film, 'Yana animatsiya', () => enterVid(o.par ?? '')),
+        h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.slides), tr('Taqdimotga'), h('em', { class: 'soon' }, tr('tez orada'))),
+        tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('soʻrov matni, oʻchirish')),
+      ] : [
+        h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
+        tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
+        tool('video', IC2.film, 'Animatsiya', () => enterVid(o.id), own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf('vid') })),
+        tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
+        tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
+        tool('chz', ICON.arrow, 'Chizmadonga', () => void toChizmadon(o)),
+        tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('PNG, kattalashtirish usullari, soʻrov matni, oʻchirish')),
+      ])) : null,
     h('span', { class: 'rs-tag glass' }, ...(o && v !== 'asos' ? [h('b', {}, o.name), h('code', {}, o.model)] : [h('b', {}, tr('Asos rasm')), b.w ? h('code', {}, `${b.w}×${b.h}`) : null, h('code', {}, tr((FROM[b.from] ?? FROM.fayl)[0]))])),
     h('div', { class: 'seg sm glass rs-view', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'rsView' },
-      ...([['asos', 'Asos'], ['natija', 'Natija'], ['cmp', 'Solishtirish']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v === k, disabled: k !== 'asos' && !o, onclick: () => { view = k; paintSodda(); } }, tr(n)))),
+      ...([['asos', 'Asos'], ['natija', o?.vid ? 'Video' : 'Natija'], ['cmp', 'Solishtirish']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v === k, disabled: k !== 'asos' && !o || k === 'cmp' && !!o?.vid, onclick: () => { view = k; paintSodda(); } }, tr(n)))),
     outs.length ? h('div', { class: 'rs-rail glass', id: 'rsRail', 'aria-label': tr('Natijalar') },
       h('button', { type: 'button', class: 'bs', 'aria-pressed': v === 'asos', title: tr('Asos rasm'), onclick: () => { view = 'asos'; paintSodda(); } }, h('img', { src: b.img, alt: '' }), h('span', {}, tr('Asos'))),
-      ...outs.map(x => h('button', { type: 'button', 'aria-pressed': v !== 'asos' && x.id === o?.id, 'aria-label': x.name, title: x.name, 'data-out': x.id, onclick: () => { selOut = x.id; if (view === 'asos') view = 'natija'; paintSodda(); }, ondblclick: () => openViewer(x.id) }, h('img', { src: x.src, alt: '' })))) : null,
+      ...outs.map(x => h('button', { type: 'button', class: x.vid ? 'v' : null, 'aria-pressed': v !== 'asos' && x.id === o?.id, 'aria-label': x.name, title: x.name, 'data-out': x.id, onclick: () => { selOut = x.id; if (view === 'asos') view = 'natija'; paintSodda(); }, ondblclick: () => openViewer(x.id) }, h('img', { src: x.src, alt: '' }), x.vid ? h('i', {}, ic(IC2.play)) : null))) : null,
     busy ? h('div', { class: 'ren-busy', role: 'status' }, kolba('255,197,61', 44), prog) : null,
   );
 }
@@ -809,7 +905,8 @@ function boardEl(): HTMLElement {
   let y = 0, maxX = BW, sel: HTMLElement | null = null;
   const node = (x: number, yy: number, w: number, hh: number, img: string, cap: string, sub: string, cls: string, attrs: Record<string, unknown>) =>
     h('button', { type: 'button', class: `rs-node ${cls}`, style: `left:${x}px;top:${yy}px;width:${w}px`, ...attrs },
-      h('img', { src: img, alt: '', draggable: 'false', style: `height:${hh}px` }), h('span', { class: 'cp' }, h('b', {}, cap), h('span', {}, sub)));
+      h('img', { src: img, alt: '', draggable: 'false', style: `height:${hh}px` }), cls.includes('vid') ? h('i', { class: 'pl' }, ic(IC2.play)) : null, h('span', { class: 'cp' }, h('b', {}, cap), h('span', {}, sub)));
+  const pos = new Map<string, [number, number]>();
   for (const [s, os] of rows) {
     const bh = s ? Math.round(BW * (s.w && s.h ? s.h / s.w : 9 / 16)) : 0;
     const nr = Math.min(PER, Math.max(1, os.length)), colH = nr * (RH + CAP) + (nr - 1) * GY, blk = Math.max(bh + CAP, colH);
@@ -821,9 +918,16 @@ function boardEl(): HTMLElement {
     sorted.forEach((o, j) => {
       const x = X0 + Math.floor(j / PER) * (RW + GX), yy = ry + (j % PER) * (RH + CAP + GY); maxX = Math.max(maxX, x + RW);
       const cap = o.name.split(' · ').slice(1).join(' · ') || o.name;
-      world.append(node(x, yy, RW, RH, o.src, cap, o.model, `res${o.id === selNode ? ' on' : ''}`, { 'data-node': o.id, title: o.name,
+      pos.set(o.id, [x, yy]);
+      world.append(node(x, yy, RW, RH, o.src, cap, o.model, `res${o.vid ? ' vid' : ''}${o.id === selNode ? ' on' : ''}`, { 'data-node': o.id, title: o.name,
         onclick: () => { selNode = o.id; selOut = o.id; if (o.srcId && o.srcId !== baseId && SRC.some(q => q.id === o.srcId)) setBase(o.srcId); paintSodda(); }, ondblclick: () => openViewer(o.id) }));
-      if (s) {
+      const pp = o.par ? pos.get(o.par) : undefined;
+      if (pp) {   // video (yoki boshqa hosila) — oʻz natijasiga ulanadi
+        const p = document.createElementNS(NS, 'path'), x1 = pp[0] + RW, y1 = pp[1] + (RH + CAP) / 2, y2 = yy + (RH + CAP) / 2, m = (x1 + x) / 2;
+        if (x - x1 <= GX + 1) p.setAttribute('d', `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x} ${y2}`);
+        else { const gy = nr > 1 ? ry + RH + CAP + GY / 2 : ry - GY / 2; p.setAttribute('d', `M${x1} ${y1} C${x1 + 14} ${y1} ${x1 + 6} ${gy} ${x1 + 20} ${gy} L${x - 22} ${gy} C${x - 6} ${gy} ${x - 14} ${y2} ${x} ${y2}`); }   // oradagi tugun ustidan emas, qatorlar orasidan
+        p.setAttribute('class', 'd'); svg.append(p);
+      } else if (s) {
         const p = document.createElementNS(NS, 'path'), x1 = BW, y1 = by + (bh + CAP) / 2, y2 = yy + (RH + CAP) / 2, m = x1 + 56;
         if (x === X0) p.setAttribute('d', `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x} ${y2}`);
         else { const gy = nr > 1 ? ry + RH + CAP + GY / 2 : ry - GY / 2; p.setAttribute('d', `M${x1} ${y1} C${m} ${y1} ${m} ${gy} ${X0 - 12} ${gy} L${x - 22} ${gy} C${x - 6} ${gy} ${x - 14} ${y2} ${x} ${y2}`); }
@@ -831,9 +935,11 @@ function boardEl(): HTMLElement {
       }
       if (o.id === selNode) {
         sel = h('div', { class: 'rs-ntools rs-nbar glass', id: 'rsNodeBar' }, h('b', {}, o.name),
-          h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { selOut = o.id; view = 'natija'; startOff = true; setMode('sahna'); } }, ic(IC2.image), tr('Sahnada')),
-          h('button', { type: 'button', class: 'btn btn-sm', disabled: !o.job || !!upBusy, onclick: () => void upscale(o, 'up2') }, ic(ICON.up), '×2'),
-          h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { startOff = true; void asBase(o); } }, ic(IC2.base), tr('Asos qilish')),
+          h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { selOut = o.id; view = 'natija'; startOff = true; setMode('sahna'); } }, ic(o.vid ? IC2.play : IC2.image), tr(o.vid ? 'Koʻrish' : 'Sahnada')),
+          ...(o.vid ? [] : [
+            h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'video', onclick: () => enterVid(o.id) }, ic(IC2.film), tr('Animatsiya')),
+            h('button', { type: 'button', class: 'btn btn-sm', disabled: !o.job || !!upBusy, onclick: () => void upscale(o, 'up2') }, ic(ICON.up), '×2'),
+            h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { startOff = true; void asBase(o); } }, ic(IC2.base), tr('Asos qilish'))]),
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openViewer(o.id) }, ic(IC2.more), tr('Batafsil')));
       }
     });
@@ -878,7 +984,7 @@ function drawSodda(): void {
   const b = base(), outs = outsOf(), off = !!CFG && !CFG.enabled;
   const start = MODE === 'sahna' && (!b || (!startOff && !outs.length));
   rs.classList.toggle('start', start);
-  rsTa.placeholder = tr(b ? 'Nimani koʻrsatamiz? Qoʻshimcha tavsif yozing. «/» koʻnikmalar, «@» referenslar' : 'Avval asos rasm tanlang: «+» yoki «Asos» tugmasi');
+  rsTa.placeholder = tr(!b ? 'Avval asos rasm tanlang: «+» yoki «Asos» tugmasi' : VID ? 'Harakatni tasvirlang (ixtiyoriy): masalan, «kamera hovli ustidan sekin oʻtadi»' : 'Nimani koʻrsatamiz? Qoʻshimcha tavsif yozing. «/» koʻnikmalar, «@» referenslar');
   if (document.activeElement !== rsTa && !rsTa.value.startsWith('/') && rsTa.value !== A.extra) rsTa.value = A.extra;
   rsMain.replaceChildren(MODE === 'taxta' ? boardEl() : start || !b ? startEl(b) : stageEl(b, outs));
   rsNote.replaceChildren(...[
