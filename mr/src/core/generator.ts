@@ -1402,8 +1402,10 @@ function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: Ge
     const upper = r.sections.filter(s => s.kind !== 'stilobat').map(s => s.ring), po = { blds: upper, seismic: g.seismic ?? 8 };
     const P0 = ugPlan(A, mod, 4, po, inset);
     if (!P0 || P0.per <= 0) { r.notes.push('Avtoturargoh uchun joy yetarli emas'); return null; }
-    const lv = pk === 'stilobat' ? st : norm ? Math.max(1, Math.min(4, Math.ceil(need / P0.per))) : Math.max(1, Math.round(g.parkLevels ?? 1));
+    let lv = pk === 'stilobat' ? st : norm ? Math.max(1, Math.min(4, Math.ceil(need / P0.per))) : Math.max(1, Math.round(g.parkLevels ?? 1));
     let P = ugPlan(A, mod, lv, po, inset) ?? P0, ring = A;
+    // 11.12: kamroq sathli reja (rampa, tugunlar boshqacha) sigʻimi taxminiy rejanikidan kam chiqsa — talab qoplanguncha sath qoʻshiladi (≤ 4)
+    while (pk === 'yer_osti' && norm && lv < 4 && P.per * lv < need) { lv++; P = ugPlan(A, mod, lv, po, inset) ?? P0; }
     // 10.12 (egasi: «har kvartiraga 2 tadan oshiq joy chiqdi, iqtisodga qimmat tushdi»): sath dahaning butun maydonida emas — talabni
     // qoplaydigan qismida (sathlar soni talabdan, iz — qolgan talabgacha qisqaradi); qoʻlda sath tanlansa — toʻliq sath (avvalgidek)
     if (pk === 'yer_osti' && norm && need > 0 && P.per * lv > need) { const f = fitUg(A, Math.ceil(need / lv), mod, lv, po); if (f && f.P.per < P.per) { P = f.P; ring = f.ring; } }
