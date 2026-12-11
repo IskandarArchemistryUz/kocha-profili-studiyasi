@@ -43,7 +43,8 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   document.getElementById('topoFitWin')?.remove();
   const t = o.meta, bb = t.bbox, c0 = topoCenter(bb), kx = latK(c0[1]);
   let fit: TopoFit = t.fit ? { ...t.fit } : { dx: 0, dy: 0, rot: 0, how: 'qol' };
-  let mode: 'sudrash' | 'nuqta' = 'sudrash';
+  // 11.12 (sinov, haqiqiy sputnik): faqat sudrash yoʻl boʻylab noaniq qoladi — mahalliy tizimda 2 nuqtadan boshlanadi
+  let mode: 'sudrash' | 'nuqta' = t.crs === 'mahalliy' && !t.fit ? 'nuqta' : 'sudrash';
   let pairs: Pair[] = [];
   let res: number[] = [];
 
@@ -121,6 +122,8 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   if (!wrap.isConnected) return;
   const style = worldStyle('sat', basePrefs().pal, getLang()) as { layers: Record<string, unknown>[] };
   // OSM bino chegaralari — sputnikdagi binolarni ajratib koʻrsatish uchun (yaqinda)
+  // Esri bu hududda z18+ da «Map data not yet available» plitkasini beradi — 17 dan keyin kattalashtiriladi (sputnik yoʻqolmasin)
+  const ss = (style as unknown as { sources: Record<string, { maxzoom?: number; type?: string }> }).sources; for (const k in ss) if (ss[k].type === 'raster') ss[k].maxzoom = 17;
   style.layers.push({ id: 'tf-bld', type: 'line', source: 'kb', 'source-layer': 'building', minzoom: 14, paint: { 'line-color': '#ffd84d', 'line-width': 1, 'line-opacity': .8 } });
   map = new ml.Map({ container: mapBox, style: style as never, bounds: [[bb[0], bb[1]], [bb[2], bb[3]]], fitBoundsOptions: { padding: 60 }, maxZoom: 20, attributionControl: { compact: true } as never, dragRotate: false, pitchWithRotate: false, touchPitch: false });
   map.touchZoomRotate.disableRotation();
