@@ -111,6 +111,10 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
   };
 
   const out: string[] = [], legend: { label: string; fill: string; at: XY | null }[] = [];
+  // hovlilar: shartli belgilar yozuv qatlamida ham kerak — hisob qatlamdan qatʼi nazar
+  const yards = doc.settings.yards ? landscape(doc) : [];
+  if (yards.some(y => y.green.length)) legend.push({ label: tr('Hovli koʻkalamzori'), fill: C.green, at: null });
+  if (yards.some(y => y.play.length)) legend.push({ label: tr('Bolalar va sport maydonchalari'), fill: C.play, at: null });
   const g = (body: string, attr = '') => { if (body) out.push(`<g${attr ? ' ' + attr : ''}>${body}</g>`); };
   const rough = 'filter="url(#txRough)"', rough2 = 'filter="url(#txRough2)"';
   const treeDots: string[] = [], treeSh: string[] = [];
@@ -150,15 +154,12 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
       sg.trees.filter(inSite).forEach(t => tree(t, 2.7));
     }
     // 4. hovlilar: qoplama, maysa, yoʻlaklar, maydonchalar, sport
-    if (doc.settings.yards) {
-      const yards = landscape(doc);
+    if (yards.length) {
       g(yards.map(y => `<path d="${mpD(y.green)}" fill="${C.green}" fill-rule="evenodd"/>`).join(''), rough);
       g(yards.map(y => `<path d="${mpD(y.paths)}" fill="${C.walk}" fill-rule="evenodd"/>`).join(''));
       g(yards.flatMap(y => y.play).map(q => `<path d="${ringD(q.ring)}" fill="${C.play}" stroke="${C.white}" stroke-width=".8"/>`).join('')
         + yards.flatMap(y => y.sport ?? []).map(q => `<path d="${ringD(q.ring)}" fill="${C.green}" stroke="${C.white}" stroke-width=".9"/>` + q.lines.map(l => `<path d="M${l.map(P).join('L')}" fill="none" stroke="${C.white}" stroke-width=".7"/>`).join('')).join(''));
       yards.flatMap(y => y.trees).forEach(t => tree(t, 2.4));
-      if (yards.some(y => y.green.length)) legend.push({ label: tr('Hovli koʻkalamzori'), fill: C.green, at: null });
-      if (yards.some(y => y.play.length)) legend.push({ label: tr('Bolalar va sport maydonchalari'), fill: C.play, at: null });
     }
     // 5. yer usti avtoturargohi (joylari bilan)
     g(doc.garages.filter(q => q.kind === 'yer_usti').map(q => `<path d="${ringD(q.ring.map(fr.toLocal))}" fill="${C.road}" stroke="${C.white}" stroke-width=".7"/>` + (q.stalls ?? []).map(s => `<path d="${ringD(s.map(fr.toLocal))}" fill="none" stroke="${C.white}" stroke-width=".5" stroke-opacity=".8"/>`).join('')).join(''));

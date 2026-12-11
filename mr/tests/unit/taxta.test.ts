@@ -29,6 +29,7 @@ describe('bosh reja taxtasi (prototip)', () => {
     expect(plan.svg).not.toMatch(/<text/);
     expect(taxtaSvg(doc, null, { date, full: true }).svg).not.toMatch(/<text/);
     expect(text.svg).toMatch(/<text/); expect(text.svg).not.toMatch(/txSite/);
+    expect(text.legend).toEqual(r.legend);   // yozuv qatlami «hammasi» bilan bir xil shartli belgilarni beradi (AI rasm ustiga qaytariladi)
     if (OUT) {
       fs.writeFileSync(`${OUT}/${name}.svg`, r.svg); fs.writeFileSync(`${OUT}/${name}-plan.svg`, plan.svg); fs.writeFileSync(`${OUT}/${name}-text.svg`, text.svg);
       for (const p of ['qum', 'kulrang'] as const) fs.writeFileSync(`${OUT}/${name}-${p}.svg`, taxtaSvg(doc, null, { date, palette: p }).svg);
