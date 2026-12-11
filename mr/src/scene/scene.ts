@@ -2671,7 +2671,14 @@ export class Scene3D {
   private async exportOBJ0(withCtx: boolean): Promise<string> {
     const { OBJExporter } = await import('three/addons/exporters/OBJExporter.js');
     const root = new THREE.Group(); root.name = 'Archemistry';
-    const add = (src: THREE.Object3D, name: string) => { const g = new THREE.Group(); g.name = name; src.updateMatrixWorld(true); src.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible) return; if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) return; const c = new THREE.Mesh(m.geometry, m.material); c.name = m.name || name; m.matrixWorld.decompose(c.position, c.quaternion, c.scale); g.add(c); }); root.add(g); };
+    // 11.12 (egasi: «boshqa dasturlarda ochilarmikin»): har sirt — oʻz nomi bilan (bino_…, daraxt…), InstancedMesh (daraxt, mashina) — nusxalarga yoyiladi,
+    // yashirin ota-guruh ichidagilari chiqmaydi (GLB onlyVisible kabi)
+    const shown = (o: THREE.Object3D, top: THREE.Object3D): boolean => { for (let x: THREE.Object3D | null = o; x && x !== top.parent; x = x.parent) if (!x.visible) return false; return true; };
+    const label = (o: THREE.Object3D, name: string): string => { for (let x: THREE.Object3D | null = o; x; x = x.parent) { if (x.userData?.bid) return `bino_${x.userData.bid}`; if (x.name) return x.name.replace(/\s+/g, '_'); } return name; };
+    const add = (src: THREE.Object3D, name: string) => { const g = new THREE.Group(); g.name = name; src.updateMatrixWorld(true); const im4 = new THREE.Matrix4(); src.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || !shown(m, src)) return;
+      const im = m as unknown as THREE.InstancedMesh, nm = label(m, name);
+      if (im.isInstancedMesh) { for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, im4); const c = new THREE.Mesh(m.geometry, m.material); c.name = `${nm}_${k + 1}`; im4.premultiply(m.matrixWorld).decompose(c.position, c.quaternion, c.scale); g.add(c); } return; }
+      const c = new THREE.Mesh(m.geometry, m.material); c.name = nm; m.matrixWorld.decompose(c.position, c.quaternion, c.scale); g.add(c); }); root.add(g); };
     add(this.world, 'loyiha');
     if (withCtx && this.ctx) add(this.ctx.group, 'atrof');
     root.updateMatrixWorld(true);   // OBJExporter matrixWorld ni oladi — yangilanmasa siljigan sirtlar (masalan, yer) joyidan chiqadi
