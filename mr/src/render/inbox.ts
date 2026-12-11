@@ -37,12 +37,18 @@ export async function takeInbox(id: string): Promise<boolean> {
   await cachePut(kS(), [it, ...all].slice(0, MAX_SRC)); await cachePut(K_INBOX, box.filter(x => x.id !== id)); return true;
 }
 export async function delSrc(id: string): Promise<void> { await cachePut(kS(), (await listSrc()).filter(s => s.id !== id)); }
-export async function addOut(o: Omit<RenderOut, 'id' | 't'> & { t?: string }): Promise<RenderOut> {
-  const it: RenderOut = { ...o, id: o.job ? `j${o.job}` : uid('r'), t: o.t ?? new Date().toISOString() };
-  const all = (await listOut()).filter(x => x.id !== it.id);
-  await cachePut(kO(), [it, ...all].sort((a, b) => b.t.localeCompare(a.t)).slice(0, MAX_OUT)); return it;
+// 11.12: bir vaqtda tugagan bir nechta natija (variantlar, «Kun vaqti va fasl» 4 uslubi) bir-birini oʻchirib yubormasin —
+// oʻqish→yozish navbat bilan (oldin parallel addOut lardan faqat 1–2 tasi qolardi)
+let outQ: Promise<unknown> = Promise.resolve();
+function serial<T>(f: () => Promise<T>): Promise<T> { const p = outQ.then(f, f); outQ = p.catch(() => undefined); return p; }
+export function addOut(o: Omit<RenderOut, 'id' | 't'> & { t?: string }): Promise<RenderOut> {
+  return serial(async () => {
+    const it: RenderOut = { ...o, id: o.job ? `j${o.job}` : uid('r'), t: o.t ?? new Date().toISOString() };
+    const all = (await listOut()).filter(x => x.id !== it.id);
+    await cachePut(kO(), [it, ...all].sort((a, b) => b.t.localeCompare(a.t)).slice(0, MAX_OUT)); return it;
+  });
 }
-export async function delOut(id: string): Promise<void> { await cachePut(kO(), (await listOut()).filter(s => s.id !== id)); }
+export function delOut(id: string): Promise<void> { return serial(async () => { await cachePut(kO(), (await listOut()).filter(s => s.id !== id)); }); }
 
 const blobUrl = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 
