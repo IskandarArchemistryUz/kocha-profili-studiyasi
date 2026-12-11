@@ -1,0 +1,65 @@
+/* 10.12: 11-qadam — obodonlashtirish bloki (obodui.ts). Ranglar va radiuslar — ds2 tokenlari */
+.obod{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--r-card);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.obod.mini{box-shadow:var(--sh-card)}
+.obod .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.obod-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.obod-t{font-size:14.5px;font-weight:600}
+.obod-hd .num{font-size:14.5px}
+.obod-sub{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--muted)}
+.obod-share{display:flex;flex-direction:column;gap:4px}
+.obod-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;width:100%}
+.obod-row .num.low{color:var(--warn)}
+.obod-gauge{position:relative;height:8px;border-radius:var(--r-pill);background:var(--fill)}
+.obod-gauge .band{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--ok-soft);box-shadow:inset 0 0 0 .5px var(--ok)}
+.obod-gauge .mark{position:absolute;top:-3px;width:3px;height:14px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
+.obod-gauge .mark.low{background:var(--warn)}
+.obod-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.obod-bar{display:flex;gap:2px;height:10px;border-radius:var(--r-pill);overflow:hidden}
+.obod-bar i{min-width:3px;transition:opacity .15s}
+.obod-bar i.dim{opacity:.25}
+.obod-gl{display:flex;flex-direction:column}
+.obod-g{border-top:.5px solid var(--hairline)}
+.obod-gb{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 6px;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.obod-gb:hover,.obod-g.open .obod-gb{background:var(--grouped)}
+.obod-gb:focus-visible,.obod-ib:focus-visible,.obod-go:focus-visible{outline:2px solid var(--sel);outline-offset:-2px}
+.obod-dot{flex:none;width:10px;height:10px;border-radius:3px}
+.obod-dot.dim{opacity:.35}
+.obod-gn{display:flex;flex-direction:column;flex:1;min-width:0;font-size:13.5px}
+.obod-gs{font-size:11.5px;color:var(--muted)}
+.obod-gv{display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px}
+.obod-gv span{font-size:11px;color:var(--muted)}
+.obod-items{display:flex;flex-direction:column;gap:2px;padding:2px 0 8px 18px}
+.obod-ib{display:flex;flex-direction:column;gap:2px;width:100%;padding:6px 8px;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.obod-ib:hover,.obod-ib[aria-expanded=true]{background:var(--fill)}
+.obod-in{font-size:12.5px;min-width:0}
+.obod-ib .num{font-size:12px}
+.obod-stale{color:var(--warn)}
+.obod-calc{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.obod-det{display:flex;flex-direction:column;gap:6px;margin:2px 8px 6px;padding:8px;border-radius:var(--r-ctl);background:var(--grouped);font-size:11.5px;line-height:1.45;color:var(--ink-2)}
+.obod-src{color:var(--muted)}
+.obod-own{display:flex;align-items:center;gap:8px}
+.obod-own span{flex:1;color:var(--muted)}
+.obod-own .input{width:104px;flex:none}
+.obod-go{align-self:flex-start;margin:2px 0 0 8px;padding:4px 0;border:0;background:transparent;color:var(--sel);font:inherit;font-size:12px;cursor:pointer}
+.obod-go:hover{text-decoration:underline}
+.obod-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--ink-2)}
+.obod-leg span{display:inline-flex;align-items:center;gap:5px}
+.obod-leg i{width:8px;height:8px;border-radius:2px}
+/* 10.12: boʻlimlar roʻyxati — qator bosilsa bandlari ochiladi */
+.csec + .csec{border-top:.5px solid var(--hairline)}
+.csec-b{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.csec-b:hover,.csec.open .csec-b{background:var(--grouped)}
+.csec-b:focus-visible{outline:2px solid var(--sel);outline-offset:-2px}
+.csec-b .k{flex:1;min-width:0}
+.csec-b .sub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.csec-b .num{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.csec-chev{flex:none;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin:-3px 2px 0 0;transition:transform .15s}
+.csec.open .csec-chev,.obod-g.open .csec-chev{transform:rotate(-135deg);margin-top:3px}
+.csec-items{display:flex;flex-direction:column;gap:2px;padding:4px 8px 10px 12px}
+.csec-items .obod-ib .num{font-weight:600}
+.obod-ib .num{white-space:nowrap}
+/* 11-qadam paneli (qobiq): roʻyxatlar chetsiz, qatorlar orasida 1 px chiziq */
+.app .panel.sp .csec-b{padding-left:0;padding-right:0}
+.app .panel.sp .csec + .csec{border-top:1px solid var(--q-line)}
+.app .panel.sp .csec-b:hover,.app .panel.sp .csec.open .csec-b{background:transparent}
+.app .panel.sp .csec-items{padding:0 0 10px 10px}

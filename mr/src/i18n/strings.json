@@ -9085,6 +9085,27 @@
 "Saqlanganda shu mahalliy tizim brauzerda eslab qolinadi: shu shahardagi keyingi s'yomkalar oʻzi joyiga tushadi.": ["","On saving, this local system is remembered in the browser: the next surveys in this city will land in place automatically.","При сохранении эта местная система запоминается в браузере: следующие съёмки в этом городе встанут на место сами."],
 "Sudrab suring": ["","Drag to move","Перетащите, чтобы сдвинуть"],
 "Sudrab buring": ["","Drag to rotate","Перетащите, чтобы повернуть"],
-"Toposyomka joyi": ["","Survey position","Положение топосъёмки"]
+"Toposyomka joyi": ["","Survey position","Положение топосъёмки"],
+"Inshoot ustida": ["","On structures","Над сооружениями"],
+"drenaj, filtr va grunt": ["","drainage, filter and soil","дренаж, фильтр и грунт"],
+"Qoplamalar": ["","Paving","Покрытия"],
+"hovli, yoʻlaklar, yongʻin yoʻlagi": ["","yard, paths, fire lane","двор, дорожки, пожарный проезд"],
+"qoplama va jihozlar": ["","surfacing and equipment","покрытие и оборудование"],
+"Koʻkalamzorlik": ["","Planting","Озеленение"],
+"maysa va daraxtlar": ["","lawn and trees","газон и деревья"],
+"Drenaj qatlami va filtr": ["","Drainage layer and filter","Дренажный слой и фильтр"],
+"Grunt": ["","Soil","Грунт"],
+"Hovli qoplamasi va yoʻlaklar": ["","Yard paving and paths","Покрытие двора и дорожки"],
+"Yongʻin yoʻlagi, 16 t": ["","Fire lane, 16 t","Пожарный проезд, 16 т"],
+"Rezina qoplama": ["","Rubber surfacing","Резиновое покрытие"],
+"Bolalar jihozlari": ["","Playground equipment","Детское оборудование"],
+"Sport jihozlari": ["","Sports equipment","Спортивное оборудование"],
+"Maysa": ["","Lawn","Газон"],
+"oraliq ${r}": ["","range ${r}","диапазон ${r}"],
+"Odatiy ulush — qoʻshni bozor maʼlumoti (Q): obodonlashtirish qurilish byudjetining 2–3 % i, yoʻllarsiz 1,5–2 %. Asos — smeta boʻlimlari, koʻchirish va loyiha, nazorat, sotuv xarajatlarisiz.": ["","Typical share — neighbouring-market data (Q): landscaping is 2–3 % of the construction budget, 1.5–2 % without roads. Base: estimate sections, excluding resettlement and design, supervision and sales costs.","Обычная доля — данные соседнего рынка (Q): благоустройство — 2–3 % бюджета строительства, без дорог 1,5–2 %. База — разделы сметы без переселения и затрат на проектирование, надзор и продажи."],
+"Qurilish xarajatidan ulushi": ["","Share of construction cost","Доля в стоимости строительства"],
+"odatda ${a}–${b}": ["","typically ${a}–${b}","обычно ${a}–${b}"],
+"Grunt qalinligi — 4-qadamda (${s} m)": ["","Soil depth — step 4 (${s} m)","Толщина грунта — шаг 4 (${s} м)"],
+"${n} band": ["","${n} items","${n} поз."]
 }
 }

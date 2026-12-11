@@ -30,11 +30,11 @@ test('TIA: yangi loyiha sukutda TIA — TIK satrlari, batafsil bloklar yashirin;
   await expect(page.locator('#tiaX b')).toContainText('soʻm');
   // yuqori daraja: tushum va foyda bor; narx kitobi, bandlar, pul oqimi va sezgirlik — yoʻq
   await expect(page.locator('#feasRes')).toBeVisible(); await expect(page.locator('#swotRes')).toBeVisible();
-  for (const id of ['#costRes', '#costSecs', '#costBook', '#flowRes', '#sensRes']) await expect(page.locator(id)).toHaveCount(0);
+  for (const id of ['#costRes', '#costSecs', '#costPctBox', '#flowRes', '#sensRes']) await expect(page.locator(id)).toHaveCount(0);
   // «Batafsil hisob» — bitta bosish, hammasi qaytadi; rejim saqlanadi
   await page.click('#costMode [data-mode=batafsil]');
   expect(await mode(page)).toBe('batafsil');
-  for (const id of ['#costRes', '#costBook', '#flowRes', '#sensRes']) await expect(page.locator(id)).toBeVisible();
+  for (const id of ['#costRes', '#costPctBox', '#flowRes', '#sensRes']) await expect(page.locator(id)).toBeVisible();
   await expect(page.locator('#tiaRes')).toHaveCount(0);
   await page.click('#costMode [data-mode=tia]');
   expect(await mode(page)).toBe('tia');

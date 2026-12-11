@@ -25,7 +25,7 @@ import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
-import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
+import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, type CostSet, type CostIn, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
 import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0 } from '../core/feas';
 import { withStages, trustText } from '../core/trust';
@@ -39,6 +39,8 @@ import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/s
 import { swotXlsxRows, swotSheet, swotText, type SwotSheetIn } from '../core/swotsheet';
 import { feasXlsxRows, feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { tia } from '../core/tia';
+import { obodSummary } from '../core/obod';
+import { obodBlock, obodMini, secList } from './obodui';   // 10.12: boʻlimlar — bosib ochiladi, obodonlashtirish — guruhlangan blok
 import { tiaSheet, tiaXlsxRows, type TiaSheetIn } from '../core/tiasheet';
 import { stageSums } from '../core/stagesheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
@@ -2261,18 +2263,12 @@ export class Editor {
     const row = (id: string, k: string, v: string) => h('div', { class: 'li', id }, h('span', { class: 'k' }, k), h('b', { class: 'num' }, v));
     const num = (ev: Event) => parseFloat((ev.target as HTMLInputElement).value.replace(',', '.'));
     const vat = e.pct.find(p => p.k === 'qqs');
-    const book = h('details', { class: 'how', id: 'costBook' }, h('summary', {}, svgIcon(IC.info), tr('Narx kitobi: bandlar, hajmlar, narxlar')),
+    // 10.12 (egasi «ok», maket): bandlar — boʻlim qatorini bosib (narx kitobi oʻrniga); obodonlashtirish — guruhlangan blokda
+    const cu = { rng, one, xr, today, mut }, ob = obodSummary(e), obIn = ob ? { ...cu, ob, goSoil: () => this.go(STEPS.find(x => x.id === 'yashil')!) } : null;
+    // 10.12: narx kitobidan faqat ustamalar qoldi — bandlar boʻlimlar roʻyxatida
+    const book = h('details', { class: 'how', id: 'costPctBox' }, h('summary', {}, svgIcon(IC.info), tr('Ustamalar, %')),
       h('div', { class: 'col', style: 'gap:10px' },
-        ...e.lines.map(l => h('div', { class: 'col', 'data-k': l.k, 'data-un': String(!l.sum), style: 'gap:3px' },
-          h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('span', { class: 't-small grow', style: 'font-weight:600' }, tr(l.n), l.stale ? h('span', { class: 'chip warn', 'data-stale': l.k, style: 'margin-left:6px', title: tr('Narx 6 oydan eski — yangilang yoki oʻzingiznikini kiriting') }, `${tr('eskirgan')} · ${monthYear(l.at)}`) : ''), h('b', { class: 'num', style: 'font-size:12px;white-space:nowrap' }, l.sum ? one(l.sum.mid, 'uzs') : '—')),
-          h('div', { class: 'row', style: 'gap:8px;align-items:center' },
-            h('span', { class: 't-small grow' }, `${fmt(l.q, l.q < 100 ? 1 : 0)} ${tr(l.u)} × ${l.p ? rng(l.p, 'uzs') : tr('narx yoʻq')}`),
-            h('input', { type: 'number', class: 'input', id: `costP-${l.k}`, 'data-k': l.k, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: xr ? '$' : tr('soʻm'), 'aria-label': `${tr(l.n)} — ${tr(xr ? 'oʻz narxingiz, $' : 'oʻz narxingiz, soʻm')}`, value: l.user && l.p ? String(xr ? Math.round(l.p.mid / xr * 100) / 100 : l.p.mid) : '',
-              onchange: (ev: Event) => { const v = num(ev); mut(c => { c.prices = { ...(c.prices ?? {}) }; if (v >= 0) c.prices[l.k] = { mid: xr ? v * xr : v, at: today }; else delete c.prices[l.k]; }); } })),
-          l.ref ? h('span', { class: 't-small', 'data-notr': '', style: 'opacity:.75' }, `${l.ref} · ${l.at}`) : '',
-          (SOCIAL_KEYS as string[]).includes(l.k) ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Byudjet hisobidan')),
-            sw({ id: `costPay-${l.k}`, label: `${tr(l.n)} — ${tr('Byudjet hisobidan')}`, on: l.payer === 'byudjet', onchange: v => mut(c => { c.payer = { ...(c.payer ?? {}) }; if (v) c.payer[l.k as SocialKey] = 'byudjet'; else delete c.payer[l.k as SocialKey]; if (!Object.keys(c.payer).length) delete c.payer; }) })) : '')),
-        h('div', { class: 'col', id: 'costPct', style: 'gap:6px' }, h('b', { style: 'font-size:12px' }, tr('Ustamalar, %')),
+        h('div', { class: 'col', id: 'costPct', style: 'gap:6px' },
           ...e.pct.filter(p => p.k !== 'qqs').map(p => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr(p.n), p.sample ? h('span', { class: 'chip na', 'data-sample': p.k, style: 'margin-left:6px', title: tr(p.src) }, tr('namuna')) : ''),
             h('input', { type: 'number', class: 'input', id: `costPct-${p.k}`, min: '0', max: '100', step: 'any', style: 'width:84px;flex:none', placeholder: p.on ? '—' : tr('oʻchiq'), 'aria-label': tr(p.n), value: p.pct == null ? '' : String(p.pct),
               onchange: (ev: Event) => { const v = num(ev); mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v >= 0 && v <= 100) c.pct[p.k] = { pct: v }; else delete c.pct[p.k]; }); } }))),
@@ -2303,6 +2299,7 @@ export class Editor {
           row('tiaX', tr('Jami xarajat (investor)'), rng(T.X, 'uzs')), xr ? row('tiaXusd', tr('Soʻmda'), uzs(T.X, 'uzs')) : row('tiaXusd', tr('Dollarda'), rng({ lo: T.X.lo / e.rate, mid: T.X.mid / e.rate, hi: T.X.hi / e.rate }, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
           T.budgetSum.hi > 0 ? row('tiaBud', tr('Byudjet hisobidan (majburiyatlar)'), rng(T.budgetSum, 'uzs')) : '')));
+      if (obIn) body.append(obodMini(obIn));
     } else body.append(
       h('div', { class: 'col', id: 'costRes', 'data-complete': String(e.complete) },
         h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Jami')),
@@ -2314,9 +2311,7 @@ export class Editor {
           row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), xr ? row('costUsd', tr('Soʻmda'), uzs(e.total, 'uzs')) : row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
           e.budget.hi > 0 ? row('costInv', tr('Investor ulushi'), rng(e.investor, 'uzs')) : '', e.budget.hi > 0 ? row('costBud', tr('Byudjet ulushi'), rng(e.budget, 'uzs')) : ''),
-        h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
-          h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
-          h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))));
+        ...secList(cu, e, obIn ? obodBlock(obIn) : null)));
     body.append(
       ...(isTia ? [this.feasBlock(f, cs, mut, rng, one, row, num, xr, e.intl?.taxSrc), this.swotBlock(mut)]
         : [this.feasBlock(f, cs, mut, rng, one, row, num, xr, e.intl?.taxSrc), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]),

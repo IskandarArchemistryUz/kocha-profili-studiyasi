@@ -102,7 +102,7 @@ test('4a: yumshoq xarajat foizlari — kompaniya sozlamasi sifatida saqlanadi va
   const start = async () => { await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
     await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page); await page.click('[data-step=iqtisod]'); await expect(page.locator('#costRes')).toBeVisible(); };
   await start();
-  await page.locator('#costBook summary').click();
+  await page.locator('#costPctBox summary').click();   // 10.12: narx kitobidan faqat ustamalar qoldi
   // 06.12 (B1): sukutda namuna foiz (P) — maydonda 4, yonida «namuna» belgisi; kompaniya kiritsa belgi ketadi
   await expect(page.locator('#costPct-boshqaruv')).toHaveValue('4'); await expect(page.locator('[data-sample=boshqaruv]')).toBeVisible();
   await expect(page.locator('#costCoSave')).toBeDisabled();
