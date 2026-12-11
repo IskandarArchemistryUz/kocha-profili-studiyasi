@@ -1126,12 +1126,12 @@ export class Scene3D {
     const fq: number[] = [], fq2: number[] = [], seen: [number, number, number][] = [];   // 11.12: zamonaviy mansarda — tekis katta derazalar (rom + oyna)
     const dq: number[] = [], dw: number[] = [], dr: number[] = [];   // dormer: oyna, devorlar, tomcha
     const q: number[] = [], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), u = new THREE.Vector3(), sv = new THREE.Vector3();
-    let ymin = Infinity, ymax = -Infinity; for (let i = 1; i < v.length; i += 3) { ymin = Math.min(ymin, v[i]); ymax = Math.max(ymax, v[i]); }
+    let ymin = Infinity, ymax = -Infinity, mx = 0, mz = 0; for (let i = 1; i < v.length; i += 3) { ymin = Math.min(ymin, v[i]); ymax = Math.max(ymax, v[i]); mx += v[i - 1]; mz += v[i + 1]; } mx /= v.length / 3; mz /= v.length / 3;
     const lv: number[] = []; if (z0 != null && rf) for (let j = 0; j < rf; j++) lv.push(z0 + (j + 0.55) * fh); else for (let y = ymin + fh * 0.6; y < ymax - 0.8; y += fh) lv.push(y);
     for (let i = 0; i < v.length; i += 9) {
       const A = [v[i], v[i + 1], v[i + 2]], Bv = [v[i + 3], v[i + 4], v[i + 5]], Cv = [v[i + 6], v[i + 7], v[i + 8]];
-      e1.set(Bv[0] - A[0], Bv[1] - A[1], Bv[2] - A[2]); e2.set(Cv[0] - A[0], Cv[1] - A[1], Cv[2] - A[2]); n.crossVectors(e1, e2).normalize(); if (n.y < 0) n.negate();
-      if (flush ? n.y > 0.6 : (n.y < 0.2 || n.y > 0.95)) continue;
+      e1.set(Bv[0] - A[0], Bv[1] - A[1], Bv[2] - A[2]); e2.set(Cv[0] - A[0], Cv[1] - A[1], Cv[2] - A[2]); n.crossVectors(e1, e2).normalize(); if (flush ? n.x * (A[0] - mx) + n.z * (A[2] - mz) < 0 : n.y < 0) n.negate();   // tekis derazalar — tashqi tomonda (tashqariga ogʻgan devorda ham)
+      if (flush ? Math.abs(n.y) > 0.6 : (n.y < 0.2 || n.y > 0.95)) continue;
       for (const yc of lv) {
         const pts: number[][] = []; for (const [P, Q] of [[A, Bv], [Bv, Cv], [Cv, A]]) { if ((P[1] - yc) * (Q[1] - yc) < 0) { const t = (yc - P[1]) / (Q[1] - P[1]); pts.push([P[0] + (Q[0] - P[0]) * t, yc, P[2] + (Q[2] - P[2]) * t]); } }
         if (pts.length < 2) continue;

@@ -209,7 +209,8 @@ export function mansardRoof(r0: XY[], h: number, gable = false): RoofPart | null
   // 11.12: gable — zamonaviy mansarda: faqat uzun qirralar tik qiyalik, qisqa uchlar — tik devor (fronton), ustida ikki nishabli qopqoq
   const lens = r.map((a, k) => Math.hypot(r[(k + 1) % n][0] - a[0], r[(k + 1) % n][1] - a[1])), lmax = Math.max(...lens), longE = lens.map(l => !gable || l > 0.6 * lmax);
   if (gable && (n !== 4 || longE.filter(Boolean).length !== 2)) return null;
-  const inset = h / Math.tan(MANSARD_DEG * Math.PI / 180), q = offsetEdges(r, r.map((_, k) => longE[k] ? inset : 0)); if (!q || q.length !== n) return null;
+  // zamonaviy (gable): uzun devorlar yuqoriga TASHQARIGA ogʻadi (~76°, ≤ 1,6 m) — Kopengagen port uylari kabi; klassik — ichkariga (70°)
+  const inset = gable ? -Math.min(1.6, h / Math.tan(76 * Math.PI / 180)) : h / Math.tan(MANSARD_DEG * Math.PI / 180), q = offsetEdges(r, r.map((_, k) => longE[k] ? inset : 0), gable); if (!q || q.length !== n) return null;
   const tris: number[] = [];
   const vw: number[] = [];   // gable: qisqa uchlar — tik devor
   for (let k = 0; k < n; k++) { const a = r[k], b = r[(k + 1) % n], c = q[(k + 1) % n], d = q[k]; (longE[k] ? tris : vw).push(a[0], a[1], 0, b[0], b[1], 0, c[0], c[1], h, a[0], a[1], 0, c[0], c[1], h, d[0], d[1], h); }
