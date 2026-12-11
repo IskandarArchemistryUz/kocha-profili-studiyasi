@@ -152,7 +152,7 @@ import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
-import { isSlant, slantTiers, slantEdge, slantCenter, type Slant } from '../core/slant';
+import { isSlant, slantTiers, slantEdge, slantCenter, slantSharedOf, tizmaPlan, type Slant } from '../core/slant';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
 import type { Shade } from '../core/doc';
 import { hydrology, HAND_BINS, TWI_BINS, type Hydro } from '../core/hydro';
@@ -2776,13 +2776,16 @@ export class Editor {
         const mm = new Set(cand.map(b => isSlant(b.slant) ? b.slant.mode : 'yoq')), mode = { v: mm.size === 1 ? [...mm][0] : null as string | null }, loTop = cand.find(b => isSlant(b.slant))?.slant?.lo;
         const setSl = (f: (b: Project['buildings'][number]) => Slant | null) => {
           if (!cand.length) { toast(tr('Qiya kesish uchun 3 qavatdan baland binolar kerak')); return; }
-          this.run(() => { for (const b of cand) { const sl = f(b); const r = b.footprint.map(fr.toLocal);
-            this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: sl ? { slant: sl, tiers: slantTiers(r, b.floors, sl, slantCenter(doc.buildings, b, fr.toLocal)), roof: 'tekis' } : { slant: undefined, tiers: isSlant(b.slant) ? undefined : b.tiers } }); } });
+          // 11.12: tizmada qoʻshni seksiyalar choklarda bir balandlikda uchrashadi (tizmaPlan), qolgan rejimlarda tutash devor past tomon boʻlmaydi
+          const tp = cand.some(b => f(b)?.mode === 'tizma') ? tizmaPlan(cand, fr.toLocal) : null;
+          this.run(() => { for (const b of cand) { let sl = f(b); const r = b.footprint.map(fr.toLocal);
+            if (sl?.mode === 'tizma' && tp) { const k = tp.get(b.id); sl = { ...sl, edge: k ?? sl.edge }; }
+            this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: sl ? { slant: sl, tiers: slantTiers(r, b.floors, sl, slantCenter(doc.buildings, b, fr.toLocal), slantSharedOf(doc.buildings, b, fr.toLocal)), roof: 'tekis' } : { slant: undefined, tiers: isSlant(b.slant) ? undefined : b.tiers } }); } });
         };
         const cur = (b: Project['buildings'][number]): Slant => isSlant(b.slant) ? b.slant : { lo: Math.max(1, Math.round(b.floors * 0.4)), edge: 'hovli', mode: 'qiya' };
         const MODES = [{ id: 'yoq', n: 'Yoʻq' }, { id: 'qiya', n: 'Qiya' }, { id: 'pogona', n: 'Pogʻona' }, { id: 'tizma', n: 'Tizma' }] as const;   // Qiya — qiya tekislik, Tizma — qiya tizmali tom
         const seg = h('div', { class: 'seg', role: 'group', id: 'slantSeg', style: 'flex-wrap:wrap', 'aria-label': tr('Qiya kesish') },
-          ...MODES.map(m => h('button', { 'data-slant': m.id, 'aria-pressed': mode.v === m.id, disabled: !cand.length, onclick: () => setSl(b => m.id === 'yoq' ? null : { ...cur(b), mode: m.id, ...(m.id === 'tizma' ? { lo: Math.max(1, b.floors - 3), corner: undefined } : {}) }) }, tr(m.n))));
+          ...MODES.map(m => h('button', { 'data-slant': m.id, 'aria-pressed': mode.v === m.id, disabled: !cand.length, onclick: () => setSl(b => m.id === 'yoq' ? null : { ...cur(b), mode: m.id, ...(m.id === 'tizma' ? { lo: Math.max(1, b.floors - 3), corner: undefined } : cur(b).mode === 'tizma' ? { edge: 'hovli' as const } : {}) }) }, tr(m.n))));
         const on = cand.some(b => isSlant(b.slant));
         const lin = h('input', { type: 'number', class: 'input', id: 'slantLo', min: 1, max: 40, step: 1, value: loTop ?? 3, 'aria-label': tr('Past tomon, qavat'), disabled: !on, style: 'width:64px' }) as HTMLInputElement;
         lin.onchange = () => { const v = Math.round(Number(lin.value)); if (v >= 1) setSl(b => isSlant(b.slant) ? { ...b.slant, lo: Math.min(b.floors - 1, v) } : null); };

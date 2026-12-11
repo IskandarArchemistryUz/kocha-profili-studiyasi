@@ -34,7 +34,7 @@ import { isRail } from '../core/tomtosiq';
 import type { RoofBox } from '../core/tomust';
 import { roofZones } from '../core/tomzona';
 import { roofGroups } from '../core/roofsk';
-import { isSlant, slantWedge, slantCenter, slantRidge } from '../core/slant';
+import { isSlant, slantWedge, slantCenter, slantRidge, slantSharedOf } from '../core/slant';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
 import { MOD_W } from '../core/apartments';
@@ -1207,7 +1207,8 @@ export class Scene3D {
     const topC = pc != null ? pc : dim ? 0xf4f3f0 : plain ? 0xffffff : st === 'funksiya' ? this.zc(b.use) ?? C.bld : L?.mat ? matHex(L, 'suvoq')! : USE_COL[b.use] ?? C.bld;   // Fasad: materialsiz bino — suvoq
     // 10.12 (PROTOTIP): tom ichidagi qavatlar — devor fTop gacha, qolgan qavatlar tik nishabli tom (yoki mansarda) ichida;
     // qiya tizma — devor lo qavatgacha, undan yuqorisi qiya karnizli prizma (slantRidge)
-    const rf = roofK === 'tekis' ? 0 : roofFloors(b), tz = isSlant(b.slant) && b.slant.mode === 'tizma' && roofK === 'tekis' ? Math.max(1, Math.min(b.floors - 1, b.slant.lo)) : 0;
+    const tzm = isSlant(b.slant) && b.slant.mode === 'tizma' && roofK === 'tekis', rg = tzm ? slantRidge(r, b.floors, b.slant!, f => Zb(f), slantCenter(doc.buildings, b, fr.toLocal), 40, slantSharedOf(doc.buildings, b, fr.toLocal)) : null;
+    const rf = roofK === 'tekis' ? 0 : roofFloors(b), tz = rg ? Math.max(1, Math.min(b.floors - 1, b.slant!.lo)) : 0;   // 11.12: botiq (burchak) seksiya tizmada — toʻliq balandlik + oʻz ikki nishabli tomi
     const fTop = tz || b.floors - rf;
     const tiers = fTop < b.floors ? TP[bi].filter(t => t.f0 < fTop).map(t => ({ ...t, f1: Math.min(t.f1, fTop) })) : TP[bi], last = tiers[tiers.length - 1];
     // yuqori qavatlar (penthaus) — oʻz materiali: tf dan yuqorisi
@@ -1243,8 +1244,7 @@ export class Scene3D {
     const topZ = Zb(last?.f1 ?? fTop);
     // 10.12 (PROTOTIP, core/slant.ts): qiya kesilgan hajm — qiya rejimda pogʻonalar ustida pona (qiya tom + yon devorlar), pogʻona rejimida terrasalar
     const terrC0 = dim ? 0xf1efea : plain ? 0xeef0ea : pc != null ? pc : ru.terr > ru.green ? 0xd9cdb8 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f;
-    if (tz) {   // qiya tizma (Krøyers Plads)
-      const rg = slantRidge(r, b.floors, b.slant!, f => Zb(f), slantCenter(doc.buildings, b, fr.toLocal));
+    if (tz && rg) {   // qiya tizma (Krøyers Plads)
       if (rg) {
         const mk = (a: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.flatMap((_x, i, q) => i % 3 === 0 ? [q[i], q[i + 2], -q[i + 1]] : []), 3)); g.computeVertexNormals(); return g; };
         const gw = mk(rg.walls), wc = dim ? 0xf4f3f0 : ((b.mat || b.col) && tinted) ? (b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b)) : topC;
@@ -1266,7 +1266,7 @@ export class Scene3D {
     if (!tz && roofK === 'tekis' && tiers.length > 1 && !fn && !dim && ((ru.green > 0 && ru.gt === 'intensiv') || (isSlant(b.slant) && b.slant.mode === 'pogona') || (isSlant(b.slant) && !!b.slant.corner)) && ru.green > 0) this.terraceTrees(tiers, Zb, b.id);
     if (!tz && isSlant(b.slant) && roofK === 'tekis' && tiers.length > 1) {
       const terrC = dim ? 0xf1efea : plain ? 0xeef0ea : pc != null ? pc : ru.terr > ru.green ? 0xd9cdb8 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f;
-      const wg = b.slant.mode === 'qiya' ? slantWedge(r, b.floors, b.slant, f => Zb(f), slantCenter(doc.buildings, b, fr.toLocal)) : null;
+      const wg = b.slant.mode === 'qiya' ? slantWedge(r, b.floors, b.slant, f => Zb(f), slantCenter(doc.buildings, b, fr.toLocal), slantSharedOf(doc.buildings, b, fr.toLocal)) : null;
       if (wg) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wg.tris.flatMap((_x, i, a) => i % 3 === 0 ? [a[i], a[i + 2] + 0.03, -a[i + 1]] : []), 3)); g.computeVertexNormals();
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: ru.green > 0 || ru.terr > 0 ? terrC : dim || plain ? 0xf1efea : 0x8c939a, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
@@ -1282,6 +1282,16 @@ export class Scene3D {
         const g = new THREE.ShapeGeometry(new THREE.Shape(t.ring.map(toV2))); g.rotateX(-Math.PI / 2); g.translate(0, Zb(t.f1) + 0.04, 0);
         const mz = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: terrC })); mz.receiveShadow = true; mz.userData.bid = b.id; this.world.add(mz);
       }
+    }
+    if (tzm && !rg && last) {   // tizmadagi burchak seksiya — dominanta: toʻliq balandlik, ikki nishabli tom (tizmalar qoʻshnilar bilan bir uslubda)
+      const pr = roofParts(last.ring, 'ikki', 6);
+      if (pr) { const v: number[] = [], w: number[] = []; for (const q of pr) { for (let i = 0; i < q.tris.length; i += 3) v.push(q.tris[i], topZ + q.tris[i + 2], -q.tris[i + 1]); for (let i = 0; i < q.walls.length; i += 3) w.push(q.walls[i], topZ + q.walls[i + 2], -q.walls[i + 1]); }
+        const tl = !plain && st !== 'funksiya' && pc == null && !dim && this.detail, rc = pc != null ? pc : dim ? 0xf1efea : plain ? 0xf3f1ec : this.album ? 0x9a948c : 0x6f6a66;
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); if (tl) g.setAttribute('uv', new THREE.Float32BufferAttribute(roofUV(v), 2));
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(tl ? { map: tileTexture(rc, aniso), side: THREE.DoubleSide } : { color: rc, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
+        this.world.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), edgeMat()));
+        if (w.length) { const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(w, 3)); gw.computeVertexNormals(); const wc = dim ? 0xf4f3f0 : ((b.mat || b.col) && tinted) ? (b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b)) : topC; const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: wc, side: THREE.DoubleSide })); mw.castShadow = true; mw.userData.bid = b.id; this.world.add(mw); }
+        if (!fn && !dim) this.skylights(v, fh, b.id); }
     }
     if (roofK === 'ikki' || roofK === 'tort' || roofK === 'bir' || roofK === 'mansard') {
       const gr = rf ? undefined : B.GR.get(b.id), parts = gr ? [gr] : rf ? roofParts(last.ring, roofK, roofRise(rf, fh, roofK)) : roofParts(last.ring, roofK);
