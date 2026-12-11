@@ -925,11 +925,19 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
         //   (4) qisqa qoʻl (chokkacha ≤ 7,6 m) — bitta tekis toʻrtburchak kvartira (pastda: endZones), zina va koridor unga kirmaydi.
         // Mahalliy koordinatalar: s — chorakdan zina tomonga (σ), t — chorakdan qisqa qoʻl tomonga (τ). 1-tur: zina B tasmasida (s = v, t = u),
         // 2-tur (A qoʻli uzun): zina A tasmasida burchakdan keyin (s = u, t = v).
-        const B = wings[J.B], perp = Math.abs(A.U[0] * B.U[0] + A.U[1] * B.U[1]) < 0.035;
+        const B = wings[J.B], dotABc = Math.abs(A.U[0] * B.U[0] + A.U[1] * B.U[1]), perp = dotABc < 0.035;
         const pB = ps.find(q => q.wing === J.B), lenB = pB ? pB.ub - pB.ua : 0;
         const pA = ps.find(q => q.wing === J.A), aEnd = pA ? (dirU > 0 ? pA.ub : pA.ua) : (dirU > 0 ? A.u1 : A.u0), lenA = Math.abs(aEnd - uR);
         const fitL = (len: number) => len - STAIR_W >= 4.5 || Math.abs(len - STAIR_W) < 0.6;
-        const mode: 1 | 2 | 0 = !perp ? 0 : (lenB >= lenA && fitL(lenB)) ? 1 : fitL(lenA) ? 2 : fitL(lenB) ? 1 : 0;
+        // 11.12 (egasi «burchakda kesish» sxemasi): qiyshiq burchakda zina polygon ichiga sig'ishini oldindan tekshirish —
+        // mode 2 (A qanotining ichki fasadida) faqat sig'sa; mode 1 ax-T4a qo'shadi
+        let mode: 1 | 2 | 0;
+        if (perp) {
+          mode = (lenB >= lenA && fitL(lenB)) ? 1 : fitL(lenA) ? 2 : fitL(lenB) ? 1 : 0;
+        } else if (dotABc < 0.6 && fitL(lenA)) {
+          const st = inter([box(A, uR, uR + dirU * STAIR_W, vR - J.sB * SL, vR)], [r]);
+          mode = st.length && area(st[0]) >= SL * STAIR_W * 0.75 ? 2 : 0;
+        } else { mode = 0; }
         const s0 = mode === 2 ? qu0 : qv0, sR = mode === 2 ? uR : vR, t0 = mode === 2 ? qv0 : qu0, tR = mode === 2 ? vR : uR;
         const sg = mode === 2 ? dirU : J.sB, tg = mode === 2 ? J.sB : dirU;
         const bx = (sa: number, sb: number, ta: number, tb: number): XY[] => mode === 2 ? box(A, sa, sb, ta, tb) : box(A, ta, tb, sa, sb);
@@ -938,7 +946,7 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
         let stairDone = false;
         if (mode && qT >= SL + 0.25) {
           const st = inter([bx(sR, sR + sg * STAIR_W, tR - tg * SL, tR)], [r]);
-          if (st.length && area(st[0]) >= SL * STAIR_W * 0.9) {
+          if (st.length && area(st[0]) >= SL * STAIR_W * (perp ? 0.9 : 0.75)) {
             S.stairs.push(st[0]);
             if (qT - SL > 0.25) { const tb = inter([bx(sR - sg * 0.02, sR + sg * STAIR_W, t0 - tg * 0.02, tR - tg * SL)], [r]); S.halls.push(...tb); S.tambur.push(...tb); }
             stairDone = true;
