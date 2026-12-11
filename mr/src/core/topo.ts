@@ -154,6 +154,8 @@ export interface TopoPlan {
   zmin: number; zmax: number;
   /** nuqtalar qutisi (WGS84): [gʻarb, janub, sharq, shimol] */
   bbox: [number, number, number, number];
+  /** mahalliy tizimda: s'yomka markazining fayldagi (sharq, shimol) koordinatasi — shahar xotirasi uchun */
+  loc?: { e: number; n: number };
   warn: string[];
 }
 
@@ -196,10 +198,12 @@ export function planTopo(raw: TopoRaw, anchor: LngLat, swap?: boolean): TopoPlan
   // tartib: foydalanuvchi tanlovi → sarlavha → avval (sharq, shimol), keyin almashtirilgan
   const pref = swap != null ? swap : raw.order === 'ne';
   let t: T | null = tries(pref) ?? (swap == null ? tries(!pref) : null);
+  let loc: { e: number; n: number } | undefined;
   if (!t) {
     // mahalliy tizim: CSV da sarlavhasiz — geodezik tartib (X shimol), DXF da — (sharq, shimol)
     const sw = swap != null ? swap : raw.format === 'csv' && raw.order == null ? true : raw.order === 'ne';
     const E0 = sw ? cb : ca, N0 = sw ? ca : cb, kx = latK(anchor[1]);
+    loc = { e: E0, n: N0 };
     t = { crs: 'mahalliy', swapped: sw, T: (a, b) => { const e = (sw ? b : a) - E0, n = (sw ? a : b) - N0; return [anchor[0] + e / kx, anchor[1] + n / KY]; } };
     warn.push('Koordinata tizimi aniqlanmadi (WGS84 / UTM emas) — mahalliy tizim deb olindi: s\'yomka markazi uchastka markaziga qoʻyildi, burilishsiz. Joylashuv taxminiy.');
   }
@@ -227,7 +231,7 @@ export function planTopo(raw: TopoRaw, anchor: LngLat, swap?: boolean): TopoPlan
     if (xyz.length / 3 > TOPO_MAX_PTS) { warn.push(`Nuqtalar ${TOPO_MAX_PTS.toLocaleString('ru-RU')} tadan oshdi — qolgani tashlandi`); break; }
   }
   if (t.crs !== 'mahalliy' && !near([(W + Ea) / 2, (S + Nn) / 2])) warn.push('S\'yomka loyiha joyidan uzoqda');
-  return { xyz, crs: t.crs, swapped: t.swapped, nPts: pts.length / 3, nLines: lines.length, zmin, zmax, bbox: [W, S, Ea, Nn], warn };
+  return { xyz, crs: t.crs, swapped: t.swapped, nPts: pts.length / 3, nLines: lines.length, zmin, zmax, bbox: [W, S, Ea, Nn], ...(loc ? { loc } : {}), warn };
 }
 
 /* ---------- 3. Hujjatdagi tavsif ---------- */
@@ -242,6 +246,10 @@ export interface TopoMeta {
   zmin: number; zmax: number;
   bbox: [number, number, number, number];
   added: string;
+  /** mahalliy tizim: s'yomka markazi fayl koordinatalarida (shahar xotirasi) */
+  loc?: { e: number; n: number };
+  /** 11.12: foydalanuvchi joylashi (sudrash / 2 nuqta / shahar xotirasi) — bbox markazi atrofida */
+  fit?: TopoFit;
 }
 export function cleanTopo(t: unknown): TopoMeta | null {
   const o = t as Partial<TopoMeta> | null;
@@ -249,8 +257,86 @@ export function cleanTopo(t: unknown): TopoMeta | null {
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   const bb = Array.isArray(o.bbox) && o.bbox.length === 4 && o.bbox.every(v => typeof v === 'number' && Number.isFinite(v)) ? o.bbox as TopoMeta['bbox'] : [0, 0, 0, 0] as TopoMeta['bbox'];
   const crs = typeof o.crs === 'string' && /^(wgs84|mahalliy|utm\d{1,2})$/.test(o.crs) ? o.crs as TopoCrs : 'mahalliy';
-  return { id: o.id, name: String(o.name ?? '').slice(0, 120), crs, swapped: o.swapped === true, nPts: n(o.nPts), nLines: n(o.nLines), zmin: n(o.zmin), zmax: n(o.zmax), bbox: bb, added: String(o.added ?? '').slice(0, 30) };
+  const loc = o.loc && Number.isFinite(o.loc.e) && Number.isFinite(o.loc.n) ? { e: +o.loc.e, n: +o.loc.n } : null, fit = cleanFit(o.fit);
+  return { id: o.id, name: String(o.name ?? '').slice(0, 120), crs, swapped: o.swapped === true, nPts: n(o.nPts), nLines: n(o.nLines), zmin: n(o.zmin), zmax: n(o.zmax), bbox: bb, added: String(o.added ?? '').slice(0, 30), ...(loc ? { loc } : {}), ...(fit ? { fit } : {}) };
 }
+/* ---------- 3a. Joyiga qoʻyish (11.12; egasi: «hamma ham geodezistdan UTM olib bera olmaydi — Labda toʻgʻrilash oson boʻlsin») ---------- */
+
+/**
+ * Siljish (metr: sharq, shimol) va burilish (gradus, soat millariga teskari) — s'yomka bbox markazi atrofida.
+ * Masshtab yoʻq: geodezik s'yomka metrda, faqat joyi va burchagi nomaʼlum.
+ */
+export interface TopoFit { dx: number; dy: number; rot: number; how: 'qol' | 'nuqta' | 'shahar'; err?: number }
+export function cleanFit(f: unknown): TopoFit | null {
+  const o = f as Partial<TopoFit> | null;
+  if (!o || typeof o !== 'object') return null;
+  const ok = (v: unknown, m: number) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= m;
+  if (!ok(o.dx, 50_000) || !ok(o.dy, 50_000) || !ok(o.rot, 360)) return null;
+  const how = o.how === 'nuqta' || o.how === 'shahar' ? o.how : 'qol';
+  const r = (v: number, k: number) => Math.round(v * k) / k;
+  return { dx: r(o.dx!, 1000), dy: r(o.dy!, 1000), rot: r(o.rot!, 1e5), how, ...(ok(o.err, 1e4) ? { err: r(o.err!, 1000) } : {}) };
+}
+export const topoCenter = (bb: TopoMeta['bbox']): LngLat => [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2];
+/** Bitta nuqtani joylash: asl (fit siz) WGS84 → joylangan WGS84 */
+export function fitPoint(p: LngLat, c: LngLat, f: Pick<TopoFit, 'dx' | 'dy' | 'rot'>): LngLat {
+  const kx = latK(c[1]), a = f.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+  const x = (p[0] - c[0]) * kx, y = (p[1] - c[1]) * KY;
+  return [c[0] + (x * cs - y * sn + f.dx) / kx, c[1] + (x * sn + y * cs + f.dy) / KY];
+}
+/** Hamma nuqtalar ([lng, lat, z] ketma-ket); fit yoʻq yoki nol — oʻsha massiv */
+export function fitXyz(xyz: ArrayLike<number>, bb: TopoMeta['bbox'], f?: TopoFit | null): ArrayLike<number> {
+  if (!f || (!f.dx && !f.dy && !f.rot)) return xyz;
+  const c = topoCenter(bb), kx = latK(c[1]), a = f.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), o = new Float64Array(xyz.length);
+  for (let q = 0; q + 2 < xyz.length; q += 3) {
+    const x = (xyz[q] - c[0]) * kx, y = (xyz[q + 1] - c[1]) * KY;
+    o[q] = c[0] + (x * cs - y * sn + f.dx) / kx; o[q + 1] = c[1] + (x * sn + y * cs + f.dy) / KY; o[q + 2] = xyz[q + 2];
+  }
+  return o;
+}
+/**
+ * Tayanch nuqtalar: [s'yomkadagi nuqta (asl, fit siz), xaritadagi nuqta] juftlari (≥ 2) → siljish + burilish (eng kichik kvadratlar, masshtabsiz)
+ * va xato (har juft qoldigʻining oʻrtacha kvadrati, m). 1 juft — faqat siljish.
+ */
+export function fitFromPairs(pairs: [LngLat, LngLat][], bb: TopoMeta['bbox']): TopoFit & { res: number[] } {
+  const c = topoCenter(bb), kx = latK(c[1]);
+  const P = pairs.map(([a]) => [(a[0] - c[0]) * kx, (a[1] - c[1]) * KY]), Q = pairs.map(([, b]) => [(b[0] - c[0]) * kx, (b[1] - c[1]) * KY]);
+  const n = P.length; if (!n) return { dx: 0, dy: 0, rot: 0, how: 'nuqta', res: [] };
+  const mp = [P.reduce((s, p) => s + p[0], 0) / n, P.reduce((s, p) => s + p[1], 0) / n], mq = [Q.reduce((s, p) => s + p[0], 0) / n, Q.reduce((s, p) => s + p[1], 0) / n];
+  let sxx = 0, sxy = 0;
+  for (let k = 0; k < n; k++) { const ax = P[k][0] - mp[0], ay = P[k][1] - mp[1], bx = Q[k][0] - mq[0], by = Q[k][1] - mq[1]; sxx += ax * bx + ay * by; sxy += ax * by - ay * bx; }
+  const a = n > 1 ? Math.atan2(sxy, sxx) : 0, cs = Math.cos(a), sn = Math.sin(a);
+  // q = R·p + t  →  t = mq − R·mp
+  const dx = mq[0] - (mp[0] * cs - mp[1] * sn), dy = mq[1] - (mp[0] * sn + mp[1] * cs);
+  const res = P.map((p, k) => Math.hypot(p[0] * cs - p[1] * sn + dx - Q[k][0], p[0] * sn + p[1] * cs + dy - Q[k][1]));
+  const err = n > 2 ? Math.sqrt(res.reduce((s, r) => s + r * r, 0) / (n - 2)) : 0;
+  return { dx, dy, rot: a * 180 / Math.PI, how: 'nuqta', err, res };
+}
+
+/**
+ * Shahar xotirasi: mahalliy tizim butun shahar uchun bitta. Bir marta joylangan s'yomkadan tizimning WGS84 ga bogʻlanishi olinadi:
+ * fayl koordinatasi (e, n) → [lng, lat] (burilish bilan). Keyingi s'yomka shu tizimda (≤ 40 km) — avtomatik joylanadi.
+ * Saqlanadi faqat shu bogʻlanish (4 ta raqam), s'yomka emas.
+ */
+export interface CityFit { e: number; n: number; lng: number; lat: number; rot: number; at: string; name?: string }
+/** Joylangan s'yomkadan bogʻlanish (mahalliy tizim va fit boʻlsa) */
+export function cityFitOf(t: TopoMeta): CityFit | null {
+  if (t.crs !== 'mahalliy' || !t.loc || !t.fit) return null;
+  const c = fitPoint(topoCenter(t.bbox), topoCenter(t.bbox), t.fit);
+  return { e: t.loc.e, n: t.loc.n, lng: c[0], lat: c[1], rot: t.fit.rot, at: new Date().toISOString().slice(0, 10) };
+}
+/** Yangi s'yomka uchun xotiradan fit: eng yaqin bogʻlanish (fayl koordinatalarida ≤ 40 km), boʻlmasa null */
+export function fitFromCity(t: Pick<TopoMeta, 'crs' | 'loc' | 'bbox'>, mem: CityFit[]): (TopoFit & { src: CityFit }) | null {
+  if (t.crs !== 'mahalliy' || !t.loc) return null;
+  let best: CityFit | null = null, bd = 40_000;
+  for (const m of mem) { const d = Math.hypot(m.e - t.loc.e, m.n - t.loc.n); if (d < bd) { bd = d; best = m; } }
+  if (!best) return null;
+  // bogʻlanish: s'yomka markazining (e, n) farqi burilgan holda xotiradagi nuqtadan surilgan joy
+  const a = best.rot * Math.PI / 180, de = t.loc.e - best.e, dn = t.loc.n - best.n;
+  const kx = latK(best.lat), target: LngLat = [best.lng + (de * Math.cos(a) - dn * Math.sin(a)) / kx, best.lat + (de * Math.sin(a) + dn * Math.cos(a)) / KY];
+  const c = topoCenter(t.bbox), kc = latK(c[1]);
+  return { dx: (target[0] - c[0]) * kc, dy: (target[1] - c[1]) * KY, rot: best.rot, how: 'shahar', src: best };
+}
+
 export const topoCrsLabel = (c: TopoCrs): string => (c === 'wgs84' ? 'WGS84' : c === 'mahalliy' ? 'mahalliy' : `UTM ${c.slice(3)}N`);
 
 /* ---------- 4. TIN → relyef toʻri ---------- */

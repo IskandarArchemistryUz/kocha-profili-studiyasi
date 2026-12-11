@@ -18,7 +18,8 @@ import type { Obstacle3 } from '../core/genfix';
 import { reconcileKeep, type KeepCand } from '../core/keep';
 import { Scene3D, STYLES2, FRAMES, LENSES, migrateStyle, type ViewMode, type SceneStyle, type SceneStyle2 } from '../scene/scene';
 import { autosave, exportJSON, cachePut, cacheGet, putProject, getLayerData, putLayerData, deleteLayerData, type AutoSaver } from '../storage/db';
-import { parseTopo, planTopo, mergeTopo, topoCrsLabel, TOPO_ACCEPT, type TopoMeta } from '../core/topo';
+import { parseTopo, planTopo, mergeTopo, fitXyz, fitFromCity, cityFitOf, topoCrsLabel, TOPO_ACCEPT, type TopoMeta } from '../core/topo';
+import { openTopoFit, cityMem, rememberCity } from './topofit';
 import { applyPads, padGround, padBalanceZ, PAD_SLOPES, type Pad } from '../core/pads';
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
@@ -1822,7 +1823,7 @@ export class Editor {
   private ctxRaw: ContextBundle | null = null;
   /** S'yomka nuqtalari (WGS84 [lng, lat, z]) — IndexedDB dan */
   private topoData: { id: string; xyz: number[] } | null = null;
-  private topoMemo: { raw: ContextBundle; id: string; v: ContextBundle } | null = null;
+  private topoMemo: { raw: ContextBundle; id: string; fk: string; v: ContextBundle } | null = null;
   private topoBusy = '';
   /** Atrof + s'yomka: relyef toʻri s'yomka bilan almashtiriladi (eslab qolinadi) */
   private withTopo(raw: ContextBundle): ContextBundle { return this.withPads(this.withTopo0(raw)); }
@@ -1838,9 +1839,10 @@ export class Editor {
   private withTopo0(raw: ContextBundle): ContextBundle {
     const t = this.store.doc.topo, d = t && this.topoData?.id === t.id ? this.topoData : null;
     if (!t || !d || !raw.terrain) return raw;
-    if (this.topoMemo?.raw === raw && this.topoMemo.id === t.id) return this.topoMemo.v;
-    const v = { ...raw, terrain: mergeTopo(raw.terrain, d.xyz, t.id) };
-    this.topoMemo = { raw, id: t.id, v }; return v;
+    const fk = t.fit ? `${t.fit.dx},${t.fit.dy},${t.fit.rot}` : '';   // 11.12: joyiga qoʻyish
+    if (this.topoMemo?.raw === raw && this.topoMemo.id === t.id && this.topoMemo.fk === fk) return this.topoMemo.v;
+    const v = { ...raw, terrain: mergeTopo(raw.terrain, fitXyz(d.xyz, t.bbox, t.fit), t.id) };
+    this.topoMemo = { raw, id: t.id, fk, v }; return v;
   }
   private async loadTopoData(): Promise<void> {
     const doc = this.store.doc, t = doc.topo;
@@ -1873,12 +1875,16 @@ export class Editor {
         await putLayerData(doc.id, id, [{ xyz: p.xyz }]);
         this.topoData = { id, xyz: p.xyz }; this.topoFile = { name, text };
         const old = doc.topo;
-        const meta: TopoMeta = { id, name: name.slice(0, 120), crs: p.crs, swapped: p.swapped, nPts: p.nPts, nLines: p.nLines, zmin: p.zmin, zmax: p.zmax, bbox: p.bbox, added: new Date().toISOString().slice(0, 10) };
+        const meta: TopoMeta = { id, name: name.slice(0, 120), crs: p.crs, swapped: p.swapped, nPts: p.nPts, nLines: p.nLines, zmin: p.zmin, zmax: p.zmax, bbox: p.bbox, added: new Date().toISOString().slice(0, 10), ...(p.loc ? { loc: p.loc } : {}) };
+        // 11.12: shahar xotirasi — shu mahalliy tizim avval joylangan boʻlsa, s'yomka oʻzi joyiga tushadi
+        const cf = fitFromCity(meta, cityMem());
+        if (cf) { const { src: _s, ...f } = cf; meta.fit = f; }
         this.topoWarn = p.warn;
         this.run(() => this.store.dispatch({ type: 'setTopo', topo: meta }));
         if (old && old.id !== id) void deleteLayerData(doc.id, old.id).catch(() => {});
         track('mr/topo', true);
         toast(tf('Toposyomka: ${n} nuqta, ${g} gorizont · ${c}', { n: fmt(p.nPts), g: fmt(p.nLines), c: tr(topoCrsLabel(p.crs)) }));
+        if (meta.fit) toast(tr('Mahalliy tizim avval joylangan — s\'yomka oʻsha bogʻlanish boʻyicha oʻz joyiga qoʻyildi. Tekshirib koʻring.'));
       } catch (e) { toast(tr((e as Error).message || 'Faylni oʻqib boʻlmadi')); }
       this.topoBusy = ''; this.renderPanel();
     };
@@ -1942,13 +1948,31 @@ export class Editor {
         h('span', { class: 'sub' }, tf('${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}', { n: fmt(t.nPts), g: fmt(t.nLines), a: fmt(t.zmin, 1), b: fmt(t.zmax, 1), c: tr(topoCrsLabel(t.crs)) })),
           st ? h('span', { class: 'sub' }, tf('Relyef s\'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m', { a: fmt(st.ha, 2), s: fmt(st.step, Number.isInteger(st.step) ? 0 : 1), d: fmt(st.dz, 1) })) : h('span', { class: 'sub' }, this.topoData?.id === t.id ? tr('Atrof yuklangach relyefga qoʻshiladi') : tr('Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang'))),
         h('button', { class: 'btn btn-sm btn-ghost', id: 'topoOff', onclick: () => { this.run(() => this.store.dispatch({ type: 'setTopo', topo: null })); this.topoFile = null; this.topoWarn = []; } }, tr('Olib tashlash')))));
-      if (t.crs === 'mahalliy') box.append(h('div', { class: 'note warn', id: 'topoLocal' }, tr('Mahalliy koordinata tizimi: s\'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. Aniq bogʻlash (tayanch nuqtalar) — keyingi bosqich.')));
+      // 11.12: joyiga qoʻyish — sudrash / 2 nuqta / shahar xotirasi (ui/topofit.ts)
+      const f = t.fit;
+      if (t.crs === 'mahalliy' && !f) box.append(h('div', { class: 'note warn', id: 'topoLocal' }, tr('Mahalliy koordinata tizimi: s\'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. «Joyiga qoʻyish» bilan sputnik ustida toʻgʻrilang.')));
+      if (f) box.append(h('div', { class: 'note', id: 'topoFitSt' }, tf(f.how === 'shahar' ? 'Shahar xotirasidan joylandi: siljish ${d} m, burilish ${r}°' : f.how === 'nuqta' ? 'Tayanch nuqtalar bilan joylandi: siljish ${d} m, burilish ${r}°' : 'Qoʻlda joylandi: siljish ${d} m, burilish ${r}°', { d: fmt(Math.hypot(f.dx, f.dy), 1), r: fmt(f.rot, 2) }) + (f.err != null && f.how === 'nuqta' ? ' · ' + tf('xato ±${e} m', { e: fmt(f.err, 2) }) : '')));
+      box.append(h('div', { class: 'row', style: 'gap:6px' },
+        h('button', { class: t.crs === 'mahalliy' && !f ? 'btn btn-sm btn-primary' : 'btn btn-sm', id: 'topoFit', disabled: this.topoData?.id !== t.id, onclick: () => this.openTopoFit() }, tr('Joyiga qoʻyish')),
+        f ? h('button', { class: 'btn btn-sm btn-ghost', id: 'topoFitOff', onclick: () => this.run(() => this.store.dispatch({ type: 'setTopoFit', fit: null })) }, tr('Asl joyiga')) : null));
       for (const w of this.topoWarn) if (!(t.crs === 'mahalliy' && w.startsWith('Koordinata tizimi aniqlanmadi'))) box.append(h('div', { class: 'note warn' }, tr(w)));   // 09.12: mahalliy tizim izohi bir marta
       if (this.topoFile) box.append(h('div', { class: 'row' }, h('button', { class: 'btn btn-sm btn-ghost', id: 'topoSwap', title: tr('X va Y ustunlari oʻrnini almashtirib qayta oʻqish'), onclick: () => this.pickTopo(!t.swapped, this.topoFile!) }, tr('X ↔ Y almashtirish'))));
     }
     box.append(h('div', { class: 'row' }, h('button', { class: 'btn btn-sm', id: 'topoAdd', disabled: !!this.topoBusy, onclick: () => this.pickTopo() }, ...icl(IC.plus, this.topoBusy || (t ? tr('Boshqa fayl') : tr('Toposyomka yuklash'))))));
     box.append(h('span', { class: 't-small' }, tr('DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.')));
     return box;
+  }
+
+  /** 11.12: «Joyiga qoʻyish» oynasi — sputnik ustida s'yomka nuqtalari: sudrash, burish, 2 nuqta; saqlanganda shahar xotirasi */
+  private openTopoFit(): void {
+    const doc = this.store.doc, t = doc.topo, d = this.topoData;
+    if (!t || !d || d.id !== t.id) return;
+    openTopoFit({ meta: t, xyz: d.xyz, site: doc.site?.rings[0] ?? null,
+      onDone: fit => {
+        this.run(() => this.store.dispatch({ type: 'setTopoFit', fit }));
+        const nt = this.store.doc.topo, cf = nt ? cityFitOf(nt) : null;
+        if (cf) { rememberCity(cf); toast(tr('Shu mahalliy tizim eslab qolindi — keyingi s\'yomkalar oʻzi joyiga tushadi')); }
+      } });
   }
 
   /** Atrof (OSM) qatlamlari — ixcham chiplar. 1-qadamda va xaritadagi «Qatlamlar» oynasida bir xil holat. */

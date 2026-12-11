@@ -8,7 +8,7 @@ import { type Building, type ContextSettings, type LngLat, type Project, type Ri
 import { frame } from './geo';
 import type { UserLayerMeta } from './userlayers';
 import type { GpSite } from './gpsite';
-import { cleanTopo, type TopoMeta } from './topo';
+import { cleanTopo, cleanFit, type TopoMeta, type TopoFit } from './topo';
 import { cleanPads, type Pad } from './pads';
 import type { Limit } from './limits';
 import type { Profile } from './profiles';
@@ -62,6 +62,8 @@ export type Command =
   | { type: 'setGpSite'; gp: GpSite | null }
   /** 08.12: toposyomka tavsifi (null — olib tashlash) */
   | { type: 'setTopo'; topo: TopoMeta | null }
+  /** 11.12: s'yomkani joyiga qoʻyish (siljish + burilish); null — asl joyiga */
+  | { type: 'setTopoFit'; fit: TopoFit | null }
   /** 09.12: relyef tahriri — maydoncha qo'shish / o'zgartirish (id bo'yicha) / olib tashlash */
   | { type: 'putPad'; pad: Pad }
   | { type: 'removePad'; id: string }
@@ -123,6 +125,7 @@ export function label(c: Command): string {
     case 'setSiteEdges': return tr('Uchastka chetlari');
     case 'setGpSite': return tr('Shahar bosh rejasi');
     case 'setTopo': return tr('Toposyomka');
+    case 'setTopoFit': return tr('Toposyomka joyi');
     case 'putPad': case 'removePad': return tr('Maydoncha');
     case 'setCtxUse': return tr('Atrofdagi bino vazifasi');
     case 'addPoi': return tr('Xizmat obyekti qoʻshildi');
@@ -273,6 +276,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
     case 'setSiteEdges': d.siteEdges = c.kind; return d;
     case 'setGpSite': { if (c.gp) d.gpSite = c.gp; else delete d.gpSite; return d; }
     case 'setTopo': { const t = c.topo ? cleanTopo(c.topo) : null; if (t) d.topo = t; else delete d.topo; return d; }
+    case 'setTopoFit': { if (!d.topo) return d; const f = c.fit ? cleanFit(c.fit) : null; const { fit: _f, ...rest } = d.topo; d.topo = f ? { ...rest, fit: f } : rest; return d; }
     case 'putPad': { const p = cleanPads([c.pad])?.[0]; if (!p) return d; const L = d.pads ?? [], i = L.findIndex(q => q.id === p.id); d.pads = i >= 0 ? L.map((q, k) => k === i ? p : q) : [...L, p]; return d; }
     case 'removePad': { const L = (d.pads ?? []).filter(q => q.id !== c.id); if (L.length) d.pads = L; else delete d.pads; return d; }
     case 'setCtxUse': { const m = { ...doc.ctxUse }; for (const id of c.ids) { if (c.use) m[String(id)] = c.use; else delete m[String(id)]; } if (Object.keys(m).length) d.ctxUse = m; else delete d.ctxUse; return d; }
