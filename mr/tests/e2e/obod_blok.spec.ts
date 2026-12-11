@@ -7,6 +7,8 @@ import * as fs from 'node:fs';
  *  Ochiq guruh panel qayta chizilganda saqlanadi. TIK: faqat tepa qismi va guruhlar izohi. Etalon — Mirzo Ulugʻbek. */
 const F = 'tests/fixtures/etalon/etalon-mu.archemistry.json';
 const numOf = (s: string) => parseFloat(s.replace(/\s/g, '').replace(',', '.'));
+/** 11.12: rejada tanlangan guruh qatlami (sahna) — boʻyalgan joylar soni */
+const focus = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__mr.scene.focusG.children.filter((o: any) => o.userData.focus === 'fill').length as number);
 
 test('obodonlashtirish bloki: guruhlar, band narxi, narx kitobi va TIK', async ({ page }) => {
   test.skip(!fs.existsSync(F), 'etalon fayl yoʻq');
@@ -31,14 +33,18 @@ test('obodonlashtirish bloki: guruhlar, band narxi, narx kitobi va TIK', async (
   const sum0 = numOf(await page.locator('#obodSum').innerText());
   // guruh → bandlar (yopiq holatda bandlar yoʻq); grunt — 4-qadamga havola
   await expect(card.locator('.obod-it')).toHaveCount(0);
+  expect(await focus(page)).toBe(0);
   await card.locator('[data-grp=ug]').click();
+  await expect.poll(() => focus(page)).toBeGreaterThan(0);   // 11.12: rejada — yer osti avtoturargohi ustidagi maysa
   await expect(card.locator('[data-grp=ug]')).toHaveAttribute('aria-expanded', 'true');
   await expect(card.locator('.obod-it')).toHaveCount(2);
   await expect(card.locator('[data-item=inshoot_grunt]')).toContainText('Grunt, 1,0 m');
   await expect(page.locator('#obodSoilGo')).toContainText('4-qadamda');
   // band → manba va oʻz narxi; narx kiritilsa summa oʻzgaradi, guruh va band ochiq qoladi
+  const nUg = await focus(page);
   await card.locator('[data-grp=pave]').click();
   await expect(card.locator('[data-grp=ug]')).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(() => focus(page)).not.toBe(nUg);
   await expect(page.locator('#costP-hovli_yongin')).toHaveCount(0);
   await card.locator('[data-item=hovli_yongin]').click();
   await expect(page.locator('#costDet-hovli_yongin')).toContainText('16 t');
@@ -66,4 +72,11 @@ test('obodonlashtirish bloki: guruhlar, band narxi, narx kitobi va TIK', async (
   await expect(mini).toBeVisible(); await expect(mini.locator('.obod-gb')).toHaveCount(0);
   await expect(mini.locator('.obod-leg > span')).toHaveCount(4);
   await expect(page.locator('#costSec-obod')).toHaveCount(0);
+  expect(await focus(page)).toBe(0);   // TIK — rejada boʻyalmaydi
+  // Batafsil ga qaytsa — ochiq guruh va rejadagi qatlam qaytadi; boshqa qadamda — yoʻq
+  await page.click('#costMode [data-mode=batafsil]');
+  await expect(page.locator('[data-grp=pave]')).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => focus(page)).toBeGreaterThan(0);
+  await page.click('[data-step=yashil]');
+  expect(await focus(page)).toBe(0);
 });

@@ -4,13 +4,19 @@
  * guruh summasi — bandlar yigʻindisi, ulush — qurilish xarajatiga (koʻchirishsiz boʻlimlar yigʻindisi) nisbat.
  * Taqqoslash (Q): obodonlashtirish byudjeti qurilishning 2–3 % i, yoʻllarsiz 1,5–2 % (realty.rbc.ru); koʻkalamzorlashtirish 1,5–3 % (re.hse.ru, 2021).
  */
+import polygonClipping, { type MultiPolygon } from 'polygon-clipping';
 import type { CostLine, Estimate, Tri } from './cost';
+import type { Project } from './doc';
+import { frame, type XY } from './geo';
+import { computePlan, corridor, offsetLine } from './plan';
+import { profileById } from './profiles';
+import { ugUnion, type Yard } from './landscape';
 
 export type ObodGid = 'ug' | 'pave' | 'play' | 'green' | 'boshqa';
 export interface ObodGroupDef { id: ObodGid; n: string; sub: string; color: string; ks: string[] }
 export const OBOD_GROUPS: ObodGroupDef[] = [
   { id: 'ug', n: 'Inshoot ustida', sub: 'drenaj, filtr va grunt', color: '#0f8a7e', ks: ['inshoot_drenaj', 'inshoot_grunt'] },
-  { id: 'pave', n: 'Qoplamalar', sub: 'hovli, yoʻlaklar, yongʻin yoʻlagi', color: '#8a877f', ks: ['hovli_qoplama', 'hovli_yongin'] },
+  { id: 'pave', n: 'Qoplamalar', sub: 'hovli, yoʻlaklar, yongʻin yoʻlagi', color: '#5f5b54', ks: ['hovli_qoplama', 'hovli_yongin'] },
   { id: 'play', n: 'Maydonchalar', sub: 'qoplama va jihozlar', color: '#c0643a', ks: ['maydoncha', 'jihoz_bolalar', 'jihoz_sport'] },
   { id: 'green', n: 'Koʻkalamzorlik', sub: 'maysa va daraxtlar', color: '#7fae5e', ks: ['maysa', 'daraxt'] },
 ];
@@ -51,4 +57,41 @@ export function obodSummary(e: Estimate): ObodSum | null {
   const dr = ls.find(l => l.k === 'inshoot_drenaj'), gr = ls.find(l => l.k === 'inshoot_grunt');
   return { sum, groups, share: build > 0 ? sum.mid / build : null, perM2: k > 0 ? { lo: sum.lo * k, mid: sum.mid * k, hi: sum.hi * k } : null,
     soil: dr && gr && dr.q > 0 ? Math.round(gr.q / dr.q * 100) / 100 : null };
+}
+
+/** 11.12 (egasi «yahshi goya»): guruh tanlansa rejada boʻyaladigan joylar — smeta hajmlari bilan bir xil manbadan:
+ *  ug — hovli maysasi ∩ yer osti avtoturargohi (`greenUg`) va stilobat tomidagi maysa (`greenSt`); pave — hovli qoplamasi, yoʻlaklar va
+ *  yongʻin yoʻlagi; play — maydonchalar; green — yashil kvartallar, hovli maysasi va koʻcha profilidagi yashil / ajratuvchi tasmalar
+ *  (smetadagi `maysa` bilan bir xil). Maktab / MTM uchastkalari kirmaydi (`y.social`).
+ *  rings — mahalliy koordinatalar (birinchisi tashqi, qolganlari teshik), z — yerdan balandlik (stilobat tomi; yer — 0). */
+export interface ObodArea { rings: XY[][]; z: number }
+const polys = (mp: MultiPolygon, z: number): ObodArea[] => mp.map(p => ({ rings: p.map(r => { const o = r.map(q => [q[0], q[1]] as XY); const a = o[0], b = o[o.length - 1]; return a && b && a[0] === b[0] && a[1] === b[1] ? o.slice(0, -1) : o; }), z })).filter(a => a.rings[0]?.length >= 3);
+const op = (f: () => MultiPolygon, d: MultiPolygon): MultiPolygon => { try { return f(); } catch { return d; } };
+const uni = (mps: MultiPolygon[]): MultiPolygon => { const m = mps.filter(x => x.length); return m.length > 1 ? op(() => polygonClipping.union(m[0], ...m.slice(1)), m.flat()) : (m[0] ?? []); };
+type AreaSet = Record<Exclude<ObodGid, 'boshqa'>, ObodArea[]> & { boshqa?: undefined };
+let memo: { doc: Project; yards: Yard[]; v: AreaSet } | null = null;
+export function obodAreas(doc: Project, yards: Yard[]): AreaSet {
+  if (memo && memo.doc === doc && memo.yards === yards) return memo.v;
+  const v = obodAreasRaw(doc, yards); memo = { doc, yards, v }; return v;
+}
+function obodAreasRaw(doc: Project, yards: Yard[]): AreaSet {
+  const plan = computePlan(doc), greenB = new Set(plan.blocks.map((b, i) => (b.use === 'yashil' ? i : -1)).filter(i => i >= 0));
+  const ug = ugUnion(doc), live = yards.filter(y => !y.social), mp = (x: XY[][][]) => x as unknown as MultiPolygon;
+  const out: AreaSet = { ug: [], pave: [], play: [], green: [] };
+  for (const y of live) {
+    const z = y.z ?? 0, gb = greenB.has(y.block);
+    if (!gb && y.green.length) out.ug.push(...polys(z > 0 ? mp(y.green) : ug.length ? op(() => polygonClipping.intersection(mp(y.green), ug), []) : [], z));
+    out.pave.push(...polys(uni([mp(y.paving), mp(y.paths), mp(y.fire?.lane ?? [])]), z));
+    out.play.push(...y.play.filter(q => q.ring.length >= 3).map(q => ({ rings: [q.ring], z })));
+    if (!gb && y.green.length) out.green.push(...polys(mp(y.green), z));
+  }
+  for (const i of greenB) out.green.push(...polys(mp([plan.blocks[i].rings]), 0));
+  // koʻcha profilidagi yashil va ajratuvchi tasmalar (smetada — `STREET_KEY` → maysa); chorrahalarda birlashtiriladi
+  const fr = frame(doc.origin), strips: MultiPolygon[] = [];
+  for (const st of doc.streets) {
+    const ax = st.axis.map(fr.toLocal), parts = profileById(st.profile).parts; let o = -parts.reduce((t, p) => t + p.w, 0) / 2;
+    for (const p of parts) { const mid = o + p.w / 2; o += p.w; if (p.k === 'yashil' || p.k === 'ajratuvchi') strips.push(op(() => corridor(offsetLine(ax, mid), p.w / 2), [])); }
+  }
+  out.green.push(...polys(uni(strips), 0));
+  return out;
 }
