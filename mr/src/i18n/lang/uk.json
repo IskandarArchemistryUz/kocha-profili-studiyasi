@@ -5540,8 +5540,8 @@
 "7-izoh: ${redN} ta hovli talabdan tor, lekin yarmidan va 6 m dan keng — insolyatsiya hisobi bilan asoslansin (TALQIN: 7-izoh 3-izohga ham qoʻllandi).": "Режим реконструкції (прим. 7): ${redN} дворів вужчі за норму, але ширші за половину і 6 м — обґрунтувати розрахунком інсоляції (ТЛУМАЧЕННЯ: прим. 7 застосовано і до прим. 3).",
 "79-band, 2-jadval, 3 va 7-izohlar": "П. 79, табл. 2, прим. 3 і 7",
 "Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m — rekonstruksiya rejimi: jadval masofasining yarmi (ShNQ 2.07.01-23, 79-band 2-jadval, 7-izoh; 8-izohga ham qoʻllandi — TALQIN), insolyatsiya hisobi bilan asoslansin": "Ряди в напрямку схід–захід (СанКваН 0102-25, п. 3 і 15); відстань ${Math.round(gap)} м — режим реконструкції: половина табличної відстані (ШНК 2.07.01-23, п. 79 табл. 2, прим. 7; застосовано і до прим. 8 — ТЛУМАЧЕННЯ), обґрунтувати розрахунком інсоляції",
-"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (rekonstruksiya: ≥ H, 79-band 2-jadval, 7-izoh)": "Вилучено секцій: ${removed} — відстані до протилежної будівлі не вистачає навіть на ${g.minF} пов. (реконструкція: ≥ H, п. 79 табл. 2, прим. 7)",
-"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ H, 7-izoh)": "Поверховість знижено в ${cut} секціях за відстанню до протилежної будівлі (реконструкція: ≥ H, прим. 7)",
+"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (7-izoh: ≥ H, 79-band 2-jadval)": "Вилучено секцій: ${removed} — відстані до протилежної будівлі не вистачає навіть на ${g.minF} пов. (реконструкція: ≥ H, п. 79 табл. 2, прим. 7)",
+"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (7-izoh: ≥ H)": "Поверховість знижено в ${cut} секціях за відстанню до протилежної будівлі (реконструкція: ≥ H, прим. 7)",
 "${removed} ta seksiya olib tashlandi: mavjud binoga juda yaqin (rekonstruksiya: ≥ Hmax, 7-izoh)": "Вилучено секцій: ${removed} — надто близько до наявної будівлі (реконструкція: ≥ Hmax, прим. 7)",
 "${capped} ta seksiyaning qavati qarshidagi mavjud binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ Hmax, 7-izoh)": "Поверховість знижено в ${capped} секціях за відстанню до протилежної наявної будівлі (реконструкція: ≥ Hmax, прим. 7)",
 "7-izoh: ${red.length} juft jadval masofasidan kam, lekin yarmidan va 6 m dan koʻp (eng yaqini ${Math.round(w.d)} m, jadval ${Math.round(w.need)} m) — SanQvaN 0102-25 boʻyicha insolyatsiya hisobi bilan asoslansin (94–95-bandlar: kvartiralarda 1–2 xona, 22.03–22.09 da ≥ 2 soat). Yongʻin masofalari (56-jadval) qisqarmaydi.": "Режим реконструкції (прим. 7): ${red.length} пар менше табличної відстані, але більше її половини та 6 м (найближча ${Math.round(w.d)} м, за таблицею ${Math.round(w.need)} м) — обґрунтувати розрахунком інсоляції за SanQvaN 0102-25 (п. 94–95: 1–2 кімнати в квартирі, ≥ 2 год з 22.03 по 22.09). Протипожежні відстані (табл. 56) не скорочуються.",
@@ -9119,5 +9119,11 @@
 "Xaritada": "На карті",
 "S'yomka nuqtalari": "Точки зйомки",
 "OSM yoʻllari": "Дороги OSM",
-"OSM binolari": "Будівлі OSM"
+"OSM binolari": "Будівлі OSM",
+"Pogʻonali perimetr": "Ступінчастий периметр",
+"Taroq": "Гребінка",
+"Taroq (umurtqa va qanotlar)": "Гребінка (хребет і крила)",
+"Insolyatsiya bilan yarim masofa": "Половинний розрив з інсоляцією",
+"7-izoh: masofalar yarmiga (2·H → H), keyin insolyatsiya tekshiriladi (22 mart, ≥ 2 soat); oʻtmasa — toʻliq 2·H": "Прим. 7: розриви вдвічі (2·H → H), потім перевірка інсоляції (22 березня, ≥ 2 год); якщо не проходить — повні 2·H",
+"Yarim masofada (7-izoh) insolyatsiya taʼminlanmadi — toʻliq jadval masofasi (2·H) bilan joylandi": "За половинного розриву (прим. 7) інсоляцію не забезпечено — розміщено з повним табличним розривом (2·H)"
 }

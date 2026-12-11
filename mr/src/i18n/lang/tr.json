@@ -5540,8 +5540,8 @@
 "7-izoh: ${redN} ta hovli talabdan tor, lekin yarmidan va 6 m dan keng — insolyatsiya hisobi bilan asoslansin (TALQIN: 7-izoh 3-izohga ham qoʻllandi).": "Yeniden yapılanma modu (not 7): ${redN} avlu gerekenden dar, ancak yarısından ve 6 m’den geniş — güneşlenme hesabıyla gerekçelendirilmeli (YORUM: not 7 not 3’e de uygulandı).",
 "79-band, 2-jadval, 3 va 7-izohlar": "Madde 79, Tablo 2, not 3 ve 7",
 "Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m — rekonstruksiya rejimi: jadval masofasining yarmi (ShNQ 2.07.01-23, 79-band 2-jadval, 7-izoh; 8-izohga ham qoʻllandi — TALQIN), insolyatsiya hisobi bilan asoslansin": "Sıralar doğu–batı yönünde (SanQvaN 0102-25, madde 3 ve 15); aralık ${Math.round(gap)} m — yeniden yapılanma modu: tablo mesafesinin yarısı (ShNQ 2.07.01-23, madde 79 Tablo 2, not 7; not 8’e de uygulandı — YORUM), güneşlenme hesabıyla gerekçelendirilmeli",
-"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (rekonstruksiya: ≥ H, 79-band 2-jadval, 7-izoh)": "${removed} seksiyon kaldırıldı: karşıdaki binaya mesafe ${g.minF} kata bile yetmiyor (yeniden yapılanma: ≥ H, madde 79 Tablo 2, not 7)",
-"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ H, 7-izoh)": "${cut} seksiyonun kat sayısı karşıdaki binaya mesafeye göre azaltıldı (yeniden yapılanma: ≥ H, not 7)",
+"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (7-izoh: ≥ H, 79-band 2-jadval)": "${removed} seksiyon kaldırıldı: karşıdaki binaya mesafe ${g.minF} kata bile yetmiyor (yeniden yapılanma: ≥ H, madde 79 Tablo 2, not 7)",
+"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (7-izoh: ≥ H)": "${cut} seksiyonun kat sayısı karşıdaki binaya mesafeye göre azaltıldı (yeniden yapılanma: ≥ H, not 7)",
 "${removed} ta seksiya olib tashlandi: mavjud binoga juda yaqin (rekonstruksiya: ≥ Hmax, 7-izoh)": "${removed} seksiyon kaldırıldı: mevcut binaya çok yakın (yeniden yapılanma: ≥ Hmax, not 7)",
 "${capped} ta seksiyaning qavati qarshidagi mavjud binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ Hmax, 7-izoh)": "${capped} seksiyonun kat sayısı karşıdaki mevcut binaya mesafeye göre azaltıldı (yeniden yapılanma: ≥ Hmax, not 7)",
 "7-izoh: ${red.length} juft jadval masofasidan kam, lekin yarmidan va 6 m dan koʻp (eng yaqini ${Math.round(w.d)} m, jadval ${Math.round(w.need)} m) — SanQvaN 0102-25 boʻyicha insolyatsiya hisobi bilan asoslansin (94–95-bandlar: kvartiralarda 1–2 xona, 22.03–22.09 da ≥ 2 soat). Yongʻin masofalari (56-jadval) qisqarmaydi.": "Yeniden yapım modu (not 7): ${red.length} çift tablo mesafesinin altında, ancak yarısının ve 6 m’nin üzerinde (en yakın ${Math.round(w.d)} m, tablo ${Math.round(w.need)} m) — SanQvaN 0102-25’e göre güneşlenme hesabıyla gerekçelendirilmeli (md. 94–95: dairede 1–2 oda, 22.03–22.09 arası ≥ 2 saat). Yangın mesafeleri (Tablo 56) azaltılmaz.",
@@ -9119,5 +9119,11 @@
 "Xaritada": "Haritada",
 "S'yomka nuqtalari": "Ölçüm noktaları",
 "OSM yoʻllari": "OSM yolları",
-"OSM binolari": "OSM binaları"
+"OSM binolari": "OSM binaları",
+"Pogʻonali perimetr": "Kademeli çevre",
+"Taroq": "Tarak",
+"Taroq (umurtqa va qanotlar)": "Tarak (omurga ve kanatlar)",
+"Insolyatsiya bilan yarim masofa": "Güneşlenme ile yarım mesafe",
+"7-izoh: masofalar yarmiga (2·H → H), keyin insolyatsiya tekshiriladi (22 mart, ≥ 2 soat); oʻtmasa — toʻliq 2·H": "Not 7: mesafeler yarıya (2·H → H), ardından güneşlenme kontrol edilir (22 Mart, ≥ 2 saat); geçmezse — tam 2·H",
+"Yarim masofada (7-izoh) insolyatsiya taʼminlanmadi — toʻliq jadval masofasi (2·H) bilan joylandi": "Yarım mesafede (not 7) güneşlenme sağlanamadı — tam tablo mesafesiyle (2·H) yerleştirildi"
 }

@@ -5540,8 +5540,8 @@
 "7-izoh: ${redN} ta hovli talabdan tor, lekin yarmidan va 6 m dan keng — insolyatsiya hisobi bilan asoslansin (TALQIN: 7-izoh 3-izohga ham qoʻllandi).": "Modo reconstrucción (nota 7): ${redN} patios son más estrechos de lo exigido, pero más anchos que la mitad y 6 m — justificar con cálculo de insolación (INTERPRETACIÓN: la nota 7 también se aplicó a la nota 3).",
 "79-band, 2-jadval, 3 va 7-izohlar": "Ap. 79, tabla 2, notas 3 y 7",
 "Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m — rekonstruksiya rejimi: jadval masofasining yarmi (ShNQ 2.07.01-23, 79-band 2-jadval, 7-izoh; 8-izohga ham qoʻllandi — TALQIN), insolyatsiya hisobi bilan asoslansin": "Filas en dirección este–oeste (SanQvaN 0102-25, ap. 3 y 15); separación ${Math.round(gap)} m — modo reconstrucción: mitad de la distancia de la tabla (ShNQ 2.07.01-23, ap. 79 tabla 2, nota 7; también a la nota 8 — INTERPRETACIÓN), justificar con cálculo de insolación",
-"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (rekonstruksiya: ≥ H, 79-band 2-jadval, 7-izoh)": "Se eliminaron ${removed} secciones: la distancia al edificio opuesto no alcanza ni para ${g.minF} plantas (reconstrucción: ≥ H, ap. 79 tabla 2, nota 7)",
-"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ H, 7-izoh)": "Se redujeron plantas en ${cut} secciones por la distancia al edificio opuesto (reconstrucción: ≥ H, nota 7)",
+"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (7-izoh: ≥ H, 79-band 2-jadval)": "Se eliminaron ${removed} secciones: la distancia al edificio opuesto no alcanza ni para ${g.minF} plantas (reconstrucción: ≥ H, ap. 79 tabla 2, nota 7)",
+"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (7-izoh: ≥ H)": "Se redujeron plantas en ${cut} secciones por la distancia al edificio opuesto (reconstrucción: ≥ H, nota 7)",
 "${removed} ta seksiya olib tashlandi: mavjud binoga juda yaqin (rekonstruksiya: ≥ Hmax, 7-izoh)": "Se eliminaron ${removed} secciones: demasiado cerca de un edificio existente (reconstrucción: ≥ Hmax, nota 7)",
 "${capped} ta seksiyaning qavati qarshidagi mavjud binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ Hmax, 7-izoh)": "Se redujeron plantas en ${capped} secciones por la distancia al edificio existente opuesto (reconstrucción: ≥ Hmax, nota 7)",
 "7-izoh: ${red.length} juft jadval masofasidan kam, lekin yarmidan va 6 m dan koʻp (eng yaqini ${Math.round(w.d)} m, jadval ${Math.round(w.need)} m) — SanQvaN 0102-25 boʻyicha insolyatsiya hisobi bilan asoslansin (94–95-bandlar: kvartiralarda 1–2 xona, 22.03–22.09 da ≥ 2 soat). Yongʻin masofalari (56-jadval) qisqarmaydi.": "Modo reconstrucción (nota 7): ${red.length} pares por debajo de la distancia de la tabla, pero por encima de la mitad y de 6 m (la más cercana ${Math.round(w.d)} m, tabla ${Math.round(w.need)} m): justificar con cálculo de insolación según SanQvaN 0102-25 (apdos. 94–95: 1–2 habitaciones por vivienda, ≥ 2 h del 22.03 al 22.09). Las distancias contra incendios (tabla 56) no se reducen.",
@@ -9119,5 +9119,11 @@
 "Xaritada": "En el mapa",
 "S'yomka nuqtalari": "Puntos del levantamiento",
 "OSM yoʻllari": "Calles de OSM",
-"OSM binolari": "Edificios de OSM"
+"OSM binolari": "Edificios de OSM",
+"Pogʻonali perimetr": "Perímetro escalonado",
+"Taroq": "Peine",
+"Taroq (umurtqa va qanotlar)": "Peine (espina y alas)",
+"Insolyatsiya bilan yarim masofa": "Media separación con asoleamiento",
+"7-izoh: masofalar yarmiga (2·H → H), keyin insolyatsiya tekshiriladi (22 mart, ≥ 2 soat); oʻtmasa — toʻliq 2·H": "Nota 7: distancias a la mitad (2·H → H), luego se comprueba el asoleamiento (22 de marzo, ≥ 2 h); si no cumple — 2·H completo",
+"Yarim masofada (7-izoh) insolyatsiya taʼminlanmadi — toʻliq jadval masofasi (2·H) bilan joylandi": "Sin asoleamiento a media separación (nota 7) — colocado con la distancia completa de la tabla (2·H)"
 }

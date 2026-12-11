@@ -5540,8 +5540,8 @@
 "7-izoh: ${redN} ta hovli talabdan tor, lekin yarmidan va 6 m dan keng — insolyatsiya hisobi bilan asoslansin (TALQIN: 7-izoh 3-izohga ham qoʻllandi).": "Реконструкция режимі (7-ескерту): ${redN} аула талаптан тар, бірақ жартысынан және 6 м-ден кең — инсоляция есебімен негізделсін (ТҮСІНДІРМЕ: 7-ескерту 3-ескертуге де қолданылды).",
 "79-band, 2-jadval, 3 va 7-izohlar": "79-тармақ, 2-кесте, 3 және 7-ескертулер",
 "Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m — rekonstruksiya rejimi: jadval masofasining yarmi (ShNQ 2.07.01-23, 79-band 2-jadval, 7-izoh; 8-izohga ham qoʻllandi — TALQIN), insolyatsiya hisobi bilan asoslansin": "Қатарлар шығыс–батыс бағытында (СанҚваН 0102-25, 3 және 15-тармақтар); арасы ${Math.round(gap)} м — реконструкция режимі: кесте қашықтығының жартысы (ШНҚ 2.07.01-23, 79-тармақ 2-кесте, 7-ескерту; 8-ескертуге де қолданылды — ТҮСІНДІРМЕ), инсоляция есебімен негізделсін",
-"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (rekonstruksiya: ≥ H, 79-band 2-jadval, 7-izoh)": "${removed} секция алынды: қарсы ғимаратқа дейінгі қашықтық ${g.minF} қабатқа да жетпейді (реконструкция: ≥ H, 79-тармақ 2-кесте, 7-ескерту)",
-"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ H, 7-izoh)": "${cut} секцияның қабаты қарсы ғимаратқа дейінгі қашықтық бойынша азайтылды (реконструкция: ≥ H, 7-ескерту)",
+"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (7-izoh: ≥ H, 79-band 2-jadval)": "${removed} секция алынды: қарсы ғимаратқа дейінгі қашықтық ${g.minF} қабатқа да жетпейді (реконструкция: ≥ H, 79-тармақ 2-кесте, 7-ескерту)",
+"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (7-izoh: ≥ H)": "${cut} секцияның қабаты қарсы ғимаратқа дейінгі қашықтық бойынша азайтылды (реконструкция: ≥ H, 7-ескерту)",
 "${removed} ta seksiya olib tashlandi: mavjud binoga juda yaqin (rekonstruksiya: ≥ Hmax, 7-izoh)": "${removed} секция алынды: бар ғимаратқа тым жақын (реконструкция: ≥ Hmax, 7-ескерту)",
 "${capped} ta seksiyaning qavati qarshidagi mavjud binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ Hmax, 7-izoh)": "${capped} секцияның қабаты қарсы бар ғимаратқа дейінгі қашықтық бойынша азайтылды (реконструкция: ≥ Hmax, 7-ескерту)",
 "7-izoh: ${red.length} juft jadval masofasidan kam, lekin yarmidan va 6 m dan koʻp (eng yaqini ${Math.round(w.d)} m, jadval ${Math.round(w.need)} m) — SanQvaN 0102-25 boʻyicha insolyatsiya hisobi bilan asoslansin (94–95-bandlar: kvartiralarda 1–2 xona, 22.03–22.09 da ≥ 2 soat). Yongʻin masofalari (56-jadval) qisqarmaydi.": "Реконструкция режимі (7-ескерту): ${red.length} жұп кесте қашықтығынан аз, бірақ оның жартысынан және 6 м-ден көп (ең жақыны ${Math.round(w.d)} м, кесте ${Math.round(w.need)} м) — SanQvaN 0102-25 бойынша инсоляция есебімен негізделсін (94–95-тармақтар: пәтерде 1–2 бөлме, 22.03–22.09 аралығында ≥ 2 сағ). Өрт қашықтықтары (56-кесте) қысқартылмайды.",
@@ -9119,5 +9119,11 @@
 "Xaritada": "Картада",
 "S'yomka nuqtalari": "Түсірілім нүктелері",
 "OSM yoʻllari": "OSM жолдары",
-"OSM binolari": "OSM ғимараттары"
+"OSM binolari": "OSM ғимараттары",
+"Pogʻonali perimetr": "Сатылы периметр",
+"Taroq": "Тарақ",
+"Taroq (umurtqa va qanotlar)": "Тарақ (жота және қанаттар)",
+"Insolyatsiya bilan yarim masofa": "Инсоляциямен жарты қашықтық",
+"7-izoh: masofalar yarmiga (2·H → H), keyin insolyatsiya tekshiriladi (22 mart, ≥ 2 soat); oʻtmasa — toʻliq 2·H": "7-ескерту: қашықтықтар екі есе (2·H → H), содан кейін инсоляция тексеріледі (22 наурыз, ≥ 2 сағ); өтпесе — толық 2·H",
+"Yarim masofada (7-izoh) insolyatsiya taʼminlanmadi — toʻliq jadval masofasi (2·H) bilan joylandi": "Жарты қашықтықта (7-ескерту) инсоляция қамтамасыз етілмеді — кестенің толық қашықтығымен (2·H) орналастырылды"
 }

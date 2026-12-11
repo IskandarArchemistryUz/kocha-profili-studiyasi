@@ -23,7 +23,7 @@ describe('05.11: chekinish har qirrada shu qirradagi seksiya balandligidan (79-b
   });
   it('qatorlar: janub qatori past (6 qavat), shimol 12 — janub chekinishi kichik, qurilish halqasi kattaroq', () => {
     const ring = sq(140, 160);
-    const r = generate(ring, { ...DEFAULT_GEN, typology: 'qatorlar', maxF: 12, minF: 6, setback: 9, seismic: 7 });
+    const r = generate(ring, { ...DEFAULT_GEN, insol: false, typology: 'qatorlar', maxF: 12, minF: 6, setback: 9, seismic: 7 });
     expect(r.sections.length).toBeGreaterThan(1);
     // janubdagi qatorni 6 qavatga tushiramiz (generator «janub pastroq» qarori yoki facingCap natijasi kabi)
     const yc = (s: XY[]) => s.reduce((t, p) => t + p[1], 0) / s.length, ymin = Math.min(...r.sections.map(s => yc(s.ring)));

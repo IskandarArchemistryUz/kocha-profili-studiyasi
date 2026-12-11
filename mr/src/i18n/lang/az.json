@@ -5540,8 +5540,8 @@
 "7-izoh: ${redN} ta hovli talabdan tor, lekin yarmidan va 6 m dan keng — insolyatsiya hisobi bilan asoslansin (TALQIN: 7-izoh 3-izohga ham qoʻllandi).": "Rekonstruksiya rejimi (qeyd 7): ${redN} həyət tələbdən dar, lakin yarısından və 6 m-dən geniş — insolyasiya hesabı ilə əsaslandırılsın (ŞƏRH: qeyd 7 qeyd 3-ə də tətbiq edildi).",
 "79-band, 2-jadval, 3 va 7-izohlar": "79-cu bənd, 2-ci cədvəl, qeyd 3 və 7",
 "Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m — rekonstruksiya rejimi: jadval masofasining yarmi (ShNQ 2.07.01-23, 79-band 2-jadval, 7-izoh; 8-izohga ham qoʻllandi — TALQIN), insolyatsiya hisobi bilan asoslansin": "Sıralar şərq–qərb istiqamətində (SanQvaN 0102-25, 3 və 15-ci bəndlər); arası ${Math.round(gap)} m — rekonstruksiya rejimi: cədvəl məsafəsinin yarısı (ShNQ 2.07.01-23, 79-cu bənd 2-ci cədvəl, qeyd 7; qeyd 8-ə də tətbiq edildi — ŞƏRH), insolyasiya hesabı ilə əsaslandırılsın",
-"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (rekonstruksiya: ≥ H, 79-band 2-jadval, 7-izoh)": "${removed} seksiya çıxarıldı: qarşıdakı binaya qədər məsafə ${g.minF} mərtəbəyə də çatmır (rekonstruksiya: ≥ H, 79-cu bənd 2-ci cədvəl, qeyd 7)",
-"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ H, 7-izoh)": "${cut} seksiyanın mərtəbəsi qarşıdakı binaya qədər məsafəyə görə azaldıldı (rekonstruksiya: ≥ H, qeyd 7)",
+"${removed} ta seksiya olib tashlandi: qarshidagi binogacha masofa ${g.minF} qavatga ham yetmaydi (7-izoh: ≥ H, 79-band 2-jadval)": "${removed} seksiya çıxarıldı: qarşıdakı binaya qədər məsafə ${g.minF} mərtəbəyə də çatmır (rekonstruksiya: ≥ H, 79-cu bənd 2-ci cədvəl, qeyd 7)",
+"${cut} ta seksiyaning qavati qarshidagi binogacha masofa boʻyicha kamaytirildi (7-izoh: ≥ H)": "${cut} seksiyanın mərtəbəsi qarşıdakı binaya qədər məsafəyə görə azaldıldı (rekonstruksiya: ≥ H, qeyd 7)",
 "${removed} ta seksiya olib tashlandi: mavjud binoga juda yaqin (rekonstruksiya: ≥ Hmax, 7-izoh)": "${removed} seksiya çıxarıldı: mövcud binaya çox yaxındır (rekonstruksiya: ≥ Hmax, qeyd 7)",
 "${capped} ta seksiyaning qavati qarshidagi mavjud binogacha masofa boʻyicha kamaytirildi (rekonstruksiya: ≥ Hmax, 7-izoh)": "${capped} seksiyanın mərtəbəsi qarşıdakı mövcud binaya qədər məsafəyə görə azaldıldı (rekonstruksiya: ≥ Hmax, qeyd 7)",
 "7-izoh: ${red.length} juft jadval masofasidan kam, lekin yarmidan va 6 m dan koʻp (eng yaqini ${Math.round(w.d)} m, jadval ${Math.round(w.need)} m) — SanQvaN 0102-25 boʻyicha insolyatsiya hisobi bilan asoslansin (94–95-bandlar: kvartiralarda 1–2 xona, 22.03–22.09 da ≥ 2 soat). Yongʻin masofalari (56-jadval) qisqarmaydi.": "Rekonstruksiya rejimi (qeyd 7): ${red.length} cüt cədvəl məsafəsindən az, lakin yarısından və 6 m-dən çox (ən yaxını ${Math.round(w.d)} m, cədvəl ${Math.round(w.need)} m) — SanQvaN 0102-25 üzrə insolyasiya hesabı ilə əsaslandırılsın (94–bənd 95lər: mənzildə 1–2 otaq, 22.03–22.09 ≥ 2 saat). Yanğın məsafələri (56-cı cədvəl) azaldılmır.",
@@ -9119,5 +9119,11 @@
 "Xaritada": "Xəritədə",
 "S'yomka nuqtalari": "Planalma nöqtələri",
 "OSM yoʻllari": "OSM yolları",
-"OSM binolari": "OSM binaları"
+"OSM binolari": "OSM binaları",
+"Pogʻonali perimetr": "Pilləli perimetr",
+"Taroq": "Daraq",
+"Taroq (umurtqa va qanotlar)": "Daraq (onurğa və qanadlar)",
+"Insolyatsiya bilan yarim masofa": "İnsolyasiya ilə yarım məsafə",
+"7-izoh: masofalar yarmiga (2·H → H), keyin insolyatsiya tekshiriladi (22 mart, ≥ 2 soat); oʻtmasa — toʻliq 2·H": "7-ci qeyd: məsafələr yarıya (2·H → H), sonra insolyasiya yoxlanılır (22 mart, ≥ 2 saat); keçməsə — tam 2·H",
+"Yarim masofada (7-izoh) insolyatsiya taʼminlanmadi — toʻliq jadval masofasi (2·H) bilan joylandi": "Yarım məsafədə (7-ci qeyd) insolyasiya təmin olunmadı — tam cədvəl məsafəsi (2·H) ilə yerləşdirildi"
 }
