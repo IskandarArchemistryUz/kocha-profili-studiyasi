@@ -53,6 +53,8 @@ describe('swot', () => {
     const b = swotSheet(s, id).body(0, 0, 280, 180);
     // 11.12 (albom 10): manba, bogʻlanish va usul albomda yoʻq
     expect(b).not.toContain('Lab faktlaridan'); expect(b).not.toContain('qaysi satrga taʼsir qiladi'); if (it0.money) expect(b).not.toContain(`→ ${it0.money}`); expect(swotSheet(s, id).side).toBeUndefined();
+    const inc = { ...s, q: { ...s.q, W: [...s.q.W, { q: 'W' as const, k: 'incomplete', t: 'Hisob toʻliq emas: narxi yoki foizi kiritilmagan satrlar bor', src: 'Smeta', money: 'x', w: 9 }] } };
+    expect(swotSheet(inc as typeof s, id).body(0, 0, 280, 180)).not.toContain('Hisob toʻliq emas');
     for (const k of ['Swot_sarlavha', 'Swot_S', 'Swot_W', 'Swot_O', 'Swot_T', 'Swot_masalalar']) expect(b).toContain(`id="${k}"`);
     expect(b).toContain('data-swot="park"');
     expect(swotXlsxRows(s).rows.some(r => r[1] === swotText(it0, id))).toBe(true);

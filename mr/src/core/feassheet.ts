@@ -161,7 +161,8 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
       ys.forEach((r, i) => { const x = ax + i * bwd + bwd * 0.22; o.push(`<rect data-flow="${r.y}" x="${n2(x)}" y="${n2(Math.min(Y(0), Y(r.net)))}" width="${n2(bwd * 0.56)}" height="${n2(Math.max(0.3, Math.abs(Y(0) - Y(r.net))))}" fill="${r.net < 0 ? OUT : IN}"/>`, T(x + bwd * 0.28, top + H + 3.6, `${r.y}`, 2.2, { a: 'middle', c: MUT, m: true })); });
       const pts = ys.map((r, i) => [ax + i * bwd + bwd / 2, Y(r.cum)] as const);
       o.push(`<polyline fill="none" stroke="${TOT}" stroke-width="0.4" points="${pts.map(p => `${n2(p[0])},${n2(p[1])}`).join(' ')}"/>`, ...pts.map(p => `<circle cx="${n2(p[0])}" cy="${n2(p[1])}" r="0.75" fill="#fff" stroke="${TOT}" stroke-width="0.3"/>`));
-      if (fl.peak > 0) { const p = pts[fl.peakYear - 1]; if (p) { const lx = p[0] + bwd * 0.5; o.push(`<line x1="${n2(p[0] + 0.8)}" y1="${n2(p[1])}" x2="${n2(lx)}" y2="${n2(p[1])}" stroke="${MUT}" stroke-width="0.15"/>`, T(lx + 0.8, p[1] + 0.8, `${tr('Eng katta mablagʻ ehtiyoji')}: ${mln(-fl.peak)}`, 2.1, { c: INK })); } }
+      if (fl.peak > 0) { const p = pts[fl.peakYear - 1]; if (p) { const lx = p[0] + bwd * 0.5, ly = p[1] + 3.6 <= top + H ? p[1] + 3.6 : p[1] - 2.2;   // 11.12: yorliq jamgʻarma chizigʻi ustiga tushmasin — nuqtadan pastda (joy boʻlmasa — tepada)
+        o.push(`<line x1="${n2(p[0] + 0.8)}" y1="${n2(p[1] + (ly > p[1] ? 0.5 : -0.5))}" x2="${n2(lx)}" y2="${n2(ly - 0.8)}" stroke="${MUT}" stroke-width="0.15"/>`, T(lx + 0.8, ly, `${tr('Eng katta mablagʻ ehtiyoji')}: ${mln(-fl.peak)}`, 2.1, { c: INK })); } }
       o.push(T(ax, top + H + 7.6, `${tr('yil')} · ${tr('ustun — yillik oqim, chiziq — jamgʻarma')}`, 2, { c: MUT }));
       let qy = top + 1;
       const kl = (id: string, k: string, v: string, quiet = false) => { o.push(`<g id="${id}">`, T(kx, qy, fit(k, kw2, 2.3), 2.3, { c: MUT }), T(kx, qy + 4.6, v, quiet ? 2.6 : 3.8, { b: !quiet, c: quiet ? MUT : INK }), hr(kx, kx + kw2, qy + 6.8, RULE, 0.15), '</g>'); qy += 10.5; };
@@ -169,7 +170,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
       kl('Moliya_qoplash', tr('Qoplash yili'), fl.payback == null ? tr('muddat ichida qoplanmaydi') : `${fl.payback}-${tr('yil')}`, fl.payback == null);
       kl('Moliya_foiz', tr('Moliyalash (kredit foizi)'), fl.rateMissing ? tr('stavka kiritilmagan') : fl.debt > 0 ? B(fl.interest) : tr('qarz ulushi 0'), fl.rateMissing || !(fl.debt > 0));
       kl('Moliya_foydaM', tr('Moliyalashdan keyingi foyda'), B(fl.profit));
-      o.push(T(kx, qy, fit(`${fl.stages.length} ${tr('navbat')}${fl.auto ? ` (${tr('taklif')})` : ''} · ${tr('qurilish')} ${fl.build} ${tr('yil')} · ${tr('sotuv')} ${fl.escrow ? tr('eskrou') : `${fl.sell} ${tr('yil')}`}`, kw2, 2.1), 2.1, { c: MUT }));   // 06.12 (B4): taklif navbatlari
+      o.push(T(kx, qy, fit(`${fl.stages.length} ${tr('navbat')} · ${tr('qurilish')} ${fl.build} ${tr('yil')} · ${tr('sotuv')} ${fl.escrow ? tr('eskrou') : `${fl.sell} ${tr('yil')}`}`, kw2, 2.1), 2.1, { c: MUT }));   // 06.12 (B4): taklif navbatlari
       if (fl.stages.length > 1) { qy += 3.2; fl.stages.forEach(g => { o.push(T(kx, qy, fit(`${tf2(tr('${n}-navbat'), { n: g.st })}: ${sp(g.share * 100, 0)} % · ${tf2(tr('${n}-yildan'), { n: g.start + 1 })}`, kw2, 2), 2, { c: MUT, m: true })); qy += 2.8; }); }
       o.push('</g>');
     }
