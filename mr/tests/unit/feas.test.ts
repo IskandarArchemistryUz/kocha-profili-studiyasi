@@ -111,7 +111,9 @@ describe('Moliyaviy natija varagʻi va Excel', () => {
     const f = feasibility(E, Q), sh = feasSheet(f, id), b = sh.body(0, 0, 280, 180), side = sh.side!(0, 0, 60, 200);
     for (const k of ['Moliya_korsatkichlar', 'Moliya_sharshara', 'Moliya_jadvali', 'Moliya_zararsizlik']) expect(b).toContain(`id="${k}"`);
     expect(b).toContain('yer toʻlovi kiritilmagan'); expect(b).toContain('data-rev="res"');
-    expect(side).toContain('Yersiz foyda = tushum'); expect(side).toContain('NPV, IRR');
+    // 11.12 (albom 9-A): yon ustunda usul emas — boshlangʻich maʼlumotlar
+    expect(side).toContain('Hisob uchun boshlangʻich maʼlumotlar'); expect(side).toContain('Yer toʻlovi'); expect(side).not.toContain('Yersiz foyda = tushum'); expect(side).not.toContain('NPV, IRR');
+    expect(b).not.toContain('(namuna)'); expect(b).not.toMatch(/ · [MP]</);
     expect(feasSheet({ err: 'X' }, id).body(0, 0, 100, 100)).toContain('X');
   });
   it('Excel: tushum, yersiz foyda, marjalar, zararsizlik', () => {

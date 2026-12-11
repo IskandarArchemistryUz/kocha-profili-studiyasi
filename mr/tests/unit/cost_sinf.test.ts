@@ -41,8 +41,8 @@ describe('uy-joy sinfi', () => {
   it('varaq va Excel sinfni koʻrsatadi; komfort boʻlmasa — P izohi', () => {
     const e = estimate(QTY, { cls: 'premium' }, 12_000, classBook('premium'));
     const sh = costSheet(e, id), side = sh.side!(0, 0, 60, 200);
-    expect(side).toContain('Uy-joy sinfi'); expect(side).toContain('Premium'); expect(side).toContain('33,7–39,7');
-    expect(side).toContain('sinf nisbati');
+    expect(side).toContain('Uy-joy sinfi'); expect(side).toContain('Premium'); expect(side).toContain('33 700 000–39 700 000');
+    expect(side).not.toContain('sinf nisbati');   // 11.12 (albom 9-A): «P» izohi — usul, albomda yoʻq
     const k = costSheet(estimate(QTY, {}, 12_000), id).side!(0, 0, 60, 200); expect(k).toContain('Komfort'); expect(k).not.toContain('sinf nisbati');
     const x = costXlsxRows(e, id).rows; expect(x.find(r => r[0] === 'Uy-joy sinfi')![1]).toBe('Premium');
     expect(x.find(r => r[0] === 'Sotuv narxi, yangi uy, 1 m²')![6]).toBe(36_700_000);
