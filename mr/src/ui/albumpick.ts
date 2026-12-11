@@ -5,7 +5,7 @@
  * Mantiq — core/albumpick.ts.
  */
 import type { SheetDoc } from '../core/doc';
-import { ALBUM_GROUPS, ALBUM_PRESETS, mergeAlbum, presetOf, presetSel, selOf, sheetSig, type AlbumGroup, type AlbumItem, type AlbumPreset } from '../core/albumpick';
+import { ALBUM_GROUPS, ALBUM_PRESETS, fillPlan, mergeAlbum, presetOf, presetSel, selOf, sheetSig, type AlbumGroup, type AlbumItem, type AlbumPreset, type FillHow, type FillKind, type FillNeed, type FillRes } from '../core/albumpick';
 import { h, svgIcon, IC } from './dom';
 import { check } from './controls';
 import { tr, tf } from '../i18n';
@@ -21,11 +21,21 @@ export interface AlbumPickOpts {
   cur: SheetDoc[] | null;
   onDone: (r: { sheets: SheetDoc[]; added: number; removed: number }) => void;
   onCancel?: () => void;
+  /** 11.12 (albom tekshiruvi 5): «Yuklab toʻldirish» — muharrirda yuklash yoki hisob; keyin katalog qayta olinadi (refresh) */
+  fill?: (k: FillKind) => Promise<FillRes>;
+  refresh?: () => AlbumItem[];
 }
+
+const FILL_ST: Record<FillRes, string> = { ok: 'Tayyor', none: 'Topilmadi', skip: 'Oʻtkazib yuborildi', err: 'Bajarilmadi' };
+const FILL_HOW: [FillHow, string][] = [['load', 'Internetdan yuklanadi'], ['calc', 'Kompyuterda hisoblanadi'], ['manual', 'Avtomatik boʻlmaydi — oʻzingiz belgilaysiz']];
 
 export function openAlbumPick(a: AlbumPickOpts): void {
   document.getElementById('albumPick')?.remove();
-  const items = a.items, groups = ALBUM_GROUPS.filter(g => items.some(i => i.group === g.id));
+  let items = a.items;
+  const groups = ALBUM_GROUPS.filter(g => items.some(i => i.group === g.id));
+  // 11.12: «Yuklab toʻldirish» oynasi holati — ochiq, belgilangan qatorlar, har qator holati, ish ketmoqda, toʻlgan varaqlar soni
+  let fOpen = false, fBusy = false, fDone: number | null = null;
+  const fSel = new Set<FillNeed>(), fSt = new Map<FillNeed, FillRes | 'run'>();
   let sel: Set<string> = a.cur ? selOf(a.cur, items) : presetSel('asosiy', items);
   let pre: AlbumPreset | null = presetOf(sel, items);
   let act: AlbumGroup = groups[0]?.id ?? 'asosiy';
@@ -36,7 +46,7 @@ export function openAlbumPick(a: AlbumPickOpts): void {
   const wrap = h('div', { class: 'ap', id: 'albumPick', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'apTitle', onclick: (e: Event) => { if (e.target === wrap) cancel(); } }, box);
   const close = () => { wrap.remove(); removeEventListener('keydown', onKey, true); };
   const cancel = () => { close(); a.onCancel?.(); };
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancel(); } };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (fOpen) { if (!fBusy) { fOpen = false; draw(); } } else cancel(); } };
   const toggle = (sig: string, on: boolean) => { if (on) sel.add(sig); else sel.delete(sig); pre = presetOf(sel, items); draw(); };
   /** guruhni belgilash: maʼlumoti borlari (hammasi maʼlumotsiz boʻlsa — hammasi); olish — kesim varaqlaridan tashqari hammasi */
   const setGroup = (g: AlbumGroup, on: boolean) => {
@@ -57,6 +67,7 @@ export function openAlbumPick(a: AlbumPickOpts): void {
         h('div', {}, h('h2', { id: 'apTitle' }, tr('Albom tarkibi')),
           h('p', { class: 'ap-sub' }, `${a.title} · ${tr('Faqat belgilangan varaqlar yaratiladi — keyin «Albom tarkibi» tugmasi bilan qoʻshish yoki olib tashlash mumkin')}`)),
         h('button', { class: 'ib sm', id: 'apClose', type: 'button', 'data-fk': 'x', 'aria-label': tr('Yopish'), title: tr('Yopish'), onclick: cancel }, svgIcon(IC.x))),
+      fillStrip(),
       h('div', { class: 'ap-pre' }, h('span', { class: 'lb' }, tr('Tayyor toʻplam')),
         h('div', { class: 'ap-seg', id: 'apPre', role: 'radiogroup', 'aria-label': tr('Tayyor toʻplam') },
           ...ALBUM_PRESETS.map(p => h('button', { type: 'button', role: 'radio', 'data-pre': p.id, 'data-fk': `p:${p.id}`, 'aria-checked': pre === p.id,
@@ -94,7 +105,66 @@ export function openAlbumPick(a: AlbumPickOpts): void {
         h('button', { type: 'button', class: 'btn', id: 'apCancel', 'data-fk': 'c', onclick: cancel }, tr('Bekor qilish')),
         h('button', { type: 'button', class: 'btn btn-primary', id: 'apGo', 'data-fk': 'go', disabled: !res.sheets.length || (!!a.cur && !res.added && !res.removed),
           onclick: () => { close(); a.onDone(res); } }, tr(a.cur ? 'Qoʻllash' : 'Varaqlarni yaratish'))));
+    if (fOpen) box.append(fillPanel());
     if (fk) (box.querySelector(`[data-fk="${CSS.escape(fk)}"]`) as HTMLElement | null)?.focus();
+  }
+
+  /* ---------- 11.12 (albom tekshiruvi 5, egasi «ok» maketga): maʼlumoti yoʻq varaqlar — tasma va «Yuklab toʻldirish» oynasi ---------- */
+  function fillStrip(): HTMLElement | '' {
+    const plan = fillPlan(items), n = plan.reduce((t, r) => t + r.items.length, 0);
+    if (!n && fDone == null) return '';
+    if (!n) return h('div', { class: 'ap-fill ok', id: 'apFill' }, h('span', { class: 'chip ok' }, tr('Hamma varaqda maʼlumot bor')));
+    return h('div', { class: 'ap-fill', id: 'apFill' },
+      h('span', { class: 'chip warn', id: 'apFillN' }, tf('${n} varaqda maʼlumot yoʻq', { n })),
+      h('span', { class: 't-small ap-fill-l' }, plan.map(r => tr(r.name)).join(' · ')),
+      a.fill && plan.some(r => r.how !== 'manual')
+        ? h('button', { type: 'button', class: 'btn btn-primary', id: 'apFillGo', 'data-fk': 'fill', onclick: () => {
+          fOpen = true; fDone = null; fSt.clear(); fSel.clear(); for (const r of plan) if (r.how !== 'manual') fSel.add(r.k); draw(); } }, tr('Yuklab toʻldirish…'))
+        : '');
+  }
+  function fillPanel(): HTMLElement {
+    const plan = fillPlan(items), names = (its: AlbumItem[]) => its.map(it => a.name(it)).join(', ');
+    // ish ketayotganda yoki tugagach — qatorlar roʻyxati oʻzgarmaydi (toʻlgan qator ham holati bilan koʻrinib turadi)
+    const rows = fRows ?? plan.map(r => ({ k: r.k, how: r.how, name: r.name, note: r.note, items: r.items }));
+    const st = (k: FillNeed) => { const s = fSt.get(k); return s === 'run' ? h('span', { class: 'apf-st run' }, tr('Bajarilmoqda…')) : s ? h('span', { class: `apf-st ${s}` }, tr(FILL_ST[s])) : ''; };
+    const row = (r: typeof rows[number]) => h('div', { class: 'apf-row', 'data-need': r.k },
+      r.how === 'manual' ? h('span', { class: 'apf-dash', 'aria-hidden': 'true' }, '—')
+        : check('', { checked: fSel.has(r.k), disabled: fBusy || fDone != null, 'data-fill': r.k, 'aria-label': tr(r.name), onchange: v => { if (v) fSel.add(r.k); else fSel.delete(r.k); draw(); } }),
+      h('div', { class: 'apf-nm' }, h('b', {}, tr(r.name)), h('span', { class: 't-small' }, `${tf('${n} varaq', { n: r.items.length })}: ${names(r.items)}`)),
+      h('div', { class: 'apf-note t-small' }, st(r.k) || tr(r.note)));
+    return h('div', { class: 'apf', id: 'apFillBox', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'apfTitle' },
+      h('div', { class: 'apf-box' },
+        h('h3', { id: 'apfTitle' }, tr('Yetishmayotgan maʼlumotni toʻldirish')),
+        h('p', { class: 't-small apf-lead' }, tr('Soʻramasdan hech narsa yuklanmaydi. Belgilanganlari yuklanadi yoki hisoblanadi, varaqlar oʻzi toʻladi.')),
+        ...FILL_HOW.map(([how, title]) => { const rr = rows.filter(r => r.how === how); return rr.length ? h('section', { class: 'apf-sec', 'data-how': how }, h('div', { class: 'apf-h' }, tr(title)), ...rr.map(row)) : ''; }),
+        h('footer', { class: 'apf-foot' },
+          h('span', { class: 't-small', id: 'apfMsg' }, fDone != null ? tf('${n} ta varaq toʻldi', { n: fDone }) : tr('Toʻldirib boʻlmagan varaqlar PDF albomga kirmaydi.')),
+          h('span', { class: 'spacer' }),
+          fDone != null
+            ? h('button', { type: 'button', class: 'btn btn-primary', id: 'apfClose', 'data-fk': 'fclose', onclick: () => { fOpen = false; fRows = null; draw(); } }, tr('Yopish'))
+            : [h('button', { type: 'button', class: 'btn', id: 'apfCancel', 'data-fk': 'fcancel', disabled: fBusy, onclick: () => { fOpen = false; draw(); } }, tr('Bekor qilish')),
+              h('button', { type: 'button', class: 'btn btn-primary', id: 'apfGo', 'data-fk': 'fgo', disabled: fBusy || !fSel.size, onclick: () => { void runFill(); } }, tr(fBusy ? 'Bajarilmoqda…' : 'Yuklab toʻldirish'))])));
+  }
+  let fRows: ReturnType<typeof fillPlan> | null = null;
+  async function runFill(): Promise<void> {
+    if (!a.fill || fBusy) return;
+    fRows = fillPlan(items); fBusy = true;
+    const before = new Set(items.filter(i => i.off).map(i => i.sig));
+    for (const r of fRows) {
+      if (r.how === 'manual' || !fSel.has(r.k)) continue;
+      fSt.set(r.k, 'run'); draw();
+      let res: FillRes = 'err'; try { res = await a.fill(r.k as FillKind); } catch { res = 'err'; }
+      fSt.set(r.k, res);
+      if (!wrap.isConnected) return;
+      draw();
+    }
+    if (a.refresh) {
+      items = a.refresh();
+      // tayyor toʻplam tanlangan boʻlsa — toʻlgan varaqlar ham kiradi; «Oʻzim tanlayman» — tanlov oʻzgarmaydi
+      if (pre) sel = presetSel(pre, items); else pre = presetOf(sel, items);
+    }
+    fDone = [...before].filter(k => !items.find(i => i.sig === k)?.off).length;
+    fBusy = false; draw();
   }
   draw();
   document.body.append(wrap);

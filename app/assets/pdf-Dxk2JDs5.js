@@ -1,0 +1,1 @@
+export{r as svgPdf}from"./pdf-DLDi9a-5.js";
