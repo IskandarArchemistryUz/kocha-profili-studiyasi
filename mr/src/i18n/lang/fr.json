@@ -9050,5 +9050,6 @@
 "Maydoncha chizish": "Dessiner une plateforme",
 "Poligon chizing — ichida yer tekis otmetkaga keltiriladi, atrofida qiyalik oʻzi hosil boʻladi. Hajmlar — taxminiy, relyef aniqligiga bogʻliq.": "Dessinez un polygone : le terrain intérieur est nivelé à la cote donnée et un talus se forme autour automatiquement. Les volumes sont approximatifs et dépendent de la précision du terrain.",
 "Avval atrofni (relyef bilan) yuklang.": "Chargez d'abord l'environnement (avec le relief).",
-"Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang": "Le projet ne contient pas encore de volumes 3D. Pour les bâtiments environnants, choisissez «Modèle 3D avec contexte»"
+"Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang": "Le projet ne contient pas encore de volumes 3D. Pour les bâtiments environnants, choisissez «Modèle 3D avec contexte»",
+"Qaysi dasturlarda ochiladi": "S’ouvre dans"
 }

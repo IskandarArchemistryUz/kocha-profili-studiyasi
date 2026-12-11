@@ -2,6 +2,7 @@
  * Loyiha oynasi: chapda qadamlar qatori, yonida qadam paneli, markazda sahna, pastda koʻrsatkichlar.
  * Qadam almashganda faqat panel almashadi — sahna, kamera va hujjat joyida qoladi.
  */
+import { APPS, OPENS, type App } from './apps';
 import { siteCondResults, isSiteRule } from '../norms/sitecond';
 import polygonClipping from 'polygon-clipping';
 import { repairGen } from '../core/normfix';
@@ -6523,7 +6524,12 @@ export class Editor {
       // 14.11 (audit «Eksport» doskasi): 3 guruh — Taqdimot · Chizma va BIM · Maʼlumot; narx — tugmaning oʻzida (28.10 qarori);
       // keyin «Boshqa xizmatda davom ettirish». id lar oʻzgarmagan.
       const keep = new Set(doc.keep);
-      const row = (id: string, icon: string, k: string, sub: string, fmtL: string, item: string, act: () => void) => h('div', { class: 'li' }, svgIcon(icon), h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : ''), h('span', { class: 'norm' }, fmtL),
+      // 11.12 (egasi): har qatorda — faylni qaysi dasturlar ochadi (logotiplar, ustiga borsa nomi)
+      const appIcon = (a: App) => a.path
+        ? h('span', { class: 'ex-app', title: a.t, 'aria-label': a.t, style: `display:inline-flex;width:16px;height:16px;color:${a.hex}`, html: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${a.path}"/></svg>` })
+        : h('span', { class: 'ex-app', title: a.t, 'aria-label': a.t, style: `display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 3px;border-radius:4px;background:${a.hex};color:#fff;font:700 8.5px/1 var(--mono, monospace);letter-spacing:-.02em` }, a.mono!);
+      const apps = (fmtL: string) => { const ids = OPENS[fmtL.split(/[\s·]/)[0].toLowerCase().replace(/\d+$/, '')] ?? []; return ids.length ? h('span', { class: 'ex-apps', style: 'display:flex;flex-wrap:wrap;gap:5px;margin-top:5px', title: tr('Qaysi dasturlarda ochiladi') }, ...ids.map(x => appIcon(APPS[x]))) : ''; };
+      const row = (id: string, icon: string, k: string, sub: string, fmtL: string, item: string, act: () => void) => h('div', { class: 'li' }, svgIcon(icon), h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : '', apps(fmtL)), h('span', { class: 'norm' }, fmtL),
         h('button', { class: 'btn btn-ghost btn-sm ex-dl', id, 'aria-label': `${tr('Yuklab olish')}: ${k} (${fmtL})`, title: tr('Yuklab olish'), onclick: act }, this.itag(item), svgIcon(DL)));
       // 10.12 (egasi: «OBJ 0 bayt»): sahnada hajm yoʻq boʻlsa — boʻsh fayl oʻrniga tushunarli xabar
       // 10.12 (egasi: «OBJ 0 bayt»): loyihada hajm yoʻq boʻlsa — boʻsh fayl oʻrniga tushunarli xabar; atrofdagi (OSM) binolar — «atrof bilan» variantida
