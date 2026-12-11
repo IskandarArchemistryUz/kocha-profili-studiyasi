@@ -32,4 +32,24 @@ describe('yangi tipologiyalar', () => {
       expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(40);   // qanotlar umurtqadan uzoqlashadi
     }
   });
+  // 11.12 (egasi «ok»): ochiq kvartal va klaster — H + insolyatsiya; siniq lamel — doim 2·H
+  it('ochiq kvartal va klaster: yarim masofada UMN oshadi, insolyatsiya tekshiriladi', () => {
+    for (const typology of ['ochiq', 'uklaster'] as const) {
+      const g = { ...DEFAULT_GEN, typology, minF: 5, maxF: 12 }, a = generate(rect(160, 120), { ...g, insol: false }), b = generate(rect(160, 120), g);
+      expect(a.sections.length, typology).toBeGreaterThan(3);
+      expect(gfa(b), typology).toBeGreaterThan(gfa(a) * 1.15);
+      expect(b.notes.some(n => n.includes('insolyatsiya tekshirildi')), typology).toBe(true);
+    }
+  });
+  it('siniq lamel: insolyatsiya rejimida ham toʻliq 2·H (bir xil natija)', () => {
+    const g = { ...DEFAULT_GEN, typology: 'siniq' as const, minF: 5, maxF: 12 }, a = generate(rect(200, 160), { ...g, insol: false }), b = generate(rect(200, 160), g);
+    expect(b.sections.length).toBeGreaterThan(5); expect(gfa(b)).toBeCloseTo(gfa(a), 0);
+    expect(b.sections.some(s => s.ring.length === 4 && Math.abs(s.ring[1][1] - s.ring[0][1]) > 3)).toBe(true);   // qiya (zigzag) boʻlaklar
+  });
+  it('minora: toʻr oʻzgarmaydi, insolyatsiya tekshiriladi', () => {
+    const g = { ...DEFAULT_GEN, typology: 'minora' as const }, a = generate(rect(200, 160), { ...g, insol: false }), b = generate(rect(200, 160), g);
+    expect(b.sections.length).toBeLessThanOrEqual(a.sections.length);
+    expect(gfa(b)).toBeLessThanOrEqual(gfa(a));
+    expect(b.notes.some(n => n.includes('Minoralar insolyatsiyasi tekshirildi'))).toBe(true);
+  });
 });

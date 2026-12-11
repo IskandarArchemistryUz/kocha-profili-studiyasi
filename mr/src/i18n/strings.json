@@ -1,4 +1,9 @@
 {"_meta": {"version":"2026-10-18 v2","source":"kocha-profili-studiyasi mr/src (6-bosqich)","glossary":"claude/atamalar-lugat-uz-en-ru.md","note":"kalit — koddagi asl oʻzbekcha satr; ${...} — oʻzgarmaydigan joy egasi"},
+"Ochiq kvartal": ["","Open block","Открытый квартал"],
+"Klaster (U guruhlar)": ["","Cluster (U groups)","Кластер (П-образные группы)"],
+"Siniq lamel": ["","Zigzag slab","Ломаная секция (зигзаг)"],
+"Insolyatsiya tekshiruvi": ["","Insolation check","Проверка инсоляции"],
+"Minoralar orasi oʻzgarmaydi (0,6·H ≥ 25 m); insolyatsiya tekshiriladi (22 mart, ≥ 2 soat, kamida 2 fasad) — oʻtmasa janubdagi minora pasaytiriladi": ["","Tower spacing unchanged (0.6·H ≥ 25 m); insolation is checked (22 March, ≥ 2 h, at least 2 façades) — if it fails, the tower to the south is lowered","Разрыв между башнями не меняется (0,6·H ≥ 25 м); проверяется инсоляция (22 марта, ≥ 2 ч, не менее 2 фасадов) — если не обеспечена, южная башня понижается"],
 "strings": {
 "Yoʻl yoki suv ustini bosdingiz — kvartal ichini bosing": ["Yoʻl yoki suv ustini bosdingiz — daha ichini bosing","You clicked a road or water — click inside a block","Вы нажали на дорогу или воду — нажмите внутри квартала"],
 "Kvartal yopiq emas yoki ${Math.round(win / 2)} m dan katta — yoʻllar ulanmagan boʻlishi mumkin. Uchastkani qoʻlda chizing": ["Daha yopiq emas yoki ${Math.round(win / 2)} m dan katta — yoʻllar ulanmagan boʻlishi mumkin. Uchastkani qoʻlda chizing","Block is not closed or is larger than ${Math.round(win / 2)} m — roads may be disconnected. Draw the site manually","Квартал не замкнут или больше ${Math.round(win / 2)} м — дороги могут быть не соединены. Нарисуйте участок вручную"],
