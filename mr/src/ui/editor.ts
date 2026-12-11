@@ -305,6 +305,10 @@ function insolSig(d: Project): string {
 
 /** Render belgisi (kamera ustida uchqun) */
 const REN_IC = '<path d="M4 9h3l2-3h6l2 3h3v10H4zM12 11a3 3 0 1 0 0 6a3 3 0 1 0 0-6M19 3l.6 1.4L21 5l-1.4.6L19 7l-.6-1.4L17 5l1.4-.6z"/>';
+/** 11.12: «Mavjud koʻchalar» kartasining bitta qatori — bir nomli OSM yoʻllari birlashtiriladi */
+type MkRow = { key: number; ids: number[]; name: string; cls: string; len: number; lines: XY[][]; st: 'keep' | 'del' | null; grp?: 'foot' | 'service' };
+const MK_FOOT = /^(footway|path|pedestrian|steps|cycleway|track|bridleway|corridor)$/;
+
 export class Editor {
   readonly store: Store;
   private scene!: Scene3D;
@@ -5165,12 +5169,6 @@ export class Editor {
   private gridPerimProf = 'mahalla-15';
 
   /** Uchastkani kesib oʻtgan mavjud (OSM) avtomobil yoʻllari: kontekst kvadratiga qirqilgan oʻq, mos profil va koridor yarmi */
-  /** 04.11 (Murad Buildings sinovi, 7-band): uchastka ichidan oʻtadigan barcha mavjud (OSM) yoʻllar — piyoda va xizmat yoʻllari ham */
-  private siteRoadIds(): number[] {
-    const doc = this.store.doc; if (!doc.site || !this.ctxMgr.current) return [];
-    const fr = frame(doc.origin), site = doc.site.rings[0].map(fr.toLocal), skip = new Set([...doc.streets.map(x => x.osm), ...(doc.removedRoads ?? [])]);
-    return this.ctxRoads().filter(r => !skip.has(r.id) && lineHitsRing(r.pts.map(fr.toLocal), site)).map(r => r.id);
-  }
   private siteRoads(): { osm: number; axis: XY[]; profile: string; half: number }[] {
     const doc = this.store.doc, b = this.ctxMgr.current; if (!b || !doc.site || !doc.context.loaded) return [];
     const fr = frame(doc.origin), site = doc.site.rings[0].map(fr.toLocal), R = doc.context.radius;
@@ -5234,7 +5232,7 @@ export class Editor {
     // saqlanadiganlar: yangi olinadigan mavjud koʻchalar + loyihadagi toʻrdan boshqa koʻchalar (avval olingan yoki qoʻlda chizilgan), uchastkani kesib oʻtsa
     const ownAll = doc.streets.filter(st => st.gen !== 'grid').map(st => ({ axis: st.axis.map(fr.toLocal), half: profileWidth(profileById(st.profile)) / 2 })).filter(st => lineHitsRing(st.axis, site));
     const pHalf = profileWidth(profileById(this.gridPerimProf)) / 2, perim = this.gridPerim ? perimeterAxis(site, pHalf) : null;
-    const keepC = [...keep.map(r => ({ axis: r.axis, half: r.half })), ...(this.gridKeep ? ownAll : []), ...(perim ? [{ axis: perim, half: pHalf }] : [])], nKeep = roads.length + ownAll.length;
+    const keepC = [...keep.map(r => ({ axis: r.axis, half: r.half })), ...(this.gridKeep ? ownAll : []), ...(perim ? [{ axis: perim, half: pHalf }] : [])];
     // 04.11 (egasi): saqlanadigan cheklov obyektlari (qabriston, issiqxona …) ustidan toʻr oʻtmaydi — kontur asosiy koʻcha yarim kengligiga kengaytiriladi
     const avoidG = (() => { const ls = (doc.limits ?? []).filter(l => isActive(l) && l.kind !== 'elu' && l.rings?.[0]); if (!ls.length) return [] as MultiPolygon; const hw = profileWidth(profileById(g.profiles.main)) / 2;
       try { const parts = ls.map(l => bufferLocal(l.rings![0].map(fr.toLocal), hw, true)); return safeUnion(parts); } catch { return [] as MultiPolygon; } })();
@@ -5275,20 +5273,18 @@ export class Editor {
         h('button', { class: 'btn btn-primary btn-lg grow', id: 'gridApply', onclick: apply }, tr(has ? 'Qayta qoʻllash' : 'Toʻrni qoʻllash')),
         has ? h('button', { class: 'btn btn-lg icon-btn', id: 'gridClear', title: tr('Toʻrni olib tashlash'), 'aria-label': tr('Toʻrni olib tashlash'), onclick: () => this.run(() => this.store.dispatch({ type: 'setGridStreets', streets: [] })) }, svgIcon(IC.trash)) : ''),
       h('span', { class: 't-small' }, tr('Avvalgi toʻr almashtiriladi, qoʻlda chizilganlar qoladi. Uchlari 40 m ichidagi yoʻllarga ulanadi.')),
-      // 04.11 (Murad Buildings sinovi, 7-band): «Mavjud koʻchalarni saqlash» oʻchirilgach ham uchastka ichidagi OSM yoʻllari koʻrinib turardi
-      // va burilish maydonchasi ularning uchiga qoʻyilardi — bir tugma bilan olib tashlash (Ctrl+Z — qaytarish)
-      (() => { const ids = this.siteRoadIds(); return ids.length ? h('button', { class: 'btn btn-block', id: 'siteRoadsDel', onclick: () => { this.run(() => this.store.dispatch({ type: 'setRemovedRoads', ids: [...(this.store.doc.removedRoads ?? []), ...ids] })); toast(tf('${n} ta yoʻl olib tashlandi — «Koʻchalar» qadamida qaytariladi · Ctrl+Z — bekor qilish', { n: ids.length })); } }, ...icl(IC.trash, tf('Uchastka ichidagi mavjud yoʻllarni olib tashlash (${n})', { n: ids.length }))) : ''; })(),
+      // 04.11 «Uchastka ichidagi mavjud yoʻllarni olib tashlash» tugmasi 11.12 dan «Mavjud koʻchalar» kartasida — «Hammasini oʻchirish» (#siteRoadsDel)
       // 04.11 (egasi: interfeysni soddalashtirish, A): ekranda — blok moduli, oʻlcham, joylashuv, insolyatsiya kompasi (30.10, egasi) va «Toʻrni qoʻllash»;
       // burilish, profillar, perimetr va mavjud koʻchalar — «Qoʻshimcha» ichida (hech biri olib tashlanmagan, id lar saqlangan)
-      h('details', { class: 'gen-more', id: 'gridMore' }, h('summary', {}, h('span', { style: 'white-space:nowrap' }, tf('Qoʻshimcha · ${n}', { n: 4 + (nKeep ? 1 : 0) })),
+      h('details', { class: 'gen-more', id: 'gridMore' }, h('summary', {}, h('span', { style: 'white-space:nowrap' }, tf('Qoʻshimcha · ${n}', { n: 4 })),
         h('span', { class: 't-small', style: 'margin-left:8px' }, `${angT.textContent} · ${fmt(profileWidth(profileById(g.profiles.main)), 0)} / ${fmt(profileWidth(profileById(g.profiles.minor)), 0)} m${this.gridPerim ? ` · ${tr('perimetr')}` : ''}`)),
         h('div', { class: 'row' }, h('span', { class: 't-small', style: 'flex:none' }, tr('Burilish')), h('div', { class: 'grow' }, ang), angT),
         h('div', { class: 'group' }, profRow('main', tr('Asosiy')), profRow('minor', tr('Ikkilamchi')), h('div', { class: 'li', style: 'flex-wrap:wrap' }, h('span', { class: 't-small', style: 'flex-basis:100%' }, tr('Asosiy koʻchalar')), mainSel)),
         h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Perimetr boʻylab koʻcha'), h('span', { class: 'sub' }, tr('Uchastka chegarasi boʻylab — qizil chiziq chegarada, toʻr koʻchalari unga ulanadi'))),
           sw({ id: 'gridPerim', label: tr('Perimetr boʻylab koʻcha'), on: this.gridPerim, onchange: v => { this.gridPerim = v; this.renderPanel(); } })),
           this.gridPerim ? h('div', { class: 'li', style: 'flex-wrap:wrap' }, h('div', { style: 'flex-basis:100%' }, dropdown({ id: 'gridPerimProf', 'aria-label': tr('Perimetr koʻchasi profili'), onchange: v => { this.gridPerimProf = v; this.renderPanel(); } }, PROFILES.map(x => ({ value: x.id, label: `${x.name} · ${fmt(profileWidth(x), 0)} m`, selected: this.gridPerimProf === x.id }))))) : ''),
-        nKeep ? h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Mavjud koʻchalarni saqlash'), h('span', { class: 'sub' }, tf('${n} ta mavjud koʻcha uchastkani kesib oʻtadi — loyihaga olinadi, toʻr ular orasiga joylanadi', { n: nKeep }))),
-          sw({ id: 'gridKeep', label: tr('Mavjud koʻchalarni saqlash'), on: this.gridKeep, onchange: v => { this.gridKeep = v; this.renderPanel(); } }))) : ''));
+        // 11.12: «Mavjud koʻchalarni saqlash» kaliti olib tashlandi — toʻr kartadagi tanlovga amal qiladi (oʻchirilganlar olinmaydi, qolganlari olinadi)
+        ''));
     body.append(box);
   }
 
@@ -5689,8 +5685,128 @@ export class Editor {
     const v = roadStubs(doc.site.rings[0].map(fr.toLocal), roads.filter(r => !gone.has(r.id)).map(r => ({ id: r.id, cls: r.cls, sub: r.sub, pts: r.pts.map(fr.toLocal) })), doc.streets.map(x => x.axis.map(fr.toLocal)));
     this.stubMemo = { k, v }; return v;
   }
+  /* 11.12 (egasi: «Koʻchalar qadamiga kirganda uchastkadagi mavjud koʻchalar birma-bir saqlanadi yoki oʻchiriladi»; panel toʻlib ketmasin):
+     bitta karta — soni, yashirib-ochiladigan roʻyxat, «Hammasini saqlash / oʻchirish», chegarada toʻxtagan yoʻllar qatori.
+     Roʻyxatda koʻcha bosilsa — sahna qorongʻulashadi, faqat shu koʻcha yorqin (cheklovdagi qabriston kabi), Esc — yopish, ↑/↓ — qoʻshni koʻcha.
+     Holat yangi maʼlumot emas: «saqlanadi» — loyiha koʻchasi (streets[].osm), «oʻchiriladi» — removedRoads, «belgilanmagan» — ikkalasida ham yoʻq
+     (toʻr qoʻllanganda belgilanmaganlar avvalgidek loyihaga olinadi). */
+  private mkOpen = false;
+  private mkSel: number | null = null;
+  private mkMemo: { k: unknown[]; v: MkRow[] } | null = null;
+  private mkRows(): MkRow[] {
+    const doc = this.store.doc; if (!doc.site || !this.ctxMgr.current) return [];
+    const roads = this.ctxRoads(), k = [doc.site, doc.streets, doc.removedRoads, roads, doc.origin];
+    if (this.mkMemo && this.mkMemo.k.every((x, i) => x === k[i])) return this.mkMemo.v;
+    const fr = frame(doc.origin), site = doc.site.rings[0].map(fr.toLocal);
+    const adopted = new Set(doc.streets.flatMap(s => (s.osm != null ? [s.osm] : []))), gone = new Set(doc.removedRoads ?? []);
+    const inLen = (a: XY[]) => { let L = 0; for (let i = 1; i < a.length; i++) { const p = a[i - 1], q = a[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(d / 4));
+      for (let j = 0; j < n; j++) { const t = (j + 0.5) / n; if (pointIn([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], [site])) L += d / n; } } return L; };
+    const by = new Map<string, MkRow>();
+    for (const r of roads) {
+      const loc = r.pts.map(fr.toLocal); if (!lineHitsRing(loc, site)) continue;
+      // piyoda yoʻlaklari va xizmat yoʻllari — bittadan umumiy qator (roʻyxat uzun boʻlmasin); koʻchalar — nomi boʻyicha
+      const grp = MK_FOOT.test(r.cls) ? 'foot' as const : r.cls === 'service' ? 'service' as const : undefined;
+      const key = grp ? `g:${grp}` : r.name ? `n:${r.name}:${r.cls}` : `i:${r.id}`;
+      let row = by.get(key); if (!row) { row = { key: r.id, ids: [], name: grp ? '' : r.name ?? '', cls: r.cls, len: 0, lines: [], st: null, ...(grp ? { grp } : {}) }; by.set(key, row); }
+      if (!row.ids.includes(r.id)) row.ids.push(r.id);
+      row.len += inLen(loc); row.lines.push(loc);
+    }
+    const v = [...by.values()].filter(r => r.grp || r.len >= 10).sort((a, b) => (a.grp ? 1 : 0) - (b.grp ? 1 : 0) || b.len - a.len);
+    // yoʻlak va xizmat yoʻli loyiha koʻchasiga olinmaydi: «saqlash» — atrofda qoladi (olib tashlanmagan)
+    for (const r of v) r.st = r.ids.every(id => gone.has(id)) ? 'del' : r.grp || r.ids.every(id => adopted.has(id)) ? 'keep' : null;
+    this.mkMemo = { k, v }; return v;
+  }
+  private mkTitle(r: MkRow): string { return r.grp ? `${tr(r.grp === 'foot' ? 'Piyoda yoʻlaklari' : 'Xizmat yoʻllari')} · ${r.ids.length}` : r.name || tr('Nomsiz koʻcha'); }
+  private mkKind(cls: string): string { return tr(MK_FOOT.test(cls) ? 'Piyoda yoʻlagi' : cls === 'service' ? 'Xizmat yoʻli' : /^(residential|living_street|unclassified)$/.test(cls) ? 'Turar joy koʻchasi' : 'Shahar koʻchasi'); }
+  /** Saqlash — loyiha koʻchasiga olinadi (profil mavjud yoʻl sinfidan), oʻchirilgan boʻlsa qaytariladi; bitta qadam (Ctrl+Z) */
+  private mkKeep(rows: MkRow[]): void {
+    const doc = this.store.doc, fr = frame(doc.origin), R = doc.context.radius, prev = this.plan(), ids = new Set(rows.flatMap(r => r.ids));
+    const have = new Set(doc.streets.flatMap(s => (s.osm != null ? [s.osm] : [])));
+    this.run(() => {
+      const rr0 = this.store.doc.removedRoads ?? [], rr = rr0.filter(x => !ids.has(x));
+      if (rr.length !== rr0.length) this.store.dispatch({ type: 'setRemovedRoads', ids: rr });
+      const street = new Set(rows.filter(r => !r.grp).flatMap(r => r.ids));
+      for (const r of this.ctxRoads()) {
+        if (!street.has(r.id) || have.has(r.id)) continue;
+        const loc = r.pts.map(fr.toLocal), axis = clipLine(loc, -R, -R, R, R).sort((a, b) => b.length - a.length)[0] ?? loc; if (axis.length < 2) continue;
+        this.store.dispatch({ type: 'addStreet', axis: axis.map(fr.toGeo), profile: profileForOsm(r.cls), osm: r.id });
+      }
+    });
+    this.regenAfterStreets(prev); this.renderPanel();
+  }
+  /** Oʻchirish — loyihaga olingan boʻlsa koʻcha olib tashlanadi; mavjud yoʻl sahnada, kvartal chegarasida va chizmada boʻlmaydi */
+  private mkDel(rows: MkRow[]): void {
+    const ids = new Set(rows.flatMap(r => r.ids)), prev = this.plan(), drop = this.store.doc.streets.filter(s => s.osm != null && ids.has(s.osm));
+    this.run(() => {
+      for (const s of drop) this.store.dispatch({ type: 'removeStreet', id: s.id });
+      const rr = this.store.doc.removedRoads ?? [], add = [...ids].filter(x => !rr.includes(x));
+      if (add.length) this.store.dispatch({ type: 'setRemovedRoads', ids: [...rr, ...add] });
+    });
+    if (drop.length) this.regenAfterStreets(prev);
+    this.renderPanel();
+  }
+  private mkPick(key: number | null): void {
+    const row = key == null ? null : this.mkRows().find(r => r.key === key) ?? null;
+    this.mkSel = row ? row.key : null;
+    if (row) {
+      if (this.osmPick) { this.osmPick = null; this.selVtx = null; this.scene.setPreview([]); }
+      const doc = this.store.doc, R = doc.context.radius, lines = row.lines.flatMap(l => clipLine(l, -R, -R, R, R)).filter(l => l.length >= 2);
+      this.scene.setRoadFocus(lines);
+      // yorliq — sahna ustida, tepada markazda (cheklovdagi koʻk yorliq uslubida): nomi, uzunligi, Esc
+      let tag = this.el.scene.querySelector<HTMLElement>('#mkTag');
+      if (!tag) { tag = h('div', { id: 'mkTag', style: 'position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;background:#1f6fd1;color:#fff;font-weight:600;font-size:13px;padding:6px 8px 6px 14px;border-radius:999px;box-shadow:var(--sh-float);white-space:nowrap' }); this.el.scene.append(tag); }
+      { const sr = this.el.scene.getBoundingClientRect(), pr = this.el.panel.getBoundingClientRect(), l = Math.max(sr.left, pr.right) - sr.left;   // koʻrinadigan sahna (panel oʻngi) markazi
+        tag.style.left = `${l + (sr.width - l) / 2}px`; tag.style.top = `${Math.max(16, pr.top - sr.top + 12)}px`; }
+      tag.replaceChildren(h('span', {}, `${this.mkTitle(row)} · ${fmt(row.len)} m`),
+        h('button', { style: 'border:0;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:500;font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer', onclick: () => this.mkPick(null) }, `Esc · ${tr('Yopish')}`));
+      const site = doc.site!.rings[0].map(frame(doc.origin).toLocal), inS = lines.flat().filter(p => pointIn(p, [site])), P = inS.length ? inS : lines.flat();
+      if (P.length) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]), d = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+        this.scene.frameView((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, d * 1.1 + 120); }
+      this.mkOpen = true;
+    } else { this.scene.setRoadFocus(null); this.el.scene.querySelector('#mkTag')?.remove(); }
+    this.renderPanel();
+    if (row) this.el.panel.querySelector(`[data-mk="${row.key}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+  private mkCard(body: HTMLElement, fr: ReturnType<typeof frame>): void {
+    const doc = this.store.doc, rows = this.mkRows(), st = this.stubs();
+    if (this.mkSel != null && !rows.some(r => r.key === this.mkSel)) { this.mkSel = null; this.scene.setRoadFocus(null); this.el.scene.querySelector('#mkTag')?.remove(); }
+    if (!rows.length && !st.length) return;
+    const nu = rows.filter(r => !r.st).length, nk = rows.filter(r => r.st === 'keep').length, nd = rows.filter(r => r.st === 'del').length, notDel = rows.filter(r => r.st !== 'del');
+    const chip = (r: MkRow) => r.st === 'keep' ? h('span', { class: 'chip ok', title: tr('saqlanadi') }, '✓') : r.st === 'del' ? h('span', { class: 'chip bad', title: tr('oʻchiriladi') }, '✕') : h('span', { class: 'chip warn', title: tr('belgilanmagan') }, '?');
+    const row = (r: MkRow) => r.key === this.mkSel
+      ? h('div', { class: 'li', 'data-mk': r.key, style: 'flex-wrap:wrap;background:var(--sel-soft);border-radius:10px' },
+          h('button', { class: 'k', style: 'border:0;background:none;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit', onclick: () => this.mkPick(null) }, h('b', {}, this.mkTitle(r)), h('span', { class: 'sub' }, r.grp ? `${fmt(r.len)} m · ${tr('saqlansa — atrofda qoladi')}` : `${this.mkKind(r.cls)} · ${fmt(r.len)} m · ${tr('saqlansa')}: ${profileById(profileForOsm(r.cls)).name}`)), chip(r),
+          h('div', { class: 'seg sm', role: 'group', style: 'flex-basis:100%' },
+            h('button', { id: 'mkKeep', 'aria-pressed': r.st === 'keep', style: 'flex:1', onclick: () => this.mkKeep([r]) }, tr('Saqlash')),
+            h('button', { id: 'mkDel', 'aria-pressed': r.st === 'del', style: 'flex:1', onclick: () => this.mkDel([r]) }, tr('Oʻchirish'))))
+      : h('button', { class: 'li', 'data-mk': r.key, style: 'min-height:36px;padding:6px 12px', onclick: () => this.mkPick(r.key) },
+          h('span', { class: 'k', style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, this.mkTitle(r)), h('span', { class: 't-small' }, `${fmt(r.len)} m`), chip(r));
+    const line = 'border-top:1px solid var(--hairline)';
+    const segs = st.map(x => [x.axis[0], x.axis[x.axis.length - 1]] as [XY, XY]);
+    body.append(h('div', { class: 'group', id: 'mkCard' },
+      rows.length ? h('button', { class: 'li', id: 'mkHead', 'aria-expanded': this.mkOpen, onclick: () => { this.mkOpen = !this.mkOpen; if (!this.mkOpen && this.mkSel != null) this.mkPick(null); else this.renderPanel(); } },
+        h('span', { class: 'k' }, h('b', {}, tf('Mavjud koʻchalar: ${n}', { n: rows.length })),
+          h('span', { class: 'sub' }, nu ? tf('${n} tasi belgilanmagan · koʻchani tanlab, saqlang yoki oʻchiring', { n: nu }) : tf('${a} tasi saqlanadi, ${b} tasi oʻchiriladi', { a: nk, b: nd }))),
+        h('span', { class: 't-small', style: 'white-space:nowrap' }, this.mkOpen ? `${tr('Yashirish')} ▴` : `${tr('Roʻyxat')} ▾`)) : '',
+      rows.length && this.mkOpen ? h('div', { id: 'mkList', style: `max-height:340px;overflow:auto;${line}` }, ...rows.map(row)) : '',
+      rows.length ? h('div', { class: 'li', style: `${line};display:grid;grid-template-columns:1fr 1fr;gap:6px` },
+        nk < rows.length ? h('button', { class: 'btn btn-sm grow', id: 'mkKeepAll', onclick: () => this.mkKeep(rows) }, tr('Hammasini saqlash')) : '',
+        notDel.length ? h('button', { class: 'btn btn-sm grow', id: 'siteRoadsDel', onclick: () => { this.mkDel(notDel); toast(tf('${n} ta yoʻl olib tashlandi · Ctrl+Z — bekor qilish', { n: notDel.length })); } }, tf('Hammasini oʻchirish (${n})', { n: notDel.length })) : '') : '',
+      // 12.11 (egasi): uchastka chegarasida toʻxtagan mavjud yoʻllarni ichkariga davom ettirish (core/roadstubs)
+      st.length ? h('div', { id: 'stubCard', style: rows.length ? line : '' },
+        h('div', { class: 'li', style: 'flex-wrap:wrap;row-gap:8px' }, h('span', { class: 'k', style: 'flex-basis:100%' }, tf('Chegarada toʻxtagan: ${n}', { n: st.length }), h('span', { class: 'sub' }, tr('Uchastka ichiga davom ettirib, loyiha koʻchasiga ulash mumkin'))),
+          h('button', { class: 'btn btn-sm grow', id: 'stubShow', onclick: () => this.scene.setIssues(doc, { pts: segs.map(q => q[0]), need: { segs } }) }, tr('Koʻrsatish')),
+          h('button', { class: 'btn btn-sm grow', id: 'stubGo', onclick: () => {
+            const prev = this.plan(); this.scene.setIssues(doc, null);
+            this.run(() => { for (const x of st) this.store.dispatch({ type: 'addStreet', axis: x.axis.map(fr.toGeo), profile: x.profile }); });
+            this.regenAfterStreets(prev); this.renderPanel();
+            toast(tf('${n} ta yoʻl davom ettirildi · Ctrl+Z — qaytarish', { n: st.length }));
+          } }, tr('Davom ettirish')))) : ''));
+  }
   private kochaPanel(body: HTMLElement): void {
     const doc = this.store.doc, fr = frame(doc.origin), drawing = this.tool instanceof LineTool;
+    // 11.12 (egasi): uchastkadagi mavjud koʻchalar va chegarada toʻxtagan yoʻllar — bitta kartada (12.11 stubCard shu kartaning qatori)
+    this.mkCard(body, fr);
     // tanlangan koʻcha (yoki yangi koʻcha profili) — katta koʻndalang kesim
     const stSel = doc.streets.find(x => x.id === this.selStreet), p0 = profileById(stSel?.profile ?? this.profile);
     body.append(h('button', { class: 'group secbig', id: 'secBig', title: tr('Kattalashtirish'), onclick: () => this.openSection(p0) },
@@ -5703,19 +5819,6 @@ export class Editor {
       body.append(h('div', { class: 'row', style: 'gap:6px' }, this.cutBtn()));
       if (this.selVtx != null) body.append(this.vtxPanel(stSel.axis.length));
     }
-    // 12.11 (egasi): uchastka chegarasida toʻxtagan mavjud yoʻllarni ichkariga davom ettirish (core/roadstubs)
-    { const st = this.stubs(); if (st.length) {
-      const segs = st.map(x => [x.axis[0], x.axis[x.axis.length - 1]] as [XY, XY]);
-      body.append(h('div', { class: 'group', id: 'stubCard' },
-        h('div', { class: 'li' }, h('span', { class: 'k' }, h('b', {}, tf('Chegarada toʻxtagan mavjud yoʻllar: ${n}', { n: st.length })), h('span', { class: 'sub' }, tr('Ularni uchastka ichiga davom ettirib, loyiha koʻchasiga yoki qarshi tomondagi yoʻlga ulash mumkin. Profil — mavjud yoʻl sinfidan.')))),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn btn-sm grow', id: 'stubShow', onclick: () => this.scene.setIssues(doc, { pts: segs.map(q => q[0]), need: { segs } }) }, tr('Koʻrsatish')),
-          h('button', { class: 'btn btn-sm grow', id: 'stubGo', onclick: () => {
-            const prev = this.plan(); this.scene.setIssues(doc, null);
-            this.run(() => { for (const x of st) this.store.dispatch({ type: 'addStreet', axis: x.axis.map(fr.toGeo), profile: x.profile }); });
-            this.regenAfterStreets(prev); this.renderPanel();
-            toast(tf('${n} ta yoʻl davom ettirildi · Ctrl+Z — qaytarish', { n: st.length }));
-          } }, tr('Davom ettirish'))))); } }
     // 13.11 (egasi: «koʻcha kesimini 2-boʻlimda yoʻqmi?»): kesim kartochkasi faqat koʻcha tanlanganda chiqardi — endi koʻcha tanlanmagan boʻlsa ham har yorliqda
     if (doc.streets.length && !(this.kochaTab === 'chiz' && this.selStreet && doc.streets.some(x => x.id === this.selStreet))) this.cutCard(body, null);
     if (this.kochaTab == null) this.kochaTab = doc.streets.length ? 'chiz' : 'tor';
@@ -5846,20 +5949,25 @@ export class Editor {
       body.append(h('div', { class: 'group', id: 'osmPick' },
         h('div', { class: 'li' }, h('span', { class: 'k' }, o.name ? `«${o.name}»` : tr('Nomsiz koʻcha'), h('span', { class: 'sub' }, `OSM: ${o.cls} · ${tr('qatnov')} ~${fmt(o.w, 1)} m · ${fmt(L)} m`))),
         h('div', { class: 'li', style: 'flex-wrap:wrap' },
-          h('button', { class: 'btn btn-primary btn-block', id: 'adoptOsm', onclick: () => {
+          // 11.12 (egasi): kartadagi kabi — «Saqlash / Oʻchirish» (avvalgi «Loyihaga olish» va «Bu yoʻlni olib tashlash»), yonida — qaysi profil bilan saqlanishi
+          h('div', { class: 'seg sm', role: 'group', style: 'flex-basis:100%' },
+            h('button', { id: 'adoptOsm', 'aria-pressed': false, style: 'flex:1', onclick: () => {
             // kontekst kvadratiga qirqib, eng uzun boʻlagi olinadi
             const R = this.store.doc.context.radius, pieces = clipLine(o.pts.map(fr.toLocal), -R, -R, R, R).sort((a, b) => b.length - a.length);
             const axis = (pieces[0] ?? o.pts.map(fr.toLocal)).map(fr.toGeo);
             this.run(() => this.store.dispatch({ type: 'addStreet', axis, profile: this.profile, osm: o.id }));
             this.osmPick = null; this.scene.setPreview([]); this.pickStreet(this.store.doc.streets[this.store.doc.streets.length - 1]?.id ?? null);
-          } }, `${tr('Loyihaga olish')}: ${profileById(this.profile).name}`),
-          h('button', { class: 'btn btn-danger btn-sm', id: 'rmOsmRoad', onclick: () => this.removeOsmRoad(o.id) }, ...icl(IC.trash, tr('Bu yoʻlni olib tashlash (Delete)'))),
+          } }, tr('Saqlash')),
+            h('button', { id: 'rmOsmRoad', 'aria-pressed': false, style: 'flex:1', title: 'Delete', onclick: () => this.removeOsmRoad(o.id) }, tr('Oʻchirish'))),
+          h('span', { class: 't-small', style: 'flex:1' }, `${tr('saqlansa')}: ${profileById(this.profile).name}`),
           h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { this.osmPick = null; this.scene.setPreview([]); this.renderPanel(); } }, tr('Bekor')))),
         this.vtxPanel(o.pts.length),
         h('div', { class: 'li' }, this.cutBtn()),
         h('span', { class: 't-small' }, tr('Mavjud koʻcha tanlangan profil bilan qayta loyihalanadi: OSM dagi koʻrinishi yashiriladi, qizil chiziqlar va kvartallar yangi kenglik boʻyicha hisoblanadi. Olib tashlansa — sahnada, kvartal chegarasida va chizmada boʻlmaydi.')));
     }
-    if (doc.removedRoads?.length) body.append(h('button', { class: 'btn btn-block btn-sm', id: 'restoreRoads', onclick: () => this.run(() => this.store.dispatch({ type: 'setRemovedRoads', ids: [] })) }, tf('Olib tashlangan yoʻllarni qaytarish (${doc.removedRoads.length})', { 'doc.removedRoads.length': doc.removedRoads.length })));
+    // 11.12: uchastkadagilari «Mavjud koʻchalar» kartasida qaytariladi (Saqlash) — bu tugma faqat uchastkadan tashqarida olib tashlanganlar uchun
+    { const inCard = new Set(this.mkRows().flatMap(r => r.ids)), extra = (doc.removedRoads ?? []).filter(id => !inCard.has(id));
+      if (extra.length) body.append(h('button', { class: 'btn btn-block btn-sm', id: 'restoreRoads', onclick: () => { const x = new Set(extra); this.run(() => this.store.dispatch({ type: 'setRemovedRoads', ids: (this.store.doc.removedRoads ?? []).filter(id => !x.has(id)) })); } }, tf('Olib tashlangan yoʻllarni qaytarish (${n})', { n: extra.length }))); }
     if (!doc.streets.length) this.redLinePanel(body);
     if (doc.streets.length) {
       const len = (a: XY[]) => a.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - a[i][0], p[1] - a[i][1]), 0), d = this.last?.d;
@@ -6522,6 +6630,7 @@ export class Editor {
     if (s.id !== 'kocha' && this.selStreet) { this.selStreet = null; this.scene.selectStreet(null); }
     if (s.id !== 'uchastka' && this.selLimit) { this.selLimit = null; this.scene.selectLimit(null); }   // 09.12: tanlangan cheklov pardasi faqat 1-qadamda
     if (s.id !== 'kocha' && this.osmPick) { this.osmPick = null; this.scene.setPreview([]); }
+    if (s.id !== 'kocha' && this.mkSel != null) { this.mkSel = null; this.scene.setRoadFocus(null); this.el.scene.querySelector('#mkTag')?.remove(); }   // 11.12: koʻcha pardasi faqat 2-qadamda
     if (s.id !== 'xizmat') this.scene.setNetMap(null); else if (this.svc.res) this.showSvc();
     if (s.id === 'kocha') this.showRedLines();
     if (s.id !== 'muhandis' && this.grd.on) { this.grd.on = false; this.scene.setGroundMap(null); }   // yer ishlari qatlami faqat oʻz qadamida
@@ -7683,6 +7792,7 @@ export class Editor {
               const a = r.pts.map(fr.toLocal);
               for (let i = 1; i < a.length; i++) { const u = a[i - 1], v = a[i], dx = v[0] - u[0], dy = v[1] - u[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / L2)), dd = Math.hypot(u[0] + t * dx - p[0], u[1] + t * dy - p[1]); if (dd <= r.w / 2 + 3 && dd < bd) { bd = dd; best = { id: r.id, cls: r.cls, w: r.w, name: r.name, pts: r.pts, part: r.part }; } }
             }
+            if (best && this.mkSel != null) { this.mkSel = null; this.scene.setRoadFocus(null); this.el.scene.querySelector('#mkTag')?.remove(); }
             this.osmPick = best; this.selVtx = null; this.scene.setPreview(best ? best.pts.map(fr.toLocal) : []);
             this.pickStreet(null);
           }
@@ -7784,6 +7894,8 @@ export class Editor {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.step.id === 'kocha' && this.osmPick) { e.preventDefault(); this.removeOsmRoad(this.osmPick.id); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.step.id === 'kocha' && this.selStreet) { e.preventDefault(); this.store.dispatch({ type: 'removeStreet', id: this.selStreet }); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel) { e.preventDefault(); this.store.dispatch({ type: 'removeBuilding', id: this.sel }); }
+      else if (e.key === 'Escape' && this.mkSel != null && !this.tool) this.mkPick(null);   // 11.12: koʻcha pardasini yopish
+      else if (!typing && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && this.mkSel != null && this.step.id === 'kocha') { e.preventDefault(); const rows = this.mkRows(), i = rows.findIndex(r => r.key === this.mkSel), j = i + (e.key === 'ArrowDown' ? 1 : -1); if (rows[j]) this.mkPick(rows[j].key); }
       else if (e.key === 'Escape' && this.selLimit && !this.tool) this.pickLimit(null);   // 09.12: qorongʻu pardani yopish
       else if (e.key === 'Escape' && this.sel) { this.sel = null; this.scene.select(null); this.renderAll(); }
       else if (!typing && !e.ctrlKey && !e.metaKey && ['v', 'h', 'm', 's', 'i'].includes(e.key.toLowerCase())) { this.setMode(({ v: 'select', h: 'hand', m: 'measure', s: 'section', i: 'pipette' } as Record<string, ToolMode>)[e.key.toLowerCase()]); }
