@@ -19,5 +19,5 @@ describe('Yer osti avtoturargohi talabga mos', () => {
     // bitta sathda bir-ikki qator ortiqcha boʻlishi mumkin — lekin chorakdan (yoki 60 joydan) oshmaydi (avval 1,5–2,6 ×)
     expect(p.spaces).toBeLessThanOrEqual(Math.max(need * 1.25, need + 60));
     expect(area(p.ring)).toBeLessThan(area(B));
-  });
+  }, 20_000);   // 11.12: 7-izoh (H + insolyatsiya) — seksiya koʻproq, yer osti rejasi uzoqroq
 });
