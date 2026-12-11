@@ -29,7 +29,8 @@ describe('trust', () => {
   it('sotuv narxi yoʻq — «past»; varaq va Excel ishonch qatorini yozadi', () => {
     const E = estimate([{ k: 'bino_monolit', q: 10_000 }], {}, 12_000, undefined, marketSale('komfort', '1703201')), f = feasibility(E, Q);
     expect(f.trust.items.find(x => x.k === 'sale')).toMatchObject({ ok: false, t: 'Sotuv narxi yoʻq' }); expect(f.trust.level).toBe('past');
-    const svg = feasSheet(f, id).body(0, 0, 420, 297); expect(svg).toContain('id="Moliya_ishonch"'); expect(svg).toContain('Ishonch: past');
+    // 11.12 (albom 9-A): varaqda ishonch qatori yoʻq (ilova va Excel da bor)
+    const svg = feasSheet(f, id).body(0, 0, 420, 297); expect(svg).not.toContain('id="Moliya_ishonch"'); expect(svg).not.toContain('Ishonch:');
     const rows = feasXlsxRows(f, 12_000).rows; expect(rows.some(r => r[0] === 'Ishonch: past')).toBe(true); expect(rows.some(r => String(r[0]).startsWith('○ Sotuv narxi yoʻq'))).toBe(true);
   });
 });
