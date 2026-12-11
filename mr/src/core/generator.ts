@@ -18,12 +18,13 @@ import { logiLayout } from './logigen';
 import { openRing, despike } from './offset';
 import { kyOf } from './setback';
 import { ugPlan } from './parkplan';
-import { daySteps, insolation, type Prism } from './sun';
+import { daySteps, insolation, type Prism } from './sun'
+import { ochiqGen, klasterGen, siniqGen } from './gentypo2';
 import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
 import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, type NormSet } from '../norms/sets';
 
-export type Typology = 'pogona' | 'taroq' | 'avto' | 'yakka' | 'taunhaus' | 'juft' | 'hovli' | 'klaster' | 'villa' | 'perimetr' | 'qatorlar' | 'minora' | 'blok_minora' | 'blok_villa' | 'ofis_plita' | 'ofis_minora' | 'ofis_hovli' | 'meh_plita' | 'meh_minora' | 'savdo_blok' | 'savdo_minora' | 'savdo_qator' | 'ombor';
+export type Typology = 'pogona' | 'taroq' | 'ochiq' | 'uklaster' | 'siniq' | 'avto' | 'yakka' | 'taunhaus' | 'juft' | 'hovli' | 'klaster' | 'villa' | 'perimetr' | 'qatorlar' | 'minora' | 'blok_minora' | 'blok_villa' | 'ofis_plita' | 'ofis_minora' | 'ofis_hovli' | 'meh_plita' | 'meh_minora' | 'savdo_blok' | 'savdo_minora' | 'savdo_qator' | 'ombor';
 export type SecKind = 'burchak' | 'oddiy' | 'qator' | 'uy' | 'taunhaus' | 'villa' | 'minora' | 'stilobat' | 'savdo' | 'arka';
 export type ParkingKind = 'yoq' | 'yer_osti' | 'stilobat' | 'yer_usti';
 
@@ -1019,6 +1020,16 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
       notes.push(`Taroq: chet boʻylab umurtqa (${g.maxF} q.) va sharq–gʻarb qanotlari (${Math.max(g.minF, g.maxF - 2)} q.), qanotlar orasi ${Math.round(g.depth + 2 * rk(g) * (Math.max(g.minF, g.maxF - 2) * floorH))} m`);
       return { sections: tq, capFloors: null, notes };
     }
+    case 'ochiq': case 'uklaster': case 'siniq': {
+      // 11.12 (egasi «ok»): jahon usullari — ochiq kvartal, «U» klaster (7-izoh bilan H), siniq lamel (doim 2·H)
+      const o = { D: g.depth, minF: g.minF, maxF: g.maxF, floorH, k: t === 'siniq' ? 2 : 2 * rk(g), seed: g.variant ?? 0 };
+      const ss = (t === 'ochiq' ? ochiqGen : t === 'uklaster' ? klasterGen : siniqGen)(A, o);
+      if (!ss.length) return { sections: [], capFloors: null, notes: [`${TYPO_NAME[t]} sigʻmadi — kvartal bu chuqurlik uchun tor`] };
+      notes.push(t === 'ochiq' ? 'Ochiq kvartal: chet boʻylab alohida binolar, orasi toretslar masofasi, balandliklar har xil; boʻsh joylar seksiya bilan toʻldirildi'
+        : t === 'uklaster' ? 'Klaster: shimoli yopiq «U» guruhlar, hovli janubga ochiq; boʻsh joylar seksiya bilan toʻldirildi'
+        : 'Siniq lamel: sharq–gʻarb zigzag qatorlari (±16°), orasi toʻliq 2·H (79-band 2-jadval) — yarim masofada qatorlar bir-birini soyalaydi');
+      return { sections: ss.map(x => ({ ring: x.ring, floors: x.floors, kind: 'oddiy' as SecKind, nonRes: g.nonRes })), capFloors: null, notes };
+    }
     case 'blok_minora': {
       const r = generateBase(block, { ...g, typology: 'perimetr' }, floorH);
       // shimoliy burchak(lar) — minora (janubiy hovliga soya tushmasin)
@@ -1281,7 +1292,7 @@ export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: Ge
     return r;
   }
   // notekis parsel: oʻtkir uchlar tik qirqiladi, tor boʻlaklar olinadi; mavjud binolar — toʻsiq (ustiga qurilmaydi, masofa saqlanadi)
-  r.sections = squareSections(r.sections, g.depth, r.notes);
+  if (t !== 'siniq') r.sections = squareSections(r.sections, g.depth, r.notes);   // 11.12: siniq lamel boʻlaklari ataylab qiya (bissektrisa tutashuvi)
   if (opts.avoid?.length) r.sections = avoidObstacles(r.sections, opts.avoid, g.minF, floorH, r.notes, 6, 2 * rk(g), g.norms);
   // yupqa qismlar (31.10, egasi: «yupqa qatlam ajralib chiqyapti»): eni 6 m dan tor uch va oyoqlar olinadi (morfologik ochish)
   { let fixed = 0, gone = 0; r.sections = r.sections.flatMap(s => { if (s.kind === 'stilobat' || s.kind === 'arka' || s.kind === 'savdo' || okRect(s.ring, 6)) return [s]; const a0 = aOf(s.ring), o = openRing(s.ring, 6); if (!o) { const d = despike(s.ring); return [d.length !== s.ring.length ? (fixed++, { ...s, ring: d }) : s]; } /* hisob xatosi — tikansiz asl shakl */ if (aOf(o) < 90) { gone++; return []; } if (a0 - aOf(o) > 1) { fixed++; return [{ ...s, ring: o }]; } return [s]; });
@@ -1298,7 +1309,9 @@ export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: Ge
   // stilobat: chekinish ichidagi butun maydon, seksiyalar uning ustida
   if (!(far > 0 && !['yakka', 'taunhaus', 'juft', 'hovli', 'klaster'].includes(t))) varyScheme(r, g, t, far);   // UMN shoxobchasida sxema allaqachon qoʻllangan
   // 11.12: 7-izoh doim — insolyatsiya oʻtmasa (toʻsuvchini pasaytirib ham) toʻliq jadval masofasi (2·H) bilan qayta generatsiya
-  if (insOn(g) && !g.recon && ['perimetr', 'qatorlar', 'blok_minora', 'pogona', 'taroq'].includes(t) && insolFix(r, g, floorH, opts) > 0) {
+  // 11.12 (egasi «ok»): minoralar — toʻr oʻzgarmaydi (0,6·H ≥ 25 m), lekin insolyatsiya tekshiriladi: oʻtmasa janubdagi minora pasaytiriladi, boʻlmasa olinadi
+  if (insOn(g) && t === 'minora') insolFix(r, g, floorH, opts, true);
+  if (insOn(g) && !g.recon && ['perimetr', 'qatorlar', 'blok_minora', 'pogona', 'taroq', 'ochiq', 'uklaster'].includes(t) && insolFix(r, g, floorH, opts) > 0) {
     const full = generate(block0, { ...g0, insol: false }, floorH, opts);
     full.notes.unshift('Yarim masofada (7-izoh) insolyatsiya taʼminlanmadi — toʻliq jadval masofasi (2·H) bilan joylandi');
     return full;
@@ -1329,7 +1342,7 @@ export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: Ge
   // dok darvozalar ring qirrasi raqami bilan — toʻsiq bilan qirqilib shakli oʻzgargan binoda olib tashlanadi
   for (const s of r.sections) if (s.docks && s.ring.length !== 4) delete s.docks;
   archFloors(r.sections);
-  dropStrays(r.sections, Math.max(6, 0.6 * g.maxF * floorH), r.notes);
+  if (!['ochiq', 'uklaster', 'siniq'].includes(t)) dropStrays(r.sections, Math.max(6, 0.6 * g.maxF * floorH), r.notes);   // 11.12: bular oʻz meʼyor tuzatishi bilan (gentypo2.fix)
   assignEnds(r.sections, opts.avoid ?? [], g.depth, floorH, g.groundH);
   r.far = (gfaOf(r)) / site;
   if (far > 0 && r.far < far - 0.15) r.notes.push(`UMN maqsadi ${String(far).replace('.', ',')} ga yetmadi (${r.far.toFixed(2).replace('.', ',')}): meʼyoriy oraliqlar bilan shuncha sigʻdi (chekinish H × 0,25, oraliq 2·H — qavat oshsa ular ham oshadi); qisqaroq seksiya, boshqa tipologiya yoki kattaroq daha`);
@@ -1447,14 +1460,14 @@ function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: Ge
   return out;
 }
 
-export const TYPO_NAME: Record<Typology, string> = { pogona: 'Pogʻonali perimetr', taroq: 'Taroq (umurtqa va qanotlar)', avto: 'Avto (UMN boʻyicha)', yakka: 'Yakka uylar', taunhaus: 'Taunhauslar', juft: 'Juft uylar (ikki xonadonli)', hovli: 'Hovli uylar (oʻzbek tipi)', klaster: 'Klaster: berk koʻcha atrofida hovlilar', villa: 'Shahar villalari', perimetr: 'Perimetral blok', qatorlar: 'Kenglik qatorlari (sharq–gʻarb)', minora: 'Minoralar', blok_minora: 'Blok + burchak minorasi', blok_villa: 'Blok + villalar', ofis_plita: 'Ofis plitalari', ofis_minora: 'Ofis minoralari + stilobat', ofis_hovli: 'Hovlili ofis bloki', meh_plita: 'Mehmonxona korpusi + lobbi', meh_minora: 'Mehmonxona minorasi + stilobat', savdo_blok: 'Savdo markazi + parkovka', savdo_minora: 'Savdo markazi + minora', savdo_qator: 'Koʻcha boʻyi savdo qatori', ombor: 'Ombor bloki (1 qavat, katta oraliq)' };
+export const TYPO_NAME: Record<Typology, string> = { pogona: 'Pogʻonali perimetr', taroq: 'Taroq (umurtqa va qanotlar)', ochiq: 'Ochiq kvartal', uklaster: 'Klaster (U guruhlar)', siniq: 'Siniq lamel', avto: 'Avto (UMN boʻyicha)', yakka: 'Yakka uylar', taunhaus: 'Taunhauslar', juft: 'Juft uylar (ikki xonadonli)', hovli: 'Hovli uylar (oʻzbek tipi)', klaster: 'Klaster: berk koʻcha atrofida hovlilar', villa: 'Shahar villalari', perimetr: 'Perimetral blok', qatorlar: 'Kenglik qatorlari (sharq–gʻarb)', minora: 'Minoralar', blok_minora: 'Blok + burchak minorasi', blok_villa: 'Blok + villalar', ofis_plita: 'Ofis plitalari', ofis_minora: 'Ofis minoralari + stilobat', ofis_hovli: 'Hovlili ofis bloki', meh_plita: 'Mehmonxona korpusi + lobbi', meh_minora: 'Mehmonxona minorasi + stilobat', savdo_blok: 'Savdo markazi + parkovka', savdo_minora: 'Savdo markazi + minora', savdo_qator: 'Koʻcha boʻyi savdo qatori', ombor: 'Ombor bloki (1 qavat, katta oraliq)' };
 /** Funksiya boʻyicha odatiy generator sozlamalari (turar joydan tashqari); null — foydalanuvchi sozlamalari */
 /**
  * Parsel funksiyasiga mos tipologiyalar (egasi, 31.10): turar joy parseliga ofis / mehmonxona generatsiya qilinmaydi,
  * ofis yoki mehmonxona parseliga — turar joy. Aralash — ikkalasi ham.
  */
 const T_LOW: Typology[] = ['yakka', 'taunhaus', 'juft', 'hovli', 'klaster', 'villa'];
-const T_RES: Typology[] = [...T_LOW, 'perimetr', 'qatorlar', 'minora', 'blok_minora', 'blok_villa', 'pogona', 'taroq'];
+const T_RES: Typology[] = [...T_LOW, 'perimetr', 'qatorlar', 'minora', 'blok_minora', 'blok_villa', 'pogona', 'taroq', 'ochiq', 'uklaster', 'siniq'];
 const T_OFIS: Typology[] = ['ofis_plita', 'ofis_minora', 'ofis_hovli'], T_MEH: Typology[] = ['meh_plita', 'meh_minora'], T_SAVDO: Typology[] = ['savdo_blok', 'savdo_minora', 'savdo_qator'];
 const T_COM: Typology[] = [...T_OFIS, ...T_MEH, ...T_SAVDO];
 /** 02.11: ishlab chiqarish zonalari (ShNQ 2.07.01-23, 7-bob) */
@@ -1529,7 +1542,7 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
 /** 11.12 (egasi): insolyatsiya tekshiruvi — har seksiyaning eng quyoshli uzun (≥ 20 m) fasadida, 1-turar qavat derazasi (≈ +1 m), 22 mart,
  *  ≥ 2 soat uzluksiz (SanQvaN 0102-25) nuqtalarning ≥ 80 % i. Oʻtmasa — janub tomondagi eng «soya soluvchi» seksiya 1 qavat pasayadi,
  *  pasaytiradigani boʻlmasa — oʻtmagan seksiyalar soni qaytadi (generate toʻliq 2·H ga qaytadi). Burchak/qisqa seksiyalar (uzun fasadi yoʻq) — hisobga olinmaydi */
-function insolFix(r: GenResult, g: GenParams, floorH: number, opts: GenOpts): number {
+function insolFix(r: GenResult, g: GenParams, floorH: number, opts: GenOpts, tower = false): number {
   const lat = opts.lat ?? 41.31, lng = opts.lng ?? 69.28, steps = daySteps(2026, 3, 22, lat, lng, 15, 3);
   const live = () => r.sections.filter(x => x.kind !== 'arka' && x.kind !== 'stilobat' && (x.use ?? 'turar') === 'turar');
   const cw = (q: XY[]) => signedArea(q) < 0;
@@ -1542,15 +1555,20 @@ function insolFix(r: GenResult, g: GenParams, floorH: number, opts: GenOpts): nu
         for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; pts.push([a[0] + (b[0] - a[0]) * t + nx * 0.3, a[1] + (b[1] - a[1]) * t + ny * 0.3]); z.push(((x.z0 ?? 0) + Math.min(x.floors - 1, x.nonRes)) * floorH + 1); own.push([si, k]); } } });
     const run = new Float32Array(pts.length); insolation(pts, z, prisms, steps, 300, run);
     const fac = new Map<string, [number, number]>(); own.forEach(([si, k], i) => { const key = `${si}:${k}`, f = fac.get(key) ?? [0, 0]; f[1]++; if (run[i] >= 2 - 1e-6) f[0]++; fac.set(key, f); });
-    return L.map((_, si) => { let b = -1; for (const [key, f] of fac) if (+key.split(':')[0] === si) b = Math.max(b, f[0] / f[1]); return b < 0 ? 1 : b; });
+    // minora (tower): kvartiralar toʻrt tomonda — kamida 2 fasadning ≥ 80 % i (TAXMIN: burchak kvartiralari); oddiy seksiya — eng quyoshli uzun fasad
+    return L.map((_, si) => { const fs = [...fac].filter(([key]) => +key.split(':')[0] === si).map(([, f]) => f[0] / f[1]); if (!fs.length) return 1; if (tower) return fs.filter(v => v >= 0.8).length >= 2 ? 1 : 0; return Math.max(...fs); });
   };
   const cen = (x: GenSection): XY => [x.ring.reduce((a, p) => a + p[0], 0) / x.ring.length, x.ring.reduce((a, p) => a + p[1], 0) / x.ring.length];
-  let low = 0, bad = 0;
-  for (let it = 0; it < 40; it++) {
+  let low = 0, bad = 0, rem = 0;
+  for (let it = 0; it < (tower ? 200 : 40); it++) {
     const L = live(), q = quality(L), i = q.findIndex(v => v < 0.8); bad = q.filter(v => v < 0.8).length; if (i < 0) break;
     const c = cen(L[i]); let bj: GenSection | null = null, bs = -Infinity;
     for (const x of L) { if (x === L[i] || x.floors <= g.minF) continue; const cj = cen(x), dy = cj[1] - c[1], d = Math.hypot(cj[0] - c[0], dy); if (dy > -5 || d > 2.3 * x.floors * floorH + 20) continue; const sc = x.floors / d; if (sc > bs) { bs = sc; bj = x; } }
-    if (bj) { bj.floors--; low++; } else break;
+    if (bj) { bj.floors--; low++; } else if (tower) { r.sections.splice(r.sections.indexOf(L[i]), 1); rem++; } else break;
+  }
+  if (tower) {
+    r.notes.push(`Minoralar insolyatsiyasi tekshirildi: 22 mart, ≥ 2 soat uzluksiz, har minorada kamida 2 fasad (SanQvaN 0102-25; TAXMIN: burchak kvartiralari)` + (low || rem ? `; ${low ? `${low} qavat pasaytirildi` : ''}${low && rem ? ', ' : ''}${rem ? `${rem} ta minora olindi` : ''}` : ' — hammasi oʻtdi') + '. Kvartira bosqichida aniq hisob');
+    return 0;
   }
   if (bad) return bad;
   r.notes.push(`Masofalar 7-izoh bilan yarmiga (2·H → H, ≥ 6 m) va insolyatsiya tekshirildi: 22 mart, ≥ 2 soat uzluksiz, har seksiyaning quyoshli uzun fasadi (SanQvaN 0102-25)` + (low ? `; insolyatsiya uchun ${low} qavat pasaytirildi` : ' — hammasi oʻtdi') + '. Kvartira bosqichida aniq hisob');
