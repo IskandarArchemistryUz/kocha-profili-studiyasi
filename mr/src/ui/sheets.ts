@@ -15,6 +15,7 @@ import { swotSheet, type SwotSheetIn } from '../core/swotsheet';
 import { tiaSheet, type TiaSheetIn } from '../core/tiasheet';
 import { parseTrees, loadRegistry, inRegistry, REG_ATTR } from '../core/trees';
 import { apiBase } from '../account/config';
+import { current as acct } from '../account/session';
 import { bLevels, hasAntresol, ANTRESOL_SHARE } from '../core/levels';
 import { area as areaOf, frame as frameOf } from '../core/geo';
 import { uid } from '../core/doc';
@@ -312,7 +313,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const mkey = (o: SheetOpts, i: number) => `${i}|${sheets.length}|${JSON.stringify(o)}`;
   const run = (o: SheetOpts, i = cur): SheetResult => {
     const k = mkey(o, i), c = memo.get(k); if (c) { lastInner = c.inner; return c.r; }
-    const st = o.stamp ?? {}; const r = sheetSvg(doc, ctxOf(o), { ...o, stamp: { ...st, num: st.num || `MR-${String(i + 1).padStart(2, '0')}`, index: i + 1, total: sheets.length } }, new Date(), false, tr, (lastInner = innerOf(o))); r.svg = trSvg(r.svg); innerLabel.set(r, lastInner?.label ?? '');
+    const st = o.stamp ?? {}; const r = sheetSvg(doc, ctxOf(o), { ...o, stamp: { ...st, author: st.author || acct()?.name || '', num: st.num || `MR-${String(i + 1).padStart(2, '0')}`, index: i + 1, total: sheets.length } }, new Date(), false, tr, (lastInner = innerOf(o))); r.svg = trSvg(r.svg); innerLabel.set(r, lastInner?.label ?? '');
     if (memo.size > 200) memo.clear(); memo.set(k, { r, inner: lastInner }); return r; };
   // 10.12 (egasi: «qotib ancha vaqtni olyapti»): boshqa varaqlar endi fonda chizilmaydi (avval har varaq — xizmat radiuslari, vertikal reja,
   // HAND/TWI hisobi bilan — «!» belgisi uchun boʻsh vaqtda chizilardi). Masshtab va «!» — ochilgan (keshdagi) varaqlar uchun.
