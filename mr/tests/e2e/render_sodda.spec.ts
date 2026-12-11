@@ -124,3 +124,54 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   await expect(page.locator('#rsRow [data-pop=uslub]')).toContainText('Akvarel eskiz');
   expect(errs).toEqual([]);
 });
+
+/* 11.12 23:12 egasi: «landshaftni rasmdan CAD ga — Master reja va Bogʻshunosga qaytarish» → «Rejaga qaytarish» (prototip, brauzerda, tanga yoʻq) */
+test('11.12 Rejaga qaytarish: tepadan natija → qatlamlar, daraxtlar → DXF (UTM 42N, Master reja daraxt importi oʻqiydi)', async ({ page }) => {
+  const errs: string[] = [];
+  page.on('pageerror', e => errs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load|status of 40[124]/.test(m.text())) errs.push(`console: ${m.text().slice(0, 200)}`); });
+  await page.route(/fonts\.g/, r => r.abort());
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('renInit')) { sessionStorage.setItem('renInit', '1'); localStorage.removeItem('ren-state'); localStorage.removeItem('render-base'); localStorage.setItem('ren-mode', 'sahna'); localStorage.setItem('mr-lang', 'uz'); } } catch { /* */ } });
+  await mock(page);
+  await page.goto('./render.html?asosiy=1');
+  await page.waitForSelector('#rsBody', { state: 'attached' });
+  await page.evaluate(async b64 => {
+    // sintetik tepadan hovli: maysa, yoʻlka, bino, 5 daraxt
+    const c = document.createElement('canvas'); c.width = 400; c.height = 240; const g = c.getContext('2d')!;
+    g.fillStyle = 'rgb(150,185,120)'; g.fillRect(0, 0, 400, 240);
+    g.fillStyle = 'rgb(236,228,206)'; g.fillRect(0, 110, 400, 14);
+    g.fillStyle = 'rgb(205,125,112)'; g.fillRect(20, 20, 120, 70);
+    g.fillStyle = 'rgb(88,112,58)'; for (const [x, y] of [[200, 40], [260, 40], [320, 40], [200, 180], [300, 180]]) { g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill(); }
+    const out = c.toDataURL('image/png'), t = new Date().toISOString();
+    const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    await new Promise<void>((ok, no) => {
+      const tx = db.transaction('cache', 'readwrite'), st = tx.objectStore('cache');
+      st.put({ k: 'render-src', v: [{ id: 'sLS1', name: 'Hovli (tepadan)', from: 'mr', subj: 'reja', t, img: `data:image/png;base64,${b64}`, w: 400, h: 240, geo: { bbox: [69.4400, 41.2900, 69.4400 + 0.001913, 41.2900 + 0.000865] } }], t: Date.now() });
+      st.put({ k: 'render-out', v: [{ id: 'oLS1', srcId: 'sLS1', src: out, orig: '', name: 'Hovli · landshaft', prompt: '', model: 'Nano Banana 3', t, sty: 'akvarel', fid: 'qatiy', refs: 0 }], t: Date.now() });
+      tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error);
+    });
+  }, B64);
+  await page.goto('./render.html?asosiy=1#/s/sLS1');
+  await page.locator('#rsTools [data-tool=rejaga]').click();
+  await expect(page.locator('#lsOv')).toBeVisible();
+  await expect(page.locator('#lsGeoSt')).toContainText('Master reja kadridan');
+  await expect(page.locator('#lsRows [data-k=daraxt] b')).toHaveText('5 ta');
+  await expect(page.locator('#lsRows [data-k=bino] input')).not.toBeChecked();   // bino — faqat tekshiruv uchun, sukut boʻyicha oʻchiq
+  await page.locator('#lsSeg [data-v=chizma]').click();
+  await expect(page.locator('#lsSeg [data-v=chizma]')).toHaveAttribute('aria-pressed', 'true');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#lsDxf').click()]);
+  expect(dl.suggestedFilename()).toMatch(/landshaft\.dxf$/);
+  const dxf = readFileSync((await dl.path())!, 'utf8');
+  expect(dxf).toContain('L-DARAXT'); expect(dxf).toContain('L-MAYSA'); expect(dxf).toContain('L-YOLKA');
+  expect(dxf).not.toContain('L-BINO-TEKSHIRUV');
+  // daraxt — CIRCLE markazi UTM 42N da (Master rejaning parseTreesDxf shu oraliqni oʻqiydi; unit: landshaft.test.ts)
+  const L = dxf.split(/\r?\n/).map(x => x.trim()), cs: [number, number][] = [];
+  for (let i = 0; i + 1 < L.length; i += 2) if (L[i] === '0' && L[i + 1] === 'CIRCLE') { let x = NaN, y = NaN; for (let j = i + 2; j + 1 < L.length && L[j] !== '0'; j += 2) { if (L[j] === '10') x = +L[j + 1]; if (L[j] === '20') y = +L[j + 1]; } cs.push([x, y]); }
+  expect(cs).toHaveLength(5);
+  for (const [E, N] of cs) { expect(E).toBeGreaterThan(536800); expect(E).toBeLessThan(537200); expect(N).toBeGreaterThan(4570900); expect(N).toBeLessThan(4571300); }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#lsOv')).toHaveCount(0);
+  await page.locator('#rsTa').fill('/rej');
+  await expect(page.locator('.rs-pop.p-slash')).toContainText('/rejaga');
+  expect(errs).toEqual([]);
+});
