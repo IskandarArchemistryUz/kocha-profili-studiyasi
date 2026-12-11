@@ -20,7 +20,7 @@ import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clippi
 import { area, obb2, signedArea, type XY } from './geo';
 import { splitAtReflex } from './roof';
 import { aptInteriorK, aptInterior, deepLit, noFurniture } from './aptplan';
-import { snapMarks, stepSet, fillSpan, type StructGrid, type GridSystem } from './axes';
+import { snapMarks, stepSet, fillSpan, jointWidthMm, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
 import { chainPlan } from './chainplan';
 import { towerPlans } from './towerplan';
@@ -422,7 +422,7 @@ export function chainExplore(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', 
   const chok = !!gs && gs.seismic >= 7, maxLen = gs ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
   const out: { plan: RulePlan; desc: string; gen: string[] }[] = [];
   // 1 lift — «meʼyor minimumi» (≤ 9 qavat, 6-ilova); sukut — 2 lift (egasi 06.12); liftBuf — 230-band: lift orqasida ombor (chainOnce dagi ikkinchi oʻtish)
-  for (const liftBuf of [false, true]) chainPlan(r, { tall, kgs: oneLift ? [630] : LR && LR.kg.length === 2 ? LR.kg : undefined, chok, maxLen, liftBuf, extend: CHAIN.extend, explore: { tipOvers, onPlan: (res, desc0, gen) => {
+  for (const liftBuf of [false, true]) chainPlan(r, { tall, kgs: oneLift ? [630] : LR && LR.kg.length === 2 ? LR.kg : undefined, chok, maxLen, liftBuf, extend: CHAIN.extend, jointW: chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0, explore: { tipOvers, onPlan: (res, desc0, gen) => {
     const desc = liftBuf ? `${desc0}|lb` : desc0;
     const p = res.plan;
     p.liftRule = LR ?? { n: 2, kg: [630, 630], fire: false, min: 1, calc: false, areaCap: null, src: 'qavat soni berilmagan — sukut 2 lift (630 kg)' };
@@ -460,7 +460,7 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   // seysmik 1-variant (egasi 08.12): chok — seksiyalar chegarasida; konstruktiv tizim berilmagan (eski sinovlar) — choksiz, butun bino
   const chok = !!gs && gs.seismic >= 7, maxLen = gs ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
   const make = (liftBuf: boolean): RulePlan | null => {
-    const res = chainPlan(r, { tall, kgs: LR && LR.kg.length === 2 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf, extend: CHAIN.extend }); if (!res) return null;
+    const res = chainPlan(r, { tall, kgs: LR && LR.kg.length === 2 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf, extend: CHAIN.extend, jointW: chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0 }); if (!res) return null;
     const p = res.plan;
     p.liftRule = LR ?? { n: 2, kg: [630, 630], fire: false, min: 1, calc: false, areaCap: null, src: 'qavat soni berilmagan — sukut 2 lift (630 kg)' };
     p.secMax = secMaxLen(so);
