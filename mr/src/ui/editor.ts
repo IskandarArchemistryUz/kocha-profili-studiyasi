@@ -2357,7 +2357,7 @@ export class Editor {
     // 09.12 (X2): xorijda pul kiritish — dollarda (saqlanishi soʻmda, loyiha kursi bilan); xr = 0 — Oʻzbekiston
     const MONEY = new Set<keyof FeasSet>(['saleRes', 'saleCom', 'salePark', 'land']), cu = xr ? '$' : tr('soʻm');
     const m2r = (p: Tri) => (xr ? `${fmt(p.lo / xr, 0)}–${fmt(p.hi / xr, 0)} $/m²` : `${fmt(p.lo / 1e6, 1)}–${fmt(p.hi / 1e6, 1)} ${tr('mln soʻm')}`);
-    const setF = (k: keyof FeasSet, v0: number) => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }, v = xr && MONEY.has(k) ? v0 * xr : v0; if (Number.isFinite(v) && v >= 0) x[k] = v; else delete x[k]; if (Object.keys(x).length) c.feas = x; else delete c.feas; });
+    const setF = (k: keyof FeasSet, v0: number) => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }, v = xr && MONEY.has(k) ? v0 * xr : v0; if (Number.isFinite(v) && v >= 0) (x as Record<string, unknown>)[k] = v; else delete x[k]; if (Object.keys(x).length) c.feas = x; else delete c.feas; });
     const inp = (k: keyof FeasSet, label: string, ph: string, unit: string) => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, label),
       h('input', { type: 'number', class: 'input', id: `feas-${k}`, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: ph, 'aria-label': `${label}, ${unit}`, value: fs[k] == null ? '' : String(xr && MONEY.has(k) ? Math.round((fs[k] as number) / xr * 100) / 100 : fs[k]), onchange: (ev: Event) => setF(k, num(ev)) }));
     const res = f.rev.find(r => r.k === 'res'), com = f.rev.find(r => r.k === 'com');
@@ -2391,13 +2391,19 @@ export class Editor {
         (() => { const T = withStages(f.trust, stagePlan(this.store.doc).auto); return h('span', { class: `chip ${T.level === 'past' ? 'warn' : 'na'}`, id: 'feasTrust', 'data-level': T.level, title: T.items.map(x => `${x.ok ? '✓' : '○'} ${trustText(x, tr)}`).join('\n') }, `${tr(T.level === 'past' ? 'Ishonch: past' : T.level === 'yuqori' ? 'Ishonch: yuqori' : 'Ishonch: oʻrta')} · ${T.ok}/${T.items.length}`); })(),
         f.park.warn ? h('span', { class: 'chip warn', id: 'feasParkWarn', title: tr('Turargoh tushumi butun tushumning 15 % idan koʻp — natija joylar sotilishiga bogʻliq') }, `${tr('turargoh')} ${fmt((f.park.share ?? 0) * 100, 0)} %`) : ''),
       h('div', { class: 'group' },
-        row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')), row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),
+        row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')),
+        f.vat?.on ? row('feasVat', tr('QQS (sotuvdan)'), rng(f.vat.sum, 'uzs')) : '', row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),
         f.F && f.land ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',   // 11.12: yer toʻlovi 0 — hisobga olinmagan, yersiz foyda bilan bir xil
         row('feasM', tr('Foyda ÷ tushum'), pc(f.mRev)), row('feasMc', tr('Foyda ÷ xarajat'), pc(f.mCost)),
         f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${cu}/m²`, one(f.breakEven.mid, 'uzs')) : '',
         f.maxLand ? row('feasMaxL', tr('Yerga koʻpi bilan'), rng(f.maxLand, 'uzs')) : ''),
       // 11.12 (egasi: «sukut qolsin + rezidual»): yerga koʻpi bilan — doim; marja, 1 m² uchastka va auksion oʻrtachasi bilan solishtirish
       f.maxLand ? h('span', { class: 't-small', id: 'feasMaxLNote' }, this.maxLandNote(f, xr)) : '',
+      // 11.12 (egasi): sotuvdagi QQS — sukutda hisobga olinadi; oʻchirilsa QQS siz savdo
+      f.vat ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Sotuvdagi QQS ni hisobga olish')),
+        sw({ id: 'feasVatOn', label: tr('Sotuvdagi QQS ni hisobga olish'), on: f.vat.on, onchange: v => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }; if (v) delete x.vatSale; else x.vatSale = false; if (Object.keys(x).length) c.feas = x; else delete c.feas; }) })) : '',
+      f.vat ? h('span', { class: 't-small', id: 'feasVatNote', title: tr('Soliq kodeksi, 243-modda: kvartira sotuvi QQS dan ozod emas. Davlat yeri va aholiga koʻchirish kompensatsiyasi QQS siz — xarajat QQS iga kirmaydi.') },
+        f.vat.on ? `${fmt(f.vat.rate, 0)} % · ${tr('tushum QQS i')} ${one(f.vat.out, 'uzs')} − ${tr('xarajat QQS i')} ${one(f.vat.inp, 'uzs')} · ${tr('Soliq kodeksi, 243-modda')}` : tr('QQS hisobga olinmagan — foyda oshib koʻrinadi')) : '',
       more);
   }
 

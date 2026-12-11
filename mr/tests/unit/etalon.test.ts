@@ -64,7 +64,7 @@ export function etalonNumbers(text: string): { nums: Nums; checks: string[] } {
   for (const s of e.secs) nums[`cost_${s.id}`] = r(s.sum.mid, 0);
   Object.assign(nums, { costBase: r(e.base.mid, 0), costTotal: r(e.total.mid, 0), costUsd: r(e.usd.mid, 0), costUnpriced: e.unpriced, costPerM2: e.perM2 ? r(e.perM2.mid, 0) : null, costLines: e.lines.length, costBudget: r(e.budget.mid, 0) });
   const q = feasQuantities(doc, D), fs0 = set.feas ?? {}, f = feasibility(e, q, fs0), st = stageGfa(doc);
-  Object.assign(nums, { revRes: r(q.res, 0), revCom: r(q.com, 0), revPark: q.park, T: r(f.T.mid, 0), F0: r(f.F0.mid, 0), F: f.F ? r(f.F.mid, 0) : null, mRev: f.mRev == null ? null : r(f.mRev, 4), mCost: f.mCost == null ? null : r(f.mCost, 4), breakEven: f.breakEven ? r(f.breakEven.mid, 0) : null, feasUnpriced: f.unpriced });
+  Object.assign(nums, { revRes: r(q.res, 0), revCom: r(q.com, 0), revPark: q.park, T: r(f.T.mid, 0), vat: f.vat ? r(f.vat.sum.mid, 0) : null, F0: r(f.F0.mid, 0), F: f.F ? r(f.F.mid, 0) : null, mRev: f.mRev == null ? null : r(f.mRev, 4), mCost: f.mCost == null ? null : r(f.mCost, 4), breakEven: f.breakEven ? r(f.breakEven.mid, 0) : null, feasUnpriced: f.unpriced });
   // 10.12 (X6): xorijiy etalon — ICP koeffitsiyenti, sotuv narxi va xarajat dollarda, soliq (OECD). Oʻzbekiston etalonlarida bu raqamlar yoʻq
   if (e.intl) Object.assign(nums, { intlK: e.intl.k == null ? null : r(e.intl.k, 4), intlTax: e.intl.tax ?? null, tax: f.tax,
     saleUsdLo: e.intl.saleUsd ? r(e.intl.saleUsd[0], 2) : null, saleUsdHi: e.intl.saleUsd ? r(e.intl.saleUsd[1], 2) : null,
@@ -87,7 +87,7 @@ export function etalonNumbers(text: string): { nums: Nums; checks: string[] } {
   if (Math.abs(sumLines + sumPct - e.total.mid) > 1) checks.push(`smeta: bandlar + ustamalar ${sumLines + sumPct} ≠ jami ${e.total.mid}`);
   if (!tbl.length || !xl.rows.length) checks.push('smeta jadvali yoki Excel boʻsh');
   const fall = feasFall(f), fv = (k: string) => fall.find(x => x.k === k)?.v ?? 0;
-  if (Math.abs(fv('T') - fv('cost') - fv('sales') - fv('F0')) > 1) checks.push('sharshara: tushum − smeta − sotuv ≠ yersiz foyda');
+  if (Math.abs(fv('T') - fv('cost') - fv('sales') - fv('vat') - fv('F0')) > 1) checks.push('sharshara: tushum − smeta − sotuv − QQS ≠ yersiz foyda');   // 11.12: sotuvdagi QQS
   if (f.F && Math.abs(fv('F0') - fv('land') - fv('F')) > 1) checks.push('sharshara: yersiz foyda − yer ≠ foyda');
   if (!feasXlsxRows(f, e.rate).rows.length || !sensXlsxRows(sn).length || !swotXlsxRows(W).rows.length) checks.push('moliya / sezgirlik / SWOT Excel boʻsh');
   const ss = stageSums(doc); if (Math.abs(ss.reduce((t, s) => t + s.gfa, 0) - st.reduce((t, s) => t + s.gfa, 0)) > 1) checks.push('navbatlar: varaq GFA ≠ oqim GFA');

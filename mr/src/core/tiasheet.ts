@@ -39,7 +39,7 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
     // A) sarlavha — xabar: natija, rentabellik (namuna taʼrifi) va tushumdan ulush
     o.push('<g id="TIA_sarlavha">',
       T(vx, vy + 5.2, `${tr(t.F && t.land ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${B(res.mid)} · ${tr('rentabellik')} ${pc(t.mCost)} · ${pc(t.mRev)} ${tr('tushumdan')}`, 4.6, { b: true }),
-      T(vx, vy + 10, `${tr('Tushum')} ${B(t.T.mid)} − ${tr('Xarajat')} ${B(t.X.mid)}${t.land ? ` − ${tr('Yer toʻlovi')} ${B(t.land)}${t.landSample ? ' (P)' : ''}` : ''} · ${tr('oʻrta qiymatlar')}`, 2.7, { c: MUT }),
+      T(vx, vy + 10, `${tr('Tushum')} ${B(t.T.mid)} − ${tr('Xarajat')} ${B(t.X.mid)}${t.vat?.on && t.vat.sum.mid > 0 ? ` − ${tr('QQS (sotuvdan)')} ${B(t.vat.sum.mid)}` : ''}${t.land ? ` − ${tr('Yer toʻlovi')} ${B(t.land)}${t.landSample ? ' (P)' : ''}` : ''} · ${tr('oʻrta qiymatlar')}`, 2.7, { c: MUT }),
       T(vx + vw, vy + 5.2, tr(t.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: t.complete ? MUT : WARN }),
       T(vx + vw, vy + 10, tr('TIK darajasi'), 2.3, { a: 'end', c: MUT }),
       hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
@@ -104,6 +104,7 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
         o2.sub ? T(rx, yr + 6.6, fit(o2.sub, rw, 1.9), 1.9, { c: MUT }) : '', hr(rx, cS, yr + (o2.sub ? 7.8 : 5.6), RULE, 0.15), '</g>');
       yr += o2.sub ? 8.4 : 6.2;
     };
+    if (t.vat?.on) kv('TIA_qqs', tr('QQS (sotuvdan)'), `−${mln(t.vat.sum.mid)}`, { sub: `${sp(t.vat.rate, 0)} % · ${tr('Soliq kodeksi, 243-modda')}` });   // 11.12
     kv('TIA_F0', tr('Yersiz foyda'), mln(t.F0.mid), { c: t.F0.mid < 0 ? OUT : INK });
     // 11.12 (Rohat, Murad Buildings uchun): yer toʻlovi 0 — hisobga olinmagan: «−0,00» va «Foyda (yerdan keyin)» oʻrniga — yersiz foyda
     kv('TIA_yer', tr('Yer toʻlovi'), !t.land ? '—' : `−${mln(t.land)}`, { sub: t.land == null ? tr('kiritilmagan — natija yersiz foyda') : t.land === 0 ? tr('hisobga olinmagan — natija yersiz foyda') : t.landSample ? tr('namuna (P): Toshkent auksionlari oʻrtachasi × uchastka') : '' });
@@ -135,6 +136,7 @@ export function tiaXlsxRows(t: Tia, f: Feas, rate: number, tr: (s: string) => st
   for (const b of t.budget) tri(`${tr('Byudjet hisobidan')}: ${tr(b.n)}`, b.sum);
   for (const r of f.rev) tri(r.n, r.sum);
   tri('Jami tushum', t.T, true);
+  if (t.vat?.on) tri('QQS (sotuvdan)', t.vat.sum);   // 11.12
   tri('Yersiz foyda', t.F0, true);
   rows.push([t.landSample ? `${tr('Yer toʻlovi')} (P)` : tr('Yer toʻlovi'), '', t.land != null ? (c ? r1(t.land) : t.land) : '—', '', t.land != null ? usd(t.land) : '—', '']);
   tri('Foyda (yerdan keyin)', t.F, true); tri('Sof foyda', t.net, true);
