@@ -398,7 +398,7 @@ function coreR(b: Bld, nd: Nd, vr: 'A' | 'B', mode: 0 | 1, pocket = true): Core 
 /** Oʻtkir burchak (egasi 09.12, chizmada belgilagan): bitta yadro ichki burchakda — zina ichki fasadda burchak zonasi yonida
  *  (bir modul, derazali), 2 lift shu tomondagi qorongʻi ponada (eshiklari yoʻlakka), ikkinchi pona — ombor.
  *  Chok — ikkinchi qanotda burchak zonasidan ≤ 6 m keyin (K); oʻtkir uch kvartiralari oʻq boʻyicha. */
-function coreQ(b: Bld, nd: Nd, vr: 'A' | 'B', pocket: boolean | 'f' = false, giveOther = false): Core | null {
+function coreQ(b: Bld, nd: Nd, vr: 'A' | 'B', pocket: boolean | 'f' | 'F' = false, giveOther = false): Core | null {
   if (nd.kind !== 'mi' || nd.th >= 90 - 1e-6) return null;
   const H = b.H, si = nd.tsg, c = nd.c, A = nd.A, B = nd.B, arm = vr === 'A' ? A : B, st = arm.st, hm = st / 2;
   const S = (t: number) => vr === 'A' ? A.rb - t : B.ra + t;
@@ -421,17 +421,41 @@ function coreQ(b: Bld, nd: Nd, vr: 'A' | 'B', pocket: boolean | 'f' = false, giv
   const W = giveOther ? own : wedge;
   const lob: XY[][] = [], omb: XY[][] = [], hall: XY[][] = [], glaze: [XY, XY][] = [];
   const back = clipHp(W, p => sw(p) - d), top = clipHp(clipHp(W, p => d - sw(p)), p => vw(p) - (CE + Wl));
-  if (back.length >= 3 && absA(back) > 0.3) { lob.push(back); hall.push(back); }
+  // 11.12 (egasi, 2-rasmlar: xoll oʻrtasida orolcha, atrofida koʻk halqa): pona xolli oʻrtasida omborlar orolchasi — xoll konturidan ichkariga
+  // lift eshiklari tomonida HW (keng xoll), boshqa tomonlarda RING (aylanma yoʻl); orolcha 1–3 omborga zinaga parallel chiziqlar bilan
+  // (3-PR qoidasi: «omborlar orolchada 2–3 ta»); halqa — bir nechta qavariq boʻlak (MOP)
+  const HW = 2.5, RING = 1.6;
+  if (back.length >= 3 && absA(back) > 0.3) {
+    const sg = Math.sign(area2(back)) || 1;
+    let isl = back;
+    for (let i = 0; i < back.length; i++) { const a = back[i], q = back[(i + 1) % back.length], ex = q[0] - a[0], ey = q[1] - a[1], L = Math.hypot(ex, ey); if (L < 1e-6) continue;
+      const nx = -ey / L * sg, ny = ex / L * sg, r = Math.abs(sw(a) - d) < 0.05 && Math.abs(sw(q) - d) < 0.05 ? HW : RING;
+      isl = clipHp(isl, p => (p[0] - a[0]) * nx + (p[1] - a[1]) * ny - r); }
+    if (isl.length >= 3 && absA(isl) >= 4) {
+      // halqa = back − orolcha: i-boʻlak — i-qirradan tashqarida, oldingi qirralardan ichkarida (qavariq boʻlaklar, ustma-ust emas)
+      const ig = Math.sign(area2(isl)) || 1, inside = (i: number) => { const a = isl[i], q = isl[(i + 1) % isl.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1; const nx = -(q[1] - a[1]) / L * ig, ny = (q[0] - a[0]) / L * ig; return (p: XY) => (p[0] - a[0]) * nx + (p[1] - a[1]) * ny; };
+      for (let i = 0; i < isl.length; i++) { let r = clipHp(back, p => -inside(i)(p)); for (let j = 0; j < i; j++) r = clipHp(r, inside(j)); if (r.length >= 3 && absA(r) > 0.05) { lob.push(r); hall.push(r); } }
+      const t0 = Math.min(...isl.map(sw)), t1 = Math.max(...isl.map(sw)), n = Math.max(1, Math.min(3, Math.round(absA(isl) / 7)));
+      for (let k = 0; k < n; k++) { const ta = t0 + (t1 - t0) * k / n, tb = t0 + (t1 - t0) * (k + 1) / n; const r = clipHp(clipHp(isl, p => sw(p) - ta), p => tb - sw(p)); if (r.length >= 3 && absA(r) > 0.3) omb.push(r); }
+    } else { lob.push(back); hall.push(back); }
+  }
   if (top.length >= 3 && absA(top) > 0.3) (absA(top) >= 1.5 ? omb : lob).push(top);
-  const stair = box(0, st, CE, H); glaze.push([arm.P(S(0), si * H), arm.P(S(st), si * H)]);
-  let tEnd = st;
-  // choʻntak: yarim modul yoki (10.12, keng xoll yorugʻligi — 325, 328-band, 1:16) toʻla modul, oynasi poldan shiftgacha
-  const pw = pocket === 'f' ? st : hm;
-  if (pocket) { lob.push(box(st, st + pw, CE, H)); glaze.push([arm.P(S(st), si * H), arm.P(S(st + pw), si * H)]); tEnd = st + pw; }
+  // choʻntak: yarim modul («bitta koridor», zina ortida) yoki toʻla modul — 11.12 (egasi, 70°·45 va 60°·45 rasmlari): toʻla modulli
+  // yorugʻ xoll liftlar bilan zina orasida (xoll fasadga chiqadi), zina bir modul ichkarida
+  // 'F' — eski joylashuv (toʻla modul zina ortida): almashtirilgani evakuatsiyadan oʻtmasa (zina burchakdan bir modul uzoqlashadi)
+  const pw = pocket === 'f' || pocket === 'F' ? st : hm;
+  let stair: XY[], tEnd = st;
+  if (pocket === 'f') {
+    lob.push(box(0, st, CE, H)); glaze.push([arm.P(S(0), si * H), arm.P(S(st), si * H)]);
+    stair = box(st, 2 * st, CE, H); glaze.push([arm.P(S(st), si * H), arm.P(S(2 * st), si * H)]); tEnd = 2 * st;
+  } else {
+    stair = box(0, st, CE, H); glaze.push([arm.P(S(0), si * H), arm.P(S(st), si * H)]);
+    if (pocket) { lob.push(box(st, st + pw, CE, H)); glaze.push([arm.P(S(st), si * H), arm.P(S(st + pw), si * H)]); tEnd = st + pw; }
+  }
   const occ: Occ[] = vr === 'A' ? [[A.name, si, S(tEnd), A.L + 2 * c + 1], ...(giveOther ? [] : [[B.name, si, -2 * c - 1, B.ra] as Occ])] : [[B.name, si, -2 * c - 1, S(tEnd)], ...(giveOther ? [] : [[A.name, si, A.rb, A.L + 2 * c + 1] as Occ])];
-  return { kind: 'J', node: nd.k, var: `Q${vr}${pocket === 'f' ? 'P' : pocket ? 'p' : ''}${giveOther ? 'g' : ''}`, arm: arm.name, stair, tamb: [], lifts, lobby: lob, hall, ombor: omb, tex: [], give: [], glaze, zB: null, occ,
-    door: [arm.name, S(st / 2)], window: !!pocket, facade: tEnd, pocket: false,
-    entry: arm.box(S(st / 2) - hm / 2, S(st / 2) + hm / 2, -si * H, -si * CE) };
+  return { kind: 'J', node: nd.k, var: `Q${vr}${pocket === 'f' ? 'P' : pocket === 'F' ? 'Pz' : pocket ? 'p' : ''}${giveOther ? 'g' : ''}`, arm: arm.name, stair, tamb: [], lifts, lobby: lob, hall, ombor: omb, tex: [], give: [], glaze, zB: null, occ,
+    door: [arm.name, S(pocket === 'f' ? 1.5 * st : st / 2)], window: !!pocket, facade: tEnd, pocket: false,
+    entry: arm.box(S(pocket === 'f' ? 1.5 * st : st / 2) - hm / 2, S(pocket === 'f' ? 1.5 * st : st / 2) + hm / 2, -si * H, -si * CE) };
 }
 
 // ---------------------------------------------------------------- kvartiralar
@@ -742,7 +766,7 @@ function coreOpts(b: Bld, P0: number, P1: number): Core[] {
       for (const pk of [false, true]) out.push(coreJ(b, nd, vr, pk));
       out.push(samePocket(b, nd, coreJ(b, nd, vr, false)));
       for (const mode of [0, 1] as const) for (const pk of mode === 0 ? [true, false] : [false]) { const r = coreR(b, nd, vr, mode, pk); if (r) out.push(r); }
-      for (const pk of [false, true, 'f'] as const) for (const gv of b.explore ? [false, true] : [false]) { const q = coreQ(b, nd, vr, pk, gv); if (q) out.push(q); } // 'f' — faqat yarim modulli «koridor» yetmaganda (DP maydoni kam boʻlgani uchun oxirgi tanlov)
+      for (const pk of [false, true, 'f', 'F'] as const) for (const gv of b.explore ? [false, true] : [false]) { const q = coreQ(b, nd, vr, pk, gv); if (q) out.push(q); } // 'f' — faqat yarim modulli «koridor» yetmaganda (DP maydoni kam boʻlgani uchun oxirgi tanlov)
     }
     // 09.12 (variantlar sanogʻi): oʻtkir burchakda yadro burchakda emas — qanotdagi F yadro, ikkala qorongʻi pona ombor yoki qoʻshni kvartiraga
     if (b.explore && nd.kind === 'mi' && nd.th < 90 - 1e-6) for (const gv of [false, true]) for (const c of [...armCores(b, P0, P1), ...armZCores(b, P0, P1)]) out.push(withWedges(b, nd, c, gv));
@@ -1029,6 +1053,33 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
       if (s2 && s2.length) { b = b2; secs = s2; chain = c2; ext = { len: ds + de, at: ds >= de ? 'start' : 'end', ring: ccw(chainOutline(c2)) }; break; }
     }
   }
+  // 11.12 (egasi, 60°·33 rasmi — «rasmda chizib koʻrsatdim»): oʻtkir burchak yadrosi bino uchidagi qanotda boʻlsa va zina + yorugʻlik
+  // koridoridan keyin bino uchigacha kvartiraga yetmaydigan qoldiq (< 1 modul) qolsa — uch bir modulgacha uzaytiriladi, uch kvartira
+  // («kvartirani bittaga suramiz»); kvartiralar maydoni ≥ 10 m² ortsa qabul qilinadi (chainext — koʻrib chiqish)
+  if (o.extend !== false && secs?.length && !ext && !o.explore) {
+    const net = (ss: SecPl[]) => ss.reduce((t, x) => t + x.flats.reduce((u, f) => u + absA(f.poly), 0), 0);
+    for (const sec of secs) {
+      const core = sec.core; if (core.kind !== 'J' || !core.var?.startsWith('Q')) continue;
+      const ai = b.arms.findIndex(a => a.name === core.arm), arm = b.arms[ai]; if (ai < 0) continue;
+      const vrB = core.var[1] === 'B', last = ai === b.arms.length - 1, first = ai === 0;
+      if ((vrB && !last) || (!vrB && !first)) continue;
+      const nd = b.nodes.find(n => n.kind === 'mi' && (vrB ? n.B === arm : n.A === arm)); if (!nd) continue;
+      // qoldiq zina + yarim modulli yorugʻlik koridoridan keyin (toʻla choʻntak tanlangan boʻlsa ham — uzaytirilganda DP qayta tanlaydi)
+      const used = arm.st * 1.5, left = Math.max(0, vrB ? arm.L - (nd.B.ra + used) : nd.A.rb - used);
+      if ((vrB ? arm.L - (nd.B.ra + used) : nd.A.rb - used) < -0.05 || left > arm.st - 0.1) continue;
+      // chiqiq (QMQ 2.01.03-19, 3.1.1) — DP ning chok qoidasi va yakuniy ax-T4d tekshiruvida (60°·33: +1,75 m dan keyin ham ≤ 6 m)
+      const e = arm.st - left, freeE = vrB ? arm.e1.kind === 'free' : arm.e0.kind === 'free';
+      if (!freeE || e < 0.3) continue;
+      const arms = chain.arms.map(x => ({ ...x })), ds = vrB ? 0 : e, de = vrB ? e : 0, a0 = arms[0], a1 = arms[arms.length - 1];
+      if (ds) { a0.o = add(a0.o, mul(a0.u, -ds)); a0.L += ds; }
+      if (de) a1.L += de;
+      // boshqa uchdagi kesish (masalan 60°·33 da A uchi 1,1 m) saqlanadi — noDrop emas
+      const c2: Chain = { ...chain, arms }, b2 = buildOf(c2, o);
+      let s2: SecPl[] | null = null; try { s2 = solve(b2); } catch { s2 = null; }
+      if (s2 && s2.length && net(s2) > net(secs) + 10) { b = b2; secs = s2; chain = c2; ext = { len: e, at: ds ? 'start' : 'end', ring: ccw(chainOutline(c2)) }; }
+      break;
+    }
+  }
   if (!secs || !secs.length) return null;
   const conv = (secs: SecPl[]): ChainResult => {
     let ext2 = ext;
@@ -1064,10 +1115,12 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
     if (b.chok) plan.joints = joints;
     plan.gridCuts = b.nodes.map(nd => nd.kind === 'mi' ? [nd.ic, nd.O] as [XY, XY] : [nd.B.P(nd.B.ra, -b.H), nd.B.P(nd.B.ra, b.H)] as [XY, XY]);
     // egasi 08.12: qurilmagan qoldiq olib tashlanadi — reja qisqartirilgan kontur boʻyicha (texnik xona emas)
-    if (!ext2 && b.dropped?.length) {
+    // 11.12: bir uch uzaytirilib, boshqasi kesilgan boʻlsa (60°·33) — kontur ikkalasini ham koʻrsatadi
+    if (b.dropped?.length) {
       const arms = chain.arms.map(a => ({ ...a })), a0 = arms[0], a1 = arms[arms.length - 1];
       for (const [q0, q1] of b.dropped) { const d = q1 - q0; if (q0 < 1e-6) { a0.o = add(a0.o, mul(a0.u, d)); a0.L -= d; } else a1.L -= d; }
-      ext2 = { len: -(b.dropped.reduce((t, r) => t + r[1] - r[0], 0)), at: b.dropped[0][0] < 1e-6 ? 'start' : 'end', ring: ccw(chainOutline({ ...chain, arms })) };
+      const ring = ccw(chainOutline({ ...chain, arms }));
+      ext2 = ext2 ? { ...ext2, ring } : { len: -(b.dropped.reduce((t, r) => t + r[1] - r[0], 0)), at: b.dropped[0][0] < 1e-6 ? 'start' : 'end', ring };
     }
     // modul oʻqlari — fasad derazalari har modulda bittadan (layoutSection: axisLines boʻyicha)
     plan.axisLines = [];
