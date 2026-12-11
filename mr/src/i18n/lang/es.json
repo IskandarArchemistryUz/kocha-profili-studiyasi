@@ -9110,5 +9110,8 @@
 "${p} % foyda bilan": "con ${p} % de beneficio",
 "yerga pul qolmaydi": "no queda dinero para el suelo",
 "auksion narxidan ${k} baravar koʻp": "${k} veces el precio de subasta",
-"auksion narxidan past — yer qimmatga tushadi": "por debajo del precio de subasta: el suelo sale caro"
+"auksion narxidan past — yer qimmatga tushadi": "por debajo del precio de subasta: el suelo sale caro",
+"Chizma chiziqlari": "Líneas del dibujo",
+"Chizma (bloksiz)": "Dibujo (fuera de bloques)",
+"Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi": "Se tomaron ${n} líneas del dibujo (caminos, edificios, acequias…): se ven sobre el satélite en «Colocar en su sitio»"
 }

@@ -18,7 +18,7 @@ import type { Obstacle3 } from '../core/genfix';
 import { reconcileKeep, type KeepCand } from '../core/keep';
 import { Scene3D, STYLES2, FRAMES, LENSES, migrateStyle, type ViewMode, type SceneStyle, type SceneStyle2 } from '../scene/scene';
 import { autosave, exportJSON, cachePut, cacheGet, putProject, getLayerData, putLayerData, deleteLayerData, type AutoSaver } from '../storage/db';
-import { parseTopo, planTopo, mergeTopo, fitXyz, fitFromCity, cityFitOf, topoCrsLabel, TOPO_ACCEPT, type TopoMeta } from '../core/topo';
+import { parseTopo, planTopo, mergeTopo, fitXyz, fitFromCity, cityFitOf, topoCrsLabel, TOPO_ACCEPT, type TopoMeta, type PlanLine } from '../core/topo';
 import { openTopoFit, cityMem, rememberCity } from './topofit';
 import { applyPads, padGround, padBalanceZ, PAD_SLOPES, type Pad } from '../core/pads';
 import { openChzProjects } from './chzprojects';
@@ -1824,7 +1824,7 @@ export class Editor {
   /** Tarmoqdan / keshdan kelgan atrof (s'yomkasiz) — s'yomka almashsa shundan qayta birlashtiriladi */
   private ctxRaw: ContextBundle | null = null;
   /** S'yomka nuqtalari (WGS84 [lng, lat, z]) — IndexedDB dan */
-  private topoData: { id: string; xyz: number[] } | null = null;
+  private topoData: { id: string; xyz: number[]; plan?: PlanLine[] } | null = null;
   private topoMemo: { raw: ContextBundle; id: string; fk: string; v: ContextBundle } | null = null;
   private topoBusy = '';
   /** Atrof + s'yomka: relyef toʻri s'yomka bilan almashtiriladi (eslab qolinadi) */
@@ -1850,7 +1850,7 @@ export class Editor {
     const doc = this.store.doc, t = doc.topo;
     if (!t) { this.topoData = null; return; }
     if (this.topoData?.id === t.id) return;
-    try { const r = await getLayerData<{ xyz: number[] }>(doc.id, t.id); this.topoData = r?.[0]?.xyz ? { id: t.id, xyz: r[0].xyz } : null; }
+    try { const r = await getLayerData<{ xyz: number[]; plan?: PlanLine[] }>(doc.id, t.id); this.topoData = r?.[0]?.xyz ? { id: t.id, xyz: r[0].xyz, ...(Array.isArray(r[0].plan) ? { plan: r[0].plan } : {}) } : null; }
     catch { this.topoData = null; }
   }
   /** Hujjatdagi s'yomka oʻzgardi (import, olib tashlash, bekor qilish, boshqa loyiha) — relyef qayta birlashtiriladi */
@@ -1874,10 +1874,10 @@ export class Editor {
       try {
         const p = planTopo(parseTopo(name, text), anchor, swap);
         const id = `topo_${uid().replace(/[^\w-]/g, '').slice(0, 30)}`;
-        await putLayerData(doc.id, id, [{ xyz: p.xyz }]);
-        this.topoData = { id, xyz: p.xyz }; this.topoFile = { name, text };
+        await putLayerData(doc.id, id, [{ xyz: p.xyz, ...(p.plan ? { plan: p.plan } : {}) }]);
+        this.topoData = { id, xyz: p.xyz, ...(p.plan ? { plan: p.plan } : {}) }; this.topoFile = { name, text };
         const old = doc.topo;
-        const meta: TopoMeta = { id, name: name.slice(0, 120), crs: p.crs, swapped: p.swapped, nPts: p.nPts, nLines: p.nLines, zmin: p.zmin, zmax: p.zmax, bbox: p.bbox, added: new Date().toISOString().slice(0, 10), ...(p.loc ? { loc: p.loc } : {}) };
+        const meta: TopoMeta = { id, name: name.slice(0, 120), crs: p.crs, swapped: p.swapped, nPts: p.nPts, nLines: p.nLines, zmin: p.zmin, zmax: p.zmax, bbox: p.bbox, added: new Date().toISOString().slice(0, 10), ...(p.loc ? { loc: p.loc } : {}), ...(p.plan ? { nPlan: p.plan.length } : {}) };
         // 11.12: shahar xotirasi — shu mahalliy tizim avval joylangan boʻlsa, s'yomka oʻzi joyiga tushadi
         const cf = fitFromCity(meta, cityMem());
         if (cf) { const { src: _s, ...f } = cf; meta.fit = f; }
@@ -1886,6 +1886,7 @@ export class Editor {
         if (old && old.id !== id) void deleteLayerData(doc.id, old.id).catch(() => {});
         track('mr/topo', true);
         toast(tf('Toposyomka: ${n} nuqta, ${g} gorizont · ${c}', { n: fmt(p.nPts), g: fmt(p.nLines), c: tr(topoCrsLabel(p.crs)) }));
+        if (p.plan?.length) toast(tf('Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi', { n: fmt(p.plan.length) }));
         if (meta.fit) toast(tr('Mahalliy tizim avval joylangan — s\'yomka oʻsha bogʻlanish boʻyicha oʻz joyiga qoʻyildi. Tekshirib koʻring.'));
       } catch (e) { toast(tr((e as Error).message || 'Faylni oʻqib boʻlmadi')); }
       this.topoBusy = ''; this.renderPanel();
@@ -1969,7 +1970,7 @@ export class Editor {
   private openTopoFit(): void {
     const doc = this.store.doc, t = doc.topo, d = this.topoData;
     if (!t || !d || d.id !== t.id) return;
-    openTopoFit({ meta: t, xyz: d.xyz, site: doc.site?.rings[0] ?? null,
+    openTopoFit({ meta: t, xyz: d.xyz, plan: d.plan, site: doc.site?.rings[0] ?? null,
       onDone: fit => {
         this.run(() => this.store.dispatch({ type: 'setTopoFit', fit }));
         const nt = this.store.doc.topo, cf = nt ? cityFitOf(nt) : null;

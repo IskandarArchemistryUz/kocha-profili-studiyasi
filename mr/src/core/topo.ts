@@ -23,8 +23,12 @@ export interface TopoRaw {
   zFrom: 'geom' | 'text';
   /** CSV sarlavhasidan aniqlangan ustun tartibi: 'en' — sharq birinchi, 'ne' — shimol birinchi (geodezik X), null — nomaʼlum */
   order: 'en' | 'ne' | null;
+  /** 11.12: chizma chiziqlari (DXF: yoʻl, bino, ariq, gorizont…, bloklar ichidagilari ham) — faqat koʻrish uchun, fayl tizimida 2D [a, b] ketma-ket */
+  plan?: PlanLine[];
   warn: string[];
 }
+/** Chizma chizigʻi: qatlam nomi (blok ichida boʻlsa — «Blok / qatlam») va 2D nuqtalar */
+export interface PlanLine { l: string; v: number[] }
 
 export const TOPO_ACCEPT = '.dxf,.csv,.txt,.xyz,.pts';
 /** Nuqtalar chegarasi (brauzer xotirasi va TIN tezligi) */
@@ -125,14 +129,180 @@ export function parseTopoDxf(text: string): TopoRaw {
   const nz = (a: number[]) => { let k = 0; for (let q = 2; q < a.length; q += 3) if (a[q] !== 0) k++; return k; };
   const geomZ = nz(pts) + lines.reduce((a, l) => a + nz(l), 0);
   const warn: string[] = [];
+  const withPlan = (r: TopoRaw): TopoRaw => { try { const pl = dxfPlan(pairs, r.pts, r.lines); if (pl.length) r.plan = pl; } catch { /* chizma — ixtiyoriy */ } return r; };
   if (geomZ >= 10) {
     // Z = 0 boʻlgan obyektlar (bino konturlari, ramka) — relyef emas
     const P: number[] = []; for (let q = 0; q < pts.length; q += 3) if (pts[q + 2] !== 0) P.push(pts[q], pts[q + 1], pts[q + 2]);
     const Ls = lines.filter(l => nz(l) * 3 === l.length);
-    return { format: 'dxf', pts: P, lines: Ls, zFrom: 'geom', order: 'en', warn };
+    return withPlan({ format: 'dxf', pts: P, lines: Ls, zFrom: 'geom', order: 'en', warn });
   }
-  if (texts.length >= 3) { warn.push('Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.'); return { format: 'dxf', pts: texts, lines: [], zFrom: 'text', order: 'en', warn }; }
+  if (texts.length >= 3) { warn.push('Geometriyada balandlik yoʻq — otmetka yozuvlari (TEXT) ishlatildi: yozuvning qoʻyilish nuqtasi = otmetka nuqtasi.'); return withPlan({ format: 'dxf', pts: texts, lines: [], zFrom: 'text', order: 'en', warn }); }
   return { format: 'dxf', pts: [], lines: [], zFrom: 'geom', order: 'en', warn };
+}
+
+/* ---------- 1a. Chizma chiziqlari (11.12; egasi: «Joyiga qoʻyish»da syomkadagi yoʻl va binolar koʻrinsin) ---------- */
+
+/** Chizma chiziqlari chegarasi (koʻrish uchun; soddalashtirilgandan keyin) */
+export const PLAN_MAX_V = 50_000;
+type Aff = [number, number, number, number, number, number];   // x' = a·x + b·y + e, y' = c·x + d·y + f
+const AFF_I: Aff = [1, 0, 0, 1, 0, 0];
+const affMul = (m: Aff, n: Aff): Aff => [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3], m[0] * n[4] + m[1] * n[5] + m[4], m[2] * n[4] + m[3] * n[5] + m[5]];
+const affInv = (m: Aff): Aff | null => { const det = m[0] * m[3] - m[1] * m[2]; if (!det || !Number.isFinite(det)) return null; const a = m[3] / det, b = -m[1] / det, c = -m[2] / det, d = m[0] / det; return [a, b, c, d, -(a * m[4] + b * m[5]), -(c * m[4] + d * m[5])]; };
+const affPt = (m: Aff, x: number, y: number): [number, number] => [m[0] * x + m[1] * y + m[4], m[2] * x + m[3] * y + m[5]];
+
+/** Douglas–Peucker (2D, ketma-ket [x, y]) */
+function simplify2(v: number[], tol: number): number[] {
+  const n = v.length / 2; if (n <= 2) return v;
+  const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
+  const st: [number, number][] = [[0, n - 1]], t2 = tol * tol;
+  while (st.length) {
+    const [i, j] = st.pop()!; const ax = v[2 * i], ay = v[2 * i + 1], dx = v[2 * j] - ax, dy = v[2 * j + 1] - ay, L = dx * dx + dy * dy;
+    let bi = -1, bd = t2;
+    for (let k = i + 1; k < j; k++) {
+      const px = v[2 * k] - ax, py = v[2 * k + 1] - ay; let d: number;
+      if (!L) d = px * px + py * py; else { const u = Math.max(0, Math.min(1, (px * dx + py * dy) / L)); d = (px - u * dx) ** 2 + (py - u * dy) ** 2; }
+      if (d > bd) { bd = d; bi = k; }
+    }
+    if (bi > 0) { keep[bi] = 1; st.push([i, bi], [bi, j]); }
+  }
+  const o: number[] = []; for (let k = 0; k < n; k++) if (keep[k]) o.push(v[2 * k], v[2 * k + 1]); return o;
+}
+
+/**
+ * DXF chiziqlari (model fazosi + bloklar ichi, ichma-ich ≤ 4) — 2D, s'yomka nuqtalari tizimida.
+ * Koʻp chizmalarda s'yomka blok sifatida masshtab bilan qoʻyilgan (masalan mm da, ×1000): model fazosi s'yomka nuqtalari bilan mos kelmasa,
+ * nuqtalar tizimiga tushadigan blok qoʻyilishining teskarisi butun chizmaga qoʻllanadi.
+ */
+export function dxfPlan(pairs: [number, string][], pts: number[], zl: number[][]): PlanLine[] {
+  // s'yomka (balandlikli) nuqtalar qutisi
+  let A0 = Infinity, B0 = Infinity, A1 = -Infinity, B1 = -Infinity;
+  const ext = (a: number, b: number) => { if (a < A0) A0 = a; if (a > A1) A1 = a; if (b < B0) B0 = b; if (b > B1) B1 = b; };
+  for (let q = 0; q < pts.length; q += 3) ext(pts[q], pts[q + 1]); for (const l of zl) for (let q = 0; q < l.length; q += 3) ext(l[q], l[q + 1]);
+  if (!(A1 >= A0 && B1 >= B0)) return [];
+  const pad = Math.max(A1 - A0, B1 - B0) * 0.6 + 1e-6;
+  const inBox = (x: number, y: number) => x >= A0 - pad && x <= A1 + pad && y >= B0 - pad && y <= B1 + pad;
+
+  // boʻlimlar
+  type Ent = { t: string; g: [number, string][] };
+  const blocks = new Map<string, { bx: number; by: number; ents: Ent[] }>(), model: Ent[] = [];
+  let sec = '', cur: { bx: number; by: number; ents: Ent[] } | null = null;
+  for (let i = 0; i < pairs.length;) {
+    const [c, v0] = pairs[i];
+    if (c !== 0) { i++; continue; }
+    const t = v0.trim(); let j = i + 1; const g: [number, string][] = [];
+    while (j < pairs.length && pairs[j][0] !== 0) { g.push(pairs[j]); j++; }
+    i = j;
+    if (t === 'SECTION') { sec = (g.find(x => x[0] === 2)?.[1] ?? '').trim(); continue; }
+    if (t === 'ENDSEC') { sec = ''; continue; }
+    if (sec === 'BLOCKS') {
+      if (t === 'BLOCK') { const n = (g.find(x => x[0] === 2)?.[1] ?? '').trim(); const f = (k: number) => num(g.find(x => x[0] === k)?.[1] ?? '0'); cur = { bx: f(10), by: f(20), ents: [] }; blocks.set(n, cur); }
+      else if (t === 'ENDBLK') cur = null;
+      else if (cur) cur.ents.push({ t, g });
+    } else if (sec === 'ENTITIES') model.push({ t, g });
+  }
+
+  // chiziqlar (dunyo tizimida), har biri qaysi yuqori darajadagi qoʻyilishdan
+  type Raw = { l: string; v: number[]; root: number };
+  const out: Raw[] = [], roots: Aff[] = [];
+  let budget = 600_000;
+  const walk = (ents: Ent[], M: Aff, depth: number, root: number, pre: string, parentLayer: string) => {
+    let poly: { l: string; v: number[]; closed: boolean } | null = null;
+    const push = (l: string, v: number[]) => { if (v.length < 4 || budget <= 0) return; const o: number[] = []; for (let k = 0; k + 1 < v.length; k += 2) { const p = affPt(M, v[k], v[k + 1]); if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return; o.push(p[0], p[1]); } budget -= o.length / 2; out.push({ l, v: o, root }); };
+    const flush = () => { if (poly) { if (poly.closed && poly.v.length >= 6) poly.v.push(poly.v[0], poly.v[1]); push(poly.l, poly.v); } poly = null; };
+    for (const { t, g } of ents) {
+      if (budget <= 0) return;
+      const f = (k: number, d = 0) => { const p = g.find(x => x[0] === k); return p ? num(p[1]) : d; };
+      if (f(67) === 1) continue;   // qogʻoz fazosi
+      const lay0 = (g.find(x => x[0] === 8)?.[1] ?? '0').trim();
+      const lay = lay0 === '0' && parentLayer ? parentLayer : lay0;
+      const L = pre ? `${pre} / ${lay}` : lay;
+      const mir = f(230, 1) < 0 ? -1 : 1;   // OCS (0,0,−1): x teskari
+      switch (t) {
+        case 'LINE': push(L, [f(10), f(20), f(11), f(21)]); break;
+        case 'LWPOLYLINE': {
+          const v: number[] = [], bul: number[] = []; let x: number | null = null;
+          for (const [c, val] of g) { if (c === 10) x = num(val); else if (c === 20 && x != null) { v.push(mir * x, num(val)); bul.push(0); x = null; } else if (c === 42 && bul.length) bul[bul.length - 1] = num(val); }
+          const closed = !!(f(70) & 1), n = v.length / 2, o: number[] = [];
+          for (let k = 0; k < n; k++) {
+            o.push(v[2 * k], v[2 * k + 1]);
+            const k2 = k + 1 < n ? k + 1 : closed ? 0 : -1, b = mir * bul[k];
+            if (k2 < 0 || !b) continue;
+            // yoy (bulge): markaziy burchak 4·atan(b)
+            const x1 = v[2 * k], y1 = v[2 * k + 1], x2 = v[2 * k2], y2 = v[2 * k2 + 1], th = 4 * Math.atan(b), d = Math.hypot(x2 - x1, y2 - y1);
+            if (!d) continue;
+            const r = d / (2 * Math.sin(th / 2)), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, hh = r * Math.cos(th / 2);
+            const cx = mx - hh * (y2 - y1) / d, cy = my + hh * (x2 - x1) / d, a1 = Math.atan2(y1 - cy, x1 - cx), seg = Math.max(2, Math.min(24, Math.ceil(Math.abs(th) / (Math.PI / 12))));
+            for (let s = 1; s < seg; s++) { const a = a1 + th * s / seg; o.push(cx + Math.abs(r) * Math.cos(a), cy + Math.abs(r) * Math.sin(a)); }
+          }
+          if (closed && o.length >= 6) o.push(o[0], o[1]);
+          push(L, o); break;
+        }
+        case 'POLYLINE': flush(); if (!(f(70) & 64)) poly = { l: L, v: [], closed: !!(f(70) & 1) }; break;
+        case 'VERTEX': if (poly) (poly as { v: number[] }).v.push(mir * f(10), f(20)); break;
+        case 'SEQEND': flush(); break;
+        case 'SPLINE': {
+          // mos nuqtalar (11) boʻlsa — ular, aks holda boshqaruv nuqtalari (10)
+          const fit: number[] = [], ctl: number[] = []; let x: number | null = null, xf: number | null = null;
+          for (const [c, val] of g) { if (c === 10) x = num(val); else if (c === 20 && x != null) { ctl.push(x, num(val)); x = null; } else if (c === 11) xf = num(val); else if (c === 21 && xf != null) { fit.push(xf, num(val)); xf = null; } }
+          push(L, fit.length >= 4 ? fit : ctl); break;
+        }
+        case 'CIRCLE': case 'ARC': {
+          const cx = mir * f(10), cy = f(20), r = f(40); if (!(r > 0)) break;
+          let a0 = 0, a1 = 2 * Math.PI;
+          if (t === 'ARC') { a0 = f(50) * Math.PI / 180; a1 = f(51) * Math.PI / 180; if (a1 <= a0) a1 += 2 * Math.PI; if (mir < 0) { const t0 = Math.PI - a1; a1 = Math.PI - a0; a0 = t0; } }
+          const n = Math.max(4, Math.min(32, Math.ceil((a1 - a0) / (Math.PI / 12)))), v: number[] = [];
+          for (let s = 0; s <= n; s++) { const a = a0 + (a1 - a0) * s / n; v.push(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+          push(L, v); break;
+        }
+        case 'INSERT': {
+          const name = (g.find(x => x[0] === 2)?.[1] ?? '').trim(), b = blocks.get(name);
+          if (!b || depth >= 4 || name.startsWith('*')) break;   // *D (oʻlcham), *U — anonim
+          const sx = f(41, 1), sy = f(42, 1), a = f(50) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), px = mir * f(10), py = f(20);
+          // dunyo = P + R·S·(p − B)
+          let T: Aff = [cs * sx, -sn * sy, sn * sx, cs * sy, 0, 0];
+          const o = affPt(T, b.bx, b.by); T = [T[0], T[1], T[2], T[3], px - o[0], py - o[1]];
+          if (mir < 0) T = affMul([-1, 0, 0, 1, 0, 0], T);
+          const Mc = affMul(M, T);
+          if (depth === 0) { roots.push(Mc); walk(b.ents, Mc, 1, roots.length - 1, name, lay); }
+          else walk(b.ents, Mc, depth + 1, root, pre, lay);
+          break;
+        }
+      }
+    }
+    flush();
+  };
+  walk(model, AFF_I, 0, -1, '', '');
+  if (!out.length) return [];
+
+  // tizim: model fazosi nuqtalar bilan mos kelmasa — nuqtalarga tushadigan blok qoʻyilishining teskarisi
+  const med = (ls: Raw[]): [number, number] | null => { const xs: number[] = [], ys: number[] = []; for (const r of ls) for (let k = 0; k + 1 < r.v.length; k += 2 * Math.max(1, Math.floor(r.v.length / 20))) { xs.push(r.v[k]); ys.push(r.v[k + 1]); } return xs.length ? [median(xs), median(ys)] : null; };
+  const byRoot = new Map<number, Raw[]>(); for (const r of out) { const a = byRoot.get(r.root); if (a) a.push(r); else byRoot.set(r.root, [r]); }
+  let fix: Aff | null = null, main = -2;
+  for (const [ri, ls] of byRoot) { const m = med(ls); if (m && inBox(m[0], m[1])) { main = ri; break; } }
+  if (main === -2) for (const [ri, ls] of byRoot) {
+    if (ri < 0) continue;
+    const inv = affInv(roots[ri]), m = med(ls); if (!inv || !m) continue;
+    const p = affPt(inv, m[0], m[1]); if (inBox(p[0], p[1])) { fix = inv; main = ri; break; }
+  }
+  if (main === -2) return [];
+
+  // s'yomka atrofidagilar, soddalashtirilgan; chegaradan oshsa — avval s'yomka bilan mos kelgan qism, keyin kattalari (yoʻl, chegara), mayda belgilar oxirida
+  const tol = Math.max(A1 - A0, B1 - B0) * 1e-4;
+  const cand: { l: string; v: number[]; k: number }[] = [];
+  for (const r of out) {
+    let v = r.v;
+    if (fix) { const o: number[] = []; for (let k = 0; k + 1 < v.length; k += 2) { const p = affPt(fix, v[k], v[k + 1]); o.push(p[0], p[1]); } v = o; }
+    let any = false, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let k = 0; k + 1 < v.length; k += 2) { const x = v[k], y = v[k + 1]; if (!any && inBox(x, y)) any = true; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (!any) continue;
+    const size = Math.max(x1 - x0, y1 - y0); if (size < tol * 3) continue;
+    v = simplify2(v, tol);
+    if (v.length >= 4) cand.push({ l: r.l.slice(0, 80), v, k: (r.root === main ? 1e12 : 0) + size });
+  }
+  cand.sort((a, b) => b.k - a.k);
+  const res: PlanLine[] = []; let nv = 0;
+  for (const c of cand) { if (nv + c.v.length / 2 > PLAN_MAX_V) continue; nv += c.v.length / 2; res.push({ l: c.l, v: c.v }); }
+  return res;
 }
 
 export function parseTopo(name: string, text: string): TopoRaw {
@@ -156,6 +326,8 @@ export interface TopoPlan {
   bbox: [number, number, number, number];
   /** mahalliy tizimda: s'yomka markazining fayldagi (sharq, shimol) koordinatasi — shahar xotirasi uchun */
   loc?: { e: number; n: number };
+  /** chizma chiziqlari WGS84 da ([lng, lat] ketma-ket) — «Joyiga qoʻyish» oynasida koʻrish uchun */
+  plan?: PlanLine[];
   warn: string[];
 }
 
@@ -231,7 +403,8 @@ export function planTopo(raw: TopoRaw, anchor: LngLat, swap?: boolean): TopoPlan
     if (xyz.length / 3 > TOPO_MAX_PTS) { warn.push(`Nuqtalar ${TOPO_MAX_PTS.toLocaleString('ru-RU')} tadan oshdi — qolgani tashlandi`); break; }
   }
   if (t.crs !== 'mahalliy' && !near([(W + Ea) / 2, (S + Nn) / 2])) warn.push('S\'yomka loyiha joyidan uzoqda');
-  return { xyz, crs: t.crs, swapped: t.swapped, nPts: pts.length / 3, nLines: lines.length, zmin, zmax, bbox: [W, S, Ea, Nn], ...(loc ? { loc } : {}), warn };
+  const T = t.T, plan = raw.plan?.map(pl => { const v: number[] = []; for (let k = 0; k + 1 < pl.v.length; k += 2) { const p = T(pl.v[k], pl.v[k + 1]); v.push(Math.round(p[0] * 1e7) / 1e7, Math.round(p[1] * 1e7) / 1e7); } return { l: pl.l, v }; });
+  return { xyz, crs: t.crs, swapped: t.swapped, nPts: pts.length / 3, nLines: lines.length, zmin, zmax, bbox: [W, S, Ea, Nn], ...(loc ? { loc } : {}), ...(plan?.length ? { plan } : {}), warn };
 }
 
 /* ---------- 3. Hujjatdagi tavsif ---------- */
@@ -248,6 +421,8 @@ export interface TopoMeta {
   added: string;
   /** mahalliy tizim: s'yomka markazi fayl koordinatalarida (shahar xotirasi) */
   loc?: { e: number; n: number };
+  /** chizma chiziqlari soni (oʻzi — IndexedDB da, nuqtalar yonida) */
+  nPlan?: number;
   /** 11.12: foydalanuvchi joylashi (sudrash / 2 nuqta / shahar xotirasi) — bbox markazi atrofida */
   fit?: TopoFit;
 }
@@ -258,7 +433,7 @@ export function cleanTopo(t: unknown): TopoMeta | null {
   const bb = Array.isArray(o.bbox) && o.bbox.length === 4 && o.bbox.every(v => typeof v === 'number' && Number.isFinite(v)) ? o.bbox as TopoMeta['bbox'] : [0, 0, 0, 0] as TopoMeta['bbox'];
   const crs = typeof o.crs === 'string' && /^(wgs84|mahalliy|utm\d{1,2})$/.test(o.crs) ? o.crs as TopoCrs : 'mahalliy';
   const loc = o.loc && Number.isFinite(o.loc.e) && Number.isFinite(o.loc.n) ? { e: +o.loc.e, n: +o.loc.n } : null, fit = cleanFit(o.fit);
-  return { id: o.id, name: String(o.name ?? '').slice(0, 120), crs, swapped: o.swapped === true, nPts: n(o.nPts), nLines: n(o.nLines), zmin: n(o.zmin), zmax: n(o.zmax), bbox: bb, added: String(o.added ?? '').slice(0, 30), ...(loc ? { loc } : {}), ...(fit ? { fit } : {}) };
+  return { id: o.id, name: String(o.name ?? '').slice(0, 120), crs, swapped: o.swapped === true, nPts: n(o.nPts), nLines: n(o.nLines), zmin: n(o.zmin), zmax: n(o.zmax), bbox: bb, added: String(o.added ?? '').slice(0, 30), ...(loc ? { loc } : {}), ...(n(o.nPlan) > 0 ? { nPlan: Math.round(n(o.nPlan)) } : {}), ...(fit ? { fit } : {}) };
 }
 /* ---------- 3a. Joyiga qoʻyish (11.12; egasi: «hamma ham geodezistdan UTM olib bera olmaydi — Labda toʻgʻrilash oson boʻlsin») ---------- */
 

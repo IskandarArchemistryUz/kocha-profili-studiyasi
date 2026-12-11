@@ -9110,5 +9110,8 @@
 "${p} % foyda bilan": "avec ${p} % de bénéfice",
 "yerga pul qolmaydi": "il ne reste rien pour le terrain",
 "auksion narxidan ${k} baravar koʻp": "${k} fois le prix aux enchères",
-"auksion narxidan past — yer qimmatga tushadi": "sous le prix aux enchères — le terrain coûte trop cher"
+"auksion narxidan past — yer qimmatga tushadi": "sous le prix aux enchères — le terrain coûte trop cher",
+"Chizma chiziqlari": "Lignes du dessin",
+"Chizma (bloksiz)": "Dessin (hors blocs)",
+"Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi": "${n} lignes extraites du dessin (routes, bâtiments, fossés…) — visibles sur l'image satellite dans «Caler sur la carte»"
 }

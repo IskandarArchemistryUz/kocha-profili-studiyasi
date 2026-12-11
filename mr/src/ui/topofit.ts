@@ -8,7 +8,7 @@
  * Hisob — core/topo.ts (fitPoint, fitFromPairs, cityFitOf, fitFromCity).
  */
 import type { LngLat } from '../core/doc';
-import { fitPoint, fitFromPairs, topoCenter, type TopoMeta, type TopoFit, type CityFit } from '../core/topo';
+import { fitPoint, fitFromPairs, topoCenter, type TopoMeta, type TopoFit, type CityFit, type PlanLine } from '../core/topo';
 import { worldStyle, basePrefs } from '../context/mapstyle';
 import { initEsriKey } from '../context/esrikey';
 import { h, svgIcon, IC, fmt } from './dom';
@@ -33,6 +33,8 @@ export interface TopoFitOpts {
   meta: TopoMeta;
   /** asl nuqtalar (fit siz), [lng, lat, z] */
   xyz: ArrayLike<number>;
+  /** chizma chiziqlari (WGS84, fit siz) — boʻlsa sputnik ustida koʻrinadi va 2 nuqtada burchaklariga yopishadi */
+  plan?: PlanLine[];
   site: LngLat[] | null;
   onDone: (fit: TopoFit | null) => void;
 }
@@ -52,6 +54,21 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   const N = Math.floor(o.xyz.length / 3), stepK = Math.max(1, Math.ceil(N / 5000)), src: [number, number, number][] = [];
   for (let k = 0; k < N; k += stepK) src.push([o.xyz[3 * k], o.xyz[3 * k + 1], o.xyz[3 * k + 2]]);
   const zr = [t.zmin, t.zmax > t.zmin ? t.zmax : t.zmin + 1];
+  // chizma: guruh = blok nomi («Topo umumiy / (007) Здания» → «Topo umumiy»), blokdan tashqaridagilar — «Chizma»
+  const plan = o.plan ?? [], grpOf = (l: string) => { const i = l.indexOf(' / '); return i > 0 ? l.slice(0, i) : ''; };
+  const groups: { name: string; n: number }[] = [];
+  const gIdx = plan.map(pl => { const g = grpOf(pl.l); let k = groups.findIndex(x => x.name === g); if (k < 0) { k = groups.length; groups.push({ name: g, n: 0 }); } groups[k].n++; return k; });
+  const G_COL = ['#3fe0ff', '#ff5ad1', '#ffb020', '#9dff5a', '#ffffff', '#b28dff'];
+  // avval faqat s'yomka bilan mos kelgan guruh (birinchisi) — loyiha chizmasi sputnik ustida chalgʻitmasin; qolganlari belgilab yoqiladi
+  const gOn = groups.map((_, i) => i === 0);
+  // 2 nuqta uchun yopishish nuqtalari: s'yomka nuqtalari + chizma uchlari (bino burchaklari, yoʻl sinishlari), ≤ 30 000
+  const snapOf = (): LngLat[] => {
+    const a: LngLat[] = src.map(p => [p[0], p[1]]); let nv = 0; plan.forEach((pl, i) => { if (gOn[gIdx[i]]) nv += pl.v.length / 2; });
+    const st = Math.max(1, Math.ceil(nv / 30_000)); let c = 0;
+    plan.forEach((pl, i) => { if (!gOn[gIdx[i]]) return; for (let k = 0; k + 1 < pl.v.length; k += 2) if (c++ % st === 0) a.push([pl.v[k], pl.v[k + 1]]); });
+    return a;
+  };
+  let snap = snapOf();
   // s'yomka qutisi (asl), burchaklari
   const corners: LngLat[] = [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]];
   const halfH = (bb[3] - bb[1]) / 2 * KY;
@@ -80,6 +97,7 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   const rotHandle = (): LngLat => { const a = fit.rot * Math.PI / 180, r = halfH * 1.15 + 8, c = center(), kc = latK(c[1]); return [c[0] - Math.sin(a) * r / kc, c[1] + Math.cos(a) * r / KY]; };
   const ptsGeo = () => ({ type: 'FeatureCollection', features: src.map(p => { const q = F([p[0], p[1]]); return { type: 'Feature', properties: { z: p[2] }, geometry: { type: 'Point', coordinates: q } }; }) });
   const boxGeo = () => ({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...corners, corners[0]].map(F) } }] });
+  const planGeo = () => ({ type: 'FeatureCollection', features: plan.flatMap((pl, i) => { if (!gOn[gIdx[i]]) return []; const c: LngLat[] = []; for (let k = 0; k + 1 < pl.v.length; k += 2) c.push(F([pl.v[k], pl.v[k + 1]])); return [{ type: 'Feature', properties: { g: gIdx[i] }, geometry: { type: 'LineString', coordinates: c } }]; }) });
   const pairGeo = () => ({ type: 'FeatureCollection', features: pairs.filter(p => p.dst).map(p => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [F(p.src), p.dst!] } })) });
 
   /* ---------- panel ---------- */
@@ -99,7 +117,12 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
     const err = fit.how === 'nuqta' && fit.err != null ? h('div', { class: 'tf-err' + (fit.err > 1 ? ' warn' : ''), id: 'tfErr' }, tf('Oʻrtacha xato ±${e} m', { e: fmt(fit.err, 2) })) : null;
     side.replaceChildren(...([
       seg, h('p', { class: 'tf-hint' }, hint),
-      mode === 'nuqta' ? list : null, mode === 'nuqta' && pairs.length ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'tfPairsOff', onclick: () => { pairs = []; res = []; solve(); } }, tr('Juftlarni tozalash')) : null,
+      mode === 'nuqta' ? list : null,
+      groups.length ? h('div', { class: 'tf-grp', id: 'tfPlan' }, h('div', { class: 'tf-grp-h' }, tr('Chizma chiziqlari')),
+        ...groups.map((g, i) => h('label', { class: 'tf-grp-i' },
+          h('input', { type: 'checkbox', id: `tfPlan${i}`, checked: gOn[i], onchange: (e: Event) => { gOn[i] = (e.target as HTMLInputElement).checked; snap = snapOf(); update(); } }),
+          h('span', { class: 'tf-sw', style: `background:${G_COL[i % G_COL.length]}` }),
+          h('span', { class: 'tf-gn' }, g.name || tr('Chizma (bloksiz)')), h('span', { class: 'tf-gc' }, fmt(g.n))))) : null, mode === 'nuqta' && pairs.length ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'tfPairsOff', onclick: () => { pairs = []; res = []; solve(); } }, tr('Juftlarni tozalash')) : null,
       h('div', { class: 'tf-vals' }, ...([
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Siljish')), h('b', { id: 'tfShift' }, tf('${d} m', { d: fmt(Math.hypot(fit.dx, fit.dy), 1) }))),
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Burilish, °')), rotIn),
@@ -146,11 +169,19 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
     });
     mapBox.classList.toggle('pick', mode === 'nuqta');
   }
+  // sudrashda — kadrga bitta yangilash (chizma chiziqlari koʻp boʻlsa ham sichqoncha ortda qolmasin)
+  let raf = 0;
   function update(dragging = false): void {
+    if (dragging) { if (!raf) raf = requestAnimationFrame(() => { raf = 0; apply(true); }); return; }
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    apply(false);
+  }
+  function apply(dragging: boolean): void {
     const sp = mm.getSource('tf-pts') as import('maplibre-gl').GeoJSONSource | undefined; if (!sp) return;
     sp.setData(ptsGeo() as never);
     (mm.getSource('tf-box') as import('maplibre-gl').GeoJSONSource).setData(boxGeo() as never);
     (mm.getSource('tf-pair') as import('maplibre-gl').GeoJSONSource).setData(pairGeo() as never);
+    if (plan.length) (mm.getSource('tf-plan') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(planGeo() as never);
     if (!dragging) { syncMarkers(); drawSide(); }
     else { const s = side.querySelector('#tfShift'); if (s) s.textContent = tf('${d} m', { d: fmt(Math.hypot(fit.dx, fit.dy), 1) }); const r = side.querySelector<HTMLInputElement>('#tfRot'); if (r) r.value = String(Math.round(fit.rot * 100) / 100); if (mode === 'sudrash') mRot.setLngLat(rotHandle() as [number, number]); }
   }
@@ -169,9 +200,9 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
     if (last && !last.dst) { last.dst = [e.lngLat.lng, e.lngLat.lat]; solve(); return; }
     if (pairs.length >= 6) return;
     let best = -1, bd = 18 * 18;
-    for (let k = 0; k < src.length; k++) { const q = mm.project(F([src[k][0], src[k][1]]) as [number, number]), d = (q.x - e.point.x) ** 2 + (q.y - e.point.y) ** 2; if (d < bd) { bd = d; best = k; } }
+    for (let k = 0; k < snap.length; k++) { const q = mm.project(F(snap[k]) as [number, number]), d = (q.x - e.point.x) ** 2 + (q.y - e.point.y) ** 2; if (d < bd) { bd = d; best = k; } }
     if (best < 0) return;
-    pairs.push({ src: [src[best][0], src[best][1]], dst: null }); drawSide(); syncMarkers();
+    pairs.push({ src: [snap[best][0], snap[best][1]], dst: null }); drawSide(); syncMarkers();
   });
   // «style.load» — uslub tayyor (vektor manba ochilmasa ham: sputnik/OSM tarmogʻi yopiq boʻlsa, s'yomka baribir koʻrinadi)
   let ready = false;
@@ -181,6 +212,10 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
     mm.addSource('tf-box', { type: 'geojson', data: boxGeo() as never });
     mm.addSource('tf-pair', { type: 'geojson', data: pairGeo() as never });
     if (o.site?.length) { mm.addSource('tf-site', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...o.site, o.site[0]] } } as never }); mm.addLayer({ id: 'tf-site', type: 'line', source: 'tf-site', paint: { 'line-color': '#ff4d4d', 'line-width': 2.2 } }); }
+    if (plan.length) {
+      mm.addSource('tf-plan', { type: 'geojson', data: planGeo() as never });
+      mm.addLayer({ id: 'tf-plan', type: 'line', source: 'tf-plan', paint: { 'line-color': ['match', ['%', ['get', 'g'], G_COL.length], ...G_COL.flatMap((c, i) => [i, c]), '#ffffff'] as never, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, .8, 19, 1.6], 'line-opacity': .9 } });
+    }
     mm.addLayer({ id: 'tf-box', type: 'line', source: 'tf-box', paint: { 'line-color': '#ffffff', 'line-width': 1.4, 'line-dasharray': [3, 2], 'line-opacity': .85 } });
     mm.addLayer({ id: 'tf-pts', type: 'circle', source: 'tf-pts', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 1.6, 18, 3.6], 'circle-color': ['interpolate', ['linear'], ['get', 'z'], zr[0], '#2ec4ff', (zr[0] + zr[1]) / 2, '#f5f06a', zr[1], '#ff5a36'], 'circle-stroke-color': '#111', 'circle-stroke-width': .5 } });
     mm.addLayer({ id: 'tf-pair', type: 'line', source: 'tf-pair', paint: { 'line-color': '#ffffff', 'line-width': 1.5, 'line-dasharray': [1, 1.5] } });
@@ -188,5 +223,5 @@ export async function openTopoFit(o: TopoFitOpts): Promise<void> {
   };
   mm.once('style.load', init); if (mm.isStyleLoaded()) init();
   drawSide();
-  (wrap as unknown as { __tf: unknown }).__tf = { get fit() { return fit; }, pairs: () => pairs, map: mm, F, src };
+  (wrap as unknown as { __tf: unknown }).__tf = { get fit() { return fit; }, pairs: () => pairs, map: mm, F, src, plan: () => plan.length, snap: () => snap.length };
 }
