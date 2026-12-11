@@ -6738,6 +6738,8 @@
 "Tez — eskiz va variantlar uchun, taxminan 20 soniya.": ["","Fast — for drafts and variants, about 20 seconds.","Быстро — для эскизов и вариантов, около 20 секунд."],
 "Pro 2K — geometriya va materiallar aniqroq, taxminan 40 soniya.": ["","Pro 2K — more accurate geometry and materials, about 40 seconds.","Pro 2K — точнее геометрия и материалы, около 40 секунд."],
 "Pro 4K — taqdimot va chop etish uchun, taxminan 1 daqiqa.": ["","Pro 4K — for presentations and print, about 1 minute.","Pro 4K — для презентаций и печати, около 1 минуты."],
+"Badiiy 2K": ["","Artistic 2K","Художественный 2K"],
+"Badiiy 2K — uslublar va grafika uchun eng kuchli, taxminan 30 soniya.": ["","Artistic 2K — strongest for styles and graphics, about 30 seconds.","Художественный 2K — лучший для стилей и графики, около 30 секунд."],
 "Render vaqtincha ishlamayapti": ["","Rendering is temporarily unavailable","Рендер временно не работает"],
 "${c} tanga": ["","${c} credits","${c} монет"],
 "Hamma natijalar": ["","All results","Все результаты"],
