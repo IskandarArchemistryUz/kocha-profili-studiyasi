@@ -39,6 +39,16 @@ export function fmt(v: number, d = 0): string {
   return v.toLocaleString(getLang() === 'en' ? 'en-US' : 'ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
+/**
+ * Brauzerga navbat berish (10.12): kiritish (Esc, «Bekor qilish») va kadr chizish uchun — uzun ishni boʻlaklarga boʻlishda.
+ * Tab koʻrinib tursa — keyingi kadr chizilgandan keyin (rAF → xabar); fon tabida rAF kelmaydi, setTimeout esa 1 s gacha choʻziladi —
+ * MessageChannel xabari (kadrsiz, kechikishsiz). paint = false — kadr kutilmaydi (faqat kiritish uchun, tezroq).
+ */
+export function uiTurn(paint = true): Promise<void> {
+  const post = (r: () => void) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); };
+  return new Promise(r => { if (paint && document.visibilityState === 'visible') requestAnimationFrame(() => post(r)); else post(r); });
+}
+
 let toastT: ReturnType<typeof setTimeout> | undefined;
 export function toast(msg: string): void {
   if (CHUNK_ERR.test(msg)) { staleSite(); return; }   // eski sahifa — «Failed to fetch dynamically imported module» oʻrniga tushunarli xabar

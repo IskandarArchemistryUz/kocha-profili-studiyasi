@@ -28,7 +28,7 @@ import { housePlan, housePlanSvg } from '../core/lowplan';
 import { sheetLayout, stageOf, type SheetInner } from '../core/sheet';
 import { sheetSvg, sheetChecks, recommendScale, layerOf, bandOn, SHEET_DEFAULT, SHEET_KINDS, SHEET_LAYERS, SCALES, PAPERS, FONTS, type SheetCtx, type SheetSvc, type SheetOpts, type SheetResult, type Paper, type SheetLayerId } from '../core/sheet';
 import { LABEL_MODES, type LabelMode } from '../core/labels';
-import { h, download, toast, svgIcon, icl, IC, fmt } from './dom';
+import { h, download, toast, svgIcon, icl, IC, fmt, uiTurn } from './dom';
 import { check, dropdown, stepper, sw } from './controls';
 import { tr, tf, trSvg } from '../i18n';
 import { logoSvg } from './logo';
@@ -430,27 +430,41 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
    * Chizish davomida varaqlar roʻyxati yopiq (pardasi bor) — tartib oʻzgarmaydi. Keyin PDF avvalgidek (svgPdf: darvoza, boʻlaklar).
    */
   let albumJob: { stop: boolean } | null = null;
+  /** jarayon pardasi: sarlavha, «N / M …», chiziq, nom, «Bekor qilish» (job.stop) */
+  const busyPane = (title: string, job: { stop: boolean }) => {
+    const cnt = h('span', { class: 'sh-busy-n num', id: 'shBusyN' }), nm = h('span', { class: 't-small sh-busy-nm' }), bar = h('i');
+    const el = h('div', { class: 'sh-busy', id: 'shBusy', role: 'status', 'aria-live': 'polite' },
+      h('div', { class: 'sh-busy-box' }, h('b', {}, title), cnt, h('div', { class: 'sh-busy-bar' }, bar), nm,
+        h('button', { type: 'button', class: 'btn btn-sm', id: 'shBusyStop', onclick: () => { job.stop = true; } }, tr('Bekor qilish'))));
+    wrap.append(el);
+    return { el, set: (text: string, part: number, name = '') => { cnt.textContent = text; bar.style.width = `${Math.round(part * 100)}%`; nm.textContent = name; } };
+  };
   const pdfAll = async (): Promise<void> => {
     if (albumJob) return;
-    const job: { stop: boolean } = { stop: false }, n = sheets.length, pages: SheetResult[] = [], keep = lastInner;
-    const cnt = h('span', { class: 'sh-busy-n num', id: 'shBusyN' }), nm = h('span', { class: 't-small sh-busy-nm' }), bar = h('i');
-    const pane = h('div', { class: 'sh-busy', id: 'shBusy', role: 'status', 'aria-live': 'polite' },
-      h('div', { class: 'sh-busy-box' }, h('b', {}, tr('Albom tayyorlanmoqda…')), cnt, h('div', { class: 'sh-busy-bar' }, bar), nm,
-        h('button', { type: 'button', class: 'btn btn-sm', id: 'shBusyStop', onclick: () => { job.stop = true; } }, tr('Bekor qilish'))));
-    const show = (i: number) => { cnt.textContent = tf('${i} / ${n} varaq chizildi', { i, n }); bar.style.width = `${Math.round(i / n * 100)}%`; nm.textContent = i < n ? sheetName(i) : ''; };
-    albumJob = job; show(0); wrap.append(pane);
+    const job: { stop: boolean } = { stop: false }, n = sheets.length, pages: SheetResult[] = [], keep = lastInner, file = `${safe(doc.name)}_albom.pdf`;
+    const show = (p: ReturnType<typeof busyPane>, i: number) => p.set(tf('${i} / ${n} varaq chizildi', { i, n }), i / n, i < n ? sheetName(i) : '');
+    albumJob = job; const pane = busyPane(tr('Albom tayyorlanmoqda…'), job); show(pane, 0);
     try {
       await uiTurn();
       for (let i = 0; i < n; i++) {
         if (job.stop || !wrap.isConnected) { if (wrap.isConnected) toast(tr('Albom bekor qilindi')); return; }
-        show(i); await uiTurn();
+        show(pane, i); await uiTurn();
         pages.push(run(norm(sheets[i].opts), i));
       }
-      show(n);
+      show(pane, n);
     } catch (e) { toast(`PDF: ${(e as Error).message}`); return; }
-    finally { lastInner = keep; pane.remove(); albumJob = null; }
-    toast(tr('Albom tayyorlanmoqda…'));
-    svgPdf(pages, `${safe(doc.name)}_albom.pdf`).catch(e => toast(`PDF: ${(e as Error).message}`));
+    finally { lastInner = keep; pane.el.remove(); if (job.stop || !pages.length || pages.length < n) albumJob = null; }
+    // 10.12: PDF bosqichi ham boʻlaklab (ui/pdf.ts) — parda darvozadan (toza / belgili fayl oynasi) keyin, birinchi sahifada chiqadi
+    let pdfPane: ReturnType<typeof busyPane> | null = null;
+    try {
+      await svgPdf(pages, file, undefined, (d, t) => {
+        if (job.stop || !wrap.isConnected) return false;
+        pdfPane ??= busyPane(tr('PDF tayyorlanmoqda…'), job);
+        pdfPane.set(tf('${i} / ${n} sahifa PDF ga yozildi', { i: d, n: t }), d / t);
+      });
+      if (job.stop) toast(tr('Albom bekor qilindi'));
+    } catch (e) { toast(`PDF: ${(e as Error).message}`); }
+    finally { (pdfPane as ReturnType<typeof busyPane> | null)?.el.remove(); albumJob = null; }
   };
   function menu(): void {
     popMenu(dl, [h('div', { class: 'mh' }, tr('Yuklab olish · joriy varaq')),
@@ -751,16 +765,6 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   render();
   requestAnimationFrame(applyZoom);
   new ResizeObserver(() => { if (!zoom) applyZoom(); }).observe(view);
-}
-
-/**
- * Brauzerga navbat berish (10.12): kiritish (Esc, «Bekor qilish») va kadr chizish uchun. Tab koʻrinib tursa — keyingi kadr chizilgandan keyin
- * (rAF → xabar: jarayon yozuvi har varaqdan keyin ekranda yangilanadi); fon tabida rAF kelmaydi, setTimeout esa 1 s gacha choʻziladi —
- * MessageChannel xabari (kadrsiz, kechikishsiz).
- */
-function uiTurn(): Promise<void> {
-  const post = (r: () => void) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); };
-  return new Promise(r => { if (document.visibilityState === 'visible') requestAnimationFrame(() => post(r)); else post(r); });
 }
 
 /** Varaq nomi — roʻyxatda va «Albom tarkibi» oynasida (10.12: openGraphics ichidan chiqarildi) */

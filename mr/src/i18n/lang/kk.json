@@ -1272,6 +1272,7 @@
 "Albom tayyorlanmoqda…": "Альбом дайындалуда…",
 "${i} / ${n} varaq chizildi": "${i} / ${n} парақ сызылды",
 "Albom bekor qilindi": "Альбом бас тартылды",
+"${i} / ${n} sahifa PDF ga yozildi": "PDF-ке ${i} / ${n} бет жазылды",
 "Yuklab olish · joriy varaq": "Экспорт · ағымдағы парақ",
 "PDF — vektor": "PDF — вектор",
 "SVG — qatlamlar bilan": "SVG — қабатшалармен",

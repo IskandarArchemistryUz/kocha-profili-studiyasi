@@ -1272,6 +1272,7 @@
 "Albom tayyorlanmoqda…": "Préparation de l'album…",
 "${i} / ${n} varaq chizildi": "${i} / ${n} planches dessinées",
 "Albom bekor qilindi": "Album annulé",
+"${i} / ${n} sahifa PDF ga yozildi": "${i} / ${n} pages écrites dans le PDF",
 "Yuklab olish · joriy varaq": "Exporter · planche actuelle",
 "PDF — vektor": "PDF — vectoriel",
 "SVG — qatlamlar bilan": "SVG — avec calques",
