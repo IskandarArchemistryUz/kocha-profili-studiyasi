@@ -1,0 +1,33 @@
+/* 11.12: «Toposyomkani joyiga qoʻyish» oynasi (ui/topofit.ts) — ds2 tokenlari */
+.tf{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,20,20,.32);animation:fadeIn .2s var(--ease,ease)}
+.tf-box{width:min(1280px,100%);height:min(820px,calc(100vh - 32px));display:flex;flex-direction:column;overflow:hidden;background:var(--surface);color:var(--ink);border-radius:22px;box-shadow:var(--sh-float)}
+.tf-head{display:flex;align-items:flex-start;gap:16px;padding:18px 22px 12px}.tf-head>div{flex:1;min-width:0}
+.tf-head h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.tf-sub{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+.tf-body{flex:1;min-height:0;display:flex;gap:0;border-top:.5px solid var(--hairline)}
+.tf-map{flex:1;min-width:0;position:relative;background:#2b2d2f}
+.tf-map.pick .maplibregl-canvas{cursor:crosshair}
+.tf-side{flex:0 0 330px;display:flex;flex-direction:column;gap:12px;padding:16px 18px;overflow:auto}
+.tf-seg{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--fill)}
+.tf-seg button{flex:1;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:500 13px var(--sans,inherit);cursor:pointer}
+.tf-seg button[aria-checked=true]{background:var(--ink);color:var(--surface)}
+.tf-hint{margin:0;font-size:12.5px;line-height:1.5;color:var(--ink-2,var(--muted))}
+.tf-note{margin:0;font-size:11.5px;line-height:1.45;color:var(--muted)}
+.tf-vals{display:flex;flex-direction:column;gap:2px;padding:6px 10px;border-radius:12px;background:var(--grouped,var(--fill))}
+.tf-vals .li{display:flex;align-items:center;justify-content:space-between;min-height:34px;gap:10px;font-size:13px}
+.tf-num{width:84px;height:28px;border-radius:8px;border:.5px solid var(--hairline);background:var(--surface);color:var(--ink);padding:0 8px;font:500 13px var(--sans,inherit);text-align:right}
+.tf-nudge{display:flex;gap:6px;justify-content:flex-end;padding:4px 0}
+.tf-pairs{display:flex;flex-direction:column;gap:4px}
+.tf-pair{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 6px 0 8px;border-radius:10px;background:var(--fill);font-size:12.5px}
+.tf-pt{flex:1}
+.tf-no{width:20px;height:20px;border-radius:50%;background:#1f6feb;color:#fff;font:600 11px var(--sans,inherit);display:flex;align-items:center;justify-content:center}
+.tf-err{font-size:13px;font-weight:600;color:#21692b}.tf-err.warn{color:#9a5b00}
+.tf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:8px;border-top:.5px solid var(--hairline)}
+.tf-foot .spacer{flex:1}
+.tf-reset{align-self:flex-start}
+.tf-h{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:grab;display:flex;align-items:center;justify-content:center;color:#fff;font:600 15px var(--sans,inherit)}
+.tf-hc{background:rgba(255,255,255,.25)}.tf-hc::after{content:'';width:6px;height:6px;border-radius:50%;background:#fff}
+.tf-hr{background:#1f6feb}
+.tf-pm{width:22px;height:22px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 11px var(--sans,inherit);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
+.tf-pm.s{background:#1f6feb}.tf-pm.d{background:#f28c28}
+@media (max-width:760px){.tf-body{flex-direction:column}.tf-side{flex:0 0 auto;max-height:45%}}
