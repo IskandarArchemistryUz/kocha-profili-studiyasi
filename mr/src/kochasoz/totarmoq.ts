@@ -91,16 +91,50 @@ function projOn(P: XY[], q: XY): { d: number; s: number; pt: XY } {
 const lenOf = (P: XY[]) => { let a = 0; for (let i = 0; i + 1 < P.length; i++) a += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return a; };
 /** siniq chiziqning s0…s1 (m) oraligʻi */
 function cutLine(P: XY[], s0: number, s1: number): XY[] {
-  const out: XY[] = []; let acc = 0;
+  // 11.12: kesish nuqtasi chiziq choʻqqisiga toʻgʻri kelsa, oʻsha nuqta ikki marta yozilardi — Tarmoqda qoʻl yoʻnalishi
+  // (birinchi ikki nuqta orasidagi vektor) nol boʻlib, chorraha «oʻtkir burchak» deb 80 m gacha kesilardi (qora uchburchak)
+  const out: XY[] = [], push = (q: XY) => { const l = out[out.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.05) out.push(q); }; let acc = 0;
   const at = (i: number, s: number): XY => { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = (s - acc) / L; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
   for (let i = 0; i + 1 < P.length; i++) {
     const L = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), e = acc + L;
     if (e >= s0 && acc <= s1) {
-      if (!out.length) out.push(s0 <= acc ? P[i] : at(i, s0));
-      if (s1 < e) { out.push(at(i, s1)); return out; }
-      out.push(P[i + 1]);
+      if (!out.length) push(s0 <= acc ? P[i] : at(i, s0));
+      if (s1 < e) { push(at(i, s1)); return out; }
+      push(P[i + 1]);
     }
     acc = e;
+  }
+  return out;
+}
+
+/**
+ * OSM boʻlagining loyiha koʻchalari ustiga tushmagan qismlari (≥ 8 m). «Ustida» — nuqta loyiha koʻchasi koridori ichida
+ * (oʻqdan ≤ yarim eni), oʻq boʻylab (uchidan tashqarida emas) va yoʻnalishi deyarli parallel (< 30°): koʻndalang tutashgan
+ * yoʻl kesilmaydi.
+ */
+function freeRuns(part: XY[], prj: { P: XY[]; h: number }[]): XY[][] {
+  const T = lenOf(part); if (!prj.length || T < 1) return [part];
+  const step = 2, n = Math.max(1, Math.ceil(T / step)), cov: boolean[] = [];
+  for (let i = 0; i <= n; i++) {
+    const s = (T * i) / n, a = cutLine(part, Math.max(0, s - 1), Math.min(T, s + 1)), q = a.length ? a[Math.floor(a.length / 2)] : part[0];
+    const p0 = a[0] ?? part[0], p1 = a[a.length - 1] ?? part[1], dl = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, ux = (p1[0] - p0[0]) / dl, uy = (p1[1] - p0[1]) / dl;
+    const pt = cutLine(part, 0, s), at = pt.length ? pt[pt.length - 1] : q;
+    cov.push(prj.some(({ P, h }) => {
+      for (let j = 0; j + 1 < P.length; j++) {
+        const A = P[j], B = P[j + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (!L2) continue;
+        const t = ((at[0] - A[0]) * dx + (at[1] - A[1]) * dy) / L2;
+        if ((t < 0 && j === 0) || (t > 1 && j === P.length - 2)) continue;   // oʻq uchidan tashqarida — koʻndalang tutashuv
+        const tc = Math.max(0, Math.min(1, t)), d = Math.hypot(A[0] + dx * tc - at[0], A[1] + dy * tc - at[1]);
+        if (d <= Math.max(WELD_TOL, h) && Math.abs(ux * dx + uy * dy) / Math.sqrt(L2) > 0.866) return true;
+      }
+      return false;
+    }));
+  }
+  const out: XY[][] = []; let st = -1;
+  for (let i = 0; i <= n + 1; i++) {
+    const free = i <= n && !cov[i];
+    if (free && st < 0) st = i;
+    if (!free && st >= 0) { const s0 = (T * st) / n, s1 = (T * Math.min(n, i)) / n; if (s1 - s0 >= 8 || (st === 0 && i > n)) { const c = cutLine(part, s0, s1); if (c.length >= 2) out.push(c); } st = -1; }
   }
   return out;
 }
@@ -150,8 +184,10 @@ export function weld(raws: RawLine[], junc: LngLat[] = []): { nodes: MrNode[]; e
       }
       if (best) { hit.s = best.s; hit.pt = best.pt; }
     }
-    // qolgan qisqa «dum» (oʻz yarim enidan qisqa) — chorraha emas: uchlar birlashadi (burchak)
-    const stub = Math.max(WELD_MERGE, live[i].half ?? 0);
+    // qolgan qisqa «dum» (oʻz yarim enidan qisqa) — chorraha emas: uchlar birlashadi (burchak).
+    // 11.12: ikkala koʻchaning torrogʻi boʻyicha — keng bulvar uchi yonidan oʻtgan tor koʻchaning boshiga 18 m surilib,
+    // bulvar qiyshayib, «oʻtkir burchakli» chorraha (qora uchburchak) hosil boʻlardi
+    const stub = Math.max(WELD_MERGE, Math.min(live[i].half ?? 0, live[hit.j].half ?? 0));
     if (hit.s < stub) P[k] = Q[0];
     else if (hit.s > T - stub) P[k] = Q[Q.length - 1];
     else { P[k] = hit.pt; brk[hit.j].push(hit.pt); }
@@ -194,7 +230,46 @@ export function weld(raws: RawLine[], junc: LngLat[] = []): { nodes: MrNode[]; e
       n++;
     }
   });
+  mergeNearJunctions(nodes, edges, live);
   return { nodes, edges };
+}
+
+/** qirra id sidan asl chiziq id si (`id~2` → `id`) */
+const baseId = (id: string) => id.replace(/~\d+$/, '');
+/** Bir chorrahaga birlashtiriladigan eng uzoq oraliq (m): kengroq boʻlsa — ikki alohida chorraha */
+export const JUNC_MAX = 20;
+/**
+ * 11.12 (egasi: «Master rejada koʻchalar toʻgʻri, Tarmoqda ulanmagan, «Sinash» belgilari takror»): X-chorraha koʻpincha
+ * ikki T dan chiziladi — oʻtuvchi koʻchaning ikki tomonidan kelgan koʻchalar uchi bir-biridan bir necha metr siljigan.
+ * Master rejada koridorlari ustma-ust — bitta chorraha; tarmoqda esa 3–10 m oraliqli ikki tugun, ikkita «▶ Sinash» va
+ * chizib boʻlmaydigan chorraha. Ikki chorraha (≥ 3 qirrali tugun) orasidagi qisqa qirra — kesib oʻtgan koʻchalar
+ * koridori ustma-ust tushsa (oraliq < kesuvchi koʻchalarning yarim eni) — bitta tugunga yigʻiladi.
+ */
+function mergeNearJunctions(nodes: MrNode[], edges: MrEdge[], live: RawLine[]): void {
+  const half = new Map(live.map(r => [r.id, r.half ?? 0])), R0 = nodes[0]?.ll;
+  if (!R0) return;
+  const kx = Math.cos(R0[1] * rad) * rad * R, ky = rad * R, xy = (p: LngLat): XY => [(p[0] - R0[0]) * kx, (p[1] - R0[1]) * ky];
+  const arms = (id: string) => edges.filter(e => e.a === id || e.b === id);
+  const lenE = (e: MrEdge) => { const P = [nodes.find(n => n.id === e.a)!.ll, ...(e.pts ?? []).map(q => [q[1], q[0]] as LngLat), nodes.find(n => n.id === e.b)!.ll].map(xy); return lenOf(P); };
+  for (let guard = 0; guard < 200; guard++) {
+    let best: { e: MrEdge; L: number } | null = null;
+    for (const e of edges) {
+      const A = arms(e.a), B = arms(e.b); if (A.length < 3 || B.length < 3) continue;
+      const own = baseId(e.id), cross = (X: MrEdge[]) => Math.max(0, ...X.filter(x => baseId(x.id) !== own).map(x => half.get(baseId(x.id)) ?? 0));
+      // ikki tugun orasida ikki va undan ortiq qirra — ustma-ust chizilgan koʻchalar: bitta chorraha
+      const twin = edges.some(x => x !== e && ((x.a === e.a && x.b === e.b) || (x.a === e.b && x.b === e.a)));
+      const lim = Math.min(JUNC_MAX, Math.max(WELD_TOL, twin ? JUNC_MAX : Math.min(cross(A), cross(B)))), L = lenE(e);
+      if (L < lim && (!best || L < best.L)) best = { e, L };
+    }
+    if (!best) return;
+    const { e } = best, na = nodes.find(n => n.id === e.a)!, nb = nodes.find(n => n.id === e.b)!, mid = e.pts?.length ? (() => { const q = e.pts![Math.floor((e.pts!.length - 1) / 2)]; return [q[1], q[0]] as LngLat; })() : [(na.ll[0] + nb.ll[0]) / 2, (na.ll[1] + nb.ll[1]) / 2] as LngLat;
+    na.ll = mid;
+    edges.splice(edges.indexOf(e), 1);
+    for (const x of edges) { if (x.a === nb.id) x.a = na.id; if (x.b === nb.id) x.b = na.id; }
+    nodes.splice(nodes.indexOf(nb), 1);
+    // ikki tugun orasida yana bir qirra boʻlsa (ikki tomonlama) — halqa: olib tashlanadi
+    for (let i = edges.length - 1; i >= 0; i--) if (edges[i].a === edges[i].b) edges.splice(i, 1);
+  }
 }
 
 /**
@@ -233,7 +308,11 @@ export function buildMrDoc(pid: string, name: string, streets: StreetIn[], osmAt
     const lo = mn - 80 > 0 ? mn - 80 : mn >= 8 ? 0 : mn, hi = mx + 80 < T ? mx + 80 : T - mx >= 8 ? T : mx;
     if (hi - lo < 1) continue;
     const part = cutLine(P, lo, hi); if (part.length < 2) continue;
-    raws.push({ id: `o${wid}`, line: part.map((q): LngLat => [o[0] + q[0] / kx, o[1] + q[1] / ky]), preset: osmPreset(W.tags), ...(W.tags.name ? { name: W.tags.name } : {}), osm: true });
+    // 11.12: loyiha koʻchasi eski OSM yoʻli ustidan chizilgan boʻlsa — OSM ning oʻsha boʻlagi tarmoqqa tushmaydi (ikki parallel
+    // yoʻl va 3 m oraliqli qoʻsh chorrahalar boʻlardi); faqat loyiha koridoridan tashqaridagi boʻlaklari qoladi
+    const prj = raws.filter(r => !r.osm).map(r => ({ P: r.line.map((p): XY => [(p[0] - o[0]) * kx, (p[1] - o[1]) * ky]), h: r.half ?? 0 }));
+    const runs = freeRuns(part, prj);
+    runs.forEach((rn, k) => raws.push({ id: k ? `o${wid}.${k}` : `o${wid}`, line: rn.map((q): LngLat => [o[0] + q[0] / kx, o[1] + q[1] / ky]), preset: osmPreset(W.tags), ...(W.tags.name ? { name: W.tags.name } : {}), osm: true }));
   }
   // OSM dagi haqiqiy chorrahalar: ikki va undan ortiq yoʻlga tegishli tugunlar
   const use = new Map<number, number>(), pos = new Map<number, LngLat>(), done = new Set<number>();
