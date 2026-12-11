@@ -187,8 +187,8 @@ export function pitchedRoof(r0: XY[], kind: 'ikki' | 'tort' | 'bir', pitchDeg = 
  * Murakkab dogʻ (L, T, U shakl) uchun: ichki (botiq) uchlardan qirra davomi boʻyicha kesib, toʻrtburchak qismlarga boʻlinadi
  * va har qismga alohida tom quriladi. Boʻlib boʻlmasa — null (tekis tom).
  */
-export function roofParts(r: XY[], kind: 'ikki' | 'tort' | 'bir' | 'mansard', rise?: number): RoofPart[] | null {
-  if (kind === 'mansard') { const m = mansardRoof(r, rise && rise > 0 ? rise : 3); return m ? [m] : roofParts(r, 'tort', rise); }
+export function roofParts(r: XY[], kind: 'ikki' | 'tort' | 'bir' | 'mansard', rise?: number, gable = false): RoofPart[] | null {
+  if (kind === 'mansard') { const m = (gable ? mansardRoof(r, rise && rise > 0 ? rise : 3, true) : null) ?? mansardRoof(r, rise && rise > 0 ? rise : 3); return m ? [m] : roofParts(r, 'tort', rise); }
   // toʻrtburchak (qavariq) — aniq usul; boshqa shakl (L, T, U, xoch, koʻpburchak) — yaxlit skelet tom (ichki burchakda endova)
   const q = simplify(signedA(r) < 0 ? r.slice().reverse() : r.slice());
   if (kind !== 'bir' && !(q.length === 4 && isConvex(q))) { const sk = rise ? skeletonRoof([q], kind, 89, rise) : skeletonRoof([q], kind, 30, ROOF_RISE_MAX); if (sk) return [sk]; }
@@ -204,15 +204,20 @@ export function roofParts(r: XY[], kind: 'ikki' | 'tort' | 'bir' | 'mansard', ri
 }
 
 /** Mansarda: pastki tik qiyalik (MANSARD_DEG) h balandlikkacha, ustida past toʻrt nishabli qopqoq (1 m). Siljitib boʻlmasa — null */
-export function mansardRoof(r0: XY[], h: number): RoofPart | null {
+export function mansardRoof(r0: XY[], h: number, gable = false): RoofPart | null {
   const r = simplify(signedA(r0) < 0 ? r0.slice().reverse() : r0.slice()), n = r.length; if (n < 3) return null;
-  const inset = h / Math.tan(MANSARD_DEG * Math.PI / 180), q = offsetEdges(r, r.map(() => inset)); if (!q || q.length !== n) return null;
+  // 11.12: gable — zamonaviy mansarda: faqat uzun qirralar tik qiyalik, qisqa uchlar — tik devor (fronton), ustida ikki nishabli qopqoq
+  const lens = r.map((a, k) => Math.hypot(r[(k + 1) % n][0] - a[0], r[(k + 1) % n][1] - a[1])), lmax = Math.max(...lens), longE = lens.map(l => !gable || l > 0.6 * lmax);
+  if (gable && (n !== 4 || longE.filter(Boolean).length !== 2)) return null;
+  const inset = h / Math.tan(MANSARD_DEG * Math.PI / 180), q = offsetEdges(r, r.map((_, k) => longE[k] ? inset : 0)); if (!q || q.length !== n) return null;
   const tris: number[] = [];
-  for (let k = 0; k < n; k++) { const a = r[k], b = r[(k + 1) % n], c = q[(k + 1) % n], d = q[k]; tris.push(a[0], a[1], 0, b[0], b[1], 0, c[0], c[1], h, a[0], a[1], 0, c[0], c[1], h, d[0], d[1], h); }
-  const cap = skeletonRoof([q], 'tort', 18, 2.0);   // ustki past nishab (~18°, ≤ 2 m)
+  const vw: number[] = [];   // gable: qisqa uchlar — tik devor
+  for (let k = 0; k < n; k++) { const a = r[k], b = r[(k + 1) % n], c = q[(k + 1) % n], d = q[k]; (longE[k] ? tris : vw).push(a[0], a[1], 0, b[0], b[1], 0, c[0], c[1], h, a[0], a[1], 0, c[0], c[1], h, d[0], d[1], h); }
+  const cap = skeletonRoof([q], gable ? 'ikki' : 'tort', gable ? 25 : 18, gable ? 2.5 : 2.0);   // ustki past nishab (~18°, ≤ 2 m)
   if (cap) for (let i = 0; i < cap.tris.length; i += 3) tris.push(cap.tris[i], cap.tris[i + 1], cap.tris[i + 2] + h);
   else for (let k = 1; k < n - 1; k++) tris.push(q[0][0], q[0][1], h, q[k][0], q[k][1], h, q[k + 1][0], q[k + 1][1], h);
-  return { tris, walls: [], h: h + (cap ? cap.h : 0) };
+  const walls: number[] = vw; if (cap && gable) for (let i = 0; i < cap.walls.length; i += 3) walls.push(cap.walls[i], cap.walls[i + 1], cap.walls[i + 2] + h);
+  return { tris, walls, h: h + (cap ? cap.h : 0) };
 }
 
 /** Birinchi botiq uchdan oldingi qirra davomi boʻyicha ikkiga boʻlish */

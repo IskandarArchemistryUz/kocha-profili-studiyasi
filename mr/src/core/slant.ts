@@ -156,7 +156,7 @@ export function slantWedge(r: XY[], floors: number, sl: Slant, zAt: (f: number) 
  * ustida ikki nishabli tom — tizma ham qiya. Faqat qavariq dogʻ. z0 — lo qavat tepasi, z1 — top qavat tepasi (mutlaq).
  * Natija: roof — tom yuzasi (2 tekislik), walls — lo dan yuqoridagi devorlar (frontonlar bilan), ridge — tizma balandligi.
  */
-export function slantRidge(r: XY[], floors: number, sl: Slant, zAt: (f: number) => number, c?: XY | null, deg = 40, skip?: Set<number>): { roof: number[]; walls: number[]; z0: number } | null {
+export function slantRidge(r: XY[], floors: number, sl: Slant, zAt: (f: number) => number, c?: XY | null, deg = 40, skip?: Set<number>, modW = 3.3): { roof: number[]; walls: number[]; z0: number; bands: number[] } | null {
   const lo = Math.max(1, Math.min(floors - 1, Math.round(sl.lo))), k = edgeOf(r, sl, c, skip), dp = slantDepth(r, k), m = r.length;
   if (isConcave(r)) return null;
   const X = (p: XY) => (p[0] - dp.a[0]) * dp.nx + (p[1] - dp.a[1]) * dp.ny, V = (p: XY) => (p[0] - dp.a[0]) * dp.ny - (p[1] - dp.a[1]) * dp.nx;
@@ -181,8 +181,26 @@ export function slantRidge(r: XY[], floors: number, sl: Slant, zAt: (f: number) 
     for (const x of bps) { const ga = X(a) - x, gb = X(b) - x; if ((ga > 0) !== (gb > 0) && Math.abs(ga - gb) > 1e-9) ts.push(ga / (ga - gb)); }
     for (const t of ts.sort((u, w) => u - w)) ring.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
   }
-  for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length], hp = Z(p), hq = Z(q); walls.push(p[0], p[1], z0, q[0], q[1], z0, q[0], q[1], hq, p[0], p[1], z0, q[0], q[1], hq, p[0], p[1], hp); }
-  return { roof, walls, z0 };
+  // 11.12 (egasi: «oynalarni kesib yuboryapti»): devorning lo dan yuqori qismida ham derazali qavat tasmalari — faqat karniz ostiga
+  // toʻliq sigʻadigan qavat va butun deraza modullari (modW toʻri, fasad teksturasi bilan bir xil) — deraza qiyalik bilan kesilmaydi
+  const bands: number[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i], q = ring[(i + 1) % ring.length], hp = Z(p), hq = Z(q); walls.push(p[0], p[1], z0, q[0], q[1], z0, q[0], q[1], hq, p[0], p[1], z0, q[0], q[1], hq, p[0], p[1], hp);
+    const dx = q[0] - p[0], dy = q[1] - p[1]; if (Math.hypot(dx, dy) < 1) continue;
+    const useX = Math.abs(dx) > Math.abs(dy), ua = useX ? p[0] : p[1], ub = useX ? q[0] : q[1];
+    for (let f = lo; f < floors; f++) {
+      const za = zAt(f), zb = zAt(f + 1); let t0 = 0, t1 = 1;
+      if (hp < zb - 1e-3 && hq < zb - 1e-3) continue;
+      if (hp < zb - 1e-3 || hq < zb - 1e-3) { const ts = (zb - hp) / (hq - hp); if (hq > hp) t0 = ts; else t1 = ts; }
+      // kesilgan uchni butun modulgacha ichkariga
+      const uOf = (t: number) => ua + (ub - ua) * t, tOf = (u: number) => (u - ua) / (ub - ua), sg = Math.sign(ub - ua) || 1;
+      if (t0 > 0) { const u = uOf(t0); t0 = tOf(sg > 0 ? Math.ceil(u / modW - 1e-6) * modW : Math.floor(u / modW + 1e-6) * modW); }
+      if (t1 < 1) { const u = uOf(t1); t1 = tOf(sg > 0 ? Math.floor(u / modW + 1e-6) * modW : Math.ceil(u / modW - 1e-6) * modW); }
+      if (t1 - t0 < 1e-3) continue;
+      bands.push(p[0] + dx * t0, p[1] + dy * t0, p[0] + dx * t1, p[1] + dy * t1, za, zb);
+    }
+  }
+  return { roof, walls, z0, bands };
 }
 
 /**

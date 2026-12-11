@@ -2770,7 +2770,11 @@ export class Editor {
         const dseg = h('div', { class: 'seg', role: 'group', id: 'roofWinSeg', 'aria-label': tr('Tom derazasi') },
           h('button', { 'data-rw': 'oyna', 'aria-pressed': ok && dmP.v === 'oyna', disabled: !ok || !rfP.v, onclick: () => setDm('oyna') }, tr('Tom oynasi')),
           h('button', { 'data-rw': 'dormer', 'aria-pressed': ok && dmP.v === 'dormer', disabled: !ok || !rfP.v, title: tr('Tomdan chiqib turgan deraza uychasi — xonada tik deraza va toʻliq balandlik'), onclick: () => setDm('dormer') }, tr('Dormer')));
-        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, seg, dseg,
+        const ml = pl.filter(b => shapeOf(b.roof) === 'mansard'), msP = pick(b => b.mStyle ?? 'klassik'), setMs = (v: 'klassik' | 'zamonaviy') => this.run(() => { for (const b of ml) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { mStyle: v === 'zamonaviy' ? 'zamonaviy' : undefined } }); });
+        const mseg = ml.length ? h('div', { class: 'seg', role: 'group', id: 'mStyleSeg', 'aria-label': tr('Mansarda uslubi') },   // 11.12 (PROTOTIP)
+          h('button', { 'data-ms': 'klassik', 'aria-pressed': msP.v === 'klassik', title: tr('Toʻrt tomoni tik, shifer, dormerlar'), onclick: () => setMs('klassik') }, tr('Klassik')),
+          h('button', { 'data-ms': 'zamonaviy', 'aria-pressed': msP.v === 'zamonaviy', title: tr('Uchlari fronton, tom devor materialida, tekis katta derazalar'), onclick: () => setMs('zamonaviy') }, tr('Zamonaviy'))) : '';
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, seg, dseg, mseg,
           deg ? h('div', { class: 't-small', id: 'roofFDeg' }, `${tr('Nishab')} ≈ ${deg}° (${Math.round(Math.tan(deg * Math.PI / 180) * 100)} %) · ${tr('tom derazalari har tom qavatida')}`) : '');
         return { id: 'roofF', k: 'Tom ichidagi qavatlar', v: !ok ? tr('faqat qiya tomda') : rfP.v == null ? tr('aralash') : rfP.v ? `${rfP.v} ${tr('qavat')}` : tr('Yoʻq'), ic: pg('roof', shape.top === 'mansard' ? 'tort' : shape.top ?? 'ikki', 28), cols: 3, opts: [], custom,
           note: tr('PROTOTIP. Yuqori 1–2 qavat tik nishabli tom ichida (Kopengagen, Oslo frontonli qatorlari; mansarda). Qavatlar soni oʻzgarmaydi — devor pastroq, tom balandroq. ShNQ 2.03.10-24, 1-jadval: cherepitsa uchun nishab 40–50 % (22–27°) — undan tiki uchun mahkamlash alohida hisoblanadi.') };
