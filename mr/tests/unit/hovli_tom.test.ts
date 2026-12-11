@@ -9,7 +9,9 @@ import * as fs from 'node:fs';
 import { importJSON } from '../../src/storage/db';
 import { migrate, type Project } from '../../src/core/doc';
 import { derive } from '../../src/core/derive';
-import { landscape, greenBalance, SOIL_DEF } from '../../src/core/landscape';
+import { landscape, greenBalance, yardHard, SOIL_DEF } from '../../src/core/landscape';
+import polygonClipping, { type MultiPolygon } from 'polygon-clipping';
+import { area } from '../../src/core/geo';
 import { evaluateAll } from '../../src/norms/rules';
 import { greenRows } from '../../src/core/sheet';
 import { costQuantities, PRICE0 } from '../../src/core/cost';
@@ -80,14 +82,27 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     for (const doc of [mu(), yt]) {
       const d = derive(doc), ys = landscape(doc), r = costQuantities(doc, d), q = (k: string) => r.find(x => x.k === k)?.q ?? 0;
       const own = ys.filter(y => !y.social);
-      const fire = own.reduce((t, y) => t + (y.fire?.area ?? 0), 0);
-      const hard = own.reduce((t, y) => t + y.areas.paving + y.areas.paths, 0);
-      expect(fire).toBeGreaterThan(500); expect(d.yardFire).toBeCloseTo(fire, 3);
-      expect(d.yardPave).toBeCloseTo(hard - fire, 3); expect(d.yardPave).toBeGreaterThan(5_000);
+      // 11.12: rejadagi maydon, har m² bir marta — yongʻin yoʻlagi (ogʻizdagi davomi va aylanish maydonchasi bilan) va qolgan qoplama + yoʻlaklar
+      const U = (ms: MultiPolygon[]) => { const m = ms.filter(x => x.length); return m.length ? polygonClipping.union(m[0], ...m.slice(1)) : []; };
+      const P = (x: unknown) => (x ?? []) as MultiPolygon, mpA = (m: MultiPolygon) => m.reduce((t, p) => t + p.reduce((u, r, k) => u + (k ? -1 : 1) * area(r.slice(0, -1) as [number, number][]), 0), 0);
+      const fire = own.reduce((t, y) => t + mpA(U([P(y.fire?.lane), P(y.fire?.turns)])), 0);
+      const all = own.reduce((t, y) => t + mpA(U([P(y.paving), P(y.paths), P(y.fire?.lane), P(y.fire?.turns)])), 0);
+      const old = own.reduce((t, y) => t + y.areas.paving + y.areas.paths, 0);
+      expect(fire).toBeGreaterThan(500); expect(d.yardFire).toBeCloseTo(fire, 0);
+      expect(d.yardPave + d.yardFire).toBeCloseTo(all, 0); expect(d.yardPave).toBeGreaterThan(5_000);
+      expect(d.yardPave + d.yardFire).toBeLessThan(old);   // avval ogʻizdagi davomi qoplama ustida ikki marta sanalardi
+      expect(d.yardPave).toBeCloseTo(own.reduce((t, y) => t + yardHard(y).pave, 0), 3);
       expect(q('hovli_qoplama')).toBeCloseTo(d.yardPave, 3); expect(q('hovli_yongin')).toBeCloseTo(d.yardFire, 3);
       // qoplama, yoʻlak, maydoncha va maysa hovlidan katta emas (qatlamlar bir-birini takrorlamaydi)
       for (const y of own) expect(y.areas.paving + y.areas.paths + y.areas.play + y.areas.green).toBeLessThanOrEqual(y.areas.block + 1);
     }
+    // 11.12: aylanish maydonchasi (boshi berk yongʻin yoʻlagi uchida) — yongʻin yoʻlagi hajmida; uning ostidagi maysa smetadagi maysadan ayiriladi
+    const sb = importJSON(fs.readFileSync(new URL('../fixtures/etalon/sintetik-4bino.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
+    const ds = derive(sb), ls = landscape(sb).filter(y => !y.social), rs = costQuantities(sb, ds);
+    expect(ls.some(y => y.fire?.turns?.length)).toBe(true);
+    expect(ds.yardFire).toBeGreaterThan(ls.reduce((t, y) => t + (y.fire?.area ?? 0), 0) + 100);
+    expect(ds.yardGreenFire).toBeGreaterThan(100);
+    expect(rs.find(x => x.k === 'maysa')!.q).toBeCloseTo(ds.greenArea + ds.yardGreen + ds.greenSt - ds.yardGreenFire, 3);
     const sy = landscape(yt).filter(y => y.social);
     expect(sy.length).toBeGreaterThan(0);   // etalon-yt da maktab/MTM uchastkasi bor — u maktab narxida
   });

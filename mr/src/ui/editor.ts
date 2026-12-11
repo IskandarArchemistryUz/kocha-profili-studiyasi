@@ -2284,6 +2284,8 @@ export class Editor {
             (() => { const co = this.costCompany(); return co && Object.keys(co).length ? h('button', { class: 'btn btn-sm', id: 'costCoApply', onclick: () => mut(c => { c.pct = { ...(c.pct ?? {}), ...co }; }) }, tr('Kompaniya foizlarini qoʻllash')) : ''; })()),
           h('span', { class: 't-small' }, tr('Yumshoq xarajat foizlari Toshkent uchun manbasiz — sukutda boʻsh. Kompaniyangiz foizlarini bir marta kiritib saqlang, keyingi loyihalarda qoʻllang.'))))) as HTMLDetailsElement;
     book.open = this.costOpen; book.addEventListener('toggle', () => { this.costOpen = book.open; });
+    // 11.12: «toggle» hodisasi kechikib keladi — shu orada panel qayta chizilsa (foiz kiritilib Tab), quti yopilib qolardi; bosilgan zahoti saqlanadi
+    book.querySelector('summary')?.addEventListener('click', () => { this.costOpen = !book.open; });
     const f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), cs.feas ?? {});
     body.append(
       h('div', { class: 'field', id: 'costModeF' },
