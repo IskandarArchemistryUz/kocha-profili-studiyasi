@@ -41,6 +41,9 @@ export interface GradeIn {
   band?: number;
   /** toʻkiladigan grunt uchun zichlanishga tuzatish (1,00 — tuzatishsiz); balans shu bilan hisoblanadi */
   compact?: number;
+  /** 10.12: relyef tahriri maydonchalari (terrasa + otkos) — loyiha otmetkasi qatʼiy: mask[q] = 1 boʻlgan tugunda D = Z,
+   *  suv shu yerdan chiqadi, balans surilmaydi, bino ostida qayta oʻrtachalanmaydi. Hajm — mavjud yerga (E) nisbatan. */
+  fixed?: { mask: Uint8Array; Z: ArrayLike<number> };
 }
 export type GWarnKind = 'street-flat' | 'street-cut' | 'surf-steep' | 'edge-drop';
 export interface GWarn { kind: GWarnKind; at: XY; v: number }
@@ -213,16 +216,19 @@ export function grade(inp: GradeIn): GradeOut {
   });
 
   /* 2. daha sirti */
+  const fx = inp.fixed;
   const S = lipschitzGrid(g, E, inside, inp.surfMax);
   const outlet = new Uint8Array(n);
   for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
     const q = idx(g, i, j); if (!inside[q]) continue;
     if (street[q]) { S[q] = zStreet[q]; outlet[q] = 1; continue; }
+    if (fx && fx.mask[q]) { S[q] = fx.Z[q]; outlet[q] = 1; continue; }
     // uchastka cheti: qoʻshnilaridan biri tashqarida — mavjud yerga ulanadi, suv shu yerdan chiqadi
     for (const [di, dj] of NB) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.nx || b >= g.ny || !inside[idx(g, a, b)]) { outlet[q] = 1; S[q] = E[q]; break; } }
   }
   const D = drainFill(g, S, inside, outlet, inp.surfMin);
   for (let i = 0; i < n; i++) if (!inside[i]) D[i] = E[i];
+  if (fx) for (let i = 0; i < n; i++) if (inside[i] && fx.mask[i] && !street[i]) D[i] = fx.Z[i];
 
   /* 3. bino maydonchalari */
   const pad = new Uint8Array(n);
@@ -231,7 +237,7 @@ export function grade(inp: GradeIn): GradeOut {
     const i0 = Math.max(0, Math.floor((Math.min(...xs) - g.x0) / g.step)), i1 = Math.min(g.nx - 1, Math.ceil((Math.max(...xs) - g.x0) / g.step));
     const j0 = Math.max(0, Math.floor((Math.min(...ys) - g.y0) / g.step)), j1 = Math.min(g.ny - 1, Math.ceil((Math.max(...ys) - g.y0) / g.step));
     const cells: number[] = []; let sum = 0;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = idx(g, i, j); if (inside[q] && !street[q] && inRing(X(i), Y(j), b.ring)) { cells.push(q); sum += D[q]; } }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = idx(g, i, j); if (inside[q] && !street[q] && !fx?.mask[q] && inRing(X(i), Y(j), b.ring)) { cells.push(q); sum += D[q]; } }
     if (cells.length) { const z = sum / cells.length; for (const q of cells) { D[q] = z; pad[q] = 1; } }
   }
 
@@ -240,10 +246,10 @@ export function grade(inp: GradeIn): GradeOut {
   let shift = 0;
   if (inp.balance) {
     const w = new Float32Array(n), dist = new Float32Array(n).fill(Infinity), h = new Heap();
-    for (let i = 0; i < n; i++) if (inside[i] && outlet[i] && !street[i]) { dist[i] = 0; h.push(0, i); }
+    for (let i = 0; i < n; i++) if (inside[i] && outlet[i] && !street[i]) { dist[i] = 0; h.push(0, i); }   // maydonchalar ham outlet — ulardan ham oʻtish
     let any = h.size > 0;
     while (h.size) { const [k, c] = h.pop(); if (k > dist[c]) continue; const ci = c % g.nx, cj = (c - ci) / g.nx; for (const [di, dj, m] of NB) { const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) continue; const q = idx(g, i, j); if (!inside[q]) continue; const v = k + g.step * m; if (v < dist[q]) { dist[q] = v; h.push(v, q); } } }
-    for (let i = 0; i < n; i++) w[i] = inside[i] ? (any ? Math.min(1, dist[i] / Math.max(band, 1e-6)) : 1) : 0;
+    for (let i = 0; i < n; i++) w[i] = inside[i] && !fx?.mask[i] ? (any ? Math.min(1, dist[i] / Math.max(band, 1e-6)) : 1) : 0;
     const T = new Float32Array(n), res = (t: number) => { for (let i = 0; i < n; i++) T[i] = D[i] + t * w[i]; const v = volumes(g, E, T, insideXY); return v.fill * kc - v.cut; };
     const r0 = res(0);
     if (Math.abs(r0) > 1e-6) {
@@ -267,11 +273,11 @@ export function grade(inp: GradeIn): GradeOut {
   });
   let drop = 0, dropAt: XY | null = null, steep = 0, steepAt: XY | null = null; const sls: number[] = [];
   for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
-    const q = idx(g, i, j); if (!inside[q] || street[q]) continue;
+    const q = idx(g, i, j); if (!inside[q] || street[q] || fx?.mask[q]) continue;
     for (const [di, dj, m] of NB) {
       const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.nx || b >= g.ny) continue; const p = idx(g, a, b); if (!inside[p]) continue;
       if (street[p]) { const v = Math.abs(D[q] - D[p]); if (v > drop) { drop = v; dropAt = [X(i), Y(j)]; } }
-      else if (!pad[q] && !pad[p]) { const sl = Math.abs(D[q] - D[p]) / (g.step * m); sls.push(sl); if (sl > steep) { steep = sl; steepAt = [X(i), Y(j)]; } }
+      else if (!pad[q] && !pad[p] && !fx?.mask[p]) { const sl = Math.abs(D[q] - D[p]) / (g.step * m); sls.push(sl); if (sl > steep) { steep = sl; steepAt = [X(i), Y(j)]; } }
     }
   }
   if (dropAt && drop > 0.5) warns.push({ kind: 'edge-drop', at: dropAt, v: drop });

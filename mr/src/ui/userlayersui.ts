@@ -272,6 +272,7 @@ export class UserLayersUI {
   async exportData(doc: Project): Promise<Record<string, unknown[]>> {
     const out: Record<string, unknown[]> = {};
     for (const m of doc.userLayers ?? []) { const d = this.data.get(m.id) ?? await getLayerData<ULFeature>(doc.id, m.id); if (d) out[m.id] = d; }
+    if (doc.topo) { const d = await getLayerData<unknown>(doc.id, doc.topo.id); if (d) out[doc.topo.id] = d as ULFeature[]; }   // 08.12: toposyomka nuqtalari (loyiha faylida)
     return out;
   }
   /** loyiha oʻchirilganda (ishlatilmayapti — obyektlar undo uchun qoladi) */

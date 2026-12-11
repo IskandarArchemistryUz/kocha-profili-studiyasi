@@ -242,12 +242,23 @@ export function planApartments(doc: Project): SecPlan[] {
   const v = planApartmentsRaw(doc); aptMemo = { k, v }; return v;
 }
 /** Turar joy seksiyalari rejasi (uylar, taunhauslar va stilobat — kvartirali emas) */
-function planApartmentsRaw(doc: Project): SecPlan[] {
+function planApartmentsRaw(doc: Project): SecPlan[] { const g = planSteps(doc); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+/** 10.12 (sovuq hisob parallel): xuddi shu hisob, lekin har oʻtishdan oldin `warm(miks)` kutiladi — hisob workeri shu paytda keshda yoʻq seksiyalarni
+ *  yordamchi oqimlarga boʻlib beradi (missingSecs → planSecs → seedSecPlans), soʻng oʻtish keshdan yigʻiladi. Qadamlar ketma-ketligi bitta
+ *  (planSteps) — natija sinxron hisob bilan aynan bir xil. Natija planApartments keshiga yoziladi (derive qayta hisoblamaydi) */
+export async function planApartmentsAsync(doc: Project, warm: (mix: number[]) => Promise<void>): Promise<SecPlan[]> {
+  const g = planSteps(doc); let r = g.next();
+  while (!r.done) { await warm(r.value); r = g.next(); }
+  aptMemo = { k: [doc.buildings, doc.origin, doc.settings], v: r.value }; return r.value;
+}
+/** hisob qadamlari: har `planWithMix` oldidan oʻsha oʻtish miksi tashqariga beriladi */
+function* planSteps(doc: Project): Generator<number[], SecPlan[], void> {
   // 04.11 (Murad Buildings sinovi, 7-band: maqsad 20/40/30/10, natija 37/34/21/8): har seksiya oʻz miksiga yaqinlashtiriladi, lekin
   // burchak va kalta seksiyalar kichik kvartiralarga moyil — loyiha boʻyicha jami miks maqsaddan > 5 punkt farq qilsa, seksiyalarga
   // beriladigan miks teskari tomonga tuzatilib (×0,4…×2,5) qayta rejalanadi; jami farqi kichigi olinadi
   const want = doc.settings.aptMix, sw = want.reduce((a, b) => a + b, 0) || 1, W = want.map(x => x / sw);
   const dev = (pl: SecPlan[]) => { const sm = aptSummary(pl); return sm.total ? sm.byK.reduce((t, e, i) => t + Math.abs(e.share - (W[i] ?? 0)), 0) / 2 : 0; };
+  yield want;
   let best = planWithMix(doc, want), bd = dev(best);
   let mix: number[] = want;
   for (let it = 0; it < 2 && bd > 0.05; it++) {
@@ -258,11 +269,13 @@ function planApartmentsRaw(doc: Project): SecPlan[] {
     const st = aptCache.mixStep, real = aptSummary(best).byK.map(e => e.share);
     const mul = (f: number) => st > 0 ? Math.round(f / st) * st : f;
     mix = mix.map((m, i) => W[i] > 0 ? m * mul(Math.min(2.5, Math.max(0.4, W[i] / Math.max(0.03, real[i] ?? 0)))) : 0);
+    yield mix;
     const p = planWithMix(doc, mix), d = dev(p); if (d < bd - 0.005) { best = p; bd = d; } else break;
   }
   return best;
 }
-function planWithMix(doc: Project, mix: number[]): SecPlan[] {
+/** bitta oʻtish muhiti: binolar roʻyxati, bitta bino rejasi (planOne) va uning kesh kaliti (keyOf) — planWithMix va parallel hisob (planSecs) uchun bitta */
+function planCtx(doc: PlanDoc, mix: number[]) {
   const fr = frame(doc.origin), S: PlanS = doc.settings;
   const all = doc.buildings.filter(b => !SKIP.has(b.gen?.kind ?? '')).map(b => {
     const r = b.footprint.map(fr.toLocal); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -270,7 +283,6 @@ function planWithMix(doc: Project, mix: number[]): SecPlan[] {
     return { b, r, bb: [x0, y0, x1, y1] };
   });
   const inside = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
-  const out: SecPlan[] = [];
   // hovli tomoni: uchastka (yoki barcha binolar) markazi — yadro va kirish shu tomonda
   const site = doc.site?.rings[0]?.map(fr.toLocal);
   const pts = site && site.length >= 3 ? site : all.flatMap(x => x.r);
@@ -318,16 +330,24 @@ function planWithMix(doc: Project, mix: number[]): SecPlan[] {
   // (berk devor namunasi fasaddan 0,8 m tashqarida olinadi — uzoqroq bino taʼsir qilmaydi)
   const G = JSON.stringify([doc.origin, PLAN_S.map(k => S[k] ?? null), mix, court]);
   const nbSig = all.map(o => JSON.stringify([o.b.footprint, o.b.z0 ?? 0, o.b.floors]));
+  /** seksiya kaliti; null — turar joy emas (rejalanmaydi) */
+  const keyOf = (si: number): string | null => {
+    const s = all[si], b: PlanB = s.b; if (useDef(b.use).res <= 0 || b.floors - b.nonRes < 1) return null;
+    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null]);
+    all.forEach((o, oi) => { if (oi !== si && o.bb[0] <= s.bb[2] + NB && o.bb[2] >= s.bb[0] - NB && o.bb[1] <= s.bb[3] + NB && o.bb[3] >= s.bb[1] - NB) key += '\u0001' + nbSig[oi]; });
+    return hash2(key);
+  };
+  return { all, planOne, keyOf };
+}
+function planWithMix(doc: PlanDoc, mix: number[]): SecPlan[] {
+  const { all, planOne, keyOf } = planCtx(doc, mix), out: SecPlan[] = [];
   aptCache.passes++; cacheCap = Math.max(400, all.length * 3 + 64);
   // keshda toza nusxa turadi, chaqiruvchiga har safar alohida nusxa beriladi (avvalgidek: har hujjat oʻzgarishida yangi obyektlar) — panel yoki
   // albom rejani joyida oʻzgartirsa ham kesh buzilmaydi. Keshdan olinganlar bitta structuredClone bilan nusxalanadi (179 seksiya ~30 ms;
   // har biriga alohida chaqiruv 3–4 marta sekin)
   const slots: (SecPlan | null)[] = [], hits: number[] = [];
   all.forEach((s, si) => {
-    const b: PlanB = s.b; if (useDef(b.use).res <= 0 || b.floors - b.nonRes < 1) return;
-    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null]);
-    all.forEach((o, oi) => { if (oi !== si && o.bb[0] <= s.bb[2] + NB && o.bb[2] >= s.bb[0] - NB && o.bb[1] <= s.bb[3] + NB && o.bb[3] >= s.bb[1] - NB) key += '\u0001' + nbSig[oi]; });
-    key = hash2(key);
+    const key = keyOf(si); if (key == null) return;
     if (aptCache.collect) aptCache.used.add(key);
     const kept = SEC_CACHE.get(key);
     if (kept !== undefined) { SEC_CACHE.delete(key); SEC_CACHE.set(key, kept); aptCache.hit++; if (kept) hits.push(slots.length); slots.push(kept); return; }
@@ -340,6 +360,18 @@ function planWithMix(doc: Project, mix: number[]): SecPlan[] {
   for (const sp of slots) if (sp) out.push(sp);
   return out;
 }
+/** 10.12 (sovuq hisob parallel): shu miks bilan keshda yoʻq seksiyalar — `all` dagi tartib raqamlari (planSecs ga beriladi) */
+export function missingSecs(doc: PlanDoc, mix: number[]): number[] {
+  const { all, keyOf } = planCtx(doc, mix), out: number[] = [];
+  all.forEach((_s, si) => { const k = keyOf(si); if (k != null && !SEC_CACHE.has(k)) out.push(si); });
+  return out;
+}
+/** koʻrsatilgan seksiyalar rejasi — [kalit, reja], binoma-bino keshga yozmasdan (yordamchi oqim: natija egasiga joʻnatiladi va u yerda seedSecPlans) */
+export function planSecs(doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPlan | null][] {
+  const { all, planOne, keyOf } = planCtx(doc, mix), out: [string, SecPlan | null][] = [];
+  for (const si of idxs) { const k = si >= 0 && si < all.length ? keyOf(si) : null; if (k != null) out.push([k, planOne(all[si])]); }
+  return out;
+}
 
 /* ---- 10.12: binoma-bino reja keshi (mazmun boʻyicha kalit — hisob workerida hujjat har safar nusxa boʻlib keladi) ---- */
 /** reja oʻqiydigan bino maydonlari — boshqasi (material, rang, deraza, balkon, tom…) rejaga taʼsir qilmaydi va keshni eskirtirmaydi */
@@ -347,6 +379,8 @@ type PlanB = Pick<Project['buildings'][number], 'id' | 'footprint' | 'use' | 'fl
 const PLAN_S = ['construct', 'seismic', 'floorHeight', 'groundH', 'netToGross', 'm2PerPerson', 'aptSize', 'studio1', 'aptMix'] as const;
 /** reja oʻqiydigan sozlamalar */
 type PlanS = Pick<Project['settings'], typeof PLAN_S[number]>;
+/** reja oʻqiydigan hujjat qismi — yordamchi oqimga faqat shu yuboriladi */
+export type PlanDoc = Pick<Project, 'origin' | 'settings' | 'buildings' | 'site'>;
 const NB = 3;
 const SEC_CACHE = new Map<string, SecPlan | null>();
 /** binoma-bino kesh sigʻimi — bir hisobda eng koʻpi bilan 3 oʻtish × binolar soni yozuv kerak (+ oxirgi tahrirlar uchun zaxira) */

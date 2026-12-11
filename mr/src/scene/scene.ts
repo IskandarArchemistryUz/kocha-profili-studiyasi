@@ -2133,7 +2133,7 @@ export class Scene3D {
     // 11.11: grafika shablonida xarita qatlami — shablonning och vektor foni (sputnik — faqat qoʻlda, cs.gsSat); «Asl uslub»da — cs.base
     const { gsSat: _gs, ...cs0 } = doc.context, cs = { ...cs0, base: sceneBase(doc.gstyle, doc.context) };
     const adopted = [...doc.streets.filter(x => x.osm != null).map(x => x.osm!), ...(doc.removedRoads ?? [])];
-    const baseKey = b ? `${b.fetched}|${doc.origin.join(',')}|${JSON.stringify(cs)}|${JSON.stringify(doc.site)}` : '';
+    const baseKey = b ? `${b.fetched}|${b.terrain?.topo?.id ?? ''}|${b.terrain?.pads ? JSON.stringify(doc.pads ?? []) : ''}|${doc.origin.join(',')}|${JSON.stringify(cs)}|${JSON.stringify(doc.site)}` : '';
     const roadKey = `${adopted.join(',')}|${JSON.stringify(doc.roadEdits ?? [])}`, bldKey = `${(doc.removed ?? []).join(',')}|${this.hideOsmKey}`;
     const key = b ? `${baseKey}|${roadKey}|${bldKey}` : '';
     if (key === this.ctxKey) return;
@@ -2171,7 +2171,8 @@ export class Scene3D {
       }
       tex = this.tex!.t;
     }
-    this.ctx = buildContext(b, fr, cs, this.H, tex, doc.site ? doc.site.rings[0].map(fr.toLocal) : null, new Set(adopted), new Set([...(doc.removed ?? []), ...this.hideOsm]));
+    this.ctx = buildContext(b, fr, cs, this.H, tex, doc.site ? doc.site.rings[0].map(fr.toLocal) : null, new Set(adopted), new Set([...(doc.removed ?? []), ...this.hideOsm]), b.terrain?.pads ? (doc.pads ?? []).map(p => p.ring.map(fr.toLocal)) : []);
+    this.syncPads();
     this.ctxSat = cs.base === 'sputnik' && !!tex;
     this.scene.add(this.ctx.group);
     this.setSatLayer(null, doc.origin);
@@ -2276,6 +2277,7 @@ export class Scene3D {
       const mm = (o as THREE.Mesh).material as M | M[] | undefined; if (!mm) return;
       for (const m of Array.isArray(mm) ? mm : [mm]) {
         if ((m.userData as { iso?: boolean }).iso) continue;   // izolyatsiya «arvoh» materiali — uslubdan tashqari
+        if (o.userData.ownColor) continue;   // 09.12: gorizontallar va maydonchalar — o'z rangida (uslub oqartirmasin)
         const u = m.userData as { s0?: { c?: THREE.Color; map?: THREE.Texture | null } };
         u.s0 ??= { c: m.color?.clone(), map: m.map ?? null };
         const f = u.s0;
@@ -2508,6 +2510,12 @@ export class Scene3D {
   /** Avtoturargoh «P» / «V» harf belgilari (pandus, shamollatish shaxtasi, yer osti parkovka) */
   entryMarks = (() => { try { return localStorage.getItem('mr.entryMarks') !== '0'; } catch { return true; } })();
   /** 08.12: P/V belgilari faqat reja koʻrinishida va shu qadamda (editor: «Hajmlar») */
+  /** 09.12: maydoncha (relyef tahriri) yer ishlari rangi va chegarasi — faqat 10-qadamda (tahrir paytida); boshqa qadamlarda yer odatiy */
+  padsOn = true;
+  /** yer ishlari rangi (qazish/to'kish); vertikal reja xaritasi yoqilganda — faqat chegara */
+  padsFill = true;
+  setPadsOn(on: boolean, fill = on): void { if (this.padsOn === on && this.padsFill === fill) return; this.padsOn = on; this.padsFill = fill; this.syncPads(); }
+  private syncPads(): void { this.ctx?.group.children.forEach(o => { if (o.name === 'maydoncha') o.visible = this.padsOn && this.padsFill; else if (o.name === 'maydoncha chegarasi') o.visible = this.padsOn; }); this.invalidate(); }
   pvStep = false;
   pvVisible(): boolean { return this.mode === 'plan' && this.pvStep; }
   setPvStep(on: boolean): void { if (this.pvStep === on) return; this.pvStep = on; this.syncPv(); }

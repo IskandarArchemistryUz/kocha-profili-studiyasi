@@ -41,9 +41,11 @@ export class Compute {
     try {
       this.w = new Worker(workerUrl, { type: 'module' });
       { const ver = planVer(new URL(workerUrl, location.href).pathname); if (ver && typeof indexedDB !== 'undefined') { try { this.store = openPlanStore(ver); } catch { /* xotirasiz */ } } }
-      this.w.onmessage = (e: MessageEvent<{ id: number; d?: Derived; results?: Result[]; plans?: [string, SecPlan | null][]; error?: string }>) => {
+      this.w.onmessage = (e: MessageEvent<{ id?: number; d?: Derived; results?: Result[]; plans?: [string, SecPlan | null][]; error?: string }>) => {
         // 10.12: workerda hisoblangan seksiya rejalari — asosiy oqim keshiga (natija eskirgan boʻlsa ham: kalit mazmun boʻyicha, keyin kerak boʻladi)
         if (e.data.plans?.length) seedSecPlans(e.data.plans);
+        // parallel hisob oraliq rejalari (id siz) — faqat keshga; navbat va natija kutuvchilar oʻzgarmaydi
+        if (e.data.id === undefined) return;
         const f = this.wait.get(e.data.id); this.wait.delete(e.data.id);
         if (f && e.data.d) f({ d: e.data.d, results: e.data.results! });
         else if (e.data.error) console.error('Hisob xatosi:', e.data.error);
