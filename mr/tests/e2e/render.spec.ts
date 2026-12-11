@@ -32,7 +32,7 @@ async function mockServer(page: Page, o: { enabled?: boolean; balance?: number }
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: o.balance ?? 20, trialsLeft: 1, owner: false });
-    if (u.pathname === '/render/config') return json(200, { enabled: o.enabled !== false, message: o.enabled === false ? 'Render vaqtincha ishlamayapti' : null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: false, parallel: 2 });
+    if (u.pathname === '/render/config') return json(200, { enabled: o.enabled !== false, message: o.enabled === false ? 'Render vaqtincha ishlamayapti' : null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: false, parallel: 2 });
     if (u.pathname === '/render/upload-url') { const b = r.request().postDataJSON(); hits.uploads.push(b); return json(200, { key: `in/u1/${hits.uploads.length}.webp`, url: `${R2}/put/${hits.uploads.length}`, method: 'PUT', headers: { 'content-type': b.type } }); }
     if (u.pathname === '/render/jobs' && m === 'POST') {
       const b = r.request().postDataJSON(); hits.jobs.push(b);
@@ -83,8 +83,10 @@ test('Render studiyasi: kalitsiz — server navbati, R2 ga yuklash, 2 variant, h
   await page.locator('#sty [data-sty=toshkent]').click();
   await page.locator('#fid button', { hasText: 'Muvozanat' }).click();
   await page.locator('#nVar button', { hasText: '2' }).click();
-  await expect(page.locator('#eng button')).toHaveCount(3);
+  await expect(page.locator('#eng button')).toHaveCount(4);
   await expect(page.locator('#eng [data-eng=pro] code')).toHaveText('2');
+  await expect(page.locator('#eng [data-eng=nb3]')).toContainText('Badiiy 2K');
+  await expect(page.locator('#eng [data-eng=nb3] code')).toHaveText('2');
   await page.locator('#eng [data-eng=pro4k]').click();
   await expect(page.locator('#renGo')).toContainText('2 variant');
   await expect(page.locator('#renGo .ren-price')).toHaveText('8 tanga');

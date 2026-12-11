@@ -133,7 +133,7 @@ describe('render — sozlama', () => {
     expect(RENDER_COINS).toMatchObject({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pro4k': 4, 'ren.up2': 1, 'ren.up3': 1, 'ren.up4': 1, 'ren.enhance': 2, 'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3 });
     const r = (await get('/render/config')).json();
     expect(r.enabled).toBe(true);
-    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 } });
+    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 } });
     expect((await get('/prices')).json().render).toEqual(RENDER_COINS);
     const ck = await login();
     expect((await get('/render/config', ck)).json()).toMatchObject({ owner: false, parallel: 1 });
@@ -347,18 +347,18 @@ describe('render — cheklovlar', () => {
 describe('render — sinov modellari (lab)', () => {
   it('faqat egasiga: konfigda koʻrinadi va ishlaydi; boshqalarga — bad_engine', async () => {
     const ck = await login(); await give('ali@mail.uz', 5);
-    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance']);
+    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance']);
     expect((await job(ck, { engine: 'qwen' })).json().error).toBe('bad_engine');
     expect(await balance('ali@mail.uz')).toBe(5);
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
     const refs = [{ key: await inputKey(own), role: 'material' }];
-    const runs = { qwen: 'fal-ai/qwen-image-edit-2511', kontext: 'fal-ai/flux-pro/kontext', seedream5: 'fal-ai/bytedance/seedream/v5/lite/edit', gptimg: 'openai/gpt-image-2/edit' };
+    const runs = { nb3: 'google/nano-banana-3/edit', qwen: 'fal-ai/qwen-image-edit-2511', kontext: 'fal-ai/flux-pro/kontext', seedream5: 'fal-ai/bytedance/seedream/v5/lite/edit', gptimg: 'openai/gpt-image-2/edit' };
     for (const [engine, model] of Object.entries(runs)) {
       const r = await job(own, { engine, refs });
       expect(r.statusCode).toBe(200);
@@ -367,6 +367,7 @@ describe('render — sinov modellari (lab)', () => {
       if (engine === 'kontext') { expect(call.body.image_url).toMatch(/\/in\//); expect(call.body.image_urls).toBeUndefined(); expect(call.body.aspect_ratio).toBe('16:9'); }
       else expect(call.body.image_urls).toHaveLength(2);
       if (engine === 'seedream5') expect(call.body.image_size).toEqual({ width: 2048, height: 1152 });
+      if (engine === 'nb3') expect(call.body).toMatchObject({ resolution: '2K', aspect_ratio: 'auto', output_format: 'png' });
       // parallel chegara oshmasin — ishni yakunlaymiz
       await hook(okPayload((await jobRow(r.json().id)).fal_request_id)); await app.render.flush();
     }
