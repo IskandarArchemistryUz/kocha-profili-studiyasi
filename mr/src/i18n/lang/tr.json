@@ -9110,5 +9110,12 @@
 "${p} % foyda bilan": "%${p} kârla",
 "yerga pul qolmaydi": "arsaya para kalmıyor",
 "auksion narxidan ${k} baravar koʻp": "ihale fiyatının ${k} katı",
-"auksion narxidan past — yer qimmatga tushadi": "ihale fiyatının altında — arsa pahalıya gelir"
+"auksion narxidan past — yer qimmatga tushadi": "ihale fiyatının altında — arsa pahalıya gelir",
+"Chizma chiziqlari": "Çizim çizgileri",
+"Chizma (bloksiz)": "Çizim (blok dışı)",
+"Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi": "Çizimden ${n} çizgi alındı (yol, bina, ark…) — «Yerine yerleştir» penceresinde uydu üzerinde görünür",
+"Xaritada": "Haritada",
+"S'yomka nuqtalari": "Ölçüm noktaları",
+"OSM yoʻllari": "OSM yolları",
+"OSM binolari": "OSM binaları"
 }

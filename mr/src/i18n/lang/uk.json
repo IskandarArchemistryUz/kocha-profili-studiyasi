@@ -9110,5 +9110,12 @@
 "${p} % foyda bilan": "за прибутку ${p} %",
 "yerga pul qolmaydi": "на землю грошей не лишається",
 "auksion narxidan ${k} baravar koʻp": "у ${k} раза більше за аукціонну ціну",
-"auksion narxidan past — yer qimmatga tushadi": "нижче аукціонної ціни — земля обійдеться дорого"
+"auksion narxidan past — yer qimmatga tushadi": "нижче аукціонної ціни — земля обійдеться дорого",
+"Chizma chiziqlari": "Лінії креслення",
+"Chizma (bloksiz)": "Креслення (поза блоками)",
+"Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi": "З креслення взято ${n} ліній (дороги, будівлі, арики…) — вони видні поверх супутника у вікні «Прив'язати до місця»",
+"Xaritada": "На карті",
+"S'yomka nuqtalari": "Точки зйомки",
+"OSM yoʻllari": "Дороги OSM",
+"OSM binolari": "Будівлі OSM"
 }

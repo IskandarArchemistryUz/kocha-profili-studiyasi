@@ -1,4 +1,11 @@
 {"_meta": {"version":"2026-10-18 v2","source":"kocha-profili-studiyasi mr/src (6-bosqich)","glossary":"claude/atamalar-lugat-uz-en-ru.md","note":"kalit — koddagi asl oʻzbekcha satr; ${...} — oʻzgarmaydigan joy egasi"},
+"Chizma chiziqlari": ["","Drawing lines","Линии чертежа"],
+"Chizma (bloksiz)": ["","Drawing (outside blocks)","Чертёж (вне блоков)"],
+"Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi": ["","${n} lines taken from the drawing (roads, buildings, ditches…) — they are shown over the satellite image in «Place on map»","Из чертежа взято ${n} линий (дороги, здания, арыки…) — они видны поверх спутника в окне «Привязать к месту»"],
+"Xaritada": ["","On the map","На карте"],
+"S'yomka nuqtalari": ["","Survey points","Точки съёмки"],
+"OSM yoʻllari": ["","OSM roads","Дороги OSM"],
+"OSM binolari": ["","OSM buildings","Здания OSM"],
 "strings": {
 "Yoʻl yoki suv ustini bosdingiz — kvartal ichini bosing": ["Yoʻl yoki suv ustini bosdingiz — daha ichini bosing","You clicked a road or water — click inside a block","Вы нажали на дорогу или воду — нажмите внутри квартала"],
 "Kvartal yopiq emas yoki ${Math.round(win / 2)} m dan katta — yoʻllar ulanmagan boʻlishi mumkin. Uchastkani qoʻlda chizing": ["Daha yopiq emas yoki ${Math.round(win / 2)} m dan katta — yoʻllar ulanmagan boʻlishi mumkin. Uchastkani qoʻlda chizing","Block is not closed or is larger than ${Math.round(win / 2)} m — roads may be disconnected. Draw the site manually","Квартал не замкнут или больше ${Math.round(win / 2)} м — дороги могут быть не соединены. Нарисуйте участок вручную"],
