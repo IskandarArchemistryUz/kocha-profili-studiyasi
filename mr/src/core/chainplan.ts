@@ -399,17 +399,24 @@ function coreR(b: Bld, nd: Nd, vr: 'A' | 'B', mode: 0 | 1, pocket = true): Core 
  *  (bir modul, derazali), 2 lift shu tomondagi qorongʻi ponada (eshiklari yoʻlakka), ikkinchi pona — ombor.
  *  Chok — ikkinchi qanotda burchak zonasidan ≤ 6 m keyin (K); oʻtkir uch kvartiralari oʻq boʻyicha. */
 function coreQ(b: Bld, nd: Nd, vr: 'A' | 'B', pocket: boolean | 'f' | 'F' | 'h' = false, giveOther = false): Core | null {
-  if (nd.kind !== 'mi' || nd.th >= 90 - 1e-6) return null;
+  // 11.12 (keng toʻplam: 12–16 qavatli L da yangi generator burchak yadrosini qurmasdi): 28 m dan baland binoda C zina (liftlar zina
+  // hajmida) mumkin emas (185-band) — oʻtkir va toʻgʻri (90°) burchakda shu yadro: zina fasadda alohida, liftlar (1000 + 630 kg) ponada /
+  // ichki burchak kvadratida (egasi 07.12: «zina burchakda, liftlar zina yonida markazroqda, oldida kutish joyi, keyin ombor orolchasi»).
+  // 28 m gacha 90° burchakda — avvalgidek J (C zina)
+  if (nd.th > 90 + 1e-6 || (nd.kind === 'sq' && !b.tall)) return null;
   const H = b.H, si = nd.tsg, c = nd.c, A = nd.A, B = nd.B, arm = vr === 'A' ? A : B, st = arm.st, hm = st / 2;
   const S = (t: number) => vr === 'A' ? A.rb - t : B.ra + t;
   const box = (t0: number, t1: number, v0: number, v1: number) => arm.box(Math.min(S(t0), S(t1)), Math.max(S(t0), S(t1)), si * v0, si * v1);
-  const nL = Math.max(1, Math.min(2, b.kgs.length)), [w, d] = LDIM[630], Wl = nL * w;
+  // liftlar oʻz sigʻimi boʻyicha (1000 kg — 3,0 × 2,4, 630 kg — 2,2 × 2,2); eshik devorlari bitta tekislikda (egasi 07.12), sayozi orqasida boʻshliq
+  const nL = Math.max(1, Math.min(2, b.kgs.length)), kgs = b.kgs.slice(0, nL), dims = kgs.map(kg => LDIM[kg] ?? LDIM[630]);
+  const d = Math.max(...dims.map(x => x[1])), Wl = dims.reduce((t, x) => t + x[0], 0);
   const P = (t: number, v: number) => vr === 'A' ? A.P(A.rb + t, si * v) : B.P(B.ra - t, si * v);
   // 10.12 (egasi: «liftlar zina uzun tomoniga joylashadi, va ortada keng xoll paydo boʻladi, hozir diagonaliga boʻlish omborlarni xato»):
   // liftlar zinaning ponaga qaragan uzun tomoni boʻylab ketma-ket (yoʻlakdan boshlab), eshiklari ponaga; pona — keng lift xolli (MOP),
   // diagonal boʻyicha omborlarga boʻlinmaydi. Pona (ic, kesim, Mi): gipotenuza kesimdan t masofada v = H − t · H / c — liftlar sigʻishi kerak
   const lifts: Lift[] = [];
-  for (let k = 0; k < nL; k++) { const v0 = CE + k * w, v1 = v0 + w; lifts.push({ q: [P(0, v0), P(d, v0), P(d, v1), P(0, v1)], kg: 630, door: [P(d, v0), P(d, v1)] }); }
+  { let v0 = CE; dims.forEach(([w, dd], k) => { const v1 = v0 + w; lifts.push({ q: [P(d - dd, v0), P(d, v0), P(d, v1), P(d - dd, v1)], kg: kgs[k], door: [P(d, v0), P(d, v1)] }); v0 = v1; }); }
+  if (CE + Wl > H - 0.05) return null;   // liftlar ponaga / kvadratga sigʻmaydi
   const wA = armClip(b, A, A.box(A.rb, A.L + 2 * c + 1, si * CE, si * H)), wB = armClip(b, B, B.box(-2 * c - 1, B.ra, si * CE, si * H));
   const own = vr === 'A' ? wA : wB;
   const vOf = (a: Arm, p: XY) => si * ((p[0] - a.o[0]) * a.n[0] + (p[1] - a.o[1]) * a.n[1]);
@@ -445,7 +452,7 @@ function coreQ(b: Bld, nd: Nd, vr: 'A' | 'B', pocket: boolean | 'f' | 'F' | 'h' 
   // lift tomonidagi chetida (eshik markazi zina devoridan DOORT). Zina ortidagi choʻntak (true — yarim, 'F' — toʻla) — eski joylashuv,
   // egasi chizib tashlagan: faqat boshqasi meʼyordan oʻtmasa (scoreSec da jarima)
   const DOORT = 0.75, pw = pocket === 'f' || pocket === 'F' ? st : hm;
-  let stair: XY[], tEnd = st, tDoor = st / 2;
+  let stair: XY[], tEnd = st, tDoor = DOORT;   // eshik doim maydonchaning burchak (lift) tomonidagi chetida
   if (pocket === 'f' || pocket === 'h') {
     lob.push(box(0, pw, CE, H)); glaze.push([arm.P(S(0), si * H), arm.P(S(pw), si * H)]);
     stair = box(pw, pw + st, CE, H); glaze.push([arm.P(S(pw), si * H), arm.P(S(pw + st), si * H)]); tEnd = pw + st; tDoor = pw + DOORT;
@@ -782,6 +789,8 @@ function coreOpts(b: Bld, P0: number, P1: number): Core[] {
     if (b.explore && nd.kind === 'mi' && nd.th < 90 - 1e-6) for (const gv of [false, true]) for (const c of [...armCores(b, P0, P1), ...armZCores(b, P0, P1)]) out.push(withWedges(b, nd, c, gv));
     return out;
   }
+  // 11.12: 28 m dan baland — burchak yadrosi faqat zina alohida (coreQ), 90° va oʻtkir burchakda; qanot yadrolari ham variant sifatida
+  if (inner.length && b.tall) for (const vr of ['A', 'B'] as const) for (const pk of [false, 'h', 'f', true, 'F'] as const) { const q = coreQ(b, inner[0], vr, pk); if (q) out.push(q); }
   for (const nd of edge) {
     if (b.tall) continue;
     const vr = Math.abs(nd.pX - P1) < 1e-6 ? 'A' : 'B', c = coreJ(b, nd, vr, false); c.endnode = nd.k;

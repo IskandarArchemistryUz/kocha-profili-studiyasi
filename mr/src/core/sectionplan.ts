@@ -2257,7 +2257,11 @@ export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): Pla
   // TALQIN: 173-band seksiyada derazasiz xollga ruxsat beradi (eng uzoq kvartira eshigidan zinagacha ≤ 12 m) — shunday seksiya
   // «seksiya turi»; masofa > 12 m boʻlsa — «yoʻlakli tur» (174-band ham yoʻlakda deraza talab qiladi). Deraza balandligi 1,5 m — ANDOZA
   const WIN_H = 1.5;
-  const farOf = (sc: (typeof secs)[number]) => Math.max(0, ...sc.apts.map(i => { const a = pl.apts[i], d = a.door; const st = sc.stairs.flatMap(q => stairDoors(q, sc.mop, (sc as { tambur?: XY[][] }).tambur ?? [])); return st.length ? Math.min(...st.map(c => Math.abs(d[0] - c[0]) + Math.abs(d[1] - c[1]))) : 0; }));
+  // 11.12: «yoʻlakli tur» (> 12 m) ham evakuatsiya bilan bitta oʻlchovda — MOP ichidagi eng qisqa yoʻl (mopPaths; topilmasa — Manxetten).
+  // Avval Manxetten edi: oʻtkir / 90° burchak yadrosida (xoll orqali 11,7 m) seksiya «yoʻlakli» deb hisoblanib, 1:16 oyna talab qilinardi
+  const farOf = (sc: (typeof secs)[number]) => Math.max(0, ...sc.apts.map(i => { const a = pl.apts[i], d = a.door; const tb = (sc as { tambur?: XY[][] }).tambur ?? [], st = sc.stairs.flatMap(q => stairDoors(q, sc.mop, tb)); if (!st.length) return 0;
+    const k = secs.indexOf(sc); if (!pathOf.has(k)) pathOf.set(k, mopPaths([...sc.mop, ...tb], st)); const g = pathOf.get(k)!(d);
+    return g ?? Math.min(...st.map(c => Math.abs(d[0] - c[0]) + Math.abs(d[1] - c[1]))); }));
   const corrSecs = secs.filter(sc => sc.apts.length && farOf(sc) > 12.05);
   // 07.12: yorugʻlik choʻntagidagi oyna poldan shiftgacha (balandligi 2,4 m — ANDOZA, 3,0–3,3 m qavatda); boshqalari 1,5 m
   const FULL_H = 2.4;
