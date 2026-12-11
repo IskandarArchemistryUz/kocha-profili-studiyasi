@@ -8993,6 +8993,7 @@
 "Daraxt koʻchati": "Muda de árvore",
 "Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon": "Equipamento do parque infantil — complexo de brincar, baloiços, caixa de areia",
 "Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar": "Equipamento do campo desportivo — complexo de calistenia, aparelhos de exterior",
+"Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing": "Ainda não há volumes 3D na cena — adicione primeiro um terreno e edifícios",
 "${n} — solishtirishga": "${n} — para comparação",
 "Solishtirishga belgilash (2–3 ta)": "Marcar para comparar (2–3)",
 "${n} eskizini ochish": "Abrir o esboço ${n}",
@@ -9048,5 +9049,6 @@
 "Jami: qazish ${c} m³ · toʻkish ${f} m³": "Total: corte ${c} m³ · aterro ${f} m³",
 "Maydoncha chizish": "Desenhar plataforma",
 "Poligon chizing — ichida yer tekis otmetkaga keltiriladi, atrofida qiyalik oʻzi hosil boʻladi. Hajmlar — taxminiy, relyef aniqligiga bogʻliq.": "Desenhe um polígono: o terreno interno é nivelado na cota definida e um talude se forma ao redor automaticamente. Os volumes são aproximados e dependem da precisão do terreno.",
-"Avval atrofni (relyef bilan) yuklang.": "Primeiro carregue o entorno (com o terreno)."
+"Avval atrofni (relyef bilan) yuklang.": "Primeiro carregue o entorno (com o terreno).",
+"Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang": "O projeto ainda não tem volumes 3D. Se precisar dos edifícios do entorno, escolha «Modelo 3D com entorno»"
 }

@@ -6525,7 +6525,12 @@ export class Editor {
       const keep = new Set(doc.keep);
       const row = (id: string, icon: string, k: string, sub: string, fmtL: string, item: string, act: () => void) => h('div', { class: 'li' }, svgIcon(icon), h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : ''), h('span', { class: 'norm' }, fmtL),
         h('button', { class: 'btn btn-ghost btn-sm ex-dl', id, 'aria-label': `${tr('Yuklab olish')}: ${k} (${fmtL})`, title: tr('Yuklab olish'), onclick: act }, this.itag(item), svgIcon(DL)));
-      const glb = (ctx: boolean) => () => void this.scene.exportGLB(ctx).then(b => download(`${safe(doc.name)}${ctx ? '_atrof' : ''}.glb`, b)).catch(e => toast(`GLB: ${(e as Error).message}`));
+      // 10.12 (egasi: «OBJ 0 bayt»): sahnada hajm yoʻq boʻlsa — boʻsh fayl oʻrniga tushunarli xabar
+      // 10.12 (egasi: «OBJ 0 bayt»): loyihada hajm yoʻq boʻlsa — boʻsh fayl oʻrniga tushunarli xabar; atrofdagi (OSM) binolar — «atrof bilan» variantida
+      const empty3d = (): false => { toast(this.scene.hasContext ? tr('Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang') : tr('Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing')); return false; };
+      const has3d = (ctx: boolean): boolean => this.scene.hasModel || (ctx && this.scene.hasContext) || empty3d();
+      const glb = (ctx: boolean) => () => void (has3d(ctx) && this.scene.exportGLB(ctx).then(b => download(`${safe(doc.name)}${ctx ? '_atrof' : ''}.glb`, b)).catch(e => toast(`GLB: ${(e as Error).message}`)));
+      const obj = (ctx: boolean) => () => void (has3d(ctx) && this.scene.exportOBJ(ctx).then(t => { if (!/^v /m.test(t)) { empty3d(); return; } download(`${safe(doc.name)}${ctx ? '_atrof' : ''}.obj`, t, 'text/plain'); }).catch(e => toast(`OBJ: ${(e as Error).message}`)));
       const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', IMG = '<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01"/>';
       const svc = (id: string, name: string, title: string, act: (el: Element) => void) => h('button', { class: 'btn grow', id, title: tr(title), onclick: (e: Event) => act(e.currentTarget as Element) }, tr(name));
       body.append(
@@ -6540,8 +6545,9 @@ export class Editor {
           row('exDxf', '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>', tr('Reja va hajmlar'), tr('mahalliy metr, qatlamlar'), 'DXF', 'mr.dxf', () => download(`${safe(doc.name)}.dxf`, toDxf(this.store.doc, this.scene.inSite.filter(b => keep.has(b.id))), 'application/dxf')),
           row('exIfc', '<path d="M5 21V8l7-4 7 4v13M10 21v-5h4v5M3 21h18"/>', 'BIM', 'ArchiCAD, Revit', 'IFC4', 'mr.ifc', () => download(`${safe(doc.name)}.ifc`, toIfc(this.store.doc), 'application/x-step')),
           row('exGlb', CUBE, tr('3D model'), 'Blender, SketchUp, Rhino', 'GLB', 'mr.glb', glb(false)),
-          row('exObj', CUBE, tr('3D model'), '', 'OBJ', 'mr.glb', () => void this.scene.exportOBJ(false).then(t => download(`${safe(doc.name)}.obj`, t, 'text/plain')).catch(e => toast(`OBJ: ${(e as Error).message}`))),
-          this.scene.hasContext ? row('exGlbCtx', CUBE, tr('3D model atrof bilan'), '', 'GLB', 'mr.glb', glb(true)) : ''),
+          row('exObj', CUBE, tr('3D model'), '', 'OBJ', 'mr.glb', obj(false)),
+          this.scene.hasContext ? row('exGlbCtx', CUBE, tr('3D model atrof bilan'), '', 'GLB', 'mr.glb', glb(true)) : '',
+          this.scene.hasContext ? row('exObjCtx', CUBE, tr('3D model atrof bilan'), '', 'OBJ', 'mr.glb', obj(true)) : ''),
         h('div', { class: 'glabel' }, h('span', {}, tr('Maʼlumot'))),
         h('div', { class: 'group' },
           row('exXlsx', '<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>', tr('TEP va reyestr'), tr('TEP · Smeta · Binolar · Reyestr · Maʼlumot'), 'XLSX', 'mr.tik', () => download(`${safe(doc.name)}_TEP.xlsx`, new Blob([this.tepXlsx() as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))),

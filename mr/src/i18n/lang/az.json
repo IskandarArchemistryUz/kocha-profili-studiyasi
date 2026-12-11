@@ -8993,6 +8993,7 @@
 "Daraxt koʻchati": "Ağac tingi",
 "Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon": "Uşaq meydançası avadanlığı — oyun kompleksi, yelləncək, qum qutusu",
 "Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar": "İdman meydançası avadanlığı — workout kompleksi, açıq hava trenajorları",
+"Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing": "Səhnədə hələ 3D həcm yoxdur — əvvəlcə sahə və binaları əlavə edin",
 "${n} — solishtirishga": "${n} — müqayisəyə",
 "Solishtirishga belgilash (2–3 ta)": "Müqayisə üçün işarələ (2–3)",
 "${n} eskizini ochish": "${n} eskizini aç",
@@ -9048,5 +9049,6 @@
 "Jami: qazish ${c} m³ · toʻkish ${f} m³": "Cəmi: qazma ${c} m³ · tökmə ${f} m³",
 "Maydoncha chizish": "Meydança çək",
 "Poligon chizing — ichida yer tekis otmetkaga keltiriladi, atrofida qiyalik oʻzi hosil boʻladi. Hajmlar — taxminiy, relyef aniqligiga bogʻliq.": "Poliqon çəkin: daxildə torpaq verilən hündürlüyə düzəldilir, ətrafında yamac avtomatik yaranır. Həcmlər təxminidir və relyefin dəqiqliyindən asılıdır.",
-"Avval atrofni (relyef bilan) yuklang.": "Əvvəlcə ətrafı (relyeflə) yükləyin."
+"Avval atrofni (relyef bilan) yuklang.": "Əvvəlcə ətrafı (relyeflə) yükləyin.",
+"Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang": "Layihədə hələ 3D həcm yoxdur. Ətrafdakı binalar lazımdırsa — «Ətraf mühit ilə 3D model» seçin"
 }

@@ -8993,6 +8993,7 @@
 "Daraxt koʻchati": "Ағаш көшеті",
 "Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon": "Балалар алаңының жабдықтары — ойын кешені, әткеншек, құмсалғыш",
 "Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar": "Спорт алаңының жабдықтары — воркаут кешені, көшедегі тренажерлар",
+"Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing": "Сахнада әлі 3D көлем жоқ — алдымен учаске мен ғимараттарды қосыңыз",
 "${n} — solishtirishga": "${n} — салыстыруға",
 "Solishtirishga belgilash (2–3 ta)": "Салыстыру үшін белгілеу (2–3)",
 "${n} eskizini ochish": "${n} эскизін ашу",
@@ -9048,5 +9049,6 @@
 "Jami: qazish ${c} m³ · toʻkish ${f} m³": "Барлығы: қазу ${c} м³ · үйінді ${f} м³",
 "Maydoncha chizish": "Алаң сызу",
 "Poligon chizing — ichida yer tekis otmetkaga keltiriladi, atrofida qiyalik oʻzi hosil boʻladi. Hajmlar — taxminiy, relyef aniqligiga bogʻliq.": "Көпбұрыш сызыңыз: ішіндегі жер берілген белгіге тегістеледі, айналасында еңіс өздігінен пайда болады. Көлемдер шамамен, жер бедерінің дәлдігіне байланысты.",
-"Avval atrofni (relyef bilan) yuklang.": "Алдымен айналаны (жер бедерімен) жүктеңіз."
+"Avval atrofni (relyef bilan) yuklang.": "Алдымен айналаны (жер бедерімен) жүктеңіз.",
+"Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang": "Жобада әлі 3D көлем жоқ. Айналадағы ғимараттар керек болса — «Айналасы бар 3D модель» таңдаңыз"
 }

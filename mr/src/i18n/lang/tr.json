@@ -8993,6 +8993,7 @@
 "Daraxt koʻchati": "Ağaç fidanı",
 "Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon": "Çocuk oyun alanı ekipmanı — oyun kompleksi, salıncak, kum havuzu",
 "Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar": "Spor alanı ekipmanı — workout kompleksi, açık hava fitness aletleri",
+"Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing": "Sahnede henüz 3B kütle yok — önce arsa ve binaları ekleyin",
 "${n} — solishtirishga": "${n} — karşılaştırmaya",
 "Solishtirishga belgilash (2–3 ta)": "Karşılaştırmak için işaretle (2–3)",
 "${n} eskizini ochish": "${n} eskizini aç",
@@ -9048,5 +9049,6 @@
 "Jami: qazish ${c} m³ · toʻkish ${f} m³": "Toplam: kazı ${c} m³ · dolgu ${f} m³",
 "Maydoncha chizish": "Platform çiz",
 "Poligon chizing — ichida yer tekis otmetkaga keltiriladi, atrofida qiyalik oʻzi hosil boʻladi. Hajmlar — taxminiy, relyef aniqligiga bogʻliq.": "Bir çokgen çizin: içindeki zemin verilen kota tesviye edilir, çevresinde şev kendiliğinden oluşur. Hacimler yaklaşıktır ve arazi doğruluğuna bağlıdır.",
-"Avval atrofni (relyef bilan) yuklang.": "Önce çevreyi (araziyle) yükleyin."
+"Avval atrofni (relyef bilan) yuklang.": "Önce çevreyi (araziyle) yükleyin.",
+"Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang": "Projede henüz 3B kütle yok. Çevredeki binalar gerekiyorsa «Çevreyle birlikte 3D model» seçin"
 }

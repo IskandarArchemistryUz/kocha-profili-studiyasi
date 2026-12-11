@@ -8989,6 +8989,7 @@
 "Daraxt koʻchati": ["","Tree sapling","Саженец дерева"],
 "Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon": ["","Children's playground equipment — play complex, swings, sandpit","Оборудование детской площадки — игровой комплекс, качели, песочница"],
 "Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar": ["","Sports ground equipment — workout complex, outdoor fitness machines","Оборудование спортивной площадки — воркаут-комплекс, уличные тренажёры"],
+"Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing": ["","There is no 3D massing in the scene yet — add a site and buildings first","В сцене пока нет 3D-объёмов — сначала добавьте участок и здания"],
 "${n} — solishtirishga": ["","${n} — add to comparison","${n} — в сравнение"],
 "Solishtirishga belgilash (2–3 ta)": ["","Tick to compare (2–3)","Отметить для сравнения (2–3)"],
 "${n} eskizini ochish": ["","Open sketch ${n}","Открыть эскиз ${n}"],
@@ -9029,6 +9030,7 @@
 "X ↔ Y almashtirish": ["","Swap X ↔ Y","Поменять X ↔ Y"],
 "Boshqa fayl": ["","Another file","Другой файл"],
 "Toposyomka yuklash": ["","Upload topographic survey","Загрузить топосъёмку"],
-"DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.": ["","DXF: 3D contours, spot height points or elevation labels. CSV / TXT: X Y Z or N E Z (with point number too). Coordinates: WGS84 or UTM detected automatically; otherwise a local system.","DXF: 3D горизонтали, точки отметок или подписи отметок. CSV / TXT: X Y Z или N E Z (можно с номером точки). Координаты: WGS84 или UTM определяются автоматически; иначе — местная система."]
+"DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.": ["","DXF: 3D contours, spot height points or elevation labels. CSV / TXT: X Y Z or N E Z (with point number too). Coordinates: WGS84 or UTM detected automatically; otherwise a local system.","DXF: 3D горизонтали, точки отметок или подписи отметок. CSV / TXT: X Y Z или N E Z (можно с номером точки). Координаты: WGS84 или UTM определяются автоматически; иначе — местная система."],
+"Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang": ["","The project has no 3D massing yet. If you need the surrounding buildings, choose “3D model with context”","В проекте пока нет 3D-объёмов. Если нужны окружающие здания — выберите «3D-модель с окружением»"]
 }
 }
