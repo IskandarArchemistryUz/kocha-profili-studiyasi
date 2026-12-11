@@ -8,7 +8,10 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`konstrukti
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await page.click('[data-step=uchastka]');
   await page.fill('#rw', '120'); await page.fill('#rh', '100'); await page.click('#rectSite');
-  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
+  // 11.12: sinov 8 qavatli toʻliq masofa (2·H) joylashuvida yozilgan — insolyatsiya bilan yarim masofa (sukut) 12 qavat beradi, burchak seksiya yadrosi kattalashib karkas qadamlari boshqacha boʻladi
+  await page.click('#gInsol'); await expect(page.locator('#gInsol')).toHaveAttribute('aria-checked', 'false');
+  await page.click('#genGo');
   await page.click('[data-step=kvartira]');
   await expect(page.locator('#aptPlan')).toContainText('xonadon');
   await page.click('#planEditBtn');
