@@ -41,7 +41,10 @@ describe('24-band: oʻtkir burchakli kvartal — ustma-ust va uzilgan boʻlaklar
   const near = (a: XY[], b: XY[]) => a.some(p => b.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5)) || overlap(a, b) > 0;
   for (const [nm, ring] of [['35°', [[0, 0], [160, 0], [0, 112]]], ['25°', [[0, 0], [180, 0], [0, 84]]], ['19°', [[0, 0], [220, 0], [0, 76]]], ['15°', [[0, 0], [250, 0], [0, 67]]]] as const)
     it(`${nm}: seksiyalar ustma-ust emas, uchida yakka orolcha qolmaydi`, () => {
-      const r = generate(ring as unknown as XY[], DEFAULT_GEN), S = r.sections.map(s => s.ring);
+      const r = generate(ring as unknown as XY[], { ...DEFAULT_GEN, insol: false }), S = r.sections.map(s => s.ring);
+      // 11.12: 7-izoh (H + insolyatsiya) rejimida ham ustma-ust yoʻq (qoʻshimcha alohida seksiya boʻlishi mumkin)
+      const S2 = generate(ring as unknown as XY[], DEFAULT_GEN).sections.map(s => s.ring);
+      for (let i = 0; i < S2.length; i++) for (let j = i + 1; j < S2.length; j++) expect(overlap(S2[i], S2[j]), `H ${i}×${j}`).toBeLessThan(2);
       expect(S.length).toBeGreaterThan(3);
       for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) expect(overlap(S[i], S[j]), `${i}×${j}`).toBeLessThan(2);
       // har seksiya kamida bitta boshqasiga tegib turadi (bitta yoki ikkita uzluksiz qanot)
