@@ -9113,5 +9113,9 @@
 "auksion narxidan past — yer qimmatga tushadi": "abaixo do preço de leilão — o terreno fica caro",
 "Chizma chiziqlari": "Linhas do desenho",
 "Chizma (bloksiz)": "Desenho (fora de blocos)",
-"Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi": "Foram obtidas ${n} linhas do desenho (estradas, edifícios, valas…) — aparecem sobre o satélite em «Colocar no lugar»"
+"Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi": "Foram obtidas ${n} linhas do desenho (estradas, edifícios, valas…) — aparecem sobre o satélite em «Colocar no lugar»",
+"Xaritada": "No mapa",
+"S'yomka nuqtalari": "Pontos do levantamento",
+"OSM yoʻllari": "Ruas do OSM",
+"OSM binolari": "Edifícios do OSM"
 }

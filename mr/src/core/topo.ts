@@ -483,7 +483,8 @@ export function fitFromPairs(pairs: [LngLat, LngLat][], bb: TopoMeta['bbox']): T
   // q = R·p + t  →  t = mq − R·mp
   const dx = mq[0] - (mp[0] * cs - mp[1] * sn), dy = mq[1] - (mp[0] * sn + mp[1] * cs);
   const res = P.map((p, k) => Math.hypot(p[0] * cs - p[1] * sn + dx - Q[k][0], p[0] * sn + p[1] * cs + dy - Q[k][1]));
-  const err = n > 2 ? Math.sqrt(res.reduce((s, r) => s + r * r, 0) / (n - 2)) : 0;
+  // 11.12 (haqiqiy sinov): «oʻrtacha xato» — juftlar qoldigʻining oʻrta kvadratik qiymati (n − 2 ga boʻlish 3 juftda yigʻindini berardi)
+  const err = n > 2 ? Math.sqrt(res.reduce((s, r) => s + r * r, 0) / n) : 0;
   return { dx, dy, rot: a * 180 / Math.PI, how: 'nuqta', err, res };
 }
 
