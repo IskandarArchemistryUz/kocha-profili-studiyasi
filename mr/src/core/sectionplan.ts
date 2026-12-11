@@ -694,7 +694,7 @@ function planCore(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
         // har boʻlakda kamida ~250 m² (qiyshiq uchli qismlar yadrosiz qolmasin), lekin seysmik boʻlish talab qilinsa (uzunlik > SEC_MAX) — kamida 2
         const nReq = Math.max(1, Math.ceil((rb - ra) / SEC_MAX - 1e-6));
         let n = nReq;
-        const nMin = (rb - ra) > SEC_MAX + 0.05 ? 2 : 1;
+        const nMin = (rb - ra) > SEC_MAX + 1.5 ? 2 : 1;
         while (n > nMin && Array.from({ length: n }, (_, q) => inter([w.ring], [box(w, ra + (rb - ra) * q / n, ra + (rb - ra) * (q + 1) / n, w.v0 - 1, w.v1 + 1)]).reduce((t, z) => t + area(z), 0)).some(A => A < 250)) n--;
         let prev = ra;
         for (let q = 1; q <= n; q++) { const nx = q === n ? rb : grid(w, ra + (rb - ra) * q / n); parts.push({ wing: wi, sec: nSec++, ua: prev, ub: nx, k0: 'free', k1: 'free', t0: 0, t1: 0 }); prev = nx; }
