@@ -214,7 +214,7 @@ export function mansardRoof(r0: XY[], h: number, gable = false): RoofPart | null
   const tris: number[] = [];
   const vw: number[] = [];   // gable: qisqa uchlar — tik devor
   for (let k = 0; k < n; k++) { const a = r[k], b = r[(k + 1) % n], c = q[(k + 1) % n], d = q[k]; (longE[k] ? tris : vw).push(a[0], a[1], 0, b[0], b[1], 0, c[0], c[1], h, a[0], a[1], 0, c[0], c[1], h, d[0], d[1], h); }
-  const cap = skeletonRoof([q], gable ? 'ikki' : 'tort', gable ? 25 : 18, gable ? 2.5 : 2.0);   // ustki past nishab (~18°, ≤ 2 m)
+  const cap = gable ? null : skeletonRoof([q], 'tort', 18, 2.0);   // zamonaviy — tepasi tekis (egasi, 11.12)   // ustki past nishab (~18°, ≤ 2 m)
   if (cap) for (let i = 0; i < cap.tris.length; i += 3) tris.push(cap.tris[i], cap.tris[i + 1], cap.tris[i + 2] + h);
   else for (let k = 1; k < n - 1; k++) tris.push(q[0][0], q[0][1], h, q[k][0], q[k][1], h, q[k + 1][0], q[k + 1][1], h);
   const walls: number[] = vw; if (cap && gable) for (let i = 0; i < cap.walls.length; i += 3) walls.push(cap.walls[i], cap.walls[i + 1], cap.walls[i + 2] + h);
