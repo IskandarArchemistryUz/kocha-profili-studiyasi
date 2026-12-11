@@ -71,3 +71,14 @@ describe('tutash seksiyalar (11.12)', () => {
     expect(P.has('c')).toBe(false); expect(P.get('a')).toBe(1); expect(P.get('b')).toBe(3);
   });
 });
+
+describe('siniq tizma (11.12)', () => {
+  it('uchlarda baland, oʻrtada bukilib past', () => {
+    const r: XY[] = [[0, 0], [14, 0], [14, 60], [0, 60]];
+    const g = slantRidge(r, 9, { lo: 5, edge: 0, mode: 'siniq' }, f => f * 3)!;
+    const pts: number[][] = []; for (let i = 0; i < g.roof.length; i += 3) pts.push([g.roof[i], g.roof[i + 1], g.roof[i + 2]]);
+    const eaveAt = (y: number) => Math.min(...pts.filter(p => Math.abs(p[1] - y) < 0.01).map(p => p[2]));
+    expect(eaveAt(0)).toBeCloseTo(27, 5); expect(eaveAt(60)).toBeCloseTo(27, 5); expect(eaveAt(27)).toBeCloseTo(15, 5);
+    expect(slantTiers(r, 9, { lo: 5, edge: 0, mode: 'siniq' })).toEqual([]);
+  });
+});

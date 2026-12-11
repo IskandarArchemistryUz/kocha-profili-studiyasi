@@ -2766,10 +2766,21 @@ export class Editor {
           ...[0, 1, 2].map(n => h('button', { 'data-rf': String(n), 'aria-pressed': ok && rfP.v === n, disabled: !ok, onclick: () => setRf(n) }, n ? `${n} ${tr('qavat')}` : tr('Yoʻq'))));
         const b0 = pl[0], rf0 = b0 ? roofFloors(b0) : 0;
         const deg = (() => { if (!b0 || !rf0) return 0; if (shapeOf(b0.roof) === 'mansard') return 70; const r = b0.footprint.map(fr.toLocal), xs = r.map(q => q[0]), ys = r.map(q => q[1]), w = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); return Math.round(Math.atan2(roofRise(rf0, doc.settings.floorHeight, shapeOf(b0.roof)), w / 2) * 180 / Math.PI); })();
-        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, seg,
+        const dmP = pick(b => b.roofWin ?? 'oyna'), setDm = (v: 'oyna' | 'dormer') => this.run(() => { for (const b of pl) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { roofWin: v === 'dormer' ? 'dormer' : undefined } }); });
+        const dseg = h('div', { class: 'seg', role: 'group', id: 'roofWinSeg', 'aria-label': tr('Tom derazasi') },
+          h('button', { 'data-rw': 'oyna', 'aria-pressed': ok && dmP.v === 'oyna', disabled: !ok || !rfP.v, onclick: () => setDm('oyna') }, tr('Tom oynasi')),
+          h('button', { 'data-rw': 'dormer', 'aria-pressed': ok && dmP.v === 'dormer', disabled: !ok || !rfP.v, title: tr('Tomdan chiqib turgan deraza uychasi — xonada tik deraza va toʻliq balandlik'), onclick: () => setDm('dormer') }, tr('Dormer')));
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, seg, dseg,
           deg ? h('div', { class: 't-small', id: 'roofFDeg' }, `${tr('Nishab')} ≈ ${deg}° (${Math.round(Math.tan(deg * Math.PI / 180) * 100)} %) · ${tr('tom derazalari har tom qavatida')}`) : '');
         return { id: 'roofF', k: 'Tom ichidagi qavatlar', v: !ok ? tr('faqat qiya tomda') : rfP.v == null ? tr('aralash') : rfP.v ? `${rfP.v} ${tr('qavat')}` : tr('Yoʻq'), ic: pg('roof', shape.top === 'mansard' ? 'tort' : shape.top ?? 'ikki', 28), cols: 3, opts: [], custom,
           note: tr('PROTOTIP. Yuqori 1–2 qavat tik nishabli tom ichida (Kopengagen, Oslo frontonli qatorlari; mansarda). Qavatlar soni oʻzgarmaydi — devor pastroq, tom balandroq. ShNQ 2.03.10-24, 1-jadval: cherepitsa uchun nishab 40–50 % (22–27°) — undan tiki uchun mahkamlash alohida hisoblanadi.') };
+      })(),
+      (() => {   // 11.12 (PROTOTIP): karniz chiqishi — qiya tomda devor va derazalarga soya, yomgʻir suvi devordan uzoqda
+        const pl = list.filter(b => shapeOf(b.roof) !== 'tekis'), eP = pick(b => b.eave ?? 0), ok = pl.length > 0;
+        const setE = (e: number) => { if (!ok) { toast(tr('Karniz — qiya tomda')); return; } this.run(() => { for (const b of pl) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { eave: e || undefined } }); }); };
+        const seg = h('div', { class: 'seg', role: 'group', id: 'eaveSeg', 'aria-label': tr('Karniz chiqishi') }, ...[0, 0.3, 0.6, 0.9].map(e => h('button', { 'data-eave': String(e), 'aria-pressed': ok && eP.v === e, disabled: !ok, onclick: () => setE(e) }, e ? `${fmt(e, 1)} m` : tr('Yoʻq'))));
+        return { id: 'eave', k: 'Karniz chiqishi', v: !ok ? tr('faqat qiya tomda') : eP.v == null ? tr('aralash') : eP.v ? `${fmt(eP.v, 1)} m` : tr('Yoʻq'), ic: pg('roof', shape.top === 'mansard' ? 'tort' : shape.top ?? 'ikki', 28), cols: 4, opts: [], custom: h('div', {}, seg),
+          note: tr('PROTOTIP. Tom devordan tashqariga chiqadi: yozda devor va yuqori qavat derazalariga soya, yomgʻir suvi devordan uzoqda tushadi. Odatda 0,5–0,8 m.') };
       })(),   // qoplama ulushlari saqlanadi (qiya tomda — faqat quyosh)
       (() => {   // 10.12 (PROTOTIP, egasi: «diagonallik — Kopengagenda koʻp»): qiya kesilgan hajm — core/slant.ts
         const cand = list.filter(b => b.floors >= 3 && !(b.gen && ['uy', 'taunhaus', 'stilobat'].includes(b.gen.kind)));
@@ -2783,9 +2794,9 @@ export class Editor {
             this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: sl ? { slant: sl, tiers: slantTiers(r, b.floors, sl, slantCenter(doc.buildings, b, fr.toLocal), slantSharedOf(doc.buildings, b, fr.toLocal)), roof: 'tekis' } : { slant: undefined, tiers: isSlant(b.slant) ? undefined : b.tiers } }); } });
         };
         const cur = (b: Project['buildings'][number]): Slant => isSlant(b.slant) ? b.slant : { lo: Math.max(1, Math.round(b.floors * 0.4)), edge: 'hovli', mode: 'qiya' };
-        const MODES = [{ id: 'yoq', n: 'Yoʻq' }, { id: 'qiya', n: 'Qiya' }, { id: 'pogona', n: 'Pogʻona' }, { id: 'tizma', n: 'Tizma' }] as const;   // Qiya — qiya tekislik, Tizma — qiya tizmali tom
+        const MODES = [{ id: 'yoq', n: 'Yoʻq' }, { id: 'qiya', n: 'Qiya' }, { id: 'pogona', n: 'Pogʻona' }, { id: 'tizma', n: 'Tizma' }, { id: 'siniq', n: 'Siniq' }] as const;   // Qiya — qiya tekislik, Tizma — qiya tizmali tom
         const seg = h('div', { class: 'seg', role: 'group', id: 'slantSeg', style: 'flex-wrap:wrap', 'aria-label': tr('Qiya kesish') },
-          ...MODES.map(m => h('button', { 'data-slant': m.id, 'aria-pressed': mode.v === m.id, disabled: !cand.length, onclick: () => setSl(b => m.id === 'yoq' ? null : { ...cur(b), mode: m.id, ...(m.id === 'tizma' ? { lo: Math.max(1, b.floors - 3), corner: undefined } : cur(b).mode === 'tizma' ? { edge: 'hovli' as const } : {}) }) }, tr(m.n))));
+          ...MODES.map(m => h('button', { 'data-slant': m.id, 'aria-pressed': mode.v === m.id, disabled: !cand.length, onclick: () => setSl(b => m.id === 'yoq' ? null : { ...cur(b), mode: m.id, ...(m.id === 'tizma' || m.id === 'siniq' ? { lo: Math.max(1, b.floors - 3), corner: undefined, ...(cur(b).mode === 'siniq' || cur(b).mode === 'tizma' ? {} : { edge: 'hovli' as const }) } : cur(b).mode === 'tizma' || cur(b).mode === 'siniq' ? { edge: 'hovli' as const } : {}) }) }, tr(m.n))));
         const on = cand.some(b => isSlant(b.slant));
         const lin = h('input', { type: 'number', class: 'input', id: 'slantLo', min: 1, max: 40, step: 1, value: loTop ?? 3, 'aria-label': tr('Past tomon, qavat'), disabled: !on, style: 'width:64px' }) as HTMLInputElement;
         lin.onchange = () => { const v = Math.round(Number(lin.value)); if (v >= 1) setSl(b => isSlant(b.slant) ? { ...b.slant, lo: Math.min(b.floors - 1, v) } : null); };
