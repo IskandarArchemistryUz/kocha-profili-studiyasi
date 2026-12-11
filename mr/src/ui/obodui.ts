@@ -22,6 +22,8 @@ export interface ObodUiIn extends CostUiIn {
   ob: ObodSum;
   /** 4-qadamga (grunt qalinligi) */
   goSoil?: () => void;
+  /** 11.12: tanlangan guruh (yoki null) — rejada boʻyash uchun; blok chizilganda ham chaqiriladi */
+  onSel?: (g: ObodGroup | null) => void;
 }
 /** ochiq obod guruhi, ochiq boʻlim (obodsiz) va ochiq band — sahifa holati */
 let sel: ObodGid | null = null, sec: SecId | null = null, item: string | null = null;
@@ -86,8 +88,9 @@ export function obodBlock(I: ObodUiIn): HTMLElement {
   if (sel && !I.ob.groups.some(g => g.id === sel)) { sel = null; item = null; }
   const build = (): HTMLElement => h('section', { class: 'obod', id: 'costSec-obod', 'aria-label': tr('Obodonlashtirish') }, ...top(I),
     h('div', { class: 'obod-gl' }, ...I.ob.groups.map(g => groupRow(I, g, redraw))));
-  let el = build();
-  function redraw(focus?: string): void { const n = build(); el.replaceWith(n); el = n; if (focus) (n.querySelector(focus) as HTMLElement | null)?.focus(); }
+  const pick = () => I.onSel?.(I.ob.groups.find(g => g.id === sel) ?? null);
+  let el = build(); pick();
+  function redraw(focus?: string): void { const n = build(); el.replaceWith(n); el = n; pick(); if (focus) (n.querySelector(focus) as HTMLElement | null)?.focus(); }
   return el;
 }
 
