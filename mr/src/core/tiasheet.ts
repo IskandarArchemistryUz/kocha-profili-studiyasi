@@ -8,8 +8,8 @@ import type { SheetInner } from './sheet';
 import type { Tri } from './cost';
 import type { Feas } from './feas';
 import type { Tia } from './tia';
-import { sp, inset, bigUsd, mlnC, uMln, uCur, priceC } from './costsheet';
-import { parkNote } from './feassheet';
+import { sp, inset, bigUsd, mlnC, uMln, uCur, priceC, perM2C } from './costsheet';
+import { parkNote, fallSvg, feasSide } from './feassheet';
 import type { StageSum } from './stagesheet';
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
@@ -17,6 +17,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const fit = (s: string, w: number, fs: number): string => { const n = Math.max(4, Math.floor(w / (fs * 0.5))); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const big = (v: number, tr: (s: string) => string): string => { const a = Math.abs(v); return a >= 1e9 ? `${sp(v / 1e9, a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2)} ${tr('mlrd soʻm')}` : `${sp(v / 1e6, a >= 1e8 ? 0 : 1)} ${tr('mln soʻm')}`; };
 const pc = (v: number | null) => (v == null ? '—' : `${sp(v * 100, 1)} %`);
+/** 11.12 (sinov-tia Q3): yer toʻlovi bor boʻlsa rentabellik maxraji — xarajat + yer (yonidagi «Xarajat» bilan adashmaslik uchun) */
+export const rentabLabel = (land: number | null): string => (land ? 'Rentabellik (foyda ÷ (xarajat + yer))' : 'Rentabellik (foyda ÷ xarajat)');
 
 /** stages — qurilish navbatlari (namunadagi navbatlar jadvali); bitta navbat boʻlsa jadval chizilmaydi */
 export type TiaSheetIn = { t: Tia; f: Feas; stages?: StageSum[] } | { err: string } | null;
@@ -52,14 +54,14 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
       const w = Math.max(0, Math.min(1, l.share)) * barW;
       o.push(`<g data-tia="${l.k}">`, T(lx, y + rh * 0.62, fit(tr(l.n), cBar - lx - 2, fs), fs),
         `<rect x="${n2(cBar)}" y="${n2(y + rh * 0.26)}" width="${n2(Math.max(0.2, w))}" height="${n2(rh * 0.42)}" fill="${OUT}"/>`,
-        T(cBar + barW + 1.5, y + rh * 0.62, `${sp(l.share * 100, 0)} %`, 2.2, { c: MUT, m: true }),
+        T(cBar + barW + 1.5, y + rh * 0.62, `${sp(l.share * 100, l.share < 0.1 ? 1 : 0)} %`, 2.2, { c: MUT, m: true }),
         T(cSum, y + rh * 0.62, mln(l.sum.mid), fs, { a: 'end', m: true }),
         l.un ? T(lx, y + rh * 0.62 + 2.4, `${l.un} ${tr('band narxsiz — toʻliq emas')}`, 1.9, { c: WARN }) : '',
         hr(lx, cSum, y + rh + (l.un ? 2 : 0), RULE, 0.15), '</g>');
       y += rh + (l.un ? 2 : 0);
     }
     o.push(`<g id="TIA_jami">`, T(lx, y + 4, tr('Jami xarajat (investor)'), 2.8, { b: true }), T(cSum, y + 4, mln(t.X.mid), 2.8, { a: 'end', m: true, b: true }),
-      T(lx, y + 7, `${tr('oraliq')} ${mln(t.X.lo)} – ${mln(t.X.hi)}`, 2, { c: MUT, m: true }), hr(lx, cSum, y + 8.6, INK, 0.3), '</g>');
+      T(lx, y + 7, `${tr('oraliq')} ${mln(t.X.lo)} – ${mln(t.X.hi)}${f.sales ? ` · ${tr('smeta va sotuv xarajati')}` : ''}`, 2, { c: MUT, m: true }), hr(lx, cSum, y + 8.6, INK, 0.3), '</g>');
     y += 15;
     // majburiyatlar taqsimoti: byudjet hisobidan (namuna — maktab)
     o.push('<g id="TIA_byudjet">', T(lx, y, tr('Byudjet hisobidan (majburiyatlar)'), 3, { b: true }));
@@ -111,16 +113,40 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
     if (t.F && t.land) kv('TIA_F', tr('Foyda (yerdan keyin)'), mln(t.F.mid), { b: true, c: t.F.mid < 0 ? OUT : INK });
     kv('TIA_soliq', `${tr('Foyda soligʻi')}, ${sp(t.tax, 0)} %`, t.net ? `−${mln(res.mid - t.net.mid)}` : '—');
     kv('TIA_sof', tr('Sof foyda'), t.net ? mln(t.net.mid) : '—', { b: true, c: t.net && t.net.mid < 0 ? OUT : IN });
-    kv('TIA_rentab', tr('Rentabellik (foyda ÷ xarajat)'), pc(t.mCost), { b: true });
+    kv('TIA_rentab', tr(rentabLabel(t.land)), pc(t.mCost), { b: true });
     kv('TIA_marja', tr('Foyda ÷ tushum'), pc(t.mRev));
     o.push('</g>');
+    // E) 11.12 (Qizgʻaldoq/Rohat sinovi Q11, sinov-tia Q7): pastki yarim boʻsh edi — chapda «Tushumdan foydagacha» sharsharasi
+    //    (Moliya varagʻi bilan bir xil), oʻngda — 1 m² koʻrsatkichlari; joy yetmasa chizilmaydi
+    const yb = Math.max(y, yr) + 9, yEnd = vy + vh - 8;
+    if (yb + 34 < yEnd) {
+      o.push(hr(vx, vx + vw, yb - 5, INK, 0.3));
+      const FA = fallSvg(f, tr, lx, yb, lw, 'TIA_sharshara');
+      if (FA.end + 4 < yEnd) o.push(FA.svg);
+      let yk = yb;
+      o.push('<g id="TIA_m2">', T(rx, yk, tr('1 m² hisobida'), 3, { b: true }));
+      yk += 2.5; o.push(hr(rx, cS, yk, INK, 0.3)); yk += 1;
+      const km = (id: string, k: string, v: string, sub: string) => {
+        o.push(`<g id="${id}">`, T(rx, yk + 4, fit(k, rw * 0.62, fs), fs), T(cS, yk + 4, v, fs, { a: 'end', m: true, b: true }),
+          sub ? T(rx, yk + 6.6, fit(sub, rw, 1.9), 1.9, { c: MUT }) : '', hr(rx, cS, yk + (sub ? 7.8 : 5.6), RULE, 0.15), '</g>');
+        yk += sub ? 8.4 : 6.2;
+      };
+      const sold = f.rev.filter(r => r.k !== 'park').reduce((a, r) => a + r.q, 0), resQ = f.rev.find(r => r.k === 'res')?.q ?? 0;
+      const resP = f.rev.find(r => r.k === 'res')?.p;
+      if (resP) km('TIA_m2_narx', tr('Turar joy sotuv narxi'), perM2C((resP.lo + resP.hi) / 2, c, tr), `${priceC(resP.lo, c)}–${priceC(resP.hi, c)} ${uCur(c, tr)}/m²`);
+      if (sold > 0) km('TIA_m2_xarajat', tr('Xarajat — sotiladigan maydonga'), perM2C(t.X.mid / sold, c, tr), `${tr('turar joy va tijorat')} ${sp(sold, 0)} m²`);
+      if (f.breakEven && resQ > 0) km('TIA_m2_zarar', tr('Zararsizlik narxi'), perM2C(f.breakEven.mid, c, tr), `${priceC(f.breakEven.lo, c)}–${priceC(f.breakEven.hi, c)} ${uCur(c, tr)}/m² · ${tr('turar joy')}`);
+      if (f.maxLand) km('TIA_m2_yer', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), B(f.maxLand.mid), `${tr('Maqsad marja (foyda ÷ tushum), %')}: ${sp(f.target ?? 0, 1)}`);
+      o.push('</g>');
+    }
     // D) pastda — usul izohi (bir qator)
     const by = vy + vh - 2;
     o.push(hr(vx, vx + vw, by - 4.2, RULE, 0.2),
       T(vx, by, fit(tr('TIK darajasi (НЦС 81-02-01 tuzilishi): koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Batafsil smeta, pul oqimi va sezgirlik — «Batafsil hisob» rejimida.'), vw, 2.1), 2.1, { c: MUT, id: 'TIA_usul' }));
     return o.join('');
   };
-  return { label: 'M —', name, body: inset(body) };
+  // 11.12 (Q11): yon ustun boʻsh edi — usul, manba belgilari, ishonch (Moliya varagʻi bilan umumiy)
+  return { label: 'M —', name, body: inset(body), side: feasSide(f, tr, 'TIA_izohlar', [tr('TIK: xarajat — yiriklashtirilgan koʻrsatkichlar, satrlar НЦС 81-02-01 tuzilishida.')]) };
 }
 
 /** Excel «TIA» varagʻi: xarajat satrlari, byudjet, tushum va natija (soʻm, $) */
@@ -140,6 +166,6 @@ export function tiaXlsxRows(t: Tia, f: Feas, rate: number, tr: (s: string) => st
   tri('Yersiz foyda', t.F0, true);
   rows.push([t.landSample ? `${tr('Yer toʻlovi')} (P)` : tr('Yer toʻlovi'), '', t.land != null ? (c ? r1(t.land) : t.land) : '—', '', t.land != null ? usd(t.land) : '—', '']);
   tri('Foyda (yerdan keyin)', t.F, true); tri('Sof foyda', t.net, true);
-  rows.push([tr('Rentabellik (foyda ÷ xarajat)'), '', t.mCost == null ? '—' : Math.round(t.mCost * 1000) / 10, '', '', '%'], [tr('Foyda ÷ tushum'), '', t.mRev == null ? '—' : Math.round(t.mRev * 1000) / 10, '', '', '%']);
+  rows.push([tr(rentabLabel(t.land)), '', t.mCost == null ? '—' : Math.round(t.mCost * 1000) / 10, '', '', '%'], [tr('Foyda ÷ tushum'), '', t.mRev == null ? '—' : Math.round(t.mRev * 1000) / 10, '', '', '%']);
   return { rows, bold };
 }

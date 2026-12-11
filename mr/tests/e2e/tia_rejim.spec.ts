@@ -57,13 +57,13 @@ test('TIA: albomda «Moliyaviy-iqtisodiy model» varagʻi (smeta, moliya, sezgir
   expect(wb).toContain('name="TIK"'); expect(wb).toContain('name="SWOT"'); expect(wb).not.toContain('name="Smeta"'); expect(wb).not.toContain('name="Moliya"');
   const sh = strFromU8(z['xl/worksheets/sheet2.xml']);
   expect(sh).not.toContain('Koʻchirish va buzish');   // 10.12 (TIK)
-  for (const t of ['Muhandislik tarmoqlari', 'Loyiha, nazorat, boshqaruv va sotuv', 'Jami xarajat (investor)', 'Jami tushum', 'Rentabellik (foyda ÷ xarajat)']) expect(sh).toContain(t);
+  for (const t of ['Muhandislik tarmoqlari', 'Loyiha, nazorat, boshqaruv va sotuv', 'Jami xarajat (investor)', 'Jami tushum', 'Rentabellik (foyda ÷ (xarajat + yer))']) expect(sh).toContain(t);   // 11.12 (Q3): Toshkentda yer toʻlovi namunasi bor — maxraj xarajat + yer
   // varaqlar: «Moliyaviy-iqtisodiy model» bor, «Yiriklashtirilgan smeta» yoʻq; rejim tugmalarida «TIA», «Smeta» yoʻq
   await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   const names = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].map(e => e.textContent ?? ''));
   expect(names.some(n => /Moliyaviy-iqtisodiy model/.test(n))).toBe(true);
   expect(names.some(n => /Yiriklashtirilgan smeta|Sezgirlik tahlili/.test(n))).toBe(false);
   const idx = names.findIndex(n => /Moliyaviy-iqtisodiy model/.test(n)); await page.locator('[data-sheet]').nth(idx).click();
-  for (const id of ['TIA_sarlavha', 'TIA_xarajat', 'TIA_jami', 'TIA_tushum', 'TIA_natija']) await expect(page.locator(`#gxView svg #${id}`)).toBeAttached({ timeout: 20000 });
+  for (const id of ['TIA_sarlavha', 'TIA_xarajat', 'TIA_jami', 'TIA_tushum', 'TIA_natija', 'TIA_sharshara', 'TIA_m2', 'TIA_izohlar']) await expect(page.locator(`#gxView svg #${id}`)).toBeAttached({ timeout: 20000 });
   await expect(page.locator('#shMode [data-mode=tia]')).toHaveCount(1); await expect(page.locator('#shMode [data-mode=smeta]')).toHaveCount(0);
 });
