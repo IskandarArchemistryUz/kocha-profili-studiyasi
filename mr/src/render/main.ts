@@ -507,6 +507,18 @@ async function savePng(o: RenderOut): Promise<void> {
 }
 /** shrink uchun oʻqiladigan manba: R2 havolasi oʻrniga data URL */
 const readable = async (o: RenderOut): Promise<string> => (o.job ? dataUrl(await fullBlob(o)).catch(() => fullOf(o)) : o.src);
+/**
+ * 11.12 23:12 egasi: «hovliga prompt bilan landshaft render qildik — qatlamlarini olib, vektorlab, CAD ga oʻtkazib Master rejaga,
+ * Bogʻshunosga ham qaytarsak» → «Rejaga qaytarish» (landshaft-ui.ts, prototip): tepadan natija → qatlamlar → DXF / GeoJSON.
+ * Asos Master rejadan kelgan boʻlsa (geo) — UTM 42N, aks holda mahalliy metr.
+ */
+async function openLs(o: RenderOut | null): Promise<void> {
+  const b = (o ? SRC.find(s => s.id === o.srcId) : null) ?? base(); if (!o && !b) return;
+  const img = o ? await readable(o).catch(() => fullOf(o)) : b!.img;
+  const { openLandshaft } = await import('./landshaft-ui');
+  openLandshaft({ img, name: o?.name ?? b!.name, geo: b?.geo ?? null });
+  track('ren/rejaga');
+}
 /** Chizmadon kiruvchi varagʻi (Koʻchasoz bilan bir xil kalit): A3 albom, rasm sigʻdirilgan, ostida nom */
 async function toChizmadon(o: RenderOut): Promise<void> {
   const im = await shrink(await readable(o), 2400), W = 420, H = 297, M = 12, cap = 10, aw = W - 2 * M, ah = H - 2 * M - cap, k = Math.min(aw / im.w, ah / im.h), w = im.w * k, hh = im.h * k, x = (W - w) / 2, y = M + (ah - hh) / 2;
@@ -543,6 +555,7 @@ const IC2 = {
   file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',
   play: '<path d="M8 5.5l10.5 6.5L8 18.5z"/>',
   dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>',
 };
 /** ochiq oyna: plus | asos | uslub | model | tune | ppl | slash | at | role:N */
 let pop = '', slashQ = '', slashI = 0, selOut = '', selNode = '', startOff = false;
@@ -630,6 +643,7 @@ const SKILLS: Skill[] = [
   { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, on: () => false },
   { c: 'rakurslar', t: 'Rakurslar toʻplami: sahnadagi kameralardan', i: IC2.cam, on: () => false },
   { c: 'video', t: 'Animatsiya: natija yoki asosdan qisqa video (aylanma, yaqinlashish, dron)', i: IC2.film, p: () => tf('${c} tanga', { c: coinsOf('vid') }), on: () => !!base(), run: () => { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); } },
+  { c: 'rejaga', t: 'Rejaga qaytarish: tepadan landshaftni qatlam va daraxtlarga, DXF va GeoJSON ga', i: IC2.layers, on: () => !!curOut() || !!base(), run: () => void openLs(curOut()) },
   { c: 'taqdimot', t: 'Master reja taqdimoti', i: IC2.slides, on: () => false },
 ];
 const SOON = new Set(['belgilab', 'rakurslar', 'taqdimot']);
@@ -881,6 +895,7 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
         tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
         tool('chz', ICON.arrow, 'Chizmadonga', () => void toChizmadon(o)),
+        tool('rejaga', IC2.layers, 'Rejaga qaytarish', () => void openLs(o), tr('Tepadan landshaft: qatlamlar va daraxtlar → DXF, GeoJSON')),
         tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('PNG, kattalashtirish usullari, soʻrov matni, oʻchirish')),
       ])) : null,
     h('span', { class: 'rs-tag glass' }, ...(o && v !== 'asos' ? [h('b', {}, o.name), h('code', {}, o.model)] : [h('b', {}, tr('Asos rasm')), b.w ? h('code', {}, `${b.w}×${b.h}`) : null, h('code', {}, tr((FROM[b.from] ?? FROM.fayl)[0]))])),
@@ -939,7 +954,8 @@ function boardEl(): HTMLElement {
           ...(o.vid ? [] : [
             h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'video', onclick: () => enterVid(o.id) }, ic(IC2.film), tr('Animatsiya')),
             h('button', { type: 'button', class: 'btn btn-sm', disabled: !o.job || !!upBusy, onclick: () => void upscale(o, 'up2') }, ic(ICON.up), '×2'),
-            h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { startOff = true; void asBase(o); } }, ic(IC2.base), tr('Asos qilish'))]),
+            h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { startOff = true; void asBase(o); } }, ic(IC2.base), tr('Asos qilish')),
+            h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'rejaga', onclick: () => void openLs(o) }, ic(IC2.layers), tr('Rejaga'))]),
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openViewer(o.id) }, ic(IC2.more), tr('Batafsil')));
       }
     });
