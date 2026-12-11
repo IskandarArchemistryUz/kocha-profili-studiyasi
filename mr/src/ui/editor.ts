@@ -6821,7 +6821,10 @@ export class Editor {
   private sheetCtxFor(kind: string): SheetCtx | null {
     const GM = kind === 'issiq' || kind === 'hand' || kind === 'twi';
     const GV = kind === 'vertikal' || kind === 'kartogramma';
-    const c = this.sheetCtx(); if (kind !== 'xizmat' && kind !== 'ijtimoiy' && kind !== 'insol' && kind !== 'shamol' && !GM && !GV) return c;
+    const c = this.sheetCtx();
+    // 11.12: bosh reja va kadastr varaqlari atrof yuklanmagan boʻlsa ham chiziladi (avval «yuklanmagan» chiqardi)
+    if ((kind === 'genplan' || kind === 'kadastr') && !c) return { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [], genplan: this.genplanSheet(), kadastr: this.kadastrSheet() };
+    if (kind !== 'xizmat' && kind !== 'ijtimoiy' && kind !== 'insol' && kind !== 'shamol' && !GM && !GV) return c;
     const base = c ?? { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [] };
     if (GV) return { ...base, grade: this.gradeSheet() };
     if (GM) return { ...base, gmap: this.gmapSheet(kind as 'issiq' | 'hand' | 'twi') };
@@ -7127,7 +7130,8 @@ export class Editor {
     let svc: Record<string, boolean> | undefined;
     try { const s = this.svcSheet(); if (s.length) svc = Object.fromEntries(s.map(x => [x.id, x.src.length > 0])); } catch { /* nomaʼlum — varaq «bor» */ }
     const stops = (this.svc.poi?.pois ?? []).some(p => p.kind === 'bekat' || p.kind === 'metro') || doc.pois.some(q => q.kind === 'bekat' || q.kind === 'metro');
-    return { wind: !!this.windNow(), heat: !!this.heatCache, relief: !!this.gradeTerrain(), insol: !!this.insolGrid, svc, stops };
+    // 11.12: bosh reja va kadastr — varaq chizadigan maʼlumot bormi (faqat qatlam roʻyxatda borligi emas)
+    return { wind: !!this.windNow(), heat: !!this.heatCache, relief: !!this.gradeTerrain(), insol: !!this.insolGrid, svc, stops, genplan: !!this.genplanSheet(), kadastr: !!this.kadastrSheet() };
   }
   /**
    * 11.12 (albom tekshiruvi 5, egasi «ok» maketga): «Albom tarkibi» → «Yuklab toʻldirish» — mavjud yuklash va hisoblarni chaqiradi
@@ -7155,6 +7159,15 @@ export class Editor {
           await until(() => { if (!this.windNow()) this.loadEra(); return !!this.windNow() || this.era?.v?.kind === 'none'; }, 60_000);
           return this.windNow() ? 'ok' : 'err';
         }
+        case 'layers': {
+          // 1-qadamdagi «Shahar bosh rejasini yuklash» va «Kadastr uchastkalarini yuklash» bilan bir xil (loyiha atrofi uchun)
+          const bb = () => bboxAround(this.store.doc.origin, this.store.doc.context.radius);
+          if (!this.genplanSheet()) await this.ul.loadGenplan(bb(), tr('Shahar bosh rejasi'));
+          if (!this.kadastrSheet()) await this.ul.loadKadastr(bb(), tr('Yer uchastkalari (kadastr)'));
+          this.renderPanel();
+          if (this.genplanSheet() || this.kadastrSheet()) return 'ok';
+          return /topilmadi/.test(this.ul.gp.err) && /topilmadi/.test(this.ul.kd.err) ? 'none' : 'err';
+        }
         case 'insol': { if (!this.store.doc.site) return 'none'; await this.runInsolation(); return this.insolGrid ? 'ok' : 'skip'; }
         case 'heat': { const prev = this.mapKind; await this.runMap('issiq'); if (prev !== 'issiq') await this.runMap(prev); return this.heatCache ? 'ok' : 'err'; }
       }
@@ -7164,7 +7177,7 @@ export class Editor {
 
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), has: () => this.albumHas(), fill: k => this.albumFill(k), ctxNow: () => this.sheetCtx(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), has: () => this.albumHas(), fill: k => this.albumFill(k), ctxNow: () => this.sheetCtx(), layersNow: () => ({ genplan: this.genplanSheet(), kadastr: this.kadastrSheet() }), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),

@@ -54,6 +54,9 @@ describe('«Yuklab toʻldirish» roʻyxati', () => {
     expect(plan.find(r => r.k === 'poi')!.items).toHaveLength(3);   // transport + 2 xizmat radiusi
     expect(fillPlan(catalogItems([reja('bosh'), reja('relyef')], HAS_ALL))).toEqual([]);
     expect(new Set(FILL_ROWS.map(r => r.k)).size).toBe(FILL_ROWS.length);
+    // 11.12 (egasi «ok»): bosh reja va kadastr — internetdan, shamoldan keyin
+    const L = fillPlan(catalogItems([reja('genplan'), reja('kadastr'), reja('shamol')], { ...HAS_ALL, wind: false, genplan: false, kadastr: false }));
+    expect(L.map(r => [r.k, r.how, r.items.length])).toEqual([['wind', 'load', 1], ['layers', 'load', 2]]);
   });
 });
 

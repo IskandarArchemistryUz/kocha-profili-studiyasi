@@ -98,6 +98,8 @@ export interface SheetsHost {
   /** 11.12 (albom tekshiruvi 5): «Yuklab toʻldirish» — yetishmayotgan maʼlumotni yuklash yoki hisoblash; keyin yangi atrof (ctxNow) */
   fill?: (k: FillKind) => Promise<FillRes>;
   ctxNow?: () => SheetCtx | null;
+  /** 11.12: bosh reja va kadastr qatlamlari — atrof yuklanmagan boʻlsa ham shu varaqlar uchun */
+  layersNow?: () => Pick<SheetCtx, 'genplan' | 'kadastr'>;
 }
 
 const safe = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'loyiha';
@@ -219,7 +221,7 @@ function albumCatalog(doc: Project, host: SheetsHost): AlbumItem[] {
 /** Varaqlarda qaysi maʼlumot bor: muharrirdan (tahlillar, obyektlar), hujjatdan (ijtimoiy bino, cheklov) va 1-qadam qatlamlaridan */
 function albumHasOf(doc: Project, host: SheetsHost): AlbumHas {
   const ul = doc.userLayers ?? [];
-  return { ...HAS_ALL, ...(host.has?.() ?? {}), ...docHas(doc), genplan: ul.some(isGenplanLayer), kadastr: ul.some(isKadastrLayer) };
+  return { ...HAS_ALL, genplan: ul.some(isGenplanLayer), kadastr: ul.some(isKadastrLayer), ...(host.has?.() ?? {}), ...docHas(doc) };   // muharrir bilsa — uniki (varaq chizadigan maʼlumot)
 }
 /** «Yuklab toʻldirish»: muharrirda yuklab, keyin varaqlar yangi atrof bilan chiziladi (atrof — oyna ochilgandagi nusxa edi) */
 const fillOf = (host: SheetsHost, after: () => void): ((k: FillKind) => Promise<FillRes>) | undefined => host.fill
@@ -315,6 +317,8 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const ctxOf = (o: SheetOpts): SheetCtx | null => {
     const GM = o.kind === 'issiq' || o.kind === 'hand' || o.kind === 'twi';
     const GV = o.kind === 'vertikal' || o.kind === 'kartogramma';
+    // 11.12: bosh reja va kadastr varaqlari — atrof yuklanmagan boʻlsa ham (avval «yuklanmagan» chiqardi); qatlam oyna ochilgandan keyin yuklangan boʻlishi mumkin
+    if ((o.kind === 'genplan' || o.kind === 'kadastr') && host.layersNow) return { ...(host.ctx ?? { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [] }), ...host.layersNow() };
     if (o.kind !== 'xizmat' && o.kind !== 'ijtimoiy' && o.kind !== 'insol' && o.kind !== 'shamol' && !GM && !GV) return host.ctx;
     const base = host.ctx ?? { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [] };
     if (GV) return { ...base, grade: (gradeData === undefined ? (gradeData = host.grade?.() ?? null) : gradeData) };
