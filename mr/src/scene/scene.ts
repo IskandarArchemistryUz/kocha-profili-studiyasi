@@ -1122,7 +1122,7 @@ export class Scene3D {
     this.invalidate();
   }
   /** 10.12 (PROTOTIP): tom derazalari — qiya yuzalarda, har tom qavati oʻrtasida 3,2 m qadam bilan qora oyna (v — three koordinatalari, uchburchaklar) */
-  private skylights(v: number[], fh: number, bid: string, z0?: number, rf?: number, dormer?: { wall: number; roof: number }, flush = false): void {
+  private skylights(v: number[], fh: number, bid: string, z0?: number, rf?: number, dormer?: { wall: number; roof: number; box?: boolean }, flush = false): void {
     const fq: number[] = [], fq2: number[] = [], seen: [number, number, number][] = [];   // 11.12: zamonaviy mansarda — tekis katta derazalar (rom + oyna)
     const dq: number[] = [], dw: number[] = [], dr: number[] = [];   // dormer: oyna, devorlar, tomcha
     const q: number[] = [], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), u = new THREE.Vector3(), sv = new THREE.Vector3();
@@ -1140,7 +1140,7 @@ export class Scene3D {
         const k = Math.floor((L - 1.6) / 3.2) + 1, off = (L - (k - 1) * 3.2) / 2;
         for (let j = 0; j < k; j++) {
           if (dormer && n.y < 0.93) {   // 11.12: dormer — tomdan chiqib turgan deraza uychasi (old devori tik, ikki nishabli tomcha)
-            const t = off + j * 3.2, hx = n.x / Math.hypot(n.x, n.z), hz = n.z / Math.hypot(n.x, n.z), tg = Math.sqrt(1 - n.y * n.y) / n.y, h = 1.7, w = 0.8, rr = 0.55;
+            const bx = !!dormer.box, t = off + j * 3.2, hx = n.x / Math.hypot(n.x, n.z), hz = n.z / Math.hypot(n.x, n.z), tg = Math.sqrt(1 - n.y * n.y) / n.y, h = bx ? Math.max(1.8, fh - 0.45) : 1.7, w = bx ? 0.75 : 0.8, rr = bx ? 0 : 0.55;   // box — zamonaviy: baland, tekis tepali quti
             const b0 = [pts[0][0] + u.x * t, yc - 0.7, pts[0][2] + u.z * t]; // old devor pasti — qiyalik ustida (yc − 0,7 balandlikda)
             const sh = 0.7 / tg; b0[0] += hx * sh; b0[2] += hz * sh;   // qiyalikda shu balandlikka mos nuqta (pastga — tashqariga)
             const at = (side: number, up: number, back: number) => [b0[0] + u.x * w * side - hx * back, b0[1] + up, b0[2] + u.z * w * side - hz * back];
@@ -1148,9 +1148,10 @@ export class Scene3D {
             const FL = at(-1, 0, 0), FR = at(1, 0, 0), TL = at(-1, h, 0), TR = at(1, h, 0), BL = at(-1, h, D1), BR = at(1, h, D1), RF = at(0, h + rr, -0.15), RB = at(0, h + rr, D2);
             const TLo = at(-1.12, h - 0.08, -0.15), TRo = at(1.12, h - 0.08, -0.15), BLo = at(-1.12, h - 0.08, D1), BRo = at(1.12, h - 0.08, D1);
             dw.push(...FL, ...FR, ...TR, ...FL, ...TR, ...TL, ...TL, ...TR, ...at(0, h + rr, 0), ...FL, ...TL, ...BL, ...FR, ...TR, ...BR);
-            dr.push(...TLo, ...RF, ...RB, ...TLo, ...RB, ...BLo, ...TRo, ...RF, ...RB, ...TRo, ...RB, ...BRo);
+            if (bx) dr.push(...TLo, ...TRo, ...BRo, ...TLo, ...BRo, ...BLo); else dr.push(...TLo, ...RF, ...RB, ...TLo, ...RB, ...BLo, ...TRo, ...RF, ...RB, ...TRo, ...RB, ...BRo);
             const o = (side: number, up: number) => [b0[0] + u.x * side + hx * 0.03, b0[1] + up, b0[2] + u.z * side + hz * 0.03];
-            dq.push(...o(-0.5, 0.3), ...o(0.5, 0.3), ...o(0.5, 1.45), ...o(-0.5, 0.3), ...o(0.5, 1.45), ...o(-0.5, 1.45));
+            if (bx) dq.push(...o(-0.62, 0.12), ...o(0.62, 0.12), ...o(0.62, h - 0.12), ...o(-0.62, 0.12), ...o(0.62, h - 0.12), ...o(-0.62, h - 0.12));
+            else dq.push(...o(-0.5, 0.3), ...o(0.5, 0.3), ...o(0.5, 1.45), ...o(-0.5, 0.3), ...o(0.5, 1.45), ...o(-0.5, 1.45));
             continue;
           }
           if (flush) {   // tom/fronton tekisligida, qavat balandligicha
@@ -1385,14 +1386,14 @@ export class Scene3D {
           if (p2) { v.length = 0; const dz = e * Math.min(tg, 3); for (const pr of p2) for (let i = 0; i < pr.tris.length; i += 3) v.push(pr.tris[i], topZ - dz + pr.tris[i + 2], -pr.tris[i + 1]); }
         }
         // tom rangi uslubga koʻra: Albom — xira terrakota, Rangli — toʻyingan, Arctic/Minimal — oq, Funksiya — zona rangi
-        const rc = pc != null ? pc : dim ? 0xf1efea : plain ? 0xf3f1ec : st === 'funksiya' ? tint(this.zc(b.use) ?? C.bld, 0.35) : mz ? wcM : roofK === 'mansard' ? (this.album ? 0x9aa0a6 : 0x5e666e) : this.album ? 0xcfb2a3 : 0xb9765c;   // mansarda — shifer/rux (kulrang)
+        const rc = pc != null ? pc : dim ? 0xf1efea : plain ? 0xf3f1ec : st === 'funksiya' ? tint(this.zc(b.use) ?? C.bld, 0.35) : mz ? (this.album ? 0x6e6a66 : 0x4a4541) : roofK === 'mansard' ? (this.album ? 0x9aa0a6 : 0x5e666e) : this.album ? 0xcfb2a3 : 0xb9765c;   // mansarda — shifer/rux (kulrang)
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
         const tiles = !plain && st !== 'funksiya' && pc == null && !dim && this.detail;
         if (tiles) g.setAttribute('uv', new THREE.Float32BufferAttribute(roofUV(v), 2));
         const mzT = mz && tiles ? matTexture(b.mat ?? 'suvoq', wcM, aniso)?.t : undefined;
-        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(mzT ? { map: mzT, side: THREE.DoubleSide } : mz ? { color: rc, side: THREE.DoubleSide } : tiles ? { map: tileTexture(rc, aniso), side: THREE.DoubleSide } : { color: rc, side: THREE.DoubleSide }));
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(tiles ? { map: tileTexture(rc, aniso), side: THREE.DoubleSide } : { color: rc, side: THREE.DoubleSide }));
         m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
-        if (rf && !fn && !dim && mz && b.roofWin !== 'dormer') this.skylights([...v, ...w], fh, b.id, topZ, rf, undefined, true);
+        if (rf && !fn && !dim && mz) { this.skylights(v, fh, b.id, topZ, rf, { wall: rc, roof: rc, box: true }); this.skylights(w, fh, b.id, topZ, rf, undefined, true); }   // zamonaviy: tik qiyalikda baland quti-dormerlar, gʻisht frontonda katta derazalar
         else if (rf && !fn && !dim) this.skylights(v, fh, b.id, topZ, rf, b.roofWin === 'dormer' ? { wall: (b.mat || b.col) && tinted ? (b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b)) : topC, roof: rc } : undefined);   // tom ichidagi qavatlar — tom derazalari
         // 07.12 (T3): qiya tomda quyosh paneli — janubga qaragan qiyaliklarda (shimol — −z), tomdan 3 sm yuqorida
         if (tiles && ru.pv > 0) {
