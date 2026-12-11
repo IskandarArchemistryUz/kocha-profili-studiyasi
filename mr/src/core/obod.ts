@@ -80,9 +80,8 @@ function obodAreasRaw(doc: Project, yards: Yard[]): AreaSet {
   const out: AreaSet = { ug: [], pave: [], play: [], green: [] };
   for (const y of live) {
     const z = y.z ?? 0, gb = greenB.has(y.block);
-    // 11.12: yongʻin yoʻlagi — ogʻizdagi davomi va aylanish maydonchasi bilan (smetadagi `yardHard` bilan bir xil); uning ostidagi maysa — maysa emas
-    const fire = uni([mp(y.fire?.lane ?? []), mp(y.fire?.turns ?? [])]);
-    const green = fire.length && y.green.length ? op(() => polygonClipping.difference(mp(y.green), fire), mp(y.green)) : mp(y.green);
+    // 11.12: yongʻin yoʻlagi — ogʻizdagi davomi va aylanish maydonchasi bilan (smetadagi `yardHard` bilan bir xil); maysa undan qirqilgan (landscape)
+    const fire = uni([mp(y.fire?.lane ?? []), mp(y.fire?.turns ?? [])]), green = mp(y.green);
     // inshoot ustida — `greenUg + greenSt` bilan bir xil (86-band balansidan; yongʻin yoʻlagi ayirilmaydi)
     if (!gb && y.green.length) out.ug.push(...polys(z > 0 ? mp(y.green) : ug.length ? op(() => polygonClipping.intersection(mp(y.green), ug), []) : [], z));
     out.pave.push(...polys(uni([mp(y.paving), mp(y.paths), fire]), z));
