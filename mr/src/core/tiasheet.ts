@@ -38,7 +38,7 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
     const res = t.F ?? t.F0;
     // A) sarlavha — xabar: natija, rentabellik (namuna taʼrifi) va tushumdan ulush
     o.push('<g id="TIA_sarlavha">',
-      T(vx, vy + 5.2, `${tr(t.F ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${B(res.mid)} · ${tr('rentabellik')} ${pc(t.mCost)} · ${pc(t.mRev)} ${tr('tushumdan')}`, 4.6, { b: true }),
+      T(vx, vy + 5.2, `${tr(t.F && t.land ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${B(res.mid)} · ${tr('rentabellik')} ${pc(t.mCost)} · ${pc(t.mRev)} ${tr('tushumdan')}`, 4.6, { b: true }),
       T(vx, vy + 10, `${tr('Tushum')} ${B(t.T.mid)} − ${tr('Xarajat')} ${B(t.X.mid)}${t.land ? ` − ${tr('Yer toʻlovi')} ${B(t.land)}${t.landSample ? ' (P)' : ''}` : ''} · ${tr('oʻrta qiymatlar')}`, 2.7, { c: MUT }),
       T(vx + vw, vy + 5.2, tr(t.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: t.complete ? MUT : WARN }),
       T(vx + vw, vy + 10, tr('TIK darajasi'), 2.3, { a: 'end', c: MUT }),
@@ -105,8 +105,9 @@ export function tiaSheet(inp: TiaSheetIn, tr: (s: string) => string): SheetInner
       yr += o2.sub ? 8.4 : 6.2;
     };
     kv('TIA_F0', tr('Yersiz foyda'), mln(t.F0.mid), { c: t.F0.mid < 0 ? OUT : INK });
-    kv('TIA_yer', tr('Yer toʻlovi'), t.land == null ? '—' : `−${mln(t.land)}`, { sub: t.land == null ? tr('kiritilmagan — natija yersiz foyda') : t.landSample ? tr('namuna (P): Toshkent auksionlari oʻrtachasi × uchastka') : '' });
-    if (t.F) kv('TIA_F', tr('Foyda (yerdan keyin)'), mln(t.F.mid), { b: true, c: t.F.mid < 0 ? OUT : INK });
+    // 11.12 (Rohat, Murad Buildings uchun): yer toʻlovi 0 — hisobga olinmagan: «−0,00» va «Foyda (yerdan keyin)» oʻrniga — yersiz foyda
+    kv('TIA_yer', tr('Yer toʻlovi'), !t.land ? '—' : `−${mln(t.land)}`, { sub: t.land == null ? tr('kiritilmagan — natija yersiz foyda') : t.land === 0 ? tr('hisobga olinmagan — natija yersiz foyda') : t.landSample ? tr('namuna (P): Toshkent auksionlari oʻrtachasi × uchastka') : '' });
+    if (t.F && t.land) kv('TIA_F', tr('Foyda (yerdan keyin)'), mln(t.F.mid), { b: true, c: t.F.mid < 0 ? OUT : INK });
     kv('TIA_soliq', `${tr('Foyda soligʻi')}, ${sp(t.tax, 0)} %`, t.net ? `−${mln(res.mid - t.net.mid)}` : '—');
     kv('TIA_sof', tr('Sof foyda'), t.net ? mln(t.net.mid) : '—', { b: true, c: t.net && t.net.mid < 0 ? OUT : IN });
     kv('TIA_rentab', tr('Rentabellik (foyda ÷ xarajat)'), pc(t.mCost), { b: true });

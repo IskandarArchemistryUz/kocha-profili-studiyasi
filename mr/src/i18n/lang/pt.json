@@ -8560,6 +8560,8 @@
 "Zararsizlik narxi = (xarajat + yer − boshqa tushum) ÷ turar joy maydoni.": "Preço de equilíbrio = (custo + terreno − outras receitas) ÷ área residencial.",
 "maqsad marja kiritilmagan": "margem-alvo não inserida",
 "yer toʻlovi kiritilmagan": "pagamento do terreno não inserido",
+"hisobga olinmagan — natija yersiz foyda": "não incluído — resultado: lucro antes do terreno",
+"yer toʻlovi hisobga olinmagan": "pagamento do terreno não incluído",
 "Majburiyatlar taqsimoti": "Repartição de obrigações",
 "Koʻchirish va buzish": "Reassentamento e demolição",
 "Koʻchirish kompensatsiyasi (OʻRQ-781 / OʻRQ-1149)": "Compensação por reassentamento (Lei 781 / Lei 1149)",

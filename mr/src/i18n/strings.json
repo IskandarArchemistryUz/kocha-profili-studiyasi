@@ -8561,6 +8561,8 @@
 "Zararsizlik narxi = (xarajat + yer − boshqa tushum) ÷ turar joy maydoni.": ["","Break-even price = (cost + land − other revenue) ÷ residential area.","Цена безубыточности = (затраты + земля − прочая выручка) ÷ площадь жилья."],
 "maqsad marja kiritilmagan": ["","target margin not entered","целевая маржа не введена"],
 "yer toʻlovi kiritilmagan": ["","land payment not entered","плата за землю не введена"],
+"hisobga olinmagan — natija yersiz foyda": ["","not included — result is profit before land","не учтена — результат без учёта земли"],
+"yer toʻlovi hisobga olinmagan": ["","land payment not included","плата за землю не учтена"],
 "Majburiyatlar taqsimoti": ["","Split of obligations","Распределение обязательств"],
 "Koʻchirish va buzish": ["","Resettlement and demolition","Переселение и снос"],
 "Koʻchirish kompensatsiyasi (OʻRQ-781 / OʻRQ-1149)": ["","Resettlement compensation (Law 781 / Law 1149)","Компенсация при переселении (ЗРУ-781 / ЗРУ-1149)"],

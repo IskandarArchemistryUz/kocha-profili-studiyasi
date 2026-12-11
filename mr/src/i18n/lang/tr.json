@@ -8560,6 +8560,8 @@
 "Zararsizlik narxi = (xarajat + yer − boshqa tushum) ÷ turar joy maydoni.": "Başabaş fiyatı = (maliyet + arsa − diğer hasılat) ÷ konut alanı.",
 "maqsad marja kiritilmagan": "hedef marj girilmedi",
 "yer toʻlovi kiritilmagan": "arsa ödemesi girilmedi",
+"hisobga olinmagan — natija yersiz foyda": "dahil edilmedi — sonuç arsa hariç kâr",
+"yer toʻlovi hisobga olinmagan": "arsa bedeli dahil edilmedi",
 "Majburiyatlar taqsimoti": "Yükümlülüklerin paylaşımı",
 "Koʻchirish va buzish": "Yeniden yerleşim ve yıkım",
 "Koʻchirish kompensatsiyasi (OʻRQ-781 / OʻRQ-1149)": "Yeniden yerleşim tazminatı (Kanun 781 / Kanun 1149)",

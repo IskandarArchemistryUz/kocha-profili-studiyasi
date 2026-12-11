@@ -8560,6 +8560,8 @@
 "Zararsizlik narxi = (xarajat + yer − boshqa tushum) ÷ turar joy maydoni.": "Ціна беззбитковості = (витрати + земля − інша виручка) ÷ площа житла.",
 "maqsad marja kiritilmagan": "цільову маржу не введено",
 "yer toʻlovi kiritilmagan": "плату за землю не введено",
+"hisobga olinmagan — natija yersiz foyda": "не враховано — результат без урахування землі",
+"yer toʻlovi hisobga olinmagan": "плату за землю не враховано",
 "Majburiyatlar taqsimoti": "Розподіл зобов’язань",
 "Koʻchirish va buzish": "Переселення та знесення",
 "Koʻchirish kompensatsiyasi (OʻRQ-781 / OʻRQ-1149)": "Компенсація при переселенні (Закон 781 / Закон 1149)",

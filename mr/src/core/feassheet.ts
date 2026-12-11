@@ -38,7 +38,7 @@ export function feasFall(f: Feas): FallStep[] {
   const s: FallStep[] = [{ k: 'T', n: 'Tushum', v: f.T.mid, kind: 'add' }, { k: 'cost', n: 'Smeta (investor ulushi)', v: f.cost.mid, kind: 'sub' }];
   if (f.sales) s.push({ k: 'sales', n: f.salesSample ? 'Sotuv va reklama (namuna)' : 'Sotuv va reklama', v: f.sales.mid, kind: 'sub' });   // 06.12 (B1): namuna foiz (P)
   s.push({ k: 'F0', n: 'Yersiz foyda', v: f.F0.mid, kind: 'sum' });
-  if (f.F) s.push({ k: 'land', n: 'Yer toʻlovi', v: f.land ?? 0, kind: 'sub' }, { k: 'F', n: 'Foyda (yerdan keyin)', v: f.F.mid, kind: 'sum' });
+  if (f.F && f.land) s.push({ k: 'land', n: 'Yer toʻlovi', v: f.land, kind: 'sub' }, { k: 'F', n: 'Foyda (yerdan keyin)', v: f.F.mid, kind: 'sum' });   // 11.12: 0 — hisobga olinmagan
   if (f.net) { const b = (f.F ?? f.F0).mid; if (b > 0) s.push({ k: 'tax', n: 'Foyda soligʻi', v: b - f.net.mid, kind: 'sub' }); s.push({ k: 'net', n: 'Sof foyda', v: f.net.mid, kind: 'sum' }); }
   return s;
 }
@@ -64,7 +64,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     const res = f.F ?? f.F0, TR = feasTrust(f);
     // A) sarlavha — xabar
     o.push('<g id="Moliya_sarlavha">',
-      T(vx, vy + 5.2, `${tr(f.F ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${B(res.mid)} · ${pc(f.mRev)} ${tr('tushumdan')}`, 5, { b: true }),
+      T(vx, vy + 5.2, `${tr(f.F && f.land ? 'Foyda (yerdan keyin)' : 'Yersiz foyda')}: ${B(res.mid)} · ${pc(f.mRev)} ${tr('tushumdan')}`, 5, { b: true }),
       T(vx, vy + 10, `${tr('Tushum')} ${B(f.T.mid)} − ${tr('Xarajat')} ${B(f.X.mid)}${f.land ? ` − ${tr('Yer toʻlovi')} ${B(f.land)}` : ''} · ${tr('oraliq')} ${rng(res)}`, 2.7, { c: MUT }),
       T(vx + vw, vy + 5.2, tr(f.complete ? 'taxminiy' : 'toʻliq emas'), 2.6, { a: 'end', b: true, c: f.complete ? MUT : '#9a5b12' }),
       T(vx + vw, vy + 10, `${tr(LEVEL[TR.level])} · ${TR.ok}/${TR.items.length} ${tr('tayanch manbali')}`, 2.3, { a: 'end', c: TR.level === 'past' ? '#9a5b12' : MUT, id: 'Moliya_ishonch' }),
@@ -83,7 +83,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     kpi(0, 'Moliya_tushum', tr('Tushum'), B(f.T.mid), rng(f.T), f.rev.some(r => !r.sum));
     kpi(1, 'Moliya_xarajat', tr('Xarajat'), B(f.X.mid), rng(f.X), !f.sales);
     kpi(2, 'Moliya_F0', tr('Yersiz foyda'), B(f.F0.mid), rng(f.F0), f.F0.mid < 0);
-    kpi(3, 'Moliya_F', tr('Foyda (yerdan keyin)'), f.F ? B(f.F.mid) : '—', f.F ? rng(f.F) : tr('yer toʻlovi kiritilmagan'), !f.F || f.F.mid < 0);
+    kpi(3, 'Moliya_F', tr('Foyda (yerdan keyin)'), f.F && f.land ? B(f.F.mid) : '—', f.F && f.land ? rng(f.F) : tr(f.land === 0 ? 'yer toʻlovi hisobga olinmagan' : 'yer toʻlovi kiritilmagan'), !f.F || !f.land || f.F.mid < 0);
     kpi(4, 'Moliya_marja', tr('Foyda ÷ tushum'), pc(f.mRev), `${tr('Foyda ÷ xarajat')}: ${pc(f.mCost)}`, (f.mRev ?? 0) < 0);
     o.push('</g>', hr(vx, vx + vw, ky + kh + 1));
     // C) chapda — gorizontal sharshara (foyda koʻprigi), oʻngda — tushum tarkibi va koʻrsatkichlar
