@@ -217,7 +217,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   const f = raw > 0 && D.streetArea > 0 ? D.streetArea / raw : 1;
   for (const [k, v] of bands) add(k, v * f);
   add('kocha_qurilma', D.streetArea > 0 ? D.streetArea : raw);
-  add('maysa', (D.greenArea ?? 0) + (D.yardGreen ?? 0) + (D.greenSt ?? 0) - (D.yardGreenFire ?? 0));   // 09.12: stilobat tomidagi maysa ham (86-band hisobiga kirmasa ham, quriladi); 11.12: yongʻin yoʻlagi ostidagisi — yoʻq
+  add('maysa', (D.greenArea ?? 0) + (D.yardGreen ?? 0) + (D.greenSt ?? 0));   // 09.12: stilobat tomidagi maysa ham (86-band hisobiga kirmasa ham, quriladi); 11.12: yongʻin yoʻlagi ostidagisi hovli geometriyasida qirqilgan
   add('maydoncha', D.playGot ?? 0);
   add('daraxt', D.yardTrees ?? 0);
   { const ob = (D.greenUg ?? 0) + (D.greenSt ?? 0); add('inshoot_drenaj', ob); add('inshoot_grunt', ob * (D.soil ?? 1)); }   // 09.12: inshoot ustidagi maysa ostidagi qatlamlar
