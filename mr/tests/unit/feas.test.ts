@@ -42,8 +42,10 @@ describe('feasibility', () => {
     const be = f.breakEven!.mid, g = feasibility(E, { res: 10_000, com: 500, park: 40 }, { land: 5e9, salesPct: 4, saleCom: 10_000_000, saleRes: be });
     expect(Math.abs(g.F!.mid)).toBeLessThan(1);
   });
-  it('yerga eng yuqori narx — qoldiq usuli; maqsad marja boʻlmasa chiqmaydi', () => {
-    expect(feasibility(E, Q).maxLand).toBeNull();
+  it('yerga eng yuqori narx — qoldiq usuli; 11.12: maqsad marja boʻlmasa — 15 % namuna', () => {
+    const d = feasibility(E, Q); expect(d.targetSample).toBe(true); expect(d.target).toBe(15);
+    expect(d.maxLand!.mid).toBeCloseTo(d.F0.mid - 0.15 * d.T.mid, 0);
+    expect(feasibility(E, Q, { target: 20 }).targetSample).toBe(false);
     const f = feasibility(E, Q, { target: 15 });
     expect(f.maxLand!.mid).toBeCloseTo(f.F0.mid - 0.15 * f.T.mid, 0);
     const g = feasibility(E, Q, { target: 15, land: f.maxLand!.mid }); expect(g.mRev).toBeCloseTo(0.15, 6);

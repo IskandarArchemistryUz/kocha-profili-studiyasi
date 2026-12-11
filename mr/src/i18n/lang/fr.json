@@ -9105,5 +9105,10 @@
 "Qurilish xarajatidan ulushi": "Part du coût de construction",
 "odatda ${a}–${b}": "en général ${a}–${b}",
 "Grunt qalinligi — 4-qadamda (${s} m)": "Épaisseur de terre — étape 4 (${s} m)",
-"${n} band": "${n} postes"
+"${n} band": "${n} postes",
+"Yerga koʻpi bilan": "Maximum payable pour le terrain",
+"${p} % foyda bilan": "avec ${p} % de bénéfice",
+"yerga pul qolmaydi": "il ne reste rien pour le terrain",
+"auksion narxidan ${k} baravar koʻp": "${k} fois le prix aux enchères",
+"auksion narxidan past — yer qimmatga tushadi": "sous le prix aux enchères — le terrain coûte trop cher"
 }

@@ -9105,5 +9105,10 @@
 "Qurilish xarajatidan ulushi": "Частка у вартості будівництва",
 "odatda ${a}–${b}": "зазвичай ${a}–${b}",
 "Grunt qalinligi — 4-qadamda (${s} m)": "Товщина ґрунту — крок 4 (${s} м)",
-"${n} band": "${n} поз."
+"${n} band": "${n} поз.",
+"Yerga koʻpi bilan": "Максимум за землю",
+"${p} % foyda bilan": "за прибутку ${p} %",
+"yerga pul qolmaydi": "на землю грошей не лишається",
+"auksion narxidan ${k} baravar koʻp": "у ${k} раза більше за аукціонну ціну",
+"auksion narxidan past — yer qimmatga tushadi": "нижче аукціонної ціни — земля обійдеться дорого"
 }

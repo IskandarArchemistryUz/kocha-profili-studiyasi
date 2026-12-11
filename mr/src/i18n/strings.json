@@ -9106,6 +9106,11 @@
 "Qurilish xarajatidan ulushi": ["","Share of construction cost","Доля в стоимости строительства"],
 "odatda ${a}–${b}": ["","typically ${a}–${b}","обычно ${a}–${b}"],
 "Grunt qalinligi — 4-qadamda (${s} m)": ["","Soil depth — step 4 (${s} m)","Толщина грунта — шаг 4 (${s} м)"],
-"${n} band": ["","${n} items","${n} поз."]
+"${n} band": ["","${n} items","${n} поз."],
+"Yerga koʻpi bilan": ["","Most you can pay for land","Максимум за землю"],
+"${p} % foyda bilan": ["","at ${p}% profit","при прибыли ${p} %"],
+"yerga pul qolmaydi": ["","nothing left for land","на землю денег не остаётся"],
+"auksion narxidan ${k} baravar koʻp": ["","${k}× the auction price","в ${k} раза больше аукционной цены"],
+"auksion narxidan past — yer qimmatga tushadi": ["","below the auction price — land is too expensive","ниже аукционной цены — земля обойдётся дорого"]
 }
 }

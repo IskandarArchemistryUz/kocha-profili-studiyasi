@@ -9105,5 +9105,10 @@
 "Qurilish xarajatidan ulushi": "Parcela do custo de obra",
 "odatda ${a}–${b}": "habitual ${a}–${b}",
 "Grunt qalinligi — 4-qadamda (${s} m)": "Espessura do solo — passo 4 (${s} m)",
-"${n} band": "${n} itens"
+"${n} band": "${n} itens",
+"Yerga koʻpi bilan": "Máximo a pagar pelo terreno",
+"${p} % foyda bilan": "com ${p}% de lucro",
+"yerga pul qolmaydi": "não sobra dinheiro para o terreno",
+"auksion narxidan ${k} baravar koʻp": "${k} vezes o preço de leilão",
+"auksion narxidan past — yer qimmatga tushadi": "abaixo do preço de leilão — o terreno fica caro"
 }
