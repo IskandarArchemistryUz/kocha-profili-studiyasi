@@ -298,7 +298,8 @@ if (typeof document !== 'undefined') document.documentElement.lang = lang;
 /** SVG/HTML satridagi matn tugunlarini tarjima qilish (chizma ichidagi yozuvlar): >matn< → >tr(matn)< */
 export function trSvg(svg: string): string {
   if (lang === 'uz' && !UZ_OVR) return svg;
-  return svg.replace(/>([^<>]*\p{L}[^<>]*)</gu, (_m, t: string) => '>' + tr(t.trim() === t ? t : t.trim()) + '<');
+  // 11.12 (albom tekshiruvi 3): data-notr belgili teg ichidagi matn (loyiha nomi, muallif) tarjimaga kirmaydi — «UMN» → «КПЗ» boʻlib qolardi
+  return svg.replace(/(<[^<>]*)>([^<>]*\p{L}[^<>]*)</gu, (m, tag: string, t: string) => (tag.includes('data-notr') ? m : `${tag}>${tr(t.trim() === t ? t : t.trim())}<`));
 }
 const UZ_OVR = true;   // oʻzbekchada ham atamalar lugʻati qoʻllanadi
 
