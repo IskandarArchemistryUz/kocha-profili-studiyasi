@@ -119,8 +119,7 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
   // 08.12 (egasi, 1-variant): qanotlar zanjiri generatori choklarni oʻzi tanlaydi — seksiyalar chegarasida (plan.joints)
   const sch = plan?.joints ? splitByJoints(ring, plan.joints) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], (SYS[o.sys] ?? SYS.monolit).proj);
   // 08.12 (egasi: «har qanotga oʻz toʻri»): qanotlar zanjiri rejasida toʻr boʻlaklari — qanotlar chegarasi (qiya kesim, 90° da kvadrat cheti)
-  // 11.12 (egasi: chok devori chok oʻqida): toʻgʻri binoda ham zanjir choklari toʻr boʻlaklarini ajratadi — chok oʻqi (u1 − jw / 2) har seksiyada
-  const grd = plan?.gridCuts?.length || plan?.joints?.length ? splitByJoints(ring, [...(plan.gridCuts ?? []), ...(plan.joints ?? [])]) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
+  const grd = plan?.gridCuts?.length ? splitByJoints(ring, [...plan.gridCuts, ...(plan.joints ?? [])]) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
   const jointMm = jointWidthMm(o.H), jw = jointMm / 1000;
   const blocks: GridBlock[] = [];
   const parts = grd.parts.length ? grd.parts : [ring], seisBlocks = sch.parts.length ? sch.parts : [ring];
@@ -213,6 +212,15 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     const x: Axis[] = uniq.map((u, i) => ({ id: String(i + 1), pos: u, kind: 'main' as AxisKind }));
     if (joint0) { x[0] = { id: '1с', pos: r2(u0 + jw / 2), kind: 'joint' }; }
     if (joint1) { x[x.length - 1] = { id: `${x.length}с`, pos: r2(u1 - jw / 2), kind: 'joint' }; }
+    // 11.12 (egasi: chok devori chok oʻqida): boʻlak ichidan oʻtgan zanjir choki (toʻgʻri binoda boʻlak choklar bilan boʻlinmaydi) —
+    // juft chok oʻqi uj ∓ jw / 2; yonidagi (< 0,6 m) asosiy oʻqlar olib tashlanadi
+    if (plan?.joints?.length) for (const [ja, jb] of plan.joints) {
+      const dx = jb[0] - ja[0], dy = jb[1] - ja[1], L = Math.hypot(dx, dy) || 1; if (Math.abs((dx * U[0] + dy * U[1]) / L) > 0.1) continue;
+      if (![0.3, 0.5, 0.7].some(t => inB([ja[0] + dx * t, ja[1] + dy * t]))) continue;
+      const uj = pu(ja); if (uj <= u0 + 0.6 || uj >= u1 - 0.6) continue;
+      for (let i = x.length - 1; i >= 0; i--) if (Math.abs(x[i].pos - uj) < 0.6) x.splice(i, 1);
+      x.push({ id: 'c', pos: r2(uj - jw / 2), kind: 'joint' }, { id: 'c', pos: r2(uj + jw / 2), kind: 'joint' }); x.sort((p1, p2) => p1.pos - p2.pos);
+    }
     // yarim oraliqlar (karkasda — kvartira chegarasi mumkin; devorlida — yengil toʻsiq submoduli)
     const subs: Axis[] = []; for (let i = 1; i < x.length; i++) if (x[i].pos - x[i - 1].pos >= 2.4) subs.push({ id: `${x[i - 1].id}/2`, pos: r2((x[i].pos + x[i - 1].pos) / 2), kind: 'sub' });
     // harfli oʻqlar: fasad – koridor devorlari – fasad
