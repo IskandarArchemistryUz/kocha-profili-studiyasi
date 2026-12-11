@@ -103,7 +103,13 @@ function judge(c: Case): Row {
   // q-yadro: ruxsat etilgan seksiyalar = seysmik boʻlmalar soni, har boʻlma uzunligi L₁ dan oshsa ⌈L / L₁⌉
   const hTop = (c.plan.z0 + c.plan.f1 - 1) * (c.doc.settings.floorHeight ?? 3);
   const blocks = c.plan.grid?.blocks ?? [{ ring: c.plan.ring }];
-  const allowed = blocks.reduce((t, b) => t + Math.max(1, Math.ceil(obbLong(b.ring) / secLen(hTop) - 1e-6)), 0);
+  const allowedLen = blocks.reduce((t, b) => t + Math.max(1, Math.ceil(obbLong(b.ring) / secLen(hTop) - 1e-6)), 0);
+  // 11.12: qavatdagi kvartiralar ≤ 500 m² (28 m dan baland) / ≤ 550 m² (190-band sharti bilan, egasi 08.12) — chuqur (18 m) binoda uzunlik
+  // ruxsat berganidan koʻp seksiya kerak boʻladi; ruxsat — ikkalasining kattasi
+  // bitta seksiya kamaysa — uning zina va liftlari oʻrni kvartiraga oʻtadi (seksiyalar soni shu maydonga yetarli boʻlishi kerak)
+  const coreA = P.sections.length > 1 ? [...P.stairs, ...P.lifts].reduce((t, q) => t + area(q), 0) / P.sections.length : 0;
+  const allowedArea = Math.ceil((P.apts.reduce((t, a) => t + (a.net ?? a.area * NET), 0) + (P.sections.length - 1) * coreA * NET) / (hTop >= 28 ? 500 : 550) - 1e-6);
+  const allowed = Math.max(allowedLen, allowedArea);
   const cores = P.sections.length || 1;
   if (cores > allowed) fails.push('q-yadro');
   // q-texnik: kvartiraga aylanmagan maydon (yadro texnik xonasi — har seksiyada bittasi — hisobga olinmaydi)

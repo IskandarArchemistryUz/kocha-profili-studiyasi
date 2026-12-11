@@ -895,7 +895,8 @@ function bestSection(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t0
   const netEst = (P1 - P0) * (b.D - CW) * NET;
   // egasi 09.12: eng kichik seksiya — seksiyaning qavat maydoni (yoʻlak, zina, lift bilan) ≥ 275 m²; zanjirda = oʻq uzunligi × en
   const gross = (P1 - P0) * b.D;
-  if (netEst - 25 * NET > amax + 1e-6 || (!whole && gross < SECMIN - 1e-6)) { memo.set(key, null); return null; }
+  // 11.12: oldindan baho — yadro va xoll ≈ 25 m² (18 m chuqur binoda haqiqiy MOP kattaroq: 45 × 18 da baho 585 > 550, haqiqiysi ≈ 540) — 40 m²
+  if (netEst - 40 * NET > amax + 1e-6 || (!whole && gross < SECMIN - 1e-6)) { memo.set(key, null); return null; }
   // chokli rejimda seksiya = seysmik boʻlma: uzunligi 3.1-jadvaldan oshmaydi (oʻq chizigʻi boʻyicha — xavfsiz tomon)
   if (b.chok && b.maxLen && P1 - P0 > b.maxLen + 1e-6) { memo.set(key, null); return null; }
   // qiyshiq uchli qanot: boʻlma uzunligi kontur boʻyicha (oʻq chizigʻidan uzun) — bitta qanotli seksiyada aniq oʻlcham
