@@ -16,8 +16,8 @@ export type AlbumPreset = 'taqdimot' | 'asosiy' | 'toliq';
 export const ALBUM_PRESETS: { id: AlbumPreset; name: string }[] = [{ id: 'taqdimot', name: 'Taqdimot' }, { id: 'asosiy', name: 'Asosiy albom' }, { id: 'toliq', name: 'Toʻliq' }];
 
 /** Tahlil natijasi bormi — muharrir holatidan, hisob ishga tushirilmaydi (tanlash oynasi tez ochilishi uchun) */
-export interface AlbumHas { wind: boolean; heat: boolean; relief: boolean; insol: boolean }
-export const HAS_ALL: AlbumHas = { wind: true, heat: true, relief: true, insol: true };
+export interface AlbumHas { wind: boolean; heat: boolean; relief: boolean; insol: boolean; /** 11.12: 1-qadam qatlamlari */ genplan?: boolean; kadastr?: boolean }
+export const HAS_ALL: AlbumHas = { wind: true, heat: true, relief: true, insol: true, genplan: true, kadastr: true };
 
 /** Katalogdagi bitta varaq: imzo, guruh, tayyor sozlama; off — maʼlumot yoʻq (sabab), lock — albomdan olib boʻlmaydi (kesim chizigʻi bor) */
 export interface AlbumItem { sig: string; group: AlbumGroup; doc: SheetDoc; off: string | null; lock: boolean }
@@ -56,6 +56,9 @@ export function offReason(opts: Record<string, unknown>, has: AlbumHas): string 
     case 'issiq': return has.heat ? null : 'Yuza qizishi hisoblanmagan — Qatlamlar → Yer sathi xaritasi → Yuza qizishi';
     case 'insol': return has.insol ? null : 'Insolyatsiya hisoblanmagan — 6-qadam «Quyosh va shamol»';
     case 'hand': case 'twi': case 'relyef': case 'vertikal': case 'kartogramma': return has.relief ? null : 'Relyef yuklanmagan — 1-qadamda atrofni yuklang (relyef qatlami bilan)';
+    // 11.12 (Qizgʻaldoq sinovi): bosh reja koʻchirmasi va kadastr xaritasi katalogda yoʻq edi — oynada koʻrinmasdi, qoʻshib boʻlmasdi
+    case 'genplan': return has.genplan === false ? 'Shahar bosh rejasi qatlami yuklanmagan — 1-qadamda yuklang' : null;
+    case 'kadastr': return has.kadastr === false ? 'Yer uchastkalari (kadastr) qatlami yuklanmagan — 1-qadamda yuklang' : null;
   }
   return null;
 }

@@ -41,6 +41,8 @@ import { useDef } from '../core/uses';
 import { onKsReady } from '../kochasoz/kssection';
 import { catalogItems, HAS_ALL, type AlbumHas, type AlbumItem } from '../core/albumpick';
 import { openAlbumPick } from './albumpick';
+import { isGenplanLayer } from '../context/genplan';
+import { isKadastrLayer } from '../context/kadastr';
 import './varaqlar.css';
 
 export interface SheetsHost {
@@ -204,7 +206,11 @@ export function downloadIllustrator(doc: Project, ctx: SheetCtx | null, o: Sheet
 const legacyAlbum = (): boolean => { try { return localStorage.getItem('mr-albom-tanlash') === '0'; } catch { return false; } };
 /** Oyna katalogi: barcha sukut namunalari, binolar rejalari, kesimlar, navbatlar va iqtisodiyot varaqlari (chizilmaydi) */
 function albumCatalog(doc: Project, host: SheetsHost): AlbumItem[] {
-  return catalogItems([...defaultSheets(doc), ...syncCostSheet(doc, [])], host.has?.() ?? HAS_ALL);
+  // 11.12: shahar bosh rejasi koʻchirmasi va kadastr xaritasi (sukut toʻplamida yoʻq, 1-qadam qatlamlaridan) — vaziyat sxemasidan keyin
+  const base = defaultSheets(doc), at = base.findIndex(s => (s.opts as Partial<SheetOpts>).kind === 'vaziyat') + 1, lo = lastOpts();
+  const extra = (['genplan', 'kadastr'] as const).map(kind => ({ id: uid('sh_'), opts: { ...lo, mode: 'reja', title: '', stamp: {}, kind, scale: 0 } as unknown as Record<string, unknown> }));
+  const ul = doc.userLayers ?? [], has: AlbumHas = { ...(host.has?.() ?? HAS_ALL), genplan: ul.some(isGenplanLayer), kadastr: ul.some(isKadastrLayer) };
+  return catalogItems([...base.slice(0, at), ...extra, ...base.slice(at), ...syncCostSheet(doc, [])], has);
 }
 export function openGraphics(host: SheetsHost): void {
   if (host.doc.sheets?.length || legacyAlbum()) { openSheets(host); return; }

@@ -46,7 +46,13 @@ export function fmt(v: number, d = 0): string {
  */
 export function uiTurn(paint = true): Promise<void> {
   const post = (r: () => void) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); };
-  return new Promise(r => { if (paint && document.visibilityState === 'visible') requestAnimationFrame(() => post(r)); else post(r); });
+  return new Promise(r => {
+    if (!paint || document.visibilityState !== 'visible') { post(r); return; }
+    // 11.12 (Qizgʻaldoq sinovi): oyna boshqa oyna ostida qolsa ham visibilityState = 'visible', lekin rAF ≈ 1 marta/s keladi —
+    // 20 varaqli albom +20 s choʻzildi. Kadr 50 ms ichida kelmasa — kutmasdan davom (bu holatda setTimeout sekinlashmaydi).
+    let done = false; const go = () => { if (!done) { done = true; post(r); } };
+    requestAnimationFrame(go); setTimeout(go, 50);
+  });
 }
 
 let toastT: ReturnType<typeof setTimeout> | undefined;
