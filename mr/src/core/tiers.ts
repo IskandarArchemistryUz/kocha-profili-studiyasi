@@ -6,7 +6,9 @@ import { area, signedArea, type XY } from './geo';
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 
 /** inset > 0 — ichkariga (terrasa), < 0 — tashqariga (konsol) */
-export interface Tier { from: number; inset: number; edge?: number }
+export interface Tier { from: number; inset: number; edge?: number; chain?: boolean; /** 11.12: qoʻshimcha past devorlar (shu inset bilan) — burchak (L) seksiya, ikki devordan pogʻona */ ex?: number[] }
+/* 10.12 (prototip, qiya kesilgan hajm — core/slant.ts): chain — cheginish oldingi pogʻonaning oʻsha devoridan (edge) davom etadi;
+   chain boʻlmasa avvalgidek: edge faqat birinchi pogʻonada, keyingilari — barcha tomondan. */
 export interface TierPart { f0: number; f1: number; ring: XY[] }
 
 const ccw = (r: XY[]) => (signedArea(r) < 0 ? [...r].reverse() : r);
@@ -61,24 +63,42 @@ function insetAll(c: XY[], d: number, minArea = 20): XY[] | null {
   return out.length >= 3 ? out : null;
 }
 
-export function insetRing(r: XY[], d: number, edge?: number, minArea = 20): XY[] | null {
+export function insetRing(r: XY[], d: number, edge?: number, minArea = 20, ex: number[] = []): XY[] | null {
   const c = ccw(r), flip = c !== r, n = c.length;
   if (edge == null) return insetAll(c, d, minArea);
-  const e = flip ? (n - 2 - edge + n) % n : edge;   // teskari tartibda qirra raqami
-  const out = offsetEdges(c, c.map((_, k) => (k === e ? d : 0)), d < 0);
+  const mp = (k: number) => flip ? (n - 2 - k + n) % n : k;   // teskari tartibda qirra raqami
+  const E = new Set([edge, ...ex].map(mp));
+  const out = offsetEdges(c, c.map((_, k) => (E.has(k) ? d : 0)), d < 0);
   return out ? cleanRing(out, 0.3) : null;
 }
 
 export function tierParts(r: XY[], floors: number, tiers: Tier[] = []): TierPart[] {
   const list = [...tiers].filter(t => t.from >= 2 && t.from <= floors && t.inset !== 0).sort((a, b) => a.from - b.from);
-  const out: TierPart[] = []; let cur = r, f = 0;
+  const out: TierPart[] = []; let cur = r, f = 0, line: [XY, XY] | null = null, lines2: [XY, XY][] = [];
+  const lineOf = (c: XY[], k: number): [XY, XY] => { const n = c.length; return signedArea(c) >= 0 ? [c[k], c[(k + 1) % n]] : [c[(k + 1) % n], c[k]]; };
   for (const t of list) {
-    const next = insetRing(cur, t.inset, cur === r ? t.edge : undefined); if (!next) continue;
+    let e = cur === r ? t.edge : undefined, ex = cur === r ? t.ex ?? [] : [];
+    if (cur !== r && t.chain && line) { e = matchEdge(cur, line); ex = lines2.map(l => matchEdge(cur, l)).filter((k): k is number => k != null); }
+    const next = insetRing(cur, t.inset, e, 20, ex); if (!next) continue;
+    if (e != null) { line = lineOf(cur, e); lines2 = ex.map(k => lineOf(cur, k)); }
     if (t.from - 1 > f) out.push({ f0: f, f1: t.from - 1, ring: cur });
     f = Math.max(f, t.from - 1); cur = next;
   }
   if (floors > f) out.push({ f0: f, f1: floors, ring: cur });
   return out;
+}
+
+/** chain: oldingi siljitilgan devorga parallel va eng yaqin qirra (cur — CCW boʻlishi mumkin, insetRing raqamni oʻzi moslaydi) */
+function matchEdge(cur: XY[], line: [XY, XY]): number | undefined {
+  const [a, b] = line, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, ccwC = signedArea(cur) >= 0, n = cur.length;
+  let best: number | undefined, bd = Infinity;
+  for (let k = 0; k < n; k++) {
+    const p = ccwC ? cur[k] : cur[(k + 1) % n], q = ccwC ? cur[(k + 1) % n] : cur[k], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    if (((q[0] - p[0]) * ux + (q[1] - p[1]) * uy) / l < 0.995) continue;
+    const m: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], dist = Math.abs((m[0] - a[0]) * -uy + (m[1] - a[1]) * ux);
+    if (dist < bd) { bd = dist; best = k; }
+  }
+  return best;
 }
 
 /** Qavatlar maydoni (cheginishlar hisobga olingan) */
