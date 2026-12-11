@@ -39,4 +39,25 @@ describe('bosh reja taxtasi (prototip)', () => {
       fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ rows: r.rows, legend: r.legend, sun: r.sun, k: r.k }, null, 1));
     }
   }, 120_000);
+
+  // 11.12 (2-tur): cheklovlar va atrof. Yozuvsiz qatlam — ogʻir hisobsiz (derive chaqirilmaydi)
+  it('etalon-yt: cheklovlar — shtrix, kanal, ELU oʻqi; oʻchirilsa — yoʻq', () => {
+    const doc = load('etalon-yt'), a = taxtaSvg(doc, null, { layer: 'plan' }), b = taxtaSvg(doc, null, { layer: 'plan', limits: false });
+    for (const l of ['Qurib boʻlmaydigan joy', 'Kanal, ariq', 'ELU oʻqi']) { expect(a.legend).toContain(l); expect(b.legend).not.toContain(l); }
+    expect(a.svg).toMatch(/stroke-dasharray="11 4 2 4"/); expect(b.svg).not.toMatch(/stroke-dasharray="11 4 2 4"/);   // ELU oʻqi
+    expect(a.svg.length).toBeGreaterThan(b.svg.length + 2000);   // shtrix chiziqlari
+    expect(taxtaSvg(load('etalon-mu'), null, { layer: 'plan' }).legend).not.toContain('Qurib boʻlmaydigan joy');   // cheklovsiz loyiha
+  });
+  it('atrof: masshtab kichrayadi, qoʻshni bino chiziladi va shartli belgilarga kiradi, uchastka ichidagisi — yoʻq', () => {
+    const doc = load('etalon-mu'), sq = (x: number, y: number, d = 10): [number, number][] => [[x, y], [x + d, y], [x + d, y + d], [x, y + d]];
+    const ctx = { buildings: [{ id: 1, rings: [sq(260, 0)], h: 12 }, { id: 2, rings: [sq(0, 0)], h: 9 }], roads: [{ id: 3, pts: [[-400, 230], [400, 230]] as [number, number][], w: 12, cls: 'primary' }, { id: 4, pts: [[300, -300], [300, 300]] as [number, number][], w: 3, cls: 'footway' }],
+      rails: [], water: [], waterways: [{ pts: [[-400, -260], [400, -250]] as [number, number][], w: 6 }], green: [{ rings: [sq(-330, 100, 60)], kind: 'park' }], trees: [[280, 40] as [number, number]], genplan: null, kadastr: null, terrain: null, stops: [] };
+    const zich = taxtaSvg(doc, ctx, { layer: 'plan' }), keng = taxtaSvg(doc, ctx, { layer: 'plan', around: 200 }), CB = /fill="#[0-9a-f]{6}" stroke="#fbf8f1" stroke-opacity="\.75"/g;
+    expect(keng.k).toBeLessThan(zich.k * 0.6);
+    expect((keng.svg.match(CB) ?? []).length).toBe(1);   // faqat tashqaridagi bino; uchastka ichidagi (0, 0) — loyiha oʻrnini bosadi
+    expect(keng.legend).toContain('Atrofdagi mavjud binolar');
+    expect(zich.legend).not.toContain('Atrofdagi mavjud binolar');   // zich kadrda qoʻshni bino koʻrinmaydi — belgi ham yoʻq
+    expect(keng.svg).not.toMatch(/NaN|undefined/);
+    expect(taxtaSvg(doc, null, { layer: 'plan', around: 200 }).legend).not.toContain('Atrofdagi mavjud binolar');
+  });
 });

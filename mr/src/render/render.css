@@ -181,3 +181,16 @@ body.ren-body-page{overflow:hidden;font-size:14px;line-height:1.45}
 .ren-plus em{font-style:normal;color:var(--faint);font-size:11px}
 .ren-plus[aria-pressed="true"]{border-color:var(--svc-ren,#c08a1e);box-shadow:inset 0 0 0 1px var(--svc-ren,#c08a1e)}
 .ren-plus[aria-pressed="true"] b::before{content:"✓ "}
+
+/* 11.12 (prototip): «Bosh reja taxtasi» oynasi */
+.ren-lp #srcTaxta{justify-content:center;gap:6px}
+.ren-lp #srcTaxta .beta{font-style:normal;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border:.5px solid var(--hairline);border-radius:4px;padding:0 4px;line-height:14px}
+.ren-tx{z-index:21}
+.ren-txs{padding:12px}
+.ren-txs .ren-txsvg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 18px rgba(0,0,0,.18))}
+.ren-txa{width:340px}
+.ren-txf{display:flex;flex-direction:column;gap:6px}
+.ren-txf .seg{display:flex}.ren-txf .seg button{flex:1;padding:0 6px}
+.ren-txc{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.ren-txc input{accent-color:var(--svc-ren);width:16px;height:16px;flex:none}
+.ren-txa .row{display:flex;gap:6px}.ren-txa .row .btn{flex:1}

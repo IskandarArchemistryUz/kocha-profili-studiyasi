@@ -162,6 +162,8 @@ function renderLeft(): void {
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn btn-sm', id: 'srcPick', 'aria-expanded': pickOpen, onclick: () => { pickOpen = !pickOpen; renderLeft(); } }, tf('Yuborilganlardan · ${n}', { n: SRC.length })),
         h('button', { type: 'button', class: 'btn btn-sm', id: 'srcFile', onclick: () => { fileFor = 'base'; fileIn.click(); } }, tr('Fayldan'))),
+      // 11.12 (prototip): loyihadan kod bilan chizilgan taqdimot taxtasi — bepul; AI bilan boyitish ixtiyoriy
+      ctxProject() ? h('button', { type: 'button', class: 'btn btn-sm btn-block', id: 'srcTaxta', title: tr('Loyihadan taqdimot taxtasi: geometriya, raqam va yozuv loyihadan, tanga sarflanmaydi'), onclick: openTaxtaDlg }, tr('Bosh reja taxtasi'), h('em', { class: 'beta' }, tr('prototip'))) : null,
       pick),
     h('section', { class: 'ren-sec' },
       h('div', { class: 'glabel' }, h('span', {}, tr('Referenslar — uslub, material, yorugʻlik')), h('code', {}, `${REFS.length} / ${MAX_REFS}`)),
@@ -413,6 +415,21 @@ async function syncHistory(): Promise<void> {
 }
 
 /* ---------------- natija oynasi (R-2) ---------------- */
+/* ---------------- 11.12 (PROTOTIP): «Bosh reja taxtasi» ---------------- */
+/** natija + taxtaning haqiqiy yozuv qatlami (natija → tayyor rasm); '' — tayyorlanmoqda */
+const TXO = new Map<string, string>();
+/** natija oynasida «Yozuv bilan» koʻrinishi tanlangan (faqat manbasi taxta boʻlgan natijada) */
+let txMode = false;
+/** «Bosh reja taxtasi» oynasi — dinamik yuklanadi; yozuvsiz qatlam asos rasm boʻladi */
+function openTaxtaDlg(): void {
+  void import('./taxta-ui').then(m => m.openTaxta(root, { onBase: async (img, w, hh, name, set) => {
+    const s = await addSrc({ name, from: 'mr', subj: 'reja', img, w, h: hh, taxta: set }); SRC = await listSrc(); setBase(s.id);
+    A.sty = 'akvarel'; A.fid = 'qatiy'; save();   // taxta uchun mos sukut: akvarel, geometriya qatʼiy saqlanadi (foydalanuvchi oʻzgartira oladi)
+    renderAll();
+    toast(tr('Yozuvsiz taxta asos rasm boʻldi. Render qilgach, natija oynasida «Yozuv bilan» ni tanlang.'));
+  } })).catch(() => toast(tr('Oyna yuklanmadi — sahifani yangilang')));
+}
+
 function openViewer(id: string): void {
   viewer = { id, mode: viewer?.mode ?? 'cmp' }; renderViewer();
   // toʻliq rasm havolasi (1 soat) — kerak boʻlsa serverdan yangisi
@@ -425,7 +442,15 @@ function renderViewer(): void {
   over.hidden = !o; if (!o || !viewer) { over.replaceChildren(); return; }
   const src = SRC.find(s => s.id === o.srcId), sib = o.srcId ? OUT.filter(x => x.srcId === o.srcId) : [o], V = viewer;
   const full = fullOf(o), before = src?.img ?? (o.orig || full);
-  const body = V.mode === 'cmp' ? cmpBox(before, full) : V.mode === 'yon' ? h('div', { class: 'ren-yon' }, h('figure', {}, h('img', { src: before, alt: tr('Asos') }), h('figcaption', {}, tr('Asos'))), h('figure', {}, h('img', { src: full, alt: tr('Natija') }), h('figcaption', {}, tr('Natija')))) : h('img', { class: 'ren-img', src: full, alt: o.name });
+  const yz = txMode && !!src?.taxta;
+  if (yz && src?.taxta && !TXO.has(o.id)) {
+    TXO.set(o.id, ''); const set = src.taxta;
+    void (async () => { const m = await import('./taxta-ui'), r = await m.textOver(await readable(o), set); if (r) TXO.set(o.id, r.url); else TXO.delete(o.id); })()
+      .catch(() => { TXO.delete(o.id); txMode = false; toast(tr('Yozuv qatlami qoʻyilmadi')); }).finally(() => { if (viewer?.id === o.id) renderViewer(); });
+  }
+  const tx = TXO.get(o.id) ?? '';
+  const body = yz ? (tx ? h('img', { class: 'ren-img', id: 'vTxImg', src: tx, alt: tr('Natija va loyihadagi yozuv') }) : h('p', { class: 't-small', id: 'vTxWait' }, tr('Yozuv qatlami qoʻyilmoqda…')))
+    : V.mode === 'cmp' ? cmpBox(before, full) : V.mode === 'yon' ? h('div', { class: 'ren-yon' }, h('figure', {}, h('img', { src: before, alt: tr('Asos') }), h('figcaption', {}, tr('Asos'))), h('figure', {}, h('img', { src: full, alt: tr('Natija') }), h('figcaption', {}, tr('Natija')))) : h('img', { class: 'ren-img', src: full, alt: o.name });
   const dt = new Date(o.t), when = `${dt.toLocaleDateString('ru-RU')} ${dt.toTimeString().slice(0, 5)}`;
   over.replaceChildren(
     h('header', { class: 'eko glass ren-vh' },
@@ -433,8 +458,9 @@ function renderViewer(): void {
       h('span', { class: 'vr' }),
       h('div', { class: 'nm' }, h('b', {}, o.name), h('code', {}, `${o.model} · ${when}`)),
       h('span', { class: 'sp' }),
-      h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'vMode' }, ...([['natija', 'Natija'], ['cmp', 'Asl bilan solishtirish'], ['yon', 'Yonma-yon']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': V.mode === k, onclick: () => { V.mode = k; renderViewer(); } }, tr(n)))),
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'vPng', onclick: () => void savePng(o).catch(() => toast(tr('Rasm yuklanmadi — internetni tekshiring'))) }, tr('PNG yuklab olish')),
+      h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'vMode' }, ...([['natija', 'Natija'], ['cmp', 'Asl bilan solishtirish'], ['yon', 'Yonma-yon']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': !yz && V.mode === k, onclick: () => { V.mode = k; txMode = false; renderViewer(); } }, tr(n))),
+        ...(src?.taxta ? [h('button', { type: 'button', 'aria-pressed': yz, 'data-mode': 'yozuv', title: tr('Natija ustiga loyihadagi haqiqiy yozuv va raqamlar qoʻyiladi'), onclick: () => { txMode = true; renderViewer(); } }, tr('Yozuv bilan'))] : [])),
+      h('button', { type: 'button', class: 'btn btn-sm', id: 'vPng', onclick: () => { if (yz && tx) { const a = document.createElement('a'); a.href = tx; a.download = `bosh-reja-taxtasi-${o.job ?? o.id}.png`; document.body.append(a); a.click(); a.remove(); return; } void savePng(o).catch(() => toast(tr('Rasm yuklanmadi — internetni tekshiring'))); } }, tr('PNG yuklab olish')),
       h('button', { type: 'button', class: 'btn btn-sm', id: 'vAgain', onclick: () => { closeViewer(); if (src) setBase(src.id); renderAll(); void go(); } }, tr('Yana render')),
       h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'vChz', onclick: () => void toChizmadon(o) }, tr('Chizmadonga'), ic(ICON.arrow))),
     h('div', { class: 'ren-vb' },
