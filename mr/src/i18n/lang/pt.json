@@ -9161,5 +9161,12 @@
 "Qiya": "Inclinado",
 "Siniq": "Quebrado",
 "Tizma": "Cumeeira",
-"Yuqori qavatlar": "Pisos superiores"
+"Yuqori qavatlar": "Pisos superiores",
+"QQS (sotuvdan)": "IVA sobre vendas",
+"Sotuvdagi QQS ni hisobga olish": "Incluir o IVA sobre vendas",
+"tushum QQS i": "IVA liquidado",
+"xarajat QQS i": "IVA dedutível",
+"Soliq kodeksi, 243-modda": "Código Tributário, art. 243",
+"QQS hisobga olinmagan — foyda oshib koʻrinadi": "IVA não incluído: o lucro parece maior",
+"Soliq kodeksi, 243-modda: kvartira sotuvi QQS dan ozod emas. Davlat yeri va aholiga koʻchirish kompensatsiyasi QQS siz — xarajat QQS iga kirmaydi.": "Código Tributário, art. 243: a venda de apartamentos não está isenta de IVA. O terreno estatal e as indemnizações de realojamento aos moradores não têm IVA e não entram no IVA dedutível."
 }

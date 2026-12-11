@@ -9161,5 +9161,12 @@
 "Qiya": "Скіс",
 "Siniq": "Ламаний",
 "Tizma": "Гребінь",
-"Yuqori qavatlar": "Верхні поверхи"
+"Yuqori qavatlar": "Верхні поверхи",
+"QQS (sotuvdan)": "ПДВ з продажів",
+"Sotuvdagi QQS ni hisobga olish": "Враховувати ПДВ з продажів",
+"tushum QQS i": "ПДВ з виручки",
+"xarajat QQS i": "ПДВ за витратами",
+"Soliq kodeksi, 243-modda": "Податковий кодекс, ст. 243",
+"QQS hisobga olinmagan — foyda oshib koʻrinadi": "ПДВ не враховано — прибуток завищено",
+"Soliq kodeksi, 243-modda: kvartira sotuvi QQS dan ozod emas. Davlat yeri va aholiga koʻchirish kompensatsiyasi QQS siz — xarajat QQS iga kirmaydi.": "Податковий кодекс, ст. 243: продаж квартир не звільнений від ПДВ. Державна земля та компенсація мешканцям при переселенні — без ПДВ і не входять до вхідного ПДВ."
 }

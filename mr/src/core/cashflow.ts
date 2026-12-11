@@ -69,9 +69,10 @@ export function cashflow(e: Estimate, f: Feas, stagesIn: { st: number; gfa: numb
     if (escrow) years[g.start + build - 1].rev += R;
     else for (let y = 0; y < sell; y++) years[g.start + y].rev += R / sell;
   }
+  const vr = f.vat?.on && f.T.mid > 0 ? f.vat.sum.mid / f.T.mid : 0;
   let cum = 0, interest = 0;
   for (const r of years) {
-    r.cost += r.rev * sp;   // sotuv va reklama — tushum bilan birga
+    r.cost += r.rev * (sp + vr);   // sotuv va reklama, 11.12: sotuvdagi QQS (tushumga mutanosib) — tushum bilan birga
     if (debt > 0 && rate != null && cum < 0) { r.interest = -cum * debt * rate; interest += r.interest; }
     r.net = r.rev - r.cost - r.interest; cum += r.net; r.cum = cum;
   }

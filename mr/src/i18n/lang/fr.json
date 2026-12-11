@@ -9161,5 +9161,12 @@
 "Qiya": "Incliné",
 "Siniq": "Brisé",
 "Tizma": "Faîtage",
-"Yuqori qavatlar": "Étages supérieurs"
+"Yuqori qavatlar": "Étages supérieurs",
+"QQS (sotuvdan)": "TVA sur les ventes",
+"Sotuvdagi QQS ni hisobga olish": "Inclure la TVA sur les ventes",
+"tushum QQS i": "TVA collectée",
+"xarajat QQS i": "TVA déductible",
+"Soliq kodeksi, 243-modda": "Code des impôts, art. 243",
+"QQS hisobga olinmagan — foyda oshib koʻrinadi": "TVA non incluse : le bénéfice paraît plus élevé",
+"Soliq kodeksi, 243-modda: kvartira sotuvi QQS dan ozod emas. Davlat yeri va aholiga koʻchirish kompensatsiyasi QQS siz — xarajat QQS iga kirmaydi.": "Code des impôts, art. 243 : la vente de logements n’est pas exonérée de TVA. Le terrain public et les indemnités de relogement versées aux habitants sont sans TVA et n’entrent pas dans la TVA déductible."
 }

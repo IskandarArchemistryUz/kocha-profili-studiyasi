@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { estimate, RATE0 } from '../../src/core/cost';
 import { marketSale, marketCom, COM_RATIO } from '../../src/core/market';
-import { feasibility, PARK_USD, PROFIT_TAX, SALES_PCT0, PARK_SOLD0, PARK_SHARE_WARN } from '../../src/core/feas';
+import { feasibility, PARK_USD, PROFIT_TAX, SALES_PCT0, PARK_SOLD0, PARK_SHARE_WARN, VAT_SALE } from '../../src/core/feas';
 import { feasSheet, feasFall, feasXlsxRows, parkNote } from '../../src/core/feassheet';
 
 /** 4b (04.12.2026): tushum → yersiz foyda → yer toʻlovi → foyda; ikki marja, zararsizlik, yerga eng yuqori narx */
@@ -13,13 +13,27 @@ const Q = { res: 10_000, com: 0, park: 0 };
 
 describe('feasibility', () => {
   it('tushum: turar joy — sinf sotuv narxi; oraliq ehtiyotkor (past = past tushum − yuqori xarajat); sotuv 0 % — xarajat = smeta', () => {
-    const f = feasibility(E, Q, { salesPct: 0 });
+    const f = feasibility(E, Q, { salesPct: 0, vatSale: false });   // 11.12: QQS alohida sinovda
     expect(f.T).toEqual({ lo: 120e9, mid: 126e9, hi: 132e9 });
     expect(f.sales).toBeNull(); expect(f.salesSample).toBe(false);
     expect(f.F0.lo).toBeCloseTo(120e9 - 92e9, 0); expect(f.F0.mid).toBeCloseTo(126e9 - 86e9, 0); expect(f.F0.hi).toBeCloseTo(132e9 - 80e9, 0);
     expect(f.F).toBeNull(); expect(f.land).toBeNull();
     expect(f.mRev).toBeCloseTo(40 / 126, 6); expect(f.mCost).toBeCloseTo(40 / 86, 6);
     expect(f.unpriced).toBe(0); expect(f.complete).toBe(E.complete);
+  });
+  it('11.12: sotuvdagi QQS — (tushum − xarajat) × 12/112, yersiz foydadan; oʻchirilsa — yoʻq; zararsizlikda foyda nol', () => {
+    const k = VAT_SALE / (100 + VAT_SALE), f = feasibility(E, Q, { salesPct: 3, land: 10e9 }), T = 126e9, X = 86e9 + T * 0.03;
+    expect(f.vat!.on).toBe(true); expect(f.vat!.rate).toBe(12);
+    expect(f.vat!.out).toBeCloseTo(T * k, 0); expect(f.vat!.inp).toBeCloseTo(X * k, 0); expect(f.vat!.sum.mid).toBeCloseTo((T - X) * k, 0);
+    expect(f.F0.mid).toBeCloseTo((T - X) * (1 - k), 0); expect(f.F!.mid).toBeCloseTo((T - X) * (1 - k) - 10e9, 0);
+    // oraliq ehtiyotkor: past foyda — past tushum, yuqori xarajat, shu holatdagi QQS
+    expect(f.F0.lo).toBeCloseTo((f.T.lo - f.X.hi) * (1 - k), 0);
+    expect(f.maxLand!.mid).toBeCloseTo(f.F0.mid - T * 0.15, 0);
+    const off = feasibility(E, Q, { salesPct: 3, land: 10e9, vatSale: false });
+    expect(off.vat!.on).toBe(false); expect(off.vat!.sum.mid).toBe(0); expect(off.F0.mid).toBeCloseTo(T - X, 0);
+    // zararsizlik: shu narxda QQS bilan foyda nol
+    const be = f.breakEven!.mid, z = feasibility(E, Q, { salesPct: 3, land: 10e9, saleRes: be });
+    expect(Math.abs(z.F!.mid)).toBeLessThan(1);
   });
   it('06.12 (B1): sotuv foizi kiritilmasa — namuna (P) tushumdan; kiritilsa — oʻzi', () => {
     const f = feasibility(E, Q);
@@ -30,12 +44,12 @@ describe('feasibility', () => {
     expect(feasFall(g).find(x => x.k === 'sales')!.n).not.toContain('namuna');
   });
   it('yer toʻlovi ikkinchi qatlam: F = F₀ − Y; marja yer bilan; soliq faqat musbat foydaga', () => {
-    const f = feasibility(E, Q, { land: 10e9, salesPct: 3 });
+    const f = feasibility(E, Q, { land: 10e9, salesPct: 3, vatSale: false });
     const T = 126e9, X = 86e9 + T * 0.03;
     expect(f.X.mid).toBeCloseTo(X, 0); expect(f.F!.mid).toBeCloseTo(T - X - 10e9, 0);
     expect(f.mRev).toBeCloseTo((T - X - 10e9) / T, 6); expect(f.mCost).toBeCloseTo((T - X - 10e9) / (X + 10e9), 6);
     expect(f.net!.mid).toBeCloseTo((T - X - 10e9) * (1 - PROFIT_TAX / 100), 0);
-    const g = feasibility(E, Q, { land: 100e9 }); expect(g.F!.mid).toBeLessThan(0); expect(g.net!.mid).toBe(g.F!.mid);
+    const g = feasibility(E, Q, { land: 100e9, vatSale: false }); expect(g.F!.mid).toBeLessThan(0); expect(g.net!.mid).toBe(g.F!.mid);
   });
   it('zararsizlik narxi: shu narxda yerdan keyingi foyda nol (oʻrta)', () => {
     const f = feasibility(E, { res: 10_000, com: 500, park: 40 }, { land: 5e9, salesPct: 4, saleCom: 10_000_000 });
@@ -89,8 +103,9 @@ describe('feasibility', () => {
 describe('Moliyaviy natija varagʻi va Excel', () => {
   it('sharshara: tushum − smeta − sotuv = yersiz foyda; yer bilan — foyda; soliq — sof foyda', () => {
     const f = feasibility(E, Q, { land: 10e9, salesPct: 3 }), s = feasFall(f);
-    expect(s.map(x => x.k)).toEqual(['T', 'cost', 'sales', 'F0', 'land', 'F', 'tax', 'net']);
-    expect(s[0].v - s[1].v - s[2].v).toBeCloseTo(s[3].v, 0);
+    expect(s.map(x => x.k)).toEqual(['T', 'cost', 'sales', 'vat', 'F0', 'land', 'F', 'tax', 'net']);   // 11.12: sotuvdagi QQS
+    expect(s[0].v - s[1].v - s[2].v - s[3].v).toBeCloseTo(s[4].v, 0);
+    expect(feasFall(feasibility(E, Q, { land: 10e9, salesPct: 3, vatSale: false })).map(x => x.k)).not.toContain('vat');
   });
   it('varaq: koʻrsatkichlar, sharshara, jadval va izohlar; yer kiritilmasa — belgi', () => {
     const f = feasibility(E, Q), sh = feasSheet(f, id), b = sh.body(0, 0, 280, 180), side = sh.side!(0, 0, 60, 200);

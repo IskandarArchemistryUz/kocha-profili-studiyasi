@@ -5,6 +5,9 @@
  *    Koʻchirish pul bilan qoplanadi (smetadagi «Koʻchirish kompensatsiyasi») — maydon bilan qoplash varianti keyin; ikkalasi birga emas.
  *  · Xarajat X = smetaning investor ulushi (byudjet qiladigan ijtimoiy obyektlarsiz) + sotuv va reklama (tushumdan foiz, sukutda boʻsh).
  *  · Ikki qatlam (egasi, 04.12): avval **yersiz foyda** F₀ = T − X; ustiga **yer toʻlovi** Y (foydalanuvchi kiritadi): F = F₀ − Y; soliqdan keyin — sof foyda.
+ *  · 11.12 (egasi): sotuvdagi QQS — kvartira sotuvi QQS dan ozod emas (Soliq kodeksi, 243-modda roʻyxatida yoʻq), narxlar QQS bilan:
+ *    toʻlanadigan QQS = (tushum − QQS li xarajat) × 12/112; QQS siz xarajat — davlat yeri (243-modda 26¹) va aholiga koʻchirish kompensatsiyasi.
+ *    Yersiz foyda shundan keyin: F₀ = T − X − QQS. Sukutda yoqiq; oʻchirilsa — QQS siz savdo (bozorda koʻp uchraydi).
  *  · Marja ikki nom bilan: foyda ÷ tushum va foyda ÷ xarajat («rentabellik» soʻzi taʼrifsiz ishlatilmaydi).
  *  · Zararsizlik narxi = (X + Y − turar joydan boshqa tushum) ÷ turar joy maydoni.
  *  · Yerga toʻlash mumkin boʻlgan eng yuqori narx (qoldiq usuli) = F₀ − maqsad marja × T; maqsad kiritilmasa — chiqmaydi.
@@ -40,6 +43,8 @@ export interface FeasSet {
   tax?: number;
   /** maqsad marja (foyda ÷ tushum), % — yer uchun eng yuqori narx shundan */
   target?: number;
+  /** 11.12: sotuvdagi QQS; false — hisobga olinmaydi (sukut — hisobga olinadi) */
+  vatSale?: boolean;
   /** 04.12 (4c): navbatlar boʻyicha yillik oqim (core/cashflow.ts) */
   flow?: import('./cashflow').FlowSet;
 }
@@ -56,6 +61,9 @@ export interface Feas {
   park: { n: number; sold: number; sample: boolean; share: number | null; full: Tri | null; warn: boolean };
   /** smeta (investor ulushi), sotuv xarajati (null — 0 % kiritilgan), jami xarajat; salesSample — namuna foiz (P), foydalanuvchi kiritmagan */
   cost: Tri; sales: Tri | null; salesPct: number; salesSample: boolean; X: Tri;
+  /** 11.12: sotuvdagi QQS — on (katakcha), out — tushum ichidagi, inp — xarajatdan qaytadigan (oʻrta), sum — toʻlanadigan (F₀ oraligʻiga mos);
+   *  oʻchiq boʻlsa sum = 0; xorijda — null */
+  vat: { on: boolean; rate: number; out: number; inp: number; sum: Tri } | null;
   F0: Tri; land: number | null; F: Tri | null; net: Tri | null; tax: number;
   /** 08.12 (B3): yer toʻlovi sukutdan (Toshkent auksionlari oʻrtachasi, P) — foydalanuvchi kiritmagan; landBook — uning manbasi (kiritilgan boʻlsa — null) */
   landSample: boolean; landBook: { perM2: number; loM2: number; lo: number; m2: number; t: string; src: string } | null;
@@ -80,6 +88,8 @@ const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite
 
 /** 11.12: «Yerga koʻpi bilan» uchun sukut maqsad marja, % (foyda ÷ tushum) — namuna (P): ishlab chiquvchi uchun odatiy chegara, manba emas */
 export const TARGET0 = 15;
+/** 11.12: QQS stavkasi, % (Soliq kodeksi, 258-modda; 2026) — sotuv narxi ichida */
+export const VAT_SALE = 12;
 export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const rev: RevLine[] = [];
   const line = (k: RevLine['k'], n: string, u: string, qq: number, user: number | undefined, book: { p: Tri; t: PTag; src: string } | null) => {
@@ -103,7 +113,14 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const sales = sp == null ? null : tri(T.lo * sp, T.mid * sp, T.hi * sp);
   const cost = e.investor, X = sales ? tri(cost.lo + sales.lo, cost.mid + sales.mid, cost.hi + sales.hi) : cost;
   // ehtiyotkor oraliq: past foyda — past tushum va yuqori xarajat
-  const F0 = tri(T.lo - X.hi, T.mid - X.mid, T.hi - X.lo);
+  const P0 = tri(T.lo - X.hi, T.mid - X.mid, T.hi - X.lo);
+  // 11.12: sotuvdagi QQS — tushum QQS i − xarajat QQS i; koʻchirish kompensatsiyasi (aholiga) QQS siz, yer F₀ dan keyin. Manfiy boʻlsa 0 (ehtiyotkor)
+  const vk = VAT_SALE / (100 + VAT_SALE), vOn = !e.intl && f.vatSale !== false;
+  const nv = e.lines.filter(l => l.k === 'kochirish_komp' && l.payer === 'investor' && l.sum).reduce((t, l) => tri(t.lo + l.sum!.lo, t.mid + l.sum!.mid, t.hi + l.sum!.hi), tri(0, 0, 0));
+  const pos = (v: number) => Math.max(0, v);
+  const V = vOn ? tri(pos((P0.lo + nv.hi) * vk), pos((P0.mid + nv.mid) * vk), pos((P0.hi + nv.lo) * vk)) : tri(0, 0, 0);
+  const vat: Feas['vat'] = e.intl ? null : { on: vOn, rate: VAT_SALE, out: T.mid * vk, inp: (X.mid - nv.mid) * vk, sum: V };
+  const F0 = tri(P0.lo - V.lo, P0.mid - V.mid, P0.hi - V.hi);
   // 08.12 (B3): yer toʻlovi — kiritilgan (0 — toʻlov yoʻq) yoki sukut (Toshkent auksionlari, P); ehtiyotkor oraliq: past foyda — yuqori yer narxi
   const landIn = ok(f.land) ? f.land : null, lb = landIn == null && e.land ? e.land : null;
   const land = landIn ?? lb?.v ?? null, landLo = lb ? lb.lo : land;
@@ -116,11 +133,12 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const mRev = T.mid > 0 ? base.mid / T.mid : null, mCost = cMid > 0 ? base.mid / cMid : null;
   const resL = rev.find(r => r.k === 'res'), other = rev.filter(r => r.k !== 'res' && r.sum).reduce((t, r) => tri(t.lo + r.sum!.lo, t.mid + r.sum!.mid, t.hi + r.sum!.hi), tri(0, 0, 0));
   // zararsizlik: sotuv foizi turar joy narxiga bogʻliq — (X₀ + Y − boshqa·(1 − s)) ÷ (maydon · (1 − s))
-  const s0 = sp ?? 0, L = land ?? 0;   // 06.12: sotuv foizi — namuna yoki kiritilgan; 0 — yoʻq
+  // 11.12: QQS bilan zararsizlik — T(1−s) = X₀ + (Y + k·koʻchirish)/(1 − k), k = 12/112
+  const s0 = sp ?? 0, L = vOn ? ((land ?? 0) + vk * nv.mid) / (1 - vk) : land ?? 0;   // 06.12: sotuv foizi — namuna yoki kiritilgan; 0 — yoʻq
   const breakEven = resL && s0 < 1 ? tri((cost.lo + L - other.hi * (1 - s0)) / (resL.q * (1 - s0)), (cost.mid + L - other.mid * (1 - s0)) / (resL.q * (1 - s0)), (cost.hi + L - other.lo * (1 - s0)) / (resL.q * (1 - s0))) : null;
   const tIn = ok(f.target) && f.target < 100 ? f.target : null, target = tIn ?? TARGET0;
   const maxLand = tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
   const unpriced = rev.filter(r => !r.sum).length;
-  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, vatOn: !!e.vatOn, park, cost, sales, salesPct: spv, salesSample, X, F0, land, landSample: !!lb, landBook, F, net, tax, mRev, mCost, breakEven, maxLand, target, targetSample: tIn == null, unpriced, complete: unpriced === 0 && e.complete };
+  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, vatOn: !!e.vatOn, park, cost, sales, salesPct: spv, salesSample, X, vat, F0, land, landSample: !!lb, landBook, F, net, tax, mRev, mCost, breakEven, maxLand, target, targetSample: tIn == null, unpriced, complete: unpriced === 0 && e.complete };
   return { ...out, trust: trust(e, out as Feas), ...(e.intl ? { cur: e.rate } : {}) };
 }

@@ -9161,5 +9161,12 @@
 "Qiya": "Inclinado",
 "Siniq": "Quebrado",
 "Tizma": "Cumbrera",
-"Yuqori qavatlar": "Plantas superiores"
+"Yuqori qavatlar": "Plantas superiores",
+"QQS (sotuvdan)": "IVA de ventas",
+"Sotuvdagi QQS ni hisobga olish": "Incluir el IVA de ventas",
+"tushum QQS i": "IVA repercutido",
+"xarajat QQS i": "IVA soportado",
+"Soliq kodeksi, 243-modda": "Código Tributario, art. 243",
+"QQS hisobga olinmagan — foyda oshib koʻrinadi": "IVA no incluido: el beneficio parece mayor",
+"Soliq kodeksi, 243-modda: kvartira sotuvi QQS dan ozod emas. Davlat yeri va aholiga koʻchirish kompensatsiyasi QQS siz — xarajat QQS iga kirmaydi.": "Código Tributario, art. 243: la venta de viviendas no está exenta de IVA. El suelo estatal y las compensaciones de realojo a los vecinos no llevan IVA y no forman parte del IVA soportado."
 }
