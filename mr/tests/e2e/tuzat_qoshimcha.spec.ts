@@ -19,7 +19,8 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`qoʻshimch
   await proj(page, 120, 100);
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   const n0 = await floors(page);
-  // 1) yopiq hovli (3-izoh)
+  // 1) yopiq hovli (3-izoh). 11.12: 7-izoh doim (egasi) — yarmi (Hmax × 1,15) ham yetmasa «mos emas»; 120×100 hovlisi uchun binolar 20 qavat
+  await page.evaluate(() => { const m = (window as any).__mr; for (const b of m.store.doc.buildings.filter((x: any) => x.floors > 3)) m.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { floors: 20 } }); });
   await expect.poll(() => st(page, 'hovli-79-3'), { timeout: 20000 }).toBe('fail|hovli-floors');
   // UI: reyestrda qator ochiladi va tugma bosiladi
   await page.click('#kMore'); const row = page.locator('.drawer .rrow', { hasText: 'Yopiq ichki hovli' }).first();
