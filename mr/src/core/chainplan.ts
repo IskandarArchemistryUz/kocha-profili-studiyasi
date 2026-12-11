@@ -170,6 +170,7 @@ interface Core {
   kind: 'F' | 'FB' | 'J'; arm: string; var?: string; node?: number; endnode?: number; stair: XY[] | null; tamb: XY[][]; lifts: Lift[]; lobby: XY[][];
   ombor: XY[][]; tex: XY[][]; give: XY[][]; glaze: [XY, XY][]; zB: ZB | null; occ: Occ[]; door: [string, number]; window: boolean; facade: number; pocket?: boolean;
   /** 1-qavatda ikkinchi fasadga chiqish (zina yonidan oʻtish) */ entry?: XY[];
+  /** 11.12: lift xolli (lobby ning qismi) — 328-band «umumiy yoʻlaklar» poliga kirmaydi (TALQIN, egasi: «bitta koridor ochamiz») */ hall?: XY[][];
 }
 interface Flat { poly: XY[]; door: [string, number]; end?: boolean; /** K: burchakdan 6 m, toʻla chuqurlikdagi 3x — oʻzgarmaydi */ kflat?: boolean; area?: number; kind?: string; shaft?: boolean; /** T3 uch kvartirasi qoʻshni seksiya devorida — ikki qarama-qarshi fasadli */ through?: boolean }
 interface SecPl {
@@ -415,27 +416,20 @@ function coreQ(b: Bld, nd: Nd, vr: 'A' | 'B', pocket: boolean | 'f' = false, giv
   // butun pona bitta koʻpburchak (miter boʻyicha boʻlinmagan): A ichki qatori burchak tomonida, ikkala yoʻlakdan ichkarida, B ning ra chizigʻigacha
   const wedge = clipHp(clipHp(A.box(A.rb, A.L + 2 * c + 1, si * CE, si * (H + 4 * c)), p => vOf(B, p) - CE), p => B.ra - B.sOfPt(p));
   const sw = (p: XY) => vr === 'A' ? A.sOfPt(p) - A.rb : B.ra - B.sOfPt(p), vw = (p: XY) => vOf(vr === 'A' ? A : B, p);
-  // xoll: lift eshiklari oldida HW eni (keng xoll — ANDOZA 2,5 m; 5.31-band ≥ 1,6 m) va liftlar ustidagi qism; qolgani — omborlar,
-  // zinaning uzun tomoniga parallel chiziqlar bilan ≈ 3 m li boʻlaklarga (diagonal boʻyicha emas)
-  // liftlar butunlay pona ichida (0,05 m tolerans bilan)
-  const pin = (x: number, y: number, R: XY[]) => { let cc = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) cc = !cc; } return cc; };
-  if (wedge.length < 3 || ![[0.05, CE + 0.05], [d - 0.05, CE + 0.05], [d - 0.05, CE + Wl - 0.05], [0.05, CE + Wl - 0.05]].every(([tt, vv]) => { const p = P(tt, vv); return pin(p[0], p[1], wedge); })) return null;
-  const HW = 2.5, t1 = d + HW;
+  // 11.12 (egasi, 3 rasm: omborlar chizilgan, ko‘k chiziq — xoll): liftlar ortidagi butun pona — keng lift xolli, omborsiz;
+  // liftlar ustidagi kichik qism (zina yonida, egasi «⊏» belgisi) — ombor
   const W = giveOther ? own : wedge;
-  const lob: XY[][] = [], omb: XY[][] = [], glaze: [XY, XY][] = [];
-  for (const q of [clipHp(clipHp(W, p => sw(p) - d), p => t1 - sw(p)), clipHp(clipHp(W, p => d - sw(p)), p => vw(p) - (CE + Wl))]) if (q.length >= 3 && absA(q) > 0.3) lob.push(q);
-  const far = clipHp(W, p => sw(p) - t1);
-  if (far.length >= 3 && absA(far) > 0.3) {
-    const tMax = Math.max(...far.map(sw)), n = Math.max(1, Math.round((tMax - t1) / 3.0));
-    for (let k = 0; k < n; k++) { const ta = t1 + (tMax - t1) * k / n, tb = t1 + (tMax - t1) * (k + 1) / n; const q = clipHp(clipHp(far, p => sw(p) - ta), p => tb - sw(p)); if (q.length >= 3 && absA(q) > 0.3) omb.push(q); }
-  }
+  const lob: XY[][] = [], omb: XY[][] = [], hall: XY[][] = [], glaze: [XY, XY][] = [];
+  const back = clipHp(W, p => sw(p) - d), top = clipHp(clipHp(W, p => d - sw(p)), p => vw(p) - (CE + Wl));
+  if (back.length >= 3 && absA(back) > 0.3) { lob.push(back); hall.push(back); }
+  if (top.length >= 3 && absA(top) > 0.3) (absA(top) >= 1.5 ? omb : lob).push(top);
   const stair = box(0, st, CE, H); glaze.push([arm.P(S(0), si * H), arm.P(S(st), si * H)]);
   let tEnd = st;
   // choʻntak: yarim modul yoki (10.12, keng xoll yorugʻligi — 325, 328-band, 1:16) toʻla modul, oynasi poldan shiftgacha
   const pw = pocket === 'f' ? st : hm;
   if (pocket) { lob.push(box(st, st + pw, CE, H)); glaze.push([arm.P(S(st), si * H), arm.P(S(st + pw), si * H)]); tEnd = st + pw; }
   const occ: Occ[] = vr === 'A' ? [[A.name, si, S(tEnd), A.L + 2 * c + 1], ...(giveOther ? [] : [[B.name, si, -2 * c - 1, B.ra] as Occ])] : [[B.name, si, -2 * c - 1, S(tEnd)], ...(giveOther ? [] : [[A.name, si, A.rb, A.L + 2 * c + 1] as Occ])];
-  return { kind: 'J', node: nd.k, var: `Q${vr}${pocket === 'f' ? 'P' : pocket ? 'p' : ''}${giveOther ? 'g' : ''}`, arm: arm.name, stair, tamb: [], lifts, lobby: lob, ombor: omb, tex: [], give: [], glaze, zB: null, occ,
+  return { kind: 'J', node: nd.k, var: `Q${vr}${pocket === 'f' ? 'P' : pocket ? 'p' : ''}${giveOther ? 'g' : ''}`, arm: arm.name, stair, tamb: [], lifts, lobby: lob, hall, ombor: omb, tex: [], give: [], glaze, zB: null, occ,
     door: [arm.name, S(st / 2)], window: !!pocket, facade: tEnd, pocket: false,
     entry: arm.box(S(st / 2) - hm / 2, S(st / 2) + hm / 2, -si * H, -si * CE) };
 }
@@ -748,7 +742,7 @@ function coreOpts(b: Bld, P0: number, P1: number): Core[] {
       for (const pk of [false, true]) out.push(coreJ(b, nd, vr, pk));
       out.push(samePocket(b, nd, coreJ(b, nd, vr, false)));
       for (const mode of [0, 1] as const) for (const pk of mode === 0 ? [true, false] : [false]) { const r = coreR(b, nd, vr, mode, pk); if (r) out.push(r); }
-      for (const pk of [false, true, 'f'] as const) for (const gv of b.explore ? [false, true] : [false]) { const q = coreQ(b, nd, vr, pk, gv); if (q) out.push(q); }
+      for (const pk of [false, true, 'f'] as const) for (const gv of b.explore ? [false, true] : [false]) { const q = coreQ(b, nd, vr, pk, gv); if (q) out.push(q); } // 'f' — faqat yarim modulli «koridor» yetmaganda (DP maydoni kam boʻlgani uchun oxirgi tanlov)
     }
     // 09.12 (variantlar sanogʻi): oʻtkir burchakda yadro burchakda emas — qanotdagi F yadro, ikkala qorongʻi pona ombor yoki qoʻshni kvartiraga
     if (b.explore && nd.kind === 'mi' && nd.th < 90 - 1e-6) for (const gv of [false, true]) for (const c of [...armCores(b, P0, P1), ...armZCores(b, P0, P1)]) out.push(withWedges(b, nd, c, gv));
@@ -879,7 +873,8 @@ function bestSection(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t0
     if (pl.flats.some(f => f.area! / Math.max(0.1, frontOf(b, f.poly)) > 10.55)) bad.push('light');
     // yoʻlakli seksiya (eshikdan zinagacha > 12 m): yoʻlak oynasi ≥ pol / 16 (ShNQ 2.08.01-24, 325, 328; oyna 1,5 m, choʻntak 2,4 m)
     if (pl.evac > 12.05) {
-      const mop = [...pl.corr, ...core.lobby, ...core.tamb, ...pl.xlobby].filter(q => q.length >= 3), fl = mop.reduce((t, q) => t + absA(q), 0);
+      // 11.12: lift xolli (core.hall) 328-band «umumiy yoʻlaklar» poliga kirmaydi — TALQIN (egasi: «zinaga yorugʻlik uchun bitta koridor ochamiz»)
+      const mop = [...pl.corr, ...core.lobby, ...core.tamb, ...pl.xlobby].filter(q => q.length >= 3), fl = mop.reduce((t, q) => t + absA(q), 0) - (core.hall ?? []).reduce((t, q) => t + absA(q), 0);
       const lob = [...core.lobby, ...core.tamb, ...pl.xlobby].filter(q => q.length >= 3), on = (qs: XY[][], p1: XY, p2: XY) => qs.some(q => sharedLen(q, [p1, p2, p1], 0.05) > 0.3);
       // koridor uchidagi deraza (W) — poldan shiftgacha vitraj (sec.glaze), 2,4 m
       const win = pl.glaze.reduce((t, [p1, p2]) => t + (on(lob, p1, p2) || on(pl.corr, p1, p2) ? hyp(p1, p2) * 2.4 : 0), 0);
@@ -1055,7 +1050,7 @@ export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
       for (const q of c.ombor) if (q.length >= 3 && polyArea(q) > 0.3) plan.rooms.push({ ring: toRing(q), kind: 'ombor', sec: si, door: q[0] });
       for (const q of c.tex) if (q.length >= 3 && polyArea(q) > 0.3) plan.rooms.push({ ring: toRing(q), kind: 'texnik', sec: si, door: q[0] });
       const corner = b.nodes.filter(nd => s.P0 + 1e-6 < nd.pX && nd.pX < s.P1 - 1e-6).map(nd => nd.k);
-      plan.sections.push({ mop, stairs, lifts: lifts.map(l => toRing(l.q)), apts, corridorLen: s.corrLen, corner: corner.length > 0, ...(c.entry ? { entry: [toRing(c.entry)] } : {}), ...(c.tamb.length ? { tambur: c.tamb.map(toRing) } : {}), ...(glz.length ? { glaze: glz } : {}) });
+      plan.sections.push({ mop, stairs, lifts: lifts.map(l => toRing(l.q)), apts, corridorLen: s.corrLen, corner: corner.length > 0, ...(c.hall?.length ? { hall: c.hall.filter(q => q.length >= 3).map(toRing) } : {}), ...(c.entry ? { entry: [toRing(c.entry)] } : {}), ...(c.tamb.length ? { tambur: c.tamb.map(toRing) } : {}), ...(glz.length ? { glaze: glz } : {}) });
       plan.mop.push(...mop); plan.stairs.push(...stairs); plan.lifts.push(...lifts.map(l => toRing(l.q))); plan.liftDoors!.push(...lifts.map(l => l.door));
       plan.corridorLen = Math.max(plan.corridorLen, s.corrLen);   // har seksiya yoʻlagi alohida (yongʻin devori)
       info.push({ P0: s.P0, P1: s.P1, core: c.kind + (c.var ?? ''), net: Math.round(s.net), evac: Math.round(s.evac * 10) / 10, lim: s.lim, ends: s.ends, window: s.window, corner });
