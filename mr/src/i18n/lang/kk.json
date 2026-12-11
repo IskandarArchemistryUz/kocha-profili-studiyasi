@@ -9105,5 +9105,10 @@
 "Qurilish xarajatidan ulushi": "Құрылыс шығынындағы үлесі",
 "odatda ${a}–${b}": "әдетте ${a}–${b}",
 "Grunt qalinligi — 4-qadamda (${s} m)": "Топырақ қалыңдығы — 4-қадам (${s} м)",
-"${n} band": "${n} тармақ"
+"${n} band": "${n} тармақ",
+"Yerga koʻpi bilan": "Жерге ең көбі",
+"${p} % foyda bilan": "${p} % пайдамен",
+"yerga pul qolmaydi": "жерге ақша қалмайды",
+"auksion narxidan ${k} baravar koʻp": "аукцион бағасынан ${k} есе көп",
+"auksion narxidan past — yer qimmatga tushadi": "аукцион бағасынан төмен — жер қымбатқа түседі"
 }

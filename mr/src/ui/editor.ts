@@ -27,7 +27,7 @@ import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
 import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, type CostSet, type CostIn, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
-import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0 } from '../core/feas';
+import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0, TARGET0 } from '../core/feas';
 import { withStages, trustText } from '../core/trust';
 import { PLACES, YT_CODE, autoPlace } from '../core/market';
 /** «2024-07» → «07.2024»; «2026» → «2026» */
@@ -2336,6 +2336,15 @@ export class Editor {
 
   /** 04.12 (4b): «Tushum va foyda» — natija va kiritish (narx, yer toʻlovi, sotuv foizi, soliq, maqsad marja) */
   private feasOpen = false;
+  /** 11.12: «Yerga koʻpi bilan» ostidagi izoh — necha % foyda bilan, 1 m² uchastkaga va (Toshkentda) auksion oʻrtachasidan necha baravar */
+  private maxLandNote(f: Feas, xr = 0): string {
+    const m = f.maxLand!.mid, ha = f.landBook?.m2 ? f.landBook.m2 / 1e4 : this.siteHa(), p: string[] = [];
+    p.push(tf('${p} % foyda bilan', { p: fmt(f.target ?? TARGET0, 0) }) + (f.targetSample ? ` (${tr('namuna')})` : ''));
+    if (m <= 0) { p.push(tr('yerga pul qolmaydi')); return p.join(' · '); }
+    if (ha > 0 && !xr) p.push(`${fmt(m / (ha * 1e4) / 1e6, 1)} ${tr('mln soʻm')}/m²`);
+    if (f.landSample && f.land) { const k = m / f.land; p.push(k >= 1 ? tf('auksion narxidan ${k} baravar koʻp', { k: fmt(k, 1) }) : tr('auksion narxidan past — yer qimmatga tushadi')); }
+    return p.join(' · ');
+  }
   private feasBlock(f: Feas | null, cs: CostSet, mut: (fn: (c: CostSet) => void) => void, rng: (t: Tri, c: 'uzs' | 'usd') => string, one: (v: number, c: 'uzs' | 'usd') => string,
     row: (id: string, k: string, v: string) => HTMLElement, num: (ev: Event) => number, xr = 0, taxSrc?: string): HTMLElement | string {
     if (!f) return '';
@@ -2367,7 +2376,7 @@ export class Editor {
       inp('tax', tr('Foyda soligʻi, %'), String(f.tax), '%'),
       // 09.12 (X2): xorijda soliq sukuti — OECD jadvali (manba — ustida)
       xr && taxSrc && fs.tax == null ? h('span', { class: 't-small', id: 'feasTaxSrc', title: taxSrc }, `${tr('Foyda soligʻi')}: ${fmt(f.tax, f.tax % 1 ? 2 : 0)} % · ${/OECD jadvalida yoʻq/.test(taxSrc) ? tr('OECD jadvalida yoʻq — Oʻzbekiston stavkasi') : 'OECD, M'}`) : '',
-      inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), '—', '%'),
+      inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), `${TARGET0} (${tr('namuna')})`, '%'),
       h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — Toshkent shahrida auksionlar oʻrtachasi (P), boshqa joyda natija yersiz foyda boʻyicha; 0 — toʻlov yoʻq. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.')),
       f.park.n > 0 ? h('span', { class: 't-small', id: 'feasParkNote' }, tr('Turargoh: sukutda joylarning yarmi sotiladi deb olinadi (namuna, P) — Toshkentda yer osti joylar toʻliq sotilmaydi; oʻz ulushingizni kiriting, 0 — sotilmaydi.')) : '')) as HTMLDetailsElement;
     more.open = this.feasOpen; more.addEventListener('toggle', () => { this.feasOpen = more.open; });
@@ -2381,7 +2390,9 @@ export class Editor {
         f.F && f.land ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',   // 11.12: yer toʻlovi 0 — hisobga olinmagan, yersiz foyda bilan bir xil
         row('feasM', tr('Foyda ÷ tushum'), pc(f.mRev)), row('feasMc', tr('Foyda ÷ xarajat'), pc(f.mCost)),
         f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${cu}/m²`, one(f.breakEven.mid, 'uzs')) : '',
-        f.maxLand ? row('feasMaxL', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), rng(f.maxLand, 'uzs')) : ''),
+        f.maxLand ? row('feasMaxL', tr('Yerga koʻpi bilan'), rng(f.maxLand, 'uzs')) : ''),
+      // 11.12 (egasi: «sukut qolsin + rezidual»): yerga koʻpi bilan — doim; marja, 1 m² uchastka va auksion oʻrtachasi bilan solishtirish
+      f.maxLand ? h('span', { class: 't-small', id: 'feasMaxLNote' }, this.maxLandNote(f, xr)) : '',
       more);
   }
 

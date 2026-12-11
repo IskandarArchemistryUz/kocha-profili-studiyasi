@@ -63,8 +63,9 @@ export interface Feas {
   mRev: number | null; mCost: number | null;
   /** zararsizlik narxi, soʻm / m² turar joy */
   breakEven: Tri | null;
-  /** yerga eng yuqori narx (maqsad marja bilan), soʻm; maqsad yoʻq — null */
-  maxLand: Tri | null; target: number | null;
+  /** yerga eng yuqori narx (qoldiq usuli: yersiz foyda − maqsad marja × tushum), soʻm. 11.12 (egasi: «sukut qolsin + rezidual»): doim hisoblanadi —
+   *  maqsad kiritilmasa `TARGET0` (namuna, targetSample); null faqat eski kod uchun */
+  maxLand: Tri | null; target: number | null; targetSample: boolean;
   /** narxsiz tushum turlari + kiritilmagan sotuv foizi; 0 — toʻliq (smetaning oʻzi toʻliqligi alohida) */
   unpriced: number; complete: boolean;
   /** 06.12 (B8): ishonch qatori — qaysi tayanch manbali, qaysi namuna (navbatlarsiz; oqim bilan — `withStages`) */
@@ -77,6 +78,8 @@ const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
 const one = (v: number): Tri => tri(v, v, v);
 const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
+/** 11.12: «Yerga koʻpi bilan» uchun sukut maqsad marja, % (foyda ÷ tushum) — namuna (P): ishlab chiquvchi uchun odatiy chegara, manba emas */
+export const TARGET0 = 15;
 export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   const rev: RevLine[] = [];
   const line = (k: RevLine['k'], n: string, u: string, qq: number, user: number | undefined, book: { p: Tri; t: PTag; src: string } | null) => {
@@ -115,9 +118,9 @@ export function feasibility(e: Estimate, q: FeasQty, f: FeasSet = {}): Feas {
   // zararsizlik: sotuv foizi turar joy narxiga bogʻliq — (X₀ + Y − boshqa·(1 − s)) ÷ (maydon · (1 − s))
   const s0 = sp ?? 0, L = land ?? 0;   // 06.12: sotuv foizi — namuna yoki kiritilgan; 0 — yoʻq
   const breakEven = resL && s0 < 1 ? tri((cost.lo + L - other.hi * (1 - s0)) / (resL.q * (1 - s0)), (cost.mid + L - other.mid * (1 - s0)) / (resL.q * (1 - s0)), (cost.hi + L - other.lo * (1 - s0)) / (resL.q * (1 - s0))) : null;
-  const target = ok(f.target) && f.target < 100 ? f.target : null;
-  const maxLand = target == null ? null : tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
+  const tIn = ok(f.target) && f.target < 100 ? f.target : null, target = tIn ?? TARGET0;
+  const maxLand = tri(F0.lo - T.lo * target / 100, F0.mid - T.mid * target / 100, F0.hi - T.hi * target / 100);
   const unpriced = rev.filter(r => !r.sum).length;
-  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, vatOn: !!e.vatOn, park, cost, sales, salesPct: spv, salesSample, X, F0, land, landSample: !!lb, landBook, F, net, tax, mRev, mCost, breakEven, maxLand, target, unpriced, complete: unpriced === 0 && e.complete };
+  const out: Omit<Feas, 'trust'> = { rev, T, salePlace: e.salePlace ?? null, vatOn: !!e.vatOn, park, cost, sales, salesPct: spv, salesSample, X, F0, land, landSample: !!lb, landBook, F, net, tax, mRev, mCost, breakEven, maxLand, target, targetSample: tIn == null, unpriced, complete: unpriced === 0 && e.complete };
   return { ...out, trust: trust(e, out as Feas), ...(e.intl ? { cur: e.rate } : {}) };
 }

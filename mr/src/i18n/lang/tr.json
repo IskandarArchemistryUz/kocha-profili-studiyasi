@@ -9105,5 +9105,10 @@
 "Qurilish xarajatidan ulushi": "İnşaat maliyetindeki payı",
 "odatda ${a}–${b}": "genellikle ${a}–${b}",
 "Grunt qalinligi — 4-qadamda (${s} m)": "Toprak kalınlığı — 4. adım (${s} m)",
-"${n} band": "${n} kalem"
+"${n} band": "${n} kalem",
+"Yerga koʻpi bilan": "Arsaya en fazla",
+"${p} % foyda bilan": "%${p} kârla",
+"yerga pul qolmaydi": "arsaya para kalmıyor",
+"auksion narxidan ${k} baravar koʻp": "ihale fiyatının ${k} katı",
+"auksion narxidan past — yer qimmatga tushadi": "ihale fiyatının altında — arsa pahalıya gelir"
 }

@@ -9105,5 +9105,10 @@
 "Qurilish xarajatidan ulushi": "Proporción del coste de obra",
 "odatda ${a}–${b}": "habitual ${a}–${b}",
 "Grunt qalinligi — 4-qadamda (${s} m)": "Espesor de tierra — paso 4 (${s} m)",
-"${n} band": "${n} partidas"
+"${n} band": "${n} partidas",
+"Yerga koʻpi bilan": "Máximo a pagar por el suelo",
+"${p} % foyda bilan": "con ${p} % de beneficio",
+"yerga pul qolmaydi": "no queda dinero para el suelo",
+"auksion narxidan ${k} baravar koʻp": "${k} veces el precio de subasta",
+"auksion narxidan past — yer qimmatga tushadi": "por debajo del precio de subasta: el suelo sale caro"
 }

@@ -126,7 +126,7 @@ export function feasSheet(inp: FeasSheetIn, tr: (s: string) => string): SheetInn
     y += 6;
     const kv = (id: string, k: string, v: string, sub = '') => { o.push(`<g id="${id}">`, T(rx, y, fit(k, rw * 0.62, fs), fs), T(cS, y, v, fs, { a: 'end', m: true, b: true }), sub ? T(rx, y + 2.8, sub, 1.9, { c: MUT }) : '', hr(rx, cS, y + (sub ? 4.4 : 2), RULE, 0.15), '</g>'); y += sub ? 7.6 : 5.4; };
     kv('Moliya_zararsizlik', tr('Zararsizlik narxi'), f.breakEven ? perM2C(f.breakEven.mid, c, tr) : '—', f.breakEven ? `${priceC(f.breakEven.lo, c)}–${priceC(f.breakEven.hi, c)} ${uCur(c, tr)}/m²` : '');
-    kv('Moliya_maxYer', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), f.maxLand ? B(f.maxLand.mid) : '—', f.target != null ? `${tr('Maqsad marja (foyda ÷ tushum), %')}: ${sp(f.target, 1)}` : tr('maqsad marja kiritilmagan'));
+    kv('Moliya_maxYer', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), f.maxLand ? B(f.maxLand.mid) : '—', f.target != null ? `${tr('Maqsad marja (foyda ÷ tushum), %')}: ${sp(f.target, 1)}${f.targetSample ? ` (${tr('namuna')})` : ''}` : tr('maqsad marja kiritilmagan'));
     kv('Moliya_soliq', `${tr('Foyda soligʻi')}, %`, sp(f.tax, 0));
     o.push('</g>');
     // D) 4c: yillik pul oqimi — toʻliq kenglikda, pastda
