@@ -91,7 +91,8 @@ export async function rasterize(svg: string, w: number, hh: number, under?: stri
   } finally { URL.revokeObjectURL(u); }
 }
 function download(name: string, href: string): void { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); a.click(); a.remove(); }
-const fileName = (doc: Project, ext: string) => `bosh-reja-taxtasi-${doc.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'loyiha'}.${ext}`;
+/** fayl nomi — faqat lotin harflari va raqamlar (oʻ, gʻ belgisi tushiriladi): ayrim brauzerlar boshqa belgili nomni «download» ga almashtiradi */
+const fileName = (doc: Project, ext: string) => `bosh-reja-taxtasi-${doc.name.replace(/[ʻʼ‘’'`]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'loyiha'}.${ext}`;
 
 /** AI natijasi (yozuvsiz taxta boyitilgani) ustiga haqiqiy yozuv qatlami → PNG (dataURL) */
 export async function textOver(ai: string, set: TaxtaSet): Promise<{ url: string; name: string } | null> {
