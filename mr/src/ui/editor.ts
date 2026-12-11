@@ -2359,7 +2359,7 @@ export class Editor {
         f.park.warn ? h('span', { class: 'chip warn', id: 'feasParkWarn', title: tr('Turargoh tushumi butun tushumning 15 % idan koʻp — natija joylar sotilishiga bogʻliq') }, `${tr('turargoh')} ${fmt((f.park.share ?? 0) * 100, 0)} %`) : ''),
       h('div', { class: 'group' },
         row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')), row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),
-        f.F ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',
+        f.F && f.land ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',   // 11.12: yer toʻlovi 0 — hisobga olinmagan, yersiz foyda bilan bir xil
         row('feasM', tr('Foyda ÷ tushum'), pc(f.mRev)), row('feasMc', tr('Foyda ÷ xarajat'), pc(f.mCost)),
         f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${cu}/m²`, one(f.breakEven.mid, 'uzs')) : '',
         f.maxLand ? row('feasMaxL', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), rng(f.maxLand, 'uzs')) : ''),

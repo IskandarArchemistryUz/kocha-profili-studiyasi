@@ -8560,6 +8560,8 @@
 "Zararsizlik narxi = (xarajat + yer − boshqa tushum) ÷ turar joy maydoni.": "Prix d’équilibre = (coût + terrain − autres recettes) ÷ surface de logement.",
 "maqsad marja kiritilmagan": "marge cible non saisie",
 "yer toʻlovi kiritilmagan": "paiement du terrain non saisi",
+"hisobga olinmagan — natija yersiz foyda": "non inclus — résultat : bénéfice hors foncier",
+"yer toʻlovi hisobga olinmagan": "coût du foncier non inclus",
 "Majburiyatlar taqsimoti": "Répartition des obligations",
 "Koʻchirish va buzish": "Relogement et démolition",
 "Koʻchirish kompensatsiyasi (OʻRQ-781 / OʻRQ-1149)": "Indemnisation de relogement (loi 781 / loi 1149)",
