@@ -1273,6 +1273,7 @@
 "Albom tayyorlanmoqda…": ["","Preparing album…","Готовится альбом…"],
 "${i} / ${n} varaq chizildi": ["","${i} / ${n} sheets drawn","Нарисовано листов: ${i} / ${n}"],
 "Albom bekor qilindi": ["","Album cancelled","Альбом отменён"],
+"${i} / ${n} sahifa PDF ga yozildi": ["","${i} / ${n} pages written to PDF","Записано в PDF страниц: ${i} / ${n}"],
 "Yuklab olish · joriy varaq": ["","Export · current sheet","Экспорт · текущий лист"],
 "PDF — vektor": ["","PDF — vector","PDF — вектор"],
 "SVG — qatlamlar bilan": ["","SVG — with layers","SVG — со слоями"],

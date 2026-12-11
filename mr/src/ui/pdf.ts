@@ -1,6 +1,22 @@
 /** Vektor PDF: jsPDF + svg2pdf, DejaVu Sans (lotin, kirill, oʻzbek belgilari). Varaqlar va Chizmadon uchun umumiy. */
 import { exportGate, asClean, needWm, svgCanvas, wmCanvas, FREE_PX, withNs } from '../core/wm';
+import { uiTurn } from './dom';
 export interface PdfPage { svg: string; widthMm: number; heightMm: number }
+/** 10.12: sahifa jarayoni — (yozilgan, jami); false qaytarsa — toʻxtatiladi, fayl saqlanmaydi */
+export type PdfProgress = (done: number, total: number) => boolean | void;
+class PdfStop extends Error {}
+/** sahifalar hisobi (boʻlaklar orasida ham bitta) */
+interface Prog { done: number; total: number; cb?: PdfProgress }
+/**
+ * 10.12 (egasi: albom PDF ni yengillashtirish): sahifalar orasida brauzerga navbat — har ≈ 50 ms ishdan keyin (avval bitta boʻlak
+ * (≤ 8 mln belgi) bitta uzun vazifa edi: etalon albomi, 39 sahifa — 1,7 s qotish). Navbat — uiTurn (setTimeout emas: fon tabida choʻziladi).
+ */
+let sliceAt = 0, paintAt = 0;
+async function step(P: Prog): Promise<void> {
+  if (P.cb?.(P.done, P.total) === false) throw new PdfStop();
+  const now = performance.now();
+  if (now - sliceAt > 50) { const paint = now - paintAt > 200; await uiTurn(paint); sliceAt = performance.now(); if (paint) paintAt = sliceAt; }   // kadr — ≈ 5 marta/s
+}
 /* ---------- PDF (vektor): jsPDF + svg2pdf, DejaVu Sans (lotin, kirill, oʻzbek belgilari) ---------- */
 let pdfLib: Promise<{ jsPDF: typeof import('jspdf').jsPDF; svg2pdf: typeof import('svg2pdf.js').svg2pdf; fonts: [string, string] }> | null = null;
 const b64 = (buf: ArrayBuffer) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -27,13 +43,16 @@ async function measureFonts(bufs: ArrayBuffer[]): Promise<void> {
     for (const f of await Promise.all(faces.map(x => x.load()))) document.fonts.add(f);
   } catch { /* roʻyxatga olinmasa — oʻlchov avvalgidek (sukut shrift) */ }
 }
-/** Vektor PDF. Bepul — belgili; toza — tanga bilan (darvoza). item — narx id (boʻlmasa xizmat va sahifalar soni boʻyicha). */
-export async function svgPdf(pages: PdfPage[], name: string, item?: string): Promise<void> {
+/** Vektor PDF. Bepul — belgili; toza — tanga bilan (darvoza). item — narx id (boʻlmasa xizmat va sahifalar soni boʻyicha).
+ *  onPage — sahifa jarayoni (darvozadan keyin chaqiriladi); false — toʻxtatish. */
+export async function svgPdf(pages: PdfPage[], name: string, item?: string, onPage?: PdfProgress): Promise<void> {
   if (!pages.length) return;
   const mode = await exportGate({ name, item: item ?? (pages.length === 1 && !/chizmadon|kochasoz|joyshunos/.test(location.pathname + location.hash) ? 'mr.sheet' : undefined), sample: pages.map(p => p.svg).join('\n') });
   if (!mode) return;
   // E1 (11.11): bepul PDF — vektor emas, har sahifa bitta rasm (uzun tomoni 1600 px, belgi pishirilgan)
-  return mode === 'clean' ? asClean(() => makePdf(pages, name)) : needWm() ? makeRasterPdf(pages, name) : makePdf(pages, name);
+  const P: Prog = { done: 0, total: pages.length, cb: onPage }; sliceAt = paintAt = performance.now();
+  try { await (mode === 'clean' ? asClean(() => makePdf(pages, name, P)) : needWm() ? makeRasterPdf(pages, name, P) : makePdf(pages, name, P)); }
+  catch (e) { if (e instanceof PdfStop) return; throw e; }
 }
 const PDF_FALLBACK_PX = 3300;
 /* 19.11 (egasi: «46 varaqli albom PDF da qulaydi»): jsPDF sahifa oqimlarini saqlashgacha siqilmagan satrlarda ushlaydi —
@@ -51,7 +70,7 @@ export function pdfChunks<T extends { svg: string }>(pages: T[], lim = PDF_CHUNK
   return out;
 }
 const tick = () => new Promise<void>(r => setTimeout(r, 0));
-async function renderPdf(pages: PdfPage[]): Promise<import('jspdf').jsPDF> {
+async function renderPdf(pages: PdfPage[], P: Prog): Promise<import('jspdf').jsPDF> {
   const { jsPDF, svg2pdf, fonts } = await loadPdf();
   const first = pages[0];
   const pdf = new jsPDF({ unit: 'mm', format: [first.widthMm, first.heightMm], orientation: first.widthMm > first.heightMm ? 'landscape' : 'portrait', compress: true });
@@ -59,6 +78,7 @@ async function renderPdf(pages: PdfPage[]): Promise<import('jspdf').jsPDF> {
   pdf.addFileToVFS('DejaVuSans-Bold.ttf', fonts[1]); pdf.addFont('DejaVuSans-Bold.ttf', 'DejaVuSans', 'bold');
   for (let i = 0; i < pages.length; i++) {
     const r = pages[i];
+    await step(P); P.done++;
     if (i) pdf.addPage([r.widthMm, r.heightMm], r.widthMm > r.heightMm ? 'landscape' : 'portrait');
     // 18.11 (egasi: «PDF da xaritali varaqlar boʻsh»): Varaqlar rejalaridagi Illustrator qatlamlari (inkscape:groupmode) — ildizda
     // xmlns:inkscape boʻlmasa XML tahlili yiqiladi va svg2pdf boʻsh sahifa chizadi. Nomlar maydoni qoʻshiladi; baribir xato boʻlsa — sahifa rasm sifatida
@@ -83,11 +103,12 @@ export function pdfFonts(svg: string): string {
   s = s.replace(/^(\s*(?:<\?xml[^>]*>\s*)?<svg\b)([^>]*)>/, (m, a, b) => /font-family=/.test(b) ? m : `${a}${b} font-family="DejaVuSans">`);
   return s;
 }
-async function makePdf(pages: PdfPage[], name: string): Promise<void> {
+async function makePdf(pages: PdfPage[], name: string, P: Prog): Promise<void> {
   const groups = pdfChunks(pages);
-  if (groups.length === 1) { (await renderPdf(pages)).save(name); return; }
+  if (groups.length === 1) { const pdf = await renderPdf(pages, P); await step(P); pdf.save(name); return; }
   const parts: ArrayBuffer[] = [];
-  for (const g of groups) { parts.push((await renderPdf(g)).output('arraybuffer')); await tick(); }
+  for (const g of groups) { parts.push((await renderPdf(g, P)).output('arraybuffer')); await tick(); }
+  await step(P);
   const { PDFDocument } = await import('pdf-lib');
   const out = await PDFDocument.create();
   for (let i = 0; i < parts.length; i++) {
@@ -101,15 +122,17 @@ async function makePdf(pages: PdfPage[], name: string): Promise<void> {
 }
 
 /** Bepul PDF: sahifa — rasm (JPEG), belgi piksellarda; matn va vektor yoʻq */
-async function makeRasterPdf(pages: PdfPage[], name: string): Promise<void> {
+async function makeRasterPdf(pages: PdfPage[], name: string, P: Prog): Promise<void> {
   const { jsPDF } = await import('jspdf');
   const first = pages[0];
   const pdf = new jsPDF({ unit: 'mm', format: [first.widthMm, first.heightMm], orientation: first.widthMm > first.heightMm ? 'landscape' : 'portrait', compress: true });
   for (let i = 0; i < pages.length; i++) {
     const r = pages[i];
+    await step(P); P.done++;
     if (i) pdf.addPage([r.widthMm, r.heightMm], r.widthMm > r.heightMm ? 'landscape' : 'portrait');
     const c = wmCanvas(await svgCanvas(r.svg, FREE_PX));
     pdf.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, r.widthMm, r.heightMm);
   }
+  await step(P);
   pdf.save(name);
 }

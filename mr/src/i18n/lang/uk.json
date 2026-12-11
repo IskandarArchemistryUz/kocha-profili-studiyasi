@@ -1272,6 +1272,7 @@
 "Albom tayyorlanmoqda…": "Готуємо альбом…",
 "${i} / ${n} varaq chizildi": "Намальовано аркушів: ${i} / ${n}",
 "Albom bekor qilindi": "Альбом скасовано",
+"${i} / ${n} sahifa PDF ga yozildi": "Записано в PDF сторінок: ${i} / ${n}",
 "Yuklab olish · joriy varaq": "Експорт · поточний аркуш",
 "PDF — vektor": "PDF — вектор",
 "SVG — qatlamlar bilan": "SVG — із шарами",
