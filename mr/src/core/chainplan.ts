@@ -460,27 +460,27 @@ function coreQ(b: Bld, nd: Nd, vr: 'A' | 'B', pocket: boolean | 'f' | 'F' | 'h' 
       for (let k = 0; k < n; k++) { const ta = t0 + (t1 - t0) * k / n, tb = t0 + (t1 - t0) * (k + 1) / n; const r = clipHp(clipHp(isl, p => sw(p) - ta), p => tb - sw(p)); if (r.length >= 3 && absA(r) > 0.3) omb.push(r); }
     } else { lob.push(back); hall.push(back); }
   }
-  if (top.length >= 3 && absA(top) > 0.3) (absA(top) >= 1.5 ? omb : lob).push(top);
+  // 11.12 20:40 (egasi, 2 rasm, koʻk halqa liftlar atrofida: «necha ora ochiq boʻlsa masofa qisqaradi»): zina liftlardan choʻntak bilan
+  // ajralganda liftlar yonidagi qism ombor emas — oʻtish: lift xolli va choʻntak liftlar atrofida halqa boʻladi
+  const ring = pocket === 'f' || pocket === 'h';
+  if (top.length >= 3 && absA(top) > 0.3) { if (ring) { lob.push(top); hall.push(top); } else (absA(top) >= 1.5 ? omb : lob).push(top); }
   // choʻntak — yorugʻ xoll (fasadga chiqadi). 11.12 kunduzi (egasi, 4 rasm: qizil — zinaning yangi oʻrni, koʻk — xoll): choʻntak doim
   // liftlar bilan zina orasida, zina undan narida — 'h' yarim modul (33 m qanot), 'f' toʻla modul (45 m qanot); zina eshigi maydonchaning
   // lift tomonidagi chetida (eshik markazi zina devoridan DOORT). Zina ortidagi choʻntak (true — yarim, 'F' — toʻla) — eski joylashuv,
   // egasi chizib tashlagan: faqat boshqasi meʼyordan oʻtmasa (scoreSec da jarima)
   const DOORT = 0.75, pw = pocket === 'f' || pocket === 'F' ? st : hm;
   let stair: XY[], tEnd = st, tDoor = DOORT;   // eshik doim maydonchaning burchak (lift) tomonidagi chetida
-  const tamb: XY[][] = [];
   if (pocket === 'f' || pocket === 'h') {
-    // 11.12 kech (egasi, 12 qavatli L: zina bir modul chetga, liftlar joyida, oraliq fasadgacha): oraliq — tutun qoplamaydigan (N1) zinaning
-    // havo zonasi; evakuatsiya masofasi koridordan shu zonaga kirishgacha (ShNQ 2.08.01-24, 173-band: «…havo boʻshligʻi zonasiga olib
-    // boruvchi tamburgacha»; 175-band — «eng yaqin evakuatsiya chiqish joyi»). TALQIN: zona fasad tomonda ochiq boʻlishi kerak.
-    // Yakuniy tekshiruv ham shunday oʻlchasin — zona tambur sifatida (viaTambur)
-    const pk = box(0, pw, CE, H); lob.push(pk); tamb.push(pk); glaze.push([arm.P(S(0), si * H), arm.P(S(pw), si * H)]);
-    stair = box(pw, pw + st, CE, H); glaze.push([arm.P(S(pw), si * H), arm.P(S(pw + st), si * H)]); tEnd = pw + st; tDoor = DOORT;
+    // 11.12 kech (egasi, 12 qavatli L: zina bir modul chetga, liftlar joyida, oraliq fasadgacha). 20:40: oraliq — yorugʻ xoll (havo zonasi
+    // deb olinmaydi), masofa zinaning oʻzigacha; qisqartirish — liftlar atrofidagi halqa orqali (yuqorida, «ora ochiq»)
+    lob.push(box(0, pw, CE, H)); glaze.push([arm.P(S(0), si * H), arm.P(S(pw), si * H)]);
+    stair = box(pw, pw + st, CE, H); glaze.push([arm.P(S(pw), si * H), arm.P(S(pw + st), si * H)]); tEnd = pw + st; tDoor = pw + DOORT;
   } else {
     stair = box(0, st, CE, H); glaze.push([arm.P(S(0), si * H), arm.P(S(st), si * H)]);
     if (pocket) { lob.push(box(st, st + pw, CE, H)); glaze.push([arm.P(S(st), si * H), arm.P(S(st + pw), si * H)]); tEnd = st + pw; }
   }
   const occ: Occ[] = vr === 'A' ? [[A.name, si, S(tEnd), A.L + 2 * c + 1], ...(giveOther ? [] : [[B.name, si, -2 * c - 1, B.ra] as Occ])] : [[B.name, si, -2 * c - 1, S(tEnd)], ...(giveOther ? [] : [[A.name, si, A.rb, A.L + 2 * c + 1] as Occ])];
-  return { kind: 'J', node: nd.k, var: `Q${vr}${pocket === 'f' ? 'P' : pocket === 'h' ? 'h' : pocket === 'F' ? 'Pz' : pocket ? 'p' : ''}${giveOther ? 'g' : ''}`, arm: arm.name, stair, tamb, lifts, lobby: lob, hall, ombor: omb, tex: [], give: [], glaze, zB: null, occ,
+  return { kind: 'J', node: nd.k, var: `Q${vr}${pocket === 'f' ? 'P' : pocket === 'h' ? 'h' : pocket === 'F' ? 'Pz' : pocket ? 'p' : ''}${giveOther ? 'g' : ''}`, arm: arm.name, stair, tamb: [], lifts, lobby: lob, hall, ombor: omb, tex: [], give: [], glaze, zB: null, occ,
     door: [arm.name, S(tDoor)], window: !!pocket, facade: tEnd, pocket: false,
     entry: arm.box(Math.min(S(tDoor - hm / 2), S(tDoor + hm / 2)), Math.max(S(tDoor - hm / 2), S(tDoor + hm / 2)), -si * H, -si * CE) };
 }
@@ -748,14 +748,20 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
   // 11.12 (egasi, 4 rasm: zina liftlardan uzoqda, oraliq — xoll; koʻk — ombor orolchasi atrofidagi yoʻl): oʻtkir burchak yadrosida
   // (coreQ) yoʻl pona xolli orqali qisqaradi — yoʻlak oʻqi tugunidan aylanib emas. Yoʻlak boʻylab hisob chegaradan oshsa — MOP ichidagi
   // eng qisqa yoʻl (mopPaths, yakuniy tekshiruvdagi bilan bir xil; 08.12 1-bosqich qarori): yoʻlaklar + xoll halqasi + yorugʻ xoll
-  if (evac > lim0 + 0.05 && core.kind === 'J' && core.var?.startsWith('Q')) {
+  // 11.12 20:40: burchak yadrosida (coreQ) masofa doim MOP ichidagi yoʻl boʻyicha va kvartira eshigi devorda (yakuniy tekshiruvdagi kabi) —
+  // yoʻlak oʻqi boʻyicha hisob 0,8 m kam chiqib, yakuniy tekshiruvda 12 m dan oshardi (45 × 33 q15)
+  if (core.kind === 'J' && core.var?.startsWith('Q')) {
     const walk = [...corr, ...core.lobby, ...core.tamb, ...xl].filter(q => q.length >= 3 && absA(q) > 0.05);
-    const g = mopPaths(walk, [armOf(b, dn).P(ds, 0)]);
+    // zina eshigi — zinaning MOP bilan istalgan umumiy devorida (yakuniy tekshiruvdagi kabi, chetlaridan 0,45 m)
+    const src: XY[] = [armOf(b, dn).P(ds, 0)];
+    if (core.stair) for (const q of walk) for (const [p1, p2] of sharedSegs(core.stair, q)) { const L = hyp(p1, p2); if (L < 0.9) continue; for (let m = 0.45; m <= L - 0.45 + 1e-6; m += 0.3) src.push([p1[0] + (p2[0] - p1[0]) * m / L, p1[1] + (p2[1] - p1[1]) * m / L]); }
+    const g = mopPaths(walk, src);
     // 11.12 kech (egasi, 16,5 m qanot rasmi ustida «OK»): yoʻlak uchidagi eshik uzoq boʻlsa — kvartira eshigi lift xolliga (xoll bilan
     // umumiy devorda, eshik oʻrtasi chetlaridan ≥ 0,9 m); masofa — shu nuqtadan MOP ichidagi yoʻl
     const halls = core.lobby.filter(q => q.length >= 3 && absA(q) > 0.3);
     evac = Math.max(0, ...flats.map(f => {
-      const d0 = dist(f.door); if (d0 <= lim0 + 0.05) return d0; const v = g(armOf(b, f.door[0]).P(f.door[1], 0)); let best = v == null ? d0 : Math.min(d0, v);
+      const a_ = armOf(b, f.door[0]), cg = f.poly.reduce((t, p) => add(t, mul(p, 1 / f.poly.length)), [0, 0] as XY), vc = dot(sub(cg, a_.o), a_.n);
+      const dw = Math.abs(vc) > 1 ? a_.P(f.door[1], Math.sign(vc) * CE) : a_.P(f.door[1], 0), v = g(dw); let best = v ?? dist(f.door);
       if (best > lim0 + 0.05) for (const q of halls) for (const [p1, p2] of sharedSegs(f.poly, q)) {
         const L = hyp(p1, p2); if (L < 0.9 + 0.9 - 1e-6) continue;
         for (let m = 0.9; m <= L - 0.9 + 1e-6; m += 0.3) { const pt: XY = [p1[0] + (p2[0] - p1[0]) * m / L, p1[1] + (p2[1] - p1[1]) * m / L], w = g(pt); if (w != null && w < best - 1e-6) { best = w; f.hallDoor = pt; } }
