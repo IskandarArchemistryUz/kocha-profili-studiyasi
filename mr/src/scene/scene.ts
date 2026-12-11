@@ -457,6 +457,25 @@ export class Scene3D {
     if (frameIt && all.length) this.frameRings([all]);
     this.invalidate();
   }
+  /**
+   * 11.12 (egasi «yahshi goya», maket «Obodonlashtirish smetasi»): smetada tanlangan obodonlashtirish guruhi — rejada rangli qatlam.
+   * Yerdagi joy relyefga yopishadi, stilobat tomidagisi (z > 0) — tom sathida. Kamera surilmaydi. null — tozalash.
+   */
+  private focusG = new THREE.Group();
+  setFocusAreas(list: { rings: XY[][]; z: number }[] | null, color = 0x0f8a7e): void {
+    disposeGroup(this.focusG); if (!this.focusG.parent) this.scene.add(this.focusG);
+    if (!list?.length) { this.invalidate(); return; }
+    const fill = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+    for (const a of list) {
+      const o = a.rings[0]; if (!o || o.length < 3) continue;
+      const base = a.z > 0 ? Math.max(...o.map(p => this.H(p[0], p[1]))) + a.z : 0, Hf: HeightFn = a.z > 0 ? () => base : this.H;
+      const sh = new THREE.Shape(o.map(p => new THREE.Vector2(p[0], p[1])));
+      for (const r of a.rings.slice(1)) if (r.length >= 3) sh.holes.push(new THREE.Path(r.map(p => new THREE.Vector2(p[0], p[1]))));
+      const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), Hf, 0.6, a.z > 0 || !this.ctx ? 1e9 : 8), fill); m.renderOrder = 39; m.userData.focus = 'fill'; this.focusG.add(m);
+      const l = line(densify(o, 6, true), color, 0.7, true, 40, Hf, false); l.userData.focus = 'edge'; this.focusG.add(l);
+    }
+    this.invalidate();
+  }
   /** 07.11 (c69): yongʻin yoʻlagi oʻtishlari — loyiha koʻchasigacha (landshaftda hisoblangan) va uchastka chegarasidagi ogʻizlardan
    *  atrofdagi (OSM) yoʻl qatnov qismigacha (shu yerda, chunki atrof yoʻllari faqat sahnada bor). Yetmagan ogʻizlar — `open`. */
   fireCross(doc: Project): { polys: XY[][]; curbs: [XY, XY][]; open: XY[] } {
@@ -660,7 +679,7 @@ export class Scene3D {
   private landW: Worker | null | undefined;
   private landBusy = false;
   private landNext: Project | null = null;
-  private yardsOf(doc: Project): Yard[] {
+  yardsOf(doc: Project): Yard[] {
     const hit = landscapeCached(doc); if (hit) { this.land = { doc, v: hit }; return hit; }
     const o = this.land?.doc, same = !!o && o.site === doc.site && o.streets === doc.streets && o.zones === doc.zones && o.parcels === doc.parcels && o.origin === doc.origin && o.limits === doc.limits && o.keepRings === doc.keepRings;
     if (same && this.landWorker()) { this.landAsk(doc); return this.land!.v; }

@@ -39,7 +39,7 @@ import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/s
 import { swotXlsxRows, swotSheet, swotText, type SwotSheetIn } from '../core/swotsheet';
 import { feasXlsxRows, feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { tia } from '../core/tia';
-import { obodSummary } from '../core/obod';
+import { obodSummary, obodAreas, type ObodGid } from '../core/obod';
 import { obodBlock, obodMini, secList } from './obodui';   // 10.12: boʻlimlar — bosib ochiladi, obodonlashtirish — guruhlangan blok
 import { tiaSheet, tiaXlsxRows, type TiaSheetIn } from '../core/tiasheet';
 import { stageSums } from '../core/stagesheet';
@@ -2265,7 +2265,10 @@ export class Editor {
     const num = (ev: Event) => parseFloat((ev.target as HTMLInputElement).value.replace(',', '.'));
     const vat = e.pct.find(p => p.k === 'qqs');
     // 10.12 (egasi «ok», maket): bandlar — boʻlim qatorini bosib (narx kitobi oʻrniga); obodonlashtirish — guruhlangan blokda
-    const cu = { rng, one, xr, today, mut }, ob = obodSummary(e), obIn = ob ? { ...cu, ob, goSoil: () => this.go(STEPS.find(x => x.id === 'yashil')!) } : null;
+    // 11.12 (egasi «yahshi goya»): ochiq guruh — rejada oʻz rangida (TIK va boshqa qadamda — yoʻq)
+    this.scene.setFocusAreas(null);
+    const cu = { rng, one, xr, today, mut }, ob = obodSummary(e), obIn = ob ? { ...cu, ob, goSoil: () => this.go(STEPS.find(x => x.id === 'yashil')!),
+      onSel: (g: { id: ObodGid; color: string } | null) => this.scene.setFocusAreas(g ? obodAreas(doc, this.scene.yardsOf(doc))[g.id] ?? null : null, g ? parseInt(g.color.slice(1), 16) : undefined) } : null;
     // 10.12: narx kitobidan faqat ustamalar qoldi — bandlar boʻlimlar roʻyxatida
     const book = h('details', { class: 'how', id: 'costPctBox' }, h('summary', {}, svgIcon(IC.info), tr('Ustamalar, %')),
       h('div', { class: 'col', style: 'gap:10px' },
@@ -6440,6 +6443,7 @@ export class Editor {
     if (s.id !== 'xizmat') this.scene.setNetMap(null); else if (this.svc.res) this.showSvc();
     if (s.id === 'kocha') this.showRedLines();
     if (s.id !== 'muhandis' && this.grd.on) { this.grd.on = false; this.scene.setGroundMap(null); }   // yer ishlari qatlami faqat oʻz qadamida
+    if (s.id !== 'iqtisod') this.scene.setFocusAreas(null);   // 11.12: smetadagi obodonlashtirish guruhi — faqat 11-qadamda
     if (s.id !== 'parsel' && s.id !== 'hajm' && this.selBlock != null) { this.selBlock = null; this.scene.selectBlock(null); }
     this.renderAll();
   }

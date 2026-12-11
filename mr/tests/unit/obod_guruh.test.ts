@@ -6,10 +6,11 @@ import { describe, it, expect } from 'vitest';
 // @ts-ignore
 import * as fs from 'node:fs';
 import { importJSON } from '../../src/storage/db';
-import type { Project } from '../../src/core/doc';
+import { migrate, type Project } from '../../src/core/doc';
 import { derive } from '../../src/core/derive';
 import { estimate, projectEstimate, type CostQty } from '../../src/core/cost';
-import { obodSummary, OBOD_GROUPS, OBOD_SHORT } from '../../src/core/obod';
+import { obodSummary, obodAreas, OBOD_GROUPS, OBOD_SHORT, type ObodArea } from '../../src/core/obod';
+import { landscape } from '../../src/core/landscape';
 
 const mu = (): Project => importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-mu.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
 
@@ -36,5 +37,22 @@ describe('obodonlashtirish guruhlari', { timeout: 60_000 }, () => {
     expect(obodSummary(e2)!.groups.map(g => g.id)).toEqual(['green', 'boshqa']);
     expect(obodSummary(estimate([{ k: 'bino_monolit', q: 5000 }], {}, 5000))).toBeNull();
     expect(new Set(OBOD_GROUPS.flatMap(g => g.ks)).size).toBe(OBOD_GROUPS.flatMap(g => g.ks).length);
+  });
+  it('rejada boʻyaladigan joylar smeta hajmlari bilan bir xil (11.12)', () => {
+    const sa = (r: [number, number][]) => { let t = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; t += a[0] * b[1] - b[0] * a[1]; } return Math.abs(t) / 2; };
+    const m2 = (L: ObodArea[]) => L.reduce((t, a) => t + sa(a.rings[0]) - a.rings.slice(1).reduce((u, r) => u + sa(r), 0), 0);
+    const doc = mu(), D = derive(doc), A = obodAreas(doc, landscape(doc));
+    expect(m2(A.ug)).toBeCloseTo(D.greenUg + D.greenSt, -1); expect(A.ug.length).toBeGreaterThan(0);
+    expect(m2(A.play)).toBeCloseTo(D.playGot, -1);
+    // maysa: hovli + yashil kvartal + koʻcha tasmalari — smetadagi `maysa` hajmidan ±5 % (koʻcha tasmalari chorrahada birlashadi)
+    const ms = projectEstimate(doc, D).lines.find(l => l.k === 'maysa')!.q; expect(Math.abs(m2(A.green) - ms) / ms).toBeLessThan(0.05);
+    // qoplama, yoʻlak va yongʻin yoʻlagi rejada qisman ustma-ust — birlashmasi smeta yigʻindisidan ±5 %
+    const pv = m2(A.pave), q = D.yardPave + D.yardFire; expect(Math.abs(pv - q) / q).toBeLessThan(0.05);
+    expect(obodAreas(doc, landscape(doc))).toBe(A);   // eslab qolinadi
+    // stilobat tomidagi maysa — tom sathida (z > 0), hajmi `greenSt` ga teng
+    const st = migrate(JSON.parse(fs.readFileSync(new URL('../fixtures/hovli/stilobat-1q.json', import.meta.url), 'utf8'))), Ds = derive(st), As = obodAreas(st, landscape(st));
+    expect(Ds.greenSt).toBeGreaterThan(0);
+    expect(m2(As.ug.filter(a => a.z > 0))).toBeCloseTo(Ds.greenSt, -1);
+    expect(m2(As.ug)).toBeCloseTo(Ds.greenUg + Ds.greenSt, -1);
   });
 });
