@@ -1132,7 +1132,7 @@ export class Scene3D {
       const A = [v[i], v[i + 1], v[i + 2]], Bv = [v[i + 3], v[i + 4], v[i + 5]], Cv = [v[i + 6], v[i + 7], v[i + 8]];
       e1.set(Bv[0] - A[0], Bv[1] - A[1], Bv[2] - A[2]); e2.set(Cv[0] - A[0], Cv[1] - A[1], Cv[2] - A[2]); n.crossVectors(e1, e2).normalize(); if (flush ? n.x * (A[0] - mx) + n.z * (A[2] - mz) < 0 : n.y < 0) n.negate();   // tekis derazalar — tashqi tomonda (tashqariga ogʻgan devorda ham)
       if (flush ? Math.abs(n.y) > 0.6 : (n.y < 0.2 || n.y > 0.95)) continue;
-      for (const yc of lv) {
+      for (const yc of dormer?.box ? lv.slice(0, 1) : lv) {   // box — bitta dormer barcha tom qavatlari balandligida
         const pts: number[][] = []; for (const [P, Q] of [[A, Bv], [Bv, Cv], [Cv, A]]) { if ((P[1] - yc) * (Q[1] - yc) < 0) { const t = (yc - P[1]) / (Q[1] - P[1]); pts.push([P[0] + (Q[0] - P[0]) * t, yc, P[2] + (Q[2] - P[2]) * t]); } }
         if (pts.length < 2) continue;
         const L = Math.hypot(pts[1][0] - pts[0][0], pts[1][2] - pts[0][2]); if (L < 2.4) continue;
@@ -1140,7 +1140,8 @@ export class Scene3D {
         const k = Math.floor((L - 1.6) / 3.2) + 1, off = (L - (k - 1) * 3.2) / 2;
         for (let j = 0; j < k; j++) {
           if (dormer && n.y < 0.93) {   // 11.12: dormer — tomdan chiqib turgan deraza uychasi (old devori tik, ikki nishabli tomcha)
-            const bx = !!dormer.box, t = off + j * 3.2, hx = n.x / Math.hypot(n.x, n.z), hz = n.z / Math.hypot(n.x, n.z), tg = Math.sqrt(1 - n.y * n.y) / n.y, h = bx ? Math.max(1.8, fh - 0.45) : 1.7, w = bx ? 0.75 : 0.8, rr = bx ? 0 : 0.55;   // box — zamonaviy: baland, tekis tepali quti
+            { const cx = pts[0][0] + u.x * (off + j * 3.2), cz = pts[0][2] + u.z * (off + j * 3.2); if (seen.some(([x, y, z]) => Math.abs(y - yc) < 0.5 && Math.hypot(x - cx, z - cz) < 2.2)) continue; seen.push([cx, yc, cz]); }   // uchburchaklar chokida takror dormer yoʻq
+            const bx = !!dormer.box, t = off + j * 3.2, hx = n.x / Math.hypot(n.x, n.z), hz = n.z / Math.hypot(n.x, n.z), tg = Math.sqrt(1 - n.y * n.y) / n.y, h = bx ? Math.max(1.8, (rf || 1) * fh - 0.45) : 1.7, w = bx ? 0.75 : 0.8, rr = bx ? 0 : 0.55;   // box — zamonaviy: baland, tekis tepali quti
             const b0 = [pts[0][0] + u.x * t, yc - 0.7, pts[0][2] + u.z * t]; // old devor pasti — qiyalik ustida (yc − 0,7 balandlikda)
             const sh = 0.7 / tg; b0[0] += hx * sh; b0[2] += hz * sh;   // qiyalikda shu balandlikka mos nuqta (pastga — tashqariga)
             const at = (side: number, up: number, back: number) => [b0[0] + u.x * w * side - hx * back, b0[1] + up, b0[2] + u.z * w * side - hz * back];
@@ -1150,7 +1151,7 @@ export class Scene3D {
             dw.push(...FL, ...FR, ...TR, ...FL, ...TR, ...TL, ...TL, ...TR, ...at(0, h + rr, 0), ...FL, ...TL, ...BL, ...FR, ...TR, ...BR);
             if (bx) dr.push(...TLo, ...TRo, ...BRo, ...TLo, ...BRo, ...BLo); else dr.push(...TLo, ...RF, ...RB, ...TLo, ...RB, ...BLo, ...TRo, ...RF, ...RB, ...TRo, ...RB, ...BRo);
             const o = (side: number, up: number) => [b0[0] + u.x * side + hx * 0.03, b0[1] + up, b0[2] + u.z * side + hz * 0.03];
-            if (bx) dq.push(...o(-0.62, 0.12), ...o(0.62, 0.12), ...o(0.62, h - 0.12), ...o(-0.62, 0.12), ...o(0.62, h - 0.12), ...o(-0.62, h - 0.12));
+            if (bx) for (let k = 0; k < (rf || 1); k++) { const a0 = k ? k * fh - 0.05 : 0.12, a1 = Math.min(h - 0.12, (k + 1) * fh - 0.25); dq.push(...o(-0.62, a0), ...o(0.62, a0), ...o(0.62, a1), ...o(-0.62, a0), ...o(0.62, a1), ...o(-0.62, a1)); }   // har qavatda oyna, orasida plita
             else dq.push(...o(-0.5, 0.3), ...o(0.5, 0.3), ...o(0.5, 1.45), ...o(-0.5, 0.3), ...o(0.5, 1.45), ...o(-0.5, 1.45));
             continue;
           }
