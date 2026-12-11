@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-Cl0H1nGI.js";

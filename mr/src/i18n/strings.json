@@ -9201,7 +9201,7 @@
 "Qaysi bino maktab yoki bogʻcha — «Hajmlar» qadamida": ["","Which building is a school or kindergarten — in the “Volumes” step","Какое здание — школа или детсад — на шаге «Объёмы»"],
 "Qizil chiziq, himoya zonalari — 1-qadamda": ["","Red lines, protection zones — in step 1","Красные линии, охранные зоны — на шаге 1"],
 "Bosh reja va kadastr qatlamlari": ["","Master plan and cadastre layers","Слои генплана и кадастра"],
-"1-qadamda qatlamlardan yuklang": ["","Load them from the layers in step 1","Загрузите из слоёв на шаге 1"],
+"1-qadamdagi «Shahar bosh rejasini yuklash» va «Kadastr uchastkalarini yuklash»: zonalar, qizil chiziqlar, yer uchastkalari. Bosh reja — faqat portalda bor shaharlarda. Maʼlumot uchun, rasmiy koʻchirma emas": ["","“Load city master plan” and “Load cadastre plots” from step 1: zones, red lines, land plots. Master plan — only for cities on the portal. For information only, not an official extract","«Загрузить генплан города» и «Загрузить кадастровые участки» из шага 1: зоны, красные линии, земельные участки. Генплан — только для городов, которые есть на портале. Для информации, не официальная выписка"],
 "Oʻtkazib yuborildi": ["","Skipped","Пропущено"],
 "Bajarilmadi": ["","Failed","Не выполнено"],
 "Internetdan yuklanadi": ["","Downloaded from the internet","Загружается из интернета"],

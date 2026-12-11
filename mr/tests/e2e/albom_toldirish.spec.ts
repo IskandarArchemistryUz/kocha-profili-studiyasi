@@ -1,4 +1,7 @@
 import { test, expect, rectSite } from './fx';
+// @ts-expect-error — turlarsiz CommonJS (maplibre bogʻliqligi)
+import vtpbf from 'vt-pbf';
+import geojsonvt from 'geojson-vt';
 
 /**
  * 11.12 (albom tekshiruvi 5, egasi «ok» maketga): «Albom tarkibi» oynasida maʼlumoti yoʻq varaqlar tasmasi va «Yuklab toʻldirish» oynasi —
@@ -66,4 +69,56 @@ test('albom tarkibi: «Yuklab toʻldirish» — hisoblanadiganlar toʻladi; toʻ
   expect(seen.some(t => /varaq chizildi/.test(t)), seen.join(' | ')).toBe(true);
   expect(seen.filter(t => /varaq chizildi/.test(t)).every(t => t.includes(`/ ${n - 1}`)), seen.join(' | ')).toBe(true);
   await expect(page.locator('.toast').filter({ hasText: '1 ta varaq maʼlumot yoʻqligi uchun albomga kirmadi' }).first()).toBeVisible({ timeout: 30_000 });
+});
+
+/** 11.12 (egasi «ok»): bosh reja va kadastr ham «Yuklab toʻldirish» da; atrof yuklanmagan boʻlsa ham varaq zonalarni chizadi (avval «yuklanmagan» chiqardi).
+ *  Geoportal va open.ngis.uz javoblari — sunʼiy (shahar_bosh_reja.spec.ts, kadastr_uchastka.spec.ts dagidek) */
+test('albom tarkibi: bosh reja va kadastr — «Yuklab toʻldirish» bilan; atrofsiz ham varaqda zonalar', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => { try { sessionStorage.setItem('alb-test', '1'); localStorage.removeItem('mr-albom-tanlash'); } catch { /* */ } });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
+  const o: [number, number] = await page.evaluate(() => (window as any).__mr.store.doc.origin);
+  const sq = (x0: number, y0: number, x1: number, y1: number) => [[[o[0] + x0, o[1] + y0], [o[0] + x1, o[1] + y0], [o[0] + x1, o[1] + y1], [o[0] + x0, o[1] + y1], [o[0] + x0, o[1] + y0]]];
+  const Z = (id: string, color: string, props: Record<string, unknown>, coordinates: number[][][]) => ({ type: 'Feature' as const, properties: { id, color, props_json: JSON.stringify(props) }, geometry: { type: 'Polygon' as const, coordinates } });
+  const idx = geojsonvt({ type: 'FeatureCollection', features: [
+    Z('{Z1}', '#FD8A04', { funksiya: 'Aralash_foydalanish', qavatlilik: 9 }, sq(-0.002, -0.002, 0.002, 0.001)),
+    Z('{Q1}', '#E60000', { funksiya: 'Qizil_chiziqlar', qavatlilik: 0 }, sq(-0.002, 0.001, 0.002, 0.0013))] } as never, { maxZoom: 16, indexMaxZoom: 16, buffer: 64, tolerance: 0 });
+  const hd = { 'access-control-allow-origin': '*' };
+  await page.route(/api-dshk\.shaffofqurilish\.uz\/api\/genplan/, r => { const q = new URL(r.request().url()).searchParams, t = idx.getTile(+q.get('z')!, +q.get('x')!, +q.get('y')!);
+    return r.fulfill({ status: 200, contentType: 'application/x-protobuf', headers: hd, body: Buffer.from(vtpbf.fromGeojsonVt({ genplan: t ?? { features: [] } }, { version: 2 })) }); });
+  await page.route(/db\.ngis\.uz\/db\/rest\/services\/UZKAD\//, r => { const turar = r.request().url().includes('/TURAR_');
+    const P = (id: number, kind: string, desc: string, c: number[][][]) => ({ type: 'Feature', id, geometry: { type: 'Polygon', coordinates: c }, properties: { id, property_kind: kind, land_fund_type_description: desc, land_fund_category_description: 'Aholi punktlarining yerlari', district_name: 'Sinov tumani' } });
+    const features = turar ? [P(1, 'prop_kind_private_house', 'Yakka tartibdagi uylar bilan band boʻlgan yerlar', sq(0, 0, 0.0003, 0.0003))] : [P(2, 'prop_kind_nonresidential', 'Ijtimoiy soha obyektlari yerlari', sq(-0.002, -0.001, -0.0005, 0.001))];
+    return r.fulfill({ status: 200, contentType: 'application/geo+json', headers: hd, body: JSON.stringify({ type: 'FeatureCollection', features }) }); });
+  expect(await page.evaluate(() => !!(window as any).__mr.ctxMgr.current)).toBe(false);   // atrof yuklanmagan (tarmoq yopiq)
+
+  await page.click('[data-step=eksport]'); await page.click('#exGx');
+  const pick = page.locator('#albumPick'); await expect(pick).toBeVisible();
+  const n0 = await offN(page);
+  await page.click('#apFillGo');
+  const box = page.locator('#apFillBox');
+  await expect(box.locator('[data-how=load] [data-need=layers] input[data-fill=layers]')).toBeChecked();
+  for (const k of ['ctx', 'poi', 'wind', 'insol', 'heat']) await box.locator(`label.ck:has([data-fill=${k}])`).click();
+  await page.click('#apfGo');
+  await expect(page.locator('#apfClose')).toBeVisible({ timeout: 120_000 });
+  await expect(box.locator('[data-need=layers] .apf-st')).toHaveText('Tayyor');
+  await expect(page.locator('#apfMsg')).toHaveText('2 ta varaq toʻldi');
+  await page.click('#apfClose');
+  expect(await offN(page)).toBe(n0 - 2);
+
+  // varaqlar: atrof yoʻq, lekin zonalar va uchastkalar chiziladi
+  await pick.locator('[data-pre=taqdimot]').click();
+  await pick.locator('[data-g=tahlil] .ap-gb').click();
+  for (const k of ['genplan', 'kadastr']) { const it = pick.locator(`.ap-it[data-item="reja|${k}||"]`); await expect(it.locator('.ap-nd')).toHaveCount(0); if (!(await it.locator('input').isChecked())) await it.click(); }
+  await page.click('#apGo');
+  await expect(page.locator('[data-sheet]').first()).toBeVisible();
+  for (const [re, has] of [[/bosh rejasi koʻchirmasi/i, 'Aralash foydalanish'], [/Kadastr xaritasi/i, 'open.ngis.uz']] as const) {
+    const names: string[] = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].map(e => (e.textContent ?? '').trim()));
+    await page.locator('[data-sheet]').nth(names.findIndex(x => re.test(x))).click();
+    const view = page.locator('#gxView svg').first();
+    await expect(view).toContainText(has, { timeout: 30_000 });
+    await expect(view).not.toContainText('yuklanmagan');
+  }
 });
