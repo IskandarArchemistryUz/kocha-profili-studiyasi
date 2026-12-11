@@ -32,6 +32,7 @@ import { LABEL_MODES, type LabelMode } from '../core/labels';
 import { h, download, toast, svgIcon, icl, IC, fmt, uiTurn } from './dom';
 import { check, dropdown, stepper, sw } from './controls';
 import { tr, tf, trSvg } from '../i18n';
+import { stripNormRefs } from '../core/normrefs';
 import { logoSvg } from './logo';
 import { gstylePicker } from './gstylepick';
 import { gstyleById, PARCEL_GREY, PARCEL_GREYS, parcelGrey } from '../core/gstyle';
@@ -314,6 +315,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const run = (o: SheetOpts, i = cur): SheetResult => {
     const k = mkey(o, i), c = memo.get(k); if (c) { lastInner = c.inner; return c.r; }
     const st = o.stamp ?? {}; const r = sheetSvg(doc, ctxOf(o), { ...o, stamp: { ...st, author: st.author || acct()?.name || '', num: st.num || `MR-${String(i + 1).padStart(2, '0')}`, index: i + 1, total: sheets.length } }, new Date(), false, tr, (lastInner = innerOf(o))); r.svg = trSvg(r.svg); innerLabel.set(r, lastInner?.label ?? '');
+    r.svg = stripNormRefs(r.svg, !!o.show?.normRefs);   // 11.12 (albom tekshiruvi 6): meʼyor havolalari — bezak yoqilganda; talqin izohlari — hech qachon
     if (memo.size > 200) memo.clear(); memo.set(k, { r, inner: lastInner }); return r; };
   // 10.12 (egasi: «qotib ancha vaqtni olyapti»): boshqa varaqlar endi fonda chizilmaydi (avval har varaq — xizmat radiuslari, vertikal reja,
   // HAND/TWI hisobi bilan — «!» belgisi uchun boʻsh vaqtda chizilardi). Masshtab va «!» — ochilgan (keshdagi) varaqlar uchun.
@@ -612,7 +614,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   function renderSide(): void {
     const o = O(), S = { ...SHEET_DEFAULT.show, ...o.show }, rec = recommendScale(ha, o.kind);
     view.classList.toggle('axpick', o.mode === 'akso' && (open === 'axo' || !!open?.startsWith('A:')));
-    const decos: [keyof SheetOpts['show'], string][] = [['title', 'Sarlavha'], ['scaleBar', 'Masshtab chizgʻichi'], ['north', 'Shimol'], ['legend', 'Shartli belgilar'], ['frame', 'Ramka'], ['grid', 'Koordinata toʻri'], ['stamp', 'Shtamp'], ['plotTable', 'Yer uchastkalari jadvali'], ['situation', 'Vaziyat sxemasi'], ['band', 'Pastki lenta (oʻng ustun oʻrniga)']];
+    const decos: [keyof SheetOpts['show'], string][] = [['title', 'Sarlavha'], ['scaleBar', 'Masshtab chizgʻichi'], ['north', 'Shimol'], ['legend', 'Shartli belgilar'], ['frame', 'Ramka'], ['grid', 'Koordinata toʻri'], ['stamp', 'Shtamp'], ['plotTable', 'Yer uchastkalari jadvali'], ['situation', 'Vaziyat sxemasi'], ['band', 'Pastki lenta (oʻng ustun oʻrniga)'], ['normRefs', 'Meʼyor havolalari']];
     const nDeco = decos.filter(([k]) => S[k]).length;
     const nLay = SHEET_LAYERS.filter(l => layerOf(o, l.id).on).length;
     const tile = (attrs: Record<string, unknown>, t: string, sub: string) => h('button', { class: 'tile', title: sub || null, ...attrs }, h('b', {}, t), sub ? h('span', { class: 'sub' }, sub) : '');
@@ -730,7 +732,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
         h('div', { class: 'seg sm', id: 'gxLabels' }, ...LABEL_MODES.map(m => h('button', { 'data-lmode': m.id, title: tr(m.name), 'aria-pressed': (o.labelMode ?? 'auto') === m.id, onclick: () => set({ labelMode: m.id as LabelMode }) }, tr(({ auto: 'Avto', full: 'Toʻliq', codeArea: 'Kod + ga', code: 'Kod', off: 'Yoʻq' } as Record<string, string>)[m.id])))),
         h('span', { class: 't-small' }, tr('Kod 3,5 mm, qolgani 2,5 mm (GOST 2.304-81). Sigʻmagani «Yer uchastkalari» jadvalida.'))] : []),
         h('div', { class: 'group sh-frows' },
-          frow('deco', tr('Bezaklar'), `${nDeco} / 9`, () => [
+          frow('deco', tr('Bezaklar'), `${nDeco} / ${decos.length}`, () => [
             h('div', { class: 'group flat' }, ...decos.map(([k, t]) => h('div', { class: 'li' }, check(h('span', { class: 'k' }, tr(t)), { checked: k === 'band' ? bandOn(o) : !!S[k], 'data-show': k, onchange: v => set({ show: { ...S, [k]: v } }) })))),
             S.grid ? h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Toʻr qadami'), h('span', { class: 'sub' }, tr('0 — avtomatik'))), stepper({ label: tr('Toʻr qadami'), min: 0, max: 2000, step: 50, value: o.gridStep ?? 0, unit: 'm', onchange: v => set({ gridStep: v }) })) : '',
             h('div', { class: 'field' }, h('label', {}, tr('Shrift')), dropdown({ 'aria-label': tr('Shrift'), id: 'gxFont', onchange: v => set({ font: v }) }, FONTS.map(f => ({ value: f, label: f, selected: (o.font ?? 'Archivo') === f }))))]),

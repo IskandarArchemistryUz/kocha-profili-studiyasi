@@ -216,7 +216,7 @@ export function aptSheet(doc: Project, plans: SecPlan[], bi: number, gi: number 
       if (roomRows.length > maxR) row2([`… +${roomRows.length - maxR}`, '', '']);
       out.push(`<path d="M${n2(x)} ${n2(y)}H${n2(x + w)}" stroke="#1d1d1b" stroke-width="0.35"/>`);
       row2([tr('Jami'), tr(FLOOR_NAME[ft]), fm(roomRows.reduce((t, r) => t + r.area, 0))], true);
-      out.push(`<text x="${n2(x)}" y="${n2(y + 3.2)}" font-size="1.9" fill="#6b6965">${esc(tr('Maydon — rejadagi × 0,85 (devorlar); taxmin'))}</text>`);
+      // 11.12 (albom tekshiruvi 8): «Maydon — rejadagi × 0,85 … taxmin» izohi mijoz albomidan olindi (hisob usuli)
       return out.join('');
     }
     row(['№', tr('Turi'), tr('Maydoni, m²')], true, '#f3f1ec');
@@ -230,7 +230,6 @@ export function aptSheet(doc: Project, plans: SecPlan[], bi: number, gi: number 
     out.push(`<path d="M${n2(x)} ${n2(y)}H${n2(x + w)}" stroke="#1d1d1b" stroke-width="0.35"/>`);
     row([tr('Jami'), `${rows.length} ${tr('kvartira')}`, fm(tot)], true);
     if (nFl > 1) row([`×${nFl}`, `${rows.length * nFl} ${tr('kvartira')}`, fm(tot * nFl)], true);
-    out.push(`<text x="${n2(x)}" y="${n2(y + 3.2)}" font-size="1.9" fill="#6b6965">${esc(tr('Maydon — rejadagi × 0,85 (devorlar), balkonsiz; taxmin'))}</text>`);
     return out.join('');
   };
   return { name, get label() { return label; }, legend, rows, body, side: sideCol, north: -northDeg, fit, nav } as AptSheet;

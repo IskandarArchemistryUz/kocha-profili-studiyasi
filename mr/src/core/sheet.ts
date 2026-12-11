@@ -134,7 +134,7 @@ export interface SheetOpts {
   /** 0 — avtomatik (standart qatordan hudud sigʻadigan eng yirik masshtab) */
   scale: number;
   title: string;
-  show: { title: boolean; scaleBar: boolean; north: boolean; legend: boolean; frame: boolean; grid: boolean; context: boolean; trees: boolean; labels: boolean; demolished: boolean; stamp?: boolean; plotTable?: boolean; situation?: boolean; /** 13.11: oʻng ustun oʻrniga pastki lenta (sarlavha, shartli belgilar, shtamp) — chizma butun kenglikda (kanvas K-00…K-08) */ band?: boolean };
+  show: { title: boolean; scaleBar: boolean; north: boolean; legend: boolean; frame: boolean; grid: boolean; context: boolean; trees: boolean; labels: boolean; demolished: boolean; stamp?: boolean; plotTable?: boolean; situation?: boolean; /** 13.11: oʻng ustun oʻrniga pastki lenta (sarlavha, shartli belgilar, shtamp) — chizma butun kenglikda (kanvas K-00…K-08) */ band?: boolean; /** 11.12 (albom tekshiruvi 6): meʼyor bandlariga havolalar — sukutda yoʻq (mijoz albomi), ekspertiza uchun yoqiladi (`core/normrefs.ts`) */ normRefs?: boolean };
   /** yer uchastkasi yozuvlari (4.1): avtomatik yoki eng yuqori daraja */
   labelMode?: LabelMode;
   /** koordinata toʻri qadami, m (0 — avtomatik) */
@@ -175,7 +175,7 @@ export interface SheetInner { body: (vx: number, vy: number, vw: number, vh: num
 
 export const SHEET_DEFAULT: SheetOpts = {
   kind: 'bosh', paper: 'A3', landscape: true, scale: 0, title: '',
-  show: { title: true, scaleBar: true, north: true, legend: true, frame: true, grid: false, context: true, trees: true, labels: true, demolished: true, stamp: true, plotTable: true, situation: false },
+  show: { title: true, scaleBar: true, north: true, legend: true, frame: true, grid: false, context: true, trees: true, labels: true, demolished: true, stamp: true, plotTable: true, situation: false, normRefs: false },
   labelMode: 'auto', gridStep: 0, font: 'Archivo',
 };
 
