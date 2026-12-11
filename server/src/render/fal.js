@@ -44,7 +44,7 @@ export const ENGINES = Object.freeze({
   pro4k: { item: 'ren.pro4k', model: 'openai/gpt-image-2/edit', usd: 0.45, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: sizeOf(p, 3840) ?? 'auto', quality: 'high', output_format: 'png' }) },
   /* eski Pro (Nano Banana Pro) — egasi sinovi uchun saqlanadi */
   nbpro: { item: 'ren.pro', lab: true, model: 'fal-ai/nano-banana-pro/edit', usd: 0.15, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: p.aspect ?? 'auto', output_format: 'png' }) },
-  /* 11.12.2026: Nano Banana 3 (Google, 08.12.2026) — «Badiiy 2K», hammaga (egasi 11.12). aspect 'auto' = kirish kadri nisbati (3:1 dan uzun kesim ham).
+  /* 11.12.2026: Nano Banana 3 (Google, 08.12.2026) — hammaga, oʻz nomi bilan «Nano Banana 3» (egasi 11.12). aspect 'auto' = kirish kadri nisbati (3:1 dan uzun kesim ham).
      Prototip (7 sahna + 13 uslub, fal usage.cost): 2K ≈ $0.07–0.12, oʻrtacha ~30 s; masshtab barcha uslublarda saqlangan */
   nb3: { item: 'ren.pro', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
   /* Kattalashtirish (kind: 'up'): kirish — tayyor natija. SeedVR2 — asliga sodiq; Clarity — detal qo'shadi (Magnific uslubi) */

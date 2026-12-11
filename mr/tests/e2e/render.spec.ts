@@ -85,7 +85,7 @@ test('Render studiyasi: kalitsiz — server navbati, R2 ga yuklash, 2 variant, h
   await page.locator('#nVar button', { hasText: '2' }).click();
   await expect(page.locator('#eng button')).toHaveCount(4);
   await expect(page.locator('#eng [data-eng=pro] code')).toHaveText('2');
-  await expect(page.locator('#eng [data-eng=nb3]')).toContainText('Badiiy 2K');
+  await expect(page.locator('#eng [data-eng=nb3]')).toContainText('Nano Banana 3');
   await expect(page.locator('#eng [data-eng=nb3] code')).toHaveText('2');
   await page.locator('#eng [data-eng=pro4k]').click();
   await expect(page.locator('#renGo')).toContainText('2 variant');
@@ -101,7 +101,7 @@ test('Render studiyasi: kalitsiz — server navbati, R2 ga yuklash, 2 variant, h
   expect(hits.polls).toBeGreaterThanOrEqual(4);
   await expect(page.locator('#vMode button[aria-pressed=true]')).toContainText('solishtirish');
   await expect(page.locator('.ren-va .ren-gal button')).toHaveCount(2);
-  await expect(page.locator('.ren-va dd code')).toHaveText('Archemistry Pro 4K');
+  await expect(page.locator('.ren-va dd code')).toHaveText('GPT Image 2 · 4K');
   await page.screenshot({ path: 'test-results/render-natija.png' });
   // kattalashtirish ×2 — tayyor natijadan (from), yangi natija sifatida ochiladi
   await expect(page.locator('#vUp button')).toHaveCount(3);
