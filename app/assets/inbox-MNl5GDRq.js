@@ -1,0 +1,1 @@
+export{u as sendToRender}from"./inbox-CTt_n2-D.js";
