@@ -91,8 +91,8 @@ export function offReason(opts: Record<string, unknown>, has: AlbumHas): string 
  * load — internetdan (1-qadam atrofi va relyefi, 9-qadam atrof obyektlari, 6-qadam iqlimi); calc — kompyuterda hisob;
  * manual — avtomatik emas, foydalanuvchi oʻzi belgilaydi. Toʻldirib boʻlmagan varaq PDF albomga kirmaydi (ui/sheets.ts pdfAll).
  */
-export type FillKind = 'ctx' | 'poi' | 'wind' | 'insol' | 'heat';
-export type FillNeed = FillKind | 'social' | 'limits' | 'layers';
+export type FillKind = 'ctx' | 'poi' | 'wind' | 'layers' | 'insol' | 'heat';
+export type FillNeed = FillKind | 'social' | 'limits';
 export type FillHow = 'load' | 'calc' | 'manual';
 /** ok — toʻldi; none — yuklandi, lekin topilmadi; skip — foydalanuvchi rad etdi (kirish, tanga); err — xato */
 export type FillRes = 'ok' | 'none' | 'skip' | 'err';
@@ -100,11 +100,12 @@ export const FILL_ROWS: { k: FillNeed; how: FillHow; name: string; note: string 
   { k: 'ctx', how: 'load', name: 'Atrof va relyef', note: '1-qadamdagi «Atrofni yuklash»: atrofdagi binolar, yoʻllar va relyef — sahna ogʻirlashadi' },
   { k: 'poi', how: 'load', name: 'Atrofdagi obyektlar', note: 'Maktab, bogʻcha, poliklinika, bekatlar — sahnaga faqat belgilar tushadi. Yaqinda topilmasa — 9-qadamda oʻzingiz belgilaysiz' },
   { k: 'wind', how: 'load', name: 'Shamol', note: 'Iqlim maʼlumoti — sahnaga taʼsir qilmaydi' },
+  // 11.12 (egasi «ok»): bosh reja va kadastr ham avtomatik — 1-qadamdagi ikki tugma bilan bir xil yuklash
+  { k: 'layers', how: 'load', name: 'Bosh reja va kadastr qatlamlari', note: '1-qadamdagi «Shahar bosh rejasini yuklash» va «Kadastr uchastkalarini yuklash»: zonalar, qizil chiziqlar, yer uchastkalari. Bosh reja — faqat portalda bor shaharlarda. Maʼlumot uchun, rasmiy koʻchirma emas' },
   { k: 'insol', how: 'calc', name: 'Insolyatsiya', note: 'Ogʻir hisob (haftalik bepul yoki tanga); sahnada faqat qatlam yoqilganda koʻrinadi' },
   { k: 'heat', how: 'calc', name: 'Yuza qizishi', note: 'Sahnada faqat qatlam yoqilganda koʻrinadi' },
   { k: 'social', how: 'manual', name: 'Ijtimoiy binolar', note: 'Qaysi bino maktab yoki bogʻcha — «Hajmlar» qadamida' },
   { k: 'limits', how: 'manual', name: 'Cheklovlar', note: 'Qizil chiziq, himoya zonalari — 1-qadamda' },
-  { k: 'layers', how: 'manual', name: 'Bosh reja va kadastr qatlamlari', note: '1-qadamda qatlamlardan yuklang' },
 ];
 /** varaq turi → uni nima toʻldiradi */
 export function needOf(opts: Record<string, unknown>): FillNeed | null {
