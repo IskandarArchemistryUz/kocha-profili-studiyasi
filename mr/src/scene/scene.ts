@@ -2114,7 +2114,7 @@ export class Scene3D {
           fm.renderOrder = 6.4; fm.userData.garage = gr.id; fm.userData.ugPark = true; this.world.add(fm);
           const c0 = centroid(r), v0 = r[0], dl = Math.hypot(c0[0] - v0[0], c0[1] - v0[1]) || 1, k = Math.min(1, 12 / dl), c: XY = [v0[0] + (c0[0] - v0[0]) * k, v0[1] + (c0[1] - v0[1]) * k], sp = labelSprite('P', true, true); sp.position.set(c[0], this.H(c[0], c[1]) + 0.8, -c[1]); sp.userData.pvMark = true; sp.visible = this.pvVisible();   // burchak yonida — daha yorligʻi bilan ustma-ust tushmasin sp.center.set(0.5, 0.5); sp.userData.ugPark = true; if (this.entryMarks) this.world.add(sp);
         }
-        if (gr.stalls?.length) this.ugPlanMarks(gr, r, ug ? 0x4f6b86 : 0x7a4fb0, fr, doc.buildings.map(b => b.footprint.map(fr.toLocal)));   // 08.12: tipik sath razmetkasi — faqat reja koʻrinishida
+        if (gr.stalls?.length && this.entryMarks) this.ugPlanMarks(gr, r, ug ? 0x4f6b86 : 0x7a4fb0, fr, doc.buildings.map(b => b.footprint.map(fr.toLocal)));   // 08.12: tipik sath razmetkasi — faqat reja koʻrinishida
         const l = line(densify(r, 6, true), col, 0.5, true, 8, this.H); (l.material as THREE.Material).dispose();
         l.material = new THREE.LineDashedMaterial({ color: col, dashSize: ug ? 6 : 2, gapSize: ug ? 2 : 1.5 }); l.computeLineDistances(); l.userData.ugPark = ug; this.world.add(l);
       }
@@ -2802,13 +2802,14 @@ export class Scene3D {
   pvStep = false;
   pvVisible(): boolean { return this.mode === 'plan' && this.pvStep; }
   setPvStep(on: boolean): void { if (this.pvStep === on) return; this.pvStep = on; this.syncPv(); }
-  private syncPv(): void { const v = this.pvVisible(), pl = this.mode === 'plan'; this.world.traverse(o => { if (o.userData.pvMark) o.visible = v; if (o.userData.ugPlan) o.visible = pl; }); this.invalidate(); }
+  private syncPv(): void { const v = this.pvVisible(); this.world.traverse(o => { if (o.userData.pvMark) o.visible = v; if (o.userData.ugPlan) o.visible = v; }); this.invalidate(); }
   /** 08.12 (egasi): yer osti / stilobat avtoturargohining tipik sathi — joylar (ochiq razmetka), boʻlaklar, rampa (strelka bilan), zina-lift
-   *  tugunlari, ustunlar va nogironlar joylari (tugunlar yonida). Faqat reja koʻrinishida (3D da — kontur va «P», #931 tamoyili), binolar ustidan. */
+   *  tugunlari, ustunlar va nogironlar joylari (tugunlar yonida). Faqat 5-qadam «Hajmlar» reja koʻrinishida va «Avtoturargoh belgilari» yoqilganda
+   *  (12.12; boshqa qadamlarda va 3D da — uzuq kontur, #931 tamoyili), binolar ustidan. */
   private ugPlanMarks(gr: Project['garages'][number], ring: XY[], col: number, fr: ReturnType<typeof frame>, blds: XY[][] = []): void {
     const loc = (rs?: [number, number][][]) => (rs ?? []).map(q => q.map(fr.toLocal));
     const S = loc(gr.stalls), A = loc(gr.aisles), R = loc(gr.ramps), C = loc(gr.cores), K = loc(gr.cols);
-    const z = Math.min(...ring.map(p => this.H(p[0], p[1]))) + 0.6, vis = this.mode === 'plan';
+    const z = Math.min(...ring.map(p => this.H(p[0], p[1]))) + 0.6, vis = this.pvVisible();   // 12.12 (egasi: «nega master rejada yer osti parkingi koʻrinib qolyapti?»): faqat 5-qadam «Hajmlar» rejasida
     const flat = (qs: XY[][]) => { const a: number[] = []; for (const q of qs) for (let i = 1; i + 1 < q.length; i++) a.push(q[0][0], z, -q[0][1], q[i][0], z, -q[i][1], q[i + 1][0], z, -q[i + 1][1]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g; };
     const add = (o: THREE.Object3D, ro: number) => { o.renderOrder = ro; o.userData.ugPlan = true; o.userData.garage = gr.id; o.visible = vis; this.world.add(o); };
     const mat = (c: number, op: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
