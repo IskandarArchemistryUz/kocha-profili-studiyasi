@@ -6,13 +6,15 @@ import { blankProject } from '../../src/core/doc';
 import { apply } from '../../src/core/commands';
 import { computePlan } from '../../src/core/plan';
 import { frame, type XY } from '../../src/core/geo';
+// 12.12 (egasi 21:47): ichki rejalar keyingi bosqichda — avval faqat kvartiralarga boʻlish; true qilinsa talablar qaytadi
+const ICHKI_REJA = false;
 
 /**
  * 01.11 (egasi: «planda kvartira plani bittasi yoʻq»): ilovadagi kabi (qoʻshni seksiya devorlari, hovli tomoni) generatsiya qilingan
  * perimetr kvartallarda deyarli har kvartirada ichki reja; asosiy shablonlar mos kelmasa — oddiy «ustunli» zaxira reja.
  */
 describe('kvartira ichki rejasi — ilova yoʻli bilan qamrov', () => {
-  it('≥ 99,8 % kvartirada reja; zaxira rejada dahliz va sanuzel bor', () => {
+  it.skipIf(!ICHKI_REJA)('≥ 99,8 % kvartirada reja; zaxira rejada dahliz va sanuzel bor', () => {
     let tot = 0, ok = 0, simple = 0;
     for (const [W, H] of [[120, 100], [160, 140], [200, 160], [100, 100]]) for (const depth of [12, 15, 18]) {
       let d = blankProject('t') as any; const fr = frame(d.origin);

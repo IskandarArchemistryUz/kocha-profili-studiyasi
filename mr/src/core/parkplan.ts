@@ -573,7 +573,19 @@ export function ugPlan(A0: XY[], mod: ParkModule = 'p90', levels = 1, o: PlanOpt
   const run = (lanes: 1 | 2, nr = 1) => {
     let b: UgPlan | null = null;
     // 09.12: lift-zina tugunlari boʻlsa — tugun boʻlakni kesishiga yoʻl qoʻyadigan va qoʻymaydigan (modul suriladi) joylashuvlar solishtiriladi
-    for (const oo of o.bldCores?.length ? [o, { ...o, noCut: true }] : [o]) for (const a of angs) { const P0 = planOnce(A, mod, lanes, oo, nr, a); if (!P0) continue; if (!b || P0.per > b.per) b = P0; for (let k = 1; k < Math.min(3, P0.combos); k++) { const P = planOnce(A, mod, lanes, oo, nr, a, k); if (P && P.per > b.per) b = P; } }
+    // 12.12: rampa boʻlaklar tarmogʻiga tutash reja afzal (bino yadrolari surilganda rampa egri boʻlib tarmoqdan uzilib qolardi — L120×100)
+    const rampOk = (P: UgPlan) => !P.ramps.length || P.ramps.some(r => P.aisles.some(q => hitT(r, q, -0.3)));
+    // 12.12: ustun avtomobil kuzovi yonidan ≥ 0,5 m (SHNQ 2.05.07-24, 1-ilova 1-izoh) buzilmagan reja afzal
+    const colBad = (P: UgPlan) => { const side = (2.5 - CAR_W) / 2; let n = 0;
+      for (const k of P.cols) { const ck = cen(k); for (const q of P.stalls) { if (dist(cen(q), ck) > 5) continue;
+        const e01 = dist(q[0], q[1]), e12 = dist(q[1], q[2]), [pa, pb] = e01 > e12 ? [q[0], q[1]] : [q[1], q[2]], Lm = Math.max(e01, e12) || 1, Lx: XY = [(pb[0] - pa[0]) / Lm, (pb[1] - pa[1]) / Lm], Wx: XY = [-Lx[1], Lx[0]];
+        const pr = (R: XY[], ax: XY) => { const v = R.map(p => p[0] * ax[0] + p[1] * ax[1]); return [Math.min(...v), Math.max(...v)]; };
+        const [ql0, ql1] = pr(q, Lx), [kl0, kl1] = pr(k, Lx), [qw0, qw1] = pr(q, Wx), [kw0, kw1] = pr(k, Wx);
+        if (Math.min(ql1, kl1) - Math.max(ql0, kl0) > 0.02 && Math.max(kw0 - (qw1 - side), (qw0 + side) - kw1) < 0.5 - 0.02) n++; } }
+      return n; };
+    const key = (P: UgPlan) => [rampOk(P) ? 0 : 1, colBad(P) ? 1 : 0];
+    const better = (P: UgPlan, B: UgPlan | null) => { if (!B) return true; const kp = key(P), kb = key(B); return kp[0] !== kb[0] ? kp[0] < kb[0] : kp[1] !== kb[1] ? kp[1] < kb[1] : P.per > B.per; };
+    for (const oo of o.bldCores?.length ? [o, { ...o, noCut: true }] : [o]) for (const a of angs) { const P0 = planOnce(A, mod, lanes, oo, nr, a); if (!P0) continue; if (better(P0, b)) b = P0; for (let k = 1; k < Math.min(3, P0.combos); k++) { const P = planOnce(A, mod, lanes, oo, nr, a, k); if (P && better(P, b)) b = P; } }
     if (b) delete (b as Partial<UgPlan & { combos: number }>).combos;
     return b;
   };

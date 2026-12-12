@@ -1250,6 +1250,9 @@ function mirrorTiling(b: Bld, dp: SecPl[]): SecPl[] | null {
   let best: [number, SecPl[]] | null = null;
   for (const Pu of bs) {
     const Lu = Pu - b.p0; if (Lu > T / 2 + 1e-6) continue;
+    // tezlik (natija oʻzgarmaydi): uch boʻlakli tartib DP dan koʻp seksiya bersa yoki oʻrta chegara oʻqda boʻlmasa — birlik seksiya hisoblanmaydi
+    const two = Math.abs(2 * Lu - T) < 1e-3;
+    if (!two && (dp.length < 3 || !bs.some(x => Math.abs(x - (b.p1 - Lu)) < 1e-3))) continue;
     const u = bestSection(b, b.p0, Pu, memo); if (!u) continue;
     const unit = u[1], mir = reflectSec(b, unit);
     let out: SecPl[] | null = null;

@@ -3,6 +3,8 @@ import { layoutSection } from '../../src/core/apartments';
 import { rulePlan, planMods } from '../../src/core/sectionplan';
 import { aptInterior, doorClashes } from '../../src/core/aptplan';
 import { area, type XY } from '../../src/core/geo';
+// 12.12 (egasi 21:47): ichki rejalar keyingi bosqichda — avval faqat kvartiralarga boʻlish; true qilinsa talablar qaytadi
+const ICHKI_REJA = false;
 
 const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const RINGS: XY[][] = [rect(0, 0, 48, 16), rect(0, 0, 60, 18), rect(0, 0, 33, 15), [[0, 0], [50, 0], [50, 16], [16, 16], [16, 45], [0, 45]], rect(0, 0, 40, 12), rect(0, 0, 24, 24), rect(0, 0, 72, 17), rect(0, 0, 36, 14)];
@@ -30,7 +32,7 @@ describe('Kvartira ichki rejasi (31.10)', () => {
   it('eshik yoylari devorga ham, bir-biriga ham urilmaydi', () => {
     for (const { x, ring } of all) expect(doorClashes(x.doors, x.walls, ring)).toEqual([]);
   });
-  it('eshik tirqishi qoʻshni devor yuzasidan ≥ 0,15 m, kvartira chegarasidan ham', () => {
+  it.skipIf(!ICHKI_REJA)('eshik tirqishi qoʻshni devor yuzasidan ≥ 0,15 m, kvartira chegarasidan ham', () => {
     let bad = 0, n = 0;
     for (const { x, ring } of all) for (const d of x.doors) {
       n++;
@@ -48,7 +50,7 @@ describe('Kvartira ichki rejasi (31.10)', () => {
     for (const { x } of all) for (const [p, q] of x.walls) if (segD(x.entry, p, q) < 0.45 + 0.05 + 0.149) eb++;
     expect(eb).toBe(0);
   });
-  it('mebel: har yotoqxonada karavot, hoʻl xonada jihoz; buyumlar kvartira ichida, bir-biriga va eshik tabaqasiga tegmaydi', () => {
+  it.skipIf(!ICHKI_REJA)('mebel: har yotoqxonada karavot, hoʻl xonada jihoz; buyumlar kvartira ichida, bir-biriga va eshik tabaqasiga tegmaydi', () => {
     const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
     let beds = 0, bedrooms = 0;
     for (const { x, ring } of all) {
@@ -60,7 +62,7 @@ describe('Kvartira ichki rejasi (31.10)', () => {
     }
     expect(beds / bedrooms).toBeGreaterThan(0.95);
   });
-  it('oshxona-mehmonxona: 2–4 xonalida 16–31 m²; 4 xonalida master-blok (oʻz sanuzeli)', () => {
+  it.skipIf(!ICHKI_REJA)('oshxona-mehmonxona: 2–4 xonalida 16–31 m²; 4 xonalida master-blok (oʻz sanuzeli)', () => {
     for (const { k: k0, x } of all) {
       const k = x.kFit ?? k0;   // 01.11: sigʻmaganda xonalar soni kamaytirilgan reja
       const u = x.rooms.find(q => q.kind === 'umumiy');
