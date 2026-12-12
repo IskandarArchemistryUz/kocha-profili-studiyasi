@@ -61,7 +61,14 @@ export const ENGINES = Object.freeze({
   kontext: { item: 'ren.fast', lab: true, model: 'fal-ai/flux-pro/kontext', usd: 0.04, refs: false, input: (p) => ({ prompt: p.prompt, image_url: p.images[0], num_images: 1, output_format: 'png', safety_tolerance: '2', ...(KONTEXT_AR.has(p.aspect) ? { aspect_ratio: p.aspect } : {}) }) },
   seedream5: { item: 'ren.fast', lab: true, model: 'fal-ai/bytedance/seedream/v5/lite/edit', usd: 0.035, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, ...(sizeOf(p) ? { image_size: sizeOf(p) } : {}), enable_safety_checker: true }) },
   gptimg: { item: 'ren.pro', lab: true, model: 'openai/gpt-image-2/edit', usd: 0.2, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: 'auto', quality: 'medium', output_format: 'png' }) },
+  /* 12.12.2026 (egasi: «Animatsiyaga dvigatel qoʻsh»): rasmdan qisqa video — Seedance 2.5, 720p, ovozsiz.
+     kind: 'vid' — natija `video` (mp4), eskiz kirish kadridan. fal narxi 720p $0.473 / soniya (12.12):
+     usd — 5 soniya uchun, 10 soniya — ikki baravar (routes.js vidUnits). Hozircha faqat egasiga (lab) — narx tasdiqlangach hammaga */
+  vid: { item: 'ren.vid', kind: 'vid', lab: true, refs: false, model: 'bytedance/seedance-2.5/image-to-video', usd: 2.37,
+    input: (p) => ({ prompt: p.prompt, image_url: p.images[0], resolution: '720p', duration: String(p.dur ?? 5), aspect_ratio: 'auto', generate_audio: false }) },
 });
+/** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
+export const VID_DURS = Object.freeze([5, 10]);
 
 /** Kadr nisbati → fal qabul qiladigan eng yaqin qiymat */
 const ARS = [['1:1', 1], ['4:3', 4 / 3], ['3:2', 1.5], ['16:9', 16 / 9], ['21:9', 21 / 9], ['3:4', 0.75], ['2:3', 2 / 3], ['9:16', 9 / 16]];

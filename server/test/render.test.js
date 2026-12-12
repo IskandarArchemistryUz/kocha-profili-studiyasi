@@ -43,7 +43,11 @@ async function falFetch(url, init = {}) {
   return new Response(JSON.stringify(r.body), { status: r.status });
 }
 /** natija rasmi (fal CDN) — haqiqiy PNG, eskiz sharp bilan yasaladi */
+const MP4 = Buffer.from('....ftypmp42 soxta video baytlari');
 async function cdnFetch(url) {
+  // 12.12: video natija (Seedance) — mp4; «bad.mp4» — CDN notoʻgʻri tur qaytaradi
+  if (String(url) === 'https://v3.fal.media/files/bad.mp4') return new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } });
+  if (String(url).endsWith('.mp4')) return new Response(MP4, { status: 200, headers: { 'content-type': 'video/mp4', 'content-length': String(MP4.length) } });
   if (String(url).startsWith('https://v3.fal.media/')) return new Response(png, { status: 200, headers: { 'content-type': 'image/png', 'content-length': String(png.length) } });
   return new Response('yoʻq', { status: 404 });
 }
@@ -353,7 +357,7 @@ describe('render — sinov modellari (lab)', () => {
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'vid']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -371,6 +375,103 @@ describe('render — sinov modellari (lab)', () => {
       // parallel chegara oshmasin — ishni yakunlaymiz
       await hook(okPayload((await jobRow(r.json().id)).fal_request_id)); await app.render.flush();
     }
+  });
+});
+
+describe('render — Animatsiya (video, 12.12)', () => {
+  /** boshlangʻich kadr — haqiqiy WebP (eskiz undan yasaladi) */
+  async function frameKey(ck) {
+    const key = await inputKey(ck);
+    const buf = await sharp({ create: { width: 1600, height: 900, channels: 3, background: '#a0b890' } }).webp().toBuffer();
+    r2.objs.set(key, { bytes: buf.length, type: 'image/webp', buf });
+    return key;
+  }
+  const vjob = async (ck, extra = {}) => post('/render/jobs', { engine: 'vid', input: { key: await frameKey(ck), w: 1600, h: 900 }, subj: 'reja', motion: 'aylanma', dur: 5, life: ['odamlar'], source: 'natija', tag: 'sMR1', ...extra }, ck);
+  const vidOk = (rid, url = 'https://v3.fal.media/files/out.mp4') => ({ request_id: rid, gateway_request_id: rid, status: 'OK', payload: { video: { url }, seed: 7 } });
+
+  it('faqat egasiga (narx tasdiqlanguncha); Seedance 2.5 sxemasi, harakat va sahna hayoti promptda, 10 s — ikki baravar tannarx', async () => {
+    const ck = await login(); await give('ali@mail.uz', 100);
+    expect((await get('/render/config', ck)).json().engines.vid).toBeUndefined();
+    expect((await vjob(ck)).json().error).toBe('bad_engine');
+    expect(await balance('ali@mail.uz')).toBe(100);
+    const own = await login('boss@mail.uz');
+    expect((await get('/render/config', own)).json().engines.vid).toEqual({ coins: 20, lab: true });
+    const r = await vjob(own, { motion: 'dron', dur: 10, life: ['odamlar', 'daraxt', 'odamlar'], refs: [{ key: await inputKey(own), role: 'material' }] });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ engine: 'vid', coins: 0, status: 'running' });
+    const call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/bytedance/seedance-2.5/image-to-video?fal_webhook=')).toBe(true);
+    expect(call.body).toMatchObject({ resolution: '720p', duration: '10', aspect_ratio: 'auto', generate_audio: false });
+    expect(call.body.image_url).toMatch(/\/get\/in\//);
+    expect(call.body.image_urls).toBeUndefined();
+    expect(call.body.prompt).toContain('drone flight');
+    expect(call.body.prompt).toContain('pedestrians walk');
+    expect(call.body.prompt).toContain('sway gently');
+    expect(call.body.prompt).not.toContain('dusk');
+    expect(call.body.prompt).toContain('No morphing');
+    const row = await jobRow(r.json().id);
+    expect(Number(row.usd_micro)).toBe(4_740_000);
+    expect(row.params).toMatchObject({ motion: 'dron', dur: 10, life: ['odamlar', 'daraxt'], refs: [] });
+    // videoda referens yoʻq — faqat boshlangʻich kadr saqlanadi
+    expect((await db.query(`SELECT role FROM render_assets WHERE job_id = $1`, [row.id])).rows.map((x) => x.role)).toEqual(['input']);
+  });
+  it('notoʻgʻri davomiylik, harakat yoki sahna hayoti — 400, fal ga hech narsa ketmaydi', async () => {
+    const own = await login('boss@mail.uz');
+    expect((await vjob(own, { dur: 7 })).json()).toMatchObject({ error: 'bad_params', message: 'davomiylik notoʻgʻri' });
+    expect((await vjob(own, { motion: 'sakrash' })).json()).toMatchObject({ error: 'bad_params', message: 'kamera harakati notoʻgʻri' });
+    expect((await vjob(own, { life: ['xyz'] })).json()).toMatchObject({ error: 'bad_params', message: 'sahna hayoti notoʻgʻri' });
+    expect((await vjob(own, { subj: 'nimadir' })).json().error).toBe('bad_params');
+    expect(falCalls).toHaveLength(0);
+  });
+  it('tayyor video: mp4 R2 da, eskiz boshlangʻich kadrdan, koʻrinishda harakat va davomiylik; yuklab olish .mp4; kattalashtirib boʻlmaydi', async () => {
+    const own = await login('boss@mail.uz'), uid = await userId('boss@mail.uz');
+    const r = await vjob(own, { life: ['transport'] });
+    const id = r.json().id, row = await jobRow(id);
+    expect(Number(row.usd_micro)).toBe(2_370_000);
+    await hook(vidOk(row.fal_request_id));
+    await app.render.flush();
+    expect((await jobRow(id)).status).toBe('done');
+    expect(r2.objs.get(`out/u${uid}/${id}.mp4`)).toMatchObject({ type: 'video/mp4', bytes: MP4.length });
+    const th = r2.objs.get(`th/u${uid}/${id}.webp`);
+    expect(th.type).toBe('image/webp');
+    expect((await sharp(th.buf).metadata()).width).toBe(512);
+    const v = (await get(`/render/jobs/${id}`, own)).json();
+    expect(v).toMatchObject({ status: 'done', engine: 'vid', source: 'natija', tag: 'sMR1', w: 1600, h: 900, params: { motion: 'aylanma', dur: 5, life: ['transport'] } });
+    expect(v.out).toMatch(/\.mp4\?/);
+    expect(v.thumb).toMatch(/\.webp\?/);
+    expect((await get('/render/history', own)).json().items[0]).toMatchObject({ engine: 'vid', params: { dur: 5 } });
+    const f = await get(`/render/jobs/${id}/file?dl=1`, own);
+    expect(f.statusCode).toBe(200);
+    expect(f.headers['content-type']).toBe('video/mp4');
+    expect(f.headers['content-disposition']).toBe(`attachment; filename="render-${id}.mp4"`);
+    expect((await post('/render/jobs', { engine: 'up2', from: id }, own)).json()).toMatchObject({ error: 'bad_from', message: 'videoni kattalashtirib boʻlmaydi' });
+  });
+  it('video kelmasa yoki turi notoʻgʻri boʻlsa — ish yiqiladi, sababi egasiga koʻrinadi', async () => {
+    const own = await login('boss@mail.uz');
+    const a = (await vjob(own)).json().id;
+    await hook({ ...vidOk((await jobRow(a)).fal_request_id), payload: { images: [{ url: 'https://v3.fal.media/files/out.png' }] } });
+    await app.render.flush();
+    expect((await get(`/render/jobs/${a}`, own)).json()).toMatchObject({ status: 'failed', errDetail: 'no_video' });
+    const b = (await vjob(own)).json().id;
+    await hook(vidOk((await jobRow(b)).fal_request_id, 'https://v3.fal.media/files/bad.mp4'));
+    await app.render.flush();
+    expect((await get(`/render/jobs/${b}`, own)).json()).toMatchObject({ status: 'failed', errDetail: 'store:natija turi: text/html' });
+  });
+  it('tekshiruvchi (webhook kelmasa): fal natijasidagi video ham saqlanadi', async () => {
+    const own = await login('boss@mail.uz');
+    const id = (await vjob(own)).json().id;
+    clock = new Date(clock.getTime() + 3 * 60e3);
+    falNext.push({ status: 200, body: { status: 'COMPLETED' } }, { status: 200, body: { video: { url: 'https://v3.fal.media/files/late.mp4' } } });
+    expect((await app.render.sweep()).checked).toBe(1);
+    expect((await jobRow(id)).status).toBe('done');
+  });
+  it('prompt: statik + hayotsiz — sahna tinch; qoʻshimcha matn tozalanadi', async () => {
+    const own = await login('boss@mail.uz');
+    await vjob(own, { motion: 'statik', life: [], extra: 'kamera\u0007 sekin' });
+    const p = falCalls.at(-1).body.prompt;
+    expect(p).toContain('locked-off static camera');
+    expect(p).toContain('the scene stays calm');
+    expect(p).toContain('ADDITIONAL: kamera sekin.');
   });
 });
 

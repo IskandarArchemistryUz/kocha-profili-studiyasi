@@ -40,6 +40,8 @@ Tez 1 · Pro 2K 2 · Pro 4K 4 tanga (`RENDER_COINS`), loyiha shiftiga kirmaydi. 
 xatoda qaytadi. Parallel: foydalanuvchi 2, hali toʻlamagan 1, sayt 20. Kunlik fal chegarasi `RENDER_DAILY_USD_CAP` ($20):
 80 % da egasiga xabar, chegarada Pro → Tez, keyin rad. Webhook kelmasa — har 5 daqiqada fal dan soʻraladi, 30 daqiqadan keyin
 tanga qaytadi. Egasi — tangasiz. Rasm VPS diskida saqlanmaydi.
+Animatsiya (12.12, `vid`): Seedance 2.5, 720p, ovozsiz, 5 yoki 10 s — mp4 R2 ga, eskiz boshlangʻich kadrdan; tannarx ≈ $2,37 / 5 s,
+narx taklifi 20 tanga / 5 s (10 s — ikki baravar). Narx tasdiqlanguncha faqat egasiga (`lab`).
 
 Xatolar: `401` — kirilmagan, `402` — tanga yetmaydi (`need`, `balance`), `429` — juda koʻp soʻrov.
 
