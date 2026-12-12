@@ -6,8 +6,8 @@
    Egasi (OWNER_EMAILS): markaziy kalit, tanga yechilmaydi. Kalitlar boʻlmasa — 503 «Render vaqtincha ishlamayapti». */
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { ENGINES, FalError, nearAR } from './fal.js';
-import { compilePrompt, PromptError, REF_ROLES } from './prompt.js';
+import { ENGINES, FalError, nearAR, VID_DURS } from './fal.js';
+import { compilePrompt, videoPrompt, PromptError, REF_ROLES } from './prompt.js';
 import { RENDER_COINS } from '../prices.js';
 import { dayStart } from '../agent.js';
 
@@ -136,9 +136,10 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const from = Number(b.from);
       if (!Number.isSafeInteger(from) || from <= 0) throw new RenderError(400, 'bad_from', 'natija tanlanmagan');
       const r = await db.query(
-        `SELECT j.id, j.source, j.params, a.r2_key, a.w, a.h, a.bytes FROM render_jobs j JOIN render_assets a ON a.job_id = j.id AND a.role = 'out'
+        `SELECT j.id, j.engine, j.source, j.params, a.r2_key, a.w, a.h, a.bytes FROM render_jobs j JOIN render_assets a ON a.job_id = j.id AND a.role = 'out'
          WHERE j.id = $1 AND j.user_id = $2 AND j.status = 'done'`, [from, u.id]);
       if (!r.rows.length) throw new RenderError(400, 'bad_from', 'natija topilmadi');
+      if (ENGINES[r.rows[0].engine]?.kind === 'vid') throw new RenderError(400, 'bad_from', 'videoni kattalashtirib boʻlmaydi');
       fromJob = r.rows[0];
       const side = Math.max(fromJob.w || 0, fromJob.h || 0) * ENGINES[engine].factor;
       const lim = ENGINES[engine].maxOut ?? c.maxUpSide;
@@ -146,16 +147,22 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       if (!ENGINES[engine].clampOut && side > lim) throw new RenderError(400, 'up_too_big', `natija ${lim} px dan oshadi — kichikroq koeffitsiyent tanlang`);
     }
 
-    // kirishlar: faqat shu foydalanuvchi yuklagan kalitlar
+    // 12.12: Animatsiya (kind: 'vid') — boshlangʻich kadr + harakat; davomiylik 5 / 10 s, narx va tannarx 5 soniyalik birlikda
+    const vid = ENGINES[engine].kind === 'vid';
+    const dur = vid ? Number(b.dur ?? 5) : 0;
+    if (vid && !VID_DURS.includes(dur)) throw new RenderError(400, 'bad_params', 'davomiylik notoʻgʻri');
+    const units = vid ? dur / 5 : 1;
+
+    // kirishlar: faqat shu foydalanuvchi yuklagan kalitlar (videoda referens yoʻq — faqat boshlangʻich kadr)
     const pre = prefixOf(u.id);
-    const inputs = up ? [{ role: 'input', key: fromJob.r2_key, w: fromJob.w, h: fromJob.h, bytes: fromJob.bytes, own: true }] : [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(Array.isArray(b.refs) ? b.refs : []).map((r) => ({ role: 'ref', key: r?.key, refRole: r?.role }))];
+    const inputs = up ? [{ role: 'input', key: fromJob.r2_key, w: fromJob.w, h: fromJob.h, bytes: fromJob.bytes, own: true }] : [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(!vid && Array.isArray(b.refs) ? b.refs : []).map((r) => ({ role: 'ref', key: r?.key, refRole: r?.role }))];
     if (inputs.length - 1 > c.maxRefs) throw new RenderError(400, 'bad_refs', `referens ${c.maxRefs} tadan koʻp emas`);
     for (const x of inputs) {
       if (x.own) continue;
       if (typeof x.key !== 'string' || !x.key.startsWith(pre) || !/^[\w/.-]{8,200}$/.test(x.key) || x.key.includes('..')) throw new RenderError(400, 'bad_input', 'kirish rasmi notoʻgʻri');
       if (x.role === 'ref' && !REF_ROLES.includes(x.refRole)) throw new RenderError(400, 'bad_refs', 'referens roli notoʻgʻri');
     }
-    const prompt = up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts });
+    const prompt = up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : vid ? videoPrompt({ subj: b.subj, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts });
     const source = up ? fromJob.source : ['mr', 'joy', 'ks', 'chz', 'fayl', 'natija'].includes(b.source) ? b.source : 'fayl';
     const project = typeof b.project === 'string' && /^[\w-]{1,64}$/.test(b.project) ? b.project : null;
     // brauzerdagi manba belgisi (IndexedDB dagi asos rasm id si) — tarixni shu asosga bogʻlash uchun
@@ -173,15 +180,15 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     // kunlik $ chegarasi: Pro sigʻmasa — Tez; Tez ham sigʻmasa — rad
     const spent = await spentTodayMicro(), cap = c.dailyUsd * 1e6;
     let downgraded = false;
-    if (spent + ENGINES[engine].usd * 1e6 > cap) {
+    if (spent + ENGINES[engine].usd * units * 1e6 > cap) {
       if ((engine === 'pro' || engine === 'pro4k') && spent + ENGINES.fast.usd * 1e6 <= cap) { engine = 'fast'; downgraded = true; }
       else {
         notify('Render: kunlik chegara tugadi', `Bugungi fal xarajati $${(spent / 1e6).toFixed(2)} (chegara $${c.dailyUsd}). Yangi renderlar ertaga ochiladi.`);
         throw new RenderError(503, 'render_budget', 'bugungi render chegarasi tugadi — ertaga urinib koʻring');
       }
     }
-    const usdMicro = Math.round(ENGINES[engine].usd * 1e6);
-    const coins = own ? 0 : RENDER_COINS[ENGINES[engine].item];
+    const usdMicro = Math.round(ENGINES[engine].usd * units * 1e6);
+    const coins = own ? 0 : RENDER_COINS[ENGINES[engine].item] * units;
     const max = own || await paidUser(u.id) ? c.userMax : c.freeMax;
     const t = now();
 
@@ -191,7 +198,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const a = await q.query(`SELECT COUNT(*) FILTER (WHERE user_id = $1)::int AS mine, COUNT(*)::int AS all FROM render_jobs WHERE status IN ('queued', 'running')`, [u.id]);
       if (a.rows[0].mine >= max) throw new RenderError(429, 'parallel', max === 1 ? 'oldingi render tugashini kuting' : `bir vaqtda ${max} tadan koʻp render boʻlmaydi — oldingisi tugashini kuting`, { limit: max });
       if (a.rows[0].all >= c.siteMax) throw new RenderError(503, 'busy', 'render navbati band — bir daqiqadan keyin urinib koʻring');
-      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(up ? { from: Number(fromJob.id), factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}) };
+      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(up ? { from: Number(fromJob.id), factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}) };
       const r = await q.query(
         `INSERT INTO render_jobs (user_id, engine, source, params, prompt, coins, owner, usd_micro, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
         [u.id, engine, source, JSON.stringify(params), prompt, coins, own, usdMicro, t]);
@@ -211,7 +218,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       // eski natijalarda oʻlcham yozilmagan boʻlishi mumkin: Clarity uchun ehtiyot — eng katta odatiy natija (Tez ≈ 4240 px) deb olinadi
       const unk = up && ENGINES[engine].clampOut && !(fromJob.w > 0 && fromJob.h > 0);
       const w = unk ? 4320 : up ? fromJob.w : Number(b.input?.w), h = unk ? 4320 : up ? fromJob.h : Number(b.input?.h);
-      const s = await c.fal.submit(engine, { prompt, images, aspect: nearAR(w, h), w: Number.isFinite(w) ? w : 0, h: Number.isFinite(h) ? h : 0 }, c.hookUrl);
+      const s = await c.fal.submit(engine, { prompt, images, aspect: nearAR(w, h), w: Number.isFinite(w) ? w : 0, h: Number.isFinite(h) ? h : 0, ...(vid ? { dur } : {}) }, c.hookUrl);
       await db.query(`UPDATE render_jobs SET status = 'running', fal_request_id = $2, submitted_at = $3, params = params || $4::jsonb WHERE id = $1`,
         [job.id, s.request_id, now(), JSON.stringify({ fal: { status_url: s.status_url, response_url: s.response_url } })]);
     } catch (e) {
@@ -248,6 +255,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
 
   /** Natijani R2 ga koʻchirish, eskiz, CAPTURE. output — fal natijasi ({ images: [...] }) */
   async function finish(job, output) {
+    if (ENGINES[job.engine]?.kind === 'vid') return finishVideo(job, output);
     // generatorlar `images: [...]` qaytaradi, kattalashtirgichlar (SeedVR, Clarity) — bitta `image`
     const img = output?.images?.[0] ?? output?.image;
     if (!img?.url) return failJob(job.id, 'no_image');
@@ -284,6 +292,46 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       if (ok && job.coins > 0) await wallet.capture(`render:${job.id}`);
     } catch (e) {
       app.log.warn({ render: { job: job.id, msg: e.message } }, 'render: natija saqlanmadi');
+      await failJob(job.id, `store:${String(e.message).slice(0, 80)}`);
+    }
+  }
+  /** 12.12: video natija (Seedance: { video: { url } }) — mp4 R2 ga stream; eskiz boshlangʻich kadrdan (sharp videoni oʻqimaydi) */
+  async function finishVideo(job, output) {
+    const v = output?.video;
+    if (!v?.url) return failJob(job.id, 'no_video');
+    try {
+      const inp = (await db.query(`SELECT r2_key FROM render_assets WHERE job_id = $1 AND role = 'input'`, [job.id])).rows[0];
+      const src = inp ? await c.r2.get(inp.r2_key) : null;
+      if (!src) throw new Error('boshlangʻich kadr topilmadi');
+      const th = await thumb(Buffer.from(await src.arrayBuffer()));
+      const res = await fetchImpl(v.url, { signal: AbortSignal.timeout(300_000) });
+      if (!res.ok || !res.body) throw new Error(`natija yuklanmadi: ${res.status}`);
+      let type = (res.headers.get('content-type') || v.content_type || '').split(';')[0];
+      if ((!type || /octet-stream$/.test(type)) && /\.mp4(\?|$)/i.test(v.url)) type = 'video/mp4';   // CDN turini aytmasa — kengaytmadan
+      if (!/^video\/(mp4|quicktime)$/.test(type)) throw new Error(`natija turi: ${type}`);
+      const ext = type === 'video/quicktime' ? 'mov' : 'mp4';
+      const len = Number(res.headers.get('content-length')) || 0;
+      if (len > c.maxOutBytes) throw new Error('natija juda katta');
+      const outKey = `out/u${job.user_id}/${job.id}.${ext}`, thKey = `th/u${job.user_id}/${job.id}.webp`;
+      let bytes;
+      if (len > 0) { await c.r2.put(outKey, res.body, { type, bytes: len }); bytes = len; }
+      else {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > c.maxOutBytes) throw new Error('natija juda katta');
+        await c.r2.put(outKey, buf, { type, bytes: buf.length }); bytes = buf.length;
+      }
+      await c.r2.put(thKey, th.buf, { type: 'image/webp', bytes: th.buf.length });
+      const t = now(), keep = job.owner || await paidUser(job.user_id) ? c.keepOutPaidDays : c.keepOutDays;
+      const ok = await db.tx(async (q) => {
+        const r = await q.query(`UPDATE render_jobs SET status = 'done', finished_at = $2, err = NULL WHERE id = $1 AND status IN ('queued', 'running') RETURNING id`, [job.id, t]);
+        if (!r.rows.length) return false;
+        await q.query(`INSERT INTO render_assets (job_id, role, r2_key, w, h, bytes, meta, expires_at) VALUES ($1, 'out', $2, $3, $4, $5, $6, $7), ($1, 'thumb', $8, $9, $10, $11, NULL, $7)`,
+          [job.id, outKey, Number.isInteger(th.srcW) ? th.srcW : null, Number.isInteger(th.srcH) ? th.srcH : null, bytes, JSON.stringify({ video: true, dur: job.params?.dur ?? null }), days(t, keep), thKey, th.w, th.h, th.buf.length]);
+        return true;
+      });
+      if (ok && job.coins > 0) await wallet.capture(`render:${job.id}`);
+    } catch (e) {
+      app.log.warn({ render: { job: job.id, msg: e.message } }, 'render: video saqlanmadi');
       await failJob(job.id, `store:${String(e.message).slice(0, 80)}`);
     }
   }
@@ -347,7 +395,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     return {
       id: String(job.id), status: job.status, engine: job.engine, source: job.source, coins: job.coins,
       created: job.created_at, finished: job.finished_at, downgraded: !!job.params?.downgraded,
-      params: { subj: job.params?.subj, style: job.params?.style, fid: job.params?.fid, refs: job.params?.refs?.length ?? 0, ...(job.params?.from ? { from: String(job.params.from), factor: job.params.factor } : {}) }, tag: job.params?.tag ?? null,
+      params: { subj: job.params?.subj, style: job.params?.style, fid: job.params?.fid, refs: job.params?.refs?.length ?? 0, ...(job.params?.from ? { from: String(job.params.from), factor: job.params.factor } : {}), ...(job.params?.dur ? { motion: job.params.motion, dur: job.params.dur, life: job.params.life ?? [] } : {}) }, tag: job.params?.tag ?? null,
       ...(job.status === 'failed' || job.status === 'refunded' ? { error: 'render bajarilmadi', ...(owner && job.err ? { errDetail: String(job.err) } : {}) } : {}),
       ...(th ? { thumb: c.r2.presignGet(th.r2_key, c.getTtl) } : {}),
       ...(full && out ? { out: c.r2.presignGet(out.r2_key, c.getTtl), w: out.w, h: out.h, prompt: job.prompt } : {}),
@@ -378,7 +426,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     const r = await c.r2.get(rows[0].r2_key);
     if (!r) throw new RenderError(404, 'not_found', 'fayl topilmadi');
     const type = r.headers.get('content-type') || 'application/octet-stream';
-    const ext = type.includes('jpeg') ? 'jpg' : type.includes('webp') ? 'webp' : type.includes('png') ? 'png' : 'bin';
+    const ext = type.includes('jpeg') ? 'jpg' : type.includes('webp') ? 'webp' : type.includes('png') ? 'png' : type.includes('mp4') ? 'mp4' : type.includes('quicktime') ? 'mov' : 'bin';
     reply.header('content-type', type).header('cache-control', 'private, max-age=3600');
     const len = r.headers.get('content-length'); if (len) reply.header('content-length', len);
     if (req.query?.dl) reply.header('content-disposition', `attachment; filename="render-${id}.${ext}"`);

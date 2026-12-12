@@ -23,8 +23,11 @@ import { isMat, isMatBase, isHexCol, isRoof, isRoofUse, shapeOf, normRoofUse, ro
 import { isAcp, type AcpCore } from './fasadfire';
 import { isRail, type Rail } from './tomtosiq';
 import type { Tier } from './tiers';
+import { isSlant, type Slant } from './slant';
 import { isULKind, type UserLayerMeta } from './userlayers';
 import { cleanGpSite, type GpSite } from './gpsite';
+import { cleanTopo, type TopoMeta } from './topo';
+import { cleanPads, type Pad } from './pads';
 import { isWin, isBal, isWinPat, isBalPat, type Win, type Bal, type WinPat, type BalPat } from './facade';
 import { cleanLimit, type Limit } from './limits';
 import type { Profile, Part, PartKind, Cat } from './profiles';
@@ -68,6 +71,18 @@ export interface Building {
   roofUse?: RoofUse;
   /** qavatlardan cheginish (terrasa): from — qavat raqami (1 dan), inset — m, edge — faqat shu devor */
   tiers?: Tier[];
+  /** 10.12: qiya kesilgan hajm — past tomon qavatlari, devori, rejim (core/slant.ts); tiers shundan yoziladi */
+  slant?: Slant;
+  /** 10.12: tom ichidagi qavatlar (0–2) — ikki/toʻrt nishabli va mansarda (core/roof roofFloors) */
+  roofF?: number;
+  /** 11.12: tom derazasi turi — sukut tekis oyna, 'dormer' — tomdan chiqib turgan deraza uychasi */
+  roofWin?: 'dormer';
+  /** 11.12: zamonaviy mansarda — frontonli uchlar, tom devor materialida, tekis katta derazalar */
+  mStyle?: 'zamonaviy';
+  /** 11.12: karniz chiqishi, m (qiya tomda, 0–1,2) */
+  eave?: number;
+  /** 10.12: yuqori qavatlar (penthaus) — oʻz materiali; f — qavatlar soni (sukut 2) */
+  topMat?: MatBase;
   /** parapet balandligi, m */
   parapet?: number;
   /** 07.12 (T1): parapet ustidagi toʻsiq — metall panjara, shisha yoki sport toʻri; h — parapetdan yuqori balandlik, m (tomtosiq.ts) */
@@ -130,7 +145,7 @@ export interface Street { id: string; axis: LngLat[]; profile: string; /** oʻq 
 
 /** Zona belgisi: shu nuqtani oʻz ichiga olgan kvartal shu funksiyada (kvartal geometriyasi har safar qayta hisoblanadi) */
 /** Avtoturargoh (generator): yer usti boʻlsa — joylar va manevr boʻlaklari (dizayn-kod 6.3 moduli); need — 29-jadval talabi */
-export interface Garage { id: string; grp: string; kind: 'yer_osti' | 'stilobat' | 'yer_usti' | 'kop_qavatli'; ring: Ring; levels: number; spaces: number; need?: number; module?: 'p90' | 'p60' | 'p45' | 'par'; stalls?: Ring[]; aisles?: Ring[]; /** 02.11: yuk hovlisi — stalls tirkama joylari, aisles apron; yengil avtomobil joylariga kirmaydi */ truck?: true; /** temir yoʻl shoxobchasi oʻqi */ spur?: LngLat[]; /** 05.11: koʻp qavatli — pandus yoʻlaklari va zina-lift tugunlari (tipik qavat), har qavat joylari */ ramps?: Ring[]; cores?: Ring[]; perFloor?: number[]; /** 05.11: kirish-chiqish (pandus) va shamollatish shaxtalari — 414, 415-bandlar, SanPiN 6.4.1 8-izoh (core/parkentry) */ entries?: GarageEntry[] }
+export interface Garage { id: string; grp: string; kind: 'yer_osti' | 'stilobat' | 'yer_usti' | 'kop_qavatli'; ring: Ring; levels: number; spaces: number; need?: number; module?: 'p90' | 'p60' | 'p45' | 'par'; stalls?: Ring[]; aisles?: Ring[]; /** 02.11: yuk hovlisi — stalls tirkama joylari, aisles apron; yengil avtomobil joylariga kirmaydi */ truck?: true; /** temir yoʻl shoxobchasi oʻqi */ spur?: LngLat[]; /** 05.11: koʻp qavatli — pandus yoʻlaklari va zina-lift tugunlari (tipik qavat), har qavat joylari */ ramps?: Ring[]; cores?: Ring[]; /** 08.12: yer osti / stilobat — ustunlar (tipik sath) */ cols?: Ring[]; perFloor?: number[]; /** 05.11: kirish-chiqish (pandus) va shamollatish shaxtalari — 414, 415-bandlar, SanPiN 6.4.1 8-izoh (core/parkentry) */ entries?: GarageEntry[]; /** 09.12: ochiq avtoturargoh (core/openlot) — daraxt orolchalari va yashil tasmalar, daraxtlar, qoplama, nogironlar joylari (stalls indeksi) */ islands?: Ring[]; trees?: LngLat[]; cover?: 'asfalt' | 'beton' | 'gazon'; acc?: number[]; /** 09.12: avtomobil tashqi izi R 6,2 m (tashqi burchaklarda, koʻrsatish uchun) */ sweeps?: LngLat[][] }
 /** at — pandus tashqi uchi (yoki shaxta markazi); dir — chiqish yoʻnalishi, radian (mahalliy oʻqlar, x sharq) */
 export interface GarageEntry { at: LngLat; dir?: number; kind: 'rampa' | 'shaxta'; /** shaxta uchun joiz joy topilmadi — garaj chetiga qoʻyildi (qoida: koʻrib chiqish) */ edge?: true }
 
@@ -306,7 +321,21 @@ export interface Project {
   userLayers?: UserLayerMeta[];
   /** 04.12 (sinov 17-band): uchastka bosh reja zonalarida — qisqa xulosa (core/gpsite); bosh reja qatlamidan hisoblanadi */
   gpSite?: GpSite;
+  /** 09.12 (egasi): eskizlar — bitta uchastkada bir nechta bosh reja varianti (core/eskiz.ts). Faol eskiz maʼlumoti hujjatning oʻzida, qolganlari `data` da */
+  eskizlar?: EskizEntry[];
+  eskizActive?: string;
+  /** asosiy eskiz — loyiha ochilganda shu ochiladi */
+  eskizBase?: string;
+  /** 08.12: toposyomka (core/topo.ts) — tavsif; nuqtalar IndexedDB da (`putLayerData(doc.id, topo.id, …)`) */
+  topo?: TopoMeta;
+  /** 09.12: relyef tahriri — maydonchalar (core/pads.ts): poligon + otmetka + qiyalik */
+  pads?: Pad[];
 }
+
+/** Eskizning oxirgi hisobi (roʻyxat va solishtirish uchun; hisob oʻzi — derive) */
+export interface EskizKpi { gfa?: number; umn?: number; pop?: number; fail?: number }
+/** data — eskizga xos maydonlar (core/eskiz ESKIZ_KEYS), ochilganda migrate bilan tozalanadi; faol eskizda yoʻq */
+export interface EskizEntry { id: string; name: string; created: string; kpi?: EskizKpi; data?: Record<string, unknown> }
 
 /** Varaq: sozlamalar oddiy obyekt sifatida saqlanadi (sxema core/sheet.ts da), yaroqsizlari ochilganda sukut bilan toʻldiriladi */
 export interface SheetDoc { id: string; opts: Record<string, unknown> }
@@ -484,7 +513,7 @@ export function migrate(raw: unknown): Project {
   const bl = Array.isArray(d.buildings) ? d.buildings : [];
   const buildings: Building[] = bl.map((b: any, i: number) => {
     if (!b || typeof b.id !== 'string' || !isRing(b.footprint) || !isNum(b.floors) || b.floors < 1) throw new SchemaError(`buildings[${i}] notoʻgʻri`);
-    return { id: b.id, footprint: b.footprint.map((p: LngLat) => [p[0], p[1]] as LngLat), floors: Math.round(b.floors), nonRes: isNum(b.nonRes) ? Math.max(0, Math.min(b.floors, Math.round(b.nonRes))) : 0, use: isUse(b.use) ? b.use : 'turar', ...(b.gen && typeof b.gen.grp === 'string' ? { gen: { grp: b.gen.grp, kind: String(b.gen.kind), ...(Array.isArray(b.gen.blind) && b.gen.blind.every(isNum) ? { blind: b.gen.blind.map((x: number) => Math.round(x)) } : {}), ...(b.gen.edited === true ? { edited: true as const } : {}), ...(Array.isArray(b.gen.plot) && b.gen.plot.length >= 3 && b.gen.plot.every((q: any) => Array.isArray(q) && isNum(q[0]) && isNum(q[1])) ? { plot: b.gen.plot.map((q: LngLat) => [q[0], q[1]] as LngLat) } : {}) } } : {}), ...(isNum(b.z0) && b.z0 > 0 ? { z0: b.z0 } : {}), ...(isMat(b.mat) ? { mat: b.mat } : {}), ...(isHexCol(b.col) ? { col: b.col.toLowerCase() } : {}), ...(isAcp(b.acp) ? { acp: b.acp } : {}), ...(isMatBase(b.base) ? { base: { mat: b.base.mat, ...(b.base.f !== undefined ? { f: Math.round(b.base.f) } : {}) } } : {}), ...((() => { if (!isRoof(b.roof) && !isRoofUse(b.roofUse)) return {}; const sh = isRoof(b.roof) ? shapeOf(b.roof) : 'tekis', u = packRoofUse(isRoofUse(b.roofUse) ? normRoofUse(b.roofUse, sh === 'tekis') : roofUseOf({ roof: isRoof(b.roof) ? b.roof : undefined })); return { ...(isRoof(b.roof) ? { roof: sh as Roof } : {}), ...(u ? { roofUse: u } : {}) }; })()), ...(Array.isArray(b.tiers) ? { tiers: b.tiers.filter((t: any) => t && isNum(t.from) && isNum(t.inset) && t.inset !== 0 && Math.abs(t.inset) <= 12).map((t: any) => ({ from: Math.round(t.from), inset: t.inset, ...(isNum(t.edge) ? { edge: Math.round(t.edge) } : {}) })) } : {}), ...(isNum(b.parapet) && b.parapet > 0 && b.parapet <= 3 ? { parapet: b.parapet } : {}), ...(isRail(b.rail) ? { rail: { t: b.rail.t, h: Math.round(b.rail.h * 100) / 100 } } : {}), ...(['avto', 'gorizontal', 'vertikal', 'panjara'].includes(b.shade) ? { shade: b.shade } : {}), ...(isWin(b.win) ? { win: b.win } : {}), ...(isWinPat(b.winPat) && b.winPat !== 'qator' ? { winPat: b.winPat } : {}), ...(isBalPat(b.balPat) && b.balPat !== 'har2' ? { balPat: b.balPat } : {}), ...(isBal(b.bal) && b.bal !== 'yoq' ? { bal: b.bal } : {}), ...((() => { const pe = cleanPlanEdit(b.planEdit); return pe ? { planEdit: pe } : {}; })()), ...((() => { const he = b.house; if (!he || typeof he !== 'object') return {}; const o: HouseEdit = {}; if (he.mirror === true) o.mirror = true; if (isNum(he.m) && he.m >= 2.5 && he.m <= 12) o.m = he.m; if (he.two === false || he.two === true) o.two = he.two; return Object.keys(o).length ? { house: o } : {}; })()), ...(b.mtm === true ? { mtm: true as const } : {}), ...(b.ground === 'yarim' || b.ground === 'yordamchi' ? { ground: b.ground as 'yarim' | 'yordamchi' } : {}), ...(b.joint === true ? { joint: true as const } : {}), ...(['old', 'hovli', 'yoq'].includes(b.ayvon) ? { ayvon: b.ayvon } : {}), ...(b.antresol === true || b.antresol === false ? { antresol: b.antresol as boolean } : {}), ...(isNum(b.gh) && b.gh >= 2.5 && b.gh <= 8 ? { gh: b.gh } : {}), ...(isNum(b.stage) && b.stage >= 2 && b.stage <= 5 ? { stage: Math.round(b.stage) } : {}), ...(isNum(b.hall) && b.hall >= 3 && b.hall <= 40 ? { hall: b.hall } : {}), ...((() => { const ds = Array.isArray(b.docks) ? b.docks.filter((d: any) => d && isNum(d.edge) && isNum(d.n) && d.n > 0 && d.edge >= 0 && d.edge < b.footprint.length).map((d: any) => ({ edge: Math.round(d.edge), n: Math.min(200, Math.round(d.n)) })) : []; return ds.length ? { docks: ds } : {}; })()) };
+    return { id: b.id, footprint: b.footprint.map((p: LngLat) => [p[0], p[1]] as LngLat), floors: Math.round(b.floors), nonRes: isNum(b.nonRes) ? Math.max(0, Math.min(b.floors, Math.round(b.nonRes))) : 0, use: isUse(b.use) ? b.use : 'turar', ...(b.gen && typeof b.gen.grp === 'string' ? { gen: { grp: b.gen.grp, kind: String(b.gen.kind), ...(Array.isArray(b.gen.blind) && b.gen.blind.every(isNum) ? { blind: b.gen.blind.map((x: number) => Math.round(x)) } : {}), ...(b.gen.edited === true ? { edited: true as const } : {}), ...(Array.isArray(b.gen.plot) && b.gen.plot.length >= 3 && b.gen.plot.every((q: any) => Array.isArray(q) && isNum(q[0]) && isNum(q[1])) ? { plot: b.gen.plot.map((q: LngLat) => [q[0], q[1]] as LngLat) } : {}) } } : {}), ...(isNum(b.z0) && b.z0 > 0 ? { z0: b.z0 } : {}), ...(isMat(b.mat) ? { mat: b.mat } : {}), ...(isHexCol(b.col) ? { col: b.col.toLowerCase() } : {}), ...(isAcp(b.acp) ? { acp: b.acp } : {}), ...(isMatBase(b.base) ? { base: { mat: b.base.mat, ...(b.base.f !== undefined ? { f: Math.round(b.base.f) } : {}) } } : {}), ...((() => { if (!isRoof(b.roof) && !isRoofUse(b.roofUse)) return {}; const sh = isRoof(b.roof) ? shapeOf(b.roof) : 'tekis', u = packRoofUse(isRoofUse(b.roofUse) ? normRoofUse(b.roofUse, sh === 'tekis') : roofUseOf({ roof: isRoof(b.roof) ? b.roof : undefined })); return { ...(isRoof(b.roof) ? { roof: sh as Roof } : {}), ...(u ? { roofUse: u } : {}) }; })()), ...(Array.isArray(b.tiers) ? { tiers: b.tiers.filter((t: any) => t && isNum(t.from) && isNum(t.inset) && t.inset !== 0 && Math.abs(t.inset) <= 12).map((t: any) => ({ from: Math.round(t.from), inset: t.inset, ...(isNum(t.edge) ? { edge: Math.round(t.edge) } : {}), ...(t.chain === true ? { chain: true } : {}), ...(Array.isArray(t.ex) && t.ex.length && t.ex.every(isNum) ? { ex: t.ex.map((k: number) => Math.round(k)) } : {}) })) } : {}), ...(isNum(b.roofF) && b.roofF >= 0 && b.roofF <= 2 ? { roofF: Math.round(b.roofF) } : {}), ...(b.roofWin === 'dormer' ? { roofWin: 'dormer' as const } : {}), ...(b.mStyle === 'zamonaviy' ? { mStyle: 'zamonaviy' as const } : {}), ...(isNum(b.eave) && b.eave > 0 && b.eave <= 1.2 ? { eave: Math.round(b.eave * 10) / 10 } : {}), ...(isMatBase(b.topMat) ? { topMat: { mat: b.topMat.mat, ...(b.topMat.f !== undefined ? { f: Math.round(b.topMat.f) } : {}) } } : {}), ...(isSlant(b.slant) ? { slant: { lo: Math.round(b.slant.lo), edge: typeof b.slant.edge === 'string' ? b.slant.edge : Math.round(b.slant.edge), mode: b.slant.mode, ...(b.slant.corner === true ? { corner: true } : {}) } } : {}), ...(isNum(b.parapet) && b.parapet > 0 && b.parapet <= 3 ? { parapet: b.parapet } : {}), ...(isRail(b.rail) ? { rail: { t: b.rail.t, h: Math.round(b.rail.h * 100) / 100 } } : {}), ...(['avto', 'gorizontal', 'vertikal', 'panjara'].includes(b.shade) ? { shade: b.shade } : {}), ...(isWin(b.win) ? { win: b.win } : {}), ...(isWinPat(b.winPat) && b.winPat !== 'qator' ? { winPat: b.winPat } : {}), ...(isBalPat(b.balPat) && b.balPat !== 'har2' ? { balPat: b.balPat } : {}), ...(isBal(b.bal) && b.bal !== 'yoq' ? { bal: b.bal } : {}), ...((() => { const pe = cleanPlanEdit(b.planEdit); return pe ? { planEdit: pe } : {}; })()), ...((() => { const he = b.house; if (!he || typeof he !== 'object') return {}; const o: HouseEdit = {}; if (he.mirror === true) o.mirror = true; if (isNum(he.m) && he.m >= 2.5 && he.m <= 12) o.m = he.m; if (he.two === false || he.two === true) o.two = he.two; return Object.keys(o).length ? { house: o } : {}; })()), ...(b.mtm === true ? { mtm: true as const } : {}), ...(b.ground === 'yarim' || b.ground === 'yordamchi' ? { ground: b.ground as 'yarim' | 'yordamchi' } : {}), ...(b.joint === true ? { joint: true as const } : {}), ...(['old', 'hovli', 'yoq'].includes(b.ayvon) ? { ayvon: b.ayvon } : {}), ...(b.antresol === true || b.antresol === false ? { antresol: b.antresol as boolean } : {}), ...(isNum(b.gh) && b.gh >= 2.5 && b.gh <= 8 ? { gh: b.gh } : {}), ...(isNum(b.stage) && b.stage >= 2 && b.stage <= 5 ? { stage: Math.round(b.stage) } : {}), ...(isNum(b.hall) && b.hall >= 3 && b.hall <= 40 ? { hall: b.hall } : {}), ...((() => { const ds = Array.isArray(b.docks) ? b.docks.filter((d: any) => d && isNum(d.edge) && isNum(d.n) && d.n > 0 && d.edge >= 0 && d.edge < b.footprint.length).map((d: any) => ({ edge: Math.round(d.edge), n: Math.min(200, Math.round(d.n)) })) : []; return ds.length ? { docks: ds } : {}; })()) };
   });
   const isLine = (v: unknown): v is LngLat[] => Array.isArray(v) && v.length >= 2 && v.every(isLL);
   const streets: Street[] = (Array.isArray(d.streets) ? d.streets : []).map((x: any, i: number) => {
@@ -515,6 +544,7 @@ export function migrate(raw: unknown): Project {
       ...(Array.isArray(x.aisles) && x.aisles.every(isRing) ? { aisles: x.aisles.map((r: LngLat[]) => r.map(p => [p[0], p[1]] as LngLat)) } : {}),
       ...(Array.isArray(x.ramps) && x.ramps.every(isRing) ? { ramps: x.ramps.map((r: LngLat[]) => r.map(p => [p[0], p[1]] as LngLat)) } : {}),
       ...(Array.isArray(x.cores) && x.cores.every(isRing) ? { cores: x.cores.map((r: LngLat[]) => r.map(p => [p[0], p[1]] as LngLat)) } : {}),
+      ...(Array.isArray(x.cols) && x.cols.every(isRing) ? { cols: x.cols.map((r: LngLat[]) => r.map(p => [p[0], p[1]] as LngLat)) } : {}),
       ...(Array.isArray(x.entries) ? { entries: x.entries.filter((e: any) => e && isLL(e.at) && (e.kind === 'rampa' || e.kind === 'shaxta')).map((e: any) => ({ at: [e.at[0], e.at[1]] as LngLat, kind: e.kind, ...(isNum(e.dir) ? { dir: e.dir } : {}), ...(e.edge === true ? { edge: true as const } : {}) })) } : {}),
       ...(Array.isArray(x.perFloor) && x.perFloor.every(isNum) ? { perFloor: x.perFloor.map((v: number) => Math.max(0, Math.round(v))) } : {}),
       ...(x.truck === true ? { truck: true as const } : {}), ...(Array.isArray(x.spur) && x.spur.length >= 2 && x.spur.every(isLL) ? { spur: x.spur.map((p: LngLat) => [p[0], p[1]] as LngLat) } : {}) }));
@@ -537,6 +567,9 @@ export function migrate(raw: unknown): Project {
     ...(d.svc === 'chz' ? { svc: 'chz' as const } : {}),
     ...(() => { const ul = cleanUserLayers(d.userLayers); return ul.length ? { userLayers: ul } : {}; })(),
     ...(() => { const g = cleanGpSite(d.gpSite); return g ? { gpSite: g } : {}; })(),
+    ...cleanEskizlar(d),
+    ...(() => { const t = cleanTopo(d.topo); return t ? { topo: t } : {}; })(),
+    ...(() => { const p = cleanPads(d.pads); return p ? { pads: p } : {}; })(),
     ...(() => { const st = (Array.isArray(d.sheetStyles) ? d.sheetStyles : []).filter((x: any) => x && typeof x.id === 'string' && typeof x.name === 'string' && x.opts && typeof x.opts === 'object').slice(0, 30).map((x: any) => ({ id: x.id, name: x.name.slice(0, 60), opts: JSON.parse(JSON.stringify(x.opts)) })); return st.length ? { sheetStyles: st } : {}; })(),
   };
 }
@@ -554,4 +587,21 @@ export function cleanProfile(x: any): Profile | null {
   if (k && Array.isArray(k.els) && k.els.every((e: any) => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'number'))
     p.ks = { els: k.els.map((e: any) => [e[0], e[1], e[2] && typeof e[2] === 'object' ? Object.fromEntries(Object.entries(e[2]).filter(([, v]) => typeof v === 'boolean')) as Record<string, boolean> : {}]), ...(typeof k.sk === 'string' ? { sk: k.sk } : {}), ...(typeof k.uk === 'string' ? { uk: k.uk } : {}) };
   return p;
+}
+
+/** 09.12: eskizlar roʻyxati — tuzilma tekshiruvi (data ichi eskiz ochilganda migrate bilan tozalanadi). Buzuq boʻlsa — eskizlarsiz */
+function cleanEskizlar(d: Record<string, unknown>): Pick<Project, 'eskizlar' | 'eskizActive' | 'eskizBase'> {
+  if (!Array.isArray(d.eskizlar) || typeof d.eskizActive !== 'string') return {};
+  const num = (v: unknown) => (isNum(v) && Math.abs(v) < 1e12 ? v : undefined);
+  const seen = new Set<string>();
+  const L: EskizEntry[] = d.eskizlar.filter((e: any) => e && typeof e.id === 'string' && /^[\w-]{1,40}$/.test(e.id) && !seen.has(e.id) && seen.add(e.id)).slice(0, 10).map((e: any) => {
+    const k = e.kpi && typeof e.kpi === 'object' ? { gfa: num(e.kpi.gfa), umn: num(e.kpi.umn), pop: num(e.kpi.pop), fail: num(e.kpi.fail) } : null;
+    const kpi = k ? Object.fromEntries(Object.entries(k).filter(([, v]) => v !== undefined)) as EskizKpi : null;
+    return { id: e.id, name: typeof e.name === 'string' && e.name.trim() ? e.name.slice(0, 60) : 'Eskiz', created: typeof e.created === 'string' ? e.created : '',
+      ...(kpi && Object.keys(kpi).length ? { kpi } : {}),
+      ...(e.id !== d.eskizActive && e.data && typeof e.data === 'object' && !Array.isArray(e.data) ? { data: JSON.parse(JSON.stringify(e.data)) } : {}) };
+  });
+  if (L.length < 2 || !L.some(e => e.id === d.eskizActive)) return {};
+  const base = typeof d.eskizBase === 'string' && L.some(e => e.id === d.eskizBase) ? d.eskizBase : d.eskizActive as string;
+  return { eskizlar: L, eskizActive: d.eskizActive as string, eskizBase: base };
 }

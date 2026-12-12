@@ -1,0 +1,147 @@
+/**
+ * 11.12 (egasi «ok», jahon usullari prototipi /mnt/project-files/lab-ozgarishlar-10-12/jahon-tipologiyalar-insolyatsiya.png):
+ * ochiq kvartal (alohida binolar chet boʻylab), klaster («U» guruhlar, janubga ochiq) va siniq lamel (zigzag sharq–gʻarb qatorlari).
+ * Masofa: uzun parallel fasadlar k·H, toretslar max(6, 0,3·k·H) (ShNQ 2.07.01-23, 79-band 2-jadval); k = 2, 7-izoh bilan 1
+ * (siniq lamel — doim 2: zigzag qatorlar bir-birini soyalaydi, prototipda yarim masofa UMN ni kamaytirdi).
+ * Joylashdan keyin: meʼyorga keltirish (balandrogʻi pasayadi, sigʻmasa kichigi olinadi) va boʻsh joylarni 30/24/18 m seksiya bilan toʻldirish.
+ */
+import polygonClipping from 'polygon-clipping';
+import type { XY } from './geo';
+
+export interface T2 { ring: XY[]; floors: number }
+export interface T2Opt { D: number; minF: number; maxF: number; floorH: number; k: number; seed: number }
+
+const area = (r: XY[]) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+const len = (a: XY, b: XY) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const P = (r: XY[]) => [[...r, r[0]].map(p => [p[0], p[1]] as [number, number])];
+const rot = (r: XY[], deg: number): XY[] => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return r.map(p => [p[0] * c - p[1] * s, p[0] * s + p[1] * c] as XY); };
+const box = (r: XY[]) => ({ x0: Math.min(...r.map(p => p[0])), x1: Math.max(...r.map(p => p[0])), y0: Math.min(...r.map(p => p[1])), y1: Math.max(...r.map(p => p[1])) });
+const rect = (x: number, y: number, w: number, h: number): XY[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const gfa = (S: T2[]) => S.reduce((a, s) => a + area(s.ring) * s.floors, 0);
+const rng = (seed: number) => { let s = ((seed + 1) * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
+const fits = (r: XY[], A: XY[]) => { try { const d = polygonClipping.difference(P(r) as never, P(A) as never); let x = 0; for (const pg of d) x += area(pg[0].slice(0, -1) as XY[]); return x < 1; } catch { return false; } };
+const clipIn = (r: XY[], A: XY[]): XY[] | null => { if (fits(r, A)) return r; try { const x = polygonClipping.intersection(P(r) as never, P(A) as never); let best: XY[] | null = null, ba = 0; for (const pg of x) { const q = pg[0].slice(0, -1) as XY[], a = area(q); if (a > ba) { ba = a; best = q; } } return best && ba >= 0.7 * area(r) ? best : null; } catch { return null; } };
+const segD = (p: XY, a: XY, b: XY) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+const polyD = (A: XY[], B: XY[]) => { let d = Infinity; for (const p of A) for (let i = 0; i < B.length; i++) d = Math.min(d, segD(p, B[i], B[(i + 1) % B.length])); for (const p of B) for (let i = 0; i < A.length; i++) d = Math.min(d, segD(p, A[i], A[(i + 1) % A.length])); if (d > 0.01) return d; try { if (polygonClipping.intersection(P(A) as never, P(B) as never).length) return 0; } catch { /* */ } return d; };
+function axis(r: XY[]) { let bl = 0, u: XY = [1, 0], sl = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], L = len(a, b); if (L > bl) { bl = L; u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; } if (L > 1) sl = Math.min(sl, L); } return { u, L: bl, S: sl }; }
+const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+const rectIn = (q: XY[], A: XY[]) => { for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; for (let t = 0; t <= 1.0001; t += 0.25) if (!pin([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], A)) return false; } const bx = box(q); return !A.some(p => p[0] > bx.x0 + 0.1 && p[0] < bx.x1 - 0.1 && p[1] > bx.y0 + 0.1 && p[1] < bx.y1 - 0.1); };
+/** ramka: sharq–gʻarbga ≤ 30° yaqin eng uzun qirra burchagi */
+function frame(A: XY[]) { let th = 0, bl = 0; for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length], L = len(a, b); let d = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; d = ((d % 180) + 270) % 180 - 90; if (Math.abs(d) <= 30 && L > bl) { bl = L; th = d; } } return th; }
+const inFrame = (A: XY[], fn: (AR: XY[]) => T2[]): T2[] => { const th = frame(A), AR = rot(A, -th); return fn(AR).map(s => ({ ...s, ring: rot(s.ring, th) })); };
+
+/** juftlik talabi: uzun parallel (ustma-ust proyeksiyali) fasadlar k·H, qolgani torets max(6, 0,3·k·H); fasadma-fasad yopishish — buzilish */
+function need(a: T2, b: T2, o: T2Opt): { d: number; req: number; long: boolean } {
+  const d = polyD(a.ring, b.ring), H = Math.max(a.floors, b.floors) * o.floorH, A = axis(a.ring), B = axis(b.ring);
+  let long = false;
+  if (A.L / A.S >= 1.6 && B.L / B.S >= 1.6 && Math.abs(A.u[0] * B.u[0] + A.u[1] * B.u[1]) > 0.85) {
+    const pr = (r: XY[]) => r.map(p => p[0] * A.u[0] + p[1] * A.u[1]), pa = pr(a.ring), pb = pr(b.ring);
+    long = Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb)) > 2;
+  }
+  if (long && d <= 0.5) return { d: 0.6, req: o.k * H, long };
+  return { d, req: long ? o.k * H : Math.max(6, 0.3 * o.k * H), long };
+}
+/** meʼyorga keltirish: eng yomon juftlikda balandrogʻi pasayadi, minF ga sigʻmasa — kichigi olinadi */
+function fix(S0: T2[], o: T2Opt): T2[] {
+  const S = S0.map(x => ({ ...x }));
+  for (let it = 0; it < 400; it++) {
+    let w: [number, number, number] | null = null;
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const n = need(S[i], S[j], o); if (n.d > 0.5 && n.d < n.req - 0.3) { const r = n.d / n.req; if (!w || r < w[2]) w = [i, j, r]; } }
+    if (!w) break;
+    const [i, j] = w, n = need(S[i], S[j], o), hMax = n.long ? n.d / o.k : n.d < 6 ? 0 : n.d / (0.3 * o.k), f = Math.floor(hMax / o.floorH);
+    if (f >= o.minF) { for (const x of [S[i], S[j]]) x.floors = Math.min(x.floors, f); }
+    else S.splice(area(S[i].ring) < area(S[j].ring) ? i : j, 1);
+  }
+  return S;
+}
+/** boʻsh joylar: 30 / 24 / 18 m seksiya (ikki yoʻnalish), qavati qoʻshnilar talabi bilan; yaxshisi olinadi */
+function fillVoids(A: XY[], S0: T2[], o: T2Opt): T2[] {
+  const th0 = frame(A); let best = S0;
+  for (const th of [th0, th0 + 90]) {
+    const AR = rot(A, -th), S = S0.map(s => ({ ...s, ring: rot(s.ring, -th) })), B = box(AR), n0 = S.length, bxs = S.map(s => box(s.ring));
+    const fitF = (q: XY[]): number => {
+      const b = box(q); let f = o.maxF;
+      for (let i = 0; i < S.length && f >= o.minF; i++) {
+        const c = bxs[i], gd = Math.hypot(Math.max(0, c.x0 - b.x1, b.x0 - c.x1), Math.max(0, c.y0 - b.y1, b.y0 - c.y1));
+        if (gd > o.k * o.maxF * o.floorH + 1) continue;
+        if (gd < 0.01 && Math.max(0, Math.min(c.x1, b.x1) - Math.max(c.x0, b.x0)) * Math.max(0, Math.min(c.y1, b.y1) - Math.max(c.y0, b.y0)) > 1) return 0;
+        while (f >= o.minF) { const n = need({ ring: q, floors: f }, S[i], o); if (n.d <= 0.5 || n.d >= n.req - 0.3) break; f--; }
+      }
+      return f;
+    };
+    for (let y = B.y0; y + o.D <= B.y1; y += 2) for (let x = B.x0; x + 18 <= B.x1; x += 2) {
+      let L = 0; for (const l of [30, 24, 18]) if (rectIn(rect(x, y, l, o.D), AR)) { L = l; break; } if (!L) continue;
+      const q = rect(x, y, L, o.D), f = fitF(q); if (f < o.minF) continue;
+      S.push({ ring: q, floors: f }); bxs.push(box(q)); x += L - 2;
+    }
+    if (S.length > n0) { const out = fix(S.map(s => ({ ...s, ring: rot(s.ring, th) })), o); if (gfa(out) > gfa(best)) best = out; }
+  }
+  return best;
+}
+
+/** Ochiq kvartal (Portzamparc): chet boʻylab alohida binolar (24/30/36 m), orasi torets masofasi, balandliklar har xil; har ikkinchi burchakda nuqtali uy 18 × 18 */
+export function ochiqGen(A: XY[], o: T2Opt): T2[] {
+  const r = rng(o.seed), out: T2[] = [], n = A.length, D = o.D;
+  for (let i = 0; i < n; i++) {
+    const a = A[i], b = A[(i + 1) % n], L = len(a, b); if (L < 30) continue;
+    const u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], N: XY = [-u[1], u[0]];
+    let t = D + 6;
+    while (t < L - D - 6) {
+      const f = o.minF + Math.floor(r() * (o.maxF - o.minF + 1)), lb = [24, 30, 36][Math.floor(r() * 3)], gap = Math.max(6, 0.3 * o.k * o.maxF * o.floorH);
+      const tb = Math.min(t + lb, L - D - 6); if (tb - t < 18) break;
+      const ring: XY[] = [[a[0] + u[0] * t, a[1] + u[1] * t], [a[0] + u[0] * tb, a[1] + u[1] * tb], [a[0] + u[0] * tb + N[0] * D, a[1] + u[1] * tb + N[1] * D], [a[0] + u[0] * t + N[0] * D, a[1] + u[1] * t + N[1] * D]];
+      if (fits(ring, A)) out.push({ ring, floors: f });
+      t = tb + gap;
+    }
+    if (i % 2 === o.seed % 2) {
+      const c = a, nx = A[(i + n - 1) % n], ln = len(nx, c), u2: XY = [(c[0] - nx[0]) / ln, (c[1] - nx[1]) / ln], p0: XY = [c[0] + u[0] - u2[0], c[1] + u[1] - u2[1]];
+      const ring: XY[] = [p0, [p0[0] + u[0] * 18, p0[1] + u[1] * 18], [p0[0] + u[0] * 18 + N[0] * 18, p0[1] + u[1] * 18 + N[1] * 18], [p0[0] + N[0] * 18, p0[1] + N[1] * 18]];
+      if (fits(ring, A)) out.push({ ring, floors: o.maxF });
+    }
+  }
+  return fillVoids(A, fix(out, o), o);
+}
+
+/** Klaster: shimoli yopiq «U» guruhlar (shimol qanot maxF−2, yon qanotlar minF…), janubga ochiq hovli; guruhlar ochkoʻz joylanadi */
+export function klasterGen(A: XY[], o: T2Opt): T2[] {
+  const D = o.D, FN = Math.max(o.minF, o.maxF - 2), FS = Math.max(o.minF, Math.min(o.maxF, o.minF + 2));
+  const raw = inFrame(A, AR => {
+    const B = box(AR), out: T2[] = [], gx = Math.max(6, o.k * FS * o.floorH), W = 2 * D + Math.max(12, o.k * FS * o.floorH) + 1, Hc = 48;
+    const gy = Math.max(o.k * FN * o.floorH - (Hc - D) + 1, Math.max(6, 0.3 * o.k * FN * o.floorH)), placed: { x: number; y: number }[] = [];
+    for (let y = B.y0; y + Hc <= B.y1; y += 2) for (let x = B.x0 + (o.seed % 3) * 3; x + W <= B.x1; x += 2) {
+      if (placed.some(c => !(x >= c.x + W + gx || x + W + gx <= c.x || y >= c.y + Hc + gy || y + Hc + gy <= c.y))) continue;
+      const parts: XY[][] = [rect(x, y + Hc - D, W, D), rect(x, y, D, Hc - D), rect(x + W - D, y, D, Hc - D)];
+      if (parts.every(p => fits(p, AR))) { placed.push({ x, y }); out.push({ ring: parts[0], floors: FN }, { ring: parts[1], floors: FS }, { ring: parts[2], floors: FS }); }
+    }
+    return out;
+  });
+  return fillVoids(A, fix(raw, o), o);
+}
+
+/** Siniq lamel: sharq–gʻarb qatorlari zigzag (±16°), qoʻshni qatorlar fazasi teskari — hovlida «choʻntaklar»; har 3-boʻlak 2 qavat past */
+export function siniqGen(A: XY[], o: T2Opt): T2[] {
+  const alpha = 16, D = o.D;
+  const raw = inFrame(A, AR => {
+    const TF = o.maxF, B = box(AR), out: T2[] = [], seg = 26, amp = seg * Math.sin(alpha * Math.PI / 180), H = TF * o.floorH, step = D + amp + o.k * H;
+    const nr = Math.max(1, Math.floor((B.y1 - B.y0 - D - 2 * amp) / step) + 1), y0r = B.y0 + amp + (B.y1 - B.y0 - D - 2 * amp - (nr - 1) * step) / 2;
+    for (let row = 0, y = y0r; row < nr; y += step, row++) {
+      const ph = (row + o.seed) % 2 ? 1 : -1;
+      // qator oʻqi — siniq chiziq; boʻlaklar tutashuvi bissektrisa boʻylab (miter) — qoʻshni boʻlaklar ustma-ust tushmaydi
+      const pts: XY[] = [[B.x0 - (o.seed % 3) * 8, y]];
+      for (let k = 0; pts[pts.length - 1][0] < B.x1; k++) { const ang = (k % 2 ? 1 : -1) * ph * alpha * Math.PI / 180, q = pts[pts.length - 1]; pts.push([q[0] + Math.cos(ang) * seg, q[1] + Math.sin(ang) * seg]); }
+      const nrm = (a: XY, b: XY): XY => { const L = len(a, b); return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; };
+      const off = pts.map((p, i): XY => {
+        const n0 = i > 0 ? nrm(pts[i - 1], p) : null, n1 = i < pts.length - 1 ? nrm(p, pts[i + 1]) : null;
+        if (!n0 || !n1) { const n = (n0 ?? n1)!; return [p[0] + n[0] * D, p[1] + n[1] * D]; }
+        const m: XY = [n0[0] + n1[0], n0[1] + n1[1]], ml = Math.hypot(m[0], m[1]), c = (m[0] * n0[0] + m[1] * n0[1]) / ml;
+        return [p[0] + m[0] / ml * D / c, p[1] + m[1] / ml * D / c];
+      });
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const q = clipIn([pts[k], pts[k + 1], off[k + 1], off[k]], AR);
+        if (q) out.push({ ring: q, floors: Math.max(o.minF, TF - (k % 3 === 1 ? 2 : 0)) });
+      }
+    }
+    return out;
+  });
+  return fillVoids(A, fix(raw, o), o);
+}

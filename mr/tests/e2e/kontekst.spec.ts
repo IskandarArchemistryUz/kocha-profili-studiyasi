@@ -84,31 +84,47 @@ test('koordinata bilan qidiruv tarmoqsiz ishlaydi', async ({ page }) => {
   await expect(page.locator('#orig')).toHaveText('41.30000, 69.25000');
 });
 
-test('tanlangan radius tugmasi belgilanadi', async ({ page }) => {
+test('atrof hududi: toʻrtburchak va doira, tez oʻlcham, sudrab kengaytirish, narx maydonga qarab', async ({ page, context }) => {
+  await mockNet(context, { overpass: 0 });
   await newProject(page);
-  await expect(page.locator('[aria-label=Radius] button', { hasText: '500 m' })).toHaveAttribute('aria-pressed', 'true');
-  await page.click('[aria-label=Radius] button:has-text("750 m")');
-  await expect(page.locator('[aria-label=Radius] button', { hasText: '750 m' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[aria-label=Radius] button', { hasText: '500 m' })).toHaveAttribute('aria-pressed', 'false');
-  // 1,5 va 1,8 km
-  await expect(page.locator('[aria-label=Radius] button')).toHaveCount(9);
-  await page.click('[aria-label=Radius] button:has-text("1,8 km")');
-  await expect(page.locator('[aria-label=Radius] button', { hasText: '1,8 km' })).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.evaluate(() => (window as any).__mr.store.doc.context.radius)).toBe(1800);
-  // 2,5 / 3 / 4 km (egasi, 25.10: Qorashina shaharchasi sigʻmaydi) — tugmalar ikki qatorda, panel chetidan chiqmaydi
-  await page.click('[aria-label=Radius] button:has-text("4 km")');
-  expect(await page.evaluate(() => (window as any).__mr.store.doc.context.radius)).toBe(4000);
-  await expect(page.locator('[aria-label=Radius] button', { hasText: '4 km' })).toHaveAttribute('aria-pressed', 'true');   // panel qayta chizilib boʻlsin
-  // atrof yuklangach radius «Atrof sozlamalari» ichida — ochiq boʻlsin (CI da tarmoq bor)
-  if (await page.locator('#ctxMore').count() && (await page.locator('#ctxMore').getAttribute('open')) === null && !(await page.locator('[aria-label=Radius]').isVisible())) await page.click('#ctxMore > summary');
-  await expect(page.locator('[aria-label=Radius]')).toBeVisible();
-  const seg = (await page.locator('[aria-label=Radius]').boundingBox())!, last = (await page.locator('[aria-label=Radius] button', { hasText: '4 km' }).boundingBox())!;
-  expect(last.x + last.width).toBeLessThanOrEqual(seg.x + seg.width + 1);
+  // sukut — 1 × 1 km kvadrat (avvalgi 500 m radius), bepul
+  await expect(page.locator('[data-cashape=rect]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#caSize')).toHaveText('1,0 × 1,0 km');
+  await expect(page.locator('#caPrice')).toHaveText('bepul');
+  // tez oʻlcham: 4 × 4 km = 1 600 ga → 400 ga bepul, keyin har 900 ga +1 → 2 tanga
+  await page.click('[data-caq="2000"]');
+  await expect(page.locator('#caHa')).toHaveText(/1\s?600 ga/);
+  await expect(page.locator('#caPrice')).toHaveText('2 tanga');
+  await expect(page.locator('#caPaidNote')).toBeVisible();
+  // doira: maydon saqlanadi; tez oʻlcham r 1 km = 314 ga → bepul
+  await page.click('[data-cashape=circle]');
+  await expect(page.locator('[data-cashape=circle]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('[data-caq="1000"]');
+  await expect(page.locator('#caSize')).toHaveText('r 1,0 km');
+  await expect(page.locator('#caPrice')).toHaveText('bepul');
+  // radius tutqichini sudrab kengaytirish → narx oʻzgaradi
+  await page.evaluate(() => (window as any).__mr.scene.frameRadius(2600));
+  const hp = await page.evaluate(() => { const m = (window as any).__mr, s = m.carea.state, o = m.store.doc.origin, kx = 111_320 * Math.cos(o[1] * Math.PI / 180);
+    return [(s.c[0] - o[0]) * kx + s.r, (s.c[1] - o[1]) * 111_132]; });
+  const a = await screenOf(page, hp[0], hp[1]), b = await screenOf(page, hp[0] + 600, hp[1]);
+  await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move((a.x + b.x) / 2, a.y, { steps: 4 }); await page.mouse.move(b.x, b.y, { steps: 4 }); await page.mouse.up();
+  const r = await page.evaluate(() => (window as any).__mr.carea.state.r);
+  expect(r).toBeGreaterThan(1450); expect(r).toBeLessThan(1750);
+  await expect(page.locator('#caPrice')).toHaveText('1 tanga');
+  // yuklash — atrof doira ichida (72 nuqtali chegara), keyin «Hududni oʻzgartirish»
+  await page.click('#ctxLoad');
+  await expect(page.locator('#ctxSt')).toBeVisible({ timeout: 15000 });
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.context.area?.length)).toBe(72);
+  await expect(page.locator('#caRow')).toContainText(/r 1,[5-7] km/);
+  await page.click('#caEdit');
+  await expect(page.locator('[data-cashape=circle]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#caApply')).toBeVisible();
+  await page.click('#caCancel');
+  await expect(page.locator('#caRow')).toBeVisible();
   // uchastka oʻlcham bilan — 4000 m gacha
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '4000'); await page.fill('#rh', '3500'); await page.click('#rectSite');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.site.rings[0].length)).toBe(4);
-  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  if (process.env.GX_SHOTS) { await page.click('[data-step=uchastka]'); await page.screenshot({ path: `${process.env.GX_SHOTS}/radius_4km_dark.png` }); }
+  if (process.env.GX_SHOTS) { await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await page.click('[data-step=uchastka]'); await page.screenshot({ path: `${process.env.GX_SHOTS}/atrof_hudud_dark.png` }); }
 });
 
 test('OSM serveri band boʻlsa — keshdagi nusxa ogohlantirish bilan', async ({ page, context }) => {
@@ -180,7 +196,7 @@ test('chegara: uchastka fayldan (DXF, UTM 42N) va atrof chegara ichida (KML)', a
   await expect(page.locator('#ctxSt')).toBeVisible({ timeout: 15000 });
   const n = Number((await page.locator('#ctxSt b').textContent())!.replace(/\D/g, ''));
   expect(n).toBeGreaterThan(4); expect(n).toBeLessThan(24);                  // chegaradan tashqaridagilar qirqildi
-  await expect(page.locator('[aria-label=Radius] button[aria-pressed=true]')).toHaveCount(0);
+  await expect(page.locator('#caRow')).toBeVisible();   // 09.12: radius tugmalari oʻrniga — joriy hudud qatori
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/chegara_hudud.png` });
   if (process.env.GX_SHOTS) {   // 1024 px va tungi rejim
     await page.setViewportSize({ width: 1024, height: 768 }); await page.click('[aria-label="Tungi rejim"]');
@@ -188,8 +204,8 @@ test('chegara: uchastka fayldan (DXF, UTM 42N) va atrof chegara ichida (KML)', a
     await page.click('[data-step=uchastka]'); await page.screenshot({ path: `${process.env.GX_SHOTS}/chegara_uchastka_1024_dark.png` });
     await page.click('[data-step=uchastka]');
   }
-  // radius tugmasi — chegara olib tashlanadi
-  await page.click('[aria-label=Radius] button:has-text("500 m")');
+  // chegarani olib tashlash
+  await page.click('#areaOff');
   await expect(page.locator('#areaSt')).toHaveCount(0);
 });
 

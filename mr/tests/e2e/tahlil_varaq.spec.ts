@@ -113,6 +113,9 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`transport 
   const view = page.locator('#gxView svg');
   await expect(view.locator('#Kocha_toifalari')).toBeAttached();
   await expect(view.locator('#Transport_balansi')).toContainText('Koʻchalar jami');
+  // 11.12 (albom tekshiruvi 6): meʼyor havolalari sukutda yoʻq — «Bezaklar → Meʼyor havolalari» yoqilganda qaytadi
+  await expect(view.locator('#Transport_balansi')).not.toContainText('29-jadval');
+  await page.click('[data-frow=deco]'); await page.locator('label.ck:has([data-show=normRefs])').click();
   await expect(view.locator('#Transport_balansi')).toContainText('29-jadval');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/transport_${w}${dark ? 'd' : 'l'}.png` });
   await page.keyboard.press('Escape');

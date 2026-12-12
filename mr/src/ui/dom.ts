@@ -39,8 +39,25 @@ export function fmt(v: number, d = 0): string {
   return v.toLocaleString(getLang() === 'en' ? 'en-US' : 'ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
+/**
+ * Brauzerga navbat berish (10.12): kiritish (Esc, «Bekor qilish») va kadr chizish uchun — uzun ishni boʻlaklarga boʻlishda.
+ * Tab koʻrinib tursa — keyingi kadr chizilgandan keyin (rAF → xabar); fon tabida rAF kelmaydi, setTimeout esa 1 s gacha choʻziladi —
+ * MessageChannel xabari (kadrsiz, kechikishsiz). paint = false — kadr kutilmaydi (faqat kiritish uchun, tezroq).
+ */
+export function uiTurn(paint = true): Promise<void> {
+  const post = (r: () => void) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); };
+  return new Promise(r => {
+    if (!paint || document.visibilityState !== 'visible') { post(r); return; }
+    // 11.12 (Qizgʻaldoq sinovi): oyna boshqa oyna ostida qolsa ham visibilityState = 'visible', lekin rAF ≈ 1 marta/s keladi —
+    // 20 varaqli albom +20 s choʻzildi. Kadr 50 ms ichida kelmasa — kutmasdan davom (bu holatda setTimeout sekinlashmaydi).
+    let done = false; const go = () => { if (!done) { done = true; post(r); } };
+    requestAnimationFrame(go); setTimeout(go, 50);
+  });
+}
+
 let toastT: ReturnType<typeof setTimeout> | undefined;
 export function toast(msg: string): void {
+  if (CHUNK_ERR.test(msg)) { staleSite(); return; }   // eski sahifa — «Failed to fetch dynamically imported module» oʻrniga tushunarli xabar
   let el = document.querySelector<HTMLDivElement>('.toast');
   if (!el) { el = h('div', { class: 'toast', role: 'status' }); document.body.appendChild(el); }
   el.textContent = msg; el.hidden = false;
@@ -80,3 +97,18 @@ export const IC = {
 };
 /** ikonka + matn (tugma ichida) */
 export function icl(icon: string, label: string): (Node | string)[] { const s = svgIcon(icon); s.classList.add('ic'); return [s, label]; }
+
+/** 09.12: sayt yangi versiyaga chiqarilgandan keyin ochiq qolgan eski sahifa oʻchirilgan qismni (chunk) soʻraydi →
+ *  brauzer xatosi oʻrniga «Sayt yangilandi» va «Yangilash» tugmasi. Vite har bir import() xatosida `vite:preloadError` chiqaradi
+ *  (131 ta kechiktirib yuklanadigan qism — Render, eksport, xizmatlar); qoʻlda tutilgan xatolar toast() orqali shu yerga keladi. */
+const CHUNK_ERR = /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS/i;
+let staleEl: HTMLDivElement | null = null;
+export function staleSite(): void {
+  if (staleEl) { staleEl.hidden = false; return; }
+  staleEl = h('div', { class: 'toast stale-site', role: 'alert' },
+    h('span', {}, tr('Sayt yangilandi. Davom etish uchun sahifani yangilang')),
+    h('button', { class: 'btn', onclick: () => location.reload() }, tr('Yangilash')));
+  staleEl.style.cssText = 'position:fixed;left:50%;top:16px;bottom:auto;transform:translateX(-50%);z-index:9999';
+  document.body.appendChild(staleEl);
+}
+if (typeof window !== 'undefined') window.addEventListener('vite:preloadError', () => staleSite());

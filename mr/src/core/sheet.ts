@@ -33,7 +33,7 @@ import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clippi
 import { gstyleById, useColorOf, styledTree, parcelGrey, inkOn } from './gstyle';
 import type { AxoEdit } from './axoedit';
 
-export type SheetKind = 'bosh' | 'zona' | 'parsel' | 'figura' | 'landshaft' | 'qavat' | 'vaziyat' | 'xizmat' | 'cheklov' | 'yashil' | 'insol' | 'transport' | 'shamol' | 'relyef' | 'navbat' | 'issiq' | 'hand' | 'twi' | 'ijtimoiy' | 'parkovka' | 'parkstrat' | 'yongin' | 'daraxt' | 'vertikal' | 'kartogramma' | 'genplan';
+export type SheetKind = 'bosh' | 'zona' | 'parsel' | 'figura' | 'landshaft' | 'qavat' | 'vaziyat' | 'xizmat' | 'cheklov' | 'yashil' | 'insol' | 'transport' | 'shamol' | 'relyef' | 'navbat' | 'issiq' | 'hand' | 'twi' | 'ijtimoiy' | 'parkovka' | 'parkstrat' | 'yongin' | 'daraxt' | 'vertikal' | 'kartogramma' | 'genplan' | 'kadastr';
 export type Paper = 'fit' | 'A4' | 'A3' | 'A2' | 'A1' | 'A0';
 
 /** Varaq namunalari (MR-Varaqlar «Namuna»): atamalar lugʻati boʻyicha */
@@ -52,6 +52,8 @@ export const SHEET_KINDS: { id: SheetKind; name: string; note: string }[] = [
   { id: 'cheklov', name: 'Cheklovlar rejasi', note: 'qurib boʻlmaydigan joy, SMZ, ELU va yer balansi' },
   // 02.12 (egasi: «varaqlarda ham koʻrinadimi? qizil chiziq, yer toifasi…»): 1-qadamda yuklangan shahar bosh rejasi qatlami (context/genplan)
   { id: 'genplan', name: 'Shahar bosh rejasi koʻchirmasi', note: 'bosh reja zonalari, qizil chiziqlar, uchastka; zona koʻrsatkichlari va loyiha (maʼlumot uchun)' },
+  // 09.12 (egasi: «kadastr xaritasi ham alohida varaqda koʻrinsin»): 1-qadamda yuklangan yer uchastkalari qatlami (context/kadastr)
+  { id: 'kadastr', name: 'Kadastr xaritasi', note: 'yer uchastkalari chegaralari: turar (yakka, koʻp kvartirali), noturar, binosiz; uchastkaga tushganlari (maʼlumot uchun)' },
   { id: 'yashil', name: 'Yashil balans', note: 'yashil hududlar, hovli maysasi, maydonchalar; 30 % meʼyori' },
   { id: 'transport', name: 'Transport sxemasi', note: 'koʻchalar toifasi, velo yoʻlak, bekatlar va 400 m radius, avtoturargohlar' },
   // 12.11 (eski navbat, 3-band): avtoturargohlar sxemasi — turlar, joylar, pandus, 300 m (417-band) va talab/taʼminot jadvali
@@ -102,6 +104,9 @@ export interface SheetCtx {
   /** 02.12: shahar bosh rejasi qatlami (1-qadam, Davlat shaharsozlik kadastri geoportali) — zonalar mahalliy metrda; foydalanuvchi oʻchirgan toifalar kirmaydi.
    *  p — zona pasporti (genplanLayer atributlari: zona, qavat, zichlik_foiz, far …) */
   genplan?: { zones: { polys: XY[][][]; color: string; cat: string; street: boolean; p: Record<string, string | number | null> }[]; src: string; date: string } | null;
+  /** 09.12: yer uchastkalari (kadastr) qatlami (1-qadam, open.ngis.uz) — mahalliy metrda; sahnadagi kalitlarga qaramaydi (barcha uchastkalar).
+   *  turi — Yakka tartibdagi uy / Koʻp kvartirali uy / Noturar / Yer uchastkasi (binosiz); color — turi rangi */
+  kadastr?: { parcels: { polys: XY[][][]; turi: string; color: string; m2: number }[]; src: string; date: string } | null;
   /** jamoat transporti bekatlari va metro kirishlari (10-qadam OSM obyektlari) */
   stops?: { p: XY; kind: 'bekat' | 'metro' }[];
 }
@@ -129,7 +134,7 @@ export interface SheetOpts {
   /** 0 — avtomatik (standart qatordan hudud sigʻadigan eng yirik masshtab) */
   scale: number;
   title: string;
-  show: { title: boolean; scaleBar: boolean; north: boolean; legend: boolean; frame: boolean; grid: boolean; context: boolean; trees: boolean; labels: boolean; demolished: boolean; stamp?: boolean; plotTable?: boolean; situation?: boolean; /** 13.11: oʻng ustun oʻrniga pastki lenta (sarlavha, shartli belgilar, shtamp) — chizma butun kenglikda (kanvas K-00…K-08) */ band?: boolean };
+  show: { title: boolean; scaleBar: boolean; north: boolean; legend: boolean; frame: boolean; grid: boolean; context: boolean; trees: boolean; labels: boolean; demolished: boolean; stamp?: boolean; plotTable?: boolean; situation?: boolean; /** 13.11: oʻng ustun oʻrniga pastki lenta (sarlavha, shartli belgilar, shtamp) — chizma butun kenglikda (kanvas K-00…K-08) */ band?: boolean; /** 11.12 (albom tekshiruvi 6): meʼyor bandlariga havolalar — sukutda yoʻq (mijoz albomi), ekspertiza uchun yoqiladi (`core/normrefs.ts`) */ normRefs?: boolean };
   /** yer uchastkasi yozuvlari (4.1): avtomatik yoki eng yuqori daraja */
   labelMode?: LabelMode;
   /** koordinata toʻri qadami, m (0 — avtomatik) */
@@ -170,7 +175,7 @@ export interface SheetInner { body: (vx: number, vy: number, vw: number, vh: num
 
 export const SHEET_DEFAULT: SheetOpts = {
   kind: 'bosh', paper: 'A3', landscape: true, scale: 0, title: '',
-  show: { title: true, scaleBar: true, north: true, legend: true, frame: true, grid: false, context: true, trees: true, labels: true, demolished: true, stamp: true, plotTable: true, situation: false },
+  show: { title: true, scaleBar: true, north: true, legend: true, frame: true, grid: false, context: true, trees: true, labels: true, demolished: true, stamp: true, plotTable: true, situation: false, normRefs: false },
   labelMode: 'auto', gridStep: 0, font: 'Archivo',
 };
 
@@ -304,6 +309,28 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const vis = (r: XY[]) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of r) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } return x1 > cx - R && x0 < cx + R && y1 > cy - R && y0 < cy + R; };
   const lw = (mm: number) => n2(mm);
   let minText = 99; const T = (mm: number) => { minText = Math.min(minText, mm); return n2(mm); };
+  // 10.12 (egasi: «ochiq parkovkani maydon emas, joylari bilan koʻrsat»): yer usti avtoturargohi — yoʻlaklar, har joy chizigʻi,
+  // daraxt orolchalari va yashil tasmalar, daraxtlar, nogironlar joylari (core/openlot); joylari yoʻq eski garaj — faqat maydon
+  const LOT_COVER: Record<string, string> = { asfalt: '#e3e6ea', beton: '#ecebe6', gazon: '#dfe6d3' };
+  const lotHas = (q: Project['garages'][number]) => q.kind === 'yer_usti' && !!q.stalls?.length;
+  const lotSvg = (q: Project['garages'][number]) => {
+    // yengil: bir xil turdagi shakllar bitta <path> ga birlashtiriladi (yuzlab joy — 4–5 element)
+    const L = (a: [number, number][]) => ringD(a.map(fr.toLocal)), acc = new Set(q.acc ?? []), st = q.stalls ?? [];
+    const one = (rs: [number, number][][], attr: string) => rs.length ? `<path d="${rs.map(L).join('')}" ${attr}/>` : '';
+    return `<path d="${L(q.ring)}" fill="#f4f3ef" stroke="#4b5563" stroke-width="${lw(0.2)}"/>`
+      + one(q.aisles ?? [], 'fill="#d9dce0" stroke="none"')
+      + one(st.filter((_, i) => !acc.has(i)), `fill="${LOT_COVER[q.cover ?? 'asfalt'] ?? '#e3e6ea'}" stroke="#55524b" stroke-width="${lw(0.08)}"`)
+      + one(st.filter((_, i) => acc.has(i)), `fill="#c9dcf2" stroke="#55524b" stroke-width="${lw(0.08)}"`)
+      + one(q.islands ?? [], `fill="#cfe3bc" stroke="#7d9a68" stroke-width="${lw(0.08)}"`)
+      + (q.trees ?? []).map(t => treeSvg(fr.toLocal(t), Math.max(0.5, 2.5 * k), '#9cc27f', '#5f8f3e', 0.08)).join('');
+  };
+  const lotLegend = (gs: Project['garages']) => {
+    if (!gs.some(lotHas)) return;
+    legend.push({ type: 'fill', fill: '#d9dce0', label: tr('Avtoturargoh yoʻlagi') });
+    legend.push({ type: 'fill', fill: '#e3e6ea', stroke: '#55524b', label: tr('Avtomobil joyi') });
+    if (gs.some(q => lotHas(q) && q.acc?.length)) legend.push({ type: 'fill', fill: '#c9dcf2', stroke: '#55524b', label: tr('Nogironlar joyi (411-band)') });
+    if (gs.some(q => lotHas(q) && q.islands?.length)) legend.push({ type: 'fill', fill: '#cfe3bc', stroke: '#7d9a68', label: tr('Daraxt orolchasi, yashil tasma') });
+  };
 
   const L: string[] = [], legend: LegendItem[] = [];
   const g = (id: string, body: string, attrs = '') => { if (body) L.push(ai ? `<g id="${id}" i:layer="yes" inkscape:groupmode="layer" inkscape:label="${id}"><g clip-path="url(#vp)"${attrs}>${body}</g></g>` : `<g id="${id}" inkscape:groupmode="layer" inkscape:label="${id}"${attrs}>${body}</g>`); };
@@ -343,6 +370,8 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   // 02.12: shahar bosh rejasi — zonalar (koʻchirma varagʻi), qizil chiziq koridorlari (koʻchirma, vaziyat sxemasi, cheklovlar)
   const GPK = K === 'genplan', GPZ = ctx?.genplan?.zones ?? [], GPS = GPZ.filter(z => z.street);
   const GPon = GPZ.length > 0 && (GPK || VZ || K === 'cheklov');
+  /** 09.12: kadastr xaritasi varagʻi — koʻchirma kabi: atrof yashil/suv/yoʻl chizilmaydi, uchastkalar turi rangida */
+  const KDK = K === 'kadastr', KDP = ctx?.kadastr?.parcels ?? [], XK = GPK || KDK;
   const clR = (r: XY[]) => [...r, r[0]].map(p => [p[0], p[1]] as [number, number]);
   const gpArea = (a: XY[][][], b: XY[][]): number => { try { return polygonClipping.intersection(a.map(pl => pl.map(clR)) as MultiPolygon, b.map(clR) as Polygon).reduce((t, pl) => t + pl.reduce((u, r, i) => u + (i ? -1 : 1) * Math.abs(area(r.slice(0, -1) as XY[])), 0), 0); } catch { return 0; } };
   /** qizil chiziq koridoriga tushgan loyiha binolari (izi bilan kesishuvi > 1 m²) */
@@ -355,19 +384,27 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     const seen = new Set<string>();
     for (const z of [...zv].sort((a, b) => +b.street - +a.street)) { if (seen.has(z.cat)) continue; seen.add(z.cat); legend.push(z.street ? { type: 'fill', fill: '#f6c9c4', stroke: '#e60000', label: tr(z.cat) } : { type: 'fill', fill: mix(parseInt(z.color.slice(1), 16), 0.45), label: tr(z.cat) }); }
   } else if (GPK) legend.push({ type: 'text', label: tr('Shahar bosh rejasi yuklanmagan — 1-qadam «Shahar bosh rejasi va qizil chiziqlar»') });
+  // 0b. kadastr uchastkalari (kadastr xaritasi varagʻi): turi rangida och, ingichka kulrang chegara; uchastkaga tushganlari toʻqroq
+  if (KDK && KDP.length) {
+    const pv = KDP.filter(q => q.polys.some(pl => pl[0] && vis(pl[0])));
+    const hitS = (q: typeof KDP[number]) => !!site && gpArea(q.polys, site) > 1;
+    g('Kadastr_uchastkalari', pv.map(q => `<path d="${q.polys.map(polyD).join('')}" fill="${q.color}" fill-opacity="${hitS(q) ? 0.75 : 0.4}" stroke="#5f5f5f" stroke-width="${lw(0.12)}" stroke-linejoin="round" fill-rule="evenodd"/>`).join(''));
+    const n = new Map<string, { c: string; n: number }>(); for (const q of pv) { const e = n.get(q.turi); if (e) e.n++; else n.set(q.turi, { c: q.color, n: 1 }); }
+    for (const [t, e] of n) legend.push({ type: 'fill', fill: mix(parseInt(e.c.slice(1), 16), 0.4), stroke: '#5f5f5f', label: `${tr(t)} (${e.n})` });
+  } else if (KDK) legend.push({ type: 'text', label: tr('Kadastr uchastkalari yuklanmagan — 1-qadam «Yer uchastkalari (kadastr)»') });
 
   // 1. atrof (yoʻllar va yashil hududlar uchastka ichida chizilmaydi — u yer qayta loyihalanadi)
   const outside = site ? ' mask="url(#tashqari)"' : '';
   const keep = new Set(doc.keep), adopted = new Set([...doc.streets.filter(s => s.osm != null).map(s => s.osm!), ...(doc.removedRoads ?? [])]);
   const lG = Ly('green'), lW = Ly('water'), lC = Ly('ctx'), lD = Ly('demo');
   if (ctx && S.context) {
-    if (K !== 'figura' && !GPK) {
+    if (K !== 'figura' && !XK) {
       if (lG.on && lG.fill !== 'none') g('Atrof_yashil', ctx.green.filter(a => a.rings[0] && vis(a.rings[0])).map(a => `<path d="${polyD(a.rings)}" fill="${lite(/wood|forest|scrub/.test(a.kind) ? C.wood : C.green, lG.light)}" fill-rule="evenodd"/>`).join(''), outside + fade);
       if (lW.on) g('Atrof_suv', ctx.water.filter(a => a[0] && vis(a[0])).map(a => `<path d="${polyD(a)}" fill="${lite(C.water, lW.light)}" fill-rule="evenodd"/>`).join('')
         + ctx.waterways.filter(w => vis(w.pts)).map(w => `<path d="${lineD(w.pts)}" fill="none" stroke="${C.water}" stroke-width="${n2(Math.max(0.4, w.w * k))}" stroke-linecap="round" stroke-linejoin="round"/>`).join(''), fade);
     }
     const roads = ctx.roads.filter(r => !adopted.has(r.id) && vis(r.pts) && !/^(footway|path|steps|track|bridleway|corridor|cycleway)$/.test(r.cls));
-    if (K !== 'figura' && !GPK && roads.length && Ly('streets').on) {
+    if (K !== 'figura' && !XK && roads.length && Ly('streets').on) {
       const sw0 = (c: string) => /^(motorway|trunk|primary|secondary)/.test(c) ? 4 : /^tertiary/.test(c) ? 3 : /^service/.test(c) ? 0 : 2.2;
       const minW = VZ ? 0.35 : 0;
       /* 06.11, 23:10 (egasi): loyiha koʻchasining uchastkadan tashqaridagi qismi — atrofdagi mavjud koʻchalar uslubida, mavjud koʻchagacha
@@ -382,7 +419,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
         + all.map(r => `<path d="${lineD(r.pts)}" fill="none" stroke="${C.road}" stroke-width="${n2(Math.max(minW, (r.w + 2 * r.s) * k))}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
         + all.filter(r => r.s > 0).map(r => `<path d="${lineD(r.pts)}" fill="none" stroke="${C.road2}" stroke-width="${n2(r.w * k)}" stroke-linecap="round" stroke-linejoin="round"/>`).join(''), (VZ ? '' : outside) + fade);
     }
-    if (K !== 'figura' && !GPK && ctx.rails.length) g('Atrof_temir_yol', ctx.rails.filter(vis).map(l => `<path d="${lineD(l)}" fill="none" stroke="#9a978f" stroke-width="${lw(0.35)}" stroke-dasharray="3 1.2"/>`).join(''), outside + fade);
+    if (K !== 'figura' && !XK && ctx.rails.length) g('Atrof_temir_yol', ctx.rails.filter(vis).map(l => `<path d="${lineD(l)}" fill="none" stroke="#9a978f" stroke-width="${lw(0.35)}" stroke-dasharray="3 1.2"/>`).join(''), outside + fade);
     const rmv = new Set(doc.removed ?? []), cb = ctx.buildings.filter(b => b.rings[0] && vis(b.rings[0]) && !rmv.has(b.id));
     const kept = cb.filter(b => !inSite(centroid(b.rings[0])) || keep.has(b.id));
     const gone = cb.filter(b => inSite(centroid(b.rings[0])) && !keep.has(b.id));
@@ -394,7 +431,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
       g('Buziladigan_binolar', gone.map(b => `<path d="${polyD(b.rings)}" fill="none" stroke="#c0392b" stroke-width="${lw(lD.mm)}" stroke-dasharray="1.2 0.8"/>`).join(''));
       legend.push({ type: 'dash', stroke: '#c0392b', label: `${tr('Buziladigan binolar')} (${gone.length})` });
     }
-    if (S.trees && lG.on && K !== 'figura' && !VZ && !PR && !GPK) {
+    if (S.trees && lG.on && K !== 'figura' && !VZ && !PR && !XK) {
       const tr2 = ctx.trees.filter(t => !inSite(t) && Math.abs(t[0] - cx) < R && Math.abs(t[1] - cy) < R);
       g('Atrof_daraxtlar', tr2.map(t => treeSvg(t, Math.max(0.5, 2.5 * k), C.tree === 'none' ? 'none' : mix(0x9cc27f, 0.35), C.treeStroke, 0.08)).join(''));
     }
@@ -550,6 +587,9 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (yards.some(y => y.play.length)) legend.push({ type: 'fill', fill: L2 ? '#f6dcae' : '#ffffff', stroke: '#8f8676', label: tr('Hovli maydonchalari (4-jadval)') });
   }
 
+  // 2c. ochiq avtoturargohlar bosh rejada (10.12) — joylari bilan
+  if (K === 'bosh' || LS) { const lots = doc.garages.filter(q => !q.truck && lotHas(q)); if (lots.length) { g('Ochiq_avtoturargohlar', lots.map(lotSvg).join('')); lotLegend(lots); } }
+
   // 3. loyiha koʻchalari — 06.11: sahna bilan bir xil geometriya (tugunlar, bordyur yoylari, trotuar burchakda aylanadi, qizil chiziq
   //    burchagi yoy bilan, koʻcha ogʻzi va berk uch ochiq); varaqda faqat uchastka (loyiha chegarasi) ichida — tashqarisi kesiladi
   const lS = Ly('streets');
@@ -607,7 +647,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const lB = Ly('bld');
   if (nb.length && lB.on && !PR) {
     const order = [...nb].sort((a, b) => ((a.b.z0 ?? 0) + a.b.floors) - ((b.b.z0 ?? 0) + b.b.floors));
-    const fill = (b: Project['buildings'][number]) => GPK ? (GP_IN.has(b.id) ? '#e60000' : '#ffffff') : K === 'daraxt' ? '#ecebe7' : K === 'yongin' ? (FA?.bad.includes(b.id) ? '#f3c9c4' : FA?.side.has(b.id) ? '#dfe9d6' : bLevels(doc.settings, b).top >= 28 ? '#f1d9a8' : '#ecebe7') : K === 'parkstrat' ? (PS_D.has(b.id) ? mix(parseInt(PS_BAND(PS_D.get(b.id)!)[0].slice(1), 16), 0.55) : '#ecebe7') : K === 'parkovka' ? (PK_FAR.has(b.id) ? '#f6dcd5' : '#ecebe7') : K === 'ijtimoiy' ? (SOC.has(b.use) ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.08)) : mix(ucol(b.use), 0.62)) : K === 'navbat' ? STAGE_COL[stageOf(b, doc) - 1] : K === 'figura' || VZ ? '#1d1d1b' : K === 'zona' ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.12)) : K === 'qavat' ? floorColor((b.z0 ?? 0) + b.floors) : lB.fill === 'none' ? 'none' : lB.fill === 'use' ? lite(mix(ucol(b.use), GS ? 0 : 0.1), lB.light) : '#ffffff';
+    const fill = (b: Project['buildings'][number]) => GPK ? (GP_IN.has(b.id) ? '#e60000' : '#ffffff') : KDK ? '#ffffff' : K === 'daraxt' ? '#ecebe7' : K === 'yongin' ? (FA?.bad.includes(b.id) ? '#f3c9c4' : FA?.side.has(b.id) ? '#dfe9d6' : bLevels(doc.settings, b).top >= 28 ? '#f1d9a8' : '#ecebe7') : K === 'parkstrat' ? (PS_D.has(b.id) ? mix(parseInt(PS_BAND(PS_D.get(b.id)!)[0].slice(1), 16), 0.55) : '#ecebe7') : K === 'parkovka' ? (PK_FAR.has(b.id) ? '#f6dcd5' : '#ecebe7') : K === 'ijtimoiy' ? (SOC.has(b.use) ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.08)) : mix(ucol(b.use), 0.62)) : K === 'navbat' ? STAGE_COL[stageOf(b, doc) - 1] : K === 'figura' || VZ ? '#1d1d1b' : K === 'zona' ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.12)) : K === 'qavat' ? floorColor((b.z0 ?? 0) + b.floors) : lB.fill === 'none' ? 'none' : lB.fill === 'use' ? lite(mix(ucol(b.use), GS ? 0 : 0.1), lB.light) : '#ffffff';
     const stroke = K === 'figura' || VZ || !lB.outline ? 'none' : INK;
     const bw = (b: Project['buildings'][number]) => K === 'ijtimoiy' ? (SOC.has(b.use) ? 0.35 : 0.12) : K === 'bosh' ? lB.mm : Math.min(lB.mm, 0.3);
     g('Yangi_binolar', order.map(({ b, r }) => `<path d="${ringD(r)}" fill="${fill(b)}"${stroke !== 'none' ? ` stroke="${K === 'ijtimoiy' && !SOC.has(b.use) ? '#8e8a82' : stroke}" stroke-width="${lw(bw(b) * LW)}" stroke-linejoin="round"` : ''}/>`).join(''));
@@ -777,16 +817,17 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (strip.length) { g('Koʻcha_parkovka', strip.join('')); legend.push({ type: 'line', stroke: '#8fa3b8', label: tr('Koʻcha boʻyidagi parkovka (profil)') }); }
     if (gs.length) {
       g('Radius_300m', PK_G.map(r => { const c = centroid(r), rr = Math.max(...r.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))); return `<circle cx="${X(c)}" cy="${Y(c)}" r="${n2((PK_R + rr) * k)}" fill="none" stroke="#5f7488" stroke-width="${lw(0.25)}" stroke-dasharray="2 1"/>`; }).join(''));
-      g('Avtoturargohlar', gs.map(q => { const r = q.ring.map(fr.toLocal); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="${q.kind === 'yer_osti' ? 0.55 : 0.9}" stroke="#4b5563" stroke-width="${lw(0.3)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/>`; }).join('')
-        + gs.flatMap(q => (q.aisles ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="#f6f5f2" stroke="none"/>`)).join('')
-        + gs.flatMap(q => (q.stalls ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="none" stroke="#6b7280" stroke-width="${lw(0.1)}"/>`)).join('')
+      g('Avtoturargohlar', gs.map(q => { if (lotHas(q)) return lotSvg(q); const r = q.ring.map(fr.toLocal); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="${q.kind === 'yer_osti' ? 0.55 : 0.9}" stroke="#4b5563" stroke-width="${lw(0.3)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/>`; }).join('')
+        + gs.filter(q => !lotHas(q)).flatMap(q => (q.aisles ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="#f6f5f2" stroke="none"/>`)).join('')
+        + gs.filter(q => !lotHas(q)).flatMap(q => (q.stalls ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="none" stroke="#6b7280" stroke-width="${lw(0.1)}"/>`)).join('')
         + gs.flatMap(q => [...(q.ramps ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="#d9a441" fill-opacity="0.55" stroke="#1d1d1b" stroke-width="${lw(0.12)}"/>`), ...(q.cores ?? []).map(a => `<path d="${ringD(a.map(fr.toLocal))}" fill="#4b5563" stroke="none"/>`)]).join(''));
       // yer osti avtoturargohi ustidagi binolar — qayta (yer usti yuqorida)
       if (gs.some(q => q.kind === 'yer_osti' || q.kind === 'stilobat')) g('Binolar_yer_ustida', nb.map(({ b, r }) => `<path d="${ringD(r)}" fill="${PK_FAR.has(b.id) ? '#f6dcd5' : '#ecebe7'}" stroke="${INK}" stroke-width="${lw(0.18)}" stroke-linejoin="round"/>`).join(''));
       // yozuv: joylar soni va sathlar — garajning pastki chetida (markazda daha yozuvi turadi)
       g('Avtoturargoh_yozuvlari', gs.filter(q => area(q.ring.map(fr.toLocal)) * k * k > 40).map(q => { const rl = q.ring.map(fr.toLocal), c0 = centroid(rl), c: XY = [c0[0], Math.min(...rl.map(p => p[1])) + 7 / k], t1 = `${q.spaces} ${tr('joy')}`, t2 = q.levels > 1 ? tf2(tr('${n} sath'), { n: q.levels }) : '';
         return `<rect x="${n2(+X(c) - 9)}" y="${n2(+Y(c) - 3.4)}" width="18" height="${t2 ? 7.4 : 4.4}" rx="0.8" fill="#ffffff" fill-opacity="0.9"/><text x="${X(c)}" y="${n2(+Y(c) - 0.3)}" font-size="${T(2.8)}" font-weight="700" text-anchor="middle" fill="#1d1d1b">${esc(t1)}</text>${t2 ? `<text x="${X(c)}" y="${n2(+Y(c) + 2.8)}" font-size="${T(2.5)}" text-anchor="middle" fill="#55524b">${esc(t2)}</text>` : ''}`; }).join(''));
-      for (const kk of ['yer_osti', 'stilobat', 'yer_usti', 'kop_qavatli']) if (gs.some(q => q.kind === kk)) legend.push({ type: 'fill', fill: GK[kk][0], stroke: '#4b5563', label: tr(GK[kk][1]) });
+      for (const kk of ['yer_osti', 'stilobat', 'yer_usti', 'kop_qavatli']) if (gs.some(q => q.kind === kk && !lotHas(q))) legend.push({ type: 'fill', fill: GK[kk][0], stroke: '#4b5563', label: tr(GK[kk][1]) });
+      lotLegend(gs);
       if (gs.some(q => q.ramps?.length)) legend.push({ type: 'fill', fill: '#e9c98a', stroke: '#1d1d1b', label: tr('Pandus (koʻp qavatli)') });
       const ents = gs.flatMap(q => (q.entries ?? []).map(e => ({ at: fr.toLocal(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}) })));
       if (ents.length) {
@@ -851,8 +892,9 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     const GK: Record<string, [string, string]> = { yer_osti: ['#cdd6e0', 'Yer osti avtoturargohi'], stilobat: ['#b8bfc6', 'Stilobatdagi avtoturargoh'], yer_usti: ['#e3e6ea', 'Ochiq avtoturargoh'], kop_qavatli: ['#aeb4bb', 'Koʻp qavatli avtoturargoh'] };
     const gs = doc.garages.filter(q => !q.truck);
     if (gs.length) {
-      g('Avtoturargohlar', gs.map(q => { const r = q.ring.map(fr.toLocal), c = centroid(r); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="0.85" stroke="#4b5563" stroke-width="${lw(0.25)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/><text x="${X(c)}" y="${n2(+Y(c) + 1.2)}" font-size="${T(3.2)}" font-weight="700" text-anchor="middle" fill="#1f3a68">P</text>`; }).join(''));
-      for (const k of ['yer_osti', 'stilobat', 'yer_usti', 'kop_qavatli']) if (gs.some(q => q.kind === k)) legend.push({ type: 'fill', fill: GK[k][0], stroke: '#4b5563', label: tr(GK[k][1]) });
+      g('Avtoturargohlar', gs.map(q => { if (lotHas(q)) return lotSvg(q); const r = q.ring.map(fr.toLocal), c = centroid(r); return `<path d="${ringD(r)}" fill="${GK[q.kind][0]}" fill-opacity="0.85" stroke="#4b5563" stroke-width="${lw(0.25)}"${q.kind === 'yer_osti' ? ' stroke-dasharray="1.5 0.8"' : ''}/><text x="${X(c)}" y="${n2(+Y(c) + 1.2)}" font-size="${T(3.2)}" font-weight="700" text-anchor="middle" fill="#1f3a68">P</text>`; }).join(''));
+      for (const k of ['yer_osti', 'stilobat', 'yer_usti', 'kop_qavatli']) if (gs.some(q => q.kind === k && !lotHas(q))) legend.push({ type: 'fill', fill: GK[k][0], stroke: '#4b5563', label: tr(GK[k][1]) });
+      lotLegend(gs);
       // 05.11: kirish-chiqish (pandus) va shamollatish shaxtalari (414, 415-bandlar; SanPiN 6.4.1 8-izoh)
       const ents = gs.flatMap(q => (q.entries ?? []).map(e => ({ at: fr.toLocal(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}) })));
       if (ents.length) {
@@ -921,6 +963,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (GP_IN.size && !VZ && !GPK) g('Koridordagi_binolar', nb.filter(x => GP_IN.has(x.b.id)).map(x => `<path d="${ringD(x.r)}" fill="none" stroke="#e60000" stroke-width="${lw(0.5)}" stroke-linejoin="round"/>`).join(''));
     if (GP_IN.size && !VZ) legend.push({ type: 'fill', fill: GPK ? '#e60000' : '#ffffff', stroke: '#e60000', label: tf2(tr('Qizil chiziq koridoriga tushgan binolar: ${n}'), { n: GP_IN.size }) });
   }
+  if (KDK && ctx?.kadastr) legend.push({ type: 'text', label: `${tr('Manba')}: ${ctx.kadastr.src}, ${ctx.kadastr.date}` }, { type: 'text', label: tr('Maʼlumot uchun: bu rasmiy koʻchirma emas.') });
   if (GPK && ctx?.genplan) legend.push({ type: 'text', label: `${tr('Manba')}: ${ctx.genplan.src}, ${ctx.genplan.date}` }, { type: 'text', label: tr('Maʼlumot uchun: bu rasmiy koʻchirma emas.') });
 
   // 6. uchastka chegarasi
@@ -1030,28 +1073,36 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     out.push(`<text x="${n2(bx + len * k + 2)}" y="${by + 1.3}" font-size="${T(2.5)}" fill="#1d1d1b">m · M 1:${scale}</text>`);
     lay('Masshtab', 'Masshtab', `<rect x="${bx - 3}" y="${by - 5.4}" width="${n2(len * k + 30)}" height="8.4" fill="#ffffff" fill-opacity="0.85"/>${out.join('')}`);
   }
-  const kindName = inner?.name ? tr(inner.name) : SV ? `${tr('Xizmat radiusi')} · ${tr(SV.name)}` : tr(SHEET_KINDS.find(s2 => s2.id === K)!.name), d = date.toLocaleDateString('ru-RU'), ttl = esc(o.title || doc.name);
+  // 11.12 (albom tekshiruvi 1): OSM asosi chizilgan varaq — atrof (ctx) bor va xarita (yoki vaziyat sxemasi) koʻrinadi
+  const osmShown = !!ctx && (ctx.buildings.length > 0 || ctx.roads.length > 0) && (!inner || !!S.situation);
+  const kindName = inner?.name ? tr(inner.name) : SV ? `${tr('Xizmat radiusi')} · ${tr(SV.name)}` : tr(SHEET_KINDS.find(s2 => s2.id === K)!.name), d = date.toLocaleDateString('ru-RU');
   // oʻng ustun: sarlavha → shartli belgilar → yer uchastkalari jadvali → vaziyat sxemasi → shtamp
   if (col) {
     const x0 = vx + vw + gap + 4, w = col - 8;
     let y = vy + 4;
     const yEnd = vy + vh - 4;
-    if (S.title) { lay('Sarlavha', 'Sarlavha', `<text x="${x0}" y="${n2(y + 5)}" font-size="${T(Math.min(6, w / 14))}" font-weight="700" fill="#1d1d1b">${ttl}</text><text x="${x0}" y="${n2(y + 10)}" font-size="${T(2.8)}" fill="#55524b">${esc(kindName)} · ${scaleTxt} · ${d}</text>`); y += 15; }
+    // 11.12 (albom tekshiruvi 2, 3): uzun nom — 3 qatorgacha oʻraladi va kichrayadi; nom tarjimadan oʻtmaydi (data-notr — trSvg)
+    if (S.title) { const tf = fitLines(o.title || doc.name, w, Math.min(6, w / 14), 3, 3.6, 0.6), lh = tf.fs * 1.15, ex = (tf.lines.length - 1) * lh;
+      lay('Sarlavha', 'Sarlavha', `<text x="${x0}" y="${n2(y + 5)}" font-size="${T(tf.fs)}" font-weight="700" fill="#1d1d1b" data-notr="1">${tf.lines.map((l, i) => `<tspan x="${x0}" dy="${i ? n2(lh) : 0}" data-notr="1">${esc(l)}</tspan>`).join('')}</text><text x="${x0}" y="${n2(y + 10 + ex)}" font-size="${T(2.8)}" fill="#55524b">${esc(kindName)} · ${scaleTxt} · ${d}</text>`); y += 15 + ex; }
     // 12.11 (meʼyorlar toʻplami, 3-bosqich, 4-band): shtampda qoʻllangan toʻplam qatori va konsepsiya belgisi
     const nset = doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms, concept = normConcept(doc), normTxt = normLine(doc, tr);
     const nmx = Math.max(20, Math.floor((w - 3) / 1.32)), nLines: string[] = [];
     for (const wd of normTxt.split(' ')) { const L = nLines.length ? nLines[nLines.length - 1] : null; if (L !== null && (L + ' ' + wd).length <= nmx) nLines[nLines.length - 1] = L + ' ' + wd; else nLines.push(wd); }
     if (nLines.length > 2) { nLines.length = 2; nLines[1] = nLines[1].slice(0, nmx - 1) + '…'; }
     const nH = 1.2 + nLines.length * 3.4;
-    const stampH = S.stamp ? 30 + nH + (concept ? 5 : 0) : 0, sitH = S.situation ? Math.min(55, w * 0.7) + 6 : 0;
+    // 11.12 (albom tekshiruvi 2): shtampda loyiha nomi — 2 qatorgacha (ikkinchi qator — qoʻshimcha balandlik)
+    const vW = w - 23.5, pf = fitLines(o.title || doc.name, vW, 2.5, 2, 2, 0.55), pEx = (pf.lines.length - 1) * 2.8;
+    const stampH = S.stamp ? 30 + nH + (concept ? 5 : 0) + pEx : 0, sitH = S.situation ? Math.min(55, w * 0.7) + 6 : 0;
     if (S.legend && legend.length) {
       const rowH = 4.6, out: string[] = [`<text x="${x0}" y="${n2(y + 3.5)}" font-size="${T(3)}" font-weight="700" fill="#1d1d1b">${esc(tr('Shartli belgilar'))}</text>`];
-      legend.forEach((it, i) => { const yy = y + 7 + i * rowH; out.push(legendSym(it, x0, yy), `<text x="${x0 + 8}" y="${n2(yy + 2.3)}" font-size="${T(2.5)}" fill="#1d1d1b">${esc(it.label)}</text>`); });
-      lay('Shartli_belgilar', 'Shartli belgilar', out.join('')); y += 9 + legend.length * rowH;
+      // 11.12 (albom tekshiruvi 4): ustunga sigʻmagan yorliq — ikki qatorga (va kerak boʻlsa kichrayadi)
+      let ly = y + 7;
+      legend.forEach(it => { const lf = fitLines(it.label, w - 8, 2.5, 2, 2.1); out.push(legendSym(it, x0, ly), `<text x="${x0 + 8}" y="${n2(ly + 2.3)}" font-size="${T(lf.fs)}" fill="#1d1d1b">${lf.lines.map((l, i) => `<tspan x="${x0 + 8}" dy="${i ? n2(lf.fs * 1.2) : 0}">${esc(l)}</tspan>`).join('')}</text>`); ly += rowH + (lf.lines.length - 1) * lf.fs * 1.2; });
+      lay('Shartli_belgilar', 'Shartli belgilar', out.join('')); y = ly + 2;
     }
     if (inner?.side) { lay('Eksplikatsiya', 'Eksplikatsiya', inner.side(x0, y + 2, w, yEnd - stampH - sitH - 2)); }
     const side = inner ? null : K === 'daraxt' && TREE ? { id: 'Daraxtlar_balansi', title: 'Daraxtlar balansi', rows: treeRows(TREE, tr), cols: ['soni', ''] } : K === 'ijtimoiy' ? (() => { const D = deriveMemo(doc); if (D.population <= 0) return null; const nr = needs(D, demoRow(doc.settings.district)), sp = (v: number) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-      return { id: 'Ijtimoiy_ehtiyoj', title: 'Ijtimoiy ehtiyoj', rows: [{ t: `${tr('Aholi')}, ${tr('kishi')}`, v: 0, vt: sp(D.population), p: '', b: true, sep: true } as BalanceRow, ...nr.map((r): BalanceRow => ({ t: `${tr(r.name)}, ${tr(r.unit)}`, v: 0, vt: sp(r.need), p: sp(r.cap), ok: r.cap >= r.need }))], cols: [tr('talab'), tr('loyihada')] }; })() : GR0 ? { id: 'Hajmlar_vedomosti', title: 'Yer massalari hajmi, m³', rows: vedomost(GR0, tr).rows.map(([t0, a0, b0], i): BalanceRow => ({ t: t0, v: 0, vt: a0, p: b0, b: i === 3, sep: i === 3 })), cols: ['toʻkish', tr('qazish')] } : K === 'navbat' ? { id: 'Navbatlar', title: 'Qurilish navbatlari', rows: stageRows(doc, tr), cols: ['m² / soni', ''] } : K === 'parkovka' ? { id: 'Avtoturargoh_balansi', title: 'Avtoturargoh: talab va taʼminot', rows: parkingRows(doc, tr), cols: ['joy', ''] } : K === 'parkstrat' ? { id: 'Parkovka_strategiyasi', title: 'Parkovka strategiyasi', rows: parkStratRows(doc, PS_D, tr), cols: ['', ''] } : K === 'cheklov' && bal ? { id: 'Yer_balansi', title: 'Yer balansi', rows: balanceRows(doc, tr) } : GPK ? { id: 'Bosh_reja_va_loyiha', title: 'Shahar bosh rejasi va loyiha', rows: genplanRows(doc, GPZ, site, GP_IN.size, tr), cols: [tr('shahar bosh rejasi'), tr('loyiha')] } : K === 'transport' ? { id: 'Transport_balansi', title: 'Koʻchalar va avtoturargohlar', rows: transportRows(doc, tr), cols: ['km / joy', ''] } : K === 'yashil' ? { id: 'Yashil_balans', title: 'Yashil balans', rows: greenRows(doc, tr) } : PR ? { id: 'Parsellar_jadvali', title: 'Parsellar', rows: parcelRows(doc, plots, tr) } : null;
+      return { id: 'Ijtimoiy_ehtiyoj', title: 'Ijtimoiy ehtiyoj', rows: [{ t: `${tr('Aholi')}, ${tr('kishi')}`, v: 0, vt: sp(D.population), p: '', b: true, sep: true } as BalanceRow, ...nr.map((r): BalanceRow => ({ t: `${tr(r.name)}, ${tr(r.unit)}`, v: 0, vt: sp(r.need), p: sp(r.cap), ok: r.cap >= r.need }))], cols: [tr('talab'), tr('loyihada')] }; })() : GR0 ? { id: 'Hajmlar_vedomosti', title: 'Yer massalari hajmi, m³', rows: vedomost(GR0, tr).rows.map(([t0, a0, b0], i): BalanceRow => ({ t: t0, v: 0, vt: a0, p: b0, b: i === 3, sep: i === 3 })), cols: ['toʻkish', tr('qazish')] } : K === 'navbat' ? { id: 'Navbatlar', title: 'Qurilish navbatlari', rows: stageRows(doc, tr), cols: ['m² / soni', ''] } : K === 'parkovka' ? { id: 'Avtoturargoh_balansi', title: 'Avtoturargoh: talab va taʼminot', rows: parkingRows(doc, tr), cols: ['joy', ''] } : K === 'parkstrat' ? { id: 'Parkovka_strategiyasi', title: 'Parkovka strategiyasi', rows: parkStratRows(doc, PS_D, tr), cols: ['', ''] } : K === 'cheklov' && bal ? { id: 'Yer_balansi', title: 'Yer balansi', rows: balanceRows(doc, tr) } : GPK ? { id: 'Bosh_reja_va_loyiha', title: 'Shahar bosh rejasi va loyiha', rows: genplanRows(doc, GPZ, site, GP_IN.size, tr), cols: [tr('shahar bosh rejasi'), tr('loyiha')] } : KDK ? { id: 'Kadastr_uchastkada', title: 'Uchastkadagi kadastr uchastkalari', rows: kadastrRows(KDP, site, tr), cols: [tr('soni'), 'ga'] } : K === 'transport' ? { id: 'Transport_balansi', title: 'Koʻchalar va avtoturargohlar', rows: transportRows(doc, tr), cols: ['km / joy', ''] } : K === 'yashil' ? { id: 'Yashil_balans', title: 'Yashil balans', rows: greenRows(doc, tr) } : PR ? { id: 'Parsellar_jadvali', title: 'Parsellar', rows: parcelRows(doc, plots, tr) } : null;
     if (side && side.rows.length) {
       // balans jadvali (02.11): yer balansi (cheklovlar varagʻi) yoki yashil balans (86, 87-band)
       const ha = (v: number) => v.toFixed(2).replace('.', ',');
@@ -1093,22 +1144,28 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (S.stamp) {
       const sy = yEnd - stampH + 2, st = o.stamp ?? {}, rows: [string, string][] = [[tr('Loyiha'), o.title || doc.name], [tr('Varaq'), `${st.num ? st.num + ' · ' : ''}${st.sheet || kindName}`], [tr('Muallif'), st.author || ''], [tr('Masshtab'), inner ? inner.label.replace(/^M /, '') : `1:${scale}`], [tr('Sana'), d], [tr('Varaq'), `${st.index ?? 1} / ${st.total ?? 1}`]];
       const out = [`<rect x="${x0}" y="${n2(sy)}" width="${n2(w)}" height="${stampH - 2}" fill="#ffffff" stroke="#1d1d1b" stroke-width="0.3"/>`];
-      rows.forEach(([a, b], i) => { const yy = sy + 4.3 + i * 4.6; if (i) out.push(`<path d="M${x0},${n2(yy - 3.4)}h${n2(w)}" stroke="#1d1d1b" stroke-width="0.12"/>`); out.push(`<text x="${x0 + 1.5}" y="${n2(yy)}" font-size="${T(2.5)}" fill="#6b6965">${esc(a)}</text><text x="${x0 + 22}" y="${n2(yy)}" font-size="${T(2.5)}" fill="#1d1d1b">${esc(b)}</text>`); });
-      out.push(`<path d="M${x0 + 20},${n2(sy)}v${rows.length * 4.6 + 0.4}" stroke="#1d1d1b" stroke-width="0.12"/>`);
-      { const ny = sy + rows.length * 4.6 + 0.6;
+      // 11.12 (albom tekshiruvi 2, 3): qiymat katakka sigʻadi (nom — 2 qatorgacha); loyiha nomi va muallif tarjimadan oʻtmaydi
+      rows.forEach(([a, b], i) => { const yy = sy + 4.3 + i * 4.6 + (i ? pEx : 0), user = i === 0 || i === 2, vf = i === 0 ? pf : fitLines(b, vW, 2.5, 1, 2, 0.55), nt = user ? ' data-notr="1"' : '';
+        if (i) out.push(`<path d="M${x0},${n2(yy - 3.4)}h${n2(w)}" stroke="#1d1d1b" stroke-width="0.12"/>`);
+        out.push(`<text x="${x0 + 1.5}" y="${n2(yy)}" font-size="${T(2.5)}" fill="#6b6965">${esc(a)}</text><text x="${x0 + 22}" y="${n2(yy)}" font-size="${T(vf.fs)}" fill="#1d1d1b"${nt}>${vf.lines.map((l, j) => `<tspan x="${x0 + 22}" dy="${j ? 2.8 : 0}"${nt}>${esc(l)}</tspan>`).join('')}</text>`); });
+      out.push(`<path d="M${x0 + 20},${n2(sy)}v${rows.length * 4.6 + 0.4 + pEx}" stroke="#1d1d1b" stroke-width="0.12"/>`);
+      { const ny = sy + rows.length * 4.6 + 0.6 + pEx;
         out.push(`<path d="M${x0},${n2(ny)}h${n2(w)}" stroke="#1d1d1b" stroke-width="0.12"/><text x="${x0 + 1.5}" y="${n2(ny + 3.3)}" font-size="${T(2.5)}" fill="#1d1d1b" data-norms="${nset}">${nLines.map((l, i) => `<tspan x="${x0 + 1.5}" dy="${i ? 3.4 : 0}">${esc(l)}</tspan>`).join('')}</text>`);
         if (concept) out.push(`<rect x="${x0}" y="${n2(ny + nH)}" width="${n2(w)}" height="4.6" fill="#f8efd9" stroke="#1d1d1b" stroke-width="0.12"/><text x="${x0 + 1.5}" y="${n2(ny + nH + 3.3)}" font-size="${T(2.5)}" font-weight="700" fill="#95620f" data-concept="1">${esc(tr('ShNQ tekshiruvidan oʻtmagan — konsepsiya').toUpperCase().replace('SHNQ', 'ShNQ'))}</text>`); }
       lay('Shtamp', 'Shtamp', out.join(''));
     }
-    lay('Muallif', 'Muallif', `<text x="${n2(x0 + w)}" y="${n2(vy + vh + 4.5)}" font-size="${T(2.5)}" text-anchor="end" fill="#8a857c">Archemistry Lab · Master reja · ${esc(tr('Asos'))}: OpenStreetMap · ${nset === 'UZ' ? 'ShNQ 2.07.01-23' : 'NSW ADG 3F-1'} · ${esc(tr('qavat'))} ${fh} m</text>`);
+    // 11.12 (albom tekshiruvi 1, egasi: «B» va «Archemistry Lab»): mijoz albomida manba, meʼyorlar toʻplami va qavat balandligi yoʻq —
+    // faqat «Archemistry Lab», OSM xaritasi koʻrinadigan varaqda — «© OpenStreetMap» (ODbL mualliflik talabi)
+    lay('Muallif', 'Muallif', `<text x="${n2(x0 + w)}" y="${n2(vy + vh + 4.5)}" font-size="${T(2.5)}" text-anchor="end" fill="#8a857c" data-notr="1">Archemistry Lab${osmShown ? ' · © OpenStreetMap' : ''}</text>`);
   } else if (band) {
     // 13.11 pastki lenta: chapda sarlavha, oʻrtada shartli belgilar (ustunlarda), oʻngda shtamp
     const y0 = vy + vh + 3, H = BAND_H - 3, st = o.stamp ?? {}, out: string[] = [];
     out.push(`<path d="M${vx},${n2(y0)}H${n2(vx + vw)}" stroke="#1d1d1b" stroke-width="0.35"/>`);
     const tw = Math.min(110, vw * 0.3), sw = S.stamp ? Math.min(100, vw * 0.26) : 0, lx = vx + tw + 6, lw2 = vw - tw - sw - 12;
-    if (S.title) out.push(`<text x="${vx}" y="${n2(y0 + 7)}" font-size="${T(5)}" font-weight="700" fill="#1d1d1b">${ttl}</text>`,
+    const bt = fitLines(o.title || doc.name, tw, 5, 1, 3, 0.6);   // 11.12: lentada nom — bir qator, kerak boʻlsa kichrayadi
+    if (S.title) out.push(`<text x="${vx}" y="${n2(y0 + 7)}" font-size="${T(bt.fs)}" font-weight="700" fill="#1d1d1b" data-notr="1">${esc(bt.lines[0])}</text>`,
       `<text x="${vx}" y="${n2(y0 + 13)}" font-size="${T(2.8)}" fill="#55524b">${esc(kindName)}</text><text x="${vx}" y="${n2(y0 + 17.5)}" font-size="${T(2.8)}" fill="#55524b">${scaleTxt} · ${d}</text>`,
-      `<text x="${vx}" y="${n2(y0 + H - 2)}" font-size="${T(2.3)}" fill="#8a857c">Archemistry Lab · ${esc(tr('Asos'))}: OpenStreetMap · ${esc(tr('qavat'))} ${fh} m</text>`);
+      `<text x="${vx}" y="${n2(y0 + H - 2)}" font-size="${T(2.3)}" fill="#8a857c" data-notr="1">Archemistry Lab${osmShown ? ' · © OpenStreetMap' : ''}</text>`);
     if (S.legend && legend.length) {
       const rowH = 4.6, rows = Math.max(1, Math.floor((H - 8) / rowH)), cw = 62, cols = Math.max(1, Math.floor(lw2 / cw));
       out.push(`<text x="${n2(lx)}" y="${n2(y0 + 5.5)}" font-size="${T(2.8)}" font-weight="700" fill="#1d1d1b">${esc(tr('Shartli belgilar'))}</text>`);
@@ -1131,10 +1188,10 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (S.title) {
       const ty = ph - M - TB + 4;
       lay('Sarlavha', 'Sarlavha', `<path d="M${vx},${ty - 1}H${vx + vw}" stroke="#1d1d1b" stroke-width="0.35"/>`
-        + `<text x="${vx}" y="${ty + 6}" font-size="${T(5.2)}" font-weight="700" fill="#1d1d1b">${ttl}</text>`
+        + (() => { const ft = fitLines(o.title || doc.name, vw - 75, 5.2, 1, 3.2, 0.6); return `<text x="${vx}" y="${ty + 6}" font-size="${T(ft.fs)}" font-weight="700" fill="#1d1d1b" data-notr="1">${esc(ft.lines[0])}</text>`; })()
         + `<text x="${vx}" y="${ty + 12}" font-size="${T(3)}" fill="#55524b">${esc(kindName)} · ${scaleTxt} · ${d}</text>`
-        + `<text x="${vx + vw}" y="${ty + 6}" font-size="${T(2.6)}" text-anchor="end" fill="#55524b">Archemistry Lab · Master reja</text>`
-        + `<text x="${vx + vw}" y="${ty + 11}" font-size="${T(2.5)}" text-anchor="end" fill="#8a857c">${esc(tr('Asos'))}: OpenStreetMap · ${esc(tr('meʼyorlar'))}: ShNQ 2.07.01-23 · ${esc(tr('qavat'))} ${fh} m</text>`);
+        + `<text x="${vx + vw}" y="${ty + 6}" font-size="${T(2.6)}" text-anchor="end" fill="#55524b" data-notr="1">Archemistry Lab</text>`
+        + (osmShown ? `<text x="${vx + vw}" y="${ty + 11}" font-size="${T(2.5)}" text-anchor="end" fill="#8a857c" data-notr="1">© OpenStreetMap</text>` : ''));
     }
   }
 
@@ -1377,6 +1434,22 @@ export function genplanRows(doc: Project, zones: NonNullable<SheetCtx['genplan']
   return rows;
 }
 
+/** 09.12: «Kadastr xaritasi» jadvali — loyiha uchastkasiga tushgan kadastr uchastkalari turi boʻyicha: soni va uchastka ichidagi maydoni (ga).
+ *  Kesishuvi 1 m² dan kichigi (chegara tegishi) hisobga olinmaydi */
+export function kadastrRows(parcels: NonNullable<SheetCtx['kadastr']>['parcels'], site: XY[][] | null, tr: (s: string) => string = s => s): BalanceRow[] {
+  if (!site || !parcels.length) return [];
+  const clR = (r: XY[]) => [...r, r[0]].map(p => [p[0], p[1]] as [number, number]);
+  const ar = (z: XY[][][]) => { try { return polygonClipping.intersection(z.map(pl => pl.map(clR)) as MultiPolygon, site.map(clR) as Polygon).reduce((t, pl) => t + pl.reduce((u, r, i) => u + (i ? -1 : 1) * Math.abs(area(r.slice(0, -1) as XY[])), 0), 0); } catch { return 0; } };
+  const by = new Map<string, { c: string; n: number; a: number }>();
+  for (const q of parcels) { const a = ar(q.polys); if (a <= 1) continue; const e = by.get(q.turi); if (e) { e.n++; e.a += a; } else by.set(q.turi, { c: q.color, n: 1, a }); }
+  const sA = Math.abs(area(site[0])), f2 = (v: number) => (v / 1e4).toFixed(2).replace('.', ',');
+  let n = 0, a = 0; const rows: BalanceRow[] = [];
+  for (const [t, e] of [...by].sort((x, y) => y[1].a - x[1].a)) { n += e.n; a += e.a; rows.push({ t: tr(t), v: 0, vt: String(e.n), p: f2(e.a), c: e.c }); }
+  rows.push({ t: tr('Jami uchastkada'), v: 0, vt: String(n), p: f2(a), b: true, sep: true });
+  if (sA > 0) rows.push({ t: tr('Kadastrsiz qism (koʻcha va boshqa)'), v: 0, vt: '', p: f2(Math.max(0, sA - a)) });
+  return rows;
+}
+
 export function treeRows(t: TreeSum, tr: (s: string) => string = s => s): BalanceRow[] {
   const ex = t.keep.length + t.near.length + t.cut.length, after = t.keep.length + t.near.length + t.newT;
   return [
@@ -1394,6 +1467,28 @@ export function treeRows(t: TreeSum, tr: (s: string) => string = s => s): Balanc
 
 /** 12.11: konsepsiya rejimi yoqilganmi (faqat Oʻzbekiston toʻplamida) */
 export const normConcept = (doc: Project): boolean => (doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms) === 'UZ' && doc.settings.concept === true;
+/**
+ * 11.12 (albom tekshiruvi, 2 va 4-band): matnni berilgan kenglikka sigʻdirish — soʻz boʻyicha ≤ maxLines qatorga oʻraladi,
+ * sigʻmasa shrift minFs gacha kichrayadi; shunda ham sigʻmasa — oxirgi qator «…» bilan. Belgi kengligi taxminiy: k × shrift
+ * (Archivo: qalin ≈ 0,6, oddiy ≈ 0,55 — ehtiyotkor).
+ */
+export function fitLines(s: string, w: number, fs: number, maxLines: number, minFs: number, k = 0.55): { fs: number; lines: string[] } {
+  const wrapAt = (f: number) => {
+    const n = Math.max(4, Math.floor(w / (f * k))), lines: string[] = []; let cur = '';
+    for (const wd of s.split(/\s+/).filter(Boolean)) {
+      if (cur && (cur + ' ' + wd).length > n) { lines.push(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd;
+      while (cur.length > n) { lines.push(cur.slice(0, n)); cur = cur.slice(n); }   // bitta juda uzun soʻz
+    }
+    if (cur) lines.push(cur);
+    return { n, lines };
+  };
+  for (let f = fs; ; f = Math.max(minFs, f * 0.92)) {
+    const { n, lines } = wrapAt(f);
+    if (lines.length <= maxLines) return { fs: f, lines };
+    if (f <= minFs) { const out = lines.slice(0, maxLines); out[maxLines - 1] = out[maxLines - 1].slice(0, Math.max(1, n - 1)).trimEnd() + '…'; return { fs: f, lines: out }; }
+  }
+}
+
 /** Shtampdagi meʼyorlar qatori (meʼyorlar toʻplami, 3-bosqich 4-band) — Varaqlar va Chizmadon albomida bir xil */
 export function normLine(doc: Project, tr: (s: string) => string = s => s): string {
   const nset = doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms, concept = normConcept(doc), sc = doc.settings.siteCond;

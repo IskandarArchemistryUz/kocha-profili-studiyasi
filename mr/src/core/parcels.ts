@@ -94,14 +94,32 @@ export function splitPath(rings: XY[][], pts: XY[]): XY[][][] {
   try { const strip = polygonClipping.union(quads[0], ...quads.slice(1)); return fromMP(polygonClipping.difference(toPoly(rings), strip)).filter(r => areaOf(r) > 20); } catch { return []; }
 }
 
-/** Parselni zonalar (masalan, SMZ) boʻyicha ajratish: [ichidagi qismlar, tashqaridagi qismlar]; kesishmasa — null */
+/** Parselni zonalar (masalan, SMZ) boʻyicha ajratish: [ichidagi qismlar, tashqaridagi qismlar]; kesishmasa — null.
+ *  09.12 (egasi: «SMZ chegarasi boʻyicha ajratish» tugmasi chiqmadi): polygon-clipping koʻp zonani birlashtirishda
+ *  («Unable to find segment … in SweepLine tree») xato beradi — avval bu jimgina null qaytarib tugmani yashirardi.
+ *  Endi: birlashtirish oʻxshamasa — zonalar birma-bir ayiriladi; u ham oʻxshamasa — koordinatalar 1 sm ga yaxlitlanib qayta urinadi. */
 export function splitByZones(rings: XY[][], zones: XY[][][]): { inside: XY[][][]; outside: XY[][][] } | null {
   if (!zones.length) return null;
-  try {
-    const Z = polygonClipping.union(...(zones.map(z => z.map(r => [...r, r[0]].map(p => [p[0], p[1]] as [number, number]))) as [Polygon, ...Polygon[]]));
-    const inside = fromMP(polygonClipping.intersection(toPoly(rings), Z)).filter(r => areaOf(r) > 20), outside = fromMP(polygonClipping.difference(toPoly(rings), Z)).filter(r => areaOf(r) > 20);
+  const zp = zones.map(z => z.map(r => [...r, r[0]].map(p => [p[0], p[1]] as [number, number]))) as Polygon[], me = toPoly(rings);
+  const done = (inMP: MultiPolygon, outMP: MultiPolygon) => {
+    const inside = fromMP(inMP).filter(r => areaOf(r) > 20), outside = fromMP(outMP).filter(r => areaOf(r) > 20);
     return inside.length && outside.length ? { inside, outside } : null;
-  } catch { return null; }
+  };
+  const mpA = (mp: MultiPolygon) => mp.reduce((t, p) => t + areaOf(p.map(R)), 0), full = areaOf(rings);
+  try {
+    const Z = polygonClipping.union(...(zp as [Polygon, ...Polygon[]])), I = polygonClipping.intersection(me, Z), D = polygonClipping.difference(me, Z);
+    // ba'zan xato bermay, notoʻgʻri natija qaytaradi (ichki + tashqi ≠ parsel) — unda ham zaxira yoʻli
+    if (Math.abs(mpA(I) + mpA(D) - full) <= Math.max(1, 0.005 * full)) return done(I, D);
+  } catch { /* zaxira yoʻli quyida */ }
+  const snap = (pg: Polygon): Polygon => pg.map(r => r.map(p => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100] as [number, number]));
+  const tryBoth = <T>(f: (s: (pg: Polygon) => Polygon) => T): T | null => { try { return f(pg => pg); } catch { try { return f(snap); } catch { return null; } } };
+  let rest: MultiPolygon = [me];
+  for (const z of zp) {
+    const next = tryBoth(s => polygonClipping.difference(rest.map(s), s(z)));
+    if (next) rest = next;
+  }
+  const inMP = tryBoth(s => polygonClipping.difference(s(me), ...rest.map(s)));
+  return inMP ? done(inMP, rest) : null;
 }
 
 /** Qatorlar: kvartal uzun oʻqi boʻylab ~target li parsellar, nrow qator (1 — koʻcha boʻylab bir qator; 2 — orqama-orqa ikki qator) */

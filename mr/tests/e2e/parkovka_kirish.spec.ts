@@ -33,7 +33,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`avtoturarg
   // 05.11 (egasi: «P va V lar halaqit qilyapti»): Qatlamlar → Yozuvlar → «Avtoturargoh belgilari» — harflar oʻchadi, pandus/shaxta shakli qoladi
   const sprites = () => page.evaluate(() => { let c = 0; (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.entry && o.isSprite) c++; }); return c; });
   expect(await sprites()).toBeGreaterThan(1);
-  await page.click('#layPop');
+  await page.click('#layPop'); await page.click('#lblMore summary');   // 08.12: «Batafsil yozuvlar» ichida
   await expect(page.locator('#pvOn')).toBeVisible();
   await page.locator('#pvOn').click();
   await expect.poll(sprites, { timeout: 10_000 }).toBe(0);

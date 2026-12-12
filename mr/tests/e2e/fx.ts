@@ -12,6 +12,8 @@ export const UZ_INIT = () => { try {
   if (!sessionStorage.getItem('wm-test') && localStorage.getItem('kps_owner') == null) localStorage.setItem('kps_owner', '1');
   // 24.11: yuqori panel testlarda sukut boʻyicha qadalgan (eski koʻrinish); avtomatik yashirishning oʻz testi — joyshunos-yuqori-panel.spec.ts
   if (!sessionStorage.getItem('ah-test') && localStorage.getItem('top-pin') == null) localStorage.setItem('top-pin', '1');
+  // 10.12: «Albom tarkibi» oynasi testlarda sukut boʻyicha oʻchiq — Varaqlar avvalgidek hamma sukut varaqlari bilan ochiladi; oynaning oʻz testi — varaq_tanlash.spec.ts
+  if (!sessionStorage.getItem('alb-test') && localStorage.getItem('mr-albom-tanlash') == null) localStorage.setItem('mr-albom-tanlash', '0');
 } catch { /* */ } };
 
 /** Sarlavha menyularidagi boshqaruvlar → menyu tugmasi */
@@ -107,3 +109,11 @@ export async function themeToggle(page: Page): Promise<void> {
   await page.locator(`.um-pop [data-theme-k=${dark ? 'light' : 'dark'}]`).click();
   await page.keyboard.press('Escape');
 }
+
+/** 08.12: Master reja sahna sozlamalari (#liteSeg, #detOn, #paperOn) — Sozlamalar › Koʻrinish oynasida */
+export async function sceneSettings(page: Page): Promise<void> {
+  if (await page.locator('#settings #liteSeg').isVisible().catch(() => false)) return;
+  if (await page.locator('.pop').count()) await page.mouse.click(5, 300);
+  await page.locator('#prefPop').click(); await page.locator('#setOpen').click(); await page.locator('#setNav-korinish').click();
+}
+export async function closeSettings(page: Page): Promise<void> { if (await page.locator('#settings').count()) await page.locator('#setClose').click(); }

@@ -6,6 +6,7 @@
  * yagona moslik boʻlmasa — null (oʻzgartirilmaydi).
  */
 import { DEMO } from './demography';
+import { inToshkentShahar } from './toshkentshahar';
 
 const UZ_R: Record<string, string> = { 'Andijan Region': '1703', 'Namangan Region': '1714', 'Fergana Region': '1730', 'Republic of Karakalpakstan': '1735', 'Xorazm Region': '1733', 'Navoiy Region': '1712', 'Surxondaryo Region': '1722', 'Samarqand Region': '1718', 'Tashkent Region': '1727', 'Sirdaryo Region': '1724', 'Jizzakh Region': '1708', 'Bukhara Region': '1706', 'Qashqadaryo Region': '1710', Tashkent: '1726' };
 
@@ -33,4 +34,25 @@ export function matchDistrict(reg: string | null | undefined, dis: string | null
   let hit = DEMO.rows.filter(r => r.code.length > 4 && r.code.startsWith(rc) && nameSkel(r.name) === k);
   if (hit.length > 1) hit = hit.filter(r => /shahri/i.test(r.name) === city);
   return hit.length === 1 ? hit[0].code : rc;
+}
+
+/**
+ * 09.12 (jonli sinov Q1): shahar yoki viloyat — Master rejaning oʻz Toshkent shahri chegarasi bilan (OSM, `toshkentshahar.ts`).
+ * uz-geo.json shahar poligoni qoʻpol: Sergeli va Bektemir uchastkalari «Toshkent viloyati» chiqardi (narx — Angren, yer yoʻq).
+ * Joy shahar ichida — shahar kodi (1726; tuman joydan aniqlanmaydi, #913); uz-geo shahar desa-yu aniq chegaradan tashqarida —
+ * Toshkent viloyati (1727); qolganlari — `matchDistrict`.
+ */
+export function placeCode(reg: string | null | undefined, dis: string | null | undefined, lng: number, lat: number): string | null {
+  if (inToshkentShahar(lng, lat)) return '1726';
+  const c = matchDistrict(reg, dis);
+  return c && c.startsWith('1726') ? '1727' : c;
+}
+
+/**
+ * 09.12 (Q1): narx hisobi uchun — joy Toshkent shahri ichida, saqlangan kod esa Toshkent viloyatiniki (1727…; uz-geo xatosi bilan
+ * yozilgan: Sergeli → viloyat, Mirzo Ulugʻbek → «Qibray») — shahar darajasi (1726). Shahar tumani (1726…) va boshqa viloyat kodi
+ * (foydalanuvchi ataylab tanlagan boʻlishi mumkin) — oʻzgarmaydi.
+ */
+export function cityCode(code: string | undefined, at: readonly [number, number] | undefined): string | undefined {
+  return at && code?.startsWith('1727') && inToshkentShahar(at[0], at[1]) ? '1726' : code;
 }

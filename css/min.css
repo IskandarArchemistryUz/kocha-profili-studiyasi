@@ -390,3 +390,13 @@ html.i18n .st{visibility:hidden}
   .st .lg.l2,.st .lg.l3{grid-template-columns:1fr 1fr;gap:32px 24px}
 }
 @media (max-width:560px){.st .lg.l2,.st .lg.l3{grid-template-columns:1fr}.st .hero5{padding-bottom:420px!important}}
+/* 11.12 (egasi): «Fayllar — sizning dasturlaringizda» — format va dastur logotiplari */
+.fayl .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:32px}
+.fayl .fc{display:flex;flex-direction:column;border:1px solid var(--line,#e6e3dc);border-radius:14px;padding:18px 18px 16px;background:var(--bg,#fff)}
+.fayl .fc>b{font-size:17px;font-weight:650;padding-right:90px}
+.fayl .ff{align-self:flex-end;margin-bottom:-22px;font:600 12px/1.4 'IBM Plex Mono',monospace;border:1px solid var(--line,#ddd);border-radius:6px;padding:2px 7px;color:var(--mut)}
+.fayl .fs{color:var(--mut);font-size:13px;margin:3px 0 14px}
+.fayl ul{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0;padding:0;list-style:none}
+.fayl li{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.fayl li svg{width:18px;height:18px;flex:none}
+.fayl li b{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;border-radius:4px;color:#fff!important;font:700 9px/1 'IBM Plex Mono',monospace}

@@ -169,6 +169,10 @@ export function areaFrame(ring: LngLat[], margin = 80): { center: LngLat; radius
 /** Brauzerda ishlaydigan eng katta atrof (km bo‘yicha radius) va tariflar */
 export const AREA_MAX_RADIUS = 6000;
 export const AREA_FREE_RADIUS = 1000;
+/** 09.12 (egasi): atrof hududi (toʻrtburchak / doira) narxi — 400 ga gacha (2 × 2 km) bepul, keyin har boshlangan 900 ga uchun +1 tanga.
+ *  Joyshunosdagi 3 km radiusli hudud (2 827 ga) ham shu shkalada 3 tanga. */
+export const CTX_FREE_HA = 400, CTX_STEP_HA = 900;
+export function ctxAreaPrice(ha: number): number { return !(ha > CTX_FREE_HA) ? 0 : Math.ceil((ha - CTX_FREE_HA - 1e-6) / CTX_STEP_HA); }
 
 /* ---------- atrofni chegara ichiga qirqish ---------- */
 /** Chegara tekshiruvchisi (mahalliy metr proyeksiyasida): nuqta — ichida yoki `buf` m gacha; chiziq — shu nuqtalardan biri yoki chegarani kesib oʻtadi */

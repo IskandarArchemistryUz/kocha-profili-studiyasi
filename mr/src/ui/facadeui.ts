@@ -62,6 +62,7 @@ export const SHAPE_OPTS: { id: RoofShape; n: string; d: string }[] = [
   { id: 'ikki', n: 'Ikki nishabli', d: 'M3 21h18M5 21V11l7-6 7 6v10' },
   { id: 'tort', n: 'Toʻrt nishabli', d: 'M3 21h18M5 21V12l4-5h6l4 5v9' },
   { id: 'bir', n: 'Bir nishabli', d: 'M3 21h18M5 21V12l14-6v15' },
+  { id: 'mansard', n: 'Mansardali', d: 'M3 21h18M5 21V14l2-7h10l2 7v7M7 7l2-2h6l2 2M9 11h2M13 11h2' },
 ];
 export const PARAPET_OPTS: { v: number; n: string; d: string }[] = [
   { v: 0, n: 'Yoʻq', d: 'M3 21h18M5 21V9h14v12' },

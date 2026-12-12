@@ -132,3 +132,53 @@ describe('Master reja → Tarmoq: koʻchalar bir-biriga ulanadi (25.11)', () => 
     expect(M.edges.length).toBe(5);
   });
 });
+
+describe('Koʻchasoz → Tarmoq: Stone Town nuqsonlari (11.12)', () => {
+  const P = (x: number, y: number): [number, number] => [lon0 + x * dLon, lat0 + y * dLat];
+  const XY = (ll: [number, number]) => [(ll[0] - lon0) / dLon, (ll[1] - lat0) / dLat];
+  const deg = (M: { edges: { a: string; b: string }[] }, id: string) => M.edges.filter(e => e.a === id || e.b === id).length;
+  const junc = (M: { nodes: { id: string }[]; edges: { a: string; b: string }[] }) => M.nodes.filter(n => deg(M, n.id) >= 3);
+  const none = () => null, nj = () => null;
+  const wide = { id: 'm45', name: 'Magistral', cat: 'shahar-magistral-3', parts: [{ k: 'trotuar', w: 5 }, { k: 'yashil', w: 4 }, { k: 'qatnov', w: 10.5, lanes: 3 }, { k: 'ajratuvchi', w: 6 }, { k: 'qatnov', w: 10.5, lanes: 3 }, { k: 'yashil', w: 4 }, { k: 'trotuar', w: 5 }] } as unknown as Profile;
+  it('ikki T dan chizilgan X (uchlar 4 m siljigan) — bitta chorraha, 4 qirrali', () => {
+    const M = buildMrDoc('p', 'X', [
+      { id: 'h', axis: [P(-100, 0), P(100, 0)], profile: prof, name: '' },
+      { id: 'n', axis: [P(0, 80), P(0, 5)], profile: prof, name: '' },
+      { id: 's', axis: [P(4, -80), P(4, -5)], profile: prof, name: '' },
+    ], none, nj);
+    const J = junc(M);
+    expect(J.length).toBe(1); expect(deg(M, J[0].id)).toBe(4);
+  });
+  it('kesish nuqtasi choʻqqiga tushsa — qirra nuqtalarida takror yoʻq (qoʻl yoʻnalishi nol emas)', () => {
+    const M = buildMrDoc('p', 'V', [
+      { id: 'h', axis: [P(-100, 0), P(0, 0), P(100, 0)], profile: prof, name: '' },
+      { id: 'v', axis: [P(0, -80), P(0, 80)], profile: prof, name: '' },
+    ], none, nj);
+    for (const e of M.edges) {
+      const ll = [M.nodes.find(n => n.id === e.a)!.ll, ...(e.pts ?? []).map(q => [q[1], q[0]] as [number, number]), M.nodes.find(n => n.id === e.b)!.ll].map(XY);
+      for (let i = 1; i < ll.length; i++) expect(Math.hypot(ll[i][0] - ll[i - 1][0], ll[i][1] - ll[i - 1][1])).toBeGreaterThan(0.05);
+    }
+  });
+  it('keng bulvar uchi tor koʻcha boshi yonida — bulvar uchi joyida qoladi (18 m surilmaydi)', () => {
+    const M = buildMrDoc('p', 'B', [
+      { id: 'b', axis: [P(24, -100), P(24, 71)], profile: wide, name: '' },
+      { id: 'a', axis: [P(6, 74), P(120, 60)], profile: prof, name: '' },
+    ], none, nj);
+    const e = M.edges.find(x => x.id === 's_b')!, ends = [e.a, e.b].map(id => XY(M.nodes.find(n => n.id === id)!.ll));
+    expect(Math.max(...ends.map(q => q[1]))).toBeGreaterThan(65);
+    expect(Math.min(...ends.filter(q => q[1] > 0).map(q => Math.abs(q[0] - 24)))).toBeLessThan(2);
+  });
+  it('loyiha koʻchasi OSM yoʻli ustidan chizilgan — OSM ning ustma-ust boʻlagi tarmoqqa tushmaydi', () => {
+    const W: OsmEl[] = [
+      { type: 'node', id: 1, lat: lat0, lon: lon0 - 300 * dLon }, { type: 'node', id: 2, lat: lat0, lon: lon0 }, { type: 'node', id: 3, lat: lat0, lon: lon0 + 300 * dLon },
+      { type: 'way', id: 88, nodes: [1, 2, 3], tags: { highway: 'tertiary' } },
+    ];
+    const M = buildMrDoc('p', 'O', [{ id: 's', axis: [P(-100, 3), P(100, 3)], profile: prof, name: '' }], () => W, (a, e, i) => joinNode(a, e, i));
+    const osm = M.edges.filter(e => e.osm);
+    expect(osm.length).toBeGreaterThan(0);
+    for (const e of osm) {
+      const xs = [e.a, e.b].map(id => XY(M.nodes.find(n => n.id === id)!.ll)[0]);
+      expect(Math.max(...xs.map(Math.abs))).toBeGreaterThan(110);   // faqat koʻcha uchlaridan tashqarida (oʻrtadagi −100…100 boʻlagi yoʻq)
+    }
+  });
+});

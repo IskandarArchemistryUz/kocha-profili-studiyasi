@@ -77,18 +77,21 @@ describe('costSheet', () => {
     // band: hajm va birlik narxi oraligʻi
     const bino = svg.slice(svg.indexOf('data-cost-row="line:bino_monolit"'), svg.indexOf('data-cost-row="line:bino_noturar"'));
     expect(bino).toContain('>10 000<'); expect(bino).toContain('>8 000 000–9 200 000<'); expect(bino).toContain(`>${mln(e.lines[0].sum!.mid)}<`);
-    // narxsiz band va foizi yoʻq ustama — «—»; holat — «toʻliq emas»
+    // narxsiz band va foizi yoʻq ustama — «—»; 11.12 (albom 9-A): «toʻliq emas» va «Manbali narxlar ulushi» albomda yoʻq — oʻrniga uy-joy sinfi
     expect(svg.slice(svg.indexOf('data-cost-row="line:bino_noturar"'), svg.indexOf('data-cost-row="sec:kocha"'))).toContain('>—<');
-    expect(T).toContain('toʻliq emas'); expect(T.some(t => t.startsWith('Manbali narxlar ulushi: '))).toBe(true);
+    expect(T).not.toContain('toʻliq emas'); expect(T.some(t => t.startsWith('Manbali narxlar ulushi'))).toBe(false); expect(T).toContain('Uy-joy sinfi');
+    expect(svg).not.toContain('>Belgi<');
     // tuzilma: har boʻlimga bitta boʻlak, kengliklar yigʻindisi = mazmun kengligi (07.12, S5: varaq kengligi − 2 × PAD.x)
     const w = [...svg.matchAll(/data-cost-share="(\w+)" x="[\d.]+" y="[\d.]+" width="([\d.]+)"/g)];
     expect(w.map(m => m[1])).toEqual(e.secs.map(s => s.id));
     expect(w.reduce((t, m) => t + +m[2], 0)).toBeCloseTo(300 - 2 * PAD.x, 0);
     expect(S.legend!.map(l => l.fill)).toEqual(e.secs.map(s => SEC_COL[s.id]));
   });
-  it('yon ustun: belgilar, kurs, cheklovlar; yMax dan oshmaydi', () => {
+  it('yon ustun (11.12, albom 9-A): boshlangʻich maʼlumotlar — sinf, kurs, hudud, smetaga kirmagan; usul va manba yoʻq; yMax dan oshmaydi', () => {
     const e = estimate(QTY, { rate: 12500, rateAt: '2026-12-04', region: 0.9 }, 14_000), side = costSheet(e, id).side!(0, 0, 60, 200);
-    expect(side).toContain('M — manbali narx'); expect(side).toContain('12 500 · 04.12.2026'); expect(side).toContain('0,90');
+    expect(side).toContain('Hisob uchun boshlangʻich maʼlumotlar'); expect(side).toContain('12 500 · 04.12.2026'); expect(side).toContain('0,90');
+    expect(side).not.toContain('M — manbali narx'); expect(side).not.toContain('Cheklovlar'); expect(side).not.toContain('6 oydan');
+    if (e.unpriced) expect(side).toContain('Smetaga kirmagan');
     const ys = [...side.matchAll(/ y="([\d.]+)"/g)].map(m => +m[1]);
     expect(Math.max(...ys)).toBeLessThanOrEqual(200 + 4);
     expect(Math.max(...[...costSheet(e, id).side!(0, 0, 60, 30).matchAll(/ y="([\d.]+)"/g)].map(m => +m[1]))).toBeLessThan(40);

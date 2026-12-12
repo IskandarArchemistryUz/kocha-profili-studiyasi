@@ -16,7 +16,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`uchburchak
   await page.click('#genGo');
   await expect(page.locator('#genNotes')).toBeVisible();
   const n = await page.evaluate(() => (window as any).__mr.store.doc.buildings.length);
-  const notes = await page.locator('#genNotes').innerText();
+  const notes = (await page.locator('#genNotes').textContent()) ?? '';
   console.log('N', n, notes.replace(/\n/g, ' | ').slice(0, 400));
   expect(notes).not.toContain('ni oshiring');
   if (n === 0) expect(notes).toContain('Bino sigʻmadi');

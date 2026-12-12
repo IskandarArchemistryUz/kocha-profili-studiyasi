@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, sceneSettings, closeSettings } from './fx';
 
 /* 07.12 — qobiq v2 (egasi tasdiqlagan kanvas «Ilova · 5-qadam», bosh sahifa tili):
    header, qadamlar ustuni va panel ekran chetiga yopishgan; ko‘rsatkichlar — pastki holat chizig‘i (sahna eni bo‘ylab);
@@ -57,7 +57,8 @@ test('qobiq 1b: yuqori panel 15 → 8, menyularda — Loyihalar, Sodda/Toʻliq, 
   for (const s of ['#svcPop', '[data-view=plan]', '#camPop', '#presPop', '#teamPop', '#prefPop']) await expect(page.locator(`.top ${s}`)).toBeVisible();
   await expect(page.locator('#teamPop')).toContainText('Ulashish');
   await page.click('#prefPop'); await expect(page.locator('.pop #back')).toBeVisible(); await expect(page.locator('.pop #themeBtn')).toBeVisible(); await page.click('#prefPop');
-  await page.click('#stylePop'); await expect(page.locator('.pop #liteSeg [data-lite=toliq]')).toBeVisible(); await expect(page.locator('.pop #worldBtn')).toBeVisible();
+  await page.click('#stylePop'); await expect(page.locator('.pop #worldBtn')).toBeVisible(); await page.click('#stylePop');
+  await sceneSettings(page); await expect(page.locator('#settings #liteSeg [data-lite=toliq]')).toBeVisible(); await closeSettings(page);   // 08.12: Sozlamalar › Koʻrinish
   await page.click('#stylePop');
   // koʻrinish tugmalari ikki oraliq orasida — yuqori panel oʻrtasiga yaqin
   const mid = await page.evaluate(() => { const r = document.querySelector('.top .seg')!.getBoundingClientRect(); return Math.round((r.left + r.right) / 2 - innerWidth / 2); });

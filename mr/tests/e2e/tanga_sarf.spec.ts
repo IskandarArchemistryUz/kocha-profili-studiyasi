@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 /** Tanga sarfi (27.10): toza yuklash (ticket), faqat-toza turlar, tanga yetmasa, haftalik sinov, tarix */
 const API = 'https://api.test';
 async function mockApi(page: Page, o: { balance?: number; trials?: number } = {}) {
-  const st = { balance: o.balance ?? 30, trials: o.trials ?? 1, gen: 0, spent: 0, tickets: [] as { items: string[]; areaHa: number; stateHash: string; project?: string }[], trialCalls: [] as { kind: string; project?: string }[] };
+  const st = { balance: o.balance ?? 30, trials: o.trials ?? 1, gen: 0, spent: 0, tickets: [] as { items: string[]; areaHa: number; stateHash: string; project?: string }[], trialCalls: [] as { kind: string; project?: string }[], ctxCalls: [] as { areaHa: number; ref: string; project?: string }[] };
   await page.route(`${API}/**`, async r => {
     const u = new URL(r.request().url()), b = r.request().postDataJSON?.() ?? {};
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
@@ -22,6 +22,11 @@ async function mockApi(page: Page, o: { balance?: number; trials?: number } = {}
     if (u.pathname === '/me/history') return json(200, { items: [{ delta: -3, reason: 'export', ref: 'ks.section@abc', created_at: '2026-10-27T18:00:00Z' }, { delta: 30, reason: 'payment', ref: '7', created_at: '2026-10-27T17:00:00Z' }] });
     if (u.pathname === '/prices') return json(200, { items: {}, trials: { wind: { coins: 5, mr: true }, sun: { coins: 4, mr: true }, flats: { coins: 6, mr: true }, area: { coins: 1, mr: false }, gen: { coins: 1, mr: true } }, trialsPerWeek: 1, genFree: 3 });
     if (u.pathname === '/project/info') return json(200, { spent: st.spent, cap: 195, k: 1, genFree: Math.max(0, 3 - st.gen) });
+    if (u.pathname === '/ctx/area') {
+      st.ctxCalls.push(b); const c = b.areaHa <= 400 ? 0 : Math.ceil((b.areaHa - 400 - 1e-6) / 900);
+      if (st.balance < c) return json(402, { error: 'insufficient', message: 'tanga yetarli emas', need: c, balance: st.balance });
+      st.balance -= c; return json(200, { free: !c, charged: c, price: c, balance: st.balance });
+    }
     if (u.pathname === '/trial') {
       st.trialCalls.push({ kind: b.kind, project: b.project });
       if (b.kind === 'gen' && st.gen < 3) { st.gen++; return json(200, { free: true, left: 3 - st.gen, charged: 0, balance: st.balance }); }
@@ -139,4 +144,30 @@ test('ogʻir hisob: haftalik 1 ta bepul, keyin narx bilan soʻraladi; «soʻrama
   await expect.poll(() => st.trialCalls.filter(t => t.kind === 'sun').length).toBe(3);
   await expect(page.locator('#kdTrial')).toHaveCount(0);
   expect(st.balance).toBe(22);
+});
+
+test('atrof hududi: 400 ga dan katta — narx tasdigʻi, tanga yechiladi; kichigi — soʻralmaydi (09.12)', async ({ page }) => {
+  const st = await mockApi(page, { balance: 5 });
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await expect(page.locator('#caPrice')).toHaveText('bepul');
+  await page.click('[data-caq="2000"]');                       // 4 × 4 km = 1 600 ga → 2 tanga
+  await expect(page.locator('#caPrice')).toHaveText('2 tanga');
+  await page.click('#ctxLoad');
+  await expect(page.locator('#kdCtx')).toBeVisible();
+  await expect(page.locator('#kdCtxGo')).toContainText('2 tanga');
+  await page.click('#kdCtxGo');
+  await expect(page.locator('#kdCtx')).toHaveCount(0);
+  expect(st.ctxCalls).toHaveLength(1); expect(st.ctxCalls[0].areaHa).toBeCloseTo(1600, 0); expect(st.ctxCalls[0].ref).toMatch(/:rect:/);
+  expect(st.balance).toBe(3);
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.context.area?.length)).toBe(4);
+  // bekor qilinsa — yuklanmaydi
+  await page.click('#caEdit'); await page.click('[data-cashape=circle]'); await page.click('[data-caq="2000"]');
+  await page.click('#caApply'); await expect(page.locator('#kdCtx')).toBeVisible(); await page.keyboard.press('Escape');
+  expect(st.ctxCalls).toHaveLength(1);
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.context.area?.length)).toBe(4);
+  // 400 ga gacha — soʻralmaydi
+  await page.click('[data-caq="1000"]'); await page.click('#caApply');
+  await expect(page.locator('#kdCtx')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__mr.store.doc.context.area?.length)).toBe(72);
+  expect(st.ctxCalls).toHaveLength(1);
 });

@@ -14,7 +14,7 @@ import { h, svgIcon, IC, fmt, toast } from '../ui/dom';
 import { tr, tf } from '../i18n';
 import { isOwner, setExportGate, exportArea, exportProject, type ExportMode } from '../core/wm';
 import { ensureLogin } from './gate';
-import { check, current, ApiError, quote, exportTicket, useTrial, history, projectInfo, prices, type HistItem, type Prices, type ProjInfo } from './session';
+import { check, current, ApiError, quote, exportTicket, useTrial, ctxAreaCharge, history, projectInfo, prices, type HistItem, type Prices, type ProjInfo } from './session';
 import { buyDialog } from './buy';
 import { authRequired } from './config';
 
@@ -231,6 +231,37 @@ export async function useHeavy(kind: Heavy, ref?: string): Promise<boolean> {
   });
 }
 
+/**
+ * 09.12 (egasi): katta atrof hududi — narx maydondan (400 ga gacha bepul). Narx koʻrsatilib tasdiq soʻraladi;
+ * shu hudud (ref) qayta yuklansa — server qayta yechmaydi. true — yuklash mumkin.
+ */
+export async function useCtxArea(ha: number, coins: number, sub: string, ref: string): Promise<boolean> {
+  if (freeMode() || coins <= 0) return true;
+  if (!await ensureLogin(undefined, tr('Katta atrof hududi uchun kiring. 400 ga gacha — bepul.'))) return false;
+  const pid = exportProject(), key = `${pid ?? 'mehmon'}:${ref}`;
+  return new Promise<boolean>(resolve => {
+    let ok = false, busy = false;
+    const D = dialog('kdCtx', tr('Katta atrof hududi'), tf('${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.', { a: fmt(400), b: fmt(900) }));
+    const go = opt('kdCtxGo', 'pri', tr('Atrofni yuklash'), `${sub} · ${fmt(ha, ha < 100 ? 1 : 0)} ga`, tf('${n} tanga', { n: fmt(coins) }), async () => {
+      if (busy) return; busy = true; go.disabled = true; D.msg.hidden = true;
+      try {
+        const r = await ctxAreaCharge(Math.round(ha * 10) / 10, key, pid);
+        void check(true);
+        if (r.charged) toast(tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(r.charged), b: fmt(r.balance) }));
+        else if (r.capped) toast(tr('Loyiha shifti toʻlgan — bepul'));
+        ok = true; D.close();
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 402) short(D.msg, e, coins);
+        else { D.msg.hidden = false; D.msg.textContent = tr(e instanceof ApiError ? e.message : 'Xato yuz berdi — qayta urinib koʻring'); }
+        busy = false; go.disabled = false;
+      }
+    });
+    D.box.append(h('div', { class: 'kd-opts' }, go), balRow(), D.msg);
+    void D.done.then(() => resolve(ok));
+    go.focus();
+  });
+}
+
 /** «Soʻramasdan yechilsin» — hisob menyusidan oʻchirish */
 export const autoPayOn = (): boolean => autoPay(exportProject());
 export function autoPayOff(): void { const p = exportProject(); if (p) setAutoPay(p, false); emit(); }
@@ -238,7 +269,7 @@ export function autoPayOff(): void { const p = exportProject(); if (p) setAutoPa
 export function setAutoPayHere(on: boolean): void { const p = exportProject(); if (p) setAutoPay(p, on); emit(); }
 
 /* ---------- 3) mening tangalarim ---------- */
-const REASON: Record<string, string> = { export: 'Toza fayl', trial: 'Ogʻir hisob', payment: 'Sotib olindi', pay: 'Sotib olindi', topup: 'Sotib olindi', gift: 'Sovgʻa', bonus: 'Sovgʻa', promo: 'Sinov kirishi', refund: 'Qaytarildi', agent: 'Maslahatchi', agent_refund: 'Qaytarildi', admin: 'Tuzatish' };
+const REASON: Record<string, string> = { export: 'Toza fayl', trial: 'Ogʻir hisob', payment: 'Sotib olindi', ctx: 'Atrof hududi', pay: 'Sotib olindi', topup: 'Sotib olindi', gift: 'Sovgʻa', bonus: 'Sovgʻa', promo: 'Sinov kirishi', refund: 'Qaytarildi', agent: 'Maslahatchi', agent_refund: 'Qaytarildi', admin: 'Tuzatish' };
 const ITEM_NAME: Record<string, string> = {
   'mr.album': 'Albom PDF', 'mr.dxf': 'DXF — reja', 'mr.dxf3d': 'DXF — 3D', 'mr.glb': 'GLB / OBJ', 'mr.tik': 'TIK — Excel', 'mr.norm': 'Meʼyoriy hisobot', 'mr.ifc': 'IFC4',
   'mr.sheet': 'Varaq', 'mr.axo': 'Aksonometriya', 'mr.floors': 'Qavat rejalari', 'mr.png': 'PNG', 'chz.album': 'Chizmadon albomi', 'ks.section': 'Koʻcha kesimi', 'ks.a3': 'Koʻchasoz A3',

@@ -2,6 +2,7 @@
  * Loyiha oynasi: chapda qadamlar qatori, yonida qadam paneli, markazda sahna, pastda koʻrsatkichlar.
  * Qadam almashganda faqat panel almashadi — sahna, kamera va hujjat joyida qoladi.
  */
+import { APPS, OPENS, type App } from './apps';
 import { siteCondResults, isSiteRule } from '../norms/sitecond';
 import polygonClipping from 'polygon-clipping';
 import { repairGen } from '../core/normfix';
@@ -16,14 +17,17 @@ import { staleGen, spacingIssues } from '../core/spacing';
 import type { Obstacle3 } from '../core/genfix';
 import { reconcileKeep, type KeepCand } from '../core/keep';
 import { Scene3D, STYLES2, FRAMES, LENSES, migrateStyle, type ViewMode, type SceneStyle, type SceneStyle2 } from '../scene/scene';
-import { autosave, exportJSON, cachePut, cacheGet, putProject, type AutoSaver } from '../storage/db';
+import { autosave, exportJSON, cachePut, cacheGet, putProject, getLayerData, putLayerData, deleteLayerData, type AutoSaver } from '../storage/db';
+import { parseTopo, planTopo, mergeTopo, fitXyz, fitFromCity, cityFitOf, topoCrsLabel, TOPO_ACCEPT, type TopoMeta, type PlanLine } from '../core/topo';
+import { openTopoFit, cityMem, rememberCity } from './topofit';
+import { applyPads, padGround, padBalanceZ, PAD_SLOPES, type Pad } from '../core/pads';
 import { openChzProjects } from './chzprojects';
 import { otishTo, otishRun, type OtId } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
-import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, SOCIAL_KEYS, type CostSet, type CostIn, type SocialKey, type Tri } from '../core/cost';
+import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, type CostSet, type CostIn, type Tri } from '../core/cost';
 import { costTable, costChartSvg, costXlsxRows, type CostSheetIn } from '../core/costsheet';
-import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0 } from '../core/feas';
+import { feasibility, type Feas, type FeasSet, SALES_PCT0, PARK_SOLD0, TARGET0 } from '../core/feas';
 import { withStages, trustText } from '../core/trust';
 import { PLACES, YT_CODE, autoPlace } from '../core/market';
 /** «2024-07» → «07.2024»; «2026» → «2026» */
@@ -35,6 +39,8 @@ import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/s
 import { swotXlsxRows, swotSheet, swotText, type SwotSheetIn } from '../core/swotsheet';
 import { feasXlsxRows, feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { tia } from '../core/tia';
+import { obodSummary, obodAreas, type ObodGid } from '../core/obod';
+import { obodBlock, obodMini, secList } from './obodui';   // 10.12: boʻlimlar — bosib ochiladi, obodonlashtirish — guruhlangan blok
 import { tiaSheet, tiaXlsxRows, type TiaSheetIn } from '../core/tiasheet';
 import { stageSums } from '../core/stagesheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
@@ -42,7 +48,7 @@ import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from '
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
 import { shareDialog } from './shareui';
-import { teamPanel, type TeamPanel } from './teamui';
+import { teamPanel, stepStrip, type TeamPanel, type TeamTab } from './teamui';
 import { Compute, type Computed } from '../workers/compute';
 import { paintLegend, type LegendItem } from '../core/axopaint';
 import { resolveAxo, type AxoEdit, type AxoPick } from '../core/axoedit';
@@ -61,7 +67,7 @@ import { startTour } from './tour';   // 08.12: bitta Sozlamalar oynasi
 import { dropdown, range, stepper, sw } from './controls';
 import { pg } from './pictos';
 import { LABEL_MODES } from '../core/labels';
-import { ClickTool, LineTool, PolygonTool, RectTool, AxisTool, MeasureTool, SectionLineTool, StripTool, type Tool } from './tools';
+import { ClickTool, LineTool, PolygonTool, RectTool, AxisTool, MeasureTool, SectionLineTool, StripTool, showHud, type Tool } from './tools';
 import { stripSections } from '../core/stripline';
 import { szzOf, suvZones, objZone, OBJ, OBJ_BY, OBJ_GROUPS, OQOVA_Q, SUV_NAMES, SUV_Q, SUV_QS, limitAreaHa, isActive, limitZones, bufferLocal, SZZ_DENY, type Limit, type LimitKind, type SuvType, type ObjGroup } from '../core/limits';
 import { computePlan, pointIn, offsetLine, safeUnion, type PlanGeo, type Block } from '../core/plan';
@@ -90,10 +96,15 @@ import { gstyleById, useColorOf, sceneBase } from '../core/gstyle';
 import { clipLine } from '../scene/context3d';
 import type { Use, ZoneLabel, RoundKind } from '../core/doc';
 import { autoSetback, blockStreetWidth, SB_HW, edgeKinds, boundaryNeed, azOf, insetVar, sb79Applies, edgeHeights, type AutoSetback, type EdgeKind } from '../core/setback';
-import { DEFAULT_GEN, UG_STREET, UG_SIDE, generate, minWidth, usePreset, typoAllowed, useCompatible, PARK_NAME, TYPO_NAME, type GenParams, type ParkingKind, type Typology } from '../core/generator';
+import { DEFAULT_GEN, UG_STREET, UG_SIDE, generate, inset, minWidth, usePreset, typoAllowed, useCompatible, PARK_NAME, TYPO_NAME, type GenParams, type ParkingKind, type Typology } from '../core/generator';
 import { PARK_MOD, PARK_MODS, isTashkent } from '../core/parking';
+import { openLot, DRIVE_W, type LotCover } from '../core/openlot';
+/** 09.12: «Avtoturargoh» parseli panel holati — tur, qavatlar; ochiq uchun variant (joy burchagi, daraxt, yashil tasma, qoplama) */
+type MlSt = { t: 'ochiq' | 'kop'; f: number; mod: 'p90' | 'p60' | 'p45'; trees: number; strip: boolean; cover: LotCover };
+import { ugPlan, liftCores } from '../core/parkplan';
 import { mlParking, need413, pct5, ML, OPEN_413, trimT30, ringDist, type T30Obs } from '../core/mlpark';
-import { autoEntries, entryReport, hasEntryRules, isUg } from '../core/parkenv';
+import { autoEntries, entryEnv, entryReport, hasEntryRules, isUg } from '../core/parkenv';
+import { entryChecks } from '../core/parkentry';
 import { aptRooms } from '../core/aptrooms';
 import { insetRobust } from '../core/offset';
 import { genRing } from '../core/slits';
@@ -116,7 +127,10 @@ import { injectCss as injectChzCss } from './chzsend';
 import { facadeSegs } from '../core/sectionplan';
 import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
-import { matchDistrict, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
+import { COUNTRY_UZ } from '../core/countries-uz';
+import { placeCode, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
+import { inToshkentShahar } from '../core/toshkentshahar';
+import { inYangiToshkent } from '../core/yangitoshkent';
 import { loadGeo, resolve, placeName } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
@@ -134,7 +148,7 @@ import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
 import { JOBS_NOTE } from '../core/jobs';
 import { landscape, SOIL_DEF } from '../core/landscape';
-import { MATS, roofParts, hexStr, roofUseOf, baseFloors, type Mat, type MatBase, type Roof, type RoofUse } from '../core/roof';
+import { MATS, roofParts, hexStr, roofUseOf, baseFloors, shapeOf, roofFloors, roofRise, type Mat, type MatBase, type Roof, type RoofUse } from '../core/roof';
 import { ACP_CORES, facadeFire } from '../core/fasadfire';
 import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type Rail } from '../core/tomtosiq';
 import { ROOF_EDGE, ROOF_OTHER } from '../core/tomust';
@@ -144,12 +158,15 @@ import { winDef, type Win, type Bal } from '../core/facade';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
+import { isSlant, slantTiers, slantEdge, slantCenter, slantSharedOf, tizmaPlan, type Slant } from '../core/slant';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
 import type { Shade } from '../core/doc';
 import { hydrology, HAND_BINS, TWI_BINS, type Hydro } from '../core/hydro';
 import { UserLayersUI } from './userlayersui';
 import { parseBoundary, crsLabel, areaFrame, clipOsmToArea, ringAreaM2, BOUNDARY_ACCEPT, AREA_FREE_RADIUS, type Boundary } from '../core/boundary';
 import { CTX_R_MIN, CTX_R_MAX } from '../core/doc';
+import { CtxArea, caFromRing, caRing, caHa, caPrice, caSize, caPriceText, type CAShape } from './ctxarea';
+import { CTX_FREE_HA, CTX_STEP_HA } from '../core/boundary';
 import { featureColor, withOverrides, UL_KINDS, type ULFeature } from '../core/userlayers';
 import { openColor, closeColor } from './colorpicker';
 import { coverClassifier, surfaceT, heatColor, HEAT_BINS } from '../core/heat';
@@ -167,6 +184,7 @@ import { PALETTES, palOf, basePrefs, setBasePrefs } from '../context/mapstyle';
 import { projectStreetsGeo, CURB_R, CURB_R_RECON } from '../scene/streets3d';
 import { openGraphics, downloadIllustrator } from './graphics';
 import { norm as normSheet } from './sheets';
+import type { AlbumHas, FillKind, FillRes } from '../core/albumpick';   // 11.12: «Yuklab toʻldirish»
 import { openChizmadon } from '../chizmadon/ui';
 import type { ChInbox } from '../chizmadon/model';
 import type { PlanSrc, PlanMap } from '../chizmadon/materials';
@@ -181,6 +199,7 @@ import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
 import { summary, bboxAround } from '../context/osm';
 import { isGenplanLayer, gpCovers, gpLabel, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
+import { isKadastrLayer, kdModeOf, kdRing, KADASTR_SITE, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_TURI_COLORS, type KdMode } from '../context/kadastr';
 import { gpSiteParts, siteSig, gpSummary } from '../core/gpsite';
 import { snapToCorridor, streetFit, type Corridor } from '../core/redline';
 import { geocode, bboxKm, type Place } from '../context/geocode';
@@ -200,7 +219,11 @@ import { mrTools, type MrHost } from '../agent/tools-mr';
 import { quote as quoteApi } from '../account/session';
 import { pgaToBall, SEIS_HINT, SCALE_TXT } from '../core/seismichint';
 import { suggestBall } from '../core/seismicgrid';
-import { VARIANT_FREE, coinsDialog, useHeavy, siteGate, siteOk, PAID_STEP_FROM, priceTag, itemTag, onPrices, autoPayOn, autoPayOff } from '../account/pay';
+import { eskizMenu, paintEskizBtn } from './eskizui';
+import { EskizCards } from './eskizcards';
+import { openBase, switchEskiz } from '../core/eskiz';
+import type { EskizKpi } from '../core/doc';
+import { VARIANT_FREE, coinsDialog, useHeavy, useCtxArea, siteGate, siteOk, PAID_STEP_FROM, priceTag, itemTag, onPrices, autoPayOn, autoPayOff } from '../account/pay';
 
 /** yer sathi xaritasi legendasi (Qatlamlar paneli va varaq) */
 type MapInfo = { title: string; bins: { color: number; label: string }[]; stats: string[]; note: string };
@@ -212,13 +235,17 @@ const TOOLS: [ToolMode, string, string][] = [
   ['section', 'Kesim (S)', '<path d="M3 12h18" stroke-dasharray="3 2"/><path d="M6 12V6h12v6M6 12v6h12v-6" opacity=".45"/>'],
   ['pipette', 'Pipetka — uslubni nusxalash (I)', '<path d="M14 4l6 6-2 2-6-6zM12 8l-7 7v4h4l7-7"/>'],
 ];
-const TYPO_SHORT: Record<string, string> = { avto: 'Avto (UMN)', yakka: 'Yakka uylar', taunhaus: 'Taunhauslar', juft: 'Juft uylar', hovli: 'Hovli uylar', klaster: 'Berk koʻcha klasteri', villa: 'Shahar villalari', perimetr: 'Perimetral blok', qatorlar: 'Qatorlar', minora: 'Minoralar', blok_minora: 'Blok + minora', blok_villa: 'Blok + villalar', ofis_plita: 'Ofis plitalari', ofis_minora: 'Ofis minoralari', ofis_hovli: 'Hovlili ofis', meh_plita: 'Mehmonxona korpusi', meh_minora: 'Mehmonxona minorasi', savdo_blok: 'Savdo markazi', savdo_minora: 'Savdo + minora', savdo_qator: 'Savdo qatori', ombor: 'Ombor bloki' };
+const TYPO_SHORT: Record<string, string> = { pogona: 'Pogʻonali perimetr', taroq: 'Taroq', ochiq: 'Ochiq kvartal', uklaster: 'Klaster (U guruhlar)', siniq: 'Siniq lamel', avto: 'Avto (UMN)', yakka: 'Yakka uylar', taunhaus: 'Taunhauslar', juft: 'Juft uylar', hovli: 'Hovli uylar', klaster: 'Berk koʻcha klasteri', villa: 'Shahar villalari', perimetr: 'Perimetral blok', qatorlar: 'Qatorlar', minora: 'Minoralar', blok_minora: 'Blok + minora', blok_villa: 'Blok + villalar', ofis_plita: 'Ofis plitalari', ofis_minora: 'Ofis minoralari', ofis_hovli: 'Hovlili ofis', meh_plita: 'Mehmonxona korpusi', meh_minora: 'Mehmonxona minorasi', savdo_blok: 'Savdo markazi', savdo_minora: 'Savdo + minora', savdo_qator: 'Savdo qatori', ombor: 'Ombor bloki' };
 /** Tipologiya guruhlari (31.10; 14.11 audit «Hajm» doskasi): 3 guruh — past qavatli (1–3 qavat) · koʻp qavatli turar joy (avto shu yerda) · noturar.
  *  Parselga mos kelmaydigan plitkalar koʻrsatilmaydi — guruhda faqat mosi (sanoq «N ta» bilan bir xil). */
-const TYPO_GROUPS: [string, Typology[]][] = [['Past qavatli', ['yakka', 'juft', 'taunhaus', 'hovli', 'klaster']], ['Koʻp qavatli turar joy', ['avto', 'perimetr', 'qatorlar', 'blok_minora', 'minora', 'villa', 'blok_villa']], ['Noturar', ['ofis_plita', 'ofis_minora', 'ofis_hovli', 'meh_plita', 'meh_minora', 'savdo_blok', 'savdo_minora', 'savdo_qator', 'ombor']]];
+const TYPO_GROUPS: [string, Typology[]][] = [['Past qavatli', ['yakka', 'juft', 'taunhaus', 'hovli', 'klaster']], ['Koʻp qavatli turar joy', ['avto', 'perimetr', 'pogona', 'ochiq', 'qatorlar', 'taroq', 'siniq', 'uklaster', 'blok_minora', 'minora', 'villa', 'blok_villa']], ['Noturar', ['ofis_plita', 'ofis_minora', 'ofis_hovli', 'meh_plita', 'meh_minora', 'savdo_blok', 'savdo_minora', 'savdo_qator', 'ombor']]];
 const LOW_T: Typology[] = ['yakka', 'juft', 'taunhaus', 'hovli', 'klaster'];
 /** 18.11 (T0): generatsiya natijasi imzosi (mahalliy metr, 1 m ga yaxlitlangan halqalar + qavat) — takror variantni aniqlash uchun */
 const secSig = (xs: { ring: XY[]; floors: number }[]): string => xs.map(x => `${Math.round(x.floors)}:${x.ring.map(p => `${Math.round(p[0])},${Math.round(p[1])}`).join(';')}`).sort().join('|');
+/** 08.12: yer sathi xaritalari — nomi, izohi va qaysi qadamda */
+const MAP_NAME: Record<string, string> = { yoq: 'Yoʻq', issiq: 'Yuza qizishi', hand: 'Suv bosish xavfi (HAND)', twi: 'Namlik (TWI)', kor: 'Koʻrinish — loyiha', kor0: 'Koʻrinish — hozir' };
+const MAP_NOTE: Record<string, string> = { yoq: 'xaritani olib tashlash', issiq: 'taxmin: qoplama + soya, 15 iyul 11–17', hand: 'drenajdan balandlik, relyef boʻyicha', twi: 'suv yigʻiladigan pastliklar', kor: 'har nuqtadan 100 m atrofga koʻrinadigan maydon', kor0: 'oʻsha nuqtalar, faqat mavjud binolar' };
+const MAP_STEP: Record<string, string> = { yoq: '', issiq: 'quyosh', hand: 'muhandis', twi: 'muhandis', kor: 'xizmat', kor0: 'xizmat' };
 const ICON = {
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>',
@@ -235,6 +262,13 @@ const ICON = {
 };
 
 const DL = '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', EYE = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6"/>', SUN = '<path d="M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', WALK = '<path d="M11.5 4.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M10 21l2.2-6.2 2.8 2.7V21M8.5 11.5L12 8.5l2.8 2 2.7 1M12 8.5l-1.8 6.3"/>';
+/** 10.12: generatsiya izohlari sarlavhasi — birinchi izoh qavsgacha (meʼyor havolasisiz), qolganlari soni bilan */
+function genHead(ns: string[]): string {
+  const f = ns.find(n => n.startsWith('Meʼyorga moslash')) ?? ns[0];
+  let a = f.replace(/\s*\([^()]*\)/g, '').replace(/[.:;,\s]+$/, '');
+  if (a.length > 90) a = a.slice(0, 88).replace(/\s+\S*$/, '') + '…';
+  return ns.length > 1 ? `${a} · ${tf('yana ${n} ta', { n: ns.length - 1 })}` : a;
+}
 /** 31.10 (A variant): qadam izohi — birinchi gap koʻrinadi, qolgani «Batafsil» ostida (matn oʻzgarmagan) */
 function leadEl(t: string): HTMLElement {
   const m = /^(.{24,}?[.:;])\s+(.+)$/s.exec(t);
@@ -271,6 +305,10 @@ function insolSig(d: Project): string {
 
 /** Render belgisi (kamera ustida uchqun) */
 const REN_IC = '<path d="M4 9h3l2-3h6l2 3h3v10H4zM12 11a3 3 0 1 0 0 6a3 3 0 1 0 0-6M19 3l.6 1.4L21 5l-1.4.6L19 7l-.6-1.4L17 5l1.4-.6z"/>';
+/** 11.12: «Mavjud koʻchalar» kartasining bitta qatori — bir nomli OSM yoʻllari birlashtiriladi */
+type MkRow = { key: number; ids: number[]; name: string; cls: string; len: number; lines: XY[][]; st: 'keep' | 'del' | null; grp?: 'foot' | 'service' };
+const MK_FOOT = /^(footway|path|pedestrian|steps|cycleway|track|bridleway|corridor)$/;
+
 export class Editor {
   readonly store: Store;
   private scene!: Scene3D;
@@ -281,6 +319,9 @@ export class Editor {
   private last: Computed | null = null;
   private step: StepDef;
   private tool: Tool | null = null;
+  /** 09.12: atrof hududi — toʻrtburchak / doira (ui/ctxarea.ts); careaEdit — atrof yuklangach hududni oʻzgartirish rejimi */
+  private carea!: CtxArea;
+  private careaEdit = false;
   private sel: string | null = null;
   private floors = 9;
   private nonRes = 1;
@@ -303,6 +344,7 @@ export class Editor {
   private ul!: UserLayersUI;
 
   constructor(host: HTMLElement, doc: Project, private onExit: () => void) {
+    doc = openBase(doc);   // 09.12: eskizlar — loyiha asosiy eskizda ochiladi
     this.store = new Store(doc); this.prevDoc = doc;
     this.syncSeismic();   // 14.11: xorijiy loyihada seysmiklik sukuti — 6
     this.step = STEPS.find(s => s.id === (doc.site ? 'hajm' : 'uchastka'))!;
@@ -311,13 +353,15 @@ export class Editor {
     track(`mr/step/${this.step.id}`, true);   // boshlangʻich qadam ham voronkaga (egasi paneli)
     this.root = this.build();
     host.replaceChildren(this.root);
-    this.scene = new Scene3D(this.el.scene); this.scene.pvStep = this.step.id === 'hajm';
+    this.scene = new Scene3D(this.el.scene); this.scene.pvStep = this.step.id === 'hajm'; this.scene.padsOn = this.step.id === 'muhandis';
+    this.carea = new CtxArea(this.scene, this.el.scene, () => this.store.doc.origin, { live: () => this.careaLive(), done: () => this.renderPanel() });
     // tungi rejimda sahna foni: html[data-theme] boʻyicha (tema tugmasi ham, tashqi oʻrnatish ham)
     { const de = document.documentElement, sync = () => { const dk = de.dataset.theme === 'dark'; this.scene.setDark(dk); if (dk !== this.night) { this.night = dk; this.nightPick = null; this.syncFade(); } }; sync();
       const mo = new MutationObserver(sync); mo.observe(de, { attributes: true, attributeFilter: ['data-theme'] }); this.off.push(() => mo.disconnect()); }
     try { if (localStorage.getItem('mr-paper') !== '0') this.el.scene.setAttribute('data-paper', ''); } catch { this.el.scene.setAttribute('data-paper', ''); }
     this.scene.onLabels = () => this.renderLblBar();
     try { if (localStorage.getItem('mr-detail') === '0') this.scene.detail = false; } catch { /* */ }
+    try { const v = JSON.parse(localStorage.getItem('mr-limhide') ?? '[]'); if (Array.isArray(v) && v.length) this.scene.setLimitHidden(v); } catch { /* */ }
     try { if (localStorage.getItem('mr-lite') === 'toliq') this.scene.lite = 'toliq'; } catch { /* */ }
     // 18.11 (T3): «Toʻliq» rejimida kamera harakatida kadrlar sekin (≤ 18 kadr/s) — bir marta «Sodda»ga oʻtiladi va aytiladi
     this.scene.onSlow = () => { (this.root?.querySelector('#liteSeg [data-lite=sodda]') as HTMLButtonElement | null)?.click(); toast(tr('Sahna sekin ishlayapti — «Sodda» rejim yoqildi (uzoqdagi derazalar va daraxt tanalari yashirindi). «Toʻliq» ga qaytish mumkin.')); };
@@ -337,7 +381,7 @@ export class Editor {
     this.off.push(this.store.subscribe(c => this.onChange(c.doc)));
     this.bindScene(); this.bindKeys();
     this.scene.onZoomOutLimit = () => { if (!this.world.open && !document.querySelector('.gx')) void this.openWorld(); };
-    { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); }); }; }
+    { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); this.careaFollow(); }); }; }
     this.renderAll(); this.recompute();
     this.consumeKs();   // 05.12: Koʻchasozda (loyiha ichidan) tahrirlangan koʻcha profillari
     this.consumeJoySite();   // 05.12 (sinov 11): Joyshunosda chizilgan uchastka
@@ -396,15 +440,18 @@ export class Editor {
     return b;
   }
   private team: TeamPanel | null = null;
-  /** «Jamoa» paneli (izohlar, dahalar): ochiq boʻlsa — yopadi */
-  private openTeam(): void {
+  /** 09.12: qadam sarlavhasi ostidagi «Masʼul · holat» (Jamoa → «Qadamlar» maʼlumoti) */
+  private owners = stepStrip({ docId: () => this.store.doc.id, openSteps: () => this.openTeam('q') });
+  /** «Jamoa» paneli (izohlar, dahalar, qadamlar): ochiq boʻlsa — yopadi; boʻlim berilsa — oʻsha boʻlim ochiladi */
+  private openTeam(tab?: TeamTab): void {
     this.team ??= teamPanel({
       doc: () => this.store.doc, scene: this.el.scene, step: () => STEPS.indexOf(this.step) + 1,
       pick: (x, y) => this.scene.pick(x, y),
       toScreen: (x, y) => this.scene.toScreen(x, y, this.scene.H(x, y)),
       openShare: () => void this.openShare(),
+      changed: () => this.owners.refresh(),
     });
-    if (this.team.isOpen) this.team.close(); else this.team.open();
+    if (tab) this.team.open(tab); else if (this.team.isOpen) this.team.close(); else this.team.open();
   }
   /** «Ulashish» oynasi; loyiha shu yerda bulutga koʻchirilsa — sinxron qayta ulanadi; aʼzo chiqib ketsa — loyihalar sahifasiga */
   private async openShare(): Promise<void> {
@@ -422,7 +469,7 @@ export class Editor {
     } catch { /* internet yoʻq — keyinroq sinxron */ }
   }
 
-  dispose(): void { this.team?.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
+  dispose(): void { this.team?.dispose(); this.owners.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
     { const c = this.cloud; void c.flush().catch(() => {}).finally(() => c.dispose()); } this.off.forEach(f => f()); this.ul.dispose(); this.scene.dispose(); }
 
   /* ---------- qobiq ---------- */
@@ -446,17 +493,13 @@ export class Editor {
     const top = h('div', { class: 'top glassbar' },
       h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab portali' }, logoSvg(18), 'Archemistry Lab'),
       this.svcBtn(), this.svcTabsEl(),
-      name, save,
+      name, this.eskizBtn(), save,
       h('span', { class: 'spacer' }),
       seg, this.camBtn(),
       h('span', { class: 'spacer spacer2' }),
       this.agentBtn(),
       // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda; id lar saqlangan. 07.12: birinchi — sahna (taqdimot) rejimi
-      this.popBtn('presPop', tr('Taqdimot'), () => h('div', { class: 'col menu-col' },
-        // 18.11 (T1, egasi: taqdimotda noutbuk ekranida sahna koʻrinmay qoldi): sahna rejimi; P / Esc
-        h('button', { class: 'mi', id: 'sahnaBtn', 'aria-pressed': String(this.sahna), onclick: () => { this.closePop(); this.setSahna(!this.sahna); } }, h('b', {}, tr('Sahna rejimi (P)')), h('span', {}, tr('Panellar yashiriladi — taqdimot uchun. Chiqish: Esc'))),
-        h('button', { class: 'mi', id: 'gxOpen', onclick: () => { this.closePop(); this.startFrame(); } }, h('b', {}, tr('Grafika')), h('span', {}, tr('Masshtabli varaqlar: bosh reja, zonalash, figure-ground, landshaft — SVG/PNG'))),
-        h('button', { class: 'mi', id: 'chOpen', onclick: () => { this.closePop(); this.openCh(); } }, h('b', {}, tr('Chizmadon')), h('span', {}, tr('Taqdimot albomi va tahlil diagrammalari'))))),
+      this.popBtn('presPop', tr('Taqdimot'), () => this.presBody()),
       // 01.12 (jamoa ishi): bitta tugma — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts)
       this.teamBtn(),
       this.acctBtn(), this.prefBtn(lang, theme));
@@ -528,8 +571,10 @@ export class Editor {
     if (this.sel && !doc.buildings.some(b => b.id === this.sel)) this.sel = null;
     if (p.buildings !== doc.buildings && this.apt.stats) this.clearApt();
     (this.el.name as HTMLInputElement).value = doc.name;
+    if (p.eskizActive !== doc.eskizActive || p.eskizlar !== doc.eskizlar) { paintEskizBtn(this.el.eskiz, doc); this.eskCards.changed(); }
     this.scene.setSelection(this.sel); this.safeSceneUpdate(doc);
     if (p.userLayers !== doc.userLayers || p.origin !== doc.origin || p.settings.floorHeight !== doc.settings.floorHeight) this.ul.sync(doc);
+    if (p.topo !== doc.topo || p.pads !== doc.pads) void this.syncTopo();
     this.renderAll(); this.recompute();
   }
 
@@ -540,6 +585,7 @@ export class Editor {
     const seq = ++this.recSeq, doc = this.store.doc, live = this.distLive(), c = await this.compute.run(live === doc.settings.district ? doc : { ...doc, settings: { ...doc.settings, district: live } });   // 05.12 (sinov 34): tuman joydan
     if (seq !== this.recSeq) return;
     this.last = c; this.renderKpi(); this.refreshIssue();
+    this.eskCards.live(doc, c);   // 10.12: eskiz kartalari (ochiq boʻlsa)
     this.scene.setRoofBoxes(doc, c.d.roofBoxes ?? []);   // 08.12 (T2): tom ustqurmalari workerdan
     { this.scene.setStreetOverlap(c.d.streetOverlap.flatMap(x => { const b = doc.buildings.find(y => y.id === x.bid); const top = b ? bLevels(doc.settings, b).top : 0; return x.polys.map(ring => ({ ring, top })); })); }
   }
@@ -597,7 +643,7 @@ export class Editor {
   /** Til va tema (31.10, A variant): sarlavhada bitta tishli gʻildirak; ichida — oʻsha boshqaruvlar (id lar: langSw, themeBtn) */
   /** 08.12 (egasi: «Claude dagi kabi bitta Sozlamalar»): hisob va «⋯» — bitta tugma (#prefPop). Kirgan — ism harfi; menyu: balans, tanga,
    *  Loyihalar, til, tema, ulashish, «Sozlamalar» oynasi (ui/settings.ts), chiqish. id lar avvalgidek (#acctBal, #acctBuy, #acctCoins, #acctOut, #back, #langSw, #themeBtn) */
-  private setOpts(): SetOpts { return { onLang: l => this.setLang(l), onLogout: () => this.afterLogout(), tour: () => startTour(0) }; }
+  private setOpts(): SetOpts { return { onLang: l => this.setLang(l), onLogout: () => this.afterLogout(), tour: () => startTour(0), scene: () => this.sceneSettings() }; }
   private afterLogout(): void { if (needsLogin(this.step.id)) this.go(STEPS.find(x => x.id === 'uchastka')!); }
   private acctOn(): boolean { return !!currentUser() && authRequired() && !isLinkOwner(); }
   private prefBtn(lang: HTMLElement, theme: HTMLElement): HTMLElement {
@@ -702,10 +748,39 @@ export class Editor {
       else if (icon) { p.style.top = `${r.bottom + 6}px`; p.style.right = `${Math.max(8, window.innerWidth - r.right)}px`; p.style.maxHeight = `${window.innerHeight - r.bottom - 20}px`; }
       else { p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`; }
       document.body.append(p); this.pop = p; b.setAttribute('aria-expanded', 'true');
-      const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); }; setTimeout(() => document.addEventListener('click', off), 0);
+      const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); document.removeEventListener('keydown', esc, true); }; setTimeout(() => document.addEventListener('click', off), 0);
+      // Esc — menyuni yopadi (sahna asbobiga yetmaydi)
+      const esc = (ev: KeyboardEvent) => { if (ev.key !== 'Escape') return; document.removeEventListener('keydown', esc, true); if (this.pop !== p) return; ev.stopPropagation(); this.closePop(); document.removeEventListener('click', off); };
+      document.addEventListener('keydown', esc, true);
     } });
     if (icon) b.append(svgIcon(icon), h('span', {}, label)); else b.append(h('span', {}, label), svgIcon(IC.chevDown));
     return b;
+  }
+  /** 09.12 (egasi tasdiqlagan prototip): eskizlar — loyiha nomi yonida; roʻyxat, nusxa / toza, asosiy (ui/eskizui.ts, core/eskiz.ts) */
+  private eskizBtn(): HTMLElement {
+    const b = this.popBtn('eskizPop', tr('Eskizlar'), () => eskizMenu({
+      doc: () => this.store.doc, close: () => this.closePop(), kpi: () => this.eskizKpi(), cards: () => this.eskCards.toggle(true),
+      apply: (next, label) => this.run(() => this.store.replace(next, label)),
+    }));
+    b.classList.add('eskb'); paintEskizBtn(b, this.store.doc); this.el.eskiz = b;
+    return b;
+  }
+  /** 10.12 (2-bosqich): sahna pastidagi eskiz kartalari va solishtirish jadvali */
+  private eskCardsI: EskizCards | null = null;
+  private get eskCards(): EskizCards {
+    return this.eskCardsI ??= new EskizCards({
+      doc: () => this.store.doc, stage: this.el.stage, openMenu: () => this.el.eskiz?.click(),
+      prep: d => { const live = this.distLive(); return live === d.settings.district ? d : { ...d, settings: { ...d.settings, district: live } }; },
+      switchTo: (id, name) => this.run(() => this.store.replace({ ...switchEskiz(this.store.doc, id, this.eskizKpi()), updated: new Date().toISOString() }, tf('Eskizga oʻtish: ${n}', { n: name }))),
+    });
+  }
+  /** Joriy eskizning oxirgi hisobi — roʻyxatda va boshqa eskizga oʻtganda saqlanadi */
+  private eskizKpi(): EskizKpi | undefined {
+    const c = this.last; if (!c) return undefined;
+    const u = c.results.find(r => r.id === 'umn-66');
+    const k: EskizKpi = { ...(c.d.gfa ? { gfa: Math.round(c.d.gfa) } : {}), ...(u?.value ? { umn: Math.round(u.value * 100) / 100 } : {}), ...(c.d.population ? { pop: Math.round(c.d.population) } : {}) };
+    try { k.fail = this.allRules(true).filter(r => r.status === 'fail').length; } catch { /* meʼyorlar hali hisoblanmagan */ }
+    return k;
   }
   /** 3-PR (14.11): «Master reja ▾» — shu loyiha ichida boshqa xizmatni ochish (?p= — kontekst manzilda, holat loyihaga ajratilgan) */
   private svcBtn(): HTMLElement {
@@ -749,28 +824,24 @@ export class Editor {
     const g = this.store.doc.gstyle, gs = !!g && g !== 'joriy';
     this.run(() => this.store.dispatch({ type: 'setContext', patch: gs ? { gsSat: k === 'sputnik' } : { base: k } }));
   }
+  /** 08.12 (egasi tanlovi «Eskizdagidek qil»): «Uslub» — bitta uslub tanlovi (9), fon (Sxematik · Sunʼiy yoʻldosh · Dunyo), yigʻiq «Fon rangi va nomlar».
+   *  Koʻchdi (id lar oʻsha): grafika shabloni (#scGStyle) va portlatilgan qatlamlar (#exOn, #exGap) — «Taqdimot» menyusiga;
+   *  sahna tafsiloti (#liteSeg), batafsil fasad (#detOn), qogʻoz (#paperOn) — Sozlamalar › Koʻrinish (bir marta tanlanadi) */
   private stylePop(): HTMLElement {
     const cs = this.store.doc.context, img = !!this.ctxMgr.current?.imagery, eb = this.effBase, gsBg = this.gsBg;
-    const gapR = range({ min: 0.2, max: 1.5, step: 0.05, value: this.scene.explodeGap, id: 'exGap', 'aria-label': tr('Qatlamlar oraligʻi'), disabled: !this.scene.exploded, oninput: v => this.scene.setExploded(this.scene.exploded, v) });
-    const gapIn = gapR.querySelector('input')!;
     const li = (k: string, sub: string, ctl: Node) => h('div', { class: 'li' }, h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : ''), ctl);
     const tile = (attrs: Record<string, unknown>, t: string, sub: string) => h('button', { class: 'tile', ...attrs }, h('b', {}, t), h('span', { class: 'sub' }, sub));
     const pal = !(cs.loaded || eb === 'sputnik') && !gsBg;
-    return h('div', { class: 'popbody' },
-      // 07.12 (qobiq 1b, I1): yuqori paneldan — sahna tafsiloti (Sodda / Toʻliq) va dunyo xaritasi
-      h('div', { class: 'glabel' }, h('span', {}, tr('Sahna tafsiloti'))),
-      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, this.liteSeg(),
-        h('button', { type: 'button', class: 'btn btn-sm', id: 'worldBtn', title: tr('Dunyo xaritasi'), onclick: () => { this.closePop(); void this.openWorld(); } }, svgIcon(ICON.globe), h('span', {}, tr('Dunyo')))),
-      h('div', { class: 'glabel' }, h('span', {}, tr('Fon xaritasi')), gsBg ? h('span', { id: 'baseGs' }, tr('shablon rangida')) : ''),
-      h('div', { class: 'tiles c2', role: 'group', id: 'baseSw' }, ...([['maket', cs.loaded ? 'Maket' : 'Stilistik', cs.loaded ? 'oq relyef, OSM qatlamlari' : 'cheksiz vektor xarita'], ['sputnik', 'Sunʼiy yoʻldosh', img || !cs.loaded ? 'Esri World Imagery' : 'atrofni qayta yuklang']] as const).map(([k, t, n]) =>
-        tile({ 'data-base': k, 'aria-pressed': eb === k, disabled: k === 'sputnik' && !img && cs.loaded, onclick: () => { this.pickBase(k); this.refreshPop(); } }, tr(t), tr(n)))),
-      gsBg ? h('span', { class: 't-small', id: 'baseGsNote' }, tr('Grafika shablonida fon — shablonning och vektor xaritasi. Sunʼiy yoʻldoshni shu yerda qoʻlda yoqish mumkin.')) : '',
-      pal ? h('div', { class: 'glabel' }, h('span', {}, tr('Xarita uslubi')), h('span', {}, tf('${n} ta', { n: Object.keys(PALETTES).length }))) : '',
-      pal ? h('div', { class: 'ugrp', role: 'group', id: 'palSw', 'aria-label': tr('Xarita uslubi') }, h('div', {}, ...Object.entries(PALETTES).map(([k, p]) =>
+    const more = h('details', { class: 'how', id: 'palMore' }, h('summary', {}, h('span', { style: 'display:flex;flex-direction:column;gap:1px' }, h('b', {}, tr('Fon rangi va nomlar')), h('span', { class: 't-small', style: 'font-weight:400' }, tf('${n} rang · koʻcha nomlari', { n: Object.keys(PALETTES).length })))),
+      h('div', { class: 'col', style: 'gap:8px' },
+        h('div', { class: 'ugrp', role: 'group', id: 'palSw', 'aria-label': tr('Xarita uslubi') }, h('div', {}, ...Object.entries(PALETTES).map(([k, p]) =>
         h('button', { class: 'uchip', 'data-pal': k, title: p.n, 'aria-pressed': basePrefs().pal === k, onclick: () => { setBasePrefs({ pal: k }); void this.showBaseMap(); this.refreshPop(); } },
-          h('i', { style: `background:linear-gradient(135deg, ${p.bg} 0 45%, ${p.bld} 45% 70%, ${p.water} 70%)` }), tr(p.n))))) : '',
-      pal ? h('div', { class: 'group' }, li(tr('Koʻcha va joy nomlari'), '', sw({ id: 'palLab', label: tr('Koʻcha va joy nomlari'), on: basePrefs().labels, onchange: v => { setBasePrefs({ labels: v }); void this.showBaseMap(); } }))) : '',
-      // 07.12 (R1): 8 uslub bitta guruhda — namuna (fon, atrof, loyiha, uslub rangi) va nom; izoh — sichqoncha ustida
+          h('i', { style: `background:linear-gradient(135deg, ${p.bg} 0 45%, ${p.bld} 45% 70%, ${p.water} 70%)` }), tr(p.n))))),
+        h('div', { class: 'group' }, li(tr('Koʻcha va joy nomlari'), '', sw({ id: 'palLab', label: tr('Koʻcha va joy nomlari'), on: basePrefs().labels, onchange: v => { setBasePrefs({ labels: v }); void this.showBaseMap(); } })))
+      )) as HTMLDetailsElement;
+    more.open = this.palOpen; more.addEventListener('toggle', () => { this.palOpen = more.open; });
+    return h('div', { class: 'popbody' },
+      // 07.12 (R1): uslublar bitta guruhda — namuna (fon, atrof, loyiha, uslub rangi) va nom; izoh — sichqoncha ustida
       h('div', { class: 'glabel' }, h('span', {}, tr('Uslub')), h('span', {}, tf('${n} ta', { n: STYLES2.length }))),
       h('div', { class: 'tiles c4', id: 'styleSw', role: 'radiogroup', 'aria-label': tr('Uslub') }, ...STYLES2.map(x => {
         const key = x.zone?.turar ?? (x.fn ? '#e0a47c' : undefined) ?? x.accent?.top ?? x.mat?.gisht[0] ?? x.proj.side;
@@ -778,17 +849,52 @@ export class Editor {
           h('i', { 'aria-hidden': 'true', style: `display:block;width:100%;height:14px;margin-bottom:4px;border-radius:4px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);background:linear-gradient(135deg, ${x.bg} 0 34%, ${x.ctx.side} 34% 52%, ${key} 52% 78%, ${x.proj.line} 78%)` }),
           h('b', {}, tr(x.tkey ?? x.name)));
       })),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Fon')), gsBg ? h('span', { id: 'baseGs' }, tr('shablon rangida')) : ''),
+      h('div', { class: 'tiles c3', role: 'group', id: 'baseSw' }, ...([['maket', cs.loaded ? 'Maket' : 'Stilistik', cs.loaded ? 'oq relyef, OSM qatlamlari' : 'cheksiz vektor xarita'], ['sputnik', 'Sunʼiy yoʻldosh', img || !cs.loaded ? 'Esri World Imagery' : 'atrofni qayta yuklang']] as const).map(([k, t, n]) =>
+        tile({ 'data-base': k, 'aria-pressed': eb === k, disabled: k === 'sputnik' && !img && cs.loaded, onclick: () => { this.pickBase(k); this.refreshPop(); } }, tr(t), tr(n))),
+        // 08.12 (egasi: Uslub soddalashtirish): «Dunyo» — fon tanlovi qatorida
+        tile({ id: 'worldBtn', title: tr('Dunyo xaritasi'), onclick: () => { this.closePop(); void this.openWorld(); } }, tr('Dunyo'), tr('butun xarita'))),
+      gsBg ? h('span', { class: 't-small', id: 'baseGsNote' }, tr('Grafika shablonida fon — shablonning och vektor xaritasi. Sunʼiy yoʻldoshni shu yerda qoʻlda yoqish mumkin.')) : '',
+      pal ? more : '',
+      h('span', { class: 't-small' }, tr('Fon va uslub faqat koʻrinishga taʼsir qiladi — loyiha, hisob-kitob va meʼyorlar oʻzgarmaydi.')));
+  }
+  private palOpen = false;
+  /** 08.12: «Taqdimot» menyusida — grafika shabloni (funksiya ranglari) va portlatilgan qatlamlar (avval «Uslub» da edi) */
+  /** «Taqdimot» menyusi: sahna rejimi, Grafika, Chizmadon; 08.12 — portlatilgan qatlamlar va grafika shabloni */
+  private presBody(): HTMLElement {
+    return h('div', { class: 'col menu-col' },
+        // 18.11 (T1, egasi: taqdimotda noutbuk ekranida sahna koʻrinmay qoldi): sahna rejimi; P / Esc
+        h('button', { class: 'mi', id: 'sahnaBtn', 'aria-pressed': String(this.sahna), onclick: () => { this.closePop(); this.setSahna(!this.sahna); } }, h('b', {}, tr('Sahna rejimi (P)')), h('span', {}, tr('Panellar yashiriladi — taqdimot uchun. Chiqish: Esc'))),
+        h('button', { class: 'mi', id: 'gxOpen', onclick: () => { this.closePop(); this.startFrame(); } }, h('b', {}, tr('Grafika')), h('span', {}, tr('Masshtabli varaqlar: bosh reja, zonalash, figure-ground, landshaft — SVG/PNG'))),
+        h('button', { class: 'mi', id: 'chOpen', onclick: () => { this.closePop(); this.openCh(); } }, h('b', {}, tr('Chizmadon')), h('span', {}, tr('Taqdimot albomi va tahlil diagrammalari'))),
+      ...this.presExtras());
+  }
+  private presExtras(): HTMLElement[] {
+    const gapR = range({ min: 0.2, max: 1.5, step: 0.05, value: this.scene.explodeGap, id: 'exGap', 'aria-label': tr('Qatlamlar oraligʻi'), disabled: !this.scene.exploded, oninput: v => this.scene.setExploded(this.scene.exploded, v) });
+    const gapIn = gapR.querySelector('input')!;
+    const li = (k: string, sub: string, ctl: Node) => h('div', { class: 'li' }, h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : ''), ctl);
+    const gs = h('details', { class: 'how', id: 'gsMore' }, h('summary', {}, tr('Grafika shabloni')),
       // c74: sahna grafika shabloni — loyihada saqlanadi (doc.gstyle); funksiya ranglari va daraxtlar; varaqlar va albom — oʻz sozlamasida
-      h('div', { class: 'glabel' }, h('span', {}, tr('Grafika shabloni'))),
-      // 07.12 (egasi): ikki qatlam — uslub sahnani qanday chizadi, shablon nima qanday rangda (funksiya ranglari)
-      h('span', { class: 't-small', id: 'gsNote', style: 'margin-top:-4px' }, tr('funksiya ranglari — loyihada, varaqlar bilan bir xil')),
-      gstylePicker('scGStyle', this.store.doc.gstyle, v => { this.run(() => this.store.dispatch({ type: 'setGStyle', id: v })); this.refreshPop(); }),
-      h('div', { class: 'group' },
-        li(tr('Batafsil fasad (3D)'), tr('derazalar, romlar, balkonlar'), sw({ id: 'detOn', label: tr('Batafsil fasad (3D)'), on: this.scene.detail, onchange: v => { this.scene.setDetail(v); try { localStorage.setItem('mr-detail', v ? '1' : '0'); } catch { /* */ } } })),
-        li(tr('Qogʻoz teksturasi'), tr('mayda don va gʻijim — faqat ekranda, eksportga kirmaydi'), sw({ id: 'paperOn', label: tr('Qogʻoz teksturasi'), on: this.el.scene.hasAttribute('data-paper'), onchange: v => { this.el.scene.toggleAttribute('data-paper', v); try { localStorage.setItem('mr-paper', v ? '1' : '0'); } catch { /* */ } } })),
+      h('div', { class: 'col', style: 'gap:6px' },
+        h('span', { class: 't-small', id: 'gsNote' }, tr('funksiya ranglari — loyihada, varaqlar bilan bir xil')),
+        gstylePicker('scGStyle', this.store.doc.gstyle, v => { this.run(() => this.store.dispatch({ type: 'setGStyle', id: v })); this.refreshPres(); }))) as HTMLDetailsElement;
+    gs.open = this.gsOpen; gs.addEventListener('toggle', () => { this.gsOpen = gs.open; });
+    return [
+      h('div', { class: 'group', style: 'margin-top:6px' },
         li(tr('Portlatilgan qatlamlar'), tr('atrof → koʻchalar → kvartallar → binolar'), sw({ id: 'exOn', label: tr('Portlatilgan qatlamlar'), on: this.scene.exploded, onchange: v => { this.scene.setExploded(v, Number(gapIn.value)); gapIn.disabled = !v; gapR.classList.toggle('off', !v); } }))),
-      h('div', { class: 'row', style: 'gap:10px;align-items:center' }, h('span', { class: 't-small', style: 'white-space:nowrap' }, tr('Qatlamlar oraligʻi')), h('div', { style: 'flex:1;min-width:0' }, gapR)),
-      h('span', { class: 't-small' }, tr('Fon va uslub faqat koʻrinishga taʼsir qiladi — loyiha, hisob-kitob va meʼyorlar oʻzgarmaydi. Portlatilgan qatlamlar taqdimot uchun aksonometriyada yaxshi koʻrinadi.')));
+      h('div', { class: 'row', style: 'gap:10px;align-items:center;padding:0 10px' }, h('span', { class: 't-small', style: 'white-space:nowrap' }, tr('Qatlamlar oraligʻi')), h('div', { style: 'flex:1;min-width:0' }, gapR)),
+      gs];
+  }
+  private gsOpen = false;
+  private refreshPres(): void { const p = this.pop; if (p?.dataset.for !== 'presPop') return; p.replaceChildren(this.presBody()); }
+  /** 08.12: Sozlamalar › Koʻrinish — Master reja sahnasi (bir marta tanlanadi, shu brauzerda saqlanadi) */
+  private sceneSettings(): HTMLElement[] {
+    const li = (k: string, sub: string, ctl: Node) => h('div', { class: 'set-row' }, h('div', { class: 'set-k' }, h('b', {}, k), sub ? h('span', {}, sub) : ''), h('div', { class: 'set-v' }, ctl));
+    return [
+      li(tr('Sahna tafsiloti'), tr('Sodda: uzoqdan derazalar va daraxt tanalari koʻrsatilmaydi'), this.liteSeg()),
+      li(tr('Batafsil fasad (3D)'), tr('derazalar, romlar, balkonlar'), sw({ id: 'detOn', label: tr('Batafsil fasad (3D)'), on: this.scene.detail, onchange: v => { this.scene.setDetail(v); try { localStorage.setItem('mr-detail', v ? '1' : '0'); } catch { /* */ } } })),
+      li(tr('Qogʻoz teksturasi'), tr('mayda don va gʻijim — faqat ekranda, eksportga kirmaydi'), sw({ id: 'paperOn', label: tr('Qogʻoz teksturasi'), on: this.el.scene.hasAttribute('data-paper'), onchange: v => { this.el.scene.toggleAttribute('data-paper', v); try { localStorage.setItem('mr-paper', v ? '1' : '0'); } catch { /* */ } } })),
+    ];
   }
 
   /* ---------- tahliliy qatlamlar: qavatlar soni, yuza qizishi, suv bosish (HAND), namlik (TWI) ---------- */
@@ -799,36 +905,68 @@ export class Editor {
   private mapInfo: MapInfo | null = null;
   private mapBusy = false;
   private hydroCache: { key: string; hy: Hydro; g: TerrainGrid; c0: XY } | null = null;
+  /**
+   * 09.12 (egasi: «hududdagi cheklovlar ham alohida qatlam boʻlib, oʻchirib-yoqsa boʻlsin»): «Qatlamlar» oynasida cheklovlar turi boʻyicha —
+   * har biri oʻz kaliti bilan (obyekt + SMZ / muhofaza zonasi birga). Faqat sahna koʻrinishi: hisob, meʼyor tekshiruvi va varaqlar oʻzgarmaydi.
+   */
+  private static LIM_COL: Partial<Record<LimitKind, string>> = { qabriston: '#5b4a6e', temiryol: '#7a5c99', elu: '#7a4fb0', suv: '#2f7fb5', sanoat: '#b0443a', obyekt: '#c8682c', meros: '#8e2f2f' };
+  private limLayers(): HTMLElement | '' {
+    const ls = this.store.doc.limits ?? []; if (!ls.length) return '';
+    const kinds = Editor.LIM_KINDS.map(([k]) => k).filter(k => ls.some(l => l.kind === k)), hid = this.scene.limitHidden;
+    const set = (next: Set<string>) => { this.scene.setLimitHidden(next); try { localStorage.setItem('mr-limhide', JSON.stringify([...next])); } catch { /* */ } this.refreshPop(); };
+    const allOn = kinds.every(k => !hid.has(k));
+    return h('div', { class: 'col', id: 'limLay', style: 'gap:6px' },
+      h('div', { class: 'glabel' }, h('span', {}, tr('Hudud cheklovlari')), h('span', {}, tf('${n} ta', { n: ls.length }))),
+      h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, h('span', { class: 't-small' }, tr('obyekt va uning SMZ / muhofaza zonasi')),
+        h('button', { class: 'btn btn-ghost btn-sm', id: 'limLayAll', type: 'button', onclick: () => set(new Set(allOn ? kinds : [])) }, tr(allOn ? 'Hammasini oʻchirish' : 'Hammasini yoqish'))),
+      h('div', { class: 'leg ulcats', id: 'limLayList' }, ...kinds.map(k => {
+        const on = !hid.has(k), n = ls.filter(l => l.kind === k).length;
+        return h('div', { 'data-limk': k },
+          h('label', { class: 'ulsw', style: 'cursor:default' }, h('i', { style: `background:${Editor.LIM_COL[k] ?? '#b8901c'}` })),
+          h('span', { style: on ? '' : 'opacity:.45;text-decoration:line-through' }, this.limName(k)), h('b', {}, String(n)),
+          sw({ label: tf('${c} — koʻrsatish', { c: this.limName(k) }), on, onchange: v => { const nx = new Set(hid); if (v) nx.delete(k); else nx.add(k); set(nx); } }));
+      })),
+      hid.size ? h('span', { class: 't-small', id: 'limLayNote' }, tr('Yashirilgan cheklovlar faqat sahnada koʻrinmaydi — hisob va meʼyor tekshiruvi ularni hisobga oladi.')) : '');
+  }
   private layPop(): HTMLElement {
     const li2 = (k: string, sub: string, ctl: Node) => h('div', { class: 'li' }, h('span', { class: 'k' }, k, h('span', { class: 'sub' }, sub)), ctl);
-    const opt = (k: typeof this.mapKind, t: string, note: string) => h('button', { class: 'tile', 'data-map': k, 'aria-pressed': this.mapKind === k, disabled: this.mapBusy, onclick: () => void this.runMap(k) }, h('b', {}, tr(t)), h('span', { class: 'sub' }, tr(note)));
     const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
     const cs = this.store.doc.context;
     return h('div', { class: 'popbody' },
       cs.loaded && this.ctxMgr.current ? this.ctxLayerChips() : '',
       this.ul.section(),
+      this.limLayers(),
       h('div', { class: 'glabel' }, h('span', {}, tr('Yozuvlar'))),
       h('div', { class: 'col', style: 'gap:6px' }, h('span', { class: 't-small', style: 'font-weight:600;color:var(--ink-2)' }, tr('Daha va yer uchastkasi')),
         h('div', { class: 'seg sm', id: 'lblMode', role: 'group', 'aria-label': tr('Daha va yer uchastkasi') }, ...LABEL_MODES.map(m => h('button', { 'data-lmode': m.id, 'aria-pressed': this.scene.labelMode === m.id, onclick: () => { this.scene.setLabelMode(m.id); this.refreshPop(); } }, tr(m.name)))),
         h('span', { class: 't-small' }, tr('Avtomatik — masshtab va boʻsh joyga qarab (sukut). Boshqasi — eng yuqori daraja; sigʻmasa baribir pasayadi.'))),
+      (() => { const d = h('details', { class: 'how', id: 'lblMore' }, h('summary', {}, h('span', { style: 'display:flex;flex-direction:column;gap:1px' }, h('b', {}, tr('Batafsil yozuvlar')), h('span', { class: 't-small', style: 'font-weight:400' }, tr('qavatlar, koʻcha nomlari, uy raqamlari, P/V')))),
+        h('div', { class: 'col', style: 'gap:8px' },
       h('div', { class: 'group' },
-        li2(tr('Qavatlar soni'), tr('bino tomida, faqat ≥ 1:2000 da'), sw({ id: 'flOn', label: tr('Qavatlar soni (raqam)'), on: this.scene.floorLabels, onchange: v => this.scene.setFloorLabels(v) })),
-        li2(tr('Koʻcha nomlari'), tr('oʻq boʻylab'), sw({ id: 'stNames', label: tr('Koʻcha nomlari'), on: this.scene.streetNames, onchange: v => this.scene.setStreetNames(v) })),
-        li2(tr('Atrof binolari raqami'), 'OSM', sw({ id: 'hNums', label: tr('Atrof binolari raqami'), on: this.scene.houseNums, onchange: v => this.scene.setHouseNums(v) })),
-        li2(tr('Avtoturargoh belgilari'), tr('P — pandus va yer osti parkovka, V — shamollatish shaxtasi'), sw({ id: 'pvOn', label: tr('Avtoturargoh belgilari'), on: this.scene.entryMarks, onchange: v => this.scene.setEntryMarks(v) }))),
-      h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Qanday tanlanadi')), h('div', {}, tr('Har uchastkada binolardan 2 m nari eng katta boʻsh toʻrtburchak topiladi. 3 → 2 → 1 daraja ketma-ket sinaladi; birinchi sigʻgani chiziladi. Ekranda shrift 12/11 px, varaqda 3,5/2,5 mm (GOST 2.304-81 qatoridan). Sigʻmagan yozuvlar «Yer uchastkalari» jadvalida.'))),
-      h('div', { class: 'glabel' }, h('span', {}, tr('Yer sathi xaritasi'))),
-      h('div', { class: 'tiles c2' },
-        opt('yoq', 'Yoʻq', 'xaritani olib tashlash'),
-        opt('issiq', 'Yuza qizishi', 'taxmin: qoplama + soya, 15 iyul 11–17'),
-        opt('hand', 'Suv bosish xavfi (HAND)', 'drenajdan balandlik, relyef boʻyicha'),
-        opt('twi', 'Namlik (TWI)', 'suv yigʻiladigan pastliklar'),
-        opt('kor', 'Koʻrinish — loyiha', 'har nuqtadan 100 m atrofga koʻrinadigan maydon'),
-        opt('kor0', 'Koʻrinish — hozir', 'oʻsha nuqtalar, faqat mavjud binolar')),
+          li2(tr('Qavatlar soni'), tr('bino tomida, faqat ≥ 1:2000 da'), sw({ id: 'flOn', label: tr('Qavatlar soni (raqam)'), on: this.scene.floorLabels, onchange: v => this.scene.setFloorLabels(v) })),
+          li2(tr('Koʻcha nomlari'), tr('oʻq boʻylab'), sw({ id: 'stNames', label: tr('Koʻcha nomlari'), on: this.scene.streetNames, onchange: v => this.scene.setStreetNames(v) })),
+          li2(tr('Atrof binolari raqami'), 'OSM', sw({ id: 'hNums', label: tr('Atrof binolari raqami'), on: this.scene.houseNums, onchange: v => this.scene.setHouseNums(v) })),
+          li2(tr('Avtoturargoh belgilari'), tr('P — pandus va yer osti parkovka, V — shamollatish shaxtasi'), sw({ id: 'pvOn', label: tr('Avtoturargoh belgilari'), on: this.scene.entryMarks, onchange: v => this.scene.setEntryMarks(v) }))),
+        h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Qanday tanlanadi')), h('div', {}, tr('Har uchastkada binolardan 2 m nari eng katta boʻsh toʻrtburchak topiladi. 3 → 2 → 1 daraja ketma-ket sinaladi; birinchi sigʻgani chiziladi. Ekranda shrift 12/11 px, varaqda 3,5/2,5 mm (GOST 2.304-81 qatoridan). Sigʻmagan yozuvlar «Yer uchastkalari» jadvalida.')))
+        )) as HTMLDetailsElement; d.open = this.lblOpen; d.addEventListener('toggle', () => { this.lblOpen = d.open; }); return d; })(),
+      // 08.12 (egasi: «Qatlamlar»ni soddalashtirish): yer sathi xaritalari — oʻz qadamida (6 · 9 · 10); bu yerda faqat yoqilgani va oʻchirish
+      this.mapKind !== 'yoq' ? h('div', { class: 'glabel' }, h('span', {}, tr('Tahlil xaritasi'))) : '',
+      this.mapKind !== 'yoq' ? h('div', { class: 'li', id: 'mapActive' }, h('span', { class: 'k' }, tr(MAP_NAME[this.mapKind]), h('span', { class: 'sub' }, tf('${n}-qadam', { n: STEPS.find(x => x.id === MAP_STEP[this.mapKind])?.n ?? '' }))),
+        h('button', { class: 'ib sm', id: 'mapOff', title: tr('Xaritani olib tashlash'), 'aria-label': tr('Xaritani olib tashlash'), onclick: () => void this.runMap('yoq') }, svgIcon(IC.x))) : '',
       this.mapBusy ? h('div', { class: 'note', id: 'mapBusy' }, tr('Hisoblanmoqda…')) : '',
-      h('span', { class: 't-small' }, tr('Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Insolyatsiya va shamol xaritalari ham shu qatlamni ishlatadi.')),
+      h('span', { class: 't-small' }, tr('Yer sathi xaritalari — oʻz qadamida: yuza qizishi — 6-qadam, koʻrinish — 9-qadam, suv bosish (HAND) va namlik (TWI) — 10-qadam.')),
       this.mapInfo ? h('div', { class: 'glabel' }, h('span', {}, tr('Xarita legendasi')), h('span', {}, tr('tanlangan xarita boʻyicha'))) : '',
       this.mapInfo ? h('div', { class: 'leg' }, ...this.mapInfo.bins.map(b => h('div', {}, h('i', { style: `background:${hex(b.color)}` }), h('span', {}, tr(b.label))))) : '');
+  }
+  private lblOpen = false;
+  /** 08.12: yer sathi xaritasi tugmalari — qadam panelida (6: yuza qizishi · 9: koʻrinish · 10: HAND, TWI) */
+  private mapTiles(keys: (typeof this.mapKind)[]): HTMLElement {
+    const opt = (k: typeof this.mapKind) => h('button', { class: 'tile', 'data-map': k, 'aria-pressed': this.mapKind === k, disabled: this.mapBusy, onclick: () => void this.runMap(this.mapKind === k ? 'yoq' : k) }, h('b', {}, tr(MAP_NAME[k])), h('span', { class: 'sub' }, tr(MAP_NOTE[k])));
+    return h('div', { class: 'col', id: 'mapTiles', style: 'gap:6px;margin-top:14px' },
+      h('div', { class: 'glabel' }, h('span', {}, tr('Yer sathi xaritasi'))),
+      h('div', { class: 'tiles c2' }, ...keys.map(opt)),
+      this.mapBusy ? h('div', { class: 'note', id: 'mapBusy2' }, tr('Hisoblanmoqda…')) : '',
+      h('span', { class: 't-small' }, tr('Xarita loyiha oʻzgarsa avtomatik yangilanmaydi — qayta tanlang. Qayta bosilsa — olib tashlanadi.')));
   }
   private renderMapLegend(): void {
     let el = this.el.stage.querySelector<HTMLDivElement>('.maplegend');
@@ -841,11 +979,11 @@ export class Editor {
   }
   private async runMap(k: typeof this.mapKind): Promise<void> {
     this.mapKind = k;
-    if (k === 'yoq') { this.scene.setGroundMap(null); this.mapInfo = null; this.renderMapLegend(); this.refreshPop(); return; }
-    this.mapBusy = true; this.refreshPop();
+    if (k === 'yoq') { this.scene.setGroundMap(null); this.mapInfo = null; this.renderMapLegend(); this.refreshPop(); if (['quyosh', 'xizmat', 'muhandis'].includes(this.step.id)) this.renderPanel(); return; }
+    this.mapBusy = true; this.refreshPop(); if (['quyosh', 'xizmat', 'muhandis'].includes(this.step.id)) this.renderPanel();
     try { if (k === 'issiq') await this.heatMap(); else if (k === 'kor' || k === 'kor0') await this.korMap(k === 'kor0'); else this.hydroMap(k); }
     catch (e) { toast((e as Error).message); this.mapKind = 'yoq'; this.mapInfo = null; this.scene.setGroundMap(null); }
-    finally { this.mapBusy = false; this.refreshPop(); this.renderMapLegend(); }
+    finally { this.mapBusy = false; this.refreshPop(); this.renderMapLegend(); if (['quyosh', 'xizmat', 'muhandis'].includes(this.step.id)) this.renderPanel(); }
   }
   /** hisob oynasi: uchastka (+ chekka) yoki markaz atrofida 250 m */
   private mapWindow(margin: number): [number, number, number, number] {
@@ -1119,17 +1257,39 @@ export class Editor {
     const own = fids.filter(i => m.overrides?.[i] != null).length;
     const sw = h('button', { class: 'ulsw big', type: 'button', id: 'ulSelColor', title: tr('Rang tanlash'), 'aria-label': tr('Rang tanlash') }, h('i', { style: `background:${hx}` }));
     sw.addEventListener('click', () => openColor(sw, hx, { title: tr('Obyekt rangi'), onChange: v => { (sw.firstChild as HTMLElement).style.background = v; }, onDone: v => this.ulColor(parseInt(v.slice(1), 16)), onCancel: v => { (sw.firstChild as HTMLElement).style.background = v; } }));
-    const props = one ? Object.entries(one.p).filter(([k, v]) => v != null && v !== '' && !/^(guid|id)$/i.test(k)).slice(0, 8) : [];
+    // 09.12: kadastr uchastkasi — oʻqiladigan pasport (turi, maydon, tuman, mahalla; maqsad — sarlavhada, toifa — izohda)
+    const kd = isKadastrLayer(m), KDL: Record<string, string> = { turi: 'Turi', maydon_m2: 'Maydon, m²', tuman: 'Tuman', mahalla: 'Mahalla' };
+    const props = !one ? [] : kd ? Object.keys(KDL).filter(k => one.p[k] != null && one.p[k] !== '').map(k => [tr(KDL[k]), one.p[k]] as [string, string | number | null])
+      : Object.entries(one.p).filter(([k, v]) => v != null && v !== '' && !/^(guid|id)$/i.test(k)).slice(0, 8);
     el.replaceChildren(
       h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:10px' },
-        h('b', {}, one ? (m.nameField && one.p[m.nameField] ? String(one.p[m.nameField]) : tf('Obyekt #${n}', { n: fids[0] + 1 })) : tf('${n} ta obyekt', { n: fids.length })),
+        h('b', {}, one ? (kd && one.p.maqsad ? String(one.p.maqsad) : m.nameField && one.p[m.nameField] ? String(one.p[m.nameField]) : tf('Obyekt #${n}', { n: fids[0] + 1 })) : kd ? tf('${n} uchastka', { n: fids.length }) : tf('${n} ta obyekt', { n: fids.length })),
         h('button', { class: 'ib', type: 'button', title: tr('Yopish (Esc)'), 'aria-label': tr('Yopish (Esc)'), onclick: () => this.setUlSel('', []) }, svgIcon(IC.x))),
-      h('span', { class: 't-small' }, `${m.name} · ${tr(kind.name)}`),
-      props.length ? h('div', { class: 'ulprops' }, ...props.map(([k, v]) => h('div', {}, h('span', { class: 'k' }, k), h('span', {}, typeof v === 'number' ? fmt(v) : String(v))))) : '',
+      h('span', { class: 't-small' }, kd ? (one?.p.toifa ? `${String(one.p.toifa)} · ` : '') + `${KADASTR_SITE}` : `${m.name} · ${tr(kind.name)}`),
+      props.length ? h('div', { class: 'ulprops', style: kd ? 'grid-template-columns:1fr' : '' }, ...props.map(([k, v]) => h('div', kd ? { style: 'display:flex;justify-content:space-between;gap:12px' } : {}, h('span', { class: 'k' }, k), h('span', kd ? { style: 'text-align:right' } : {}, typeof v === 'number' ? fmt(v) : String(v))))) : '',
       h('div', { class: 'row', style: 'gap:8px;align-items:center' }, sw, h('span', { class: 't-small' }, own ? (fids.length === 1 ? tr('Alohida rang') : tf('Alohida rang — ${n} ta', { n: own })) : tr('Toifa / qatlam rangi')),
         own ? h('button', { class: 'btn btn-ghost btn-sm', id: 'ulSelReset', onclick: () => this.ulColor(null) }, tr('Rangni tiklash')) : ''),
+      isKadastrLayer(m) ? h('button', { class: 'btn btn-sm btn-primary', id: 'kdToSite', onclick: () => this.kdToSite() }, tr('Loyiha chegarasi qilib olish')) : '',
       h('span', { class: 't-small' }, tr('Shift + bosish yoki Shift + ramka — tanlovga qoʻshish · Esc — bekor')));
     el.hidden = false;
+  }
+
+  /** 09.12: tanlangan kadastr uchastka(lar)i → loyiha chegarasi. Bir nechta tutash uchastka — birlashtiriladi; tutash boʻlmasa — eng kattasi */
+  private kdToSite(): void {
+    const { layer, fids } = this.ulSel, data = this.ul.data.get(layer); if (!data || !fids.length) return;
+    const fs = fids.map(i => data[i]).filter(Boolean);
+    let ring = kdRing(fs);
+    if (fs.length > 1) {
+      try {
+        const fr = frame(this.store.doc.origin), loc = (r: LngLat[]) => [[...r, r[0]].map(q => fr.toLocal(q) as [number, number])];
+        const u = polygonClipping.union(...fs.flatMap(f => (f.polys ?? []).map(p => loc(p[0]))) as [[[number, number][]]]);
+        if (u.length === 1) ring = u[0][0].slice(0, -1).map(q => fr.toGeo(q as XY));
+        else toast(tr('Uchastkalar tutash emas — eng kattasi olindi'));
+      } catch { /* eng kattasi */ }
+    }
+    if (!ring) return;
+    const had = !!this.store.doc.site?.rings[0]?.length;
+    void this.putSite([ring], () => { this.setUlSel('', []); toast(tr(had ? 'Uchastka chegarasi kadastr boʻyicha almashtirildi (Ctrl+Z — qaytarish)' : 'Uchastka chegarasi kadastr boʻyicha qoʻyildi')); });
   }
 
   /* ---------- bino muharriri (tanlangan bino; har qadamda) ---------- */
@@ -1308,6 +1468,8 @@ export class Editor {
       if (dist(doc.origin, c) > (cs.loaded ? Math.min(300, cs.radius * 0.3) : 150)) { this.run(() => this.store.dispatch({ type: 'setOrigin', origin: c })); return; }   // kamera onChange da joyida qoladi
     }
     if (!cs.loaded) { this.showContext(null); void this.showBaseMap(); return; }
+    // toposyomka: joriy atrof — xom atrof + s'yomka (boshqa loyihaning s'yomkasi qolib ketmasin)
+    if (this.ctxRaw && this.ctxMgr.current && (this.ctxMgr.current === this.ctxRaw || this.ctxMgr.current === this.topoMemo?.v || this.ctxMgr.current === this.padMemo?.v)) this.ctxMgr.current = this.withTopo(this.ctxRaw);
     const cur = this.ctxMgr.current, C = cs.area ? areaFrame(cs.area).center : doc.origin;   // chegara boʻyicha — atrof markazi chegara qutisi markazida
     const covers = (b: ContextBundle | null) => !!b && b.radius >= cs.radius && dist(b.center, C) + cs.radius <= b.radius + 60;
     if (!force && covers(cur)) { this.showContext(cur); return; }
@@ -1315,7 +1477,9 @@ export class Editor {
     if (this.ctx.busy && !force) return;
     this.ctx = { busy: true, msg: 'Keshdan…', frac: 0.02, err: '' }; this.renderPanel(); this.renderBadge();
     try {
-      const b = await this.ctxMgr.load(C, cs.radius, (msg, frac) => { this.ctx.msg = msg; this.ctx.frac = frac; this.renderCtxProgress(); }, force);
+      const b0 = await this.ctxMgr.load(C, cs.radius, (msg, frac) => { this.ctx.msg = msg; this.ctx.frac = frac; this.renderCtxProgress(); }, force);
+      this.ctxRaw = b0; await this.loadTopoData();
+      const b = this.ctxMgr.current = this.withTopo(b0);
       this.ctx = { busy: false, msg: '', frac: 1, err: '' };
       if (this.store.doc.origin === doc.origin) this.showContext(b);
       this.gpFollow();
@@ -1587,8 +1751,10 @@ export class Editor {
     const doc = this.store.doc; if (!isDefaultName(doc.name) || doc.origin[0] !== at[0] || doc.origin[1] !== at[1]) return;
     const R0 = resolve(at[1], at[0]); if (!R0.inside) return;
     // 07.12 (T1): Toshkent shahrida tuman chegaralari qoʻpol — nom «Toshkent shahri» (avval «Qibray tumani», «Yakkasaroy tumani» chiqardi)
-    const R = noAutoDistrict(R0.reg?.n) ? { ...R0, dis: null } : R0;
-    this.store.dispatch({ type: 'rename', name: `${placeName(R)}, ${day}` });
+    // 09.12 (Q1, Q6): shahar yoki viloyat — oʻz aniq chegarasi bilan (Sergeli loti «Yakkasaroy tumani» deb nomlanardi); Yangi Toshkent — oʻz nomi
+    const city = inToshkentShahar(at[0], at[1]), tasR = !city && R0.reg?.n === 'Tashkent';
+    const R = city || tasR ? { ...R0, reg: { ...(R0.reg ?? { n: '' }), n: city ? 'Tashkent' : 'Tashkent Region' } as NonNullable<typeof R0.reg>, dis: null } : noAutoDistrict(R0.reg?.n) ? { ...R0, dis: null } : R0;
+    this.store.dispatch({ type: 'rename', name: `${inYangiToshkent(at[0], at[1]) ? 'Yangi Toshkent' : placeName(R)}, ${day}` });
   }
 
   /** Kvartalni bosib aniqlash: yoʻllar, temir yoʻl va suv — toʻsiq */
@@ -1660,6 +1826,164 @@ export class Editor {
     return best;
   }
 
+  /* ---------- toposyomka (08.12, 1-bosqich; core/topo.ts) ---------- */
+  /** Tarmoqdan / keshdan kelgan atrof (s'yomkasiz) — s'yomka almashsa shundan qayta birlashtiriladi */
+  private ctxRaw: ContextBundle | null = null;
+  /** S'yomka nuqtalari (WGS84 [lng, lat, z]) — IndexedDB dan */
+  private topoData: { id: string; xyz: number[]; plan?: PlanLine[] } | null = null;
+  private topoMemo: { raw: ContextBundle; id: string; fk: string; v: ContextBundle } | null = null;
+  private topoBusy = '';
+  /** Atrof + s'yomka: relyef toʻri s'yomka bilan almashtiriladi (eslab qolinadi) */
+  private withTopo(raw: ContextBundle): ContextBundle { return this.withPads(this.withTopo0(raw)); }
+  /** 09.12: relyef tahriri — maydonchalar s'yomka/plitka relyefi ustidan qo'llanadi (core/pads.ts) */
+  private padMemo: { base: ContextBundle; pads: Pad[] | undefined; v: ContextBundle } | null = null;
+  private withPads(base: ContextBundle): ContextBundle {
+    const pads = this.store.doc.pads;
+    if (!pads?.length || !base.terrain) return base;
+    if (this.padMemo?.base === base && this.padMemo.pads === pads) return this.padMemo.v;
+    const v = { ...base, terrain: applyPads(base.terrain, pads) };
+    this.padMemo = { base, pads, v }; return v;
+  }
+  private withTopo0(raw: ContextBundle): ContextBundle {
+    const t = this.store.doc.topo, d = t && this.topoData?.id === t.id ? this.topoData : null;
+    if (!t || !d || !raw.terrain) return raw;
+    const fk = t.fit ? `${t.fit.dx},${t.fit.dy},${t.fit.rot}` : '';   // 11.12: joyiga qoʻyish
+    if (this.topoMemo?.raw === raw && this.topoMemo.id === t.id && this.topoMemo.fk === fk) return this.topoMemo.v;
+    const v = { ...raw, terrain: mergeTopo(raw.terrain, fitXyz(d.xyz, t.bbox, t.fit), t.id) };
+    this.topoMemo = { raw, id: t.id, fk, v }; return v;
+  }
+  private async loadTopoData(): Promise<void> {
+    const doc = this.store.doc, t = doc.topo;
+    if (!t) { this.topoData = null; return; }
+    if (this.topoData?.id === t.id) return;
+    try { const r = await getLayerData<{ xyz: number[]; plan?: PlanLine[] }>(doc.id, t.id); this.topoData = r?.[0]?.xyz ? { id: t.id, xyz: r[0].xyz, ...(Array.isArray(r[0].plan) ? { plan: r[0].plan } : {}) } : null; }
+    catch { this.topoData = null; }
+  }
+  /** Hujjatdagi s'yomka oʻzgardi (import, olib tashlash, bekor qilish, boshqa loyiha) — relyef qayta birlashtiriladi */
+  private async syncTopo(): Promise<void> {
+    await this.loadTopoData();
+    // atrof boshqa yoʻl bilan oʻrnatilgan boʻlsa (s'yomkasiz) — shu xom atrof
+    const cur = this.ctxMgr.current;
+    if (!this.ctxRaw && cur && !cur.terrain?.topo && !cur.terrain?.pads) this.ctxRaw = cur;
+    const raw = this.ctxRaw;
+    if (!raw) { this.renderPanel(); return; }
+    const v = this.withTopo(raw);
+    if (v === this.ctxMgr.current) return;
+    this.ctxMgr.current = v;
+    this.grd.res = null;   // vertikal reja — yangi relyefda qayta
+    this.showContext(v); this.autoGrade(); this.renderPanel();
+  }
+  private pickTopo(swap?: boolean, again?: { name: string; text: string }): void {
+    const go = async (name: string, text: string) => {
+      const doc = this.store.doc, anchor: LngLat = doc.site?.rings[0]?.length ? [doc.site.rings[0].reduce((a, p) => a + p[0], 0) / doc.site.rings[0].length, doc.site.rings[0].reduce((a, p) => a + p[1], 0) / doc.site.rings[0].length] : doc.origin;
+      this.topoBusy = tr('Toposyomka oʻqilmoqda…'); this.renderPanel();
+      try {
+        const p = planTopo(parseTopo(name, text), anchor, swap);
+        const id = `topo_${uid().replace(/[^\w-]/g, '').slice(0, 30)}`;
+        await putLayerData(doc.id, id, [{ xyz: p.xyz, ...(p.plan ? { plan: p.plan } : {}) }]);
+        this.topoData = { id, xyz: p.xyz, ...(p.plan ? { plan: p.plan } : {}) }; this.topoFile = { name, text };
+        const old = doc.topo;
+        const meta: TopoMeta = { id, name: name.slice(0, 120), crs: p.crs, swapped: p.swapped, nPts: p.nPts, nLines: p.nLines, zmin: p.zmin, zmax: p.zmax, bbox: p.bbox, added: new Date().toISOString().slice(0, 10), ...(p.loc ? { loc: p.loc } : {}), ...(p.plan ? { nPlan: p.plan.length } : {}) };
+        // 11.12: shahar xotirasi — shu mahalliy tizim avval joylangan boʻlsa, s'yomka oʻzi joyiga tushadi
+        const cf = fitFromCity(meta, cityMem());
+        if (cf) { const { src: _s, ...f } = cf; meta.fit = f; }
+        this.topoWarn = p.warn;
+        this.run(() => this.store.dispatch({ type: 'setTopo', topo: meta }));
+        if (old && old.id !== id) void deleteLayerData(doc.id, old.id).catch(() => {});
+        track('mr/topo', true);
+        toast(tf('Toposyomka: ${n} nuqta, ${g} gorizont · ${c}', { n: fmt(p.nPts), g: fmt(p.nLines), c: tr(topoCrsLabel(p.crs)) }));
+        if (p.plan?.length) toast(tf('Chizmadan ${n} ta chiziq olindi (yoʻl, bino, ariq…) — «Joyiga qoʻyish» oynasida sputnik ustida koʻrinadi', { n: fmt(p.plan.length) }));
+        if (meta.fit) toast(tr('Mahalliy tizim avval joylangan — s\'yomka oʻsha bogʻlanish boʻyicha oʻz joyiga qoʻyildi. Tekshirib koʻring.'));
+      } catch (e) { toast(tr((e as Error).message || 'Faylni oʻqib boʻlmadi')); }
+      this.topoBusy = ''; this.renderPanel();
+    };
+    if (again) { void go(again.name, again.text); return; }
+    const inp = h('input', { type: 'file', accept: TOPO_ACCEPT, hidden: true, id: 'topoFile' }) as HTMLInputElement;
+    inp.addEventListener('change', async () => { const f = inp.files?.[0]; inp.remove(); if (f) void go(f.name, await f.text()); });
+    this.root.append(inp); inp.click();
+  }
+  /** Oxirgi yuklangan fayl matni (ustunlarni almashtirish uchun qayta oʻqiladi; sahifa yangilansa — yoʻq) */
+  private topoFile: { name: string; text: string } | null = null;
+  private topoWarn: string[] = [];
+  /** 1-qadam: «Relyef tahriri» — maydonchalar (09.12, egasi: Hektar namunasi) */
+  private padsBlock(): HTMLElement {
+    const doc = this.store.doc, pads = doc.pads ?? [], g = this.ctxMgr.current?.terrain, box = h('div', { class: 'col', id: 'padBox', style: 'gap:6px' });
+    const drawing = this.tool instanceof PolygonTool && this.padDraw;
+    box.append(h('div', { class: 'glabel' }, h('span', {}, tr('Relyef tahriri')), h('span', {}, tr('Maydonchalar (terrasa)'))));
+    const put = (p: Pad) => this.run(() => this.store.dispatch({ type: 'putPad', pad: p }));
+    pads.forEach((p, i) => {
+      const st = g?.pads?.find(q => q.id === p.id);
+      const z = h('input', { type: 'number', class: 'inp', step: '0.1', value: String(p.z), id: `padZ${i}`, 'aria-label': tr('Otmetka, m'), style: 'width:88px',
+        onchange: (e: Event) => { const v = parseFloat((e.target as HTMLInputElement).value.replace(',', '.')); if (Number.isFinite(v)) put({ ...p, z: Math.round(v * 100) / 100 }); } }) as HTMLInputElement;
+      const nudge = (d: number, lbl: string) => h('button', { class: 'btn btn-sm btn-ghost', type: 'button', 'aria-label': lbl, onclick: () => put({ ...p, z: Math.round((p.z + d) * 100) / 100 }) }, d > 0 ? '+0,5' : '−0,5');
+      const sl = h('select', { class: 'inp', id: `padS${i}`, 'aria-label': tr('Qiyalik'), onchange: (e: Event) => put({ ...p, slope: parseFloat((e.target as HTMLSelectElement).value) }) },
+        ...PAD_SLOPES.map(m => h('option', { value: String(m), selected: m === p.slope }, `1:${fmt(m, Number.isInteger(m) ? 0 : 1)}`)));
+      box.append(h('div', { class: 'group', id: `pad${i}` },
+        h('div', { class: 'li' }, h('span', { class: 'k' }, h('b', {}, tf('Maydoncha ${n}', { n: i + 1 })),
+          st ? h('span', { class: 'sub', id: `padSt${i}` }, tf('${a} m² · yer ${l}–${u} m · qazish ${c} m³ · toʻkish ${f} m³', { a: fmt(st.area), l: fmt(st.hMin, 1), u: fmt(st.hMax, 1), c: fmt(st.cut), f: fmt(st.fill) })) : ''),
+          h('button', { class: 'btn icon-btn btn-ghost', id: `padDel${i}`, 'aria-label': tr('Maydonchani oʻchirish'), title: tr('Maydonchani oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'removePad', id: p.id })) }, svgIcon(IC.trash))),
+        h('div', { class: 'row', style: 'gap:4px;align-items:center;flex-wrap:wrap' }, h('span', { class: 't-small' }, tr('Otmetka')), z, h('span', { class: 't-small' }, 'm'), nudge(-0.5, tr('Pastga 0,5 m')), nudge(0.5, tr('Yuqoriga 0,5 m')), h('span', { class: 't-small' }, tr('Qiyalik')), sl),
+        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', id: `padBal${i}`, title: tr('Otmetkani qazish = toʻkish boʻladigan qilib tanlash'), disabled: !this.padMemo?.base.terrain, onclick: () => {
+          const b = this.padMemo?.base.terrain, z = b ? padBalanceZ(b, this.store.doc.pads ?? [], i) : null;
+          if (z !== null && z !== p.z) put({ ...p, z }); } }, st ? tf('Balansga keltirish (${b} m³)', { b: `${st.fill - st.cut > 0 ? '+' : ''}${fmt(st.fill - st.cut)}` }) : tr('Balansga keltirish'))));
+    });
+    const tot = (g?.pads ?? []).reduce((a, q) => ({ c: a.c + q.cut, f: a.f + q.fill }), { c: 0, f: 0 });
+    if (pads.length > 1 && g?.pads) box.append(h('span', { class: 't-small', id: 'padTot' }, tf('Jami: qazish ${c} m³ · toʻkish ${f} m³', { c: fmt(tot.c), f: fmt(tot.f) })));
+    box.append(h('div', { class: 'row' }, h('button', { class: drawing ? 'btn btn-sm btn-primary' : 'btn btn-sm', id: 'padAdd', disabled: !g, onclick: () => {
+      if (drawing) { this.padDraw = false; this.setTool(null); return; }
+      this.padDraw = true;
+      this.setTool(new PolygonTool(this.scene, r => {
+        this.padDraw = false; this.setTool(null);
+        const f = frame(this.store.doc.origin), ring = r.map(f.toGeo), t = this.ctxMgr.current?.terrain, gr = t ? padGround(t, ring) : null;
+        put({ id: `pad_${uid().replace(/[^\w-]/g, '').slice(0, 30)}`, ring, z: gr ? Math.round(gr.mean * 10) / 10 : 0, slope: 2 });
+      }, toast));
+    } }, ...icl(drawing ? IC.x : IC.plus, drawing ? tr('Bekor qilish') : tr('Maydoncha chizish')))));
+    box.append(h('span', { class: 't-small' }, g ? tr('Poligon chizing — ichida yer tekis otmetkaga keltiriladi, atrofida qiyalik oʻzi hosil boʻladi. Hajmlar — taxminiy, relyef aniqligiga bogʻliq.') : tr('Avval atrofni (relyef bilan) yuklang.')));
+    return box;
+  }
+  private padDraw = false;
+  /** Maydonchalar yer ishlari jami (relyefga qo'llangan bo'lsa), m³ */
+  private padTotals(): { cut: number; fill: number } | null {
+    const ps = this.store.doc.pads?.length ? this.ctxMgr.current?.terrain?.pads : undefined;
+    return ps?.length ? ps.reduce((a, q) => ({ cut: a.cut + q.cut, fill: a.fill + q.fill }), { cut: 0, fill: 0 }) : null;
+  }
+  /** 1-qadam: «Toposyomka» bloki */
+  private topoBlock(): HTMLElement {
+    const doc = this.store.doc, t = doc.topo, g = this.ctxMgr.current?.terrain, box = h('div', { class: 'col', id: 'topoBox', style: 'gap:6px' });
+    box.append(h('div', { class: 'glabel' }, h('span', {}, tr('Toposyomka')), h('span', {}, 'DXF · CSV')));
+    if (t) {
+      const st = g?.topo?.id === t.id ? g.topo : null;
+      box.append(h('div', { class: 'group' }, h('div', { class: 'li', id: 'topoSt' }, h('span', { class: 'k' }, h('b', {}, t.name),
+        h('span', { class: 'sub' }, tf('${n} nuqta · ${g} gorizont · ${a}–${b} m · ${c}', { n: fmt(t.nPts), g: fmt(t.nLines), a: fmt(t.zmin, 1), b: fmt(t.zmax, 1), c: tr(topoCrsLabel(t.crs)) })),
+          st ? h('span', { class: 'sub' }, tf('Relyef s\'yomkadan: ${a} ga, toʻr ${s} m; plitka relyefidan farq ${d} m', { a: fmt(st.ha, 2), s: fmt(st.step, Number.isInteger(st.step) ? 0 : 1), d: fmt(st.dz, 1) })) : h('span', { class: 'sub' }, this.topoData?.id === t.id ? tr('Atrof yuklangach relyefga qoʻshiladi') : tr('Nuqtalar bu brauzerda topilmadi — faylni qayta yuklang'))),
+        h('button', { class: 'btn btn-sm btn-ghost', id: 'topoOff', onclick: () => { this.run(() => this.store.dispatch({ type: 'setTopo', topo: null })); this.topoFile = null; this.topoWarn = []; } }, tr('Olib tashlash')))));
+      // 11.12: joyiga qoʻyish — sudrash / 2 nuqta / shahar xotirasi (ui/topofit.ts)
+      const f = t.fit;
+      if (t.crs === 'mahalliy' && !f) box.append(h('div', { class: 'note warn', id: 'topoLocal' }, tr('Mahalliy koordinata tizimi: s\'yomka uchastka markaziga burilishsiz qoʻyildi — joylashuv taxminiy. «Joyiga qoʻyish» bilan sputnik ustida toʻgʻrilang.')));
+      if (f) box.append(h('div', { class: 'note', id: 'topoFitSt' }, tf(f.how === 'shahar' ? 'Shahar xotirasidan joylandi: siljish ${d} m, burilish ${r}°' : f.how === 'nuqta' ? 'Tayanch nuqtalar bilan joylandi: siljish ${d} m, burilish ${r}°' : 'Qoʻlda joylandi: siljish ${d} m, burilish ${r}°', { d: fmt(Math.hypot(f.dx, f.dy), 1), r: fmt(f.rot, 2) }) + (f.err != null && f.how === 'nuqta' ? ' · ' + tf('xato ±${e} m', { e: fmt(f.err, 2) }) : '')));
+      box.append(h('div', { class: 'row', style: 'gap:6px' },
+        h('button', { class: t.crs === 'mahalliy' && !f ? 'btn btn-sm btn-primary' : 'btn btn-sm', id: 'topoFit', disabled: this.topoData?.id !== t.id, onclick: () => this.openTopoFit() }, tr('Joyiga qoʻyish')),
+        f ? h('button', { class: 'btn btn-sm btn-ghost', id: 'topoFitOff', onclick: () => this.run(() => this.store.dispatch({ type: 'setTopoFit', fit: null })) }, tr('Asl joyiga')) : null));
+      for (const w of this.topoWarn) if (!(t.crs === 'mahalliy' && w.startsWith('Koordinata tizimi aniqlanmadi'))) box.append(h('div', { class: 'note warn' }, tr(w)));   // 09.12: mahalliy tizim izohi bir marta
+      if (this.topoFile) box.append(h('div', { class: 'row' }, h('button', { class: 'btn btn-sm btn-ghost', id: 'topoSwap', title: tr('X va Y ustunlari oʻrnini almashtirib qayta oʻqish'), onclick: () => this.pickTopo(!t.swapped, this.topoFile!) }, tr('X ↔ Y almashtirish'))));
+    }
+    box.append(h('div', { class: 'row' }, h('button', { class: 'btn btn-sm', id: 'topoAdd', disabled: !!this.topoBusy, onclick: () => this.pickTopo() }, ...icl(IC.plus, this.topoBusy || (t ? tr('Boshqa fayl') : tr('Toposyomka yuklash'))))));
+    box.append(h('span', { class: 't-small' }, tr('DXF: 3D gorizontallar, otmetka nuqtalari yoki otmetka yozuvlari. CSV / TXT: X Y Z yoki N E Z (nuqta raqami bilan ham). Koordinatalar: WGS84 yoki UTM avtomatik; aniqlanmasa — mahalliy tizim.')));
+    return box;
+  }
+
+  /** 11.12: «Joyiga qoʻyish» oynasi — sputnik ustida s'yomka nuqtalari: sudrash, burish, 2 nuqta; saqlanganda shahar xotirasi */
+  private openTopoFit(): void {
+    const doc = this.store.doc, t = doc.topo, d = this.topoData;
+    if (!t || !d || d.id !== t.id) return;
+    openTopoFit({ meta: t, xyz: d.xyz, plan: d.plan, site: doc.site?.rings[0] ?? null,
+      onDone: fit => {
+        this.run(() => this.store.dispatch({ type: 'setTopoFit', fit }));
+        const nt = this.store.doc.topo, cf = nt ? cityFitOf(nt) : null;
+        if (cf) { rememberCity(cf); toast(tr('Shu mahalliy tizim eslab qolindi — keyingi s\'yomkalar oʻzi joyiga tushadi')); }
+      } });
+  }
+
   /** Atrof (OSM) qatlamlari — ixcham chiplar. 1-qadamda va xaritadagi «Qatlamlar» oynasida bir xil holat. */
   private ctxLayerChips(): HTMLElement {
     const L = this.store.doc.context.layers, has = !!this.ctxMgr.current;
@@ -1703,14 +2027,20 @@ export class Editor {
   private grd: { res: GradeResult | null; doc: Project | null; busy: boolean; on: boolean; err: string } = { res: null, doc: null, busy: false, on: false, err: '' };
   private gradeTerrain(): Terrain | null {
     const b = this.ctxMgr.current; if (!b?.terrain) return null;
-    return { n: b.terrain.n, step: b.terrain.step, radius: b.terrain.radius, c0: frame(this.store.doc.origin).toLocal(b.terrain.center), h: b.terrain.h };
+    // 10.12: maydonchalar bo'lsa — mavjud yer maydonchasiz relyef (hajm unga nisbatan), maydonchali relyef — qat'iy otmetka (gradePad)
+    const t = this.store.doc.pads?.length && this.padMemo?.v === b && this.padMemo.base.terrain ? this.padMemo.base.terrain : b.terrain;
+    return { n: t.n, step: t.step, radius: t.radius, c0: frame(this.store.doc.origin).toLocal(t.center), h: t.h };
+  }
+  private gradePad(): Terrain | null {
+    const b = this.ctxMgr.current, t = b?.terrain; if (!t || !this.store.doc.pads?.length || this.padMemo?.v !== b) return null;
+    return { n: t.n, step: t.step, radius: t.radius, c0: frame(this.store.doc.origin).toLocal(t.center), h: t.h };
   }
   private runGrade(): void {
     const t = this.gradeTerrain(); if (!t || this.grd.busy) return;
     this.grd.busy = true; this.grd.err = ''; this.renderPanel();
     setTimeout(() => {   // avval «Hisoblanmoqda…» chiziladi
       const doc = this.store.doc;
-      try { this.grd.res = gradeProject(doc, t); this.grd.doc = doc; track('mr/grade', true); }
+      try { this.grd.res = gradeProject(doc, t, this.gradePad()); this.grd.doc = doc; track('mr/grade', true); }
       catch (e) { this.grd.res = null; this.grd.err = (e as Error).message; }
       this.grd.busy = false;
       if (this.step.id === 'muhandis') { this.showGrade(!!this.grd.res); this.renderPanel(); }
@@ -1722,7 +2052,7 @@ export class Editor {
     const doc = this.store.doc; if (!doc.site) return false;
     if (this.grd.res && this.grd.doc === doc) return true;
     const t = this.gradeTerrain(); if (!t) return false;
-    try { this.grd.res = gradeProject(doc, t); this.grd.doc = doc; this.grd.err = ''; return true; } catch (e) { this.grd.err = (e as Error).message; return false; }
+    try { this.grd.res = gradeProject(doc, t, this.gradePad()); this.grd.doc = doc; this.grd.err = ''; return true; } catch (e) { this.grd.err = (e as Error).message; return false; }
   }
   /** Atrof (relyef) yuklangach — loyiha ochilganda vertikal reja bir marta oʻzi hisoblanadi (oldin sahifa yangilansa yoʻqolardi) */
   private autoGrade(): void {
@@ -1739,6 +2069,7 @@ export class Editor {
   private showGrade(on: boolean): void {
     this.grd.on = on && !!this.grd.res;
     if (this.grd.on) { const c = gradeCells(this.grd.res!); this.scene.setGroundMap(c.pts, c.cols, c.cell); } else this.scene.setGroundMap(null);
+    this.scene.setPadsOn(this.step.id === 'muhandis', this.step.id === 'muhandis' && !this.grd.on);
   }
   /** 01.12: varaqlar uchun vertikal reja natijasi. Hali hisoblanmagan boʻlsa — shu yerda bir marta hisoblanadi (relyef va uchastka boʻlsa);
    *  loyiha keyin oʻzgargan boʻlsa — eski natija «qayta hisoblang» belgisi bilan (har chizishda qayta hisoblanmaydi) */
@@ -1754,6 +2085,7 @@ export class Editor {
     body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Relyef va yer ishlari'))));
     if (!doc.site) { body.append(h('p', { class: 't-small', id: 'gradeNoSite' }, tr('Avval uchastka chegarasini chizing (1-qadam).'))); return; }
     if (!this.gradeTerrain()) { body.append(h('p', { class: 't-small', id: 'gradeNoRelief' }, tr('Relyef yuklanmagan: 1-qadamda atrofni yuklang (relyef qatlami bilan)'))); return; }
+    body.append(this.padsBlock());   // 09.12: relyef tahriri — maydonchalar (terrasa), vertikal rejadan oldin
     const s = gradeSet(doc), lim = surfLimits(s), set = (patch: Partial<typeof s>) => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { grade: { ...(doc.settings.grade ?? {}), ...patch } } }));
     const unit = s.unit === 'foiz' ? '%' : '‰';
     body.append(
@@ -1788,6 +2120,7 @@ export class Editor {
           row('gradeMax', `${tr('Eng chuqur qazish / eng baland toʻkish')}, m`, `${fmt(o.maxCut, 2)} / ${fmt(o.maxFill, 2)}`),
           row('gradeShift', `${tr('Balans uchun surilish')}, m`, `${o.shift > 0 ? '+' : ''}${fmt(o.shift, 2)}`),
           row('gradeArea', `${tr('Hisob maydoni')}, ${tr('ga')}`, fmt(o.area / 1e4, 2))),
+        r.inp.fixed ? h('span', { class: 't-small', id: 'gradeTot' }, tr('Hajmlar maydonchalar bilan birga: terrasa va otkoslar qatʼiy, qolgan sirt ularga moslab tekislangan.')) : '',
         h('div', { class: 'leg' }, ...GRADE_BINS.map(([, c, t]) => h('div', {}, h('i', { style: `background:#${c.toString(16).padStart(6, '0')}` }), h('span', {}, tr(t))))),
         (flat || sc.length || ed || st) ? h('div', { class: 'col', id: 'gradeWarn', style: 'gap:4px' },
           flat ? h('span', { class: 't-small' }, tf('Koʻchaning ${n} boʻlagida boʻylama qiyalik 4 ‰ dan kam — suv oqishi uchun arrasimon profil va yomgʻir qabul qilgich kerak.', { n: flat })) : '',
@@ -1807,7 +2140,7 @@ export class Editor {
   /** 04.12: «Yiriklashtirilgan smeta» varagʻi uchun — paneldagi bilan bitta hisob (vertikal reja hisoblangan boʻlsa — yer ishlari bilan) */
   private costSheetIn(fresh = true): CostSheetIn {
     const doc = this.store.doc;
-    if (this.normSet() !== 'UZ') return { err: 'Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.' };
+    // 09.12 (X1): xorijda ham — narx kitobi × ICP koeffitsiyenti (`cost.ts intlBook`)
     if (fresh) this.freshGrade();   // 05.12: varaq, albom va Excel smetasi — joriy vertikal reja bilan (panel — oxirgi hisob, «eskirgan» belgisi bilan)
     const e = projectEstimate(doc, deriveMemo(doc), doc.settings.cost ?? {}, this.costIn());
     return e.lines.length ? e : { err: 'Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.' };
@@ -1891,7 +2224,7 @@ export class Editor {
   }
   /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
   private costIn(): CostIn {
-    const G = this.grd, o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : {};
+    const G = this.grd, pt = this.padTotals(), o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : pt ? { cut: pt.cut, fill: pt.fill } : {};   // 10.12: vertikal reja maydonchalarni o'z ichiga oladi; hisoblanmagan bo'lsa — faqat maydonchalar
     const R = this.scene.inSite.length ? this.comp() : null;
     if (R) o.comp = { usd: R.missing.length ? null : R.total, area: R.rows.reduce((t, r) => t + r.floorArea, 0) };
     return o;
@@ -1902,9 +2235,15 @@ export class Editor {
   private costPanel(body: HTMLElement): void {
     const doc = this.store.doc;
     body.append(h('div', { class: 'glabel', style: 'margin-top:14px' }, h('span', {}, tr('Narx — yiriklashtirilgan smeta'))));
-    if (this.normSet() !== 'UZ') { body.append(h('p', { class: 't-small', id: 'costNoUz' }, tr('Narx kitobi hozircha faqat Oʻzbekiston bozori uchun.'))); return; }
     const cs: CostSet = doc.settings.cost ?? {}, today = new Date().toISOString().slice(0, 10);
     const e = projectEstimate(doc, deriveMemo(doc), cs, this.costIn());
+    // 09.12 (X1; egasi 08.12 «xorijda hech boʻlmaganda feasibility darajasida»): xorijiy loyiha — narxlar qayerdan
+    if (e.intl) {
+      const I = e.intl, L = getLang(), c = (L === 'uz' && COUNTRY_UZ[I.country]) || (() => { try { return new Intl.DisplayNames([L], { type: 'region' }).of(I.country) ?? I.country; } catch { return I.country; } })();
+      body.append(h('p', { class: 't-small note', id: 'costIntl' }, I.k != null
+        ? tf('Xorijiy loyiha (${c}): narxlar — Lab narx kitobi × ${k} (qurilish narxi darajasi, Jahon banki ICP ${y}; P). Sotuv narxi, turargoh va yer — oʻz qiymatingiz; kiritilmasa natija — xarajat va zararsizlik narxi.', { c, k: I.k.toFixed(2).replace('.', ','), y: I.at })
+        : tf('Xorijiy loyiha (${c}): bu mamlakat uchun ICP qurilish narxi darajasi yoʻq — narxlarni oʻzingiz kiriting.', { c })));
+    }
     if (!e.lines.length) { body.append(h('p', { class: 't-small', id: 'costEmpty' }, tr('Hisoblanadigan hajm yoʻq: avval bino yoki koʻcha joylang.'))); return; }
     // 08.12 (egasi: TIA rejimi): «TIA» — yuqori daraja (6 satr, tushum, foyda); «Batafsil» — narx kitobi, pul oqimi va sezgirlik. Hisob bitta
     const isTia = cs.mode === 'tia';
@@ -1920,7 +2259,10 @@ export class Editor {
       this.run(() => this.store.dispatch({ type: 'setSettings', patch: { cost: Object.keys(c).length ? c : undefined } }));
     };
     const UZS = { mlrd: 'mlrd soʻm', mln: 'mln soʻm', ming: 'ming soʻm', '': 'soʻm' } as const, USD = { mlrd: 'mlrd $', mln: 'mln $', ming: 'ming $', '': '$' } as const;
-    const rng = (t: Tri, cur: 'uzs' | 'usd'): string => {
+    // 09.12 (X2; metodika 1-boʻlim): xorijda asosiy valyuta — dollar: «soʻm» qiymatlar dollarga oʻtkazib koʻrsatiladi (hisob soʻmda, kurs — loyiha kursi)
+    const xr = e.intl ? e.rate : 0, uzs = (t: Tri, cur: 'uzs' | 'usd'): string => fmtR(t, cur);
+    const rng = (t: Tri, cur: 'uzs' | 'usd'): string => (xr && cur === 'uzs' ? fmtR({ lo: t.lo / xr, mid: t.mid / xr, hi: t.hi / xr }, 'usd') : fmtR(t, cur));
+    const fmtR = (t: Tri, cur: 'uzs' | 'usd'): string => {
       const sc = moneyScale(t.hi), top = t.hi / sc.div, d = sc.div === 1 ? 0 : top >= 100 ? 0 : top >= 10 ? 1 : 2, a = fmt(t.lo / sc.div, d), b = fmt(t.hi / sc.div, d), u = cur === 'uzs' ? UZS[sc.unit] : USD[sc.unit];
       return `${a === b ? a : `${a}–${b}`} ${u === '$' ? u : tr(u)}`;
     };
@@ -1928,18 +2270,15 @@ export class Editor {
     const row = (id: string, k: string, v: string) => h('div', { class: 'li', id }, h('span', { class: 'k' }, k), h('b', { class: 'num' }, v));
     const num = (ev: Event) => parseFloat((ev.target as HTMLInputElement).value.replace(',', '.'));
     const vat = e.pct.find(p => p.k === 'qqs');
-    const book = h('details', { class: 'how', id: 'costBook' }, h('summary', {}, svgIcon(IC.info), tr('Narx kitobi: bandlar, hajmlar, narxlar')),
+    // 10.12 (egasi «ok», maket): bandlar — boʻlim qatorini bosib (narx kitobi oʻrniga); obodonlashtirish — guruhlangan blokda
+    // 11.12 (egasi «yahshi goya»): ochiq guruh — rejada oʻz rangida (TIK va boshqa qadamda — yoʻq)
+    this.scene.setFocusAreas(null);
+    const cu = { rng, one, xr, today, mut }, ob = obodSummary(e), obIn = ob ? { ...cu, ob, goSoil: () => this.go(STEPS.find(x => x.id === 'yashil')!),
+      onSel: (g: { id: ObodGid; color: string } | null) => this.scene.setFocusAreas(g ? obodAreas(doc, this.scene.yardsOf(doc))[g.id] ?? null : null, g ? parseInt(g.color.slice(1), 16) : undefined) } : null;
+    // 10.12: narx kitobidan faqat ustamalar qoldi — bandlar boʻlimlar roʻyxatida
+    const book = h('details', { class: 'how', id: 'costPctBox' }, h('summary', {}, svgIcon(IC.info), tr('Ustamalar, %')),
       h('div', { class: 'col', style: 'gap:10px' },
-        ...e.lines.map(l => h('div', { class: 'col', 'data-k': l.k, 'data-un': String(!l.sum), style: 'gap:3px' },
-          h('div', { class: 'row', style: 'gap:8px;align-items:baseline' }, h('span', { class: 't-small grow', style: 'font-weight:600' }, tr(l.n), l.stale ? h('span', { class: 'chip warn', 'data-stale': l.k, style: 'margin-left:6px', title: tr('Narx 6 oydan eski — yangilang yoki oʻzingiznikini kiriting') }, `${tr('eskirgan')} · ${monthYear(l.at)}`) : ''), h('b', { class: 'num', style: 'font-size:12px;white-space:nowrap' }, l.sum ? one(l.sum.mid, 'uzs') : '—')),
-          h('div', { class: 'row', style: 'gap:8px;align-items:center' },
-            h('span', { class: 't-small grow' }, `${fmt(l.q, l.q < 100 ? 1 : 0)} ${tr(l.u)} × ${l.p ? rng(l.p, 'uzs') : tr('narx yoʻq')}`),
-            h('input', { type: 'number', class: 'input', id: `costP-${l.k}`, 'data-k': l.k, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: tr('soʻm'), 'aria-label': `${tr(l.n)} — ${tr('oʻz narxingiz, soʻm')}`, value: l.user && l.p ? String(l.p.mid) : '',
-              onchange: (ev: Event) => { const v = num(ev); mut(c => { c.prices = { ...(c.prices ?? {}) }; if (v >= 0) c.prices[l.k] = { mid: v, at: today }; else delete c.prices[l.k]; }); } })),
-          l.ref ? h('span', { class: 't-small', 'data-notr': '', style: 'opacity:.75' }, `${l.ref} · ${l.at}`) : '',
-          (SOCIAL_KEYS as string[]).includes(l.k) ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Byudjet hisobidan')),
-            sw({ id: `costPay-${l.k}`, label: `${tr(l.n)} — ${tr('Byudjet hisobidan')}`, on: l.payer === 'byudjet', onchange: v => mut(c => { c.payer = { ...(c.payer ?? {}) }; if (v) c.payer[l.k as SocialKey] = 'byudjet'; else delete c.payer[l.k as SocialKey]; if (!Object.keys(c.payer).length) delete c.payer; }) })) : '')),
-        h('div', { class: 'col', id: 'costPct', style: 'gap:6px' }, h('b', { style: 'font-size:12px' }, tr('Ustamalar, %')),
+        h('div', { class: 'col', id: 'costPct', style: 'gap:6px' },
           ...e.pct.filter(p => p.k !== 'qqs').map(p => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr(p.n), p.sample ? h('span', { class: 'chip na', 'data-sample': p.k, style: 'margin-left:6px', title: tr(p.src) }, tr('namuna')) : ''),
             h('input', { type: 'number', class: 'input', id: `costPct-${p.k}`, min: '0', max: '100', step: 'any', style: 'width:84px;flex:none', placeholder: p.on ? '—' : tr('oʻchiq'), 'aria-label': tr(p.n), value: p.pct == null ? '' : String(p.pct),
               onchange: (ev: Event) => { const v = num(ev); mut(c => { c.pct = { ...(c.pct ?? {}) }; if (v >= 0 && v <= 100) c.pct[p.k] = { pct: v }; else delete c.pct[p.k]; }); } }))),
@@ -1950,12 +2289,14 @@ export class Editor {
             (() => { const co = this.costCompany(); return co && Object.keys(co).length ? h('button', { class: 'btn btn-sm', id: 'costCoApply', onclick: () => mut(c => { c.pct = { ...(c.pct ?? {}), ...co }; }) }, tr('Kompaniya foizlarini qoʻllash')) : ''; })()),
           h('span', { class: 't-small' }, tr('Yumshoq xarajat foizlari Toshkent uchun manbasiz — sukutda boʻsh. Kompaniyangiz foizlarini bir marta kiritib saqlang, keyingi loyihalarda qoʻllang.'))))) as HTMLDetailsElement;
     book.open = this.costOpen; book.addEventListener('toggle', () => { this.costOpen = book.open; });
+    // 11.12: «toggle» hodisasi kechikib keladi — shu orada panel qayta chizilsa (foiz kiritilib Tab), quti yopilib qolardi; bosilgan zahoti saqlanadi
+    book.querySelector('summary')?.addEventListener('click', () => { this.costOpen = !book.open; });
     const f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), cs.feas ?? {});
     body.append(
       h('div', { class: 'field', id: 'costModeF' },
-        h('div', { class: 'seg sm seg-flex', role: 'group', id: 'costMode', 'aria-label': tr('Iqtisodiy hisob darajasi') }, ...([['tia', 'TIA'], ['batafsil', 'Batafsil hisob']] as const).map(([m, t]) =>
+        h('div', { class: 'seg sm seg-flex', role: 'group', id: 'costMode', 'aria-label': tr('Iqtisodiy hisob darajasi') }, ...([['tia', 'TIK'], ['batafsil', 'Batafsil hisob']] as const).map(([m, t]) =>
           h('button', { 'aria-pressed': (isTia ? 'tia' : 'batafsil') === m, 'data-mode': m, onclick: () => mut(c => { c.mode = m; }) }, tr(t)))),
-        h('span', { class: 't-small', id: 'costModeNote' }, tr(isTia ? 'TIA: xarajat 6 satrda, tushum, foyda va rentabellik — texnik-iqtisodiy asoslash darajasi. Narx kitobi, pul oqimi va sezgirlik — «Batafsil hisob» da.' : 'Batafsil hisob: narx kitobi, bandlar, pul oqimi va sezgirlik. Raqamlar TIA bilan bir xil.'))));
+        h('span', { class: 't-small', id: 'costModeNote' }, tr(isTia ? 'TIK: texnik-iqtisodiy koʻrsatkichlar (НЦС tuzilishi) — xarajat satrlari, tushum, foyda va rentabellik. Koʻchirish va tutash koʻchalar kirmaydi, inshootdagi turargoh — 29-jadval talabi boʻyicha. Narx kitobi, pul oqimi va sezgirlik — «Batafsil hisob» da.' : 'Batafsil hisob: narx kitobi, bandlar, pul oqimi va sezgirlik. Koʻchirish, tutash koʻchalar va chizilgan turargoh toʻliq kiradi — natija TIK dan farq qilishi mumkin.'))));
     if (isTia) {
       const T = tia(e, f);
       body.append(h('div', { class: 'col', id: 'tiaRes', 'data-complete': String(T.complete) },
@@ -1967,9 +2308,10 @@ export class Editor {
           h('span', { class: 'k' }, tr(l.n), l.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: l.un })) : ''),
           h('b', { class: 'num', style: 'white-space:nowrap' }, l.sum.hi > 0 ? `${one(l.sum.mid, 'uzs')} · ${fmt(l.share * 100, l.share < 0.1 ? 1 : 0)} %` : '—')))),
         h('div', { class: 'group' },
-          row('tiaX', tr('Jami xarajat (investor)'), rng(T.X, 'uzs')), row('tiaXusd', tr('Dollarda'), rng({ lo: T.X.lo / e.rate, mid: T.X.mid / e.rate, hi: T.X.hi / e.rate }, 'usd')),
+          row('tiaX', tr('Jami xarajat (investor)'), rng(T.X, 'uzs')), xr ? row('tiaXusd', tr('Soʻmda'), uzs(T.X, 'uzs')) : row('tiaXusd', tr('Dollarda'), rng({ lo: T.X.lo / e.rate, mid: T.X.mid / e.rate, hi: T.X.hi / e.rate }, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
           T.budgetSum.hi > 0 ? row('tiaBud', tr('Byudjet hisobidan (majburiyatlar)'), rng(T.budgetSum, 'uzs')) : '')));
+      if (obIn) body.append(obodMini(obIn));
     } else body.append(
       h('div', { class: 'col', id: 'costRes', 'data-complete': String(e.complete) },
         h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', { style: 'font-size:12.5px' }, tr('Jami')),
@@ -1978,20 +2320,18 @@ export class Editor {
           // 06.12 (B7): 6 oydan eski narxlar
           e.stale.n ? h('span', { class: 'chip warn', id: 'costStale', title: tf('${n} band narxi 6 oydan eski (eng eskisi ${d}) — smetaning ${p} %. Narxni yangilang yoki oʻzingiznikini kiriting.', { n: e.stale.n, d: monthYear(e.stale.oldest), p: fmt(e.stale.share * 100, 0) }) }, tf('${n} narx eskirgan', { n: e.stale.n })) : ''),
         h('div', { class: 'group' },
-          row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
+          row('costTot', tr('Jami'), rng(e.total, 'uzs')), row('costMid', tr('Oʻrtacha'), one(e.total.mid, 'uzs')), xr ? row('costUsd', tr('Soʻmda'), uzs(e.total, 'uzs')) : row('costUsd', tr('Dollarda'), rng(e.usd, 'usd')),
           e.perM2 ? row('costM2', tr('1 m² yalpi maydonga'), rng(e.perM2, 'uzs')) : '',
           e.budget.hi > 0 ? row('costInv', tr('Investor ulushi'), rng(e.investor, 'uzs')) : '', e.budget.hi > 0 ? row('costBud', tr('Byudjet ulushi'), rng(e.budget, 'uzs')) : ''),
-        h('div', { class: 'group', id: 'costSecs' }, ...e.secs.map(x => h('div', { class: 'li', id: `costSec-${x.id}` },
-          h('span', { class: 'k' }, tr(x.name), x.un ? h('span', { class: 't-small', style: 'display:block;opacity:.75' }, tf('${n} band narxsiz', { n: x.un })) : ''),
-          h('b', { class: 'num', style: 'white-space:nowrap' }, x.n > x.un ? one(x.sum.mid, 'uzs') : '—'))))));
+        ...secList(cu, e, obIn ? obodBlock(obIn) : null)));
     body.append(
-      ...(isTia ? [this.feasBlock(f, cs, mut, rng, one, row, num), this.swotBlock(mut)]
-        : [this.feasBlock(f, cs, mut, rng, one, row, num), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]),
+      ...(isTia ? [this.feasBlock(f, cs, mut, rng, one, row, num, xr, e.intl?.taxSrc), this.swotBlock(mut)]
+        : [this.feasBlock(f, cs, mut, rng, one, row, num, xr, e.intl?.taxSrc), this.flowBlock(cashflow(e, f, stageGfa(doc), cs.feas?.flow ?? {}), cs, mut, rng, row, num), this.sensBlock(sensitivity(e, f, stageGfa(doc), cs.feas?.flow ?? {}), rng, row), this.swotBlock(mut)]),
       h('div', { class: 'field', id: 'costCls' }, h('label', {}, tr('Uy-joy sinfi')),
         h('div', { class: 'seg sm seg-flex', role: 'group', 'aria-label': tr('Uy-joy sinfi') }, ...HOUSING_CLASS.map(k => h('button', { 'aria-pressed': e.cls === k, 'data-cls': k, onclick: () => mut(c => { if (k === 'komfort') delete c.cls; else c.cls = k; }) }, tr(CLASS0[k].n)))),
         h('span', { class: 't-small', id: 'costClsNote' }, [e.sale ? `${tr('Sotuv narxi, yangi uy, 1 m²')}: ${rng(e.sale, 'uzs')}` : '', e.cls !== 'komfort' ? tr('Qurilish narxi komfort narxidan sinf nisbati bilan hisoblangan (P); oʻz narxingizni kiritsangiz, u ustun.') : ''].filter(Boolean).join(' · ')),
         // 04.12 (sinov 41-band): sotuv narxi manbasi — Toshkent shahri bozori; uchastka shahardan tashqarida boʻlsa ogohlantirish
-        !/^1726/.test(this.distLive()) && e.sale && !(cs.place ?? autoPlace(doc.origin)) ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
+        !xr && !/^1726/.test(this.distLive()) && e.sale && !(cs.place ?? autoPlace(doc.origin)) ? h('div', { class: 'note warn', id: 'costSaleWarn' }, tr('Sotuv narxi — Toshkent shahri bozori (CMWP). Uchastka shahardan tashqarida: hudud narxini «Narx, yer toʻlovi va foizlar» boʻlimida kiriting.')) : ''),
       h('div', { class: 'field' }, h('label', {}, tr('Dollar kursi, soʻm')),
         h('input', { type: 'number', class: 'input', id: 'costRate', min: '1', step: 'any', value: String(e.rate), 'aria-label': tr('Dollar kursi, soʻm'),
           onchange: (ev: Event) => { const v = num(ev); mut(c => { if (v > 0 && v !== RATE0.v) { c.rate = v; c.rateAt = today; } else { delete c.rate; delete c.rateAt; } }); } }),
@@ -2008,33 +2348,47 @@ export class Editor {
 
   /** 04.12 (4b): «Tushum va foyda» — natija va kiritish (narx, yer toʻlovi, sotuv foizi, soliq, maqsad marja) */
   private feasOpen = false;
+  /** 11.12: «Yerga koʻpi bilan» ostidagi izoh — necha % foyda bilan, 1 m² uchastkaga va (Toshkentda) auksion oʻrtachasidan necha baravar */
+  private maxLandNote(f: Feas, xr = 0): string {
+    const m = f.maxLand!.mid, ha = f.landBook?.m2 ? f.landBook.m2 / 1e4 : this.siteHa(), p: string[] = [];
+    p.push(tf('${p} % foyda bilan', { p: fmt(f.target ?? TARGET0, 0) }) + (f.targetSample ? ` (${tr('namuna')})` : ''));
+    if (m <= 0) { p.push(tr('yerga pul qolmaydi')); return p.join(' · '); }
+    if (ha > 0 && !xr) p.push(`${fmt(m / (ha * 1e4) / 1e6, 1)} ${tr('mln soʻm')}/m²`);
+    if (f.landSample && f.land) { const k = m / f.land; p.push(k >= 1 ? tf('auksion narxidan ${k} baravar koʻp', { k: fmt(k, 1) }) : tr('auksion narxidan past — yer qimmatga tushadi')); }
+    return p.join(' · ');
+  }
   private feasBlock(f: Feas | null, cs: CostSet, mut: (fn: (c: CostSet) => void) => void, rng: (t: Tri, c: 'uzs' | 'usd') => string, one: (v: number, c: 'uzs' | 'usd') => string,
-    row: (id: string, k: string, v: string) => HTMLElement, num: (ev: Event) => number): HTMLElement | string {
+    row: (id: string, k: string, v: string) => HTMLElement, num: (ev: Event) => number, xr = 0, taxSrc?: string): HTMLElement | string {
     if (!f) return '';
     const fs: FeasSet = cs.feas ?? {}, pc = (v: number | null) => (v == null ? '—' : `${fmt(v * 100, 1)} %`);
-    const setF = (k: keyof FeasSet, v: number) => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }; if (Number.isFinite(v) && v >= 0) x[k] = v; else delete x[k]; if (Object.keys(x).length) c.feas = x; else delete c.feas; });
+    // 09.12 (X2): xorijda pul kiritish — dollarda (saqlanishi soʻmda, loyiha kursi bilan); xr = 0 — Oʻzbekiston
+    const MONEY = new Set<keyof FeasSet>(['saleRes', 'saleCom', 'salePark', 'land']), cu = xr ? '$' : tr('soʻm');
+    const m2r = (p: Tri) => (xr ? `${fmt(p.lo / xr, 0)}–${fmt(p.hi / xr, 0)} $/m²` : `${fmt(p.lo / 1e6, 1)}–${fmt(p.hi / 1e6, 1)} ${tr('mln soʻm')}`);
+    const setF = (k: keyof FeasSet, v0: number) => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }, v = xr && MONEY.has(k) ? v0 * xr : v0; if (Number.isFinite(v) && v >= 0) (x as Record<string, unknown>)[k] = v; else delete x[k]; if (Object.keys(x).length) c.feas = x; else delete c.feas; });
     const inp = (k: keyof FeasSet, label: string, ph: string, unit: string) => h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, label),
-      h('input', { type: 'number', class: 'input', id: `feas-${k}`, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: ph, 'aria-label': `${label}, ${unit}`, value: fs[k] == null ? '' : String(fs[k]), onchange: (ev: Event) => setF(k, num(ev)) }));
+      h('input', { type: 'number', class: 'input', id: `feas-${k}`, min: '0', step: 'any', style: 'width:118px;flex:none', placeholder: ph, 'aria-label': `${label}, ${unit}`, value: fs[k] == null ? '' : String(xr && MONEY.has(k) ? Math.round((fs[k] as number) / xr * 100) / 100 : fs[k]), onchange: (ev: Event) => setF(k, num(ev)) }));
     const res = f.rev.find(r => r.k === 'res'), com = f.rev.find(r => r.k === 'com');
     const more = h('details', { class: 'how', id: 'feasIn' }, h('summary', {}, svgIcon(IC.info), tr('Narx, yer toʻlovi va foizlar')), h('div', { class: 'col', style: 'gap:6px' },
-      inp('saleRes', tr('Turar joy narxi, soʻm/m²'), res?.p && !fs.saleRes ? fmt(res.p.mid, 0) : tr('soʻm'), tr('soʻm')),
+      inp('saleRes', tr(xr ? 'Turar joy narxi, $/m²' : 'Turar joy narxi, soʻm/m²'), res?.p && !fs.saleRes ? fmt(res.p.mid / (xr || 1), 0) : cu, cu),
       // 07.12: sotuv narxi joyi — loyiha tumanidan (avto) yoki qoʻlda; Yangi Toshkent (2026, alohida shahar) — stat.uz kodi hali yoʻq
-      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Sotuv narxi joyi')),
+      xr ? '' : h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Sotuv narxi joyi')),
         dropdown({ id: 'feasPlace', 'aria-label': tr('Sotuv narxi joyi'), onchange: v => mut(c => { if (v) c.place = v; else delete c.place; }) },
           [{ value: '', label: tr('Avto — loyiha tumanidan'), selected: !cs.place },
             ...PLACES.map(p => ({ value: p.code, label: p.n, selected: cs.place === p.code, group: p.code === YT_CODE ? tr('Yangi shahar') : p.code.startsWith('1726') ? tr('Toshkent shahri') : tr('Viloyat shaharlari'), sub: `${fmt(p.d, p.d % 1 ? 1 : 0)}${p.hi ? `–${fmt(p.hi, 1)}` : ''} ${tr('mln soʻm')}` }))])),
-      fs.saleRes ? '' : h('span', { class: 't-small', id: 'feasSalePlace', title: res?.src ?? '' }, res?.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${fmt(res.p.lo / 1e6, 1)}–${fmt(res.p.hi / 1e6, 1)} ${tr('mln soʻm')} · ${res.t}` : tr('Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting')),
-      com || fs.saleCom != null ? inp('saleCom', tr('Tijorat narxi, soʻm/m²'), com?.p && !fs.saleCom ? fmt(com.p.mid, 0) : tr('narx yoʻq'), tr('soʻm')) : '',
+      fs.saleRes ? '' : h('span', { class: 't-small', id: 'feasSalePlace', title: res?.src ?? '' }, res?.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${m2r(res.p)} · ${res.t}` : tr('Bu hudud uchun sotuv narxi topilmadi — oʻz narxingizni kiriting')),
+      com || fs.saleCom != null ? inp('saleCom', tr(xr ? 'Tijorat narxi, $/m²' : 'Tijorat narxi, soʻm/m²'), com?.p && !fs.saleCom ? fmt(com.p.mid / (xr || 1), 0) : tr('narx yoʻq'), cu) : '',
       // 07.12 (S4, #909 davomi): tijorat narxi qayerdan — turar joy qatori kabi joy, oraliq va belgi; manba matni — ustida (title)
-      com && !fs.saleCom ? h('span', { class: 't-small', id: 'feasComPlace', title: com.src ?? '' }, com.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${fmt(com.p.lo / 1e6, 1)}–${fmt(com.p.hi / 1e6, 1)} ${tr('mln soʻm')} · ${com.t}` : tr('Bu hudud uchun tijorat narxi topilmadi — oʻz narxingizni kiriting')) : '',
-      f.park.n > 0 || fs.salePark != null ? inp('salePark', tr('Turargoh joyi narxi, soʻm'), tr('soʻm'), tr('soʻm')) : '',
+      com && !fs.saleCom ? h('span', { class: 't-small', id: 'feasComPlace', title: com.src ?? '' }, com.p ? `${tr('Bozor narxi')}: ${f.salePlace ? f.salePlace : tr('Toshkent shahri (tuman tanlanmagan)')} · ${m2r(com.p)} · ${com.t}` : tr('Bu hudud uchun tijorat narxi topilmadi — oʻz narxingizni kiriting')) : '',
+      f.park.n > 0 || fs.salePark != null ? inp('salePark', tr(xr ? 'Turargoh joyi narxi, $' : 'Turargoh joyi narxi, soʻm'), cu, cu) : '',
       f.park.n > 0 || fs.parkSold != null ? inp('parkSold', tr('Turargoh: sotiladigan ulush, %'), `${PARK_SOLD0.v} (${tr('namuna')})`, '%') : '',
-      inp('land', tr('Yer toʻlovi, soʻm'), f.landSample && f.land != null ? `≈ ${fmt(f.land / 1e9, 1)} ${tr('mlrd soʻm')}` : '—', tr('soʻm')),
+      inp('land', tr(xr ? 'Yer toʻlovi, $' : 'Yer toʻlovi, soʻm'), f.landSample && f.land != null ? `≈ ${fmt(f.land / 1e9, 1)} ${tr('mlrd soʻm')}` : '—', cu),
       // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × uchastka (P); manba — ustida
       f.landSample && f.landBook ? h('span', { class: 't-small', id: 'feasLandSrc', title: f.landBook.src }, `${tr('Bozor narxi')}: ${tr('Toshkent auksionlari')} · ${fmt(f.landBook.loM2 / 1e6, 1)}–${fmt(f.landBook.perM2 / 1e6, 1)} ${tr('mln soʻm')}/m² × ${fmt(f.landBook.m2 / 1e4, 2)} ${tr('ga')} · P`) : '',
       inp('salesPct', tr('Sotuv va reklama, tushumdan %'), `${SALES_PCT0.v} (${tr('namuna')})`, '%'),
       inp('tax', tr('Foyda soligʻi, %'), String(f.tax), '%'),
-      inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), '—', '%'),
+      // 09.12 (X2): xorijda soliq sukuti — OECD jadvali (manba — ustida)
+      xr && taxSrc && fs.tax == null ? h('span', { class: 't-small', id: 'feasTaxSrc', title: taxSrc }, `${tr('Foyda soligʻi')}: ${fmt(f.tax, f.tax % 1 ? 2 : 0)} % · ${/OECD jadvalida yoʻq/.test(taxSrc) ? tr('OECD jadvalida yoʻq — Oʻzbekiston stavkasi') : 'OECD, M'}`) : '',
+      inp('target', tr('Maqsad marja (foyda ÷ tushum), %'), `${TARGET0} (${tr('namuna')})`, '%'),
       h('span', { class: 't-small' }, tr('Yer toʻlovi kiritilmasa — Toshkent shahrida auksionlar oʻrtachasi (P), boshqa joyda natija yersiz foyda boʻyicha; 0 — toʻlov yoʻq. Sotuv foizi — namuna (P, tijorat taklifi); oʻz foizingizni kiriting, 0 — yoʻq. Maqsad marja — sukutda boʻsh.')),
       f.park.n > 0 ? h('span', { class: 't-small', id: 'feasParkNote' }, tr('Turargoh: sukutda joylarning yarmi sotiladi deb olinadi (namuna, P) — Toshkentda yer osti joylar toʻliq sotilmaydi; oʻz ulushingizni kiriting, 0 — sotilmaydi.')) : '')) as HTMLDetailsElement;
     more.open = this.feasOpen; more.addEventListener('toggle', () => { this.feasOpen = more.open; });
@@ -2044,11 +2398,19 @@ export class Editor {
         (() => { const T = withStages(f.trust, stagePlan(this.store.doc).auto); return h('span', { class: `chip ${T.level === 'past' ? 'warn' : 'na'}`, id: 'feasTrust', 'data-level': T.level, title: T.items.map(x => `${x.ok ? '✓' : '○'} ${trustText(x, tr)}`).join('\n') }, `${tr(T.level === 'past' ? 'Ishonch: past' : T.level === 'yuqori' ? 'Ishonch: yuqori' : 'Ishonch: oʻrta')} · ${T.ok}/${T.items.length}`); })(),
         f.park.warn ? h('span', { class: 'chip warn', id: 'feasParkWarn', title: tr('Turargoh tushumi butun tushumning 15 % idan koʻp — natija joylar sotilishiga bogʻliq') }, `${tr('turargoh')} ${fmt((f.park.share ?? 0) * 100, 0)} %`) : ''),
       h('div', { class: 'group' },
-        row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')), row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),
-        f.F ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',
+        row('feasT', tr('Tushum'), rng(f.T, 'uzs')), row('feasX', tr('Xarajat'), rng(f.X, 'uzs')),
+        f.vat?.on ? row('feasVat', tr('QQS (sotuvdan)'), rng(f.vat.sum, 'uzs')) : '', row('feasF0', tr('Yersiz foyda'), rng(f.F0, 'uzs')),
+        f.F && f.land ? row('feasF', tr('Foyda (yerdan keyin)'), rng(f.F, 'uzs')) : '',   // 11.12: yer toʻlovi 0 — hisobga olinmagan, yersiz foyda bilan bir xil
         row('feasM', tr('Foyda ÷ tushum'), pc(f.mRev)), row('feasMc', tr('Foyda ÷ xarajat'), pc(f.mCost)),
-        f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${tr('soʻm')}/m²`, one(f.breakEven.mid, 'uzs')) : '',
-        f.maxLand ? row('feasMaxL', tr('Yerga toʻlash mumkin boʻlgan eng yuqori narx'), rng(f.maxLand, 'uzs')) : ''),
+        f.breakEven ? row('feasBe', `${tr('Zararsizlik narxi')}, ${cu}/m²`, one(f.breakEven.mid, 'uzs')) : '',
+        f.maxLand ? row('feasMaxL', tr('Yerga koʻpi bilan'), rng(f.maxLand, 'uzs')) : ''),
+      // 11.12 (egasi: «sukut qolsin + rezidual»): yerga koʻpi bilan — doim; marja, 1 m² uchastka va auksion oʻrtachasi bilan solishtirish
+      f.maxLand ? h('span', { class: 't-small', id: 'feasMaxLNote' }, this.maxLandNote(f, xr)) : '',
+      // 11.12 (egasi): sotuvdagi QQS — sukutda hisobga olinadi; oʻchirilsa QQS siz savdo
+      f.vat ? h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 't-small grow' }, tr('Sotuvdagi QQS ni hisobga olish')),
+        sw({ id: 'feasVatOn', label: tr('Sotuvdagi QQS ni hisobga olish'), on: f.vat.on, onchange: v => mut(c => { const x: FeasSet = { ...(c.feas ?? {}) }; if (v) delete x.vatSale; else x.vatSale = false; if (Object.keys(x).length) c.feas = x; else delete c.feas; }) })) : '',
+      f.vat ? h('span', { class: 't-small', id: 'feasVatNote', title: tr('Soliq kodeksi, 243-modda: kvartira sotuvi QQS dan ozod emas. Davlat yeri va aholiga koʻchirish kompensatsiyasi QQS siz — xarajat QQS iga kirmaydi.') },
+        f.vat.on ? `${fmt(f.vat.rate, 0)} % · ${tr('tushum QQS i')} ${one(f.vat.out, 'uzs')} − ${tr('xarajat QQS i')} ${one(f.vat.inp, 'uzs')} · ${tr('Soliq kodeksi, 243-modda')}` : tr('QQS hisobga olinmagan — foyda oshib koʻrinadi')) : '',
       more);
   }
 
@@ -2088,6 +2450,85 @@ export class Editor {
         row('sensCB', tr('Foyda nolga tushadigan qurilish qimmatlashishi'), pct(S.costBreak, '+'))));
   }
 
+  /* ===== 1-qadam: atrof hududi — toʻrtburchak / doira (09.12, egasi) ===== */
+  /** Shakl sahnada faqat 1-qadamning «Joy» boʻlimi ochiq va atrof yuklanmagan (yoki oʻzgartirish rejimi) paytda */
+  private syncCArea(): void {
+    if (!this.carea) return;
+    const cs = this.store.doc.context, P = this.el.panel, joy = P.querySelector('#secJoyBody') as HTMLElement | null;
+    const on = this.step.id === 'uchastka' && !this.sframe && !this.tool && !P.classList.contains('shut') && P.dataset.mode === 'step'
+      && !!P.querySelector('#caBox') && (!joy || !joy.hidden) && (!cs.loaded || this.careaEdit);
+    if (on && !this.carea.state) this.initCArea();
+    this.carea.show(on);
+  }
+  private initCArea(): void {
+    const doc = this.store.doc, cs = doc.context, s = cs.area ? caFromRing(cs.area) : null;
+    if (s) { this.carea.set(s, true); return; }
+    const c = cs.loaded ? (cs.area ? areaFrame(cs.area).center : doc.origin) : frame(doc.origin).toGeo(this.scene.viewExtent().c);
+    this.carea.set({ shape: 'rect', c, hw: cs.radius, hh: cs.radius, r: cs.radius }, cs.loaded);
+  }
+  /** sukut shakli (tegilmagan) ekran markaziga ergashadi — «Atrofni yuklash» ham shu yerda yuklaydi */
+  private careaFollow(): void {
+    if (!this.carea?.visible || this.carea.touched || this.store.doc.context.loaded) return;
+    this.carea.follow(frame(this.store.doc.origin).toGeo(this.scene.viewExtent().c));
+  }
+  /** sudrash paytida panel raqamlari (butun panel qayta chizilmaydi) */
+  private careaLive(): void {
+    const s = this.carea.state, P = this.el.panel; if (!s) return;
+    const set = (id: string, t: string) => { const e = P.querySelector(`#${id}`); if (e) e.textContent = t; };
+    const ha = caHa(s), n = caPrice(s);
+    set('caSize', caSize(s)); set('caHa', `${fmt(ha, ha < 100 ? 1 : 0)} ga`); set('caPrice', caPriceText(n));
+    const pe = P.querySelector('#caPrice') as HTMLElement | null; if (pe) pe.dataset.paid = n ? '1' : '0';
+  }
+  private loadCArea(): void {
+    const s = this.carea.state, doc = this.store.doc; if (!s) return;
+    const wasEdit = this.careaEdit; this.careaEdit = false;
+    if (!this.carea.touched && !wasEdit) {
+      // shakl tegilmagan: avvalgidek — ekran markazida, kvadrat (radius) boʻyicha
+      this.run(() => {
+        const c = this.scene.viewExtent().c;
+        if (!doc.site && !doc.buildings.length && Math.hypot(c[0], c[1]) > 60) { this.framedCtx = false; this.store.dispatch({ type: 'moveProject', origin: frame(doc.origin).toGeo(c), carry: false }); this.syncSeismic(); }
+        this.store.dispatch({ type: 'setContext', patch: { loaded: true } });
+      });
+    } else {
+      // 09.12: 400 ga dan katta hudud — narx tasdigʻi va tanga (account/pay.ts useCtxArea); bekor qilinsa — shakl joyida qoladi
+      const n = caPrice(s), ring = caRing(s);
+      if (n > 0) {
+        const ref = `${s.shape}:${s.c[0].toFixed(5)},${s.c[1].toFixed(5)}:${Math.round(s.hw / 10)}x${Math.round(s.hh / 10)}x${Math.round(s.r / 10)}`;
+        this.careaEdit = wasEdit;
+        void useCtxArea(caHa(s), n, caSize(s), ref).then(ok => { if (!ok) return; this.careaEdit = false; this.applyArea(ring); this.carea.set(null); this.carea.show(false); this.renderPanel(); });
+        return;
+      }
+      this.applyArea(ring);
+    }
+    this.carea.set(null); this.carea.show(false); this.renderPanel();
+  }
+  /** Shakl, oʻlcham, maydon va narx; tez oʻlchamlar */
+  private ctxAreaBlock(): HTMLElement {
+    if (!this.carea.state) this.initCArea();
+    const s = this.carea.state!, ha = caHa(s), n = caPrice(s);
+    const km = (m: number) => fmt(m / 1000, m % 1000 ? 1 : 0);
+    return h('div', { class: 'col', id: 'caBox', style: 'gap:6px' },
+      h('div', { class: 'glabel' }, h('span', {}, tr('Atrof hududi'))),
+      h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Hudud shakli') }, ...(['rect', 'circle'] as CAShape[]).map(k => h('button', { 'aria-pressed': s.shape === k, 'data-cashape': k,
+        title: tr('Xaritada sichqoncha bilan torting — yangi hudud chiziladi.'), onclick: () => { this.carea.setShape(k); this.renderPanel(); } }, tr(k === 'rect' ? 'Toʻrtburchak' : 'Doira')))),
+      h('span', { class: 't-small', id: 'caHint' }, this.carea.drawing ? tr('Xaritada sichqoncha bilan torting — yangi hudud chiziladi.') : tr('Xaritada torting yoki burchak, chet tutqichini surib kengaytiring — narx darhol yangilanadi.')),
+      h('div', { class: 'group' },
+        h('div', { class: 'li' }, h('span', { class: 'k' }, tr(s.shape === 'rect' ? 'Toʻrtburchak' : 'Doira'), h('span', { class: 'sub', id: 'caSize' }, caSize(s))), h('span', { class: 'v mono', id: 'caHa', style: 'white-space:nowrap' }, `${fmt(ha, ha < 100 ? 1 : 0)} ga`)),
+        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Narx'), h('span', { class: 'sub' }, tf('${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga', { a: fmt(CTX_FREE_HA), b: fmt(CTX_STEP_HA) }))),
+          h('b', { class: 'v', id: 'caPrice', 'data-paid': n ? '1' : '0', style: 'white-space:nowrap' }, caPriceText(n)))),
+      h('div', { class: 'row', style: 'gap:4px;flex-wrap:wrap;align-items:center' }, h('span', { class: 't-small' }, tr('Tez:')),
+        ...[500, 1000, 2000].map(m => h('button', { class: 'btn btn-sm', 'data-caq': String(m), onclick: () => { this.carea.quick(m, s.c); this.renderPanel(); } }, s.shape === 'rect' ? `${km(2 * m)} × ${km(2 * m)} km` : `r ${km(m)} km`))),
+      n ? h('div', { class: 'note', id: 'caPaidNote' }, h('span', { class: 'chip', style: 'margin-right:6px' }, caPriceText(n)), tr('Yuklashda narx tasdiqlanadi; shu hududni qayta yuklash — bepul.')) : '');
+  }
+  /** Atrof yuklangan: joriy hudud qatori va «Hududni oʻzgartirish» */
+  private ctxAreaRow(): HTMLElement {
+    const cs = this.store.doc.context, s = cs.area ? caFromRing(cs.area) : null;
+    const ha = cs.area ? ringAreaM2(cs.area) / 1e4 : (2 * cs.radius) ** 2 / 1e4;
+    const what = s ? caSize(s) : cs.area ? tr('chegara boʻyicha') : `${fmt(2 * cs.radius / 1000, 1)} × ${fmt(2 * cs.radius / 1000, 1)} km`;
+    return h('div', { class: 'group' }, h('div', { class: 'li', id: 'caRow' }, h('span', { class: 'k' }, tr('Atrof hududi'), h('span', { class: 'sub' }, `${what} · ${fmt(ha, ha < 100 ? 1 : 0)} ga`)),
+      h('button', { class: 'btn btn-sm', id: 'caEdit', onclick: () => { this.careaEdit = true; this.carea.set(null); this.renderPanel(); } }, tr('Hududni oʻzgartirish'))));
+  }
+
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */
   private hududPanel(body: HTMLElement): void {
     // 27.10 (1+2 birlashdi): asosiy — qidiruv va «Atrofni yuklash»; markaz, radius, chegara, qatlamlar va oʻz maʼlumotlar — «Atrof sozlamalari» ichida
@@ -2110,16 +2551,16 @@ export class Editor {
       body.append(h('div', { class: 'group res', role: 'listbox', 'aria-label': tr('Qidiruv natijalari') }, ...S.res.map(p => h('button', { class: 'li it', role: 'option', onclick: () => this.pickPlace(p) }, h('span', { class: 'k' }, p.name, h('span', { class: 'sub' }, p.detail))))));
     }
     more.append(h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Loyiha markazi'), h('span', { class: 'sub' }, tr('Xaritada oʻng tugma → «Markazni shu yerga koʻchirish»'))), h('span', { class: 'v mono', id: 'orig' }, `${doc.origin[1].toFixed(5)}, ${doc.origin[0].toFixed(5)}`))));
-    (cs.loaded ? more : body).append(h('div', { class: 'glabel' }, h('span', {}, tr('Atrof radiusi'))),
-      h('div', { class: 'seg seg-wrap', role: 'group', 'aria-label': tr('Radius') }, ...[300, 500, 750, 1000, 1500, 1800, 2500, 3000, 4000].map(r => h('button', { 'aria-pressed': !cs.area && cs.radius === r, onclick: () => this.run(() => this.store.dispatch({ type: 'setContext', patch: { radius: r, area: null } })) }, r < 1000 ? `${r} m` : `${fmt(r / 1000, r % 1000 ? 1 : 0)} km`))));
+    // 09.12 (egasi): radius tugmalari oʻrniga — xaritada toʻrtburchak yoki doira, narx maydonga qarab (ui/ctxarea.ts)
+    if (!cs.loaded || this.careaEdit) body.append(this.ctxAreaBlock());
+    else body.append(this.ctxAreaRow());
     more.append(this.areaBlock());
     if (this.ctx.busy) body.append(h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(this.ctx.frac * 100)}%;background:var(--svc)` })), h('span', { class: 't-small', id: 'ctxMsg' }, this.ctx.msg));
-    else if (!cs.loaded) body.append(h('button', { class: 'btn btn-primary btn-block btn-lg', id: 'ctxLoad', onclick: () => this.run(() => {
-      // xarita surilgan boʻlsa — loyiha markazi ekran markaziga koʻchadi (atrof shu yerda yuklanadi), aks holda eski markaz (Amir Temur) qolib ketardi
-      const c = this.scene.viewExtent().c;
-      if (!doc.site && !doc.buildings.length && Math.hypot(c[0], c[1]) > 60) { this.framedCtx = false; this.store.dispatch({ type: 'moveProject', origin: frame(doc.origin).toGeo(c), carry: false }); this.syncSeismic(); }
-      this.store.dispatch({ type: 'setContext', patch: { loaded: true } });
-    }) }, tr('Atrofni yuklash (OSM, relyef, sunʼiy yoʻldosh)')), h('span', { class: 't-small' }, tr('Atrof ekran markazidagi joy atrofida yuklanadi — xaritani kerakli joyga suring.')));
+    else if (!cs.loaded) body.append(h('button', { class: 'btn btn-primary btn-block btn-lg', id: 'ctxLoad', onclick: () => this.loadCArea() }, tr('Atrofni yuklash (OSM, relyef, sunʼiy yoʻldosh)')),
+      h('span', { class: 't-small' }, this.carea.touched ? tr('Atrof belgilangan hudud ichida yuklanadi.') : tr('Atrof ekran markazidagi joy atrofida yuklanadi — xaritani kerakli joyga suring.')));
+    else if (this.careaEdit) body.append(h('div', { class: 'row' },
+      h('button', { class: 'btn btn-primary btn-sm', id: 'caApply', onclick: () => this.loadCArea() }, tr('Hududni qayta yuklash')),
+      h('button', { class: 'btn btn-ghost btn-sm', id: 'caCancel', onclick: () => { this.careaEdit = false; this.carea.set(null); this.renderPanel(); } }, tr('Bekor qilish'))));
     if (this.ctx.err) body.append(h('div', { class: 'note bad', id: 'ctxErr' }, this.ctx.err, ' ', h('button', { class: 'btn btn-sm', onclick: () => void this.ensureContext(true) }, tr('Qayta urinish'))));
     if (cs.loaded && b && !this.ctx.busy) {
       const s = summary(b.osm), est = b.osm.buildings.filter(x => x.hSrc === 'taxmin').length;
@@ -2130,6 +2571,10 @@ export class Editor {
       if (b.stale) body.append(h('div', { class: 'note warn', id: 'ctxStale' }, tf('OSM serveri hozir javob bermadi — keshdagi ${new Date(b.fetched).toLocaleDateString(\'ru-RU\')} nusxasi koʻrsatilmoqda. Keyinroq «OSM dan yangilash» ni bosing.', { "new Date(b.fetched).toLocaleDateString('ru-RU')": new Date(b.fetched).toLocaleDateString('ru-RU') })));
       if (b.missing.length) body.append(h('div', { class: 'note warn' }, tf('Yuklanmadi: ${b.missing.join(\', \')}. Qolgan qatlamlar ishlaydi.', { "b.missing.join(', ')": b.missing.join(', ') })));
       body.append(this.ctxLayerChips());   // 27.10: qatlamlar yana koʻrinadigan joyda (#277 da «Atrof sozlamalari» ichida yashirinib qolgandi)
+      body.append(this.topoBlock());   // 08.12: toposyomka importi
+      { const mu = STEPS.find(x => x.id === 'muhandis')!, np = this.store.doc.pads?.length ?? 0;   // 09.12 (egasi): maydonchalar — 10-qadamda (vertikal reja bilan bitta yer ishlari)
+        if (this.ctxMgr.current?.terrain) body.append(h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('span', { class: 't-small grow', id: 'padLink' }, np ? tf('Relyef tahriri: ${n} maydoncha', { n: np }) : tr('Relyef tahriri (maydonchalar, terrasa)')),
+          h('button', { class: 'btn btn-sm btn-ghost', id: 'padGo', onclick: () => this.go(mu) }, `${mu.n} · ${tr(mu.title)}`))); }
       more.append(
         h('div', { class: 'glabel' }, h('span', {}, tr('Yer qoplami'))),
         h('div', { class: 'seg sm', role: 'group' }, ...([['maket', 'Maket'], ['sputnik', 'Sunʼiy yoʻldosh']] as const).map(([k, t]) => h('button', { 'aria-pressed': this.effBase === k, 'data-base': k, disabled: k === 'sputnik' && !b.imagery, onclick: () => this.pickBase(k) }, tr(t)))),
@@ -2169,6 +2614,32 @@ export class Editor {
       if (GP.err) body.append(h('div', { class: 'note bad', id: 'gpErr' }, tr(GP.err)));
       if (GP.failed) body.append(h('div', { class: 'note warn', id: 'gpPart' }, tf('${n} ta plitka kelmadi — qatlam toʻliq boʻlmasligi mumkin.', { n: GP.failed })));
       if (gm) body.append(h('div', { class: 'note', id: 'gpNote' }, tr('Maʼlumot uchun: bu rasmiy koʻchirma emas. Aniq qizil chiziq batafsil rejalashtirish loyihasi va arxitektura-rejalashtirish topshirigʻida belgilanadi.')));
+      // 09.12 (egasi): yer uchastkalari — Kadastr agentligi geoportali (open.ngis.uz); faqat chegara, yer turi, turar / noturar (ega maʼlumoti olinmaydi).
+      // Sukut — kontur (bosh reja zonalari ustida oʻqiladi), rang — tugma bilan; uchastkani bosib — loyiha chegarasi qilib olish
+      { const km = (doc.userLayers ?? []).find(isKadastrLayer), KD = this.ul.kd, bb = bboxAround(doc.origin, doc.context.radius);
+        const load = () => { void this.ul.loadKadastr(bboxAround(this.store.doc.origin, this.store.doc.context.radius), tr('Yer uchastkalari (kadastr)')).then(() => this.renderPanel()); this.renderPanel(); };
+        const away = !!km && !gpCovers(km, bb), data = km ? this.ul.data.get(km.id) : undefined;
+        body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Yer uchastkalari (kadastr)'))));
+        if (km) {
+          const turar = data ? data.filter(f => f.p.turi === KD_YAKKA || f.p.turi === KD_KOP).length : 0, mode = kdModeOf(km);
+          body.append(h('div', { class: 'group' }, h('div', { class: 'li', id: 'kdSt' },
+            h('span', { class: 'k' }, h('b', {}, tf('${n} uchastka', { n: fmt(km.count) })), data ? ` · ${tf('turar: ${a}, noturar: ${b}', { a: fmt(turar), b: fmt(data.length - turar) })}` : '',
+              h('span', { class: 'sub', 'data-notr': '' }, `${KADASTR_SITE}, ${new Date(km.added).toLocaleDateString('ru-RU')}`)))),
+            h('span', { class: 't-small' }, tr('Rang')),
+            h('div', { class: 'seg sm seg-flex', role: 'group', id: 'kdMode', style: 'width:100%', 'aria-label': tr('Uchastkalar rangi') },
+              ...([['kontur', 'Kontur'], ['turi', 'Turar / noturar'], ['maqsad', 'Yer turi']] as [KdMode, string][]).map(([k, t]) => h('button', { 'data-kd': k, 'aria-pressed': k === mode, style: 'flex:auto;white-space:nowrap', onclick: () => { this.ul.kdMode(km.id, k); this.renderPanel(); } }, tr(t)))),
+            mode === 'kontur' ? '' : h('div', { class: 'col', id: 'kdLegend', style: 'gap:3px' }, ...km.cats.slice(0, 8).map(c => h('div', { class: 'row', style: 'gap:8px;align-items:center;font-size:12px' },
+              h('i', { style: `display:inline-block;width:12px;height:12px;border-radius:3px;flex:none;background:#${c.color.toString(16).padStart(6, '0')};opacity:${c.on ? 1 : 0.3}` }),
+              h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: c.label }, c.label), h('span', { class: 't-small' }, fmt(c.n))))),
+            away ? h('div', { class: 'note warn', id: 'kdAway' }, tr('Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.')) : '',
+            h('div', { class: 'row' },
+              h('button', { class: away ? 'btn btn-sm btn-primary' : 'btn btn-sm', id: 'kdRefresh', disabled: KD.busy, onclick: load }, tr(KD.busy ? 'Uchastkalar yuklanmoqda…' : away ? 'Shu joy uchun yuklash' : 'Yangilash'))),
+            h('span', { class: 't-small' }, tr('Uchastkani bosing — pasport va «Loyiha chegarasi qilib olish».')));
+        } else body.append(h('button', { class: 'btn btn-block', id: 'kdLoad', disabled: KD.busy, onclick: load }, tr(KD.busy ? 'Uchastkalar yuklanmoqda…' : 'Kadastr uchastkalarini yuklash')),
+          h('span', { class: 't-small' }, tr('Kadastr agentligi geoportalidan (open.ngis.uz): uchastka chegaralari, yer turi, turar yoki noturar. Loyiha atrofi uchun yuklanadi.')));
+        if (KD.err) body.append(h('div', { class: 'note bad', id: 'kdErr' }, tr(KD.err)));
+        if (KD.cut || KD.failed) body.append(h('div', { class: 'note warn', id: 'kdPart' }, tr('Hudud katta yoki portal qisman javob berdi — qatlam toʻliq boʻlmasligi mumkin. Radiusni kichraytiring.')));
+        if (km) body.append(h('div', { class: 'note', id: 'kdNote' }, tr('Maʼlumot uchun: bu rasmiy koʻchirma emas. Uchastka chegarasi va maqsadi — kadastr hujjatlari va joyidagi oʻlchov bilan aniqlanadi.'))); }
     }
     body.append(more);
   }
@@ -2363,7 +2834,7 @@ export class Editor {
         h('div', { class: 'kpi', style: 'grid-column:1 / -1;order:3' }, h('b', {}, `${rumbName(pv.k)}`), h('span', {}, `${tr('ustun yoʻnalish')} · ${fmt(pv.share * 100, 0)} %`)),
         h('div', { class: 'kpi' }, h('b', {}, `${fmt(st.p95, 1)} m/s`), h('span', {}, tr('5 % vaqt oshadi')))),
       this.windRose(st),
-      h('span', { class: 't-small', id: 'windSrc' }, tr(windSrcLine(src)), ` ${srcAttr(src)}.`),
+      h('span', { class: 't-small', id: 'windSrc', title: srcAttr(src) }, tr(windSrcLine(src)), src === 'era5' || src === 'power' ? ` ${srcAttr(src)}.` : ' (climate.onebuilding.org)'),   // 10.12: TMYx toʻliq iqtibosi — sichqoncha ostida
       h('div', { class: 'field' }, h('label', {}, tr('Hisob yoʻnalishi (qayerdan esadi)')), sel),
       h('button', { class: 'btn btn-block', id: 'windGo', disabled: this.wind.busy, onclick: () => void this.runWind() }, tr(this.wind.busy ? 'Hisoblanmoqda… (5–15 s)' : 'Shamol oqimi (piyoda sathi)'), this.wind.busy ? '' : this.ptag('wind'))));
     const w = this.wind.stats;
@@ -2476,6 +2947,18 @@ export class Editor {
         return { id: 'base', k: 'Pastki qavatlar', v: bp.v == null ? tr('aralash') : bp.v === '' ? tr('tana bilan bir xil') : `${tr(MATS.find(m => m.id === bp.v)!.name)}${nTxt ? ` · ${nTxt}` : ''}`, ic: pg('mat', (bp.top || mat.top || 'suvoq') as Mat, 28), cols: 4, opts: [], custom,
           note: 'Podium — pastki qavatlar oʻz materiali bilan. Sukutda noturar qavatlar, ular yoʻq boʻlsa 1-qavat. Yongʻin tekshiruvi ikkala qismni ham tekshiradi.' };
       })(),
+      (() => {   // 10.12 (egasi namunasi: pogʻona + bogʻ + toʻq penthaus): yuqori qavatlar — oʻz materiali
+        const tp = pick(b => b.topMat?.mat ?? ''), tfP = pick(b => b.topMat ? b.topMat.f ?? 2 : -1), on = list.some(b => b.topMat);
+        const setTop = (m: Mat | null, f?: number) => { if (!list.length) { toast(tr('Binolar yoʻq')); return; }
+          this.run(() => { for (const b of list) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { topMat: m ? { mat: m, f: f ?? b.topMat?.f ?? 2 } : undefined } }); }); };
+        const tiles = h('div', { class: 'tiles c4' },
+          h('button', { class: 'tile', 'data-top': 'yoq', 'aria-pressed': tp.v === '', disabled: !any, title: tr('Tana bilan bir xil'), onclick: () => setTop(null), html: pg('mat', mat.top ?? 'suvoq') + `<span>${tr('Tana bilan bir xil')}</span>` }),
+          ...MATS.map(m => h('button', { class: 'tile', 'data-top': m.id, 'aria-pressed': tp.v === m.id, disabled: !any, title: `${tr(m.name)} — ${tr(m.hint)}`, onclick: () => setTop(m.id), html: pg('mat', m.id) + `<span>${shyWord(tr(m.name))}</span>` })));
+        const seg = h('div', { class: 'seg', role: 'group', id: 'topFl', 'aria-label': tr('Yuqori qavatlar soni') }, ...[1, 2, 3].map(f => h('button', { 'data-tf': String(f), 'aria-pressed': on && tfP.v === f, disabled: !on, onclick: () => { const l = list.filter(b => b.topMat); this.run(() => { for (const b of l) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { topMat: { mat: b.topMat!.mat, f } } }); }); } }, `${f} ${tr('qavat')}`)));
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, tiles, on ? seg : '');
+        return { id: 'topMat', k: 'Yuqori qavatlar', v: tp.v == null ? tr('aralash') : tp.v === '' ? tr('tana bilan bir xil') : `${tr(MATS.find(m => m.id === tp.v)!.name)}${tfP.v && tfP.v > 0 ? ` · ${tfP.v} ${tr('qavat')}` : ''}`, ic: pg('mat', (tp.top || mat.top || 'suvoq') as Mat, 28), cols: 4, opts: [], custom,
+          note: tr('Penthaus — yuqori 1–3 qavat boshqa material va katta oynalar bilan (pogʻona yoki cheginish ustida yaxshi koʻrinadi).') };
+      })(),
       ...(mat.top === 'kompozit' ? [(() => {   // 07.12: kompozit panel yadrosi — yongʻin sinfi shunga bogʻliq (ShNQ 2.01.02-04, 6.191)
         const kp = list.filter(b => b.mat === 'kompozit'), cur = pick(b => b.mat === 'kompozit' ? b.acp ?? 'fr' : null), c = cur.v ?? null;
         const custom = h('div', { class: 'seg', role: 'group', id: 'acpSeg', 'aria-label': tr('Kompozit panel yadrosi') },
@@ -2494,7 +2977,66 @@ export class Editor {
         note: bal.top === 'yoq' ? 'Avval balkon turini tanlang.' : undefined,
         opts: BALPAT_OPTS.map(x => ({ key: 'bpat', val: x.id, n: tr(x.n), on: bpat.v === x.id, g: 'bpat', gk: x.id, dis: bal.top === 'yoq', set: () => apply({ balPat: x.id }) })) },
       { id: 'roof', k: 'Tom shakli', v: nm(SHAPE_OPTS, shape.v), ic: pg('roof', shape.top ?? 'tekis', 28), cols: 4,
-        opts: SHAPE_OPTS.map(x => ({ key: 'roof', val: x.id, n: tr(x.n), on: shape.v === x.id, g: 'roof', gk: x.id, set: () => apply({ roof: x.id }) })) },   // qoplama ulushlari saqlanadi (qiya tomda — faqat quyosh)
+        opts: SHAPE_OPTS.map(x => ({ key: 'roof', val: x.id, n: tr(x.n), on: shape.v === x.id, g: 'roof', gk: x.id, set: () => apply({ roof: x.id }) })) },
+      (() => {   // 10.12 (egasi namunalari: Kopengagen/Oslo frontonli qatorlar, mansarda): tom ichidagi qavatlar va tom derazalari
+        const pl = list.filter(b => ['ikki', 'tort', 'mansard'].includes(shapeOf(b.roof)) && b.floors >= 3), rfP = pick(b => roofFloors(b)), ok = pl.length > 0;
+        const setRf = (n: number) => { if (!ok) { toast(tr('Avval tom shaklini tanlang: ikki, toʻrt nishabli yoki mansardali')); return; }
+          this.run(() => { for (const b of pl) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { roofF: n } }); }); };
+        const seg = h('div', { class: 'seg', role: 'group', id: 'roofFSeg', 'aria-label': tr('Tom ichidagi qavatlar') },
+          ...[0, 1, 2].map(n => h('button', { 'data-rf': String(n), 'aria-pressed': ok && rfP.v === n, disabled: !ok, onclick: () => setRf(n) }, n ? `${n} ${tr('qavat')}` : tr('Yoʻq'))));
+        const b0 = pl[0], rf0 = b0 ? roofFloors(b0) : 0;
+        const deg = (() => { if (!b0 || !rf0) return 0; if (shapeOf(b0.roof) === 'mansard') return 70; const r = b0.footprint.map(fr.toLocal), xs = r.map(q => q[0]), ys = r.map(q => q[1]), w = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); return Math.round(Math.atan2(roofRise(rf0, doc.settings.floorHeight, shapeOf(b0.roof)), w / 2) * 180 / Math.PI); })();
+        const dmP = pick(b => b.roofWin ?? 'oyna'), setDm = (v: 'oyna' | 'dormer') => this.run(() => { for (const b of pl) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { roofWin: v === 'dormer' ? 'dormer' : undefined } }); });
+        const dseg = h('div', { class: 'seg', role: 'group', id: 'roofWinSeg', 'aria-label': tr('Tom derazasi') },
+          h('button', { 'data-rw': 'oyna', 'aria-pressed': ok && dmP.v === 'oyna', disabled: !ok || !rfP.v, onclick: () => setDm('oyna') }, tr('Tom oynasi')),
+          h('button', { 'data-rw': 'dormer', 'aria-pressed': ok && dmP.v === 'dormer', disabled: !ok || !rfP.v, title: tr('Tomdan chiqib turgan deraza uychasi — xonada tik deraza va toʻliq balandlik'), onclick: () => setDm('dormer') }, tr('Dormer')));
+        const ml = pl.filter(b => shapeOf(b.roof) === 'mansard'), msP = pick(b => b.mStyle ?? 'klassik'), setMs = (v: 'klassik' | 'zamonaviy') => this.run(() => { for (const b of ml) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { mStyle: v === 'zamonaviy' ? 'zamonaviy' : undefined } }); });
+        const mseg = ml.length ? h('div', { class: 'seg', role: 'group', id: 'mStyleSeg', 'aria-label': tr('Mansarda uslubi') },   // 11.12
+          h('button', { 'data-ms': 'klassik', 'aria-pressed': msP.v === 'klassik', title: tr('Toʻrt tomoni tik, shifer, dormerlar'), onclick: () => setMs('klassik') }, tr('Klassik')),
+          h('button', { 'data-ms': 'zamonaviy', 'aria-pressed': msP.v === 'zamonaviy', title: tr('Tik toʻq tom, tepasi tekis, uchlari gʻisht fronton; dormerlar faqat koʻcha va hovli tomonda'), onclick: () => setMs('zamonaviy') }, tr('Zamonaviy'))) : '';
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, seg, dseg, mseg,
+          deg ? h('div', { class: 't-small', id: 'roofFDeg' }, `${tr('Nishab')} ≈ ${deg}° (${Math.round(Math.tan(deg * Math.PI / 180) * 100)} %) · ${tr('tom derazalari har tom qavatida')}`) : '');
+        return { id: 'roofF', k: 'Tom ichidagi qavatlar', v: !ok ? tr('faqat qiya tomda') : rfP.v == null ? tr('aralash') : rfP.v ? `${rfP.v} ${tr('qavat')}` : tr('Yoʻq'), ic: pg('roof', shape.top === 'mansard' ? 'tort' : shape.top ?? 'ikki', 28), cols: 3, opts: [], custom,
+          note: tr('Yuqori 1–2 qavat tik nishabli tom ichida (Kopengagen, Oslo frontonli qatorlari; mansarda). Qavatlar soni oʻzgarmaydi — devor pastroq, tom balandroq. ShNQ 2.03.10-24, 1-jadval: cherepitsa uchun nishab 40–50 % (22–27°) — undan tiki uchun mahkamlash alohida hisoblanadi.') };
+      })(),
+      (() => {   // 11.12: karniz chiqishi — qiya tomda devor va derazalarga soya, yomgʻir suvi devordan uzoqda
+        const pl = list.filter(b => shapeOf(b.roof) !== 'tekis'), eP = pick(b => b.eave ?? 0), ok = pl.length > 0;
+        const setE = (e: number) => { if (!ok) { toast(tr('Karniz — qiya tomda')); return; } this.run(() => { for (const b of pl) this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { eave: e || undefined } }); }); };
+        const seg = h('div', { class: 'seg', role: 'group', id: 'eaveSeg', 'aria-label': tr('Karniz chiqishi') }, ...[0, 0.3, 0.6, 0.9].map(e => h('button', { 'data-eave': String(e), 'aria-pressed': ok && eP.v === e, disabled: !ok, onclick: () => setE(e) }, e ? `${fmt(e, 1)} m` : tr('Yoʻq'))));
+        return { id: 'eave', k: 'Karniz chiqishi', v: !ok ? tr('faqat qiya tomda') : eP.v == null ? tr('aralash') : eP.v ? `${fmt(eP.v, 1)} m` : tr('Yoʻq'), ic: pg('roof', shape.top === 'mansard' ? 'tort' : shape.top ?? 'ikki', 28), cols: 4, opts: [], custom: h('div', {}, seg),
+          note: tr('Tom devordan tashqariga chiqadi: yozda devor va yuqori qavat derazalariga soya, yomgʻir suvi devordan uzoqda tushadi. Odatda 0,5–0,8 m.') };
+      })(),   // qoplama ulushlari saqlanadi (qiya tomda — faqat quyosh)
+      (() => {   // 10.12 (egasi: «diagonallik — Kopengagenda koʻp»): qiya kesilgan hajm — core/slant.ts
+        const cand = list.filter(b => b.floors >= 3 && !(b.gen && ['uy', 'taunhaus', 'stilobat'].includes(b.gen.kind)));
+        const mm = new Set(cand.map(b => isSlant(b.slant) ? b.slant.mode : 'yoq')), mode = { v: mm.size === 1 ? [...mm][0] : null as string | null }, loTop = cand.find(b => isSlant(b.slant))?.slant?.lo;
+        const setSl = (f: (b: Project['buildings'][number]) => Slant | null) => {
+          if (!cand.length) { toast(tr('Qiya kesish uchun 3 qavatdan baland binolar kerak')); return; }
+          // 11.12: tizmada qoʻshni seksiyalar choklarda bir balandlikda uchrashadi (tizmaPlan), qolgan rejimlarda tutash devor past tomon boʻlmaydi
+          const tp = cand.some(b => f(b)?.mode === 'tizma') ? tizmaPlan(cand, fr.toLocal) : null;
+          this.run(() => { for (const b of cand) { let sl = f(b); const r = b.footprint.map(fr.toLocal);
+            if (sl?.mode === 'tizma' && tp) { const k = tp.get(b.id); sl = { ...sl, edge: k ?? sl.edge }; }
+            this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: sl ? { slant: sl, tiers: slantTiers(r, b.floors, sl, slantCenter(doc.buildings, b, fr.toLocal), slantSharedOf(doc.buildings, b, fr.toLocal)), roof: 'tekis' } : { slant: undefined, tiers: isSlant(b.slant) ? undefined : b.tiers } }); } });
+        };
+        const cur = (b: Project['buildings'][number]): Slant => isSlant(b.slant) ? b.slant : { lo: Math.max(1, Math.round(b.floors * 0.4)), edge: 'hovli', mode: 'qiya' };
+        const MODES = [{ id: 'yoq', n: 'Yoʻq' }, { id: 'qiya', n: 'Qiya' }, { id: 'pogona', n: 'Pogʻona' }, { id: 'tizma', n: 'Tizma' }, { id: 'siniq', n: 'Siniq' }] as const;   // Qiya — qiya tekislik, Tizma — qiya tizmali tom
+        const seg = h('div', { class: 'seg', role: 'group', id: 'slantSeg', style: 'flex-wrap:wrap', 'aria-label': tr('Qiya kesish') },
+          ...MODES.map(m => h('button', { 'data-slant': m.id, 'aria-pressed': mode.v === m.id, disabled: !cand.length, onclick: () => setSl(b => m.id === 'yoq' ? null : { ...cur(b), mode: m.id, ...(m.id === 'tizma' || m.id === 'siniq' ? { lo: Math.max(1, b.floors - 3), corner: undefined, ...(cur(b).mode === 'siniq' || cur(b).mode === 'tizma' ? {} : { edge: 'hovli' as const }) } : cur(b).mode === 'tizma' || cur(b).mode === 'siniq' ? { edge: 'hovli' as const } : {}) }) }, tr(m.n))));
+        const on = cand.some(b => isSlant(b.slant));
+        const lin = h('input', { type: 'number', class: 'input', id: 'slantLo', min: 1, max: 40, step: 1, value: loTop ?? 3, 'aria-label': tr('Past tomon, qavat'), disabled: !on, style: 'width:64px' }) as HTMLInputElement;
+        lin.onchange = () => { const v = Math.round(Number(lin.value)); if (v >= 1) setSl(b => isSlant(b.slant) ? { ...b.slant, lo: Math.min(b.floors - 1, v) } : null); };
+        const side = h('div', { class: 'seg', role: 'group', id: 'slantSide', 'aria-label': tr('Past tomon') },
+          h('button', { 'data-side': 'hovli', 'aria-pressed': on && cand.every(b => !isSlant(b.slant) || b.slant.edge === 'hovli'), disabled: !on, title: tr('Har qanot hovli tomonda past — hovliga quyosh va osmon'), onclick: () => setSl(b => isSlant(b.slant) ? { ...b.slant, edge: 'hovli' } : null) }, tr('Hovliga')),
+          h('button', { 'data-side': 'avto', 'aria-pressed': on && cand.every(b => !isSlant(b.slant) || b.slant.edge === 'avto'), disabled: !on, onclick: () => setSl(b => isSlant(b.slant) ? { ...b.slant, edge: 'avto' } : null) }, tr('Janubga')),
+          h('button', { 'data-side': 'corner', 'aria-pressed': on && cand.some(b => isSlant(b.slant) && !!b.slant.corner), disabled: !on, title: tr('Ikki qoʻshni devordan pogʻona — burchakka tushib boradi (Oslo)'), onclick: () => { const c2 = !cand.some(b => isSlant(b.slant) && !!b.slant.corner); setSl(b => isSlant(b.slant) ? { ...b.slant, corner: c2 || undefined } : null); } }, tr('Burchak')),
+          h('button', { 'data-side': 'next', disabled: !on, title: tr('Past tomonni keyingi devorga oʻtkazish'), onclick: () => setSl(b => { if (!isSlant(b.slant)) return null; const r = b.footprint.map(fr.toLocal); return { ...b.slant, edge: (slantEdge(r, b.slant.edge, slantCenter(doc.buildings, b, fr.toLocal)) + 1) % r.length }; }) }, '↻'));
+        const gfaK = (() => { let a = 0, g = 0; for (const b of cand) { const r = b.footprint.map(fr.toLocal); a += area(r) * b.floors; g += b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : area(r) * b.floors; } return a ? g / a : 1; })();
+        const custom = h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, seg,
+          on ? h('label', { class: 't-small', style: 'display:flex;align-items:center;gap:8px' }, tr('Past tomon'), lin, h('span', {}, tr('qavat'))) : '',
+          on ? side : '',
+          on ? h('div', { class: 't-small', id: 'slantGfa' }, `${tr('Qavatlar maydoni')}: ${Math.round(gfaK * 100)} % ${tr('toʻliq hajmdan')}`) : '');
+        return { id: 'slant', k: 'Qiya kesish', v: mode.v == null ? tr('aralash') : tr(MODES.find(m => m.id === mode.v)!.n), ic: pg('roof', 'bir', 28), cols: 3, opts: [], custom,
+          note: tr('Bino tepasi past tomondan baland tomonga qavatma-qavat koʻtariladi (Kopengagen: 8 House, Nordhavn). Sukutda har qanot hovli tomonda past — janubiy qanot hovliga soya tashlamaydi, hovliga quyosh va osmon ochiladi. Pogʻonali rejimda har qavatda terrasa — foydalaniladigan tom, toʻsiq ≥ 1,2 m (ShNQ 2.03.10-24, 65-band).') };
+      })(),
       (() => {   // 07.12 (T3): qoplama — tomning boʻsh qismidagi ulushlar; andoza plitkalari + aniq ulushlar
         const opts: Opt[] = COVER_PRESETS.map(x => ({ key: 'cover', val: x.id, n: tr(x.n), on: cover.v === x.id, g: 'cover', gk: x.id,
           set: () => apply(x.flat && flatOnly ? { roof: 'tekis', roofUse: x.use } : { roofUse: x.use }) }));
@@ -3069,7 +3611,6 @@ export class Editor {
       this.trCatOpen ? catSel : h('button', { class: 'btn btn-sm', id: 'trCatEdit', style: 'align-self:flex-start', onclick: () => { this.trCatOpen = true; this.renderPanel(); } }, ...icl(IC.pencil, tr('Toifani qoʻlda oʻzgartirish'))),
       h('details', { class: 'gen-more', id: 'trTbl' }, h('summary', {}, tr('Toifa va radius jadvallari')), h('div', { class: 'col', style: 'gap:8px;margin-top:8px' },
       tbl([tr('Toifa'), tr('Aholi')], CITY_CATS.map(c => [tr(c.name), c.range])),
-      h('span', { class: 't-small' }, tr('Aholi soni stat.uz dan avtomatik (1-qadamdagi hudud). Chegaralar — SNiP 2.07.01-89 asosidagi andoza, manba tasdiqlanmagan; ShNQ 2.07.01-23 matnida berilmagan. Asl manba topilsa — almashtiriladi.')),
       tbl([tr('Hudud'), tr('Radius'), tr('Band')], [
         [tr('Turar joy, ishxona (odatdagi)'), '400 m', '382'],
         [tr('Yakka tartibdagi uy-joy'), h('span', {}, '600 m', h('br'), h('span', { class: 't-small' }, `${tr('oʻrta, kichik')}: 800`)), tr('382, 2-qism')],
@@ -3156,7 +3697,7 @@ export class Editor {
     void (async () => {
       if (placeOf(doc.origin[0], doc.origin[1]).country !== 'UZ' || !(await loadGeo())) return;
       const R = resolve(doc.origin[1], doc.origin[0]); if (!R.inside || !R.reg) return;
-      const code = matchDistrict(R.reg.n, R.dis?.n); if (!code || this.dLive?.o !== key) return;
+      const code = placeCode(R.reg.n, R.dis?.n, doc.origin[0], doc.origin[1]); if (!code || this.dLive?.o !== key) return;   // 09.12 (Q1): shahar/viloyat — aniq chegara
       this.dLive = { o: key, code }; if (code !== cur) { this.renderPanel(); void this.recompute(); }
     })().catch(() => undefined);
     return cur;
@@ -3166,7 +3707,7 @@ export class Editor {
     if (!(await loadGeo())) return;
     const doc = this.store.doc; if (doc !== doc0 && doc.origin !== doc0.origin) return;
     const R = resolve(doc.origin[1], doc.origin[0]); if (!R.inside || !R.reg) return;
-    const code = matchDistrict(R.reg.n, R.dis?.n), cur = doc.settings.district;
+    const code = placeCode(R.reg.n, R.dis?.n, doc.origin[0], doc.origin[1]), cur = doc.settings.district;   // 09.12 (Q1)
     if (!code || code === cur || (code.length === 4 && cur.startsWith(code))) return;
     const sp = seisForDistrict(code);
     this.store.dispatch({ type: 'setSettings', patch: { district: code, ...(sp && !doc.settings.seismicSet ? { seisPlace: seisKey(sp), seismic: sp.b } : {}) } });
@@ -3313,7 +3854,7 @@ export class Editor {
     // 04.12: smeta varagʻi (Oʻzbekiston meʼyorlari toʻplamida, hajm boʻlsa) — soʻm va $, manba va sana bilan
     const ce = this.costSheetIn();
     // 08.12: TIA rejimida — bitta «TIA» varagʻi (6 satr, tushum, natija) va SWOT; batafsil smeta, moliya va sezgirlik — «Batafsil» rejimida
-    if (ce && !('err' in ce) && this.tiaMode()) { const ti = this.tiaIn(); if (ti && !('err' in ti)) { const x = tiaXlsxRows(ti.t, ti.f, ce.rate); sheets.splice(1, 0, { name: 'TIA', widths: [52, 18, 18, 18, 14, 10], rows: x.rows, bold: x.bold }); }
+    if (ce && !('err' in ce) && this.tiaMode()) { const ti = this.tiaIn(); if (ti && !('err' in ti)) { const x = tiaXlsxRows(ti.t, ti.f, ce.rate); sheets.splice(1, 0, { name: 'TIK', widths: [52, 18, 18, 18, 14, 10], rows: x.rows, bold: x.bold }); }
       const sw = this.swotIn(); if (sw && !('err' in sw)) { const z = swotXlsxRows(sw); sheets.splice(2, 0, { name: 'SWOT', widths: [26, 90, 30, 46], rows: z.rows, bold: z.bold }); } }
     else if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold });
       const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); const se = this.sensIn(); if (se && !('err' in se)) y.rows.push(...sensXlsxRows(se));
@@ -3572,6 +4113,7 @@ export class Editor {
     const ud = useDef(b.use), name = this.unitName(i);
     // 05.11: «Avtoturargoh» — koʻp qavatli tanlangan boʻlsa, «Hammasi» ham qayta quradi
     if (b.use === 'avtoturargoh' && this.savedGen(i)?.mlType === 'kop') return this.generateParking(i, Number(this.savedGen(i)?.mlFloors) || 3, quiet);
+    if (b.use === 'avtoturargoh' && this.savedGen(i)?.mlType === 'ochiq') return this.generateOpenLot(i, this.mlState(i), quiet);
     if (!ud.build) { if (!quiet) toast(`${name} — «${ud.name}», binolar joylashtirilmaydi`); return 0; }
     if (isSocial(b.use)) return this.generateSocial(i, quiet, skip);
     // 02.11: past qavatli tipologiya, chuqur kvartal — avval ichki koʻchalar, keyin har yangi kvartal alohida (faqat bitta kvartal tugmasida)
@@ -3623,7 +4165,7 @@ export class Editor {
     if (drop.bids.length) this.genNotes = [...this.genNotes, tf('${n} ta eski avtomatik bino (oldingi generatsiyadan) almashtirildi — ustma-ust tushmasligi uchun', { n: drop.bids.length })];
     this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, drop, label: b.parcelId ? undefined : { ...lab, gen: { ...base } }, ...(b.parcelId ? { parcelGen: { ...base } } : {}),
       sections: r.sections.map(x => ({ footprint: x.ring.map(fr.toGeo), floors: x.floors, nonRes: (use === 'turar' && x.kind === 'qator') ? 0 : x.nonRes, use: (x.use as Use) ?? use, kind: x.kind, z0: x.z0, blind: x.blind, ...(x.plot ? { plot: x.plot.map(fr.toGeo) } : {}), ...(x.joint ? { joint: true } : {}), ...(x.docks ? { docks: x.docks } : {}), ...(x.hall ? { hall: x.hall } : {}), ...(x.ground ? { ground: x.ground } : {}) })),
-      garage: r.parking ? { kind: r.parking.kind, ring: r.parking.ring.map(fr.toGeo), levels: r.parking.levels, spaces: r.parking.spaces, ...(r.parking.need != null ? { need: r.parking.need } : {}), ...(r.parking.module ? { module: r.parking.module } : {}), ...(r.parking.stalls ? { stalls: r.parking.stalls.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.aisles ? { aisles: r.parking.aisles.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.truck ? { truck: true as const } : {}), ...(r.parking.spur ? { spur: r.parking.spur.map(fr.toGeo) } : {}) } : null }));
+      garage: r.parking ? { kind: r.parking.kind, ring: r.parking.ring.map(fr.toGeo), levels: r.parking.levels, spaces: r.parking.spaces, ...(r.parking.need != null ? { need: r.parking.need } : {}), ...(r.parking.module ? { module: r.parking.module } : {}), ...(r.parking.stalls ? { stalls: r.parking.stalls.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.aisles ? { aisles: r.parking.aisles.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.ramps ? { ramps: r.parking.ramps.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.cores ? { cores: r.parking.cores.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.cols ? { cols: r.parking.cols.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.truck ? { truck: true as const } : {}), ...(r.parking.spur ? { spur: r.parking.spur.map(fr.toGeo) } : {}) } : null }));
     if (r.parking && (r.parking.kind === 'yer_osti' || r.parking.kind === 'stilobat')) this.placeEntries(grp, true);
     if (!quiet) { const fx = this.repairNorms(new Set([grp])); if (fx.length) this.genNotes = [...this.genNotes, ...fx]; }
     if (!quiet) toast(r.sections.length ? `${name}: ${r.sections.length} seksiya` : (r.notes[0] ?? 'Seksiya joylashmadi'));
@@ -3750,6 +4292,13 @@ export class Editor {
    * saqlangan generator parametrlari bilan qayta generatsiya qilinadi (binolar yoʻlga moslanadi). Qoʻlda chizilgan binolar tegilmaydi
    * (replaceGroup faqat eski avtomatik binolarni almashtiradi). Sudrash paytida 400 ms kechikish bilan — oxirgi holat boʻyicha.
    */
+  /** 10.12 (egasi: «ushlab tortsa generatsiya qila oladimi»): ochiq avtoturargoh parseli chegarasi surilsa — joylar qayta joylashadi */
+  private lotTimer: ReturnType<typeof setTimeout> | null = null;
+  private regenLot(parcelId: string): void {
+    if (this.lotTimer) clearTimeout(this.lotTimer);
+    this.lotTimer = setTimeout(() => { this.lotTimer = null; const i = this.plan().blocks.findIndex(b => b.parcelId === parcelId);
+      if (i >= 0 && this.savedGen(i)?.mlType === 'ochiq' && this.store.doc.garages.some(g => g.grp === parcelId)) { this.store.batch(() => this.generateOpenLot(i, this.mlState(i), true)); this.renderPanel(); this.renderKpi(); } }, 400);
+  }
   private regenTimer: ReturnType<typeof setTimeout> | null = null;
   private regenPrev: PlanGeo | null = null;
   private regenAfterStreets(prev: PlanGeo): void {
@@ -3762,7 +4311,8 @@ export class Editor {
       const todo: number[] = [], editedN: number[] = [];
       cur.blocks.forEach((b, i) => {
         const grp = b.parcelId ?? b.labelId; if (!grp) return;
-        const auto = doc.buildings.filter(x => x.gen?.grp === grp); if (!auto.length || !this.savedGen(i)) return;
+        const lot = this.savedGen(i)?.mlType === 'ochiq' && doc.garages.some(g => g.grp === grp);   // 10.12: ochiq avtoturargoh ham (binosiz)
+        const auto = doc.buildings.filter(x => x.gen?.grp === grp); if ((!auto.length && !lot) || !this.savedGen(i)) return;
         const was = oldKey.get(grp); if (was == null || was === keyOf(b.rings[0])) return;   // chegara oʻzgarmagan
         todo.push(i); const ne = auto.filter(x => x.gen?.edited).length; if (ne) editedN.push(ne);
       });
@@ -3851,11 +4401,45 @@ export class Editor {
     return sp.sections.length;
   }
   /** 05.11: «Avtoturargoh» birligi — tur tanlovi (ochiq / koʻp qavatli), qavatlar; tanlov joylashtirilguncha shu yerda */
-  private mlPick = new Map<string, { t: 'ochiq' | 'kop'; f: number }>();
+  private mlPick = new Map<string, MlSt>();
   private mlGrp(i: number): string | null { const b = this.plan().blocks[i]; return b ? b.parcelId ?? this.blockLabel(i)?.id ?? null : null; }
-  private mlState(i: number): { t: 'ochiq' | 'kop'; f: number } {
-    const grp = this.mlGrp(i), sg = this.savedGen(i), gar = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli');
-    return (grp ? this.mlPick.get(grp) : undefined) ?? { t: gar || sg?.mlType === 'kop' ? 'kop' : 'ochiq', f: gar?.levels ?? (Number(sg?.mlFloors) || 3) };
+  private mlState(i: number): MlSt {
+    const grp = this.mlGrp(i), sg = this.savedGen(i), gar = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli'), og = this.store.doc.garages.find(g => g.grp === grp && g.kind === 'yer_usti');
+    const mod = (['p90', 'p60', 'p45'] as const).find(m => m === (sg?.lotMod ?? og?.module)) ?? 'p90';
+    return (grp ? this.mlPick.get(grp) : undefined) ?? { t: gar || sg?.mlType === 'kop' ? 'kop' : 'ochiq', f: gar?.levels ?? (Number(sg?.mlFloors) || 3),
+      mod, trees: Number(sg?.lotTrees ?? 0) || 0, strip: !!sg?.lotStrip, cover: (['asfalt', 'beton', 'gazon'] as const).find(c => c === (sg?.lotCover ?? og?.cover)) ?? 'asfalt' };
+  }
+  /** 09.12 (egasi): alohida «Avtoturargoh» parselida ochiq avtoturargoh — core/openlot (halqa yoki yigʻuvchi yoʻl, variantlar) */
+  /** 10.12: avtomobil yoʻllari (mahalliy m): loyiha koʻchalari (piyodadan tashqari, yarim qatnov qismi) va atrof OSM yoʻllari */
+  private lotRoads(): { pts: XY[]; hw: number }[] {
+    const fr = frame(this.store.doc.origin);
+    const own = this.store.doc.streets.map(s => ({ s, prof: profileById(s.profile) })).filter(x => x.prof.cat !== 'piyoda').map(({ s, prof }) => ({ pts: s.axis.map(fr.toLocal), hw: Math.max(2.75, prof.parts.filter(pt => pt.k === 'qatnov').reduce((t, pt) => t + pt.w, 0) / 2) }));
+    const osm = (this.ctxMgr.current?.osm.roads ?? []).filter(r => !/footway|path|pedestrian|cycleway|steps/.test(r.cls ?? '')).map(r => ({ pts: r.pts.map(fr.toLocal), hw: Math.max(2.75, (r.w || 7) / 2) }));
+    return [...own, ...osm];
+  }
+  private generateOpenLot(i: number, st: MlSt, quiet = false): number {
+    const plan = this.plan(), b = plan.blocks[i], lab = this.blockLabel(i); if (!b || !lab) return 0;
+    const fr = frame(this.store.doc.origin), grp = b.parcelId ?? lab.id, name = this.unitName(i);
+    // 10.12 (egasi: «atrofdagi yoʻlga ulanishi kerak, hozir alohida turibdi»): chiqish eng yaqin avtomobil yoʻliga qaragan qirrada,
+    // chiqishdan yoʻlning qatnov qismigacha kirish yoʻli (6 m) chiziladi
+    const A0 = b.rings[0], road = this.lotRoads(), segN = (q: XY, a: XY, c: XY): XY => { const dx = c[0] - a[0], dy = c[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)) : 0; return [a[0] + t * dx, a[1] + t * dy]; };
+    const near = (q: XY) => { let best: { p: XY; d: number; hw: number } | null = null; for (const r of road) for (let k = 1; k < r.pts.length; k++) { const p = segN(q, r.pts[k - 1], r.pts[k]), d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!best || d - r.hw < best.d - best.hw) best = { p, d, hw: r.hw }; } return best; };
+    let exitAt: XY | undefined, bestD = 60;
+    A0.forEach((a, k) => { const c = A0[(k + 1) % A0.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]); if (len < 46) return; const q: XY = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], m = near(q); if (m && m.d - m.hw < bestD) { bestD = m.d - m.hw; exitAt = q; } });
+    const L = openLot(A0, { mod: st.mod, trees: st.trees, strip: st.strip, cover: st.cover, ...(exitAt ? { exitAt } : {}) });
+    if (!L) { this.genNotes = [tr('Ochiq avtoturargoh sigʻmadi: uchastka juda tor yoki kichik')]; if (!quiet) { toast(this.genNotes[0]); this.renderPanel(); } return 0; }
+    const m = near(L.exit), link: XY[][] = [];
+    if (m && m.d - m.hw > 0.3 && m.d < 60) { const len = m.d - m.hw, u: XY = [(m.p[0] - L.exit[0]) / m.d, (m.p[1] - L.exit[1]) / m.d], w: XY = [-u[1] * DRIVE_W / 2, u[0] * DRIVE_W / 2], e: XY = [L.exit[0] + u[0] * len, L.exit[1] + u[1] * len];
+      link.push([[L.exit[0] + w[0], L.exit[1] + w[1]], [e[0] + w[0], e[1] + w[1]], [e[0] - w[0], e[1] - w[1]], [L.exit[0] - w[0], L.exit[1] - w[1]]]); }
+    const notes = road.length ? (m && m.d < 60 ? [tf('Kirish yoʻli eng yaqin avtomobil yoʻliga ulandi: ${d} m (414-band — chorrahadan 20/50 m ni tekshiring)', { d: fmt(Math.max(0, m.d - m.hw), 1) })] : [tr('Yaqin atrofda (60 m) avtomobil yoʻli topilmadi — kirish eng uzun qirrada')]) : [tr('Avtomobil yoʻli yoʻq — kirish eng uzun qirrada; koʻcha chizilgach avtoturargoh oʻzi qayta joylashadi')];
+    const gen = { mlType: 'ochiq', lotMod: st.mod, lotTrees: st.trees, lotStrip: st.strip, lotCover: st.cover }, G = (rs: XY[][]) => rs.map(r => r.map(fr.toGeo));
+    this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, ...(b.parcelId ? { parcelGen: gen } : { label: { ...lab, gen } }), sections: [],
+      garage: { kind: 'yer_usti', ring: b.rings[0].map(fr.toGeo), levels: 1, spaces: L.n, module: st.mod, stalls: G(L.stalls), aisles: G([...L.aisles, ...L.drive, L.entry, ...L.turns, ...L.fillets, ...link]),
+        islands: G([...L.islands, ...L.strips, ...L.corners]), trees: L.trees.map(t => fr.toGeo(t.p)), cover: st.cover, acc: L.acc, sweeps: G(L.sweeps) } }));
+    this.mlPick.delete(grp);
+    this.genNotes = [...notes, ...L.notes];
+    if (!quiet) toast(tf('${n}: ochiq avtoturargoh — ${k} joy', { n: name, k: L.n }));
+    return 1;
   }
   private generateParking(i: number, floors: number, quiet = false): number {
     const plan = this.plan(), b = plan.blocks[i], lab = this.blockLabel(i); if (!b || !lab) return 0;
@@ -3866,7 +4450,7 @@ export class Editor {
       sections: [{ footprint: m.ring.map(fr.toGeo), floors: m.levels, nonRes: m.levels, use: 'avtoturargoh', kind: 'parking' }],
       garage: { kind: 'kop_qavatli', ring: m.ring.map(fr.toGeo), levels: m.levels, spaces: m.spaces, module: 'p90', stalls: G(m.stalls), aisles: G(m.aisles), ramps: G(m.ramps), cores: G(m.cores), perFloor: m.perFloor } }));
     this.mlPick.delete(grp); this.placeEntries(grp, true);
-    this.genNotes = [tf('Bino ${l} × ${w} m, ${n} qator; pandus ikki yoʻnalishli, ${r} m (qiyalik 18 %, ANDOZA)', { l: fmt(m.L, 1), w: fmt(m.W, 1), n: m.bays, r: fmt(m.rampL, 1) })];
+    this.genNotes = [tf('Bino ${l} × ${w} m, ${n} qator; pandus ikki yoʻnalishli, ${r} m (qiyalik 18 %, ANDOZA)', { l: fmt(m.L, 1), w: fmt(m.W, 1), n: m.bays, r: fmt(m.rampL, 1) }), ...m.notes];
     if (!quiet) toast(tf('${n}: koʻp qavatli avtoturargoh — ${k} joy', { n: name, k: m.spaces }));
     return 1;
   }
@@ -3874,8 +4458,22 @@ export class Editor {
   private garageOf(grp: string | null): Garage | null { return grp ? this.store.doc.garages.find(g => g.grp === grp && hasEntryRules(g)) ?? null : null; }
   private placeEntries(grp: string | null, quiet = false): void {
     const g = this.garageOf(grp); if (!g) return;
-    const fr = frame(this.store.doc.origin), es = autoEntries(this.store.doc, g);
-    this.run(() => this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { entries: es.map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) })) } }, `gent-${g.id}`));
+    const fr = frame(this.store.doc.origin), es = autoEntries(this.store.doc, g), env = entryEnv(this.store.doc, g);
+    // 08.12: yer osti / stilobat tipik sathi — rampa pandus kirishidan ichkariga qayta quriladi (sigʻim shu rejadan)
+    const ramp = es.find(e => e.kind === 'rampa'), ug = (g.kind === 'yer_osti' || g.kind === 'stilobat') && !!g.stalls?.length;
+    // 2-tur (egasi): shaxtalar yoʻlak ustiga tushmasin — rejadagi eng yaqin joy oʻrniga koʻchiriladi (bino ostida emas)
+    const sh = es.filter(e => e.kind === 'shaxta'), avoid = this.store.doc.buildings.map(b => b.footprint.map(fr.toLocal));
+    // 09.12 (egasi: «liftlar kolonnalar boʻladi»): seksiyalarning lift-zina tugunlari garajgacha tushadi — reja ularni chetlab oʻtadi
+    const bldCores = ug && ramp ? planApartments(this.store.doc).flatMap(pl => { const P0 = pl.layout.plan; return P0 ? liftCores(P0.sections?.length ? P0.sections : [P0], pl.ring) : []; }) : [];
+    const po = { entry: ramp ? { at: ramp.at, dir: ramp.dir ?? 0 } : undefined, shafts: sh.map(e => e.at), shaftOk: (q: XY) => entryChecks(q, env, true, 'shaxta').every(c => c.ok), avoid, blds: avoid, seismic: this.store.doc.settings.seismic, bldCores };
+    let lv = g.levels, P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) : null;
+    // 09.12: liftlar tufayli sathdagi joy kamaysa — yer osti sathlari talabga qarab qayta (≤ 4, generator bilan bir xil qoida)
+    if (P && P.per > 0 && g.kind === 'yer_osti' && g.need && P.per * lv < g.need && lv < 4) { const lv2 = Math.min(4, Math.ceil(g.need / P.per)); if (lv2 > lv) { lv = lv2; P = ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) ?? P; } }
+    if (P) { const P1 = P; sh.forEach((e, k) => { if (P1.shafts[k]) e.at = P1.shafts[k]; }); }
+    const G = (qs: XY[][]) => qs.map(q => q.map(fr.toGeo));
+    const plan = P && P.per > 0 ? { stalls: G(P.stalls), aisles: G(P.aisles), ramps: G(P.ramps), cores: G(P.cores), cols: G(P.cols), spaces: P.per * lv, ...(lv !== g.levels ? { levels: lv } : {}) } : {};
+    if (P?.notes.length && !quiet) toast(P.notes.join(' · '));
+    this.run(() => this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { entries: es.map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) })), ...plan } }, `gent-${g.id}`));
     if (!quiet) { toast(tf('Kirish-chiqish joylashtirildi: ${n} ta (pandus va shaxtalar)', { n: es.length })); this.syncHandles(); this.renderPanel(); }
   }
   private entrySection(i: number): HTMLElement | '' {
@@ -3894,7 +4492,7 @@ export class Editor {
   private parkingSection(i: number): HTMLElement {
     const plan = this.plan(), b = plan.blocks[i], grp = this.mlGrp(i), st = this.mlState(i), doc = this.store.doc;
     const gar = doc.garages.find(g => g.grp === grp && g.kind === 'kop_qavatli');
-    const pick = (p: Partial<{ t: 'ochiq' | 'kop'; f: number }>) => { if (grp) this.mlPick.set(grp, { ...st, ...p }); this.renderPanel(); };
+    const pick = (p: Partial<MlSt>) => { if (grp) this.mlPick.set(grp, { ...st, ...p }); this.renderPanel(); };
     const box = h('div', { class: 'group', id: 'mlPark' },
       // 05.11: 1024 px da yorliq ikkiga notoʻgʻri boʻlinardi — yorliq va tugmalar alohida qatorda
       h('div', { class: 'li', style: 'flex-wrap:wrap;row-gap:8px' }, h('span', { class: 'k', style: 'flex:1 1 100%' }, tr('Avtoturargoh turi'), h('span', { class: 'sub' }, tr('ShNQ 2.07.01-23, 410 va 413-bandlar'))),
@@ -3902,7 +4500,22 @@ export class Editor {
           h('button', { 'data-ptype': 'ochiq', 'aria-pressed': st.t === 'ochiq', onclick: () => pick({ t: 'ochiq' }) }, tr('Ochiq')),
           h('button', { 'data-ptype': 'kop', 'aria-pressed': st.t === 'kop', onclick: () => pick({ t: 'kop' }) }, tr('Koʻp qavatli')))));
     if (st.t === 'ochiq') {
-      box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Ochiq avtoturargoh'), h('span', { class: 'sub' }, tf('${a} m²/joy (413-band)', { a: OPEN_413 }))), h('b', { class: 'num', id: 'mlOpen' }, tf('≈ ${n} joy', { n: Math.floor((b?.area ?? 0) / OPEN_413) }))));
+      // 09.12 (egasi): variantlar — joy burchagi, daraxt orolchalari, yashil tasma, qoplama; «Joylashtirish» — core/openlot
+      const og = doc.garages.find(g => g.grp === grp && g.kind === 'yer_usti'), green = st.trees > 0 || st.strip, need = green ? 35 : OPEN_413;
+      const seg = (id: string, label: string, sub: string, items: [string, string, boolean, () => void][]) => h('div', { class: 'li', style: 'flex-wrap:wrap;row-gap:8px' }, h('span', { class: 'k', style: 'flex:1 1 100%' }, tr(label), h('span', { class: 'sub' }, sub)),
+        h('div', { class: 'seg sm', id, role: 'group', 'aria-label': tr(label), style: 'flex:1 1 100%' }, ...items.map(([v, n, on, f]) => h('button', { 'data-v': v, 'aria-pressed': on, onclick: f }, n))));
+      box.append(
+        seg('lotMod', 'Burchak', tr('SHNQ 2.05.07-24, 19-band; joy 2,5 × 5,5 m'), (['p90', 'p60', 'p45'] as const).map(m => [m, PARK_MOD[m].short, st.mod === m, () => pick({ mod: m })])),
+        seg('lotTrees', 'Daraxt orolchasi har N joyda', tr('Joylar orasida daraxt orolchasi, qator uchlarida ham — ANDOZA'), ([0, 8, 6, 4] as const).map(n => [String(n), n ? String(n) : tr('Yoʻq'), st.trees === n, () => pick({ trees: n })])),
+        seg('lotStrip', 'Yashil tasma', tr('Qatorlar orasida 2 m maysa va daraxtlar'), [['0', tr('Yoʻq'), !st.strip, () => pick({ strip: false })], ['1', tr('Bor'), st.strip, () => pick({ strip: true })]]),
+        seg('lotCover', 'Qoplama', tr(st.cover === 'gazon' ? 'Maysali beton panjara: joylarda beton toʻr, kataklarida maysa' : st.cover === 'beton' ? 'Beton plita' : 'SHNQ 2.05.07-24, 52 va 263-bandlar'), [['asfalt', tr('Asfalt'), st.cover === 'asfalt', () => pick({ cover: 'asfalt' })], ['beton', tr('Beton'), st.cover === 'beton', () => pick({ cover: 'beton' })], ['gazon', tr('Maysali'), st.cover === 'gazon', () => pick({ cover: 'gazon' })]]));
+      if (og) {
+        const A = b?.area ?? 0;
+        box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Sigʻim'), h('span', { class: 'sub' }, tf('413-band: bir joyga ≥ ${a} m² yer', { a: need }))), h('b', { class: 'num', id: 'mlOpen' }, tf('${n} joy · ${a} m²/joy', { n: og.spaces, a: fmt(og.spaces ? A / og.spaces : 0, 1) }))),
+          h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Nogironlar uchun joy'), h('span', { class: 'sub' }, tr('411-band: kamida 5 %, kamida 1 — 1-qavatda'))), h('b', { class: 'num' }, String(og.acc?.length ?? pct5(og.spaces)))),
+          ...(og.trees?.length ? [h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Daraxtlar')), h('b', { class: 'num', id: 'lotTreesN' }, String(og.trees.length)))] : []));
+      } else box.append(h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Ochiq avtoturargoh'), h('span', { class: 'sub' }, tf('${a} m²/joy (413-band)', { a: need }))), h('b', { class: 'num', id: 'mlOpen' }, tf('≈ ${n} joy', { n: Math.floor((b?.area ?? 0) / need) }))),
+        h('div', { class: 't-small', id: 'mlHint' }, tr('«Joylashtirish» — halqa yoki yigʻuvchi yoʻl, joylar, daraxt orolchalari; eng koʻp joy beradigan sxema tanlanadi.')));
       if (gar) box.append(h('div', { class: 'note warn' }, tr('Bu parselda koʻp qavatli avtoturargoh qurilgan — «Tozalash» bilan olib tashlang.')));
       return box;
     }
@@ -4018,7 +4631,8 @@ export class Editor {
     if (parkI != null) {
       const st = this.mlState(parkI);
       body.append(this.parkingSection(parkI), this.entrySection(parkI),
-        h('div', { class: 'row' }, st.t === 'kop' ? h('button', { class: 'btn btn-primary btn-lg grow', id: 'genGo', onclick: () => void useHeavy('gen').then(ok => { if (ok) { this.generateParking(parkI, st.f); this.renderPanel(); } }) }, tr('Joylashtirish'), this.ptag('gen')) : h('span', { class: 'grow' }), allBtn(), clearBtn(parkI)));
+        h('div', { class: 'row' }, h('button', { class: 'btn btn-primary btn-lg grow', id: 'genGo', onclick: () => void useHeavy('gen').then(ok => { if (ok) { if (st.t === 'kop') this.generateParking(parkI, st.f); else this.generateOpenLot(parkI, st); this.renderPanel(); } }) }, tr('Joylashtirish'), this.ptag('gen'))),
+        h('div', { class: 'row', id: 'genRow2' }, (() => { const b = allBtn(); b.classList.add('grow'); return b; })(), clearBtn(parkI)));
       if (this.genNotes.length) body.append(h('div', { class: 'note warn', id: 'genNotes' }, ...this.genNotes.map(n => h('div', {}, n))));
     } else if (socI != null) {
       body.append(this.socialSection(socI),
@@ -4093,7 +4707,8 @@ export class Editor {
             ...((g.parking ?? 'yoq') === 'yer_osti' ? [
               stp('gUgS', tr('Yer osti: koʻcha tomondan'), tr('ANDOZA · 209-band, 8-jadval'), g.ugStreet ?? UG_STREET, 0, 15, 0.5, x => { g.ugStreet = x; }, 'm'),
               stp('gUgQ', tr('Yer osti: qoʻshni tomondan'), tr('ANDOZA · texnik zaxira'), g.ugSide ?? UG_SIDE, 0, 10, 0.5, x => { g.ugSide = x; }, 'm')] : [])),
-          ['perimetr', 'blok_minora', 'blok_villa', 'avto'].includes(g.typology) ? h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Har ~100 m da hovliga oʻtish (6 m)')), sw({ id: 'gPass', label: tr('Har ~100 m da hovliga oʻtish (6 m)'), on: g.passages, onchange: v => { g.passages = v; } }))) : '']),
+          ['perimetr', 'qatorlar', 'blok_minora', 'pogona', 'taroq', 'ochiq', 'uklaster', 'minora', 'avto'].includes(g.typology) && g.norms !== 'intl' && !this.store.doc.settings.recon ? h('div', { class: 'group' }, h('div', { class: 'li', title: g.typology === 'minora' ? tr('Minoralar orasi oʻzgarmaydi (0,6·H ≥ 25 m); insolyatsiya tekshiriladi (22 mart, ≥ 2 soat, kamida 2 fasad) — oʻtmasa janubdagi minora pasaytiriladi') : tr('7-izoh: masofalar yarmiga (2·H → H), keyin insolyatsiya tekshiriladi (22 mart, ≥ 2 soat); oʻtmasa — toʻliq 2·H') }, h('span', { class: 'k' }, g.typology === 'minora' ? tr('Insolyatsiya tekshiruvi') : tr('Insolyatsiya bilan yarim masofa')), sw({ id: 'gInsol', label: g.typology === 'minora' ? tr('Insolyatsiya tekshiruvi') : tr('Insolyatsiya bilan yarim masofa'), on: g.insol !== false, onchange: v => { g.insol = v; this.renderPanel(); } }))) : '',
+          ['perimetr', 'pogona', 'blok_minora', 'blok_villa', 'avto'].includes(g.typology) ? h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Har ~100 m da hovliga oʻtish (6 m)')), sw({ id: 'gPass', label: tr('Har ~100 m da hovliga oʻtish (6 m)'), on: g.passages, onchange: v => { g.passages = v; } }))) : '']),
         h('div', { class: 'glabel' }, h('span', {}, tr('Parkovka'))),
         h('div', { class: 'tiles c4 compact', role: 'group', 'aria-label': tr('Parkovka') }, ...(Object.keys(PARK_NAME) as ParkingKind[]).map(k => h('button', { class: 'tile', 'aria-pressed': (g.parking ?? 'yoq') === k, 'data-park': k, onclick: () => { g.parking = k; this.renderPanel(); }, html: pg('park', k) + `<span>${tr(PARK_NAME[k])}</span>` }))),
         ...((g.parking ?? 'yoq') !== 'yoq' ? [
@@ -4105,7 +4720,9 @@ export class Editor {
             sw({ id: 'allOwn', label: tr('«Hammasi» — har daha oʻz sozlamasi bilan'), on: this.allOwn, onchange: v => { this.allOwn = v; try { localStorage.setItem('mr-all-own', v ? '1' : '0'); } catch { /* */ } this.renderPanel(); } }))),
           stageEl); return more; })());
       if (this.selBlock != null) { const es = this.entrySection(this.selBlock); if (es) body.append(es); }
-      if (this.genNotes.length || this.genFar != null) body.append(h('div', { class: 'note warn', id: 'genNotes' }, ...(this.genFar != null ? [h('div', {}, h('b', {}, `${tr('Parsel UMN')}: ${fmt(this.genFar, 2)}`))] : []), ...this.genNotes.map(n => h('div', {}, n))));
+      // 10.12 (egasi: izohlar qisqartirilsin): generatsiya izohlari bir qatorga yigʻiladi — birinchi izohning boshi koʻrinadi, hammasi «Batafsil» ostida
+      if (this.genNotes.length || this.genFar != null) body.append(h('div', { class: 'note warn', id: 'genNotes' }, ...(this.genFar != null ? [h('div', {}, h('b', {}, `${tr('Parsel UMN')}: ${fmt(this.genFar, 2)}`))] : []),
+        ...(this.genNotes.length ? [h('details', { class: 'gen-notes' }, h('summary', {}, genHead(this.genNotes), h('span', { class: 'sp-more' }, tr('Batafsil'))), ...this.genNotes.map(n => h('div', {}, n)))] : [])));
       // 12.11 (egasi): SMZ ichidagi qism — ruxsat etilgan funksiya taklifi
       { const sm = this.smzParts(); if (sm.length) { const ha = sm.reduce((t, x) => t + x.area, 0) / 1e4;
         const opt = (u: Use, t: string, why: string) => h('button', { class: 'btn btn-sm grow', 'data-smzuse': u, title: why, onclick: () => { const n = this.smzAssign(u); toast(n ? tf('SMZ qismi ajratildi: ${n} ta parsel — «${f}». Endi «Hammasi» ni bosing.', { n, f: tr(useDef(u).name) }) : tr('Ajratib boʻlmadi — parsellarni 3-qadamda qoʻlda ajrating.')); this.renderPanel(); } }, tr(t));
@@ -4425,7 +5042,7 @@ export class Editor {
     if (st === 'uchastka' && doc.site) { const r = doc.site.rings;
       return { id: 'site', pts: r[0].map(fr.toLocal), closed: true, min: 3, apply: (pts, key) => { const rr = [pts.map(fr.toGeo), ...r.slice(1)]; this.run(() => this.store.dispatch({ type: 'setSite', rings: rr }, key)); } }; }
     if (st === 'parsel' && this.selBlock != null) { const b = this.plan().blocks[this.selBlock], pc = b?.parcelId ? doc.parcels.find(p => p.id === b.parcelId) : null; if (!pc) return null;
-      return { id: pc.id, pts: pc.rings[0].map(fr.toLocal), closed: true, min: 3, apply: (pts, key) => this.run(() => this.store.dispatch({ type: 'updateParcel', id: pc.id, patch: { rings: [pts.map(fr.toGeo), ...pc.rings.slice(1)] } }, key)) }; }
+      return { id: pc.id, pts: pc.rings[0].map(fr.toLocal), closed: true, min: 3, apply: (pts, key) => { this.run(() => this.store.dispatch({ type: 'updateParcel', id: pc.id, patch: { rings: [pts.map(fr.toGeo), ...pc.rings.slice(1)] } }, key)); this.regenLot(pc.id); } }; }
     if (st === 'hajm' && !this.sel && !this.tool && this.selBlock != null) {
       // 05.11: avtoturargoh kirish-chiqish va shaxta nuqtalari — alohida tutqichlar (oraliq nuqtasi yoʻq)
       const g = this.garageOf(this.mlGrp(this.selBlock)); if (!g || !g.entries?.length) return null;
@@ -4552,12 +5169,6 @@ export class Editor {
   private gridPerimProf = 'mahalla-15';
 
   /** Uchastkani kesib oʻtgan mavjud (OSM) avtomobil yoʻllari: kontekst kvadratiga qirqilgan oʻq, mos profil va koridor yarmi */
-  /** 04.11 (Murad Buildings sinovi, 7-band): uchastka ichidan oʻtadigan barcha mavjud (OSM) yoʻllar — piyoda va xizmat yoʻllari ham */
-  private siteRoadIds(): number[] {
-    const doc = this.store.doc; if (!doc.site || !this.ctxMgr.current) return [];
-    const fr = frame(doc.origin), site = doc.site.rings[0].map(fr.toLocal), skip = new Set([...doc.streets.map(x => x.osm), ...(doc.removedRoads ?? [])]);
-    return this.ctxRoads().filter(r => !skip.has(r.id) && lineHitsRing(r.pts.map(fr.toLocal), site)).map(r => r.id);
-  }
   private siteRoads(): { osm: number; axis: XY[]; profile: string; half: number }[] {
     const doc = this.store.doc, b = this.ctxMgr.current; if (!b || !doc.site || !doc.context.loaded) return [];
     const fr = frame(doc.origin), site = doc.site.rings[0].map(fr.toLocal), R = doc.context.radius;
@@ -4621,7 +5232,7 @@ export class Editor {
     // saqlanadiganlar: yangi olinadigan mavjud koʻchalar + loyihadagi toʻrdan boshqa koʻchalar (avval olingan yoki qoʻlda chizilgan), uchastkani kesib oʻtsa
     const ownAll = doc.streets.filter(st => st.gen !== 'grid').map(st => ({ axis: st.axis.map(fr.toLocal), half: profileWidth(profileById(st.profile)) / 2 })).filter(st => lineHitsRing(st.axis, site));
     const pHalf = profileWidth(profileById(this.gridPerimProf)) / 2, perim = this.gridPerim ? perimeterAxis(site, pHalf) : null;
-    const keepC = [...keep.map(r => ({ axis: r.axis, half: r.half })), ...(this.gridKeep ? ownAll : []), ...(perim ? [{ axis: perim, half: pHalf }] : [])], nKeep = roads.length + ownAll.length;
+    const keepC = [...keep.map(r => ({ axis: r.axis, half: r.half })), ...(this.gridKeep ? ownAll : []), ...(perim ? [{ axis: perim, half: pHalf }] : [])];
     // 04.11 (egasi): saqlanadigan cheklov obyektlari (qabriston, issiqxona …) ustidan toʻr oʻtmaydi — kontur asosiy koʻcha yarim kengligiga kengaytiriladi
     const avoidG = (() => { const ls = (doc.limits ?? []).filter(l => isActive(l) && l.kind !== 'elu' && l.rings?.[0]); if (!ls.length) return [] as MultiPolygon; const hw = profileWidth(profileById(g.profiles.main)) / 2;
       try { const parts = ls.map(l => bufferLocal(l.rings![0].map(fr.toLocal), hw, true)); return safeUnion(parts); } catch { return [] as MultiPolygon; } })();
@@ -4662,20 +5273,18 @@ export class Editor {
         h('button', { class: 'btn btn-primary btn-lg grow', id: 'gridApply', onclick: apply }, tr(has ? 'Qayta qoʻllash' : 'Toʻrni qoʻllash')),
         has ? h('button', { class: 'btn btn-lg icon-btn', id: 'gridClear', title: tr('Toʻrni olib tashlash'), 'aria-label': tr('Toʻrni olib tashlash'), onclick: () => this.run(() => this.store.dispatch({ type: 'setGridStreets', streets: [] })) }, svgIcon(IC.trash)) : ''),
       h('span', { class: 't-small' }, tr('Avvalgi toʻr almashtiriladi, qoʻlda chizilganlar qoladi. Uchlari 40 m ichidagi yoʻllarga ulanadi.')),
-      // 04.11 (Murad Buildings sinovi, 7-band): «Mavjud koʻchalarni saqlash» oʻchirilgach ham uchastka ichidagi OSM yoʻllari koʻrinib turardi
-      // va burilish maydonchasi ularning uchiga qoʻyilardi — bir tugma bilan olib tashlash (Ctrl+Z — qaytarish)
-      (() => { const ids = this.siteRoadIds(); return ids.length ? h('button', { class: 'btn btn-block', id: 'siteRoadsDel', onclick: () => { this.run(() => this.store.dispatch({ type: 'setRemovedRoads', ids: [...(this.store.doc.removedRoads ?? []), ...ids] })); toast(tf('${n} ta yoʻl olib tashlandi — «Koʻchalar» qadamida qaytariladi · Ctrl+Z — bekor qilish', { n: ids.length })); } }, ...icl(IC.trash, tf('Uchastka ichidagi mavjud yoʻllarni olib tashlash (${n})', { n: ids.length }))) : ''; })(),
+      // 04.11 «Uchastka ichidagi mavjud yoʻllarni olib tashlash» tugmasi 11.12 dan «Mavjud koʻchalar» kartasida — «Hammasini oʻchirish» (#siteRoadsDel)
       // 04.11 (egasi: interfeysni soddalashtirish, A): ekranda — blok moduli, oʻlcham, joylashuv, insolyatsiya kompasi (30.10, egasi) va «Toʻrni qoʻllash»;
       // burilish, profillar, perimetr va mavjud koʻchalar — «Qoʻshimcha» ichida (hech biri olib tashlanmagan, id lar saqlangan)
-      h('details', { class: 'gen-more', id: 'gridMore' }, h('summary', {}, h('span', { style: 'white-space:nowrap' }, tf('Qoʻshimcha · ${n}', { n: 4 + (nKeep ? 1 : 0) })),
+      h('details', { class: 'gen-more', id: 'gridMore' }, h('summary', {}, h('span', { style: 'white-space:nowrap' }, tf('Qoʻshimcha · ${n}', { n: 4 })),
         h('span', { class: 't-small', style: 'margin-left:8px' }, `${angT.textContent} · ${fmt(profileWidth(profileById(g.profiles.main)), 0)} / ${fmt(profileWidth(profileById(g.profiles.minor)), 0)} m${this.gridPerim ? ` · ${tr('perimetr')}` : ''}`)),
         h('div', { class: 'row' }, h('span', { class: 't-small', style: 'flex:none' }, tr('Burilish')), h('div', { class: 'grow' }, ang), angT),
         h('div', { class: 'group' }, profRow('main', tr('Asosiy')), profRow('minor', tr('Ikkilamchi')), h('div', { class: 'li', style: 'flex-wrap:wrap' }, h('span', { class: 't-small', style: 'flex-basis:100%' }, tr('Asosiy koʻchalar')), mainSel)),
         h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Perimetr boʻylab koʻcha'), h('span', { class: 'sub' }, tr('Uchastka chegarasi boʻylab — qizil chiziq chegarada, toʻr koʻchalari unga ulanadi'))),
           sw({ id: 'gridPerim', label: tr('Perimetr boʻylab koʻcha'), on: this.gridPerim, onchange: v => { this.gridPerim = v; this.renderPanel(); } })),
           this.gridPerim ? h('div', { class: 'li', style: 'flex-wrap:wrap' }, h('div', { style: 'flex-basis:100%' }, dropdown({ id: 'gridPerimProf', 'aria-label': tr('Perimetr koʻchasi profili'), onchange: v => { this.gridPerimProf = v; this.renderPanel(); } }, PROFILES.map(x => ({ value: x.id, label: `${x.name} · ${fmt(profileWidth(x), 0)} m`, selected: this.gridPerimProf === x.id }))))) : ''),
-        nKeep ? h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Mavjud koʻchalarni saqlash'), h('span', { class: 'sub' }, tf('${n} ta mavjud koʻcha uchastkani kesib oʻtadi — loyihaga olinadi, toʻr ular orasiga joylanadi', { n: nKeep }))),
-          sw({ id: 'gridKeep', label: tr('Mavjud koʻchalarni saqlash'), on: this.gridKeep, onchange: v => { this.gridKeep = v; this.renderPanel(); } }))) : ''));
+        // 11.12: «Mavjud koʻchalarni saqlash» kaliti olib tashlandi — toʻr kartadagi tanlovga amal qiladi (oʻchirilganlar olinmaydi, qolganlari olinadi)
+        ''));
     body.append(box);
   }
 
@@ -5076,8 +5685,128 @@ export class Editor {
     const v = roadStubs(doc.site.rings[0].map(fr.toLocal), roads.filter(r => !gone.has(r.id)).map(r => ({ id: r.id, cls: r.cls, sub: r.sub, pts: r.pts.map(fr.toLocal) })), doc.streets.map(x => x.axis.map(fr.toLocal)));
     this.stubMemo = { k, v }; return v;
   }
+  /* 11.12 (egasi: «Koʻchalar qadamiga kirganda uchastkadagi mavjud koʻchalar birma-bir saqlanadi yoki oʻchiriladi»; panel toʻlib ketmasin):
+     bitta karta — soni, yashirib-ochiladigan roʻyxat, «Hammasini saqlash / oʻchirish», chegarada toʻxtagan yoʻllar qatori.
+     Roʻyxatda koʻcha bosilsa — sahna qorongʻulashadi, faqat shu koʻcha yorqin (cheklovdagi qabriston kabi), Esc — yopish, ↑/↓ — qoʻshni koʻcha.
+     Holat yangi maʼlumot emas: «saqlanadi» — loyiha koʻchasi (streets[].osm), «oʻchiriladi» — removedRoads, «belgilanmagan» — ikkalasida ham yoʻq
+     (toʻr qoʻllanganda belgilanmaganlar avvalgidek loyihaga olinadi). */
+  private mkOpen = false;
+  private mkSel: number | null = null;
+  private mkMemo: { k: unknown[]; v: MkRow[] } | null = null;
+  private mkRows(): MkRow[] {
+    const doc = this.store.doc; if (!doc.site || !this.ctxMgr.current) return [];
+    const roads = this.ctxRoads(), k = [doc.site, doc.streets, doc.removedRoads, roads, doc.origin];
+    if (this.mkMemo && this.mkMemo.k.every((x, i) => x === k[i])) return this.mkMemo.v;
+    const fr = frame(doc.origin), site = doc.site.rings[0].map(fr.toLocal);
+    const adopted = new Set(doc.streets.flatMap(s => (s.osm != null ? [s.osm] : []))), gone = new Set(doc.removedRoads ?? []);
+    const inLen = (a: XY[]) => { let L = 0; for (let i = 1; i < a.length; i++) { const p = a[i - 1], q = a[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(d / 4));
+      for (let j = 0; j < n; j++) { const t = (j + 0.5) / n; if (pointIn([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], [site])) L += d / n; } } return L; };
+    const by = new Map<string, MkRow>();
+    for (const r of roads) {
+      const loc = r.pts.map(fr.toLocal); if (!lineHitsRing(loc, site)) continue;
+      // piyoda yoʻlaklari va xizmat yoʻllari — bittadan umumiy qator (roʻyxat uzun boʻlmasin); koʻchalar — nomi boʻyicha
+      const grp = MK_FOOT.test(r.cls) ? 'foot' as const : r.cls === 'service' ? 'service' as const : undefined;
+      const key = grp ? `g:${grp}` : r.name ? `n:${r.name}:${r.cls}` : `i:${r.id}`;
+      let row = by.get(key); if (!row) { row = { key: r.id, ids: [], name: grp ? '' : r.name ?? '', cls: r.cls, len: 0, lines: [], st: null, ...(grp ? { grp } : {}) }; by.set(key, row); }
+      if (!row.ids.includes(r.id)) row.ids.push(r.id);
+      row.len += inLen(loc); row.lines.push(loc);
+    }
+    const v = [...by.values()].filter(r => r.grp || r.len >= 10).sort((a, b) => (a.grp ? 1 : 0) - (b.grp ? 1 : 0) || b.len - a.len);
+    // yoʻlak va xizmat yoʻli loyiha koʻchasiga olinmaydi: «saqlash» — atrofda qoladi (olib tashlanmagan)
+    for (const r of v) r.st = r.ids.every(id => gone.has(id)) ? 'del' : r.grp || r.ids.every(id => adopted.has(id)) ? 'keep' : null;
+    this.mkMemo = { k, v }; return v;
+  }
+  private mkTitle(r: MkRow): string { return r.grp ? `${tr(r.grp === 'foot' ? 'Piyoda yoʻlaklari' : 'Xizmat yoʻllari')} · ${r.ids.length}` : r.name || tr('Nomsiz koʻcha'); }
+  private mkKind(cls: string): string { return tr(MK_FOOT.test(cls) ? 'Piyoda yoʻlagi' : cls === 'service' ? 'Xizmat yoʻli' : /^(residential|living_street|unclassified)$/.test(cls) ? 'Turar joy koʻchasi' : 'Shahar koʻchasi'); }
+  /** Saqlash — loyiha koʻchasiga olinadi (profil mavjud yoʻl sinfidan), oʻchirilgan boʻlsa qaytariladi; bitta qadam (Ctrl+Z) */
+  private mkKeep(rows: MkRow[]): void {
+    const doc = this.store.doc, fr = frame(doc.origin), R = doc.context.radius, prev = this.plan(), ids = new Set(rows.flatMap(r => r.ids));
+    const have = new Set(doc.streets.flatMap(s => (s.osm != null ? [s.osm] : [])));
+    this.run(() => {
+      const rr0 = this.store.doc.removedRoads ?? [], rr = rr0.filter(x => !ids.has(x));
+      if (rr.length !== rr0.length) this.store.dispatch({ type: 'setRemovedRoads', ids: rr });
+      const street = new Set(rows.filter(r => !r.grp).flatMap(r => r.ids));
+      for (const r of this.ctxRoads()) {
+        if (!street.has(r.id) || have.has(r.id)) continue;
+        const loc = r.pts.map(fr.toLocal), axis = clipLine(loc, -R, -R, R, R).sort((a, b) => b.length - a.length)[0] ?? loc; if (axis.length < 2) continue;
+        this.store.dispatch({ type: 'addStreet', axis: axis.map(fr.toGeo), profile: profileForOsm(r.cls), osm: r.id });
+      }
+    });
+    this.regenAfterStreets(prev); this.renderPanel();
+  }
+  /** Oʻchirish — loyihaga olingan boʻlsa koʻcha olib tashlanadi; mavjud yoʻl sahnada, kvartal chegarasida va chizmada boʻlmaydi */
+  private mkDel(rows: MkRow[]): void {
+    const ids = new Set(rows.flatMap(r => r.ids)), prev = this.plan(), drop = this.store.doc.streets.filter(s => s.osm != null && ids.has(s.osm));
+    this.run(() => {
+      for (const s of drop) this.store.dispatch({ type: 'removeStreet', id: s.id });
+      const rr = this.store.doc.removedRoads ?? [], add = [...ids].filter(x => !rr.includes(x));
+      if (add.length) this.store.dispatch({ type: 'setRemovedRoads', ids: [...rr, ...add] });
+    });
+    if (drop.length) this.regenAfterStreets(prev);
+    this.renderPanel();
+  }
+  private mkPick(key: number | null): void {
+    const row = key == null ? null : this.mkRows().find(r => r.key === key) ?? null;
+    this.mkSel = row ? row.key : null;
+    if (row) {
+      if (this.osmPick) { this.osmPick = null; this.selVtx = null; this.scene.setPreview([]); }
+      const doc = this.store.doc, R = doc.context.radius, lines = row.lines.flatMap(l => clipLine(l, -R, -R, R, R)).filter(l => l.length >= 2);
+      this.scene.setRoadFocus(lines);
+      // yorliq — sahna ustida, tepada markazda (cheklovdagi koʻk yorliq uslubida): nomi, uzunligi, Esc
+      let tag = this.el.scene.querySelector<HTMLElement>('#mkTag');
+      if (!tag) { tag = h('div', { id: 'mkTag', style: 'position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;background:#1f6fd1;color:#fff;font-weight:600;font-size:13px;padding:6px 8px 6px 14px;border-radius:999px;box-shadow:var(--sh-float);white-space:nowrap' }); this.el.scene.append(tag); }
+      { const sr = this.el.scene.getBoundingClientRect(), pr = this.el.panel.getBoundingClientRect(), l = Math.max(sr.left, pr.right) - sr.left;   // koʻrinadigan sahna (panel oʻngi) markazi
+        tag.style.left = `${l + (sr.width - l) / 2}px`; tag.style.top = `${Math.max(16, pr.top - sr.top + 12)}px`; }
+      tag.replaceChildren(h('span', {}, `${this.mkTitle(row)} · ${fmt(row.len)} m`),
+        h('button', { style: 'border:0;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:500;font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer', onclick: () => this.mkPick(null) }, `Esc · ${tr('Yopish')}`));
+      const site = doc.site!.rings[0].map(frame(doc.origin).toLocal), inS = lines.flat().filter(p => pointIn(p, [site])), P = inS.length ? inS : lines.flat();
+      if (P.length) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]), d = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+        this.scene.frameView((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, d * 1.1 + 120); }
+      this.mkOpen = true;
+    } else { this.scene.setRoadFocus(null); this.el.scene.querySelector('#mkTag')?.remove(); }
+    this.renderPanel();
+    if (row) this.el.panel.querySelector(`[data-mk="${row.key}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+  private mkCard(body: HTMLElement, fr: ReturnType<typeof frame>): void {
+    const doc = this.store.doc, rows = this.mkRows(), st = this.stubs();
+    if (this.mkSel != null && !rows.some(r => r.key === this.mkSel)) { this.mkSel = null; this.scene.setRoadFocus(null); this.el.scene.querySelector('#mkTag')?.remove(); }
+    if (!rows.length && !st.length) return;
+    const nu = rows.filter(r => !r.st).length, nk = rows.filter(r => r.st === 'keep').length, nd = rows.filter(r => r.st === 'del').length, notDel = rows.filter(r => r.st !== 'del');
+    const chip = (r: MkRow) => r.st === 'keep' ? h('span', { class: 'chip ok', title: tr('saqlanadi') }, '✓') : r.st === 'del' ? h('span', { class: 'chip bad', title: tr('oʻchiriladi') }, '✕') : h('span', { class: 'chip warn', title: tr('belgilanmagan') }, '?');
+    const row = (r: MkRow) => r.key === this.mkSel
+      ? h('div', { class: 'li', 'data-mk': r.key, style: 'flex-wrap:wrap;background:var(--sel-soft);border-radius:10px' },
+          h('button', { class: 'k', style: 'border:0;background:none;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit', onclick: () => this.mkPick(null) }, h('b', {}, this.mkTitle(r)), h('span', { class: 'sub' }, r.grp ? `${fmt(r.len)} m · ${tr('saqlansa — atrofda qoladi')}` : `${this.mkKind(r.cls)} · ${fmt(r.len)} m · ${tr('saqlansa')}: ${profileById(profileForOsm(r.cls)).name}`)), chip(r),
+          h('div', { class: 'seg sm', role: 'group', style: 'flex-basis:100%' },
+            h('button', { id: 'mkKeep', 'aria-pressed': r.st === 'keep', style: 'flex:1', onclick: () => this.mkKeep([r]) }, tr('Saqlash')),
+            h('button', { id: 'mkDel', 'aria-pressed': r.st === 'del', style: 'flex:1', onclick: () => this.mkDel([r]) }, tr('Oʻchirish'))))
+      : h('button', { class: 'li', 'data-mk': r.key, style: 'min-height:36px;padding:6px 12px', onclick: () => this.mkPick(r.key) },
+          h('span', { class: 'k', style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, this.mkTitle(r)), h('span', { class: 't-small' }, `${fmt(r.len)} m`), chip(r));
+    const line = 'border-top:1px solid var(--hairline)';
+    const segs = st.map(x => [x.axis[0], x.axis[x.axis.length - 1]] as [XY, XY]);
+    body.append(h('div', { class: 'group', id: 'mkCard' },
+      rows.length ? h('button', { class: 'li', id: 'mkHead', 'aria-expanded': this.mkOpen, onclick: () => { this.mkOpen = !this.mkOpen; if (!this.mkOpen && this.mkSel != null) this.mkPick(null); else this.renderPanel(); } },
+        h('span', { class: 'k' }, h('b', {}, tf('Mavjud koʻchalar: ${n}', { n: rows.length })),
+          h('span', { class: 'sub' }, nu ? tf('${n} tasi belgilanmagan · koʻchani tanlab, saqlang yoki oʻchiring', { n: nu }) : tf('${a} tasi saqlanadi, ${b} tasi oʻchiriladi', { a: nk, b: nd }))),
+        h('span', { class: 't-small', style: 'white-space:nowrap' }, this.mkOpen ? `${tr('Yashirish')} ▴` : `${tr('Roʻyxat')} ▾`)) : '',
+      rows.length && this.mkOpen ? h('div', { id: 'mkList', style: `max-height:340px;overflow:auto;${line}` }, ...rows.map(row)) : '',
+      rows.length ? h('div', { class: 'li', style: `${line};display:grid;grid-template-columns:1fr 1fr;gap:6px` },
+        nk < rows.length ? h('button', { class: 'btn btn-sm grow', id: 'mkKeepAll', onclick: () => this.mkKeep(rows) }, tr('Hammasini saqlash')) : '',
+        notDel.length ? h('button', { class: 'btn btn-sm grow', id: 'siteRoadsDel', onclick: () => { this.mkDel(notDel); toast(tf('${n} ta yoʻl olib tashlandi · Ctrl+Z — bekor qilish', { n: notDel.length })); } }, tf('Hammasini oʻchirish (${n})', { n: notDel.length })) : '') : '',
+      // 12.11 (egasi): uchastka chegarasida toʻxtagan mavjud yoʻllarni ichkariga davom ettirish (core/roadstubs)
+      st.length ? h('div', { id: 'stubCard', style: rows.length ? line : '' },
+        h('div', { class: 'li', style: 'flex-wrap:wrap;row-gap:8px' }, h('span', { class: 'k', style: 'flex-basis:100%' }, tf('Chegarada toʻxtagan: ${n}', { n: st.length }), h('span', { class: 'sub' }, tr('Uchastka ichiga davom ettirib, loyiha koʻchasiga ulash mumkin'))),
+          h('button', { class: 'btn btn-sm grow', id: 'stubShow', onclick: () => this.scene.setIssues(doc, { pts: segs.map(q => q[0]), need: { segs } }) }, tr('Koʻrsatish')),
+          h('button', { class: 'btn btn-sm grow', id: 'stubGo', onclick: () => {
+            const prev = this.plan(); this.scene.setIssues(doc, null);
+            this.run(() => { for (const x of st) this.store.dispatch({ type: 'addStreet', axis: x.axis.map(fr.toGeo), profile: x.profile }); });
+            this.regenAfterStreets(prev); this.renderPanel();
+            toast(tf('${n} ta yoʻl davom ettirildi · Ctrl+Z — qaytarish', { n: st.length }));
+          } }, tr('Davom ettirish')))) : ''));
+  }
   private kochaPanel(body: HTMLElement): void {
     const doc = this.store.doc, fr = frame(doc.origin), drawing = this.tool instanceof LineTool;
+    // 11.12 (egasi): uchastkadagi mavjud koʻchalar va chegarada toʻxtagan yoʻllar — bitta kartada (12.11 stubCard shu kartaning qatori)
+    this.mkCard(body, fr);
     // tanlangan koʻcha (yoki yangi koʻcha profili) — katta koʻndalang kesim
     const stSel = doc.streets.find(x => x.id === this.selStreet), p0 = profileById(stSel?.profile ?? this.profile);
     body.append(h('button', { class: 'group secbig', id: 'secBig', title: tr('Kattalashtirish'), onclick: () => this.openSection(p0) },
@@ -5090,19 +5819,6 @@ export class Editor {
       body.append(h('div', { class: 'row', style: 'gap:6px' }, this.cutBtn()));
       if (this.selVtx != null) body.append(this.vtxPanel(stSel.axis.length));
     }
-    // 12.11 (egasi): uchastka chegarasida toʻxtagan mavjud yoʻllarni ichkariga davom ettirish (core/roadstubs)
-    { const st = this.stubs(); if (st.length) {
-      const segs = st.map(x => [x.axis[0], x.axis[x.axis.length - 1]] as [XY, XY]);
-      body.append(h('div', { class: 'group', id: 'stubCard' },
-        h('div', { class: 'li' }, h('span', { class: 'k' }, h('b', {}, tf('Chegarada toʻxtagan mavjud yoʻllar: ${n}', { n: st.length })), h('span', { class: 'sub' }, tr('Ularni uchastka ichiga davom ettirib, loyiha koʻchasiga yoki qarshi tomondagi yoʻlga ulash mumkin. Profil — mavjud yoʻl sinfidan.')))),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn btn-sm grow', id: 'stubShow', onclick: () => this.scene.setIssues(doc, { pts: segs.map(q => q[0]), need: { segs } }) }, tr('Koʻrsatish')),
-          h('button', { class: 'btn btn-sm grow', id: 'stubGo', onclick: () => {
-            const prev = this.plan(); this.scene.setIssues(doc, null);
-            this.run(() => { for (const x of st) this.store.dispatch({ type: 'addStreet', axis: x.axis.map(fr.toGeo), profile: x.profile }); });
-            this.regenAfterStreets(prev); this.renderPanel();
-            toast(tf('${n} ta yoʻl davom ettirildi · Ctrl+Z — qaytarish', { n: st.length }));
-          } }, tr('Davom ettirish'))))); } }
     // 13.11 (egasi: «koʻcha kesimini 2-boʻlimda yoʻqmi?»): kesim kartochkasi faqat koʻcha tanlanganda chiqardi — endi koʻcha tanlanmagan boʻlsa ham har yorliqda
     if (doc.streets.length && !(this.kochaTab === 'chiz' && this.selStreet && doc.streets.some(x => x.id === this.selStreet))) this.cutCard(body, null);
     if (this.kochaTab == null) this.kochaTab = doc.streets.length ? 'chiz' : 'tor';
@@ -5233,20 +5949,25 @@ export class Editor {
       body.append(h('div', { class: 'group', id: 'osmPick' },
         h('div', { class: 'li' }, h('span', { class: 'k' }, o.name ? `«${o.name}»` : tr('Nomsiz koʻcha'), h('span', { class: 'sub' }, `OSM: ${o.cls} · ${tr('qatnov')} ~${fmt(o.w, 1)} m · ${fmt(L)} m`))),
         h('div', { class: 'li', style: 'flex-wrap:wrap' },
-          h('button', { class: 'btn btn-primary btn-block', id: 'adoptOsm', onclick: () => {
+          // 11.12 (egasi): kartadagi kabi — «Saqlash / Oʻchirish» (avvalgi «Loyihaga olish» va «Bu yoʻlni olib tashlash»), yonida — qaysi profil bilan saqlanishi
+          h('div', { class: 'seg sm', role: 'group', style: 'flex-basis:100%' },
+            h('button', { id: 'adoptOsm', 'aria-pressed': false, style: 'flex:1', onclick: () => {
             // kontekst kvadratiga qirqib, eng uzun boʻlagi olinadi
             const R = this.store.doc.context.radius, pieces = clipLine(o.pts.map(fr.toLocal), -R, -R, R, R).sort((a, b) => b.length - a.length);
             const axis = (pieces[0] ?? o.pts.map(fr.toLocal)).map(fr.toGeo);
             this.run(() => this.store.dispatch({ type: 'addStreet', axis, profile: this.profile, osm: o.id }));
             this.osmPick = null; this.scene.setPreview([]); this.pickStreet(this.store.doc.streets[this.store.doc.streets.length - 1]?.id ?? null);
-          } }, `${tr('Loyihaga olish')}: ${profileById(this.profile).name}`),
-          h('button', { class: 'btn btn-danger btn-sm', id: 'rmOsmRoad', onclick: () => this.removeOsmRoad(o.id) }, ...icl(IC.trash, tr('Bu yoʻlni olib tashlash (Delete)'))),
+          } }, tr('Saqlash')),
+            h('button', { id: 'rmOsmRoad', 'aria-pressed': false, style: 'flex:1', title: 'Delete', onclick: () => this.removeOsmRoad(o.id) }, tr('Oʻchirish'))),
+          h('span', { class: 't-small', style: 'flex:1' }, `${tr('saqlansa')}: ${profileById(this.profile).name}`),
           h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { this.osmPick = null; this.scene.setPreview([]); this.renderPanel(); } }, tr('Bekor')))),
         this.vtxPanel(o.pts.length),
         h('div', { class: 'li' }, this.cutBtn()),
         h('span', { class: 't-small' }, tr('Mavjud koʻcha tanlangan profil bilan qayta loyihalanadi: OSM dagi koʻrinishi yashiriladi, qizil chiziqlar va kvartallar yangi kenglik boʻyicha hisoblanadi. Olib tashlansa — sahnada, kvartal chegarasida va chizmada boʻlmaydi.')));
     }
-    if (doc.removedRoads?.length) body.append(h('button', { class: 'btn btn-block btn-sm', id: 'restoreRoads', onclick: () => this.run(() => this.store.dispatch({ type: 'setRemovedRoads', ids: [] })) }, tf('Olib tashlangan yoʻllarni qaytarish (${doc.removedRoads.length})', { 'doc.removedRoads.length': doc.removedRoads.length })));
+    // 11.12: uchastkadagilari «Mavjud koʻchalar» kartasida qaytariladi (Saqlash) — bu tugma faqat uchastkadan tashqarida olib tashlanganlar uchun
+    { const inCard = new Set(this.mkRows().flatMap(r => r.ids)), extra = (doc.removedRoads ?? []).filter(id => !inCard.has(id));
+      if (extra.length) body.append(h('button', { class: 'btn btn-block btn-sm', id: 'restoreRoads', onclick: () => { const x = new Set(extra); this.run(() => this.store.dispatch({ type: 'setRemovedRoads', ids: (this.store.doc.removedRoads ?? []).filter(id => !x.has(id)) })); } }, tf('Olib tashlangan yoʻllarni qaytarish (${n})', { n: extra.length }))); }
     if (!doc.streets.length) this.redLinePanel(body);
     if (doc.streets.length) {
       const len = (a: XY[]) => a.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - a[i][0], p[1] - a[i][1]), 0), d = this.last?.d;
@@ -5642,8 +6363,7 @@ export class Editor {
     return h('div', { class: 'group flat', id: 'treeReg', style: 'padding:12px;display:flex;flex-direction:column;gap:6px' },
       h('b', {}, tr('Mavjud daraxtlar')),
       h('span', { class: 'sub', id: 'treeRegN' }, inv.length ? tf('${n} ta (daraxtlar reyestri ${r}, fayl ${f})', { n: fmt(inv.length), r: fmt(reg), f: fmt(inv.length - reg) }) : tr('yuklanmagan')),
-      h('button', { class: 'btn btn-sm', id: 'treeRegLoad', style: 'align-self:flex-start', disabled: this.regBusy || !this.store.doc.site, onclick: () => void this.loadTreeReg() }, tr(reg ? 'Daraxtlar reyestrini yangilash' : 'Daraxtlar reyestridan yuklash')),
-      h('div', { class: 'note' }, tr('Sahnada toʻq yashil. Loyiha daraxtlari (hovli, koʻcha boʻyi) mavjud daraxtdan 4 m ichiga qoʻyilmaydi — faqat boʻsh joyga. Bino ostidagilari kesiladi deb koʻrsatilmaydi (Daraxtlar xaritasi varagʻi — batafsil).')));
+      h('button', { class: 'btn btn-sm', id: 'treeRegLoad', style: 'align-self:flex-start', disabled: this.regBusy || !this.store.doc.site, onclick: () => void this.loadTreeReg() }, tr(reg ? 'Daraxtlar reyestrini yangilash' : 'Daraxtlar reyestridan yuklash')));   // 10.12 (egasi): izoh yashirildi
   }
   private async loadTreeReg(): Promise<void> {
     const ring = this.store.doc.site?.rings?.[0]; if (!ring?.length || this.regBusy) return;
@@ -5692,7 +6412,9 @@ export class Editor {
           const b = (v: number) => h('button', { 'data-soil': String(v), 'aria-pressed': Math.abs(s0 - v) < 0.005, onclick: () => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { soil: v === SOIL_DEF ? undefined : v } })) }, cm(v));
           return h('div', { id: 'soilRow', style: 'display:flex;flex-direction:column;gap:6px' },
             h('div', { class: 'li', style: 'padding:0' }, h('span', { class: 'k' }, tr('Inshoot ustidagi grunt'),
-              h('span', { class: 'sub' }, tf('daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t', { t: fmt(d?.soilLoad ?? 0) }))), chip('tom-grunt', 'ShNQ 2.03.10-24')),
+              // 09.12 (egasi): izoh faqat « · » da uziladi — «buta ≥» va «0,4» bir qatorda qoladi
+              h('span', { class: 'sub', id: 'soilHint' }, ...tf('daraxt ≥ 0,9 m · buta ≥ 0,4 · maysa ≥ 0,25 · yuk ≈ ${t} t', { t: fmt(d?.soilLoad ?? 0) }).split(' · ')
+                .flatMap((x, i) => [i ? ' · ' : '', h('span', { style: 'white-space:nowrap' }, x)]))), chip('tom-grunt', 'ShNQ 2.03.10-24')),
             h('div', { class: 'seg', role: 'group', 'aria-label': tr('Inshoot ustidagi grunt') }, b(0.25), b(0.4), b(0.9), b(1), b(1.5)),
             d?.treesOff ? h('span', { class: 't-small', id: 'soilTreesOff' }, tf('Grunt yupqa — inshoot ustidan ${n} ta daraxt olindi', { n: d.treesOff })) : '');
         })() : '',
@@ -5901,15 +6623,18 @@ export class Editor {
     if (this.locked(s) && s.phase > BUILT_PHASE) { toast(`«${s.title}» — ${this.locked(s)}`); }
     else if (this.locked(s)) { toast(this.locked(s)!); return; }
     if (this.sframe) this.endFrame();
-    document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; this.scene.setPvStep(s.id === 'hajm' && !this.sahna); track(`mr/step/${s.id}`, true);
+    document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; this.scene.setPvStep(s.id === 'hajm' && !this.sahna); this.scene.setPadsOn(s.id === 'muhandis', s.id === 'muhandis' && !this.grd.on); track(`mr/step/${s.id}`, true);
     if (!this.last) void this.recompute();   // 11.11 (L2/L4): natija yoʻq qolgan boʻlsa — qadam almashganda qayta hisob
     if (s.id !== 'quyosh' && !this.sahna) this.scene.setLiveShadows(false);   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida (07.12: va taqdimot rejimida)
     this.closePop(); if (this.el.drawer.dataset.kind === 'section') this.el.drawer.hidden = true;   // oldingi qadamning ochiq oynalari yopiladi
     if (s.id !== 'kocha' && this.selStreet) { this.selStreet = null; this.scene.selectStreet(null); }
+    if (s.id !== 'uchastka' && this.selLimit) { this.selLimit = null; this.scene.selectLimit(null); }   // 09.12: tanlangan cheklov pardasi faqat 1-qadamda
     if (s.id !== 'kocha' && this.osmPick) { this.osmPick = null; this.scene.setPreview([]); }
+    if (s.id !== 'kocha' && this.mkSel != null) { this.mkSel = null; this.scene.setRoadFocus(null); this.el.scene.querySelector('#mkTag')?.remove(); }   // 11.12: koʻcha pardasi faqat 2-qadamda
     if (s.id !== 'xizmat') this.scene.setNetMap(null); else if (this.svc.res) this.showSvc();
     if (s.id === 'kocha') this.showRedLines();
     if (s.id !== 'muhandis' && this.grd.on) { this.grd.on = false; this.scene.setGroundMap(null); }   // yer ishlari qatlami faqat oʻz qadamida
+    if (s.id !== 'iqtisod') this.scene.setFocusAreas(null);   // 11.12: smetadagi obodonlashtirish guruhi — faqat 11-qadamda
     if (s.id !== 'parsel' && s.id !== 'hajm' && this.selBlock != null) { this.selBlock = null; this.scene.selectBlock(null); }
     this.renderAll();
   }
@@ -5949,6 +6674,7 @@ export class Editor {
   }
   private renderPanel(): void {
     this.panelDirty = false;
+    queueMicrotask(() => this.syncCArea());
     this.showAptBoxes(); this.syncBTools(); this.syncHandles();
     if (this.sframe) { this.el.panel.classList.remove('shut'); this.root?.classList.remove('pshut'); this.renderFramePanel(); return; }
     const shut = !this.panelOpen && !this.inspOn(); this.el.panel.classList.toggle('shut', shut); this.root?.classList.toggle('pshut', shut);
@@ -5976,7 +6702,7 @@ export class Editor {
     p.replaceChildren(
       h('header', {}, h('div', { class: 'sp-step' }, h('span', {}, tf('${s.n}-qadam / ${t}', { 's.n': s.n, t: STEPS.length })), h('span', { class: 'sp-prog' }, h('i', { style: `width:${Math.round(s.n / STEPS.length * 100)}%` })),
         // 07.12 (qobiq 1b, I3): panelni yigʻish — sahna toʻliq kenglikda; ochish — pastki chapdagi qadam chipi yoki Tab
-        h('button', { type: 'button', class: 'ib sm phide', id: 'panelHide', title: `${tr('Panelni yigʻish')} (Tab)`, 'aria-label': `${tr('Panelni yigʻish')} (Tab)`, onclick: () => this.togglePanel(false) }, svgIcon(IC.back))), h('h2', {}, tr(s.title)), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
+        h('button', { type: 'button', class: 'ib sm phide', id: 'panelHide', title: `${tr('Panelni yigʻish')} (Tab)`, 'aria-label': `${tr('Panelni yigʻish')} (Tab)`, onclick: () => this.togglePanel(false) }, svgIcon(IC.back))), h('h2', {}, tr(s.title)), this.owners.mount(s.id, s.n), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
       body,
       h('footer', {},
         h('button', { class: 'btn', disabled: !prev, onclick: () => prev && this.go(prev) }, ...icl(IC.back, tr('Oldingi'))),
@@ -6011,22 +6737,32 @@ export class Editor {
     }
     if (s.id === 'hajm') this.hajmPanel(body);
     if (s.id === 'kocha') this.kochaPanel(body);
-    if (s.id === 'quyosh') this.quyoshPanel(body);
+    if (s.id === 'quyosh') { this.quyoshPanel(body); body.append(this.mapTiles(['issiq'])); }
     if (s.id === 'fasad') this.fasadPanel(body);
     if (s.id === 'kvartira') this.kvartiraPanel(body);
-    if (s.id === 'xizmat') this.xizmatPanel(body);
+    if (s.id === 'xizmat') { this.xizmatPanel(body); body.append(this.mapTiles(['kor', 'kor0'])); }
     if (s.id === 'parsel') this.parselPanel(body);
     if (s.id === 'yashil') this.yashilPanel(body);
-    if (s.id === 'muhandis') this.muhandisPanel(body);
+    if (s.id === 'muhandis') { this.muhandisPanel(body); body.append(this.mapTiles(['hand', 'twi'])); }
     if (s.id === 'iqtisod') { this.stagesBlock(body); this.costPanel(body); }   // 08.12: alohida qadam (navbatlar → smeta / TIA → tushum → SWOT)
     if (s.id === 'tekshiruv') body.append(this.register());
     if (s.id === 'eksport') {
       // 14.11 (audit «Eksport» doskasi): 3 guruh — Taqdimot · Chizma va BIM · Maʼlumot; narx — tugmaning oʻzida (28.10 qarori);
       // keyin «Boshqa xizmatda davom ettirish». id lar oʻzgarmagan.
       const keep = new Set(doc.keep);
-      const row = (id: string, icon: string, k: string, sub: string, fmtL: string, item: string, act: () => void) => h('div', { class: 'li' }, svgIcon(icon), h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : ''), h('span', { class: 'norm' }, fmtL),
+      // 11.12 (egasi): har qatorda — faylni qaysi dasturlar ochadi (logotiplar, ustiga borsa nomi)
+      const appIcon = (a: App) => a.path
+        ? h('span', { class: 'ex-app', title: a.t, 'aria-label': a.t, style: `display:inline-flex;width:16px;height:16px;color:${a.hex}`, html: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${a.path}"/></svg>` })
+        : h('span', { class: 'ex-app', title: a.t, 'aria-label': a.t, style: `display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 3px;border-radius:4px;background:${a.hex};color:#fff;font:700 8.5px/1 var(--mono, monospace);letter-spacing:-.02em` }, a.mono!);
+      const apps = (fmtL: string) => { const ids = OPENS[fmtL.split(/[\s·]/)[0].toLowerCase().replace(/\d+$/, '')] ?? []; return ids.length ? h('span', { class: 'ex-apps', style: 'display:flex;flex-wrap:wrap;gap:5px;margin-top:5px', title: tr('Qaysi dasturlarda ochiladi') }, ...ids.map(x => appIcon(APPS[x]))) : ''; };
+      const row = (id: string, icon: string, k: string, sub: string, fmtL: string, item: string, act: () => void) => h('div', { class: 'li' }, svgIcon(icon), h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : '', apps(fmtL)), h('span', { class: 'norm' }, fmtL),
         h('button', { class: 'btn btn-ghost btn-sm ex-dl', id, 'aria-label': `${tr('Yuklab olish')}: ${k} (${fmtL})`, title: tr('Yuklab olish'), onclick: act }, this.itag(item), svgIcon(DL)));
-      const glb = (ctx: boolean) => () => void this.scene.exportGLB(ctx).then(b => download(`${safe(doc.name)}${ctx ? '_atrof' : ''}.glb`, b)).catch(e => toast(`GLB: ${(e as Error).message}`));
+      // 10.12 (egasi: «OBJ 0 bayt»): sahnada hajm yoʻq boʻlsa — boʻsh fayl oʻrniga tushunarli xabar
+      // 10.12 (egasi: «OBJ 0 bayt»): loyihada hajm yoʻq boʻlsa — boʻsh fayl oʻrniga tushunarli xabar; atrofdagi (OSM) binolar — «atrof bilan» variantida
+      const empty3d = (): false => { toast(this.scene.hasContext ? tr('Loyihada hali 3D hajm yoʻq. Atrofdagi binolar kerak boʻlsa — «3D model atrof bilan» ni tanlang') : tr('Sahnada hali 3D hajm yoʻq — avval uchastka va binolarni qoʻshing')); return false; };
+      const has3d = (ctx: boolean): boolean => this.scene.hasModel || (ctx && this.scene.hasContext) || empty3d();
+      const glb = (ctx: boolean) => () => void (has3d(ctx) && this.scene.exportGLB(ctx).then(b => download(`${safe(doc.name)}${ctx ? '_atrof' : ''}.glb`, b)).catch(e => toast(`GLB: ${(e as Error).message}`)));
+      const obj = (ctx: boolean) => () => void (has3d(ctx) && this.scene.exportOBJ(ctx).then(t => { if (!/^v /m.test(t)) { empty3d(); return; } download(`${safe(doc.name)}${ctx ? '_atrof' : ''}.obj`, t, 'text/plain'); }).catch(e => toast(`OBJ: ${(e as Error).message}`)));
       const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', IMG = '<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01"/>';
       const svc = (id: string, name: string, title: string, act: (el: Element) => void) => h('button', { class: 'btn grow', id, title: tr(title), onclick: (e: Event) => act(e.currentTarget as Element) }, tr(name));
       body.append(
@@ -6041,8 +6777,9 @@ export class Editor {
           row('exDxf', '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>', tr('Reja va hajmlar'), tr('mahalliy metr, qatlamlar'), 'DXF', 'mr.dxf', () => download(`${safe(doc.name)}.dxf`, toDxf(this.store.doc, this.scene.inSite.filter(b => keep.has(b.id))), 'application/dxf')),
           row('exIfc', '<path d="M5 21V8l7-4 7 4v13M10 21v-5h4v5M3 21h18"/>', 'BIM', 'ArchiCAD, Revit', 'IFC4', 'mr.ifc', () => download(`${safe(doc.name)}.ifc`, toIfc(this.store.doc), 'application/x-step')),
           row('exGlb', CUBE, tr('3D model'), 'Blender, SketchUp, Rhino', 'GLB', 'mr.glb', glb(false)),
-          row('exObj', CUBE, tr('3D model'), '', 'OBJ', 'mr.glb', () => void this.scene.exportOBJ(false).then(t => download(`${safe(doc.name)}.obj`, t, 'text/plain')).catch(e => toast(`OBJ: ${(e as Error).message}`))),
-          this.scene.hasContext ? row('exGlbCtx', CUBE, tr('3D model atrof bilan'), '', 'GLB', 'mr.glb', glb(true)) : ''),
+          row('exObj', CUBE, tr('3D model'), '', 'OBJ', 'mr.glb', obj(false)),
+          this.scene.hasContext ? row('exGlbCtx', CUBE, tr('3D model atrof bilan'), '', 'GLB', 'mr.glb', glb(true)) : '',
+          this.scene.hasContext ? row('exObjCtx', CUBE, tr('3D model atrof bilan'), '', 'OBJ', 'mr.glb', obj(true)) : ''),
         h('div', { class: 'glabel' }, h('span', {}, tr('Maʼlumot'))),
         h('div', { class: 'group' },
           row('exXlsx', '<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>', tr('TEP va reyestr'), tr('TEP · Smeta · Binolar · Reyestr · Maʼlumot'), 'XLSX', 'mr.tik', () => download(`${safe(doc.name)}_TEP.xlsx`, new Blob([this.tepXlsx() as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))),
@@ -6193,7 +6930,10 @@ export class Editor {
   private sheetCtxFor(kind: string): SheetCtx | null {
     const GM = kind === 'issiq' || kind === 'hand' || kind === 'twi';
     const GV = kind === 'vertikal' || kind === 'kartogramma';
-    const c = this.sheetCtx(); if (kind !== 'xizmat' && kind !== 'ijtimoiy' && kind !== 'insol' && kind !== 'shamol' && !GM && !GV) return c;
+    const c = this.sheetCtx();
+    // 11.12: bosh reja va kadastr varaqlari atrof yuklanmagan boʻlsa ham chiziladi (avval «yuklanmagan» chiqardi)
+    if ((kind === 'genplan' || kind === 'kadastr') && !c) return { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [], genplan: this.genplanSheet(), kadastr: this.kadastrSheet() };
+    if (kind !== 'xizmat' && kind !== 'ijtimoiy' && kind !== 'insol' && kind !== 'shamol' && !GM && !GV) return c;
     const base = c ?? { buildings: [], roads: [], rails: [], water: [], waterways: [], green: [], trees: [] };
     if (GV) return { ...base, grade: this.gradeSheet() };
     if (GM) return { ...base, gmap: this.gmapSheet(kind as 'issiq' | 'hand' | 'twi') };
@@ -6217,14 +6957,25 @@ export class Editor {
     const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
     return { pts: I.pts, hours: I.hours, cell: I.cell, date: I.date, stale: I.buildings !== this.store.doc.buildings, bins: INSOL_BINS.map(([t, c, l]) => [t, hex(c), l] as [number, string, string]) };
   }
-  /** 02.12: shahar bosh rejasi qatlami varaqlar uchun (mahalliy metrda); oʻchirilgan toifalar va qatlam oʻchiq boʻlsa — yoʻq */
+  /** 02.12: shahar bosh rejasi qatlami varaqlar uchun (mahalliy metrda).
+   *  09.12 (egasi: «varaqlarda bosh reja sahnada ochiq boʻlishiga qaramasdan koʻrsatishi kerak»; #969 qarori): sahnadagi kalitlar — qatlamni
+   *  yashirish va toifalarni oʻchirish — faqat sahna uchun; varaqda barcha zonalar chiqadi (avval qatlam yashirilsa varaq «yuklanmagan» derdi) */
   private genplanSheet(): SheetCtx['genplan'] {
     const doc = this.store.doc, m = (doc.userLayers ?? []).find(isGenplanLayer), fs = m ? this.ul.data.get(m.id) : undefined;
-    if (!m || !m.visible || !fs?.length) return null;
+    if (!m || !fs?.length) return null;
     const fr = frame(doc.origin), col = (c: number) => '#' + c.toString(16).padStart(6, '0'), cat = new Map(m.cats.map(c => [c.v, c]));
-    const zones = fs.flatMap(f => { const v = String(f.p.zona ?? ''), c = cat.get(v); if (!c || !c.on || !f.polys?.length) return [];
+    const zones = fs.flatMap(f => { const v = String(f.p.zona ?? ''), c = cat.get(v); if (!c || !f.polys?.length) return [];
       return [{ polys: f.polys.map(pl => pl.map(r => r.map(fr.toLocal))), color: col(c.color), cat: c.label, street: v === GP_STREET_LABEL, p: f.p as Record<string, string | number | null> }]; });
     return zones.length ? { zones, src: GENPLAN_SITE, date: new Date(m.added).toLocaleDateString('ru-RU') } : null;
+  }
+  /** 09.12: yer uchastkalari (kadastr) qatlami «Kadastr xaritasi» varagʻi uchun — mahalliy metrda, turi rangida; sahnadagi kalitlarga qaramaydi */
+  private kadastrSheet(): SheetCtx['kadastr'] {
+    const doc = this.store.doc, m = (doc.userLayers ?? []).find(isKadastrLayer), fs = m ? this.ul.data.get(m.id) : undefined;
+    if (!m || !fs?.length) return null;
+    const fr = frame(doc.origin), col = (c: number) => '#' + c.toString(16).padStart(6, '0');
+    const parcels = fs.flatMap(f => { if (!f.polys?.length) return []; const t = String(f.p.turi ?? KD_NOTURAR);
+      return [{ polys: f.polys.map(pl => pl.map(r => r.map(fr.toLocal))), turi: t, color: col(KD_TURI_COLORS[t] ?? KD_TURI_COLORS[KD_NOTURAR]), m2: Number(f.p.maydon_m2) || 0 }]; });
+    return parcels.length ? { parcels, src: KADASTR_SITE, date: new Date(m.added).toLocaleDateString('ru-RU') } : null;
   }
   private sheetCtx(): SheetCtx | null {
     const b = this.ctxMgr.current; if (!b) return null;
@@ -6239,6 +6990,7 @@ export class Editor {
       trees: o.trees.map(fr.toLocal),
       // 04.11: «Relyef» varagʻi — balandlik toʻri (mahalliy markaz bilan)
       genplan: this.genplanSheet(),
+      kadastr: this.kadastrSheet(),
       terrain: b.terrain ? { n: b.terrain.n, step: b.terrain.step, radius: b.terrain.radius, c0: fr.toLocal(b.terrain.center), h: b.terrain.h } : null,
       stops: [...(this.svc.poi?.pois ?? []).filter(p => p.kind === 'bekat' || p.kind === 'metro').map(p => ({ p: fr.toLocal(p.at), kind: p.kind as 'bekat' | 'metro' })), ...this.store.doc.pois.filter(p => p.kind === 'bekat' || p.kind === 'metro').map(p => ({ p: fr.toLocal(p.at), kind: p.kind as 'bekat' | 'metro' }))],
     };
@@ -6481,9 +7233,60 @@ export class Editor {
     return paintLegend(look, doc.buildings.filter(b => b.floors > 0), d?.kept ?? 0, d?.gone ?? 0);
   }
 
+  /** 10.12: «Albom tarkibi» — qaysi tahlil natijasi bor; 11.12 (albom tekshiruvi 5): xizmat obyektlari va bekatlar ham */
+  private albumHas(): Omit<AlbumHas, 'social' | 'limits'> {
+    const doc = this.store.doc;
+    let svc: Record<string, boolean> | undefined;
+    try { const s = this.svcSheet(); if (s.length) svc = Object.fromEntries(s.map(x => [x.id, x.src.length > 0])); } catch { /* nomaʼlum — varaq «bor» */ }
+    const stops = (this.svc.poi?.pois ?? []).some(p => p.kind === 'bekat' || p.kind === 'metro') || doc.pois.some(q => q.kind === 'bekat' || q.kind === 'metro');
+    // 11.12: bosh reja va kadastr — varaq chizadigan maʼlumot bormi (faqat qatlam roʻyxatda borligi emas)
+    return { wind: !!this.windNow(), heat: !!this.heatCache, relief: !!this.gradeTerrain(), insol: !!this.insolGrid, svc, stops, genplan: !!this.genplanSheet(), kadastr: !!this.kadastrSheet() };
+  }
+  /**
+   * 11.12 (albom tekshiruvi 5, egasi «ok» maketga): «Albom tarkibi» → «Yuklab toʻldirish» — mavjud yuklash va hisoblarni chaqiradi
+   * (1-qadam atrofi va relyefi, 9-qadam atrof obyektlari, 6-qadam iqlimi, insolyatsiya, yuza qizishi). Soʻralmasa hech narsa yuklanmaydi.
+   */
+  private async albumFill(k: FillKind): Promise<FillRes> {
+    const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+    const until = async (f: () => boolean, ms: number) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(300); return f(); };
+    try {
+      switch (k) {
+        case 'ctx': {
+          if (!this.store.doc.context.loaded) this.run(() => this.store.dispatch({ type: 'setContext', patch: { loaded: true } }));
+          await wait(400); await until(() => !this.ctx.busy, 180_000);
+          // atrof bor, relyef yoʻq (avval yiqilgan) — bir marta qayta yuklash
+          if (!this.gradeTerrain() && this.ctxMgr.current && !this.ctxMgr.current.terrain && !this.ctx.err) { await this.ensureContext(true); await until(() => !this.ctx.busy, 180_000); }
+          return this.gradeTerrain() ? 'ok' : this.ctx.err ? 'err' : 'none';
+        }
+        case 'poi': {
+          await this.loadPoi(); this.runServices(true);
+          const h = this.albumHas();
+          return Object.values(h.svc ?? {}).some(Boolean) || h.stops ? 'ok' : this.svc.err ? 'err' : 'none';
+        }
+        case 'wind': {
+          await this.loadClimate();
+          await until(() => { if (!this.windNow()) this.loadEra(); return !!this.windNow() || this.era?.v?.kind === 'none'; }, 60_000);
+          return this.windNow() ? 'ok' : 'err';
+        }
+        case 'layers': {
+          // 1-qadamdagi «Shahar bosh rejasini yuklash» va «Kadastr uchastkalarini yuklash» bilan bir xil (loyiha atrofi uchun)
+          const bb = () => bboxAround(this.store.doc.origin, this.store.doc.context.radius);
+          if (!this.genplanSheet()) await this.ul.loadGenplan(bb(), tr('Shahar bosh rejasi'));
+          if (!this.kadastrSheet()) await this.ul.loadKadastr(bb(), tr('Yer uchastkalari (kadastr)'));
+          this.renderPanel();
+          if (this.genplanSheet() || this.kadastrSheet()) return 'ok';
+          return /topilmadi/.test(this.ul.gp.err) && /topilmadi/.test(this.ul.kd.err) ? 'none' : 'err';
+        }
+        case 'insol': { if (!this.store.doc.site) return 'none'; await this.runInsolation(); return this.insolGrid ? 'ok' : 'skip'; }
+        case 'heat': { const prev = this.mapKind; await this.runMap('issiq'); if (prev !== 'issiq') await this.runMap(prev); return this.heatCache ? 'ok' : 'err'; }
+      }
+    } catch { return 'err'; }
+    return 'err';
+  }
+
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
-    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
+    openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), has: () => this.albumHas(), fill: k => this.albumFill(k), ctxNow: () => this.sheetCtx(), layersNow: () => ({ genplan: this.genplanSheet(), kadastr: this.kadastrSheet() }), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
       axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),
@@ -6574,6 +7377,16 @@ export class Editor {
       k('Ish oʻrni', d.jobs >= 1 ? fmt(d.jobs) : '—', undefined, 'kJobs', true),
       h('button', { class: 'ib sm', id: 'kAll', 'aria-label': tr(this.kpiAll ? 'Asosiy koʻrsatkichlar' : 'Barcha koʻrsatkichlar'), title: tr(this.kpiAll ? 'Asosiy koʻrsatkichlar' : 'Barcha koʻrsatkichlar'), 'aria-pressed': this.kpiAll, onclick: () => { this.kpiAll = !this.kpiAll; this.renderKpi(); } }, svgIcon(this.kpiAll ? '<path d="M15 6l-6 6 6 6"/>' : '<path d="M9 6l6 6-6 6"/>')),
       h('button', { class: `btn more${open && this.el.drawer.dataset.kind === 'reg' ? ' on' : ''}`, id: 'kMore', 'aria-expanded': open && this.el.drawer.dataset.kind === 'reg', onclick: () => { const reg = this.el.drawer.dataset.kind === 'reg'; this.el.drawer.dataset.kind = 'reg'; this.el.drawer.hidden = reg ? !this.el.drawer.hidden : false; this.renderKpi(); } }, tr('Meʼyorlar'), (() => { /* 31.10 (A variant, 3-bosqich): holat doim koʻrinadi — mos emaslar soni (xorijda — andoza holatlari bilan) */ /* 13.11: reyestr va Maslahatchi bilan bir xil toʻplam; xonadon rejasi qoidalari (planRules, 50 binoda ~7 s) — faqat allaqachon hisoblangan boʻlsa */ const rs = this.allRules(true), nf = rs.filter(r => r.status === 'fail').length, nr = rs.filter(r => r.status === 'review').length; return h('span', { class: 'kst', id: 'kStat', 'data-s': nf ? 'fail' : nr ? 'review' : 'pass', title: nf ? tf('${n} ta meʼyor mos emas', { n: nf }) : nr ? tf('${n} ta koʻrib chiqish', { n: nr }) : tr('Hammasi mos') }, h('i'), nf ? tf('${n} mos emas', { n: nf }) : nr ? tf('${n} koʻrib chiqish', { n: nr }) : '✓'); })()));
+    // 09.12 (egasi, Hektar g‘oyasi 3): koʻrsatkich ustiga kelinsa — unga kiradigan binolar sahnada koʻk
+    { const B = this.store.doc.buildings, RES = new Set(['turar', 'yakka', 'aralash']);
+      const pick: Record<string, () => string[]> = {
+        kGfa: () => B.map(b => b.id), kUmn: () => B.filter(b => RES.has(b.use)).map(b => b.id), kFar: () => B.map(b => b.id),
+        kPop: () => B.filter(b => RES.has(b.use)).map(b => b.id), kDens: () => B.filter(b => RES.has(b.use)).map(b => b.id),
+        kJobs: () => B.filter(b => !RES.has(b.use) || b.nonRes > 0).map(b => b.id) };
+      for (const [id, f] of Object.entries(pick)) { const el = this.el.kpi.querySelector<HTMLElement>('#' + id); if (!el) continue;
+        el.classList.add('hov');
+        el.onmouseenter = () => { const ids = f(); el.dataset.n = String(ids.length); this.scene.setHoverBuildings(this.store.doc, ids); };
+        el.onmouseleave = () => this.scene.setHoverBuildings(this.store.doc, null); } }
     if (!this.el.drawer.hidden && this.el.drawer.dataset.kind === 'reg') this.el.drawer.replaceChildren(h('div', { class: 'dhead' }, h('h3', {}, tr('Meʼyoriy reyestr')), h('button', { class: 'ib sm', 'aria-label': tr('Yopish'), onclick: () => { this.el.drawer.hidden = true; this.renderKpi(); } }, svgIcon(IC.x))), this.register());
     // 04.11 (beqaror testlar): son maydoniga yozilayotganda (masalan uchastka eni) qayta chizilsa, son belgilashi oʻqilmagani uchun yangi
     // qiymat eskisiga qoʻshilib ketardi («120» + «400» → «120400» — uchastka qoʻyilmasdi). Yozuv tugaguncha (fokus paneldan chiqguncha) kutiladi.
@@ -6890,7 +7703,7 @@ export class Editor {
         const a = hdrag.a0.map((q, k) => k === hdrag!.i ? p : q);
         hs.apply(a, hdrag.key); return;
       }
-      if (!this.tool?.move) return; const p0 = this.scene.pick(e.clientX, e.clientY); if (p0) { this.tool.move(this.tool.snapTo ? this.snapPt(p0, true) : p0); const hh = this.tool.hint; if (hh !== this.lastHint) { this.lastHint = hh; this.el.hint.textContent = hh; } }
+      if (!this.tool?.move) { showHud(null); return; } const p0 = this.scene.pick(e.clientX, e.clientY); if (p0) { this.tool.move(this.tool.snapTo ? this.snapPt(p0, true) : p0); showHud(this.tool, e.clientX, e.clientY); const hh = this.tool.hint; if (hh !== this.lastHint) { this.lastHint = hh; this.el.hint.textContent = hh; } }
     });
     c.addEventListener('pointerup', e => {
       if (e.button === 2) { if (rdown && Math.hypot(e.clientX - rdown.x, e.clientY - rdown.y) < 5) this.ctxMenu(e.clientX, e.clientY); rdown = null; return; }
@@ -6979,6 +7792,7 @@ export class Editor {
               const a = r.pts.map(fr.toLocal);
               for (let i = 1; i < a.length; i++) { const u = a[i - 1], v = a[i], dx = v[0] - u[0], dy = v[1] - u[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / L2)), dd = Math.hypot(u[0] + t * dx - p[0], u[1] + t * dy - p[1]); if (dd <= r.w / 2 + 3 && dd < bd) { bd = dd; best = { id: r.id, cls: r.cls, w: r.w, name: r.name, pts: r.pts, part: r.part }; } }
             }
+            if (best && this.mkSel != null) { this.mkSel = null; this.scene.setRoadFocus(null); this.el.scene.querySelector('#mkTag')?.remove(); }
             this.osmPick = best; this.selVtx = null; this.scene.setPreview(best ? best.pts.map(fr.toLocal) : []);
             this.pickStreet(null);
           }
@@ -7003,7 +7817,7 @@ export class Editor {
         if (p) { const i = this.plan().blocks.findIndex(b => pointIn(p, b.rings)); this.selBlock = i >= 0 ? i : null; this.scene.selectBlock(this.selBlock); }
       }
       if (id && this.step.id === 'fasad') this.lookTarget = 'sel';
-      else if (id && ['uchastka', 'kocha', 'yashil'].includes(this.step.id) && !this.locked(HAJM()) && !needsLogin(HAJM().id)) { this.step = HAJM(); this.scene.setPvStep(!this.sahna); }
+      else if (id && ['uchastka', 'kocha', 'yashil'].includes(this.step.id) && !this.locked(HAJM()) && !needsLogin(HAJM().id)) { this.step = HAJM(); this.scene.setPvStep(!this.sahna); this.scene.setPadsOn(false); }
       this.renderAll();
     });
   }
@@ -7064,7 +7878,7 @@ export class Editor {
       if (!typing && this.dragKeys?.(e)) { e.preventDefault(); return; }
       // oʻlcham yozilayotgan boʻlsa Esc faqat yozuvni oʻchiradi, asbob qoladi
       const hadBuf = !!(this.tool as { buf?: string } | null)?.buf;
-      if (!typing && this.tool?.key?.(e)) { e.preventDefault(); if (this.tool) this.el.hint.textContent = this.tool.hint; if (e.key === 'Escape' && !hadBuf) this.setTool(null); return; }
+      if (!typing && this.tool?.key?.(e)) { e.preventDefault(); showHud(this.tool); if (this.tool) this.el.hint.textContent = this.tool.hint; if (e.key === 'Escape' && !hadBuf) this.setTool(null); return; }
       if (typing) return;
       if (this.sahna && e.key === 'Escape') { e.preventDefault(); this.setSahna(false); return; }
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'p' && !this.tool) { e.preventDefault(); this.setSahna(!this.sahna); return; }
@@ -7080,6 +7894,9 @@ export class Editor {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.step.id === 'kocha' && this.osmPick) { e.preventDefault(); this.removeOsmRoad(this.osmPick.id); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.step.id === 'kocha' && this.selStreet) { e.preventDefault(); this.store.dispatch({ type: 'removeStreet', id: this.selStreet }); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel) { e.preventDefault(); this.store.dispatch({ type: 'removeBuilding', id: this.sel }); }
+      else if (e.key === 'Escape' && this.mkSel != null && !this.tool) this.mkPick(null);   // 11.12: koʻcha pardasini yopish
+      else if (!typing && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && this.mkSel != null && this.step.id === 'kocha') { e.preventDefault(); const rows = this.mkRows(), i = rows.findIndex(r => r.key === this.mkSel), j = i + (e.key === 'ArrowDown' ? 1 : -1); if (rows[j]) this.mkPick(rows[j].key); }
+      else if (e.key === 'Escape' && this.selLimit && !this.tool) this.pickLimit(null);   // 09.12: qorongʻu pardani yopish
       else if (e.key === 'Escape' && this.sel) { this.sel = null; this.scene.select(null); this.renderAll(); }
       else if (!typing && !e.ctrlKey && !e.metaKey && ['v', 'h', 'm', 's', 'i'].includes(e.key.toLowerCase())) { this.setMode(({ v: 'select', h: 'hand', m: 'measure', s: 'section', i: 'pipette' } as Record<string, ToolMode>)[e.key.toLowerCase()]); }
       else if (!typing && e.key.toLowerCase() === 'f' && this.sel) this.scene.frameBuilding(this.store.doc, this.sel);

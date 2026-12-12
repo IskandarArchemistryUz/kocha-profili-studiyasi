@@ -2,7 +2,7 @@
    Balans — ledger yigʻindisi. Yechish foydalanuvchi qatorini qulflab (FOR UPDATE) bajariladi:
    bir vaqtda kelgan ikki soʻrov balansni minusga tushira olmaydi. */
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { priceOf, areaK, projectCap, TRIALS, TRIALS_PER_WEEK, GEN_FREE } from './prices.js';
+import { priceOf, areaK, projectCap, TRIALS, TRIALS_PER_WEEK, GEN_FREE, ctxAreaCoins } from './prices.js';
 
 export class WalletError extends Error {
   constructor(code, msg, extra) { super(msg); this.code = code; Object.assign(this, extra); }
@@ -137,6 +137,25 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
     });
   }
 
+  /**
+   * Atrof hududi (09.12): narx maydondan serverda hisoblanadi; bir xil ref (loyiha + hudud) ikkinchi marta yechilmaydi.
+   * Haftalik bepul sinovlarga kirmaydi; loyiha shiftiga kiradi.
+   */
+  async function useCtxArea(userId, areaHa, ref, project) {
+    const coins = ctxAreaCoins(areaHa);
+    if (typeof ref !== 'string' || !/^[\w:.@,-]{4,160}$/.test(ref)) throw new WalletError('bad_ref', 'ref notoʻgʻri');
+    if (!coins) return { free: true, charged: 0, price: 0, balance: await balance(userId) };
+    const key = `ctx@${ref}`;
+    return db.tx(async (q) => {
+      const ex = await q.query(`SELECT 1 FROM ledger WHERE user_id = $1 AND reason = 'ctx' AND ref = $2`, [userId, key]);
+      if (ex.rows.length) return { free: false, already: true, charged: 0, price: coins, balance: await balance(userId, q) };
+      const c = await capIn(q, userId, project, 0, coins);
+      const bal = c.pay > 0 ? await debitIn(q, userId, c.pay, 'ctx', key) : await balance(userId, q);
+      await addSpent(q, userId, project, c.pay);
+      return { free: false, charged: c.pay, price: coins, balance: bal, capped: c.pay < coins };
+    });
+  }
+
   /** Loyiha holati: shu paytgacha sarf, shift, bepul generatsiyalar qoldigʻi */
   async function projectInfo(userId, project, areaHa = 0) {
     if (!PROJ_RE.test(String(project ?? ''))) throw new WalletError('bad_project', 'loyiha identifikatori notoʻgʻri');
@@ -201,5 +220,5 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
     return rows;
   }
 
-  return { balance, credit, spend, hold, capture, release, exportTicket, verifyTicket, useTrial, trialsLeft, history, projectInfo };
+  return { balance, credit, spend, hold, capture, release, exportTicket, verifyTicket, useTrial, useCtxArea, trialsLeft, history, projectInfo };
 }

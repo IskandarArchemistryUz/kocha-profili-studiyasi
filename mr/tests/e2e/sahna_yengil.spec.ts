@@ -16,7 +16,7 @@ test('soya xaritasi faqat mazmun oʻzgarganda yangilanadi', async ({ page }) => 
   }, shadow);
   const view = await calls(false), full = await calls(true);
   expect(view).toBeGreaterThan(0);
-  expect(full).toBeGreaterThan(view + 30);   // soya oʻtishi qoʻshiladi
+  expect(full).toBeGreaterThan(view);   // soya oʻtishi qoʻshiladi (09.12: paketlash bilan soya oʻtishi bir nechta chaqiruv — chegara 30 emas)
   // kamera aylanishi (OrbitControls «change») — soyasiz kadr
   const orbit = await page.evaluate(async () => {
     const sc = (window as any).__mr.scene, r = sc.renderer; await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));

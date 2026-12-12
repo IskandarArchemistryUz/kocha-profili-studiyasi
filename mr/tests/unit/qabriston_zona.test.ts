@@ -66,6 +66,13 @@ describe('qabriston: SMZ va 100 m alohida (VM 101, 50-band)', () => {
     expect(QAB100_DENY).toEqual(expect.arrayContaining(['turar', 'maktab', 'mtm', 'savdo', 'ofis', 'yashil', 'sport']));
     expect(QAB100_DENY).not.toContain('avtoturargoh');
   });
+  it('generator: SMZ qoʻlda 50 m — taqiq faqat 50 m ichida, 100 m talab tekshiruvda qoladi (09.12, egasi)', () => {
+    const d = mk({ open: true }, [{ r: sq(90, -10, 110, 10), use: 'turar' }]);
+    d.limits = d.limits.map((l: Limit) => ({ ...l, szz: 50 }));
+    const a = mpArea(denyZone(d, 'turar'));
+    expect(a).toBeGreaterThan(40 * 40 + 4 * 40 * 50); expect(a).toBeLessThan(Math.PI * 80 * 80);
+    expect(rule('qab-100', d).status).toBe('fail');
+  });
   it('qabriston yoʻq — na', () => {
     let d = blankProject('t') as any; d.site = { rings: [sq(-300, -300, 300, 300).map(frame(d.origin).toGeo)] };
     expect(rule('qab-100', d).status).toBe('na'); expect(rule('qab-szz', d).status).toBe('na');

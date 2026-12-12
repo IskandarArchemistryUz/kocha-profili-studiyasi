@@ -42,6 +42,7 @@ import { PARK_MOD } from './parking';
 export const ML = {
   floorH: 3.0, clear: 2.2, slope: 0.18, slopeCurve: 0.13, slopeOpen: 0.10, slopeCross: 0.06, lane: 3.5, rOuter: 7.4, sep: 0.5, trans: 3.6, setback: 3, minClear: 2.0,
   stallW: PARK_MOD.p90.W, stallL: PARK_MOD.p90.L, aisle: PARK_MOD.p90.A, coreStalls: 3, gateStalls: 2,
+  /** 09.12: zina-lift tugunida liftlar (3 joy eni 7,5 m: zina katagi + 2 lift — ANDOZA); evakuatsiya — joydan tugungacha ≤ 40 m (1081-band) */ liftsPerCore: 2, evac: 40,
 } as const;
 /** 413-band: bir mashina-joyga yer uchastkasi, m² (kamida) */
 export const ML_413: Record<number, number> = { 2: 20, 3: 14, 4: 12, 5: 10 };
@@ -103,6 +104,7 @@ export interface MlPark {
   ring: XY[]; levels: number; perFloor: number[]; spaces: number;
   stalls: XY[][]; aisles: XY[][]; ramps: XY[][]; cores: XY[][];
   L: number; W: number; bays: number; rampL: number; notes: string[];
+  /** 09.12: tugunlardagi liftlar soni (liftsPerCore) */ lifts: number;
 }
 
 const rotP = (p: XY, a: number): XY => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
@@ -137,7 +139,7 @@ function bestRect(r: XY[], sb: number): { x0: number; x1: number; y0: number; y1
 }
 
 /** Bitta qavat rejasi (u, v — mahalliy) */
-function floorPlan(L: number, W: number, nb: number, rl: number): { stalls: [number, number, number, number][]; aisles: [number, number, number, number][]; ramps: [number, number, number, number][]; cores: [number, number, number, number][] } {
+function floorPlan(L: number, W: number, nb: number, rl: number, minCores = 2): { stalls: [number, number, number, number][]; aisles: [number, number, number, number][]; ramps: [number, number, number, number][]; cores: [number, number, number, number][] } {
   const sw = ML.stallW, sl = ML.stallL, A = ML.aisle, rw = rampWidth();
   const stalls: [number, number, number, number][] = [], aisles: [number, number, number, number][] = [], ramps: [number, number, number, number][] = [], cores: [number, number, number, number][] = [];
   const u0 = A, u1 = L - A;   // koʻndalang yoʻlaklar orasida
@@ -155,7 +157,18 @@ function floorPlan(L: number, W: number, nb: number, rl: number): { stalls: [num
   // 1-yadro — oxirgi qator uchida
   const c2: [number, number, number, number] = [u1 - ML.coreStalls * sw, v - sl, u1, v]; cores.push(c2);
   const hit = (s: [number, number, number, number], c: [number, number, number, number]) => s[0] < c[2] - 1e-6 && s[2] > c[0] + 1e-6 && s[1] < c[3] - 1e-6 && s[3] > c[1] + 1e-6;
-  return { stalls: stalls.filter(s => !cores.some(c => hit(s, c))), aisles, ramps, cores };
+  let left = stalls.filter(s => !cores.some(c => hit(s, c)));
+  // 09.12 (aniqlik): evakuatsiya — har joydan eng yaqin tugungacha yoʻlak boʻylab ≤ 40 m (1081-band; Manxetten masofasi, TAXMIN); liftlar
+  // (34-band) yetmasa ham — eng uzoq joy oʻrniga qoʻshimcha tugun (coreStalls joy eni, qator chuqurligida)
+  const mid = (q: [number, number, number, number]): XY => [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2];
+  const dOf = (q: [number, number, number, number]) => Math.min(...cores.map(c => { const a = mid(q), b = mid(c); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); }));
+  for (let k = 0; k < 12 && left.length; k++) {
+    let f = left[0], fd = -1; for (const q of left) { const d = dOf(q); if (d > fd) { fd = d; f = q; } }
+    if (fd <= ML.evac && cores.length >= minCores) break;
+    const w = ML.coreStalls * sw, a0 = Math.max(u0, Math.min(f[0] - sw, u1 - w)), c: [number, number, number, number] = [a0, f[1], a0 + w, f[3]];
+    cores.push(c); left = left.filter(q => !hit(q, c));
+  }
+  return { stalls: left, aisles, ramps, cores };
 }
 
 /**
@@ -165,26 +178,37 @@ function floorPlan(L: number, W: number, nb: number, rl: number): { stalls: [num
 export function mlParking(ring: XY[], levels: number): MlPark | null {
   const lv = Math.max(2, Math.min(5, Math.round(levels)));
   const rl = rampLen(), first = rampWidth() + ML.aisle + ML.stallL, bay = 2 * ML.stallL + ML.aisle, minL = 2 * ML.aisle + rl + (ML.coreStalls + 4) * ML.stallW;
-  const ccw = signedArea(ring) > 0 ? ring : [...ring].reverse();
+  const ccw = signedArea(ring) > 0 ? ring : [...ring].reverse(), area0 = Math.abs(signedArea(ring));
+  // liftlar (34-band): 1-qavatdan yuqoridagi joylar / 100; har tugunda liftsPerCore
+  const coresFor = (per: number) => Math.max(2, Math.ceil(liftNeed(per * (lv - 1)) / ML.liftsPerCore));
   let best: { a: number; L: number; W: number; x0: number; y0: number; nb: number; n: number } | null = null;
   const angles = new Set<number>(); for (let i = 0; i < ccw.length; i++) { const p = ccw[i], q = ccw[(i + 1) % ccw.length]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 5) continue; const a = Math.atan2(q[1] - p[1], q[0] - p[0]); angles.add(Math.round(a * 1000) / 1000); angles.add(Math.round((a + Math.PI / 2) * 1000) / 1000); }
   for (const a of angles) {
     const R = ccw.map(p => rotP(p, -a)), b = bestRect(R, ML.setback); if (!b) continue;
     const L = b.x1 - b.x0, Wr = b.y1 - b.y0; if (L < minL || Wr < first) continue;
-    const nb = 1 + Math.floor((Wr - first) / bay), W = first + (nb - 1) * bay;
-    const fp = floorPlan(L, W, nb, rl), n = fp.stalls.length;
-    if (!best || n > best.n) best = { a, L, W, x0: b.x0, y0: b.y0 + (Wr - W) / 2, nb, n };
+    const nb = 1 + Math.floor((Wr - first) / bay);
+    // 09.12 (aniqlik): 413-band — parselga joy boshiga ≥ need413(sathlar) m²: sigʻmasa qatorlar, keyin uzunlik qisqartiriladi
+    const maxS = Math.floor(area0 / need413(lv));
+    let pick: { L: number; nb: number; n: number } | null = null;
+    for (let k = nb; k >= 1 && !pick; k--) for (let Lk = L; Lk >= minL - 1e-6; Lk -= ML.stallW) {
+      const Wk = first + (k - 1) * bay, fp = floorPlan(Lk, Wk, k, rl, coresFor(floorPlan(Lk, Wk, k, rl).stalls.length)), n = fp.stalls.length;
+      if (n * lv - ML.gateStalls <= maxS) { pick = { L: Lk, nb: k, n }; break; }
+    }
+    if (!pick) continue;
+    const W = first + (pick.nb - 1) * bay;
+    if (!best || pick.n > best.n) best = { a, L: pick.L, W, x0: b.x0 + (L - pick.L) / 2, y0: b.y0 + (Wr - W) / 2, nb: pick.nb, n: pick.n };
   }
   if (!best) return null;
-  const { a, L, W, x0, y0, nb } = best, fp = floorPlan(L, W, nb, rl);
+  const { a, L, W, x0, y0, nb } = best, fp = floorPlan(L, W, nb, rl, coresFor(floorPlan(L, W, nb, rl).stalls.length));
   const toW = (u: number, v: number): XY => { const p = rotP([x0 + u, y0 + v], a); return [p[0], p[1]]; };
   const rect = (q: [number, number, number, number]): XY[] => [toW(q[0], q[1]), toW(q[2], q[1]), toW(q[2], q[3]), toW(q[0], q[3])];
   const per = fp.stalls.length, perFloor = Array.from({ length: lv }, (_, k) => k === 0 ? Math.max(0, per - ML.gateStalls) : per);
   const spaces = perFloor.reduce((t, x) => t + x, 0);
   return {
     ring: rect([0, 0, L, W]), levels: lv, perFloor, spaces, stalls: fp.stalls.map(rect), aisles: fp.aisles.map(rect), ramps: fp.ramps.map(rect), cores: fp.cores.map(rect),
-    L: Math.round(L * 10) / 10, W: Math.round(W * 10) / 10, bays: nb, rampL: rl,
-    notes: [],
+    L: Math.round(L * 10) / 10, W: Math.round(W * 10) / 10, bays: nb, rampL: rl, lifts: fp.cores.length * ML.liftsPerCore,
+    notes: [`Zina-lift tugunlari: ${fp.cores.length} ta (${fp.cores.length * ML.liftsPerCore} lift, ANDOZA; kerak ${liftNeed(spaces - perFloor[0])} — 34-band), eng uzoq joydan ≤ ${ML.evac} m (1081-band)`,
+      `Parsel: joy boshiga ${String(Math.round(area0 / Math.max(1, spaces) * 10) / 10).replace('.', ',')} m² (413-band: ≥ ${need413(lv)} m²)`],
   };
 }
 

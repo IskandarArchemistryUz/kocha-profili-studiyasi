@@ -180,7 +180,7 @@ test('toʻr: mavjud koʻchalar saqlanadi — kvartallar ularning ustida emas', a
     ed.ctxMgr.current = { osm: { roads: [{ id: 21, cls: 'secondary', w: 14, pts: [g(-400, 20), g(400, 40)] }, { id: 22, cls: 'footway', w: 3, pts: [g(-400, -100), g(400, -100)] }], buildings: [], green: [], water: [], rail: [] } };
   });
   await page.click('[data-step=kocha]'); await page.click('[data-ktab=tor]'); await page.click('[data-gpre=barselona]');
-  await expect(page.locator('#gridKeep')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#mkCard')).toContainText('2');                 // 11.12: mavjud koʻchalar kartasi (kalit oʻrniga)
   await page.click('#gridApply');
   const r = await page.evaluate(() => {
     const ed = (window as any).__mr, d = ed.store.doc, o = d.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), L = (p: number[]) => [(p[0] - o[0]) * mx, (p[1] - o[1]) * 111132];
@@ -197,8 +197,8 @@ test('toʻr: mavjud koʻchalar saqlanadi — kvartallar ularning ustida emas', a
   expect(r.touch).toBeGreaterThan(0);     // toʻr koʻchalari mavjud koʻcha oʻqiga ulangan
   // bitta qadam ortga — olingan koʻcha ham, toʻr ham ketadi
   expect(await page.evaluate(() => { const ed = (window as any).__mr; ed.store.undo(); return ed.store.doc.streets.length; })).toBe(0);
-  // oʻchirilsa — avvalgidek (mavjud koʻcha olinmaydi)
-  await page.click('#gridKeep'); await page.click('#gridApply');
+  // kartada «Hammasini oʻchirish» — toʻr mavjud koʻchani olmaydi
+  await page.click('#siteRoadsDel'); await page.click('#gridApply');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.streets.some((s: any) => s.osm === 21))).toBe(false);
 });
 

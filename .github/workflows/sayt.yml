@@ -28,6 +28,27 @@ jobs:
             --exclude=./README.md --exclude=./CLAUDE.md --exclude=node_modules . | tar -xf - -C _site
           test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/index.html && test -f _site/app/index.html
           du -sh _site; ls _site
+      - name: Oldingi chiqarishlar assetlari (ochiq qolgan sahifalar uchun, 24 soat)
+        # 09.12: yangi chiqarish eski chunk'larni oʻchirardi → ochiq sahifada «Failed to fetch dynamically imported module» (Render va b.).
+        # app/assets-royxat.txt: «<oxirgi marta joriy boʻlgan vaqt> <fayl>». 24 soatdan eski yoki jami 200 MB dan oshgan guruhlar tushadi.
+        run: |
+          cd _site/app
+          now=$(date +%s); keep=86400; cap=$((200*1024*1024))
+          curl -fsS --retry 2 https://archemistry.uz/app/assets-royxat.txt -o /tmp/old.txt || : > /tmp/old.txt
+          ( cd assets && for f in *; do echo "$now $f"; done ) > /tmp/new.txt
+          total=$(du -sb assets | cut -f1); kept=0
+          sort -rn /tmp/old.txt | while read -r t f; do
+            case "$t" in ''|*[!0-9]*) continue;; esac
+            case "$f" in ''|*[!A-Za-z0-9_.-]*|.*) continue;; esac
+            [ -e "assets/$f" ] && continue
+            [ $((now - t)) -gt $keep ] && continue
+            [ "$total" -gt "$cap" ] && continue
+            if curl -fsS --retry 2 "https://archemistry.uz/app/assets/$f" -o "assets/$f"; then
+              echo "$t $f" >> /tmp/new.txt; total=$((total + $(stat -c %s "assets/$f")))
+            fi
+          done
+          mv /tmp/new.txt assets-royxat.txt
+          echo "oldingi chiqarishlardan saqlangan: $(awk -v n=$now '$1!=n' assets-royxat.txt | wc -l) ta fayl"; du -sh assets
       - name: app/*.html murojaat qiladigan har bir asset bormi
         run: |
           miss=0

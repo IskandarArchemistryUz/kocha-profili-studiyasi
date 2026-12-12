@@ -117,3 +117,48 @@ export function compilePrompt(p) {
     ` QUALITY: ${[sty?.look ?? 'high-quality architectural visualization', ...by('uslub')].join('; ')}. ${QUALITY}`,
   ].join('');
 }
+
+/* ---------- 12.12.2026: Animatsiya — rasmdan qisqa video (Magi 2, Happy Wan) ----------
+   Kirish — odatda tayyor render (foto-real), shuning uchun nima tasvirlangani qisqa aytiladi; asosiy band — geometriya qotib turishi */
+const VID_SUBJ = Object.freeze({
+  reja: 'an urban master plan / city block', bino: 'a building', kocha: 'a streetscape', joy: 'an urban site',
+  interyer: 'an interior space', eskiz: 'an architectural drawing', kesim: 'a street section-perspective',
+});
+/** Kamera harakati — brauzerdagi MOVES bilan bir xil id */
+export const MOTION = Object.freeze({
+  aylanma: 'CAMERA: slow, smooth orbit around the centre of the scene at a constant height and distance, about 20 to 30 degrees over the whole clip.',
+  yaqinlashish: 'CAMERA: slow, steady dolly-in toward the centre of the scene, no rotation.',
+  dron: 'CAMERA: drone flight gliding slowly forward over the site at a constant altitude with a slight downward tilt.',
+  piyoda: 'CAMERA: eye-level walk (about 1.6 m above the ground) slowly forward along the street or path, gentle natural steadicam movement.',
+  statik: 'CAMERA: locked-off static camera, no camera movement at all; only the scene comes alive.',
+});
+/** Sahna hayoti — brauzerdagi LIFE bilan bir xil id */
+export const LIFE = Object.freeze({
+  odamlar: 'pedestrians walk naturally on sidewalks, paths and plazas, never on the carriageway',
+  transport: 'cars and buses drive along the streets in their lanes',
+  daraxt: 'tree leaves and grass sway gently in a light wind',
+  kech: 'daylight gradually turns into dusk: the sky deepens, window lights and street lamps switch on',
+});
+const VID_KEEP = 'GEOMETRY (highest priority): the first frame is exactly the input image. Every building stays rigid, with the same position, footprint, height, number of floors, roof and facades; streets, trees and the layout stay the same. No morphing, no warping, no buildings appearing or disappearing.';
+const VID_QUALITY = 'QUALITY: smooth, stable, cinematic architectural film with realistic motion blur and no flicker. No text, captions, logos or watermarks.';
+
+/**
+ * @param {{subj:string, motion?:string, life?:string[], extra?:string}} p
+ * @returns {string}
+ */
+export function videoPrompt(p) {
+  if (!SUBJECT[p?.subj]) throw new PromptError('nima tasvirlangani notoʻgʻri');
+  const mv = MOTION[p.motion ?? 'aylanma'];
+  if (!mv) throw new PromptError('kamera harakati notoʻgʻri');
+  const life = p.life ?? [];
+  if (!Array.isArray(life) || life.length > Object.keys(LIFE).length || life.some((x) => !LIFE[x])) throw new PromptError('sahna hayoti notoʻgʻri');
+  const extra = cleanExtra(p.extra);
+  return [
+    `INPUT: a still image of ${VID_SUBJ[p.subj]}. Animate it into a short video.`,
+    ` ${mv}`,
+    life.length ? ` SCENE LIFE: ${[...new Set(life)].map((x) => LIFE[x]).join('; ')}.` : ' SCENE LIFE: the scene stays calm, only subtle natural movement.',
+    extra ? ` ADDITIONAL: ${extra}.` : '',
+    ` ${VID_KEEP}`,
+    ` ${VID_QUALITY}`,
+  ].join('');
+}

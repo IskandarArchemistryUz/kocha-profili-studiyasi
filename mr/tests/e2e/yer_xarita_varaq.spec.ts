@@ -24,9 +24,8 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`yer sathi 
   test.setTimeout(180_000);
   await setup(page, w, dark, true);
   // yuza qizishi — Qatlamlar panelida hisoblanadi, keyin varaqqa
-  await page.click('#layPop'); await page.click('[data-map=issiq]');
+  await page.click('[data-step=quyosh]'); await page.click('[data-map=issiq]');   // 08.12: oʻz qadamida
   await expect(page.locator('.maplegend')).toContainText('Uchastka: oʻrtacha', { timeout: 60000 });
-  await page.click('#layPop');
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   const view = page.locator('#gxView svg'), tag = `${w}${dark ? 'd' : 'l'}`;
   await openSheet(page, /Yuza qizishi/);
@@ -58,11 +57,10 @@ test('HAND legendasi rus tilida (Qatlamlar va varaq)', async ({ page }) => {
   test.setTimeout(150_000);
   await page.addInitScript(() => { try { localStorage.setItem('mr-lang', 'ru'); localStorage.setItem('kps_lang', 'ru'); } catch { /* */ } });
   await setup(page, 1440, false, true);
-  await page.click('#layPop'); await page.click('[data-map=hand]');
+  await page.click('[data-step=muhandis]'); await page.click('[data-map=hand]');   // 08.12: oʻz qadamida
   await expect(page.locator('.maplegend')).toContainText('высокий', { timeout: 30000 });
   await expect(page.locator('.maplegend')).not.toContainText('yuqori');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/hand_ru_qatlam.png` });
-  await page.click('#layPop');
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible();
   await openSheet(page, /HAND/);
   await expect(page.locator('#gxView svg')).toContainText('высокий');

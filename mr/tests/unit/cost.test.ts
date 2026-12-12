@@ -33,8 +33,8 @@ describe('narx kitobi', () => {
     expect(by.bino_monolit).toMatchObject({ lo: 8_000_000, hi: 9_200_000, ref: 'archemistry lab', t: 'M' }); expect(by.bino_gisht.lo).toBe(5_600_000);
     expect(by.yerosti_turargoh).toMatchObject({ lo: 3_790_000, hi: 4_910_000 }); expect(by.poydevor_svay.u).toBe('m² sotiladigan maydon');
   });
-  it('topilmagan bandlar boʻsh: daraxt, noturar bino, stilobat va koʻp qavatli turargoh — raqam oʻylab topilmagan', () => {
-    for (const k of ['daraxt', 'bino_noturar', 'turargoh_kop', 'turargoh_stilobat', 'kocha_tramvay']) {
+  it('topilmagan bandlar boʻsh: noturar bino, stilobat va koʻp qavatli turargoh, tramvay — raqam oʻylab topilmagan (daraxt — 10.12 dan eʼlon narxi, P)', () => {
+    for (const k of ['bino_noturar', 'turargoh_kop', 'turargoh_stilobat', 'kocha_tramvay']) {
       const p = PRICE0.find(x => x.k === k)!; expect(p.lo).toBeNull(); expect(p.hi).toBeNull();
     }
   });
@@ -120,11 +120,11 @@ describe('smeta', () => {
     expect(e.usd.mid).toBeCloseTo((54.3e9 + 86e9) * K / RATE0.v, 3); expect(e.rate).toBe(RATE0.v); expect(e.rateAt).toBe(RATE0.at);
   });
   it('narxi yoʻq band «—»: summaga kirmaydi, smeta «toʻliq emas»', () => {
-    const e = estimate([{ k: 'maktab', q: 100 }, { k: 'daraxt', q: 50 }, { k: 'turargoh_kop', q: 3000 }]);
-    expect(e.lines.find(l => l.k === 'daraxt')!.sum).toBeNull();
+    const e = estimate([{ k: 'maktab', q: 100 }, { k: 'kocha_tramvay', q: 50 }, { k: 'turargoh_kop', q: 3000 }]);
+    expect(e.lines.find(l => l.k === 'kocha_tramvay')!.sum).toBeNull();
     expect(e.base.mid).toBe(54.3e8); expect(e.complete).toBe(false);
     expect(e.unpriced).toBe(2);   // 2 band; ustamalar — namuna foizlar bilan (06.12, B1), ekspertiza va kutilmagan oʻchiq
-    expect(e.secs.find(s => s.id === 'obod')!.un).toBe(1);
+    expect(e.secs.find(s => s.id === 'kocha')!.un).toBe(2);   // tramvay va koʻp qavatli turargoh — ikkalasi «kocha» boʻlimida
   });
   it('quruvchi narxi kiritilsa — manba oʻrnini oladi; hammasi toʻlsa smeta toʻliq', () => {
     const set = { prices: { yerosti_turargoh: { mid: 9_000_000, src: 'quruvchi', at: '2026-12' }, bino_karkas: { lo: 6_000_000, hi: 7_000_000 } }, pct: { loyiha: { pct: 3 }, ekspertiza: { on: false }, nazorat: { on: false }, boshqaruv: { on: false }, kutilmagan: { pct: 5, on: true } } };
@@ -142,7 +142,7 @@ describe('smeta', () => {
     expect(e.usd.mid).toBeCloseTo(e.total.mid / 12_500, 3); expect(e.rateAt).toBe('2027-01-10'); expect(e.region).toBe(0.8);
   });
   it('unitPrice: bitta chegara — uchalasi shu qiymat; notoʻgʻri qiymat eʼtiborga olinmaydi', () => {
-    const it0 = PRICE0.find(p => p.k === 'daraxt')!;
+    const it0 = PRICE0.find(p => p.k === 'bino_noturar')!;
     expect(unitPrice(it0).p).toBeNull();
     expect(unitPrice(it0, { lo: 250_000 }).p).toEqual({ lo: 250_000, mid: 250_000, hi: 250_000 });
     expect(unitPrice(it0, { lo: Number.NaN, hi: -5 }).p).toBeNull();

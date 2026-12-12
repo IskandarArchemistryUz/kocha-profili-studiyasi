@@ -42,6 +42,10 @@ test('shahar bosh rejasi: geoportal javob bermasa — xabar; yuklansa — zonala
   // varaqlar uchun (02.12): zonalar mahalliy metrda, koʻcha koridori belgisi, manba
   expect(await page.evaluate(() => { const g = (window as any).__mr.genplanSheet(); return g && { n: g.zones.length, st: g.zones.filter((z: any) => z.street).length, src: g.src, col: g.zones[0].color }; }))
     .toEqual({ n: 3, st: 1, src: 'dshk.shaffofqurilish.uz', col: expect.stringMatching(/^#[0-9a-f]{6}$/) });
+  // 09.12 (egasi; #969 qarori): sahnada qatlam yashirilsa yoki toifa oʻchirilsa ham varaqda barcha zonalar chiqadi
+  await page.evaluate(() => { const ed = (window as any).__mr, m = ed.store.doc.userLayers[0]; ed.run(() => ed.store.dispatch({ type: 'updateUserLayer', id: m.id, patch: { visible: false, cats: m.cats.map((c: any) => ({ ...c, on: false })) } })); });
+  expect(await page.evaluate(() => (window as any).__mr.genplanSheet()?.zones.length ?? 0)).toBe(3);
+  await page.evaluate(() => { const ed = (window as any).__mr, m = ed.store.doc.userLayers[0]; ed.run(() => ed.store.dispatch({ type: 'updateUserLayer', id: m.id, patch: { visible: true, cats: m.cats.map((c: any) => ({ ...c, on: true })) } })); });
 
   // yangilash: oʻsha qatlam yangilanadi, foydalanuvchi oʻchirgan toifa oʻchiq qoladi
   await page.evaluate(() => { const ed = (window as any).__mr, m = ed.store.doc.userLayers[0]; ed.run(() => ed.store.dispatch({ type: 'updateUserLayer', id: m.id, patch: { cats: m.cats.map((c: any, i: number) => (i === 2 ? { ...c, on: false } : c)) } })); });

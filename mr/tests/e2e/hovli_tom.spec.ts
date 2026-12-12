@@ -32,6 +32,7 @@ test('stilobat tomi va hovli balansi: sukutda kirmaydi, sozlama bilan — «koʻ
   // 08.12 (H2): inshoot ustidagi grunt — sukut 1,0 m; 0,4 m da stilobat tomidan daraxtlar olinadi, sahnada ham
   const soil = page.locator('#soilRow');
   await expect(soil).toContainText('Inshoot ustidagi grunt');
+  await expect(page.locator('#soilHint > span')).toHaveCount(4);   // 09.12: izoh faqat « · » da uziladi
   await expect(soil.locator('[data-soil="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(soil.locator('.chip')).toHaveAttribute('data-s', 'pass');
   const crowns = () => page.evaluate(() => { let n = 0; (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.tree === 'crown') n++; }); return n; });

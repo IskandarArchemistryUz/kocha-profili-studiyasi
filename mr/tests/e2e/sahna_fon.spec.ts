@@ -78,13 +78,14 @@ const measure = (page: Page) => page.evaluate(() => {
   return { full, steady, ms: Math.round(ms * 10) / 10, ctxTrees: { meshes, instances: inst, trees, tris } };
 });
 
-async function pop(page: Page, open: boolean) {
-  const on = (await page.locator('#stylePop').getAttribute('aria-expanded')) === 'true';
-  if (on !== open) await page.click('#stylePop');
+async function pop(page: Page, open: boolean, host = '#stylePop') {
+  const on = (await page.locator(host).getAttribute('aria-expanded')) === 'true';
+  if (on !== open) await page.click(host);
 }
+/** 08.12: grafika shabloni — «Taqdimot» menyusida */
 async function gs(page: Page, id: string) {
-  await pop(page, true); await page.click(`#scGStyle [data-gstyle=${id}]`);
-  await expect(page.locator(`#scGStyle [data-gstyle=${id}]`)).toHaveAttribute('aria-pressed', 'true'); await pop(page, false);
+  await pop(page, true, '#presPop'); await page.click(`#scGStyle [data-gstyle=${id}]`);
+  await expect(page.locator(`#scGStyle [data-gstyle=${id}]`)).toHaveAttribute('aria-pressed', 'true'); await pop(page, false, '#presPop');
 }
 async function base(page: Page, k: 'maket' | 'sputnik') {
   await pop(page, true); await page.click(`#baseSw [data-base=${k}]`);

@@ -8,6 +8,8 @@ import type { Frame, XY } from '../core/geo';
 import type { ContextSettings } from '../core/doc';
 import type { ContextBundle } from '../context/load';
 import { imageryUV } from '../context/tiles';
+import { windowOf } from '../core/relief';
+import { gradeColor } from '../core/gradeplan';
 import { streetsGeo, type StreetIn } from './streets3d';
 import { styledTreeMeshes } from './trees3d';
 import { elevateRoads, bridgeMeshes } from './bridges3d';
@@ -274,7 +276,19 @@ export const satTint = (sh: { fragmentShader: string }): void => {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.91, 0.88), 0.28);`);
 };
 
-export function buildContext(b: ContextBundle, fr: Frame, cs: ContextSettings, H: HeightFn, imageTex: THREE.Texture | null, site: XY[] | null = null, skipRoads: Set<number> = new Set(), removed: Set<number> = new Set()): ContextScene {
+/** Mayda yer to'ri oynasi [x0, y0, x1, y1] (mahalliy): uchastka ± 150 m, maydonchalar va ularning otkoslari; atrof kvadratiga qirqiladi */
+function detailBox(T: NonNullable<ContextBundle['terrain']>, fr: Frame, site: XY[] | null, pads: XY[][], C0: XY, R: number): [number, number, number, number] | null {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (x: number, y: number, m: number) => { x0 = Math.min(x0, x - m); y0 = Math.min(y0, y - m); x1 = Math.max(x1, x + m); y1 = Math.max(y1, y + m); };
+  for (const p of site ?? []) add(p[0], p[1], 150);
+  for (const r of pads) for (const p of r) add(p[0], p[1], 60);
+  if (T.padDz) { const c = fr.toLocal(T.center), n = T.n, s = T.step; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (T.padDz[j * n + i] !== 0) add(c[0] - T.radius + i * s, c[1] - T.radius + j * s, 10); }
+  if (!Number.isFinite(x0)) { const h = Math.min(R, 300); return [C0[0] - h, C0[1] - h, C0[0] + h, C0[1] + h]; }
+  x0 = Math.max(x0, C0[0] - R); y0 = Math.max(y0, C0[1] - R); x1 = Math.min(x1, C0[0] + R); y1 = Math.min(y1, C0[1] + R);
+  return x1 - x0 > 1 && y1 - y0 > 1 ? [x0, y0, x1, y1] : null;
+}
+
+export function buildContext(b: ContextBundle, fr: Frame, cs: ContextSettings, H: HeightFn, imageTex: THREE.Texture | null, site: XY[] | null = null, skipRoads: Set<number> = new Set(), removed: Set<number> = new Set(), pads: XY[][] = []): ContextScene {
   const g = new THREE.Group(); g.name = 'kontekst';
   const inSite: CtxBld[] = [], blds: CtxBld[] = [];
   const R = b.radius, L = cs.layers;
@@ -284,8 +298,26 @@ export function buildContext(b: ContextBundle, fr: Frame, cs: ContextSettings, H
   const cut = (ls: { pts: XY[]; w: number }[]) => ls.flatMap(l => clipLine(l.pts, C0[0] - R, C0[1] - R, C0[0] + R, C0[1] + R).map(pts => ({ pts, w: l.w })));
 
   // yer: relyef toʻri (+ sunʼiy yoʻldosh UV)
-  const seg = Math.min(160, Math.max(40, Math.round(2 * R / 10)));
-  const geo = new THREE.PlaneGeometry(2 * R, 2 * R, seg, seg); geo.rotateX(-Math.PI / 2); geo.translate(C0[0], 0, -C0[1]);
+  // 08.12: toposyomka qoʻshilgan relyef — toʻr qadamida (≤ 600), aks holda ~10 m (≤ 160)
+  // 09.12: maydonchalar (core/pads.ts) bilan ham — qirralar aniq ko'rinsin
+  // 10.12 (egasi: «sahnani qotirmaydimi?»): mayda to'r faqat «batafsil oyna»da (uchastka ± 150 m + maydonchalar ta'siri), tashqarida ~10 m —
+  // to'r qatorlari notekis (tensor), shuning uchun choklar yo'q. Andijon: 516 ming → ~110 ming uchburchak.
+  const T0 = b.terrain, fine = !!T0 && (!!T0.topo || !!T0.pads?.length), coarse = Math.max(10, 2 * R / 160);
+  const det = fine ? detailBox(T0!, fr, site, pads, C0, R) : null;
+  // to'r qiymati (mutlaq otmetka) → sahna balandligi: H() markaz otmetkasini ayiradi; bir tugunda o'lchab olinadi
+  const hOff = T0 ? (() => { const n = T0.n, m = (n - 1) >> 1, c = fr.toLocal(T0.center), s = T0.step; return H(c[0] - T0.radius + m * s, c[1] - T0.radius + m * s) - T0.h[m * n + m]; })() : 0;
+  const axis = (lo: number, hi: number, f0: number, f1: number, fs: number): number[] => {
+    const out: number[] = [], push = (v: number) => { if (!out.length || v - out[out.length - 1] > 1e-6) out.push(v); };
+    const seg = (a: number, b: number, st: number) => { const k = Math.max(1, Math.round((b - a) / st)); for (let i = 0; i < k; i++) push(a + (b - a) * i / k); };
+    if (f0 > lo) seg(lo, f0, coarse); seg(Math.max(lo, f0), Math.min(hi, f1), fs); if (f1 < hi) seg(f1, hi, coarse); push(hi); return out;
+  };
+  const AX = det ? axis(C0[0] - R, C0[0] + R, det[0], det[2], T0!.step) : axis(C0[0] - R, C0[0] + R, C0[0] - R, C0[0] - R, coarse);
+  const AY = det ? axis(C0[1] - R, C0[1] + R, det[1], det[3], T0!.step) : AX.map(x => x - C0[0] + C0[1]);
+  const geo = new THREE.BufferGeometry(), nX = AX.length, nY = AY.length, posA = new Float32Array(nX * nY * 3), uvA = new Float32Array(nX * nY * 2);
+  for (let j = 0; j < nY; j++) for (let i = 0; i < nX; i++) { const k = j * nX + i; posA[k * 3] = AX[i]; posA[k * 3 + 2] = -AY[j]; uvA[k * 2] = (AX[i] - C0[0] + R) / (2 * R); uvA[k * 2 + 1] = (AY[j] - C0[1] + R) / (2 * R); }
+  const idxA = new Uint32Array((nX - 1) * (nY - 1) * 6); let ii = 0;
+  for (let j = 0; j < nY - 1; j++) for (let i = 0; i < nX - 1; i++) { const a = j * nX + i, b2 = a + 1, c = a + nX, d = c + 1; idxA[ii++] = a; idxA[ii++] = b2; idxA[ii++] = c; idxA[ii++] = b2; idxA[ii++] = d; idxA[ii++] = c; }
+  geo.setAttribute('position', new THREE.BufferAttribute(posA, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uvA, 2)); geo.setIndex(new THREE.BufferAttribute(idxA, 1));
   const P = geo.attributes.position as THREE.BufferAttribute, uv = geo.attributes.uv as THREE.BufferAttribute;
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = -P.getZ(i);
@@ -299,6 +331,69 @@ export function buildContext(b: ContextBundle, fr: Frame, cs: ContextSettings, H
   if (sat) groundMat.onBeforeCompile = satTint;
   const ground = new THREE.Mesh(geo, groundMat); ground.name = 'relyef'; ground.receiveShadow = true; ground.renderOrder = 0;
   g.add(ground);
+  // 09.12 (egasi: Hektar namunasi): relyef tahrir qilingan / s'yomka bo'lsa — yer ustida ingichka gorizontallar (1 m, har 5 m qalinroq)
+  if (fine && L.relief && T0) {
+    const c0 = fr.toLocal(T0.center), G = { n: T0.n, step: T0.step, radius: T0.radius, c0, h: T0.h };
+    const w = det ? windowOf(G, det) : null;   // gorizontallar — faqat mayda to'r oynasida (yer bilan ustma-ust)
+    if (w) {
+      // 10.12 (egasi: «sahnani qotirmaydimi?»): bir o'tishli marching squares — har katakda faqat o'tadigan darajalar;
+      // kesma uchlari to'r qirrasida, balandligi aynan daraja (H() so'rovisiz). Avval: har daraja uchun butun oyna + 2 ta H().
+      const cs1 = w.max - w.min > 80 ? 2 : 1, thin: number[] = [], bold: number[] = [], h = T0.h, n = T0.n, st = T0.step, x0 = c0[0] - T0.radius, y0 = c0[1] - T0.radius;
+      for (let j = w.j0; j < w.j1; j++) for (let i = w.i0; i < w.i1; i++) {
+        const k = j * n + i, a = h[k], b = h[k + 1], c = h[k + n + 1], d = h[k + n];
+        const lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d);
+        let z = Math.ceil(lo / cs1) * cs1; if (z === lo) z += cs1;
+        if (z > hi) continue;
+        const X = x0 + i * st, Y = y0 + j * st;
+        for (; z <= hi; z += cs1) {
+          const m = (a >= z ? 1 : 0) | (b >= z ? 2 : 0) | (c >= z ? 4 : 0) | (d >= z ? 8 : 0); if (m === 0 || m === 15) continue;
+          const arr = Math.abs(z / 5 - Math.round(z / 5)) < 1e-6 ? bold : thin, y = z + hOff + 0.12;
+          // qirralar: B (a-b), R (b-c), T (d-c), L (a-d)
+          const t = (p: number, q: number) => p === q ? 0.5 : (z - p) / (q - p);
+          const Bx = X + t(a, b) * st, Rz = Y + t(b, c) * st, Tx = X + t(d, c) * st, Lz = Y + t(a, d) * st;
+          const seg = (px: number, py: number, qx: number, qy: number) => arr.push(px, y, -py, qx, y, -qy);
+          switch (m) {
+            case 1: case 14: seg(X, Lz, Bx, Y); break;
+            case 2: case 13: seg(Bx, Y, X + st, Rz); break;
+            case 3: case 12: seg(X, Lz, X + st, Rz); break;
+            case 4: case 11: seg(X + st, Rz, Tx, Y + st); break;
+            case 6: case 9: seg(Bx, Y, Tx, Y + st); break;
+            case 7: case 8: seg(X, Lz, Tx, Y + st); break;
+            case 5: seg(X, Lz, Tx, Y + st); seg(Bx, Y, X + st, Rz); break;
+            case 10: seg(X, Lz, Bx, Y); seg(X + st, Rz, Tx, Y + st); break;
+          }
+        }
+      }
+      const mk = (arr: number[], op: number, name: string) => {
+        if (!arr.length) return;
+        const geo2 = new THREE.BufferGeometry(); geo2.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+        const ls = new THREE.LineSegments(geo2, new THREE.LineBasicMaterial({ color: 0x2a2a28, transparent: true, opacity: op, depthWrite: false }));
+        ls.renderOrder = 65; ls.name = name; ls.frustumCulled = false; ls.userData.ownColor = true; g.add(ls);
+      };
+      mk(thin, 0.38, 'gorizontallar'); mk(bold, 0.75, 'gorizontallar 5 m');
+    }
+  }
+  // 09.12: maydonchalar — yer ishlari rangi (qazish qizil, to'kish ko'k; 10-qadam bilan bir shkala, GRADE_BINS) va chegara
+  if (pads.length && T0?.padDz) {
+    // tugun bo'yicha rang (hujayra ichida silliq o'tish); o'zgarmagan tugun — och neytral
+    const dz = T0.padDz, n = T0.n, s = T0.step, c0 = fr.toLocal(T0.center), pos: number[] = [], col: number[] = [], cc = new THREE.Color();
+    const X = (i: number) => c0[0] - T0.radius + i * s, Y = (j: number) => c0[1] - T0.radius + j * s, on = (k: number) => Math.abs(dz[k]) >= 0.05;
+    const put = (i: number, j: number) => { const k = j * n + i, hex = gradeColor(dz[k]); cc.setHex(hex ?? 0xf3efe6); const x = X(i), y = Y(j); pos.push(x, T0.h[k] + hOff + 0.15, -y); col.push(cc.r, cc.g, cc.b); };
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+      const k = j * n + i; if (!on(k) && !on(k + 1) && !on(k + n) && !on(k + n + 1)) continue;
+      put(i, j); put(i + 1, j); put(i + 1, j + 1); put(i, j); put(i + 1, j + 1); put(i, j + 1);
+    }
+    if (pos.length) {
+      const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
+      const o = overlay(fg, m, 66, 'maydoncha'); o.userData.ownColor = true; g.add(o);
+    }
+    for (const r of pads) {
+      const pts = [...r, r[0]].map(q => new THREE.Vector3(q[0], H(q[0], q[1]) + 0.25, -q[1]));
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x2f5fd0 }));
+      ln.renderOrder = 61; ln.name = 'maydoncha chegarasi'; ln.userData.ownColor = true; g.add(ln);
+    }
+  }
   // atrof chegarasi (chegara boʻyicha yuklanganda): uzuq chiziq
   if (cs.area && cs.area.length >= 3) {
     const pts: THREE.Vector3[] = [];

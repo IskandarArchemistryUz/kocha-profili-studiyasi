@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, sceneSettings, closeSettings } from './fx';
 
 /** 04.11 (egasi: sahnani yengillashtirish, B): «Sodda» — uzoqdan derazalar teksturasi va daraxt tanalari oʻchadi, yaqinlashganda qaytadi; «Toʻliq» — doim toʻliq; sahna rasmi doim toʻliq */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`sahna: sodda / toʻliq · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
@@ -13,8 +13,9 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`sahna: sod
   await page.click('[data-view=axo]');
   await page.evaluate(() => (window as any).__mr.scene.frameDoc((window as any).__mr.store.doc));
   const st = () => page.evaluate(() => { const sc = (window as any).__mr.scene; let trunk = 0, tex = 0; sc.world.traverse((o: any) => { if (o.userData.tree === 'trunk' && o.visible) trunk++; const m = o.material; for (const x of Array.isArray(m) ? m : m ? [m] : []) if (x.userData?.winMap && x.map) tex++; }); return { on: sc.liteOn as boolean, trunk, tex, r: Math.round(sc.viewExtent().r) }; });
-  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); // 07.12: «Uslub» menyusida
+  await sceneSettings(page);   // 08.12: Sozlamalar › Koʻrinish
   await expect(page.locator('#liteSeg [data-lite=sodda]')).toHaveAttribute('aria-pressed', 'true');
+  await closeSettings(page);   // 08.12: sahna tafsiloti — Sozlamalar oynasida
   await expect.poll(async () => (await st()).on).toBe(true);
   const far = await st(); expect(far.trunk).toBe(0); expect(far.tex).toBe(0);
   if (process.env.GX_SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.GX_SHOTS}/sodda_uzoq_${w}${dark ? 'd' : 'l'}.png` }); }
@@ -29,9 +30,10 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`sahna: sod
   if (process.env.GX_SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.GX_SHOTS}/sodda_yaqin_${w}${dark ? 'd' : 'l'}.png` }); }
   // «Toʻliq» — uzoqdan ham toʻliq; tanlov saqlanadi
   await page.evaluate(() => (window as any).__mr.scene.frameDoc((window as any).__mr.store.doc));
-  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); 
+  await sceneSettings(page);
   await page.click('#liteSeg [data-lite=toliq]');
   await expect(page.locator('#liteSeg [data-lite=toliq]')).toHaveAttribute('aria-pressed', 'true');
+  await closeSettings(page);   // 08.12: sahna tafsiloti — Sozlamalar oynasida
   await expect.poll(async () => (await st()).on).toBe(false);
   const full = await st(); expect(full.tex).toBeGreaterThan(0); expect(full.trunk).toBeGreaterThan(0);
   expect(await page.evaluate(() => localStorage.getItem('mr-lite'))).toBe('toliq');

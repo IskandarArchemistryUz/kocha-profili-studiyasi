@@ -50,7 +50,7 @@ export async function mock(page: Page, st: Store, who: string | null): Promise<v
       const cur = st.assigns.get(b.unit);
       if (role === 'comment' && (!cur || cur.email !== who || b.email !== undefined || b.clear)) return json(403, { error: 'forbidden', message: 'bu daha sizga biriktirilmagan' });
       if (b.clear) { st.assigns.delete(b.unit); return json(200, { item: null }); }
-      const it: As = { unit: b.unit, email: b.email !== undefined ? b.email : (cur?.email ?? null), status: b.status ?? cur?.status ?? 'todo', note: cur?.note ?? null, by: who, updated: now };
+      const it: As = { unit: b.unit, email: b.email !== undefined ? b.email : (cur?.email ?? null), status: b.status ?? cur?.status ?? 'todo', note: b.note !== undefined ? b.note : (cur?.note ?? null), by: who, updated: now };
       st.assigns.set(b.unit, it); return json(200, { item: it });
     }
     if ((mm = /^\/collab\/([\w-]+)(\/upload|\/commit|\/leave)?$/.exec(u.pathname))) {

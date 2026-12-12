@@ -19,6 +19,10 @@
 import type { Project, ConstructSys } from './doc';
 import { stagePlan } from './phasing';
 import { marketSale, marketCom, marketLand, autoPlace, type MarketSale } from './market';
+import { intlSale, intlTax } from './intlmarket';
+import { cityCode } from './district';
+import { placeOf } from './place';
+import { constructionK, ICP_REF, ICP_AT } from './icp';
 import type { Derived } from './derive';
 import { frame, ringLocal, area, type XY } from './geo';
 import { profileById, type PartKind } from './profiles';
@@ -94,7 +98,17 @@ export const PRICE0: PriceItem[] = [
   { k: 'kocha_tramvay', sec: 'kocha', n: 'Tramvay yoʻli', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
   { k: 'maysa', sec: 'obod', n: 'Koʻkalamzorlashtirish — maysa (yoʻlak, jihoz va daraxtlarsiz)', u: 'm²', lo: 40_000, hi: 45_000, src: 'Rulonli maysa 40–45 ming soʻm/m² (prom.uz eʼloni)', ref: 'prom.uz', at: '2026', t: 'P' },
   { k: 'maydoncha', sec: 'obod', n: 'Bolalar va sport maydonchalari — rezina qoplama', u: 'm²', lo: 190_000, hi: 310_000, src: 'Rezina plita 190–310 ming soʻm/m² (stroyka.uz eʼloni); faqat qoplama materiali', ref: 'stroyka.uz', at: '2026', t: 'P' },
-  { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati (ekish bilan)', u: 'dona', lo: null, hi: null, src: 'Eʼlon narxi topilmadi — pitomnikdan soʻraladi', at: '', t: 'P' },
+  // 10.12 (egasi «ok», 2-bosqich): daraxt koʻchati va maydoncha jihozlari — Toshkent eʼlonlari (P)
+  { k: 'daraxt', sec: 'obod', n: 'Daraxt koʻchati', u: 'dona', lo: 250_000, hi: 700_000, src: 'Chinor koʻchati 250–700 ming soʻm/dona (olx.uz eʼlonlari, Toshkent, 05.2026); ekish ishi kirmagan', ref: 'olx.uz', at: '2026-05', t: 'P' },
+  { k: 'jihoz_bolalar', sec: 'obod', n: 'Bolalar maydonchasi jihozlari — oʻyin majmuasi, argʻimchoq, qumdon', u: 'm²', lo: 60_000, hi: 180_000, src: 'Koʻcha oʻyin majmuasi 10,5–30 mln soʻm (Toshkent sotuvchilari eʼlonlari, 2026) ÷ Lab maydoncha moduli 14 × 12 m (168 m²)', ref: 'tkmd.gl.uz · joymax.uz', at: '2026-12', t: 'P' },
+  { k: 'jihoz_sport', sec: 'obod', n: 'Sport maydonchasi jihozlari — workout majmuasi, trenajyorlar', u: 'm²', lo: 16_000, hi: 50_000, src: 'Workout majmuasi 5,3–10,3 mln, sport majmuasi 18–28,5 mln, basketbol ustuni 4,8 mln soʻm (Toshkent eʼlonlari, 2026) — modulga 10–30 mln ÷ Lab sport moduli 32 × 19 m (608 m²)', ref: 'turnik.uz · flagma.uz', at: '2026-12', t: 'P' },
+  // 09.12 (egasi «ok»): inshoot ustidagi koʻkalamzorlik «pirogi» — yer osti avtoturargohi va stilobat tomidagi maysa ostida (ShNQ 2.03.10-24, 281-band);
+  // tom gidroizolyatsiyasi va styajkasi avtoturargoh narxida. Grunt hajmi = shu maydon × 4-qadamdagi qalinlik (H2, sukut 1,0 m)
+  { k: 'inshoot_drenaj', sec: 'obod', n: 'Inshoot ustidagi koʻkalamzorlik — drenaj qatlami va filtr (geotekstil)', u: 'm²', lo: 42_000, hi: 72_000, src: 'Profilli drenaj membranasi 14–22 ming va geotekstil 4 ming soʻm/m² (Toshkent eʼlonlari) + yotqizish 24–46 ming soʻm/m² (Archemistry Lab narx bazasi)', ref: 'prom.uz', at: '2026-12', t: 'P' },
+  { k: 'inshoot_grunt', sec: 'obod', n: 'Inshoot ustidagi grunt — olib kelish, toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
+  // 09.12 (egasi): hovlidagi qattiq qoplamalar smetada yoʻq edi — hajm Lab hovli geometriyasidan (Yard.areas.paving + paths, yongʻin yoʻlagi alohida)
+  { k: 'hovli_qoplama', sec: 'obod', n: 'Hovli qoplamasi va piyoda yoʻlaklari — bruschatka', u: 'm²', lo: 73_000, hi: 123_500, src: 'Trotuar narxi: material 48 000–98 500 soʻm/m² (olx.uz eʼlonlari, 10.2026) va terish 25 000 soʻm/m² (bizorg.su); asos qatlami va bordyur kirmagan', ref: 'olx.uz · bizorg.su', at: '2026-10', t: 'P' },
+  { k: 'hovli_yongin', sec: 'obod', n: 'Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)', u: 'm²', ...ASPHALT },
   { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: 150_000, hi: 150_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): qazish, yuklash va tashib ketish', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'tarmoq_ulanish', sec: 'tarmoq', n: 'Shahar tarmoqlariga ulanish (texnik shartlar)', u: 'm² sotiladigan maydon', lo: null, hi: null, src: 'Narx topilmadi: texnik shartlar va ulanish toʻlovi har obyekt uchun alohida beriladi', at: '', t: 'P' },
@@ -203,9 +217,12 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   const f = raw > 0 && D.streetArea > 0 ? D.streetArea / raw : 1;
   for (const [k, v] of bands) add(k, v * f);
   add('kocha_qurilma', D.streetArea > 0 ? D.streetArea : raw);
-  add('maysa', (D.greenArea ?? 0) + (D.yardGreen ?? 0));
+  add('maysa', (D.greenArea ?? 0) + (D.yardGreen ?? 0) + (D.greenSt ?? 0));   // 09.12: stilobat tomidagi maysa ham (86-band hisobiga kirmasa ham, quriladi); 11.12: yongʻin yoʻlagi ostidagisi hovli geometriyasida qirqilgan
   add('maydoncha', D.playGot ?? 0);
   add('daraxt', D.yardTrees ?? 0);
+  { const ob = (D.greenUg ?? 0) + (D.greenSt ?? 0); add('inshoot_drenaj', ob); add('inshoot_grunt', ob * (D.soil ?? 1)); }   // 09.12: inshoot ustidagi maysa ostidagi qatlamlar
+  add('hovli_qoplama', D.yardPave ?? 0); add('hovli_yongin', D.yardFire ?? 0);   // 09.12: hovlidagi qoplamalar (maktab/MTM uchastkalarisiz)
+  add('jihoz_bolalar', D.playKids ?? 0); add('jihoz_sport', D.playSport ?? 0);   // 10.12: maydoncha jihozlari (maktab/MTM uchastkalarisiz)
   add('yer_qazish', o.cut ?? 0); add('yer_tokish', o.fill ?? 0);
   add('tarmoq_ulanish', D.gfa * s.netToGross);
   add('tarmoq', D.gfa * s.netToGross);
@@ -216,11 +233,41 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
 /** 04.12 (4b): tushum uchun maydonlar — turar joy (kvartiralar, `resNet`), tijorat (noturar qavatlar va binolar × netto ulushi),
  *  turargoh joylari (yer osti, stilobat, koʻp qavatli garajlar maydoni ÷ 33 m²/joy — narx kitobidagi nisbat) */
 export function feasQuantities(doc: Project, D: Derived): { res: number; com: number; park: number } {
-  const s = doc.settings, g = D.gfaByUse ?? {}, fr = frame(doc.origin);
+  const s = doc.settings, g = D.gfaByUse ?? {};
   const com = Object.entries(g).filter(([u]) => !OWN_UNIT.has(u)).reduce((t, [, v]) => t + v, 0) * s.netToGross;
-  let pm = 0;
-  for (const q of doc.garages) { if (q.truck || !(q.kind === 'yer_osti' || q.kind === 'stilobat' || q.kind === 'kop_qavatli')) continue; pm += area(ringLocal(fr, q.ring)) * Math.max(1, q.levels || 1); }
-  return { res: Math.max(0, D.resNet), com: Math.max(0, com), park: Math.floor(pm / 33) };
+  const P = tikPark(doc, D);
+  return { res: Math.max(0, D.resNet), com: Math.max(0, com), park: s.cost?.mode === 'tia' ? Math.min(P.drawn, P.need) : P.drawn };   // 10.12: TIK — talab boʻyicha
+}
+
+/**
+ * 10.12 (egasi, 09.12: «yengil hisobni rus analogidagi shablon asosida tuzsak»; prototip — claude.ai/artifact/Wc798J9Fe1ZcyRRM5G1TPy):
+ * TIK (texnik-iqtisodiy koʻrsatkichlar) rejimi — НЦС 81-02-01 tuzilishi: binolar, turargoh, uchastka ichidagi tarmoqlar va obodonlashtirish,
+ * buyurtmachi xarajatlari. Batafsil smetadan farqi:
+ *  · koʻchirish va tutash koʻchalar kirmaydi (НЦС: uchastkadan tashqari obyektlar alohida) — ular batafsil smetada qoladi;
+ *  · inshootdagi turargoh (yer osti, stilobat, koʻp qavatli) — chizilgan sigʻim emas, ShNQ 2.07.01-23, 29-jadval talabi:
+ *    talab − ochiq joylar; chizilgani kam boʻlsa — chizilgani. Sabab: generator garajni butun sathlar bilan quradi (07.12: talabdan 1,9–3 barobar).
+ */
+export const TIK_DROP_SEC = new Set<SecId>(['kochirish']);
+export const TIK_KEEP_KOCHA = new Set(['turargoh_stilobat', 'turargoh_kop', 'turargoh_ochiq']);
+export const TIK_PARK_KEYS = new Set(['yerosti_turargoh', 'turargoh_stilobat', 'turargoh_kop']);
+/** inshootdagi turargoh: chizilgan joylar (maydon ÷ 33 m²) va TIK talabi (29-jadval talabi − ochiq joylar) */
+export function tikPark(doc: Project, D: Derived): { drawn: number; need: number; k: number } {
+  const fr = frame(doc.origin);
+  let pm = 0, inStruct = 0;
+  for (const q of doc.garages) {
+    if (q.truck) continue;
+    if (!(q.kind === 'yer_osti' || q.kind === 'stilobat' || q.kind === 'kop_qavatli')) continue;
+    pm += area(ringLocal(fr, q.ring)) * Math.max(1, q.levels || 1); inStruct += q.spaces;
+  }
+  const drawn = Math.floor(pm / 33), open = Math.max(0, D.parkingProv - inStruct);
+  const need = Math.max(0, D.parkingReq - open);
+  return { drawn, need, k: drawn > 0 ? Math.min(1, need / drawn) : 1 };
+}
+/** TIK hajmlari: koʻchirish va tutash koʻchalar chiqariladi, inshootdagi turargoh — talab boʻyicha */
+export function tikQuantities(q: CostQty[], book: PriceItem[], k: number): CostQty[] {
+  const sec = new Map(book.map(p => [p.k, p.sec]));
+  return q.filter(x => { const s = sec.get(x.k); return !(s && TIK_DROP_SEC.has(s)) && !(s === 'kocha' && !TIK_KEEP_KOCHA.has(x.k)); })
+    .map(x => (TIK_PARK_KEYS.has(x.k) ? { ...x, q: x.q * k } : x));
 }
 
 /** 04.12 (4c): navbatlar — binolar yalpi maydoni navbat raqami boʻyicha. 06.12 (B4): amaldagi navbatlar — qoʻlda yoki taklif (`core/phasing stagePlan`) */
@@ -253,6 +300,11 @@ export interface Estimate {
   land?: { v: number; lo: number; perM2: number; m2: number; t: PTag; src: string; at: string } | null;
   /** 06.12 (B7): eskirgan narxli bandlar — soni, smeta summasidagi ulushi (oʻrta qiymat), eng eski sana; QQS holati (smetaga qoʻshilganmi) */
   stale: { n: number; share: number; oldest: string | null }; vatOn: boolean;
+  /** 09.12 (X1): xorijiy loyiha — mamlakat (ISO alfa-2) va narx kitobi koeffitsiyenti k = PLI ÷ PLI(UZ) (ICP 2021, P);
+   *  k = null — mamlakat ICP da yoʻq: narxlar «—», oʻz narxi kiritiladi. Oʻzbekistonda — yoʻq */
+  intl?: { country: string; k: number | null; pli: number | null; pliUz: number; ref: string; at: string;
+    /** 09.12 (X2): foyda soligʻi sukuti, % (OECD, `intlmarket.intlTax`; null — jadvalda yoʻq) va manbasi; sotuv narxi dollarda, 1 m² (null — sukut yoʻq) */
+    tax?: number | null; taxSrc?: string; saleUsd?: [number, number] | null } | null;
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -321,11 +373,37 @@ export function projectEstimate(doc: Project, D: Derived, set: CostSet = {}, o: 
   const book = classBook(set.cls).map(p => (p.k === 'kochirish_komp' && cu != null && cu >= 0 ? { ...p, lo: cu * rate, hi: cu * rate }
     : p.k === 'fasad_farq' && fd ? { ...p, lo: fd.lo, hi: fd.hi, t: fd.t, src: fd.src, at: fd.at, ref: fd.t === 'M' ? 'archemistry lab' : 'archemistry lab · eʼlonlar' } : p));
   const cls: HousingClass = set.cls && CLASS0[set.cls] ? set.cls : 'komfort';
+  // 09.12 (X1): xorijda — narx kitobi × k (ICP 2021); X2: sotuv narxi — rasmiy statistika (KZ, KG, TJ), foyda soligʻi — OECD; tijorat va yer sukuti yoʻq
+  const cc = doc.origin ? placeOf(doc.origin[0], doc.origin[1]).country : 'UZ', X = cc && cc !== 'UZ' ? intlBook(book, cc) : null;
+  if (X) {
+    const S = intlSale(cls, cc!, doc.origin, rate), tx = intlTax(cc!);
+    const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, X.book, S, new Date(), null);
+    return { ...e, saleSrc: S.range ? e.saleSrc : 'Xorijiy loyiha: bu mamlakat uchun rasmiy sotuv narxi hali yoʻq — oʻz narxingizni kiriting (yoki zararsizlik narxiga qarang)', land: null,
+      intl: { ...X.intl, tax: tx?.v ?? null, taxSrc: tx?.src ?? `${cc}: OECD foyda soligʻi jadvalida yoʻq — sukut Oʻzbekiston stavkasi; oʻz stavkangizni kiriting`, saleUsd: S.usd } };
+  }
   const place = set.place ?? autoPlace(doc.origin);   // 08.12: Yangi Toshkent chegarasi ichida — YT narxi (stat.uz da «Yuqorichirchiq» edi)
-  const e = estimate(costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), set, D.gfa, book, marketSale(cls, doc.settings.district, place), new Date(), marketCom(doc.settings.district, place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
+  const dist = cityCode(doc.settings.district, doc.origin);   // 09.12 (Q1): Toshkent shahri ichidagi uchastka viloyat narxini olmaydi
+  const q0 = costQuantities(doc, D, { ...o, piles: o.piles ?? set.piles }), qs = set.mode === 'tia' ? tikQuantities(q0, book, tikPark(doc, D).k) : q0;   // 10.12: TIK
+  const e = estimate(qs, set, D.gfa, book, marketSale(cls, dist, place), new Date(), marketCom(dist, place).range);   // 06.12 (B5): tuman narxi; 07.12 (S4): tijorat narxi
   // 08.12 (B3): yer toʻlovi sukuti — Toshkent shahri auksionlari oʻrtachasi × butun uchastka (P)
-  const lb = marketLand(doc.settings.district, place), m2 = D.siteHa * 1e4;
+  const lb = marketLand(dist, place), m2 = D.siteHa * 1e4;
   return { ...e, land: lb && m2 > 0 ? { v: Math.round(lb.perM2 * m2), lo: Math.round(lb.lo * m2), perM2: lb.perM2, m2, t: lb.t, src: lb.src, at: lb.at } : null };
+}
+
+/**
+ * 09.12 (X1; egasi 08.12, 19:45: «xorijda hech boʻlmaganda feasibility darajasida»; `claude/xalqaro-ekonomika-metodika-08-12.md`, 2-boʻlim):
+ * xorijiy loyiha — hisob tuzilmasi oʻsha, faqat narx manbasi almashadi: Lab narx kitobi × k, k = mamlakat qurilish narxi darajasi ÷
+ * Oʻzbekistonniki (Jahon banki ICP 2021, `core/icp.ts`, P). Sotuv, tijorat va yer toʻlovi sukuti yoʻq (X2 gacha) — oʻz narxi kiritiladi,
+ * aks holda natija — xarajat va zararsizlik narxi. Mamlakat ICP da boʻlmasa — narxlar «—» (oʻylab topilmaydi).
+ * Koʻchirish kompensatsiyasi (oʻz hisobi, $) koʻpaytirilmaydi.
+ */
+export function intlBook(book: PriceItem[], country: string): { book: PriceItem[]; intl: NonNullable<Estimate['intl']> } {
+  const ck = constructionK(country), k = ck?.k ?? null;
+  const kTxt = k != null ? k.toFixed(2).replace('.', ',') : '';
+  const out = book.map(p => p.k === 'kochirish_komp' ? p : k == null ? { ...p, lo: null, hi: null, mid: undefined }
+    : { ...p, lo: p.lo != null ? p.lo * k : null, hi: p.hi != null ? p.hi * k : null, mid: p.mid != null ? p.mid * k : undefined, t: 'P' as PTag, ref: `${p.ref ?? 'archemistry lab'} × ICP`,
+      src: `${p.src} × ${kTxt} — ${country}: qurilish narxi darajasi ${ck!.pli.toString().replace('.', ',')} ÷ Oʻzbekiston ${ck!.pliUz.toString().replace('.', ',')} (Jahon banki, ICP ${ICP_AT}; Lab usuli, P)` });
+  return { book: out, intl: { country, k, pli: ck?.pli ?? null, pliUz: ck?.pliUz ?? constructionK('UZ')!.pliUz, ref: ICP_REF, at: ICP_AT } };
 }
 
 /** Pul miqdori uchun oʻlchov: eng katta qiymatga qarab mlrd / mln / ming (interfeys va varaq bir xil yozsin) */

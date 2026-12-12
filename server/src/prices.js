@@ -49,6 +49,18 @@ export const TRIALS = Object.freeze({
   'gen':   { coins: 1, mr: true },  // «Variant taklif qil»
   'view':  { coins: 2, mr: true },  // koʻrinish tekshiruvi — hozir ↔ loyiha (VGA), 13.11
 });
+/**
+ * Atrof hududi (Master reja 1-qadam, 09.12.2026, egasi): toʻrtburchak / doira maydoni boʻyicha — freeHa gacha bepul,
+ * keyin har boshlangan stepHa uchun +1 tanga (Joyshunosdagi 3 km radius ham 3 tanga). Klient: mr/src/core/boundary.ts ctxAreaPrice.
+ * Bir hudud uchun bir marta (ref), loyiha shiftiga kiradi.
+ */
+export const CTX_AREA = Object.freeze({ freeHa: 400, stepHa: 900, maxHa: 14500 });
+export function ctxAreaCoins(ha) {
+  const a = Number(ha);
+  if (!Number.isFinite(a) || a < 0 || a > CTX_AREA.maxHa) throw new PriceError('maydon notoʻgʻri');
+  return a <= CTX_AREA.freeHa ? 0 : Math.ceil((a - CTX_AREA.freeHa - 1e-6) / CTX_AREA.stepHa);
+}
+
 /** Roʻyxatdan oʻtish sovgʻasi (16.11.2026): bitta toza DXF (12) + bitta quyosh hisobi sigʻadigan miqdor.
  *  Egasi paneli: 87 foydalanuvchining hammasida balans 0 — pullik eksportni hech kim sinab koʻra olmagan. Env SIGNUP_BONUS bilan oʻzgartiriladi. */
 export const SIGNUP_BONUS = 15;
@@ -111,4 +123,7 @@ export function priceOf(items, areaHa = 0) {
 export const RENDER_COINS = Object.freeze({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pro4k': 4, 'ren.up2': 1, 'ren.up3': 1, 'ren.up4': 1, 'ren.enhance': 2,
   /* 18.11: Aniq ×4 2 → 1 — SeedVR fal'da $0.001/MP, ×4 (≈37 MP) ≈ $0.04; 2 tanga ortiqcha qatʼiy edi */
   /* 18.11: Muvozanat / Ijodiy (Clarity) — ×2 = 2, ×3 = 3; ×4 = 3: natija 6144 px bilan cheklangan (fal.js CLARITY_MAX, egasi: variant b) */
-  'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3 });
+  'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3,
+  /* 12.12 (egasi): Animatsiya — Magi 2 va Happy Wan, 1080p, hammaga; narx 5 soniya uchun, 10 soniya — ikki baravar.
+     Tannarx: Magi 2 $0.50 / 5 s; Happy Wan $1.00 / 5 s (14.01.2027 gacha −50 % = $0.50). Seedance 2.5 va FLUX 3.1 Video olib tashlandi */
+  'ren.magi2': 5, 'ren.hwan': 8 });

@@ -65,12 +65,12 @@ describe('fasad roʻparasida (02.11): faqat burchaklar diagonal yaqin boʻlsa �
   });
 });
 
-describe('rekonstruksiya rejimi (79-band 2-jadval 7-izoh)', () => {
+describe('7-izoh — 10.12 dan doim (egasi), rekonstruksiya rejimidan qat\'i nazar', () => {
   const rec = (d: Project): Project => ({ ...d, settings: { ...d.settings, recon: true } });
   const ev = (d: Project) => RULES.find(x => x.id === 'spacing-79')!.evaluate({} as never, d);
   it('toretslar: jadvaldan kam, yarmidan koʻp — koʻrib chiqish; yarmidan kam — buzilish', () => {
     const mk = (gap: number) => doc([bld('a', rect(0, 0, 30, 15), 12, 'g1'), bld('b', rect(30 + gap, 0, 30, 15), 12, 'g2')]);
-    expect(ev(mk(15)).status).toBe('fail');                         // oddiy rejim: (H1+H2)·0,3 ≈ 24 m
+    expect(ev(mk(15)).status).toBe('review');                       // 10.12: oddiy rejimda ham (H1+H2)·0,3 ≈ 24 m ning yarmi
     expect(spacingIssues(rec(mk(15))).pairs[0]).toMatchObject({ kind: 'torets', red: true });
     const r = ev(rec(mk(15))); expect(r.status).toBe('review'); expect(r.note).toContain('7-izoh');
     expect(ev(rec(mk(10))).status).toBe('fail');                    // 10 m < 24/2
@@ -78,7 +78,7 @@ describe('rekonstruksiya rejimi (79-band 2-jadval 7-izoh)', () => {
   it('05.11: uzun tomonlar 2·Hmax (8-izoh) ham yarmigacha qisqaradi — ≥ Hmax koʻrib chiqish (TALQIN), < Hmax buzilish', () => {
     const H = spacingIssues(doc([bld('a', rect(0, 0, 60, 15), 12), bld('b', rect(0, 45, 60, 15), 12)])).pairs[0].need / 2;
     const mk = (gap: number) => doc([bld('a', rect(0, 0, 60, 15), 12), bld('b', rect(0, 15 + gap, 60, 15), 12)]);
-    expect(ev(mk(H + 2)).status).toBe('fail');                       // oddiy rejim: 2·Hmax
+    expect(ev(mk(H + 2)).status).toBe('review');                     // 10.12: oddiy rejimda ham
     expect(spacingIssues(rec(mk(H + 2))).pairs[0]).toMatchObject({ kind: 'uzun', red: true, s8: true });
     const r = ev(rec(mk(H + 2))); expect(r.status).toBe('review'); expect(r.note).toContain('TALQIN');
     expect(ev(rec(mk(H - 3))).status).toBe('fail');
@@ -123,5 +123,22 @@ describe('04.11 audit: QMQ 2.01.03-19, 3.1-jadval balandlik va 2-izoh', () => {
     expect(r.evaluate({} as never, d([{ ...bld('m', rect(0, 0, 30, 15), 4), use: 'maktab' } as Building])).status).toBe('fail');
     expect(r.evaluate({} as never, d([{ ...bld('m', rect(0, 0, 30, 15), 3), use: 'maktab' } as Building])).status).toBe('pass');
     expect(r.evaluate({} as never, d([{ ...bld('k', rect(0, 0, 30, 15), 3), use: 'mtm' } as Building], 10)).status).toBe('fail');
+  });
+});
+
+describe('10.12 (egasi): ichki burchak — chok bilan tutashgan qanotlar bitta bino', () => {
+  // burchak seksiyasi c, pastki qanot a chapdan tutash, oʻng qanot b (qiya, oʻtkir burchak) c ustidan tutash va a fasadiga yaqin qaraydi
+  const a = bld('a', rect(0, 0, 30, 15), 12, 'g'), c = bld('c', rect(30, 0, 15, 15), 12, 'g');
+  const b = bld('b', [[33, 15], [45, 15], [38, 45], [26, 45]], 12, 'g');
+  it('ikkalasi bitta burchak seksiyasiga tegsa — masofa talab qilinmaydi (qavatlar teng yoki har xil)', () => {
+    expect(spacingIssues(doc([a, b, c])).pairs).toEqual([]);
+    expect(spacingIssues(doc([a, { ...b, floors: 5 }, c])).pairs).toEqual([]);
+  });
+  it('burchak seksiyasi boʻlmasa — alohida binolar, oddiy talab', () => {
+    expect(spacingIssues(doc([a, b])).pairs.length).toBeGreaterThan(0);
+  });
+  it('bitta bino ichida parallel qaragan qanotlar (П shakl) — 2·H talabi qoladi', () => {
+    const u = [bld('l', rect(0, 0, 15, 60), 12, 'g'), bld('m', rect(15, 0, 30, 15), 12, 'g'), bld('r', rect(45, 0, 15, 60), 12, 'g')];
+    expect(spacingIssues(doc(u)).pairs.map(p => p.kind)).toEqual(['uzun']);
   });
 });

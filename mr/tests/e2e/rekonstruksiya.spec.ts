@@ -15,7 +15,8 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`rekonstruk
   });
   await page.click('#kMore'); await page.locator('.drawer #regSet > summary').click();   // 04.11 (A): hisob shartlari — «Qoʻshimcha» ichida
   const rule = page.locator('.drawer [data-rule=spacing-79]');
-  await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'fail');
+  // 10.12 (egasi): 7-izoh rekonstruksiya rejimidan qatʼi nazar doim — 8 m (yarmidan koʻp) «koʻrib chiqish», rejim buni oʻzgartirmaydi
+  await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'review');
   const on = page.locator('.drawer #reconOn');
   await expect(on).toHaveAttribute('aria-checked', 'false');
   await on.click();
@@ -29,7 +30,10 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`rekonstruk
     await page.locator('.drawer #reconRow').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env.SHOT_DIR}/recon_sw_${w}${dark ? 'd' : 'l'}.png` });
   }
-  // oʻchirilsa — yana buzilish
+  // oʻchirilsa ham — «koʻrib chiqish»; yarmidan kam (5 m < 6 m) — buzilish
   await page.locator('.drawer #reconOn').click();
+  await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'review');
+  await page.evaluate(() => { const mr = (window as any).__mr, b = mr.store.doc.buildings[1], [lng, lat] = mr.store.doc.origin, kx = 111320 * Math.cos(lat * Math.PI / 180);
+    mr.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { footprint: b.footprint.map(([x, y]: number[]) => [x - 3 / kx, y]) } }); });
   await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'fail');
 });

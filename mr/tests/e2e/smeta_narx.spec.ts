@@ -12,6 +12,15 @@ const house = (page: P) => page.evaluate(() => {   // uchastka oʻrtasida 60 × 
   ed.run(() => ed.store.dispatch({ type: 'addBuilding', footprint: r.map(p => [c[0] + (p[0] - c[0]) * 0.3, c[1] + (p[1] - c[1]) * 0.3]), floors: 9, nonRes: 1, use: 'turar' }));
 });
 const type = async (page: P, sel: string, v: string) => { await page.locator(sel).fill(v); await page.locator(sel).press('Tab'); };
+/** 10.12 (narx kitobi oʻrniga): band — oʻz boʻlimi (yoki obod guruhi) qatorida; boʻlim va bandni ochib, narx maydonini chiqaradi */
+const openItem = async (page: P, k: string) => {
+  if (await page.locator(`#costP-${k}`).count()) return;
+  const s = page.locator(`[data-ks~="${k}"] > button`).first();
+  if ((await s.getAttribute('aria-expanded')) !== 'true') await s.click();
+  if (!(await page.locator(`#costP-${k}`).count())) await page.locator(`[data-item="${k}"]`).click();
+  await expect(page.locator(`#costP-${k}`)).toBeVisible();
+};
+const unpriced = (page: P) => page.locator('[data-unks]').evaluateAll(els => els.flatMap(e => (e.getAttribute('data-unks') ?? '').split(' ').filter(Boolean)));
 /** 07.12 (S12): CI da (#900, #902) til menyusi baʼzan ochilmay qoladi — tugma bosilgan, `.lm-pop` chiqmaydi va `pickLang`
  *  60 s kutib yiqilardi; mahalliy CPU ×8 sekinlashtirishda ham takrorlanmadi. Sinov maqsadi — smeta panelidagi tarjima, til
  *  menyusining oʻzi emas (u 13 ta boshqa sinovda `pickLang` bilan ishlatiladi, masalan `qobiq.spec.ts`): menyu 5 s ichida chiqmasa — yopib, qayta ochiladi (3 urinish). */
@@ -42,21 +51,25 @@ test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; s
   expect(lo).toBeGreaterThan(50); expect(mid).toBeGreaterThan(lo);
   await expect(page.locator('#costSec-bino')).toBeVisible(); await expect(page.locator('#costSec-tarmoq')).not.toContainText('—');   // 02.12: Lab bazasi
 
-  // narx kitobi: band, hajm, manba; svay yoqilsa — band paydo boʻladi (Lab bazasi narxi bilan), kitob ochiq qoladi
-  await page.click('#costBook summary');
-  await expect(page.locator('#costBook div[data-k=bino_monolit]')).toContainText('archemistry lab');
-  await expect(page.locator('#costBook div[data-k=poydevor_svay]')).toHaveCount(0);
+  // 10.12: bandlar boʻlim qatorida (narx kitobi yoʻq): boʻlim → band → manba va oʻz narxi; svay yoqilsa — band paydo boʻladi (Lab bazasi narxi bilan)
+  await openItem(page, 'bino_monolit');
+  await expect(page.locator('#costDet-bino_monolit')).toContainText('archemistry lab');
+  await expect(page.locator('[data-ks~="poydevor_svay"]')).toHaveCount(0);
   await page.locator('#costPiles').click();
-  await expect(page.locator('#costBook div[data-k=poydevor_svay][data-un=false]')).toBeVisible();
+  await expect(page.locator('[data-ks~="poydevor_svay"]')).toHaveCount(1);
+  expect(await unpriced(page)).not.toContain('poydevor_svay');
   expect(await cost(page)).toMatchObject({ piles: true });
 
   // quruvchi narxi: narxsiz bandlar toʻldiriladi, ustama foizlari kiritiladi → smeta toʻliq
-  for (let i = 0; i < 12 && await page.locator('#costBook [data-un=true] input').count(); i++) {
-    const k = await page.locator('#costBook [data-un=true] input').first().getAttribute('data-k');
+  for (let i = 0; i < 12; i++) {
+    const ks = await unpriced(page); if (!ks.length) break;
+    const k = ks[0]; await openItem(page, k);
     await type(page, `#costP-${k}`, k === 'poydevor_svay' ? '1000000' : '200000');
-    await expect(page.locator(`#costBook div[data-k=${k}][data-un=false]`).first()).toBeVisible();
+    await expect.poll(() => unpriced(page)).not.toContain(k);
   }
-  await type(page, '#costP-poydevor_svay', '1000000'); await type(page, '#costP-tarmoq', '200000');
+  await openItem(page, 'poydevor_svay'); await type(page, '#costP-poydevor_svay', '1000000');
+  await openItem(page, 'tarmoq'); await type(page, '#costP-tarmoq', '200000');
+  await page.click('#costPctBox summary');
   for (const k of ['loyiha', 'ekspertiza', 'nazorat', 'boshqaruv', 'kutilmagan']) { await type(page, `#costPct-${k}`, '2'); await expect(page.locator(`#costPct-${k}`)).toHaveValue('2'); }
   await expect(page.locator('#costRes')).toHaveAttribute('data-complete', 'true'); await expect(page.locator('#costFlag')).toHaveText('taxminiy');
   const c1 = await cost(page);
@@ -72,9 +85,9 @@ test('narx: hajm yoʻq — yoʻriq; bino bilan — oraliq va «toʻliq emas»; s
   await expect(page.locator('#costRateSrc')).toHaveCount(0);
   expect((await first(page, 'costUsd')) / u0).toBeCloseTo(0.5, 1);
   expect((await cost(page)).rate).toBe(24043.64);
-  // narx oʻchirilsa — band yana manbaga (yoki «—» ga) qaytadi
-  await type(page, '#costP-tarmoq', '');
-  await expect(page.locator('#costBook div[data-k=tarmoq][data-un=false]')).toBeVisible();
+  // narx oʻchirilsa — band yana manbaga (yoki «—» ga) qaytadi; boʻlim va band ochiq qoladi
+  await openItem(page, 'tarmoq'); await type(page, '#costP-tarmoq', '');
+  await expect(page.locator('.obod-it[data-k=tarmoq][data-un=false]')).toBeVisible();
   expect((await cost(page)).prices.tarmoq).toBeUndefined();
 });
 
@@ -82,10 +95,14 @@ test('narx: ruscha — atamalar tarjima qilingan, oʻzbekcha qoldiq yoʻq', asyn
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store); await batafsil(page);
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
   await toLang(page, 'ru');
-  await page.click('[data-step=iqtisod]'); await page.click('#costBook summary'); await page.locator('#costPiles').click();
-  await expect(page.locator('#costBook div[data-k=poydevor_svay]')).toBeVisible();
-  const t = await page.locator('.panel.sp').innerText();
+  await page.click('[data-step=iqtisod]'); await page.locator('#costPiles').click();
+  await expect(page.locator('[data-ks~="poydevor_svay"]')).toHaveCount(1);
+  // 10.12: bandlar boʻlim qatorida — bir vaqtda bitta boʻlim ochiq: bino bandi (toʻliq nomi) va tarmoqlar (narxsiz band) navbat bilan
+  await page.click('#costPctBox summary'); await openItem(page, 'bino_monolit');
+  let t = await page.locator('.panel.sp').innerText();
+  await page.locator('[data-secb=tarmoq]').click(); await expect(page.locator('[data-secb=tarmoq]')).toHaveAttribute('aria-expanded', 'true');
+  t += '\n' + await page.locator('.panel.sp').innerText();
   for (const w of ['Стоимость — укрупнённая смета', 'неполная', 'млрд сум', 'В долларах', 'Курс доллара', 'Свайный фундамент', 'Жилой дом — монолитные железобетонные стены', 'нет цены', 'Проектно-изыскательские работы', 'НДС']) expect(t).toContain(w);
-  const own = await page.locator('#costRes, #costBook').allInnerTexts();
+  const own = await page.locator('#costRes, #costPctBox').allInnerTexts();
   expect(own.join('\n')).not.toMatch(/ʻ|soʻm|Jami|Narx|band|narx/);
 });

@@ -48,7 +48,8 @@ test('generatsiyada seksiya uzunligi seysmik chegaradan oshmaydi (8 ball, monoli
   // burchaklar: kichik L (chiqish ≤ 6 m) — reyestrda «Seysmik boʻlmalar» mos; sahnada antiseysmik chok chiziqlari bor
   await page.click('#kMore');
   const rule = page.locator('.drawer [data-rule=seismic-blocks]');
-  await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'pass');
+  // 11.12: reyestr fondagi hisobdan keladi (worker; birinchi ochilishda kvartira rejalari ham) — band CI da 5 s dan kech; «na» = hali generatsiyadan oldingi natija
+  await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'pass', { timeout: 45_000 });
   const joints = await page.evaluate(() => { let n = 0; (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.joint) n++; }); return n; });
   expect(joints).toBeGreaterThan(4);
   if (process.env.GX_SHOTS) { await page.keyboard.press('Escape'); await page.waitForTimeout(800); await page.evaluate(() => (window as any).__mr.scene.frameRadius(90)); await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.GX_SHOTS}/seys_gen.png` }); }

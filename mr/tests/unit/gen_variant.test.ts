@@ -38,3 +38,41 @@ describe('variantlar xilma-xilligi (18.11)', () => {
     it(`${nm} ${t} UMN ${far}: 8 tadan kamida 5 tasi farqli`, () => { expect(distinct(blk, t, far)).toBeGreaterThanOrEqual(5); });
   }
 });
+
+/** 09.12 (egasi: «generatsiya koʻp variant bera olmayapti» — D-11, perimetral blok, aniq oʻlcham): avval aniq oʻlcham rejimida 24 variantdan
+ *  1–2 xil joylashuv chiqardi (notekis kvartalda qirralar navbati oʻzgarmasdi, seksiya uzunligi qatʼiy). Endi — qirralar navbati, ochiq tomon,
+ *  qoldiq uchi; joylashuv (qavatlarsiz, 4 m aniqlikda) 12 tadan kamida 5 xil */
+describe('variantlar: aniq oʻlcham rejimida ham joylashuv oʻzgaradi (09.12)', () => {
+  const r12 = (r: XY[], deg: number): XY[] => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return r.map(p => [p[0] * c - p[1] * s, p[0] * s + p[1] * c] as XY); };
+  const lay = (r: ReturnType<typeof generate>) => r.sections.filter(s => s.kind !== 'arka').map(s => s.ring.map(p => p.map(x => Math.round(x / 4)).join(',')).join(';')).sort().join('|');
+  const cases: [string, XY[]][] = [['D-11 kabi qiya', r12([[0, 0], [72, -6], [92, 178], [16, 168]], -12)], ['130x100', rect(130, 100)], ['L', L]];
+  for (const [nm, blk] of cases) for (const far of [0, 2.3]) it(`${nm}, perimetr, UMN ${far}`, () => {
+    const seen = new Set<string>();
+    for (let v = 0; v < 12; v++) { const r = generate(blk, { ...DEFAULT_GEN, typology: 'perimetr', maxF: 14, minF: 5, far, exact: true, maxLen: 48, variant: v }, 3.3, {}); expect(r.sections.length).toBeGreaterThan(0); seen.add(lay(r)); }
+    expect(seen.size).toBeGreaterThanOrEqual(5);
+  });
+});
+
+/** 09.12 (egasi: «joy boʻlsa maksimal joylash — hovli boʻsh qolmasin»): katta hovlida ichki qator; masofa ≥ 2·H (uzun fasadlar) */
+describe('perimetr hovlisiga ichki qator (09.12)', () => {
+  it('150×150, 6–9 qavat, UMN 2,3 — hovlida qator bor va janubiy/shimoliy qatorgacha ≥ 2·H', () => {
+    const r = generate(rect(150, 150), { ...DEFAULT_GEN, insol: false, typology: 'perimetr', maxF: 9, minF: 6, far: 2.3, exact: true, maxLen: 48 }, 3.3, {});
+    const inner = r.sections.filter(s => s.ring.every(p => p[0] > 30 && p[0] < 120 && p[1] > 30 && p[1] < 120));
+    expect(inner.length).toBeGreaterThan(0);
+    const ys = inner.flatMap(s => s.ring.map(p => p[1])), lo = Math.min(...ys), hi = Math.max(...ys);
+    const H = Math.max(...r.sections.map(s => s.floors)) * 3.3;
+    for (const s of r.sections) { if (inner.includes(s) || s.ring.some(p => p[0] < 25 || p[0] > 125)) continue; const sy = s.ring.map(p => p[1]); const gap = Math.max(Math.min(...sy) - hi, lo - Math.max(...sy)); expect(gap).toBeGreaterThanOrEqual(2 * H - 0.5); }
+  });
+});
+
+// 10.12 (egasi: «90° va boshqa burchaklarda burchak seksiya qoʻyilmayapti»): qiya qavariq kvartalda har uchda burchak seksiyasi
+describe('qiya kvartal burchaklari', () => {
+  it('trapetsiya va notekis beshburchakda burchak seksiyalari bor, perimetr oʻrtasi boʻsh qolmaydi', () => {
+    const cases: [XY[], number][] = [[[[0, 0], [180, 0], [150, 110], [-10, 130]], 4], [[[0, 0], [140, -20], [190, 70], [110, 150], [-10, 110]], 4]];
+    for (const [b, nc] of cases) {
+      const r = generate(b, { ...DEFAULT_GEN, typology: 'perimetr', maxF: 12, minF: 5, exact: true, maxLen: 48 }, 3.3, {});
+      expect(r.sections.filter(s => s.kind === 'burchak').length).toBeGreaterThanOrEqual(nc);
+      expect(r.notes.some(n => n.includes('yakka boʻlak'))).toBe(false);
+    }
+  });
+});

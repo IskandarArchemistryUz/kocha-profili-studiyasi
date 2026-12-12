@@ -52,8 +52,11 @@ export function layoutSection(ring0: XY[], blindAt: (p: XY) => boolean, mix: num
   // reja generatori bir necha variant yasaydi (sekin) — natija kesh: kontur, berk modullar, aralashma, oʻlcham, hovli nuqtasi, qavat koʻrsatkichlari (06.12)
   const key = JSON.stringify([ring.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), mods.map(m => m.blind ? 1 : 0).join(''), mix, modW, size, court && [Math.round(court[0] * 1e3), Math.round(court[1] * 1e3)], walls.map(w => w.map(p => [Math.round(p[0] * 10), Math.round(p[1] * 10)]))]);
   const key2 = (gs ? key + JSON.stringify(gs) : key) + (so ? JSON.stringify(so) : '');
+  // 10.12: eng koʻp ishlatilgani oxirida (LRU) — avval birinchi kirgani oʻchirilardi (FIFO) va 183 binoli loyihada (2–3 oʻtish × 179 seksiya)
+  // kerakli yozuvlar siqib chiqarilardi. Katta loyihada takroriy hisobdan asosan binoma-bino kesh (SEC_CACHE) saqlaydi; bu kesh — uning ostidagi qatlam
   let base = PLAN_CACHE.get(key2);
-  if (!base) { base = rulePlan(ring, mods, mix, size, court, walls, gs, so); PLAN_CACHE.set(key2, base); if (PLAN_CACHE.size > 400) PLAN_CACHE.delete(PLAN_CACHE.keys().next().value!); }
+  if (base) { PLAN_CACHE.delete(key2); PLAN_CACHE.set(key2, base); }
+  else { base = rulePlan(ring, mods, mix, size, court, walls, gs, so); PLAN_CACHE.set(key2, base); if (PLAN_CACHE.size > 400) PLAN_CACHE.delete(PLAN_CACHE.keys().next().value!); }
   const plan = structuredClone(base);
   // 08.12 (egasi): qanotlar zanjiri generatori bino uchini uzaytirgan boʻlsa — fasad modullari va reja uzaytirilgan kontur boʻyicha
   if (plan.extRing) ring = signedArea(plan.extRing) < 0 ? [...plan.extRing].reverse() : plan.extRing;
@@ -227,7 +230,7 @@ export interface SecPlan { bid: string; ring: XY[]; layout: Layout; /** 05.11: k
 const SKIP = new Set(['stilobat', 'uy', 'taunhaus']);
 
 /** Tahrir kaliti: oyoq izi, kvartira miksi va oʻlchami — shulardan biri oʻzgarsa saqlangan tahrir eskiradi */
-export function planKey(doc: Project, b: { footprint: [number, number][] }): string {
+export function planKey(doc: { settings: Pick<Project['settings'], 'aptMix' | 'aptSize'> }, b: { footprint: [number, number][] }): string {
   const s = JSON.stringify([b.footprint.map(p => [Math.round(p[0] * 1e6), Math.round(p[1] * 1e6)]), doc.settings.aptMix, doc.settings.aptSize ?? 'M']);
   let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
@@ -241,58 +244,77 @@ export function planApartments(doc: Project): SecPlan[] {
   const v = planApartmentsRaw(doc); aptMemo = { k, v }; return v;
 }
 /** Turar joy seksiyalari rejasi (uylar, taunhauslar va stilobat — kvartirali emas) */
-function planApartmentsRaw(doc: Project): SecPlan[] {
+function planApartmentsRaw(doc: Project): SecPlan[] { const g = planSteps(doc); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+/** 10.12 (sovuq hisob parallel): xuddi shu hisob, lekin har oʻtishdan oldin `warm(miks)` kutiladi — hisob workeri shu paytda keshda yoʻq seksiyalarni
+ *  yordamchi oqimlarga boʻlib beradi (missingSecs → planSecs → seedSecPlans), soʻng oʻtish keshdan yigʻiladi. Qadamlar ketma-ketligi bitta
+ *  (planSteps) — natija sinxron hisob bilan aynan bir xil. Natija planApartments keshiga yoziladi (derive qayta hisoblamaydi) */
+export async function planApartmentsAsync(doc: Project, warm: (mix: number[]) => Promise<void>): Promise<SecPlan[]> {
+  const g = planSteps(doc); let r = g.next();
+  while (!r.done) { await warm(r.value); r = g.next(); }
+  aptMemo = { k: [doc.buildings, doc.origin, doc.settings], v: r.value }; return r.value;
+}
+/** hisob qadamlari: har `planWithMix` oldidan oʻsha oʻtish miksi tashqariga beriladi */
+function* planSteps(doc: Project): Generator<number[], SecPlan[], void> {
   // 04.11 (Murad Buildings sinovi, 7-band: maqsad 20/40/30/10, natija 37/34/21/8): har seksiya oʻz miksiga yaqinlashtiriladi, lekin
   // burchak va kalta seksiyalar kichik kvartiralarga moyil — loyiha boʻyicha jami miks maqsaddan > 5 punkt farq qilsa, seksiyalarga
   // beriladigan miks teskari tomonga tuzatilib (×0,4…×2,5) qayta rejalanadi; jami farqi kichigi olinadi
   const want = doc.settings.aptMix, sw = want.reduce((a, b) => a + b, 0) || 1, W = want.map(x => x / sw);
   const dev = (pl: SecPlan[]) => { const sm = aptSummary(pl); return sm.total ? sm.byK.reduce((t, e, i) => t + Math.abs(e.share - (W[i] ?? 0)), 0) / 2 : 0; };
+  yield want;
   let best = planWithMix(doc, want), bd = dev(best);
   let mix: number[] = want;
   for (let it = 0; it < 2 && bd > 0.05; it++) {
-    const real = aptSummary(best).byK.map(e => e.share);
-    mix = mix.map((m, i) => W[i] > 0 ? m * Math.min(2.5, Math.max(0.4, W[i] / Math.max(0.03, real[i] ?? 0))) : 0);
+    // 10.12 (egasi qarori kutilmoqda — etalon-mu raqamlarini siljitadi): tuzatish koʻpaytuvchisi mixStep qadamiga yaxlitlanadi (0,05 → ×0,95, ×1,00,
+    // ×1,05 …). Aks holda koʻpaytuvchi amaldagi ulushlarga uzluksiz bogʻliq: bitta binoda qavat ±1 ham miksni siljitadi va BARCHA seksiyalar yangi
+    // miks bilan qayta rejalanadi (183 binoda ~9 s), garchi natija deyarli oʻzgarmasa ham. Yaxlitlangan koʻpaytuvchi kichik oʻzgarishda oʻsha-oʻsha
+    // qoladi — qolgan binolar rejasi keshdan olinadi. Natija hujjatning oʻzidangina kelib chiqadi (tahrirlar tarixiga bogʻliq emas)
+    const st = aptCache.mixStep, real = aptSummary(best).byK.map(e => e.share);
+    const mul = (f: number) => st > 0 ? Math.round(f / st) * st : f;
+    mix = mix.map((m, i) => W[i] > 0 ? m * mul(Math.min(2.5, Math.max(0.4, W[i] / Math.max(0.03, real[i] ?? 0)))) : 0);
+    yield mix;
     const p = planWithMix(doc, mix), d = dev(p); if (d < bd - 0.005) { best = p; bd = d; } else break;
   }
   return best;
 }
-function planWithMix(doc: Project, mix: number[]): SecPlan[] {
-  const fr = frame(doc.origin);
+/** bitta oʻtish muhiti: binolar roʻyxati, bitta bino rejasi (planOne) va uning kesh kaliti (keyOf) — planWithMix va parallel hisob (planSecs) uchun bitta */
+function planCtx(doc: PlanDoc, mix: number[]) {
+  const fr = frame(doc.origin), S: PlanS = doc.settings;
   const all = doc.buildings.filter(b => !SKIP.has(b.gen?.kind ?? '')).map(b => {
     const r = b.footprint.map(fr.toLocal); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const p of r) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     return { b, r, bb: [x0, y0, x1, y1] };
   });
   const inside = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
-  const out: SecPlan[] = [];
   // hovli tomoni: uchastka (yoki barcha binolar) markazi — yadro va kirish shu tomonda
   const site = doc.site?.rings[0]?.map(fr.toLocal);
   const pts = site && site.length >= 3 ? site : all.flatMap(x => x.r);
   const court: XY | null = pts.length ? [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length] : null;
-  for (const s of all) {
-    const b = s.b; if (useDef(b.use).res <= 0 || b.floors - b.nonRes < 1) continue;
+  // 10.12: bitta bino rejasi — faqat PlanB / PlanS maydonlari, qoʻshnilar (berk devor), miks va hovli nuqtasidan. Shu maydonlar secKey ga kiradi:
+  // bu yerda boshqa maydon oʻqilsa — tur xatosi (PlanB, PlanS ni va secKey ni birga kengaytiring)
+  const planOne = (s: typeof all[number]): SecPlan | null => {
+    const b: PlanB = s.b;
     const z0 = b.z0 ?? 0, top = z0 + b.floors;
     // berk devor: qoʻshni seksiya shu sathda tegib tursa
     const blindAt = (p: XY) => all.some(o => o !== s && p[0] >= o.bb[0] && p[0] <= o.bb[2] && p[1] >= o.bb[1] && p[1] <= o.bb[3] && (o.b.z0 ?? 0) < top && (o.b.z0 ?? 0) + o.b.floors > z0 + b.nonRes && inside(p, o.r));
     // 05.11: antiseysmik choklar avval (konstruktiv toʻr, QMQ 3.1.3) — reja seksiyalari chok chizigʻiga moslanadi, chok xonadan oʻtmaydi (3.1.4)
-    const gOpts = { sys: doc.settings.construct ?? 'monolit', seismic: doc.settings.seismic ?? 8, H: bLevels(doc.settings, b).top, floors: b.floors } as const;
+    const gOpts = { sys: S.construct ?? 'monolit', seismic: S.seismic ?? 8, H: bLevels(S, b).top, floors: b.floors } as const;
     const joints = structGrid(s.r, null, gOpts).joints;
     // 06.12 (egasi, 4-talab): seksiya uzunligi va liftlar soni qavatdan — ShNQ 2.08.01-24 (222, 224, 228, 6-ilova; 173–175): binoning qavatlari,
     // yuqori qavat polining sathi (yer sathidan), qavat balandligi, qavatdagi yashovchilar (hisob uchun: kvartiralar maydoni / 1 kishiga m²)
-    const L = bLevels(doc.settings, b), topZ = L.at(b.floors - 1), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : doc.settings.floorHeight;
-    const so: SecOpts = { floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (doc.settings.netToGross || 0.75) / Math.max(10, doc.settings.m2PerPerson || 28), lifts: 'ikki' };
-    const size = doc.settings.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic }, so);
+    const L = bLevels(S, b), topZ = L.at(b.floors - 1), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : S.floorHeight;
+    const so: SecOpts = { floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (S.netToGross || 0.75) / Math.max(10, S.m2PerPerson || 28), lifts: 'ikki' };
+    const size = S.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic }, so);
     // qoʻlda tahrir: kalit mos boʻlsa — tahrirlangan reja
     let edited: 'ok' | 'eskirgan' | undefined, genPlan: RulePlan | undefined;
     if (b.planEdit) {
-      if (b.planEdit.key === planKey(doc, b) && layout.plan) {
+      if (b.planEdit.key === planKey({ settings: S }, b) && layout.plan) {
         genPlan = layout.plan;
         layout.plan = applyEdit(layout.plan, { apts: b.planEdit.apts.map(a => ({ ring: a.ring.map(fr.toLocal), rooms: a.rooms, ...(a.inner ? { inner: a.inner } : {}) })), rooms: b.planEdit.rooms.map(q => ({ ring: q.ring.map(fr.toLocal), kind: q.kind })) }, layout.mods, size);
         layout.apts = aptsOf(layout.plan, layout.mods); edited = 'ok';
       } else edited = 'eskirgan';
     }
     // 04.11 (egasi): 1 xonalilar — studiya formati (loyiha sozlamasi); kvartiraning oʻz tanlovi (inner.studio) ustun
-    if (doc.settings.studio1 && layout.plan) for (const a of layout.plan.apts) if ((a.rooms || 1) <= 1 && a.inner?.studio == null) a.inner = { ...(a.inner ?? {}), studio: true };
+    if (S.studio1 && layout.plan) for (const a of layout.plan.apts) if ((a.rooms || 1) <= 1 && a.inner?.studio == null) a.inner = { ...(a.inner ?? {}), studio: true };
     // 05.11: ShNQ 2.08.01-24, 230-band — liftga tutash yashash xonasi boʻlsa ichki rejaning ikkinchi varianti (qoʻlda tahrir qilinmagan rejada)
     if (layout.plan && edited !== 'ok') fixLiftAdj(layout.plan, layout.mods);
     // 08.12: bino uchi uzaytirilgan boʻlsa (qanotlar zanjiri generatori) — seksiya rejasi, toʻr va chizma uzaytirilgan kontur boʻyicha
@@ -306,10 +328,90 @@ function planWithMix(doc: Project, mix: number[]): SecPlan[] {
       const m3 = facadeMods(sr, blindAt, MOD_W, gl, stepSet(grid.system, grid.seismic));
       if (m3.length) { layout.mods = m3; finishPlan(layout.plan, m3, size, true); layout.apts = aptsOf(layout.plan, m3); }
     }
-    if (layout.apts.length) out.push({ bid: b.id, ring: sr, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) });
-  }
+    return layout.apts.length ? { bid: b.id, ring: sr, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) } : null;
+  };
+  // kalit: umumiy qism (joy, sozlamalar, miks, hovli nuqtasi) + binoning oʻzi + chegaraviy toʻrtburchagi NB m gacha yaqin qoʻshnilar
+  // (berk devor namunasi fasaddan 0,8 m tashqarida olinadi — uzoqroq bino taʼsir qilmaydi)
+  const G = JSON.stringify([doc.origin, PLAN_S.map(k => S[k] ?? null), mix, court]);
+  const nbSig = all.map(o => JSON.stringify([o.b.footprint, o.b.z0 ?? 0, o.b.floors]));
+  /** seksiya kaliti; null — turar joy emas (rejalanmaydi) */
+  const keyOf = (si: number): string | null => {
+    const s = all[si], b: PlanB = s.b; if (useDef(b.use).res <= 0 || b.floors - b.nonRes < 1) return null;
+    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null]);
+    all.forEach((o, oi) => { if (oi !== si && o.bb[0] <= s.bb[2] + NB && o.bb[2] >= s.bb[0] - NB && o.bb[1] <= s.bb[3] + NB && o.bb[3] >= s.bb[1] - NB) key += '\u0001' + nbSig[oi]; });
+    return hash2(key);
+  };
+  return { all, planOne, keyOf };
+}
+function planWithMix(doc: PlanDoc, mix: number[]): SecPlan[] {
+  const { all, planOne, keyOf } = planCtx(doc, mix), out: SecPlan[] = [];
+  aptCache.passes++; cacheCap = Math.max(400, all.length * 3 + 64);
+  // keshda toza nusxa turadi, chaqiruvchiga har safar alohida nusxa beriladi (avvalgidek: har hujjat oʻzgarishida yangi obyektlar) — panel yoki
+  // albom rejani joyida oʻzgartirsa ham kesh buzilmaydi. Keshdan olinganlar bitta structuredClone bilan nusxalanadi (179 seksiya ~30 ms;
+  // har biriga alohida chaqiruv 3–4 marta sekin)
+  const slots: (SecPlan | null)[] = [], hits: number[] = [];
+  all.forEach((s, si) => {
+    const key = keyOf(si); if (key == null) return;
+    if (aptCache.collect) aptCache.used.add(key);
+    const kept = SEC_CACHE.get(key);
+    if (kept !== undefined) { SEC_CACHE.delete(key); SEC_CACHE.set(key, kept); aptCache.hit++; if (kept) hits.push(slots.length); slots.push(kept); return; }
+    const sp = planOne(s), keep = sp && structuredClone(sp);
+    SEC_CACHE.set(key, keep); aptCache.miss++; if (aptCache.collect) aptCache.fresh.push([key, keep]);
+    while (SEC_CACHE.size > cacheCap) SEC_CACHE.delete(SEC_CACHE.keys().next().value!);
+    slots.push(sp);
+  });
+  if (hits.length) { const cl = structuredClone(hits.map(i => slots[i])); hits.forEach((i, j) => { slots[i] = cl[j]; }); }
+  for (const sp of slots) if (sp) out.push(sp);
   return out;
 }
+/** 10.12 (sovuq hisob parallel): shu miks bilan keshda yoʻq seksiyalar — `all` dagi tartib raqamlari (planSecs ga beriladi) */
+export function missingSecs(doc: PlanDoc, mix: number[]): number[] {
+  const { all, keyOf } = planCtx(doc, mix), out: number[] = [];
+  all.forEach((_s, si) => { const k = keyOf(si); if (k != null && !SEC_CACHE.has(k)) out.push(si); });
+  return out;
+}
+/** koʻrsatilgan seksiyalar rejasi — [kalit, reja], binoma-bino keshga yozmasdan (yordamchi oqim: natija egasiga joʻnatiladi va u yerda seedSecPlans) */
+export function planSecs(doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPlan | null][] {
+  const { all, planOne, keyOf } = planCtx(doc, mix), out: [string, SecPlan | null][] = [];
+  for (const si of idxs) { const k = si >= 0 && si < all.length ? keyOf(si) : null; if (k != null) out.push([k, planOne(all[si])]); }
+  return out;
+}
+
+/* ---- 10.12: binoma-bino reja keshi (mazmun boʻyicha kalit — hisob workerida hujjat har safar nusxa boʻlib keladi) ---- */
+/** reja oʻqiydigan bino maydonlari — boshqasi (material, rang, deraza, balkon, tom…) rejaga taʼsir qilmaydi va keshni eskirtirmaydi */
+type PlanB = Pick<Project['buildings'][number], 'id' | 'footprint' | 'use' | 'floors' | 'nonRes' | 'z0' | 'planEdit'> & { hall?: number; gh?: number; gen?: { kind?: string } };
+const PLAN_S = ['construct', 'seismic', 'floorHeight', 'groundH', 'netToGross', 'm2PerPerson', 'aptSize', 'studio1', 'aptMix'] as const;
+/** reja oʻqiydigan sozlamalar */
+type PlanS = Pick<Project['settings'], typeof PLAN_S[number]>;
+/** reja oʻqiydigan hujjat qismi — yordamchi oqimga faqat shu yuboriladi */
+export type PlanDoc = Pick<Project, 'origin' | 'settings' | 'buildings' | 'site'>;
+const NB = 3;
+const SEC_CACHE = new Map<string, SecPlan | null>();
+/** binoma-bino kesh sigʻimi — bir hisobda eng koʻpi bilan 3 oʻtish × binolar soni yozuv kerak (+ oxirgi tahrirlar uchun zaxira) */
+let cacheCap = 400;
+/** oʻlchov va uzatish: hit/miss — kesh urilishi; fresh — collect yoqilganda yangi hisoblangan yozuvlar (worker → asosiy oqim) */
+export const aptCache = { passes: 0, hit: 0, miss: 0, collect: false, fresh: [] as [string, SecPlan | null][], /** collect yoqilganda: shu hisobda ishlatilgan (keshdan olingan yoki hisoblangan) kalitlar */ used: new Set<string>(), /** miks tuzatish koʻpaytuvchisini yaxlitlash qadami (0 — oʻchiq: aniq, lekin har tahrirda toʻliq qayta hisob) */ mixStep: 0.05 };
+/** hisob workeridan kelgan yozuvlar — asosiy oqim keshiga (panel shu rejani qayta hisoblamaydi) */
+export function seedSecPlans(list: [string, SecPlan | null][]): void {
+  cacheCap = Math.max(cacheCap, list.length + 64);
+  for (const [k, v] of list) { SEC_CACHE.delete(k); SEC_CACHE.set(k, v); }
+  while (SEC_CACHE.size > cacheCap) SEC_CACHE.delete(SEC_CACHE.keys().next().value!);
+}
+/** keshdagi yozuvlar (toza nusxalar — oʻzgartirilmaydi): workerdan asosiy oqimga va brauzer xotirasiga uzatish uchun */
+export function peekSecPlans(keys: Iterable<string>): [string, SecPlan | null][] {
+  const out: [string, SecPlan | null][] = [];
+  for (const k of keys) { const v = SEC_CACHE.get(k); if (v !== undefined) out.push([k, v]); }
+  return out;
+}
+/** sinov uchun: keshlarni boʻshatish */
+export function clearAptCaches(): void { SEC_CACHE.clear(); PLAN_CACHE.clear(); aptMemo = null; aptCache.fresh = []; aptCache.used.clear(); }
+/** uzun kalit → 106 bitli qisqa imzo (ikki xil urugʻli cyrb53) — xotirada uzun satr saqlanmaydi */
+function hash2(str: string): string {
+  const h = (seed: number) => { let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed; for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); a = Math.imul(a ^ ch, 2654435761); b = Math.imul(b ^ ch, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  return h(0) + h(0x9e3779b9) + str.length.toString(36);
+}
+
 
 /** Seksiya chuqurligi: modul oʻrtasidan ichki normal boʻylab qarshi devorgacha masofa — 30-protsentil (L shaklda tor qanot eni) */
 export function sectionDepth(ring: XY[], mods: Module[]): number {

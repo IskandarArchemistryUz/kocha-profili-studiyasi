@@ -38,10 +38,12 @@ export interface Tia {
   /** byudjet hisobidan quriladigan obyektlar (majburiyatlar taqsimoti; investor xarajatiga kirmaydi) */
   budget: { n: string; sum: Tri }[];
   budgetSum: Tri;
-  T: Tri; F0: Tri; land: number | null; landSample: boolean; F: Tri | null; net: Tri | null; tax: number;
+  T: Tri; /** 11.12: sotuvdagi QQS (feas bilan bir xil) */ vat: import('./feas').Feas['vat']; F0: Tri; land: number | null; landSample: boolean; F: Tri | null; net: Tri | null; tax: number;
   /** rentabellik: foyda ÷ xarajat (namuna taʼrifi, yer bilan) va foyda ÷ tushum */
   mCost: number | null; mRev: number | null;
   complete: boolean;
+  /** 11.12 (albom 9-A): narxi topilmagan investor bandlari va foizlar (nomlari) — varaqdagi «Smetaga kirmagan» */
+  missing: string[];
 }
 
 const tri = (lo: number, mid: number, hi: number): Tri => ({ lo, mid, hi });
@@ -75,7 +77,10 @@ export function tia(e: Estimate, f: Feas): Tia {
   if (f.sales) soft = plus(soft, f.sales);
   sums.set('yumshoq', soft); un.set('yumshoq', e.pct.filter(p => p.on && p.sum == null).length);
   const X = TIA_ORDER.reduce((t, k) => plus(t, sums.get(k)!), ZERO);
-  const lines: TiaLine[] = TIA_ORDER.map(k => ({ k, n: TIA_NAME[k], sum: sums.get(k)!, un: un.get(k)!, share: X.mid > 0 ? sums.get(k)!.mid / X.mid : 0 }));
+  // 10.12 (TIK): koʻchirish va tutash koʻchalar TIK rejimida smetaga kirmaydi (`cost.ts tikQuantities`) — boʻsh satr chizilmaydi
+  const keep = (k: TiaK) => !(k === 'kochirish' || k === 'kocha') || sums.get(k)!.hi > 0 || un.get(k)! > 0;
+  const lines: TiaLine[] = TIA_ORDER.filter(keep).map(k => ({ k, n: TIA_NAME[k], sum: sums.get(k)!, un: un.get(k)!, share: X.mid > 0 ? sums.get(k)!.mid / X.mid : 0 }));
   const budgetSum = budget.reduce((t, b) => plus(t, b.sum), ZERO);
-  return { lines, X, budget, budgetSum, T: f.T, F0: f.F0, land: f.land, landSample: f.landSample, F: f.F, net: f.net, tax: f.tax, mCost: f.mCost, mRev: f.mRev, complete: f.complete };
+  const missing = [...e.lines.filter(l => l.payer !== 'byudjet' && !l.sum).map(l => l.n), ...e.pct.filter(p => p.on && p.sum == null).map(p => p.n)];
+  return { lines, X, budget, budgetSum, T: f.T, vat: f.vat, F0: f.F0, land: f.land, landSample: f.landSample, F: f.F, net: f.net, tax: f.tax, mCost: f.mCost, mRev: f.mRev, complete: f.complete, missing };
 }

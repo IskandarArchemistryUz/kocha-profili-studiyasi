@@ -1,12 +1,13 @@
 /**
  * 07.12 (topshiriq `claude/topshiriq-renderer-uslublar-07-12.md`, 3-bo‘lim; egasi 06.12 — «Niqobli tuman» tanlandi):
  * uchastka poligoni ichida tuman 0 — uchastka doim 100 % tiniq; tashqarida chegaradan masofa bo‘yicha
- * 40 m gacha 0 → 400 m da 0,55 → 800 m da 0,96 (smoothstep bo‘laklari), tuman rangi — uslub foni.
+ * 40 m gacha 0 → 400 m da 0,55 → 800 m da 1 (smoothstep bo‘laklari), tuman rangi — uslub foni.
+ * 09.12 (egasi: «uzoqlashgan sari umuman oq bo‘lib ketaversin, xarita ham ko‘rinmasin»): uzoqda 0,96 emas — 1 (to‘liq fon).
  * Bu fayl — sof hisob (three.js siz): sahna shaderi uchun maydon (R2 da ulanadi), sinovlar shu yerda.
  */
 import type { XY } from '../core/geo';
 
-export const FOG = { clear: 40, mid: 400, far: 800, midF: 0.55, farF: 0.96 } as const;
+export const FOG = { clear: 40, mid: 150, far: 350, midF: 0.8, farF: 1 } as const;   // 09.12 (egasi): 150 m da 0,8, 350 m dan toʻliq fon («dogʻlar» asli — soya tutqichi, u ham tumanda)
 
 const ss = (t: number): number => { const x = t < 0 ? 0 : t > 1 ? 1 : t; return x * x * (3 - 2 * x); };
 

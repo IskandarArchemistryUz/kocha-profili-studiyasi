@@ -45,3 +45,19 @@ describe('Parkovka strategiyasi', () => {
     expect(r.svg).toContain('100 %');
   });
 });
+
+describe('Ochiq avtoturargoh joylari bilan (10.12)', () => {
+  it('bosh reja, transport va parkovka varaqlarida — yoʻlak, joylar, orolcha, daraxt, nogironlar joyi', () => {
+    const p = project(-480), fr = frame(p.origin);
+    const stalls = Array.from({ length: 6 }, (_, i) => i).map(i => rect(-100 + i * 2.5, -60, -97.5 + i * 2.5, -54.7).map(fr.toGeo));
+    p.garages = [{ id: 'o', grp: 'y', kind: 'yer_usti', ring: rect(-102, -62, -80, -40).map(fr.toGeo), levels: 1, spaces: 4, stalls, aisles: [rect(-100, -54.7, -82, -48.7).map(fr.toGeo)], islands: [rect(-90, -60, -88, -54.7).map(fr.toGeo)], trees: [fr.toGeo([-89, -57])], acc: [0] }];
+    for (const kind of ['bosh', 'transport', 'parkovka'] as const) {
+      const r = sheetSvg(p, null, opts({ kind }));
+      expect((r.svg.match(/stroke="#55524b"/g) ?? []).length, kind).toBe(4);   // 2 ta yigʻma path (oddiy + nogironlar) + 2 ta shartli belgi — joylar soniga bogʻliq emas
+      expect(r.svg, kind).toContain('#c9dcf2'); expect(r.svg, kind).toContain('#cfe3bc');
+      const L = r.legend.map(l => l.label);
+      expect(L, kind).toContain('Avtomobil joyi'); expect(L, kind).toContain('Nogironlar joyi (411-band)');
+    }
+    expect(sheetSvg(p, null, opts({ kind: 'transport' })).svg).not.toContain('>P</text>');
+  });
+});

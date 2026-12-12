@@ -23,7 +23,7 @@ test('Koʻrinish tekshiruvi: loyiha ↔ hozir xaritasi va legenda', async ({ pag
   await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
   await page.click('#genGo');
-  await page.click('#layPop');
+  await page.click('[data-step=xizmat]');   // 08.12: koʻrinish xaritasi — 9-qadamda
   await page.click('[data-map=kor]');
   const leg = page.locator('.maplegend');
   await expect(leg).toContainText('Koʻrinish — loyiha', { timeout: 90000 });
@@ -32,7 +32,6 @@ test('Koʻrinish tekshiruvi: loyiha ↔ hozir xaritasi va legenda', async ({ pag
   if (process.env.GX_SHOTS) { await page.click('#layPop'); await page.screenshot({ path: `${process.env.GX_SHOTS}/korinish.png` }); await page.click('#layPop'); }
   await page.click('[data-map=kor0]');   // kesh — qayta hisob yoʻq
   await expect(leg).toContainText('Koʻrinish — hozir', { timeout: 5000 });
-  await page.click('#layPop');
   await page.click('.maplegend .ib');
   await expect(leg).toHaveCount(0);
 });

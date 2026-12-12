@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, sceneSettings, closeSettings } from './fx';
 
 /** 18.11 (T3): retina ekranda kamera harakatida piksel zichligi 1, toʻxtagach qaytadi; soya xaritasi «Sodda» — 2048², «Toʻliq» — 4096² */
 test.use({ deviceScaleFactor: 2 });
@@ -14,10 +14,12 @@ test('sifat moslashadi · retina', async ({ page }) => {
   await page.evaluate(() => (window as any).__mr.scene.ctl.dispatchEvent({ type: 'change' }));
   expect(await pr()).toBe(1);
   await expect.poll(pr, { timeout: 3000 }).toBe(2);
-  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); // 07.12: «Uslub» menyusida
+  await sceneSettings(page);   // 08.12: Sozlamalar › Koʻrinish
   await page.click('#liteSeg [data-lite=toliq]');
+  await closeSettings(page);   // 08.12: sahna tafsiloti — Sozlamalar oynasida
   expect(await sh()).toBe(4096);
-  if (!(await page.locator('.pop #liteSeg').isVisible())) await page.click('#stylePop'); // 07.12: «Uslub» menyusida
+  await sceneSettings(page);   // 08.12: Sozlamalar › Koʻrinish
   await page.click('#liteSeg [data-lite=sodda]');
+  await closeSettings(page);   // 08.12: sahna tafsiloti — Sozlamalar oynasida
   expect(await sh()).toBe(2048);
 });

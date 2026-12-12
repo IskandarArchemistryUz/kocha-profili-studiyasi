@@ -115,13 +115,15 @@ test('fasad narxi: material tanlansa smetada alohida band; tanlanmasa — yoʻq;
   await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
   await page.click('[data-step=iqtisod]');
   await page.click('#costMode [data-mode=batafsil]');
-  await page.click('#costBook summary');
-  await expect(page.locator('#costP-fasad_farq')).toHaveCount(0);       // material tanlanmagan — smetada asos (bino narxi ichida)
+  await expect(page.locator('[data-ks~="fasad_farq"]')).toHaveCount(0);       // material tanlanmagan — smetada asos (bino narxi ichida)
   await page.click('[data-step=fasad]');
   await page.click('[data-mat=gisht]');
   await expect(page.locator('#fasCost')).toHaveCount(0);   // 12:50 (egasi): materiallar boʻlimida narx koʻrsatilmaydi — u iqtisodiy boʻlimda
   await page.click('[data-step=iqtisod]');
-  if (!(await page.locator('#costP-fasad_farq').count())) await page.click('#costBook summary');
+  // 10.12: band «Binolar» boʻlimida — boʻlim va bandni ochib, narx maydoni
+  await expect(page.locator('#costSec-bino[data-ks~="fasad_farq"]')).toHaveCount(1);
+  if ((await page.locator('[data-secb=bino]').getAttribute('aria-expanded')) !== 'true') await page.click('[data-secb=bino]');
+  if (!(await page.locator('#costP-fasad_farq').count())) await page.click('[data-item=fasad_farq]');
   await expect(page.locator('#costP-fasad_farq')).toHaveCount(1);
 });
 

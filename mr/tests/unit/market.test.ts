@@ -48,6 +48,16 @@ describe('marketSale', () => {
   });
 });
 
+describe('10.12: Toshkent tumani (viloyat) — oʻz narxi, viloyat medianasi emas', () => {
+  it('komfort 12,4–13,6 mln (OLX Keles, P); tijorat — × 0,97', () => {
+    const m = marketSale('komfort', '1727265');
+    expect(m).toMatchObject({ place: 'Toshkent tumani', kind: 'district' });
+    expect(m.range).toMatchObject({ lo: 12_400_000, hi: 13_600_000, t: 'P', at: '2026-12' }); expect(m.range!.src).toContain('Keles');
+    expect(marketCom('1727265').range!.lo).toBeCloseTo(12_400_000 * COM_RATIO, -4);
+    expect(marketSale('komfort', '1727999')).toMatchObject({ place: 'Angren shahri', kind: 'region' });
+  });
+});
+
 describe('07.12: Yangi Toshkent (alohida shahar, stat.uz kodi yoʻq) va qoʻlda tanlangan joy', () => {
   it('Yangi Toshkent: komfort 10,9–13,9 mln (bitta loyiha eʼloni, P); biznes — komfort × sinf nisbati (Toshkent CMWP emas)', () => {
     const m = marketSale('komfort', '1726', YT_CODE);

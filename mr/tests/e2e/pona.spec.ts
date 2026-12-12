@@ -8,7 +8,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`ponasimon 
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await page.evaluate(() => {
     const m = (window as any).__mr, o = m.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), G = (p: number[]) => [o[0] + p[0] / mx, o[1] + p[1] / 111132];
-    m.store.dispatch({ type: 'setSite', rings: [[[-120, -50], [80, -50], [120, 50], [-80, 50]].map(G)] });
+    m.store.dispatch({ type: 'setSite', rings: [[[-130, -50], [30, -50], [130, 50], [-30, 50]].map(G)] });   // 11.12: qiyalik 45° — 40° gacha endi burchak seksiyali perimetr
   });
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
   await page.click('#genGo');

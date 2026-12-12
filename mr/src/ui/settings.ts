@@ -28,6 +28,8 @@ export interface SetOpts {
   onLogout?: () => void;
   /** Egasi paneli manzili (loyihalar sahifasida — «#/egasi», xizmatlarda — «./index.html#/egasi») */
   ownerHref?: string;
+  /** Xizmatning oʻz koʻrinish sozlamalari (Master reja: sahna tafsiloti, batafsil fasad, qogʻoz) — «Koʻrinish» boʻlimi oxirida */
+  scene?: () => HTMLElement[];
   /** «Tanishtiruvni qayta ochish» — faqat turi bor xizmatda */
   tour?: () => void;
 }
@@ -143,6 +145,7 @@ function section(s: SetSec, o: SetOpts, redraw: () => void, close: () => void): 
         row(tr('Til'), langGrid(o), tr('Butun interfeys va hisobotlar')),
         row(tr('Mavzu'), themeSeg(), tr('«Tizim» — kompyuter sozlamasiga qarab')),
         row(tr('Yuqori panelni avtomatik yashirish'), pin, tr('Kichik ekranda xarita uchun joy (Joyshunos)')),
+        ...(o.scene ? [h('h3', { style: 'margin-top:10px' }, tr('Sahna')), ...o.scene()] : []),
       ];
     }
     case 'kompaniya': {

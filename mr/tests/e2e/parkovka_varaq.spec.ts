@@ -17,6 +17,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`avtoturarg
   const v = page.locator('#gxView');
   await expect(v.locator('#Avtoturargoh_balansi')).toBeAttached({ timeout: 20_000 });
   await expect(v.locator('#Avtoturargoh_yozuvlari')).toContainText('joy');
-  await expect(v).toContainText('Talab (29-jadval)');
+  await expect(v).toContainText('Talab');   // 11.12 (albom tekshiruvi 6): «(29-jadval)» — faqat «Meʼyor havolalari» bezagi yoqilganda
+  await expect(v).not.toContainText('29-jadval');
   if (process.env.GX_SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: `${process.env.GX_SHOTS}/parkovka_${w}${dark ? 'd' : 'l'}.png` }); }
 });

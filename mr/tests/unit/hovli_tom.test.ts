@@ -9,14 +9,24 @@ import * as fs from 'node:fs';
 import { importJSON } from '../../src/storage/db';
 import { migrate, type Project } from '../../src/core/doc';
 import { derive } from '../../src/core/derive';
-import { landscape, greenBalance, SOIL_DEF } from '../../src/core/landscape';
+import { landscape, greenBalance, yardHard, SOIL_DEF } from '../../src/core/landscape';
+import polygonClipping, { type MultiPolygon } from 'polygon-clipping';
+import { area, type XY } from '../../src/core/geo';
+import { pointIn } from '../../src/core/plan';
 import { evaluateAll } from '../../src/norms/rules';
 import { greenRows } from '../../src/core/sheet';
+import { costQuantities, PRICE0 } from '../../src/core/cost';
 
 const mu = (): Project => importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-mu.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
 const soil = (d: Project, v: number): Project => ({ ...d, settings: { ...d.settings, soil: v } });
 const st = (on = false): Project => { const d = migrate(JSON.parse(fs.readFileSync(new URL('../fixtures/hovli/stilobat-1q.json', import.meta.url), 'utf8'))); return on ? { ...d, settings: { ...d.settings, stGreen: true } } : d; };
 const rule = (doc: Project, id: string) => evaluateAll(derive(doc), doc).find(r => r.id === id)!;
+/** 11.12: rejadagi maydon — birlashma va yuza (yopiq halqalarga keltiriladi) */
+const cR = (r: [number, number][]) => (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1]) ? [...r, r[0]] : r);
+const mm = (r: [number, number][]) => r.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000] as [number, number]);   // landscape kabi — polygon-clipping aniqlik xatolari
+const P = (x: unknown) => ((x ?? []) as [number, number][][][]).filter(p => p[0]?.length >= 3).map(p => p.map(r => cR(mm(r)))) as MultiPolygon;
+const U = (ms: MultiPolygon[]) => { const m = ms.filter(x => x.length); return m.length ? polygonClipping.union(m[0], ...m.slice(1)) : []; };
+const mpA = (m: MultiPolygon) => m.reduce((t, p) => t + p.reduce((u, r, k) => u + (k ? -1 : 1) * area(r.slice(0, -1) as [number, number][]), 0), 0);
 
 describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60_000 }, () => {
   it('yer osti avtoturargohi ustidagi maysa ajratiladi, hisob oʻzgarmaydi (92-band)', () => {
@@ -58,6 +68,65 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
     expect(rule(yt, 'tom-grunt').status).toBe('na');
     expect(migrate(soil(st(), 9)).settings.soil).toBeUndefined(); expect(migrate(soil(st(), 0.4)).settings.soil).toBe(0.4);
+  });
+  it('smeta (09.12): inshoot ustidagi drenaj va filtr — m², grunt — m² × qalinlik; inshoot yoʻq boʻlsa — band yoʻq', () => {
+    const q = (doc: Project) => { const r = costQuantities(doc, derive(doc)); return (k: string) => r.find(x => x.k === k)?.q ?? 0; };
+    const m0 = mu(), d0 = derive(m0), a = q(m0);
+    expect(a('inshoot_drenaj')).toBeCloseTo(d0.greenUg + d0.greenSt, 3); expect(a('inshoot_drenaj')).toBeGreaterThan(10_000);
+    expect(a('inshoot_grunt')).toBeCloseTo(a('inshoot_drenaj') * 1.0, 3);
+    const b = q(soil(m0, 0.4));
+    expect(b('inshoot_drenaj')).toBeCloseTo(a('inshoot_drenaj'), 3); expect(b('inshoot_grunt')).toBeCloseTo(a('inshoot_drenaj') * 0.4, 3);
+    const s = derive(st()), c = q(st());
+    expect(s.greenSt).toBeGreaterThan(0); expect(c('inshoot_drenaj')).toBeCloseTo(s.greenUg + s.greenSt, 3);
+    // 09.12: stilobat tomidagi maysa smetadagi «maysa» bandida ham (avval tushib qolardi)
+    const m0q = costQuantities(st(), { ...s, greenSt: 0 }).find(x => x.k === 'maysa')?.q ?? 0;
+    expect(c('maysa') - m0q).toBeCloseTo(s.greenSt, 3);
+    const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
+    expect(q(yt)('inshoot_drenaj')).toBe(0); expect(q(yt)('inshoot_grunt')).toBe(0);
+  });
+  it('smeta (09.12): hovli qoplamasi va yoʻlaklari, hovlidagi yongʻin yoʻlagi — alohida, takrorsiz; maktab/MTM uchastkasi kirmaydi', () => {
+    const yt = importJSON(fs.readFileSync(new URL('../fixtures/etalon/etalon-yt.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
+    for (const doc of [mu(), yt]) {
+      const d = derive(doc), ys = landscape(doc), r = costQuantities(doc, d), q = (k: string) => r.find(x => x.k === k)?.q ?? 0;
+      const own = ys.filter(y => !y.social);
+      // 11.12: rejadagi maydon, har m² bir marta — yongʻin yoʻlagi (ogʻizdagi davomi va aylanish maydonchasi bilan) va qolgan qoplama + yoʻlaklar
+      const fire = own.reduce((t, y) => t + mpA(U([P(y.fire?.lane), P(y.fire?.turns)])), 0);
+      const all = own.reduce((t, y) => t + mpA(U([P(y.paving), P(y.paths), P(y.fire?.lane), P(y.fire?.turns)])), 0);
+      const old = own.reduce((t, y) => t + y.areas.paving + y.areas.paths, 0);
+      expect(fire).toBeGreaterThan(500); expect(d.yardFire).toBeCloseTo(fire, 0);
+      expect(d.yardPave + d.yardFire).toBeCloseTo(all, 0); expect(d.yardPave).toBeGreaterThan(5_000);
+      expect(d.yardPave + d.yardFire).toBeCloseTo(old, 0);   // 11.12: qatlamlar qirqilgan — `areas` ham rejadagi maydon (avval davomi qoplama ustida ikki marta sanalardi)
+      expect(d.yardPave).toBeCloseTo(own.reduce((t, y) => t + yardHard(y).pave, 0), 3);
+      expect(q('hovli_qoplama')).toBeCloseTo(d.yardPave, 3); expect(q('hovli_yongin')).toBeCloseTo(d.yardFire, 3);
+      // qoplama, yoʻlak, maydoncha va maysa hovlidan katta emas (qatlamlar bir-birini takrorlamaydi)
+      for (const y of own) expect(y.areas.paving + y.areas.paths + y.areas.play + y.areas.green).toBeLessThanOrEqual(y.areas.block + 1);
+    }
+    // 11.12: aylanish maydonchasi (boshi berk yongʻin yoʻlagi uchida) — yongʻin yoʻlagi hajmida; yoʻlak davomi va aylanish maydonchasi
+    // maysa, qoplama va yoʻlaklardan qirqilgan, ustidagi daraxtlar olingan — bir joy bitta qatlamda (smeta, 86-band, reja)
+    const sb = importJSON(fs.readFileSync(new URL('../fixtures/etalon/sintetik-4bino.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
+    const ds = derive(sb), ls = landscape(sb).filter(y => !y.social), rs = costQuantities(sb, ds);
+    expect(ls.some(y => y.fire?.turns?.length)).toBe(true);
+    expect(ds.yardFire).toBeGreaterThan(ls.reduce((t, y) => t + (y.fire?.area ?? 0), 0) + 100);
+    for (const doc of [sb, mu(), yt]) for (const y of landscape(doc)) {
+      const F = U([P(y.fire?.lane), P(y.fire?.turns)]); if (!F.length) continue;
+      for (const L of [P(y.green), P(y.paving), P(y.paths)]) if (L.length) expect(mpA(polygonClipping.intersection(U([L]), F))).toBeLessThan(0.5);
+      expect(y.trees.filter(p => F.some(poly => pointIn(p, poly as XY[][]))).length).toBe(0);
+      expect(Math.abs(y.areas.green - mpA(U([P(y.green)])))).toBeLessThan(0.5);
+    }
+    expect(rs.find(x => x.k === 'maysa')!.q).toBeGreaterThan(0);
+    const sy = landscape(yt).filter(y => y.social);
+    expect(sy.length).toBeGreaterThan(0);   // etalon-yt da maktab/MTM uchastkasi bor — u maktab narxida
+  });
+  it('smeta (10.12): maydoncha jihozlari — bolalar va sport maydonchasi maydoni boʻyicha; daraxt koʻchati narxli', () => {
+    const doc = mu(), d = derive(doc), r = costQuantities(doc, d), q = (k: string) => r.find(x => x.k === k)?.q ?? 0;
+    const own = landscape(doc).filter(y => !y.social).flatMap(y => y.play);
+    const kids = own.filter(p => p.kind === 'bolalar').reduce((t, p) => t + p.area, 0), sport = own.filter(p => p.kind === 'sport').reduce((t, p) => t + p.area, 0);
+    expect(kids).toBeGreaterThan(1_000); expect(sport).toBeGreaterThan(300);
+    expect(d.playKids).toBeCloseTo(kids, 3); expect(d.playSport).toBeCloseTo(sport, 3);
+    expect(q('jihoz_bolalar')).toBeCloseTo(kids, 3); expect(q('jihoz_sport')).toBeCloseTo(sport, 3);
+    expect(d.playKids + d.playSport).toBeLessThanOrEqual(d.playGot + 1);
+    const dar = PRICE0.find(x => x.k === 'daraxt')!; expect(dar.lo).toBeGreaterThan(0); expect(dar.hi).toBeGreaterThan(dar.lo!);
+    expect(q('daraxt')).toBeGreaterThan(50);
   });
   it('migratsiya: stGreen faqat true', () => {
     const d = st();

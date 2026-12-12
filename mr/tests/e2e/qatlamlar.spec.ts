@@ -23,18 +23,18 @@ test('qatlamlar: qavatlar soni, yuza qizishi, HAND (relyefsiz — ogohlantirish)
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
   await page.click('#genGo');
   await expect(page.locator('#kJobs b')).not.toHaveText('—');   // turar joy pastki qavatlari — xizmat
-  await page.click('#layPop');
+  await page.click('#layPop'); await page.click('#lblMore summary');   // 08.12: yozuv kalitlari — «Batafsil yozuvlar» ichida
   await page.check('#flOn');
-  await page.click('[data-map=issiq]');
+  await page.click('#layPop');
+  await page.click('[data-step=quyosh]'); await page.click('[data-map=issiq]');   // 08.12: yer sathi xaritalari — oʻz qadamida
   await expect(page.locator('.maplegend')).toContainText('Uchastka: oʻrtacha', { timeout: 60000 });
   await expect(page.locator('.maplegend')).toContainText('Atrof (120 m)');
   if (shots) { await page.click('#layPop'); await page.screenshot({ path: `${shots}/heat.png` }); await page.click('#layPop'); }
-  await page.click('[data-map=hand]');
+  await page.click('[data-step=muhandis]'); await page.click('[data-map=hand]');
   await expect(page.locator('.toast')).toContainText('Relyef yuklanmagan');
   await expect(page.locator('.maplegend')).toHaveCount(0);
-  await page.click('[data-map=issiq]');
+  await page.click('[data-step=quyosh]'); await page.click('[data-map=issiq]');
   await expect(page.locator('.maplegend')).toBeVisible({ timeout: 60000 });
-  await page.click('#layPop');   // oynani yopish
   await page.click('.maplegend .ib');
   await expect(page.locator('.maplegend')).toHaveCount(0);
 });

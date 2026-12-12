@@ -23,11 +23,24 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
   const nB = await page.evaluate(() => (window as any).__mr.store.doc.buildings.length);
   expect(nB).toBeGreaterThan(0); if (exp) expect(nB).toBe(exp.buildings);
   // 10-qadam: smeta paneli
-  await page.click('[data-step=iqtisod]'); await expect(page.locator('#costRes')).toBeVisible({ timeout: 30000 });
+  await page.click('[data-step=iqtisod]');
+  // 10.12 (X6): TIA rejimida saqlangan fayl (yangi loyiha sukuti) — zanjir «Batafsil hisob» da tekshiriladi (raqamlar ikkala darajada bir xil)
+  if (await page.locator('#costMode [data-mode=batafsil][aria-pressed=false]').count()) await page.click('#costMode [data-mode=batafsil]');
+  await expect(page.locator('#costRes')).toBeVisible({ timeout: 30000 });
   const panelMid = numOf(await page.locator('#costMid b').innerText()); expect(panelMid).toBeGreaterThan(0);
   // 06.12 (B7): koʻcha qurilmasi narxi 2024-07 — 6 oydan eski: panelda ogohlantirish va bandda belgi; ishonch chipi bor
-  if (exp?.cost_kocha > 0) { await expect(page.locator('#costStale')).toBeVisible(); await page.locator('#costBook summary').click(); await expect(page.locator('[data-stale=kocha_qurilma]')).toBeVisible(); }
+  if (exp?.cost_kocha > 0) { await expect(page.locator('#costStale')).toBeVisible(); await page.locator('[data-secb=kocha]').click(); await expect(page.locator('[data-stale=kocha_qurilma]')).toBeVisible(); }
   await expect(page.locator('#feasTrust')).toBeVisible();
+  // 10.12 (X6): xorijiy etalon (Olmaota) — panel dollarda, «Soʻmda» qatori bilan; jami = etalon raqami (soʻm → $ loyiha kursi bilan).
+  // X7: xorijda ekonomika varaqlari ham bor va dollarda — quyidagi zanjir (varaq jami = panel) ikkala valyutada bir xil tekshiriladi
+  if (exp?.intlK != null) {
+    await expect(page.locator('#costIntl')).toBeVisible();
+    await expect(page.locator('#costMid')).toContainText('$'); await expect(page.locator('#costUsd')).toContainText('Soʻmda');
+    const e = await page.evaluate(() => { const x = (window as any).__mr.costSheetIn(); return { mid: x.total.mid as number, rate: x.rate as number }; });
+    const tx = await page.locator('#costMid').innerText(), sc = /mlrd/.test(tx) ? 1e9 : /mln/.test(tx) ? 1e6 : /ming/.test(tx) ? 1e3 : 1;
+    expect(Math.abs(panelMid * sc / (e.mid / e.rate) - 1), `panel ${tx}`).toBeLessThan(0.01);
+    expect(Math.abs(e.mid / exp.costTotal - 1), 'panel jami = etalon').toBeLessThan(0.005);
+  }
   // 13-qadam: varaqlar — ekonomika varaqlari bor; smeta varagʻidagi jami = panel
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible({ timeout: 60000 });
   const names = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].map(e => e.textContent ?? ''));
@@ -38,6 +51,7 @@ for (const f of files) test(`etalon ${f.replace(/\.archemistry\.json$/, '')}: fa
   await expect(view.locator('#Smeta_jami')).toBeAttached({ timeout: 30000 });
   const big = await view.locator('#Smeta_jami text').nth(1).textContent();
   expect(numOf(big!)).toBeCloseTo(panelMid, 1);
+  if (exp?.intlK != null) expect(big).toContain('$');   // 10.12 (X7): xorijda varaq ham dollarda
   // 07.12 (S5): ekonomika varaqlari mazmuni ramkadan ichkarida — hech bir matn, chiziq yoki toʻrtburchak `#vp` chetidan 1 mm dan yaqin emas
   // (oldin «Belgi» ustuni, «toʻliq emas», «Summa, mln soʻm · oʻrta» ramka ustiga tushib kesilardi; chap matn ramkaga yopishardi)
   for (const re of [/Yiriklashtirilgan smeta/, /Moliyaviy natija/, /Sezgirlik/, /SWOT/]) {

@@ -254,6 +254,24 @@ function landscapeRaw(doc: Project): Yard[] {
  *  287-band: nam substrat yuki 700 kg/m³. Sukut 1,0 m — ANDOZA (yer osti avtoturargohi ustidagi hovlilarda odatiy qalinlik; loyihachi aniqlaydi) */
 export const SOIL_LAWN = 0.25, SOIL_SHRUB = 0.4, SOIL_TREE = 0.9, SOIL_DEF = 1.0, SOIL_RHO = 0.7;
 export const soilOf = (doc: Project): number => doc.settings.soil ?? SOIL_DEF;
+/**
+ * 11.12 (egasi «ok»; `claude/inshoot-obod-narx-08-12.md` 5-boʻlim): hovlidagi qattiq qoplama — rejadagi maydon, har m² bir marta.
+ * `areas.paving` = qoplama izi + yongʻin yoʻlagining dastlabki maydoni (`fire.area`); keyin yoʻlakka ogʻizdagi davomi qoʻshiladi (qoplama
+ * ustiga tushadi) va boshi berk uchida aylanish maydonchasi (`fire.turns`) — avvalgi smeta formulasi (`paving − fire.area + paths`, `fire.area`)
+ * davomini ikki marta sanardi, aylanish maydonchasini sanamas edi. fire — yongʻin yoʻlagi (davomi va aylanish maydonchasi bilan, birlashma);
+ * pave — qoplama va yoʻlaklarning yongʻin yoʻlagidan tashqari qismi. 11.12 (kechqurun): yoʻlak qatlamlardan qirqilgani uchun ular endi ustma-ust
+ * emas — birlashma xavfsizlik uchun qoldi.
+ */
+const HARD = new WeakMap<Yard, { pave: number; fire: number }>();
+export function yardHard(y: Yard): { pave: number; fire: number } {
+  const hit = HARD.get(y); if (hit) return hit;
+  const cl = (r: XY[]): [number, number][] => (r.length && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.map(p => [p[0], p[1]] as [number, number]) : close(r));
+  const mp = (x: XY[][][] | undefined) => (x ?? []).filter(p => p[0]?.length >= 3).map(p => p.map(cl)) as MultiPolygon;
+  const uni = (ms: MultiPolygon[]): MultiPolygon => { const m = ms.filter(x => x.length); return m.length ? tryOp(() => polygonClipping.union(m[0], ...m.slice(1)), m.flat()) : []; };
+  const fire = uni([mp(y.fire?.lane), mp(y.fire?.turns)]), hard = uni([mp(y.paving), mp(y.paths)]);
+  const pave = fire.length && hard.length ? tryOp(() => polygonClipping.difference(hard, fire), hard) : hard;
+  const v = { pave: mpArea(pave), fire: mpArea(fire) }; HARD.set(y, v); return v;
+}
 /** Yer osti avtoturargohlari izi (mahalliy koordinatalarda, birlashtirilgan) */
 export function ugUnion(doc: Project): MultiPolygon {
   const fr = frame(doc.origin), ugR = doc.garages.filter(g => g.kind === 'yer_osti' && g.ring.length >= 3).map(g => [g.ring.map(fr.toLocal)] as Polygon);
@@ -288,6 +306,8 @@ export function docDrive(doc: Project): XY[][][] {
   if (!driveMemo || !driveMemo.k.every((x, i) => x === ck[i])) driveMemo = { k: ck, v: carriageOf(doc.streets.map(s => ({ axis: s.axis.map(fr.toLocal), parts: profileById(s.profile).parts })), (a, h) => toMP(corridor(a, h)), offsetLine, /^(qatnov|avtobus|tramvay|trotuar)$/) };
   return driveMemo.v;
 }
+type LayerCut = Pick<Yard, 'green' | 'paving' | 'paths' | 'trees' | 'areas'>;
+const LAYER_CUT = new WeakMap<Yard, { sig: string; v: LayerCut }>();
 function fireLinks(doc: Project, plan: ReturnType<typeof computePlan>, bl: Own[], ys: Yard[]): Yard[] {
   if (!ys.some(y => y.fire && !y.z)) return ys;
   const fr = frame(doc.origin);
@@ -332,7 +352,24 @@ function fireLinks(doc: Project, plan: ReturnType<typeof computePlan>, bl: Own[]
       if (cut.length) turns.push(...toMP(cut));
     }
     const unreached = mouths.filter(m => !m.site && m.t == null).length;
-    return { ...y, fire: { ...y.fire, lane, mouths, cross, curbs, ...(turns.length ? { turns } : {}), unreached } };
+    // 11.12 (egasi «tavsiya boʻyicha ketamiz»): yoʻlak davomi va aylanish maydonchasi maysa, qoplama va yoʻlaklar ustiga tushardi — endi ulardan
+    // qirqiladi, ustidagi daraxtlar olinadi: bir joy bitta qatlamda (smeta, 86-band, reja, varaq va issiqlik xaritasi bir xil koʻradi)
+    // natija hovli obyekti va yoʻlak shakli boʻyicha eslab qolinadi; ustma-ust tushmasa — asl massivlar (sahna keshi oʻsha obyektga tayanadi)
+    const sig = JSON.stringify([lane, turns]), hit = LAYER_CUT.get(y);
+    let v: LayerCut;
+    if (hit && hit.sig === sig) v = hit.v;
+    else {
+      const cl = (x: XY[][][]) => x.filter(p => p[0]?.length >= 3).map(p => p.map(close)) as MultiPolygon;
+      const fireAll = tryOp(() => safeUnion([...cl(lane), ...cl(turns)]), [] as MultiPolygon);
+      const cut = (x: XY[][][]): XY[][][] => { if (!fireAll.length || !x.length) return x; const r = tryOp(() => polygonClipping.difference(cl(x), fireAll), null); return r && mpArea(cl(x)) - mpArea(r) > 0.01 ? toMP(r) : x; };
+      const green = cut(y.green), paving = cut(y.paving), paths = cut(y.paths);
+      const trees = fireAll.length ? y.trees.filter(p => !fireAll.some(poly => pointIn(p, poly as XY[][]))) : y.trees;
+      const same = green === y.green && paving === y.paving && paths === y.paths && trees.length === y.trees.length;
+      v = same ? { green, paving, paths, trees: y.trees, areas: y.areas }
+        : { green, paving, paths, trees, areas: { ...y.areas, green: mpArea(cl(green)), paths: mpArea(cl(paths)), paving: mpArea(cl(paving)) + mpArea(fireAll) } };
+      LAYER_CUT.set(y, { sig, v });
+    }
+    return { ...y, ...v, fire: { ...y.fire, lane, mouths, cross, curbs, ...(turns.length ? { turns } : {}), unreached } };
   });
 }
 /**
