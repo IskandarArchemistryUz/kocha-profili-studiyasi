@@ -9338,5 +9338,20 @@
 "yozuv va raqamlar loyihadan · bepul": "textes et chiffres du projet · gratuit",
 "Asos rasm yoʻq.": "Pas d’image de base.",
 "aylanishda eng yaxshi": "idéal pour les orbites",
-"binolarni eng aniq saqlaydi": "préserve le mieux les bâtiments"
+"binolarni eng aniq saqlaydi": "préserve le mieux les bâtiments",
+"Yangi amal": "Nouvelle action",
+"Yangi amal qoʻshish": "Ajouter une nouvelle action",
+"Tortib yoki bosib — yangi amal: render, animatsiya…": "Glissez ou cliquez : nouvelle action (rendu, animation…)",
+"Ishga tushirish": "Lancer",
+"Modelni tanlash": "Choisir le modèle",
+"Yaratilmoqda…": "Génération…",
+"aniqlik ikki barobar": "résolution doublée",
+"kunduz, oltin soat, kechki chiroqlar, qish": "jour, heure dorée, lumières du soir, hiver",
+"qatlamlar va daraxtlar → DXF, GeoJSON": "calques et arbres → DXF, GeoJSON",
+"5 soniyalik video: aylanma, yaqinlashish, dron": "vidéo de 5 s : orbite, approche, drone",
+"Videodan keyingi amallar (taqdimot, montaj) tez orada": "Actions après la vidéo (présentation, montage) bientôt",
+"Nimani oʻzgartiramiz? Masalan: «kechki yorugʻlik, hovlida odamlar»": "Que change-t-on ? Ex. : « lumière du soir, des gens dans la cour »",
+"shu natijadan: boshqa uslub yoki tavsif": "à partir de ce résultat : autre style ou description",
+"asos rasmdan, uslub va tavsif bilan": "à partir de l’image de base, avec style et description",
+"Harakatni tasvirlang (ixtiyoriy): masalan, «kamera hovli ustidan sekin oʻtadi»": "Décrivez le mouvement (facultatif) : ex. « la caméra survole lentement la cour »"
 }
