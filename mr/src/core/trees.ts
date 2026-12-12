@@ -11,7 +11,10 @@ import type { LngLat } from './doc';
 import { utmToLngLat } from './userlayers';
 
 type XY = [number, number];
-export interface InvTree { at: LngLat; sp?: string; d?: number; h?: number; st?: string; c?: number; src?: 'reyestr' }
+/** `atrof` (12.12, egasi): chegaradan tashqaridagi (≤ 25 m) daraxt — faqat maketda koʻrinish uchun; fakt hisoblariga (kesish, kompensatsiya, inventarizatsiya) kirmaydi */
+export interface InvTree { at: LngLat; sp?: string; d?: number; h?: number; st?: string; c?: number; src?: 'reyestr'; atrof?: true }
+/** fakt uchun daraxtlar — chegara ichidagilar (atrofdagisiz) */
+export const factTrees = <T extends { atrof?: true }>(a: T[] | undefined): T[] => (a ?? []).filter(t => !t.atrof);
 export type TreeSt = 'saqlanadi' | 'kesiladi' | 'yaqin';
 export const TREE_WALL = 5;   // 35-jadval: daraxt oʻqidan bino devorigacha, m
 
@@ -106,8 +109,23 @@ export const REG_BBOX: [number, number, number, number] = [68.9, 41.1, 69.6, 41.
 export const REG_ATTR = 'Toshkent shahri daraxtlar reyestri — green.tashkent.uz (Zamin fondi, Ekologiya vazirligi, Toshkent shahar hokimligi)';
 export const inRegistry = (ll: LngLat): boolean => ll[0] >= REG_BBOX[0] && ll[0] <= REG_BBOX[2] && ll[1] >= REG_BBOX[1] && ll[1] <= REG_BBOX[3];
 type RegRow = [number, number, string, number, number, number, number];
+/** 12.12 (egasi: «daraxtlar turibdiyu?» — reyestr daraxtlari koʻcha chetida, chegara ichida emas): chegaradan shu masofagacha daraxtlar ham olinadi, m */
+export const TREE_NEAR = 25;
+/** chegara chizigʻidan shu masofagacha (chizish aniqligi) — ichidagi deb (fakt) olinadi, m. 12.12: kanal burchagidagi daraxt chegaradan 1–3 m tashqarida qolardi */
+export const TREE_EDGE = 3;
+/** nuqtadan halqa (lon/lat) chizigʻigacha masofa, m (mahalliy tekis yaqinlashuv) */
+export function ringDist(ll: LngLat, ring: LngLat[]): number {
+  const kx = 111320 * Math.cos(ll[1] * Math.PI / 180), ky = 110540; let best = Infinity;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const ax = (ring[j][0] - ll[0]) * kx, ay = (ring[j][1] - ll[1]) * ky, bx = (ring[i][0] - ll[0]) * kx, by = (ring[i][1] - ll[1]) * ky;
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
 /** bbox (lon/lat) ≤ 0,02° boʻlaklarga boʻlinadi; har boʻlak — Lab API /data/trees (serverda 1 kun kesh, shaxsga oid maydonlarsiz) */
-export async function loadRegistry(bb: [number, number, number, number], base: string, f: typeof fetch = fetch, inside?: (ll: LngLat) => boolean): Promise<InvTree[]> {
+export async function loadRegistry(bb: [number, number, number, number], base: string, f: typeof fetch = fetch, inside?: (ll: LngLat) => boolean, stat?: { all: number }): Promise<InvTree[]> {
   const S = 0.0199, out: InvTree[] = [], seen = new Set<string>();
   for (let x = bb[0]; x < bb[2]; x += S) for (let y = bb[1]; y < bb[3]; y += S) {
     const b = [x, y, Math.min(bb[2], x + S), Math.min(bb[3], y + S)].map(v => +v.toFixed(6));
@@ -115,7 +133,7 @@ export async function loadRegistry(bb: [number, number, number, number], base: s
     if (!r.ok) throw new Error(`reyestr ${r.status}`);
     const rows: RegRow[] = (await r.json()).trees ?? [];
     for (const t of rows) {
-      const k = `${t[0].toFixed(6)},${t[1].toFixed(6)}`; if (seen.has(k)) continue; seen.add(k);
+      const k = `${t[0].toFixed(6)},${t[1].toFixed(6)}`; if (seen.has(k)) continue; seen.add(k); if (stat) stat.all++;
       const at: LngLat = [t[0], t[1]]; if (inside && !inside(at)) continue;
       out.push({ at, src: 'reyestr', ...(t[2] && t[2] !== '—' ? { sp: String(t[2]).slice(0, 60) } : {}), ...(+t[3] > 0 ? { d: +t[3] } : {}), ...(+t[4] > 0 ? { c: +t[4] } : {}), ...(+t[5] > 0 ? { h: +t[5] } : {}), ...(t[6] ? { st: 'tasdiqlangan' } : {}) });
     }

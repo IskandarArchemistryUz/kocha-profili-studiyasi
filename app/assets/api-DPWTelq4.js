@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-CxM0XEKc.js";

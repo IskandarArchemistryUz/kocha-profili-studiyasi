@@ -13,7 +13,7 @@ import { feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { sensSheet, type SensSheetIn } from '../core/senssheet';
 import { swotSheet, type SwotSheetIn } from '../core/swotsheet';
 import { tiaSheet, type TiaSheetIn } from '../core/tiasheet';
-import { parseTrees, loadRegistry, inRegistry, REG_ATTR } from '../core/trees';
+import { parseTrees, loadRegistry, inRegistry, REG_ATTR, ringDist, TREE_NEAR, TREE_EDGE, factTrees } from '../core/trees';
 import { apiBase } from '../account/config';
 import { current as acct } from '../account/session';
 import { bLevels, hasAntresol, ANTRESOL_SHARE } from '../core/levels';
@@ -248,14 +248,14 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   let regBusy = false;
   const loadReg = async (): Promise<void> => {
     const ring = doc.site?.rings?.[0]; if (!ring?.length || !host.treeInv || regBusy) return;
-    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), pad = 0.0003;
+    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), pad = 0.0004;   // ≥ TREE_NEAR
     const bb: [number, number, number, number] = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
     // server: boʻlak ≤ 0,02°, daqiqasiga ≤ 10 soʻrov (kesh boʻlmaganda) → 3 × 3 boʻlakdan oshmaydi
     if (bb[2] - bb[0] > 0.059 || bb[3] - bb[1] > 0.059) { toast(tr('Uchastka reyestr uchun juda katta')); return; }
     const inRing = (ll: [number, number]) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > ll[1]) !== (b[1] > ll[1]) && ll[0] < (b[0] - a[0]) * (ll[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
     regBusy = true; toast(tr('Daraxtlar reyestri yuklanmoqda…'));
     try {
-      const reg = await loadRegistry(bb, apiBase(), fetch.bind(globalThis), inRing);
+      const reg = (await loadRegistry(bb, apiBase(), fetch.bind(globalThis), ll => inRing(ll) || ringDist(ll, ring) <= TREE_NEAR)).map(t => (inRing(t.at) || ringDist(t.at, ring) <= TREE_EDGE ? t : { ...t, atrof: true as const }));   // 12.12: chegaradan 25 m gacha — faqat maket uchun
       doc = host.treeInv([...(doc.treeInv ?? []).filter(t => t.src !== 'reyestr'), ...reg]); memo.clear(); render();
       toast(tf('${n} ta daraxt reyestrdan yuklandi', { n: reg.length }));
     } catch { toast(tr('Daraxtlar reyestri javob bermadi')); } finally { regBusy = false; }
@@ -722,7 +722,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
           ...SHEET_KINDS.map(k => tile({ 'data-kind': k.id, 'aria-pressed': o.kind === k.id && !open?.startsWith('style:'), title: tr(k.note), onclick: () => set({ kind: k.id, ...(k.id === 'vaziyat' && !o.scale ? { scale: 10000 } : {}) }) }, tr(k.name), tr(k.note))),
           ...styles.map(st => tile({ 'data-style-id': st.id, title: tr('Mening uslubim'), onclick: () => set({ ...norm(st.opts as Record<string, unknown>), title: o.title, stamp: o.stamp, center: o.center, rot: o.rot }) }, st.name, tr('Mening uslubim')))),
           // 02.11: «Xizmat radiusi» — xizmat turi (9-qadam tahlili)
-          ...(o.kind === 'daraxt' ? [h('div', { class: 'glabel' }, h('span', {}, tr('Daraxtlar inventarizatsiyasi')), h('span', {}, (doc.treeInv?.length ?? 0) ? `${doc.treeInv!.length}` : tr('yoʻq'))),
+          ...(o.kind === 'daraxt' ? [h('div', { class: 'glabel' }, h('span', {}, tr('Daraxtlar inventarizatsiyasi')), h('span', {}, factTrees(doc.treeInv).length ? `${factTrees(doc.treeInv).length}` : tr('yoʻq'))),
             h('div', { class: 'row', style: 'gap:6px' },
               h('button', { class: 'btn btn-sm', id: 'trInvBtn', disabled: !host.treeInv, onclick: () => (document.getElementById('trInvFile') as HTMLInputElement | null)?.click() }, tr('Fayl yuklash')),
               ...(inRegistry(doc.origin) ? [h('button', { class: 'btn btn-sm', id: 'trRegBtn', disabled: !host.treeInv || !doc.site?.rings?.[0]?.length, title: REG_ATTR, onclick: () => void loadReg() }, tr('Toshkent reyestridan'))] : []),

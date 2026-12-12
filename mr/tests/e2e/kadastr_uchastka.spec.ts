@@ -11,6 +11,7 @@ async function ngis(page: Page, st: { fail: boolean }): Promise<void> {
     const h = { 'access-control-allow-origin': '*' };
     if (st.fail) return r.fulfill({ status: 500, body: '', headers: h });
     const u = r.request().url(), turar = u.includes('/TURAR_');
+    if (!/\/(TURAR|NOTURAR)_/.test(u)) return r.fulfill({ status: 200, contentType: 'application/geo+json', headers: h, body: JSON.stringify({ type: 'FeatureCollection', features: [] }) });   // 12.12: qolgan 7 qatlam — boʻsh
     const features = turar ? [F(1, 'prop_kind_private_house', 'Yakka tartibdagi uylar bilan band boʻlgan yerlar', sq(0, 0, 0.0003, 0.0003)), F(2, 'prop_kind_private_house', 'Yakka tartibdagi uylar bilan band boʻlgan yerlar', sq(0.0003, 0, 0.0006, 0.0003))]
       : [F(3, 'prop_kind_nonresidential', 'Ijtimoiy soha obyektlari yerlari', sq(-0.002, -0.001, -0.0005, 0.001))];
     return r.fulfill({ status: 200, contentType: 'application/geo+json', headers: h, body: JSON.stringify({ type: 'FeatureCollection', features }) });
@@ -64,4 +65,38 @@ test('kadastr uchastkalari: ruscha — atamalar tarjima qilingan', async ({ page
   const t = await page.locator('.panel.sp').innerText();
   for (const w of ['Земельные участки (кадастр)', 'Участков: 3', 'жилые: 2, нежилые: 1', 'Жилое / нежилое', 'Вид земель', 'не официальная выписка']) expect(t).toContain(w);
   expect(t).not.toMatch(/uchastka|kadastr|turar/i);
+});
+
+/** 12.12 (egasi: «faqat turar va yashil chiqyapti», «1 daqiqadan oshdi»): NGIS NOTURAR osilib qolsa — turar va qolgan qatlamlar chiqadi,
+ *  oldin yuklangan noturar saqlanadi, ogohlantirish aniq; qolgan UZKAD qatlamlari (mahalla, suv, avtoyoʻl…) ham yuklanadi */
+test('kadastr: osilgan NOTURAR — qolganlari chiqadi, oldingi noturar saqlanadi; barcha qatlamlar', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await expect(page.locator('#kdLoad')).toBeVisible();
+  const o: [number, number] = await page.evaluate(() => (window as any).__mr.store.doc.origin);
+  const sq = (x0: number, y0: number, x1: number, y1: number) => [[[o[0] + x0, o[1] + y0], [o[0] + x1, o[1] + y0], [o[0] + x1, o[1] + y1], [o[0] + x0, o[1] + y1], [o[0] + x0, o[1] + y0]]];
+  const F = (id: number, kind: string, desc: string, c: number[][][]) => ({ type: 'Feature', id, geometry: { type: 'Polygon', coordinates: c }, properties: { id, property_kind: kind, land_fund_type_description: desc, district_name: 'Sinov tumani' } });
+  const st = { hang: false };
+  await page.route(/db\.ngis\.uz\/db\/rest\/services\/UZKAD\//, async r => {
+    const u = r.request().url(), h = { 'access-control-allow-origin': '*' }, svc = /UZKAD\/([A-Z_]+)_UZKAD/.exec(u)?.[1] ?? '';
+    if (svc === 'NOTURAR' && st.hang) return;   // javob yoʻq — brauzer kutadi
+    const fs: Record<string, unknown[]> = {
+      TURAR: [F(1, 'prop_kind_private_house', 'Yakka tartibdagi uylar', sq(0, 0, 0.0003, 0.0003)), F(2, 'prop_kind_land', 'Umumiy foydalanish yerlari', sq(0.0003, 0, 0.0006, 0.0003))],
+      NOTURAR: [F(3, 'prop_kind_nonresidential', 'Ijtimoiy soha obyektlari yerlari', sq(-0.002, -0.001, -0.0005, 0.001)), F(4, 'prop_kind_nonresidential', 'Koʻp kvartirali uylar bilan band boʻlgan yerlar', sq(0.001, -0.002, 0.002, -0.0005))],
+      MAHALLA: [F(5, 'prop_kind_mahalla', 'Mahalla', sq(-0.002, 0.0012, -0.0008, 0.002))], WATER: [F(6, 'prop_kind_land', 'Suv fondi', sq(0.0008, 0.0008, 0.0011, 0.0025))],
+      AVTOYUL: [F(7, 'prop_kind_land', 'Avtomobil yoʻllari', sq(-0.003, -0.0026, 0.003, -0.0023))], AGR_ONLY: [F(8, 'prop_kind_land', 'Qishloq xoʻjaligi', sq(0.0025, 0.0005, 0.0035, 0.0015))] };
+    return r.fulfill({ status: 200, contentType: 'application/geo+json', headers: h, body: JSON.stringify({ type: 'FeatureCollection', features: fs[svc] ?? [] }) });
+  });
+  await page.click('#kdLoad');
+  await expect(page.locator('#kdSt')).toContainText('8 uchastka');
+  await page.click('#kdMode [data-kd=turi]');
+  expect(await layer(page)).toMatchObject({ cats: ['Yakka tartibdagi uy', 'Koʻp kvartirali uy', 'Noturar', 'Yer uchastkasi (binosiz)', 'Mahalla yeri', 'Qishloq xoʻjaligi yeri', 'Suv fondi yeri', 'Avtomobil yoʻli'] });
+  await expect(page.locator('#kdPart')).toHaveCount(0);
+  if (process.env.KD_SHOT) await page.locator('.panel.sp').screenshot({ path: `${process.env.KD_SHOT}/keyin-1-barcha-qatlamlar.png` });
+
+  st.hang = true; await page.click('#kdRefresh');
+  await expect(page.locator('#kdPart')).toContainText('oldin yuklangan 2 ta noturar', { timeout: 40_000 });
+  await expect(page.locator('#kdSt')).toContainText('8 uchastka');
+  await expect(page.locator('#kdRefresh')).toHaveText('Yangilash');
+  if (process.env.KD_SHOT) { await page.locator('#kdPart').scrollIntoViewIfNeeded(); await page.locator('.panel.sp').screenshot({ path: `${process.env.KD_SHOT}/keyin-2-noturar-osildi.png` }); await page.screenshot({ path: `${process.env.KD_SHOT}/keyin-3-sahna.png` }); }
 });

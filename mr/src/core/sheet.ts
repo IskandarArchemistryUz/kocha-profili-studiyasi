@@ -10,7 +10,7 @@ import { designStep, levelsOf, isIndex, gridContours, zeroLine, workRuns, hatchR
 import { cartogram, type Carto } from './grading';
 import type { Project } from './doc';
 import { frame, centroid, area, type XY } from './geo';
-import { treeStatus, mergeTrees } from './trees';
+import { treeStatus, mergeTrees, factTrees } from './trees';
 import { decide, balance, minDist, type TreeOut, type Balance } from './treelaw';
 import { computePlan } from './plan';
 import { stageOfEff, stageApts } from './phasing';
@@ -1378,7 +1378,7 @@ export interface TreeSum { keep: XY[]; near: XY[]; cut: XY[]; inv: number; osm: 
   /** cut ichidan: saqlanishi shart (loyiha oʻzgaradi / Prezident hujjati) va koʻchiriladiganlar */ hold: XY[]; move: XY[] }
 export function treeSum(doc: Project, ctx: SheetCtx | null, blds: XY[][], site0: XY[] | null, newT: XY[]): TreeSum {
   const fr = frame(doc.origin), inS = (p: XY) => !site0 || pipT(p, site0);
-  const invT = (doc.treeInv ?? []).map(t => ({ p: fr.toLocal(t.at) as XY, t })).filter(x => inS(x.p));
+  const invT = factTrees(doc.treeInv).map(t => ({ p: fr.toLocal(t.at) as XY, t })).filter(x => inS(x.p));
   const inv = invT.map(x => x.p), osm = (ctx?.trees ?? []).filter(inS);
   const all = mergeTrees(osm, inv), car = docCarriage(doc);
   const out: TreeSum = { keep: [], near: [], cut: [], inv: inv.length, osm: all.length - inv.length, newT: newT.length,
