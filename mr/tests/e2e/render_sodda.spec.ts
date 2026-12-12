@@ -106,6 +106,14 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   await page.locator('#rsVEng [data-eng=hwan]').click();
   await expect(page.locator('#rsGo .ren-price')).toContainText('8 tanga');
   await page.locator('#rsVEng [data-eng=magi2]').click();
+  // 12.12: yozish qatoridagi model chipi ham bosiladi — Magi 2 / Happy Wan
+  await page.locator('#rsRow [data-pop=vmodel]').click();
+  await expect(page.locator('.rs-pop.p-vmodel [data-eng]')).toHaveCount(2);
+  await page.locator('.rs-pop.p-vmodel [data-eng=hwan]').click();
+  await expect(page.locator('#rsRow [data-pop=vmodel]')).toContainText('Happy Wan');
+  await expect(page.locator('#rsGo .ren-price')).toContainText('8 tanga');
+  await page.locator('#rsRow [data-pop=vmodel]').click();
+  await page.locator('.rs-pop.p-vmodel [data-eng=magi2]').click();
   await page.locator('#rsGo').click();
   await expect.poll(() => { const b = posted[posted.length - 1]; return `${b.engine}:${b.motion}:${b.dur}`; }, { timeout: 15_000 }).toBe('magi2:yaqinlashish:5');
   await expect(page.locator('#rsRail button.v')).toHaveCount(1, { timeout: 20_000 });
@@ -198,4 +206,22 @@ test('11.12 Rejaga qaytarish: tepadan natija → qatlamlar, daraxtlar → DXF (U
   await page.locator('#rsTa').fill('/rej');
   await expect(page.locator('.rs-pop.p-slash')).toContainText('/rejaga');
   expect(errs).toEqual([]);
+});
+
+test('12.12 Animatsiya asos rasmsiz: chip bosilsa oyna ochiladi, «Rasm yuklash» va model tanlovi bor', async ({ page }) => {
+  await page.route(/fonts\.g/, r => r.abort());
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('renInit')) { sessionStorage.setItem('renInit', '1'); localStorage.removeItem('ren-state'); localStorage.removeItem('render-base'); localStorage.setItem('ren-mode', 'sahna'); localStorage.setItem('mr-lang', 'uz'); } } catch { /* */ } });
+  await mock(page);
+  await page.goto('./render.html?asosiy=1');
+  await page.waitForSelector('#rsBody', { state: 'attached' });
+  page.on('filechooser', fc => void fc.setFiles([]));
+  await page.locator('#rsCards [data-card=video]').click();   // karta oynani oʻzi ochadi (avval asos yoʻqda boʻsh edi)
+  await expect(page.locator('.rs-pop.p-video #rsFrom')).toContainText('Rasm yuklash');
+  await expect(page.locator('.rs-pop.p-video #rsVEng button')).toHaveCount(2);
+  await page.locator('#rsRow [data-pop=video]').click();
+  await expect(page.locator('#rsPop')).toBeHidden();
+  await page.locator('#rsRow [data-pop=video]').click();
+  await expect(page.locator('.rs-pop.p-video')).toBeVisible();
+  await page.locator('#rsRow [data-pop=vmodel]').click();
+  await expect(page.locator('.rs-pop.p-vmodel [data-eng]')).toHaveCount(2);
 });
