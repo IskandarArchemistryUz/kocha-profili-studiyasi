@@ -40,6 +40,9 @@ Tez 1 · Pro 2K 2 · Pro 4K 4 tanga (`RENDER_COINS`), loyiha shiftiga kirmaydi. 
 xatoda qaytadi. Parallel: foydalanuvchi 2, hali toʻlamagan 1, sayt 20. Kunlik fal chegarasi `RENDER_DAILY_USD_CAP` ($20):
 80 % da egasiga xabar, chegarada Pro → Tez, keyin rad. Webhook kelmasa — har 5 daqiqada fal dan soʻraladi, 30 daqiqadan keyin
 tanga qaytadi. Egasi — tangasiz. Rasm VPS diskida saqlanmaydi.
+Animatsiya (12.12, rasmdan qisqa video, `kind: 'vid'`): `magi2` — Magi 2 (Sand AI), 1080p, $0,10 / s, 5 tanga / 5 s; `hwan` — Happy Wan
+(Alibaba), 1080p, $0,20 / s (14.01.2027 gacha −50 %), 8 tanga / 5 s. 5 yoki 10 s (10 s — ikki baravar), ovozsiz, mp4 R2 ga, eskiz boshlangʻich
+kadrdan. Hammaga ochiq (egasi, 12.12). Seedance 2.5 va FLUX 3.1 Video sinovdan keyin olib tashlandi.
 
 Xatolar: `401` — kirilmagan, `402` — tanga yetmaydi (`need`, `balance`), `429` — juda koʻp soʻrov.
 
