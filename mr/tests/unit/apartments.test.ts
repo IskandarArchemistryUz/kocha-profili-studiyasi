@@ -11,7 +11,8 @@ const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0]
 describe('Kvartiralar', () => {
   it('sharq–gʻarb choʻziq seksiya: modullar, kvartiralar, oshxona shimolga', () => {
     const L = layoutSection(rect(0, 0, 40, 12), () => false);
-    expect(L.mods.length).toBe(12 + 12 + 3 + 3); // 40/3,3 → 12; 12/3,3 → 3 (har tomonda)
+    // 11.12 (egasi): modul ≥ 3 m, fasad modullari reja devorlari (oʻqlar) boʻyicha — 40 m da 12–13, 12 m da 3–4 (har tomonda)
+    expect(L.mods.length).toBeGreaterThanOrEqual(12 + 12 + 3 + 3); expect(L.mods.length).toBeLessThanOrEqual(13 + 13 + 4 + 4);
     const used = L.apts.flatMap(a => a.mods);
     expect(new Set(used).size).toBe(used.length);           // modul ikki kvartiraga tegmaydi
     for (const a of L.apts) {

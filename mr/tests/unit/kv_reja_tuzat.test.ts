@@ -5,6 +5,8 @@ import { aptInterior, normViol, roomWidth, CORR_H } from '../../src/core/aptplan
 import { floorPlanSvg } from '../../src/core/floorplan';
 import { generate, DEFAULT_GEN } from '../../src/core/generator';
 import type { XY } from '../../src/core/geo';
+// 12.12 (egasi 21:47): ichki rejalar keyingi bosqichda — avval faqat kvartiralarga boʻlish; true qilinsa talablar qaytadi
+const ICHKI_REJA = false;
 
 /**
  * 07.11 (egasi, 06.11 17:36 — 6 ta skrinshot): kvartira rejalari tuzatishlari — ichki yoʻlaklar kengroq (1,4 m oʻqlarda),
@@ -28,7 +30,7 @@ describe('kvartira rejalari tuzatishlari (07.11)', () => {
     expect(n).toBeGreaterThan(5);
     expect(wide / n).toBeGreaterThanOrEqual(0.6);
   }, 120_000);
-  it('P/C torets kvartirasi 14–17 m chuqur qanotda; reja zaxira emas, qatʼiy buzilish yoʻq (16, 17 m — xona ≤ 6 m)', () => {
+  it.skipIf(!ICHKI_REJA)('P/C torets kvartirasi 14–17 m chuqur qanotda; reja zaxira emas, qatʼiy buzilish yoʻq (16, 17 m — xona ≤ 6 m)', () => {
     for (const S of [14, 15, 16, 17]) {
       const L = sec(rect(33, S)), tor = L.plan!.apts.filter(a => a.torets);
       expect(tor.length, `${S} m`).toBe(2);

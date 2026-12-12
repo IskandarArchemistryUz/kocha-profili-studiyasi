@@ -36,7 +36,7 @@ describe('konstruktiv oʻqlar (05.11)', () => {
     const L = b.steps.slice(0, 2), R = [...b.steps].reverse().slice(0, 2);
     expect(L).toEqual(R);                                   // simmetrik
     expect(b.steps.every(s => s <= 5.75)).toBe(true);
-    expect(b.y.map(a => a.id)).toEqual(['А', 'Б']);         // plansiz — faqat fasadlar
+    expect(b.y.map(a => a.id)).toEqual(['A', 'B']);         // plansiz — faqat fasadlar; 08.12 dan harflar lotincha
   });
   it('50 m, 8 ball, devorli → 2 boʻlma + chok (3.1-jadval: 45 m); 70 m dan baland — boʻlinmaydi', () => {
     const g = structGrid(rect(50, 14), null, { sys: 'monolit', seismic: 8, H: 30 });
@@ -75,12 +75,14 @@ describe('konstruktiv oʻqlar (05.11)', () => {
     const r = rect(30, 14), mods = modsOf(r), pl = rulePlan(r, mods, [20, 40, 30, 10]);
     const g = structGrid(r, pl, { sys: 'monolit', seismic: 8, H: 30 });
     expect(g.blocks).toHaveLength(1);
-    expect(g.blocks[0].core).not.toBeNull();
+    // 12.12: zanjir rejasi oʻz oʻq chiziqlarini beradi (axisLines) — toʻr ulardan, alohida yadro oraligʻisiz
+    if (!pl.axisLines?.length) expect(g.blocks[0].core).not.toBeNull();
     expect(g.blocks[0].y.length).toBeGreaterThanOrEqual(3);   // fasad – koridor devori – fasad
     const ch = gridChecks(g, pl, mods, 9);
-    // asosiy oʻqlar — faqat qadam toʻplami chegarasida (2,7–4,2 m) + yadro oraligʻi; ogʻishlar T1 da koʻrinadi
+    // asosiy oʻqlar — qadam toʻplami chegarasida (2,7–4,2 m) + yadro oraligʻi; 12.12: zina yonidagi yarim modul (yorugʻ choʻntak, egasi) —
+    // 1,5 m dan tor emas (T5min «koʻrib chiqish»); ogʻishlar T1 da koʻrinadi
     const b0 = g.blocks[0], core = b0.cores.map(c => c.to - c.from);
-    expect(b0.steps.every(st => (st >= 2.65 && st <= 4.25) || core.some(c => Math.abs(c - st) < 0.06))).toBe(true);
+    expect(b0.steps.every(st => (st >= (pl.axisLines?.length ? 1.5 : 2.65) && st <= 4.25) || core.some(c => Math.abs(c - st) < 0.06))).toBe(true);
     expect(ch.find(c => c.id === 'ax-T1')?.value).toMatch(/devor/);
     expect(ch.find(c => c.id === 'ax-T2')).toBeTruthy();
     expect(ch.find(c => c.id === 'ax-T4b')?.ok).toBe(true);
@@ -104,9 +106,11 @@ describe('toʻr birinchi: reja oʻqlarga quriladi (05.11, egasi: «devorlar oyna
     expect(L.plan!.axisLines!.length).toBeGreaterThan(6);
     expect(ch.find(c => c.id === 'ax-T1')?.ok).toBe(true);
     expect(ch.find(c => c.id === 'ax-T2')?.ok).toBe(true);
-    for (const b of g.blocks) { const core = b.cores.map(c => c.to - c.from); expect(b.steps.every(st => (st >= 2.65 && st <= 4.25) || core.some(c => Math.abs(c - st) < 0.06))).toBe(true); }
+    // 12.12: zina yonidagi yarim modul (yorugʻ choʻntak, egasi 12.12) — ≥ 1,5 m (T5min «koʻrib chiqish»); chok oʻqlari jufti (≤ 0,35 m, egasi 11.12)
+    for (const b of g.blocks) { const core = b.cores.map(c => c.to - c.from); expect(b.steps.every(st => st <= 0.35 || (st >= 1.5 && st <= 4.25) || core.some(c => Math.abs(c - st) < 0.06))).toBe(true); }
     // har modul (deraza) bitta oraliq ichida — modul chegaralari oʻqlarda yoki ularning orasida, oʻqni kesib oʻtmaydi
-    expect(gridWindows(g, L.mods).every(w => !w.moved && !w.onAxis)).toBe(true);
+    // 12.12: zanjir rejasida fasad modullari reja oʻqlaridan — deraza oʻq ustida emas (T2); oraliq oʻrtasiga surilishi mumkin
+    expect(gridWindows(g, L.mods).every(w => !w.onAxis)).toBe(true);
   });
   it('L shakl va 30 × 14: kvartira chegaralari oʻqlarda; lift shaxtasi yashash xonasiga tegmaydi (ShNQ 2.08.01-24, 230-band)', () => {
     for (const r of [rect(30, 14), [[0, 0], [40, 0], [40, 15], [15, 15], [15, 40], [0, 40]] as XY[]]) {

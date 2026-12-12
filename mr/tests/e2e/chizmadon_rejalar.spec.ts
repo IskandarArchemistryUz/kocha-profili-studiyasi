@@ -10,13 +10,16 @@ test('Chizmadon «Loyihadan»: Master reja rejalari materiallar sifatida', async
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
   await page.click('#chOpen');
   const mats = page.locator('#chStMats');
-  for (const n of ['Bosh reja', 'Zonalashtirish (land use)', 'Funksional reja', 'Qavatlar soni', 'Figura-fon', 'Landshaft', 'Vaziyat sxemasi', 'Kvartirografiya · 1-bino'])
+  // 12.12 (egasi ruxsati, 22:58): bir xil shakldagi binolar bir xil seksiya rejasini oladi — Chizmadon ularni bitta materialga birlashtiradi
+  // («Kvartirografiya · 1, 6, 9, 14-binolar»); 1-bino alohida ham, guruhda ham boʻlishi mumkin
+  const KV = /Kvartirografiya · 1(-bino|, [\d, ]+-binolar)/, KV1 = /Kvartirografiya · 1(-bino|, [\d, ]+-binolar) · 1-qavat/;
+  for (const n of ['Bosh reja', 'Zonalashtirish (land use)', 'Funksional reja', 'Qavatlar soni', 'Figura-fon', 'Landshaft', 'Vaziyat sxemasi', KV])
     await expect(mats.locator('.li', { hasText: n }).first()).toBeAttached();
   // sukut (02.11, egasi: «barcha rejalar albomga sukut boʻyicha tushsin»): 7 reja namunasi yoqilgan; 05.12 (egasi): seksiya qavat rejalari — oʻchiq (yoqsa boʻladi)
   for (const n of ['Bosh reja', 'Funksional reja', 'Qavatlar soni', 'Figura-fon', 'Landshaft', 'Vaziyat sxemasi']) await expect(mats.locator('.li', { hasText: n }).first()).toHaveAttribute('aria-pressed', 'true');
-  await expect(mats.locator('.li', { hasText: 'Kvartirografiya · 1-bino · 1-qavat' }).first()).toHaveAttribute('aria-pressed', 'false');
-  await mats.locator('.li', { hasText: 'Kvartirografiya · 1-bino · 1-qavat' }).first().click();
-  await mats.locator('.li', { hasText: 'Kvartirografiya · 1-bino' }).filter({ hasNotText: '1-qavat' }).first().click();
+  await expect(mats.locator('.li', { hasText: KV1 }).first()).toHaveAttribute('aria-pressed', 'false');
+  await mats.locator('.li', { hasText: KV1 }).first().click();
+  await mats.locator('.li', { hasText: KV }).filter({ hasNotText: '1-qavat' }).first().click();
   await mats.locator('.li', { hasText: 'Qavatlar soni' }).click();
   await expect(mats.locator('.li', { hasText: 'Qavatlar soni' })).toHaveAttribute('aria-pressed', 'false');
   await mats.locator('.li', { hasText: 'Qavatlar soni' }).click();

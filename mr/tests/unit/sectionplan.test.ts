@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { layoutSection } from '../../src/core/apartments';
-import { rulePlan, rectify, planChecks, sharedAny, editMerge, editSplit, editShift, editRooms, editKind, editRoomToApt, type RulePlan } from '../../src/core/sectionplan';
+import { rulePlan, rectify, planChecks, planMods, sharedAny, editMerge, editSplit, editShift, editRooms, editKind, editRoomToApt, type RulePlan } from '../../src/core/sectionplan';
 import { area, obb2, type XY } from '../../src/core/geo';
 import polygonClipping from 'polygon-clipping';
 
@@ -13,8 +13,10 @@ const ov = (a: XY[], b: XY[]) => polygonClipping.intersection(cl(a) as never, cl
 /** Asosiy qoidalar: har kvartira oʻz seksiyasi koridoriga eshik, deraza, yorugʻ; ustma-ust emas; seksiya MOP i bitta boʻlak, yadroli */
 function rules(pl: RulePlan, ring: XY[]) {
   expect(pl.apts.length).toBeGreaterThan(0);
-  const ch = planChecks(pl, 25, modsOf(ring));
-  for (const id of ['mop', 'win', 'light', 'stairs', 'corr', 'lift', 'len']) expect([id, ch.find(c => c.id === id)!.ok]).toEqual([id, true]);
+  const ch = planChecks(pl, 25, planMods(pl, modsOf(ring)));   // 12.12: zanjir bino uchini kesgan / uzaytirgan boʻlsa — oʻsha fasad (ilovadagidek)
+  for (const id of ['mop', 'win', 'light', 'corr', 'lift', 'len']) expect([id, ch.find(c => c.id === id)!.ok]).toEqual([id, true]);
+  // 12.12 (egasi 17:38): 500–550 m² da bitta zina — shartli (190-band, 2-xatboshi), koʻrib chiqish; > 550 yoki zinasiz seksiya — buzilish
+  expect(['stairs', ch.find(c => c.id === 'stairs')!.ok]).not.toEqual(['stairs', false]);
   pl.sections.forEach(s => {
     if (!s.apts.length) return;
     expect(s.mop.length).toBe(1);                                  // seksiya koridori — bitta boʻlak
@@ -80,8 +82,9 @@ describe('Seksiyali reja (qoida boʻyicha)', () => {
   });
   it('T — tana alohida, uzun qanot tutashuvda boʻlinadi, yadrolar derazasiz joyda', () => {
     const r: XY[] = [[0, 0], [50, 0], [50, 15], [32, 15], [32, 38], [18, 38], [18, 15], [0, 15]], pl = rules(plan(r), r);
-    expect(pl.sections.length).toBe(3);
-  });
+    // 12.12 (egasi, T: tutashuv seksiyasi ≤ 6 m chiqiq bilan, qolgani alohida) — 2–3 seksiya
+    expect(pl.sections.length).toBeGreaterThanOrEqual(2); expect(pl.sections.length).toBeLessThanOrEqual(3);
+  }, 60_000);   // T chiqigʻi seksiyasi variantlari koʻp (≈ 5 s)
   it('trapetsiya — yadro bino ichida', () => {
     const r: XY[] = [[0, 0], [45, 0], [25, 16], [0, 16]], pl = rules(plan(r), r);
     for (const st of [...pl.stairs, ...pl.lifts]) expect(Math.abs(ov(st, r) - area(st))).toBeLessThan(0.3);
@@ -140,8 +143,9 @@ describe('burchak seksiyasi (30.10): katta kvartira boʻlinadi, > 500 m² da ikk
   for (const d of [15, 18]) it(`L 48×36 · ${d} m: ≤ 135 m² (avval 148), 5.13 bajariladi, qoidalar`, () => {
     const r: XY[] = [[0, 0], [48, 0], [48, d], [d, d], [d, 36], [0, 36]], pl = plan(r);
     expect(Math.max(...pl.apts.map(a => a.area))).toBeLessThanOrEqual(135);
-    const ch = planChecks(pl, 25, modsOf(r));
-    expect(ch.find(c => c.id === 'stairs')!.ok).toBe(true);
+    const ch = planChecks(pl, 25, planMods(pl, modsOf(r)));
+    // 12.12 (egasi 17:38, 45 × 18: «bitta zina yetadigan normagacha»): 500–550 m² da bitta zina — shartli (190-band, 2-xatboshi), koʻrib chiqish
+    expect(ch.find(c => c.id === 'stairs')!.ok).not.toBe(false);
     expect(ch.find(c => c.id === 'light')!.ok).toBe(true);
     for (const a of pl.apts) expect(sharedAny(a.ring, pl.sections[a.sec].mop).len).toBeGreaterThanOrEqual(0.9);
     for (const s of pl.sections) for (const st of s.stairs) expect(sharedAny(st, s.mop).len).toBeGreaterThanOrEqual(0.9);

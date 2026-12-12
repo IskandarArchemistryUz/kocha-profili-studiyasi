@@ -3,6 +3,8 @@ import { generate, DEFAULT_GEN } from '../../src/core/generator';
 import { layoutSection } from '../../src/core/apartments';
 import { aptInterior, type AptInterior, type Furn } from '../../src/core/aptplan';
 import type { XY } from '../../src/core/geo';
+// 12.12 (egasi 21:47): ichki rejalar keyingi bosqichda — avval faqat kvartiralarga boʻlish; true qilinsa talablar qaytadi
+const ICHKI_REJA = false;
 
 /**
  * 01.11 (egasi: «mebel — generatsiya qilib, barcha planlarda toʻgʻri tushadimi, tekshirish kerak»):
@@ -73,7 +75,7 @@ export function auditFurn(I: AptInterior, ring: XY[]): FurnIssue {
 }
 
 describe('mebel tekshiruvi (01.11)', () => {
-  it('generatsiya qilingan kvartiralar: ≥ 95 % da mebel toʻgʻri (devor, kesishish, eshik, kontur, yoʻl, zarur jihozlar)', () => {
+  it.skipIf(!ICHKI_REJA)('generatsiya qilingan kvartiralar: ≥ 95 % da mebel toʻgʻri (devor, kesishish, eshik, kontur, yoʻl, zarur jihozlar)', () => {
     // CI vaqti uchun ikki kvartal (toʻrtburchak va burilgan); toʻliq toʻplam (4 kvartal, 1 108 kvartira) mahalliy tekshirildi — 98 %
     const blocks: XY[][] = [[[0, 0], [200, 0], [200, 160], [0, 160]], [[0, 0], [150, 60], [100, 185], [-50, 125]]];
     const tally: Record<string, number> = {}; let tot = 0, withF = 0, clean = 0;
