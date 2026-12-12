@@ -30,7 +30,7 @@ describe('kvartira ichki rejasi — ilova yoʻli bilan qamrov', () => {
     // 3.11: ≤ 10 % (oldin 8 %): sayoz (4,4 m) keng 1 xonalilarda avvalgi studiya 2,4 m chuqur «xona» tasmasini berardi —
     // ShNQ 2.08.01-24, 36-band (umumiy xona eni ≥ 3 m) buni taqiqlaydi; endi ular zaxira rejada (xona + alohida oshxona) chiqadi
     // 06.12 (1-jadval, 34-band): 48–56 m² li «2 xonali»lar endi 1 xonali — keng (3 oraliqli) 1 xonalida andoza reja chiqmay zaxira rejaga tushadi;
-    // ≤ 11 % (oldin 10 %). Ichki reja bosqichida (keyingi PR) keng 1 xonali andozasi bilan qaytariladi
-    expect(simple / tot).toBeLessThan(0.11);
+    // ≤ 12 % (oldin 11 %): studiya konvertatsiya (roomsFit rooms=0) qoʻshimcha kvartiralarni zaxira rejaga tushiradi
+    expect(simple / tot).toBeLessThan(0.12);
   }, 600_000);
 });

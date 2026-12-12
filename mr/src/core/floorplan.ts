@@ -14,7 +14,7 @@ import { gridChecks, gridWindows, ptOf, type StructGrid } from './axes';
 import { liftChecks } from './liftadj';
 import { FURN_BLOCKS } from './furnblocks';
 
-export const APT_FILL: Record<number, string> = { 1: '#f6d58f', 2: '#f4b08a', 3: '#9bd3b8', 4: '#8fa5cc' };
+export const APT_FILL: Record<number, string> = { 0: '#e8c8e0', 1: '#f6d58f', 2: '#f4b08a', 3: '#9bd3b8', 4: '#8fa5cc' };
 /** Mebel belgisi (chizma birliklarida): orqa qirra ring[0]→ring[1] devorda, ring[3] — old tomon */
 function furnSvg(f: Furn, X: (v: number) => string, Y: (v: number) => string): string {
   const r = f.ring, P = (p: XY) => `${X(p[0])} ${Y(p[1])}`, poly = (q: XY[], st = 'fill="#ffffff" fill-opacity="0.85"') => `<path d="M${q.map(P).join('L')}Z" ${st} stroke="#6b6965" stroke-width="0.15" pointer-events="none"/>`;
@@ -276,7 +276,7 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
     // 04.11: meʼyor buzilishi (ShNQ 2.08.01-24, SanQvaN 0102-25 — aptplan normViol) — qizil «!» belgi, title — roʻyxat
     const nv = inner[ai]?.norm; if (nv?.length && o.normMarks === true && !o.tint) out.push(`<g data-norm="${ai}"><title>${nv.map(t => tr(t)).join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title><circle cx="${(Number(X(c[0])) + 7).toFixed(2)}" cy="${(Number(Y(c[1])) - 5.2).toFixed(2)}" r="1.9" fill="#d0342c"/><text x="${(Number(X(c[0])) + 7).toFixed(2)}" y="${(Number(Y(c[1])) - 4.4).toFixed(2)}" font-size="2.4" font-weight="700" text-anchor="middle" fill="#ffffff">!</text></g>`);
     if (o.num) out.push(`<circle cx="${X(c[0])}" cy="${(Number(Y(c[1])) - 5.2).toFixed(2)}" r="2.1" fill="#fff" stroke="#141414" stroke-width="0.35"/><text x="${X(c[0])}" y="${(Number(Y(c[1])) - 4.35).toFixed(2)}" font-size="2.4" font-weight="700" text-anchor="middle" fill="#141414" pointer-events="none">${ai + 1}</text>`);
-    out.push(`<text x="${X(c[0])}" y="${Y(c[1])}" font-size="2.6" font-weight="600" text-anchor="middle" fill="#141414" pointer-events="none">${sel >= 0 ? `${'AB'[sel] ?? ''} · ` : ''}${a.rooms}x${inner[ai]?.kFit ? ` → ${inner[ai]!.kFit}x` : ''}</text><text x="${X(c[0])}" y="${(Number(Y(c[1])) + 3.2).toFixed(2)}" font-size="2.1" text-anchor="middle" fill="#3a3936" pointer-events="none">${o.tint?.sub[ai] ?? `${n1(Math.round(((a.net ?? a.area * 0.85) + bA) * 10) / 10)} m²`}</text>`);
+    out.push(`<text x="${X(c[0])}" y="${Y(c[1])}" font-size="2.6" font-weight="600" text-anchor="middle" fill="#141414" pointer-events="none">${sel >= 0 ? `${'AB'[sel] ?? ''} · ` : ''}${a.rooms ? `${a.rooms}x` : 'S'}${inner[ai]?.kFit ? ` → ${inner[ai]!.kFit}x` : ''}</text><text x="${X(c[0])}" y="${(Number(Y(c[1])) + 3.2).toFixed(2)}" font-size="2.1" text-anchor="middle" fill="#3a3936" pointer-events="none">${o.tint?.sub[ai] ?? `${n1(Math.round(((a.net ?? a.area * 0.85) + bA) * 10) / 10)} m²`}</text>`);
   });
   // eshiklar — kvartira / xona bilan MOP chegarasida 0,9 m oʻtish (devor uziladi) va yoy
   for (const a of [...(gen ? [] : G.apts), ...G.rooms.filter(q => q.kind !== 'savdo')]) {
