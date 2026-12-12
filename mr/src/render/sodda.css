@@ -125,6 +125,35 @@
 .rs-world{position:absolute;left:0;top:0;transform-origin:0 0}
 .rs-wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .rs-wires path{fill:none;stroke:rgba(160,158,152,.5);stroke-width:1.6}
+.rs-wires path.nw{stroke:rgba(var(--gold),.9);stroke-width:2;stroke-dasharray:6 5}
+/* 12.12 prototip: tugun ulagichi va yangi amal tuguni */
+.rs-port{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;padding:0;border-radius:50%;border:1.5px solid rgba(var(--gold),.9);background:var(--surface);color:rgb(var(--gold));display:grid;place-items:center;cursor:crosshair;z-index:2;opacity:.55;transition:opacity .12s,transform .12s;box-shadow:0 2px 8px -2px rgba(0,0,0,.5)}
+.rs-port svg{width:13px;height:13px}
+.rs-port:hover,.rs-port.on,.rs-board.wiring .rs-port{opacity:1;transform:scale(1.15)}
+.rs-board.wiring{cursor:crosshair}
+.rs-draft{position:absolute;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;z-index:3;cursor:default;box-shadow:inset 0 0 0 1.5px rgba(var(--gold),.75),0 18px 40px -16px rgba(0,0,0,.7)}
+.rs-draft .dh{display:flex;align-items:center;gap:7px;font-size:13px}
+.rs-draft .dh svg{width:16px;height:16px;color:rgb(var(--gold))}
+.rs-draft .dh b{flex:1;font-weight:600}
+.rs-draft .x{border:0;background:transparent;color:var(--muted);padding:2px;cursor:pointer;display:grid}
+.rs-draft .x svg{width:14px;height:14px}
+.rs-draft .dl{display:flex;flex-direction:column;gap:2px}
+.rs-draft .di{display:flex;align-items:center;gap:10px;padding:7px 8px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rs-draft .di:hover:not(:disabled){background:var(--fill)}
+.rs-draft .di:disabled{opacity:.4;cursor:default}
+.rs-draft .di i{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--fill)}
+.rs-draft .di i svg{width:16px;height:16px}
+.rs-draft .di span{display:flex;flex-direction:column;flex:1;min-width:0}
+.rs-draft .di b{font-size:12.5px;font-weight:600}
+.rs-draft .di small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs-draft .di em{font-style:normal;font-size:11px;font-family:var(--mono);color:var(--muted);white-space:nowrap}
+.rs-draft .dn{margin:4px 8px;font-size:11.5px;color:var(--muted)}
+.rs-draft textarea{width:100%;box-sizing:border-box;resize:none;border:0;border-radius:10px;padding:8px 10px;background:var(--fill);color:var(--ink);font:inherit;font-size:12.5px;line-height:1.4}
+.rs-draft .dmv{display:flex;flex-wrap:wrap}
+.rs-draft .df{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rs-draft .df .sp{flex:1}
+.rs-draft .df .rs-chip img{width:18px;height:18px;border-radius:5px;object-fit:cover}
+.rs-draft .drun{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:12px;color:var(--muted)}
 .rs-node{position:absolute;display:flex;flex-direction:column;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 0 0 .5px var(--hairline),0 14px 30px -14px rgba(0,0,0,.6)}
 .rs-node img{display:block;width:100%;object-fit:cover;background:var(--fill);pointer-events:none}
 .rs-node .cp{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;height:40px;padding:0 10px;font-size:11.5px;line-height:1.25;box-sizing:border-box;width:100%}
