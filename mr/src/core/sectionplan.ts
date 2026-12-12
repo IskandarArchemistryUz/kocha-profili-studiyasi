@@ -544,7 +544,7 @@ function mergePlans(ps: RulePlan[], cuts: [XY, XY][], jw: number, rings: XY[][])
     if (p.unbuilt) out.unbuilt = [...(out.unbuilt ?? []), ...p.unbuilt];
     if (p.axisLines) out.axisLines = [...(out.axisLines ?? []), ...p.axisLines];
     if (p.axisCores) out.axisCores = [...(out.axisCores ?? []), ...p.axisCores];
-    out.corridorLen += p.corridorLen;
+    out.corridorLen = Math.max(out.corridorLen, p.corridorLen);   // 5.25: eng uzun yoʻlak
     if (p.shortStairs) out.shortStairs = (out.shortStairs ?? 0) + p.shortStairs;
     if (p.liftShort) out.liftShort = (out.liftShort ?? 0) + p.liftShort;
     if (p.chainDrop) out.chainDrop = Math.round(((out.chainDrop ?? 0) + p.chainDrop) * 10) / 10;
@@ -608,6 +608,37 @@ function decompOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: Grid
         if (pr) { const m = mergePlans([pc, pr], [ax], jw, [cen[0], ring]); if (ext > 0) { m.chainExt = Math.round(((m.chainExt ?? 0) + ext) * 10) / 10; const ur = union([cen[0], ring, ...m.fireWalls.slice(-1).map(grow)]); if (ur.length === 1) m.extRing = ur[0]; } consider(m); }
         else { const m = structuredClone(pc); m.chainDrop = Math.round(((m.chainDrop ?? 0) + Ls - d) * 10) / 10; m.unbuilt = [...(m.unbuilt ?? []), ...inter([r], [hp(sg, d)])]; m.extRing = cen[0]; consider(m); }
       }
+    }
+  }
+  // 12.12 (egasi, 14-rasm «ok»): Z — ikki qanot orasidagi qisqa ulama (< 12 m) oʻrtasida chok; har blokda kalta tomoni 6 m (burchak
+  // seksiyasi), ikkinchi blok — koʻzgusi. Ulama 6 + 6 m ga yetguncha ikkinchi blok suriladi (massiv oʻzgaradi — tekshiruvda yoziladi)
+  if (!best && depth === 0) {
+    const cuts = decompCuts(r), A0 = area(r);
+    for (let i = 0; i < cuts.length; i++) for (let j = i + 1; j < cuts.length; j++) {
+      const [a1, b1] = cuts[i], [a2, b2] = cuts[j], L1 = Math.hypot(b1[0] - a1[0], b1[1] - a1[1]), u: XY = [(b1[0] - a1[0]) / L1, (b1[1] - a1[1]) / L1];
+      const L2 = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]), u2: XY = [(b2[0] - a2[0]) / L2, (b2[1] - a2[1]) / L2];
+      if (Math.abs(u[0] * u2[1] - u[1] * u2[0]) > 0.01) continue;
+      const nr: XY = [-u[1], u[0]], g0 = (a2[0] - a1[0]) * nr[0] + (a2[1] - a1[1]) * nr[1], g = Math.abs(g0);
+      if (g < 0.5 || g > 11.9) continue;
+      const n: XY = [nr[0] * Math.sign(g0), nr[1] * Math.sign(g0)];
+      const T = (q: XY) => (q[0] - a1[0]) * u[0] + (q[1] - a1[1]) * u[1], ta = [T(a2), T(b2)];
+      const lo = Math.max(0, Math.min(...ta)), hi = Math.min(L1, Math.max(...ta)); if (hi - lo < 9) continue;
+      const Q = (t: number, v: number): XY => [a1[0] + u[0] * t + n[0] * v, a1[1] + u[1] * t + n[1] * v];
+      const rect = (v0: number, v1: number) => ccwR([Q(lo, v0), Q(hi, v0), Q(hi, v1), Q(lo, v1)]);
+      if (Math.abs(inter([r], [rect(0, g)]).reduce((t, q) => t + area(q), 0) - (hi - lo) * g) > 0.5) continue;     // ulama — toʻla toʻrtburchak
+      const hp = (v0: number, dir: number): XY[] => ccwR([Q(-1e4, v0), Q(1e4, v0), Q(1e4, v0 + dir * 1e4), Q(-1e4, v0 + dir * 1e4)]);
+      const A = inter([r], [hp(0, -1)]), Bq = inter([r], [hp(g, 1)]); if (A.length !== 1 || Bq.length !== 1) continue;
+      if (area(A[0]) + area(Bq[0]) + (hi - lo) * g - A0 > 1 || A0 - area(A[0]) - area(Bq[0]) - (hi - lo) * g > 1) continue;
+      const D = 12 + jw - g, sh = (q: XY): XY => [q[0] + n[0] * D, q[1] + n[1] * D];
+      const PA = union([A[0], rect(-0.01, 6)]), PB = union([Bq[0].map(sh), rect(6 + jw, 12 + jw + 0.01)]); if (PA.length !== 1 || PB.length !== 1) continue;
+      const ax: [XY, XY] = [Q(lo, 6 + jw / 2), Q(hi, 6 + jw / 2)];
+      const onAx = (m: FacadeMod) => { const mx = (m.a[0] + m.b[0]) / 2, my = (m.a[1] + m.b[1]) / 2, t = T([mx, my]); return t > lo - 0.1 && t < hi + 0.1 && Math.abs((mx - a1[0]) * n[0] + (my - a1[1]) * n[1] - 6 - jw / 2) < jw / 2 + 0.1; };
+      const pa = chainOnce(PA[0], facadeModsFor(PA[0], mods).map(m => onAx(m) ? { ...m, blind: true } : m), size, gs, so); if (!pa) continue;
+      const pb = chainOnce(PB[0], facadeModsFor(PB[0], mods).map(m => onAx(m) ? { ...m, blind: true } : m), size, gs, so); if (!pb) continue;
+      const m = mergePlans([pa, pb], [ax], jw, [PA[0], PB[0]]);
+      const ur = union([PA[0], PB[0], ...m.fireWalls.slice(-1).map(grow)]); if (ur.length === 1) m.extRing = ur[0];
+      m.chainExt = Math.round(((m.chainExt ?? 0) + D) * 10) / 10;
+      consider(m);
     }
   }
   if (best || !DECOMP.generic) return best ? (best as [number, RulePlan])[1] : null;
