@@ -158,8 +158,8 @@ test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 13 qadam (08.12), l
   await expect(page.locator('.q12 li')).toHaveCount(13);
   await expect(page.locator('.q12 li b').nth(10)).toHaveText('Iqtisodiyot');
   await expect(page.locator('.q12 li b').nth(9)).toHaveText('Muhandislik tayyorlash');
-  // 16 lavha: hammasi yuklanadi (lazy — pastga aylantirib)
-  await expect(page.locator('.lavha img')).toHaveCount(16);
+  // 18 lavha (16 + Render boʻlimi sudrovchisi 2, 12.12): hammasi yuklanadi (lazy — pastga aylantirib)
+  await expect(page.locator('.lavha img')).toHaveCount(18);
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(300);
   for (const img of await page.locator('.lavha img').all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth)).toBeGreaterThan(300); }
   // tarjima: ru (HOME_D) va kk (js/i18n/kk.json); yangi boʻlimlarda oʻzbekcha qolmaydi
