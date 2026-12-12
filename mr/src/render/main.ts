@@ -73,14 +73,15 @@ const UP = new Map<string, { key: string; w: number; h: number }>();   // mahall
 const FOLLOW = new Set<string>();         // kuzatilayotgan ishlar
 const HIDDEN_K = 'ren-hidden';
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDDEN_K) || '[]') as string[]; } catch { return []; } };
-const DEF_COINS: Record<Engine, number> = { vid: 20, magi2: 5, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
+const DEF_COINS: Record<Engine, number> = { vid: 20, magi2: 5, flux31: 8, hwan: 8, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
 const coinsOf = (e: Engine) => CFG?.engines?.[e]?.coins ?? DEF_COINS[e];
 /** 12.12: Animatsiya serverda bor — hozircha faqat egasiga (lab); boshqalarga «tez orada». Konfig hali kelmagan boʻlsa — ochiq */
 const vidOn = (): boolean => vidEngs().length > 0;
 /** 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): ikki video modeli — Magi 2 (1080p, arzon) va Seedance 2.5 (720p); konfigda borlari */
-type VidEng = 'magi2' | 'vid';
-const VID_M: Record<VidEng, { n: string; q: string }> = { magi2: { n: 'Magi 2', q: '1080p' }, vid: { n: 'Seedance 2.5', q: '720p' } };
-const vidEngs = (): VidEng[] => (['magi2', 'vid'] as const).filter(e => !CFG || !!CFG.engines?.[e]);
+/* 12.12 13:30 egasi: «falda boʻlsa ularniyam qoʻshaylik, test qilaylik» — FLUX 3.1 Video va Happy Wan (sinov uchun) */
+type VidEng = 'magi2' | 'hwan' | 'flux31' | 'vid';
+const VID_M: Record<VidEng, { n: string; q: string }> = { magi2: { n: 'Magi 2', q: '1080p' }, hwan: { n: 'Happy Wan', q: '1080p' }, flux31: { n: 'FLUX 3.1 Video', q: '1080p' }, vid: { n: 'Seedance 2.5', q: '720p' } };
+const vidEngs = (): VidEng[] => (['magi2', 'hwan', 'flux31', 'vid'] as const).filter(e => !CFG || !!CFG.engines?.[e]);
 const vidEng0 = (): VidEng => vidEngs()[0] ?? 'magi2';
 let upBusy = '';
 const UPM_K = 'ren-up-mode';
@@ -89,7 +90,7 @@ let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); retur
 const upLabel = (e: string): string => { const u = upOf(e); if (!u) return ''; return u[0] === 'a' ? u[1] : `${u[1]} · ${tr((UP_MODES.find(x => x[0] === u[0]) ?? UP_MODES[0])[1])}`; };
 const engName = (e: string) => {
   if (upOf(e)) return `${tr('Kattalashtirish')} ${upLabel(e)}`;
-  if (e === 'enhance') return tr('Tiniqlashtirish'); if (e === 'vid' || e === 'magi2') return VID_M[e].n; const l = LAB.find(x => x[0] === e); return l ? l[1] : tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1]); };
+  if (e === 'enhance') return tr('Tiniqlashtirish'); if (e in VID_M) return VID_M[e as VidEng].n; const l = LAB.find(x => x[0] === e); return l ? l[1] : tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1]); };
 let viewer: { id: string; mode: 'natija' | 'cmp' | 'yon' } | null = null;
 const base = () => SRC.find(s => s.id === baseId) ?? null;
 const setBase = (id: string) => { baseId = id; allOuts = false; try { localStorage.setItem(scoped('render-base'), id); } catch { /* */ } const s = base(); if (s && s.subj) A.subj = s.subj; view = 'asos';
@@ -790,7 +791,7 @@ function popKids(): (Node | null)[] {
       h('div', { class: 'ren-chips', role: 'group', 'aria-label': tr('Sahna hayoti'), id: 'rsLife' }, ...LIFE.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v.life.includes(k), 'data-life': k, onclick: () => { v.life = v.life.includes(k) ? v.life.filter(x => x !== k) : [...v.life, k]; paintSodda(); } }, tr(n)))),
       ...(vidEngs().length > 1 ? [
         h('div', { class: 'glabel' }, h('span', {}, tr('Model'))),
-        h('div', { class: 'seg', role: 'group', 'aria-label': tr('Model'), id: 'rsVEng' }, ...vidEngs().map(e => h('button', { type: 'button', 'aria-pressed': v.eng === e, 'data-eng': e, onclick: () => { v.eng = e; paintSodda(); } }, `${VID_M[e].n} · ${VID_M[e].q}`))),
+        h('div', { class: 'ren-chips', role: 'group', 'aria-label': tr('Model'), id: 'rsVEng' }, ...vidEngs().map(e => h('button', { type: 'button', 'aria-pressed': v.eng === e, 'data-eng': e, onclick: () => { v.eng = e; paintSodda(); } }, `${VID_M[e].n} · ${VID_M[e].q}`))),
       ] : []),
       h('div', { class: 'rs-vsum' }, h('span', {}, `${VID_M[v.eng].n} · ${VID_M[v.eng].q} · ${tf('${d} soniya', { d: v.dur })}`), own ? null : h('b', {}, tf('${c} tanga', { c: vidPrice() }))),
       h('p', { class: 't-small' }, tr('Binolar va kamera boshlangʻich kadrdan olinadi. Harakat davomida mayda detallar oʻzgarishi mumkin.')),
