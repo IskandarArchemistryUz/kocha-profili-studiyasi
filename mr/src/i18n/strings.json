@@ -9339,6 +9339,21 @@
 "yozuv va raqamlar loyihadan · bepul": ["","labels and figures from the project · free","подписи и цифры из проекта · бесплатно"],
 "Asos rasm yoʻq.": ["","No base image.","Нет базового изображения."],
 "aylanishda eng yaxshi": ["","best for orbit shots","лучше всего для облёта"],
-"binolarni eng aniq saqlaydi": ["","keeps buildings most accurate","точнее всего сохраняет здания"]
+"binolarni eng aniq saqlaydi": ["","keeps buildings most accurate","точнее всего сохраняет здания"],
+"Yangi amal": ["","New action","Новое действие"],
+"Yangi amal qoʻshish": ["","Add a new action","Добавить новое действие"],
+"Tortib yoki bosib — yangi amal: render, animatsiya…": ["","Drag or click for a new action: render, animation…","Потяните или нажмите — новое действие: рендер, анимация…"],
+"Ishga tushirish": ["","Run","Запустить"],
+"Modelni tanlash": ["","Choose model","Выбрать модель"],
+"Yaratilmoqda…": ["","Generating…","Создаётся…"],
+"aniqlik ikki barobar": ["","twice the resolution","вдвое выше разрешение"],
+"kunduz, oltin soat, kechki chiroqlar, qish": ["","daytime, golden hour, evening lights, winter","день, золотой час, вечерние огни, зима"],
+"qatlamlar va daraxtlar → DXF, GeoJSON": ["","layers and trees → DXF, GeoJSON","слои и деревья → DXF, GeoJSON"],
+"5 soniyalik video: aylanma, yaqinlashish, dron": ["","5-second video: orbit, push-in, drone","5-секундное видео: облёт, наезд, дрон"],
+"Videodan keyingi amallar (taqdimot, montaj) tez orada": ["","Actions after video (presentation, editing) coming soon","Действия после видео (презентация, монтаж) — скоро"],
+"Nimani oʻzgartiramiz? Masalan: «kechki yorugʻlik, hovlida odamlar»": ["","What should change? E.g. “evening light, people in the courtyard”","Что меняем? Например: «вечерний свет, люди во дворе»"],
+"shu natijadan: boshqa uslub yoki tavsif": ["","from this result: another style or prompt","из этого результата: другой стиль или описание"],
+"asos rasmdan, uslub va tavsif bilan": ["","from the base image, with style and prompt","из исходного изображения, со стилем и описанием"],
+"Harakatni tasvirlang (ixtiyoriy): masalan, «kamera hovli ustidan sekin oʻtadi»": ["","Describe the motion (optional): e.g. “the camera slowly glides over the courtyard”","Опишите движение (необязательно): например, «камера медленно проходит над двором»"]
 }
 }
