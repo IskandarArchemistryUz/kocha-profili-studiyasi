@@ -42,7 +42,8 @@ xatoda qaytadi. Parallel: foydalanuvchi 2, hali toʻlamagan 1, sayt 20. Kunlik f
 tanga qaytadi. Egasi — tangasiz. Rasm VPS diskida saqlanmaydi.
 Animatsiya (12.12, `vid`): Seedance 2.5, 720p, ovozsiz, 5 yoki 10 s — mp4 R2 ga, eskiz boshlangʻich kadrdan; tannarx ≈ $2,37 / 5 s,
 narx taklifi 20 tanga / 5 s (10 s — ikki baravar). Ikkinchi video dvigatel `magi2` — Magi 2 (Sand AI), 1080p, $0,10 / s,
-taklif 5 tanga / 5 s. Narx tasdiqlanguncha ikkalasi ham faqat egasiga (`lab`).
+taklif 5 tanga / 5 s. Sinov uchun yana ikkitasi: `flux31` — FLUX 3.1 Video (Black Forest Labs), 1080p, $0,22 / s, va `hwan` — Happy Wan
+(Alibaba), 1080p, $0,20 / s; taklif 8 tanga / 5 s. Narx tasdiqlanguncha toʻrttalasi ham faqat egasiga (`lab`).
 
 Xatolar: `401` — kirilmagan, `402` — tanga yetmaydi (`need`, `balance`), `429` — juda koʻp soʻrov.
 
