@@ -199,7 +199,7 @@ import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
 import { summary, bboxAround } from '../context/osm';
 import { isGenplanLayer, gpCovers, gpLabel, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
-import { isKadastrLayer, kdModeOf, kdRing, KADASTR_SITE, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_TURI_COLORS, type KdMode } from '../context/kadastr';
+import { isKadastrLayer, kdModeOf, kdRing, KADASTR_SITE, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_TURI_COLORS, KD_LAYER_TURI, type KdMode } from '../context/kadastr';
 import { gpSiteParts, siteSig, gpSummary } from '../core/gpsite';
 import { snapToCorridor, streetFit, type Corridor } from '../core/redline';
 import { geocode, bboxKm, type Place } from '../context/geocode';
@@ -2628,7 +2628,7 @@ export class Editor {
             h('span', { class: 't-small' }, tr('Rang')),
             h('div', { class: 'seg sm seg-flex', role: 'group', id: 'kdMode', style: 'width:100%', 'aria-label': tr('Uchastkalar rangi') },
               ...([['kontur', 'Kontur'], ['turi', 'Turar / noturar'], ['maqsad', 'Yer turi']] as [KdMode, string][]).map(([k, t]) => h('button', { 'data-kd': k, 'aria-pressed': k === mode, style: 'flex:auto;white-space:nowrap', onclick: () => { this.ul.kdMode(km.id, k); this.renderPanel(); } }, tr(t)))),
-            mode === 'kontur' ? '' : h('div', { class: 'col', id: 'kdLegend', style: 'gap:3px' }, ...km.cats.slice(0, 8).map(c => h('div', { class: 'row', style: 'gap:8px;align-items:center;font-size:12px' },
+            mode === 'kontur' ? '' : h('div', { class: 'col', id: 'kdLegend', style: 'gap:3px' }, ...km.cats.slice(0, 12).map(c => h('div', { class: 'row', style: 'gap:8px;align-items:center;font-size:12px' },
               h('i', { style: `display:inline-block;width:12px;height:12px;border-radius:3px;flex:none;background:#${c.color.toString(16).padStart(6, '0')};opacity:${c.on ? 1 : 0.3}` }),
               h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: c.label }, c.label), h('span', { class: 't-small' }, fmt(c.n))))),
             away ? h('div', { class: 'note warn', id: 'kdAway' }, tr('Qatlam boshqa joy uchun yuklangan — loyiha joyida koʻrinmaydi.')) : '',
@@ -2638,7 +2638,12 @@ export class Editor {
         } else body.append(h('button', { class: 'btn btn-block', id: 'kdLoad', disabled: KD.busy, onclick: load }, tr(KD.busy ? 'Uchastkalar yuklanmoqda…' : 'Kadastr uchastkalarini yuklash')),
           h('span', { class: 't-small' }, tr('Kadastr agentligi geoportalidan (open.ngis.uz): uchastka chegaralari, yer turi, turar yoki noturar. Loyiha atrofi uchun yuklanadi.')));
         if (KD.err) body.append(h('div', { class: 'note bad', id: 'kdErr' }, tr(KD.err)));
-        if (KD.cut || KD.failed) body.append(h('div', { class: 'note warn', id: 'kdPart' }, tr('Hudud katta yoki portal qisman javob berdi — qatlam toʻliq boʻlmasligi mumkin. Radiusni kichraytiring.')));
+        // 12.12: qaysi qatlam javob bermagani aniq aytiladi (NGIS NOTURAR osilib qolardi — «faqat turar chiqyapti» deb oʻylanardi)
+        if (KD.failedSrc.includes('NOTURAR')) body.append(h('div', { class: 'note warn', id: 'kdPart' }, KD.kept ? tf('Noturar uchastkalar portali (NGIS) hozir javob bermadi — oldin yuklangan ${n} ta noturar uchastka koʻrsatilmoqda. Keyinroq «Yangilash» ni bosing.', { n: fmt(KD.kept) }) : tr('Noturar uchastkalar portali (NGIS) hozir javob bermadi — faqat turar uchastkalar koʻrsatilmoqda. Keyinroq «Yangilash» ni bosing.')));
+        else if (KD.failedSrc.includes('TURAR')) body.append(h('div', { class: 'note warn', id: 'kdPart' }, tr('Turar uchastkalar portali (NGIS) hozir javob bermadi — keyinroq «Yangilash» ni bosing.')));
+        { const rest = KD.failedSrc.filter(q => q !== 'TURAR' && q !== 'NOTURAR').map(q => tr(KD_LAYER_TURI[q] ?? q));
+          if (rest.length) body.append(h('div', { class: 'note warn', id: 'kdPartOther' }, tf('Ayrim qatlamlar hozir javob bermadi: ${q}. Keyinroq «Yangilash» ni bosing.', { q: rest.join(', ') }))); }
+        if (KD.cut) body.append(h('div', { class: 'note warn', id: 'kdCut' }, tr('Hudud katta yoki portal qisman javob berdi — qatlam toʻliq boʻlmasligi mumkin. Radiusni kichraytiring.')));
         if (km) body.append(h('div', { class: 'note', id: 'kdNote' }, tr('Maʼlumot uchun: bu rasmiy koʻchirma emas. Uchastka chegarasi va maqsadi — kadastr hujjatlari va joyidagi oʻlchov bilan aniqlanadi.'))); }
     }
     body.append(more);
@@ -6359,24 +6364,28 @@ export class Editor {
   /** 06.12: mavjud daraxtlar — Toshkent daraxtlar reyestri (green.tashkent.uz, Lab proksi) yoki fayl inventarizatsiyasi (Varaqlar → Daraxtlar xaritasi) */
   private regBusy = false;
   private treeRegBox(): HTMLElement {
-    const inv = this.store.doc.treeInv ?? [], reg = inv.filter(t => t.src === 'reyestr').length;
+    const all = this.store.doc.treeInv ?? [], inv = all.filter(t => !t.atrof), reg = inv.filter(t => t.src === 'reyestr').length, nAt = all.length - inv.length;
     return h('div', { class: 'group flat', id: 'treeReg', style: 'padding:12px;display:flex;flex-direction:column;gap:6px' },
       h('b', {}, tr('Mavjud daraxtlar')),
-      h('span', { class: 'sub', id: 'treeRegN' }, inv.length ? tf('${n} ta (daraxtlar reyestri ${r}, fayl ${f})', { n: fmt(inv.length), r: fmt(reg), f: fmt(inv.length - reg) }) : tr('yuklanmagan')),
-      h('button', { class: 'btn btn-sm', id: 'treeRegLoad', style: 'align-self:flex-start', disabled: this.regBusy || !this.store.doc.site, onclick: () => void this.loadTreeReg() }, tr(reg ? 'Daraxtlar reyestrini yangilash' : 'Daraxtlar reyestridan yuklash')));   // 10.12 (egasi): izoh yashirildi
+      h('span', { class: 'sub', id: 'treeRegN' }, all.length ? tf('${n} ta (daraxtlar reyestri ${r}, fayl ${f})', { n: fmt(inv.length), r: fmt(reg), f: fmt(inv.length - reg) }) : tr('yuklanmagan')),
+      nAt ? h('span', { class: 'sub', id: 'treeRegAt' }, tf('atrofda ${n} ta — faqat maketda, hisobga kirmaydi', { n: fmt(nAt) })) : '',
+      h('button', { class: 'btn btn-sm', id: 'treeRegLoad', style: 'align-self:flex-start', disabled: this.regBusy || !this.store.doc.site, onclick: () => void this.loadTreeReg() }, tr(reg || nAt ? 'Daraxtlar reyestrini yangilash' : 'Daraxtlar reyestridan yuklash')));   // 10.12 (egasi): izoh yashirildi
   }
   private async loadTreeReg(): Promise<void> {
     const ring = this.store.doc.site?.rings?.[0]; if (!ring?.length || this.regBusy) return;
-    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), pad = 0.0003;
+    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), pad = 0.0004;   // ≥ TREE_NEAR (25 m)
     const bb: [number, number, number, number] = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
     if (bb[2] - bb[0] > 0.059 || bb[3] - bb[1] > 0.059) { toast(tr('Uchastka reyestr uchun juda katta')); return; }
     const inRing = (ll: [number, number]) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > ll[1]) !== (b[1] > ll[1]) && ll[0] < (b[0] - a[0]) * (ll[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
     this.regBusy = true; this.renderPanel(); toast(tr('Daraxtlar reyestri yuklanmoqda…'));
     try {
-      const [{ loadRegistry }, { apiBase }] = await Promise.all([import('../core/trees'), import('../account/config')]);
-      const reg = await loadRegistry(bb, apiBase(), fetch.bind(globalThis), inRing);
+      const [{ loadRegistry, ringDist, TREE_NEAR, TREE_EDGE }, { apiBase }] = await Promise.all([import('../core/trees'), import('../account/config')]);
+      // 12.12: chegara ichidagi va chegaradan 25 m gacha (koʻcha chetidagi) daraxtlar — ular ham saqlanishi va masofa meʼyori uchun kerak
+      const stat = { all: 0 }, reg = (await loadRegistry(bb, apiBase(), fetch.bind(globalThis), ll => inRing(ll) || ringDist(ll, ring) <= TREE_NEAR, stat)).map(t => (inRing(t.at) || ringDist(t.at, ring) <= TREE_EDGE ? t : { ...t, atrof: true as const })), nIn = reg.filter(t => !t.atrof).length;
       this.run(() => this.store.dispatch({ type: 'setTreeInv', trees: [...(this.store.doc.treeInv ?? []).filter(t => t.src !== 'reyestr'), ...reg] }));
-      toast(reg.length ? tf('${n} ta daraxt reyestrdan yuklandi', { n: reg.length }) : tr('Reyestrda bu uchastkada daraxt yoʻq (reyestr faqat Toshkent shahri)'));
+      // 12.12 (egasi: «daraxt reyestri yuklanmayapti»): reyestr javob bergan, lekin chegara ichida daraxt yoʻq — sababi aniq aytiladi
+      toast(reg.length ? tf('${n} ta daraxt reyestrdan yuklandi: uchastka ichida ${a} (fakt), chegaradan 25 m gacha ${b} (faqat maketda)', { n: reg.length, a: nIn, b: reg.length - nIn }) : stat.all ? tf('Reyestr javob berdi: uchastka ichida va chegaradan 25 m gacha daraxt yoʻq (yaqin atrofda ${n} ta bor). Bu hudud reyestrga hali kiritilmagan boʻlishi mumkin.', { n: stat.all })
+        : tr('Reyestr javob berdi, lekin bu joyda birorta daraxt yoʻq — hudud reyestrga hali kiritilmagan (reyestr faqat Toshkent shahri).'));
     } catch { toast(tr('Daraxtlar reyestri javob bermadi')); } finally { this.regBusy = false; this.renderPanel(); }
   }
   private yashilPanel(body: HTMLElement): void {

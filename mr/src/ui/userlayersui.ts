@@ -10,7 +10,7 @@ import type { Scene3D } from '../scene/scene';
 import type { ContextBundle } from '../context/load';
 import { CRS_LIST, UL_KINDS, UL_LIMITS, categoriesOf, extentKm2, floorsOf, guessFields, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
 import { deleteLayerData, getLayerData, putLayerData } from '../storage/db';
-import { fetchGenplan, genplanLayer, isGenplanLayer } from '../context/genplan';
+import { fetchGenplan, genplanLayer, isGenplanLayer, gpCovers } from '../context/genplan';
 import { fetchKadastr, kadastrLayer, isKadastrLayer, kdModePatch, type KdMode } from '../context/kadastr';
 import type { BBox } from '../context/osm';
 import { h, svgIcon, toast, fmt } from './dom';
@@ -135,16 +135,20 @@ export class UserLayersUI {
 
   /** 09.12: yer uchastkalari (kadastr, open.ngis.uz) — loyiha atrofi uchun jonli soʻrov, qatlam sifatida; bor boʻlsa — yangilaydi (rang rejimi va
    *  oʻchirilgan toifalar saqlanadi). Xato — `kd.err` da (1-qadam paneli koʻrsatadi) */
-  readonly kd = { busy: false, err: '', cut: false, failed: 0 };
+  readonly kd = { busy: false, err: '', cut: false, failed: 0, failedSrc: [] as string[], kept: 0 };
   async loadKadastr(bb: BBox, name: string, f: typeof fetch = fetch): Promise<void> {
     if (this.kd.busy) return;
-    this.kd.busy = true; this.kd.err = ''; this.kd.cut = false; this.kd.failed = 0;
+    this.kd.busy = true; this.kd.err = ''; this.kd.cut = false; this.kd.failed = 0; this.kd.failedSrc = []; this.kd.kept = 0;
     try {
-      const k = await fetchKadastr(bb, f), pl = kadastrLayer(k, name), doc = this.host.store.doc;
+      const k = await fetchKadastr(bb, f), doc = this.host.store.doc, old = (doc.userLayers ?? []).find(isKadastrLayer);
+      // 12.12: javob bermagan qatlam (NGIS NOTURAR osilib qolardi) — shu joy uchun oldin yuklangan uchastkalari saqlanadi
+      const prev = old && k.failedSrc.length && gpCovers(old, bb) ? (this.data.get(old.id) ?? []).filter(x => k.failedSrc.includes(String(x.p.qatlam))) : [];
+      const pl = kadastrLayer(k, name, prev);
+      this.kd.failedSrc = k.failedSrc; this.kd.failed = k.failed; this.kd.kept = prev.length;
       if (!pl) { this.kd.err = 'Bu joy uchun kadastr uchastkalari topilmadi.'; return; }
-      const old = (doc.userLayers ?? []).find(isKadastrLayer), id = old?.id ?? uid('ul_'), added = new Date().toISOString();
+      const id = old?.id ?? uid('ul_'), added = new Date().toISOString();
       await putLayerData(doc.id, id, pl.features);
-      this.data.set(id, pl.features); this.kd.cut = k.cut; this.kd.failed = k.failed;
+      this.data.set(id, pl.features); this.kd.cut = k.cut;
       if (old) { const mode = old.colorBy !== 'toifa' ? 'kontur' : old.catField === 'maqsad' ? 'maqsad' : 'turi';
         this.host.run(() => this.host.store.dispatch({ type: 'updateUserLayer', id, patch: { count: pl.meta.count, bbox: pl.meta.bbox, added, ...kdModePatch(old, pl.features, mode) } })); }
       else this.host.run(() => this.host.store.dispatch({ type: 'addUserLayer', meta: { ...pl.meta, id, added } }));
