@@ -49,6 +49,7 @@ export function openLandshaft(o: LsOpen): void {
         h('button', { type: 'button', 'data-v': k, 'aria-pressed': view === k, onclick: () => { view = k; syncSeg(); draw(); } }, tr(n)))),
     h('span', { class: 'ls-busy glass', id: 'lsBusy', hidden: true }, tr('Hisoblanmoqda…')));
   const sum = h('div', { class: 'ls-sum', id: 'lsSum' });
+  const modeBox = h('div', { class: 'ls-mode', id: 'lsMode' });
   const rows = h('div', { class: 'ls-rows', id: 'lsRows' });
   const scaleBox = h('div', { class: 'ls-scale', id: 'lsScale' });
   const slider = (id: string, label: string, min: number, max: number, step: number, val: () => number, set: (v: number) => void, unit: (v: number) => string) => {
@@ -63,7 +64,7 @@ export function openLandshaft(o: LsOpen): void {
       h('button', { type: 'button', class: 'btn btn-sm icon-btn', id: 'lsClose', 'aria-label': tr('Yopish'), onclick: () => close() }, ic(IC.x))),
     h('div', { class: 'ls-main' }, viewBox,
       h('aside', { class: 'ls-side' }, h('div', { class: 'ls-scroll' },
-        sum,
+        sum, modeBox,
         h('section', {}, h('h4', {}, tr('Qatlamlar')), rows),
         h('section', {}, h('h4', {}, tr('Hudud va masshtab')), scaleBox),
         h('section', {}, h('h4', {}, tr('Aniqlik')),
@@ -116,6 +117,12 @@ export function openLandshaft(o: LsOpen): void {
       h('div', { class: 'big' }, h('b', {}, m2(r.areas.maysa)), h('span', {}, tr('maysa'))),
       h('div', { class: 'big' }, h('b', {}, m2(r.areas.yolka + r.areas.maydon)), h('span', {}, tr('qoplama'))),
     ] : [h('span', { class: 't-small' }, tr('Hisoblanmoqda…'))]));
+    // 12.12: tekis chizma (palitra) — aniq; akvarel / foto — rang qoidalari, taxminiy. Arch AI kabilar ham avval «chizma qilib ber» deydi
+    modeBox.replaceChildren(...(!r ? [] : r.mode === 'palitra'
+      ? [h('b', { class: 'ok' }, tr('Ajratish: chizma ranglari — aniq')), h('span', {}, tr('Har material oʻz rangida, soya yoʻq: qatlamlar rangdan olinadi.'))]
+      : [h('b', {}, tr('Ajratish: rang qoidalari — taxminiy')), h('span', {}, tr('Akvarel va soyada xato koʻp. Aniqroq natija uchun avval rasmni tekis chizmaga aylantiring.')),
+        h('button', { type: 'button', class: 'btn btn-sm', id: 'lsFlat', disabled: true, title: tr('Nano Banana 3 rasmni DXF qatlamlari ranglaridagi tekis chizmaga oʻtkazadi. Sinov kutilmoqda.') },
+          tr('Chizmaga aylantirish'), h('em', { class: 'soon' }, `Nano Banana 3 · ${tr('tez orada')}`))]));
     rows.replaceChildren(...ORDER.map(k => {
       const val = !r ? '—' : k === 'daraxt' ? tf('${n} ta', { n: r.trees.length }) : m2(r.areas[k]);
       const n = !r ? 0 : k === 'daraxt' ? r.trees.length : r.polys.filter(p => p.cls === k).length;
