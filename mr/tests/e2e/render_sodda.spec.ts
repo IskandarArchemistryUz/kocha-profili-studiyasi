@@ -21,7 +21,7 @@ async function mock(page: Page, o: { vid?: boolean } = {}): Promise<Record<strin
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: 40, trialsLeft: 0, owner: false });
-    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { ...(o.vid === false ? {} : { vid: { coins: 20 } }), fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: false, parallel: 4 });
+    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { ...(o.vid === false ? {} : { vid: { coins: 20 }, magi2: { coins: 5 } }), fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: false, parallel: 4 });
     if (u.pathname === '/render/upload-url') return json(200, { key: 'in/u1/1.webp', url: `${R2}/put/1`, method: 'PUT', headers: { 'content-type': 'image/webp' } });
     if (u.pathname === '/render/jobs' && m === 'POST') { const b = r.request().postDataJSON(); posted.push(b); const id = String(posted.length); jobs.set(id, { n: 0, body: b }); return json(200, { id, status: 'running', engine: b.engine, coins: 2, downgraded: false, balance: 38 }); }
     const jm = /^\/render\/jobs\/(\d+)$/.exec(u.pathname);
@@ -98,9 +98,15 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   await page.locator('#rsMove [data-move=yaqinlashish]').click();
   await expect(page.locator('#rsVid')).toContainText('Yaqinlashish · 5 s');
   await expect(page.locator('#rsGo')).toContainText('Video yaratish');
-  await expect(page.locator('#rsGo .ren-price')).toContainText('20');
+  // 12.12: ikki model — sukut boʻyicha Magi 2 (arzon), Seedance 2.5 ga oʻtish narxni oʻzgartiradi
+  await expect(page.locator('#rsVEng button')).toHaveText(['Magi 2 · 1080p', 'Seedance 2.5 · 720p']);
+  await expect(page.locator('#rsVEng [data-eng=magi2]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#rsGo .ren-price')).toContainText('5 tanga');
+  await page.locator('#rsVEng [data-eng=vid]').click();
+  await expect(page.locator('#rsGo .ren-price')).toContainText('20 tanga');
+  await page.locator('#rsVEng [data-eng=magi2]').click();
   await page.locator('#rsGo').click();
-  await expect.poll(() => { const b = posted[posted.length - 1]; return `${b.engine}:${b.motion}:${b.dur}`; }, { timeout: 15_000 }).toBe('vid:yaqinlashish:5');
+  await expect.poll(() => { const b = posted[posted.length - 1]; return `${b.engine}:${b.motion}:${b.dur}`; }, { timeout: 15_000 }).toBe('magi2:yaqinlashish:5');
   await expect(page.locator('#rsRail button.v')).toHaveCount(1, { timeout: 20_000 });
   await expect(page.locator('#rsVideo')).toBeAttached();
   await expect(page.locator('#rsView button', { hasText: 'Solishtirish' })).toBeDisabled();

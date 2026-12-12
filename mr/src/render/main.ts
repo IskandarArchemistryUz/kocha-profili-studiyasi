@@ -73,10 +73,15 @@ const UP = new Map<string, { key: string; w: number; h: number }>();   // mahall
 const FOLLOW = new Set<string>();         // kuzatilayotgan ishlar
 const HIDDEN_K = 'ren-hidden';
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDDEN_K) || '[]') as string[]; } catch { return []; } };
-const DEF_COINS: Record<Engine, number> = { vid: 20, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
+const DEF_COINS: Record<Engine, number> = { vid: 20, magi2: 5, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
 const coinsOf = (e: Engine) => CFG?.engines?.[e]?.coins ?? DEF_COINS[e];
 /** 12.12: Animatsiya serverda bor — hozircha faqat egasiga (lab); boshqalarga «tez orada». Konfig hali kelmagan boʻlsa — ochiq */
-const vidOn = (): boolean => !CFG || !!CFG.engines?.vid;
+const vidOn = (): boolean => vidEngs().length > 0;
+/** 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): ikki video modeli — Magi 2 (1080p, arzon) va Seedance 2.5 (720p); konfigda borlari */
+type VidEng = 'magi2' | 'vid';
+const VID_M: Record<VidEng, { n: string; q: string }> = { magi2: { n: 'Magi 2', q: '1080p' }, vid: { n: 'Seedance 2.5', q: '720p' } };
+const vidEngs = (): VidEng[] => (['magi2', 'vid'] as const).filter(e => !CFG || !!CFG.engines?.[e]);
+const vidEng0 = (): VidEng => vidEngs()[0] ?? 'magi2';
 let upBusy = '';
 const UPM_K = 'ren-up-mode';
 let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); return v === 'm' || v === 'i' ? v : 'a'; } catch { return 'a'; } })();
@@ -84,7 +89,7 @@ let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); retur
 const upLabel = (e: string): string => { const u = upOf(e); if (!u) return ''; return u[0] === 'a' ? u[1] : `${u[1]} · ${tr((UP_MODES.find(x => x[0] === u[0]) ?? UP_MODES[0])[1])}`; };
 const engName = (e: string) => {
   if (upOf(e)) return `${tr('Kattalashtirish')} ${upLabel(e)}`;
-  if (e === 'enhance') return tr('Tiniqlashtirish'); if (e === 'vid') return VID_MODEL; const l = LAB.find(x => x[0] === e); return l ? l[1] : tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1]); };
+  if (e === 'enhance') return tr('Tiniqlashtirish'); if (e === 'vid' || e === 'magi2') return VID_M[e].n; const l = LAB.find(x => x[0] === e); return l ? l[1] : tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1]); };
 let viewer: { id: string; mode: 'natija' | 'cmp' | 'yon' } | null = null;
 const base = () => SRC.find(s => s.id === baseId) ?? null;
 const setBase = (id: string) => { baseId = id; allOuts = false; try { localStorage.setItem(scoped('render-base'), id); } catch { /* */ } const s = base(); if (s && s.subj) A.subj = s.subj; view = 'asos';
@@ -564,8 +569,7 @@ let pop = '', slashQ = '', slashI = 0, selOut = '', selNode = '', startOff = fal
 /** tanlangan andoza va bir bosishdagi uslublar roʻyxati (go() oʻqiydi) */
 let andoza: string | null = null, BATCH: string[] | null = null;
 /** 11.12 23:03 egasi: «animatsiyani topolmadim» — Animatsiya rejimi: rasmdan qisqa video (go() → videoGo()) */
-let VID: { move: string; dur: 5 | 10; life: string[]; from: string } | null = null;
-const VID_MODEL = 'Seedance 2.5';
+let VID: { eng: VidEng; move: string; dur: 5 | 10; life: string[]; from: string } | null = null;
 const MOVES: [string, string, string][] = [
   ['aylanma', 'Aylanma', 'Kamera binolar atrofida sekin aylanadi.'],
   ['yaqinlashish', 'Yaqinlashish', 'Kamera markazga sekin yaqinlashadi.'],
@@ -574,12 +578,12 @@ const MOVES: [string, string, string][] = [
   ['statik', 'Statik', 'Kamera turadi, faqat sahna jonlanadi.'],
 ];
 const LIFE: [string, string][] = [['odamlar', 'Odamlar yuradi'], ['transport', 'Transport'], ['daraxt', 'Daraxtlar shamolda'], ['kech', 'Kundan kechga']];
-const vidPrice = (): number => coinsOf('vid') * ((VID?.dur ?? 5) / 5);
+const vidPrice = (): number => coinsOf(VID?.eng ?? vidEng0()) * ((VID?.dur ?? 5) / 5);
 const styImg = (k: string): string => `./uslub/${k}.webp`;
 /** Animatsiya rejimiga oʻtish: boshlangʻich kadr — tanlangan natija (rasm) yoki asos */
 function enterVid(from = ''): void {
   andoza = null; BATCH = null; startOff = true;
-  VID = { move: 'aylanma', dur: 5, life: ['odamlar', 'transport'], from };
+  VID = { eng: vidEng0(), move: 'aylanma', dur: 5, life: ['odamlar', 'transport'], from };
   if (MODE !== 'sahna') { MODE = 'sahna'; try { localStorage.setItem(MODE_K, MODE); } catch { /* */ } renderHeader(); }
   if (from) { selOut = from; view = 'natija'; }
   pop = 'video'; paintSodda();
@@ -613,7 +617,7 @@ const CARDS: Card[] = [
   { id: 'kun', t: 'Kun vaqti va fasl', tag: 'Rasm × 4', d: () => tf('kunduz, oltin soat, kechki chiroqlar, qish · ${c} tanga', { c: coinsOf(A.engine) * 4 }), img: () => ['foto', 'oltin', 'kech', 'qish'].map(styImg) },
   { id: 'grafik', t: 'Grafik varaq', tag: 'Grafika', d: () => tr('akvarel, ruchka, kollaj va yana 4 uslub'), img: () => styImg('akvarel') },
   { id: 'odamlar', t: 'Odamlar bilan', tag: 'Referens', d: () => tr('13 personaj, 3 fasl'), img: () => personaSrc('ona', 'bahor') },
-  { id: 'video', t: 'Animatsiya', tag: 'Video', d: () => tf('aylanma, yaqinlashish, dron · 5 soniya · ${c} tanga', { c: coinsOf('vid') }), img: () => './uslub/video.webp', play: true },
+  { id: 'video', t: 'Animatsiya', tag: 'Video', d: () => tf('aylanma, yaqinlashish, dron · 5 soniya · ${c} tanga', { c: coinsOf(vidEng0()) }), img: () => './uslub/video.webp', play: true },
   { id: 'taxta', t: 'Bosh reja taxtasi', tag: 'Loyihadan', d: () => tr('yozuv va raqamlar loyihadan · bepul'), f: 'saturate(.3) sepia(.25) brightness(1.08)', soon: true },
 ];
 function useCard(id: string): void {
@@ -644,7 +648,7 @@ const SKILLS: Skill[] = [
   { c: 'sozlash', t: 'Nozik sozlash: nima tasvirlangan, sodiqlik, variantlar, Foto+', i: IC2.tune, run: () => openPop('tune') },
   { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, on: () => false },
   { c: 'rakurslar', t: 'Rakurslar toʻplami: sahnadagi kameralardan', i: IC2.cam, on: () => false },
-  { c: 'video', t: 'Animatsiya: natija yoki asosdan qisqa video (aylanma, yaqinlashish, dron)', i: IC2.film, p: () => tf('${c} tanga', { c: coinsOf('vid') }), on: () => !!base(), run: () => { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); } },
+  { c: 'video', t: 'Animatsiya: natija yoki asosdan qisqa video (aylanma, yaqinlashish, dron)', i: IC2.film, p: () => tf('${c} tanga', { c: coinsOf(vidEng0()) }), on: () => !!base(), run: () => { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); } },
   { c: 'rejaga', t: 'Rejaga qaytarish: tepadan landshaftni qatlam va daraxtlarga, DXF va GeoJSON ga', i: IC2.layers, on: () => !!curOut() || !!base(), run: () => void openLs(curOut()) },
   { c: 'taqdimot', t: 'Master reja taqdimoti', i: IC2.slides, on: () => false },
 ];
@@ -696,7 +700,7 @@ function rowEl(): (Node | null)[] {
         h('button', { type: 'button', class: 'rl', 'data-pop': 'video', 'aria-haspopup': 'true', 'aria-expanded': pop === 'video', onclick: () => (pop === 'video' ? closePop() : openPop('video')) },
           ic(IC2.film), h('span', {}, tr('Animatsiya')), h('b', {}, `${tr((MOVES.find(x => x[0] === VID!.move) ?? MOVES[0])[1])} · ${tf('${d} s', { d: VID.dur })}`), ic(ICON.chev)),
         h('button', { type: 'button', class: 'x', 'aria-label': tr('Animatsiyani bekor qilish'), onclick: () => { VID = null; pop = ''; paintSodda(); } }, ic(ICON.x))),
-      h('span', { class: 'rs-chip st' }, h('b', {}, VID_MODEL), h('span', { class: 'n' }, '720p')),
+      h('span', { class: 'rs-chip st' }, h('b', {}, VID_M[VID.eng].n), h('span', { class: 'n' }, VID_M[VID.eng].q)),
     ] : [
       andoza ? h('span', { class: 'rs-chip tpl', id: 'rsTpl' }, ic(ICON.sun), h('span', {}, tr('Andoza')), h('b', {}, tr('Kun vaqti va fasl')), h('button', { type: 'button', class: 'x', 'aria-label': tr('Andozani olib tashlash'), onclick: () => { andoza = null; BATCH = null; paintSodda(); } }, ic(ICON.x)))
         : chipBtn('uslub', [A.sty ? h('img', { src: styImg(A.sty), alt: '' }) : null, h('span', {}, tr('Uslub')), h('b', {}, A.sty ? styName(A.sty) : tr('Referens boʻyicha')), ic(ICON.chev)]),
@@ -784,7 +788,11 @@ function popKids(): (Node | null)[] {
       h('div', { class: 'seg', role: 'group', 'aria-label': tr('Davomiylik'), id: 'rsDur' }, ...([5, 10] as const).map(d => h('button', { type: 'button', 'aria-pressed': v.dur === d, onclick: () => { v.dur = d; paintSodda(); } }, tf('${d} soniya', { d })))),
       h('div', { class: 'glabel' }, h('span', {}, tr('Sahna hayoti'))),
       h('div', { class: 'ren-chips', role: 'group', 'aria-label': tr('Sahna hayoti'), id: 'rsLife' }, ...LIFE.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v.life.includes(k), 'data-life': k, onclick: () => { v.life = v.life.includes(k) ? v.life.filter(x => x !== k) : [...v.life, k]; paintSodda(); } }, tr(n)))),
-      h('div', { class: 'rs-vsum' }, h('span', {}, `${VID_MODEL} · 720p · ${tf('${d} soniya', { d: v.dur })}`), own ? null : h('b', {}, tf('${c} tanga', { c: vidPrice() }))),
+      ...(vidEngs().length > 1 ? [
+        h('div', { class: 'glabel' }, h('span', {}, tr('Model'))),
+        h('div', { class: 'seg', role: 'group', 'aria-label': tr('Model'), id: 'rsVEng' }, ...vidEngs().map(e => h('button', { type: 'button', 'aria-pressed': v.eng === e, 'data-eng': e, onclick: () => { v.eng = e; paintSodda(); } }, `${VID_M[e].n} · ${VID_M[e].q}`))),
+      ] : []),
+      h('div', { class: 'rs-vsum' }, h('span', {}, `${VID_M[v.eng].n} · ${VID_M[v.eng].q} · ${tf('${d} soniya', { d: v.dur })}`), own ? null : h('b', {}, tf('${c} tanga', { c: vidPrice() }))),
       h('p', { class: 't-small' }, tr('Binolar va kamera boshlangʻich kadrdan olinadi. Harakat davomida mayda detallar oʻzgarishi mumkin.')),
     ];
   }
@@ -881,7 +889,7 @@ async function videoGo(): Promise<void> {
     const inp = await upKey(`v:${o?.id ?? b.id}`, o ? await readable(o) : b.img, CFG!.maxSide || 2048);
     const orig = (await shrink(b.img, 512)).url;
     prog = tr('Video yaratilmoqda… (1–2 daqiqa)'); paintSodda();
-    const j = await createWithRoom({ engine: 'vid', input: inp, motion: v.move, dur: v.dur, life: v.life, extra: A.extra.trim() || undefined, subj: A.subj ?? 'reja', source: b.from, tag: b.id });
+    const j = await createWithRoom({ engine: v.eng, input: inp, motion: v.move, dur: v.dur, life: v.life, extra: A.extra.trim() || undefined, subj: A.subj ?? 'reja', source: b.from, tag: b.id });
     FOLLOW.add(j.id);
     const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
     if (r.status === 'done' && r.out) VLINK.set(r.id, { url: r.out, t: Date.now() });
@@ -907,7 +915,7 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
       ] : [
         h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
-        tool('video', IC2.film, 'Animatsiya', vidOn() ? () => enterVid(o.id) : null, !vidOn() ? tr('Tez orada') : own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf('vid') })),
+        tool('video', IC2.film, 'Animatsiya', vidOn() ? () => enterVid(o.id) : null, !vidOn() ? tr('Tez orada') : own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf(vidEng0()) })),
         tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
         tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
         tool('chz', ICON.arrow, 'Chizmadonga', () => void toChizmadon(o)),
