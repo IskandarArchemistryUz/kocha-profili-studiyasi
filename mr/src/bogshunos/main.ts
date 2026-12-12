@@ -235,7 +235,7 @@ function useMr(c: MrCand): void {
 async function loadMr(): Promise<void> {
   const p = ctxProject(); if (!p) return;
   const d = await (await import('../storage/db')).getProject(p).catch(() => null); if (!d) return;
-  mrC = mrCandidates(d); mrTrees = d.treeInv ?? [];
+  mrC = mrCandidates(d); mrTrees = (d.treeInv ?? []).filter(t => !t.atrof);   // 12.12: atrofdagi (maket) daraxtlar fakt emas
   try {
     const [{ derive }, { evaluateAll }] = await Promise.all([import('../core/derive'), import('../norms/rules')]);
     const rs = evaluateAll(derive(d), d).filter(r => HOVLI_RULES.includes(r.id));

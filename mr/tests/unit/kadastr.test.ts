@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { kadastrUrl, parseKadastr, fetchKadastr, kadastrLayer, kdModePatch, kdModeOf, kdTuri, kdRing, isKadastrLayer, KADASTR_SITE, KD_PAGE, KD_MAX_PAGES, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_YER, KD_LINE } from '../../src/context/kadastr';
+import { kadastrUrl, parseKadastr, fetchKadastr, kadastrLayer, kdModePatch, kdModeOf, kdTuri, kdRing, isKadastrLayer, KADASTR_SITE, KD_PAGE, KD_MAX_PAGES, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_YER, KD_LINE, KADASTR_SERVICES, KD_MAHALLA, KD_SUV } from '../../src/context/kadastr';
 import type { BBox } from '../../src/context/osm';
 
 /** Yer uchastkalari (open.ngis.uz, UZKAD), 09.12.2026. Namuna — 08.12 dagi haqiqiy javobdan (kadastr raqami va ID larsiz), koordinatalar qisqartirilgan */
@@ -53,11 +53,13 @@ describe('javobni oʻqish', () => {
 });
 
 describe('yuklash', () => {
+  const OTHER = (u: string) => !/\/(TURAR|NOTURAR)_/.test(u);
   const resp = (fc: unknown, status = 200) => new Response(JSON.stringify(fc), { status, headers: { 'content-type': 'application/geo+json' } });
   it('ikkala qatlam, sahifalab; takror sahifa — toʻxtaydi', async () => {
     const urls: string[] = [];
     const f = (async (u: string) => {
       urls.push(u); const q = new URL(u).searchParams, off = +q.get('resultOffset')!;
+      if (OTHER(u)) return resp({ features: [] });
       if (u.includes('/TURAR_')) return resp({ features: [YAKKA] });
       return off === 0 ? resp({ features: [IJT], exceededTransferLimit: true }) : off === KD_PAGE ? resp({ features: [YOL], exceededTransferLimit: true }) : resp({ features: [YOL], exceededTransferLimit: true });
     }) as unknown as typeof fetch;
@@ -68,15 +70,40 @@ describe('yuklash', () => {
   });
   it('sahifa chegarasi — «toʻliq emas»; bitta qatlam xato — qisman; ikkalasi xato — istisno', async () => {
     let i = 0;
-    const many = (async (u: string) => (u.includes('/TURAR_') ? resp({ error: { code: 500 } }) : resp({ features: [NOT('Boshqa', SANOAT, [[0, 0], [0.001, 0], [0.001, 0.001]], ++i)], exceededTransferLimit: true }))) as unknown as typeof fetch;
+    const many = (async (u: string) => (OTHER(u) ? resp({ features: [] }) : u.includes('/TURAR_') ? resp({ error: { code: 500 } }) : resp({ features: [NOT('Boshqa', SANOAT, [[0, 0], [0.001, 0], [0.001, 0.001]], ++i)], exceededTransferLimit: true }))) as unknown as typeof fetch;
     const k = await fetchKadastr(BB, many);
     expect(k.parcels).toHaveLength(KD_MAX_PAGES); expect(k.cut).toBe(true); expect(k.failed).toBe(1);
     await expect(fetchKadastr(BB, (async () => resp({}, 500)) as unknown as typeof fetch)).rejects.toThrow();
   });
+  it('12.12: osilgan qatlam muddatdan keyin uziladi — turar keladi, noturar «javob bermadi»', async () => {
+    const hang = (async (u: string, o?: RequestInit) => (OTHER(u) ? resp({ features: [] }) : u.includes('/TURAR_') ? resp({ features: [YAKKA] })
+      : new Promise<Response>((_, rej) => o?.signal?.addEventListener('abort', () => rej(new Error('abort')))))) as unknown as typeof fetch;
+    const k = await fetchKadastr(BB, hang, 50);
+    expect(k.parcels.map(p => p.src)).toEqual(['TURAR']); expect(k.failedSrc).toEqual(['NOTURAR']);
+  });
+  it('12.12: javob bermagan qatlamning oldingi uchastkalari saqlanadi', () => {
+    const turar = { parcels: parseKadastr({ features: [YAKKA] }, 'TURAR').parcels, cut: false, failed: 1, failedSrc: ['NOTURAR' as const], at: '2026-12-12' };
+    const old = kadastrLayer({ ...turar, parcels: parseKadastr({ features: [IJT] }, 'NOTURAR').parcels, failed: 0, failedSrc: [] }, 'K')!.features;
+    const pl = kadastrLayer(turar, 'K', old)!;
+    expect(pl.features).toHaveLength(2);
+    expect(pl.features.map(f => f.p.qatlam).sort()).toEqual(['NOTURAR', 'TURAR']);
+    expect(pl.meta.cats.length).toBeGreaterThan(0);
+  });
+});
+
+describe('12.12: barcha UZKAD qatlamlari', () => {
+  it('9 qatlam; MAHALLA — FeatureServer, qolgani MapServer; turi qatlam nomidan', () => {
+    expect(KADASTR_SERVICES).toHaveLength(9);
+    expect(kadastrUrl('MAHALLA_UZKAD_DB16', BB)).toContain('/MAHALLA_UZKAD_DB16/FeatureServer/0/query');
+    expect(kadastrUrl('WATER_UZKAD_DB16', BB)).toContain('/WATER_UZKAD_DB16/MapServer/0/query');
+    const r = parseKadastr({ features: [{ ...IJT, id: 50, properties: { ...IJT.properties, id: 50, property_kind: 'prop_kind_mahalla' } }] }, 'MAHALLA');
+    expect(r.parcels[0]).toMatchObject({ turi: KD_MAHALLA, src: 'MAHALLA' });
+    expect(parseKadastr({ features: [IJT] }, 'WATER').parcels[0].turi).toBe(KD_SUV);
+  });
 });
 
 describe('qatlam', () => {
-  const k = { parcels: [...parseKadastr({ features: [YAKKA] }, 'TURAR').parcels, ...parseKadastr({ features: [IJT, YOL] }, 'NOTURAR').parcels], cut: false, failed: 0, at: '2026-12-09' };
+  const k = { parcels: [...parseKadastr({ features: [YAKKA] }, 'TURAR').parcels, ...parseKadastr({ features: [IJT, YOL] }, 'NOTURAR').parcels], cut: false, failed: 0, failedSrc: [] as string[], at: '2026-12-09' };
   it('sukut — kontur: bitta kulrang, toʻldirishsiz; manba; pasport maydonlari', () => {
     const pl = kadastrLayer(k, 'Yer uchastkalari')!;
     expect(pl.meta).toMatchObject({ kind: 'yer', file: KADASTR_SITE, count: 3, colorBy: 'bir', color: KD_LINE, opacity: 0, catField: 'turi' });
