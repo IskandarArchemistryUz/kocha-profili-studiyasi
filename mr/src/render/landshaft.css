@@ -1,0 +1,59 @@
+/* «Rejaga qaytarish» oynasi (11.12.2026 prototip) — landshaft-ui.ts */
+.ls-ov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,8,10,.55);backdrop-filter:blur(6px)}
+.ls-box{width:min(1240px,100%);height:min(780px,100%);display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--grouped);box-shadow:0 0 0 .5px var(--hairline),0 40px 100px -24px rgba(0,0,0,.75)}
+.ls-hd{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:.5px solid var(--hairline)}
+.ls-hd .tt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ls-hd .tt b{font-size:15px;line-height:20px;font-weight:600;color:var(--ink)}
+.ls-hd .tt span{font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls-ai{margin-left:auto;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--gold-ink);background:rgba(var(--gold),.14);box-shadow:inset 0 0 0 .5px rgba(var(--gold),.5)}
+.ls-main{flex:1;min-height:0;display:flex}
+.ls-view{position:relative;flex:1;min-width:0;background:var(--fill);cursor:crosshair;touch-action:none}
+.ls-cv{position:absolute;inset:0;display:block}
+.ls-hint{position:absolute;top:12px;left:12px;padding:5px 10px;border-radius:10px;font-size:12px;color:var(--ink-2);pointer-events:none}
+.ls-seg{position:absolute;left:12px;bottom:12px}
+.ls-busy{position:absolute;top:12px;right:12px;padding:5px 10px;border-radius:10px;font-size:12px;color:var(--ink)}
+.ls-busy[hidden]{display:none}
+.ls-side{width:320px;flex:none;display:flex;flex-direction:column;min-height:0;border-left:.5px solid var(--hairline)}
+.ls-scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.ls-side section{display:flex;flex-direction:column;gap:6px}
+.ls-side h4{margin:0;font-size:11px;line-height:14px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.ls-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ls-sum .big{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:12px;background:var(--fill)}
+.ls-sum .big b{font:600 16px/20px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ls-sum .big span{font-size:11px;color:var(--muted)}
+.ls-mode{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;background:var(--fill);font-size:12px;line-height:16px;color:var(--muted)}
+.ls-mode:empty{display:none}
+.ls-mode b{color:var(--gold-ink);font-weight:600}
+.ls-mode b.ok{color:var(--ok)}
+.ls-mode .btn{align-self:flex-start;margin-top:2px;flex-wrap:wrap;gap:6px}
+.ls-mode .btn em{font-style:normal;font-size:10px;color:var(--muted)}
+.ls-rows{display:flex;flex-direction:column;gap:2px}
+.ls-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--ink)}
+.ls-row:hover{background:var(--fill)}
+.ls-row input{margin:0;accent-color:rgb(var(--gold))}
+.ls-row i{width:14px;height:14px;flex:none;border-radius:4px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35)}
+.ls-row i.dot{border-radius:50%}
+.ls-row span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:16px}
+.ls-row small{font-size:11px;color:var(--muted)}
+.ls-row b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ls-row:has(input:not(:checked)) :is(span,b,i){opacity:.45}
+.ls-kv{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+.ls-kv span{color:var(--muted)}
+.ls-kv b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+.ls-kv input{margin-left:auto;width:90px;height:28px;text-align:right}
+.ls-scale{display:flex;flex-direction:column;gap:8px}
+.ls-geo{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;background:var(--fill);font-size:12px;line-height:16px;color:var(--muted)}
+.ls-geo.ok b{color:var(--ok);font-weight:600}
+.ls-sl{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink)}
+.ls-sl span{display:flex;justify-content:space-between}
+.ls-sl b{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.ls-sl input{width:100%;accent-color:rgb(var(--gold))}
+.ls-out{flex:none;gap:8px!important;padding:12px 16px 14px;border-top:.5px solid var(--hairline)}
+.ls-out .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ls-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ls-two .btn{justify-content:center;flex-wrap:wrap;height:auto;min-height:32px;padding:6px 8px}
+.ls-two .btn em{font-style:normal;font-size:10px;color:var(--muted);width:100%;text-align:center}
+.ls-note{margin:0;font-size:11.5px;line-height:16px;color:var(--muted)}
+.ls-hd .icon-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.ls-kv .icon-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:820px){.ls-main{flex-direction:column}.ls-side{width:auto;max-height:46%;border-left:0;border-top:.5px solid var(--hairline)}}
