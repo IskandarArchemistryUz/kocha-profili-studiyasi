@@ -395,6 +395,52 @@ function coreS(b: Bld, k: number, sd2: number, ps: number, lm: 0 | 1, eL: boolea
     lobby: [...hall, pass, pocket], hall, ombor, tex: [], give: [], glaze, zB: null, occ, door: [a.name, k + zw / 2], window: true, facade: zw + hm,
     extra: [{ poly: fpoly, door: [a.name, pm], capK: b.stub!.endBlind ? 2 : 3 }], entry: pocket, ...(opp ? { entry2: opp } : {}) };
 }
+/**
+ * 13.12 (egasi, T 60 × 36 chizmasi 12.12 21:27, izohi 21:47 va 35 (2) rasmi 13.12 00:04): T tutashuvi — «ancha ekonom» sxema.
+ * Chiqiq toʻliq bitta kvartira (kirish lift xollidan). Chiqiq ostidagi derazasiz qatorda lift xolli: liftlar xoll oʻrtasida — hech qaysi
+ * kvartira devoriga tegmaydi (shovqin), orqasida 1,2 m texnik oraliq; bittasi zaxira (qavat qoʻshilsa). Zina chiqiq yonida, fasadda
+ * (derazali); zina bilan chiqiq orasida yarim modul — xollning fasaddagi oynasi. Xoll oxirida ombor.
+ * side — zina chiqiqning qaysi yonida (−1: s0 dan oldin, +1: s1 dan keyin); lo / hi — seksiya chegaralari (s)
+ */
+function coreT(b: Bld, side: -1 | 1, lo: number, hi: number): Core | null {
+  const st = b.stub; if (!st) return null;
+  const a = b.arms[0], sd = st.sd, H = b.H, d = st.d, e = a.st, hm = a.st / 2, BK = 1.2;
+  const kgs = [...b.kgs, Math.min(...b.kgs)];
+  const LW = kgs.reduce((t, kg) => t + LDIM[kg][0], 0), LD = Math.max(...kgs.map(kg => LDIM[kg][1])), HW = Math.max(...kgs.map(kg => LOBW[kg]));
+  const vL1 = H - BK, vL0 = vL1 - LD; if (vL0 - CE < HW - 1e-6) return null;
+  const B = (s0: number, s1: number, v0: number, v1: number) => a.box(Math.min(s0, s1), Math.max(s0, s1), sd * v0, sd * v1);
+  // zina va oyna (choʻntak) chiqiqdan tashqarida; xoll chiqiq ostida; ombor xollning narigi uchida (bir modul, sigʻmasa yarim)
+  const zw = stairBox(b, a, 0, sd)[2];
+  const k = side < 0 ? st.s0 - hm - zw : st.s1 + hm;
+  if (k < lo - 0.05 || k + zw > hi + 0.05) return null;
+  const [stair, tamb] = stairBox(b, a, k, sd);
+  const g0 = side < 0 ? k + zw : st.s1, g1 = side < 0 ? st.s0 : st.s1 + hm;       // oyna (choʻntak)
+  let ow = e, h0 = 0, h1 = 0, l0 = 0;
+  // ombor qavatda ≤ 15 m² (egasi 07.12) — avval yarim modul, xoll sigʻmasa — bir modul emas, yadro yoʻq
+  for (const w of [hm]) {
+    ow = w; h0 = side < 0 ? g0 : st.s0 + w; h1 = side < 0 ? st.s1 - w : g1;           // xoll (s): [h0, h1]
+    const u0 = side < 0 ? st.s0 : h0, u1 = side < 0 ? h1 : st.s1;                     // liftlar chiqiq ostidagi qismning oʻrtasida
+    l0 = (Math.max(u0, h0) + Math.min(u1, h1) - LW) / 2;
+    if (l0 - h0 >= 1.2 - 1e-6 && h1 - (l0 + LW) >= 1.2 - 1e-6) break;
+    return null;
+  }
+  const lifts: Lift[] = []; let t = l0;
+  for (const kg of kgs) { const [w] = LDIM[kg]; lifts.push({ q: B(t, t + w, vL0, vL1), kg, door: [a.P(t, sd * vL0), a.P(t + w, sd * vL0)] }); t += w; }
+  const front = B(h0, h1, CE, vL0), left = B(h0, l0, vL0, H), right = B(l0 + LW, h1, vL0, H), pocket = B(Math.min(g0, g1), Math.max(g0, g1), CE, H);
+  const hall = [front, left, right];   // lift xolli (328-band yoʻlak poliga kirmaydi — TALQIN, 11.12)
+  const tex = [B(l0, l0 + LW, vL1, H)];
+  const ombor = [side < 0 ? B(h1, st.s1, CE, H) : B(st.s0, h0, CE, H)];
+  // chiqiq kvartirasi — butun chiqiq; eshigi xolldan, liftlarning ombor tomonidagi oʻtishda
+  const P = (s_: number, v: number) => a.P(s_, sd * v);
+  const fpoly = ccw([P(st.s0, H), P(st.s1, H), P(st.s1, H + d), P(st.s0, H + d)]);
+  const pd = side < 0 ? (l0 + LW + h1) / 2 : (h0 + l0) / 2;
+  const c0 = Math.min(k, st.s0), c1 = Math.max(k + zw, st.s1);
+  return { kind: 'F', var: `ST${side < 0 ? 'l' : 'r'}${ow === e ? '' : 'h'}`, arm: a.name, stair, tamb, lifts,
+    lobby: [front, left, right, pocket], hall, ombor, tex, give: [], glaze: [[a.P(Math.min(g0, g1), sd * H), a.P(Math.max(g0, g1), sd * H)]], zB: null,
+    occ: [[a.name, sd, c0, c1]], door: [a.name, k + zw / 2], window: true, facade: zw + hm,
+    // 1-qavatda ikkinchi chiqish — zina ustunida qarama-qarshi fasadga (kirish ikki tomonga)
+    extra: [{ poly: fpoly, door: [a.name, pd] }], entry: pocket, entry2: a.box(k, k + hm, -sd * CE, -sd * H) };
+}
 /** T chiqigʻi seksiyasi uchun yadro variantlari: zina — seksiya oʻrtasiga eng yaqin oʻqlarda, ikkala tomonda */
 function stubCores(b: Bld, P0: number, P1: number): Core[] {
   const st = b.stub!, a = b.arms[0], lo = Math.max(a.ra, a.s_of(P0)), hi = Math.min(a.rb, a.s_of(P1)), e = a.st, out: Core[] = [];
@@ -404,6 +450,8 @@ function stubCores(b: Bld, P0: number, P1: number): Core[] {
     const p0 = ps > 0 ? k + e : k - e / 2; if (p0 < lo - 0.05 || p0 + e / 2 > hi + 0.05 || k + e > hi + 0.05) continue;
     for (const lm of [0, 1] as const) { const c = coreS(b, k, sd2, ps, lm, eL, eR); if (c) out.push(c); }
   }
+  // 13.12 (egasi): liftlar xoll oʻrtasida, chiqiq — bitta kvartira
+  for (const side of [-1, 1] as const) { const c = coreT(b, side, lo, hi); if (c) out.push(c); }
   return out;
 }
 /** B zina bloki (3 marsh, 2 lift oʻrtada): s0 dan +s tomonga 2 modul, fasaddan (si·H) 5,1 m */
@@ -1090,7 +1138,10 @@ function scoreSec(b: Bld, pl: SecPl): number {
   const lfl = pl.core.kind === 'J' && pl.core.var?.startsWith('Q') && pl.core.lifts.some(l => pl.flats.some(f => sharedLen(f.poly, l.q, 0.3) > 0.3)) ? 3 : 0;
   // 12.12 17:38 (egasi): > 9 qavatli binoda qavatida ≥ 8 kvartirali seksiya — 4 lift; kichik seksiyada 4 lift — isrof
   const l4 = !b.lifts4 ? 0 : pl.flats.length >= 8 ? (pl.core.lifts.length < 4 ? 40 : 0) : (pl.core.lifts.length >= 4 ? 15 : 0);
-  return l4 + dev * (b.target ? b.mixW ?? MIXW : 10) + small + n4 * 4 + w * 6 + pl.waste / 6 + pl.bad * 25 + pl.core.facade * 0.3 + (pl.evac / pl.lim) * 2 + l230 + farP + hP + noOmb + lfl;
+  const tPref = pl.core.var?.startsWith('ST') ? -30 : 0;   // 13.12 (egasi): T tutashuvida liftlar xoll oʻrtasida — afzal sxema
+  // 13.12 (egasi, T 60: «chekadagi esa 3x»): T tutashuvi seksiyasining bino uchida — bitta toʻla chuqurlikdagi kvartira (T3) afzal
+  const tEnd = b.stub ? -12 * pl.ends.filter((e, j) => e === 'T3' && !pl.wall[j]).length : 0;
+  return tPref + tEnd + l4 + dev * (b.target ? b.mixW ?? MIXW : 10) + small + n4 * 4 + w * 6 + pl.waste / 6 + pl.bad * 25 + pl.core.facade * 0.3 + (pl.evac / pl.lim) * 2 + l230 + farP + hP + noOmb + lfl;
 }
 /** 11.12 kech (egasi, qiyshiq uch 30° rasmi: butun uch — bitta, toʻla chuqurlikdagi «3x»): haqiqiy konturda bino uchi devori oʻqqa
  *  tik emasmi (> 5°). Zanjir uchni toʻgʻri burchakli deb oladi — tepada uchburchak konturdan tashqarida, pastda kvartira konturdan chiqardi */
