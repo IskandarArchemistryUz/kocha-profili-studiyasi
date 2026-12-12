@@ -118,7 +118,7 @@ export function compilePrompt(p) {
   ].join('');
 }
 
-/* ---------- 12.12.2026: Animatsiya — rasmdan qisqa video (engine 'vid', Seedance 2.5) ----------
+/* ---------- 12.12.2026: Animatsiya — rasmdan qisqa video (Magi 2, Happy Wan) ----------
    Kirish — odatda tayyor render (foto-real), shuning uchun nima tasvirlangani qisqa aytiladi; asosiy band — geometriya qotib turishi */
 const VID_SUBJ = Object.freeze({
   reja: 'an urban master plan / city block', bino: 'a building', kocha: 'a streetscape', joy: 'an urban site',

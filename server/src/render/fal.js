@@ -65,21 +65,12 @@ export const ENGINES = Object.freeze({
   kontext: { item: 'ren.fast', lab: true, model: 'fal-ai/flux-pro/kontext', usd: 0.04, refs: false, input: (p) => ({ prompt: p.prompt, image_url: p.images[0], num_images: 1, output_format: 'png', safety_tolerance: '2', ...(KONTEXT_AR.has(p.aspect) ? { aspect_ratio: p.aspect } : {}) }) },
   seedream5: { item: 'ren.fast', lab: true, model: 'fal-ai/bytedance/seedream/v5/lite/edit', usd: 0.035, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, ...(sizeOf(p) ? { image_size: sizeOf(p) } : {}), enable_safety_checker: true }) },
   gptimg: { item: 'ren.pro', lab: true, model: 'openai/gpt-image-2/edit', usd: 0.2, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: 'auto', quality: 'medium', output_format: 'png' }) },
-  /* 12.12.2026 (egasi: «Animatsiyaga dvigatel qoʻsh»): rasmdan qisqa video — Seedance 2.5, 720p, ovozsiz.
-     kind: 'vid' — natija `video` (mp4), eskiz kirish kadridan. fal narxi 720p $0.473 / soniya (12.12):
-     usd — 5 soniya uchun, 10 soniya — ikki baravar (routes.js vidUnits). Hozircha faqat egasiga (lab) — narx tasdiqlangach hammaga */
-  vid: { item: 'ren.vid', kind: 'vid', lab: true, refs: false, model: 'bytedance/seedance-2.5/image-to-video', usd: 2.37,
-    input: (p) => ({ prompt: p.prompt, image_url: p.images[0], resolution: '720p', duration: String(p.dur ?? 5), aspect_ratio: 'auto', generate_audio: false }) },
-  /* 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): Magi 2 (Sand AI) — 1080p, fal $0.10 / soniya (5 s = $0.50), Seedance 2.5 dan ~5 baravar arzon.
+  /* 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): Magi 2 (Sand AI) — 1080p, fal $0.10 / soniya (5 s = $0.50), 12.12 egasi: hammaga ochiq (Seedance 2.5 va FLUX 3.1 Video olib tashlandi).
      aspect_ratio sukut boʻyicha 16:9 — kirish kadriga eng yaqin nisbat beriladi; prompt kengaytirish oʻchiq (geometriya bandi saqlansin) */
-  magi2: { item: 'ren.magi2', kind: 'vid', lab: true, refs: false, model: 'sand-ai/magi-2/image-to-video', usd: 0.5,
+  magi2: { item: 'ren.magi2', kind: 'vid', refs: false, model: 'sand-ai/magi-2/image-to-video', usd: 0.5,
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, aspect_ratio: magiAR(p.w, p.h), generate_audio: false, enable_prompt_expansion: false }) },
-  /* 12.12 (egasi: «falda boʻlsa ularniyam qoʻshaylik, test qilaylik»): Higgsfield'ga shu hafta qoʻshilgan ikki model, 1080p (Magi 2 bilan teng solishtirish uchun).
-     FLUX 3.1 Video (BFL, 9.12): fal $0.22 / s 1080p (5 s = $1.10; 23.12 gacha −50 %), ovozni oʻchirish parametri yoʻq, duration — satr enum, oxirgi kadr yoʻq */
-  flux31: { item: 'ren.flux31', kind: 'vid', lab: true, refs: false, model: 'blackforestlabs/flux-3.1/image-to-video', usd: 1.1,
-    input: (p) => ({ prompt: p.prompt, image_url: p.images[0], resolution: '1080p', aspect_ratio: 'auto', duration: String(p.dur ?? 5) }) },
-  /* Happy Wan (Alibaba, 7.12): fal $0.20 / s 1080p (5 s = $1.00; 14.01.2027 gacha −50 %), 2–45 s, boshlangʻich kadr — start_image_url */
-  hwan: { item: 'ren.hwan', kind: 'vid', lab: true, refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0,
+  /* Happy Wan (Alibaba, 7.12): fal $0.20 / s 1080p (5 s = $1.00; 14.01.2027 gacha −50 %), 2–45 s, boshlangʻich kadr — start_image_url. 12.12 egasi: hammaga ochiq */
+  hwan: { item: 'ren.hwan', kind: 'vid', refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0,
     input: (p) => ({ prompt: p.prompt, start_image_url: p.images[0], resolution: '1080p', aspect_ratio: 'adaptive', duration: p.dur ?? 5, audio: false }) },
 });
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */

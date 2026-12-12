@@ -124,10 +124,6 @@ export const RENDER_COINS = Object.freeze({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pr
   /* 18.11: Aniq ×4 2 → 1 — SeedVR fal'da $0.001/MP, ×4 (≈37 MP) ≈ $0.04; 2 tanga ortiqcha qatʼiy edi */
   /* 18.11: Muvozanat / Ijodiy (Clarity) — ×2 = 2, ×3 = 3; ×4 = 3: natija 6144 px bilan cheklangan (fal.js CLARITY_MAX, egasi: variant b) */
   'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3,
-  /* 12.12: Animatsiya (Seedance 2.5, 720p) — 5 soniya uchun; 10 soniya — ikki baravar. Tannarx ≈ $2.37 / 5 s.
-     TAKLIF, egasi tasdigʻi kutilmoqda: hozircha dvigatel faqat egasiga (lab), tanga yechilmaydi */
-  'ren.vid': 20,
-  /* 12.12: Animatsiya — Magi 2 (1080p), 5 soniya uchun; tannarx $0.50 / 5 s. TAKLIF, tasdiqlanguncha faqat egasiga */
-  'ren.magi2': 5,
-  /* 12.12: FLUX 3.1 Video va Happy Wan (1080p) — sinov uchun, faqat egasiga; tannarx ≈ $1.10 / $1.00 / 5 s. TAKLIF */
-  'ren.flux31': 8, 'ren.hwan': 8 });
+  /* 12.12 (egasi): Animatsiya — Magi 2 va Happy Wan, 1080p, hammaga; narx 5 soniya uchun, 10 soniya — ikki baravar.
+     Tannarx: Magi 2 $0.50 / 5 s; Happy Wan $1.00 / 5 s (14.01.2027 gacha −50 % = $0.50). Seedance 2.5 va FLUX 3.1 Video olib tashlandi */
+  'ren.magi2': 5, 'ren.hwan': 8 });
