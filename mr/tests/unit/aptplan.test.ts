@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { layoutSection } from '../../src/core/apartments';
-import { rulePlan } from '../../src/core/sectionplan';
+import { rulePlan, planMods } from '../../src/core/sectionplan';
 import { aptInterior, doorClashes } from '../../src/core/aptplan';
 import { area, type XY } from '../../src/core/geo';
 
@@ -14,7 +14,7 @@ describe('Kvartira ichki rejasi (31.10)', () => {
   const all: { k: number; net: number; x: NonNullable<ReturnType<typeof aptInterior>>; ring: XY[]; win: XY[] }[] = [];
   let tot = 0;
   for (const r of RINGS) for (const mix of MIXES) {
-    const mods = layoutSection(r, () => false).mods, pl = rulePlan(r, mods, mix, 'M');
+    const mods0 = layoutSection(r, () => false).mods, pl = rulePlan(r, mods0, mix, 'M'), mods = planMods(pl, mods0);   // 12.12: bino uchi kesilgan boʻlsa — oʻsha fasad
     for (const a of pl.apts) { tot++; const x = aptInterior(a, mods); if (x) all.push({ k: a.rooms, net: a.area * 0.85, x, ring: a.ring, win: a.mods.map(i => mods[i]).filter(m => !m.blind).map(m => [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2] as XY) }); }
   }
   it('koʻpchilik kvartiralar (≥ 85 %) ichki rejaga ega', () => { expect(all.length / tot).toBeGreaterThan(0.85); });

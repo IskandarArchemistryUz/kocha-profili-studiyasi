@@ -476,7 +476,8 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   const chok = !!gs && gs.seismic >= 7, maxLen = gs ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
   let mixW: number | undefined;
   const make = (liftBuf: boolean): RulePlan | null => {
-    const res = chainPlan(r, { tall, ...(mixW != null ? { mixW } : {}), kgs: LR && LR.kg.length === 2 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf, extend: stub || stemEnds ? false : CHAIN.extend, ...(stub ? { stub } : {}), ...(stemEnds ? { stemEnds } : {}), ...(so?.mix ? { mix: so.mix } : {}), ...((so?.floors ?? 0) > 9 ? { lifts4: true } : {}), jointW: chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0 }); if (!res) return null;
+    // 12.12: liftlar soni qoidadan (sukut 2; «norma» — meʼyor minimumi, 9 qavatgacha 1 lift)
+    const res = chainPlan(r, { tall, ...(mixW != null ? { mixW } : {}), kgs: LR && LR.kg.length >= 1 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf, extend: stub || stemEnds ? false : CHAIN.extend, ...(stub ? { stub } : {}), ...(stemEnds ? { stemEnds } : {}), ...(so?.mix ? { mix: so.mix } : {}), ...((so?.floors ?? 0) > 9 ? { lifts4: true } : {}), jointW: chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0 }); if (!res) return null;
     const p = res.plan;
     p.liftRule = LR ?? { n: 2, kg: [630, 630], fire: false, min: 1, calc: false, areaCap: null, src: 'qavat soni berilmagan — sukut 2 lift (630 kg)' };
     p.secMax = secMaxLen(so);
@@ -484,6 +485,11 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
     if ((so?.floors ?? 0) > 9) { const l4 = p.sections.filter(sc => sc.apts.length >= 8 && sc.lifts.length < 4).map(sc => sc.lifts.length); if (l4.length) p.lift4 = l4; }
     if (res.dropped > 0.05) p.chainDrop = Math.round(res.dropped * 10) / 10;
     if (res.ext) { p.extRing = res.ext.ring; if (res.ext.len > 0) p.chainExt = Math.round(res.ext.len * 10) / 10; }
+    // 12.12: lift talab qilinmaydi (ShNQ 2.08.01-24, 222 — past qavatli) — zanjir yadrosidagi lift shaxtalari xolldan kiriladigan omborga
+    if (LR && LR.n === 0 && p.lifts.length) {
+      p.sections.forEach((sc, si) => { for (const q of sc.lifts) p.rooms.push({ ring: q, kind: 'ombor', sec: si, door: cen(q) }); sc.lifts = []; });
+      p.lifts = []; p.liftDoors = [];
+    }
     finishPlan(p, res.ext ? facadeModsFor(res.ext.ring, mods) : mods, size);
     return p;
   };
@@ -916,6 +922,8 @@ export function rectify(r0: XY[], maxDeg = 12, maxOff = 3.0): XY[] | null {
 /** Toʻgʻrilangan shakl fasadi modullari: kenglik ~3,3 m; berk devor — asl rejadagi eng yaqin modulga qarab */
 /** cuts — 12.12 kech: birlashgan rejadagi choklar; fasad qirrasi chok chizigʻida boʻlinadi (har qism oʻz modullari bilan — T poyasi uzaysa
  *  ham chiqiq yon fasadidagi derazalar oʻzgarmaydi) */
+/** 12.12: rejaning fasad modullari — zanjir bino uchini kesgan / uzaytirgan boʻlsa (extRing), `apt.mods` shu roʻyxatga ishora qiladi */
+export function planMods(pl: RulePlan, mods: FacadeMod[]): FacadeMod[] { return pl.extRing ? facadeModsFor(pl.extRing, mods) : mods; }
 function facadeModsFor(R0: XY[], mods: FacadeMod[], cuts: [XY, XY][] = []): FacadeMod[] {
   const out: FacadeMod[] = [], mid = (m: FacadeMod): XY => [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2];
   let R = R0;
@@ -1986,24 +1994,38 @@ function sideDoorBack(a: RuleApt, mop: XY[][], mods: FacadeMod[]): XY | null {
 export function mopPaths(rings: XY[][], sources: XY[]): (p: XY) => number | null {
   const R = rings.filter(r => r.length >= 3); if (!R.length || !sources.length) return () => null;
   const TOL = 0.06, STEP = 0.2;
-  const nearEdge = (q: XY) => R.some(r => r.some((a, k) => { const b = r[(k + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]) <= TOL; }));
-  const ins = (q: XY) => R.some(r => pointIn(q, r)) || nearEdge(q);
-  const vis = (a: XY, b: XY) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / STEP)); for (let k = 1; k < n; k++) { const t = k / n; if (!ins([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return false; } return true; };
+  const nearRing = (q: XY, r: XY[]) => r.some((a, k) => { const b = r[(k + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]) <= TOL; });
+  // 12.12 kech (tezlik, T chiqigʻi seksiyasi: 50 s → …): halqa gabariti (± TOL) oldi tekshiruvi — natija oʻzgarmaydi
+  const BB = R.map(r => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of r) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } return [x0 - TOL, y0 - TOL, x1 + TOL, y1 + TOL]; });
+  const inR = (q: XY, k: number) => { const bb = BB[k]; return q[0] >= bb[0] && q[0] <= bb[2] && q[1] >= bb[1] && q[1] <= bb[3] && (pointIn(q, R[k]) || nearRing(q, R[k])); };
+  const ins = (q: XY) => { for (let k = 0; k < R.length; k++) if (inR(q, k)) return true; return false; };
+  // qavariq halqa ichidagi (yoki TOL chegarasidagi) ikki nuqta orasidagi kesma ham shu halqada — namunalarsiz koʻrinadi
+  const cvx = R.map(r => { let sg = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], c = r[(i + 2) % r.length], cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(cr) < 1e-9) continue; if (sg === 0) sg = Math.sign(cr); else if (Math.sign(cr) !== sg) return false; } return true; });
+  const vis = (a: XY, b: XY) => {
+    for (let k = 0; k < R.length; k++) if (cvx[k] && inR(a, k) && inR(b, k)) return true;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / STEP)); for (let k = 1; k < n; k++) { const t = k / n; if (!ins([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return false; } return true; };
   const V: XY[] = []; for (const r of R) for (const v of r) if (!V.some(w => Math.hypot(w[0] - v[0], w[1] - v[1]) < 0.02)) V.push(v);
   const S = sources.filter(ins); if (!S.length) return () => null;
   const dist = (a: XY, b: XY) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const D = V.map(v => Math.min(Infinity, ...S.filter(c => vis(c, v)).map(c => dist(c, v))));
+  // eng yaqin koʻrinadigan manba — masofa boʻyicha tartibda birinchi koʻringani (min bilan bir xil natija, vis kam chaqiriladi)
+  const nearestVis = (v: XY) => { const o = S.map(c => [dist(c, v), c] as [number, XY]).sort((x, y) => x[0] - y[0]); for (const [d, c] of o) if (vis(c, v)) return d; return Infinity; };
+  const D = V.map(nearestVis);
   const done = V.map(() => false);
   for (;;) {
     let i = -1; for (let k = 0; k < V.length; k++) if (!done[k] && D[k] < Infinity && (i < 0 || D[k] < D[i])) i = k;
     if (i < 0) break; done[i] = true;
     for (let k = 0; k < V.length; k++) if (!done[k]) { const w = D[i] + dist(V[i], V[k]); if (w < D[k] - 1e-9 && vis(V[i], V[k])) D[k] = w; }
   }
+  const QM = new Map<string, number | null>();   // 12.12 kech (tezlik): bir xil eshik nuqtasi qayta soʻralsa
   return (p: XY) => {
-    if (!ins(p)) return null;
-    let best = Math.min(Infinity, ...S.filter(c => vis(p, c)).map(c => dist(p, c)));
-    for (let k = 0; k < V.length; k++) if (D[k] < Infinity && D[k] + dist(p, V[k]) < best && vis(p, V[k])) best = D[k] + dist(p, V[k]);
-    return best < Infinity ? best : null;
+    const qk = `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)}`, hit = QM.get(qk); if (hit !== undefined) return hit;
+    let res: number | null = null;
+    if (ins(p)) {
+      let best = nearestVis(p);
+      for (let k = 0; k < V.length; k++) if (D[k] < Infinity && D[k] + dist(p, V[k]) < best && vis(p, V[k])) best = D[k] + dist(p, V[k]);
+      res = best < Infinity ? best : null;
+    }
+    QM.set(qk, res); return res;
   };
 }
 /** 07.12: derazasiz xollli seksiya (ShNQ 2.08.01-24, 173-band — eng uzoq kvartira eshigidan zina katagigacha ≤ 12 m): eshigi zinadan

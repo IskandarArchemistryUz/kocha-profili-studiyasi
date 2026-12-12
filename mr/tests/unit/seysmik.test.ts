@@ -45,7 +45,8 @@ describe('seysmik burchak boʻlmasi rejasi (kichik L 21 × 21, chok sharq va shi
   it('yadro ichki burchakda emas — qanotda; xoll koʻcha va hovli fasadiga chiqadi; zina bor; barcha tekshiruvlar oʻtadi', () => {
     const ring: XY[] = [[0, 0], [21, 0], [21, 15], [15, 15], [15, 21], [0, 21]];
     const L = layoutSection(ring, p => p[0] > 20.5 || p[1] > 20.5, [20, 40, 30, 10], 3.3, 'M'), pl = L.plan!;
-    expect(pl.sections.length).toBe(1); expect(pl.sections[0].corner).toBe(false); expect(pl.stairs.length).toBe(1);
+    // 12.12: zanjir generatori burchak yadrosini ham sinaydi (egasi 11.12) — talab xoll ikki fasadga chiqishi («kirish» quyida), yadro joyi emas
+    expect(pl.sections.length).toBe(1); expect(pl.stairs.length).toBe(1);
     const ch = planChecks(pl, 25, L.mods as never);
     for (const id of ['kirish', 'stairs', 'win', 'light']) expect([id, ch.find(c => c.id === id)!.ok]).toEqual([id, true]);
     expect(pl.apts.length).toBeGreaterThanOrEqual(4);
