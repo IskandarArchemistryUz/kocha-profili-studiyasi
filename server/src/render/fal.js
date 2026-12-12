@@ -74,6 +74,13 @@ export const ENGINES = Object.freeze({
      aspect_ratio sukut boʻyicha 16:9 — kirish kadriga eng yaqin nisbat beriladi; prompt kengaytirish oʻchiq (geometriya bandi saqlansin) */
   magi2: { item: 'ren.magi2', kind: 'vid', lab: true, refs: false, model: 'sand-ai/magi-2/image-to-video', usd: 0.5,
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, aspect_ratio: magiAR(p.w, p.h), generate_audio: false, enable_prompt_expansion: false }) },
+  /* 12.12 (egasi: «falda boʻlsa ularniyam qoʻshaylik, test qilaylik»): Higgsfield'ga shu hafta qoʻshilgan ikki model, 1080p (Magi 2 bilan teng solishtirish uchun).
+     FLUX 3.1 Video (BFL, 9.12): fal $0.22 / s 1080p (5 s = $1.10; 23.12 gacha −50 %), ovozni oʻchirish parametri yoʻq, duration — satr enum, oxirgi kadr yoʻq */
+  flux31: { item: 'ren.flux31', kind: 'vid', lab: true, refs: false, model: 'blackforestlabs/flux-3.1/image-to-video', usd: 1.1,
+    input: (p) => ({ prompt: p.prompt, image_url: p.images[0], resolution: '1080p', aspect_ratio: 'auto', duration: String(p.dur ?? 5) }) },
+  /* Happy Wan (Alibaba, 7.12): fal $0.20 / s 1080p (5 s = $1.00; 14.01.2027 gacha −50 %), 2–45 s, boshlangʻich kadr — start_image_url */
+  hwan: { item: 'ren.hwan', kind: 'vid', lab: true, refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0,
+    input: (p) => ({ prompt: p.prompt, start_image_url: p.images[0], resolution: '1080p', aspect_ratio: 'adaptive', duration: p.dur ?? 5, audio: false }) },
 });
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
 export const VID_DURS = Object.freeze([5, 10]);

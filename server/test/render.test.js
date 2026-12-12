@@ -357,7 +357,7 @@ describe('render — sinov modellari (lab)', () => {
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'vid', 'magi2']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'vid', 'magi2', 'flux31', 'hwan']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -435,6 +435,30 @@ describe('render — Animatsiya (video, 12.12)', () => {
     // natija Seedance bilan bir xil yoʻldan: mp4 + eskiz
     await hook(vidOk((await jobRow(r.json().id)).fal_request_id)); await app.render.flush();
     expect((await get(`/render/jobs/${r.json().id}`, own)).json()).toMatchObject({ status: 'done', engine: 'magi2', params: { motion: 'piyoda', dur: 10 } });
+  });
+  it('FLUX 3.1 Video va Happy Wan: faqat egasiga, oʻz sxemasi bilan, 1080p; natija umumiy video yoʻlidan', async () => {
+    const ck = await login();
+    const cfgU = (await get('/render/config', ck)).json().engines;
+    expect(cfgU.flux31).toBeUndefined(); expect(cfgU.hwan).toBeUndefined();
+    const own = await login('boss@mail.uz');
+    const cfg = (await get('/render/config', own)).json().engines;
+    expect(cfg.flux31).toEqual({ coins: 8, lab: true }); expect(cfg.hwan).toEqual({ coins: 8, lab: true });
+    const f = await vjob(own, { engine: 'flux31', dur: 10 });
+    expect(f.statusCode).toBe(200);
+    let call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/blackforestlabs/flux-3.1/image-to-video?fal_webhook=')).toBe(true);
+    expect(call.body).toMatchObject({ resolution: '1080p', aspect_ratio: 'auto', duration: '10' });
+    expect(call.body.image_url).toMatch(/\/get\/in\//);
+    expect(Number((await jobRow(f.json().id)).usd_micro)).toBe(2_200_000);
+    await hook(vidOk((await jobRow(f.json().id)).fal_request_id)); await app.render.flush();
+    expect((await get(`/render/jobs/${f.json().id}`, own)).json()).toMatchObject({ status: 'done', engine: 'flux31' });
+    const w = await vjob(own, { engine: 'hwan' });
+    call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/alibaba/happy-wan/image-to-video?fal_webhook=')).toBe(true);
+    expect(call.body).toMatchObject({ resolution: '1080p', aspect_ratio: 'adaptive', duration: 5, audio: false });
+    expect(call.body.start_image_url).toMatch(/\/get\/in\//);
+    expect(call.body.image_url).toBeUndefined();
+    expect(Number((await jobRow(w.json().id)).usd_micro)).toBe(1_000_000);
   });
   it('notoʻgʻri davomiylik, harakat yoki sahna hayoti — 400, fal ga hech narsa ketmaydi', async () => {
     const own = await login('boss@mail.uz');
