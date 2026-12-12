@@ -163,7 +163,7 @@ function diffSafe(a: Polygon | MultiPolygon, rest: (Polygon | MultiPolygon)[], f
 const rectAt = (c: XY, a: number): XY[] => { const w = Math.min(40, Math.sqrt(a * 1.5)), h = a / w; return [[c[0] - w / 2, c[1] - h / 2], [c[0] + w / 2, c[1] - h / 2], [c[0] + w / 2, c[1] + h / 2], [c[0] - w / 2, c[1] + h / 2]]; };
 
 let memo: { k: unknown[]; v: Yard[] } | null = null;
-const landKey = (doc: Project): unknown[] => [doc.site, doc.buildings, doc.streets, doc.zones, doc.parcels, doc.garages, doc.origin, doc.settings.m2PerPerson, doc.settings.netToGross, doc.keepRings, doc.limits, doc.settings.soil];
+const landKey = (doc: Project): unknown[] => [doc.site, doc.buildings, doc.streets, doc.zones, doc.parcels, doc.garages, doc.origin, doc.settings.m2PerPerson, doc.settings.netToGross, doc.keepRings, doc.limits, doc.settings.soil, doc.siteEdges];
 export function landscape(doc: Project): Yard[] {
   const k = landKey(doc);
   if (memo && memo.k.every((x, i) => x === k[i])) return memo.v;
@@ -190,10 +190,12 @@ function landscapeRaw(doc: Project): Yard[] {
   // saqlanadigan mavjud binolar — hovlida toʻsiq (trotuar, daraxt va maydonchalar ularga tushmaydi); aholi hisobiga kirmaydi
   for (const r of Object.values(doc.keepRings ?? {})) bl.push({ b: { id: '', footprint: r, floors: 0, nonRes: 0, use: 'texnik' } as unknown as Building, r: r.map(fr.toLocal) });
   const sig = (r: XY[]) => r.map(p => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`).join(';');
+  // 12.12: yongʻin yoʻlagi ogʻizlari loyiha koʻchalariga va uchastka chegarasiga bogʻliq (pruneMouths) — hovli keshi ham
+  const stSig = doc.streets.map(s => `${s.profile}:${sig(s.axis.map(fr.toLocal))}`).join('#') + '|' + (doc.site ? sig(doc.site.rings[0].map(fr.toLocal)) : '') + '|' + (doc.siteEdges ?? '');
   const eluSig = doc.limits?.length ? limitZones(doc).elu.map(p => sig(p[0])).join('#') : '';
   const parkAll = doc.garages.filter(g => g.kind === 'yer_usti' && g.stalls?.length).map(g => ({ g, h: hull([...g.stalls!, ...(g.aisles ?? [])].flat().map(fr.toLocal)) }));
   plan.blocks.forEach((blk, bi) => {
-    const bsig = `${blk.use}|${blk.rings.map(sig).join('/')}|${eluSig}`;   // 04.11: ELU zonasi kvartalda qoladi — yard keshi unga bogʻliq
+    const bsig = `${blk.use}|${blk.rings.map(sig).join('/')}|${eluSig}|${stSig}`;   // 04.11: ELU zonasi kvartalda qoladi — yard keshi unga bogʻliq
     if (blk.use === 'yashil' || blk.use === 'himoya' || blk.use === 'maydon' || blk.use === 'sport') { const y = cached(`o|${bsig}`, () => openSpace(blk, bi)); if (y) out.push({ ...y, block: bi }); return; }
     if (blk.use === 'maktab' || blk.use === 'mtm') {
       // 31.10 (egasi: «maktab va MTM hududlari landshafti»): uchastka zonalari — andoza (zonalar maydoni meʼyor matnidan emas)
@@ -321,9 +323,10 @@ function fireLinks(doc: Project, plan: ReturnType<typeof computePlan>, bl: Own[]
     // ogʻiz ichkarisi: yoʻlakning yumaloqlangan uchi oʻrniga toʻgʻri davomi (eni — 667-band eni), binolar kesilgan
     const stub = (m: FireMouth) => { const c = crossing(m, 0.1, 0.1, { half: W / 2, inner: FIRE_R_IN + W }); stubs.push([close(c.poly)]); };
     for (const m of mouths) {
-      if (m.site) { stub(m); continue; }   // mavjud koʻcha tomoni — tashqi qismi sahnada (OSM yoʻllari bilan)
+      // 12.12 (egasi, doska: «ogʻiz uchastka chegarasida tugaydi»): uchastka chegarasidagi ogʻiz ham avval loyiha koʻchasiga ulanadi;
+      // loyiha koʻchasi yetmasa — mavjud koʻcha tomoni, tashqi qismi sahnada (OSM yoʻllari bilan)
       const t = reachCarriage(m, carr);
-      if (t == null) continue;
+      if (t == null) { if (m.site) stub(m); continue; }
       m.t = t; stub(m);
       const c = crossing(m, t, undefined, { half: W / 2 });
       const outer = tryOp(() => polygonClipping.difference([close(c.poly)], B), [] as MultiPolygon);
@@ -599,7 +602,11 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     // 07.11 (c69): hovli tomonga — halqa yoʻlakka yetguncha (avval qat'iy d + w + 2 m: chuqur binolar oraligʻida halqaga yetmay qolardi)
     const ringMP = toMP(mp), inLane = (q: XY) => ringMP.some(poly => pointIn(q, poly));
     const into = (e: Entry): number => { for (let t = 0; t <= 80; t += 0.5) if (inLane([e.p[0] + e.d[0] * t, e.p[1] + e.d[1] * t])) return t + w / 2; return d + w + 2; };
-    const links = gaps.map(e => tryOp(() => polygonClipping.intersection(corridor([[e.p[0] - e.d[0] * 60, e.p[1] - e.d[1] * 60], [e.p[0] + e.d[0] * into(e), e.p[1] + e.d[1] * into(e)]], w / 2), B), [] as MultiPolygon)).filter(l => l.length);
+    // 12.12 (egasi, prototipda qizil bilan belgilagan «quloqcha»lar): oraliq boʻylab yoʻlak binoga urilsa (oraliq seksiyalar tutashuvida,
+    // bino orqasida) — u oʻtish emas: bino bilan kesilib, halqadan fasadgacha boshi berk boʻlak qolardi; bunday bogʻlovchi qoʻshilmaydi
+    const fpU: MultiPolygon = safeUnion(all.map(x => [close(x.r)] as Polygon));
+    const links = gaps.map(e => tryOp(() => polygonClipping.intersection(corridor([[e.p[0] - e.d[0] * 60, e.p[1] - e.d[1] * 60], [e.p[0] + e.d[0] * into(e), e.p[1] + e.d[1] * into(e)]], w / 2), B), [] as MultiPolygon))
+      .filter(l => l.length && mpArea(tryOp(() => polygonClipping.intersection(l, fpU), [] as MultiPolygon)) < 0.5);
     if (links.length) { mp = tryOp(() => polygonClipping.union(mp, ...links), mp); mp = tryOp(() => polygonClipping.difference(mp, ...all.map(x => [close(x.r)] as Polygon)), mp); }
   }
   // stilobat tomi: rampadan yoʻlakka ulanish
@@ -610,6 +617,61 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
   // koʻchaga (kvartal chetiga) yetmagan boʻlaklar — mashina kira olmaydi: olib tashlanadi (hech biri yetmasa — oʻzgarishsiz, meʼyorlar roʻyxatida koʻrinadi)
   if (B && mp.length) { const ob = open(B[0]), reach = mp.filter(p => open(p[0]).some(q => ringD(q, ob) < 1.5)); if (reach.length) mp = reach; }
   return { mp, w, d, hmax, tall: all };   // tall — daraxt cheklovi uchun: yoʻlak butun halqa boʻylab   // mp boʻsh — hovlida joy yetmadi (meʼyorlar roʻyxatida «mos emas»)
+}
+
+/**
+ * 12.12 (egasi, doska «Hovli variantlari — tashqi koʻcha bilan», 27 variant ustidan chizgani; 1–3-qoidalar):
+ *  2 — koʻchasiz (qoʻshni hudud) tomonda ogʻiz boʻlmaydi; 3 — ogʻiz kamroq: yoʻlakning har boʻlagida koʻchaga ulangan
+ *  ogʻizlardan ikkitasi qoladi (iloji boricha qarama-qarshi, uzun tomonlarda), qolganlari olib tashlanadi.
+ * Ogʻiz koʻchaga chiqadi: loyiha koʻchasi qatnov qismigacha `FIRE_LINK_MAX` ichida (core/firelink.ts) yoki uchastka chegarasida, chetlar
+ * «mavjud koʻcha» boʻlsa (`siteEdges`, andoza — sahnada OSM yoʻliga ulanadi; loyiha koʻchasiga ulanganlar afzal). «Qoʻshni hudud» boʻlsa —
+ * uchastka chegarasidagi loyiha koʻchasiz ogʻiz olib tashlanadi. Boʻlakda koʻchaga chiqadigan
+ * ogʻiz boʻlmasa — uning ogʻizlari ham olib tashlanadi; hovlida birorta ham ogʻiz loyiha koʻchasiga yetmasa — oʻzgarishsiz
+ * (mavjud OSM koʻchasi tomoni sahnada ulanadi; meʼyorlar roʻyxatida koʻrinadi).
+ * Olib tashlash: ogʻizdan ichkariga halqa chetigacha (kesim eni ogʻiz + 2 burilish radiusidan oshgan joygacha) toʻgʻri toʻrtburchak bilan
+ * kesiladi; halqaga yetmaydigan (boʻylama yoʻlak uchi) ogʻiz — 10 m ichkariga qisqartiriladi (ANDOZA).
+ */
+export function pruneMouths(mp: MultiPolygon, w: number, edge: XY[], carr: XY[][][], site: XY[] | null, siteEdges: 'kocha' | 'qoshni' = 'kocha'): MultiPolygon {
+  if (!carr.length || !mp.length) return mp;
+  const lane = toMP(mp), ms = fireMouths(lane, edge, site);
+  if (ms.length < 2) return mp;
+  for (const m of ms) m.t = reachCarriage(m, carr);
+  // ogʻiz koʻchaga chiqadi: loyiha koʻchasigacha yetadi yoki uchastka chegarasida va chetlar «mavjud koʻcha» (siteEdges, 01.11) — u holda sahnada OSM yoʻliga ulanadi
+  const osm = (m: FireMouth) => m.t == null && !!m.site && siteEdges !== 'qoshni', street = (m: FireMouth) => m.t != null || osm(m);
+  const inLane = (q: XY) => lane.some(poly => pointIn(q, poly));
+  const pieceOf = (m: FireMouth) => lane.findIndex(poly => !!poly[0] && poly[0].some(q => Math.hypot(q[0] - m.p[0], q[1] - m.p[1]) < m.w));
+  const E = edge, edgeLen = (m: FireMouth) => { let b = 0, bd = Infinity; for (let i = 0; i < E.length; i++) { const a = E[i], c = E[(i + 1) % E.length], d = segD(m.p, a, c); if (d < bd) { bd = d; b = Math.hypot(c[0] - a[0], c[1] - a[1]); } } return b; };
+  const pair = (L: FireMouth[]): FireMouth[] => {
+    let best: FireMouth[] = L.slice(0, 2), bs = -Infinity;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], opp = a.n[0] * b.n[0] + a.n[1] * b.n[1] < -0.5;
+      const sc = Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) * (opp ? 1 : 0.5) + 0.25 * (edgeLen(a) + edgeLen(b)) - 0.5 * ((a.t ?? 0) + (b.t ?? 0)) - 40 * (+osm(a) + +osm(b));   // loyiha koʻchasi afzal
+      if (sc > bs + 1e-6) { bs = sc; best = [a, b]; }
+    }
+    return best;
+  };
+  const groups = new Map<number, FireMouth[]>();
+  for (const m of ms) { const k = pieceOf(m); groups.set(k, [...(groups.get(k) ?? []), m]); }
+  const drop: FireMouth[] = [];
+  const any = ms.some(street);
+  for (const g of groups.values()) {
+    const linked = g.filter(street);
+    if (!linked.length) { if (any) drop.push(...g); continue; }   // boʻlak faqat koʻchasiz tomonga chiqadi — ogʻiz yoʻq (boʻlaklarni ulash — keyingi qadam, 5-qoida)
+    const proj = linked.filter(m => m.t != null), cand = proj.length >= 2 ? proj : linked;   // loyiha koʻchasiga ulanganlar yetarli boʻlsa — faqat ular
+    const keep = cand.length <= 2 ? cand : pair(cand);
+    drop.push(...g.filter(m => !keep.includes(m)));
+  }
+  if (!drop.length) return mp;
+  const cuts: Polygon[] = drop.map(m => {
+    const n = m.n, e: XY = [-n[1], n[0]], wide = m.w + 2 * FIRE_R + 1;
+    const span = (q: XY): number => { let a = 0, b = 0; while (a < 40 && inLane([q[0] + e[0] * (a + 0.25), q[1] + e[1] * (a + 0.25)])) a += 0.25; while (b < 40 && inLane([q[0] - e[0] * (b + 0.25), q[1] - e[1] * (b + 0.25)])) b += 0.25; return a + b; };
+    let depth = 10, half = m.w / 2 + 0.6;
+    for (let t = 0.5; t <= 60; t += 0.5) { const q: XY = [m.p[0] - n[0] * t, m.p[1] - n[1] * t]; if (!inLane(q)) continue; if (span(q) > wide) { depth = t - 0.1; half = m.w / 2 + FIRE_R + 1; break; } }
+    const P = (s: number, u: number): XY => [m.p[0] + n[0] * s + e[0] * u, m.p[1] + n[1] * s + e[1] * u];
+    return [close([P(2, -half), P(2, half), P(-depth, half), P(-depth, -half)])] as Polygon;
+  });
+  const out = tryOp(() => polygonClipping.difference(mp, ...cuts), mp).filter(p => area(open(p[0])) >= w * 12);
+  return out.length ? out : mp;
 }
 
 /** Yongʻin yoʻlagi ichki burilish radiusi (andoza, meʼyor emas) */
@@ -700,7 +762,9 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
     // yer usti avtoturargoh (joylar va boʻlaklar) — hovli maydonchalari uning ustiga tushmaydi
     let free = diffSafe(B, [fp, paveAll, ...park], []);
     // yongʻin-qutqaruv yoʻlagi: maydonchalar va maysa unga tushmaydi
-    const fire = fireLane(own, free, doc.settings, arches, B, roof);
+    let fire = fireLane(own, free, doc.settings, arches, B, roof);
+    // 12.12 (egasi, doska «Hovli variantlari»: 1–3-qoidalar): ogʻiz faqat koʻcha tomonda, ortigʻi olib tashlanadi — boʻshagan joy hovliga qaytadi
+    if (fire?.mp.length && !roof) { const fr = frame(doc.origin); fire = { ...fire, mp: pruneMouths(fire.mp, fire.w, blk.rings[0], docCarriage(doc), doc.site ? doc.site.rings[0].map(fr.toLocal) : null, doc.siteEdges) }; }
     if (fire?.mp.length) free = diffSafe(free, [fire.mp], free);
     if (!free.length) return null;
     // aholi (shu kvartal binolari)
