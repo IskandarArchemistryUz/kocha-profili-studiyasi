@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const FIX = join(process.cwd(), 'tests/e2e/fixtures/terrarium.png');
+// 11.12: sodda koʻrinish yagona; bu fayl eski uch ustunli koʻrinishni tekshiradi (PR gacha yangi koʻrinishga koʻchiriladi)
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => { try { localStorage.setItem('ren-ui-test', 'eski'); } catch { /* */ } }); });
 const B64 = readFileSync(FIX).toString('base64');
 
 async function open(page: Page, errs: string[]): Promise<void> {
