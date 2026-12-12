@@ -9,12 +9,16 @@ import type { Subject } from './providers';
 export type From = 'mr' | 'joy' | 'ks' | 'chz' | 'bg' | 'fayl' | 'natija';
 /** Kirish rasmi (asos yoki referens) — dataURL */
 /** facts — sahna faktlari (butun son): server promptiga yoziladi (masalan kesim: floorsLeft / floorsRight) */
-export interface RenderSrc { id: string; name: string; from: From; subj: Subject; t: string; img: string; w?: number; h?: number; facts?: Record<string, number>; /** Bogʻshunos aksonometriyasi: chuqurlik va ID-maska (dataURL), qisqa tavsif (modelga) */ depth?: string; mask?: string; hint?: string }
+export interface RenderSrc { id: string; name: string; from: From; subj: Subject; t: string; img: string; w?: number; h?: number; facts?: Record<string, number>; /** Bogʻshunos aksonometriyasi: chuqurlik va ID-maska (dataURL), qisqa tavsif (modelga) */ depth?: string; mask?: string; hint?: string;
+  /** 11.12 prototip («Rejaga qaytarish»): tepadan kadr burchaklarining lon/lat chegarasi [gʻarb, janub, sharq, shimol] — Master reja yuborsa, landshaft DXF UTM 42N da chiqadi */
+  geo?: { bbox: [number, number, number, number] } }
 /**
  * Natija: 13.11 dan — server tarixidagi ish (job). Keshda faqat 512 px eskiz (src) va asosning kichik nusxasi (orig);
  * toʻliq rasm har ochilganda serverdan (qisqa muddatli havola). Eski yozuvlarda (job yoʻq) src — toʻliq rasm.
  */
-export interface RenderOut { id: string; srcId: string; src: string; orig: string; name: string; prompt: string; model: string; t: string; sty: string; fid: string; refs: number; job?: string; status?: string }
+export interface RenderOut { id: string; srcId: string; src: string; orig: string; name: string; prompt: string; model: string; t: string; sty: string; fid: string; refs: number; job?: string; status?: string;
+  /** 11.12 prototip: video natija havolasi va ota natija (taxtada ulanadi) */
+  vid?: string; par?: string }
 export const K_SRC = 'render-src', K_OUT = 'render-out', MAX_SRC = 30, MAX_OUT = 60;
 const uid = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -37,12 +41,18 @@ export async function takeInbox(id: string): Promise<boolean> {
   await cachePut(kS(), [it, ...all].slice(0, MAX_SRC)); await cachePut(K_INBOX, box.filter(x => x.id !== id)); return true;
 }
 export async function delSrc(id: string): Promise<void> { await cachePut(kS(), (await listSrc()).filter(s => s.id !== id)); }
-export async function addOut(o: Omit<RenderOut, 'id' | 't'> & { t?: string }): Promise<RenderOut> {
-  const it: RenderOut = { ...o, id: o.job ? `j${o.job}` : uid('r'), t: o.t ?? new Date().toISOString() };
-  const all = (await listOut()).filter(x => x.id !== it.id);
-  await cachePut(kO(), [it, ...all].sort((a, b) => b.t.localeCompare(a.t)).slice(0, MAX_OUT)); return it;
+// 11.12: bir vaqtda tugagan bir nechta natija (variantlar, «Kun vaqti va fasl» 4 uslubi) bir-birini oʻchirib yubormasin —
+// oʻqish→yozish navbat bilan (oldin parallel addOut lardan faqat 1–2 tasi qolardi)
+let outQ: Promise<unknown> = Promise.resolve();
+function serial<T>(f: () => Promise<T>): Promise<T> { const p = outQ.then(f, f); outQ = p.catch(() => undefined); return p; }
+export function addOut(o: Omit<RenderOut, 'id' | 't'> & { t?: string }): Promise<RenderOut> {
+  return serial(async () => {
+    const it: RenderOut = { ...o, id: o.job ? `j${o.job}` : uid('r'), t: o.t ?? new Date().toISOString() };
+    const all = (await listOut()).filter(x => x.id !== it.id);
+    await cachePut(kO(), [it, ...all].sort((a, b) => b.t.localeCompare(a.t)).slice(0, MAX_OUT)); return it;
+  });
 }
-export async function delOut(id: string): Promise<void> { await cachePut(kO(), (await listOut()).filter(s => s.id !== id)); }
+export function delOut(id: string): Promise<void> { return serial(async () => { await cachePut(kO(), (await listOut()).filter(s => s.id !== id)); }); }
 
 const blobUrl = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 
