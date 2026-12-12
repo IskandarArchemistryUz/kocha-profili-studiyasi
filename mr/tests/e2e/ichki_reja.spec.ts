@@ -1,7 +1,10 @@
 import { test, expect } from './fx';
+// 12.12 (egasi 21:47): ichki rejalar keyingi bosqichda — avval faqat kvartiralarga boʻlish; true qilinsa sinov qaytadi
+const ICHKI_REJA = false;
 
 /** Kvartira ichki rejasi (31.10): albom «Reja» koʻrinishida xonalar (prixojaya, oshxona-mehmonxona, yotoqlar, hoʻl xonalar), ichki devorlar, eshiklar */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`albomda kvartira ichki rejasi · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
+  test.skip(!ICHKI_REJA, 'ichki reja keyingi bosqichda (egasi 12.12)');
   test.setTimeout(120_000);
   await page.setViewportSize({ width: w, height: 860 });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));

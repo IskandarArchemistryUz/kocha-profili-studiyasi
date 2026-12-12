@@ -9354,6 +9354,7 @@
 "Nimani oʻzgartiramiz? Masalan: «kechki yorugʻlik, hovlida odamlar»": ["","What should change? E.g. “evening light, people in the courtyard”","Что меняем? Например: «вечерний свет, люди во дворе»"],
 "shu natijadan: boshqa uslub yoki tavsif": ["","from this result: another style or prompt","из этого результата: другой стиль или описание"],
 "asos rasmdan, uslub va tavsif bilan": ["","from the base image, with style and prompt","из исходного изображения, со стилем и описанием"],
-"Harakatni tasvirlang (ixtiyoriy): masalan, «kamera hovli ustidan sekin oʻtadi»": ["","Describe the motion (optional): e.g. “the camera slowly glides over the courtyard”","Опишите движение (необязательно): например, «камера медленно проходит над двором»"]
+"Harakatni tasvirlang (ixtiyoriy): masalan, «kamera hovli ustidan sekin oʻtadi»": ["","Describe the motion (optional): e.g. “the camera slowly glides over the courtyard”","Опишите движение (необязательно): например, «камера медленно проходит над двором»"],
+"Yongʻin masofalari (56-jadval) qisqarmaydi.": ["","Fire distances (Table 56) are not reduced.","Противопожарные расстояния (табл. 56) не сокращаются."]
 }
 }

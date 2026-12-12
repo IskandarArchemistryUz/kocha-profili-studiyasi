@@ -1,10 +1,13 @@
 import { test, expect } from './fx';
+// 12.12 (egasi 21:47): ichki rejalar keyingi bosqichda — avval faqat kvartiralarga boʻlish; true qilinsa sinov qaytadi
+const ICHKI_REJA = false;
 
 /**
  * c79 (11.11, egasi: «koridor eni juda tor»): ShNQ 2.08.01-24, 40-band — qavat rejasida har kvartira dahliz / yoʻlak sof eni jadvali;
  * qator bosilsa kvartira tanlanadi va uning paneli haqiqiy en va talabni koʻrsatadi. Qizil — faqat meʼyordan kam boʻlsa.
  */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`kvartira yoʻlaklari eni · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
+  test.skip(!ICHKI_REJA, 'ichki reja keyingi bosqichda (egasi 12.12)');
   test.setTimeout(120_000);
   await page.setViewportSize({ width: w, height: 860 });
   // 12.11 (egasi): bu maʼlumot faqat ichki tekshiruv rejimida
