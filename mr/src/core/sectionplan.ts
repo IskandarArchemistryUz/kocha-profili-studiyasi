@@ -602,8 +602,8 @@ function decompOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: Grid
         }
       }
       const cm2 = pr ? cm : facadeModsFor(cen[0], mods);
-      for (const mir of [false, true]) {
-        const pc = chainOnce(C[0], cm2, size, gs, so, { poly: stub[0], ring: cen[0], mir, endBlind: !!pr }); if (!pc) continue;
+      {
+        const pc = chainOnce(C[0], cm2, size, gs, so, { poly: stub[0], ring: cen[0], endBlind: !!pr }); if (!pc) continue;
         if (!rest.length) { consider(pc); continue; }
         if (pr) { const m = mergePlans([pc, pr], [ax], jw, [cen[0], ring]); if (ext > 0) { m.chainExt = Math.round(((m.chainExt ?? 0) + ext) * 10) / 10; const ur = union([cen[0], ring, ...m.fireWalls.slice(-1).map(grow)]); if (ur.length === 1) m.extRing = ur[0]; } consider(m); }
         else { const m = structuredClone(pc); m.chainDrop = Math.round(((m.chainDrop ?? 0) + Ls - d) * 10) / 10; m.unbuilt = [...(m.unbuilt ?? []), ...inter([r], [hp(sg, d)])]; m.extRing = cen[0]; consider(m); }

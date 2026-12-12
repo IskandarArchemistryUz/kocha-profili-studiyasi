@@ -338,34 +338,52 @@ function coreF1(b: Bld, arm: Arm, k: number, sd: number): Core {
     entry: arm.box(k, k + arm.st / 2, -sd * b.H, -sd * CE) };
 }
 /**
- * 12.12 (egasi, 12–13-rasmlar: «T obrazda bitta seksiya … kalta tomoni qoida boʻyicha 6 m chiqadi seysmoshov uchun»): T tutashuvidagi
- * seksiya — qanotga tana tomondan ≤ 6 m chiqiq (QMQ 2.01.03-19, 3.1.1). Chiqiqning bir yarmida zina (yon fasadida derazasi) va liftlar
- * (eshiklari lift oldi tasmasiga), ikkinchi yarmida — kvartira (chiqiq va uning ostidagi derazasiz qator chuqurligi, yon va uch fasadlari).
- * Qanotning tana ostidagi derazasiz qatori — lift xolli (yoʻlakka ochiq). mir: zina chiqiqning s1 tomonida
+ * 12.12 (egasi, 12–13-rasmlar va 12:03 izohlari): T tutashuvidagi seksiya — qanotga tana tomondan ≤ 6 m chiqiq (QMQ 2.01.03-19, 3.1.1).
+ * Chiqiq — bitta kvartira; u tana ostidagi derazasiz qatorga faqat 2 m kiradi (dahliz, sanuzel — «u yerda deraza yoʻq»). Derazasiz
+ * qatorning ikki cheti (bir modul) — yondagi qator kvartiralariga (seksiya shu tomonda davom etsa), aks holda ombor; oʻrtasida lift xolli,
+ * liftlar bir chetda, yonidan chiqiq kvartirasiga yoʻlak. Zina — qatorda oddiy katak (fasadda derazali), yonida yarim modul yorugʻ
+ * choʻntak (yoʻlak derazasi, 325/328-band); joyi DP da tanlanadi (T 45 — oʻrtada, T 60 — chiqiq yonida).
+ * k — zina katagi boshi, sd2 — zina tomoni, ps — choʻntak zinadan keyin (+1) yoki oldin (−1), lm — liftlar oʻrta zonaning boshida (0) / oxirida (1)
  */
-function coreS(b: Bld, mir: boolean): Core | null {
+function coreS(b: Bld, k: number, sd2: number, ps: number, lm: 0 | 1, eL: boolean, eR: boolean): Core | null {
   const st = b.stub; if (!st) return null;
-  const a = b.arms[0], sd = st.sd, H = b.H, d = st.d, w = st.s1 - st.s0, LW = b.kgs.reduce((t, kg) => t + LDIM[kg][0], 0), LD = Math.max(...b.kgs.map(kg => LDIM[kg][1])), HW = Math.max(...b.kgs.map(kg => LOBW[kg]));
-  if (d < SL - 1e-6 || LW > d + 1e-6) return null;
-  const zone = SW + LD + HW, fw = w - zone; if (fw < 4.2) return null;
-  // t — chiqiq boshidan (zina tomoni) masofa; S(t) — qanot koordinatasi
-  const S = (t: number) => mir ? st.s1 - t : st.s0 + t, bx = (t0: number, t1: number, v0: number, v1: number) => a.box(Math.min(S(t0), S(t1)), Math.max(S(t0), S(t1)), sd * v0, sd * v1);
-  const zv0 = H + d - SL, stair = bx(0, SW, zv0, H + d), tamb = zv0 - H > 0.05 ? [bx(0, SW, H, zv0)] : [];
-  // chiqiq uchi chok boʻlsa — liftlar uchdan uzoqda (chok ortidagi kvartiraga tegmaydi, 230-band), ortgan joy — texnik
-  const top = st.endBlind ? H + LW : H + d, lifts: Lift[] = [], tex: XY[][] = []; let v = top;
-  for (const kg of b.kgs) { const [lw] = LDIM[kg]; const q = bx(SW, SW + LD, v - lw, v); lifts.push({ q, kg, door: [a.P(S(SW + LD), sd * (v - lw)), a.P(S(SW + LD), sd * v)] }); v -= lw; }
-  const lobby = [bx(SW + LD, zone, H, H + d)], hall = [bx(0, zone, CE, H)];
-  if (v - H > 0.05) lobby.push(bx(SW, SW + LD, H, v));
-  if (H + d - top > 0.05) tex.push(bx(SW, SW + LD, top, H + d));
-  const glaze: [XY, XY][] = st.endBlind ? [] : [[a.P(S(SW + LD), sd * (H + d)), a.P(S(zone), sd * (H + d))]];
-  // kvartira: chiqiq uchi ochiq boʻlsa — chiqiq va ostidagi qator (yon + uch fasad); chok boʻlsa — faqat yon fasad, chuqurligi 10,4 × fasad / en gacha,
-  // qolgan derazasiz qism — omborlar (xolldan kiriladi)
-  const fw2 = w - zone, front = d + (st.endBlind ? 0 : fw2), fv0 = Math.max(CE, H + d - 10.4 * front / fw2), fpoly = bx(zone, w, fv0, H + d);
-  const omb = fv0 - CE > 1.0 ? [bx(zone, w, CE, fv0)] : [];
-  if (!omb.length && fv0 - CE > 0.05) hall.push(bx(zone, w, CE, fv0));
-  return { kind: 'F', var: `S${mir ? 'r' : 'l'}`, arm: a.name, stair, tamb, lifts, lobby: [...lobby, ...hall], hall, ombor: omb, tex, give: [], glaze, zB: null,
-    occ: [[a.name, sd, st.s0, st.s1]], door: [a.name, S(SW / 2)], window: true, facade: w, extra: [{ poly: fpoly, door: [a.name, S((zone + w) / 2)] }],
-    entry: bx(SW, SW + a.st / 2, -H, -CE), entry2: bx(0, SW, H, Math.min(H + d, zv0 + 1.2)) };
+  const a = b.arms[0], sd = st.sd, H = b.H, d = st.d, e = a.st, hm = a.st / 2;
+  const LW = b.kgs.reduce((t, kg) => t + LDIM[kg][0], 0), LD = Math.max(...b.kgs.map(kg => LDIM[kg][1])), HW = Math.max(...b.kgs.map(kg => LOBW[kg]));
+  const m0 = st.s0 + e, m1 = st.s1 - e, SD = 2.0;
+  if (m1 - m0 < LW + 1.2 - 1e-6 || H - SD - LD - CE < HW - 1e-6) return null;
+  const B = (s0: number, s1: number, v0: number, v1: number, side = sd) => a.box(Math.min(s0, s1), Math.max(s0, s1), side * v0, side * v1);
+  // zina katagi va choʻntak (qatorda)
+  const [stair, tamb, zw] = stairBox(b, a, k, sd2), p0 = ps > 0 ? k + zw : k - hm, p1 = p0 + hm, c0 = Math.min(k, p0), c1 = Math.max(k + zw, p1);
+  if (sd2 === sd && Math.min(c1, st.s1) - Math.max(c0, st.s0) > 0.05) return null;          // chiqiq ostida deraza yoʻq
+  const pocket = B(p0, p1, CE, H, sd2), glaze: [XY, XY][] = [[a.P(p0, sd2 * H), a.P(p1, sd2 * H)]];
+  // lift xolli, liftlar, yoʻlak
+  const vL0 = H - SD - LD, vL1 = H - SD, buf = (lm === 0 ? eL : eR) ? Math.min(1.2, Math.max(0, m1 - m0 - LW - 1.2)) : 0;
+  const l0 = lm === 0 ? m0 + buf : m1 - buf - LW, lifts: Lift[] = []; let t = l0;
+  for (const kg of b.kgs) { const [w] = LDIM[kg]; lifts.push({ q: B(t, t + w, vL0, vL1), kg, door: [a.P(t, sd * vL0), a.P(t + w, sd * vL0)] }); t += w; }
+  const pass = lm === 0 ? B(l0 + LW, m1, vL0, vL1) : B(m0, l0, vL0, vL1), hall = [B(m0, m1, CE, vL0)];
+  const ombor: XY[][] = [];
+  if (buf > 0.05) ombor.push(lm === 0 ? B(m0, m0 + buf, vL0, vL1) : B(m1 - buf, m1, vL0, vL1));
+  if (!eL) ombor.push(B(st.s0, m0, CE, H)); if (!eR) ombor.push(B(m1, st.s1, CE, H));
+  // chiqiq kvartirasi: chiqiq + oʻrta zonada 2 m
+  const P = (s_: number, v: number) => a.P(s_, sd * v);
+  const fpoly = ccw([P(st.s0, H), P(m0, H), P(m0, vL1), P(m1, vL1), P(m1, H), P(st.s1, H), P(st.s1, H + d), P(st.s0, H + d)]);
+  const pm = lm === 0 ? (l0 + LW + m1) / 2 : (m0 + l0) / 2;
+  const occ: Occ[] = [[a.name, sd, eL ? m0 : st.s0, eR ? m1 : st.s1], [a.name, sd2, c0, c1]];
+  const opp = Math.min(c1, st.s1) - Math.max(c0, st.s0) > 0.05 && -sd2 === sd ? null : B(k, k + hm, CE, H, -sd2);
+  return { kind: 'F', var: `S${sd2 > 0 ? 'u' : 'd'}${ps > 0 ? '+' : '-'}${lm}${eL ? 'f' : 'o'}${eR ? 'f' : 'o'}`, arm: a.name, stair, tamb, lifts,
+    lobby: [...hall, pass, pocket], hall, ombor, tex: [], give: [], glaze, zB: null, occ, door: [a.name, k + zw / 2], window: true, facade: zw + hm,
+    extra: [{ poly: fpoly, door: [a.name, pm] }], entry: pocket, ...(opp ? { entry2: opp } : {}) };
+}
+/** T chiqigʻi seksiyasi uchun yadro variantlari: zina — seksiya oʻrtasiga eng yaqin oʻqlarda, ikkala tomonda */
+function stubCores(b: Bld, P0: number, P1: number): Core[] {
+  const st = b.stub!, a = b.arms[0], lo = Math.max(a.ra, a.s_of(P0)), hi = Math.min(a.rb, a.s_of(P1)), e = a.st, out: Core[] = [];
+  const eL = st.s0 - lo >= e - 0.05, eR = hi - st.s1 >= e - 0.05, mid = (lo + hi) / 2;
+  const xs = a.axes().filter(x => x >= lo - 0.05 && x <= hi - e + 0.05).sort((p, q) => Math.abs(p + e / 2 - mid) - Math.abs(q + e / 2 - mid)).slice(0, b.fast ? 2 : 4);
+  for (const k of xs) for (const sd2 of [1, -1]) for (const ps of [1, -1]) {
+    const p0 = ps > 0 ? k + e : k - e / 2; if (p0 < lo - 0.05 || p0 + e / 2 > hi + 0.05 || k + e > hi + 0.05) continue;
+    for (const lm of [0, 1] as const) { const c = coreS(b, k, sd2, ps, lm, eL, eR); if (c) out.push(c); }
+  }
+  return out;
 }
 /** B zina bloki (3 marsh, 2 lift oʻrtada): s0 dan +s tomonga 2 modul, fasaddan (si·H) 5,1 m */
 const zblock = (b: Bld, arm: Arm, s0: number, si: number): ZB => ({ arm: arm.name, s0, si, w: 2 * arm.st, poly: arm.box(s0, s0 + 2 * arm.st, si * (b.H - SBD), si * b.H) });
@@ -885,7 +903,7 @@ function endOpts(b: Bld, P: number, j: number, armsIn: Arm[], trim = false): str
   return o;
 }
 function coreOpts(b: Bld, P0: number, P1: number): Core[] {
-  if (b.stub) { const a = b.arms[0], q0 = a.p(b.stub.s0), q1 = a.p(b.stub.s1); if (P1 > q0 + 1e-6 && P0 < q1 - 1e-6) return P0 <= q0 + 1e-6 && P1 >= q1 - 1e-6 ? (b.stub.mir == null ? [false, true] : [b.stub.mir]).map(m => coreS(b, m)).filter((c): c is Core => !!c) : []; }
+  if (b.stub) { const a = b.arms[0], q0 = a.p(b.stub.s0), q1 = a.p(b.stub.s1); if (P1 > q0 + 1e-6 && P0 < q1 - 1e-6) return P0 <= q0 + 1e-6 && P1 >= q1 - 1e-6 ? stubCores(b, P0, P1) : []; }
   const nodesIn = b.nodes.filter(nd => P0 - 1e-6 < nd.pX && nd.pX < P1 + 1e-6);
   const inner = nodesIn.filter(nd => P0 + (nd.kind === 'sq' ? b.H : 0) - 1e-6 < nd.pX && nd.pX < P1 - (nd.kind === 'sq' ? b.H : 0) + 1e-6 && !(Math.abs(nd.pX - P0) < 1e-6 || Math.abs(nd.pX - P1) < 1e-6));
   const edge = nodesIn.filter(nd => nd.kind === 'mi' && (Math.abs(nd.pX - P0) < 1e-6 || Math.abs(nd.pX - P1) < 1e-6));
@@ -1013,7 +1031,8 @@ function skewRegion(b: Bld, a: Arm, s2: number, d: number): XY[] {
 /** kvartiraning ochiq (berk boʻlmagan) fasadi uzunligi */
 function frontOf(b: Bld, q: XY[]): number {
   let f = Math.max(sharedLen(q, b.outline, 0.05), b.ring ? sharedLen(q, b.ring, 0.05) : 0);
-  for (const a of b.arms) for (const [sd, s0, s1] of a.blind) { const p = a.P(s0, sd * b.H), r = a.P(s1, sd * b.H); f -= sharedLen(q, [p, r, p], 0.05); }
+  // 12.12: [p, r, p] — ikki qirra (p→r, r→p): umumiy uzunlik ikki marta sanalardi — yarmi
+  for (const a of b.arms) for (const [sd, s0, s1] of a.blind) { const p = a.P(s0, sd * b.H), r = a.P(s1, sd * b.H); f -= sharedLen(q, [p, r, p], 0.05) / 2; }
   return f;
 }
 function cornerParts(b: Bld, P0: number, P1: number, nd: Nd): [number, number] { const c = nd.kind === 'sq' ? b.H : nd.c; return [nd.pX - c - P0, P1 - (nd.pX + c)]; }
