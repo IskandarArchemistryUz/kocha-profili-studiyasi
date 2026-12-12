@@ -267,8 +267,10 @@ test('B2: lineyka, uchastka (1-qadamdan), aksonometriyada quyoshni sudrash, mode
   await page.locator('#exRen').click();
   await expect(page).toHaveURL(/render\.html/, { timeout: 30_000 });
   await page.click('#pwNew'); await expect(page).toHaveURL(/render\.html\?p=s_\w+#\/s\//, { timeout: 20_000 });   // 22.11: Render eshigi
-  await expect(page.locator('.ren-base .fr')).toHaveText('Joyshunos');
-  await expect(page.locator('#subj button[aria-pressed=true]')).toHaveText('Aksonometriya');
+  // 12.12: Render sodda koʻrinishi — manba va «Nima tasvirlangan» «Nozik sozlash» ichida
+  await page.locator('#rsRow [data-pop=tune]').click();
+  await expect(page.locator('.rs-pop .glabel .ok')).toHaveText('Joyshunos dan keldi, oʻzi aniqlandi');
+  await expect(page.locator('#rsSubj button[aria-pressed=true]')).toHaveText('Aksonometriya');
   expect(errs).toEqual([]);
 });
 
