@@ -302,7 +302,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
     // 06.12 (egasi, 4-talab): seksiya uzunligi va liftlar soni qavatdan — ShNQ 2.08.01-24 (222, 224, 228, 6-ilova; 173–175): binoning qavatlari,
     // yuqori qavat polining sathi (yer sathidan), qavat balandligi, qavatdagi yashovchilar (hisob uchun: kvartiralar maydoni / 1 kishiga m²)
     const L = bLevels(S, b), topZ = L.at(b.floors - 1), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : S.floorHeight;
-    const so: SecOpts = { floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (S.netToGross || 0.75) / Math.max(10, S.m2PerPerson || 28), lifts: 'ikki' };
+    const so: SecOpts = { mix: S.aptMix, floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (S.netToGross || 0.75) / Math.max(10, S.m2PerPerson || 28), lifts: 'ikki' };
     const size = S.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic }, so);
     // qoʻlda tahrir: kalit mos boʻlsa — tahrirlangan reja
     let edited: 'ok' | 'eskirgan' | undefined, genPlan: RulePlan | undefined;
