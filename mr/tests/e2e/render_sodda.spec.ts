@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const B64 = readFileSync(join(process.cwd(), 'tests/e2e/fixtures/terrarium.png')).toString('base64');
 const API = 'https://api.test', R2 = 'https://r2.test';
 
-async function mock(page: Page, o: { vid?: boolean } = {}): Promise<Record<string, unknown>[]> {
+async function mock(page: Page, o: { vid?: boolean; owner?: boolean } = {}): Promise<Record<string, unknown>[]> {
   const posted: Record<string, unknown>[] = [];
   const jobs = new Map<string, { n: number; body: Record<string, unknown> }>();
   const view = (id: string, full: boolean) => {
@@ -21,7 +21,7 @@ async function mock(page: Page, o: { vid?: boolean } = {}): Promise<Record<strin
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: 40, trialsLeft: 0, owner: false });
-    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { ...(o.vid === false ? {} : { vid: { coins: 20 }, magi2: { coins: 5 }, flux31: { coins: 8 }, hwan: { coins: 8 } }), fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: false, parallel: 4 });
+    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { ...(o.vid === false ? {} : { magi2: { coins: 5 }, hwan: { coins: 8 } }), fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: !!o.owner, parallel: 4 });
     if (u.pathname === '/render/upload-url') return json(200, { key: 'in/u1/1.webp', url: `${R2}/put/1`, method: 'PUT', headers: { 'content-type': 'image/webp' } });
     if (u.pathname === '/render/jobs' && m === 'POST') { const b = r.request().postDataJSON(); posted.push(b); const id = String(posted.length); jobs.set(id, { n: 0, body: b }); return json(200, { id, status: 'running', engine: b.engine, coins: 2, downgraded: false, balance: 38 }); }
     const jm = /^\/render\/jobs\/(\d+)$/.exec(u.pathname);
@@ -93,17 +93,18 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
 
   // Animatsiya: natija ustidagi tugma → harakat, davomiylik, narx → video natija
   await page.locator('#rsView button', { hasText: 'Natija' }).click();
+  await expect(page.locator('#rsTools [data-tool=rejaga]')).toHaveCount(0);   // 12.12: «Rejaga qaytarish» hozircha faqat egasiga
   await page.locator('#rsTools [data-tool=video]').click();
   await expect(page.locator('.rs-pop.p-video')).toBeVisible();
   await page.locator('#rsMove [data-move=yaqinlashish]').click();
   await expect(page.locator('#rsVid')).toContainText('Yaqinlashish · 5 s');
   await expect(page.locator('#rsGo')).toContainText('Video yaratish');
-  // 12.12: ikki model — sukut boʻyicha Magi 2 (arzon), Seedance 2.5 ga oʻtish narxni oʻzgartiradi
-  await expect(page.locator('#rsVEng button')).toHaveText(['Magi 2 · 1080p', 'Happy Wan · 1080p', 'FLUX 3.1 Video · 1080p', 'Seedance 2.5 · 720p']);
+  // 12.12 (egasi): ikki model — sukut boʻyicha Magi 2, Happy Wan ga oʻtish narxni oʻzgartiradi
+  await expect(page.locator('#rsVEng button')).toHaveText(['Magi 2 · 1080p', 'Happy Wan · 1080p']);
   await expect(page.locator('#rsVEng [data-eng=magi2]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#rsGo .ren-price')).toContainText('5 tanga');
-  await page.locator('#rsVEng [data-eng=vid]').click();
-  await expect(page.locator('#rsGo .ren-price')).toContainText('20 tanga');
+  await page.locator('#rsVEng [data-eng=hwan]').click();
+  await expect(page.locator('#rsGo .ren-price')).toContainText('8 tanga');
   await page.locator('#rsVEng [data-eng=magi2]').click();
   await page.locator('#rsGo').click();
   await expect.poll(() => { const b = posted[posted.length - 1]; return `${b.engine}:${b.motion}:${b.dur}`; }, { timeout: 15_000 }).toBe('magi2:yaqinlashish:5');
@@ -132,7 +133,7 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
 });
 
 /* 11.12 23:12 egasi: «landshaftni rasmdan CAD ga — Master reja va Bogʻshunosga qaytarish» → «Rejaga qaytarish» (prototip, brauzerda, tanga yoʻq) */
-test('12.12 Animatsiya serverda hozircha faqat egasiga: boshqalarga karta va «/video» — «tez orada»', async ({ page }) => {
+test('12.12 Animatsiya: server video dvigatelini bermasa — karta va «/video» «tez orada»', async ({ page }) => {
   await page.route(/fonts\.g/, r => r.abort());
   await page.addInitScript(() => { try { localStorage.removeItem('ren-state'); localStorage.setItem('mr-lang', 'uz'); } catch { /* */ } });
   await mock(page, { vid: false });
@@ -155,7 +156,7 @@ test('11.12 Rejaga qaytarish: tepadan natija → qatlamlar, daraxtlar → DXF (U
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load|status of 40[124]/.test(m.text())) errs.push(`console: ${m.text().slice(0, 200)}`); });
   await page.route(/fonts\.g/, r => r.abort());
   await page.addInitScript(() => { try { if (!sessionStorage.getItem('renInit')) { sessionStorage.setItem('renInit', '1'); localStorage.removeItem('ren-state'); localStorage.removeItem('render-base'); localStorage.setItem('ren-mode', 'sahna'); localStorage.setItem('mr-lang', 'uz'); } } catch { /* */ } });
-  await mock(page);
+  await mock(page, { owner: true });   // 12.12: egasi koʻrigigacha faqat egasiga
   await page.goto('./render.html?asosiy=1');
   await page.waitForSelector('#rsBody', { state: 'attached' });
   await page.evaluate(async b64 => {

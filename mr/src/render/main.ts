@@ -73,15 +73,15 @@ const UP = new Map<string, { key: string; w: number; h: number }>();   // mahall
 const FOLLOW = new Set<string>();         // kuzatilayotgan ishlar
 const HIDDEN_K = 'ren-hidden';
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDDEN_K) || '[]') as string[]; } catch { return []; } };
-const DEF_COINS: Record<Engine, number> = { vid: 20, magi2: 5, flux31: 8, hwan: 8, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
+const DEF_COINS: Record<Engine, number> = { magi2: 5, hwan: 8, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
 const coinsOf = (e: Engine) => CFG?.engines?.[e]?.coins ?? DEF_COINS[e];
 /** 12.12: Animatsiya serverda bor — hozircha faqat egasiga (lab); boshqalarga «tez orada». Konfig hali kelmagan boʻlsa — ochiq */
 const vidOn = (): boolean => vidEngs().length > 0;
-/** 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): ikki video modeli — Magi 2 (1080p, arzon) va Seedance 2.5 (720p); konfigda borlari */
+/** 12.12 (egasi): ikki video modeli — Magi 2 (aylanishda eng yaxshi) va Happy Wan (geometriyani eng aniq saqlaydi), 1080p; konfigda borlari */
 /* 12.12 13:30 egasi: «falda boʻlsa ularniyam qoʻshaylik, test qilaylik» — FLUX 3.1 Video va Happy Wan (sinov uchun) */
-type VidEng = 'magi2' | 'hwan' | 'flux31' | 'vid';
-const VID_M: Record<VidEng, { n: string; q: string }> = { magi2: { n: 'Magi 2', q: '1080p' }, hwan: { n: 'Happy Wan', q: '1080p' }, flux31: { n: 'FLUX 3.1 Video', q: '1080p' }, vid: { n: 'Seedance 2.5', q: '720p' } };
-const vidEngs = (): VidEng[] => (['magi2', 'hwan', 'flux31', 'vid'] as const).filter(e => !CFG || !!CFG.engines?.[e]);
+type VidEng = 'magi2' | 'hwan';
+const VID_M: Record<VidEng, { n: string; q: string }> = { magi2: { n: 'Magi 2', q: '1080p' }, hwan: { n: 'Happy Wan', q: '1080p' } };
+const vidEngs = (): VidEng[] => (['magi2', 'hwan'] as const).filter(e => !CFG || !!CFG.engines?.[e]);
 const vidEng0 = (): VidEng => vidEngs()[0] ?? 'magi2';
 let upBusy = '';
 const UPM_K = 'ren-up-mode';
@@ -611,7 +611,7 @@ function openPop(name: string): void { pop = name; if (name === 'slash') slashI 
 function closePop(): void { pop = ''; if (rsTa.value.startsWith('/')) rsTa.value = A.extra; paintSodda(); }
 
 /* ---- andozalar (2) ---- */
-/** 11.12: karta rasmlari — haqiqiy Nano Banana 3 natijalari (bitta loyiha, 13 uslub sinovi), video — Seedance sinovi */
+/** 11.12: karta rasmlari — haqiqiy Nano Banana 3 natijalari (bitta loyiha, 13 uslub sinovi), video — sinov kadri */
 interface Card { id: string; t: string; tag: string; d: () => string; img?: () => string | string[]; f?: string; soon?: boolean; play?: boolean }
 const CARDS: Card[] = [
   { id: 'foto', t: 'Foto-real koʻrinish', tag: 'Rasm', d: () => tf('bitta kadr · ${c} tanga', { c: coinsOf(A.engine) }), img: () => styImg('foto') },
@@ -650,7 +650,7 @@ const SKILLS: Skill[] = [
   { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, on: () => false },
   { c: 'rakurslar', t: 'Rakurslar toʻplami: sahnadagi kameralardan', i: IC2.cam, on: () => false },
   { c: 'video', t: 'Animatsiya: natija yoki asosdan qisqa video (aylanma, yaqinlashish, dron)', i: IC2.film, p: () => tf('${c} tanga', { c: coinsOf(vidEng0()) }), on: () => !!base(), run: () => { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); } },
-  { c: 'rejaga', t: 'Rejaga qaytarish: tepadan landshaftni qatlam va daraxtlarga, DXF va GeoJSON ga', i: IC2.layers, on: () => !!curOut() || !!base(), run: () => void openLs(curOut()) },
+  { c: 'rejaga', t: 'Rejaga qaytarish: tepadan landshaftni qatlam va daraxtlarga, DXF va GeoJSON ga', i: IC2.layers, on: () => !!CFG?.owner && (!!curOut() || !!base()), run: () => void openLs(curOut()) },
   { c: 'taqdimot', t: 'Master reja taqdimoti', i: IC2.slides, on: () => false },
 ];
 const SOON = new Set(['belgilab', 'rakurslar', 'taqdimot']);
@@ -875,7 +875,7 @@ function vidEl(o: RenderOut): HTMLVideoElement {
   if (!el.getAttribute('src')) void freshVid(o).then(u => { if (u && VEL?.el === el) { el.src = u; void el.play().catch(() => { /* avtoijro taqiqlangan */ }); } });
   VEL = { id: o.id, el }; return el;
 }
-/** Animatsiya: boshlangʻich kadr → server (engine 'vid') → video natija; ota natija (par) taxtada ulanadi */
+/** Animatsiya: boshlangʻich kadr → server (Magi 2 / Happy Wan) → video natija; ota natija (par) taxtada ulanadi */
 async function videoGo(): Promise<void> {
   const b = base(), v = VID; if (!b || busy || !v) return;
   track('ren/video');
@@ -920,7 +920,8 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
         tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
         tool('chz', ICON.arrow, 'Chizmadonga', () => void toChizmadon(o)),
-        tool('rejaga', IC2.layers, 'Rejaga qaytarish', () => void openLs(o), tr('Tepadan landshaft: qatlamlar va daraxtlar → DXF, GeoJSON')),
+        // 12.12: «Rejaga qaytarish» — egasi koʻrigigacha faqat egasiga
+        ...(CFG?.owner ? [tool('rejaga', IC2.layers, 'Rejaga qaytarish', () => void openLs(o), tr('Tepadan landshaft: qatlamlar va daraxtlar → DXF, GeoJSON'))] : []),
         tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('PNG, kattalashtirish usullari, soʻrov matni, oʻchirish')),
       ])) : null,
     h('span', { class: 'rs-tag glass' }, ...(o && v !== 'asos' ? [h('b', {}, o.name), h('code', {}, o.model)] : [h('b', {}, tr('Asos rasm')), b.w ? h('code', {}, `${b.w}×${b.h}`) : null, h('code', {}, tr((FROM[b.from] ?? FROM.fayl)[0]))])),
@@ -980,7 +981,7 @@ function boardEl(): HTMLElement {
             h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'video', onclick: () => enterVid(o.id) }, ic(IC2.film), tr('Animatsiya')),
             h('button', { type: 'button', class: 'btn btn-sm', disabled: !o.job || !!upBusy, onclick: () => void upscale(o, 'up2') }, ic(ICON.up), '×2'),
             h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { startOff = true; void asBase(o); } }, ic(IC2.base), tr('Asos qilish')),
-            h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'rejaga', onclick: () => void openLs(o) }, ic(IC2.layers), tr('Rejaga'))]),
+            CFG?.owner ? h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'rejaga', onclick: () => void openLs(o) }, ic(IC2.layers), tr('Rejaga')) : null]),
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openViewer(o.id) }, ic(IC2.more), tr('Batafsil')));
       }
     });
