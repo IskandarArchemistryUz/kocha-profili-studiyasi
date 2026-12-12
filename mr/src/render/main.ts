@@ -357,6 +357,7 @@ function errText(e: unknown): string {
 async function go(): Promise<void> {
   if (SODDA && VID) return videoGo();
   const b = base(); if (!b || busy) return;
+  const fromO = CHAIN, tail = DLBL ? ` · ${DLBL}` : ''; CHAIN = null; DLBL = '';   // 12.12 prototip: taxtada natija tugunidan tortilgan render — kirish shu natija
   track('ren/run');
   if (!CFG && !await loadCfg()) { err = errText(new ApiError('offline', '')); renderRight(); return; }
   if (!CFG!.enabled) { err = tr('Render vaqtincha ishlamayapti'); renderRight(); return; }
@@ -367,7 +368,7 @@ async function go(): Promise<void> {
   const tick = () => { prog = n > 1 ? tf('Yaratilmoqda… ${i} / ${n}', { i: Math.min(n, ok + bad + 1), n }) : tr('Yaratilmoqda… (20–60 soniya)'); renderStage(); renderRight(); };
   prog = tr('Rasm yuklanmoqda…'); renderStage(); renderRight();
   try {
-    const inp = await upKey(`b:${b.id}`, b.img, CFG!.maxSide || 2048);
+    const inp = fromO ? await upKey(`v:${fromO.id}`, await readable(fromO), CFG!.maxSide || 2048) : await upKey(`b:${b.id}`, b.img, CFG!.maxSide || 2048);
     const refs: { key: string; role: string }[] = [];
     for (const r of REFS) refs.push({ key: (await upKey(`r:${r.id}`, r.img, r.role === 'odamlar' ? 1536 : 1024)).key, role: r.role });   // personaj varagʻi: 4 holat — kattaroq
     const orig = (await shrink(b.img, 512)).url;
@@ -383,7 +384,7 @@ async function go(): Promise<void> {
       if (j.downgraded) toast(tr('Bugungi chegara: Pro oʻrniga Tez ishlatildi'));
       FOLLOW.add(j.id);
       waits.push(waitJob(j.id).then(async r => {
-        if (r.status === 'done' && await keep(r, b.id, `${b.name} · ${styN}`, orig)) {
+        if (r.status === 'done' && await keep(r, b.id, `${b.name} · ${styN}${tail}`, orig, fromO ? { par: fromO.id } : {})) {
           ok++; first ||= `j${r.id}`; OUT = await listOut(); view = 'natija';
           if (plus) {   // Foto+: shu natijadan «Ijodiy» ×2 — alohida natija sifatida qoʻshiladi
             prog = tr('Foto+ — realizm qoʻshilmoqda… (1–2 daqiqa)'); renderStage(); renderRight();
@@ -418,7 +419,7 @@ async function upscale(o: RenderOut, engine: Engine): Promise<void> {
     FOLLOW.add(j.id);
     const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
     const lbl = engine === 'enhance' ? tr('Tiniqlashtirilgan') : upLabel(engine);
-    const it = r.status === 'done' ? await keep(r, o.srcId, `${o.name} · ${lbl}`, o.orig) : null;
+    const it = r.status === 'done' ? await keep(r, o.srcId, `${o.name} · ${lbl}`, o.orig, { par: o.id }) : null;
     upBusy = '';
     if (it) { OUT = await listOut(); renderAll(); if (SODDA && !viewer) { selOut = it.id; view = 'natija'; paintSodda(); } else openViewer(it.id); }
     else { toast(tr('Render bajarilmadi — tanga qaytarildi. Boshqa uslub yoki rasm bilan urinib koʻring.') + (r.errDetail ? ` · ${r.errDetail}` : '')); renderViewer(); }
@@ -944,6 +945,69 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
 }
 
 /* ---- Taxta (5): natijalar daraxti ---- */
+/* 12.12 prototip (egasi: «nuqtani choʻzib ulab render, animatsiya qilib boʻlmas ekan»): har tugunning oʻng chetida ulagich.
+   Tortib boʻsh joyga qoʻyilsa (yoki bosilsa) — yangi amal tuguni: avval amal roʻyxati, keyin tavsif, model, narx va «Ishga tushirish».
+   Natija tayyor boʻlgach oddiy tugun boʻlib, oʻz otasiga sim bilan ulanadi (RenderOut.par). */
+type DKind = 'render' | 'kun' | 'video';
+let DRAFT: { from: string; x: number; y: number; k: DKind | ''; p: string; mv: string; run?: boolean } | null = null;
+let CHAIN: RenderOut | null = null, DLBL = '';
+const DW = 292;
+function draftEl(): HTMLElement | null {
+  const D = DRAFT; if (!D) return null;
+  const fo = OUT.find(o => o.id === D.from) ?? null, fs = fo ? null : SRC.find(s => s.id === D.from) ?? null;
+  if (!fo && !fs) { DRAFT = null; return null; }
+  const own = !!CFG?.owner, close = () => { DRAFT = null; paintSodda(); };
+  const head = (icon: string, t: string) => h('div', { class: 'dh' }, ic(icon), h('b', {}, tr(t)),
+    D.run ? null : h('button', { type: 'button', class: 'x', 'aria-label': tr('Yopish'), onclick: close }, ic(ICON.x)));
+  const box = (kids: (Node | null)[], cls = '') => h('div', { class: `rs-draft glass ${cls}`, id: 'rsDraft', style: `left:${D.x}px;top:${D.y}px;width:${DW}px` }, ...kids.filter((x): x is Node => !!x));
+  if (D.run) return box([head(D.k === 'video' ? IC2.film : D.k === 'kun' ? ICON.sun : ICON.spark, D.k === 'video' ? 'Animatsiya' : D.k === 'kun' ? 'Kun vaqti va fasl' : 'Render'),
+    h('div', { class: 'drun' }, kolba('255,197,61', 40), h('span', {}, prog || tr('Yaratilmoqda…')))], 'run');
+  if (!D.k) {
+    const pick = (k: DKind | 'up' | 'rejaga') => {
+      if (k === 'up') { DRAFT = null; if (fo) void upscale(fo, 'up2'); paintSodda(); return; }
+      if (k === 'rejaga') { DRAFT = null; void openLs(fo); paintSodda(); return; }
+      D.k = k; paintSodda(); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#rsDraft textarea')?.focus());
+    };
+    const vid = !!fo?.vid;
+    const row = (k: DKind | 'up' | 'rejaga', icon: string, t: string, d: string, price: string | null, on: boolean) =>
+      h('button', { type: 'button', class: 'di', 'data-act': k, disabled: !on, onclick: () => pick(k) }, h('i', {}, ic(icon)), h('span', {}, h('b', {}, tr(t)), h('small', {}, d)), price ? h('em', {}, price) : null);
+    const cost = (c: number) => (own ? null : tf('${c} tanga', { c }));
+    return box([head(IC2.plus, 'Yangi amal'),
+      h('div', { class: 'dl' },
+        row('render', ICON.spark, 'Render', tr(fo ? 'shu natijadan: boshqa uslub yoki tavsif' : 'asos rasmdan, uslub va tavsif bilan'), cost(coinsOf(A.engine)), !vid),
+        row('kun', ICON.sun, 'Kun vaqti va fasl', tr('kunduz, oltin soat, kechki chiroqlar, qish'), cost(coinsOf(A.engine) * 4), !vid),
+        row('video', IC2.film, 'Animatsiya', vidOn() ? tr('5 soniyalik video: aylanma, yaqinlashish, dron') : tr('tez orada'), vidOn() ? cost(coinsOf(vidEng0())) : null, !vid && vidOn()),
+        fo ? row('up', ICON.up, 'Kattalashtirish ×2', tr('aniqlik ikki barobar'), cost(coinsOf('up2')), !vid && !!fo.job && !upBusy) : null,
+        fo && own ? row('rejaga', IC2.layers, 'Rejaga qaytarish', tr('qatlamlar va daraxtlar → DXF, GeoJSON'), tr('bepul'), !vid) : null,
+        vid ? h('p', { class: 'dn' }, tr('Videodan keyingi amallar (taqdimot, montaj) tez orada')) : null)]);
+  }
+  const isV = D.k === 'video', price = isV ? coinsOf(vidEng0()) : coinsOf(A.engine) * (D.k === 'kun' ? 4 : 1);
+  const ta = h('textarea', { rows: 3, placeholder: tr(isV ? 'Harakatni tasvirlang (ixtiyoriy): masalan, «kamera hovli ustidan sekin oʻtadi»' : 'Nimani oʻzgartiramiz? Masalan: «kechki yorugʻlik, hovlida odamlar»'),
+    oninput: (e: Event) => { D.p = (e.target as HTMLTextAreaElement).value; },
+    onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void runDraft(); } } }) as HTMLTextAreaElement;
+  ta.value = D.p;
+  return box([head(isV ? IC2.film : D.k === 'kun' ? ICON.sun : ICON.spark, isV ? 'Animatsiya' : D.k === 'kun' ? 'Kun vaqti va fasl' : 'Render'),
+    ta,
+    isV ? h('div', { class: 'dmv seg sm', role: 'group', 'aria-label': tr('Kamera harakati') },
+      ...MOVES.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': D.mv === k, onclick: () => { D.mv = k; paintSodda(); } }, tr(n)))) : null,
+    h('div', { class: 'df' },
+      isV ? h('span', { class: 'rs-chip' }, h('b', {}, VID_M[vidEng0()].n), h('span', { class: 'n' }, tf('${d} s', { d: 5 })))
+        : h('button', { type: 'button', class: 'rs-chip', title: tr('Modelni tanlash'), onclick: () => openPop('model') }, h('b', {}, engLabel(A.engine)), ic(ICON.chev)),
+      D.k === 'render' ? h('button', { type: 'button', class: 'rs-chip', title: tr('Uslub'), onclick: () => openPop('uslub') }, A.sty ? h('img', { src: styImg(A.sty), alt: '' }) : null, h('b', {}, A.sty ? styName(A.sty) : tr('Referens boʻyicha'))) : null,
+      h('span', { class: 'sp' }),
+      h('button', { type: 'button', class: 'btn btn-primary btn-sm', id: 'rsDraftGo', disabled: busy || (!!CFG && !CFG.enabled), onclick: () => void runDraft() },
+        ic(isV ? IC2.film : ICON.spark), tr('Ishga tushirish'), own ? null : h('em', { class: 'ren-price' }, tf('${c} tanga', { c: price }))))]);
+}
+async function runDraft(): Promise<void> {
+  const D = DRAFT; if (!D || !D.k || busy) return;
+  const fo = OUT.find(o => o.id === D.from) ?? null, sid = fo ? fo.srcId : D.from;
+  if (SRC.some(s => s.id === sid)) setBase(sid); else if (fo) { await asBase(fo); }
+  D.run = true; A.extra = D.p.trim(); save(); DLBL = A.extra.length > 30 ? `${A.extra.slice(0, 29)}…` : A.extra;
+  try {
+    if (D.k === 'video') { VID = { eng: vidEng0(), move: D.mv, dur: 5, life: ['odamlar', 'transport'], from: fo && SRC.some(s => s.id === sid) ? fo.id : '' }; await videoGo(); }
+    else { andoza = null; BATCH = D.k === 'kun' ? ['foto', 'oltin', 'kech', 'qish'] : null; if (D.k === 'kun') andoza = 'kun'; CHAIN = fo && SRC.some(s => s.id === sid) ? fo : null; await go(); }
+  } finally { CHAIN = null; VID = null; if (DRAFT === D) DRAFT = null; BV.fit = true; paintSodda(); }
+}
 function boardEl(): HTMLElement {
   const box = h('div', { class: 'rs-board', id: 'rsBoard' });
   const world = h('div', { class: 'rs-world' });
@@ -951,37 +1015,39 @@ function boardEl(): HTMLElement {
   const rows: [RenderSrc | null, RenderOut[]][] = [];
   for (const s of SRC) { const os = OUT.filter(o => o.srcId === s.id); if (os.length || s.id === baseId) rows.push([s, os]); }
   const orphan = OUT.filter(o => !SRC.some(s => s.id === o.srcId)); if (orphan.length) rows.push([null, orphan]);
-  const BW = 260, RW = 220, RH = Math.round(RW * 9 / 16), CAP = 40, GX = 28, GY = 18, PER = 2, X0 = BW + 110;   // natijalar 2 qatorli toʻrda; sim har biriga asosdan (keyingi ustunlarga qatorlar orasidan)
+  const BW = 260, RW = 220, RH = Math.round(RW * 9 / 16), CAP = 40, GX = 90, GY = 18, X0 = BW + 110;   // 12.12: daraxt — ustun = hosila chuqurligi
   let y = 0, maxX = BW, sel: HTMLElement | null = null;
   const node = (x: number, yy: number, w: number, hh: number, img: string, cap: string, sub: string, cls: string, attrs: Record<string, unknown>) =>
     h('button', { type: 'button', class: `rs-node ${cls}`, style: `left:${x}px;top:${yy}px;width:${w}px`, ...attrs },
       h('img', { src: img, alt: '', draggable: 'false', style: `height:${hh}px` }), cls.includes('vid') ? h('i', { class: 'pl' }, ic(IC2.play)) : null, h('span', { class: 'cp' }, h('b', {}, cap), h('span', {}, sub)));
   const pos = new Map<string, [number, number]>();
+  const ports: [string, number, number][] = [];   // 12.12 prototip: tugun ulagichi (oʻng chet oʻrtasi)
   for (const [s, os] of rows) {
     const bh = s ? Math.round(BW * (s.w && s.h ? s.h / s.w : 9 / 16)) : 0;
-    const nr = Math.min(PER, Math.max(1, os.length)), colH = nr * (RH + CAP) + (nr - 1) * GY, blk = Math.max(bh + CAP, colH);
+    // 12.12 prototip: daraxt joylashuvi — hosila oʻz otasining oʻngida (ustun = chuqurlik), ota birinchi bolasi bilan bir qatorda
+    const sorted = [...os].sort((a, c) => a.t.localeCompare(c.t)), ids = new Set(sorted.map(o => o.id));
+    const kids = new Map<string, RenderOut[]>(), roots: RenderOut[] = [];
+    for (const o of sorted) { if (o.par && ids.has(o.par)) { if (!kids.has(o.par)) kids.set(o.par, []); kids.get(o.par)!.push(o); } else roots.push(o); }
+    const plan = new Map<string, [number, number]>(), order: RenderOut[] = []; let slot = 0;
+    const walk = (o: RenderOut, d: number): void => { plan.set(o.id, [d, slot]); order.push(o); const ch = kids.get(o.id) ?? []; if (!ch.length) slot++; else ch.forEach(c => walk(c, d + 1)); };
+    roots.forEach(o => walk(o, 0));
+    const nr = Math.max(1, slot), colH = nr * (RH + CAP) + (nr - 1) * GY, blk = Math.max(bh + CAP, colH);
     const by = y + (blk - bh - CAP) / 2, ry = y + (blk - colH) / 2;
     if (s) world.append(node(0, by, BW, bh, s.img, s.name, tr((FROM[s.from] ?? FROM.fayl)[0]), `base${s.id === baseId ? ' on' : ''}`, { 'data-node': s.id, title: tr('Asos rasm'),
       onclick: () => { setBase(s.id); selNode = ''; selOut = ''; paintSodda(); }, ondblclick: () => { setBase(s.id); startOff = true; setMode('sahna'); } }));
     else world.append(h('span', { class: 'rs-rowlbl', style: `left:0;top:${y + 8}px` }, tr('Boshqa natijalar')));
-    const sorted = [...os].sort((a, c) => a.t.localeCompare(c.t));
-    sorted.forEach((o, j) => {
-      const x = X0 + Math.floor(j / PER) * (RW + GX), yy = ry + (j % PER) * (RH + CAP + GY); maxX = Math.max(maxX, x + RW);
+    if (s) ports.push([s.id, BW, by + (bh + CAP) / 2]);
+    order.forEach(o => {
+      const [dc, sl] = plan.get(o.id)!, x = X0 + dc * (RW + GX), yy = ry + sl * (RH + CAP + GY); maxX = Math.max(maxX, x + RW);
       const cap = o.name.split(' · ').slice(1).join(' · ') || o.name;
-      pos.set(o.id, [x, yy]);
+      pos.set(o.id, [x, yy]); ports.push([o.id, x + RW, yy + (RH + CAP) / 2]);
       world.append(node(x, yy, RW, RH, o.src, cap, o.model, `res${o.vid ? ' vid' : ''}${o.id === selNode ? ' on' : ''}`, { 'data-node': o.id, title: o.name,
         onclick: () => { selNode = o.id; selOut = o.id; if (o.srcId && o.srcId !== baseId && SRC.some(q => q.id === o.srcId)) setBase(o.srcId); paintSodda(); }, ondblclick: () => openViewer(o.id) }));
-      const pp = o.par ? pos.get(o.par) : undefined;
-      if (pp) {   // video (yoki boshqa hosila) — oʻz natijasiga ulanadi
-        const p = document.createElementNS(NS, 'path'), x1 = pp[0] + RW, y1 = pp[1] + (RH + CAP) / 2, y2 = yy + (RH + CAP) / 2, m = (x1 + x) / 2;
-        if (x - x1 <= GX + 1) p.setAttribute('d', `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x} ${y2}`);
-        else { const gy = nr > 1 ? ry + RH + CAP + GY / 2 : ry - GY / 2; p.setAttribute('d', `M${x1} ${y1} C${x1 + 14} ${y1} ${x1 + 6} ${gy} ${x1 + 20} ${gy} L${x - 22} ${gy} C${x - 6} ${gy} ${x - 14} ${y2} ${x} ${y2}`); }   // oradagi tugun ustidan emas, qatorlar orasidan
-        p.setAttribute('class', 'd'); svg.append(p);
-      } else if (s) {
-        const p = document.createElementNS(NS, 'path'), x1 = BW, y1 = by + (bh + CAP) / 2, y2 = yy + (RH + CAP) / 2, m = x1 + 56;
-        if (x === X0) p.setAttribute('d', `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x} ${y2}`);
-        else { const gy = nr > 1 ? ry + RH + CAP + GY / 2 : ry - GY / 2; p.setAttribute('d', `M${x1} ${y1} C${m} ${y1} ${m} ${gy} ${X0 - 12} ${gy} L${x - 22} ${gy} C${x - 6} ${gy} ${x - 14} ${y2} ${x} ${y2}`); }
-        svg.append(p);
+      const pp = o.par ? pos.get(o.par) : undefined, ym = yy + (RH + CAP) / 2;
+      if (pp || s) {   // video yoki boshqa hosila — oʻz natijasiga, qolganlari — asosga
+        const p = document.createElementNS(NS, 'path'), x1 = pp ? pp[0] + RW : BW, y1 = pp ? pp[1] + (RH + CAP) / 2 : by + (bh + CAP) / 2, m = Math.max(28, (x - x1) / 2);
+        p.setAttribute('d', `M${x1} ${y1} C${x1 + m} ${y1} ${x - m} ${ym} ${x} ${ym}`);
+        if (pp) p.setAttribute('class', 'd'); svg.append(p);
       }
       if (o.id === selNode) {
         sel = h('div', { class: 'rs-ntools rs-nbar glass', id: 'rsNodeBar' }, h('b', {}, o.name),
@@ -994,9 +1060,22 @@ function boardEl(): HTMLElement {
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openViewer(o.id) }, ic(IC2.more), tr('Batafsil')));
       }
     });
-    if (s && !os.length) world.append(h('span', { class: 'rs-rowlbl', style: `left:${X0}px;top:${by + bh / 2}px` }, tr('Hali natija yoʻq: pastda «Render qilish» ni bosing')));
+    if (s && !os.length && DRAFT?.from !== s.id) world.append(h('span', { class: 'rs-rowlbl', style: `left:${X0}px;top:${by + bh / 2}px` }, tr('Hali natija yoʻq: pastda «Render qilish» ni bosing')));
     y += blk + 64;
   }
+  const curve = (x1: number, y1: number, x2: number, y2: number) => { const m = Math.max(40, Math.abs(x2 - x1) / 2); return `M${x1} ${y1} C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`; };
+  const portAt = (id: string) => ports.find(p => p[0] === id);
+  if (DRAFT && portAt(DRAFT.from)) {
+    const [, px, py] = portAt(DRAFT.from)!, p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', curve(px, py, DRAFT.x, DRAFT.y + 22)); p.setAttribute('class', 'nw'); svg.append(p);
+    const d = draftEl(); if (d) world.append(d);
+  }
+  const tmp = document.createElementNS(NS, 'path'); tmp.setAttribute('class', 'nw tmp');
+  let wire: { id: string; px: number; py: number; cx: number; cy: number; moved: boolean } | null = null;
+  const toW = (cx: number, cy: number): [number, number] => { const r = box.getBoundingClientRect(); return [(cx - r.left - BV.x) / BV.k, (cy - r.top - BV.y) / BV.k]; };
+  for (const [id, px, py] of ports) world.append(h('button', { type: 'button', class: `rs-port${DRAFT?.from === id ? ' on' : ''}`, 'data-port': id, style: `left:${px}px;top:${py}px`,
+    title: tr('Tortib yoki bosib — yangi amal: render, animatsiya…'), 'aria-label': tr('Yangi amal qoʻshish'),
+    onpointerdown: (e: PointerEvent) => { if (busy) return; e.stopPropagation(); e.preventDefault(); wire = { id, px, py, cx: e.clientX, cy: e.clientY, moved: false }; svg.append(tmp); box.setPointerCapture(e.pointerId); box.classList.add('wiring'); } }, ic(IC2.plus)));
   WB = { w: Math.max(maxX, X0 + RW) + 20, h: Math.max(1, y - 64) };
   svg.setAttribute('width', String(WB.w)); svg.setAttribute('height', String(WB.h + 60));
   world.style.width = `${WB.w}px`; world.style.height = `${WB.h}px`;
@@ -1014,11 +1093,27 @@ function boardEl(): HTMLElement {
     ...(sel ? [sel] : []));
   apply();
   let drag: { x: number; y: number; bx: number; by: number } | null = null;
-  box.onpointerdown = e => { if ((e.target as HTMLElement).closest('.rs-node,.rs-zoom,.rs-ntools,button')) return; drag = { x: e.clientX, y: e.clientY, bx: BV.x, by: BV.y }; box.setPointerCapture(e.pointerId); box.classList.add('drag'); };
-  box.onpointermove = e => { if (!drag) return; BV.x = drag.bx + e.clientX - drag.x; BV.y = drag.by + e.clientY - drag.y; apply(); };
-  box.onpointerup = box.onpointercancel = () => { drag = null; box.classList.remove('drag'); };
+  box.onpointerdown = e => { if ((e.target as HTMLElement).closest('.rs-node,.rs-zoom,.rs-ntools,.rs-draft,.rs-port,button')) return; if (DRAFT && !DRAFT.run && !DRAFT.k) { DRAFT = null; paintSodda(); return; } drag = { x: e.clientX, y: e.clientY, bx: BV.x, by: BV.y }; box.setPointerCapture(e.pointerId); box.classList.add('drag'); };
+  box.onpointermove = e => {
+    if (wire) { if (Math.hypot(e.clientX - wire.cx, e.clientY - wire.cy) > 6) wire.moved = true; const [wx, wy] = toW(e.clientX, e.clientY); tmp.setAttribute('d', curve(wire.px, wire.py, wx, wy)); return; }
+    if (!drag) return; BV.x = drag.bx + e.clientX - drag.x; BV.y = drag.by + e.clientY - drag.y; apply(); };
+  box.onpointerup = box.onpointercancel = e => {
+    if (wire) {   // qoʻyilgan joyda (yoki shunchaki bosilsa — tugun yonida) yangi amal tuguni
+      const w = wire; wire = null; box.classList.remove('wiring'); tmp.remove();
+      const [wx, wy] = w.moved && e.type === 'pointerup' ? toW(e.clientX, e.clientY) : [w.px + 70, w.py - 22];
+      if (e.type === 'pointerup') { DRAFT = { from: w.id, x: wx, y: wy - 22, k: '', p: '', mv: 'aylanma' }; paintSodda(); }
+      return;
+    }
+    drag = null; box.classList.remove('drag'); };
   box.onwheel = e => { e.preventDefault(); const r = box.getBoundingClientRect(); zoomAt(BV.k * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); };
-  if (busy) box.append(h('div', { class: 'ren-busy', role: 'status' }, kolba('255,197,61', 44), prog));
+  if (DRAFT && !DRAFT.run) requestAnimationFrame(() => {   // yangi tugun koʻrinmay qolmasin — taxta surib qoʻyiladi
+    const d = box.querySelector('#rsDraft'); if (!d) return;
+    const r = box.getBoundingClientRect(), q = d.getBoundingClientRect(); let dx = 0, dy = 0;
+    if (q.right > r.right - 16) dx = r.right - 16 - q.right; if (q.left + dx < r.left + 16) dx = r.left + 16 - q.left;
+    if (q.bottom > r.bottom - 72) dy = r.bottom - 72 - q.bottom; if (q.top + dy < r.top + 16) dy = r.top + 16 - q.top;
+    if (dx || dy) { BV.x += dx; BV.y += dy; apply(); }
+  });
+  if (busy && !DRAFT?.run) box.append(h('div', { class: 'ren-busy', role: 'status' }, kolba('255,197,61', 44), prog));
   return box;
 }
 function fitBoard(): void {
@@ -1051,7 +1146,7 @@ addEventListener('resize', () => { if (SODDA && pop) placePop(); });
 
 /* ---------------- ishga tushirish ---------------- */
 function renderAll(): void { oldBody.hidden = SODDA; rs.hidden = !SODDA; document.body.classList.toggle('ren-sodda', SODDA); renderHeader(); renderLeft(); renderStage(); renderRight(); renderViewer(); document.title = `${tr('Render studiyasi')} · Archemistry Lab`; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (viewer) closeViewer(); else if (SODDA && pop) closePop(); else if (pickOpen || roleOpen >= 0 || pplOpen) { pickOpen = false; roleOpen = -1; pplOpen = false; renderAll(); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (viewer) closeViewer(); else if (SODDA && DRAFT && !DRAFT.run && !pop) { DRAFT = null; paintSodda(); } else if (SODDA && pop) closePop(); else if (pickOpen || roleOpen >= 0 || pplOpen) { pickOpen = false; roleOpen = -1; pplOpen = false; renderAll(); } } });
 onLang(() => { renderAll(); document.documentElement.lang = getLang(); });
 onTheme(() => renderHeader());
 /** «Eski ish» loyihasi (svcprojects legacy) — teg yoʻq eski server ishlari shu yerda koʻrinadi */
