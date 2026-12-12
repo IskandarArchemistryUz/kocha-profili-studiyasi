@@ -32,12 +32,16 @@ export interface LsOpt {
   minM2: number;
   /** yoʻlka eni chegarasi, m: undan kengi — maydoncha */
   pathM: number;
+  /** chizma palitrasi boʻyicha aniq sinflash; berilmasa — rasmdan aniqlanadi (palShare) */
+  pal?: boolean;
 }
 export const LS_DEF: Omit<LsOpt, 'mpp'> = { tol: 0.6, treeSens: 0.5, minM2: 6, pathM: 4 };
 
 export interface LsPoly { cls: LsCls; outer: XY[]; holes: XY[][]; area: number }
 export interface LsTree { x: number; y: number; r: number }
-export interface LsRes { w: number; h: number; mpp: number; lab: Uint8Array; tree: Uint8Array; polys: LsPoly[]; trees: LsTree[]; areas: Record<LsCls, number> }
+export interface LsRes { w: number; h: number; mpp: number; lab: Uint8Array; tree: Uint8Array; polys: LsPoly[]; trees: LsTree[]; areas: Record<LsCls, number>;
+  /** qoida — rang qoidalari (akvarel, foto: taxminiy); palitra — tekis chizma ranglari (aniq) */
+  mode: 'qoida' | 'palitra' }
 
 /* ---------- 1. sinflash ---------- */
 
@@ -57,6 +61,35 @@ export function classify(d: ArrayLike<number>, w: number, h: number, sens = 0.5)
     if (!c && v >= 0.78 && s < 0.3) c = 2;   // krem yoʻlka, qum rang maydoncha
     if (v < treeV && hue > 35 && hue < 110 && s > 0.12) { tree[i] = 1; if (!c || c === 2) c = 1; }
     lab[i] = c;
+  }
+  return { lab, tree };
+}
+
+/**
+ * 12.12 (egasi: «Arch AI kabilar avval "chizma qilib ber", keyin "CAD qilib ber" deydi»): tekis chizma palitrasi.
+ * «Chizmaga aylantirish» (Nano Banana 3) prompti aynan shu ranglarni soʻraydi — ular DXF qatlam ranglari bilan bir xil.
+ * Oʻlchov (yt-taxta.svg haqiqat): akvareldan daraxt 44 % toʻgʻri, tekis chizmadan 317 / 318.
+ */
+export const LS_PAL: [number, number][] = [[LS_COLOR.maysa, 1], [LS_COLOR.yolka, 2], [LS_COLOR.maydon, 5], [LS_COLOR.suv, 4], [LS_COLOR.bino, 3], [LS_COLOR.daraxt, 9]];
+const PAL_RGB = LS_PAL.map(([c, k]) => [(c >> 16) & 255, (c >> 8) & 255, c & 255, k]);
+const palNear = (R: number, G: number, B: number): [number, number] => {
+  let best = 0, bd = Infinity;
+  for (const [r, g, b, k] of PAL_RGB) { const dd = (R - r) ** 2 + (G - g) ** 2 + (B - b) ** 2; if (dd < bd) { bd = dd; best = k; } }
+  return [best, Math.sqrt(bd)];
+};
+/** Rasmning qancha ulushi palitra rangiga yaqin (har 3-piksel) — 0,6 dan koʻp boʻlsa, bu tekis chizma */
+export function palShare(d: ArrayLike<number>, w: number, h: number, tol = 30): number {
+  let n = 0, k = 0;
+  for (let i = 0; i < w * h; i += 3) { n++; if (palNear(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])[1] <= tol) k++; }
+  return n ? k / n : 0;
+}
+/** Tekis chizma: eng yaqin palitra rangi (uzogʻi — 0, chegaralardagi aralash piksellar keyin yutiladi) */
+export function classifyPal(d: ArrayLike<number>, w: number, h: number, tol = 70): { lab: Uint8Array; tree: Uint8Array } {
+  const lab = new Uint8Array(w * h), tree = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const [k, dist] = palNear(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+    if (dist > tol) continue;
+    if (k === 9) { tree[i] = 1; lab[i] = 1; } else lab[i] = k;
   }
   return { lab, tree };
 }
@@ -258,14 +291,17 @@ export function polysOf(mask: Uint8Array, w: number, h: number, cls: LsCls, tolP
 
 /** RGBA (ishchi oʻlcham) → qatlamlar, koʻpburchaklar va daraxtlar */
 export function analyze(d: ArrayLike<number>, w: number, h: number, o: LsOpt): LsRes {
-  const { lab: raw, tree } = classify(d, w, h, o.treeSens);
-  let lab = modeFilter(modeFilter(raw, w, h, 1), w, h, 1);
+  const pal = o.pal ?? palShare(d, w, h) > 0.6;
+  const { lab: raw, tree } = pal ? classifyPal(d, w, h) : classify(d, w, h, o.treeSens);
+  let lab = pal ? modeFilter(raw, w, h, 1) : modeFilter(modeFilter(raw, w, h, 1), w, h, 1);
   const minPx = Math.max(4, Math.round(o.minM2 / (o.mpp * o.mpp)));
   dropSmall(lab, w, h, minPx);
   for (let k = 0; k < 3; k++) { const z = modeFilter(lab, w, h, 3); let left = 0; for (let i = 0; i < lab.length; i++) if (!lab[i]) { lab[i] = z[i]; if (!z[i]) left++; } if (!left) break; }
-  splitPaving(lab, w, h, Math.max(1, Math.round(o.pathM / 2 / o.mpp)));
-  // ajratishdan keyingi mayda yoki choʻziq «maydoncha» (keng xiyobon) — yoʻlkaga
-  longToPath(lab, w, h, minPx * 3);
+  if (!pal) {   // palitrada yoʻlka va maydoncha rangdan maʼlum
+    splitPaving(lab, w, h, Math.max(1, Math.round(o.pathM / 2 / o.mpp)));
+    // ajratishdan keyingi mayda yoki choʻziq «maydoncha» (keng xiyobon) — yoʻlkaga
+    longToPath(lab, w, h, minPx * 3);
+  }
   lab = lab.slice();
   const tolPx = Math.max(0.75, o.tol / o.mpp), polys: LsPoly[] = [], areas = { maysa: 0, yolka: 0, maydon: 0, suv: 0, bino: 0 } as Record<LsCls, number>;
   for (const cls of LS_CLS) {
@@ -277,8 +313,8 @@ export function analyze(d: ArrayLike<number>, w: number, h: number, o: LsOpt): L
   }
   // daraxt faqat yashil hududda (bino tomidagi soyalar emas)
   const tr = tree.slice(); for (let i = 0; i < tr.length; i++) if (lab[i] !== 1) tr[i] = 0;
-  const trees = findTrees(tr, w, h, o.mpp, o.treeSens);
-  return { w, h, mpp: o.mpp, lab, tree: tr, polys, trees, areas };
+  const trees = findTrees(tr, w, h, o.mpp, pal ? 0.5 : o.treeSens);
+  return { w, h, mpp: o.mpp, lab, tree: tr, polys, trees, areas, mode: pal ? 'palitra' : 'qoida' };
 }
 
 /* ---------- 5. joylashuv va eksport ---------- */
