@@ -9336,6 +9336,9 @@
 "odatda tegilmaydi": ["","usually left as is","обычно не меняют"],
 "rasmdan qisqa video": ["","short video from an image","короткое видео из изображения"],
 "soʻrov matni, oʻchirish": ["","prompt text, delete","текст запроса, удаление"],
-"yozuv va raqamlar loyihadan · bepul": ["","labels and figures from the project · free","подписи и цифры из проекта · бесплатно"]
+"yozuv va raqamlar loyihadan · bepul": ["","labels and figures from the project · free","подписи и цифры из проекта · бесплатно"],
+"Asos rasm yoʻq.": ["","No base image.","Нет базового изображения."],
+"aylanishda eng yaxshi": ["","best for orbit shots","лучше всего для облёта"],
+"binolarni eng aniq saqlaydi": ["","keeps buildings most accurate","точнее всего сохраняет здания"]
 }
 }

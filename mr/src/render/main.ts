@@ -80,6 +80,7 @@ const vidOn = (): boolean => vidEngs().length > 0;
 /** 12.12 (egasi): ikki video modeli — Magi 2 (aylanishda eng yaxshi) va Happy Wan (geometriyani eng aniq saqlaydi), 1080p; konfigda borlari */
 /* 12.12 13:30 egasi: «falda boʻlsa ularniyam qoʻshaylik, test qilaylik» — FLUX 3.1 Video va Happy Wan (sinov uchun) */
 type VidEng = 'magi2' | 'hwan';
+const VID_D: Record<VidEng, string> = { magi2: 'aylanishda eng yaxshi', hwan: 'binolarni eng aniq saqlaydi' };
 const VID_M: Record<VidEng, { n: string; q: string }> = { magi2: { n: 'Magi 2', q: '1080p' }, hwan: { n: 'Happy Wan', q: '1080p' } };
 const vidEngs = (): VidEng[] => (['magi2', 'hwan'] as const).filter(e => !CFG || !!CFG.engines?.[e]);
 const vidEng0 = (): VidEng => vidEngs()[0] ?? 'magi2';
@@ -701,7 +702,8 @@ function rowEl(): (Node | null)[] {
         h('button', { type: 'button', class: 'rl', 'data-pop': 'video', 'aria-haspopup': 'true', 'aria-expanded': pop === 'video', onclick: () => (pop === 'video' ? closePop() : openPop('video')) },
           ic(IC2.film), h('span', {}, tr('Animatsiya')), h('b', {}, `${tr((MOVES.find(x => x[0] === VID!.move) ?? MOVES[0])[1])} · ${tf('${d} s', { d: VID.dur })}`), ic(ICON.chev)),
         h('button', { type: 'button', class: 'x', 'aria-label': tr('Animatsiyani bekor qilish'), onclick: () => { VID = null; pop = ''; paintSodda(); } }, ic(ICON.x))),
-      h('span', { class: 'rs-chip st' }, h('b', {}, VID_M[VID.eng].n), h('span', { class: 'n' }, VID_M[VID.eng].q)),
+      // 12.12 (egasi: «faqat Magi turibdimi?»): model chipi bosiladi — Magi 2 / Happy Wan roʻyxati
+      chipBtn('vmodel', [h('b', {}, VID_M[VID.eng].n), h('span', { class: 'n' }, own ? VID_M[VID.eng].q : tf('${c} tanga', { c: vidPrice() })), vidEngs().length > 1 ? ic(ICON.chev) : null]),
     ] : [
       andoza ? h('span', { class: 'rs-chip tpl', id: 'rsTpl' }, ic(ICON.sun), h('span', {}, tr('Andoza')), h('b', {}, tr('Kun vaqti va fasl')), h('button', { type: 'button', class: 'x', 'aria-label': tr('Andozani olib tashlash'), onclick: () => { andoza = null; BATCH = null; paintSodda(); } }, ic(ICON.x)))
         : chipBtn('uslub', [A.sty ? h('img', { src: styImg(A.sty), alt: '' }) : null, h('span', {}, tr('Uslub')), h('b', {}, A.sty ? styName(A.sty) : tr('Referens boʻyicha')), ic(ICON.chev)]),
@@ -775,13 +777,20 @@ function popKids(): (Node | null)[] {
         : [h('p', { class: 't-small' }, tr('Foto+ faqat Seedream 5 Lite va GPT Image 2 · 2K da, foto uslublarida.'))]),
     ];
   }
-  if (kind === 'video' && VID && b) {
+  if (kind === 'vmodel' && VID) return [
+    h('h3', {}, tr('Model')),
+    ...vidEngs().map(e => h('button', { type: 'button', class: 'rs-mi eng', 'aria-pressed': VID!.eng === e, 'data-eng': e, onclick: () => { VID!.eng = e; closePop(); } },
+      h('span', { class: 'tx' }, h('b', {}, VID_M[e].n), h('span', {}, `${VID_M[e].q} · ${tr(VID_D[e])}`)), own ? null : h('em', {}, tf('${c} tanga', { c: coinsOf(e) * (VID!.dur / 5) })))),
+  ];
+  // 12.12: asos yoʻq boʻlsa ham oyna ochiladi (avval boʻsh qolardi) — boshlangʻich kadr oʻrnida «Rasm yuklash»
+  if (kind === 'video' && VID) {
     const v = VID, mv = MOVES.find(x => x[0] === v.move) ?? MOVES[0];
     const fr = (id: string, img: string, name: string) => h('button', { type: 'button', class: 'rs-fr', 'aria-pressed': v.from === id, 'data-from': id || 'asos', title: name, onclick: () => { v.from = id; if (id) { selOut = id; view = 'natija'; } else view = 'asos'; paintSodda(); } }, h('img', { src: img, alt: '' }), h('span', {}, name));
     return [
       h('div', { class: 'rs-ph' }, h('b', {}, tr('Animatsiya')), h('span', {}, tr('rasmdan qisqa video'))),
       h('div', { class: 'glabel' }, h('span', {}, tr('Boshlangʻich kadr'))),
-      h('div', { class: 'rs-frs', id: 'rsFrom' }, fr('', b.img, tr('Asos rasm')), ...imgOuts().slice(0, 7).map(o => fr(o.id, o.src, o.name.split(' · ').slice(1).join(' · ') || o.name))),
+      b ? h('div', { class: 'rs-frs', id: 'rsFrom' }, fr('', b.img, tr('Asos rasm')), ...imgOuts().slice(0, 7).map(o => fr(o.id, o.src, o.name.split(' · ').slice(1).join(' · ') || o.name)))
+        : h('p', { class: 't-small', id: 'rsFrom' }, tr('Asos rasm yoʻq.'), ' ', h('button', { type: 'button', class: 'lnk', onclick: () => { fileFor = 'base'; fileIn.click(); } }, tr('Rasm yuklash'))),
       h('div', { class: 'glabel' }, h('span', {}, tr('Kamera harakati'))),
       h('div', { class: 'ren-chips', role: 'group', 'aria-label': tr('Kamera harakati'), id: 'rsMove' }, ...MOVES.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v.move === k, 'data-move': k, onclick: () => { v.move = k; paintSodda(); } }, tr(n)))),
       h('p', { class: 't-small' }, tr(mv[2])),
