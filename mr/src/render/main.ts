@@ -73,8 +73,10 @@ const UP = new Map<string, { key: string; w: number; h: number }>();   // mahall
 const FOLLOW = new Set<string>();         // kuzatilayotgan ishlar
 const HIDDEN_K = 'ren-hidden';
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDDEN_K) || '[]') as string[]; } catch { return []; } };
-const DEF_COINS: Record<Engine, number> = { vid: 6, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
+const DEF_COINS: Record<Engine, number> = { vid: 20, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
 const coinsOf = (e: Engine) => CFG?.engines?.[e]?.coins ?? DEF_COINS[e];
+/** 12.12: Animatsiya serverda bor — hozircha faqat egasiga (lab); boshqalarga «tez orada». Konfig hali kelmagan boʻlsa — ochiq */
+const vidOn = (): boolean => !CFG || !!CFG.engines?.vid;
 let upBusy = '';
 const UPM_K = 'ren-up-mode';
 let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); return v === 'm' || v === 'i' ? v : 'a'; } catch { return 'a'; } })();
@@ -648,7 +650,8 @@ const SKILLS: Skill[] = [
 ];
 const SOON = new Set(['belgilab', 'rakurslar', 'taqdimot']);
 const slashList = (): Skill[] => { const q = slashQ.toLowerCase(); return SKILLS.filter(s => !q || s.c.startsWith(q) || tr(s.t).toLowerCase().includes(q)); };
-const skillOn = (s: Skill): boolean => !SOON.has(s.c) && (s.on ? s.on() : true);
+const soonSkill = (c: string): boolean => SOON.has(c) || (c === 'video' && !vidOn());
+const skillOn = (s: Skill): boolean => !soonSkill(s.c) && (s.on ? s.on() : true);
 function runSkill(s: Skill): void {
   if (!skillOn(s)) return;
   rsTa.value = A.extra; fitTa(); pop = '';
@@ -795,7 +798,7 @@ function popKids(): (Node | null)[] {
     const L = slashList(); if (slashI >= L.length) slashI = 0;
     return [h('h3', {}, tr('Koʻnikmalar')),
       ...(L.length ? L.map((s, i) => h('button', { type: 'button', class: `rs-mi sk${i === slashI ? ' h' : ''}`, 'data-skill': s.c, disabled: !skillOn(s), onclick: () => runSkill(s), onpointerenter: () => { if (slashI !== i) { slashI = i; rsPop.querySelectorAll('.sk').forEach((x, j) => x.classList.toggle('h', j === i)); } } },
-        ic(s.i), h('code', {}, `/${s.c}`), h('span', { class: 'tx' }, tr(s.t)), h('em', {}, SOON.has(s.c) ? tr('tez orada') : s.p?.() ?? '')))
+        ic(s.i), h('code', {}, `/${s.c}`), h('span', { class: 'tx' }, tr(s.t)), h('em', {}, soonSkill(s.c) ? tr('tez orada') : s.p?.() ?? '')))
         : [h('p', { class: 't-small' }, tr('Bunday koʻnikma yoʻq'))])];
   }
   if (kind === 'at') return [
@@ -832,9 +835,10 @@ function startEl(b: RenderSrc | null): HTMLElement {
         h('button', { type: 'button', class: 'lnk', id: 'rsUpload', onclick: () => { fileFor = 'base'; fileIn.click(); } }, tr('Rasm yuklash'))),
     h('div', { class: 'rs-cards', id: 'rsCards' }, ...CARDS.map(c => {
       const src = c.img?.() ?? b?.img ?? null;
-      return h('button', { type: 'button', class: 'rs-card', 'data-card': c.id, disabled: !!c.soon, onclick: c.soon ? undefined : () => useCard(c.id) },
+      const soon = !!c.soon || (c.id === 'video' && !vidOn());
+      return h('button', { type: 'button', class: 'rs-card', 'data-card': c.id, disabled: soon, onclick: soon ? undefined : () => useCard(c.id) },
         h('span', { class: `im${Array.isArray(src) ? ' quad' : ''}` }, ...(Array.isArray(src) ? src.map(u => h('img', { src: u, alt: '' })) : [src ? h('img', { src, alt: '', style: c.f ? `filter:${c.f}` : null }) : ic(IC2.image)]),
-          h('span', { class: 'tg' }, tr(c.tag)), c.play ? h('span', { class: 'pl' }, ic(IC2.play)) : null, c.soon ? h('em', { class: 'soon' }, tr('tez orada')) : null),
+          h('span', { class: 'tg' }, tr(c.tag)), c.play ? h('span', { class: 'pl' }, ic(IC2.play)) : null, soon ? h('em', { class: 'soon' }, tr('tez orada')) : null),
         h('span', { class: 'tx' }, h('b', {}, tr(c.t)), h('span', {}, c.d())));
     })),
     h('div', { class: 'rs-stystrip', id: 'rsStyles' },
@@ -845,10 +849,21 @@ function startEl(b: RenderSrc | null): HTMLElement {
 /* ---- sahna: natija ustida asboblar (6) va tarix tasmasi ---- */
 /** video elementi qayta chizishda yangilanmaydi (aks holda har bosishda boshidan boshlanadi) */
 let VEL: { id: string; el: HTMLVideoElement } | null = null;
+/** 12.12: video havolasi (R2, imzoli) 1 soatda eskiradi — koʻrsatishdan oldin serverdan yangisi olinadi (45 daqiqa keshlanadi) */
+const VLINK = new Map<string, { url: string; t: number }>();
+async function freshVid(o: RenderOut): Promise<string> {
+  const c = o.job ? VLINK.get(o.job) : undefined;
+  if (c && Date.now() - c.t < 45 * 60e3) return c.url;
+  if (!o.job) return o.vid ?? '';
+  try { const j = await renderApi.job(o.job); if (j.out) { VLINK.set(o.job, { url: j.out, t: Date.now() }); return j.out; } } catch { /* eski havola qoladi */ }
+  return o.vid ?? '';
+}
 function vidEl(o: RenderOut): HTMLVideoElement {
   if (VEL?.id === o.id) return VEL.el;
-  const el = h('video', { class: 'ren-img rs-video', id: 'rsVideo', src: o.vid, poster: o.src, controls: true, loop: true, playsinline: true, preload: 'auto' }) as HTMLVideoElement;
+  const c = o.job ? VLINK.get(o.job) : undefined;
+  const el = h('video', { class: 'ren-img rs-video', id: 'rsVideo', src: c && Date.now() - c.t < 45 * 60e3 ? c.url : null, poster: o.src, controls: true, loop: true, playsinline: true, preload: 'auto' }) as HTMLVideoElement;
   el.muted = true; el.autoplay = true;
+  if (!el.getAttribute('src')) void freshVid(o).then(u => { if (u && VEL?.el === el) { el.src = u; void el.play().catch(() => { /* avtoijro taqiqlangan */ }); } });
   VEL = { id: o.id, el }; return el;
 }
 /** Animatsiya: boshlangʻich kadr → server (engine 'vid') → video natija; ota natija (par) taxtada ulanadi */
@@ -869,6 +884,7 @@ async function videoGo(): Promise<void> {
     const j = await createWithRoom({ engine: 'vid', input: inp, motion: v.move, dur: v.dur, life: v.life, extra: A.extra.trim() || undefined, subj: A.subj ?? 'reja', source: b.from, tag: b.id });
     FOLLOW.add(j.id);
     const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
+    if (r.status === 'done' && r.out) VLINK.set(r.id, { url: r.out, t: Date.now() });
     const it = r.status === 'done' && r.out ? await keep(r, b.id, `${b.name} · ${tr('Animatsiya')} · ${mv} · ${tf('${d} s', { d: v.dur })}`, orig, { vid: r.out, par: o?.id, sty: 'video' }) : null;
     if (it) { OUT = await listOut(); selOut = it.id; view = 'natija'; VID = null; }
     else err = tr('Video yaratilmadi — tanga qaytarildi') + (r.errDetail ? ` · ${r.errDetail}` : '');
@@ -884,14 +900,14 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
     h('div', { class: 'rs-frame' }, body),
     o && v !== 'asos' ? h('div', { class: 'rs-tools glass', id: 'rsTools', role: 'toolbar', 'aria-label': tr('Natija bilan') },
       ...(o.vid ? [
-        h('a', { class: 'btn btn-sm', 'data-tool': 'mp4', href: o.vid, download: `${o.name.replace(/[^\p{L}\p{N} ._-]+/gu, '')}.mp4`, target: '_blank', rel: 'noopener' }, ic(IC2.dl), tr('Yuklab olish')),
+        h('a', { class: 'btn btn-sm', 'data-tool': 'mp4', href: o.job ? fileUrl(o.job, 'out', true) : o.vid, download: `${o.name.replace(/[^\p{L}\p{N} ._-]+/gu, '')}.mp4`, target: '_blank', rel: 'noopener' }, ic(IC2.dl), tr('Yuklab olish')),
         tool('video', IC2.film, 'Yana animatsiya', () => enterVid(o.par ?? '')),
         h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.slides), tr('Taqdimotga'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('soʻrov matni, oʻchirish')),
       ] : [
         h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
-        tool('video', IC2.film, 'Animatsiya', () => enterVid(o.id), own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf('vid') })),
+        tool('video', IC2.film, 'Animatsiya', vidOn() ? () => enterVid(o.id) : null, !vidOn() ? tr('Tez orada') : own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf('vid') })),
         tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
         tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
         tool('chz', ICON.arrow, 'Chizmadonga', () => void toChizmadon(o)),

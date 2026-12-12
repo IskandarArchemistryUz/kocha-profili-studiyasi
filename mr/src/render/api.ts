@@ -6,7 +6,7 @@ import { apiBase } from '../account/config';
 import { ApiError } from '../account/session';
 
 /** Hammaga: fast · pro · pro4k · nb3. Egasi 11.12: hamma model oʻz nomi bilan koʻrinadi. Sinov modellari (lab) — faqat egasiga, server konfigida keladi */
-/** 11.12 prototip: 'vid' — rasmdan qisqa video (Seedance 2.5); serverda hali yoʻq */
+/** 'vid' — rasmdan qisqa video (Seedance 2.5, 720p); 12.12 dan serverda (shox claude/render-video-dvigatel), hozircha faqat egasiga */
 export type Engine = 'vid' | 'fast' | 'pro' | 'pro4k' | 'nbpro' | 'nb3' | 'qwen' | 'kontext' | 'seedream5' | 'gptimg' | 'up2' | 'up3' | 'up4' | 'um2' | 'um3' | 'um4' | 'ui2' | 'ui3' | 'ui4' | 'enhance';
 export const ENGINES: [Engine, string][] = [['fast', 'Seedream 5 Lite'], ['pro', 'GPT Image 2 · 2K'], ['pro4k', 'GPT Image 2 · 4K'], ['nb3', 'Nano Banana 3']];
 export const LAB: [Engine, string][] = [['nbpro', 'Nano Banana Pro'], ['qwen', 'Qwen Edit'], ['kontext', 'FLUX Kontext'], ['seedream5', 'Seedream 5'], ['gptimg', 'GPT Image 2']];
