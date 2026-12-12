@@ -1,7 +1,7 @@
 {
-  "n": 111,
-  "clean": 100,
-  "pct": 90.1,
+  "n": 113,
+  "clean": 113,
+  "pct": 100,
   "parts": {
     "etalon": {
       "n": 39,
@@ -12,32 +12,24 @@
       "clean": 4
     },
     "katalog": {
-      "n": 68,
-      "clean": 57
+      "n": 70,
+      "clean": 70
     }
   },
-  "byCheck": {
-    "ax-T1": 5,
-    "ax-T4a": 1,
-    "ax-T4b": 2,
-    "corrlight": 2,
-    "evac": 3,
-    "q-texnik": 1,
-    "q-xona": 5,
-    "stairlight": 2
-  },
+  "byCheck": {},
   "reviews": {
-    "ax-A3": 23,
-    "ax-T4a": 93,
-    "ax-T5min": 21,
-    "ax-T7": 111,
-    "berk": 41,
-    "evac": 52,
+    "ax-A3": 24,
+    "ax-T4a": 98,
+    "ax-T5min": 100,
+    "ax-T7": 113,
+    "berk": 38,
+    "chaindrop": 14,
+    "chainext": 7,
+    "evac": 59,
     "h28": 19,
-    "lift-230": 10,
-    "liftn": 21,
-    "rest": 1,
+    "liftn": 13,
     "sec": 5,
-    "zina-amaliyot": 73
+    "zina-amaliyot": 11,
+    "zina-n2": 2
   }
 }
