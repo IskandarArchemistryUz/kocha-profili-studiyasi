@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-5MOlzQNF.js";

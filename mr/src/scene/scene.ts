@@ -2266,6 +2266,33 @@ export class Scene3D {
 
   /** 09.12 (egasi): atrof hududi belgilanayotganda hududdan tashqari xiralashadi — ring atrofida 30 km qora parda, ichi teshik */
   private dimOut: THREE.Mesh | null = null;
+  /** 11.12 (egasi): «Mavjud koʻchalar» roʻyxatida tanlangan koʻcha — cheklovdagi qabriston kabi: butun sahna bir tekis qorongʻu parda ostida
+   *  (atrofida ochiq teshik yoʻq), faqat koʻchaning oʻzi parda ustida yorqin koʻk tasma (nomi — sahna ustidagi yorliqda, editor) */
+  private roadFocus: THREE.Object3D[] = [];
+  setRoadFocus(lines: XY[][] | null): void {
+    for (const o of this.roadFocus) { this.scene.remove(o); const m = o as THREE.Mesh; m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+    this.roadFocus = [];
+    const pts = (lines ?? []).flat();
+    if (pts.length >= 2) {
+      const mat = (color: number, op: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const E = 30000, g0 = new THREE.PlaneGeometry(2 * E, 2 * E); g0.rotateX(-Math.PI / 2); g0.translate(cx, this.H(cx, cy) + 40, -cy);
+      const veil = new THREE.Mesh(g0, mat(0x14171c, 0.55)); veil.renderOrder = 20; veil.name = 'koʻcha-parda';
+      // tasma: har kesma — toʻrtburchak, burilishlar — doira (oʻq yer ustida, parda ostida emas — chuqurlik tekshiruvisiz)
+      const v: number[] = [], w = 9, h = (x: number, y: number) => this.H(x, y) + 1;
+      for (const P of lines!) for (let i = 0; i + 1 < P.length; i++) {
+        const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1e-6) continue;
+        const nx = -dy / L * w / 2, ny = dx / L * w / 2, Q = [[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [a[0] + nx, a[1] + ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]];
+        for (const q of Q) v.push(q[0], h(q[0], q[1]), -q[1]);
+      }
+      for (const P of lines!) for (const a of P) for (let k = 0; k < 10; k++) { const t0 = k / 10 * Math.PI * 2, t1 = (k + 1) / 10 * Math.PI * 2, z = h(a[0], a[1]); v.push(a[0], z, -a[1], a[0] + Math.cos(t0) * w / 2, z, -(a[1] + Math.sin(t0) * w / 2), a[0] + Math.cos(t1) * w / 2, z, -(a[1] + Math.sin(t1) * w / 2)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      const band = new THREE.Mesh(g, mat(0x3d8bff, 1)); band.renderOrder = 21;
+      this.roadFocus.push(veil, band);
+      for (const o of this.roadFocus) this.scene.add(o);
+    }
+    this.invalidate();
+  }
   setOutsideDim(ring: XY[] | null): void {
     if (this.dimOut) { this.scene.remove(this.dimOut); this.dimOut.geometry.dispose(); (this.dimOut.material as THREE.Material).dispose(); this.dimOut = null; }
     if (ring && ring.length >= 3) {
