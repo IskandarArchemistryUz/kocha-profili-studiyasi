@@ -357,7 +357,7 @@ describe('render — sinov modellari (lab)', () => {
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'vid']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'vid', 'magi2']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -414,6 +414,27 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(row.params).toMatchObject({ motion: 'dron', dur: 10, life: ['odamlar', 'daraxt'], refs: [] });
     // videoda referens yoʻq — faqat boshlangʻich kadr saqlanadi
     expect((await db.query(`SELECT role FROM render_assets WHERE job_id = $1`, [row.id])).rows.map((x) => x.role)).toEqual(['input']);
+  });
+  it('Magi 2: faqat egasiga, 1080p, davomiylik son, nisbat kirish kadriga eng yaqini; tannarx $0.10 / soniya', async () => {
+    const ck = await login();
+    expect((await get('/render/config', ck)).json().engines.magi2).toBeUndefined();
+    const own = await login('boss@mail.uz');
+    expect((await get('/render/config', own)).json().engines.magi2).toEqual({ coins: 5, lab: true });
+    const r = await vjob(own, { engine: 'magi2', motion: 'piyoda', dur: 10 });
+    expect(r.statusCode).toBe(200);
+    const call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/sand-ai/magi-2/image-to-video?fal_webhook=')).toBe(true);
+    expect(call.body).toMatchObject({ duration: 10, aspect_ratio: '16:9', generate_audio: false, enable_prompt_expansion: false });
+    expect(call.body.image_url).toMatch(/\/get\/in\//);
+    expect(call.body.prompt).toContain('eye-level walk');
+    expect(Number((await jobRow(r.json().id)).usd_micro)).toBe(1_000_000);
+    // tik kadr — 3:4; kvadratga yaqin — 1:1
+    expect(ENGINES.magi2.input({ images: ['u'], w: 900, h: 1200 }).aspect_ratio).toBe('3:4');
+    expect(ENGINES.magi2.input({ images: ['u'], w: 1000, h: 1050 }).aspect_ratio).toBe('1:1');
+    expect(ENGINES.magi2.input({ images: ['u'] })).toMatchObject({ aspect_ratio: '16:9', duration: 5 });
+    // natija Seedance bilan bir xil yoʻldan: mp4 + eskiz
+    await hook(vidOk((await jobRow(r.json().id)).fal_request_id)); await app.render.flush();
+    expect((await get(`/render/jobs/${r.json().id}`, own)).json()).toMatchObject({ status: 'done', engine: 'magi2', params: { motion: 'piyoda', dur: 10 } });
   });
   it('notoʻgʻri davomiylik, harakat yoki sahna hayoti — 400, fal ga hech narsa ketmaydi', async () => {
     const own = await login('boss@mail.uz');

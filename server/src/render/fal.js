@@ -36,6 +36,10 @@ function clarityUp(item, factor, creativity, resemblance) {
     input: (p) => ({ image_url: p.images[0], upscale_factor: clarityFactor(factor, p.w, p.h), prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity, resemblance, enable_safety_checker: true }) };
 }
 
+/** Magi 2 qabul qiladigan nisbatlar — kirish kadriga eng yaqini */
+const MAGI_AR = [['21:9', 21 / 9], ['16:9', 16 / 9], ['4:3', 4 / 3], ['1:1', 1], ['3:4', 0.75], ['9:16', 9 / 16]];
+const magiAR = (w, h) => (w > 0 && h > 0 ? MAGI_AR.reduce((b, x) => (Math.abs(Math.log(x[1] / (w / h))) < Math.abs(Math.log(b[1] / (w / h))) ? x : b))[0] : '16:9');
+
 export const ENGINES = Object.freeze({
   /* 13.11 kechqurun (egasi tasdiqladi, project claude/render-model-taqqoslov-13-11.md):
      Tez — Seedream 5 Lite (aniq o'lcham — kadr saqlanadi); Pro / Pro 4K — GPT Image 2 (eng realistik, kamera saqlanadi) */
@@ -66,6 +70,10 @@ export const ENGINES = Object.freeze({
      usd — 5 soniya uchun, 10 soniya — ikki baravar (routes.js vidUnits). Hozircha faqat egasiga (lab) — narx tasdiqlangach hammaga */
   vid: { item: 'ren.vid', kind: 'vid', lab: true, refs: false, model: 'bytedance/seedance-2.5/image-to-video', usd: 2.37,
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], resolution: '720p', duration: String(p.dur ?? 5), aspect_ratio: 'auto', generate_audio: false }) },
+  /* 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): Magi 2 (Sand AI) — 1080p, fal $0.10 / soniya (5 s = $0.50), Seedance 2.5 dan ~5 baravar arzon.
+     aspect_ratio sukut boʻyicha 16:9 — kirish kadriga eng yaqin nisbat beriladi; prompt kengaytirish oʻchiq (geometriya bandi saqlansin) */
+  magi2: { item: 'ren.magi2', kind: 'vid', lab: true, refs: false, model: 'sand-ai/magi-2/image-to-video', usd: 0.5,
+    input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, aspect_ratio: magiAR(p.w, p.h), generate_audio: false, enable_prompt_expansion: false }) },
 });
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
 export const VID_DURS = Object.freeze([5, 10]);

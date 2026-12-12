@@ -126,4 +126,6 @@ export const RENDER_COINS = Object.freeze({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pr
   'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3,
   /* 12.12: Animatsiya (Seedance 2.5, 720p) — 5 soniya uchun; 10 soniya — ikki baravar. Tannarx ≈ $2.37 / 5 s.
      TAKLIF, egasi tasdigʻi kutilmoqda: hozircha dvigatel faqat egasiga (lab), tanga yechilmaydi */
-  'ren.vid': 20 });
+  'ren.vid': 20,
+  /* 12.12: Animatsiya — Magi 2 (1080p), 5 soniya uchun; tannarx $0.50 / 5 s. TAKLIF, tasdiqlanguncha faqat egasiga */
+  'ren.magi2': 5 });
