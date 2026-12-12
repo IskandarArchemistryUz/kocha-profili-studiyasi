@@ -13,10 +13,11 @@ const KEY='kps_mr_doc';
 const J=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){return null;}};
 const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return String(h);};
 let busy=false;
+/* 11.12: xeshga oraliq nuqtalar (pts) ham kiradi — Master rejadan tuzatilgan geometriya (takror nuqtalarsiz) eski tarmoqqa ham yetib keladi */
 
 function sync(force){
   const M=J();if(!M||!Array.isArray(M.nodes)||!Array.isArray(M.edges))return 0;
-  const h=hash(JSON.stringify([M.pid||'',M.nodes,M.edges.map(e=>[e.id,e.a,e.b,e.preset])]));
+  const h=hash(JSON.stringify([M.pid||'',M.nodes,M.edges.map(e=>[e.id,e.a,e.b,e.preset,e.pts||0])]));
   const ds=DS();if(!force&&ds.mrH===h)return 0;
   /* 19.11: loyiha ichidan (Koʻchasoz → Tarmoq, ?p=) — boshqa loyihadan qolgan sinxron koʻchalar olib tashlanadi; qoʻlda chizilganlari qoladi */
   if(M.pid&&ds.mrPid!==M.pid){const old=new Set(ds.segs.filter(s=>s.mr!=null).map(s=>s.id));for(let i=ds.segs.length-1;i>=0;i--)if(old.has(ds.segs[i].id))ds.segs.splice(i,1);for(let i=ds.nodes.length-1;i>=0;i--){const n=ds.nodes[i];if(n.mr!=null&&!ds.segs.some(s=>s.a===n.id||s.b===n.id))ds.nodes.splice(i,1);}ds.mrPid=M.pid;if(M.name)ds.name=ds.name||M.name;ds.mrFit=1;}
@@ -49,7 +50,7 @@ function pushBack(){
   DS().segs.forEach(s=>{if(s.mr==null||s.st||s.p===s.mrP)return;const e=M.edges.find(x=>x.id===s.mr);if(!e)return;e.preset=s.p;s.mrP=s.p;ch=true;});
   if(!ch)return;
   try{localStorage.setItem(KEY,JSON.stringify(M));}catch(e){}
-  DS().mrH=hash(JSON.stringify([M.pid||'',M.nodes,M.edges.map(e=>[e.id,e.a,e.b,e.preset])]));
+  DS().mrH=hash(JSON.stringify([M.pid||'',M.nodes,M.edges.map(e=>[e.id,e.a,e.b,e.preset,e.pts||0])]));
 }
 const _ad=afterDesign;
 afterDesign=function(){_ad();pushBack();};
