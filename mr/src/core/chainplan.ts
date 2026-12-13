@@ -754,7 +754,10 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
     }
     else if (et === 'W') { window = true; glaze.push([a.P(se, -CE), a.P(se, CE)]); }
     else if (et === 'T3') {
-      const s2 = se + d * 2 * a.st, wl = !(Math.abs(Pe - (j === 0 ? b.p0 : b.p1)) < 1e-6 || trim[j]);
+      let s2 = se + d * 2 * a.st;
+      // 13.12: kichik oʻtkir L — qisqa qanot uchidagi 3x butun toʻgʻri qism (burchakdan ≤ 6 m chiqiq, QMQ 2.01.03-19, 3.1.1)
+      if (b.endT3?.[j]) { const lim = d > 0 ? a.rb : a.ra; if ((s2 - lim) * d > 0 && (lim - se) * d >= 5.5 - 1e-6) s2 = lim; }
+      const wl = !(Math.abs(Pe - (j === 0 ? b.p0 : b.p1)) < 1e-6 || trim[j]);
       const bx = a.box(Math.min(se, s2), Math.max(se, s2), -H, H), sk0 = !wl && !trim[j] && b.skew?.[j] ? skewRegion(b, a, s2, d) : [];
       const sk = sk0.length && absA(sk0) > 0.5 * absA(bx) && absA(sk0) < 1.8 * absA(bx) ? sk0 : [];
       flats.push({ poly: sk.length ? sk : a.box(Math.min(se, s2), Math.max(se, s2), -H, H), door: [a.name, s2], end: true, ...(wl ? { through: true } : {}) }); info.cut = s2; info.corrTo = s2;
@@ -915,6 +918,27 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
       if (st - loC > 0.3) { const r = union2(fe.poly, armClip(b, a, a.box(loC, st, -CE, CE))); if (r) { fe.poly = r; corr[k] = armClip(b, a, a.box(st, hiC, -CE, CE)); corrMeta[k] = [a.name, st, hiC]; fe.door = [a.name, st]; } }
     }
   }
+  // 13.12 16:54 (egasi, 40-rasm ustida 4x qizil kontur): kichik oʻtkir L da uch kvartirasi bilan xoll orasidagi devor qiya emas —
+  // zina turgan (uzaytirilgan) qanotga tik: kvartira shu chiziqqacha xoll va yoʻlakning qiya uchini oladi. Omborga tegsa yoki boshqa
+  // kvartiraning kirishi yoʻqolsa — qilinmaydi
+  if (b.cornerOnly && b.endT3) for (const nd of b.nodes.filter(n => n.kind === 'mi' && n.th < 90 && P0 + 1e-6 < n.pX && n.pX < P1 - 1e-6)) {
+    const A = b.endT3[0] ? nd.A : nd.B, tf = b.endT3[0] ? -1 : 1, g = (p: XY) => tf * A.sOfPt(p);
+    const pin = (P: XY[], q: XY) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > q[1]) !== (P[j][1] > q[1]) && q[0] < (P[j][0] - P[i][0]) * (q[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+    const tipPt = add(nd.O, mul(unit(sub(nd.ic, nd.O)), 1.0)), F = flats.find(f => pin(f.poly, tipPt)); if (!F) continue;
+    const gs = Math.max(...F.poly.map(g));
+    if ([...core.ombor, ...core.tex, ...(core.stair ? [core.stair] : []), ...core.lifts.map(l => l.q)].some(q => q.length >= 3 && Math.min(...q.map(g)) < gs - 0.05)) continue;
+    const cut = (L: XY[][]) => L.map(q => { const take = q.length >= 3 && Math.min(...q.map(g)) < gs - 0.05 ? clipHp(q, p => gs - g(p)) : []; return { take: take.length >= 3 && absA(take) > 0.05 ? take : null, keep: take.length ? clipHp(q, p => g(p) - gs) : q }; });
+    const cc = cut(corr), cl = cut(core.lobby), cx = cut(xl), takes = [...cc, ...cl, ...cx].map(x => x.take).filter((q): q is XY[] => !!q);
+    if (!takes.length) continue;
+    let U: XY[] | null = F.poly; for (const q of takes) { U = U && union2(U, q); }
+    if (!U) continue;
+    const nc = cc.map(x => x.keep), nl = cl.map(x => x.keep).filter(q => q.length >= 3 && absA(q) > 0.05), nx = cx.map(x => x.keep);
+    const mop2 = [...nc, ...nl, ...core.tamb, ...nx].filter(q => q.length >= 3 && absA(q) > 0.05);
+    if (flats.some(f => f !== F && Math.max(0, ...mop2.map(c => sharedLen(f.poly, c))) < 0.9)) continue;
+    if (Math.max(0, ...mop2.map(c => sharedLen(U as XY[], c))) < 0.9) continue;
+    F.poly = U; F.door = doorOf(nd, U, mop2);
+    nc.forEach((q, i) => { corr[i] = q; }); nx.forEach((q, i) => { xl[i] = q; }); core = { ...core, lobby: nl };
+  }
   for (const f of flats) { f.area = absA(f.poly); f.kind = kindByArea(f.area, b.szk ?? 1); if (f.capK && f.kind !== 'S' && +f.kind[0] > f.capK) f.kind = `${f.capK}x`; }
   circA = circ(); accM = new Map();
   const noacc = flats.filter(f => acc(f) < 0.9).length;
@@ -1032,7 +1056,7 @@ function coreOpts(b: Bld, P0: number, P1: number): Core[] {
   if (inner.length && !b.tall) {
     const nd = inner[0];
     // 13.12: kichik oʻtkir L — zina uzaytirilgan qanotning ichki fasadida (qisqa qanotda zina konturdan chiqib ketadi)
-    const vrs = b.endT3 ? (b.endT3[0] ? ['A'] as const : ['B'] as const) : ['A', 'B'] as const;
+    const vrs = b.endT3 && !(b.endT3[0] && b.endT3[1]) ? (b.endT3[0] ? ['A'] as const : ['B'] as const) : ['A', 'B'] as const;
     for (const vr of vrs) {
       for (const pk of [false, true]) out.push(coreJ(b, nd, vr, pk));
       out.push(samePocket(b, nd, coreJ(b, nd, vr, false)));
@@ -1391,7 +1415,7 @@ function mopUnion(qs: XY[][]): XY[][] {
     return ring.length >= 3 ? [ring] : qs;
   } catch { return qs; }
 }
-export interface ChainOpts { /** 13.12 (ichki): kichik oʻtkir L — uzaytirilgan qanot uchi (zanjir uchiga eng yaqin nuqta) */ acuteEnd?: XY; /** 12.12: kvartira oʻlchami sinfi (loyiha sozlamasi S / M / L) */ size?: 'S' | 'M' | 'L'; /** 12.12 kech: Bld.mixW */ mixW?: number; /** 12.12 17:38: Bld.lifts4 */ lifts4?: boolean; /** 12.12 15:24: Bld.stemEnds */ stemEnds?: boolean; /** 12.12 kech: loyiha kvartira miksi, % [1x, 2x, 3x, 4x] — qator naqshi va DP bahosi shundan */ mix?: number[]; /** 12.12: T tutashuvi — qanotga tana tomondan chiqiq (≤ 6 m): poly — chiqiq, ring — chiqiq bilan butun kontur */ stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }; /** ichki: toʻgʻri binoda modul soni siljishi (koʻzgu seksiyalarga teng boʻlinish uchun) */ dM?: number; /** 11.12: antiseysmik chok eni, m (axes.jointWidthMm / 1000) — seksiyalar chok oʻqigacha (yarmi har tomonda) */ jointW?: number; /** 09.12: variantlar sanogʻi — burchak seksiyasining har bir yaroqli rejasi uchun butun bino rejasi */ explore?: { tipOvers?: number[]; onPlan: (r: ChainResult, desc: string, bad: string[]) => void }; /** qoldiq seksiyaga yetmasa — bino uchi uzaytiriladi (sukut true) */ extend?: boolean; /** 230-band: lift orqasida yashovchilar ombori (qoʻshni kvartira yashash xonasi lift shaxtasiga tegmasin) */ liftBuf?: boolean; tall?: boolean; kgs?: number[]; amax?: number; chok?: boolean; blindAt?: (p: XY) => boolean; /** seysmik boʻlma uzunligi chegarasi, m (QMQ 2.01.03-19, 3.1-jadval) — chokli rejimda seksiya shundan uzun boʻlmaydi */ maxLen?: number | null }
+export interface ChainOpts { /** 13.12 (ichki): kichik oʻtkir L — uzaytirilgan qanot uchlari (zanjir uchiga eng yaqin nuqtalar) */ acuteEnds?: XY[]; /** 12.12: kvartira oʻlchami sinfi (loyiha sozlamasi S / M / L) */ size?: 'S' | 'M' | 'L'; /** 12.12 kech: Bld.mixW */ mixW?: number; /** 12.12 17:38: Bld.lifts4 */ lifts4?: boolean; /** 12.12 15:24: Bld.stemEnds */ stemEnds?: boolean; /** 12.12 kech: loyiha kvartira miksi, % [1x, 2x, 3x, 4x] — qator naqshi va DP bahosi shundan */ mix?: number[]; /** 12.12: T tutashuvi — qanotga tana tomondan chiqiq (≤ 6 m): poly — chiqiq, ring — chiqiq bilan butun kontur */ stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }; /** ichki: toʻgʻri binoda modul soni siljishi (koʻzgu seksiyalarga teng boʻlinish uchun) */ dM?: number; /** 11.12: antiseysmik chok eni, m (axes.jointWidthMm / 1000) — seksiyalar chok oʻqigacha (yarmi har tomonda) */ jointW?: number; /** 09.12: variantlar sanogʻi — burchak seksiyasining har bir yaroqli rejasi uchun butun bino rejasi */ explore?: { tipOvers?: number[]; onPlan: (r: ChainResult, desc: string, bad: string[]) => void }; /** qoldiq seksiyaga yetmasa — bino uchi uzaytiriladi (sukut true) */ extend?: boolean; /** 230-band: lift orqasida yashovchilar ombori (qoʻshni kvartira yashash xonasi lift shaxtasiga tegmasin) */ liftBuf?: boolean; tall?: boolean; kgs?: number[]; amax?: number; chok?: boolean; blindAt?: (p: XY) => boolean; /** seysmik boʻlma uzunligi chegarasi, m (QMQ 2.01.03-19, 3.1-jadval) — chokli rejimda seksiya shundan uzun boʻlmaydi */ maxLen?: number | null }
 export interface ChainSec { P0: number; P1: number; core: string; net: number; evac: number; lim: number; ends: [string, string]; window: boolean; corner: number[] }
 export interface ChainResult { plan: RulePlan; secs: ChainSec[]; dropped: number; chain: Chain; /** egasi 08.12: qoldiq olib tashlanib, oʻrniga eng kichik seksiya sigʻadigan qilib bino uchi uzaytirildi */ ext?: { len: number; at: 'start' | 'end'; ring: XY[] } }
 
@@ -1438,7 +1462,7 @@ function buildOf(ch: Chain, o: ChainOpts): Bld {
   const mp = o.mix ? mixPattern(o.mix, ch.H - CE, arms[0]?.st ?? STEP0) : null;
   // 13.12: kichik oʻtkir L — uzaytirilgan uch zanjirning qaysi uchi (yaqinrogʻi); yadro faqat ichki burchakda
   let ae: { endT3: [boolean, boolean]; cornerOnly: boolean } | null = null;
-  if (o.acuteEnd && arms.length) { const a0 = arms[0], an = arms[arms.length - 1], d0 = len(sub(o.acuteEnd, a0.P(0, 0))), d1 = len(sub(o.acuteEnd, an.P(an.L, 0))); ae = { endT3: [d0 <= d1, d1 < d0], cornerOnly: true }; }
+  if (o.acuteEnds?.length && arms.length) { const a0 = arms[0], an = arms[arms.length - 1], e: [boolean, boolean] = [false, false]; for (const q of o.acuteEnds) { const d0 = len(sub(q, a0.P(0, 0))), d1 = len(sub(q, an.P(an.L, 0))); e[d0 <= d1 ? 0 : 1] = true; } ae = { endT3: e, cornerOnly: true }; }
   return { ...(ae ?? {}), ...(o.lifts4 ? { lifts4: true } : {}), ...(mp ? { target: mp.target } : {}), ...(o.mixW != null ? { mixW: o.mixW } : {}), ...(o.size && o.size !== 'M' ? { szk: SIZEK[o.size] } : {}), ...(o.stemEnds ? { stemEnds: true } : {}), arms, nodes, D: ch.D, H: ch.H, tall, kgs: o.kgs ?? (tall ? [1000, 630] : [630, 630]), p0: 0, p1: off, amax: o.amax ?? 550, chok: o.chok ?? true, maxLen: o.chok === false ? null : o.maxLen ?? null, liftBuf: !!o.liftBuf, outline: ccw(chainOutline(ch)) };
 }
 const polyArea = (q: XY[]) => absA(q);
@@ -1467,15 +1491,23 @@ function acuteStubPlan(ring: XY[], o: ChainOpts): ChainResult | null {
   const th = Math.acos(Math.max(-1, Math.min(1, dot(u1, u2)))) * 180 / Math.PI, l1 = len(sub(at(i - 1), at(i))), l2 = len(sub(at(i + 1), at(i)));
   // faqat oʻtkir burchak va kamida bitta qisqa qanot (ichki qirra < 3 m)
   if (th > 90 - 1 || Math.min(l1, l2) >= 3 || Math.min(l1, l2) < 0.5) return null;
-  const cand: { w: 1 | 2; d: number }[] = [];
-  for (let k = 1; k <= 12; k++) for (const w of (l1 >= l2 ? [1, 2] : [2, 1]) as (1 | 2)[]) cand.push({ w, d: k * STEP0 / 3 });
-  for (const { w, d } of cand) {
-    const q = r.map(p => [p[0], p[1]] as XY), u = w === 1 ? u1 : u2, ia = w === 1 ? i - 1 : i + 1, ib = w === 1 ? i - 2 : i + 2;
-    const pa = add(at(ia), mul(u, d)), pb = add(at(ib), mul(u, d)); q[(ia + n) % n] = pa; q[(ib + n) % n] = pb;
+  // 13.12 16:54 (egasi, 40-rasm: yuqori qanot uchiga ham «3x» — 30-rasmdagi «zerkalno»): ichki qirrasi < 3 m boʻlgan har bir qanot
+  // uzaytiriladi va uchida T3; qadam 1,1 m, avval jami eng kam, teng boʻlsa — ikkala qanotga bir xil (koʻzgu)
+  const short: (1 | 2)[] = []; if (l1 < 3) short.push(1); if (l2 < 3) short.push(2);
+  // qadam 1,1 m; qoʻshimcha — chiqiq roppa-rosa 6 m gacha (KW: «6 m qoʻshiladi, toʻla 3x»; ikkala qanot 6 m dan chiqsa chok kerak boʻladi)
+  const dsOf = (l: number) => [...Array.from({ length: 10 }, (_, k) => (k + 1) * STEP0 / 3), ...(KW - l > 0.3 ? [KW - l] : [])], cand: number[][] = [];
+  if (short.length === 1) for (const d of dsOf(short[0] === 1 ? l1 : l2).sort((x, y) => x - y)) cand.push([d]);
+  else { for (const d1 of dsOf(l1)) for (const d2 of dsOf(l2)) cand.push([d1, d2]); const R = (v: number) => Math.round(v * 100); cand.sort((x, y) => R(x[0] + x[1]) - R(y[0] + y[1]) || R(Math.abs(x[0] - x[1])) - R(Math.abs(y[0] - y[1]))); }
+  for (const dd of cand) {
+    const q = r.map(p => [p[0], p[1]] as XY), ends: XY[] = [];
+    short.forEach((w, k) => {
+      const u = w === 1 ? u1 : u2, ia = (w === 1 ? i - 1 : i + 1) + n, ib = (w === 1 ? i - 2 : i + 2) + n;
+      const pa = add(at(ia), mul(u, dd[k])), pb = add(at(ib), mul(u, dd[k])); q[ia % n] = pa; q[ib % n] = pb; ends.push(mul(add(pa, pb), 0.5));
+    });
     let res: ChainResult | null = null;
-    try { res = chainPlan0(q, { ...o, acuteEnd: mul(add(pa, pb), 0.5) }); } catch { res = null; }
+    try { res = chainPlan0(q, { ...o, acuteEnds: ends }); } catch { res = null; }
     if (!res || res.dropped > 0.05) continue;
-    const ring2 = res.ext?.ring ?? ccw(q);
+    const ring2 = res.ext?.ring ?? ccw(q), d = dd.reduce((t, x) => t + x, 0);
     res.ext = { len: d + Math.max(0, res.ext?.len ?? 0), at: 'end', ring: ring2 };
     return res;
   }
@@ -1484,12 +1516,12 @@ function acuteStubPlan(ring: XY[], o: ChainOpts): ChainResult | null {
 
 export function chainPlan(ring: XY[], o: ChainOpts = {}): ChainResult | null {
   const r0 = chainPlan0(ring, o);
-  if (r0 || o.stub || o.explore || o.extend === false || o.acuteEnd) return r0;
+  if (r0 || o.stub || o.explore || o.extend === false || o.acuteEnds) return r0;
   return acuteStubPlan(ring, o);
 }
 
 function chainPlan0(ring: XY[], o: ChainOpts = {}): ChainResult | null {
-  const ch = wingChain(ring, o.acuteEnd ? 0.5 : 2); if (!ch || ch.D < 11.5 || ch.D > 19) return null;
+  const ch = wingChain(ring, o.acuteEnds ? 0.5 : 2); if (!ch || ch.D < 11.5 || ch.D > 19) return null;
   if (ch.arms.some(a => a.L < 3)) return null;
   let b = buildOf(ch, o), chain = ch, ext: ChainResult['ext']; b.ring = ccw(ring); b.skew = [skewAt(b, 0), skewAt(b, 1)];
   if (o.stub) {
