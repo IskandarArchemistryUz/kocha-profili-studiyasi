@@ -36,7 +36,7 @@ describe('07.11 burchak seksiyalari: toʻgʻri burchak va tabiiy yorugʻlik', ()
       expect([a, ch.find(c => c.id === 'stairlight')!.ok]).toEqual([a, true]);
       expect([a, ch.find(c => c.id === 'corrlight')!.ok]).toEqual([a, true]);
     }
-  });
+  }, 30_000);   // 13.12: uchta L — seksiya generatori (zanjir) CI da ≈ 6 s; tezlashtirish navbatda
   it('fasad modullari boʻlmasa — tekshiruv natijasi null', () => {
     const r: XY[] = [[0, 0], [24, 0], [24, 24], [0, 24]], pl = rulePlan(r, layoutSection(r, () => false).mods, [20, 40, 30, 10], 'M');
     expect(planChecks(pl, 20, []).find(c => c.id === 'stairlight')!.ok).toBeNull();

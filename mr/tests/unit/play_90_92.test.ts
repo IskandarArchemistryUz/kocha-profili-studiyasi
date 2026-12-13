@@ -37,7 +37,7 @@ describe('play-89: 90-band qisqartirish', () => {
     const b = rule('play-89', d);
     const rank = { fail: 0, review: 1, pass: 2 } as Record<string, number>;
     expect(rank[b.status]).toBeGreaterThanOrEqual(rank[a.status]);
-  });
+  }, 30_000);   // 13.12: 16 qavatli ikki 160 m bino — seksiya generatori (zanjir) CI da ≈ 6 s; tezlashtirish navbatda
 });
 
 describe('play-91: birlashtirilgan maydoncha ≥ 150 m²', () => {
