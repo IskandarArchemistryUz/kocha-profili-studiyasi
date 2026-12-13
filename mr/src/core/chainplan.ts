@@ -1494,10 +1494,14 @@ function acuteStubPlan(ring: XY[], o: ChainOpts): ChainResult | null {
   // 13.12 16:54 (egasi, 40-rasm: yuqori qanot uchiga ham «3x» — 30-rasmdagi «zerkalno»): ichki qirrasi < 3 m boʻlgan har bir qanot
   // uzaytiriladi va uchida T3; qadam 1,1 m, avval jami eng kam, teng boʻlsa — ikkala qanotga bir xil (koʻzgu)
   const short: (1 | 2)[] = []; if (l1 < 3) short.push(1); if (l2 < 3) short.push(2);
-  // qadam 1,1 m; qoʻshimcha — chiqiq roppa-rosa 6 m gacha (KW: «6 m qoʻshiladi, toʻla 3x»; ikkala qanot 6 m dan chiqsa chok kerak boʻladi)
-  const dsOf = (l: number) => [...Array.from({ length: 10 }, (_, k) => (k + 1) * STEP0 / 3), ...(KW - l > 0.3 ? [KW - l] : [])], cand: number[][] = [];
-  if (short.length === 1) for (const d of dsOf(short[0] === 1 ? l1 : l2).sort((x, y) => x - y)) cand.push([d]);
-  else { for (const d1 of dsOf(l1)) for (const d2 of dsOf(l2)) cand.push([d1, d2]); const R = (v: number) => Math.round(v * 100); cand.sort((x, y) => R(x[0] + x[1]) - R(y[0] + y[1]) || R(Math.abs(x[0] - x[1])) - R(Math.abs(y[0] - y[1]))); }
+  // qadam 1,1 m. Ikkala qanot qisqa boʻlsa (egasi, 41-rasm): bittasi chiqiq roppa-rosa 6 m gacha (KW: «6 m qoʻshiladi, toʻla 3x»; ikkala
+  // qanot 6 m dan chiqsa chok kerak), ikkinchisi (zina shu qanotda) eng kam qadamda — avval uzunroq qanot zinali
+  const steps = Array.from({ length: 11 }, (_, k) => (k + 1) * STEP0 / 3), cand: number[][] = [];
+  if (short.length === 1) for (const d of steps) cand.push([d]);
+  else {
+    const k1 = KW - l1, k2 = KW - l2;
+    for (const [first, kOther] of (l1 >= l2 ? [[0, k2], [1, k1]] : [[1, k1], [0, k2]]) as [number, number][]) if (kOther > 0.3) for (const d of steps) cand.push(first === 0 ? [d, kOther] : [kOther, d]);
+  }
   for (const dd of cand) {
     const q = r.map(p => [p[0], p[1]] as XY), ends: XY[] = [];
     short.forEach((w, k) => {
