@@ -174,7 +174,6 @@ interface Core {
   /** 1-qavatda ikkinchi fasadga chiqish (zina yonidan oʻtish) */ entry?: XY[];
   /** 11.12: lift xolli (lobby ning qismi) — 328-band «umumiy yoʻlaklar» poliga kirmaydi (TALQIN, egasi: «bitta koridor ochamiz») */ hall?: XY[][];
   /** 12.12: yadro bilan birga keladigan kvartiralar (T chiqigʻidagi kvartira) */ extra?: Flat[];
-  /** 13.12: yadro qoʻlida yoʻlak shu nuqtada tugaydi (uchi `give` bilan kvartiraga) */ corrEnd?: number;
   /** 12.12: 1-qavatda ikkinchi chiqish (T chiqigʻida — zina tagidan yon fasadga) */ entry2?: XY[];
 }
 interface Flat { poly: XY[]; door: [string, number]; end?: boolean; /** 12.12 (egasi, T sxemasi «3x 89 m²»): turi shu xonalardan oshmaydi (chiqiq uchi chok boʻlsa — 2: derazasi faqat ikki yon fasadda) */ capK?: number; /** K: burchakdan 6 m, toʻla chuqurlikdagi 3x — oʻzgarmaydi */ kflat?: boolean; area?: number; kind?: string; shaft?: boolean; /** T3 uch kvartirasi qoʻshni seksiya devorida — ikki qarama-qarshi fasadli */ through?: boolean; /** uch kvartirasi qoldiqni olib 4x boʻldi (egasi 11.12) */ grown?: boolean; /** eshik lift xolliga (egasi 11.12) */ hallDoor?: XY }
@@ -430,19 +429,15 @@ function coreT(b: Bld, side: -1 | 1, lo: number, hi: number): Core | null {
   for (const kg of kgs) { const [w] = LDIM[kg]; lifts.push({ q: B(t, t + w, vL0, vL1), kg, door: [a.P(t, sd * vL0), a.P(t + w, sd * vL0)] }); t += w; }
   const front = B(h0, h1, CE, vL0), back = B(h0, h1, vL1, H), left = B(h0, l0, vL0, vL1), right = B(l0 + LW, h1, vL0, vL1), pocket = B(Math.min(g0, g1), Math.max(g0, g1), CE, H);
   const hall = [front, back, left, right];   // lift xolli (328-band yoʻlak poliga kirmaydi — TALQIN, 11.12)
-  // ombor — xoll oxirida; seksiya shu chekkada tugasa (chiqiq cheti — chegara), pastki qatordagi chekka kvartira yoʻlak uchini va
-  // ombor ustunining pastini oladi (egasi 13.12 11:08: «pastdagi 3x kvartiraga ombor hisobidan ozgina joyni olsa boʻladi»)
-  const GV = 1.0, oe0 = side < 0 ? h1 : st.s0, oe1 = side < 0 ? st.s1 : h0;
-  const atEnd = side < 0 ? hi - st.s1 < 0.3 : st.s0 - lo < 0.3;
-  const ombor = [B(oe0, oe1, atEnd ? CE + GV : CE, H)];
-  const give = atEnd ? [a.box(oe0, oe1, Math.min(-sd * CE, sd * (CE + GV)), Math.max(-sd * CE, sd * (CE + GV)))] : [];
+  // ombor — xoll oxirida, qator chuqurligi boʻyicha (13.12 12:46, egasi: pastki kvartiraning «appenditsiti» olib tashlansin — yoʻlak uchigacha)
+  const ombor = [side < 0 ? B(h1, st.s1, CE, H) : B(st.s0, h0, CE, H)];
   // chiqiq kvartirasi — butun chiqiq; eshigi xolldan, liftlarning ombor tomonidagi oʻtishda
   const P = (s_: number, v: number) => a.P(s_, sd * v);
   const fpoly = ccw([P(st.s0, H), P(st.s1, H), P(st.s1, H + d), P(st.s0, H + d)]);
   const pd = side < 0 ? (l0 + LW + h1) / 2 : (h0 + l0) / 2;
   const c0 = Math.min(k, st.s0), c1 = Math.max(k + zw, st.s1);
   return { kind: 'F', var: `ST${side < 0 ? 'l' : 'r'}${ow === e ? '' : 'h'}`, arm: a.name, stair, tamb, lifts,
-    lobby: [front, back, left, right, pocket], hall, ombor, tex: [], give, ...(atEnd ? { corrEnd: side < 0 ? oe0 : oe1 } : {}),
+    lobby: [front, back, left, right, pocket], hall, ombor, tex: [], give: [],
     glaze: [[a.P(Math.min(g0, g1), sd * H), a.P(Math.max(g0, g1), sd * H)]], zB: null,
     occ: [[a.name, sd, c0, c1]], door: [a.name, k + zw / 2], window: true, facade: zw + hm,
     // 1-qavatda ikkinchi chiqish — zina ustunida qarama-qarshi fasadga (kirish ikki tomonga)
@@ -784,7 +779,7 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
   };
   // koridorlar
   const corrMeta: [string, number, number][] = [];
-  for (const a of arms) { let [lo, hi] = endCut(a, 0); if (core.corrEnd != null && a.name === core.arm) { if (core.corrEnd > (lo + hi) / 2) hi = Math.min(hi, core.corrEnd); else lo = Math.max(lo, core.corrEnd); } if (hi - lo > 0.05) { const q = poly(a, lo, hi, -CE, CE); if (q.length >= 3) { corr.push(q); corrMeta.push([a.name, lo, hi]); } } }
+  for (const a of arms) { const [lo, hi] = endCut(a, 0); if (hi - lo > 0.05) { const q = poly(a, lo, hi, -CE, CE); if (q.length >= 3) { corr.push(q); corrMeta.push([a.name, lo, hi]); } } }
   // qatorlar
   type Row = { a: Arm; sd: number; u0: number; u1: number };
   const rows: Row[] = [];
