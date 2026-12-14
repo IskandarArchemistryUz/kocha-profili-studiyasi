@@ -22,7 +22,8 @@ test('qatlamlar: qavatlar soni, yuza qizishi, HAND (relyefsiz — ogohlantirish)
   await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0');
   await page.click('#genGo');
-  await expect(page.locator('#kJobs b')).not.toHaveText('—');   // turar joy pastki qavatlari — xizmat
+  // 14.12: generatsiyadan keyin koʻrsatkichlar ~9–10 s da yangilanadi (seksiya rejalari hisobi, #1024 dan beri) — sukut 5 s yetmaydi
+  await expect(page.locator('#kJobs b')).not.toHaveText('—', { timeout: 30_000 });   // turar joy pastki qavatlari — xizmat
   await page.click('#layPop'); await page.click('#lblMore summary');   // 08.12: yozuv kalitlari — «Batafsil yozuvlar» ichida
   await page.check('#flOn');
   await page.click('#layPop');

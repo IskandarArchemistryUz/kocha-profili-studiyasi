@@ -8,6 +8,8 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`meʼyorni 
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
+  // 14.12: koʻrsatkichlar (aholi → MTM talabi) generatsiyadan ~9–10 s keyin yangilanadi — roʻyxat ochilishidan oldin kutiladi
+  await expect(page.locator('#kJobs b')).not.toHaveText('—', { timeout: 30_000 });
   await page.click('#kMore');
   const mtm = page.locator('.drawer [data-rule=mtm]');
   await mtm.locator('button.li').click();
