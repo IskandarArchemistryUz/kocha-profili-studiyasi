@@ -141,6 +141,7 @@ import { centroid, area, signedArea } from '../core/geo';
 import { builtInMtm, deriveMemo } from '../core/derive';
 import { blockShape, checkBlock, isPodium, jointOpt } from '../core/seysmik';
 import { toDxf } from '../core/dxf';
+import { toDxfFull } from '../core/dxffull';
 import { toIfc } from '../core/ifc';
 import { compensation, parseMonitoring, priceSourceText, MONITORING_URL, type CompParams, type CompResult, type DemoBuilding } from '../core/compensation';
 import { tepRows, buildingRows, BUILDING_HEAD } from '../core/tep';
@@ -3864,6 +3865,9 @@ export class Editor {
     else if (ce && !('err' in ce)) { const x = costXlsxRows(ce); sheets.splice(1, 0, { name: 'Smeta', widths: [52, 20, 12, 16, 16, 18, 18, 18, 14, 7, 60, 10], rows: x.rows, bold: x.bold });
       const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); const se = this.sensIn(); if (se && !('err' in se)) y.rows.push(...sensXlsxRows(se));
         const sw = this.swotIn(); if (sw && !('err' in sw)) { const z = swotXlsxRows(sw); sheets.splice(3, 0, { name: 'SWOT', widths: [26, 90, 30, 46], rows: z.rows, bold: z.bold }); } sheets.splice(2, 0, { name: 'Moliya', widths: [52, 14, 12, 16, 16, 18, 18, 18, 14, 7, 60], rows: y.rows, bold: y.bold }); } }
+    // 14.12 (egasi: «excel ham oʻzbekchada chiqyapti»): varaq nomlari va matnli kataklar — interfeys tilida (lugʻatda boʻlsa); raqamlar oʻzgarmaydi
+    if (getLang() !== 'uz') { const T = (v: string) => { const x = tr(v); return x !== v ? x : /^Taxmin (\d+)$/.test(v) ? tf('Taxmin ${n}', { n: v.slice(7) }) : v; };
+      for (const sh of sheets) { sh.name = T(sh.name).slice(0, 31); sh.rows = sh.rows.map(r => r.map(c => (typeof c === 'string' && c ? T(c) : c))); } }
     return toXlsx(sheets);
   }
 
@@ -6759,6 +6763,8 @@ export class Editor {
       // 14.11 (audit «Eksport» doskasi): 3 guruh — Taqdimot · Chizma va BIM · Maʼlumot; narx — tugmaning oʻzida (28.10 qarori);
       // keyin «Boshqa xizmatda davom ettirish». id lar oʻzgarmagan.
       const keep = new Set(doc.keep);
+      /** 14.12 (egasi): eksport — interfeys tilida; oʻzbekchada avvalgi nomlar (undefined) */
+      const expT = () => (getLang() === 'uz' ? undefined : tr), safeT = (k: string) => (getLang() === 'uz' ? k : safe(tr(k === 'toliq' ? 'toʻliq' : k)));
       // 11.12 (egasi): har qatorda — faylni qaysi dasturlar ochadi (logotiplar, ustiga borsa nomi)
       const appIcon = (a: App) => a.path
         ? h('span', { class: 'ex-app', title: a.t, 'aria-label': a.t, style: `display:inline-flex;width:16px;height:16px;color:${a.hex}`, html: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${a.path}"/></svg>` })
@@ -6783,7 +6789,10 @@ export class Editor {
           row('exAi', '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>', tr('Illustrator: bosh reja'), tr('qatlamli'), 'SVG', 'mr.sheet', () => downloadIllustrator(this.store.doc, this.sheetCtx()))),
         h('div', { class: 'glabel' }, h('span', {}, tr('Chizma va BIM'))),
         h('div', { class: 'group' },
-          row('exDxf', '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>', tr('Reja va hajmlar'), tr('mahalliy metr, qatlamlar'), 'DXF', 'mr.dxf', () => download(`${safe(doc.name)}.dxf`, toDxf(this.store.doc, this.scene.inSite.filter(b => keep.has(b.id))), 'application/dxf')),
+          row('exDxf', '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>', tr('Reja va hajmlar'), tr('mahalliy metr, qatlamlar'), 'DXF', 'mr.dxf', () => download(`${safe(doc.name)}.dxf`, toDxf(this.store.doc, this.scene.inSite.filter(b => keep.has(b.id)), expT()), 'application/dxf')),
+          // 14.12 (egasi: «faqat liniya chiqyapti … yana bitta export barcha layerlar bilan»): sahnadagi kabi — toʻldirma, atrof, kadastr, bosh reja, cheklovlar
+          row('exDxfFull', '<path d="M4 4h16v16H4zM4 12h16M12 4v16M4 4l8 8M12 12l8 8"/>', tr('Reja — barcha qatlamlar'), tr('toʻldirma, atrof, kadastr, bosh reja, cheklovlar'), 'DXF', 'mr.dxf', () => void toDxfFull({ doc: this.store.doc, ctx: this.sheetCtxFull(), kept: this.scene.inSite.filter(b => keep.has(b.id)), t: tr })
+            .then(s => download(`${safe(doc.name)}_${safeT('toliq')}.dxf`, s, 'application/dxf')).catch(e => toast(`DXF: ${(e as Error).message}`))),
           row('exIfc', '<path d="M5 21V8l7-4 7 4v13M10 21v-5h4v5M3 21h18"/>', 'BIM', 'ArchiCAD, Revit', 'IFC4', 'mr.ifc', () => download(`${safe(doc.name)}.ifc`, toIfc(this.store.doc), 'application/x-step')),
           row('exGlb', CUBE, tr('3D model'), 'Blender, SketchUp, Rhino', 'GLB', 'mr.glb', glb(false)),
           row('exObj', CUBE, tr('3D model'), '', 'OBJ', 'mr.glb', obj(false)),
@@ -6986,6 +6995,8 @@ export class Editor {
       return [{ polys: f.polys.map(pl => pl.map(r => r.map(fr.toLocal))), turi: t, color: col(KD_TURI_COLORS[t] ?? KD_TURI_COLORS[KD_NOTURAR]), m2: Number(f.p.maydon_m2) || 0 }]; });
     return parcels.length ? { parcels, src: KADASTR_SITE, date: new Date(m.added).toLocaleDateString('ru-RU') } : null;
   }
+  /** 14.12: toʻliq DXF uchun — atrof yuklanmagan boʻlsa ham kadastr va bosh reja (sheetCtxFor('kadastr') kabi) */
+  private sheetCtxFull(): SheetCtx | null { return this.sheetCtx() ?? this.sheetCtxFor('kadastr'); }
   private sheetCtx(): SheetCtx | null {
     const b = this.ctxMgr.current; if (!b) return null;
     const fr = frame(this.store.doc.origin), L = (r: LngLat[]) => r.map(fr.toLocal), o = b.osm;
@@ -7302,7 +7313,7 @@ export class Editor {
       save: (sheets, styles) => this.run(() => this.store.dispatch({ type: 'setSheets', sheets, styles }, 'sheets')),
       treeInv: trees => { this.run(() => this.store.dispatch({ type: 'setTreeInv', trees })); return this.store.doc; },
       toChizmadon: (svg, name, scale, north) => { const m = mapOnly(svg, scale); if (!m) return; this.openCh({ name, kind: 'sheet', svg: m.svg, vb: m.vb, w: m.w, h: m.h, scale: m.scale, north }); },
-      dxf: () => { const keep = new Set(doc.keep); download(`${safe(doc.name)}.dxf`, toDxf(this.store.doc, this.scene.inSite.filter(b => keep.has(b.id))), 'application/dxf'); } });
+      dxf: () => { const keep = new Set(doc.keep); download(`${safe(doc.name)}.dxf`, toDxf(this.store.doc, this.scene.inSite.filter(b => keep.has(b.id)), getLang() === 'uz' ? undefined : tr), 'application/dxf'); } });
   }
 
   /* ---------- xarita yozuvlari: masshtab chipi, qisqargan yozuvlar, «Yer uchastkalari» jadvali (4.1) ---------- */

@@ -31,7 +31,7 @@ import { sheetSvg, sheetChecks, recommendScale, layerOf, bandOn, SHEET_DEFAULT, 
 import { LABEL_MODES, type LabelMode } from '../core/labels';
 import { h, download, toast, svgIcon, icl, IC, fmt, uiTurn } from './dom';
 import { check, dropdown, stepper, sw } from './controls';
-import { tr, tf, trSvg } from '../i18n';
+import { tr, tf, trSvg, getLang } from '../i18n';
 import { stripNormRefs } from '../core/normrefs';
 import { logoSvg } from './logo';
 import { gstylePicker } from './gstylepick';
@@ -201,7 +201,22 @@ function upgradeSheets(doc: Project, sheets: SheetDoc[]): SheetDoc[] {
 
 /** Illustrator uchun varaq (oxirgi sozlamalar bilan): har qatlam — alohida Illustrator qatlami, mm da */
 export function downloadIllustrator(doc: Project, ctx: SheetCtx | null, o: SheetOpts = lastOpts()): void {
-  download(`${safe(doc.name)}_${o.kind}_illustrator.svg`, sheetSvg(doc, ctx, o, new Date(), true, tr).svg, 'image/svg+xml');
+  download(`${safe(doc.name)}_${o.kind}_illustrator.svg`, layersLang(sheetSvg(doc, ctx, o, new Date(), true, tr).svg), 'image/svg+xml');
+}
+/**
+ * 14.12 (egasi: «svg ham oʻzbekchada chiqyapti»): SVG qatlam nomlari (Illustrator / Inkscape qatlamlari) — interfeys tilida.
+ * Varaq matni allaqachon tr bilan; qatlam id va yorliqlari koddagi oʻzbekcha nom edi. Oʻzbekchada — oʻzgarmaydi.
+ */
+/** varaq qatlami id si (koddagi, ʻ siz) → adabiy oʻzbekcha nom (tarjima kaliti) */
+const SVG_LAYER: Record<string, string> = { Fon: 'Fon', Aksonometrik_namunalar: 'Aksonometrik namunalar', Atrof_binolar: 'Atrof binolari', Atrof_daraxtlar: 'Atrof daraxtlari', Atrof_suv: 'Atrof suv obyektlari', Atrof_temir_yol: 'Atrof temir yoʻli', Atrof_yashil: 'Atrof yashil hududlari', Atrof_yollar: 'Atrof yoʻllari', Avtomobil_kochalari: 'Avtomobil koʻchalari', Avtoturargoh_izlari: 'Avtoturargoh izlari', Avtoturargoh_kirishlari: 'Avtoturargoh kirishlari', Avtoturargoh_sigimi: 'Avtoturargoh sigʻimi', Avtoturargoh_yozuvlari: 'Avtoturargoh yozuvlari', Avtoturargohlar: 'Avtoturargohlar', Bekat_radiuslari: 'Bekat radiuslari', Bekatlar: 'Bekatlar', Binolar_yer_ustida: 'Binolar yer ustida', Bosh_reja_zonalari: 'Bosh reja zonalari', Buziladigan_binolar: 'Buziladigan binolar', ELU: 'ELU', Eksplikatsiya: 'Eksplikatsiya', Gipsometriya: 'Gipsometriya', Gorizontallar: 'Gorizontallar', Hovli_daraxtlari: 'Hovli daraxtlari', Hovli_yongin_yolaklari: 'Hovli yongʻin yoʻlaklari', Hovlilar: 'Hovlilar', Ijtimoiy_raqamlar: 'Ijtimoiy obyektlar raqamlari', Insolyatsiya: 'Insolyatsiya', Kadastr_uchastkalari: 'Kadastr uchastkalari', Kartogramma: 'Kartogramma', Kartogramma_jadvali: 'Kartogramma jadvali', Kelish_tomoni: 'Kelish tomoni', Kelish_zonasi: 'Kelish zonasi', Kocha_daraxtlari: 'Koʻcha daraxtlari', Kocha_toifalari: 'Koʻcha toifalari', Kochalar_qatnov_qismi: 'Koʻchalar qatnov qismi', Koordinata_tori: 'Koordinata toʻri', Koridordagi_binolar: 'Koridordagi binolar', Kvartal_chegaralari: 'Daha chegaralari', Kvartallar: 'Dahalar', Loyiha_gorizontallari: 'Loyiha gorizontallari', Loyiha_kochalari: 'Loyiha koʻchalari', Masofa_chiziqlari: 'Masofa chiziqlari', Masshtab: 'Masshtab', Mavjud_gorizontallar: 'Mavjud gorizontallar', Mavjud_ijtimoiy_obyektlar: 'Mavjud ijtimoiy obyektlar', Mavjud_kesiladi: 'Mavjud — kesiladi', Mavjud_kochiriladi: 'Mavjud — koʻchiriladi', Mavjud_moratoriy: 'Mavjud — moratoriy', Mavjud_saqlanadi: 'Mavjud — saqlanadi', Mavjud_yaqin: 'Mavjud — yaqin', Mazmun: 'Mazmun', Muallif: 'Muallif', Nol_chizigi: 'Nol chizigʻi', Ochiq_avtoturargohlar: 'Ochiq avtoturargohlar', Parsellar: 'Parsellar', Pastki_lenta: 'Pastki lenta', Piyoda_kochalari: 'Piyoda koʻchalari', Qabriston_100m: 'Qabristondan 100 m', Qavatlar_soni: 'Qavatlar soni', Qazish_maydoni: 'Qazish maydoni', Qazish_shtrixi: 'Qazish shtrixi', Qizil_chiziqlar: 'Qizil chiziqlar', Qurib_bolmaydigan: 'Qurib boʻlmaydigan joy', Radius_300m: 'Radius 300 m', Ramka: 'Ramka', SMZ_cheklovlar: 'SMZ — cheklovlar', SMZ_ishlab_chiqarish: 'SMZ — ishlab chiqarish', Sarlavha: 'Sarlavha', Shamol_guli: 'Shamol guli', Shamol_oqimi: 'Shamol oqimi', Shartli_belgilar: 'Shartli belgilar', Shimol: 'Shimol', Shtamp: 'Shtamp', Suv_muhofaza_zonasi: 'Suvni muhofaza qilish zonasi', Suv_oqimi: 'Suv oqimi', Tokish_maydoni: 'Toʻkish maydoni', Turar_joy_radiusda: 'Radiusdagi turar joy', Uchastka_chegarasi: 'Uchastka chegarasi', Vaziyat_sxemasi: 'Vaziyat sxemasi', Velo_yolaklar: 'Velosiped yoʻlaklari', Vertikal_qirqim: 'Vertikal qirqim', Vertikal_reja_yozuvlari: 'Vertikal reja yozuvlari', Xizmat_obyektlari: 'Xizmat obyektlari', Xizmat_radiuslari: 'Xizmat radiuslari', Yangi_binolar: 'Yangi binolar', Yangi_daraxtlar: 'Yangi daraxtlar', Yashil_kvartallar: 'Yashil dahalar', Yer_uchastkalari_jadvali: 'Yer uchastkalari jadvali', Yer_uchastkalari_yozuvlari: 'Yer uchastkalari yozuvlari', Zonalar: 'Zonalar' };
+export function layersLang(svg: string): string {
+  if (getLang() === 'uz') return svg;
+  const seen = new Map<string, number>();
+  return svg.replace(/<g id="([^"]+)"((?: i:layer="yes")?) inkscape:groupmode="layer" inkscape:label="([^"]+)"/g, (_m, id: string, ai: string, label: string) => {
+    const t = tr(SVG_LAYER[id] ?? label.replace(/_/g, ' ')), base = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '') || 'layer';
+    const n = (seen.get(base) ?? 0) + 1; seen.set(base, n);
+    return `<g id="${n > 1 ? `${base}_${n}` : base}"${ai} inkscape:groupmode="layer" inkscape:label="${t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)}"`;
+  });
 }
 
 /**
@@ -498,7 +513,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   function menu(): void {
     popMenu(dl, [h('div', { class: 'mh' }, tr('Yuklab olish · joriy varaq')),
       mi('gxPdf', tr('PDF — vektor'), pdfOne),
-      mi('gxSvg', tr('SVG — qatlamlar bilan'), () => download(`${safe(doc.name)}_${O().kind}.svg`, last.svg, 'image/svg+xml')),
+      mi('gxSvg', tr('SVG — qatlamlar bilan'), () => download(`${safe(doc.name)}_${O().kind}.svg`, layersLang(last.svg), 'image/svg+xml')),
       mi('gxAi', tr('Adobe Illustrator uchun (SVG)'), () => downloadIllustrator(doc, host.ctx, O())),
       mi('gxPng', 'PNG 150 dpi', () => png(150)), mi('gxPng3', 'PNG 300 dpi', () => png(300)),
       mi('gxDxf', tr('DXF — chiziqlar'), () => host.dxf()),
