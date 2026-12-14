@@ -3866,7 +3866,7 @@ export class Editor {
       const fe = this.feasIn(); if (fe && !('err' in fe)) { const y = feasXlsxRows(fe, ce.rate); const se = this.sensIn(); if (se && !('err' in se)) y.rows.push(...sensXlsxRows(se));
         const sw = this.swotIn(); if (sw && !('err' in sw)) { const z = swotXlsxRows(sw); sheets.splice(3, 0, { name: 'SWOT', widths: [26, 90, 30, 46], rows: z.rows, bold: z.bold }); } sheets.splice(2, 0, { name: 'Moliya', widths: [52, 14, 12, 16, 16, 18, 18, 18, 14, 7, 60], rows: y.rows, bold: y.bold }); } }
     // 14.12 (egasi: «excel ham oʻzbekchada chiqyapti»): varaq nomlari va matnli kataklar — interfeys tilida (lugʻatda boʻlsa); raqamlar oʻzgarmaydi
-    if (getLang() !== 'uz') { const T = (v: string) => { const x = tr(v); return x !== v ? x : /^Taxmin (\d+)$/.test(v) ? tf('Taxmin ${n}', { n: v.slice(7) }) : v; };
+    if (getLang() !== 'uz') { const T = (v: string) => { const x = tr(v); return x !== v ? x : /^Taxmin (\d+)$/.test(v) ? tf('Taxmin ${i + 1}', { 'i + 1': v.slice(7) }) : v; };
       for (const sh of sheets) { sh.name = T(sh.name).slice(0, 31); sh.rows = sh.rows.map(r => r.map(c => (typeof c === 'string' && c ? T(c) : c))); } }
     return toXlsx(sheets);
   }
