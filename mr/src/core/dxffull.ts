@@ -203,6 +203,22 @@ export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<
   const lyK = L(G.loyiha, 'Saqlanadigan binolar', 0x2a6fb0);
   kept.forEach(k => k.rings.slice(0, 1).forEach(r => { fill(lyK, [r], 0xdde8f3); pl(lyK, r, true, 0x2a6fb0, { thick: k.h }); }));
 
-  // ASCII dan tashqari belgilar (ʻ, –, kirill …) — \U+XXXX: kodirovkaga bogʻliq emas (AutoCAD, Archicad, eski oʻquvchilar)
-  return w.stringify().replace(/[^\x00-\x7f]/g, ch => '\\U+' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+  return dxfAutocad(w.stringify());
+}
+
+/** AutoCAD uchun yakuniy tozalash (14.12: egasining AutoCAD i faylni ochmadi).
+ *  1) Matn (guruh 1) — ASCII dan tashqari belgilar \U+XXXX: kodirovkaga bogʻliq emas.
+ *     Nomlar (qatlam 8/2, chiziq turi 6) — xom UTF-8 (DXF 2007 ning oʻz kodirovkasi): nomda «\» taqiqlangan belgi.
+ *  2) $HANDSEED — eng katta tutqichdan keyingisi (kutubxona oxirgi tutqichning oʻzini yozadi). */
+export function dxfAutocad(src: string): string {
+  const s = src.split('\n'); let mx = 0, hs = -1;
+  const esc = (v: string) => v.replace(/[^\x00-\x7f]/g, ch => '\\U+' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+  for (let i = 0; i + 1 < s.length; i += 2) {
+    const k = s[i].trim(), v = s[i + 1];
+    if (k === '1') s[i + 1] = esc(v);
+    else if ((k === '5' || k === '105') && /^[0-9A-Fa-f]+$/.test(v.trim())) mx = Math.max(mx, parseInt(v.trim(), 16));
+    else if (k === '9' && v.trim() === '$HANDSEED') hs = i + 3;
+  }
+  if (hs > 0 && hs < s.length) s[hs] = (mx + 1).toString(16).toUpperCase();
+  return s.join('\n');
 }
