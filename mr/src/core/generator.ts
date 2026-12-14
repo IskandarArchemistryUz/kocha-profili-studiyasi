@@ -18,6 +18,7 @@ import { logiLayout } from './logigen';
 import { openRing, despike } from './offset';
 import { kyOf } from './setback';
 import { ugPlan } from './parkplan';
+import { blockShape } from './seysmik';
 import { daySteps, insolation, type Prism } from './sun'
 import { ochiqGen, klasterGen, siniqGen } from './gentypo2';
 import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
@@ -427,7 +428,8 @@ export function orthoFill(A: XY[], g: GenParams, notes: string[]): GenResult {
   if (!sections.length) { notes.push('Seksiya joylashmadi — kvartal bu chuqurlik uchun juda kichik yoki tor'); return { sections, capFloors: null, notes }; }
   // 10.12 (egasi: «90° va boshqa burchaklarda burchak seksiya qoʻyilmayapti»): ikki qirra tasmasi uchda bir-biriga yetmay qolsa
   // (qiya burchakda torets oraligʻi tufayli, tik burchakda — chekinish chizigʻi sinig'i) — orasidagi joy burchak seksiyasi bilan toʻldiriladi
-  const nc = cornerFill(A, D, runs, sections);
+  const chev = cornerChevron(A, D, runs, sections, Math.min(g.maxProj ?? 8, g.secLen * 0.3), g.nonRes, g.maxProj);
+  const nc = cornerFill(A, D, runs, sections, chev) + chev.size;
   if (nc) notes.push(`${nc} ta burchak seksiyasi qoʻshildi — ikki qirradagi binolar burchakda tutashtirildi`);
   // tik tutashgan qoʻshni seksiyalar — bitta L-shakl burchak binosi
   const merged = mergeTouching(sections, D, g.secLen, g.maxLen, g.maxProj);
@@ -438,14 +440,78 @@ export function orthoFill(A: XY[], g: GenParams, notes: string[]): GenResult {
 }
 
 /**
+ * 14.12 (egasi: «burchakda ikki seksiya kelsa ulaymiz deb kelishgandik»): qiya (90° ± 15° dan tashqari) qavariq uchda ikki qirra tasmasi
+ * perimeter() dagi kabi «oʻq»simon burchak seksiyasi bilan ulanadi: tashqi uch Co, ichki uch Ci (ikki tasma ichki chiziqlari kesishgani),
+ * har qanot ichki uchdan proj m chiqadi (QMQ 2.01.03-19, 3.1.1 chiqiq). Avval cornerFill tasmalar orasidagi boʻshliqni «ayirma» bilan
+ * toʻldirardi — qanot seksiyasi burchak boʻlagiga faqat qiya tegib turar, boʻlak notekis (tishli) chiqardi. Qanot oʻrnidagi seksiyalar
+ * shu chiziqqacha qisqartiriladi (minSec dan qisqa qolsa — olib tashlanib, qanot uzayadi); tasma qanotdan oldin tugasa — oraliq
+ * ≤ minSec qanotga qoʻshiladi, uzunroq boʻlsa alohida seksiya. Qaytaradi: shunday ulangan uchlar (cornerFill ularni oʻtkazib yuboradi)
+ */
+function cornerChevron(A: XY[], D: number, runs: { edge: number; t0: number; t1: number; off: number }[], S: GenSection[], proj: number, nonRes: number, maxProj?: number): Set<number> {
+  // seysmik rejimda qanot uzaytirilmaydi (chiqiq ≤ maxProj); qisqa qoldiq (< 6 m) olib tashlanadi
+  const minSec = maxProj != null ? 0 : 12, n = A.length, done = new Set<number>();
+  const Pg = (r: XY[]): Polygon => [[...r, r[0]].map(p => [p[0], p[1]] as [number, number])];
+  const dot = (a: XY, b: XY) => a[0] * b[0] + a[1] * b[1];
+  const ix = (p: XY, d: XY, q: XY, e: XY): XY | null => { const den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-6) return null; const t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / den; return add(p, mul(d, t)); };
+  const areaOf = (mp: [number, number][][][]) => mp.reduce((s, pg) => s + pg.reduce((t, r, k) => t + (k ? -1 : 1) * Math.abs(signedArea(r.slice(0, -1).map(q => [q[0], q[1]] as XY))), 0), 0);
+  for (let v = 0; v < n; v++) {
+    const pe = (v - 1 + n) % n, a0 = A[pe], c = A[v], b1 = A[(v + 1) % n], L1 = len(sub(c, a0)), L2 = len(sub(b1, c));
+    if (L1 < 1 || L2 < 1) continue;
+    const u1 = unit(sub(c, a0)), u2 = unit(sub(b1, c)); if (cross(u1, u2) < 0.15) continue;
+    const ang = Math.acos(Math.max(-1, Math.min(1, -dot(u1, u2)))) * 180 / Math.PI; if (ang < 50 || ang > 150 || Math.abs(ang - 90) <= 15) continue;
+    const r1 = runs.filter(r => r.edge === pe).sort((x, y) => y.t1 - x.t1)[0], r2 = runs.filter(r => r.edge === v).sort((x, y) => x.t0 - y.t0)[0];
+    if (!r1 || !r2 || L1 - r1.t1 > 45 || r2.t0 > 45) continue;
+    const N1: XY = [-u1[1], u1[0]], N2: XY = [-u2[1], u2[0]];
+    const Co = ix(add(a0, mul(N1, r1.off)), u1, add(c, mul(N2, r2.off)), u2), Ci = ix(add(a0, mul(N1, r1.off + D)), u1, add(c, mul(N2, r2.off + D)), u2);
+    if (!Co || !Ci) continue;
+    const tt = (p: XY) => dot(sub(p, a0), u1), ss = (p: XY) => dot(sub(p, c), u2);
+    let T = Math.min(tt(Co), tt(Ci)) - proj, Sx = Math.max(ss(Co), ss(Ci)) + proj;
+    // tasmadagi seksiyalar: yuz normali shu qirraniki, markazi tasma oʻrtasida
+    const onStrip = (o: XY, N: XY, off: number) => S.map((x, k) => ({ x, k })).filter(({ x }) => x.kind === 'oddiy' && x.ring.length === 4 && !!x.face && dot(x.face.n, N) > 0.99 && Math.abs(dot(sub(mul(x.ring.reduce((a, p) => add(a, p), [0, 0] as XY), 1 / x.ring.length), o), N) - (off + D / 2)) < 1);
+    const S1 = onStrip(a0, N1, r1.off), S2 = onStrip(c, N2, r2.off);
+    const rng = (r: XY[], f: (p: XY) => number) => { const ts = r.map(f); return [Math.min(...ts), Math.max(...ts)] as [number, number]; };
+    // qanot chegarasini aniqlash (qisqa qoldiq — qanotga)
+    for (const { x } of [...S1].sort((p, q) => rng(q.x.ring, tt)[1] - rng(p.x.ring, tt)[1])) { const [ta, tb] = rng(x.ring, tt); if (tb > T + 0.05 && T - ta < minSec) T = Math.min(T, ta); }
+    for (const { x } of [...S2].sort((p, q) => rng(p.x.ring, ss)[0] - rng(q.x.ring, ss)[0])) { const [sa, sb] = rng(x.ring, ss); if (sa < Sx - 0.05 && sb - Sx < minSec) Sx = Math.max(Sx, sb); }
+    const end1 = Math.max(...S1.map(({ x }) => rng(x.ring, tt)[1]).filter(t => t <= T + 0.05), -Infinity), beg2 = Math.min(...S2.map(({ x }) => rng(x.ring, ss)[0]).filter(t => t >= Sx - 0.05), Infinity);
+    if (Number.isFinite(end1) && T - end1 > 0.05 && T - end1 <= minSec) T = end1;
+    if (Number.isFinite(beg2) && beg2 - Sx > 0.05 && beg2 - Sx <= minSec) Sx = beg2;
+    const P1o = add(add(a0, mul(u1, T)), mul(N1, r1.off)), P1i = add(P1o, mul(N1, D)), P2o = add(add(c, mul(u2, Sx)), mul(N2, r2.off)), P2i = add(P2o, mul(N2, D));
+    const ring0: XY[] = [P1o, Co, P2o, P2i, Ci, P1i];
+    if (!isSimple(ring0) || signedArea(ring0) <= 0) continue;
+    // yangi seksiyalar roʻyxati: qanot oʻrnidagilar qisqartiriladi / olinadi
+    const cut = (x: GenSection, f: (p: XY) => number, u: XY, lo: number, hi: number): GenSection => ({ ...x, ring: x.ring.map(p => { const t = f(p); return t < lo ? add(p, mul(u, lo - t)) : t > hi ? add(p, mul(u, hi - t)) : p; }), blind: undefined });
+    const S2n = S.slice(), drop = new Set<number>(); let fl = 0;
+    for (const { x, k } of S1) { const [ta, tb] = rng(x.ring, tt); if (tb <= T + 0.05) continue; fl = Math.max(fl, x.floors); if (ta >= T - 6) drop.add(k); else S2n[k] = cut(x, tt, u1, -Infinity, T); }
+    for (const { x, k } of S2) { const [sa, sb] = rng(x.ring, ss); if (sa >= Sx - 0.05) continue; fl = Math.max(fl, x.floors); if (sb <= Sx + 6) drop.add(k); else S2n[k] = cut(x, ss, u2, Sx, Infinity); }
+    const rest = S2n.filter((_, k) => !drop.has(k));
+    let piece: [number, number][][][] = [];
+    try { piece = polygonClipping.intersection(Pg(ring0), Pg(A)); if (piece.length && rest.length) piece = polygonClipping.difference(piece, ...rest.map(x => Pg(x.ring))); } catch { continue; }
+    if (piece.length !== 1 || piece[0].length !== 1 || areaOf(piece) < 0.9 * Math.abs(signedArea(ring0))) continue;
+    let ring = clean(piece[0][0].slice(0, -1).map(q => [q[0], q[1]] as XY), 0.8); if (signedArea(ring) < 0) ring = ring.reverse();
+    if (!isSimple(ring) || (maxProj != null && Math.max(0, ...blockShape(ring).proj) > maxProj + 0.3)) continue;
+    // tasma qanotdan oldin tugasa (oraliq > minSec) — alohida seksiya
+    const fill: GenSection[] = [];
+    const rect = (o: XY, u: XY, N: XY, off: number, t0: number, t1: number): XY[] => { const b = add(o, mul(N, off)); return [add(b, mul(u, t0)), add(b, mul(u, t1)), add(add(b, mul(u, t1)), mul(N, D)), add(add(b, mul(u, t0)), mul(N, D))]; };
+    if (Number.isFinite(end1) && T - end1 > minSec) fill.push({ ring: rect(a0, u1, N1, r1.off, end1, T), floors: S[S1[0]?.k ?? 0].floors, kind: 'oddiy', nonRes, face: { p: add(add(a0, mul(u1, (end1 + T) / 2)), mul(N1, r1.off + D)), n: N1 } });
+    if (Number.isFinite(beg2) && beg2 - Sx > minSec) fill.push({ ring: rect(c, u2, N2, r2.off, Sx, beg2), floors: S[S2[0]?.k ?? 0].floors, kind: 'oddiy', nonRes, face: { p: add(add(c, mul(u2, (Sx + beg2) / 2)), mul(N2, r2.off + D)), n: N2 } });
+    const nb = rest.filter(x => sharedWall(x.ring, ring) > 3);
+    S.length = 0; S.push(...rest, ...fill, { ring, floors: Math.max(fl, ...nb.map(x => x.floors), 1), kind: 'burchak', nonRes });
+    done.add(v);
+  }
+  return done;
+}
+
+/**
  * 10.12: burchak seksiyasi. Har qavariq uchda (ichki burchak 50…150°) ikki qoʻshni qirrada tasma boʻlsa va ular uchdan ≤ 45 m da
  * tugasa — ikki tasmaning uchgacha davomi (kvartal ichida) birlashtiriladi, mavjud seksiyalar ayirib tashlanadi; natija bitta
  * oddiy koʻpburchak, ≥ 120 m² va ikkala qoʻshni seksiyaga umumiy devor bilan tutashsa — «burchak» seksiya (qavati qoʻshnilarning kattasi)
  */
-function cornerFill(A: XY[], D: number, runs: { edge: number; t0: number; t1: number; off: number }[], S: GenSection[]): number {
+function cornerFill(A: XY[], D: number, runs: { edge: number; t0: number; t1: number; off: number }[], S: GenSection[], skip: Set<number> = new Set()): number {
   const n = A.length; let cnt = 0;
   const Pg = (r: XY[]): Polygon => [[...r, r[0]].map(p => [p[0], p[1]] as [number, number])];
   for (let v = 0; v < n; v++) {
+    if (skip.has(v)) continue;
     const pe = (v - 1 + n) % n, a0 = A[pe], c = A[v], b1 = A[(v + 1) % n], L1 = len(sub(c, a0)), L2 = len(sub(b1, c));
     if (L1 < 1 || L2 < 1) continue;
     const u1 = unit(sub(c, a0)), u2 = unit(sub(b1, c)); if (cross(u1, u2) < 0.15) continue;   // botiq yoki deyarli toʻgʻri davom
@@ -537,6 +603,16 @@ function trimArm(s: GenSection, o: GenSection, keep: number, D: number): [GenSec
   return [{ ...s, ring: arm, blind: undefined }, { ...s, ring: rest, blind: undefined }];
 }
 
+/** 14.12: toʻgʻri toʻrtburchak seksiyaning o ga qaragan uchi (o uning yon tomonida emas) d m uzaytiriladi; aks holda null */
+function reachInto(s: GenSection, o: GenSection, d = 0.6): GenSection | null {
+  if (s.ring.length !== 4 || !s.face) return null;
+  const n = s.face.n, u: XY = [-n[1], n[0]], du = (p: XY) => p[0] * u[0] + p[1] * u[1];
+  const tu = s.ring.map(du), u0 = Math.min(...tu), u1 = Math.max(...tu), ou = o.ring.map(du), om = (Math.min(...ou) + Math.max(...ou)) / 2;
+  if (om > u0 + 1 && om < u1 - 1) return null;
+  const lo = Math.abs(om - u0) < Math.abs(om - u1);
+  return { ...s, ring: s.ring.map(p => (Math.abs(du(p) - (lo ? u0 : u1)) < 0.3 ? add(p, mul(u, lo ? -d : d)) : p)) };
+}
+
 function mergeTouching(S: GenSection[], D = 15, secLen = 30, maxLen?: number, maxProj?: number): number {
   const ext0 = Math.min(1.7 * secLen, maxLen ?? Infinity);   // seysmik boʻlma chegarasi (QMQ 2.01.03-19, 3.1-jadval) — birlashganda ham oshmasin
   const keep = Math.min(Math.max(10, 0.4 * secLen), maxProj ?? Infinity);   // L qoʻli (chiqib turgan qism) — seysmik rejimda 3.1.1 chegarasi
@@ -564,11 +640,16 @@ function mergeTouching(S: GenSection[], D = 15, secLen = 30, maxLen?: number, ma
       let ta = trimArm(a, b, keep, D), tb = trimArm(b, a, keep, D);
       const pa = place(ta, a, b), pb = place(tb, b, a); if (!pa) ta = null; if (!pb) tb = null;
       const A2 = ta ? ta[0] : a, B2 = tb ? tb[0] : b;
-      let u: [number, number][][][] = [];
-      try { u = polygonClipping.union([[...A2.ring, A2.ring[0]].map(p => [p[0], p[1]] as [number, number])], [[...B2.ring, B2.ring[0]].map(p => [p[0], p[1]] as [number, number])]); } catch { continue; }
+      const uni = (x: GenSection, y: GenSection): [number, number][][][] => { try { return polygonClipping.union([[...x.ring, x.ring[0]].map(p => [p[0], p[1]] as [number, number])], [[...y.ring, y.ring[0]].map(p => [p[0], p[1]] as [number, number])]); } catch { return []; } };
+      let u = uni(A2, B2);
+      // 14.12 (egasi: «burchakda ikki seksiya kelsa ulaymiz deb kelishgandik»): qirralar 1° gacha farq qilsa, ikki tasma orasida ≤ 0,5 m
+      // tirqish qoladi — birlashma ikki boʻlak chiqib, L tuzilmasdi. Uchi qoʻshni seksiya tomon 0,6 m uzaytiriladi (qoʻshni ichiga singadi)
+      if (u.length !== 1 || u[0].length !== 1) { const ra = reachInto(B2, A2), rb = reachInto(A2, B2); const x = ra ? uni(A2, ra) : rb ? uni(rb, B2) : []; if (x.length === 1 && x[0].length === 1) u = x; }
       if (u.length !== 1 || u[0].length !== 1) continue;
       let ring = clean(u[0][0].slice(0, -1).map(q => [q[0], q[1]] as XY), 0.8); if (signedArea(ring) < 0) ring = ring.reverse();
       if (!isSimple(ring)) continue;
+      // seysmik: qoʻl kesilmagan boʻlsa ham chiqiq 3.1.1 chegarasidan oshmasin (oshsa — alohida boʻlma, chok bilan)
+      if (maxProj != null && Math.max(0, ...blockShape(ring).proj) > maxProj + 0.3) continue;
       const ra = ta ? ta[1] : null, rb = tb ? tb[1] : null;
       if (pa && pa !== 'own') S[pa.nb] = { ...S[pa.nb], ring: pa.ring, blind: undefined };
       if (pb && pb !== 'own' && !(pa && pa !== 'own' && pa.nb === pb.nb)) S[pb.nb] = { ...S[pb.nb], ring: pb.ring, blind: undefined };
