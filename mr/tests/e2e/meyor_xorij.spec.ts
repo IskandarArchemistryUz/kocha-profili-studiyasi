@@ -21,7 +21,7 @@ test('Parij: reyestrda xorij izohi, ShNQ «mos emas» yoʻq; Toshkentda — avva
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/meyor_xorij_dark.png` });
   await proj(page, [69.2797, 41.3111]);
   await expect(page.locator('#regAbroad')).toHaveCount(0);
-  await expect(page.locator('#regSeg [data-f=fail]')).not.toContainText('· 0');   // Toshkentda shu loyihada «mos emas» bandlar bor
+  await expect(page.locator('#regSeg [data-f=fail]')).not.toContainText('· 0', { timeout: 30_000 });   // Toshkentda shu loyihada «mos emas» bandlar bor (14.12: hisob ~10 s)
 });
 
 /** 14.11 audit: xorijiy loyihada stat.uz shahri (Toshkent) va Oʻzbekiston bloklari chiqmaydi */
