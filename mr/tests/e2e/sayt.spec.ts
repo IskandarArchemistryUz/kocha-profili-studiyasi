@@ -88,10 +88,8 @@ test('bosh sahifa · minimal: xizmatlar, Boshlash, fikr, til, tungi rejim', asyn
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   await expect(page.locator('h1')).toContainText('meʼyor bilan');
   await expect(page.locator('#ctaNew')).toHaveAttribute('href', 'app/#/')   // 23.11: «Boshlash» — «Loyihalarim» paneli (servis tanlanadi);
-  // 16.12: hero dagi nuqtali xizmatlar menyusi olib tashlandi — xizmatlar faqat «Xizmatlar» kartalarida
-  await expect(page.locator('nav.dots')).toHaveCount(0);
-  const hrefs = await page.locator('.xizmat a.xk').evaluateAll(a => a.map(x => x.getAttribute('href')));
-  expect(hrefs).toEqual(['app/#/', 'app/kochasoz.html', 'app/joyshunos.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'dizaynkod.html', 'app/render.html']);   // 23.11: Bogʻshunos; 25.11: Yershunos ochildi
+  const hrefs = await page.locator('nav.dots a.d').evaluateAll(a => a.map(x => x.getAttribute('href')));
+  expect(hrefs).toEqual(['app/kochasoz.html', 'app/joyshunos.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'dizaynkod.html', 'app/render.html']);   // 23.11: Bogʻshunos; 25.11: Yershunos ochildi
   for (const a of await page.locator('a[href]').all()) expect(await a.getAttribute('href')).not.toBe('#');
   for (const h of ['haqida.html', 'narxlar.html', 'haqida.html#hammasi', 'app/']) await expect(page.locator(`footer a[href="${h}"]`)).toHaveCount(1);
   // suzuvchi «Fikr» tugmasi chiqmaydi — sahifaning oʻz «Fikr» tugmasi bor; beta davri qoldiqlari (sariq qator, qahva, kod) yoʻq
@@ -136,14 +134,14 @@ test('sukut tili — inglizcha; xizmat nomlari tarjima qilinadi; nuqtali fon', a
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('h1')).toContainText('with the norms');
   await expect(page.locator('html')).not.toHaveClass(/i18n/);
-  const names = await page.locator('.xizmat a.xk b').allTextContents();
-  expect(names).toEqual(['Master plan', 'Street Designer', 'Site Explorer', 'Landscape Designer', 'Terrain Explorer', 'Sheet Studio', 'Design code', 'Render']);
+  const names = await page.locator('nav.dots a.d .nm').allTextContents();
+  expect(names).toEqual(['Street Designer', 'Site Explorer', 'Landscape Designer', 'Terrain Explorer', 'Sheet Studio', 'Design code', 'Render']);
   await expect(page.locator('.st.dotbg canvas.dotcv')).toHaveCount(1);
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
-  expect(await page.locator('.xizmat a.xk b').nth(1).textContent()).toBe('Конструктор улиц');
+  expect(await page.locator('nav.dots a.d .nm').first().textContent()).toBe('Конструктор улиц');
 });
 
-test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 13 qadamli scroll hikoya (16.12), varaqlar, 10 til', async ({ page }) => {
+test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 13 qadamli scroll hikoya (16.12), Render lavhalari, 10 til', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
@@ -157,11 +155,11 @@ test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 13 qadamli scroll h
   });
   expect(ink.right).toBeGreaterThan(300); expect(ink.text).toBe(0);
   await expect(page.locator('#ctaNamuna')).toHaveAttribute('href', 'app/#/namuna');
-  // 16.12: «13 qadam» roʻyxati oʻrnida scroll hikoya (Yangi Toshkent kadrlari); «Sahna» va «Panellar» lavhalari olib tashlandi
+  // 16.12: «13 qadam» roʻyxati oʻrnida scroll hikoya (Yangi Toshkent kadrlari); «Ilovadan lavhalar» boʻlimi olib tashlandi (hikoya takrorlaydi)
   await expect(page.locator('.hikoya .beat')).toHaveCount(13);
   await expect(page.locator('.hikoya .beat .step').nth(10)).toHaveText('11-qadam · Iqtisod');
-  // 5 lavha (3 varaq + Render boʻlimi sudrovchisi 2): hammasi yuklanadi (lazy — pastga aylantirib)
-  await expect(page.locator('.lavha img')).toHaveCount(5);
+  // 2 lavha (Render boʻlimi sudrovchisi): hammasi yuklanadi (lazy — pastga aylantirib)
+  await expect(page.locator('.lavha img')).toHaveCount(2);
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(300);
   for (const img of await page.locator('.lavha img').all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth)).toBeGreaterThan(300); }
   // tarjima: ru (HOME_D) va kk (js/i18n/kk.json); yangi boʻlimlarda oʻzbekcha qolmaydi
@@ -199,7 +197,10 @@ test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash
     const L = (innerWidth - 1440) / 2; return { inCol: dark(L + 720, 700), outside: dark(L + 1440 + 40, 200) };
   });
   expect(ink.inCol).toBeGreaterThan(300); expect(ink.outside).toBe(0);
-  // 16.12: nuqtali menyu yoʻq — hero matni doim koʻrinadi
+  // menyu ochilganda — fonsiz; hero matni deyarli yashirinadi (nomlar va lavha ustma-ust aralashmaydi)
+  await page.hover('nav.dots a.d >> nth=2'); await page.waitForTimeout(400);
+  expect(+(await page.locator('.hero5 .hz').evaluate(e => getComputedStyle(e).opacity))).toBeLessThan(0.1);
+  await page.mouse.move(1800, 900); await page.waitForTimeout(400);
   expect(+(await page.locator('.hero5 .hz').evaluate(e => getComputedStyle(e).opacity))).toBe(1);
   expect(errs).toEqual([]);
 });
@@ -292,10 +293,7 @@ test('atamalar: «Istisnolar» boʻlimi — iqtiboslar, jadval, 3 til, 1024 px t
 
 test('Yershunos (25.11): bosh sahifa va narxlar havolasi, sahifa ochiladi, 6 rejim tugmasi, Lab logotipi', async ({ page }) => {
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
-  // 16.12: bosh sahifada nuqtali menyu yoʻq — Yershunos «Xizmatlar» kartasida
-  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
-  await expect(page.locator('.xizmat a.xk[data-m=ys]')).toHaveAttribute('href', 'app/yershunos/');
-  for (const p of ['narxlar.html']) {
+  for (const p of ['index.html', 'narxlar.html']) {
     await page.goto(`http://127.0.0.1:${PORT}/${p}`);
     const a = page.locator('nav.dots a.d.ys');
     await expect(a).toHaveAttribute('href', 'app/yershunos/');
@@ -306,7 +304,7 @@ test('Yershunos (25.11): bosh sahifa va narxlar havolasi, sahifa ochiladi, 6 rej
     expect(await rang('light')).toBe('rgb(15, 138, 160)'); expect(await rang('dark')).toBe('rgb(58, 209, 232)');
   }
   // tarjima: ru (home-i18n.js) va tr (js/i18n/tr.json)
-  await page.goto(`http://127.0.0.1:${PORT}/narxlar.html`);
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
   await expect(page.locator('nav.dots a.ys .mut')).toHaveText('Скрининг региона: рельеф, паводки, ливни, климат.');
   // xizmat sahifasi (xarita kutubxonasi tashqi CDN dan — test uni kutmaydi)

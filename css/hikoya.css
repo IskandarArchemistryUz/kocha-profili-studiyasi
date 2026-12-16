@@ -1,5 +1,5 @@
 /* Bosh sahifa — 13 qadamli scroll hikoya (16.12): sahna oʻngda yopishib turadi (sticky), chapda qadam matnlari; 11–13 qadam qora final */
-.st .hikoya{position:relative;display:grid;grid-template-columns:100%;max-width:none;padding:0;margin:72px 0 0;--hk-ink:#141414;--hk-ink2:#3a3936;--hk-mut:#6b6965;--hk-sand:#f2f1ee;--hk-brand:#f0b323;background:rgba(255,255,255,.55);transition:background .7s;color:var(--hk-ink)}
+.st .hikoya{position:relative;display:grid;grid-template-columns:100%;max-width:none;padding:0;margin:72px 0 0;--hk-ink:#141414;--hk-ink2:#3a3936;--hk-mut:#6b6965;--hk-sand:#f2f1ee;--hk-brand:#f2f1ee;background:rgba(255,255,255,.55);transition:background .7s;color:var(--hk-ink)}
 [data-theme=dark] .st .hikoya{background:rgba(17,17,18,.55);color:var(--fg)}
 .st .hikoya.dk,[data-theme=dark] .st .hikoya.dk{background:#141414;color:#f2f1ee}
 .hk-pin{grid-area:1/1;align-self:start;position:sticky;top:0;height:100vh;z-index:0;pointer-events:none}
@@ -51,7 +51,8 @@
 .hikoya .beat.f{color:var(--hk-ink);transition:color .4s}
 .hikoya.dk .beat.f,.hikoya.dk .beat.f b{color:#f2f1ee}.hikoya.dk .beat.f p{color:rgba(242,241,238,.78)}.hikoya.dk .beat.f .step,.hikoya.dk .beat.f .nums small{color:rgba(242,241,238,.55)}
 .hikoya .slider{margin:6px 0 10px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--hk-mut)}.hikoya .slider input{flex:1;accent-color:var(--hk-brand)}.hikoya.dk .slider{color:rgba(242,241,238,.7)}
-.hikoya .cta.f{display:inline-flex;margin-top:8px;background:var(--hk-brand);color:#141414}
+.hikoya .cta.f{display:inline-flex;margin-top:8px;background:var(--hk-ink);color:#fff}
+.hikoya.dk .cta.f,[data-theme=dark] .hikoya .cta.f{background:#f2f1ee;color:#141414}
 .hikoya .hk-foot{grid-area:2/1;position:relative;z-index:1;padding:40px 128px 56px;font-size:13px;color:var(--hk-mut)}.hikoya.dk .hk-foot{color:rgba(242,241,238,.5)}
 @media (max-width:900px){
  .hk-pin{height:52vh}
