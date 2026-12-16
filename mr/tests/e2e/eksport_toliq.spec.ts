@@ -118,6 +118,12 @@ test('toʻliq DXF: barcha qatlamlar; inglizcha interfeysda DXF, XLSX, SVG ingliz
   expect(count(full, 'HATCH')).toBeGreaterThan(20);
   expect(full).toContain('AC1021');
   expect(full, 'AutoCAD: LAYOUT va ACAD_LAYOUT boʻlishi shart').toContain('ACAD_LAYOUT');
+  // R12 nusxa (16.12): istalgan AutoCAD ochadi — AC1009, HATCH oʻrniga SOLID, qatlam nomida ASCII
+  const r12 = (await dl(page, '#exDxfR12')).toString('latin1');
+  expect(r12).toContain('AC1009'); expect(count(r12, 'HATCH')).toBe(0); expect(count(r12, 'SOLID')).toBeGreaterThan(40);
+  expect(dxfLayers(r12)).toContain('ATROF_OSM-YOLLAR_QATNOV_QISMI');
+  expect(dxfLayers(r12).filter(n => !/^[A-Z0-9_-]+$/.test(n)), 'R12 qatlam nomi: A–Z 0–9 _ -').toEqual([]);
+  expect(r12).not.toMatch(/[^\x00-\x7f]/);
   const simpleUz = (await dl(page, '#exDxf')).toString('latin1');
   expect(dxfLayers(simpleUz)).toContain('UCHASTKA');   // oʻzbekchada — avvalgi nomlar
   if (OUT) { await dl(page, '#exXlsx'); await dl(page, '#exAi'); }

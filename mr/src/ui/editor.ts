@@ -6793,6 +6793,9 @@ export class Editor {
           // 14.12 (egasi: «faqat liniya chiqyapti … yana bitta export barcha layerlar bilan»): sahnadagi kabi — toʻldirma, atrof, kadastr, bosh reja, cheklovlar
           row('exDxfFull', '<path d="M4 4h16v16H4zM4 12h16M12 4v16M4 4l8 8M12 12l8 8"/>', tr('Reja — barcha qatlamlar'), tr('toʻldirma, atrof, kadastr, bosh reja, cheklovlar'), 'DXF', 'mr.dxf', () => void toDxfFull({ doc: this.store.doc, ctx: this.sheetCtxFull(), kept: this.scene.inSite.filter(b => keep.has(b.id)), t: tr })
             .then(s => download(`${safe(doc.name)}_${safeT('toliq')}.dxf`, s, 'application/dxf')).catch(e => toast(`DXF: ${(e as Error).message}`))),
+          // 16.12 (egasi: AutoCAD DXF 2007 ni umuman ochmadi): xuddi shu chizma R12 da — istalgan AutoCAD ochadi
+          row('exDxfR12', '<path d="M4 4h16v16H4zM4 12h16M12 4v16M4 4l8 8M12 12l8 8"/>', tr('Reja — barcha qatlamlar'), tr('eski AutoCAD uchun ham: toʻldirma uchburchaklar, standart ranglar'), 'DXF R12', 'mr.dxf', () => void toDxfFull({ doc: this.store.doc, ctx: this.sheetCtxFull(), kept: this.scene.inSite.filter(b => keep.has(b.id)), t: tr, r12: true })
+            .then(s => download(`${safe(doc.name)}_${safeT('toliq')}_R12.dxf`, s, 'application/dxf')).catch(e => toast(`DXF: ${(e as Error).message}`))),
           row('exIfc', '<path d="M5 21V8l7-4 7 4v13M10 21v-5h4v5M3 21h18"/>', 'BIM', 'ArchiCAD, Revit', 'IFC4', 'mr.ifc', () => download(`${safe(doc.name)}.ifc`, toIfc(this.store.doc), 'application/x-step')),
           row('exGlb', CUBE, tr('3D model'), 'Blender, SketchUp, Rhino', 'GLB', 'mr.glb', glb(false)),
           row('exObj', CUBE, tr('3D model'), '', 'OBJ', 'mr.glb', obj(false)),
