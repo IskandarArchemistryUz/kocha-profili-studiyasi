@@ -60,7 +60,9 @@ async function mock(page: Page, owner: boolean, nb3m = true): Promise<Record<str
   return posted;
 }
 
-async function seed(page: Page): Promise<void> {
+async function seed(page: Page, zona = true): Promise<void> {
+  // 16.12 17:23 (egasi): «Zona aniqligi» saytda hozircha yashirin — sinovlarda localStorage «ren-zona» bilan yoqiladi
+  await page.addInitScript(z => { if (z) localStorage.setItem('ren-zona', '1'); else localStorage.removeItem('ren-zona'); }, zona);
   await page.addInitScript(() => { try { if (!sessionStorage.getItem('renInit')) { sessionStorage.setItem('renInit', '1'); localStorage.removeItem('ren-state'); localStorage.removeItem('render-base'); localStorage.removeItem('ren-mode'); localStorage.setItem('mr-lang', 'uz'); } } catch { /* */ } });
   await page.goto('./render.html?asosiy=1');
   await page.waitForSelector('#rsBody', { state: 'attached' });
@@ -152,7 +154,11 @@ test('16.12 zona tekshiruvi: boshqa foydalanuvchiga foiz, roʻyxat va «Tuzatish
 test('16.12 Koʻchasoz zona xaritasi bilan asos: Nano Banana 3 oʻzi tanlanadi, xarita «zonalar» referensi, zona roʻyxati promptga', async ({ page }) => {
   await page.route(/fonts\.g/, r => r.abort());
   const posted = await mock(page, true);
-  await seed(page);
+  await seed(page, false);
+  // sukut: natija ustida «Zona aniqligi» yoʻq (egasi, 16.12 17:23)
+  await expect(page.locator('#rsStage .ren-img')).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.locator('#rsZona')).toHaveCount(0);
   await page.locator('#rsView button').first().click();   // asos koʻrinishi: yangi render asosdan
   await expect(page.locator('#rsGo')).toBeEnabled();
   await page.locator('#rsGo').click();

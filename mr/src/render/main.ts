@@ -592,6 +592,9 @@ let BG_JOB = '';
 type ZState = { s: 'busy' } | { s: 'none' } | { s: 'ok'; z: ZoneRun; ov?: string };
 const ZCHK = new Map<string, ZState>();
 let zOpen = false, zOv = false, zFixing = '';
+/* 16.12 17:23 (egasi): «hozircha olib tashlash aniqlikni saytdan» — «Zona aniqligi» yashirin; kod va zona xaritasi
+   (modelga «zonalar» referensi) qoladi. Qayta yoqish (sinov uchun): localStorage «ren-zona» = 1 */
+const ZONA_UI = (() => { try { return localStorage.getItem('ren-zona') === '1'; } catch { return false; } })();
 const ZKIND: Record<string, string> = { velo: 'Velo yoʻlak', yash: 'Yashil tasma', med: 'Ajratuvchi tasma', piy: 'Trotuar', front: 'Fasad oldi', mebel: 'Jihozlar tasmasi', qat: 'Qatnov qismi', bus: 'Avtobus yoʻlagi', park: 'Parkovka', tram: 'Tramvay izi' };
 const zmapOf = (o: RenderOut | null): ZoneMaps | null => {
   if (!o || o.vid) return null;
@@ -641,7 +644,7 @@ async function zFix(o: RenderOut): Promise<void> {
 }
 /** natija ustidagi «Zona aniqligi» — bosilsa yiqilgan zonalar roʻyxati, xatolar qatlami va «Tuzatish» */
 function zoneEl(o: RenderOut | null, v: string): HTMLElement | null {
-  if (!o || v === 'asos' || !zmapOf(o)) return null;
+  if (!ZONA_UI || !o || v === 'asos' || !zmapOf(o)) return null;
   const st = ZCHK.get(o.id);
   if (!st) void zCheck(o);
   if (!st || st.s === 'busy') return h('div', { class: 'rs-zona glass', id: 'rsZona', role: 'status' }, h('span', { class: 'zw' }, tr('Zona aniqligi tekshirilmoqda…')));
