@@ -11,7 +11,7 @@ const cache=new Map();const pre=u=>{if(!cache.has(u)){const i=new Image();i.src=
 let preDone=false;function preAll(){if(preDone)return;preDone=true;SEQ.forEach(s=>{pre(`${A}${s}.webp`);if(s!=='01')pre(`${A}d_${s}.webp`)})}
 pre(`${A}01.webp`);
 const $=s=>sec.querySelector(s);const layers=[$('.ly.a'),$('.ly.b')],fd=$('.ly.d');let li=0,curUrl='',pending=null,pendT=0;
-const stage=$('.hk-stage'),cloud=$('.hk-cloud'),wipe=$('.hk-wipe'),tgA=$('.hk-tg.a'),tgB=$('.hk-tg.b'),sl=$('.slider input'),rail=$('.hk-rail'),fv=[...sec.querySelectorAll('.fv span')];
+const stage=$('.hk-stage'),cloud=$('.hk-cloud'),wipe=$('.hk-wipe'),tgA=$('.hk-tg.a'),tgB=$('.hk-tg.b'),sl=$('.slider input')||{value:0,addEventListener(){}},rail=$('.hk-rail'),fv=[...sec.querySelectorAll('.fv span')];
 const beats=[...sec.querySelectorAll('.beat')],albs=[...sec.querySelectorAll('.hk-alb img')];
 beats.forEach((b,i)=>{const d=document.createElement('button');d.type='button';d.onclick=()=>go(i);rail.appendChild(d)});const dots=[...rail.children];
 const lenis=null;
