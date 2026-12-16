@@ -23,6 +23,8 @@ export interface BgOverlayItem {
   ring: LL[];
   zones: { k: string; p: LL[][] }[];
   paths: { w: number; g: LL[]; x?: 1 }[];   // x — yongʻin yoʻlagini kesib oʻtish plitasi
+  /** 16.12: yaxlit qoplama (yoʻlaklar + tutashma yoylari + oʻtish plitalari) — boʻlsa yoʻl chiziqlari oʻrniga */
+  pave?: LL[][][];
   trees: LL[];
 }
 export interface BgOverlayData { v: 1; items: BgOverlayItem[] }
@@ -110,6 +112,7 @@ export function bgOverlay(doc: Project, yards: Yard[], fr: Frame): Yard[] {
     let pathU: MultiPolygon = pathP.length ? safe(() => polygonClipping.intersection(polygonClipping.union(pathP[0], ...pathP.slice(1)), Hm), []) : [];
     if (pathU.length && fireM.length) pathU = safe(() => polygonClipping.difference(pathU, fireM), pathU);
     if (crossP.length) pathU = safe(() => polygonClipping.union(pathU, ...crossP), pathU);
+    if (it.pave?.length) { const pv = toMP(it.pave.map(pg => pg.map(r => r.map(L)))); pathU = pv.length ? safe(() => polygonClipping.intersection(pv, Hm), pathU) : pathU; }
     // Master reja qoplamasi (podyezd oldi trotuarlari, bino atrofi) saqlanadi — variant yoʻlaklari unga ulanadi
     const pave = toMP(y.paving);
     const greenIn: MultiPolygon = safe(() => polygonClipping.difference(Hm, ...(hardU.length ? [hardU] : []), ...(pave.length ? [pave] : [])), Hm);

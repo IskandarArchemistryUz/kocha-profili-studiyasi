@@ -711,7 +711,7 @@ async function open3d(): Promise<void> {
   const Yd = mrX.yard, pl = (k: string) => (Yd?.play ?? []).filter(p => p.kind === k).reduce((t, p) => t + p.area, 0);
   // 2-tur (egasi: «Bogʻshunos varianti ham shu 3D ga»): 5-bosqichdan boshlab, variant bor boʻlsa — variant (yoʻllar, zonalar, ekish); aks holda Master reja hovlisi
   const vv = S.step >= 5 && V ? geo.v?.[showVar] as { paths: unknown; prog: unknown; furn: unknown } | undefined : undefined, vName = vv ? (V![showVar]?.name ?? showVar) : '';
-  const variant = vv ? { name: vName, paths: vv.paths, prog: vv.prog, furn: vv.furn, plant: geo.plant, exist: geo.trees, pcol: PROG_COL, tcol: TIER_COL } as import('./mr3d').VarIn : undefined;
+  const variant = vv ? { name: vName, paths: vv.paths, prog: vv.prog, pave: (vv as { pave?: unknown }).pave, furn: vv.furn, plant: geo.plant, exist: geo.trees, pcol: PROG_COL, tcol: TIER_COL } as import('./mr3d').VarIn : undefined;
   const v0 = vv ? V![showVar] : null;
   const facts: [string, string][] = vv && v0 ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Koʻkalamzor'), `${fmt(v0.m.greenPct, 1)} %`], [tr('Yoʻllar'), `${fmt(v0.m.pathLen)} m`], [tr('Maydonchalar (4-jadval)'), `${fmt(progPlay(v0))} / ${fmt(mrX.pop * 3.1)} m²`]]
     : Yd ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Maysa'), `${fmt(Yd.areas.green)} m²`], [tr('Maydonchalar'), `${fmt(Yd.areas.play)} m²`], [tr('Bolalar'), `${fmt(pl('bolalar'))} m²`], [tr('Sport'), `${fmt(pl('sport'))} m²`]] : [];
@@ -778,6 +778,7 @@ async function sendToMr(): Promise<void> {
     ring: S.site.boundary.map(p => r7(F.toGeo(p))),
     zones: vv.prog.features.filter(f => f.geometry.type === 'Polygon').map(f => ({ k: String(f.properties.k ?? ''), p: (f.geometry.coordinates as number[][][]).map(r => r.slice(0, -1).map(r7)) })),
     paths: vv.paths.features.filter(f => f.geometry.type === 'LineString').map(f => ({ w: Number(f.properties.w ?? 2), g: (f.geometry.coordinates as number[][]).map(r7), ...(f.properties.st === 'kesishma' ? { x: 1 as const } : {}) })),
+    pave: ((vv as { pave?: { features: GFeat[] } }).pave?.features ?? []).filter(f => f.geometry.type === 'Polygon').map(f => (f.geometry.coordinates as number[][][]).map(r => r.slice(0, -1).map(r7))),
     trees: plant.filter(f => f.geometry.type === 'Point' && String(f.properties.g ?? '') !== 'buta').map(f => r7(f.geometry.coordinates as number[])),
   });
   toast(tr('Variant Master rejaga yuborildi: sahnada shu hovli oʻrnida koʻrinadi (hisoblar oʻzgarmaydi)'));
@@ -1063,6 +1064,7 @@ const empty = { type: 'FeatureCollection', features: [] };
 const CLS_COL = ['#cfe3bf', '#f2d98f', '#e7a39a'], SLOPE_COL = ['#e9efe1', '#f3e0a8', '#eba86a', '#c9573a'];
 const PROG_COL: Record<string, string> = { otloq: '#e3ecc4', botqoq: '#b9d9cf', yomgir_bogi: '#a9cdb9', bolalar: '#f4c98f', sport_mavjud: '#c9b8e0', sport_yangi: '#a891cf', amfiteatr: '#e7b98e', terrasa: '#d9a77a', qushxona: '#8e7a5a', ...Object.fromEntries(Object.entries(ZONES).filter(([k]) => !['otloq', 'botqoq', 'yomgir_bogi', 'bolalar', 'sport_yangi'].includes(k)).map(([k, d]) => [k, d.c])) };
 for (const [k, d] of Object.entries(ZONES)) PROG_COL[k] ??= d.c;
+const PAVE_C = '#e0d1b2';
 const TIER_COL: Record<string, string> = { asosiy: '#d8c7a4', ikkinchi: '#e2d4ba', soqmoq: '#ece2cf', sohil: '#d3c3a3', rampa: '#e0bb7a', zina: '#c99a55', kopri: '#ffffff' };
 for (const [k, d] of Object.entries(TIERS)) TIER_COL[k] ??= d.c;
 /** metr → piksel (Toshkent kengligi): px = m · 2^z / 118 146 */
@@ -1082,7 +1084,7 @@ async function initMap(): Promise<void> {
 }
 function addLayers(): void {
   const m = map!; const add = (id: string) => m.addSource(id, { type: 'geojson', data: empty as never });
-  ['bg-cls', 'bg-slope', 'bg-trees', 'bg-vbase', 'bg-vprog', 'bg-vpath', 'bg-vmark', 'bg-vfurn', 'bg-vpts', 'bg-new', 'bg-mod', 'bg-site', 'bg-draw', 'bg-kl'].forEach(add);
+  ['bg-cls', 'bg-slope', 'bg-trees', 'bg-vbase', 'bg-vprog', 'bg-vpath', 'bg-vpave', 'bg-vmark', 'bg-vfurn', 'bg-vpts', 'bg-new', 'bg-mod', 'bg-site', 'bg-draw', 'bg-kl'].forEach(add);
   for (const id of ['bg-mry', 'bg-myl', 'bg-myt', 'bg-mrb', 'bg-mrbt']) m.addSource(id, { type: 'geojson', data: empty as never });
   m.addLayer({ id: 'bg-mry', type: 'fill', source: 'bg-mry', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.95, 'fill-outline-color': ['coalesce', ['get', 'o'], ['get', 'c']] } } as never);
   m.addLayer({ id: 'bg-myl', type: 'line', source: 'bg-myl', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 0.4, 19, 1.6] } } as never);
@@ -1099,6 +1101,9 @@ function addLayers(): void {
   // 16.12 (egasi: «nafis, bir-biriga bogʻlangan»): yongʻin yoʻlagi yoʻlaklar USTIDA — yoʻlak uchi uning cheti boʻylab toza kesiladi;
   // yoʻlak yongʻin yoʻlagini kesib oʻtgan joyda — plita «oʻtish» tasmasi (yoʻlak uzilmaydi), soʻng qizil punktir chet
   m.addLayer({ id: 'bg-vfire-top', type: 'fill', source: 'bg-vprog', filter: ['==', ['get', 'k'], 'yongin'], paint: { 'fill-color': PROG_COL.yongin ?? '#c3c7c1' } } as never);
+  // 16.12: yaxlit qoplama (yoʻlaklar + tutashma yoylari) — boʻlsa yoʻl chiziqlari koʻrinmaydi (tanlash uchun qoladi)
+  m.addLayer({ id: 'bg-vpave', type: 'fill', source: 'bg-vpave', paint: { 'fill-color': PAVE_C } } as never);
+  m.addLayer({ id: 'bg-vpave-l', type: 'line', source: 'bg-vpave', paint: { 'line-color': '#a8977a', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.3, 19, 1.1] } } as never);
   m.addLayer({ id: 'bg-vcross-c', type: 'line', source: 'bg-vpath', filter: ['==', ['get', 'st'], 'kesishma'], layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#8c7f6e', 'line-width': mpxE(['get', 'w'], v => ['+', 0.6, v]) } } as never);
   m.addLayer({ id: 'bg-vcross', type: 'line', source: 'bg-vpath', filter: ['==', ['get', 'st'], 'kesishma'], layout: { 'line-cap': 'butt' }, paint: { 'line-color': ['match', ['get', 'tier'], ...Object.entries(TIER_COL).flat(), '#eee'], 'line-width': mpxE(['get', 'w']) } } as never);
   m.addLayer({ id: 'bg-vmark', type: 'line', source: 'bg-vmark', minzoom: 15, paint: { 'line-color': ['case', ['==', ['get', 'k'], 'safe'], '#e2763c', '#ffffff'], 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.5, 19, 1.8], 'line-opacity': 0.95 } } as never);
@@ -1139,7 +1144,8 @@ function paint(): void {
   paintMr(st < 5 || !V ? 'all' : 'kit');
   // hovli varianti: uchastka foni — maysa (boʻsh qolgan joy qora koʻrinmasin), ustida zonalar, yoʻllar, Master reja jihozlari
   setData('bg-vbase', vv && mrX?.yard && site && F ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...site.boundary, site.boundary[0]].map(p => F.toGeo(p))] } }] } : empty);
-  setData('bg-vprog', vv ? vv.prog : empty); setData('bg-vpath', vv ? vv.paths : empty); setData('bg-vfurn', vv ? (vv as unknown as { furn: unknown }).furn : empty); setData('bg-vmark', vv ? (vv as unknown as { marks?: unknown }).marks ?? empty : empty); setData('bg-vpts', vv ? vv.pts : empty);
+  setData('bg-vprog', vv ? vv.prog : empty); setData('bg-vpath', vv ? vv.paths : empty); { const pv = (vv as unknown as { pave?: { features: unknown[] } } | null)?.pave; setData('bg-vpave', pv ?? empty); const on = !!pv?.features.length;
+    for (const id of ['bg-vpath-c', 'bg-vpath', 'bg-vpath-d', 'bg-vcross-c', 'bg-vcross']) if (map?.getLayer(id)) map.setPaintProperty(id, 'line-opacity', on ? 0 : 1); } setData('bg-vfurn', vv ? (vv as unknown as { furn: unknown }).furn : empty); setData('bg-vmark', vv ? (vv as unknown as { marks?: unknown }).marks ?? empty : empty); setData('bg-vpts', vv ? vv.pts : empty);
   renderLegend();
 }
 /** 16.12 prototip: Master reja binolari (doim) va hovli landshafti (variant tanlanmaguncha) xaritada */

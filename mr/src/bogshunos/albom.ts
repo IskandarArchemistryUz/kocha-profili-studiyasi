@@ -190,7 +190,7 @@ function render(S: AlbomSrc, V: Variant, P: Pj, PLT: ReturnType<typeof plant>, b
   for (const l of C.lakes) g += fillD(mp(P, l), `url(#${id}w)`) + strokeD(mp(P, l), '#f6fbfc', 0.5, ' stroke-opacity=".8"');
   if (!S.C.mrCtx) for (const c of C.canals) g += strokeD(P.ln(c), '#7fb0c2', Math.max(0.6, 5 * P.k));   // hovlida OSM ariqlari chizilmaydi (base() kabi)
   for (const b of C.blds) g += fillD(mp(P, b), '#000', ` fill-opacity=".18" transform="translate(${f2(sh * 1.5)} ${f2(sh * 1.5)})"`) + fillD(mp(P, b), '#f4f1ec', ' stroke="#9b958d" stroke-width=".12"');
-  for (const p of V.paths) if (p.style !== 'kesishma') g += strokeD(P.ln(p.g), '#f7efe0', Math.max(0.25, p.w * P.k + 0.15));
+  if (!V.pave?.length) for (const p of V.paths) if (p.style !== 'kesishma') g += strokeD(P.ln(p.g), '#f7efe0', Math.max(0.25, p.w * P.k + 0.15));
   g += fireTop(V, P, false);
   for (const b of V.bridges) g += strokeD(P.ln(b.g), '#6b5a48', b.w * P.k + 0.35) + strokeD(P.ln(b.g), '#d8c1a0', b.w * P.k);
   const trees: { p: XY; r: number; n: boolean; k?: PlanKey; fc?: string }[] = [];
@@ -223,17 +223,18 @@ const TIER: Record<string, [string, string]> = Object.fromEntries(Object.entries
 const ORD: string[] = TIER_ORD;
 /** 16.12: yongʻin yoʻlagi yoʻlaklar ustida (uchlari uning cheti boʻylab toza kesiladi) + kesib oʻtish plitasi + qizil punktir chet */
 function fireTop(V: Variant, P: Pj, edge = true): string {
-  if (!V.prog.yongin?.length) return '';
-  let g = fillD(mp(P, V.prog.yongin), ZONES.yongin.c);
-  for (const p of V.paths) if (p.style === 'kesishma') g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3), ' stroke-linecap="butt"') + strokeD(P.ln(p.g), TIER[p.tier]?.[0] ?? '#e2d4ba', Math.max(0.15, p.w * P.k), ' stroke-linecap="butt"');
-  return g + fillD(mp(P, V.prog.yongin), 'none', ` stroke="#c0503a" stroke-width="${edge ? '.3' : '.2'}" stroke-dasharray="1.4 .8"`);
+  const L = V.prog.yongin?.length ? V.prog.yongin : null;
+  let g = L ? fillD(mp(P, L), ZONES.yongin.c) : '';
+  if (V.pave?.length) g += fillD(mp(P, V.pave), '#e0d1b2', ` stroke="#a8977a" stroke-width="${edge ? '.12' : '.08'}"`);   // yaxlit qoplama: yoʻlaklar + tutashma yoylari + oʻtish plitalari
+  else for (const p of V.paths) if (p.style === 'kesishma') g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3), ' stroke-linecap="butt"') + strokeD(P.ln(p.g), TIER[p.tier]?.[0] ?? '#e2d4ba', Math.max(0.15, p.w * P.k), ' stroke-linecap="butt"');
+  return L ? g + fillD(mp(P, L), 'none', ` stroke="#c0503a" stroke-width="${edge ? '.3' : '.2'}" stroke-dasharray="1.4 .8"`) : g;
 }
 function plan(S: AlbomSrc, V: Variant, P: Pj, o: { trees?: 'full' | 'faint'; gates?: boolean; items?: boolean } = {}): string {
   let g = base(S, P, { trees: o.trees ?? 'faint' });
   for (const [k, c] of PROG) if (V.prog[k]) g += fillD(mp(P, V.prog[k]), c, ` stroke="${K.mut}" stroke-width=".08"`);
   for (const k of S.C.mrCtx?.kit ?? []) { const c = KITC[k.c] ?? '#8c7f6e'; if (k.pg) g += fillD(mp(P, k.pg), c, ` stroke="${K.ink}" stroke-width=".06"`); else if (k.ln) g += strokeD(P.ln(k.ln), k.c === 'chiziq' || k.c === 'oq' ? '#ffffff' : '#5b4a3a', 0.12); }
-  for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t && q.style !== 'kesishma')) g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3));
-  for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t && q.style !== 'kesishma')) g += strokeD(P.ln(p.g), TIER[t][0], Math.max(0.15, p.w * P.k), t === 'zina' ? ' stroke-dasharray=".25 .18"' : p.style === 'punktir' ? ` stroke-dasharray="${f2(Math.max(0.5, p.w * P.k * 1.6))} ${f2(Math.max(0.35, p.w * P.k))}" stroke-linecap="butt"` : '');
+  for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t && q.style !== 'kesishma' && !V.pave?.length)) g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3));
+  for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t && q.style !== 'kesishma' && !V.pave?.length)) g += strokeD(P.ln(p.g), TIER[t][0], Math.max(0.15, p.w * P.k), t === 'zina' ? ' stroke-dasharray=".25 .18"' : p.style === 'punktir' ? ` stroke-dasharray="${f2(Math.max(0.5, p.w * P.k * 1.6))} ${f2(Math.max(0.35, p.w * P.k))}" stroke-linecap="butt"` : '');
   g += fireTop(V, P);
   for (const b of V.bridges) g += strokeD(P.ln(b.g), K.ink, b.w * P.k + 0.3) + strokeD(P.ln(b.g), '#fff', b.w * P.k);
   for (const l of V.marks ?? []) g += strokeD(P.ln(l), '#ffffff', 0.12);

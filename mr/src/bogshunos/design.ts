@@ -16,6 +16,7 @@
 import type { XY, Variant } from './types';
 import type { Ctx, Analysis } from './analyze';
 import { Grid, fillMPoly, strokeLine, distance, contour, chaikin, simplify, len, area, andNot, interp } from './grid';
+import { paveOf } from './pave';
 import { placeBlocks, progVec, fitoutAll, suggest, varProg, ELEM, type Prog } from './dastur';
 
 type Tier = Variant['paths'][number]['tier'];
@@ -37,7 +38,9 @@ export interface DesignOut { V: Variant; masks: Record<string, Uint8Array>; ods:
 
 /** opt.prog — dastur (boʻlmasa bogʻ turidan sukut taklif); opt.tarixiy — mavjud yoʻl tarmogʻi saqlanadi, yangi darvoza ochilmaydi */
 export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: VarDef, opt: { prog?: Prog; progUser?: boolean; kind?: import('./types').BgSite['kind']; tarixiy?: boolean; hovli?: boolean; pods?: XY[] } = {}): DesignOut {
-  const vd: VarDef = opt.tarixiy ? { ...vd0, keepExist: true, exist: Math.min(vd0.exist, 0.12), bridges: 0, promenade: false } : vd0;
+  const vd1: VarDef = opt.tarixiy ? { ...vd0, keepExist: true, exist: Math.min(vd0.exist, 0.12), bridges: 0, promenade: false } : vd0;
+  // 16.12 (egasi: «human oriented»): hovli — inson miqyosi: asosiy 2,5 m (ikki kishi + aravacha yonma-yon), ikkinchi 2,0 m, soʻqmoq 1,5 m (T)
+  const vd: VarDef = opt.hovli ? { ...vd1, wMain: Math.min(vd1.wMain, 2.5), wSec: Math.min(vd1.wSec, 2), wTrail: Math.min(vd1.wTrail, 1.5) } : vd1;
   const G = C.G, nx = G.nx;
   const dW = distance(G, C.water), dCanal = distance(G, C.canal);
   // ---- 1. darvozalar: mavjud yoʻllar chegarani kesgan joylar (+ B, C: turar joy tomonida yangi darvozalar) ----
@@ -160,7 +163,7 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
       for (const head of [false, true]) { const e = head ? p.g[0] : p.g[p.g.length - 1], d = (opt.pods ?? []).find(d => { const h = Math.hypot(d[0] - e[0], d[1] - e[1]); return h > 0.8 && h <= 4; }); if (d) { const g = head ? [...p.g].reverse() : [...p.g]; while (g.length > 2 && Math.hypot(g[g.length - 2][0] - d[0], g[g.length - 2][1] - d[1]) < 4) g.pop(); g[g.length - 1] = d; p.g = head ? g.reverse() : g; } } } }
   if (opt.hovli) for (let i = paths.length - 1; i >= 0; i--) { const p = paths[i]; if (p.style !== 'kesishma') continue; const ok = (q: XY) => paths.some(o => o.style !== 'kesishma' && near(q, o.g, o.w / 2 + 1.5)); if (!ok(p.g[0]) || !ok(p.g[1])) paths.splice(i, 1); }
   // 16.12 (egasi: «birini tushunib toʻgʻri ulansa»): yongʻin yoʻlagining ikki tomonida unga tutashgan yoʻlaklar juftlanadi —
-  // orasiga plita «oʻtish» tasmasi qoʻyiladi (≤ 16 m, toʻliq yongʻin yoʻlagi ustida, qarama-qarshi chetlarda, yoʻnalishdan > 65° ogʻmaydi)
+  // orasiga plita «oʻtish» tasmasi qoʻyiladi (≤ 16 m, toʻliq yongʻin yoʻlagi ustida, qarama-qarshi chetlarda, yoʻnalishdan > 37° ogʻmaydi)
   if (opt.hovli && C.fire) { const F = C.fire, comp = new Int32Array(G.n).fill(-1); let nc = 0;
     for (let k0 = 0; k0 < G.n; k0++) { if (comp[k0] >= 0 || F[k0] || !C.site[k0]) continue; const st = [k0]; comp[k0] = nc;
       while (st.length) { const k = st.pop()!, x = k % G.nx, y = (k / G.nx) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= G.nx || Y >= G.ny) continue; const q = Y * G.nx + X; if (comp[q] < 0 && !F[q] && C.site[q]) { comp[q] = nc; st.push(q); } } } nc++; }
@@ -175,7 +178,7 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
     const pairs: [number, number, number][] = [];
     for (let a = 0; a < ends.length; a++) for (let b = a + 1; b < ends.length; b++) { const A = ends[a], B = ends[b]; if (A.p === B.p || A.c === B.c) continue;
       const dx = B.o[0] - A.o[0], dy = B.o[1] - A.o[1], d = Math.hypot(dx, dy); if (d > 16 || d < 1) continue;
-      const ca = (A.u[0] * dx + A.u[1] * dy) / d, cb = -(B.u[0] * dx + B.u[1] * dy) / d; if (ca < 0.42 || cb < 0.42) continue;
+      const ca = (A.u[0] * dx + A.u[1] * dy) / d, cb = -(B.u[0] * dx + B.u[1] * dy) / d; if (ca < 0.8 || cb < 0.8) continue;
       let ok = true; for (let t = 0.1; t < 0.91 && ok; t += 0.1) if (!inF2([A.o[0] + dx * t, A.o[1] + dy * t])) ok = false; if (ok) pairs.push([d / (ca + cb), a, b]); }
     const used = new Set<number>();
     for (const [, a, b] of pairs.sort((x, y) => x[0] - y[0])) { if (used.has(a) || used.has(b)) continue; used.add(a); used.add(b); paths.push({ g: [ends[a].o, ends[b].o], tier: ends[a].p.w >= ends[b].p.w ? ends[a].p.tier : ends[b].p.tier, w: Math.min(ends[a].p.w, ends[b].p.w), style: 'kesishma' }); } }
@@ -252,6 +255,7 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
       irrLo: Math.round((lawnLeft * 15 + area(G, meadow) * 3 + other * 3) / 1000), irrHi: Math.round((lawnLeft * 20 + area(G, meadow) * 4 + other * 4) / 1000), earth: Math.round(courts.earth), mgnOver: Math.round(mgnOver), lawn: Math.round(lawnLeft), other: Math.round(other) },
     earth: { cut: Math.round(courts.earth / 2), fill: Math.round(courts.earth / 2) },
   };
+  if (opt.hovli) V.pave = paveOf(V.paths, V.prog);
   void A;
   return { V, masks: { hard, ...prog }, ods };
 }

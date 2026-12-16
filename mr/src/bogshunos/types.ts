@@ -58,6 +58,8 @@ export interface Variant {
   gates: { p: XY; f: number; main: boolean }[];
   bridges: { g: XY[]; w: number; why: string }[];
   prog: Record<string, MPoly>;
+  /** 16.12 hovli: yaxlit qoplama (yoʻlaklar + tutashma yoylari r 1,8 m + oʻtish plitalari) — pave.ts; boʻlsa yoʻl chiziqlari oʻrniga chiziladi */
+  pave?: MPoly;
   /** dastur elementlari markazi va sababi (qoida) */
   items: { id: string; name: string; p: XY; rule: string }[];
   m: Record<string, number>;

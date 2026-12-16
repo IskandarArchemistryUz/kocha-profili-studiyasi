@@ -54,11 +54,12 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
   const canopy0 = canopyOf(crown);
   // ---- 3. nomzod kataklar ----
   const block = G.u8(); for (let k = 0; k < G.n; k++) block[k] = !C.site[k] || C.water[k] || C.bld[k] || cls[k] === 2 || M.hard?.[k] || M.sport_yangi?.[k] || M.sport_mavjud?.[k] || M.bolalar?.[k] || M.amfiteatr?.[k] || M.terrasa?.[k] || M.qushxona?.[k] || M.botqoq?.[k] || M.yongin?.[k] || M.kattalar?.[k] || M.xojalik?.[k] || M.tajriba?.[k] ? 1 : 0;   // hovli: yongʻin yoʻlagi (676-band), MR maydonchalari
-  const dBld = distance(G, C.bld), dHard = distance(G, M.hard ?? G.u8()), dCrown = distance(G, crown), dW = distance(G, C.water), dPlay = distance(G, M.bolalar ?? G.u8());
+  const dBld = distance(G, C.bld), dHard = distance(G, M.hard ?? G.u8()), dFire = C.fire ? distance(G, C.fire) : null, dCrown = distance(G, crown), dW = distance(G, C.water), dPlay = distance(G, M.bolalar ?? G.u8());
   const main = G.u8(); for (const p of V.paths) if (p.tier === 'asosiy' || p.tier === 'sohil' || p.tier === 'ikkinchi') strokeLine(G, main, p.g, p.w); const dMain = distance(G, main);
   const R = rng(17), cand: { k: number; s: number; z: Zone }[] = [];
   for (let k = 0; k < G.n; k++) {
-    if (block[k] || dBld[k] < 5 || dHard[k] < 1.5) continue;
+    // 16.12: yongʻin yoʻlagi chetidan ≥ 3 m — katta boʻlgan toj (r ~ 3 m) mashina oʻtadigan 4,5 m balandlikni toʻsmasin (676-band ruhi, T)
+    if (block[k] || dBld[k] < 5 || dHard[k] < 1.5 || (dFire && dFire[k] < 3)) continue;
     let z: Zone = 'ochiq', s = C.grass[k] ? 1 : 0.6;
     if (dMain[k] >= 2 && dMain[k] <= 6) { z = 'soya'; s = 4; }
     else if (dPlay[k] <= 15) { z = 'bolalar'; s = 3; }
