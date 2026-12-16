@@ -57,7 +57,9 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
 
   // boʻsh holat: andoza kartalari, eski uch ustun yashirin
   await expect(page.locator('#rsStart h1')).toHaveText('Bugun nimani koʻrsatamiz?');
-  await expect(page.locator('#rsCards .rs-card')).toHaveCount(7);   // 16.12: + «Rakurslar toʻplami»
+  await expect(page.locator('#rsCards .rs-card')).toHaveCount(6);   // 16.12: + «Rakurslar toʻplami», + «Bosh reja taxtasi», − «Odamlar bilan» (egasi)
+  await expect(page.locator('#rsCards [data-card=odamlar]')).toHaveCount(0);
+  if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/sodda-kartalar.png` });
   await expect(page.locator('#rsStyles .rs-sty')).toHaveCount(18);   // 16.12: 13 + 4 foto (AI for Architecture) + kesim grafikasi
   await expect(page.locator('.ren-body')).toBeHidden();
   await expect(page.locator('#rsUi')).toHaveCount(0);   // «Avvalgi» yoʻq
