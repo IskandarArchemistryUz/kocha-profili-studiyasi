@@ -47,8 +47,10 @@ function show(f,fx,now){const url=f.u+'#'+f.c+','+f.r;if(url===curUrl)return;con
   if(fx==='cloud'){cloud.classList.remove('go');void cloud.offsetWidth;cloud.classList.add('go')}};
  img.complete?put():img.onload=put}
 let curState='',wipeManual=false;const v6=$('.hk-v');const VID={3:A+'kocha.mp4',6:A+'hajm.mp4',8:A+'yashil.mp4'};const vDone={};let vBeat=0;v6.addEventListener('ended',()=>{stage.classList.remove('vid')});
-function video6(n){if(VID[n]&&!vDone[n]){vDone[n]=1;vBeat=n;v6.src=VID[n];v6.load();v6.play().then(()=>stage.classList.add('vid')).catch(()=>{})}if(n!==vBeat&&stage.classList.contains('vid')){v6.pause();stage.classList.remove('vid')}
- const nx=[3,6,8].find(k=>k>n&&!vDone[k]);if(nx&&n===nx-1&&!v6.src.endsWith(VID[nx])&&!stage.classList.contains('vid')){v6.src=VID[nx];v6.load()}}
+const darkUI=()=>document.documentElement.getAttribute('data-theme')==='dark';
+// tungi rejimda kliplar yoʻq (och fonli klip qora fonda ajralib qoladi) — kod oʻtishlari ishlaydi
+function video6(n){if(VID[n]&&!vDone[n]&&!darkUI()){vDone[n]=1;vBeat=n;v6.src=VID[n];v6.load();v6.play().then(()=>stage.classList.add('vid')).catch(()=>{})}if(n!==vBeat&&stage.classList.contains('vid')){v6.pause();stage.classList.remove('vid')}
+ const nx=[3,6,8].find(k=>k>n&&!vDone[k]);if(nx&&!darkUI()&&n===nx-1&&!v6.src.endsWith(VID[nx])&&!stage.classList.contains('vid')){v6.src=VID[nx];v6.load()}}
 let cuDone=false;function countUp(){if(cuDone)return;cuDone=true;const t0=performance.now();const els=[...sec.querySelectorAll('.nums b')];const fmt=(v,d)=>v.toLocaleString('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:d});(function tick(){const q=Math.min(1,(performance.now()-t0)/1400),e=1-Math.pow(1-q,3);els.forEach(el=>{const v=+el.dataset.v,d=+(el.dataset.d||0);el.textContent=fmt(v*e,d)+(el.dataset.s||'')});if(q<1)requestAnimationFrame(tick)})()}
 sl.addEventListener('input',()=>{wipeManual=true;setWipe(sl.value/100)});
 function setWipe(p){wipe.style.clipPath=`inset(0 ${100-p*100}% 0 0)`;tgA.style.opacity=p>0&&p<1?1:0;tgB.style.opacity=p>0?1:0}

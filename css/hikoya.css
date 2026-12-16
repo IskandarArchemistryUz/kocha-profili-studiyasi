@@ -5,7 +5,7 @@
 .hk-pin{grid-area:1/1;align-self:start;position:sticky;top:0;height:100vh;z-index:0;pointer-events:none}
 .hk-stage{position:absolute;top:0;right:0;bottom:0;width:62%;overflow:hidden}
 .hk-vp{position:absolute;top:50%;left:0;width:100%;transform:translateY(-50%);aspect-ratio:635/465}
-[data-theme=dark] .hikoya:not(.dk) .hk-vp{background:#f2f1ee;border-radius:18px}
+[data-theme=dark] .hikoya .hk-stage .ly,[data-theme=dark] .hikoya .hk-fc{filter:brightness(.9)}
 .hk-stage .ly,.hk-stage .hk-vp>img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s ease;background-repeat:no-repeat}
 .hk-stage .ly.on{opacity:1}
 .hk-stage .ly.settle{animation:hkSettle .6s cubic-bezier(.2,.8,.2,1)}
