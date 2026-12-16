@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { kioskPropose, kioskChecks, KIOSK_NOTE } from '../../src/kochasoz/kiosk';
+import { getLang, setLang } from '../../src/i18n';
 
 type E = [string, number, Record<string, unknown>];
 // fasad | B3 front 3 | piy 4 | yash 4 | qat 3,5 | qat 3,5 | yash 2,5 | piy 4 | front 3 | fasad
@@ -35,6 +36,16 @@ describe('Kiosk joylari (Dizayn-kod 2-ilova P2.2 11.4, P2.3 4.4)', () => {
     const pl = [{ t: 'peshtaxta', z: 0, y: 5, l: 2.1 }];
     expect(kioskChecks(els, pl, 'U2', 3, 4)[0].st).toBe('bad');
     expect(kioskChecks(els, pl, 'U4', 3, 4)[0].st).toBe('warn');
-    expect(KIOSK_NOTE('U1')).toContain('P2.2 11.4.1'); expect(KIOSK_NOTE('U1')).toContain('oraliq ≥ 30 m (P2.3 4.4.1)'); expect(KIOSK_NOTE('U5')).toContain('oraliq ≥ 5 m');
+    expect(KIOSK_NOTE('U1')).toContain('P2.2 11.4.1'); expect(KIOSK_NOTE('U1')).toContain('≥ 30 m (P2.3 4.4.1)'); expect(KIOSK_NOTE('U5')).toContain('≥ 5 m');
+  });
+  it('16.12 (egasi skrinshoti): izoh interfeys tilida — ruscha panelda oʻzbekcha boʻlak qolmaydi', async () => {
+    const g = globalThis as { document?: unknown }, had = g.document !== undefined; if (!had) g.document = { documentElement: {} };   // setLang <html lang> ga yozadi
+    const l0 = getLang();
+    await setLang('uz'); expect(KIOSK_NOTE('M1')).toContain('oraliq ≥ 30 m (P2.3 4.4.1)');
+    await setLang('ru');
+    const ru = KIOSK_NOTE('M1');
+    expect(ru).toContain('киоск, павильон'); expect(ru).toContain('B3 (прифасадная зона)'); expect(ru).toContain('шаг ≥ 30 м'); expect(ru).toContain('от фасада ≥ 1 м');
+    expect(ru).not.toMatch(/fasad|oraliq|piyoda|ilova/);
+    await setLang(l0); if (!had) delete g.document;
   });
 });

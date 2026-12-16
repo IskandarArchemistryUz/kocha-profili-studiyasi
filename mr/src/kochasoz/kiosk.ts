@@ -20,6 +20,8 @@
  * «eng kichik bosqich 50 m». Egasi qarori (14.11.2026): oraliq 30 m (P2.3 4.4.1) — U1–U4, U7, M1–M5; U5, U6 — 5 m (P2.2 11.4.4).
  * TALQIN: kiosk joy olishi uchun eng kichik chuqurlik — kiosk 2,0 m, pavilyon 3,0 m, peshtaxta 1,2 m (DK faqat yuqori chegarani beradi).
  */
+import { tr, tf } from '../i18n';
+
 type El = [string, number, Record<string, unknown>?];
 export interface KPl { t: string; z: number; y: number; l: number }
 export interface KChk { st: 'ok' | 'warn' | 'bad'; n: string; src: string; v: string }
@@ -44,9 +46,10 @@ const NAME: Record<string, string> = { kiosk: 'Kiosk', pavilyon: 'Pavilyon', pes
 
 export const kioskRule = (uk: string): Rule => R[uk] ?? R.U3;
 
+/** 16.12 (egasi skrinshoti: ruscha panelda «kiosk, pavilyon · B3 (fasad oldi)…» aralash): har boʻlak interfeys tilida */
 export function KIOSK_NOTE(uk: string): string {
-  const r = kioskRule(uk), z = r.zone === 'yash' ? 'B2 (yashil bufer)' : r.zone === 'front' ? 'B3 (fasad oldi)' : 'maxsus bufer (alleya, yashil zona)';
-  return `${uk}: ${r.ok.map(t => NAME[t].toLowerCase()).join(', ')} · ${z} · oraliq ≥ ${r.step} m${r.step === 30 ? ' (P2.3 4.4.1)' : ''}${r.curb ? ` · yoʻl chetidan ≥ ${fm(r.curb)} m` : ''}${r.facade ? ` · fasaddan ≥ ${fm(r.facade)} m` : ''} · piyodalar zonasi ≥ ${fm(r.ped)} m (Dizayn-kod 2-ilova, P2.2 ${r.ref}; P2.3 4.4.1)`;
+  const r = kioskRule(uk), z = tr(r.zone === 'yash' ? 'B2 (yashil bufer)' : r.zone === 'front' ? 'B3 (fasad oldi)' : 'maxsus bufer (alleya, yashil zona)');
+  return `${uk}: ${r.ok.map(t => tr(NAME[t]).toLowerCase()).join(', ')} · ${z} · ${tf('oraliq ≥ ${n} m', { n: r.step })}${r.step === 30 ? ' (P2.3 4.4.1)' : ''}${r.curb ? ` · ${tf('yoʻl chetidan ≥ ${n} m', { n: fm(r.curb) })}` : ''}${r.facade ? ` · ${tf('fasaddan ≥ ${n} m', { n: fm(r.facade) })}` : ''} · ${tf('piyodalar zonasi ≥ ${n} m', { n: fm(r.ped) })} (${tr('Dizayn-kod 2-ilova')}, P2.2 ${r.ref}; P2.3 4.4.1)`;
 }
 
 /** Zona qaysi tomonda (0 — chap, 1 — oʻng) va undan yoʻl chetiga / fasadga qadar boshqa zonalar eni */
