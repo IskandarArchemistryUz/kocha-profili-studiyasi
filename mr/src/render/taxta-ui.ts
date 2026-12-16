@@ -19,7 +19,7 @@ import { h, toast } from '../ui/dom';
 
 /** Saqlanadigan sozlama (manba bilan birga) — TaxtaOpts ga toOpts() aylantiradi */
 export interface TaxtaSet { title: string; sub: string; palette: TaxtaPalette; sun: 'yoz' | 'kuz' | 'badiiy'; around: number; limits: boolean; floors: boolean; /** 16.12: bino ustida — qavatlar soni, tartib raqami (va binolar roʻyxati) yoki hech narsa */ marks?: 'qavat' | 'raqam' | 'yoq' }
-const PALS: [TaxtaPalette, string][] = [['sokin', 'Sokin'], ['qum', 'Qum'], ['kulrang', 'Kulrang']];
+const PALS: [TaxtaPalette, string][] = [['albom', 'Albom'], ['sokin', 'Sokin'], ['qum', 'Qum'], ['kulrang', 'Kulrang']];
 const SUNS: [TaxtaSet['sun'], string, string][] = [['yoz', 'Yoz, 15:30', '21-iyun, 15:30'], ['kuz', 'Kuz, 17:00', '22-sentabr, 17:00'], ['badiiy', 'Badiiy', 'Shimoli-gʻarbdan, bir xil uzunlikda']];
 const AROUND = [0, 100, 200, 300];
 const MARKS: [NonNullable<TaxtaSet['marks']>, string, string][] = [['qavat', 'Qavatlar', 'Bino ustida qavatlar soni'], ['raqam', 'Raqam', 'Bino ustida tartib raqami, yonda binolar roʻyxati: raqamlar, vazifa, qavatlar, maydon'], ['yoq', 'Yoʻq', 'Bino ustida yozuv yoʻq']];
@@ -30,7 +30,7 @@ const K_SET = 'render-taxta';
 const sunOf = (s: TaxtaSet['sun']): TaxtaOpts['sun'] => (s === 'badiiy' ? 'badiiy' : s === 'kuz' ? { month: 9, day: 22, hour: 17 } : { month: 6, day: 21, hour: 15.5 });
 export const toOpts = (s: TaxtaSet): TaxtaOpts => ({ title: s.title, sub: s.sub || undefined, palette: s.palette, sun: sunOf(s.sun), around: s.around, limits: s.limits, floors: s.floors, marks: s.marks ?? (s.floors === false ? 'yoq' : 'qavat'), tr });
 
-const defSet = (doc: Project): TaxtaSet => ({ title: doc.name, sub: '', palette: 'sokin', sun: 'yoz', around: 0, limits: true, floors: true, marks: 'raqam' });
+const defSet = (doc: Project): TaxtaSet => ({ title: doc.name, sub: '', palette: 'albom', sun: 'yoz', around: 0, limits: true, floors: true, marks: 'raqam' });
 function loadSet(doc: Project): TaxtaSet {
   const d = defSet(doc);
   try { const v = JSON.parse(localStorage.getItem(scoped(K_SET)) || 'null') as Partial<TaxtaSet> | null; if (v && typeof v === 'object') return { ...d, ...v, palette: PALS.some(p => p[0] === v.palette) ? v.palette! : d.palette, sun: SUNS.some(x => x[0] === v.sun) ? v.sun! : d.sun, around: AROUND.includes(Number(v.around)) ? Number(v.around) : 0, marks: MARKS.some(m => m[0] === v.marks) ? v.marks : v.floors === false ? 'yoq' : d.marks }; } catch { /* buzilgan yozuv */ }
