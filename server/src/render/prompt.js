@@ -59,6 +59,8 @@ const REF = Object.freeze({
   material: (n) => `use the facade and ground materials, textures and colours of image ${n} (material reference)`,
   uslub: (n) => `match the rendering style, colour grading and mood of image ${n} (style reference)`,
   /* 20.11 (PR-P): personaj varagʻi — bitta odam 4 holatda, kulrang fonda */
+  /* 16.12 (egasi: «zonalarga oʻz ID si»): Koʻchasoz ID-xaritasi — asos rasm bilan bir xil kadr, har zona tekis rangda (roʻyxat — PROJECT DESCRIPTION da) */
+  zonalar: (n) => `image ${n} is the ZONE MAP of the base image: the same camera and framing, every street zone painted in one flat colour as listed in ZONES, white is the pedestrian crossing, black is everything else. Keep every zone exactly where the map puts it, with its own surface and width: grass, shrubs and tree pits only inside green zones, bike lanes stay continuous bike lanes, the crossing stays continuous from kerb to kerb. Never copy the flat colours of the map into the image (zone map)`,
   odamlar: (n) => `image ${n} is a character sheet of ONE person shown in four views: place this same person into the scene once, at correct human scale (doors are about 2.1 m, one floor about 3 m), standing or walking on a sidewalk, path, crossing or plaza (never in the middle of the carriageway), in the mid-ground so they do not fill the frame, with a natural pose; keep their face, hair, clothing and proportions exactly; do not copy the grey background or the four-view layout (people reference)`,
 });
 export const REF_ROLES = Object.freeze(Object.keys(REF));
@@ -83,7 +85,7 @@ function factsLine(f) {
 /** Foydalanuvchi matni: boshqaruv belgilari olib tashlanadi, qisqartiriladi */
 /* 21.11 (realizm sinovi): Koʻchasoz eksportida ranglar doim bir xil — model yoʻl va trotuarni farqlashi uchun.
    Usiz mashinalar trotuarga, odamlar yoʻlga qoʻyilardi (20.11 sinovi); kalit bilan Pro, Pro 4K, Pro+Ijodiy da toʻgʻri */
-const STREET_KEY = 'STREET KEY: dark grey asphalt is the carriageway, for cars only, with lane markings; light grey or beige paving is sidewalks, plazas and pedestrian boulevards, for people only, never cars on it; green strips are lawns and tree pits. Cars drive or park only on the asphalt along the kerb.';
+const STREET_KEY = 'STREET KEY: dark grey asphalt is the carriageway, for cars only, with lane markings; light grey or beige paving is sidewalks, plazas and pedestrian boulevards, for people only, never cars on it; green strips are lawns and tree pits; red strips are bike lanes (red asphalt, no plants on them); white zebra stripes are pedestrian crossings. Cars drive or park only on the asphalt along the kerb.';
 /** Bir nechta «Odamlar» referensi — bitta guruh (oila, juftlik): birga yuradi */
 const PEOPLE_GROUP = (a, b) => ` PEOPLE GROUP: the people from images ${a}–${b} belong together (a family or a couple); place them close to each other, walking or standing together as one group.`;
 
@@ -96,7 +98,7 @@ export const VIEW = Object.freeze({
 const GEO_VIEW = 'GEOMETRY (highest priority): this is the SAME project seen from a new camera position. Keep every building exactly: footprint, height, number of floors, roof shape, window rhythm, facade materials and colours; keep the street layout, trees and paving. Do not add or remove buildings. Only the camera changes.';
 
 /** Xizmat tavsifi (Bogʻshunos hovlisi va b.): SCENE/ZONES/ELEMENTS/MATERIALS/RULES qatorlari. MATERIALS material bandiga, qolgani geometriya bandi oldiga */
-const MAX_HINT = 900;
+const MAX_HINT = 1500;   // 16.12: Koʻchasoz zona pasporti (15 zona) 900 ga sigʻmasdi; mr kochasoz/zonamap.ts MAX_ZONES_TEXT bilan bir xil
 function splitHint(h) {
   if (h == null) return { scene: '', material: '' };
   if (typeof h !== 'string') throw new PromptError('tavsif notoʻgʻri');
@@ -141,6 +143,7 @@ export function compilePrompt(p) {
     view ? ` VIEW: ${view}.` : '',
     slot('LIGHTING', sty?.light, 'yorugik'),
     slot('CONTEXT', sty?.context, 'kontekst'),
+    slot('ZONES', null, 'zonalar'),
     slot('PEOPLE', null, 'odamlar'),
     (() => { const ix = roles.map((r, i) => (r === 'odamlar' ? i + 2 : 0)).filter(Boolean); return ix.length > 1 ? PEOPLE_GROUP(ix[0], ix[ix.length - 1]) : ''; })(),
     slot('MATERIALS', [sty?.material, hint.material].filter(Boolean).join('; ') || null, 'material'),
