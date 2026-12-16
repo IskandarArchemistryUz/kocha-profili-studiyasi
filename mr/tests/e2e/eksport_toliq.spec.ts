@@ -117,6 +117,7 @@ test('toʻliq DXF: barcha qatlamlar; inglizcha interfeysda DXF, XLSX, SVG ingliz
   expect(Lz.some(n => n.startsWith('Loyiha - Yer uchastkalari - '))).toBe(true);
   expect(count(full, 'HATCH')).toBeGreaterThan(20);
   expect(full).toContain('AC1021');
+  expect(full, 'AutoCAD: LAYOUT va ACAD_LAYOUT boʻlishi shart').toContain('ACAD_LAYOUT');
   const simpleUz = (await dl(page, '#exDxf')).toString('latin1');
   expect(dxfLayers(simpleUz)).toContain('UCHASTKA');   // oʻzbekchada — avvalgi nomlar
   if (OUT) { await dl(page, '#exXlsx'); await dl(page, '#exAi'); }
