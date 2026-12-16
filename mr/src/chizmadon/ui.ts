@@ -32,6 +32,7 @@ import { siteMaterials, projectMaterials, captureEls, type PlanSrc } from './mat
 import { loadGeo, loadWorld, world, resolve, presets, placeName, rName, dName, autoNote, setLocLang, locSearch, parseCoord, interiorPt, uzMini, worldMini, type Resolved, type LocHit } from './location';
 import { rebase, reanchor, bindTo } from './bind';
 import './sodda.css';
+import { LEVELS, inLevel, levelOf, type Level } from './darajalar';
 
 /**
  * 16.12 (egasi tanladi, A varianti): sodda koʻrinish — chapda faqat sahifalar, oʻngda bitta panel (tanlov boʻlmasa «Albom»),
@@ -469,16 +470,32 @@ export function openChizmadon(host: ChHost): void {
     wrap.append(t); undoT = setTimeout(() => t.remove(), 7000);
   }
   /* «Albom tarkibi» oynasi: loyihadan kelgan materiallar (avval chap panelda 115 ta tugma edi) */
-  let tkList: HTMLElement | null = null, tkCount: HTMLElement | null = null, tkSeg: HTMLElement | null = null;
+  let tkList: HTMLElement | null = null, tkCount: HTMLElement | null = null, tkSeg: HTMLElement | null = null, tkLvl: HTMLElement | null = null;
+  /** 16.12 albom darajasi (Yengil · TIA · Batafsil): materiallar toʻplami; joriy tarkib mos boʻlmasa — «oʻzingiz tanlagan» */
+  const albMats = () => MATS.filter(m => m.role !== 'title'), HAS = new Map<string, boolean>();
+  /** maʼlumoti bormi (reja bir marta hisoblanadi; albom ochiqligida loyiha oʻzgarmaydi) */
+  const hasData = (m: Material): boolean => { let v = HAS.get(m.id); if (v === undefined) { try { v = m.has ? m.has() : true; } catch { v = false; } HAS.set(m.id, v); } return v; };
+  function setLevel(l: Level): void {
+    autoMut(() => { albMats().forEach(m => { matSet(m.id).visible = inLevel(l, m) && hasData(m); }); d.auto.force = {}; });
+    if (d.auto.started) undoToast(tf('«${n}» darajasi: ${b} sahifa', { n: tr(l.name), b: nAuto }));   // kirish oynasida — pastdagi «N material → M varaq» yetarli
+  }
+  function levelBox(id: string): HTMLElement {
+    const cur = levelOf(albMats(), m => hasData(m as Material));
+    return h('div', { class: 'ch-lvl', id },
+      h('div', { class: 'ch-lvls', role: 'radiogroup', 'aria-label': tr('Albom darajasi') }, ...LEVELS.map(l =>
+        h('button', { class: 'ch-lv', role: 'radio', 'data-lvl': l.id, 'aria-checked': String(cur?.id === l.id), onclick: (e: Event) => { if (cur?.id === l.id) return; (e.currentTarget as HTMLElement).setAttribute('aria-busy', 'true'); setTimeout(() => setLevel(l), 30); } }, h('b', {}, tr(l.name)), h('span', {}, tr(l.sub))))),
+      h('span', { class: 't-small ch-lvn' }, cur ? tr(cur.note) : tr('Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.')));
+  }
   function openTarkib(): void {
     closeTarkib();
     const q = h('input', { class: 'input', id: 'chTkQ', type: 'search', value: tkQ, placeholder: tr('Material nomi…'), 'aria-label': tr('Material qidirish'), autocomplete: 'off' }) as HTMLInputElement;
     q.addEventListener('input', () => { tkQ = q.value; filterTarkib(); });
     tkSeg = h('div', { class: 'seg sm', id: 'chTkF', role: 'group', 'aria-label': tr('Saralash') });
-    tkList = h('div', { class: 'ch-tk-list' }); tkCount = h('span', { class: 'num' });
+    tkList = h('div', { class: 'ch-tk-list' }); tkCount = h('span', { class: 'num' }); tkLvl = h('div', { class: 'ch-tk-lvl' });
     const dlg = h('div', { class: 'ch-tk', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('Albom tarkibi'), id: 'chTarkibDlg' },
       h('div', { class: 'ch-tk-h' }, h('div', {}, h('b', {}, tr('Albom tarkibi')), h('span', { class: 't-small' }, tr('Loyihadan qaysi materiallar albomga kirsin. Belgilanganlari sahifalarga oʻzi joylanadi; katakka sudrab ham qoʻyish mumkin.'))),
         h('button', { class: 'btn btn-ghost icon-btn', id: 'chTkClose', 'aria-label': tr('Yopish'), onclick: () => closeTarkib() }, svgIcon(I.x))),
+      tkLvl,
       h('div', { class: 'ch-tk-bar' }, q, tkSeg),
       tkList,
       h('div', { class: 'ch-tk-f' }, tkCount,
@@ -489,10 +506,11 @@ export function openChizmadon(host: ChHost): void {
     tarkib = h('div', { class: 'ch-tk-back', onclick: (e: Event) => { if (e.target === tarkib) closeTarkib(); } }, dlg);
     wrap.append(tarkib); renderTarkib(); q.focus();
   }
-  function closeTarkib(): void { tarkib?.remove(); tarkib = null; tkList = tkCount = tkSeg = null; document.getElementById('chTarkib')?.focus({ preventScroll: true }); }
+  function closeTarkib(): void { tarkib?.remove(); tarkib = null; tkList = tkCount = tkSeg = tkLvl = null; document.getElementById('chTarkib')?.focus({ preventScroll: true }); }
   function renderTarkib(): void {
     if (!tarkib || !tkList || !tkCount || !tkSeg) return;
     const all = MATS.filter(m => m.role !== 'title'), on = all.filter(m => m.visible).length;
+    tkLvl?.replaceChildren(levelBox('chTkLvl'));
     const st = tkList.scrollTop;
     tkList.replaceChildren(matsSec()[0] as HTMLElement);
     tkSeg.replaceChildren(...([['all', 'Hammasi'], ['on', 'Albomda'], ['off', 'Albomda yoʻq']] as const).map(([k, n]) => h('button', { 'data-tkf': k, 'aria-pressed': tkF === k, onclick: () => { tkF = k; renderTarkib(); } }, tr(n))));
@@ -1703,6 +1721,7 @@ export function openChizmadon(host: ChHost): void {
       h('div', { class: 'ch-stbody' },
         h('div', { class: 'ch-stl' }, h('b', { class: 'ch-sth' }, tr('Loyiha hududi')), locBox('S'), whereBox(),
           h('div', { class: 'ch-chips' }, ...presets().map(p => h('button', { class: 'chip', 'aria-pressed': p.lat === s.lat && p.lon === s.lon, onclick: () => setSite(p.lat, p.lon) }, tr(p.label)))),
+          ...(sodda ? [h('b', { class: 'ch-sth' }, tr('Albom darajasi')), levelBox('chStLvl')] : []),
           h('b', { class: 'ch-sth' }, tr('Loyihadan tayyor')),
           h('div', { class: 'group', id: 'chStMats' }, ...mats.map(m => h('button', { class: 'li ch-ck', 'data-vis': m.id, 'aria-pressed': m.visible, onclick: () => autoMut(() => { matSet(m.id).visible = !m.visible; d.auto.force = {}; }) }, h('span', { class: 'cb' }, m.visible ? svgIcon('<path d="M5 12l5 5 9-10"/>') : ''), h('span', { class: 'k' }, tr(m.name)))))),
         h('div', { class: 'ch-str' }, h('b', { class: 'ch-sth' }, tr('Maket')), h('span', { class: 't-small' }, tr('Keyin istalgan vaqtda almashtiriladi')),

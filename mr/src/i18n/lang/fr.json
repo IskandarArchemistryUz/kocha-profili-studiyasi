@@ -9532,5 +9532,17 @@
 "izoh yozing": "écrivez une note",
 "odamlarni haqiqiy, toʻgʻri masshtab va tabiiy yurish bilan, fotodagidek qil": "rends les personnes réelles, à la bonne échelle et avec une démarche naturelle, comme sur une photo",
 "shu joydagi narsani olib tashla, atrofiga mos qilib toʻldir": "supprime ce qui est ici et remplis en accord avec les alentours",
-"shu joyga maysa, butalar va soya beruvchi daraxtlar qoʻsh": "ajoute ici pelouse, arbustes et arbres d’ombrage"
+"shu joyga maysa, butalar va soya beruvchi daraxtlar qoʻsh": "ajoute ici pelouse, arbustes et arbres d’ombrage",
+"Yengil (albom darajasi)": "Léger",
+"TIA (albom darajasi)": "Faisabilité",
+"Batafsil (albom darajasi)": "Détaillé",
+"Albom darajasi": "Niveau de l’album",
+"birinchi uchrashuv": "premier rendez-vous",
+"investor va bank": "investisseur et banque",
+"rasmiy topshirish": "remise officielle",
+"Birinchi uchrashuv uchun: joy, bosh reja, hajm, render va iqtisod — bir necha sahifa.": "Pour un premier rendez-vous : site, plan masse, volumes, rendus et économie en quelques pages.",
+"Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.": "Étude de faisabilité pour investisseurs et banques : chaque décision est étayée par des chiffres.",
+"Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.": "Plan directeur détaillé : les résultats de toutes les étapes, pour la remise officielle.",
+"Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.": "Vous avez choisi le contenu vous-même. Cliquez sur un niveau pour reconstruire la liste.",
+"«${n}» darajasi: ${b} sahifa": "Niveau « ${n} » : ${b} pages"
 }

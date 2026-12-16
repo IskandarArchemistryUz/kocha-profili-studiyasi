@@ -9532,5 +9532,17 @@
 "izoh yozing": "напишіть коментар",
 "odamlarni haqiqiy, toʻgʻri masshtab va tabiiy yurish bilan, fotodagidek qil": "зроби людей справжніми, у правильному масштабі та з природною ходою, як на фото",
 "shu joydagi narsani olib tashla, atrofiga mos qilib toʻldir": "прибери те, що тут, і заповни відповідно до оточення",
-"shu joyga maysa, butalar va soya beruvchi daraxtlar qoʻsh": "додай сюди газон, кущі та тінисті дерева"
+"shu joyga maysa, butalar va soya beruvchi daraxtlar qoʻsh": "додай сюди газон, кущі та тінисті дерева",
+"Yengil (albom darajasi)": "Легкий",
+"TIA (albom darajasi)": "ТЕО",
+"Batafsil (albom darajasi)": "Детальний",
+"Albom darajasi": "Рівень альбому",
+"birinchi uchrashuv": "перша зустріч",
+"investor va bank": "інвестор і банк",
+"rasmiy topshirish": "офіційна здача",
+"Birinchi uchrashuv uchun: joy, bosh reja, hajm, render va iqtisod — bir necha sahifa.": "Для першої зустрічі: ділянка, генплан, об’єми, рендери та економіка — на кількох сторінках.",
+"Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.": "Техніко-економічне обґрунтування: для інвестора й банку, кожне рішення підкріплене цифрами.",
+"Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.": "Детальний майстер-план: результати всіх кроків для офіційної здачі.",
+"Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.": "Склад вибрано вручну. Натисніть рівень — список буде перебудовано за ним.",
+"«${n}» darajasi: ${b} sahifa": "Рівень «${n}»: сторінок — ${b}"
 }
