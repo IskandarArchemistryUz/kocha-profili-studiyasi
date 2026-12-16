@@ -1,0 +1,93 @@
+import { test, expect, type Page } from './fx';
+
+/** 16.12 Chizmadon sodda koʻrinishi (A varianti): chapda faqat sahifalar, «Albom tarkibi» oynasi, oʻngda Albom/Element, tanlov paneli */
+const shots = process.env.GX_SHOTS;
+async function project(page: Page, sodda = true): Promise<void> {
+  await page.addInitScript(v => { sessionStorage.setItem('chz-sodda-test', '1'); localStorage.setItem('chz-ui', v); }, sodda ? 'sodda' : 'eski');
+  await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
+  await page.fill('#rw', '300'); await page.fill('#rh', '200'); await page.click('#rectSite');
+  await page.click('[data-step=kocha]'); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
+  await page.click('[data-step=hajm]'); await page.click('#genAll');
+  await page.click('#chOpen');
+  await expect(page.locator('.ch-start .ch-stbox')).toBeVisible();
+  await expect(page.locator('#chStMats [data-vis="loc1"]')).toBeVisible();
+}
+/** Albomni tuzish → birinchi varaq chizilguncha vaqt (ms) va 50 ms dan uzun uzilishlar */
+async function go(page: Page): Promise<{ ms: number; long: number }> {
+  await page.evaluate(() => { (window as unknown as { __lt: number[] }).__lt = []; new PerformanceObserver(l => { for (const e of l.getEntries()) (window as unknown as { __lt: number[] }).__lt.push(e.duration); }).observe({ type: 'longtask', buffered: false }); });
+  const t0 = Date.now();
+  await page.click('#chStGo');
+  await expect(page.locator('.ch-page svg').first()).toBeVisible();
+  const ms = Date.now() - t0;
+  await page.waitForTimeout(1500);
+  const long = await page.evaluate(() => (window as unknown as { __lt: number[] }).__lt.filter(x => x > 50).length);
+  return { ms, long };
+}
+const visibleControls = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.gx.ch button, .gx.ch input, .gx.ch select, .gx.ch textarea')].filter(e => { const r = (e as HTMLElement).getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).length);
+const leftScroll = (page: Page) => page.evaluate(() => { const el = document.querySelector('#chLeft') as HTMLElement; return [el.scrollHeight, el.clientHeight]; });
+
+test('Chizmadon sodda: sahifalar roʻyxati, olib tashlash va qaytarish, albom tarkibi, Albom paneli', async ({ page }) => {
+  test.setTimeout(180_000);
+  await project(page);
+  const g = await go(page);
+  await expect(page.locator('#chSPages .ch-srow').first()).toBeVisible();
+  await expect(page.locator('[data-sec]')).toHaveCount(0);        // eski akkordeon yoʻq
+  await expect(page.locator('#chRTabs')).toHaveCount(0);
+  await expect(page.locator('.ch-tools [data-tool]')).toHaveCount(5);
+  const n0 = await page.locator('#chSPages .ch-srow').count();
+  expect(n0).toBeGreaterThan(3);
+  const vis = await visibleControls(page), [sh, ch] = await leftScroll(page);
+  console.log('SODDA', JSON.stringify({ ...g, vis, leftScroll: sh, leftClient: ch, pages: n0 }));
+  if (shots) await page.screenshot({ path: `${shots}/s1-oyna.png` });
+
+  // sahifani olib tashlash → «Qaytarish»
+  const row = page.locator('#chSPages .ch-srow').nth(3), name = (await row.locator('.nm').textContent())!;
+  await row.hover(); if (shots) await page.screenshot({ path: `${shots}/s2-sahifa-x.png` });
+  await row.locator('.ch-sdel').click();
+  await expect(page.locator('#chUndoToast')).toContainText(name);
+  if (shots) await page.screenshot({ path: `${shots}/s3-qaytarish.png` });
+  await expect(page.locator('#chSPages .nm', { hasText: name })).toHaveCount(0);
+  await page.click('#chUndoBtn');
+  await expect(page.locator('#chSPages .nm', { hasText: name }).first()).toBeVisible();
+
+  // Albom tarkibi oynasi
+  await page.click('#chTarkib');
+  await expect(page.locator('#chTarkibDlg')).toBeVisible();
+  await expect(page.locator('#chTarkibDlg #chMats .ch-mat').first()).toBeVisible();
+  await page.waitForTimeout(400); if (shots) await page.screenshot({ path: `${shots}/s4-tarkib.png` });
+  await page.click('[data-tkf=off]');
+  await page.fill('#chTkQ', 'zzzz'); await expect(page.locator('#chTarkibDlg .ch-mat:visible')).toHaveCount(0);
+  await page.fill('#chTkQ', '');
+  await page.keyboard.press('Escape'); await expect(page.locator('#chTarkibDlg')).toHaveCount(0);
+
+  // Albom paneli: boʻlimlar yopiq, ochilganda mazmun chiziladi
+  await expect(page.locator('#chRight [data-det]')).not.toHaveCount(0);
+  await page.click('[data-det=uslub] summary'); await expect(page.locator('#chSheetPal')).toBeVisible();
+  await page.click('[data-det=hudud] summary'); await expect(page.locator('#chWhere')).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/s5-albom-panel.png` });
+
+  // tanlangan elementni joyida olib tashlash
+  const v = (await page.locator('.ch-stage').boundingBox())!;
+  await page.click('[data-tool=rect]'); await page.mouse.move(v.x + v.width * .2, v.y + v.height * .6); await page.mouse.down(); await page.mouse.move(v.x + v.width * .3, v.y + v.height * .7, { steps: 3 }); await page.mouse.up();
+  await expect(page.locator('#chSelBar')).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/s6-tanlov.png` });
+  await page.click('#chSelDel'); await expect(page.locator('.ch-page [data-id]')).toHaveCount(0);
+  await page.click('#chUndoBtn'); await expect(page.locator('.ch-page [data-id]')).toHaveCount(1);
+
+  // «Yana» menyusi va tekshiruv
+  await page.click('#chMore'); await expect(page.locator('#chMoreMenu [data-tool=poly]')).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/s7-yana.png` });
+  await page.click('#chMoreMenu [data-tool=poly]'); await expect(page.locator('.ch-tools [data-tool=poly]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.click('#chCheck'); await expect(page.locator('#chCheckSum')).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/s8-tekshiruv.png` });
+});
+
+test('Chizmadon: eski va sodda koʻrinish — ochilish vaqti va boshqaruvlar soni', async ({ page }) => {
+  test.setTimeout(180_000);
+  await project(page, false);
+  const g = await go(page);
+  const vis = await visibleControls(page), [sh, ch] = await leftScroll(page);
+  console.log('ESKI', JSON.stringify({ ...g, vis, leftScroll: sh, leftClient: ch }));
+});
