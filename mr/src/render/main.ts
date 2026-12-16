@@ -620,7 +620,7 @@ interface Card { id: string; t: string; tag: string; d: () => string; img?: () =
 const CARDS: Card[] = [
   { id: 'foto', t: 'Foto-real koʻrinish', tag: 'Rasm', d: () => tf('bitta kadr · ${c} tanga', { c: coinsOf(A.engine) }), img: () => styImg('foto') },
   { id: 'kun', t: 'Kun vaqti va fasl', tag: 'Rasm × 4', d: () => tf('kunduz, oltin soat, kechki chiroqlar, qish · ${c} tanga', { c: coinsOf(A.engine) * 4 }), img: () => ['foto', 'oltin', 'kech', 'qish'].map(styImg) },
-  { id: 'rakurs', t: 'Rakurslar toʻplami', tag: 'Rasm × 3', d: () => tf('dron, fasad detali, ichkaridan tashqariga · ${c} tanga', { c: coinsOf(A.engine) * 3 }), img: () => ['foto', 'bulut', 'jurnal'].map(styImg) },
+  { id: 'rakurs', t: 'Rakurslar toʻplami', tag: 'Rasm × 3', d: () => tf('dron, fasad detali, ichkaridan tashqariga · ${c} tanga', { c: coinsOf(A.engine) * 3 }), img: () => './uslub/rakurs.webp' },
   { id: 'grafik', t: 'Grafik varaq', tag: 'Grafika', d: () => tr('akvarel, ruchka, kollaj va yana 4 uslub'), img: () => styImg('akvarel') },
   { id: 'odamlar', t: 'Odamlar bilan', tag: 'Referens', d: () => tr('13 personaj, 3 fasl'), img: () => personaSrc('ona', 'bahor') },
   { id: 'video', t: 'Animatsiya', tag: 'Video', d: () => tf('aylanma, yaqinlashish, dron · 5 soniya · ${c} tanga', { c: coinsOf(vidEng0()) }), img: () => './uslub/video.webp', play: true },
