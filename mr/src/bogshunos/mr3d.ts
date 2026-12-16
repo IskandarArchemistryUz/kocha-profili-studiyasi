@@ -204,8 +204,10 @@ export function mr3d(ctx: MrCtx, host: HTMLElement, opt: Mr3dOpts = {}): Mr3d {
     else slab([br], y0, 0.02, lawnM);
     for (const f of VX.prog.features) { const k = String(f.properties.k ?? ''); zones.add(k); slab(ringsOf(f), y0 + 0.03, 0.03, mat(hex(VX.pcol[k], 0xdddddd))); }
     // 16.12: yongʻin yoʻlagi cheti — Master rejadagidek qizil (och qoplama yoʻlakdan ajralmasdi)
-    for (const f of VX.prog.features) if (f.properties.k === 'yongin') for (const r of ringsOf(f)) line([...r, r[0]], y0 + 0.07, 0xc0503a, 0.22);
-    for (const f of VX.paths.features) { const g = lineOf(f); if (g.length < 2) continue; const w = Number(f.properties.w ?? 2), tier = String(f.properties.tier ?? ''); line(g, y0 + 0.06, hex(VX.tcol[tier], 0xf3ead9), Math.max(0.6, w)); shadePts.push(...sampleLine(g)); }
+    for (const f of VX.prog.features) if (f.properties.k === 'yongin') for (const r of ringsOf(f)) line([...r, r[0]], y0 + 0.09, 0xc0503a, 0.22);
+    for (const f of VX.paths.features) { const g = lineOf(f); if (g.length < 2) continue; const w = Number(f.properties.w ?? 2), tier = String(f.properties.tier ?? ''), x = f.properties.st === 'kesishma'; line(g, y0 + (x ? 0.085 : 0.06), hex(VX.tcol[tier], 0xf3ead9), Math.max(0.6, w)); shadePts.push(...sampleLine(g)); }
+    // 16.12: yongʻin yoʻlagi yoʻlaklar ustida — yoʻlak uchlari uning cheti boʻylab toza kesiladi; kesib oʻtish plitasi undan ham yuqori
+    for (const f of VX.prog.features) if (f.properties.k === 'yongin') slab(ringsOf(f), y0 + 0.066, 0.012, mat(hex(VX.pcol.yongin, 0xc3c7c1)));
     // Master reja maydonchalari variantda saqlanadi — ularning jihozlari va sport chiziqlari ham
     if (Y) { for (const p of Y.play) { const ks = p.kit.map(k => ({ c: k.c, f: k.f && Lr(k.f), l: k.l && Lr(k.l) })); for (const k of ks) furnish(k, y0 + 0.07, ks); }
       for (const s of Y.sport) { slab([Lr(s.ring)], y0 + 0.04, 0.03, mat(SPORT[s.k] ?? 0x7fb866)); for (const l of s.lines) line(Lr(l), y0 + 0.08, 0xffffff, 0.08); } }

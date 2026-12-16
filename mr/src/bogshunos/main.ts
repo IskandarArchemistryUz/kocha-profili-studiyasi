@@ -777,7 +777,7 @@ async function sendToMr(): Promise<void> {
     block: bi, name: V?.[showVar]?.name ?? showVar, t: new Date().toISOString(),
     ring: S.site.boundary.map(p => r7(F.toGeo(p))),
     zones: vv.prog.features.filter(f => f.geometry.type === 'Polygon').map(f => ({ k: String(f.properties.k ?? ''), p: (f.geometry.coordinates as number[][][]).map(r => r.slice(0, -1).map(r7)) })),
-    paths: vv.paths.features.filter(f => f.geometry.type === 'LineString').map(f => ({ w: Number(f.properties.w ?? 2), g: (f.geometry.coordinates as number[][]).map(r7) })),
+    paths: vv.paths.features.filter(f => f.geometry.type === 'LineString').map(f => ({ w: Number(f.properties.w ?? 2), g: (f.geometry.coordinates as number[][]).map(r7), ...(f.properties.st === 'kesishma' ? { x: 1 as const } : {}) })),
     trees: plant.filter(f => f.geometry.type === 'Point' && String(f.properties.g ?? '') !== 'buta').map(f => r7(f.geometry.coordinates as number[])),
   });
   toast(tr('Variant Master rejaga yuborildi: sahnada shu hovli oʻrnida koʻrinadi (hisoblar oʻzgarmaydi)'));
@@ -1093,10 +1093,16 @@ function addLayers(): void {
   m.addLayer({ id: 'bg-vprog', type: 'fill', source: 'bg-vprog', paint: { 'fill-color': ['match', ['get', 'k'], ...Object.entries(PROG_COL).flat(), '#ddd'], 'fill-opacity': 0.9, 'fill-outline-color': '#8c7f6e' } } as never);
   // 16.12 (egasi: «pojarniy proyezdlar koʻrinmayapti»): yongʻin yoʻlagi — Master rejadagidek qizil punktir chet (och rangi yoʻlakdan ajralmasdi)
   m.addLayer({ id: 'bg-vfire', type: 'line', source: 'bg-vprog', filter: ['==', ['get', 'k'], 'yongin'], paint: { 'line-color': '#c0503a', 'line-dasharray': [2.2, 1.4], 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.8, 19, 2.2] } } as never);
-  m.addLayer({ id: 'bg-vpath-c', type: 'line', source: 'bg-vpath', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#8c7f6e', 'line-width': mpxE(['get', 'w'], v => ['+', 1, v]) } } as never);
-  m.addLayer({ id: 'bg-vpath', type: 'line', source: 'bg-vpath', filter: ['!=', ['get', 'st'], 'punktir'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'tier'], ...Object.entries(TIER_COL).flat(), '#eee'], 'line-width': mpxE(['get', 'w']) } } as never);
+  m.addLayer({ id: 'bg-vpath-c', type: 'line', source: 'bg-vpath', filter: ['!=', ['get', 'st'], 'kesishma'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#8c7f6e', 'line-width': mpxE(['get', 'w'], v => ['+', 1, v]) } } as never);
+  m.addLayer({ id: 'bg-vpath', type: 'line', source: 'bg-vpath', filter: ['!', ['in', ['get', 'st'], ['literal', ['punktir', 'kesishma']]]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'tier'], ...Object.entries(TIER_COL).flat(), '#eee'], 'line-width': mpxE(['get', 'w']) } } as never);
   m.addLayer({ id: 'bg-vpath-d', type: 'line', source: 'bg-vpath', filter: ['==', ['get', 'st'], 'punktir'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-dasharray': [1.2, 0.8], 'line-color': ['match', ['get', 'tier'], ...Object.entries(TIER_COL).flat(), '#eee'], 'line-width': mpxE(['get', 'w']) } } as never);
+  // 16.12 (egasi: «nafis, bir-biriga bogʻlangan»): yongʻin yoʻlagi yoʻlaklar USTIDA — yoʻlak uchi uning cheti boʻylab toza kesiladi;
+  // yoʻlak yongʻin yoʻlagini kesib oʻtgan joyda — plita «oʻtish» tasmasi (yoʻlak uzilmaydi), soʻng qizil punktir chet
+  m.addLayer({ id: 'bg-vfire-top', type: 'fill', source: 'bg-vprog', filter: ['==', ['get', 'k'], 'yongin'], paint: { 'fill-color': PROG_COL.yongin ?? '#c3c7c1' } } as never);
+  m.addLayer({ id: 'bg-vcross-c', type: 'line', source: 'bg-vpath', filter: ['==', ['get', 'st'], 'kesishma'], layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#8c7f6e', 'line-width': mpxE(['get', 'w'], v => ['+', 0.6, v]) } } as never);
+  m.addLayer({ id: 'bg-vcross', type: 'line', source: 'bg-vpath', filter: ['==', ['get', 'st'], 'kesishma'], layout: { 'line-cap': 'butt' }, paint: { 'line-color': ['match', ['get', 'tier'], ...Object.entries(TIER_COL).flat(), '#eee'], 'line-width': mpxE(['get', 'w']) } } as never);
   m.addLayer({ id: 'bg-vmark', type: 'line', source: 'bg-vmark', minzoom: 15, paint: { 'line-color': ['case', ['==', ['get', 'k'], 'safe'], '#e2763c', '#ffffff'], 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.5, 19, 1.8], 'line-opacity': 0.95 } } as never);
+  m.moveLayer('bg-vfire', 'bg-vmark');
   m.addLayer({ id: 'bg-vfurn', type: 'fill', source: 'bg-vfurn', paint: { 'fill-color': ['get', 'c'], 'fill-outline-color': '#ffffff', 'fill-opacity': 0.95 } } as never);
   m.addLayer({ id: 'bg-trees', type: 'circle', source: 'bg-trees', paint: { 'circle-color': ['case', ['==', ['get', 'inv'], 1], '#d62828', ['>=', ['get', 'd'], 40], '#3f7a3c', '#8db77a'], 'circle-opacity': 0.7, 'circle-radius': mpxE(['max', 1.5, ['/', ['get', 'c'], 2]], v => ['max', 1.5, v]) } } as never);
   m.addLayer({ id: 'bg-new', type: 'circle', source: 'bg-new', paint: { 'circle-color': ['coalesce', ['get', 'col'], '#9fcf86'], 'circle-opacity': 0.9, 'circle-stroke-color': ['coalesce', ['get', 'ed'], '#2f5e33'], 'circle-stroke-width': 1, 'circle-radius': mpxE(['/', ['get', 'c'], 2], v => ['max', 2, v]) } } as never);

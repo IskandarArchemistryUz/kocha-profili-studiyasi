@@ -110,7 +110,7 @@ function proj(bb: [number, number, number, number], r: { x: number; y: number; w
 let CL = 0;
 const clip = (r: { x: number; y: number; w: number; h: number }, inner: string) => { const id = `bgk${++CL}`; return `<clipPath id="${id}"><rect x="${f2(r.x)}" y="${f2(r.y)}" width="${f2(r.w)}" height="${f2(r.h)}"/></clipPath><g clip-path="url(#${id})">${inner}</g>`; };
 const fillD = (d: string, f: string, ex = '') => (d ? `<path d="${d}" fill="${f}" fill-rule="evenodd"${ex}/>` : '');
-const strokeD = (d: string, c: string, w: number, ex = '') => (d ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${f2(w)}" stroke-linejoin="round" stroke-linecap="round"${ex}/>` : '');
+const strokeD = (d: string, c: string, w: number, ex = '') => (d ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${f2(w)}" stroke-linejoin="round"${ex.includes('stroke-linecap') ? '' : ' stroke-linecap="round"'}${ex}/>` : '');   // ex da linecap boʻlsa — takror atribut SVG ni buzadi
 const mp = (P: Pj, g: MPoly) => g.map(poly => P.d(poly)).join('');
 const expand = (bb: [number, number, number, number], m: number): [number, number, number, number] => [bb[0] - m, bb[1] - m, bb[2] + m, bb[3] + m];
 function scaleBar(x: number, y: number, P: Pj): string {
@@ -190,7 +190,8 @@ function render(S: AlbomSrc, V: Variant, P: Pj, PLT: ReturnType<typeof plant>, b
   for (const l of C.lakes) g += fillD(mp(P, l), `url(#${id}w)`) + strokeD(mp(P, l), '#f6fbfc', 0.5, ' stroke-opacity=".8"');
   if (!S.C.mrCtx) for (const c of C.canals) g += strokeD(P.ln(c), '#7fb0c2', Math.max(0.6, 5 * P.k));   // hovlida OSM ariqlari chizilmaydi (base() kabi)
   for (const b of C.blds) g += fillD(mp(P, b), '#000', ` fill-opacity=".18" transform="translate(${f2(sh * 1.5)} ${f2(sh * 1.5)})"`) + fillD(mp(P, b), '#f4f1ec', ' stroke="#9b958d" stroke-width=".12"');
-  for (const p of V.paths) g += strokeD(P.ln(p.g), '#f7efe0', Math.max(0.25, p.w * P.k + 0.15));
+  for (const p of V.paths) if (p.style !== 'kesishma') g += strokeD(P.ln(p.g), '#f7efe0', Math.max(0.25, p.w * P.k + 0.15));
+  g += fireTop(V, P, false);
   for (const b of V.bridges) g += strokeD(P.ln(b.g), '#6b5a48', b.w * P.k + 0.35) + strokeD(P.ln(b.g), '#d8c1a0', b.w * P.k);
   const trees: { p: XY; r: number; n: boolean; k?: PlanKey; fc?: string }[] = [];
   C.trees.forEach((t, i) => { const d = PLT.decisions[i]; if (d === 'saqlanadi' || d === 'yol_suriladi') trees.push({ p: t.p, r: Math.max(1.5, t.c / 2), n: false }); });
@@ -220,13 +221,20 @@ export function planArt(S: AlbomSrc, px = 2048): { svg: string; w: number; h: nu
 const PROG: [string, string, string][] = [['otloq', '#e3ecc4', 'Oʻtloq (kam oʻriladigan)'], ['botqoq', '#b9d9cf', 'Botqoq qirgʻoq'], ['yomgir_bogi', '#a9cdb9', 'Yomgʻir bogʻi'], ['bolalar', '#f4c98f', 'Bolalar maydoni'], ['sport_mavjud', '#c9b8e0', 'Sport (mavjud)'], ['sport_yangi', '#a891cf', 'Sport (yangi)'], ['amfiteatr', '#e7b98e', 'Amfiteatr'], ['terrasa', '#d9a77a', 'Terrasa'], ['qushxona', '#8e7a5a', 'Qushlarni kuzatish joyi'], ...(Object.entries(ZONES) as [string, { c: string; n: string }][]).filter(([k]) => !['otloq', 'botqoq', 'yomgir_bogi', 'bolalar', 'sport_yangi'].includes(k)).map(([k, d]) => [k, d.c, d.n] as [string, string, string])];
 const TIER: Record<string, [string, string]> = Object.fromEntries(Object.entries(TIERS).map(([k, d]) => [k, [d.c, d.n]]));
 const ORD: string[] = TIER_ORD;
+/** 16.12: yongʻin yoʻlagi yoʻlaklar ustida (uchlari uning cheti boʻylab toza kesiladi) + kesib oʻtish plitasi + qizil punktir chet */
+function fireTop(V: Variant, P: Pj, edge = true): string {
+  if (!V.prog.yongin?.length) return '';
+  let g = fillD(mp(P, V.prog.yongin), ZONES.yongin.c);
+  for (const p of V.paths) if (p.style === 'kesishma') g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3), ' stroke-linecap="butt"') + strokeD(P.ln(p.g), TIER[p.tier]?.[0] ?? '#e2d4ba', Math.max(0.15, p.w * P.k), ' stroke-linecap="butt"');
+  return g + fillD(mp(P, V.prog.yongin), 'none', ` stroke="#c0503a" stroke-width="${edge ? '.3' : '.2'}" stroke-dasharray="1.4 .8"`);
+}
 function plan(S: AlbomSrc, V: Variant, P: Pj, o: { trees?: 'full' | 'faint'; gates?: boolean; items?: boolean } = {}): string {
   let g = base(S, P, { trees: o.trees ?? 'faint' });
   for (const [k, c] of PROG) if (V.prog[k]) g += fillD(mp(P, V.prog[k]), c, ` stroke="${K.mut}" stroke-width=".08"`);
-  if (V.prog.yongin?.length) g += fillD(mp(P, V.prog.yongin), 'none', ' stroke="#c0503a" stroke-width=".3" stroke-dasharray="1.4 .8"');   // 16.12: yongʻin yoʻlagi — Master rejadagidek qizil punktir
   for (const k of S.C.mrCtx?.kit ?? []) { const c = KITC[k.c] ?? '#8c7f6e'; if (k.pg) g += fillD(mp(P, k.pg), c, ` stroke="${K.ink}" stroke-width=".06"`); else if (k.ln) g += strokeD(P.ln(k.ln), k.c === 'chiziq' || k.c === 'oq' ? '#ffffff' : '#5b4a3a', 0.12); }
-  for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t)) g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3));
-  for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t)) g += strokeD(P.ln(p.g), TIER[t][0], Math.max(0.15, p.w * P.k), t === 'zina' ? ' stroke-dasharray=".25 .18"' : p.style === 'punktir' ? ` stroke-dasharray="${f2(Math.max(0.5, p.w * P.k * 1.6))} ${f2(Math.max(0.35, p.w * P.k))}" stroke-linecap="butt"` : '');
+  for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t && q.style !== 'kesishma')) g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3));
+  for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t && q.style !== 'kesishma')) g += strokeD(P.ln(p.g), TIER[t][0], Math.max(0.15, p.w * P.k), t === 'zina' ? ' stroke-dasharray=".25 .18"' : p.style === 'punktir' ? ` stroke-dasharray="${f2(Math.max(0.5, p.w * P.k * 1.6))} ${f2(Math.max(0.35, p.w * P.k))}" stroke-linecap="butt"` : '');
+  g += fireTop(V, P);
   for (const b of V.bridges) g += strokeD(P.ln(b.g), K.ink, b.w * P.k + 0.3) + strokeD(P.ln(b.g), '#fff', b.w * P.k);
   for (const l of V.marks ?? []) g += strokeD(P.ln(l), '#ffffff', 0.12);
   for (const q of V.safe ?? []) { const [x, y] = P.p(q.p); g += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(q.r * P.k)}" fill="none" stroke="#e2763c" stroke-width=".1" stroke-dasharray=".5 .3"/>`; }

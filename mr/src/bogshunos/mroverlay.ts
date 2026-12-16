@@ -22,7 +22,7 @@ export interface BgOverlayItem {
   /** hovli uchastkasi chegarasi */
   ring: LL[];
   zones: { k: string; p: LL[][] }[];
-  paths: { w: number; g: LL[] }[];
+  paths: { w: number; g: LL[]; x?: 1 }[];   // x — yongʻin yoʻlagini kesib oʻtish plitasi
   trees: LL[];
 }
 export interface BgOverlayData { v: 1; items: BgOverlayItem[] }
@@ -104,8 +104,12 @@ export function bgOverlay(doc: Project, yards: Yard[], fr: Frame): Yard[] {
       else if (KIT[z.k]) kit.push({ c: KIT[z.k], f: rs[0] });
     }
     const hardU: MultiPolygon = hard.length ? safe(() => polygonClipping.intersection(polygonClipping.union(hard[0], ...hard.slice(1)), Hm), []) : [];
-    const pathP = it.paths.flatMap(p => strip(p.g.map(L), p.w));
-    const pathU: MultiPolygon = pathP.length ? safe(() => polygonClipping.intersection(polygonClipping.union(pathP[0], ...pathP.slice(1)), Hm), []) : [];
+    // yoʻlak uchlari yongʻin yoʻlagi ichiga biroz kiradi (2D da u ustida chiziladi) — bu yerda yongʻin yoʻlagi bilan kesib olinadi; kesib oʻtish plitasi qoladi
+    const pathP = it.paths.filter(p => !p.x).flatMap(p => strip(p.g.map(L), p.w)), crossP = it.paths.filter(p => p.x).flatMap(p => strip(p.g.map(L), p.w));
+    const fireM = toMP(y.fire?.lane ?? []);
+    let pathU: MultiPolygon = pathP.length ? safe(() => polygonClipping.intersection(polygonClipping.union(pathP[0], ...pathP.slice(1)), Hm), []) : [];
+    if (pathU.length && fireM.length) pathU = safe(() => polygonClipping.difference(pathU, fireM), pathU);
+    if (crossP.length) pathU = safe(() => polygonClipping.union(pathU, ...crossP), pathU);
     // Master reja qoplamasi (podyezd oldi trotuarlari, bino atrofi) saqlanadi — variant yoʻlaklari unga ulanadi
     const pave = toMP(y.paving);
     const greenIn: MultiPolygon = safe(() => polygonClipping.difference(Hm, ...(hardU.length ? [hardU] : []), ...(pave.length ? [pave] : [])), Hm);
