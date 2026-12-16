@@ -4,6 +4,7 @@
  * yoʻl qoʻshish / oʻchirish, zona chizish, dastur elementini surish, daraxt qoʻyish / olib tashlash.
  * Natija — yangi DesignOut (niqoblar va koʻrsatkichlar qayta hisoblangan); ekish, fauna, tarmoqlar, smeta va albom shundan olinadi.
  */
+import { paveOf } from './pave';
 import type { XY, Variant, MPoly } from './types';
 import type { Ctx } from './analyze';
 import type { DesignOut } from './design';
@@ -103,7 +104,7 @@ export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
     irrLo: Math.round((lawn * 15 + meadow * 3 + other * 3) / 1000), irrHi: Math.round((lawn * 20 + meadow * 4 + other * 4) / 1000), edits: E.length };
   const prog: Record<string, MPoly> = progVec(G, masks, blocks), fit = fitoutAll(blocks);
   const furn = [...fit.furn, ...E.filter(e => e.t === 'furn').map(e => { const f = e as Extract<Edit, { t: 'furn' }>; return { id: f.id, p: f.p, a: f.a }; })];
-  return { V: { ...V0, paths, items, prog, m, furn, blocks, marks: fit.marks, safe: fit.safe }, masks, ods: DO.ods };
+  return { V: { ...V0, paths, items, prog, m, furn, blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods };
 }
 
 /** Ekish kompozitsiyasi qoidalari (T — loyiha qoidasi, manba: landshaft amaliyoti; asbob panelida oʻzgartiriladi):

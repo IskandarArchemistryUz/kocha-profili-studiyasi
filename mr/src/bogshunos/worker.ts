@@ -6,7 +6,7 @@ import type { BgData, BgSite, Variant, XY } from './types';
 import { context, analyze, type Ctx, type Analysis } from './analyze';
 import { design, VARS, type DesignOut } from './design';
 import { targets } from './od';
-import { buildAlbom, type AlbomSrc } from './albom';
+import { buildAlbom, planArt, type AlbomSrc } from './albom';
 import { toGeo } from './geojson';
 import { plant, type Planting } from './planting';
 import { TPAL, symOf } from './symbols';
@@ -17,7 +17,7 @@ import { fauna, habRings, HAB } from './fauna';
 import { nets, NET } from './nets';
 import { smeta, PRICE0, type Price, type Smeta } from './cost';
 import { area, fillMPoly } from './grid';
-import { suggest, type Prog } from './dastur';
+import { suggest, suggestHovli, type Prog, type H4K } from './dastur';
 import { qc } from './nazorat';
 import type { BgTu } from './types';
 import { applyEdits, applyTreeEdits, type Edit } from './edits';
@@ -29,6 +29,7 @@ export type AnOpt = { canalStrip: number; shore: number; noise: number; s: [numb
 export type WIn =
   | { t: 'analyze'; site: BgSite; data: BgData; opt: AnOpt }
   | { t: 'design'; prog?: Prog }
+  | { t: 'planArt'; chosen: 'A' | 'B' | 'C' }
   | { t: 'albom'; chosen: 'A' | 'B' | 'C'; lines?: { name: string; a: XY; b: XY }[]; author?: string; akso?: AksoReq[]; brief?: AlbomSrc['brief']; tu?: BgTu[]; prices?: Record<string, { p: number | null; src: string }> }
   | { t: 'plant'; chosen: 'A' | 'B' | 'C' }
   | { t: 'assort'; u: UserAssort | null }
@@ -45,6 +46,7 @@ export interface ModOut {
 export type WOut =
   | { t: 'analyzed'; A: Analysis; geo: { trees: unknown; classes: unknown; slope: unknown }; fixed?: { name: string; t: string }[]; sug?: { prog: Prog; sportNeed: number; why: string } }
   | { t: 'designed'; V: Record<string, Variant>; geo: Record<string, unknown>; why: string[] }
+  | { t: 'planArt'; svg: string; w: number; h: number }
   | { t: 'albom'; sheets: { id: string; title: string; svg: string; w: number; h: number }[] }
   | { t: 'planted'; P: Omit<Planting, 'decisions' | 'trees' | 'shrubs'> & { nTrees: number; nShrubs: number }; geo: unknown }
   | { t: 'modul'; M: ModOut; geo: { kesim: unknown; fauna: unknown; tarmoq: unknown } }
@@ -57,11 +59,14 @@ export type WOut =
 
 /** Narx kitobi: boshlangʻich + foydalanuvchi tahriri */
 export function mergePrices(u: Record<string, { p: number | null; src: string }>): Price[] { return PRICE0.map(p => (u[p.k] ? { ...p, p: u[p.k].p, src: u[p.k].src || p.src, at: u[p.k].p != null && u[p.k].src ? new Date().toISOString().slice(0, 10) : p.at } : p)); }
+/** 16.12 Master reja hovlisi: aholi (kvartal) va Master reja qoʻygan 4-jadval maydonchalari, m² — hovli dasturi va tekshiruvi uchun */
+let hovliPods: XY[] = [], hovliPop = 0, hovliHave: Record<H4K, number> = { bolalar: 0, kattalar: 0, sport: 0, xojalik: 0 }, hovliProg: Prog | undefined;
+const isHovli = () => /^MR hovli:/.test((site as { src?: string } | null)?.src ?? '');   // 16.12: Master reja hovlisi — 86-band meʼyori
 let site: BgSite | null = null, data: BgData | null = null, C: Ctx | null = null, A: Analysis | null = null, cls: Uint8Array | null = null;
 const D: Partial<Record<'A' | 'B' | 'C', DesignOut>> = {};
 /** qoʻlda tahrirlar (tanlangan variant uchun) — har hisobda asl variantga qayta qoʻllanadi */
 let EDITS: Edit[] = [];
-const ed = (k: 'A' | 'B' | 'C'): DesignOut | undefined => { const DO = D[k] && C ? applyEdits(C, D[k]!, EDITS) : D[k]; if (DO && C && A) DO.V.qc = qc(C, A, DO); return DO; };
+const ed = (k: 'A' | 'B' | 'C'): DesignOut | undefined => { const DO = D[k] && C ? applyEdits(C, D[k]!, EDITS) : D[k]; if (DO && C && A) DO.V.qc = qc(C, A, DO, { hovli: isHovli(), pop: hovliPop, pods: hovliPods }); return DO; };
 const plantE = (DO: DesignOut) => applyTreeEdits(C!, plant(C!, A!, DO, cls!), EDITS, DO);
 /** vertikal rejalash: tepalik va pogʻona zonalari (qoʻlda chizilgan) → yangi relyef; Ctx nusxasi E2 bilan */
 const vert = (): VOut | null => { if (!C) return null; const ins = EDITS.flatMap((e, i) => (e.t === 'zone' && (e.kind === 'tepalik' || e.kind === 'sohil_pogona') ? [{ kind: e.kind as VKind, ring: e.ring, h: e.h, i }] : [])); return ins.length ? grade(C, ins) : null; };
@@ -87,12 +92,17 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
       C = context(site, data); const r = analyze(site, data, C, m.opt); A = r.A; cls = r.cls;
       const G = toGeo(site);
       const ex = C.G.u8(); for (const p of C.pitches) fillMPoly(C.G, ex, p);
-      const sug = suggest(site.kind, A.areaHa, A.visitors.N1, { pitch: area(C.G, ex), play: C.playgrounds.length, tarixiy: !!site.tarixiy });
+      hovliPop = isHovli() ? data.pop.reduce((s, c) => s + c.n, 0) : 0; hovliProg = undefined;
+      if (isHovli()) { const CC = C, pl = CC.G.u8(); for (const p of CC.playgrounds) fillMPoly(CC.G, pl, p); const z = (k: string) => { const m = CC.G.u8(); for (const q of CC.mrZones ?? []) if (q.k === k) fillMPoly(CC.G, m, q.mp); return area(CC.G, m); };
+        hovliHave = { bolalar: area(CC.G, pl), kattalar: z('kattalar'), sport: area(CC.G, ex), xojalik: z('xojalik') }; }
+      const sug = isHovli() ? suggestHovli(hovliPop, hovliHave, A.areaHa) : suggest(site.kind, A.areaHa, A.visitors.N1, { pitch: area(C.G, ex), play: C.playgrounds.length, tarixiy: !!site.tarixiy });
+      if (isHovli()) hovliProg = sug.prog;
       out({ t: 'analyzed', A, geo: { trees: G.trees(C), classes: G.classes(C, cls), slope: G.slope(C) }, sug, fixed: (C.fixed ?? []).map(f => ({ name: f.name, t: f.t })) });
     } else if (m.t === 'design') {
       if (!site || !data || !C || !A) throw new Error('Avval tahlil');
       const T = targets(C, data), G = toGeo(site), V: Record<string, Variant> = {}, geo: Record<string, unknown> = {};
-      for (const vd of VARS) { out({ t: 'progress', msg: `${vd.name}…` }); const R = design(C, A, T.attr, T.inner, vd, { prog: m.prog, progUser: !!m.prog, kind: site.kind, tarixiy: !!site.tarixiy }); R.V.qc = qc(C, A, R); D[vd.id] = R; V[vd.id] = R.V; geo[vd.id] = G.variant(R.V); }
+      hovliPods = T.attr.filter(a => a.name.startsWith('Turar joy (podyezd')).map(a => a.p);
+      for (const vd of VARS) { out({ t: 'progress', msg: `${vd.name}…` }); const R = design(C, A, T.attr, T.inner, vd, { prog: m.prog ?? hovliProg, progUser: !!m.prog, kind: site.kind, tarixiy: !!site.tarixiy, hovli: isHovli(), pods: hovliPods }); R.V.qc = qc(C, A, R, { hovli: isHovli(), pop: hovliPop, pods: hovliPods }); D[vd.id] = R; V[vd.id] = R.V; geo[vd.id] = G.variant(R.V); }
       out({ t: 'designed', V, geo, why: T.why });
     } else if (m.t === 'plant') {
       const DO = ed(m.chosen); if (!site || !C || !A || !cls || !DO) throw new Error('Avval variantlar');
@@ -130,6 +140,10 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
       const geoF = fc([...habRings(C!, FA).flatMap(hr => hr.rings.map(r => ({ type: 'Feature', properties: { c: HAB[hr.h].c }, geometry: { type: 'Polygon', coordinates: [[...r, r[0]].map(q => F.toGeo(q))] } }))), ...FA.boxes.map(b => pt(b.p, { c: b.kind === 'qush' ? '#ffffff' : '#3b2f4a', r: 4 }))]);
       const geoT = fc([...NT.routes.flatMap(r => r.lines.map(l => ln(l, { c: NET[r.kind].c, w: 2 }))), ...NT.lamps.map(l => pt(l.p, { c: l.conflict ? '#d62828' : '#f2c230', r: l.kind === 'ustun' ? 3.5 : 2.5 })), ...NT.cons.filter(c => !c.id.startsWith('irr')).map(c => pt(c.p, { c: '#ffffff', r: 6, n: c.n })), ...NT.routes.map(r => pt(r.src, { c: r.srcTu ? '#151413' : '#ffffff', r: 6, n: `${NET[r.kind].n}: ${r.srcTu ? 'TU' : 'taxminiy ulanish'}` }))]);
       out({ t: 'modul', M, geo: { kesim: geoK, fauna: geoF, tarmoq: geoT } });
+    } else if (m.t === 'planArt') {
+      if (!site || !data || !C || !A || !cls) throw new Error('Avval tahlil');
+      const r = planArt({ site, data, C, A, cls, D: { ...D, [m.chosen]: ed(m.chosen) }, edits: EDITS, chosen: m.chosen } as AlbomSrc);
+      if (!r) throw new Error('Variant yoʻq'); out({ t: 'planArt', ...r });
     } else if (m.t === 'albom') { setUserLines(m.lines);
       if (!site || !data || !C || !A || !cls) throw new Error('Avval tahlil');
       if (m.tu) data.tu = m.tu;

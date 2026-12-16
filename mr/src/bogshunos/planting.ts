@@ -53,12 +53,13 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
   const land = andNot(C.site, C.water), siteA = area(G, C.site), canopyOf = (m: Uint8Array) => { let n = 0; for (let k = 0; k < G.n; k++) if (m[k] && land[k]) n++; return n * G.cellA / siteA * 100; };
   const canopy0 = canopyOf(crown);
   // ---- 3. nomzod kataklar ----
-  const block = G.u8(); for (let k = 0; k < G.n; k++) block[k] = !C.site[k] || C.water[k] || C.bld[k] || cls[k] === 2 || M.hard?.[k] || M.sport_yangi?.[k] || M.sport_mavjud?.[k] || M.bolalar?.[k] || M.amfiteatr?.[k] || M.terrasa?.[k] || M.qushxona?.[k] || M.botqoq?.[k] ? 1 : 0;
-  const dBld = distance(G, C.bld), dHard = distance(G, M.hard ?? G.u8()), dCrown = distance(G, crown), dW = distance(G, C.water), dPlay = distance(G, M.bolalar ?? G.u8());
+  const block = G.u8(); for (let k = 0; k < G.n; k++) block[k] = !C.site[k] || C.water[k] || C.bld[k] || cls[k] === 2 || M.hard?.[k] || M.sport_yangi?.[k] || M.sport_mavjud?.[k] || M.bolalar?.[k] || M.amfiteatr?.[k] || M.terrasa?.[k] || M.qushxona?.[k] || M.botqoq?.[k] || M.yongin?.[k] || M.kattalar?.[k] || M.xojalik?.[k] || M.tajriba?.[k] ? 1 : 0;   // hovli: yongʻin yoʻlagi (676-band), MR maydonchalari
+  const dBld = distance(G, C.bld), dHard = distance(G, M.hard ?? G.u8()), dFire = C.fire ? distance(G, C.fire) : null, dCrown = distance(G, crown), dW = distance(G, C.water), dPlay = distance(G, M.bolalar ?? G.u8());
   const main = G.u8(); for (const p of V.paths) if (p.tier === 'asosiy' || p.tier === 'sohil' || p.tier === 'ikkinchi') strokeLine(G, main, p.g, p.w); const dMain = distance(G, main);
   const R = rng(17), cand: { k: number; s: number; z: Zone }[] = [];
   for (let k = 0; k < G.n; k++) {
-    if (block[k] || dBld[k] < 5 || dHard[k] < 1.5) continue;
+    // 16.12: yongʻin yoʻlagi chetidan ≥ 3 m — katta boʻlgan toj (r ~ 3 m) mashina oʻtadigan 4,5 m balandlikni toʻsmasin (676-band ruhi, T)
+    if (block[k] || dBld[k] < 5 || dHard[k] < 1.5 || (dFire && dFire[k] < 3)) continue;
     let z: Zone = 'ochiq', s = C.grass[k] ? 1 : 0.6;
     if (dMain[k] >= 2 && dMain[k] <= 6) { z = 'soya'; s = 4; }
     else if (dPlay[k] <= 15) { z = 'bolalar'; s = 3; }
@@ -92,13 +93,17 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
     return pool.map(s => ({ s, v: viol(s.lat) - (s.native ? 0.15 : 0) - (s.water === 'НТ' ? 0.08 : 0) + Math.min(0.1, s.reg / 2e6) })).sort((a, b) => a.v - b.v)[0].s;
   };
   // ---- 5. joylashtirish (ochkoʻz, toʻqnashuvsiz) ----
+  // 16.12: toʻr qadami 3 m gacha — yongʻin yoʻlagidan masofa Master rejadagi vektor shakli boʻyicha aniq oʻlchanadi (toʻrda daraxt chetiga 1 m gacha tushardi)
+  const fE: [XY, XY][] = []; for (const pg of C.fireV ?? []) for (const r of pg) for (let i = 0; i < r.length; i++) fE.push([r[i], r[(i + 1) % r.length]]);
+  const inFireV = (q: XY) => (C.fireV ?? []).some(pg => { let c = false; for (const r of pg) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; });
+  const fireD = (q: XY): number => { if (!fE.length) return Infinity; if (inFireV(q)) return 0; let d = Infinity; for (const [a, b] of fE) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); d = Math.min(d, Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1])); } return d; };
   const trees: NewTree[] = [], cur = crown.slice(); let canopy = canopy0, igna = 0;
   const near = (p: XY, r: number) => trees.some(t => Math.hypot(t.p[0] - p[0], t.p[1] - p[1]) < (t.crown / 2 + r) * 0.85);
   for (const c of order) {
     if (canopy >= target || trees.length >= maxNew) break;
     const p: XY = [G.cx(c.k % G.nx), G.cy((c.k / G.nx) | 0)];
     const sp = pick(c.z, igna, trees.length), cr = crownOf(sp.size), r = cr / 2;
-    if (dCrown[c.k] < 0.6 * r || near(p, r) || dBld[c.k] < Math.max(5, r * 0.8)) continue;
+    if (dCrown[c.k] < 0.6 * r || near(p, r) || dBld[c.k] < Math.max(5, r * 0.8) || fireD(p) < Math.max(3, r * 0.85)) continue;
     trees.push({ p, sp, crown: cr, zone: c.z }); addC(sp.lat); if (sp.g === 'igna') igna++;
     strokeLine(G, cur, [p, p], cr); canopy = canopyOf(cur);
   }
@@ -109,7 +114,7 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
   let si = 0;
   for (const p of ring) {
     const k = G.idx(p[0], p[1]); if (k < 0 || block[k] && !V.gates.some(g => g.p === p)) continue;
-    if (shrubs.some(s => Math.hypot(s.p[0] - p[0], s.p[1] - p[1]) < 14) || trees.some(t => Math.hypot(t.p[0] - p[0], t.p[1] - p[1]) < t.crown / 2)) continue;
+    if (fireD(p) < 1.5 || shrubs.some(s => Math.hypot(s.p[0] - p[0], s.p[1] - p[1]) < 14) || trees.some(t => Math.hypot(t.p[0] - p[0], t.p[1] - p[1]) < t.crown / 2)) continue;
     const okSp = SH.filter(s => dPlay[k] > 8 || !THORNY.has(s.lat)); if (!okSp.length) break; const sp = okSp[si++ % okSp.length];
     shrubs.push({ p, sp, n: 5 });
   }
