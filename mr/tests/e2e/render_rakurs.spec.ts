@@ -11,6 +11,9 @@ test('Render tabi: rakurs tanlash oynasi, rakurs → Render studiyasi', async ({
   await expect(pick).toBeVisible();
   await expect(pick.locator('[data-ren-view]')).toHaveCount(3);   // 16.12: + «Rakurslar toʻplami»
   await expect(pick.locator('[data-ren-view="v_t1"]')).toContainText('Janubdan');
+  // 16.12 (saytda sinov): band bosilib yopilgan popning «tashqariga bosish» tinglovchisi qolib, keyingi ochilishni darrov yopardi
+  await page.waitForTimeout(50); await page.evaluate(() => (window as any).__mr.closePop()); await expect(pick).toHaveCount(0);
+  await page.click('#svcTab-ren'); await page.waitForTimeout(300); await expect(pick).toBeVisible();
   await pick.locator('[data-ren-view="v_t1"]').click();
   await page.waitForURL(/render\.html\?p=/, { timeout: 30_000 });
 });

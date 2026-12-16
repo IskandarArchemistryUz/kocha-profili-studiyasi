@@ -749,7 +749,8 @@ export class Editor {
       else if (icon) { p.style.top = `${r.bottom + 6}px`; p.style.right = `${Math.max(8, window.innerWidth - r.right)}px`; p.style.maxHeight = `${window.innerHeight - r.bottom - 20}px`; }
       else { p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`; }
       document.body.append(p); this.pop = p; b.setAttribute('aria-expanded', 'true');
-      const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); document.removeEventListener('keydown', esc, true); }; setTimeout(() => document.addEventListener('click', off), 0);
+      const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); document.removeEventListener('keydown', esc, true); };
+      setTimeout(() => { if (this.pop === p) { document.addEventListener('click', off); this.popOff = () => document.removeEventListener('click', off); } }, 0);
       // Esc — menyuni yopadi (sahna asbobiga yetmaydi)
       const esc = (ev: KeyboardEvent) => { if (ev.key !== 'Escape') return; document.removeEventListener('keydown', esc, true); if (this.pop !== p) return; ev.stopPropagation(); this.closePop(); document.removeEventListener('click', off); };
       document.addEventListener('keydown', esc, true);
@@ -811,7 +812,10 @@ export class Editor {
     return svcTabs(SVC_TAB_ORDER.map(k => by[k]));
   }
   private fitTabs = (): void => { const t = this.root.querySelector<HTMLElement>('.top'); if (t) fitSvcTabs(t); };
-  private closePop(): void { if (!this.pop) return; this.root.querySelector(`#${this.pop.dataset.for}`)?.setAttribute('aria-expanded', 'false'); this.pop.remove(); this.pop = null; }
+  /** 16.12 (saytda sinov: «Render» tabi baʼzan ochilib darrov yopilardi): menyu bandini bosib yopilgan popning hujjatdagi «tashqariga bosish» tinglovchisi
+   *  qolib ketardi va keyingi popni birinchi bosishdayoq yopardi — endi closePop uni ham olib tashlaydi */
+  private popOff: (() => void) | null = null;
+  private closePop(): void { this.popOff?.(); this.popOff = null; if (!this.pop) return; this.root.querySelector(`#${this.pop.dataset.for}`)?.setAttribute('aria-expanded', 'false'); this.pop.remove(); this.pop = null; }
   private refreshPop(): void { const p = this.pop; if (!p) return; const id = p.dataset.for!; p.replaceChildren(id === 'stylePop' || id === 'sahnaStyle' ? this.stylePop() : id === 'layPop' ? this.layPop() : this.camPop()); }
 
   /** 11.11: sahna fon xaritasi — shablonda och vektor fon (sputnik — faqat qoʻlda, context.gsSat), «Asl uslub»da — context.base */
@@ -1196,7 +1200,8 @@ export class Editor {
     p.style.width = '320px'; p.style.padding = '8px';
     const r = from.getBoundingClientRect(); p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`;
     document.body.append(p); this.pop = p;
-    const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); }; setTimeout(() => document.addEventListener('click', off), 0);
+    const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); };
+    setTimeout(() => { if (this.pop === p) { document.addEventListener('click', off); this.popOff = () => document.removeEventListener('click', off); } }, 0);
   }
   /** kadr chegarasi sahna ustida (tashqarisi xiralashgan) */
   private syncFrame(): void {

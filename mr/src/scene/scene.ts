@@ -28,7 +28,7 @@ import { computePlan, interiorPoint, corridor } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive, bufferLocal, szzOf, type Limit } from '../core/limits';
 import { profileById, profileWidth } from '../core/profiles';
-import { rakurslar, rakurslarQosh, kesimOraliq, type RkCam } from './rakurslar';
+import { rakurslar, rakurslarQosh, kesimOraliq, type RkCam, type RkTree } from './rakurslar';
 import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, roofFloors, roofRise, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
@@ -3270,12 +3270,30 @@ export class Scene3D {
    */
   /** podyezd nuqtalari (mahalliy XY, oxirgi chizishdan) — «Kirish detali» kadri shularga qaraydi */
   private podyezdlar: XY[] = [];
+  /** 16.12: koʻrinib turgan daraxt tojlari (mahalliy XY, radius m) — rakurs kamerasi ularni old planga qoʻymasin */
+  private daraxtTojlari(): RkTree[] {
+    const out: RkTree[] = [], m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    const roots: THREE.Object3D[] = [this.world, ...(this.ctx ? [this.ctx.group] : [])];
+    for (const R of roots) R.traverseVisible(o => {
+      const im = o as THREE.InstancedMesh; if (!im.isInstancedMesh || o.userData.tree !== 'crown' && o.name !== 'daraxtlar' && o.name !== 'shablon daraxtlari') return;
+      if (!im.geometry.boundingSphere) im.geometry.computeBoundingSphere();
+      const r0 = im.geometry.boundingSphere?.radius ?? 1;
+      im.updateWorldMatrix(true, false);
+      for (let i = 0; i < im.count; i++) {
+        im.getMatrixAt(i, m); m.premultiply(im.matrixWorld); m.decompose(p, q, sc);
+        if (sc.x < 1e-3) continue;
+        out.push({ p: [p.x, -p.z], r: Math.min(8, Math.max(1, r0 * Math.max(sc.x, sc.z))) });
+      }
+    });
+    return out;
+  }
+
   rakursKadrlari(ratio = 16 / 9, qosh = false): { cam: RkCam; img: string }[] {
     const d = this.lastDoc; if (!d) return [];
     const fr = frame(d.origin), fl = new Map(d.buildings.map(b => [b.id, b]));
     const tops = this.bldTops(), bld = tops.map(t => { const b = fl.get(t.id)!; return { id: t.id, r: t.r, top: t.top + t.rise, c: t.c, grp: b.gen?.grp ?? '', floors: b.floors }; });
     const streets = d.streets.map(st => ({ id: st.id, a: st.axis.map(fr.toLocal), w: profileWidth(profileById(st.profile)) }));
-    const cams = rakurslar(bld, streets, this.sunAz); if (!cams.length) return [];
+    const cams = rakurslar(bld, streets, this.sunAz, this.daraxtTojlari()); if (!cams.length) return [];
     if (qosh) cams.push(...rakurslarQosh(bld, streets, this.sunAz, this.podyezdlar));   // qoʻshimcha kadrlar (oqshom, xonadan, kirish, tun, kesim-perspektiva, akso)
     const prev = this.getCamera(), sec0 = this.section, gv = this.grid.map(g => g.visible), out: { cam: RkCam; img: string }[] = [];
     // 200 km li yer tekisligi past kamerada chuqurlik aniqligini yoʻqotadi: koʻcha qoplamasi (yerdan 6–14 sm) uning ostida qolib ketadi.
