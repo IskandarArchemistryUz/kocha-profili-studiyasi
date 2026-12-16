@@ -9262,6 +9262,7 @@
 "${n} ta · bittasini bosing, keyin «Render qilish»": ["","${n} · click one, then “Render”","${n} шт. · выберите один, затем «Рендер»"],
 "${s} dan keldi, oʻzi aniqlandi": ["","came from ${s}, detected automatically","пришло из ${s}, определено автоматически"],
 "13 personaj, 3 fasl": ["","13 characters, 3 seasons","13 персонажей, 3 сезона"],
+"Hamma kadrlarda bir xil odamlar": ["","Same people in every frame","Одни и те же люди во всех кадрах"],
 "4 ta rasm · ${c} tanga": ["","4 images · ${c} credits","4 изображения · ${c} монет"],
 "5 soniyalik video · ${c} tanga": ["","5-second video · ${c} credits","видео 5 секунд · ${c} монет"],
 "Andozani olib tashlash": ["","Remove template","Убрать шаблон"],

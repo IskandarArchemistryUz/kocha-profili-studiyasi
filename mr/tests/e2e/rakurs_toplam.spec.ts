@@ -104,6 +104,12 @@ test('Render: #/t/ toʻplami — har kadr oʻz asosi, tavsifi (hint) va faktlari
   }, B64);
   await page.goto('./render.html?asosiy=1#/t/sK1,sB1,sD1');
   await expect(page.locator('#rsTpl')).toContainText('Rakurslar toʻplami · 3 kadr · Fotorealistik kunduz');
+  // 16.12 (egasi): «Odamlar bilan» kartasi oʻrniga — toʻplamda hamma kadrga bir xil personajlar
+  const ppl = page.locator('#rsRow [data-pop=ppl]');
+  await expect(ppl).toBeVisible(); await expect(ppl).toContainText('0');
+  await ppl.click(); await expect(page.locator('#ppl')).toBeVisible();
+  if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/toplam-odamlar.png` });
+  await page.keyboard.press('Escape'); await expect(page.locator('#ppl')).toHaveCount(0);
   await expect(page.locator('#rsGo')).toContainText('Render · 3 ta rasm');
   await expect(page.locator('#rsGo .ren-price')).toHaveText('6 tanga');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/rakurs-render.png` });

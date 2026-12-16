@@ -775,7 +775,7 @@ const CARDS: Card[] = [
   { id: 'kun', t: 'Kun vaqti va fasl', tag: 'Rasm × 4', d: () => tf('kunduz, oltin soat, kechki chiroqlar, qish · ${c} tanga', { c: coinsOf(A.engine) * 4 }), img: () => ['foto', 'oltin', 'kech', 'qish'].map(styImg) },
   { id: 'rakurs', t: 'Rakurslar toʻplami', tag: 'Rasm × 3', d: () => tf('dron, fasad detali, ichkaridan tashqariga · ${c} tanga', { c: coinsOf(A.engine) * 3 }), img: () => './uslub/rakurs.webp' },
   { id: 'grafik', t: 'Grafik varaq', tag: 'Grafika', d: () => tr('akvarel, ruchka, kollaj va yana 4 uslub'), img: () => styImg('akvarel') },
-  { id: 'odamlar', t: 'Odamlar bilan', tag: 'Referens', d: () => tr('13 personaj, 3 fasl'), img: () => personaSrc('ona', 'bahor') },
+  // 16.12 (egasi): «Odamlar bilan» kartasi olib tashlandi — bitta rasmga kerak emas; personajlar «+», «@», «/odamlar» da va «Rakurslar toʻplami» andozasida (hamma kadrda bir xil odamlar)
   { id: 'video', t: 'Animatsiya', tag: 'Video', d: () => tf('aylanma, yaqinlashish, dron · 5 soniya · ${c} tanga', { c: coinsOf(vidEng0()) }), img: () => './uslub/video.webp', play: true },
   // 16.12 (prototip): loyihadan kod bilan chiziladi — AI yoʻq, tanga yoʻq; Master reja loyihasi ochiq boʻlmasa — oʻchiq
   { id: 'taxta', t: 'Bosh reja taxtasi', tag: 'Loyihadan', d: () => (ctxProject() ? tr('bino raqamlari, qavatlar, maydonlar va TIK loyihadan · bepul') : tr('Master reja loyihasidan ochiladi')), img: () => './uslub/taxta.webp' },
@@ -788,7 +788,6 @@ function useCard(id: string): void {
   else if (id === 'kun') { andoza = 'kun'; BATCH = ['foto', 'oltin', 'kech', 'qish']; A.sty = 'foto'; }
   else if (id === 'rakurs') { andoza = 'rakurs'; BATCH = VIEWS.map(v => v[0]); if (!A.sty || !STY_GROUPS[0][1].includes(A.sty)) A.sty = 'foto'; }   // 16.12: uslub qoladi (foto guruhidan), kamera 3 ta
   else if (id === 'grafik') { A.sty = 'akvarel'; pop = 'uslub'; }
-  else if (id === 'odamlar') { if (A.sty && !STY_GROUPS[0][1].includes(A.sty)) A.sty = 'foto'; pop = 'ppl'; }
   save(); startOff = true;
   if (MODE !== 'sahna') { MODE = 'sahna'; try { localStorage.setItem(MODE_K, MODE); } catch { /* */ } renderHeader(); }
   if (!base()) { fileFor = 'base'; fileIn.click(); }
@@ -868,6 +867,8 @@ function rowEl(): (Node | null)[] {
     ] : [
       andoza ? h('span', { class: 'rs-chip tpl', id: 'rsTpl' }, ic(andoza === 'rakurs' || andoza === 'toplam' ? IC2.cam : ICON.sun), h('span', {}, tr('Andoza')), h('b', {}, andoza === 'toplam' ? `${tr('Rakurslar toʻplami')} · ${tf('${n} kadr', { n: toplamSrc().length })} · ${styName(A.sty)}` : andoza === 'rakurs' ? `${tr('Rakurslar toʻplami')} · ${styName(A.sty)}` : tr('Kun vaqti va fasl')), h('button', { type: 'button', class: 'x', 'aria-label': tr('Andozani olib tashlash'), onclick: () => { andoza = null; BATCH = null; TOPLAM = null; paintSodda(); } }, ic(ICON.x)))
         : chipBtn('uslub', [A.sty ? h('img', { src: styImg(A.sty), alt: '' }) : null, h('span', {}, tr('Uslub')), h('b', {}, A.sty ? styName(A.sty) : tr('Referens boʻyicha')), ic(ICON.chev)]),
+      // 16.12 (egasi): toʻplamda (albom kadrlari) — hamma kadrda bir xil personajlar
+      andoza === 'toplam' ? chipBtn('ppl', [ic(IC2.people), h('span', {}, tr('Odamlar')), h('b', {}, String(REFS.filter(r => r.role === 'odamlar').length))], '', tr('Hamma kadrlarda bir xil odamlar')) : null,
       chipBtn('model', [h('b', {}, engLabel(A.engine)), own ? null : h('span', { class: 'n' }, tf('${c} tanga', { c: coinsOf(A.engine) })), ic(ICON.chev)]),
       chipBtn('tune', [ic(IC2.tune), tuned ? h('i', { class: 'dot' }) : null], 'q', tr('Nozik sozlash')),
     ]),
@@ -998,7 +999,7 @@ function drawPop(): void {
 }
 function placePop(): void {
   if (!pop || rsPop.hidden) return;
-  const a = pop === 'slash' || pop === 'at' || pop === 'ppl' ? null : rsRow.querySelector<HTMLElement>(`[data-pop="${pop}"]`);
+  const a = pop === 'slash' || pop === 'at' ? null : rsRow.querySelector<HTMLElement>(`[data-pop="${pop}"]`);
   const d = rsDock.getBoundingClientRect();
   const x = a ? a.getBoundingClientRect().left - d.left - 6 : 0;
   rsPop.style.left = `${Math.max(0, Math.min(x, d.width - rsPop.offsetWidth))}px`;
