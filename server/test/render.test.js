@@ -137,7 +137,7 @@ describe('render — sozlama', () => {
     expect(RENDER_COINS).toMatchObject({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pro4k': 4, 'ren.up2': 1, 'ren.up3': 1, 'ren.up4': 1, 'ren.enhance': 2, 'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3 });
     const r = (await get('/render/config')).json();
     expect(r.enabled).toBe(true);
-    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 }, magi2: { coins: 5 }, hwan: { coins: 8 } });
+    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, nb3m: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 }, magi2: { coins: 5 }, hwan: { coins: 8 } });
     expect((await get('/prices')).json().render).toEqual(RENDER_COINS);
     const ck = await login();
     expect((await get('/render/config', ck)).json()).toMatchObject({ owner: false, parallel: 1 });
@@ -351,7 +351,7 @@ describe('render — cheklovlar', () => {
 describe('render — sinov modellari (lab)', () => {
   it('faqat egasiga: konfigda koʻrinadi va ishlaydi; boshqalarga — bad_engine', async () => {
     const ck = await login(); await give('ali@mail.uz', 5);
-    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'magi2', 'hwan']);
+    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'magi2', 'hwan']);
     expect((await job(ck, { engine: 'qwen' })).json().error).toBe('bad_engine');
     expect(await balance('ali@mail.uz')).toBe(5);
     const own = await login('boss@mail.uz');
@@ -384,12 +384,12 @@ describe('render — Belgilab tahrirlash (niqob, 16.12 prototip)', () => {
     const input = { key: await inputKey(ck), w: 2048, h: 1152 };
     return post('/render/jobs', { engine: 'nb3m', input, mask: { key: await maskKey(ck), w: 2048, h: 1152 }, guide: { key: await inputKey(ck) }, marks: [{ text: 'tom: yashil tom, quyosh panellari' }, { text: '  bolalar   maydonchasi ' }, { text: 'fasad: moviy mayolika', whole: true }], source: 'natija', tag: 'sMR1', ...extra }, ck);
   };
-  it('faqat egasiga (lab); Nano Banana 3 ga asos + yoʻl-yoʻriq rasmi va mask_url; oʻlcham va nisbat berilmaydi; izohlar promptda raqam bilan', async () => {
-    const ck = await login(); await give('ali@mail.uz', 5);
-    expect((await edit(ck)).json().error).toBe('bad_engine');
-    const own = await login('boss@mail.uz');
-    const r = await edit(own);
-    expect(r.statusCode).toBe(200);
+  it('16.12 hammaga (2 tanga); Nano Banana 3 ga asos + yoʻl-yoʻriq rasmi va mask_url; oʻlcham va nisbat berilmaydi; izohlar promptda raqam bilan', async () => {
+    const ck = await login(); await give('ali@mail.uz', 5); await paid('ali@mail.uz');
+    expect((await get('/render/config', ck)).json().engines.nb3m).toEqual({ coins: 2 });
+    const r = await edit(ck);
+    expect(r.statusCode).toBe(200); expect(r.json().coins).toBe(2);
+    expect(await balance('ali@mail.uz')).toBe(3);
     const call = falCalls.at(-1);
     expect(call.url.startsWith('https://queue.fal.run/google/nano-banana-3/edit?')).toBe(true);
     expect(call.body.image_urls).toHaveLength(2);

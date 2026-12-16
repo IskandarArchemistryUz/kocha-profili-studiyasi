@@ -100,7 +100,6 @@ export function openBelgilab(o: BgOpen): void {
   const box = h('div', { class: 'bg-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'bgTitle' },
     h('header', { class: 'bg-hd' },
       h('div', { class: 'tt' }, h('b', { id: 'bgTitle' }, tr('Belgilab tahrirlash')), h('span', {}, `${o.name} · ${tr('faqat belgilangan joy oʻzgaradi')}`)),
-      h('span', { class: 'bg-proto', title: tr('Prototip: egasi koʻrib chiqqunicha faqat egasiga') }, tr('prototip')),
       h('button', { type: 'button', class: 'btn btn-sm icon-btn', id: 'bgClose', 'aria-label': tr('Yopish'), onclick: () => close() }, ic(IC.x))),
     h('div', { class: 'bg-main' }, stage,
       h('aside', { class: 'bg-side' }, h('div', { class: 'bg-scroll' }, list), foot)));
@@ -193,12 +192,13 @@ export function openBelgilab(o: BgOpen): void {
           h('button', { type: 'button', class: 'btn btn-sm', id: 'bgCancel', onclick: () => close() }, tr('Bekor qilish'))));
       return;
     }
-    const why = whyNot(marks);
+    const why0 = whyNot(marks), wn = /^(\d+)-belgiga izoh yozing$/.exec(why0);
+    const why = wn ? tf('${n}-belgiga izoh yozing', { n: wn[1] }) : why0 ? tr(why0) : '';
     foot.replaceChildren(...nn(
       h('p', { class: 'bg-note' }, tr('Belgilanmagan joy oʻzgarmaydi: natija asl rasm ustiga faqat belgilangan joyda qoʻyiladi.')),
-      h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'bgGo', disabled: !!why || phase === 'busy', title: why ? tr(why) : null, onclick: () => void run() },
+      h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'bgGo', disabled: !!why || phase === 'busy', title: why || null, onclick: () => void run() },
         ic(IC.wand), tr('Tahrirlash'), h('span', { class: 'pr' }, `· ${o.price}`)),
-      why ? h('small', { class: 'bg-why', id: 'bgWhy' }, tr(why)) : null));
+      why ? h('small', { class: 'bg-why', id: 'bgWhy' }, why) : null));
   }
 
   /* --- sahna --- */

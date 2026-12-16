@@ -32,7 +32,7 @@ async function mock(page: Page, owner: boolean): Promise<Record<string, unknown>
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'boss@mail.uz', phone: null, name: null, balance: 40, trialsLeft: 0, owner });
-    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, nb3: { coins: 2 }, up2: { coins: 1 }, ...(owner ? { nb3m: { coins: 2, lab: true } } : {}) }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner, parallel: 4 });
+    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, nb3: { coins: 2 }, up2: { coins: 1 }, nb3m: { coins: 2 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner, parallel: 4 });
     if (u.pathname === '/render/upload-url') return json(200, { key: `in/u1/${posted.length}-${Math.random().toString(36).slice(2, 6)}.webp`, url: `${R2}/put/1`, method: 'PUT', headers: { 'content-type': 'image/webp' } });
     if (u.pathname === '/render/jobs' && m === 'POST') { const b = r.request().postDataJSON(); posted.push(b); const id = String(posted.length); jobs.set(id, { n: 0, body: b }); return json(200, { id, status: 'running', engine: b.engine, coins: 0, downgraded: false, balance: 40 }); }
     const jm = /^\/render\/jobs\/(\d+)$/.exec(u.pathname);
@@ -154,12 +154,23 @@ test('16.12 Belgilab tahrirlash (egasi): moʻyqalam + izoh → niqob bilan Nano 
   expect(errs).toEqual([]);
 });
 
-test('16.12 Belgilab tahrirlash: boshqa foydalanuvchiga hozircha «tez orada»', async ({ page }) => {
+test('16.12 Belgilab tahrirlash hammaga: oddiy foydalanuvchiga ochiq, narxi 2 tanga; inglizcha matnlar', async ({ page }) => {
   await page.route(/fonts\.g/, r => r.abort());
   await mock(page, false);
   await seed(page);
-  const btn = page.locator('#rsTools button', { hasText: 'Belgilab tahrirlash' });
-  await expect(btn).toBeDisabled(); await expect(btn).toContainText('tez orada');
+  const btn = page.locator('#rsTools [data-tool=belgilab]');
+  await expect(btn).toBeEnabled(); await expect(btn).not.toContainText('tez orada');
+  await btn.click();
+  await expect(page.locator('#bgGo')).toContainText('2 tanga');
+  await expect(page.locator('.bg-proto')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // inglizcha
+  await page.evaluate(() => localStorage.setItem('mr-lang', 'en'));
+  await page.reload(); await page.locator('#rsRail [data-out]').first().click();
+  await page.locator('#rsTools [data-tool=belgilab]').click();
+  await expect(page.locator('#bgTitle')).toHaveText('Mark and edit');
+  await expect(page.locator('#bgWhy')).toHaveText('Mark the area to change on the image');
+  await expect(page.locator('.bg-whole')).toContainText('Spread to the whole object');
 });
 
 test('16.12 solishtirish surgichi: oyna oʻlchami oʻzgarsa ham asl rasm natija bilan ustma-ust, chiziq toʻliq balandlikda va kursor ostida', async ({ page }) => {
