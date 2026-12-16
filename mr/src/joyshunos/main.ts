@@ -707,7 +707,7 @@ const SERVICES = [
   { id: 'mr', name: 'Master reja', href: SL.mr, color: 'var(--svc-mr)' },
   { id: 'ks', name: 'Koʻchasoz', href: svcHref('./kochasoz.html'), color: 'var(--svc-ks)' },
   { id: 'joy', name: 'Joyshunos', href: svcHref('./joyshunos.html'), color: 'var(--svc-joy)', cur: true },
-  { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)', beta: true },
+  { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)' },
   { id: 'dk', name: 'Dizayn-kod', href: SL.dk, color: 'var(--svc-dk)' },
   { id: 'chz', name: 'Chizmadon', href: SL.chz, color: 'var(--svc-chz)' },
 ];
