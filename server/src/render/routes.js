@@ -10,6 +10,7 @@ import { ENGINES, FalError, nearAR, VID_DURS } from './fal.js';
 import { compilePrompt, videoPrompt, PromptError, REF_ROLES } from './prompt.js';
 import { cleanMarks, editPrompt, MarkError } from './belgilab.js';
 import { RENDER_COINS } from '../prices.js';
+import { tileGrid, realFactor, tilePrompt, cutTiles, stitch, TILE_MAX } from './realizm.js';
 import { dayStart } from '../agent.js';
 
 export const RENDER_DEFAULTS = Object.freeze({
@@ -161,6 +162,16 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     const dur = vid ? Number(b.dur ?? 5) : 0;
     if (vid && !VID_DURS.includes(dur)) throw new RenderError(400, 'bad_params', 'davomiylik notoʻgʻri');
     const units = vid ? dur / 5 : 1;
+    // 16.12 prototip: «Realizm» (tile) — tannarx boʻlaklar soniga qarab (oʻlcham nomaʼlum boʻlsa — eng koʻp boʻlak deb olinadi), tanga bitta ish uchun
+    const tile = !!ENGINES[engine].tile;
+    let tiles = 0, realF = 0, guideKey = null;
+    if (tile) {
+      const W0 = Number(fromJob.w) || 0, H0 = Number(fromJob.h) || 0;
+      realF = realFactor(ENGINES[engine].factor, W0, H0, c.maxUpSide);
+      tiles = W0 && H0 ? tileGrid(W0, H0, realF).tiles.length : TILE_MAX;
+      if (tiles > TILE_MAX) throw new RenderError(400, 'up_too_big', 'rasm juda katta — kichikroq koeffitsiyent tanlang');
+      guideKey = fromJob.id != null ? await designOf(fromJob.id, u.id) : null;
+    }
     // 16.12 prototip: «Belgilab tahrirlash» (kind: 'mask') — asos + niqob (oq/qora PNG, asos oʻlchamida) + ixtiyoriy yoʻl-yoʻriq rasmi; izohlar — belgilar
     const mask = ENGINES[engine].kind === 'mask';
     let marks = null;
@@ -198,14 +209,15 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     // kunlik $ chegarasi: Pro sigʻmasa — Tez; Tez ham sigʻmasa — rad
     const spent = await spentTodayMicro(), cap = c.dailyUsd * 1e6;
     let downgraded = false;
-    if (spent + ENGINES[engine].usd * units * 1e6 > cap) {
+    const usdUnits = tile ? tiles : units;
+    if (spent + ENGINES[engine].usd * usdUnits * 1e6 > cap) {
       if ((engine === 'pro' || engine === 'pro4k') && spent + ENGINES.fast.usd * 1e6 <= cap) { engine = 'fast'; downgraded = true; }
       else {
         notify('Render: kunlik chegara tugadi', `Bugungi fal xarajati $${(spent / 1e6).toFixed(2)} (chegara $${c.dailyUsd}). Yangi renderlar ertaga ochiladi.`);
         throw new RenderError(503, 'render_budget', 'bugungi render chegarasi tugadi — ertaga urinib koʻring');
       }
     }
-    const usdMicro = Math.round(ENGINES[engine].usd * units * 1e6);
+    const usdMicro = Math.round(ENGINES[engine].usd * usdUnits * 1e6);
     const coins = own ? 0 : RENDER_COINS[ENGINES[engine].item] * units;
     const max = own || await paidUser(u.id) ? c.userMax : c.freeMax;
     const t = now();
@@ -216,7 +228,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const a = await q.query(`SELECT COUNT(*) FILTER (WHERE user_id = $1)::int AS mine, COUNT(*)::int AS all FROM render_jobs WHERE status IN ('queued', 'running')`, [u.id]);
       if (a.rows[0].mine >= max) throw new RenderError(429, 'parallel', max === 1 ? 'oldingi render tugashini kuting' : `bir vaqtda ${max} tadan koʻp render boʻlmaydi — oldingisi tugashini kuting`, { limit: max });
       if (a.rows[0].all >= c.siteMax) throw new RenderError(503, 'busy', 'render navbati band — bir daqiqadan keyin urinib koʻring');
-      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', ...(b.view ? { view: String(b.view) } : {}), ...(b.hint ? { hint: String(b.hint).slice(0, 1500) } : {}), w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(up ? { from: fromJob.id != null ? Number(fromJob.id) : null, factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}) };
+      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', ...(b.view ? { view: String(b.view) } : {}), ...(b.hint ? { hint: String(b.hint).slice(0, 1500) } : {}), w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(up ? { from: fromJob.id != null ? Number(fromJob.id) : null, factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}), ...(tile ? { real: { tiles, f: realF, guide: !!guideKey } } : {}) };
       const r = await q.query(
         `INSERT INTO render_jobs (user_id, engine, source, params, prompt, coins, owner, usd_micro, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
         [u.id, engine, source, JSON.stringify(params), prompt, coins, own, usdMicro, t]);
@@ -228,6 +240,13 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       }
       return { id: String(id), params };
     });
+
+    // 16.12 prototip: «Realizm» — fal ga bitta soʻrov emas: boʻlaklar fonda yuboriladi (runTiles); tekshiruvchi uni fal dan soʻramaydi
+    if (tile) {
+      await db.query(`UPDATE render_jobs SET status = 'running', fal_request_id = $2, submitted_at = $3 WHERE id = $1`, [job.id, `tiles:${job.id}`, now()]);
+      track(runTiles({ id: job.id, user_id: u.id, engine, coins, owner: own }, { key: fromJob.r2_key, guideKey, f: realF }));
+      return { id: job.id, status: 'running', engine, coins, downgraded, balance: await wallet.balance(u.id) };
+    }
 
     // fal navbatiga
     try {
@@ -271,6 +290,104 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const rel = await wallet.release(`render:${id}`, String(err).slice(0, 60));
       if (rel.released > 0) await db.query(`UPDATE render_jobs SET status = 'refunded' WHERE id = $1`, [id]);
     }
+  }
+
+  /** 16.12 «Realizm»: natija zanjiri boshidagi loyiha chizmasi (render kirish rasmi). Kattalashtirilgan natijadan — 3 qadamgacha orqaga */
+  async function designOf(jobId, userId) {
+    let id = jobId;
+    for (let k = 0; k < 4 && id != null; k++) {
+      const r = await db.query(`SELECT j.engine, j.params, a.r2_key FROM render_jobs j LEFT JOIN render_assets a ON a.job_id = j.id AND a.role = 'input' WHERE j.id = $1 AND j.user_id = $2`, [id, userId]);
+      const row = r.rows[0]; if (!row) return null;
+      const e = ENGINES[row.engine];
+      if (!e || e.kind === 'vid' || e.kind === 'mask') return null;
+      if (e.kind !== 'up') return row.r2_key ?? null;
+      id = row.params?.from ?? null;
+    }
+    return null;
+  }
+
+  /** fal ga bitta boʻlak (webhooksiz navbat + soʻrash) → natija rasmi (Buffer) */
+  async function falTile(images, prompt) {
+    const s = await c.fal.submit('nb3', { prompt, images, aspect: 'auto', w: 0, h: 0 });
+    const t0 = Date.now(), poll = c.tilePollMs ?? 4000, limit = (c.tileMin ?? 10) * 60e3;
+    for (;;) {
+      const st = await c.fal.status('nb3', s.request_id, s.status_url);
+      if (st?.status === 'COMPLETED') break;
+      if (Date.now() - t0 > limit) throw new Error('boʻlak vaqti tugadi');
+      await new Promise((ok) => setTimeout(ok, poll));
+    }
+    const out = await c.fal.result('nb3', s.request_id, s.response_url);
+    const img = out?.images?.[0];
+    if (!img?.url) throw new Error('boʻlak natijasi yoʻq');
+    const res = await fetchImpl(img.url, { signal: AbortSignal.timeout(120_000) });
+    if (!res.ok) throw new Error(`boʻlak yuklanmadi: ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
+  }
+
+  /** «Realizm»: kesish → har boʻlak NB3 (4 tadan parallel, xatoda 1 marta qayta) → tikish → saqlash. Vaqtinchalik boʻlaklar R2 dan oʻchiriladi */
+  async function runTiles(job, { key, guideKey, f }) {
+    const tmp = [];
+    try {
+      sharpP ??= import('sharp').then((m) => m.default);
+      const sharp = await sharpP;
+      const get = async (k) => { const r = await c.r2.get(k); if (!r) throw new Error('rasm topilmadi'); return Buffer.from(await r.arrayBuffer()); };
+      const src = await get(key);
+      const m = await sharp(src).metadata();
+      const W = m.width, H = m.height;
+      const ff = realFactor(f || ENGINES[job.engine].factor, W, H, c.maxUpSide);
+      const grid = tileGrid(W, H, ff);
+      if (grid.tiles.length > TILE_MAX) throw new Error('boʻlaklar juda koʻp');
+      const parts = await cutTiles(sharp, src, grid);
+      // loyiha chizmasi: nisbati bir xil boʻlsa (±2 %) — har boʻlakka oʻsha joyning chizmasi ikkinchi rasm
+      let guides = null;
+      if (guideKey) {
+        try {
+          const g = await get(guideKey), gm = await sharp(g).metadata();
+          if (Math.abs(gm.width / gm.height - W / H) / (W / H) < 0.02) guides = await cutTiles(sharp, g, grid, { scaleX: gm.width / W, scaleY: gm.height / H, W: gm.width, H: gm.height });
+        } catch (e) { app.log.warn({ render: { job: job.id, msg: e.message } }, 'realizm: loyiha chizmasi olinmadi'); }
+      }
+      const prompt = tilePrompt({ guide: !!guides });
+      const put = async (name, buf) => { const k = `${prefixOf(job.user_id)}real-${job.id}-${name}.png`; await c.r2.put(k, buf, { type: 'image/png', bytes: buf.length }); tmp.push(k); return c.r2.presignGet(k, c.getTtl); };
+      const results = new Array(parts.length);
+      let next = 0;
+      const worker = async () => {
+        while (next < parts.length) {
+          const k = next++;
+          const images = [await put(`t${k}`, parts[k]), ...(guides ? [await put(`g${k}`, guides[k])] : [])];
+          try { results[k] = await falTile(images, prompt); }
+          catch (e) { if (e instanceof FalError && e.kind === 'balance') throw e; results[k] = await falTile(images, prompt); }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(c.tileParallel ?? 4, parts.length) }, worker));
+      const { buf, w, h } = await stitch(sharp, src, grid, results, ff);
+      if (buf.length > c.maxOutBytes) throw new Error('natija juda katta');
+      await saveBuf(job, buf, 'image/jpeg', w, h);
+    } catch (e) {
+      app.log.warn({ render: { job: job.id, msg: e.message } }, 'realizm: bajarilmadi');
+      const kind = e instanceof FalError ? e.kind : 'tile';
+      await failJob(job.id, `${kind}: ${String(e.message).slice(0, 150)}`);
+      if (kind === 'balance') notify('Render: fal balansi tugadi', 'fal.ai hisobida mablagʻ qolmadi — renderlar toʻxtadi, tangalar qaytarildi. Balansni toʻldiring.');
+    } finally {
+      for (const k of tmp) await c.r2.del(k).catch(() => {});
+    }
+  }
+
+  /** Server ichida yasalgan natija (Buffer) → R2, eskiz, done, CAPTURE */
+  async function saveBuf(job, buf, type, w, h) {
+    const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
+    const outKey = `out/u${job.user_id}/${job.id}.${ext}`, thKey = `th/u${job.user_id}/${job.id}.webp`;
+    await c.r2.put(outKey, buf, { type, bytes: buf.length });
+    const th = await thumb(buf);
+    await c.r2.put(thKey, th.buf, { type: 'image/webp', bytes: th.buf.length });
+    const t = now(), keep = job.owner || await paidUser(job.user_id) ? c.keepOutPaidDays : c.keepOutDays;
+    const ok = await db.tx(async (q) => {
+      const r = await q.query(`UPDATE render_jobs SET status = 'done', finished_at = $2, err = NULL WHERE id = $1 AND status IN ('queued', 'running') RETURNING id`, [job.id, t]);
+      if (!r.rows.length) return false;
+      await q.query(`INSERT INTO render_assets (job_id, role, r2_key, w, h, bytes, expires_at) VALUES ($1, 'out', $2, $3, $4, $5, $6), ($1, 'thumb', $7, $8, $9, $10, $6)`,
+        [job.id, outKey, w, h, buf.length, days(t, keep), thKey, th.w, th.h, th.buf.length]);
+      return true;
+    });
+    if (ok && job.coins > 0) await wallet.capture(`render:${job.id}`);
   }
 
   /** Natijani R2 ga koʻchirish, eskiz, CAPTURE. output — fal natijasi ({ images: [...] }) */
@@ -390,6 +507,8 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const job = await claim(id); if (!job) continue;
       checked++;
       const age = (t.getTime() - new Date(job.created_at).getTime()) / 60e3;
+      // «Realizm» ishi server ichida bajariladi (fal soʻrovi bitta emas): faqat muddat tekshiriladi — server qayta ishga tushsa tanga qaytadi
+      if (ENGINES[job.engine]?.tile && job.fal_request_id) { if (age > c.stuckMin) await failJob(id, 'timeout'); else await db.query(`UPDATE render_jobs SET claimed_at = NULL WHERE id = $1`, [id]); continue; }
       if (job.status === 'queued' || !job.fal_request_id) { if (age > 5) await failJob(id, 'never_submitted'); else await db.query(`UPDATE render_jobs SET claimed_at = NULL WHERE id = $1`, [id]); continue; }
       const f = job.params?.fal ?? {};
       try {

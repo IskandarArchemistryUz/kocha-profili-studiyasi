@@ -64,6 +64,12 @@ export const ENGINES = Object.freeze({
      Clarity narxi fal'da eʼlon qilinmagan — usd taxminiy (enhance ×2 ≈ $0.3, maydon bilan oʻsadi), kunlik $ chegarasi uchun */
   um2: clarityUp('ren.um2', 2, 0.35, 0.6), um3: clarityUp('ren.um3', 3, 0.35, 0.6), um4: clarityUp('ren.um4', 4, 0.35, 0.6),
   ui2: clarityUp('ren.ui2', 2, 0.6, 0.4), ui3: clarityUp('ren.ui3', 3, 0.6, 0.4), ui4: clarityUp('ren.ui4', 4, 0.6, 0.4),
+  /* 16.12 prototip — «Realizm» (kind: 'up', tile): rasm boʻlaklarga kesiladi, har boʻlak ~f marta yaqindan Nano Banana 3 da qayta chiziladi
+     va yumshoq chet bilan tikiladi (realizm.js). Odam, daraxt, mashina haqiqiy boʻladi; kattalashtirish ham shu amalda.
+     usd — BITTA boʻlak narxi (ish narxi = usd × boʻlaklar soni). fal ga bitta soʻrov emas — routes.js runTiles boʻlaklarni oʻzi yuboradi.
+     Egasi koʻrib chiqquncha faqat egasiga (lab). */
+  real3: { item: 'ren.real3', kind: 'up', tile: true, factor: 3, clampOut: true, lab: true, label: 'Realizm', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
+  real4: { item: 'ren.real4', kind: 'up', tile: true, factor: 4, clampOut: true, lab: true, label: 'Realizm', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
   /* 16.12 (saytda sinov): Nano Banana 3 natijasi 2720 px — ×2 = 5440 > 4096 boʻlib «up_too_big» bilan rad etilardi. Endi koeffitsiyent kamaytiriladi
      (natija ≤ 4096 px, kamida ×1 — kattaligi oshmasa ham tiniqlashtiradi) */
   enhance: { item: 'ren.enhance', kind: 'up', factor: 2, maxOut: 4096, clampOut: 4096, label: 'Tiniqlashtirish', model: 'fal-ai/clarity-upscaler', usd: 0.3, input: (p) => ({ image_url: p.images[0], upscale_factor: enhanceFactor(p.w, p.h), prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity: 0.3, resemblance: 0.7, enable_safety_checker: true }) },
