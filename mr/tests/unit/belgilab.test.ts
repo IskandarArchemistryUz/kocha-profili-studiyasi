@@ -1,6 +1,6 @@
 // Belgilab tahrirlash (16.12.2026 prototip): niqob, chetini yumshatish, asl ustiga qo'yish — belgilanmagan joy piksel-piksel o'zgarmaydi
 import { describe, it, expect } from 'vitest';
-import { composite, colorShift, dilate, feather, fitSize, markCenter, maskPad, outsideChange, readyMarks, share, whyNot, MASK_MAX_PX, type Mark } from '../../src/render/belgilab';
+import { composite, growByChange, isWhole, colorShift, dilate, feather, fitSize, markCenter, maskPad, outsideChange, readyMarks, share, whyNot, MASK_MAX_PX, type Mark } from '../../src/render/belgilab';
 
 const W = 120, H = 80;
 /** to'rtburchak alfa: [x0,x1) × [y0,y1) = 255 */
@@ -81,5 +81,29 @@ describe('belgilab — belgilar', () => {
     const m: Mark = { id: 'a', text: 't', strokes: [{ tool: 'lasso', pts: [[0, 0], [1, 0], [1, 1], [0, 1]] }, { tool: 'erase', r: 0.1, pts: [[0.9, 0.9]] }] };
     expect(markCenter(m)).toEqual([0.5, 0.5]);
     expect(markCenter({ id: 'b', text: '', strokes: [] })).toBeNull();
+  });
+});
+
+describe('16.12 butun obyektga yoyish (growByChange)', () => {
+  it('belgiga tutash oʻzgargan joy (butun seksiya) qabul qilinadi, uzoqdagi oʻzgarish va limitdan tashqari — yoʻq', () => {
+    const w = 100, h = 60, n = w * h;
+    const orig = new Uint8ClampedArray(n * 4).fill(120), edit = orig.slice();
+    const paint = (x0: number, y0: number, x1: number, y1: number) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; edit[i] = 40; edit[i + 1] = 80; edit[i + 2] = 220; } };
+    paint(20, 10, 60, 50);   // bino seksiyasi — model butunini oʻzgartirdi
+    paint(80, 10, 95, 50);   // boshqa bino — belgiga tutash emas
+    for (let p = 0; p < n; p += 37) edit[p * 4] += 30;   // shovqin (yakka piksellar)
+    const seed = new Uint8ClampedArray(n), lim = new Uint8ClampedArray(n).fill(255);
+    for (let y = 25; y < 32; y++) for (let x = 30; x < 36; x++) seed[y * w + x] = 255;   // faqat kichik nuqta belgilangan
+    const r = growByChange(orig, edit, seed, lim, w, h);
+    expect(r[12 * w + 22]).toBe(255); expect(r[48 * w + 58]).toBe(255);   // seksiya burchaklari ham
+    expect(r[30 * w + 88]).toBe(0);   // boshqa bino
+    expect(r[5 * w + 5]).toBe(0);     // shovqin
+    const lim2 = new Uint8ClampedArray(n); for (let y = 0; y < h; y++) for (let x = 0; x < 45; x++) lim2[y * w + x] = 255;
+    const r2 = growByChange(orig, edit, seed, lim2, w, h);
+    expect(r2[30 * w + 50]).toBe(0); expect(r2[30 * w + 40]).toBe(255);   // limitdan nariga oʻtmaydi
+  });
+  it('whole berilmasa — yoqilgan, false — oʻchiq', () => {
+    expect(isWhole({ id: 'a', text: '', strokes: [] })).toBe(true);
+    expect(isWhole({ id: 'a', text: '', strokes: [], whole: false })).toBe(false);
   });
 });

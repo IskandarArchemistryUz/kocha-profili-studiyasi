@@ -231,15 +231,15 @@ function cmpBox(before: string, after: string): HTMLElement {
   im.onload = fit; requestAnimationFrame(fit);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(im);
   const set = (x: number) => { b.style.width = `${x * 100}%`; bar.style.left = `${x * 100}%`; };
-  /* 20.11 (egasi): sichqoncha bilan — ajratgich kursorga ergashadi (bosish shart emas); sensorli ekranda — barmoq bilan surish.
-     Avval ushlab surish ishlamasdi: brauzer <img> ni «sudrab olib ketish»ni boshlab, pointer hodisalarini toʻxtatardi */
+  /* 16.12 (egasi: «qo'yib yuborsam ham uzilmayapti»): ajratgich endi faqat bosib turilganda suriladi — qo'yib yuborilsa
+     joyida qoladi (20.11 dagi «kursorga ergashish» bekor). Brauzer <img> ni «sudrab olib ketish»ni boshlamasin */
   box.querySelectorAll('img').forEach(i => { i.draggable = false; });
   box.ondragstart = e => e.preventDefault();
   let drag = false;
   const at = (e: PointerEvent) => { const r = box.getBoundingClientRect(); set(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); };
-  box.onpointerdown = e => { drag = true; if (e.pointerType !== 'mouse') box.setPointerCapture(e.pointerId); at(e); };
-  box.onpointerup = box.onpointercancel = () => { drag = false; };
-  box.onpointermove = e => { if (e.pointerType === 'mouse' || drag) at(e); };
+  box.onpointerdown = e => { if (e.button !== 0) return; drag = true; box.setPointerCapture(e.pointerId); at(e); };
+  box.onpointerup = box.onpointercancel = box.onlostpointercapture = () => { drag = false; };
+  box.onpointermove = e => { if (drag && e.buttons & 1 || drag && e.pointerType !== 'mouse') at(e); else drag = false; };
   box.tabIndex = 0; box.setAttribute('role', 'slider'); box.setAttribute('aria-label', tr('Asl va natija ajratgichi'));
   box.onkeydown = e => { const cur = parseFloat(b.style.width || '50') / 100; if (e.key === 'ArrowLeft') set(Math.max(0, cur - 0.05)); if (e.key === 'ArrowRight') set(Math.min(1, cur + 0.05)); };
   set(0.5); return box;
@@ -957,13 +957,58 @@ async function videoGo(): Promise<void> {
   } catch (e) { err = errText(e); }
   busy = false; prog = ''; startOff = true; paintSodda();
 }
+/* 16.12 (egasi): sahnada ham yaqinlashtirish — gʻildirak kursor atrofida, − / % / + tugmalari, ikki marta bosish yoki % — butun rasm.
+   Yaqinlashtirilganda ushlab surish (solishtirishda — ajratgichdan uzoqroqdan ushlansa). Holat qayta chizishda saqlanadi, boshqa rasmda — boshidan */
+const SZ = { key: '', z: 1, x: 0, y: 0 };
+function stageZoom(frame: HTMLElement, body: HTMLElement, key: string): HTMLElement {
+  if (SZ.key !== key) Object.assign(SZ, { key, z: 1, x: 0, y: 0 });
+  const pct = h('button', { type: 'button', id: 'rsZFit', title: tr('Butun rasm') }), out = h('button', { type: 'button', id: 'rsZOut', 'aria-label': tr('Uzoqlashtirish') }, '−'), inn = h('button', { type: 'button', id: 'rsZIn', 'aria-label': tr('Yaqinlashtirish') }, '+');
+  const bar = h('div', { class: 'seg sm glass rs-szoom', id: 'rsZoom', role: 'group', 'aria-label': tr('Yaqinlashtirish') }, out, pct, inn);
+  const apply = () => {
+    const fw = frame.clientWidth, fh = frame.clientHeight;
+    if (SZ.z <= 1) { SZ.z = 1; SZ.x = 0; SZ.y = 0; }
+    else { const mx = fw * (SZ.z - 1) / 2 + fw * 0.3, my = fh * (SZ.z - 1) / 2 + fh * 0.3; SZ.x = Math.max(-mx, Math.min(mx, SZ.x)); SZ.y = Math.max(-my, Math.min(my, SZ.y)); }
+    body.style.transformOrigin = '50% 50%';
+    body.style.transform = SZ.z === 1 ? '' : `translate(${SZ.x}px, ${SZ.y}px) scale(${SZ.z})`;
+    frame.classList.toggle('zoomed', SZ.z > 1);
+    pct.textContent = `${Math.round(SZ.z * 100)} %`; (out as HTMLButtonElement).disabled = SZ.z <= 1; (inn as HTMLButtonElement).disabled = SZ.z >= 8;
+  };
+  /** cx, cy — freym markaziga nisbatan nuqta, u joyida qoladi */
+  const zoomAt = (nz: number, cx = 0, cy = 0) => {
+    nz = Math.max(1, Math.min(8, nz)); const f = nz / SZ.z;
+    SZ.x = cx - (cx - SZ.x) * f; SZ.y = cy - (cy - SZ.y) * f; SZ.z = nz; apply();
+  };
+  out.onclick = () => zoomAt(SZ.z / 1.25); inn.onclick = () => zoomAt(SZ.z * 1.25); pct.onclick = () => zoomAt(1);
+  frame.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = frame.getBoundingClientRect(), d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    zoomAt(SZ.z * Math.exp(-Math.max(-300, Math.min(300, d)) * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+  }, { passive: false });
+  frame.addEventListener('dblclick', () => zoomAt(1));
+  let pan: { x: number; y: number; sx: number; sy: number } | null = null;
+  frame.addEventListener('pointerdown', e => {
+    if (SZ.z <= 1 && e.button !== 1) return;
+    const cb = frame.querySelector<HTMLElement>('.ren-cmp .bar');
+    if (e.button === 0 && cb) { const br = cb.getBoundingClientRect(); if (Math.abs(e.clientX - (br.left + br.width / 2)) < 28) return; }   // ajratgichni ushladi
+    if (e.button !== 0 && e.button !== 1) return;
+    e.preventDefault(); e.stopPropagation();
+    pan = { x: e.clientX, y: e.clientY, sx: SZ.x, sy: SZ.y }; frame.setPointerCapture(e.pointerId); frame.classList.add('panning');
+  }, true);
+  frame.addEventListener('pointermove', e => { if (!pan) return; e.stopPropagation(); SZ.x = pan.sx + e.clientX - pan.x; SZ.y = pan.sy + e.clientY - pan.y; apply(); }, true);
+  const end = () => { if (pan) { pan = null; frame.classList.remove('panning'); } };
+  frame.addEventListener('pointerup', end, true); frame.addEventListener('pointercancel', end, true);
+  requestAnimationFrame(apply);
+  return bar;
+}
 function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
   const o = curOut(), v0 = o ? view : 'asos', own = !!CFG?.owner;
   const v = o?.vid && v0 === 'cmp' ? 'natija' : v0;   // videoda solishtirish yoʻq
   const body = v === 'cmp' && o ? cmpBox(b.img, fullOf(o)) : o?.vid && v === 'natija' ? vidEl(o) : h('img', { class: 'ren-img', src: v === 'natija' && o ? fullOf(o) : b.img, alt: b.name });
   const tool = (k: string, icon: string, label: string, fn: (() => void) | null, title = '') => h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': k, disabled: !fn, title: title || null, onclick: fn ?? undefined }, ic(icon), tr(label));
+  const frame = h('div', { class: 'rs-frame' }, body);
+  const zoomBar = !o?.vid || v === 'asos' ? stageZoom(frame, body, `${b.id}|${o?.id ?? ''}|${v}`) : null;
   return h('div', { class: 'rs-stage', id: 'rsStage' },
-    h('div', { class: 'rs-frame' }, body),
+    frame, zoomBar,
     o && v !== 'asos' ? h('div', { class: 'rs-tools glass', id: 'rsTools', role: 'toolbar', 'aria-label': tr('Natija bilan') },
       ...(o.vid ? [
         h('a', { class: 'btn btn-sm', 'data-tool': 'mp4', href: o.job ? fileUrl(o.job, 'out', true) : o.vid, download: `${o.name.replace(/[^\p{L}\p{N} ._-]+/gu, '')}.mp4`, target: '_blank', rel: 'noopener' }, ic(IC2.dl), tr('Yuklab olish')),

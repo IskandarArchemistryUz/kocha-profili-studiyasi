@@ -382,7 +382,7 @@ describe('render — Belgilab tahrirlash (niqob, 16.12 prototip)', () => {
   const maskKey = async (ck) => { const r = await post('/render/upload-url', { type: 'image/png', bytes: 500 }, ck); upload(r.json().key, 500, 'image/png'); return r.json().key; };
   const edit = async (ck, extra = {}) => {
     const input = { key: await inputKey(ck), w: 2048, h: 1152 };
-    return post('/render/jobs', { engine: 'nb3m', input, mask: { key: await maskKey(ck), w: 2048, h: 1152 }, guide: { key: await inputKey(ck) }, marks: [{ text: 'tom: yashil tom, quyosh panellari' }, { text: '  bolalar   maydonchasi ' }], source: 'natija', tag: 'sMR1', ...extra }, ck);
+    return post('/render/jobs', { engine: 'nb3m', input, mask: { key: await maskKey(ck), w: 2048, h: 1152 }, guide: { key: await inputKey(ck) }, marks: [{ text: 'tom: yashil tom, quyosh panellari' }, { text: '  bolalar   maydonchasi ' }, { text: 'fasad: moviy mayolika', whole: true }], source: 'natija', tag: 'sMR1', ...extra }, ck);
   };
   it('faqat egasiga (lab); Nano Banana 3 ga asos + yoʻl-yoʻriq rasmi va mask_url; oʻlcham va nisbat berilmaydi; izohlar promptda raqam bilan', async () => {
     const ck = await login(); await give('ali@mail.uz', 5);
@@ -399,6 +399,9 @@ describe('render — Belgilab tahrirlash (niqob, 16.12 prototip)', () => {
     expect(call.body.prompt).toMatch(/only inside the white areas of the mask/);
     expect(call.body.prompt).toMatch(/Region 1 \(highlighted in red[^)]*\): tom: yashil tom, quyosh panellari/);
     expect(call.body.prompt).toMatch(/Region 2 \(highlighted in blue[^)]*\): bolalar maydonchasi\n/);
+    // 16.12: «butun obyektga yoyish» — faqat shu belgida obyekt butunligi soʻraladi
+    expect(call.body.prompt).toMatch(/Region 3 \(highlighted in yellow[^)]*\): fasad: moviy mayolika — the highlight marks only part of an object: apply this change to the ENTIRE object/);
+    expect(call.body.prompt.match(/ENTIRE object/g)).toHaveLength(1);
     const roles = (await db.query(`SELECT role FROM render_assets WHERE job_id = $1 ORDER BY id`, [r.json().id])).rows.map((x) => x.role);
     expect(roles).toEqual(['input', 'ref', 'mask']);
   });
