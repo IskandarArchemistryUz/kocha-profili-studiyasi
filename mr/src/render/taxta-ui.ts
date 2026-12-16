@@ -138,7 +138,7 @@ export async function openTaxta(root: HTMLElement, host: TaxtaHost): Promise<voi
       text('txTitle', 'Sarlavha', S.title, 'loyiha nomi', v => set({ title: v || doc.name })),
       text('txSub', 'Izoh', S.sub, 'masalan: 8 ga · 8 ta daha · 40 ta bino', v => set({ sub: v })),
       seg('txPal', 'Rang toʻplami', PALS, S.palette, v => set({ palette: v })),
-      seg('txSun', 'Soya', SUNS, S.sun, v => set({ sun: v })),
+      seg('txSun', 'Soya (taxta)', SUNS, S.sun, v => set({ sun: v })),
       seg('txAround', 'Atrof', AROUND.map(m => [m, m ? `${m} m` : tr('Zich')] as [number, string]), S.around, v => set({ around: v }), !ctx),
       ctx ? '' : h('p', { class: 't-small', id: 'txNoCtx' }, tr('Atrof yuklanmagan. Master rejada 1-qadamda atrofni yuklang — qoʻshni binolar, yoʻllar va suv taxtada chiqadi.')),
       chk('txLim', 'Cheklovlar: qurib boʻlmaydigan joy, kanal, ELU', S.limits, v => set({ limits: v })),

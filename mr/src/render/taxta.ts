@@ -80,6 +80,8 @@ export const uzNum = (v: number, d = 0): string => { const s = Math.abs(v).toFix
 const hash = (p: XY) => { const t = Math.sin(p[0] * 12.9898 + p[1] * 78.233) * 43758.5453; return t - Math.floor(t); };
 /** rangni biroz ochartirish (t > 0) yoki toʻqlashtirish (t < 0) — «qoʻlda boʻyalgan» notekislik */
 const tint = (hex: string, t: number) => '#' + [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16), w = Math.round(t > 0 ? v + (255 - v) * t : v * (1 + t)); return Math.max(0, Math.min(255, w)).toString(16).padStart(2, '0'); }).join('');
+/** uchastka chegarasi rangi — hamma rang toʻplamida bir xil qizil */
+const SITE_RED = '#c8372d';
 const SUN0 = { month: 6, day: 21, hour: 15.5 };
 
 export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}): TaxtaResult {
@@ -125,10 +127,11 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length; shadow.push(`<path d="${ringD([r[i], r[j], q[j], q[i]])}"/>`); }
   };
 
-  type Item = { label: string; fill: string; at: XY | null; mark?: 'hatch' | 'line' | 'dash' | 'zone' };
+  type Item = { label: string; fill: string; at: XY | null; mark?: 'hatch' | 'line' | 'dash' | 'zone' | 'site' };
   const out: string[] = [], legend: Item[] = [];
   // hovlilar: shartli belgilar yozuv qatlamida ham kerak — hisob qatlamdan qatʼi nazar
   const yards = doc.settings.yards ? landscape(doc) : [];
+  if (site) legend.push({ label: tr('Uchastka chegarasi'), fill: SITE_RED, at: null, mark: 'site' });
   if (yards.some(y => y.green.length)) legend.push({ label: tr('Hovli koʻkalamzori'), fill: C.green, at: null });
   if (yards.some(y => y.play.length)) legend.push({ label: tr('Bolalar va sport maydonchalari'), fill: C.play, at: null });
   // cheklovlar (1-qadam «Mavjud holat va cheklovlar»): zonalar uchastka bilan kesishgan (limitZones), oʻqlar — hujjatdan
@@ -225,7 +228,8 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     if (lim?.soft.length) g(lim.soft.map(z => `<path d="${polyD(z.rings)}" fill="${C.red}" fill-opacity=".08" stroke="${C.red}" stroke-width="1.1" stroke-dasharray="6 4" fill-rule="evenodd"/>`).join(''));
     if (eluAx.length) out.push(`<g${clipA}>${eluAx.map(e => `<path d="M${e.pts.map(P).join('L')}" fill="none" stroke="${C.red}" stroke-width="1.3" stroke-dasharray="11 4 2 4"/>` + e.poles.filter(vis).map(p => { const v = V(p); return `<rect x="${n1(v[0] - 2.6)}" y="${n1(v[1] - 2.6)}" width="5.2" height="5.2" fill="${C.white}" stroke="${C.red}" stroke-width="1"/>`; }).join('')).join('')}</g>`);
     // 7. uchastka chegarasi
-    if (site) g(`<path d="${polyD(site)}" fill="none" stroke="${C.flat ? C.ink : C.white}" stroke-width="${C.flat ? '1' : '1.6'}" stroke-dasharray="10 6" stroke-opacity=".95"/>`);
+    // 16.12 (egasi): uchastka chegarasi — qizil shtrix-punktir (hamma rang toʻplamida)
+    if (site) g(`<path d="${polyD(site)}" fill="none" stroke="${SITE_RED}" stroke-width="1.8" stroke-dasharray="14 4 3 4" stroke-linejoin="round"/>`);
   }
 
   // --- shartli belgilar: dahalar funksiyasi boʻyicha (USES tartibida), koʻchalar ---
@@ -287,7 +291,8 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     const showFloors = marks !== 'yoq' && blds.length > 0, ex = expl.length ? expl.length + 2.4 : 0;
     // 16.12: roʻyxat boʻlsa «Joylashuv» oʻrni ham qatorlarga beriladi (koordinata pastki izohga koʻchadi)
     const lh = Math.max(ex ? 19 : 22, Math.min(31, Math.floor((ex ? 642 : 492) / Math.max(1, items.length + rows.length + ex))));   // belgilar koʻpaysa qatorlar zichlashadi
-    const sw = (it: Item, x: number, y: number) => it.mark === 'line' ? `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y}" stroke="${it.fill}" stroke-width="4" stroke-linecap="round"/>`
+    const sw = (it: Item, x: number, y: number) => it.mark === 'site' ? `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y}" stroke="${it.fill}" stroke-width="1.8" stroke-dasharray="7 2 2 2"/>`
+      : it.mark === 'line' ? `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y}" stroke="${it.fill}" stroke-width="4" stroke-linecap="round"/>`
       : it.mark === 'dash' ? `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y}" stroke="${it.fill}" stroke-width="1.6" stroke-dasharray="8 3 2 3"/>`
       : it.mark === 'zone' ? `<rect x="${x}" y="${y - 7}" width="22" height="14" rx="2" fill="${it.fill}" fill-opacity=".12" stroke="${it.fill}" stroke-width="1.1" stroke-dasharray="4 3"/>`
       : `<rect x="${x}" y="${y - 7}" width="22" height="14" rx="2" fill="${it.fill}" stroke="${C.flat ? C.ink : C.white}" stroke-opacity="${C.flat ? '.35' : '1'}" stroke-width="${C.flat ? '.6' : '.8'}"/>` + (it.mark === 'hatch' ? `<path d="M${x + 2},${y + 7}l14,-14M${x + 9},${y + 7}l13,-13M${x + 16},${y + 7}l6,-6" stroke="${C.ink}" stroke-opacity=".55" stroke-width=".8" fill="none"/>` : '');
@@ -307,9 +312,9 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
       expl.forEach((r, i) => { const y = ey + 30 + i * lh;
         txt += `<text x="${LX}" y="${y}" font-size="13" font-weight="700">${esc(r[0])}</text><text x="${LX + 52}" y="${y}" font-size="13">${esc(r[1])}</text><text x="${RX}" y="${y}" font-size="13.5" font-weight="700" text-anchor="end">${esc(r[2])}</text><line x1="${LX}" y1="${y + 8}" x2="${RX}" y2="${y + 8}" stroke="${T}" stroke-width=".5" opacity="${C.flat ? '.2' : '.45'}"/>`; });
     } else {
-      txt += cap(LX, jy, tr('Joylashuv'));
+      txt += cap(LX, jy, tr('Joylashuv (taxta)'));
       txt += `<text x="${LX}" y="${jy + 30}" font-size="14">${where}</text>`;
-      if (sun) txt += `<text x="${LX}" y="${jy + 52}" font-size="12.5" opacity=".92">${tr('Soya')}: ${fmtSun(o.sun as { month: number; day: number; hour: number } | undefined, tr)} · ${tr('quyosh balandligi')} ${uzNum(sun.alt)}°</text>`;
+      if (sun) txt += `<text x="${LX}" y="${jy + 52}" font-size="12.5" opacity=".92">${tr('Soya (taxta)')}: ${fmtSun(o.sun as { month: number; day: number; hour: number } | undefined, tr)} · ${tr('quyosh balandligi')} ${uzNum(sun.alt)}°</text>`;
     }
     const na = -(o.rot ?? 0);
     const bar0 = [10, 20, 25, 50, 100, 200, 250, 500].reduce((a, b) => (b * k <= 150 ? b : a), 10);
