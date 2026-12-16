@@ -9569,5 +9569,16 @@
 "Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.": "Техникалық-экономикалық негіздеме: инвестор мен банк үшін, әр шешім сандармен негізделеді.",
 "Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.": "Толық мастер-жоспар: ресми тапсыру үшін барлық қадамдардың нәтижесі.",
 "Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.": "Құрамды өзіңіз таңдадыңыз. Деңгейді бассаңыз, тізім соған қарай қайта құрылады.",
-"«${n}» darajasi: ${b} sahifa": "«${n}» деңгейі: ${b} бет"
+"«${n}» darajasi: ${b} sahifa": "«${n}» деңгейі: ${b} бет",
+"xaritada chizish va harakatni sinash": "картада сызу және қозғалысты сынау",
+"Pavilyon": "Павильон",
+"Peshtaxta": "Сауда сөресі",
+"B2 (yashil bufer)": "B2 (жасыл буфер)",
+"B3 (fasad oldi)": "B3 (қасбет алды)",
+"maxsus bufer (alleya, yashil zona)": "арнайы буфер (аллея, жасыл аймақ)",
+"oraliq ≥ ${n} m": "аралық ≥ ${n} м",
+"yoʻl chetidan ≥ ${n} m": "жиектастан ≥ ${n} м",
+"fasaddan ≥ ${n} m": "қасбеттен ≥ ${n} м",
+"piyodalar zonasi ≥ ${n} m": "жаяу жүргіншілер аймағы ≥ ${n} м",
+"Dizayn-kod 2-ilova": "Дизайн-код, 2-қосымша"
 }
