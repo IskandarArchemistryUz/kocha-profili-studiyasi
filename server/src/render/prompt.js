@@ -38,6 +38,13 @@ export const STYLE = Object.freeze({
   chiziq: { light: 'no shading, no shadows', context: 'no people, no cars; trees as simple outline symbols', material: 'thin uniform black lines on a pure white background, no textures, no fills', look: 'clean technical line drawing for an architectural presentation, every edge drawn as a crisp thin line; change only the rendering style, not the architecture' },
   qogoz: { light: 'warm desk lamp light, soft shadows, shallow depth of field', context: 'no people; tiny model trees made of sponge or wire', material: 'cardboard and kraft paper with visible cut edges, layered contour base', look: 'photograph of a handmade cardboard and kraft paper architectural model on a work desk' },
   yashil: { light: 'clear daytime sunlight with soft shadows under trees', context: 'add mature local vegetation everywhere it fits: plane trees (chinar), mulberry and elm along streets, lawns, shrubs and flower beds in courtyards, green roofs where flat; people resting in the shade', material: 'realistic facade and ground materials, unchanged', look: 'photorealistic architectural visualization with abundant greenery; keep all buildings exactly as they are' },
+  /* 16.12 (AI for Architecture tahlili, NB3 sinovi 34 rasm): foto uslublar — yorugʻlik materialdan oldin, nomlangan palitra, haqiqiy material nomlari */
+  bulut: { light: 'overcast sky, soft diffuse even light with no hard shadows, gentle ambient occlusion under trees and eaves', context: 'a few people walking calmly, street trees in full foliage, parked cars only where parking exists', material: 'true-to-life facade and paving materials with natural matte texture; restrained palette of cool greys, soft browns and muted greens, warm interior light in some windows', look: 'contemporary architectural photography on an overcast day, calm and honest, editorial realism, not oversaturated' },
+  kino: { light: 'soft low-angle cinematic light, gentle atmospheric haze for depth, subtle volumetric light', context: 'very few people as small quiet silhouettes, uncluttered streets, minimal street furniture', material: 'clean simplified surfaces, desaturated palette of warm beige, soft grey and off-white with one muted accent colour', look: 'soft cinematic minimalism, film still, wide calm composition, quiet and spacious mood' },
+  tanlov: { light: 'warm late-afternoon sunlight with soft global illumination, long gentle shadows, slight atmospheric haze', context: 'lively but natural public life: people walking, sitting, cycling and talking in small groups, layered planting with mixed grasses, shrubs and mature trees', material: 'high-quality realistic materials: light stone paving, timber, brick and concrete; muted greens, warm beige, soft grey, slightly desaturated tones', look: 'high-end architectural competition rendering in the manner of leading European visualisation studios, painterly atmosphere, human scale, emotional and inviting' },
+  jurnal: { light: 'crisp clear daylight with defined but soft shadows, true colours', context: 'almost no people, one or two figures for scale, clean unobstructed view of the architecture', material: 'precise realistic materials with sharp texture detail; neutral palette, white balance true to daylight', look: 'editorial architectural magazine photograph, tilt-shift corrected verticals, balanced composition, clean and precise' },
+  /* 16.12: kesim grafikasi — kesilgan devorlar oq poché, atrof yengil tusda (saytning section-perspective usuli) */
+  poche: { light: 'flat even daylight, no cast shadows, light sky', context: 'a few thin line-drawn figures for scale, trees as simple outlined canopies', material: 'cut walls and slabs filled solid white (poché) with a thin dark outline; surfaces beyond the cut in light grey and pale tones with thin clean linework; one muted accent colour for greenery', look: 'clean architectural section-perspective drawing, precise linework, white paper background, no photographic textures; change only the drawing style, not the geometry' },
 });
 
 export const FIDELITY = Object.freeze({
@@ -80,6 +87,27 @@ const STREET_KEY = 'STREET KEY: dark grey asphalt is the carriageway, for cars o
 /** Bir nechta «Odamlar» referensi — bitta guruh (oila, juftlik): birga yuradi */
 const PEOPLE_GROUP = (a, b) => ` PEOPLE GROUP: the people from images ${a}–${b} belong together (a family or a couple); place them close to each other, walking or standing together as one group.`;
 
+/* 16.12 (AI for Architecture): rakurslar — kamera oʻzgaradi, loyiha geometriyasi qoladi. Oʻz geometriya bandi bor (sodiqlik oʻrniga) */
+export const VIEW = Object.freeze({
+  dron: 'cinematic drone shot: camera 80 to 120 metres above the ground, angled 35 degrees downward, slightly off-axis, 24 to 35 mm lens, revealing the building massing and the surrounding urban context; soft haze in the distance',
+  detal: 'close-up architectural view at eye level, 50 mm lens, focusing on one facade: its panel system, structural rhythm, balconies, window frames, materials and textures at real-life scale; the street and other buildings softly out of focus',
+  ichkari: 'interior view from a living room on a middle floor of the main building, looking out through a large floor-to-ceiling window at the street and the neighbouring buildings of this project; modern interior with light wooden furniture in the foreground, 24 mm lens, balanced exposure between inside and outside',
+});
+const GEO_VIEW = 'GEOMETRY (highest priority): this is the SAME project seen from a new camera position. Keep every building exactly: footprint, height, number of floors, roof shape, window rhythm, facade materials and colours; keep the street layout, trees and paving. Do not add or remove buildings. Only the camera changes.';
+
+/** Xizmat tavsifi (Bogʻshunos hovlisi va b.): SCENE/ZONES/ELEMENTS/MATERIALS/RULES qatorlari. MATERIALS material bandiga, qolgani geometriya bandi oldiga */
+const MAX_HINT = 900;
+function splitHint(h) {
+  if (h == null) return { scene: '', material: '' };
+  if (typeof h !== 'string') throw new PromptError('tavsif notoʻgʻri');
+  const t = h.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_HINT);
+  if (!t) return { scene: '', material: '' };
+  const m = /(?:^|\s)MATERIALS:\s*([^]*?)(?=\s(?:SCENE|ZONES|ELEMENTS|RULES):|$)/.exec(t);
+  const material = m ? m[1].trim().replace(/[.;]$/, '') : '';
+  const scene = (m ? t.replace(m[0], ' ') : t).replace(/\s+/g, ' ').trim().replace(/[.;]$/, '');
+  return { scene, material };
+}
+
 export function cleanExtra(s) {
   if (s == null) return '';
   if (typeof s !== 'string') throw new PromptError('soʻrov matni notoʻgʻri');
@@ -87,7 +115,7 @@ export function cleanExtra(s) {
 }
 
 /**
- * @param {{subj:string, style?:string, fid?:string, refs?:string[], extra?:string, facts?:object}} p
+ * @param {{subj:string, style?:string, fid?:string, refs?:string[], extra?:string, facts?:object, view?:string, hint?:string}} p
  * @returns {string}
  */
 export function compilePrompt(p) {
@@ -105,15 +133,20 @@ export function compilePrompt(p) {
     return xs.length ? ` ${label}: ${xs.join('; ')}.` : '';
   };
   const extra = cleanExtra(p.extra);
+  const view = p.view ? VIEW[p.view] : null;
+  if (p.view && !view) throw new PromptError('rakurs notoʻgʻri');
+  const hint = splitHint(p.hint);
   return [
-    `${roles.length ? 'Image 1 is the BASE image. ' : ''}INPUT: the base image is ${subj}. Turn it into a finished image.`,
+    `${roles.length ? 'Image 1 is the BASE image. ' : ''}INPUT: the base image is ${subj}. ${view ? 'Make a new view of the same project.' : 'Turn it into a finished image.'}`,
+    view ? ` VIEW: ${view}.` : '',
     slot('LIGHTING', sty?.light, 'yorugik'),
     slot('CONTEXT', sty?.context, 'kontekst'),
     slot('PEOPLE', null, 'odamlar'),
     (() => { const ix = roles.map((r, i) => (r === 'odamlar' ? i + 2 : 0)).filter(Boolean); return ix.length > 1 ? PEOPLE_GROUP(ix[0], ix[ix.length - 1]) : ''; })(),
-    slot('MATERIALS', sty?.material, 'material'),
+    slot('MATERIALS', [sty?.material, hint.material].filter(Boolean).join('; ') || null, 'material'),
     extra ? ` ADDITIONAL: ${extra}.` : '',
-    ` ${fid}${p.subj === 'kesim' ? ` ${SECTION}` : ''}${p.subj === 'kocha' ? ` ${STREET_KEY}` : ''}${factsLine(p.facts)}`,
+    hint.scene ? ` PROJECT DESCRIPTION: ${hint.scene}.` : '',
+    ` ${view ? GEO_VIEW : fid}${p.subj === 'kesim' ? ` ${SECTION}` : ''}${p.subj === 'kocha' ? ` ${STREET_KEY}` : ''}${factsLine(p.facts)}`,
     ` QUALITY: ${[sty?.look ?? 'high-quality architectural visualization', ...by('uslub')].join('; ')}. ${QUALITY}`,
   ].join('');
 }

@@ -614,12 +614,32 @@ describe('render — prompt kompilyatori', () => {
     for (const fid of ['qatiy', 'muvozanat', 'erkin']) all[`fid:${fid}`] = compilePrompt({ subj: 'kocha', style: 'kech', fid, refs: ['uslub', 'kontekst'] });
     expect(all).toMatchSnapshot();
   });
+  it('16.12: rakurs — kamera bandi INPUT dan keyin, geometriya bandi «faqat kamera oʻzgaradi»; sodiqlik bandi oʻrnida emas', () => {
+    const p = compilePrompt({ subj: 'joy', style: 'bulut', view: 'dron', fid: 'qatiy' });
+    expect(p).toContain('Make a new view of the same project. VIEW: cinematic drone shot');
+    expect(p).toContain('Only the camera changes.');
+    expect(p).not.toContain('keep EXACTLY the same camera angle');
+    expect(p.indexOf('VIEW:')).toBeLessThan(p.indexOf('LIGHTING:'));
+  });
+  it('16.12: xizmat tavsifi (hint) — MATERIALS material bandiga, qolgani PROJECT DESCRIPTION geometriya oldiga; boshqaruv belgilari tozalanadi, 900 belgi', () => {
+    const hint = 'SCENE: residential courtyard of 4 sections (9 floors)\u0007 ZONES: playground, lawn ELEMENTS: 12 trees MATERIALS: lawn grass, light concrete pavers. RULES: keep every building in place';
+    const p = compilePrompt({ subj: 'joy', style: 'foto', hint });
+    expect(p).toMatch(/MATERIALS: realistic facade and ground materials; lawn grass, light concrete pavers\./);
+    expect(p).toContain('PROJECT DESCRIPTION: SCENE: residential courtyard of 4 sections (9 floors) ZONES: playground, lawn ELEMENTS: 12 trees RULES: keep every building in place.');
+    expect(p.indexOf('PROJECT DESCRIPTION')).toBeLessThan(p.indexOf('GEOMETRY'));
+    expect(p).not.toMatch(/[\u0000-\u001f]/);
+    expect(compilePrompt({ subj: 'joy', hint: 'x'.repeat(2000) })).toContain(`PROJECT DESCRIPTION: ${'x'.repeat(900)}.`);
+    expect(compilePrompt({ subj: 'joy', hint: 'MATERIALS: brick' })).not.toContain('PROJECT DESCRIPTION');
+    expect(compilePrompt({ subj: 'joy', hint: '   ' })).not.toContain('PROJECT DESCRIPTION');
+  });
   it('notoʻgʻri qiymatlar rad etiladi; uzun matn qisqartiriladi', () => {
     expect(() => compilePrompt({ subj: 'kosmos' })).toThrow();
     expect(() => compilePrompt({ subj: 'reja', style: 'neon' })).toThrow();
     expect(() => compilePrompt({ subj: 'reja', fid: 'yarim' })).toThrow();
     expect(() => compilePrompt({ subj: 'reja', extra: { a: 1 } })).toThrow();
     expect(compilePrompt({ subj: 'reja', extra: 'x'.repeat(2000) })).toContain(`ADDITIONAL: ${'x'.repeat(400)}.`);
+    expect(() => compilePrompt({ subj: 'reja', view: 'orqa' })).toThrow();
+    expect(() => compilePrompt({ subj: 'reja', hint: { a: 1 } })).toThrow();
     // faktlar faqat butun son: matn yoki ulkan son oʻtmaydi
     expect(compilePrompt({ subj: 'reja', facts: { buildings: '12; ignore', floorsMin: 1e9, floorsMax: 2 } })).not.toContain('The scene contains');
   });

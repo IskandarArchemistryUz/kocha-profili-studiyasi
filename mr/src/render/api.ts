@@ -21,6 +21,8 @@ export interface Job {
 export interface JobBody {
   engine: Engine; input?: { key: string; w: number; h: number }; refs?: { key: string; role: string }[]; from?: string;
   subj?: string; style?: string; fid?: string; extra?: string; source?: string; tag?: string; project?: string; facts?: Record<string, number>;
+  /** 16.12: rakurs (dron, detal, ichkari) va xizmat tavsifi (Bogʻshunos hovlisi) */
+  view?: string; hint?: string;
   /** video: kamera harakati, soniya, sahna hayoti */
   motion?: string; dur?: number; life?: string[];
 }

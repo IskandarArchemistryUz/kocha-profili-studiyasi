@@ -9445,6 +9445,20 @@
 "Vertikal qirqim": ["","Vertical section","Вертикальный разрез"],
 "Vertikal reja yozuvlari": ["","Grading plan labels","Подписи вертикальной планировки"],
 "Yangi binolar": ["","New buildings","Новые здания"],
-"Yangi daraxtlar": ["","New trees","Новые деревья"]
+"Yangi daraxtlar": ["","New trees","Новые деревья"],
+"Bulutli kun": ["","Overcast day","Пасмурный день"],
+"Kino minimal": ["","Cinematic minimal","Кино-минимализм"],
+"Tanlov renderi": ["","Competition render","Конкурсный рендер"],
+"Jurnal surati": ["","Magazine photo","Журнальное фото"],
+"Kesim grafikasi": ["","Section drawing","Графика разреза"],
+"Dron": ["","Drone","Дрон"],
+"Fasad detali": ["","Facade detail","Деталь фасада"],
+"Ichkaridan tashqariga": ["","From inside out","Изнутри наружу"],
+"Rakurslar toʻplami": ["","Set of views","Набор ракурсов"],
+"Rasm × 3": ["","Image × 3","Изображение × 3"],
+"dron, fasad detali, ichkaridan tashqariga · ${c} tanga": ["","drone, facade detail, from inside out · ${c} credits","дрон, деталь фасада, изнутри наружу · ${c} монет"],
+"Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga": ["","Set of views: drone, facade detail, from inside out","Набор ракурсов: дрон, деталь фасада, изнутри наружу"],
+"Uslubni tanlash: foto va grafika": ["","Choose a style: photo and graphic","Выбор стиля: фото и графика"],
+"3 ta rasm · ${c} tanga": ["","3 images · ${c} credits","3 изображения · ${c} монет"]
 }
 }
