@@ -17,6 +17,7 @@ import type { XY, Variant } from './types';
 import type { Ctx, Analysis } from './analyze';
 import { Grid, fillMPoly, strokeLine, distance, contour, chaikin, simplify, len, area, andNot, interp } from './grid';
 import { paveOf } from './pave';
+import polygonClipping from 'polygon-clipping';
 import { placeBlocks, progVec, fitoutAll, suggest, varProg, ELEM, type Prog } from './dastur';
 
 type Tier = Variant['paths'][number]['tier'];
@@ -151,6 +152,19 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
       let bd = Infinity; for (const o of paths) { if (o === p || o.style === 'kesishma') continue; for (let k = 1; k < o.g.length; k++) { const a = o.g[k - 1], b = o.g[k], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((e[0] - a[0]) * dx + (e[1] - a[1]) * dy) / L2)), c: XY = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(c[0] - e[0], c[1] - e[1]); if (d < bd && d <= o.w / 2 + 3) { bd = d; to = c; } } } }
     else { const k = G.idx(to[0], to[1]); if (k >= 0 && C.fire?.[k]) to = [to[0] + ux * (p.w / 2 + 0.4), to[1] + uy * (p.w / 2 + 0.4)]; }
     if (to) { if (head) p.g = [to, ...p.g]; else p.g = [...p.g, to]; } }
+  // uch darvoza / podyezd / uchastka chetidan ≤ 6 m da toʻxtab qolgan boʻlsa — oxirigacha yetkaziladi (egasi: «oxirigacha borib ulanmayapti»)
+  if (opt.hovli) { const tg: XY[] = [...gates, ...(opt.pods ?? [])];
+    for (const p of paths) for (const head of [false, true]) { if (p.style === 'kesishma' || p.g.length < 2) continue; const e = head ? p.g[0] : p.g[p.g.length - 1];
+      if (paths.some(o => o !== p && near(e, o.g, o.w / 2 + 0.3))) continue; const k0 = G.idx(e[0], e[1]); if (k0 >= 0 && C.fire?.[k0]) continue;
+      // avval darvoza (fasaddagi eshik, ≤ 5 m) — podyezd oldi nuqtasidan eshikkacha ham yetkaziladi; boʻlmasa eng yaqin nishon ≤ 6 m
+      let best: XY | null = null, bd = 5; for (const q of gates) { const d = Math.hypot(q[0] - e[0], q[1] - e[1]); if (d > 0.6 && d < bd) { bd = d; best = q; } }
+      if (!best) { bd = 6; for (const q of tg) { const d = Math.hypot(q[0] - e[0], q[1] - e[1]); if (d > 0.6 && d < bd) { bd = d; best = q; } } }
+      // ilmoq boʻlmasin: nishondan uzoqlashtiradigan oxirgi nuqtalar olinadi; nishon orqada/yonda boʻlsa oxirgi nuqta almashtiriladi
+      if (best) { const q = best, g = head ? [...p.g].reverse() : [...p.g], dq = (a: XY) => Math.hypot(q[0] - a[0], q[1] - a[1]);
+        while (g.length > 2 && dq(g[g.length - 2]) < dq(g[g.length - 1])) g.pop();
+        const L = g[g.length - 1], P = g[g.length - 2], u = [L[0] - P[0], L[1] - P[1]], lu = Math.hypot(u[0], u[1]) || 1, dl = dq(L);
+        if (dl > 0.3 && ((q[0] - L[0]) * u[0] + (q[1] - L[1]) * u[1]) / lu >= 0.7 * dl) g.push(q); else g[g.length - 1] = q;
+        p.g = head ? g.reverse() : g; } } }
   // hovlida ikki uchi ham hech narsaga tutashmagan yoki bir uchi osilgan qisqa (< 20 m) boʻlak olinadi — «oʻzi uchun» yoʻl boʻlmaydi
   if (opt.hovli) { const out = G.u8(); for (let k = 0; k < G.n; k++) out[k] = C.site[k] ? 0 : 1; const dOut = distance(G, out), dPl = distance(G, mrPlay);
     const anch = (p: Variant['paths'][number], q: XY) => { const k = G.idx(q[0], q[1]); return k < 0 || dOut[k] <= 3 || dPl[k] <= 1.5 || !!C.fire?.[k] || (opt.pods ?? []).some(d => Math.hypot(d[0] - q[0], d[1] - q[1]) <= 4) || paths.some(o => o !== p && near(q, o.g, o.w / 2 + 0.5)); };
@@ -160,11 +174,12 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
       const onF = (q: XY) => { const k = G.idx(q[0], q[1]); return k >= 0 && !!fireNear && fireNear[k] <= p.w / 2 + 1; };
       if ((!a && !b) || ((!a || !b) && len(p.g) < 20) || (onF(p.g[0]) && onF(p.g[p.g.length - 1]) && len(p.g) < 25)) { paths.splice(i, 1); continue; }
       // podyezd yonida tugagan uch podyezd eshigiga suriladi (ilmoq hosil qilmasdan — oxirgi nuqta almashtiriladi)
-      for (const head of [false, true]) { const e = head ? p.g[0] : p.g[p.g.length - 1], d = (opt.pods ?? []).find(d => { const h = Math.hypot(d[0] - e[0], d[1] - e[1]); return h > 0.8 && h <= 4; }); if (d) { const g = head ? [...p.g].reverse() : [...p.g]; while (g.length > 2 && Math.hypot(g[g.length - 2][0] - d[0], g[g.length - 2][1] - d[1]) < 4) g.pop(); g[g.length - 1] = d; p.g = head ? g.reverse() : g; } } } }
+      for (const head of [false, true]) { const e = head ? p.g[0] : p.g[p.g.length - 1], atGate = gates.some(q => Math.hypot(q[0] - e[0], q[1] - e[1]) < 0.6), d = atGate ? undefined : (opt.pods ?? []).find(d => { const h = Math.hypot(d[0] - e[0], d[1] - e[1]); return h > 0.8 && h <= 4; }); if (d) { const g = head ? [...p.g].reverse() : [...p.g]; while (g.length > 2 && Math.hypot(g[g.length - 2][0] - d[0], g[g.length - 2][1] - d[1]) < 4) g.pop(); g[g.length - 1] = d; p.g = head ? g.reverse() : g; } } } }
   if (opt.hovli) for (let i = paths.length - 1; i >= 0; i--) { const p = paths[i]; if (p.style !== 'kesishma') continue; const ok = (q: XY) => paths.some(o => o.style !== 'kesishma' && near(q, o.g, o.w / 2 + 1.5)); if (!ok(p.g[0]) || !ok(p.g[1])) paths.splice(i, 1); }
   // 16.12 (egasi: «birini tushunib toʻgʻri ulansa»): yongʻin yoʻlagining ikki tomonida unga tutashgan yoʻlaklar juftlanadi —
   // orasiga plita «oʻtish» tasmasi qoʻyiladi (≤ 16 m, toʻliq yongʻin yoʻlagi ustida, qarama-qarshi chetlarda, yoʻnalishdan > 37° ogʻmaydi)
-  if (opt.hovli && C.fire) { const F = C.fire, comp = new Int32Array(G.n).fill(-1); let nc = 0;
+  // 16.12 19:18 egasi: oʻtish plitasi «yongʻin yoʻlagi ustiga chiqib ketish» kabi oʻqiladi — oʻchirildi; yoʻlak yongʻin yoʻlagi chetida yoy bilan tugaydi
+  if (opt.hovli && C.fire && KESISHMA) { const F = C.fire, comp = new Int32Array(G.n).fill(-1); let nc = 0;
     for (let k0 = 0; k0 < G.n; k0++) { if (comp[k0] >= 0 || F[k0] || !C.site[k0]) continue; const st = [k0]; comp[k0] = nc;
       while (st.length) { const k = st.pop()!, x = k % G.nx, y = (k / G.nx) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= G.nx || Y >= G.ny) continue; const q = Y * G.nx + X; if (comp[q] < 0 && !F[q] && C.site[q]) { comp[q] = nc; st.push(q); } } } nc++; }
     const inF2 = (q: XY) => { const k = G.idx(q[0], q[1]); return k >= 0 && F[k] === 1; };
@@ -217,6 +232,8 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
   if (opt.hovli) for (const pd of opt.pods ?? []) { let q: XY | null = null, bd = Infinity;
     for (const p of paths) for (let k = 1; k < p.g.length; k++) { const a = p.g[k - 1], b = p.g[k], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((pd[0] - a[0]) * dx + (pd[1] - a[1]) * dy) / L2)), c: XY = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(c[0] - pd[0], c[1] - pd[1]); if (d < bd) { bd = d; q = c; } }
     const k0 = G.idx(pd[0], pd[1]); if (!q || bd <= 2.5 || bd > 30 || (k0 >= 0 && fireM[k0])) continue;
+    // yoʻl shu podyezd eshigiga (fasaddagi darvoza) allaqachon yetib kelgan boʻlsa — eshik oldidagi nuqtaga alohida «dum» kerak emas
+    const door = gates.find(g => Math.hypot(g[0] - pd[0], g[1] - pd[1]) <= 5); if (door && paths.some(p => near(door, p.g, p.w / 2 + 1))) continue;
     let ok = true; for (let s = 0.15; s < 0.96 && ok; s += 0.05) { const k = G.idx(pd[0] + (q[0] - pd[0]) * s, pd[1] + (q[1] - pd[1]) * s); if (k >= 0 && (fireM[k] || C.bld[k])) ok = false; }
     if (ok) { const sp = { g: [pd, q] as XY[], tier: 'ikkinchi' as Tier, w: vd.wSec }; paths.push(sp); strokeLine(G, hard, sp.g, sp.w); } }
   for (let k = 0; k < G.n; k++) if (pits[k]) hard[k] = 0;   // ulash yoʻli ham yirik daraxt tagini ochiq qoldiradi
@@ -255,6 +272,10 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
       irrLo: Math.round((lawnLeft * 15 + area(G, meadow) * 3 + other * 3) / 1000), irrHi: Math.round((lawnLeft * 20 + area(G, meadow) * 4 + other * 4) / 1000), earth: Math.round(courts.earth), mgnOver: Math.round(mgnOver), lawn: Math.round(lawnLeft), other: Math.round(other) },
     earth: { cut: Math.round(courts.earth / 2), fill: Math.round(courts.earth / 2) },
   };
+  // yongʻin yoʻlagi — Master rejadagi vektor shakli (toʻr konturi ogʻizda «qovuq» beradi); uchastka bilan kesiladi
+  if (opt.hovli && C.fireV?.length) { try { const cl = (r: XY[]): [number, number][] => [...r, r[0]].map(q => [q[0], q[1]]);
+    const fv = polygonClipping.intersection(C.fireV.map(pg => pg.map(cl)) as never, [[cl(C.boundary)]] as never);
+    if (fv.length) V.prog.yongin = fv.map(pg => pg.map(r => r.slice(0, -1).map(q => [q[0], q[1]] as XY))); } catch { /* toʻr konturi qoladi */ } }
   if (opt.hovli) V.pave = paveOf(V.paths, V.prog);
   void A;
   return { V, masks: { hard, ...prog }, ods };
@@ -301,6 +322,7 @@ function dodge1(g: XY[], trees: { p: XY; d: number }[], w: number, m: number, L:
  * 16.12 (egasi: «pojarniy yoʻl alohida, trotuar alohida»): yongʻin yoʻlagi oʻzi qattiq yuza — piyoda yoʻli uning ichida chizilmaydi,
  * yoʻlak chetiga aniq ulanadi (T-tutashma). Ichkaridagi < 3 m boʻlak olinadi; asl uchidagi (podyezd, darvoza) boʻlak har doim qoladi
  */
+const KESISHMA: boolean = false;   // 16.12 19:18: oʻtish plitalari oʻchirilgan (egasi)
 function cutFire(G: Grid, F: Uint8Array, list: Variant['paths'], dF?: Float32Array): Variant['paths'] {
   const inF = (q: XY) => { const k = G.idx(q[0], q[1]); return k >= 0 && F[k] === 1; };
   const edge = (a: XY, b: XY): XY => { const ia = inF(a); let lo = 0, hi = 1; for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (inF([a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]) === ia) lo = m; else hi = m; } const m = (lo + hi) / 2; return [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]; };
@@ -327,7 +349,7 @@ function cutFire(G: Grid, F: Uint8Array, list: Variant['paths'], dF?: Float32Arr
     runs.forEach((r, i) => {
       if (!r.inn && r.keep) { let q = simplify(r.pts, 0.15); if (r.c0) q = ext(q, p.w, false); if (r.c1) q = ext(q, p.w, true); out.push({ ...p, g: q }); }
       // yongʻin yoʻlagini kesib oʻtish (ikki tomonida ham yoʻlak qoldi, ≤ 14 m): tosh-plita «oʻtish» belgisi — yoʻlak uzilmaydi, yongʻin yoʻlagi oʻz rangida qoladi
-      else if (r.inn && i > 0 && i < runs.length - 1 && runs[i - 1].keep && runs[i + 1].keep && len(r.pts) <= 14) out.push({ ...p, g: [r.pts[0], r.pts[r.pts.length - 1]], style: 'kesishma' }); });
+      else if (KESISHMA && r.inn && i > 0 && i < runs.length - 1 && runs[i - 1].keep && runs[i + 1].keep && len(r.pts) <= 14) out.push({ ...p, g: [r.pts[0], r.pts[r.pts.length - 1]], style: 'kesishma' }); });
   }
   return out;
 }

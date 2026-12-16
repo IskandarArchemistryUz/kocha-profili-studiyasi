@@ -34,11 +34,13 @@ const nearestEdge = (q: XY, E: Edge[]): { e: Edge; d: number; c: XY } | null => 
   return best; };
 
 /** bitta yon tomondagi yoy: C — yon chiziq va chet kesishmasi; s — yon chiziq boʻylab mezbondan uzoqlashuvchi; t — chet boʻylab yoʻlakdan uzoqlashuvchi */
-function fillet(C: XY, s: XY, t: XY, r: number): Polygon | null {
+function fillet(C: XY, s: XY, t: XY, r: number, chk?: (T2: XY) => boolean): Polygon | null {
   const cos = Math.max(-1, Math.min(1, dot(s, t))), th = Math.acos(cos);
   if (th > Math.PI * 0.94 || th < 0.5) return null;   // deyarli toʻgʻri chiziq — yoy kerak emas; juda oʻtkir — chetga choʻziladi, olinmaydi
   const d = Math.min(r / Math.tan(th / 2), 2.6), rr = d * Math.tan(th / 2);
-  const T1 = add(C, s, d), T2 = add(C, t, d), bis = unit(add(s, t)), O = add(C, bis, rr / Math.sin(th / 2));
+  const T1 = add(C, s, d), T2 = add(C, t, d);
+  if (chk && !chk(T2)) return r > 0.5 ? fillet(C, s, t, r * 0.6, chk) : null;   // chet egri (qavariq): urinma oyogʻi chetdan chiqib «shox» boʻlmasin — yoy kichraytiriladi
+  const bis = unit(add(s, t)), O = add(C, bis, rr / Math.sin(th / 2));
   const a1 = Math.atan2(T1[1] - O[1], T1[0] - O[0]), a2 = Math.atan2(T2[1] - O[1], T2[0] - O[0]);
   let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
   const n = Math.max(4, Math.ceil(Math.abs(da) / 0.15)), arc: XY[] = [];
@@ -47,7 +49,7 @@ function fillet(C: XY, s: XY, t: XY, r: number): Polygon | null {
 }
 
 /** mezbon yuzalar: yongʻin yoʻlagi va qattiq maydonchalar (yoʻlak ularga tutashadi) */
-const HOSTS = ['yongin', 'bolalar', 'sport_mavjud', 'sport_yangi', 'kattalar', 'xojalik', 'maydon', 'workout', 'skeyt', 'terrasa', 'amfiteatr', 'suv_oyin', 'avtoturargoh', 'xizmat'];
+const HOSTS = ['yongin', 'gulzor', 'bolalar', 'sport_mavjud', 'sport_yangi', 'kattalar', 'xojalik', 'maydon', 'workout', 'skeyt', 'terrasa', 'amfiteatr', 'suv_oyin', 'avtoturargoh', 'xizmat'];
 
 export function paveOf(paths: Variant['paths'], prog: Variant['prog'], r = 1.5): MPoly | undefined {
   try {
@@ -79,8 +81,13 @@ export function paveOf(paths: Variant['paths'], prog: Variant['prog'], r = 1.5):
       }
       if (!B || !u || !tb) continue;
       const n: XY = [-u[1], u[0]], mouth: XY[] = [];
-      for (const sg of [1, -1]) { const P0 = add(B, n, sg * hw), C = xLines(P0, u, B, tb); if (!C || Math.hypot(C[0] - P0[0], C[1] - P0[1]) > 4) continue; mouth.push(C);
-        const t = dot(tb, n) * sg >= 0 ? tb : [-tb[0], -tb[1]] as XY; const f = fillet(C, u, t, r); if (f) parts.push(f); }
+      for (const sg of [1, -1]) { const P0 = add(B, n, sg * hw); let C = xLines(P0, u, B, tb), tC = tb;
+        // mezbon cheti egri (yongʻin yoʻlagi burilishi) boʻlsa urinma chiziq chetdan chetlashadi — «quloq» chiqadi; yon chiziqning chetni haqiqiy kesgan nuqtasi va oʻsha joydagi urinma olinadi
+        if (inHost(e)) { const S = (m: number) => add(P0, u, m); let lo = -6, hi = 6;
+          if (inHost(S(lo)) && !inHost(S(hi))) { for (let it = 0; it < 20; it++) { const m = (lo + hi) / 2; if (inHost(S(m))) lo = m; else hi = m; }
+            C = S((lo + hi) / 2); const ne = nearestEdge(C, hostE); if (ne) tC = unit(sub(ne.e.b, ne.e.a)); } }
+        if (!C || Math.hypot(C[0] - P0[0], C[1] - P0[1]) > 4) continue; mouth.push(C);
+        const t = dot(tC, n) * sg >= 0 ? tC : [-tC[0], -tC[1]] as XY; const f = fillet(C, u, t, r, inHost(e) ? (T2: XY) => (nearestEdge(T2, hostE)?.d ?? 9) <= 0.12 : undefined); if (f) parts.push(f); }
       if (mouth.length === 2) mouths.push({ B, m: [mouth[0], mouth[1]] });
     }
     // tugunlar (bir nechta yoʻlak uchi bir joyda): har qoʻshni ikki qoʻl orasida yoy — Y/X tutashmalar ham silliq
