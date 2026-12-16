@@ -1,0 +1,75 @@
+import { describe, it, expect } from 'vitest';
+import { rakurslar, inCone, clear, RK_NOM, type RkBld, type RkStreet } from '../../src/scene/rakurslar';
+
+/** 2 × 3 bino, bitta koʻcha (x oʻqi boʻylab 300 m, 20 m), binolar koʻchaning shimolida; 2-guruh — hovli */
+function korpus(): { b: RkBld[]; s: RkStreet[] } {
+  const sq = (x: number, y: number, w = 24, d = 14): [number, number][] => [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
+  const b: RkBld[] = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+    const r = sq(40 + i * 60, 20 + j * 50), c: [number, number] = [52 + i * 60, 27 + j * 50];
+    b.push({ id: `b${i}${j}`, r, top: 18 + i * 6, c, grp: j ? 'g2' : 'g1', floors: 6 + i * 2 });
+  }
+  b.push({ id: 'b9', r: sq(100, 120), top: 24, c: [112, 127], grp: 'g2', floors: 8 });
+  return { b, s: [{ id: 's1', a: [[0, 0], [300, 0]], w: 20 }] };
+}
+
+describe('rakurslar: 6 kanon kamera haqiqiy geometriyadan', () => {
+  it('6 ta kamera, tartib va nomlar; boʻsh sahnada — hech narsa', () => {
+    const { b, s } = korpus(), cams = rakurslar(b, s, 225);
+    expect(cams.map(c => c.id)).toEqual(['kocha', 'hovli', 'balkon', 'detal', 'dron', 'qush']);
+    for (const c of cams) { expect(c.nom).toBe(RK_NOM[c.id]); expect(c.hint.length).toBeGreaterThan(40); expect(c.hint.length).toBeLessThan(900); }
+    expect(rakurslar([], s)).toEqual([]);
+  });
+  it('koʻcha: koʻz balandligi 1,6 m, 2 nuqtali, qatnov qismidan (oʻqdan 2 m, binolarga qarshi tomonda), kadrda binolar bor', () => {
+    const { b, s } = korpus(), k = rakurslar(b, s)[0];
+    expect(k.pos[1]).toBeCloseTo(1.6); expect(k.lens).toBe(28); expect(k.two).toBe(true);
+    expect(k.pos[2]).toBeCloseTo(-2, 5);              // binolar y > 0 → kamera oʻqdan 2 m janubda (daraxt qatori ortida emas)
+    expect(k.tgt[2]).toBeGreaterThan(k.pos[2]);       // binolar tomonga qaraydi
+    expect(clear([k.pos[0], k.pos[2]], b)).toBe(true);
+    expect(inCone(k, b, 140).length).toBeGreaterThanOrEqual(2);
+    expect(k.facts.floorsMin).toBeGreaterThanOrEqual(6); expect(k.facts.buildings).toBeUndefined();
+  });
+  it('hovli va balkon — eng koʻp binoli guruh (g2) ichida; balkon 6–16 m balandlikda hovli markaziga qaraydi', () => {
+    const { b, s } = korpus(), [, h, bk] = rakurslar(b, s);
+    const g2 = b.filter(x => x.grp === 'g2'), cx = g2.reduce((t, x) => t + x.c[0], 0) / g2.length, cy = g2.reduce((t, x) => t + x.c[1], 0) / g2.length;
+    expect(Math.hypot(h.pos[0] - cx, h.pos[2] - cy)).toBeCloseTo(22, 0); expect(h.pos[1]).toBeCloseTo(1.6);
+    expect(bk.pos[1]).toBeGreaterThanOrEqual(6); expect(bk.pos[1]).toBeLessThanOrEqual(16);
+    expect(bk.tgt[0]).toBeCloseTo(cx, 5); expect(bk.tgt[2]).toBeCloseTo(cy, 5);
+  });
+  it('detal — eng baland binoning ochiq uzun fasadi, devordan 12–26 m, 20 mm; dron quyosh tomondan 100 m, 35°; qush oʻq boʻylab 180 m', () => {
+    const { b, s } = korpus(), [, , , d, dr, q] = rakurslar(b, s, 225);
+    const tall = b.slice().sort((p, r) => r.top - p.top)[0];
+    expect(d.lens).toBe(20); expect(d.pos[1]).toBeCloseTo(1.2); expect(d.facts.floorsMax).toBe(tall.floors); expect(d.tgt[1]).toBeCloseTo(tall.top * 0.55);
+    const P: [number, number] = [d.pos[0], d.pos[2]];
+    expect(clear(P, b, 4)).toBe(true);                // bino ichida emas, devorlardan ≥ 4 m
+    const ys = tall.r.map(p => p[1]), xs = tall.r.map(p => p[0]);
+    const dy = Math.max(Math.min(...ys) - P[1], P[1] - Math.max(...ys)), dx = Math.max(Math.min(...xs) - P[0], P[0] - Math.max(...xs));
+    expect(Math.max(dx, dy)).toBeGreaterThanOrEqual(12 - 1e-6); expect(Math.max(dx, dy)).toBeLessThanOrEqual(26 + 1e-6);
+    expect(dy).toBeGreaterThan(dx);                   // uzun (24 m) fasad qarshisida, torets (14 m) emas
+    expect(dr.pos[1]).toBe(100); const cx = b.reduce((t, x) => t + x.c[0], 0) / b.length;
+    expect(dr.pos[0]).toBeLessThan(cx);                // 225° — janubi-gʻarbdan (x kamayadi)
+    expect(Math.hypot(dr.pos[0] - dr.tgt[0], dr.pos[2] - dr.tgt[2])).toBeCloseTo(100 / Math.tan(35 * Math.PI / 180), 3);
+    expect(dr.facts.buildings).toBe(7); expect(q.facts.buildings).toBe(7);
+    expect(q.pos).toEqual([-160, 180, 0]); expect(q.tgt).toEqual([150, 0, 0]); expect(q.lens).toBe(50);
+  });
+  it('clear: bino ichi va devor yaqini — yoʻq; ochiq joy — ha', () => {
+    const { b } = korpus();
+    expect(clear([52, 27], b)).toBe(false); expect(clear([40, 18.5], b)).toBe(false); expect(clear([40, 10], b)).toBe(true);
+  });
+  it('koʻcha yoʻq — xayoliy oʻq qamrov chetidan tashqarida; yopiq perimetr blokda ham 6 ta kamera, hech biri bino ichida emas', () => {
+    const { b } = korpus(), cams = rakurslar(b, [], 180);
+    expect(cams).toHaveLength(6); expect(cams[5].pos[1]).toBe(180);
+    expect(cams[0].pos[1]).toBeCloseTo(1.6); expect(clear([cams[0].pos[0], cams[0].pos[2]], b)).toBe(true);
+    expect(cams[0].pos[2]).toBeLessThan(20);          // binolar y ≥ 20 — kamera janubiy chetdan tashqarida
+    // yopiq halqa (4 devor) — koʻcha yoʻq
+    const ring: RkBld[] = [
+      { id: 'n', r: [[0, 86], [100, 86], [100, 100], [0, 100]], top: 21, c: [50, 93], grp: 'g', floors: 7 },
+      { id: 's', r: [[0, 0], [100, 0], [100, 14], [0, 14]], top: 21, c: [50, 7], grp: 'g', floors: 7 },
+      { id: 'w', r: [[0, 14], [14, 14], [14, 86], [0, 86]], top: 21, c: [7, 50], grp: 'g', floors: 7 },
+      { id: 'e', r: [[86, 14], [100, 14], [100, 86], [86, 86]], top: 21, c: [93, 50], grp: 'g', floors: 7 },
+    ];
+    const rc = rakurslar(ring, []);
+    expect(rc.map(c => c.id)).toEqual(['kocha', 'hovli', 'balkon', 'detal', 'dron', 'qush']);
+    for (const c of rc) expect(ring.some(x => { const xs = x.r.map(p => p[0]), ys = x.r.map(p => p[1]); return c.pos[0] > Math.min(...xs) && c.pos[0] < Math.max(...xs) && c.pos[2] > Math.min(...ys) && c.pos[2] < Math.max(...ys) && c.pos[1] < x.top; })).toBe(false);
+  });
+});

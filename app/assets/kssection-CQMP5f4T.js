@@ -1,0 +1,1 @@
+export{t as ksSectionSvg}from"./kssection-DRsX81_g.js";

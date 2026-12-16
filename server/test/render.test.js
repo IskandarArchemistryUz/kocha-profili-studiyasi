@@ -746,3 +746,14 @@ describe('render — R2 imzosi', () => {
     expect(p.url).toContain('X-Amz-Expires=300');
   });
 });
+
+it('16.12 rakurs kadri: bino soni berilmasa ham qavatlar gapi toʻliq', () => {
+  const a = compilePrompt({ subj: 'reja', style: 'foto', fid: 'qatiy', refs: [], facts: { floorsMin: 8, floorsMax: 8 }, hint: 'View from an upper-floor balcony. FOREGROUND (add): railing, table.' });
+  expect(a).toContain('The scene contains buildings of exactly 8 floors.');
+  expect(a).toContain('PROJECT DESCRIPTION: View from an upper-floor balcony. FOREGROUND (add): railing, table.');
+  expect(a.indexOf('PROJECT DESCRIPTION')).toBeLessThan(a.indexOf('GEOMETRY'));
+  const b = compilePrompt({ subj: 'reja', style: 'foto', fid: 'qatiy', refs: [], facts: { floorsMin: 4, floorsMax: 7 } });
+  expect(b).toContain('The scene contains buildings of 4 to 7 floors.');
+  const c = compilePrompt({ subj: 'reja', style: 'foto', fid: 'qatiy', refs: [], facts: { buildings: 40, floorsMin: 2, floorsMax: 9 } });
+  expect(c).toContain('The scene contains exactly 40 buildings, 2 to 9 floors.');
+});

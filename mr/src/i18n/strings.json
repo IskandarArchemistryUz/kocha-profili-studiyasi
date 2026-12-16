@@ -9458,6 +9458,19 @@
 "dron, fasad detali, ichkaridan tashqariga · ${c} tanga": ["","drone, facade detail, from inside out · ${c} credits","дрон, деталь фасада, изнутри наружу · ${c} монет"],
 "Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga": ["","Set of views: drone, facade detail, from inside out","Набор ракурсов: дрон, деталь фасада, изнутри наружу"],
 "Uslubni tanlash: foto va grafika": ["","Choose a style: photo and graphic","Выбор стиля: фото и графика"],
-"3 ta rasm · ${c} tanga": ["","3 images · ${c} credits","3 изображения · ${c} монет"]
+"3 ta rasm · ${c} tanga": ["","3 images · ${c} credits","3 изображения · ${c} монет"],
+"${n} kadr": ["","${n} frames","${n} кадров"],
+"koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat": ["","street, courtyard, balcony, facade detail, drone, bird's-eye — automatic","улица, двор, балкон, деталь фасада, дрон, с высоты птичьего полёта — автоматически"],
+"Avval binolar kerak — «Hajmlar» qadamida yarating.": ["","Buildings are needed first — create them in the Massing step.","Сначала нужны здания — создайте их на шаге «Объёмы»."],
+"Rakurslar olinmadi": ["","Could not capture the views","Не удалось получить ракурсы"],
+"${n} / ${m} kadr": ["","${n} / ${m} frames","${n} / ${m} кадров"],
+"Renderga yuborish · ${n} kadr": ["","Send to Render · ${n} frames","Отправить в рендер · ${n} кадров"],
+"Koʻcha, odam boʻyi": ["","Street, eye level","Улица, уровень глаз"],
+"Hovli ichi": ["","Inside the courtyard","Внутри двора"],
+"Balkondan": ["","From a balcony","С балкона"],
+"Fasad detali, pastdan": ["","Facade detail, from below","Деталь фасада, снизу"],
+"Dron, qiya": ["","Drone, oblique","Дрон, наклонный вид"],
+"Qush parvozi": ["","Bird's-eye view","С высоты птичьего полёта"],
+"Kadrlar sahnaning haqiqiy kamerasidan olindi: koʻcha, hovli, balkon, fasad detali, dron, qush parvozi. Keraksizini olib tashlang, oʻz koʻrinishingizni qoʻshing — Render har kadrni oʻz prompti bilan chizadi.": ["","Frames are taken from real cameras in the scene: street, courtyard, balcony, facade detail, drone, bird's-eye. Remove the ones you don't need, add your own view — Render draws each frame with its own prompt.","Кадры сняты реальными камерами сцены: улица, двор, балкон, деталь фасада, дрон, с высоты птичьего полёта. Уберите лишние, добавьте свой вид — Рендер нарисует каждый кадр со своим промптом."]
 }
 }

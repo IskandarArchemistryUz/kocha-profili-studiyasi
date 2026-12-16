@@ -9457,5 +9457,18 @@
 "dron, fasad detali, ichkaridan tashqariga · ${c} tanga": "dron, detalle de fachada, desde el interior · ${c} créditos",
 "Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga": "Conjunto de vistas: dron, detalle de fachada, desde el interior",
 "Uslubni tanlash: foto va grafika": "Elegir estilo: foto y gráfico",
-"3 ta rasm · ${c} tanga": "3 imágenes · ${c} créditos"
+"3 ta rasm · ${c} tanga": "3 imágenes · ${c} créditos",
+"${n} kadr": "${n} encuadres",
+"koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat": "calle, patio, balcón, detalle de fachada, dron, vista de pájaro — automático",
+"Avval binolar kerak — «Hajmlar» qadamida yarating.": "Primero se necesitan edificios: créelos en el paso Volúmenes.",
+"Rakurslar olinmadi": "No se pudieron obtener los encuadres",
+"${n} / ${m} kadr": "${n} / ${m} encuadres",
+"Renderga yuborish · ${n} kadr": "Enviar a Render · ${n} encuadres",
+"Koʻcha, odam boʻyi": "Calle, a la altura de los ojos",
+"Hovli ichi": "Dentro del patio",
+"Balkondan": "Desde un balcón",
+"Fasad detali, pastdan": "Detalle de fachada, desde abajo",
+"Dron, qiya": "Dron, oblicuo",
+"Qush parvozi": "Vista de pájaro",
+"Kadrlar sahnaning haqiqiy kamerasidan olindi: koʻcha, hovli, balkon, fasad detali, dron, qush parvozi. Keraksizini olib tashlang, oʻz koʻrinishingizni qoʻshing — Render har kadrni oʻz prompti bilan chizadi.": "Los encuadres se toman con cámaras reales de la escena: calle, patio, balcón, detalle de fachada, dron, vista de pájaro. Quite los que no necesite, añada su propia vista: Render dibuja cada encuadre con su propio prompt."
 }

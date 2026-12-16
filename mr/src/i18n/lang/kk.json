@@ -9457,5 +9457,18 @@
 "dron, fasad detali, ichkaridan tashqariga · ${c} tanga": "дрон, қасбет бөлшегі, іштен сыртқа · ${c} кредит",
 "Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga": "Ракурстар жинағы: дрон, қасбет бөлшегі, іштен сыртқа",
 "Uslubni tanlash: foto va grafika": "Стиль таңдау: фото және графика",
-"3 ta rasm · ${c} tanga": "3 сурет · ${c} кредит"
+"3 ta rasm · ${c} tanga": "3 сурет · ${c} кредит",
+"${n} kadr": "${n} кадр",
+"koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat": "көше, аула, балкон, қасбет детальы, дрон, құс ұшымы — автоматты",
+"Avval binolar kerak — «Hajmlar» qadamida yarating.": "Алдымен ғимараттар керек — «Көлемдер» қадамында жасаңыз.",
+"Rakurslar olinmadi": "Ракурстар алынбады",
+"${n} / ${m} kadr": "${n} / ${m} кадр",
+"Renderga yuborish · ${n} kadr": "Рендерге жіберу · ${n} кадр",
+"Koʻcha, odam boʻyi": "Көше, көз деңгейі",
+"Hovli ichi": "Аула іші",
+"Balkondan": "Балконнан",
+"Fasad detali, pastdan": "Қасбет детальы, төменнен",
+"Dron, qiya": "Дрон, көлбеу",
+"Qush parvozi": "Құс ұшымы",
+"Kadrlar sahnaning haqiqiy kamerasidan olindi: koʻcha, hovli, balkon, fasad detali, dron, qush parvozi. Keraksizini olib tashlang, oʻz koʻrinishingizni qoʻshing — Render har kadrni oʻz prompti bilan chizadi.": "Кадрлар сахнаның нақты камераларынан алынды: көше, аула, балкон, қасбет детальы, дрон, құс ұшымы. Қажетсіздерін алып тастаңыз, өз көрінісіңізді қосыңыз — Рендер әр кадрды өз промптымен салады."
 }

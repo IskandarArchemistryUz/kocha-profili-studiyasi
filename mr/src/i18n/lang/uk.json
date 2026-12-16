@@ -9457,5 +9457,18 @@
 "dron, fasad detali, ichkaridan tashqariga · ${c} tanga": "дрон, деталь фасаду, зсередини · ${c} кредитів",
 "Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga": "Набір ракурсів: дрон, деталь фасаду, зсередини",
 "Uslubni tanlash: foto va grafika": "Вибір стилю: фото і графіка",
-"3 ta rasm · ${c} tanga": "3 зображення · ${c} кредитів"
+"3 ta rasm · ${c} tanga": "3 зображення · ${c} кредитів",
+"${n} kadr": "${n} кадрів",
+"koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat": "вулиця, двір, балкон, деталь фасаду, дрон, з висоти пташиного польоту — автоматично",
+"Avval binolar kerak — «Hajmlar» qadamida yarating.": "Спочатку потрібні будівлі — створіть їх на кроці «Обʼєми».",
+"Rakurslar olinmadi": "Не вдалося отримати ракурси",
+"${n} / ${m} kadr": "${n} / ${m} кадрів",
+"Renderga yuborish · ${n} kadr": "Надіслати в рендер · ${n} кадрів",
+"Koʻcha, odam boʻyi": "Вулиця, рівень очей",
+"Hovli ichi": "Усередині двору",
+"Balkondan": "З балкона",
+"Fasad detali, pastdan": "Деталь фасаду, знизу",
+"Dron, qiya": "Дрон, похилий",
+"Qush parvozi": "З висоти пташиного польоту",
+"Kadrlar sahnaning haqiqiy kamerasidan olindi: koʻcha, hovli, balkon, fasad detali, dron, qush parvozi. Keraksizini olib tashlang, oʻz koʻrinishingizni qoʻshing — Render har kadrni oʻz prompti bilan chizadi.": "Кадри зняті реальними камерами сцени: вулиця, двір, балкон, деталь фасаду, дрон, з висоти пташиного польоту. Приберіть зайві, додайте свій вигляд — Рендер намалює кожен кадр зі своїм промптом."
 }

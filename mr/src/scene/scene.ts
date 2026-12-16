@@ -27,7 +27,8 @@ import { CC } from './context3d';
 import { computePlan, interiorPoint, corridor } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive, bufferLocal, szzOf, type Limit } from '../core/limits';
-import { profileById } from '../core/profiles';
+import { profileById, profileWidth } from '../core/profiles';
+import { rakurslar, type RkCam } from './rakurslar';
 import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, roofFloors, roofRise, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
@@ -2870,7 +2871,10 @@ export class Scene3D {
   }
 
   /** Quyosh holati (balandlik, azimut — shimoldan soat yoʻnalishida, °): yorugʻlik va soyalar */
+  /** oxirgi quyosh azimuti (gradus) — avtomat rakurslar (dron quyosh tomondan) */
+  sunAz = 225;
   setSun(alt: number, az: number): void {
+    this.sunAz = az;
     const a = alt * Math.PI / 180, z = az * Math.PI / 180, up = Math.max(0.02, Math.sin(a));
     const dir = new THREE.Vector3(Math.sin(z) * Math.cos(a), up, -Math.cos(z) * Math.cos(a)).normalize();
     this.sun.position.copy(dir.multiplyScalar(1500));
@@ -3257,6 +3261,27 @@ export class Scene3D {
       const top = b.r.flatMap(p => pr(p[0], p[1], b.top + b.rise)), bot = b.r.flatMap(p => pr(p[0], p[1], b.base));
       return { id: b.id, top, bot, d: Math.round(cam.position.distanceTo(new THREE.Vector3(b.c[0], b.top, -b.c[1])) * 10) / 10 };
     });
+  }
+
+  /**
+   * 16.12 (egasi, «Avtomat rakurslar»): sahnadan 6 kanon kamera (scene/rakurslar.ts) va har birining kadri (16:9 PNG).
+   * Kamera, koʻrinish turi va obyektiv avvalgi holatiga qaytariladi. Loyiha yoʻq — boʻsh.
+   */
+  rakursKadrlari(ratio = 16 / 9): { cam: RkCam; img: string }[] {
+    const d = this.lastDoc; if (!d) return [];
+    const fr = frame(d.origin), fl = new Map(d.buildings.map(b => [b.id, b]));
+    const bld = this.bldTops().map(t => { const b = fl.get(t.id)!; return { id: t.id, r: t.r, top: t.top + t.rise, c: t.c, grp: b.gen?.grp ?? '', floors: b.floors }; });
+    const streets = d.streets.map(st => ({ id: st.id, a: st.axis.map(fr.toLocal), w: profileWidth(profileById(st.profile)) }));
+    const cams = rakurslar(bld, streets, this.sunAz); if (!cams.length) return [];
+    const prev = this.getCamera(), out: { cam: RkCam; img: string }[] = [];
+    try {
+      for (const c of cams) {
+        const gy = (x: number, y: number) => this.H(x, y);   // relyef: koʻz balandligi yerdan
+        this.setCamera({ mode: 'persp', pos: [c.pos[0], c.pos[1] + (c.pos[1] < 30 ? gy(c.pos[0], c.pos[2]) : 0), -c.pos[2]], target: [c.tgt[0], c.tgt[1] + (c.tgt[1] < 30 ? gy(c.tgt[0], c.tgt[2]) : 0), -c.tgt[2]], zoom: 1, lens: c.lens, twoPoint: c.two });
+        out.push({ cam: c, img: this.snapshot(ratio) });
+      }
+    } finally { this.setCamera(prev); }
+    return out;
   }
 
   /** Sahna rasmi; kadr nisbati berilsa — markazdan shu nisbatda kesiladi */

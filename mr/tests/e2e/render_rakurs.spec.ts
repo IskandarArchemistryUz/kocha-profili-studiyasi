@@ -9,7 +9,7 @@ test('Render tabi: rakurs tanlash oynasi, rakurs → Render studiyasi', async ({
   await page.click('#svcTab-ren');
   const pick = page.locator('#renPick');
   await expect(pick).toBeVisible();
-  await expect(pick.locator('[data-ren-view]')).toHaveCount(2);
+  await expect(pick.locator('[data-ren-view]')).toHaveCount(3);   // 16.12: + «Rakurslar toʻplami»
   await expect(pick.locator('[data-ren-view="v_t1"]')).toContainText('Janubdan');
   await pick.locator('[data-ren-view="v_t1"]').click();
   await page.waitForURL(/render\.html\?p=/, { timeout: 30_000 });

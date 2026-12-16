@@ -1158,17 +1158,39 @@ export class Editor {
       await sendToRender({ name: v ? `${doc.name} · ${v.name}` : doc.name, from: 'mr', subj: 'reja', img }, svcHref('./render.html', doc.id));
     } catch (e) { toast(`Render: ${(e as Error).message}`); }
   }
-  /** Yuqoridagi «Render» tabi: rakurslar roʻyxati (har biri — kadr nomi va turi) va «Joriy koʻrinish»; rakurs yoʻq boʻlsa — darhol joriy */
+  /**
+   * 16.12 (egasi, «Avtomat rakurslar»): sahnadan 6 kanon kadr (scene/rakurslar.ts) → tasma oynasi (ui/rakurswin.ts) → Render toʻplami.
+   * Har kadr — alohida asos rasm, oʻz prompti (hint: kadr turi, balkonda old plan) va faktlari (qavatlar) bilan.
+   */
+  private async rakursToplam(): Promise<void> {
+    const sc = this.scene, doc = this.store.doc;
+    if (!doc.buildings.some(b => b.floors > 0)) { toast(tr('Avval binolar kerak — «Hajmlar» qadamida yarating.')); return; }
+    const { openRakursWin, rkItem } = await import('./rakurswin');
+    const shots = sc.rakursKadrlari(16 / 9);
+    if (!shots.length) { toast(tr('Rakurslar olinmadi')); return; }
+    openRakursWin({
+      items: shots.map(x => rkItem(x.cam, x.img)), coins: 2,
+      current: () => ({ id: 'joriy', nom: tr('Joriy koʻrinish'), sub: `${sc.lens} mm`, img: sc.snapshot(16 / 9) }),
+      onSend: async sel => {
+        const { sendSetToRender } = await import('../render/inbox');
+        await this.saver.flush().catch(() => undefined);
+        zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: tr('Rakurslar toʻplami'), obj: 'toplam', payload: { updated: doc.updated, n: sel.length } });
+        await sendSetToRender(sel.map(x => ({ name: `${doc.name} · ${x.nom}`, from: 'mr' as const, subj: 'reja' as const, img: x.img, ...(x.hint ? { hint: x.hint } : {}), ...(x.facts && Object.keys(x.facts).length ? { facts: x.facts } : {}) })), svcHref('./render.html', doc.id));
+      },
+    });
+  }
+  /** Yuqoridagi «Render» tabi: rakurslar roʻyxati (har biri — kadr nomi va turi), «Joriy koʻrinish» va «Rakurslar toʻplami» */
   private renPick(from: Element): void {
     const doc = this.store.doc; this.closePop();
-    if (!doc.views.length) { void this.viewToRender(); return; }
     const vname = (m: string) => tr(m === 'persp' ? 'Persp' : m === 'axo' ? 'Akso' : 'Reja');
     const p = h('div', { class: 'pop', 'data-for': 'renPick', role: 'dialog', 'aria-label': tr('Renderga qaysi rakurs?') },
       h('div', { class: 'popbody', id: 'renPick' },
         h('div', { class: 'glabel' }, h('span', {}, tr('Renderga qaysi rakurs?'))),
         h('div', { class: 'group views' }, ...doc.views.map(v => h('button', { class: 'mi', 'data-ren-view': v.id, onclick: () => { this.closePop(); void this.viewToRender(v); } },
           h('b', {}, v.name), h('span', {}, `${vname(v.mode)}${v.mode === 'persp' ? ` · ${v.lens} mm` : ''} · ${tr(FRAMES.find(f => f.id === v.frame)?.name ?? 'Erkin')}`))),
-          h('button', { class: 'mi', 'data-ren-view': '', onclick: () => { this.closePop(); void this.viewToRender(); } }, h('b', {}, tr('Joriy koʻrinish')), h('span', {}, tr('sahnada hozir koʻringani'))))));
+          h('button', { class: 'mi', 'data-ren-view': '', onclick: () => { this.closePop(); void this.viewToRender(); } }, h('b', {}, tr('Joriy koʻrinish')), h('span', {}, tr('sahnada hozir koʻringani'))),
+          // 16.12 (egasi): sahnadan 6 kanon kamera — kadrlar tasmasi → Render «Rakurslar toʻplami»
+          h('button', { class: 'mi', 'data-ren-view': 'toplam', onclick: () => { this.closePop(); void this.rakursToplam(); } }, h('b', {}, `${tr('Rakurslar toʻplami')} · ${tf('${n} kadr', { n: 6 })}`), h('span', {}, tr('koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat'))))));
     p.addEventListener('click', ev => ev.stopPropagation());
     const r = from.getBoundingClientRect(); p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`;
     document.body.append(p); this.pop = p;
