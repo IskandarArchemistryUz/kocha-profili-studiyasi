@@ -23,6 +23,7 @@ import { kolba, sirkul } from '../ui/kolba';
 import { svcBackdrop, svcGlow } from '../ui/backdrop';
 import { otishEnter, otishLinks } from '../ui/otish';
 import { mrBackBtn } from '../ui/mrback';
+import { sahnaBtn } from '../ui/sahna';   // 16.12: sahna rejimi (P / Esc) — Koʻchasoz, Joyshunos kabi; Renderda sarlavha va yozish qatori yashirinadi
 import { logoSvg } from '../ui/logo';
 import { onTheme } from '../ui/theme';
 import { tr, tf, getLang, setLang, onLang } from '../i18n';
@@ -142,6 +143,7 @@ function renderHeader(): void {
     h('nav', { class: 'svc', 'aria-label': tr('Xizmatlar') }, ...SERVICES.map(s => h('a', { href: s.href, class: s.cur ? 'on' : '', 'aria-current': s.cur ? 'page' : null, 'data-svc': s.id }, h('i', { style: `background:${s.color}` }), tr(s.name), s.beta ? h('em', { class: 'beta' }, 'beta') : null))),
     h('span', { class: 'sp' }),
     ...(SODDA ? [h('div', { class: 'seg sm rs-modes', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'rsMode' }, ...([['sahna', 'Sahna', IC2.image], ['taxta', 'Taxta', IC2.board]] as const).map(([k, n, i]) => h('button', { type: 'button', 'aria-pressed': MODE === k, 'data-mode': k, onclick: () => setMode(k) }, ic(i), tr(n))))] : []),
+    ...(SODDA ? [sahnaBtn()] : []),
     // 08.12 (egasi: bitta Sozlamalar): til, tema va hisob — bitta tugma (ui/settings.ts)
     userMenu('ren', { onLang: l => setLang(l) }),
   );
@@ -824,7 +826,7 @@ function runSkill(s: Skill): void {
 }
 
 /* ---- yozish qatori (1) ---- */
-const fitTa = (): void => { rsTa.style.height = 'auto'; rsTa.style.height = `${Math.min(110, Math.max(22, rsTa.scrollHeight))}px`; };
+const fitTa = (): void => { rsTa.style.height = 'auto'; rsTa.style.height = `${rsTa.value ? Math.min(110, Math.max(22, rsTa.scrollHeight)) : 22}px`; };   // 16.12: boʻsh maydon — bir qator (uzun izoh ikki qatorga choʻzmasin)
 rsTa.value = A.extra;
 rsTa.oninput = () => {
   const v = rsTa.value, m = /^\/([\w-]*)$/.exec(v);
@@ -851,7 +853,7 @@ function rowEl(): (Node | null)[] {
   const tuned = A.fid !== 'qatiy' || (A.n ?? 1) !== 1 || plusFor(A);
   return [
     chipBtn('plus', [ic(IC2.plus)], 'q', tr('Qoʻshish')),
-    chipBtn('asos', b ? [h('img', { src: b.img, alt: '' }), h('span', {}, tr('Asos')), h('b', {}, b.name), ic(ICON.chev)] : [ic(IC2.image), h('b', {}, tr('Asos tanlang'))], b ? '' : 'need'),
+    chipBtn('asos', b ? [h('img', { src: b.img, alt: '' }), h('span', {}, tr('Asos')), h('b', {}, b.name), ic(ICON.chev)] : [ic(IC2.image), h('b', {}, tr('Asos tanlang'))], b ? '' : 'need', b ? `${tr('Asos')}: ${b.name}` : ''),   // 16.12: past ekranda faqat rasm — nomi title da
     ...REFS.map((r, i) => h('span', { class: 'rs-chip ref', 'data-ref': i },
       h('img', { src: r.img, alt: r.name }),
       h('button', { type: 'button', class: 'rl', 'data-pop': `role:${i}`, 'aria-haspopup': 'listbox', 'aria-expanded': pop === `role:${i}`, onclick: () => (pop === `role:${i}` ? closePop() : openPop(`role:${i}`)) }, tr((ROLES.find(x => x[0] === r.role) ?? ROLES[0])[1])),
