@@ -9,7 +9,10 @@
 export type Pt = [number, number];
 /** brush / erase: r — mo'yqalam radiusi, rasm eniga nisbatan; lasso — yopiq kontur ichi to'ladi */
 export type Stroke = { tool: 'brush' | 'erase'; r: number; pts: Pt[] } | { tool: 'lasso'; pts: Pt[] };
-export interface Mark { id: string; text: string; strokes: Stroke[] }
+/** whole — «butun obyektga yoyish» (16.12, egasi): belgi obyektning bir qismi, o'zgarish butun obyektga (binoning butun seksiyasi) */
+export interface Mark { id: string; text: string; strokes: Stroke[]; whole?: boolean }
+/** whole berilmagan bo'lsa — yoqilgan */
+export const isWhole = (m: Mark): boolean => m.whole !== false;
 
 export const MAX_MARKS = 6;
 export const MAX_TEXT = 240;
@@ -145,4 +148,50 @@ export function markCenter(m: Mark): Pt | null {
 export function maskPad(w: number): { grow: number; soft: number } {
   const grow = Math.max(3, Math.round(w * 0.006));
   return { grow, soft: grow };
+}
+
+/** Toraytirish (kvadrat minimum) */
+export function erode(a: Uint8ClampedArray, w: number, h: number, r: number): Uint8ClampedArray {
+  const inv = new Uint8ClampedArray(a.length); for (let i = 0; i < a.length; i++) inv[i] = 255 - a[i];
+  const d = dilate(inv, w, h, r); for (let i = 0; i < d.length; i++) d[i] = 255 - d[i];
+  return d;
+}
+
+/** «Butun obyekt» uchun model niqobi: belgidan shuncha kengroq (rasm uzun tomoniga nisbatan) — model obyektni to'liq qamray olsin */
+export const WHOLE_REACH = 0.14;
+
+/**
+ * 16.12 (egasi: «faqat bo'yalgan joy o'zgardi, seksiyaning qolgani eski rangda qoldi»): model butun obyektni o'zgartiradi,
+ * lekin qat'iy niqob uni belgigacha kesardi. Endi: model o'zgartirgan (farq > thr) va belgiga TUTASH joylar qabul qilinadi —
+ * belgidan boshlab o'zgargan piksellar bo'ylab to'ldirish (8 qo'shni), limit ichida. Uzoqdagi tasodifiy o'zgarish (shovqin,
+ * boshqa bino) belgiga tutash bo'lmagani uchun asl holida qoladi. Hammasi kichik o'lchamda (≤2048) — tez.
+ * orig, edit — RGBA; seed, limit — alfa (0/255). Natija: seed ∪ tutash o'zgargan joy (0/255).
+ */
+export function growByChange(orig: Uint8ClampedArray, edit: Uint8ClampedArray, seed: Uint8ClampedArray, limit: Uint8ClampedArray, w: number, h: number, shift: [number, number, number] = [0, 0, 0], thr = 54): Uint8ClampedArray {
+  const n = w * h;
+  let ch: Uint8ClampedArray = new Uint8ClampedArray(n);
+  for (let p = 0; p < n; p++) {
+    if (!limit[p]) continue;
+    const i = p * 4;
+    const d = Math.abs(orig[i] - edit[i] - shift[0]) + Math.abs(orig[i + 1] - edit[i + 1] - shift[1]) + Math.abs(orig[i + 2] - edit[i + 2] - shift[2]);
+    if (d > thr) ch[p] = 255;
+  }
+  // ochish (1 px): ingichka shovqin ko'priklari uziladi; keyin yopish (2 px): deraza, chok kabi kichik teshiklar to'ladi
+  ch = dilate(erode(ch, w, h, 1), w, h, 1);
+  ch = erode(dilate(ch, w, h, 2), w, h, 2);
+  const out = new Uint8ClampedArray(n), st = new Int32Array(n); let top = 0;
+  for (let p = 0; p < n; p++) if (seed[p] > 127) { out[p] = 255; st[top++] = p; }
+  while (top) {
+    const p = st[--top], x = p % w, y = (p - x) / w;
+    for (let dy = -1; dy <= 1; dy++) {
+      const yy = y + dy; if (yy < 0 || yy >= h) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx; if (xx < 0 || xx >= w) continue;
+        const q = yy * w + xx;
+        if (!out[q] && ch[q]) { out[q] = 255; st[top++] = q; }
+      }
+    }
+  }
+  // yopiq teshiklar (oyna oynasi o'zgarmagan bo'lsa ham obyekt ichida) — chegarasi yo'q bo'lsa ham farqi yo'q, shuning uchun qoldiriladi
+  return out;
 }

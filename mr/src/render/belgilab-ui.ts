@@ -8,7 +8,7 @@
 import './belgilab.css';
 import { h, svgIcon, fmt, toast } from '../ui/dom';
 import { tr, tf } from '../i18n';
-import { MARK_COLORS, MAX_MARKS, MAX_TEXT, QUICK, composite, colorShift, dilate, feather, fitSize, markCenter, maskPad, outsideChange, readyMarks, share, whyNot, type Mark, type Pt, type Stroke } from './belgilab';
+import { MARK_COLORS, MAX_MARKS, MAX_TEXT, QUICK, WHOLE_REACH, composite, colorShift, dilate, feather, fitSize, growByChange, isWhole, markCenter, maskPad, outsideChange, readyMarks, share, whyNot, type Mark, type Pt, type Stroke } from './belgilab';
 
 export interface BgSubmit { input: Blob; w: number; h: number; mask: Blob; guide: Blob; marks: { text: string }[] }
 export interface BgOpen {
@@ -85,7 +85,7 @@ export function openBelgilab(o: BgOpen): void {
   const im = new Image(); if (/^https?:/.test(o.img)) im.crossOrigin = 'anonymous';
   let marks: Mark[] = [newMark()], act = 0, tool: Tool = 'brush', size = 0.03, phase: 'draw' | 'busy' | 'review' = 'draw';
   const hist: { ids: string[] }[] = [];
-  let res: { comp: HTMLCanvasElement; raw: HTMLImageElement; blob: Blob; outside: number } | null = null, view: View = 'cmp', split = 0.5;
+  let res: { comp: HTMLCanvasElement; raw: HTMLImageElement; blob: Blob; outside: number; grown: number } | null = null, view: View = 'cmp', split = 0.5;
   let cur: { s: Stroke; ids: string[] } | null = null, hover: Pt | null = null;
 
   const cv = h('canvas', { class: 'bg-cv', id: 'bgCv' }) as HTMLCanvasElement;
@@ -174,6 +174,8 @@ export function openBelgilab(o: BgOpen): void {
         h('textarea', { class: 'input bg-ta', rows: 2, maxlength: MAX_TEXT, disabled: lock, placeholder: tr('Nima qilish kerak? Masalan: tomni yashil tom qil, quyosh panellari qoʻsh'),
           onfocus: () => { if (act !== i) { act = i; paintTools(); markCur(); draw(); } },
           oninput: (e: Event) => { m.text = (e.target as HTMLTextAreaElement).value; paintFoot(); paintTools(); } }, m.text),
+        h('label', { class: 'bg-whole', title: tr('Belgi obyektning bir qismi boʻlsa (masalan, binoning bir joyi) — oʻzgarish butun obyektga, seksiyaga tarqaladi. Oʻchirilsa — faqat boʻyalgan joy oʻzgaradi.'), onclick: (e: Event) => e.stopPropagation() },
+          h('input', { type: 'checkbox', checked: isWhole(m), disabled: lock, onchange: (e: Event) => { m.whole = (e.target as HTMLInputElement).checked; } }), h('span', {}, tr('Butun obyektga yoyish'))),
         i === act && !lock ? h('div', { class: 'bg-quick' }, ...QUICK.map(([n, t]) => h('button', { type: 'button', class: 'chip', onclick: (e: Event) => { e.stopPropagation(); m.text = (m.text.trim() ? `${m.text.trim()}; ` : '') + tr(t); paint(); focusText(); } }, tr(n)))) : null)),
       marks.length < MAX_MARKS && !lock ? h('button', { type: 'button', class: 'btn btn-sm bg-add', id: 'bgAdd', disabled: !marks[marks.length - 1].strokes.length, onclick: addMark }, ic(IC.plus), tr('Yangi belgi')) : null));
   }
@@ -182,7 +184,9 @@ export function openBelgilab(o: BgOpen): void {
     if (phase === 'review' && res) {
       const pct = res.outside * 100;
       foot.replaceChildren(
-        h('p', { class: 'bg-note ok', id: 'bgOut' }, pct >= 0.1 ? tf('Model belgidan tashqarida ${p} % joyni ham oʻzgartirgan edi — asl holiga qaytarildi.', { p: fmt(pct, 1) }) : tr('Belgidan tashqarida oʻzgarish yoʻq.')),
+        h('p', { class: 'bg-note ok', id: 'bgOut' },
+          res.grown >= 0.001 ? tf('Oʻzgarish belgiga tutash butun obyektga yoyildi (+${g} % rasm). ', { g: fmt(res.grown * 100, 1) }) : '',
+          pct >= 0.1 ? tf('Model boshqa joyda ${p} % ni ham oʻzgartirgan edi — asl holiga qaytarildi.', { p: fmt(pct, 1) }) : tr('Boshqa joyda oʻzgarish yoʻq.')),
         h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'bgSave', onclick: () => void doSave() }, tr('Natijani saqlash')),
         h('div', { class: 'bg-two' },
           h('button', { type: 'button', class: 'btn btn-sm', id: 'bgRedo', onclick: () => { phase = 'draw'; res = null; paint(); } }, tr('Belgilarni oʻzgartirish')),
@@ -301,6 +305,7 @@ export function openBelgilab(o: BgOpen): void {
     if (!im.naturalWidth) return;
     if (pan) { panX = pan.px + e.clientX - pan.x; panY = pan.py + e.clientY - pan.y; clampPan(stage.clientWidth, stage.clientHeight); draw(); return; }
     const p = at(e);
+    if (cmpDrag && e.pointerType === 'mouse' && !(e.buttons & 1)) cmpDrag = false;   // qo'yib yuborilgan (pointerup yo'qolgan bo'lsa ham)
     if (cmpDrag) { split = Math.min(1, Math.max(0, p[0])); draw(); return; }
     hover = phase === 'draw' && inside(p) ? p : null;
     if (cur) { const l = cur.s.pts[cur.s.pts.length - 1], d = Math.hypot(p[0] - l[0], p[1] - l[1]); if (d > 0.002 / z) cur.s.pts.push([Math.min(1.02, Math.max(-0.02, p[0])), Math.min(1.02, Math.max(-0.02, p[1]))]); }
@@ -347,7 +352,13 @@ export function openBelgilab(o: BgOpen): void {
       const bg = base.getContext('2d')!; bg.fillStyle = '#fff'; bg.fillRect(0, 0, sz.w, sz.h); bg.drawImage(im, 0, 0, sz.w, sz.h);
       const small = unionAlpha(ms, sz.w, sz.h);
       if (share(small) < 0.0005) throw new Error(tr('Belgilangan joy juda kichik'));
-      const mSmall = dilate(small, sz.w, sz.h, maskPad(sz.w).grow);
+      // «butun obyekt» belgilari uchun model niqobi ancha kengroq — obyektning qolgan qismini ham o'zgartira olsin
+      const wm = ms.filter(isWhole), sm = ms.filter(m => !isWhole(m));
+      const sWhole = wm.length ? unionAlpha(wm, sz.w, sz.h) : null, sStrict = sm.length ? unionAlpha(sm, sz.w, sz.h) : null;
+      const reach = Math.round(Math.max(sz.w, sz.h) * WHOLE_REACH), lim = sWhole ? dilate(sWhole, sz.w, sz.h, reach) : null;
+      const mSmall = new Uint8ClampedArray(sz.w * sz.h);
+      if (lim) mSmall.set(lim);
+      if (sStrict) { const d = dilate(sStrict, sz.w, sz.h, maskPad(sz.w).grow); for (let i = 0; i < d.length; i++) if (d[i] > mSmall[i]) mSmall[i] = d[i]; }
       const guide = document.createElement('canvas'); guide.width = sz.w; guide.height = sz.h;
       const gg = guide.getContext('2d')!; gg.drawImage(base, 0, 0);
       // yo'l-yo'riqda rang va raqam — yuborilayotgan tartibda (server «Region j» ni shu rang bilan ataydi)
@@ -355,7 +366,7 @@ export function openBelgilab(o: BgOpen): void {
       ms.forEach((m, j) => { const c = markCenter(m); if (c) badge(gg, j + 1, MARK_COLORS[j % MARK_COLORS.length], c[0] * sz.w, c[1] * sz.h, Math.max(12, sz.w / 70)); });
       const [input, mask, gd] = await Promise.all([toBlob(base, 'image/webp', 0.92), toBlob(alphaCanvas(mSmall, sz.w, sz.h)), toBlob(guide, 'image/webp', 0.85)]);
       setBusy(tr('Tahrirlanmoqda… (20–60 soniya)'));
-      const rawBlob = await o.submit({ input: input.type === 'image/webp' ? input : await toBlob(base, 'image/png'), w: sz.w, h: sz.h, mask, guide: gd, marks: ms.map(m => ({ text: m.text.trim() })) }, setBusy);
+      const rawBlob = await o.submit({ input: input.type === 'image/webp' ? input : await toBlob(base, 'image/png'), w: sz.w, h: sz.h, mask, guide: gd, marks: ms.map(m => ({ text: m.text.trim(), whole: isWhole(m) })) }, setBusy);
       setBusy(tr('Asl rasm ustiga qoʻyilmoqda…'));
       const raw = await loadImg(URL.createObjectURL(rawBlob));
       // asl o'lchamda: asl piksellar + natija (cho'zilgan) faqat yumshatilgan niqob ichida
@@ -365,12 +376,25 @@ export function openBelgilab(o: BgOpen): void {
       const ec = document.createElement('canvas'); ec.width = W; ec.height = H;
       const eg = ec.getContext('2d', { willReadFrequently: true })!; eg.imageSmoothingQuality = 'high'; eg.drawImage(raw, 0, 0, W, H);
       const edit = eg.getImageData(0, 0, W, H).data;
-      const full = unionAlpha(ms, W, H), pad = maskPad(sz.w);
+      const pad = maskPad(sz.w);
+      let full = sStrict ? unionAlpha(sm, W, H) : new Uint8ClampedArray(W * H), grown = 0;
+      if (sWhole && lim) {
+        // model o'zgartirgan va belgiga tutash joy — kichik o'lchamda topiladi, keyin asl o'lchamga cho'ziladi
+        const sc = document.createElement('canvas'); sc.width = sz.w; sc.height = sz.h;
+        const sg = sc.getContext('2d', { willReadFrequently: true })!; sg.imageSmoothingQuality = 'high'; sg.drawImage(raw, 0, 0, sz.w, sz.h);
+        const eS = sg.getImageData(0, 0, sz.w, sz.h).data, oS = bg.getImageData(0, 0, sz.w, sz.h).data;
+        const reg = dilate(growByChange(oS, eS, sWhole, lim, sz.w, sz.h, colorShift(oS, eS, mSmall)), sz.w, sz.h, 1);
+        grown = Math.max(0, share(reg) - share(sWhole));
+        const up = document.createElement('canvas'); up.width = W; up.height = H;
+        const ug = up.getContext('2d', { willReadFrequently: true })!; ug.imageSmoothingQuality = 'high'; ug.drawImage(alphaCanvas(reg, sz.w, sz.h), 0, 0, W, H);
+        const ud = ug.getImageData(0, 0, W, H).data, fw = unionAlpha(wm, W, H);
+        for (let p = 0; p < full.length; p++) if (ud[p * 4] > 127 || fw[p]) full[p] = 255;   // alphaCanvas — oq/qora (R kanal)
+      }
       const alpha = feather(full, W, H, pad.soft * (W / sz.w));   // model niqobi kichik oʻlchamda kengaytirilgan — asl oʻlchamga koʻpaytiriladi
       const shift = colorShift(orig.data, edit, alpha), outside = outsideChange(orig.data, edit, alpha);
       const out = composite(orig.data, edit, alpha, shift);
       og.putImageData(new ImageData(out as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0);
-      res = { comp: oc, raw, blob: rawBlob, outside };
+      res = { comp: oc, raw, blob: rawBlob, outside, grown };
       phase = 'review'; view = 'cmp'; split = 0.5;
     } catch (e) {
       phase = 'draw'; const m = e instanceof Error && e.message ? e.message : tr('Tahrirlash bajarilmadi — tanga qaytarildi');

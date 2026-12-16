@@ -117,10 +117,11 @@ test('16.12 Belgilab tahrirlash (egasi): moʻyqalam + izoh → niqob bilan Nano 
   await expect(page.locator('#bgSave')).toBeVisible({ timeout: 20_000 });
   const b = posted.at(-1)!;
   expect(b.engine).toBe('nb3m');
-  expect(b.marks).toEqual([{ text: expect.stringMatching(/haqiqiy, tabiiy barg/) }]);
+  expect(b.marks).toEqual([{ text: expect.stringMatching(/haqiqiy, tabiiy barg/), whole: true }]);   // «Butun obyektga yoyish» — sukut boʻyicha yoqiq
   expect(b.mask).toMatchObject({ w: 256, h: 256 }); expect(b.input).toMatchObject({ w: 256, h: 256 });
   expect((b.guide as { key: string }).key).toBeTruthy();
   await expect(page.locator('#bgOut')).toContainText('asl holiga qaytarildi');   // model hamma joyni qizil qilgan
+  await expect(page.locator('#bgOut')).toContainText('butun obyektga yoyildi');   // belgiga tutash qizil joy — chegarali masofagacha qabul
   await page.screenshot({ path: 'test-results/belgilab-2-natija.png' });
   await page.locator('#bgView button', { hasText: 'Model natijasi' }).click();
   await page.locator('#bgSave').click();
@@ -176,6 +177,22 @@ test('16.12 solishtirish surgichi: oyna oʻlchami oʻzgarsa ham asl rasm natija 
   expect(g.bar).toBeGreaterThan(g.ah - 2);
   const r = (await box.boundingBox())!;
   await page.mouse.move(r.x + r.width * 0.3, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width * 0.3 + 1, r.y + r.height / 2); await page.mouse.up();
-  const bx = await box.evaluate(el => { const b = el.querySelector<HTMLElement>('.bar')!.getBoundingClientRect(); return b.left + b.width / 2; });
-  expect(Math.abs(bx - (r.x + r.width * 0.3 + 1))).toBeLessThan(3);
+  const barX = () => box.evaluate(el => { const b = el.querySelector<HTMLElement>('.bar')!.getBoundingClientRect(); return b.left + b.width / 2; });
+  expect(Math.abs(await barX() - (r.x + r.width * 0.3 + 1))).toBeLessThan(3);
+  // qoʻyib yuborilgach sichqoncha qayerga borsa ham ajratgich joyida qoladi (egasi: «uzib boʻlmayapti»)
+  await page.mouse.move(r.x + r.width * 0.8, r.y + r.height / 2, { steps: 4 });
+  expect(Math.abs(await barX() - (r.x + r.width * 0.3 + 1))).toBeLessThan(3);
+
+  // sahnada yaqinlashtirish: gʻildirak — kursor atrofida, % — butun rasm
+  await expect(page.locator('#rsZFit')).toHaveText('100 %');
+  await page.mouse.move(r.x + r.width * 0.6, r.y + r.height * 0.4); await page.mouse.wheel(0, -500);
+  await expect.poll(async () => parseInt((await page.locator('#rsZFit').textContent())!, 10)).toBeGreaterThan(150);
+  const tf = await box.evaluate(el => getComputedStyle(el).transform); expect(tf).not.toBe('none');
+  // yaqinlashtirilganda ajratgichdan uzoqroqdan ushlab surish — rasm suriladi, ajratgich emas
+  const before = await barX();
+  const fr = (await page.locator('.rs-frame').boundingBox())!;
+  const gx = before > fr.x + fr.width / 2 ? fr.x + 60 : fr.x + fr.width - 60;
+  await page.mouse.move(gx, fr.y + fr.height / 2); await page.mouse.down(); await page.mouse.move(gx + 40, fr.y + fr.height / 2 + 20, { steps: 3 }); await page.mouse.up();
+  expect(Math.abs(await barX() - before - 40)).toBeLessThan(3);   // ajratgich rasm bilan birga siljidi
+  await page.locator('#rsZFit').click(); await expect(page.locator('#rsZFit')).toHaveText('100 %');
 });
