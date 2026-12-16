@@ -162,8 +162,8 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       if (typeof x.key !== 'string' || !x.key.startsWith(pre) || !/^[\w/.-]{8,200}$/.test(x.key) || x.key.includes('..')) throw new RenderError(400, 'bad_input', 'kirish rasmi notoʻgʻri');
       if (x.role === 'ref' && !REF_ROLES.includes(x.refRole)) throw new RenderError(400, 'bad_refs', 'referens roli notoʻgʻri');
     }
-    const prompt = up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : vid ? videoPrompt({ subj: b.subj, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts });
-    const source = up ? fromJob.source : ['mr', 'joy', 'ks', 'chz', 'fayl', 'natija'].includes(b.source) ? b.source : 'fayl';
+    const prompt = up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : vid ? videoPrompt({ subj: b.subj, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts, view: b.view || '', hint: b.hint });   // 16.12: rakurs va xizmat tavsifi (Bogʻshunos)
+    const source = up ? fromJob.source : ['mr', 'joy', 'ks', 'chz', 'bg', 'fayl', 'natija'].includes(b.source) ? b.source : 'fayl';
     const project = typeof b.project === 'string' && /^[\w-]{1,64}$/.test(b.project) ? b.project : null;
     // brauzerdagi manba belgisi (IndexedDB dagi asos rasm id si) — tarixni shu asosga bogʻlash uchun
     const tag = up ? (fromJob.params?.tag ?? null) : typeof b.tag === 'string' && /^[\w-]{1,40}$/.test(b.tag) ? b.tag : null;
@@ -198,7 +198,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const a = await q.query(`SELECT COUNT(*) FILTER (WHERE user_id = $1)::int AS mine, COUNT(*)::int AS all FROM render_jobs WHERE status IN ('queued', 'running')`, [u.id]);
       if (a.rows[0].mine >= max) throw new RenderError(429, 'parallel', max === 1 ? 'oldingi render tugashini kuting' : `bir vaqtda ${max} tadan koʻp render boʻlmaydi — oldingisi tugashini kuting`, { limit: max });
       if (a.rows[0].all >= c.siteMax) throw new RenderError(503, 'busy', 'render navbati band — bir daqiqadan keyin urinib koʻring');
-      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(up ? { from: Number(fromJob.id), factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}) };
+      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', ...(b.view ? { view: String(b.view) } : {}), ...(b.hint ? { hint: String(b.hint).slice(0, 900) } : {}), w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(up ? { from: Number(fromJob.id), factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}) };
       const r = await q.query(
         `INSERT INTO render_jobs (user_id, engine, source, params, prompt, coins, owner, usd_micro, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
         [u.id, engine, source, JSON.stringify(params), prompt, coins, own, usdMicro, t]);
@@ -395,7 +395,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     return {
       id: String(job.id), status: job.status, engine: job.engine, source: job.source, coins: job.coins,
       created: job.created_at, finished: job.finished_at, downgraded: !!job.params?.downgraded,
-      params: { subj: job.params?.subj, style: job.params?.style, fid: job.params?.fid, refs: job.params?.refs?.length ?? 0, ...(job.params?.from ? { from: String(job.params.from), factor: job.params.factor } : {}), ...(job.params?.dur ? { motion: job.params.motion, dur: job.params.dur, life: job.params.life ?? [] } : {}) }, tag: job.params?.tag ?? null,
+      params: { subj: job.params?.subj, style: job.params?.style, fid: job.params?.fid, refs: job.params?.refs?.length ?? 0, ...(job.params?.view ? { view: job.params.view } : {}), ...(job.params?.from ? { from: String(job.params.from), factor: job.params.factor } : {}), ...(job.params?.dur ? { motion: job.params.motion, dur: job.params.dur, life: job.params.life ?? [] } : {}) }, tag: job.params?.tag ?? null,
       ...(job.status === 'failed' || job.status === 'refunded' ? { error: 'render bajarilmadi', ...(owner && job.err ? { errDetail: String(job.err) } : {}) } : {}),
       ...(th ? { thumb: c.r2.presignGet(th.r2_key, c.getTtl) } : {}),
       ...(full && out ? { out: c.r2.presignGet(out.r2_key, c.getTtl), w: out.w, h: out.h, prompt: job.prompt } : {}),

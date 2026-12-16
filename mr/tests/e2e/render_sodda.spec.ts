@@ -57,8 +57,8 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
 
   // boʻsh holat: andoza kartalari, eski uch ustun yashirin
   await expect(page.locator('#rsStart h1')).toHaveText('Bugun nimani koʻrsatamiz?');
-  await expect(page.locator('#rsCards .rs-card')).toHaveCount(6);
-  await expect(page.locator('#rsStyles .rs-sty')).toHaveCount(13);
+  await expect(page.locator('#rsCards .rs-card')).toHaveCount(7);   // 16.12: + «Rakurslar toʻplami»
+  await expect(page.locator('#rsStyles .rs-sty')).toHaveCount(18);   // 16.12: 13 + 4 foto (AI for Architecture) + kesim grafikasi
   await expect(page.locator('.ren-body')).toBeHidden();
   await expect(page.locator('#rsUi')).toHaveCount(0);   // «Avvalgi» yoʻq
   await expect(page.locator('#rsRow [data-pop=asos]')).toContainText('Hovli tomondan');
@@ -84,8 +84,18 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   await page.locator('#rsGo').click();
   await expect.poll(() => posted.map(b => b.style).join(','), { timeout: 15_000 }).toBe('foto,oltin,kech,qish');
 
-  // natija: tasma (4 natija), asboblar
+  // 16.12: natija asboblaridan «Rakurslar toʻplami» — bir uslub (foto), 3 kamera (view), narx 3 × 2 = 6 tanga
   await expect(page.locator('#rsRail [data-out]')).toHaveCount(4, { timeout: 20_000 });
+  await page.locator('#rsTools [data-tool=rakurs]').click();
+  await expect(page.locator('#rsTpl')).toContainText('Rakurslar toʻplami');
+  await expect(page.locator('#rsGo')).toContainText('3 ta rasm');
+  await expect(page.locator('#rsGo .ren-price')).toContainText('6');
+  const n0 = posted.length;
+  await page.locator('#rsGo').click();
+  await expect.poll(() => posted.slice(n0).map(b => `${b.style}:${b.view}`).join(','), { timeout: 15_000 }).toBe('foto:dron,foto:detal,foto:ichkari');
+  await expect(page.locator('#rsRail [data-out]')).toHaveCount(7, { timeout: 20_000 });
+
+  // natija: tasma, asboblar
   await expect(page.locator('#rsTools [data-tool=up]')).toBeEnabled();
   await expect(page.locator('#rsTpl')).toHaveCount(0);   // andoza bir martalik
   await page.locator('#rsView button', { hasText: 'Solishtirish' }).click();
@@ -124,9 +134,9 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   // Taxta: asos, 4 rasm va video (video oʻz natijasiga ulangan), tanlanganda pastda asboblar
   await page.locator('#rsMode [data-mode=taxta]').click();
   await expect(page.locator('#rsBoard .rs-node.base')).toHaveCount(1);
-  await expect(page.locator('#rsBoard .rs-node.res')).toHaveCount(5);
+  await expect(page.locator('#rsBoard .rs-node.res')).toHaveCount(8);   // 4 uslub + 3 rakurs + 1
   await expect(page.locator('#rsBoard .rs-node.vid')).toHaveCount(1);
-  await expect(page.locator('#rsBoard .rs-wires path')).toHaveCount(5);
+  await expect(page.locator('#rsBoard .rs-wires path')).toHaveCount(8);
   await expect(page.locator('#rsBoard .rs-wires path.d')).toHaveCount(1);
   await page.locator('#rsBoard .rs-node.res').first().click();
   await expect(page.locator('#rsNodeBar')).toBeVisible();
@@ -134,7 +144,7 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
   // rasmli uslublar
   await page.locator('#rsMode [data-mode=sahna]').click();
   await page.locator('#rsRow [data-pop=uslub]').click();
-  await expect(page.locator('.rs-pop.p-uslub .rs-sty')).toHaveCount(13);
+  await expect(page.locator('.rs-pop.p-uslub .rs-sty')).toHaveCount(18);
   await page.locator('.rs-pop.p-uslub [data-sty=akvarel]').click();
   await expect(page.locator('#rsRow [data-pop=uslub]')).toContainText('Akvarel eskiz');
   expect(errs).toEqual([]);
