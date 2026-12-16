@@ -102,6 +102,6 @@ export async function sendSetToRender(list: Omit<RenderSrc, 'id' | 't'>[], href 
     try { const r = await toUpload(s.img, 2048); s = { ...s, w: r.w, h: r.h, img: await blobUrl(r.blob) }; } catch { /* kichraytirilmasa — asl kadr */ }
     items.push({ ...s, id: uid('s'), t: new Date().toISOString() });
   }
-  const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [...items, ...box].slice(0, 10));
+  const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [...items, ...box].slice(0, Math.max(10, items.length)));   // 16.12 (saytda sinov): 12 kadrli toʻplamda oxirgi 2 kadr (kesim, akso) kesilib qolardi
   location.href = `${href}#/t/${items.map(x => x.id).join(',')}`;
 }
