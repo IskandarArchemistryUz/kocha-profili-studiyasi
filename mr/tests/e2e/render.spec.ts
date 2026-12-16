@@ -20,7 +20,7 @@ async function open(page: Page, errs: string[]): Promise<void> {
 /** 13.11 (Render 1-bosqich): soxta server — /render/* va R2. Kalit yoʻq, hamma render serverda, tanga bilan. */
 const API = 'https://api.test', R2 = 'https://r2.test';
 interface Hits { uploads: { type: string; bytes: number }[]; puts: string[]; jobs: Record<string, unknown>[]; polls: number }
-async function mockServer(page: Page, o: { enabled?: boolean; balance?: number } = {}): Promise<Hits> {
+async function mockServer(page: Page, o: { enabled?: boolean; balance?: number; real?: boolean } = {}): Promise<Hits> {
   const hits: Hits = { uploads: [], puts: [], jobs: [], polls: 0 };
   const jobs = new Map<string, { n: number; body: Record<string, unknown> }>();
   const view = (id: string, full: boolean) => {
@@ -34,7 +34,7 @@ async function mockServer(page: Page, o: { enabled?: boolean; balance?: number }
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: o.balance ?? 20, trialsLeft: 1, owner: false });
-    if (u.pathname === '/render/config') return json(200, { enabled: o.enabled !== false, message: o.enabled === false ? 'Render vaqtincha ishlamayapti' : null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: false, parallel: 2 });
+    if (u.pathname === '/render/config') return json(200, { enabled: o.enabled !== false, message: o.enabled === false ? 'Render vaqtincha ishlamayapti' : null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, ...(o.real ? { real3: { coins: 8, lab: true }, real4: { coins: 12, lab: true } } : {}) }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: !!o.real, parallel: 2 });
     if (u.pathname === '/render/upload-url') { const b = r.request().postDataJSON(); hits.uploads.push(b); return json(200, { key: `in/u1/${hits.uploads.length}.webp`, url: `${R2}/put/${hits.uploads.length}`, method: 'PUT', headers: { 'content-type': b.type } }); }
     if (u.pathname === '/render/jobs' && m === 'POST') {
       const b = r.request().postDataJSON(); hits.jobs.push(b);
@@ -112,6 +112,7 @@ test('Render studiyasi: kalitsiz — server navbati, R2 ga yuklash, 2 variant, h
   expect(hits.jobs.at(-1)).toMatchObject({ engine: 'up2', from: expect.stringMatching(/^[12]$/) });
   // 18.11: kattalashtirish usuli — standart «Aniq»; «Muvozanat» ×3 → Clarity (um3), tanlov eslab qolinadi
   await expect(page.locator('#vUpM [data-upm=a]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#vUpM [data-upm=r]')).toHaveCount(0);   // 16.12: Realizm — dvigatel konfigda boʻlmasa koʻrinmaydi
   await page.locator('#vUpM [data-upm=m]').click();
   await expect(page.locator('#vUp [data-up=um3]')).toBeVisible();
   await page.locator('#vUp [data-up=um3]').click();
@@ -274,5 +275,27 @@ test('21.11 Foto+: Pro + foto uslubida koʻrinadi, narxga Ijodiy ×2 qoʻshiladi
   await expect(page.locator('#renGo .ren-price')).not.toHaveText(before ?? '');
   await page.locator('#sty [data-sty=kollaj]').click();
   await expect(page.locator('#renPlus')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test('16.12 prototip: «Realizm» kattalashtirish usuli — dvigatel konfigda boʻlsa (egasi): ×3 / ×4, natija nomida «Realizm»', async ({ page }) => {
+  const errs: string[] = [];
+  const hits = await mockServer(page, { real: true });
+  await open(page, errs);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('#srcFile').click();
+  await page.locator('#renFile').setInputFiles(FIX);
+  await expect(page.locator('.ren-base img')).toBeVisible();
+  await page.locator('#nVar button', { hasText: '1' }).click();
+  await page.locator('#renGo').click();
+  await expect(page.locator('#renView')).toBeVisible({ timeout: 40_000 });
+  await page.locator('#vUpM [data-upm=r]').click();
+  await expect(page.locator('#vUpM [data-upm=r]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#vUp button')).toHaveCount(2);
+  await page.locator('#vUp [data-up=real3]').click();
+  await expect(page.locator('.ren-vh .nm b')).toContainText('×3 · Realizm', { timeout: 30_000 });
+  expect(hits.jobs.at(-1)).toMatchObject({ engine: 'real3', from: expect.stringMatching(/^\d+$/) });
+  expect(await page.evaluate(() => localStorage.getItem('ren-up-mode'))).toBe('r');
+  await page.screenshot({ path: 'test-results/render-realizm.png' });
   expect(errs).toEqual([]);
 });

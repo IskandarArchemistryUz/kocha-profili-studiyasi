@@ -357,7 +357,7 @@ describe('render — sinov modellari (lab)', () => {
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -630,6 +630,88 @@ describe('render — kattalashtirish va tiniqlashtirish', () => {
     expect((await post('/render/jobs', { engine: 'up2' }, b)).json().error).toBe('bad_from');
     expect(await balance('b@mail.uz')).toBe(3);
   });
+});
+
+describe('render — Realizm (boʻlaklab NB3, 16.12 prototip)', () => {
+  let tileCalls;
+  /** fal: render va kattalashtirish — haqiqiy makeFal; boʻlak (webhooksiz nb3) — soxta, darhol tayyor */
+  async function tileApp({ failFirst = 0, guideImg = null } = {}) {
+    tileCalls = [];
+    const base = makeFal({ key: 'fal-test', fetchImpl: falFetch, now: () => clock });
+    let n = 0, fails = failFirst;
+    const fal = { ...base,
+      submit: async (e, p, hookUrl) => { if (hookUrl) return base.submit(e, p, hookUrl); tileCalls.push({ e, input: ENGINES[e].input(p) }); return { request_id: `tile-${++n}`, status_url: null, response_url: null }; },
+      status: async (e, id, u) => (String(id).startsWith('tile-') ? { status: 'COMPLETED' } : base.status(e, id, u)),
+      result: async (e, id, u) => { if (!String(id).startsWith('tile-')) return base.result(e, id, u); if (fails > 0) { fails--; return {}; } return { images: [{ url: 'https://v3.fal.media/files/tile.png' }] }; },
+    };
+    await app.close(); app = await makeApp(renderCfg({ fal, tilePollMs: 0 }));
+    const own = await login('boss@mail.uz');
+    const j = (await job(own, { engine: 'nb3' })).json();
+    if (guideImg) { const k = (await db.query(`SELECT r2_key FROM render_assets WHERE job_id = $1 AND role = 'input'`, [j.id])).rows[0].r2_key; r2.objs.set(k, { bytes: guideImg.length, type: 'image/png', buf: guideImg }); }
+    await hook({ ...okPayload((await jobRow(j.id)).fal_request_id), payload: { images: [{ url: 'https://v3.fal.media/files/out.png', width: 1600, height: 900 }] } });
+    await app.render.flush();
+    return { own, from: j.id };
+  }
+  it('faqat egasiga; ×3: 1600×900 → 6 boʻlak NB3 (2K, auto), tikilgan JPEG 4800×2700, vaqtinchalik boʻlaklar oʻchiriladi', async () => {
+    const ck = await login(); await give('ali@mail.uz', 20);
+    const { own, from } = await tileApp();
+    expect((await post('/render/jobs', { engine: 'real3', from }, ck)).json().error).toBe('bad_engine');
+    const r = await post('/render/jobs', { engine: 'real3', from }, own);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ engine: 'real3', coins: 0, status: 'running' });
+    await app.render.flush();
+    expect(tileCalls.length).toBe(6);
+    expect(tileCalls[0]).toMatchObject({ e: 'nb3', input: { resolution: '2K', aspect_ratio: 'auto', num_images: 1 } });
+    expect(tileCalls[0].input.prompt).toMatch(/stitched back seamlessly/);
+    const row = await jobRow(r.json().id);
+    expect(row.status).toBe('done'); expect(Number(row.usd_micro)).toBe(540000);   // 6 × $0.09
+    expect(row.params).toMatchObject({ from: Number(from), factor: 3, real: { tiles: 6, f: 3 } });
+    const v = (await get(`/render/jobs/${r.json().id}`, own)).json();
+    expect(v).toMatchObject({ status: 'done', engine: 'real3', w: 4800, h: 2700 });
+    const out = [...r2.objs.keys()].find((k) => k.startsWith('out/') && k.endsWith(`${r.json().id}.jpg`));
+    expect((await sharp(r2.objs.get(out).buf).metadata())).toMatchObject({ width: 4800, height: 2700, format: 'jpeg' });
+    expect([...r2.objs.keys()].filter((k) => k.includes('/real-'))).toEqual([]);
+  }, 30_000);
+  it('loyiha chizmasi (zanjir boshidagi kirish rasmi) har boʻlakka ikkinchi rasm boʻlib boradi, kattalashtirilgan natijadan ham', async () => {
+    const guideImg = await sharp({ create: { width: 800, height: 450, channels: 3, background: '#ffffff' } }).png().toBuffer();
+    const { own, from } = await tileApp({ guideImg });
+    const r = await post('/render/jobs', { engine: 'real3', from }, own); await app.render.flush();
+    expect((await jobRow(r.json().id)).params.real).toMatchObject({ guide: true });
+    expect(tileCalls.length).toBe(6);
+    expect(tileCalls.every((c) => c.input.image_urls.length === 2 && /real-\d+-g\d+\.png/.test(c.input.image_urls[1]))).toBe(true);
+    expect(tileCalls[0].input.prompt).toMatch(/IMAGE 2 is the design drawing/);
+    // kattalashtirilgan natijadan ham — zanjir orqali oʻsha chizma topiladi
+    const up = await post('/render/jobs', { engine: 'up2', from }, own);
+    await hook({ ...okPayload((await jobRow(up.json().id)).fal_request_id) }); await app.render.flush();
+    tileCalls.length = 0;
+    const r2j = await post('/render/jobs', { engine: 'real3', from: up.json().id }, own); await app.render.flush();
+    expect((await jobRow(r2j.json().id)).params.real.guide).toBe(true);
+    expect(tileCalls[0].input.image_urls.length).toBe(2);
+  }, 30_000);
+  it('boʻlak bir marta yiqilsa — qayta yuboriladi', async () => {
+    const a = await tileApp({ failFirst: 1 });
+    const r = await post('/render/jobs', { engine: 'real3', from: a.from }, a.own); await app.render.flush();
+    expect((await jobRow(r.json().id)).status).toBe('done');
+    expect(tileCalls.length).toBe(7);
+  }, 30_000);
+  it('boʻlak qayta urinishda ham yiqilsa — ish yiqiladi, sababi egasiga koʻrinadi', async () => {
+    const b = await tileApp({ failFirst: 100 });
+    const r2j = await post('/render/jobs', { engine: 'real3', from: b.from }, b.own); await app.render.flush();
+    const v = (await get(`/render/jobs/${r2j.json().id}`, b.own)).json();
+    expect(v.status).toBe('failed');
+    expect(v.errDetail).toMatch(/^tile: boʻlak natijasi yoʻq/);
+  }, 30_000);
+  it('tekshiruvchi boʻlak ishini fal dan soʻramaydi; 30 daqiqadan oshsa (server qayta ishga tushgan) — yiqiladi', async () => {
+    const { own, from } = await tileApp();
+    const id = (await post('/render/jobs', { engine: 'real3', from }, own)).json().id;
+    await db.query(`UPDATE render_jobs SET status = 'running', finished_at = NULL WHERE id = $1`, [id]);   // «osilgan» holat
+    const before = falCalls.length;
+    clock = new Date(clock.getTime() + 10 * 60e3); await app.render.sweep();
+    expect(falCalls.length).toBe(before);
+    expect((await jobRow(id)).status).toBe('running');
+    clock = new Date(clock.getTime() + 30 * 60e3); await app.render.sweep();
+    expect((await jobRow(id)).err).toBe('timeout');
+  }, 30_000);
 });
 
 describe('render — webhook imzosi', () => {
