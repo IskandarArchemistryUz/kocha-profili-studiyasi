@@ -760,16 +760,25 @@ describe('render — prompt kompilyatori', () => {
     expect(p).not.toContain('keep EXACTLY the same camera angle');
     expect(p.indexOf('VIEW:')).toBeLessThan(p.indexOf('LIGHTING:'));
   });
-  it('16.12: xizmat tavsifi (hint) — MATERIALS material bandiga, qolgani PROJECT DESCRIPTION geometriya oldiga; boshqaruv belgilari tozalanadi, 900 belgi', () => {
+  it('16.12: xizmat tavsifi (hint) — MATERIALS material bandiga, qolgani PROJECT DESCRIPTION geometriya oldiga; boshqaruv belgilari tozalanadi, 1500 belgi (Koʻchasoz zona pasporti)', () => {
     const hint = 'SCENE: residential courtyard of 4 sections (9 floors)\u0007 ZONES: playground, lawn ELEMENTS: 12 trees MATERIALS: lawn grass, light concrete pavers. RULES: keep every building in place';
     const p = compilePrompt({ subj: 'joy', style: 'foto', hint });
     expect(p).toMatch(/MATERIALS: realistic facade and ground materials; lawn grass, light concrete pavers\./);
     expect(p).toContain('PROJECT DESCRIPTION: SCENE: residential courtyard of 4 sections (9 floors) ZONES: playground, lawn ELEMENTS: 12 trees RULES: keep every building in place.');
     expect(p.indexOf('PROJECT DESCRIPTION')).toBeLessThan(p.indexOf('GEOMETRY'));
     expect(p).not.toMatch(/[\u0000-\u001f]/);
-    expect(compilePrompt({ subj: 'joy', hint: 'x'.repeat(2000) })).toContain(`PROJECT DESCRIPTION: ${'x'.repeat(900)}.`);
+    expect(compilePrompt({ subj: 'joy', hint: 'x'.repeat(2000) })).toContain(`PROJECT DESCRIPTION: ${'x'.repeat(1500)}.`);
     expect(compilePrompt({ subj: 'joy', hint: 'MATERIALS: brick' })).not.toContain('PROJECT DESCRIPTION');
     expect(compilePrompt({ subj: 'joy', hint: '   ' })).not.toContain('PROJECT DESCRIPTION');
+  });
+  it('16.12: Koʻchasoz zona ID-xaritasi — «zonalar» referensi ZONES bandida, koʻcha kaliti velo va zebra bilan', () => {
+    const p = compilePrompt({ subj: 'kocha', refs: ['zonalar'], hint: 'ZONES from left to right: left side: P1 4m #ffd400, V1 1.8m #ff0000. RULES: white = pedestrian crossing' });
+    expect(p).toMatch(/^Image 1 is the BASE image\./);
+    expect(p).toMatch(/ ZONES: image 2 is the ZONE MAP of the base image/);
+    expect(p).toContain('Never copy the flat colours of the map');
+    expect(p).toContain('PROJECT DESCRIPTION: ZONES from left to right');
+    expect(p).toContain('red strips are bike lanes');
+    expect(p.indexOf('ZONES: image 2')).toBeLessThan(p.indexOf('GEOMETRY'));
   });
   it('notoʻgʻri qiymatlar rad etiladi; uzun matn qisqartiriladi', () => {
     expect(() => compilePrompt({ subj: 'kosmos' })).toThrow();

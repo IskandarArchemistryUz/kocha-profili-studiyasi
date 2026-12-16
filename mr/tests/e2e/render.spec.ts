@@ -225,6 +225,42 @@ test('Koʻchasoz B kesimidan «Render studiyasiga» — toza kesim, «Koʻcha ke
   expect(errs).toEqual([]);
 });
 
+test('16.12 prototip: Koʻchasoz rejasidan Render — zona ID-xaritasi va pasporti, Nano Banana 3, «zonalar» referensi', async ({ page }) => {
+  const errs: string[] = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.route(/fonts\.g/, r => r.abort());
+  await page.goto('./kochasoz.html?asosiy=1#/b');
+  await page.waitForFunction(() => (window as any).__ks?.id === 'b');
+  await page.waitForFunction(() => ((window as any).__ks.m.inst.state.TPL ?? []).some((x: any) => x[0] === 'Magistral · tramvayli'));
+  const hits = await mockServer(page);   // Koʻchasoz ochilgandan keyin — eksport darvozasi hisobsiz (kesim sinovidagidek), Render esa soxta server bilan
+  await page.evaluate(() => { const I = (window as any).__ks.m.inst, T = I.state.TPL.find((x: any) => x[0] === 'Magistral · tramvayli'); I.setState({ els: T[2], rl: T[2].reduce((a: number, e: any) => a + e[1], 0), tplName: T[0], view: 1, PL: [], U: [], sel: 0 }); });
+  await expect(page.locator('.ws-b svg[role=img] [data-zn^="x"]').first()).toBeAttached();   // uzluksiz oʻtish joyi zona belgisi bilan
+  // ID-xarita: asos bilan bir xil kadr, har zona oʻz rangida, oʻtish joyi oq
+  const z = await page.evaluate(async () => {
+    const p = await (window as any).__ksZona(document.querySelector('.ws-b svg[role=img]'), (window as any).__ks.m.inst.state.els, 1200);
+    const im = new Image(); im.src = p.map; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d')!; g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, cols = new Set<string>();
+    for (let i = 0; i < d.length; i += 4 * 97) cols.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+    return { w: p.w, mw: im.naturalWidth, cols: cols.size, white: cols.has('255,255,255'), text: p.text as string, n: p.zones.length };
+  });
+  expect(z.mw).toBe(z.w); expect(z.white).toBe(true); expect(z.cols).toBeGreaterThan(z.n / 2);
+  expect(z.text).toMatch(/^ZONES from left to right/); expect(z.text).toContain('V1'); expect(z.text).toContain('R2');   // velo yoʻlak va tramvay izlari ID bilan
+  await page.click('[data-ksexp]');
+  await expect(page.locator('.ks-menu [role=menuitem]', { hasText: 'Chizmadonga' })).toBeVisible();
+  await page.locator('.ks-menu [role=menuitem]', { hasText: 'zona xaritasi bilan' }).click();
+  await expect(page).toHaveURL(/render\.html/, { timeout: 20_000 });
+  await page.click('#pwNew'); await expect(page).toHaveURL(/render\.html\?p=s_\w+#\/s\//, { timeout: 20_000 });
+  await expect(page.locator('#subj button[aria-pressed=true]')).toHaveText('Master reja');
+  await expect(page.locator('#eng [data-eng=nb3]')).toHaveAttribute('aria-pressed', 'true');   // Nano Banana 3 oʻzi tanlanadi
+  await page.locator('#renGo').click();
+  await expect.poll(() => hits.jobs.length, { timeout: 20_000 }).toBe(1);
+  const body = hits.jobs[0] as { refs: { role: string }[]; hint?: string; engine: string; subj: string };
+  expect(body.refs.map(r => r.role)).toEqual(['zonalar']);
+  expect(body.hint).toBe(z.text); expect(body.engine).toBe('nb3'); expect(body.subj).toBe('reja');
+  expect(errs).toEqual([]);
+});
+
 test('Koʻchasoz varagʻidan «Render studiyasiga» — kesim asos rasm boʻladi', async ({ page }) => {
   const errs: string[] = [];
   page.on('pageerror', e => errs.push(e.message));

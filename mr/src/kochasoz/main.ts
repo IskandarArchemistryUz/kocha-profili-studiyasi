@@ -23,6 +23,7 @@ import { tr, tf, getLang, setLang, onLang } from '../i18n';
 import { mount, type DCLogic, type Mounted } from './dc';
 import { exportSvg, exportPdf, sendToChizmadon, saveJson, openJson, svgText, cleanSvg, exportPng, safeName } from './io';
 import { KESIM_OPTS_DEF, kesimDxf, type KesimOpts } from './kesimdxf';
+import { zonesOf, zonesText, zoneSvg, OTHER_C, type Zone } from './zonamap';
 import { initStats } from '../core/stats';
 import '../account/pay';
 initStats('ks');
@@ -196,6 +197,7 @@ async function show(): Promise<void> {
   if (EMBED) persist(id, inst);   // ota oyna boshlangʻich holatni ham olsin
   thumbLater();   // 23.11: yangi loyihada ham karta rasmi (oʻzgarishsiz)
   (window as unknown as { __ks: unknown }).__ks = current;   // e2e testlar uchun
+  (window as unknown as { __ksZona: unknown }).__ksZona = zonaPack;   // 16.12 prototip: zona xaritasi sinovi
 }
 /** B: kesim chizmasi kartani toʻldiradi — viewBox eni karta nisbatiga qarab (pastki qator shu bilan bir vertikalda) */
 let ro: ResizeObserver | null = null;
@@ -392,6 +394,11 @@ function toggleExportMenu(btn: HTMLElement): void {
     item('PNG 2×', tr('rasm'), () => axo ? axoPngDl(base, 2) : exportPng(cleanSvg(svg), `${safeName(base)}.png`, 2)),
     item('PNG 4×', tr('chop etish uchun'), () => axo ? axoPngDl(base, 4) : exportPng(cleanSvg(svg), `${safeName(base)}.png`, 4)),
     ...(!axo && svg.dataset.g ? [item(tr('Render studiyasiga'), tr('Koʻcha kesimi'), () => kesimToRender(svg, st as { bL?: number; bR?: number; eL?: string; eR?: string }, base))] : []),
+    // 16.12 prototip: aksonometriya va koʻz balandligidagi koʻrinishlar — rasm bilan birga zona ID-xaritasi va zona pasporti
+    ...(!axo && !svg.dataset.g ? [item(tr('Render studiyasiga'), tr('zona xaritasi bilan'), () => zonaToRender(svg, (st.els ?? []) as ZEls, viewName(st), (st as { view?: number }).view === 1 ? 'reja' : 'kocha'))] : []),
+    // 16.12 (egasi: «faqat kesim emas, tepadan koʻrinishi ham Chizmadon va Master rejaga»): har koʻrinish varaq boʻlib Chizmadonga
+    ...(!axo ? [item(tr('Chizmadonga'), tr('varaq sifatida'), () => sendToChizmadon(chzSvg(svg), viewName(st)))] : []),
+    ...(pjApplyFn() ? [item(tr('Master rejaga qoʻllash'), tr('kesim loyiha koʻchasiga'), () => pjApplyFn()?.())] : []),
     item('PDF', 'A3', async () => { if (axo) { const a = await axoSvg(3); if (a) await exportPdf(a, base); return; } await exportPdf(cleanSvg(svg), base); }),
     h('hr', {}),
     h('div', { class: 'ks-mh' }, tr('DXF ga kiritish')),
@@ -421,6 +428,40 @@ async function varaqToRender(svg: SVGSVGElement, name: string): Promise<void> {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W, H); URL.revokeObjectURL(u);
     const { sendToRender } = await import('../render/inbox');
     await sendToRender({ name, from: 'ks', subj: 'kocha', img: cv.toDataURL('image/png'), w: W, h: H });
+  } catch (e) { toast(`Render: ${(e as Error).message}`); }
+}
+
+/* ---------- 16.12 prototip: zona pasporti (zonamap.ts) ---------- */
+const VIEW_N = ['kesim', 'reja', 'aksonometriya', 'piyoda koʻzi', 'bola koʻzi', 'velosipedchi koʻzi', 'haydovchi koʻzi'];
+const viewName = (st: { tplName?: string; view?: number }): string => `${tr('Koʻchasoz')} — ${st.tplName || tr('Koʻcha')} · ${tr(VIEW_N[st.view ?? 0] ?? 'kesim')}`;
+/** Chizmadon uchun: UI va tanlov belgilari olinadi, yozuvlar qoladi */
+const chzSvg = (svg: SVGSVGElement): SVGSVGElement => { const c = cleanSvg(svg); c.removeAttribute('style'); c.querySelectorAll('[data-zn]').forEach(e => e.removeAttribute('data-zn')); return c; };
+/** Loyiha koʻchasidan ochilgan boʻlsa — «Master rejaga qoʻllash» (boards/b.ts pjApply) */
+const pjApplyFn = (): (() => void) | null => { const inst = current?.m.inst as unknown as { renderVals?: () => Record<string, unknown> } | undefined; const v = inst?.renderVals?.(); return v?.pjOn && typeof v.pjApply === 'function' ? v.pjApply as () => void : null; };
+type ZEls = [string, number, Record<string, unknown>?][];
+/** SVG → PNG dataURL (W px kenglik, fon rangi) */
+async function svgPng(c: SVGSVGElement, W: number, bg: string): Promise<{ url: string; w: number; h: number }> {
+  const vb = c.viewBox.baseVal, H = Math.round(W * (vb.height || 1) / (vb.width || 1));
+  c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', String(W)); c.setAttribute('height', String(H)); c.removeAttribute('style');
+  const u = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: 'image/svg+xml' })), im = new Image(); im.src = u; await im.decode();
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W, H); URL.revokeObjectURL(u);
+  return { url: cv.toDataURL('image/png'), w: W, h: H };
+}
+/** Joriy koʻrinish (akso / koʻz balandligi) → toza rasm + ID-xarita (bir xil kadr) + zona pasporti */
+export async function zonaPack(svg: SVGSVGElement, els: ZEls, W = 2400, chk = false): Promise<{ img: string; map: string; w: number; h: number; zones: Zone[]; text: string; chk?: { zona: string; otish: string } }> {
+  const c = cleanSvg(svg);
+  c.querySelectorAll('[data-ly="DIMROW"], [data-ly="KS_DIM"], [data-ly="KS_TEXT"], [data-ly="KS_LEGEND"], [data-ly="KS_RED_LINE"], text').forEach(e => e.remove());
+  const zones = zonesOf(els);
+  const [img, map] = await Promise.all([svgPng(c.cloneNode(true) as SVGSVGElement, W, '#ffffff'), svgPng(zoneSvg(c, zones), W, OTHER_C)]);
+  // tekshiruvchi uchun: oʻtish joyi oʻz zonasi rangida + alohida oʻtish joyi niqobi (piksel qaysi zonaning oʻtish joyi ekani)
+  const ck = chk ? await Promise.all([svgPng(zoneSvg(c, zones, 'zona'), W, OTHER_C), svgPng(zoneSvg(c, zones, 'faqat'), W, OTHER_C)]) : null;
+  return { img: img.url, map: map.url, w: img.w, h: img.h, zones, text: zonesText(zones), ...(ck ? { chk: { zona: ck[0].url, otish: ck[1].url } } : {}) };
+}
+async function zonaToRender(svg: SVGSVGElement, els: ZEls, name: string, subj: 'kocha' | 'reja'): Promise<void> {
+  try {
+    const p = await zonaPack(svg, els);
+    const { sendToRender } = await import('../render/inbox');
+    await sendToRender({ name, from: 'ks', subj, img: p.img, w: p.w, h: p.h, mask: p.map, hint: p.text });
   } catch (e) { toast(`Render: ${(e as Error).message}`); }
 }
 

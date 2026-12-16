@@ -99,7 +99,7 @@ const engName = (e: string) => {
 let viewer: { id: string; mode: 'natija' | 'cmp' | 'yon' } | null = null;
 const base = () => SRC.find(s => s.id === baseId) ?? null;
 const setBase = (id: string) => { baseId = id; allOuts = false; try { localStorage.setItem(scoped('render-base'), id); } catch { /* */ } const s = base(); if (s && s.subj) A.subj = s.subj; view = 'asos';
-  if (s?.from === 'bg' && s.hint) { A.engine = 'nb3'; save(); }   // 16.12 (egasi): Bogʻshunos hovlisi — tavsif promptga, Nano Banana 3 oʻzi tanlanadi
+  if ((s?.from === 'bg' && s.hint) || (s?.from === 'ks' && s.mask)) { A.engine = 'nb3'; save(); }   // 16.12 (egasi): Bogʻshunos hovlisi va Koʻchasoz zona xaritasi — tavsif promptga, Nano Banana 3 oʻzi tanlanadi
   // 23.11: Loyihalarim kartasi — natija boʻlmasa asos rasm
   if (s?.img && !OUT.length) void shrinkThumb(s.img).then(u => setSvcThumb(ctxProject(), u)); };
 const saveRefs = () => { void cachePut('render-refs', REFS).catch(() => {}); };
@@ -380,6 +380,8 @@ async function go(): Promise<void> {
     const inp = fromO ? await upKey(`v:${fromO.id}`, await readable(fromO), CFG!.maxSide || 2048) : await upKey(`b:${b.id}`, b.img, CFG!.maxSide || 2048);
     const refs: { key: string; role: string }[] = [];
     for (const r of REFS) refs.push({ key: (await upKey(`r:${r.id}`, r.img, r.role === 'odamlar' ? 1536 : 1024)).key, role: r.role });   // personaj varagʻi: 4 holat — kattaroq
+    // 16.12 (egasi: «zonalarga oʻz ID si»): Koʻchasoz zona ID-xaritasi — asos bilan bir xil kadr, avtomatik «zonalar» referensi (roʻyxatda koʻrinmaydi)
+    if (b.from === 'ks' && b.mask && !fromO && A.subj === b.subj && refs.length < (CFG!.maxRefs || 4)) refs.push({ key: (await upKey(`z:${b.id}`, b.mask, CFG!.maxSide || 2048)).key, role: 'zonalar' });
     const orig = (await shrink(b.img, 512)).url;
     const body0: JobBody = { engine: LAB.some(([k]) => k === A.engine) && !CFG?.owner ? 'pro' : A.engine, input: inp, refs, subj: A.subj ?? 'reja', style: A.sty, fid: A.fid ?? 'qatiy', extra: A.extra.trim() || undefined, source: b.from, tag: b.id, ...(b.facts && A.subj === b.subj ? { facts: b.facts } : {}), ...(b.hint && A.subj === b.subj ? { hint: b.hint } : {}) };   // 16.12: xizmat tavsifi (Bogʻshunos) promptga
     const plus = plusFor(A);
