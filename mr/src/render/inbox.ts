@@ -16,7 +16,9 @@ export interface RenderSrc { id: string; name: string; from: From; subj: Subject
   /** Koʻchasoz: zona tekshiruvi xaritalari (asos kadri bilan bir xil) va pasport — natija «zona aniqligi» bilan oʻqiladi (zonacheck.ts) */
   zmap?: ZoneMaps;
   /** 16.12 «Rakurslar toʻplami»: kadrning oʻz uslubi (oqshom/tun → «kech») — foydalanuvchi «Foto» ni tanlaganda shu ishlatiladi */
-  sty?: string }
+  sty?: string;
+  /** 16.12 prototip: manba «Bosh reja taxtasi» ning yozuvsiz qatlami — natija ustiga yozuv qatlami shu sozlama bilan qoʻyiladi */
+  taxta?: import('./taxta-ui').TaxtaSet }
 /**
  * Natija: 13.11 dan — server tarixidagi ish (job). Keshda faqat 512 px eskiz (src) va asosning kichik nusxasi (orig);
  * toʻliq rasm har ochilganda serverdan (qisqa muddatli havola). Eski yozuvlarda (job yoʻq) src — toʻliq rasm.
