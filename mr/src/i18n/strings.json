@@ -9457,6 +9457,7 @@
 "Rasm × 3": ["","Image × 3","Изображение × 3"],
 "dron, fasad detali, ichkaridan tashqariga · ${c} tanga": ["","drone, facade detail, from inside out · ${c} credits","дрон, деталь фасада, изнутри наружу · ${c} монет"],
 "Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga": ["","Set of views: drone, facade detail, from inside out","Набор ракурсов: дрон, деталь фасада, изнутри наружу"],
-"Uslubni tanlash: foto va grafika": ["","Choose a style: photo and graphic","Выбор стиля: фото и графика"]
+"Uslubni tanlash: foto va grafika": ["","Choose a style: photo and graphic","Выбор стиля: фото и графика"],
+"3 ta rasm · ${c} tanga": ["","3 images · ${c} credits","3 изображения · ${c} монет"]
 }
 }

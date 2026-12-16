@@ -930,6 +930,7 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
       ] : [
         h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
+        tool('rakurs', IC2.cam, 'Rakurslar toʻplami', () => useCard('rakurs'), tf('3 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 3 })),   // 16.12
         tool('video', IC2.film, 'Animatsiya', vidOn() ? () => enterVid(o.id) : null, !vidOn() ? tr('Tez orada') : own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf(vidEng0()) })),
         tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
         tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
