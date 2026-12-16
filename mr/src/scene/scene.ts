@@ -28,7 +28,7 @@ import { computePlan, interiorPoint, corridor } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive, bufferLocal, szzOf, type Limit } from '../core/limits';
 import { profileById, profileWidth } from '../core/profiles';
-import { rakurslar, type RkCam } from './rakurslar';
+import { rakurslar, rakurslarQosh, kesimOraliq, type RkCam } from './rakurslar';
 import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, roofFloors, roofRise, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
@@ -1812,10 +1812,11 @@ export class Scene3D {
     if (trees.length) this.world.add(...this.treeObjs(trees, this.H, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : alb ? 0xa9c993 : 0x6f9f4c));
     // hovliga kirishlar: arka (toʻq sariq), binolar oraligʻi (koʻk) — strelka hovliga; podyezd — kichik toʻq kvadrat
     const shp: Record<'arka' | 'oraliq' | 'podyezd', THREE.Shape[]> = { arka: [], oraliq: [], podyezd: [] };
+    this.podyezdlar = [];
     for (const y of yards) for (const e of y.entries ?? []) {
       if (this.isoLocal && plan.blocks[y.block] && !this.inIso(plan.blocks[y.block].rings[0])) continue;
       const [px, py] = e.p, [dx, dy] = e.d, nx = -dy, ny = dx;
-      if (e.kind === 'podyezd') { const k = 1.1; shp.podyezd.push(new THREE.Shape([[px + (dx + nx) * k, py + (dy + ny) * k], [px + (dx - nx) * k, py + (dy - ny) * k], [px + (-dx - nx) * k, py + (-dy - ny) * k], [px + (-dx + nx) * k, py + (-dy + ny) * k]].map(q => toV2(q as XY)))); continue; }
+      if (e.kind === 'podyezd') { this.podyezdlar.push(e.p); const k = 1.1; shp.podyezd.push(new THREE.Shape([[px + (dx + nx) * k, py + (dy + ny) * k], [px + (dx - nx) * k, py + (dy - ny) * k], [px + (-dx - nx) * k, py + (-dy - ny) * k], [px + (-dx + nx) * k, py + (-dy + ny) * k]].map(q => toV2(q as XY)))); continue; }
       const L = 5, W = 2.6; shp[e.kind].push(new THREE.Shape([[px + dx * L / 2, py + dy * L / 2], [px - dx * L / 2 + nx * W, py - dy * L / 2 + ny * W], [px - dx * L / 4, py - dy * L / 4], [px - dx * L / 2 - nx * W, py - dy * L / 2 - ny * W]].map(q => toV2(q as XY))));
     }
     const ecol = { arka: plainS ? 0x8d877d : 0xd2692f, oraliq: plainS ? 0x8d877d : 0x2a6fb0, podyezd: plainS ? 0x5c5a55 : 0x3b3a37 };
@@ -3267,25 +3268,35 @@ export class Scene3D {
    * 16.12 (egasi, «Avtomat rakurslar»): sahnadan 6 kanon kamera (scene/rakurslar.ts) va har birining kadri (16:9 PNG).
    * Kamera, koʻrinish turi va obyektiv avvalgi holatiga qaytariladi. Loyiha yoʻq — boʻsh.
    */
-  rakursKadrlari(ratio = 16 / 9): { cam: RkCam; img: string }[] {
+  /** podyezd nuqtalari (mahalliy XY, oxirgi chizishdan) — «Kirish detali» kadri shularga qaraydi */
+  private podyezdlar: XY[] = [];
+  rakursKadrlari(ratio = 16 / 9, qosh = false): { cam: RkCam; img: string }[] {
     const d = this.lastDoc; if (!d) return [];
     const fr = frame(d.origin), fl = new Map(d.buildings.map(b => [b.id, b]));
-    const bld = this.bldTops().map(t => { const b = fl.get(t.id)!; return { id: t.id, r: t.r, top: t.top + t.rise, c: t.c, grp: b.gen?.grp ?? '', floors: b.floors }; });
+    const tops = this.bldTops(), bld = tops.map(t => { const b = fl.get(t.id)!; return { id: t.id, r: t.r, top: t.top + t.rise, c: t.c, grp: b.gen?.grp ?? '', floors: b.floors }; });
     const streets = d.streets.map(st => ({ id: st.id, a: st.axis.map(fr.toLocal), w: profileWidth(profileById(st.profile)) }));
     const cams = rakurslar(bld, streets, this.sunAz); if (!cams.length) return [];
-    const prev = this.getCamera(), out: { cam: RkCam; img: string }[] = [];
+    if (qosh) cams.push(...rakurslarQosh(bld, streets, this.sunAz, this.podyezdlar));   // qoʻshimcha kadrlar (oqshom, xonadan, kirish, tun, kesim-perspektiva, akso)
+    const prev = this.getCamera(), sec0 = this.section, gv = this.grid.map(g => g.visible), out: { cam: RkCam; img: string }[] = [];
     // 200 km li yer tekisligi past kamerada chuqurlik aniqligini yoʻqotadi: koʻcha qoplamasi (yerdan 6–14 sm) uning ostida qolib ketadi.
     // Kadr olish paytida tekislik 40 km gacha kichrayadi (ufq oʻzgarmaydi), soʻng qaytadi.
     const gs = this.ground.scale.clone(); this.ground.scale.set(0.2, 0.2, 1);
     try {
       for (const c of cams) {
         const gy = (x: number, y: number) => this.H(x, y);   // relyef: koʻz balandligi yerdan
-        this.setCamera({ mode: 'persp', pos: [c.pos[0], c.pos[1] + (c.pos[1] < 30 ? gy(c.pos[0], c.pos[2]) : 0), -c.pos[2]], target: [c.tgt[0], c.tgt[1] + (c.tgt[1] < 30 ? gy(c.tgt[0], c.tgt[2]) : 0), -c.tgt[2]], zoom: 1, lens: c.lens, twoPoint: c.two });
-        const fg = c.fg ? this.balkonOldPlan(c.fg) : null; if (fg) this.scene.add(fg);
+        if (c.axo) {   // akso: faqat binolar qamroviga (uchastka va atrof chiziqlari kadrni kichraytirmasin)
+          this.twoPoint = false; this.setView('axo');
+          const xs = tops.flatMap(t => t.r.map(p => p[0])), ys = tops.flatMap(t => t.r.map(p => p[1]));
+          this.frameAt((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, Math.max(60, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.95);
+        }
+        else this.setCamera({ mode: 'persp', pos: [c.pos[0], c.pos[1] + (c.pos[1] < 30 ? gy(c.pos[0], c.pos[2]) : 0), -c.pos[2]], target: [c.tgt[0], c.tgt[1] + (c.tgt[1] < 30 ? gy(c.tgt[0], c.tgt[2]) : 0), -c.tgt[2]], zoom: 1, lens: c.lens, twoPoint: c.two });
+        this.setSection(c.cut ? { kind: 'v', a: c.cut.a, b: c.cut.b } : sec0);
+        const fg = c.fg ? (c.fg.kind === 'xona' ? this.xonaOldPlan(c.fg) : this.balkonOldPlan(c.fg)) : c.cut ? this.kesimYuza(c.cut, tops, bld.map(b => b.floors)) : null; if (fg) this.scene.add(fg);
+        if (c.axo) this.grid.forEach(g => g.visible = false);
         try { out.push({ cam: c, img: this.snapshot(ratio) }); }
         finally { if (fg) { this.scene.remove(fg); fg.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); }); } }
       }
-    } finally { this.ground.scale.copy(gs); this.setCamera(prev); }
+    } finally { this.ground.scale.copy(gs); this.setSection(sec0); this.setCamera(prev); this.grid.forEach(g => g.visible = gv.shift() ?? g.visible); }
     return out;
   }
 
@@ -3315,6 +3326,57 @@ export class Scene3D {
     // oʻtirgan odam hajmi (1,75 m li kattalar: oʻtirganda bosh tepasi ≈ 1,31 m)
     box(0.24, 0.56, 0.4, px + 0.04, 0.76, pz, MAN); box(0.44, 0.15, 0.36, px - 0.2, 0.55, pz, MAN); box(0.13, 0.47, 0.32, px - 0.38, 0.235, pz, MAN);
     { const hd = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), mat(MAN)); hd.position.set(px + 0.02, 1.2, pz); hd.castShadow = true; G.add(hd); }
+    return G;
+  }
+
+  /**
+   * 16.12 (qoʻshimcha kadr «Xonadan, deraza orqali»): xona old plani haqiqiy oʻlchamda — pol, shift 2,8 m, yon devorlar, deraza devori
+   * (oʻyiq 3,4 × 2,5 m, tokcha 5 sm) va mebel hajmlari (chapda divan, jurnal stoli, gilam, oʻngda kreslo). Oʻqlar balkon bilan bir xil:
+   * x — fasad boʻylab, y — poldan, z — fasaddan tashqariga; kamera z = 0,3 da (orqa devor), deraza devori z = z0 + d da.
+   */
+  private xonaOldPlan(f: NonNullable<RkCam['fg']>): THREE.Group {
+    const G = new THREE.Group(); G.position.set(f.at[0], this.H(f.at[0], f.at[1]) + f.y, -f.at[1]); G.rotation.y = Math.atan2(f.n[0], -f.n[1]);
+    const mat = (c: number) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide });
+    const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; G.add(m); return m; };
+    const W = f.w, hw = W / 2, Hh = 2.8, z1 = f.z0 + f.d, WALL = 0xf1efea, FLOOR = 0xc9b79c, GREY = 0x9a9ea3;
+    const ow = 3.4, oh = 2.5, sill = 0.05;
+    box(W + 0.4, 0.2, f.d, 0, -0.1, f.z0 + f.d / 2, FLOOR);                        // pol
+    box(W + 0.4, 0.2, f.d, 0, Hh + 0.1, f.z0 + f.d / 2, WALL);                     // shift
+    for (const sx of [-1, 1]) box(0.2, Hh, f.d, sx * (hw + 0.1), Hh / 2, f.z0 + f.d / 2, WALL);   // yon devorlar
+    // deraza devori (qalinligi 0,3 m): ikki yon ustun, tepa (peremichka), past tokcha
+    const pw = (W - ow) / 2;
+    for (const sx of [-1, 1]) box(pw + 0.2, Hh, 0.3, sx * (ow / 2 + (pw + 0.2) / 2), Hh / 2, z1 + 0.15, WALL);
+    box(ow, Hh - oh - sill, 0.3, 0, oh + sill + (Hh - oh - sill) / 2, z1 + 0.15, WALL); box(ow, sill, 0.3, 0, sill / 2, z1 + 0.15, WALL);
+    box(ow, 0.05, 0.06, 0, oh + sill - 0.025, z1 + 0.15, 0x3b3e42); box(0.05, oh, 0.06, 0, sill + oh / 2, z1 + 0.15, 0x3b3e42);   // rom
+    // mebel hajmlari (kulrang — NB3 haqiqiy mebelga aylantiradi): x>0 kadrda chapda
+    box(0.9, 0.42, 2.2, hw - 0.5, 0.21, z1 - 2.2, GREY); box(0.2, 0.42, 2.2, hw - 0.1, 0.63, z1 - 2.2, GREY);   // divan (oʻrindiq + suyanchiq)
+    box(2.0, 0.015, 1.4, 0.3, 0.008, z1 - 2.1, 0xb9b2a6);                          // gilam
+    box(1.0, 0.4, 0.55, 0.3, 0.2, z1 - 2.1, 0x7d7f82);                             // jurnal stoli
+    box(0.8, 0.42, 0.8, -hw + 0.7, 0.21, z1 - 1.2, GREY); box(0.8, 0.4, 0.15, -hw + 0.7, 0.62, z1 - 1.55, GREY);   // kreslo
+    return G;
+  }
+
+  /**
+   * 16.12 (qoʻshimcha kadr «Kesim-perspektiva»): renderer kesimi binoni ichi boʻsh qobiq qilib qoldiradi — kesim yuzasi alohida chiziladi:
+   * har kesilgan binoda qavat plitalari (0,3 m, toʻq), ikki chetki devor, 4,5 m ichkarida och rangli orqa devor (xonalar chuqurligi)
+   * va yer ostida toʻq «yer» tasmasi. Oʻqlar: x — kesim chizigʻi boʻylab (a dan), −z — qoladigan (chap) tomon.
+   */
+  private kesimYuza(cut: NonNullable<RkCam['cut']>, tops: { r: XY[]; base: number; top: number }[], floors: number[]): THREE.Group {
+    const a = cut.a, L = Math.hypot(cut.b[0] - a[0], cut.b[1] - a[1]) || 1, u: XY = [(cut.b[0] - a[0]) / L, (cut.b[1] - a[1]) / L];
+    const G = new THREE.Group(); G.position.set(a[0], 0, -a[1]); G.rotation.y = Math.atan2(u[1], u[0]);
+    const mat = (c: number) => new THREE.MeshLambertMaterial({ color: c });
+    const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; G.add(m); };
+    const POCHE = 0x45474b, BACK = 0xebe6dc, DEP = 4.5, e = 0.03;
+    const iv = kesimOraliq(a, cut.b, tops);
+    for (const { i, s0, s1 } of iv) {
+      const t = tops[i], F = Math.max(1, floors[i] || 1), fh = (t.top - t.base) / F, Lx = s1 - s0, cx = (s0 + s1) / 2, Hh = t.top - t.base;
+      box(Lx, Hh, 0.2, cx, t.base + Hh / 2, -DEP - e, BACK);
+      for (let k = 0; k <= F; k++) box(Lx, 0.3, DEP, cx, t.base + k * fh - (k ? 0.15 : -0.15), -DEP / 2 - e, POCHE);
+      for (const sx of [s0 + 0.2, s1 - 0.2]) box(0.4, Hh, DEP, sx, t.base + Hh / 2, -DEP / 2 - e, POCHE);
+    }
+    const s0 = iv.length ? Math.min(...iv.map(x => x.s0)) - 200 : 0, s1 = iv.length ? Math.max(...iv.map(x => x.s1)) + 200 : 2 * L;
+    const mid: XY = [a[0] + u[0] * (s0 + s1) / 2, a[1] + u[1] * (s0 + s1) / 2], g = this.H(mid[0], mid[1]);
+    box(s1 - s0, 8, 0.6, (s0 + s1) / 2, g - 4.05, -0.3 - e, 0x3a3733);         // yer kesimi (8 m; ostida — oq varaq)
     return G;
   }
 

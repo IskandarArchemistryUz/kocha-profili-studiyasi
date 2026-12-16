@@ -11,7 +11,9 @@ export type From = 'mr' | 'joy' | 'ks' | 'chz' | 'bg' | 'fayl' | 'natija';
 /** facts — sahna faktlari (butun son): server promptiga yoziladi (masalan kesim: floorsLeft / floorsRight) */
 export interface RenderSrc { id: string; name: string; from: From; subj: Subject; t: string; img: string; w?: number; h?: number; facts?: Record<string, number>; /** Bogʻshunos aksonometriyasi: chuqurlik va ID-maska (dataURL), qisqa tavsif (modelga) */ depth?: string; mask?: string; hint?: string;
   /** 11.12 prototip («Rejaga qaytarish»): tepadan kadr burchaklarining lon/lat chegarasi [gʻarb, janub, sharq, shimol] — Master reja yuborsa, landshaft DXF UTM 42N da chiqadi */
-  geo?: { bbox: [number, number, number, number] } }
+  geo?: { bbox: [number, number, number, number] };
+  /** 16.12 «Rakurslar toʻplami»: kadrning oʻz uslubi (oqshom/tun → «kech») — foydalanuvchi «Foto» ni tanlaganda shu ishlatiladi */
+  sty?: string }
 /**
  * Natija: 13.11 dan — server tarixidagi ish (job). Keshda faqat 512 px eskiz (src) va asosning kichik nusxasi (orig);
  * toʻliq rasm har ochilganda serverdan (qisqa muddatli havola). Eski yozuvlarda (job yoʻq) src — toʻliq rasm.

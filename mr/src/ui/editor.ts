@@ -1166,7 +1166,7 @@ export class Editor {
     const sc = this.scene, doc = this.store.doc;
     if (!doc.buildings.some(b => b.floors > 0)) { toast(tr('Avval binolar kerak — «Hajmlar» qadamida yarating.')); return; }
     const { openRakursWin, rkItem } = await import('./rakurswin');
-    const shots = sc.rakursKadrlari(16 / 9);
+    const shots = sc.rakursKadrlari(16 / 9, true);
     if (!shots.length) { toast(tr('Rakurslar olinmadi')); return; }
     openRakursWin({
       items: shots.map(x => rkItem(x.cam, x.img)), coins: 2,
@@ -1175,7 +1175,7 @@ export class Editor {
         const { sendSetToRender } = await import('../render/inbox');
         await this.saver.flush().catch(() => undefined);
         zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: tr('Rakurslar toʻplami'), obj: 'toplam', payload: { updated: doc.updated, n: sel.length } });
-        await sendSetToRender(sel.map(x => ({ name: `${doc.name} · ${x.nom}`, from: 'mr' as const, subj: 'reja' as const, img: x.img, ...(x.hint ? { hint: x.hint } : {}), ...(x.facts && Object.keys(x.facts).length ? { facts: x.facts } : {}) })), svcHref('./render.html', doc.id));
+        await sendSetToRender(sel.map(x => ({ name: `${doc.name} · ${x.nom}`, from: 'mr' as const, subj: 'reja' as const, img: x.img, ...(x.hint ? { hint: x.hint } : {}), ...(x.sty ? { sty: x.sty } : {}), ...(x.facts && Object.keys(x.facts).length ? { facts: x.facts } : {}) })), svcHref('./render.html', doc.id));
       },
     });
   }

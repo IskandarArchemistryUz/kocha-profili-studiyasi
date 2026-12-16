@@ -20,7 +20,11 @@ test('Master reja: Render tabi → «Rakurslar toʻplami» oynasi (6 kadr) → R
   await page.locator('#renPick [data-ren-view="toplam"]').click();
   const win = page.locator('#rkw');
   await expect(win).toBeVisible({ timeout: 60_000 });
-  await expect(win.locator('.rkw-k')).toHaveCount(6);
+  await expect(win.locator('#rkwGrid .rkw-k')).toHaveCount(6);
+  // qoʻshimcha kadrlar: alohida qatorda, sukut boʻyicha belgilanmagan
+  await expect(win.locator('#rkwQosh .rkw-k')).toHaveCount(6);
+  for (const id of ['kech', 'ichkari', 'kirish', 'tun', 'kesimp', 'akso']) { await expect(win.locator(`#rkwQosh [data-rk="${id}"] img`)).toHaveAttribute('src', /^data:image\/png;base64,/); await expect(win.locator(`[data-rk="${id}"] input`)).not.toBeChecked(); }
+  await expect(win.locator('[data-rk="akso"]')).toContainText('Akso');
   for (const id of ['kocha', 'hovli', 'balkon', 'detal', 'dron', 'qush']) await expect(win.locator(`[data-rk="${id}"] img`)).toHaveAttribute('src', /^data:image\/png;base64,/);
   await expect(win.locator('[data-rk="kocha"]')).toContainText('1,6 m · 28 mm · 2 nuqta');
   await expect(win.locator('[data-rk="dron"]')).toContainText('100 m · 35 mm');
@@ -31,15 +35,18 @@ test('Master reja: Render tabi → «Rakurslar toʻplami» oynasi (6 kadr) → R
   await win.locator('[data-rk="detal"] input').uncheck();
   await expect(page.locator('#rkwSend')).toContainText('5 kadr');
   await page.click('#rkwCur');
-  await expect(win.locator('.rkw-k')).toHaveCount(7);
-  await expect(page.locator('#rkwN')).toHaveText('6 / 7 kadr');
+  await expect(win.locator('#rkwGrid .rkw-k')).toHaveCount(7);
+  await expect(page.locator('#rkwN')).toHaveText('6 / 13 kadr');
+  // qoʻshimchadan bittasini qoʻshish (tun) → 7 kadr
+  await win.locator('[data-rk="tun"] input').check();
+  await expect(page.locator('#rkwSend')).toContainText('7 kadr');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/rakurs-oyna.png` });
   await page.click('#rkwSend');
   await page.waitForURL(/render\.html\?p=/, { timeout: 60_000 });
-  await expect(page.locator('#rsTpl')).toContainText('Rakurslar toʻplami · 6 kadr', { timeout: 30_000 });
-  await expect(page.locator('#rsGo')).toContainText('Render · 6 ta rasm');
+  await expect(page.locator('#rsTpl')).toContainText('Rakurslar toʻplami · 7 kadr', { timeout: 30_000 });
+  await expect(page.locator('#rsGo')).toContainText('Render · 7 ta rasm');
   const st = await page.evaluate(() => (window as any).renderStudio.state);
-  expect(st.andoza).toBe('toplam'); expect(st.toplam).toHaveLength(6); expect(st.src).toBeGreaterThanOrEqual(6); expect(st.A.sty).toBe('foto');
+  expect(st.andoza).toBe('toplam'); expect(st.toplam).toHaveLength(7); expect(st.src).toBeGreaterThanOrEqual(7); expect(st.A.sty).toBe('foto');
   expect(errs).toEqual([]);
 });
 
