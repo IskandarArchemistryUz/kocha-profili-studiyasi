@@ -388,7 +388,8 @@ async function go(): Promise<void> {
     const refsB = b.from === 'ks' && b.mask && !fromO && A.subj === b.subj && refs.length < (CFG!.maxRefs || 4) ? [...refs, { key: (await upKey(`z:${b.id}`, b.mask, CFG!.maxSide || 2048)).key, role: 'zonalar' }] : refs;
     const orig = (await shrink(b.img, 512)).url;
     const body0: JobBody = { engine: LAB.some(([k]) => k === A.engine) && !CFG?.owner ? 'pro' : A.engine, input: inp, refs: refsB, subj: A.subj ?? 'reja', style: A.sty, fid: A.fid ?? 'qatiy', extra: A.extra.trim() || undefined, source: b.from, tag: b.id, ...(b.facts && A.subj === b.subj ? { facts: b.facts } : {}), ...(b.hint && A.subj === b.subj ? { hint: b.hint } : {}) };   // 16.12: xizmat tavsifi (Bogʻshunos, rakurs kadri) promptga
-    for (const sty of stys) for (const vw of views) {
+    for (const sty0 of stys) for (const vw of views) {
+    const sty = andoza === 'toplam' && b.sty && sty0 === 'foto' && STY.some(x => x[0] === b.sty) ? b.sty : sty0;   // 16.12: oqshom/tun kadri — oʻz yorugʻligi
     const styN = vw ? `${tr((VIEWS.find(x => x[0] === vw) ?? ['', vw])[1])} · ${tr((STY.find(x => x[0] === sty) ?? ['', 'Referens boʻyicha'])[1])}` : tr((STY.find(x => x[0] === sty) ?? ['', 'Referens boʻyicha'])[1]);
     const body: JobBody = { ...body0, style: sty, ...(vw ? { view: vw } : {}) };
     for (let i = 0; i < per; i++) {

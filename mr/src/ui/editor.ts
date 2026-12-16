@@ -1166,7 +1166,7 @@ export class Editor {
     const sc = this.scene, doc = this.store.doc;
     if (!doc.buildings.some(b => b.floors > 0)) { toast(tr('Avval binolar kerak — «Hajmlar» qadamida yarating.')); return; }
     const { openRakursWin, rkItem } = await import('./rakurswin');
-    const shots = sc.rakursKadrlari(16 / 9);
+    const shots = sc.rakursKadrlari(16 / 9, true);
     if (!shots.length) { toast(tr('Rakurslar olinmadi')); return; }
     openRakursWin({
       items: shots.map(x => rkItem(x.cam, x.img)), coins: 2,
@@ -1175,7 +1175,7 @@ export class Editor {
         const { sendSetToRender } = await import('../render/inbox');
         await this.saver.flush().catch(() => undefined);
         zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: tr('Rakurslar toʻplami'), obj: 'toplam', payload: { updated: doc.updated, n: sel.length } });
-        await sendSetToRender(sel.map(x => ({ name: `${doc.name} · ${x.nom}`, from: 'mr' as const, subj: 'reja' as const, img: x.img, ...(x.hint ? { hint: x.hint } : {}), ...(x.facts && Object.keys(x.facts).length ? { facts: x.facts } : {}) })), svcHref('./render.html', doc.id));
+        await sendSetToRender(sel.map(x => ({ name: `${doc.name} · ${x.nom}`, from: 'mr' as const, subj: 'reja' as const, img: x.img, ...(x.hint ? { hint: x.hint } : {}), ...(x.sty ? { sty: x.sty } : {}), ...(x.facts && Object.keys(x.facts).length ? { facts: x.facts } : {}) })), svcHref('./render.html', doc.id));
       },
     });
   }
@@ -1186,12 +1186,14 @@ export class Editor {
     const p = h('div', { class: 'pop', 'data-for': 'renPick', role: 'dialog', 'aria-label': tr('Renderga qaysi rakurs?') },
       h('div', { class: 'popbody', id: 'renPick' },
         h('div', { class: 'glabel' }, h('span', {}, tr('Renderga qaysi rakurs?'))),
-        h('div', { class: 'group views' }, ...doc.views.map(v => h('button', { class: 'mi', 'data-ren-view': v.id, onclick: () => { this.closePop(); void this.viewToRender(v); } },
+        // 16.12 (egasi: tungi rejimda oq fonda oq yozuv): elementlar menyu uslubida (.menu-col .mi — mavzu ranglari bilan)
+        h('div', { class: 'col menu-col' }, ...doc.views.map(v => h('button', { type: 'button', class: 'mi', 'data-ren-view': v.id, onclick: () => { this.closePop(); void this.viewToRender(v); } },
           h('b', {}, v.name), h('span', {}, `${vname(v.mode)}${v.mode === 'persp' ? ` · ${v.lens} mm` : ''} · ${tr(FRAMES.find(f => f.id === v.frame)?.name ?? 'Erkin')}`))),
-          h('button', { class: 'mi', 'data-ren-view': '', onclick: () => { this.closePop(); void this.viewToRender(); } }, h('b', {}, tr('Joriy koʻrinish')), h('span', {}, tr('sahnada hozir koʻringani'))),
+          h('button', { type: 'button', class: 'mi', 'data-ren-view': '', onclick: () => { this.closePop(); void this.viewToRender(); } }, h('b', {}, tr('Joriy koʻrinish')), h('span', {}, tr('sahnada hozir koʻringani'))),
           // 16.12 (egasi): sahnadan 6 kanon kamera — kadrlar tasmasi → Render «Rakurslar toʻplami»
-          h('button', { class: 'mi', 'data-ren-view': 'toplam', onclick: () => { this.closePop(); void this.rakursToplam(); } }, h('b', {}, `${tr('Rakurslar toʻplami')} · ${tf('${n} kadr', { n: 6 })}`), h('span', {}, tr('koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat'))))));
+          h('button', { type: 'button', class: 'mi', 'data-ren-view': 'toplam', onclick: () => { this.closePop(); void this.rakursToplam(); } }, h('b', {}, `${tr('Rakurslar toʻplami')} · ${tf('${n} kadr', { n: 6 })}`), h('span', {}, tr('koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat'))))));
     p.addEventListener('click', ev => ev.stopPropagation());
+    p.style.width = '320px'; p.style.padding = '8px';
     const r = from.getBoundingClientRect(); p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`;
     document.body.append(p); this.pop = p;
     const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); }; setTimeout(() => document.addEventListener('click', off), 0);

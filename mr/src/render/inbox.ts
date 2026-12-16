@@ -14,7 +14,9 @@ export interface RenderSrc { id: string; name: string; from: From; subj: Subject
   /** 11.12 prototip («Rejaga qaytarish»): tepadan kadr burchaklarining lon/lat chegarasi [gʻarb, janub, sharq, shimol] — Master reja yuborsa, landshaft DXF UTM 42N da chiqadi */
   geo?: { bbox: [number, number, number, number] };
   /** Koʻchasoz: zona tekshiruvi xaritalari (asos kadri bilan bir xil) va pasport — natija «zona aniqligi» bilan oʻqiladi (zonacheck.ts) */
-  zmap?: ZoneMaps }
+  zmap?: ZoneMaps;
+  /** 16.12 «Rakurslar toʻplami»: kadrning oʻz uslubi (oqshom/tun → «kech») — foydalanuvchi «Foto» ni tanlaganda shu ishlatiladi */
+  sty?: string }
 /**
  * Natija: 13.11 dan — server tarixidagi ish (job). Keshda faqat 512 px eskiz (src) va asosning kichik nusxasi (orig);
  * toʻliq rasm har ochilganda serverdan (qisqa muddatli havola). Eski yozuvlarda (job yoʻq) src — toʻliq rasm.

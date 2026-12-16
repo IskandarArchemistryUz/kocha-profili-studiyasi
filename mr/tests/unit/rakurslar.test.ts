@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rakurslar, inCone, clear, RK_NOM, type RkBld, type RkStreet } from '../../src/scene/rakurslar';
+import { rakurslar, rakurslarQosh, inCone, clear, RK_NOM, RK_QOSH, type RkBld, type RkStreet } from '../../src/scene/rakurslar';
 
 /** 2 × 3 bino, bitta koʻcha (x oʻqi boʻylab 300 m, 20 m), binolar koʻchaning shimolida; 2-guruh — hovli */
 function korpus(): { b: RkBld[]; s: RkStreet[] } {
@@ -78,5 +78,25 @@ describe('rakurslar: 6 kanon kamera haqiqiy geometriyadan', () => {
     const rc = rakurslar(ring, []);
     expect(rc.map(c => c.id)).toEqual(['kocha', 'hovli', 'balkon', 'detal', 'dron', 'qush']);
     for (const c of rc) expect(ring.some(x => { const xs = x.r.map(p => p[0]), ys = x.r.map(p => p[1]); return c.pos[0] > Math.min(...xs) && c.pos[0] < Math.max(...xs) && c.pos[2] > Math.min(...ys) && c.pos[2] < Math.max(...ys) && c.pos[1] < x.top; })).toBe(false);
+  });
+  it('qoʻshimcha 6 kadr: tartib, nom, prompt ≤ 900; oqshom/tun — balkon/koʻcha kamerasi; xona va kirish — boshqa fasadlar; kesim chap tomoni hovli', () => {
+    const { b, s } = korpus(), base = rakurslar(b, s), q = rakurslarQosh(b, s);
+    expect(q.map(c => c.id)).toEqual(RK_QOSH);
+    for (const c of q) { expect(c.nom).toBe(RK_NOM[c.id]); expect(c.hint.length).toBeGreaterThan(40); expect(c.hint.length).toBeLessThan(900); }
+    const by = Object.fromEntries(q.map(c => [c.id, c])), bk = base[2], k = base[0];
+    expect(by.kech.pos).toEqual(bk.pos); expect(by.kech.fg).toEqual(bk.fg); expect(by.kech.hint).not.toBe(bk.hint);
+    expect(by.tun.pos).toEqual(k.pos); expect(by.tun.two).toBe(true);
+    // xona: fasaddan 0,3 m, gorizontal qarash, 20 mm, old plan 'xona' (chuqurligi 5,5 m), balkondan boshqa joyda, 1 → 3-qavat
+    const x = by.ichkari, f = x.fg!; expect(f.kind).toBe('xona'); expect(x.lens).toBe(20); expect(x.tgt[1]).toBeCloseTo(x.pos[1]);
+    expect(Math.hypot(x.pos[0] - f.at[0], x.pos[2] - f.at[1])).toBeCloseTo(0.3, 5); expect(x.pos[1] - f.y).toBeCloseTo(1.5);
+    expect(Math.hypot(f.at[0] - bk.fg!.at[0], f.at[1] - bk.fg!.at[1])).toBeGreaterThan(6);
+    expect(clear([x.pos[0], x.pos[2]], b, 0.2)).toBe(true);
+    // kirish: odam boʻyi, fasad oldi ochiq, binolarga tiqilmagan
+    expect(by.kirish.pos[1]).toBeCloseTo(1.6); expect(clear([by.kirish.pos[0], by.kirish.pos[2]], b, 2)).toBe(true);
+    // kesim: hovli markazidan oʻtadi; kamera kesilgan (oʻng) tomonda, chap tomonga qaraydi
+    const c = by.kesimp, cut = c.cut!, d = [cut.b[0] - cut.a[0], cut.b[1] - cut.a[1]], left = (p: number[]) => d[0] * (p[1] - cut.a[1]) - d[1] * (p[0] - cut.a[0]);
+    expect(left([c.pos[0], c.pos[2]])).toBeLessThan(0); expect(left([c.pos[0] + (c.tgt[0] - c.pos[0]) * 2, c.pos[2] + (c.tgt[2] - c.pos[2]) * 2])).toBeGreaterThan(0);
+    expect(by.akso.axo).toBe(true);
+    expect(rakurslarQosh([], s)).toEqual([]);
   });
 });

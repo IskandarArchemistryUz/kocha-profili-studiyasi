@@ -6,7 +6,9 @@
  */
 import type { XY } from '../core/geo';
 
-export type RkId = 'kocha' | 'hovli' | 'balkon' | 'detal' | 'dron' | 'qush';
+export type RkId = 'kocha' | 'hovli' | 'balkon' | 'detal' | 'dron' | 'qush'
+  /** qoʻshimcha (ixtiyoriy) kadrlar — oynada sukut boʻyicha belgilanmagan */
+  | 'kech' | 'ichkari' | 'kirish' | 'tun' | 'kesimp' | 'akso';
 /** Bino: oyoq izi (mahalliy), tom balandligi, markaz, guruh (kvartal / hovli), qavatlar */
 export interface RkBld { id: string; r: XY[]; top: number; c: XY; grp: string; floors: number }
 /** Koʻcha: oʻq (mahalliy) va kengligi */
@@ -17,11 +19,15 @@ export interface RkCam { id: RkId; nom: string; pos: [number, number, number]; t
   /** server factsLine: kadrdagi binolar qavatlari (dron/qush — bino soni ham) */ facts: Record<string, number>;
   /** old plan — sahnaga faqat shu kadr uchun haqiqiy oʻlchamda chiziladi (balkon: plita, panjara 1,1 m, stol, stullar, oʻtirgan odam hajmi).
    *  at — fasad nuqtasi, n — fasaddan tashqariga, y — balkon poli (bino asosidan), w/d — panjara kengligi va balkon chiqishi, z0 — panjara fasaddan shuncha narida boshlanadi */
-  fg?: { at: XY; n: XY; y: number; w: number; d: number; z0: number } }
+  fg?: { at: XY; n: XY; y: number; w: number; d: number; z0: number; /** 'xona' — balkon oʻrniga xona (pol, shift, yon devorlar, katta deraza, mebel hajmlari) */ kind?: 'xona' };
+  /** aksonometriya: sahnaning «Akso» koʻrinishi, loyihaga moslab (pos/tgt ishlatilmaydi) */ axo?: true;
+  /** vertikal kesim (mahalliy XY): a→b chizigʻining chap tomoni qoladi — kesim-perspektiva */ cut?: { a: XY; b: XY };
+  /** Render uslubi (server STYLE): foydalanuvchi «Foto» ni tanlaganda shu kadr oʻz yorugʻligi bilan chiziladi (oqshom, tun → «kech») */ sty?: string }
 
 /** 6 kadrning nomlari (tartib — egasi 16.12: 6 kadr toʻplami) */
 export const RK_NOM: Record<RkId, string> = {
   kocha: 'Koʻcha, odam boʻyi', hovli: 'Hovli ichi', balkon: 'Balkondan', detal: 'Fasad detali, pastdan', dron: 'Dron, qiya', qush: 'Qush parvozi',
+  kech: 'Balkondan, oqshom', ichkari: 'Xonadan, deraza orqali', kirish: 'Kirish detali', tun: 'Koʻcha, tun', kesimp: 'Kesim-perspektiva', akso: 'Aksonometriya',
 };
 const HINT: Record<RkId, string> = {
   kocha: 'Street view at eye level (1.6 m) from the roadway, 28 mm lens, two-point perspective. Keep the exact floor count of every building as in the base image; ground floors with shops and entrances along the sidewalk.',
@@ -30,7 +36,15 @@ const HINT: Record<RkId, string> = {
   detal: 'Low-angle facade detail from the sidewalk, 20 mm wide lens, strong upward perspective. Realistic facade materials, window frames and ground-floor details as in the base image.',
   dron: 'Oblique drone view from about 100 m, 35 degrees downward, 35 mm lens, from the sun side. Roofs, courtyards and streets exactly as in the base image.',
   qush: "High bird's-eye view along the main street axis from about 180 m, 50 mm lens. The whole block layout, roofs and street grid exactly as in the base image.",
+  kech: 'Evening view from inside an apartment through the open balcony door, eye height 1.6 m, 24 mm lens, perpendicular to the facade. THE FOREGROUND IS MODELLED IN THE BASE IMAGE AT TRUE SCALE, keep its exact size and position: a balcony only 1.5 m deep, a metal railing 1.1 m high with a timber handrail, a small round table, two chairs and a grey block figure seated on the left chair. Replace the grey block figure with one realistic adult relaxing, same size and pose. MOOD: blue hour just after sunset, warm string lights along the railing, a lantern and two cups on the table, a blanket, potted plants; across the courtyard many apartment windows glow warm, path lamps are on. Do not enlarge the balcony or move the railing. Keep everything beyond the railing exactly as in the base image: no new roads, cars or buildings.',
+  ichkari: 'View from inside a living room, eye height 1.5 m, 20 mm lens, looking straight out through a large window, perpendicular to the facade. THE ROOM IS MODELLED IN THE BASE IMAGE AT TRUE SCALE, keep its exact size: 4.5 m wide, 2.8 m ceiling, a window opening 3.4 m wide and 2.5 m high; the grey blocks are a sofa on the left, a coffee table, a rug and an armchair on the right. Turn them into a real, calm modern interior, same size and position: light oak floor, white walls, linen sofa, wool rug, floor lamp, plants, sheer curtains, a few books. Soft daylight from the window. Keep the window size and everything seen through it exactly as in the base image: no new buildings, roads or cars.',
+  kirish: 'Building entrance detail at eye level (1.6 m), 28 mm lens, two-point perspective, about 12 m from the facade at a three-quarter angle. The entrance is where the small dark square marks the ground at the facade (centre of the frame): a glazed entrance door with a slim canopy, house number, intercom and wall lights, a bench, bike racks and planters, a resident walking in. Keep the floors, windows and proportions of the building exactly as in the base image; realistic facade materials.',
+  tun: 'Street view at night, eye level 1.6 m, 28 mm lens, two-point perspective. Deep blue night sky, warm street lights, lit shop windows on the ground floors, many apartment windows glowing (not all), people walking, soft reflections on the pavement. Keep the exact floor count and geometry of every building as in the base image.',
+  kesimp: 'Architectural section perspective, one-point perspective, 24 mm lens: the buildings are cut by a vertical plane facing the camera. The dark grey bands on the cut are the floor slabs and end walls (keep their count and position) and the dark band at the bottom is the ground in section: render them as solid dark poché with crisp edges; behind the cut show apartment interiors on every floor with furniture and people, then the courtyard and the buildings beyond in realistic daylight. Keep the cut line, floor count and all geometry exactly as in the base image. Clean, precise presentation style.',
+  akso: 'Axonometric parallel projection from above, no perspective distortion. The whole block as a refined architectural model view: roofs, courtyards, trees, paths and streets exactly as in the base image; soft daylight with crisp shadows.',
 };
+/** Qoʻshimcha kadrlar tartibi (oynada «Qoʻshimcha kadrlar» qatori) */
+export const RK_QOSH: RkId[] = ['kech', 'ichkari', 'kirish', 'tun', 'kesimp', 'akso'];
 
 const len = (a: XY[]): number => Math.hypot(a[a.length - 1][0] - a[0][0], a[a.length - 1][1] - a[0][1]);
 const mean = (ps: XY[]): XY => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length];
@@ -62,6 +76,45 @@ function facts(sel: RkBld[], all: RkBld[], count: boolean): Record<string, numbe
   if (fl.length) { f.floorsMin = Math.min(...fl); f.floorsMax = Math.max(...fl); }
   if (count && all.length) f.buildings = all.length;
   return f;
+}
+
+/** Vertikal kesim chizigʻi a→b binolarni kesgan oraliqlar: s0 < s1 — a dan chiziq boʻylab masofa (m) */
+export function kesimOraliq(a: XY, b: XY, B: Pick<RkBld, 'r'>[]): { i: number; s0: number; s1: number }[] {
+  const u = unit([b[0] - a[0], b[1] - a[1]]), out: { i: number; s0: number; s1: number }[] = [];
+  B.forEach((x, i) => {
+    const ss: number[] = [];
+    for (let k = 0; k < x.r.length; k++) {
+      const p = x.r[k], q = x.r[(k + 1) % x.r.length];
+      const sp = (p[0] - a[0]) * u[1] - (p[1] - a[1]) * u[0], sq = (q[0] - a[0]) * u[1] - (q[1] - a[1]) * u[0];   // chiziqdan ishorali masofa
+      if ((sp > 0) === (sq > 0) || sp === sq) continue;
+      const t = sp / (sp - sq), X: XY = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      ss.push((X[0] - a[0]) * u[0] + (X[1] - a[1]) * u[1]);
+    }
+    ss.sort((m, n) => m - n);
+    for (let k = 0; k + 1 < ss.length; k += 2) if (ss[k + 1] - ss[k] > 0.5) out.push({ i, s0: ss[k], s1: ss[k + 1] });
+  });
+  return out;
+}
+/** Hovliga qaragan OCHIQ fasadlar (uzunligi ≥ 8 m, oldi 26 m gacha boʻsh), ball boʻyicha kamayib: hovliga qaraganlik × uzunlik + markazdan uzoqlik */
+function hovliFasadlar(grp: RkBld[], B: RkBld[], Hc: XY): { m: XY; n: XY; t: XY; b: RkBld; sc: number }[] {
+  const out: { m: XY; n: XY; t: XY; b: RkBld; sc: number }[] = [];
+  for (const b of grp) for (let i = 0; i < b.r.length; i++) {
+    const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 8) continue;
+    const m: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; let n = unit([-(q[1] - p[1]), q[0] - p[0]]);
+    if ((m[0] - b.c[0]) * n[0] + (m[1] - b.c[1]) * n[1] < 0) n = [-n[0], -n[1]];
+    const dC = Math.hypot(Hc[0] - m[0], Hc[1] - m[1]), al = dC ? ((Hc[0] - m[0]) * n[0] + (Hc[1] - m[1]) * n[1]) / dC : 0;
+    if (al < 0.6 || ![4, 10, 18, 26].every(d => B.every(x => !inPoly([m[0] + n[0] * d, m[1] + n[1] * d], x.r)))) continue;
+    out.push({ m, n, t: unit([q[0] - p[0], q[1] - p[1]]), b, sc: al * Math.min(L, 30) / 30 + Math.min(dC, 60) / 120 });
+  }
+  return out.sort((x, y) => y.sc - x.sc);
+}
+/** Hovli guruhi: eng koʻp binoli guruh (guruh yoʻq — hamma binolar), uning markazi, eng uzoq binosi va markazdan unga yoʻnalish */
+function hovliGuruh(B: RkBld[]): { grp: RkBld[]; Hc: XY; far: RkBld; e: XY } {
+  const G = new Map<string, RkBld[]>(); for (const b of B) { const k = b.grp || ''; if (!G.has(k)) G.set(k, []); G.get(k)!.push(b); }
+  const grp = [...G.entries()].filter(([k, v]) => k && v.length >= 2).sort((p, q) => q[1].length - p[1].length)[0]?.[1] ?? B;
+  const Hc = mean(grp.map(b => b.c));
+  const far = grp.slice().sort((p, q) => Math.hypot(q.c[0] - Hc[0], q.c[1] - Hc[1]) - Math.hypot(p.c[0] - Hc[0], p.c[1] - Hc[1]))[0];
+  return { grp, Hc, far, e: unit([far.c[0] - Hc[0], far.c[1] - Hc[1]]) };
 }
 
 /**
@@ -107,11 +160,7 @@ export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225): RkCam
     out.push(best); }
 
   // guruhlar (kvartal / hovli): eng koʻp binoli guruh = hovli; guruh yoʻq — hamma binolar
-  const G = new Map<string, RkBld[]>(); for (const b of B) { const k = b.grp || ''; if (!G.has(k)) G.set(k, []); G.get(k)!.push(b); }
-  const grp = [...G.entries()].filter(([k, v]) => k && v.length >= 2).sort((p, q) => q[1].length - p[1].length)[0]?.[1] ?? B;
-  const Hc = mean(grp.map(b => b.c));
-  const far = grp.slice().sort((p, q) => Math.hypot(q.c[0] - Hc[0], q.c[1] - Hc[1]) - Math.hypot(p.c[0] - Hc[0], p.c[1] - Hc[1]))[0];
-  const e = unit([far.c[0] - Hc[0], far.c[1] - Hc[1]]);
+  const { grp, Hc, far, e } = hovliGuruh(B);
   // 2 Hovli ichi: markazdan 22 m chetga, eng uzoq bino tomonga, 1,6 m, 24 mm
   { const pos: XY = [Hc[0] - e[0] * 22, Hc[1] - e[1] * 22];
     const cam: RkCam = { id: 'hovli', nom: RK_NOM.hovli, pos: [pos[0], 1.6, pos[1]], tgt: [Hc[0] + e[0] * 20, 7, Hc[1] + e[1] * 20], lens: 24, two: true, hint: HINT.hovli, facts: {} };
@@ -119,17 +168,7 @@ export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225): RkCam
   // 3 Balkondan (16.12, egasi: balkon fasadga yopishgan, chiqishi 1–2 m, panjara 1,1 m, toʻgʻridan): hovliga qaragan eng uzun OCHIQ fasad
   //   oʻrtasi, 5-qavat (daraxtlar ustidan; past binoda — oxirgi qavat). Kamera xonada, balkon eshigidan 1 m ichkarida turgandek: 1,6 m, fasadga tik, 24 mm, 8° pastga.
   //   Bino devori orqali qarab boʻlmaydi — kamera fasaddan 0,3 m tashqarida, balkon (chiqishi 1,5 m) undan 1,0–2,5 m oldinda chiziladi (fg): kadrda xuddi shu koʻrinish.
-  { let bf: { m: XY; n: XY; b: RkBld; sc: number } | null = null;
-    for (const b of grp) for (let i = 0; i < b.r.length; i++) {
-      const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 8) continue;
-      const m: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; let n = unit([-(q[1] - p[1]), q[0] - p[0]]);
-      if ((m[0] - b.c[0]) * n[0] + (m[1] - b.c[1]) * n[1] < 0) n = [-n[0], -n[1]];
-      const dC = Math.hypot(Hc[0] - m[0], Hc[1] - m[1]), al = dC ? ((Hc[0] - m[0]) * n[0] + (Hc[1] - m[1]) * n[1]) / dC : 0;
-      if (al < 0.6 || ![4, 10, 18, 26].every(d => B.every(x => !inPoly([m[0] + n[0] * d, m[1] + n[1] * d], x.r)))) continue;
-      const sc = al * Math.min(L, 30) / 30 + Math.min(dC, 60) / 120;
-      if (!bf || sc > bf.sc) bf = { m, n, b, sc };
-    }
-    if (!bf) bf = { m: [far.c[0] - e[0] * 10, far.c[1] - e[1] * 10], n: [-e[0], -e[1]], b: far, sc: 0 };   // ochiq fasad topilmadi — eski nuqta, markazga qarab
+  { const bf = hovliFasadlar(grp, B, Hc)[0] ?? { m: [far.c[0] - e[0] * 10, far.c[1] - e[1] * 10] as XY, n: [-e[0], -e[1]] as XY, b: far, sc: 0 };   // ochiq fasad topilmadi — eski nuqta, markazga qarab
     const { m, n, b } = bf, y = Math.max(0, Math.min(b.floors - 1, 4)) * (b.top / Math.max(1, b.floors)), eye = y + 1.6;
     const pos: XY = [m[0] + n[0] * 0.3, m[1] + n[1] * 0.3];
     const cam: RkCam = { id: 'balkon', nom: RK_NOM.balkon, pos: [pos[0], eye, pos[1]], tgt: [pos[0] + n[0] * 30, eye - 30 * Math.tan(8 * Math.PI / 180), pos[1] + n[1] * 30], lens: 24, two: false, hint: HINT.balkon, facts: {},
@@ -160,5 +199,72 @@ export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225): RkCam
   // 6 Qush parvozi: bosh oʻq boʻylab, 180 m, 50 mm — kamera oʻq boshidan 160 m orqada
   { const M: XY = main ? [(A[0] + Bp[0]) / 2, (A[1] + Bp[1]) / 2] : C;
     out.push({ id: 'qush', nom: RK_NOM.qush, pos: [A[0] - u[0] * 160, 180, A[1] - u[1] * 160], tgt: [M[0], 0, M[1]], lens: 50, two: false, hint: HINT.qush, facts: facts(B, B, true) }); }
+  return out;
+}
+
+/**
+ * 16.12 (egasi: «birin-ketin» — 2-band): qoʻshimcha 6 kadr, oynada ixtiyoriy (sukut boʻyicha belgilanmagan).
+ * kech / tun — balkon va koʻcha kamerasi oʻzi, kayfiyat promptda; ichkari — boshqa hovli fasadi, 3-qavat, xona old plani sahnada;
+ * kirish — uchinchi fasad, odam boʻyi, fasaddan 10 m, 3/4 burchak; kesimp — hovli markazidan oʻtuvchi vertikal kesim, kamera kesilgan tomonda;
+ * akso — sahnaning «Akso» koʻrinishi. Asosiy 6 kadr kamerasi oʻzgarmaydi (rakurslar()).
+ */
+export function rakurslarQosh(bld: RkBld[], streets: RkStreet[], sunAz = 225, podyezd: XY[] = []): RkCam[] {
+  const base = rakurslar(bld, streets, sunAz); if (!base.length) return [];
+  const B = bld.filter(b => b.r.length >= 3), by = new Map(base.map(c => [c.id, c]));
+  const { grp, Hc, far, e } = hovliGuruh(B), fas = hovliFasadlar(grp, B, Hc);
+  const C = mean(B.map(b => b.c)), out: RkCam[] = [];
+  const bal = by.get('balkon')!, koc = by.get('kocha')!;
+  out.push({ ...bal, id: 'kech', nom: RK_NOM.kech, hint: HINT.kech, sty: 'kech' });
+  // ichkari: balkon fasadidan boshqa fasad (boʻlmasa — oʻsha), 3-qavat; kamera xona orqa devorida (fasaddan 0,3 m), 20 mm, gorizontal.
+  //   Xona (chuqurligi 5,5 m) fasad oldiga chiziladi — balkon kabi: kadrda xuddi ichkaridan koʻrinadi, tashqi koʻrinish 5,5 m ga siljiydi xolos.
+  { const used = bal.fg!.at, f = fas.find(x => Math.hypot(x.m[0] - used[0], x.m[1] - used[1]) > 6) ?? fas[0] ?? { m: [far.c[0] - e[0] * 10, far.c[1] - e[1] * 10] as XY, n: [-e[0], -e[1]] as XY, t: [e[1], -e[0]] as XY, b: far, sc: 0 };
+    const y = Math.max(0, Math.min(f.b.floors - 1, 2)) * (f.b.top / Math.max(1, f.b.floors)), eye = y + 1.5, pos: XY = [f.m[0] + f.n[0] * 0.3, f.m[1] + f.n[1] * 0.3];
+    const cam: RkCam = { id: 'ichkari', nom: RK_NOM.ichkari, pos: [pos[0], eye, pos[1]], tgt: [pos[0] + f.n[0] * 30, eye, pos[1] + f.n[1] * 30], lens: 20, two: true, hint: HINT.ichkari, facts: {},
+      fg: { at: f.m, n: f.n, y, w: 4.5, d: 5.5, z0: 0, kind: 'xona' } };
+    out.push({ ...cam, facts: facts(inCone(cam, B), B, false) }); }
+  // kirish: podyezd belgisi boʻlsa — hovli guruhidagi, oldi ochiq podyezd (fasad oʻrtasiga eng yaqini); yoʻq boʻlsa — yana boshqa hovli fasadi oʻrtasi.
+  //   Kamera fasaddan 10 m, fasad boʻylab 8 m chetda (≈ 40°, 3/4 koʻrinish), odam boʻyi; nishon — kirish nuqtasi, 3 m balandlikda.
+  { const usedA = [bal.fg!.at, out[1].fg!.at];
+    const ff = fas.find(x => usedA.every(u => Math.hypot(x.m[0] - u[0], x.m[1] - u[1]) > 6)) ?? fas[1] ?? fas[0] ?? { m: [far.c[0] - e[0] * 10, far.c[1] - e[1] * 10] as XY, n: [-e[0], -e[1]] as XY, t: [e[1], -e[0]] as XY, b: far, sc: 0 };
+    type K = { at: XY; n: XY; t: XY; b: RkBld; s: number };
+    const kand: K[] = [];
+    for (const p of podyezd) {   // eng yaqin devor: normal tashqariga, oldi 10 m ochiq
+      let best: K | null = null, bd = 4;
+      for (const b of grp) for (let i = 0; i < b.r.length; i++) {
+        const a = b.r[i], q = b.r[(i + 1) % b.r.length], d = segDist(p, a, q); if (d >= bd) continue;
+        const t = unit([q[0] - a[0], q[1] - a[1]]); let n: XY = [-t[1], t[0]]; if ((p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        bd = d; best = { at: p, n, t, b, s: 0 };
+      }
+      if (best && [4, 10].every(d => B.every(x => !inPoly([p[0] + best!.n[0] * d, p[1] + best!.n[1] * d], x.r)))) { best.s = -Math.hypot(p[0] - ff.m[0], p[1] - ff.m[1]); kand.push(best); }
+    }
+    const k: K = kand.sort((x, y) => y.s - x.s)[0] ?? { at: ff.m, n: ff.n, t: ff.t, b: ff.b, s: 0 };
+    let pos: XY = [k.at[0] + k.n[0] * 10 + k.t[0] * 8, k.at[1] + k.n[1] * 10 + k.t[1] * 8];
+    if (!clear(pos, B, 2)) pos = [k.at[0] + k.n[0] * 10 - k.t[0] * 8, k.at[1] + k.n[1] * 10 - k.t[1] * 8];
+    if (!clear(pos, B, 2)) pos = [k.at[0] + k.n[0] * 10, k.at[1] + k.n[1] * 10];
+    out.push({ id: 'kirish', nom: RK_NOM.kirish, pos: [pos[0], 1.6, pos[1]], tgt: [k.at[0], 3, k.at[1]], lens: 28, two: true, hint: HINT.kirish, facts: facts([k.b], B, false) }); }
+  out.push({ ...koc, id: 'tun', nom: RK_NOM.tun, hint: HINT.tun, sty: 'kech' });
+  // kesim-perspektiva: hovli markazidan e boʻylab vertikal kesim (chap tomoni qoladi); kamera oʻng (kesilgan) tomonda, kesimga tik, 24 mm, gorizontal;
+  //   kadrga kesilgan binolar oraligʻi sigʻadi, koʻz — eng baland kesilgan bino balandligining 40 % i. Kesim yuzasi (poché, qavat plitalari) sahnada chiziladi.
+  { // yoʻnalish: hovli markazidan 12 ta yoʻnalish (15° qadam) — markazdan ±90 m ichida kamida 2 bino kesiladigan eng ixcham kesim; yoʻq boʻlsa — e
+    let ed: XY = e, bw = 1e9;
+    for (let k = 0; k < 12; k++) {
+      const d: XY = [Math.cos(k * Math.PI / 12), Math.sin(k * Math.PI / 12)];
+      const iv0 = kesimOraliq([Hc[0] - d[0] * 600, Hc[1] - d[1] * 600], [Hc[0] + d[0] * 600, Hc[1] + d[1] * 600], B).filter(x => Math.abs((x.s0 + x.s1) / 2 - 600) < 90);
+      if (iv0.length < 2 || !iv0.some(x => x.s1 < 600) || !iv0.some(x => x.s0 > 600)) continue;   // hovlining ikki tomonida bino
+      const w = Math.max(...iv0.map(x => x.s1)) - Math.min(...iv0.map(x => x.s0)); if (w < bw) { bw = w; ed = d; }
+    }
+    const ln: XY = [-ed[1], ed[0]], a: XY = [Hc[0] - ed[0] * 600, Hc[1] - ed[1] * 600], bb: XY = [Hc[0] + ed[0] * 600, Hc[1] + ed[1] * 600];
+    const iv = kesimOraliq(a, bb, B).filter(x => Math.abs((x.s0 + x.s1) / 2 - 600) < 90), tan = Math.tan(lensFov(24) / 2);
+    // kadr: kesilgan binolar oraligʻi (+12 m chetlar); kesilgan bino yoʻq — guruh qamrovi
+    const s0 = iv.length ? Math.min(...iv.map(x => x.s0)) - 12 : 600 - Math.max(20, ...grp.flatMap(b => b.r).map(p => Math.abs((p[0] - Hc[0]) * ed[0] + (p[1] - Hc[1]) * ed[1]))) - 10;
+    const s1 = iv.length ? Math.max(...iv.map(x => x.s1)) + 12 : 1200 - s0;
+    const hmax = iv.length ? Math.max(...iv.map(x => B[x.i].top)) : Math.max(...grp.map(b => b.top));
+    // kadr boʻyi: yer kesimidan 6 m pastdan eng baland bino tepasidan 3 m yuqorigacha (2 nuqtali — vertikallar tik, kadr siljiydi)
+    const P: XY = [a[0] + ed[0] * (s0 + s1) / 2, a[1] + ed[1] * (s0 + s1) / 2], eye = Math.max(1.6, hmax * 0.4);
+    const D = Math.max(25, (s1 - s0) / 2 / tan, (hmax + 9) / 2 / (tan * 9 / 16)), half = D * tan * 9 / 16, bot = -6 - Math.max(0, 2 * half - (hmax + 9)) * 0.2, cy = bot + half;   // ortiqcha boʻy: 20 % — pastga, qolgani — osmon
+    const pos: XY = [P[0] - ln[0] * D, P[1] - ln[1] * D];
+    out.push({ id: 'kesimp', nom: RK_NOM.kesimp, pos: [pos[0], eye, pos[1]], tgt: [P[0], cy, P[1]], lens: 24, two: true, hint: HINT.kesimp, facts: facts(iv.length ? iv.map(x => B[x.i]) : grp, B, false), cut: { a, b: bb } }); }
+  // aksonometriya: sahna «Akso» koʻrinishi, loyihaga moslab (kamera sahnada hisoblanadi)
+  out.push({ id: 'akso', nom: RK_NOM.akso, pos: [C[0] - 300, 345, C[1] - 300], tgt: [C[0], 0, C[1]], lens: 35, two: false, hint: HINT.akso, facts: facts(B, B, true), axo: true });
   return out;
 }
