@@ -1,5 +1,5 @@
 /**
- * Render studiyasi (beta) — app/render.html. Kanvasdagi «Render studiyasi — maket» (R-1, R-2, R-3).
+ * Render studiyasi — app/render.html. Kanvasdagi «Render studiyasi — maket» (R-1, R-2, R-3).
  *   Kirish: asos rasm (geometriya va kadr) + 4 tagacha referens (uslub · material · yorugʻlik · kontekst).
  *   Render: uslub, asosga sodiqlik, soʻrov, variantlar, sifat (Seedream 5 Lite · GPT Image 2 2K/4K · Nano Banana 3) → server navbati (fal.ai, markaziy kalit), tanga bilan.
  *   13.11 (Render 1-bosqich): kalit maydonlari va provayder tanlovi yoʻq; kadr 2048 px WebP qilib R2 ga yuklanadi, holat har 3 s soʻraladi,
@@ -56,7 +56,7 @@ export const SERVICES = [
   { id: 'mr', name: 'Master reja', href: SL.mr, color: 'var(--svc-mr)' },
   { id: 'ks', name: 'Koʻchasoz', href: svcHref('./kochasoz.html'), color: 'var(--svc-ks)' },
   { id: 'joy', name: 'Joyshunos', href: svcHref('./joyshunos.html'), color: 'var(--svc-joy)' },
-  { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)', cur: true, beta: true },
+  { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)', cur: true },
   { id: 'dk', name: 'Dizayn-kod', href: SL.dk, color: 'var(--svc-dk)' },
   { id: 'chz', name: 'Chizmadon', href: SL.chz, color: 'var(--svc-chz)' },
 ];
@@ -140,7 +140,7 @@ function renderHeader(): void {
     mrBackBtn('render'),
     h('a', { class: 'brand', href: '../index.html', title: tr('Bosh sahifa'), 'aria-label': 'Archemistry Lab' }, logoSvg(20)),
     h('span', { class: 'vr' }),
-    h('nav', { class: 'svc', 'aria-label': tr('Xizmatlar') }, ...SERVICES.map(s => h('a', { href: s.href, class: s.cur ? 'on' : '', 'aria-current': s.cur ? 'page' : null, 'data-svc': s.id }, h('i', { style: `background:${s.color}` }), tr(s.name), s.beta ? h('em', { class: 'beta' }, 'beta') : null))),
+    h('nav', { class: 'svc', 'aria-label': tr('Xizmatlar') }, ...SERVICES.map(s => h('a', { href: s.href, class: s.cur ? 'on' : '', 'aria-current': s.cur ? 'page' : null, 'data-svc': s.id }, h('i', { style: `background:${s.color}` }), tr(s.name)))),
     h('span', { class: 'sp' }),
     ...(SODDA ? [h('div', { class: 'seg sm rs-modes', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'rsMode' }, ...([['sahna', 'Sahna', IC2.image], ['taxta', 'Taxta', IC2.board]] as const).map(([k, n, i]) => h('button', { type: 'button', 'aria-pressed': MODE === k, 'data-mode': k, onclick: () => setMode(k) }, ic(i), tr(n))))] : []),
     ...(SODDA ? [sahnaBtn()] : []),
@@ -274,7 +274,7 @@ function renderRight(): void {
   const outs = allOuts ? OUT : OUT.filter(o => o.srcId === baseId), b = base(), own = !!CFG?.owner, off = !!CFG && !CFG.enabled;
   const price = (coinsOf(A.engine) + (plusFor(A) ? coinsOf('ui2') : 0)) * (A.n ?? 1);
   right.replaceChildren(
-    h('div', { class: 'hd' }, h('h2', { class: 'ttl' }, tr('Render')), h('span', { class: 'chip warn' }, 'beta')),
+    h('div', { class: 'hd' }, h('h2', { class: 'ttl' }, tr('Render'))),   // 16.12 (egasi): Render endi beta emas
     h('div', { class: 'glabel' }, h('span', {}, tr('Nima tasvirlangan'))),
     h('div', { class: 'ren-chips', role: 'group', 'aria-label': tr('Nima tasvirlangan'), id: 'subj' }, ...SUBJECTS.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': A.subj === k, onclick: () => { A.subj = k as Subject; save(); renderRight(); } }, tr(n)))),
     h('div', { class: 'glabel' }, h('span', {}, tr('Uslub'))),

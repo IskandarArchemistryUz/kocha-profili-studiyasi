@@ -319,7 +319,7 @@ Object.assign(window.HOME_D,{
 "Mintaqa skriningi: relyef, toshqin, jala, iqlim.":["Regional screening: terrain, floods, cloudbursts, climate.","Скрининг региона: рельеф, паводки, ливни, климат."],
 "Varaqdan taqdimot albomigacha.":["From sheet to presentation album.","От листа до презентационного альбома."],
 "Peshlavha va koʻcha qoidalari — Toshkent dizayn-kodi bilan.":["Shop signs and street rules — with the Tashkent design code.", "Вывески и правила улицы — по дизайн-коду Ташкента."],
-"Kadrni yuboring — tayyor tasvir. · beta":["Send a view — get a finished image. · beta","Отправьте кадр — получите готовое изображение. · beta"],
+"Kadrni yuboring — tayyor tasvir.":["Send a view — get a finished image.","Отправьте кадр — получите готовое изображение."],
 "Aloqa va fikr":["Contact and feedback","Связь и отзывы"],"Nima yetmayapti?":["What is missing?","Чего не хватает?"],"Xato topdim":["Found a bug","Нашёл ошибку"],"Taklif":["Idea","Предложение"],"Hamkorlik":["Partnership","Сотрудничество"],
 "Javob — pochtaga":["Reply by email","Ответ — на почту"],"Yuborish":["Send","Отправить"],"Pochta":["Email","Почта"],"beta guruhi":["beta group","бета-группа"],"Beta":["Beta","Бета"],"Kod va yuklab olish":["Code and downloads","Код и загрузки"],"Fikr":["Feedback","Отзыв"],
 "Qisqa yozing — sahifa va qadam oʻzi biriktiriladi":["Write briefly — the page link is attached automatically","Напишите коротко — ссылка на страницу добавится сама"],
