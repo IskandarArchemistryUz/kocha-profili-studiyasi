@@ -36,6 +36,8 @@ export interface Material {
   render?: (r: Rect, ctx: MatCtx, bare?: boolean) => string;
   /** foydalanuvchi rasmi bilan almashtirilgan */
   own?: boolean;
+  /** 16.12: maʼlumoti bormi (masalan relyef yuklanmagan — yoʻq); albom darajasi tanlanganda maʼlumotsizi yoqilmaydi */
+  has?: () => boolean;
   /** katak ichidagi koʻrinish (kesish, kattalashtirish) — xarita va rasmlar */
   view?: { z: number; cx: number; cy: number } | null;
   /** qavat rejasi: qoʻlda tanlangan masshtab (1:N), null — avtomatik */
