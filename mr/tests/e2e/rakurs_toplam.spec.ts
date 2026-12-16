@@ -40,13 +40,16 @@ test('Master reja: Render tabi → «Rakurslar toʻplami» oynasi (6 kadr) → R
   // qoʻshimchadan bittasini qoʻshish (tun) → 7 kadr
   await win.locator('[data-rk="tun"] input').check();
   await expect(page.locator('#rkwSend')).toContainText('7 kadr');
+  // 16.12 (saytda sinov): hamma qoʻshimcha kadrlar → 12 kadr; oxirgilari (kesim, akso) ham studiyaga yetib borsin (avval inbox 10 ta bilan kesilardi)
+  for (const k of ['kech', 'ichkari', 'kirish', 'kesimp', 'akso']) await win.locator(`[data-rk="${k}"] input`).check();
+  await expect(page.locator('#rkwSend')).toContainText('12 kadr');
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/rakurs-oyna.png` });
   await page.click('#rkwSend');
   await page.waitForURL(/render\.html\?p=/, { timeout: 60_000 });
-  await expect(page.locator('#rsTpl')).toContainText('Rakurslar toʻplami · 7 kadr', { timeout: 30_000 });
-  await expect(page.locator('#rsGo')).toContainText('Render · 7 ta rasm');
+  await expect(page.locator('#rsTpl')).toContainText('Rakurslar toʻplami · 12 kadr', { timeout: 30_000 });
+  await expect(page.locator('#rsGo')).toContainText('Render · 12 ta rasm');
   const st = await page.evaluate(() => (window as any).renderStudio.state);
-  expect(st.andoza).toBe('toplam'); expect(st.toplam).toHaveLength(7); expect(st.src).toBeGreaterThanOrEqual(7); expect(st.A.sty).toBe('foto');
+  expect(st.andoza).toBe('toplam'); expect(st.toplam).toHaveLength(12); expect(st.src).toBeGreaterThanOrEqual(12); expect(st.A.sty).toBe('foto');
   expect(errs).toEqual([]);
 });
 
