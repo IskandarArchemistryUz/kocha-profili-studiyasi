@@ -91,3 +91,30 @@ test('Chizmadon: eski va sodda koʻrinish — ochilish vaqti va boshqaruvlar son
   const vis = await visibleControls(page), [sh, ch] = await leftScroll(page);
   console.log('ESKI', JSON.stringify({ ...g, vis, leftScroll: sh, leftClient: ch }));
 });
+
+/** sodda koʻrinishning yangi satrlari — inglizcha va ruschada tarjimasiz qolmasin */
+const SODDA_KEYS = ['Sahifalar', 'Sahifani olib tashlash', 'Albom tarkibi', 'Albom sozlamalari', 'Albom maketi', 'Hech narsa tanlanmagan — butun albom sozlamalari. Varaqdagi elementni bosing, bu yerda uning sozlamalari chiqadi.',
+  'Matnlar va shtamp', 'Bu sahifa joylashuvi', 'Belgilar va kutubxona', 'Material qidirish', 'Material nomi…', 'Albomda', 'Albomda yoʻq', '${a} / ${b} material albomda',
+  'Loyihadan qaysi materiallar albomga kirsin. Belgilanganlari sahifalarga oʻzi joylanadi; katakka sudrab ham qoʻyish mumkin.', '«${n}» sahifasi olib tashlandi', 'Tanlangan element', '${n} ta element olib tashlandi'];
+test('Chizmadon sodda: inglizcha va ruscha — yangi satrlar tarjima qilingan', async ({ page }) => {
+  test.setTimeout(240_000);
+  for (const lang of ['en', 'ru']) {
+    await page.addInitScript(l => { localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); localStorage.setItem('i18n-miss', '1'); }, lang);
+    await project(page);
+    await go(page);
+    const row = page.locator('#chSPages .ch-srow').nth(3);
+    await row.hover(); await row.locator('.ch-sdel').click(); await expect(page.locator('#chUndoToast')).toBeVisible();
+    await page.click('#chTarkib'); await expect(page.locator('#chTarkibDlg #chMats .ch-mat').first()).toBeVisible();
+    await page.waitForTimeout(400); if (shots) await page.screenshot({ path: `${shots}/s-tarkib-${lang}.png` });
+    await page.keyboard.press('Escape');
+    for (const d of ['matn', 'joy', 'uslub', 'qatlam', 'kutubxona', 'hudud']) await page.click(`[data-det=${d}] summary`);
+    await page.waitForTimeout(300); if (shots) await page.screenshot({ path: `${shots}/s-oyna-${lang}.png` });
+    const v = (await page.locator('.ch-stage').boundingBox())!;
+    await page.click('[data-tool=rect]'); await page.mouse.move(v.x + v.width * .2, v.y + v.height * .6); await page.mouse.down(); await page.mouse.move(v.x + v.width * .3, v.y + v.height * .7, { steps: 3 }); await page.mouse.up();
+    await page.click('#chSelDel'); await expect(page.locator('#chUndoToast')).toBeVisible();
+    await page.click('#chMore'); await expect(page.locator('#chMoreMenu')).toBeVisible(); await page.keyboard.press('Escape');
+    const miss = await page.evaluate(() => [...((window as unknown as { __i18nMiss?: Set<string> }).__i18nMiss ?? [])]);
+    console.log(lang, 'SODDA MISS', JSON.stringify(miss.filter(s => /[ʻʼ]|\b(va|bilan|uchun|varaq|katak|sahifa|albom)\b/i.test(s)).slice(0, 40)));
+    expect(miss.filter(s => SODDA_KEYS.includes(s))).toEqual([]);
+  }
+});

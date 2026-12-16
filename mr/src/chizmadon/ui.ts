@@ -513,7 +513,7 @@ export function openChizmadon(host: ChHost): void {
     const ttl = (t: string) => h('b', { class: 'ch-pt' }, tr(t));
     if (d.ui.rightTab === 'tekshiruv') { title = h('button', { class: 'btn btn-sm ch-back', id: 'chCheckBack', onclick: () => { d.ui.rightTab = 'element'; renderRight(); } }, svgIcon(I.left), tr('Albom')); sc.append(...checkTab()); }
     else if (!els.length && matSel && MATS.some(m => m.id === matSel)) { title = ttl('Element'); sc.append(...matPanel(MATS.find(m => m.id === matSel)!)); }
-    else if (!els.length) { title = ttl('Albom'); sc.append(...albumPanel()); }
+    else if (!els.length) { title = ttl('Albom sozlamalari'); sc.append(...albumPanel()); }
     else if (els.length === 1) { title = ttl('Element'); sc.append(...elProps(els[0])); foot = elFoot(); }
     else { title = ttl('Element'); sc.append(...multiProps(els)); foot = elFoot(); }
     checkBtn.setAttribute('aria-pressed', String(d.ui.rightTab === 'tekshiruv'));
@@ -532,7 +532,7 @@ export function openChizmadon(host: ChHost): void {
     const f = fam(), fk = fmtOf(f), p = P(), [W, H] = pageSize(p), out: HTMLElement[] = [];
     if (tool !== 'select') out.push(lbl('Asbob', tr(TOOLS.find(t => t.id === tool)!.name)), ...toolOpts());
     out.push(h('span', { class: 't-small' }, tr('Hech narsa tanlanmagan — butun albom sozlamalari. Varaqdagi elementni bosing, bu yerda uning sozlamalari chiqadi.')),
-      lbl('Maket'), pick('chFamS', famList().map(x => ({ value: x.id, label: tr(x.name) })), d.auto.fam, v => setFam(v), tr('Maket')),
+      lbl('Albom maketi'), pick('chFamS', famList().map(x => ({ value: x.id, label: tr(x.name) })), d.auto.fam, v => setFam(v), tr('Albom maketi')),
       lbl('Format'), h('div', { class: 'seg sm', id: 'chFmtS' }, ...f.formats.map(k => h('button', { 'data-fmt': k, 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtName(k))))),
       h('div', { class: 'ch-dets' },
         isAuto() ? det('matn', 'Matnlar va shtamp', pageTexts) : det('erkin', 'Erkin varaq', pageProps, `${Math.round(W)} × ${Math.round(H)}`),
