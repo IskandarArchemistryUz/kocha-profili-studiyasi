@@ -21,7 +21,7 @@ import { limitZones, hatchSegs, isActive } from '../core/limits';
 import type { SheetCtx } from '../core/sheet';
 import { tieredGfa } from '../core/tiers';
 
-export type TaxtaPalette = 'sokin' | 'qum' | 'kulrang';
+export type TaxtaPalette = 'sokin' | 'qum' | 'kulrang' | 'albom';
 export interface TaxtaOpts {
   /** sarlavha (sukut — loyiha nomi) va uning ostidagi qator */
   title?: string; sub?: string;
@@ -54,7 +54,9 @@ const CAT: Record<string, Cat> = {
   logistika: 'ind', sanoat: 'ind', kommunal: 'ind', transport: 'ind', avtoturargoh: 'ind', texnik: 'ind',
 };
 interface Pal { paper: string; panel: string; vig: string; ctx: string; ctxB: string; street: string; walk: string; road: string; green: string; tree: string; play: string; water: string; ink: string; white: string; red: string;
-  bld: Record<Exclude<Cat, 'green' | 'plaza'>, [string, string]>; block: Record<Cat, string> }
+  bld: Record<Exclude<Cat, 'green' | 'plaza'>, [string, string]>; block: Record<Cat, string>;
+  /** 16.12 «Albom»: oq qogʻoz, toʻq yozuv, akvarel izlarisiz (tiniq chizma), raqamli doirachalar aksent rangda — Chizmadon albomi uslubi */
+  flat?: boolean; text?: string; acc?: string }
 const PALS: Record<TaxtaPalette, Pal> = {
   sokin: { paper: '#aab59b', panel: '#7d8c72', vig: '#5d6a53', ctx: '#b4bea4', ctxB: '#a3ae93', street: '#e9e1d0', walk: '#efe8da', road: '#d9cfbb', green: '#93a583', tree: '#7f9372', play: '#e6d6b4', water: '#9fb4b6', ink: '#2e2924', white: '#fbf8f1', red: '#8b5a48',
     bld: { res: ['#c98d78', '#d7a28e'], soc: ['#c9a765', '#d9bd83'], pub: ['#a5838f', '#b79aa6'], com: ['#838d93', '#9aa3a8'], ind: ['#9a8f80', '#b0a595'] },
@@ -65,6 +67,10 @@ const PALS: Record<TaxtaPalette, Pal> = {
   kulrang: { paper: '#c4c7c3', panel: '#8f9490', vig: '#6a6f6b', ctx: '#cdd0cc', ctxB: '#b9bdb9', street: '#f2f2ef', walk: '#f7f7f4', road: '#dfe0dc', green: '#aab3a3', tree: '#8d9886', play: '#e6e2d6', water: '#a9b8c2', ink: '#26282a', white: '#ffffff', red: '#5d6266',
     bld: { res: ['#6f7478', '#8a8f93'], soc: ['#9a927c', '#b3ab95'], pub: ['#857c86', '#9f97a0'], com: ['#5f6a72', '#7b868e'], ind: ['#7c7870', '#96928a'] },
     block: { res: '#dadbd8', soc: '#e3dfd2', pub: '#dcd8dc', com: '#d3d7d9', ind: '#d8d5cf', green: '#aab3a3', plaza: '#f2f2ef' } },
+  // 16.12: albom tokenlari (albom-16-12/gen: qogʻoz #fdfdfc, siyoh #1c1c1a, soʻnik yashil #c3cfb4, suv #86b6ca, yagona aksent #f0b323)
+  albom: { paper: '#fdfdfc', panel: '#fdfdfc', vig: '#fdfdfc', ctx: '#f1f1ee', ctxB: '#e4e4df', street: '#ecece8', walk: '#f4f4f1', road: '#d3d4cd', green: '#c3cfb4', tree: '#a7b897', play: '#f3ecd8', water: '#86b6ca', ink: '#1c1c1a', white: '#ffffff', red: '#b23a2e',
+    bld: { res: ['#ffffff', '#f6f6f3'], soc: ['#f0b323', '#f5c85e'], pub: ['#e9e9e5', '#f2f2ef'], com: ['#e2e3df', '#ededea'], ind: ['#dcdcd7', '#e8e8e4'] },
+    block: { res: '#f1f1ee', soc: '#f7eccd', pub: '#eeeeea', com: '#ebebe7', ind: '#e8e8e4', green: '#c3cfb4', plaza: '#ecece8' }, flat: true, text: '#1c1c1a', acc: '#f0b323' },
 };
 
 const n1 = (v: number) => (Math.round(v * 10) / 10).toString();
@@ -140,7 +146,7 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
   if (ctx?.buildings.some(q => q.rings[0]?.length && !inSite(centroid(q.rings[0])) && vis(centroid(q.rings[0])))) legend.push({ label: tr('Atrofdagi mavjud binolar'), fill: tint(C.paper, 0.3), at: null });
   const CB = tint(C.paper, 0.3);   // atrofdagi binolar: qogʻozdan ochroq — loyiha binolari (rangli) bilan aralashmaydi
   const g = (body: string, attr = '') => { if (body) out.push(`<g${attr ? ' ' + attr : ''}>${body}</g>`); };
-  const rough = 'filter="url(#txRough)"', rough2 = 'filter="url(#txRough2)"';
+  const rough = C.flat ? '' : 'filter="url(#txRough)"', rough2 = C.flat ? '' : 'filter="url(#txRough2)"';
   const treeDots: string[] = [], treeSh: string[] = [];
   const tree = (t: XY, r: number) => { const v = V(t), rr = r * k * (0.82 + hash(t) * 0.4); treeSh.push(`<circle cx="${n1(v[0] + sv[0] * 3.2 * k)}" cy="${n1(v[1] - sv[1] * 3.2 * k)}" r="${n1(rr)}"/>`); treeDots.push(`<circle cx="${n1(v[0])}" cy="${n1(v[1])}" r="${n1(rr)}"/>`); };
 
@@ -211,7 +217,7 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     g(doc.garages.filter(q => q.kind === 'yer_usti').map(q => `<path d="${ringD(q.ring.map(fr.toLocal))}" fill="${C.road}" stroke="${C.white}" stroke-width=".7"/>` + (q.stalls ?? []).map(s => `<path d="${ringD(s.map(fr.toLocal))}" fill="none" stroke="${C.white}" stroke-width=".5" stroke-opacity=".8"/>`).join('')).join(''));
     // 6. soyalar, daraxtlar, binolar
     blds.forEach(x => cast(x.r, x.h));
-    out.push(`<g${clipA}><g fill="#1f2a22" opacity=".28" filter="url(#txSoft)">${treeSh.join('')}</g><g fill="#1c241f" opacity=".34" filter="url(#txSoft)">${shadow.join('')}</g></g>`);
+    out.push(`<g${clipA}><g fill="#1f2a22" opacity="${C.flat ? '.12' : '.28'}" filter="url(#txSoft)">${treeSh.join('')}</g><g fill="#1c241f" opacity="${C.flat ? '.16' : '.34'}" filter="url(#txSoft)">${shadow.join('')}</g></g>`);
     g(treeDots.join(''), `fill="${C.tree}" fill-opacity=".9" stroke="${C.white}" stroke-width=".55"`);
     g(blds.map(x => { const c = C.bld[(CAT[x.b.use] ?? 'res') as keyof Pal['bld']] ?? C.bld.res, ins = insetRobust(x.r, Math.min(1.6, 4 / k), 4), t = (hash(centroid(x.r)) - 0.5) * 0.14;
       return `<path d="${ringD(x.r)}" fill="${tint(c[0], t)}" stroke="${C.ink}" stroke-width=".8" stroke-linejoin="round"/>` + (ins ? `<path d="${ringD(ins)}" fill="${tint(c[1], t)}" stroke="${C.white}" stroke-width=".7" stroke-opacity=".9" stroke-linejoin="round"/>` : ''); }).join(''));
@@ -219,7 +225,7 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     if (lim?.soft.length) g(lim.soft.map(z => `<path d="${polyD(z.rings)}" fill="${C.red}" fill-opacity=".08" stroke="${C.red}" stroke-width="1.1" stroke-dasharray="6 4" fill-rule="evenodd"/>`).join(''));
     if (eluAx.length) out.push(`<g${clipA}>${eluAx.map(e => `<path d="M${e.pts.map(P).join('L')}" fill="none" stroke="${C.red}" stroke-width="1.3" stroke-dasharray="11 4 2 4"/>` + e.poles.filter(vis).map(p => { const v = V(p); return `<rect x="${n1(v[0] - 2.6)}" y="${n1(v[1] - 2.6)}" width="5.2" height="5.2" fill="${C.white}" stroke="${C.red}" stroke-width="1"/>`; }).join('')).join('')}</g>`);
     // 7. uchastka chegarasi
-    if (site) g(`<path d="${polyD(site)}" fill="none" stroke="${C.white}" stroke-width="1.6" stroke-dasharray="10 6" stroke-opacity=".95"/>`);
+    if (site) g(`<path d="${polyD(site)}" fill="none" stroke="${C.flat ? C.ink : C.white}" stroke-width="${C.flat ? '1' : '1.6'}" stroke-dasharray="10 6" stroke-opacity=".95"/>`);
   }
 
   // --- shartli belgilar: dahalar funksiyasi boʻyicha (USES tartibida), koʻchalar ---
@@ -265,16 +271,17 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
   // --- yozuv qatlami: haqiqiy matn (AI chizmaydi) ---
   let txt = '';
   if (withText) {
-    const LX = W - COL + 4, RX = W - 54, F = `font-family="Archivo,'Golos Text',Helvetica,Arial,sans-serif" fill="${C.white}"`;
+    const T = C.text ?? C.white, AC = C.acc ?? C.white, LX = W - COL + 4, RX = W - 54, F = `font-family="Archivo,'Golos Text',Helvetica,Arial,sans-serif" fill="${T}"`;
     const cap = (x: number, y: number, s: string) => `<text x="${x}" y="${y}" font-size="12.5" font-weight="600" letter-spacing="2.6">${esc(s.toUpperCase())}</text>`;
     const scale = Math.round(1000 / (k * (420 / W)));   // A3 (420 mm) ga bosilganda
     txt += `<g ${F}>`;
-    txt += `<rect x="${W - COL - 22}" y="0" width="${COL + 22}" height="${H}" fill="${C.panel}" opacity=".42"/>`;
+    txt += C.flat ? `<line x1="${W - COL - 22}" y1="56" x2="${W - COL - 22}" y2="${H - 56}" stroke="${T}" stroke-width=".6" opacity=".25"/>` : `<rect x="${W - COL - 22}" y="0" width="${COL + 22}" height="${H}" fill="${C.panel}" opacity=".42"/>`;
     // atrof chizilganda sarlavha va masshtab chizgʻichi ostida yumshoq toʻq tasma — yozuv yoʻl va binolar ustida ham oʻqiladi
-    if (ctx) txt += `<rect x="0" y="0" width="${W - COL - 22}" height="230" fill="url(#txTop)"/><rect x="0" y="${H - 130}" width="${W - COL - 22}" height="130" fill="url(#txBot)"/>`;
+    if (C.flat) txt += `<rect x="40" y="56" width="${Math.min(W - COL - 90, 640)}" height="${o.sub ? 126 : 104}" fill="${C.paper}" opacity=".9"/>`;
+    if (ctx && !C.flat) txt += `<rect x="0" y="0" width="${W - COL - 22}" height="230" fill="url(#txTop)"/><rect x="0" y="${H - 130}" width="${W - COL - 22}" height="130" fill="url(#txBot)"/>`;
     txt += cap(64, 86, `${tr('Bosh reja')} · M 1:${uzNum(Math.round(scale / 50) * 50)}`);
     const title = o.title ?? doc.name, tfs = Math.max(26, Math.min(54, Math.floor((W - COL - 120) / (Math.max(1, title.length) * 0.54))));
-    txt += `<text x="62" y="140" font-size="${tfs}" font-weight="700" letter-spacing="${n1(-tfs * 0.03)}">${esc(title)}</text>`;
+    txt += `<text x="62" y="140" font-size="${tfs}" font-weight="${C.flat ? 400 : 700}" letter-spacing="${n1(-tfs * 0.03)}">${esc(title)}</text>`;
     if (o.sub) txt += `<text x="64" y="168" font-size="14.5" opacity=".95">${esc(o.sub)}</text>`;
     txt += cap(LX, 86, tr('Shartli belgilar'));
     const showFloors = marks !== 'yoq' && blds.length > 0, ex = expl.length ? expl.length + 2.4 : 0;
@@ -283,14 +290,14 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     const sw = (it: Item, x: number, y: number) => it.mark === 'line' ? `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y}" stroke="${it.fill}" stroke-width="4" stroke-linecap="round"/>`
       : it.mark === 'dash' ? `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y}" stroke="${it.fill}" stroke-width="1.6" stroke-dasharray="8 3 2 3"/>`
       : it.mark === 'zone' ? `<rect x="${x}" y="${y - 7}" width="22" height="14" rx="2" fill="${it.fill}" fill-opacity=".12" stroke="${it.fill}" stroke-width="1.1" stroke-dasharray="4 3"/>`
-      : `<rect x="${x}" y="${y - 7}" width="22" height="14" rx="2" fill="${it.fill}" stroke="${C.white}" stroke-width=".8"/>` + (it.mark === 'hatch' ? `<path d="M${x + 2},${y + 7}l14,-14M${x + 9},${y + 7}l13,-13M${x + 16},${y + 7}l6,-6" stroke="${C.ink}" stroke-opacity=".55" stroke-width=".8" fill="none"/>` : '');
+      : `<rect x="${x}" y="${y - 7}" width="22" height="14" rx="2" fill="${it.fill}" stroke="${C.flat ? C.ink : C.white}" stroke-opacity="${C.flat ? '.35' : '1'}" stroke-width="${C.flat ? '.6' : '.8'}"/>` + (it.mark === 'hatch' ? `<path d="M${x + 2},${y + 7}l14,-14M${x + 9},${y + 7}l13,-13M${x + 16},${y + 7}l6,-6" stroke="${C.ink}" stroke-opacity=".55" stroke-width=".8" fill="none"/>` : '');
     items.forEach((it, i) => { const y = 120 + i * lh;
-      txt += (it.at ? `<circle cx="${LX + 11}" cy="${y}" r="11" fill="${C.white}"/><text x="${LX + 11}" y="${y + 4.2}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${C.ink}">${i + 1}</text>` : '')
+      txt += (it.at ? `<circle cx="${LX + 11}" cy="${y}" r="11" fill="${AC}"/><text x="${LX + 11}" y="${y + 4.2}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${C.ink}">${i + 1}</text>` : '')
         + sw(it, LX + 34, y) + `<text x="${LX + 68}" y="${y + 5}" font-size="14.5">${esc(it.label)}</text>`; });
     if (showFloors) txt += `<text x="${LX + 34}" y="${120 + items.length * lh + 2}" font-size="12.5" opacity=".92">${tr('Bino ustidagi raqam')}: ${marks === 'raqam' ? tr('binolar roʻyxatidagi tartib raqami') : tr('qavatlar soni')}</text>`;
     const ky = 120 + items.length * lh + (showFloors ? (ex ? 48 : 62) : 44);
     txt += cap(LX, ky, tr('Koʻrsatkichlar'));
-    rows.forEach((r, i) => { const y = ky + 32 + i * lh; txt += `<text x="${LX}" y="${y}" font-size="14">${esc(r[0])}</text><text x="${RX}" y="${y}" font-size="15.5" font-weight="700" text-anchor="end">${esc(r[1])}</text><line x1="${LX}" y1="${y + 10}" x2="${RX}" y2="${y + 10}" stroke="${C.white}" stroke-width=".6" opacity=".55"/>`; });
+    rows.forEach((r, i) => { const y = ky + 32 + i * lh; txt += `<text x="${LX}" y="${y}" font-size="14">${esc(r[0])}</text><text x="${RX}" y="${y}" font-size="15.5" font-weight="700" text-anchor="end">${esc(r[1])}</text><line x1="${LX}" y1="${y + 10}" x2="${RX}" y2="${y + 10}" stroke="${T}" stroke-width=".6" opacity="${C.flat ? '.25' : '.55'}"/>`; });
     // joylashuv: koordinata, shimol
     const jy = Math.min(H - 250, ky + 32 + rows.length * lh + 34), lat = doc.origin[1], lng = doc.origin[0];
     const where = `${inYangiToshkent(lng, lat) ? tr('Yangi Toshkent') + ' · ' : ''}${uzNum(lat, 4)}° ${tr('sh. k.')}, ${uzNum(lng, 4)}° ${tr('shq. u.')}`;
@@ -298,7 +305,7 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
       const ey = ky + 32 + rows.length * lh + (lh < 24 ? 26 : 34);
       txt += cap(LX, ey, tr('Binolar roʻyxati'));
       expl.forEach((r, i) => { const y = ey + 30 + i * lh;
-        txt += `<text x="${LX}" y="${y}" font-size="13" font-weight="700">${esc(r[0])}</text><text x="${LX + 52}" y="${y}" font-size="13">${esc(r[1])}</text><text x="${RX}" y="${y}" font-size="13.5" font-weight="700" text-anchor="end">${esc(r[2])}</text><line x1="${LX}" y1="${y + 8}" x2="${RX}" y2="${y + 8}" stroke="${C.white}" stroke-width=".5" opacity=".45"/>`; });
+        txt += `<text x="${LX}" y="${y}" font-size="13" font-weight="700">${esc(r[0])}</text><text x="${LX + 52}" y="${y}" font-size="13">${esc(r[1])}</text><text x="${RX}" y="${y}" font-size="13.5" font-weight="700" text-anchor="end">${esc(r[2])}</text><line x1="${LX}" y1="${y + 8}" x2="${RX}" y2="${y + 8}" stroke="${T}" stroke-width=".5" opacity="${C.flat ? '.2' : '.45'}"/>`; });
     } else {
       txt += cap(LX, jy, tr('Joylashuv'));
       txt += `<text x="${LX}" y="${jy + 30}" font-size="14">${where}</text>`;
@@ -306,10 +313,10 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     }
     const na = -(o.rot ?? 0);
     const bar0 = [10, 20, 25, 50, 100, 200, 250, 500].reduce((a, b) => (b * k <= 150 ? b : a), 10);
-    txt += `<g transform="translate(${ex ? n1(64 + bar0 * k * 2 + 70) : RX - 22},${ex ? H - 62 : H - 150})"><circle r="20" fill="none" stroke="${C.white}" stroke-width="1"/><g transform="rotate(${n1(na)})"><path d="M0,-15 L6,10 L0,5 L-6,10Z" fill="${C.white}"/><text y="-25" text-anchor="middle" font-size="11" font-weight="700">${tr('Sh')}</text></g></g>`;
+    txt += `<g transform="translate(${ex ? n1(64 + bar0 * k * 2 + 70) : RX - 22},${ex ? H - 62 : H - 150})"><circle r="20" fill="none" stroke="${T}" stroke-width="1"/><g transform="rotate(${n1(na)})"><path d="M0,-15 L6,10 L0,5 L-6,10Z" fill="${T}"/><text y="-25" text-anchor="middle" font-size="11" font-weight="700">${tr('Sh')}</text></g></g>`;
     // masshtab chizgʻichi
     const bar = [10, 20, 25, 50, 100, 200, 250, 500].reduce((a, b) => (b * k <= 150 ? b : a), 10), bw = bar * k;
-    txt += `<g transform="translate(64,${H - 66})"><rect width="${n1(bw)}" height="5" fill="${C.white}"/><rect x="${n1(bw)}" width="${n1(bw)}" height="5" fill="none" stroke="${C.white}" stroke-width="1"/><text y="22" font-size="11.5">0</text><text x="${n1(bw)}" y="22" font-size="11.5" text-anchor="middle">${bar}</text><text x="${n1(bw * 2)}" y="22" font-size="11.5" text-anchor="middle">${bar * 2} m</text></g>`;
+    txt += `<g transform="translate(64,${H - 66})"><rect width="${n1(bw)}" height="5" fill="${T}"/><rect x="${n1(bw)}" width="${n1(bw)}" height="5" fill="none" stroke="${T}" stroke-width="1"/><text y="22" font-size="11.5">0</text><text x="${n1(bw)}" y="22" font-size="11.5" text-anchor="middle">${bar}</text><text x="${n1(bw * 2)}" y="22" font-size="11.5" text-anchor="middle">${bar * 2} m</text></g>`;
     const dt = (o.date ?? new Date()).toISOString().slice(0, 10).split('-').reverse().join('.');
     if (ex) txt += `<text x="${LX}" y="${H - 64}" font-size="10.5" opacity=".9">${where}</text>`;
     txt += `<text x="${LX}" y="${H - 48}" font-size="10.5" opacity=".9">${tr('Manba')}: ${tr('Master reja loyihasi')} · ${dt}</text><text x="${LX}" y="${H - 32}" font-size="10.5" opacity=".9">${tr('Geometriya va raqamlar loyihadan')} · Archemistry Lab</text>`;
@@ -317,7 +324,7 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
     if (showFloors) { const fs = Math.max(6.5, Math.min(10.5, k * 3.3));
       txt += `<g font-size="${n1(fs)}" font-weight="700" text-anchor="middle" opacity=".95">` + blds.filter(x => area(x.r) * k * k > fs * fs * (marks === 'raqam' ? 2 : 5)).map(x => { const v = V(centroid(x.r)); return `<text x="${n1(v[0])}" y="${n1(v[1] + fs * 0.36)}">${marks === 'raqam' ? num.get(blds.indexOf(x)) : x.b.floors}</text>`; }).join('') + '</g>'; }
     // rejadagi raqamli belgilar
-    items.forEach((it, i) => { if (!it.at) return; const v = V(it.at); txt += `<g transform="translate(${n1(v[0])},${n1(v[1])})"><circle r="11" fill="${C.white}" stroke="${C.ink}" stroke-width=".8"/><text y="4.2" text-anchor="middle" font-size="11.5" font-weight="700" fill="${C.ink}">${i + 1}</text></g>`; });
+    items.forEach((it, i) => { if (!it.at) return; const v = V(it.at); txt += `<g transform="translate(${n1(v[0])},${n1(v[1])})"><circle r="11" fill="${AC}" stroke="${C.flat ? AC : C.ink}" stroke-width=".8"/><text y="4.2" text-anchor="middle" font-size="11.5" font-weight="700" fill="${C.ink}">${i + 1}</text></g>`; });
     txt += '</g>';
   }
 
@@ -335,9 +342,9 @@ export function taxtaSvg(doc: Project, ctx: SheetCtx | null, o: TaxtaOpts = {}):
 </defs>`;
   const rc = `<rect width="${W}" height="${H}"`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${defs}`
-    + (withPlan ? `${rc} fill="${C.paper}"/>${out.join('')}${rc} filter="url(#txStain)" style="mix-blend-mode:multiply" opacity=".42"/>${rc} filter="url(#txBloom)" style="mix-blend-mode:soft-light" opacity=".7"/>${rc} fill="url(#txVig)"/>` : '')
+    + (withPlan ? `${rc} fill="${C.paper}"/>${out.join('')}` + (C.flat ? '' : `${rc} filter="url(#txStain)" style="mix-blend-mode:multiply" opacity=".42"/>${rc} filter="url(#txBloom)" style="mix-blend-mode:soft-light" opacity=".7"/>${rc} fill="url(#txVig)"/>`) : '')
     + txt
-    + (withPlan ? `${rc} filter="url(#txGrain)" style="mix-blend-mode:multiply" opacity=".5"/>${rc} filter="url(#txFiber)" style="mix-blend-mode:soft-light" opacity=".5"/>` : '')
+ + (withPlan && !C.flat ? `${rc} filter="url(#txGrain)" style="mix-blend-mode:multiply" opacity=".5"/>${rc} filter="url(#txFiber)" style="mix-blend-mode:soft-light" opacity=".5"/>` : '')
     + '</svg>';
   return { svg, width: W, height: H, k, sun, legend: items.map(i => i.label), rows, expl };
 }

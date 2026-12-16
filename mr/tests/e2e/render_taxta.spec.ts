@@ -73,6 +73,7 @@ test('Render: «Bosh reja taxtasi» kartasi — loyihadan taxta, bino raqamlari,
   await expect(svg).toContainText('BINOLAR ROʻYXATI');
   await expect(svg).toContainText('39–40');
   await expect(dlg.locator('#txMarks button[data-v=raqam]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dlg.locator('#txPal button[data-v=albom]')).toHaveAttribute('aria-pressed', 'true');   // sukut — albom uslubi (Chizmadon bilan bir xil)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-oyna-raqam.png` });
   await dlg.locator('#txMarks button[data-v=qavat]').click();
   await expect(svg).not.toContainText('BINOLAR ROʻYXATI');

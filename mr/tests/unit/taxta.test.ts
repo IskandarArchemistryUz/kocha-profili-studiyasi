@@ -32,9 +32,10 @@ describe('bosh reja taxtasi (prototip)', () => {
     expect(text.legend).toEqual(r.legend);   // yozuv qatlami «hammasi» bilan bir xil shartli belgilarni beradi (AI rasm ustiga qaytariladi)
     if (OUT) {
       fs.writeFileSync(`${OUT}/${name}.svg`, r.svg); fs.writeFileSync(`${OUT}/${name}-plan.svg`, plan.svg); fs.writeFileSync(`${OUT}/${name}-text.svg`, text.svg);
-      for (const p of ['qum', 'kulrang'] as const) fs.writeFileSync(`${OUT}/${name}-${p}.svg`, taxtaSvg(doc, null, { date, palette: p }).svg);
+      for (const p of ['qum', 'kulrang', 'albom'] as const) fs.writeFileSync(`${OUT}/${name}-${p}.svg`, taxtaSvg(doc, null, { date, palette: p }).svg);
       fs.writeFileSync(`${OUT}/${name}-badiiy.svg`, taxtaSvg(doc, null, { date, sun: 'badiiy' }).svg);
       fs.writeFileSync(`${OUT}/${name}-kech.svg`, taxtaSvg(doc, null, { date, sun: { month: 9, day: 22, hour: 17 } }).svg);
+      fs.writeFileSync(`${OUT}/${name}-albom-raqam.svg`, taxtaSvg(doc, null, { date, marks: 'raqam', palette: 'albom' }).svg);
       fs.writeFileSync(`${OUT}/${name}-raqam.svg`, taxtaSvg(doc, null, { date, marks: 'raqam' }).svg);
       fs.writeFileSync(`${OUT}/${name}-full.svg`, taxtaSvg(doc, null, { date, full: true }).svg);
       fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ rows: r.rows, legend: r.legend, sun: r.sun, k: r.k }, null, 1));
