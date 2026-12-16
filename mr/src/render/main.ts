@@ -33,6 +33,8 @@ import { ApiError, check } from '../account/session';
 import { apiBase } from '../account/config';
 import { ensureLogin } from '../account/gate';
 import { listSrc, listOut, addSrc, delSrc, addOut, delOut, takeInbox, type RenderSrc, type RenderOut, type From } from './inbox';
+import { fixMarks, type ZoneMaps } from './zonacheck';
+import type { ZoneRun } from './zona-ui';
 import { initStats, track } from '../core/stats';
 initStats('ren');
 
@@ -95,7 +97,7 @@ const engName = (e: string) => {
 let viewer: { id: string; mode: 'natija' | 'cmp' | 'yon' } | null = null;
 const base = () => SRC.find(s => s.id === baseId) ?? null;
 const setBase = (id: string) => { baseId = id; allOuts = false; try { localStorage.setItem(scoped('render-base'), id); } catch { /* */ } const s = base(); if (s && s.subj) A.subj = s.subj; view = 'asos';
-  if (s?.from === 'bg' && s.hint) { A.engine = 'nb3'; save(); }   // 16.12 (egasi): Bogʻshunos hovlisi — tavsif promptga, Nano Banana 3 oʻzi tanlanadi
+  if ((s?.from === 'bg' && s.hint) || (s?.from === 'ks' && s.mask)) { A.engine = 'nb3'; save(); }   // 16.12 (egasi): Bogʻshunos hovlisi va Koʻchasoz zona xaritasi — tavsif promptga, Nano Banana 3 oʻzi tanlanadi
   // 23.11: Loyihalarim kartasi — natija boʻlmasa asos rasm
   if (s?.img && !OUT.length) void shrinkThumb(s.img).then(u => setSvcThumb(ctxProject(), u)); };
 const saveRefs = () => { void cachePut('render-refs', REFS).catch(() => {}); };
@@ -376,6 +378,8 @@ async function go(): Promise<void> {
     const inp = fromO ? await upKey(`v:${fromO.id}`, await readable(fromO), CFG!.maxSide || 2048) : await upKey(`b:${b.id}`, b.img, CFG!.maxSide || 2048);
     const refs: { key: string; role: string }[] = [];
     for (const r of REFS) refs.push({ key: (await upKey(`r:${r.id}`, r.img, r.role === 'odamlar' ? 1536 : 1024)).key, role: r.role });   // personaj varagʻi: 4 holat — kattaroq
+    // 16.12 (egasi: «zonalarga oʻz ID si»): Koʻchasoz zona ID-xaritasi — asos bilan bir xil kadr, avtomatik «zonalar» referensi (roʻyxatda koʻrinmaydi)
+    if (b.from === 'ks' && b.mask && !fromO && A.subj === b.subj && refs.length < (CFG!.maxRefs || 4)) refs.push({ key: (await upKey(`z:${b.id}`, b.mask, CFG!.maxSide || 2048)).key, role: 'zonalar' });
     const orig = (await shrink(b.img, 512)).url;
     const body0: JobBody = { engine: LAB.some(([k]) => k === A.engine) && !CFG?.owner ? 'pro' : A.engine, input: inp, refs, subj: A.subj ?? 'reja', style: A.sty, fid: A.fid ?? 'qatiy', extra: A.extra.trim() || undefined, source: b.from, tag: b.id, ...(b.facts && A.subj === b.subj ? { facts: b.facts } : {}), ...(b.hint && A.subj === b.subj ? { hint: b.hint } : {}) };   // 16.12: xizmat tavsifi (Bogʻshunos) promptga
     const plus = plusFor(A);
@@ -574,6 +578,88 @@ async function openBg(o: RenderOut): Promise<void> {
   });
 }
 let BG_JOB = '';
+/* ---- 16.12 (egasi: «zonalarga oʻz ID si», «xarita + avtomat tekshirish») — ZONA TEKSHIRUVI ----
+ * Koʻchasoz asos bilan zona xaritasi va pasportini yuboradi (RenderSrc.zmap). Har natija xarita boʻyicha zona-zona oʻqiladi
+ * (zonacheck.ts): velo yoʻlak qizil va oʻsimliksizmi, yashil tasma yashilmi, oʻtish joyi har zonada davom etadimi, ikki tomon bir xilmi.
+ * Natija ustida «Zona aniqligi N %»; yiqilgan joylar — qizil qatlam; «Tuzatish» — faqat oʻsha joylar Nano Banana 3 bilan niqobda
+ * qayta chiziladi (Belgilab dvigateli), natija asl rasm ustiga qoʻyiladi va yangi natija sifatida qayta tekshiriladi. */
+type ZState = { s: 'busy' } | { s: 'none' } | { s: 'ok'; z: ZoneRun; ov?: string };
+const ZCHK = new Map<string, ZState>();
+let zOpen = false, zOv = false, zFixing = '';
+const ZKIND: Record<string, string> = { velo: 'Velo yoʻlak', yash: 'Yashil tasma', med: 'Ajratuvchi tasma', piy: 'Trotuar', front: 'Fasad oldi', mebel: 'Jihozlar tasmasi', qat: 'Qatnov qismi', bus: 'Avtobus yoʻlagi', park: 'Parkovka', tram: 'Tramvay izi' };
+const zmapOf = (o: RenderOut | null): ZoneMaps | null => {
+  if (!o || o.vid) return null;
+  const s = SRC.find(x => x.id === o.srcId);
+  return s?.from === 'ks' && s.zmap ? s.zmap : null;
+};
+async function zCheck(o: RenderOut): Promise<void> {
+  const zm = zmapOf(o); if (!zm || ZCHK.has(o.id)) return;
+  ZCHK.set(o.id, { s: 'busy' });
+  try {
+    const { runZoneCheck } = await import('./zona-ui');
+    const z = await runZoneCheck(await readable(o), zm);
+    ZCHK.set(o.id, z ? { s: 'ok', z } : { s: 'none' });
+    if (z) track('ren/zona');
+  } catch { ZCHK.set(o.id, { s: 'none' }); }
+  paintSodda();
+}
+async function zToggleOv(o: RenderOut): Promise<void> {
+  const st = ZCHK.get(o.id); if (st?.s !== 'ok') return;
+  zOv = !zOv;
+  if (zOv && !st.ov) { const { zoneOverlay } = await import('./zona-ui'); st.ov = await zoneOverlay(await readable(o), st.z); }
+  if (zOv && view !== 'natija') view = 'natija';
+  paintSodda();
+}
+async function zFix(o: RenderOut): Promise<void> {
+  const st = ZCHK.get(o.id); if (st?.s !== 'ok' || !bgOn() || zFixing || busy) return;
+  const marks = fixMarks(st.z.r); if (!marks.length) return;
+  if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) return;
+  zFixing = o.id; busy = true; prog = tr('Niqob tayyorlanmoqda…'); paintSodda();
+  track('ren/zona-tuzat');
+  try {
+    const ui = await import('./zona-ui'), img = await readable(o), p = await ui.zoneFixInput(img, st.z);
+    prog = tr('Rasm yuklanmoqda…'); paintSodda();
+    const [ik, mk] = await Promise.all([renderApi.upload(p.input), renderApi.upload(p.mask)]);
+    prog = tr('Zonalar tuzatilmoqda… (20–60 soniya)'); paintSodda();
+    const j = await createWithRoom({ engine: BG_ENG, input: { key: ik, w: p.w, h: p.h }, mask: { key: mk, w: p.w, h: p.h }, marks, source: 'natija', tag: o.srcId || undefined } as JobBody);
+    FOLLOW.add(j.id);
+    const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
+    if (r.status !== 'done') throw new Error(tr('Tahrirlash bajarilmadi — tanga qaytarildi') + (r.errDetail ? ` · ${r.errDetail}` : ''));
+    prog = tr('Asl rasm ustiga qoʻyilmoqda…'); paintSodda();
+    const b = await ui.zoneCompose(img, await jobBlob(r.id, 'out', r.out), st.z, p.w);
+    const it = await addOut({ srcId: o.srcId, src: await dataUrl(b), orig: o.orig, name: `${o.name} · ${tr('Zonalar tuzatildi')}`, prompt: marks.map((m, i) => `${i + 1}. ${m.text}`).join('\n'), model: 'Nano Banana 3', sty: o.sty, fid: o.fid, refs: 0, par: o.id, edit: r.id });
+    OUT = await listOut(); selOut = it.id; view = 'natija'; zOv = false; zOpen = true; startOff = true;
+  } catch (e) { toast(e instanceof Error && e.message ? e.message : errText(e)); }
+  zFixing = ''; busy = false; prog = '';
+  if (SODDA) paintSodda(); else renderAll();
+}
+/** natija ustidagi «Zona aniqligi» — bosilsa yiqilgan zonalar roʻyxati, xatolar qatlami va «Tuzatish» */
+function zoneEl(o: RenderOut | null, v: string): HTMLElement | null {
+  if (!o || v === 'asos' || !zmapOf(o)) return null;
+  const st = ZCHK.get(o.id);
+  if (!st) void zCheck(o);
+  if (!st || st.s === 'busy') return h('div', { class: 'rs-zona glass', id: 'rsZona', role: 'status' }, h('span', { class: 'zw' }, tr('Zona aniqligi tekshirilmoqda…')));
+  if (st.s === 'none') return h('div', { class: 'rs-zona glass', id: 'rsZona' }, h('span', { class: 'zw' }, tr('Zona tekshiruvi: kadr xaritaga mos emas')));
+  const r = st.z.r, pc = Math.round(r.score * 100), own = !!CFG?.owner;
+  const pct = (x: number) => `${Math.round(x * 100)} %`, kind = (t: string) => tr(ZKIND[t] ?? t);
+  const rows: HTMLElement[] = [];
+  for (const i of r.items) {
+    if (i.ok === false) rows.push(h('li', {}, h('b', {}, i.id), ` ${kind(i.t)} — ${tr('qoplama notoʻgʻri')}`, h('small', {}, tf('qizil ${r} · oʻsimlik ${v}', { r: pct(i.red), v: pct(i.veg) }))));
+    if (i.okx === false) rows.push(h('li', {}, h('b', {}, i.id), ` ${kind(i.t)} — ${tr('oʻtish joyi uzilgan')}`));
+  }
+  for (const sy of r.sym) if (!sy.ok) rows.push(h('li', {}, h('b', {}, `${sy.a} / ${sy.b}`), ` ${tf('${t}: ikki tomon har xil', { t: kind(sy.t) })}`, h('small', {}, `${pct(sy.va)} · ${pct(sy.vb)}`)));
+  const head = h('button', { type: 'button', class: `zh ${pc === 100 ? 'ok' : pc >= 90 ? 'mid' : 'bad'}`, 'aria-expanded': zOpen, title: tr('Har bir zona xarita boʻyicha tekshirildi'), onclick: () => { zOpen = !zOpen; paintSodda(); } },
+    h('span', {}, tr('Zona aniqligi')), h('b', {}, `${pc} %`));
+  if (!zOpen) return h('div', { class: 'rs-zona glass', id: 'rsZona' }, head);
+  const fixable = rows.length > 0 && fixMarks(r).length > 0;
+  return h('div', { class: 'rs-zona glass open', id: 'rsZona' }, head,
+    h('p', { class: 'zn' }, tf('${n} ta tekshiruv', { n: r.n })),
+    rows.length ? h('ul', {}, ...rows) : h('p', { class: 'zok' }, tr('Hamma zonalar joyida')),
+    rows.length ? h('div', { class: 'za' },
+      h('button', { type: 'button', class: 'btn btn-sm', 'data-z': 'ov', 'aria-pressed': zOv, onclick: () => void zToggleOv(o) }, tr('Xatolarni koʻrsatish')),
+      fixable && bgOn() ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-z': 'fix', disabled: !!zFixing || busy, title: tr('Faqat xato zonalar qayta chiziladi, qolgan joy oʻzgarmaydi'), onclick: () => void zFix(o) },
+        ic(IC2.wand), tr('Tuzatish'), h('em', {}, own ? 'Nano Banana 3' : `Nano Banana 3 · ${tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 })}`)) : null) : null);
+}
 /** Chizmadon kiruvchi varagʻi (Koʻchasoz bilan bir xil kalit): A3 albom, rasm sigʻdirilgan, ostida nom */
 async function toChizmadon(o: RenderOut): Promise<void> {
   const im = await shrink(await readable(o), 2400), W = 420, H = 297, M = 12, cap = 10, aw = W - 2 * M, ah = H - 2 * M - cap, k = Math.min(aw / im.w, ah / im.h), w = im.w * k, hh = im.h * k, x = (W - w) / 2, y = M + (ah - hh) / 2;
@@ -1003,7 +1089,8 @@ function stageZoom(frame: HTMLElement, body: HTMLElement, key: string): HTMLElem
 function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
   const o = curOut(), v0 = o ? view : 'asos', own = !!CFG?.owner;
   const v = o?.vid && v0 === 'cmp' ? 'natija' : v0;   // videoda solishtirish yoʻq
-  const body = v === 'cmp' && o ? cmpBox(b.img, fullOf(o)) : o?.vid && v === 'natija' ? vidEl(o) : h('img', { class: 'ren-img', src: v === 'natija' && o ? fullOf(o) : b.img, alt: b.name });
+  const zs = o ? ZCHK.get(o.id) : undefined, zov = zOv && v === 'natija' && zs?.s === 'ok' && zs.ov ? zs.ov : '';   // 16.12: zona xatolari qatlami
+  const body = v === 'cmp' && o ? cmpBox(b.img, fullOf(o)) : o?.vid && v === 'natija' ? vidEl(o) : h('img', { class: 'ren-img', src: zov || (v === 'natija' && o ? fullOf(o) : b.img), alt: b.name });
   const tool = (k: string, icon: string, label: string, fn: (() => void) | null, title = '') => h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': k, disabled: !fn, title: title || null, onclick: fn ?? undefined }, ic(icon), tr(label));
   const frame = h('div', { class: 'rs-frame' }, body);
   const zoomBar = !o?.vid || v === 'asos' ? stageZoom(frame, body, `${b.id}|${o?.id ?? ''}|${v}`) : null;
@@ -1029,6 +1116,7 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         ...(CFG?.owner ? [tool('rejaga', IC2.layers, 'Rejaga qaytarish', () => void openLs(o), tr('Tepadan landshaft: qatlamlar va daraxtlar → DXF, GeoJSON'))] : []),
         tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('PNG, kattalashtirish usullari, soʻrov matni, oʻchirish')),
       ])) : null,
+    zoneEl(o, v),
     h('span', { class: 'rs-tag glass' }, ...(o && v !== 'asos' ? [h('b', {}, o.name), h('code', {}, o.model)] : [h('b', {}, tr('Asos rasm')), b.w ? h('code', {}, `${b.w}×${b.h}`) : null, h('code', {}, tr((FROM[b.from] ?? FROM.fayl)[0]))])),
     h('div', { class: 'seg sm glass rs-view', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'rsView' },
       ...([['asos', 'Asos'], ['natija', o?.vid ? 'Video' : 'Natija'], ['cmp', 'Solishtirish']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v === k, disabled: k !== 'asos' && !o || k === 'cmp' && !!o?.vid, onclick: () => { view = k; paintSodda(); } }, tr(n)))),
