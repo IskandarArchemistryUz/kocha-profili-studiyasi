@@ -71,7 +71,7 @@ for (const theme of ['light', 'dark']) test(`aksonometriya: shamol jonli oqim ($
  *  yerda tezlik maydoni (oqim / yillik), uchala shamol birga, bino balandligi boʻyicha pana. Shader xatosi boʻlsa konsolga chiqadi. */
 type Gx = Ax & { gpuOk: boolean; windGpuParts: number; windAll: boolean; windField: string; windH: boolean; annBusy: boolean; renderer: { debug: { checkShaderErrors: boolean } }; gpu: { sys: { fr: number }[] } | null };
 test('aksonometriya: zich oqim (videokartada)', async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(200_000);
   const errs: string[] = []; await open(page, errs);
   await expect.poll(() => page.evaluate(() => { const a = (window as unknown as { joyAxo?: Ax }).joyAxo; return a ? a.groups.get('binolar')!.children.length : 0; }), { timeout: 90_000 }).toBeGreaterThan(0);
   const ok = await page.evaluate(w => { const a = (window as unknown as { joyAxo: Gx }).joyAxo; a.renderer.debug.checkShaderErrors = true; a.inp.wind = w; a.setWindLook('oqim'); return a.gpuOk; }, WIND());
@@ -84,6 +84,8 @@ test('aksonometriya: zich oqim (videokartada)', async ({ page }) => {
   const g0 = await gx(); expect(g0.look).toBe('zich'); expect(g0.n).toBeGreaterThan(10_000); expect(g0.cpu).toBe(0);
   expect((await parts(page)).n).toBe(0);   // jonli oqim (CPU) zarralari yoʻq
   if (await page.evaluate(() => (window as unknown as { joyAxo: Ax }).joyAxo.animate)) await expect.poll(async () => (await gx()).fr, { timeout: 10_000 }).toBeGreaterThan(g0.fr + 3);
+  // harakat tekshirildi — qolgan qadamlarda toʻxtatamiz: SwiftShader da har kadr soniyalab chiziladi, bosishlar kadr kutib qoladi
+  await page.evaluate(() => { (window as unknown as { joyAxo: Ax }).joyAxo.animate = false; });
   // yerdagi maydon: oqim tezligi → legenda m/s; yillik → 16 yoʻnalish hisoblangach legenda oʻzgaradi
   await page.locator('#axWindField button', { hasText: 'Oqim tezligi' }).click();
   await expect(page.locator('#axWindLeg')).toContainText('m/s');
