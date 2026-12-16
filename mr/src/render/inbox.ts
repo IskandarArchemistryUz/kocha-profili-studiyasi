@@ -79,3 +79,27 @@ export async function sendToRender(s: Omit<RenderSrc, 'id' | 't'>, href = './ren
   const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [it, ...box].slice(0, 10));
   location.href = `${href}#/s/${it.id}`;
 }
+
+/**
+ * 16.12 (egasi, «Avtomat rakurslar»): bir nechta kadr bitta toʻplam sifatida — darvoza bir marta (toʻplam nomi bilan), har kadr
+ * 2048 px WebP ga kichraytiriladi, hammasi kiruvchi qutiga tushadi, Render `#/t/<id1,id2,…>` bilan ochiladi («Rakurslar toʻplami» andozasi).
+ */
+export async function sendSetToRender(list: Omit<RenderSrc, 'id' | 't'>[], href = './render.html'): Promise<void> {
+  if (!list.length) return;
+  let L = list;
+  if (L[0].from !== 'fayl' && L[0].from !== 'natija') {
+    const { exportGate, needWm, freeRaster } = await import('../core/wm');
+    const mode = await exportGate({ name: `render-${L[0].from}-toplam.png`, item: 'mr.png', sample: L[0].img, paid: true });
+    if (!mode) return;
+    if (mode === 'wm' && needWm()) L = await Promise.all(L.map(async s => ({ ...s, w: undefined, h: undefined, img: await blobUrl(await freeRaster(s.img)) })));
+  }
+  const { toUpload } = await import('./api');
+  const items: RenderSrc[] = [];
+  for (const s0 of L) {
+    let s = s0;
+    try { const r = await toUpload(s.img, 2048); s = { ...s, w: r.w, h: r.h, img: await blobUrl(r.blob) }; } catch { /* kichraytirilmasa — asl kadr */ }
+    items.push({ ...s, id: uid('s'), t: new Date().toISOString() });
+  }
+  const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [...items, ...box].slice(0, 10));
+  location.href = `${href}#/t/${items.map(x => x.id).join(',')}`;
+}

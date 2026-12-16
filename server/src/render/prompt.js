@@ -76,7 +76,7 @@ function factsLine(f) {
   const fl = int(f.floorsLeft, 1, 120), fr = int(f.floorsRight, 1, 120);   // kesim: chap / oʻng tomondagi bino
   const parts = [];
   if (n) parts.push(`exactly ${n} building${n > 1 ? 's' : ''}`);
-  if (lo && hi) parts.push(lo === hi ? `${lo} floors each` : `${lo} to ${hi} floors`);
+  if (lo && hi) parts.push(n ? (lo === hi ? `${lo} floors each` : `${lo} to ${hi} floors`) : (lo === hi ? `buildings of exactly ${lo} floors` : `buildings of ${lo} to ${hi} floors`));   // 16.12: bino soni berilmasa (rakurs kadri) — gap toʻliq boʻlsin
   if (fl) parts.push(`a ${fl}-floor building on the left`);
   if (fr) parts.push(`a ${fr}-floor building on the right`);
   return parts.length ? ` The scene contains ${parts.join(', ')}.` : '';

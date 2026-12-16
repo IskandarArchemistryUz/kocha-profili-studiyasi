@@ -27,7 +27,8 @@ import { CC } from './context3d';
 import { computePlan, interiorPoint, corridor } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive, bufferLocal, szzOf, type Limit } from '../core/limits';
-import { profileById } from '../core/profiles';
+import { profileById, profileWidth } from '../core/profiles';
+import { rakurslar, type RkCam } from './rakurslar';
 import { entryRing } from '../core/parkentry';
 import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, roofFloors, roofRise, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
@@ -2870,7 +2871,10 @@ export class Scene3D {
   }
 
   /** Quyosh holati (balandlik, azimut — shimoldan soat yoʻnalishida, °): yorugʻlik va soyalar */
+  /** oxirgi quyosh azimuti (gradus) — avtomat rakurslar (dron quyosh tomondan) */
+  sunAz = 225;
   setSun(alt: number, az: number): void {
+    this.sunAz = az;
     const a = alt * Math.PI / 180, z = az * Math.PI / 180, up = Math.max(0.02, Math.sin(a));
     const dir = new THREE.Vector3(Math.sin(z) * Math.cos(a), up, -Math.cos(z) * Math.cos(a)).normalize();
     this.sun.position.copy(dir.multiplyScalar(1500));
@@ -3257,6 +3261,61 @@ export class Scene3D {
       const top = b.r.flatMap(p => pr(p[0], p[1], b.top + b.rise)), bot = b.r.flatMap(p => pr(p[0], p[1], b.base));
       return { id: b.id, top, bot, d: Math.round(cam.position.distanceTo(new THREE.Vector3(b.c[0], b.top, -b.c[1])) * 10) / 10 };
     });
+  }
+
+  /**
+   * 16.12 (egasi, «Avtomat rakurslar»): sahnadan 6 kanon kamera (scene/rakurslar.ts) va har birining kadri (16:9 PNG).
+   * Kamera, koʻrinish turi va obyektiv avvalgi holatiga qaytariladi. Loyiha yoʻq — boʻsh.
+   */
+  rakursKadrlari(ratio = 16 / 9): { cam: RkCam; img: string }[] {
+    const d = this.lastDoc; if (!d) return [];
+    const fr = frame(d.origin), fl = new Map(d.buildings.map(b => [b.id, b]));
+    const bld = this.bldTops().map(t => { const b = fl.get(t.id)!; return { id: t.id, r: t.r, top: t.top + t.rise, c: t.c, grp: b.gen?.grp ?? '', floors: b.floors }; });
+    const streets = d.streets.map(st => ({ id: st.id, a: st.axis.map(fr.toLocal), w: profileWidth(profileById(st.profile)) }));
+    const cams = rakurslar(bld, streets, this.sunAz); if (!cams.length) return [];
+    const prev = this.getCamera(), out: { cam: RkCam; img: string }[] = [];
+    // 200 km li yer tekisligi past kamerada chuqurlik aniqligini yoʻqotadi: koʻcha qoplamasi (yerdan 6–14 sm) uning ostida qolib ketadi.
+    // Kadr olish paytida tekislik 40 km gacha kichrayadi (ufq oʻzgarmaydi), soʻng qaytadi.
+    const gs = this.ground.scale.clone(); this.ground.scale.set(0.2, 0.2, 1);
+    try {
+      for (const c of cams) {
+        const gy = (x: number, y: number) => this.H(x, y);   // relyef: koʻz balandligi yerdan
+        this.setCamera({ mode: 'persp', pos: [c.pos[0], c.pos[1] + (c.pos[1] < 30 ? gy(c.pos[0], c.pos[2]) : 0), -c.pos[2]], target: [c.tgt[0], c.tgt[1] + (c.tgt[1] < 30 ? gy(c.tgt[0], c.tgt[2]) : 0), -c.tgt[2]], zoom: 1, lens: c.lens, twoPoint: c.two });
+        const fg = c.fg ? this.balkonOldPlan(c.fg) : null; if (fg) this.scene.add(fg);
+        try { out.push({ cam: c, img: this.snapshot(ratio) }); }
+        finally { if (fg) { this.scene.remove(fg); fg.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); }); } }
+      }
+    } finally { this.ground.scale.copy(gs); this.setCamera(prev); }
+    return out;
+  }
+
+  /**
+   * 16.12 (egasi: balkon fasadga yopishgan, chiqishi 1–2 m, panjara 1,1 m — masshtab toʻgʻri boʻlsin): balkon kadrining old plani
+   * haqiqiy oʻlchamda — plita, panjara (ustunchalar 12 sm qadamda, tutqich 1,1 m), dumaloq stol 0,75 m, ikki stul va oʻtirgan odam hajmi (bosh 1,25 m).
+   * Faqat shu kadr uchun sahnaga qoʻyiladi; Nano Banana 3 oʻlchamni oʻylab topmaydi, tayyor hajmni «jonlantiradi».
+   * Guruh oʻqlari: x — fasad boʻylab, y — balkon polidan yuqoriga, z — fasaddan tashqariga.
+   */
+  private balkonOldPlan(f: NonNullable<RkCam['fg']>): THREE.Group {
+    const G = new THREE.Group(); G.position.set(f.at[0], this.H(f.at[0], f.at[1]) + f.y, -f.at[1]); G.rotation.y = Math.atan2(f.n[0], -f.n[1]);
+    const mat = (c: number) => new THREE.MeshLambertMaterial({ color: c });
+    const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number, to: THREE.Object3D = G) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
+    const cyl = (r: number, hh: number, x: number, y: number, z: number, c: number) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, hh, 24), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; G.add(m); };
+    const z1 = f.z0 + f.d, hw = f.w / 2, RAIL = 0x3b3e42, WOOD = 0xa5754a;
+    box(f.w, 0.2, z1, 0, -0.1, z1 / 2, 0xcfcac2);                                   // plita (fasaddan panjaragacha)
+    box(f.w, 0.05, 0.07, 0, 1.075, z1 - 0.035, WOOD); box(f.w, 0.04, 0.04, 0, 0.08, z1 - 0.035, RAIL);   // old tutqich va pastki belbogʻ
+    for (const sx of [-1, 1]) { box(0.07, 0.05, f.d, sx * (hw - 0.035), 1.075, f.z0 + f.d / 2, WOOD); box(0.04, 0.04, f.d, sx * (hw - 0.035), 0.08, f.z0 + f.d / 2, RAIL); }
+    for (let x = -hw + 0.035; x <= hw - 0.03; x += 0.12) box(0.016, 0.97, 0.016, x, 0.565, z1 - 0.035, RAIL);
+    for (const sx of [-1, 1]) for (let z = f.z0 + 0.06; z < z1 - 0.06; z += 0.12) box(0.016, 0.97, 0.016, sx * (hw - 0.035), 0.565, z, RAIL);
+    // stol: oʻrtadan oʻngroqda, panjara yonida (guruh x oʻqi kadrda chapga qaraydi)
+    const tx = -0.45, tz = z1 - 0.45; cyl(0.3, 0.03, tx, 0.735, tz, 0xe9e6df); cyl(0.025, 0.72, tx, 0.36, tz, RAIL); cyl(0.2, 0.02, tx, 0.01, tz, RAIL);
+    // stul: oʻrindiq 0,45 m, suyanchiq 0,85 m; dir — stul qaragan tomon (x boʻylab)
+    const stul = (x: number, z: number, dir: 1 | -1) => { box(0.42, 0.04, 0.42, x, 0.45, z, RAIL); box(0.04, 0.42, 0.42, x - dir * 0.2, 0.66, z, RAIL); for (const a of [-1, 1]) for (const b of [-1, 1]) box(0.03, 0.43, 0.03, x + a * 0.18, 0.215, z + b * 0.18, RAIL); };
+    const px = 0.78, pz = z1 - 0.62, MAN = 0x8d9096;   // odam kadrning chap tomonida, stolga qarab oʻtiradi
+    stul(px, pz, -1); stul(-1.28, z1 - 0.55, 1);
+    // oʻtirgan odam hajmi (1,75 m li kattalar: oʻtirganda bosh tepasi ≈ 1,31 m)
+    box(0.24, 0.56, 0.4, px + 0.04, 0.76, pz, MAN); box(0.44, 0.15, 0.36, px - 0.2, 0.55, pz, MAN); box(0.13, 0.47, 0.32, px - 0.38, 0.235, pz, MAN);
+    { const hd = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), mat(MAN)); hd.position.set(px + 0.02, 1.2, pz); hd.castShadow = true; G.add(hd); }
+    return G;
   }
 
   /** Sahna rasmi; kadr nisbati berilsa — markazdan shu nisbatda kesiladi */
