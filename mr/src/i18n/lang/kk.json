@@ -9519,5 +9519,17 @@
 "izoh yozing": "түсініктеме жазыңыз",
 "odamlarni haqiqiy, toʻgʻri masshtab va tabiiy yurish bilan, fotodagidek qil": "адамдарды нақты, дұрыс масштабта және табиғи жүріспен, фотодағыдай қыл",
 "shu joydagi narsani olib tashla, atrofiga mos qilib toʻldir": "осы жердегі нәрсені алып таста, айналасына сай толтыр",
-"shu joyga maysa, butalar va soya beruvchi daraxtlar qoʻsh": "осы жерге көгал, бұталар және көлеңкелі ағаштар қос"
+"shu joyga maysa, butalar va soya beruvchi daraxtlar qoʻsh": "осы жерге көгал, бұталар және көлеңкелі ағаштар қос",
+"Yengil (albom darajasi)": "Жеңіл",
+"TIA (albom darajasi)": "ТЭН",
+"Batafsil (albom darajasi)": "Толық",
+"Albom darajasi": "Альбом деңгейі",
+"birinchi uchrashuv": "алғашқы кездесу",
+"investor va bank": "инвестор және банк",
+"rasmiy topshirish": "ресми тапсыру",
+"Birinchi uchrashuv uchun: joy, bosh reja, hajm, render va iqtisod — bir necha sahifa.": "Алғашқы кездесу үшін: учаске, бас жоспар, көлем, рендер және экономика — бірнеше бетте.",
+"Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.": "Техникалық-экономикалық негіздеме: инвестор мен банк үшін, әр шешім сандармен негізделеді.",
+"Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.": "Толық мастер-жоспар: ресми тапсыру үшін барлық қадамдардың нәтижесі.",
+"Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.": "Құрамды өзіңіз таңдадыңыз. Деңгейді бассаңыз, тізім соған қарай қайта құрылады.",
+"«${n}» darajasi: ${b} sahifa": "«${n}» деңгейі: ${b} бет"
 }
