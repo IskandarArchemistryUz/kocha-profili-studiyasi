@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { ENGINES, FalError, nearAR, VID_DURS } from './fal.js';
 import { compilePrompt, videoPrompt, PromptError, REF_ROLES } from './prompt.js';
+import { cleanMarks, editPrompt, MarkError } from './belgilab.js';
 import { RENDER_COINS } from '../prices.js';
 import { dayStart } from '../agent.js';
 
@@ -152,17 +153,26 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     const dur = vid ? Number(b.dur ?? 5) : 0;
     if (vid && !VID_DURS.includes(dur)) throw new RenderError(400, 'bad_params', 'davomiylik notoʻgʻri');
     const units = vid ? dur / 5 : 1;
+    // 16.12 prototip: «Belgilab tahrirlash» (kind: 'mask') — asos + niqob (oq/qora PNG, asos oʻlchamida) + ixtiyoriy yoʻl-yoʻriq rasmi; izohlar — belgilar
+    const mask = ENGINES[engine].kind === 'mask';
+    let marks = null;
+    if (mask) {
+      try { marks = cleanMarks(b.marks); } catch (e) { if (e instanceof MarkError) throw new RenderError(400, 'bad_marks', e.message); throw e; }
+      if (Number(b.mask?.w) !== Number(b.input?.w) || Number(b.mask?.h) !== Number(b.input?.h)) throw new RenderError(400, 'bad_mask', 'niqob oʻlchami asos rasm bilan bir xil boʻlishi kerak');
+    }
 
     // kirishlar: faqat shu foydalanuvchi yuklagan kalitlar (videoda referens yoʻq — faqat boshlangʻich kadr)
     const pre = prefixOf(u.id);
-    const inputs = up ? [{ role: 'input', key: fromJob.r2_key, w: fromJob.w, h: fromJob.h, bytes: fromJob.bytes, own: true }] : [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(!vid && Array.isArray(b.refs) ? b.refs : []).map((r) => ({ role: 'ref', key: r?.key, refRole: r?.role }))];
+    const inputs = up ? [{ role: 'input', key: fromJob.r2_key, w: fromJob.w, h: fromJob.h, bytes: fromJob.bytes, own: true }]
+      : mask ? [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(b.guide?.key ? [{ role: 'ref', key: b.guide.key, refRole: 'belgi' }] : []), { role: 'mask', key: b.mask?.key, w: b.mask?.w, h: b.mask?.h }]
+      : [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(!vid && Array.isArray(b.refs) ? b.refs : []).map((r) => ({ role: 'ref', key: r?.key, refRole: r?.role }))];
     if (inputs.length - 1 > c.maxRefs) throw new RenderError(400, 'bad_refs', `referens ${c.maxRefs} tadan koʻp emas`);
     for (const x of inputs) {
       if (x.own) continue;
       if (typeof x.key !== 'string' || !x.key.startsWith(pre) || !/^[\w/.-]{8,200}$/.test(x.key) || x.key.includes('..')) throw new RenderError(400, 'bad_input', 'kirish rasmi notoʻgʻri');
-      if (x.role === 'ref' && !REF_ROLES.includes(x.refRole)) throw new RenderError(400, 'bad_refs', 'referens roli notoʻgʻri');
+      if (x.role === 'ref' && !(mask && x.refRole === 'belgi') && !REF_ROLES.includes(x.refRole)) throw new RenderError(400, 'bad_refs', 'referens roli notoʻgʻri');
     }
-    const prompt = up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : vid ? videoPrompt({ subj: b.subj, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts, view: b.view || '', hint: b.hint });   // 16.12: rakurs va xizmat tavsifi (Bogʻshunos)
+    const prompt = up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : mask ? editPrompt(marks, { guide: !!b.guide?.key }) : vid ? videoPrompt({ subj: b.subj, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts, view: b.view || '', hint: b.hint });   // 16.12: rakurs va xizmat tavsifi (Bogʻshunos)
     const source = up ? fromJob.source : ['mr', 'joy', 'ks', 'chz', 'bg', 'fayl', 'natija'].includes(b.source) ? b.source : 'fayl';
     const project = typeof b.project === 'string' && /^[\w-]{1,64}$/.test(b.project) ? b.project : null;
     // brauzerdagi manba belgisi (IndexedDB dagi asos rasm id si) — tarixni shu asosga bogʻlash uchun
@@ -214,11 +224,13 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     // fal navbatiga
     try {
       // bitta rasm qabul qiladigan model (refs: false) — faqat asos rasm
-      const images = (ENGINES[engine].refs === false ? inputs.slice(0, 1) : inputs).map((x) => c.r2.presignGet(x.key, c.getTtl));
+      const ins = inputs.filter((x) => x.role !== 'mask');
+      const images = (ENGINES[engine].refs === false ? ins.slice(0, 1) : ins).map((x) => c.r2.presignGet(x.key, c.getTtl));
+      const maskUrl = mask ? c.r2.presignGet(inputs.find((x) => x.role === 'mask').key, c.getTtl) : undefined;
       // eski natijalarda oʻlcham yozilmagan boʻlishi mumkin: Clarity uchun ehtiyot — eng katta odatiy natija (Tez ≈ 4240 px) deb olinadi
       const unk = up && ENGINES[engine].clampOut && !(fromJob.w > 0 && fromJob.h > 0);
       const w = unk ? 4320 : up ? fromJob.w : Number(b.input?.w), h = unk ? 4320 : up ? fromJob.h : Number(b.input?.h);
-      const s = await c.fal.submit(engine, { prompt, images, aspect: nearAR(w, h), w: Number.isFinite(w) ? w : 0, h: Number.isFinite(h) ? h : 0, ...(vid ? { dur } : {}) }, c.hookUrl);
+      const s = await c.fal.submit(engine, { prompt, images, aspect: nearAR(w, h), w: Number.isFinite(w) ? w : 0, h: Number.isFinite(h) ? h : 0, ...(vid ? { dur } : {}), ...(mask ? { mask: maskUrl } : {}) }, c.hookUrl);
       await db.query(`UPDATE render_jobs SET status = 'running', fal_request_id = $2, submitted_at = $3, params = params || $4::jsonb WHERE id = $1`,
         [job.id, s.request_id, now(), JSON.stringify({ fal: { status_url: s.status_url, response_url: s.response_url } })]);
     } catch (e) {
