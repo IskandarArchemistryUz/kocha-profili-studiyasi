@@ -103,7 +103,7 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
     if (canopy >= target || trees.length >= maxNew) break;
     const p: XY = [G.cx(c.k % G.nx), G.cy((c.k / G.nx) | 0)];
     const sp = pick(c.z, igna, trees.length), cr = crownOf(sp.size), r = cr / 2;
-    if (dCrown[c.k] < 0.6 * r || near(p, r) || dBld[c.k] < Math.max(5, r * 0.8) || fireD(p) < Math.max(3, r * 0.5)) continue;
+    if (dCrown[c.k] < 0.6 * r || near(p, r) || dBld[c.k] < Math.max(5, r * 0.8) || fireD(p) < Math.max(3, r * 0.85)) continue;
     trees.push({ p, sp, crown: cr, zone: c.z }); addC(sp.lat); if (sp.g === 'igna') igna++;
     strokeLine(G, cur, [p, p], cr); canopy = canopyOf(cur);
   }
