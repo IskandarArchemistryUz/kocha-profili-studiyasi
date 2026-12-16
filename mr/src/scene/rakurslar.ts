@@ -11,6 +11,8 @@ export type RkId = 'kocha' | 'hovli' | 'balkon' | 'detal' | 'dron' | 'qush'
   | 'kech' | 'ichkari' | 'kirish' | 'tun' | 'kesimp' | 'akso';
 /** Bino: oyoq izi (mahalliy), tom balandligi, markaz, guruh (kvartal / hovli), qavatlar */
 export interface RkBld { id: string; r: XY[]; top: number; c: XY; grp: string; floors: number }
+/** Daraxt toji: markaz (mahalliy) va radiusi — koʻz balandligidagi kameralar uni old planga qoʻymaydi */
+export interface RkTree { p: XY; r: number }
 /** Koʻcha: oʻq (mahalliy) va kengligi */
 export interface RkStreet { id: string; a: XY[]; w: number }
 /** Kamera: pos/tgt — [x, balandlik, y] mahalliy metr (sahnaga oʻtkazishda z = −y) */
@@ -61,6 +63,20 @@ export function clear(p: XY, b: RkBld[], d = 3): boolean {
 }
 
 /** Kadr konusidagi binolar (gorizontal burchak ≤ FOV/2, masofa ≤ R) */
+/** Koʻz balandligidagi kamera (pos, d yoʻnalish, obyektiv) kadrining qancha enini yaqin (≤ 25 m) daraxt tojlari toʻsadi: 0 — ochiq, 1 — toʻliq.
+ *  Har toj — burchak kengligi 2·asin(r/m), kadr chegarasi bilan kesishgani; yaqin toj kattaroq (vertikal ham toʻsadi) — ogʻirligi (25 − m)/25 + 0,5. Kamera toj ichida — 5. */
+export function treeBlock(pos: XY, dir: XY, lens: number, trees: RkTree[]): number {
+  const d = unit(dir), h = lensFov(lens) / 2; let s = 0;
+  for (const t of trees) {
+    const v: XY = [t.p[0] - pos[0], t.p[1] - pos[1]], m = Math.hypot(v[0], v[1]);
+    if (m > 25) continue;
+    if (m < t.r + 0.8) { s += 5; continue; }
+    const a = Math.atan2(d[0] * v[1] - d[1] * v[0], d[0] * v[0] + d[1] * v[1]), w = Math.asin(Math.min(1, t.r / m));
+    const ov = Math.min(a + w, h) - Math.max(a - w, -h); if (ov <= 0) continue;
+    s += ov / (2 * h) * ((25 - m) / 25 + 0.5);
+  }
+  return s;
+}
 export function inCone(cam: Pick<RkCam, 'pos' | 'tgt' | 'lens'>, b: RkBld[], R = 160): RkBld[] {
   const d = unit([cam.tgt[0] - cam.pos[0], cam.tgt[2] - cam.pos[2]]), half = lensFov(cam.lens) / 2 + 0.05;
   return b.filter(x => {
@@ -121,7 +137,7 @@ function hovliGuruh(B: RkBld[]): { grp: RkBld[]; Hc: XY; far: RkBld; e: XY } {
  * 6 kamera. sunAz — quyosh azimuti (gradus, shimoldan soat yoʻnalishida): dron quyosh tomondan qaraydi.
  * Koʻcha yoʻq boʻlsa — bosh oʻq sifatida binolar qamrovining uzun tomoni olinadi.
  */
-export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225): RkCam[] {
+export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225, trees: RkTree[] = []): RkCam[] {
   const B = bld.filter(b => b.r.length >= 3); if (!B.length) return [];
   const C = mean(B.map(b => b.c));
   // bosh koʻcha: eng uzuni; yoʻq boʻlsa — qamrov uzun tomoni boʻylab markazdan oʻtuvchi oʻq
@@ -161,9 +177,18 @@ export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225): RkCam
 
   // guruhlar (kvartal / hovli): eng koʻp binoli guruh = hovli; guruh yoʻq — hamma binolar
   const { grp, Hc, far, e } = hovliGuruh(B);
-  // 2 Hovli ichi: markazdan 22 m chetga, eng uzoq bino tomonga, 1,6 m, 24 mm
-  { const pos: XY = [Hc[0] - e[0] * 22, Hc[1] - e[1] * 22];
-    const cam: RkCam = { id: 'hovli', nom: RK_NOM.hovli, pos: [pos[0], 1.6, pos[1]], tgt: [Hc[0] + e[0] * 20, 7, Hc[1] + e[1] * 20], lens: 24, two: true, hint: HINT.hovli, facts: {} };
+  // 2 Hovli ichi: markazdan 22 m chetga, eng uzoq bino tomonga, 1,6 m, 24 mm.
+  //   16.12 (saytda sinov, 183 bino): old plandagi daraxt toji kadrning ~40 % ini toʻsdi → nomzodlar (orqaga 12–34 m, yonga ±16 m, oʻsha yoʻnalish);
+  //   bino ichida / devorga 3 m dan yaqin nomzod olinmaydi; ball = 25 m ichidagi tojlar kadrning qancha enini toʻsadi (treeBlock) + siljish jarimasi.
+  { const p: XY = [-e[1], e[0]]; let best: { pos: XY; lat: number } | null = null, bs = 1e9;
+    for (const k of [22, 16, 28, 12, 34]) for (const lat of [0, -8, 8, -16, 16]) {
+      const pos: XY = [Hc[0] - e[0] * k + p[0] * lat, Hc[1] - e[1] * k + p[1] * lat];
+      if (!clear(pos, B)) continue;
+      const s = treeBlock(pos, e, 24, trees) + (Math.abs(k - 22) + Math.abs(lat)) * 0.004;
+      if (s < bs - 1e-9) { bs = s; best = { pos, lat }; }
+    }
+    const pos = best?.pos ?? [Hc[0] - e[0] * 22, Hc[1] - e[1] * 22] as XY, lat = best?.lat ?? 0;
+    const cam: RkCam = { id: 'hovli', nom: RK_NOM.hovli, pos: [pos[0], 1.6, pos[1]], tgt: [Hc[0] + e[0] * 20 + p[0] * lat, 7, Hc[1] + e[1] * 20 + p[1] * lat], lens: 24, two: true, hint: HINT.hovli, facts: {} };
     out.push({ ...cam, facts: facts(inCone(cam, B), B, false) }); }
   // 3 Balkondan (16.12, egasi: balkon fasadga yopishgan, chiqishi 1–2 m, panjara 1,1 m, toʻgʻridan): hovliga qaragan eng uzun OCHIQ fasad
   //   oʻrtasi, 5-qavat (daraxtlar ustidan; past binoda — oxirgi qavat). Kamera xonada, balkon eshigidan 1 m ichkarida turgandek: 1,6 m, fasadga tik, 24 mm, 8° pastga.

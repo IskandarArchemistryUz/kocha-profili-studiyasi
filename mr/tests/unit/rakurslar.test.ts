@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rakurslar, rakurslarQosh, inCone, clear, RK_NOM, RK_QOSH, type RkBld, type RkStreet } from '../../src/scene/rakurslar';
+import { rakurslar, rakurslarQosh, inCone, clear, treeBlock, RK_NOM, RK_QOSH, type RkBld, type RkStreet } from '../../src/scene/rakurslar';
 
 /** 2 × 3 bino, bitta koʻcha (x oʻqi boʻylab 300 m, 20 m), binolar koʻchaning shimolida; 2-guruh — hovli */
 function korpus(): { b: RkBld[]; s: RkStreet[] } {
@@ -98,5 +98,17 @@ describe('rakurslar: 6 kanon kamera haqiqiy geometriyadan', () => {
     expect(left([c.pos[0], c.pos[2]])).toBeLessThan(0); expect(left([c.pos[0] + (c.tgt[0] - c.pos[0]) * 2, c.pos[2] + (c.tgt[2] - c.pos[2]) * 2])).toBeGreaterThan(0);
     expect(by.akso.axo).toBe(true);
     expect(rakurslarQosh([], s)).toEqual([]);
+  });
+  it('hovli: old plandagi daraxt toji kadrni toʻsmasin (16.12, saytda sinov) — kamera boshqa nuqtaga oʻtadi, toʻsish kamayadi', () => {
+    const { b, s } = korpus(), h0 = rakurslar(b, s)[1];
+    const d: [number, number] = [h0.tgt[0] - h0.pos[0], h0.tgt[2] - h0.pos[2]], m = Math.hypot(d[0], d[1]);
+    // toj kameradan 5 m oldinda, radius 3 m
+    const T = [{ p: [h0.pos[0] + d[0] / m * 5, h0.pos[2] + d[1] / m * 5] as [number, number], r: 3 }];
+    expect(treeBlock([h0.pos[0], h0.pos[2]], d, 24, T)).toBeGreaterThan(0.4);
+    const h1 = rakurslar(b, s, 225, T)[1], d1: [number, number] = [h1.tgt[0] - h1.pos[0], h1.tgt[2] - h1.pos[2]];
+    expect(Math.hypot(h1.pos[0] - h0.pos[0], h1.pos[2] - h0.pos[2])).toBeGreaterThan(3);
+    expect(treeBlock([h1.pos[0], h1.pos[2]], d1, 24, T)).toBeLessThan(0.1);
+    expect(clear([h1.pos[0], h1.pos[2]], b)).toBe(true); expect(h1.pos[1]).toBeCloseTo(1.6);
+    expect(rakurslar(b, s, 225, [])[1].pos).toEqual(h0.pos);   // daraxtsiz — avvalgidek
   });
 });
