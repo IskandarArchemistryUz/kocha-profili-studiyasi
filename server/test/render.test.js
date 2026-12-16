@@ -589,7 +589,16 @@ describe('render — kattalashtirish va tiniqlashtirish', () => {
     await hook(okPayload((await jobRow(e.json().id)).fal_request_id)); await app.render.flush();
     const big = await doneJob(own, 'pro4k');
     await db.query(`UPDATE render_assets SET w = 3840, h = 2160 WHERE job_id = $1 AND role = 'out'`, [big]);
-    expect((await post('/render/jobs', { engine: 'enhance', from: big }, own)).json().error).toBe('up_too_big');
+    // 16.12: katta natija rad etilmaydi — koeffitsiyent kamayadi (3840 → ×1,06 ≈ 4096 px); Nano Banana 3 (2720 px) → ×1,5
+    const e2 = await post('/render/jobs', { engine: 'enhance', from: big }, own);
+    expect(e2.statusCode).toBe(200);
+    expect(falCalls.at(-1).body).toMatchObject({ upscale_factor: 1.06 });
+    await hook(okPayload((await jobRow(e2.json().id)).fal_request_id)); await app.render.flush();
+    await db.query(`UPDATE render_assets SET w = 2720, h = 1536 WHERE job_id = $1 AND role = 'out'`, [big]);
+    const e3 = await post('/render/jobs', { engine: 'enhance', from: big }, own);
+    expect(e3.statusCode).toBe(200);
+    expect(falCalls.at(-1).body).toMatchObject({ upscale_factor: 1.5 });
+    await hook(okPayload((await jobRow(e3.json().id)).fal_request_id)); await app.render.flush();
     expect((await post('/render/jobs', { engine: 'up4', from: big }, own)).json().error).toBe('up_too_big');
     expect((await post('/render/jobs', { engine: 'up2', from: big }, own)).statusCode).toBe(200);
   });

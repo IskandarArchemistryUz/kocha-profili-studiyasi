@@ -31,6 +31,8 @@ const clarityFactor = (factor, w, h) => {
   const f = Math.min(factor, CLARITY_MAX / Math.max(W, H), Math.sqrt(CLARITY_MP / (W * H)) * 0.98);
   return Math.max(1, Math.floor(f * 100) / 100);
 };
+/** Tiniqlashtirish: ×2, lekin natija 4096 px dan oshmasin (kamida ×1) */
+export const enhanceFactor = (w, h) => { const M = Math.max(Number(w) || 0, Number(h) || 0); return M > 0 ? Math.max(1, Math.floor(Math.min(2, 4096 / M) * 100) / 100) : 2; };
 function clarityUp(item, factor, creativity, resemblance) {
   return { item, kind: 'up', factor, clampOut: CLARITY_MAX, label: 'Kattalashtirish', model: 'fal-ai/clarity-upscaler', usd: +(0.3 * (Math.min(factor, 3) / 2) ** 2).toFixed(2),
     input: (p) => ({ image_url: p.images[0], upscale_factor: clarityFactor(factor, p.w, p.h), prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity, resemblance, enable_safety_checker: true }) };
@@ -62,7 +64,9 @@ export const ENGINES = Object.freeze({
      Clarity narxi fal'da eʼlon qilinmagan — usd taxminiy (enhance ×2 ≈ $0.3, maydon bilan oʻsadi), kunlik $ chegarasi uchun */
   um2: clarityUp('ren.um2', 2, 0.35, 0.6), um3: clarityUp('ren.um3', 3, 0.35, 0.6), um4: clarityUp('ren.um4', 4, 0.35, 0.6),
   ui2: clarityUp('ren.ui2', 2, 0.6, 0.4), ui3: clarityUp('ren.ui3', 3, 0.6, 0.4), ui4: clarityUp('ren.ui4', 4, 0.6, 0.4),
-  enhance: { item: 'ren.enhance', kind: 'up', factor: 2, maxOut: 4096, label: 'Tiniqlashtirish', model: 'fal-ai/clarity-upscaler', usd: 0.3, input: (p) => ({ image_url: p.images[0], upscale_factor: 2, prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity: 0.3, resemblance: 0.7, enable_safety_checker: true }) },
+  /* 16.12 (saytda sinov): Nano Banana 3 natijasi 2720 px — ×2 = 5440 > 4096 boʻlib «up_too_big» bilan rad etilardi. Endi koeffitsiyent kamaytiriladi
+     (natija ≤ 4096 px, kamida ×1 — kattaligi oshmasa ham tiniqlashtiradi) */
+  enhance: { item: 'ren.enhance', kind: 'up', factor: 2, maxOut: 4096, clampOut: 4096, label: 'Tiniqlashtirish', model: 'fal-ai/clarity-upscaler', usd: 0.3, input: (p) => ({ image_url: p.images[0], upscale_factor: enhanceFactor(p.w, p.h), prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity: 0.3, resemblance: 0.7, enable_safety_checker: true }) },
   /* Sinov modellari (13.11, lab: true) — hozircha faqat egasiga: geometriya taqqoslovi, keyin eng yaxshisi «Tez» boʻladi */
   qwen: { item: 'ren.fast', lab: true, model: 'fal-ai/qwen-image-edit-2511', usd: 0.07, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, output_format: 'png', enable_safety_checker: true }) },
   kontext: { item: 'ren.fast', lab: true, model: 'fal-ai/flux-pro/kontext', usd: 0.04, refs: false, input: (p) => ({ prompt: p.prompt, image_url: p.images[0], num_images: 1, output_format: 'png', safety_tolerance: '2', ...(KONTEXT_AR.has(p.aspect) ? { aspect_ratio: p.aspect } : {}) }) },
