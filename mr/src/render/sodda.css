@@ -248,3 +248,31 @@
 .rs-zona .za .btn{height:30px;border-radius:10px;gap:6px}
 .rs-zona .za .btn[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px #d23c2f}
 .rs-zona .za .btn em{font-style:normal;opacity:.7;font-size:11px}
+
+/* ===== 16.12 (egasi, ThinkPad: ~1024×500 px, brauzer masshtabi 125 %) — kichik ekranda hammasi koʻrinsin ===== */
+/* sarlavha: xizmatlar qatori torayib aylanadi — «Sahna / Taxta», sozlamalar va kirish doim ekranda */
+.eko:not(.ren-vh)>*:not(.sp):not(.svc){flex:none}
+.eko .svc{position:relative;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.eko .svc::-webkit-scrollbar{display:none}
+.eko .svc a{flex:none}
+@media (max-width:1180px){
+  .eko:not(.ren-vh){gap:6px;padding:0 8px 0 10px}
+  .eko .svc em.beta{display:none}
+  .eko .svc{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 14px),transparent)}
+  .eko .rs-modes button{padding:0 8px}
+}
+/* boshlash ekrani: andozalar sigʻmasa — sarlavha ostida oʻzi aylanadi (avval markazlash tepa qatorni sarlavha ostiga yashirardi) */
+.rs-body.start{justify-content:safe center;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.rs-body.start>*{flex-shrink:0}
+/* natija asboblari: hammasi sigʻmasa — faqat belgilar (nomi sichqoncha ostida), hech biri kesilmaydi */
+.rs-tools{overflow-x:auto;scrollbar-width:none}
+.rs-tools::-webkit-scrollbar{display:none}
+.rs-tools.ix .btn{font-size:0;gap:0;padding:0 9px}
+.rs-tools.ix .btn em{display:none}
+/* past ekran (≤ 640 px): sarlavha ixcham — sahnaga koʻproq joy */
+@media (max-height:640px){
+  .eko:not(.ren-vh){top:6px;height:44px}
+  .eko .svc a{height:28px}
+  .rs-body,.ren-body,.ren-vb{top:58px;bottom:8px}
+  .rs-body{gap:8px}
+}

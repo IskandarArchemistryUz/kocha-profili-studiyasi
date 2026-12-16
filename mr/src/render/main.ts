@@ -1139,7 +1139,8 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
   const v = o?.vid && v0 === 'cmp' ? 'natija' : v0;   // videoda solishtirish yoʻq
   const zs = o ? ZCHK.get(o.id) : undefined, zov = zOv && v === 'natija' && zs?.s === 'ok' && zs.ov ? zs.ov : '';   // 16.12: zona xatolari qatlami
   const body = v === 'cmp' && o ? cmpBox(b.img, fullOf(o)) : o?.vid && v === 'natija' ? vidEl(o) : h('img', { class: 'ren-img', src: zov || (v === 'natija' && o ? fullOf(o) : b.img), alt: b.name });
-  const tool = (k: string, icon: string, label: string, fn: (() => void) | null, title = '') => h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': k, disabled: !fn, title: title || null, onclick: fn ?? undefined }, ic(icon), tr(label));
+  // 16.12 (ThinkPad): asboblar sigʻmasa faqat belgi qoladi — nomi title da ham
+  const tool = (k: string, icon: string, label: string, fn: (() => void) | null, title = '') => h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': k, disabled: !fn, title: title ? `${tr(label)} · ${title}` : tr(label), 'aria-label': tr(label), onclick: fn ?? undefined }, ic(icon), tr(label));
   const frame = h('div', { class: 'rs-frame' }, body);
   const zoomBar = !o?.vid || v === 'asos' ? stageZoom(frame, body, `${b.id}|${o?.id ?? ''}|${v}`) : null;
   return h('div', { class: 'rs-stage', id: 'rsStage' },
@@ -1408,5 +1409,15 @@ async function boot(): Promise<void> {
 }
 renderAll();
 void boot();
+/* 16.12 (egasi, ThinkPad ~1024×500): natija asboblari hammasi sigʻmasa — faqat belgilar (.ix); sarlavhada joriy xizmat koʻrinib tursin */
+function fitTools(): void {
+  const t = document.getElementById('rsTools'); if (t) { t.classList.remove('ix'); if (t.scrollWidth > t.clientWidth + 1) t.classList.add('ix'); }
+  const nav = header.querySelector<HTMLElement>('.svc'), on = nav?.querySelector<HTMLElement>('a.on');
+  if (nav && on && nav.scrollWidth > nav.clientWidth && nav.dataset.fit !== '1') { nav.dataset.fit = '1'; nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; }
+}
+let fitRaf = 0;
+const fitSoon = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitTools); };
+new MutationObserver(fitSoon).observe(document.getElementById('ren') ?? document.body, { childList: true, subtree: true });
+addEventListener('resize', fitSoon);
 addEventListener('hashchange', () => { if (location.hash.startsWith('#/s/') || location.hash.startsWith('#/t/')) void boot(); });
 (window as unknown as { renderStudio: unknown }).renderStudio = { get state() { return { baseId, refs: REFS.length, out: OUT.length, src: SRC.length, A, cfg: CFG, andoza, toplam: TOPLAM }; } };
