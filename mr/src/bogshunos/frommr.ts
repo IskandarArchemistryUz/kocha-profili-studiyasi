@@ -80,6 +80,8 @@ function pointIn(p: XY, r: XY[]): boolean {
 export interface MrBld { id: string; ring: LL[]; floors: number; h: number; z0: number; inBlock: boolean; res: boolean; name?: string }
 export interface MrYardLL {
   paving: LL[][][]; green: LL[][][]; paths: LL[][][]; fire: LL[][][];
+  /** 16.12: hovlida yongʻin yoʻlagi talab qilinadigan eng baland bino (m, 666-band H ≥ 28 m); 0 — talab yoʻq. Yoʻlak joylanmagan boʻlsa ham */
+  fireH?: number;
   play: { kind: string; ring: LL[]; area: number; kit: { c: string; f?: LL[]; l?: LL[] }[] }[];
   kit: { c: string; f?: LL[]; l?: LL[] }[];
   sport: { k: string; ring: LL[]; lines: LL[][] }[];
@@ -155,7 +157,7 @@ export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
       const paving = clip(y.paving), green = clip(y.green), paths = clip(y.paths), fire = y.fire ? clip(y.fire.lane) : [];
       const play = y.play.filter(p => inH(p.ring)), sport = (y.sport ?? []).filter(q => inH(q.ring)), kit = (y.kit ?? []).filter(k => inH(k.f ?? k.l));
       yard = {
-        paving: LLm(paving), green: LLm(green), paths: LLm(paths), fire: LLm(fire),
+        paving: LLm(paving), green: LLm(green), paths: LLm(paths), fire: LLm(fire), fireH: y.fire ? +y.fire.hmax.toFixed(1) : 0,
         play: play.map(p => ({ kind: p.kind, ring: LLr(p.ring), area: p.area, kit: (p.kit ?? []).map(k => ({ c: k.c, ...(k.f ? { f: LLr(k.f) } : {}), ...(k.l ? { l: LLr(k.l) } : {}) })) })),
         kit: kit.map(k => ({ c: k.c, ...(k.f ? { f: LLr(k.f) } : {}), ...(k.l ? { l: LLr(k.l) } : {}) })),
         sport: sport.map(q => ({ k: q.k, ring: LLr(q.ring), lines: q.lines.map(LLr) })),

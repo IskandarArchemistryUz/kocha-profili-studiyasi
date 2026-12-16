@@ -116,6 +116,7 @@ function treeMeshes(pts: XY[], H: HeightFn, color = 0x6f9f4c): THREE.Object3D[] 
 
 export type ViewMode = 'plan' | 'axo' | 'persp';
 import { STYLE_PAL, type SceneStyle } from './styles';
+import { bgOverlay, bgOverlaySig } from '../bogshunos/mroverlay';
 export { STYLES, type SceneStyle } from './styles';
 import { STYLE2, LOOK_BASE, hexN, tone, toneBld, zoneHex, mixHex, type StyleDef, type SceneStyle2 } from './styles2';
 export { STYLES2, STYLE2, migrateStyle, type SceneStyle2 } from './styles2';
@@ -204,6 +205,10 @@ export class Scene3D {
     // (soya kamerasi koʻrinishga bogʻliq emas: atrofdagi qutiga qotirilgan). Avval har kadrda soya oʻtishi ham chizilardi — chizish chaqiruvlari ikki baravar
     this.renderer.shadowMap.autoUpdate = false;
     host.appendChild(this.renderer.domElement);
+    // 16.12: Bogʻshunos hovli varianti (boshqa sahifada) yuborilsa yoki olib tashlansa — faqat hovlilar qatlami qayta chiziladi
+    const bgRe = () => { if (this.lastDoc) this.refreshYards(this.lastDoc); };
+    window.addEventListener('storage', (e: StorageEvent) => { if (e.key?.startsWith('bg-mr:')) bgRe(); });
+    window.addEventListener('pageshow', (e: PageTransitionEvent) => { if (e.persisted) bgRe(); });
     this.scene.background = new THREE.Color(0xf4f3f1);
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0xb9b2a4, 1.6); this.scene.add(hemi); this.hemi = hemi;
@@ -1716,7 +1721,7 @@ export class Scene3D {
       const gg = fillGeo(poly, Hf, lift, this.ctx ? 8 : 1e9), bk = `${c}|${order}`;
       const g = gg.index ? gg.toNonIndexed() : gg; bucket(bk, c, order).gs.push(g); rec?.push({ bk, c, order, g });
     });
-    const yards = this.yardsOf(doc), trees: XY[] = [], siteRL = doc.site ? doc.site.rings[0].map(fr.toLocal) : null;
+    const yards = bgOverlay(doc, this.yardsOf(doc), fr), trees: XY[] = [], siteRL = doc.site ? doc.site.rings[0].map(fr.toLocal) : null;
     const yj = yards.map(y => JSON.stringify(y));
     const M = this.yardMemo, memo = M && M.H === this.H && M.ctx === !!this.ctx && M.plan === plan && M.site === doc.site ? M.m : new Map<string, YardMemo>();
     const next = new Map<string, YardMemo>();
@@ -1826,7 +1831,7 @@ export class Scene3D {
   }
   /** hovlilar qatlami kaliti: kirish maʼlumoti oʻzgarmasa qatlam qayta qurilmaydi (update va refreshYards) */
   private yardKey(doc: Project): unknown[] {
-    return doc.site && doc.settings.yards ? [this.yardsOf(doc), computePlan(doc), this.style, this.album, this.gsc, this.lk, this.isoLocal ? JSON.stringify(this.iso) : '', this.H, !!this.ctx] : [];
+    return doc.site && doc.settings.yards ? [this.yardsOf(doc), computePlan(doc), this.style, this.album, this.gsc, this.lk, this.isoLocal ? JSON.stringify(this.iso) : '', this.H, !!this.ctx, bgOverlaySig(doc)] : [];
   }
   /**
    * 09.12 (egasi: «sahna juda ogʻir» — tahrirdan keyin 1–1,5 s): hovli workeri natijasi kelganda avval butun sahna qayta qurilardi
@@ -1837,7 +1842,7 @@ export class Scene3D {
     const yk = this.yardKey(doc);
     if (this.yardC && this.yardC.k.length === yk.length && this.yardC.k.every((x, i) => x === yk[i])) return;
     if (doc.streets.length && this.fxSig !== JSON.stringify(this.fireCross(doc))) { this.update(doc); return; }   // yongʻin oʻtish joylari (koʻchalar qatlamida) oʻzgardi
-    { const ys = this.yardsOf(doc), c = this.yardC; if (c && c.yj.length === ys.length && ys.every((y, i) => JSON.stringify(y) === c.yj[i])) { c.k = yk; return; } }   // worker natijasi avvalgi bilan bir xil — qayta qurish shart emas
+    { const ys = bgOverlay(doc, this.yardsOf(doc), frame(doc.origin)), c = this.yardC; if (c && c.yj.length === ys.length && ys.every((y, i) => JSON.stringify(y) === c.yj[i])) { c.k = yk; return; } }   // worker natijasi avvalgi bilan bir xil — qayta qurish shart emas
     let at = -1;   // yangi hovli obyektlari eski oʻrniga (update dagi tartib saqlanadi — bir sathdagi shaffof yuzalar tartibi oʻzgarmasin)
     if (this.yardC) { const objs = this.yardC.objs; at = objs.length ? this.world.children.indexOf(objs[0]) : -1; this.detach(objs); const tmp = new THREE.Group(); addAll(tmp, objs); retireGroup(tmp); this.yardC = null; }
     const n0 = this.world.children.length;

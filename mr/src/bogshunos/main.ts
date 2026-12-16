@@ -336,7 +336,7 @@ async function loadData(): Promise<void> {
     // albom va sxemalar uchun kontekst: butun blok va unga tutash koʻcha qismlari (qatnov, trotuar, yashil…)
     for (const pg of mrX.ground ?? []) d.osm.push({ k: 'mr', v: 'yer', kind: 'pg', g: [pg.map(r => loc(r as LngLat[]))], tags: { src: 'Master reja' } });
     for (const [lk, mp] of Object.entries(mrX.land ?? {})) for (const pg of mp as LngLat[][][]) d.osm.push({ k: 'mr', v: 'land', kind: 'pg', g: [pg.map(r => loc(r))], tags: { src: 'Master reja', part: lk } });
-    if (mrX.blockOuter?.length > 2) d.osm.push({ k: 'mr', v: 'blok', kind: 'pg', g: [[loc(mrX.blockOuter as LngLat[])]], tags: { src: 'Master reja' } });
+    if (mrX.blockOuter?.length > 2) d.osm.push({ k: 'mr', v: 'blok', kind: 'pg', g: [[loc(mrX.blockOuter as LngLat[])]], tags: { src: 'Master reja', ...(mrX.yard?.fireH ? { fireH: String(mrX.yard.fireH) } : {}) } });
     // maydonchalar jihozlari va sport chiziqlari — rejada, albomda va 3D da saqlanadi
     for (const p of mrX.yard?.play ?? []) for (const k of p.kit) { if (k.f && k.f.length > 2) d.osm.push({ k: 'mr', v: 'kit', kind: 'pg', g: [[loc(k.f as LngLat[])]], tags: { src: 'Master reja', c: k.c } }); if (k.l && k.l.length > 1) d.osm.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(k.l as LngLat[]), tags: { src: 'Master reja', c: k.c } }); }
     for (const sp of mrX.yard?.sport ?? []) for (const l of sp.lines) d.osm.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(l as LngLat[]), tags: { src: 'Master reja', c: 'chiziq' } });
@@ -761,12 +761,47 @@ async function to3dRender(): Promise<void> {
     await sendToRender({ name: `${S.site?.name ?? 'Hovli'} — 3D`, from: 'bg', subj: 'joy', img: img.url, w: img.w, h: img.h, hint: mr3.hint });
   } catch (e) { toast(String((e as Error).message ?? e)); } finally { busy = ''; renderStatus(); }
 }
+/**
+ * 16.12 (egasi, 3-band «Faqat koʻrinish qatlami»): tanlangan hovli varianti Master reja sahnasida shu hovli landshafti oʻrniga chiziladi.
+ * Master reja hisoblari oʻzgarmaydi (mroverlay.ts). Maʼlumot brauzer xotirasida — Master reja sahifasi ochiq boʻlsa, darhol yangilanadi
+ */
+type GFeat = { properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } };
+const mrBlock = (): number | null => { const m = /^MR hovli:(\d+)$/.exec(S.site?.src ?? ''); return m ? +m[1] : null; };
+async function sendToMr(): Promise<void> {
+  const pid = ctxProject(), bi = mrBlock(), vv = geo.v?.[showVar] as { paths: { features: GFeat[] }; prog: { features: GFeat[] } } | undefined;
+  if (!pid || bi == null || !vv || !S.site) return;
+  const { writeBgOverlay } = await import('./mroverlay');
+  const r7 = (q: number[]): [number, number] => [Math.round(q[0] * 1e7) / 1e7, Math.round(q[1] * 1e7) / 1e7];
+  const F = frame(S.site.origin), plant = (geo.plant as { features?: GFeat[] } | undefined)?.features ?? [];
+  writeBgOverlay(pid, {
+    block: bi, name: V?.[showVar]?.name ?? showVar, t: new Date().toISOString(),
+    ring: S.site.boundary.map(p => r7(F.toGeo(p))),
+    zones: vv.prog.features.filter(f => f.geometry.type === 'Polygon').map(f => ({ k: String(f.properties.k ?? ''), p: (f.geometry.coordinates as number[][][]).map(r => r.slice(0, -1).map(r7)) })),
+    paths: vv.paths.features.filter(f => f.geometry.type === 'LineString').map(f => ({ w: Number(f.properties.w ?? 2), g: (f.geometry.coordinates as number[][]).map(r7) })),
+    trees: plant.filter(f => f.geometry.type === 'Point' && String(f.properties.g ?? '') !== 'buta').map(f => r7(f.geometry.coordinates as number[])),
+  });
+  toast(tr('Variant Master rejaga yuborildi: sahnada shu hovli oʻrnida koʻrinadi (hisoblar oʻzgarmaydi)'));
+  renderHeader();
+}
+async function dropFromMr(): Promise<void> {
+  const pid = ctxProject(), bi = mrBlock(); if (!pid || bi == null) return;
+  (await import('./mroverlay')).dropBgOverlay(pid, bi);
+  toast(tr('Master rejada yana uning oʻz hovli landshafti koʻrinadi')); renderHeader();
+}
+/** shu hovli uchun Master rejaga yuborilgan variant nomi (yoʻq boʻlsa — null) */
+function sentToMr(): string | null {
+  const pid = ctxProject(), bi = mrBlock(); if (!pid || bi == null) return null;
+  try { const d = JSON.parse(localStorage.getItem(`bg-mr:${pid}`) ?? 'null') as { items?: { block: number; name: string }[] } | null; return d?.items?.find(x => x.block === bi)?.name ?? null; } catch { return null; }
+}
 function viewCtl(): Node[] {
   const b3 = mrX ? [h('button', { type: 'button', class: 'btn btn-sm', id: 'bg3dBtn', 'aria-pressed': !mr3El.hidden, title: tr('Kvartal 3D da: seksiyalar, hovli landshafti yoki Bogʻshunos varianti'), onclick: () => mr3El.hidden ? void open3d() : close3d() }, '3D')] : [];
   if (!V || !S.site || S.step < 5) return b3;
   const cur = !aksoEl.hidden ? 'akso' : !kesimEl.hidden ? 'kesim' : 'reja';
   return [h('div', { class: 'seg', id: 'bgViewSeg', role: 'group', 'aria-label': tr('Koʻrinish') }, ...([['reja', 'Reja'], ['akso', 'Akso'], ['kesim', 'Kesim']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': cur === k, onclick: () => showView(k) }, tr(n)))),
     ...b3,
+    ...(mrBlock() != null ? (() => { const sent = sentToMr(); return [
+      h('button', { type: 'button', class: 'btn btn-sm', id: 'bgToMrBtn', 'aria-pressed': !!sent, title: sent ? `${tr('Master rejada')}: ${sent}. ${tr('Bosing — hozirgi variant bilan almashtirish')}` : tr('Variant Master reja sahnasida shu hovli oʻrnida chiziladi; Master reja hisoblari oʻzgarmaydi'), onclick: () => void sendToMr() }, tr('Master rejaga')),
+      ...(sent ? [h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'bgFromMrBtn', title: tr('Master rejadan olib tashlash'), 'aria-label': tr('Master rejadan olib tashlash'), onclick: () => void dropFromMr() }, '×')] : [])]; })() : []),
     h('button', { type: 'button', class: 'btn btn-sm', id: 'bgRenderBtn', title: tr('AI render: joylashuv saqlanadi, uslub va material qoʻshiladi'), onclick: () => { if (!aksoEl.hidden && aksoSvg) { void aksoToRender(); return; } wantRender = true; showView('akso'); } }, tr('Render'))];
 }
 async function openKesim(): Promise<void> {
@@ -1031,6 +1066,8 @@ function addLayers(): void {
   m.addLayer({ id: 'bg-slope', type: 'fill', source: 'bg-slope', paint: { 'fill-color': ['match', ['get', 'c'], 0, SLOPE_COL[0], 1, SLOPE_COL[1], 2, SLOPE_COL[2], SLOPE_COL[3]], 'fill-opacity': 0.8 } } as never);
   m.addLayer({ id: 'bg-vbase', type: 'fill', source: 'bg-vbase', paint: { 'fill-color': '#d4e4bc', 'fill-opacity': 0.92 } } as never);
   m.addLayer({ id: 'bg-vprog', type: 'fill', source: 'bg-vprog', paint: { 'fill-color': ['match', ['get', 'k'], ...Object.entries(PROG_COL).flat(), '#ddd'], 'fill-opacity': 0.9, 'fill-outline-color': '#8c7f6e' } } as never);
+  // 16.12 (egasi: «pojarniy proyezdlar koʻrinmayapti»): yongʻin yoʻlagi — Master rejadagidek qizil punktir chet (och rangi yoʻlakdan ajralmasdi)
+  m.addLayer({ id: 'bg-vfire', type: 'line', source: 'bg-vprog', filter: ['==', ['get', 'k'], 'yongin'], paint: { 'line-color': '#c0503a', 'line-dasharray': [2.2, 1.4], 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.8, 19, 2.2] } } as never);
   m.addLayer({ id: 'bg-vpath-c', type: 'line', source: 'bg-vpath', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#8c7f6e', 'line-width': mpxE(['get', 'w'], v => ['+', 1, v]) } } as never);
   m.addLayer({ id: 'bg-vpath', type: 'line', source: 'bg-vpath', filter: ['!=', ['get', 'st'], 'punktir'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'tier'], ...Object.entries(TIER_COL).flat(), '#eee'], 'line-width': mpxE(['get', 'w']) } } as never);
   m.addLayer({ id: 'bg-vpath-d', type: 'line', source: 'bg-vpath', filter: ['==', ['get', 'st'], 'punktir'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-dasharray': [1.2, 0.8], 'line-color': ['match', ['get', 'tier'], ...Object.entries(TIER_COL).flat(), '#eee'], 'line-width': mpxE(['get', 'w']) } } as never);
@@ -1075,7 +1112,7 @@ function paint(): void {
   renderLegend();
 }
 /** 16.12 prototip: Master reja binolari (doim) va hovli landshafti (variant tanlanmaguncha) xaritada */
-const YC: Record<string, string> = { paving: '#e9e4da', green: '#aedb8e', paths: '#f3ead9', fire: '#e2ddd2', bolalar: '#f7c48c', kattalar: '#e9dcc2', sport: '#e3845a', xojalik: '#d9d4ca', tajriba: '#c6df9a',
+const YC: Record<string, string> = { paving: '#e9e4da', green: '#aedb8e', paths: '#f3ead9', fire: '#d6c9b0', bolalar: '#f7c48c', kattalar: '#e9dcc2', sport: '#e3845a', xojalik: '#d9d4ca', tajriba: '#c6df9a',
   qum: '#efe0b4', jihoz: '#e2763c', yogoch: '#b07e52', oq: '#ffffff', chiziq: '#ffffff', gul: '#e79ab9', ekin: '#8ab467' };
 function paintMr(yardMode: 'all' | 'kit' | 'none'): void {
   const X = mrX, FC = (features: unknown[]) => ({ type: 'FeatureCollection', features });
@@ -1089,7 +1126,7 @@ function paintMr(yardMode: 'all' | 'kit' | 'none'): void {
   if (!Y) { setData('bg-mry', empty); setData('bg-myl', empty); setData('bg-myt', empty); return; }
   const F: unknown[] = [], Lf: unknown[] = [];
   const mp = (m: [number, number][][][], k: string) => m.forEach(pg => F.push(poly(pg, { c: YC[k] })));
-  if (all) { mp(Y.paving, 'paving'); mp(Y.green, 'green'); mp(Y.paths, 'paths'); mp(Y.fire, 'fire'); }
+  if (all) { mp(Y.paving, 'paving'); mp(Y.green, 'green'); mp(Y.paths, 'paths'); mp(Y.fire, 'fire'); for (const pg of Y.fire) for (const r of pg) Lf.push({ type: 'Feature', properties: { c: '#c0503a' }, geometry: { type: 'LineString', coordinates: [...r, r[0]] } }); }
   const kit = (k: { c: string; f?: [number, number][]; l?: [number, number][] }) => { if (k.f && k.f.length > 2) F.push(poly([k.f], { c: YC[k.c] ?? '#fff', o: '#6b5a48' })); if (k.l && k.l.length > 1) Lf.push({ type: 'Feature', properties: { c: k.c === 'chiziq' || k.c === 'oq' ? '#ffffff' : '#5b4a3a' }, geometry: { type: 'LineString', coordinates: k.l } }); };
   // variantda (kit): maydoncha zonasi variantdan chiziladi — bu yerda faqat jihozlar va sport chiziqlari; hovli boʻylab jihozlar (oʻrindiq, chiroq) — variant yoʻllariga mos emas, chiqmaydi
   for (const p of Y.play) { if (all) F.push(poly([p.ring], { c: YC[p.kind] ?? '#ddd', o: '#8c7f6e' })); p.kit.forEach(kit); }

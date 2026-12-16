@@ -30,7 +30,8 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { hovli?: boolean; p
         add(NM[k], `${Math.round(g)} / ${Math.round(need)} m²`, g >= need * 0.99 ? 'ok' : g >= need * 0.5 || tight ? 'ogoh' : 'xato', 'N', `ShNQ 2.07.01-23, 89-band, 4-jadval: ${String(H4[k]).replace('.', ',')} m²/kishi${k === 'kattalar' ? '; sokin bogʻ va piknik joyi ham hisoblanadi (T)' : k === 'xojalik' ? '; Master rejada qoʻyiladi (chiqindi konteynerlari)' : ''}. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin`); } }
     if (opt.pods?.length) { const dH = distance(C.G, DO.masks.hard); const off = opt.pods.filter(p => { const k = C.G.idx(p[0], p[1]); return k < 0 || dH[k] > 4; }).length;
       add('Podyezdlar yoʻlakka ulangan', `${opt.pods.length - off} / ${opt.pods.length}`, off ? 'xato' : 'ok', 'T', 'har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)'); }
-    const fire = V.prog.yongin; add('Yongʻin-qutqaruv oʻtish yoʻli', fire?.length ? 'Master rejadan, saqlangan' : 'hovlida talab qilinmaydi (Master reja)', 'ok', 'N', 'ShNQ 2.07.01-23, 667-band: binolarga yongʻin mashinasi kelishi; ustiga daraxt ekilmaydi (676-band)');
+    const fire = V.prog.yongin, fh = C.fireH ?? 0, fs = (fh ? String(fh) : '').replace('.', ',');
+    add('Yongʻin-qutqaruv oʻtish yoʻli', fire?.length ? `Master rejadan, saqlangan${fh ? ` (bino ${fs} m)` : ''}` : fh ? `talab qilinadi (bino ${fs} m ≥ 28 m), Master reja hovliga joylay olmagan` : 'talab qilinmaydi: binolar 28 m dan past (666-band)', fire?.length || !fh ? 'ok' : 'xato', 'N', 'ShNQ 2.07.01-23, 667-band: binolarga yongʻin mashinasi kelishi; ustiga daraxt ekilmaydi (676-band)');
   }
   else { add('Koʻkalamzor ulushi', `${V.m.greenPct.toFixed(1)} %`, V.m.greenPct >= 70 ? 'ok' : 'xato', 'N', 'ShNQ 2.07.01-23, 491-band: ≥ 70 %');
     add('Bogʻ maydoni', `${A.areaHa.toFixed(2)} ga`, A.minOk ? 'ok' : 'ogoh', 'N', `ShNQ 2.07.01-23, 490-band: ≥ ${A.minHa} ga`); }

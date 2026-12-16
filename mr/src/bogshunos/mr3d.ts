@@ -199,9 +199,11 @@ export function mr3d(ctx: MrCtx, host: HTMLElement, opt: Mr3dOpts = {}): Mr3d {
   const zones = new Set<string>();
   if (VX) {
     // Bogʻshunos varianti: zonalar, yoʻllar, qoʻlda jihozlar; Master reja qoplama/maysa fonida (variant ustiga chiziladi)
-    if (Y) { for (const pg of Lm(Y.paving)) slab(pg, y0, 0.01, mat(0xe9e4da)); for (const pg of Lm(Y.green)) slab(pg, y0 + 0.01, 0.02, lawnM); for (const pg of Lm(Y.fire)) slab(pg, y0 + 0.02, 0.02, mat(0xe2ddd2)); }
+    if (Y) { for (const pg of Lm(Y.paving)) slab(pg, y0, 0.01, mat(0xe9e4da)); for (const pg of Lm(Y.green)) slab(pg, y0 + 0.01, 0.02, lawnM); for (const pg of Lm(Y.fire)) slab(pg, y0 + 0.02, 0.02, mat(0xd6c9b0)); }
     else slab([br], y0, 0.02, lawnM);
     for (const f of VX.prog.features) { const k = String(f.properties.k ?? ''); zones.add(k); slab(ringsOf(f), y0 + 0.03, 0.03, mat(hex(VX.pcol[k], 0xdddddd))); }
+    // 16.12: yongʻin yoʻlagi cheti — Master rejadagidek qizil (och qoplama yoʻlakdan ajralmasdi)
+    for (const f of VX.prog.features) if (f.properties.k === 'yongin') for (const r of ringsOf(f)) line([...r, r[0]], y0 + 0.07, 0xc0503a, 0.22);
     for (const f of VX.paths.features) { const g = lineOf(f); if (g.length < 2) continue; const w = Number(f.properties.w ?? 2), tier = String(f.properties.tier ?? ''); line(g, y0 + 0.06, hex(VX.tcol[tier], 0xf3ead9), Math.max(0.6, w)); shadePts.push(...sampleLine(g)); }
     // Master reja maydonchalari variantda saqlanadi — ularning jihozlari va sport chiziqlari ham
     if (Y) { for (const p of Y.play) { const ks = p.kit.map(k => ({ c: k.c, f: k.f && Lr(k.f), l: k.l && Lr(k.l) })); for (const k of ks) furnish(k, y0 + 0.07, ks); }
@@ -213,7 +215,7 @@ export function mr3d(ctx: MrCtx, host: HTMLElement, opt: Mr3dOpts = {}): Mr3d {
     for (const pg of Lm(Y.paving)) slab(pg, y0, 0.01, mat(0xe9e4da));
     for (const pg of Lm(Y.green)) slab(pg, y0 + 0.01, 0.02, lawnM);
     for (const pg of Lm(Y.paths)) { const r = pg; slab(r, y0 + 0.02, 0.02, mat(0xf3ead9)); shadePts.push(...samplePoly([r[0]])); }
-    for (const pg of Lm(Y.fire)) slab(pg, y0 + 0.02, 0.02, mat(0xe2ddd2));
+    for (const pg of Lm(Y.fire)) { slab(pg, y0 + 0.02, 0.02, mat(0xd6c9b0)); for (const r of pg) line([...r, r[0]], y0 + 0.05, 0xc0503a, 0.22); }
     for (const p of Y.play) {
       zones.add(p.kind);
       slab([Lr(p.ring)], y0 + 0.03, 0.03, mat(PLAY[p.kind] ?? 0xe9dcc2));
@@ -376,7 +378,7 @@ export function mr3d(ctx: MrCtx, host: HTMLElement, opt: Mr3dOpts = {}): Mr3d {
     const mx = mixZones.length ? [...new Set(mixZones.map(z => mixById(mixId || z.mix)?.name ?? ''))].filter(Boolean) : [];
     return [
       `SCENE: residential courtyard inside one block of ${ctx.blds.length} apartment sections (${flS} floors), Tashkent, ${MON_EN[month - 1]}, ${season}, ${time}`,
-      `ZONES: ${[...zones].map(z => ZEN[z] ?? z).join(', ') || 'lawn and walkways'}; lawns, paved walkways, fire lane${mx.length ? `; planting mixes: ${mx.join(', ')} (${facts.clumps} perennial and grass clumps)` : ''}`,
+      `ZONES: ${[...zones].map(z => ZEN[z] ?? z).join(', ') || 'lawn and walkways'}; lawns, paved walkways${(VX ? zones.has('yongin') : !!Y?.fire.length) ? ', fire-access lane (paved, kept free of trees, red dashed edge)' : ''}${mx.length ? `; planting mixes: ${mx.join(', ')} (${facts.clumps} perennial and grass clumps)` : ''}`,
       `ELEMENTS: ${els || 'playground equipment'}; ${facts.trees} trees (${years} years after planting)${facts.bloom.length ? `; trees in bloom: ${facts.bloom.join(', ')}` : ''}`,
       'MATERIALS: lawn grass, light concrete pavers, rubber playground surfacing, timber furniture, painted steel, white plastered facades',
       'RULES: keep every building, path, playground and tree exactly in place; do not add or remove objects; photorealistic, soft shadows',

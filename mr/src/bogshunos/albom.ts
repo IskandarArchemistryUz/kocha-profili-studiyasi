@@ -208,6 +208,7 @@ const ORD: string[] = TIER_ORD;
 function plan(S: AlbomSrc, V: Variant, P: Pj, o: { trees?: 'full' | 'faint'; gates?: boolean; items?: boolean } = {}): string {
   let g = base(S, P, { trees: o.trees ?? 'faint' });
   for (const [k, c] of PROG) if (V.prog[k]) g += fillD(mp(P, V.prog[k]), c, ` stroke="${K.mut}" stroke-width=".08"`);
+  if (V.prog.yongin?.length) g += fillD(mp(P, V.prog.yongin), 'none', ' stroke="#c0503a" stroke-width=".3" stroke-dasharray="1.4 .8"');   // 16.12: yongʻin yoʻlagi — Master rejadagidek qizil punktir
   for (const k of S.C.mrCtx?.kit ?? []) { const c = KITC[k.c] ?? '#8c7f6e'; if (k.pg) g += fillD(mp(P, k.pg), c, ` stroke="${K.ink}" stroke-width=".06"`); else if (k.ln) g += strokeD(P.ln(k.ln), k.c === 'chiziq' || k.c === 'oq' ? '#ffffff' : '#5b4a3a', 0.12); }
   for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t)) g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3));
   for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t)) g += strokeD(P.ln(p.g), TIER[t][0], Math.max(0.15, p.w * P.k), t === 'zina' ? ' stroke-dasharray=".25 .18"' : p.style === 'punktir' ? ` stroke-dasharray="${f2(Math.max(0.5, p.w * P.k * 1.6))} ${f2(Math.max(0.35, p.w * P.k))}" stroke-linecap="butt"` : '');

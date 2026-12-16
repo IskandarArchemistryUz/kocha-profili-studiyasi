@@ -26,7 +26,7 @@ export interface Ctx {
   /** relyef topografik syomkadan emas (ochiq maʼlumot, qoʻpol) — zina va rampa faqat ishonchli balandlik farqida */
   rough?: boolean;
   /** 16.12 (Master reja hovlisi): Master reja maydonchalari — kattalar, xoʻjalik, tajriba (bolalar → playgrounds, sport → pitches) va yongʻin-qutqaruv yoʻlagi */
-  mrZones?: { k: string; mp: MPoly }[]; fire?: Uint8Array;
+  mrZones?: { k: string; mp: MPoly }[]; fire?: Uint8Array; /** 16.12: yongʻin yoʻlagi talab qilinadigan bino balandligi (m), Master rejadan */ fireH?: number;
   /** Master reja konteksti (albom, sxemalar): uchastkadan tashqaridagi seksiyalar (qavat soni bilan), blok, koʻcha qismlari */
   mrCtx?: { blds: { mp: MPoly; fl: number }[]; block?: MPoly; ground: MPoly[]; land: { part: string; mp: MPoly }[]; streets: { part: string; mp: MPoly }[]; kit: { c: string; pg?: MPoly; ln?: XY[] }[] };
   trees: (BgData['trees'][number] & { rpa: number })[]; roads: { g: XY[]; h: string }[];
@@ -57,6 +57,7 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   const pitches = data.osm.filter(f => f.k === 'leisure' && ['pitch', 'fitness_station', 'track'].includes(f.v) && f.kind === 'pg' && inside(centroidOf(f), B)).map(gpoly);
   const playgrounds = data.osm.filter(f => f.k === 'leisure' && f.v === 'playground' && f.kind === 'pg' && inside(centroidOf(f), B)).map(gpoly);
   const mrZones = data.osm.filter(f => f.k === 'leisure' && f.v === 'mr_zone' && f.kind === 'pg' && inside(centroidOf(f), B)).map(f => ({ k: f.tags?.mr ?? 'kattalar', mp: gpoly(f) }));
+  const fireH = Math.max(0, ...data.osm.filter(f => f.k === 'mr' && f.v === 'blok').map(f => Number(f.tags?.fireH ?? 0) || 0));
   const fire = G.u8(); let nFire = 0; for (const f of data.osm) if (f.k === 'mr' && f.v === 'fire' && f.kind === 'pg') { fillMPoly(G, fire, gpoly(f)); nFire++; }
   const island: Ring[] = []; for (const mp of lakes) for (const poly of mp) for (const r of poly.slice(1)) island.push(r);
   // relyef → toʻr
@@ -88,7 +89,7 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   }
   for (const q of site.keepPts ?? []) { strokeLine(G, keep, [q.p, q.p], 36); addFix(q.p, q.name || 'Haykal', 'haykal', 18); }
   if (nKeep) { const d = distance(G, kp); for (let k = 0; k < G.n; k++) if (d[k] <= 12) keep[k] = 1; }
-  return { boundary: B, G, site: m, water, canal, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, roads, keep, fixed, rough, ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire } : {}), ...(mrCtx ? { mrCtx } : {}) };
+  return { boundary: B, G, site: m, water, canal, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, roads, keep, fixed, rough, ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
 }
 function smoothField(G: Grid, E: Float32Array, it: number): void {
   for (let n = 0; n < it; n++) { const c = E.slice(); for (let j = 1; j < G.ny - 1; j++) for (let i = 1; i < G.nx - 1; i++) { const k = j * G.nx + i; let s = 0, w = 0; for (const d of [0, -1, 1, -G.nx, G.nx]) if (Number.isFinite(c[k + d])) { s += c[k + d]; w++; } if (w) E[k] = s / w; } }
