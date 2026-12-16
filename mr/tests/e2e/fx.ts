@@ -14,6 +14,8 @@ export const UZ_INIT = () => { try {
   if (!sessionStorage.getItem('ah-test') && localStorage.getItem('top-pin') == null) localStorage.setItem('top-pin', '1');
   // 10.12: «Albom tarkibi» oynasi testlarda sukut boʻyicha oʻchiq — Varaqlar avvalgidek hamma sukut varaqlari bilan ochiladi; oynaning oʻz testi — varaq_tanlash.spec.ts
   if (!sessionStorage.getItem('alb-test') && localStorage.getItem('mr-albom-tanlash') == null) localStorage.setItem('mr-albom-tanlash', '0');
+  // 16.12: Chizmadon sodda koʻrinishi — eski testlar eski koʻrinishda; sodda koʻrinishning oʻz testi — chizmadon_sodda.spec.ts
+  if (!sessionStorage.getItem('chz-sodda-test') && localStorage.getItem('chz-ui') == null) localStorage.setItem('chz-ui', 'eski');
 } catch { /* */ } };
 
 /** Sarlavha menyularidagi boshqaruvlar → menyu tugmasi */

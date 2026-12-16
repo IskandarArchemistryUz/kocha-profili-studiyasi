@@ -1,0 +1,45 @@
+/* Chizmadon — sodda koʻrinish (16.12, A varianti): chap panelda faqat sahifalar, «Albom tarkibi» oynasi, oʻng panel boʻlimlari, tanlov paneli */
+.ch-pt .ch-scount{font:500 12px var(--font-mono,'IBM Plex Mono',monospace);font-style:normal;color:var(--muted);margin-left:8px}
+.ch-left .ch-scroll{padding:2px 8px 8px;gap:0}
+.ch-slist{display:flex;flex-direction:column;gap:2px}
+.ch-srow{display:flex;align-items:center;gap:2px;border-radius:12px;padding-right:4px}
+.ch-srow:hover{background:var(--fill)}
+.ch-srow.cur{background:var(--ink);color:var(--surface)}
+.ch-sgo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 8px;border:0;background:transparent;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer;border-radius:12px}
+.ch-sgo .n{flex:none;font:500 11px var(--font-mono,'IBM Plex Mono',monospace);opacity:.6}
+.ch-sgo .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-sgo em{flex:none;display:grid;place-items:center;opacity:.6}
+.ch-sgo svg,.ch-sdel svg,.ch-tk svg,.ch-det summary svg,.ch-yana svg,.ch-back svg,.ch-selbar svg,.ch-moremenu svg,.ch-checkbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ch-sdel{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;opacity:0;transition:opacity .12s}
+.ch-srow:hover .ch-sdel,.ch-srow:focus-within .ch-sdel,.ch-srow.cur .ch-sdel{opacity:.75}
+.ch-sdel:hover{opacity:1!important;background:color-mix(in srgb,var(--danger,#c4402f) 16%,transparent);color:var(--danger,#c4402f)}
+.ch-srow.cur .ch-sdel:hover{color:#fff;background:var(--danger,#c4402f)}
+@media (hover:none){.ch-sdel{opacity:.6}}
+.ch-sfoot{flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;border-top:.5px solid var(--hairline)}
+.ch-sfoot .row2{display:flex;gap:6px}.ch-sfoot .row2 .btn{flex:1}
+.ch-tkbtn{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;font-weight:600}
+.ch-tkbtn em{font:500 11.5px var(--font-mono,'IBM Plex Mono',monospace);font-style:normal;color:var(--muted)}
+/* «Albom tarkibi» oynasi */
+.ch-tk-back{position:fixed;inset:0;z-index:69;background:rgba(20,20,20,.32);display:grid;place-items:center;padding:24px;animation:fadeIn .15s var(--ease)}
+.ch-tk{width:min(720px,100%);max-height:min(760px,calc(100vh - 48px));background:var(--surface);border-radius:22px;box-shadow:var(--sh-pop);display:flex;flex-direction:column;overflow:hidden}
+.ch-tk-h{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 10px}.ch-tk-h>div{flex:1;display:flex;flex-direction:column;gap:4px}.ch-tk-h b{font-size:19px}
+.ch-tk-bar{display:flex;gap:8px;align-items:center;padding:0 20px 12px;flex-wrap:wrap}.ch-tk-bar .input{flex:1 1 220px;min-width:0}
+.ch-tk-list{flex:1;min-height:0;overflow:auto;padding:4px 14px;border-top:.5px solid var(--hairline)}
+.ch-tk-f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:.5px solid var(--hairline);background:var(--fill)}.ch-tk-f .spacer{flex:1}.ch-tk-f .num{font-size:12.5px}
+/* oʻng panel — yigʻiladigan boʻlimlar */
+.ch-dets{display:flex;flex-direction:column;border-top:.5px solid var(--hairline)}
+.ch-det{border-bottom:.5px solid var(--hairline)}
+.ch-det>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:13.5px;font-weight:600}
+.ch-det>summary::-webkit-details-marker{display:none}
+.ch-det>summary>span{flex:1}
+.ch-det>summary em{font-style:normal;font-weight:400;font-size:12px;color:var(--muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-detb{display:flex;flex-direction:column;gap:10px;padding:0 0 14px}.ch-detb>*{flex-shrink:0}
+.ch-back{display:inline-flex;align-items:center;gap:4px}
+.ch-checkbtn{display:inline-flex;align-items:center;gap:6px}.ch-checkbtn[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+/* asboblar: «Yana» */
+.ch-tools .rb.ch-yana{width:auto;padding:0 10px 0 12px;display:flex;gap:4px;font:inherit;font-size:13px}
+.ch-moremenu .ch-mi{display:inline-flex;align-items:center;gap:8px}
+/* tanlangan element paneli va «Qaytarish» xabari */
+.ch-selbar .danger{color:var(--danger,#c4402f)}
+.ch-undo{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:65;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--surface);border-radius:14px;padding:8px 8px 8px 16px;font-size:13.5px;box-shadow:var(--sh-pop);animation:fadeIn .15s var(--ease)}
+.ch-undo .btn{background:rgba(255,255,255,.16);color:inherit;border:0}
