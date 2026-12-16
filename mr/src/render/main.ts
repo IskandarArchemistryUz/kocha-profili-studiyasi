@@ -550,7 +550,7 @@ async function openBg(o: RenderOut): Promise<void> {
   const { openBelgilab } = await import('./belgilab-ui');
   track('ren/belgilab');
   openBelgilab({
-    img, name: o.name, price: CFG?.owner ? 'Nano Banana 3' : tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 }),
+    img, name: o.name, price: CFG?.owner ? 'Nano Banana 3' : `Nano Banana 3 · ${tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 })}`,
     submit: async (p, prog) => {
       if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) throw new Error(tr('Hisobga kiring.'));
       prog(tr('Rasm yuklanmoqda…'));
@@ -1016,7 +1016,7 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.slides), tr('Taqdimotga'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('soʻrov matni, oʻchirish')),
       ] : [
-        // 16.12 prototip: dvigatel (nb3m) faqat egasiga — boshqalarga avvalgidek «tez orada»
+        // 16.12: dvigatel (nb3m) hammaga, 2 tanga; konfigda boʻlmasa (server eski) — «tez orada»
         bgOn() ? tool('belgilab', IC2.wand, 'Belgilab tahrirlash', () => void openBg(o), tr('Joyni belgilab, faqat oʻsha joyni oʻzgartirish'))
           : h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
