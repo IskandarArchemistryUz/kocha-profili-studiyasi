@@ -92,8 +92,9 @@ export function openBelgilab(o: BgOpen): void {
   const hint = h('span', { class: 'bg-hint glass', id: 'bgHint' });
   const tools = h('div', { class: 'bg-tools glass', id: 'bgTools', role: 'toolbar', 'aria-label': tr('Belgilash asboblari') });
   const viewSeg = h('div', { class: 'seg sm glass bg-seg', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'bgView' });
+  const zoomEl = h('div', { class: 'seg sm glass bg-zoom', id: 'bgZoom', role: 'group', 'aria-label': tr('Yaqinlashtirish') });
   const busyEl = h('div', { class: 'bg-busy', id: 'bgBusy', hidden: true }, h('span', { class: 'bg-spin' }), h('b', {}), h('small', {}, tr('Belgilanmagan joy oʻzgarmaydi')));
-  const stage = h('div', { class: 'bg-view', id: 'bgView0' }, cv, hint, tools, viewSeg, busyEl);
+  const stage = h('div', { class: 'bg-view', id: 'bgView0' }, cv, hint, tools, viewSeg, zoomEl, busyEl);
   const list = h('div', { class: 'bg-list', id: 'bgList' });
   const foot = h('div', { class: 'bg-foot', id: 'bgFoot' });
   const box = h('div', { class: 'bg-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'bgTitle' },
@@ -107,11 +108,18 @@ export function openBelgilab(o: BgOpen): void {
   OPEN = ov; (document.getElementById('ren') ?? document.body).append(ov);
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { if (phase !== 'busy') close(); return; }
+    if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
+    if (e.key === ' ') { e.preventDefault(); if (!space) { space = true; stage.classList.add('pan'); } return; }
+    if (!e.ctrlKey && !e.metaKey && (e.key === '+' || e.key === '=')) { zoomBy(1.25); return; }
+    if (!e.ctrlKey && !e.metaKey && e.key === '-') { zoomBy(1 / 1.25); return; }
+    if (!e.ctrlKey && !e.metaKey && e.key === '0') { zoomFit(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && phase === 'draw' && !(e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); undo(); }
   };
   document.addEventListener('keydown', onKey);
   const ro = new ResizeObserver(() => draw()); ro.observe(stage);
-  function close(): void { ro.disconnect(); document.removeEventListener('keydown', onKey); ov.remove(); if (OPEN === ov) OPEN = null; }
+  const onKeyUp = (e: KeyboardEvent) => { if (e.key === ' ') { space = false; stage.classList.remove('pan'); } };
+  document.addEventListener('keyup', onKeyUp);
+  function close(): void { ro.disconnect(); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp); ov.remove(); if (OPEN === ov) OPEN = null; }
 
   /* --- holat amallari --- */
   function undo(): void {
@@ -130,6 +138,13 @@ export function openBelgilab(o: BgOpen): void {
 
   /* --- yon panel va asboblar --- */
   function paint(): void { paintTools(); paintList(); paintFoot(); draw(); }
+  function paintZoom(): void {
+    const pct = Math.round(zoomPct() * 100);
+    zoomEl.replaceChildren(
+      h('button', { type: 'button', id: 'bgZOut', disabled: z <= Z_MIN + 1e-6, title: `${tr('Uzoqlashtirish')} (−)`, 'aria-label': tr('Uzoqlashtirish'), onclick: () => zoomBy(1 / 1.25) }, '−'),
+      h('button', { type: 'button', id: 'bgZFit', title: `${tr('Butun rasm')} (0)`, 'aria-label': tr('Butun rasm'), onclick: () => zoomFit() }, `${pct} %`),
+      h('button', { type: 'button', id: 'bgZIn', disabled: z >= Z_MAX - 1e-6, title: `${tr('Yaqinlashtirish')} (+)`, 'aria-label': tr('Yaqinlashtirish'), onclick: () => zoomBy(1.25) }, '+'));
+  }
   function paintTools(): void {
     const tb = (k: Tool, icon: string, label: string, key: string) => h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': k, 'aria-pressed': tool === k, title: `${tr(label)} (${key})`, onclick: () => { tool = k; paint(); } }, ic(icon), h('span', {}, tr(label)));
     tools.hidden = phase !== 'draw';
@@ -184,14 +199,41 @@ export function openBelgilab(o: BgOpen): void {
 
   /* --- sahna --- */
   let fit = { k: 1, x: 0, y: 0 };
+  /* 16.12: yaqinlashtirish — z (1 = butun rasm koʻrinadi), pan — ekran pikselida siljish */
+  const Z_MIN = 1, Z_MAX = 12;
+  let z = 1, panX = 0, panY = 0, space = false, k0 = 1, lastZ = -1;
+  const zoomPct = () => (im.naturalWidth ? k0 * z : 1);   // rasmning haqiqiy pikseliga nisbatan
+  function clampPan(bw: number, bh: number): void {
+    // rasm chetidan 40 % dan ortiq chiqib ketmasin; butun sigʻsa — markazda
+    const W = im.naturalWidth * k0 * z, H = im.naturalHeight * k0 * z;
+    const mx = Math.max(0, (W - bw) / 2 + bw * 0.4), my = Math.max(0, (H - bh) / 2 + bh * 0.4);
+    panX = z <= 1 ? 0 : Math.min(mx, Math.max(-mx, panX)); panY = z <= 1 ? 0 : Math.min(my, Math.max(-my, panY));
+  }
+  /** sx, sy — kanvasdagi nuqta, u joyida qoladi */
+  function zoomAt(nz: number, sx?: number, sy?: number): void {
+    nz = Math.min(Z_MAX, Math.max(Z_MIN, nz)); if (!im.naturalWidth || nz === z) return;
+    const bw = stage.clientWidth, bh = stage.clientHeight;
+    const cx = sx ?? bw / 2, cy = sy ?? bh / 2;
+    const px = (cx - fit.x) / fit.k, py = (cy - fit.y) / fit.k;   // rasm pikseli
+    const k = k0 * nz;
+    // fit.x = (bw - W k)/2 + panX  →  cx = fit.x + px k
+    panX = cx - px * k - (bw - im.naturalWidth * k) / 2; panY = cy - py * k - (bh - im.naturalHeight * k) / 2;
+    z = nz; clampPan(bw, bh); draw();
+  }
+  const zoomBy = (f: number) => zoomAt(z * f);
+  function zoomFit(): void { z = 1; panX = 0; panY = 0; draw(); }
   function draw(): void {
     const dpr = window.devicePixelRatio || 1, bw = stage.clientWidth, bh = stage.clientHeight;
     if (!bw || !bh) return;
     cv.width = Math.round(bw * dpr); cv.height = Math.round(bh * dpr); cv.style.width = bw + 'px'; cv.style.height = bh + 'px';
     const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, bw, bh);
     if (!im.naturalWidth) return;
-    const W = im.naturalWidth, H = im.naturalHeight, k = Math.min((bw - 32) / W, (bh - 32) / H);
-    fit = { k, x: (bw - W * k) / 2, y: (bh - H * k) / 2 };
+    const W = im.naturalWidth, H = im.naturalHeight;
+    k0 = Math.min((bw - 32) / W, (bh - 32) / H); clampPan(bw, bh);
+    const k = k0 * z;
+    fit = { k, x: (bw - W * k) / 2 + panX, y: (bh - H * k) / 2 + panY };
+    if (lastZ !== z) { lastZ = z; paintZoom(); }
+    g.imageSmoothingQuality = 'high';
     const dw = W * k, dh = H * k;
     if (phase === 'review' && res) {
       const after = view === 'xom' ? res.raw : res.comp;
@@ -207,7 +249,8 @@ export function openBelgilab(o: BgOpen): void {
       return;
     }
     g.drawImage(im, fit.x, fit.y, dw, dh);
-    const lw = Math.max(1, Math.round(dw)), lh = Math.max(1, Math.round(dh));
+    // belgi qatlami ekran oʻlchamida, lekin rasmning oʻz pikselidan katta emas (yaqinlashtirganda xotira oshmasin)
+    const ls = Math.min(1, W / dw, 4096 / dw), lw = Math.max(1, Math.round(dw * ls)), lh = Math.max(1, Math.round(dh * ls));
     marks.forEach((m, i) => {
       if (!m.strokes.length) return;
       const col = MARK_COLORS[i % MARK_COLORS.length];
@@ -221,7 +264,7 @@ export function openBelgilab(o: BgOpen): void {
       else if (s.tool === 'erase') { g.globalAlpha = 0.5; g.lineWidth = s.r * dw * 2; g.beginPath(); s.pts.forEach(([x, y], i) => (i ? g.lineTo(fit.x + x * dw, fit.y + y * dh) : g.moveTo(fit.x + x * dw, fit.y + y * dh))); g.stroke(); g.globalAlpha = 1; }
     }
     if (hover && tool !== 'lasso' && phase === 'draw') {   // moʻyqalam doirasi
-      g.beginPath(); g.arc(fit.x + hover[0] * dw, fit.y + hover[1] * dh, size * dw, 0, Math.PI * 2);
+      g.beginPath(); g.arc(fit.x + hover[0] * dw, fit.y + hover[1] * dh, size / z * dw, 0, Math.PI * 2);
       g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.5)'; g.stroke();
     }
   }
@@ -239,27 +282,34 @@ export function openBelgilab(o: BgOpen): void {
   /* --- sichqoncha / barmoq --- */
   const at = (e: PointerEvent): Pt => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - fit.x) / (im.naturalWidth * fit.k), (e.clientY - b.top - fit.y) / (im.naturalHeight * fit.k)]; };
   const inside = ([x, y]: Pt) => x >= -0.02 && y >= -0.02 && x <= 1.02 && y <= 1.02;
-  let cmpDrag = false;
+  let cmpDrag = false, pan: { x: number; y: number; px: number; py: number } | null = null;
   cv.addEventListener('pointerdown', e => {
     if (!im.naturalWidth) return;
+    // surish: Probel + sichqoncha, oʻrta tugma yoki (natijani koʻrishda) yaqinlashtirilgan rasmni ushlab
+    if (e.button === 1 || (e.button === 0 && space) || (phase === 'review' && view !== 'cmp' && z > 1 && e.button === 0)) {
+      e.preventDefault(); pan = { x: e.clientX, y: e.clientY, px: panX, py: panY }; cv.setPointerCapture(e.pointerId); stage.classList.add('panning'); return;
+    }
+    if (e.button !== 0) return;
     const p = at(e);
     if (phase === 'review') { if (view === 'cmp') { cmpDrag = true; split = Math.min(1, Math.max(0, p[0])); cv.setPointerCapture(e.pointerId); draw(); } return; }
     if (phase !== 'draw' || !inside(p)) return;
-    const s: Stroke = tool === 'lasso' ? { tool: 'lasso', pts: [p] } : { tool, r: size, pts: [p] };
+    const s: Stroke = tool === 'lasso' ? { tool: 'lasso', pts: [p] } : { tool, r: size / z, pts: [p] };   // yaqinlashtirilganda moʻyqalam ekranda oʻsha kattalikda, rasmda nozikroq
     const ids = tool === 'erase' ? marks.filter(m => m.strokes.length).map(m => m.id) : [marks[act].id];
     cur = { s, ids }; cv.setPointerCapture(e.pointerId); draw();
   });
   cv.addEventListener('pointermove', e => {
     if (!im.naturalWidth) return;
+    if (pan) { panX = pan.px + e.clientX - pan.x; panY = pan.py + e.clientY - pan.y; clampPan(stage.clientWidth, stage.clientHeight); draw(); return; }
     const p = at(e);
     if (cmpDrag) { split = Math.min(1, Math.max(0, p[0])); draw(); return; }
     hover = phase === 'draw' && inside(p) ? p : null;
-    if (cur) { const l = cur.s.pts[cur.s.pts.length - 1], d = Math.hypot(p[0] - l[0], p[1] - l[1]); if (d > 0.002) cur.s.pts.push([Math.min(1.02, Math.max(-0.02, p[0])), Math.min(1.02, Math.max(-0.02, p[1]))]); }
+    if (cur) { const l = cur.s.pts[cur.s.pts.length - 1], d = Math.hypot(p[0] - l[0], p[1] - l[1]); if (d > 0.002 / z) cur.s.pts.push([Math.min(1.02, Math.max(-0.02, p[0])), Math.min(1.02, Math.max(-0.02, p[1]))]); }
     draw();
   });
   cv.addEventListener('pointerleave', () => { hover = null; if (!cur) draw(); });
   const end = () => {
     cmpDrag = false;
+    if (pan) { pan = null; stage.classList.remove('panning'); return; }
     const c = cur; cur = null; if (!c) return;
     if (c.s.tool === 'lasso' && c.s.pts.length < 3) { draw(); return; }
     if (!c.ids.length) { draw(); return; }
@@ -268,6 +318,16 @@ export function openBelgilab(o: BgOpen): void {
     paint(); if (c.s.tool !== 'erase' && !marks[act].text.trim()) focusText();
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('auxclick', e => e.preventDefault());
+  // gʻildirak — kursor atrofida yaqinlashtirish; sensor panelda ikki barmoq bilan surish (Ctrl siz kichik deltaX/deltaY)
+  cv.addEventListener('wheel', e => {
+    if (!im.naturalWidth) return;
+    e.preventDefault();
+    const b = cv.getBoundingClientRect();
+    if (!e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY) && z > 1) { panX -= e.deltaX; clampPan(stage.clientWidth, stage.clientHeight); draw(); return; }
+    const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    zoomAt(z * Math.exp(-Math.max(-300, Math.min(300, d)) * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - b.left, e.clientY - b.top);
+  }, { passive: false });
   ov.addEventListener('keydown', e => {
     if (phase !== 'draw' || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey) return;
     const k = e.key.toLowerCase(), t: Tool | null = k === 'b' ? 'brush' : k === 'l' ? 'lasso' : k === 'e' ? 'erase' : null;

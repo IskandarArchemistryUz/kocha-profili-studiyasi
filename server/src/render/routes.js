@@ -133,7 +133,15 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     // Kattalashtirish / tiniqlashtirish (kind: 'up'): kirish — shu foydalanuvchining tayyor natijasi (from)
     const up = ENGINES[engine].kind === 'up';
     let fromJob = null;
-    if (up) {
+    if (up && b.from == null && b.input?.key) {
+      // 16.12 (egasi): brauzerda tayyorlangan natija (masalan «Belgilab tahrirlash» — asl ustiga qoʻyilgan) serverda ish emas —
+      // uni foydalanuvchi oʻzi yuklaydi va kattalashtiradi; kalit va hajm pastda boshqa kirishlar kabi tekshiriladi
+      const w = Number(b.input.w), h = Number(b.input.h);
+      if (!(Number.isInteger(w) && Number.isInteger(h) && w > 0 && h > 0 && Math.max(w, h) <= c.maxUpSide)) throw new RenderError(400, 'bad_input', 'kirish rasmi notoʻgʻri');
+      fromJob = { id: null, engine: null, source: 'natija', params: { tag: typeof b.tag === 'string' && /^[\w-]{1,40}$/.test(b.tag) ? b.tag : null }, r2_key: b.input.key, w, h, bytes: null };
+      const lim = ENGINES[engine].maxOut ?? c.maxUpSide;
+      if (!ENGINES[engine].clampOut && Math.max(w, h) * ENGINES[engine].factor > lim) throw new RenderError(400, 'up_too_big', `natija ${lim} px dan oshadi — kichikroq koeffitsiyent tanlang`);
+    } else if (up) {
       const from = Number(b.from);
       if (!Number.isSafeInteger(from) || from <= 0) throw new RenderError(400, 'bad_from', 'natija tanlanmagan');
       const r = await db.query(
@@ -163,7 +171,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
 
     // kirishlar: faqat shu foydalanuvchi yuklagan kalitlar (videoda referens yoʻq — faqat boshlangʻich kadr)
     const pre = prefixOf(u.id);
-    const inputs = up ? [{ role: 'input', key: fromJob.r2_key, w: fromJob.w, h: fromJob.h, bytes: fromJob.bytes, own: true }]
+    const inputs = up ? [{ role: 'input', key: fromJob.r2_key, w: fromJob.w, h: fromJob.h, bytes: fromJob.bytes, own: fromJob.id != null }]
       : mask ? [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(b.guide?.key ? [{ role: 'ref', key: b.guide.key, refRole: 'belgi' }] : []), { role: 'mask', key: b.mask?.key, w: b.mask?.w, h: b.mask?.h }]
       : [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(!vid && Array.isArray(b.refs) ? b.refs : []).map((r) => ({ role: 'ref', key: r?.key, refRole: r?.role }))];
     if (inputs.length - 1 > c.maxRefs) throw new RenderError(400, 'bad_refs', `referens ${c.maxRefs} tadan koʻp emas`);
@@ -208,7 +216,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const a = await q.query(`SELECT COUNT(*) FILTER (WHERE user_id = $1)::int AS mine, COUNT(*)::int AS all FROM render_jobs WHERE status IN ('queued', 'running')`, [u.id]);
       if (a.rows[0].mine >= max) throw new RenderError(429, 'parallel', max === 1 ? 'oldingi render tugashini kuting' : `bir vaqtda ${max} tadan koʻp render boʻlmaydi — oldingisi tugashini kuting`, { limit: max });
       if (a.rows[0].all >= c.siteMax) throw new RenderError(503, 'busy', 'render navbati band — bir daqiqadan keyin urinib koʻring');
-      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', ...(b.view ? { view: String(b.view) } : {}), ...(b.hint ? { hint: String(b.hint).slice(0, 900) } : {}), w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(up ? { from: Number(fromJob.id), factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}) };
+      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', ...(b.view ? { view: String(b.view) } : {}), ...(b.hint ? { hint: String(b.hint).slice(0, 900) } : {}), w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(up ? { from: fromJob.id != null ? Number(fromJob.id) : null, factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}) };
       const r = await q.query(
         `INSERT INTO render_jobs (user_id, engine, source, params, prompt, coins, owner, usd_micro, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
         [u.id, engine, source, JSON.stringify(params), prompt, coins, own, usdMicro, t]);

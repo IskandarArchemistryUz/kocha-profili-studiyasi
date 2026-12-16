@@ -543,6 +543,23 @@ describe('render — kattalashtirish va tiniqlashtirish', () => {
     await app.render.flush();
     return j.id;
   }
+  it('16.12: brauzerda tayyorlangan natija (Belgilab tahrir) — oʻzi yuklagan rasm kattalashtiriladi; boshqaning kaliti, yuklanmagan yoki juda katta — rad', async () => {
+    const ck = await login(); await give('ali@mail.uz', 10); await paid('ali@mail.uz');
+    const key = await inputKey(ck);
+    const r = await post('/render/jobs', { engine: 'up2', input: { key, w: 2720, h: 1530 }, tag: 'sMR1' }, ck);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ engine: 'up2', coins: 1 });
+    expect(falCalls.at(-1).body.image_url).toBe(`https://r2.test/get/${key}?sig=x`);
+    const row = await jobRow(r.json().id);
+    expect(row.source).toBe('natija'); expect(row.params).toMatchObject({ from: null, factor: 2, w: 2720, h: 1530, tag: 'sMR1' });
+    await hook(okPayload(row.fal_request_id)); await app.render.flush();
+    const other = await login('vali@mail.uz');
+    expect((await post('/render/jobs', { engine: 'up2', input: { key, w: 2720, h: 1530 } }, other)).json().error).toBe('bad_input');
+    const r2 = await post('/render/upload-url', { type: 'image/webp', bytes: 1000 }, ck);   // havola olindi, lekin yuklanmadi
+    expect((await post('/render/jobs', { engine: 'up2', input: { key: r2.json().key, w: 2000, h: 1000 } }, ck)).json().error).toBe('upload_missing');
+    expect((await post('/render/jobs', { engine: 'up4', input: { key, w: 4000, h: 2000 } }, ck)).json().error).toBe('up_too_big');
+    expect((await post('/render/jobs', { engine: 'up2', input: { key, w: 0, h: 10 } }, ck)).json().error).toBe('bad_input');
+  });
   it('×2 / ×4: kirish — oʻz natijasi (R2 out), SeedVR2, tanga 1 / 1', async () => {
     const ck = await login(); await give('ali@mail.uz', 10); await paid('ali@mail.uz');
     const from = await doneJob(ck);

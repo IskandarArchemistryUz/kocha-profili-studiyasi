@@ -87,6 +87,13 @@ test('16.12 Belgilab tahrirlash (egasi): moʻyqalam + izoh → niqob bilan Nano 
   for (let i = 0; i <= 10; i++) await page.mouse.move(cx - s + (2 * s * i) / 10, cy - s / 2 + (s * (i % 2)));
   await page.mouse.up();
   await expect(page.locator('#bgWhy')).toHaveText('1-belgiga izoh yozing');
+  // yaqinlashtirish: tugma, gʻildirak (kursor atrofida), «0» / foiz tugmasi — butun rasm
+  const pct = async () => parseInt((await page.locator('#bgZFit').textContent())!, 10);
+  const p0 = await pct();
+  await page.locator('#bgZIn').click(); expect(await pct()).toBeGreaterThan(p0);
+  await page.mouse.move(cx + s, cy); await page.mouse.wheel(0, -400); await page.waitForTimeout(100);
+  expect(await pct()).toBeGreaterThan(p0 * 1.5);
+  await page.locator('#bgZFit').click(); expect(await pct()).toBe(p0);
   await page.locator('.bg-mark[data-i="0"] .bg-quick .chip', { hasText: 'Realistik daraxtlar' }).click();
   await expect(page.locator('.bg-mark[data-i="0"] textarea')).toHaveValue(/haqiqiy, tabiiy barg/);
   await expect(page.locator('#bgGo')).toBeEnabled();
@@ -133,6 +140,16 @@ test('16.12 Belgilab tahrirlash (egasi): moʻyqalam + izoh → niqob bilan Nano 
   expect(px.par).toBe('r1'); expect(px.edit).toBe(String(posted.length));
   expect(px.mid[0]).toBeGreaterThan(200); expect(px.mid[1]).toBeLessThan(60);
   expect(px.corner).toEqual(px.cornerO); expect(px.far).toEqual(px.farO);   // aynan asl piksel (PNG, siqishsiz)
+
+  // 16.12: tahrirlangan natija (server ishi yoʻq) ham serverda kattalashtiriladi — rasmning oʻzi yuklanadi
+  await page.locator('#rsRail [data-out]').first().click();
+  const up = page.locator('#rsTools [data-tool=up]');
+  await expect(up).toBeEnabled(); await up.click();
+  await expect.poll(() => posted.at(-1)!.engine).toBe('up2');
+  const ub = posted.at(-1)!;
+  expect(ub.from).toBeUndefined(); expect(ub.source).toBe('natija'); expect(ub.tag).toBe('sMR1');
+  expect(ub.input).toMatchObject({ w: 256, h: 256 });
+  await expect(page.locator('#rsRail [data-out]')).toHaveCount(3, { timeout: 20_000 });
   expect(errs).toEqual([]);
 });
 
@@ -142,4 +159,23 @@ test('16.12 Belgilab tahrirlash: boshqa foydalanuvchiga hozircha «tez orada»',
   await seed(page);
   const btn = page.locator('#rsTools button', { hasText: 'Belgilab tahrirlash' });
   await expect(btn).toBeDisabled(); await expect(btn).toContainText('tez orada');
+});
+
+test('16.12 solishtirish surgichi: oyna oʻlchami oʻzgarsa ham asl rasm natija bilan ustma-ust, chiziq toʻliq balandlikda va kursor ostida', async ({ page }) => {
+  await page.route(/fonts\.g/, r => r.abort());
+  await mock(page, false);
+  await seed(page);
+  await page.getByRole('button', { name: 'Solishtirish', exact: true }).click();
+  const box = page.locator('.ren-cmp').first(); await expect(box).toBeVisible();
+  await page.setViewportSize({ width: 1100, height: 700 }); await page.waitForTimeout(400);
+  const g = await box.evaluate(el => {
+    const a = el.querySelector<HTMLImageElement>(':scope > img')!.getBoundingClientRect(), b = el.querySelector<HTMLImageElement>('.b img')!.getBoundingClientRect();
+    return { aw: a.width, ah: a.height, bw: b.width, bh: b.height, bar: el.querySelector<HTMLElement>('.bar')!.getBoundingClientRect().height };
+  });
+  expect(Math.abs(g.bw - g.aw)).toBeLessThan(1.5); expect(Math.abs(g.bh - g.ah)).toBeLessThan(1.5);
+  expect(g.bar).toBeGreaterThan(g.ah - 2);
+  const r = (await box.boundingBox())!;
+  await page.mouse.move(r.x + r.width * 0.3, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width * 0.3 + 1, r.y + r.height / 2); await page.mouse.up();
+  const bx = await box.evaluate(el => { const b = el.querySelector<HTMLElement>('.bar')!.getBoundingClientRect(); return b.left + b.width / 2; });
+  expect(Math.abs(bx - (r.x + r.width * 0.3 + 1))).toBeLessThan(3);
 });
