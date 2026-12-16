@@ -28,7 +28,7 @@ export interface Ctx {
   /** 16.12 (Master reja hovlisi): Master reja maydonchalari — kattalar, xoʻjalik, tajriba (bolalar → playgrounds, sport → pitches) va yongʻin-qutqaruv yoʻlagi */
   mrZones?: { k: string; mp: MPoly }[]; fire?: Uint8Array;
   /** Master reja konteksti (albom, sxemalar): uchastkadan tashqaridagi seksiyalar (qavat soni bilan), blok, koʻcha qismlari */
-  mrCtx?: { blds: { mp: MPoly; fl: number }[]; block?: MPoly; streets: { part: string; mp: MPoly }[]; kit: { c: string; pg?: MPoly; ln?: XY[] }[] };
+  mrCtx?: { blds: { mp: MPoly; fl: number }[]; block?: MPoly; ground: MPoly[]; land: { part: string; mp: MPoly }[]; streets: { part: string; mp: MPoly }[]; kit: { c: string; pg?: MPoly; ln?: XY[] }[] };
   trees: (BgData['trees'][number] & { rpa: number })[]; roads: { g: XY[]; h: string }[];
 }
 
@@ -48,7 +48,7 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   const blds = data.osm.filter(f => f.k === 'building' && f.kind === 'pg' && inside(centroidOf(f), B)).map(gpoly);
   const mrOut = data.osm.filter(f => f.k === 'building' && f.kind === 'pg' && f.tags?.src === 'Master reja' && !inside(centroidOf(f), B));
   const mrBlk = data.osm.find(f => f.k === 'mr' && f.v === 'blok'), mrSt = data.osm.filter(f => f.k === 'mr' && f.v === 'kocha');
-  const mrCtx = mrOut.length || mrSt.length ? { blds: mrOut.map(f => ({ mp: gpoly(f), fl: Number(f.tags?.['building:levels'] ?? 0) })), ...(mrBlk ? { block: gpoly(mrBlk) } : {}), streets: mrSt.map(f => ({ part: String(f.tags?.part ?? ''), mp: gpoly(f) })), kit: data.osm.filter(f => f.k === 'mr' && f.v === 'kit').map(f => f.kind === 'pg' ? { c: String(f.tags?.c ?? ''), pg: gpoly(f) } : { c: String(f.tags?.c ?? ''), ln: f.g as XY[] }) } : null;
+  const mrCtx = mrOut.length || mrSt.length ? { blds: mrOut.map(f => ({ mp: gpoly(f), fl: Number(f.tags?.['building:levels'] ?? 0) })), ...(mrBlk ? { block: gpoly(mrBlk) } : {}), ground: data.osm.filter(f => f.k === 'mr' && f.v === 'yer').map(gpoly), land: data.osm.filter(f => f.k === 'mr' && f.v === 'land').map(f => ({ part: String(f.tags?.part ?? ''), mp: gpoly(f) })), streets: mrSt.map(f => ({ part: String(f.tags?.part ?? ''), mp: gpoly(f) })), kit: data.osm.filter(f => f.k === 'mr' && f.v === 'kit').map(f => f.kind === 'pg' ? { c: String(f.tags?.c ?? ''), pg: gpoly(f) } : { c: String(f.tags?.c ?? ''), ln: f.g as XY[] }) } : null;
   const bld = G.u8(); for (const p of blds) fillMPoly(G, bld, p);
   const grass = G.u8(); for (const f of data.osm) if (f.kind === 'pg' && f.k === 'landuse' && f.v === 'grass') fillMPoly(G, grass, gpoly(f));
   const paths = data.osm.filter(f => f.k === 'highway' && f.kind === 'ln' && ['footway', 'path', 'cycleway', 'pedestrian', 'steps', 'service', 'track'].includes(f.v)).map(f => ({ g: f.g as XY[], h: f.v })).filter(p => p.g.some(q => inside(q, B)));

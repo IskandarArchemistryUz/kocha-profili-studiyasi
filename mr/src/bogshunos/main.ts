@@ -334,6 +334,8 @@ async function loadData(): Promise<void> {
     for (const pg of mrX.yard?.fire ?? []) d.osm.push({ k: 'mr', v: 'fire', kind: 'pg', g: [pg.map(r => loc(r as LngLat[]))], tags: { src: 'Master reja' } });
     for (const pg of mrX.yard?.green ?? []) d.osm.push({ k: 'landuse', v: 'grass', kind: 'pg', g: [pg.map(r => loc(r as LngLat[]))], tags: { src: 'Master reja' } });
     // albom va sxemalar uchun kontekst: butun blok va unga tutash koʻcha qismlari (qatnov, trotuar, yashil…)
+    for (const pg of mrX.ground ?? []) d.osm.push({ k: 'mr', v: 'yer', kind: 'pg', g: [pg.map(r => loc(r as LngLat[]))], tags: { src: 'Master reja' } });
+    for (const [lk, mp] of Object.entries(mrX.land ?? {})) for (const pg of mp as LngLat[][][]) d.osm.push({ k: 'mr', v: 'land', kind: 'pg', g: [pg.map(r => loc(r))], tags: { src: 'Master reja', part: lk } });
     if (mrX.blockOuter?.length > 2) d.osm.push({ k: 'mr', v: 'blok', kind: 'pg', g: [[loc(mrX.blockOuter as LngLat[])]], tags: { src: 'Master reja' } });
     // maydonchalar jihozlari va sport chiziqlari — rejada, albomda va 3D da saqlanadi
     for (const p of mrX.yard?.play ?? []) for (const k of p.kit) { if (k.f && k.f.length > 2) d.osm.push({ k: 'mr', v: 'kit', kind: 'pg', g: [[loc(k.f as LngLat[])]], tags: { src: 'Master reja', c: k.c } }); if (k.l && k.l.length > 1) d.osm.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(k.l as LngLat[]), tags: { src: 'Master reja', c: k.c } }); }

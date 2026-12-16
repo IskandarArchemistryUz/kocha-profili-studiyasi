@@ -90,7 +90,7 @@ export interface MrYardLL {
 }
 /** Blok atrofidagi koʻcha boʻlaklari (profil qismlari boʻyicha): k — qism turi, mp — koʻpburchaklar (LngLat) */
 export interface MrStreetPart { k: PartKind; mp: LL[][][] }
-export interface MrCtx { block: number; blds: MrBld[]; yard: MrYardLL | null; pop: number; /** hovli uchastkasi (koʻcha chetlarisiz) */ blockRing: LL[]; /** butun blok (koʻchalar orasidagi) — 3D da yer, binolar tagi va koʻchagacha yopiq */ blockOuter: LL[]; /** 16.12 3-tur: blokka tutash koʻchalar (qatnov, trotuar, yashil…), blokdan 45 m gacha */ streets: MrStreetPart[]; /** koʻcha atrofi yeri — blokdan 45 m bufer (koʻchalar shu ustida; blok cheti bilan koʻcha orasida ochiq joy qolmaydi) */ ground: LL[][][] }
+export interface MrCtx { block: number; blds: MrBld[]; yard: MrYardLL | null; pop: number; /** hovli uchastkasi (koʻcha chetlarisiz) */ blockRing: LL[]; /** butun blok (koʻchalar orasidagi) — 3D da yer, binolar tagi va koʻchagacha yopiq */ blockOuter: LL[]; /** 16.12 3-tur: blokka tutash koʻchalar (qatnov, trotuar, yashil…), blokdan 45 m gacha */ streets: MrStreetPart[]; /** 16.12: butun blok landshafti (hovlidan tashqari old hovlilar ham) — albom konteksti */ land?: { paving: LL[][][]; green: LL[][][]; paths: LL[][][] }; /** koʻcha atrofi yeri — blokdan 45 m bufer (koʻchalar shu ustida; blok cheti bilan koʻcha orasida ochiq joy qolmaydi) */ ground: LL[][][] }
 
 /** Blokka tutash koʻchalar profil qismlari bilan (mahalliy): koʻtarilgan qismlar (trotuar, yashil, ajratuvchi) qatnov qismlaridan ayiriladi — chorrahada ustma-ust tushmaydi */
 function blockStreets(doc: Project, bring: XY[], fr: ReturnType<typeof frame>): { k: PartKind; mp: XY[][][] }[] {
@@ -141,7 +141,7 @@ export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
     try { const L = bLevels(doc.settings, b); h = L.h; z0 = L.z0; } catch { /* sukut */ }
     blds.push({ id: b.id, ring: b.footprint.map(p => [p[0], p[1]] as LL), floors: b.floors, h, z0, inBlock: f.some(p => pointIn(p, bring)), res: RES.has(b.use as string), name: (b as { name?: string }).name });
   }
-  let yard: MrYardLL | null = null;
+  let yard: MrYardLL | null = null, land: MrCtx['land'];
   try {
     const { landscape } = await import('../core/landscape');
     const y = landscape(doc).find(q => q.block === bi);
@@ -150,6 +150,7 @@ export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
     const cen = (r: XY[]): XY => r.reduce((t, p) => [t[0] + p[0] / r.length, t[1] + p[1] / r.length], [0, 0]) as XY;
     const inH = (r: XY[] | undefined) => !!r?.length && pointIn(cen(r), ring);
     const mpA = (mp: XY[][][]) => mp.reduce((t, pg) => t + area(pg[0]) - pg.slice(1).reduce((u, h) => u + area(h), 0), 0);
+    if (y) land = { paving: LLm(y.paving), green: LLm(y.green), paths: LLm(y.paths) };
     if (y) {
       const paving = clip(y.paving), green = clip(y.green), paths = clip(y.paths), fire = y.fire ? clip(y.fire.lane) : [];
       const play = y.play.filter(p => inH(p.ring)), sport = (y.sport ?? []).filter(q => inH(q.ring)), kit = (y.kit ?? []).filter(k => inH(k.f ?? k.l));
@@ -178,5 +179,5 @@ export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
   try { streets = blockStreets(doc, bring, fr).map(p => ({ k: p.k, mp: LLm(p.mp) })); } catch (e) { console.warn('mr streets', e); }
   let ground: LL[][][] = [];
   try { ground = LLm((bufferLocal(bring, 45, true) as MultiPolygon).map(pg => pg.map(r => open(r as PCRing)))); } catch { ground = []; }
-  return { block: bi, blds, yard, pop, blockRing: LLr(ring), blockOuter: LLr(bring), streets, ground };
+  return { block: bi, blds, yard, pop, blockRing: LLr(ring), blockOuter: LLr(bring), streets, ground, ...(land ? { land } : {}) };
 }

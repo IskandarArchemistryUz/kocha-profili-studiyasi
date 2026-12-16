@@ -22,7 +22,7 @@ import { akso, type AksoReq } from './akso';
 import type { VPart } from './vertikal';
 import { TIERS, TIER_ORD, ZONES } from './catalog';
 import { h4Areas } from './nazorat';
-import { sunHours } from './soya';
+import { sunHours, sunAt } from './soya';
 import { H4, type H4K } from './dastur';
 
 export interface AlbomSrc {
@@ -139,7 +139,10 @@ function mrBlds(C: AlbomSrc['C'], P: Pj): string {
 function base(S: AlbomSrc, P: Pj, o: { grass?: boolean; trees?: 'full' | 'faint' | false; paths?: boolean } = {}): string {
   const C = S.C; let g = '';
   if (o.grass !== false) { let gr = ''; for (const f of S.data.osm) if (f.kind === 'pg' && f.k === 'landuse' && f.v === 'grass') gr += fillD(mp(P, f.g as MPoly), K.green, ' fill-opacity=".6"'); const id = `bgs${++CL}`; g += `<clipPath id="${id}"><path d="${P.d([S.site.boundary])}"/></clipPath><g clip-path="url(#${id})">${gr}</g>`; }
-  if (C.mrCtx?.block) g += fillD(mp(P, C.mrCtx.block), '#f7f5f1', ` stroke="${K.line}" stroke-width=".12"`);
+  // 16.12 (egasi: «atrof boʻm-boʻsh — toʻldirish kerak»): koʻcha atrofi yeri, butun blok va uning landshafti (old hovlilar) — kontekst
+  if (C.mrCtx) { const b = expand(bbox(S.site.boundary), 600); g += fillD(P.d([[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]]), '#efede8'); }
+  if (C.mrCtx?.block) g += fillD(mp(P, C.mrCtx.block), '#f5f3ee', ` stroke="${K.line}" stroke-width=".12"`);
+  for (const k of ['paving', 'green', 'paths']) for (const l of C.mrCtx?.land ?? []) if (l.part === k) g += fillD(mp(P, l.mp), k === 'green' ? '#d6e4c6' : k === 'paths' ? '#f1ebdf' : '#e7e2d8');
   for (const st of C.mrCtx?.streets ?? []) g += fillD(mp(P, st.mp), STP[st.part] ?? '#e3e0da');
   for (const l of C.lakes) g += fillD(mp(P, l), K.water, ` stroke="${K.waterL}" stroke-width=".15"`);
   // Master reja loyihasida OSM ariqlari (qurilishdan oldingi holat) chizilmaydi — loyiha ularni almashtiradi
@@ -404,7 +407,7 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
     }
     /* 9a. Hovli: quyosh va soya (21-iyun va 21-mart) — binolar (qavat × 3 m, P) va loyiha daraxtlari (T) */
     if (hovli && PLT0 && C.mrCtx?.blds.length) {
-      const st = Math.max(2, G.step), pts: XY[] = [], play: boolean[] = [], pm = G.u8(); for (const pg of V.prog.bolalar ?? []) fillPoly(G, pm, pg);
+      const st = Math.max(1.5, Math.min(2, G.step)), pts: XY[] = [], play: boolean[] = [], pm = G.u8(); for (const pg of V.prog.bolalar ?? []) fillPoly(G, pm, pg);
       for (let y = G.y0 + st / 2; y < G.y0 + G.ny * G.step; y += st) for (let x = G.x0 + st / 2; x < G.x0 + G.nx * G.step; x += st) { const k = G.idx(x, y); if (k >= 0 && C.site[k]) { pts.push([x, y]); play.push(pm[k] === 1); } }
       const blds = C.mrCtx.blds.flatMap(b => b.mp.map(pg => ({ ring: pg[0], h: b.fl * 3 })));
       const trees = PLT0.trees.map(t => ({ p: t.p, r: t.crown / 2, hc: Math.max(3, t.crown * 0.75) }));
@@ -414,8 +417,12 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
       const hh = (PL.h - 10) / 2, rows: string[][] = []; let g = '';
       days.forEach(([nm, doy], i) => {
         const r = { x: PL.x, y: PL.y + i * (hh + 10), w: PL.w, h: hh }, P = proj(siteBB(S, 8), r), H = sunHours(pts, blds, trees, doy);
-        let m = base(S, P, { trees: false }); const cs = st * P.k;
-        pts.forEach((p, j) => { const [x, y] = P.p(p); m += `<rect x="${f2(x - cs / 2)}" y="${f2(y - cs / 2)}" width="${f2(cs + 0.02)}" height="${f2(cs + 0.02)}" fill="${col(H[j])}"/>`; });
+        // 16.12 (egasi: «piksel boʻlib ketgan — chiroyliroq»): katakchalar yumshatiladi (Gauss) va uchastka chegarasi bilan kesiladi; ustida yoʻlaklar va daraxt tojlari ingichka chiziqda
+        let m = base(S, P, { trees: false }); const cs = st * P.k, fid = `sunb${++CL}`, cid = `sunc${CL}`;
+        let cells = ''; pts.forEach((p, j) => { const [x, y] = P.p(p); cells += `<rect x="${f2(x - cs * 0.75)}" y="${f2(y - cs * 0.75)}" width="${f2(cs * 1.5)}" height="${f2(cs * 1.5)}" fill="${col(H[j])}"/>`; });
+        m += `<defs><filter id="${fid}" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${f2(cs * 0.9)}"/></filter><clipPath id="${cid}"><path d="${P.d([site.boundary])}"/></clipPath></defs><g clip-path="url(#${cid})"><g filter="url(#${fid})">${cells}</g></g>`;
+        for (const pth of V.paths) m += strokeD(P.ln(pth.g), '#ffffff', Math.max(0.12, pth.w * P.k * 0.35), ' stroke-opacity=".7"');
+        for (const tr of PLT0.trees) { const [x, y] = P.p(tr.p); m += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(tr.crown / 2 * P.k)}" fill="none" stroke="#2f5e33" stroke-width=".12" stroke-opacity=".55"/>`; }
         g += clip(r, m + mrBlds(C, P) + border(S, P)) + T(r.x + 2, r.y + 4, nm, { s: 3, w: 700 }) + north(r.x + r.w - 6, r.y + 2) + (i === 1 ? scaleBar(r.x + 4, r.y + r.h - 8, P) : '');
         const avg = H.reduce((t, v) => t + v, 0) / Math.max(1, H.length), pl = H.filter((_, j) => play[j]), pAvg = pl.length ? pl.reduce((t, v) => t + v, 0) / pl.length : NaN;
         rows.push([nm.split(' (')[0], `${fmt(avg, 1)} soat`, pl.length ? `${fmt(pAvg, 1)} soat` : '—', `${fmt(100 * H.filter(v => v >= 3).length / Math.max(1, H.length))} %`, `${fmt(100 * H.filter(v => v <= 4).length / Math.max(1, H.length))} %`]);
@@ -426,6 +433,30 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
         + T(X2, W.y + t.h + 52, 'Hisob: Toshkent kengligi 41,3°; seksiyalar balandligi — qavat × 3 m (P); daraxt — loyiha toji (T).', { s: 2.3, c: K.mut })
         + T(X2, W.y + t.h + 57, 'Yozda soyali joy — oʻrindiq, yoʻlak va bolalar maydoni uchun afzal; bahorda quyoshli joy — oʻyin va maysa uchun.', { s: 2.3, c: K.mut });
       push('quyosh', 'Quyosh va soya', g, `1:${fmt(proj(siteBB(S, 8), { x: 0, y: 0, w: PL.w, h: hh }).N)}`);
+      /* 9b. Soya seriyasi: 21-iyun va 21-mart, 9:00 / 12:00 / 15:00 / 18:00 — binolar va daraxtlar soyasi rejada */
+      {
+        const HRS = [9, 12, 15, 18], DAYS: [string, number][] = [['21-iyun', 172], ['21-mart', 80]], gap = 4, cw = (W.w - gap * 3) / 4, ch = (W.h - 14 - gap) / 2;
+        let gs = '', N = 0;
+        DAYS.forEach(([dn, doy], row) => HRS.forEach((hr, ci) => {
+          const r = { x: W.x + ci * (cw + gap), y: W.y + 8 + row * (ch + gap), w: cw, h: ch }, P = proj(siteBB(S, 4), r, undefined, true); N = Math.round(P.N / 50) * 50;
+          const sun = sunAt(41.3, doy, hr); let m = plan(S, V, P, { gates: false }), sh = '';
+          if (sun.alt > 0.03) {
+            const t = Math.tan(sun.alt), dx = -Math.sin(sun.az) / t, dy = -Math.cos(sun.az) / t;
+            for (const b of blds) { const L = b.h, o = b.ring.map(q => [q[0] + dx * L, q[1] + dy * L] as XY);
+              sh += fillD(P.d([b.ring]), '#000') + fillD(P.d([o]), '#000'); for (let i = 0; i < b.ring.length; i++) { const a = b.ring[i], c = b.ring[(i + 1) % b.ring.length]; sh += fillD(P.d([[a, c, o[(i + 1) % o.length], o[i]]]), '#000'); } }
+            for (const tr of trees) { const [x, y] = P.p([tr.p[0] + dx * tr.hc, tr.p[1] + dy * tr.hc]); sh += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(tr.r * P.k)}" fill="#000"/>`; }
+          }
+          m += `<g opacity=".32">${sh}</g>`;
+          for (const tr of PLT0.trees) { const [x, y] = P.p(tr.p); m += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(tr.crown / 2 * P.k)}" fill="#7fa874" fill-opacity=".85" stroke="#4f7a45" stroke-width=".1"/>`; }
+          gs += clip(r, m + mrBlds(C, P)) + R(r.x, r.y, r.w, r.h, 'none', K.line, 0.25) + R(r.x + 1.5, r.y + 1.5, 26, 6, '#ffffff', 'none', 0) + T(r.x + 3, r.y + 6, `${dn}, ${hr}:00`, { s: 3, w: 700 })
+            + (row === 0 && ci === 3 ? north(r.x + r.w - 6, r.y + 2) : '');
+          // quyosh yoʻnalishi strelkasi
+          const cx = r.x + r.w - 8, cy = r.y + r.h - 8, ux = Math.sin(sun.az), uy = -Math.cos(sun.az);
+          gs += `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="4.2" fill="#fff" stroke="${K.line}" stroke-width=".2"/>` + L(cx - ux * 3, cy - uy * 3, cx + ux * 3, cy + uy * 3, '#e0a63a', 0.5) + `<circle cx="${f2(cx + ux * 3)}" cy="${f2(cy + uy * 3)}" r="1.1" fill="#e0a63a"/>`;
+        }));
+        gs += T(W.x, W.y + 3, 'Kulrang — bino va daraxt soyasi (quyosh vaqti); sariq doira — quyosh tomoni. Seksiyalar — qavat × 3 m (P), daraxtlar — loyiha toji (T).', { s: 2.6, c: K.mut });
+        push('soya', 'Soya seriyasi', gs, `≈ 1:${fmt(N)}`);
+      }
     }
     /* 10. Daraxtlarni saqlash rejasi — ekish moduli qarorlari bilan */
     const PLT = PLT0!;
