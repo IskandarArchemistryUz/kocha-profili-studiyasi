@@ -1,6 +1,7 @@
 import { LOW_END } from '../core/device';
 import { windVelocity, type XY as WXY } from './windflow';
-import { WindGpu, gpuSupport, gpuCount, velTexData, annualStep, dirMeans, FIELD_MAX, FIELD_PAL, type FieldMode } from './windgpu';
+import { WindGpu, gpuSupport, gpuCount, velTexData, FIELD_MAX, FIELD_PAL, type FieldMode } from './windgpu';
+import { annualGrid } from './windann';
 /**
  * Joyshunos · Aksonometriya («Joy-B» + «Joy-D» maketlari): bitta sahnada OSM binolari soyasi bilan, masofa halqalari va kompas,
  * quyosh yoʻli (21 mart · 21 iyun · 21 dekabr, soatlari bilan), shamol guli va ustun shamol strelkalari, xizmatlar va raqobatchilar belgilari.
@@ -113,6 +114,7 @@ export class Axo {
   private gpu: WindGpu | null = null;
   private gpuIn: { blds: WXY[][]; hts: number[]; R: number; key: string } | null = null;
   private ann: { key: string; n: number; data: Float32Array | null; job: number } = { key: '', n: 128, data: null, job: 0 };
+  private annW: Worker | null = null;
   private gpuKind: 'float' | 'half' | null | undefined;
   /** videokarta zich oqimni koʻtara oladimi (WebGL2 + suzuvchi tekstura; kuchsiz qurilmada — yoʻq) */
   get gpuOk(): boolean { if (this.gpuKind === undefined) this.gpuKind = LOW_END ? null : gpuSupport(this.renderer); return !!this.gpuKind; }
@@ -496,22 +498,26 @@ export class Axo {
     this.applyField();
     return true;
   }
-  /** Yerdagi maydon; yillik — 16 yoʻnalish boʻyicha, har yoʻnalish alohida tikda (interfeys qotmasin), natija saqlanadi */
+  /** Yerdagi maydon; yillik — 16 yoʻnalish boʻyicha, Web Worker da (interfeys qotmaydi, kadr tezligiga bogʻliq emas), natija saqlanadi */
   private applyField(): void {
     const gp = this.gpu, gi = this.gpuIn, w = this.inp?.wind; if (!gp || !gi) return;
     if (this.windField !== 'yillik' || !w) { gp.setField(this.windField === 'yillik' ? 'none' : this.windField); return; }
     const A = this.ann; if (A.key === gi.key && A.data) { gp.setField('yillik', A.data, A.n); return; }
     gp.setField('none'); if (A.key === gi.key) return;   // hisoblanmoqda
-    const job = ++A.job, acc = new Float32Array(A.n * A.n), m = dirMeans(w), hs = this.windH ? gi.hts : undefined; A.key = gi.key; A.data = null;
-    let k = 0;
-    const one = () => {
+    const job = ++A.job, hs = this.windH ? gi.hts : undefined, wv = { petals: [...w.petals], rose: w.rose.map(r => [...r]), bins: [...w.bins], mean: w.mean }; A.key = gi.key; A.data = null;
+    const done = (out: Float32Array) => {
       if (job !== A.job) return;
-      annualStep(acc, gi.blds, w, k, gi.R, A.n, hs, m);
-      if (++k < 16) { setTimeout(one, 0); return; }
-      A.data = acc; if (this.gpu?.root.parent && this.windField === 'yillik' && this.gpuIn?.key === A.key) this.gpu.setField('yillik', acc, A.n);
+      A.data = out; if (this.gpu?.root.parent && this.windField === 'yillik' && this.gpuIn?.key === A.key) this.gpu.setField('yillik', out, A.n);
       this.dirty = true; this.onChange?.();
     };
-    setTimeout(one, 0);
+    const local = () => setTimeout(() => { if (job === A.job) done(annualGrid(gi.blds, wv, gi.R, A.n, hs)); }, 0);   // worker boʻlmasa — bir martada
+    try {
+      this.annW ??= new Worker(new URL('./windann.worker.ts', import.meta.url), { type: 'module' });
+      const W = this.annW;
+      W.onmessage = (e: MessageEvent<{ id: number; out: Float32Array }>) => { if (e.data.id === job) done(e.data.out); };
+      W.onerror = () => { this.annW?.terminate(); this.annW = null; local(); };
+      W.postMessage({ id: job, blds: gi.blds, w: wv, R: gi.R, n: A.n, hts: hs });
+    } catch { local(); }
   }
   setWindAll(on: boolean): void { this.windAll = on; this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
   setWindField(m: FieldMode): void { this.windField = m; this.applyField(); this.dirty = true; this.onChange?.(); }
@@ -1042,7 +1048,7 @@ export class Axo {
   }
 
   dispose(): void {
-    cancelAnimationFrame(this.raf); clearTimeout(this.movT); this.ctl.dispose(); this.ann.job++; this.gpu?.dispose(); this.gpu = null;
+    cancelAnimationFrame(this.raf); clearTimeout(this.movT); this.ctl.dispose(); this.ann.job++; this.annW?.terminate(); this.annW = null; this.gpu?.dispose(); this.gpu = null;
     this.scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });
     this.renderer.dispose(); this.renderer.domElement.remove(); this.overlay.remove(); this.svg.remove();
   }

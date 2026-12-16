@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { windVelocity, type XY } from '../../src/joyshunos/windflow';
-import { velTexData, dirMeans, annualGrid, gpuCount, gpuSupport } from '../../src/joyshunos/windgpu';
+import { velTexData, gpuCount, gpuSupport } from '../../src/joyshunos/windgpu';
+import { dirMeans, annualGrid } from '../../src/joyshunos/windann';
 
 /** 20×20 m kvadrat bino, markazi (cx, cy) */
 const box = (cx: number, cy: number, a = 10): XY[] => [[cx - a, cy - a], [cx + a, cy - a], [cx + a, cy + a], [cx - a, cy + a]];
