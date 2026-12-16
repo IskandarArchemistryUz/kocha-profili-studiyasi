@@ -46,7 +46,11 @@ describe('rakurslar: 6 kanon kamera haqiqiy geometriyadan', () => {
   it('detal — eng baland binoning ochiq uzun fasadi, devordan 12–26 m, 20 mm; dron quyosh tomondan 100 m, 35°; qush oʻq boʻylab 180 m', () => {
     const { b, s } = korpus(), [, , , d, dr, q] = rakurslar(b, s, 225);
     const tall = b.slice().sort((p, r) => r.top - p.top)[0];
-    expect(d.lens).toBe(20); expect(d.pos[1]).toBeCloseTo(1.2); expect(d.facts.floorsMax).toBe(tall.floors); expect(d.tgt[1]).toBeCloseTo(tall.top * 0.55);
+    expect(d.lens).toBe(20); expect(d.pos[1]).toBeCloseTo(1.2); expect(d.facts.floorsMax).toBe(tall.floors); expect(d.tgt[1]).toBeLessThanOrEqual(tall.top * 0.55 + 1e-9);
+    // 16.12: qiyalik ≤ 18° — kadr pastida yer koʻrinadi (46 m binoda 40° edi)
+    expect(Math.atan2(d.tgt[1] - d.pos[1], Math.hypot(d.tgt[0] - d.pos[0], d.tgt[2] - d.pos[2])) * 180 / Math.PI).toBeLessThanOrEqual(18 + 1e-6);
+    const hi = rakurslar(b.map(x => x === tall ? { ...x, top: 46.2, floors: 15 } : x), s, 225)[3];
+    expect(Math.atan2(hi.tgt[1] - hi.pos[1], Math.hypot(hi.tgt[0] - hi.pos[0], hi.tgt[2] - hi.pos[2])) * 180 / Math.PI).toBeCloseTo(18, 3);
     const P: [number, number] = [d.pos[0], d.pos[2]];
     expect(clear(P, b, 4)).toBe(true);                // bino ichida emas, devorlardan ≥ 4 m
     const ys = tall.r.map(p => p[1]), xs = tall.r.map(p => p[0]);
@@ -86,9 +90,9 @@ describe('rakurslar: 6 kanon kamera haqiqiy geometriyadan', () => {
     const by = Object.fromEntries(q.map(c => [c.id, c])), bk = base[2], k = base[0];
     expect(by.kech.pos).toEqual(bk.pos); expect(by.kech.fg).toEqual(bk.fg); expect(by.kech.hint).not.toBe(bk.hint);
     expect(by.tun.pos).toEqual(k.pos); expect(by.tun.two).toBe(true);
-    // xona: fasaddan 0,3 m, gorizontal qarash, 20 mm, old plan 'xona' (chuqurligi 5,5 m), balkondan boshqa joyda, 1 → 3-qavat
+    // xona: fasaddan 2,3 m (xona 2 m dan), gorizontal qarash, 20 mm, old plan 'xona' (chuqurligi 5,5 m), balkondan boshqa joyda, 1 → 3-qavat
     const x = by.ichkari, f = x.fg!; expect(f.kind).toBe('xona'); expect(x.lens).toBe(20); expect(x.tgt[1]).toBeCloseTo(x.pos[1]);
-    expect(Math.hypot(x.pos[0] - f.at[0], x.pos[2] - f.at[1])).toBeCloseTo(0.3, 5); expect(x.pos[1] - f.y).toBeCloseTo(1.5);
+    expect(Math.hypot(x.pos[0] - f.at[0], x.pos[2] - f.at[1])).toBeCloseTo(2.3, 5); expect(f.z0).toBe(2); expect(x.pos[1] - f.y).toBeCloseTo(1.5);   // 16.12: fasad balkonlari xona ichiga kirmasin
     expect(Math.hypot(f.at[0] - bk.fg!.at[0], f.at[1] - bk.fg!.at[1])).toBeGreaterThan(6);
     expect(clear([x.pos[0], x.pos[2]], b, 0.2)).toBe(true);
     // kirish: odam boʻyi, fasad oldi ochiq, binolarga tiqilmagan

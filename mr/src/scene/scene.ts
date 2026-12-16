@@ -3299,6 +3299,8 @@ export class Scene3D {
     // 200 km li yer tekisligi past kamerada chuqurlik aniqligini yoʻqotadi: koʻcha qoplamasi (yerdan 6–14 sm) uning ostida qolib ketadi.
     // Kadr olish paytida tekislik 40 km gacha kichrayadi (ufq oʻzgarmaydi), soʻng qaytadi.
     const gs = this.ground.scale.clone(); this.ground.scale.set(0.2, 0.2, 1);
+    // 16.12 (saytda sinov: kesim belgilari «A, B, 1, 2», qavat raqamlari kadrga tushib, renderga oʻtardi): yorliqlar (sprite) kadr paytida yashiriladi
+    const spr: THREE.Object3D[] = []; this.scene.traverseVisible(o => { if ((o as THREE.Sprite).isSprite) spr.push(o); }); spr.forEach(o => { o.visible = false; });
     try {
       for (const c of cams) {
         const gy = (x: number, y: number) => this.H(x, y);   // relyef: koʻz balandligi yerdan
@@ -3314,7 +3316,7 @@ export class Scene3D {
         try { out.push({ cam: c, img: this.snapshot(ratio) }); }
         finally { if (fg) { this.scene.remove(fg); fg.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); }); } }
       }
-    } finally { this.ground.scale.copy(gs); this.setSection(sec0); this.setCamera(prev); this.grid.forEach(g => g.visible = gv.shift() ?? g.visible); }
+    } finally { spr.forEach(o => { o.visible = true; }); this.ground.scale.copy(gs); this.setSection(sec0); this.setCamera(prev); this.grid.forEach(g => g.visible = gv.shift() ?? g.visible); }
     return out;
   }
 
@@ -3394,7 +3396,7 @@ export class Scene3D {
     }
     const s0 = iv.length ? Math.min(...iv.map(x => x.s0)) - 200 : 0, s1 = iv.length ? Math.max(...iv.map(x => x.s1)) + 200 : 2 * L;
     const mid: XY = [a[0] + u[0] * (s0 + s1) / 2, a[1] + u[1] * (s0 + s1) / 2], g = this.H(mid[0], mid[1]);
-    box(s1 - s0, 8, 0.6, (s0 + s1) / 2, g - 4.05, -0.3 - e, 0x3a3733);         // yer kesimi (8 m; ostida — oq varaq)
+    box(s1 - s0, 12, 0.6, (s0 + s1) / 2, g - 6.05, -0.3 - e, 0x3a3733);        // yer kesimi (12 m — kadrda 4 m koʻrinadi, ostida boʻsh fon qolmasin)
     return G;
   }
 

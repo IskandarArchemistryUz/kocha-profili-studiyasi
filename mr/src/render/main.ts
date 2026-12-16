@@ -331,9 +331,15 @@ async function upKey(id: string, img: string, max: number): Promise<{ key: strin
 }
 /** Parallel chegarada — oldingi ish tugashini kutib qayta urinish (10 daqiqagacha) */
 async function createWithRoom(b: JobBody): Promise<{ id: string; downgraded: boolean }> {
+  // 16.12 (saytda sinov: toʻplam 1–2 rasmdan keyin «Juda koʻp soʻrov» bilan toʻxtardi): server har urinishni minutiga 12 ta chegarasiga sanaydi —
+  // 3 s lik urinishlar uni tez toʻldirardi. Endi «parallel» — 8 s, «rate» — 20 s kutib qayta (jami ~10 daqiqa)
   for (let i = 0; ; i++) {
     try { return await renderApi.create(b); }
-    catch (e) { if (!(e instanceof ApiError && e.code === 'parallel') || i > 200) throw e; await sleep(3000); }
+    catch (e) {
+      const c = e instanceof ApiError ? e.code : '';
+      if ((c !== 'parallel' && c !== 'rate') || i > 60) throw e;
+      await sleep(c === 'rate' ? 20_000 : 8_000);
+    }
   }
 }
 /** Tayyor ish → kesh: 512 px eskiz va asosning kichik nusxasi; toʻliq rasm havolasi — xotirada */
@@ -382,6 +388,8 @@ async function go(): Promise<void> {
     for (const r of REFS) refs.push({ key: (await upKey(`r:${r.id}`, r.img, r.role === 'odamlar' ? 1536 : 1024)).key, role: r.role });   // personaj varagʻi: 4 holat — kattaroq
     const plus = plusFor(A);
     const waits: Promise<void>[] = [];
+    // 16.12: bir vaqtda serverdagi chegaradan (CFG.parallel) koʻp ish yuborilmaydi — boʻsh joy ochilishini kutamiz, serverni urinishlar bilan bosmaymiz
+    const lim = Math.max(1, CFG?.parallel ?? 1), live = new Set<Promise<void>>();
     for (const b of bases) {
     const inp = b === bases[0] ? inp0 : await upBase(b);
     // 16.12 (egasi: «zonalarga oʻz ID si»): Koʻchasoz zona ID-xaritasi — asos bilan bir xil kadr, avtomatik «zonalar» referensi (roʻyxatda koʻrinmaydi); toʻplamda — har kadrning oʻziniki
@@ -394,10 +402,11 @@ async function go(): Promise<void> {
     const body: JobBody = { ...body0, style: sty, ...(vw ? { view: vw } : {}) };
     for (let i = 0; i < per; i++) {
       tick();
+      while (live.size >= lim) await Promise.race(live);
       const j = await createWithRoom(body);
       if (j.downgraded) toast(tr('Bugungi chegara: Pro oʻrniga Tez ishlatildi'));
       FOLLOW.add(j.id);
-      waits.push(waitJob(j.id).then(async r => {
+      const pw: Promise<void> = waitJob(j.id).then(async r => {
         if (r.status === 'done' && await keep(r, b.id, `${b.name} · ${styN}${tail}`, orig, fromO ? { par: fromO.id } : {})) {
           ok++; first ||= `j${r.id}`; OUT = await listOut(); view = 'natija';
           if (plus) {   // Foto+: shu natijadan «Ijodiy» ×2 — alohida natija sifatida qoʻshiladi
@@ -411,7 +420,8 @@ async function go(): Promise<void> {
           }
         }
         else { bad++; if (r.errDetail) why = r.errDetail; }
-      }, () => { bad++; }).finally(() => { FOLLOW.delete(j.id); tick(); }));
+      }, () => { bad++; }).finally(() => { FOLLOW.delete(j.id); live.delete(pw); tick(); });
+      live.add(pw); waits.push(pw);
     }
     }
     }
@@ -488,7 +498,7 @@ function renderViewer(): void {
       h('div', { class: 'nm' }, h('b', {}, o.name), h('code', {}, `${o.model} · ${when}`)),
       h('span', { class: 'sp' }),
       h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'vMode' }, ...([['natija', 'Natija'], ['cmp', 'Asl bilan solishtirish'], ['yon', 'Yonma-yon']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': V.mode === k, onclick: () => { V.mode = k; renderViewer(); } }, tr(n)))),
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'vPng', onclick: () => void savePng(o).catch(() => toast(tr('Rasm yuklanmadi — internetni tekshiring'))) }, tr('PNG yuklab olish')),
+      h('button', { type: 'button', class: 'btn btn-sm', id: 'vPng', onclick: () => void savePng(o).catch(() => toast(tr('Rasm yuklanmadi — internetni tekshiring'))) }, tr('Yuklab olish')),   // 16.12 (saytda sinov): kattalashtirilgan natija JPG — «PNG» deb aldamasin, fayl kengaytmasi asl formatda
       h('button', { type: 'button', class: 'btn btn-sm', id: 'vAgain', onclick: () => { closeViewer(); if (src) setBase(src.id); renderAll(); void go(); } }, tr('Yana render')),
       h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'vChz', onclick: () => void toChizmadon(o) }, tr('Chizmadonga'), ic(ICON.arrow))),
     h('div', { class: 'ren-vb' },
@@ -1384,7 +1394,8 @@ async function boot(): Promise<void> {
     for (const id of ids) if (await takeInbox(id).catch(() => false)) took = true;
     if (took) SRC = await listSrc();
     TOPLAM = ids.filter(id => SRC.some(s => s.id === id));
-    if (TOPLAM.length) { andoza = 'toplam'; BATCH = null; VID = null; if (!A.sty || !STY_GROUPS[0][1].includes(A.sty)) A.sty = 'foto'; A.engine = 'nb3'; save();   // kadr tavsifi (balkon old plani) — Nano Banana 3 da sinalgan
+    if (TOPLAM.length) { andoza = 'toplam'; BATCH = null; VID = null; A.sty = 'foto';   // 16.12 (saytda sinov): oldingi sessiya uslubi (masalan «Bulutli kun») qolmasin — oqshom/tun kadrlari oʻz yorugʻligini faqat «Foto» da oladi
+      A.engine = 'nb3'; save();   // kadr tavsifi (balkon old plani) — Nano Banana 3 da sinalgan
       setBase(TOPLAM[0]); startOff = true; history.replaceState(null, '', location.pathname + location.search); }
     else TOPLAM = null;
   }

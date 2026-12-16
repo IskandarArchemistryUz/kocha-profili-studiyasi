@@ -217,7 +217,10 @@ export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225, trees:
     }
     if (!best) { const e0 = unit([t.c[0] - C[0], t.c[1] - C[1]]), ed = rot(e0[0] || e0[1] ? e0 : [1, 0], 0.35), rad = Math.max(...t.r.map(p => Math.hypot(p[0] - t.c[0], p[1] - t.c[1])));
       best = { pos: [t.c[0] + ed[0] * (rad + 18), t.c[1] + ed[1] * (rad + 18)], at: t.c, s: 0 }; }
-    out.push({ id: 'detal', nom: RK_NOM.detal, pos: [best.pos[0], 1.2, best.pos[1]], tgt: [best.at[0], t.top * 0.55, best.at[1]], lens: 20, two: false, hint: HINT.detal, facts: facts([t], B, false) }); }
+    // 16.12 (saytda sinov, 46 m bino): nishon 0,55·H da boʻlsa kamera 40° yuqoriga qarardi — kadrda yer yoʻq, model «baland nuqtadan» deb oʻqidi.
+    //   Endi qiyalik ≤ 18° (20 mm, 16:9 — tik koʻrish yarmi ~26°): kadr pastida yer, vertikallar yuqoriga torayadi
+    const hd = Math.hypot(best.at[0] - best.pos[0], best.at[1] - best.pos[1]), ty = Math.min(t.top * 0.55, 1.2 + hd * Math.tan(18 * Math.PI / 180));
+    out.push({ id: 'detal', nom: RK_NOM.detal, pos: [best.pos[0], 1.2, best.pos[1]], tgt: [best.at[0], ty, best.at[1]], lens: 20, two: false, hint: HINT.detal, facts: facts([t], B, false) }); }
   // 5 Dron qiya: 100 m, 35°, quyosh tomondan
   { const z = sunAz * Math.PI / 180, d = 100 / Math.tan(35 * Math.PI / 180);
     out.push({ id: 'dron', nom: RK_NOM.dron, pos: [C[0] + Math.sin(z) * d, 100, C[1] + Math.cos(z) * d], tgt: [C[0], 0, C[1]], lens: 35, two: false, hint: HINT.dron, facts: facts(B, B, true) }); }
@@ -240,12 +243,12 @@ export function rakurslarQosh(bld: RkBld[], streets: RkStreet[], sunAz = 225, po
   const C = mean(B.map(b => b.c)), out: RkCam[] = [];
   const bal = by.get('balkon')!, koc = by.get('kocha')!;
   out.push({ ...bal, id: 'kech', nom: RK_NOM.kech, hint: HINT.kech, sty: 'kech' });
-  // ichkari: balkon fasadidan boshqa fasad (boʻlmasa — oʻsha), 3-qavat; kamera xona orqa devorida (fasaddan 0,3 m), 20 mm, gorizontal.
+  // ichkari: balkon fasadidan boshqa fasad (boʻlmasa — oʻsha), 3-qavat; kamera xona orqa devorida (fasaddan 2,3 m; xona 2 m dan boshlanadi), 20 mm, gorizontal.
   //   Xona (chuqurligi 5,5 m) fasad oldiga chiziladi — balkon kabi: kadrda xuddi ichkaridan koʻrinadi, tashqi koʻrinish 5,5 m ga siljiydi xolos.
   { const used = bal.fg!.at, f = fas.find(x => Math.hypot(x.m[0] - used[0], x.m[1] - used[1]) > 6) ?? fas[0] ?? { m: [far.c[0] - e[0] * 10, far.c[1] - e[1] * 10] as XY, n: [-e[0], -e[1]] as XY, t: [e[1], -e[0]] as XY, b: far, sc: 0 };
-    const y = Math.max(0, Math.min(f.b.floors - 1, 2)) * (f.b.top / Math.max(1, f.b.floors)), eye = y + 1.5, pos: XY = [f.m[0] + f.n[0] * 0.3, f.m[1] + f.n[1] * 0.3];
+    const y = Math.max(0, Math.min(f.b.floors - 1, 2)) * (f.b.top / Math.max(1, f.b.floors)), eye = y + 1.5, pos: XY = [f.m[0] + f.n[0] * 2.3, f.m[1] + f.n[1] * 2.3];   // 16.12 (saytda sinov: xona chetida fasad balkoni panjarasi chiqdi): xona fasaddan 2 m narida — balkonlar (≤ 1,5 m) xona ichiga kirmaydi
     const cam: RkCam = { id: 'ichkari', nom: RK_NOM.ichkari, pos: [pos[0], eye, pos[1]], tgt: [pos[0] + f.n[0] * 30, eye, pos[1] + f.n[1] * 30], lens: 20, two: true, hint: HINT.ichkari, facts: {},
-      fg: { at: f.m, n: f.n, y, w: 4.5, d: 5.5, z0: 0, kind: 'xona' } };
+      fg: { at: f.m, n: f.n, y, w: 4.5, d: 5.5, z0: 2, kind: 'xona' } };
     out.push({ ...cam, facts: facts(inCone(cam, B), B, false) }); }
   // kirish: podyezd belgisi boʻlsa — hovli guruhidagi, oldi ochiq podyezd (fasad oʻrtasiga eng yaqini); yoʻq boʻlsa — yana boshqa hovli fasadi oʻrtasi.
   //   Kamera fasaddan 10 m, fasad boʻylab 8 m chetda (≈ 40°, 3/4 koʻrinish), odam boʻyi; nishon — kirish nuqtasi, 3 m balandlikda.
@@ -286,7 +289,7 @@ export function rakurslarQosh(bld: RkBld[], streets: RkStreet[], sunAz = 225, po
     const hmax = iv.length ? Math.max(...iv.map(x => B[x.i].top)) : Math.max(...grp.map(b => b.top));
     // kadr boʻyi: yer kesimidan 6 m pastdan eng baland bino tepasidan 3 m yuqorigacha (2 nuqtali — vertikallar tik, kadr siljiydi)
     const P: XY = [a[0] + ed[0] * (s0 + s1) / 2, a[1] + ed[1] * (s0 + s1) / 2], eye = Math.max(1.6, hmax * 0.4);
-    const D = Math.max(25, (s1 - s0) / 2 / tan, (hmax + 9) / 2 / (tan * 9 / 16)), half = D * tan * 9 / 16, bot = -6 - Math.max(0, 2 * half - (hmax + 9)) * 0.2, cy = bot + half;   // ortiqcha boʻy: 20 % — pastga, qolgani — osmon
+    const D = Math.max(25, (s1 - s0) / 2 / tan, (hmax + 9) / 2 / (tan * 9 / 16)), half = D * tan * 9 / 16, bot = -4, cy = bot + half;   // 16.12 (saytda sinov: keng hovlida kadrning pastki ~⅓ i qora yer edi): yer kesimidan faqat 4 m, ortiqcha boʻy — osmonga
     const pos: XY = [P[0] - ln[0] * D, P[1] - ln[1] * D];
     out.push({ id: 'kesimp', nom: RK_NOM.kesimp, pos: [pos[0], eye, pos[1]], tgt: [P[0], cy, P[1]], lens: 24, two: true, hint: HINT.kesimp, facts: facts(iv.length ? iv.map(x => B[x.i]) : grp, B, false), cut: { a, b: bb } }); }
   // aksonometriya: sahna «Akso» koʻrinishi, loyihaga moslab (kamera sahnada hisoblanadi)
