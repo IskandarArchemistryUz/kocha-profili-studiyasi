@@ -3281,10 +3281,41 @@ export class Scene3D {
       for (const c of cams) {
         const gy = (x: number, y: number) => this.H(x, y);   // relyef: koʻz balandligi yerdan
         this.setCamera({ mode: 'persp', pos: [c.pos[0], c.pos[1] + (c.pos[1] < 30 ? gy(c.pos[0], c.pos[2]) : 0), -c.pos[2]], target: [c.tgt[0], c.tgt[1] + (c.tgt[1] < 30 ? gy(c.tgt[0], c.tgt[2]) : 0), -c.tgt[2]], zoom: 1, lens: c.lens, twoPoint: c.two });
-        out.push({ cam: c, img: this.snapshot(ratio) });
+        const fg = c.fg ? this.balkonOldPlan(c.fg) : null; if (fg) this.scene.add(fg);
+        try { out.push({ cam: c, img: this.snapshot(ratio) }); }
+        finally { if (fg) { this.scene.remove(fg); fg.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); }); } }
       }
     } finally { this.ground.scale.copy(gs); this.setCamera(prev); }
     return out;
+  }
+
+  /**
+   * 16.12 (egasi: balkon fasadga yopishgan, chiqishi 1–2 m, panjara 1,1 m — masshtab toʻgʻri boʻlsin): balkon kadrining old plani
+   * haqiqiy oʻlchamda — plita, panjara (ustunchalar 12 sm qadamda, tutqich 1,1 m), dumaloq stol 0,75 m, ikki stul va oʻtirgan odam hajmi (bosh 1,25 m).
+   * Faqat shu kadr uchun sahnaga qoʻyiladi; Nano Banana 3 oʻlchamni oʻylab topmaydi, tayyor hajmni «jonlantiradi».
+   * Guruh oʻqlari: x — fasad boʻylab, y — balkon polidan yuqoriga, z — fasaddan tashqariga.
+   */
+  private balkonOldPlan(f: NonNullable<RkCam['fg']>): THREE.Group {
+    const G = new THREE.Group(); G.position.set(f.at[0], this.H(f.at[0], f.at[1]) + f.y, -f.at[1]); G.rotation.y = Math.atan2(f.n[0], -f.n[1]);
+    const mat = (c: number) => new THREE.MeshLambertMaterial({ color: c });
+    const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number, to: THREE.Object3D = G) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
+    const cyl = (r: number, hh: number, x: number, y: number, z: number, c: number) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, hh, 24), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; G.add(m); };
+    const z1 = f.z0 + f.d, hw = f.w / 2, RAIL = 0x3b3e42, WOOD = 0xa5754a;
+    box(f.w, 0.2, z1, 0, -0.1, z1 / 2, 0xcfcac2);                                   // plita (fasaddan panjaragacha)
+    box(f.w, 0.05, 0.07, 0, 1.075, z1 - 0.035, WOOD); box(f.w, 0.04, 0.04, 0, 0.08, z1 - 0.035, RAIL);   // old tutqich va pastki belbogʻ
+    for (const sx of [-1, 1]) { box(0.07, 0.05, f.d, sx * (hw - 0.035), 1.075, f.z0 + f.d / 2, WOOD); box(0.04, 0.04, f.d, sx * (hw - 0.035), 0.08, f.z0 + f.d / 2, RAIL); }
+    for (let x = -hw + 0.035; x <= hw - 0.03; x += 0.12) box(0.016, 0.97, 0.016, x, 0.565, z1 - 0.035, RAIL);
+    for (const sx of [-1, 1]) for (let z = f.z0 + 0.06; z < z1 - 0.06; z += 0.12) box(0.016, 0.97, 0.016, sx * (hw - 0.035), 0.565, z, RAIL);
+    // stol: oʻrtadan oʻngroqda, panjara yonida (guruh x oʻqi kadrda chapga qaraydi)
+    const tx = -0.45, tz = z1 - 0.45; cyl(0.3, 0.03, tx, 0.735, tz, 0xe9e6df); cyl(0.025, 0.72, tx, 0.36, tz, RAIL); cyl(0.2, 0.02, tx, 0.01, tz, RAIL);
+    // stul: oʻrindiq 0,45 m, suyanchiq 0,85 m; dir — stul qaragan tomon (x boʻylab)
+    const stul = (x: number, z: number, dir: 1 | -1) => { box(0.42, 0.04, 0.42, x, 0.45, z, RAIL); box(0.04, 0.42, 0.42, x - dir * 0.2, 0.66, z, RAIL); for (const a of [-1, 1]) for (const b of [-1, 1]) box(0.03, 0.43, 0.03, x + a * 0.18, 0.215, z + b * 0.18, RAIL); };
+    const px = 0.78, pz = z1 - 0.62, MAN = 0x8d9096;   // odam kadrning chap tomonida, stolga qarab oʻtiradi
+    stul(px, pz, -1); stul(-1.28, z1 - 0.55, 1);
+    // oʻtirgan odam hajmi (1,75 m li kattalar: oʻtirganda bosh tepasi ≈ 1,31 m)
+    box(0.24, 0.56, 0.4, px + 0.04, 0.76, pz, MAN); box(0.44, 0.15, 0.36, px - 0.2, 0.55, pz, MAN); box(0.13, 0.47, 0.32, px - 0.38, 0.235, pz, MAN);
+    { const hd = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), mat(MAN)); hd.position.set(px + 0.02, 1.2, pz); hd.castShadow = true; G.add(hd); }
+    return G;
   }
 
   /** Sahna rasmi; kadr nisbati berilsa — markazdan shu nisbatda kesiladi */

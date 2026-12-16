@@ -29,12 +29,19 @@ describe('rakurslar: 6 kanon kamera haqiqiy geometriyadan', () => {
     expect(inCone(k, b, 140).length).toBeGreaterThanOrEqual(2);
     expect(k.facts.floorsMin).toBeGreaterThanOrEqual(6); expect(k.facts.buildings).toBeUndefined();
   });
-  it('hovli va balkon — eng koʻp binoli guruh (g2) ichida; balkon 6–16 m balandlikda hovli markaziga qaraydi', () => {
+  it('hovli va balkon — eng koʻp binoli guruh (g2) ichida; balkon hovliga qaragan fasadda, fasadga tik, old plan haqiqiy oʻlchamda', () => {
     const { b, s } = korpus(), [, h, bk] = rakurslar(b, s);
     const g2 = b.filter(x => x.grp === 'g2'), cx = g2.reduce((t, x) => t + x.c[0], 0) / g2.length, cy = g2.reduce((t, x) => t + x.c[1], 0) / g2.length;
     expect(Math.hypot(h.pos[0] - cx, h.pos[2] - cy)).toBeCloseTo(22, 0); expect(h.pos[1]).toBeCloseTo(1.6);
     expect(bk.pos[1]).toBeGreaterThanOrEqual(6); expect(bk.pos[1]).toBeLessThanOrEqual(16);
-    expect(bk.tgt[0]).toBeCloseTo(cx, 5); expect(bk.tgt[2]).toBeCloseTo(cy, 5);
+    // fasadga yopishgan: kamera g2 binosining devoridan 0,3 m tashqarida, bino ichida emas; qarash — fasadga tik va hovli markazi tomonga
+    const f = bk.fg!; expect(f).toBeTruthy(); expect(f.d).toBeGreaterThanOrEqual(1); expect(f.d).toBeLessThanOrEqual(2);   // egasi: balkon chiqishi 1–2 m
+    expect(Math.hypot(bk.pos[0] - f.at[0], bk.pos[2] - f.at[1])).toBeCloseTo(0.3, 5);
+    expect(clear([bk.pos[0], bk.pos[2]], b, 0.2)).toBe(true); expect(clear([f.at[0] - f.n[0] * 0.5, f.at[1] - f.n[1] * 0.5], g2, 0)).toBe(false);
+    const dx = bk.tgt[0] - bk.pos[0], dy = bk.tgt[2] - bk.pos[2], dl = Math.hypot(dx, dy);
+    expect((dx * f.n[0] + dy * f.n[1]) / dl).toBeCloseTo(1, 5);
+    const cl = Math.hypot(cx - bk.pos[0], cy - bk.pos[2]); expect(((cx - bk.pos[0]) * f.n[0] + (cy - bk.pos[2]) * f.n[1]) / cl).toBeGreaterThan(0.6);
+    expect(bk.pos[1] - f.y).toBeCloseTo(1.6, 5); expect(bk.tgt[1]).toBeLessThan(bk.pos[1]);   // koʻz balkon polidan 1,6 m, sal pastga
   });
   it('detal — eng baland binoning ochiq uzun fasadi, devordan 12–26 m, 20 mm; dron quyosh tomondan 100 m, 35°; qush oʻq boʻylab 180 m', () => {
     const { b, s } = korpus(), [, , , d, dr, q] = rakurslar(b, s, 225);

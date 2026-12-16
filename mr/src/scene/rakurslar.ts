@@ -14,7 +14,10 @@ export interface RkStreet { id: string; a: XY[]; w: number }
 /** Kamera: pos/tgt — [x, balandlik, y] mahalliy metr (sahnaga oʻtkazishda z = −y) */
 export interface RkCam { id: RkId; nom: string; pos: [number, number, number]; tgt: [number, number, number]; lens: number; two: boolean;
   /** promptga (server PROJECT DESCRIPTION) — kadr turi va old plan */ hint: string;
-  /** server factsLine: kadrdagi binolar qavatlari (dron/qush — bino soni ham) */ facts: Record<string, number> }
+  /** server factsLine: kadrdagi binolar qavatlari (dron/qush — bino soni ham) */ facts: Record<string, number>;
+  /** old plan — sahnaga faqat shu kadr uchun haqiqiy oʻlchamda chiziladi (balkon: plita, panjara 1,1 m, stol, stullar, oʻtirgan odam hajmi).
+   *  at — fasad nuqtasi, n — fasaddan tashqariga, y — balkon poli (bino asosidan), w/d — panjara kengligi va balkon chiqishi, z0 — panjara fasaddan shuncha narida boshlanadi */
+  fg?: { at: XY; n: XY; y: number; w: number; d: number; z0: number } }
 
 /** 6 kadrning nomlari (tartib — egasi 16.12: 6 kadr toʻplami) */
 export const RK_NOM: Record<RkId, string> = {
@@ -23,7 +26,7 @@ export const RK_NOM: Record<RkId, string> = {
 const HINT: Record<RkId, string> = {
   kocha: 'Street view at eye level (1.6 m) from the roadway, 28 mm lens, two-point perspective. Keep the exact floor count of every building as in the base image; ground floors with shops and entrances along the sidewalk.',
   hovli: 'Inner residential courtyard at eye level (1.6 m), 24 mm lens: playgrounds, lawns and paths as in the base image; residents, children, benches, mature trees.',
-  balkon: 'View from a typical apartment balcony on an upper floor, 24 mm lens, camera at eye height 1.6 m standing in the balcony doorway. FOREGROUND (add), REAL-WORLD SCALE: a NARROW balcony projecting only 1.2 m from the facade (never a terrace), so only a thin strip of balcony floor is visible at the bottom edge; side walls or glass partitions to the neighbouring balconies at both edges; a slim metal railing with a timber handrail, 1.1 m high, close to the camera; a small bistro table (0.6 m across) with a coffee cup and a small potted plant, pushed against the railing; one adult (1.75 m) sitting sideways on a single chair, life-size, head slightly above the handrail. Keep everything beyond the railing exactly as in the base image.',
+  balkon: 'View from inside an apartment through the open balcony door, eye height 1.6 m, 24 mm lens, looking straight out, perpendicular to the facade. THE FOREGROUND IS MODELLED IN THE BASE IMAGE AT TRUE SCALE, keep its exact size and position: a balcony attached to the facade, only 1.5 m deep, a metal railing 1.1 m high with a timber handrail, a small round table, two chairs and a grey block figure seated on the left chair. Replace the grey block figure with one realistic adult sitting relaxed, same size and pose; turn the table and chairs into real bistro furniture with a coffee cup and a small potted plant on the table. Do not enlarge, widen or deepen the balcony, do not move the railing. Keep everything beyond the railing exactly as in the base image.',
   detal: 'Low-angle facade detail from the sidewalk, 20 mm wide lens, strong upward perspective. Realistic facade materials, window frames and ground-floor details as in the base image.',
   dron: 'Oblique drone view from about 100 m, 35 degrees downward, 35 mm lens, from the sun side. Roofs, courtyards and streets exactly as in the base image.',
   qush: "High bird's-eye view along the main street axis from about 180 m, 50 mm lens. The whole block layout, roofs and street grid exactly as in the base image.",
@@ -113,9 +116,24 @@ export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225): RkCam
   { const pos: XY = [Hc[0] - e[0] * 22, Hc[1] - e[1] * 22];
     const cam: RkCam = { id: 'hovli', nom: RK_NOM.hovli, pos: [pos[0], 1.6, pos[1]], tgt: [Hc[0] + e[0] * 20, 7, Hc[1] + e[1] * 20], lens: 24, two: true, hint: HINT.hovli, facts: {} };
     out.push({ ...cam, facts: facts(inCone(cam, B), B, false) }); }
-  // 3 Balkondan: burchak (markazdan eng uzoq) bino fasadi oldidan 16 m balandlikda hovli markaziga, 24 mm
-  { const pos: XY = [far.c[0] - e[0] * 10, far.c[1] - e[1] * 10], hgt = Math.min(16, Math.max(6, far.top * 0.6));
-    const cam: RkCam = { id: 'balkon', nom: RK_NOM.balkon, pos: [pos[0], hgt, pos[1]], tgt: [Hc[0], 0, Hc[1]], lens: 24, two: false, hint: HINT.balkon, facts: {} };
+  // 3 Balkondan (16.12, egasi: balkon fasadga yopishgan, chiqishi 1–2 m, panjara 1,1 m, toʻgʻridan): hovliga qaragan eng uzun OCHIQ fasad
+  //   oʻrtasi, 5-qavat (daraxtlar ustidan; past binoda — oxirgi qavat). Kamera xonada, balkon eshigidan 1 m ichkarida turgandek: 1,6 m, fasadga tik, 24 mm, 8° pastga.
+  //   Bino devori orqali qarab boʻlmaydi — kamera fasaddan 0,3 m tashqarida, balkon (chiqishi 1,5 m) undan 1,0–2,5 m oldinda chiziladi (fg): kadrda xuddi shu koʻrinish.
+  { let bf: { m: XY; n: XY; b: RkBld; sc: number } | null = null;
+    for (const b of grp) for (let i = 0; i < b.r.length; i++) {
+      const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 8) continue;
+      const m: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; let n = unit([-(q[1] - p[1]), q[0] - p[0]]);
+      if ((m[0] - b.c[0]) * n[0] + (m[1] - b.c[1]) * n[1] < 0) n = [-n[0], -n[1]];
+      const dC = Math.hypot(Hc[0] - m[0], Hc[1] - m[1]), al = dC ? ((Hc[0] - m[0]) * n[0] + (Hc[1] - m[1]) * n[1]) / dC : 0;
+      if (al < 0.6 || ![4, 10, 18, 26].every(d => B.every(x => !inPoly([m[0] + n[0] * d, m[1] + n[1] * d], x.r)))) continue;
+      const sc = al * Math.min(L, 30) / 30 + Math.min(dC, 60) / 120;
+      if (!bf || sc > bf.sc) bf = { m, n, b, sc };
+    }
+    if (!bf) bf = { m: [far.c[0] - e[0] * 10, far.c[1] - e[1] * 10], n: [-e[0], -e[1]], b: far, sc: 0 };   // ochiq fasad topilmadi — eski nuqta, markazga qarab
+    const { m, n, b } = bf, y = Math.max(0, Math.min(b.floors - 1, 4)) * (b.top / Math.max(1, b.floors)), eye = y + 1.6;
+    const pos: XY = [m[0] + n[0] * 0.3, m[1] + n[1] * 0.3];
+    const cam: RkCam = { id: 'balkon', nom: RK_NOM.balkon, pos: [pos[0], eye, pos[1]], tgt: [pos[0] + n[0] * 30, eye - 30 * Math.tan(8 * Math.PI / 180), pos[1] + n[1] * 30], lens: 24, two: false, hint: HINT.balkon, facts: {},
+      fg: { at: m, n, y, w: 3.4, d: 1.5, z0: 1.3 } };
     out.push({ ...cam, facts: facts(inCone(cam, B), B, false) }); }
   // 4 Fasad detali, pastdan: eng baland bino, uning eng uzun OCHIQ fasadi (oldi boʻsh) — fasad oʻrtasidan 35 % chetga, devordan
   //   max(12, 0,8·H) m narida, 1,2 m, 20 mm, 3/4 burchak. Ochiq fasad topilmasa — diagonal boʻylab tashqaridan (eski usul).
