@@ -1,5 +1,5 @@
-import { test, expect } from 'vitest';
-import { suggest, ELEM, fitout, blockRing, bearing, type Block, type ElKey } from '../../src/bogshunos/dastur';
+import { test, expect, describe, it } from 'vitest';
+import { suggest, suggestHovli, H4, ELEM, fitout, blockRing, bearing, type Block, type ElKey } from '../../src/bogshunos/dastur';
 
 const sportA = (p: Partial<Record<ElKey, number>>) => (Object.keys(p) as ElKey[]).filter(k => ELEM[k].zone === 'sport_yangi').reduce((s, k) => s + (p[k] ?? 0) * ELEM[k].w * ELEM[k].d, 0);
 
@@ -82,4 +82,22 @@ test('kichik bogʻda dastur izi maydonning 12 % idan oshmaydi; kirish saqlanadi'
   const cut = fitArea(P, 0.78), foot = (Object.keys(P) as ElKey[]).reduce((s, k) => s + (P[k] ?? 0) * ELEM[k].w * ELEM[k].d, 0);
   expect(cut.length).toBeGreaterThan(0); expect(foot).toBeLessThanOrEqual(0.78 * 10000 * 0.12); expect(P.kirish).toBe(1);
   expect(suggest('tuman', 15, 6000, { pitch: 0, play: 0, tarixiy: false }).prog.wc).toBe(5);
+});
+
+describe('suggestHovli — Master reja hovlisi, 4-jadval (16.12)', () => {
+  it('yetishmagan toifalarni qoʻshadi, kichik kattalar ehtiyojiga ixcham maydoncha', () => {
+    const r = suggestHovli(527, { bolalar: 427, kattalar: 0, sport: 683, xojalik: 0 });
+    expect(r.prog.kattalar_m).toBe(1);
+    expect(r.prog.sokin_bog ?? 0).toBe(0);
+    expect(r.prog.gulzor).toBe(1);
+    expect(r.why).toContain('4-jadval');
+    expect(r.why).toContain('Xoʻjalik');
+  });
+  it('hamma toifa yetarli boʻlsa — faqat gulzor', () => {
+    const r = suggestHovli(100, { bolalar: 80, kattalar: 20, sport: 250, xojalik: 40 });
+    expect(Object.keys(r.prog)).toEqual(['gulzor']);
+  });
+  it('H4 meʼyorlari: 0,7 + 0,1 + 2,0 + 0,3 = 3,1 m²/kishi', () => {
+    expect(H4.bolalar + H4.kattalar + H4.sport + H4.xojalik).toBeCloseTo(3.1);
+  });
 });
