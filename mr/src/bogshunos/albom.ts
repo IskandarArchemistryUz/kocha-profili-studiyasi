@@ -21,6 +21,9 @@ import { applyTreeEdits, type Edit } from './edits';
 import { akso, type AksoReq } from './akso';
 import type { VPart } from './vertikal';
 import { TIERS, TIER_ORD, ZONES } from './catalog';
+import { h4Areas } from './nazorat';
+import { sunHours } from './soya';
+import { H4, type H4K } from './dastur';
 
 export interface AlbomSrc {
   site: BgSite; data: BgData; C: Ctx; A: Analysis; cls: Uint8Array;
@@ -116,13 +119,33 @@ function scaleBar(x: number, y: number, P: Pj): string {
 }
 const north = (x: number, y: number) => `<path d="M${f2(x)} ${f2(y)}l2 5l-2 -1.4l-2 1.4Z" fill="${K.ink}"/>` + T(x, y + 8.5, 'N', { s: 2.4, w: 700, a: 'middle' });
 
+/** Master reja hovlisi (16.12): uchastka MR dan, aholi va 4-jadval */
+const isHov = (s: BgSite) => /^MR hovli:/.test((s as { src?: string }).src ?? '');
 /* ---------- xarita qatlamlari ---------- */
+/** Master reja koʻcha qismlari ranglari (albom: yumshoq, chizma fonida) */
+const STP: Record<string, string> = { qatnov: '#dedbd5', parkovka: '#e3e0da', avtobus: '#e2d6d2', tramvay: '#dcd7cd', velo: '#ead9cc', trotuar: '#f0ede7', yashil: '#d3e3c3', ajratuvchi: '#d3e3c3' };
+/** Master reja maydoncha jihozlari (core/playkit KitCol) */
+const KITC: Record<string, string> = { qum: '#efe0b4', jihoz: '#e2763c', yogoch: '#b07e52', oq: '#ffffff', gul: '#e79ab9', ekin: '#8ab467' };
+/** Master reja seksiyalari (uchastka tashqarisida): oq, soyali, qavat soni yozuvi */
+function mrBlds(C: AlbomSrc['C'], P: Pj): string {
+  let g = '';
+  for (const b of C.mrCtx?.blds ?? []) {
+    const r = b.mp[0]?.[0]; if (!r?.length) continue;
+    g += fillD(mp(P, b.mp), '#000', ` fill-opacity=".12" transform="translate(.5 .5)"`) + fillD(mp(P, b.mp), '#ffffff', ` stroke="${K.ink}" stroke-width=".2"`);
+    if (b.fl) { const c = r.reduce((t, q) => [t[0] + q[0] / r.length, t[1] + q[1] / r.length], [0, 0]) as XY; const [x, y] = P.p(c); g += T(x, y + 0.8, `${b.fl} q`, { s: 2.2, a: 'middle', c: K.mut }); }
+  }
+  return g;
+}
 function base(S: AlbomSrc, P: Pj, o: { grass?: boolean; trees?: 'full' | 'faint' | false; paths?: boolean } = {}): string {
   const C = S.C; let g = '';
   if (o.grass !== false) { let gr = ''; for (const f of S.data.osm) if (f.kind === 'pg' && f.k === 'landuse' && f.v === 'grass') gr += fillD(mp(P, f.g as MPoly), K.green, ' fill-opacity=".6"'); const id = `bgs${++CL}`; g += `<clipPath id="${id}"><path d="${P.d([S.site.boundary])}"/></clipPath><g clip-path="url(#${id})">${gr}</g>`; }
+  if (C.mrCtx?.block) g += fillD(mp(P, C.mrCtx.block), '#f7f5f1', ` stroke="${K.line}" stroke-width=".12"`);
+  for (const st of C.mrCtx?.streets ?? []) g += fillD(mp(P, st.mp), STP[st.part] ?? '#e3e0da');
   for (const l of C.lakes) g += fillD(mp(P, l), K.water, ` stroke="${K.waterL}" stroke-width=".15"`);
-  for (const c of C.canals) g += strokeD(P.ln(c), K.waterL, Math.max(0.5, 5 * P.k));
+  // Master reja loyihasida OSM ariqlari (qurilishdan oldingi holat) chizilmaydi — loyiha ularni almashtiradi
+  if (!C.mrCtx) for (const c of C.canals) g += strokeD(P.ln(c), K.waterL, Math.max(0.5, 5 * P.k));
   for (const b of C.blds) g += fillD(mp(P, b), K.block, ` stroke="${K.mut}" stroke-width=".12"`);
+  g += mrBlds(C, P);
   if (o.paths) for (const p of C.paths) g += strokeD(P.ln(p.g), '#fff', Math.max(0.35, 2.5 * P.k)) + strokeD(P.ln(p.g), K.mut, 0.1);
   if (o.trees) for (const t of C.trees) { const [x, y] = P.p(t.p); g += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(Math.max(0.3, Math.max(1.5, t.c / 2) * P.k))}" fill="${K.green2}" fill-opacity="${o.trees === 'faint' ? '.25' : '.55'}"/>`; }
   return g;
@@ -182,6 +205,7 @@ const ORD: string[] = TIER_ORD;
 function plan(S: AlbomSrc, V: Variant, P: Pj, o: { trees?: 'full' | 'faint'; gates?: boolean; items?: boolean } = {}): string {
   let g = base(S, P, { trees: o.trees ?? 'faint' });
   for (const [k, c] of PROG) if (V.prog[k]) g += fillD(mp(P, V.prog[k]), c, ` stroke="${K.mut}" stroke-width=".08"`);
+  for (const k of S.C.mrCtx?.kit ?? []) { const c = KITC[k.c] ?? '#8c7f6e'; if (k.pg) g += fillD(mp(P, k.pg), c, ` stroke="${K.ink}" stroke-width=".06"`); else if (k.ln) g += strokeD(P.ln(k.ln), k.c === 'chiziq' || k.c === 'oq' ? '#ffffff' : '#5b4a3a', 0.12); }
   for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t)) g += strokeD(P.ln(p.g), '#8c7f6e', Math.max(0.3, p.w * P.k + 0.3));
   for (const t of ORD) for (const p of V.paths.filter(q => q.tier === t)) g += strokeD(P.ln(p.g), TIER[t][0], Math.max(0.15, p.w * P.k), t === 'zina' ? ' stroke-dasharray=".25 .18"' : p.style === 'punktir' ? ` stroke-dasharray="${f2(Math.max(0.5, p.w * P.k * 1.6))} ${f2(Math.max(0.35, p.w * P.k))}" stroke-linecap="butt"` : '');
   for (const b of V.bridges) g += strokeD(P.ln(b.g), K.ink, b.w * P.k + 0.3) + strokeD(P.ln(b.g), '#fff', b.w * P.k);
@@ -207,9 +231,9 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
 
   /* 1. Titul */
   {
-    let g = T(W.x, W.y + 18, 'LANDSHAFT MASTER REJA', { s: 4, c: K.acc, w: 700 }) + T(W.x, W.y + 34, site.name, { s: 11, w: 700 }) + T(W.x, W.y + 44, `${site.place} · ${fmt(A.areaHa, 2)} ga · ${site.kind} bogʻi${site.rekonstruksiya ? ', rekonstruksiya' : ''}`, { s: 4, c: K.mut });
+    let g = T(W.x, W.y + 18, 'LANDSHAFT MASTER REJA', { s: 4, c: K.acc, w: 700 }) + T(W.x, W.y + 34, site.name, { s: 11, w: 700 }) + T(W.x, W.y + 44, `${site.place} · ${fmt(A.areaHa, 2)} ga · ${isHov(site) ? 'turar joy hovlisi (Master reja)' : `${site.kind} bogʻi`}${site.rekonstruksiya ? ', rekonstruksiya' : ''}`, { s: 4, c: K.mut });
     if (V) g += T(W.x, W.y + 54, `Tanlangan konsepsiya: ${V.name}`, { s: 3.6 });
-    const kp: [string, string][] = [[fmt(A.areaHa, 2), 'ga — maydon'], [fmt(Vs.N1), 'kishi bir vaqtda'], [fmt(A.trees.n), 'mavjud daraxt'], ...(V ? [[`${fmt(V.m.greenPct, 1)} %`, 'koʻkalamzor'] as [string, string]] : [])];
+    const kp: [string, string][] = [[fmt(A.areaHa, 2), 'ga — maydon'], isHov(site) ? [fmt(S.data.pop.reduce((t, c) => t + c.n, 0)), 'aholi'] : [fmt(Vs.N1), 'kishi bir vaqtda'], [fmt(A.trees.n), 'mavjud daraxt'], ...(V ? [[`${fmt(V.m.greenPct, 1)} %`, 'koʻkalamzor'] as [string, string]] : [])];
     kp.forEach(([v, l], i) => { const x = W.x + i * 48; g += L(x, W.y + 70, x, W.y + 92, K.line, 0.3) + T(x + 3, W.y + 82, v, { s: 8, w: 700, c: K.acc }) + T(x + 3, W.y + 89, l, { s: 2.6, c: K.mut }); });
     const r = { x: W.x + 190, y: FR.y + 3, w: W.w - 190, h: FR.h - STH - 8 }, P = proj(siteBB(S, 6), r, undefined, true);
     g += (V && PLT0 ? clip(r, render(S, V, P, PLT0)) : base(S, P, { trees: 'full' }) + border(S, P)) + north(r.x + r.w - 6, r.y + 2);
@@ -308,6 +332,23 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
     push('cheklov', 'Imkoniyat va cheklovlar', g, `1:${fmt(P.N)}`);
   }
 
+  /* 6. Hovli dasturi (Master reja hovlisi): 4-jadval toifalari — aholidan kerak, Master rejada bor, loyihada */
+  const hovli = isHov(site);
+  if (hovli && V) {
+    const pop = S.data.pop.reduce((t, c) => t + c.n, 0), have = h4Areas(V.prog), KS: [H4K, string][] = [['bolalar', 'Bolalar oʻyin maydonchalari'], ['kattalar', 'Kattalar dam olish maydonchalari'], ['sport', 'Sport maydonchalari'], ['xojalik', 'Xoʻjalik maydonchalari']];
+    const need = (k: H4K) => H4[k] * pop, sumN = KS.reduce((t, [k]) => t + need(k), 0), sumH = KS.reduce((t, [k]) => t + have[k], 0);
+    let g = T(W.x, W.y + 6, `Hovli dasturi: ${fmt(pop)} kishi × 4-jadval meʼyori = ${fmt(sumN)} m² maydoncha`, { s: 4.6, w: 700 })
+      + T(W.x, W.y + 13, 'ShNQ 2.07.01-23, 89-band, 4-jadval (N): bolalar 0,7 · kattalar 0,1 · sport 2,0 · xoʻjalik 0,3 m²/kishi; 86-band — koʻkalamzor ≥ 30 %', { s: 3.2 })
+      + T(W.x, W.y + 19, 'Master reja maydonchalari oʻz joyida saqlangan; yetishmagan qismi Bogʻshunos dasturiga qoʻshilgan, yoʻllar ularni kesib oʻtmaydi', { s: 2.4, c: K.mut });
+    const kp: [string, string][] = [[fmt(pop), 'aholi (Master reja)'], [`${fmt(sumH)} / ${fmt(sumN)}`, 'm² — maydonchalar'], [`${fmt(V.m.greenPct, 1)} %`, 'koʻkalamzor (≥ 30 %)'], [fmt(V.m.pathLen), 'm — yoʻlaklar']];
+    kp.forEach(([v, l], i) => { const x = W.x + i * (W.w / 4); g += L(x, W.y + 26, x, W.y + 50, K.line, 0.3) + T(x + 3, W.y + 40, v, { s: 10, w: 700, c: K.acc }) + T(x + 3, W.y + 47, l, { s: 2.6, c: K.mut }); });
+    g += T(W.x, W.y + 62, 'Maydonchalar balansi — 4-jadval', { s: 3.2, w: 700 }) + table(W.x, W.y + 66, [['Toifa', 70], ['m²/kishi', 25, 'r'], ['Kerak, m²', 30, 'r'], ['Loyihada, m²', 30, 'r'], ['%', 20, 'r']], KS.map(([k, l]) => [l, fmt(H4[k], 1), fmt(need(k)), fmt(have[k]), `${fmt(need(k) ? 100 * have[k] / need(k) : 100)} %`]), { rh: 6 }).g;
+    const bx = W.x + 210, mx = Math.max(...KS.map(([k]) => Math.max(need(k), have[k])), 1);
+    g += T(bx, W.y + 62, 'Kerak va loyihada', { s: 3.2, w: 700 });
+    KS.forEach(([k, l], i) => { const y = W.y + 70 + i * 16, bw = W.x + W.w - bx - 78; g += T(bx, y + 4, l, { s: 2.6 }) + R(bx + 50, y, bw * need(k) / mx, 5, K.line, 'none', 0) + R(bx + 50, y + 6, bw * have[k] / mx, 5, have[k] >= need(k) * 0.99 ? K.green2 : have[k] >= need(k) * 0.5 ? '#e0a63a' : K.acc, 'none', 0) + T(W.x + W.w, y + 4, `${fmt(need(k))} m²`, { s: 2.6, a: 'end', c: K.mut }) + T(W.x + W.w, y + 10, `${fmt(have[k])} m²`, { s: 2.6, a: 'end' }); });
+    g += legend(bx, W.y + 70 + KS.length * 16 + 2, [{ t: 'fill', c: K.line, l: 'Kerak (aholidan)' }, { t: 'fill', c: K.green2, l: 'Loyihada — bajarilgan' }, { t: 'fill', c: '#e0a63a', l: 'Loyihada — 50–99 %' }]).g;
+    push('dastur', 'Hovli dasturi — 4-jadval', g);
+  } else
   /* 6. Tashrif modeli va dastur */
   {
     let g = T(W.x, W.y + 6, `N₁ = min(A·q; P·s/k) = min(${fmt(Vs.A, 2)}·${Vs.q}; ${fmt(Vs.P)}·${fmt(Vs.s[0], 2)}/${Vs.k}) = min(${fmt(Vs.capacity)}; ${fmt(Vs.demand)}) = ${fmt(Vs.N1)} kishi`, { s: 4.6, w: 700 })
@@ -360,6 +401,31 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
         ['Asosiy / ikkinchi yoʻl', `${fmt(V.m.asosiy)} / ${fmt(V.m.ikkinchi)} m`], ['Soʻqmoq / sohil yoʻli', `${fmt(V.m.soqmoq)} / ${fmt(V.m.sohil)} m`], ['Rampa / zina', `${fmt(V.m.rampa)} / ${fmt(V.m.zina)} m`], ['Koʻpriklar', `${V.bridges.length} ta`], ['Oʻtloq', `${fmt(V.m.meadow)} m²`], ['Botqoq qirgʻoq', `${fmt(V.m.wetland)} m²`], ['Yomgʻir bogʻlari', `${fmt(V.m.rain)} m²`]], (() => { const rh = Math.min(5, (FR.y + FR.h - STH - 4 - W.y) * 0.6 / (V.items.length + 8)); return { fs: Math.min(2.15, rh * 0.62), rh }; })());
       g += T(x2, W.y - 2, 'Eksplikatsiya', { s: 3, w: 700 }) + t.g + legend(x2, W.y + t.h + 6, planLeg(V), 'Shartli belgilar', 2.1, { maxY: FR.y + FR.h - STH - 4, colW: w2 / 2 }).g;
       push('bosh', `Bosh reja — ${V.name}`, g, `1:${fmt(P.N)}`);
+    }
+    /* 9a. Hovli: quyosh va soya (21-iyun va 21-mart) — binolar (qavat × 3 m, P) va loyiha daraxtlari (T) */
+    if (hovli && PLT0 && C.mrCtx?.blds.length) {
+      const st = Math.max(2, G.step), pts: XY[] = [], play: boolean[] = [], pm = G.u8(); for (const pg of V.prog.bolalar ?? []) fillPoly(G, pm, pg);
+      for (let y = G.y0 + st / 2; y < G.y0 + G.ny * G.step; y += st) for (let x = G.x0 + st / 2; x < G.x0 + G.nx * G.step; x += st) { const k = G.idx(x, y); if (k >= 0 && C.site[k]) { pts.push([x, y]); play.push(pm[k] === 1); } }
+      const blds = C.mrCtx.blds.flatMap(b => b.mp.map(pg => ({ ring: pg[0], h: b.fl * 3 })));
+      const trees = PLT0.trees.map(t => ({ p: t.p, r: t.crown / 2, hc: Math.max(3, t.crown * 0.75) }));
+      const days: [string, number][] = [['21-iyun (yoz, eng uzun kun)', 172], ['21-mart (bahor tengkunligi)', 80]];
+      const HC: [number, string, string][] = [[2, '#41618a', '0–2 soat'], [4, '#7f9fc2', '2–4'], [6, '#c4d5e2', '4–6'], [8, '#f2e2b3', '6–8'], [10, '#f0bf78', '8–10'], [99, '#e48a57', '10 soatdan koʻp']];
+      const col = (h: number) => (HC.find(c => h <= c[0]) ?? HC[HC.length - 1])[1];
+      const hh = (PL.h - 10) / 2, rows: string[][] = []; let g = '';
+      days.forEach(([nm, doy], i) => {
+        const r = { x: PL.x, y: PL.y + i * (hh + 10), w: PL.w, h: hh }, P = proj(siteBB(S, 8), r), H = sunHours(pts, blds, trees, doy);
+        let m = base(S, P, { trees: false }); const cs = st * P.k;
+        pts.forEach((p, j) => { const [x, y] = P.p(p); m += `<rect x="${f2(x - cs / 2)}" y="${f2(y - cs / 2)}" width="${f2(cs + 0.02)}" height="${f2(cs + 0.02)}" fill="${col(H[j])}"/>`; });
+        g += clip(r, m + mrBlds(C, P) + border(S, P)) + T(r.x + 2, r.y + 4, nm, { s: 3, w: 700 }) + north(r.x + r.w - 6, r.y + 2) + (i === 1 ? scaleBar(r.x + 4, r.y + r.h - 8, P) : '');
+        const avg = H.reduce((t, v) => t + v, 0) / Math.max(1, H.length), pl = H.filter((_, j) => play[j]), pAvg = pl.length ? pl.reduce((t, v) => t + v, 0) / pl.length : NaN;
+        rows.push([nm.split(' (')[0], `${fmt(avg, 1)} soat`, pl.length ? `${fmt(pAvg, 1)} soat` : '—', `${fmt(100 * H.filter(v => v >= 3).length / Math.max(1, H.length))} %`, `${fmt(100 * H.filter(v => v <= 4).length / Math.max(1, H.length))} %`]);
+      });
+      const t = table(X2, W.y, [['Kun', W2 * 0.24], ['Hovli, oʻrtacha', W2 * 0.2, 'r'], ['Bolalar maydoni', W2 * 0.2, 'r'], ['≥ 3 soat quyosh', W2 * 0.18, 'r'], ['≤ 4 soat (soyali)', W2 * 0.18, 'r']], rows, { rh: 6 });
+      g += T(X2, W.y - 2, 'Quyoshli soatlar (quyosh vaqti 7:00–19:00)', { s: 3, w: 700 }) + t.g
+        + legend(X2, W.y + t.h + 6, HC.map(c => ({ t: 'fill' as const, c: c[1], l: c[2] })), 'Kun davomida quyosh tushadigan soatlar').g
+        + T(X2, W.y + t.h + 52, 'Hisob: Toshkent kengligi 41,3°; seksiyalar balandligi — qavat × 3 m (P); daraxt — loyiha toji (T).', { s: 2.3, c: K.mut })
+        + T(X2, W.y + t.h + 57, 'Yozda soyali joy — oʻrindiq, yoʻlak va bolalar maydoni uchun afzal; bahorda quyoshli joy — oʻyin va maysa uchun.', { s: 2.3, c: K.mut });
+      push('quyosh', 'Quyosh va soya', g, `1:${fmt(proj(siteBB(S, 8), { x: 0, y: 0, w: PL.w, h: hh }).N)}`);
     }
     /* 10. Daraxtlarni saqlash rejasi — ekish moduli qarorlari bilan */
     const PLT = PLT0!;

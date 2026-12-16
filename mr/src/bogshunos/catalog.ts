@@ -25,7 +25,7 @@ export const TIERS: Record<Tier, TierDef> = {
 export const TIER_ORD: Tier[] = ['ekotropa', 'soqmoq', 'yugurish', 'pastil', 'sohil', 'servis', 'velo', 'aralash', 'ikkinchi', 'promenada', 'asosiy', 'rampa', 'zina'];
 
 /** Zona turlari: hard — qattiq qoplama (koʻkalamzor ulushiga kirmaydi); hab — fauna moduli uchun yashash muhiti */
-export type ZoneKind = 'maydon' | 'bolalar' | 'sport_yangi' | 'otloq' | 'yomgir_bogi' | 'botqoq' | 'gulzor' | 'piknik' | 'it_maydon' | 'workout' | 'suv_oyin' | 'skeyt' | 'tadbir' | 'jamoat_bogi' | 'mevazor' | 'sokin_bog' | 'avtoturargoh' | 'xizmat' | 'swale' | 'suv_maydon' | 'tozalash' | 'qumlik' | 'ormoncha' | 'tepalik' | 'yovvoyi' | 'oyin_tabiiy' | 'sohil_pogona';
+export type ZoneKind = 'maydon' | 'bolalar' | 'sport_yangi' | 'otloq' | 'yomgir_bogi' | 'botqoq' | 'gulzor' | 'piknik' | 'it_maydon' | 'workout' | 'suv_oyin' | 'skeyt' | 'tadbir' | 'jamoat_bogi' | 'mevazor' | 'sokin_bog' | 'avtoturargoh' | 'xizmat' | 'swale' | 'suv_maydon' | 'tozalash' | 'qumlik' | 'ormoncha' | 'tepalik' | 'yovvoyi' | 'oyin_tabiiy' | 'sohil_pogona' | 'kattalar' | 'xojalik' | 'tajriba' | 'yongin';
 export interface ZoneDef { n: string; c: string; hard: boolean; price: string; hab: 'otloq' | 'maysa' | 'buta' | 'daraxt' | 'botqoq' | null; d?: string }
 export const ZONES: Record<ZoneKind, ZoneDef> = {
   maydon: { n: 'Maydon / kirish maydonchasi', c: '#e2d6c2', hard: true, price: 'z_maydon', hab: null },
@@ -55,6 +55,11 @@ export const ZONES: Record<ZoneKind, ZoneDef> = {
   tepalik: { n: 'Manzara tepaligi (yer haykali)', c: '#d8e3b0', hard: false, price: 'z_tepalik', hab: 'maysa', d: 'Qazilgan tuproqdan koʻtarilgan tepa: manzara nuqtasi, shamol va shovqin toʻsigʻi, yer balansi' },
   yovvoyi: { n: 'Yovvoyi tiklanish (yorilgan qoplama)', c: '#cfd8a8', hard: false, price: 'z_yovvoyi', hab: 'otloq', d: 'Mavjud asfalt yoki beton toʻliq buzilmaydi — kesik va yoriqlardan tabiiy suksessiya' },
   oyin_tabiiy: { n: 'Erkin oʻyin hududi (tabiiy elementlar)', c: '#f0cf9f', hard: false, price: 'bolalar', hab: null, d: 'Tayyor jihoz oʻrniga tepacha, xoda, tosh, suv — bola oʻzi oʻyin oʻylab topadi' },
+  /* 16.12 Master reja hovlisi (ShNQ 2.07.01-23, 89-band, 4-jadval; 667-band): Master rejadan keladi, variantlarda saqlanadi */
+  kattalar: { n: 'Kattalar dam olish maydonchasi', c: '#e9dcc2', hard: true, price: 'z_maydon', hab: null, d: '4-jadval: 0,1 m²/kishi, derazalardan ≥ 8 m' },
+  xojalik: { n: 'Xoʻjalik maydonchasi', c: '#d9d4ca', hard: true, price: 'z_maydon', hab: null, d: '4-jadval: 0,3 m²/kishi, derazalardan ≥ 20 m; chiqindi konteynerlari' },
+  tajriba: { n: 'Tajriba (jamoat) ekinzori', c: '#c6df9a', hard: false, price: 'z_jamoat', hab: 'otloq' },
+  yongin: { n: 'Yongʻin-qutqaruv oʻtish yoʻli', c: '#e2ddd2', hard: true, price: 'z_maydon', hab: null, d: '667-band: bino balandligiga qarab 3,5 / 4,2 / 6,0 m; ustiga daraxt ekilmaydi (676-band)' },
   sohil_pogona: { n: 'Suvga tushuvchi pogʻonalar', c: '#e3c9a3', hard: true, price: 'z_pogona', hab: null, d: 'Keng zinapoya-oʻtirgʻich: suv sathi oʻzgarsa ham ishlaydi' },
 };
 export const ZONE_GROUPS: [string, ZoneKind[]][] = [

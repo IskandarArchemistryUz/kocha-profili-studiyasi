@@ -5,21 +5,35 @@
  * 480 — mavjud daraxtlar saqlanadi; ShNQ 2.07.02-24 — MGN yoʻllari nishabi ≤ 5 %. 4-jadval masofalari (bolalar 10 m, sport 10–40 m,
  * it maydoni 40 m) turar joy hududi uchun — bogʻ chegarasiga nisbatan oʻxshashlik boʻyicha qoʻllanadi (P). Qolganlari — loyiha qoidasi (T).
  */
-import type { XY, Tag } from './types';
+import type { XY, Tag, MPoly } from './types';
 import type { Ctx, Analysis } from './analyze';
 import type { DesignOut } from './design';
 import { distance, fillPoly } from './grid';
-import { ELEM, blockRing, bearing, fitout, bldNeed, bldDist } from './dastur';
+import { ELEM, blockRing, bearing, fitout, bldNeed, bldDist, H4, H4_OF, type H4K } from './dastur';
 
 export interface QcRow { k: string; v: string; s: 'ok' | 'ogoh' | 'xato'; t: Tag; n?: string }
 
-export function qc(C: Ctx, A: Analysis, DO: DesignOut): QcRow[] {
+/** opt.hovli (16.12, egasi: «hovli uchun 86-band 30 %»): Master reja hovlisi — ShNQ 2.07.01-23, 86-band (koʻkalamzor ≥ 30 %), bogʻ minimal maydoni tekshirilmaydi */
+export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { hovli?: boolean; pop?: number; pods?: XY[] } = {}): QcRow[] {
   const G = C.G, V = DO.V, R: QcRow[] = [], B = V.blocks ?? [];
   const add = (k: string, v: string, s: QcRow['s'], t: Tag, n?: string) => R.push({ k, v, s, t, n });
   const nm = (els: string[]) => [...new Set(els.map(e => ELEM[e as keyof typeof ELEM]?.n ?? e))].join(', ');
   // 1. normalar
-  add('Koʻkalamzor ulushi', `${V.m.greenPct.toFixed(1)} %`, V.m.greenPct >= 70 ? 'ok' : 'xato', 'N', 'ShNQ 2.07.01-23, 491-band: ≥ 70 %');
-  add('Bogʻ maydoni', `${A.areaHa.toFixed(2)} ga`, A.minOk ? 'ok' : 'ogoh', 'N', `ShNQ 2.07.01-23, 490-band: ≥ ${A.minHa} ga`);
+  if (opt.hovli) {
+    add('Koʻkalamzor ulushi (hovli)', `${V.m.greenPct.toFixed(1)} %`, V.m.greenPct >= 30 ? 'ok' : 'xato', 'N', 'ShNQ 2.07.01-23, 86-band: turar joy hududida koʻkalamzor ≥ 30 %');
+    // 16.12 (egasi: «mantiqni kuchaytirish»): 4-jadval toifalari alohida — Master reja maydonchalari + variant elementlari
+    if ((opt.pop ?? 0) > 0) { const got = h4Areas(V.prog), NM: Record<H4K, string> = { bolalar: 'Bolalar oʻyin maydonchalari', kattalar: 'Kattalar dam olish maydonchalari', sport: 'Sport maydonchalari', xojalik: 'Xoʻjalik maydonchalari' };
+      // hovli kichik (talab maydonning 60 % idan koʻp — joylab boʻlmaydi): yetishmovchilik Master reja miqyosida hal qilinadi — xato emas, ogohlantirish
+      const tot = (opt.pop ?? 0) * 3.1, siteM2 = A.areaHa * 1e4, tight = tot > 0.6 * siteM2;
+      if (tight) add('Hovli sigʻimi', `talab ${Math.round(tot)} m² — hovlining ${Math.round(100 * tot / siteM2)} %`, 'ogoh', 'T', 'Bu hovliga 4-jadval maydonchalari toʻliq sigʻmaydi: yetishmagani Master rejada loyiha miqyosida (89–90-band), qoʻshni hovli, stilobat tomi yoki mahalla maydonchasida hisoblanadi');
+      for (const k of ['bolalar', 'kattalar', 'sport', 'xojalik'] as H4K[]) { const need = H4[k] * opt.pop!, g = got[k];
+        add(NM[k], `${Math.round(g)} / ${Math.round(need)} m²`, g >= need * 0.99 ? 'ok' : g >= need * 0.5 || tight ? 'ogoh' : 'xato', 'N', `ShNQ 2.07.01-23, 89-band, 4-jadval: ${String(H4[k]).replace('.', ',')} m²/kishi${k === 'kattalar' ? '; sokin bogʻ va piknik joyi ham hisoblanadi (T)' : k === 'xojalik' ? '; Master rejada qoʻyiladi (chiqindi konteynerlari)' : ''}. 90-band: sharoitga qarab ikki baravargacha qisqartirish mumkin`); } }
+    if (opt.pods?.length) { const dH = distance(C.G, DO.masks.hard); const off = opt.pods.filter(p => { const k = C.G.idx(p[0], p[1]); return k < 0 || dH[k] > 4; }).length;
+      add('Podyezdlar yoʻlakka ulangan', `${opt.pods.length - off} / ${opt.pods.length}`, off ? 'xato' : 'ok', 'T', 'har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)'); }
+    const fire = V.prog.yongin; add('Yongʻin-qutqaruv oʻtish yoʻli', fire?.length ? 'Master rejadan, saqlangan' : 'hovlida talab qilinmaydi (Master reja)', 'ok', 'N', 'ShNQ 2.07.01-23, 667-band: binolarga yongʻin mashinasi kelishi; ustiga daraxt ekilmaydi (676-band)');
+  }
+  else { add('Koʻkalamzor ulushi', `${V.m.greenPct.toFixed(1)} %`, V.m.greenPct >= 70 ? 'ok' : 'xato', 'N', 'ShNQ 2.07.01-23, 491-band: ≥ 70 %');
+    add('Bogʻ maydoni', `${A.areaHa.toFixed(2)} ga`, A.minOk ? 'ok' : 'ogoh', 'N', `ShNQ 2.07.01-23, 490-band: ≥ ${A.minHa} ga`); }
   if (A.visitors.N1 > 0) add('Bir vaqtdagi tashrifchilar zichligi', `${Math.round(A.visitors.perHa)} kishi/ga`, A.visitors.perHa <= A.visitors.q ? 'ok' : 'ogoh', 'N', `ShNQ 2.07.01-23, 501-band: ≤ ${A.visitors.q} kishi/ga`);
   else add('Xizmat radiusidagi aholi', 'maʼlumot yoʻq', 'ogoh', 'T', 'aholi soni olinmadi — tashrifchilar, hojatxona va sport ehtiyoji hisoblanmadi; 3-qadamda qayta yuklang');
   add('Yirik daraxtlar (≥ 40 sm) bilan ziddiyat', `${V.m.conflictBig} ta`, V.m.conflictBig === 0 ? 'ok' : 'xato', 'N', 'ShNQ 2.07.01-23, 480-band: mavjud daraxtlar saqlanadi');
@@ -58,4 +72,10 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut): QcRow[] {
   for (let i = 0; i < S.length; i++) { const k = at(S[i].p); if (k >= 0 && dHard[k] < S[i].r - 0.5) sPath++; for (let j = i + 1; j < S.length; j++) if (Math.hypot(S[i].p[0] - S[j].p[0], S[i].p[1] - S[j].p[1]) < S[i].r + S[j].r - 0.05) sOver++; }
   if (S.length) add('Oʻyin jihozlari xavfsizlik zonalari', sOver || sPath ? `${sOver} kesishish, ${sPath} ta yoʻlga chiqqan` : `${S.length} zona — toza`, sOver || sPath ? 'xato' : 'ok', 'A', 'EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi');
   return R;
+}
+/** Variant zonalaridan 4-jadval toifalari maydoni, m² (H4_OF boʻyicha) */
+export function h4Areas(prog: Record<string, MPoly>): Record<H4K, number> {
+  const o: Record<H4K, number> = { bolalar: 0, kattalar: 0, sport: 0, xojalik: 0 };
+  for (const [k, mp] of Object.entries(prog)) { const t = H4_OF[k]; if (!t) continue; for (const pg of mp) { let a = 0; for (let i = 0; i < pg[0].length; i++) { const p = pg[0][i], q = pg[0][(i + 1) % pg[0].length]; a += p[0] * q[1] - q[0] * p[1]; } o[t] += Math.abs(a / 2); for (const h of pg.slice(1)) { let b = 0; for (let i = 0; i < h.length; i++) { const p = h[i], q = h[(i + 1) % h.length]; b += p[0] * q[1] - q[0] * p[1]; } o[t] -= Math.abs(b / 2); } } }
+  return o;
 }

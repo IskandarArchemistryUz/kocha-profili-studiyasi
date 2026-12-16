@@ -19,7 +19,7 @@ import { Grid, fillPoly, distance, contour, simplify, len } from './grid';
 import { furnById } from './library';
 
 export type ElKey = 'basket' | 'streetbol' | 'voleybol' | 'futbol_k' | 'futbol' | 'tennis' | 'stol_tennis' | 'workout' | 'skeyt'
-  | 'bolalar_k' | 'bolalar_m' | 'suv_oyin' | 'piknik' | 'sokin_bog' | 'gulzor' | 'tadbir' | 'it_maydon' | 'kirish' | 'wc' | 'kafe' | 'ijara';
+  | 'bolalar_k' | 'bolalar_m' | 'suv_oyin' | 'piknik' | 'sokin_bog' | 'kattalar_m' | 'gulzor' | 'tadbir' | 'it_maydon' | 'kirish' | 'wc' | 'kafe' | 'ijara';
 export type ElGrp = 'xizmat' | 'sport' | 'bolalar' | 'sokin' | 'yashil' | 'tadbir';
 /** w × d — egallaydigan joy (xavfsizlik chetlari bilan), pw × pd — oʻyin maydoni; noise: 0 sokin, 1 oʻrta, 2 shovqinli; trees — eng koʻp kesiladigan daraxt */
 export interface ElDef { n: string; grp: ElGrp; zone: string; w: number; d: number; pw?: number; pd?: number; ns: boolean; noise: 0 | 1 | 2; edge: number; trees: number; src: 'A' | 'T'; note: string; /** darvozadan ichkariga masofa, m — xizmat elementlari darvoza oqimiga bogʻlanadi */ anchor?: number; /** bir xil elementlar orasidagi eng kam masofa, m */ gap?: number }
@@ -46,23 +46,24 @@ export const ELEM: Record<ElKey, ElDef> = {
   wc: { n: 'Hojatxona', grp: 'xizmat', zone: 'xizmat', w: 8, d: 6, ns: false, noise: 1, edge: 3, trees: 1, src: 'T', note: 'modul, MGN kabinasi bilan; suv, kanalizatsiya, elektr', anchor: 18, gap: 150 },
   kafe: { n: 'Kafe paviloni', grp: 'xizmat', zone: 'xizmat', w: 18, d: 13, ns: false, noise: 1, edge: 6, trees: 2, src: 'T', note: 'pavilon 10 × 8 m va ochiq terrasa', anchor: 45, gap: 200 },
   ijara: { n: 'Ijara punkti', grp: 'xizmat', zone: 'xizmat', w: 8, d: 6, ns: false, noise: 1, edge: 3, trees: 1, src: 'T', note: 'velosiped, samokat, oʻyin anjomlari', anchor: 28, gap: 200 },
+  kattalar_m: { n: 'Kattalar dam olish maydonchasi', grp: 'sokin', zone: 'kattalar', w: 10, d: 8, ns: false, noise: 0, edge: 4, trees: 1, src: 'A', note: 'pergola, oʻrindiqlar, shaxmat stoli; 4-jadval 0,1 m²/kishi' },
   it_maydon: { n: 'It sayr maydoni', grp: 'sokin', zone: 'it_maydon', w: 30, d: 20, ns: false, noise: 2, edge: 15, trees: 2, src: 'T', note: 'toʻsiqli; binolardan 40 m (4-jadval, P)' },
 };
 export const EL_GROUPS: [string, ElKey[]][] = [
   ['Sport', ['basket', 'streetbol', 'voleybol', 'futbol_k', 'futbol', 'tennis', 'stol_tennis', 'workout', 'skeyt']],
   ['Bolalar', ['bolalar_k', 'bolalar_m', 'suv_oyin']],
-  ['Sokin dam olish va tadbir', ['sokin_bog', 'piknik', 'gulzor', 'tadbir', 'it_maydon']],
+  ['Sokin dam olish va tadbir', ['sokin_bog', 'kattalar_m', 'piknik', 'gulzor', 'tadbir', 'it_maydon']],
   ['Xizmat va kirish', ['kirish', 'wc', 'kafe', 'ijara']],
 ];
 /** Yumshoq elementlar: daraxtlar saqlanadi (soya — afzallik), shuning uchun daraxt soni cheklanmaydi; yengillari yirik daraxt ildiz zonasida ham boʻlishi mumkin */
-const SOFT = new Set<ElKey>(['bolalar_k', 'bolalar_m', 'piknik', 'sokin_bog', 'gulzor', 'it_maydon', 'kirish']), LIGHT = new Set<ElKey>(['piknik', 'sokin_bog', 'gulzor', 'kirish']);   // kirish maydonchasi: yengil jihozlar daraxtlar orasida, mavjud qoplama ustida ham boʻlishi mumkin
+const SOFT = new Set<ElKey>(['bolalar_k', 'bolalar_m', 'piknik', 'sokin_bog', 'kattalar_m', 'gulzor', 'it_maydon', 'kirish']), LIGHT = new Set<ElKey>(['piknik', 'sokin_bog', 'kattalar_m', 'gulzor', 'kirish']);   // kirish maydonchasi: yengil jihozlar daraxtlar orasida, mavjud qoplama ustida ham boʻlishi mumkin
 export type Prog = Partial<Record<ElKey, number>>;
 export interface Block { id: string; el: ElKey; p: XY; a: number; rule: string }
 
 /** Sukut dastur: bogʻ turi, maydoni (ga), bir vaqtdagi tashrif (N1), mavjud sport (m²) va bolalar maydonlari soni */
 /** Dastur elementlari jami izi bogʻ maydonining 12 % idan oshmaydi (T: koʻkalamzor ≥ 70 % — 491-band — va yoʻllar uchun joy qoladi);
  *  oshsa — avval ikkinchi darajalilari bittadan kamaytiriladi. Kirish, hojatxona va kichik bolalar maydoni saqlanadi. */
-const TRIM: ElKey[] = ['tadbir', 'it_maydon', 'suv_oyin', 'skeyt', 'ijara', 'kafe', 'tennis', 'futbol', 'voleybol', 'futbol_k', 'basket', 'streetbol', 'stol_tennis', 'piknik', 'gulzor', 'sokin_bog', 'bolalar_m', 'workout', 'kirish'];
+const TRIM: ElKey[] = ['tadbir', 'it_maydon', 'suv_oyin', 'skeyt', 'ijara', 'kafe', 'tennis', 'futbol', 'voleybol', 'futbol_k', 'basket', 'streetbol', 'stol_tennis', 'piknik', 'gulzor', 'sokin_bog', 'kattalar_m', 'bolalar_m', 'workout', 'kirish'];
 export function fitArea(P: Prog, ha: number, share = 0.12): string[] {
   const cap = ha * 10000 * share, foot = () => (Object.keys(P) as ElKey[]).reduce((s, k) => s + (P[k] ?? 0) * ELEM[k].w * ELEM[k].d, 0), cut: string[] = [];
   for (let guard = 0; foot() > cap && guard < 200; guard++) { const k = TRIM.find(x => (P[x] ?? 0) > (x === 'kirish' || x === 'sokin_bog' || x === 'gulzor' ? 1 : 0)); if (!k) break; P[k] = (P[k] ?? 0) - 1; if (!P[k]) delete P[k]; cut.push(ELEM[k].n); }
@@ -96,6 +97,30 @@ function suggest0(kind: BgSite['kind'], ha: number, N1: number, has: { pitch: nu
   add('bolalar_k', Math.max(0, 1 - Math.min(1, has.play))); add('bolalar_m', ha >= 10 ? 2 : 1); if (ha >= 6) add('suv_oyin');
   add('piknik', ha >= 10 ? 3 : 2); add('sokin_bog', 2); add('gulzor', 2); if (ha >= 8) add('tadbir'); if (ha >= 4) add('it_maydon');
   return { prog: P, sportNeed: need, why: `Sport: 33-jadval boʻyicha ${norm} m², bogʻ maydonining 4 % i — ${cap} m², mavjudi ${Math.round(has.pitch)} m² → yangi ${need} m² gacha.` };
+}
+
+/** 16.12 Master reja hovlisi: ShNQ 2.07.01-23, 89-band, 4-jadval — hovli maydonchalari, m²/kishi (N) */
+export const H4 = { bolalar: 0.7, kattalar: 0.1, sport: 2.0, xojalik: 0.3 } as const;
+export type H4K = keyof typeof H4;
+/** zona → 4-jadval toifasi; sokin bogʻ va piknik joyi — kattalar dam olishi hisoblanadi (T: oʻrindiqli sokin maydoncha) */
+export const H4_OF: Record<string, H4K> = { bolalar: 'bolalar', oyin_tabiiy: 'bolalar', suv_oyin: 'bolalar', kattalar: 'kattalar', sokin_bog: 'kattalar', piknik: 'kattalar', sport_yangi: 'sport', sport_mavjud: 'sport', workout: 'sport', xojalik: 'xojalik' };
+/**
+ * Hovli dasturi (16.12, egasi: «mantiqni kuchaytirish»): Master reja qoʻygan maydonchalar (have) saqlanadi, 4-jadval boʻyicha yetishmagani
+ * elementlar bilan qoʻshiladi: bolalar — kichik (180 m²) va katta (416 m²) maydon; sport — workout, streetbol, stol tennisi, basketbol
+ * (yetishmovchilikka eng yaqin toʻplam); kattalar — sokin bogʻ. Har hovlida bitta gulzor (T). Xoʻjalik maydonchasi — Master rejada (chiqindi).
+ */
+export function suggestHovli(pop: number, have: Record<H4K, number>, siteHa = 0): { prog: Prog; sportNeed: number; why: string } {
+  const P: Prog = {}, add = (k: ElKey, n = 1) => { if (n > 0) P[k] = (P[k] ?? 0) + n; };
+  const need = (k: H4K) => Math.max(0, Math.round(H4[k] * pop - have[k])), A = (k: ElKey) => ELEM[k].w * ELEM[k].d;
+  const dB = need('bolalar'), dK = need('kattalar'), dS = need('sport'), dX = need('xojalik');
+  if (dB > 60) add('bolalar_k'); if (dB > A('bolalar_k') + 120) add('bolalar_m');
+  let s = dS; for (let g = 0; g < 6 && s > 50; g++) { const k = (['basket', 'streetbol', 'workout', 'stol_tennis'] as ElKey[]).find(e => A(e) <= s * 1.15 && (P[e] ?? 0) < (e === 'workout' ? 1 : 2)); if (!k) { if (!P.workout) add('workout'); break; } add(k); s -= A(k); }
+  // kattalar: kichik yetishmovchilikka — ixcham maydoncha (80 m²), katta hovlida — sokin bogʻ (320 m²)
+  if (dK > 0 || !have.kattalar) add(dK > 200 ? 'sokin_bog' : 'kattalar_m'); add('gulzor');
+  const f = (k: H4K) => `${k === 'bolalar' ? 'bolalar' : k === 'kattalar' ? 'kattalar' : k === 'sport' ? 'sport' : 'xoʻjalik'} ${Math.round(have[k])} / ${Math.round(H4[k] * pop)} m²`;
+  // hovli kichik boʻlsa: yangi elementlar izi hovlining 30 % idan oshmaydi (qolgani — yoʻlak, maysa ≥ 30 %, yongʻin yoʻlagi; T)
+  const cut = siteHa > 0 ? fitArea(P, siteHa, 0.3) : [];
+  return { prog: P, sportNeed: dS, why: `4-jadval (${Math.round(pop)} kishi): ${(['bolalar', 'kattalar', 'sport', 'xojalik'] as H4K[]).map(f).join(', ')} — Master rejadagi maydonchalar saqlanadi, yetishmagani qoʻshiladi.${dX > 0 ? ' Xoʻjalik maydonchasi yetishmaydi — Master rejada (chiqindi joyi) qoʻshilsin.' : ''}${cut.length ? ` Hovliga sigʻmadi: ${[...new Set(cut)].join(', ')} — Master reja miqyosida hisoblanadi.` : ''}` };
 }
 
 /** Avtomatik taklifni variant xarakteriga moslash: A Saqlovchi — faqat sokin va yengil elementlar; B Faol — toʻliq dastur;
@@ -270,6 +295,7 @@ export function fitout(b: Block): { furn: { id: string; p: XY; a: number }[]; ma
     case 'bolalar_m': f('majmua', -6, -1); f('arg', 7, -2.4); f('batut', 1.5, 5.3); for (const u of [-9, -5, 5]) f('skameyka', u, E.d / 2 - 0.5); f('urna', E.w / 2 - 0.8, E.d / 2 - 0.5); f('ichimlik', -E.w / 2 + 0.8, E.d / 2 - 0.5); break;
     case 'suv_oyin': f('quruq_favvora', 0, 0); for (const u of [-4, 4]) f('skameyka', u, E.d / 2 - 0.5); break;
     case 'piknik': for (const [u, v] of [[-6, -2.5], [0, 2.5], [6, -2.5]]) f('piknik_stol', u, v); f('piknik_mgn', -6, 3.5); f('urna_2', E.w / 2 - 1, 0); break;
+    case 'kattalar_m': f('pergola', 0, -1.5); f('skameyka', -2.5, 2, Math.PI); f('skameyka', 2.5, 2, Math.PI); f('shaxmat', 0, 0.5); break;
     case 'sokin_bog': f('pergola', 0, -3); for (const u of [-6, 6]) { f('skameyka', u, 4, Math.PI); f('shaxmat', u, -4); } f('skameyka', 0, 4, Math.PI); break;
     case 'gulzor': f('skameyka', -4, E.d / 2 + 0.6, Math.PI); f('skameyka', 4, E.d / 2 + 0.6, Math.PI); break;
     case 'tadbir': f('podium', -E.w / 2 + 4, 0, Math.PI / 2); break;

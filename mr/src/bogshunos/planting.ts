@@ -53,7 +53,7 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
   const land = andNot(C.site, C.water), siteA = area(G, C.site), canopyOf = (m: Uint8Array) => { let n = 0; for (let k = 0; k < G.n; k++) if (m[k] && land[k]) n++; return n * G.cellA / siteA * 100; };
   const canopy0 = canopyOf(crown);
   // ---- 3. nomzod kataklar ----
-  const block = G.u8(); for (let k = 0; k < G.n; k++) block[k] = !C.site[k] || C.water[k] || C.bld[k] || cls[k] === 2 || M.hard?.[k] || M.sport_yangi?.[k] || M.sport_mavjud?.[k] || M.bolalar?.[k] || M.amfiteatr?.[k] || M.terrasa?.[k] || M.qushxona?.[k] || M.botqoq?.[k] ? 1 : 0;
+  const block = G.u8(); for (let k = 0; k < G.n; k++) block[k] = !C.site[k] || C.water[k] || C.bld[k] || cls[k] === 2 || M.hard?.[k] || M.sport_yangi?.[k] || M.sport_mavjud?.[k] || M.bolalar?.[k] || M.amfiteatr?.[k] || M.terrasa?.[k] || M.qushxona?.[k] || M.botqoq?.[k] || M.yongin?.[k] || M.kattalar?.[k] || M.xojalik?.[k] || M.tajriba?.[k] ? 1 : 0;   // hovli: yongʻin yoʻlagi (676-band), MR maydonchalari
   const dBld = distance(G, C.bld), dHard = distance(G, M.hard ?? G.u8()), dCrown = distance(G, crown), dW = distance(G, C.water), dPlay = distance(G, M.bolalar ?? G.u8());
   const main = G.u8(); for (const p of V.paths) if (p.tier === 'asosiy' || p.tier === 'sohil' || p.tier === 'ikkinchi') strokeLine(G, main, p.g, p.w); const dMain = distance(G, main);
   const R = rng(17), cand: { k: number; s: number; z: Zone }[] = [];

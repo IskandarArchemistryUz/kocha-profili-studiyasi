@@ -3,9 +3,11 @@
  * xato»): loyiha ichida (?p=) ochilgan Bogʻshunos uchun Master reja hujjatidan hudud nomzodlari — park dahalari, turar joy
  * dahalari hovlilari (daha − binolar izi), butun uchastka. Bogʻ chegarasi geografik koordinatada (LngLat).
  */
-import polygonClipping, { type Polygon } from 'polygon-clipping';
+import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
+import { bufferLocal } from '../core/limits';
 import type { Project } from '../core/doc';
-import { computePlan } from '../core/plan';
+import { computePlan, offsetLine } from '../core/plan';
+import { profileById, profileWidth, type PartKind } from '../core/profiles';
 import { frame, area, type XY } from '../core/geo';
 
 export type LL = [number, number];
@@ -15,14 +17,32 @@ const RES = new Set(['turar', 'yakka', 'aralash']);
 const close = (r: XY[]): [number, number][] => { const o = r.map(p => [p[0], p[1]] as [number, number]); const a = o[0], b = o[o.length - 1]; return a[0] === b[0] && a[1] === b[1] ? o : [...o, a]; };
 const open = (r: [number, number][]): XY[] => { const o = r.map(p => [p[0], p[1]] as XY); const a = o[0], b = o[o.length - 1]; return a && b && a[0] === b[0] && a[1] === b[1] ? o.slice(0, -1) : o; };
 
-/** Hovli: turar joy dahasi halqasidan binolar izi ayiriladi; eng katta yaxlit boʻlak (≥ 300 m²) — hovli */
+type PCRing = [number, number][];
+const netOf = (p: PCRing[]): number => area(open(p[0])) - p.slice(1).reduce((t, q) => t + area(open(q)), 0);
+const biggest = (mp: MultiPolygon): PCRing[] | null => (mp.filter(p => p[0].length >= 4).sort((a, b) => netOf(b as PCRing[]) - netOf(a as PCRing[]))[0] as PCRing[] | undefined) ?? null;
+/** Binolar «kamari» qalinligi: shu kenglikkacha boʻlgan oraliqlar (binolar orasi) hovli chegarasini koʻchaga chiqarmaydi (m) */
+const KAMAR = 9;
+/**
+ * Hovli: turar joy dahasi halqasidan binolar izi ayiriladi; eng katta yaxlit boʻlak (≥ 300 m²) — hovli.
+ * 16.12 3-tur (egasi: «uchastkadan tashqari faqat ulangan koʻcha qismi qoladi; bizga faqat landshaft uchastkasi kerak»):
+ * blokning koʻcha tomondagi chetlari (binolar orqasi) olinadi — morfologik yopish: binolar KAMAR m ga kengaytirib ayiriladi
+ * (oraliqlar yopiladi), ichki boʻlak qaytadan KAMAR m ga kengaytirilib, bino izlarisiz blok bilan kesishtiriladi.
+ */
 function courtyard(block: XY[], foot: XY[][]): { ring: XY[]; net: number } | null {
   try {
-    const cut = foot.length ? polygonClipping.difference([close(block)] as Polygon, ...foot.map(f => [close(f)] as Polygon)) : [[close(block)]];
-    // boʻlak maydoni — teshiklar (ichidagi binolar) ayirilgan holda; chegara — tashqi halqa
-    const net = (p: [number, number][][]) => area(open(p[0])) - p.slice(1).reduce((t, q) => t + area(open(q)), 0);
-    const best = cut.filter(p => p[0].length >= 4).sort((a, b) => net(b as [number, number][][]) - net(a as [number, number][][]))[0] as [number, number][][] | undefined;
-    return best && net(best) >= 300 ? { ring: open(best[0]), net: net(best) } : null;
+    const B: Polygon = [close(block)];
+    const cut = foot.length ? polygonClipping.difference(B, ...foot.map(f => [close(f)] as Polygon)) : [B];
+    const best0 = biggest(cut); if (!best0 || netOf(best0) < 300) return null;
+    if (!foot.length) return { ring: open(best0[0]), net: netOf(best0) };
+    const fat = foot.flatMap(f => bufferLocal(f, KAMAR, true));
+    const inner = biggest(polygonClipping.difference(B, ...fat));
+    if (!inner || netOf(inner) < 300) return { ring: open(best0[0]), net: netOf(best0) };
+    const back = bufferLocal(open(inner[0]), KAMAR, true), base: MultiPolygon = [best0 as Polygon];
+    // yopish natijasi boʻlak tanlash uchun: hovlidan yopish yetmagan yirik boʻlaklar (koʻcha tomondagi chetlar, ≥ 60 m²) olinadi;
+    // mayda boʻlaklar (burchaklardagi yoysimon qoldiqlar) qoladi — burchaklar toʻgʻri saqlanadi
+    const strips = polygonClipping.difference(base, ...back).filter(q => netOf(q as PCRing[]) >= 60);
+    const best = biggest(strips.length ? polygonClipping.difference(base, ...strips) : base);
+    return best && netOf(best) >= 300 ? { ring: open(best[0]), net: netOf(best) } : { ring: open(best0[0]), net: netOf(best0) };
   } catch { return null; }
 }
 
@@ -48,4 +68,115 @@ export function mrCandidates(doc: Project): MrCand[] {
 
 function pointIn(p: XY, r: XY[]): boolean {
   let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c;
+}
+
+/**
+ * 16.12 prototip (egasi: «Master rejadan Bogʻshunosga oʻtgach hovlidan tashqari atrofdagi binolar, seksiyalar koʻrinsin;
+ * hovli landshafti detalli jihozlar bilan, 3D da ham»; 16.12 2-tur: «faqat tanlangan blok, qolgan atrof kerak emas»): tanlangan
+ * kvartal konteksti — faqat kvartal ichidagi binolar (seksiyalar)
+ * (qavat, balandlik) va Master reja hovli landshafti (core/landscape: qoplama, maysa, yoʻlaklar, maydonchalar jihozlari bilan,
+ * daraxtlar, yongʻin yoʻlagi). Hammasi geografik koordinatada (LngLat) — Bogʻshunos oʻz kadrida mahalliyga oʻgiradi.
+ */
+export interface MrBld { id: string; ring: LL[]; floors: number; h: number; z0: number; inBlock: boolean; res: boolean; name?: string }
+export interface MrYardLL {
+  paving: LL[][][]; green: LL[][][]; paths: LL[][][]; fire: LL[][][];
+  play: { kind: string; ring: LL[]; area: number; kit: { c: string; f?: LL[]; l?: LL[] }[] }[];
+  kit: { c: string; f?: LL[]; l?: LL[] }[];
+  sport: { k: string; ring: LL[]; lines: LL[][] }[];
+  trees: LL[];
+  /** hovliga kirishlar: arka, binolar oraligʻi, podyezd — p nuqta, d hovli tomon yoʻnalish */
+  entries: { kind: string; p: LL; q: LL }[];
+  areas: { paving: number; green: number; play: number; paths: number };
+}
+/** Blok atrofidagi koʻcha boʻlaklari (profil qismlari boʻyicha): k — qism turi, mp — koʻpburchaklar (LngLat) */
+export interface MrStreetPart { k: PartKind; mp: LL[][][] }
+export interface MrCtx { block: number; blds: MrBld[]; yard: MrYardLL | null; pop: number; /** hovli uchastkasi (koʻcha chetlarisiz) */ blockRing: LL[]; /** butun blok (koʻchalar orasidagi) — 3D da yer, binolar tagi va koʻchagacha yopiq */ blockOuter: LL[]; /** 16.12 3-tur: blokka tutash koʻchalar (qatnov, trotuar, yashil…), blokdan 45 m gacha */ streets: MrStreetPart[]; /** koʻcha atrofi yeri — blokdan 45 m bufer (koʻchalar shu ustida; blok cheti bilan koʻcha orasida ochiq joy qolmaydi) */ ground: LL[][][] }
+
+/** Blokka tutash koʻchalar profil qismlari bilan (mahalliy): koʻtarilgan qismlar (trotuar, yashil, ajratuvchi) qatnov qismlaridan ayiriladi — chorrahada ustma-ust tushmaydi */
+function blockStreets(doc: Project, bring: XY[], fr: ReturnType<typeof frame>): { k: PartKind; mp: XY[][][] }[] {
+  const ROAD = new Set<PartKind>(['qatnov', 'parkovka', 'avtobus', 'tramvay', 'velo']);
+  const near = (ax: XY[], hw: number) => ax.some(p => bring.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < hw + 60)) && bring.some(q => distSeg(q, ax) <= hw + 2);
+  const clipMP = bufferLocal(bring, 45, true) as MultiPolygon;
+  const parts: { k: PartKind; mp: MultiPolygon }[] = [];
+  for (const st of doc.streets) {
+    const prof = profileById(st.profile), W = profileWidth(prof), ax = st.axis.map(fr.toLocal); if (ax.length < 2 || !near(ax, W / 2)) continue;
+    let off = -W / 2;
+    for (const pt of prof.parts) {
+      const a = offsetLine(ax, off), b = offsetLine(ax, off + pt.w).reverse(); off += pt.w;
+      const ring = [...a, ...b]; if (ring.length < 3) continue;
+      try { const mp = polygonClipping.intersection([close(ring)] as Polygon, clipMP); if (mp.length) parts.push({ k: pt.k, mp }); } catch { /* sukut */ }
+    }
+  }
+  if (!parts.length) return [];
+  const roads = parts.filter(p => ROAD.has(p.k)).map(p => p.mp), roadU = roads.length ? polygonClipping.union(roads[0], ...roads.slice(1)) : [];
+  const out: { k: PartKind; mp: XY[][][] }[] = [];
+  const toXY = (mp: MultiPolygon): XY[][][] => mp.map(pg => pg.map(r => open(r as PCRing)));
+  for (const p of parts) {
+    let mp = p.mp;
+    if (!ROAD.has(p.k) && roadU.length) { try { mp = polygonClipping.difference(mp, roadU); } catch { /* sukut */ } }
+    if (mp.length) out.push({ k: p.k, mp: toXY(mp) });
+  }
+  return out;
+}
+const distSeg = (p: XY, ax: XY[]): number => { let d = Infinity; for (let i = 1; i < ax.length; i++) { const a = ax[i - 1], b = ax[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); d = Math.min(d, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)); } return d; };
+
+export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
+  const m = /^(?:hovli|park):(\d+)$/.exec(id); if (!m) return null;
+  const bi = +m[1], fr = frame(doc.origin);
+  let blocks: ReturnType<typeof computePlan>['blocks'] = [];
+  try { blocks = computePlan(doc).blocks; } catch { return null; }
+  const bring = blocks[bi]?.rings[0]; if (!bring) return null;
+  // 3-tur: kontekst chegarasi — hovli uchastkasi (koʻcha tomondagi chetlarsiz); binolar — butun blokdagilar (shaffof)
+  const footAll = doc.buildings.filter(b => b.floors > 0).map(b => b.footprint.map(fr.toLocal)).filter(f => f.some(p => pointIn(p, bring)));
+  const ring = courtyard(bring, footAll)?.ring ?? bring;
+  const LLr = (r: XY[]): LL[] => r.map(p => fr.toGeo(p) as LL);
+  const LLm = (mp: XY[][][]): LL[][][] => mp.map(pg => pg.map(LLr));
+  const { bLevels } = await import('../core/levels');
+  const near = (f: XY[]) => f.some(p => pointIn(p, bring));   // 16.12 2-tur: faqat blok ichidagilar
+  const blds: MrBld[] = [];
+  for (const b of doc.buildings) {
+    if (!(b.floors > 0) || b.footprint.length < 3) continue;
+    const f = b.footprint.map(fr.toLocal); if (!near(f)) continue;
+    let h = b.floors * doc.settings.floorHeight, z0 = 0;
+    try { const L = bLevels(doc.settings, b); h = L.h; z0 = L.z0; } catch { /* sukut */ }
+    blds.push({ id: b.id, ring: b.footprint.map(p => [p[0], p[1]] as LL), floors: b.floors, h, z0, inBlock: f.some(p => pointIn(p, bring)), res: RES.has(b.use as string), name: (b as { name?: string }).name });
+  }
+  let yard: MrYardLL | null = null;
+  try {
+    const { landscape } = await import('../core/landscape');
+    const y = landscape(doc).find(q => q.block === bi);
+    // hovli uchastkasiga kesish: qoplama/maysa/yoʻlak/yongʻin yoʻlagi — kesishma; maydoncha/sport/jihoz/daraxt — markazi ichida boʻlsa
+    const H: Polygon = [close(ring)], clip = (mp: XY[][][]): XY[][][] => { try { return polygonClipping.intersection(mp.map(pg => pg.map(close)) as MultiPolygon, H).map(pg => pg.map(r => open(r as PCRing))); } catch { return mp; } };
+    const cen = (r: XY[]): XY => r.reduce((t, p) => [t[0] + p[0] / r.length, t[1] + p[1] / r.length], [0, 0]) as XY;
+    const inH = (r: XY[] | undefined) => !!r?.length && pointIn(cen(r), ring);
+    const mpA = (mp: XY[][][]) => mp.reduce((t, pg) => t + area(pg[0]) - pg.slice(1).reduce((u, h) => u + area(h), 0), 0);
+    if (y) {
+      const paving = clip(y.paving), green = clip(y.green), paths = clip(y.paths), fire = y.fire ? clip(y.fire.lane) : [];
+      const play = y.play.filter(p => inH(p.ring)), sport = (y.sport ?? []).filter(q => inH(q.ring)), kit = (y.kit ?? []).filter(k => inH(k.f ?? k.l));
+      yard = {
+        paving: LLm(paving), green: LLm(green), paths: LLm(paths), fire: LLm(fire),
+        play: play.map(p => ({ kind: p.kind, ring: LLr(p.ring), area: p.area, kit: (p.kit ?? []).map(k => ({ c: k.c, ...(k.f ? { f: LLr(k.f) } : {}), ...(k.l ? { l: LLr(k.l) } : {}) })) })),
+        kit: kit.map(k => ({ c: k.c, ...(k.f ? { f: LLr(k.f) } : {}), ...(k.l ? { l: LLr(k.l) } : {}) })),
+        sport: sport.map(q => ({ k: q.k, ring: LLr(q.ring), lines: q.lines.map(LLr) })),
+        trees: y.trees.filter(p => pointIn(p, ring)).map(p => fr.toGeo(p) as LL),
+        entries: (y.entries ?? []).map(e => ({ kind: e.kind, p: fr.toGeo(e.p) as LL, q: fr.toGeo([e.p[0] + e.d[0] * 8, e.p[1] + e.d[1] * 8]) as LL })),
+        areas: { paving: mpA(paving), green: mpA(green), play: play.reduce((t, q) => t + q.area, 0), paths: mpA(paths) },
+      };
+    }
+  } catch (e) { console.warn('mr yard', e); }
+  // aholi: kvartaldagi turar joy binolari (derive bilan bir xil: m2PerPerson)
+  let pop = 0;
+  try {
+    const { deriveMemo } = await import('../core/derive');
+    const d = deriveMemo(doc) as unknown as { population?: number; resNet?: number };
+    const inRes = blds.filter(b => b.inBlock && b.res), all = doc.buildings.filter(b => b.floors > 0 && RES.has(b.use as string));
+    const fa = (rr: LL[], fl: number) => area(rr.map(p => fr.toLocal(p))) * fl;
+    const tot = all.reduce((t, b) => t + fa(b.footprint as LL[], b.floors), 0), mine = inRes.reduce((t, b) => t + fa(b.ring, b.floors), 0);
+    pop = tot > 0 && d.population ? Math.round(d.population * mine / tot) : 0;
+  } catch { pop = 0; }
+  let streets: MrStreetPart[] = [];
+  try { streets = blockStreets(doc, bring, fr).map(p => ({ k: p.k, mp: LLm(p.mp) })); } catch (e) { console.warn('mr streets', e); }
+  let ground: LL[][][] = [];
+  try { ground = LLm((bufferLocal(bring, 45, true) as MultiPolygon).map(pg => pg.map(r => open(r as PCRing)))); } catch { ground = []; }
+  return { block: bi, blds, yard, pop, blockRing: LLr(ring), blockOuter: LLr(bring), streets, ground };
 }
