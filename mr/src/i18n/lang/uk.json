@@ -9580,5 +9580,16 @@
 "Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.": "Техніко-економічне обґрунтування: для інвестора й банку, кожне рішення підкріплене цифрами.",
 "Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.": "Детальний майстер-план: результати всіх кроків для офіційної здачі.",
 "Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.": "Склад вибрано вручну. Натисніть рівень — список буде перебудовано за ним.",
-"«${n}» darajasi: ${b} sahifa": "Рівень «${n}»: сторінок — ${b}"
+"«${n}» darajasi: ${b} sahifa": "Рівень «${n}»: сторінок — ${b}",
+"xaritada chizish va harakatni sinash": "малювання на карті та перевірка руху",
+"Pavilyon": "Павільйон",
+"Peshtaxta": "Прилавок",
+"B2 (yashil bufer)": "B2 (озеленений буфер)",
+"B3 (fasad oldi)": "B3 (прифасадна зона)",
+"maxsus bufer (alleya, yashil zona)": "особливий буфер (алея, зелена зона)",
+"oraliq ≥ ${n} m": "крок ≥ ${n} м",
+"yoʻl chetidan ≥ ${n} m": "від бордюру ≥ ${n} м",
+"fasaddan ≥ ${n} m": "від фасаду ≥ ${n} м",
+"piyodalar zonasi ≥ ${n} m": "пішохідна зона ≥ ${n} м",
+"Dizayn-kod 2-ilova": "Дизайн-код, дод. 2"
 }

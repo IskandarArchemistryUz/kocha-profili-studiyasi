@@ -9580,5 +9580,16 @@
 "Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.": "Étude de faisabilité pour investisseurs et banques : chaque décision est étayée par des chiffres.",
 "Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.": "Plan directeur détaillé : les résultats de toutes les étapes, pour la remise officielle.",
 "Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.": "Vous avez choisi le contenu vous-même. Cliquez sur un niveau pour reconstruire la liste.",
-"«${n}» darajasi: ${b} sahifa": "Niveau « ${n} » : ${b} pages"
+"«${n}» darajasi: ${b} sahifa": "Niveau « ${n} » : ${b} pages",
+"xaritada chizish va harakatni sinash": "dessiner sur la carte et tester la circulation",
+"Pavilyon": "Pavillon",
+"Peshtaxta": "Comptoir",
+"B2 (yashil bufer)": "B2 (bande verte)",
+"B3 (fasad oldi)": "B3 (zone de façade)",
+"maxsus bufer (alleya, yashil zona)": "bande spéciale (allée, zone verte)",
+"oraliq ≥ ${n} m": "espacement ≥ ${n} m",
+"yoʻl chetidan ≥ ${n} m": "depuis la bordure ≥ ${n} m",
+"fasaddan ≥ ${n} m": "depuis la façade ≥ ${n} m",
+"piyodalar zonasi ≥ ${n} m": "zone piétonne ≥ ${n} m",
+"Dizayn-kod 2-ilova": "Code de design, annexe 2"
 }

@@ -9580,5 +9580,16 @@
 "Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.": "Texniki-iqtisadi əsaslandırma: investor və bank üçün, hər qərar rəqəmlərlə əsaslandırılır.",
 "Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.": "Ətraflı master plan: rəsmi təqdimat üçün bütün addımların nəticəsi.",
 "Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.": "Tərkibi özünüz seçmisiniz. Səviyyəni bassanız, siyahı ona görə yenidən qurulacaq.",
-"«${n}» darajasi: ${b} sahifa": "«${n}» səviyyəsi: ${b} səhifə"
+"«${n}» darajasi: ${b} sahifa": "«${n}» səviyyəsi: ${b} səhifə",
+"xaritada chizish va harakatni sinash": "xəritədə çəkmək və hərəkəti sınamaq",
+"Pavilyon": "Pavilyon",
+"Peshtaxta": "Piştaxta",
+"B2 (yashil bufer)": "B2 (yaşıl bufer)",
+"B3 (fasad oldi)": "B3 (fasad önü)",
+"maxsus bufer (alleya, yashil zona)": "xüsusi bufer (xiyaban, yaşıl zona)",
+"oraliq ≥ ${n} m": "aralıq ≥ ${n} m",
+"yoʻl chetidan ≥ ${n} m": "yol kənarından ≥ ${n} m",
+"fasaddan ≥ ${n} m": "fasaddan ≥ ${n} m",
+"piyodalar zonasi ≥ ${n} m": "piyada zonası ≥ ${n} m",
+"Dizayn-kod 2-ilova": "Dizayn-kod, 2-ci əlavə"
 }

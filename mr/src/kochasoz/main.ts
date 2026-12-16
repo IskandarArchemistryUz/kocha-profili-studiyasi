@@ -113,6 +113,41 @@ svcGlow(header);
 const stage = h('div', { class: 'ks-stage', id: 'ksStage' });
 app.replaceChildren(header, stage);
 
+/* 16.12 (egasi, ThinkPad ~1024×500): ochiladigan menyu karta yoki panel ichida kesilmasin — ekranga nisbatan
+   (position: fixed) tugma ostiga qoʻyiladi; pastda joy yetmasa yuqoriga ochiladi, baribir sigʻmasa — oʻzi aylanadi */
+function fitMenu(menu: HTMLElement): void {
+  const wrap = menu.parentElement, a = wrap?.querySelector<HTMLElement>(':scope > button');
+  if (!wrap || !a || !menu.isConnected) return;
+  const pad = 8, gap = 4, vw = innerWidth, vh = innerHeight, ar = a.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+  // 16.12 kechqurun: tor/past ekranda panel ichi CSS zoom (0,86) bilan kichraygan — oʻlchovlar ekranda, style esa menyuning oʻz pikselida
+  const z = (menu as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
+  const exp = !!menu.closest('.ks-exp'), w = Math.min(vw - 2 * pad, exp ? 250 : Math.max(wr.width, 200 * z));
+  Object.assign(menu.style, { position: 'fixed', width: `${w / z}px`, right: 'auto', bottom: 'auto', maxHeight: 'none', overflowY: 'auto', zIndex: '60' });
+  // yuqoriga ochilganda sarlavha (Fayl, xizmatlar) ostiga kirmasin
+  const eb = header.offsetParent ? header.getBoundingClientRect().bottom : 0, top0 = Math.max(pad, eb + gap);
+  const hh = menu.getBoundingClientRect().height, below = vh - ar.bottom - gap - pad, above = ar.top - gap - top0;
+  const up = menu.classList.contains('up') ? (hh <= above || above > below) : (hh > below && above > below);
+  const mh = Math.max(80, up ? above : below), top = up ? Math.max(top0, ar.top - gap - Math.min(hh, mh)) : ar.bottom + gap;
+  const left = Math.max(pad, Math.min(vw - pad - w, exp ? ar.right - w : wr.left));
+  Object.assign(menu.style, { top: `${top / z}px`, left: `${left / z}px`, maxHeight: `${mh / z}px` });
+}
+const fitMenus = () => stage.querySelectorAll<HTMLElement>('.ks-menu').forEach(fitMenu);
+new MutationObserver(ms => {
+  if (ms.some(m => [...m.addedNodes].some(n => n instanceof HTMLElement && (n.matches('.ks-menu') || !!n.querySelector('.ks-menu'))))) fitMenus();
+}).observe(stage, { childList: true, subtree: true });
+addEventListener('resize', fitMenus);
+/* tor kartada koʻrinishlar segmenti (Kesim · Reja · Akso · Piyoda …) aylanadi: tanlangani doim koʻrinadi, sichqoncha gʻildiragi gorizontal suradi */
+const VSEG = '.ws-b main .card>div:first-child>.seg:first-child', vSeen = new WeakSet<Element>();
+new MutationObserver(() => {
+  const sg = stage.querySelector<HTMLElement>(VSEG); if (!sg || vSeen.has(sg)) return; vSeen.add(sg);
+  requestAnimationFrame(() => { const on = sg.querySelector<HTMLElement>('[aria-pressed="true"]'); if (on && sg.scrollWidth > sg.clientWidth) { const a = on.getBoundingClientRect(), b = sg.getBoundingClientRect(); sg.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2); } });
+}).observe(stage, { childList: true, subtree: true });
+stage.addEventListener('wheel', e => {
+  const sg = (e.target as Element).closest?.<HTMLElement>(VSEG);
+  if (sg && sg.scrollWidth > sg.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sg.scrollLeft += e.deltaY; e.preventDefault(); }
+}, { passive: false });
+document.addEventListener('scroll', e => { if (!(e.target instanceof Element && e.target.closest('.ks-menu'))) fitMenus(); }, true);
+
 function ib(id: string, label: string, icon: string, on: () => void, extra = ''): HTMLButtonElement {
   const b = h('button', { class: `btn btn-sm btn-ghost icon-btn ${extra}`, id, type: 'button', title: tr(label), 'aria-label': tr(label), onclick: on }); b.append(svgIcon(icon)); b.querySelector('svg')!.classList.add('ic', 'sm'); return b;
 }
@@ -131,13 +166,16 @@ function renderHeader(): void {
     // 08.12 (egasi: bitta Sozlamalar): til, tema va hisob — bitta tugma (ui/settings.ts)
     userMenu('ks', { onLang: l => setLang(l) }),
   );
+  // 16.12 (egasi, ThinkPad): tor ekranda xizmatlar qatori aylanadi — joriy xizmat koʻrinib tursin (scrollIntoView emas: u .ws ni ham surib yuboradi)
+  requestAnimationFrame(() => { const nav = header.querySelector<HTMLElement>('.svc'), on = nav?.querySelector<HTMLElement>('a.on'); if (nav && on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; });
 }
 
 /** 28.10 (5B): saqlash, ochish va oldingi studiya — bitta «Fayl» menyusida */
 let fileOpen = false;
 function fileMenu(): HTMLElement {
   const close = () => { fileOpen = false; renderHeader(); };
-  const item = (id: string, label: string, note: string, on: () => void) => h('button', { type: 'button', role: 'menuitem', id, onclick: () => { close(); on(); } }, h('span', {}, tr(label)), h('span', { class: 't-foot' }, note));
+  // 16.12 (egasi, ThinkPad): uzun izohli band ikki qatorda (nom ustida, izoh ostida) — qatorlar ustma-ust tushmaydi
+  const item = (id: string, label: string, note: string, on: () => void) => h('button', { type: 'button', role: 'menuitem', id, class: note.length > 12 ? 'two' : null, onclick: () => { close(); on(); } }, h('span', {}, tr(label)), h('span', { class: 't-foot' }, note));
   const btn = h('button', { class: 'btn btn-sm btn-ghost', id: 'ksFile', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': fileOpen, onclick: () => { fileOpen = !fileOpen; renderHeader(); } }, tr('Fayl'));
   const chev = svgIcon('<path d="M6 9l6 6 6-6"/>'); chev.classList.add('ic', 'sm'); btn.append(chev);
   return h('div', { class: 'ks-filew' }, btn, fileOpen ? h('div', { class: 'ks-fmenu', role: 'menu' },
@@ -403,7 +441,7 @@ function toggleExportMenu(btn: HTMLElement): void {
     h('hr', {}),
     h('div', { class: 'ks-mh' }, tr('DXF ga kiritish')),
     ck('sil', tr('Siluetlar')), ck('util', tr('Tarmoqlar')), ck('legend', tr('Legenda')), ck('bld', tr('Binolar')), ck('title', tr('Sarlavha')));
-  wrap.append(menu); btn.setAttribute('aria-expanded', 'true');
+  wrap.append(menu); btn.setAttribute('aria-expanded', 'true'); fitMenu(menu);
   setTimeout(() => document.addEventListener('pointerdown', outside, true));
 }
 

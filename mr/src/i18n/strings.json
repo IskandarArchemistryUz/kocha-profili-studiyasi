@@ -9581,6 +9581,17 @@
 "Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.": ["","Feasibility study for investors and banks: every decision is backed by numbers.","Технико-экономическое обоснование: для инвестора и банка, каждое решение подкреплено цифрами."],
 "Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.": ["","Detailed master plan: the results of every step, for official submission.","Подробный мастер-план: результаты всех шагов для официальной сдачи."],
 "Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.": ["","You picked the contents yourself. Click a level to rebuild the list for that level.","Состав выбран вами вручную. Нажмите уровень — список будет пересобран по нему."],
-"«${n}» darajasi: ${b} sahifa": ["","Level «${n}»: ${b} pages","Уровень «${n}»: страниц — ${b}"]
+"«${n}» darajasi: ${b} sahifa": ["","Level «${n}»: ${b} pages","Уровень «${n}»: страниц — ${b}"],
+"xaritada chizish va harakatni sinash": ["","draw on the map and test traffic","рисование на карте и проверка движения"],
+"Pavilyon": ["","Pavilion","Павильон"],
+"Peshtaxta": ["","Counter","Прилавок"],
+"B2 (yashil bufer)": ["","B2 (green buffer)","B2 (озеленённый буфер)"],
+"B3 (fasad oldi)": ["","B3 (frontage zone)","B3 (прифасадная зона)"],
+"maxsus bufer (alleya, yashil zona)": ["","special buffer (alley, green zone)","особый буфер (аллея, зелёная зона)"],
+"oraliq ≥ ${n} m": ["","spacing ≥ ${n} m","шаг ≥ ${n} м"],
+"yoʻl chetidan ≥ ${n} m": ["","from the kerb ≥ ${n} m","от бордюра ≥ ${n} м"],
+"fasaddan ≥ ${n} m": ["","from the facade ≥ ${n} m","от фасада ≥ ${n} м"],
+"piyodalar zonasi ≥ ${n} m": ["","pedestrian zone ≥ ${n} m","пешеходная зона ≥ ${n} м"],
+"Dizayn-kod 2-ilova": ["","Design Code, App. 2","Дизайн-код, прил. 2"]
 }
 }
