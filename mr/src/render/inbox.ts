@@ -18,7 +18,9 @@ export interface RenderSrc { id: string; name: string; from: From; subj: Subject
  */
 export interface RenderOut { id: string; srcId: string; src: string; orig: string; name: string; prompt: string; model: string; t: string; sty: string; fid: string; refs: number; job?: string; status?: string;
   /** 11.12 prototip: video natija havolasi va ota natija (taxtada ulanadi) */
-  vid?: string; par?: string }
+  vid?: string; par?: string;
+  /** 16.12 prototip «Belgilab tahrirlash»: natija brauzerda asl rasm ustiga qoʻyilgan (src — toʻliq rasm); edit — serverdagi xom ish (tarixdan qayta tortilmaydi) */
+  edit?: string }
 export const K_SRC = 'render-src', K_OUT = 'render-out', MAX_SRC = 30, MAX_OUT = 60;
 const uid = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 

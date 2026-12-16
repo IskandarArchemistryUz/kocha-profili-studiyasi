@@ -51,6 +51,9 @@ export const ENGINES = Object.freeze({
   /* 11.12.2026: Nano Banana 3 (Google, 08.12.2026) — hammaga, oʻz nomi bilan «Nano Banana 3» (egasi 11.12). aspect 'auto' = kirish kadri nisbati (3:1 dan uzun kesim ham).
      Prototip (7 sahna + 13 uslub, fal usage.cost): 2K ≈ $0.07–0.12, oʻrtacha ~30 s; masshtab barcha uslublarda saqlangan */
   nb3: { item: 'ren.pro', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
+  /* 16.12 prototip — «Belgilab tahrirlash» (kind: 'mask'): images[0] — asos, images[1] — raqamli yo'l-yo'riq, mask — oq/qora PNG (asos o'lchamida).
+     Niqob rejimida resolution / aspect_ratio berilmaydi — natija asos o'lchamida. Egasi ko'rib chiqquncha faqat egasiga (lab). */
+  nb3m: { item: 'ren.pro', lab: true, kind: 'mask', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, mask_url: p.mask, num_images: 1, output_format: 'png' }) },
   /* Kattalashtirish (kind: 'up'): kirish — tayyor natija. SeedVR2 — asliga sodiq; Clarity — detal qo'shadi (Magnific uslubi) */
   up2: { item: 'ren.up2', kind: 'up', factor: 2, label: 'Kattalashtirish', model: 'fal-ai/seedvr/upscale/image', usd: 0.02, input: (p) => ({ image_url: p.images[0], upscale_mode: 'factor', upscale_factor: 2, noise_scale: 0.1, output_format: 'jpg' }) },
   up3: { item: 'ren.up3', kind: 'up', factor: 3, label: 'Kattalashtirish', model: 'fal-ai/seedvr/upscale/image', usd: 0.04, input: (p) => ({ image_url: p.images[0], upscale_mode: 'factor', upscale_factor: 3, noise_scale: 0.1, output_format: 'jpg' }) },

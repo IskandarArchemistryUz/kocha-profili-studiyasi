@@ -431,7 +431,7 @@ async function syncHistory(): Promise<void> {
   if (!CFG?.enabled || !await check()) return;
   let items: Job[] = [];
   try { items = await renderApi.history(30); } catch { return; }
-  const have = new Set(OUT.map(o => o.job).filter(Boolean)), hid = new Set(hidden());
+  const have = new Set(OUT.flatMap(o => [o.job, o.edit]).filter(Boolean)), hid = new Set(hidden());
   let added = 0;
   for (const j of items) {
     if (hid.has(j.id)) continue;
@@ -529,6 +529,43 @@ async function openLs(o: RenderOut | null): Promise<void> {
   openLandshaft({ img, name: o?.name ?? b!.name, geo: b?.geo ?? null });
   track('ren/rejaga');
 }
+/**
+ * 16.12 prototip — «Belgilab tahrirlash» (belgilab-ui.ts): natijada joy belgilanadi, har belgiga izoh → Nano Banana 3 niqob bilan (engine 'nb3m');
+ * natija brauzerda asl rasm ustiga faqat belgilangan joyda qoʻyiladi va yangi natija sifatida saqlanadi (ota natijaga ulanadi).
+ * Egasi koʻrib chiqquncha dvigatel faqat egasiga (server lab) — boshqalarga «tez orada».
+ */
+const BG_ENG = 'nb3m' as Engine;
+const bgOn = (): boolean => !!CFG?.engines?.[BG_ENG];
+async function openBg(o: RenderOut): Promise<void> {
+  if (!bgOn() || o.vid) return;
+  const img = await readable(o).catch(() => fullOf(o));
+  const { openBelgilab } = await import('./belgilab-ui');
+  track('ren/belgilab');
+  openBelgilab({
+    img, name: o.name, price: CFG?.owner ? 'Nano Banana 3' : tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 }),
+    submit: async (p, prog) => {
+      if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) throw new Error(tr('Hisobga kiring.'));
+      prog(tr('Rasm yuklanmoqda…'));
+      const [ik, mk, gk] = await Promise.all([renderApi.upload(p.input), renderApi.upload(p.mask), renderApi.upload(p.guide)]);
+      prog(tr('Tahrirlanmoqda… (20–60 soniya)'));
+      const body = { engine: BG_ENG, input: { key: ik, w: p.w, h: p.h }, mask: { key: mk, w: p.w, h: p.h }, guide: { key: gk }, marks: p.marks, source: 'natija', tag: o.srcId || undefined };
+      let j: { id: string };
+      try { j = await createWithRoom(body); } catch (e) { throw new Error(errText(e)); }
+      FOLLOW.add(j.id);
+      const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
+      if (r.status !== 'done') throw new Error(tr('Tahrirlash bajarilmadi — tanga qaytarildi') + (r.errDetail ? ` · ${r.errDetail}` : ''));
+      BG_JOB = r.id;
+      return jobBlob(r.id, 'out', r.out);
+    },
+    save: async (b, info) => {
+      const it = await addOut({ srcId: o.srcId, src: await dataUrl(b), orig: o.orig, name: `${o.name} · ${tr('Belgilab tahrir')}`, prompt: info.marks.join('\n'), model: 'Nano Banana 3', sty: o.sty, fid: o.fid, refs: 0, par: o.id, edit: BG_JOB || undefined });
+      OUT = await listOut(); selOut = it.id; view = 'natija'; startOff = true;
+      if (SODDA) paintSodda(); else { renderAll(); openViewer(it.id); }
+      toast(tr('Tahrirlangan natija saqlandi'));
+    },
+  });
+}
+let BG_JOB = '';
 /** Chizmadon kiruvchi varagʻi (Koʻchasoz bilan bir xil kalit): A3 albom, rasm sigʻdirilgan, ostida nom */
 async function toChizmadon(o: RenderOut): Promise<void> {
   const im = await shrink(await readable(o), 2400), W = 420, H = 297, M = 12, cap = 10, aw = W - 2 * M, ah = H - 2 * M - cap, k = Math.min(aw / im.w, ah / im.h), w = im.w * k, hh = im.h * k, x = (W - w) / 2, y = M + (ah - hh) / 2;
@@ -649,15 +686,15 @@ const SKILLS: Skill[] = [
   { c: 'chizmadon', t: 'Natijani Chizmadonga yuborish', i: ICON.arrow, on: () => !!curOut(), run: () => { const o = curOut(); if (o) void toChizmadon(o); } },
   { c: 'taxta', t: 'Natijalar taxtasi: har natija oʻz asosiga ulangan', i: IC2.board, run: () => setMode('taxta') },
   { c: 'sozlash', t: 'Nozik sozlash: nima tasvirlangan, sodiqlik, variantlar, Foto+', i: IC2.tune, run: () => openPop('tune') },
-  { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, on: () => false },
+  { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, p: () => (CFG?.owner ? '' : tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 })), on: () => !!curOut() && !curOut()!.vid, run: () => { const o = curOut(); if (o) void openBg(o); } },
   { c: 'rakurslar', t: 'Rakurslar toʻplami: sahnadagi kameralardan', i: IC2.cam, on: () => false },
   { c: 'video', t: 'Animatsiya: natija yoki asosdan qisqa video (aylanma, yaqinlashish, dron)', i: IC2.film, p: () => tf('${c} tanga', { c: coinsOf(vidEng0()) }), on: () => !!base(), run: () => { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); } },
   { c: 'rejaga', t: 'Rejaga qaytarish: tepadan landshaftni qatlam va daraxtlarga, DXF va GeoJSON ga', i: IC2.layers, on: () => !!CFG?.owner && (!!curOut() || !!base()), run: () => void openLs(curOut()) },
   { c: 'taqdimot', t: 'Master reja taqdimoti', i: IC2.slides, on: () => false },
 ];
-const SOON = new Set(['belgilab', 'rakurslar', 'taqdimot']);
+const SOON = new Set(['rakurslar', 'taqdimot']);
 const slashList = (): Skill[] => { const q = slashQ.toLowerCase(); return SKILLS.filter(s => !q || s.c.startsWith(q) || tr(s.t).toLowerCase().includes(q)); };
-const soonSkill = (c: string): boolean => SOON.has(c) || (c === 'video' && !vidOn());
+const soonSkill = (c: string): boolean => SOON.has(c) || (c === 'video' && !vidOn()) || (c === 'belgilab' && !bgOn());
 const skillOn = (s: Skill): boolean => !soonSkill(s.c) && (s.on ? s.on() : true);
 function runSkill(s: Skill): void {
   if (!skillOn(s)) return;
@@ -924,7 +961,9 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.slides), tr('Taqdimotga'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('soʻrov matni, oʻchirish')),
       ] : [
-        h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
+        // 16.12 prototip: dvigatel (nb3m) faqat egasiga — boshqalarga avvalgidek «tez orada»
+        bgOn() ? tool('belgilab', IC2.wand, 'Belgilab tahrirlash', () => void openBg(o), tr('Joyni belgilab, faqat oʻsha joyni oʻzgartirish'))
+          : h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
         tool('video', IC2.film, 'Animatsiya', vidOn() ? () => enterVid(o.id) : null, !vidOn() ? tr('Tez orada') : own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf(vidEng0()) })),
         tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
