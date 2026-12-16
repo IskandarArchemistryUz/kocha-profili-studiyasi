@@ -335,20 +335,44 @@ body.ks-embed .ws-b{top:-64px}
   .ws-b main>.card:last-child>div:first-child>div{order:3;display:block;flex:0 0 100% !important;height:0 !important;margin:0}
   .ws-b main>.card:last-child>div:first-child>.tb{order:4}
 }
-/* past ekran (≤ 640 px): sarlavha, yorliqlar va pastki lenta ixcham — chizmaga koʻproq joy */
+/* past ekran (≤ 640 px): sarlavha, yorliqlar va pastki lenta ixcham — chizmaga koʻproq joy.
+   16.12 18:21 (egasi: «sahnani kattaroq, qolganini ixchamlab kichiklashtirish — tepadagi yozuvlar, oʻng va chap tomon») — 36 px sarlavha, 28 px yorliqlar */
 @media (max-height:640px){
-  .eko{top:6px;height:44px}
-  .eko .svc a{height:28px}
-  .ws .mtab{height:30px}
-  .ws-b .mtabs{top:56px !important}
-  .ws-b aside.panel{top:56px !important;bottom:8px !important;padding:12px !important}
-  .ws-b main{top:96px !important;bottom:8px !important;gap:8px !important}
-  .ws-b.nomt main{top:92px !important}
-  .ws-b .ks-ptog{top:59px}
-  .ws-b.nomt .ks-ptog{top:56px}
-  body.ks-embed .ws-b{top:-46px}
-  .ws-b main>.card:last-child{padding:6px 10px !important;gap:6px !important}
-  .ws-b main>.card:last-child .tb{height:28px}
-  .ws-b .ks-strip,.ws-b .ks-strip .blk{height:46px}
+  .eko{top:4px;height:36px;border-radius:14px;gap:4px}
+  .eko .svc{padding:2px}
+  .eko .svc a{height:26px;font-size:12px;padding:0 8px;gap:5px}
+  .eko .btn,.eko .icon-btn{height:28px;min-height:28px}
+  .eko .icon-btn{width:28px;min-width:28px}
+  .ws .mtabs{padding:2px !important}
+  .ws .mtab{height:26px;font-size:12px;padding:0 10px}
+  .ws-b .mtabs{top:44px !important}
+  .ws-b aside.panel{top:44px !important;bottom:6px !important;padding:10px !important}
+  .ws-b main{top:78px !important;bottom:6px !important;gap:6px !important}
+  .ws-b.nomt main{top:76px !important}
+  .ws-b .ks-ptog{top:44px;width:28px;height:28px}
+  .ws-b.nomt .ks-ptog{top:44px}
+  body.ks-embed .ws-b{top:-40px}
+  .ws-b main .card>div:first-child .seg button,.ws-b main .card>div:first-child>.btn{height:26px;font-size:12px}
+  .ws-b main>.card:last-child{padding:5px 10px !important;gap:5px !important}
+  .ws-b main>.card:last-child .tb{height:26px;font-size:12px}
+  .ws-b .ks-strip,.ws-b .ks-strip .blk{height:42px}
   .ws-b .ks-strip .blk>svg{display:none}
+  .ws-b .ks-zm button{height:24px;min-width:24px}
+}
+/* tor yoki past ekranda chekka panellar ixcham: ichidagi matn va boshqaruvlar 86 % (CSS zoom), panellar torroq — chizma kengroq */
+@media (max-width:1180px),(max-height:640px){
+  .ws-b aside.panel>*{zoom:.86}
+  .ws-b aside.panel:first-of-type{width:200px !important}
+  .ws-b aside.panel:last-of-type{width:256px !important}
+  .ws-b main{left:220px !important;right:276px !important}
+  .ws-b .ks-ptog.l{left:220px}.ws-b .ks-ptog.r{right:276px}
+  .ws-b.pl-off main{left:12px !important}.ws-b.pr-off main{right:12px !important}
+  .ws-b.pl-off .ks-ptog.l{left:12px}.ws-b.pr-off .ks-ptog.r{right:12px}
+  /* yorliqlar chizma ustida markazda, ochgichlarga tegmaydi; sigʻmasa aylanadi */
+  .ws-b .mtabs{right:auto !important;transform:translateX(-50%) !important;overflow-x:auto;scrollbar-width:none;left:calc(220px + (100% - 496px) / 2) !important;max-width:calc(100% - 572px)}
+  .ws-b.pl-off .mtabs{left:calc(12px + (100% - 288px) / 2) !important;max-width:calc(100% - 364px)}
+  .ws-b.pr-off .mtabs{left:calc(220px + (100% - 232px) / 2) !important;max-width:calc(100% - 308px)}
+  .ws-b.pl-off.pr-off .mtabs{left:50% !important;max-width:calc(100% - 100px)}
+  .ws-b .mtabs::-webkit-scrollbar{display:none}
+  .ws-b .ks-mybar{flex-wrap:wrap}
 }

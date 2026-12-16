@@ -119,15 +119,17 @@ function fitMenu(menu: HTMLElement): void {
   const wrap = menu.parentElement, a = wrap?.querySelector<HTMLElement>(':scope > button');
   if (!wrap || !a || !menu.isConnected) return;
   const pad = 8, gap = 4, vw = innerWidth, vh = innerHeight, ar = a.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-  const exp = !!menu.closest('.ks-exp'), w = Math.min(vw - 2 * pad, exp ? 250 : Math.max(wr.width, 200));
-  Object.assign(menu.style, { position: 'fixed', width: `${w}px`, right: 'auto', bottom: 'auto', maxHeight: 'none', overflowY: 'auto', zIndex: '60' });
+  // 16.12 kechqurun: tor/past ekranda panel ichi CSS zoom (0,86) bilan kichraygan — oʻlchovlar ekranda, style esa menyuning oʻz pikselida
+  const z = (menu as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
+  const exp = !!menu.closest('.ks-exp'), w = Math.min(vw - 2 * pad, exp ? 250 : Math.max(wr.width, 200 * z));
+  Object.assign(menu.style, { position: 'fixed', width: `${w / z}px`, right: 'auto', bottom: 'auto', maxHeight: 'none', overflowY: 'auto', zIndex: '60' });
   // yuqoriga ochilganda sarlavha (Fayl, xizmatlar) ostiga kirmasin
   const eb = header.offsetParent ? header.getBoundingClientRect().bottom : 0, top0 = Math.max(pad, eb + gap);
-  const hh = menu.scrollHeight, below = vh - ar.bottom - gap - pad, above = ar.top - gap - top0;
+  const hh = menu.getBoundingClientRect().height, below = vh - ar.bottom - gap - pad, above = ar.top - gap - top0;
   const up = menu.classList.contains('up') ? (hh <= above || above > below) : (hh > below && above > below);
   const mh = Math.max(80, up ? above : below), top = up ? Math.max(top0, ar.top - gap - Math.min(hh, mh)) : ar.bottom + gap;
   const left = Math.max(pad, Math.min(vw - pad - w, exp ? ar.right - w : wr.left));
-  Object.assign(menu.style, { top: `${Math.round(top)}px`, left: `${Math.round(left)}px`, maxHeight: `${Math.floor(mh)}px` });
+  Object.assign(menu.style, { top: `${top / z}px`, left: `${left / z}px`, maxHeight: `${mh / z}px` });
 }
 const fitMenus = () => stage.querySelectorAll<HTMLElement>('.ks-menu').forEach(fitMenu);
 new MutationObserver(ms => {
