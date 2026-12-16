@@ -9477,5 +9477,18 @@
 "Bu sahifa joylashuvi": "Bu səhifənin düzümü",
 "Belgilar va kutubxona": "İşarələr və kitabxana",
 "Albom sozlamalari": "Albom ayarları",
-"Albom maketi": "Albom maketi"
+"Albom maketi": "Albom maketi",
+"${n} kadr": "${n} kadr",
+"koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat": "küçə, həyət, eyvan, fasad detalı, dron, quş baxışı — avtomatik",
+"Avval binolar kerak — «Hajmlar» qadamida yarating.": "Əvvəlcə binalar lazımdır — «Həcmlər» addımında yaradın.",
+"Rakurslar olinmadi": "Rakurslar alınmadı",
+"${n} / ${m} kadr": "${n} / ${m} kadr",
+"Renderga yuborish · ${n} kadr": "Renderə göndər · ${n} kadr",
+"Koʻcha, odam boʻyi": "Küçə, göz səviyyəsi",
+"Hovli ichi": "Həyətin içi",
+"Balkondan": "Eyvandan",
+"Fasad detali, pastdan": "Fasad detalı, aşağıdan",
+"Dron, qiya": "Dron, maili",
+"Qush parvozi": "Quş baxışı",
+"Kadrlar sahnaning haqiqiy kamerasidan olindi: koʻcha, hovli, balkon, fasad detali, dron, qush parvozi. Keraksizini olib tashlang, oʻz koʻrinishingizni qoʻshing — Render har kadrni oʻz prompti bilan chizadi.": "Kadrlar səhnənin real kameralarından alındı: küçə, həyət, eyvan, fasad detalı, dron, quş baxışı. Lazımsızları silin, öz görünüşünüzü əlavə edin — Render hər kadrı öz promptu ilə çəkir."
 }

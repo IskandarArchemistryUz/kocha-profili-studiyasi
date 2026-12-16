@@ -9477,5 +9477,18 @@
 "Bu sahifa joylashuvi": "Bu sayfanın yerleşimi",
 "Belgilar va kutubxona": "Semboller ve kütüphane",
 "Albom sozlamalari": "Albüm ayarları",
-"Albom maketi": "Albüm düzeni"
+"Albom maketi": "Albüm düzeni",
+"${n} kadr": "${n} kare",
+"koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat": "sokak, avlu, balkon, cephe detayı, drone, kuş bakışı — otomatik",
+"Avval binolar kerak — «Hajmlar» qadamida yarating.": "Önce binalar gerekli — Hacimler adımında oluşturun.",
+"Rakurslar olinmadi": "Açılar alınamadı",
+"${n} / ${m} kadr": "${n} / ${m} kare",
+"Renderga yuborish · ${n} kadr": "Render'a gönder · ${n} kare",
+"Koʻcha, odam boʻyi": "Sokak, göz hizası",
+"Hovli ichi": "Avlu içi",
+"Balkondan": "Balkondan",
+"Fasad detali, pastdan": "Cephe detayı, aşağıdan",
+"Dron, qiya": "Drone, eğik",
+"Qush parvozi": "Kuş bakışı",
+"Kadrlar sahnaning haqiqiy kamerasidan olindi: koʻcha, hovli, balkon, fasad detali, dron, qush parvozi. Keraksizini olib tashlang, oʻz koʻrinishingizni qoʻshing — Render har kadrni oʻz prompti bilan chizadi.": "Kareler sahnenin gerçek kameralarından alındı: sokak, avlu, balkon, cephe detayı, drone, kuş bakışı. Gereksizleri kaldırın, kendi görünümünüzü ekleyin — Render her kareyi kendi promptuyla çizer."
 }

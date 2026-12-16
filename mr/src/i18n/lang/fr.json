@@ -9477,5 +9477,18 @@
 "Bu sahifa joylashuvi": "Mise en page de cette page",
 "Belgilar va kutubxona": "Symboles et bibliothèque",
 "Albom sozlamalari": "Réglages de l’album",
-"Albom maketi": "Maquette de l’album"
+"Albom maketi": "Maquette de l’album",
+"${n} kadr": "${n} cadrages",
+"koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat": "rue, cour, balcon, détail de façade, drone, vue d'oiseau — automatique",
+"Avval binolar kerak — «Hajmlar» qadamida yarating.": "Il faut d'abord des bâtiments — créez-les à l'étape Volumes.",
+"Rakurslar olinmadi": "Impossible d'obtenir les cadrages",
+"${n} / ${m} kadr": "${n} / ${m} cadrages",
+"Renderga yuborish · ${n} kadr": "Envoyer au rendu · ${n} cadrages",
+"Koʻcha, odam boʻyi": "Rue, à hauteur d'yeux",
+"Hovli ichi": "Dans la cour",
+"Balkondan": "Depuis un balcon",
+"Fasad detali, pastdan": "Détail de façade, en contre-plongée",
+"Dron, qiya": "Drone, oblique",
+"Qush parvozi": "Vue d'oiseau",
+"Kadrlar sahnaning haqiqiy kamerasidan olindi: koʻcha, hovli, balkon, fasad detali, dron, qush parvozi. Keraksizini olib tashlang, oʻz koʻrinishingizni qoʻshing — Render har kadrni oʻz prompti bilan chizadi.": "Les cadrages proviennent de vraies caméras de la scène : rue, cour, balcon, détail de façade, drone, vue d'oiseau. Retirez ceux dont vous n'avez pas besoin, ajoutez votre vue — le rendu dessine chaque cadrage avec son propre prompt."
 }

@@ -369,17 +369,21 @@ async function go(): Promise<void> {
   err = ''; needBuy = false; busy = true;
   const stys = BATCH?.length && andoza !== 'rakurs' ? [...BATCH] : [A.sty];   // 11.12 sodda: «Kun vaqti va fasl» andozasi — bir bosishda 4 uslub
   const views: (string | undefined)[] = andoza === 'rakurs' && BATCH?.length ? [...BATCH] : [undefined];   // 16.12: «Rakurslar toʻplami» — bir uslub, 3 kamera
-  const per = A.n ?? 1, n = per * stys.length * views.length; let ok = 0, bad = 0, first = '', why = '';
+  const bases: RenderSrc[] = andoza === 'toplam' && toplamSrc().length ? toplamSrc() : [b];   // 16.12: rakurslar toʻplami — har kadr oʻz asosi, prompti (hint) va faktlari bilan
+  const per = A.n ?? 1, n = per * stys.length * views.length * bases.length; let ok = 0, bad = 0, first = '', why = '';
   const tick = () => { prog = n > 1 ? tf('Yaratilmoqda… ${i} / ${n}', { i: Math.min(n, ok + bad + 1), n }) : tr('Yaratilmoqda… (20–60 soniya)'); renderStage(); renderRight(); };
   prog = tr('Rasm yuklanmoqda…'); renderStage(); renderRight();
   try {
-    const inp = fromO ? await upKey(`v:${fromO.id}`, await readable(fromO), CFG!.maxSide || 2048) : await upKey(`b:${b.id}`, b.img, CFG!.maxSide || 2048);
+    const upBase = async (x: RenderSrc) => (fromO ? upKey(`v:${fromO.id}`, await readable(fromO), CFG!.maxSide || 2048) : upKey(`b:${x.id}`, x.img, CFG!.maxSide || 2048));
+    const inp0 = await upBase(bases[0]);   // avval asos, keyin referenslar (yuklash tartibi avvalgidek)
     const refs: { key: string; role: string }[] = [];
     for (const r of REFS) refs.push({ key: (await upKey(`r:${r.id}`, r.img, r.role === 'odamlar' ? 1536 : 1024)).key, role: r.role });   // personaj varagʻi: 4 holat — kattaroq
-    const orig = (await shrink(b.img, 512)).url;
-    const body0: JobBody = { engine: LAB.some(([k]) => k === A.engine) && !CFG?.owner ? 'pro' : A.engine, input: inp, refs, subj: A.subj ?? 'reja', style: A.sty, fid: A.fid ?? 'qatiy', extra: A.extra.trim() || undefined, source: b.from, tag: b.id, ...(b.facts && A.subj === b.subj ? { facts: b.facts } : {}), ...(b.hint && A.subj === b.subj ? { hint: b.hint } : {}) };   // 16.12: xizmat tavsifi (Bogʻshunos) promptga
     const plus = plusFor(A);
     const waits: Promise<void>[] = [];
+    for (const b of bases) {
+    const inp = b === bases[0] ? inp0 : await upBase(b);
+    const orig = (await shrink(b.img, 512)).url;
+    const body0: JobBody = { engine: LAB.some(([k]) => k === A.engine) && !CFG?.owner ? 'pro' : A.engine, input: inp, refs, subj: A.subj ?? 'reja', style: A.sty, fid: A.fid ?? 'qatiy', extra: A.extra.trim() || undefined, source: b.from, tag: b.id, ...(b.facts && A.subj === b.subj ? { facts: b.facts } : {}), ...(b.hint && A.subj === b.subj ? { hint: b.hint } : {}) };   // 16.12: xizmat tavsifi (Bogʻshunos, rakurs kadri) promptga
     for (const sty of stys) for (const vw of views) {
     const styN = vw ? `${tr((VIEWS.find(x => x[0] === vw) ?? ['', vw])[1])} · ${tr((STY.find(x => x[0] === sty) ?? ['', 'Referens boʻyicha'])[1])}` : tr((STY.find(x => x[0] === sty) ?? ['', 'Referens boʻyicha'])[1]);
     const body: JobBody = { ...body0, style: sty, ...(vw ? { view: vw } : {}) };
@@ -405,11 +409,12 @@ async function go(): Promise<void> {
       }, () => { bad++; }).finally(() => { FOLLOW.delete(j.id); tick(); }));
     }
     }
+    }
     await Promise.all(waits);
     if (bad) err = ok ? tf('${n} ta render bajarilmadi — tanga qaytarildi', { n: bad }) : tr('Render bajarilmadi — tanga qaytarildi. Boshqa uslub yoki rasm bilan urinib koʻring.');
     if (bad && why) err += ` · ${why}`;   // faqat egasiga keladi (server errDetail)
   } catch (e) { err = errText(e); }
-  busy = false; prog = ''; BATCH = null; andoza = null; VID = null; renderStage(); renderRight();
+  busy = false; prog = ''; BATCH = null; andoza = null; TOPLAM = null; VID = null; renderStage(); renderRight();
   if (first && OUT.some(o => o.id === first)) { if (SODDA) { selOut = first; view = 'natija'; startOff = true; paintSodda(); } else openViewer(first); }
 }
 
@@ -616,6 +621,9 @@ const IC2 = {
 let pop = '', slashQ = '', slashI = 0, selOut = '', selNode = '', startOff = false;
 /** tanlangan andoza va bir bosishdagi uslublar roʻyxati (go() oʻqiydi) */
 let andoza: string | null = null, BATCH: string[] | null = null;
+/** 16.12 (egasi): Master rejadan «Avtomat rakurslar» — 6 kadr bir toʻplam (manba id lari); andoza = 'toplam' — go() har kadrni oʻz prompti bilan yuboradi */
+let TOPLAM: string[] | null = null;
+const toplamSrc = (): RenderSrc[] => (TOPLAM ?? []).map(id => SRC.find(s => s.id === id)).filter((s): s is RenderSrc => !!s);
 /** 11.12 23:03 egasi: «animatsiyani topolmadim» — Animatsiya rejimi: rasmdan qisqa video (go() → videoGo()) */
 let VID: { eng: VidEng; move: string; dur: 5 | 10; life: string[]; from: string } | null = null;
 const MOVES: [string, string, string][] = [
@@ -644,7 +652,7 @@ let rq = false;
 function paintSodda(): void { if (rq) return; rq = true; queueMicrotask(() => { rq = false; if (SODDA) drawSodda(); }); }
 const outsOf = (): RenderOut[] => OUT.filter(o => o.srcId === baseId);
 const curOut = (): RenderOut | null => { const os = outsOf(); return os.find(o => o.id === selOut) ?? os[0] ?? null; };
-const priceNow = (): number => (coinsOf(A.engine) + (plusFor(A) ? coinsOf('ui2') : 0)) * (A.n ?? 1) * (BATCH?.length || 1);
+const priceNow = (): number => (coinsOf(A.engine) + (plusFor(A) ? coinsOf('ui2') : 0)) * (A.n ?? 1) * (BATCH?.length || 1) * (andoza === 'toplam' ? toplamSrc().length || 1 : 1);
 const styName = (k: string): string => tr((STY.find(x => x[0] === k) ?? ['', 'Referens boʻyicha'])[1]);
 const engDesc = (k: Engine): string => tr(k === 'fast' ? 'eskiz va variantlar uchun, taxminan 20 soniya' : k === 'pro' ? 'geometriya va materiallar aniqroq, taxminan 40 soniya' : k === 'nb3' ? 'uslublar va grafika uchun eng kuchli, taxminan 30 soniya' : k === 'pro4k' ? 'taqdimot va chop etish uchun, taxminan 1 daqiqa' : 'sinov modeli');
 const engLabel = (k: Engine): string => (LAB.some(([x]) => x === k) ? engName(k) : tr((ENGINES.find(x => x[0] === k) ?? ENGINES[1])[1]));
@@ -670,7 +678,7 @@ const CARDS: Card[] = [
   { id: 'taxta', t: 'Bosh reja taxtasi', tag: 'Loyihadan', d: () => tr('yozuv va raqamlar loyihadan · bepul'), f: 'saturate(.3) sepia(.25) brightness(1.08)', soon: true },
 ];
 function useCard(id: string): void {
-  andoza = null; BATCH = null; pop = ''; VID = null;
+  andoza = null; BATCH = null; TOPLAM = null; pop = ''; VID = null;
   if (id === 'video') { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); if (!base()) { fileFor = 'base'; fileIn.click(); } return; }
   if (id === 'foto') A.sty = 'foto';
   else if (id === 'kun') { andoza = 'kun'; BATCH = ['foto', 'oltin', 'kech', 'qish']; A.sty = 'foto'; }
@@ -753,7 +761,7 @@ function rowEl(): (Node | null)[] {
       // 12.12 (egasi: «faqat Magi turibdimi?»): model chipi bosiladi — Magi 2 / Happy Wan roʻyxati
       chipBtn('vmodel', [h('b', {}, VID_M[VID.eng].n), h('span', { class: 'n' }, own ? VID_M[VID.eng].q : tf('${c} tanga', { c: vidPrice() })), vidEngs().length > 1 ? ic(ICON.chev) : null]),
     ] : [
-      andoza ? h('span', { class: 'rs-chip tpl', id: 'rsTpl' }, ic(andoza === 'rakurs' ? IC2.cam : ICON.sun), h('span', {}, tr('Andoza')), h('b', {}, andoza === 'rakurs' ? `${tr('Rakurslar toʻplami')} · ${styName(A.sty)}` : tr('Kun vaqti va fasl')), h('button', { type: 'button', class: 'x', 'aria-label': tr('Andozani olib tashlash'), onclick: () => { andoza = null; BATCH = null; paintSodda(); } }, ic(ICON.x)))
+      andoza ? h('span', { class: 'rs-chip tpl', id: 'rsTpl' }, ic(andoza === 'rakurs' || andoza === 'toplam' ? IC2.cam : ICON.sun), h('span', {}, tr('Andoza')), h('b', {}, andoza === 'toplam' ? `${tr('Rakurslar toʻplami')} · ${tf('${n} kadr', { n: toplamSrc().length })} · ${styName(A.sty)}` : andoza === 'rakurs' ? `${tr('Rakurslar toʻplami')} · ${styName(A.sty)}` : tr('Kun vaqti va fasl')), h('button', { type: 'button', class: 'x', 'aria-label': tr('Andozani olib tashlash'), onclick: () => { andoza = null; BATCH = null; TOPLAM = null; paintSodda(); } }, ic(ICON.x)))
         : chipBtn('uslub', [A.sty ? h('img', { src: styImg(A.sty), alt: '' }) : null, h('span', {}, tr('Uslub')), h('b', {}, A.sty ? styName(A.sty) : tr('Referens boʻyicha')), ic(ICON.chev)]),
       chipBtn('model', [h('b', {}, engLabel(A.engine)), own ? null : h('span', { class: 'n' }, tf('${c} tanga', { c: coinsOf(A.engine) })), ic(ICON.chev)]),
       chipBtn('tune', [ic(IC2.tune), tuned ? h('i', { class: 'dot' }) : null], 'q', tr('Nozik sozlash')),
@@ -761,7 +769,7 @@ function rowEl(): (Node | null)[] {
     h('span', { class: 'sp' }),
     h('button', { type: 'button', class: 'btn btn-primary rs-go', id: 'rsGo', title: tr('Ctrl + Enter'), disabled: busy || !b || off, onclick: () => void go() },
       busy ? sirkul(16) : ic(VID ? IC2.film : ICON.spark),
-      busy ? prog : VID ? tf('Video yaratish · ${d} s', { d: VID.dur }) : BATCH ? tf('Render · ${n} ta rasm', { n: BATCH.length * (A.n ?? 1) }) : (A.n ?? 1) > 1 ? tf('Render qilish · ${n} variant', { n: A.n ?? 1 }) : tr('Render qilish'),
+      busy ? prog : VID ? tf('Video yaratish · ${d} s', { d: VID.dur }) : andoza === 'toplam' ? tf('Render · ${n} ta rasm', { n: toplamSrc().length * (A.n ?? 1) }) : BATCH ? tf('Render · ${n} ta rasm', { n: BATCH.length * (A.n ?? 1) }) : (A.n ?? 1) > 1 ? tf('Render qilish · ${n} variant', { n: A.n ?? 1 }) : tr('Render qilish'),
       busy || own ? null : h('em', { class: 'ren-price' }, tf('${c} tanga', { c: VID ? vidPrice() : priceNow() }))),
   ];
 }
@@ -1248,8 +1256,18 @@ onTheme(() => renderHeader());
 const LEGACY = isLegacySvc('ren', ctxProject());
 async function boot(): Promise<void> {
   try { [SRC, OUT, REFS] = await Promise.all([listSrc(), listOut(), cacheGet<Ref[]>('render-refs').then(r => r ?? [])]); } catch (e) { toast(`${tr('Saqlash ishlamayapti')}: ${(e as Error).message}`); }
-  const m = /^#\/s\/([\w-]+)/.exec(location.hash);
+  const m = /^#\/s\/([\w-]+)/.exec(location.hash), tm = /^#\/t\/([\w,-]+)/.exec(location.hash);
   if (m && await takeInbox(m[1]).catch(() => false)) SRC = await listSrc();
+  // 16.12: Master rejadan «Avtomat rakurslar» toʻplami — hamma kadr shu loyihaga olinadi, «Rakurslar toʻplami» andozasi, foto uslub
+  if (tm) {
+    const ids = tm[1].split(','); let took = false;
+    for (const id of ids) if (await takeInbox(id).catch(() => false)) took = true;
+    if (took) SRC = await listSrc();
+    TOPLAM = ids.filter(id => SRC.some(s => s.id === id));
+    if (TOPLAM.length) { andoza = 'toplam'; BATCH = null; VID = null; if (!A.sty || !STY_GROUPS[0][1].includes(A.sty)) A.sty = 'foto'; A.engine = 'nb3'; save();   // kadr tavsifi (balkon old plani) — Nano Banana 3 da sinalgan
+      setBase(TOPLAM[0]); startOff = true; history.replaceState(null, '', location.pathname + location.search); }
+    else TOPLAM = null;
+  }
   // 22.11: manzildagi ?p= (loyiha) saqlanadi — avval tushib qolardi va yangilashda boshqa loyiha ochilardi
   if (m && SRC.some(s => s.id === m[1])) { setBase(m[1]); history.replaceState(null, '', location.pathname + location.search); }
   else if (!base() && SRC[0]) setBase(SRC[0].id);
@@ -1259,5 +1277,5 @@ async function boot(): Promise<void> {
 }
 renderAll();
 void boot();
-addEventListener('hashchange', () => { if (location.hash.startsWith('#/s/')) void boot(); });
-(window as unknown as { renderStudio: unknown }).renderStudio = { get state() { return { baseId, refs: REFS.length, out: OUT.length, src: SRC.length, A, cfg: CFG }; } };
+addEventListener('hashchange', () => { if (location.hash.startsWith('#/s/') || location.hash.startsWith('#/t/')) void boot(); });
+(window as unknown as { renderStudio: unknown }).renderStudio = { get state() { return { baseId, refs: REFS.length, out: OUT.length, src: SRC.length, A, cfg: CFG, andoza, toplam: TOPLAM }; } };
