@@ -225,10 +225,22 @@ export default class Component extends DCLogic {
     AS.pOrindiq = function (L, x, y, k, vert) { var w = (vert ? 0.55 : 1.8) * k, h = (vert ? 1.8 : 0.55) * k; L.add(Rr(x - w / 2, y - h / 2, w, h, 1), L.line ? '#ffffff' : '#d9ccb2', VB.st, 0.6); for (var i = 1; i < 4; i++) L.add(vert ? 'M' + (x - w / 2) + ' ' + (y - h / 2 + i * h / 4) + 'h' + w : 'M' + (x - w / 2 + i * w / 4) + ' ' + (y - h / 2) + 'v' + h, 'none', VB.st, 0.3); };
     AS.pKafe = function (L, x, y, k) { L.add(El(x, y, 1.3 * k, 1.3 * k), L.line ? 'none' : '#f3e7cf', VB.st, 0.5, 0.8, '3 3'); L.add(El(x, y, 0.38 * k, 0.38 * k), '#ffffff', VB.st, 0.6); [[0, -0.66], [0, 0.66], [-0.66, 0], [0.66, 0]].forEach(function (o) { L.add(Rr(x + o[0] * k - 0.2 * k, y + o[1] * k - 0.2 * k, 0.4 * k, 0.4 * k, 0.1 * k), '#ffffff', VB.st, 0.5); }); };
     AS.pBekat = function (L, x, y, k, dir) { L.add(Rr(x - 0.8 * k, y - 2.5 * k, 1.6 * k, 5 * k, 1), L.line ? '#ffffff' : '#e3ecf1', VB.st, 0.6); L.add('M' + (x - dir * 0.8 * k) + ' ' + (y - 2.5 * k) + 'v' + 5 * k, 'none', VB.st, 1.6); };
+    /* 16.12 prototip (zona xaritasi): piyodalar oʻtish joyi trotuardan trotuargacha UZLUKSIZ — qatnov qismida zebra, velo yoʻlakda ham zebra,
+       ajratuvchi / yashil / jihoz tasmasida yoʻlak plitasi (xavfsizlik oroli). Qamrov: chapdagi oxirgi «piy» dan oʻngdagi birinchi «piy» gacha.
+       → [a, b]: a < i < b zonalar kesib oʻtiladi; zebra yoʻq boʻlsa — null. AI render shu chizmani davom ettiradi (uzilgan zebra — uzilgan natija). */
+    function zSpanOf(els) {
+      if (!els.some(function (q) { return q[2] && q[2].zebra; })) return null;
+      var RZ = { qat: 1, bus: 1, park: 1, tram: 1 }, fr = -1, lr = -1; els.forEach(function (e, i) { if (RZ[e[0]]) { if (fr < 0) fr = i; lr = i; } });
+      if (fr < 0) return null;
+      var a = -1, b = els.length; for (var i = fr - 1; i >= 0; i--) if (els[i][0] === 'piy') { a = i; break; } for (var j = lr + 1; j < els.length; j++) if (els[j][0] === 'piy') { b = j; break; }
+      return [a, b];
+    }
+    /** oʻtish joyi shu zonada qanday chiziladi: 'zebra' (oq chiziqlar) · 'plita' (yoʻlak plitasi) · '' (chizilmaydi) */
+    function zKindOf(t) { return t === 'qat' || t === 'bus' || t === 'park' || t === 'velo' ? 'zebra' : t === 'kanal' || t === 'piy' ? '' : 'plita'; }
     function axoDraw(base, gfx, UCd, BX, BY, BW, BH) {
     // ===== aksonometriya =====
-    var D = [], TT = [];
-    function A(d, f, st, w, o, da, t) { D.push({ d: d, f: f || 'none', s: st || 'none', w: w || 0, o: o == null ? 1 : o, da: da || '', t: t || '' }); }
+    var D = [], TT = [], ZN = '';   // ZN — joriy zona belgisi (z<i> — zona yuzasi, x<i> — oʻtish joyi): Render uchun ID-xarita shundan yasaladi
+    function A(d, f, st, w, o, da, t) { D.push({ d: d, f: f || 'none', s: st || 'none', w: w || 0, o: o == null ? 1 : o, da: da || '', t: t || '', zn: ZN }); }
     function AT(x, y, t, fs, c, fw, an) { TT.push({ x: x.toFixed(1), y: y.toFixed(1), t: t, fs: fs || 10, c: c || '#141414', fw: fw || 400, ff: 'Archivo, sans-serif', a: an || 'start' }); }
     var line = gfx === 1, INK = '#2f2e2b', L = { line: line, ink: INK, add: A };
     var T = { front: ['#f1e9da', .15], piy: ['#ece8df', .15], mebel: ['#e4ddcf', .15], yash: ['#d3e4c6', .15], velo: ['#d98a78', .08], park: ['#dedfe2', 0], qat: ['#d2d3d7', 0], bus: ['#93a9d8', 0], tram: ['#e8dece', .02], med: ['#d9e7cd', .15], ariq: ['#cfe2ee', 0], kanal: ['#bcd6e6', 0] };
@@ -306,7 +318,8 @@ export default class Component extends DCLogic {
     (base.U || []).forEach(function (u) { var c = UCd(u.k), q = P(u.x, 0, -u.d), r = Math.max(2, c[8] * k / 2); A(El(q[0], q[1], r, r), '#ffffff', c[2], 1.2); var q2 = P(u.x, LG, -u.d); A('M' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + 'L' + q2[0].toFixed(1) + ' ' + q2[1].toFixed(1), null, c[2], 0.5, 0.35, '2 3'); AT(q[0] + r + 2, q[1] + 3, u.k, 7, c[2], 700); });
     // zonalar
     A(poly([[-SB, 0, 0.15], [0, 0, 0.15], [0, LG, 0.15], [-SB, LG, 0.15]]), line ? '#fff' : '#ebe7df', line ? INK : null, 0.5); A(poly([[rl, 0, 0.15], [rl + SB, 0, 0.15], [rl + SB, LG, 0.15], [rl, LG, 0.15]]), line ? '#fff' : '#ebe7df', line ? INK : null, 0.5);
-    els.forEach(function (e, i) { var c = T[e[0]], x0 = zx[i][0], x1 = zx[i][1], h = c[1];
+    var ZSP = zSpanOf(els);
+    els.forEach(function (e, i) { ZN = 'z' + i; var c = T[e[0]], x0 = zx[i][0], x1 = zx[i][1], h = c[1];
       if (e[0] === 'kanal') { /* kanal: qirgʻoq turi (NBS), suv sathi, old kesimda suv, panjara, koʻprik, qirgʻoq polosasi */ var fk = e[2] || {}, KB = kBank(fk, x1 - x0), zw = -KB.wl, WC = line ? '#ffffff' : '#bcd6e6', SC = line ? '#ffffff' : KCOL[KB.t], KN = kNorm(fk);
         var LP = KB.prof.map(function (q) { return [x0 + q[0], -q[1]]; }), RP = KB.prof.map(function (q) { return [x1 - q[0], -q[1]]; }).reverse(), FP = LP.concat(RP);
         A(poly(FP.map(function (q) { return [q[0], 0, q[1]]; })), '#ffffff', null, 0);
@@ -329,8 +342,12 @@ export default class Component extends DCLogic {
       if (h > 0.05) A(poly([[x0, 0, 0], [x1, 0, 0], [x1, 0, h], [x0, 0, h]]), line ? '#ffffff' : c[0], INK, 0.4);
       if (e[0] === 'tram') [0.27, 0.73].forEach(function (f) { var xx = x0 + (x1 - x0) * f, a = P(xx, 0, h), b = P(xx, LG, h); A('M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + 'L' + b[0].toFixed(1) + ' ' + b[1].toFixed(1), null, '#55524d', 1); });
       var nx = els[i + 1]; if (e[0] === 'qat' && nx && nx[0] === 'qat') for (var yy = 9; yy < LG; yy += 4) A(poly([[x1 - 0.06, yy, 0.01], [x1 + 0.06, yy, 0.01], [x1 + 0.06, yy + 2, 0.01], [x1 - 0.06, yy + 2, 0.01]]), line ? INK : '#ffffff', null, 0);
-      if ((e[0] === 'qat' || e[0] === 'bus' || e[0] === 'park') && els.some(function (q) { return q[2] && q[2].zebra; })) for (var zz = x0 + 0.25; zz < x1 - 0.3; zz += 1.0) A(poly([[zz, 2.5, 0.01], [zz + 0.5, 2.5, 0.01], [zz + 0.5, 6.5, 0.01], [zz, 6.5, 0.01]]), line ? '#ffffff' : '#ffffff', line ? INK : null, line ? 0.4 : 0);
+      var zk = ZSP && i > ZSP[0] && i < ZSP[1] ? zKindOf(e[0]) : '';
+      if (zk) { ZN = 'x' + i;
+        if (zk === 'plita') A(poly([[x0, 2.5, h + 0.01], [x1, 2.5, h + 0.01], [x1, 6.5, h + 0.01], [x0, 6.5, h + 0.01]]), line ? '#ffffff' : T.piy[0], INK, 0.4);
+        else for (var zz = x0 + 0.25; zz < x1 - 0.3; zz += 1.0) A(poly([[zz, 2.5, h + 0.01], [zz + 0.5, 2.5, h + 0.01], [zz + 0.5, 6.5, h + 0.01], [zz, 6.5, h + 0.01]]), line ? '#ffffff' : '#ffffff', line ? INK : null, line ? 0.4 : 0); }
     });
+    ZN = '';
     var hasZA = els.some(function (q) { return q[2] && q[2].zebra; }), zFree = hasZA ? 7.6 : 0.6;   // oʻtish joyidan keyingi birinchi boʻsh joy
     // obyektlar: uzoqdan yaqinga (kalit = x − 2y)
     var OB = [];
@@ -442,8 +459,8 @@ export default class Component extends DCLogic {
       return { D: D, TT: TT, bmax: bmax };
     }
     function perspDraw(base, mode, gfx, W, H) {
-      var D = [], TT = [], line = gfx === 1, INK = '#2f2e2b', ST = '#5d5a55';
-      function A(d, f, st, w, o, da, t) { D.push({ d: d, f: f || 'none', s: st || 'none', w: w || 0, o: o == null ? 1 : o, da: da || '', t: t || '' }); }
+      var D = [], TT = [], line = gfx === 1, INK = '#2f2e2b', ST = '#5d5a55', ZN = '';
+      function A(d, f, st, w, o, da, t) { D.push({ d: d, f: f || 'none', s: st || 'none', w: w || 0, o: o == null ? 1 : o, da: da || '', t: t || '', zn: ZN }); }
       function AT(x, y, t, fs, c, fw, an) { TT.push({ x: x.toFixed(1), y: y.toFixed(1), t: t, fs: fs || 10, c: c || '#141414', fw: fw || 400, ff: 'Archivo, sans-serif', a: an || 'start' }); }
       var L = { line: line, ink: INK, add: A };
       var COL = { front: ['#f1e9da', .15], piy: ['#ece8df', .15], mebel: ['#e4ddcf', .15], yash: ['#d3e4c6', .15], velo: ['#d98a78', .08], park: ['#dedfe2', 0], qat: ['#d2d3d7', 0], bus: ['#93a9d8', 0], tram: ['#e8dece', .02], med: ['#d9e7cd', .15], ariq: ['#cfe2ee', 0], kanal: ['#bcd6e6', 0] };
@@ -473,18 +490,24 @@ export default class Component extends DCLogic {
       });
       A(poly([[-SB, Y0, 0.15], [0, Y0, 0.15], [0, Y1, 0.15], [-SB, Y1, 0.15]]), line ? '#fff' : '#ebe7df', null, 0); A(poly([[rl, Y0, 0.15], [rl + SB, Y0, 0.15], [rl + SB, Y1, 0.15], [rl, Y1, 0.15]]), line ? '#fff' : '#ebe7df', null, 0);
       // zonalar
-      els.forEach(function (e, i) { var c = COL[e[0]], x0 = zx[i][0], x1 = zx[i][1], h = c[1]; A(poly([[x0, Y0, h], [x1, Y0, h], [x1, Y1, h], [x0, Y1, h]]), line ? '#ffffff' : c[0], line ? ST : null, 0.4);
+      var ZSP = zSpanOf(els);
+      els.forEach(function (e, i) { ZN = 'z' + i; var c = COL[e[0]], x0 = zx[i][0], x1 = zx[i][1], h = c[1]; A(poly([[x0, Y0, h], [x1, Y0, h], [x1, Y1, h], [x0, Y1, h]]), line ? '#ffffff' : c[0], line ? ST : null, 0.4);
         var pr = els[i - 1]; if (pr) { var hp = COL[pr[0]][1]; if (Math.abs(hp - h) > 0.05) A(poly([[x0, Y0, Math.min(h, hp)], [x0, Y1, Math.min(h, hp)], [x0, Y1, Math.max(h, hp)], [x0, Y0, Math.max(h, hp)]]), line ? '#ffffff' : '#bdb8ae', ST, 0.4); }
         var nx = els[i + 1]; if (e[0] === 'qat' && nx && nx[0] === 'qat') for (var y = 4; y < 160; y += 9) A(poly([[x1 - 0.07, y, 0.01], [x1 + 0.07, y, 0.01], [x1 + 0.07, y + 3, 0.01], [x1 - 0.07, y + 3, 0.01]]), line ? ST : '#ffffff', null, 0);
-        if (ROADZ[e[0]] && els.some(function (q) { return q[2] && q[2].zebra; })) for (var zz = x0 + 0.25; zz < x1 - 0.3; zz += 1.0) A(poly([[zz, 34, h + 0.01], [zz + 0.5, 34, h + 0.01], [zz + 0.5, 38, h + 0.01], [zz, 38, h + 0.01]]), line ? '#ffffff' : '#ffffff', line ? ST : null, 0.3);
+        var zk = ZSP && i > ZSP[0] && i < ZSP[1] ? zKindOf(e[0]) : '';
+        if (zk) { ZN = 'x' + i;
+          if (zk === 'plita') A(poly([[x0, 34, h + 0.01], [x1, 34, h + 0.01], [x1, 38, h + 0.01], [x0, 38, h + 0.01]]), line ? '#ffffff' : COL.piy[0], line ? ST : null, 0.3);
+          else for (var zz = x0 + 0.25; zz < x1 - 0.3; zz += 1.0) A(poly([[zz, 34, h + 0.01], [zz + 0.5, 34, h + 0.01], [zz + 0.5, 38, h + 0.01], [zz, 38, h + 0.01]]), line ? '#ffffff' : '#ffffff', line ? ST : null, 0.3);
+          ZN = 'z' + i; }
         if (e[0] === 'tram') { [0.27, 0.73].forEach(function (fr) { A(seg([x0 + (x1 - x0) * fr, Y0, h + 0.02], [x0 + (x1 - x0) * fr, Y1, h + 0.02]), null, '#77736b', 1); }); A(seg([(x0 + x1) / 2, Y0 + 2, 5.9], [(x0 + x1) / 2, Y1, 5.9]), null, ST, 0.6); }
       });
+      ZN = '';
       // obyektlar
       var OB = []; function ob(y, fn) { if (y > Y0 + 0.6) OB.push({ y: y, fn: fn }); }
       var PPL = ['ayol_yurgan', 'erkak_yurgan', 'ona_bola', 'telefon', 'ayol_koylak', 'ryukzak', 'erkak_turgan', 'aravacha', 'qariya', 'yuguruvchi', 'erkak_palto', 'ayol_sumka', 'qol_kotargan', 'ayol_palto'], pI = 0;
       function k(y) { return f / y; }
       els.forEach(function (e, i) { var fl = e[2] || {}, x0 = zx[i][0], x1 = zx[i][1], c = zc(i), h = COL[e[0]][1], left = c < rl / 2, dir = left ? 1 : -1;
-        if ((e[0] === 'yash' || e[0] === 'med') && fl.daraxt) for (var y = 6 + (i % 3) * 2; y < 200; y += 8) (function (y) { ob(y, function () { var q = P(c, y, h); AS.uaT(L, e[1] >= 2.9 ? (Math.round(y) % 2 ? 'T_bulut2' : 'T_bulut') : (e[0] === 'med' ? 'T_terak' : 'T_tuxum'), q[0], q[1], e[1] >= 2.9 ? 10 : 11, k(y), i + Math.round(y), !left); }); })(y);
+        if ((e[0] === 'yash' || e[0] === 'med') && fl.daraxt) for (var y = 6 + (i % 3) * 2; y < 200; y += 8) (function (y) { if (hasZP && y > 32 && y < 40) return; ob(y, function () { var q = P(c, y, h); AS.uaT(L, e[1] >= 2.9 ? (Math.round(y) % 2 ? 'T_bulut2' : 'T_bulut') : (e[0] === 'med' ? 'T_terak' : 'T_tuxum'), q[0], q[1], e[1] >= 2.9 ? 10 : 11, k(y), i + Math.round(y), !left); }); })(y);
         if (e[0] === 'park' && fl.dchontak) for (var y2 = 18; y2 < 200; y2 += 24) (function (y) { ob(y, function () { var q = P(c, y, 0); AS.uaT(L, 'T_tuxum', q[0], q[1], 8, k(y), Math.round(y)); }); })(y2);
         if ((e[0] === 'mebel' || e[0] === 'med') && fl.fonar) for (var y3 = 9; y3 < 220; y3 += 25) (function (y) { ob(y, function () { A(seg([c, y, h], [c, y, h + 9]) + 'L' + P(c + dir * 1.6, y, h + 9.4).map(function (v) { return v.toFixed(1); }).join(' '), null, ST, Math.max(0.6, 0.16 * k(y))); var q = P(c + dir * 1.6, y, h + 9.3); A(El(q[0], q[1], Math.max(0.8, 0.35 * k(y)), Math.max(0.5, 0.12 * k(y))), line ? '#ffffff' : '#f3dc94', ST, 0.4); }); })(y3);
         if (e[0] === 'piy') for (var j = 0; j < 12; j++) (function (j) { var y = 4.5 + j * 6.5 + (i * 3.7 + j * 2.3) % 4, xx = x0 + (x1 - x0) * (0.2 + ((j * 37 + i * 11) % 60) / 100); if (mode !== 'velo' && mode !== 'mashina' && i === ci && Math.abs(xx - cx) < 0.8 && y < 8) return; ob(y, function () { var q = P(xx, y, h); AS.ua(L, PPL[(pI++) % PPL.length], q[0], q[1], k(y), j % 2 === 0); }); })(j);
@@ -622,12 +645,12 @@ export default class Component extends DCLogic {
     }
     var U = s.U;
     // ===== chizma =====
-    var draw = [], txt = [], zhit = [], HND = [], UH = [], BB = [];
+    var draw = [], txt = [], zhit = [], HND = [], UH = [], BB = [], ZN = '';   // ZN — zona belgisi (zona xaritasi uchun, 16.12)
     /* DXF eksporti uchun: LYR — CAD qatlami (UI va DIMROW — eksportga kirmaydi), BK — takrorlanuvchi siluet nusxasi (blok) */
     var LYR = '', BK = '', BKN = 0;
     var ZLY = { front: 'FRONTAGE', piy: 'FOOTWAY', yash: 'GREEN', mebel: 'FURNITURE', park: 'PARKING', qat: 'LANE', med: 'MEDIAN', ariq: 'WATER', kanal: 'CANAL', velo: 'CYCLE', tram: 'TRAM', bus: 'BUS' };
     function CADSIL(ly, nm, fn) { var o = LYR, ob = BK; LYR = ly; BK = nm + '#' + (++BKN); fn(); LYR = o; BK = ob; }
-    function add(d, f, st, w, o, da, tr) { draw.push({ d: d, f: f || 'none', s: st || 'none', w: w || 0, o: o == null ? 1 : o, da: da || '', t: tr || '', ly: LYR, bk: BK }); }
+    function add(d, f, st, w, o, da, tr) { draw.push({ d: d, f: f || 'none', s: st || 'none', w: w || 0, o: o == null ? 1 : o, da: da || '', t: tr || '', ly: LYR, bk: BK, zn: ZN }); }
     function tx(x, y, t, fs, c, fw, ff, an) { txt.push({ x: x.toFixed(1), y: y.toFixed(1), t: t, fs: fs || 11, c: c || '#141414', fw: fw || 400, ff: ff || 'Archivo, sans-serif', a: an || 'middle', ly: LYR, bk: BK }); }
     var line = s.gfx === 1, INK = '#2f2e2b', LIGHT = '#8f8a80';
     var L = { line: line, ink: INK, add: add };
@@ -845,7 +868,8 @@ export default class Component extends DCLogic {
       function itemsOf(i) { return PL.filter(function (p) { return p.z === i; }); }
       /* daraxt tojlari keyingi zonalar foni ostida qolmasligi uchun — hamma zonadan keyin chiziladi */
       var _pD = AS.pDaraxt, TQ = []; AS.pDaraxt = function () { TQ.push(arguments); };
-      els.forEach(function (e, i) {
+      var ZSPR = zSpanOf(els);
+      els.forEach(function (e, i) { ZN = 'z' + i;
         var t = T[e[0]], x0 = X(zx[i][0]), x1 = X(zx[i][1]), w = x1 - x0, cx = (x0 + x1) / 2, f = e[2] || {}, on = s.sel === i && s.selU < 0, left = zx[i][0] < rl / 2, dir = left ? 1 : -1, mine = itemsOf(i);
         add('M' + x0 + ' ' + Y0 + 'H' + x1 + 'V' + Y1 + 'H' + x0 + 'Z', line ? '#fff' : t.c, null, 0);
         var pr = els[i - 1], edge = !pr || ((t.h > 0.05) !== (T[pr[0]].h > 0.05));
@@ -862,7 +886,12 @@ export default class Component extends DCLogic {
           if (f.koprik) { var kby = YM(LM * 0.5), kbl = 4 * px; add('M' + (x0 - 0.3 * px) + ' ' + (kby - kbl / 2) + 'H' + (x1 + 0.3 * px) + 'V' + (kby + kbl / 2) + 'H' + (x0 - 0.3 * px) + 'Z', line ? '#ffffff' : '#ece6da', INK, 1); [kby - kbl / 2 + 0.2 * px, kby + kbl / 2 - 0.2 * px].forEach(function (ry) { add('M' + x0 + ' ' + ry + 'H' + x1, null, INK, 0.7); }); }
           if (f.bufer !== false && KN.pp) [[ul, -1], [ur2, 1]].forEach(function (b3) { var ox2 = b3[0] + b3[1] * KN.pp[0] * px, a2 = Math.min(b3[0], ox2), c2 = Math.max(b3[0], ox2); add('M' + a2.toFixed(1) + ' ' + Y0 + 'H' + c2.toFixed(1) + 'V' + Y1 + 'H' + a2.toFixed(1) + 'Z', '#e0a43c', null, 0, 0.12); add('M' + ox2.toFixed(1) + ' ' + Y0 + 'V' + Y1, null, '#c98a12', 1, 0.9, '6 4'); tx((a2 + c2) / 2, Y0 + 26, '≥ ' + String(KN.pp[0]).replace('.', ',') + ' m', 8, '#a8730a', 600, 'IBM Plex Mono, monospace'); });
           tx(cx, YM(LM * 0.5) + (f.koprik ? 3.4 * px : 0), tr(KN.riv ? 'Daryo' : 'Kanal'), 8.5, '#4f86a8', 600, 'Archivo, sans-serif'); }
-        if (hasZ && ROAD[e[0]] && e[0] !== 'park') for (var zb = x0 + 0.25 * px; zb < x1 - 0.3 * px; zb += 1.0 * px) add('M' + zb + ' ' + YM(ZB) + 'h' + (0.5 * px) + 'v' + (4 * px) + 'h' + (-0.5 * px) + 'Z', '#ffffff', line ? INK : null, line ? 0.4 : 0);
+        // 16.12: oʻtish joyi trotuardan trotuargacha uzluksiz (zSpanOf) — qatnov, velo: zebra; yashil, ajratuvchi, jihoz: yoʻlak plitasi
+        var zkR = ZSPR && i > ZSPR[0] && i < ZSPR[1] ? zKindOf(e[0]) : '';
+        if (zkR) { ZN = 'x' + i;
+          if (zkR === 'plita') add('M' + x0 + ' ' + YM(ZB) + 'H' + x1 + 'V' + YM(ZB + 4) + 'H' + x0 + 'Z', line ? '#ffffff' : T.piy.c, line ? INK : '#bdb9b1', 0.6);
+          else for (var zb = x0 + 0.25 * px; zb < x1 - 0.3 * px; zb += 1.0 * px) add('M' + zb + ' ' + YM(ZB) + 'h' + (0.5 * px) + 'v' + (4 * px) + 'h' + (-0.5 * px) + 'Z', '#ffffff', line ? INK : null, line ? 0.4 : 0);
+          ZN = 'z' + i; }
         if (e[0] === 'qat') { var nx = els[i + 1]; if (nx && nx[0] === 'qat') add('M' + x1 + ' ' + YM(ZB + 6) + 'V' + Y1, null, line ? INK : '#ffffff', 1.4, 1, (3 * px) + ' ' + (6 * px)); if (f.mashina !== false) [0, 1].forEach(function (k2) { if ((i + k2) % 2 === 0) AS.pMashina(L, cx, YM(12 + k2 * 17), px, !left); }); laneArrow(cx, YM(i % 2 ? 10 : Math.min(27, LM - 6)), px, laneUp(f, left), f.man); /* uchastka 25 m boʻlsa ham koʻrinadi */ if (LM > 44) laneArrow(cx, YM(LM - 5), px, laneUp(f, left), f.man); }
         if (e[0] === 'bus') { if (f.avtobus !== false) AS.pAvtobus(L, cx, YM(LM * 0.6), px, !left); tx(cx, YM(9), 'A', 13, line ? INK : '#ffffff', 700); laneArrow(cx, YM(LM * 0.32), px, laneUp(f, left), f.man); }
         if (e[0] === 'tram') { add('M' + (x0 + w * 0.27) + ' ' + Y0 + 'V' + Y1 + 'M' + (x0 + w * 0.73) + ' ' + Y0 + 'V' + Y1, null, '#55524d', 1.3); if (f.tramvay !== false && i % 2 === 0) AS.pTramvay(L, cx, YM(LM * 0.55), px, 20); if (f.tayanch) [8, 28].forEach(function (m) { add(El(left ? x0 : x1, YM(m), 2.4, 2.4), INK, null, 0); }); }
@@ -914,7 +943,7 @@ export default class Component extends DCLogic {
         });
         if (on) add('M' + x0 + ' ' + Y0 + 'H' + x1 + 'V' + Y1 + 'H' + x0 + 'Z', null, '#4c5bd4', 2.5);
       });
-      AS.pDaraxt = _pD; TQ.forEach(function (a) { var A = Array.prototype.slice.call(a), L0 = A[0]; A[0] = { line: L0.line, ink: L0.ink, add: function (d, f, st, w, o, da, t2) { L0.add(d, f, st, w, (o == null ? 1 : o) * (L0.line ? 1 : 0.82), da, t2); } }; _pD.apply(null, A); });
+      ZN = ''; AS.pDaraxt = _pD; TQ.forEach(function (a) { var A = Array.prototype.slice.call(a), L0 = A[0]; A[0] = { line: L0.line, ink: L0.ink, add: function (d, f, st, w, o, da, t2) { L0.add(d, f, st, w, (o == null ? 1 : o) * (L0.line ? 1 : 0.82), da, t2); } }; _pD.apply(null, A); });
       add('M' + X(0) + ' 44V' + (Y1 + 4) + 'M' + X(rl) + ' 44V' + (Y1 + 4), null, '#c0392b', 1.3, 1, '8 5');
       if (s.showU) U.forEach(function (u, j) { var c = UCd(u.k), cx = X(u.x), on = s.selU === j; add('M' + cx + ' ' + Y0 + 'V' + Y1, null, c[2], on ? 2.4 : 1.1, 0.9, '10 6'); add(Rr(cx - 8, Y0 + 14 + (j % 4) * 18, 16, 12, 2), '#fff', c[2], 1); tx(cx, Y0 + 23 + (j % 4) * 18, ulbl(u.k), 8, c[2], 700, 'IBM Plex Mono, monospace'); });
       tx(X(-SB) - 24, 50, 'qurilish', 9, LIGHT); tx(X(rl + SB) + 24, 50, 'qurilish', 9, LIGHT);

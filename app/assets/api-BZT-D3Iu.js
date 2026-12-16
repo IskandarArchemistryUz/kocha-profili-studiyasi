@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-BOzvZUG5.js";
