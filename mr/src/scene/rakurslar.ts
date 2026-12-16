@@ -33,6 +33,8 @@ const len = (a: XY[]): number => Math.hypot(a[a.length - 1][0] - a[0][0], a[a.le
 const mean = (ps: XY[]): XY => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length];
 const unit = (v: XY): XY => { const m = Math.hypot(v[0], v[1]) || 1; return [v[0] / m, v[1] / m]; };
 const rot = (v: XY, a: number): XY => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)];
+/** koʻcha kadri: oʻqdan binolar tomonga burilish (radian) */
+const KA = 0.32;
 const lensFov = (mm: number): number => 2 * Math.atan(36 / (2 * mm));   // gorizontal (36 mm kadr)
 const inPoly = (p: XY, r: XY[]): boolean => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const segDist = (p: XY, a: XY, b: XY): number => { const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t); };
@@ -80,7 +82,7 @@ export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225): RkCam
   const out: RkCam[] = [];
 
   // 1 Koʻcha, odam boʻyi: kamera qatnov qismida (oʻqdan 2 m, binolarga qarshi tomonda) — koʻcha daraxtlari kamera oldini toʻsmaydi,
-  //   koʻcha boʻylab 26° binolar tomonga. Nomzodlar: oʻq boʻylab 15…75 %, ikki tomon, ikki yoʻnalish; ball = konusdagi binolar (qamrov) —
+  //   koʻcha boʻylab 18° binolar tomonga (koʻcha yoʻlagi koʻrinadi, fasad kadrni toʻldirib yubormaydi), nishon 5,5 m — yer va trotuar kadrda. Nomzodlar: oʻq boʻylab 15…75 %, ikki tomon, ikki yoʻnalish; ball = konusdagi binolar (qamrov) —
   //   SceneViewer usuli, soddalashtirilgan. Bino ichida yoki devorga 3 m dan yaqin nomzod olinmaydi.
   { let best: RkCam | null = null, bs = -1e9;
     for (const side of [1, -1]) for (let t = 0.15; t <= 0.76; t += 0.1) {
@@ -88,8 +90,8 @@ export function rakurslar(bld: RkBld[], streets: RkStreet[], sunAz = 225): RkCam
       const pos: XY = [P[0] - nn[0] * off, P[1] - nn[1] * off];
       if (!clear(pos, B)) continue;
       for (const dir of [1, -1]) {
-        const d: XY = [u[0] * dir * Math.cos(0.45) + nn[0] * Math.sin(0.45), u[1] * dir * Math.cos(0.45) + nn[1] * Math.sin(0.45)];
-        const cam: RkCam = { id: 'kocha', nom: RK_NOM.kocha, pos: [pos[0], 1.6, pos[1]], tgt: [pos[0] + d[0] * 80, 9, pos[1] + d[1] * 80], lens: 28, two: true, hint: HINT.kocha, facts: {} };
+        const d: XY = [u[0] * dir * Math.cos(KA) + nn[0] * Math.sin(KA), u[1] * dir * Math.cos(KA) + nn[1] * Math.sin(KA)];
+        const cam: RkCam = { id: 'kocha', nom: RK_NOM.kocha, pos: [pos[0], 1.6, pos[1]], tgt: [pos[0] + d[0] * 80, 5.5, pos[1] + d[1] * 80], lens: 28, two: true, hint: HINT.kocha, facts: {} };
         const sel = inCone(cam, B, 140), near = sel.filter(x => Math.hypot(x.c[0] - pos[0], x.c[1] - pos[1]) < 70).length;
         const s = sel.length + Math.min(2, near) * 0.5 + (near ? 0 : -3);   // yaqin bino boʻlmasa — boʻsh kadr
         if (s > bs + 1e-9) { bs = s; best = { ...cam, facts: facts(sel.filter(x => Math.hypot(x.c[0] - pos[0], x.c[1] - pos[1]) < 110), B, false) }; }
