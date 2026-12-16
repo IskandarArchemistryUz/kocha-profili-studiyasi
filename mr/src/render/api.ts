@@ -7,7 +7,7 @@ import { ApiError } from '../account/session';
 
 /** Hammaga: fast · pro · pro4k · nb3. Egasi 11.12: hamma model oʻz nomi bilan koʻrinadi. Sinov modellari (lab) — faqat egasiga, server konfigida keladi */
 /** 'magi2' / 'hwan' — rasmdan qisqa video (Magi 2 · Happy Wan, 1080p); 12.12 egasi: hammaga, Seedance 2.5 va FLUX 3.1 Video olib tashlandi */
-export type Engine = 'magi2' | 'hwan' | 'fast' | 'pro' | 'pro4k' | 'nbpro' | 'nb3' | 'qwen' | 'kontext' | 'seedream5' | 'gptimg' | 'up2' | 'up3' | 'up4' | 'um2' | 'um3' | 'um4' | 'ui2' | 'ui3' | 'ui4' | 'enhance';
+export type Engine = 'magi2' | 'hwan' | 'fast' | 'pro' | 'pro4k' | 'nbpro' | 'nb3' | 'qwen' | 'kontext' | 'seedream5' | 'gptimg' | 'up2' | 'up3' | 'up4' | 'um2' | 'um3' | 'um4' | 'ui2' | 'ui3' | 'ui4' | 'real3' | 'real4' | 'enhance';
 export const ENGINES: [Engine, string][] = [['fast', 'Seedream 5 Lite'], ['pro', 'GPT Image 2 · 2K'], ['pro4k', 'GPT Image 2 · 4K'], ['nb3', 'Nano Banana 3']];
 export const LAB: [Engine, string][] = [['nbpro', 'Nano Banana Pro'], ['qwen', 'Qwen Edit'], ['kontext', 'FLUX Kontext'], ['seedream5', 'Seedream 5'], ['gptimg', 'GPT Image 2']];
 export interface RenderCfg { enabled: boolean; message: string | null; engines: Partial<Record<Engine, { coins: number; lab?: boolean }>>; maxBytes: number; maxSide: number; maxRefs: number; types: string[]; owner?: boolean; parallel?: number }
@@ -29,19 +29,22 @@ export interface JobBody {
 /** Kattalashtirish: SeedVR2 (asliga sodiq) va tiniqlashtirish (detal qo'shadi, 2×) */
 export const UPS: [Engine, string][] = [['up2', '×2'], ['up3', '×3'], ['up4', '×4']];
 /** 18.11: kattalashtirish usuli — Aniq (SeedVR, asliga sodiq) · Muvozanat / Ijodiy (Clarity, detal qoʻshadi) */
-export type UpMode = 'a' | 'm' | 'i';
+export type UpMode = 'a' | 'm' | 'i' | 'r';
 export const UP_MODES: [UpMode, string, string][] = [
   ['a', 'Aniq', 'Aniq — asliga sodiq, yangi detal qoʻshmaydi (chizma, rasmiy taqdimot)'],
   ['m', 'Muvozanat', 'Muvozanat — mayda detal qoʻshadi, shakllar saqlanadi'],
   ['i', 'Ijodiy', 'Ijodiy — koʻp detal qoʻshadi, mayda shakllar oʻzgarishi mumkin (konsept, ijtimoiy tarmoq)'],
+  /* 16.12 prototip: Realizm — boʻlaklab Nano Banana 3 (server realizm.js); dvigatel konfigda boʻlsagina koʻrinadi (hozir faqat egasiga) */
+  ['r', 'Realizm', 'Realizm — rasm boʻlaklab Nano Banana 3 da qayta chiziladi: odamlar, daraxtlar, mashinalar haqiqiy boʻladi (2–4 daqiqa)'],
 ];
 export const UPS_BY: Record<UpMode, [Engine, string][]> = {
   a: UPS,
   m: [['um2', '×2'], ['um3', '×3'], ['um4', '×4']],
   i: [['ui2', '×2'], ['ui3', '×3'], ['ui4', '×4']],
+  r: [['real3', '×3'], ['real4', '×4']],
 };
 /** Kattalashtirish dvigateli → [usul, ×N] (natija nomi va tarix uchun) */
-export const upOf = (e: string): [UpMode, string] | null => { for (const m of ['a', 'm', 'i'] as UpMode[]) { const u = UPS_BY[m].find(x => x[0] === e); if (u) return [m, u[1]]; } return null; };
+export const upOf = (e: string): [UpMode, string] | null => { for (const m of ['a', 'm', 'i', 'r'] as UpMode[]) { const u = UPS_BY[m].find(x => x[0] === e); if (u) return [m, u[1]]; } return null; };
 export const TERMINAL: Status[] = ['done', 'failed', 'refunded'];
 export const POLL_MS = 3000;
 

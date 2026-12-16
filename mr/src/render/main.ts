@@ -73,7 +73,7 @@ const UP = new Map<string, { key: string; w: number; h: number }>();   // mahall
 const FOLLOW = new Set<string>();         // kuzatilayotgan ishlar
 const HIDDEN_K = 'ren-hidden';
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDDEN_K) || '[]') as string[]; } catch { return []; } };
-const DEF_COINS: Record<Engine, number> = { magi2: 5, hwan: 8, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, enhance: 2 };
+const DEF_COINS: Record<Engine, number> = { magi2: 5, hwan: 8, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, real3: 8, real4: 12, enhance: 2 };
 const coinsOf = (e: Engine) => CFG?.engines?.[e]?.coins ?? DEF_COINS[e];
 /** 12.12: Animatsiya serverda bor — hozircha faqat egasiga (lab); boshqalarga «tez orada». Konfig hali kelmagan boʻlsa — ochiq */
 const vidOn = (): boolean => vidEngs().length > 0;
@@ -86,7 +86,11 @@ const vidEngs = (): VidEng[] => (['magi2', 'hwan'] as const).filter(e => !CFG ||
 const vidEng0 = (): VidEng => vidEngs()[0] ?? 'magi2';
 let upBusy = '';
 const UPM_K = 'ren-up-mode';
-let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); return v === 'm' || v === 'i' ? v : 'a'; } catch { return 'a'; } })();
+let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); return v === 'm' || v === 'i' || v === 'r' ? v : 'a'; } catch { return 'a'; } })();
+/** 16.12 prototip: «Realizm» (real3/real4) — server konfigida boʻlsagina (hozir faqat egasiga) */
+const realOn = (): boolean => !!CFG?.engines?.real3;
+const upModes = () => UP_MODES.filter(m => m[0] !== 'r' || realOn());
+const upModeNow = (): UpMode => (upMode === 'r' && !realOn() ? 'a' : upMode);
 /** Natija nomidagi yorliq: «×2» (Aniq — avvalgidek) yoki «×2 · Muvozanat» */
 const upLabel = (e: string): string => { const u = upOf(e); if (!u) return ''; return u[0] === 'a' ? u[1] : `${u[1]} · ${tr((UP_MODES.find(x => x[0] === u[0]) ?? UP_MODES[0])[1])}`; };
 const engName = (e: string) => {
@@ -420,7 +424,7 @@ async function upscale(o: RenderOut, engine: Engine): Promise<void> {
   if (!canUp(o) || upBusy) return;
   if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) return;
   upBusy = engine; renderViewer(); renderStage();
-  toast(tr(engine === 'enhance' || engine.startsWith('um') || engine.startsWith('ui') ? 'Tiniqlashtirilmoqda… (1–2 daqiqa)' : 'Kattalashtirilmoqda…'));
+  toast(tr(engine.startsWith('real') ? 'Realizm: rasm boʻlaklab qayta chizilmoqda… (2–4 daqiqa)' : engine === 'enhance' || engine.startsWith('um') || engine.startsWith('ui') ? 'Tiniqlashtirilmoqda… (1–2 daqiqa)' : 'Kattalashtirilmoqda…'));
   try {
     // server ishi boʻlmasa (Belgilab tahrir natijasi) — rasmning oʻzi yuklanadi, server uni kattalashtiradi
     const j = await createWithRoom(o.job ? { engine, from: o.job } : { engine, input: await upKey(`u:${o.id}`, await readable(o), 4096), source: 'natija', tag: o.srcId });
@@ -496,9 +500,9 @@ function renderViewer(): void {
         sib.length > 1 ? h('div', { class: 'ren-gal' }, ...sib.map(x => h('button', { type: 'button', 'aria-pressed': x.id === o.id, 'aria-label': x.name, onclick: () => openViewer(x.id) }, h('img', { src: x.src, alt: '' })))) : null,
         ...(canUp(o) ? [
           h('div', { class: 'glabel' }, h('span', {}, tr('Kattalashtirish'))),
-          h('div', { class: 'seg sm ren-upm', role: 'group', 'aria-label': tr('Kattalashtirish usuli'), id: 'vUpM' }, ...UP_MODES.map(([k, n, t]) => h('button', { type: 'button', 'data-upm': k, 'aria-pressed': upMode === k, disabled: !!upBusy, title: tr(t), onclick: () => { upMode = k; try { localStorage.setItem(UPM_K, k); } catch { /* */ } renderViewer(); } }, tr(n)))),
+          h('div', { class: 'seg sm ren-upm', role: 'group', 'aria-label': tr('Kattalashtirish usuli'), id: 'vUpM' }, ...upModes().map(([k, n, t]) => h('button', { type: 'button', 'data-upm': k, 'aria-pressed': upModeNow() === k, disabled: !!upBusy, title: tr(t), onclick: () => { upMode = k; try { localStorage.setItem(UPM_K, k); } catch { /* */ } renderViewer(); } }, tr(n)))),
           h('div', { class: 'ren-up' },
-            h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Kattalashtirish'), id: 'vUp' }, ...UPS_BY[upMode].map(([k, n]) => h('button', { type: 'button', 'data-up': k, disabled: !!upBusy, title: CFG?.owner ? `${tr('Kattalashtirish')} ${n}` : `${tr('Kattalashtirish')} ${n} · ${tf('${c} tanga', { c: coinsOf(k) })}`, onclick: () => void upscale(o, k) }, upBusy === k ? '…' : n))),
+            h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Kattalashtirish'), id: 'vUp' }, ...UPS_BY[upModeNow()].map(([k, n]) => h('button', { type: 'button', 'data-up': k, disabled: !!upBusy, title: CFG?.owner ? `${tr('Kattalashtirish')} ${n}` : `${tr('Kattalashtirish')} ${n} · ${tf('${c} tanga', { c: coinsOf(k) })}`, onclick: () => void upscale(o, k) }, upBusy === k ? '…' : n))),
             h('button', { type: 'button', class: 'btn btn-sm', id: 'vEnh', disabled: !!upBusy, title: tr('Tiniqlashtirish — mayda detal qoʻshadi va 2 marta kattalashtiradi'), onclick: () => void upscale(o, 'enhance') }, upBusy === 'enhance' ? '…' : tr('Tiniqlashtirish'))),
         ] : []),
         h('span', { class: 'sp' }),
@@ -978,6 +982,8 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         tool('rakurs', IC2.cam, 'Rakurslar toʻplami', () => useCard('rakurs'), tf('3 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 3 })),   // 16.12
         tool('video', IC2.film, 'Animatsiya', vidOn() ? () => enterVid(o.id) : null, !vidOn() ? tr('Tez orada') : own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf(vidEng0()) })),
         tool('up', ICON.up, 'Kattalashtirish ×2', canUp(o) && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
+        // 16.12 prototip: Realizm ×3 — odam, daraxt, mashina haqiqiy (boʻlaklab Nano Banana 3); konfigda boʻlsagina
+        ...(realOn() ? [tool('realizm', ICON.spark, 'Realizm ×3', canUp(o) && !upBusy ? () => void upscale(o, 'real3') : null, tr('odam, daraxt, mashina haqiqiy · 2–4 daqiqa'))] : []),
         tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
         tool('chz', ICON.arrow, 'Chizmadonga', () => void toChizmadon(o)),
         // 12.12: «Rejaga qaytarish» — egasi koʻrigigacha faqat egasiga
