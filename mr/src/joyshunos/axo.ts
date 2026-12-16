@@ -1,5 +1,6 @@
 import { LOW_END } from '../core/device';
 import { windVelocity, type XY as WXY } from './windflow';
+import { WindGpu, gpuSupport, gpuCount, velTexData, annualStep, dirMeans, FIELD_MAX, FIELD_PAL, type FieldMode } from './windgpu';
 /**
  * Joyshunos · Aksonometriya («Joy-B» + «Joy-D» maketlari): bitta sahnada OSM binolari soyasi bilan, masofa halqalari va kompas,
  * quyosh yoʻli (21 mart · 21 iyun · 21 dekabr, soatlari bilan), shamol guli va ustun shamol strelkalari, xizmatlar va raqobatchilar belgilari.
@@ -102,9 +103,25 @@ export class Axo {
   pinMoves = new Map<string, [number, number]>();
   flowDeg: (number | null)[] = [null, null, null];
   /** 03.12 (egasi: «strelkalar siyrak va xunuk — jips, shamol yoʻnalishida qimirlab tursin»): 'oqim' — binolarni aylanib oʻtuvchi zarra izlari; 'strelka' — avvalgi lentalar (ushlab burish shu yerda) */
-  windLook: 'oqim' | 'strelka' = 'oqim';
+  windLook: 'oqim' | 'strelka' | 'zich' = 'oqim';
   /** zarralar qaysi shamol boʻyicha oqadi (flows indeksi) */
   flowPick = 0;
+  /** 16.12 «Zich oqim» (videokartada): uchala shamol birga, yerdagi tezlik maydoni, bino balandligi boʻyicha pana */
+  windAll = false;
+  windField: FieldMode = 'none';
+  windH = false;
+  private gpu: WindGpu | null = null;
+  private gpuIn: { blds: WXY[][]; hts: number[]; R: number; key: string } | null = null;
+  private ann: { key: string; n: number; data: Float32Array | null; job: number } = { key: '', n: 128, data: null, job: 0 };
+  private gpuKind: 'float' | 'half' | null | undefined;
+  /** videokarta zich oqimni koʻtara oladimi (WebGL2 + suzuvchi tekstura; kuchsiz qurilmada — yoʻq) */
+  get gpuOk(): boolean { if (this.gpuKind === undefined) this.gpuKind = LOW_END ? null : gpuSupport(this.renderer); return !!this.gpuKind; }
+  /** zich oqimdagi zarralar soni (0 — zich oqim koʻrsatilmayapti) */
+  get windGpuParts(): number { return this.gpu?.root.parent ? this.gpu.count : 0; }
+  /** yerdagi maydon legendasi: ranglar (kam → koʻp) va shkala oxiri, m/s */
+  get windLegend(): { pal: readonly string[]; max: number } { return { pal: this.inp?.dark ? FIELD_PAL.night : FIELD_PAL.day, max: FIELD_MAX }; }
+  /** yillik maydon hali hisoblanmoqda */
+  get annBusy(): boolean { return this.windLook === 'zich' && this.windField === 'yillik' && !!this.gpu?.root.parent && !this.ann.data; }
   private parts: { n: number; k: number; x: Float32Array; y: Float32Array; age: Float32Array; life: Float32Array; tr: Float32Array; sp: Float32Array; head: Uint16Array; geo: THREE.BufferGeometry; vel: (x: number, y: number) => WXY | null; R: number; speed: number; acc: number; seed: number; off: number; w: number } | null = null;
   get windParts(): number { return this.parts?.n ?? 0; }
   private pinObjs: { key: string; sphere: THREE.Mesh; stem: THREE.Line; lbl: Lbl; label: string; col: string; hgt: number }[] = [];
@@ -175,6 +192,7 @@ export class Axo {
       this.raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, this.clock.getDelta());
       if (this.animate && this.parts && this.eff('shamol')) { this.stepParts(dt); this.dirty = true; }
+      if (this.animate && this.gpu?.root.parent && this.eff('shamol')) { this.gpu.step(dt); this.dirty = true; }
       if (this.animate && this.flowTex.length && this.eff('shamol')) { for (const f of this.flowTex) f.t.offset.x -= dt * (0.25 + f.v * 0.18); this.dirty = true; }
       if (this.animate && this.cars && this.eff('transport')) { this.moveCars(dt); this.dirty = true; }
       if (this.dirty) { this.dirty = false; this.draw(); }
@@ -409,7 +427,8 @@ export class Axo {
 
   /** Shamol: yerda 16 sektorli gul (xira) va 3 yoʻnalishning harakatlanuvchi egri strelkalari (ArchiDiagram kabi) */
   private wind(w: AxWind | null): void {
-    const g = this.groups.get('shamol')!; g.children.filter(c => !c.userData.slab).forEach(c => { c.removeFromParent(); c.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }); this.flowTex = []; this.flows = []; this.parts = null; if (!w) return;
+    const g = this.groups.get('shamol')!; this.gpu?.clear(); this.gpu?.root.removeFromParent();
+    g.children.filter(c => !c.userData.slab).forEach(c => { c.removeFromParent(); c.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }); this.flowTex = []; this.flows = []; this.parts = null; if (!w) return;
     const R = this.R, petals = w.petals, mx = Math.max(...petals, 1e-6), r0 = R * 0.04, rM = R * 0.3, y = 1.2;
     const pos: number[] = [];
     petals.forEach((v, i) => {
@@ -424,7 +443,8 @@ export class Axo {
     const rose = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: WIND_COL, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })); rose.renderOrder = 35; g.add(rose);
     // harakatlanuvchi strelkalar
     this.flows = topFlows(w).map((f, i) => this.flowDeg[i] != null ? { ...f, deg: this.flowDeg[i]!, moved: true } : f);
-    if (this.windLook === 'oqim' && this.flows.length) { this.buildParts(g); return; }
+    if (this.windLook === 'zich' && this.flows.length && this.buildGpu(g)) return;
+    if (this.windLook !== 'strelka' && this.flows.length) { this.buildParts(g); return; }   // zich oqim imkonsiz boʻlsa — jonli oqim
     const smax = Math.max(...this.flows.map(f => f.share), 1e-6);
     this.flows.forEach((f, rank) => {
       const tex = chevronTex(); this.flowTex.push({ t: tex, v: f.v });
@@ -460,6 +480,42 @@ export class Axo {
     for (let s = 0; s < k + 6; s++) this.simParts();   // birinchi kadrdanoq toʻliq izlar (harakat oʻchiq boʻlsa — shu holatda qoladi)
     this.writeParts();
   }
+  /** Zich oqim (16.12): har shamol uchun tezlik teksturasi (Jonli oqim bilan bir xil maydon), zarralar videokartada */
+  private buildGpu(g: THREE.Group): boolean {
+    const inp = this.inp; if (!inp || !this.gpuOk) return false;
+    const fr = frame(inp.center), R = inp.bundle.radius * 0.98, blds: WXY[][] = [], hts: number[] = [];
+    for (const b of inp.bundle.osm.buildings) { const r = b.rings[0]; if (r && r.length >= 3) { blds.push(r.map(fr.toLocal) as WXY[]); hts.push(b.h); } }
+    const VN = 256, H = this.H, hs = this.windH ? hts : undefined;
+    const flows = this.flows.map(f => ({ col: f.col, share: f.share, v: f.v, vel: velTexData(windVelocity(blds, f.deg, R, hs), R, VN, H) }));
+    const show = this.windAll && flows.length > 1 ? flows.map((_, i) => i) : [Math.min(this.flowPick, flows.length - 1)];
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches || (globalThis.devicePixelRatio ?? 1) > 2;
+    this.gpu ??= new WindGpu(this.renderer, this.gpuKind!);
+    this.gpu.build({ R, H, flows, show, count: gpuCount(R, coarse, LOW_END), dark: !!inp.dark, vn: VN });
+    g.add(this.gpu.root);
+    this.gpuIn = { blds, hts, R, key: [inp.center.join(), R, blds.length, this.windH ? 1 : 0].join('|') };
+    this.applyField();
+    return true;
+  }
+  /** Yerdagi maydon; yillik — 16 yoʻnalish boʻyicha, har yoʻnalish alohida tikda (interfeys qotmasin), natija saqlanadi */
+  private applyField(): void {
+    const gp = this.gpu, gi = this.gpuIn, w = this.inp?.wind; if (!gp || !gi) return;
+    if (this.windField !== 'yillik' || !w) { gp.setField(this.windField === 'yillik' ? 'none' : this.windField); return; }
+    const A = this.ann; if (A.key === gi.key && A.data) { gp.setField('yillik', A.data, A.n); return; }
+    gp.setField('none'); if (A.key === gi.key) return;   // hisoblanmoqda
+    const job = ++A.job, acc = new Float32Array(A.n * A.n), m = dirMeans(w), hs = this.windH ? gi.hts : undefined; A.key = gi.key; A.data = null;
+    let k = 0;
+    const one = () => {
+      if (job !== A.job) return;
+      annualStep(acc, gi.blds, w, k, gi.R, A.n, hs, m);
+      if (++k < 16) { setTimeout(one, 0); return; }
+      A.data = acc; if (this.gpu?.root.parent && this.windField === 'yillik' && this.gpuIn?.key === A.key) this.gpu.setField('yillik', acc, A.n);
+      this.dirty = true; this.onChange?.();
+    };
+    setTimeout(one, 0);
+  }
+  setWindAll(on: boolean): void { this.windAll = on; this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
+  setWindField(m: FieldMode): void { this.windField = m; this.applyField(); this.dirty = true; this.onChange?.(); }
+  setWindH(on: boolean): void { this.windH = on; this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
   private rnd(): number { const P = this.parts!; let t = (P.seed += 0x6d2b79f5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   private spawn(i: number): void {
     const P = this.parts!;
@@ -500,8 +556,8 @@ export class Axo {
     pos.needsUpdate = true; colA.needsUpdate = true;
   }
   private stepParts(dt: number): void { const P = this.parts!; P.acc = Math.min(0.1, P.acc + dt); let ch = false; while (P.acc >= 1 / 30) { P.acc -= 1 / 30; this.simParts(); ch = true; } if (ch) this.writeParts(); }
-  setWindLook(k: 'oqim' | 'strelka'): void { this.windLook = k; this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
-  setFlowPick(i: number): void { this.flowPick = i; if (this.parts || this.windLook === 'oqim') this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
+  setWindLook(k: 'oqim' | 'strelka' | 'zich'): void { this.windLook = k; this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
+  setFlowPick(i: number): void { this.flowPick = i; this.windAll = false; if (this.parts || this.windLook !== 'strelka') this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
 
   /** Quyosh yoʻllari (3 kun), soat nuqtalari; joriy quyosh — setTime da */
   private sunPaths(): void {
@@ -986,7 +1042,7 @@ export class Axo {
   }
 
   dispose(): void {
-    cancelAnimationFrame(this.raf); clearTimeout(this.movT); this.ctl.dispose();
+    cancelAnimationFrame(this.raf); clearTimeout(this.movT); this.ctl.dispose(); this.ann.job++; this.gpu?.dispose(); this.gpu = null;
     this.scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });
     this.renderer.dispose(); this.renderer.domElement.remove(); this.overlay.remove(); this.svg.remove();
   }
