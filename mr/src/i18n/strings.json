@@ -9459,6 +9459,26 @@
 "dron, fasad detali, ichkaridan tashqariga · ${c} tanga": ["","drone, facade detail, from inside out · ${c} credits","дрон, деталь фасада, изнутри наружу · ${c} монет"],
 "Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga": ["","Set of views: drone, facade detail, from inside out","Набор ракурсов: дрон, деталь фасада, изнутри наружу"],
 "Uslubni tanlash: foto va grafika": ["","Choose a style: photo and graphic","Выбор стиля: фото и графика"],
-"3 ta rasm · ${c} tanga": ["","3 images · ${c} credits","3 изображения · ${c} монет"]
+"3 ta rasm · ${c} tanga": ["","3 images · ${c} credits","3 изображения · ${c} монет"],
+"${a} / ${b} material albomda": ["","${a} / ${b} materials in the album","В альбоме: ${a} из ${b} материалов"],
+"${n} ta element olib tashlandi": ["","${n} elements removed","Убрано элементов: ${n}"],
+"Bu sahifada olib tashlanadigan material yoʻq": ["","There are no materials to remove on this page","На этой странице нет материалов, которые можно убрать"],
+"Hech narsa tanlanmagan — butun albom sozlamalari. Varaqdagi elementni bosing, bu yerda uning sozlamalari chiqadi.": ["","Nothing is selected, so these are the settings for the whole album. Click an element on the sheet to see its settings here.","Ничего не выбрано — это настройки всего альбома. Щёлкните элемент на листе, и здесь появятся его настройки."],
+"Loyihadan qaysi materiallar albomga kirsin. Belgilanganlari sahifalarga oʻzi joylanadi; katakka sudrab ham qoʻyish mumkin.": ["","Choose which project materials go into the album. Checked ones are placed on the pages automatically; you can also drag them into a cell.","Выберите, какие материалы проекта войдут в альбом. Отмеченные сами размещаются на страницах; их можно и перетащить в ячейку."],
+"Material nomi…": ["","Material name…","Название материала…"],
+"Material qidirish": ["","Search materials","Поиск материала"],
+"Sahifalar": ["","Pages","Страницы"],
+"Sahifani olib tashlash": ["","Remove page","Убрать страницу"],
+"Tanlangan element": ["","Selected element","Выбранный элемент"],
+"«${n}» albomdan olindi": ["","«${n}» taken out of the album","«${n}» убран из альбома"],
+"«${n}» olib tashlandi": ["","«${n}» removed","«${n}» убрано"],
+"«${n}» sahifasi olib tashlandi": ["","Page «${n}» removed","Страница «${n}» убрана"],
+"Albomda": ["","In the album","В альбоме"],
+"Albomda yoʻq": ["","Not in the album","Не в альбоме"],
+"Matnlar va shtamp": ["","Texts and title block","Тексты и штамп"],
+"Bu sahifa joylashuvi": ["","This page’s layout","Компоновка этой страницы"],
+"Belgilar va kutubxona": ["","Symbols and library","Знаки и библиотека"],
+"Albom sozlamalari": ["","Album settings","Настройки альбома"],
+"Albom maketi": ["","Album layout","Макет альбома"]
 }
 }
