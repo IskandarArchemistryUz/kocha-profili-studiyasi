@@ -775,9 +775,11 @@ const CARDS: Card[] = [
   { id: 'grafik', t: 'Grafik varaq', tag: 'Grafika', d: () => tr('akvarel, ruchka, kollaj va yana 4 uslub'), img: () => styImg('akvarel') },
   { id: 'odamlar', t: 'Odamlar bilan', tag: 'Referens', d: () => tr('13 personaj, 3 fasl'), img: () => personaSrc('ona', 'bahor') },
   { id: 'video', t: 'Animatsiya', tag: 'Video', d: () => tf('aylanma, yaqinlashish, dron · 5 soniya · ${c} tanga', { c: coinsOf(vidEng0()) }), img: () => './uslub/video.webp', play: true },
-  { id: 'taxta', t: 'Bosh reja taxtasi', tag: 'Loyihadan', d: () => tr('yozuv va raqamlar loyihadan · bepul'), f: 'saturate(.3) sepia(.25) brightness(1.08)', soon: true },
+  // 16.12 (prototip): loyihadan kod bilan chiziladi — AI yoʻq, tanga yoʻq; Master reja loyihasi ochiq boʻlmasa — oʻchiq
+  { id: 'taxta', t: 'Bosh reja taxtasi', tag: 'Loyihadan', d: () => (ctxProject() ? tr('bino raqamlari, qavatlar, maydonlar va TIK loyihadan · bepul') : tr('Master reja loyihasidan ochiladi')), img: () => './uslub/taxta.webp' },
 ];
 function useCard(id: string): void {
+  if (id === 'taxta') { pop = ''; openTaxtaDlg(); return; }
   andoza = null; BATCH = null; TOPLAM = null; pop = ''; VID = null;
   if (id === 'video') { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); if (!base()) { fileFor = 'base'; fileIn.click(); } return; }
   if (id === 'foto') A.sty = 'foto';
@@ -803,6 +805,7 @@ const SKILLS: Skill[] = [
   { c: 'solishtirish', t: 'Natijani asos bilan solishtirish', i: IC2.cmp, on: () => !!curOut(), run: () => { view = 'cmp'; startOff = true; if (MODE !== 'sahna') setMode('sahna'); } },
   { c: 'chizmadon', t: 'Natijani Chizmadonga yuborish', i: ICON.arrow, on: () => !!curOut(), run: () => { const o = curOut(); if (o) void toChizmadon(o); } },
   { c: 'taxta', t: 'Natijalar taxtasi: har natija oʻz asosiga ulangan', i: IC2.board, run: () => setMode('taxta') },
+  { c: 'bosh-reja', t: 'Bosh reja taxtasi: bino raqamlari, qavatlar, maydonlar va TIK loyihadan', i: IC2.layers, p: () => tr('bepul'), on: () => !!ctxProject(), run: () => openTaxtaDlg() },
   { c: 'sozlash', t: 'Nozik sozlash: nima tasvirlangan, sodiqlik, variantlar, Foto+', i: IC2.tune, run: () => openPop('tune') },
   { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, p: () => (CFG?.owner ? '' : tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 })), on: () => !!curOut() && !curOut()!.vid, run: () => { const o = curOut(); if (o) void openBg(o); } },
   { c: 'rakurslar', t: 'Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga', i: IC2.cam, p: () => tf('${c} tanga', { c: coinsOf(A.engine) * 3 * (A.n ?? 1) }), run: () => useCard('rakurs') },
@@ -1009,7 +1012,7 @@ function startEl(b: RenderSrc | null): HTMLElement {
         h('button', { type: 'button', class: 'lnk', id: 'rsUpload', onclick: () => { fileFor = 'base'; fileIn.click(); } }, tr('Rasm yuklash'))),
     h('div', { class: 'rs-cards', id: 'rsCards' }, ...CARDS.map(c => {
       const src = c.img?.() ?? b?.img ?? null;
-      const soon = !!c.soon || (c.id === 'video' && !vidOn());
+      const soon = !!c.soon || (c.id === 'video' && !vidOn()) || (c.id === 'taxta' && !ctxProject());
       return h('button', { type: 'button', class: 'rs-card', 'data-card': c.id, disabled: soon, onclick: soon ? undefined : () => useCard(c.id) },
         h('span', { class: `im${Array.isArray(src) ? ' quad' : ''}` }, ...(Array.isArray(src) ? src.map(u => h('img', { src: u, alt: '' })) : [src ? h('img', { src, alt: '', style: c.f ? `filter:${c.f}` : null }) : ic(IC2.image)]),
           h('span', { class: 'tg' }, tr(c.tag)), c.play ? h('span', { class: 'pl' }, ic(IC2.play)) : null, soon ? h('em', { class: 'soon' }, tr('tez orada')) : null),
@@ -1108,6 +1111,29 @@ function stageZoom(frame: HTMLElement, body: HTMLElement, key: string): HTMLElem
   requestAnimationFrame(apply);
   return bar;
 }
+/* ---------------- 16.12 (PROTOTIP): «Bosh reja taxtasi» ---------------- */
+/** Oyna dangasa yuklanadi. «AI bilan boyitish uchun asos qilish» — yozuvsiz qatlam asos rasm boʻladi, sozlama manba bilan saqlanadi */
+function openTaxtaDlg(): void {
+  void import('./taxta-ui').then(m => m.openTaxta(root, { onBase: async (img, w, hh, name, set) => {
+    const s = await addSrc({ name, from: 'mr', subj: 'reja', img, w, h: hh, taxta: set }); SRC = await listSrc(); setBase(s.id);
+    A.sty = 'akvarel'; A.fid = 'qatiy'; save(); startOff = true;   // taxta uchun mos sukut: akvarel, geometriya qatʼiy (foydalanuvchi oʻzgartira oladi)
+    renderAll();
+    toast(tr('Yozuvsiz taxta asos rasm boʻldi. Render qilgach, natijada «Yozuvni qoʻyish» ni bosing.'));
+  } })).catch(() => toast(tr('Oyna yuklanmadi — sahifani yangilang')));
+}
+/** AI natijasi ustiga loyihadagi haqiqiy yozuv va raqamlar → yangi natija (tanga yoʻq), ota natijaga ulanadi */
+let txBusy = false;
+async function taxtaText(o: RenderOut, set: NonNullable<RenderSrc['taxta']>): Promise<void> {
+  if (txBusy) return; txBusy = true; paintSodda();
+  try {
+    const m = await import('./taxta-ui'), r = await m.textOver(await dataUrl(await fullBlob(o)), set);
+    if (!r) { toast(tr('Master reja loyihasi topilmadi — yozuv qoʻyilmadi')); return; }
+    const it = await addOut({ srcId: o.srcId, src: r.url, orig: o.orig, name: `${o.name} · ${tr('yozuv bilan')}`, prompt: '', model: tr('Loyihadan'), sty: o.sty, fid: o.fid, refs: 0, par: o.id });
+    OUT = await listOut(); selOut = it.id; view = 'natija'; startOff = true;
+    if (SODDA) paintSodda(); else { renderAll(); openViewer(it.id); }
+  } catch { toast(tr('Yozuv qatlami qoʻyilmadi')); } finally { txBusy = false; paintSodda(); }
+}
+
 function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
   const o = curOut(), v0 = o ? view : 'asos', own = !!CFG?.owner;
   const v = o?.vid && v0 === 'cmp' ? 'natija' : v0;   // videoda solishtirish yoʻq
@@ -1128,6 +1154,8 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         // 16.12: dvigatel (nb3m) hammaga, 2 tanga; konfigda boʻlmasa (server eski) — «tez orada»
         bgOn() ? tool('belgilab', IC2.wand, 'Belgilab tahrirlash', () => void openBg(o), tr('Joyni belgilab, faqat oʻsha joyni oʻzgartirish'))
           : h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
+        // 16.12: manba — bosh reja taxtasi: AI natijasi ustiga haqiqiy yozuv va raqamlar (bepul)
+        ...(() => { const s0 = SRC.find(x => x.id === o.srcId)?.taxta; return s0 && o.model !== tr('Loyihadan') ? [tool('yozuv', IC2.layers, 'Yozuvni qoʻyish', txBusy ? null : () => void taxtaText(o, s0), tr('Natija ustiga loyihadagi haqiqiy yozuv, raqamlar va jadval qoʻyiladi · bepul'))] : []; })(),
         tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
         tool('rakurs', IC2.cam, 'Rakurslar toʻplami', () => useCard('rakurs'), tf('3 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 3 })),   // 16.12
         tool('video', IC2.film, 'Animatsiya', vidOn() ? () => enterVid(o.id) : null, !vidOn() ? tr('Tez orada') : own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf(vidEng0()) })),
