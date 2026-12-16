@@ -3274,13 +3274,16 @@ export class Scene3D {
     const streets = d.streets.map(st => ({ id: st.id, a: st.axis.map(fr.toLocal), w: profileWidth(profileById(st.profile)) }));
     const cams = rakurslar(bld, streets, this.sunAz); if (!cams.length) return [];
     const prev = this.getCamera(), out: { cam: RkCam; img: string }[] = [];
+    // 200 km li yer tekisligi past kamerada chuqurlik aniqligini yoʻqotadi: koʻcha qoplamasi (yerdan 6–14 sm) uning ostida qolib ketadi.
+    // Kadr olish paytida tekislik 40 km gacha kichrayadi (ufq oʻzgarmaydi), soʻng qaytadi.
+    const gs = this.ground.scale.clone(); this.ground.scale.set(0.2, 0.2, 1);
     try {
       for (const c of cams) {
         const gy = (x: number, y: number) => this.H(x, y);   // relyef: koʻz balandligi yerdan
         this.setCamera({ mode: 'persp', pos: [c.pos[0], c.pos[1] + (c.pos[1] < 30 ? gy(c.pos[0], c.pos[2]) : 0), -c.pos[2]], target: [c.tgt[0], c.tgt[1] + (c.tgt[1] < 30 ? gy(c.tgt[0], c.tgt[2]) : 0), -c.tgt[2]], zoom: 1, lens: c.lens, twoPoint: c.two });
         out.push({ cam: c, img: this.snapshot(ratio) });
       }
-    } finally { this.setCamera(prev); }
+    } finally { this.ground.scale.copy(gs); this.setCamera(prev); }
     return out;
   }
 
