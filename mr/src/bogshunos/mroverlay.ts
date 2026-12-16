@@ -9,6 +9,7 @@ import type { Project } from '../core/doc';
 import type { Yard } from '../core/landscape';
 import type { KitPart } from '../core/playkit';
 import type { frame, XY } from '../core/geo';
+import { bufferLocal } from '../core/limits';
 
 type LL = [number, number];
 type Frame = ReturnType<typeof frame>;
@@ -77,8 +78,8 @@ const cen = (r: XY[]): XY => r.reduce((s, p) => [s[0] + p[0] / r.length, s[1] + 
 let memo: { sig: string; yards: Yard[]; origin: unknown; out: Yard[] } | null = null;
 
 /**
- * Sahna uchun hovlilar nusxasi: Bogʻshunos varianti yuborilgan kvartallarda uchastka ichidagi maysa, yoʻlak, qoplama, daraxt va ekin
- * pushtalari varianti bilan almashtiriladi. Maydonchalar, sport va yongʻin yoʻlagi — Master rejaniki (meʼyor hisobi oʻsha yerda).
+ * Sahna uchun hovlilar nusxasi: Bogʻshunos varianti yuborilgan kvartallarda uchastka ichidagi maysa, yoʻlak, daraxt va ekin
+ * pushtalari varianti bilan almashtiriladi (Master reja qoplamasi qoladi, variant qattiq zonalari qoʻshiladi). Maydonchalar, sport va yongʻin yoʻlagi — Master rejaniki (meʼyor hisobi oʻsha yerda).
  * Variant yoʻq boʻlsa — oʻsha massiv (sahna keshlari buzilmaydi).
  */
 export function bgOverlay(doc: Project, yards: Yard[], fr: Frame): Yard[] {
@@ -89,7 +90,11 @@ export function bgOverlay(doc: Project, yards: Yard[], fr: Frame): Yard[] {
   const out = yards.map(y => {
     const it = d.items.find(x => x.block === y.block); if (!it || y.roofOf || y.social) return y;
     const H = it.ring.map(L); if (H.length < 3) return y;
-    const Hm: MultiPolygon = [[close(H)]];
+    // almashtiriladigan joy: uchastka, binolardan 6 m tasma chiqarib (Master reja trotuarlari, podyezd oldi va bino yonidagi maysa qoladi)
+    const xs = H.map(p => p[0]), ys = H.map(p => p[1]), x0 = Math.min(...xs) - 40, x1 = Math.max(...xs) + 40, y0 = Math.min(...ys) - 40, y1 = Math.max(...ys) + 40;
+    const near = doc.buildings.map(b => b.footprint.map(q => fr.toLocal(q) as XY)).filter(f => f.some(q => q[0] > x0 && q[0] < x1 && q[1] > y0 && q[1] < y1));
+    const band = near.flatMap(f => safe(() => bufferLocal(f, 6, true), [] as MultiPolygon));
+    const Hm: MultiPolygon = safe(() => band.length ? polygonClipping.difference([[close(H)]], band) : [[close(H)]], [[close(H)]]);
     const minus = (mp: XY[][][]): XY[][][] => open(safe(() => polygonClipping.difference(toMP(mp), Hm), toMP(mp)));
     const hard: Polygon[] = [], kit: KitPart[] = [];
     for (const z of it.zones) {
@@ -101,12 +106,14 @@ export function bgOverlay(doc: Project, yards: Yard[], fr: Frame): Yard[] {
     const hardU: MultiPolygon = hard.length ? safe(() => polygonClipping.intersection(polygonClipping.union(hard[0], ...hard.slice(1)), Hm), []) : [];
     const pathP = it.paths.flatMap(p => strip(p.g.map(L), p.w));
     const pathU: MultiPolygon = pathP.length ? safe(() => polygonClipping.intersection(polygonClipping.union(pathP[0], ...pathP.slice(1)), Hm), []) : [];
-    const greenIn: MultiPolygon = safe(() => polygonClipping.difference(Hm, ...(hardU.length ? [hardU] : [])), Hm);
-    const outside = (p: XY): boolean => !pip(p, H);
+    // Master reja qoplamasi (podyezd oldi trotuarlari, bino atrofi) saqlanadi — variant yoʻlaklari unga ulanadi
+    const pave = toMP(y.paving);
+    const greenIn: MultiPolygon = safe(() => polygonClipping.difference(Hm, ...(hardU.length ? [hardU] : []), ...(pave.length ? [pave] : [])), Hm);
+    const R = open(Hm), outside = (p: XY): boolean => !R.some(pg => pip(p, pg[0]) && !pg.slice(1).some(h => pip(p, h)));
     return {
       ...y,
-      paving: [...minus(y.paving), ...open(hardU)],
-      green: [...minus(y.green), ...open(greenIn)],
+      paving: [...y.paving, ...open(hardU)],
+      green: [...minus(y.green), ...open(greenIn)],   // greenIn — R ichida
       paths: [...minus(y.paths), ...open(pathU)],
       trees: [...y.trees.filter(outside), ...it.trees.map(L)],
       kit: [...(y.kit ?? []).filter(k => !k.f || outside(cen(k.f))), ...kit.filter(k => k.f && areaR(k.f) > 1)],
