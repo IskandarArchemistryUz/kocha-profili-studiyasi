@@ -225,8 +225,11 @@ const fullOf = (o: RenderOut): string => (o.job ? FULL.get(o.job) ?? o.src : o.s
 function cmpBox(before: string, after: string): HTMLElement {
   const box = h('div', { class: 'ren-cmp' }, h('img', { src: after, alt: tr('Natija') }), h('div', { class: 'b' }, h('img', { src: before, alt: tr('Asos') })), h('i', { class: 'bar' }, h('span', {}, '‹ ›')));
   const b = box.querySelector<HTMLElement>('.b')!, bar = box.querySelector<HTMLElement>('i')!, im = box.querySelector<HTMLImageElement>(':scope > img')!;
+  // 16.12 (egasi: «surish joyi noto'g'ri»): oyna o'lchami o'zgarsa asl rasm eski o'lchamda qolib, natija bilan siljib ketardi —
+  // endi har o'zgarishda qayta moslanadi (ResizeObserver); nisbati biroz farq qilsa ham ramkaga cho'ziladi (object-fit: fill), kesilmaydi
   const fit = () => { const bi = b.querySelector<HTMLImageElement>('img')!; bi.style.width = `${im.clientWidth}px`; bi.style.height = `${im.clientHeight}px`; };
   im.onload = fit; requestAnimationFrame(fit);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(im);
   const set = (x: number) => { b.style.width = `${x * 100}%`; bar.style.left = `${x * 100}%`; };
   /* 20.11 (egasi): sichqoncha bilan — ajratgich kursorga ergashadi (bosish shart emas); sensorli ekranda — barmoq bilan surish.
      Avval ushlab surish ishlamasdi: brauzer <img> ni «sudrab olib ketish»ni boshlab, pointer hodisalarini toʻxtatardi */
@@ -256,7 +259,7 @@ function renderStage(): void {
         ...([['asos', 'Asos'], ['natija', 'Oxirgi natija'], ['cmp', 'Solishtirish']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': v === k, disabled: k !== 'asos' && !o, onclick: () => { view = k; renderStage(); } }, tr(n))))),
     h('div', { class: 'ren-tools glass' },
       h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, tr('Hudud belgilash'), h('em', { class: 'soon' }, tr('tez orada'))),
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'stUp', disabled: !o?.job || !!upBusy, title: tr('Oxirgi natijani 2 marta kattalashtirish'), onclick: () => { if (o) void upscale(o, 'up2'); } }, tr('Kattalashtirish ×2'))),
+      h('button', { type: 'button', class: 'btn btn-sm', id: 'stUp', disabled: !canUp(o) || !!upBusy, title: tr('Oxirgi natijani 2 marta kattalashtirish'), onclick: () => { if (o) void upscale(o, 'up2'); } }, tr('Kattalashtirish ×2'))),
     ...(busy ? [h('div', { class: 'ren-busy', role: 'status' }, kolba('255,197,61', 44), prog)] : []),   // 14.11: Archemistry kolbasi oltin rangda toʻladi
   );
 }
@@ -411,13 +414,16 @@ async function go(): Promise<void> {
 }
 
 /** Tayyor natijani kattalashtirish / tiniqlashtirish — yangi natija sifatida shu asosga qoʻshiladi */
+/** 16.12: serverda kattalashtirsa boʻladimi — server ishi (job) yoki brauzerda tayyorlangan rasm (Belgilab tahrir); video emas */
+const canUp = (o: RenderOut | null | undefined): o is RenderOut => !!o && !o.vid && (!!o.job || !!o.src);
 async function upscale(o: RenderOut, engine: Engine): Promise<void> {
-  if (!o.job || upBusy) return;
+  if (!canUp(o) || upBusy) return;
   if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) return;
   upBusy = engine; renderViewer(); renderStage();
   toast(tr(engine === 'enhance' || engine.startsWith('um') || engine.startsWith('ui') ? 'Tiniqlashtirilmoqda… (1–2 daqiqa)' : 'Kattalashtirilmoqda…'));
   try {
-    const j = await createWithRoom({ engine, from: o.job });
+    // server ishi boʻlmasa (Belgilab tahrir natijasi) — rasmning oʻzi yuklanadi, server uni kattalashtiradi
+    const j = await createWithRoom(o.job ? { engine, from: o.job } : { engine, input: await upKey(`u:${o.id}`, await readable(o), 4096), source: 'natija', tag: o.srcId });
     FOLLOW.add(j.id);
     const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
     const lbl = engine === 'enhance' ? tr('Tiniqlashtirilgan') : upLabel(engine);
@@ -433,7 +439,7 @@ async function syncHistory(): Promise<void> {
   if (!CFG?.enabled || !await check()) return;
   let items: Job[] = [];
   try { items = await renderApi.history(30); } catch { return; }
-  const have = new Set(OUT.map(o => o.job).filter(Boolean)), hid = new Set(hidden());
+  const have = new Set(OUT.flatMap(o => [o.job, o.edit]).filter(Boolean)), hid = new Set(hidden());
   let added = 0;
   for (const j of items) {
     if (hid.has(j.id)) continue;
@@ -488,7 +494,7 @@ function renderViewer(): void {
         h('details', { class: 'ren-key' }, h('summary', {}, tr('Soʻrov matni (prompt)')), h('p', { class: 'mono t-small' }, o.prompt)),
         sib.length > 1 ? h('div', { class: 'glabel' }, h('span', {}, tr('Shu manbadan boshqa natijalar'))) : null,
         sib.length > 1 ? h('div', { class: 'ren-gal' }, ...sib.map(x => h('button', { type: 'button', 'aria-pressed': x.id === o.id, 'aria-label': x.name, onclick: () => openViewer(x.id) }, h('img', { src: x.src, alt: '' })))) : null,
-        ...(o.job ? [
+        ...(canUp(o) ? [
           h('div', { class: 'glabel' }, h('span', {}, tr('Kattalashtirish'))),
           h('div', { class: 'seg sm ren-upm', role: 'group', 'aria-label': tr('Kattalashtirish usuli'), id: 'vUpM' }, ...UP_MODES.map(([k, n, t]) => h('button', { type: 'button', 'data-upm': k, 'aria-pressed': upMode === k, disabled: !!upBusy, title: tr(t), onclick: () => { upMode = k; try { localStorage.setItem(UPM_K, k); } catch { /* */ } renderViewer(); } }, tr(n)))),
           h('div', { class: 'ren-up' },
@@ -531,6 +537,43 @@ async function openLs(o: RenderOut | null): Promise<void> {
   openLandshaft({ img, name: o?.name ?? b!.name, geo: b?.geo ?? null });
   track('ren/rejaga');
 }
+/**
+ * 16.12 prototip — «Belgilab tahrirlash» (belgilab-ui.ts): natijada joy belgilanadi, har belgiga izoh → Nano Banana 3 niqob bilan (engine 'nb3m');
+ * natija brauzerda asl rasm ustiga faqat belgilangan joyda qoʻyiladi va yangi natija sifatida saqlanadi (ota natijaga ulanadi).
+ * Egasi koʻrib chiqquncha dvigatel faqat egasiga (server lab) — boshqalarga «tez orada».
+ */
+const BG_ENG = 'nb3m' as Engine;
+const bgOn = (): boolean => !!CFG?.engines?.[BG_ENG];
+async function openBg(o: RenderOut): Promise<void> {
+  if (!bgOn() || o.vid) return;
+  const img = await readable(o).catch(() => fullOf(o));
+  const { openBelgilab } = await import('./belgilab-ui');
+  track('ren/belgilab');
+  openBelgilab({
+    img, name: o.name, price: CFG?.owner ? 'Nano Banana 3' : tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 }),
+    submit: async (p, prog) => {
+      if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) throw new Error(tr('Hisobga kiring.'));
+      prog(tr('Rasm yuklanmoqda…'));
+      const [ik, mk, gk] = await Promise.all([renderApi.upload(p.input), renderApi.upload(p.mask), renderApi.upload(p.guide)]);
+      prog(tr('Tahrirlanmoqda… (20–60 soniya)'));
+      const body = { engine: BG_ENG, input: { key: ik, w: p.w, h: p.h }, mask: { key: mk, w: p.w, h: p.h }, guide: { key: gk }, marks: p.marks, source: 'natija', tag: o.srcId || undefined };
+      let j: { id: string };
+      try { j = await createWithRoom(body); } catch (e) { throw new Error(errText(e)); }
+      FOLLOW.add(j.id);
+      const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
+      if (r.status !== 'done') throw new Error(tr('Tahrirlash bajarilmadi — tanga qaytarildi') + (r.errDetail ? ` · ${r.errDetail}` : ''));
+      BG_JOB = r.id;
+      return jobBlob(r.id, 'out', r.out);
+    },
+    save: async (b, info) => {
+      const it = await addOut({ srcId: o.srcId, src: await dataUrl(b), orig: o.orig, name: `${o.name} · ${tr('Belgilab tahrir')}`, prompt: info.marks.join('\n'), model: 'Nano Banana 3', sty: o.sty, fid: o.fid, refs: 0, par: o.id, edit: BG_JOB || undefined });
+      OUT = await listOut(); selOut = it.id; view = 'natija'; startOff = true;
+      if (SODDA) paintSodda(); else { renderAll(); openViewer(it.id); }
+      toast(tr('Tahrirlangan natija saqlandi'));
+    },
+  });
+}
+let BG_JOB = '';
 /** Chizmadon kiruvchi varagʻi (Koʻchasoz bilan bir xil kalit): A3 albom, rasm sigʻdirilgan, ostida nom */
 async function toChizmadon(o: RenderOut): Promise<void> {
   const im = await shrink(await readable(o), 2400), W = 420, H = 297, M = 12, cap = 10, aw = W - 2 * M, ah = H - 2 * M - cap, k = Math.min(aw / im.w, ah / im.h), w = im.w * k, hh = im.h * k, x = (W - w) / 2, y = M + (ah - hh) / 2;
@@ -648,20 +691,20 @@ const SKILLS: Skill[] = [
   { c: 'odamlar', t: 'Odamlar: 13 personaj, 3 fasl', i: IC2.people, on: () => REFS.length < MAX_REFS, run: () => openPop('ppl') },
   { c: 'referens', t: 'Referens rasm fayldan: uslub, material, yorugʻlik', i: IC2.image, on: () => REFS.length < MAX_REFS, run: () => { fileFor = 'ref'; fileIn.click(); } },
   { c: 'asos', t: 'Asos rasmni almashtirish', i: IC2.file, run: () => openPop('asos') },
-  { c: 'kattalashtirish', t: 'Natijani 2 marta kattalashtirish', i: ICON.up, p: () => tf('${c} tanga', { c: coinsOf('up2') }), on: () => !!curOut()?.job && !upBusy, run: () => { const o = curOut(); if (o) void upscale(o, 'up2'); } },
+  { c: 'kattalashtirish', t: 'Natijani 2 marta kattalashtirish', i: ICON.up, p: () => tf('${c} tanga', { c: coinsOf('up2') }), on: () => canUp(curOut()) && !upBusy, run: () => { const o = curOut(); if (o) void upscale(o, 'up2'); } },
   { c: 'solishtirish', t: 'Natijani asos bilan solishtirish', i: IC2.cmp, on: () => !!curOut(), run: () => { view = 'cmp'; startOff = true; if (MODE !== 'sahna') setMode('sahna'); } },
   { c: 'chizmadon', t: 'Natijani Chizmadonga yuborish', i: ICON.arrow, on: () => !!curOut(), run: () => { const o = curOut(); if (o) void toChizmadon(o); } },
   { c: 'taxta', t: 'Natijalar taxtasi: har natija oʻz asosiga ulangan', i: IC2.board, run: () => setMode('taxta') },
   { c: 'sozlash', t: 'Nozik sozlash: nima tasvirlangan, sodiqlik, variantlar, Foto+', i: IC2.tune, run: () => openPop('tune') },
-  { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, on: () => false },
+  { c: 'belgilab', t: 'Belgilab tahrirlash: faqat chizilgan joy oʻzgaradi', i: IC2.wand, p: () => (CFG?.owner ? '' : tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 })), on: () => !!curOut() && !curOut()!.vid, run: () => { const o = curOut(); if (o) void openBg(o); } },
   { c: 'rakurslar', t: 'Rakurslar toʻplami: dron, fasad detali, ichkaridan tashqariga', i: IC2.cam, p: () => tf('${c} tanga', { c: coinsOf(A.engine) * 3 * (A.n ?? 1) }), run: () => useCard('rakurs') },
   { c: 'video', t: 'Animatsiya: natija yoki asosdan qisqa video (aylanma, yaqinlashish, dron)', i: IC2.film, p: () => tf('${c} tanga', { c: coinsOf(vidEng0()) }), on: () => !!base(), run: () => { const o = curOut(); enterVid(o && !o.vid ? o.id : ''); } },
   { c: 'rejaga', t: 'Rejaga qaytarish: tepadan landshaftni qatlam va daraxtlarga, DXF va GeoJSON ga', i: IC2.layers, on: () => !!CFG?.owner && (!!curOut() || !!base()), run: () => void openLs(curOut()) },
   { c: 'taqdimot', t: 'Master reja taqdimoti', i: IC2.slides, on: () => false },
 ];
-const SOON = new Set(['belgilab', 'taqdimot']);
+const SOON = new Set(['taqdimot']);
 const slashList = (): Skill[] => { const q = slashQ.toLowerCase(); return SKILLS.filter(s => !q || s.c.startsWith(q) || tr(s.t).toLowerCase().includes(q)); };
-const soonSkill = (c: string): boolean => SOON.has(c) || (c === 'video' && !vidOn());
+const soonSkill = (c: string): boolean => SOON.has(c) || (c === 'video' && !vidOn()) || (c === 'belgilab' && !bgOn());
 const skillOn = (s: Skill): boolean => !soonSkill(s.c) && (s.on ? s.on() : true);
 function runSkill(s: Skill): void {
   if (!skillOn(s)) return;
@@ -928,11 +971,13 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.slides), tr('Taqdimotga'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('soʻrov matni, oʻchirish')),
       ] : [
-        h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
+        // 16.12 prototip: dvigatel (nb3m) faqat egasiga — boshqalarga avvalgidek «tez orada»
+        bgOn() ? tool('belgilab', IC2.wand, 'Belgilab tahrirlash', () => void openBg(o), tr('Joyni belgilab, faqat oʻsha joyni oʻzgartirish'))
+          : h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.wand), tr('Belgilab tahrirlash'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('kun', ICON.sun, 'Kun vaqti va fasl', () => useCard('kun'), tf('4 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 4 })),
         tool('rakurs', IC2.cam, 'Rakurslar toʻplami', () => useCard('rakurs'), tf('3 ta rasm · ${c} tanga', { c: coinsOf(A.engine) * 3 })),   // 16.12
         tool('video', IC2.film, 'Animatsiya', vidOn() ? () => enterVid(o.id) : null, !vidOn() ? tr('Tez orada') : own ? '' : tf('5 soniyalik video · ${c} tanga', { c: coinsOf(vidEng0()) })),
-        tool('up', ICON.up, 'Kattalashtirish ×2', o.job && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
+        tool('up', ICON.up, 'Kattalashtirish ×2', canUp(o) && !upBusy ? () => void upscale(o, 'up2') : null, own ? '' : tf('${c} tanga', { c: coinsOf('up2') })),
         tool('asos', IC2.base, 'Asos qilish', () => { startOff = true; void asBase(o); }),
         tool('chz', ICON.arrow, 'Chizmadonga', () => void toChizmadon(o)),
         // 12.12: «Rejaga qaytarish» — egasi koʻrigigacha faqat egasiga
@@ -982,7 +1027,7 @@ function draftEl(): HTMLElement | null {
         row('render', ICON.spark, 'Render', tr(fo ? 'shu natijadan: boshqa uslub yoki tavsif' : 'asos rasmdan, uslub va tavsif bilan'), cost(coinsOf(A.engine)), !vid),
         row('kun', ICON.sun, 'Kun vaqti va fasl', tr('kunduz, oltin soat, kechki chiroqlar, qish'), cost(coinsOf(A.engine) * 4), !vid),
         row('video', IC2.film, 'Animatsiya', vidOn() ? tr('5 soniyalik video: aylanma, yaqinlashish, dron') : tr('tez orada'), vidOn() ? cost(coinsOf(vidEng0())) : null, !vid && vidOn()),
-        fo ? row('up', ICON.up, 'Kattalashtirish ×2', tr('aniqlik ikki barobar'), cost(coinsOf('up2')), !vid && !!fo.job && !upBusy) : null,
+        fo ? row('up', ICON.up, 'Kattalashtirish ×2', tr('aniqlik ikki barobar'), cost(coinsOf('up2')), !vid && canUp(fo) && !upBusy) : null,
         fo && own ? row('rejaga', IC2.layers, 'Rejaga qaytarish', tr('qatlamlar va daraxtlar → DXF, GeoJSON'), tr('bepul'), !vid) : null,
         vid ? h('p', { class: 'dn' }, tr('Videodan keyingi amallar (taqdimot, montaj) tez orada')) : null)]);
   }
@@ -1059,7 +1104,7 @@ function boardEl(): HTMLElement {
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { selOut = o.id; view = 'natija'; startOff = true; setMode('sahna'); } }, ic(o.vid ? IC2.play : IC2.image), tr(o.vid ? 'Koʻrish' : 'Sahnada')),
           ...(o.vid ? [] : [
             h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'video', onclick: () => enterVid(o.id) }, ic(IC2.film), tr('Animatsiya')),
-            h('button', { type: 'button', class: 'btn btn-sm', disabled: !o.job || !!upBusy, onclick: () => void upscale(o, 'up2') }, ic(ICON.up), '×2'),
+            h('button', { type: 'button', class: 'btn btn-sm', disabled: !canUp(o) || !!upBusy, onclick: () => void upscale(o, 'up2') }, ic(ICON.up), '×2'),
             h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { startOff = true; void asBase(o); } }, ic(IC2.base), tr('Asos qilish')),
             CFG?.owner ? h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'rejaga', onclick: () => void openLs(o) }, ic(IC2.layers), tr('Rejaga')) : null]),
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openViewer(o.id) }, ic(IC2.more), tr('Batafsil')));

@@ -88,8 +88,9 @@ body.ren-body-page{overflow:hidden;font-size:14px;line-height:1.45}
 .ren-cmp:focus-visible{box-shadow:0 0 0 2px var(--sel)}
 .ren-cmp>img{display:block;max-width:100%;max-height:calc(100vh - 220px);object-fit:contain}
 .ren-cmp .b{position:absolute;inset:0 auto 0 0;overflow:hidden}
-.ren-cmp .b img{display:block;max-width:none;object-fit:cover}
-.ren-cmp .bar{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.3)}
+.ren-cmp .b img{display:block;max-width:none;max-height:none;object-fit:fill}
+/* 16.12: umumiy ds2 .bar (height:6px; overflow:hidden) bu chiziqni 6 px ga qisqartirib, tutqichni kesardi */
+.ren-cmp .bar{position:absolute;top:0;bottom:0;height:auto;overflow:visible;border-radius:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.3)}
 .ren-cmp .bar span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:3px 7px;border-radius:var(--r-pill);background:#fff;color:#141414;font:600 11px var(--sans);box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:nowrap}
 
 /* ——— oʻng panel ——— */

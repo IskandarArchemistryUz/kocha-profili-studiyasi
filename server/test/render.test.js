@@ -357,7 +357,7 @@ describe('render — sinov modellari (lab)', () => {
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -375,6 +375,46 @@ describe('render — sinov modellari (lab)', () => {
       // parallel chegara oshmasin — ishni yakunlaymiz
       await hook(okPayload((await jobRow(r.json().id)).fal_request_id)); await app.render.flush();
     }
+  });
+});
+
+describe('render — Belgilab tahrirlash (niqob, 16.12 prototip)', () => {
+  const maskKey = async (ck) => { const r = await post('/render/upload-url', { type: 'image/png', bytes: 500 }, ck); upload(r.json().key, 500, 'image/png'); return r.json().key; };
+  const edit = async (ck, extra = {}) => {
+    const input = { key: await inputKey(ck), w: 2048, h: 1152 };
+    return post('/render/jobs', { engine: 'nb3m', input, mask: { key: await maskKey(ck), w: 2048, h: 1152 }, guide: { key: await inputKey(ck) }, marks: [{ text: 'tom: yashil tom, quyosh panellari' }, { text: '  bolalar   maydonchasi ' }], source: 'natija', tag: 'sMR1', ...extra }, ck);
+  };
+  it('faqat egasiga (lab); Nano Banana 3 ga asos + yoʻl-yoʻriq rasmi va mask_url; oʻlcham va nisbat berilmaydi; izohlar promptda raqam bilan', async () => {
+    const ck = await login(); await give('ali@mail.uz', 5);
+    expect((await edit(ck)).json().error).toBe('bad_engine');
+    const own = await login('boss@mail.uz');
+    const r = await edit(own);
+    expect(r.statusCode).toBe(200);
+    const call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/google/nano-banana-3/edit?')).toBe(true);
+    expect(call.body.image_urls).toHaveLength(2);
+    expect(call.body.mask_url).toMatch(/\/get\/.+\.png/);
+    expect(call.body.image_urls).not.toContain(call.body.mask_url);
+    expect(call.body.resolution).toBeUndefined(); expect(call.body.aspect_ratio).toBeUndefined();
+    expect(call.body.prompt).toMatch(/only inside the white areas of the mask/);
+    expect(call.body.prompt).toMatch(/Region 1 \(highlighted in red[^)]*\): tom: yashil tom, quyosh panellari/);
+    expect(call.body.prompt).toMatch(/Region 2 \(highlighted in blue[^)]*\): bolalar maydonchasi\n/);
+    const roles = (await db.query(`SELECT role FROM render_assets WHERE job_id = $1 ORDER BY id`, [r.json().id])).rows.map((x) => x.role);
+    expect(roles).toEqual(['input', 'ref', 'mask']);
+  });
+  it('yoʻl-yoʻriqsiz ham ishlaydi; izohsiz belgi, 6 tadan koʻp belgi yoki boshqa oʻlchamdagi niqob — 400, fal ga hech narsa ketmaydi', async () => {
+    const own = await login('boss@mail.uz');
+    const r = await edit(own, { guide: undefined });
+    expect(r.statusCode).toBe(200);
+    expect(falCalls.at(-1).body.image_urls).toHaveLength(1);
+    expect(falCalls.at(-1).body.prompt).not.toMatch(/second image/);
+    await hook(okPayload((await jobRow(r.json().id)).fal_request_id)); await app.render.flush();
+    const n = falCalls.length;
+    expect((await edit(own, { marks: [{ text: 'ok' }, { text: '  ' }] })).json()).toMatchObject({ error: 'bad_marks', message: '2-belgiga izoh yozilmagan' });
+    expect((await edit(own, { marks: Array.from({ length: 7 }, () => ({ text: 'x' })) })).json().error).toBe('bad_marks');
+    expect((await edit(own, { marks: [] })).json().error).toBe('bad_marks');
+    expect((await edit(own, { mask: { key: await maskKey(own), w: 1024, h: 576 } })).json().error).toBe('bad_mask');
+    expect(falCalls.length).toBe(n);
   });
 });
 
@@ -503,6 +543,23 @@ describe('render — kattalashtirish va tiniqlashtirish', () => {
     await app.render.flush();
     return j.id;
   }
+  it('16.12: brauzerda tayyorlangan natija (Belgilab tahrir) — oʻzi yuklagan rasm kattalashtiriladi; boshqaning kaliti, yuklanmagan yoki juda katta — rad', async () => {
+    const ck = await login(); await give('ali@mail.uz', 10); await paid('ali@mail.uz');
+    const key = await inputKey(ck);
+    const r = await post('/render/jobs', { engine: 'up2', input: { key, w: 2720, h: 1530 }, tag: 'sMR1' }, ck);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ engine: 'up2', coins: 1 });
+    expect(falCalls.at(-1).body.image_url).toBe(`https://r2.test/get/${key}?sig=x`);
+    const row = await jobRow(r.json().id);
+    expect(row.source).toBe('natija'); expect(row.params).toMatchObject({ from: null, factor: 2, w: 2720, h: 1530, tag: 'sMR1' });
+    await hook(okPayload(row.fal_request_id)); await app.render.flush();
+    const other = await login('vali@mail.uz');
+    expect((await post('/render/jobs', { engine: 'up2', input: { key, w: 2720, h: 1530 } }, other)).json().error).toBe('bad_input');
+    const r2 = await post('/render/upload-url', { type: 'image/webp', bytes: 1000 }, ck);   // havola olindi, lekin yuklanmadi
+    expect((await post('/render/jobs', { engine: 'up2', input: { key: r2.json().key, w: 2000, h: 1000 } }, ck)).json().error).toBe('upload_missing');
+    expect((await post('/render/jobs', { engine: 'up4', input: { key, w: 4000, h: 2000 } }, ck)).json().error).toBe('up_too_big');
+    expect((await post('/render/jobs', { engine: 'up2', input: { key, w: 0, h: 10 } }, ck)).json().error).toBe('bad_input');
+  });
   it('×2 / ×4: kirish — oʻz natijasi (R2 out), SeedVR2, tanga 1 / 1', async () => {
     const ck = await login(); await give('ali@mail.uz', 10); await paid('ali@mail.uz');
     const from = await doneJob(ck);
