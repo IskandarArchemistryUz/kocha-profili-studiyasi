@@ -174,7 +174,7 @@ function panel(x: number, y: number, w: number, h: number, title: string, sub: s
 const sym = (k: PlanKey, x: number, y: number, r: number, stroke: string, fill: string) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="${fill}" fill-opacity="${fill === 'none' ? 0 : 0.85}" stroke="none"/><g transform="translate(${f2(x)} ${f2(y)}) scale(${(Math.round(r * 1000) / 1000).toString()})"><path d="${PLAN[k].d}" fill="none" stroke="${stroke}" stroke-width="${f2(0.12 / Math.max(0.2, r)) || 0.3}"/></g>`;
 
 /* ---------- muqova renderi: illyustrativ reja (soyalar, gradientlar; filtrsiz — PDF bilan mos) ---------- */
-function render(S: AlbomSrc, V: Variant, P: Pj, PLT: ReturnType<typeof plant>): string {
+function render(S: AlbomSrc, V: Variant, P: Pj, PLT: ReturnType<typeof plant>, bord = true): string {
   const C = S.C, id = `bgr${++CL}`, sh = 0.35 + 0.5 * P.k;   // soya siljishi (quyosh janubi-gʻarbdan, T)
   let g = `<defs><radialGradient id="${id}t" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#9cc47e"/><stop offset=".7" stop-color="#5f9450"/><stop offset="1" stop-color="#3f6f3a"/></radialGradient>`
     + `<radialGradient id="${id}n" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#c9e2a6"/><stop offset="1" stop-color="#7fae63"/></radialGradient>`
@@ -184,10 +184,11 @@ function render(S: AlbomSrc, V: Variant, P: Pj, PLT: ReturnType<typeof plant>): 
   let inner = '';
   for (const f of S.data.osm) if (f.kind === 'pg' && f.k === 'landuse' && f.v === 'grass') inner += fillD(mp(P, f.g as MPoly), '#cfe2b2');
   if (V.prog.otloq) inner += fillD(mp(P, V.prog.otloq), '#e4e7b4');
-  for (const [k, c] of [['botqoq', '#9cc7b1'], ['yomgir_bogi', '#8fc0a6'], ['bolalar', '#f1cf9b'], ['sport_mavjud', '#cbbfdf'], ['sport_yangi', '#b9a7d9'], ['amfiteatr', '#e8c39c'], ['terrasa', '#dbb48c']] as const) if (V.prog[k]) inner += fillD(mp(P, V.prog[k]), c);
+  { const RC: Record<string, string> = { botqoq: '#9cc7b1', yomgir_bogi: '#8fc0a6', bolalar: '#f1cf9b', sport_mavjud: '#cbbfdf', sport_yangi: '#b9a7d9', amfiteatr: '#e8c39c', terrasa: '#dbb48c' };   // 16.12: qolgan zonalar ham (gulzor, kattalar, xoʻjalik, yongʻin yoʻlagi…) — albom rangida
+    for (const [k, c] of PROG) if (k !== 'otloq' && V.prog[k]) inner += fillD(mp(P, V.prog[k]), RC[k] ?? c); }
   g += `<g clip-path="url(#${id}c)">${inner}</g>`;
   for (const l of C.lakes) g += fillD(mp(P, l), `url(#${id}w)`) + strokeD(mp(P, l), '#f6fbfc', 0.5, ' stroke-opacity=".8"');
-  for (const c of C.canals) g += strokeD(P.ln(c), '#7fb0c2', Math.max(0.6, 5 * P.k));
+  if (!S.C.mrCtx) for (const c of C.canals) g += strokeD(P.ln(c), '#7fb0c2', Math.max(0.6, 5 * P.k));   // hovlida OSM ariqlari chizilmaydi (base() kabi)
   for (const b of C.blds) g += fillD(mp(P, b), '#000', ` fill-opacity=".18" transform="translate(${f2(sh * 1.5)} ${f2(sh * 1.5)})"`) + fillD(mp(P, b), '#f4f1ec', ' stroke="#9b958d" stroke-width=".12"');
   for (const p of V.paths) g += strokeD(P.ln(p.g), '#f7efe0', Math.max(0.25, p.w * P.k + 0.15));
   for (const b of V.bridges) g += strokeD(P.ln(b.g), '#6b5a48', b.w * P.k + 0.35) + strokeD(P.ln(b.g), '#d8c1a0', b.w * P.k);
@@ -198,7 +199,21 @@ function render(S: AlbomSrc, V: Variant, P: Pj, PLT: ReturnType<typeof plant>): 
   let shd = '', can = '';
   for (const t of trees) { const [x, y] = P.p(t.p), r = Math.max(0.35, t.r * P.k); shd += `<circle cx="${f2(x + sh)}" cy="${f2(y + sh)}" r="${f2(r)}"/>`; can += t.k ? csym(t.k, x, y, r, { fc: t.fc }) : `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="url(#${id}t)" stroke="#335a30" stroke-width=".06"/>`; }
   g += `<g fill="#1f3a1c" fill-opacity=".22">${shd}</g>${can}`;
-  return g + border(S, P, 0.5);
+  return bord ? g + border(S, P, 0.5) : g;
+}
+/**
+ * 16.12 (4-band, «Rejani Renderga»): tanlangan variantning illyustrativ bosh rejasi — tepadan, yozuvsiz, chegara chizigʻisiz.
+ * AI render uchun asos: joylashuv (yoʻllar, zonalar, daraxt tojlari, binolar, atrof koʻchalari) aynan saqlanadi
+ */
+export function planArt(S: AlbomSrc, px = 2048): { svg: string; w: number; h: number } | null {
+  const DO = S.D[S.chosen], V = DO?.V; if (!DO || !V) return null;
+  CL = 0;
+  const PLT = applyTreeEdits(S.C, plant(S.C, S.A, DO, S.cls), S.edits ?? [], DO);
+  const bb = siteBB(S, isHov(S.site) ? 14 : 10), asp = (bb[3] - bb[1]) / Math.max(1, bb[2] - bb[0]);
+  const w = 400, h = w * asp, P = proj(bb, { x: 0, y: 0, w, h }, undefined, true);
+  const g = base(S, P, { trees: false }).replace(/<text[\s\S]*?<\/text>/g, '') + render(S, V, P, PLT, false);
+  const W = asp >= 1 ? Math.round(px / asp) : px, H = asp >= 1 ? px : Math.round(px * asp);
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${f2(w)} ${f2(h)}"><rect width="${f2(w)}" height="${f2(h)}" fill="#efede8"/>${g}</svg>`, w: W, h: H };
 }
 
 /* ---------- variant chizish ---------- */

@@ -20,6 +20,7 @@ import { frame, type XY } from '../core/geo';
 import { sunAt, SUN_YOZ, pathShade, samplePoly, sampleLine, type Sun } from './soya';
 import { PHEN } from './assort';
 import { MIX_OF, mixById, mixLook } from './tarkib';
+import { ZONE_EN } from './catalog';
 
 type LL = [number, number];
 type Feat = { properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } };
@@ -199,7 +200,7 @@ export function mr3d(ctx: MrCtx, host: HTMLElement, opt: Mr3dOpts = {}): Mr3d {
   const zones = new Set<string>();
   if (VX) {
     // Bogʻshunos varianti: zonalar, yoʻllar, qoʻlda jihozlar; Master reja qoplama/maysa fonida (variant ustiga chiziladi)
-    if (Y) { for (const pg of Lm(Y.paving)) slab(pg, y0, 0.01, mat(0xe9e4da)); for (const pg of Lm(Y.green)) slab(pg, y0 + 0.01, 0.02, lawnM); for (const pg of Lm(Y.fire)) slab(pg, y0 + 0.02, 0.02, mat(0xd6c9b0)); }
+    if (Y) { for (const pg of Lm(Y.paving)) slab(pg, y0, 0.01, mat(0xe9e4da)); for (const pg of Lm(Y.green)) slab(pg, y0 + 0.01, 0.02, lawnM); for (const pg of Lm(Y.fire)) slab(pg, y0 + 0.02, 0.02, mat(0xc3c7c1)); }
     else slab([br], y0, 0.02, lawnM);
     for (const f of VX.prog.features) { const k = String(f.properties.k ?? ''); zones.add(k); slab(ringsOf(f), y0 + 0.03, 0.03, mat(hex(VX.pcol[k], 0xdddddd))); }
     // 16.12: yongʻin yoʻlagi cheti — Master rejadagidek qizil (och qoplama yoʻlakdan ajralmasdi)
@@ -215,7 +216,7 @@ export function mr3d(ctx: MrCtx, host: HTMLElement, opt: Mr3dOpts = {}): Mr3d {
     for (const pg of Lm(Y.paving)) slab(pg, y0, 0.01, mat(0xe9e4da));
     for (const pg of Lm(Y.green)) slab(pg, y0 + 0.01, 0.02, lawnM);
     for (const pg of Lm(Y.paths)) { const r = pg; slab(r, y0 + 0.02, 0.02, mat(0xf3ead9)); shadePts.push(...samplePoly([r[0]])); }
-    for (const pg of Lm(Y.fire)) { slab(pg, y0 + 0.02, 0.02, mat(0xd6c9b0)); for (const r of pg) line([...r, r[0]], y0 + 0.05, 0xc0503a, 0.22); }
+    for (const pg of Lm(Y.fire)) { slab(pg, y0 + 0.02, 0.02, mat(0xc3c7c1)); for (const r of pg) line([...r, r[0]], y0 + 0.05, 0xc0503a, 0.22); }
     for (const p of Y.play) {
       zones.add(p.kind);
       slab([Lr(p.ring)], y0 + 0.03, 0.03, mat(PLAY[p.kind] ?? 0xe9dcc2));
@@ -369,7 +370,7 @@ export function mr3d(ctx: MrCtx, host: HTMLElement, opt: Mr3dOpts = {}): Mr3d {
   applySun(); seasonLawn(); buildMix(); buildTrees();
   // Render uchun tuzilgan tavsif (GardenDiff: zona → element → material tartibi; geometriya saqlanadi — faqat uslub); 4-tur: fasl, soat, gullash, tarkib ham
   const fl = ctx.blds.map(b => b.floors), flS = fl.length ? (Math.min(...fl) === Math.max(...fl) ? `${fl[0]}` : `${Math.min(...fl)}–${Math.max(...fl)}`) : '';
-  const ZEN: Record<string, string> = { bolalar: 'children playground', kattalar: 'adult seating area', sport: 'sports court', sport_yangi: 'sports court', sport_mavjud: 'sports court', xojalik: 'utility yard', tajriba: 'community garden beds', otloq: 'meadow', gulzor: 'flower garden', maydon: 'entrance plaza', piknik: 'picnic lawn', workout: 'outdoor gym', sokin_bog: 'quiet garden', jamoat_bogi: 'community garden', yomgir_bogi: 'rain garden', avtoturargoh: 'parking' };
+  const ZEN = ZONE_EN;
   const els = [EL.tower && `${EL.tower} slide tower${EL.tower > 1 ? 's' : ''} with cone roof`, EL.swing && 'swings', EL.carousel && 'carousel', EL.sand && 'sand pit', EL.bench && 'timber benches', EL.pergola && 'pergola', EL.table && 'picnic table', EL.flower && 'flower beds', EL.beds && 'raised planting beds'].filter(Boolean).join(', ');
   const MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const hintOf = () => {

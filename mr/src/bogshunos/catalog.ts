@@ -59,7 +59,7 @@ export const ZONES: Record<ZoneKind, ZoneDef> = {
   kattalar: { n: 'Kattalar dam olish maydonchasi', c: '#e9dcc2', hard: true, price: 'z_maydon', hab: null, d: '4-jadval: 0,1 m²/kishi, derazalardan ≥ 8 m' },
   xojalik: { n: 'Xoʻjalik maydonchasi', c: '#d9d4ca', hard: true, price: 'z_maydon', hab: null, d: '4-jadval: 0,3 m²/kishi, derazalardan ≥ 20 m; chiqindi konteynerlari' },
   tajriba: { n: 'Tajriba (jamoat) ekinzori', c: '#c6df9a', hard: false, price: 'z_jamoat', hab: 'otloq' },
-  yongin: { n: 'Yongʻin-qutqaruv oʻtish yoʻli', c: '#d6c9b0', hard: true, price: 'z_maydon', hab: null, d: '667-band: bino balandligiga qarab 3,5 / 4,2 / 6,0 m; ustiga daraxt ekilmaydi (676-band)' },
+  yongin: { n: 'Yongʻin-qutqaruv oʻtish yoʻli', c: '#c3c7c1', hard: true, price: 'z_maydon', hab: null, d: '667-band: bino balandligiga qarab 3,5 / 4,2 / 6,0 m; ustiga daraxt ekilmaydi (676-band)' },
   sohil_pogona: { n: 'Suvga tushuvchi pogʻonalar', c: '#e3c9a3', hard: true, price: 'z_pogona', hab: null, d: 'Keng zinapoya-oʻtirgʻich: suv sathi oʻzgarsa ham ishlaydi' },
 };
 export const ZONE_GROUPS: [string, ZoneKind[]][] = [
@@ -70,3 +70,6 @@ export const ZONE_GROUPS: [string, ZoneKind[]][] = [
   ['Qattiq qoplama va xizmat', ['maydon', 'avtoturargoh', 'xizmat']],
 ];
 export const ZONE_HARD = (Object.keys(ZONES) as ZoneKind[]).filter(k => ZONES[k].hard);
+
+/** 16.12: zonalar inglizcha (Render tavsifi uchun: 3D va «Rejani Renderga») */
+export const ZONE_EN: Record<string, string> = { bolalar: 'children playground', kattalar: 'adult seating area', sport: 'sports court', sport_yangi: 'sports court', sport_mavjud: 'sports court', xojalik: 'utility yard', tajriba: 'community garden beds', otloq: 'meadow', gulzor: 'flower garden', maydon: 'entrance plaza', piknik: 'picnic lawn', workout: 'outdoor gym', sokin_bog: 'quiet garden', jamoat_bogi: 'community garden', yomgir_bogi: 'rain garden', avtoturargoh: 'parking', yongin: 'fire-access lane' };

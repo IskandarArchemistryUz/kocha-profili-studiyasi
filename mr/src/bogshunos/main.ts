@@ -802,7 +802,7 @@ function viewCtl(): Node[] {
     ...(mrBlock() != null ? (() => { const sent = sentToMr(); return [
       h('button', { type: 'button', class: 'btn btn-sm', id: 'bgToMrBtn', 'aria-pressed': !!sent, title: sent ? `${tr('Master rejada')}: ${sent}. ${tr('Bosing — hozirgi variant bilan almashtirish')}` : tr('Variant Master reja sahnasida shu hovli oʻrnida chiziladi; Master reja hisoblari oʻzgarmaydi'), onclick: () => void sendToMr() }, tr('Master rejaga')),
       ...(sent ? [h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'bgFromMrBtn', title: tr('Master rejadan olib tashlash'), 'aria-label': tr('Master rejadan olib tashlash'), onclick: () => void dropFromMr() }, '×')] : [])]; })() : []),
-    h('button', { type: 'button', class: 'btn btn-sm', id: 'bgRenderBtn', title: tr('AI render: joylashuv saqlanadi, uslub va material qoʻshiladi'), onclick: () => { if (!aksoEl.hidden && aksoSvg) { void aksoToRender(); return; } wantRender = true; showView('akso'); } }, tr('Render'))];
+    h('button', { type: 'button', class: 'btn btn-sm', id: 'bgRenderBtn', title: tr('AI render (Nano Banana 3): Reja koʻrinishida — bosh reja tepadan, Aksonometriyada — aksonometriya; joylashuv saqlanadi, uslub va material qoʻshiladi'), onclick: () => { if (!aksoEl.hidden && aksoSvg) { void aksoToRender(); return; } if (aksoEl.hidden && kesimEl.hidden) { void planToRender(); return; } wantRender = true; showView('akso'); } }, tr('Render'))];
 }
 async function openKesim(): Promise<void> {
   if (!V) return; await syncAssort(); kesimEl.hidden = false; kesimItems = null; renderKesim();
@@ -869,6 +869,31 @@ async function aksoPng(kind: 'art' | 'mask' | 'depth' = 'art'): Promise<void> {
   dl(`${aksoCur?.title || 'aksonometriya'}${kind === 'art' ? '' : kind === 'mask' ? '-maska' : '-chuqurlik'}.png`, b);
 }
 /** Render studiyasiga: rasm + chuqurlik + ID-maska (bir xil oʻlchamda) + sahna tavsifi */
+/**
+ * 16.12 (4-band): «Rejani Renderga» — tanlangan variantning illyustrativ bosh rejasi tepadan (yozuvsiz) Render studiyasiga,
+ * mavzu «Master reja» (tepadan); tavsif Nano Banana 3 ga: joylashuv aynan saqlanadi, materiallar va uslub qoʻshiladi
+ */
+async function planToRender(): Promise<void> {
+  if (!V || !S.site) return;
+  busy = tr('Render studiyasiga tayyorlanmoqda…'); renderStatus();
+  try {
+    const m = await ask({ t: 'planArt', chosen: S.chosen });
+    if (m.t !== 'planArt') { if (m.t === 'error') toast(m.msg); return; }
+    const img = await svgPng(m.svg, 2048), v = V[S.chosen];
+    const { ZONE_EN } = await import('./catalog');
+    const zs = [...new Set(Object.keys(v?.prog ?? {}).filter(k => (v!.prog[k] as unknown[]).length).map(k => ZONE_EN[k]).filter(Boolean))];
+    const hov = isHovli();
+    const hint = [
+      `SCENE: strictly top-down orthographic illustrative landscape master plan of ${hov ? 'a residential courtyard enclosed by white mid-rise apartment sections (flat white roofs)' : 'an urban park'} in Tashkent; surrounding streets and blocks as in the input.`,
+      'KEEP EXACTLY: every walkway line, zone outline, tree crown position and size, building footprint; no perspective, no new buildings, no text or labels.',
+      `ZONES: ${zs.join(', ') || 'lawn and walkways'}.`,
+      `MATERIALS: light beige concrete pavers on walkways, sand and soft rubber surfacing on play areas, lush mown lawn, meadow grasses, perennial flower beds, deciduous tree canopies with soft south-west shadows${zs.includes('fire-access lane') ? ', fire-access lane as reinforced grass pavers' : ''}.`,
+      'STYLE: high-end landscape architecture competition plan, natural soft colours, crisp edges, gentle ambient occlusion.',
+    ].join(' ').slice(0, 900);
+    const { sendToRender } = await import('../render/inbox');
+    await sendToRender({ name: `${S.site.name} — ${tr('Bosh reja')} ${v?.name ?? ''}`.trim(), from: 'bg', subj: 'reja', img: img.url, w: img.w, h: img.h, hint });
+  } catch (e) { toast(String((e as Error).message ?? e)); } finally { busy = ''; renderStatus(); }
+}
 async function aksoToRender(): Promise<void> {
   if (!aksoSvg) return; busy = tr('Render studiyasiga tayyorlanmoqda…'); renderStatus();
   try {
@@ -1112,7 +1137,7 @@ function paint(): void {
   renderLegend();
 }
 /** 16.12 prototip: Master reja binolari (doim) va hovli landshafti (variant tanlanmaguncha) xaritada */
-const YC: Record<string, string> = { paving: '#e9e4da', green: '#aedb8e', paths: '#f3ead9', fire: '#d6c9b0', bolalar: '#f7c48c', kattalar: '#e9dcc2', sport: '#e3845a', xojalik: '#d9d4ca', tajriba: '#c6df9a',
+const YC: Record<string, string> = { paving: '#e9e4da', green: '#aedb8e', paths: '#f3ead9', fire: '#c3c7c1', bolalar: '#f7c48c', kattalar: '#e9dcc2', sport: '#e3845a', xojalik: '#d9d4ca', tajriba: '#c6df9a',
   qum: '#efe0b4', jihoz: '#e2763c', yogoch: '#b07e52', oq: '#ffffff', chiziq: '#ffffff', gul: '#e79ab9', ekin: '#8ab467' };
 function paintMr(yardMode: 'all' | 'kit' | 'none'): void {
   const X = mrX, FC = (features: unknown[]) => ({ type: 'FeatureCollection', features });

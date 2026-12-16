@@ -251,13 +251,30 @@ export function placeBlocks(C: Ctx, prog: Prog, env: PlaceEnv): Placed {
 }
 
 /** Zona poligonlari: toʻr niqobidan kontur, bloklar esa aniq toʻgʻri toʻrtburchak (burilganda zinapoya boʻlmaydi) */
+/**
+ * 16.12 (egasi: yongʻin yoʻlagi halqasi ichi ham boʻyalgan edi): kontur halqalari ichma-ich joylashuvi boʻyicha koʻpburchak + teshik.
+ * Avval har halqa alohida koʻpburchak edi — xaritada (MapLibre) halqa zonaning teshigi ham toʻldirilardi
+ */
+export function nestRings(rings: XY[][]): XY[][][] {
+  const ar = (r: XY[]) => { let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; };
+  const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const R = rings.filter(r => r.length > 2).map(r => ({ r, a: ar(r) })).sort((x, y) => y.a - x.a);
+  const par = R.map((x, i) => { for (let j = i - 1; j >= 0; j--) if (R[j].a > x.a && pin(x.r[0], R[j].r)) return j; return -1; });
+  const depth = (i: number): number => (par[i] < 0 ? 0 : 1 + depth(par[i]));
+  const out: XY[][][] = [], at = new Map<number, number>();
+  // yoʻnalish: tashqi halqa soat millariga teskari, teshik — soat millari boʻyicha (MapLibre halqalarni yoʻnalishidan ajratadi)
+  const sg = (r: XY[]) => { let t = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; t += a[0] * b[1] - b[0] * a[1]; } return t; };
+  const orient = (r: XY[], ccw: boolean) => ((sg(r) > 0) === ccw ? r : [...r].reverse());
+  R.forEach((x, i) => { if (depth(i) % 2 === 0) { at.set(i, out.length); out.push([orient(x.r, true)]); } else { const o = at.get(par[i]); if (o != null) out[o].push(orient(x.r, false)); } });
+  return out;
+}
 export function progVec(G: Grid, masks: Record<string, Uint8Array>, blocks: Block[]): Record<string, MPoly> {
   const out: Record<string, MPoly> = {};
   for (const [k, m0] of Object.entries(masks)) {
     if (k === 'hard') continue;
     const bs = blocks.filter(b => ELEM[b.el].zone === k); let m = m0;
     if (bs.length) { m = m0.slice(); for (const b of bs) fillPoly(G, m, [blockRing(b, G.step)], 0); }
-    out[k] = [...contour(G, m, 2).map(r => [r]), ...bs.map(b => [blockRing(b)])] as MPoly;
+    out[k] = [...nestRings(contour(G, m, 2)), ...bs.map(b => [blockRing(b)])] as MPoly;
   }
   return out;
 }

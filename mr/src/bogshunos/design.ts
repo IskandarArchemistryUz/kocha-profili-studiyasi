@@ -36,7 +36,7 @@ const MOV: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -
 export interface DesignOut { V: Variant; masks: Record<string, Uint8Array>; ods: { a: XY; b: XY; f: number; path: XY[]; prd: number }[] }
 
 /** opt.prog — dastur (boʻlmasa bogʻ turidan sukut taklif); opt.tarixiy — mavjud yoʻl tarmogʻi saqlanadi, yangi darvoza ochilmaydi */
-export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: VarDef, opt: { prog?: Prog; progUser?: boolean; kind?: import('./types').BgSite['kind']; tarixiy?: boolean; hovli?: boolean } = {}): DesignOut {
+export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: VarDef, opt: { prog?: Prog; progUser?: boolean; kind?: import('./types').BgSite['kind']; tarixiy?: boolean; hovli?: boolean; pods?: XY[] } = {}): DesignOut {
   const vd: VarDef = opt.tarixiy ? { ...vd0, keepExist: true, exist: Math.min(vd0.exist, 0.12), bridges: 0, promenade: false } : vd0;
   const G = C.G, nx = G.nx;
   const dW = distance(G, C.water), dCanal = distance(G, C.canal);
@@ -62,6 +62,7 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
   const rpaV = G.u8(); for (const t of C.trees) if (t.d >= 20) strokeLine(G, rpaV, [t.p, t.p], 2 * t.rpa * vd.rpaK);
   const fixCore = G.u8(); for (const f of C.fixed ?? []) strokeLine(G, fixCore, [f.p, f.p], 2 * Math.min(6, f.r));
   // hovli: Master reja maydonchalari (bolalar, sport, kattalar, xoʻjalik) — yoʻl ularni kesib oʻtmaydi, chetidan aylanib oʻtadi
+  const fireNear = C.fire && opt.hovli ? distance(G, C.fire) : null;   // 16.12: yongʻin yoʻlagi cheti boʻylab yoʻl yurmasin (egasi: «aralashib ketgan»)
   const mrPlay = G.u8(); if (opt.hovli) { for (const p of C.playgrounds) fillMPoly(G, mrPlay, p); for (const p of C.pitches) fillMPoly(G, mrPlay, p); for (const z of C.mrZones ?? []) fillMPoly(G, mrPlay, z.mp); }
   for (let k = 0; k < G.n; k++) {
     const inSite = C.site[k] === 1;
@@ -69,7 +70,7 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
     if (C.water[k] && isl[k] !== 1 && bridgeMask[k] !== 1) o = false;
     if (fixCore[k] && !C.exPath[k]) o = false;   // haykal va yodgorlik oʻrni: yangi yoʻl ustidan oʻtmaydi
     ok[k] = o ? 1 : 0;
-    let m = 1; if (C.exPath[k]) m *= vd.exist; if (rpaV[k]) m *= vd.tree; if (C.fire?.[k]) m *= 0.6; if (mrPlay[k]) m *= 8; pen[k] = m;   // yongʻin yoʻlagi — tayyor qattiq yuza, piyoda yoʻli uning ustidan ham oʻtadi
+    let m = 1; if (C.exPath[k]) m *= vd.exist; if (rpaV[k]) m *= vd.tree; if (C.fire?.[k]) m *= 0.45; else if (fireNear && fireNear[k] <= 2.5) m *= 2.5; if (mrPlay[k]) m *= 8; pen[k] = m;   // yongʻin yoʻlagi — tayyor qattiq yuza, piyoda yoʻli uning ustidan ham oʻtadi
   }
   // ---- 3. OD juftlari ----
   const gateOf = (p: XY) => gates.reduce((b, g, i) => (Math.hypot(g[0] - p[0], g[1] - p[1]) < Math.hypot(gates[b][0] - p[0], gates[b][1] - p[1]) ? i : b), 0);
@@ -107,7 +108,7 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
   for (const c of chains) {
     const r = c.f / fmax, tier: Tier = r >= 0.35 ? 'asosiy' : r >= 0.1 ? 'ikkinchi' : 'soqmoq';
     const w = tier === 'asosiy' ? vd.wMain : tier === 'ikkinchi' ? vd.wSec : vd.wTrail;
-    const pts = chaikin(simplify(c.n.map(xy), 2.2), 3, false);
+    const pts = chaikin(simplify(c.n.map(xy), opt.hovli ? 3 : 2.2), 3, false);
     // nishab boʻyicha boʻlaklash: > 8 % — zina (+ rampa), 5–8 % — rampa (maydonchalar bilan)
     pushGraded(paths, pts, C, tier, w);
   }
@@ -126,7 +127,7 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
     paths.splice(0, paths.length, ...clipped); }
   // yirik daraxt (≥ 40 sm) yoʻl ustida qolsa — yoʻl tanadan chetga suriladi (480-band: daraxt saqlanadi; legenda «Yoʻl suriladi»)
   const big = C.trees.filter(t => t.d >= 40);
-  for (const p of paths) if (p.tier !== 'sohil') p.g = dodge(p.g, big, p.w, G.step / 2);
+  for (const p of paths) if (p.tier !== 'sohil') p.g = dodge(p.g, big, p.w, G.step / 2, opt.hovli ? 14 : 6);
   // hovli: maydonchaga olib boruvchi yoʻl uning chetida tugaydi (ichkarisi — maydoncha qoplamasi)
   if (opt.hovli) { const inZ = (q: XY) => { const k = G.idx(q[0], q[1]); return k >= 0 && mrPlay[k] === 1; };
     const trim = (g: XY[]): XY[] => { let j = g.length - 1; if (!inZ(g[j])) return g; while (j > 0 && inZ(g[j])) j--; if (j === 0 && inZ(g[0])) return g;
@@ -134,6 +135,24 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
       return [...g.slice(0, j + 1), [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo] as XY]; };
     for (const p of paths) { if (p.g.length < 2) continue; p.g = trim(p.g); p.g = trim([...p.g].reverse()).reverse(); }
     for (let i = paths.length - 1; i >= 0; i--) if (paths[i].g.every(inZ)) paths.splice(i, 1); }
+  // 16.12 (egasi: «pojarniy yoʻl alohida, trotuar alohida»): yongʻin yoʻlagi oʻzi qattiq yuza — piyoda yoʻli uning ichida chizilmaydi,
+  // yoʻlak chetiga aniq ulanadi (T-tutashma); chetdan < 3 m qolgan boʻlak olinadi
+  if (opt.hovli && C.fire) paths.splice(0, paths.length, ...cutFire(G, C.fire, paths, fireNear ?? undefined));
+  // osilib qolgan uch (yoʻl maysa ichida tugaydi): oʻz yoʻnalishida ≤ 8 m davom ettirib, yongʻin yoʻlagi yoki boshqa yoʻlga tutashtiriladi
+  if (opt.hovli) for (const p of paths) for (const head of [false, true]) { const g = head ? [...p.g].reverse() : p.g; if (g.length < 2) continue;
+    const e = g[g.length - 1], f = g[g.length - 2], L = Math.hypot(e[0] - f[0], e[1] - f[1]) || 1, ux = (e[0] - f[0]) / L, uy = (e[1] - f[1]) / L;
+    const hit = (q: XY) => { const k = G.idx(q[0], q[1]); return (k >= 0 && !!C.fire?.[k]) || paths.some(o => o !== p && near(q, o.g, o.w / 2)); };
+    if (hit(e)) continue; let to: XY | null = null;
+    for (let d = 0.5; d <= 8; d += 0.5) { const q: XY = [e[0] + ux * d, e[1] + uy * d], k = G.idx(q[0], q[1]); if (k < 0 || !C.site[k] || C.bld[k]) break; if (hit(q)) { to = q; break; } }
+    if (to) { if (head) p.g = [to, ...p.g]; else p.g = [...p.g, to]; } }
+  // hovlida ikki uchi ham hech narsaga tutashmagan yoki bir uchi osilgan qisqa (< 20 m) boʻlak olinadi — «oʻzi uchun» yoʻl boʻlmaydi
+  if (opt.hovli) { const out = G.u8(); for (let k = 0; k < G.n; k++) out[k] = C.site[k] ? 0 : 1; const dOut = distance(G, out), dPl = distance(G, mrPlay);
+    const anch = (p: Variant['paths'][number], q: XY) => { const k = G.idx(q[0], q[1]); return k < 0 || dOut[k] <= 3 || dPl[k] <= 1.5 || !!C.fire?.[k] || (opt.pods ?? []).some(d => Math.hypot(d[0] - q[0], d[1] - q[1]) <= 4) || paths.some(o => o !== p && near(q, o.g, o.w / 2 + 0.5)); };
+    for (let i = paths.length - 1; i >= 0; i--) { const p = paths[i]; if (p.g.length < 2) continue; const a = anch(p, p.g[0]), b = anch(p, p.g[p.g.length - 1]);
+      const onF = (q: XY) => { const k = G.idx(q[0], q[1]); return k >= 0 && !!fireNear && fireNear[k] <= p.w / 2 + 1; };
+      if ((!a && !b) || ((!a || !b) && len(p.g) < 20) || (onF(p.g[0]) && onF(p.g[p.g.length - 1]) && len(p.g) < 25)) { paths.splice(i, 1); continue; }
+      // podyezd yonida tugagan uch podyezd eshigiga suriladi (ilmoq hosil qilmasdan — oxirgi nuqta almashtiriladi)
+      for (const head of [false, true]) { const e = head ? p.g[0] : p.g[p.g.length - 1], d = (opt.pods ?? []).find(d => { const h = Math.hypot(d[0] - e[0], d[1] - e[1]); return h > 0.8 && h <= 4; }); if (d) { const g = head ? [...p.g].reverse() : [...p.g]; while (g.length > 2 && Math.hypot(g[g.length - 2][0] - d[0], g[g.length - 2][1] - d[1]) < 4) g.pop(); g[g.length - 1] = d; p.g = head ? g.reverse() : g; } } } }
   // ---- 6. qattiq yuza niqobi ----
   const hard = G.u8(); for (const p of paths) strokeLine(G, hard, p.g, p.w);
   const gateF = gates.map(g => ods.filter(o => Math.hypot(o.a[0] - g[0], o.a[1] - g[1]) < 1 || Math.hypot(o.b[0] - g[0], o.b[1] - g[1]) < 1).reduce((s, o) => s + o.f, 0));
@@ -164,7 +183,13 @@ export function design(C: Ctx, A: Analysis, attr: Attr[], inner: Attr[], vd0: Va
   for (let k = 0; k < G.n; k++) if (exSport[k] || play[k] || (prog.terrasa?.[k] ?? 0) || (prog.qushxona?.[k] ?? 0)) occ[k] = 1;
   // mavjud yoʻllar saqlanadigan variantda (A, tarixiy) ular ustiga element qoʻyilmaydi; boshqalarida — jarima bilan (yoʻl buziladi)
   const placed = placeBlocks(C, PR, { gates: gates.map((p, i) => ({ p, f: gateF[i], main: gateF[i] >= 0.5 * gf })), occ, bigRpa, hard, paths, keep: C.keep, keepPaths: vd.keepExist });
-  for (const sp of placed.spurs) { sp.g = dodge(sp.g, big, sp.w, G.step / 2); paths.push(sp); strokeLine(G, hard, sp.g, sp.w); }
+  for (const sp0 of placed.spurs) { sp0.g = dodge(sp0.g, big, sp0.w, G.step / 2, opt.hovli ? 14 : 6); for (const sp of opt.hovli && C.fire ? cutFire(G, C.fire, [sp0], fireNear ?? undefined) : [sp0]) { paths.push(sp); strokeLine(G, hard, sp.g, sp.w); } }
+  // 16.12: hovlida har podyezd tarmoqqa ulanadi — tarmoq 2,5 m dan uzoqda qolsa, eng yaqin yoʻlgacha toʻgʻri qisqa ulama (≤ 30 m; yongʻin yoʻlagi yoki bino orqali emas)
+  if (opt.hovli) for (const pd of opt.pods ?? []) { let q: XY | null = null, bd = Infinity;
+    for (const p of paths) for (let k = 1; k < p.g.length; k++) { const a = p.g[k - 1], b = p.g[k], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((pd[0] - a[0]) * dx + (pd[1] - a[1]) * dy) / L2)), c: XY = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(c[0] - pd[0], c[1] - pd[1]); if (d < bd) { bd = d; q = c; } }
+    const k0 = G.idx(pd[0], pd[1]); if (!q || bd <= 2.5 || bd > 30 || (k0 >= 0 && fireM[k0])) continue;
+    let ok = true; for (let s = 0.15; s < 0.96 && ok; s += 0.05) { const k = G.idx(pd[0] + (q[0] - pd[0]) * s, pd[1] + (q[1] - pd[1]) * s); if (k >= 0 && (fireM[k] || C.bld[k])) ok = false; }
+    if (ok) { const sp = { g: [pd, q] as XY[], tier: 'ikkinchi' as Tier, w: vd.wSec }; paths.push(sp); strokeLine(G, hard, sp.g, sp.w); } }
   for (let k = 0; k < G.n; k++) if (pits[k]) hard[k] = 0;   // ulash yoʻli ham yirik daraxt tagini ochiq qoldiradi
   for (let k = 0; k < G.n; k++) if (!C.site[k] || C.water[k]) hard[k] = 0;
   const courts = { m: placed.masks.sport_yangi ?? G.u8(), earth: placed.earth };
@@ -220,13 +245,14 @@ function fillRing(G: Grid, m: Uint8Array, r: XY[]): void { // bitta halqa
   for (let j = 0; j < G.ny; j++) { const y = G.cy(j), xs: number[] = []; for (let k = 0, l = r.length - 1; k < r.length; l = k++) { const [x1, y1] = r[k], [x2, y2] = r[l]; if ((y1 > y) !== (y2 > y)) xs.push(x1 + (y - y1) * (x2 - x1) / (y2 - y1)); } xs.sort((a, b) => a - b); for (let q = 0; q + 1 < xs.length; q += 2) for (let i = Math.max(0, Math.ceil((xs[q] - G.x0) / G.step - 0.5)); i <= Math.min(G.nx - 1, Math.floor((xs[q + 1] - G.x0) / G.step - 0.5)); i++) m[j * G.nx + i] = 1; }
 }
 /** Yoʻlni yirik daraxt tanasidan chetga surish: daraxtdan (eni/2 + 1,2 m) ichidagi nuqtalar radial tashqariga, qoʻshnilari silliq ergashadi (T) */
-export function dodge(g: XY[], trees: { p: XY; d: number }[], w: number, m = 0): XY[] {
+export function dodge(g: XY[], trees: { p: XY; d: number }[], w: number, m = 0, L = 6): XY[] {
   if (g.length < 2 || !trees.length) return g;
-  let r = g; for (let it = 0; it < 3; it++) { const n = dodge1(r, trees, w, m); if (n === r) break; r = n; } return r;
+  let r = g; for (let it = 0; it < 3; it++) { const n = dodge1(r, trees, w, m, L); if (n === r) break; r = n; }
+  return r !== g && L > 6 ? chaikin(simplify(r, 0.6), 2, false) : r;   // 16.12 (egasi: «gʻalati singan joylar»): hovlida keng, silliq aylanish
 }
-function dodge1(g: XY[], trees: { p: XY; d: number }[], w: number, m: number): XY[] {
+function dodge1(g: XY[], trees: { p: XY; d: number }[], w: number, m: number, L: number): XY[] {
   const pts: XY[] = [g[0]]; for (let i = 1; i < g.length; i++) { const a = g[i - 1], b = g[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1)); for (let j = 1; j <= n; j++) pts.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); }
-  let moved = false; const L = 6;
+  let moved = false;
   for (const t of trees) {
     const R = w / 2 + 1.2 + t.d / 200 + m;
     let ci = -1, cd = Infinity; for (let i = 0; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - t.p[0], pts[i][1] - t.p[1]); if (d < cd) { cd = d; ci = i; } }
@@ -240,6 +266,31 @@ function dodge1(g: XY[], trees: { p: XY; d: number }[], w: number, m: number): X
     moved = true;
   }
   return moved ? simplify(pts, 0.3) : g;
+}
+/**
+ * 16.12 (egasi: «pojarniy yoʻl alohida, trotuar alohida»): yongʻin yoʻlagi oʻzi qattiq yuza — piyoda yoʻli uning ichida chizilmaydi,
+ * yoʻlak chetiga aniq ulanadi (T-tutashma). Ichkaridagi < 3 m boʻlak olinadi; asl uchidagi (podyezd, darvoza) boʻlak har doim qoladi
+ */
+function cutFire(G: Grid, F: Uint8Array, list: Variant['paths'], dF?: Float32Array): Variant['paths'] {
+  const inF = (q: XY) => { const k = G.idx(q[0], q[1]); return k >= 0 && F[k] === 1; };
+  const edge = (a: XY, b: XY): XY => { const ia = inF(a); let lo = 0, hi = 1; for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (inF([a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]) === ia) lo = m; else hi = m; } const m = (lo + hi) / 2; return [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]; };
+  const out: Variant['paths'] = [];
+  for (const p of list) {
+    const g: XY[] = [p.g[0]]; for (let i = 1; i < p.g.length; i++) { const a = p.g[i - 1], b = p.g[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let j = 1; j <= n; j++) g.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); }
+    if (!g.some(inF) && (!dF || !g.some(q => { const k = G.idx(q[0], q[1]); return k >= 0 && dF[k] <= p.w / 2 + 2; }))) { out.push(p); continue; }
+    let cur: XY[] = [], end = false, cut0 = false, cut1 = false;
+    const fin = () => {
+      // olinadi: (1) yoʻlak chetiga parallel yurgan boʻlak (≥ 60 % nuqtasi chetdan eni/2 + 2 m ichida); (2) ikki uchi ham yongʻin yoʻlagi chetida
+      // turgan qisqa (< 15 m) boʻlak — yoʻlak oʻzi oʻsha yoʻnalishdagi yoʻl, qisqa «koʻprikcha» faqat aralashtiradi. Podyezd/darvoza uchi har doim qoladi
+      const nearF = (q: XY) => { const k = G.idx(q[0], q[1]); return k >= 0 && !!dF && dF[k] <= p.w / 2 + 2.5; };
+      const L0 = len(cur), side = !!dF && L0 >= 3 && nearF(cur[0]) && nearF(cur[cur.length - 1]) && cur.filter(nearF).length >= 0.6 * cur.length;
+      const bridge = !end && cut0 && cut1 && L0 < 15;
+      if (cur.length > 1 && !side && !bridge && (L0 >= 3 || (end && L0 >= 0.5))) out.push({ ...p, g: simplify(cur, 0.15) }); cur = []; end = false; cut0 = false; cut1 = false; };
+    for (let i = 0; i < g.length; i++) { const q = g[i], pr = g[i - 1];
+      if (!inF(q)) { if (i === 0 || i === g.length - 1) end = true; if (pr && inF(pr)) { cur.push(edge(pr, q)); cut0 = true; } cur.push(q); } else { if (pr && !inF(pr)) { cur.push(edge(pr, q)); cut1 = true; } fin(); } }
+    fin();
+  }
+  return out;
 }
 function near(p: XY, l: XY[], d: number): boolean { for (let k = 1; k < l.length; k++) { const a = l[k - 1], b = l[k], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); if (Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) < d) return true; } return false; }
 function segRing(a: XY, b: XY, R: XY[]): XY | null { for (let k = 0; k < R.length; k++) { const c = R[k], d = R[(k + 1) % R.length]; const x = segX(a, b, c, d); if (x) return x; } return null; }
