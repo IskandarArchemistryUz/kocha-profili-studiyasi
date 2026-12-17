@@ -9920,5 +9920,17 @@
 "zaxira ${v} %": "pay ${v} %",
 "yetishmaydi ${v} %": "eksik ${v} %",
 "birlik": "birim",
-"miqdor": "değer"
+"miqdor": "değer",
+"Aksonometriya janubi-gʻarbdan.": "Güneybatıdan aksonometri.",
+"Bogʻcha va uning parseli sariq.": "Anaokulu ve parseli sarı.",
+"${ha} ga uchastkada ${b} bino, ${x} xonadon va ${p} kishi.": "${ha} ha arazide ${b} bina, ${x} konut ve ${p} kişi.",
+"${ha} ga uchastkada ${b} bino.": "${ha} ha arazide ${b} bina.",
+"Zichlik koeffitsiyenti ${f}, oʻrtacha ${q} qavat.": "Emsal ${f}, ortalama ${q} kat.",
+"${n} koʻrsatkich meʼyorga mos emas: ular jadvalda raqam bilan belgilangan.": "${n} gösterge normlara uymuyor; tablolarda numarayla işaretlendi.",
+"Hisoblangan koʻrsatkichlar meʼyorga mos.": "Hesaplanan göstergeler normlara uygun.",
+"Hudud balansi": "Alan dengesi",
+"Bogʻcha, ${n} qavat": "Anaokulu, ${n} kat",
+"${n} oʻrin": "${n} kişilik",
+"Turar joy va aholi": "Konut ve nüfus",
+"Ijtimoiy, yashil, transport": "Sosyal, yeşil, ulaşım"
 }

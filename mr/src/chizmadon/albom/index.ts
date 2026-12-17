@@ -11,13 +11,17 @@ import type { Sens } from '../../core/sensitivity';
 import type { StageSum } from '../../core/stagesheet';
 import { frame, type XY } from '../../core/geo';
 import { bLevels } from '../../core/levels';
-import { stageOf } from '../../core/sheet';
-import { corridor } from '../../core/plan';
+import { stageOf, balanceRows } from '../../core/sheet';
+import type { TepRow } from '../../core/tep';
+import type { Result } from '../../norms/rules';
+import { corridor, computePlan } from '../../core/plan';
+import { landscapeCached } from '../../core/landscape';
 import { profileById, profileWidth } from '../../core/profiles';
 import type { PlanSrc, PlanMap } from '../materials';
 import type { AxoIn } from './axo';
 import { pulPage } from './pul';
 import { sezPage, type SwotQ } from './sezgir';
+import { korPage } from './korsatkich';
 import { PW, PH } from './uslub';
 
 export interface AlbomIn {
@@ -25,21 +29,25 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
   const fr = frame(doc.origin), L = (r: [number, number][]) => r.map(p => fr.toLocal(p) as XY);
   const blds = doc.buildings.filter(b => b.floors > 0 && b.footprint.length >= 3).map(b => {
     const lv = bLevels(doc.settings, b);
-    return { r: L(b.footprint) as [number, number][], z0: lv.z0, h: lv.h, st: stageOf(b, doc), soc: b.use === 'mtm' };
+    return { r: L(b.footprint) as [number, number][], z0: lv.z0, h: lv.h, st: stageOf(b, doc), soc: b.use === 'mtm', fl: b.floors, res: b.use === 'turar' };
   });
   if (!blds.length) return null;
   const streets = doc.streets.flatMap(s => { try { return corridor(L(s.axis), profileWidth(profileById(s.profile)) / 2).map(p => p[0] as [number, number][]); } catch { return []; } });
-  return { site: doc.site ? doc.site.rings.map(r => L(r) as [number, number][]) : [], blds, streets };
+  // parsellar va hovli landshafti — faqat tayyor boʻlsa (hisoblanmaydi: sahifa ochilganda sahna qotmasin)
+  let parcels: { use: string; r: XY[] }[] = [];
+  try { parcels = computePlan(doc).blocks.map(b => ({ use: b.use, r: b.rings[0] })); } catch { /* */ }
+  const Y = landscapeCached(doc) ?? [];
+  return { site: doc.site ? doc.site.rings.map(r => L(r) as [number, number][]) : [], blds, streets, parcels, trees: Y.flatMap(y => y.trees), green: Y.flatMap(y => y.green.map(g => g[0])) };
 }
 
-export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null } = {}): PlanSrc[] {
+export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar»: TIK va meʼyor natijalari (smetasiz ham chiqadi) */ kor?: () => { doc: Project; tep: TepRow[]; rules: Result[] } | null } = {}): PlanSrc[] {
   let D: AlbomIn | null | undefined;
   const data = () => { if (D === undefined) { try { D = get(); } catch { D = null; } } return D; };
   // ichki hoshiya: sahifa mazmuni katak ramkasiga tegmasin (nisbat ≈ A3 albom katagi, 1,72)
@@ -54,6 +62,13 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
       const d = data(); if (!d) return null;
       let map: PlanMap | null = null; try { map = more.cheklov?.() ?? null; } catch { map = null; }
       return page(sezPage({ f: d.f, S: d.sens, swot: d.swot, missing: d.missing, map }, tr));
+    } },
+    { id: ALBOM_IDS[2], name: tr('Koʻrsatkichlar'), on: true, role: 'page', get: () => {
+      let k: ReturnType<NonNullable<typeof more.kor>> = null; try { k = more.kor?.() ?? null; } catch { k = null; }
+      if (!k || !k.tep.length) return null;
+      let bal: ReturnType<typeof balanceRows> = []; try { bal = balanceRows(k.doc, tr); } catch { bal = []; }
+      const rules = k.rules.map(r => ({ id: r.id, title: r.title, status: r.status, value: r.value, digits: r.digits, unit: r.unit, limit: r.limit, clause: r.source?.clause, doc: r.source?.doc }));
+      return page(korPage({ tep: k.tep, rules, bal, axo: axoIn(k.doc) }, tr));
     } },
   ];
 }

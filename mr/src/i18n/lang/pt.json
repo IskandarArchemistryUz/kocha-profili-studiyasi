@@ -9920,5 +9920,17 @@
 "zaxira ${v} %": "margem ${v} %",
 "yetishmaydi ${v} %": "faltam ${v} %",
 "birlik": "unidade",
-"miqdor": "valor"
+"miqdor": "valor",
+"Aksonometriya janubi-gʻarbdan.": "Axonometria a partir de sudoeste.",
+"Bogʻcha va uning parseli sariq.": "Creche e o seu lote a amarelo.",
+"${ha} ga uchastkada ${b} bino, ${x} xonadon va ${p} kishi.": "Num terreno de ${ha} ha: ${b} edifícios, ${x} apartamentos e ${p} moradores.",
+"${ha} ga uchastkada ${b} bino.": "Num terreno de ${ha} ha: ${b} edifícios.",
+"Zichlik koeffitsiyenti ${f}, oʻrtacha ${q} qavat.": "Coeficiente de aproveitamento ${f}, média de ${q} pavimentos.",
+"${n} koʻrsatkich meʼyorga mos emas: ular jadvalda raqam bilan belgilangan.": "${n} indicadores não cumprem a norma; nas tabelas estão numerados.",
+"Hisoblangan koʻrsatkichlar meʼyorga mos.": "Os indicadores calculados cumprem a norma.",
+"Hudud balansi": "Balanço do terreno",
+"Bogʻcha, ${n} qavat": "Creche, ${n} pavimentos",
+"${n} oʻrin": "${n} vagas",
+"Turar joy va aholi": "Habitação e população",
+"Ijtimoiy, yashil, transport": "Social, verde, transporte"
 }

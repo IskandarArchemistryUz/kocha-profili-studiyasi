@@ -9920,5 +9920,17 @@
 "zaxira ${v} %": "ehtiyat ${v} %",
 "yetishmaydi ${v} %": "çatışmır ${v} %",
 "birlik": "vahid",
-"miqdor": "miqdar"
+"miqdor": "miqdar",
+"Aksonometriya janubi-gʻarbdan.": "Cənub-qərbdən aksonometriya.",
+"Bogʻcha va uning parseli sariq.": "Uşaq bağçası və onun sahəsi sarı rəngdə.",
+"${ha} ga uchastkada ${b} bino, ${x} xonadon va ${p} kishi.": "${ha} ha sahədə ${b} bina, ${x} mənzil və ${p} sakin.",
+"${ha} ga uchastkada ${b} bino.": "${ha} ha sahədə ${b} bina.",
+"Zichlik koeffitsiyenti ${f}, oʻrtacha ${q} qavat.": "Sıxlıq əmsalı ${f}, orta hesabla ${q} mərtəbə.",
+"${n} koʻrsatkich meʼyorga mos emas: ular jadvalda raqam bilan belgilangan.": "${n} göstərici normaya uyğun deyil; cədvəllərdə nömrə ilə işarələnib.",
+"Hisoblangan koʻrsatkichlar meʼyorga mos.": "Hesablanmış göstəricilər normaya uyğundur.",
+"Hudud balansi": "Ərazi balansı",
+"Bogʻcha, ${n} qavat": "Uşaq bağçası, ${n} mərtəbə",
+"${n} oʻrin": "${n} yer",
+"Turar joy va aholi": "Mənzil və əhali",
+"Ijtimoiy, yashil, transport": "Sosial, yaşıllıq, nəqliyyat"
 }

@@ -59,14 +59,19 @@ export function para(x: number, y: number, width: number, s: string, o: TxO & { 
 export const sup = (x: number, y: number, n: number | string, c = INK): string => `<text x="${n2(x + 1)}" y="${n2(y - 4)}" font-size="7" fill="${c}">${esc(String(n))}</text>`;
 
 /** klassik jadval: sarlavha | birlik | miqdor; qatorlar: [nom, birlik, qiymat, izoh raqami?] */
-export function ktable(x: number, y: number, w: number, title: string, rows: (string | number | undefined)[][], o: { c2?: number; c3?: number; fs?: number } = {}): { svg: string; h: number } {
-  const fs = o.fs ?? 10, c3 = o.c3 ?? 62, c2 = o.c2 ?? 58, rh = fs * 1.55 + 2, xv = x + w, xu = xv - c3 - 8;
-  let g = tx(x, y + 11, title, { fs: 11, w: 600 }) + tx(xu, y + 11, tr('birlik'), { fs, c: MUT, a: 'end' }) + tx(xv, y + 11, tr('miqdor'), { fs, c: MUT, a: 'end' });
+export function ktable(x: number, y: number, w: number, title: string, rows: (string | number | undefined)[][], o: { c2?: number; c3?: number; fs?: number; heads?: [string, string]; bold?: number[]; /** ikkinchi ustun ham qiymat (birlik emas) — qora */ ink2?: boolean; /** ichki qatorlar (chekinish bilan) */ sub?: number[] } = {}): { svg: string; h: number } {
+  const fs = o.fs ?? 10, c3 = o.c3 ?? 62, c2 = o.c2 ?? 58, rh = fs * 1.55 + 2, xv = x + w, xu = xv - c3 - 8, hd = o.heads ?? [tr('birlik'), tr('miqdor')];
+  // sarlavha ustun nomlariga tegsa (uzun tarjima) — ustun nomlari yozilmaydi, birlik qatorlarda koʻrinadi
+  const roomT = xu - tw(hd[0], fs) - 12 - x, heads = tw(title, 11, 600) * (/[\u0400-\u04ff]/.test(title) ? 0.96 : 0.8) <= roomT;   // tw Archivo lotinida ≈ 20 % keng, kirillda aniqroq
+  let g = tx(x, y + 11, title, { fs: 11, w: 600 }) + (heads ? tx(xu, y + 11, hd[0], { fs, c: MUT, a: 'end' }) + tx(xv, y + 11, hd[1], { fs, c: MUT, a: 'end' }) : '');
   let yy = y + 17;
   g += `<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(xv)}" y2="${n2(yy)}" stroke="${INK}" stroke-width=".8"/>`;
-  rows.forEach(r => {
-    const base = yy + rh - 5.5, v = String(r[2] ?? ''), nt = r[3];
-    g += tx(x, base, String(r[0] ?? ''), { fs }) + tx(xu, base, String(r[1] ?? ''), { fs, c: MUT, a: 'end' });
+  rows.forEach((r, ri) => {
+    const base = yy + rh - 5.5, v = String(r[2] ?? ''), nt = r[3], bw = o.bold?.includes(ri) ? 600 : 400;
+    // nom birlik ustuniga kirmasin: sigʻmasa oxiri «…» bilan qisqaradi
+    const ind = o.sub?.includes(ri) ? 12 : 0, u = String(r[1] ?? ''), room = xu - (u ? tw(u, fs) + 10 : 0) - x - ind;
+    let nm = String(r[0] ?? ''); if (tw(nm, fs, bw) > room) { while (nm.length > 4 && tw(nm + '…', fs, bw) > room) nm = nm.slice(0, -1); nm = nm.trimEnd() + '…'; }
+    g += tx(x + ind, base, nm, { fs, w: bw }) + tx(xu, base, u, { fs, c: o.ink2 ? INK : MUT, a: 'end' });
     if (nt != null && nt !== '') g += tx(xv - 6, base, v, { fs, a: 'end' }) + `<text x="${n2(xv - 5)}" y="${n2(base - 4)}" font-size="7" fill="${INK}">${esc(String(nt))}</text>`;
     else g += tx(xv, base, v, { fs, a: 'end' });
     yy += rh;

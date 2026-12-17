@@ -9920,5 +9920,17 @@
 "zaxira ${v} %": "marge ${v} %",
 "yetishmaydi ${v} %": "manque ${v} %",
 "birlik": "unité",
-"miqdor": "valeur"
+"miqdor": "valeur",
+"Aksonometriya janubi-gʻarbdan.": "Axonométrie depuis le sud-ouest.",
+"Bogʻcha va uning parseli sariq.": "Crèche et sa parcelle en jaune.",
+"${ha} ga uchastkada ${b} bino, ${x} xonadon va ${p} kishi.": "Sur un terrain de ${ha} ha : ${b} bâtiments, ${x} logements et ${p} habitants.",
+"${ha} ga uchastkada ${b} bino.": "Sur un terrain de ${ha} ha : ${b} bâtiments.",
+"Zichlik koeffitsiyenti ${f}, oʻrtacha ${q} qavat.": "Coefficient d’emprise ${f}, ${q} niveaux en moyenne.",
+"${n} koʻrsatkich meʼyorga mos emas: ular jadvalda raqam bilan belgilangan.": "${n} indicateurs ne respectent pas les normes ; ils sont numérotés dans les tableaux.",
+"Hisoblangan koʻrsatkichlar meʼyorga mos.": "Les indicateurs calculés respectent les normes.",
+"Hudud balansi": "Bilan du terrain",
+"Bogʻcha, ${n} qavat": "Crèche, ${n} niveaux",
+"${n} oʻrin": "${n} places",
+"Turar joy va aholi": "Logement et population",
+"Ijtimoiy, yashil, transport": "Social, espaces verts, transport"
 }

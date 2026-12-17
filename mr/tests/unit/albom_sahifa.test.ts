@@ -1,7 +1,7 @@
 /**
- * Albom (TIA) yangi uslubdagi sahifalari — «Pul oqimi va navbatlar», «Sezgirlik va SWOT» (chizmadon/albom, 17.12 prototip).
+ * Albom (TIA) yangi uslubdagi sahifalari — «Pul oqimi va navbatlar», «Sezgirlik va SWOT», «Koʻrsatkichlar» (chizmadon/albom, 17.12 prototip).
  * Har etalon loyiha uchun: navbatlarga boʻlingan oqim Lab `cashflow()` yillik summalariga aynan teng; sahifa SVG sida NaN / undefined yoʻq;
- * har navbat sarlavhasi va jadvallar bor. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
+ * har navbat sarlavhasi va jadvallar bor; «Koʻrsatkichlar» raqamlari Lab TIK jadvalidan, meʼyorga yetmagan qatorlar raqamlangan. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
 import { describe, it, expect } from 'vitest';
 // @ts-ignore
@@ -18,6 +18,8 @@ import { swotText } from '../../src/core/swotsheet';
 import { stageSums } from '../../src/core/stagesheet';
 import { albomPlans, type AlbomIn } from '../../src/chizmadon/albom';
 import { flowParts } from '../../src/chizmadon/albom/pul';
+import { tepRows } from '../../src/core/tep';
+import { num } from '../../src/chizmadon/albom/uslub';
 
 const DIR = new URL('../fixtures/etalon/', import.meta.url);
 const OUT = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.ALBOM_SVG;
@@ -44,8 +46,9 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const A = albomIn(fs.readFileSync(new URL(file, DIR), 'utf8'));
       const P = flowParts(A.e, A.f, A.fl);
       expect(P, 'navbatlarga boʻlingan oqim yillik summalarga teng').not.toBeNull();
-      const pages = albomPlans(() => A, tr, { cheklov: () => null });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir']);
+      const D = derive(A.doc), tep = tepRows(D, A.doc), rules = evaluateAll(D, A.doc);
+      const pages = albomPlans(() => A, tr, { cheklov: () => null, kor: () => ({ doc: A.doc, tep, rules }) });
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik']);
       for (const p of pages) {
         const m = p.get();
         expect(m, p.id).toBeTruthy();
@@ -57,6 +60,12 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       for (const t of ['Moliyaviy natija', 'Mablagʻ ehtiyoji', 'Taxminlar', 'Yillik pul oqimi']) expect(pul).toContain(t);
       const sez = pages[1].get()!.svg;
       for (const t of ['Iqtisodiy zaxira', 'Foyda tushumga nisbatan', 'Kuchli tomonlar', 'Tahdidlar']) expect(sez).toContain(t);
+      const kor = pages[2].get()!.svg, v = (n: string) => tep.find(r => r.name === n)?.v as number;
+      for (const t of ['Hudud balansi', 'Qurilish', 'Turar joy va aholi', 'Ijtimoiy, yashil, transport']) expect(kor).toContain(t);
+      expect(kor).toContain(`>${num(v('Aholi'))}<`);
+      expect(kor).toContain(`>${num(v('Kvartiralar soni'))}<`);
+      const fails = rules.filter(r => r.status === 'fail');
+      if (fails.length) expect(kor).toContain('Meʼyorga mos emas'); else expect(kor).toContain('Hisoblangan koʻrsatkichlar meʼyorga mos.');
     }, 60_000);
   }
 });

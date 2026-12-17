@@ -9920,5 +9920,17 @@
 "zaxira ${v} %": "margen ${v} %",
 "yetishmaydi ${v} %": "faltan ${v} %",
 "birlik": "unidad",
-"miqdor": "valor"
+"miqdor": "valor",
+"Aksonometriya janubi-gʻarbdan.": "Axonometría desde el suroeste.",
+"Bogʻcha va uning parseli sariq.": "Guardería y su parcela en amarillo.",
+"${ha} ga uchastkada ${b} bino, ${x} xonadon va ${p} kishi.": "En una parcela de ${ha} ha: ${b} edificios, ${x} viviendas y ${p} residentes.",
+"${ha} ga uchastkada ${b} bino.": "En una parcela de ${ha} ha: ${b} edificios.",
+"Zichlik koeffitsiyenti ${f}, oʻrtacha ${q} qavat.": "Índice de edificabilidad ${f}, media de ${q} plantas.",
+"${n} koʻrsatkich meʼyorga mos emas: ular jadvalda raqam bilan belgilangan.": "${n} indicadores no cumplen la norma; en las tablas llevan número.",
+"Hisoblangan koʻrsatkichlar meʼyorga mos.": "Los indicadores calculados cumplen la norma.",
+"Hudud balansi": "Balance del terreno",
+"Bogʻcha, ${n} qavat": "Guardería, ${n} plantas",
+"${n} oʻrin": "${n} plazas",
+"Turar joy va aholi": "Vivienda y población",
+"Ijtimoiy, yashil, transport": "Social, verde, transporte"
 }

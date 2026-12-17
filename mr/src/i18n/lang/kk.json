@@ -9920,5 +9920,17 @@
 "zaxira ${v} %": "қор ${v} %",
 "yetishmaydi ${v} %": "жетіспейді ${v} %",
 "birlik": "бірлік",
-"miqdor": "мәні"
+"miqdor": "мәні",
+"Aksonometriya janubi-gʻarbdan.": "Оңтүстік-батыстан аксонометрия.",
+"Bogʻcha va uning parseli sariq.": "Балабақша және оның учаскесі сары түсте.",
+"${ha} ga uchastkada ${b} bino, ${x} xonadon va ${p} kishi.": "${ha} га учаскеде ${b} ғимарат, ${x} пәтер және ${p} адам.",
+"${ha} ga uchastkada ${b} bino.": "${ha} га учаскеде ${b} ғимарат.",
+"Zichlik koeffitsiyenti ${f}, oʻrtacha ${q} qavat.": "Тығыздық коэффициенті ${f}, орташа ${q} қабат.",
+"${n} koʻrsatkich meʼyorga mos emas: ular jadvalda raqam bilan belgilangan.": "${n} көрсеткіш нормаға сай емес; кестелерде нөмірмен белгіленген.",
+"Hisoblangan koʻrsatkichlar meʼyorga mos.": "Есептелген көрсеткіштер нормаға сай.",
+"Hudud balansi": "Аумақ балансы",
+"Bogʻcha, ${n} qavat": "Балабақша, ${n} қабат",
+"${n} oʻrin": "${n} орын",
+"Turar joy va aholi": "Тұрғын үй және халық",
+"Ijtimoiy, yashil, transport": "Әлеуметтік, көгалдандыру, көлік"
 }

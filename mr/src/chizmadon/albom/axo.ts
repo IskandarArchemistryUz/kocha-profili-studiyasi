@@ -6,8 +6,8 @@
 import { n2, INK, G1, G2, G3, ACC } from './uslub';
 
 type XY = [number, number];
-export interface AxoBld { r: XY[]; z0: number; h: number; st: number; soc: boolean }
-export interface AxoIn { site: XY[][]; blds: AxoBld[]; streets: XY[][] }
+export interface AxoBld { r: XY[]; z0: number; h: number; st: number; soc: boolean; /** qavatlar soni (qavat chiziqlari va yorliqlar uchun) */ fl?: number; res?: boolean }
+export interface AxoIn { site: XY[][]; blds: AxoBld[]; streets: XY[][]; /** parsellar (bogʻcha — sariq tus) */ parcels?: { use: string; r: XY[] }[]; /** hovli daraxtlari va maysalari (Lab landshafti keshda boʻlsa) */ trees?: XY[]; green?: XY[][] }
 export type AxoF = (x: number, y: number, z?: number) => XY;
 
 const A = Math.PI / 6, CA = Math.cos(A), SA = Math.sin(A), K = 0.45, KZ = 0.85;
@@ -32,13 +32,15 @@ function extent(A0: AxoIn): { x0: number; x1: number; y0: number; y1: number } {
   return { x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])) };
 }
 /** bino: koʻrinadigan devorlar (orqadan oldinga) va tom */
-function bld(b: AxoBld, f: AxoF, roof: string, ws: string, ww: string, st: string, sw: number): string {
-  const p = ccw(b.r), n = p.length, walls: { k: number; s: string }[] = [], z0 = b.z0, z1 = b.z0 + b.h;
+function bld(b: AxoBld, f: AxoF, roof: string, ws: string, ww: string, st: string, sw: number, lines?: string): string {
+  const p = ccw(b.r), n = p.length, walls: { k: number; s: string }[] = [], z0 = b.z0, z1 = b.z0 + b.h, nf = lines && b.fl && b.fl > 1 ? b.fl : 0, every = nf > 24 ? 2 : 1;
   for (let i = 0; i < n; i++) {
     const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % n], nx = y2 - y1, ny = -(x2 - x1);
     if (nx * SA + ny * CA >= 0) continue;
     const west = -nx / (Math.hypot(nx, ny) || 1), a = f(x1, y1, z0), b2 = f(x2, y2, z0), c = f(x2, y2, z1), e = f(x1, y1, z1);
-    walls.push({ k: dep((x1 + x2) / 2, (y1 + y2) / 2), s: `<path d="M${n2(a[0])} ${n2(a[1])}L${n2(b2[0])} ${n2(b2[1])}L${n2(c[0])} ${n2(c[1])}L${n2(e[0])} ${n2(e[1])}Z" fill="${west > 0.5 ? ww : ws}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>` });
+    let fls = '';
+    for (let k = every; k < nf; k += every) { const z = z0 + (b.h * k) / nf, u = f(x1, y1, z), v = f(x2, y2, z); fls += `M${n2(u[0])} ${n2(u[1])}L${n2(v[0])} ${n2(v[1])}`; }
+    walls.push({ k: dep((x1 + x2) / 2, (y1 + y2) / 2), s: `<path d="M${n2(a[0])} ${n2(a[1])}L${n2(b2[0])} ${n2(b2[1])}L${n2(c[0])} ${n2(c[1])}L${n2(e[0])} ${n2(e[1])}Z" fill="${west > 0.5 ? ww : ws}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>` + (fls ? `<path d="${fls}" stroke="${lines}" stroke-width=".3" fill="none"/>` : '') });
   }
   walls.sort((a, b2) => b2.k - a.k);
   return walls.map(w => w.s).join('') + `<path d="${d(p, (x, y) => f(x, y, z1))}" fill="${roof}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>`;
@@ -73,4 +75,31 @@ export function stageAxo(A0: AxoIn, st: number, W: number, maxH: number, id: str
     anchor = f(cs[bi][0], cs[bi][1], cur[bi].z0 + cur[bi].h);
   }
   return { svg: o.join(''), w: W, h, f, anchor };
+}
+
+export interface SiteAxo { svg: string; w: number; h: number; f: AxoF; /** har bino tomining markazi (ekran) va proyeksiyadagi chegarasi */ roof: XY[]; box: { x0: number; y0: number; x1: number; y1: number }[]; /** plita chegarasi (ekran, yopiq) — yorliq ustiga tushmasin */ edge: XY[] }
+/**
+ * Butun mavze aksonometriyasi («Koʻrsatkichlar» sahifasi): oq binolar qavat chiziqlari bilan, hovli maysasi va daraxtlari,
+ * koʻchalar, bogʻcha va uning parseli sariq (aksent — faqat shu). Eni W, balandligi maxH gacha.
+ */
+export function siteAxo(A0: AxoIn, W: number, maxH: number, id: string): SiteAxo {
+  const ex = extent(A0), s = Math.min(W / Math.max(1, ex.x1 - ex.x0), maxH / Math.max(1, ex.y1 - ex.y0));
+  const w = (ex.x1 - ex.x0) * s, h = (ex.y1 - ex.y0) * s, f = axf(s, -ex.x0 * s + (W - w) / 2, -ex.y0 * s), g0 = (x: number, y: number) => f(x, y, 0);
+  const plate = plateOf(A0), o: string[] = [];
+  o.push(`<defs><clipPath id="${id}c"><path d="${d(plate, g0)}"/></clipPath></defs>`);
+  o.push(`<path d="${d(plate, g0)}" fill="#ffffff" stroke="${INK}" stroke-width=".45"/>`);
+  const inner: string[] = [];
+  for (const r of A0.green ?? []) inner.push(`<path d="${d(r, g0)}" fill="#eef1e7"/>`);
+  for (const r of A0.streets) inner.push(`<path d="${d(r, g0)}" fill="#ecece8"/>`);
+  for (const q of A0.parcels ?? []) if (q.use === 'mtm') inner.push(`<path d="${d(q.r, g0)}" fill="#fbf0d2" stroke="${ACC}" stroke-width=".6" stroke-dasharray="3 2"/>`);
+  const tr0 = Math.max(0.9, 2.2 * s);
+  for (const t of A0.trees ?? []) { const q = g0(t[0], t[1]); inner.push(`<ellipse cx="${n2(q[0])}" cy="${n2(q[1])}" rx="${n2(tr0)}" ry="${n2(tr0 * 0.62)}" fill="#c9d2bd"/>`); }
+  o.push(`<g clip-path="url(#${id}c)">${inner.join('')}</g>`);
+  for (const r of A0.site) o.push(`<path d="${d(r, g0)}" fill="none" stroke="${G3}" stroke-width=".5" stroke-dasharray="3 2"/>`);
+  const order = A0.blds.map((b, i) => ({ b, i, k: dep(...cen(b.r)) })).sort((a, b) => b.k - a.k);
+  for (const { b } of order) o.push(b.soc ? bld(b, f, ACC, '#f6d27a', '#e2b53e', INK, 0.4) : bld(b, f, '#ffffff', '#f6f6f3', '#e8e8e3', '#8a8b84', 0.35, '#c4c5be'));
+  const roof = A0.blds.map(b => { const c = cen(b.r); return f(c[0], c[1], b.z0 + b.h); });
+  const box = A0.blds.map(b => { const ps = [...b.r.map(p => f(p[0], p[1], b.z0)), ...b.r.map(p => f(p[0], p[1], b.z0 + b.h))]; return { x0: Math.min(...ps.map(p => p[0])), y0: Math.min(...ps.map(p => p[1])), x1: Math.max(...ps.map(p => p[0])), y1: Math.max(...ps.map(p => p[1])) }; });
+  const edge = plate.map(p => g0(p[0], p[1])); if (edge.length) edge.push(edge[0]);
+  return { svg: o.join(''), w: W, h, f, roof, box, edge };
 }

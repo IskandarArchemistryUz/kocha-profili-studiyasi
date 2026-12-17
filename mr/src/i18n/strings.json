@@ -9921,6 +9921,18 @@
 "zaxira ${v} %": ["","margin ${v} %","запас ${v} %"],
 "yetishmaydi ${v} %": ["","short by ${v} %","не хватает ${v} %"],
 "birlik": ["","unit","ед. изм."],
-"miqdor": ["","value","значение"]
+"miqdor": ["","value","значение"],
+"Aksonometriya janubi-gʻarbdan.": ["","Axonometry from the south-west.","Аксонометрия с юго-запада."],
+"Bogʻcha va uning parseli sariq.": ["","Kindergarten and its plot in yellow.","Детский сад и его участок — жёлтым."],
+"${ha} ga uchastkada ${b} bino, ${x} xonadon va ${p} kishi.": ["","On a ${ha} ha site: ${b} buildings, ${x} apartments and ${p} residents.","На участке ${ha} га: ${b} зданий, ${x} квартир и ${p} жителей."],
+"${ha} ga uchastkada ${b} bino.": ["","On a ${ha} ha site: ${b} buildings.","На участке ${ha} га: ${b} зданий."],
+"Zichlik koeffitsiyenti ${f}, oʻrtacha ${q} qavat.": ["","Floor area ratio ${f}, ${q} floors on average.","Коэффициент плотности ${f}, в среднем ${q} эт."],
+"${n} koʻrsatkich meʼyorga mos emas: ular jadvalda raqam bilan belgilangan.": ["","${n} indicators do not meet the norms; they are numbered in the tables.","${n} показателей не соответствуют нормам; в таблицах они отмечены номером."],
+"Hisoblangan koʻrsatkichlar meʼyorga mos.": ["","All calculated indicators meet the norms.","Рассчитанные показатели соответствуют нормам."],
+"Hudud balansi": ["","Site balance","Баланс территории"],
+"Bogʻcha, ${n} qavat": ["","Kindergarten, ${n} floors","Детский сад, ${n} эт."],
+"${n} oʻrin": ["","${n} places","${n} мест"],
+"Turar joy va aholi": ["","Housing and population","Жильё и население"],
+"Ijtimoiy, yashil, transport": ["","Social, green, transport","Социальное, озеленение, транспорт"]
 }
 }

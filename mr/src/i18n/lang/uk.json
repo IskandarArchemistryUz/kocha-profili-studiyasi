@@ -9920,5 +9920,17 @@
 "zaxira ${v} %": "запас ${v} %",
 "yetishmaydi ${v} %": "бракує ${v} %",
 "birlik": "од. вим.",
-"miqdor": "значення"
+"miqdor": "значення",
+"Aksonometriya janubi-gʻarbdan.": "Аксонометрія з південного заходу.",
+"Bogʻcha va uning parseli sariq.": "Дитячий садок і його ділянка — жовтим.",
+"${ha} ga uchastkada ${b} bino, ${x} xonadon va ${p} kishi.": "На ділянці ${ha} га: ${b} будівель, ${x} квартир і ${p} мешканців.",
+"${ha} ga uchastkada ${b} bino.": "На ділянці ${ha} га: ${b} будівель.",
+"Zichlik koeffitsiyenti ${f}, oʻrtacha ${q} qavat.": "Коефіцієнт щільності ${f}, у середньому ${q} пов.",
+"${n} koʻrsatkich meʼyorga mos emas: ular jadvalda raqam bilan belgilangan.": "${n} показників не відповідають нормам; у таблицях їх позначено номером.",
+"Hisoblangan koʻrsatkichlar meʼyorga mos.": "Розраховані показники відповідають нормам.",
+"Hudud balansi": "Баланс території",
+"Bogʻcha, ${n} qavat": "Дитячий садок, ${n} пов.",
+"${n} oʻrin": "${n} місць",
+"Turar joy va aholi": "Житло і населення",
+"Ijtimoiy, yashil, transport": "Соціальне, озеленення, транспорт"
 }
