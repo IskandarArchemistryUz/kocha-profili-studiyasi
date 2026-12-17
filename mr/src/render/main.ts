@@ -1058,7 +1058,7 @@ function vidEl(o: RenderOut): HTMLVideoElement {
   if (!el.getAttribute('src')) void freshVid(o).then(u => { if (u && VEL?.el === el) { el.src = u; void el.play().catch(() => { /* avtoijro taqiqlangan */ }); } });
   VEL = { id: o.id, el }; return el;
 }
-/** 17.12 prototip: 720p videoni (Muse Video 2) 1080p ga — Topaz Proteus, serverda (vup); konfigda boʻlsagina (hozir faqat egasiga) */
+/** 17.12: 720p videoni (Muse Video 2) 1080p ga — Topaz Proteus, serverda (vup); 17.12 18:04 egasi: hammaga */
 /* 17.12 egasi: «4k ham» — 4K (vup4k) har qanday server videosidan (720p ×3, 1080p ×2); kattalashtirilgandan emas */
 const vupOn = (o: RenderOut, e: 'vup' | 'vup4k' = 'vup'): boolean => !!CFG?.engines?.[e] && !!o.vid && !!o.job
   && (e === 'vup' ? o.model === VID_M.muse2.n : Object.values(VID_M).some(m => m.n === o.model));

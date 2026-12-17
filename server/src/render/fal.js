@@ -91,11 +91,11 @@ export const ENGINES = Object.freeze({
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, resolution: '720p', aspect_ratio: magiAR(p.w, p.h) }) },
   /* 17.12 prototip (egasi: «kattalashtirish bormi?» → «ok»): videoni 1080p ga kattalashtirish (kind: 'vup') — kirish: shu foydalanuvchining
      tayyor videosi (from), faqat `p` < 1080 boʻlgan dvigateldan (Muse Video 2 — 720p). Topaz Proteus — asliga sodiq, generativ emas;
-     fal $0.20 / 10 s 1080p → $0.10 / 5 s. H264 — brauzerlar H265 ni oʻynatmaydi. Egasi koʻrib chiqquncha faqat egasiga (lab) */
-  vup: { item: 'ren.vup', kind: 'vup', lab: true, refs: false, label: '1080p', target: 1080, model: 'topaz/upscale/video/precision', usd: 0.1,
+     fal $0.20 / 10 s 1080p → $0.10 / 5 s. H264 — brauzerlar H265 ni oʻynatmaydi. 17.12 18:04 egasi: «ochaver» — hammaga (1080p 1 tanga, 4K 3 tanga / 5 s) */
+  vup: { item: 'ren.vup', kind: 'vup', refs: false, label: '1080p', target: 1080, model: 'topaz/upscale/video/precision', usd: 0.1,
     input: (p) => ({ video_url: p.images[0], model: 'Proteus', upscale_factor: p.factor ?? 1.5, H264_output: true }) },
   /* 17.12 egasi: «4k ham qoʻshaylik» — 4K (2160p): 720p dan ×3, 1080p dan ×2; fal $0.60 / 10 s 4K → $0.30 / 5 s */
-  vup4k: { item: 'ren.vup4k', kind: 'vup', lab: true, refs: false, label: '4K', target: 2160, model: 'topaz/upscale/video/precision', usd: 0.3,
+  vup4k: { item: 'ren.vup4k', kind: 'vup', refs: false, label: '4K', target: 2160, model: 'topaz/upscale/video/precision', usd: 0.3,
     input: (p) => ({ video_url: p.images[0], model: 'Proteus', upscale_factor: p.factor ?? 2, H264_output: true }) },
   /* 17.12 prototip (egasi: «taxtada rakurslarni tayyorlab, ulardan 30 s yaxlit animatsiya — Higgsfield emas, oʻzimizning Render servisida»):
      «Film» — Muse Video 2 referens rejimi: 2–12 kadr (rakurslar, yaqin kadrlar) @Image1… tartibida, bitta yaxlit video 15–30 s, 720p, ovozli.
