@@ -146,6 +146,8 @@ export class UserLayersUI {
       const pl = kadastrLayer(k, name, prev);
       this.kd.failedSrc = k.failedSrc; this.kd.failed = k.failed; this.kd.kept = prev.length;
       if (!pl) { this.kd.err = 'Bu joy uchun kadastr uchastkalari topilmadi.'; return; }
+      // 17.12: qatlam shu hudud uchun yuklangan — plitkalar qisman kelsa ham «boshqa joy uchun yuklangan» deb koʻrinmasin (qamrov = soʻralgan hudud)
+      { const [s0, w0, n0, e0] = bb, q = pl.meta.bbox; pl.meta.bbox = [Math.min(q[0], w0), Math.min(q[1], s0), Math.max(q[2], e0), Math.max(q[3], n0)]; }
       const id = old?.id ?? uid('ul_'), added = new Date().toISOString();
       await putLayerData(doc.id, id, pl.features);
       this.data.set(id, pl.features); this.kd.cut = k.cut;

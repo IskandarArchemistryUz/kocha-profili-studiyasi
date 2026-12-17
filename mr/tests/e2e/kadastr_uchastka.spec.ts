@@ -85,6 +85,7 @@ test('kadastr: barcha toifalar; osilgan plitka — qolganlari chiqadi, «toʻliq
   st.hang = true; await page.click('#kdRefresh');
   await expect(page.locator('#kdCut')).toBeVisible({ timeout: 40_000 });
   await expect(page.locator('#kdSt')).toContainText('uchastka');
-  await expect(page.locator('#kdRefresh')).toBeEnabled();   // yuklash tugadi (osilgan plitkalar muddat bilan uzildi)
+  await expect(page.locator('#kdRefresh')).toHaveText('Yangilash');   // yuklash tugadi; qisman kelgan qatlam «boshqa joy uchun» deb koʻrinmaydi
+  await expect(page.locator('#kdAway')).toHaveCount(0);
   if (process.env.KD_SHOT) { await page.locator('#kdCut').scrollIntoViewIfNeeded(); await page.locator('.panel.sp').screenshot({ path: `${process.env.KD_SHOT}/keyin-2-plitka-osildi.png` }); }
 });
