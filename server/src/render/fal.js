@@ -87,8 +87,13 @@ export const ENGINES = Object.freeze({
     input: (p) => ({ prompt: p.prompt, start_image_url: p.images[0], resolution: '1080p', aspect_ratio: 'adaptive', duration: p.dur ?? 5, audio: false }) },
   /* 17.12 (egasi: «muse 2 bor yoʻqligini tekshir va saytga chiqar»): Muse Video 2 (Meta, 16.12.2026) — fal $0.08 / s 720p (5 s = $0.40), 4–30 s.
      Ovoz har doim bor (oʻchirish parametri yoʻq). aspect_ratio — Magi 2 bilan bir xil roʻyxat, kirish kadriga eng yaqini */
-  muse2: { item: 'ren.muse2', kind: 'vid', refs: false, model: 'meta/muse-video-2/image-to-video', usd: 0.4,
+  muse2: { item: 'ren.muse2', kind: 'vid', refs: false, model: 'meta/muse-video-2/image-to-video', usd: 0.4, p: 720,
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, resolution: '720p', aspect_ratio: magiAR(p.w, p.h) }) },
+  /* 17.12 prototip (egasi: «kattalashtirish bormi?» → «ok»): videoni 1080p ga kattalashtirish (kind: 'vup') — kirish: shu foydalanuvchining
+     tayyor videosi (from), faqat `p` < 1080 boʻlgan dvigateldan (Muse Video 2 — 720p). Topaz Proteus — asliga sodiq, generativ emas;
+     fal $0.20 / 10 s 1080p → $0.10 / 5 s. H264 — brauzerlar H265 ni oʻynatmaydi. Egasi koʻrib chiqquncha faqat egasiga (lab) */
+  vup: { item: 'ren.vup', kind: 'vup', lab: true, refs: false, label: '1080p', model: 'topaz/upscale/video/precision', usd: 0.1,
+    input: (p) => ({ video_url: p.images[0], model: 'Proteus', upscale_factor: p.factor ?? 1.5, H264_output: true }) },
 });
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
 export const VID_DURS = Object.freeze([5, 10]);

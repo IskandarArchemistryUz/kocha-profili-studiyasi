@@ -129,5 +129,7 @@ export const RENDER_COINS = Object.freeze({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pr
   'ren.magi2': 5, 'ren.hwan': 8,
   /* 17.12: Muse Video 2 (Meta) — 720p, ovozli; tannarx $0.40 / 5 s → 4 tanga (Magi 2 nisbatida) */
   'ren.muse2': 4,
+  /* 17.12 prototip: video → 1080p (Topaz Proteus, $0.10 / 5 s) — TAKLIF 1 tanga / 5 s, hozir faqat egasiga */
+  'ren.vup': 1,
   /* 16.12 prototip: «Realizm» ×3 / ×4 (Nano Banana 3, boʻlaklab; tannarx ≈ $0.09 × 8–15 boʻlak = $0.7–1.4) — TAKLIF, egasi tasdiqlamagan; hozir faqat egasiga, tangasiz */
   'ren.real3': 8, 'ren.real4': 12 });
