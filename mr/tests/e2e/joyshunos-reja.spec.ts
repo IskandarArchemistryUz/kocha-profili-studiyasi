@@ -23,11 +23,14 @@ async function open(page: Page, o: { gp: boolean; on: string[]; act: string }): 
     zone('{Z1}', '#FD8A04', { funksiya: 'Aralash_foydalanish', strategiya: 'Konservatsiya', strategiya_ishlari_turi: 'ML_Maxsus_Loyiha_Hududi', qurilish_maydonining_yer_maydon: 30, maydoni: 5.06 }, box(-100, -100, 100, 60)),
     zone('{Q1}', '#E60000', { funksiya: 'Qizil_chiziqlar' }, box(-300, 130, 300, 170)),
     zone('{Z2}', '#FFB190', { funksiya: 'Aholi_yashash_joyi', strategiya: 'Rekonstruksiya', qavatlilik: 2, qurilish_maydonining_yer_maydon: 60, umumiy_maydonning_yer_maydoniga: 1, maydoni: 6.96 }, box(-300, -300, -110, 120)),
+    // doiradan tashqarida (yaqin burchagi 354 m): xaritada faqat xira kontur, sanalmaydi
+    zone('{Z3}', '#9DC3E6', { funksiya: 'Jamoat_binolari', maydoni: 0.25 }, box(250, 250, 300, 300)),
   ] : [] } as never, { maxZoom: 16, indexMaxZoom: 16, buffer: 64, tolerance: 0 });
   const h = { 'access-control-allow-origin': '*' };
   await page.route(/api-dshk\.shaffofqurilish\.uz\/api\/genplan/, r => { const q = new URL(r.request().url()).searchParams, t = idx.getTile(+q.get('z')!, +q.get('x')!, +q.get('y')!);
     return r.fulfill({ status: 200, contentType: 'application/x-protobuf', headers: h, body: Buffer.from(vtpbf.fromGeojsonVt({ genplan: t ?? { features: [] } }, { version: 2 })) }); });
-  await ngisTiles(page, [{ id: 1, scope: 'IZHS', fund: 'SETTLEMENTS', c: box(-12, -12, 12, 12) }, { id: 2, scope: 'NON_RESIDENTIAL', fund: 'INDUSTRY_TRANSPORT_DEFENSE', c: box(-250, -250, -150, -150) }],
+  await ngisTiles(page, [{ id: 1, scope: 'IZHS', fund: 'SETTLEMENTS', c: box(-12, -12, 12, 12) }, { id: 2, scope: 'NON_RESIDENTIAL', fund: 'INDUSTRY_TRANSPORT_DEFENSE', c: box(-250, -250, -150, -150) },
+    { id: 3, scope: 'IZHS', fund: 'SETTLEMENTS', c: box(260, 260, 290, 290) }],   // doiradan tashqarida (368 m)
     { origin: C, mahalla: [{ name: 'Sinov MFY', c: box(-400, -400, 400, 400) }] });
   await page.addInitScript(([c, on, act]) => { try { if (!sessionStorage.getItem('joyInit')) { sessionStorage.setItem('joyInit', '1'); localStorage.setItem('joy-state', JSON.stringify({ c, r: 300, on, act, cat: 'cafe', base: 'stil' })); localStorage.setItem('mr-lang', 'uz'); } } catch { /* */ } }, [C, o.on, o.act] as const);
   await page.goto('./joyshunos.html?asosiy=1');
@@ -51,12 +54,16 @@ test('reja: bosh reja — nuqta xulosasi, zona pasporti, uslub; yer uchastkalari
   await expect(gp).toContainText('Doirada 2 zona, 1 ta qizil chiziq yoʻlagi');
   await expect(gp).toContainText('rasmiy koʻchirma emas');
   // xaritada: zonalar va qizil chiziq; afsona
-  const map = (fn: string, ...a: unknown[]) => page.evaluate(([f, args]) => { const m = (window as any).joyMap; if (typeof m?.getSource !== 'function' || !(f === 'n' ? m.getSource(args[0]) : m.getLayer(args[0]))) return 'tayyor emas'; return f === 'n' ? (m.getSource(args[0])._data?.features?.length ?? -1) : m.getLayoutProperty(args[0], 'visibility'); }, [fn, a] as const);
-  await expect.poll(() => map('n', 'joy-gp')).toBe(3);
+  const map = (fn: string, ...a: unknown[]) => page.evaluate(([f, args]) => { const m = (window as any).joyMap; if (typeof m?.getSource !== 'function' || !(f === 'n' ? m.getSource(args[0]) : m.getLayer(args[0]))) return 'tayyor emas'; if (f !== 'n') return m.getLayoutProperty(args[0], 'visibility');
+    // C varianti: p = o — hamma obyektning xira konturi, p = i — doiraga tegadiganlarning kesilgan qismi
+    const fs: { properties: { p: string } }[] = m.getSource(args[0])._data?.features ?? []; return ['o', 'i'].map(p => fs.filter(x => x.properties.p === p).length).join('/'); }, [fn, a] as const);
+  await expect.poll(() => map('n', 'joy-gp')).toBe('4/3');
+  await expect.poll(() => map('v', 'joy-gp-o')).toBe('visible');
   await expect.poll(() => map('v', 'joy-gp-rl')).toBe('visible');
   await expect(page.locator('.joy-legend')).toContainText('Bosh reja: funksional zonalar');
   await expect(page.locator('.joy-legend')).toContainText('Aholi yashash joyi');
   await expect(page.locator('.joy-legend')).toContainText('Qizil chiziq — koʻcha koridori');
+  await expect(page.locator('.joy-legend')).not.toContainText('Jamoat binolari');   // doiradan tashqaridagi zona — afsonada yoʻq
   // zonani bosish — pasport, nuqta koʻchmaydi; «Butun hudud» — qaytish
   await clickAt(page, at(-200, -50));
   await expect(gp.locator('.big')).toHaveText('Aholi yashash joyi');
@@ -73,7 +80,8 @@ test('reja: bosh reja — nuqta xulosasi, zona pasporti, uslub; yer uchastkalari
   // yer uchastkalari: yorliq; soni, turar/noturar, nuqtadagi uchastka; bosh reja yoqiq — uchastkalar faqat kontur
   await page.locator('.joy-tabs [data-tab=uchastka]').click();
   const kd = page.locator('[data-card=uchastka]');
-  await expect(kd.locator('.big')).toHaveText('2 uchastka', { timeout: 30_000 });
+  await expect(kd.locator('.big')).toHaveText('2 uchastka', { timeout: 30_000 });   // 3-uchastka doiradan tashqarida — sanalmaydi
+  await expect.poll(() => map('n', 'joy-kd')).toBe('3/2');
   await expect(kd).toContainText('turar: 1, noturar: 1');
   await expect(kd.locator('#joyKdAt')).toContainText('Yakka tartibdagi uy');
   await expect(kd).toContainText('kadastr raqami koʻrsatilmaydi');

@@ -8,6 +8,7 @@ import type { LngLat } from '../core/doc';
 import { gpCat, gpLabel, type GpZone } from '../context/genplan';
 import { kdTurar, KD_TURI_COLORS, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_QX, KD_ZAXIRA, KD_SUV, KD_ORMON, KD_MUHOFAZA, type KdParcel } from '../context/kadastr';
 import { gpFit, type GpFit } from '../core/gpsite';
+import polygonClipping, { type MultiPolygon } from 'polygon-clipping';
 
 /** Uchastkalar — markazdan shu masofagacha (katta radiusda shaharda oʻn minglab uchastka: xarita va yuklash ogʻirlashadi) */
 export const RJ_KD_R = 1000;
@@ -26,6 +27,31 @@ function edgeDist(p: LngLat, polys: LngLat[][][]): number {
   return d;
 }
 
+/* ---------- doira (17.12, egasi — C varianti: ichi rangli va doira chizigʻida kesilgan, tashqarisi xira kontur, son — doiraga tegadiganlar) ---------- */
+export type CircleRel = 'in' | 'cross' | 'out';
+/** Koʻpburchaklar doiraga nisbatan: hamma uchi ichida — «in»; doira bilan umumiy joyi bor — «cross» (doirani oʻrab turgan katta zona ham); yoʻq — «out» */
+export function circleRel(polys: LngLat[][][], c: LngLat, r: number): CircleRel {
+  const [kx, ky] = kxy(c); let all = true, any = false;
+  for (const poly of polys) for (const [x, y] of poly[0] ?? []) { if (Math.hypot((x - c[0]) * kx, (y - c[1]) * ky) <= r) any = true; else all = false; }
+  if (any && all) return 'in';
+  return any || edgeDist(c, polys) <= r || inPolys(c, polys) ? 'cross' : 'out';
+}
+const CIRCLE_N = 96;
+/** Doira koʻpburchak koʻrinishida (yopiq halqa) */
+export function circleRing(c: LngLat, r: number, n = CIRCLE_N): LngLat[] {
+  const [kx, ky] = kxy(c), out: LngLat[] = [];
+  for (let i = 0; i <= n; i++) { const a = (i % n) / n * 2 * Math.PI; out.push([c[0] + r * Math.cos(a) / kx, c[1] + r * Math.sin(a) / ky]); }
+  return out;
+}
+/** Doira bilan kesish: ichidagisi — oʻzi, tashqaridagisi — [], chegaradagisi — umumiy qismi (kesib boʻlmasa — oʻzi) */
+export function clipCircle(polys: LngLat[][][], c: LngLat, r: number, rel = circleRel(polys, c, r)): LngLat[][][] {
+  if (rel === 'in') return polys;
+  if (rel === 'out') return [];
+  try { return polygonClipping.intersection(polys as unknown as MultiPolygon, [circleRing(c, r)] as unknown as MultiPolygon) as unknown as LngLat[][][]; } catch { return polys; }
+}
+/** Doiraga tegadiganlar (ichida yoki chegarasida) */
+export const inCircle = <T extends { polys: LngLat[][][] }>(xs: T[], c: LngLat, r: number): T[] => xs.filter(x => circleRel(x.polys, c, r) !== 'out');
+
 export interface RejaSum {
   /** nuqta turgan zona (koʻcha koridori emas); koridor ichida boʻlsa — null va street = true */
   zone: GpZone | null; street: boolean;
@@ -35,12 +61,14 @@ export interface RejaSum {
   fit: GpFit | null;
   nZones: number; nRed: number;
 }
-export function rejaSum(zones: GpZone[], c: LngLat): RejaSum {
+/** `r` berilsa — zonalar va koridorlar soni faqat doiraga tegadiganlar (masofa va nuqtadagi zona — hamma yuklangani boʻyicha) */
+export function rejaSum(zones: GpZone[], c: LngLat, r?: number): RejaSum {
   const red = zones.filter(z => z.street), others = zones.filter(z => !z.street);
   const street = red.some(z => inPolys(c, z.polys)), zone = street ? null : others.find(z => inPolys(c, z.polys)) ?? null;
   const redM = red.length ? (street ? 0 : Math.min(...red.map(z => edgeDist(c, z.polys)))) : null;
   const fit = street ? 'street' : zone ? gpFit({ zona: gpCat(zone), strategiya: zone.strategy, ish: zone.work }) : null;
-  return { zone, street, redM: redM == null ? null : Math.round(redM), fit, nZones: others.length, nRed: red.length };
+  const near = <T extends GpZone>(xs: T[]): number => (r == null ? xs.length : inCircle(xs, c, r).length);
+  return { zone, street, redM: redM == null ? null : Math.round(redM), fit, nZones: near(others), nRed: near(red) };
 }
 export const parcelAt = (ps: KdParcel[], c: LngLat): KdParcel | null => ps.find(p => inPolys(c, p.polys)) ?? null;
 
@@ -70,12 +98,23 @@ export function parcelCol(p: KdParcel, st: KdStyle): string { return st === 'toi
 /* ---------- xarita obyektlari (GeoJSON) ---------- */
 type Feat = { type: 'Feature'; properties: Record<string, string | number | boolean>; geometry: { type: 'MultiPolygon'; coordinates: LngLat[][][] } };
 const closed = (polys: LngLat[][][]): LngLat[][][] => polys.map(poly => poly.map(r => (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1]) ? [...r, r[0]] : r)));
-/** Zonalar: `col` — tanlangan uslub rangi, `red` — koʻcha koridori, `i` — tartib raqami (tanlash uchun) */
-export function gpFeatures(zones: GpZone[], st: GpStyle): Feat[] {
-  return zones.map((z, i) => ({ type: 'Feature', properties: { i, red: z.street, col: z.street ? '#e60000' : zoneCol(z, st) }, geometry: { type: 'MultiPolygon', coordinates: closed(z.polys) } }));
+/**
+ * Obyektlar: doira berilmasa — butunligicha (`p: 'i'`); berilsa — hammasining xira konturi (`p: 'o'`) va doiraga tegadiganlarning
+ * doira bilan kesilgan qismi (`p: 'i'`). `i` — asl tartib raqami (pasport butun obyekt boʻyicha).
+ */
+function feats<T extends { polys: LngLat[][][] }>(xs: T[], props: (x: T) => Record<string, string | number | boolean>, c?: LngLat, r?: number): Feat[] {
+  const mk = (i: number, x: T, p: 'i' | 'o', polys: LngLat[][][]): Feat => ({ type: 'Feature', properties: { i, ...props(x), p }, geometry: { type: 'MultiPolygon', coordinates: closed(polys) } });
+  if (!c || r == null) return xs.map((x, i) => mk(i, x, 'i', x.polys));
+  const inner: Feat[] = [];
+  const outer = xs.map((x, i) => { const cl = clipCircle(x.polys, c, r); if (cl.length) inner.push(mk(i, x, 'i', cl)); return mk(i, x, 'o', x.polys); });
+  return [...outer, ...inner];
 }
-export function kdFeatures(ps: KdParcel[], st: KdStyle): Feat[] {
-  return ps.map((p, i) => ({ type: 'Feature', properties: { i, col: parcelCol(p, st) }, geometry: { type: 'MultiPolygon', coordinates: closed(p.polys) } }));
+/** Zonalar: `col` — tanlangan uslub rangi, `red` — koʻcha koridori */
+export function gpFeatures(zones: GpZone[], st: GpStyle, c?: LngLat, r?: number): Feat[] {
+  return feats(zones, z => ({ red: z.street, col: z.street ? '#e60000' : zoneCol(z, st) }), c, r);
+}
+export function kdFeatures(ps: KdParcel[], st: KdStyle, c?: LngLat, r?: number): Feat[] {
+  return feats(ps, p => ({ col: parcelCol(p, st) }), c, r);
 }
 
 /* ---------- afsona ---------- */

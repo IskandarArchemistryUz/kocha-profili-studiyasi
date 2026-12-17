@@ -32,7 +32,7 @@ import { geocode, type Place } from '../context/geocode';
 import { bboxAround } from '../context/osm';
 import { fetchGenplan, gpCat, GENPLAN_SITE, type Genplan, type GpZone } from '../context/genplan';
 import { fetchKadastr, KADASTR_SITE, KD_TURI_COLORS, type Kadastr, type KdParcel } from '../context/kadastr';
-import { rejaSum, parcelAt, kdCounts, gpFeatures, kdFeatures, gpLegend, parcelCol, zoneCol, strLabel, RJ_KD_R, KD_TOIFA_COL, type GpStyle, type KdStyle } from './reja';
+import { rejaSum, parcelAt, kdCounts, gpFeatures, kdFeatures, gpLegend, parcelCol, zoneCol, strLabel, inCircle, clipCircle, RJ_KD_R, KD_TOIFA_COL, type GpStyle, type KdStyle } from './reja';
 import { loadTerrain, TERRAIN_URL, type TerrainGrid } from '../context/tiles';
 import { overpass } from '../context/load';
 import { ContextManager } from '../context/manager';
@@ -1051,7 +1051,7 @@ function gpCard(l: LayerDef): HTMLElement {
   if (!g.zones.length) return card(l, 'geoportal', '—', [tr('Bu joy uchun shahar bosh rejasi geoportalda yoʻq.'), h('br'), h('span', { class: 'src' }, tr('Davlat shaharsozlik kadastri geoportali (dshk.shaffofqurilish.uz) — faqat bosh rejasi joylangan aholi punktlari.'))]);
   const sel = rjSel?.k === 'gp' ? g.zones[rjSel.i] : undefined;
   if (sel) return card(l, 'geoportal', tr(gpCat(sel)), [...(sel.street ? [tr('Koridor chegarasi — qizil chiziq; ichi koʻcha va yoʻllar uchun.')] : zoneRows(sel)), h('br'), src(sel.edited), h('br'), rjBack()]);
-  const s = rejaSum(g.zones, S.c), z = s.zone;
+  const s = rejaSum(g.zones, S.c, S.r), z = s.zone;
   const fit = s.fit === 'ok' ? tr('mos') : s.fit === 'no' ? tr('mos emas') : s.fit === 'street' ? tr('koʻcha koridorida') : tr('aniqlanmadi');
   return card(l, 'geoportal', s.street ? tr('Qizil chiziq — koʻcha koridori') : z ? tr(gpCat(z)) : '—', [
     ...(z ? [...zoneRows(z), h('br')] : s.street ? [] : [tr('Nuqta bosh reja zonalariga tushmadi.'), h('br')]),
@@ -1059,6 +1059,13 @@ function gpCard(l: LayerDef): HTMLElement {
     ...(s.fit ? [h('span', { id: 'joyGpFit' }, tr('Yangi qurilish (talqin)'), ': ', h('b', {}, fit)), h('br')] : []),
     tf('Doirada ${z} zona, ${r} ta qizil chiziq koridori', { z: fmt(s.nZones), r: fmt(s.nRed) }), g.failed ? ` · ${tf('${n} ta plitka kelmadi', { n: g.failed })}` : '', h('br'),
     h('span', { class: 't-small' }, tr('Zonani bosing — pasport.')), h('br'), src(z?.edited)]);
+}
+/** Doiraga tegadigan uchastkalar (17.12, C varianti: son va afsona — faqat shular; yuklangan plitkalarda doiradan tashqaridagilar ham bor) */
+let kdNearMemo: { a: KdParcel[]; c: string; r: number; v: KdParcel[] } | null = null;
+function kdNear(a: KdParcel[]): KdParcel[] {
+  const c = S.c.join();
+  if (!kdNearMemo || kdNearMemo.a !== a || kdNearMemo.c !== c || kdNearMemo.r !== S.r) kdNearMemo = { a, c, r: S.r, v: inCircle(a, S.c, S.r) };
+  return kdNearMemo.v;
 }
 function kdCard(l: LayerDef): HTMLElement {
   const k = D.kd.v;
@@ -1068,7 +1075,7 @@ function kdCard(l: LayerDef): HTMLElement {
   const rows = (p: KdParcel): (string | Node)[] => [...(p.toifa || p.maqsad ? [tr('Yer toifasi'), ': ', tr(p.toifa || p.maqsad), h('br')] : []), tr('Maydon'), ': ', `${fmt(p.m2)} m²`, ...(p.tuman ? [h('br'), tr('Tuman'), ': ', p.tuman] : []), ...(p.mahalla ? [h('br'), tr('Mahalla'), ': ', p.mahalla] : [])];
   const sel = rjSel?.k === 'kd' ? k.parcels[rjSel.i] : undefined;
   if (sel) return card(l, 'NGIS', tr(sel.turi), [...rows(sel), h('br'), src, h('br'), rjBack()]);   // sarlavha — qisqa tur; uzun toifa nomi qatorda
-  const n = kdCounts(k.parcels), p0 = parcelAt(k.parcels, S.c);
+  const n = kdCounts(kdNear(k.parcels)), p0 = parcelAt(k.parcels, S.c);
   return card(l, 'NGIS', tf('${n} uchastka', { n: fmt(n.n) }), [
     tf('turar: ${a}, noturar: ${b}', { a: fmt(n.turar), b: fmt(n.n - n.turar) }), h('br'),
     p0 ? h('span', { id: 'joyKdAt' }, tr('Nuqtada'), ': ', h('b', {}, tr(p0.turi)), ` · ${fmt(p0.m2)} m²`) : tr('Nuqtada kadastr uchastkasi yoʻq.'), h('br'),
@@ -1087,10 +1094,10 @@ function rjPick(pt: { x: number; y: number }, c: LngLat): boolean {
 function paintReja(m: MLMap): void {
   if (!m.getSource('joy-gp')) return;
   const g = isOn('boshreja') ? D.gp.v : undefined, kd = isOn('uchastka') ? D.kd.v : undefined, gOn = !!g?.zones.length, kOn = !!kd?.parcels.length;
-  if (gOn) { const st = V('boshreja').st as GpStyle, k = `${S.c.join()}|${S.r}|${st}|${g!.at}|${g!.zones.length}`; if (k !== gpKey) { gpKey = k; (m.getSource('joy-gp') as GeoJSONSource).setData(fc(gpFeatures(g!.zones, st)) as never); } }
-  for (const id of ['joy-gp-f', 'joy-gp-l', 'joy-gp-r', 'joy-gp-rl']) m.setLayoutProperty(id, 'visibility', gOn ? 'visible' : 'none');
-  if (kOn) { const st0 = V('uchastka').st as KdStyle, st: KdStyle = st0 === 'kontur' ? 'turi' : st0, k = `${S.c.join()}|${S.r}|${st}|${kd!.at}|${kd!.parcels.length}`; if (k !== kdKey) { kdKey = k; (m.getSource('joy-kd') as GeoJSONSource).setData(fc(kdFeatures(kd!.parcels, st)) as never); } }
-  for (const id of ['joy-kd-f', 'joy-kd-l']) m.setLayoutProperty(id, 'visibility', kOn ? 'visible' : 'none');
+  if (gOn) { const st = V('boshreja').st as GpStyle, k = `${S.c.join()}|${S.r}|${st}|${g!.at}|${g!.zones.length}`; if (k !== gpKey) { gpKey = k; (m.getSource('joy-gp') as GeoJSONSource).setData(fc(gpFeatures(g!.zones, st, S.c, S.r)) as never); } }
+  for (const id of ['joy-gp-o', 'joy-gp-f', 'joy-gp-l', 'joy-gp-r', 'joy-gp-rl']) m.setLayoutProperty(id, 'visibility', gOn ? 'visible' : 'none');
+  if (kOn) { const st0 = V('uchastka').st as KdStyle, st: KdStyle = st0 === 'kontur' ? 'turi' : st0, k = `${S.c.join()}|${S.r}|${st}|${kd!.at}|${kd!.parcels.length}`; if (k !== kdKey) { kdKey = k; (m.getSource('joy-kd') as GeoJSONSource).setData(fc(kdFeatures(kd!.parcels, st, S.c, S.r)) as never); } }
+  for (const id of ['joy-kd-o', 'joy-kd-f', 'joy-kd-l']) m.setLayoutProperty(id, 'visibility', kOn ? 'visible' : 'none');
   const sel = rjSel?.k === 'gp' && gOn ? g!.zones[rjSel.i] : undefined, selP = rjSel?.k === 'kd' && kOn ? kd!.parcels[rjSel.i] : undefined;
   const sk = sel || selP ? `${rjSel!.k}|${rjSel!.i}|${gpKey}|${kdKey}` : '';
   if (sk !== rjSelKey) { rjSelKey = sk; (m.getSource('joy-rjsel') as GeoJSONSource).setData(fc(sel ? gpFeatures([sel], 'funksiya') : selP ? kdFeatures([selP], 'turi') : []) as never); }
@@ -1632,12 +1639,16 @@ function addOverlays(): void {
   m.addLayer({ id: 'joy-slope', type: 'raster', source: 'joy-slope', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.8, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } } as never, before);
   // 17.12: «Reja» — bosh reja zonalari (manba rangi), qizil chiziq koridorlari, yer uchastkalari, tanlangan obyekt
   m.addSource('joy-gp', { type: 'geojson', data: fc([]) as never }); m.addSource('joy-kd', { type: 'geojson', data: fc([]) as never }); m.addSource('joy-rjsel', { type: 'geojson', data: fc([]) as never }); gpKey = kdKey = rjSelKey = '';
-  m.addLayer({ id: 'joy-gp-f', type: 'fill', source: 'joy-gp', filter: ['!', ['get', 'red']], layout: { visibility: 'none' }, paint: { 'fill-color': ['get', 'col'], 'fill-opacity': 0.55 } } as never, before);
-  m.addLayer({ id: 'joy-gp-l', type: 'line', source: 'joy-gp', filter: ['!', ['get', 'red']], layout: { visibility: 'none' }, paint: { 'line-color': '#ffffff', 'line-width': 0.8, 'line-opacity': 0.9 } } as never, before);
-  m.addLayer({ id: 'joy-gp-r', type: 'fill', source: 'joy-gp', filter: ['get', 'red'], layout: { visibility: 'none' }, paint: { 'fill-color': '#e60000', 'fill-opacity': 0.1 } } as never, before);
-  m.addLayer({ id: 'joy-kd-f', type: 'fill', source: 'joy-kd', layout: { visibility: 'none' }, paint: { 'fill-color': ['get', 'col'], 'fill-opacity': 0.5 } } as never, before);
-  m.addLayer({ id: 'joy-kd-l', type: 'line', source: 'joy-kd', layout: { visibility: 'none' }, paint: { 'line-color': isDark() ? '#d9d6cf' : '#3c3732', 'line-width': 0.6, 'line-opacity': 0.6 } } as never, before);
-  m.addLayer({ id: 'joy-gp-rl', type: 'line', source: 'joy-gp', filter: ['get', 'red'], layout: { visibility: 'none' }, paint: { 'line-color': '#e60000', 'line-width': 1.6 } } as never, before);
+  // 17.12 (egasi, C varianti): doiradan tashqarisi — faqat xira kontur (p = o); doira ichi — rangli, doira chizigʻida kesilgan (p = i)
+  const rjIn = ['==', ['get', 'p'], 'i'], rjOut = ['==', ['get', 'p'], 'o'], rjFaint = { 'line-color': isDark() ? '#8f8a82' : '#6e6860', 'line-width': 0.6, 'line-opacity': 0.45 };
+  m.addLayer({ id: 'joy-gp-o', type: 'line', source: 'joy-gp', filter: rjOut, layout: { visibility: 'none' }, paint: rjFaint } as never, before);
+  m.addLayer({ id: 'joy-kd-o', type: 'line', source: 'joy-kd', filter: rjOut, layout: { visibility: 'none' }, paint: rjFaint } as never, before);
+  m.addLayer({ id: 'joy-gp-f', type: 'fill', source: 'joy-gp', filter: ['all', rjIn, ['!', ['get', 'red']]], layout: { visibility: 'none' }, paint: { 'fill-color': ['get', 'col'], 'fill-opacity': 0.55 } } as never, before);
+  m.addLayer({ id: 'joy-gp-l', type: 'line', source: 'joy-gp', filter: ['all', rjIn, ['!', ['get', 'red']]], layout: { visibility: 'none' }, paint: { 'line-color': '#ffffff', 'line-width': 0.8, 'line-opacity': 0.9 } } as never, before);
+  m.addLayer({ id: 'joy-gp-r', type: 'fill', source: 'joy-gp', filter: ['all', rjIn, ['get', 'red']], layout: { visibility: 'none' }, paint: { 'fill-color': '#e60000', 'fill-opacity': 0.1 } } as never, before);
+  m.addLayer({ id: 'joy-kd-f', type: 'fill', source: 'joy-kd', filter: rjIn, layout: { visibility: 'none' }, paint: { 'fill-color': ['get', 'col'], 'fill-opacity': 0.5 } } as never, before);
+  m.addLayer({ id: 'joy-kd-l', type: 'line', source: 'joy-kd', filter: rjIn, layout: { visibility: 'none' }, paint: { 'line-color': isDark() ? '#d9d6cf' : '#3c3732', 'line-width': 0.6, 'line-opacity': 0.6 } } as never, before);
+  m.addLayer({ id: 'joy-gp-rl', type: 'line', source: 'joy-gp', filter: ['all', rjIn, ['get', 'red']], layout: { visibility: 'none' }, paint: { 'line-color': '#e60000', 'line-width': 1.6 } } as never, before);
   m.addLayer({ id: 'joy-rjsel', type: 'line', source: 'joy-rjsel', layout: { visibility: 'none' }, paint: { 'line-color': '#ff6a00', 'line-width': 3 } } as never);
   // uy narxlari — soti (olti burchakli katakchalar): qimmat — toʻq, arzon — och, maʼlumot yoʻq — oq
   m.addSource('joy-narx', { type: 'geojson', data: fc([]) as never }); narxKey = '';
@@ -1721,7 +1732,7 @@ function addOverlays(): void {
 let blank = '';
 function blankPng(): string { if (!blank) { const c = document.createElement('canvas'); c.width = c.height = 1; blank = c.toDataURL(); } return blank; }
 let slopeKey = '', yuzaKey = '', narxTKey = '', narxKey = '', skKey = '', kadKey = '', kadbKey = '';
-const HUD_LAYERS = ['joy-gp-f', 'joy-gp-l', 'joy-gp-r', 'joy-gp-rl', 'joy-kd-f', 'joy-kd-l', 'joy-rjsel', 'joy-izv', 'joy-yuza', 'joy-narx-t', 'joy-heat-l', 'joy-iz-t', 'joy-iz-f', 'joy-iz-l', 'joy-iz-p', 'joy-iz-m', 'joy-iz-n', 'joy-kadb', 'joy-kad', 'joy-poi-h', 'joy-windf', 'joy-skan-f', 'joy-skan-s', 'joy-narx-f', 'joy-narx-l', 'joy-poi-i', 'joy-comp-i', 'joy-wind', 'joy-wind-a', 'joy-topo', 'joy-topo-l', 'joy-iso', 'joy-arr', 'joy-ring-f', 'joy-ring', 'joy-c-h', 'joy-c', 'joy-poi', 'joy-comp', 'joy-walk', 'joy-flow', 'joy-hs', 'joy-slope', 'joy-heat', 'joy-sun', 'joy-shadow', 'joy-noise', 'joy-draw-f', 'joy-draw-l', 'joy-draw-p'];
+const HUD_LAYERS = ['joy-gp-o', 'joy-gp-f', 'joy-gp-l', 'joy-gp-r', 'joy-gp-rl', 'joy-kd-o', 'joy-kd-f', 'joy-kd-l', 'joy-rjsel', 'joy-izv', 'joy-yuza', 'joy-narx-t', 'joy-heat-l', 'joy-iz-t', 'joy-iz-f', 'joy-iz-l', 'joy-iz-p', 'joy-iz-m', 'joy-iz-n', 'joy-kadb', 'joy-kad', 'joy-poi-h', 'joy-windf', 'joy-skan-f', 'joy-skan-s', 'joy-narx-f', 'joy-narx-l', 'joy-poi-i', 'joy-comp-i', 'joy-wind', 'joy-wind-a', 'joy-topo', 'joy-topo-l', 'joy-iso', 'joy-arr', 'joy-ring-f', 'joy-ring', 'joy-c-h', 'joy-c', 'joy-poi', 'joy-comp', 'joy-walk', 'joy-flow', 'joy-hs', 'joy-slope', 'joy-heat', 'joy-sun', 'joy-shadow', 'joy-noise', 'joy-draw-f', 'joy-draw-l', 'joy-draw-p'];
 function paint(): void {
   syncAdded();   // E2
   const m = map;
@@ -1852,11 +1863,11 @@ function paintLayers(): void {
   if (nm?.noise && isOn('shovqin')) lgp('shovqin', h('div', { class: 'lg' }, h('b', {}, tr('Shovqin, Lden dB(A) (model)')), ...NOISE_BINS.map(([t0, , n], i) => (V('shovqin').st === '65' && t0 <= 65 ? null : h('span', {}, h('i', { style: `background:${noiseCol(i === 0 ? 45 : NOISE_BINS[i - 1][0] + 1)}${V('shovqin').st === 'nuqta' ? `;border-radius:50%;transform:scale(${(0.35 + 0.13 * i).toFixed(2)})` : ''}` }), n)))));
   if (isOn('boshreja') && D.gp.v?.zones.length) { const st = V('boshreja').st as GpStyle;
     lgp('boshreja', h('div', { class: 'lg' }, h('b', {}, tr(st === 'strategiya' ? 'Bosh reja: strategiya' : st === 'qavat' ? 'Bosh reja: qavat chegarasi' : 'Bosh reja: funksional zonalar')),
-      ...gpLegend(D.gp.v.zones, st).map(([c, n]) => h('span', {}, h('i', { style: `background:${c};opacity:.7` }), tr(n))),
+      ...gpLegend(inCircle(D.gp.v.zones, S.c, S.r), st).map(([c, n]) => h('span', {}, h('i', { style: `background:${c};opacity:.7` }), tr(n))),
       D.gp.v.zones.some(z => z.street) ? h('span', {}, h('i', { style: 'background:rgba(230,0,0,.12);box-shadow:inset 0 0 0 1.5px #e60000' }), tr('Qizil chiziq — koʻcha koridori')) : null)); }
   if (isOn('uchastka') && D.kd.v?.parcels.length && !(isOn('boshreja') || V('uchastka').st === 'kontur')) { const st = V('uchastka').st as KdStyle;
     lgp('uchastka', h('div', { class: 'lg' }, h('b', {}, tr(st === 'toifa' ? 'Yer uchastkalari: yer toifasi' : 'Yer uchastkalari: turi')),
-      ...(st === 'toifa' ? Object.entries(KD_TOIFA_COL).filter(([t]) => D.kd.v!.parcels.some(p => p.toifa === t)).map(([t, c]) => [c, t]) : kdCounts(D.kd.v.parcels).by.map(([t]) => [`#${(KD_TURI_COLORS[t] ?? 0x999999).toString(16).padStart(6, '0')}`, t]))
+      ...(st === 'toifa' ? Object.entries(KD_TOIFA_COL).filter(([t]) => D.kd.v!.parcels.some(p => p.toifa === t)).map(([t, c]) => [c, t]) : kdCounts(kdNear(D.kd.v.parcels)).by.map(([t]) => [`#${(KD_TURI_COLORS[t] ?? 0x999999).toString(16).padStart(6, '0')}`, t]))
         .map(([c, n]) => h('span', {}, h('i', { style: `background:${c};opacity:.75` }), tr(n))))); }
   if (isOn('yuza') && yuzaNow()) lgp('yuza', h('div', { class: 'lg' }, h('b', {}, tr('Yuza tasnifi (OSM, taxminiy)')), ...YUZA_K.filter(([k]) => k !== 'qolgan').map(([, c, n]) => h('span', {}, h('i', { style: `background:${c}` }), tr(n)))));
   if (isOn('uylar') && !inTash(S.c) && POP.v) lgp('uylar', h('div', { class: 'lg' }, h('b', {}, tr('Aholi zichligi, kishi/ga (GHS-POP, 90 m)')), ...GHS_DENS.map(([t, c], i) => h('span', {}, h('i', { style: `background:${c}` }), i === GHS_DENS.length - 1 ? `${t}+` : `${t}–${GHS_DENS[i + 1][0]}`))));
@@ -2076,9 +2087,9 @@ function focusMap(m: MLMap): void {
   set('joy-narx-f', 'fill-opacity', V('narx').st.split('|')[3] === 'plakat' ? Math.max(0.6, q('narx', 0.7, 0.96)) : q('narx', 0.35, 0.9));   // plakat — xarita deyarli yopiladi (tungi fon) set('joy-narx-l', 'line-opacity', 0.8 * k('narx')); set('joy-arr', 'icon-opacity', q('nishab', 0.4, 1));
   set('joy-kad', 'raster-opacity', q('uylar', 0.35, 0.88) * (isOn('uylar') && kadOwnerFeats() ? 0.35 : 1));
   set('joy-kadb', 'fill-opacity', q('uylar', 0.4, 0.92));
-  set('joy-gp-f', 'fill-opacity', q('boshreja', 0.3, 0.8)); set('joy-gp-r', 'fill-opacity', 0.1 * k('boshreja')); set('joy-gp-rl', 'line-opacity', k('boshreja')); set('joy-gp-l', 'line-opacity', 0.9 * k('boshreja'));
+  set('joy-gp-f', 'fill-opacity', q('boshreja', 0.3, 0.8)); set('joy-gp-r', 'fill-opacity', 0.1 * k('boshreja')); set('joy-gp-rl', 'line-opacity', k('boshreja')); set('joy-gp-l', 'line-opacity', 0.9 * k('boshreja')); set('joy-gp-o', 'line-opacity', 0.45 * k('boshreja'));
   // uchastkalar: bosh reja bilan birga yoki «Kontur» — faqat chegara (zona rangi oʻqilsin)
-  set('joy-kd-f', 'fill-opacity', V('uchastka').st === 'kontur' || isOn('boshreja') ? 0 : q('uchastka', 0.3, 0.8)); set('joy-kd-l', 'line-opacity', 0.65 * k('uchastka'));
+  set('joy-kd-f', 'fill-opacity', V('uchastka').st === 'kontur' || isOn('boshreja') ? 0 : q('uchastka', 0.3, 0.8)); set('joy-kd-l', 'line-opacity', 0.65 * k('uchastka')); set('joy-kd-o', 'line-opacity', 0.45 * k('uchastka'));
   set('joy-heat', 'raster-opacity', V('issiqlik').st === 'doglar' ? Math.min(1, q('issiqlik', 0.6, 1)) : q('issiqlik', 0.3, 0.85) * (V('issiqlik').st === 'izoterma' ? 0.45 : /^(binolar|kochalar)$/.test(V('issiqlik').st) ? 1.15 : 1));
   set('joy-iso', 'line-opacity', Math.max(q('issiqlik', 0.5, 1), q('shovqin', 0.5, 1)));
   set('joy-sun', 'raster-opacity', q('quyosh', 0.35, 0.95));
@@ -2402,12 +2413,17 @@ function albomOverlay(id: LayerId, B: import('./albomMap').MapBase): import('./a
     }
     case 'boshreja': {
       const zs = D.gp.v?.zones ?? [], st = V('boshreja').st as GpStyle, rg = (z: GpZone) => z.polys.flatMap(poly => poly.map(r => r.map(toL)));
-      return { quiet: true, polys: [...zs.filter(z => !z.street).map(z => ({ rings: rg(z), fill: zoneCol(z, st), op: 0.55, stroke: '#ffffff', sw: 0.08 })),
-        ...zs.filter(z => z.street).map(z => ({ rings: rg(z), fill: '#e60000', op: 0.1, stroke: '#e60000', sw: 0.3 }))] };
+      // xaritadagidek (C varianti): hammasi — xira kontur, doira ichi — rangli va kesilgan
+      const cut = (z: GpZone) => clipCircle(z.polys, S.c, S.r).flatMap(poly => poly.map(r => r.map(toL)));
+      return { quiet: true, polys: [...zs.map(z => ({ rings: rg(z), fill: '#ffffff', op: 0, stroke: '#8a847b', sw: 0.05 })),
+        ...zs.filter(z => !z.street).map(z => ({ rings: cut(z), fill: zoneCol(z, st), op: 0.55, stroke: '#ffffff', sw: 0.08 })),
+        ...zs.filter(z => z.street).map(z => ({ rings: cut(z), fill: '#e60000', op: 0.1, stroke: '#e60000', sw: 0.3 }))].filter(p => p.rings.length) };
     }
     case 'uchastka': {
       const ps = D.kd.v?.parcels ?? [], st = V('uchastka').st as KdStyle, kontur = st === 'kontur';
-      return { quiet: true, polys: ps.map(p => ({ rings: p.polys.flatMap(poly => poly.map(r => r.map(toL))), fill: kontur ? '#ffffff' : parcelCol(p, st), op: kontur ? 0 : 0.5, stroke: '#3c3732', sw: 0.06 })) };
+      const rg = (pl: LngLat[][][]) => pl.flatMap(poly => poly.map(r => r.map(toL)));
+      return { quiet: true, polys: [...ps.map(p => ({ rings: rg(p.polys), fill: '#ffffff', op: 0, stroke: '#8a847b', sw: 0.04 })),
+        ...ps.map(p => ({ rings: rg(clipCircle(p.polys, S.c, S.r)), fill: kontur ? '#ffffff' : parcelCol(p, st), op: kontur ? 0 : 0.5, stroke: '#3c3732', sw: 0.06 }))].filter(p => p.rings.length) };
     }
     case 'narx': {
       const d = D.narx.v; if (!d) return {};
