@@ -4166,7 +4166,7 @@
 "${n} t": "${n} kr.",
 "Bepul generatsiya: bu loyihada yana ${n} ta": "Ücretsiz üretim: bu projede ${n} kaldı",
 "Bu haftaning bepul ogʻir hisobi ishlatildi": "Bu haftanın ücretsiz ağır hesabı kullanıldı",
-"Bu haftaning bepul ogʻir hisobi: ${n} / 1": "Bu hafta ücretsiz ağır hesap: ${n} / 1",
+"Bu haftaning bepul ogʻir hisoblari: ${n} / ${t}": "Bu hafta ücretsiz ağır hesap: ${n} / ${t}",
 "Bu loyihada endi har toʻlovdan oldin soʻraladi": "Bu projede artık her ödemeden önce sorulacak",
 "Bu loyihada soʻramasdan yechilsin": "Bu projede sormadan düşülsün",
 "Bu loyihada: ${s} / ${c} t (shift — undan keyin bepul)": "Bu proje: ${s} / ${c} kr. (tavan — sonrası ücretsiz)",

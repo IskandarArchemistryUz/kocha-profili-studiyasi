@@ -4166,7 +4166,7 @@
 "${n} t": "${n} cr.",
 "Bepul generatsiya: bu loyihada yana ${n} ta": "Génération gratuite : encore ${n} dans ce projet",
 "Bu haftaning bepul ogʻir hisobi ishlatildi": "Le calcul lourd gratuit de la semaine a été utilisé",
-"Bu haftaning bepul ogʻir hisobi: ${n} / 1": "Calcul lourd gratuit cette semaine : ${n} / 1",
+"Bu haftaning bepul ogʻir hisoblari: ${n} / ${t}": "Calcul lourd gratuit cette semaine : ${n} / ${t}",
 "Bu loyihada endi har toʻlovdan oldin soʻraladi": "Ce projet demandera désormais avant chaque débit",
 "Bu loyihada soʻramasdan yechilsin": "Débiter sans demander dans ce projet",
 "Bu loyihada: ${s} / ${c} t (shift — undan keyin bepul)": "Ce projet : ${s} / ${c} cr. (plafond — ensuite gratuit)",

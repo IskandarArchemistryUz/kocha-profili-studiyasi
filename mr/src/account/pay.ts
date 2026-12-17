@@ -12,7 +12,7 @@
 import './account.css';
 import { h, svgIcon, IC, fmt, toast } from '../ui/dom';
 import { tr, tf } from '../i18n';
-import { isOwner, setExportGate, exportArea, exportProject, type ExportMode } from '../core/wm';
+import { isOwner, ownerChecked, linkOwnerOk, setExportGate, exportArea, exportProject, type ExportMode } from '../core/wm';
 import { ensureLogin } from './gate';
 import { check, current, ApiError, quote, exportTicket, useTrial, ctxAreaCharge, history, projectInfo, prices, type HistItem, type Prices, type ProjInfo } from './session';
 import { buyDialog } from './buy';
@@ -32,7 +32,16 @@ async function loadProject(): Promise<ProjInfo | null> {
   const id = exportProject(); if (!id || !current()) return null;
   try { const p = await projectInfo(id, exportArea()); const ch = JSON.stringify(PI) !== JSON.stringify({ ...p, id }); PI = { ...p, id }; if (ch) emit(); return p; } catch { return null; }
 }
-export const freeMode = (): boolean => isOwner() || !authRequired();
+export const freeMode = (): boolean => isOwner() || !authRequired();   // faqat koʻrinish (narx yorligʻi) uchun
+/** 17.12: toʻlov joylari uchun egalik — faqat tekshirilgan (server /me yoki havola kaliti), localStorage belgisiga ishonilmaydi */
+export async function ownerVerified(): Promise<boolean> {
+  if (await linkOwnerOk()) return true;
+  if (!authRequired()) return isOwner();
+  await check();
+  return ownerChecked();
+}
+/** Hisob oʻchiq (mahalliy sinov) yoki tekshirilgan egasi — toʻlovsiz */
+const payFree = async (): Promise<boolean> => !authRequired() || await ownerVerified();
 /** Ogʻir hisob narxi (tanga) — joriy uchastka maydoni boʻyicha */
 export function heavyPrice(kind: Heavy): number | null {
   const t = PR?.trials[kind]; if (!t) return null;
@@ -133,8 +142,9 @@ function short(msg: HTMLElement, e: ApiError, need: number): void {
 
 /* ---------- 1) toza yuklash ---------- */
 async function gate(o: { name: string; item?: string; sample: string | Blob; paid?: boolean }): Promise<ExportMode | null> {
-  if (isOwner() || ALWAYS_FREE.test(o.name) && !/\.geojson$/i.test(o.name)) return 'clean';
-  if (!authRequired()) return 'wm';   // hisob oʻchirilgan (mahalliy sinov) — avvalgidek: belgili bepul fayl
+  if (ALWAYS_FREE.test(o.name) && !/\.geojson$/i.test(o.name)) return 'clean';
+  if (!authRequired()) return isOwner() ? 'clean' : 'wm';   // hisob oʻchirilgan (mahalliy sinov) — avvalgidek
+  if (await ownerVerified()) return 'clean';   // hisob oʻchirilgan (mahalliy sinov) — avvalgidek: belgili bepul fayl
   const item = itemFor(o.name, o.item), paidOnly = !!o.paid || PAID_ONLY.test(o.name), area = exportArea();
   let price: number | null = null;
   try { price = (await quote([item], area)).coins; } catch { /* oflayn — narxsiz koʻrsatamiz */ }
@@ -184,7 +194,7 @@ const TRIAL_NAME: Record<Heavy, string> = { wind: 'Shamol oqimi', sun: 'Insolyat
  * «Bu loyihada soʻramasdan yechilsin» belgilangan boʻlsa — soʻramasdan yechiladi (xabar va tarixda koʻrinadi).
  */
 export async function useHeavy(kind: Heavy, ref?: string): Promise<boolean> {
-  if (freeMode()) return true;
+  if (await payFree()) return true;
   if (!await ensureLogin(undefined, tf('Bu hisob uchun kiring. Hisob bepul — haftasiga ${n} ta ogʻir hisob bepul.', { n: PR?.trialsPerWeek ?? 3 }))) return false;
   const me = current() ?? await check();
   if (!me) return false;
@@ -236,7 +246,7 @@ export async function useHeavy(kind: Heavy, ref?: string): Promise<boolean> {
  * shu hudud (ref) qayta yuklansa — server qayta yechmaydi. true — yuklash mumkin.
  */
 export async function useCtxArea(ha: number, coins: number, sub: string, ref: string): Promise<boolean> {
-  if (freeMode() || coins <= 0) return true;
+  if (coins <= 0 || await payFree()) return true;
   if (!await ensureLogin(undefined, tr('Katta atrof hududi uchun kiring. 400 ga gacha — bepul.'))) return false;
   const pid = exportProject(), key = `${pid ?? 'mehmon'}:${ref}`;
   return new Promise<boolean>(resolve => {
@@ -281,12 +291,12 @@ function label(x: HistItem): [string, string] {
 }
 export async function coinsDialog(): Promise<void> {
   if (!await ensureLogin(undefined, 'Tangalaringizni koʻrish uchun kiring.')) return;
-  const me = await check(true); await loadProject();
+  const me = await check(true); await Promise.all([loadProject(), loadPrices()]);
   const D = dialog('kdCoins', tr('Mening tangalarim'), '');
   const list = h('div', { class: 'kd-hist', role: 'list', 'aria-label': tr('Tarix') }, h('div', { class: 'row' }, h('span', { class: 'sub' }, tr('Yuklanmoqda…'))));
   D.box.append(
     h('div', { class: 'kd-big' }, h('b', { class: 'mono' }, fmt(me?.balance ?? 0)), h('span', {}, tr('tanga · muddati tugamaydi'))),
-    h('div', { class: 'kd-bal' }, tf('Bu haftaning bepul ogʻir hisobi: ${n} / 1', { n: me?.trialsLeft ?? 0 })),
+    h('div', { class: 'kd-bal' }, tf('Bu haftaning bepul ogʻir hisoblari: ${n} / ${t}', { n: me?.trialsLeft ?? 0, t: PR?.trialsPerWeek ?? 3 })),
     projRow(),
     h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => { D.close(); void buyDialog(); } }, tr('Tanga olish')),
     h('div', { class: 'glabel' }, h('span', {}, tr('Tarix'))), list, D.msg);
@@ -312,24 +322,40 @@ export const PAID_STEP_FROM = 7;
 /** 18.11 (egasi): bir xil daha va parametrlarda «Boshqa variant» — shuncha marta bepul (generatsiya brauzerda, server xarajati yoʻq);
  *  narxlar jadvalida variantFree boʻlsa — oʻsha. Keyingisi oddiy generatsiya kabi hisoblanadi va yana shuncha bepul ochiladi */
 export let VARIANT_FREE = 20;
-/** Maydon koeffitsiyenti pogʻonasi — server/src/prices.js areaK bilan bir xil (≤ 15 → 1, ≤ 60 → 1,5, katta → 2) */
-const bracket = (ha: number): number => ha <= 15 ? 1 : ha <= 60 ? 1.5 : 2;
-const UNLOCK_KEY = 'kps_site_unlock';
-function unlocked(pid: string): number { try { return Number((JSON.parse(localStorage.getItem(UNLOCK_KEY) || '{}') as Record<string, number>)[pid]) || 0; } catch { return 0; } }
-function remember(pid: string, k: number): void { try { const m = JSON.parse(localStorage.getItem(UNLOCK_KEY) || '{}') as Record<string, number>; m[pid] = Math.max(m[pid] || 0, k); localStorage.setItem(UNLOCK_KEY, JSON.stringify(m)); } catch { /* */ } }
+/* 17.12 (toʻlov teshiklari): ochilgan maydon endi brauzerda (kps_site_unlock) emas — serverda (/project/info → siteHa).
+   Narx server areaK (√(ga/3)) boʻyicha; maydon kattalashsa faqat farq olinadi. Xotirada — shu sessiyada ochilganlari (server javobidan). */
+const opened = new Map<string, number>();
+/** Eski (17.12 gacha) holat xeshi pogʻonasi — server avval toʻlanganini shu xesh boʻyicha ham hisobga oladi */
+const legacyK = (ha: number): number => ha <= 15 ? 1 : ha <= 60 ? 1.5 : 2;
+const siteHaOf = (pid: string): number => Math.max(opened.get(pid) ?? 0, PI && PI.id === pid ? Number(PI.siteHa) || 0 : 0);
 /** Darhol tekshiruv (sudrab tahrirlashda): ruxsat bormi */
 export function siteOk(pid: string, ha: number): boolean {
-  return isOwner() || !authRequired() || ha <= FREE_SITE_HA || unlocked(pid) >= bracket(ha);
+  if (!authRequired() || ha <= FREE_SITE_HA || ownerChecked()) return true;
+  if (current() && exportProject() === pid && (!PI || PI.id !== pid) && !projLoading) { projLoading = true; void loadProject().finally(() => { projLoading = false; }); }
+  return siteHaOf(pid) >= ha - 1e-6;
 }
 /**
- * 7-qadamga oʻtishdan oldin (uchastka 3 ga dan katta boʻlsa). «Loyihani ochish — N tanga» — shu loyiha va maydon pogʻonasi uchun bir marta;
- * boshqa kompyuterda qayta ochish — bepul (server «repeat»). false — qadam ochilmaydi, foydalanuvchi oldingi qadamda qoladi.
+ * 7-qadamga oʻtishdan oldin (uchastka 3 ga dan katta boʻlsa). «Loyihani ochish — N tanga» — shu loyiha uchun bir marta;
+ * maydon kattalashsa — faqat farq; boshqa kompyuterda qayta ochish — bepul (server). false — qadam ochilmaydi.
  */
 export async function siteGate(pid: string, ha: number): Promise<boolean> {
+  if (!authRequired() || ha <= FREE_SITE_HA || await ownerVerified()) return true;
+  if (current() && exportProject() === pid) await loadProject();
   if (siteOk(pid, ha)) return true;
-  const k = bracket(ha);
+  const before = siteHaOf(pid);
   let price: number | null = null;
-  try { price = (await quote(['mr.site'], ha)).coins; } catch { /* */ }
+  try {
+    const full = (await quote(['mr.site'], ha)).coins;
+    price = before > FREE_SITE_HA ? Math.max(0, full - (await quote(['mr.site'], before)).coins) : full;
+  } catch { /* */ }
+  const k = kOf(ha);
+  const ticket = async (): Promise<boolean> => {
+    const t = await exportTicket(['mr.site'], ha, await sha(pid, 'site|k' + legacyK(ha)), pid) as { charged: number; balance: number; siteHa?: number };
+    opened.set(pid, Math.max(opened.get(pid) ?? 0, Number(t.siteHa) || ha)); await check(true); void loadProject();
+    toast(t.charged ? tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(t.charged), b: fmt(t.balance) }) : tr('Bu loyiha avval ochilgan — bepul'));
+    return true;
+  };
+  if (price === 0 && current()) { try { return await ticket(); } catch { /* quyida oyna */ } }
   await check();
   return new Promise<boolean>(resolve => {
     let ok = false, busy = false;
@@ -341,9 +367,8 @@ export async function siteGate(pid: string, ha: number): Promise<boolean> {
         const inOk = await ensureLogin(undefined, 'Katta uchastka uchun kiring. Hisob bepul.');
         D.wrap.hidden = false;
         if (!inOk) { busy = false; go.disabled = false; return; }
-        const t = await exportTicket(['mr.site'], ha, await sha(pid, 'site|k' + k));
-        remember(pid, k); await check(true); ok = true;
-        toast(t.charged ? tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(t.charged), b: fmt(t.balance) }) : tr('Bu loyiha avval ochilgan — bepul'));
+        if (await ownerVerified()) { ok = true; D.close(); return; }
+        ok = await ticket();
         D.close();
       } catch (e) {
         D.wrap.hidden = false;

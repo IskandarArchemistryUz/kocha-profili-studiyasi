@@ -4187,7 +4187,7 @@
 "${n} t": ["","${n} c","${n} м"],
 "Bepul generatsiya: bu loyihada yana ${n} ta": ["","Free generation: ${n} more in this project","Бесплатная генерация: в этом проекте ещё ${n}"],
 "Bu haftaning bepul ogʻir hisobi ishlatildi": ["","This week's free heavy calculation used","Бесплатный тяжёлый расчёт этой недели использован"],
-"Bu haftaning bepul ogʻir hisobi: ${n} / 1": ["","Free heavy calculation this week: ${n} / 1","Бесплатный тяжёлый расчёт на этой неделе: ${n} / 1"],
+"Bu haftaning bepul ogʻir hisoblari: ${n} / ${t}": ["","Free heavy calculation this week: ${n} / ${t}","Бесплатный тяжёлый расчёт на этой неделе: ${n} / ${t}"],
 "Bu loyihada endi har toʻlovdan oldin soʻraladi": ["","This project will now ask before each charge","В этом проекте теперь спрашиваем перед каждым списанием"],
 "Bu loyihada soʻramasdan yechilsin": ["","Charge without asking in this project","Списывать без вопроса в этом проекте"],
 "Bu loyihada: ${s} / ${c} t (shift — undan keyin bepul)": ["","This project: ${s} / ${c} c (cap — free after that)","В этом проекте: ${s} / ${c} м (потолок — дальше бесплатно)"],

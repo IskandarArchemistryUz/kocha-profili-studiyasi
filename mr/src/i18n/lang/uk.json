@@ -4166,7 +4166,7 @@
 "${n} t": "${n} кр.",
 "Bepul generatsiya: bu loyihada yana ${n} ta": "Безкоштовна генерація: у цьому проєкті ще ${n}",
 "Bu haftaning bepul ogʻir hisobi ishlatildi": "Безкоштовний важкий розрахунок цього тижня використано",
-"Bu haftaning bepul ogʻir hisobi: ${n} / 1": "Безкоштовний важкий розрахунок цього тижня: ${n} / 1",
+"Bu haftaning bepul ogʻir hisoblari: ${n} / ${t}": "Безкоштовний важкий розрахунок цього тижня: ${n} / ${t}",
 "Bu loyihada endi har toʻlovdan oldin soʻraladi": "Тепер у цьому проєкті питатимемо перед кожним списанням",
 "Bu loyihada soʻramasdan yechilsin": "Списувати без запиту в цьому проєкті",
 "Bu loyihada: ${s} / ${c} t (shift — undan keyin bepul)": "Цей проєкт: ${s} / ${c} кр. (стеля — далі безкоштовно)",
