@@ -30,8 +30,6 @@ export interface FullDxfIn {
   kept?: { rings: XY[][]; h: number }[];
   /** tarjimon (interfeys tili) */
   t: (s: string) => string;
-  /** R12 (AC1009): AutoCAD ning istalgan versiyasi ochadi; toʻldirma — SOLID uchburchaklar, rang — ACI */
-  r12?: boolean;
 }
 
 /** Qatlam guruhlari va nomlari — oʻzbekcha kalit (tarjima lugʻatida) */
@@ -49,7 +47,7 @@ const aci = (c: number) => { let best = 7, bd = Infinity; for (const [n, v] of A
  *  ASCII apostrof (koʻrsatish yozuvidagi ') — ʻ (U+02BB, oʻzbek harfi; DXF 2007 da xom UTF-8). */
 export const layerSafe = (s: string) => s.replace(/,/g, '').replace(/['’‘`]/g, 'ʻ').replace(/[<>/\\":;?*|=]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120);
 
-export async function toDxfFull({ doc, ctx, kept = [], t, r12 = false }: FullDxfIn): Promise<string> {
+export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<string> {
   const X = await import('@tarikjabiri/dxf');
   const w = new X.DxfWriter();
   w.setUnits(X.Units.Meters);
@@ -208,7 +206,6 @@ export async function toDxfFull({ doc, ctx, kept = [], t, r12 = false }: FullDxf
   const lyK = L(G.loyiha, 'Saqlanadigan binolar', 0x2a6fb0);
   kept.forEach(k => k.rings.slice(0, 1).forEach(r => { fill(lyK, [r], 0xdde8f3); pl(lyK, r, true, 0x2a6fb0, { thick: k.h }); }));
 
-  if (r12) return (await import('./dxfr12')).toR12(w.stringify());
   return dxfAutocad(w.stringify(), DXF2007_TPL);
 }
 
