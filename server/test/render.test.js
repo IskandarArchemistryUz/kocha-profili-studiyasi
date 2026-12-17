@@ -357,7 +357,7 @@ describe('render — sinov modellari (lab)', () => {
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan', 'muse2', 'vup']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan', 'muse2', 'vup', 'vup4k']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -539,6 +539,15 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect((await post('/render/jobs', { engine: 'up2', from: id }, own)).json()).toMatchObject({ error: 'bad_from', message: 'videoni kattalashtirib boʻlmaydi' });
     const ck = await login();
     expect((await post('/render/jobs', { engine: 'vup', from: m }, ck)).json().error).toBe('bad_engine');
+    // 4K: 720p dan ×3, 1080p (Magi 2) dan ×2; $0.30 / 5 s
+    const k = (await post('/render/jobs', { engine: 'vup4k', from: m }, own)).json();
+    expect(k).toMatchObject({ engine: 'vup4k', coins: 0 });
+    expect(falCalls.at(-1).body).toMatchObject({ model: 'Proteus', upscale_factor: 3, H264_output: true });
+    expect(Number((await jobRow(k.id)).usd_micro)).toBe(600_000);
+    const k2 = (await post('/render/jobs', { engine: 'vup4k', from: g }, own)).json();
+    expect(k2).toMatchObject({ engine: 'vup4k' });
+    expect(falCalls.at(-1).body.upscale_factor).toBe(2);
+    expect(Number((await jobRow(k2.id)).usd_micro)).toBe(300_000);
   });
   it('video kelmasa yoki turi notoʻgʻri boʻlsa — ish yiqiladi, sababi egasiga koʻrinadi', async () => {
     const own = await login('boss@mail.uz');

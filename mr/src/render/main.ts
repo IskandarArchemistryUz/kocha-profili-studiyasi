@@ -76,7 +76,7 @@ const UP = new Map<string, { key: string; w: number; h: number }>();   // mahall
 const FOLLOW = new Set<string>();         // kuzatilayotgan ishlar
 const HIDDEN_K = 'ren-hidden';
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDDEN_K) || '[]') as string[]; } catch { return []; } };
-const DEF_COINS: Record<Engine, number> = { magi2: 5, hwan: 8, muse2: 4, vup: 1, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, real3: 8, real4: 12, enhance: 2 };
+const DEF_COINS: Record<Engine, number> = { magi2: 5, hwan: 8, muse2: 4, vup: 1, vup4k: 3, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, real3: 8, real4: 12, enhance: 2 };
 const coinsOf = (e: Engine) => CFG?.engines?.[e]?.coins ?? DEF_COINS[e];
 /** 12.12: Animatsiya serverda bor — hozircha faqat egasiga (lab); boshqalarga «tez orada». Konfig hali kelmagan boʻlsa — ochiq */
 const vidOn = (): boolean => vidEngs().length > 0;
@@ -100,6 +100,7 @@ const upLabel = (e: string): string => { const u = upOf(e); if (!u) return ''; r
 const engName = (e: string) => {
   if (upOf(e)) return `${tr('Kattalashtirish')} ${upLabel(e)}`;
   if (e === 'vup') return `${VID_M.muse2.n} · 1080p`;
+  if (e === 'vup4k') return tr('Video · 4K');
   if (e === 'enhance') return tr('Tiniqlashtirish'); if (e in VID_M) return VID_M[e as VidEng].n; const l = LAB.find(x => x[0] === e); return l ? l[1] : tr((ENGINES.find(x => x[0] === e) ?? ENGINES[1])[1]); };
 let viewer: { id: string; mode: 'natija' | 'cmp' | 'yon' } | null = null;
 const base = () => SRC.find(s => s.id === baseId) ?? null;
@@ -1053,18 +1054,21 @@ function vidEl(o: RenderOut): HTMLVideoElement {
   VEL = { id: o.id, el }; return el;
 }
 /** 17.12 prototip: 720p videoni (Muse Video 2) 1080p ga — Topaz Proteus, serverda (vup); konfigda boʻlsagina (hozir faqat egasiga) */
-const vupOn = (o: RenderOut): boolean => !!CFG?.engines?.vup && !!o.vid && !!o.job && o.model === VID_M.muse2.n;
+/* 17.12 egasi: «4k ham» — 4K (vup4k) har qanday server videosidan (720p ×3, 1080p ×2); kattalashtirilgandan emas */
+const vupOn = (o: RenderOut, e: 'vup' | 'vup4k' = 'vup'): boolean => !!CFG?.engines?.[e] && !!o.vid && !!o.job
+  && (e === 'vup' ? o.model === VID_M.muse2.n : Object.values(VID_M).some(m => m.n === o.model));
 let vupBusy = '';
-async function vidUp(o: RenderOut): Promise<void> {
-  if (!vupOn(o) || vupBusy) return;
+async function vidUp(o: RenderOut, e: 'vup' | 'vup4k' = 'vup'): Promise<void> {
+  if (!vupOn(o, e) || vupBusy) return;
+  const lbl = e === 'vup4k' ? '4K' : '1080p';
   if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) return;
-  vupBusy = o.id; (SODDA ? paintSodda() : renderStage()); toast(tr('Video 1080p ga kattalashtirilmoqda… (1–3 daqiqa)'));
+  vupBusy = o.id; (SODDA ? paintSodda() : renderStage()); toast(tf('Video ${p} ga kattalashtirilmoqda… (1–5 daqiqa)', { p: lbl }));
   try {
-    const j = await createWithRoom({ engine: 'vup', from: o.job });
+    const j = await createWithRoom({ engine: e, from: o.job });
     FOLLOW.add(j.id);
     const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
     if (r.status === 'done' && r.out) VLINK.set(r.id, { url: r.out, t: Date.now() });
-    const it = r.status === 'done' && r.out ? await keep(r, o.srcId, `${o.name} · 1080p`, o.orig, { vid: r.out, par: o.id, sty: 'video' }) : null;
+    const it = r.status === 'done' && r.out ? await keep(r, o.srcId, `${o.name} · ${lbl}`, o.orig, { vid: r.out, par: o.id, sty: 'video' }) : null;
     vupBusy = '';
     if (it) { OUT = await listOut(); selOut = it.id; view = 'natija'; renderAll(); if (SODDA) paintSodda(); }
     else { toast(tr('Video kattalashtirilmadi — tanga qaytarildi') + (r.errDetail ? ` · ${r.errDetail}` : '')); (SODDA ? paintSodda() : renderStage()); }
@@ -1177,6 +1181,7 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
         h('a', { class: 'btn btn-sm', 'data-tool': 'mp4', href: o.job ? fileUrl(o.job, 'out', true) : o.vid, download: `${o.name.replace(/[^\p{L}\p{N} ._-]+/gu, '')}.mp4`, target: '_blank', rel: 'noopener' }, ic(IC2.dl), tr('Yuklab olish')),
         tool('video', IC2.film, 'Yana animatsiya', () => enterVid(o.par ?? '')),
         ...(vupOn(o) ? [tool('vup', ICON.up, '1080p ga kattalashtirish', vupBusy ? null : () => void vidUp(o), own ? '' : tf('${c} tanga', { c: coinsOf('vup') }))] : []),
+        ...(vupOn(o, 'vup4k') ? [tool('vup4k', ICON.up, '4K ga kattalashtirish', vupBusy ? null : () => void vidUp(o, 'vup4k'), own ? '' : tf('${c} tanga', { c: coinsOf('vup4k') }))] : []),
         h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: tr('Tez orada') }, ic(IC2.slides), tr('Taqdimotga'), h('em', { class: 'soon' }, tr('tez orada'))),
         tool('more', IC2.more, 'Batafsil', () => openViewer(o.id), tr('soʻrov matni, oʻchirish')),
       ] : [

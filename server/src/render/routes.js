@@ -24,6 +24,7 @@ export const RENDER_DEFAULTS = Object.freeze({
   uploadTtl: 300,        // presigned PUT — 5 daqiqa
   getTtl: 3600,          // brauzer va fal uchun GET havolasi — 1 soat
   maxOutBytes: 80 * 2 ** 20,
+  maxVidBytes: 400 * 2 ** 20,   // 17.12: 4K video (10 s, H264) 80 MB dan oshishi mumkin
   maxUpSide: 8192,       // kattalashtirilgan natijaning uzun tomoni
   sweepMs: 5 * 60e3,     // «osilgan» ishlarni tekshirish oraligʻi
   staleMin: 2,           // webhook shu daqiqada kelmasa — fal dan soʻraladi
@@ -168,8 +169,9 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
          WHERE j.id = $1 AND j.user_id = $2 AND j.status = 'done'`, [from, u.id]);
       const src = r.rows[0], se = src && ENGINES[src.engine];
       if (!src || se?.kind !== 'vid') throw new RenderError(400, 'bad_from', 'video topilmadi');
-      if (!(se.p < 1080)) throw new RenderError(400, 'bad_from', 'video allaqachon 1080p');
-      fromJob = src; vupDur = Number(src.params?.dur) || 5; vupFactor = +(1080 / se.p).toFixed(3);
+      const target = ENGINES[engine].target;
+      if (!(se.p < target)) throw new RenderError(400, 'bad_from', `video allaqachon ${ENGINES[engine].label}`);
+      fromJob = src; vupDur = Number(src.params?.dur) || 5; vupFactor = +(target / se.p).toFixed(3);
     }
 
     // 12.12: Animatsiya (kind: 'vid') — boshlangʻich kadr + harakat; davomiylik 5 / 10 s, narx va tannarx 5 soniyalik birlikda
@@ -465,13 +467,13 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       if (!/^video\/(mp4|quicktime)$/.test(type)) throw new Error(`natija turi: ${type}`);
       const ext = type === 'video/quicktime' ? 'mov' : 'mp4';
       const len = Number(res.headers.get('content-length')) || 0;
-      if (len > c.maxOutBytes) throw new Error('natija juda katta');
+      if (len > c.maxVidBytes) throw new Error('natija juda katta');
       const outKey = `out/u${job.user_id}/${job.id}.${ext}`, thKey = `th/u${job.user_id}/${job.id}.webp`;
       let bytes;
       if (len > 0) { await c.r2.put(outKey, res.body, { type, bytes: len }); bytes = len; }
       else {
         const buf = Buffer.from(await res.arrayBuffer());
-        if (buf.length > c.maxOutBytes) throw new Error('natija juda katta');
+        if (buf.length > c.maxVidBytes) throw new Error('natija juda katta');
         await c.r2.put(outKey, buf, { type, bytes: buf.length }); bytes = buf.length;
       }
       await c.r2.put(thKey, th.buf, { type: 'image/webp', bytes: th.buf.length });
@@ -480,7 +482,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
         const r = await q.query(`UPDATE render_jobs SET status = 'done', finished_at = $2, err = NULL WHERE id = $1 AND status IN ('queued', 'running') RETURNING id`, [job.id, t]);
         if (!r.rows.length) return false;
         await q.query(`INSERT INTO render_assets (job_id, role, r2_key, w, h, bytes, meta, expires_at) VALUES ($1, 'out', $2, $3, $4, $5, $6, $7), ($1, 'thumb', $8, $9, $10, $11, NULL, $7)`,
-          [job.id, outKey, Number.isInteger(th.srcW) ? th.srcW : null, Number.isInteger(th.srcH) ? th.srcH : null, bytes, JSON.stringify({ video: true, dur: job.params?.dur ?? null, ...(vupJob ? { p: 1080 } : {}) }), days(t, keep), thKey, th.w, th.h, th.buf.length]);
+          [job.id, outKey, Number.isInteger(th.srcW) ? th.srcW : null, Number.isInteger(th.srcH) ? th.srcH : null, bytes, JSON.stringify({ video: true, dur: job.params?.dur ?? null, ...(vupJob ? { p: ENGINES[job.engine].target } : {}) }), days(t, keep), thKey, th.w, th.h, th.buf.length]);
         return true;
       });
       if (ok && job.coins > 0) await wallet.capture(`render:${job.id}`);
