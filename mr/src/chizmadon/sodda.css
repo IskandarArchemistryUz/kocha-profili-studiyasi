@@ -56,3 +56,17 @@
 .ch-lv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ch-lvn{min-height:2.6em}
 .ch-lv[aria-busy=true]{opacity:.6;cursor:progress}
+/* 17.12 kirish oynasi: «Loyihadan tayyor» — mavzular boʻyicha yigʻiladigan guruhlar */
+.ch-stgs{display:flex;flex-direction:column;gap:6px}
+.ch-stg{padding:0;overflow:hidden}
+.ch-stg-h{display:flex;align-items:center;gap:0;padding:0 !important;min-height:42px}
+.ch-stg-ck{flex:none;display:grid;place-items:center;width:42px;min-height:42px;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
+.ch-stg-ck[aria-pressed=mixed] .cb{background:var(--ink);box-shadow:none}
+.ch-stg-t{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px 0 0;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:13.5px;text-align:left;cursor:pointer}
+.ch-stg-t .k{flex:1;min-width:0}
+.ch-stg-t .num{font:500 11.5px var(--font-mono,'IBM Plex Mono',monospace);font-style:normal;color:var(--muted)}
+.ch-stg-t svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;transform:rotate(-90deg)}
+.ch-stg.open .ch-stg-t svg{transform:none}
+.ch-stg-t:hover,.ch-stg-ck:hover{background:var(--fill)}
+.ch-stg > .ch-ck{padding-left:42px}
+.ch-stg > .ch-ck[hidden]{display:none}

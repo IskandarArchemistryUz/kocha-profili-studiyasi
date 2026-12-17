@@ -33,6 +33,7 @@ import { loadGeo, loadWorld, world, resolve, presets, placeName, rName, dName, a
 import { rebase, reanchor, bindTo } from './bind';
 import './sodda.css';
 import { LEVELS, inLevel, levelOf, type Level } from './darajalar';
+import { byTheme, type ThemeId } from './mavzu';
 
 /**
  * 16.12 (egasi tanladi, A varianti): sodda koʻrinish — chapda faqat sahifalar, oʻngda bitta panel (tanlov boʻlmasa «Albom»),
@@ -69,6 +70,10 @@ export interface ChHost {
   onClose?: () => void;
   /** 18.11: atrof (OSM) yuklanganda chaqiriladigan funksiyani roʻyxatdan oʻtkazish — rejalar atrof bilan qayta chiziladi */
   ctxReady?: (cb: () => void) => void;
+  /** 17.12: ogʻir materiallar (akso rasmlari) ochilgandan keyin navbat bilan tayyorlanadi — tayyor boʻlganlari (id) bilan chaqiriladi */
+  lazyReady?: (cb: (ids: string[]) => void) => void;
+  /** 17.12: eksportdan oldin navbatdagilarni darhol tayyorlash; true — nimadir oʻzgardi */
+  flush?: () => boolean;
 }
 
 const PT = 0.3528;
@@ -176,11 +181,13 @@ export function openChizmadon(host: ChHost): void {
   let NORMT: string[][] | undefined;
   const normtOnce = () => { try { return (NORMT ??= host.normt?.() ?? []); } catch { return []; } };
   let PLANS: PlanSrc[] | undefined, GSK = '';
+  /** 17.12: bitta reja keshini tozalash (navbat bilan tayyorlangan akso rasmi) */
+  const PDROP = new Map<string, () => void>();
   host.gstyle?.(undefined);
   const plansOnce = (): PlanSrc[] | undefined => {
     if (!host.plans) return undefined;
     // fit (katak oʻlchami) — har oʻlcham uchun alohida kesh (qavat rejalari katakka mos masshtabda chiziladi)
-    return (PLANS ??= host.plans().map(p => { const C = new Map<string, ReturnType<PlanSrc['get']>>(); return { ...p, get: (fit?: { w: number; h: number; scale?: number }) => {
+    return (PLANS ??= host.plans().map(p => { const C = new Map<string, ReturnType<PlanSrc['get']>>(); PDROP.set(p.id, () => C.clear()); return { ...p, get: (fit?: { w: number; h: number; scale?: number }) => {
       const key = fit ? `${fit.w.toFixed(1)}x${fit.h.toFixed(1)}:${fit.scale ?? 0}` : '';
       if (!C.has(key)) { const m = p.get(fit); C.set(key, m ? { ...m, svg: trSvg(m.svg), legend: m.legend?.map(q => ({ ...q, label: tr(q.label) })) } : m); if (C.size > 24) C.delete(C.keys().next().value!); }
       return C.get(key); } }; }));
@@ -362,7 +369,9 @@ export function openChizmadon(host: ChHost): void {
   const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true }) as HTMLInputElement;
   const jsonIn = h('input', { type: 'file', accept: '.json,application/json', hidden: true }) as HTMLInputElement;
 
-  function renderAll(): void {
+  /** 17.12: panellar qayta joylanganda (body.replaceChildren) aylantirish joyi yoʻqolmasin */
+  function renderAll(): void { keepScroll(wrap, renderAll0); }
+  function renderAll0(): void {
     syncSave(); syncHead();
     if (d.auto.view === 'all') { vwrap.replaceChildren(banner, allView); renderAllView(); }
     else vwrap.replaceChildren(banner, view, zoomBox, pnav, tools, hint);
@@ -590,7 +599,15 @@ export function openChizmadon(host: ChHost): void {
   }
 
   /* ---------- chap panel: akkordeon ---------- */
-  function renderLeft(): void {
+  /** 17.12 (egasi: «belgini bossam roʻyxat tepaga chiqib ketadi»): panel qayta chizilganda aylantirish joyi saqlanadi */
+  function keepScroll(root: HTMLElement, fn: () => void): void {
+    const SEL = '.ch-scroll[id], .ch-stbox', key = (e: HTMLElement) => e.id || e.className;
+    const pos = [...root.querySelectorAll<HTMLElement>(SEL)].filter(e => e.scrollTop > 0).map(e => [key(e), e.scrollTop] as const);
+    fn();
+    if (pos.length) { const now = [...root.querySelectorAll<HTMLElement>(SEL)]; for (const [k, t] of pos) { const e = now.find(x => key(x) === k); if (e) e.scrollTop = t; } }
+  }
+  function renderLeft(): void { keepScroll(left, renderLeft0); }
+  function renderLeft0(): void {
     if (left.hidden) return;
     if (sodda) { renderLeftS(); return; }
     const sc = h('div', { class: 'ch-scroll ch-acc', id: 'chLeft' });
@@ -837,7 +854,8 @@ export function openChizmadon(host: ChHost): void {
     h('button', { class: 'ch-c plus', title: tr('Boshqa rang'), 'aria-label': tr('Boshqa rang'), 'data-cpick': 'el', onclick: (e: Event) => { const was = cur; openColor(e.currentTarget as HTMLElement, cur && /^#[0-9a-f]{6}$/i.test(cur) ? cur : '#808080', { title: tr(title), swatches: SW, onChange: hx => set(hx), onCancel: () => { if (was) set(was); } }); } }, svgIcon(IC.plus)));
 
   /* ---------- oʻng panel: Element · Varaq ---------- */
-  function renderRight(): void {
+  function renderRight(): void { keepScroll(right, renderRight0); }
+  function renderRight0(): void {
     if (right.hidden) return;
     if (sodda) { renderRightS(); return; }
     const tabs = h('div', { class: 'seg', role: 'tablist', id: 'chRTabs' },
@@ -1710,7 +1728,28 @@ export function openChizmadon(host: ChHost): void {
     const pg = f.pages.find(p => !p.slots.some(q => q.role === 'toc' || q.role === 'chapter')) ?? f.pages[0];
     return (THUMBS[f.id] = renderPage(LIB, f, pg, f.formats[0], { pal: f.pal ?? 'arch', mode: 'icon', idx: 0, total: 1 }).svg.replace(/ width="[\d.]+mm" height="[\d.]+mm"/, ''));
   }
-  function renderStart(): void {
+  /** 17.12: «Loyihadan tayyor» — ochiq mavzular (sukut: hammasi yigʻiq) */
+  const stOpen = new Set<ThemeId>();
+  const ckMark = (v: boolean | 'mixed') => h('span', { class: 'cb' }, v === true ? svgIcon('<path d="M5 12l5 5 9-10"/>') : v === 'mixed' ? svgIcon('<path d="M6 12h12"/>') : '');
+  const stItem = (m: Material, hide = false) => h('button', { class: 'li ch-ck', 'data-vis': m.id, 'aria-pressed': m.visible, hidden: hide, onclick: () => autoMut(() => { matSet(m.id).visible = !m.visible; d.auto.force = {}; }) }, ckMark(m.visible), h('span', { class: 'k' }, tr(m.name)));
+  function startMats(mats: Material[]): HTMLElement {
+    if (!sodda) return h('div', { class: 'group', id: 'chStMats' }, ...mats.map(m => stItem(m)));   // eski koʻrinish — tekis roʻyxat
+    const box = h('div', { class: 'ch-stgs', id: 'chStMats' });
+    for (const g of byTheme(mats)) {
+      const on = g.mats.filter(m => m.visible).length, all: boolean | 'mixed' = on === g.mats.length ? true : on ? 'mixed' : false, open = stOpen.has(g.id);
+      const grp = h('div', { class: `group ch-stg${open ? ' open' : ''}`, 'data-theme': g.id },
+        h('div', { class: 'li ch-stg-h' },
+          h('button', { class: 'ch-ck ch-stg-ck', 'data-theme-ck': g.id, 'aria-pressed': all === 'mixed' ? 'mixed' : String(all), 'aria-label': `${tr(g.name)}: ${tr(all === true ? 'hammasini olib tashlash' : 'hammasini qoʻshish')}`,
+            onclick: () => autoMut(() => { const v = all !== true; g.mats.forEach(m => { matSet(m.id).visible = v; }); d.auto.force = {}; }) }, ckMark(all)),
+          h('button', { class: 'ch-stg-t', 'data-theme-open': g.id, 'aria-expanded': String(open), onclick: () => { if (open) stOpen.delete(g.id); else stOpen.add(g.id); renderStart(); } },
+            h('span', { class: 'k' }, tr(g.name)), h('em', { class: 'num' }, `${on}/${g.mats.length}`), svgIcon(I.chev))),
+        ...g.mats.map(m => stItem(m, !open)));
+      box.append(grp);
+    }
+    return box;
+  }
+  function renderStart(): void { keepScroll(startEl, renderStart0); }
+  function renderStart0(): void {
     startEl.hidden = d.auto.started;
     if (d.auto.started) { startEl.replaceChildren(); return; }
     const f = fam(), fk = fmtOf(f), mats = MATS.filter(m => m.role !== 'title'), s = site();
@@ -1723,7 +1762,7 @@ export function openChizmadon(host: ChHost): void {
           h('div', { class: 'ch-chips' }, ...presets().map(p => h('button', { class: 'chip', 'aria-pressed': p.lat === s.lat && p.lon === s.lon, onclick: () => setSite(p.lat, p.lon) }, tr(p.label)))),
           ...(sodda ? [h('b', { class: 'ch-sth' }, tr('Albom darajasi')), levelBox('chStLvl')] : []),
           h('b', { class: 'ch-sth' }, tr('Loyihadan tayyor')),
-          h('div', { class: 'group', id: 'chStMats' }, ...mats.map(m => h('button', { class: 'li ch-ck', 'data-vis': m.id, 'aria-pressed': m.visible, onclick: () => autoMut(() => { matSet(m.id).visible = !m.visible; d.auto.force = {}; }) }, h('span', { class: 'cb' }, m.visible ? svgIcon('<path d="M5 12l5 5 9-10"/>') : ''), h('span', { class: 'k' }, tr(m.name)))))),
+          startMats(mats)),
         h('div', { class: 'ch-str' }, h('b', { class: 'ch-sth' }, tr('Maket')), h('span', { class: 't-small' }, tr('Keyin istalgan vaqtda almashtiriladi')),
           h('div', { class: 'ch-fams', id: 'chStFams' }, ...famList().map(x => h('button', { class: 'ch-famt', 'data-fam': x.id, 'aria-pressed': x.id === d.auto.fam, onclick: () => setFam(x.id) }, h('span', { class: 'ft', html: famThumb(x) }), h('b', {}, tr(x.name))))),
           h('div', { class: 'ch-stf' }, h('div', { class: 'seg' }, ...f.formats.map(k => h('button', { 'data-fmt': k, 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtName(k))))), h('span', { class: 'spacer' }),
@@ -1736,8 +1775,10 @@ export function openChizmadon(host: ChHost): void {
   /* ---------- eksport ---------- */
   const pageOut = (i: number, idp: string, ai = false) => { const p = allPages()[i]; const r = pageSvg(withToc(p), { tr, idp, ai, ...(isAuto(i) ? { bg: BG[i].replace(/\bid="([^"]+)"/g, `id="${idp}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${idp}$1)`) } : albumDeco(i)) }); return { svg: r.svg.replace(/ data-(el|k|bg|slot)="[^"]*"/g, ''), widthMm: r.w, heightMm: r.h }; };
   const pagesOut = () => allPages().map((_, i) => pageOut(i, `x${i}`));
-  async function exportPdf(): Promise<void> { writeBack(); toast(tr('PDF tayyorlanmoqda…')); try { await svgPdf(pagesOut(), `${safe(d.title)}.pdf`); } catch (e) { toast(`PDF: ${(e as Error).message}`); } }
-  function exportSvg(): void { writeBack(); const r = pageOut(d.cur, 'a', true); download(`${safe(d.title)}_${String(d.cur + 1).padStart(2, '0')}.svg`, r.svg, 'image/svg+xml'); }
+  /** 17.12: navbatdagi akso rasmlari eksportga oʻrinbosar boʻlib tushmasin */
+  const ready = (): void => { host.flush?.(); };
+  async function exportPdf(): Promise<void> { ready(); writeBack(); toast(tr('PDF tayyorlanmoqda…')); try { await svgPdf(pagesOut(), `${safe(d.title)}.pdf`); } catch (e) { toast(`PDF: ${(e as Error).message}`); } }
+  function exportSvg(): void { ready(); writeBack(); const r = pageOut(d.cur, 'a', true); download(`${safe(d.title)}_${String(d.cur + 1).padStart(2, '0')}.svg`, r.svg, 'image/svg+xml'); }
   async function rasterize(svg: string, wMm: number, hMm: number, dpi: number): Promise<HTMLCanvasElement> {
     const k = dpi / 25.4, c = document.createElement('canvas'); c.width = Math.round(wMm * k); c.height = Math.round(hMm * k);
     const img = new Image(); img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -1745,11 +1786,11 @@ export function openChizmadon(host: ChHost): void {
     return c;
   }
   async function exportPng(dpi: number): Promise<void> {
-    writeBack(); const r = pageOut(d.cur, 'p');
+    ready(); writeBack(); const r = pageOut(d.cur, 'p');
     try { const c = await rasterize(r.svg, r.widthMm, r.heightMm, dpi); c.toBlob(b => b ? download(`${safe(d.title)}_${String(d.cur + 1).padStart(2, '0')}_${dpi}dpi.png`, b) : toast(tr('PNG yaratilmadi')), 'image/png'); } catch { toast(tr('PNG yaratilmadi')); }
   }
   async function exportPptx(): Promise<void> {
-    writeBack(); toast(tr('PowerPoint tayyorlanmoqda…'));
+    ready(); writeBack(); toast(tr('PowerPoint tayyorlanmoqda…'));
     try {
       const { default: PptxGen } = await import('pptxgenjs');
       const pp = new PptxGen(), out = pagesOut(), f = out[0];
@@ -1853,5 +1894,6 @@ export function openChizmadon(host: ChHost): void {
   if (!saved) dirty();
   // Oʻzbekiston chegaralari kelgach — hudud materiallari va qidiruv (tarmoqsiz fayl)
   host.ctxReady?.(() => { if (!document.body.contains(wrap)) return; PLANS = undefined; relayout(); renderAll(); });
+  host.lazyReady?.(ids => { if (!document.body.contains(wrap)) return; ids.forEach(id => PDROP.get(id)?.()); relayout(); renderAll(); });
   void loadGeo().then(g => { if (!g || !document.body.contains(wrap)) return; relayout(false); if (host.incoming) { const id = `i:${d.inbox[Math.max(0, d.inbox.length - 1 - (host.incoming.more?.length ?? 0))].id}`; const p = PLACE[id]; if (p) d.cur = p.pi; } renderAll(); });
 }

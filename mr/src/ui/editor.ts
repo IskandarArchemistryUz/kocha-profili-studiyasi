@@ -295,6 +295,11 @@ export const isDefaultName = (n: string): boolean => { const t = n.trim(); retur
 
 /** 20.11: Chizmadon hisobni kutayotgan muharrirlar (takroriy chaqiruv qayta kutmasin) */
 const incomingWait = new WeakSet<object>();
+/** 17.12: hujjat faqat albom (chizmadon) saqlanishi bilan oʻzgargan boʻlsa — akso rasmi qayta olinmaydi (aks holda navbat tugamasdi) */
+const sameModel = (a: Project, b: Project): boolean => a === b || (Object.keys({ ...a, ...b }) as (keyof Project)[]).every(k => k === 'chizmadon' || k === 'updated' || a[k] === b[k]);
+/** 17.12: akso rasmi navbatda — albom katagida yengil oʻrinbosar (rasm tayyor boʻlgach almashadi) */
+const axoWait = (name: string): PlanMap => { const W = 320, H = 200, esc = (t: string) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  return { svg: `<rect x="0" y="0" width="${W}" height="${H}" fill="#f1efe9"/><text x="${W / 2}" y="${H / 2 - 4}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="9" fill="#8a877f">${esc(name)}</text><text x="${W / 2}" y="${H / 2 + 10}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="7" fill="#a9a59b">${esc(tr('tayyorlanmoqda…'))}</text>`, vb: [0, 0, W, H], w: W, h: H, contain: true }; };
 /** 05.12: saqlangan insolyatsiya natijasi (IndexedDB, loyiha boʻyicha) */
 type InsolSaved = { sig: string; date: string; cell: number; pts: number[]; hours: number[]; stats: { mean: number; ge2: number; ge3: number; bins: number[]; n: number; date: string }; rule: Result | null };
 /** uchastka va binolar izi — insolyatsiya natijasi shu loyiha holatiga tegishlimi (FNV-1a) */
@@ -7091,6 +7096,7 @@ export class Editor {
     }
     const doc = this.store.doc;
     if (incoming) zanjirYoz(doc.id, { tur: 'varaq', dan: 'mr', ga: 'chz', nom: incoming.name, obj: incoming.name, payload: { updated: doc.updated, name: incoming.name } });
+    this.chAxoLazy = true;
     openChizmadon({
       own: doc.svc === 'chz', projects: () => void openChzProjects(doc.id),
       project: doc.name, place: demoRow(this.distLive())?.name.replace(/\s+/g, ' ').trim() ?? '', origin: [doc.origin[0], doc.origin[1]], data: doc.chizmadon, incoming,
@@ -7112,7 +7118,9 @@ export class Editor {
       scene: () => { try { return this.scene.drawingShot(() => this.scene.snapshot()); } catch { return null; } },
       // yopilganda manzil loyihaning oʻziga qaytadi (aks holda qayta yuklashda Chizmadon yana ochiladi)
       ctxReady: cb => { this.chCtxCb = cb; },
-      onClose: () => { this.chCtxCb = null; if (/\/chizmadon$/.test(location.hash)) history.replaceState(null, '', `#/p/${this.store.doc.id}`); },
+      lazyReady: cb => { this.chAxoCb = cb; },
+      flush: () => this.axoFlush(),
+      onClose: () => { this.chCtxCb = null; this.chAxoCb = null; this.chAxoLazy = false; this.axoPend.clear(); this.axoDone = []; clearTimeout(this.axoTimer); this.axoTimer = undefined; if (/\/chizmadon$/.test(location.hash)) history.replaceState(null, '', `#/p/${this.store.doc.id}`); },
     });
   }
 
@@ -7244,8 +7252,16 @@ export class Editor {
     const AXO: [string, string, boolean][] = [['oq', 'Aksonometriya · oq maket', true], ['funksiya', 'Aksonometriya · funksiya', true], ['fasad', 'Aksonometriya · fasadlar', true], ['qavatlilik', 'Aksonometriya · qavatlilik', true], ['kontekst', 'Aksonometriya · loyiha va kontekst', true], ['demontaj', 'Aksonometriya · saqlanadi va buziladi', false], ['figura', 'Aksonometriya · figura-fon', false]];
     if (d2.buildings.length) for (const [look, nm, on] of AXO) {
       let memo: { doc: Project; v: PlanMap | null } | null = null;
-      out.push({ id: `p:axo:${look}`, name: tr(nm), on, role: 'axon', get: () => {
-        const doc = this.store.doc; if (memo?.doc === doc) return memo.v;
+      const id = `p:axo:${look}`;
+      out.push({ id, name: tr(nm), on, role: 'axon', get: () => {
+        const doc = this.store.doc; if (memo && sameModel(memo.doc, doc)) return memo.v;
+        // 17.12 (egasi: «Chizmadonga oʻtish juda ogʻir» — Chrome «Sahifa javob bermayapti»): har akso rasmi sahnani boshqa uslubda
+        // qayta quradi (katta loyihada ≈1,3 s); 5 tasi ochilishda ketma-ket — 6+ s qotish edi. Endi Chizmadon oynasi darhol ochiladi,
+        // akso oʻrnida «tayyorlanmoqda» katagi; rasmlar navbat bilan, orada brauzer javob beradi, har biri tayyor boʻlganda albom yangilanadi.
+        if (this.chAxoLazy) { this.axoQueue(id, () => { memo = { doc, v: mkAxo() }; }); return axoWait(tr(nm)); }
+        memo = { doc, v: mkAxo() }; return memo.v;
+      } });
+      const mkAxo = (): PlanMap | null => {
         let v: PlanMap | null = null;
         try {
           const W = 320, H = 200, url = this.axoShot(look, undefined, true, W / H, false, this.chGs);
@@ -7253,8 +7269,8 @@ export class Editor {
           v = { svg: `<image href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>`, vb: [0, 0, W, H], w: W, h: H, contain: true,
             legend: this.axoLegend(look).map(q => ({ type: q.hatch ? 'hatch' : 'fill', fill: hex(q.color), label: q.label })) };
         } catch { v = null; }
-        memo = { doc, v }; return v;
-      } });
+        return v;
+      };
     }
     // koʻcha profillari (2-qadam «Kesim chizigʻi») — loyiha koʻchasining haqiqiy kesimi, binolar bilan
     for (const c of d2.cuts ?? []) out.push({ id: `p:cut:${c.id}`, name: `${tr('Koʻcha profili')} ${c.label}–${c.label}`, on: true, role: 'section', get: (fit) => {
@@ -7286,6 +7302,34 @@ export class Editor {
    * Chizma aksonometriyasi: uslub — chizmaniki (oq maket, funksiya, fasad, figura-fon, qoralama), sahnaning ish holati
    * (izolyatsiya, tanlov, kesim, kvartira ranglari, insolyatsiya, «Sodda») chizmaga tushmaydi (04.11, egasi); keyin hammasi qaytadi.
    */
+  /** 17.12: Chizmadon ochiqligida akso rasmlari navbat bilan (ochilishda sahna 5 marta qayta qurilmasin) */
+  private chAxoLazy = false;
+  private axoPend = new Map<string, () => void>();
+  private axoTimer: ReturnType<typeof setTimeout> | undefined;
+  private chAxoCb: ((ids: string[]) => void) | null = null;
+  private axoQueue(id: string, run: () => void): void {
+    this.axoPend.set(id, run);
+    if (this.axoTimer === undefined) this.axoTimer = setTimeout(() => this.axoStep(), 120);
+  }
+  /** navbatdagi bitta rasm; keyingisi — brauzer chizib, kiritishga javob bergandan keyin */
+  private axoStep(): void {
+    this.axoTimer = undefined;
+    const it = this.axoPend.entries().next(); if (it.done) return;
+    const [id, run] = it.value; this.axoPend.delete(id);
+    if (!this.chAxoCb) { this.axoPend.clear(); return; }   // oyna yopilgan
+    run(); this.axoDone.push(id);
+    // albom bir marta yangilanadi (har rasmdan keyin qayta yigʻish ≈0,6 s edi)
+    if (this.axoPend.size) this.axoTimer = setTimeout(() => this.axoStep(), 60);
+    else { const ids = this.axoDone; this.axoDone = []; this.chAxoCb(ids); }
+  }
+  private axoDone: string[] = [];
+  /** eksportdan oldin: qolgan rasmlarni darhol tayyorlash (true — nimadir tayyorlandi) */
+  private axoFlush(): boolean {
+    if (!this.axoPend.size) return false;
+    clearTimeout(this.axoTimer); this.axoTimer = undefined;
+    const ids = [...this.axoPend.keys()], runs = [...this.axoPend.values()]; this.axoPend.clear();
+    runs.forEach(r => r()); ids.unshift(...this.axoDone); this.axoDone = []; this.chAxoCb?.(ids); return true;
+  }
   /** c77: oxirgi varaq aksonometriyasi rasmidagi binolar (rasmda bosib tanlash uchun) */
   private axoPicksLast: AxoPick[] = [];
   private axoShot(look: string | undefined, viewId: string | undefined, detail: boolean, ratio: number, labels = false, gs?: string, edit?: AxoEdit): string {
