@@ -137,7 +137,7 @@ describe('render — sozlama', () => {
     expect(RENDER_COINS).toMatchObject({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pro4k': 4, 'ren.up2': 1, 'ren.up3': 1, 'ren.up4': 1, 'ren.enhance': 2, 'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3 });
     const r = (await get('/render/config')).json();
     expect(r.enabled).toBe(true);
-    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, nb3m: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 }, magi2: { coins: 5 }, hwan: { coins: 8 }, muse2: { coins: 4 } });
+    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, nb3m: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 }, magi2: { coins: 5 }, hwan: { coins: 8 }, muse2: { coins: 4 }, vup: { coins: 1 }, vup4k: { coins: 3 } });
     expect((await get('/prices')).json().render).toEqual(RENDER_COINS);
     const ck = await login();
     expect((await get('/render/config', ck)).json()).toMatchObject({ owner: false, parallel: 1 });
@@ -351,7 +351,7 @@ describe('render — cheklovlar', () => {
 describe('render — sinov modellari (lab)', () => {
   it('faqat egasiga: konfigda koʻrinadi va ishlaydi; boshqalarga — bad_engine', async () => {
     const ck = await login(); await give('ali@mail.uz', 5);
-    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'magi2', 'hwan', 'muse2']);
+    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'magi2', 'hwan', 'muse2', 'vup', 'vup4k']);
     expect((await job(ck, { engine: 'qwen' })).json().error).toBe('bad_engine');
     expect(await balance('ali@mail.uz')).toBe(5);
     const own = await login('boss@mail.uz');
@@ -511,7 +511,7 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(f.headers['content-disposition']).toBe(`attachment; filename="render-${id}.mp4"`);
     expect((await post('/render/jobs', { engine: 'up2', from: id }, own)).json()).toMatchObject({ error: 'bad_from', message: 'videoni kattalashtirib boʻlmaydi' });
   });
-  it('17.12 prototip: Muse 2 videosini 1080p ga (Topaz Proteus, ×1.5, H264) — faqat egasiga, eskiz ota videodan; 1080p videoni rad etadi', async () => {
+  it('17.12: Muse 2 videosini 1080p ga (Topaz Proteus, ×1.5, H264) — hammaga, eskiz ota videodan; 1080p videoni rad etadi', async () => {
     const own = await login('boss@mail.uz'), uid = await userId('boss@mail.uz');
     const m = (await vjob(own, { engine: 'muse2', dur: 10 })).json().id;
     await hook(vidOk((await jobRow(m)).fal_request_id)); await app.render.flush();
@@ -537,8 +537,15 @@ describe('render — Animatsiya (video, 12.12)', () => {
     // kattalashtirilgan videoni yana kattalashtirib boʻlmaydi; oddiy foydalanuvchiga dvigatel yoʻq
     expect((await post('/render/jobs', { engine: 'vup', from: id }, own)).json().error).toBe('bad_from');
     expect((await post('/render/jobs', { engine: 'up2', from: id }, own)).json()).toMatchObject({ error: 'bad_from', message: 'videoni kattalashtirib boʻlmaydi' });
-    const ck = await login();
-    expect((await post('/render/jobs', { engine: 'vup', from: m }, ck)).json().error).toBe('bad_engine');
+    // 17.12 egasi: hammaga — 1080p 1 tanga, 4K 3 tanga / 5 s; boshqaning videosi — rad
+    const ck = await login(); await give('ali@mail.uz', 100);
+    expect((await post('/render/jobs', { engine: 'vup', from: m }, ck)).json().error).toBe('bad_from');
+    const mu = (await vjob(ck, { engine: 'muse2', dur: 10 })).json().id;
+    await hook(vidOk((await jobRow(mu)).fal_request_id)); await app.render.flush();
+    const v1 = (await post('/render/jobs', { engine: 'vup', from: mu }, ck)).json();
+    expect(v1).toMatchObject({ engine: 'vup', coins: 2 });
+    await hook(vidOk((await jobRow(v1.id)).fal_request_id)); await app.render.flush();
+    expect((await post('/render/jobs', { engine: 'vup4k', from: mu }, ck)).json()).toMatchObject({ engine: 'vup4k', coins: 6 });
     // 4K: 720p dan ×3, 1080p (Magi 2) dan ×2; $0.30 / 5 s
     const k = (await post('/render/jobs', { engine: 'vup4k', from: m }, own)).json();
     expect(k).toMatchObject({ engine: 'vup4k', coins: 0 });
