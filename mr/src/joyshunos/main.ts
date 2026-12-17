@@ -1061,6 +1061,8 @@ function gpCard(l: LayerDef): HTMLElement {
     h('span', { class: 't-small' }, tr('Zonani bosing — pasport.')), h('br'), src(z?.edited)]);
 }
 /** Doiraga tegadigan uchastkalar (17.12, C varianti: son va afsona — faqat shular; yuklangan plitkalarda doiradan tashqaridagilar ham bor) */
+/** Doiradan tashqaridagi kontur shaffofligi (fokusdagi qatlam uchun) */
+const RJ_FAINT = 0.85;
 let kdNearMemo: { a: KdParcel[]; c: string; r: number; v: KdParcel[] } | null = null;
 function kdNear(a: KdParcel[]): KdParcel[] {
   const c = S.c.join();
@@ -1640,15 +1642,16 @@ function addOverlays(): void {
   // 17.12: «Reja» — bosh reja zonalari (manba rangi), qizil chiziq koridorlari, yer uchastkalari, tanlangan obyekt
   m.addSource('joy-gp', { type: 'geojson', data: fc([]) as never }); m.addSource('joy-kd', { type: 'geojson', data: fc([]) as never }); m.addSource('joy-rjsel', { type: 'geojson', data: fc([]) as never }); gpKey = kdKey = rjSelKey = '';
   // 17.12 (egasi, C varianti): doiradan tashqarisi — faqat xira kontur (p = o); doira ichi — rangli, doira chizigʻida kesilgan (p = i)
-  const rjIn = ['==', ['get', 'p'], 'i'], rjOut = ['==', ['get', 'p'], 'o'], rjFaint = { 'line-color': isDark() ? '#8f8a82' : '#6e6860', 'line-width': 0.6, 'line-opacity': 0.45 };
-  m.addLayer({ id: 'joy-gp-o', type: 'line', source: 'joy-gp', filter: rjOut, layout: { visibility: 'none' }, paint: rjFaint } as never, before);
-  m.addLayer({ id: 'joy-kd-o', type: 'line', source: 'joy-kd', filter: rjOut, layout: { visibility: 'none' }, paint: rjFaint } as never, before);
+  // 17.12 (egasi, saytdagi sinovdan keyin): tashqi kontur fon xaritasi binolari ustida va quyuqroq — aks holda kulrang fonga singib ketadi
+  const rjIn = ['==', ['get', 'p'], 'i'], rjOut = ['==', ['get', 'p'], 'o'], rjFaint = { 'line-color': isDark() ? '#aaa49a' : '#7d776e', 'line-width': 0.9, 'line-opacity': RJ_FAINT };
   m.addLayer({ id: 'joy-gp-f', type: 'fill', source: 'joy-gp', filter: ['all', rjIn, ['!', ['get', 'red']]], layout: { visibility: 'none' }, paint: { 'fill-color': ['get', 'col'], 'fill-opacity': 0.55 } } as never, before);
   m.addLayer({ id: 'joy-gp-l', type: 'line', source: 'joy-gp', filter: ['all', rjIn, ['!', ['get', 'red']]], layout: { visibility: 'none' }, paint: { 'line-color': '#ffffff', 'line-width': 0.8, 'line-opacity': 0.9 } } as never, before);
   m.addLayer({ id: 'joy-gp-r', type: 'fill', source: 'joy-gp', filter: ['all', rjIn, ['get', 'red']], layout: { visibility: 'none' }, paint: { 'fill-color': '#e60000', 'fill-opacity': 0.1 } } as never, before);
   m.addLayer({ id: 'joy-kd-f', type: 'fill', source: 'joy-kd', filter: rjIn, layout: { visibility: 'none' }, paint: { 'fill-color': ['get', 'col'], 'fill-opacity': 0.5 } } as never, before);
   m.addLayer({ id: 'joy-kd-l', type: 'line', source: 'joy-kd', filter: rjIn, layout: { visibility: 'none' }, paint: { 'line-color': isDark() ? '#d9d6cf' : '#3c3732', 'line-width': 0.6, 'line-opacity': 0.6 } } as never, before);
   m.addLayer({ id: 'joy-gp-rl', type: 'line', source: 'joy-gp', filter: ['all', rjIn, ['get', 'red']], layout: { visibility: 'none' }, paint: { 'line-color': '#e60000', 'line-width': 1.6 } } as never, before);
+  m.addLayer({ id: 'joy-gp-o', type: 'line', source: 'joy-gp', filter: rjOut, layout: { visibility: 'none' }, paint: rjFaint } as never);
+  m.addLayer({ id: 'joy-kd-o', type: 'line', source: 'joy-kd', filter: rjOut, layout: { visibility: 'none' }, paint: rjFaint } as never);
   m.addLayer({ id: 'joy-rjsel', type: 'line', source: 'joy-rjsel', layout: { visibility: 'none' }, paint: { 'line-color': '#ff6a00', 'line-width': 3 } } as never);
   // uy narxlari — soti (olti burchakli katakchalar): qimmat — toʻq, arzon — och, maʼlumot yoʻq — oq
   m.addSource('joy-narx', { type: 'geojson', data: fc([]) as never }); narxKey = '';
@@ -2087,9 +2090,9 @@ function focusMap(m: MLMap): void {
   set('joy-narx-f', 'fill-opacity', V('narx').st.split('|')[3] === 'plakat' ? Math.max(0.6, q('narx', 0.7, 0.96)) : q('narx', 0.35, 0.9));   // plakat — xarita deyarli yopiladi (tungi fon) set('joy-narx-l', 'line-opacity', 0.8 * k('narx')); set('joy-arr', 'icon-opacity', q('nishab', 0.4, 1));
   set('joy-kad', 'raster-opacity', q('uylar', 0.35, 0.88) * (isOn('uylar') && kadOwnerFeats() ? 0.35 : 1));
   set('joy-kadb', 'fill-opacity', q('uylar', 0.4, 0.92));
-  set('joy-gp-f', 'fill-opacity', q('boshreja', 0.3, 0.8)); set('joy-gp-r', 'fill-opacity', 0.1 * k('boshreja')); set('joy-gp-rl', 'line-opacity', k('boshreja')); set('joy-gp-l', 'line-opacity', 0.9 * k('boshreja')); set('joy-gp-o', 'line-opacity', 0.45 * k('boshreja'));
+  set('joy-gp-f', 'fill-opacity', q('boshreja', 0.3, 0.8)); set('joy-gp-r', 'fill-opacity', 0.1 * k('boshreja')); set('joy-gp-rl', 'line-opacity', k('boshreja')); set('joy-gp-l', 'line-opacity', 0.9 * k('boshreja')); set('joy-gp-o', 'line-opacity', RJ_FAINT * k('boshreja'));
   // uchastkalar: bosh reja bilan birga yoki «Kontur» — faqat chegara (zona rangi oʻqilsin)
-  set('joy-kd-f', 'fill-opacity', V('uchastka').st === 'kontur' || isOn('boshreja') ? 0 : q('uchastka', 0.3, 0.8)); set('joy-kd-l', 'line-opacity', 0.65 * k('uchastka')); set('joy-kd-o', 'line-opacity', 0.45 * k('uchastka'));
+  set('joy-kd-f', 'fill-opacity', V('uchastka').st === 'kontur' || isOn('boshreja') ? 0 : q('uchastka', 0.3, 0.8)); set('joy-kd-l', 'line-opacity', 0.65 * k('uchastka')); set('joy-kd-o', 'line-opacity', RJ_FAINT * k('uchastka'));
   set('joy-heat', 'raster-opacity', V('issiqlik').st === 'doglar' ? Math.min(1, q('issiqlik', 0.6, 1)) : q('issiqlik', 0.3, 0.85) * (V('issiqlik').st === 'izoterma' ? 0.45 : /^(binolar|kochalar)$/.test(V('issiqlik').st) ? 1.15 : 1));
   set('joy-iso', 'line-opacity', Math.max(q('issiqlik', 0.5, 1), q('shovqin', 0.5, 1)));
   set('joy-sun', 'raster-opacity', q('quyosh', 0.35, 0.95));
