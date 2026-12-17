@@ -66,3 +66,47 @@ for (const theme of ['light', 'dark']) test(`aksonometriya: shamol jonli oqim ($
   expect((await parts(page)).n).toBe(1);
   expect(errs).toEqual([]);
 });
+
+/** 16.12 (egasi: «yengil shamol simulyatsiyasi, aynan shamol guli yoʻnalishlari boʻyicha»): «Zich oqim» — zarralar videokartada,
+ *  yerda tezlik maydoni (oqim / yillik), uchala shamol birga, bino balandligi boʻyicha pana. Shader xatosi boʻlsa konsolga chiqadi. */
+type Gx = Ax & { gpuOk: boolean; windGpuParts: number; windAll: boolean; windField: string; windH: boolean; annBusy: boolean; renderer: { debug: { checkShaderErrors: boolean } }; gpu: { sys: { fr: number }[] } | null };
+test('aksonometriya: zich oqim (videokartada)', async ({ page }) => {
+  test.setTimeout(200_000);
+  const errs: string[] = []; await open(page, errs);
+  await expect.poll(() => page.evaluate(() => { const a = (window as unknown as { joyAxo?: Ax }).joyAxo; return a ? a.groups.get('binolar')!.children.length : 0; }), { timeout: 90_000 }).toBeGreaterThan(0);
+  const ok = await page.evaluate(w => { const a = (window as unknown as { joyAxo: Gx }).joyAxo; a.renderer.debug.checkShaderErrors = true; a.inp.wind = w; a.setWindLook('oqim'); return a.gpuOk; }, WIND());
+  test.skip(!ok, 'Bu brauzerda WebGL2 suzuvchi teksturasi yoʻq — zich oqim tugmasi chiqmaydi');
+  const zich = page.locator('#axWindLook button', { hasText: 'Zich oqim' });
+  await expect(page.locator('#axWindLook button')).toHaveText(['Jonli oqim', 'Zich oqim', 'Strelkalar']);
+  await zich.click();
+  await expect(zich).toHaveAttribute('aria-pressed', 'true');
+  const gx = () => page.evaluate(() => { const a = (window as unknown as { joyAxo: Gx }).joyAxo; return { n: a.windGpuParts, cpu: a.windParts, all: a.windAll, f: a.windField, h: a.windH, fr: a.gpu?.sys[0]?.fr ?? 0, look: a.windLook }; });
+  const g0 = await gx(); expect(g0.look).toBe('zich'); expect(g0.n).toBeGreaterThan(10_000); expect(g0.cpu).toBe(0);
+  expect((await parts(page)).n).toBe(0);   // jonli oqim (CPU) zarralari yoʻq
+  if (await page.evaluate(() => (window as unknown as { joyAxo: Ax }).joyAxo.animate)) await expect.poll(async () => (await gx()).fr, { timeout: 10_000 }).toBeGreaterThan(g0.fr + 3);
+  // harakat tekshirildi — qolgan qadamlarda toʻxtatamiz: SwiftShader da har kadr soniyalab chiziladi, bosishlar kadr kutib qoladi
+  await page.evaluate(() => { (window as unknown as { joyAxo: Ax }).joyAxo.animate = false; });
+  // yerdagi maydon: oqim tezligi → legenda m/s; yillik → 16 yoʻnalish hisoblangach legenda oʻzgaradi
+  await page.locator('#axWindField button', { hasText: 'Oqim tezligi' }).click();
+  await expect(page.locator('#axWindLeg')).toContainText('m/s');
+  await page.locator('#axWindField button', { hasText: 'Yillik' }).click();
+  await expect(page.locator('#axWindLeg')).toContainText('Yillik oʻrtacha', { timeout: 30_000 });
+  // uchala shamol birga — hamma bandlar yoniq; bitta shamolni tanlash — qaytadan bittasi
+  await page.locator('#axFlowAll').click();
+  await expect(page.locator('li.axflow.on')).toHaveCount(4);
+  expect((await gx()).all).toBe(true);
+  await page.locator('#axWindH button', { hasText: 'Hisobga olinadi' }).click();
+  expect((await gx()).h).toBe(true);
+  await expect(page.locator('#axWindLeg')).toContainText('Yillik oʻrtacha', { timeout: 30_000 });
+  if (SP) await page.screenshot({ path: `${SP}/akso_shamol_zich.png` });
+  const st = JSON.parse(await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find(k2 => k2.includes('joy-axo'))!) ?? '{}'));
+  expect([st.wl, st.wa, st.wf, st.wh]).toEqual(['zich', true, 'yillik', true]);
+  await page.locator('li.axflow').nth(1).click();
+  await expect(page.locator('li.axflow.on')).toHaveCount(1);
+  expect((await gx()).all).toBe(false);
+  // qaytish — jonli oqim, videokarta zarralari olib tashlanadi
+  await page.locator('#axWindLook button', { hasText: 'Jonli oqim' }).click();
+  const g1 = await gx(); expect(g1.n).toBe(0); expect((await parts(page)).n).toBe(1);
+  await expect(page.locator('#axWindField')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});

@@ -9797,6 +9797,19 @@
 "yetishmagani Master rejada loyiha miqyosida": ["","the shortfall in the master plan at project scale","недостающее — в генплане в масштабе проекта"],
 "Yoʻlaklar": ["","Paths","Дорожки"],
 "Master rejadan, saqlangan": ["","from master plan, kept","из генплана, сохранён"],
-"talab ${a} m² — hovlining ${b} %": ["","required ${a} m² — ${b} % of the courtyard","требуется ${a} м² — ${b} % двора"]
+"talab ${a} m² — hovlining ${b} %": ["","required ${a} m² — ${b} % of the courtyard","требуется ${a} м² — ${b} % двора"],
+"Zich oqim": ["","Dense flow","Плотный поток"],
+"Videokartada hisoblanadigan zich oqim": ["","Dense flow computed on the graphics card","Плотный поток, рассчитываемый на видеокарте"],
+"Shamol maydoni": ["","Wind field","Поле ветра"],
+"Oqim tezligi": ["","Flow speed","Скорость потока"],
+"Yillik": ["","Annual","Годовое"],
+"Bino balandligi": ["","Building height","Высота зданий"],
+"Hisobga olinmaydi": ["","Not considered","Не учитывается"],
+"Hisobga olinadi": ["","Considered","Учитывается"],
+"Bino orqasidagi pana ≈ 2,5 × balandlik (taxminiy qoida, CFD emas)": ["","Lee zone behind a building ≈ 2.5 × its height (rule of thumb, not CFD)","Ветровая тень за зданием ≈ 2,5 × высота (приближённое правило, не CFD)"],
+"Uchala shamol birga": ["","All three winds together","Все три ветра вместе"],
+"Shamol tezligi (taxminiy): 0–${m} m/s": ["","Wind speed (approx.): 0–${m} m/s","Скорость ветра (приблизительно): 0–${m} м/с"],
+"Yillik oʻrtacha tezlik, 10 m (taxminiy): 0–${m} m/s": ["","Annual mean speed at 10 m (approx.): 0–${m} m/s","Среднегодовая скорость на 10 м (приблизительно): 0–${m} м/с"],
+"Yillik maydon hisoblanmoqda…": ["","Computing the annual field…","Расчёт годового поля…"]
 }
 }

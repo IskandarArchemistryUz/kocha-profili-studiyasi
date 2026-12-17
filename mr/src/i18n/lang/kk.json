@@ -9796,5 +9796,18 @@
 "Realizm — rasm boʻlaklab Nano Banana 3 da qayta chiziladi: odamlar, daraxtlar, mashinalar haqiqiy boʻladi (2–4 daqiqa)": "Реализм — сурет Nano Banana 3-те бөлік-бөлікпен қайта салынады: адамдар, ағаштар мен көліктер шынайы болады (2–4 мин)",
 "Realizm: rasm boʻlaklab qayta chizilmoqda… (2–4 daqiqa)": "Реализм: сурет бөлік-бөлікпен қайта салынуда… (2–4 мин)",
 "Realizm ×3": "Реализм ×3",
-"odam, daraxt, mashina haqiqiy · 2–4 daqiqa": "шынайы адамдар, ағаштар, көліктер · 2–4 мин"
+"odam, daraxt, mashina haqiqiy · 2–4 daqiqa": "шынайы адамдар, ағаштар, көліктер · 2–4 мин",
+"Zich oqim": "Тығыз ағын",
+"Videokartada hisoblanadigan zich oqim": "Бейнекартада есептелетін тығыз ағын",
+"Shamol maydoni": "Жел өрісі",
+"Oqim tezligi": "Ағын жылдамдығы",
+"Yillik": "Жылдық",
+"Bino balandligi": "Ғимарат биіктігі",
+"Hisobga olinmaydi": "Ескерілмейді",
+"Hisobga olinadi": "Ескеріледі",
+"Bino orqasidagi pana ≈ 2,5 × balandlik (taxminiy qoida, CFD emas)": "Ғимарат артындағы жел көлеңкесі ≈ 2,5 × биіктік (шамамен ереже, CFD емес)",
+"Uchala shamol birga": "Үш жел бірге",
+"Shamol tezligi (taxminiy): 0–${m} m/s": "Жел жылдамдығы (шамамен): 0–${m} м/с",
+"Yillik oʻrtacha tezlik, 10 m (taxminiy): 0–${m} m/s": "Жылдық орташа жылдамдық, 10 м (шамамен): 0–${m} м/с",
+"Yillik maydon hisoblanmoqda…": "Жылдық өріс есептелуде…"
 }
