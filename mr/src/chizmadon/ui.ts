@@ -601,7 +601,7 @@ export function openChizmadon(host: ChHost): void {
   /* ---------- chap panel: akkordeon ---------- */
   /** 17.12 (egasi: «belgini bossam roʻyxat tepaga chiqib ketadi»): panel qayta chizilganda aylantirish joyi saqlanadi */
   function keepScroll(root: HTMLElement, fn: () => void): void {
-    const SEL = '.ch-scroll[id], .ch-stbox', key = (e: HTMLElement) => e.id || e.className;
+    const SEL = '.ch-scroll[id], .ch-stbox, .ch-stl, .ch-str, .ch-tk-list', key = (e: HTMLElement) => e.id || e.className;
     const pos = [...root.querySelectorAll<HTMLElement>(SEL)].filter(e => e.scrollTop > 0).map(e => [key(e), e.scrollTop] as const);
     fn();
     if (pos.length) { const now = [...root.querySelectorAll<HTMLElement>(SEL)]; for (const [k, t] of pos) { const e = now.find(x => key(x) === k); if (e) e.scrollTop = t; } }

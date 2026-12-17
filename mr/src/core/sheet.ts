@@ -26,7 +26,7 @@ import { offsetLine, projectStreetsGeo, buildNet, asTargets, CURB_R, CURB_R_RECO
 import { landscape, greenBalance, GREEN_86, docCarriage } from './landscape';
 import { szzGreen } from './szzgen';
 import { entryRing } from './parkentry';
-import { freeRect, pickLevel, labelLines, modeMax, type LabelMode } from './labels';
+import { freeRect, labelRect, pickLevel, labelLines, layoutLabel, placeLabel, modeMax, type FreeRect, type LabelBox, type LabelLayout, type LabelLevel, type LabelMode } from './labels';
 import { limitZones, landBalance, hatchSegs, bufferLocal, isActive, LIMIT_NAMES } from './limits';
 import { prodChecks } from './prodcheck';
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
@@ -932,22 +932,37 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   let full = 0, none = 0, short = 0;
   const lblMax = S.labels && !VZ && K !== 'figura' && !inner ? modeMax(o.labelMode ?? 'auto') : 0;
   {
-    const idx = new Map<number, number>(), obst = PR ? [] : nb.map(x => x.r), kM = scale / 1000, max = S.labels ? modeMax(o.labelMode ?? 'auto') : 0, out: string[] = [];
+    const idx = new Map<number, number>(), obst = PR ? [] : nb.map(x => x.r), kM = scale / 1000, max = S.labels ? modeMax(o.labelMode ?? 'auto') : 0, out: string[] = [], placed: LabelBox[] = [];
     const angDeg = (a: number) => -(a - rot) * 180 / Math.PI;
     plan.blocks.forEach(b => {
       const n = (idx.get(b.blockKey) ?? 0) + 1; idx.set(b.blockKey, n);
       const code = b.parcelId ? `D-${b.blockKey + 1}.${n}` : `D-${b.blockKey + 1}`, use = tr(SHORT[b.use] ?? useDef(b.use).name), ar = `${(b.area / 1e4).toFixed(2).replace('.', ',')} ga`;
-      const rect = VZ || K === 'figura' ? null : freeRect(b.rings, obst);
-      const lv = max ? pickLevel(rect, code, use, ar, kM, 3.5, 2.5, max as 0 | 1 | 2 | 3) : 0;
-      plots.push({ code, use: tr(useDef(b.use).name), color: mix(ucol(b.use), GS ? 0.05 : 0.15), full: parcelFill(b.use), ha: b.area / 1e4, level: lv });
-      if (lblMax) { if (lv === lblMax) full++; else if (lv) short++; else none++; }
-      if (!lv || !rect) return;
-      const lines = labelLines(lv, code, use, ar), halo = K === 'zona' ? plotFill(b.use) : PR ? parcelFill(b.use) : '#ffffff';
-      const v = toV(rect.c), fsz = lines.map((_t, i) => i ? 2.5 : 3.5), gapL = 0.35 * 2.5, H = fsz.reduce((a2, b2) => a2 + b2, 0) + gapL * (lines.length - 1);
-      let acc = -H / 2;
-      const body = lines.map((t, i) => { acc += fsz[i]; const yy = acc - fsz[i] * 0.18; acc += gapL; return `<text y="${n2(yy)}" font-size="${T(fsz[i])}"${i === 0 ? ' font-weight="700"' : ''}${i === 0 || (i === lines.length - 1 && lines.length > 1) ? ' font-family="IBM Plex Mono, Menlo, monospace"' : ''}>${esc(t)}</text>`; }).join('');
+      const rect = VZ || K === 'figura' ? null : labelRect(freeRect(b.rings, obst), rot);
+      let lv: LabelLevel = max ? pickLevel(rect, code, use, ar, kM, 3.5, 2.5, max as LabelLevel) : 0;
+      let layout: LabelLayout | null = null, position: LabelBox | null = null, lines: string[] = [];
+      if (rect && max) {
+        const pageRect: FreeRect = { c: toV(rect.c), w: rect.w * k, h: rect.h * k, ang: -(rect.ang - rot) };
+        // 17.12: avval pickLevel darajasidan pastga (3,5 mm kod), sigʻmasa — faqat kod 2,5 mm (tor daha yozuvsiz qolmasin)
+        const tries: [LabelLevel, number, number][] = [];
+        for (let c = (lv || 1) as number; c >= 1; c--) tries.push([c as LabelLevel, 3.5, 2.5]);
+        tries.push([1, 2.5, 2.5]);
+        for (const [cand, big, small] of tries) {
+          const cl = labelLines(cand, code, use, ar), cLay = layoutLabel(cl, big, small), cPos = placeLabel(pageRect, cLay, placed, code);
+          if (cPos) { lv = cand; layout = cLay; position = cPos; lines = cl; break; }
+        }
+      }
+      const drawn = !!position;
+      plots.push({ code, use: tr(useDef(b.use).name), color: mix(ucol(b.use), GS ? 0.05 : 0.15), full: parcelFill(b.use), ha: b.area / 1e4, level: drawn ? lv : 0 });
+      if (lblMax) { if (drawn && lv === lblMax) full++; else if (drawn) short++; else none++; }
+      if (!drawn || !layout || !position) return;
+      placed.push(position);
+      const halo = K === 'zona' ? plotFill(b.use) : PR ? parcelFill(b.use) : '#ffffff';
+      const body = lines.map((t, i) => {
+        const line = layout!.lines[i], mono = line.font !== 'label-sans-400';
+        return `<text y="${n2(line.baseline)}" font-size="${T(line.fontSize)}"${i === 0 ? ' font-weight="700"' : ''}${mono ? ' font-family="IBM Plex Mono, Menlo, monospace"' : ''}>${esc(t)}</text>`;
+      }).join('');
       // 11.11: kulrang parsellarda yozuv rangi — oq yoki qora, qaysi biri kontrastliroq (WCAG)
-      out.push(`<g transform="translate(${n2(v[0])} ${n2(v[1])}) rotate(${n2(angDeg(rect.ang))})" text-anchor="middle" fill="${grey ? inkOn(PG) : '#1d1d1b'}" stroke="${halo}" stroke-width="0.6" stroke-linejoin="round" paint-order="stroke">${body}</g>`);
+      out.push(`<g transform="translate(${n2(position.c[0])} ${n2(position.c[1])}) rotate(${n2(angDeg(rect!.ang))})" text-anchor="middle" fill="${grey ? inkOn(PG) : '#1d1d1b'}" stroke="${halo}" stroke-width="0.6" stroke-linejoin="round" paint-order="stroke">${body}</g>`);
     });
     g('Yer_uchastkalari_yozuvlari', out.join(''));
   }

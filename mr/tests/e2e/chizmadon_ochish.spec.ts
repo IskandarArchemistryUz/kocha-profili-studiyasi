@@ -20,7 +20,7 @@ test('Chizmadon ochilishi: akso navbat bilan, mavzu guruhlari, belgilashda aylan
   await project(page);
   await page.click('#chOpen');
   await expect(page.locator('.ch-start .ch-stbox')).toBeVisible();
-  const top = () => page.evaluate(() => (document.querySelector('.ch-stbox') as HTMLElement).scrollTop);
+  const top = () => page.evaluate(() => (document.querySelector('.ch-start .ch-stl') as HTMLElement).scrollTop);
 
   // mavzular: sukut boʻyicha yigʻiq, sarlavhada «yoqilgan/hammasi»
   const grp = page.locator('#chStMats .ch-stg');
