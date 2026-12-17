@@ -9894,5 +9894,22 @@
 "Boshqa xizmatlardan": "Diğer hizmetlerden",
 "Boshqa materiallar": "Diğer malzemeler",
 "hammasini olib tashlash": "tümünü kaldır",
-"hammasini qoʻshish": "tümünü ekle"
+"hammasini qoʻshish": "tümünü ekle",
+"Garaj": "Garaj",
+"Turar uy": "Konut",
+"Turar joy binosi": "Konut binası",
+"Savdo binosi": "Mağaza binası",
+"Savdo-xizmat binosi": "Ticaret-hizmet binası",
+"Oliy taʼlim binosi": "Üniversite binası",
+"Sanoat binosi": "Sanayi binası",
+"Jamoat binosi": "Kamu binası",
+"Overture Maps": "Overture Maps",
+"OSM: balandlik": "OSM: yükseklik",
+"OSM: qavatlar soni": "OSM: kat sayısı",
+"Taxmin (tur va maydon boʻyicha)": "Tahmin (türe ve alana göre)",
+"${n} qavat · ${h} m": "${n} kat · ${h} m",
+"≈ ${n} qavat · ${h} m": "≈ ${n} kat · ${h} m",
+"Manba: ${s}": "Kaynak: ${s}",
+"OSM da koʻrish": "OSM'de görüntüle",
+"Bino maʼlumoti": "Bina bilgisi"
 }

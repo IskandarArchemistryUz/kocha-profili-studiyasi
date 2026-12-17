@@ -3,6 +3,9 @@ import { windVelocity, type XY as WXY } from './windflow';
 import { WindGpu, gpuSupport, gpuCount, velTexData, FIELD_MAX, FIELD_PAL, type FieldMode } from './windgpu';
 import { annualGrid } from './windann';
 import { bahoParts, bahoMix, BAHO_W0, type BahoKey, type BahoParts } from './joybaho';
+import { pickBuilding, binoInfo } from './binoinfo';
+import './axo-bino.css';
+import type { CtxBuilding } from '../context/osm';
 /**
  * Joyshunos · Aksonometriya («Joy-B» + «Joy-D» maketlari): bitta sahnada OSM binolari soyasi bilan, masofa halqalari va kompas,
  * quyosh yoʻli (21 mart · 21 iyun · 21 dekabr, soatlari bilan), shamol guli va ustun shamol strelkalari, xizmatlar va raqobatchilar belgilari.
@@ -50,6 +53,8 @@ const hex6 = (c: string | undefined) => c && /^#[0-9a-f]{6}$/i.test(c) ? c.toLow
 /** Shamol yoʻnalishlari (asosiy, ikkinchi, uchinchi): sektor azimuti, ulushi, oʻrtacha tezligi */
 export interface AxFlow { deg: number; share: number; v: number; col: string; moved?: boolean }
 export const FLOW_COLS = ['#2f8a5f', '#3a7bd5', '#e07b39'];
+/** Tanlangan bino konturi */
+const BINO_SEL = 0xff6a00;
 /** EPW gulidan eng kuchli 3 yoʻnalish (bir-biridan ≥ 45° uzoq) va har birining oʻrtacha tezligi */
 export function topFlows(w: AxWind): AxFlow[] {
   const mids = w.bins.map((b, i) => i < w.bins.length - 1 ? (b + w.bins[i + 1]) / 2 : b + 1);
@@ -249,6 +254,7 @@ export class Axo {
 
   /* ---------------- sahnani qurish ---------------- */
   setData(inp: AxInput): void {
+    this.closeBino();
     applyCols(inp.cols);
     this.inp = inp; this.R = inp.r;
     for (const g of this.groups.values()) { g.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); }); g.clear(); }
@@ -859,7 +865,8 @@ export class Axo {
   private bindDrag(): void {
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return; const h = this.hit(e); if (!h) return;
+      if (e.button !== 0) return; const h = this.hit(e);
+      if (!h) { this.down = { x: e.clientX, y: e.clientY, t: performance.now() }; return; }
       this.drag = h; this.ctl.enabled = false; el.setPointerCapture(e.pointerId); e.preventDefault();
     });
     el.addEventListener('pointermove', e => {
@@ -887,6 +894,74 @@ export class Axo {
     });
     const end = (e: PointerEvent) => { if (!this.drag) return; this.drag = null; this.ctl.enabled = true; el.style.cursor = ''; try { el.releasePointerCapture(e.pointerId); } catch { /* */ } this.sdirty = true; this.onChange?.(); };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    // bosish (siljimasdan, qisqa) — bino kartochkasi; aylantirish/surish — yoʻq
+    el.addEventListener('pointerup', e => {
+      const d = this.down; this.down = null;
+      if (!d || e.button !== 0 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || performance.now() - d.t > 700) return;
+      this.pickAt(e);
+    });
+    addEventListener('keydown', this.onKey);
+  }
+
+  /* ---------------- binoni bosish: maʼlumot kartochkasi (17.12, Gaaga 3D xaritasidagidek) ---------------- */
+  private down: { x: number; y: number; t: number } | null = null;
+  private bino: { el: HTMLElement; p: THREE.Vector3; line: THREE.LineSegments; w: number; h: number; b: CtxBuilding } | null = null;
+  private onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && this.bino) { e.stopPropagation(); this.closeBino(); } };
+  /** Tanlangan bino (sinov va tashqi UI uchun) */
+  get selected(): CtxBuilding | null { return this.bino?.b ?? null; }
+  private pickAt(e: PointerEvent): void {
+    const inp = this.inp; if (!inp || !this.eff('binolar')) { this.closeBino(); return; }
+    this.ray.setFromCamera(this.ndc(e), this.cam());
+    const g = this.groups.get('binolar')!, meshes: THREE.Mesh[] = [];
+    g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.visible && m.geometry?.getAttribute('fid')) meshes.push(m); });
+    const hit = this.ray.intersectObjects(meshes, false)[0];
+    if (!hit) { this.closeBino(); return; }
+    // kontekst geometriyasida har vertex — bino identifikatori (fid); bir xil id boʻlsa yoki topilmasa — poydevor boʻyicha
+    const fid = (hit.object as THREE.Mesh).geometry.getAttribute('fid') as THREE.BufferAttribute, id = hit.face ? fid.getX(hit.face.a) : NaN;
+    const fr = frame(inp.center), all = inp.bundle.osm.buildings, loc = g.worldToLocal(hit.point.clone());
+    const same = all.filter(b => b.id === id), cand = same.length ? same : all;
+    const i = cand.length === 1 ? 0 : pickBuilding(cand.map(b => (b.rings[0] ?? []).map(fr.toLocal) as WXY[]), [loc.x, -loc.z]);
+    if (i < 0) { this.closeBino(); return; }
+    this.openBino(cand[i]);
+  }
+  private openBino(b: CtxBuilding): void {
+    this.closeBino();
+    const inp = this.inp!, fr = frame(inp.center), ring = b.rings[0].map(fr.toLocal);
+    let base = Infinity, cx = 0, cy = 0, lng = 0, lat = 0;
+    for (const q of ring) { base = Math.min(base, this.H(q[0], q[1])); cx += q[0]; cy += q[1]; }
+    for (const q of b.rings[0]) { lng += q[0]; lat += q[1]; }
+    const n = ring.length; cx /= n; cy /= n; lng /= n; lat /= n;
+    const top = base + b.h, pos: number[] = [];
+    for (let k = 0; k < n; k++) {
+      const a = ring[k], c = ring[(k + 1) % n];
+      pos.push(a[0], base, -a[1], c[0], base, -c[1], a[0], top, -a[1], c[0], top, -c[1], a[0], base, -a[1], a[0], top, -a[1]);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const line = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: BINO_SEL, depthTest: false, transparent: true, opacity: 0.95 }));
+    line.renderOrder = 40; line.userData.binoSel = true; this.groups.get('binolar')!.add(line);
+    const info = binoInfo(b), el = document.createElement('div'), f6 = (v: number) => v.toFixed(6);
+    el.className = 'axo-bino'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tr('Bino maʼlumoti'));
+    const fl = tf(info.approx ? '≈ ${n} qavat · ${h} m' : '${n} qavat · ${h} m', { n: info.floors, h: info.h });
+    el.innerHTML = `<button type="button" class="x" aria-label="${escapeHtml(tr('Yopish'))}">×</button>`
+      + `<b>${escapeHtml(tr(info.kind))}${info.num ? ` · ${escapeHtml(info.num)}` : ''}</b><span>${escapeHtml(fl)}</span>`
+      + `<small>${escapeHtml(tf('Manba: ${s}', { s: info.src }))}</small>`
+      + (info.osm ? `<a href="https://www.openstreetmap.org/query?lat=${f6(lat)}&amp;lon=${f6(lng)}#map=19/${f6(lat)}/${f6(lng)}" target="_blank" rel="noopener">${escapeHtml(tr('OSM da koʻrish'))} ↗</a>` : '');
+    el.querySelector('button')!.addEventListener('click', () => this.closeBino());
+    this.overlay.append(el);
+    this.bino = { el, p: new THREE.Vector3(cx, top, -cy), line, w: el.offsetWidth || 180, h: el.offsetHeight || 80, b };
+    this.dirty = true;
+  }
+  closeBino(): void {
+    const s = this.bino; if (!s) return; this.bino = null;
+    s.el.remove(); s.line.removeFromParent(); s.line.geometry.dispose(); (s.line.material as THREE.Material).dispose(); this.dirty = true;
+  }
+  private placeBino(cam: THREE.Camera, w: number, h: number): void {
+    const s = this.bino; if (!s) return;
+    const [x, y, ok] = this.project(s.p, 'binolar', cam, w, h), vis = ok && this.eff('binolar');
+    s.el.hidden = !vis; if (!vis) return;
+    // kartochka bino tepasida; ekran chetidan chiqmasin
+    const X = Math.min(w - s.w / 2 - 8, Math.max(s.w / 2 + 8, x)), Y = Math.min(h - 8, Math.max(s.h + 20, y));
+    s.el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,calc(-100% - 12px))`;
   }
   resetWind(): void { this.flowDeg = [null, null, null]; this.wind(this.inp?.wind ?? null); this.dirty = true; this.onChange?.(); }
   resetPins(): void { this.pinMoves.clear(); if (this.inp) this.setData(this.inp); }
@@ -1022,6 +1097,7 @@ export class Axo {
     if (this.sdirty) { this.renderer.shadowMap.needsUpdate = true; this.sdirty = false; }
     this.renderer.render(this.scene, cam);
     this.placeLabels(cam, this.host.clientWidth, this.host.clientHeight);
+    this.placeBino(cam, this.host.clientWidth, this.host.clientHeight);
   }
   private project(p: THREE.Vector3, layer: AxLayer, cam: THREE.Camera, w: number, h: number): [number, number, boolean] {
     const v = p.clone(); v.y += this.groups.get(layer)!.position.y; v.project(cam);
@@ -1093,6 +1169,7 @@ export class Axo {
   }
 
   dispose(): void {
+    removeEventListener('keydown', this.onKey); this.closeBino();
     cancelAnimationFrame(this.raf); clearTimeout(this.movT); this.ctl.dispose(); this.ann.job++; this.annW?.terminate(); this.annW = null; this.gpu?.dispose(); this.gpu = null;
     this.scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });
     this.renderer.dispose(); this.renderer.domElement.remove(); this.overlay.remove(); this.svg.remove();
