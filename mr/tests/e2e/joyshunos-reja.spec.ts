@@ -82,6 +82,8 @@ test('reja: bosh reja — nuqta xulosasi, zona pasporti, uslub; yer uchastkalari
   const kd = page.locator('[data-card=uchastka]');
   await expect(kd.locator('.big')).toHaveText('2 uchastka', { timeout: 30_000 });   // 3-uchastka doiradan tashqarida — sanalmaydi
   await expect.poll(() => map('n', 'joy-kd')).toBe('3/2');
+  // tashqi kontur koʻrinib tursin (17.12, saytdagi sinovdan keyin): quyuqroq va fon binolari ustida — joy-kd-f dan yuqorida
+  expect(await page.evaluate(() => { const m = (window as any).joyMap, ids: string[] = m.getStyle().layers.map((l: { id: string }) => l.id); return [m.getPaintProperty('joy-kd-o', 'line-opacity'), ids.indexOf('joy-kd-o') > ids.indexOf('joy-kd-f')]; })).toEqual([0.85, true]);
   await expect(kd).toContainText('turar: 1, noturar: 1');
   await expect(kd.locator('#joyKdAt')).toContainText('Yakka tartibdagi uy');
   await expect(kd).toContainText('kadastr raqami koʻrsatilmaydi');
