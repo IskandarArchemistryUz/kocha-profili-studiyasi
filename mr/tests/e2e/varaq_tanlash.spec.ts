@@ -20,12 +20,13 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`albom tark
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await page.click('[data-step=uchastka]'); await rectSite(page, 200, 160); await house(page);
 
-  // 1) birinchi ochilish — Varaqlar oynasi emas, «Albom tarkibi»; sukut — «Asosiy albom»
+  // 1) birinchi ochilish — Varaqlar oynasi emas, «Albom tarkibi»; 17.12 (egasi): sukut — boʻsh («Oʻzim tanlayman»), «Yaratish» oʻchiq
   await page.click('[data-step=eksport]'); await page.click('#exGx');
   const pick = page.locator('#albumPick');
   await expect(pick).toBeVisible();
   await expect(page.locator('.gx.sh')).toHaveCount(0);
-  await expect(pick.locator('[data-pre=asosiy]')).toHaveAttribute('aria-checked', 'true');
+  await expect(pick.locator('[data-pre=ozim]')).toHaveAttribute('aria-checked', 'true');
+  await expect(pick.locator('#apGo')).toBeDisabled();
   // muhandislik tayyorlash (relyef, vertikal reja, kartogramma) — relyef yuklanmagan: maʼlumot yoʻq, sababi yozilgan; hech biri belgilanmagan
   await expect(pick.locator('[data-g=muhandis] .ap-nd')).toBeVisible();
   await pick.locator('[data-g=muhandis] .ap-gb').click();

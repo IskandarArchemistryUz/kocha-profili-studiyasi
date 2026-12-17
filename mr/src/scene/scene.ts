@@ -3469,6 +3469,47 @@ export class Scene3D {
     p.set(ex, gy(ex, ez), ez); this.ctl.target.set(c.x, gy(c.x, c.z) + 2, c.z);
     this.ctl.update(); this.invalidate();
   }
+  /**
+   * 17.12 (egasi: «varaqda aksonometriya doim bitta burchakdan»): kamera burchagi — kamera qaysi tomondan qaraydi.
+   * az — kamera joyining nishondan yoʻnalishi (gradus, 0 — shimol, 90 — sharq; sukut akso — 225, janubi-gʻarb),
+   * tilt — ufqdan balandlik burchagi (gradus; sukut akso — 39). Reja koʻrinishida — null.
+   */
+  axoAngle(): { az: number; tilt: number } | null {
+    if (this.mode === 'plan') return null;
+    const d = this.cam.position.clone().sub(this.ctl.target), hz = Math.hypot(d.x, d.z);
+    const az = ((Math.atan2(d.x, -d.z) * 180 / Math.PI) % 360 + 360) % 360, tilt = Math.atan2(d.y, hz) * 180 / Math.PI;
+    return { az: Math.round(az), tilt: Math.round(Math.max(5, Math.min(85, tilt))) };
+  }
+  /**
+   * 17.12: akso kadrini loyihaga moslash — uchastka va binolar (balandligi bilan) kamera tekisligiga proyeksiyalanadi,
+   * markaz va masshtab shu kadr nisbatidagi ramkaga (frameRect) sigʻadigan qilinadi. Burchak oʻzgarsa ham rasm kesilmaydi.
+   */
+  fitAxo(doc: Project, ratio: number): void {
+    if (this.mode !== 'axo') return;
+    const fr = frame(doc.origin), fh = doc.settings.floorHeight || 3, P: THREE.Vector3[] = [];
+    const add = (x: number, y: number, z: number) => P.push(new THREE.Vector3(x, this.H(x, y) + z, -y));
+    doc.site?.rings.forEach(r => r.forEach(p => { const q = fr.toLocal(p); add(q[0], q[1], 0); }));
+    doc.buildings.forEach(b => { const top = ((b.z0 ?? 0) + Math.max(0, b.floors)) * fh; b.footprint.forEach(p => { const q = fr.toLocal(p); add(q[0], q[1], 0); add(q[0], q[1], top); }); });
+    if (!P.length) return;
+    const cam = this.ortho; cam.updateMatrixWorld();
+    const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize(), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).normalize(), t = this.ctl.target;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of P) { const d = p.clone().sub(t), x = d.dot(right), y = d.dot(up); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const sh = right.clone().multiplyScalar((x0 + x1) / 2).add(up.clone().multiplyScalar((y0 + y1) / 2));
+    t.add(sh); cam.position.add(sh);
+    const W = this.host.clientWidth || 1, Hh = this.host.clientHeight || 1, r = this.frameRect(ratio || W / Hh);
+    const wpp = Math.max((x1 - x0) / r.w, (y1 - y0) / r.h) * 1.08;   // 4 % chet
+    cam.userData.s = Math.max(10, wpp * Hh / 2); cam.zoom = 1; this.capOrtho(); this.resize();
+    this.ctl.update(); this.invalidate();
+  }
+  /** Akso kamerasini nishon atrofida berilgan burchakka buradi (masofa va masshtab oʻzgarmaydi) */
+  setAxoAngle(az: number, tilt: number): void {
+    if (this.mode !== 'axo') this.setView('axo');
+    const a = az * Math.PI / 180, t = Math.max(5, Math.min(85, tilt)) * Math.PI / 180;
+    const dir = new THREE.Vector3(Math.sin(a) * Math.cos(t), Math.sin(t), -Math.cos(a) * Math.cos(t));
+    this.ortho.position.copy(this.ctl.target).add(dir.multiplyScalar(3000)); this.ortho.up.set(0, 1, 0);
+    this.ctl.update(); this.invalidate();
+  }
   getCamera(): Omit<import('../core/doc').SavedView, 'id' | 'name' | 'frame'> {
     const c = this.cam === this.persp ? this.persp : this.ortho, t = this.ctl.target;
     return { mode: this.mode, pos: [c.position.x, c.position.y, c.position.z], target: [t.x, t.y, t.z], zoom: this.ortho.zoom, lens: this.lens, twoPoint: this.twoPoint };

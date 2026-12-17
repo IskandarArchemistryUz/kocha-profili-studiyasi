@@ -5556,7 +5556,8 @@
 "Turi nomaʼlum ${n} ta katta bino (≥ 3000 m²) bor — sanoat boʻlsa, qoʻlda chizing.": "Поруч ${n} великих будівель (≥ 3000 м²) невідомого типу — якщо це підприємства, намалюйте вручну.",
 "OSM javob bermadi (${e}). Xarita qatlamidan ${n} ta obyekt qoʻshildi — holatini tekshiring.": "OSM не відповів (${e}). З шару карти додано об’єктів: ${n} — перевірте їхній стан.",
 "79-band, 2-jadval, 7-izoh: rekonstruksiya, renovatsiya va murakkab shaharsozlik sharoitida insolyatsiya taʼminlansa jadval masofalari ikki barobargacha qisqaradi (≥ 6 m). Seysmik 2·Hmax (8-izoh) ham yarmiga — TALQIN. Yongʻin masofalari qisqarmaydi.": "П. 79, табл. 2, прим. 7: під час реконструкції, реновації та в складних містобудівних умовах за забезпечення інсоляції табличні відстані можна скоротити до двох разів (≥ 6 м). Сейсмічне 2·Hmax (прим. 8) також удвічі — ТЛУМАЧЕННЯ. Протипожежні відстані не скорочуються.",
-"Seysmik 8+ ballda uzun tarzlar orasi ham yarmiga (2·Hmax → Hmax) qisqartirildi: ${red.filter(p => p.s8).length} juft. TALQIN — 7-izoh «jadvalda keltirilgan masofalar» deydi, 8-izoh shu jadval izohi; ekspertiza bilan kelishilsin.": "За сейсмічності 8+ балів відстань між довгими фасадами також скорочено вдвічі (2·Hmax → Hmax): ${red.filter(p => p.s8).length} пар. ТЛУМАЧЕННЯ — прим. 7 говорить про «відстані, наведені в таблиці», прим. 8 — примітка до тієї ж таблиці; погодити з експертизою.",
+"Seysmik 8+ ballda uzun tarzlar orasi ham yarmiga (2·Hmax → Hmax) qisqartirildi: ${n8} juft.": "За сейсмічності 8+ балів відстань між довгими фасадами також скорочено вдвічі (2·Hmax → Hmax): ${n8} пар.",
+"TALQIN — 7-izoh «jadvalda keltirilgan masofalar» deydi, 8-izoh shu jadval izohi; ekspertiza bilan kelishilsin.": "ТЛУМАЧЕННЯ — прим. 7 говорить про «відстані, наведені в таблиці», прим. 8 — примітка до тієї ж таблиці; погодити з експертизою.",
 "7-izoh: ${redN} ta hovli talabdan tor, lekin yarmidan va 6 m dan keng — insolyatsiya hisobi bilan asoslansin (TALQIN: 7-izoh 3-izohga ham qoʻllandi).": "Режим реконструкції (прим. 7): ${redN} дворів вужчі за норму, але ширші за половину і 6 м — обґрунтувати розрахунком інсоляції (ТЛУМАЧЕННЯ: прим. 7 застосовано і до прим. 3).",
 "79-band, 2-jadval, 3 va 7-izohlar": "П. 79, табл. 2, прим. 3 і 7",
 "Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m — rekonstruksiya rejimi: jadval masofasining yarmi (ShNQ 2.07.01-23, 79-band 2-jadval, 7-izoh; 8-izohga ham qoʻllandi — TALQIN), insolyatsiya hisobi bilan asoslansin": "Ряди в напрямку схід–захід (СанКваН 0102-25, п. 3 і 15); відстань ${Math.round(gap)} м — режим реконструкції: половина табличної відстані (ШНК 2.07.01-23, п. 79 табл. 2, прим. 7; застосовано і до прим. 8 — ТЛУМАЧЕННЯ), обґрунтувати розрахунком інсоляції",
@@ -9870,5 +9871,15 @@
 "Madaniy meros hududi": "Зона культурної спадщини",
 "Ishbilarmonlik markazi": "Діловий центр",
 "MTT hududi": "Територія дошкільних закладів",
-"Transport markazlari": "Транспортні вузли"
+"Transport markazlari": "Транспортні вузли",
+"Kamera burchagi": "Кут камери",
+"saqlangan koʻrinish": "збережений вигляд",
+"Qaysi tomondan": "З якого боку",
+"Sahnada aksonometriya koʻrinishi tanlanmagan": "У сцені не вибрано аксонометричний вигляд",
+"Sahnadagidek": "Як у сцені",
+"Saqlangan koʻrinish": "Збережений вигляд",
+"Yoʻq — burchak boʻyicha": "Немає — за кутом",
+"Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).": "Кут зберігається в цьому аркуші. «Як у сцені» бере поточний вигляд, повернутий у сцені. Зображення береться зі сцени (без масштабу).",
+"Varaq va shtamp": "Аркуш і штамп",
+"nuqtani sudrang": "перетягніть точку"
 }

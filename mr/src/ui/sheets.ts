@@ -85,7 +85,9 @@ export interface SheetsHost {
   /** qaysi varaqdan boshlash (V3 ramkasidan) */
   start?: number;
   /** aksonometriya rasmi (sahnadan, tanlangan uslub va koʻrinish bilan): data URL */
-  axo?: (look: NonNullable<SheetOpts['axo']>['look'], view: string | undefined, detail: boolean, ratio: number, labels?: boolean, gstyle?: string, edit?: AxoEdit) => string;
+  axo?: (look: NonNullable<SheetOpts['axo']>['look'], view: string | undefined, detail: boolean, ratio: number, labels?: boolean, gstyle?: string, edit?: AxoEdit, ang?: { az: number; tilt: number }) => string;
+  /** 17.12: sahnadagi akso burchagi (sahna hozir yoki varaqlarga oʻtishdan oldin akso koʻrinishida boʻlgan; boʻlmasa — null) */
+  axoAngle?: () => { az: number; tilt: number } | null;
   /** c77: oxirgi akso rasmidagi binolar (rasmda bosib tanlash) va sahnada maʼlumoti bor qatlamlar */
   axoPicks?: () => AxoPick[];
   axoLayers?: () => AxoLayerId[];
@@ -222,7 +224,7 @@ export function layersLang(svg: string): string {
 /**
  * 10.12 (egasi: «varaqlarda boshida qandaydir oyna chiqsada odam oʻzi tanlasa qaysi listlarni qoʻshmoqchi»; prototipdan A varianti):
  * albom hali yoʻq — avval «Albom tarkibi» oynasi, faqat tanlangan varaqlar yaratiladi. Albom bor — yangi turlar endi oʻzi qoʻshilmaydi
- * (upgradeSheets, smeta va navbat varaqlari — oynadan); kesim va fasad chiziqlarining varaqlari avvalgidek oʻzi qoʻshiladi.
+ * (upgradeSheets, smeta va navbat varaqlari — oynadan); 17.12: kesim va fasad varaqlari ham oʻzi qoʻshilmaydi, oyna boʻsh tanlov bilan ochiladi.
  * Testlar uchun: localStorage «mr-albom-tanlash» = '0' — oynasiz avvalgi sukut toʻplami (tests/e2e/fx.ts; oynaning oʻz testi — varaq_tanlash.spec.ts).
  */
 const legacyAlbum = (): boolean => { try { return localStorage.getItem('mr-albom-tanlash') === '0'; } catch { return false; } };
@@ -241,6 +243,14 @@ function albumHasOf(doc: Project, host: SheetsHost): AlbumHas {
 /** «Yuklab toʻldirish»: muharrirda yuklab, keyin varaqlar yangi atrof bilan chiziladi (atrof — oyna ochilgandagi nusxa edi) */
 const fillOf = (host: SheetsHost, after: () => void): ((k: FillKind) => Promise<FillRes>) | undefined => host.fill
   ? async k => { const r = await host.fill!(k); host.ctx = host.ctxNow?.() ?? host.ctx; after(); return r; } : undefined;
+/** 17.12: akso varagʻi burchagi — 4 tomon (kamera qayerdan qaraydi) va balandlik; sukut — sahnadagi akso (225°, 39°) */
+const AXO_SIDES: [number, string][] = [[225, 'Janubi-gʻarbdan'], [135, 'Janubi-sharqdan'], [315, 'Shimoli-gʻarbdan'], [45, 'Shimoli-sharqdan']];
+const AXO_TILTS = [30, 39, 50, 65];
+/** 17.12: akso paneli yangi koʻrinishi (qisqa roʻyxat); eski — localStorage sh-akso-ui=eski */
+const aksoNew = (): boolean => { try { return localStorage.getItem('sh-akso-ui') !== 'eski'; } catch { return true; } };
+const axoAng = (o: SheetOpts): { az: number; tilt: number } => ({ az: typeof o.axo?.az === 'number' ? o.axo.az : 225, tilt: typeof o.axo?.tilt === 'number' ? o.axo.tilt : 39 });
+/** Sahnadagi akso burchagi (sahna akso koʻrinishida boʻlmagan boʻlsa — null, sukut qoladi) */
+const sceneAxo = (host: SheetsHost): { az: number; tilt: number } | null => host.axoAngle?.() ?? null;
 export function openGraphics(host: SheetsHost): void {
   if (host.doc.sheets?.length || legacyAlbum()) { openSheets(host); return; }
   const doc = host.doc, plans = planApartments(doc), houses = houseTypes(doc);
@@ -253,8 +263,10 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const own = doc.sheets?.map(s => ({ id: s.id, opts: s.opts }));
   let sheets: SheetDoc[] = init ?? (legacyAlbum() || !own?.length
     ? syncCostSheet(doc, syncStageSheet(doc, syncSecSheets(doc, syncCutSheets(doc, own?.length ? upgradeSheets(doc, own) : defaultSheets(doc)))))
-    : syncSecSheets(doc, syncCutSheets(doc, own)));
+    : own);   // 17.12 (egasi): kesim/fasad varaqlari oʻzi qoʻshilmaydi — «Albom tarkibi» orqali
   try { localStorage.setItem(`mr-sheets-v${SET_V}:${doc.id}`, '1'); } catch { /* */ }
+  // 17.12 (egasi): burchagi yoʻq akso varaqlar — sahnadagi joriy aksonometriya burchagidan (avval doim sukut 225°/39° edi)
+  { const g = sceneAxo(host); if (g) sheets = sheets.map(sh => { const ax = (sh.opts as Partial<SheetOpts>).axo; return (sh.opts as Partial<SheetOpts>).mode === 'akso' && ax?.az == null && !ax?.view ? { ...sh, opts: { ...sh.opts, axo: { ...(ax ?? {}), ...g } } } : sh; }); }
   let styles = [...(doc.sheetStyles ?? [])];
   let cur = Math.max(0, Math.min(sheets.length - 1, host.start ?? 0));
   let open: string | null = null, zoom = 0, loupe = false, hand = false;
@@ -279,7 +291,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const plans = planApartments(doc), houses = houseTypes(doc);
   const axoCache = new Map<string, { url: string; picks: AxoPick[] }>();
   /** c77: akso rasmi kaliti (namuna, kamera, soya, yozuvlar, nisbat, shablon va muharrir sozlamasi) */
-  const axoKey = (o: SheetOpts) => { const L = sheetLayout(o); return `${o.axo?.look ?? 'oq'}|${o.axo?.view ?? ''}|${o.axo?.shadow !== false}|${o.axo?.labels === true}|${(L.vw / L.vh).toFixed(2)}|${o.gstyle ?? ''}|${axoEditKey(normAxoEdit(o.axo?.edit))}`; };
+  const axoKey = (o: SheetOpts) => { const L = sheetLayout(o), g = axoAng(o); return `${o.axo?.look ?? 'oq'}|${o.axo?.view ?? ''}|${g.az}/${g.tilt}|${o.axo?.shadow !== false}|${o.axo?.labels === true}|${(L.vw / L.vh).toFixed(2)}|${o.gstyle ?? ''}|${axoEditKey(normAxoEdit(o.axo?.edit))}`; };
   /** c77: muharrirda tanlangan bino (faqat panel holati) va sahnadagi qatlamlar */
   let axSel: string | null = null;
   const axLayers = new Set<AxoLayerId>(host.axoLayers?.() ?? AXO_LAYER_IDS);
@@ -315,7 +327,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     if (o.mode === 'akso') {
       const L = sheetLayout(o), key = axoKey(o), ed = normAxoEdit(o.axo?.edit);
       let shot = axoCache.get(key);
-      if (!shot && host.axo) { const url = host.axo(o.axo?.look ?? 'oq', o.axo?.view, o.axo?.shadow !== false, L.vw / L.vh, o.axo?.labels === true, o.gstyle, ed); shot = { url, picks: host.axoPicks?.() ?? [] }; axoCache.set(key, shot); }
+      if (!shot && host.axo) { const url = host.axo(o.axo?.look ?? 'oq', o.axo?.view, o.axo?.shadow !== false, L.vw / L.vh, o.axo?.labels === true, o.gstyle, ed, axoAng(o)); shot = { url, picks: host.axoPicks?.() ?? [] }; axoCache.set(key, shot); }
       const url = shot?.url;
       // c77: loyiha binolariga aniq rang berilgan boʻlsa — uslub 4–6 legendasi (sinf ranglari) notoʻgʻri boʻlib qoladi, koʻrsatilmaydi
       const lg = ed?.col?.loyiha ? [] : host.axoLegend?.(o.axo?.look ?? 'oq') ?? [];
@@ -373,6 +385,78 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
       swRow({ id: 'shPGrey', attr: 'grey', hexId: 'shPGreyHex', title: tr('Kulrang tusi'), cp: tr('Parsellar rangi'), sw: PARCEL_GREYS, cur, put, live: v => { val.textContent = v; } }),
       h('span', { class: 't-small' }, tr('och → toʻq'), ' · ', val));
   };
+  /* ---------- 17.12 (egasi, E varianti): akso varagʻi paneli — qisqa roʻyxat, har boʻlim ichkariga kiradi ----------
+   * Boshqaruvlar oʻzgarmaydi (hech biri olib tashlanmagan) — faqat guruhlanadi: renderSide0 elementlariga data-akg yorligʻi,
+   * keyingi yorliqsiz elementlar oldingisiga tegishli. «hide» — aksoga taʼsir qilmaydigan (masshtab). Eski koʻrinish: localStorage sh-akso-ui=eski */
+  let aksoSub: string | null = null, aksoSubCur = -1;
+  const AKSO_GRP = [['tur', 'Varaq turi'], ['namuna', 'Namuna'], ['kamera', 'Kamera'], ['qatlam', 'Qatlamlar va ranglar'], ['bino', 'Binolar'], ['yozuv', 'Yozuvlar'], ['shablon', 'Grafika shabloni'], ['varaq', 'Varaq va shtamp']] as const;
+  const AKSO_LOOK: Record<string, string> = { oq: 'Oq maket', funksiya: 'Funksiya ranglari', fasad: 'Fasadlar', figura: 'Figura-fon', qoralama: 'Qoralama', qavatlilik: 'Qavatlilik', kontekst: 'Loyiha va kontekst', demontaj: 'Saqlanadi va buziladi' };
+  const aksoVal = (o: SheetOpts, k: string): string => {
+    const e = normAxoEdit(o.axo?.edit) ?? {}, g = axoAng(o), v = (host.views ?? []).find(x => x.id === o.axo?.view);
+    switch (k) {
+      case 'tur': return tr('Aksonometriya');
+      case 'namuna': return tr(AKSO_LOOK[o.axo?.look ?? 'oq'] ?? 'Oq maket');
+      case 'kamera': return v ? v.name : `${g.az}° · ${g.tilt}°`;
+      case 'qatlam': { const n = (e.hide?.length ?? 0) + Object.keys(e.col ?? {}).length + (e.trees ? 1 : 0); return n ? tf('${n} oʻzgarish', { n }) : tr('andoza'); }
+      case 'bino': { const m = AXO_MATS.find(x => x.id === e.mat), nb = Object.keys(e.bld ?? {}).length; return `${tr(m?.name ?? 'Namuna')}${nb ? ` · ${nb}` : ''}`; }
+      case 'yozuv': { const n = (o.axo?.labels ? 1 : 0) + Object.values(e.roof ?? {}).filter(Boolean).length; return n ? `${n}` : tr('oʻchiq'); }
+      case 'shablon': return tr(gstyleById(o.gstyle).name);
+      case 'varaq': return o.paper === 'fit' ? tr('Moslash') : `${o.paper} · ${tr(o.landscape ? 'Yotiq' : 'Tik')}`;
+    }
+    return '';
+  };
+  function aksoList(o: SheetOpts): void {
+    const sc = side.querySelector('.sh-scroll'); if (!sc) return;
+    if (aksoSubCur !== cur) { aksoSub = null; aksoSubCur = cur; }
+    const groups = new Map<string, Element[]>(); let g = 'tur';
+    for (const el of [...sc.children]) { const t = el.getAttribute('data-akg'); if (t) g = t; if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(el); }
+    const sub = aksoSub && groups.has(aksoSub) ? aksoSub : null;
+    side.querySelector('.sh-head')?.classList.add('cmp');
+    const CHEV = '<path d="M9 6l6 6-6 6"/>';
+    if (!sub) {
+      sc.replaceChildren(h('div', { class: 'group sh-akso', id: 'shAksoList' }, ...AKSO_GRP.filter(([k]) => groups.has(k)).map(([k, t]) =>
+        h('button', { class: 'li frow', type: 'button', 'data-akso': k, onclick: () => { aksoSub = k; open = k === 'qatlam' || k === 'bino' ? 'axo' : null; renderSide(); drawSel(); const s2 = side.querySelector('.sh-scroll'); if (s2) s2.scrollTop = 0; } },
+          h('span', { class: 'k' }, tr(t)), h('span', { class: 'v t-small' }, aksoVal(o, k)), svgIcon(CHEV)))));
+      return;
+    }
+    const title = AKSO_GRP.find(([k]) => k === sub)![1];
+    sc.replaceChildren(
+      h('button', { class: 'btn btn-sm btn-ghost sh-akso-back', id: 'shAksoBack', type: 'button', onclick: () => { aksoSub = null; open = null; axSel = null; renderSide(); drawSel(); } }, svgIcon('<path d="M15 6l-6 6 6 6"/>'), tr('Aksonometriya')),
+      h('div', { class: 'sh-akso-h', 'data-akso-sub': sub }, tr(title)),
+      ...(groups.get(sub) ?? []));
+  }
+  /** Rasm ustidagi kompas: nuqtani sudrab kamera tomonini tanlash (qoʻyib yuborilganda rasm qayta olinadi) */
+  const comp = h('div', { class: 'sh-compass', id: 'shCompass', hidden: true });
+  function drawCompass(o: SheetOpts): void {
+    const on = o.mode === 'akso' && aksoNew() && !(host.views ?? []).some(v => v.id === o.axo?.view);
+    comp.hidden = !on; if (!on) return;
+    const g = axoAng(o), R = 24, a = g.az * Math.PI / 180, x = 30 + Math.sin(a) * R, y = 30 - Math.cos(a) * R;
+    comp.innerHTML = `<svg width="60" height="60" viewBox="0 0 60 60" role="img" aria-label="${tr('Kamera burchagi')}"><circle cx="30" cy="30" r="27" fill="var(--grouped,#f7f6f3)" stroke="var(--hairline,#ddd)"/><text x="30" y="11" font-size="8" text-anchor="middle" fill="currentColor" opacity=".6">${tr('Sh')}</text><line x1="30" y1="30" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-width="2"/><circle data-cknob="1" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="currentColor"/><circle cx="30" cy="30" r="2.5" fill="currentColor"/></svg><span><b data-cval="1">${g.az}° · ${g.tilt}°</b><span class="t-small">${tr('nuqtani sudrang')}</span></span>`;
+  }
+  { let drag = false, az = 0;
+    const at = (e: PointerEvent) => { const r = comp.querySelector('svg')!.getBoundingClientRect(); return Math.round(((Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI + 360) % 360) / 5) * 5 % 360; };
+    comp.addEventListener('pointerdown', e => { if (!(e.target as Element).closest('svg')) return; drag = true; comp.setPointerCapture(e.pointerId); az = at(e); e.preventDefault(); });
+    comp.addEventListener('pointermove', e => { if (!drag) return; az = at(e); const o = O(), g = axoAng(o), k = comp.querySelector('[data-cknob]') as SVGCircleElement | null, l = comp.querySelector('line'), a = az * Math.PI / 180, x = 30 + Math.sin(a) * 24, y = 30 - Math.cos(a) * 24;
+      k?.setAttribute('cx', x.toFixed(1)); k?.setAttribute('cy', y.toFixed(1)); l?.setAttribute('x2', x.toFixed(1)); l?.setAttribute('y2', y.toFixed(1)); const t = comp.querySelector('[data-cval]'); if (t) t.textContent = `${az}° · ${g.tilt}°`; });
+    comp.addEventListener('pointerup', () => { if (!drag) return; drag = false; const o = O(); set({ axo: { ...(o.axo ?? {}), view: undefined, az, tilt: axoAng(o).tilt } }); }); }
+  /* 17.12 (egasi): akso varagʻida kamera burchagi — qaysi tomondan qarash (4 burchak, ±15°), balandlik, sahnadan olish yoki saqlangan koʻrinish */
+  const axoAngleUi = (o: SheetOpts): HTMLElement[] => {
+    const tile = (attrs: Record<string, unknown>, t: string, sub: string) => h('button', { class: 'tile', title: sub || null, ...attrs }, h('b', {}, t), sub ? h('span', { class: 'sub' }, sub) : '');
+    const g = axoAng(o), byView = !!o.axo?.view && (host.views ?? []).some(v => v.id === o.axo?.view);
+    const setAng = (az: number, tilt = g.tilt) => set({ axo: { ...(o.axo ?? {}), view: undefined, az: ((Math.round(az) % 360) + 360) % 360, tilt } });
+    const scn = host.axoAngle?.() ?? null;
+    return [
+      h('div', { class: 'glabel', 'data-akg': 'kamera' }, h('span', {}, tr('Kamera burchagi')), h('span', { id: 'shAxAngV' }, byView ? tr('saqlangan koʻrinish') : `${g.az}° · ${g.tilt}°`)),
+      h('div', { class: 'tiles c2', id: 'shAxSide', role: 'radiogroup', 'aria-label': tr('Qaysi tomondan') }, ...AXO_SIDES.map(([az, t]) => tile({ 'data-az': az, role: 'radio', 'aria-pressed': !byView && g.az === az, onclick: () => setAng(az) }, tr(t), `${az}°`))),
+      h('div', { class: 'row', style: 'gap:6px' },
+        h('button', { class: 'btn btn-sm', id: 'shAxL', type: 'button', title: tr('Chapga 15° burish'), onclick: () => setAng(g.az - 15) }, '↺ 15°'),
+        h('button', { class: 'btn btn-sm', id: 'shAxR', type: 'button', title: tr('Oʻngga 15° burish'), onclick: () => setAng(g.az + 15) }, '↻ 15°'),
+        h('button', { class: 'btn btn-sm', id: 'shAxScene', type: 'button', disabled: !scn, title: scn ? `${scn.az}° · ${scn.tilt}°` : tr('Sahnada aksonometriya koʻrinishi tanlanmagan'), onclick: () => { if (scn) setAng(scn.az, scn.tilt); } }, tr('Sahnadagidek'))),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Balandlik'))),
+      h('div', { class: 'seg sm', id: 'shAxTilt', role: 'group', 'aria-label': tr('Balandlik') }, ...AXO_TILTS.map(t => h('button', { 'data-tilt': t, 'aria-pressed': !byView && g.tilt === t, onclick: () => setAng(g.az, t) }, `${t}°`))),
+      h('div', { class: 'field' }, h('label', {}, tr('Saqlangan koʻrinish')), dropdown({ id: 'shView', 'aria-label': tr('Saqlangan koʻrinish'), onchange: v => set({ axo: { ...(o.axo ?? {}), view: v || undefined } }) }, [{ value: '', label: tr('Yoʻq — burchak boʻyicha'), selected: !byView }, ...(host.views ?? []).map(v => ({ value: v.id, label: v.name, selected: o.axo?.view === v.id }))])),
+      h('span', { class: 't-small' }, tr('Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).'))];
+  };
   const set = (patch: Partial<SheetOpts>) => { const o = { ...O(), ...patch }; sheets[cur] = { ...sheets[cur], opts: o as unknown as Record<string, unknown> }; persist(); render(); };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(O())); } catch { /* */ } host.save(sheets, styles); };
 
@@ -385,7 +469,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const view = h('div', { class: 'gx-view sh-view', id: 'gxView' });
   const tools = h('div', { class: 'sh-tools glassbar', role: 'toolbar', 'aria-label': tr('Koʻrinish') });
   const lens = h('div', { class: 'sh-loupe', hidden: true });
-  wrap.append(head, h('div', { class: 'sh-body' }, list, side, h('main', { class: 'gx-main sh-main' }, info, view, lens, tools)));
+  wrap.append(head, h('div', { class: 'sh-body' }, list, side, h('main', { class: 'gx-main sh-main' }, info, view, lens, tools, comp)));
   // 22.11: «Koʻcha profili» varagʻi Koʻchasoz grafikasini ishlatadi — u tayyor boʻlganda varaqlar qayta chiziladi
   let rKs = 0;
   const offKs = onKsReady(() => { if (rKs) return; rKs = requestAnimationFrame(() => { rKs = 0; memo.clear(); render(); }); });
@@ -566,7 +650,9 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const edOf = (o: SheetOpts): AxoEdit => structuredClone(normAxoEdit(o.axo?.edit) ?? {});
   const setEd = (f: (e: AxoEdit) => void) => { const o = O(), e = edOf(o); f(e); set({ axo: { ...(o.axo ?? {}), edit: normAxoEdit(e) } }); };
   const bldName = (i: number) => { const b = doc.buildings[i]; return `№ ${i + 1} · ${tr(useDef(b.use).name)} · ${tf('${n} qavat', { n: (b.z0 ?? 0) + b.floors })}`; };
-  function axoSection(o: SheetOpts): HTMLElement {
+  function axoSection(o: SheetOpts, flat: true): (Node | string)[];
+  function axoSection(o: SheetOpts, flat?: false): HTMLElement;
+  function axoSection(o: SheetOpts, flat = false): HTMLElement | (Node | string)[] {
     const e = edOf(o), hid = new Set(e.hide ?? []), n = axoEditCount(e);
     const layerRow = (L: (typeof AXO_LAYERS)[number]) => {
       const id = L.id, isO = open === `A:${id}`, c = e.col?.[id] ?? null, tree = id === 'daraxt';
@@ -593,10 +679,10 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     const txt = h('input', { class: 'input', type: 'text', id: 'shAxBldTxt', maxlength: 60, value: B?.text ?? '', placeholder: bi >= 0 ? tr(useDef(doc.buildings[bi].use).name) : '', 'aria-label': tr('Tom yozuvi') }) as HTMLInputElement;
     txt.onchange = () => setB(b => { b.text = txt.value.trim() || undefined; });
     const nB = Object.keys(e.bld ?? {}).length;
-    return h('div', { class: 'group sh-frows', 'data-sec': 'axo' }, frow('axo', tr('Qatlamlar va ranglar'), n ? tf('${n} oʻzgarish', { n }) : tr('andoza'), () => [
-      h('div', { class: 'glabel' }, h('span', {}, tr('Qatlamlar'))),
+    const body = (): (Node | string)[] => [
+      h('div', { class: 'glabel', 'data-akg': 'qatlam' }, h('span', {}, tr('Qatlamlar'))),
       h('div', { class: 'group flat', id: 'shAxLayers' }, ...AXO_LAYERS.filter(L => axLayers.has(L.id)).map(layerRow)),
-      h('div', { class: 'glabel' }, h('span', {}, tr('Binolar materiali'))),
+      h('div', { class: 'glabel', 'data-akg': 'bino' }, h('span', {}, tr('Binolar materiali'))),
       h('div', { class: 'tiles c3 ax-mats', id: 'shAxMat', role: 'group', 'aria-label': tr('Binolar materiali') },
         h('button', { class: 'tile', type: 'button', 'data-axmat': '', 'aria-pressed': !e.mat, onclick: () => setEd(x => { delete x.mat; }) }, h('b', {}, tr('Namuna'))),
         ...AXO_MATS.map(m => h('button', { class: 'tile', type: 'button', 'data-axmat': m.id, 'aria-pressed': e.mat === m.id, onclick: () => setEd(x => { x.mat = m.id; }) }, h('i', { class: 'ax-mat', style: `background:#${m.color.toString(16).padStart(6, '0')}${m.opacity < 1 ? ';opacity:.7' : ''}` }), h('b', {}, tr(m.name))))),
@@ -611,11 +697,13 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
         h('div', { class: 'field' }, h('label', { for: 'shAxBldTxt' }, tr('Tom yozuvi'), h('span', { class: 'sub' }, ` · ${tr('nom oʻrniga')}`)), txt),
         h('button', { class: 'btn btn-sm btn-block', id: 'shAxBldClr', type: 'button', disabled: !Object.keys(B).length, onclick: () => setEd(x => { if (x.bld) delete x.bld[axSel!]; }) }, tr('Tozalash'))] :
         [h('span', { class: 't-small' }, tr('Rasmda binoni bosing — fasad rangi, materiali va tom yozuvi shu binoga beriladi.'))]),
-      h('div', { class: 'glabel' }, h('span', {}, tr('Tom yozuvlari'))),
+      h('div', { class: 'glabel', 'data-akg': 'yozuv' }, h('span', {}, tr('Tom yozuvlari'))),
       ...([['floors', 'Qavatlar soni', 'shAxRFl'], ['num', 'Bino raqami', 'shAxRNum'], ['name', 'Bino nomi', 'shAxRName']] as const).map(([k, t, id]) =>
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr(t)), sw({ id, label: tr(t), on: e.roof?.[k] === true, onchange: v => setEd(x => { x.roof = { ...(x.roof ?? {}), [k]: v }; }) }))),
-      h('button', { class: 'btn btn-sm btn-block', id: 'shAxAll', type: 'button', onclick: () => { const r = copyAxoEdit(sheets, edOf(O())); sheets = r.sheets; persist(); render(); toast(tf('Sozlama ${n} ta akso varaqqa qoʻllandi', { n: r.n })); } }, tr('Barcha varaqlarga qoʻllash')),
-      h('span', { class: 't-small' }, tr('Faqat koʻrinish — hisob-kitob oʻzgarmaydi. «Andoza» — namuna va grafika shabloni rangi. Funksiya, qavatlilik, kontekst va demontaj namunalarida bino rangi faqat aniq tanlanganda almashadi (material — faqat yuzasi). «Barcha varaqlarga» — butun muharrir sozlamasi (alohida binolar bilan) loyihaning barcha akso varaqlariga koʻchiriladi; namuna va kamera har varaqda oʻziniki.'))]));
+      h('button', { class: 'btn btn-sm btn-block', id: 'shAxAll', type: 'button', 'data-akg': 'qatlam', onclick: () => { const r = copyAxoEdit(sheets, edOf(O())); sheets = r.sheets; persist(); render(); toast(tf('Sozlama ${n} ta akso varaqqa qoʻllandi', { n: r.n })); } }, tr('Barcha varaqlarga qoʻllash')),
+      h('span', { class: 't-small' }, tr('Faqat koʻrinish — hisob-kitob oʻzgarmaydi. «Andoza» — namuna va grafika shabloni rangi. Funksiya, qavatlilik, kontekst va demontaj namunalarida bino rangi faqat aniq tanlanganda almashadi (material — faqat yuzasi). «Barcha varaqlarga» — butun muharrir sozlamasi (alohida binolar bilan) loyihaning barcha akso varaqlariga koʻchiriladi; namuna va kamera har varaqda oʻziniki.'))];
+    if (flat) return body();
+    return h('div', { class: 'group sh-frows', 'data-sec': 'axo' }, frow('axo', tr('Qatlamlar va ranglar'), n ? tf('${n} oʻzgarish', { n }) : tr('andoza'), body));
   }
   /** Tanlangan bino — koʻrinishda koʻk kontur (faqat ekranda; varaq SVG/PDF ga tushmaydi) */
   function drawSel(): void {
@@ -647,7 +735,10 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
       h('button', { class: 'li frow', 'aria-expanded': isOpen, 'data-frow': id, onclick: () => { open = isOpen ? null : id; renderSide(); } }, h('span', { class: 'k' }, title), h('span', { class: 'v t-small' }, val), svgIcon(isOpen ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>')),
       isOpen ? h('div', { class: 'frowin' }, ...body()) : '');
   };
-  function renderSide(): void {
+  /** 17.12 (egasi: «bitta narsani bossam yana tepaga chiqib qolyapti»): oʻng panel qayta chizilganda aylantirish joyi saqlanadi
+   *  (avval faqat render() saqlardi; ochish/yopish, rang tanlash, bino tanlash — renderSide() — panelni tepaga qaytarardi) */
+  function renderSide(): void { const keep = side.querySelector('.sh-scroll')?.scrollTop ?? 0; renderSide0(); const sc = side.querySelector('.sh-scroll'); if (sc) sc.scrollTop = keep; }
+  function renderSide0(): void {
     const o = O(), S = { ...SHEET_DEFAULT.show, ...o.show }, rec = recommendScale(ha, o.kind);
     view.classList.toggle('axpick', o.mode === 'akso' && (open === 'axo' || !!open?.startsWith('A:')));
     const decos: [keyof SheetOpts['show'], string][] = [['title', 'Sarlavha'], ['scaleBar', 'Masshtab chizgʻichi'], ['north', 'Shimol'], ['legend', 'Shartli belgilar'], ['frame', 'Ramka'], ['grid', 'Koordinata toʻri'], ['stamp', 'Shtamp'], ['plotTable', 'Yer uchastkalari jadvali'], ['situation', 'Vaziyat sxemasi'], ['band', 'Pastki lenta (oʻng ustun oʻrniga)'], ['normRefs', 'Meʼyor havolalari']];
@@ -675,7 +766,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
         h('h2', { class: 't-title' }, tr('Varaqlar')),
         h('p', { class: 't-small' }, tr('Masshtabli chizma: namunani tanlang, varaqni sozlang, yuklab oling yoki Chizmadonga yuboring.'))),
       h('div', { class: 'sh-scroll' },
-        h('div', { class: 'seg seg-wrap', id: 'shMode', role: 'tablist' }, ...([['reja', 'Reja'], ['qavat', 'Qavatlar'], ...(plans.length || o.mode === 'shaxmatka' ? [['shaxmatka', 'Shaxmatka'] as const] : []), ...(houses.length || o.mode === 'uy' ? [['uy', 'Uylar'] as const] : []), ['akso', 'Akso'], ...(multiStage(doc) || o.mode === 'fazalar' ? [['fazalar', 'Navbatlar'] as const] : []), ...((hasCost(doc) && tiaOn(doc)) || o.mode === 'tia' ? [['tia', 'TIK'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'smeta' ? [['smeta', 'Smeta'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'moliya' ? [['moliya', 'Moliya'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'sezgirlik' ? [['sezgirlik', 'Sezgirlik'] as const] : []), ...(hasCost(doc) || o.mode === 'swot' ? [['swot', 'SWOT'] as const] : []), ...(doc.cuts?.length || o.mode === 'kesim' ? [['kesim', 'Kesim'] as const] : []), ...(doc.sections?.length || o.mode === 'siluet' ? [['siluet', 'Fasad'] as const] : [])] as const).map(([k, t]) => h('button', { role: 'tab', 'data-mode': k, 'aria-pressed': (o.mode ?? 'reja') === k, onclick: () => set({ mode: k }) }, tr(t)))),
+        h('div', { class: 'seg seg-wrap', id: 'shMode', role: 'tablist', 'data-akg': 'tur' }, ...([['reja', 'Reja'], ['qavat', 'Qavatlar'], ...(plans.length || o.mode === 'shaxmatka' ? [['shaxmatka', 'Shaxmatka'] as const] : []), ...(houses.length || o.mode === 'uy' ? [['uy', 'Uylar'] as const] : []), ['akso', 'Akso'], ...(multiStage(doc) || o.mode === 'fazalar' ? [['fazalar', 'Navbatlar'] as const] : []), ...((hasCost(doc) && tiaOn(doc)) || o.mode === 'tia' ? [['tia', 'TIK'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'smeta' ? [['smeta', 'Smeta'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'moliya' ? [['moliya', 'Moliya'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'sezgirlik' ? [['sezgirlik', 'Sezgirlik'] as const] : []), ...(hasCost(doc) || o.mode === 'swot' ? [['swot', 'SWOT'] as const] : []), ...(doc.cuts?.length || o.mode === 'kesim' ? [['kesim', 'Kesim'] as const] : []), ...(doc.sections?.length || o.mode === 'siluet' ? [['siluet', 'Fasad'] as const] : [])] as const).map(([k, t]) => h('button', { role: 'tab', 'data-mode': k, 'aria-pressed': (o.mode ?? 'reja') === k, onclick: () => { const g = k === 'akso' && o.axo?.az == null && !o.axo?.view ? sceneAxo(host) : null; set(g ? { mode: k, axo: { ...(o.axo ?? {}), ...g } } : { mode: k }); } }, tr(t)))),
         ...(o.mode === 'qavat' ? [
           h('div', { class: 'glabel' }, h('span', {}, tr('Namuna'))),
           h('div', { class: 'tiles c2' }, ...([['rang', 'Xonadonlar rangda', 'turi boʻyicha'], ['bir', 'Bir rang', 'oq-qora']] as const).map(([k, t, n]) => tile({ 'data-plook': k, 'aria-pressed': (o.plan?.look ?? 'rang') === k, onclick: () => set({ plan: { ...(o.plan ?? {}), look: k } }) }, tr(t), tr(n)))),
@@ -724,13 +815,12 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
           h('div', { class: 'seg sm', id: 'shSilVex', role: 'group', 'aria-label': tr('Relyef: vertikal boʻrttirish') }, ...([1, 2, 5, 10] as const).map(v => h('button', { 'data-vex': v, 'aria-pressed': (o.silVex ?? 1) === v, onclick: () => set({ silVex: v }) }, v === 1 ? tr('Yoʻq') : `×${v}`))),
           h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Tahlil qatlami'), h('span', { class: 'sub' }, tr('quyosh va qishki soya, shamol, yer usti suvi — sxematik'))), sw({ id: 'shSilTahlil', label: tr('Tahlil qatlami'), on: o.silTahlil === true, onchange: v => set({ silTahlil: v }) }))] : []),
         ...(o.mode === 'akso' ? [
-          h('div', { class: 'glabel' }, h('span', {}, tr('Namuna'))),
+          h('div', { class: 'glabel', 'data-akg': 'namuna' }, h('span', {}, tr('Namuna'))),
           h('div', { class: 'tiles c2' }, ...([['oq', 'Oq maket'], ['funksiya', 'Funksiya ranglari'], ['fasad', 'Fasadlar'], ['figura', 'Figura-fon'], ['qoralama', 'Qoralama'], ['qavatlilik', 'Qavatlilik'], ['kontekst', 'Loyiha va kontekst'], ['demontaj', 'Saqlanadi va buziladi']] as const).map(([k, t]) => tile({ 'data-alook': k, 'aria-pressed': (o.axo?.look ?? 'oq') === k, onclick: () => set({ axo: { ...(o.axo ?? {}), look: k } }) }, tr(t), ''))),
-          h('div', { class: 'field' }, h('label', {}, tr('Kamera')), dropdown({ id: 'shView', 'aria-label': tr('Kamera'), onchange: v => set({ axo: { ...(o.axo ?? {}), view: v || undefined } }) }, [{ value: '', label: tr('Joriy aksonometriya'), selected: !o.axo?.view }, ...(host.views ?? []).map(v => ({ value: v.id, label: v.name, selected: o.axo?.view === v.id }))])),
-          h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Fasad derazalari'), h('span', { class: 'sub' }, tr('7-qadamdan'))), sw({ label: tr('Fasad derazalari'), on: o.axo?.shadow !== false, onchange: v => set({ axo: { ...(o.axo ?? {}), shadow: v } }) })),
-          h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Yozuvlar'), h('span', { class: 'sub' }, tr('daha nomi va maydoni, UMN, koʻcha nomlari'))), sw({ id: 'shAxoLab', label: tr('Yozuvlar'), on: o.axo?.labels === true, onchange: v => set({ axo: { ...(o.axo ?? {}), labels: v } }) })),
-          h('span', { class: 't-small' }, tr('Kamera — saqlangan koʻrinishlardan; rasm sahnadan olinadi (masshtabsiz).')),
-          axoSection(o)] : []),
+          ...axoAngleUi(o),
+          h('div', { class: 'li', 'data-akg': 'namuna' }, h('span', { class: 'k' }, tr('Fasad derazalari'), h('span', { class: 'sub' }, tr('7-qadamdan'))), sw({ label: tr('Fasad derazalari'), on: o.axo?.shadow !== false, onchange: v => set({ axo: { ...(o.axo ?? {}), shadow: v } }) })),
+          h('div', { class: 'li', 'data-akg': 'yozuv' }, h('span', { class: 'k' }, tr('Yozuvlar'), h('span', { class: 'sub' }, tr('daha nomi va maydoni, UMN, koʻcha nomlari'))), sw({ id: 'shAxoLab', label: tr('Yozuvlar'), on: o.axo?.labels === true, onchange: v => set({ axo: { ...(o.axo ?? {}), labels: v } }) })),
+                    ...(aksoNew() ? axoSection(o, true) : [axoSection(o)])] : []),
         ...((o.mode ?? 'reja') === 'reja' ? [
         h('div', { class: 'glabel' }, h('span', {}, tr('Namuna')), h('span', {}, `${SHEET_KINDS.length} + ${tr('uslublar')}`)),
         h('div', { class: 'tiles c2 gx-kinds', role: 'radiogroup', 'aria-label': tr('Varaq turi') },
@@ -749,16 +839,16 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
         ] : []),
         // c74: grafika shabloni (ranglar, chiziq, atrof, daraxtlar) — varaq sozlamasi; «Barcha varaqlarga» — butun albomga
         ...((o.mode ?? 'reja') === 'reja' || o.mode === 'akso' ? [
-          h('div', { class: 'glabel', 'data-sec': 'gstyle' }, h('span', {}, tr('Grafika shabloni')), h('span', {}, tr(gstyleById(o.gstyle).name))),
+          h('div', { class: 'glabel', 'data-sec': 'gstyle', 'data-akg': 'shablon' }, h('span', {}, tr('Grafika shabloni')), h('span', {}, tr(gstyleById(o.gstyle).name))),
           gstylePicker('shGStyle', o.gstyle, v => set({ gstyle: v === 'joriy' ? undefined : v })),
           ...(o.kind === 'parsel' && (o.mode ?? 'reja') === 'reja' ? [h('div', { class: 'field' }, h('label', {}, tr('Yer uchastkalari')), h('div', { class: 'seg sm', id: 'shParcel' }, ...([['rang', 'Funksiya rangida'], ['kulrang', 'Bir xil kulrang']] as const).map(([k, t]) => h('button', { 'data-parcel': k, 'aria-pressed': (o.parcel ?? 'rang') === k, onclick: () => set({ parcel: k === 'rang' ? undefined : k }) }, tr(t))))),
             ...(o.parcel === 'kulrang' ? [greyPick(o)] : [])] : []),
           h('button', { class: 'btn btn-sm btn-block', id: 'shGStyleAll', onclick: () => { const g = O().gstyle; sheets = sheets.map(x => ({ ...x, opts: { ...x.opts, gstyle: g } })); persist(); render(); toast(tf('Shablon ${n} varaqqa qoʻllandi', { n: sheets.length })); } }, tr('Barcha varaqlarga qoʻllash')),
           h('span', { class: 't-small' }, tr('Shablon funksiyalar ranglarini, atrof (och fon xarita), chiziq qalinligini va daraxtlarni almashtiradi. Shartli belgilar tuzilishi oʻzgarmaydi.'))] : []),
-        h('div', { class: 'glabel', 'data-sec': 'sheet' }, h('span', {}, tr('Varaq'))),
+        h('div', { class: 'glabel', 'data-sec': 'sheet', 'data-akg': 'varaq' }, h('span', {}, tr('Varaq'))),
         h('div', { class: 'field' }, h('label', {}, tr('Format')), h('div', { class: 'seg sm', id: 'gxPaper' }, ...(['fit', 'A4', 'A3', 'A2', 'A1', 'A0'] as Paper[]).map(p => h('button', { 'data-v': p, 'aria-pressed': o.paper === p, onclick: () => set({ paper: p }) }, p === 'fit' ? tr('Moslash') : p)))),
         h('div', { class: 'field' }, h('label', {}, tr('Yoʻnalish')), h('div', { class: 'seg sm', id: 'gxOrient' }, h('button', { 'data-v': 'true', 'aria-pressed': o.landscape, disabled: o.paper === 'fit', onclick: () => set({ landscape: true }) }, tr('Yotiq')), h('button', { 'data-v': 'false', 'aria-pressed': !o.landscape, disabled: o.paper === 'fit', onclick: () => set({ landscape: false }) }, tr('Tik')))),
-        h('div', { class: 'field' }, h('label', {}, tr('Masshtab')),
+        h('div', { class: 'field', 'data-akg': o.mode === 'akso' ? 'hide' : null }, h('label', {}, tr('Masshtab')),
           h('div', { class: 'tiles c3', id: 'gxScale' }, tile({ 'data-scale': 0, 'aria-pressed': !o.scale, onclick: () => set({ scale: 0 }) }, tr('Avto'), ''), ...SCALES.map(v => tile({ 'data-scale': v, 'aria-pressed': o.scale === v, onclick: () => set({ scale: v }) }, `1:${v.toLocaleString('ru-RU')}`, ''))),
           h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('span', { class: 't-small', style: 'white-space:nowrap' }, tr('Ixtiyoriy') + ' 1:'), custom)),
         h('div', { class: 'row', style: 'gap:6px;align-items:flex-start' }, h('span', { class: 't-small', style: 'flex:1' }, tf('Tavsiya: 1:${s} — hudud ${ha} ga.', { s: rec.scale.toLocaleString('ru-RU'), ha: fmt(ha, 1) })), h('span', { class: 'chip warn', title: tr('VM 497-son qarori va ShNQ 2.07.01-23 masshtabni koʻrsatmaydi — amaliyotdagi odat, tasdiqlanmagan') }, tr('andoza')),
@@ -767,12 +857,13 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
         h('div', { class: 'glabel', 'data-sec': 'lbl' }, h('span', {}, tr('Yozuvlar')), h('span', {}, `${last.labels.full} / ${last.labels.total} ${tr('toʻliq')}`)),
         h('div', { class: 'seg sm', id: 'gxLabels' }, ...LABEL_MODES.map(m => h('button', { 'data-lmode': m.id, title: tr(m.name), 'aria-pressed': (o.labelMode ?? 'auto') === m.id, onclick: () => set({ labelMode: m.id as LabelMode }) }, tr(({ auto: 'Avto', full: 'Toʻliq', codeArea: 'Kod + ga', code: 'Kod', off: 'Yoʻq' } as Record<string, string>)[m.id])))),
         h('span', { class: 't-small' }, tr('Kod 3,5 mm, qolgani 2,5 mm (GOST 2.304-81). Sigʻmagani «Yer uchastkalari» jadvalida.'))] : []),
-        h('div', { class: 'group sh-frows' },
+        h('div', { class: 'group sh-frows', 'data-akg': 'varaq' },
           frow('deco', tr('Bezaklar'), `${nDeco} / ${decos.length}`, () => [
             h('div', { class: 'group flat' }, ...decos.map(([k, t]) => h('div', { class: 'li' }, check(h('span', { class: 'k' }, tr(t)), { checked: k === 'band' ? bandOn(o) : !!S[k], 'data-show': k, onchange: v => set({ show: { ...S, [k]: v } }) })))),
             S.grid ? h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Toʻr qadami'), h('span', { class: 'sub' }, tr('0 — avtomatik'))), stepper({ label: tr('Toʻr qadami'), min: 0, max: 2000, step: 50, value: o.gridStep ?? 0, unit: 'm', onchange: v => set({ gridStep: v }) })) : '',
             h('div', { class: 'field' }, h('label', {}, tr('Shrift')), dropdown({ 'aria-label': tr('Shrift'), id: 'gxFont', onchange: v => set({ font: v }) }, FONTS.map(f => ({ value: f, label: f, selected: (o.font ?? 'Archivo') === f }))))]),
-          frow('lay', tr('Qatlamlar'), `${nLay} / ${SHEET_LAYERS.length}`, () => SHEET_LAYERS.map(l => layerRow(l.id))),
+          // 17.12: reja qatlamlari aksonometriya rasmiga taʼsir qilmaydi — akso varagʻida koʻrsatilmaydi
+          o.mode === 'akso' && aksoNew() ? '' : frow('lay', tr('Qatlamlar'), `${nLay} / ${SHEET_LAYERS.length}`, () => SHEET_LAYERS.map(l => layerRow(l.id))),
           frow('stamp', tr('Sarlavha va shtamp'), o.title || doc.name, () => {
             const inp = (id: string, label: string, val: string, on: (v: string) => void, ph = '') => { const e = h('input', { class: 'input', type: 'text', id, value: val, placeholder: ph, 'aria-label': label }) as HTMLInputElement; e.onchange = () => on(e.value); return h('div', { class: 'field' }, h('label', { for: id }, label), e); };
             const st = o.stamp ?? {};
@@ -787,8 +878,9 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
             h('button', { class: 'btn btn-sm btn-block', id: 'shStyleReset', onclick: () => set({ ...norm({ kind: O().kind }), title: O().title, stamp: O().stamp, center: O().center, rot: O().rot }) }, tr('Asliga')),
             styles.length ? h('div', { class: 'group' }, ...styles.map(st => h('div', { class: 'li' }, h('span', { class: 'k' }, st.name), h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': tr('Oʻchirish'), onclick: () => { styles = styles.filter(x => x !== st); persist(); render(); } }, svgIcon(IC.trash))))) : '',
             h('span', { class: 't-small' }, tr('Uslub loyiha faylida saqlanadi va «Namuna» qatoriga qoʻshiladi.'))])),
-        h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Qanday ishlaydi')), h('div', {}, tr('SVG va PDF haqiqiy oʻlchamda (mm), har qatlam alohida nomli guruh — Illustrator va Inkscape qatlamlarni koʻradi. Masshtab «Avto» — hudud tanlangan formatga hoshiyalar va oʻng ustun bilan sigʻadigan eng yirik standart masshtab. Master reja uchun masshtab meʼyorda yoʻq (VM 497-son qarori, ShNQ 2.07.01-23) — tavsiya «andoza». Varaq doim oq.')))),
+        h('details', { class: 'how', 'data-akg': 'varaq' }, h('summary', {}, svgIcon(IC.info), tr('Qanday ishlaydi')), h('div', {}, tr('SVG va PDF haqiqiy oʻlchamda (mm), har qatlam alohida nomli guruh — Illustrator va Inkscape qatlamlarni koʻradi. Masshtab «Avto» — hudud tanlangan formatga hoshiyalar va oʻng ustun bilan sigʻadigan eng yirik standart masshtab. Master reja uchun masshtab meʼyorda yoʻq (VM 497-son qarori, ShNQ 2.07.01-23) — tavsiya «andoza». Varaq doim oq.')))),
       h('div', { class: 'sh-foot' }, dl, toCh));
+    if (o.mode === 'akso' && aksoNew()) aksoList(o);
   }
 
   function render(): void {
@@ -801,7 +893,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     info.replaceChildren(h('span', {}, `${o.paper === 'fit' ? tr('Moslash') : o.paper} · ${fmt(last.widthMm, 0)} × ${fmt(last.heightMm, 0)} mm · ${o.mode === 'qavat' || o.mode === 'akso' || o.mode === 'uy' || o.mode === 'shaxmatka' ? (innerLabel.get(last) ?? '') : `M 1:${last.scale}`}${host.ctx || o.mode === 'qavat' || o.mode === 'uy' || o.mode === 'shaxmatka' ? '' : ` · ${tr('atrof yuklanmagan')}`}`));
     const n = sheetChecks(last, o, tr).filter(c => !c.ok).length;
     checksBtn.className = `chip ${n ? 'warn' : 'ok'} sh-checks`; checksBtn.replaceChildren(h('i'), n ? tf('${n} ta eslatma', { n }) : tr('Eslatma yoʻq'));
-    renderList(); renderSide(); applyZoom(); drawSel();
+    renderList(); renderSide(); applyZoom(); drawSel(); drawCompass(o);
     const sc = side.querySelector('.sh-scroll'); if (sc) sc.scrollTop = keep;
   }
 
