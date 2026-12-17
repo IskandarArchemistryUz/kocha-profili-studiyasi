@@ -44,8 +44,10 @@ const hexN = (s: string) => parseInt(s.replace('#', ''), 16) || 0;
 const ACI: [number, number][] = [[1, 0xff0000], [2, 0xffff00], [3, 0x00ff00], [4, 0x00ffff], [5, 0x0000ff], [6, 0xff00ff], [7, 0xffffff], [8, 0x808080], [9, 0xc0c0c0], [30, 0xff7f00], [40, 0xffbf00], [62, 0x7f7f00], [94, 0x007f00], [140, 0x007fff], [150, 0x0080ff], [211, 0xff00bf], [252, 0x969696], [254, 0xdddddd]];
 const aci = (c: number) => { let best = 7, bd = Infinity; for (const [n, v] of ACI) { const d = ((v >> 16) - (c >> 16)) ** 2 + (((v >> 8) & 255) - ((c >> 8) & 255)) ** 2 + ((v & 255) - (c & 255)) ** 2; if (d < bd) { bd = d; best = n; } } return best; };
 
-/** AutoCAD qatlam nomida taqiqlangan belgilar: < > / \ " : ; ? * | = ` */
-export const layerSafe = (s: string) => s.replace(/[<>/\\":;?*|=`]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120);
+/** AutoCAD qatlam nomida taqiqlangan belgilar: < > / \ " : ; ? * | = ` va vergul (AutoCAD uni roʻyxat ajratgichi deb oladi).
+ *  17.12: «Woodland, scrub» qatlami Autodesk Viewer ni yiqitdi (E1 ochildi, E2 — faqat qatlam nomlari qoʻshilgan — yiqildi).
+ *  ASCII apostrof (koʻrsatish yozuvidagi ') — ʻ (U+02BB, oʻzbek harfi; DXF 2007 da xom UTF-8). */
+export const layerSafe = (s: string) => s.replace(/,/g, '').replace(/['’‘`]/g, 'ʻ').replace(/[<>/\\":;?*|=]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120);
 
 export async function toDxfFull({ doc, ctx, kept = [], t, r12 = false }: FullDxfIn): Promise<string> {
   const X = await import('@tarikjabiri/dxf');

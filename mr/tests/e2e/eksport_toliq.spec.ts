@@ -118,6 +118,7 @@ test('toʻliq DXF: barcha qatlamlar; inglizcha interfeysda DXF, XLSX, SVG ingliz
   expect(count(full, 'HATCH')).toBeGreaterThan(20);
   expect(full).toContain('AC1021');
   expect(full, 'AutoCAD: LAYOUT va ACAD_LAYOUT boʻlishi shart').toContain('ACAD_LAYOUT');
+  expect(Lz.filter(n => /[,'`<>/\\":;?*|=]/.test(n)), 'qatlam nomida vergul, apostrof va taqiqlangan belgi yoʻq (Autodesk Viewer yiqilgan, 17.12)').toEqual([]);
   // R12 nusxa (16.12): istalgan AutoCAD ochadi — AC1009, HATCH oʻrniga SOLID, qatlam nomida ASCII
   const r12 = (await dl(page, '#exDxfR12')).toString('latin1');
   expect(r12).toContain('AC1009'); expect(count(r12, 'HATCH')).toBe(0); expect(count(r12, 'SOLID')).toBeGreaterThan(40);
