@@ -1,1 +1,0 @@
-export{t as buyDialog}from"./buy-vDk_tKp4.js";

@@ -9882,6 +9882,7 @@
 "Madaniy meros hududi": ["","Cultural heritage area","Зона культурного наследия"],
 "Ishbilarmonlik markazi": ["","Business centre","Деловой центр"],
 "MTT hududi": ["","Preschool area","Территория дошкольных учреждений"],
-"Transport markazlari": ["","Transport hubs","Транспортные узлы"]
+"Transport markazlari": ["","Transport hubs","Транспортные узлы"],
+"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": ["","From the Master plan: ${n} — no courtyard found, block boundary used","Из Мастер-плана: ${n} — двор не выделился, взята граница квартала"]
 }
 }

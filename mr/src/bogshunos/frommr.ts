@@ -11,7 +11,7 @@ import { profileById, profileWidth, type PartKind } from '../core/profiles';
 import { frame, area, type XY } from '../core/geo';
 
 export type LL = [number, number];
-export interface MrCand { id: string; name: string; kind: 'park' | 'hovli' | 'uchastka'; ring: LL[]; ha: number }
+export interface MrCand { id: string; name: string; kind: 'park' | 'hovli' | 'blok' | 'uchastka'; ring: LL[]; ha: number }
 
 const RES = new Set(['turar', 'yakka', 'aralash']);
 const close = (r: XY[]): [number, number][] => { const o = r.map(p => [p[0], p[1]] as [number, number]); const a = o[0], b = o[o.length - 1]; return a[0] === b[0] && a[1] === b[1] ? o : [...o, a]; };
@@ -46,6 +46,15 @@ function courtyard(block: XY[], foot: XY[][]): { ring: XY[]; net: number } | nul
   } catch { return null; }
 }
 
+/** Master reja bilan bir xil daha kodi (core/units.ts: D-<blockKey+1>, parsellarda D-<blockKey+1>.<n>) */
+export function blockCode(blocks: ReturnType<typeof computePlan>['blocks'], i: number): string {
+  const b = blocks[i]; if (!b) return `D-${i + 1}`;
+  if (!b.parcelId) return `D-${b.blockKey + 1}`;
+  let n = 0;
+  for (let j = 0; j <= i; j++) if (blocks[j].blockKey === b.blockKey) n++;
+  return `D-${b.blockKey + 1}.${n}`;
+}
+
 export function mrCandidates(doc: Project): MrCand[] {
   const fr = frame(doc.origin), out: MrCand[] = [];
   const toLL = (r: XY[]): LL[] => r.map(p => fr.toGeo(p) as LL);
@@ -53,9 +62,11 @@ export function mrCandidates(doc: Project): MrCand[] {
   let blocks: ReturnType<typeof computePlan>['blocks'] = [];
   try { blocks = computePlan(doc).blocks; } catch { blocks = []; }
   const foot = doc.buildings.filter(b => b.floors > 0).map(b => b.footprint.map(fr.toLocal));
+  const idx = new Map<number, number>();
   blocks.forEach((b, i) => {
+    const n = (idx.get(b.blockKey) ?? 0) + 1; idx.set(b.blockKey, n);
     const ring = b.rings[0]; if (!ring || ring.length < 3) return;
-    const name = `D-${i + 1}`;
+    const name = b.parcelId ? `D-${b.blockKey + 1}.${n}` : `D-${b.blockKey + 1}`;
     if (b.use === 'yashil') out.push({ id: `park:${i}`, name: `Park · ${name}`, kind: 'park', ring: toLL(ring), ha: area(ring) / 10000 });
     else if (RES.has(b.use)) {
       const inside = foot.filter(f => f.some(p => pointIn(p, ring)));
@@ -64,6 +75,101 @@ export function mrCandidates(doc: Project): MrCand[] {
   });
   if (site && site.length >= 3) out.push({ id: 'uchastka', name: 'Loyiha uchastkasi', kind: 'uchastka', ring: site.map(p => [p[0], p[1]] as LL), ha: area(site.map(fr.toLocal)) / 10000 });
   return out;
+}
+
+/** URL `?blk=` parametrini `computePlan(doc).blocks` indeksiga oʻgirish */
+export function parseBlk(search: string): number | null {
+  const raw = new URLSearchParams(search).get('blk');
+  if (raw == null || !/^\d+$/.test(raw.trim())) return null;
+  const n = Number(raw.trim());
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/** `blk` dahada hovli chiqmaganda (courtyard() null yoki boshqa vazifa): blok chegarasidan nomzod */
+export function mrBlockCand(doc: Project, bi: number): MrCand | null {
+  let blocks: ReturnType<typeof computePlan>['blocks'] = [];
+  try { blocks = computePlan(doc).blocks; } catch { return null; }
+  const b = blocks[bi], ring = b?.rings[0];
+  if (!b || !ring || ring.length < 3) return null;
+  const fr = frame(doc.origin), code = blockCode(blocks, bi);
+  const kind: MrCand['kind'] = b.use === 'yashil' ? 'park' : RES.has(b.use) ? 'hovli' : 'blok';
+  const pref = kind === 'park' ? 'Park' : kind === 'hovli' ? 'Hovli' : 'Daha';
+  return { id: `${kind}:${bi}`, name: `${pref} · ${code}`, kind, ring: ring.map(p => fr.toGeo(p) as LL), ha: area(ring) / 10000 };
+}
+
+/**
+ * Master rejadan ochilganda qaysi hududni tanlash:
+ * - `blk` bor boʻlsa: `hovli:<blk>` / `park:<blk>`, topilmasa — blok chegarasi (`fallback: true`); jim parkka oʻtmaydi.
+ * - `blk` yoʻq boʻlsa: saqlangan hudud boʻlsa — null (oʻsha qoladi); boʻlmasa — eng katta hovli, hovli yoʻq boʻlsa park.
+ */
+export function selectMrCand(doc: Project, cands: MrCand[], blk: number | null, hasSite: boolean): { cand: MrCand; fallback: boolean; fromBlk: boolean } | null {
+  if (blk != null) {
+    const exact = cands.find(c => c.id === `hovli:${blk}` || c.id === `park:${blk}`);
+    if (exact) return { cand: exact, fallback: false, fromBlk: true };
+    const fb = mrBlockCand(doc, blk);
+    return fb ? { cand: fb, fallback: true, fromBlk: true } : null;
+  }
+  if (hasSite) return null;
+  const pick = [...cands].filter(c => c.kind === 'hovli').sort((a, b) => b.ha - a.ha)[0]
+    ?? cands.find(c => c.kind === 'park')
+    ?? null;
+  return pick ? { cand: pick, fallback: false, fromBlk: false } : null;
+}
+
+export interface MapInitView {
+  center: LL;
+  zoom: number;
+  bounds?: [LL, LL];
+}
+
+/** Halqa koordinatalaridan geografik chegara va markaz */
+export function ringBounds(ring: LL[]): { bounds: [LL, LL]; center: LL } | null {
+  if (!ring.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of ring) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  if (!Number.isFinite(x0)) return null;
+  return { bounds: [[x0, y0], [x1, y1]], center: [(x0 + x1) / 2, (y0 + y1) / 2] };
+}
+
+/**
+ * Xarita yaratilishidan oldingi boshlangʻich kamera (sukut Amir Temur koʻrinmasin):
+ * 1) Tanlangan hudud (`siteRing`) boʻlsa — uning chegarasi (`bounds`) va markazi;
+ * 2) Aks holda Master reja hujjati (`doc`) boʻlsa — loyiha uchastkasi (`doc.site`) yoki `doc.origin`;
+ * 3) Aks holda saqlangan / sukut `fallbackCenter`, `fallbackZoom`.
+ */
+export function initialMapView(
+  siteRing: LL[] | null,
+  doc: Pick<Project, 'origin' | 'site'> | null,
+  fallbackCenter: LL,
+  fallbackZoom: number,
+): MapInitView {
+  if (siteRing?.length) {
+    const rb = ringBounds(siteRing);
+    if (rb) {
+      const hasSpan = rb.bounds[1][0] > rb.bounds[0][0] || rb.bounds[1][1] > rb.bounds[0][1];
+      return { center: rb.center, zoom: 17, ...(hasSpan ? { bounds: rb.bounds } : {}) };
+    }
+  }
+  if (doc) {
+    const sr = doc.site?.rings?.[0] as LL[] | undefined;
+    if (sr?.length) {
+      const rb = ringBounds(sr);
+      if (rb) {
+        const hasSpan = rb.bounds[1][0] > rb.bounds[0][0] || rb.bounds[1][1] > rb.bounds[0][1];
+        return { center: rb.center, zoom: 15, ...(hasSpan ? { bounds: rb.bounds } : {}) };
+      }
+    }
+    if (doc.origin && Number.isFinite(doc.origin[0]) && Number.isFinite(doc.origin[1])) {
+      return { center: [doc.origin[0], doc.origin[1]], zoom: 15 };
+    }
+  }
+  return { center: fallbackCenter, zoom: fallbackZoom };
 }
 
 function pointIn(p: XY, r: XY[]): boolean {
@@ -123,7 +229,7 @@ function blockStreets(doc: Project, bring: XY[], fr: ReturnType<typeof frame>): 
 const distSeg = (p: XY, ax: XY[]): number => { let d = Infinity; for (let i = 1; i < ax.length; i++) { const a = ax[i - 1], b = ax[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); d = Math.min(d, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)); } return d; };
 
 export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
-  const m = /^(?:hovli|park):(\d+)$/.exec(id); if (!m) return null;
+  const m = /^(?:hovli|park|blok):(\d+)$/.exec(id); if (!m) return null;
   const bi = +m[1], fr = frame(doc.origin);
   let blocks: ReturnType<typeof computePlan>['blocks'] = [];
   try { blocks = computePlan(doc).blocks; } catch { return null; }
