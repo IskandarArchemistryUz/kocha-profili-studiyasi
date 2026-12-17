@@ -1090,7 +1090,8 @@ for (const [k, d] of Object.entries(TIERS)) TIER_COL[k] ??= d.c;
 /** metrdagi ifoda → piksel; zoom interpolatsiyasi ifodaning eng yuqorisida boʻlishi shart (MapLibre talabi) */
 const mpxE = (e: unknown, f: (v: unknown) => unknown = v => v) => ['interpolate', ['exponential', 2], ['zoom'], 13, f(['*', e, 0.0693]), 21, f(['*', e, 17.75])];
 function style(): unknown { const p = basePrefs(); return mapStyle('stil', isDark() ? 'dark' : p.pal, p.labels, p.custom); }
-const fitPad = () => (mapEl.clientWidth > 440 && mapEl.clientHeight > 200 ? { top: 90, bottom: 40, left: 360, right: 40 } : { top: 60, bottom: 24, left: 24, right: 24 });
+// 17.12: chap panel (~420 px) va oʻng tomondagi shartli belgilar (~250 px) ostida hudud qolmasin
+const fitPad = () => (mapEl.clientWidth > 440 && mapEl.clientHeight > 200 ? { top: 90, bottom: 40, left: 440, right: mapEl.clientWidth > 1100 ? 270 : 40 } : { top: 60, bottom: 24, left: 24, right: 24 });
 const siteGeoRing = (site: BgSite): LngLat[] => { const F = frame(site.origin); return site.boundary.map(p => F.toGeo(p)); };
 const loadMapLibre = () => Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]);
 async function initMap(mlP = loadMapLibre()): Promise<void> {
