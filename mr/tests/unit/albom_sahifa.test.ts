@@ -6,6 +6,8 @@
  * «Koʻchalar va transport» — Lab koʻcha kesimi (cutGeom) va avtoturargoh talabi, koʻchasiz loyihada sahifa yoʻq;
  * «Quyosh va soya» — quyosh yoʻli, soya izlari, yer sathi insolyatsiyasi (kichik etalonda hisoblab beriladi);
  * «Hovli landshafti» — Lab hovli hisobi (core/landscape), reja va kesim A–A, hovlisiz loyihada sahifa yoʻq.
+ * «Huquqiy rejim» — Shahar bosh rejasi qatlami (fixture `layers`, editor genplanSheet kabi) va 1-qadam cheklovlari: zona ulushi Lab gpSiteParts ga teng,
+ * chegara nuqtalari uchastka uchlari, cheklov masofalari; qatlam ham, cheklov ham boʻlmasa sahifa yoʻq.
  * «Joylashuv va kontekst» — Toshkent asos xaritasi (public/chizmadon/toshkent-joy.json) boʻyicha yoʻldagi eng qisqa masofalar; Toshkentdan tashqarida sahifa yoʻq. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
 import { describe, it, expect, beforeAll } from 'vitest';
@@ -35,6 +37,20 @@ import type { QuGrid } from '../../src/chizmadon/albom/quyosh';
 import type { Project } from '../../src/core/doc';
 import { joySet, joyData, joyCalc, inJoy, ROUTE, type JoyData } from '../../src/chizmadon/albom/joylashuv';
 import { buildNet } from '../../src/core/services';
+import { huqCalc, type GpSheet } from '../../src/chizmadon/albom/huquqiy';
+import { isGenplanLayer, GP_STREET_LABEL, GENPLAN_SITE } from '../../src/context/genplan';
+import { gpSiteParts } from '../../src/core/gpsite';
+import { isActive } from '../../src/core/limits';
+
+/** Shahar bosh rejasi qatlami varaq uchun (editor.genplanSheet kabi): fayldagi `layers` obyektlari mahalliy metrda */
+function gpOf(raw: { layers?: Record<string, { polys?: [number, number][][][]; p: Record<string, string | number | null> }[]> }, doc: Project): GpSheet | null {
+  const m = (doc.userLayers ?? []).find(isGenplanLayer), F = m ? raw.layers?.[m.id] : undefined;
+  if (!m || !F?.length) return null;
+  const fr = frame(doc.origin), cat = new Map(m.cats.map(c => [c.v, c]));
+  const zones = F.flatMap(f => { const v = String(f.p.zona ?? ''), c = cat.get(v); if (!c || !f.polys?.length) return [];
+    return [{ polys: f.polys.map(pl => pl.map(r => r.map(fr.toLocal))), color: '#' + c.color.toString(16).padStart(6, '0'), cat: c.label, street: v === GP_STREET_LABEL, p: f.p }]; });
+  return zones.length ? { zones, src: GENPLAN_SITE, date: new Date(m.added).toLocaleDateString('ru-RU') } : null;
+}
 
 /** Kvartiralar qadamidagi «Derazalar insolyatsiyasi» (editor.runApts) — tekis yer, faqat loyiha binolari soyasi */
 function aptInsol(doc: Project, plans: SecPlan[]) {
@@ -89,12 +105,14 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       // «Kvartira tarkibi»: kichik etalonda derazalar insolyatsiyasi ham (Kvartiralar qadamidagi kabi, faqat loyiha binolari soyasi)
       const plans = planApartments(A.doc), insol = name === 'sintetik-4bino' ? aptInsol(A.doc, plans) : null;
       const grid = name === 'sintetik-4bino' ? siteInsol(A.doc) : null;
-      const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }), kv: () => ({ plans, insol }), sun: () => grid });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:joy', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh']);
+      const raw = JSON.parse(fs.readFileSync(new URL(file, DIR), 'utf8')), gp = gpOf(raw, A.doc), act = (A.doc.limits ?? []).filter(isActive);
+      const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules, gp: () => gp }), kv: () => ({ plans, insol }), sun: () => grid });
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh']);
       for (const p of pages) {
         const m = p.get();
         if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
         if (p.id === 'p:page:a:hovli' && !A.doc.settings.yards) { expect(m, 'hovlisiz loyihada sahifa yoʻq').toBeNull(); continue; }
+        if (p.id === 'p:page:a:huq' && !gp && !act.length) { expect(m, 'bosh reja ham, cheklov ham yoʻq — sahifa yoʻq').toBeNull(); continue; }
         if (p.id === 'p:page:a:joy' && !inJoy(A.doc.origin)) { expect(m, 'Toshkentdan tashqarida sahifa yoʻq').toBeNull(); continue; }
         expect(m, p.id).toBeTruthy();
         expect(m!.svg).not.toMatch(/NaN|undefined|Infinity/);
@@ -143,6 +161,40 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
         expect(hv).toContain(`>${num(D.yardTrees)}<`);
         expect(hv).toContain(`>${num(D.greenShareTotal * 100, 1)}`);
         if (D.greenShareTotal < 0.3) expect(hv).toContain('86-band');
+      }
+      // huquqiy rejim: zona ulushi Lab gpSiteParts bilan bir xil, chegara nuqtalari — uchastka uchlari, cheklov masofasi zonasi bilan
+      if (gp || act.length) {
+        const hq = pg('p:page:a:huq'), C = huqCalc(A.doc, gp, tr)!, plain = hq.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+        for (const t of ['Huquqiy holat', 'Chegara nuqtalari', 'Cheklovlar', 'kenglik', 'uzunlik', 'Seysmiklik', 'Uchastka maydoni']) expect(hq, t).toContain(t);
+        const ring = A.doc.site!.rings[0];
+        if (ring.length <= 12) for (const q of ring) { expect(hq).toContain(num(q[1], 6) + '°'); expect(hq).toContain(num(q[0], 6) + '°'); }
+        else expect(hq, 'koʻp nuqtali chegara 12 tagacha soddalashtiriladi').toContain('>12<');
+        // cheklovlar: guruh ichida masofa oʻsib boradi, zonasi uchastkaga yetganlari oldinda; jadvalda nomi bor
+        expect(C.LR.length).toBeGreaterThan(0);
+        const on = C.LR.map(r => r.d[0] < r.m); expect(on, 'yetadiganlar oldinda').toEqual([...on].sort((a, b) => Number(b) - Number(a)));
+        for (const r of C.LR) { expect(r.d).toEqual([...r.d].sort((a, b) => a - b)); expect(r.m).toBeGreaterThanOrEqual(0); }
+        expect(hq).toContain(C.LR[0].name.slice(0, 12));
+        if (gp) {
+          // bosh reja: uchastka × zonalar — Labning oʻz hisobi (gpSiteParts, lng/lat dan) bilan 1 % ichida
+          const m0 = A.doc.userLayers!.find(isGenplanLayer)!, lab = gpSiteParts(A.doc.origin, A.doc.site!, raw.layers[m0.id]);
+          expect(C.parts.length).toBe(lab.length);
+          for (const q of lab) { const c = C.parts.find(x => x.cat === q.zona && (x.strat ?? '') === (q.strategiya ?? '')); expect(c, q.zona).toBeTruthy(); expect(Math.abs(c!.m2 - q.m2) / q.m2).toBeLessThan(0.01); }
+          expect(hq).toContain('Bosh reja zonasi');
+          expect(C.street, 'eng yaqin koʻcha koridori').not.toBeNull();
+          if (name === 'etalon-yt') {
+            // butunlay qishloq xoʻjaligi zonasida (konservatsiya) — turar joy uchun bosh rejaga oʻzgartirish kerak; koridor ≈ 285 m
+            expect(C.parts[0].m2 / C.siteM2).toBeGreaterThan(0.98);
+            expect(plain).toContain('Turar joy qurish uchun bosh rejaga oʻzgartirish yoki batafsil rejalashtirish loyihasi kerak.');
+            expect(hq).toContain('Qishloq xoʻjaligi zonasi'); expect(hq).toContain('konservatsiya');
+            expect(C.street!.d).toBeGreaterThan(250); expect(C.street!.d).toBeLessThan(320);
+            // ELU (kuchlanishsiz) va ariqlar uchastkani kesadi; ELU 220 kV — ikkita liniya, zonasi yetmaydi
+            const elu = C.LR.find(r => r.name === 'ELU, kuchlanishi berilmagan')!, kan = C.LR.find(r => r.name === 'Sugʻorish kanali, ariq')!;
+            expect(elu.d[0]).toBe(0); expect(kan.d[0]).toBe(0); expect(kan.d.length).toBeGreaterThan(1);
+            const e220 = C.LR.find(r => r.name.includes('220'))!   // nomi tf bilan (joriy til)
+           ; expect(e220.d.length).toBe(2); expect(e220.d[0]).toBeGreaterThan(e220.m);
+            expect(C.restricted).toBeGreaterThan(0);
+          }
+        } else expect(hq).toContain('qatlam yuklanmagan');
       }
       // joylashuv: uchala yoʻl (markaz, eng yaqin metro, aeroport) asosiy koʻchalar boʻyicha topiladi, yoʻl toʻgʻri chiziqdan uzun, jadvalda ikkala masofa
       if (inJoy(A.doc.origin) && A.doc.site) {

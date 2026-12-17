@@ -32,6 +32,7 @@ import { quyoshPage, type QuGrid } from './quyosh';
 import { hovliPage } from './hovli';
 import { joyPage, joyLoad, joyData, joyFailed, joyWaitPage, inJoy } from './joylashuv';
 import type { Net } from '../../core/services';
+import { huqPage, type GpSheet } from './huquqiy';
 import { uaLoad } from './kesimks';
 import { deriveMemo } from '../../core/derive';
 import { PW, PH } from './uslub';
@@ -41,7 +42,7 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy', 'p:page:a:huq'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
@@ -59,7 +60,7 @@ export function axoIn(doc: Project): AxoIn | null {
   return { site: doc.site ? doc.site.rings.map(r => L(r) as [number, number][]) : [], blds, streets, parcels, trees: Y.flatMap(y => y.trees), green: Y.flatMap(y => y.green.map(g => g[0])) };
 }
 
-export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar», «Ijtimoiy taʼminot»: TIK, meʼyor natijalari va xizmat radiusi (smetasiz ham chiqadi) */ lab?: () => { doc: Project; tep: TepRow[]; rules: Result[]; svc?: () => SheetSvc[]; /** «Joylashuv»: Labning piyoda tarmogʻi (xizmat radiuslari) */ net?: () => Net | null } | null;
+export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar», «Ijtimoiy taʼminot»: TIK, meʼyor natijalari va xizmat radiusi (smetasiz ham chiqadi) */ lab?: () => { doc: Project; tep: TepRow[]; rules: Result[]; svc?: () => SheetSvc[]; /** «Joylashuv»: Labning piyoda tarmogʻi (xizmat radiuslari) */ net?: () => Net | null; /** «Huquqiy rejim»: Shahar bosh rejasi qatlami (mahalliy metrda; yuklanmagan — null) */ gp?: () => GpSheet | null | undefined } | null;
   /** «Kvartira tarkibi»: kvartira rejalari (planApartments, keshda) va Kvartiralar qadamida hisoblangan derazalar insolyatsiyasi (boʻlsa) */ kv?: () => { plans: SecPlan[]; insol: KvInsol | null } | null;
   /** «Quyosh va soya»: Quyosh qadamida hisoblangan yer sathi insolyatsiyasi (boʻlsa; sahifa oʻzi hisoblamaydi) */ sun?: () => QuGrid | null;
   /** dangasa yuklangan maʼlumot (Toshkent asos xaritasi) tayyor boʻlganda — sahifalarni qayta chizish */ onData?: () => void } = {}): PlanSrc[] {
@@ -85,6 +86,13 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
       try { svc = k.svc?.() ?? []; } catch { svc = []; }
       try { net = k.net?.() ?? null; } catch { net = null; }
       const svg = joyPage({ doc: k.doc, svc, net }, d, tr);
+      return svg ? page(svg) : null;
+    } },
+    // «Huquqiy rejim»: bosh rejadan koʻchirma, cheklovlar, chegara nuqtalari (bosh reja qatlami ham, faol cheklov ham boʻlmasa — yoʻq)
+    { id: ALBOM_IDS[9], name: tr('Huquqiy rejim'), on: true, role: 'page', get: () => {
+      const k = lab(); if (!k || !k.doc.site) return null;
+      let gp: GpSheet | null = null; try { gp = k.gp?.() ?? null; } catch { gp = null; }
+      const svg = huqPage({ doc: k.doc, gp }, tr);
       return svg ? page(svg) : null;
     } },
     { id: ALBOM_IDS[0], name: tr('Pul oqimi va navbatlar'), on: true, role: 'page', get: () => {
