@@ -805,7 +805,11 @@ export class Editor {
   private svcTabsEl(): HTMLElement {
     const page = (id: 'ks' | 'joy' | 'bg' | 'ren', href: string) => ({ id, go: (from: Element) => { this.closePop(); void this.saver.flush().finally(() => { otishTo(id, svcHref(href, this.store.doc.id), from); }); } });
     const by: Record<SvcTabId, SvcTab> = {
-      ks: page('ks', './kochasoz.html'), joy: page('joy', './joyshunos.html'), bg: page('bg', './bogshunos.html'),
+      ks: page('ks', './kochasoz.html'), joy: page('joy', './joyshunos.html'),
+      bg: { id: 'bg', go: from => {
+        const href = `${svcHref('./bogshunos.html', this.store.doc.id)}${this.selBlock == null ? '' : `&blk=${this.selBlock}`}`;
+        this.closePop(); void this.saver.flush().finally(() => { otishTo('bg', href, from); });
+      } },
       // 05.12 (egasi): Master rejadan Renderga — saqlangan rakurslar koʻrinib turadi, tanlangani asos rasm boʻlib oʻtadi
       ren: { id: 'ren', go: from => this.renPick(from) },
       chz: { id: 'chz', go: from => { this.closePop(); otishRun('chz', () => this.openCh(), from); } },

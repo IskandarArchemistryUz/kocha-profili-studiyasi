@@ -9881,5 +9881,6 @@
 "Yoʻq — burchak boʻyicha": "Ninguna — por ángulo",
 "Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).": "El ángulo se guarda en esta hoja. «Como en la escena» toma la vista girada en la escena. La imagen se toma de la escena (sin escala).",
 "Varaq va shtamp": "Hoja y cajetín",
-"nuqtani sudrang": "arrastre el punto"
+"nuqtani sudrang": "arrastre el punto",
+"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": "Del Plan maestro: ${n} — no se detectó patio, se tomó el límite de la manzana"
 }

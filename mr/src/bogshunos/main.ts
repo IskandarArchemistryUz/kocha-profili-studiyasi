@@ -9,7 +9,7 @@ import './bg.css';
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl';
 import type { LngLat } from '../core/doc';
 import { scoped, ctxProject } from '../core/projctx';
-import { mrCandidates, mrCtx, type MrCand, type MrCtx } from './frommr';
+import { mrCandidates, mrCtx, parseBlk, selectMrCand, ringBounds, initialMapView, type MrCand, type MrCtx } from './frommr';
 import type { Mr3d } from './mr3d';
 import { svcPickBtn } from '../ui/svcpick';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
@@ -192,7 +192,7 @@ function stepHudud(): Node[] {
   if (found.length) out.push(h('div', { class: 'bg-res' }, ...found.slice(0, 6).map(p => h('button', { type: 'button', onclick: () => { found = []; S.c = p.at; map?.flyTo({ center: p.at as [number, number], zoom: 16 }); save(); render(); } }, h('b', {}, p.name), h('span', {}, p.detail)))));
   out.push(note(drawing ? tr('Burchaklarni bosing; tugatish — ikki marta bosish yoki Enter. Esc — bekor.') : tr('Xaritada bogʻ ichini bosing — OSM dagi chegarasi taklif qilinadi.')));
   // 05.12 (egasi): loyiha ichida — Master rejadagi park va hovlilar, uchastka
-  if (mrC?.length) out.push(sec('Master rejadan'), h('div', { class: 'bg-res', id: 'bgMr' }, ...mrC.map(c => h('button', { type: 'button', 'data-mr': c.id, 'aria-pressed': S.site?.src === `MR ${c.id}`, onclick: () => useMr(c) }, h('b', {}, tr(c.kind === 'park' ? 'Park' : c.kind === 'hovli' ? 'Hovli' : 'Loyiha uchastkasi'), c.kind === 'uchastka' ? '' : ` · ${c.name.split(' · ')[1] ?? ''}`), h('span', {}, `${fmt(c.ha, 2)} ga`)))));
+  if (mrC?.length) out.push(sec('Master rejadan'), h('div', { class: 'bg-res', id: 'bgMr' }, ...mrC.map(c => h('button', { type: 'button', 'data-mr': c.id, 'aria-pressed': S.site?.src === `MR ${c.id}`, onclick: () => useMr(c) }, h('b', {}, mrTitle(c)), h('span', {}, `${fmt(c.ha, 2)} ga`)))));
   if (cands.length) out.push(sec('Topilgan bogʻlar'), h('div', { class: 'bg-res', id: 'bgCands' }, ...cands.map(c => h('button', { type: 'button', 'data-id': c.id, onclick: () => setSite(c.ring, c.name, c.id) }, h('b', {}, c.name), h('span', {}, `${fmt(c.areaHa, 2)} ga · OSM ${c.id}`)))));
   out.push(h('button', { type: 'button', class: 'btn btn-block', id: 'bgDraw', onclick: () => { drawing = drawing ? null : []; cands = []; render(); paint(); } }, drawing ? tr('Chizishni bekor qilish') : tr('Chegarani qoʻlda chizish')));
   if (S.site?.src?.startsWith('MR ') && mrNorms.length) {
@@ -246,29 +246,48 @@ async function loadMrX(): Promise<void> {
   mrX = mrDoc && id ? await mrCtx(mrDoc, id).catch(e => { console.warn('mrCtx', e); return null; }) : null;
   paint(); renderHeader(); render();
 }
-function useMr(c: MrCand): void {
-  setSite(c.ring as LngLat[], `${tr(c.kind === 'park' ? 'Park' : c.kind === 'hovli' ? 'Hovli' : 'Loyiha uchastkasi')}${c.kind === 'uchastka' ? '' : ` · ${c.name.split(' · ')[1] ?? ''}`}`);
-  if (S.site) { S.site.src = `MR ${c.id}`; if (c.kind === 'hovli') { S.site.kind = 'turarjoy'; S.site.rekonstruksiya = false; } else if (c.kind === 'park') S.site.rekonstruksiya = false; save(); render(); }
-  void loadMrX();
+const mrKindLbl = (k: MrCand['kind']) => tr(k === 'park' ? 'Park' : k === 'hovli' ? 'Hovli' : k === 'blok' ? 'Daha' : 'Loyiha uchastkasi');
+const mrTitle = (c: MrCand) => `${mrKindLbl(c.kind)}${c.kind === 'uchastka' ? '' : ` · ${c.name.split(' · ')[1] ?? ''}`}`;
+function useMr(c: MrCand, loadCtx = true): void {
+  setSite(c.ring as LngLat[], mrTitle(c));
+  if (S.site) { S.site.src = `MR ${c.id}`; if (c.kind === 'hovli') { S.site.kind = 'turarjoy'; S.site.rekonstruksiya = false; } else if (c.kind === 'park' || c.kind === 'blok') S.site.rekonstruksiya = false; save(); render(); }
+  if (loadCtx) void loadMrX();
+}
+async function loadMrNorms(d: import('../core/doc').Project): Promise<void> {
+  try {
+    const [{ deriveMemo }, { evaluateAll }] = await Promise.all([import('../core/derive'), import('../norms/rules')]);
+    if (mrDoc !== d) return;
+    const rs = evaluateAll(deriveMemo(d), d).filter(r => HOVLI_RULES.includes(r.id));
+    if (mrDoc !== d) return;
+    mrNorms = rs.map(r => ({ title: r.title, status: r.status, v: r.value != null ? `${fmt(r.value, r.digits ?? 0)} ${r.unit ?? ''}`.trim() : '—', lim: r.limit ?? '', src: [r.source?.doc, r.source?.clause].filter(Boolean).join(', '), note: r.note ?? '' }));
+    if (S.step === 1 && S.site?.src?.startsWith('MR ')) render();
+  } catch { mrNorms = []; }
 }
 async function loadMr(): Promise<void> {
   const p = ctxProject(); if (!p) return;
   const d = await (await import('../storage/db')).getProject(p).catch(() => null); if (!d) return;
   mrDoc = d; mrC = mrCandidates(d); mrTrees = (d.treeInv ?? []).filter(t => !t.atrof);   // 12.12: atrofdagi (maket) daraxtlar fakt emas
-  try {
-    const [{ derive }, { evaluateAll }] = await Promise.all([import('../core/derive'), import('../norms/rules')]);
-    const rs = evaluateAll(derive(d), d).filter(r => HOVLI_RULES.includes(r.id));
-    mrNorms = rs.map(r => ({ title: r.title, status: r.status, v: r.value != null ? `${fmt(r.value, r.digits ?? 0)} ${r.unit ?? ''}`.trim() : '—', lim: r.limit ?? '', src: [r.source?.doc, r.source?.clause].filter(Boolean).join(', '), note: r.note ?? '' }));
-  } catch { mrNorms = []; }
-  // egasi: «oʻzi olsin» — hudud hali tanlanmagan boʻlsa: park, boʻlmasa eng katta hovli
-  if (S.site?.src?.startsWith('MR ')) void loadMrX();
-  if (!S.site && mrC.length) { const pick = mrC.find(c => c.kind === 'park') ?? [...mrC].filter(c => c.kind === 'hovli').sort((a, b) => b.ha - a.ha)[0]; if (pick) { useMr(pick); toast(tf('Master rejadan: ${n}', { n: (S.site as BgSite | null)?.name ?? '' })); return; } }
+  const blk = parseBlk(location.search);
+  // blk bir martalik: ishlatilgach URL dan olinadi — qayta yuklashda foydalanuvchi keyin tanlagan hudud ustidan yozilmasin
+  if (blk != null) { const u = new URL(location.href); u.searchParams.delete('blk'); history.replaceState(history.state, '', u.toString()); }
+  const sel = selectMrCand(d, mrC, blk, !!S.site);
+  if (sel) {
+    const srcKey = `MR ${sel.cand.id}`;
+    if (S.site?.src !== srcKey) {
+      S.step = 1;
+      useMr(sel.cand, false);
+      const n = (S.site as BgSite | null)?.name ?? '';
+      toast(sel.fallback ? tf('Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi', { n }) : tf('Master rejadan: ${n}', { n }));
+      return;
+    }
+  }
   render();
 }
 function setSite(ring: LngLat[], name: string, srcId?: string): void {
   setSvcThumb(ctxProject(), ringSvg(ring as [number, number][], '#d62828'));   // 23.11: Loyihalarim kartasi — bogʻ chegarasi (doim qizil)
   const o: LngLat = [ring.reduce((a, p) => a + p[0], 0) / ring.length, ring.reduce((a, p) => a + p[1], 0) / ring.length], F = frame(o);
   S.site = { name, place: 'Toshkent', origin: [+o[0].toFixed(7), +o[1].toFixed(7)], boundary: ring.map(F.toLocal), kind: guessKind(name, ringAreaHa(ring)), tarixiy: guessTarixiy(name), rekonstruksiya: S.site?.rekonstruksiya ?? true, src: srcId ? `OSM ${srcId}` : undefined };
+  S.c = S.site.origin;
   S.prog = undefined; SUG = null; mrX = null;
   data = null; A = null; V = null; S.dataKey = null; sheets = []; cands = []; drawing = null; for (const k in src) src[k] = { st: 'wait' };
   save(); render(); paint(); fit();
@@ -1071,10 +1090,25 @@ for (const [k, d] of Object.entries(TIERS)) TIER_COL[k] ??= d.c;
 /** metrdagi ifoda → piksel; zoom interpolatsiyasi ifodaning eng yuqorisida boʻlishi shart (MapLibre talabi) */
 const mpxE = (e: unknown, f: (v: unknown) => unknown = v => v) => ['interpolate', ['exponential', 2], ['zoom'], 13, f(['*', e, 0.0693]), 21, f(['*', e, 17.75])];
 function style(): unknown { const p = basePrefs(); return mapStyle('stil', isDark() ? 'dark' : p.pal, p.labels, p.custom); }
-async function initMap(): Promise<void> {
-  const ml = (await import('maplibre-gl')).default; ML = ml;
-  await import('maplibre-gl/dist/maplibre-gl.css');
-  map = new ml.Map({ container: mapEl, style: style() as never, center: S.c as [number, number], zoom: S.z, attributionControl: { compact: true }, maxPitch: 0, dragRotate: false, doubleClickZoom: false } as never);
+const fitPad = () => (mapEl.clientWidth > 440 && mapEl.clientHeight > 200 ? { top: 90, bottom: 40, left: 360, right: 40 } : { top: 60, bottom: 24, left: 24, right: 24 });
+const siteGeoRing = (site: BgSite): LngLat[] => { const F = frame(site.origin); return site.boundary.map(p => F.toGeo(p)); };
+const loadMapLibre = () => Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]);
+async function initMap(mlP = loadMapLibre()): Promise<void> {
+  const [mlMod] = await mlP;
+  const ml = mlMod.default; ML = ml;
+  const view = initialMapView(S.site ? siteGeoRing(S.site) : null, mrDoc, S.c, S.z);
+  S.c = view.center;
+  map = new ml.Map({
+    container: mapEl,
+    style: style() as never,
+    center: view.center as [number, number],
+    zoom: view.zoom,
+    ...(view.bounds ? { bounds: view.bounds, fitBoundsOptions: { padding: fitPad() } } : {}),
+    attributionControl: { compact: true },
+    maxPitch: 0,
+    dragRotate: false,
+    doubleClickZoom: false,
+  } as never);
   map.on('style.load', () => { addLayers(); paint(); });
   map.on('click', e => void onClick([+e.lngLat.lng.toFixed(7), +e.lngLat.lat.toFixed(7)]));
   map.on('dblclick', () => { if (drawing) finishDraw(); else if (toolsOn() && draft.length) finishDraft(); });
@@ -1183,10 +1217,15 @@ function renderLegend(): void {
   const raw = S.step >= 6 && !!MODR && ['fauna', 'tarmoq', 'kesim'].includes(mod() ?? '');
   legendEl.replaceChildren(...L.map(([c, n]) => h('div', {}, h('i', { style: `background:${c}` }), raw ? n : tr(n))), h('div', { class: 'src' }, h('i', { style: 'background:#d62828;height:3px' }), tr('Loyiha chegarasi')));
 }
-function fit(): void {
-  if (!map || !S.site) return; const F = frame(S.site.origin), g = S.site.boundary.map(p => F.toGeo(p));
-  const xs = g.map(p => p[0]), ys = g.map(p => p[1]);
-  map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 90, bottom: 40, left: 360, right: 40 }, duration: 600 });
+function fit(duration = 600): void {
+  if (!map || !S.site) return;
+  const rb = ringBounds(siteGeoRing(S.site));
+  if (!rb) return;
+  if (rb.bounds[1][0] > rb.bounds[0][0] || rb.bounds[1][1] > rb.bounds[0][1]) {
+    map.fitBounds(rb.bounds, { padding: fitPad(), duration });
+  } else {
+    map.jumpTo({ center: rb.center, zoom: 17 });
+  }
 }
 async function onClick(c: LngLat): Promise<void> {
   if (toolsOn() && S.site) { toolClick(L2(c)); return; }
@@ -1218,9 +1257,19 @@ async function boot(): Promise<void> {
   assortWarn = setUserAssort(S.assort).warn;
   if (S.dataKey) data = await cacheGet<BgData>(S.dataKey).catch(() => null);
   const want = S.step; S.step = data ? 2 : 1; render();
-  await initMap();
-  await loadMr().catch(() => undefined);   // 05.12: Master reja hududlari (loyiha ichida)
-  if (S.site) fit();
+  const mlP = loadMapLibre(); mlP.catch(() => undefined);
+  await loadMr().catch(() => undefined);   // 05.12: Master reja hududlari (loyiha ichida); xarita darhol loyiha joyida yaratilsin
+  await initMap(mlP);
+  if (S.site) fit(0);
+  if (mrDoc) {
+    const d = mrDoc;
+    const runBg = () => {
+      const p = S.site?.src?.startsWith('MR ') ? loadMrX() : Promise.resolve();
+      void p.finally(() => void loadMrNorms(d));
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(runBg, 0));
+    else setTimeout(runBg, 0);
+  }
   if (data && S.site) { await runAnalyze(); if (A) { if (want >= 5) { await runDesign(); } if (want >= 6 && V) { S.step = want; await ensureMods(); } S.step = (want >= 3 ? want : 3) as Step; render(); paint(); } }
 }
 void boot();
