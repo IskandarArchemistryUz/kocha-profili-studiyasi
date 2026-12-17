@@ -205,7 +205,7 @@ test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash
   expect(errs).toEqual([]);
 });
 
-test('bosh sahifa (07.12): «tirik» xizmat kartalari — 8 karta, nuqtali maydon xizmat rangida, tarjima, telefonda karusel', async ({ page }) => {
+test('bosh sahifa (07.12, 17.12): «tirik» xizmat kartalari — 8 karta, vektor maydon xizmat rangida, doim harakatda, tarjima, telefonda karusel', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
   await page.addInitScript(() => { try { localStorage.setItem('mr-lang', 'uz'); } catch { /* */ } });
@@ -214,14 +214,17 @@ test('bosh sahifa (07.12): «tirik» xizmat kartalari — 8 karta, nuqtali maydo
   await expect(cards).toHaveCount(8);
   expect(await cards.evaluateAll(a => a.map(e => e.getAttribute('href')))).toEqual(['app/#/', 'app/kochasoz.html', 'app/joyshunos.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'dizaynkod.html', 'app/render.html']);
   await page.locator('.xizmat').scrollIntoViewIfNeeded(); await page.waitForTimeout(1900);
-  // har maydonda nuqtalar chizilgan; Koʻchasoz maydonida koʻk nuqtalar bor
+  // har maydon chizilgan (17.12: tiniq vektor, yarim shaffof chiziqlar); Koʻchasoz maydonida koʻk strelkalar
   const ink = await page.evaluate(() => [...document.querySelectorAll('.xk .xf canvas')].map(c => {
     const cv = c as HTMLCanvasElement, d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; let n = 0, blue = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; if (d[i + 2] > d[i] + 60) blue++; }
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60) { n++; if (d[i + 2] > d[i] + 60) blue++; }
     return { n, blue };
   }));
-  for (const k of ink) expect(k.n).toBeGreaterThan(400);
+  for (const k of ink) expect(k.n).toBeGreaterThan(1500);
   expect(ink[1].blue).toBeGreaterThan(200);
+  // 17.12: sichqonchasiz ham sekin harakatda
+  const idle = page.locator('.xk .xf').nth(2), shot0 = () => idle.evaluate(e => (e.querySelector('canvas') as HTMLCanvasElement).toDataURL());
+  const i1 = await shot0(); await page.waitForTimeout(500); expect(await shot0()).not.toBe(i1);
   // sichqoncha ustida — harakat (kadr oʻzgaradi)
   const f = page.locator('.xk .xf').nth(1), shot = () => f.evaluate(e => (e.querySelector('canvas') as HTMLCanvasElement).toDataURL());
   await f.hover(); await page.waitForTimeout(150); const a1 = await shot(); await page.waitForTimeout(500); expect(await shot()).not.toBe(a1);
