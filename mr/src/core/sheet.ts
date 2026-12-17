@@ -168,6 +168,7 @@ export interface SheetOpts {
   /** 11.11: «bir xil kulrang» parsellar rangi (#rrggbb; yoʻq — PARCEL_GREY) */
   parcelGrey?: string;
   axo?: { look?: 'oq' | 'funksiya' | 'fasad' | 'figura' | 'qoralama' | 'qavatlilik' | 'kontekst' | 'demontaj'; view?: string; shadow?: boolean; /** 04.11: daha, kvartal va koʻcha yozuvlari (sukut — yoʻq) */ labels?: boolean;
+    /** 17.12: kamera burchagi (saqlangan koʻrinish tanlanmagan boʻlsa): az — qaysi tomondan (gradus, 0 — shimol, 225 — janubi-gʻarb), tilt — ufqdan balandlik (gradus) */ az?: number; tilt?: number;
     /** c77 (11.11): aksonometriya muharriri — qatlamlar, ranglar, material, alohida binolar, tom yozuvlari (core/axoedit; yoʻq — avvalgidek) */ edit?: AxoEdit };
 }
 /** Tayyor mazmun (qavat rejalari yoki aksonometriya): chizma maydoniga (mm) joylanadi; masshtab yozuvi — label */

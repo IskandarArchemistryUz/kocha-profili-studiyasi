@@ -6839,7 +6839,7 @@ export class Editor {
       body.append(
         h('div', { class: 'glabel' }, h('span', {}, tr('Taqdimot'))),
         h('div', { class: 'group' },
-          row('exGx', IMG, tr('Varaqlar'), tr('bosh reja, zonalash… · har varaq'), 'SVG · PNG', 'mr.sheet', () => this.openGraphics()),
+          row('exGx', IMG, tr('Varaqlar'), tr('bosh reja, zonalash… · har varaq'), 'SVG · PNG', 'mr.sheet', () => { this.rememberAxo(); this.openGraphics(); }),
           row('exCh', '<path d="M4 4h16v16H4zM8 15l3-3 2 2 3-4"/>', tr('Chizmadon albomi'), tr('erkin varaqlar, diagrammalar, namunalar'), 'PDF · PPTX', 'chz.album', () => this.openCh()),
           row('exPdf', '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>', tr('Meʼyoriy hisobot'), tr('koʻrinishlar, TEP, reyestr — yangi oynada'), 'PDF', 'free', () => this.openReport()),
           row('exAi', '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>', tr('Illustrator: bosh reja'), tr('qatlamli'), 'SVG', 'mr.sheet', () => downloadIllustrator(this.store.doc, this.sheetCtx()))),
@@ -6888,6 +6888,7 @@ export class Editor {
   private frameDrag: { mode: 'move' | 'rot' | 'scale'; p0: XY; c0: XY; rot0: number; d0: number; s0: number } | null = null;
   private frameOff: (() => void) | null = null;
   private startFrame(idx: number | null = null): void {
+    this.rememberAxo();   // 17.12: ramka rejimi kamerani rejaga moslaydi — sahnadagi akso burchagi oldin eslab qolinadi (varaq shu burchakni oladi)
     if (needsLogin()) { void ensureLogin(undefined, 'Varaqlar bilan ishlash uchun kiring. Hisob bepul.').then(ok => { if (ok) this.startFrame(idx); }); return; }
     const doc = this.store.doc, fr = frame(doc.origin);
     const base = idx != null && doc.sheets?.[idx] ? normSheet(doc.sheets[idx].opts) : normSheet({ ...(doc.sheets?.[0]?.opts ?? {}), kind: 'zona', stamp: {} });
@@ -7288,14 +7289,17 @@ export class Editor {
    */
   /** c77: oxirgi varaq aksonometriyasi rasmidagi binolar (rasmda bosib tanlash uchun) */
   private axoPicksLast: AxoPick[] = [];
-  private axoShot(look: string | undefined, viewId: string | undefined, detail: boolean, ratio: number, labels = false, gs?: string, edit?: AxoEdit): string {
+  /** 17.12 (egasi): varaqlarga oʻtishdan oldingi sahna akso burchagi (sahna akso koʻrinishida boʻlmagan boʻlsa — null) */
+  private axoAngLast: { az: number; tilt: number } | null = null;
+  private rememberAxo(): void { this.axoAngLast = this.scene.view === 'axo' ? this.scene.axoAngle() : null; }
+  private axoShot(look: string | undefined, viewId: string | undefined, detail: boolean, ratio: number, labels = false, gs?: string, edit?: AxoEdit, ang?: { az: number; tilt: number }): string {
     const sc = this.scene, doc = this.store.doc, cam = sc.getCamera(), prevD = sc.detail, map: Record<string, SceneStyle> = { oq: 'arctic', funksiya: 'funksiya', fasad: 'albom', figura: 'minimal', qoralama: 'arctic', qavatlilik: 'arctic', kontekst: 'arctic', demontaj: 'arctic' };
     // 06.11 (akso uslublari 4–6): qavatlilik, loyiha va kontekst, saqlanadi/buziladi — oq maket ustida bitta urgʻu
     const paint = look === 'qavatlilik' || look === 'kontekst' || look === 'demontaj' ? look : null;
     try {
       return sc.drawingShot(() => {
         sc.setGStyleOverride(gs ?? null); sc.setStyle(map[look ?? 'oq'] ?? 'arctic'); sc.setPaint(paint); sc.setDetail(look === 'qoralama' || paint ? false : detail);
-        const v = doc.views.find(x => x.id === viewId); if (v) sc.setCamera(v); else { if (sc.view !== 'axo') sc.setView('axo'); sc.frameDoc(doc); }
+        const v = doc.views.find(x => x.id === viewId); if (v) sc.setCamera(v); else { if (sc.view !== 'axo') sc.setView('axo'); sc.frameDoc(doc); if (ang) { sc.setAxoAngle(ang.az, ang.tilt); sc.fitAxo(doc, ratio); } }   // 17.12: varaqning oʻz burchagi
         // c77: varaq muharriri (qatlamlar, ranglar, material, tom yozuvlari) — faqat shu rasmda
         sc.setAxoApply(resolveAxo(edit, look, doc.buildings, u => tr(useDef(u).name), tf));
         const url = sc.snapshot(ratio); this.axoPicksLast = sc.axoPicks(ratio); return url;
@@ -7363,7 +7367,7 @@ export class Editor {
   private openGraphics(start?: number): void {
     const doc = this.store.doc;
     openGraphics({ doc, ctx: this.sheetCtx(), svc: () => this.svcSheet(), insol: () => this.insolSheet(), aptInsol: () => this.aptInsolView()?.at ?? null, runAptInsol: async () => { await this.runApts(); return this.aptInsolView()?.at ?? null; }, wind: () => this.windSheet(), gmap: k => this.gmapSheet(k), grade: () => this.gradeSheet(), cost: () => this.costSheetIn(), feas: () => this.feasIn(), sens: () => this.sensIn(), swot: () => this.swotIn(), tia: () => this.tiaIn(), has: () => this.albumHas(), fill: k => this.albumFill(k), ctxNow: () => this.sheetCtx(), layersNow: () => ({ genplan: this.genplanSheet(), kadastr: this.kadastrSheet() }), start, views: doc.views.map(v => ({ id: v.id, name: v.name })),
-      axo: (look, viewId, detail, ratio, labels, gs, edit) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit),
+      axo: (look, viewId, detail, ratio, labels, gs, edit, ang) => this.axoShot(look, viewId, detail, ratio, labels === true, gs, edit, ang), axoAngle: () => this.axoAngLast,
       axoLegend: look => this.axoLegend(look),
       axoPicks: () => this.axoPicksLast, axoLayers: () => this.scene.axoLayers(),
       save: (sheets, styles) => this.run(() => this.store.dispatch({ type: 'setSheets', sheets, styles }, 'sheets')),
