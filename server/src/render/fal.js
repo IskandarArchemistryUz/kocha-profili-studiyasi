@@ -89,9 +89,17 @@ export const ENGINES = Object.freeze({
      Ovoz har doim bor (oʻchirish parametri yoʻq). aspect_ratio — Magi 2 bilan bir xil roʻyxat, kirish kadriga eng yaqini */
   muse2: { item: 'ren.muse2', kind: 'vid', refs: false, model: 'meta/muse-video-2/image-to-video', usd: 0.4,
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, resolution: '720p', aspect_ratio: magiAR(p.w, p.h) }) },
+  /* 17.12 prototip (egasi: «taxtada rakurslarni tayyorlab, ulardan 30 s yaxlit animatsiya — Higgsfield emas, oʻzimizning Render servisida»):
+     «Film» — Muse Video 2 referens rejimi: 2–12 kadr (rakurslar, yaqin kadrlar) @Image1… tartibida, bitta yaxlit video 15–30 s, 720p, ovozli.
+     fal $0.08 / s (30 s = $2.40); usd — 5 soniyalik birlik narxi. Egasi koʻrib chiqquncha faqat egasiga (lab) */
+  film: { item: 'ren.film', kind: 'vid', film: true, lab: true, model: 'meta/muse-video-2/reference-to-video', usd: 0.4,
+    input: (p) => ({ prompt: p.prompt, reference_image_urls: p.images, duration: p.dur ?? 30, resolution: '720p', aspect_ratio: magiAR(p.w, p.h) }) },
 });
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
 export const VID_DURS = Object.freeze([5, 10]);
+/** «Film» davomiyligi (soniya) va kadrlar soni (Muse 2 referens rejimi 20 tagacha rasm oladi; taxtada 12 tagacha) */
+export const FILM_DURS = Object.freeze([15, 20, 30]);
+export const FILM_SHOTS = Object.freeze({ min: 2, max: 12 });
 
 /** Kadr nisbati → fal qabul qiladigan eng yaqin qiymat */
 const ARS = [['1:1', 1], ['4:3', 4 / 3], ['3:2', 1.5], ['16:9', 16 / 9], ['21:9', 21 / 9], ['3:4', 0.75], ['2:3', 2 / 3], ['9:16', 9 / 16]];

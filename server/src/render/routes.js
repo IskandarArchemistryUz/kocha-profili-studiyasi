@@ -6,8 +6,8 @@
    Egasi (OWNER_EMAILS): markaziy kalit, tanga yechilmaydi. Kalitlar boʻlmasa — 503 «Render vaqtincha ishlamayapti». */
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { ENGINES, FalError, nearAR, VID_DURS } from './fal.js';
-import { compilePrompt, videoPrompt, PromptError, REF_ROLES } from './prompt.js';
+import { ENGINES, FalError, nearAR, VID_DURS, FILM_DURS, FILM_SHOTS } from './fal.js';
+import { compilePrompt, videoPrompt, filmPrompt, PromptError, REF_ROLES } from './prompt.js';
 import { cleanMarks, editPrompt, MarkError } from './belgilab.js';
 import { RENDER_COINS } from '../prices.js';
 import { tileGrid, realFactor, tilePrompt, cutTiles, stitch, TILE_MAX } from './realizm.js';
@@ -159,8 +159,13 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
 
     // 12.12: Animatsiya (kind: 'vid') — boshlangʻich kadr + harakat; davomiylik 5 / 10 s, narx va tannarx 5 soniyalik birlikda
     const vid = ENGINES[engine].kind === 'vid';
-    const dur = vid ? Number(b.dur ?? 5) : 0;
-    if (vid && !VID_DURS.includes(dur)) throw new RenderError(400, 'bad_params', 'davomiylik notoʻgʻri');
+    // 17.12 prototip: «Film» — taxtadagi 2–12 kadr (b.shots: { key, w, h, kind }) bitta yaxlit videoga; birinchi kadr — asosiy kirish
+    const film = !!ENGINES[engine].film;
+    const shots = film ? (Array.isArray(b.shots) ? b.shots : []) : null;
+    if (film && (shots.length < FILM_SHOTS.min || shots.length > FILM_SHOTS.max)) throw new RenderError(400, 'bad_params', `filmda ${FILM_SHOTS.min}–${FILM_SHOTS.max} kadr boʻladi`);
+    if (film) b.input = shots[0];
+    const dur = vid ? Number(b.dur ?? (film ? 30 : 5)) : 0;
+    if (vid && !(film ? FILM_DURS : VID_DURS).includes(dur)) throw new RenderError(400, 'bad_params', 'davomiylik notoʻgʻri');
     const units = vid ? dur / 5 : 1;
     // 16.12 prototip: «Realizm» (tile) — tannarx boʻlaklar soniga qarab (oʻlcham nomaʼlum boʻlsa — eng koʻp boʻlak deb olinadi), tanga bitta ish uchun
     const tile = !!ENGINES[engine].tile;
@@ -184,14 +189,15 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     const pre = prefixOf(u.id);
     const inputs = up ? [{ role: 'input', key: fromJob.r2_key, w: fromJob.w, h: fromJob.h, bytes: fromJob.bytes, own: fromJob.id != null }]
       : mask ? [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(b.guide?.key ? [{ role: 'ref', key: b.guide.key, refRole: 'belgi' }] : []), { role: 'mask', key: b.mask?.key, w: b.mask?.w, h: b.mask?.h }]
+      : film ? shots.map((x, i) => ({ role: i ? 'ref' : 'input', key: x?.key, w: x?.w, h: x?.h, refRole: i ? 'film' : undefined }))
       : [{ role: 'input', key: b.input?.key, w: b.input?.w, h: b.input?.h }, ...(!vid && Array.isArray(b.refs) ? b.refs : []).map((r) => ({ role: 'ref', key: r?.key, refRole: r?.role }))];
-    if (inputs.length - 1 > c.maxRefs) throw new RenderError(400, 'bad_refs', `referens ${c.maxRefs} tadan koʻp emas`);
+    if (!film && inputs.length - 1 > c.maxRefs) throw new RenderError(400, 'bad_refs', `referens ${c.maxRefs} tadan koʻp emas`);
     for (const x of inputs) {
       if (x.own) continue;
       if (typeof x.key !== 'string' || !x.key.startsWith(pre) || !/^[\w/.-]{8,200}$/.test(x.key) || x.key.includes('..')) throw new RenderError(400, 'bad_input', 'kirish rasmi notoʻgʻri');
-      if (x.role === 'ref' && !(mask && x.refRole === 'belgi') && !REF_ROLES.includes(x.refRole)) throw new RenderError(400, 'bad_refs', 'referens roli notoʻgʻri');
+      if (x.role === 'ref' && !(mask && x.refRole === 'belgi') && !(film && x.refRole === 'film') && !REF_ROLES.includes(x.refRole)) throw new RenderError(400, 'bad_refs', 'referens roli notoʻgʻri');
     }
-    const prompt = up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : mask ? editPrompt(marks, { guide: !!b.guide?.key }) : vid ? videoPrompt({ subj: b.subj, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts, view: b.view || '', hint: b.hint });   // 16.12: rakurs va xizmat tavsifi (Bogʻshunos)
+    const prompt = up ? `${ENGINES[engine].label} ×${ENGINES[engine].factor}` : mask ? editPrompt(marks, { guide: !!b.guide?.key }) : film ? filmPrompt({ shots: shots.map((x) => x?.kind), dur, extra: b.extra }) : vid ? videoPrompt({ subj: b.subj, motion: b.motion, life: b.life, extra: b.extra }) : compilePrompt({ subj: b.subj, style: b.style || '', fid: b.fid, refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra, facts: b.facts, view: b.view || '', hint: b.hint });   // 16.12: rakurs va xizmat tavsifi (Bogʻshunos)
     const source = up ? fromJob.source : ['mr', 'joy', 'ks', 'chz', 'bg', 'fayl', 'natija'].includes(b.source) ? b.source : 'fayl';
     const project = typeof b.project === 'string' && /^[\w-]{1,64}$/.test(b.project) ? b.project : null;
     // brauzerdagi manba belgisi (IndexedDB dagi asos rasm id si) — tarixni shu asosga bogʻlash uchun
@@ -228,7 +234,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       const a = await q.query(`SELECT COUNT(*) FILTER (WHERE user_id = $1)::int AS mine, COUNT(*)::int AS all FROM render_jobs WHERE status IN ('queued', 'running')`, [u.id]);
       if (a.rows[0].mine >= max) throw new RenderError(429, 'parallel', max === 1 ? 'oldingi render tugashini kuting' : `bir vaqtda ${max} tadan koʻp render boʻlmaydi — oldingisi tugashini kuting`, { limit: max });
       if (a.rows[0].all >= c.siteMax) throw new RenderError(503, 'busy', 'render navbati band — bir daqiqadan keyin urinib koʻring');
-      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', ...(b.view ? { view: String(b.view) } : {}), ...(b.hint ? { hint: String(b.hint).slice(0, 1500) } : {}), w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(up ? { from: fromJob.id != null ? Number(fromJob.id) : null, factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}), ...(tile ? { real: { tiles, f: realF, guide: !!guideKey } } : {}) };
+      const params = { subj: b.subj, style: b.style || '', fid: b.fid ?? 'qatiy', refs: inputs.slice(1).map((x) => x.refRole), extra: b.extra ? String(b.extra).slice(0, 400) : '', ...(b.view ? { view: String(b.view) } : {}), ...(b.hint ? { hint: String(b.hint).slice(0, 1500) } : {}), w: Number(b.input?.w) || null, h: Number(b.input?.h) || null, project, tag, downgraded, asked: String(b.engine), ...(vid ? { motion: film ? 'film' : b.motion ?? 'aylanma', dur, life: [...new Set(b.life ?? [])] } : {}), ...(film ? { shots: shots.map((x) => x.kind) } : {}), ...(up ? { from: fromJob.id != null ? Number(fromJob.id) : null, factor: ENGINES[engine].factor, w: fromJob.w, h: fromJob.h } : {}), ...(tile ? { real: { tiles, f: realF, guide: !!guideKey } } : {}) };
       const r = await q.query(
         `INSERT INTO render_jobs (user_id, engine, source, params, prompt, coins, owner, usd_micro, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
         [u.id, engine, source, JSON.stringify(params), prompt, coins, own, usdMicro, t]);
