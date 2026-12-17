@@ -9809,5 +9809,15 @@
 "Uchala shamol birga": "Üç rüzgâr birlikte",
 "Shamol tezligi (taxminiy): 0–${m} m/s": "Rüzgâr hızı (yaklaşık): 0–${m} m/s",
 "Yillik oʻrtacha tezlik, 10 m (taxminiy): 0–${m} m/s": "Yıllık ortalama hız, 10 m (yaklaşık): 0–${m} m/s",
-"Yillik maydon hisoblanmoqda…": "Yıllık alan hesaplanıyor…"
+"Yillik maydon hisoblanmoqda…": "Yıllık alan hesaplanıyor…",
+"Joy bahosi": "Yer puanı",
+"taxminiy · 4 mezon": "yaklaşık · 4 ölçüt",
+"Joy bahosi · mezonlar ogʻirligi": "Yer puanı · ölçüt ağırlıkları",
+"Xizmatlarga yaqinlik": "Hizmetlere yakınlık",
+"Yashil va suvga yaqinlik": "Yeşile ve suya yakınlık",
+"Koʻchaga chiqish": "Sokağa erişim",
+"Tekis joy": "Düz arazi",
+"Muhim": "Önemli",
+"Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Hizmetler 500 m içinde, yeşil alan ve su 400 m’ye kadar, taşıt yolu 200 m’ye kadar, eğim %15’e kadar. Bina ve su içi puanlanmaz. Yaklaşık bir göstergedir, norm değildir.",
+"Joy bahosi (taxminiy): past → yuqori": "Yer puanı (yaklaşık): düşük → yüksek"
 }

@@ -9809,5 +9809,15 @@
 "Uchala shamol birga": "Les trois vents ensemble",
 "Shamol tezligi (taxminiy): 0–${m} m/s": "Vitesse du vent (approx.) : 0–${m} m/s",
 "Yillik oʻrtacha tezlik, 10 m (taxminiy): 0–${m} m/s": "Vitesse moyenne annuelle à 10 m (approx.) : 0–${m} m/s",
-"Yillik maydon hisoblanmoqda…": "Calcul du champ annuel…"
+"Yillik maydon hisoblanmoqda…": "Calcul du champ annuel…",
+"Joy bahosi": "Note du site",
+"taxminiy · 4 mezon": "approximatif · 4 critères",
+"Joy bahosi · mezonlar ogʻirligi": "Note du site · poids des critères",
+"Xizmatlarga yaqinlik": "Proximité des services",
+"Yashil va suvga yaqinlik": "Proximité de la verdure et de l’eau",
+"Koʻchaga chiqish": "Accès à la rue",
+"Tekis joy": "Terrain plat",
+"Muhim": "Important",
+"Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Services à moins de 500 m, verdure et eau jusqu’à 400 m, rue circulée jusqu’à 200 m, pente jusqu’à 15 %. L’intérieur des bâtiments et de l’eau n’est pas noté. Indicateur approximatif, pas une norme.",
+"Joy bahosi (taxminiy): past → yuqori": "Note du site (approx.) : basse → haute"
 }

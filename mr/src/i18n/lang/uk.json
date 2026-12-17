@@ -9809,5 +9809,15 @@
 "Uchala shamol birga": "Усі три вітри разом",
 "Shamol tezligi (taxminiy): 0–${m} m/s": "Швидкість вітру (приблизно): 0–${m} м/с",
 "Yillik oʻrtacha tezlik, 10 m (taxminiy): 0–${m} m/s": "Середньорічна швидкість на 10 м (приблизно): 0–${m} м/с",
-"Yillik maydon hisoblanmoqda…": "Обчислення річного поля…"
+"Yillik maydon hisoblanmoqda…": "Обчислення річного поля…",
+"Joy bahosi": "Оцінка ділянки",
+"taxminiy · 4 mezon": "приблизно · 4 критерії",
+"Joy bahosi · mezonlar ogʻirligi": "Оцінка ділянки · ваги критеріїв",
+"Xizmatlarga yaqinlik": "Близькість до послуг",
+"Yashil va suvga yaqinlik": "Близькість до зелені та води",
+"Koʻchaga chiqish": "Вихід на вулицю",
+"Tekis joy": "Рівний рельєф",
+"Muhim": "Важливо",
+"Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Послуги — у радіусі 500 м, зелень і вода — до 400 м, проїзна вулиця — до 200 м, ухил — до 15 %. Усередині будівель і води не оцінюється. Приблизний показник, не норматив.",
+"Joy bahosi (taxminiy): past → yuqori": "Оцінка ділянки (приблизно): низька → висока"
 }
