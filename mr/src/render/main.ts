@@ -91,7 +91,7 @@ const vidEng0 = (): VidEng => vidEngs()[0] ?? 'magi2';
 let upBusy = '';
 const UPM_K = 'ren-up-mode';
 let upMode: UpMode = (() => { try { const v = localStorage.getItem(UPM_K); return v === 'm' || v === 'i' || v === 'r' ? v : 'a'; } catch { return 'a'; } })();
-/** 16.12 prototip: «Realizm» (real3/real4) — server konfigida boʻlsagina (hozir faqat egasiga) */
+/** 16.12: «Realizm» (real3/real4) — server konfigida boʻlsagina (17.12 dan hammaga, 8 / 12 tanga) */
 const realOn = (): boolean => !!CFG?.engines?.real3;
 const upModes = () => UP_MODES.filter(m => m[0] !== 'r' || realOn());
 const upModeNow = (): UpMode => (upMode === 'r' && !realOn() ? 'a' : upMode);
