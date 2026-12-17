@@ -103,8 +103,9 @@ test('toʻliq DXF: barcha qatlamlar; inglizcha interfeysda DXF, XLSX, SVG ingliz
   test.setTimeout(300_000);
   await mockNet(context);
   await project(page, 'uz');
-  const full = (await dl(page, '#exDxfFull')).toString('latin1');
+  const full = (await dl(page, '#exDxfFull')).toString('utf8');
   const Lz = dxfLayers(full);
+  expect(full.split(/\r?\n/).filter((v, i, a) => /^ *(2|8)$/.test(a[i - 1] ?? '') && v.includes('\\')), 'AutoCAD: qatlam nomida «\\» boʻlmasin').toEqual([]);
   for (const n of ['Loyiha - Uchastka chegarasi', 'Loyiha - Qizil chiziqlar', 'Atrof (OSM) - Mavjud binolar', 'Atrof (OSM) - Yoʻllar (qatnov qismi)', 'Atrof (OSM) - Suv', 'Atrof (OSM) - Temir yoʻl', 'Atrof (OSM) - Daraxtlar', 'Cheklovlar - Qurib boʻlmaydigan joy'])
     expect(Lz, n).toContain(n);
   expect(Lz.some(n => n.startsWith('Yer uchastkalari (kadastr) - '))).toBe(true);
@@ -112,6 +113,8 @@ test('toʻliq DXF: barcha qatlamlar; inglizcha interfeysda DXF, XLSX, SVG ingliz
   expect(Lz.some(n => n.startsWith('Loyiha - Yer uchastkalari - '))).toBe(true);
   expect(count(full, 'HATCH')).toBeGreaterThan(20);
   expect(full).toContain('AC1021');
+  expect(full, 'AutoCAD: LAYOUT va ACAD_LAYOUT boʻlishi shart').toContain('ACAD_LAYOUT');
+  expect(Lz.filter(n => /[,'`<>/\\":;?*|=]/.test(n)), 'qatlam nomida vergul, apostrof va taqiqlangan belgi yoʻq (Autodesk Viewer yiqilgan, 17.12)').toEqual([]);
   const simpleUz = (await dl(page, '#exDxf')).toString('latin1');
   expect(dxfLayers(simpleUz)).toContain('UCHASTKA');   // oʻzbekchada — avvalgi nomlar
   if (OUT) { await dl(page, '#exXlsx'); await dl(page, '#exAi'); }
@@ -119,7 +122,7 @@ test('toʻliq DXF: barcha qatlamlar; inglizcha interfeysda DXF, XLSX, SVG ingliz
   // inglizcha interfeys
   const p2 = await context.newPage();
   await project(p2, 'en');
-  const fullEn = (await dl(p2, '#exDxfFull')).toString('latin1'), Le = dxfLayers(fullEn);
+  const fullEn = (await dl(p2, '#exDxfFull')).toString('utf8'), Le = dxfLayers(fullEn);
   for (const n of ['Project - Site boundary', 'Project - Red lines', 'Context (OSM) - Existing buildings', 'Constraints - Non-buildable land']) expect(Le, n).toContain(n);
   const uzL = Le.filter(n => UZ.test(n) || /Loyiha|Atrof|Cheklov|Uchastka|Yoʻl|Kadastr/.test(n)); expect(uzL).toEqual([]);
   const simpleEn = dxfLayers((await dl(p2, '#exDxf')).toString('latin1'));

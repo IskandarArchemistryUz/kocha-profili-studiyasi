@@ -10,6 +10,7 @@
  * Koordinatalar — mahalliy metr (X sharq, Y shimol), loyiha markazidan (oddiy DXF bilan bir xil).
  * Qatlam nomlari va yozuvlar — interfeys tilida (t — tarjimon; oʻzbekchada kalitning oʻzi).
  */
+import { DXF2007_TPL } from './dxf2007tpl';
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
 import type { Project } from './doc';
 import type { SheetCtx } from './sheet';
@@ -41,8 +42,10 @@ const hexN = (s: string) => parseInt(s.replace('#', ''), 16) || 0;
 const ACI: [number, number][] = [[1, 0xff0000], [2, 0xffff00], [3, 0x00ff00], [4, 0x00ffff], [5, 0x0000ff], [6, 0xff00ff], [7, 0xffffff], [8, 0x808080], [9, 0xc0c0c0], [30, 0xff7f00], [40, 0xffbf00], [62, 0x7f7f00], [94, 0x007f00], [140, 0x007fff], [150, 0x0080ff], [211, 0xff00bf], [252, 0x969696], [254, 0xdddddd]];
 const aci = (c: number) => { let best = 7, bd = Infinity; for (const [n, v] of ACI) { const d = ((v >> 16) - (c >> 16)) ** 2 + (((v >> 8) & 255) - ((c >> 8) & 255)) ** 2 + ((v & 255) - (c & 255)) ** 2; if (d < bd) { bd = d; best = n; } } return best; };
 
-/** AutoCAD qatlam nomida taqiqlangan belgilar: < > / \ " : ; ? * | = ` */
-export const layerSafe = (s: string) => s.replace(/[<>/\\":;?*|=`]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120);
+/** AutoCAD qatlam nomida taqiqlangan belgilar: < > / \ " : ; ? * | = ` va vergul (AutoCAD uni roʻyxat ajratgichi deb oladi).
+ *  17.12: «Woodland, scrub» qatlami Autodesk Viewer ni yiqitdi (E1 ochildi, E2 — faqat qatlam nomlari qoʻshilgan — yiqildi).
+ *  ASCII apostrof (koʻrsatish yozuvidagi ') — ʻ (U+02BB, oʻzbek harfi; DXF 2007 da xom UTF-8). */
+export const layerSafe = (s: string) => s.replace(/,/g, '').replace(/['’‘`]/g, 'ʻ').replace(/[<>/\\":;?*|=]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120);
 
 export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<string> {
   const X = await import('@tarikjabiri/dxf');
@@ -203,6 +206,85 @@ export async function toDxfFull({ doc, ctx, kept = [], t }: FullDxfIn): Promise<
   const lyK = L(G.loyiha, 'Saqlanadigan binolar', 0x2a6fb0);
   kept.forEach(k => k.rings.slice(0, 1).forEach(r => { fill(lyK, [r], 0xdde8f3); pl(lyK, r, true, 0x2a6fb0, { thick: k.h }); }));
 
-  // ASCII dan tashqari belgilar (ʻ, –, kirill …) — \U+XXXX: kodirovkaga bogʻliq emas (AutoCAD, Archicad, eski oʻquvchilar)
-  return w.stringify().replace(/[^\x00-\x7f]/g, ch => '\\U+' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+  return dxfAutocad(w.stringify(), DXF2007_TPL);
+}
+
+type Rec = [string, string][];
+const recs = (src: string): Rec[] => {
+  const s = src.replace(/\r\n/g, '\n').split('\n'), out: Rec[] = []; let cur: Rec | null = null;
+  for (let i = 0; i + 1 < s.length; i += 2) {
+    const k = s[i].trim(), v = s[i + 1];
+    if (k === '0') { cur = [[k, v]]; out.push(cur); } else if (cur) cur.push([k, v]);
+  }
+  return out;
+};
+const val = (r: Rec, k: string) => r.find(p => p[0] === k)?.[1];
+
+/** AutoCAD uchun yakuniy fayl (14.12–16.12: egasining AutoCAD i faylni ochmadi).
+ *  Kutubxona (@tarikjabiri/dxf) DXF 2007 ni juda «yupqa» yozadi: CLASSES boʻsh, OBJECTS da LAYOUT,
+ *  ACAD_LAYOUT, plot uslubi lugʻati yoʻq, BLOCK_RECORD → LAYOUT (340) havolasi yoʻq — AutoCAD bunday faylni rad etadi.
+ *  Shu sabab qatlam, chiziq turi va obyektlar toʻliq shablonga (DXF2007_TPL) koʻchiriladi:
+ *  yangi tutqichlar, egasi — *Model_Space, $HANDSEED — keyingi boʻsh tutqich. Matn — xom UTF-8 (DXF 2007 kodirovkasi). */
+export function dxfAutocad(src: string, tpl: string): string {
+  const R = recs(src), T = recs(tpl);
+  // $HANDSEED shablonda: HEADER yozuvi ichida «9 $HANDSEED / 5 XX»
+  const hdr = T.find(r => r[0][1] === 'SECTION' && r[1]?.[1] === 'HEADER')!;
+  const hsI = hdr.findIndex(p => p[0] === '9' && p[1] === '$HANDSEED');
+  let h = parseInt(hdr[hsI + 1][1], 16);
+  const next = () => (h++).toString(16).toUpperCase();
+  const ms = val(T.find(r => r[0][1] === 'BLOCK_RECORD' && val(r, '2') === '*Model_Space')!, '5')!;
+  const tl = (name: string) => T.find(r => r[0][1] === 'TABLE' && val(r, '2') === name)!;
+  const ltT = val(tl('LTYPE'), '5')!, lyT = val(tl('LAYER'), '5')!;
+  const ly0 = T.find(r => r[0][1] === 'LAYER' && val(r, '2') === '0')!;
+  const ps = val(ly0, '390'), mat = val(ly0, '347');
+  const have = (type: string) => new Set(T.filter(r => r[0][1] === type).map(r => (val(r, '2') ?? '').toUpperCase()));
+  const lts = have('LTYPE'), lys = have('LAYER');
+  const LT = (n: string) => (n.toUpperCase() === 'CONTINUOUS' ? 'Continuous' : n.toUpperCase() === 'BYLAYER' ? 'ByLayer' : n.toUpperCase() === 'BYBLOCK' ? 'ByBlock' : n);
+  const body = (r: Rec) => { const i = r.findIndex(p => p[0] === '100' && p[1] !== 'AcDbSymbolTableRecord'); return r.slice(i + 1); };
+  const newLt: Rec[] = R.filter(r => r[0][1] === 'LTYPE' && !lts.has((val(r, '2') ?? '').toUpperCase()))
+    .map(r => [['0', 'LTYPE'], ['5', next()], ['330', ltT], ['100', 'AcDbSymbolTableRecord'], ['100', 'AcDbLinetypeTableRecord'], ...body(r)]);
+  const newLy: Rec[] = R.filter(r => r[0][1] === 'LAYER' && !lys.has((val(r, '2') ?? '').toUpperCase())).map(r => {
+    const b = body(r).filter(p => !['370', '390', '347'].includes(p[0])).map(([k, v]): [string, string] => [k, k === '6' ? LT(v) : v]);
+    const out: Rec = [['0', 'LAYER'], ['5', next()], ['330', lyT], ['100', 'AcDbSymbolTableRecord'], ['100', 'AcDbLayerTableRecord'], ...b, ['370', '-3']];
+    if (ps) out.push(['390', ps]); if (mat) out.push(['347', mat]);
+    return out;
+  });
+  const es = R.findIndex(r => r[0][1] === 'SECTION' && r[1]?.[1] === 'ENTITIES');
+  const ents: Rec[] = [];
+  for (let i = es + 1; i < R.length && R[i][0][1] !== 'ENDSEC'; i++) {
+    const r = R[i], i1 = r.findIndex(p => p[0] === '100'), i2 = r.findIndex((p, j) => j > i1 && p[0] === '100');
+    const ent = r.slice(i1 + 1, i2 < 0 ? r.length : i2), rest = i2 < 0 ? [] : r.slice(i2);
+    const ord = ['8', '6', '62', '420', '370', '48', '60'], g = (k: string) => ent.filter(p => p[0] === k);
+    const e: Rec = [['0', r[0][1]], ['5', next()], ['330', ms], ['100', 'AcDbEntity'], ...ord.flatMap(g).map(([k, v]): [string, string] => [k, k === '6' ? LT(v) : v]), ...ent.filter(p => !ord.includes(p[0]))];
+    ents.push([...e, ...rest.map(([k, v]): [string, string] => [k, k === '7' && v.toUpperCase() === 'STANDARD' ? 'Standard' : v])]);
+  }
+  // shablonga joylash
+  const out: Rec[] = [];
+  let inTab = '', inEnt = false;
+  for (const r of T) {
+    const t = r[0][1];
+    if (t === 'TABLE') inTab = val(r, '2') ?? '';
+    if (t === 'ENDTAB') { if (inTab === 'LTYPE') out.push(...newLt); if (inTab === 'LAYER') out.push(...newLy); inTab = ''; }
+    if (t === 'ENDSEC' && inEnt) { out.push(...ents); inEnt = false; }
+    if (t === 'SECTION' && r[1]?.[1] === 'ENTITIES') inEnt = true;
+    if (t === 'TABLE' && (inTab === 'LTYPE' || inTab === 'LAYER')) {
+      const add = inTab === 'LTYPE' ? newLt.length : newLy.length;
+      out.push(r.map(([k, v]): [string, string] => [k, k === '70' ? String(+v + add) : v]));
+      continue;
+    }
+    out.push(r);
+  }
+  hdr[hsI + 1] = ['5', h.toString(16).toUpperCase()];
+  // chegaralar ($EXTMIN/$EXTMAX) va ochilishdagi koʻrinish (VPORT *Active) — chizma toʻliq koʻrinsin
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of ents) for (let j = 0; j + 1 < e.length; j++) if (e[j][0] === '10' && e[j + 1][0] === '20') {
+    const x = +e[j][1], y = +e[j + 1][1]; if (isFinite(x) && isFinite(y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  }
+  if (x0 < x1) {
+    const setPt = (name: string, x: number, y: number) => { const i = hdr.findIndex(p => p[0] === '9' && p[1] === name); if (i >= 0) { hdr[i + 1] = ['10', String(x)]; hdr[i + 2] = ['20', String(y)]; if (hdr[i + 3]?.[0] === '30') hdr[i + 3] = ['30', '0']; } };
+    setPt('$EXTMIN', x0, y0); setPt('$EXTMAX', x1, y1);
+    const vp = out.find(r => r[0][1] === 'VPORT' && val(r, '2') === '*Active');
+    if (vp) for (const p of vp) { if (p[0] === '12') p[1] = String((x0 + x1) / 2); if (p[0] === '22') p[1] = String((y0 + y1) / 2); if (p[0] === '40') p[1] = String((y1 - y0) * 1.1); if (p[0] === '41') p[1] = String(Math.max(0.5, Math.min(3, (x1 - x0) / Math.max(1, y1 - y0)))); }
+  }
+  return out.map(r => r.map(([k, v]) => `${k}\r\n${v}`).join('\r\n')).join('\r\n') + '\r\n';
 }
