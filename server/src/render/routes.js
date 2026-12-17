@@ -6,7 +6,7 @@
    Egasi (OWNER_EMAILS): markaziy kalit, tanga yechilmaydi. Kalitlar boʻlmasa — 503 «Render vaqtincha ishlamayapti». */
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { ENGINES, FalError, nearAR, VID_DURS, FILM_DURS, FILM_SHOTS } from './fal.js';
+import { ENGINES, FalError, nearAR, VID_DURS, FILM_DURS, FILM_SHOTS, filmMaxShots } from './fal.js';
 import { compilePrompt, videoPrompt, filmPrompt, PromptError, REF_ROLES } from './prompt.js';
 import { cleanMarks, editPrompt, MarkError } from './belgilab.js';
 import { RENDER_COINS } from '../prices.js';
@@ -166,6 +166,7 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
     if (film) b.input = shots[0];
     const dur = vid ? Number(b.dur ?? (film ? 30 : 5)) : 0;
     if (vid && !(film ? FILM_DURS : VID_DURS).includes(dur)) throw new RenderError(400, 'bad_params', 'davomiylik notoʻgʻri');
+    if (film && shots.length > filmMaxShots(dur)) throw new RenderError(400, 'bad_params', `${dur} s filmda koʻpi bilan ${filmMaxShots(dur)} kadr`);
     const units = vid ? dur / 5 : 1;
     // 16.12 prototip: «Realizm» (tile) — tannarx boʻlaklar soniga qarab (oʻlcham nomaʼlum boʻlsa — eng koʻp boʻlak deb olinadi), tanga bitta ish uchun
     const tile = !!ENGINES[engine].tile;

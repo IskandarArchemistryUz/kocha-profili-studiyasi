@@ -98,7 +98,9 @@ export const ENGINES = Object.freeze({
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
 export const VID_DURS = Object.freeze([5, 10]);
 /** «Film» davomiyligi (soniya) va kadrlar soni (Muse 2 referens rejimi 20 tagacha rasm oladi; taxtada 12 tagacha) */
-export const FILM_DURS = Object.freeze([15, 20, 30]);
+export const FILM_DURS = Object.freeze([5, 10, 15, 20, 30]);
+// 17.12 egasi «5-10-15 ham»: har kadrga kamida ≈1,25 s — 5 s → 4 kadr, 10 s → 8, 15 s va undan koʻp → 12
+export const filmMaxShots = (dur) => Math.min(12, Math.floor(dur / 1.25));
 export const FILM_SHOTS = Object.freeze({ min: 2, max: 12 });
 
 /** Kadr nisbati → fal qabul qiladigan eng yaqin qiymat */

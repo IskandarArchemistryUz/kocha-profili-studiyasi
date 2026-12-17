@@ -46,7 +46,7 @@ async function mock(page: Page, o: { film?: boolean; owner?: boolean } = {}): Pr
   return posted;
 }
 
-test('17.12 Taxta «Film»: yaqin kadr (odamlar) + kadrlarni tartib bilan tanlash → engine film, shots, 30 s', async ({ page }) => {
+test('17.12 Taxta «Film»: yaqin kadr (odamlar) + kadrlarni tartib bilan tanlash → engine film, shots, 10 s', async ({ page }) => {
   const errs: string[] = [];
   page.on('pageerror', e => errs.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load|status of 40[124]|MEDIA_ERR|NotSupportedError|no supported source/i.test(m.text())) errs.push(`console: ${m.text().slice(0, 200)}`); });
@@ -89,13 +89,18 @@ test('17.12 Taxta «Film»: yaqin kadr (odamlar) + kadrlarni tartib bilan tanlas
   await page.locator('#rsFilm .fc[data-film="sMR3"] .fk').click();   // hovli — yaqin kadr qilib
   await page.locator('#rsFilm .fc[data-film="sMR2"] .fm button[aria-label="Avvalroqqa"]').click();   // koʻcha birinchi
   await page.locator('#rsFilm textarea').fill('bahor, oʻrik gullari');
+  // 17.12 egasi «5-10-15»: 4 kadr 5 s ga ham sigʻadi (≤4), 10 s tanlanadi
+  const durBtn = (n: number) => page.locator('#rsFilm .seg').getByRole('button', { name: `${n} s`, exact: true });
+  await expect(durBtn(5)).toBeEnabled();
+  await durBtn(10).click();
+  await expect(durBtn(10)).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#rsBoard .rs-zoom button[aria-label="Sigʻdirish"]').click();
   await page.waitForTimeout(300);
   await shot('2-film-tasmasi');
   await page.locator('#rsFilmGo').click();
   await expect.poll(() => posted.length, { timeout: 20_000 }).toBe(2);
   const f = posted[1] as { engine: string; dur: number; extra: string; shots: { key: string; kind: string }[] };
-  expect(f.engine).toBe('film'); expect(f.dur).toBe(30); expect(f.extra).toBe('bahor, oʻrik gullari');
+  expect(f.engine).toBe('film'); expect(f.dur).toBe(10); expect(f.extra).toBe('bahor, oʻrik gullari');
   expect(f.shots.map(x => x.kind)).toEqual(['kadr', 'kadr', 'yaqin', 'yaqin']);
   expect(f.shots.every(x => typeof x.key === 'string')).toBe(true);
   await expect(board.locator('.rs-node.vid')).toHaveCount(1, { timeout: 20_000 });

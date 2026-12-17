@@ -1258,9 +1258,12 @@ async function runDraft(): Promise<void> {
 }
 /* ---- 17.12 prototip: «Film» (egasi: «taxtada rasmlarni, rakurslarni tayyorlab, keyin 30 s yaxlit animatsiya — oʻzimizning Render servisida») ----
    Taxtada «Film yigʻish» → tugunlar (asos rasmlar va natijalar) bosilgan tartibda tasmaga tushadi; har kadr — «Kadr» yoki «Yaqin kadr» (odamlar).
-   Server: dvigatel 'film' — Muse Video 2 referens rejimi, kadrlar @Image1… tartibida, 15 / 20 / 30 s, 720p, ovozli. Hozircha faqat egasiga (lab). */
-let FILM: { ids: string[]; kind: Record<string, 'kadr' | 'yaqin'>; dur: 15 | 20 | 30; p: string; run?: boolean } | null = null;
+   Server: dvigatel 'film' — Muse Video 2 referens rejimi, kadrlar @Image1… tartibida, 5 / 10 / 15 / 20 / 30 s, 720p, ovozli. Hozircha faqat egasiga (lab). */
+let FILM: { ids: string[]; kind: Record<string, 'kadr' | 'yaqin'>; dur: FilmDur; p: string; run?: boolean } | null = null;
 const FILM_MAX = 12;
+const FILM_DURS = [5, 10, 15, 20, 30] as const; type FilmDur = typeof FILM_DURS[number];
+// har kadrga kamida ≈1,25 s (serverdagi filmMaxShots bilan bir xil): 5 s → 4 kadr, 10 s → 8, 15 s+ → 12
+const filmMax = (d: number): number => Math.min(FILM_MAX, Math.floor(d / 1.25));
 const filmOn = (): boolean => !!CFG?.engines?.film;
 const filmItem = (id: string): { img: string; name: string; o: RenderOut | null } | null => {
   const o = OUT.find(x => x.id === id); if (o) return o.vid ? null : { img: o.src, name: o.name, o };
@@ -1270,8 +1273,8 @@ function filmToggle(id: string): void {
   const F = FILM; if (!F || F.run || !filmItem(id)) return;
   const i = F.ids.indexOf(id);
   if (i >= 0) F.ids.splice(i, 1);
-  else if (F.ids.length < FILM_MAX) { F.ids.push(id); F.kind[id] ??= /yaqin kadr|close/i.test(filmItem(id)!.name) ? 'yaqin' : 'kadr'; }
-  else toast(tf('Filmda ${n} tadan koʻp kadr boʻlmaydi', { n: FILM_MAX }));
+  else if (F.ids.length < filmMax(F.dur)) { F.ids.push(id); F.kind[id] ??= /yaqin kadr|close/i.test(filmItem(id)!.name) ? 'yaqin' : 'kadr'; }
+  else toast(tf('Filmda ${n} tadan koʻp kadr boʻlmaydi', { n: filmMax(F.dur) }));
   paintSodda();
 }
 function filmEl(): HTMLElement | null {
@@ -1297,7 +1300,7 @@ function filmEl(): HTMLElement | null {
     }).filter((x): x is HTMLDivElement => !!x),
       F.ids.length < 2 ? h('p', { class: 'fe' }, tr('Kamida 2 kadr: rakurslar va «Yaqin kadr: odamlar» natijalari. Tugunni bosing — tasmaga qoʻshiladi, yana bosing — olinadi.')) : null),
     h('div', { class: 'ff' }, ta,
-      h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Davomiylik') }, ...([15, 20, 30] as const).map(d => h('button', { type: 'button', 'aria-pressed': F.dur === d, disabled: !!F.run, onclick: () => { F.dur = d; paintSodda(); } }, tf('${d} s', { d })))),
+      h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Davomiylik') }, ...FILM_DURS.map(d => h('button', { type: 'button', 'aria-pressed': F.dur === d, disabled: !!F.run || F.ids.length > filmMax(d), title: F.ids.length > filmMax(d) ? tf('Filmda ${n} tadan koʻp kadr boʻlmaydi', { n: filmMax(d) }) : undefined, onclick: () => { F.dur = d; paintSodda(); } }, tf('${d} s', { d })))),
       h('span', { class: 'rs-chip' }, h('b', {}, 'Muse Video 2'), h('span', { class: 'n' }, '720p')),
       F.run ? h('span', { class: 'frun' }, kolba('255,197,61', 28), h('span', {}, prog || tr('Film yaratilmoqda…')))
         : h('button', { type: 'button', class: 'btn btn-primary btn-sm', id: 'rsFilmGo', disabled: busy || F.ids.length < 2 || (!!CFG && !CFG.enabled), onclick: () => void filmGo() },

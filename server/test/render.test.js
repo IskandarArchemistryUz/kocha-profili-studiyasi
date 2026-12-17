@@ -538,7 +538,7 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(p).toContain('the scene stays calm');
     expect(p).toContain('ADDITIONAL: kamera sekin.');
   });
-  it('17.12 prototip «Film»: faqat egasiga; 2–12 kadr Muse 2 referens rejimiga @Image tartibida, 15/20/30 s; kadr turi promptda', async () => {
+  it('17.12 prototip «Film»: faqat egasiga; 2–12 kadr Muse 2 referens rejimiga @Image tartibida, 5/10/15/20/30 s (5 s da ≤4 kadr); kadr turi promptda', async () => {
     const ck = await login(); await give('ali@mail.uz', 100);
     const shot = async (c, kind) => ({ key: await frameKey(c), w: 1600, h: 900, kind });
     expect((await get('/render/config', ck)).json().engines.film).toBeUndefined();
@@ -549,6 +549,9 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect((await fjob([await shot(own, 'kadr')])).json().error).toBe('bad_params');
     expect((await fjob([await shot(own, 'kadr'), await shot(own, 'kadr')], { dur: 25 })).json().error).toBe('bad_params');
     expect((await fjob([await shot(own, 'kadr'), await shot(own, 'qush')])).statusCode).toBe(400);
+    const besh = [];
+    for (let i = 0; i < 5; i++) besh.push(await shot(own, 'kadr'));
+    expect((await fjob(besh, { dur: 5 })).json().error).toBe('bad_params');
     const n0 = falCalls.length;
     const shots = [await shot(own, 'yaqin'), await shot(own, 'kadr'), await shot(own, 'kadr'), await shot(own, 'yaqin'), await shot(own, 'kadr')];
     const r = await fjob(shots, { extra: 'oʻrik gulbarglari' });
