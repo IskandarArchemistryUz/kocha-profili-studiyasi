@@ -16,6 +16,13 @@ export function uaLoad(): Promise<void> {
   return (uaP ??= import('../../kochasoz/boards/ua.json').then(m => { const v = m as unknown as { default?: Ua }; UA = v.default ?? (m as unknown as Ua); }, () => { uaP = null; }));
 }
 
+/** Koʻchasoz siluetining oʻlchami (boshqa sahifalar uchun; yuklanmagan boʻlsa null) */
+export const uaSil = (nm: string): { w: number; h: number } | null => UA?.[nm] ?? null;
+/** ishlatilgan siluetlar — <defs> boʻlagi (id: uid-nom; <use href="#uid-nom"> bilan, asos pastki markazda) */
+export function uaDefs(uid: string, used: Iterable<string>): string {
+  return [...used].filter(nm => UA?.[nm]).map(nm => { const a = UA![nm]; return `<g id="${uid}-${nm}" transform="translate(${-a.ox} ${-a.oy})">${a.d.map(p => `<path d="${p[0]}"${p[1] ? ' fill="#fff"' : ''}/>`).join('')}</g>`; }).join('');
+}
+
 /** kesimdagi bino: qizil chiziqdan masofa, chuqurlik, qavatlar, balandlik, qavat sathlari (0…floors), pastki noturar qavatlar */
 export interface KsSide { dist: number; depth: number; floors: number; H: number; lv: number[]; nonRes: number; mtm: boolean }
 export interface KsIn { parts: Part[]; left: KsSide | null; right: KsSide | null }
@@ -198,7 +205,7 @@ export function ksSection(K: KsIn, o: { w: number; h: number; tr: (s: string) =>
   const p1 = X(rl0), p2 = X(rl1), W = Zs.filter(z => z.st).reduce((t, z) => t + z.real, 0);
   out.push(`<path d="M${n2(p1)} ${n2(D3)}H${n2(p2)}M${n2(p1)} ${n2(D3 - 4.5)}V${n2(D3 + 4.5)}M${n2(p2)} ${n2(D3 - 4.5)}V${n2(D3 + 4.5)}" fill="none" stroke="${INK}" stroke-width=".7"/>`,
     tx((p1 + p2) / 2, D3 - 3.5, `${tr('Qizil chiziqlar orasi')} ${num(W, Math.abs(W - Math.round(W)) > 0.05 ? 1 : 0)} ${tr('m')}`, { fs: 9, w: 600, a: 'middle' }));
-  const defs = [...used].map(nm => { const a = UA![nm]; return `<g id="${o.uid}-${nm}" transform="translate(${-a.ox} ${-a.oy})">${a.d.map(p => `<path d="${p[0]}"${p[1] ? ' fill="#fff"' : ''}/>`).join('')}</g>`; }).join('');
+  const defs = uaDefs(o.uid, used);
   const svg = `<defs>${defs}<clipPath id="${o.uid}-clip"><rect x="${n2(XA)}" y="0" width="${n2(XB - XA)}" height="${n2(o.h)}"/></clipPath></defs>`
     + `<g clip-path="url(#${o.uid}-clip)">${g.join('')}</g>${out.join('')}${lv.join('')}`;
   return { svg, s, gy, x0: XA, x1: XB };

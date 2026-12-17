@@ -4,7 +4,8 @@
  * har navbat sarlavhasi va jadvallar bor; «Koʻrsatkichlar» raqamlari Lab TIK jadvalidan, meʼyorga yetmagan qatorlar raqamlangan;
  * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan; «Kvartira tarkibi» — Lab kvartira rejasi va aptSummary dan;
  * «Koʻchalar va transport» — Lab koʻcha kesimi (cutGeom) va avtoturargoh talabi, koʻchasiz loyihada sahifa yoʻq;
- * «Quyosh va soya» — quyosh yoʻli, soya izlari, yer sathi insolyatsiyasi (kichik etalonda hisoblab beriladi). `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
+ * «Quyosh va soya» — quyosh yoʻli, soya izlari, yer sathi insolyatsiyasi (kichik etalonda hisoblab beriladi);
+ * «Hovli landshafti» — Lab hovli hisobi (core/landscape), reja va kesim A–A, hovlisiz loyihada sahifa yoʻq. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 // @ts-ignore
@@ -83,10 +84,11 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const plans = planApartments(A.doc), insol = name === 'sintetik-4bino' ? aptInsol(A.doc, plans) : null;
       const grid = name === 'sintetik-4bino' ? siteInsol(A.doc) : null;
       const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }), kv: () => ({ plans, insol }), sun: () => grid });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh']);
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh']);
       for (const p of pages) {
         const m = p.get();
         if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
+        if (p.id === 'p:page:a:hovli' && !A.doc.settings.yards) { expect(m, 'hovlisiz loyihada sahifa yoʻq').toBeNull(); continue; }
         expect(m, p.id).toBeTruthy();
         expect(m!.svg).not.toMatch(/NaN|undefined|Infinity/);
         if (OUT) fs.writeFileSync(`${OUT}/${name}-${p.id.replace(/\W+/g, '_')}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${m!.vb.join(' ')}" width="${m!.w * 1.5}" height="${m!.h * 1.5}"><rect width="100%" height="100%" fill="#fdfdfc"/>${m!.svg}</svg>`);
@@ -115,17 +117,25 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       else { expect(kv).not.toContain('Insolyatsiya, kamida 2 soat'); expect(kv).toContain('Ikkala talab bajarilgan'); }
       // koʻchalar: kesim Labning cutGeom idan (qizil chiziqlar orasi = profil kengligi), avtoturargoh talabi derive dan
       if (A.doc.streets.length) {
-        const kc = pages[5].get()!.svg;
+        const kc = pages[6].get()!.svg;
         for (const t of ['Koʻcha tarmogʻi', 'Avtoturargoh talabi', 'Kalit reja', 'Qizil chiziqlar orasi', 'Kesim chizigʻi', 'QCh']) expect(kc).toContain(t);
         expect(kc).toContain(`>${num(D.parkingReq)}`);
         expect(kc).toMatch(/<use href="#kc-/);   // Koʻchasoz siluetlari
       }
       // quyosh va soya: quyosh yoʻli va soya izlari har doim (core/sun), yer sathi insolyatsiyasi — faqat Quyosh qadamida hisoblangan boʻlsa
-      const qu = pages[6].get()!.svg;
+      const qu = pages[7].get()!.svg;
       for (const t of ['Quyosh yoʻli', 'Tushda balandlik', 'Kun uzunligi', 'Soya izlari: 10:00, 12:30 va 15:00', 'Uchala paytda soyada', 'Qavatlar soni']) expect(qu).toContain(t);
       if (grid) { expect(qu).toContain('9 soatdan koʻp'); expect(qu).toContain('Yerda oʻrtacha'); }
       else { expect(qu).toContain('Bir paytda soyada'); expect(qu).not.toContain('Yerda oʻrtacha'); }
       if (rules.find(r => r.id === 'west-facing')?.value) expect(qu).toContain('Gʻarbga qaragan uzun fasad');
+      // hovli landshafti: butun mavze raqamlari derive dan, reja va kesim bir sahifada, yashil hudud 30 % dan kam boʻlsa 86-band izohi
+      if (A.doc.settings.yards) {
+        const hv = pages[5].get()!.svg;
+        for (const t of ['Rejadagi hovli', 'Butun mavze', 'Yashil hudud ulushi', 'Hovlilardagi daraxtlar', 'Trotuar va yoʻlak', 'Daraxt va maydoncha joylari Lab hisobidan']) expect(hv).toContain(t);
+        expect(hv).toContain(`>${num(D.yardTrees)}<`);
+        expect(hv).toContain(`>${num(D.greenShareTotal * 100, 1)}`);
+        if (D.greenShareTotal < 0.3) expect(hv).toContain('86-band');
+      }
     }, 120_000);
   }
 });

@@ -15,7 +15,7 @@ import { stageOf, balanceRows } from '../../core/sheet';
 import type { TepRow } from '../../core/tep';
 import type { Result } from '../../norms/rules';
 import { corridor, computePlan } from '../../core/plan';
-import { landscapeCached } from '../../core/landscape';
+import { landscape, landscapeCached, type Yard } from '../../core/landscape';
 import { useDef } from '../../core/uses';
 import type { SheetSvc } from '../../core/sheet';
 import { profileById, profileWidth } from '../../core/profiles';
@@ -29,6 +29,7 @@ import { kvPage, type KvInsol } from './kvartira';
 import type { SecPlan } from '../../core/apartments';
 import { kochaPage } from './kocha';
 import { quyoshPage, type QuGrid } from './quyosh';
+import { hovliPage } from './hovli';
 import { uaLoad } from './kesimks';
 import { deriveMemo } from '../../core/derive';
 import { PW, PH } from './uslub';
@@ -38,7 +39,7 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
@@ -94,6 +95,15 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
       let v: ReturnType<NonNullable<typeof more.kv>> = null; try { v = more.kv?.() ?? null; } catch { v = null; }
       if (!v || !v.plans.length) return null;
       const svg = kvPage({ doc: k.doc, plans: v.plans, mix: k.doc.settings.aptMix ?? [], insol: v.insol, axo: axoIn(k.doc) }, tr);
+      return svg ? page(svg) : null;
+    } },
+    { id: ALBOM_IDS[7], name: tr('Hovli landshafti'), on: true, role: 'page', get: () => {
+      // hovlilar meʼyor tekshiruvida (play-89, green-86) allaqachon hisoblangan — landscape() keshdan oladi
+      const k = lab(); if (!k || !k.doc.settings.yards) return null;
+      let Y: Yard[] = []; try { Y = landscape(k.doc); } catch { return null; }
+      const D = deriveMemo(k.doc);
+      const rules = k.rules.map(r => ({ id: r.id, status: r.status, value: r.value, limit: r.limit }));
+      const svg = hovliPage({ doc: k.doc, yards: Y, D: { greenShareTotal: D.greenShareTotal, playGot: D.playGot, playNeed: D.playNeed, yardTrees: D.yardTrees }, rules }, tr);
       return svg ? page(svg) : null;
     } },
     { id: ALBOM_IDS[5], name: tr('Koʻchalar va transport'), on: true, role: 'page', get: () => {
