@@ -58,3 +58,5 @@
 .bg-zoom #bgZFit{min-width:58px}
 .bg-view.pan,.bg-view.pan .bg-cv{cursor:grab}
 .bg-view.panning,.bg-view.panning .bg-cv{cursor:grabbing}
+.bg-whole{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);cursor:pointer;user-select:none}
+.bg-whole input{margin:0;accent-color:var(--gold-ink, #b8860b)}

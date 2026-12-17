@@ -220,3 +220,126 @@
 .rs-node .pl{position:absolute;left:50%;top:62px;transform:translate(-50%,-50%);display:grid;place-items:center;width:38px;height:38px;border-radius:19px;background:rgba(10,10,10,.55);color:#fff;pointer-events:none}
 .rs-node .pl svg{width:15px;height:15px;fill:currentColor;margin-left:2px}
 .rs-wires path.d{stroke:rgba(var(--gold),.6);stroke-dasharray:5 4}
+/* 16.12: sahnada yaqinlashtirish */
+.rs-frame{overflow:hidden}
+.rs-frame>*{will-change:transform}
+.rs-frame.zoomed{cursor:grab}
+.rs-frame.zoomed .ren-cmp{cursor:ew-resize}
+.rs-frame.panning,.rs-frame.panning *{cursor:grabbing!important}
+.rs-szoom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex}
+.rs-szoom button{min-width:30px;font-variant-numeric:tabular-nums}
+.rs-szoom #rsZFit{min-width:58px}
+/* 16.12: zona tekshiruvi (Koʻchasoz zona xaritasi bilan kelgan asos) — natija ustida chapda */
+.rs-zona{position:absolute;left:14px;top:62px;z-index:3;max-width:min(340px,calc(100% - 140px));padding:4px;border-radius:14px;font-size:12px}
+.rs-zona .zw{display:block;padding:6px 10px;color:var(--fg-2,inherit);opacity:.8}
+.rs-zona .zh{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.rs-zona .zh:hover{background:var(--fill)}
+.rs-zona .zh b{font-weight:700;font-variant-numeric:tabular-nums}
+.rs-zona .zh.ok b{color:#2f9e4f}
+.rs-zona .zh.mid b{color:#c98a12}
+.rs-zona .zh.bad b{color:#d23c2f}
+.rs-zona .zn{margin:0 10px 4px;opacity:.65;font-size:11px}
+.rs-zona .zok{margin:2px 10px 8px}
+.rs-zona ul{list-style:none;margin:0;padding:0 6px 4px;display:flex;flex-direction:column;gap:3px;max-height:180px;overflow-y:auto}
+.rs-zona li{padding:4px 6px;border-radius:8px;background:var(--fill);line-height:1.35}
+.rs-zona li b{font-family:'IBM Plex Mono',monospace;font-weight:600;margin-right:2px}
+.rs-zona li small{display:block;opacity:.65;font-size:10.5px}
+.rs-zona .za{display:flex;gap:6px;padding:6px 6px 4px;flex-wrap:wrap}
+.rs-zona .za .btn{height:30px;border-radius:10px;gap:6px}
+.rs-zona .za .btn[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px #d23c2f}
+.rs-zona .za .btn em{font-style:normal;opacity:.7;font-size:11px}
+
+/* ===== 16.12 (egasi, ThinkPad: ~1024×500 px, brauzer masshtabi 125 %) — kichik ekranda hammasi koʻrinsin ===== */
+/* sarlavha: xizmatlar qatori torayib aylanadi — «Sahna / Taxta», sozlamalar va kirish doim ekranda */
+.eko:not(.ren-vh)>*:not(.sp):not(.svc){flex:none}
+.eko .svc{position:relative;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.eko .svc::-webkit-scrollbar{display:none}
+.eko .svc a{flex:none}
+@media (max-width:1180px){
+  .eko:not(.ren-vh){gap:6px;padding:0 8px 0 10px}
+  .eko .svc em.beta{display:none}
+  .eko .svc{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 14px),transparent)}
+  .eko .rs-modes button{padding:0 8px}
+}
+/* boshlash ekrani: andozalar sigʻmasa — sarlavha ostida oʻzi aylanadi (avval markazlash tepa qatorni sarlavha ostiga yashirardi) */
+.rs-body.start{justify-content:safe center;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.rs-body.start>*{flex-shrink:0}
+/* natija asboblari: hammasi sigʻmasa — faqat belgilar (nomi sichqoncha ostida), hech biri kesilmaydi */
+.rs-tools{overflow-x:auto;scrollbar-width:none}
+.rs-tools::-webkit-scrollbar{display:none}
+.rs-tools.ix .btn{font-size:0;gap:0;padding:0 9px}
+.rs-tools.ix .btn em{display:none}
+/* past ekran (≤ 640 px): sarlavha, yozish qatori va sahna ustidagi tugmalar ixcham — rasmga koʻproq joy.
+   16.12 18:21 (egasi: «sahnani kattaroq, qolganini ixchamlab kichiklashtirish — tepadagi yozuvlar, oʻng va chap tomon») */
+@media (max-height:640px){
+  .eko:not(.ren-vh){top:4px;height:36px;border-radius:14px;gap:4px}
+  .eko .svc{padding:2px}
+  .eko .svc a{height:26px;font-size:12px;padding:0 8px;gap:5px}
+  .eko .btn,.eko .icon-btn,.eko .seg.sm{height:28px;min-height:28px}
+  .eko .icon-btn{width:28px;min-width:28px}
+  .eko .rs-modes svg{display:none}
+  .rs-body,.ren-body,.ren-vb{top:44px;bottom:6px}
+  .rs-body{gap:6px}
+  /* yozish qatori bitta qatorda: matn chapda, chiplar va «Render» oʻngda; chip yorliqlari («Asos», «Uslub») va narx yashirin — narx «Render» tugmasida */
+  .rs-cmp{flex-direction:row;align-items:flex-end;gap:8px;padding:5px 5px 5px 14px;border-radius:16px}
+  .rs-ta{flex:1;min-width:140px;align-self:center;font-size:13.5px}
+  .rs-row{flex:none;flex-wrap:nowrap;gap:4px;margin-left:0;min-width:0;max-width:72%;overflow-x:auto;scrollbar-width:none}
+  .rs-row::-webkit-scrollbar{display:none}
+  .rs-row .sp{display:none}
+  .rs-chip{height:30px;padding:0 8px;gap:5px;font-size:12px}
+  .rs-chip.q{width:30px}
+  .rs-chip>span:not(.n),.rs-chip>.rl>span{display:none}
+  .rs-chip .n{display:none}
+  .rs-chip[data-pop=asos]:not(.need) b{display:none}
+  .rs-chip b{max-width:150px}
+  .rs-go{height:30px;padding:0 12px;font-size:13px;flex:none}
+  /* sahna ustidagi tugmalar: chetlarga yaqin va kichikroq */
+  .rs-tools{top:8px;padding:3px}
+  .rs-tools .btn{height:28px}
+  .rs-rail{top:8px;right:8px;padding:4px;gap:4px;max-height:calc(100% - 56px)}
+  .rs-rail button{width:60px;height:38px}
+  .rs-tag{left:8px;bottom:8px;height:26px;padding:0 10px;font-size:11.5px}
+  .rs-view{right:8px;bottom:8px;height:26px}
+  .rs-view button{padding:0 10px}
+  .rs-szoom{bottom:8px}
+  .rs-szoom .btn,.rs-szoom button{height:26px}
+  /* boshlash sahifasi: sarlavha kichikroq, andozalar 4 ustunda — bir qarashda koʻproq */
+  .rs-body.start{gap:12px}
+  .rs-start{gap:12px}
+  .rs-start h1{font-size:22px;line-height:28px}
+  .rs-start>p{margin-top:-6px;font-size:12.5px}
+  .rs-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(1000px,100%)}
+  .rs-card{border-radius:12px}
+  .rs-card .tx{padding:7px 10px 9px}
+  .rs-card .tx b{font-size:12.5px}
+  .rs-card .tx span{font-size:11px}
+}
+/* sahna rejimi (P / Esc): faqat rasm — sarlavha, yozish qatori va nom yorligʻi yashirinadi; chiqish tugmasi pastda chapda */
+.sahna .eko:not(.ren-vh){display:none}
+.sahna .rs-body,.sahna .ren-body{top:6px !important;bottom:6px !important}
+.sahna .rs-dock,.sahna .rs-tag{display:none}
+/* 17.12 prototip: Taxtada «Film» — kadrlar tasmasi (pastda), tanlangan tugunlarda tartib raqami */
+.rs-filmbtn{position:absolute;left:14px;top:14px;z-index:3;gap:6px;font-weight:600}
+.rs-filmbtn svg{width:15px;height:15px}
+.rs-filmbtn.on{box-shadow:inset 0 0 0 1.5px rgba(var(--gold),.85);color:rgb(var(--gold))}
+.rs-board.filming .rs-node{cursor:copy}
+.rs-fnum{position:absolute;z-index:2;min-width:44px;height:44px;padding:0 8px;border-radius:22px;display:grid;place-items:center;background:rgb(var(--gold));color:#1b1406;font:700 22px/1 var(--font,inherit);box-shadow:0 4px 12px -4px rgba(0,0,0,.6);pointer-events:none}
+.rs-film{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;width:min(920px,calc(100% - 28px));display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 1.5px rgba(var(--gold),.6),0 18px 40px -16px rgba(0,0,0,.7)}
+.rs-film .fh{display:flex;align-items:center;gap:8px;font-size:13px}
+.rs-film .fh svg{width:16px;height:16px;color:rgb(var(--gold))}
+.rs-film .fh .fs{flex:1;color:var(--muted);font-size:12px}
+.rs-film .x{border:0;background:transparent;color:var(--muted);padding:2px;cursor:pointer;display:grid}
+.rs-film .x svg{width:14px;height:14px}
+.rs-film .ft{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;min-height:40px;align-items:stretch}
+.rs-film .fc{position:relative;flex:0 0 132px;border-radius:9px;overflow:hidden;background:var(--fill)}
+.rs-film .fc img{display:block;width:100%;height:74px;object-fit:cover}
+.rs-film .fc em{position:absolute;left:6px;top:6px;min-width:20px;height:20px;border-radius:10px;background:rgb(var(--gold));color:#1b1406;font:700 11.5px/20px var(--font,inherit);font-style:normal;text-align:center;padding:0 5px}
+.rs-film .fc .fk{display:block;width:100%;border:0;padding:5px 7px;background:transparent;color:var(--ink);font:500 11.5px/1.2 inherit;text-align:left;cursor:pointer}
+.rs-film .fc.y .fk{color:rgb(var(--gold))}
+.rs-film .fc .fm{position:absolute;right:4px;top:4px;display:flex;gap:2px}
+.rs-film .fc .fm button{width:20px;height:20px;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1 inherit;cursor:pointer;padding:0}
+.rs-film .fc .fm button:disabled{opacity:.35;cursor:default}
+.rs-film .fe{margin:0;align-self:center;color:var(--muted);font-size:12px}
+.rs-film .ff{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rs-film .ff textarea{flex:1 1 260px;min-height:34px;resize:none;border-radius:9px;border:1px solid var(--line);background:var(--fill);color:var(--ink);font:inherit;font-size:12.5px;padding:6px 8px}
+.rs-film .frun{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}

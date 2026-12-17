@@ -137,7 +137,7 @@ describe('render — sozlama', () => {
     expect(RENDER_COINS).toMatchObject({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pro4k': 4, 'ren.up2': 1, 'ren.up3': 1, 'ren.up4': 1, 'ren.enhance': 2, 'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3 });
     const r = (await get('/render/config')).json();
     expect(r.enabled).toBe(true);
-    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 }, magi2: { coins: 5 }, hwan: { coins: 8 } });
+    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, nb3m: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 }, magi2: { coins: 5 }, hwan: { coins: 8 }, muse2: { coins: 4 } });
     expect((await get('/prices')).json().render).toEqual(RENDER_COINS);
     const ck = await login();
     expect((await get('/render/config', ck)).json()).toMatchObject({ owner: false, parallel: 1 });
@@ -351,13 +351,13 @@ describe('render — cheklovlar', () => {
 describe('render — sinov modellari (lab)', () => {
   it('faqat egasiga: konfigda koʻrinadi va ishlaydi; boshqalarga — bad_engine', async () => {
     const ck = await login(); await give('ali@mail.uz', 5);
-    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'magi2', 'hwan']);
+    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'magi2', 'hwan', 'muse2']);
     expect((await job(ck, { engine: 'qwen' })).json().error).toBe('bad_engine');
     expect(await balance('ali@mail.uz')).toBe(5);
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan', 'muse2', 'vup', 'vup4k', 'film']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -382,14 +382,14 @@ describe('render — Belgilab tahrirlash (niqob, 16.12 prototip)', () => {
   const maskKey = async (ck) => { const r = await post('/render/upload-url', { type: 'image/png', bytes: 500 }, ck); upload(r.json().key, 500, 'image/png'); return r.json().key; };
   const edit = async (ck, extra = {}) => {
     const input = { key: await inputKey(ck), w: 2048, h: 1152 };
-    return post('/render/jobs', { engine: 'nb3m', input, mask: { key: await maskKey(ck), w: 2048, h: 1152 }, guide: { key: await inputKey(ck) }, marks: [{ text: 'tom: yashil tom, quyosh panellari' }, { text: '  bolalar   maydonchasi ' }], source: 'natija', tag: 'sMR1', ...extra }, ck);
+    return post('/render/jobs', { engine: 'nb3m', input, mask: { key: await maskKey(ck), w: 2048, h: 1152 }, guide: { key: await inputKey(ck) }, marks: [{ text: 'tom: yashil tom, quyosh panellari' }, { text: '  bolalar   maydonchasi ' }, { text: 'fasad: moviy mayolika', whole: true }], source: 'natija', tag: 'sMR1', ...extra }, ck);
   };
-  it('faqat egasiga (lab); Nano Banana 3 ga asos + yoʻl-yoʻriq rasmi va mask_url; oʻlcham va nisbat berilmaydi; izohlar promptda raqam bilan', async () => {
-    const ck = await login(); await give('ali@mail.uz', 5);
-    expect((await edit(ck)).json().error).toBe('bad_engine');
-    const own = await login('boss@mail.uz');
-    const r = await edit(own);
-    expect(r.statusCode).toBe(200);
+  it('16.12 hammaga (2 tanga); Nano Banana 3 ga asos + yoʻl-yoʻriq rasmi va mask_url; oʻlcham va nisbat berilmaydi; izohlar promptda raqam bilan', async () => {
+    const ck = await login(); await give('ali@mail.uz', 5); await paid('ali@mail.uz');
+    expect((await get('/render/config', ck)).json().engines.nb3m).toEqual({ coins: 2 });
+    const r = await edit(ck);
+    expect(r.statusCode).toBe(200); expect(r.json().coins).toBe(2);
+    expect(await balance('ali@mail.uz')).toBe(3);
     const call = falCalls.at(-1);
     expect(call.url.startsWith('https://queue.fal.run/google/nano-banana-3/edit?')).toBe(true);
     expect(call.body.image_urls).toHaveLength(2);
@@ -399,6 +399,9 @@ describe('render — Belgilab tahrirlash (niqob, 16.12 prototip)', () => {
     expect(call.body.prompt).toMatch(/only inside the white areas of the mask/);
     expect(call.body.prompt).toMatch(/Region 1 \(highlighted in red[^)]*\): tom: yashil tom, quyosh panellari/);
     expect(call.body.prompt).toMatch(/Region 2 \(highlighted in blue[^)]*\): bolalar maydonchasi\n/);
+    // 16.12: «butun obyektga yoyish» — faqat shu belgida obyekt butunligi soʻraladi
+    expect(call.body.prompt).toMatch(/Region 3 \(highlighted in yellow[^)]*\): fasad: moviy mayolika — the highlight marks only part of an object: apply this change to the ENTIRE object/);
+    expect(call.body.prompt.match(/ENTIRE object/g)).toHaveLength(1);
     const roles = (await db.query(`SELECT role FROM render_assets WHERE job_id = $1 ORDER BY id`, [r.json().id])).rows.map((x) => x.role);
     expect(roles).toEqual(['input', 'ref', 'mask']);
   });
@@ -458,6 +461,7 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(ENGINES.magi2.input({ images: ['u'], w: 900, h: 1200 }).aspect_ratio).toBe('3:4');
     expect(ENGINES.magi2.input({ images: ['u'], w: 1000, h: 1050 }).aspect_ratio).toBe('1:1');
     expect(ENGINES.magi2.input({ images: ['u'] })).toMatchObject({ aspect_ratio: '16:9', duration: 5 });
+    expect(ENGINES.muse2.input({ images: ['u'], w: 900, h: 1200, dur: 10 })).toEqual({ prompt: undefined, image_url: 'u', duration: 10, resolution: '720p', aspect_ratio: '3:4' });
     // tayyor boʻlgach tanga yechiladi
     await hook(vidOk(row.fal_request_id)); await app.render.flush();
     expect((await get(`/render/jobs/${r.json().id}`, ck)).json()).toMatchObject({ status: 'done', engine: 'magi2', params: { motion: 'dron', dur: 10 } });
@@ -507,6 +511,44 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(f.headers['content-disposition']).toBe(`attachment; filename="render-${id}.mp4"`);
     expect((await post('/render/jobs', { engine: 'up2', from: id }, own)).json()).toMatchObject({ error: 'bad_from', message: 'videoni kattalashtirib boʻlmaydi' });
   });
+  it('17.12 prototip: Muse 2 videosini 1080p ga (Topaz Proteus, ×1.5, H264) — faqat egasiga, eskiz ota videodan; 1080p videoni rad etadi', async () => {
+    const own = await login('boss@mail.uz'), uid = await userId('boss@mail.uz');
+    const m = (await vjob(own, { engine: 'muse2', dur: 10 })).json().id;
+    await hook(vidOk((await jobRow(m)).fal_request_id)); await app.render.flush();
+    const g = (await vjob(own)).json().id;   // Magi 2 — allaqachon 1080p
+    await hook(vidOk((await jobRow(g)).fal_request_id)); await app.render.flush();
+    expect((await post('/render/jobs', { engine: 'vup', from: g }, own)).json()).toMatchObject({ error: 'bad_from', message: 'video allaqachon 1080p' });
+    const n = falCalls.length;
+    const r = await post('/render/jobs', { engine: 'vup', from: m }, own);
+    expect(r.json()).toMatchObject({ engine: 'vup', coins: 0, status: 'running' });
+    expect(falCalls).toHaveLength(n + 1);
+    const call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/topaz/upscale/video/precision?fal_webhook=')).toBe(true);
+    expect(call.body).toMatchObject({ model: 'Proteus', upscale_factor: 1.5, H264_output: true });
+    expect(call.body.video_url).toMatch(new RegExp(`/get/out/u${uid}/${m}\\.mp4`));
+    const row = await jobRow(r.json().id);
+    expect(Number(row.usd_micro)).toBe(200_000);   // 10 s = 2 × $0.10
+    expect(row.params).toMatchObject({ from: Number(m), factor: 1.5, dur: 10 });
+    await hook(vidOk(row.fal_request_id, 'https://v3.fal.media/files/up.mp4')); await app.render.flush();
+    const id = r.json().id;
+    expect((await get(`/render/jobs/${id}`, own)).json()).toMatchObject({ status: 'done', engine: 'vup' });
+    expect(r2.objs.get(`out/u${uid}/${id}.mp4`)).toMatchObject({ type: 'video/mp4' });
+    expect(r2.objs.get(`th/u${uid}/${id}.webp`).type).toBe('image/webp');
+    // kattalashtirilgan videoni yana kattalashtirib boʻlmaydi; oddiy foydalanuvchiga dvigatel yoʻq
+    expect((await post('/render/jobs', { engine: 'vup', from: id }, own)).json().error).toBe('bad_from');
+    expect((await post('/render/jobs', { engine: 'up2', from: id }, own)).json()).toMatchObject({ error: 'bad_from', message: 'videoni kattalashtirib boʻlmaydi' });
+    const ck = await login();
+    expect((await post('/render/jobs', { engine: 'vup', from: m }, ck)).json().error).toBe('bad_engine');
+    // 4K: 720p dan ×3, 1080p (Magi 2) dan ×2; $0.30 / 5 s
+    const k = (await post('/render/jobs', { engine: 'vup4k', from: m }, own)).json();
+    expect(k).toMatchObject({ engine: 'vup4k', coins: 0 });
+    expect(falCalls.at(-1).body).toMatchObject({ model: 'Proteus', upscale_factor: 3, H264_output: true });
+    expect(Number((await jobRow(k.id)).usd_micro)).toBe(600_000);
+    const k2 = (await post('/render/jobs', { engine: 'vup4k', from: g }, own)).json();
+    expect(k2).toMatchObject({ engine: 'vup4k' });
+    expect(falCalls.at(-1).body.upscale_factor).toBe(2);
+    expect(Number((await jobRow(k2.id)).usd_micro)).toBe(300_000);
+  });
   it('video kelmasa yoki turi notoʻgʻri boʻlsa — ish yiqiladi, sababi egasiga koʻrinadi', async () => {
     const own = await login('boss@mail.uz');
     const a = (await vjob(own)).json().id;
@@ -533,6 +575,41 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(p).toContain('locked-off static camera');
     expect(p).toContain('the scene stays calm');
     expect(p).toContain('ADDITIONAL: kamera sekin.');
+  });
+  it('17.12 prototip «Film»: faqat egasiga; 2–12 kadr Muse 2 referens rejimiga @Image tartibida, 5/10/15/20/30 s (5 s da ≤4 kadr); kadr turi promptda', async () => {
+    const ck = await login(); await give('ali@mail.uz', 100);
+    const shot = async (c, kind) => ({ key: await frameKey(c), w: 1600, h: 900, kind });
+    expect((await get('/render/config', ck)).json().engines.film).toBeUndefined();
+    expect((await post('/render/jobs', { engine: 'film', shots: [await shot(ck, 'kadr'), await shot(ck, 'yaqin')], dur: 30, subj: 'reja', source: 'natija', tag: 'sMR1' }, ck)).json().error).toBe('bad_engine');
+    const own = await login('boss@mail.uz');
+    expect((await get('/render/config', own)).json().engines.film).toEqual({ coins: 4, lab: true });
+    const fjob = async (shots, extra = {}) => post('/render/jobs', { engine: 'film', shots, dur: 30, subj: 'reja', source: 'natija', tag: 'sMR1', ...extra }, own);
+    expect((await fjob([await shot(own, 'kadr')])).json().error).toBe('bad_params');
+    expect((await fjob([await shot(own, 'kadr'), await shot(own, 'kadr')], { dur: 25 })).json().error).toBe('bad_params');
+    expect((await fjob([await shot(own, 'kadr'), await shot(own, 'qush')])).statusCode).toBe(400);
+    const besh = [];
+    for (let i = 0; i < 5; i++) besh.push(await shot(own, 'kadr'));
+    expect((await fjob(besh, { dur: 5 })).json().error).toBe('bad_params');
+    const n0 = falCalls.length;
+    const shots = [await shot(own, 'yaqin'), await shot(own, 'kadr'), await shot(own, 'kadr'), await shot(own, 'yaqin'), await shot(own, 'kadr')];
+    const r = await fjob(shots, { extra: 'oʻrik gulbarglari' });
+    expect(r.statusCode).toBe(200);
+    expect(falCalls.length).toBe(n0 + 1);
+    const call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/meta/muse-video-2/reference-to-video?fal_webhook=')).toBe(true);
+    expect(call.body).toMatchObject({ duration: 30, resolution: '720p', aspect_ratio: '16:9' });
+    expect(call.body.reference_image_urls).toHaveLength(5);
+    expect(call.body.image_url).toBeUndefined();
+    expect(call.body.prompt).toContain('Shot 1 (0.0–6.0 s): @Image1, close-up with people');
+    expect(call.body.prompt).toContain('Shot 5 (24.0–30.0 s): @Image5, architectural shot');
+    expect(call.body.prompt).toContain('ADDITIONAL: oʻrik gulbarglari.');
+    expect(call.body.prompt).toContain('never by morphing');
+    const row = await jobRow(r.json().id);
+    expect(Number(row.usd_micro)).toBe(2_400_000);
+    expect(row.params).toMatchObject({ motion: 'film', dur: 30, shots: ['yaqin', 'kadr', 'kadr', 'yaqin', 'kadr'] });
+    expect((await db.query(`SELECT role FROM render_assets WHERE job_id = $1 ORDER BY id`, [row.id])).rows.map((x) => x.role)).toEqual(['input', 'ref', 'ref', 'ref', 'ref']);
+    await hook(vidOk(row.fal_request_id)); await app.render.flush();
+    expect((await get(`/render/jobs/${r.json().id}`, own)).json()).toMatchObject({ status: 'done', engine: 'film', params: { motion: 'film', dur: 30 } });
   });
 });
 
@@ -586,7 +663,16 @@ describe('render — kattalashtirish va tiniqlashtirish', () => {
     await hook(okPayload((await jobRow(e.json().id)).fal_request_id)); await app.render.flush();
     const big = await doneJob(own, 'pro4k');
     await db.query(`UPDATE render_assets SET w = 3840, h = 2160 WHERE job_id = $1 AND role = 'out'`, [big]);
-    expect((await post('/render/jobs', { engine: 'enhance', from: big }, own)).json().error).toBe('up_too_big');
+    // 16.12: katta natija rad etilmaydi — koeffitsiyent kamayadi (3840 → ×1,06 ≈ 4096 px); Nano Banana 3 (2720 px) → ×1,5
+    const e2 = await post('/render/jobs', { engine: 'enhance', from: big }, own);
+    expect(e2.statusCode).toBe(200);
+    expect(falCalls.at(-1).body).toMatchObject({ upscale_factor: 1.06 });
+    await hook(okPayload((await jobRow(e2.json().id)).fal_request_id)); await app.render.flush();
+    await db.query(`UPDATE render_assets SET w = 2720, h = 1536 WHERE job_id = $1 AND role = 'out'`, [big]);
+    const e3 = await post('/render/jobs', { engine: 'enhance', from: big }, own);
+    expect(e3.statusCode).toBe(200);
+    expect(falCalls.at(-1).body).toMatchObject({ upscale_factor: 1.5 });
+    await hook(okPayload((await jobRow(e3.json().id)).fal_request_id)); await app.render.flush();
     expect((await post('/render/jobs', { engine: 'up4', from: big }, own)).json().error).toBe('up_too_big');
     expect((await post('/render/jobs', { engine: 'up2', from: big }, own)).statusCode).toBe(200);
   });
@@ -618,6 +704,88 @@ describe('render — kattalashtirish va tiniqlashtirish', () => {
     expect((await post('/render/jobs', { engine: 'up2' }, b)).json().error).toBe('bad_from');
     expect(await balance('b@mail.uz')).toBe(3);
   });
+});
+
+describe('render — Realizm (boʻlaklab NB3, 16.12 prototip)', () => {
+  let tileCalls;
+  /** fal: render va kattalashtirish — haqiqiy makeFal; boʻlak (webhooksiz nb3) — soxta, darhol tayyor */
+  async function tileApp({ failFirst = 0, guideImg = null } = {}) {
+    tileCalls = [];
+    const base = makeFal({ key: 'fal-test', fetchImpl: falFetch, now: () => clock });
+    let n = 0, fails = failFirst;
+    const fal = { ...base,
+      submit: async (e, p, hookUrl) => { if (hookUrl) return base.submit(e, p, hookUrl); tileCalls.push({ e, input: ENGINES[e].input(p) }); return { request_id: `tile-${++n}`, status_url: null, response_url: null }; },
+      status: async (e, id, u) => (String(id).startsWith('tile-') ? { status: 'COMPLETED' } : base.status(e, id, u)),
+      result: async (e, id, u) => { if (!String(id).startsWith('tile-')) return base.result(e, id, u); if (fails > 0) { fails--; return {}; } return { images: [{ url: 'https://v3.fal.media/files/tile.png' }] }; },
+    };
+    await app.close(); app = await makeApp(renderCfg({ fal, tilePollMs: 0 }));
+    const own = await login('boss@mail.uz');
+    const j = (await job(own, { engine: 'nb3' })).json();
+    if (guideImg) { const k = (await db.query(`SELECT r2_key FROM render_assets WHERE job_id = $1 AND role = 'input'`, [j.id])).rows[0].r2_key; r2.objs.set(k, { bytes: guideImg.length, type: 'image/png', buf: guideImg }); }
+    await hook({ ...okPayload((await jobRow(j.id)).fal_request_id), payload: { images: [{ url: 'https://v3.fal.media/files/out.png', width: 1600, height: 900 }] } });
+    await app.render.flush();
+    return { own, from: j.id };
+  }
+  it('faqat egasiga; ×3: 1600×900 → 6 boʻlak NB3 (2K, auto), tikilgan JPEG 4800×2700, vaqtinchalik boʻlaklar oʻchiriladi', async () => {
+    const ck = await login(); await give('ali@mail.uz', 20);
+    const { own, from } = await tileApp();
+    expect((await post('/render/jobs', { engine: 'real3', from }, ck)).json().error).toBe('bad_engine');
+    const r = await post('/render/jobs', { engine: 'real3', from }, own);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ engine: 'real3', coins: 0, status: 'running' });
+    await app.render.flush();
+    expect(tileCalls.length).toBe(6);
+    expect(tileCalls[0]).toMatchObject({ e: 'nb3', input: { resolution: '2K', aspect_ratio: 'auto', num_images: 1 } });
+    expect(tileCalls[0].input.prompt).toMatch(/stitched back seamlessly/);
+    const row = await jobRow(r.json().id);
+    expect(row.status).toBe('done'); expect(Number(row.usd_micro)).toBe(540000);   // 6 × $0.09
+    expect(row.params).toMatchObject({ from: Number(from), factor: 3, real: { tiles: 6, f: 3 } });
+    const v = (await get(`/render/jobs/${r.json().id}`, own)).json();
+    expect(v).toMatchObject({ status: 'done', engine: 'real3', w: 4800, h: 2700 });
+    const out = [...r2.objs.keys()].find((k) => k.startsWith('out/') && k.endsWith(`${r.json().id}.jpg`));
+    expect((await sharp(r2.objs.get(out).buf).metadata())).toMatchObject({ width: 4800, height: 2700, format: 'jpeg' });
+    expect([...r2.objs.keys()].filter((k) => k.includes('/real-'))).toEqual([]);
+  }, 30_000);
+  it('loyiha chizmasi (zanjir boshidagi kirish rasmi) har boʻlakka ikkinchi rasm boʻlib boradi, kattalashtirilgan natijadan ham', async () => {
+    const guideImg = await sharp({ create: { width: 800, height: 450, channels: 3, background: '#ffffff' } }).png().toBuffer();
+    const { own, from } = await tileApp({ guideImg });
+    const r = await post('/render/jobs', { engine: 'real3', from }, own); await app.render.flush();
+    expect((await jobRow(r.json().id)).params.real).toMatchObject({ guide: true });
+    expect(tileCalls.length).toBe(6);
+    expect(tileCalls.every((c) => c.input.image_urls.length === 2 && /real-\d+-g\d+\.png/.test(c.input.image_urls[1]))).toBe(true);
+    expect(tileCalls[0].input.prompt).toMatch(/IMAGE 2 is the design drawing/);
+    // kattalashtirilgan natijadan ham — zanjir orqali oʻsha chizma topiladi
+    const up = await post('/render/jobs', { engine: 'up2', from }, own);
+    await hook({ ...okPayload((await jobRow(up.json().id)).fal_request_id) }); await app.render.flush();
+    tileCalls.length = 0;
+    const r2j = await post('/render/jobs', { engine: 'real3', from: up.json().id }, own); await app.render.flush();
+    expect((await jobRow(r2j.json().id)).params.real.guide).toBe(true);
+    expect(tileCalls[0].input.image_urls.length).toBe(2);
+  }, 30_000);
+  it('boʻlak bir marta yiqilsa — qayta yuboriladi', async () => {
+    const a = await tileApp({ failFirst: 1 });
+    const r = await post('/render/jobs', { engine: 'real3', from: a.from }, a.own); await app.render.flush();
+    expect((await jobRow(r.json().id)).status).toBe('done');
+    expect(tileCalls.length).toBe(7);
+  }, 30_000);
+  it('boʻlak qayta urinishda ham yiqilsa — ish yiqiladi, sababi egasiga koʻrinadi', async () => {
+    const b = await tileApp({ failFirst: 100 });
+    const r2j = await post('/render/jobs', { engine: 'real3', from: b.from }, b.own); await app.render.flush();
+    const v = (await get(`/render/jobs/${r2j.json().id}`, b.own)).json();
+    expect(v.status).toBe('failed');
+    expect(v.errDetail).toMatch(/^tile: boʻlak natijasi yoʻq/);
+  }, 30_000);
+  it('tekshiruvchi boʻlak ishini fal dan soʻramaydi; 30 daqiqadan oshsa (server qayta ishga tushgan) — yiqiladi', async () => {
+    const { own, from } = await tileApp();
+    const id = (await post('/render/jobs', { engine: 'real3', from }, own)).json().id;
+    await db.query(`UPDATE render_jobs SET status = 'running', finished_at = NULL WHERE id = $1`, [id]);   // «osilgan» holat
+    const before = falCalls.length;
+    clock = new Date(clock.getTime() + 10 * 60e3); await app.render.sweep();
+    expect(falCalls.length).toBe(before);
+    expect((await jobRow(id)).status).toBe('running');
+    clock = new Date(clock.getTime() + 30 * 60e3); await app.render.sweep();
+    expect((await jobRow(id)).err).toBe('timeout');
+  }, 30_000);
 });
 
 describe('render — webhook imzosi', () => {
@@ -678,16 +846,33 @@ describe('render — prompt kompilyatori', () => {
     expect(p).not.toContain('keep EXACTLY the same camera angle');
     expect(p.indexOf('VIEW:')).toBeLessThan(p.indexOf('LIGHTING:'));
   });
-  it('16.12: xizmat tavsifi (hint) — MATERIALS material bandiga, qolgani PROJECT DESCRIPTION geometriya oldiga; boshqaruv belgilari tozalanadi, 900 belgi', () => {
+  it('17.12 jonli sinov: «Yaqin kadr» — VIEW yaqin: yangi kamera, odamlar kadrning pastki yarmida, loyiha orqada xira, uslubsiz — yorugʻlik asl rasmdan', () => {
+    const p = compilePrompt({ subj: 'reja', style: '', view: 'yaqin', fid: 'muvozanat' });
+    expect(p).toContain('VIEW: eye-level close-up with people');
+    expect(p).toContain('fill the lower half of the frame');
+    expect(p).toContain('Only the camera changes.');
+    expect(p).not.toContain('LIGHTING:');
+    expect(p).not.toContain('keep the camera angle');
+  });
+  it('16.12: xizmat tavsifi (hint) — MATERIALS material bandiga, qolgani PROJECT DESCRIPTION geometriya oldiga; boshqaruv belgilari tozalanadi, 1500 belgi (Koʻchasoz zona pasporti)', () => {
     const hint = 'SCENE: residential courtyard of 4 sections (9 floors)\u0007 ZONES: playground, lawn ELEMENTS: 12 trees MATERIALS: lawn grass, light concrete pavers. RULES: keep every building in place';
     const p = compilePrompt({ subj: 'joy', style: 'foto', hint });
     expect(p).toMatch(/MATERIALS: realistic facade and ground materials; lawn grass, light concrete pavers\./);
     expect(p).toContain('PROJECT DESCRIPTION: SCENE: residential courtyard of 4 sections (9 floors) ZONES: playground, lawn ELEMENTS: 12 trees RULES: keep every building in place.');
     expect(p.indexOf('PROJECT DESCRIPTION')).toBeLessThan(p.indexOf('GEOMETRY'));
     expect(p).not.toMatch(/[\u0000-\u001f]/);
-    expect(compilePrompt({ subj: 'joy', hint: 'x'.repeat(2000) })).toContain(`PROJECT DESCRIPTION: ${'x'.repeat(900)}.`);
+    expect(compilePrompt({ subj: 'joy', hint: 'x'.repeat(2000) })).toContain(`PROJECT DESCRIPTION: ${'x'.repeat(1500)}.`);
     expect(compilePrompt({ subj: 'joy', hint: 'MATERIALS: brick' })).not.toContain('PROJECT DESCRIPTION');
     expect(compilePrompt({ subj: 'joy', hint: '   ' })).not.toContain('PROJECT DESCRIPTION');
+  });
+  it('16.12: Koʻchasoz zona ID-xaritasi — «zonalar» referensi ZONES bandida, koʻcha kaliti velo va zebra bilan', () => {
+    const p = compilePrompt({ subj: 'kocha', refs: ['zonalar'], hint: 'ZONES from left to right: left side: P1 4m #ffd400, V1 1.8m #ff0000. RULES: white = pedestrian crossing' });
+    expect(p).toMatch(/^Image 1 is the BASE image\./);
+    expect(p).toMatch(/ ZONES: image 2 is the ZONE MAP of the base image/);
+    expect(p).toContain('Never copy the flat colours of the map');
+    expect(p).toContain('PROJECT DESCRIPTION: ZONES from left to right');
+    expect(p).toContain('red strips are bike lanes');
+    expect(p.indexOf('ZONES: image 2')).toBeLessThan(p.indexOf('GEOMETRY'));
   });
   it('notoʻgʻri qiymatlar rad etiladi; uzun matn qisqartiriladi', () => {
     expect(() => compilePrompt({ subj: 'kosmos' })).toThrow();
@@ -745,4 +930,15 @@ describe('render — R2 imzosi', () => {
     expect(p.url).toContain('X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost');
     expect(p.url).toContain('X-Amz-Expires=300');
   });
+});
+
+it('16.12 rakurs kadri: bino soni berilmasa ham qavatlar gapi toʻliq', () => {
+  const a = compilePrompt({ subj: 'reja', style: 'foto', fid: 'qatiy', refs: [], facts: { floorsMin: 8, floorsMax: 8 }, hint: 'View from an upper-floor balcony. FOREGROUND (add): railing, table.' });
+  expect(a).toContain('The scene contains buildings of exactly 8 floors.');
+  expect(a).toContain('PROJECT DESCRIPTION: View from an upper-floor balcony. FOREGROUND (add): railing, table.');
+  expect(a.indexOf('PROJECT DESCRIPTION')).toBeLessThan(a.indexOf('GEOMETRY'));
+  const b = compilePrompt({ subj: 'reja', style: 'foto', fid: 'qatiy', refs: [], facts: { floorsMin: 4, floorsMax: 7 } });
+  expect(b).toContain('The scene contains buildings of 4 to 7 floors.');
+  const c = compilePrompt({ subj: 'reja', style: 'foto', fid: 'qatiy', refs: [], facts: { buildings: 40, floorsMin: 2, floorsMax: 9 } });
+  expect(c).toContain('The scene contains exactly 40 buildings, 2 to 9 floors.');
 });

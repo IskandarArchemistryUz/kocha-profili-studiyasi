@@ -31,6 +31,8 @@ const clarityFactor = (factor, w, h) => {
   const f = Math.min(factor, CLARITY_MAX / Math.max(W, H), Math.sqrt(CLARITY_MP / (W * H)) * 0.98);
   return Math.max(1, Math.floor(f * 100) / 100);
 };
+/** Tiniqlashtirish: ×2, lekin natija 4096 px dan oshmasin (kamida ×1) */
+export const enhanceFactor = (w, h) => { const M = Math.max(Number(w) || 0, Number(h) || 0); return M > 0 ? Math.max(1, Math.floor(Math.min(2, 4096 / M) * 100) / 100) : 2; };
 function clarityUp(item, factor, creativity, resemblance) {
   return { item, kind: 'up', factor, clampOut: CLARITY_MAX, label: 'Kattalashtirish', model: 'fal-ai/clarity-upscaler', usd: +(0.3 * (Math.min(factor, 3) / 2) ** 2).toFixed(2),
     input: (p) => ({ image_url: p.images[0], upscale_factor: clarityFactor(factor, p.w, p.h), prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity, resemblance, enable_safety_checker: true }) };
@@ -53,7 +55,7 @@ export const ENGINES = Object.freeze({
   nb3: { item: 'ren.pro', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
   /* 16.12 prototip — «Belgilab tahrirlash» (kind: 'mask'): images[0] — asos, images[1] — raqamli yo'l-yo'riq, mask — oq/qora PNG (asos o'lchamida).
      Niqob rejimida resolution / aspect_ratio berilmaydi — natija asos o'lchamida. Egasi ko'rib chiqquncha faqat egasiga (lab). */
-  nb3m: { item: 'ren.pro', lab: true, kind: 'mask', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, mask_url: p.mask, num_images: 1, output_format: 'png' }) },
+  nb3m: { item: 'ren.pro', kind: 'mask', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, mask_url: p.mask, num_images: 1, output_format: 'png' }) },
   /* Kattalashtirish (kind: 'up'): kirish — tayyor natija. SeedVR2 — asliga sodiq; Clarity — detal qo'shadi (Magnific uslubi) */
   up2: { item: 'ren.up2', kind: 'up', factor: 2, label: 'Kattalashtirish', model: 'fal-ai/seedvr/upscale/image', usd: 0.02, input: (p) => ({ image_url: p.images[0], upscale_mode: 'factor', upscale_factor: 2, noise_scale: 0.1, output_format: 'jpg' }) },
   up3: { item: 'ren.up3', kind: 'up', factor: 3, label: 'Kattalashtirish', model: 'fal-ai/seedvr/upscale/image', usd: 0.04, input: (p) => ({ image_url: p.images[0], upscale_mode: 'factor', upscale_factor: 3, noise_scale: 0.1, output_format: 'jpg' }) },
@@ -62,7 +64,15 @@ export const ENGINES = Object.freeze({
      Clarity narxi fal'da eʼlon qilinmagan — usd taxminiy (enhance ×2 ≈ $0.3, maydon bilan oʻsadi), kunlik $ chegarasi uchun */
   um2: clarityUp('ren.um2', 2, 0.35, 0.6), um3: clarityUp('ren.um3', 3, 0.35, 0.6), um4: clarityUp('ren.um4', 4, 0.35, 0.6),
   ui2: clarityUp('ren.ui2', 2, 0.6, 0.4), ui3: clarityUp('ren.ui3', 3, 0.6, 0.4), ui4: clarityUp('ren.ui4', 4, 0.6, 0.4),
-  enhance: { item: 'ren.enhance', kind: 'up', factor: 2, maxOut: 4096, label: 'Tiniqlashtirish', model: 'fal-ai/clarity-upscaler', usd: 0.3, input: (p) => ({ image_url: p.images[0], upscale_factor: 2, prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity: 0.3, resemblance: 0.7, enable_safety_checker: true }) },
+  /* 16.12 prototip — «Realizm» (kind: 'up', tile): rasm boʻlaklarga kesiladi, har boʻlak ~f marta yaqindan Nano Banana 3 da qayta chiziladi
+     va yumshoq chet bilan tikiladi (realizm.js). Odam, daraxt, mashina haqiqiy boʻladi; kattalashtirish ham shu amalda.
+     usd — BITTA boʻlak narxi (ish narxi = usd × boʻlaklar soni). fal ga bitta soʻrov emas — routes.js runTiles boʻlaklarni oʻzi yuboradi.
+     Egasi koʻrib chiqquncha faqat egasiga (lab). */
+  real3: { item: 'ren.real3', kind: 'up', tile: true, factor: 3, clampOut: true, lab: true, label: 'Realizm', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
+  real4: { item: 'ren.real4', kind: 'up', tile: true, factor: 4, clampOut: true, lab: true, label: 'Realizm', model: 'google/nano-banana-3/edit', usd: 0.09, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, resolution: '2K', aspect_ratio: 'auto', output_format: 'png' }) },
+  /* 16.12 (saytda sinov): Nano Banana 3 natijasi 2720 px — ×2 = 5440 > 4096 boʻlib «up_too_big» bilan rad etilardi. Endi koeffitsiyent kamaytiriladi
+     (natija ≤ 4096 px, kamida ×1 — kattaligi oshmasa ham tiniqlashtiradi) */
+  enhance: { item: 'ren.enhance', kind: 'up', factor: 2, maxOut: 4096, clampOut: 4096, label: 'Tiniqlashtirish', model: 'fal-ai/clarity-upscaler', usd: 0.3, input: (p) => ({ image_url: p.images[0], upscale_factor: enhanceFactor(p.w, p.h), prompt: 'masterpiece, best quality, highres, photorealistic architectural photography, sharp facade details', negative_prompt: '(worst quality, low quality, normal quality:2), blurry, distorted geometry', creativity: 0.3, resemblance: 0.7, enable_safety_checker: true }) },
   /* Sinov modellari (13.11, lab: true) — hozircha faqat egasiga: geometriya taqqoslovi, keyin eng yaxshisi «Tez» boʻladi */
   qwen: { item: 'ren.fast', lab: true, model: 'fal-ai/qwen-image-edit-2511', usd: 0.07, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, output_format: 'png', enable_safety_checker: true }) },
   kontext: { item: 'ren.fast', lab: true, model: 'fal-ai/flux-pro/kontext', usd: 0.04, refs: false, input: (p) => ({ prompt: p.prompt, image_url: p.images[0], num_images: 1, output_format: 'png', safety_tolerance: '2', ...(KONTEXT_AR.has(p.aspect) ? { aspect_ratio: p.aspect } : {}) }) },
@@ -70,14 +80,36 @@ export const ENGINES = Object.freeze({
   gptimg: { item: 'ren.pro', lab: true, model: 'openai/gpt-image-2/edit', usd: 0.2, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: 'auto', quality: 'medium', output_format: 'png' }) },
   /* 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): Magi 2 (Sand AI) — 1080p, fal $0.10 / soniya (5 s = $0.50), 12.12 egasi: hammaga ochiq (Seedance 2.5 va FLUX 3.1 Video olib tashlandi).
      aspect_ratio sukut boʻyicha 16:9 — kirish kadriga eng yaqin nisbat beriladi; prompt kengaytirish oʻchiq (geometriya bandi saqlansin) */
-  magi2: { item: 'ren.magi2', kind: 'vid', refs: false, model: 'sand-ai/magi-2/image-to-video', usd: 0.5,
+  magi2: { item: 'ren.magi2', kind: 'vid', refs: false, model: 'sand-ai/magi-2/image-to-video', usd: 0.5, p: 1080,
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, aspect_ratio: magiAR(p.w, p.h), generate_audio: false, enable_prompt_expansion: false }) },
   /* Happy Wan (Alibaba, 7.12): fal $0.20 / s 1080p (5 s = $1.00; 14.01.2027 gacha −50 %), 2–45 s, boshlangʻich kadr — start_image_url. 12.12 egasi: hammaga ochiq */
-  hwan: { item: 'ren.hwan', kind: 'vid', refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0,
+  hwan: { item: 'ren.hwan', kind: 'vid', refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0, p: 1080,
     input: (p) => ({ prompt: p.prompt, start_image_url: p.images[0], resolution: '1080p', aspect_ratio: 'adaptive', duration: p.dur ?? 5, audio: false }) },
+  /* 17.12 (egasi: «muse 2 bor yoʻqligini tekshir va saytga chiqar»): Muse Video 2 (Meta, 16.12.2026) — fal $0.08 / s 720p (5 s = $0.40), 4–30 s.
+     Ovoz har doim bor (oʻchirish parametri yoʻq). aspect_ratio — Magi 2 bilan bir xil roʻyxat, kirish kadriga eng yaqini */
+  muse2: { item: 'ren.muse2', kind: 'vid', refs: false, model: 'meta/muse-video-2/image-to-video', usd: 0.4, p: 720,
+    input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, resolution: '720p', aspect_ratio: magiAR(p.w, p.h) }) },
+  /* 17.12 prototip (egasi: «kattalashtirish bormi?» → «ok»): videoni 1080p ga kattalashtirish (kind: 'vup') — kirish: shu foydalanuvchining
+     tayyor videosi (from), faqat `p` < 1080 boʻlgan dvigateldan (Muse Video 2 — 720p). Topaz Proteus — asliga sodiq, generativ emas;
+     fal $0.20 / 10 s 1080p → $0.10 / 5 s. H264 — brauzerlar H265 ni oʻynatmaydi. Egasi koʻrib chiqquncha faqat egasiga (lab) */
+  vup: { item: 'ren.vup', kind: 'vup', lab: true, refs: false, label: '1080p', target: 1080, model: 'topaz/upscale/video/precision', usd: 0.1,
+    input: (p) => ({ video_url: p.images[0], model: 'Proteus', upscale_factor: p.factor ?? 1.5, H264_output: true }) },
+  /* 17.12 egasi: «4k ham qoʻshaylik» — 4K (2160p): 720p dan ×3, 1080p dan ×2; fal $0.60 / 10 s 4K → $0.30 / 5 s */
+  vup4k: { item: 'ren.vup4k', kind: 'vup', lab: true, refs: false, label: '4K', target: 2160, model: 'topaz/upscale/video/precision', usd: 0.3,
+    input: (p) => ({ video_url: p.images[0], model: 'Proteus', upscale_factor: p.factor ?? 2, H264_output: true }) },
+  /* 17.12 prototip (egasi: «taxtada rakurslarni tayyorlab, ulardan 30 s yaxlit animatsiya — Higgsfield emas, oʻzimizning Render servisida»):
+     «Film» — Muse Video 2 referens rejimi: 2–12 kadr (rakurslar, yaqin kadrlar) @Image1… tartibida, bitta yaxlit video 15–30 s, 720p, ovozli.
+     fal $0.08 / s (30 s = $2.40); usd — 5 soniyalik birlik narxi. Egasi koʻrib chiqquncha faqat egasiga (lab) */
+  film: { item: 'ren.film', kind: 'vid', film: true, lab: true, model: 'meta/muse-video-2/reference-to-video', usd: 0.4,
+    input: (p) => ({ prompt: p.prompt, reference_image_urls: p.images, duration: p.dur ?? 30, resolution: '720p', aspect_ratio: magiAR(p.w, p.h) }) },
 });
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
 export const VID_DURS = Object.freeze([5, 10]);
+/** «Film» davomiyligi (soniya) va kadrlar soni (Muse 2 referens rejimi 20 tagacha rasm oladi; taxtada 12 tagacha) */
+export const FILM_DURS = Object.freeze([5, 10, 15, 20, 30]);
+// 17.12 egasi «5-10-15 ham»: har kadrga kamida ≈1,25 s — 5 s → 4 kadr, 10 s → 8, 15 s va undan koʻp → 12
+export const filmMaxShots = (dur) => Math.min(12, Math.floor(dur / 1.25));
+export const FILM_SHOTS = Object.freeze({ min: 2, max: 12 });
 
 /** Kadr nisbati → fal qabul qiladigan eng yaqin qiymat */
 const ARS = [['1:1', 1], ['4:3', 4 / 3], ['3:2', 1.5], ['16:9', 16 / 9], ['21:9', 21 / 9], ['3:4', 0.75], ['2:3', 2 / 3], ['9:16', 9 / 16]];

@@ -298,7 +298,7 @@ export function akso(C: Ctx, data: BgData, DO: DesignOut, PL: Planting | null, R
           fig(nm, a, b, faceL); if (r > 0.92 && p.tier !== 'velo') fig('it', a + 0.7, b - 0.4, faceL); } acc -= L; }
     }
     // zonalar ichida: oʻtiradiganlar, bolalar, sport, it sayri
-    const ZP: [string[], string[], number][] = [[['amfiteatr', 'terrasa', 'piknik', 'tadbir', 'sokin_bog', 'sohil_pogona'], SIT, 0.22], [['bolalar', 'oyin_tabiiy', 'suv_oyin', 'qumlik'], KIDS, 0.16], [['sport_mavjud', 'sport_yangi', 'workout', 'skeyt'], [...STAND, 'yuguruvchi'], 0.07], [['it_maydon'], ['it', 'erkak_turgan', 'ayol_yurgan'], 0.1], [['maydon', 'suv_maydon', 'jamoat_bogi'], [...STAND, ...WALK], 0.06], [['otloq', 'tepalik'], SIT, 0.012]];
+    const ZP: [string[], string[], number][] = [[['amfiteatr', 'terrasa', 'piknik', 'tadbir', 'sokin_bog', 'kattalar', 'sohil_pogona'], SIT, 0.22], [['bolalar', 'oyin_tabiiy', 'suv_oyin', 'qumlik'], KIDS, 0.16], [['sport_mavjud', 'sport_yangi', 'workout', 'skeyt'], [...STAND, 'yuguruvchi'], 0.07], [['it_maydon'], ['it', 'erkak_turgan', 'ayol_yurgan'], 0.1], [['maydon', 'suv_maydon', 'jamoat_bogi'], [...STAND, ...WALK], 0.06], [['otloq', 'tepalik'], SIT, 0.012]];
     for (const [keys, L, pr] of ZP) for (const key of keys) for (const [a, b] of keyCells[key] ?? []) if (Rr() < pr * sa * sb / 9) fig(pick(L), a + (Rr() - 0.5) * sa, b + (Rr() - 0.5) * sb, Rr() < 0.5);
     for (const q of hardPts) if (Rr() < 0.025 * sa * sb / 9) { const [a, b] = toAB(q); fig(pick([...WALK, ...STAND]), a, b, Rr() < 0.5); }
   }

@@ -54,10 +54,12 @@ export interface Row { k: string; v: string; t?: Tag; note?: string }
 export interface Variant {
   id: 'A' | 'B' | 'C'; name: string; desc: string;
   /** yoʻllar (15.11): ref — tahrir havolasi (o<i> asl, a<j> qoʻshilgan); light/style/smooth/pirog — qoʻlda sozlamalar */
-  paths: { g: XY[]; tier: import('./catalog').Tier; w: number; grade?: number; ref?: string; light?: 'ustun' | 'past' | 'yoq'; style?: 'yaxlit' | 'punktir'; smooth?: boolean; pirog?: string }[];
+  paths: { g: XY[]; tier: import('./catalog').Tier; w: number; grade?: number; ref?: string; light?: 'ustun' | 'past' | 'yoq'; style?: 'yaxlit' | 'punktir' | 'kesishma'; smooth?: boolean; pirog?: string }[];
   gates: { p: XY; f: number; main: boolean }[];
   bridges: { g: XY[]; w: number; why: string }[];
   prog: Record<string, MPoly>;
+  /** 16.12 hovli: yaxlit qoplama (yoʻlaklar + tutashma yoylari r 1,8 m + oʻtish plitalari) — pave.ts; boʻlsa yoʻl chiziqlari oʻrniga chiziladi */
+  pave?: MPoly;
   /** dastur elementlari markazi va sababi (qoida) */
   items: { id: string; name: string; p: XY; rule: string }[];
   m: Record<string, number>;

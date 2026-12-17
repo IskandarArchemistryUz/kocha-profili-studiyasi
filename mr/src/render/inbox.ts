@@ -5,13 +5,20 @@
 import { cacheGet, cachePut } from '../storage/db';
 import { scoped } from '../core/projctx';
 import type { Subject } from './providers';
+import type { ZoneMaps } from './zonacheck';
 
 export type From = 'mr' | 'joy' | 'ks' | 'chz' | 'bg' | 'fayl' | 'natija';
 /** Kirish rasmi (asos yoki referens) — dataURL */
 /** facts — sahna faktlari (butun son): server promptiga yoziladi (masalan kesim: floorsLeft / floorsRight) */
 export interface RenderSrc { id: string; name: string; from: From; subj: Subject; t: string; img: string; w?: number; h?: number; facts?: Record<string, number>; /** Bogʻshunos aksonometriyasi: chuqurlik va ID-maska (dataURL), qisqa tavsif (modelga) */ depth?: string; mask?: string; hint?: string;
   /** 11.12 prototip («Rejaga qaytarish»): tepadan kadr burchaklarining lon/lat chegarasi [gʻarb, janub, sharq, shimol] — Master reja yuborsa, landshaft DXF UTM 42N da chiqadi */
-  geo?: { bbox: [number, number, number, number] } }
+  geo?: { bbox: [number, number, number, number] };
+  /** Koʻchasoz: zona tekshiruvi xaritalari (asos kadri bilan bir xil) va pasport — natija «zona aniqligi» bilan oʻqiladi (zonacheck.ts) */
+  zmap?: ZoneMaps;
+  /** 16.12 «Rakurslar toʻplami»: kadrning oʻz uslubi (oqshom/tun → «kech») — foydalanuvchi «Foto» ni tanlaganda shu ishlatiladi */
+  sty?: string;
+  /** 16.12 prototip: manba «Bosh reja taxtasi» ning yozuvsiz qatlami — natija ustiga yozuv qatlami shu sozlama bilan qoʻyiladi */
+  taxta?: import('./taxta-ui').TaxtaSet }
 /**
  * Natija: 13.11 dan — server tarixidagi ish (job). Keshda faqat 512 px eskiz (src) va asosning kichik nusxasi (orig);
  * toʻliq rasm har ochilganda serverdan (qisqa muddatli havola). Eski yozuvlarda (job yoʻq) src — toʻliq rasm.
@@ -75,4 +82,28 @@ export async function sendToRender(s: Omit<RenderSrc, 'id' | 't'>, href = './ren
   const it: RenderSrc = { ...s, id: uid('s'), t: new Date().toISOString() };
   const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [it, ...box].slice(0, 10));
   location.href = `${href}#/s/${it.id}`;
+}
+
+/**
+ * 16.12 (egasi, «Avtomat rakurslar»): bir nechta kadr bitta toʻplam sifatida — darvoza bir marta (toʻplam nomi bilan), har kadr
+ * 2048 px WebP ga kichraytiriladi, hammasi kiruvchi qutiga tushadi, Render `#/t/<id1,id2,…>` bilan ochiladi («Rakurslar toʻplami» andozasi).
+ */
+export async function sendSetToRender(list: Omit<RenderSrc, 'id' | 't'>[], href = './render.html'): Promise<void> {
+  if (!list.length) return;
+  let L = list;
+  if (L[0].from !== 'fayl' && L[0].from !== 'natija') {
+    const { exportGate, needWm, freeRaster } = await import('../core/wm');
+    const mode = await exportGate({ name: `render-${L[0].from}-toplam.png`, item: 'mr.png', sample: L[0].img, paid: true });
+    if (!mode) return;
+    if (mode === 'wm' && needWm()) L = await Promise.all(L.map(async s => ({ ...s, w: undefined, h: undefined, img: await blobUrl(await freeRaster(s.img)) })));
+  }
+  const { toUpload } = await import('./api');
+  const items: RenderSrc[] = [];
+  for (const s0 of L) {
+    let s = s0;
+    try { const r = await toUpload(s.img, 2048); s = { ...s, w: r.w, h: r.h, img: await blobUrl(r.blob) }; } catch { /* kichraytirilmasa — asl kadr */ }
+    items.push({ ...s, id: uid('s'), t: new Date().toISOString() });
+  }
+  const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [...items, ...box].slice(0, Math.max(10, items.length)));   // 16.12 (saytda sinov): 12 kadrli toʻplamda oxirgi 2 kadr (kesim, akso) kesilib qolardi
+  location.href = `${href}#/t/${items.map(x => x.id).join(',')}`;
 }

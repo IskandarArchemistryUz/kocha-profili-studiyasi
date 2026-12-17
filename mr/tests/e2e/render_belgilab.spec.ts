@@ -32,7 +32,7 @@ async function mock(page: Page, owner: boolean): Promise<Record<string, unknown>
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'boss@mail.uz', phone: null, name: null, balance: 40, trialsLeft: 0, owner });
-    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, nb3: { coins: 2 }, up2: { coins: 1 }, ...(owner ? { nb3m: { coins: 2, lab: true } } : {}) }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner, parallel: 4 });
+    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { fast: { coins: 1 }, pro: { coins: 2 }, nb3: { coins: 2 }, up2: { coins: 1 }, nb3m: { coins: 2 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner, parallel: 4 });
     if (u.pathname === '/render/upload-url') return json(200, { key: `in/u1/${posted.length}-${Math.random().toString(36).slice(2, 6)}.webp`, url: `${R2}/put/1`, method: 'PUT', headers: { 'content-type': 'image/webp' } });
     if (u.pathname === '/render/jobs' && m === 'POST') { const b = r.request().postDataJSON(); posted.push(b); const id = String(posted.length); jobs.set(id, { n: 0, body: b }); return json(200, { id, status: 'running', engine: b.engine, coins: 0, downgraded: false, balance: 40 }); }
     const jm = /^\/render\/jobs\/(\d+)$/.exec(u.pathname);
@@ -117,10 +117,11 @@ test('16.12 Belgilab tahrirlash (egasi): moʻyqalam + izoh → niqob bilan Nano 
   await expect(page.locator('#bgSave')).toBeVisible({ timeout: 20_000 });
   const b = posted.at(-1)!;
   expect(b.engine).toBe('nb3m');
-  expect(b.marks).toEqual([{ text: expect.stringMatching(/haqiqiy, tabiiy barg/) }]);
+  expect(b.marks).toEqual([{ text: expect.stringMatching(/haqiqiy, tabiiy barg/), whole: true }]);   // «Butun obyektga yoyish» — sukut boʻyicha yoqiq
   expect(b.mask).toMatchObject({ w: 256, h: 256 }); expect(b.input).toMatchObject({ w: 256, h: 256 });
   expect((b.guide as { key: string }).key).toBeTruthy();
   await expect(page.locator('#bgOut')).toContainText('asl holiga qaytarildi');   // model hamma joyni qizil qilgan
+  await expect(page.locator('#bgOut')).toContainText('butun obyektga yoyildi');   // belgiga tutash qizil joy — chegarali masofagacha qabul
   await page.screenshot({ path: 'test-results/belgilab-2-natija.png' });
   await page.locator('#bgView button', { hasText: 'Model natijasi' }).click();
   await page.locator('#bgSave').click();
@@ -153,12 +154,23 @@ test('16.12 Belgilab tahrirlash (egasi): moʻyqalam + izoh → niqob bilan Nano 
   expect(errs).toEqual([]);
 });
 
-test('16.12 Belgilab tahrirlash: boshqa foydalanuvchiga hozircha «tez orada»', async ({ page }) => {
+test('16.12 Belgilab tahrirlash hammaga: oddiy foydalanuvchiga ochiq, narxi 2 tanga; inglizcha matnlar', async ({ page }) => {
   await page.route(/fonts\.g/, r => r.abort());
   await mock(page, false);
   await seed(page);
-  const btn = page.locator('#rsTools button', { hasText: 'Belgilab tahrirlash' });
-  await expect(btn).toBeDisabled(); await expect(btn).toContainText('tez orada');
+  const btn = page.locator('#rsTools [data-tool=belgilab]');
+  await expect(btn).toBeEnabled(); await expect(btn).not.toContainText('tez orada');
+  await btn.click();
+  await expect(page.locator('#bgGo')).toContainText('2 tanga');
+  await expect(page.locator('.bg-proto')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // inglizcha
+  await page.evaluate(() => localStorage.setItem('mr-lang', 'en'));
+  await page.reload(); await page.locator('#rsRail [data-out]').first().click();
+  await page.locator('#rsTools [data-tool=belgilab]').click();
+  await expect(page.locator('#bgTitle')).toHaveText('Mark and edit');
+  await expect(page.locator('#bgWhy')).toHaveText('Mark the area to change on the image');
+  await expect(page.locator('.bg-whole')).toContainText('Spread to the whole object');
 });
 
 test('16.12 solishtirish surgichi: oyna oʻlchami oʻzgarsa ham asl rasm natija bilan ustma-ust, chiziq toʻliq balandlikda va kursor ostida', async ({ page }) => {
@@ -176,6 +188,22 @@ test('16.12 solishtirish surgichi: oyna oʻlchami oʻzgarsa ham asl rasm natija 
   expect(g.bar).toBeGreaterThan(g.ah - 2);
   const r = (await box.boundingBox())!;
   await page.mouse.move(r.x + r.width * 0.3, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width * 0.3 + 1, r.y + r.height / 2); await page.mouse.up();
-  const bx = await box.evaluate(el => { const b = el.querySelector<HTMLElement>('.bar')!.getBoundingClientRect(); return b.left + b.width / 2; });
-  expect(Math.abs(bx - (r.x + r.width * 0.3 + 1))).toBeLessThan(3);
+  const barX = () => box.evaluate(el => { const b = el.querySelector<HTMLElement>('.bar')!.getBoundingClientRect(); return b.left + b.width / 2; });
+  expect(Math.abs(await barX() - (r.x + r.width * 0.3 + 1))).toBeLessThan(3);
+  // qoʻyib yuborilgach sichqoncha qayerga borsa ham ajratgich joyida qoladi (egasi: «uzib boʻlmayapti»)
+  await page.mouse.move(r.x + r.width * 0.8, r.y + r.height / 2, { steps: 4 });
+  expect(Math.abs(await barX() - (r.x + r.width * 0.3 + 1))).toBeLessThan(3);
+
+  // sahnada yaqinlashtirish: gʻildirak — kursor atrofida, % — butun rasm
+  await expect(page.locator('#rsZFit')).toHaveText('100 %');
+  await page.mouse.move(r.x + r.width * 0.6, r.y + r.height * 0.4); await page.mouse.wheel(0, -500);
+  await expect.poll(async () => parseInt((await page.locator('#rsZFit').textContent())!, 10)).toBeGreaterThan(150);
+  const tf = await box.evaluate(el => getComputedStyle(el).transform); expect(tf).not.toBe('none');
+  // yaqinlashtirilganda ajratgichdan uzoqroqdan ushlab surish — rasm suriladi, ajratgich emas
+  const before = await barX();
+  const fr = (await page.locator('.rs-frame').boundingBox())!;
+  const gx = before > fr.x + fr.width / 2 ? fr.x + 60 : fr.x + fr.width - 60;
+  await page.mouse.move(gx, fr.y + fr.height / 2); await page.mouse.down(); await page.mouse.move(gx + 40, fr.y + fr.height / 2 + 20, { steps: 3 }); await page.mouse.up();
+  expect(Math.abs(await barX() - before - 40)).toBeLessThan(3);   // ajratgich rasm bilan birga siljidi
+  await page.locator('#rsZFit').click(); await expect(page.locator('#rsZFit')).toHaveText('100 %');
 });

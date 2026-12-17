@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const B64 = readFileSync(join(process.cwd(), 'tests/e2e/fixtures/terrarium.png')).toString('base64');
 const API = 'https://api.test', R2 = 'https://r2.test';
 
-async function mock(page: Page, o: { vid?: boolean; owner?: boolean } = {}): Promise<Record<string, unknown>[]> {
+async function mock(page: Page, o: { vid?: boolean; owner?: boolean; muse?: boolean } = {}): Promise<Record<string, unknown>[]> {
   const posted: Record<string, unknown>[] = [];
   const jobs = new Map<string, { n: number; body: Record<string, unknown> }>();
   const view = (id: string, full: boolean) => {
@@ -21,7 +21,7 @@ async function mock(page: Page, o: { vid?: boolean; owner?: boolean } = {}): Pro
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: 40, trialsLeft: 0, owner: false });
-    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { ...(o.vid === false ? {} : { magi2: { coins: 5 }, hwan: { coins: 8 } }), fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: !!o.owner, parallel: 4 });
+    if (u.pathname === '/render/config') return json(200, { enabled: true, message: null, engines: { ...(o.vid === false ? {} : { magi2: { coins: 5 }, hwan: { coins: 8 } }), ...(o.muse ? { muse2: { coins: 4 }, vup: { coins: 1 }, vup4k: { coins: 3 } } : {}), fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, up2: { coins: 1 } }, maxBytes: 8388608, maxSide: 2048, maxRefs: 4, types: ['image/webp', 'image/png'], owner: !!o.owner, parallel: 4 });
     if (u.pathname === '/render/upload-url') return json(200, { key: 'in/u1/1.webp', url: `${R2}/put/1`, method: 'PUT', headers: { 'content-type': 'image/webp' } });
     if (u.pathname === '/render/jobs' && m === 'POST') { const b = r.request().postDataJSON(); posted.push(b); const id = String(posted.length); jobs.set(id, { n: 0, body: b }); return json(200, { id, status: 'running', engine: b.engine, coins: 2, downgraded: false, balance: 38 }); }
     const jm = /^\/render\/jobs\/(\d+)$/.exec(u.pathname);
@@ -57,7 +57,9 @@ test('11.12 sodda Render: andoza → 4 uslub bir bosishda, natija asboblari, «/
 
   // boʻsh holat: andoza kartalari, eski uch ustun yashirin
   await expect(page.locator('#rsStart h1')).toHaveText('Bugun nimani koʻrsatamiz?');
-  await expect(page.locator('#rsCards .rs-card')).toHaveCount(7);   // 16.12: + «Rakurslar toʻplami»
+  await expect(page.locator('#rsCards .rs-card')).toHaveCount(6);   // 16.12: + «Rakurslar toʻplami», + «Bosh reja taxtasi», − «Odamlar bilan» (egasi)
+  await expect(page.locator('#rsCards [data-card=odamlar]')).toHaveCount(0);
+  if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/sodda-kartalar.png` });
   await expect(page.locator('#rsStyles .rs-sty')).toHaveCount(18);   // 16.12: 13 + 4 foto (AI for Architecture) + kesim grafikasi
   await expect(page.locator('.ren-body')).toBeHidden();
   await expect(page.locator('#rsUi')).toHaveCount(0);   // «Avvalgi» yoʻq
@@ -234,4 +236,38 @@ test('12.12 Animatsiya asos rasmsiz: chip bosilsa oyna ochiladi, «Rasm yuklash�
   await expect(page.locator('.rs-pop.p-video')).toBeVisible();
   await page.locator('#rsRow [data-pop=vmodel]').click();
   await expect(page.locator('.rs-pop.p-vmodel [data-eng]')).toHaveCount(2);
+});
+
+test('17.12 prototip: Muse Video 2 bilan video → «1080p ga kattalashtirish» (vup, ota video id si bilan); Magi 2 videosida tugma yoʻq', async ({ page }) => {
+  const errs: string[] = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.route(/fonts\.g/, r => r.abort());
+  await page.addInitScript(() => { try { localStorage.removeItem('ren-state'); localStorage.setItem('mr-lang', 'uz'); } catch { /* */ } });
+  const posted = await mock(page, { muse: true });
+  await page.goto('./render.html?asosiy=1');
+  await page.waitForSelector('#rsBody', { state: 'attached' });
+  await page.evaluate(async b64 => {
+    const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v: [{ id: 'sMR1', name: 'Hovli', from: 'mr', subj: 'reja', t: new Date().toISOString(), img: `data:image/png;base64,${b64}`, w: 256, h: 256 }], t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
+  }, B64);
+  await page.goto('./render.html?asosiy=1#/s/sMR1');
+  await page.locator('#rsCards [data-card=video]').click();
+  await expect(page.locator('#rsVEng button')).toHaveText(['Magi 2 · 1080p', 'Happy Wan · 1080p', 'Muse Video 2 · 720p']);
+  await page.locator('#rsVEng [data-eng=muse2]').click();
+  await expect(page.locator('#rsGo .ren-price')).toContainText('4 tanga');
+  await page.locator('#rsGo').click();
+  await expect.poll(() => posted.at(-1)?.engine, { timeout: 15_000 }).toBe('muse2');
+  await expect(page.locator('#rsRail button.v')).toHaveCount(1, { timeout: 20_000 });
+  const up = page.locator('#rsTools [data-tool=vup]');
+  await expect(up).toBeEnabled();
+  await expect(up).toHaveAttribute('title', '1080p ga kattalashtirish · 1 tanga');
+  await expect(page.locator('#rsTools [data-tool=vup4k]')).toHaveAttribute('title', '4K ga kattalashtirish · 3 tanga');
+  await page.locator('#rsStage').screenshot({ path: 'test-results/vup-tugma.png' }).catch(() => { /* faqat koʻrish uchun */ });
+  await up.click();
+  await expect.poll(() => JSON.stringify(posted.at(-1)), { timeout: 15_000 }).toBe(JSON.stringify({ engine: 'vup', from: String(posted.length - 1) }));
+  await expect(page.locator('#rsRail button.v')).toHaveCount(2, { timeout: 20_000 });
+  // kattalashtirilgan videoda tugmalar yoʻq
+  await expect(page.locator('#rsTools [data-tool=vup]')).toHaveCount(0);
+  await expect(page.locator('#rsTools [data-tool=vup4k]')).toHaveCount(0);
+  expect(errs).toEqual([]);
 });

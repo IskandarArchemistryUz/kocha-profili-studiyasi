@@ -308,6 +308,7 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
       // 05.12 (egasi: «Xarajat tuzilmasi» — bitta ustun koʻrinardi): diagramma katakka toʻldirib kesilmaydi, butunicha sigʻdiriladi
       return fitMap(p.id.replace(/[^\w-]/g, '_'), p.role === 'chart' ? { ...M, contain: true } : M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
     }, p.on && (seq || !p.role || p.role === 'plan' || p.album === true) && (!seq || probe()));   // 04.12 (sinov 47): album — ekonomika har albomda
+    pm.has = probe;   // 16.12: albom darajasi maʼlumotsiz rejani yoqmasin
     if (p.nav) {
       const nv = p.nav;
       // 05.12: juft (vaziyat sxemasi, eksplikatsiya) — foydalanuvchi alohida oʻzgartirmagan boʻlsa, asosiy reja bilan birga yoqiladi/oʻchadi

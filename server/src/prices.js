@@ -126,4 +126,11 @@ export const RENDER_COINS = Object.freeze({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pr
   'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3,
   /* 12.12 (egasi): Animatsiya — Magi 2 va Happy Wan, 1080p, hammaga; narx 5 soniya uchun, 10 soniya — ikki baravar.
      Tannarx: Magi 2 $0.50 / 5 s; Happy Wan $1.00 / 5 s (14.01.2027 gacha −50 % = $0.50). Seedance 2.5 va FLUX 3.1 Video olib tashlandi */
-  'ren.magi2': 5, 'ren.hwan': 8 });
+  'ren.magi2': 5, 'ren.hwan': 8,
+  /* 17.12: Muse Video 2 (Meta) — 720p, ovozli; tannarx $0.40 / 5 s → 4 tanga (Magi 2 nisbatida) */
+  'ren.muse2': 4,
+  /* 17.12 prototip: video → 1080p (Topaz Proteus, $0.10 / 5 s) — TAKLIF 1 tanga / 5 s; 4K ($0.30 / 5 s) — 3 tanga; hozir faqat egasiga */
+  'ren.vup': 1, 'ren.vup4k': 3,
+  'ren.film': 4,   // 17.12 prototip: Film (Muse 2 referens) — 5 soniyalik birlik; 30 s = 24 tanga (faqat egasiga, narx tasdiqlanmagan)
+  /* 16.12 prototip: «Realizm» ×3 / ×4 (Nano Banana 3, boʻlaklab; tannarx ≈ $0.09 × 8–15 boʻlak = $0.7–1.4) — TAKLIF, egasi tasdiqlamagan; hozir faqat egasiga, tangasiz */
+  'ren.real3': 8, 'ren.real4': 12 });

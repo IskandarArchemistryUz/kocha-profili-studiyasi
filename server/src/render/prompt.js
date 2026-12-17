@@ -59,6 +59,8 @@ const REF = Object.freeze({
   material: (n) => `use the facade and ground materials, textures and colours of image ${n} (material reference)`,
   uslub: (n) => `match the rendering style, colour grading and mood of image ${n} (style reference)`,
   /* 20.11 (PR-P): personaj varagʻi — bitta odam 4 holatda, kulrang fonda */
+  /* 16.12 (egasi: «zonalarga oʻz ID si»): Koʻchasoz ID-xaritasi — asos rasm bilan bir xil kadr, har zona tekis rangda (roʻyxat — PROJECT DESCRIPTION da) */
+  zonalar: (n) => `image ${n} is the ZONE MAP of the base image: the same camera and framing, every street zone painted in one flat colour as listed in ZONES, white is the pedestrian crossing, black is everything else. Keep every zone exactly where the map puts it, with its own surface and width: grass, shrubs and tree pits only inside green zones, bike lanes stay continuous bike lanes, the crossing stays continuous from kerb to kerb. Never copy the flat colours of the map into the image (zone map)`,
   odamlar: (n) => `image ${n} is a character sheet of ONE person shown in four views: place this same person into the scene once, at correct human scale (doors are about 2.1 m, one floor about 3 m), standing or walking on a sidewalk, path, crossing or plaza (never in the middle of the carriageway), in the mid-ground so they do not fill the frame, with a natural pose; keep their face, hair, clothing and proportions exactly; do not copy the grey background or the four-view layout (people reference)`,
 });
 export const REF_ROLES = Object.freeze(Object.keys(REF));
@@ -74,7 +76,7 @@ function factsLine(f) {
   const fl = int(f.floorsLeft, 1, 120), fr = int(f.floorsRight, 1, 120);   // kesim: chap / oʻng tomondagi bino
   const parts = [];
   if (n) parts.push(`exactly ${n} building${n > 1 ? 's' : ''}`);
-  if (lo && hi) parts.push(lo === hi ? `${lo} floors each` : `${lo} to ${hi} floors`);
+  if (lo && hi) parts.push(n ? (lo === hi ? `${lo} floors each` : `${lo} to ${hi} floors`) : (lo === hi ? `buildings of exactly ${lo} floors` : `buildings of ${lo} to ${hi} floors`));   // 16.12: bino soni berilmasa (rakurs kadri) — gap toʻliq boʻlsin
   if (fl) parts.push(`a ${fl}-floor building on the left`);
   if (fr) parts.push(`a ${fr}-floor building on the right`);
   return parts.length ? ` The scene contains ${parts.join(', ')}.` : '';
@@ -83,7 +85,7 @@ function factsLine(f) {
 /** Foydalanuvchi matni: boshqaruv belgilari olib tashlanadi, qisqartiriladi */
 /* 21.11 (realizm sinovi): Koʻchasoz eksportida ranglar doim bir xil — model yoʻl va trotuarni farqlashi uchun.
    Usiz mashinalar trotuarga, odamlar yoʻlga qoʻyilardi (20.11 sinovi); kalit bilan Pro, Pro 4K, Pro+Ijodiy da toʻgʻri */
-const STREET_KEY = 'STREET KEY: dark grey asphalt is the carriageway, for cars only, with lane markings; light grey or beige paving is sidewalks, plazas and pedestrian boulevards, for people only, never cars on it; green strips are lawns and tree pits. Cars drive or park only on the asphalt along the kerb.';
+const STREET_KEY = 'STREET KEY: dark grey asphalt is the carriageway, for cars only, with lane markings; light grey or beige paving is sidewalks, plazas and pedestrian boulevards, for people only, never cars on it; green strips are lawns and tree pits; red strips are bike lanes (red asphalt, no plants on them); white zebra stripes are pedestrian crossings. Cars drive or park only on the asphalt along the kerb.';
 /** Bir nechta «Odamlar» referensi — bitta guruh (oila, juftlik): birga yuradi */
 const PEOPLE_GROUP = (a, b) => ` PEOPLE GROUP: the people from images ${a}–${b} belong together (a family or a couple); place them close to each other, walking or standing together as one group.`;
 
@@ -91,12 +93,14 @@ const PEOPLE_GROUP = (a, b) => ` PEOPLE GROUP: the people from images ${a}–${b
 export const VIEW = Object.freeze({
   dron: 'cinematic drone shot: camera 80 to 120 metres above the ground, angled 35 degrees downward, slightly off-axis, 24 to 35 mm lens, revealing the building massing and the surrounding urban context; soft haze in the distance',
   detal: 'close-up architectural view at eye level, 50 mm lens, focusing on one facade: its panel system, structural rhythm, balconies, window frames, materials and textures at real-life scale; the street and other buildings softly out of focus',
+  /* 17.12 jonli sinov: «Yaqin kadr: odamlar» (Film uchun) — odamlar oldinda, loyiha orqada xira; yorugʻlik va fasl asl rasmdan */
+  yaqin: 'eye-level close-up with people for a film: 50 to 85 mm lens, camera about 3 metres from 2 to 4 people who fill the lower half of the frame at life size (heads near the upper third), sharp and natural; the buildings of this project stay recognisable behind them but softly out of focus (shallow depth of field, f/2); keep the light, time of day and season of the base image',
   ichkari: 'interior view from a living room on a middle floor of the main building, looking out through a large floor-to-ceiling window at the street and the neighbouring buildings of this project; modern interior with light wooden furniture in the foreground, 24 mm lens, balanced exposure between inside and outside',
 });
 const GEO_VIEW = 'GEOMETRY (highest priority): this is the SAME project seen from a new camera position. Keep every building exactly: footprint, height, number of floors, roof shape, window rhythm, facade materials and colours; keep the street layout, trees and paving. Do not add or remove buildings. Only the camera changes.';
 
 /** Xizmat tavsifi (Bogʻshunos hovlisi va b.): SCENE/ZONES/ELEMENTS/MATERIALS/RULES qatorlari. MATERIALS material bandiga, qolgani geometriya bandi oldiga */
-const MAX_HINT = 900;
+const MAX_HINT = 1500;   // 16.12: Koʻchasoz zona pasporti (15 zona) 900 ga sigʻmasdi; mr kochasoz/zonamap.ts MAX_ZONES_TEXT bilan bir xil
 function splitHint(h) {
   if (h == null) return { scene: '', material: '' };
   if (typeof h !== 'string') throw new PromptError('tavsif notoʻgʻri');
@@ -141,6 +145,7 @@ export function compilePrompt(p) {
     view ? ` VIEW: ${view}.` : '',
     slot('LIGHTING', sty?.light, 'yorugik'),
     slot('CONTEXT', sty?.context, 'kontekst'),
+    slot('ZONES', null, 'zonalar'),
     slot('PEOPLE', null, 'odamlar'),
     (() => { const ix = roles.map((r, i) => (r === 'odamlar' ? i + 2 : 0)).filter(Boolean); return ix.length > 1 ? PEOPLE_GROUP(ix[0], ix[ix.length - 1]) : ''; })(),
     slot('MATERIALS', [sty?.material, hint.material].filter(Boolean).join('; ') || null, 'material'),
@@ -193,5 +198,34 @@ export function videoPrompt(p) {
     extra ? ` ADDITIONAL: ${extra}.` : '',
     ` ${VID_KEEP}`,
     ` ${VID_QUALITY}`,
+  ].join('');
+}
+
+/* ---------- 17.12.2026 prototip: «Film» — taxtada yigʻilgan kadrlardan bitta yaxlit video (Muse Video 2 referens rejimi) ----------
+   Egasi (17.12): referens filmlar kabi — makro/yaqin kadr bilan ochilish, har kadrda old plan, sekin kamera, kadrlar orasida yumshoq oʻtish;
+   qushlar oʻrniga yaqin kadrlarda odamlar. Kadr turi: 'kadr' — arxitektura rakursi, 'yaqin' — odamlar bilan yaqin kadr (bino orqada xira) */
+export const FILM_KIND = Object.freeze({
+  kadr: 'architectural shot: start on exactly this composition, then a slow, steady camera move (glide, push-in or gentle orbit)',
+  yaqin: 'close-up with people: shallow depth of field, the people in this image move naturally (walk, talk, children play), the building stays softly blurred behind them, slight handheld drift',
+});
+/**
+ * @param {{shots:string[], dur:number, extra?:string}} p — shots: har kadr turi (@Image1… tartibida)
+ * @returns {string}
+ */
+export function filmPrompt(p) {
+  const shots = p?.shots ?? [];
+  if (!Array.isArray(shots) || shots.length < 2 || shots.some((k) => !FILM_KIND[k])) throw new PromptError('film kadrlari notoʻgʻri');
+  const n = shots.length, sec = p.dur / n, extra = cleanExtra(p.extra);
+  const list = shots.map((k, i) => `Shot ${i + 1} (${(i * sec).toFixed(1)}–${((i + 1) * sec).toFixed(1)} s): @Image${i + 1}, ${FILM_KIND[k]}.`).join(' ');
+  return [
+    `A ${p.dur}-second cinematic architectural film of one residential project, edited from ${n} shots in exactly this order, about ${sec.toFixed(1)} seconds each.`,
+    ` Each shot opens on the exact composition, light and season of its reference image; consecutive shots are joined by soft dissolves or motivated match cuts, never by morphing one image into another.`,
+    ` ${list}`,
+    ` STYLE: calm premium real-estate film, slow single-direction camera moves, foreground elements (branches, grass, railings) passing the lens, natural light, lived-in scenes.`,
+    extra ? ` ADDITIONAL: ${extra}.` : '',
+    ' GEOMETRY (highest priority): every building keeps exactly the position, footprint, height, number of floors, roof, window grid and facade materials of its reference image. No new buildings, no buildings disappearing, no warping.',
+    ' LIFE: people walk on sidewalks and paths, never on the carriageway; cars drive in their lanes.',
+    ' AUDIO: soft ambient city sound and calm music, no speech, no voice-over.',
+    ' No text, captions, logos or watermarks.',
   ].join('');
 }

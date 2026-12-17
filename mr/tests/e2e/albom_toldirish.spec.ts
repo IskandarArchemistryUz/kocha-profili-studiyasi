@@ -2,6 +2,7 @@ import { test, expect, rectSite } from './fx';
 // @ts-expect-error — turlarsiz CommonJS (maplibre bogʻliqligi)
 import vtpbf from 'vt-pbf';
 import geojsonvt from 'geojson-vt';
+import { ngisTiles } from './ngis';
 
 /**
  * 11.12 (albom tekshiruvi 5, egasi «ok» maketga): «Albom tarkibi» oynasida maʼlumoti yoʻq varaqlar tasmasi va «Yuklab toʻldirish» oynasi —
@@ -88,10 +89,8 @@ test('albom tarkibi: bosh reja va kadastr — «Yuklab toʻldirish» bilan; atro
   const hd = { 'access-control-allow-origin': '*' };
   await page.route(/api-dshk\.shaffofqurilish\.uz\/api\/genplan/, r => { const q = new URL(r.request().url()).searchParams, t = idx.getTile(+q.get('z')!, +q.get('x')!, +q.get('y')!);
     return r.fulfill({ status: 200, contentType: 'application/x-protobuf', headers: hd, body: Buffer.from(vtpbf.fromGeojsonVt({ genplan: t ?? { features: [] } }, { version: 2 })) }); });
-  await page.route(/db\.ngis\.uz\/db\/rest\/services\/UZKAD\//, r => { const turar = r.request().url().includes('/TURAR_');
-    const P = (id: number, kind: string, desc: string, c: number[][][]) => ({ type: 'Feature', id, geometry: { type: 'Polygon', coordinates: c }, properties: { id, property_kind: kind, land_fund_type_description: desc, land_fund_category_description: 'Aholi punktlarining yerlari', district_name: 'Sinov tumani' } });
-    const features = turar ? [P(1, 'prop_kind_private_house', 'Yakka tartibdagi uylar bilan band boʻlgan yerlar', sq(0, 0, 0.0003, 0.0003))] : [P(2, 'prop_kind_nonresidential', 'Ijtimoiy soha obyektlari yerlari', sq(-0.002, -0.001, -0.0005, 0.001))];
-    return r.fulfill({ status: 200, contentType: 'application/geo+json', headers: hd, body: JSON.stringify({ type: 'FeatureCollection', features }) }); });
+  // 17.12: kadastr — open.ngis.uz vektor plitkalari (ngis.ts)
+  await ngisTiles(page, [{ id: 1, scope: 'IZHS', fund: 'SETTLEMENTS', c: sq(0, 0, 0.0003, 0.0003) }, { id: 2, scope: 'NON_RESIDENTIAL', fund: 'INDUSTRY_TRANSPORT_DEFENSE', c: sq(-0.002, -0.001, -0.0005, 0.001) }]);
   expect(await page.evaluate(() => !!(window as any).__mr.ctxMgr.current)).toBe(false);   // atrof yuklanmagan (tarmoq yopiq)
 
   await page.click('[data-step=eksport]'); await page.click('#exGx');

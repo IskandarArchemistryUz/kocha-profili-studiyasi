@@ -95,7 +95,9 @@ test('Chizmadon: eski va sodda koʻrinish — ochilish vaqti va boshqaruvlar son
 /** sodda koʻrinishning yangi satrlari — inglizcha va ruschada tarjimasiz qolmasin */
 const SODDA_KEYS = ['Sahifalar', 'Sahifani olib tashlash', 'Albom tarkibi', 'Albom sozlamalari', 'Albom maketi', 'Hech narsa tanlanmagan — butun albom sozlamalari. Varaqdagi elementni bosing, bu yerda uning sozlamalari chiqadi.',
   'Matnlar va shtamp', 'Bu sahifa joylashuvi', 'Belgilar va kutubxona', 'Material qidirish', 'Material nomi…', 'Albomda', 'Albomda yoʻq', '${a} / ${b} material albomda',
-  'Loyihadan qaysi materiallar albomga kirsin. Belgilanganlari sahifalarga oʻzi joylanadi; katakka sudrab ham qoʻyish mumkin.', '«${n}» sahifasi olib tashlandi', 'Tanlangan element', '${n} ta element olib tashlandi'];
+  'Loyihadan qaysi materiallar albomga kirsin. Belgilanganlari sahifalarga oʻzi joylanadi; katakka sudrab ham qoʻyish mumkin.', '«${n}» sahifasi olib tashlandi', 'Tanlangan element', '${n} ta element olib tashlandi',
+  'Albom darajasi', 'Yengil (albom darajasi)', 'TIA (albom darajasi)', 'Batafsil (albom darajasi)', 'birinchi uchrashuv', 'investor va bank', 'rasmiy topshirish', '«${n}» darajasi: ${b} sahifa',
+  'Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.', 'Tarkibni oʻzingiz tanlagansiz. Darajani bossangiz, roʻyxat shu daraja boʻyicha qayta tuziladi.'];
 test('Chizmadon sodda: inglizcha va ruscha — yangi satrlar tarjima qilingan', async ({ page }) => {
   test.setTimeout(240_000);
   for (const lang of ['en', 'ru']) {
@@ -105,7 +107,9 @@ test('Chizmadon sodda: inglizcha va ruscha — yangi satrlar tarjima qilingan', 
     const row = page.locator('#chSPages .ch-srow').nth(3);
     await row.hover(); await row.locator('.ch-sdel').click(); await expect(page.locator('#chUndoToast')).toBeVisible();
     await page.click('#chTarkib'); await expect(page.locator('#chTarkibDlg #chMats .ch-mat').first()).toBeVisible();
+    await page.click('#chTkLvl [data-lvl=tia]'); await expect(page.locator('#chTkLvl [data-lvl=tia]')).toHaveAttribute('aria-checked', 'true');
     await page.waitForTimeout(400); if (shots) await page.screenshot({ path: `${shots}/s-tarkib-${lang}.png` });
+    await page.click('#chMats [data-vis="sun"]'); await expect(page.locator('#chTkLvl [aria-checked=true]')).toHaveCount(0);
     await page.keyboard.press('Escape');
     for (const d of ['matn', 'joy', 'uslub', 'qatlam', 'kutubxona', 'hudud']) await page.click(`[data-det=${d}] summary`);
     await page.waitForTimeout(300); if (shots) await page.screenshot({ path: `${shots}/s-oyna-${lang}.png` });
@@ -117,4 +121,36 @@ test('Chizmadon sodda: inglizcha va ruscha — yangi satrlar tarjima qilingan', 
     console.log(lang, 'SODDA MISS', JSON.stringify(miss.filter(s => /[ʻʼ]|\b(va|bilan|uchun|varaq|katak|sahifa|albom)\b/i.test(s)).slice(0, 40)));
     expect(miss.filter(s => SODDA_KEYS.includes(s))).toEqual([]);
   }
+});
+
+test('Chizmadon sodda: albom darajasi — Yengil, TIA, Batafsil; qaytarish va oʻzi tanlagan tarkib', async ({ page }) => {
+  test.setTimeout(180_000);
+  await project(page);
+  await expect(page.locator('#chStLvl [data-lvl]')).toHaveCount(3);
+  await page.click('#chStLvl [data-lvl=yengil]');
+  await expect(page.locator('#chStLvl [data-lvl=yengil]')).toHaveAttribute('aria-checked', 'true');
+  if (shots) await page.screenshot({ path: `${shots}/d1-kirish.png` });
+  await go(page);
+  const rows = page.locator('#chSPages .ch-srow'), count = () => rows.count();
+  const nY = await count();
+  await page.click('#chTarkib'); await expect(page.locator('#chTkLvl [data-lvl=yengil]')).toHaveAttribute('aria-checked', 'true');
+  const t0 = Date.now();
+  await page.click('#chTkLvl [data-lvl=tia]'); await expect(page.locator('#chTkLvl [data-lvl=tia]')).toHaveAttribute('aria-checked', 'true');
+  const msT = Date.now() - t0, nT = await count();
+  if (shots) { await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/d2-tarkib-tia.png` }); }
+  const t1 = Date.now();
+  await page.click('#chTkLvl [data-lvl=batafsil]'); await expect(page.locator('#chTkLvl [data-lvl=batafsil]')).toHaveAttribute('aria-checked', 'true');
+  const msB = Date.now() - t1, nB = await count();
+  console.log('DARAJA', JSON.stringify({ yengil: nY, tia: nT, batafsil: nB, msT, msB }));
+  expect(nY).toBeGreaterThan(3); expect(nT).toBeGreaterThan(nY); expect(nB).toBeGreaterThan(nT);
+  // maʼlumotsiz reja (relyef yuklanmagan) darajaga qaramay yoqilmaydi
+  await expect(page.locator('#chMats [data-vis="p:plan:relyef"]')).not.toBeChecked();
+  // Qaytarish — avvalgi daraja
+  await page.click('#chUndoBtn'); await expect(page.locator('#chTkLvl [data-lvl=tia]')).toHaveAttribute('aria-checked', 'true');
+  expect(await count()).toBe(nT);
+  // qoʻlda oʻzgartirilsa — hech bir daraja tanlanmagan
+  await page.click('#chMats [data-vis="p:plan:bosh"]');
+  await expect(page.locator('#chTkLvl [aria-checked=true]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  if (shots) { await page.click('#chTarkib'); await page.click('#chTkLvl [data-lvl=yengil]'); await expect(page.locator('#chTkLvl [data-lvl=yengil]')).toHaveAttribute('aria-checked', 'true'); await page.keyboard.press('Escape'); await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/d3-yengil.png` }); }
 });

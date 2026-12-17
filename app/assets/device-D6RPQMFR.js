@@ -1,0 +1,1 @@
+var e=(()=>{try{let e=typeof matchMedia==`function`&&matchMedia(`(pointer: coarse)`).matches&&Math.min(screen.width,screen.height)<900,t=navigator.deviceMemory;return e||t!=null&&t<=4}catch{return!1}})();export{e as t};

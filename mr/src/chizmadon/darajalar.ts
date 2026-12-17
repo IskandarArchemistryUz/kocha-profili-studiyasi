@@ -1,0 +1,38 @@
+/**
+ * 16.12 Albom darajalari (egasi): Yengil · TIA (texnik-iqtisodiy asoslash, feasibility study) · Batafsil master reja.
+ * Daraja — «Albom tarkibi»dagi materiallar toʻplami: tanlansa, shu materiallar albomga kiradi, qolganlari chiqadi
+ * (Ctrl+Z bilan qaytariladi). Sahifalar roʻyxati albom kanvasidagi (albom-16-12/kanvas/Main) darajalardan olingan;
+ * hozircha faqat Chizmadonda bor materiallar bilan. Yangi sahifa turlari (qisqa xulosa, pul oqimi…) albom ishida qoʻshiladi —
+ * ularni shu yerdagi roʻyxatlarga qoʻshish kifoya.
+ */
+export type LevelId = 'yengil' | 'tia' | 'batafsil';
+/** name — tarjima kaliti («Yengil»/«Batafsil» boshqa joyda boshqa maʼnoda band) */
+export interface Level { id: LevelId; name: string; sub: string; note: string; has: (id: string) => boolean }
+
+/** Yengil: muqova, joylashuv va cheklovlar, bosh reja, hajm (izohli), renderlar, iqtisod */
+const YENGIL = new Set(['p:axo:fasad', 'loc0', 'loc1', 'loc2', 'legend', 'pass', 'izoh', 'p:plan:cheklov', 'p:plan:bosh', 'p:axo:qavatlilik', 'p:tik', 'p:page:tia', 'p:scene']);
+/** TIA: Yengil + kontekst, transport, zonalar va yashil karkas, hajmlar, quyosh, kvartiralar, ijtimoiy taʼminot, meʼyorlar, navbatlar, SWOT */
+const TIA = new Set([...YENGIL, 'p:plan:vaziyat', 'sun', 'day', 'p:plan:transport', 'p:transportbal', 'p:plan:svc:bekat', 'p:plan:svc:metro',
+  'p:plan', 'p:plan:fn', 'p:plan:yashil', 'p:yashilbal', 'p:plan:landshaft', 'p:balans', 'p:axo:oq', 'p:axo:kontekst', 'p:plan:qavat', 'p:plan:insol',
+  'p:plan:svc:mtm', 'p:plan:svc:maktab', 'p:plan:svc:poliklinika', 'p:ehtiyoj', 'p:norm', 'p:plan:navbat', 'p:navbatlar', 'p:page:swot']);
+/** namuna maʼlumot (ERA5 ulanmagan) hech bir darajaga kirmaydi */
+const SAMPLE = new Set(['temp']);
+/** Render va boshqa xizmatlardan «Chizmadonga» yuborilganlar (i:…) — har darajada */
+const inbox = (id: string) => id.startsWith('i:');
+/** seksiya boʻyicha kvartirografiya (p:aptblk:…) — TIA va Batafsilda; bino/qavat rejalari (p:apt:…) — faqat qoʻlda */
+const aptBlock = (id: string) => id.startsWith('p:aptblk:');
+const aptPlan = (id: string) => /^p:apt(?:nav|x)?:/.test(id);
+
+export const LEVELS: Level[] = [
+  { id: 'yengil', name: 'Yengil (albom darajasi)', sub: 'birinchi uchrashuv', note: 'Birinchi uchrashuv uchun: joy, bosh reja, hajm, render va iqtisod — bir necha sahifa.', has: id => YENGIL.has(id) || inbox(id) },
+  { id: 'tia', name: 'TIA (albom darajasi)', sub: 'investor va bank', note: 'Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.', has: id => TIA.has(id) || inbox(id) || aptBlock(id) },
+  { id: 'batafsil', name: 'Batafsil (albom darajasi)', sub: 'rasmiy topshirish', note: 'Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.', has: id => !SAMPLE.has(id) && !aptPlan(id) },
+];
+
+type M = { id: string; visible: boolean; pair?: string };
+/** juft material (vaziyat sxemasi, eksplikatsiya) asosiy rejasi bilan birga kiradi */
+export const inLevel = (l: Level, m: M): boolean => l.has(m.id) || (!!m.pair && l.has(m.pair));
+/** joriy tarkib qaysi darajaga toʻliq mos (boʻlmasa — null: foydalanuvchi oʻzi tanlagan); maʼlumoti yoʻq material hisobga olinmaydi */
+export function levelOf(mats: M[], has: (m: M) => boolean = () => true): Level | null {
+  return LEVELS.find(l => mats.every(m => (inLevel(l, m) ? m.visible || !has(m) : !m.visible))) ?? null;
+}
