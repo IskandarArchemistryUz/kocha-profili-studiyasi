@@ -179,12 +179,17 @@ async function addPersonas(ids: string[]): Promise<void> {
   if (REFS.length >= MAX_REFS) pplOpen = false;   // joy qolmadi — tanlov yopiladi
   saveRefs(); renderAll();
 }
+function delPersona(id: string, f: Fasl): void {
+  REFS = REFS.filter(r => r.id !== `p-${id}-${f}`);
+  saveRefs(); renderAll();
+}
 function pplPicker(): HTMLElement {
   const f = curFasl(), free = MAX_REFS - REFS.length;
   return h('div', { class: 'ren-ppl', id: 'ppl', role: 'dialog', 'aria-label': tr('Odamlar') },
     h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Fasl'), id: 'pplFasl' }, ...FASLLAR.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': f === k, 'data-fasl': k, onclick: () => { pplFasl = k; renderLeft(); } }, tr(n)))),
-    h('div', { class: 'ren-pplg' }, ...PERSONAS.map(([id, n]) => h('button', { type: 'button', class: 'pp', 'data-persona': id, title: tr(n), disabled: free < 1, onclick: () => void addPersonas([id]) },
-      h('img', { src: personaSrc(id, f), alt: '', loading: 'lazy' }), h('span', {}, tr(n))))),
+    // 17.12 (egasi): tanlangan karta qayta bosilsa — personaj referenslardan olinadi
+    h('div', { class: 'ren-pplg' }, ...PERSONAS.map(([id, n]) => { const on = REFS.some(r => r.id === `p-${id}-${f}`); return h('button', { type: 'button', class: 'pp', 'data-persona': id, title: tr(n), 'aria-pressed': on, disabled: !on && free < 1, onclick: () => (on ? delPersona(id, f) : void addPersonas([id])) },
+      h('img', { src: personaSrc(id, f), alt: '', loading: 'lazy' }), h('span', {}, tr(n))); })),
     h('div', { class: 'row' }, ...PERSONA_GROUPS.map(([g, ids]) => h('button', { type: 'button', class: 'btn btn-sm', 'data-pgroup': g, disabled: free < ids.length, onclick: () => void addPersonas(ids) }, tr(g), ' · ', String(ids.length)))),
     h('p', { class: 't-small' }, tr('AI bilan yasalgan personajlar, real shaxslar emas. Bir loyihada shu odamlarni tanlasangiz, barcha renderlarda ular takrorlanadi.')));
 }
