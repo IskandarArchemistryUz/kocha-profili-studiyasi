@@ -180,7 +180,9 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
       }
       const ref = randomUUID();
       if (!free) {
-        const r = await wallet.spend(u.id, { coins, reason: 'agent', ref, project: req.body?.project || undefined, areaHa: Number(req.body?.areaHa) || 0, note: scenario });
+        // 17.12 (toʻlov teshiklari): agent loyiha shiftiga kirmaydi — loyiha raqami va maydonni brauzer beradi, soxta loyihada
+        // shiftni toʻldirib keyingi soʻrovlarni bepul qilish mumkin edi, LLM esa haqiqiy pul turadi (Render kabi — har safar yechiladi)
+        const r = await wallet.spend(u.id, { coins, reason: 'agent', ref, note: scenario });
         charged = r.charged; balance = r.balance; capped = r.capped;
       }
       const { rows } = await db.query(

@@ -79,12 +79,14 @@ describe('agent — pul', () => {
     await give('ali@mail.uz', 5);
     expect((await post('/agent/run', { scenario: 'mr.ask' }, ck)).json()).toMatchObject({ free: false, charged: 1, balance: 4 });
   });
-  it('xulosa (long) bepulga kirmaydi — 3 tanga, loyiha shiftiga yoziladi', async () => {
+  it('xulosa (long) bepulga kirmaydi — 3 tanga; 17.12: loyiha shiftiga kirmaydi (shift toʻlgan soxta loyiha bilan ham yechiladi)', async () => {
     const ck = await login();
     await give('ali@mail.uz', 10);
     const r = (await post('/agent/run', { scenario: 'mr.audit', project: 'p1', areaHa: 30 }, ck)).json();
     expect(r).toMatchObject({ free: false, charged: 3, balance: 7, freeLeft: 3 });
-    expect((await post('/project/info', { project: 'p1', areaHa: 30 }, ck)).json().spent).toBe(3);
+    expect((await post('/project/info', { project: 'p1', areaHa: 30 }, ck)).json().spent).toBe(0);
+    await db.query(`INSERT INTO project_spend (user_id, project, spent) SELECT id, 'p1', 9999 FROM users WHERE email = 'ali@mail.uz'`);
+    expect((await post('/agent/run', { scenario: 'mr.audit', project: 'p1', areaHa: 0 }, ck)).json()).toMatchObject({ charged: 3, balance: 4, capped: false });
   });
   it('egasi — bepul va cheksiz', async () => {
     const ck = await login('boss@mail.uz');
