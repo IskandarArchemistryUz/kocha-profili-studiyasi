@@ -1,0 +1,1 @@
+export{l as toUpload}from"./api-DCQj2Fe8.js";
