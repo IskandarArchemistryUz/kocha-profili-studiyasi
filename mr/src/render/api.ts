@@ -36,7 +36,7 @@ export const UP_MODES: [UpMode, string, string][] = [
   ['a', 'Aniq', 'Aniq — asliga sodiq, yangi detal qoʻshmaydi (chizma, rasmiy taqdimot)'],
   ['m', 'Muvozanat', 'Muvozanat — mayda detal qoʻshadi, shakllar saqlanadi'],
   ['i', 'Ijodiy', 'Ijodiy — koʻp detal qoʻshadi, mayda shakllar oʻzgarishi mumkin (konsept, ijtimoiy tarmoq)'],
-  /* 16.12 prototip: Realizm — boʻlaklab Nano Banana 3 (server realizm.js); dvigatel konfigda boʻlsagina koʻrinadi (hozir faqat egasiga) */
+  /* 16.12 prototip: Realizm — boʻlaklab Nano Banana 3 (server realizm.js); dvigatel konfigda boʻlsagina koʻrinadi (17.12 dan hammaga) */
   ['r', 'Realizm', 'Realizm — rasm boʻlaklab Nano Banana 3 da qayta chiziladi: odamlar, daraxtlar, mashinalar haqiqiy boʻladi (2–4 daqiqa)'],
 ];
 export const UPS_BY: Record<UpMode, [Engine, string][]> = {
