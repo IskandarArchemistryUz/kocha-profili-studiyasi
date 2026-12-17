@@ -9810,6 +9810,16 @@
 "Uchala shamol birga": ["","All three winds together","Все три ветра вместе"],
 "Shamol tezligi (taxminiy): 0–${m} m/s": ["","Wind speed (approx.): 0–${m} m/s","Скорость ветра (приблизительно): 0–${m} м/с"],
 "Yillik oʻrtacha tezlik, 10 m (taxminiy): 0–${m} m/s": ["","Annual mean speed at 10 m (approx.): 0–${m} m/s","Среднегодовая скорость на 10 м (приблизительно): 0–${m} м/с"],
-"Yillik maydon hisoblanmoqda…": ["","Computing the annual field…","Расчёт годового поля…"]
+"Yillik maydon hisoblanmoqda…": ["","Computing the annual field…","Расчёт годового поля…"],
+"Joy bahosi": ["","Site score","Оценка участка"],
+"taxminiy · 4 mezon": ["","approximate · 4 criteria","приблизительно · 4 критерия"],
+"Joy bahosi · mezonlar ogʻirligi": ["","Site score · criteria weights","Оценка участка · веса критериев"],
+"Xizmatlarga yaqinlik": ["","Near services","Близость к услугам"],
+"Yashil va suvga yaqinlik": ["","Near green and water","Близость к зелени и воде"],
+"Koʻchaga chiqish": ["","Street access","Выход на улицу"],
+"Tekis joy": ["","Flat ground","Ровный рельеф"],
+"Muhim": ["","Important","Важно"],
+"Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": ["","Services within 500 m, green and water up to 400 m, a road with traffic up to 200 m, slope up to 15 %. Inside buildings and water is not scored. An approximate indicator, not a norm.","Услуги — в радиусе 500 м, зелень и вода — до 400 м, проезжая улица — до 200 м, уклон — до 15 %. Внутри зданий и воды не оценивается. Приблизительный показатель, не норматив."],
+"Joy bahosi (taxminiy): past → yuqori": ["","Site score (approx.): low → high","Оценка участка (приблизительно): низкая → высокая"]
 }
 }

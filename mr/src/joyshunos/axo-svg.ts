@@ -26,7 +26,7 @@ export function axoSvg(a: Axo, layered: boolean): string {
   const line = (pts: P2[]) => `M${pts.map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')}`;
   const inC = (x: number, y: number) => x * x + y * y <= clipR * clipR;
   const vis = (id: AxLayer) => a.eff(id);
-  const out: Record<AxLayer, string[]> = { relyef: [], kochalar: [], transport: [], yashil: [], binolar: [], aholi: [], xizmat: [], shamol: [], quyosh: [] };
+  const out: Record<AxLayer, string[]> = { relyef: [], kochalar: [], transport: [], yashil: [], binolar: [], aholi: [], xizmat: [], shamol: [], quyosh: [], baho: [] };
   const top = (_id: AxLayer) => (a.exploded ? slabTop : 0);
 
   /* --- disk (portlatilgan: qalin plastinka) yoki yer --- */
@@ -182,7 +182,7 @@ export function axoSvg(a: Axo, layered: boolean): string {
   }
 
   /* --- yigʻish --- */
-  const order = a.exploded ? a.order : (['relyef', 'kochalar', 'yashil', 'binolar', 'xizmat', 'shamol', 'quyosh'] as AxLayer[]);
+  const order = (a.exploded ? a.order : (['relyef', 'kochalar', 'yashil', 'binolar', 'xizmat', 'shamol', 'quyosh'] as AxLayer[])).filter(id => id !== 'baho');   // joy bahosi — rastr, SVG da hali yoʻq (PNG da bor)
   const bg = inp.dark ? '#17181a' : '#f4f2ee';
   const nameOf = (id: AxLayer, i: number) => `${String(i + 1).padStart(2, '0')} ${tr(AX_LAYERS.find(l => l.id === id)!.name)}`;
   const body = order.filter(id => vis(id) && out[id].length).map((id, i) => layered

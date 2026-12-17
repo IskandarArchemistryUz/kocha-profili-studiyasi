@@ -2,6 +2,7 @@ import { LOW_END } from '../core/device';
 import { windVelocity, type XY as WXY } from './windflow';
 import { WindGpu, gpuSupport, gpuCount, velTexData, FIELD_MAX, FIELD_PAL, type FieldMode } from './windgpu';
 import { annualGrid } from './windann';
+import { bahoParts, bahoMix, BAHO_W0, type BahoKey, type BahoParts } from './joybaho';
 /**
  * Joyshunos · Aksonometriya («Joy-B» + «Joy-D» maketlari): bitta sahnada OSM binolari soyasi bilan, masofa halqalari va kompas,
  * quyosh yoʻli (21 mart · 21 iyun · 21 dekabr, soatlari bilan), shamol guli va ustun shamol strelkalari, xizmatlar va raqobatchilar belgilari.
@@ -21,7 +22,7 @@ import type { Palette } from '../context/mapstyle';
 import { STYLE_PAL, type SceneStyle } from '../scene/styles';
 import { CC } from '../scene/context3d';
 
-export type AxLayer = 'relyef' | 'kochalar' | 'transport' | 'yashil' | 'binolar' | 'aholi' | 'xizmat' | 'shamol' | 'quyosh';
+export type AxLayer = 'relyef' | 'kochalar' | 'transport' | 'yashil' | 'binolar' | 'aholi' | 'xizmat' | 'shamol' | 'quyosh' | 'baho';
 export const AX_LAYERS: { id: AxLayer; name: string; sub: string; color: string }[] = [
   { id: 'relyef', name: 'Relyef', sub: 'AWS Terrain · halqalar', color: '#8b7a6a' },
   { id: 'kochalar', name: 'Koʻchalar', sub: 'OSM', color: '#9a9893' },
@@ -32,11 +33,12 @@ export const AX_LAYERS: { id: AxLayer; name: string; sub: string; color: string 
   { id: 'xizmat', name: 'Xizmatlar va raqobatchilar', sub: 'OSM', color: '#4c5bd4' },
   { id: 'shamol', name: 'Shamol', sub: 'EPW · ERA5', color: '#3f8f6b' },
   { id: 'quyosh', name: 'Quyosh yoʻli', sub: '21 mart · 21 iyun · 21 dek', color: '#e8a317' },
+  { id: 'baho', name: 'Joy bahosi', sub: 'taxminiy · 4 mezon', color: '#2e7f8c' },
 ];
 export type AxView = 'plan' | 'axo' | 'persp';
 export interface AxPin { at: LngLat; label: string; col: string }
 export interface AxWind { petals: number[]; rose: number[][]; bins: number[]; mean: number }
-export interface AxInput { bundle: ContextBundle; center: LngLat; r: number; pins: AxPin[]; wind: AxWind | null; sat: boolean; dark: boolean; pal: Palette; site: LngLat[] | null; style: AxStyle; cols?: AxCols; /** 13.11 (kanvas 17b): aholi kataklari — markazi va kishi soni; cell — katak tomoni, m */ pop?: { at: LngLat; v: number }[]; popCell?: number }
+export interface AxInput { bundle: ContextBundle; center: LngLat; r: number; pins: AxPin[]; wind: AxWind | null; sat: boolean; dark: boolean; pal: Palette; site: LngLat[] | null; style: AxStyle; cols?: AxCols; /** 13.11 (kanvas 17b): aholi kataklari — markazi va kishi soni; cell — katak tomoni, m */ pop?: { at: LngLat; v: number }[]; popCell?: number; /** 17.12 joy bahosi: xizmatlar (raqobatchilarsiz), doiradan biroz tashqarisi ham */ svc?: LngLat[] }
 /** 3D uslub: Master rejadagi 5 uslub yoki xarita palitrasi */
 export type AxStyle = SceneStyle | 'palitra' | 'tungi';
 /** Foydalanuvchi ranglari (E4a): asosiy obyekt, tahlil 1 (quyosh, shamol), tahlil 2 (radius), atrof binolari. Boʻsh — uslub rangi. */
@@ -115,6 +117,12 @@ export class Axo {
   private gpuIn: { blds: WXY[][]; hts: number[]; R: number; key: string } | null = null;
   private ann: { key: string; n: number; data: Float32Array | null; job: number } = { key: '', n: 128, data: null, job: 0 };
   private annW: Worker | null = null;
+  /** 17.12 joy bahosi: mezon ogʻirliklari (foydalanuvchi), mezonlar keshi va qatlam toʻri */
+  bahoW: Record<BahoKey, number> = { ...BAHO_W0 };
+  private bahoP: BahoParts | null = null;
+  private bahoTex: THREE.DataTexture | null = null;
+  /** joy bahosi legendasi ranglari: past → oʻrta → yuqori */
+  get bahoPal(): string[] { return this.inp?.dark ? ['#7a3b28', '#2b2d30', '#5fc9ad'] : ['#c9714f', '#f2ecd9', '#2e7f8c']; }
   private gpuKind: 'float' | 'half' | null | undefined;
   /** videokarta zich oqimni koʻtara oladimi (WebGL2 + suzuvchi tekstura; kuchsiz qurilmada — yoʻq) */
   get gpuOk(): boolean { if (this.gpuKind === undefined) this.gpuKind = LOW_END ? null : gpuSupport(this.renderer); return !!this.gpuKind; }
@@ -141,7 +149,7 @@ export class Axo {
   view: AxView = 'axo';
   private placed = false;
   order: AxLayer[] = AX_LAYERS.map(l => l.id);
-  vis: Record<AxLayer, boolean> = { relyef: true, kochalar: true, transport: false, yashil: true, binolar: true, aholi: false, xizmat: true, shamol: true, quyosh: true };
+  vis: Record<AxLayer, boolean> = { relyef: true, kochalar: true, transport: false, yashil: true, binolar: true, aholi: false, xizmat: true, shamol: true, quyosh: true, baho: false };
   /** quyosh yoʻli: «gumbaz» — osmon yarim sferasi, «yelpigʻich» — eski parda */
   sunStyle: 'gumbaz' | 'yelpigich' = 'gumbaz';
   /** gumbaz koʻrinishi: soyabon — faqat tanlangan kun yoʻli va undan ufqqacha tushgan shaffof yuza (03.12, egasi: «pastki tomonida shaffof tursa yetadi, tepasida shart emas»);
@@ -278,6 +286,7 @@ export class Axo {
     this.wind(inp.wind);
     this.traffic(fr, H, clipR);
     this.needles(fr, H, Math.min(clipR, inp.r), inp.pop ?? [], inp.popCell ?? 50);   // faqat tahlil doirasi ichida
+    this.baho(fr, H, Math.min(clipR, inp.r));
     this.sunPaths();
     this.buildFar();
     if (this.model) this.placeModel();
@@ -607,6 +616,42 @@ export class Axo {
   }
 
   /** Transport oqimi (26.10): koʻchalar toifasiga koʻra yorqin lenta va harakatlanuvchi faralar (sxema — toifa boʻyicha zichlik, real hisob emas) */
+  /** Joy bahosi (17.12): toʻrt mezon toʻrda (joybaho.ts), relyef ustiga yotqizilgan rangli sirt; portlatilganda eng yuqori plastinka */
+  private baho(fr: ReturnType<typeof frame>, H: (x: number, y: number) => number, clipR: number): void {
+    const inp = this.inp!, o = inp.bundle.osm, loc = (r: LngLat[]) => r.map(fr.toLocal) as [number, number][];
+    const NOCAR = new Set(['footway', 'path', 'cycleway', 'steps', 'pedestrian', 'track', 'corridor', 'bridleway', 'service', 'construction', 'proposed']);
+    const n = 97;
+    this.bahoP = bahoParts({
+      R: clipR, n, H,
+      blds: o.buildings.map(b => b.rings[0]).filter(r => r && r.length >= 3).map(loc),
+      water: o.water.map(a => a.rings[0]).filter(r => r && r.length >= 3).map(loc),
+      green: o.green.map(a => a.rings[0]).filter(r => r && r.length >= 3).map(loc),
+      roads: o.roads.filter(l => !NOCAR.has(l.cls) && l.pts.length > 1).map(l => loc(l.pts)),
+      svc: (inp.svc ?? []).map(fr.toLocal) as [number, number][],
+    });
+    const g = new THREE.PlaneGeometry(2 * clipR, 2 * clipR, n - 1, n - 1); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, (H(p.getX(i), -p.getZ(i)) || 0) + 1.2);
+    this.bahoTex?.dispose(); this.bahoTex = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n, THREE.RGBAFormat); this.bahoTex.colorSpace = THREE.SRGBColorSpace; this.bahoTex.magFilter = this.bahoTex.minFilter = THREE.LinearFilter;
+    this.bahoPaint();
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.bahoTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.name = 'joy-bahosi'; m.renderOrder = 25; this.groups.get('baho')!.add(m);
+  }
+  /** Ogʻirliklar boʻyicha rang: past — terrakota, oʻrta — och, yuqori — moviy-yashil; baholanmaydigan katak shaffof */
+  private bahoPaint(): void {
+    const b = this.bahoP, t = this.bahoTex; if (!b || !t) return;
+    const v = bahoMix(b, this.bahoW), d = t.image.data as Uint8Array, P = this.bahoPal.map(c => new THREE.Color(c)), c = new THREE.Color();
+    for (let j = 0; j < b.n; j++) for (let i = 0; i < b.n; i++) {
+      const q = j * b.n + i, r = q * 4, s = v[q];   // DataTexture: 0-qator — v = 0 — janub (toʻr bilan bir xil)
+      if (Number.isNaN(s)) { d[r + 3] = 0; continue; }
+      if (s < 0.5) c.copy(P[0]).lerp(P[1], s / 0.5); else c.copy(P[1]).lerp(P[2], (s - 0.5) / 0.5);
+      d[r] = Math.round(c.r * 255); d[r + 1] = Math.round(c.g * 255); d[r + 2] = Math.round(c.b * 255); d[r + 3] = 215;
+    }
+    t.needsUpdate = true;
+  }
+  /** Mezon ogʻirligini oʻzgartirish (0…3) — faqat qayta boʻyash, mezonlar qayta hisoblanmaydi */
+  setBahoW(k: BahoKey, v: number): void { this.bahoW[k] = Math.max(0, Math.min(3, v)); this.bahoPaint(); this.dirty = true; this.onChange?.(); }
+  /** SVG/albom va sinov uchun: joriy baho toʻri (NaN — baholanmaydi) */
+  bahoGrid(): { n: number; R: number; v: Float32Array } | null { return this.bahoP ? { n: this.bahoP.n, R: this.bahoP.R, v: bahoMix(this.bahoP, this.bahoW) } : null; }
   private traffic(fr: ReturnType<typeof frame>, H: (x: number, y: number) => number, clipR: number): void {
     const g = this.groups.get('transport')!, inp = this.inp!; this.cars = null; this.roadsT = [];
     const K: Record<string, [number, number, number, number]> = { motorway: [0xff5a1f, 11, 28, 18], trunk: [0xff5a1f, 10, 30, 16], primary: [0xff7a2f, 9, 34, 14], secondary: [0xff9a3c, 7, 48, 11], tertiary: [0xffb54d, 5.5, 70, 9], residential: [0xffd27a, 3.6, 130, 6], unclassified: [0xffd27a, 3.6, 130, 6], living_street: [0xffe2a6, 3, 200, 4], service: [0xffe2a6, 2.6, 240, 4] };
