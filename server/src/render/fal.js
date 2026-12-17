@@ -85,6 +85,10 @@ export const ENGINES = Object.freeze({
   /* Happy Wan (Alibaba, 7.12): fal $0.20 / s 1080p (5 s = $1.00; 14.01.2027 gacha −50 %), 2–45 s, boshlangʻich kadr — start_image_url. 12.12 egasi: hammaga ochiq */
   hwan: { item: 'ren.hwan', kind: 'vid', refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0,
     input: (p) => ({ prompt: p.prompt, start_image_url: p.images[0], resolution: '1080p', aspect_ratio: 'adaptive', duration: p.dur ?? 5, audio: false }) },
+  /* 17.12 (egasi: «muse 2 bor yoʻqligini tekshir va saytga chiqar»): Muse Video 2 (Meta, 16.12.2026) — fal $0.08 / s 720p (5 s = $0.40), 4–30 s.
+     Ovoz har doim bor (oʻchirish parametri yoʻq). aspect_ratio — Magi 2 bilan bir xil roʻyxat, kirish kadriga eng yaqini */
+  muse2: { item: 'ren.muse2', kind: 'vid', refs: false, model: 'meta/muse-video-2/image-to-video', usd: 0.4,
+    input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, resolution: '720p', aspect_ratio: magiAR(p.w, p.h) }) },
 });
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
 export const VID_DURS = Object.freeze([5, 10]);

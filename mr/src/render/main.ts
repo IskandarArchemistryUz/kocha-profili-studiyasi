@@ -76,16 +76,17 @@ const UP = new Map<string, { key: string; w: number; h: number }>();   // mahall
 const FOLLOW = new Set<string>();         // kuzatilayotgan ishlar
 const HIDDEN_K = 'ren-hidden';
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDDEN_K) || '[]') as string[]; } catch { return []; } };
-const DEF_COINS: Record<Engine, number> = { magi2: 5, hwan: 8, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, real3: 8, real4: 12, enhance: 2 };
+const DEF_COINS: Record<Engine, number> = { magi2: 5, hwan: 8, muse2: 4, fast: 1, pro: 2, pro4k: 4, nbpro: 2, nb3: 2, qwen: 1, kontext: 1, seedream5: 1, gptimg: 2, up2: 1, up3: 1, up4: 1, um2: 2, um3: 3, um4: 3, ui2: 2, ui3: 3, ui4: 3, real3: 8, real4: 12, enhance: 2 };
 const coinsOf = (e: Engine) => CFG?.engines?.[e]?.coins ?? DEF_COINS[e];
 /** 12.12: Animatsiya serverda bor — hozircha faqat egasiga (lab); boshqalarga «tez orada». Konfig hali kelmagan boʻlsa — ochiq */
 const vidOn = (): boolean => vidEngs().length > 0;
 /** 12.12 (egasi): ikki video modeli — Magi 2 (aylanishda eng yaxshi) va Happy Wan (geometriyani eng aniq saqlaydi), 1080p; konfigda borlari */
 /* 12.12 13:30 egasi: «falda boʻlsa ularniyam qoʻshaylik, test qilaylik» — FLUX 3.1 Video va Happy Wan (sinov uchun) */
-type VidEng = 'magi2' | 'hwan';
-const VID_D: Record<VidEng, string> = { magi2: 'aylanishda eng yaxshi', hwan: 'binolarni eng aniq saqlaydi' };
-const VID_M: Record<VidEng, { n: string; q: string }> = { magi2: { n: 'Magi 2', q: '1080p' }, hwan: { n: 'Happy Wan', q: '1080p' } };
-const vidEngs = (): VidEng[] => (['magi2', 'hwan'] as const).filter(e => !CFG || !!CFG.engines?.[e]);
+/* 17.12 egasi: Muse Video 2 (Meta) — 720p, ovozli, eng arzon */
+type VidEng = 'magi2' | 'hwan' | 'muse2';
+const VID_D: Record<VidEng, string> = { magi2: 'aylanishda eng yaxshi', hwan: 'binolarni eng aniq saqlaydi', muse2: 'ovozli, eng arzon' };
+const VID_M: Record<VidEng, { n: string; q: string }> = { magi2: { n: 'Magi 2', q: '1080p' }, hwan: { n: 'Happy Wan', q: '1080p' }, muse2: { n: 'Muse Video 2', q: '720p' } };
+const vidEngs = (): VidEng[] => (['magi2', 'hwan', 'muse2'] as const).filter(e => !CFG || !!CFG.engines?.[e]);
 const vidEng0 = (): VidEng => vidEngs()[0] ?? 'magi2';
 let upBusy = '';
 const UPM_K = 'ren-up-mode';
