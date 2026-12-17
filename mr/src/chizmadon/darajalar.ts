@@ -14,7 +14,9 @@ const YENGIL = new Set(['p:axo:fasad', 'loc0', 'loc1', 'loc2', 'legend', 'pass',
 /** TIA: Yengil + kontekst, transport, zonalar va yashil karkas, hajmlar, quyosh, kvartiralar, ijtimoiy taʼminot, meʼyorlar, navbatlar, SWOT */
 const TIA = new Set([...YENGIL, 'p:plan:vaziyat', 'sun', 'day', 'p:plan:transport', 'p:transportbal', 'p:plan:svc:bekat', 'p:plan:svc:metro',
   'p:plan', 'p:plan:fn', 'p:plan:yashil', 'p:yashilbal', 'p:plan:landshaft', 'p:balans', 'p:axo:oq', 'p:axo:kontekst', 'p:plan:qavat', 'p:plan:insol',
-  'p:plan:svc:mtm', 'p:plan:svc:maktab', 'p:plan:svc:poliklinika', 'p:ehtiyoj', 'p:norm', 'p:plan:navbat', 'p:navbatlar', 'p:page:swot']);
+  'p:plan:svc:mtm', 'p:plan:svc:maktab', 'p:plan:svc:poliklinika', 'p:ehtiyoj', 'p:norm', 'p:plan:navbat', 'p:navbatlar', 'p:page:swot',
+  // 17.12 (albom, prototip): yangi uslubdagi iqtisodiy sahifalar — chizmadon/albom
+  'p:page:a:pul', 'p:page:a:sezgir']);
 /** namuna maʼlumot (ERA5 ulanmagan) hech bir darajaga kirmaydi */
 const SAMPLE = new Set(['temp']);
 /** Render va boshqa xizmatlardan «Chizmadonga» yuborilganlar (i:…) — har darajada */
