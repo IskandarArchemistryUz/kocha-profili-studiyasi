@@ -124,6 +124,12 @@ export function notes(x: number, y: number, w: number, items: string[], fs = 9.5
   });
   return { svg: g, h: cy - y + lh };
 }
+/** izohlar: «3  matn» — har biri alohida qatorda (uzun boʻlsa oʻraladi) */
+export function fnotes(x: number, y: number, w: number, items: [number, string][]): { svg: string; h: number } {
+  let g = '', yy = y;
+  for (const [n, s] of items) { const p = para(x + 14, yy, w - 14, s, { fs: 9, lh: 12.5, c: MUT }); g += tx(x, yy + 9, String(n), { fs: 9, c: MUT }) + p.svg; yy += p.h + 2; }
+  return { svg: g, h: yy - y };
+}
 /** tirsakli chiqarma: (ax, ay) nuqtadan tik, keyin gorizontal matn ostigacha; matn (tx0, ty0) dan, anchor — chap yoki oʻng */
 export function lead(ax: number, ay: number, tx0: number, ty0: number, l1: string, l2: string, a: 'start' | 'end' = 'start', dot: 'fill' | 'ring' = 'fill'): string {
   const w = Math.max(tw(l1, 10, 500), tw(l2, 9)), ly = ty0 + 4, ex = a === 'start' ? tx0 + w + 2 : tx0 - w - 2;

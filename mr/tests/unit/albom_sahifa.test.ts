@@ -2,9 +2,10 @@
  * Albom (TIA) yangi uslubdagi sahifalari — «Pul oqimi va navbatlar», «Sezgirlik va SWOT», «Koʻrsatkichlar» (chizmadon/albom, 17.12 prototip).
  * Har etalon loyiha uchun: navbatlarga boʻlingan oqim Lab `cashflow()` yillik summalariga aynan teng; sahifa SVG sida NaN / undefined yoʻq;
  * har navbat sarlavhasi va jadvallar bor; «Koʻrsatkichlar» raqamlari Lab TIK jadvalidan, meʼyorga yetmagan qatorlar raqamlangan;
- * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan; «Kvartira tarkibi» — Lab kvartira rejasi va aptSummary dan. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
+ * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan; «Kvartira tarkibi» — Lab kvartira rejasi va aptSummary dan;
+ * «Koʻchalar va transport» — Lab koʻcha kesimi (cutGeom) va avtoturargoh talabi, koʻchasiz loyihada sahifa yoʻq. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 // @ts-ignore
 import * as fs from 'node:fs';
 import { importJSON } from '../../src/storage/db';
@@ -21,6 +22,7 @@ import { albomPlans, type AlbomIn } from '../../src/chizmadon/albom';
 import { flowParts } from '../../src/chizmadon/albom/pul';
 import { tepRows } from '../../src/core/tep';
 import { num } from '../../src/chizmadon/albom/uslub';
+import { uaLoad } from '../../src/chizmadon/albom/kesimks';
 import { planApartments, aptSummary, windowPoints, windowSun, type SecPlan } from '../../src/core/apartments';
 import { frame } from '../../src/core/geo';
 import { bLevels, levelZ } from '../../src/core/levels';
@@ -55,6 +57,7 @@ function albomIn(text: string): AlbomIn {
 const files: string[] = (fs.readdirSync(DIR) as string[]).filter(f => f.endsWith('.archemistry.json'));
 
 describe('albom: yangi uslubdagi TIA sahifalari', () => {
+  beforeAll(async () => { await uaLoad(); });   // Koʻchasoz siluetlari (daraxt, odam, mashina)
   for (const file of files) {
     const name = file.replace(/\.archemistry\.json$/, '');
     it(`${name}: oqim navbatlarga aniq boʻlinadi, sahifalar toʻliq`, () => {
@@ -65,9 +68,10 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       // «Kvartira tarkibi»: kichik etalonda derazalar insolyatsiyasi ham (Kvartiralar qadamidagi kabi, faqat loyiha binolari soyasi)
       const plans = planApartments(A.doc), insol = name === 'sintetik-4bino' ? aptInsol(A.doc, plans) : null;
       const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }), kv: () => ({ plans, insol }) });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv']);
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha']);
       for (const p of pages) {
         const m = p.get();
+        if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
         expect(m, p.id).toBeTruthy();
         expect(m!.svg).not.toMatch(/NaN|undefined|Infinity/);
         if (OUT) fs.writeFileSync(`${OUT}/${name}-${p.id.replace(/\W+/g, '_')}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${m!.vb.join(' ')}" width="${m!.w * 1.5}" height="${m!.h * 1.5}"><rect width="100%" height="100%" fill="#fdfdfc"/>${m!.svg}</svg>`);
@@ -94,6 +98,13 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       expect(kv).toMatch(/<svg x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" viewBox=/);
       if (insol) { expect(kv).toContain('Insolyatsiya, kamida 2 soat'); expect(kv).toContain('Uchala talab bajarilgan'); }
       else { expect(kv).not.toContain('Insolyatsiya, kamida 2 soat'); expect(kv).toContain('Ikkala talab bajarilgan'); }
+      // koʻchalar: kesim Labning cutGeom idan (qizil chiziqlar orasi = profil kengligi), avtoturargoh talabi derive dan
+      if (A.doc.streets.length) {
+        const kc = pages[5].get()!.svg;
+        for (const t of ['Koʻcha tarmogʻi', 'Avtoturargoh talabi', 'Kalit reja', 'Qizil chiziqlar orasi', 'Kesim chizigʻi', 'QCh']) expect(kc).toContain(t);
+        expect(kc).toContain(`>${num(D.parkingReq)}`);
+        expect(kc).toMatch(/<use href="#kc-/);   // Koʻchasoz siluetlari
+      }
     }, 120_000);
   }
 });

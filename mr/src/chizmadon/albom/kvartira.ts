@@ -13,7 +13,7 @@ import { floorPlanSvg, floorTypeOf, FLOOR_NAME } from '../../core/floorplan';
 import { floorVariant } from '../../core/sectionplan';
 import { shxBuilding } from '../../core/shaxmatka';
 import { bLevels } from '../../core/levels';
-import { INK, MUT, PAPER, G1, G2, G3, PW, PH, n2, num, tx, tw, para, mtable, niceStep, type Cell } from './uslub';
+import { INK, MUT, PAPER, G1, G2, G3, PW, PH, n2, num, tx, tw, para, mtable, fnotes, niceStep, type Cell } from './uslub';
 import type { AxoIn } from './axo';
 
 type XY = [number, number];
@@ -57,12 +57,6 @@ function sunStats(plans: SecPlan[], I: KvInsol | null): { byK: Map<number, KStat
   return { byK, tot };
 }
 
-/** izohlar: «3  matn» — har biri alohida qatorda (uzun boʻlsa oʻraladi) */
-function fnotes(x: number, y: number, w: number, items: [number, string][]): { svg: string; h: number } {
-  let g = '', yy = y;
-  for (const [n, s] of items) { const p = para(x + 14, yy, w - 14, s, { fs: 9, lh: 12.5, c: MUT }); g += tx(x, yy + 9, String(n), { fs: 9, c: MUT }) + p.svg; yy += p.h + 2; }
-  return { svg: g, h: yy - y };
-}
 
 export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
   const { doc, plans } = K, bi = kvPick(plans); if (bi < 0) return null;
