@@ -110,27 +110,27 @@ export class WindGpu {
   }
   get count(): number { return this.sys.reduce((a, s) => a + (s.mesh.userData.n as number), 0); }
   /** Teksturalar, zarralar va maydon toʻri. vn — tezlik teksturasi oʻlchami (flows[].vel — vn×vn×4). show — koʻrsatiladigan oqimlar. */
-  build(o: { R: number; H: (x: number, y: number) => number; flows: GpuFlow[]; show: number[]; count: number; dark: boolean; vn: number }): void {
+  build(o: { R: number; H: (x: number, y: number) => number; flows: GpuFlow[]; show: number[]; count: number; dark: boolean; vn: number; /** iz eni (m, 500 m radiusda) va shaffofligi — berilmasa zichlikdan */ look?: { w: number; op: number } }): void {
     this.clear(); this.R = o.R; this.VN = o.vn; this.flows = o.flows; this.show = o.show;
     this.tex = o.flows.map(f => {
       const d = new Uint16Array(f.vel.length); for (let q = 0; q < d.length; q++) d[q] = THREE.DataUtils.toHalfFloat(f.vel[q]);
       const t = new THREE.DataTexture(d, o.vn, o.vn, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
     });
     const tot = o.show.reduce((a, k) => a + (o.flows[k]?.share ?? 0), 0) || 1, dense = o.count / Math.max(1, (o.R / 500) ** 2);
-    for (const k of o.show) if (o.flows[k]) this.sys.push(this.mkSys(k, o.show.length > 1 ? o.count * o.flows[k].share / tot : o.count, dense));
+    for (const k of o.show) if (o.flows[k]) this.sys.push(this.mkSys(k, o.show.length > 1 ? o.count * o.flows[k].share / tot : o.count, dense, o.look));
     const g = new THREE.PlaneGeometry(2 * o.R, 2 * o.R, 160, 160); g.rotateX(-Math.PI / 2);
     const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, (o.H(p.getX(i), -p.getZ(i)) || 0) + 0.6);
     this.field = new THREE.Mesh(g, this.fieldMat); this.field.renderOrder = 30; this.field.visible = false; this.field.frustumCulled = false; this.root.add(this.field);
     this.look(o.dark);
   }
-  private mkSys(k: number, count: number, dense: number): Sys {
+  private mkSys(k: number, count: number, dense: number, look?: { w: number; op: number }): Sys {
     const f = this.flows[k], R = this.R, VS = 2 * R / (this.VN - 1), S = Math.max(8, Math.ceil(Math.sqrt(count))), N = S * S;
     const VU = () => ({ uVel: { value: this.tex[k] }, uR: { value: R }, uVS: { value: VS }, uVN: { value: this.VN } });
     const mk = () => new THREE.WebGLRenderTarget(S, S, { type: this.kind === 'float' ? THREE.FloatType : THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
     const upd = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: QV, fragmentShader: UPD,
       uniforms: { ...VU(), uPos: { value: null }, uDt: { value: 0 }, uSpeed: { value: R / 4.2 * (0.75 + 0.5 * Math.min(1, f.v / 8)) / 0.55 }, uTime: { value: 0 }, uFrame: { value: 0 }, uInit: { value: 1 }, uSeed: { value: k + 1 } } });
     // zich boʻlsa ingichka va shaffofroq — yaxlit «tuman» emas, oqim chiziqlari koʻrinsin
-    const wv = dense > 60000 ? 1.1 : dense > 20000 ? 1.6 : 2.4, op = dense > 60000 ? 0.42 : dense > 20000 ? 0.6 : 0.9;
+    const wv = look?.w ?? (dense > 60000 ? 1.1 : dense > 20000 ? 1.6 : 2.4), op = look?.op ?? (dense > 60000 ? 0.42 : dense > 20000 ? 0.6 : 0.9);
     const draw = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: DRAWV, fragmentShader: DRAWF,
       uniforms: { ...VU(), uPos: { value: null }, uLen: { value: Math.max(18, R * 0.052) }, uW: { value: wv * Math.max(1, R / 500) }, uOff: { value: Math.max(2.5, R * 0.008) + k * 0.2 }, uOp: { value: op }, uCol: { value: new THREE.Vector3() } } });
     const ref = new Float32Array(N * 16), seg = new Float32Array(N * 8), side = new Float32Array(N * 8), idx = new Uint32Array(N * 18);

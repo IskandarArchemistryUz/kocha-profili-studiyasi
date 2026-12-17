@@ -9819,5 +9819,7 @@
 "Tekis joy": "Düz relyef",
 "Muhim": "Vacib",
 "Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Xidmətlər — 500 m daxilində, yaşıllıq və su — 400 m-ə qədər, nəqliyyat küçəsi — 200 m-ə qədər, maillik — 15 %-ə qədər. Bina və su daxili qiymətləndirilmir. Təxmini göstəricidir, norma deyil.",
-"Joy bahosi (taxminiy): past → yuqori": "Yer qiymətləndirməsi (təxmini): aşağı → yüksək"
+"Joy bahosi (taxminiy): past → yuqori": "Yer qiymətləndirməsi (təxmini): aşağı → yüksək",
+"Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).": "Canlı axın sxematikdir (CFD deyil): bina yerini və ya hündürlüyünü dəyişəndə dərhal yenilənir, hündür binanın arxasında külək kölgəsi uzundur. Dəqiq qiymət — yuxarıdakı LBM hesabı (Lawson).",
+"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "Bu cihazda canlı axın mövcud deyil (WebGL2 lazımdır)."
 }

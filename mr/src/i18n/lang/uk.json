@@ -9819,5 +9819,7 @@
 "Tekis joy": "Рівний рельєф",
 "Muhim": "Важливо",
 "Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Послуги — у радіусі 500 м, зелень і вода — до 400 м, проїзна вулиця — до 200 м, ухил — до 15 %. Усередині будівель і води не оцінюється. Приблизний показник, не норматив.",
-"Joy bahosi (taxminiy): past → yuqori": "Оцінка ділянки (приблизно): низька → висока"
+"Joy bahosi (taxminiy): past → yuqori": "Оцінка ділянки (приблизно): низька → висока",
+"Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).": "Живий потік — схематичний (не CFD): оновлюється одразу, коли будівлю пересунуто або змінено її висоту, за високою будівлею вітрова тінь довша. Точна оцінка — розрахунок LBM вище (Lawson).",
+"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "Живий потік недоступний на цьому пристрої (потрібен WebGL2)."
 }

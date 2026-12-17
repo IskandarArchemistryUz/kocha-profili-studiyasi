@@ -9819,5 +9819,7 @@
 "Tekis joy": "Terreno llano",
 "Muhim": "Importante",
 "Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Servicios a menos de 500 m, zonas verdes y agua hasta 400 m, calle con tráfico hasta 200 m, pendiente hasta 15 %. El interior de edificios y del agua no se valora. Indicador aproximado, no una norma.",
-"Joy bahosi (taxminiy): past → yuqori": "Valoración del sitio (aprox.): baja → alta"
+"Joy bahosi (taxminiy): past → yuqori": "Valoración del sitio (aprox.): baja → alta",
+"Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).": "El flujo en vivo es esquemático (no CFD): se actualiza al instante cuando se mueve un edificio o cambia su altura; tras un edificio alto la sombra de viento es más larga. Para una valoración precisa, el cálculo LBM de arriba (Lawson).",
+"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "El flujo en vivo no está disponible en este dispositivo (se requiere WebGL2)."
 }

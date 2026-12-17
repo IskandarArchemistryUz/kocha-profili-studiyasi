@@ -470,7 +470,7 @@ export class Editor {
     } catch { /* internet yoʻq — keyinroq sinxron */ }
   }
 
-  dispose(): void { this.team?.dispose(); this.owners.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
+  dispose(): void { this.windLiveOff(); this.team?.dispose(); this.owners.dispose(); clearTimeout(this.chkTimer); this.chkW?.terminate(); document.getElementById('agTip')?.remove(); this.world.dispose(); this.saver.flush(); this.saver.dispose();
     { const c = this.cloud; void c.flush().catch(() => {}).finally(() => c.dispose()); } this.off.forEach(f => f()); this.ul.dispose(); this.scene.dispose(); }
 
   /* ---------- qobiq ---------- */
@@ -563,6 +563,7 @@ export class Editor {
     if (([...new Set([...Object.keys(p), ...Object.keys(doc)])] as (keyof Project)[]).every(k => k === 'sheets' || k === 'sheetStyles' || k === 'updated' || p[k] === doc[k])) return;
     // 14.11: joy yoki meʼyor toʻplami oʻzgarsa — seysmiklik sukuti (xorijda 6); har qanday yoʻl bilan (qidiruv, xarita, API)
     if (p.origin !== doc.origin || p.settings.normSet !== doc.settings.normSet) queueMicrotask(() => this.syncSeismic());
+    if (this.windLiveOn) { clearTimeout(this.windLiveT); this.windLiveT = window.setTimeout(() => void this.windLiveRun(), 350); }   // 17.12 jonli shamol
     if (p.origin !== doc.origin) void this.syncDistrict();
     // loyiha markazi koʻchdi (uchastka chizilgach, qidiruv, bekor qilish) — kamera va fon yerda joyida qoladi, sahna «sakramaydi»
     if (p.origin !== doc.origin) { const d = frame(p.origin).toLocal(doc.origin); if (Math.hypot(d[0], d[1]) < 60000) this.scene.shiftOrigin(d); }
@@ -2761,6 +2762,28 @@ export class Editor {
   private windDir: number | null = null;
   private wind: { busy: boolean; mode: 'ratio' | 'lawson'; stats: { cls: number[]; amp: number; n: number; dir: number; p95: number } | null; pts?: XY[]; ratio?: number[]; cell?: number } = { busy: false, mode: 'lawson', stats: null };
   private windW: Worker | null = null;
+  /** 17.12 jonli shamol oqimi (sxematik, videokartada): yoqilgan, sahna qatlami, qayta hisob taymeri */
+  private windLiveOn = false;
+  private windLive: import('../scene/windlive').WindLive | null = null;
+  private windLiveT = 0;
+  /** Jonli oqim: runWind bilan bir xil hudud (uchastka qutisi + atrof binolari), tanlangan yoʻnalish boʻyicha; binolar oʻzgarsa qayta chaqiriladi */
+  private async windLiveRun(): Promise<void> {
+    const doc = this.store.doc, now = this.windNow(), cl = this.climate;
+    if (!this.windLiveOn || this.step.id !== 'quyosh' || this.sahna || !doc.site || !now || !cl) { this.windLiveOff(); return; }
+    const { WindLive } = await import('../scene/windlive');
+    if (!this.windLiveOn || this.step.id !== 'quyosh') return;
+    this.windLive ??= new WindLive(this.scene.renderer);
+    if (!this.windLive.ok) { this.renderPanel(); return; }
+    const fr = frame(doc.origin), site = doc.site.rings.map(r => r.map(fr.toLocal));
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of site[0]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    const ext = Math.hypot(x1 - x0 + 120, y1 - y0 + 120) + 360, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.min(800, ext / 2), keepIds = new Set(this.scene.inSite.map(x => x.id)), rmIds = new Set(doc.removed ?? []);
+    const extra = (this.ctxMgr.current?.osm.buildings ?? []).map(x => ({ rings: x.rings.map(r => r.map(fr.toLocal)), h: x.h, id: x.id })).filter(x => !keepIds.has(x.id) && !rmIds.has(x.id) && Math.hypot(x.rings[0][0][0] - cx, x.rings[0][0][1] - cy) < R + 50);
+    const st = now.st, dir = this.windDir ?? prevailing(st).deg, k = Math.round(dir / 22.5) % 16, row = st.rose[k] ?? [], tot = row.reduce((a, b) => a + b, 0);
+    const mids = cl.bins.map((b, i) => i < cl.bins.length - 1 ? (b + cl.bins[i + 1]) / 2 : b + 1), v = tot > 0 ? row.reduce((a, b, i) => a + b * (mids[i] ?? 0), 0) / tot : st.mean;
+    this.windLive.set({ prisms: this.scene.prisms(doc, extra), H: this.scene.H, cx, cy, R, deg: dir, v, dark: isDark() });
+    const lw = this.windLive; this.scene.setLive(lw.root, dt => lw.step(dt));
+  }
+  private windLiveOff(): void { clearTimeout(this.windLiveT); if (this.windLive) { this.scene.setLive(null); this.windLive.dispose(); this.windLive = null; } }
   /** 34-band: uzoq joyda ERA5 (server orqali) — joy kaliti, natija, yuklanmoqda */
   private era: { key: string; v: WindAt | null; busy: boolean; t?: number } | null = null;
   /** Hisob uchun shamol stansiyasi: yaqin EPW yoki ERA5 (tayyor boʻlsa) */
@@ -2860,7 +2883,7 @@ export class Editor {
     }
     const { st, km, src } = now, pv = prevailing(st);
     const dir = this.windDir ?? pv.deg;
-    const sel = dropdown({ id: 'windDir', 'aria-label': tr('Hisob yoʻnalishi (qayerdan esadi)'), onchange: v => { this.windDir = Number(v); this.renderPanel(); } },
+    const sel = dropdown({ id: 'windDir', 'aria-label': tr('Hisob yoʻnalishi (qayerdan esadi)'), onchange: v => { this.windDir = Number(v); void this.windLiveRun(); this.renderPanel(); } },
       Array.from({ length: 16 }, (_, k) => ({ value: String(k * 22.5), label: `${rumbName(k)} (${k * 22.5}°) · ${fmt(st.rose[k].reduce((a, b) => a + b, 0) * 100, 0)} %${k === pv.k ? ' — ' + tr('ustun') : ''}`, selected: Math.abs(k * 22.5 - dir) < 1 })));
     body.append(h('div', { class: 'col', id: 'windBox' },
       h('div', { class: 'glabel' }, h('span', {}, tr('Shamol')), h('span', { id: 'windStn' }, `${src !== 'epw' ? st.name : st.name.replace(/\./g, ' ')} · ${fmt(km, 0)} km`)),
@@ -2871,7 +2894,10 @@ export class Editor {
       this.windRose(st),
       h('span', { class: 't-small', id: 'windSrc', title: srcAttr(src) }, tr(windSrcLine(src)), src === 'era5' || src === 'power' ? ` ${srcAttr(src)}.` : ' (climate.onebuilding.org)'),   // 10.12: TMYx toʻliq iqtibosi — sichqoncha ostida
       h('div', { class: 'field' }, h('label', {}, tr('Hisob yoʻnalishi (qayerdan esadi)')), sel),
-      h('button', { class: 'btn btn-block', id: 'windGo', disabled: this.wind.busy, onclick: () => void this.runWind() }, tr(this.wind.busy ? 'Hisoblanmoqda… (5–15 s)' : 'Shamol oqimi (piyoda sathi)'), this.wind.busy ? '' : this.ptag('wind'))));
+      h('button', { class: 'btn btn-block', id: 'windGo', disabled: this.wind.busy, onclick: () => void this.runWind() }, tr(this.wind.busy ? 'Hisoblanmoqda… (5–15 s)' : 'Shamol oqimi (piyoda sathi)'), this.wind.busy ? '' : this.ptag('wind')),
+      // 17.12 jonli oqim: sxematik, bepul, tahrir paytida shu zahoti
+      h('div', { class: 'seg sm', role: 'group', id: 'windLive', 'aria-label': tr('Jonli oqim') }, ...([[false, 'Oʻchiq'], [true, 'Jonli oqim']] as const).map(([v, t]) => h('button', { type: 'button', 'aria-pressed': this.windLiveOn === v, onclick: () => { this.windLiveOn = v; void this.windLiveRun(); this.renderPanel(); } }, tr(t)))),
+      h('span', { class: 't-small', id: 'windLiveNote' }, tr(this.windLiveOn && this.windLive && !this.windLive.ok ? 'Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).' : 'Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).'))));
     const w = this.wind.stats;
     if (w) {
       body.append(h('div', { class: 'seg sm', role: 'group' }, ...([['lawson', 'Qulaylik (Lawson)'], ['ratio', 'Tezlik nisbati']] as const).map(([k, t]) => h('button', { 'aria-pressed': this.wind.mode === k, onclick: () => { this.wind.mode = k; this.showWind(); this.renderPanel(); } }, tr(t)))),
@@ -6667,7 +6693,8 @@ export class Editor {
     if (this.sframe) this.endFrame();
     document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; this.scene.setPvStep(s.id === 'hajm' && !this.sahna); this.scene.setPadsOn(s.id === 'muhandis', s.id === 'muhandis' && !this.grd.on); track(`mr/step/${s.id}`, true);
     if (!this.last) void this.recompute();   // 11.11 (L2/L4): natija yoʻq qolgan boʻlsa — qadam almashganda qayta hisob
-    if (s.id !== 'quyosh' && !this.sahna) this.scene.setLiveShadows(false);   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida (07.12: va taqdimot rejimida)
+    if (s.id !== 'quyosh' && !this.sahna) this.scene.setLiveShadows(false);
+    if (s.id !== 'quyosh') this.windLiveOff(); else if (this.windLiveOn) void this.windLiveRun();   // 17.12 jonli shamol — faqat shu qadamda   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida (07.12: va taqdimot rejimida)
     this.closePop(); if (this.el.drawer.dataset.kind === 'section') this.el.drawer.hidden = true;   // oldingi qadamning ochiq oynalari yopiladi
     if (s.id !== 'kocha' && this.selStreet) { this.selStreet = null; this.scene.selectStreet(null); }
     if (s.id !== 'uchastka' && this.selLimit) { this.selLimit = null; this.scene.selectLimit(null); }   // 09.12: tanlangan cheklov pardasi faqat 1-qadamda
