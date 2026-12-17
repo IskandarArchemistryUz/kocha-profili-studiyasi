@@ -30,6 +30,8 @@ import type { SecPlan } from '../../core/apartments';
 import { kochaPage } from './kocha';
 import { quyoshPage, type QuGrid } from './quyosh';
 import { hovliPage } from './hovli';
+import { joyPage, joyLoad, joyData, joyFailed, joyWaitPage, inJoy } from './joylashuv';
+import type { Net } from '../../core/services';
 import { uaLoad } from './kesimks';
 import { deriveMemo } from '../../core/derive';
 import { PW, PH } from './uslub';
@@ -39,7 +41,7 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
@@ -57,16 +59,34 @@ export function axoIn(doc: Project): AxoIn | null {
   return { site: doc.site ? doc.site.rings.map(r => L(r) as [number, number][]) : [], blds, streets, parcels, trees: Y.flatMap(y => y.trees), green: Y.flatMap(y => y.green.map(g => g[0])) };
 }
 
-export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar», «Ijtimoiy taʼminot»: TIK, meʼyor natijalari va xizmat radiusi (smetasiz ham chiqadi) */ lab?: () => { doc: Project; tep: TepRow[]; rules: Result[]; svc?: () => SheetSvc[] } | null;
+export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar», «Ijtimoiy taʼminot»: TIK, meʼyor natijalari va xizmat radiusi (smetasiz ham chiqadi) */ lab?: () => { doc: Project; tep: TepRow[]; rules: Result[]; svc?: () => SheetSvc[]; /** «Joylashuv»: Labning piyoda tarmogʻi (xizmat radiuslari) */ net?: () => Net | null } | null;
   /** «Kvartira tarkibi»: kvartira rejalari (planApartments, keshda) va Kvartiralar qadamida hisoblangan derazalar insolyatsiyasi (boʻlsa) */ kv?: () => { plans: SecPlan[]; insol: KvInsol | null } | null;
-  /** «Quyosh va soya»: Quyosh qadamida hisoblangan yer sathi insolyatsiyasi (boʻlsa; sahifa oʻzi hisoblamaydi) */ sun?: () => QuGrid | null } = {}): PlanSrc[] {
+  /** «Quyosh va soya»: Quyosh qadamida hisoblangan yer sathi insolyatsiyasi (boʻlsa; sahifa oʻzi hisoblamaydi) */ sun?: () => QuGrid | null;
+  /** dangasa yuklangan maʼlumot (Toshkent asos xaritasi) tayyor boʻlganda — sahifalarni qayta chizish */ onData?: () => void } = {}): PlanSrc[] {
   void uaLoad();   // «Koʻchalar va transport» kesimi uchun Koʻchasoz siluetlari (alohida boʻlak) — sahifa chizilguncha yuklanadi
   let D: AlbomIn | null | undefined;
   const data = () => { if (D === undefined) { try { D = get(); } catch { D = null; } } return D; };
   const lab = () => { let k: ReturnType<NonNullable<typeof more.lab>> = null; try { k = more.lab?.() ?? null; } catch { k = null; } return k && k.tep.length ? k : null; };
   // ichki hoshiya: sahifa mazmuni katak ramkasiga tegmasin (nisbat ≈ A3 albom katagi, 1,72)
   const page = (svg: string): PlanMap => ({ svg: `<g font-family="Archivo, Arial, sans-serif">${svg}</g>`, vb: [-24, -18, PW + 48, PH + 36], w: PW + 48, h: PH + 36, contain: true });
+  let joyAsked = false;
   return [
+    // «Joylashuv va kontekst»: shahar ichidagi oʻrni va yoʻl boʻyicha masofalar (faqat Toshkent atrofi; asos xaritasi dangasa yuklanadi)
+    { id: ALBOM_IDS[8], name: tr('Joylashuv va kontekst'), on: true, role: 'page', get: () => {
+      const k = lab(); if (!k || !k.doc.site || !inJoy(k.doc.origin)) return null;
+      const d = joyData();
+      if (!d) {
+        // oʻrinbosar sahifa: TIA darajasi tanlanganda sahifa «maʼlumotsiz» deb oʻchib qolmasin; kelgach (yoki kelmasa) qayta chiziladi
+        // (yuklanmagan boʻlsa qayta soʻralmaydi — aks holda qayta chizish → yana soʻrash aylanasi)
+        if (!joyAsked && !joyFailed()) { joyAsked = true; void joyLoad().then(() => more.onData?.()); }
+        return page(joyWaitPage(tr, joyFailed()));
+      }
+      let svc: SheetSvc[] = [], net: Net | null = null;
+      try { svc = k.svc?.() ?? []; } catch { svc = []; }
+      try { net = k.net?.() ?? null; } catch { net = null; }
+      const svg = joyPage({ doc: k.doc, svc, net }, d, tr);
+      return svg ? page(svg) : null;
+    } },
     { id: ALBOM_IDS[0], name: tr('Pul oqimi va navbatlar'), on: true, role: 'page', get: () => {
       const d = data(); if (!d) return null;
       const soc = d.doc.buildings.find(b => b.use === 'mtm' && b.floors > 0);

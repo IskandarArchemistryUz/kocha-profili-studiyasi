@@ -5,7 +5,8 @@
  * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan; «Kvartira tarkibi» — Lab kvartira rejasi va aptSummary dan;
  * «Koʻchalar va transport» — Lab koʻcha kesimi (cutGeom) va avtoturargoh talabi, koʻchasiz loyihada sahifa yoʻq;
  * «Quyosh va soya» — quyosh yoʻli, soya izlari, yer sathi insolyatsiyasi (kichik etalonda hisoblab beriladi);
- * «Hovli landshafti» — Lab hovli hisobi (core/landscape), reja va kesim A–A, hovlisiz loyihada sahifa yoʻq. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
+ * «Hovli landshafti» — Lab hovli hisobi (core/landscape), reja va kesim A–A, hovlisiz loyihada sahifa yoʻq.
+ * «Joylashuv va kontekst» — Toshkent asos xaritasi (public/chizmadon/toshkent-joy.json) boʻyicha yoʻldagi eng qisqa masofalar; Toshkentdan tashqarida sahifa yoʻq. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 // @ts-ignore
@@ -32,6 +33,8 @@ import { daySteps, insolation } from '../../src/core/sun';
 import { pointIn } from '../../src/core/plan';
 import type { QuGrid } from '../../src/chizmadon/albom/quyosh';
 import type { Project } from '../../src/core/doc';
+import { joySet, joyData, joyCalc, inJoy, ROUTE, type JoyData } from '../../src/chizmadon/albom/joylashuv';
+import { buildNet } from '../../src/core/services';
 
 /** Kvartiralar qadamidagi «Derazalar insolyatsiyasi» (editor.runApts) — tekis yer, faqat loyiha binolari soyasi */
 function aptInsol(doc: Project, plans: SecPlan[]) {
@@ -72,7 +75,10 @@ function albomIn(text: string): AlbomIn {
 const files: string[] = (fs.readdirSync(DIR) as string[]).filter(f => f.endsWith('.archemistry.json'));
 
 describe('albom: yangi uslubdagi TIA sahifalari', () => {
-  beforeAll(async () => { await uaLoad(); });   // Koʻchasoz siluetlari (daraxt, odam, mashina)
+  beforeAll(async () => {
+    await uaLoad();   // Koʻchasoz siluetlari (daraxt, odam, mashina)
+    joySet(JSON.parse(fs.readFileSync(new URL('../../public/chizmadon/toshkent-joy.json', import.meta.url), 'utf8')) as JoyData);   // brauzerda fetch bilan yuklanadi
+  });
   for (const file of files) {
     const name = file.replace(/\.archemistry\.json$/, '');
     it(`${name}: oqim navbatlarga aniq boʻlinadi, sahifalar toʻliq`, () => {
@@ -84,31 +90,33 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const plans = planApartments(A.doc), insol = name === 'sintetik-4bino' ? aptInsol(A.doc, plans) : null;
       const grid = name === 'sintetik-4bino' ? siteInsol(A.doc) : null;
       const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }), kv: () => ({ plans, insol }), sun: () => grid });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh']);
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:joy', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh']);
       for (const p of pages) {
         const m = p.get();
         if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
         if (p.id === 'p:page:a:hovli' && !A.doc.settings.yards) { expect(m, 'hovlisiz loyihada sahifa yoʻq').toBeNull(); continue; }
+        if (p.id === 'p:page:a:joy' && !inJoy(A.doc.origin)) { expect(m, 'Toshkentdan tashqarida sahifa yoʻq').toBeNull(); continue; }
         expect(m, p.id).toBeTruthy();
         expect(m!.svg).not.toMatch(/NaN|undefined|Infinity/);
         if (OUT) fs.writeFileSync(`${OUT}/${name}-${p.id.replace(/\W+/g, '_')}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${m!.vb.join(' ')}" width="${m!.w * 1.5}" height="${m!.h * 1.5}"><rect width="100%" height="100%" fill="#fdfdfc"/>${m!.svg}</svg>`);
       }
-      const pul = pages[0].get()!.svg;
+      const pg = (id: string) => pages.find(p => p.id === id)!.get()!.svg;
+      const pul = pg('p:page:a:pul');
       if (A.fl.stages.length > 1) for (const s of A.fl.stages) expect(pul).toContain(`${s.st}-navbat`);
       for (const t of ['Moliyaviy natija', 'Mablagʻ ehtiyoji', 'Taxminlar', 'Yillik pul oqimi']) expect(pul).toContain(t);
-      const sez = pages[1].get()!.svg;
+      const sez = pg('p:page:a:sezgir');
       for (const t of ['Iqtisodiy zaxira', 'Foyda tushumga nisbatan', 'Kuchli tomonlar', 'Tahdidlar']) expect(sez).toContain(t);
-      const kor = pages[2].get()!.svg, v = (n: string) => tep.find(r => r.name === n)?.v as number;
+      const kor = pg('p:page:a:tik'), v = (n: string) => tep.find(r => r.name === n)?.v as number;
       for (const t of ['Hudud balansi', 'Qurilish', 'Turar joy va aholi', 'Ijtimoiy, yashil, transport']) expect(kor).toContain(t);
       expect(kor).toContain(`>${num(v('Aholi'))}<`);
       expect(kor).toContain(`>${num(v('Kvartiralar soni'))}<`);
       const fails = rules.filter(r => r.status === 'fail');
       if (fails.length) expect(kor).toContain('Meʼyorga mos emas'); else expect(kor).toContain('Hisoblangan koʻrsatkichlar meʼyorga mos.');
-      const ijt = pages[3].get()!.svg, sch = rules.find(r => r.id === 'school');
+      const ijt = pg('p:page:a:ijt'), sch = rules.find(r => r.id === 'school');
       for (const t of ['Talab va sigʻim', 'Aholi']) expect(ijt).toContain(t);
       if (sch?.limit) expect(ijt).toContain(`>${num(Number(sch.limit.replace(/\D/g, '')))}<`);
       // kvartira tarkibi: jami Lab aptSummary dan, Lab qavat rejasi (oʻqlar) sahifada, insolyatsiya qatori faqat hisoblangan boʻlsa
-      const kv = pages[4].get()!.svg, sm = aptSummary(plans);
+      const kv = pg('p:page:a:kv'), sm = aptSummary(plans);
       for (const t of ['Tarkib', 'Quyosh va yoʻnalish', 'Shaxmatka', 'Vaziyat sxemasi']) expect(kv).toContain(t);
       expect(kv).toContain(`>${num(sm.total)}<`);
       for (const x of sm.byK) if (x.n) expect(kv).toContain(`>${num(x.n)}<`);
@@ -117,24 +125,60 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       else { expect(kv).not.toContain('Insolyatsiya, kamida 2 soat'); expect(kv).toContain('Ikkala talab bajarilgan'); }
       // koʻchalar: kesim Labning cutGeom idan (qizil chiziqlar orasi = profil kengligi), avtoturargoh talabi derive dan
       if (A.doc.streets.length) {
-        const kc = pages[6].get()!.svg;
+        const kc = pg('p:page:a:kocha');
         for (const t of ['Koʻcha tarmogʻi', 'Avtoturargoh talabi', 'Kalit reja', 'Qizil chiziqlar orasi', 'Kesim chizigʻi', 'QCh']) expect(kc).toContain(t);
         expect(kc).toContain(`>${num(D.parkingReq)}`);
         expect(kc).toMatch(/<use href="#kc-/);   // Koʻchasoz siluetlari
       }
       // quyosh va soya: quyosh yoʻli va soya izlari har doim (core/sun), yer sathi insolyatsiyasi — faqat Quyosh qadamida hisoblangan boʻlsa
-      const qu = pages[7].get()!.svg;
+      const qu = pg('p:page:a:quyosh');
       for (const t of ['Quyosh yoʻli', 'Tushda balandlik', 'Kun uzunligi', 'Soya izlari: 10:00, 12:30 va 15:00', 'Uchala paytda soyada', 'Qavatlar soni']) expect(qu).toContain(t);
       if (grid) { expect(qu).toContain('9 soatdan koʻp'); expect(qu).toContain('Yerda oʻrtacha'); }
       else { expect(qu).toContain('Bir paytda soyada'); expect(qu).not.toContain('Yerda oʻrtacha'); }
       if (rules.find(r => r.id === 'west-facing')?.value) expect(qu).toContain('Gʻarbga qaragan uzun fasad');
       // hovli landshafti: butun mavze raqamlari derive dan, reja va kesim bir sahifada, yashil hudud 30 % dan kam boʻlsa 86-band izohi
       if (A.doc.settings.yards) {
-        const hv = pages[5].get()!.svg;
+        const hv = pg('p:page:a:hovli');
         for (const t of ['Rejadagi hovli', 'Butun mavze', 'Yashil hudud ulushi', 'Hovlilardagi daraxtlar', 'Trotuar va yoʻlak', 'Daraxt va maydoncha joylari Lab hisobidan']) expect(hv).toContain(t);
         expect(hv).toContain(`>${num(D.yardTrees)}<`);
         expect(hv).toContain(`>${num(D.greenShareTotal * 100, 1)}`);
         if (D.greenShareTotal < 0.3) expect(hv).toContain('86-band');
+      }
+      // joylashuv: uchala yoʻl (markaz, eng yaqin metro, aeroport) asosiy koʻchalar boʻyicha topiladi, yoʻl toʻgʻri chiziqdan uzun, jadvalda ikkala masofa
+      if (inJoy(A.doc.origin) && A.doc.site) {
+        const jy = pg('p:page:a:joy'), K = joyCalc(A.doc, joyData()!, [], null, tr)!;
+        expect(K.targets.map(t => t.id)).toEqual(['markaz', 'metro', 'aeroport']);
+        for (const t of K.targets) {
+          expect(t.road, t.id).not.toBeNull();
+          expect(t.road!, t.id).toBeGreaterThanOrEqual(t.straight * 0.999);
+          expect(t.road!, `${t.id}: yoʻl toʻgʻri chiziqdan 2,5 martadan uzun emas`).toBeLessThan(t.straight * 2.5 + 1500);
+          expect(jy).toContain(`>${num(t.road! / 1000, 1)}<`);
+          expect(jy).toContain(`>${num(t.straight / 1000, 1)}<`);
+          expect(jy).toContain(`stroke="${ROUTE[t.id]}"`);
+        }
+        expect(jy).toContain(K.targets[1].name);
+        for (const t of ['Masofa, km', 'Uchastka markazidan.', 'Bir tomonlama harakat hisobga olinmagan.', 'Markazgacha eng qisqa yoʻl', 'Metrogacha eng qisqa yoʻl', 'Aeroportgacha eng qisqa yoʻl']) expect(jy).toContain(t);
+        expect(jy).toContain(K.place === 'yt' ? 'Uchastka Yangi Toshkent hududida.' : K.place === 'ts' ? 'Uchastka Toshkent shahri ichida.' : 'Uchastka Toshkent shahri chegarasidan tashqarida.');
+        if (name === 'etalon-yt') expect(K.place).toBe('yt');
+        // atrofdagi xizmatlar: uchastka ichidagi (loyihaning oʻz) obyektlari olinmaydi, tashqaridagining eng yaqini toʻgʻri masofada (piyoda tarmogʻisiz)
+        const far: [number, number] = [K.c[0] + 400, K.c[1]], own: [number, number] = [K.c[0], K.c[1]];
+        const svc = [{ id: 'maktab', name: 'Maktab', src: [own, far] }, { id: 'mtm', name: 'MTM (bogʻcha)', src: [own] }] as unknown as Parameters<typeof joyCalc>[2];
+        const K2 = joyCalc(A.doc, joyData()!, svc, null, tr)!;
+        expect(K2.local.map(x => x.id)).toEqual(['maktab']);
+        expect(K2.local[0].straight).toBeCloseTo(400, 0);
+        expect(K2.local[0].road).toBeNull();
+        // Lab piyoda tarmogʻi bilan (sintetik 100 m katakli toʻr, ±2 km): yoʻl tarmoq orqali, atrofdagi xizmat ham yoʻl boʻyicha
+        if (name === 'etalon-yt') {
+          const lines: [number, number][][] = [];
+          const ax: number[] = []; for (let v = -2000; v <= 2000; v += 100) ax.push(v);   // tugunlar har kesishmada (OSM dagi kabi)
+          for (const v of ax) { lines.push(ax.map(u => [K.c[0] + u, K.c[1] + v])); lines.push(ax.map(u => [K.c[0] + v, K.c[1] + u])); }
+          const t0 = performance.now(), K3 = joyCalc(A.doc, joyData()!, svc, buildNet(lines), tr)!, ms = performance.now() - t0;
+          expect(K3.walk).toBe(true);
+          expect(K3.conn, 'piyoda tarmogʻi asosiy yoʻlga yetadi — toʻgʻri ulanish kerak emas').toBeNull();
+          expect(ms, 'hisob tez').toBeLessThan(3000);
+          expect(K3.local[0].road!).toBeGreaterThanOrEqual(K3.local[0].straight * 0.999);
+          for (const t of K3.targets) { expect(t.road, t.id).not.toBeNull(); expect(t.road!, t.id).toBeGreaterThanOrEqual(t.straight * 0.999); }
+        }
       }
     }, 120_000);
   }
