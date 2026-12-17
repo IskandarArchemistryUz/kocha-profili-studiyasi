@@ -7,28 +7,54 @@ import { getLang } from '../i18n';
 /** SHA-256(egasi kaliti) — js/fikr.js dagi CFG.owner bilan bir xil */
 const OWNER = 'd334a182444e562a7b7793445d07de9716924308b1887db6b15452f719ab5560';
 
-export function isOwner(): boolean { try { return localStorage.getItem('kps_owner') === '1'; } catch { return false; } }
+/* 17.12 (toʻlov teshiklari): egalik endi localStorage belgisiga ishonmaydi.
+   Haqiqiy manba — server /me (owner) yoki «?egasi=KALIT» havolasining kaliti (har yuklanishda xesh qayta tekshiriladi).
+   kps_owner='1' — faqat tekshiruv tugaguncha koʻrinish uchun ishora; toʻlov joylari pay.ts ownerVerified() ni kutadi. */
+let acctOwner: boolean | null = null;   // /me javobi (null — hali soʻralmagan)
+let linkOwner: boolean | null = null;   // havola kaliti tekshiruvi
+const hint = (): boolean => { try { return localStorage.getItem('kps_owner') === '1'; } catch { return false; } };
+/** Egasimi: tekshirilgan boʻlsa — tekshiruv natijasi, aks holda (sahifa endi ochilganda) — ishora */
+export function isOwner(): boolean {
+  if (acctOwner === true || linkOwner === true) return true;
+  if (acctOwner === false && linkOwner !== null) return false;
+  try { if (linkOwner === false && localStorage.getItem('kps_owner_acct') !== '1') return false; } catch { return false; }   // «havola egasi» deb yozilgan, kalit yoʻq
+  return hint();
+}
+/** Toʻlov joylari uchun: faqat tekshirilgan egalik (ishorasiz) */
+export const ownerChecked = (): boolean => acctOwner === true || linkOwner === true;
 /** Egasi faqat havola orqali (akkauntsiz) — hisob qatori yashiriladi, sessiya soʻralmaydi */
-export function isLinkOwner(): boolean { try { return localStorage.getItem('kps_owner') === '1' && localStorage.getItem('kps_owner_acct') !== '1'; } catch { return false; } }
+export function isLinkOwner(): boolean { try { return localStorage.getItem('kps_owner') === '1' && localStorage.getItem('kps_owner_acct') !== '1' && linkOwner !== false; } catch { return false; } }
 /** Akkaunt boʻyicha egalik (/me → owner): kirganda yoqiladi; chiqqanda yoki boshqa akkauntda — faqat akkauntdan kelgan belgi olib tashlanadi */
 export function syncAcctOwner(owner: boolean): void {
+  acctOwner = owner;
   try {
     if (owner) { localStorage.setItem('kps_owner', '1'); localStorage.setItem('kps_owner_acct', '1'); }
     else if (localStorage.getItem('kps_owner_acct') === '1') { localStorage.removeItem('kps_owner'); localStorage.removeItem('kps_owner_acct'); }
   } catch { /* */ }
 }
+/** Havola kaliti tekshirilganmi (toʻlov joylari kutadi) */
+export const linkOwnerOk = async (): Promise<boolean> => { await initOwner(); return linkOwner === true; };
 
-/** «?egasi=KALIT» — egasi rejimini yoqadi, «?egasi=off» — oʻchiradi. Kalit manzildan darhol olib tashlanadi. */
-export async function initOwner(): Promise<void> {
-  const m = /[?&]egasi=([^&#]+)/.exec(location.search); if (!m) return;
-  const k = decodeURIComponent(m[1]);
+const KEY = 'kps_owner_key';
+/** Faqat localhost (sinovlar, mahalliy ishlab chiqish): belgi «1» ga avvalgidek ishoniladi — config.ts dagi kps_auth kabi */
+const devHint = (): boolean => { try { return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && hint(); } catch { return false; } };
+const sha256 = async (k: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map(b => b.toString(16).padStart(2, '0')).join('');
+let ownerInit: Promise<void> | null = null;
+/** «?egasi=KALIT» — egasi rejimini yoqadi, «?egasi=off» — oʻchiradi. Kalit manzildan darhol olib tashlanadi.
+ *  Kalit shu brauzerda saqlanadi va har yuklanishda xesh bilan qayta tekshiriladi (belgi «1» ni qoʻlda yozish endi yetmaydi). */
+export function initOwner(): Promise<void> { return ownerInit ??= runInitOwner(); }
+async function runInitOwner(): Promise<void> {
+  const m = /[?&]egasi=([^&#]+)/.exec(location.search);
   // 22.11: faqat «egasi» olib tashlanadi — ?p= (loyiha) va ?asosiy= saqlanadi
   const clean = () => { const q = new URLSearchParams(location.search); q.delete('egasi'); const qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash); };
-  if (k === 'off') { try { localStorage.removeItem('kps_owner'); } catch { /* */ } clean(); return; }
-  if (!crypto?.subtle) return;
-  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  if (h === OWNER) { try { localStorage.setItem('kps_owner', '1'); } catch { /* */ } }
-  clean();
+  let k: string | null = m ? decodeURIComponent(m[1]) : null;
+  if (k === 'off') { try { localStorage.removeItem('kps_owner'); localStorage.removeItem(KEY); } catch { /* */ } linkOwner = false; clean(); return; }
+  if (k == null) { try { k = localStorage.getItem(KEY); } catch { k = null; } }
+  if (!k || !crypto?.subtle) { linkOwner = devHint(); if (m) clean(); return; }
+  const ok = await sha256(k) === OWNER;
+  linkOwner = ok;
+  try { if (ok) { localStorage.setItem(KEY, k); localStorage.setItem('kps_owner', '1'); } else localStorage.removeItem(KEY); } catch { /* */ }
+  if (m) clean();
 }
 
 export function wmLabel(): string {

@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-BcM_y7y6.js";

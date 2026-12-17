@@ -54,7 +54,7 @@ export const exportTicket = (items: string[], areaHa: number, stateHash: string,
 export const useTrial = (kind: string, ref?: string, project?: string | null, areaHa = 0): Promise<{ free: boolean; left: number; charged: number; balance: number; price?: number; capped?: boolean }> => call('/trial', { kind, ref, project: project ?? undefined, areaHa });
 /** 09.12: atrof hududi — narx maydondan serverda (bir hudud bir marta) */
 export const ctxAreaCharge = (areaHa: number, ref: string, project?: string | null): Promise<{ free: boolean; charged: number; price: number; balance: number; already?: boolean; capped?: boolean }> => call('/ctx/area', { areaHa, ref, project: project ?? undefined });
-export interface ProjInfo { spent: number; cap: number; k: number; genFree: number }
+export interface ProjInfo { spent: number; cap: number; k: number; genFree: number; siteHa?: number }
 export const projectInfo = (project: string, areaHa = 0): Promise<ProjInfo> => call('/project/info', { project, areaHa });
 export interface Prices { items: Record<string, { coins: number; mr: boolean }>; trials: Record<string, { coins: number; mr: boolean }>; trialsPerWeek: number; genFree: number }
 export const prices = (): Promise<Prices> => call<Prices>('/prices');
