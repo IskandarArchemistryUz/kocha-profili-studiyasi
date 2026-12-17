@@ -44,6 +44,7 @@ import { gpSiteParts } from '../../src/core/gpsite';
 import { isActive } from '../../src/core/limits';
 import { meyCalc, groupOf, srcShort, type MeyRule } from '../../src/chizmadon/albom/meyor';
 import { RULES } from '../../src/norms/rules';
+import { xulCalc } from '../../src/chizmadon/albom/xulosa';
 
 /** Shahar bosh rejasi qatlami varaq uchun (editor.genplanSheet kabi): fayldagi `layers` obyektlari mahalliy metrda */
 function gpOf(raw: { layers?: Record<string, { polys?: [number, number][][][]; p: Record<string, string | number | null> }[]> }, doc: Project): GpSheet | null {
@@ -122,7 +123,7 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const grid = name === 'sintetik-4bino' ? siteInsol(A.doc) : null;
       const raw = JSON.parse(fs.readFileSync(new URL(file, DIR), 'utf8')), gp = gpOf(raw, A.doc), act = (A.doc.limits ?? []).filter(isActive);
       const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules, gp: () => gp }), kv: () => ({ plans, insol }), sun: () => grid });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:mey']);
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:xul', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:mey']);
       for (const p of pages) {
         const m = p.get();
         if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
@@ -237,6 +238,28 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
           expect(plain).toMatch(/100 % (mos emas|non-compliant)/);   // tf — joriy til
           expect(plain).toContain('Turar qavatlarni kamaytirish');
         }
+      }
+      // qisqa xulosa: raqamlar Lab hisobidan (TIK, smeta, oqim, sezgirlik, meʼyor natijalari), keyingi qadamlar — bajarilmagan talablardan
+      {
+        const xu = pg('p:page:a:xul'), plain = xu.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+        const X = xulCalc({ tep, rules, axo: null, streets: A.doc.streets.length, zone: null, econ: { f: A.f, fl: A.fl, S: A.sens } }, tr);
+        const cur = A.f.cur, U = (x: number) => (cur ? x / cur / 1e6 : x / 1e9), app = rules.filter(r => r.status !== 'na');
+        for (const t of ['Loyiha', 'Iqtisodiyot', 'Keyingi qadamlar', 'Janubdan koʻrinish', 'Gʻarbdan koʻrinish']) expect(xu, t).toContain(t);
+        expect(plain).toMatch(cur ? /mln \$/ : /mlrd soʻm|bn UZS/);   // tf — joriy til
+        for (const n of [num(v('Kvartiralar soni')), num(v('Aholi')), num(U(A.f.T.mid), 1), num(U(A.f.cost.mid), 1), num(U(Math.abs(A.sens.base)), 1), num(U(A.fl.peak), 1), num(app.length)]) expect(plain).toContain(n);
+        expect(X.cols.map(c => c.head)).toEqual(['Loyiha', 'Iqtisodiyot', 'Yetishmaydi', 'Keyingi qadamlar']);
+        const st = X.cols[3].text;
+        expect(st[st.length - 1]).toBe('Batafsil rejalashtirish loyihasi va ekspertiza.');
+        expect(st.length).toBeLessThanOrEqual(5);
+        for (const id of ['school', 'mtm', 'parking']) { const r = rules.find(x => x.id === id); if (r?.status === 'fail') expect(plain, id).toContain(num(Number(r.limit!.replace(/[^\d]/g, '')))); }
+        expect((xu.match(/<use href="#xu-/g) ?? []).length, 'daraxtlar siyraklashtiriladi').toBeLessThanOrEqual(2 * 260);
+        if (name === 'etalon-yt') {
+          expect(plain).toMatch(/Mavze iqtisodiy jihatdan oʻzini oqlaydi|The scheme is economically viable/);   // tf — joriy til
+          expect(plain, 'bosh reja zonasi (gpSite)').toMatch(/qishloq xoʻjaligi zonasi|agricultural zone/);
+          expect(st[0]).toMatch(/^Hokimlik bilan bosh reja/);
+          expect(plain).toContain('Bogʻcha');   // siluetdagi yorliq
+        }
+        if (A.sens.base <= 0) { expect(plain).toMatch(/Hozirgi narxlarda mavze zarar koʻradi|At current prices the scheme makes a loss/); expect(st).toContain('Sotuv narxi va qurilish qiymatini qayta koʻrib chiqish.'); }
       }
       // joylashuv: uchala yoʻl (markaz, eng yaqin metro, aeroport) asosiy koʻchalar boʻyicha topiladi, yoʻl toʻgʻri chiziqdan uzun, jadvalda ikkala masofa
       if (inJoy(A.doc.origin) && A.doc.site) {

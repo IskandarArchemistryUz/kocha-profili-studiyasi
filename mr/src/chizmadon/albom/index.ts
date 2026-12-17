@@ -32,8 +32,11 @@ import { quyoshPage, type QuGrid } from './quyosh';
 import { hovliPage } from './hovli';
 import { joyPage, joyLoad, joyData, joyFailed, joyWaitPage, inJoy } from './joylashuv';
 import type { Net } from '../../core/services';
-import { huqPage, type GpSheet } from './huquqiy';
+import { huqPage, gpZoneName, type GpSheet } from './huquqiy';
 import { meyPage, type MeyRule } from './meyor';
+import { xulPage } from './xulosa';
+import { gpFit } from '../../core/gpsite';
+import { gpLabel } from '../../context/genplan';
 import { uaLoad } from './kesimks';
 import { deriveMemo } from '../../core/derive';
 import { PW, PH } from './uslub';
@@ -43,7 +46,7 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:mey'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:mey', 'p:page:a:xul'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
@@ -73,6 +76,15 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
   const page = (svg: string): PlanMap => ({ svg: `<g font-family="Archivo, Arial, sans-serif">${svg}</g>`, vb: [-24, -18, PW + 48, PH + 36], w: PW + 48, h: PH + 36, contain: true });
   let joyAsked = false;
   return [
+    // «Qisqa xulosa»: albomning birinchi mazmunli sahifasi — lead, toʻrt ustun (loyiha, iqtisod, yetishmaydi, keyingi qadamlar), mavze siluetlari
+    { id: ALBOM_IDS[11], name: tr('Qisqa xulosa'), on: true, role: 'page', get: () => {
+      const k = lab(); if (!k) return null;
+      const d = data();
+      const bad = (k.doc.gpSite?.parts ?? []).filter(p => gpFit(p) === 'no').sort((a, b) => b.m2 - a.m2)[0];
+      const rules = k.rules.map(r => ({ id: r.id, status: r.status, value: r.value, limit: r.limit, unit: r.unit }));
+      return page(xulPage({ tep: k.tep, rules, axo: axoIn(k.doc), streets: k.doc.streets.length, zone: bad ? gpZoneName(gpLabel(bad.zona), tr) : null,
+        econ: d ? { f: d.f, fl: d.fl, S: d.sens } : null }, tr));
+    } },
     // «Joylashuv va kontekst»: shahar ichidagi oʻrni va yoʻl boʻyicha masofalar (faqat Toshkent atrofi; asos xaritasi dangasa yuklanadi)
     { id: ALBOM_IDS[8], name: tr('Joylashuv va kontekst'), on: true, role: 'page', get: () => {
       const k = lab(); if (!k || !k.doc.site || !inJoy(k.doc.origin)) return null;

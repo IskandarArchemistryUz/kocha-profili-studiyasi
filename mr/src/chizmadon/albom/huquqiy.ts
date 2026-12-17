@@ -46,6 +46,8 @@ function zk(cat: string, street: boolean): ZK {
   return 'other';
 }
 const zname = (k: ZK, cat: string, tr: (s: string) => string) => (k === 'other' ? cat : tr(ZNAME[k]));
+/** bosh reja zonasi nomi (guruh boʻyicha tarjima qilingan; «Qisqa xulosa» lead i uchun) */
+export const gpZoneName = (cat: string, tr: (s: string) => string): string => zname(zk(cat, false), cat, tr);
 /** strategiya va ish turi (bosh reja maydonlari) — maʼlum qiymatlar tarjima qilinadi, qolganlari asl holicha */
 function strat(s: string | undefined, tr: (s: string) => string): string {
   if (!s) return '';

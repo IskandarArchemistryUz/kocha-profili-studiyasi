@@ -25,7 +25,8 @@ const TIA = new Set([...[...YENGIL].filter(id => id !== 'p:tik' && id !== 'p:pla
   // «Joylashuv va kontekst» (p:page:a:joy) vaziyat sxemasi (p:plan:vaziyat) oʻrnida — u Batafsilda qoladi (Toshkentdan tashqarida sahifa yoʻq)
   // «Huquqiy rejim» (p:page:a:huq) cheklovlar rejasi (p:plan:cheklov) oʻrnida — u Yengil va Batafsilda qoladi (bosh reja va cheklov boʻlmasa sahifa yoʻq)
   // «Meʼyorlar reyestri» (p:page:a:mey) «Meʼyoriy tekshiruv» jadvali (p:norm) oʻrnida — u Batafsilda qoladi
-  'p:page:a:joy', 'p:page:a:huq', 'p:page:a:mey', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli']);
+  // «Qisqa xulosa» (p:page:a:xul) — yangi, hech nimaning oʻrnida emas (albom boshida)
+  'p:page:a:xul', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:mey', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli']);
 /** namuna maʼlumot (ERA5 ulanmagan) hech bir darajaga kirmaydi */
 const SAMPLE = new Set(['temp']);
 /** Render va boshqa xizmatlardan «Chizmadonga» yuborilganlar (i:…) — har darajada */
