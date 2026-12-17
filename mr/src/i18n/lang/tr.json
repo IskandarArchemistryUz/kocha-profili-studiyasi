@@ -9821,5 +9821,14 @@
 "Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Hizmetler 500 m içinde, yeşil alan ve su 400 m’ye kadar, taşıt yolu 200 m’ye kadar, eğim %15’e kadar. Bina ve su içi puanlanmaz. Yaklaşık bir göstergedir, norm değildir.",
 "Joy bahosi (taxminiy): past → yuqori": "Yer puanı (yaklaşık): düşük → yüksek",
 "Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).": "Canlı akış şematiktir (CFD değil): bina taşındığında veya yüksekliği değiştiğinde hemen güncellenir, yüksek binanın arkasında rüzgâr gölgesi daha uzundur. Kesin değerlendirme için yukarıdaki LBM hesabı (Lawson).",
-"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "Canlı akış bu cihazda kullanılamıyor (WebGL2 gerekli)."
+"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "Canlı akış bu cihazda kullanılamıyor (WebGL2 gerekli).",
+"Zaxira yeri": "Rezerv arazi",
+"Qishloq xoʻjaligiga moʻljallangan yerlar": "Tarım arazileri",
+"Aholi punktlarining yerlari": "Yerleşim yeri arazileri",
+"Sanoat, transport, aloqa, mudofaa va boshqa maqsadlarga moʻljallangan yerlar": "Sanayi, ulaşım, iletişim, savunma ve diğer amaçlı araziler",
+"Tabiatni muhofaza qilish, dam olish va meros yerlari": "Doğa koruma, rekreasyon ve miras arazileri",
+"Oʻrmon fondi yerlari": "Orman fonu arazileri",
+"Suv fondi yerlari": "Su fonu arazileri",
+"Zaxira yerlar": "Rezerv araziler",
+"Koʻrsatilmagan": "Belirtilmemiş"
 }

@@ -9821,5 +9821,14 @@
 "Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Servicios a menos de 500 m, zonas verdes y agua hasta 400 m, calle con tráfico hasta 200 m, pendiente hasta 15 %. El interior de edificios y del agua no se valora. Indicador aproximado, no una norma.",
 "Joy bahosi (taxminiy): past → yuqori": "Valoración del sitio (aprox.): baja → alta",
 "Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).": "El flujo en vivo es esquemático (no CFD): se actualiza al instante cuando se mueve un edificio o cambia su altura; tras un edificio alto la sombra de viento es más larga. Para una valoración precisa, el cálculo LBM de arriba (Lawson).",
-"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "El flujo en vivo no está disponible en este dispositivo (se requiere WebGL2)."
+"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "El flujo en vivo no está disponible en este dispositivo (se requiere WebGL2).",
+"Zaxira yeri": "Tierra de reserva",
+"Qishloq xoʻjaligiga moʻljallangan yerlar": "Tierras agrícolas",
+"Aholi punktlarining yerlari": "Tierras de asentamientos",
+"Sanoat, transport, aloqa, mudofaa va boshqa maqsadlarga moʻljallangan yerlar": "Tierras de industria, transporte, comunicaciones, defensa y otros usos",
+"Tabiatni muhofaza qilish, dam olish va meros yerlari": "Tierras de protección natural, recreo y patrimonio",
+"Oʻrmon fondi yerlari": "Tierras del fondo forestal",
+"Suv fondi yerlari": "Tierras del fondo hídrico",
+"Zaxira yerlar": "Tierras de reserva",
+"Koʻrsatilmagan": "No indicado"
 }

@@ -9821,5 +9821,14 @@
 "Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Services à moins de 500 m, verdure et eau jusqu’à 400 m, rue circulée jusqu’à 200 m, pente jusqu’à 15 %. L’intérieur des bâtiments et de l’eau n’est pas noté. Indicateur approximatif, pas une norme.",
 "Joy bahosi (taxminiy): past → yuqori": "Note du site (approx.) : basse → haute",
 "Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).": "Le flux en direct est schématique (pas de CFD) : il se met à jour dès qu’un bâtiment est déplacé ou change de hauteur ; derrière un bâtiment haut, l’abri au vent est plus long. Pour une évaluation précise, le calcul LBM ci-dessus (Lawson).",
-"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "Le flux en direct n’est pas disponible sur cet appareil (WebGL2 requis)."
+"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "Le flux en direct n’est pas disponible sur cet appareil (WebGL2 requis).",
+"Zaxira yeri": "Terre de réserve",
+"Qishloq xoʻjaligiga moʻljallangan yerlar": "Terres agricoles",
+"Aholi punktlarining yerlari": "Terres des localités",
+"Sanoat, transport, aloqa, mudofaa va boshqa maqsadlarga moʻljallangan yerlar": "Terres industrielles, de transport, de communication, de défense et autres",
+"Tabiatni muhofaza qilish, dam olish va meros yerlari": "Terres de protection de la nature, de loisirs et du patrimoine",
+"Oʻrmon fondi yerlari": "Terres du fonds forestier",
+"Suv fondi yerlari": "Terres du fonds hydrique",
+"Zaxira yerlar": "Terres de réserve",
+"Koʻrsatilmagan": "Non indiqué"
 }
