@@ -80,15 +80,23 @@ export const ENGINES = Object.freeze({
   gptimg: { item: 'ren.pro', lab: true, model: 'openai/gpt-image-2/edit', usd: 0.2, input: (p) => ({ prompt: p.prompt, image_urls: p.images, num_images: 1, image_size: 'auto', quality: 'medium', output_format: 'png' }) },
   /* 12.12 (egasi: «Magi 2 yoʻq ekanmi?»): Magi 2 (Sand AI) — 1080p, fal $0.10 / soniya (5 s = $0.50), 12.12 egasi: hammaga ochiq (Seedance 2.5 va FLUX 3.1 Video olib tashlandi).
      aspect_ratio sukut boʻyicha 16:9 — kirish kadriga eng yaqin nisbat beriladi; prompt kengaytirish oʻchiq (geometriya bandi saqlansin) */
-  magi2: { item: 'ren.magi2', kind: 'vid', refs: false, model: 'sand-ai/magi-2/image-to-video', usd: 0.5,
+  magi2: { item: 'ren.magi2', kind: 'vid', refs: false, model: 'sand-ai/magi-2/image-to-video', usd: 0.5, p: 1080,
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, aspect_ratio: magiAR(p.w, p.h), generate_audio: false, enable_prompt_expansion: false }) },
   /* Happy Wan (Alibaba, 7.12): fal $0.20 / s 1080p (5 s = $1.00; 14.01.2027 gacha −50 %), 2–45 s, boshlangʻich kadr — start_image_url. 12.12 egasi: hammaga ochiq */
-  hwan: { item: 'ren.hwan', kind: 'vid', refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0,
+  hwan: { item: 'ren.hwan', kind: 'vid', refs: false, model: 'alibaba/happy-wan/image-to-video', usd: 1.0, p: 1080,
     input: (p) => ({ prompt: p.prompt, start_image_url: p.images[0], resolution: '1080p', aspect_ratio: 'adaptive', duration: p.dur ?? 5, audio: false }) },
   /* 17.12 (egasi: «muse 2 bor yoʻqligini tekshir va saytga chiqar»): Muse Video 2 (Meta, 16.12.2026) — fal $0.08 / s 720p (5 s = $0.40), 4–30 s.
      Ovoz har doim bor (oʻchirish parametri yoʻq). aspect_ratio — Magi 2 bilan bir xil roʻyxat, kirish kadriga eng yaqini */
-  muse2: { item: 'ren.muse2', kind: 'vid', refs: false, model: 'meta/muse-video-2/image-to-video', usd: 0.4,
+  muse2: { item: 'ren.muse2', kind: 'vid', refs: false, model: 'meta/muse-video-2/image-to-video', usd: 0.4, p: 720,
     input: (p) => ({ prompt: p.prompt, image_url: p.images[0], duration: p.dur ?? 5, resolution: '720p', aspect_ratio: magiAR(p.w, p.h) }) },
+  /* 17.12 prototip (egasi: «kattalashtirish bormi?» → «ok»): videoni 1080p ga kattalashtirish (kind: 'vup') — kirish: shu foydalanuvchining
+     tayyor videosi (from), faqat `p` < 1080 boʻlgan dvigateldan (Muse Video 2 — 720p). Topaz Proteus — asliga sodiq, generativ emas;
+     fal $0.20 / 10 s 1080p → $0.10 / 5 s. H264 — brauzerlar H265 ni oʻynatmaydi. Egasi koʻrib chiqquncha faqat egasiga (lab) */
+  vup: { item: 'ren.vup', kind: 'vup', lab: true, refs: false, label: '1080p', target: 1080, model: 'topaz/upscale/video/precision', usd: 0.1,
+    input: (p) => ({ video_url: p.images[0], model: 'Proteus', upscale_factor: p.factor ?? 1.5, H264_output: true }) },
+  /* 17.12 egasi: «4k ham qoʻshaylik» — 4K (2160p): 720p dan ×3, 1080p dan ×2; fal $0.60 / 10 s 4K → $0.30 / 5 s */
+  vup4k: { item: 'ren.vup4k', kind: 'vup', lab: true, refs: false, label: '4K', target: 2160, model: 'topaz/upscale/video/precision', usd: 0.3,
+    input: (p) => ({ video_url: p.images[0], model: 'Proteus', upscale_factor: p.factor ?? 2, H264_output: true }) },
 });
 /** Video davomiyligi (soniya) — narx va tannarx 5 soniyalik birlikda */
 export const VID_DURS = Object.freeze([5, 10]);

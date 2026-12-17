@@ -357,7 +357,7 @@ describe('render — sinov modellari (lab)', () => {
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan', 'muse2']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan', 'muse2', 'vup', 'vup4k']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -510,6 +510,44 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(f.headers['content-type']).toBe('video/mp4');
     expect(f.headers['content-disposition']).toBe(`attachment; filename="render-${id}.mp4"`);
     expect((await post('/render/jobs', { engine: 'up2', from: id }, own)).json()).toMatchObject({ error: 'bad_from', message: 'videoni kattalashtirib boʻlmaydi' });
+  });
+  it('17.12 prototip: Muse 2 videosini 1080p ga (Topaz Proteus, ×1.5, H264) — faqat egasiga, eskiz ota videodan; 1080p videoni rad etadi', async () => {
+    const own = await login('boss@mail.uz'), uid = await userId('boss@mail.uz');
+    const m = (await vjob(own, { engine: 'muse2', dur: 10 })).json().id;
+    await hook(vidOk((await jobRow(m)).fal_request_id)); await app.render.flush();
+    const g = (await vjob(own)).json().id;   // Magi 2 — allaqachon 1080p
+    await hook(vidOk((await jobRow(g)).fal_request_id)); await app.render.flush();
+    expect((await post('/render/jobs', { engine: 'vup', from: g }, own)).json()).toMatchObject({ error: 'bad_from', message: 'video allaqachon 1080p' });
+    const n = falCalls.length;
+    const r = await post('/render/jobs', { engine: 'vup', from: m }, own);
+    expect(r.json()).toMatchObject({ engine: 'vup', coins: 0, status: 'running' });
+    expect(falCalls).toHaveLength(n + 1);
+    const call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/topaz/upscale/video/precision?fal_webhook=')).toBe(true);
+    expect(call.body).toMatchObject({ model: 'Proteus', upscale_factor: 1.5, H264_output: true });
+    expect(call.body.video_url).toMatch(new RegExp(`/get/out/u${uid}/${m}\\.mp4`));
+    const row = await jobRow(r.json().id);
+    expect(Number(row.usd_micro)).toBe(200_000);   // 10 s = 2 × $0.10
+    expect(row.params).toMatchObject({ from: Number(m), factor: 1.5, dur: 10 });
+    await hook(vidOk(row.fal_request_id, 'https://v3.fal.media/files/up.mp4')); await app.render.flush();
+    const id = r.json().id;
+    expect((await get(`/render/jobs/${id}`, own)).json()).toMatchObject({ status: 'done', engine: 'vup' });
+    expect(r2.objs.get(`out/u${uid}/${id}.mp4`)).toMatchObject({ type: 'video/mp4' });
+    expect(r2.objs.get(`th/u${uid}/${id}.webp`).type).toBe('image/webp');
+    // kattalashtirilgan videoni yana kattalashtirib boʻlmaydi; oddiy foydalanuvchiga dvigatel yoʻq
+    expect((await post('/render/jobs', { engine: 'vup', from: id }, own)).json().error).toBe('bad_from');
+    expect((await post('/render/jobs', { engine: 'up2', from: id }, own)).json()).toMatchObject({ error: 'bad_from', message: 'videoni kattalashtirib boʻlmaydi' });
+    const ck = await login();
+    expect((await post('/render/jobs', { engine: 'vup', from: m }, ck)).json().error).toBe('bad_engine');
+    // 4K: 720p dan ×3, 1080p (Magi 2) dan ×2; $0.30 / 5 s
+    const k = (await post('/render/jobs', { engine: 'vup4k', from: m }, own)).json();
+    expect(k).toMatchObject({ engine: 'vup4k', coins: 0 });
+    expect(falCalls.at(-1).body).toMatchObject({ model: 'Proteus', upscale_factor: 3, H264_output: true });
+    expect(Number((await jobRow(k.id)).usd_micro)).toBe(600_000);
+    const k2 = (await post('/render/jobs', { engine: 'vup4k', from: g }, own)).json();
+    expect(k2).toMatchObject({ engine: 'vup4k' });
+    expect(falCalls.at(-1).body.upscale_factor).toBe(2);
+    expect(Number((await jobRow(k2.id)).usd_micro)).toBe(300_000);
   });
   it('video kelmasa yoki turi notoʻgʻri boʻlsa — ish yiqiladi, sababi egasiga koʻrinadi', async () => {
     const own = await login('boss@mail.uz');
