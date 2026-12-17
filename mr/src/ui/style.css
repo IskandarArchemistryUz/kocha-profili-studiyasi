@@ -1256,3 +1256,10 @@ body:has(.home2){background-color:var(--bg);background-image:radial-gradient(col
 .drawhud .car{display:inline-block;width:1.5px;height:13px;background:#1b1a18;margin-left:1px;vertical-align:-2px;animation:hudcar 1s steps(1) infinite}
 @keyframes hudcar{50%{opacity:0}}
 [data-theme=dark] .drawhud{background:#22252a;color:#eee}[data-theme=dark] .drawhud .r.on{background:#2d3138;outline-color:#eee}
+/* 17.12: akso varagʻi — qisqa roʻyxat (ichkariga kirish) va rasm ustidagi kompas */
+.sh-akso .li.frow{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:40px}.sh-akso .li.frow .v{margin-left:auto;color:var(--muted);white-space:nowrap}.sh-akso .li.frow .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sh-akso-back{align-self:flex-start;gap:2px;padding-left:2px}.sh-akso-h{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:-4px 0 2px}
+.sh-scroll>*{flex-shrink:0}
+@media (max-height:640px){.sh-head.cmp .t-title,.sh-head.cmp>.t-small{display:none}.sh-head.cmp{padding-bottom:6px}.sh-head.cmp+.sh-scroll{padding-bottom:6px}.sh-akso .li.frow{min-height:30px;padding-top:4px;padding-bottom:4px}}
+.sh-main{position:relative}.sh-compass{position:absolute;left:14px;top:48px;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;background:var(--surface);border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.12);color:var(--ink);user-select:none}
+.sh-compass[hidden]{display:none}.sh-compass svg{cursor:grab;touch-action:none}.sh-compass>span{display:flex;flex-direction:column;gap:1px;font-size:12px}

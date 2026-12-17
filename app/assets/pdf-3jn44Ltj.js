@@ -1,0 +1,1 @@
+export{r as svgPdf}from"./pdf-BT_sQ1d1.js";

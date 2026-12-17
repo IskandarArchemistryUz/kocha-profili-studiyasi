@@ -5556,7 +5556,8 @@
 "Turi nomaʼlum ${n} ta katta bino (≥ 3000 m²) bor — sanoat boʻlsa, qoʻlda chizing.": "Hay ${n} edificios grandes (≥ 3000 m²) de tipo desconocido — si son industriales, dibújelos a mano.",
 "OSM javob bermadi (${e}). Xarita qatlamidan ${n} ta obyekt qoʻshildi — holatini tekshiring.": "OSM no respondió (${e}). Se añadieron ${n} objetos desde la capa del mapa — revise su estado.",
 "79-band, 2-jadval, 7-izoh: rekonstruksiya, renovatsiya va murakkab shaharsozlik sharoitida insolyatsiya taʼminlansa jadval masofalari ikki barobargacha qisqaradi (≥ 6 m). Seysmik 2·Hmax (8-izoh) ham yarmiga — TALQIN. Yongʻin masofalari qisqarmaydi.": "Ap. 79, tabla 2, nota 7: en reconstrucción, renovación y condiciones urbanas complejas, si se garantiza la insolación, las distancias de la tabla pueden reducirse hasta la mitad (≥ 6 m). El 2·Hmax sísmico (nota 8) también a la mitad — INTERPRETACIÓN. Las distancias contra incendios no se reducen.",
-"Seysmik 8+ ballda uzun tarzlar orasi ham yarmiga (2·Hmax → Hmax) qisqartirildi: ${red.filter(p => p.s8).length} juft. TALQIN — 7-izoh «jadvalda keltirilgan masofalar» deydi, 8-izoh shu jadval izohi; ekspertiza bilan kelishilsin.": "Con sismicidad 8+, la distancia entre fachadas largas también se redujo a la mitad (2·Hmax → Hmax): ${red.filter(p => p.s8).length} pares. INTERPRETACIÓN — la nota 7 habla de «distancias de la tabla» y la nota 8 es nota de la misma tabla; acordar con la revisión pericial.",
+"Seysmik 8+ ballda uzun tarzlar orasi ham yarmiga (2·Hmax → Hmax) qisqartirildi: ${n8} juft.": "Con sismicidad 8+, la distancia entre fachadas largas también se redujo a la mitad (2·Hmax → Hmax): ${n8} pares.",
+"TALQIN — 7-izoh «jadvalda keltirilgan masofalar» deydi, 8-izoh shu jadval izohi; ekspertiza bilan kelishilsin.": "INTERPRETACIÓN — la nota 7 habla de «distancias de la tabla» y la nota 8 es nota de la misma tabla; acordar con la revisión pericial.",
 "7-izoh: ${redN} ta hovli talabdan tor, lekin yarmidan va 6 m dan keng — insolyatsiya hisobi bilan asoslansin (TALQIN: 7-izoh 3-izohga ham qoʻllandi).": "Modo reconstrucción (nota 7): ${redN} patios son más estrechos de lo exigido, pero más anchos que la mitad y 6 m — justificar con cálculo de insolación (INTERPRETACIÓN: la nota 7 también se aplicó a la nota 3).",
 "79-band, 2-jadval, 3 va 7-izohlar": "Ap. 79, tabla 2, notas 3 y 7",
 "Qatorlar sharq–gʻarb yoʻnalishida (SanQvaN 0102-25, 3 va 15-bandlar); orasi ${Math.round(gap)} m — rekonstruksiya rejimi: jadval masofasining yarmi (ShNQ 2.07.01-23, 79-band 2-jadval, 7-izoh; 8-izohga ham qoʻllandi — TALQIN), insolyatsiya hisobi bilan asoslansin": "Filas en dirección este–oeste (SanQvaN 0102-25, ap. 3 y 15); separación ${Math.round(gap)} m — modo reconstrucción: mitad de la distancia de la tabla (ShNQ 2.07.01-23, ap. 79 tabla 2, nota 7; también a la nota 8 — INTERPRETACIÓN), justificar con cálculo de insolación",
@@ -9870,5 +9871,15 @@
 "Madaniy meros hududi": "Zona de patrimonio cultural",
 "Ishbilarmonlik markazi": "Centro de negocios",
 "MTT hududi": "Zona preescolar",
-"Transport markazlari": "Nodos de transporte"
+"Transport markazlari": "Nodos de transporte",
+"Kamera burchagi": "Ángulo de cámara",
+"saqlangan koʻrinish": "vista guardada",
+"Qaysi tomondan": "Desde qué lado",
+"Sahnada aksonometriya koʻrinishi tanlanmagan": "No hay vista axonométrica en la escena",
+"Sahnadagidek": "Como en la escena",
+"Saqlangan koʻrinish": "Vista guardada",
+"Yoʻq — burchak boʻyicha": "Ninguna — por ángulo",
+"Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).": "El ángulo se guarda en esta hoja. «Como en la escena» toma la vista girada en la escena. La imagen se toma de la escena (sin escala).",
+"Varaq va shtamp": "Hoja y cajetín",
+"nuqtani sudrang": "arrastre el punto"
 }

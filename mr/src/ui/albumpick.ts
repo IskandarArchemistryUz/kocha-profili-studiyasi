@@ -36,7 +36,8 @@ export function openAlbumPick(a: AlbumPickOpts): void {
   // 11.12: «Yuklab toʻldirish» oynasi holati — ochiq, belgilangan qatorlar, har qator holati, ish ketmoqda, toʻlgan varaqlar soni
   let fOpen = false, fBusy = false, fDone: number | null = null;
   const fSel = new Set<FillNeed>(), fSt = new Map<FillNeed, FillRes | 'run'>();
-  let sel: Set<string> = a.cur ? selOf(a.cur, items) : presetSel('asosiy', items);
+  // 17.12 (egasi): yangi albom boʻsh boshlanadi — varaqlarni foydalanuvchi oʻzi tanlaydi (andoza tugmalari bir bosishda toʻldiradi)
+  let sel: Set<string> = a.cur ? selOf(a.cur, items) : new Set(items.filter(i => i.lock).map(i => i.sig));
   let pre: AlbumPreset | null = presetOf(sel, items);
   let act: AlbumGroup = groups[0]?.id ?? 'asosiy';
   const of = (g: AlbumGroup) => items.filter(i => i.group === g);
