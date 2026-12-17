@@ -7181,7 +7181,9 @@ export class Editor {
       // 17.12 (albom, prototip): TIA albomining yangi uslubdagi sahifalari — hisob shu yerdan, chizma chizmadon/albom da
       ...albomPlans(() => this.albomIn(), tr, { cheklov: () => out.find(p => p.id === 'p:plan:cheklov')?.get() ?? null, lab: () => ({ doc: this.store.doc, tep: this.tep(), rules: this.allRules(true), svc: () => this.svcSheet() }),
         // «Kvartira tarkibi»: rejalar keshdan; insolyatsiya — faqat shu rejalar uchun hisoblangan boʻlsa (Xonadonlar → «Derazalar insolyatsiyasi»)
-        kv: () => { const ps = planApartments(this.store.doc), A = this.apt; return { plans: ps, insol: A.stats && A.run && A.plans === ps ? { pts: A.pts, run: A.run, date: A.date ?? '03-22' } : null }; } }),
+        kv: () => { const ps = planApartments(this.store.doc), A = this.apt; return { plans: ps, insol: A.stats && A.run && A.plans === ps ? { pts: A.pts, run: A.run, date: A.date ?? '03-22' } : null }; },
+        // «Quyosh va soya»: Quyosh qadamidagi «Insolyatsiya xaritasi (uchastka)» natijasi (keshdan tiklangani ham); binolar oʻzgargan boʻlsa — eskirgan belgisi
+        sun: () => { const I = this.insolGrid; return I ? { pts: I.pts as [number, number][], hours: I.hours, cell: I.cell, date: I.date, stale: I.buildings !== this.store.doc.buildings } : null; } }),
       // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
       ...(['vertikal', 'kartogramma'] as const).map((kd): PlanSrc => ({ id: `p:plan:${kd}`, name: kd === 'vertikal' ? 'Relyefni tashkil etish rejasi' : 'Yer massalari kartogrammasi', on: true, get: () => {
         const c = this.sheetCtxFor(kd); if (!c?.grade || 'err' in c.grade) return null;

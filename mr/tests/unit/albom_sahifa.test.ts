@@ -3,7 +3,8 @@
  * Har etalon loyiha uchun: navbatlarga boʻlingan oqim Lab `cashflow()` yillik summalariga aynan teng; sahifa SVG sida NaN / undefined yoʻq;
  * har navbat sarlavhasi va jadvallar bor; «Koʻrsatkichlar» raqamlari Lab TIK jadvalidan, meʼyorga yetmagan qatorlar raqamlangan;
  * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan; «Kvartira tarkibi» — Lab kvartira rejasi va aptSummary dan;
- * «Koʻchalar va transport» — Lab koʻcha kesimi (cutGeom) va avtoturargoh talabi, koʻchasiz loyihada sahifa yoʻq. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
+ * «Koʻchalar va transport» — Lab koʻcha kesimi (cutGeom) va avtoturargoh talabi, koʻchasiz loyihada sahifa yoʻq;
+ * «Quyosh va soya» — quyosh yoʻli, soya izlari, yer sathi insolyatsiyasi (kichik etalonda hisoblab beriladi). `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 // @ts-ignore
@@ -26,7 +27,9 @@ import { uaLoad } from '../../src/chizmadon/albom/kesimks';
 import { planApartments, aptSummary, windowPoints, windowSun, type SecPlan } from '../../src/core/apartments';
 import { frame } from '../../src/core/geo';
 import { bLevels, levelZ } from '../../src/core/levels';
-import { daySteps } from '../../src/core/sun';
+import { daySteps, insolation } from '../../src/core/sun';
+import { pointIn } from '../../src/core/plan';
+import type { QuGrid } from '../../src/chizmadon/albom/quyosh';
 import type { Project } from '../../src/core/doc';
 
 /** Kvartiralar qadamidagi «Derazalar insolyatsiyasi» (editor.runApts) — tekis yer, faqat loyiha binolari soyasi */
@@ -36,6 +39,17 @@ function aptInsol(doc: Project, plans: SecPlan[]) {
   const P = pts.map(q => plans[q.sec].layout.mods[q.m].p), Z = pts.map(q => lz(plans[q.sec].bid, plans[q.sec].z0 + q.f) + 1.2), Az = pts.map(q => plans[q.sec].layout.mods[q.m].az);
   const res = windowSun(P, Z, Az, prisms, daySteps(2026, 3, 22, doc.origin[1], doc.origin[0], 10, 3));
   return { pts, run: res.run, date: '03-22' };
+}
+
+/** Quyosh qadamidagi «Insolyatsiya xaritasi (uchastka)» (editor.runInsolation) — tekis yer, faqat loyiha binolari, 22 mart */
+function siteInsol(doc: Project): QuGrid | null {
+  if (!doc.site) return null;
+  const fr = frame(doc.origin), site = doc.site.rings.map(r => r.map(fr.toLocal));
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of site[0]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const cell = Math.max(2, Math.sqrt((x1 - x0) * (y1 - y0) / 7000)), prisms = doc.buildings.filter(b => b.floors > 0).map(b => ({ ring: b.footprint.map(fr.toLocal), top: bLevels(doc.settings, b).top }));
+  const pts: [number, number][] = [];
+  for (let x = x0 + cell / 2; x < x1; x += cell) for (let y = y0 + cell / 2; y < y1; y += cell) { const p: [number, number] = [x, y]; if (pointIn(p, site) && !prisms.some(pr => pointIn(p, [pr.ring]))) pts.push(p); }
+  return { pts, hours: insolation(pts, pts.map(() => 0), prisms, daySteps(2026, 3, 22, doc.origin[1], doc.origin[0])), cell, date: '03-22', stale: false };
 }
 
 const DIR = new URL('../fixtures/etalon/', import.meta.url);
@@ -67,8 +81,9 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const D = derive(A.doc), tep = tepRows(D, A.doc), rules = evaluateAll(D, A.doc);
       // «Kvartira tarkibi»: kichik etalonda derazalar insolyatsiyasi ham (Kvartiralar qadamidagi kabi, faqat loyiha binolari soyasi)
       const plans = planApartments(A.doc), insol = name === 'sintetik-4bino' ? aptInsol(A.doc, plans) : null;
-      const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }), kv: () => ({ plans, insol }) });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha']);
+      const grid = name === 'sintetik-4bino' ? siteInsol(A.doc) : null;
+      const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }), kv: () => ({ plans, insol }), sun: () => grid });
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh']);
       for (const p of pages) {
         const m = p.get();
         if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
@@ -105,6 +120,12 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
         expect(kc).toContain(`>${num(D.parkingReq)}`);
         expect(kc).toMatch(/<use href="#kc-/);   // Koʻchasoz siluetlari
       }
+      // quyosh va soya: quyosh yoʻli va soya izlari har doim (core/sun), yer sathi insolyatsiyasi — faqat Quyosh qadamida hisoblangan boʻlsa
+      const qu = pages[6].get()!.svg;
+      for (const t of ['Quyosh yoʻli', 'Tushda balandlik', 'Kun uzunligi', 'Soya izlari: 10:00, 12:30 va 15:00', 'Uchala paytda soyada', 'Qavatlar soni']) expect(qu).toContain(t);
+      if (grid) { expect(qu).toContain('9 soatdan koʻp'); expect(qu).toContain('Yerda oʻrtacha'); }
+      else { expect(qu).toContain('Bir paytda soyada'); expect(qu).not.toContain('Yerda oʻrtacha'); }
+      if (rules.find(r => r.id === 'west-facing')?.value) expect(qu).toContain('Gʻarbga qaragan uzun fasad');
     }, 120_000);
   }
 });

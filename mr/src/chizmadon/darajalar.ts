@@ -12,15 +12,16 @@ export interface Level { id: LevelId; name: string; sub: string; note: string; h
 /** Yengil: muqova, joylashuv va cheklovlar, bosh reja, hajm (izohli), renderlar, iqtisod */
 const YENGIL = new Set(['p:axo:fasad', 'loc0', 'loc1', 'loc2', 'legend', 'pass', 'izoh', 'p:plan:cheklov', 'p:plan:bosh', 'p:axo:qavatlilik', 'p:tik', 'p:page:tia', 'p:scene']);
 /** TIA: Yengil + kontekst, transport, zonalar va yashil karkas, hajmlar, quyosh, kvartiralar, ijtimoiy taʼminot, meʼyorlar, navbatlar, SWOT */
-const TIA = new Set([...[...YENGIL].filter(id => id !== 'p:tik'), 'p:plan:vaziyat', 'sun', 'day', 'p:plan:svc:bekat', 'p:plan:svc:metro',
-  'p:plan', 'p:plan:fn', 'p:plan:yashil', 'p:yashilbal', 'p:plan:landshaft', 'p:axo:oq', 'p:axo:kontekst', 'p:plan:qavat', 'p:plan:insol',
+const TIA = new Set([...[...YENGIL].filter(id => id !== 'p:tik'), 'p:plan:vaziyat', 'p:plan:svc:bekat', 'p:plan:svc:metro',
+  'p:plan', 'p:plan:fn', 'p:plan:yashil', 'p:yashilbal', 'p:plan:landshaft', 'p:axo:oq', 'p:axo:kontekst', 'p:plan:qavat',
   'p:plan:svc:maktab', 'p:plan:svc:poliklinika', 'p:ehtiyoj', 'p:norm', 'p:plan:navbat', 'p:navbatlar',
   // 17.12 (albom): yangi uslubdagi iqtisodiy sahifalar — chizmadon/albom; «Sezgirlik va SWOT» eski «SWOT tahlili» (p:page:swot) oʻrnini oladi, u Batafsilda qoladi
   // «Koʻrsatkichlar» (p:page:a:tik) — TIK jadvali (p:tik) va yer balansi (p:balans) oʻrnida; p:tik Yengil va Batafsilda, p:balans Batafsilda qoladi.
   // «Ijtimoiy taʼminot» (p:page:a:ijt) bogʻcha xizmat radiusi rejasi (p:plan:svc:mtm) oʻrnida — u Batafsilda qoladi.
   // «Kvartira tarkibi» (p:page:a:kv) daha boʻyicha kvartirografiya varaqlari (p:aptblk:…, har dahaga bittadan) oʻrnida — ular Batafsilda qoladi
   // «Koʻchalar va transport» (p:page:a:kocha) transport sxemasi (p:plan:transport) va uning jadvali (p:transportbal) oʻrnida — ular Batafsilda qoladi
-  'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha']);
+  // «Quyosh va soya» (p:page:a:quyosh) quyosh yoʻli (sun), kun uzunligi (day) va insolyatsiya rejasi (p:plan:insol) oʻrnida — ular Batafsilda qoladi
+  'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh']);
 /** namuna maʼlumot (ERA5 ulanmagan) hech bir darajaga kirmaydi */
 const SAMPLE = new Set(['temp']);
 /** Render va boshqa xizmatlardan «Chizmadonga» yuborilganlar (i:…) — har darajada */

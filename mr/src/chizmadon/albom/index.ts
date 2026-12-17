@@ -28,6 +28,7 @@ import { ijtPage } from './ijtimoiy';
 import { kvPage, type KvInsol } from './kvartira';
 import type { SecPlan } from '../../core/apartments';
 import { kochaPage } from './kocha';
+import { quyoshPage, type QuGrid } from './quyosh';
 import { uaLoad } from './kesimks';
 import { deriveMemo } from '../../core/derive';
 import { PW, PH } from './uslub';
@@ -37,7 +38,7 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
@@ -56,7 +57,8 @@ export function axoIn(doc: Project): AxoIn | null {
 }
 
 export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar», «Ijtimoiy taʼminot»: TIK, meʼyor natijalari va xizmat radiusi (smetasiz ham chiqadi) */ lab?: () => { doc: Project; tep: TepRow[]; rules: Result[]; svc?: () => SheetSvc[] } | null;
-  /** «Kvartira tarkibi»: kvartira rejalari (planApartments, keshda) va Kvartiralar qadamida hisoblangan derazalar insolyatsiyasi (boʻlsa) */ kv?: () => { plans: SecPlan[]; insol: KvInsol | null } | null } = {}): PlanSrc[] {
+  /** «Kvartira tarkibi»: kvartira rejalari (planApartments, keshda) va Kvartiralar qadamida hisoblangan derazalar insolyatsiyasi (boʻlsa) */ kv?: () => { plans: SecPlan[]; insol: KvInsol | null } | null;
+  /** «Quyosh va soya»: Quyosh qadamida hisoblangan yer sathi insolyatsiyasi (boʻlsa; sahifa oʻzi hisoblamaydi) */ sun?: () => QuGrid | null } = {}): PlanSrc[] {
   void uaLoad();   // «Koʻchalar va transport» kesimi uchun Koʻchasoz siluetlari (alohida boʻlak) — sahifa chizilguncha yuklanadi
   let D: AlbomIn | null | undefined;
   const data = () => { if (D === undefined) { try { D = get(); } catch { D = null; } } return D; };
@@ -99,6 +101,13 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
       const D = deriveMemo(k.doc);
       const rules = k.rules.map(r => ({ id: r.id, status: r.status, value: r.value, limit: r.limit, unit: r.unit, bids: r.where?.bids }));
       const svg = kochaPage({ doc: k.doc, D, rules }, tr);
+      return svg ? page(svg) : null;
+    } },
+    { id: ALBOM_IDS[6], name: tr('Quyosh va soya'), on: true, role: 'page', get: () => {
+      const k = lab(); if (!k) return null;
+      let grid: QuGrid | null = null; try { grid = more.sun?.() ?? null; } catch { grid = null; }
+      const rules = k.rules.map(r => ({ id: r.id, status: r.status, value: r.value, limit: r.limit, unit: r.unit, bids: r.where?.bids, segs: r.where?.need?.segs }));
+      const svg = quyoshPage({ doc: k.doc, rules, grid }, tr);
       return svg ? page(svg) : null;
     } },
   ];
