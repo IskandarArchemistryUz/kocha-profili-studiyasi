@@ -20,6 +20,9 @@ export const VIEW: Record<string, ViewDef> = {
   shovqin: { styles: [['zona', 'Zonalar'], ['nyc', 'Binolar bilan'], ['kontur', 'Konturlar'], ['65', '≥ 65 dB'], ['nuqta', 'Nuqtalar']], pals: [['ISO 1996', ['#e9f0e4', '#d6e7b8', '#f3dd8a', '#f0a85c', '#d9603f', '#8e2c4f']], ['Pushti', ['#fde0ef', '#f9bcd8', '#f4a6c9', '#e0609c', '#c2416b', '#7a0f3c']], ['Bir tusli', ['#f1e9ec', '#e6d3da', '#d9b0be', '#c98299', '#ad4c6c', '#74203f']]], p0: 2, k: true },
   shamol: { styles: [['maydon', 'Tezlik'], ['oqim', 'Oqim chiziqlari'], ['roza', 'Faqat shamol guli']], pals: [['Yashil', ['#bfe3cf', '#5fb38a', '#2f8a66', '#145c40']], ['Moviy', ['#cfe3f5', '#7fb3e0', '#3a7fc2', '#16467e']], ['Toʻq sariq', ['#fde2bf', '#f6ad5f', '#e0782a', '#9c4512']]], k: true },
   xizmat: { styles: [['ikonka', 'Ikonkalar'], ['nuqta', 'Nuqtalar'], ['pufak', 'Pufakchalar'], ['qamrov', 'Qamrov radiusi']] },
+  // 17.12: «Reja» — bosh reja va yer uchastkalari
+  boshreja: { styles: [['funksiya', 'Funksiya'], ['strategiya', 'Strategiya'], ['qavat', 'Qavat chegarasi']], k: true },
+  uchastka: { styles: [['turi', 'Turar / noturar'], ['kontur', 'Kontur'], ['toifa', 'Yer toifasi']], k: true },
   raqobat: { styles: [['nuqta', 'Nuqtalar'], ['zichlik', 'Zichlik'], ['ikonka', 'Ikonkalar']], k: true },
   uylar: { stLabel: 'Koʻrsatish', styles: [['aholi', 'Aholi zichligi'], ['yosh', 'Uylar yoshi'], ['seysmik', 'Seysmik eʼtibor']], k: true,
     // uylar yoshi rangi (kanvas 16 / 16b)

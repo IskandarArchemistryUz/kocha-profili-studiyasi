@@ -17,9 +17,12 @@ export const LAYER_ICON: Record<string, string> = {
   oqim: '<path d="M3 7c4 0 6 4 9 4s5-4 9-4"/><path d="M3 13c4 0 6 4 9 4s5-4 9-4"/><path d="M18 5l3 2-3 2M18 11l3 2-3 2"/>',
   raqobat: '<circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/>',
   uylar: '<path d="M3 21V10l5-3 5 3v11"/><path d="M13 21V6h8v15"/><path d="M6 13h1M6 17h1M16 9h2M16 13h2M16 17h2"/>',
+  // 17.12: bosh reja — zonalar va qizil chiziq; yer uchastkalari — chegaralar toʻri
+  boshreja: '<path d="M3 3h18v18H3z"/><path d="M3 10h7v11M10 3v7h11"/><path d="M14 14l7 7" stroke-dasharray="2 2"/>',
+  uchastka: '<path d="M3 5l7-2 11 3-2 15-8-1-8 1z"/><path d="M10 3l1 17M3 12l17 1"/>',
   narx: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M12 13v5M10.5 14.2c0-.8.7-1.2 1.5-1.2s1.5.4 1.5 1.1c0 1.5-3 .9-3 2.4 0 .7.7 1.1 1.5 1.1s1.5-.4 1.5-1.2"/>',
 };
 /** Guruh ranglari: Yer, Iqlim, Shahar, Biznes */
-export const GROUP_COL: Record<string, string> = { yer: '#9a6b45', iqlim: '#d08a12', muhit: '#c2416b', shahar: '#2a8a7e', biznes: '#4c5bd4' };
+export const GROUP_COL: Record<string, string> = { yer: '#9a6b45', iqlim: '#d08a12', muhit: '#c2416b', shahar: '#2a8a7e', reja: '#b8432f', biznes: '#4c5bd4' };
 
 export function layerIcon(id: string): SVGSVGElement { const s = svgIcon(LAYER_ICON[id] ?? ''); s.classList.add('lic'); return s; }

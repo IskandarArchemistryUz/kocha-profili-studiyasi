@@ -1,0 +1,1 @@
+export{r as svgPdf}from"./pdf-DPo-h77r.js";
