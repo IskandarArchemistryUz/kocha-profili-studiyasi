@@ -237,30 +237,40 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
     return { items: await wallet.history(u.id) };
   });
 
+  /* 17.12 (toʻlov teshiklari): pul yechadigan yoʻllarda foydalanuvchi boʻyicha soʻrovlar chegarasi; egasi — faqat server hisobidan */
+  const payLimited = (u, reply, max = 60) => {
+    if (!limited(`pay:${u.id}`, max)) return false;
+    reply.code(429).send({ error: 'rate', message: 'juda koʻp soʻrov — bir daqiqadan keyin urinib koʻring' }); return true;
+  };
   app.post('/export/ticket', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
+    if (payLimited(u, reply)) return;
     const { items, areaHa, stateHash, project } = req.body ?? {};
-    return wallet.exportTicket(u.id, { items, areaHa, stateHash, project });
+    return wallet.exportTicket(u.id, { items, areaHa, stateHash, project, owner: isOwner(u) });
   });
 
-  app.post('/export/verify', async (req) => {
+  app.post('/export/verify', async (req, reply) => {
+    if (limited(`verify:${req.ip}`, 120)) return reply.code(429).send({ error: 'rate', message: 'juda koʻp soʻrov' });
     const t = wallet.verifyTicket(req.body?.ticket);
     return t ? { valid: true, items: t.items, stateHash: t.stateHash, expires: t.expires } : { valid: false };
   });
 
   app.post('/trial', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
-    return wallet.useTrial(u.id, req.body?.kind, req.body?.ref, req.body?.project, req.body?.areaHa);
+    if (payLimited(u, reply)) return;
+    return wallet.useTrial(u.id, req.body?.kind, req.body?.ref, req.body?.project, req.body?.areaHa, isOwner(u));
   });
 
   // 09.12: atrof hududi (toʻrtburchak / doira) — maydon boʻyicha tanga, bir hudud uchun bir marta
   app.post('/ctx/area', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
-    return wallet.useCtxArea(u.id, req.body?.areaHa, req.body?.ref, req.body?.project);
+    if (payLimited(u, reply)) return;
+    return wallet.useCtxArea(u.id, req.body?.areaHa, req.body?.ref, req.body?.project, isOwner(u));
   });
 
   app.post('/project/info', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
+    if (payLimited(u, reply, 120)) return;
     return wallet.projectInfo(u.id, req.body?.project, req.body?.areaHa);
   });
 

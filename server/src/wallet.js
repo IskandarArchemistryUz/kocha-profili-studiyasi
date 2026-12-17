@@ -2,7 +2,7 @@
    Balans — ledger yigʻindisi. Yechish foydalanuvchi qatorini qulflab (FOR UPDATE) bajariladi:
    bir vaqtda kelgan ikki soʻrov balansni minusga tushira olmaydi. */
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { priceOf, areaK, projectCap, TRIALS, TRIALS_PER_WEEK, GEN_FREE, ctxAreaCoins } from './prices.js';
+import { priceOf, areaK, projectCap, TRIALS, TRIALS_PER_WEEK, GEN_FREE, GEN_FREE_WEEK, ctxAreaCoins } from './prices.js';
 
 export class WalletError extends Error {
   constructor(code, msg, extra) { super(msg); this.code = code; Object.assign(this, extra); }
@@ -61,12 +61,27 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
   /** Loyiha shifti: shu loyihada qancha yechish mumkin (qolgan qismi bepul). Qatorni qulflaydi. */
   async function capIn(q, userId, project, areaHa, coins) {
     if (!project) return { pay: coins, spent: null, cap: null };
+    const ha = await areaIn(q, userId, project, areaHa);
+    const { rows } = await q.query(`SELECT spent, gen_used FROM project_spend WHERE user_id = $1 AND project = $2`, [userId, project]);
+    const cap = projectCap(ha), spent = rows[0].spent;
+    return { pay: Math.max(0, Math.min(coins, cap - spent)), spent, cap, genUsed: rows[0].gen_used, ha };
+  }
+  /**
+   * 17.12 (toʻlov teshiklari): loyiha maydoni brauzerdan keladi — shuning uchun u shu loyihada hech qachon kamaymaydi:
+   * narx va shift uchun shu paytgacha kelgan eng katta maydon olinadi (keyin 0 yuborib arzonlashtirib boʻlmaydi).
+   * Loyiha qatorini qulflaydi. project boʻlmasa — kelgan maydon (shift ham yoʻq).
+   */
+  async function areaIn(q, userId, project, areaHa) {
+    const a = Number(areaHa);
+    const reported = Number.isFinite(a) && a > 0 ? a : 0;
+    if (!project) return reported;
     if (!PROJ_RE.test(project)) throw new WalletError('bad_project', 'loyiha identifikatori notoʻgʻri');
     await q.query(`INSERT INTO project_spend (user_id, project) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [userId, project]);
-    const { rows } = await q.query(`SELECT spent, gen_used FROM project_spend WHERE user_id = $1 AND project = $2 FOR UPDATE`, [userId, project]);
-    const cap = projectCap(areaHa), spent = rows[0].spent;
-    return { pay: Math.max(0, Math.min(coins, cap - spent)), spent, cap, genUsed: rows[0].gen_used };
+    const { rows } = await q.query(
+      `UPDATE project_spend SET max_ha = GREATEST(max_ha, $3) WHERE user_id = $1 AND project = $2 RETURNING max_ha`, [userId, project, reported]);
+    return rows[0].max_ha;
   }
+  const lockUser = (q, userId) => q.query(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [userId]);
   async function addSpent(q, userId, project, coins, gen = 0) {
     if (!project) return;
     await q.query(`UPDATE project_spend SET spent = spent + $3, gen_used = gen_used + $4, updated_at = now() WHERE user_id = $1 AND project = $2`, [userId, project, coins, gen]);
@@ -76,11 +91,17 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
    * Toza eksport: narx serverda hisoblanadi, tanga yechiladi va imzolangan ruxsatnoma qaytadi.
    * Shu holatni (stateHash) shu fayllar toʻplamida qayta yuklash — bepul. project — loyiha shifti uchun.
    */
-  async function exportTicket(userId, { items, areaHa = 0, stateHash, project }) {
+  async function exportTicket(userId, { items, areaHa = 0, stateHash, project, owner = false }) {
     if (typeof stateHash !== 'string' || !/^[a-f0-9]{16,64}$/.test(stateHash)) throw new WalletError('bad_state', 'loyiha holati xeshi notoʻgʻri');
-    const p = priceOf(items, areaHa);
-    const bundle = p.items.join('+');
+    priceOf(items, 0);   // roʻyxat va id larni tranzaksiyadan oldin tekshirish
     return db.tx(async (q) => {
+      await lockUser(q, userId);   // 17.12: takroriy tekshiruv qulfdan keyin — parallel bosishda ikki marta yechilmasin
+      const ha = await areaIn(q, userId, project, areaHa);
+      const p = priceOf(items, ha);
+      const bundle = p.items.join('+');
+      // 17.12: egasi — server hisobidan (OWNER_EMAILS), brauzer belgisi emas: ruxsatnoma bepul
+      if (owner) return { ticket: makeTicket(userId, p.items, stateHash), price: p.coins, k: p.k, charged: 0, balance: await balance(userId, q), repeat: false, capped: false, owner: true };
+      if (bundle === 'mr.site') return siteIn(q, userId, p, stateHash, project, ha);
       const prev = await q.query(`SELECT coins FROM exports WHERE user_id = $1 AND bundle = $2 AND state_hash = $3`, [userId, bundle, stateHash]);
       let charged = 0, bal, capped = false;
       if (prev.rows.length) bal = await balance(userId, q);
@@ -94,6 +115,30 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
       }
       return { ticket: makeTicket(userId, p.items, stateHash), price: p.coins, k: p.k, charged, balance: bal, repeat: !!prev.rows.length, capped };
     });
+  }
+
+  /**
+   * 17.12: katta uchastkani ochish (mr.site). Oldin brauzer pogʻonasi (≤15 ga — bir xil xesh) bilan bir marta toʻlab,
+   * keyin uchastkani kattalashtirsa qayta soʻralmasdi. Endi: shu loyiha (yoki loyiha raqami boʻlmasa — xesh) uchun
+   * avval toʻlangan summa ayiriladi va faqat farq yechiladi; ochilgan maydon serverda (project_spend.site_ha) saqlanadi.
+   */
+  async function siteIn(q, userId, p, stateHash, project, ha) {
+    const key = project ? `p:${project}` : `h:${stateHash}`;
+    const { rows } = await q.query(`SELECT COALESCE(SUM(coins), 0)::int AS paid, COUNT(*)::int AS n FROM exports WHERE user_id = $1 AND bundle = 'mr.site' AND (state_hash = $2 OR state_hash LIKE $3)`,
+      [userId, stateHash, `${key}:%`]);
+    const paid = rows[0].paid, repeat = rows[0].n > 0;
+    let charged = 0, bal, capped = false;
+    if (p.coins > paid || !repeat) {
+      const want = Math.max(0, p.coins - paid);
+      const c = await capIn(q, userId, project, ha, want);
+      capped = c.pay < want;
+      bal = c.pay > 0 ? await debitIn(q, userId, c.pay, 'export', `mr.site@${key}:${p.coins}`, `k=${p.k}${project ? ` p=${project}` : ''}`) : await balance(userId, q);
+      await q.query(`INSERT INTO exports (user_id, bundle, state_hash, coins) VALUES ($1, 'mr.site', $2, $3) ON CONFLICT DO NOTHING`, [userId, `${key}:${p.coins}`, c.pay]);
+      await addSpent(q, userId, project, c.pay);
+      charged = c.pay;
+    } else bal = await balance(userId, q);
+    if (project) await q.query(`UPDATE project_spend SET site_ha = GREATEST(site_ha, $3) WHERE user_id = $1 AND project = $2`, [userId, project, ha]);
+    return { ticket: makeTicket(userId, p.items, stateHash), price: p.coins, k: p.k, charged, balance: bal, repeat: repeat && charged === 0, capped, siteHa: ha };
   }
 
   /** Ruxsatnomani tekshirish (serverda DXF/IFC yasashdan oldin ham shu ishlatiladi) */
@@ -111,15 +156,25 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
    * Ogʻir hisob: haftasiga TRIALS_PER_WEEK tasi bepul, keyin narx × k (loyiha shifti bilan).
    * gen («Variant taklif qil») — haftalik sinovga kirmaydi: har loyihada GEN_FREE tasi bepul.
    */
-  async function useTrial(userId, kind, ref, project, areaHa = 0) {
+  async function useTrial(userId, kind, ref, project, areaHa = 0, owner = false) {
     const t = TRIALS[kind];
     if (!t) throw new WalletError('bad_kind', `nomaʼlum hisob turi: ${kind}`);
-    const wk = weekKey(now()), coins = Math.round(t.coins * (t.mr ? areaK(areaHa) : 1));
+    const wk = weekKey(now());
     return db.tx(async (q) => {
+      const ha = t.mr ? await areaIn(q, userId, kind === 'gen' || project ? project : null, areaHa) : 0;
+      const coins = Math.round(t.coins * (t.mr ? areaK(ha) : 1));
+      if (owner) return { free: true, left: TRIALS_PER_WEEK, charged: 0, balance: await balance(userId, q), price: coins, owner: true };
       if (kind === 'gen') {
         if (!project) throw new WalletError('bad_project', 'loyiha koʻrsatilmagan');
-        const c = await capIn(q, userId, project, areaHa, coins);
-        if (c.genUsed < GEN_FREE) { await addSpent(q, userId, project, 0, 1); return { free: true, left: GEN_FREE - c.genUsed - 1, charged: 0, balance: await balance(userId, q), price: coins }; }
+        const c = await capIn(q, userId, project, ha, coins);
+        // 17.12: bepul generatsiya — loyihada GEN_FREE va hammasi boʻlib haftasiga GEN_FREE_WEEK (yangi loyiha raqami bilan cheksiz emas)
+        await q.query(`INSERT INTO trials (user_id, week, used) VALUES ($1, $2, 0) ON CONFLICT DO NOTHING`, [userId, wk]);
+        const w = (await q.query(`SELECT gen_used FROM trials WHERE user_id = $1 AND week = $2 FOR UPDATE`, [userId, wk])).rows[0].gen_used;
+        if (c.genUsed < GEN_FREE && w < GEN_FREE_WEEK) {
+          await addSpent(q, userId, project, 0, 1);
+          await q.query(`UPDATE trials SET gen_used = gen_used + 1 WHERE user_id = $1 AND week = $2`, [userId, wk]);
+          return { free: true, left: Math.min(GEN_FREE - c.genUsed - 1, GEN_FREE_WEEK - w - 1), charged: 0, balance: await balance(userId, q), price: coins };
+        }
         const bal = c.pay > 0 ? await debitIn(q, userId, c.pay, 'trial', `gen@${project}@${ref ?? randomUUID()}`) : await balance(userId, q);
         await addSpent(q, userId, project, c.pay, 1);
         return { free: false, left: 0, charged: c.pay, balance: bal, price: coins, capped: c.pay < coins };
@@ -130,7 +185,7 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
         await q.query(`UPDATE trials SET used = used + 1 WHERE user_id = $1 AND week = $2`, [userId, wk]);
         return { free: true, left: TRIALS_PER_WEEK - rows[0].used - 1, charged: 0, balance: await balance(userId, q), price: coins };
       }
-      const c = await capIn(q, userId, project, areaHa, coins);
+      const c = await capIn(q, userId, project, ha, coins);
       const bal = c.pay > 0 ? await debitIn(q, userId, c.pay, 'trial', `${kind}@${wk}@${ref ?? randomUUID()}`) : await balance(userId, q);
       await addSpent(q, userId, project, c.pay);
       return { free: false, left: 0, charged: c.pay, balance: bal, price: coins, capped: c.pay < coins };
@@ -141,27 +196,34 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
    * Atrof hududi (09.12): narx maydondan serverda hisoblanadi; bir xil ref (loyiha + hudud) ikkinchi marta yechilmaydi.
    * Haftalik bepul sinovlarga kirmaydi; loyiha shiftiga kiradi.
    */
-  async function useCtxArea(userId, areaHa, ref, project) {
+  async function useCtxArea(userId, areaHa, ref, project, owner = false) {
     const coins = ctxAreaCoins(areaHa);
     if (typeof ref !== 'string' || !/^[\w:.@,-]{4,160}$/.test(ref)) throw new WalletError('bad_ref', 'ref notoʻgʻri');
-    if (!coins) return { free: true, charged: 0, price: 0, balance: await balance(userId) };
+    if (!coins || owner) return { free: true, charged: 0, price: coins, balance: await balance(userId), ...(owner ? { owner: true } : {}) };
+    // 17.12: ref ni brauzer beradi — shu ref bilan kattaroq hudud endi bepul emas: kalitda narx ham bor,
+    // avval shu ref uchun toʻlangan summa ayiriladi va faqat farq yechiladi
     const key = `ctx@${ref}`;
     return db.tx(async (q) => {
-      const ex = await q.query(`SELECT 1 FROM ledger WHERE user_id = $1 AND reason = 'ctx' AND ref = $2`, [userId, key]);
-      if (ex.rows.length) return { free: false, already: true, charged: 0, price: coins, balance: await balance(userId, q) };
-      const c = await capIn(q, userId, project, 0, coins);
-      const bal = c.pay > 0 ? await debitIn(q, userId, c.pay, 'ctx', key) : await balance(userId, q);
+      await lockUser(q, userId);
+      const ex = await q.query(`SELECT COALESCE(SUM(-delta), 0)::int AS paid, COUNT(*)::int AS n FROM ledger WHERE user_id = $1 AND reason = 'ctx' AND (ref = $2 OR ref LIKE $3)`, [userId, key, `${key}#%`]);
+      const paid = ex.rows[0].paid;
+      if (ex.rows[0].n && paid >= coins) return { free: false, already: true, charged: 0, price: coins, balance: await balance(userId, q) };
+      const c = await capIn(q, userId, project, 0, coins - paid);
+      const bal = c.pay > 0 ? await debitIn(q, userId, c.pay, 'ctx', ex.rows[0].n ? `${key}#${coins}` : key) : await balance(userId, q);
       await addSpent(q, userId, project, c.pay);
-      return { free: false, charged: c.pay, price: coins, balance: bal, capped: c.pay < coins };
+      return { free: false, charged: c.pay, price: coins, balance: bal, capped: c.pay < coins - paid };
     });
   }
 
   /** Loyiha holati: shu paytgacha sarf, shift, bepul generatsiyalar qoldigʻi */
   async function projectInfo(userId, project, areaHa = 0) {
     if (!PROJ_RE.test(String(project ?? ''))) throw new WalletError('bad_project', 'loyiha identifikatori notoʻgʻri');
-    const { rows } = await db.query(`SELECT spent, gen_used FROM project_spend WHERE user_id = $1 AND project = $2`, [userId, project]);
+    const { rows } = await db.query(`SELECT spent, gen_used, max_ha, site_ha FROM project_spend WHERE user_id = $1 AND project = $2`, [userId, project]);
     const spent = rows[0]?.spent ?? 0, gen = rows[0]?.gen_used ?? 0;
-    return { spent, cap: projectCap(areaHa), k: areaK(areaHa), genFree: Math.max(0, GEN_FREE - gen) };
+    const a = Number(areaHa), ha = Math.max(Number.isFinite(a) && a > 0 ? a : 0, rows[0]?.max_ha ?? 0);
+    const wk = (await db.query(`SELECT gen_used FROM trials WHERE user_id = $1 AND week = $2`, [userId, weekKey(now())])).rows[0]?.gen_used ?? 0;
+    // siteHa — shu loyihada serverda ochilgan uchastka maydoni (17.12: katta uchastka ruxsati brauzer xotirasida emas)
+    return { spent, cap: projectCap(ha), k: areaK(ha), genFree: Math.max(0, Math.min(GEN_FREE - gen, GEN_FREE_WEEK - wk)), siteHa: rows[0]?.site_ha ?? 0 };
   }
 
   /**

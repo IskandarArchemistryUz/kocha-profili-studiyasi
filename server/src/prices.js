@@ -66,6 +66,9 @@ export function ctxAreaCoins(ha) {
 export const SIGNUP_BONUS = 15;
 export const TRIALS_PER_WEEK = 3;   // 14.11: egasi qarori (oldin 1)
 export const GEN_FREE = 3;
+/** 17.12 (toʻlov teshiklari): bepul generatsiya — har loyihada GEN_FREE, lekin hamma loyihalar boʻyicha haftasiga GEN_FREE_WEEK tadan oshmaydi
+ *  (loyiha raqamini brauzer beradi — yangi raqam bilan cheksiz bepul olinmasin) */
+export const GEN_FREE_WEEK = 9;
 /** 18.11 (egasi): bir xil daha va parametrlarda «Boshqa variant» — shuncha marta bepul (generatsiya brauzerda). Env VARIANT_FREE bilan oʻzgartiriladi */
 export const VARIANT_FREE = (() => { const v = parseInt(process.env.VARIANT_FREE ?? '', 10); return Number.isFinite(v) && v >= 0 ? v : 20; })();
 

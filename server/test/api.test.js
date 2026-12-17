@@ -268,3 +268,56 @@ describe('sovgʻa xabarnomalari', () => {
     expect((await post('/me/notices/seen', { upTo: 'x' }, a)).json()).toEqual({ ok: false });
   });
 });
+
+describe('toʻlov teshiklari (17.12)', () => {
+  const credit = async (c, n, ref) => app.wallet.credit((await get('/me', c)).json().id, n, 'gift', ref);
+  it('egasi — server hisobidan bepul (ruxsatnoma, ogʻir hisob, atrof); oddiy foydalanuvchi — pullik', async () => {
+    const b = await login('boss@mail.uz');
+    const t = (await post('/export/ticket', { items: ['mr.album'], areaHa: 30, stateHash: H }, b)).json();
+    expect(t).toMatchObject({ charged: 0, owner: true });
+    expect((await post('/export/verify', { ticket: t.ticket })).json().valid).toBe(true);
+    for (let i = 0; i < 5; i++) expect((await post('/trial', { kind: 'wind', areaHa: 30 }, b)).json()).toMatchObject({ free: true, charged: 0 });
+    expect((await post('/ctx/area', { areaHa: 5000, ref: 'p_o:1' }, b)).json()).toMatchObject({ free: true, charged: 0 });
+    const c = await login();
+    expect((await post('/export/ticket', { items: ['mr.album'], stateHash: H }, c)).statusCode).toBe(402);
+  });
+  it('loyiha maydoni kamaymaydi: keyin 0 yuborsa ham narx va shift eng katta maydondan', async () => {
+    const c = await login(); await credit(c, 500, 'g1');
+    expect((await post('/export/ticket', { items: ['mr.dxf'], areaHa: 27, stateHash: 'b'.repeat(16), project: 'p_m' }, c)).json()).toMatchObject({ k: 3, charged: 36 });
+    expect((await post('/export/ticket', { items: ['mr.dxf'], areaHa: 0, stateHash: 'c'.repeat(16), project: 'p_m' }, c)).json()).toMatchObject({ k: 3, charged: 36 });
+    expect((await post('/trial', { kind: 'gen', project: 'p_m', areaHa: 0 }, c)).json().price).toBe(3);
+    expect((await post('/project/info', { project: 'p_m', areaHa: 0 }, c)).json()).toMatchObject({ k: 3, cap: 495 });
+  });
+  it('bepul generatsiya: loyihada 3, hammasi boʻlib haftasiga 9 — yangi loyiha raqami bilan cheksiz emas', async () => {
+    const c = await login();
+    for (let p = 0; p < 3; p++) for (let i = 0; i < 3; i++) expect((await post('/trial', { kind: 'gen', project: `p_g${p}` }, c)).json().free).toBe(true);
+    expect((await post('/trial', { kind: 'gen', project: 'p_g9' }, c)).statusCode).toBe(402);
+    expect((await post('/project/info', { project: 'p_g9' }, c)).json().genFree).toBe(0);
+    tick(7 * 86400);
+    expect((await post('/trial', { kind: 'gen', project: 'p_g9' }, c)).json().free).toBe(true);
+  });
+  it('atrof hududi: shu ref bilan kattaroq hudud — faqat farq yechiladi, bepul emas', async () => {
+    const c = await login(); await credit(c, 30, 'g2');
+    expect((await post('/ctx/area', { areaHa: 1000, ref: 'p_c:1' }, c)).json()).toMatchObject({ charged: 1, balance: 29 });
+    expect((await post('/ctx/area', { areaHa: 1000, ref: 'p_c:1' }, c)).json()).toMatchObject({ already: true, charged: 0 });
+    expect((await post('/ctx/area', { areaHa: 14000, ref: 'p_c:1' }, c)).json()).toMatchObject({ charged: 15, price: 16, balance: 14 });
+    expect((await post('/ctx/area', { areaHa: 14000, ref: 'p_c:1' }, c)).json()).toMatchObject({ already: true, charged: 0, balance: 14 });
+  });
+  it('katta uchastka: kattalashtirsa farq yechiladi, ochilgan maydon serverda', async () => {
+    const c = await login(); await credit(c, 100, 'g3');
+    const site = (ha, h) => post('/export/ticket', { items: ['mr.site'], areaHa: ha, stateHash: h, project: 'p_s' }, c).then(r => r.json());
+    expect(await site(3, 'd'.repeat(16))).toMatchObject({ charged: 10, siteHa: 3 });
+    expect(await site(3, 'd'.repeat(16))).toMatchObject({ charged: 0, repeat: true });
+    expect(await site(27, 'd'.repeat(16))).toMatchObject({ price: 30, charged: 20, siteHa: 27 });   // k 3: 30 − 10
+    expect((await post('/project/info', { project: 'p_s' }, c)).json().siteHa).toBe(27);
+    // loyiha raqamisiz (eski mijoz): bir xil xesh bilan kattaroq maydon — ham farq
+    expect((await post('/export/ticket', { items: ['mr.site'], areaHa: 3, stateHash: 'e'.repeat(16) }, c)).json()).toMatchObject({ charged: 10 });
+    expect((await post('/export/ticket', { items: ['mr.site'], areaHa: 12, stateHash: 'e'.repeat(16) }, c)).json()).toMatchObject({ price: 20, charged: 10 });
+  });
+  it('soʻrovlar chegarasi: daqiqasiga 60 tadan koʻp ruxsatnoma — 429', async () => {
+    const c = await login(); await credit(c, 1000, 'g4');
+    let last;
+    for (let i = 0; i < 61; i++) last = await post('/export/ticket', { items: ['mr.png'], stateHash: H }, c);
+    expect(last.statusCode).toBe(429);
+  });
+});

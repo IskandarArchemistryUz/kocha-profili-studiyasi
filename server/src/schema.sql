@@ -356,3 +356,9 @@ CREATE TABLE IF NOT EXISTS project_assign (
 
 -- nusxani kim saqlagani (jamoadagi muharrir boʻlishi mumkin)
 ALTER TABLE project_versions ADD COLUMN IF NOT EXISTS by_user BIGINT;
+
+-- 17.12.2026 (toʻlov teshiklari): loyiha maydoni pasaymaydi (eng kattasi saqlanadi), katta uchastka ochilgani serverda,
+-- haftalik bepul generatsiya chegarasi (soxta loyiha raqamlari bilan cheksiz bepul generatsiya boʻlmasin)
+ALTER TABLE project_spend ADD COLUMN IF NOT EXISTS max_ha DOUBLE PRECISION NOT NULL DEFAULT 0;
+ALTER TABLE project_spend ADD COLUMN IF NOT EXISTS site_ha DOUBLE PRECISION NOT NULL DEFAULT 0;
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS gen_used INT NOT NULL DEFAULT 0;
