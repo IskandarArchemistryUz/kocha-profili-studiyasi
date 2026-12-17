@@ -23,7 +23,7 @@ test('Albom TIA: Pul oqimi va Sezgirlik sahifalari jonli loyihadan', async ({ pa
     await page.click('#chStLvl [data-lvl=tia]'); await page.click('#chStGo');
   } else {
     await page.click('#chTarkib'); await expect(page.locator('#chTarkibDlg #chMats .ch-mat').first()).toBeVisible();
-    await page.click('#chTkLvl [data-lvl=tia]'); await expect(page.locator('#chTkLvl [data-lvl=tia]')).toHaveAttribute('aria-checked', 'true');
+    await page.click('#chTkLvl [data-lvl=tia]'); await expect(page.locator('#chTkLvl [data-lvl=tia]')).toHaveAttribute('aria-checked', 'true', { timeout: 60_000 });
     await page.keyboard.press('Escape');
   }
   await expect(page.locator('.ch-page svg').first()).toBeVisible({ timeout: 60_000 });
@@ -38,5 +38,38 @@ test('Albom TIA: Pul oqimi va Sezgirlik sahifalari jonli loyihadan', async ({ pa
     const txt = (await pg.textContent()) ?? '';
     for (const k of keys) expect(txt, `${t}: ${k}`).toContain(k);
     if (shots) { await page.waitForTimeout(600); await page.locator('.ch-stage').screenshot({ path: `${shots}/albom-${t.split(' ')[0].toLowerCase()}.png` }); }
+  }
+});
+
+test('Albom TIA: yangi sahifalar inglizcha va ruscha', async ({ page }) => {
+  test.setTimeout(240_000);
+  for (const [lang, names] of [['en', ['Cash flow and phasing', 'Sensitivity and SWOT']], ['ru', ['Денежный поток и очерёдность', 'Чувствительность и SWOT']]] as const) {
+    await page.addInitScript(l => { sessionStorage.setItem('chz-sodda-test', '1'); localStorage.setItem('chz-ui', 'sodda'); localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); localStorage.setItem('i18n-miss', '1'); }, lang);
+    await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
+    await page.goto('./');
+    await page.setInputFiles('#file', { name: 'etalon-yt.json', mimeType: 'application/json', buffer: fs.readFileSync(FX) });
+    await expect(page).toHaveURL(/#\/p\/p_/); await page.waitForFunction(() => !!(window as unknown as { __mr?: { store?: unknown } }).__mr?.store);
+    await page.click('#chOpen');
+    if (await page.locator('.ch-start .ch-stbox').isVisible().catch(() => false)) { await page.click('#chStLvl [data-lvl=tia]'); await page.click('#chStGo'); }
+    else {
+      await page.click('#chTarkib'); await expect(page.locator('#chTarkibDlg #chMats .ch-mat').first()).toBeVisible();
+      await page.click('#chTkLvl [data-lvl=tia]'); await expect(page.locator('#chTkLvl [data-lvl=tia]')).toHaveAttribute('aria-checked', 'true', { timeout: 60_000 });
+      await page.keyboard.press('Escape');
+    }
+    await expect(page.locator('.ch-page svg').first()).toBeVisible({ timeout: 60_000 });
+    const uz: string[] = [];
+    for (const t of names) {
+      const row = page.locator('#chSPages .ch-srow', { has: page.locator('.nm', { hasText: t }) }).first();
+      await expect(row).toBeVisible(); await row.click();
+      const pg = page.locator('.ch-page svg').first();
+      await expect(pg).toContainText(new RegExp(t, 'i'));
+      const txt = (await pg.textContent()) ?? '';
+      // sahifa matnida oʻzbekcha soʻz qolmasin (SWOT bandlari — Lab qoidalari matni, ular alohida lugʻatda)
+      for (const w of ['navbat', 'xonadon', 'Foyda', 'xarajat', 'tushum', 'eskrou', 'jamgʻarma', 'Taxminlar', 'zaxira']) if (txt.includes(w)) uz.push(`${t}: ${w}`);
+      if (shots) { await page.waitForTimeout(500); await page.locator('.ch-stage').screenshot({ path: `${shots}/albom-${lang}-${names.indexOf(t)}.png` }); }
+    }
+    const miss = await page.evaluate(() => [...((window as unknown as { __i18nMiss?: Set<string> }).__i18nMiss ?? [])]);
+    console.log(lang, 'MISS', JSON.stringify(miss.slice(0, 40)));
+    expect(uz, lang).toEqual([]);
   }
 });

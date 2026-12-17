@@ -4,8 +4,9 @@
  *  · jadvallar rangsiz klassik (nom | birlik | miqdor, ingichka chiziqlar), meʼyordan farq — yuqori indeks va izoh;
  *  · iqtisodiy grafikda koʻpi bilan bitta tus (koʻk) + zarar uchun qizil; navbatlarga alohida rang berilmaydi;
  *  · aksent sariq faqat bitta obyektda (bogʻcha). Svetofor, progress chiziq, gistogramma yoʻq.
- * Birlik — kanvas pikseli (A3 landshaft sahifaning mazmun qismi ≈ 1032 × 680); Chizmadon katakka butunicha sigʻdiradi.
+ * Birlik — kanvas pikseli (A3 landshaft albom katagi nisbati ≈ 1176 × 680); Chizmadon katakka butunicha sigʻdiradi.
  */
+import { tr, getLang } from '../../i18n';
 export const INK = '#1d1d1b', MUT = '#6b6c65', PAPER = '#fdfdfc', RULE = '#dcddd7', GRID = '#e6e6e1', HAIR = '#c9cac3';
 /** foyda / tushum — koʻk; zarar — qizil; diverging oʻrtasi — kulrang (dataviz validatoridan oʻtgan: protan ΔE 18,5) */
 export const TUSH = '#1f5a9e', NEG = '#b23a2e', MID = '#efefeb', ACC = '#f0b323';
@@ -24,8 +25,8 @@ export const n2 = (v: number): string => (Math.round(v * 100) / 100).toString();
 export const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** oʻzbekcha son: minglar boʻshliq bilan, kasr vergul bilan, manfiy — «−» */
 export function num(v: number, d = 0): string {
-  const [a, b] = Math.abs(v).toFixed(d).split('.');
-  return (v < 0 && Number(Math.abs(v).toFixed(d)) !== 0 ? '−' : '') + a.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (b ? ',' + b : '');
+  const [a, b] = Math.abs(v).toFixed(d).split('.'), en = getLang() === 'en';   // ilova qoidasi (ui/dom.ts): inglizchada 1,091.4, qolganlarida 1 091,4
+  return (v < 0 && Number(Math.abs(v).toFixed(d)) !== 0 ? '−' : '') + a.replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : '\u00a0') + (b ? (en ? '.' : ',') + b : '');
 }
 
 export interface TxO { fs?: number; w?: number; c?: string; a?: 'start' | 'middle' | 'end'; halo?: boolean; it?: boolean }
@@ -40,7 +41,8 @@ export const tw = (s: string, fs = 10, w = 400): number => s.length * fs * (w >=
 /** soʻz boʻyicha qatorlarga boʻlish */
 export function wrap(s: string, width: number, fs = 10, w = 400): string[] {
   const out: string[] = []; let cur = '';
-  for (const wd of s.split(/[ \t\n]+/).filter(Boolean)) {   // boʻlinmas boʻshliq (minglar) — soʻz ichida
+  // raqam va uning birligi («21,2 %», «12 m») bir qatorda qoladi
+  for (const wd of s.replace(/(\d) (%|m²|m\b|м²|м\b|ga\b|га\b)/g, '$1\u00a0$2').split(/[ \t\n]+/).filter(Boolean)) {   // boʻlinmas boʻshliq (minglar) — soʻz ichida
     const t = cur ? cur + ' ' + wd : wd;
     if (cur && tw(t, fs, w) > width) { out.push(cur); cur = wd; } else cur = t;
   }
@@ -59,7 +61,7 @@ export const sup = (x: number, y: number, n: number | string, c = INK): string =
 /** klassik jadval: sarlavha | birlik | miqdor; qatorlar: [nom, birlik, qiymat, izoh raqami?] */
 export function ktable(x: number, y: number, w: number, title: string, rows: (string | number | undefined)[][], o: { c2?: number; c3?: number; fs?: number } = {}): { svg: string; h: number } {
   const fs = o.fs ?? 10, c3 = o.c3 ?? 62, c2 = o.c2 ?? 58, rh = fs * 1.55 + 2, xv = x + w, xu = xv - c3 - 8;
-  let g = tx(x, y + 11, title, { fs: 11, w: 600 }) + tx(xu, y + 11, 'birlik', { fs, c: MUT, a: 'end' }) + tx(xv, y + 11, 'miqdor', { fs, c: MUT, a: 'end' });
+  let g = tx(x, y + 11, title, { fs: 11, w: 600 }) + tx(xu, y + 11, tr('birlik'), { fs, c: MUT, a: 'end' }) + tx(xv, y + 11, tr('miqdor'), { fs, c: MUT, a: 'end' });
   let yy = y + 17;
   g += `<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(xv)}" y2="${n2(yy)}" stroke="${INK}" stroke-width=".8"/>`;
   rows.forEach(r => {
