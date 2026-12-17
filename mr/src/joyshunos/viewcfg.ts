@@ -17,7 +17,7 @@ export const VIEW: Record<string, ViewDef> = {
   nishab: { styles: [['toifa', 'Toifalar'], ['strelka', 'Strelkalar bilan']], k: true },
   // 17.12: «Reja» — bosh reja va yer uchastkalari (#840/#841 tahrir qilayotgan qatorlardan uzoqda)
   boshreja: { styles: [['funksiya', 'Funksiya'], ['strategiya', 'Strategiya'], ['qavat', 'Qavat chegarasi']], k: true },
-  uchastka: { styles: [['turi', 'Turar / noturar'], ['kontur', 'Kontur'], ['toifa', 'Yer toifasi']], k: true },
+  uchastka: { styles: [['turi', 'Turi'], ['kontur', 'Kontur'], ['toifa', 'Yer toifasi']], k: true },
   issiqlik: { styles: [['sirt', 'Sirt'], ['jurnal', 'Jurnal'], ['binolar', 'Binolar'], ['doglar', 'Issiq dogʻlar'], ['kochalar', 'Koʻchalar va tomlar'], ['izoterma', 'Izotermalar'], ['geks', 'Geksagon']], pals: [['Klassik', ['#2c6fb0', '#79b0d6', '#cfe3ee', '#f4f1e6', '#f7c9a0', '#ee8a5a', '#c43b2e']], ['Magma', ['#fcfdbf', '#fec488', '#fc8961', '#e85362', '#b73779', '#721f81', '#2c115f']], ['Faqat issiq', ['#fff5eb', '#fee6ce', '#fdd0a2', '#fdae6b', '#fd8d3c', '#e6550d', '#a63603']]], k: true },
   // 03.12 (egasi, maket V4-Joy-Shovqin): «Nuqtalar» — mayda zich nuqta toʻri (kattalik va rang daraja bilan oʻsadi); «Bir tusli» — bitta tus, tungi rejimda teskari yorugʻlik (PAL_DARK); egasi roziligi bilan sukut palitra (p0)
   shovqin: { styles: [['zona', 'Zonalar'], ['nyc', 'Binolar bilan'], ['kontur', 'Konturlar'], ['65', '≥ 65 dB'], ['nuqta', 'Nuqtalar']], pals: [['ISO 1996', ['#e9f0e4', '#d6e7b8', '#f3dd8a', '#f0a85c', '#d9603f', '#8e2c4f']], ['Pushti', ['#fde0ef', '#f9bcd8', '#f4a6c9', '#e0609c', '#c2416b', '#7a0f3c']], ['Bir tusli', ['#f1e9ec', '#e6d3da', '#d9b0be', '#c98299', '#ad4c6c', '#74203f']]], p0: 2, k: true },
