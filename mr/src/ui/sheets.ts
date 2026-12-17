@@ -85,7 +85,9 @@ export interface SheetsHost {
   /** qaysi varaqdan boshlash (V3 ramkasidan) */
   start?: number;
   /** aksonometriya rasmi (sahnadan, tanlangan uslub va koʻrinish bilan): data URL */
-  axo?: (look: NonNullable<SheetOpts['axo']>['look'], view: string | undefined, detail: boolean, ratio: number, labels?: boolean, gstyle?: string, edit?: AxoEdit) => string;
+  axo?: (look: NonNullable<SheetOpts['axo']>['look'], view: string | undefined, detail: boolean, ratio: number, labels?: boolean, gstyle?: string, edit?: AxoEdit, ang?: { az: number; tilt: number }) => string;
+  /** 17.12: sahnadagi akso burchagi (sahna hozir yoki varaqlarga oʻtishdan oldin akso koʻrinishida boʻlgan; boʻlmasa — null) */
+  axoAngle?: () => { az: number; tilt: number } | null;
   /** c77: oxirgi akso rasmidagi binolar (rasmda bosib tanlash) va sahnada maʼlumoti bor qatlamlar */
   axoPicks?: () => AxoPick[];
   axoLayers?: () => AxoLayerId[];
@@ -241,6 +243,12 @@ function albumHasOf(doc: Project, host: SheetsHost): AlbumHas {
 /** «Yuklab toʻldirish»: muharrirda yuklab, keyin varaqlar yangi atrof bilan chiziladi (atrof — oyna ochilgandagi nusxa edi) */
 const fillOf = (host: SheetsHost, after: () => void): ((k: FillKind) => Promise<FillRes>) | undefined => host.fill
   ? async k => { const r = await host.fill!(k); host.ctx = host.ctxNow?.() ?? host.ctx; after(); return r; } : undefined;
+/** 17.12: akso varagʻi burchagi — 4 tomon (kamera qayerdan qaraydi) va balandlik; sukut — sahnadagi akso (225°, 39°) */
+const AXO_SIDES: [number, string][] = [[225, 'Janubi-gʻarbdan'], [135, 'Janubi-sharqdan'], [315, 'Shimoli-gʻarbdan'], [45, 'Shimoli-sharqdan']];
+const AXO_TILTS = [30, 39, 50, 65];
+const axoAng = (o: SheetOpts): { az: number; tilt: number } => ({ az: typeof o.axo?.az === 'number' ? o.axo.az : 225, tilt: typeof o.axo?.tilt === 'number' ? o.axo.tilt : 39 });
+/** Sahnadagi akso burchagi (sahna akso koʻrinishida boʻlmagan boʻlsa — null, sukut qoladi) */
+const sceneAxo = (host: SheetsHost): { az: number; tilt: number } | null => host.axoAngle?.() ?? null;
 export function openGraphics(host: SheetsHost): void {
   if (host.doc.sheets?.length || legacyAlbum()) { openSheets(host); return; }
   const doc = host.doc, plans = planApartments(doc), houses = houseTypes(doc);
@@ -255,6 +263,8 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     ? syncCostSheet(doc, syncStageSheet(doc, syncSecSheets(doc, syncCutSheets(doc, own?.length ? upgradeSheets(doc, own) : defaultSheets(doc)))))
     : syncSecSheets(doc, syncCutSheets(doc, own)));
   try { localStorage.setItem(`mr-sheets-v${SET_V}:${doc.id}`, '1'); } catch { /* */ }
+  // 17.12 (egasi): burchagi yoʻq akso varaqlar — sahnadagi joriy aksonometriya burchagidan (avval doim sukut 225°/39° edi)
+  { const g = sceneAxo(host); if (g) sheets = sheets.map(sh => { const ax = (sh.opts as Partial<SheetOpts>).axo; return (sh.opts as Partial<SheetOpts>).mode === 'akso' && ax?.az == null && !ax?.view ? { ...sh, opts: { ...sh.opts, axo: { ...(ax ?? {}), ...g } } } : sh; }); }
   let styles = [...(doc.sheetStyles ?? [])];
   let cur = Math.max(0, Math.min(sheets.length - 1, host.start ?? 0));
   let open: string | null = null, zoom = 0, loupe = false, hand = false;
@@ -279,7 +289,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   const plans = planApartments(doc), houses = houseTypes(doc);
   const axoCache = new Map<string, { url: string; picks: AxoPick[] }>();
   /** c77: akso rasmi kaliti (namuna, kamera, soya, yozuvlar, nisbat, shablon va muharrir sozlamasi) */
-  const axoKey = (o: SheetOpts) => { const L = sheetLayout(o); return `${o.axo?.look ?? 'oq'}|${o.axo?.view ?? ''}|${o.axo?.shadow !== false}|${o.axo?.labels === true}|${(L.vw / L.vh).toFixed(2)}|${o.gstyle ?? ''}|${axoEditKey(normAxoEdit(o.axo?.edit))}`; };
+  const axoKey = (o: SheetOpts) => { const L = sheetLayout(o), g = axoAng(o); return `${o.axo?.look ?? 'oq'}|${o.axo?.view ?? ''}|${g.az}/${g.tilt}|${o.axo?.shadow !== false}|${o.axo?.labels === true}|${(L.vw / L.vh).toFixed(2)}|${o.gstyle ?? ''}|${axoEditKey(normAxoEdit(o.axo?.edit))}`; };
   /** c77: muharrirda tanlangan bino (faqat panel holati) va sahnadagi qatlamlar */
   let axSel: string | null = null;
   const axLayers = new Set<AxoLayerId>(host.axoLayers?.() ?? AXO_LAYER_IDS);
@@ -315,7 +325,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     if (o.mode === 'akso') {
       const L = sheetLayout(o), key = axoKey(o), ed = normAxoEdit(o.axo?.edit);
       let shot = axoCache.get(key);
-      if (!shot && host.axo) { const url = host.axo(o.axo?.look ?? 'oq', o.axo?.view, o.axo?.shadow !== false, L.vw / L.vh, o.axo?.labels === true, o.gstyle, ed); shot = { url, picks: host.axoPicks?.() ?? [] }; axoCache.set(key, shot); }
+      if (!shot && host.axo) { const url = host.axo(o.axo?.look ?? 'oq', o.axo?.view, o.axo?.shadow !== false, L.vw / L.vh, o.axo?.labels === true, o.gstyle, ed, axoAng(o)); shot = { url, picks: host.axoPicks?.() ?? [] }; axoCache.set(key, shot); }
       const url = shot?.url;
       // c77: loyiha binolariga aniq rang berilgan boʻlsa — uslub 4–6 legendasi (sinf ranglari) notoʻgʻri boʻlib qoladi, koʻrsatilmaydi
       const lg = ed?.col?.loyiha ? [] : host.axoLegend?.(o.axo?.look ?? 'oq') ?? [];
@@ -372,6 +382,24 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     return h('div', { class: 'field pg-field' }, h('label', {}, tr('Kulrang tusi')),
       swRow({ id: 'shPGrey', attr: 'grey', hexId: 'shPGreyHex', title: tr('Kulrang tusi'), cp: tr('Parsellar rangi'), sw: PARCEL_GREYS, cur, put, live: v => { val.textContent = v; } }),
       h('span', { class: 't-small' }, tr('och → toʻq'), ' · ', val));
+  };
+  /* 17.12 (egasi): akso varagʻida kamera burchagi — qaysi tomondan qarash (4 burchak, ±15°), balandlik, sahnadan olish yoki saqlangan koʻrinish */
+  const axoAngleUi = (o: SheetOpts): HTMLElement[] => {
+    const tile = (attrs: Record<string, unknown>, t: string, sub: string) => h('button', { class: 'tile', title: sub || null, ...attrs }, h('b', {}, t), sub ? h('span', { class: 'sub' }, sub) : '');
+    const g = axoAng(o), byView = !!o.axo?.view && (host.views ?? []).some(v => v.id === o.axo?.view);
+    const setAng = (az: number, tilt = g.tilt) => set({ axo: { ...(o.axo ?? {}), view: undefined, az: ((Math.round(az) % 360) + 360) % 360, tilt } });
+    const scn = host.axoAngle?.() ?? null;
+    return [
+      h('div', { class: 'glabel' }, h('span', {}, tr('Kamera burchagi')), h('span', { id: 'shAxAngV' }, byView ? tr('saqlangan koʻrinish') : `${g.az}° · ${g.tilt}°`)),
+      h('div', { class: 'tiles c2', id: 'shAxSide', role: 'radiogroup', 'aria-label': tr('Qaysi tomondan') }, ...AXO_SIDES.map(([az, t]) => tile({ 'data-az': az, role: 'radio', 'aria-pressed': !byView && g.az === az, onclick: () => setAng(az) }, tr(t), `${az}°`))),
+      h('div', { class: 'row', style: 'gap:6px' },
+        h('button', { class: 'btn btn-sm', id: 'shAxL', type: 'button', title: tr('Chapga 15° burish'), onclick: () => setAng(g.az - 15) }, '↺ 15°'),
+        h('button', { class: 'btn btn-sm', id: 'shAxR', type: 'button', title: tr('Oʻngga 15° burish'), onclick: () => setAng(g.az + 15) }, '↻ 15°'),
+        h('button', { class: 'btn btn-sm', id: 'shAxScene', type: 'button', disabled: !scn, title: scn ? `${scn.az}° · ${scn.tilt}°` : tr('Sahnada aksonometriya koʻrinishi tanlanmagan'), onclick: () => { if (scn) setAng(scn.az, scn.tilt); } }, tr('Sahnadagidek'))),
+      h('div', { class: 'glabel' }, h('span', {}, tr('Balandlik'))),
+      h('div', { class: 'seg sm', id: 'shAxTilt', role: 'group', 'aria-label': tr('Balandlik') }, ...AXO_TILTS.map(t => h('button', { 'data-tilt': t, 'aria-pressed': !byView && g.tilt === t, onclick: () => setAng(g.az, t) }, `${t}°`))),
+      h('div', { class: 'field' }, h('label', {}, tr('Saqlangan koʻrinish')), dropdown({ id: 'shView', 'aria-label': tr('Saqlangan koʻrinish'), onchange: v => set({ axo: { ...(o.axo ?? {}), view: v || undefined } }) }, [{ value: '', label: tr('Yoʻq — burchak boʻyicha'), selected: !byView }, ...(host.views ?? []).map(v => ({ value: v.id, label: v.name, selected: o.axo?.view === v.id }))])),
+      h('span', { class: 't-small' }, tr('Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).'))];
   };
   const set = (patch: Partial<SheetOpts>) => { const o = { ...O(), ...patch }; sheets[cur] = { ...sheets[cur], opts: o as unknown as Record<string, unknown> }; persist(); render(); };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(O())); } catch { /* */ } host.save(sheets, styles); };
@@ -647,7 +675,10 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
       h('button', { class: 'li frow', 'aria-expanded': isOpen, 'data-frow': id, onclick: () => { open = isOpen ? null : id; renderSide(); } }, h('span', { class: 'k' }, title), h('span', { class: 'v t-small' }, val), svgIcon(isOpen ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>')),
       isOpen ? h('div', { class: 'frowin' }, ...body()) : '');
   };
-  function renderSide(): void {
+  /** 17.12 (egasi: «bitta narsani bossam yana tepaga chiqib qolyapti»): oʻng panel qayta chizilganda aylantirish joyi saqlanadi
+   *  (avval faqat render() saqlardi; ochish/yopish, rang tanlash, bino tanlash — renderSide() — panelni tepaga qaytarardi) */
+  function renderSide(): void { const keep = side.querySelector('.sh-scroll')?.scrollTop ?? 0; renderSide0(); const sc = side.querySelector('.sh-scroll'); if (sc) sc.scrollTop = keep; }
+  function renderSide0(): void {
     const o = O(), S = { ...SHEET_DEFAULT.show, ...o.show }, rec = recommendScale(ha, o.kind);
     view.classList.toggle('axpick', o.mode === 'akso' && (open === 'axo' || !!open?.startsWith('A:')));
     const decos: [keyof SheetOpts['show'], string][] = [['title', 'Sarlavha'], ['scaleBar', 'Masshtab chizgʻichi'], ['north', 'Shimol'], ['legend', 'Shartli belgilar'], ['frame', 'Ramka'], ['grid', 'Koordinata toʻri'], ['stamp', 'Shtamp'], ['plotTable', 'Yer uchastkalari jadvali'], ['situation', 'Vaziyat sxemasi'], ['band', 'Pastki lenta (oʻng ustun oʻrniga)'], ['normRefs', 'Meʼyor havolalari']];
@@ -675,7 +706,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
         h('h2', { class: 't-title' }, tr('Varaqlar')),
         h('p', { class: 't-small' }, tr('Masshtabli chizma: namunani tanlang, varaqni sozlang, yuklab oling yoki Chizmadonga yuboring.'))),
       h('div', { class: 'sh-scroll' },
-        h('div', { class: 'seg seg-wrap', id: 'shMode', role: 'tablist' }, ...([['reja', 'Reja'], ['qavat', 'Qavatlar'], ...(plans.length || o.mode === 'shaxmatka' ? [['shaxmatka', 'Shaxmatka'] as const] : []), ...(houses.length || o.mode === 'uy' ? [['uy', 'Uylar'] as const] : []), ['akso', 'Akso'], ...(multiStage(doc) || o.mode === 'fazalar' ? [['fazalar', 'Navbatlar'] as const] : []), ...((hasCost(doc) && tiaOn(doc)) || o.mode === 'tia' ? [['tia', 'TIK'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'smeta' ? [['smeta', 'Smeta'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'moliya' ? [['moliya', 'Moliya'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'sezgirlik' ? [['sezgirlik', 'Sezgirlik'] as const] : []), ...(hasCost(doc) || o.mode === 'swot' ? [['swot', 'SWOT'] as const] : []), ...(doc.cuts?.length || o.mode === 'kesim' ? [['kesim', 'Kesim'] as const] : []), ...(doc.sections?.length || o.mode === 'siluet' ? [['siluet', 'Fasad'] as const] : [])] as const).map(([k, t]) => h('button', { role: 'tab', 'data-mode': k, 'aria-pressed': (o.mode ?? 'reja') === k, onclick: () => set({ mode: k }) }, tr(t)))),
+        h('div', { class: 'seg seg-wrap', id: 'shMode', role: 'tablist' }, ...([['reja', 'Reja'], ['qavat', 'Qavatlar'], ...(plans.length || o.mode === 'shaxmatka' ? [['shaxmatka', 'Shaxmatka'] as const] : []), ...(houses.length || o.mode === 'uy' ? [['uy', 'Uylar'] as const] : []), ['akso', 'Akso'], ...(multiStage(doc) || o.mode === 'fazalar' ? [['fazalar', 'Navbatlar'] as const] : []), ...((hasCost(doc) && tiaOn(doc)) || o.mode === 'tia' ? [['tia', 'TIK'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'smeta' ? [['smeta', 'Smeta'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'moliya' ? [['moliya', 'Moliya'] as const] : []), ...((hasCost(doc) && !tiaOn(doc)) || o.mode === 'sezgirlik' ? [['sezgirlik', 'Sezgirlik'] as const] : []), ...(hasCost(doc) || o.mode === 'swot' ? [['swot', 'SWOT'] as const] : []), ...(doc.cuts?.length || o.mode === 'kesim' ? [['kesim', 'Kesim'] as const] : []), ...(doc.sections?.length || o.mode === 'siluet' ? [['siluet', 'Fasad'] as const] : [])] as const).map(([k, t]) => h('button', { role: 'tab', 'data-mode': k, 'aria-pressed': (o.mode ?? 'reja') === k, onclick: () => { const g = k === 'akso' && o.axo?.az == null && !o.axo?.view ? sceneAxo(host) : null; set(g ? { mode: k, axo: { ...(o.axo ?? {}), ...g } } : { mode: k }); } }, tr(t)))),
         ...(o.mode === 'qavat' ? [
           h('div', { class: 'glabel' }, h('span', {}, tr('Namuna'))),
           h('div', { class: 'tiles c2' }, ...([['rang', 'Xonadonlar rangda', 'turi boʻyicha'], ['bir', 'Bir rang', 'oq-qora']] as const).map(([k, t, n]) => tile({ 'data-plook': k, 'aria-pressed': (o.plan?.look ?? 'rang') === k, onclick: () => set({ plan: { ...(o.plan ?? {}), look: k } }) }, tr(t), tr(n)))),
@@ -726,11 +757,10 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
         ...(o.mode === 'akso' ? [
           h('div', { class: 'glabel' }, h('span', {}, tr('Namuna'))),
           h('div', { class: 'tiles c2' }, ...([['oq', 'Oq maket'], ['funksiya', 'Funksiya ranglari'], ['fasad', 'Fasadlar'], ['figura', 'Figura-fon'], ['qoralama', 'Qoralama'], ['qavatlilik', 'Qavatlilik'], ['kontekst', 'Loyiha va kontekst'], ['demontaj', 'Saqlanadi va buziladi']] as const).map(([k, t]) => tile({ 'data-alook': k, 'aria-pressed': (o.axo?.look ?? 'oq') === k, onclick: () => set({ axo: { ...(o.axo ?? {}), look: k } }) }, tr(t), ''))),
-          h('div', { class: 'field' }, h('label', {}, tr('Kamera')), dropdown({ id: 'shView', 'aria-label': tr('Kamera'), onchange: v => set({ axo: { ...(o.axo ?? {}), view: v || undefined } }) }, [{ value: '', label: tr('Joriy aksonometriya'), selected: !o.axo?.view }, ...(host.views ?? []).map(v => ({ value: v.id, label: v.name, selected: o.axo?.view === v.id }))])),
+          ...axoAngleUi(o),
           h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Fasad derazalari'), h('span', { class: 'sub' }, tr('7-qadamdan'))), sw({ label: tr('Fasad derazalari'), on: o.axo?.shadow !== false, onchange: v => set({ axo: { ...(o.axo ?? {}), shadow: v } }) })),
           h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Yozuvlar'), h('span', { class: 'sub' }, tr('daha nomi va maydoni, UMN, koʻcha nomlari'))), sw({ id: 'shAxoLab', label: tr('Yozuvlar'), on: o.axo?.labels === true, onchange: v => set({ axo: { ...(o.axo ?? {}), labels: v } }) })),
-          h('span', { class: 't-small' }, tr('Kamera — saqlangan koʻrinishlardan; rasm sahnadan olinadi (masshtabsiz).')),
-          axoSection(o)] : []),
+                    axoSection(o)] : []),
         ...((o.mode ?? 'reja') === 'reja' ? [
         h('div', { class: 'glabel' }, h('span', {}, tr('Namuna')), h('span', {}, `${SHEET_KINDS.length} + ${tr('uslublar')}`)),
         h('div', { class: 'tiles c2 gx-kinds', role: 'radiogroup', 'aria-label': tr('Varaq turi') },
