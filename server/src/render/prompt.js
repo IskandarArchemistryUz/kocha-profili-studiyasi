@@ -93,6 +93,8 @@ const PEOPLE_GROUP = (a, b) => ` PEOPLE GROUP: the people from images ${a}–${b
 export const VIEW = Object.freeze({
   dron: 'cinematic drone shot: camera 80 to 120 metres above the ground, angled 35 degrees downward, slightly off-axis, 24 to 35 mm lens, revealing the building massing and the surrounding urban context; soft haze in the distance',
   detal: 'close-up architectural view at eye level, 50 mm lens, focusing on one facade: its panel system, structural rhythm, balconies, window frames, materials and textures at real-life scale; the street and other buildings softly out of focus',
+  /* 17.12 jonli sinov: «Yaqin kadr: odamlar» (Film uchun) — odamlar oldinda, loyiha orqada xira; yorugʻlik va fasl asl rasmdan */
+  yaqin: 'eye-level close-up with people for a film: 50 to 85 mm lens, camera about 3 metres from 2 to 4 people who fill the lower half of the frame at life size (heads near the upper third), sharp and natural; the buildings of this project stay recognisable behind them but softly out of focus (shallow depth of field, f/2); keep the light, time of day and season of the base image',
   ichkari: 'interior view from a living room on a middle floor of the main building, looking out through a large floor-to-ceiling window at the street and the neighbouring buildings of this project; modern interior with light wooden furniture in the foreground, 24 mm lens, balanced exposure between inside and outside',
 });
 const GEO_VIEW = 'GEOMETRY (highest priority): this is the SAME project seen from a new camera position. Keep every building exactly: footprint, height, number of floors, roof shape, window rhythm, facade materials and colours; keep the street layout, trees and paving. Do not add or remove buildings. Only the camera changes.';

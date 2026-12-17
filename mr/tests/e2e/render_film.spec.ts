@@ -58,7 +58,7 @@ test('17.12 Taxta «Film»: yaqin kadr (odamlar) + kadrlarni tartib bilan tanlas
   await page.waitForSelector('#rsBody', { state: 'attached' });
   await page.evaluate(async ([srcs, mime, names]) => {
     const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    const v = (srcs as string[]).map((b, i) => ({ id: `sMR${i + 1}`, name: (names as string[])[i] ?? `Rakurs ${i + 1}`, from: 'mr', subj: 'reja', t: new Date(Date.UTC(2026, 11, 17, 3, 0, i)).toISOString(), img: `data:${mime};base64,${b}`, w: 1600, h: 900 }));
+    const v = (srcs as string[]).map((b, i) => ({ id: `sMR${i + 1}`, name: (names as string[])[i] ?? `Rakurs ${i + 1}`, from: 'mr', subj: 'reja', t: new Date(Date.UTC(2026, 11, 17, 3, 0, i)).toISOString(), img: `data:${mime};base64,${b}`, w: 1600, h: 900, hint: 'CAMERA: 24 mm, as in the base image' }));
     await new Promise<void>((ok, no) => { const t = db.transaction('cache', 'readwrite'); t.objectStore('cache').put({ k: 'render-src', v, t: Date.now() }); t.oncomplete = () => ok(); t.onerror = () => no(t.error); });
   }, [SRCS, MIME, NAMES] as const);
   await page.goto('./render.html?asosiy=1#/s/sMR2');
@@ -73,6 +73,9 @@ test('17.12 Taxta «Film»: yaqin kadr (odamlar) + kadrlarni tartib bilan tanlas
   await page.locator('#rsDraftGo').click();
   await expect.poll(() => posted.length, { timeout: 15_000 }).toBe(1);
   expect(String(posted[0].extra)).toContain('sayoz fokus');
+  // 17.12 jonli sinov: yaqin kadr — yangi kamera (view yaqin), uslubsiz, rakurs tavsifi (24 mm) qoʻshilmaydi
+  expect(posted[0]).toMatchObject({ view: 'yaqin', style: '' });
+  expect(posted[0].hint).toBeUndefined();
   await expect(board.locator('.rs-node.res')).toHaveCount(1, { timeout: 20_000 });
   await expect(board.locator('.rs-node.res .cp b')).toContainText('Yaqin kadr');
   const yaqin = (await board.locator('.rs-node.res').first().getAttribute('data-node'))!;
@@ -106,10 +109,14 @@ test('17.12 Taxta «Film»: yaqin kadr (odamlar) + kadrlarni tartib bilan tanlas
   await expect(board.locator('.rs-node.vid')).toHaveCount(1, { timeout: 20_000 });
   await expect(page.locator('#rsFilm')).toHaveCount(0);
   await expect(page.locator('#rsTa')).not.toHaveValue(/Yaqin kadr \(close-up\)/);
-  await expect(board.locator('.rs-node.vid .cp b')).toContainText('Film');
+  await expect(board.locator('.rs-node.vid .cp b')).toHaveText('4 kadr · 10 s');   // 17.12: nomi «Film · 4 kadr · 10 s» — birinchi kadr (qush parvozi) nomi bilan emas
+  await expect(board.locator('.rs-node.vid .cp span').first()).toContainText('Film');
   await page.locator('#rsBoard .rs-zoom button[aria-label="Sigʻdirish"]').click();
   await page.waitForTimeout(300);
   await shot('3-film-tuguni');
+  // 17.12 jonli sinov: «Koʻrish» — sahnada aynan film videosi (oldin boshqa asosning rasmi ochilardi)
+  await page.locator('#rsNodeBar button', { hasText: 'Koʻrish' }).click();
+  await expect(page.locator('video').first()).toBeVisible({ timeout: 10_000 });
   expect(errs).toEqual([]);
 });
 

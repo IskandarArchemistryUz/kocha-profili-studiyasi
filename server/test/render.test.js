@@ -846,6 +846,14 @@ describe('render — prompt kompilyatori', () => {
     expect(p).not.toContain('keep EXACTLY the same camera angle');
     expect(p.indexOf('VIEW:')).toBeLessThan(p.indexOf('LIGHTING:'));
   });
+  it('17.12 jonli sinov: «Yaqin kadr» — VIEW yaqin: yangi kamera, odamlar kadrning pastki yarmida, loyiha orqada xira, uslubsiz — yorugʻlik asl rasmdan', () => {
+    const p = compilePrompt({ subj: 'reja', style: '', view: 'yaqin', fid: 'muvozanat' });
+    expect(p).toContain('VIEW: eye-level close-up with people');
+    expect(p).toContain('fill the lower half of the frame');
+    expect(p).toContain('Only the camera changes.');
+    expect(p).not.toContain('LIGHTING:');
+    expect(p).not.toContain('keep the camera angle');
+  });
   it('16.12: xizmat tavsifi (hint) — MATERIALS material bandiga, qolgani PROJECT DESCRIPTION geometriya oldiga; boshqaruv belgilari tozalanadi, 1500 belgi (Koʻchasoz zona pasporti)', () => {
     const hint = 'SCENE: residential courtyard of 4 sections (9 floors)\u0007 ZONES: playground, lawn ELEMENTS: 12 trees MATERIALS: lawn grass, light concrete pavers. RULES: keep every building in place';
     const p = compilePrompt({ subj: 'joy', style: 'foto', hint });
