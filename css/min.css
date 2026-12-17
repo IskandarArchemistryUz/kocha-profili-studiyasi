@@ -369,7 +369,7 @@ html.i18n .st{visibility:hidden}
 .st .xk b{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:19px;line-height:24px;font-weight:600;letter-spacing:-.01em}
 .st .xk b::before{content:'';width:8px;height:8px;border-radius:4px;background:var(--c);flex:none}
 .st .xk .xd{display:block;margin-top:6px;min-height:40px;font-size:14px;line-height:20px;color:var(--mut)}
-.st .xk .xf{display:block;position:relative;height:192px;margin-top:16px}
+.st .xk .xf{display:block;position:relative;height:192px;margin-top:16px;border:1px solid var(--hl);border-radius:10px;background:var(--card);overflow:hidden}   /* 17.12: maydon ramka ichida (xizmat.js 2-versiya) */
 .st .xk .xf canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .st .xk .xo{margin-top:10px;font-size:13px;line-height:18px;color:var(--mut2);transition:color .2s}
 .st .xk:hover .xo,.st .xk:focus-visible .xo{color:var(--fg)}

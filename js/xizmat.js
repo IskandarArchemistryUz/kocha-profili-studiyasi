@@ -1,277 +1,168 @@
-/* Bosh sahifa (07.12): «tirik» xizmat kartalari.
-   Har karta maydonida xizmat motivi nuqtalar bilan chiziladi — sahifa to‘rining panjarasida (qadam 6 px;
-   to‘r nuqtalari 18 px da, ya’ni har 3-katak), rangi — xizmat rangi (--c).
-   Motiv kichik kanvasga vektor bilan chiziladi (1 katak = 1 piksel): antialias qoplami = nuqta qiymati.
-   Ko‘ringanda bir marta chizilib chiqadi (1,4 s); sichqoncha ustida — motiv harakatlanadi, kursor atrofida nuqtalar suriladi;
-   sensorli ekranda — to‘liq ko‘ringan karta harakatlanadi; harakat kamaytirilgan rejimda — statik kadr. */
+/* Bosh sahifa (17.12, egasi: «sinov sahifasida juda chiroyli, saytda bunaqa emas»): «tirik» xizmat kartalari — 2-versiya.
+   07.12 dagi 1-versiya motivni 6 px nuqta toʻriga rastrlardi: qoʻpol koʻrinardi, fondagi nuqtalar bilan qoʻshilib ketardi va faqat sichqoncha ustida jonlanardi.
+   Endi har karta maydoni (.xf) ramka ichida toʻliq, tiniq vektor bilan chiziladi; doim sekin harakatda, kursorga javob beradi:
+   mr — nuqtali toʻr va daha · ks — strelkali oqim · joy — gorizontallar · bog — daraxt tojlari va yoʻlak · ys — gorizontallar va suv sathi ·
+   chz — varaq, reja qaytadan chiziladi · dk — fasad, derazalar, peshlavha · ren — zarralar binoga yigʻiladi.
+   Faqat koʻrinib turgan kartalar chiziladi; harakat kamaytirilgan rejimda — bitta statik kadr; sensorli ekranda — karta toʻliq koʻringanda harakatlanadi. */
 (function () {
-  var els = [].slice.call(document.querySelectorAll('.st .xk[data-m]'));
+  const els = [].slice.call(document.querySelectorAll('.st .xk[data-m]'));
   if (!els.length || !document.createElement('canvas').getContext) return;
-  var SP = 6, R = 70, STR = 6, T0 = 2.4, REV = 1.4, EF = 26;
-  var mm = function (q) { return !!(window.matchMedia && matchMedia(q).matches); };
-  var still = mm('(prefers-reduced-motion: reduce)'), touch = mm('(hover: none)');
-  var root = document.querySelector('.st.th') || document.body;
-  var C0 = [220, 217, 210, 1], dpr = 1, raf = 0, last = 0;
-
-  function rgba(css) {
-    var c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#000'; c.fillStyle = css;
-    var s = c.fillStyle;
-    if (s[0] === '#') return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16), 1];
-    var m = s.match(/[\d.]+/g); return [+m[0], +m[1], +m[2], m[3] === undefined ? 1 : +m[3]];
+  const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+  const still = mm('(prefers-reduced-motion: reduce)'), touch = mm('(hover: none)');
+  const rng = s0 => { let s1 = s0; return () => (s1 = (s1 * 16807) % 2147483647) / 2147483647; };
+  const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smt = v => { v = cl(v); return v * v * (3 - 2 * v); }, lerp = (a, b, t) => a + (b - a) * t;
+  /** marching squares: F (nx×ny, qadam s) dan lv sathidagi chiziqlar */
+  function iso(c, F, nx, ny, s, lv) {
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = F[j * nx + i], b = F[j * nx + i + 1], cc = F[(j + 1) * nx + i + 1], d = F[(j + 1) * nx + i], P = [], X = i * s, Y = j * s;
+      const e = (p, q, x0, y0, x1, y1) => { if ((p < lv) !== (q < lv)) { const u = (lv - p) / (q - p); P.push(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u); } };
+      e(a, b, X, Y, X + s, Y); e(b, cc, X + s, Y, X + s, Y + s); e(cc, d, X + s, Y + s, X, Y + s); e(d, a, X, Y + s, X, Y);
+      for (let k = 0; k + 3 < P.length; k += 4) { c.moveTo(P[k], P[k + 1]); c.lineTo(P[k + 2], P[k + 3]); }
+    }
   }
-  function rnd(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  var sm = function (a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  var A = function (a) { return 'rgba(0,0,0,' + a + ')'; };
-
-  /* ---- motivlar: (c — kichik kanvas konteksti, maydon koordinatasida; w, h — maydon o‘lchami, px; t — vaqt, s; k — karta) ---- */
-  function isoP(cx, cy, s) { return function (x, y, z) { return [cx + (x - y) * 0.866 * s, cy + (x + y) * 0.5 * s - (z || 0) * s]; }; }
-  function poly(c, P, pts) { c.beginPath(); for (var i = 0; i < pts.length; i++) { var q = P(pts[i][0], pts[i][1], pts[i][2]); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.closePath(); }
-  function box(c, P, b, lw) {          // b: [x0, y0, x1, y1, z] — orqadagini yopadi, so‘ng uch yuz va qirralar
-    var x0 = b[0], y0 = b[1], x1 = b[2], y1 = b[3], z = b[4];
-    var top = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], fy = [[x0, y1, 0], [x1, y1, 0], [x1, y1, z], [x0, y1, z]], fx = [[x1, y0, 0], [x1, y1, 0], [x1, y1, z], [x1, y0, z]];
-    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
-    [top, fy, fx].forEach(function (f) { poly(c, P, f); c.fill(); });
-    c.globalCompositeOperation = 'source-over'; c.lineWidth = lw; c.lineJoin = 'round';
-    poly(c, P, fy); c.fillStyle = A(0.16); c.fill(); c.strokeStyle = A(1); c.stroke();
-    poly(c, P, fx); c.fillStyle = A(0.42); c.fill(); c.stroke();
-    poly(c, P, top); c.fillStyle = A(0.05); c.fill(); c.stroke();
-  }
-  var M = {};
-  M.mr = function (c, w, h, t, k) {           // daha: perimetral seksiyalar, hovli; ustida — qavatlar «nafas oladi»
-    var D = [[0, 0, 15, 7, 7], [15, 0, 36, 7, 12], [29, 7, 36, 21, 9], [20, 21, 36, 28, 5], [0, 21, 20, 28, 6], [0, 7, 7, 21, 8]];
-    var s = Math.min((w - 16) / (64 * 0.866), (h - 14) / (32 + 13)), P = isoP(w / 2 - 4 * 0.866 * s, h / 2 - 9.5 * s + 4, s);
-    c.lineWidth = 2.5; c.strokeStyle = A(0.45); poly(c, P, [[-4, -4], [40, -4], [40, 32], [-4, 32]]); c.stroke();
-    c.fillStyle = A(0.08); poly(c, P, [[7, 7], [29, 7], [29, 21], [7, 21]]); c.fill();
-    [[12, 11], [21, 16], [24, 10]].forEach(function (p, i) { var q = P(p[0], p[1], 0); c.beginPath(); c.arc(q[0], q[1] - 3, 3.6 + i * 0.4, 0, 6.283); c.fillStyle = A(0.55); c.fill(); });
-    D.map(function (b, i) { return [b[0], b[1], b[2], b[3], b[4] * (1 + 0.22 * Math.sin(t * 1.5 + i * 1.1))]; })
-      .sort(function (a, b) { return (a[0] + a[1]) - (b[0] + b[1]); }).forEach(function (b) { box(c, P, b, 4.2); });
-  };
-  M.ks = function (c, w, h, t) {             // chorraha: asfalt, chekkalar, oqayotgan bo‘lak chizig‘i, zebra, mashinalar
-    var hy = h * 0.5, hw = 42, vx = w * 0.6, vw = 42, L = Math.max(w, h) + 40, i;
-    c.fillStyle = A(0.13); c.fillRect(0, hy - hw / 2, w, hw); c.fillRect(vx - vw / 2, 0, vw, h);
-    c.lineWidth = 3; c.strokeStyle = A(0.45); c.beginPath();
-    c.moveTo(0, hy - hw / 2 - 12); c.lineTo(vx - vw / 2 - 12, hy - hw / 2 - 12); c.lineTo(vx - vw / 2 - 12, 0);
-    c.moveTo(vx + vw / 2 + 12, 0); c.lineTo(vx + vw / 2 + 12, hy - hw / 2 - 12); c.lineTo(w, hy - hw / 2 - 12);
-    c.moveTo(0, hy + hw / 2 + 12); c.lineTo(vx - vw / 2 - 12, hy + hw / 2 + 12); c.lineTo(vx - vw / 2 - 12, h);
-    c.moveTo(vx + vw / 2 + 12, h); c.lineTo(vx + vw / 2 + 12, hy + hw / 2 + 12); c.lineTo(w, hy + hw / 2 + 12); c.stroke();
-    c.lineWidth = 5; c.strokeStyle = A(1); c.beginPath();
-    c.moveTo(0, hy - hw / 2); c.lineTo(vx - vw / 2, hy - hw / 2); c.lineTo(vx - vw / 2, 0);
-    c.moveTo(vx + vw / 2, 0); c.lineTo(vx + vw / 2, hy - hw / 2); c.lineTo(w, hy - hw / 2);
-    c.moveTo(0, hy + hw / 2); c.lineTo(vx - vw / 2, hy + hw / 2); c.lineTo(vx - vw / 2, h);
-    c.moveTo(vx + vw / 2, h); c.lineTo(vx + vw / 2, hy + hw / 2); c.lineTo(w, hy + hw / 2); c.stroke();
-    c.lineWidth = 3.4; c.strokeStyle = A(0.75); c.setLineDash([12, 9]); c.lineDashOffset = -t * 30;
-    c.beginPath(); c.moveTo(0, hy); c.lineTo(vx - vw / 2 - 16, hy); c.moveTo(vx + vw / 2 + 16, hy); c.lineTo(w, hy);
-    c.moveTo(vx, 0); c.lineTo(vx, hy - hw / 2 - 16); c.moveTo(vx, hy + hw / 2 + 16); c.lineTo(vx, h); c.stroke(); c.setLineDash([]);
-    c.fillStyle = A(0.85);
-    for (i = 0; i < 4; i++) { var o = -hw / 2 + 5 + i * 9.5; c.fillRect(vx - vw / 2 - 13, hy + o, 10, 4.5); c.fillRect(vx + vw / 2 + 3, hy + o, 10, 4.5); c.fillRect(vx + o, hy - hw / 2 - 13, 4.5, 10); c.fillRect(vx + o, hy + hw / 2 + 3, 4.5, 10); }
-    c.fillStyle = A(1);
-    [[0, 1, 0.08], [0, 1, 0.5], [0, -1, 0.28], [0, -1, 0.76], [1, 1, 0.18], [1, -1, 0.62]].forEach(function (v) {
-      var d = ((v[2] * L + t * 30 * v[1]) % L + L) % L - 20;
-      if (v[0] === 0) { var y = hy + (v[1] > 0 ? hw / 4 : -hw / 4), x = v[1] > 0 ? d : w - d; if (Math.abs(x - vx) > vw / 2 + 4) c.fillRect(x - 8, y - 4, 16, 8); }
-      else { var x2 = vx + (v[1] > 0 ? -vw / 4 : vw / 4), y2 = v[1] > 0 ? d : h - d; if (Math.abs(y2 - hy) > hw / 2 + 4) c.fillRect(x2 - 4, y2 - 8, 8, 16); }
-    });
-  };
-
-  M.joy = function (c, w, h, t, k) {          // izoxronalar 5 · 10 · 15 daqiqa, atrof binolari, xizmat nuqtalari
-    var r = rnd(7), cx = w * 0.44, cy = h * 0.52, R0 = Math.min(w * 0.42, h * 0.6), i;
-    c.fillStyle = A(0.3);
-    for (i = 0; i < 26; i++) { var x = r() * w, y = r() * h, a = 9 + r() * 9, b = 8 + r() * 7; c.fillRect(x, y, a, b); }
-    [1, 0.64, 0.32].forEach(function (f, j) {
-      var Rk = R0 * f * (1 + 0.04 * Math.sin(t * 1.4 - j * 0.9));
-      c.beginPath();
-      for (var q = 0; q <= 64; q++) { var th = q / 64 * 6.2832, rr = Rk * (1 + 0.1 * Math.sin(3 * th + j) + 0.06 * Math.sin(5 * th + 2 * j)); var px = cx + Math.cos(th) * rr * 1.3, py = cy + Math.sin(th) * rr * 0.82; if (q) c.lineTo(px, py); else c.moveTo(px, py); }
-      c.closePath(); if (j === 2) { c.fillStyle = A(0.22); c.fill(); }
-      c.lineWidth = [4, 4.6, 5.4][j]; c.strokeStyle = A([0.6, 0.85, 1][j]); c.stroke();
-    });
-    var pr = (t * 0.25) % 1;
-    if (k.la > 0.01) { c.beginPath(); c.ellipse(cx, cy, R0 * pr * 1.3, R0 * pr * 0.82, 0, 0, 6.283); c.lineWidth = 4; c.strokeStyle = A(0.7 * (1 - pr) * k.la); c.stroke(); }
-    c.fillStyle = A(1);
-    [[cx, cy, 6.5], [cx + 54, cy - 30, 5], [cx - 66, cy + 22, 5], [cx + 22, cy + 48, 5], [cx - 34, cy - 46, 5]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], p[2], 0, 6.283); c.fill(); });
-  };
-
-  M.bog = function (c, w, h, t, k) {          // daraxt tojlari va yo‘lak; ustida — shamolda tebranadi
-    if (!k.trees || k.trees.w !== w) {
-      var r = rnd(11), T = []; T.w = w;
-      for (var n = 0; n < 600 && T.length < 14; n++) {
-        var x = 14 + r() * (w - 28), y = 14 + r() * (h - 28), rr = 12 + r() * 11, ok = true;
-        for (var i = 0; i < T.length; i++) if (Math.hypot(T[i][0] - x, T[i][1] - y) < (T[i][2] + rr) * 1.02) { ok = false; break; }
-        if (Math.abs(y - (h * 0.82 - x * 0.48 * h / w)) < rr + 10) ok = false;
-        if (ok) T.push([x, y, rr]);
+  const FX = {
+    mr(c, w, h, t, mx, my, A) {   // nuqtali toʻr; perimetral daha — toʻqroq, qavatlari «nafas oladi»; kursor atrofida yoyiladi
+      const s = 11, x0 = w * .24, x1 = w * .76, y0 = h * .18, y1 = h * .82, ix0 = w * .38, ix1 = w * .62, iy0 = h * .38, iy1 = h * .62;
+      for (let y = s / 2; y < h; y += s) for (let x = s / 2; x < w; x += s) {
+        const inB = x > x0 && x < x1 && y > y0 && y < y1 && !(x > ix0 && x < ix1 && y > iy0 && y < iy1), dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) || 1, k = Math.exp(-d * d / 3200);
+        c.fillStyle = A(inB ? 0.85 : 0.16 + 0.4 * k); c.beginPath(); c.arc(x + dx / d * k * 9, y + dy / d * k * 9, (inB ? 1.8 + 0.35 * Math.sin(t * 1.3 + (x + y) * 0.03) : 1.1) + k * 1.6, 0, 7); c.fill();
       }
-      k.trees = T;
+    },
+    ks(c, w, h, t, mx, my, A) {   // strelkali oqim: chapdan oʻngga, kursor atrofida aylanib oʻtadi
+      const s = 18, a2 = 1600; c.lineWidth = 1.3; c.lineCap = 'round';
+      for (let y = s / 2; y < h; y += s) for (let x = s / 2; x < w; x += s) {
+        const dx = x - mx, dy = y - my, r2 = dx * dx + dy * dy, inn = r2 < a2 * 0.3, q = inn ? 0 : a2 / (r2 * r2 + 1e-3), u = 1 - q * (dx * dx - dy * dy), v = -q * 2 * dx * dy;
+        const m = Math.hypot(u, v) || 1, L = 6 + 3 * Math.min(1.5, m), ux = u / m, uy = v / m, ph = ((x * 0.05 - t * 1.4) % 1 + 1) % 1;
+        c.strokeStyle = A(inn ? 0.08 : 0.3 + 0.55 * Math.min(1, m / 1.6) * (0.6 + 0.4 * ph));
+        c.beginPath(); c.moveTo(x - ux * L / 2, y - uy * L / 2); c.lineTo(x + ux * L / 2, y + uy * L / 2); c.lineTo(x + ux * L / 2 - (ux * 3 - uy * 2.4), y + uy * L / 2 - (uy * 3 + ux * 2.4)); c.stroke();
+      }
+    },
+    joy(c, w, h, t, mx, my, A) {   // gorizontallar: relyef + kursor tepaligi
+      const s = 8, nx = Math.ceil(w / s) + 1, ny = Math.ceil(h / s) + 1, F = new Float32Array(nx * ny);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * s, y = j * s; F[j * nx + i] = Math.sin(x * 0.018 + t * 0.2) * 0.6 + Math.cos(y * 0.022 - t * 0.15) * 0.5 + Math.sin((x + y) * 0.01) * 0.4 + 1.6 * Math.exp(-((x - mx) ** 2 + (y - my) ** 2) / 2600); }
+      c.lineWidth = 1.1;
+      for (let lv = -1.2; lv < 2.6; lv += 0.25) { c.strokeStyle = A(0.35 + 0.5 * cl((lv + 0.5) / 2.5)); c.beginPath(); iso(c, F, nx, ny, s, lv); c.stroke(); }
+    },
+    bog(c, w, h, t, mx, my, A, o) {   // daraxt tojlari va yoʻlak; shamolda tebranadi, kursordan chetlanadi
+      const path = x => h * 0.58 + 18 * Math.sin(x * 0.022 + 0.6);
+      if (!o.pre) { const R = rng(7), T = []; for (let y = 12; y < h; y += 24) for (let x = 12; x < w; x += 24) { const px = x + (R() - .5) * 12, py = y + (R() - .5) * 12; if (Math.abs(py - path(px)) < 17 || R() < 0.15) continue; T.push([px, py, 6 + R() * 7, R() * 6.28]); } o.pre = T; }
+      c.strokeStyle = A(0.4); c.lineWidth = 1; for (const off of [-7, 7]) { c.beginPath(); for (let x = 0; x <= w; x += 4) { const y = path(x) + off; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+      for (const [x, y, r, ph] of o.pre) {
+        const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) || 1, k = Math.exp(-d * d / 2600), sx = Math.sin(t * 1.1 + ph) * 1.4 + dx / d * k * 7, sy = Math.cos(t * 0.9 + ph) * 0.8 + dy / d * k * 7;
+        c.beginPath(); c.arc(x + sx, y + sy, r * (1 + 0.06 * Math.sin(t * 1.3 + ph)), 0, 7); c.fillStyle = A(0.12 + 0.15 * k); c.fill(); c.strokeStyle = A(0.75); c.lineWidth = 1.1; c.stroke();
+        c.beginPath(); c.arc(x + sx * 0.4, y + sy * 0.4, 1.3, 0, 7); c.fillStyle = A(0.8); c.fill();
+      }
+    },
+    ys(c, w, h, t, mx, my, A, o) {   // gorizontallar va suv sathi: sath sekin koʻtarilib-tushadi, kursor ostida chuqurlik — suv yigʻiladi
+      const s = 6, nx = Math.ceil(w / s) + 1, ny = Math.ceil(h / s) + 1, F = new Float32Array(nx * ny);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * s, y = j * s; F[j * nx + i] = 0.8 * Math.sin(x * 0.016 + 0.4 * Math.sin(y * 0.02)) + 0.6 * Math.cos(y * 0.021 - 0.3) + 0.35 * Math.sin((x - y) * 0.012) - 1.3 * Math.exp(-((x - mx) ** 2 + (y - my) ** 2) / 2600); }
+      const L = -0.35 + 0.22 * Math.sin(t * 0.45);
+      // suv: past kataklar kichik rastrda, keyin silliq kattalashtiriladi (katakchalar koʻrinmasin)
+      const wc = o.wc || (o.wc = document.createElement('canvas')); if (wc.width !== nx || wc.height !== ny) { wc.width = nx; wc.height = ny; }
+      const wx = wc.getContext('2d'), id = wx.createImageData(nx, ny), rgb = o.rgb.split(',').map(Number);
+      for (let q = 0; q < nx * ny; q++) { const f = F[q]; if (f < L) { id.data[q * 4] = rgb[0]; id.data[q * 4 + 1] = rgb[1]; id.data[q * 4 + 2] = rgb[2]; id.data[q * 4 + 3] = Math.round(cl(0.1 + (L - f) * 0.3, 0, 0.42) * 255); } }
+      wx.putImageData(id, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(wc, 0, 0, nx, ny, 0, 0, (nx - 1) * s + s, (ny - 1) * s + s);
+      c.lineWidth = 0.9; c.strokeStyle = A(0.45); c.beginPath(); for (let lv = -1.6; lv < 1.8; lv += 0.4) iso(c, F, nx, ny, s, lv); c.stroke();
+      c.lineWidth = 1.8; c.strokeStyle = A(0.95); c.beginPath(); iso(c, F, nx, ny, s, L); c.stroke();
+    },
+    chz(c, w, h, t, mx, my, A, o) {   // varaq: ramka va shtamp turadi, reja qaytadan «bosiladi»; kursor — oʻlcham chiziqlari
+      const m = 12, fw = w - 2 * m, fh = h - 2 * m, rect = (x, y, a, b) => [[x, y], [x + a, y], [x + a, y + b], [x, y + b], [x, y]];
+      if (!o.pre) {
+        const tbw = fw * 0.34, tbh = fh * 0.24, tx = m + fw - 5 - tbw, ty = m + fh - 5 - tbh, px = m + 14, py = m + 14, pw = fw * 0.56, ph = fh - 28, E = [];
+        E.push({ p: [[px, py + ph * 0.5], [px + pw, py + ph * 0.5]], lw: 1.6 }, { p: [[px + pw * 0.5, py], [px + pw * 0.5, py + ph]], lw: 1.6 });
+        for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const bx = px + a * pw * 0.5 + 6, by = py + b * ph * 0.5 + 6, bw = pw * 0.5 - 12, bh = ph * 0.5 - 12; E.push({ p: rect(bx, by, bw, bh), lw: 1.1 }, { p: rect(bx + bw * 0.28, by + bh * 0.28, bw * 0.44, bh * 0.44), lw: 0.7 }); }
+        E.forEach(e => { e.L = 0; for (let k = 1; k < e.p.length; k++) e.L += Math.hypot(e.p[k][0] - e.p[k - 1][0], e.p[k][1] - e.p[k - 1][1]); });
+        o.pre = { E, F: [{ p: rect(m, m, fw, fh), lw: 1.4 }, { p: rect(m + 5, m + 5, fw - 10, fh - 10), lw: 0.8 }, { p: rect(tx, ty, tbw, tbh), lw: 0.9 }, { p: [[tx, ty + tbh * 0.5], [tx + tbw, ty + tbh * 0.5]], lw: 0.7 }, { p: [[tx + tbw * 0.45, ty], [tx + tbw * 0.45, ty + tbh]], lw: 0.7 }] };
+      }
+      const pl = e => { c.beginPath(); e.p.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
+      c.strokeStyle = A(0.85); for (const e of o.pre.F) { c.lineWidth = e.lw; pl(e); }
+      const ph = (t % 7) / 7, prog = Math.min(1, ph / 0.7), fade = ph > 0.88 ? 1 - (ph - 0.88) / 0.12 : 1, E = o.pre.E;
+      E.forEach((e, i) => { const f = cl((prog - i / E.length * 0.7) / 0.3); if (f <= 0) return; c.setLineDash([e.L * f, e.L + 1]); c.strokeStyle = A(0.15 + 0.7 * fade); c.lineWidth = e.lw; pl(e); });
+      c.setLineDash([3, 3]); c.lineWidth = 0.8; c.strokeStyle = A(0.4); const X = cl(mx, m + 5, m + fw - 5), Y = cl(my, m + 5, m + fh - 5);
+      c.beginPath(); c.moveTo(m + 5, Y); c.lineTo(m + fw - 5, Y); c.moveTo(X, m + 5); c.lineTo(X, m + fh - 5); c.stroke(); c.setLineDash([]);
+      c.fillStyle = A(0.9); c.beginPath(); c.arc(X, Y, 2.2, 0, 7); c.fill();
+    },
+    dk(c, w, h, t, mx, my, A) {   // fasad: derazalar (kechki chiroqlar), 1-qavat doʻkonlari va peshlavha qatori; kursor ostidagi peshlavha ajraladi
+      const bx = w * 0.1, bw = w * 0.8, by = h * 0.1, gy = h - 16, bh = gy - by, fl = 4, gh = bh * 0.3, uh = (bh - gh) / fl, cols = Math.max(3, Math.floor(bw / 30)), cw = bw / cols;
+      c.strokeStyle = A(0.9); c.lineWidth = 1.3; c.strokeRect(bx, by, bw, bh); c.beginPath(); c.moveTo(4, gy); c.lineTo(w - 4, gy); c.stroke();
+      for (let f = 0; f < fl; f++) for (let k = 0; k < cols; k++) {
+        const x = bx + k * cw + cw * 0.28, y = by + f * uh + uh * 0.22, ww = cw * 0.44, wh = uh * 0.56, d = Math.hypot(x + ww / 2 - mx, y + wh / 2 - my);
+        const hsh = Math.sin((k * 12.9898 + f * 78.233 + Math.floor(t * 0.6) * 37.7)) * 43758.5453 % 1, lit = Math.max(d < 60 ? 1 - d / 60 : 0, Math.abs(hsh) > 0.8 ? 0.45 : 0);
+        c.fillStyle = A(0.08 + 0.6 * lit); c.fillRect(x, y, ww, wh); c.strokeStyle = A(0.6); c.lineWidth = 0.8; c.strokeRect(x, y, ww, wh);
+      }
+      const sy = by + bh - gh, sbh = gh * 0.2, seg = Math.max(2, Math.floor(cols / 2)), sw = (bw - 12) / seg;
+      c.strokeStyle = A(0.8); c.lineWidth = 1; c.beginPath(); c.moveTo(bx, sy); c.lineTo(bx + bw, sy); c.stroke();
+      for (let k = 0; k < seg; k++) {
+        const x = bx + 6 + k * sw, on = mx > x && mx < x + sw && my > sy - 10 && my < gy + 6;
+        c.fillStyle = A(on ? 0.6 : 0.14); c.fillRect(x + 3, sy + 4, sw - 6, sbh); c.strokeStyle = A(0.7); c.strokeRect(x + 3, sy + 4, sw - 6, sbh);
+        c.fillStyle = A(0.06); c.fillRect(x + 5, sy + 8 + sbh, sw - 10, gh - sbh - 12); c.strokeStyle = A(0.55); c.strokeRect(x + 5, sy + 8 + sbh, sw - 10, gh - sbh - 12);
+        if (on) { const rx = bx + bw + 6; c.strokeStyle = A(0.8); c.beginPath(); c.moveTo(rx, sy + 4); c.lineTo(rx, sy + 4 + sbh); c.moveTo(rx - 3, sy + 4); c.lineTo(rx + 3, sy + 4); c.moveTo(rx - 3, sy + 4 + sbh); c.lineTo(rx + 3, sy + 4 + sbh); c.stroke(); }
+      }
+    },
+    ren(c, w, h, t, mx, my, A, o, on) {   // zarralar: tarqoqdan bino siluetiga yigʻiladi (eskiz → tasvir); sichqoncha ustida — toʻliq yigʻiladi
+      if (!o.pre) {
+        const R = rng(11), s = Math.min(w / 9, h / 6.2), cx = w * 0.46, cy = h * 0.6, P = (x, y, z) => [cx + (x - y) * 0.866 * s, cy + (x + y) * 0.5 * s - z * s], T = [];
+        for (const [x0, y0, x1, y1, z] of [[0, 0, 3, 2, 3.2], [3, 0, 5, 2, 1.6], [-1.6, 0.4, -0.6, 1.4, 1]]) {
+          const v = [[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]].map(q => P(...q));
+          for (const [a, b] of [[4, 5], [5, 6], [6, 7], [7, 4], [1, 5], [2, 6], [3, 7], [1, 2], [2, 3]]) { const L = Math.hypot(v[b][0] - v[a][0], v[b][1] - v[a][1]), n = Math.max(2, Math.round(L / 4.5)); for (let k = 0; k <= n; k++) T.push([v[a][0] + (v[b][0] - v[a][0]) * k / n, v[a][1] + (v[b][1] - v[a][1]) * k / n]); }
+        }
+        o.pre = T.map(p => ({ p, s: [R() * w, R() * h], ph: R() * 6.28, k: R() }));
+      }
+      o.f = (o.f ?? 0.7) + ((on ? 1 : 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(t * 0.45))) - (o.f ?? 0.7)) * 0.04;   // sukutda koʻproq yigʻilgan, vaqti-vaqti bilan tarqaladi
+      for (const q of o.pre) {
+        const f = smt((o.f * 1.3 - q.k * 0.3)), sx = q.s[0] + Math.sin(t * 0.7 + q.ph) * 6, sy = q.s[1] + Math.cos(t * 0.6 + q.ph) * 6;
+        c.fillStyle = A(0.3 + 0.6 * f); c.beginPath(); c.arc(sx + (q.p[0] - sx) * f, sy + (q.p[1] - sy) * f, 1.2 + 0.6 * f, 0, 7); c.fill();
+      }
     }
-    c.lineWidth = 14; c.strokeStyle = A(0.22); c.lineCap = 'round';
-    c.beginPath(); c.moveTo(-10, h * 0.82 + 5); c.bezierCurveTo(w * 0.35, h * 0.6, w * 0.6, h * 0.52, w + 10, h * 0.34); c.stroke();
-    k.trees.forEach(function (p, i) {
-      var sx = 2.2 * Math.sin(t * 1.2 + i * 1.7), sy = 1 * Math.cos(t * 0.9 + i);
-      c.beginPath(); c.arc(p[0] + sx, p[1] + sy, p[2], 0, 6.283); c.fillStyle = A(0.26); c.fill(); c.lineWidth = 4; c.strokeStyle = A(0.95); c.stroke();
-      c.beginPath(); c.arc(p[0], p[1], 3.4, 0, 6.283); c.fillStyle = A(1); c.fill();
-    });
   };
-
-  M.ys = function (k, t) {                    // relyef gorizontallari va toshqin; ustida — suv sathi ko‘tarilib-tushadi (katak bo‘yicha hisob)
-    var V = k.vals, lv = 0.16 + 0.05 * Math.sin(t * 0.9) * k.la;
-    for (var j = 0; j < k.rows; j++) for (var i = 0; i < k.cols; i++) {
-      var u = (k.x0 + i * SP) / k.w, v = (k.y0 + j * SP) / k.h;
-      var H = 0.7 * Math.exp(-((u - 0.28) * (u - 0.28) + (v - 0.3) * (v - 0.3)) / 0.07) + 0.5 * Math.exp(-((u - 0.75) * (u - 0.75) + (v - 0.55) * (v - 0.55)) / 0.05) + 0.08 * Math.sin(u * 9 + v * 4) + 0.12 * (1 - v) * u;
-      var f = H * 6, n = Math.round(f), d = Math.abs(f - n), lw = n % 3 === 0 ? 0.24 : 0.17;
-      var line = sm(lw, lw * 0.35, d), water = H < lv ? 0.34 + 0.2 * sm(lv, lv - 0.08, H) : 0;
-      V[j * k.cols + i] = Math.max(line * (n % 3 === 0 ? 1 : 0.75), water);
-    }
-  };
-  M.chz = function (c, w, h, t, k) {          // varaq: ramka, shtamp, kichik reja; ustida — chizma qaytadan «bosiladi»
-    var x0 = 12, y0 = 18, sw = w - 36, sh = h - 28;
-    c.lineWidth = 3.4; c.strokeStyle = A(0.45); c.strokeRect(x0 + 12, y0 - 10, sw, sh);
-    c.globalCompositeOperation = 'destination-out'; c.fillRect(x0 - 2, y0 - 2, sw + 4, sh + 4); c.globalCompositeOperation = 'source-over';
-    c.lineWidth = 5; c.strokeStyle = A(1); c.strokeRect(x0, y0, sw, sh);
-    c.lineWidth = 2.6; c.strokeStyle = A(0.55); c.strokeRect(x0 + 10, y0 + 10, sw - 20, sh - 20);
-    var tx = x0 + sw - 10 - 84, ty = y0 + sh - 10 - 32;
-    c.lineWidth = 3.4; c.strokeStyle = A(0.9); c.strokeRect(tx, ty, 84, 32);
-    c.beginPath(); c.moveTo(tx, ty + 13); c.lineTo(tx + 84, ty + 13); c.moveTo(tx + 32, ty + 13); c.lineTo(tx + 32, ty + 32); c.stroke();
-    var q = 1 - k.la * (1 - Math.min(1, (t * 0.4) % 1.3)), ax = x0 + 24, ay = y0 + 22, aw = sw - 140, ah = sh - 44;
-    var shapes = [[ax, ay, aw * 0.44, ah * 0.42], [ax + aw * 0.54, ay, aw * 0.46, ah * 0.42], [ax, ay + ah * 0.58, aw * 0.44, ah * 0.42], [ax + aw * 0.54, ay + ah * 0.58, aw * 0.3, ah * 0.42]];
-    c.lineWidth = 4; c.strokeStyle = A(1);
-    shapes.forEach(function (r, i) { var L = 2 * (r[2] + r[3]), qq = Math.max(0, Math.min(1, q * 4 - i)); if (qq <= 0) return; c.setLineDash([L * qq, L]); c.strokeRect(r[0], r[1], r[2], r[3]); c.fillStyle = A(0.3 * qq); c.fillRect(r[0], r[1], r[2], r[3]); });
-    c.setLineDash([]);
-    var nx = x0 + sw - 32, ny = y0 + 32; c.beginPath(); c.moveTo(nx, ny - 12); c.lineTo(nx + 7, ny + 7); c.lineTo(nx - 7, ny + 7); c.closePath(); c.fillStyle = A(1); c.fill();
-  };
-
-  M.dk = function (c, w, h, t, k) {           // fasad: derazalar, 1-qavat do‘konlari, peshlavha zonasi va uning o‘lchami
-    var bx = w * 0.18, bw = w * 0.58, by = 12, bh = h - 22, gy = by + bh, f, i, b;
-    c.lineWidth = 5; c.strokeStyle = A(1); c.strokeRect(bx, by, bw, bh);
-    c.beginPath(); c.moveTo(4, gy); c.lineTo(w - 4, gy); c.stroke();
-    var fl = 4, fh = (bh - 52) / fl, cw = (bw - 16) / 5;
-    c.fillStyle = A(0.5);
-    for (f = 0; f < fl; f++) for (i = 0; i < 5; i++) c.fillRect(bx + 8 + i * cw + 5, by + 8 + f * fh + 4, cw - 10, fh - 12);
-    var sy = gy - 50, pulse = 0.6 + k.la * (0.4 * Math.sin(t * 2.2));
-    c.lineWidth = 3; c.strokeStyle = A(0.6); c.beginPath(); c.moveTo(bx, sy); c.lineTo(bx + bw, sy); c.stroke();
-    for (b = 0; b < 3; b++) {
-      var px = bx + 8 + b * (bw - 16) / 3, pw = (bw - 16) / 3 - 8;
-      c.fillStyle = A(b === 1 ? pulse + 0.4 : 0.85); c.fillRect(px, sy + 5, pw, 9);
-      c.fillStyle = A(0.14); c.fillRect(px, sy + 19, pw, 31); c.lineWidth = 3.4; c.strokeStyle = A(0.9); c.strokeRect(px, sy + 19, pw, 31);
-    }
-    var dx = bx + bw + 16; c.lineWidth = 2.6; c.strokeStyle = A(0.85);
-    c.beginPath(); c.moveTo(dx, sy + 5); c.lineTo(dx, sy + 14); c.moveTo(dx - 5, sy + 5); c.lineTo(dx + 5, sy + 5); c.moveTo(dx - 5, sy + 14); c.lineTo(dx + 5, sy + 14);
-    c.moveTo(dx, sy + 19); c.lineTo(dx, gy); c.moveTo(dx - 5, gy - 0.5); c.lineTo(dx + 5, gy - 0.5); c.stroke();
-    if (k.la > 0.01) { var px1 = bx + 8 + (bw - 16) / 3; c.lineWidth = 3; c.strokeStyle = A(0.8 * k.la * (0.5 + 0.5 * Math.sin(t * 2.2))); c.setLineDash([5, 5]); c.strokeRect(px1 - 6, sy - 1, (bw - 16) / 3 + 4, 21); c.setLineDash([]); }
-  };
-
-  M.ren = function (c, w, h, t, k) {          // zarrachalar: tartibsizdan bino siluetiga yig‘iladi (eskiz → tasvir)
-    if (!k.pts || k.pts.w !== w) {
-      var r = rnd(23), pts = []; pts.w = w;
-      var s = Math.min(w / 64, h / 40), P = isoP(w * 0.46, h * 0.36, s), E = [];
-      [[0, 0, 14, 10, 12], [16, 2, 26, 12, 7]].forEach(function (b) {
-        var x0 = b[0], y0 = b[1], x1 = b[2], y1 = b[3], z = b[4];
-        E.push([[x0, y1, 0], [x1, y1, 0]], [[x1, y1, 0], [x1, y0, 0]], [[x0, y1, 0], [x0, y1, z]], [[x1, y1, 0], [x1, y1, z]], [[x1, y0, 0], [x1, y0, z]],
-          [[x0, y0, z], [x1, y0, z]], [[x1, y0, z], [x1, y1, z]], [[x1, y1, z], [x0, y1, z]], [[x0, y1, z], [x0, y0, z]]);
-      });
-      E.forEach(function (e) { var a = P(e[0][0], e[0][1], e[0][2]), b = P(e[1][0], e[1][1], e[1][2]), n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7)); for (var i = 0; i <= n; i++) pts.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, r() * w, r() * h, r()]); });
-      [[-6, 14], [-2, 20], [30, 16]].forEach(function (tr) { var q = P(tr[0], tr[1], 0); for (var i = 0; i < 9; i++) pts.push([q[0] + Math.cos(i / 9 * 6.283) * 8, q[1] - 6 + Math.sin(i / 9 * 6.283) * 8, r() * w, r() * h, r()]); });
-      k.pts = pts;
-    }
-    var ph = 1 - k.la * 0.85 * (0.5 - 0.5 * Math.cos(t * 0.8));
-    c.fillStyle = A(1);
-    k.pts.forEach(function (p) { var e = sm(p[4] * 0.5, p[4] * 0.5 + 0.5, ph), x = p[2] + (p[0] - p[2]) * e, y = p[3] + (p[1] - p[3]) * e; c.beginPath(); c.arc(x, y, 3.2, 0, 6.283); c.fill(); });
-  };
-
-  /* ---- kartalar ---- */
-  var K = els.map(function (el) {
-    var cv = el.querySelector('.xf canvas');
-    return { el: el, m: el.getAttribute('data-m'), cv: cv, ctx: cv.getContext('2d'), lo: document.createElement('canvas'), t: T0, p: still ? 1 : 0, vis: false, hov: false, full: false, la: 0, mx: -1e4, my: -1e4, Q: {}, cache: {} };
-  });
+  const K = els.map((el, i) => {
+    const cv = el.querySelector('.xf canvas'), pr = document.createElement('i'); pr.style.cssText = 'display:none;color:var(--c)'; el.querySelector('.xf').appendChild(pr);
+    return { el, m: el.getAttribute('data-m'), cv, pr, t: i * 2.7, cur: { x: 0, y: 0, on: false }, vis: false, full: false, a: still ? 1 : 0, dirty: true };
+  }).filter(k => k.cv && FX[k.m]);
+  let dpr = 1, raf = 0, last = 0;
   function theme() {
-    C0 = rgba(getComputedStyle(root).getPropertyValue('--dot').trim() || '#dcd9d2');
-    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    K.forEach(function (k) {
-      var c = rgba(getComputedStyle(k.el).getPropertyValue('--c').trim() || '#141414');
-      if (dark && k.m !== 'mr') c = [c[0] + (255 - c[0]) * 0.3, c[1] + (255 - c[1]) * 0.3, c[2] + (255 - c[2]) * 0.3, 1];
-      k.col = c; k.cache = {};
-    });
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    K.forEach(k => { let c = (getComputedStyle(k.pr).color.match(/[\d.]+/g) || ['20', '20', '20']).slice(0, 3).map(Number);
+      if (dark && k.m !== 'mr') c = c.map(v => Math.round(v + (255 - v) * 0.3));
+      k.rgb = c.join(','); k.dirty = true; });
   }
-  function style(k, t, a) {                    // t: 0 — to‘r rangi, 1 — xizmat rangi (kesh: 41 × 11)
-    var ti = Math.round(t * 40), ai = Math.round(a * 10), key = ti * 16 + ai;
-    if (k.cache[key]) return k.cache[key];
-    var u = ti / 40, c = k.col;
-    return (k.cache[key] = 'rgba(' + Math.round(C0[0] + (c[0] - C0[0]) * u) + ',' + Math.round(C0[1] + (c[1] - C0[1]) * u) + ',' + Math.round(C0[2] + (c[2] - C0[2]) * u) + ',' + ((C0[3] + (c[3] - C0[3]) * u) * ai / 10).toFixed(3) + ')');
+  function layout(k) { const r = k.cv.getBoundingClientRect(); k.w = r.width; k.h = r.height; k.cv.width = Math.round(k.w * dpr); k.cv.height = Math.round(k.h * dpr); k.pre = null; k.dirty = true; }
+  function draw(k, dt) {
+    if (!k.w || !k.h) return;
+    const c = k.cv.getContext('2d'), A = a => 'rgba(' + k.rgb + ',' + (a * k.a).toFixed(3) + ')';
+    k.t += dt;
+    k.mx = lerp(k.mx == null ? k.w / 2 : k.mx, k.cur.on ? k.cur.x : k.w * (0.5 + 0.32 * Math.sin(k.t * 0.37)), still ? 1 : 0.12);
+    k.my = lerp(k.my == null ? k.h / 2 : k.my, k.cur.on ? k.cur.y : k.h * (0.5 + 0.25 * Math.cos(k.t * 0.29)), still ? 1 : 0.12);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, k.w, k.h); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 1;
+    FX[k.m](c, k.w, k.h, k.t, k.mx, k.my, A, k, k.cur.on);
   }
-  function layout(k) {
-    var r = k.cv.getBoundingClientRect(), pl = r.left + scrollX, pt = r.top + scrollY;
-    k.w = Math.round(r.width); k.h = Math.round(r.height);
-    k.cv.width = Math.round(k.w * dpr); k.cv.height = Math.round(k.h * dpr);
-    // katak markazlari sahifada 3 + 6n da — to‘r nuqtalari (9 + 18n) shu panjaraning har 3-katagi
-    k.x0 = ((3 - pl) % SP + SP) % SP; k.y0 = ((3 - pt) % SP + SP) % SP;
-    k.cols = Math.max(1, Math.floor((k.w - 1 - k.x0) / SP) + 1); k.rows = Math.max(1, Math.floor((k.h - 1 - k.y0) / SP) + 1);
-    k.gx = Math.round((pl + k.x0 - 9) / SP); k.gy = Math.round((pt + k.y0 - 9) / SP);
-    k.lo.width = k.cols; k.lo.height = k.rows; k.lc = k.lo.getContext('2d', { willReadFrequently: true });
-    k.vals = new Float32Array(k.cols * k.rows);
-  }
-  function sample(k) {
-    if (M[k.m].length === 2) { M[k.m](k, k.t); return; }   // katak bo‘yicha hisoblanadigan motiv (ys)
-    var c = k.lc; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, k.cols, k.rows);
-    c.setTransform(1 / SP, 0, 0, 1 / SP, (SP / 2 - k.x0) / SP, (SP / 2 - k.y0) / SP);
-    c.lineCap = 'butt'; c.lineJoin = 'miter'; c.setLineDash([]);
-    M[k.m](c, k.w, k.h, k.t, k);
-    var d = c.getImageData(0, 0, k.cols, k.rows).data, V = k.vals;
-    for (var i = 0; i < V.length; i++) V[i] = d[i * 4 + 3] / 255;
-  }
-  function draw(k) {
-    sample(k);
-    var c = k.ctx, V = k.vals, Q = {}, on = k.hov && k.mx > -9e3;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, k.w, k.h);
-    for (var j = 0; j < k.rows; j++) for (var i = 0; i < k.cols; i++) {
-      var a = V[j * k.cols + i];
-      if (k.p < 1) a *= sm(0, 1, (k.p * 1.3 - (i / k.cols * 0.7 + j / k.rows * 0.3)) / 0.3);
-      var x = k.x0 + i * SP, y = k.y0 + j * SP, e = 0;
-      a *= Math.min(sm(0, EF, x), sm(0, EF, k.w - x), sm(0, EF * 0.7, y), sm(0, EF * 0.7, k.h - y));   // maydon chekkasida yumshoq so‘nadi
-      if (a < 0.08) continue;
-      if (on) { var vx = x - k.mx, vy = y - k.my, dd = Math.sqrt(vx * vx + vy * vy); if (dd < R) { var q = 1 - dd / R; e = q * q; var s = e * STR / (dd || 1); x += vx * s; y += vy * s; } }
-      var a2 = Math.min(1, a * 1.35), rad = 0.55 + 1.25 * a2 + 0.5 * e, grid = (k.gx + i) % 3 === 0 && (k.gy + j) % 3 === 0;
-      if (grid) rad = Math.max(rad, 1.4);        // to‘r nuqtasini to‘liq yopadi
-      var st = style(k, Math.min(1, 0.22 + a2 * 0.9 + e * 0.3), 1);
-      (Q[st] || (Q[st] = [])).push(x, y, rad);
-    }
-    for (var key in Q) { var q2 = Q[key]; c.fillStyle = key; c.beginPath(); for (var n = 0; n < q2.length; n += 3) { c.moveTo(q2[n] + q2[n + 2], q2[n + 1]); c.arc(q2[n], q2[n + 1], q2[n + 2], 0, 6.2832); } c.fill(); }
-  }
-  function live(k) { return !still && (k.hov || k.full); }
-  function busy(k) { return k.vis && (k.p < 1 || live(k) || k.la > 0); }
+  const live = k => k.vis && !still && (!touch || k.full);
   function tick(ts) {
-    raf = 0; var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts;
-    var any = false;
-    K.forEach(function (k) {
-      if (!busy(k)) { if (k.dirty && k.vis) { k.dirty = false; draw(k); } return; }
-      if (k.p < 1) k.p = Math.min(1, k.p + dt / REV);
-      k.la = live(k) ? Math.min(1, k.la + dt * 3) : Math.max(0, k.la - dt * 3);   // harakat silliq yoqiladi va o‘chadi
-      if (k.la > 0) k.t += dt;
-      draw(k); any = true;
+    raf = 0; const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts; let any = false;
+    K.forEach(k => {
+      if (!k.vis) return;
+      if (k.a < 1) k.a = Math.min(1, k.a + dt / 0.8);   // birinchi koʻrinishda sekin paydo boʻladi
+      if (live(k) || k.a < 1) { draw(k, live(k) ? dt : 0); any = true; } else if (k.dirty) { k.dirty = false; draw(k, 0); }
     });
     if (any) kick(); else last = 0;
   }
   function kick() { if (!raf) raf = requestAnimationFrame(tick); }
-  function build() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2); theme();
-    K.forEach(function (k) { layout(k); k.dirty = true; if (still || !('IntersectionObserver' in window)) { k.vis = true; k.p = 1; } });
-    K.forEach(function (k) { if (k.vis) draw(k); });
-    kick();
-  }
+  function build() { dpr = Math.min(window.devicePixelRatio || 1, 2); theme(); K.forEach(layout); if (still || !('IntersectionObserver' in window)) K.forEach(k => { k.vis = true; }); kick(); }
 
   if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (en) {
-        var k = K[els.indexOf(en.target.closest('.xk'))]; if (!k) return;
-        if (en.isIntersecting) { k.vis = true; k.dirty = true; }
-        k.full = touch && en.intersectionRatio > 0.85;
-      });
+    const io = new IntersectionObserver(es => {
+      es.forEach(en => { const k = K.find(x => x.el.contains(en.target)); if (!k) return; k.vis = en.isIntersecting; k.full = touch && en.intersectionRatio > 0.85; if (k.vis) k.dirty = true; });
       kick();
     }, { threshold: [0, 0.15, 0.85, 1] });
-    els.forEach(function (el) { io.observe(el.querySelector('.xf')); });
+    K.forEach(k => io.observe(k.el.querySelector('.xf')));
   }
-  if (!still && !touch) K.forEach(function (k) {
-    k.el.addEventListener('pointerenter', function () { k.hov = true; kick(); });
-    k.el.addEventListener('pointerleave', function () { k.hov = false; k.mx = k.my = -1e4; k.dirty = true; kick(); });
-    k.cv.parentNode.addEventListener('pointermove', function (e) { var r = k.cv.getBoundingClientRect(); k.mx = e.clientX - r.left; k.my = e.clientY - r.top; kick(); }, { passive: true });
+  if (!still && !touch) K.forEach(k => {
+    const set = e => { const r = k.cv.getBoundingClientRect(); k.cur.x = e.clientX - r.left; k.cur.y = e.clientY - r.top; k.cur.on = true; kick(); };
+    k.el.addEventListener('pointermove', set, { passive: true });
+    k.el.addEventListener('pointerleave', () => { k.cur.on = false; kick(); });
   });
-  var rt = 0; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 150); });
-  if (window.MutationObserver) new MutationObserver(function () { theme(); K.forEach(function (k) { k.dirty = true; }); kick(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150); });
+  if (window.MutationObserver) new MutationObserver(() => { theme(); kick(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
   build();
 })();
