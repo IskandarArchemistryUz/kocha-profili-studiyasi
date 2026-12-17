@@ -246,7 +246,9 @@ export class Scene3D {
     }, { passive: true, capture: true });
     new ResizeObserver(() => this.resize(false)).observe(host);
     this.resize();
-    const loop = () => { this.raf = requestAnimationFrame(loop); if (this.liteDirty) { this.liteDirty = false; this.applyLite(true); } if (this.dirty) { this.dirty = false; this.noteFrame(); if (this.shadowDirty) { this.shadowDirty = false; this.renderer.shadowMap.needsUpdate = true; } const c = this.rcam(); this.fitSprites(c); this.fogGain(); const undo = this.batch.begin(); try { this.renderer.render(this.scene, c); } finally { undo(); } } };
+    const loop = () => { this.raf = requestAnimationFrame(loop); if (this.liteDirty) { this.liteDirty = false; this.applyLite(true); }
+      if (this.live) { const t = performance.now(), dt = this.liveT ? Math.min(0.1, (t - this.liveT) / 1000) : 0; this.liveT = t; if (this.live.tick(dt)) this.dirty = true; }   // 17.12 jonli shamol: soyasiz qayta chizish
+      if (this.dirty) { this.dirty = false; this.noteFrame(); if (this.shadowDirty) { this.shadowDirty = false; this.renderer.shadowMap.needsUpdate = true; } const c = this.rcam(); this.fitSprites(c); this.fogGain(); const undo = this.batch.begin(); try { this.renderer.render(this.scene, c); } finally { undo(); } } };
     loop();
   }
 
@@ -257,6 +259,15 @@ export class Scene3D {
    */
   static shadowBias(sun: THREE.DirectionalLight): void { const c = sun.shadow.camera; sun.shadow.bias = -0.2 / Math.max(1, c.far - c.near); sun.shadow.normalBias = 0.1; }
   invalidate(shadow = true): void { this.dirty = true; if (shadow) this.shadowDirty = true; }
+  /** 17.12 jonli qatlam (Quyosh va shamol: shamol zarralari): obyekt sahnaga qoʻshiladi, tick har kadrda chaqiriladi —
+   *  true qaytarsa kadr qayta chiziladi (soya xaritasi yangilanmaydi). null — olib tashlanadi. Varaq rasmiga tushmaydi. */
+  private live: { obj: THREE.Object3D; tick: (dt: number) => boolean } | null = null;
+  private liveT = 0;
+  setLive(obj: THREE.Object3D | null, tick?: (dt: number) => boolean): void {
+    if (this.live) this.scene.remove(this.live.obj);
+    this.live = obj && tick ? { obj, tick } : null; if (this.live) this.scene.add(this.live.obj);
+    this.liveT = 0; this.invalidate(false);
+  }
   private shadowDirty = true;
   /** Uzoqlashtirish chegarasiga yetildi va foydalanuvchi yana uzoqlashtirmoqchi */
   onZoomOutLimit: (() => void) | null = null;
@@ -3214,7 +3225,7 @@ export class Scene3D {
   drawingShot<T>(fn: () => T, o: { labels?: boolean } = {}): T {
     const d = this.lastDoc;
     const saved = { iso: this.iso, apt: this.aptView, sel: this.selected, selB: this.selBlock, clip: this.renderer.clippingPlanes, expl: this.exploded };
-    const opt: (THREE.Object3D | null | undefined)[] = [this.insol, this.aptBoxes, this.marks, this.overlapG, this.snapMark, this.satLayer?.mesh, this.baseMap?.mesh];
+    const opt: (THREE.Object3D | null | undefined)[] = [this.insol, this.aptBoxes, this.marks, this.overlapG, this.snapMark, this.satLayer?.mesh, this.baseMap?.mesh, this.live?.obj];
     // 04.11 (egasi: «daha yozuvi bazida halaqit qilmoqda — kerak boʻlganda yoqsa boʻladigan»): labels: false — daha, kvartal, koʻcha va uy raqami yozuvlari chizmaga tushmaydi
     const lab: THREE.Object3D[] = o.labels === false ? this.glabs.map(g => g.g).filter((g): g is THREE.Group => !!g) : [];
     const hide: THREE.Object3D[] = [this.issueG, this.markG, this.aptG, this.frameG, ...this.grid, ...this.handles, ...this.explodeLabels, ...lab, ...opt.filter((x): x is THREE.Object3D => !!x)];
