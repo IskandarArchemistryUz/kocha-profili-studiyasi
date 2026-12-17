@@ -9822,6 +9822,15 @@
 "Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": ["","Services within 500 m, green and water up to 400 m, a road with traffic up to 200 m, slope up to 15 %. Inside buildings and water is not scored. An approximate indicator, not a norm.","Услуги — в радиусе 500 м, зелень и вода — до 400 м, проезжая улица — до 200 м, уклон — до 15 %. Внутри зданий и воды не оценивается. Приблизительный показатель, не норматив."],
 "Joy bahosi (taxminiy): past → yuqori": ["","Site score (approx.): low → high","Оценка участка (приблизительно): низкая → высокая"],
 "Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).": ["","Live flow is schematic (not CFD): it updates instantly when a building is moved or its height changes; taller buildings cast a longer wind shadow. For an accurate assessment use the LBM calculation above (Lawson).","Живой поток — схематичный (не CFD): обновляется сразу при перемещении здания или изменении его высоты, за высоким зданием ветровая тень длиннее. Точная оценка — расчёт LBM выше (Lawson)."],
-"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": ["","Live flow is not available on this device (WebGL2 required).","Живой поток недоступен на этом устройстве (нужен WebGL2)."]
+"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": ["","Live flow is not available on this device (WebGL2 required).","Живой поток недоступен на этом устройстве (нужен WebGL2)."],
+"Zaxira yeri": ["","Reserve land","Земля запаса"],
+"Qishloq xoʻjaligiga moʻljallangan yerlar": ["","Agricultural land","Земли сельскохозяйственного назначения"],
+"Aholi punktlarining yerlari": ["","Settlement land","Земли населённых пунктов"],
+"Sanoat, transport, aloqa, mudofaa va boshqa maqsadlarga moʻljallangan yerlar": ["","Industry, transport, communications, defence and other land","Земли промышленности, транспорта, связи, обороны и иного назначения"],
+"Tabiatni muhofaza qilish, dam olish va meros yerlari": ["","Nature protection, recreation and heritage land","Земли природоохранного, рекреационного и историко-культурного назначения"],
+"Oʻrmon fondi yerlari": ["","Forest fund land","Земли лесного фонда"],
+"Suv fondi yerlari": ["","Water fund land","Земли водного фонда"],
+"Zaxira yerlar": ["","Reserve lands","Земли запаса"],
+"Koʻrsatilmagan": ["","Not specified","Не указано"]
 }
 }

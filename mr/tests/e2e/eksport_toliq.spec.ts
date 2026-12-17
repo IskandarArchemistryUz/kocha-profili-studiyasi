@@ -2,6 +2,7 @@ import { test, expect, type Page, type BrowserContext } from './fx';
 // @ts-expect-error — turlarsiz CommonJS (maplibre bogʻliqligi)
 import vtpbf from 'vt-pbf';
 import geojsonvt from 'geojson-vt';
+import { ngisTiles } from './ngis';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { inflateRawSync } from 'zlib';
 
@@ -51,14 +52,9 @@ async function portals(page: Page): Promise<void> {
   const h = { 'access-control-allow-origin': '*' };
   await page.route(/api-dshk\.shaffofqurilish\.uz\/api\/genplan/, r => { const q = new URL(r.request().url()).searchParams, t = idx.getTile(+q.get('z')!, +q.get('x')!, +q.get('y')!);
     return r.fulfill({ status: 200, contentType: 'application/x-protobuf', headers: h, body: Buffer.from(vtpbf.fromGeojsonVt({ genplan: t ?? { features: [] } }, { version: 2 })) }); });
-  const K = (id: number, kind: string, desc: string, coordinates: number[][][]) => ({ type: 'Feature', id, geometry: { type: 'Polygon', coordinates }, properties: { id, property_kind: kind, land_fund_type_description: desc, land_fund_category_description: 'Aholi punktlarining yerlari', district_name: 'Sinov tumani' } });
-  await page.route(/db\.ngis\.uz\/db\/rest\/services\/UZKAD\//, r => {
-    const u = r.request().url(), turar = u.includes('/TURAR_');
-    if (!/\/(TURAR|NOTURAR)_/.test(u)) return r.fulfill({ status: 200, contentType: 'application/geo+json', headers: h, body: JSON.stringify({ type: 'FeatureCollection', features: [] }) });
-    const features = turar ? [0, 1, 2, 3].map(i => K(10 + i, 'prop_kind_private_house', 'Yakka tartibdagi uylar bilan band boʻlgan yerlar', sq(0.0018 + i * 0.0003, -0.0018, 0.0021 + i * 0.0003, -0.0014)))
-      : [K(3, 'prop_kind_nonresidential', 'Ijtimoiy soha obyektlari yerlari', sq(-0.0028, 0.0019, -0.0018, 0.0026))];
-    return r.fulfill({ status: 200, contentType: 'application/geo+json', headers: h, body: JSON.stringify({ type: 'FeatureCollection', features }) });
-  });
+  // 17.12: kadastr — open.ngis.uz vektor plitkalari (ngis.ts): toʻrtta yakka uy, bitta noturar
+  await ngisTiles(page, [...[0, 1, 2, 3].map(i => ({ id: 10 + i, scope: 'IZHS', fund: 'SETTLEMENTS', c: sq(0.0018 + i * 0.0003, -0.0018, 0.0021 + i * 0.0003, -0.0014) })),
+    { id: 3, scope: 'NON_RESIDENTIAL', fund: 'INDUSTRY_TRANSPORT_DEFENSE', c: sq(-0.0028, 0.0019, -0.0018, 0.0026) }]);
 }
 async function project(page: Page, lang: 'uz' | 'en') {
   await page.addInitScript(l => { localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); }, lang);
