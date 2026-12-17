@@ -318,3 +318,28 @@
 .sahna .eko:not(.ren-vh){display:none}
 .sahna .rs-body,.sahna .ren-body{top:6px !important;bottom:6px !important}
 .sahna .rs-dock,.sahna .rs-tag{display:none}
+/* 17.12 prototip: Taxtada «Film» — kadrlar tasmasi (pastda), tanlangan tugunlarda tartib raqami */
+.rs-filmbtn{position:absolute;left:14px;top:14px;z-index:3;gap:6px;font-weight:600}
+.rs-filmbtn svg{width:15px;height:15px}
+.rs-filmbtn.on{box-shadow:inset 0 0 0 1.5px rgba(var(--gold),.85);color:rgb(var(--gold))}
+.rs-board.filming .rs-node{cursor:copy}
+.rs-fnum{position:absolute;z-index:2;min-width:44px;height:44px;padding:0 8px;border-radius:22px;display:grid;place-items:center;background:rgb(var(--gold));color:#1b1406;font:700 22px/1 var(--font,inherit);box-shadow:0 4px 12px -4px rgba(0,0,0,.6);pointer-events:none}
+.rs-film{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;width:min(920px,calc(100% - 28px));display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 1.5px rgba(var(--gold),.6),0 18px 40px -16px rgba(0,0,0,.7)}
+.rs-film .fh{display:flex;align-items:center;gap:8px;font-size:13px}
+.rs-film .fh svg{width:16px;height:16px;color:rgb(var(--gold))}
+.rs-film .fh .fs{flex:1;color:var(--muted);font-size:12px}
+.rs-film .x{border:0;background:transparent;color:var(--muted);padding:2px;cursor:pointer;display:grid}
+.rs-film .x svg{width:14px;height:14px}
+.rs-film .ft{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;min-height:40px;align-items:stretch}
+.rs-film .fc{position:relative;flex:0 0 132px;border-radius:9px;overflow:hidden;background:var(--fill)}
+.rs-film .fc img{display:block;width:100%;height:74px;object-fit:cover}
+.rs-film .fc em{position:absolute;left:6px;top:6px;min-width:20px;height:20px;border-radius:10px;background:rgb(var(--gold));color:#1b1406;font:700 11.5px/20px var(--font,inherit);font-style:normal;text-align:center;padding:0 5px}
+.rs-film .fc .fk{display:block;width:100%;border:0;padding:5px 7px;background:transparent;color:var(--ink);font:500 11.5px/1.2 inherit;text-align:left;cursor:pointer}
+.rs-film .fc.y .fk{color:rgb(var(--gold))}
+.rs-film .fc .fm{position:absolute;right:4px;top:4px;display:flex;gap:2px}
+.rs-film .fc .fm button{width:20px;height:20px;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font:600 13px/1 inherit;cursor:pointer;padding:0}
+.rs-film .fc .fm button:disabled{opacity:.35;cursor:default}
+.rs-film .fe{margin:0;align-self:center;color:var(--muted);font-size:12px}
+.rs-film .ff{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rs-film .ff textarea{flex:1 1 260px;min-height:34px;resize:none;border-radius:9px;border:1px solid var(--line);background:var(--fill);color:var(--ink);font:inherit;font-size:12.5px;padding:6px 8px}
+.rs-film .frun{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}

@@ -357,7 +357,7 @@ describe('render — sinov modellari (lab)', () => {
     const own = await login('boss@mail.uz');
     const cfg = (await get('/render/config', own)).json();
     expect(cfg.engines.qwen).toMatchObject({ lab: true });
-    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan', 'muse2', 'vup', 'vup4k']);
+    expect(Object.keys(cfg.engines)).toEqual(['fast', 'pro', 'pro4k', 'nbpro', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'qwen', 'kontext', 'seedream5', 'gptimg', 'magi2', 'hwan', 'muse2', 'vup', 'vup4k', 'film']);
   });
   it('har model oʻz sxemasi bilan; Kontext — faqat asos rasm, kadr nisbati saqlanadi', async () => {
     const own = await login('boss@mail.uz');
@@ -575,6 +575,41 @@ describe('render — Animatsiya (video, 12.12)', () => {
     expect(p).toContain('locked-off static camera');
     expect(p).toContain('the scene stays calm');
     expect(p).toContain('ADDITIONAL: kamera sekin.');
+  });
+  it('17.12 prototip «Film»: faqat egasiga; 2–12 kadr Muse 2 referens rejimiga @Image tartibida, 5/10/15/20/30 s (5 s da ≤4 kadr); kadr turi promptda', async () => {
+    const ck = await login(); await give('ali@mail.uz', 100);
+    const shot = async (c, kind) => ({ key: await frameKey(c), w: 1600, h: 900, kind });
+    expect((await get('/render/config', ck)).json().engines.film).toBeUndefined();
+    expect((await post('/render/jobs', { engine: 'film', shots: [await shot(ck, 'kadr'), await shot(ck, 'yaqin')], dur: 30, subj: 'reja', source: 'natija', tag: 'sMR1' }, ck)).json().error).toBe('bad_engine');
+    const own = await login('boss@mail.uz');
+    expect((await get('/render/config', own)).json().engines.film).toEqual({ coins: 4, lab: true });
+    const fjob = async (shots, extra = {}) => post('/render/jobs', { engine: 'film', shots, dur: 30, subj: 'reja', source: 'natija', tag: 'sMR1', ...extra }, own);
+    expect((await fjob([await shot(own, 'kadr')])).json().error).toBe('bad_params');
+    expect((await fjob([await shot(own, 'kadr'), await shot(own, 'kadr')], { dur: 25 })).json().error).toBe('bad_params');
+    expect((await fjob([await shot(own, 'kadr'), await shot(own, 'qush')])).statusCode).toBe(400);
+    const besh = [];
+    for (let i = 0; i < 5; i++) besh.push(await shot(own, 'kadr'));
+    expect((await fjob(besh, { dur: 5 })).json().error).toBe('bad_params');
+    const n0 = falCalls.length;
+    const shots = [await shot(own, 'yaqin'), await shot(own, 'kadr'), await shot(own, 'kadr'), await shot(own, 'yaqin'), await shot(own, 'kadr')];
+    const r = await fjob(shots, { extra: 'oʻrik gulbarglari' });
+    expect(r.statusCode).toBe(200);
+    expect(falCalls.length).toBe(n0 + 1);
+    const call = falCalls.at(-1);
+    expect(call.url.startsWith('https://queue.fal.run/meta/muse-video-2/reference-to-video?fal_webhook=')).toBe(true);
+    expect(call.body).toMatchObject({ duration: 30, resolution: '720p', aspect_ratio: '16:9' });
+    expect(call.body.reference_image_urls).toHaveLength(5);
+    expect(call.body.image_url).toBeUndefined();
+    expect(call.body.prompt).toContain('Shot 1 (0.0–6.0 s): @Image1, close-up with people');
+    expect(call.body.prompt).toContain('Shot 5 (24.0–30.0 s): @Image5, architectural shot');
+    expect(call.body.prompt).toContain('ADDITIONAL: oʻrik gulbarglari.');
+    expect(call.body.prompt).toContain('never by morphing');
+    const row = await jobRow(r.json().id);
+    expect(Number(row.usd_micro)).toBe(2_400_000);
+    expect(row.params).toMatchObject({ motion: 'film', dur: 30, shots: ['yaqin', 'kadr', 'kadr', 'yaqin', 'kadr'] });
+    expect((await db.query(`SELECT role FROM render_assets WHERE job_id = $1 ORDER BY id`, [row.id])).rows.map((x) => x.role)).toEqual(['input', 'ref', 'ref', 'ref', 'ref']);
+    await hook(vidOk(row.fal_request_id)); await app.render.flush();
+    expect((await get(`/render/jobs/${r.json().id}`, own)).json()).toMatchObject({ status: 'done', engine: 'film', params: { motion: 'film', dur: 30 } });
   });
 });
 

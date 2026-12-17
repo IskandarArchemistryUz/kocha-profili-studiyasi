@@ -7,7 +7,7 @@ import { ApiError } from '../account/session';
 
 /** Hammaga: fast · pro · pro4k · nb3. Egasi 11.12: hamma model oʻz nomi bilan koʻrinadi. Sinov modellari (lab) — faqat egasiga, server konfigida keladi */
 /** 'magi2' / 'hwan' — rasmdan qisqa video (Magi 2 · Happy Wan, 1080p); 12.12 egasi: hammaga, Seedance 2.5 va FLUX 3.1 Video olib tashlandi */
-export type Engine = 'magi2' | 'hwan' | 'muse2' | 'vup' | 'vup4k' | 'fast' | 'pro' | 'pro4k' | 'nbpro' | 'nb3' | 'qwen' | 'kontext' | 'seedream5' | 'gptimg' | 'up2' | 'up3' | 'up4' | 'um2' | 'um3' | 'um4' | 'ui2' | 'ui3' | 'ui4' | 'real3' | 'real4' | 'enhance';
+export type Engine = 'magi2' | 'hwan' | 'muse2' | 'vup' | 'vup4k' | 'film' | 'fast' | 'pro' | 'pro4k' | 'nbpro' | 'nb3' | 'qwen' | 'kontext' | 'seedream5' | 'gptimg' | 'up2' | 'up3' | 'up4' | 'um2' | 'um3' | 'um4' | 'ui2' | 'ui3' | 'ui4' | 'real3' | 'real4' | 'enhance';
 export const ENGINES: [Engine, string][] = [['fast', 'Seedream 5 Lite'], ['pro', 'GPT Image 2 · 2K'], ['pro4k', 'GPT Image 2 · 4K'], ['nb3', 'Nano Banana 3']];
 export const LAB: [Engine, string][] = [['nbpro', 'Nano Banana Pro'], ['qwen', 'Qwen Edit'], ['kontext', 'FLUX Kontext'], ['seedream5', 'Seedream 5'], ['gptimg', 'GPT Image 2']];
 export interface RenderCfg { enabled: boolean; message: string | null; engines: Partial<Record<Engine, { coins: number; lab?: boolean }>>; maxBytes: number; maxSide: number; maxRefs: number; types: string[]; owner?: boolean; parallel?: number }
@@ -25,6 +25,8 @@ export interface JobBody {
   view?: string; hint?: string;
   /** video: kamera harakati, soniya, sahna hayoti */
   motion?: string; dur?: number; life?: string[];
+  /** 17.12 prototip «Film»: taxtada tanlangan kadrlar tartibda (kind: 'kadr' — rakurs, 'yaqin' — odamlar bilan yaqin kadr) */
+  shots?: { key: string; w: number; h: number; kind: 'kadr' | 'yaqin' }[];
 }
 /** Kattalashtirish: SeedVR2 (asliga sodiq) va tiniqlashtirish (detal qo'shadi, 2×) */
 export const UPS: [Engine, string][] = [['up2', '×2'], ['up3', '×3'], ['up4', '×4']];
