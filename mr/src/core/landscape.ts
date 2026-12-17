@@ -19,6 +19,7 @@ import { fireMouths, reachCarriage, crossing, carriageOf, FIRE_TURN, type FireMo
 /** ogʻiz ichkarisidagi toʻgʻri davomi uzunligi uchun (yumaloqlash radiusi bilan bir xil) */
 const FIRE_R_IN = 6;
 import { limitZones } from './limits';
+import { fireNet } from './firenet';
 import { useDef, resShare } from './uses';
 import { inset, clean } from './generator';
 import { sportPark, type SportItem } from './sportpark';
@@ -578,7 +579,7 @@ type Own = { b: Building; r: XY[] };
  *  676-band — yoʻlak va bino orasida daraxt qatorlari, toʻsiqlar yoʻq.
  * H < 28 m binolar uchun bitta uzun tomon (koʻcha) yetarli deb olinadi — hovli yoʻlagi chizilmaydi. Eskiz: aniq trassa — loyihachi.
  */
-function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arches: Own[] = [], B?: Polygon, roof?: { extra: MultiPolygon[] }): { mp: MultiPolygon; w: number; d: number; hmax: number; tall: Own[] } | null {
+function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arches: Own[] = [], B?: Polygon, roof?: { extra: MultiPolygon[] }, park: Polygon[] = []): { mp: MultiPolygon; w: number; d: number; hmax: number; tall: Own[] } | null {
   const H = (x: Own) => bLevels(st, x.b).top;
   // 666-band: F1.3 (turar joy) H ≥ 28 m; stilobat tomida jamoat binolari (F2, F3, F4.2–F4.4) H ≥ 18 m ham
   const tall = own.filter(x => x.b.floors > 0 && (useDef(x.b.use).res > 0 ? H(x) >= 28 : !!roof && H(x) >= 18));
@@ -588,6 +589,14 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
   // yoʻlak uzluksiz halqa boʻlsin: past binolar atrofida ham (mashina aylanib chiqadi), arkalardan yoʻlakka ulanish
   const all = own.filter(x => x.b.floors > 0);
   let mp = !free.length ? [] as MultiPolygon : tryOp(() => polygonClipping.intersection(polygonClipping.difference(buf(all, d + w), buf(all, d)), free), [] as MultiPolygon);
+  // 17.12: tasma oʻrniga toʻgʻri oʻq chiziqlari tarmogʻi (core/firenet.ts); tarmoq chiqmasa — avvalgi tasma
+  if (B && free.length && !roof) {
+    const segs = fireNet(all.map(x => x.r), all.map(() => true), open(B[0]), park.map(p => open(p[0])), w, d);
+    const net = segs.length ? safeUnion(segs.map(sg => corridor(sg, w / 2))) : [];
+    const lim = tryOp(() => polygonClipping.difference(B, ...all.map(x => [close(x.r)] as Polygon), ...park), [] as MultiPolygon);
+    const cut = net.length ? tryOp(() => polygonClipping.intersection(net, lim), [] as MultiPolygon) : [];
+    if (cut.length) mp = cut;
+  }
   if (mp.length && arches.length && B) {
     const links: MultiPolygon[] = arches.map(a => { const r = a.r, c = r.reduce((s, p) => [s[0] + p[0] / r.length, s[1] + p[1] / r.length] as XY, [0, 0] as XY);
       let e: XY = [1, 0], L = 0; for (let i = 0; i < r.length; i++) { const v: XY = [r[(i + 1) % r.length][0] - r[i][0], r[(i + 1) % r.length][1] - r[i][1]], l = Math.hypot(v[0], v[1]); if (l > L) { L = l; e = [v[0] / l, v[1] / l]; } }
@@ -615,8 +624,66 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
   if (mp.length) { const rd = tryOp(() => safeUnion(mp.map(p => p.map(r => close(roundRing(open(r), FIRE_R + w, FIRE_R))) as Polygon)), mp); if (rd.length) mp = B ? tryOp(() => polygonClipping.intersection(rd, B), rd) : rd; }
   mp = mp.filter(p => area(open(p[0])) >= w * 12);   // mayda boʻlaklar — yoʻlak emas
   // koʻchaga (kvartal chetiga) yetmagan boʻlaklar — mashina kira olmaydi: olib tashlanadi (hech biri yetmasa — oʻzgarishsiz, meʼyorlar roʻyxatida koʻrinadi)
+  // 17.12 (egasi: «yongʻin yoʻlaklari bir-biriga aniq bogʻlansin, koʻchaga bogʻlansin, oʻrtada uzilib qolmasin, bogʻlanishlar chiroyli»):
+  // boʻlaklar bitta tarmoqqa — har boʻlak tarmoqqa binoni kesmaydigan eng qisqa toʻgʻri (kvartal oʻqlari boʻylab afzal) yoʻl bilan ulanadi,
+  // tutashmalar burilish radiusi bilan silliqlanadi; ulab boʻlmagan va koʻchaga yetmagan boʻlak — avvalgidek olib tashlanadi
+  if (B && mp.length > 1) {
+    const fpU: MultiPolygon = safeUnion(all.map(x => [close(x.r)] as Polygon));
+    const net = connectPieces(mp, B, fpU, w);
+    if (net !== mp) {
+      const rd = tryOp(() => safeUnion(net.map(p => p.map(r => close(roundRing(open(r), FIRE_R + w, FIRE_R))) as Polygon)), net);
+      mp = tryOp(() => polygonClipping.difference(polygonClipping.intersection(rd, B), ...all.map(x => [close(x.r)] as Polygon)), net).filter(p => area(open(p[0])) >= w * 12);
+    }
+  }
   if (B && mp.length) { const ob = open(B[0]), reach = mp.filter(p => open(p[0]).some(q => ringD(q, ob) < 1.5)); if (reach.length) mp = reach; }
   return { mp, w, d, hmax, tall: all };   // tall — daraxt cheklovi uchun: yoʻlak butun halqa boʻylab   // mp boʻsh — hovlida joy yetmadi (meʼyorlar roʻyxatida «mos emas»)
+}
+
+/**
+ * 17.12: yongʻin yoʻlagi boʻlaklarini bitta tarmoqqa ulash. Tarmoq — koʻchaga (kvartal chetiga) yetgan eng katta boʻlakdan boshlanadi.
+ * Har ulanmagan boʻlak oʻq chizigʻidan (chetdan ≈ w/2) kvartal oʻqlari boʻylab 4 yoʻnalishda nur otiladi — tarmoq oʻqiga yetgan eng qisqa,
+ * binoni kesmaydigan, kvartal ichidagi nur bogʻlovchi boʻladi (toʻgʻri burchakli tutashma). Topilmasa — eng yaqin chetlar orasidagi toʻgʻri
+ * (istalgan yoʻnalish). Koʻchaga yetgan boʻlak faqat ≤ 40 m bogʻlovchi bilan, yetmagani ≤ 80 m (ANDOZA).
+ */
+export function connectPieces(mp: MultiPolygon, B: Polygon, fpU: MultiPolygon, w: number): MultiPolygon {
+  const ob = open(B[0]);
+  const reaches = (p: Polygon) => open(p[0]).some(q => ringD(q, ob) < 1.5);
+  const pcs = mp.map(p => ({ p, r: p.map(open), reach: reaches(p), ar: area(open(p[0])) }));
+  const start = pcs.filter(x => x.reach).sort((a, b) => b.ar - a.ar)[0];
+  if (!start) return mp;
+  // kvartal oʻqlari: eng uzun chet yoʻnalishi va unga tik
+  let e: XY = [1, 0], L = 0; for (let i = 0; i < ob.length; i++) { const a = ob[i], b = ob[(i + 1) % ob.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; e = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } }
+  const dirs: XY[] = [e, [-e[0], -e[1]], [-e[1], e[0]], [e[1], -e[0]]];
+  const dB = (q: XY, x: { r: XY[][] }) => Math.min(...x.r.map(r => ringD(q, r)));
+  const inP = (q: XY, x: { p: Polygon }) => pointIn(q, x.p.map(open));
+  const ok = (l: MultiPolygon) => l.length && mpArea(tryOp(() => polygonClipping.intersection(l, fpU), [] as MultiPolygon)) < 0.5
+    && mpArea(tryOp(() => polygonClipping.difference(l, B), [] as MultiPolygon)) < 0.5;
+  // boʻlak oʻq chizigʻi nuqtalari (chetdan ≈ w/2), 2 m qadam
+  const axisPts = (x: typeof pcs[number]): XY[] => { const out: XY[] = []; const xs = x.r[0].map(q => q[0]), ys = x.r[0].map(q => q[1]);
+    for (let X = Math.min(...xs); X <= Math.max(...xs); X += 1) for (let Y = Math.min(...ys); Y <= Math.max(...ys); Y += 1) { const q: XY = [X, Y]; if (inP(q, x) && Math.abs(dB(q, x) - w / 2) < 0.6) out.push(q); }
+    const keep: XY[] = []; for (const q of out) if (!keep.some(k => Math.hypot(k[0] - q[0], k[1] - q[1]) < 2)) keep.push(q); return keep; };
+  const netw = [start]; let rest = pcs.filter(x => x !== start); const links: MultiPolygon[] = []; const dropped = new Set<typeof pcs[number]>();
+  for (let guard = 0; rest.length && guard < 40; guard++) {
+    let best: { x: typeof pcs[number]; l: MultiPolygon; len: number } | null = null;
+    for (const x of rest) {
+      const lim = x.reach ? 40 : 80, pts = axisPts(x);
+      for (const a of pts) for (const dv of dirs) {
+        let t0 = -1; for (let t = 0.5; t <= lim; t += 0.5) { const q: XY = [a[0] + dv[0] * t, a[1] + dv[1] * t]; if (t0 < 0 && !inP(q, x)) t0 = t; if (t0 >= 0 && netw.some(n => inP(q, n) && dB(q, n) >= w / 2 - 0.3)) { const len = t - t0;
+          if (!best || len < best.len) { const l = corridor([a, q], w / 2); if (ok(l)) best = { x, l, len }; } break; } if (t0 >= 0 && fpU.some(poly => pointIn(q, poly.map(open)))) break; }
+      }
+    }
+    if (!best) {   // zaxira: eng yaqin chetlar orasidagi toʻgʻri
+      for (const x of rest) { const lim = x.reach ? 40 : 80;
+        for (const a of x.r[0]) for (const n of netw) for (const b of n.r[0]) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > lim || (best && len >= best.len)) continue;
+          const l = corridor([a, b], w / 2); if (ok(l)) best = { x, l, len }; } }
+    }
+    if (!best) break;
+    links.push(best.l); netw.push(best.x); rest = rest.filter(x => x !== best!.x);
+  }
+  for (const x of rest) if (!x.reach) dropped.add(x);
+  if (!links.length && !dropped.size) return mp;
+  const keep = pcs.filter(x => !dropped.has(x)).map(x => x.p);
+  return tryOp(() => polygonClipping.union(keep, ...links), mp);
 }
 
 /**
@@ -670,7 +737,13 @@ export function pruneMouths(mp: MultiPolygon, w: number, edge: XY[], carr: XY[][
     const P = (s: number, u: number): XY => [m.p[0] + n[0] * s + e[0] * u, m.p[1] + n[1] * s + e[1] * u];
     return [close([P(2, -half), P(2, half), P(-depth, half), P(-depth, -half)])] as Polygon;
   });
-  const out = tryOp(() => polygonClipping.difference(mp, ...cuts), mp).filter(p => area(open(p[0])) >= w * 12);
+  // 17.12: ogʻiz kesilganda tarmoq ikkiga boʻlinsa (ichki boʻlak faqat shu ogʻiz orqali koʻchaga chiqardi) — ogʻiz qoladi
+  const big = (m: MultiPolygon) => m.filter(p => area(open(p[0])) >= w * 30).length;
+  let out = mp;
+  for (const c of cuts) { const nx = tryOp(() => polygonClipping.difference(out, c), out).filter(p => area(open(p[0])) >= w * 12); if (nx.length && big(nx) <= big(out)) out = nx; }
+  // kesishdan qolgan, koʻchaga chiqmaydigan boʻlakchalar — olib tashlanadi
+  const reach = out.filter(p => open(p[0]).some(q => ringD(q, edge) < 1.5));
+  if (reach.length) out = reach;
   return out.length ? out : mp;
 }
 
@@ -762,7 +835,7 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
     // yer usti avtoturargoh (joylar va boʻlaklar) — hovli maydonchalari uning ustiga tushmaydi
     let free = diffSafe(B, [fp, paveAll, ...park], []);
     // yongʻin-qutqaruv yoʻlagi: maydonchalar va maysa unga tushmaydi
-    let fire = fireLane(own, free, doc.settings, arches, B, roof);
+    let fire = fireLane(own, free, doc.settings, arches, B, roof, park);
     // 12.12 (egasi, doska «Hovli variantlari»: 1–3-qoidalar): ogʻiz faqat koʻcha tomonda, ortigʻi olib tashlanadi — boʻshagan joy hovliga qaytadi
     if (fire?.mp.length && !roof) { const fr = frame(doc.origin); fire = { ...fire, mp: pruneMouths(fire.mp, fire.w, blk.rings[0], docCarriage(doc), doc.site ? doc.site.rings[0].map(fr.toLocal) : null, doc.siteEdges) }; }
     if (fire?.mp.length) free = diffSafe(free, [fire.mp], free);

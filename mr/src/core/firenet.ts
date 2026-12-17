@@ -1,0 +1,140 @@
+/**
+ * Hovlidagi yongʻin-qutqaruv yoʻlagi — oʻq chiziqlari tarmogʻi (17.12, egasi: «yoʻlaklar bir-biriga aniq bogʻlansin, koʻchaga
+ * bogʻlansin, oʻrtada uzilib qolmasin, bogʻlanishlar chiroyli boʻlsin»).
+ *
+ * Avval yoʻlak binolar atrofidagi tasma (bufer d+w − bufer d) edi: tasma binolar orasida boʻlaklanib, ikki yoʻlak yonma-yon,
+ * U shaklli boʻlaklar va boshi berk uchlar qolardi. Endi yoʻlak toʻgʻri oʻq chiziqlaridan yigʻiladi:
+ *  1) baland binoning har fasadi (≥ 6 m) boʻylab, fasaddan o = d + w/2 masofada (675-band: yoʻlak cheti devordan d) chiziq,
+ *     uchlari o ga uzaytiriladi — qoʻshni fasad chiziqlari burchakda aniq kesishadi;
+ *  2) chiziq faqat ruxsat etilgan joyda qoladi: har qanday binodan ≥ o, kvartal ichida (chetdan ≥ w/2), avtoturargohdan tashqarida;
+ *  3) deyarli ustma-ust parallel chiziqlar (≤ 2,5 m) bitta oʻrta chiziqqa birlashtiriladi; oraligʻi < w + 6 m boʻlgan ikki yoʻlak
+ *     (meʼyor boʻyicha ikkalasi ham kerak) — har biri oʻz fasadiga 1 m yaqinlashadi (675-band: d 9 → 8 m), oradagi maysa kengayadi;
+ *  4) har boʻsh uch oʻz yoʻnalishida ≤ 30 m davom ettiriladi — boshqa chiziqqa yoki kvartal chetiga (koʻchaga) yetsa ulanadi;
+ *  5) kesishmadan keyin o + 1 m dan qisqa «dum» kesiladi (toza L/T tutashma).
+ * Natija — kesmalar; koridor, burilish radiusi va koʻchaga ulanishni landscape.ts quradi. ANDOZA eskiz: aniq trassa — loyihachi.
+ */
+import type { XY } from './geo';
+import { pointIn } from './plan';
+
+export type Seg = [XY, XY];
+
+const segD = (p: XY, a: XY, b: XY): number => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+const ringD = (p: XY, r: XY[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) m = Math.min(m, segD(p, r[i], r[(i + 1) % r.length])); return m; };
+const len = (s: Seg) => Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]);
+const dirOf = (s: Seg): XY => { const l = len(s) || 1; return [(s[1][0] - s[0][0]) / l, (s[1][1] - s[0][1]) / l]; };
+
+/** ikki kesma kesishmasi: s boʻyicha parametr (metr) yoki null */
+function cross(s: Seg, q: Seg): number | null {
+  const [p, r2] = s, [a, b] = q, r: XY = [r2[0] - p[0], r2[1] - p[1]], v: XY = [b[0] - a[0], b[1] - a[1]];
+  const den = r[0] * v[1] - r[1] * v[0]; if (Math.abs(den) < 1e-9) return null;
+  const w: XY = [a[0] - p[0], a[1] - p[1]], t = (w[0] * v[1] - w[1] * v[0]) / den, u = (w[0] * r[1] - w[1] * r[0]) / den;
+  if (t < -1e-6 || t > 1 + 1e-6 || u < -0.02 || u > 1.02) return null;
+  return t * len(s);
+}
+
+export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][], w: number, d: number): Seg[] {
+  const o = d + w / 2;
+  const okPt = (q: XY, soft = 0) => pointIn(q, [outer]) && ringD(q, outer) >= w / 2 - 0.05
+    && bld.every(r => !pointIn(q, [r]) && ringD(q, r) >= o - 0.2 - soft) && park.every(r => !pointIn(q, [r]) && ringD(q, r) >= w / 2);
+  // 1–2) fasad chiziqlari, ruxsat etilgan qismlari
+  let segs: Seg[] = [];
+  bld.forEach((r0, k) => {
+    if (!tall[k]) return;
+    const r = r0;
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i], b = r[(i + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 6) continue;
+      const u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      let n: XY = [u[1], -u[0]]; if (pointIn([m[0] + n[0] * 0.3, m[1] + n[1] * 0.3], [r])) n = [-n[0], -n[1]];   // tashqi normal
+      const P: XY = [a[0] + n[0] * o - u[0] * o, a[1] + n[1] * o - u[1] * o], T = L + 2 * o;
+      let s0 = -1;
+      const ts: number[] = []; for (let t = 0; t < T; t += 0.5) ts.push(t); ts.push(T, T + 1);
+      for (const t of ts) {
+        const q: XY = [P[0] + u[0] * t, P[1] + u[1] * t], ok = t <= T && okPt(q);
+        if (ok && s0 < 0) s0 = t;
+        if (!ok && s0 >= 0) { const e = Math.min(t - 0.5, T); if (e - s0 >= 6) segs.push([[P[0] + u[0] * s0, P[1] + u[1] * s0], [P[0] + u[0] * e, P[1] + u[1] * e]]); s0 = -1; }
+      }
+    }
+  });
+  // 3) parallel yonma-yon / bir chiziqdagi kesmalar birlashadi
+  for (let changed = true, guard = 0; changed && guard < 200; guard++) {
+    changed = false;
+    outer_: for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const A = segs[i], Bs = segs[j], u = dirOf(A), v = dirOf(Bs);
+      if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.035) continue;
+      const n: XY = [-u[1], u[0]], off = (p: XY) => (p[0] - A[0][0]) * n[0] + (p[1] - A[0][1]) * n[1], pr = (p: XY) => (p[0] - A[0][0]) * u[0] + (p[1] - A[0][1]) * u[1];
+      const ob = (off(Bs[0]) + off(Bs[1])) / 2; if (Math.abs(ob) > 2.5) continue;   // 675-band: birlashgan yoʻlak cheti ikkala fasaddan ham ≤ 10 m
+      const a0 = 0, a1 = len(A), b0 = Math.min(pr(Bs[0]), pr(Bs[1])), b1 = Math.max(pr(Bs[0]), pr(Bs[1]));
+      const gap = Math.max(b0 - a1, a0 - b1); if (gap > (Math.abs(ob) < 1 ? 3 : -2)) continue;   // parallel — ustma-ust tushsin; bir chiziqda — ≤ 3 m uzilish
+      const la = a1, lb = b1 - b0, m = Math.abs(ob) < 1 ? 0 : ob * lb / (la + lb);   // uzunroq chiziqqa yaqinroq
+      const lo = Math.min(a0, b0), hi = Math.max(a1, b1), at = (t: number): XY => [A[0][0] + u[0] * t + n[0] * m, A[0][1] + u[1] * t + n[1] * m];
+      // birlashgan chiziq ham ruxsat etilgan joyda boʻlsin (binolarga yaqinlashishga 2 m gacha yon berish)
+      let bad = false; for (let t = lo; t <= hi; t += 1) if (!okPt(at(t), Math.abs(m) + 0.5)) { bad = true; break; }
+      if (bad) continue;
+      segs[i] = [at(lo), at(hi)]; segs.splice(j, 1); changed = true; break outer_;
+    }
+  }
+  // 3a) uzunroq parallel yoʻlak yonidagi (< w + 3 m) qisqa yoʻlak — ortiqcha (ikki yoʻlak orasida tor maysa qolmasin)
+  segs = segs.filter((A, i) => !segs.some((Bs, j) => {
+    if (j === i || len(Bs) <= len(A)) return false; const u = dirOf(Bs), v = dirOf(A); if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.035) return false;
+    const n: XY = [-u[1], u[0]], off = (p: XY) => (p[0] - Bs[0][0]) * n[0] + (p[1] - Bs[0][1]) * n[1], pr = (p: XY) => (p[0] - Bs[0][0]) * u[0] + (p[1] - Bs[0][1]) * u[1];
+    const ob = (off(A[0]) + off(A[1])) / 2, a0 = Math.min(pr(A[0]), pr(A[1])), a1 = Math.max(pr(A[0]), pr(A[1]));
+    return Math.abs(ob) < w + 3 && a0 >= -1 && a1 <= len(Bs) + 1;
+  }));
+  // 3b) yaqin parallel ikki yoʻlak bir-biridan uzoqlashadi (har biri ≤ 1 m, devorgacha ≥ d − 1)
+  segs = segs.map((A, i) => {
+    const u = dirOf(A), n: XY = [-u[1], u[0]]; let push = 0;
+    for (let j = 0; j < segs.length; j++) { if (j === i) continue; const Bs = segs[j], v = dirOf(Bs); if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.035) continue;
+      const off = (p: XY) => (p[0] - A[0][0]) * n[0] + (p[1] - A[0][1]) * n[1], pr = (p: XY) => (p[0] - A[0][0]) * u[0] + (p[1] - A[0][1]) * u[1];
+      const ob = (off(Bs[0]) + off(Bs[1])) / 2, b0 = Math.min(pr(Bs[0]), pr(Bs[1])), b1 = Math.max(pr(Bs[0]), pr(Bs[1]));
+      if (Math.abs(ob) < 2.5 || Math.abs(ob) > w + 6 || b1 < 0 || b0 > len(A)) continue;
+      push = ob > 0 ? -1 : 1; break; }
+    if (!push) return A;
+    const mv = (p: XY): XY => [p[0] + n[0] * push, p[1] + n[1] * push], B2: Seg = [mv(A[0]), mv(A[1])];
+    for (let t = 0; t <= len(B2); t += 1) { const q: XY = [B2[0][0] + u[0] * t, B2[0][1] + u[1] * t]; if (!okPt(q, 1.05)) return A; }
+    return B2;
+  });
+  // 4) boʻsh uchlar davom ettiriladi: boshqa chiziqqa yoki kvartal chetiga
+  const touches = (p: XY, k: number) => segs.some((s, j) => j !== k && segD(p, s[0], s[1]) < 0.6);
+  for (let k = 0; k < segs.length; k++) for (const end of [0, 1] as const) {
+    const s = segs[k], E = s[end]; if (touches(E, k)) continue;
+    const u = dirOf(s), dv: XY = end ? u : [-u[0], -u[1]];
+    for (let t = 0.5; t <= 30; t += 0.5) {
+      const q: XY = [E[0] + dv[0] * t, E[1] + dv[1] * t];
+      if (!pointIn(q, [outer]) || bld.some(r => pointIn(q, [r]) || ringD(q, r) < 1) || park.some(r => pointIn(q, [r]))) {
+        if (!pointIn(q, [outer]) || ringD(q, outer) < 0.6) { const ns = [...s] as Seg; ns[end] = q; segs[k] = ns; }   // kvartal chetiga (koʻchaga) yetdi
+        break;
+      }
+      if (ringD(q, outer) < 0.6) { const ns = [...s] as Seg; ns[end] = q; segs[k] = ns; break; }
+      if (touches(q, k)) { const ns = [...s] as Seg; ns[end] = q; segs[k] = ns; break; }
+    }
+  }
+  // 4b) kvartal chetiga chiqqan qoʻshni uchlar chet boʻylab yoʻlak bilan ulanadi (egasining 5-qoidasi: qatorlar yoʻllari boʻylama yoʻl bilan):
+  // yoʻlak chetdan 1,6 m ichkarida, binolardan ≥ 2 m; ≤ 40 m oraliqdagi qoʻshni uchlar orasida — ortiqcha ogʻizlar keyin kesiladi, tarmoq uzilmaydi
+  const S = w / 2 + 1.6, ends: { e: number; t: number }[] = [];
+  for (const sg of segs) for (const E of sg) { let bi = -1, bd = 0.8; for (let i = 0; i < outer.length; i++) { const dd = segD(E, outer[i], outer[(i + 1) % outer.length]); if (dd < bd) { bd = dd; bi = i; } }
+    if (bi < 0) continue; const a = outer[bi], b = outer[(bi + 1) % outer.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); ends.push({ e: bi, t: ((E[0] - a[0]) * (b[0] - a[0]) + (E[1] - a[1]) * (b[1] - a[1])) / L }); }
+  const spineOk = (q: XY) => pointIn(q, [outer]) && bld.every(r => !pointIn(q, [r]) && ringD(q, r) >= 2) && park.every(r => !pointIn(q, [r]));
+  for (let ei = 0; ei < outer.length; ei++) {
+    const ts = ends.filter(x => x.e === ei).map(x => x.t).sort((x, y) => x - y); if (ts.length < 2) continue;
+    const a = outer[ei], b = outer[(ei + 1) % outer.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    let n: XY = [-u[1], u[0]]; const mid: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (!pointIn([mid[0] + n[0] * 2, mid[1] + n[1] * 2], [outer])) n = [-n[0], -n[1]];
+    const at = (t: number): XY => [a[0] + u[0] * t + n[0] * S, a[1] + u[1] * t + n[1] * S];
+    for (let k = 0; k + 1 < ts.length; k++) {
+      const t0 = ts[k], t1 = ts[k + 1]; if (t1 - t0 < w + 2 || t1 - t0 > 40) continue;
+      let ok = true; for (let t = t0; t <= t1; t += 1) if (!spineOk(at(t))) { ok = false; break; }
+      if (ok) segs.push([at(t0), at(t1)]);
+    }
+  }
+  // 5) kesishmadan keyingi qisqa dumlar
+  segs = segs.map((s, k) => {
+    const L = len(s), ts = segs.flatMap((q, j) => { if (j === k) return []; const t = cross(s, q); return t == null ? [] : [t]; });
+    if (!ts.length) return s;
+    const u = dirOf(s), lo = Math.min(...ts), hi = Math.max(...ts);
+    const edgeEnd = (p: XY) => ringD(p, outer) < 1;
+    let a = 0, b = L;
+    if (lo > 0.3 && lo < o + 1 && !edgeEnd(s[0])) a = lo;
+    if (L - hi > 0.3 && L - hi < o + 1 && !edgeEnd(s[1])) b = hi;
+    return [[s[0][0] + u[0] * a, s[0][1] + u[1] * a], [s[0][0] + u[0] * b, s[0][1] + u[1] * b]] as Seg;
+  }).filter(s => len(s) >= 3);
+  return segs;
+}
