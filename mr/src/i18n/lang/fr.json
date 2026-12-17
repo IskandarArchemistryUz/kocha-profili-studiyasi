@@ -9796,5 +9796,18 @@
 "Realizm — rasm boʻlaklab Nano Banana 3 da qayta chiziladi: odamlar, daraxtlar, mashinalar haqiqiy boʻladi (2–4 daqiqa)": "Réalisme — l’image est redessinée par morceaux dans Nano Banana 3 : personnes, arbres et voitures deviennent réels (2–4 min)",
 "Realizm: rasm boʻlaklab qayta chizilmoqda… (2–4 daqiqa)": "Réalisme : redessin de l’image par morceaux… (2–4 min)",
 "Realizm ×3": "Réalisme ×3",
-"odam, daraxt, mashina haqiqiy · 2–4 daqiqa": "personnes, arbres, voitures réels · 2–4 min"
+"odam, daraxt, mashina haqiqiy · 2–4 daqiqa": "personnes, arbres, voitures réels · 2–4 min",
+"Zich oqim": "Flux dense",
+"Videokartada hisoblanadigan zich oqim": "Flux dense calculé sur la carte graphique",
+"Shamol maydoni": "Champ de vent",
+"Oqim tezligi": "Vitesse du flux",
+"Yillik": "Annuel",
+"Bino balandligi": "Hauteur des bâtiments",
+"Hisobga olinmaydi": "Non prise en compte",
+"Hisobga olinadi": "Prise en compte",
+"Bino orqasidagi pana ≈ 2,5 × balandlik (taxminiy qoida, CFD emas)": "Zone abritée derrière le bâtiment ≈ 2,5 × hauteur (règle approximative, pas de CFD)",
+"Uchala shamol birga": "Les trois vents ensemble",
+"Shamol tezligi (taxminiy): 0–${m} m/s": "Vitesse du vent (approx.) : 0–${m} m/s",
+"Yillik oʻrtacha tezlik, 10 m (taxminiy): 0–${m} m/s": "Vitesse moyenne annuelle à 10 m (approx.) : 0–${m} m/s",
+"Yillik maydon hisoblanmoqda…": "Calcul du champ annuel…"
 }

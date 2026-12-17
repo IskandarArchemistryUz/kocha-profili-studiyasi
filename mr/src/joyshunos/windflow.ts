@@ -58,14 +58,18 @@ export function clipLine(pts: XY[], r: number): XY[][] {
   return out;
 }
 
-/** Bino masofa maydoni va tezlik funksiyasi (windFlow va windSpeedGrid uchun umumiy) */
-function windField(blds: XY[][], fromDeg: number, R: number) {
+/** Balandlik panasi (16.12, zich oqim): bino orqasidagi sekin zona uzunligi = WAKE_K × balandlik (eng koʻpi WAKE_MAX m) — taxminiy qoida, CFD emas */
+export const WAKE_K = 2.5, WAKE_MAX = 180;
+/** Bino masofa maydoni va tezlik funksiyasi (windFlow va windSpeedGrid uchun umumiy).
+ *  hts — har bino balandligi (m, blds bilan bir tartibda); berilmasa avvalgi qoida: 30 m orqada bino boʻlsa 0,45 */
+function windField(blds: XY[][], fromDeg: number, R: number, hts?: number[]) {
   const G = Math.max(6, R / 160), N = Math.ceil(2 * R / G) + 1, idx = (i: number, j: number) => j * N + i;
-  const mask = new Uint8Array(N * N);
-  for (const P of blds) {
+  const mask = new Uint8Array(N * N), hg = hts ? new Float32Array(N * N) : null;
+  for (let b = 0; b < blds.length; b++) {
+    const P = blds[b];
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const i0 = Math.max(0, Math.floor((x0 + R) / G)), i1 = Math.min(N - 1, Math.ceil((x1 + R) / G)), j0 = Math.max(0, Math.floor((y0 + R) / G)), j1 = Math.min(N - 1, Math.ceil((y1 + R) / G));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (inPoly(-R + i * G, -R + j * G, P)) mask[idx(i, j)] = 1;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (inPoly(-R + i * G, -R + j * G, P)) { mask[idx(i, j)] = 1; if (hg) hg[idx(i, j)] = Math.max(hg[idx(i, j)], hts![b] > 0 ? hts![b] : 3); }
   }
   // masofa maydoni (2 oʻtishli chamfer)
   const D = new Float32Array(N * N).fill(1e6); for (let q = 0; q < N * N; q++) if (mask[q]) D[q] = 0;
@@ -75,6 +79,20 @@ function windField(blds: XY[][], fromDeg: number, R: number) {
   for (let k = 0; k < N; k++) { D[idx(0, k)] = D[idx(1, k)]; D[idx(N - 1, k)] = D[idx(N - 2, k)]; D[idx(k, 0)] = D[idx(k, 1)]; D[idx(k, N - 1)] = D[idx(k, N - 2)]; }
   const S = (x: number, y: number) => { const fi = Math.min(N - 1.001, Math.max(0, (x + R) / G)), fj = Math.min(N - 1.001, Math.max(0, (y + R) / G)); const i = Math.floor(fi), j = Math.floor(fj), a = fi - i, b = fj - j; return (D[idx(i, j)] * (1 - a) + D[idx(i + 1, j)] * a) * (1 - b) + (D[idx(i, j + 1)] * (1 - a) + D[idx(i + 1, j + 1)] * a) * b; };
   const th = (fromDeg + 180) * Math.PI / 180, wx = Math.sin(th), wy = Math.cos(th);   // qayerga esadi
+  // balandlik panasi: har katakdan shamolga qarshi WAKE_MAX gacha yurib, birinchi uchragan bino balandligi boʻyicha sekinlashish
+  let wake: Float32Array | null = null;
+  if (hg) {
+    wake = new Float32Array(N * N).fill(1); const steps = Math.ceil(WAKE_MAX / G);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (mask[idx(i, j)]) continue;
+      for (let k = 1; k <= steps; k++) {
+        const ii = Math.round(i - wx * k), jj = Math.round(j - wy * k);
+        if (ii < 0 || jj < 0 || ii >= N || jj >= N) break;
+        const h = hg[idx(ii, jj)]; if (h > 0) { const L = Math.min(WAKE_MAX, WAKE_K * h), d = k * G; if (d < L) wake[idx(i, j)] = 0.35 + 0.65 * (d / L) ** 1.5; break; }
+      }
+    }
+  }
+  const W = (x: number, y: number) => wake![idx(Math.min(N - 1, Math.max(0, Math.round((x + R) / G))), Math.min(N - 1, Math.max(0, Math.round((y + R) / G))))];
   /** devorga urinma: shamol tomonga qaragan yoʻnalish */
   const tang = (gx: number, gy: number): XY => { const a: XY = [-gy, gx]; return a[0] * wx + a[1] * wy >= 0 ? a : [gy, -gx]; };
   const vel = (x: number, y: number): XY | null => {
@@ -83,14 +101,14 @@ function windField(blds: XY[][], fromDeg: number, R: number) {
     if (Number.isNaN(gx) || Number.isNaN(gy)) return [wx * 0.6, wy * 0.6];
     const near = Math.exp(-d / 16); let vx = wx, vy = wy; const dot = vx * gx + vy * gy;
     if (dot < 0) { const tg = tang(gx, gy); vx -= dot * gx * near * 1.8; vy -= dot * gy * near * 1.8; vx += tg[0] * near * 0.7 * -dot; vy += tg[1] * near * 0.7 * -dot; }
-    const back = S(x - wx * 30, y - wy * 30), shade = back < 4 ? 0.45 : 1, open = Math.max(0.35, Math.min(1.25, d / 40));
+    const shade = wake ? W(x, y) : S(x - wx * 30, y - wy * 30) < 4 ? 0.45 : 1, open = Math.max(0.35, Math.min(1.25, d / 40));
     const m = Math.hypot(vx, vy) || 1, v = 0.55 * open * shade; return [vx / m * v, vy / m * v];
   };
   return { S, vel, tang, wx, wy, G };
 }
 
 /** Jonli oqim zarralari uchun (03.12): tezlik maydoni funksiyasi — bino ichida null, aks holda [vx, vy] (nisbiy, ~0–0.69) */
-export function windVelocity(blds: XY[][], fromDeg: number, R: number): (x: number, y: number) => XY | null { return windField(blds, fromDeg, R).vel; }
+export function windVelocity(blds: XY[][], fromDeg: number, R: number, hts?: number[]): (x: number, y: number) => XY | null { return windField(blds, fromDeg, R, hts).vel; }
 
 /** Albom (16.11, egasi: «shamol siyrak, koʻp joy boʻsh»): butun doirani teng qoplaydigan qisqa oqim izlari.
  *  Urugʻlar — tebranuvchi toʻr (har sp m), har biridan maydon yoʻnalishida len m oldinga; bino ichida toʻxtaydi.
