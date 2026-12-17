@@ -33,6 +33,7 @@ import { hovliPage } from './hovli';
 import { joyPage, joyLoad, joyData, joyFailed, joyWaitPage, inJoy } from './joylashuv';
 import type { Net } from '../../core/services';
 import { huqPage, type GpSheet } from './huquqiy';
+import { meyPage, type MeyRule } from './meyor';
 import { uaLoad } from './kesimks';
 import { deriveMemo } from '../../core/derive';
 import { PW, PH } from './uslub';
@@ -42,7 +43,7 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy', 'p:page:a:huq'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:mey'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
@@ -146,6 +147,14 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
       let grid: QuGrid | null = null; try { grid = more.sun?.() ?? null; } catch { grid = null; }
       const rules = k.rules.map(r => ({ id: r.id, status: r.status, value: r.value, limit: r.limit, unit: r.unit, bids: r.where?.bids, segs: r.where?.need?.segs }));
       const svg = quyoshPage({ doc: k.doc, rules, grid }, tr);
+      return svg ? page(svg) : null;
+    } },
+    // «Meʼyorlar reyestri»: Labning meʼyorlar reyestri (editor.allRules) mavzular boʻyicha, kalit reja va «Nima qilinadi»
+    { id: ALBOM_IDS[10], name: tr('Meʼyoriy reyestr'), on: true, role: 'page', get: () => {
+      const k = lab(); if (!k) return null;
+      const rules: MeyRule[] = k.rules.map(r => ({ id: r.id, title: r.title, status: r.status, value: r.value, digits: r.digits, unit: r.unit, limit: r.limit, doc: r.source?.doc ?? '', clause: r.source?.clause ?? '',
+        fix: r.fix?.label, bids: r.where?.bids, rings: r.where?.rings, segs: r.where?.segs }));
+      const svg = meyPage({ rules, axo: axoIn(k.doc) }, tr);
       return svg ? page(svg) : null;
     } },
   ];

@@ -8,6 +8,7 @@
  * «Hovli landshafti» — Lab hovli hisobi (core/landscape), reja va kesim A–A, hovlisiz loyihada sahifa yoʻq.
  * «Huquqiy rejim» — Shahar bosh rejasi qatlami (fixture `layers`, editor genplanSheet kabi) va 1-qadam cheklovlari: zona ulushi Lab gpSiteParts ga teng,
  * chegara nuqtalari uchastka uchlari, cheklov masofalari; qatlam ham, cheklov ham boʻlmasa sahifa yoʻq.
+ * «Meʼyorlar reyestri» — Lab meʼyor natijalari mavzular boʻyicha: bajarilmagan va koʻrib chiqiladiganlar doim raqamli qator, sigʻmasa faqat bajarilganlar yigʻiladi.
  * «Joylashuv va kontekst» — Toshkent asos xaritasi (public/chizmadon/toshkent-joy.json) boʻyicha yoʻldagi eng qisqa masofalar; Toshkentdan tashqarida sahifa yoʻq. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
 import { describe, it, expect, beforeAll } from 'vitest';
@@ -41,6 +42,8 @@ import { huqCalc, type GpSheet } from '../../src/chizmadon/albom/huquqiy';
 import { isGenplanLayer, GP_STREET_LABEL, GENPLAN_SITE } from '../../src/context/genplan';
 import { gpSiteParts } from '../../src/core/gpsite';
 import { isActive } from '../../src/core/limits';
+import { meyCalc, groupOf, srcShort, type MeyRule } from '../../src/chizmadon/albom/meyor';
+import { RULES } from '../../src/norms/rules';
 
 /** Shahar bosh rejasi qatlami varaq uchun (editor.genplanSheet kabi): fayldagi `layers` obyektlari mahalliy metrda */
 function gpOf(raw: { layers?: Record<string, { polys?: [number, number][][][]; p: Record<string, string | number | null> }[]> }, doc: Project): GpSheet | null {
@@ -73,6 +76,18 @@ function siteInsol(doc: Project): QuGrid | null {
 }
 
 const DIR = new URL('../fixtures/etalon/', import.meta.url);
+
+describe('Meʼyorlar reyestri: mavzular va manba', () => {
+  it('har Lab qoidasi oʻz mavzusida, manba qisqa', () => {
+    const extra = ['insol-territory', 'insol-apartments', 'west-apartments', 'se-apartments', 'kontekst-79', 'service-radius', 'plan-access', 'plan-stairs', 'grade-55', 'grade-601', 'grade-street',
+      'site-far', 'site-cover', 'site-h', 'site-sb-street', 'site-sb-side', 'site-sb-rear', 'site-gap', 'site-park', 'site-green'];
+    const other = [...RULES.map(r => r.id), ...extra].filter(id => groupOf(id) === 'Boshqa talablar');
+    expect(other, 'mavzusiz qoida').toEqual([]);
+    expect(srcShort('ShNQ 2.07.01-23', '82-band, 3-jadval')).toBe('ShNQ 2.07.01-23, 82-band');
+    expect(srcShort('VM 101-son qarori (04.04.2011)', '1-ilova, 50-band')).toBe('VM 101-son qarori, 1-ilova');
+    expect(srcShort('SanQvaN 0103-25', '12-band (taqiq), 13')).toBe('SanQvaN 0103-25, 12-band');
+  });
+});
 const OUT = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.ALBOM_SVG;
 const tr = (s: string) => s;
 
@@ -107,7 +122,7 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const grid = name === 'sintetik-4bino' ? siteInsol(A.doc) : null;
       const raw = JSON.parse(fs.readFileSync(new URL(file, DIR), 'utf8')), gp = gpOf(raw, A.doc), act = (A.doc.limits ?? []).filter(isActive);
       const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules, gp: () => gp }), kv: () => ({ plans, insol }), sun: () => grid });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh']);
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:mey']);
       for (const p of pages) {
         const m = p.get();
         if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
@@ -195,6 +210,33 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
             expect(C.restricted).toBeGreaterThan(0);
           }
         } else expect(hq).toContain('qatlam yuklanmagan');
+      }
+      // meʼyorlar reyestri: har qoʻllanadigan qoida jadvalda (raqamli qator yoki yigʻilgan bajarilganlar qatorida), holat soʻzi Lab natijasidan
+      {
+        const my = pg('p:page:a:mey'), plain = my.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+        const R: MeyRule[] = rules.map(r => ({ id: r.id, title: r.title, status: r.status, value: r.value, digits: r.digits, unit: r.unit, limit: r.limit, doc: r.source.doc, clause: r.source.clause, fix: r.fix?.label, bids: r.where?.bids }));
+        const C = meyCalc(R)!, app = rules.filter(r => r.status !== 'na');
+        for (const t of ['Talab', 'Meʼyor', 'Loyihada', 'Holat', 'Manba']) expect(my).toContain(`>${t}<`);
+        expect(C.app.length).toBe(app.length);
+        const rows = C.groups.flatMap(g => g.rows), folded = C.groups.flatMap(g => g.fold);
+        expect(rows.length + folded.length, 'har qoida bir marta').toBe(app.length);
+        expect(rows.map(x => x.n)).toEqual(rows.map((_, i) => i + 1));
+        expect(folded.every(r => r.status === 'pass'), 'faqat bajarilganlar yigʻiladi').toBe(true);
+        for (const s0 of ['fail', 'review'] as const) expect((my.match(new RegExp(`>${s0 === 'fail' ? 'bajarilmagan' : 'koʻrib chiqiladi'}<`, 'g')) ?? []).length, s0).toBe(app.filter(r => r.status === s0).length);
+        for (const r of app.filter(x => x.status === 'fail')) expect(plain, r.id).toContain(r.title.replace(/\s*\([^()]*\)\s*$/, '').split(' — ')[0].slice(0, 14));
+        expect(my).toContain('Nima qilinadi');
+        if (A.doc.site) expect(my).toContain('Qayerda, kalit reja');
+        // kichik joyda — bajarilganlar yigʻiladi, bajarilmagan va koʻrib chiqiladiganlar toʻliq qoladi
+        const S = meyCalc(R, 200)!;
+        expect(S.groups.flatMap(g => g.rows).filter(x => x.r.status !== 'pass').length).toBe(app.filter(r => r.status !== 'pass').length);
+        if (app.some(r => r.status === 'pass')) expect(S.groups.flatMap(g => g.fold).length).toBeGreaterThan(0);
+        if (name === 'etalon-yt') {
+          expect(app.filter(r => r.status === 'fail').map(r => r.id).sort()).toEqual(['genplan-zone', 'green-36', 'housing-82', 'mtm', 'parking', 'quyosh-116', 'school']);
+          expect(C.groups[0].rows[0].r.id, 'bosh reja zonasi — birinchi qator').toBe('genplan-zone');
+          expect(folded.length, 'etalon-yt da hammasi sigʻadi').toBe(0);
+          expect(plain).toMatch(/100 % (mos emas|non-compliant)/);   // tf — joriy til
+          expect(plain).toContain('Turar qavatlarni kamaytirish');
+        }
       }
       // joylashuv: uchala yoʻl (markaz, eng yaqin metro, aeroport) asosiy koʻchalar boʻyicha topiladi, yoʻl toʻgʻri chiziqdan uzun, jadvalda ikkala masofa
       if (inJoy(A.doc.origin) && A.doc.site) {
