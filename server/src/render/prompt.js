@@ -198,3 +198,32 @@ export function videoPrompt(p) {
     ` ${VID_QUALITY}`,
   ].join('');
 }
+
+/* ---------- 17.12.2026 prototip: «Film» — taxtada yigʻilgan kadrlardan bitta yaxlit video (Muse Video 2 referens rejimi) ----------
+   Egasi (17.12): referens filmlar kabi — makro/yaqin kadr bilan ochilish, har kadrda old plan, sekin kamera, kadrlar orasida yumshoq oʻtish;
+   qushlar oʻrniga yaqin kadrlarda odamlar. Kadr turi: 'kadr' — arxitektura rakursi, 'yaqin' — odamlar bilan yaqin kadr (bino orqada xira) */
+export const FILM_KIND = Object.freeze({
+  kadr: 'architectural shot: start on exactly this composition, then a slow, steady camera move (glide, push-in or gentle orbit)',
+  yaqin: 'close-up with people: shallow depth of field, the people in this image move naturally (walk, talk, children play), the building stays softly blurred behind them, slight handheld drift',
+});
+/**
+ * @param {{shots:string[], dur:number, extra?:string}} p — shots: har kadr turi (@Image1… tartibida)
+ * @returns {string}
+ */
+export function filmPrompt(p) {
+  const shots = p?.shots ?? [];
+  if (!Array.isArray(shots) || shots.length < 2 || shots.some((k) => !FILM_KIND[k])) throw new PromptError('film kadrlari notoʻgʻri');
+  const n = shots.length, sec = p.dur / n, extra = cleanExtra(p.extra);
+  const list = shots.map((k, i) => `Shot ${i + 1} (${(i * sec).toFixed(1)}–${((i + 1) * sec).toFixed(1)} s): @Image${i + 1}, ${FILM_KIND[k]}.`).join(' ');
+  return [
+    `A ${p.dur}-second cinematic architectural film of one residential project, edited from ${n} shots in exactly this order, about ${sec.toFixed(1)} seconds each.`,
+    ` Each shot opens on the exact composition, light and season of its reference image; consecutive shots are joined by soft dissolves or motivated match cuts, never by morphing one image into another.`,
+    ` ${list}`,
+    ` STYLE: calm premium real-estate film, slow single-direction camera moves, foreground elements (branches, grass, railings) passing the lens, natural light, lived-in scenes.`,
+    extra ? ` ADDITIONAL: ${extra}.` : '',
+    ' GEOMETRY (highest priority): every building keeps exactly the position, footprint, height, number of floors, roof, window grid and facade materials of its reference image. No new buildings, no buildings disappearing, no warping.',
+    ' LIFE: people walk on sidewalks and paths, never on the carriageway; cars drive in their lanes.',
+    ' AUDIO: soft ambient city sound and calm music, no speech, no voice-over.',
+    ' No text, captions, logos or watermarks.',
+  ].join('');
+}
