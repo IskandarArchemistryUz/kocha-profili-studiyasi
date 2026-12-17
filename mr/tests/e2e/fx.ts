@@ -16,6 +16,8 @@ export const UZ_INIT = () => { try {
   if (!sessionStorage.getItem('alb-test') && localStorage.getItem('mr-albom-tanlash') == null) localStorage.setItem('mr-albom-tanlash', '0');
   // 16.12: Chizmadon sodda koʻrinishi — eski testlar eski koʻrinishda; sodda koʻrinishning oʻz testi — chizmadon_sodda.spec.ts
   if (!sessionStorage.getItem('chz-sodda-test') && localStorage.getItem('chz-ui') == null) localStorage.setItem('chz-ui', 'eski');
+  // 17.12: akso varagʻi qisqa roʻyxati — eski testlar eski koʻrinishda; yangisining oʻz testi — akso_royxat.spec.ts
+  if (!sessionStorage.getItem('akso-ui-test') && localStorage.getItem('sh-akso-ui') == null) localStorage.setItem('sh-akso-ui', 'eski');
 } catch { /* */ } };
 
 /** Sarlavha menyularidagi boshqaruvlar → menyu tugmasi */
