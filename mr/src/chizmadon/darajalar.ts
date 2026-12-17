@@ -17,19 +17,19 @@ const TIA = new Set([...[...YENGIL].filter(id => id !== 'p:tik'), 'p:plan:vaziya
   'p:plan:svc:maktab', 'p:plan:svc:poliklinika', 'p:ehtiyoj', 'p:norm', 'p:plan:navbat', 'p:navbatlar',
   // 17.12 (albom): yangi uslubdagi iqtisodiy sahifalar — chizmadon/albom; «Sezgirlik va SWOT» eski «SWOT tahlili» (p:page:swot) oʻrnini oladi, u Batafsilda qoladi
   // «Koʻrsatkichlar» (p:page:a:tik) — TIK jadvali (p:tik) va yer balansi (p:balans) oʻrnida; p:tik Yengil va Batafsilda, p:balans Batafsilda qoladi.
-  // «Ijtimoiy taʼminot» (p:page:a:ijt) bogʻcha xizmat radiusi rejasi (p:plan:svc:mtm) oʻrnida — u Batafsilda qoladi
-  'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt']);
+  // «Ijtimoiy taʼminot» (p:page:a:ijt) bogʻcha xizmat radiusi rejasi (p:plan:svc:mtm) oʻrnida — u Batafsilda qoladi.
+  // «Kvartira tarkibi» (p:page:a:kv) daha boʻyicha kvartirografiya varaqlari (p:aptblk:…, har dahaga bittadan) oʻrnida — ular Batafsilda qoladi
+  'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv']);
 /** namuna maʼlumot (ERA5 ulanmagan) hech bir darajaga kirmaydi */
 const SAMPLE = new Set(['temp']);
 /** Render va boshqa xizmatlardan «Chizmadonga» yuborilganlar (i:…) — har darajada */
 const inbox = (id: string) => id.startsWith('i:');
-/** seksiya boʻyicha kvartirografiya (p:aptblk:…) — TIA va Batafsilda; bino/qavat rejalari (p:apt:…) — faqat qoʻlda */
-const aptBlock = (id: string) => id.startsWith('p:aptblk:');
+/** bino/qavat rejalari (p:apt:…) — faqat qoʻlda; daha kvartirografiyasi (p:aptblk:…) — Batafsilda (TIA da «Kvartira tarkibi» sahifasi) */
 const aptPlan = (id: string) => /^p:apt(?:nav|x)?:/.test(id);
 
 export const LEVELS: Level[] = [
   { id: 'yengil', name: 'Yengil (albom darajasi)', sub: 'birinchi uchrashuv', note: 'Birinchi uchrashuv uchun: joy, bosh reja, hajm, render va iqtisod — bir necha sahifa.', has: id => YENGIL.has(id) || inbox(id) },
-  { id: 'tia', name: 'TIA (albom darajasi)', sub: 'investor va bank', note: 'Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.', has: id => TIA.has(id) || inbox(id) || aptBlock(id) },
+  { id: 'tia', name: 'TIA (albom darajasi)', sub: 'investor va bank', note: 'Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.', has: id => TIA.has(id) || inbox(id) },
   { id: 'batafsil', name: 'Batafsil (albom darajasi)', sub: 'rasmiy topshirish', note: 'Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.', has: id => !SAMPLE.has(id) && !aptPlan(id) },
 ];
 

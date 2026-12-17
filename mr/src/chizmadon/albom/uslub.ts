@@ -80,6 +80,39 @@ export function ktable(x: number, y: number, w: number, title: string, rows: (st
   void c2;
   return { svg: g, h: yy - y };
 }
+/** jadval katagi: matn yoki [matn, izoh raqami] */
+export type Cell = string | [string, string];
+/**
+ * Koʻp ustunli klassik jadval (rangsiz): birinchi ustun — nom, qolganlari — qiymat (oʻngga tekislangan, ustun nomlari kulrang).
+ * Izoh raqami: qiymatdan keyin (ktable kabi), nomda — yuqori indeks (tspan). cw — qiymat ustunlari eni; mut — kulrang ustunlar (masalan «meʼyor»).
+ */
+export function mtable(x: number, y: number, w: number, title: string, heads: Cell[], rows: Cell[][], o: { cw?: number[]; fs?: number; bold?: number[]; mut?: number[] } = {}): { svg: string; h: number } {
+  const fs = o.fs ?? 10, nc = heads.length, rh = fs * 1.55 + 2, cw = o.cw ?? heads.map(() => Math.min(60, (w * 0.6) / Math.max(1, nc)));
+  const xr: number[] = []; let xl = x + w;
+  for (let i = nc - 1; i >= 0; i--) { xr[i] = xl; xl -= cw[i]; }
+  const split = (c: Cell): [string, string] => (typeof c === 'string' ? [c, ''] : c);
+  const val = (c: Cell, xa: number, yb: number, t: TxO): string => {
+    const [v, n] = split(c);
+    return n ? tx(xa - 6, yb, v, { ...t, a: 'end' }) + `<text x="${n2(xa - 5)}" y="${n2(yb - 4)}" font-size="7" fill="${t.c ?? INK}">${esc(n)}</text>` : tx(xa, yb, v, { ...t, a: 'end' });
+  };
+  const name = (c: Cell, yb: number, t: TxO): string => {
+    const [v0, n] = split(c), room = xl - x - 8 - (n ? 8 : 0), bw = t.w ?? 400;
+    let v = v0; if (tw(v, fs, bw) * 0.9 > room) { while (v.length > 4 && tw(v + '…', fs, bw) * 0.9 > room) v = v.slice(0, -1); v = v.trimEnd() + '…'; }
+    return n ? tx(x, yb, v, t).replace('</text>', `<tspan dy="-4" font-size="7">${esc(n)}</tspan></text>`) : tx(x, yb, v, t);
+  };
+  let g = name(title, y + 11, { fs: 11, w: 600 });
+  heads.forEach((hd, i) => { g += val(hd, xr[i], y + 11, { fs, c: MUT }); });
+  let yy = y + 17;
+  g += `<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(x + w)}" y2="${n2(yy)}" stroke="${INK}" stroke-width=".8"/>`;
+  rows.forEach((r, ri) => {
+    const base = yy + rh - 5.5, bw = o.bold?.includes(ri) ? 600 : 400;
+    g += name(r[0] ?? '', base, { fs, w: bw });
+    for (let i = 0; i < nc; i++) g += val(r[i + 1] ?? '', xr[i], base, { fs, w: bw, c: o.mut?.includes(i) ? MUT : INK });
+    yy += rh;
+    g += `<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(x + w)}" y2="${n2(yy)}" stroke="${RULE}" stroke-width=".7"/>`;
+  });
+  return { svg: g, h: yy - y };
+}
 /** izohlar: «1  matn» — bir qatorda ketma-ket (har biri oʻz eni bilan), sigʻmasa keyingi qatorga */
 export function notes(x: number, y: number, w: number, items: string[], fs = 9.5): { svg: string; h: number } {
   let g = '', cx = x, cy = y, lh = fs * 1.4;

@@ -2,7 +2,7 @@
  * Albom (TIA) yangi uslubdagi sahifalari — «Pul oqimi va navbatlar», «Sezgirlik va SWOT», «Koʻrsatkichlar» (chizmadon/albom, 17.12 prototip).
  * Har etalon loyiha uchun: navbatlarga boʻlingan oqim Lab `cashflow()` yillik summalariga aynan teng; sahifa SVG sida NaN / undefined yoʻq;
  * har navbat sarlavhasi va jadvallar bor; «Koʻrsatkichlar» raqamlari Lab TIK jadvalidan, meʼyorga yetmagan qatorlar raqamlangan;
- * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
+ * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan; «Kvartira tarkibi» — Lab kvartira rejasi va aptSummary dan. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
 import { describe, it, expect } from 'vitest';
 // @ts-ignore
@@ -21,6 +21,20 @@ import { albomPlans, type AlbomIn } from '../../src/chizmadon/albom';
 import { flowParts } from '../../src/chizmadon/albom/pul';
 import { tepRows } from '../../src/core/tep';
 import { num } from '../../src/chizmadon/albom/uslub';
+import { planApartments, aptSummary, windowPoints, windowSun, type SecPlan } from '../../src/core/apartments';
+import { frame } from '../../src/core/geo';
+import { bLevels, levelZ } from '../../src/core/levels';
+import { daySteps } from '../../src/core/sun';
+import type { Project } from '../../src/core/doc';
+
+/** Kvartiralar qadamidagi «Derazalar insolyatsiyasi» (editor.runApts) — tekis yer, faqat loyiha binolari soyasi */
+function aptInsol(doc: Project, plans: SecPlan[]) {
+  const fr = frame(doc.origin), prisms = doc.buildings.map(b => ({ ring: b.footprint.map(fr.toLocal), top: bLevels(doc.settings, b).top }));
+  const pts = windowPoints(plans), lz = (bid: string, k: number) => { const b = doc.buildings.find(x => x.id === bid); return b ? levelZ(doc.settings, b, k) : k * doc.settings.floorHeight; };
+  const P = pts.map(q => plans[q.sec].layout.mods[q.m].p), Z = pts.map(q => lz(plans[q.sec].bid, plans[q.sec].z0 + q.f) + 1.2), Az = pts.map(q => plans[q.sec].layout.mods[q.m].az);
+  const res = windowSun(P, Z, Az, prisms, daySteps(2026, 3, 22, doc.origin[1], doc.origin[0], 10, 3));
+  return { pts, run: res.run, date: '03-22' };
+}
 
 const DIR = new URL('../fixtures/etalon/', import.meta.url);
 const OUT = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.ALBOM_SVG;
@@ -48,8 +62,10 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const P = flowParts(A.e, A.f, A.fl);
       expect(P, 'navbatlarga boʻlingan oqim yillik summalarga teng').not.toBeNull();
       const D = derive(A.doc), tep = tepRows(D, A.doc), rules = evaluateAll(D, A.doc);
-      const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }) });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt']);
+      // «Kvartira tarkibi»: kichik etalonda derazalar insolyatsiyasi ham (Kvartiralar qadamidagi kabi, faqat loyiha binolari soyasi)
+      const plans = planApartments(A.doc), insol = name === 'sintetik-4bino' ? aptInsol(A.doc, plans) : null;
+      const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }), kv: () => ({ plans, insol }) });
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv']);
       for (const p of pages) {
         const m = p.get();
         expect(m, p.id).toBeTruthy();
@@ -70,6 +86,14 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const ijt = pages[3].get()!.svg, sch = rules.find(r => r.id === 'school');
       for (const t of ['Talab va sigʻim', 'Aholi']) expect(ijt).toContain(t);
       if (sch?.limit) expect(ijt).toContain(`>${num(Number(sch.limit.replace(/\D/g, '')))}<`);
-    }, 60_000);
+      // kvartira tarkibi: jami Lab aptSummary dan, Lab qavat rejasi (oʻqlar) sahifada, insolyatsiya qatori faqat hisoblangan boʻlsa
+      const kv = pages[4].get()!.svg, sm = aptSummary(plans);
+      for (const t of ['Tarkib', 'Quyosh va yoʻnalish', 'Shaxmatka', 'Vaziyat sxemasi']) expect(kv).toContain(t);
+      expect(kv).toContain(`>${num(sm.total)}<`);
+      for (const x of sm.byK) if (x.n) expect(kv).toContain(`>${num(x.n)}<`);
+      expect(kv).toMatch(/<svg x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" viewBox=/);
+      if (insol) { expect(kv).toContain('Insolyatsiya, kamida 2 soat'); expect(kv).toContain('Uchala talab bajarilgan'); }
+      else { expect(kv).not.toContain('Insolyatsiya, kamida 2 soat'); expect(kv).toContain('Ikkala talab bajarilgan'); }
+    }, 120_000);
   }
 });

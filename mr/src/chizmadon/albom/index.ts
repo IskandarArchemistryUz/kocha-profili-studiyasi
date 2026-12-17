@@ -25,6 +25,8 @@ import { pulPage } from './pul';
 import { sezPage, type SwotQ } from './sezgir';
 import { korPage } from './korsatkich';
 import { ijtPage } from './ijtimoiy';
+import { kvPage, type KvInsol } from './kvartira';
+import type { SecPlan } from '../../core/apartments';
 import { PW, PH } from './uslub';
 
 export interface AlbomIn {
@@ -32,7 +34,7 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
@@ -50,7 +52,8 @@ export function axoIn(doc: Project): AxoIn | null {
   return { site: doc.site ? doc.site.rings.map(r => L(r) as [number, number][]) : [], blds, streets, parcels, trees: Y.flatMap(y => y.trees), green: Y.flatMap(y => y.green.map(g => g[0])) };
 }
 
-export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar», «Ijtimoiy taʼminot»: TIK, meʼyor natijalari va xizmat radiusi (smetasiz ham chiqadi) */ lab?: () => { doc: Project; tep: TepRow[]; rules: Result[]; svc?: () => SheetSvc[] } | null } = {}): PlanSrc[] {
+export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar», «Ijtimoiy taʼminot»: TIK, meʼyor natijalari va xizmat radiusi (smetasiz ham chiqadi) */ lab?: () => { doc: Project; tep: TepRow[]; rules: Result[]; svc?: () => SheetSvc[] } | null;
+  /** «Kvartira tarkibi»: kvartira rejalari (planApartments, keshda) va Kvartiralar qadamida hisoblangan derazalar insolyatsiyasi (boʻlsa) */ kv?: () => { plans: SecPlan[]; insol: KvInsol | null } | null } = {}): PlanSrc[] {
   let D: AlbomIn | null | undefined;
   const data = () => { if (D === undefined) { try { D = get(); } catch { D = null; } } return D; };
   const lab = () => { let k: ReturnType<NonNullable<typeof more.lab>> = null; try { k = more.lab?.() ?? null; } catch { k = null; } return k && k.tep.length ? k : null; };
@@ -79,6 +82,13 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
       const rules = k.rules.map(r => ({ id: r.id, status: r.status, value: r.value, limit: r.limit, unit: r.unit, note: r.note, clause: r.source?.clause }));
       const ha = k.tep.find(r => r.name === 'Uchastka maydoni')?.v;
       return page(ijtPage({ tep: k.tep, rules, axo: axoIn(k.doc), svc, seismic: k.doc.settings.seismic, siteHa: typeof ha === 'number' ? ha : 0 }, tr));
+    } },
+    { id: ALBOM_IDS[4], name: tr('Kvartira tarkibi'), on: true, role: 'page', get: () => {
+      const k = lab(); if (!k) return null;
+      let v: ReturnType<NonNullable<typeof more.kv>> = null; try { v = more.kv?.() ?? null; } catch { v = null; }
+      if (!v || !v.plans.length) return null;
+      const svg = kvPage({ doc: k.doc, plans: v.plans, mix: k.doc.settings.aptMix ?? [], insol: v.insol, axo: axoIn(k.doc) }, tr);
+      return svg ? page(svg) : null;
     } },
   ];
 }
