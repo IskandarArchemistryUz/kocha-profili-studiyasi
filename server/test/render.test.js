@@ -137,7 +137,7 @@ describe('render — sozlama', () => {
     expect(RENDER_COINS).toMatchObject({ 'ren.fast': 1, 'ren.pro': 2, 'ren.pro4k': 4, 'ren.up2': 1, 'ren.up3': 1, 'ren.up4': 1, 'ren.enhance': 2, 'ren.um2': 2, 'ren.um3': 3, 'ren.um4': 3, 'ren.ui2': 2, 'ren.ui3': 3, 'ren.ui4': 3 });
     const r = (await get('/render/config')).json();
     expect(r.enabled).toBe(true);
-    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, nb3m: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, enhance: { coins: 2 }, magi2: { coins: 5 }, hwan: { coins: 8 }, muse2: { coins: 4 } });
+    expect(r.engines).toEqual({ fast: { coins: 1 }, pro: { coins: 2 }, pro4k: { coins: 4 }, nb3: { coins: 2 }, nb3m: { coins: 2 }, up2: { coins: 1 }, up3: { coins: 1 }, up4: { coins: 1 }, um2: { coins: 2 }, um3: { coins: 3 }, um4: { coins: 3 }, ui2: { coins: 2 }, ui3: { coins: 3 }, ui4: { coins: 3 }, real3: { coins: 8 }, real4: { coins: 12 }, enhance: { coins: 2 }, magi2: { coins: 5 }, hwan: { coins: 8 }, muse2: { coins: 4 } });
     expect((await get('/prices')).json().render).toEqual(RENDER_COINS);
     const ck = await login();
     expect((await get('/render/config', ck)).json()).toMatchObject({ owner: false, parallel: 1 });
@@ -351,7 +351,7 @@ describe('render — cheklovlar', () => {
 describe('render — sinov modellari (lab)', () => {
   it('faqat egasiga: konfigda koʻrinadi va ishlaydi; boshqalarga — bad_engine', async () => {
     const ck = await login(); await give('ali@mail.uz', 5);
-    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'enhance', 'magi2', 'hwan', 'muse2']);
+    expect(Object.keys((await get('/render/config', ck)).json().engines)).toEqual(['fast', 'pro', 'pro4k', 'nb3', 'nb3m', 'up2', 'up3', 'up4', 'um2', 'um3', 'um4', 'ui2', 'ui3', 'ui4', 'real3', 'real4', 'enhance', 'magi2', 'hwan', 'muse2']);
     expect((await job(ck, { engine: 'qwen' })).json().error).toBe('bad_engine');
     expect(await balance('ali@mail.uz')).toBe(5);
     const own = await login('boss@mail.uz');
@@ -706,7 +706,7 @@ describe('render — kattalashtirish va tiniqlashtirish', () => {
   });
 });
 
-describe('render — Realizm (boʻlaklab NB3, 16.12 prototip)', () => {
+describe('render — Realizm (boʻlaklab NB3; 17.12 dan hammaga)', () => {
   let tileCalls;
   /** fal: render va kattalashtirish — haqiqiy makeFal; boʻlak (webhooksiz nb3) — soxta, darhol tayyor */
   async function tileApp({ failFirst = 0, guideImg = null } = {}) {
@@ -726,10 +726,25 @@ describe('render — Realizm (boʻlaklab NB3, 16.12 prototip)', () => {
     await app.render.flush();
     return { own, from: j.id };
   }
-  it('faqat egasiga; ×3: 1600×900 → 6 boʻlak NB3 (2K, auto), tikilgan JPEG 4800×2700, vaqtinchalik boʻlaklar oʻchiriladi', async () => {
-    const ck = await login(); await give('ali@mail.uz', 20);
+  it('17.12 hammaga ochiq: oddiy foydalanuvchi konfigda koʻradi (×3 — 8, ×4 — 12 tanga), oʻz natijasini Realizm qiladi, tanga yechiladi', async () => {
+    await tileApp();
+    const ck = await login(); await give('ali@mail.uz', 30);
+    const cfg = (await get('/render/config', ck)).json();
+    expect(cfg.engines.real3).toEqual({ coins: 8 }); expect(cfg.engines.real4).toEqual({ coins: 12 });
+    const j = (await job(ck, { engine: 'nb3' })).json();
+    await hook({ ...okPayload((await jobRow(j.id)).fal_request_id), payload: { images: [{ url: 'https://v3.fal.media/files/out.png', width: 1600, height: 900 }] } });
+    await app.render.flush();
+    const b0 = await balance('ali@mail.uz');
+    const r = await post('/render/jobs', { engine: 'real3', from: j.id }, ck);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ engine: 'real3', coins: 8, status: 'running' });
+    await app.render.flush();
+    expect((await jobRow(r.json().id)).status).toBe('done');
+    expect(tileCalls.length).toBe(6);
+    expect(await balance('ali@mail.uz')).toBe(b0 - 8);
+  });
+  it('egasi — tangasiz; ×3: 1600×900 → 6 boʻlak NB3 (2K, auto), tikilgan JPEG 4800×2700, vaqtinchalik boʻlaklar oʻchiriladi', async () => {
     const { own, from } = await tileApp();
-    expect((await post('/render/jobs', { engine: 'real3', from }, ck)).json().error).toBe('bad_engine');
     const r = await post('/render/jobs', { engine: 'real3', from }, own);
     expect(r.statusCode).toBe(200);
     expect(r.json()).toMatchObject({ engine: 'real3', coins: 0, status: 'running' });
