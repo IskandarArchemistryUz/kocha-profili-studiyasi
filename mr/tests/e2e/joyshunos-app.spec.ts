@@ -55,8 +55,8 @@ async function open(page: Page, errs: string[], hash = ''): Promise<void> {
 test('joy pasporti: qatlamlar, kartalar, radius, raqobatchilar, saqlanish', async ({ page }) => {
   const errs: string[] = []; await open(page, errs);
   await expect(page.locator('.eko .svc a.on')).toHaveText(/Joyshunos/);
-  await expect(page.locator('.joy-l')).toHaveCount(15);
-  await expect(page.locator('.joy-l .switch')).toHaveCount(15);
+  await expect(page.locator('.joy-l')).toHaveCount(17);   // 17.12: + «Reja» (bosh reja, yer uchastkalari)
+  await expect(page.locator('.joy-l .switch')).toHaveCount(17);
   await expect(page.locator('.joy-l em.soon')).toHaveCount(0);
   // pasport: manzil, relyef, shamol, xizmatlar, raqobatchilar
   await expect(page.locator('.joy-card.head .ttl')).toContainText('Amir Temur shoh koʻchasi, 21');
