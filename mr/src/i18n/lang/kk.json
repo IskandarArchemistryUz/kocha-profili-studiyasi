@@ -9819,5 +9819,7 @@
 "Tekis joy": "Тегіс жер",
 "Muhim": "Маңызды",
 "Xizmatlar — 500 m ichida, yashil va suv — 400 m gacha, transport koʻchasi — 200 m gacha, nishab — 15 % gacha. Bino va suv ichi baholanmaydi. Taxminiy koʻrsatkich, meʼyor emas.": "Қызметтер — 500 м ішінде, жасылдық пен су — 400 м-ге дейін, көлік көшесі — 200 м-ге дейін, еңіс — 15 %-ке дейін. Ғимарат пен су іші бағаланбайды. Шамамен көрсеткіш, норма емес.",
-"Joy bahosi (taxminiy): past → yuqori": "Учаскені бағалау (шамамен): төмен → жоғары"
+"Joy bahosi (taxminiy): past → yuqori": "Учаскені бағалау (шамамен): төмен → жоғары",
+"Jonli oqim — sxematik (CFD emas): bino surilganda yoki balandligi oʻzgarganda shu zahoti yangilanadi, baland bino panasi uzunroq. Aniq baho — yuqoridagi LBM hisobi (Lawson).": "Тірі ағын — сызбалық (CFD емес): ғимарат жылжытылғанда не биіктігі өзгергенде бірден жаңарады, биік ғимарат артында жел көлеңкесі ұзынырақ. Нақты баға — жоғарыдағы LBM есебі (Lawson).",
+"Bu qurilmada jonli oqim mavjud emas (WebGL2 kerak).": "Бұл құрылғыда тірі ағын қолжетімсіз (WebGL2 қажет)."
 }
