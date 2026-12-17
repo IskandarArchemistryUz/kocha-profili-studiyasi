@@ -7179,7 +7179,7 @@ export class Editor {
         ['p:page:swot', 'SWOT tahlili', () => { const f = this.swotIn(); return f && !('err' in f) ? swotSheet(f, tr) : null; }]] as const).map(([id, name, mk]): PlanSrc => ({ id, name, on: true, album: true, role: 'page',
         get: () => { const S = mk(); if (!S) return null; const W = 390, H = 250; return { svg: `<g font-family="Archivo, Arial, sans-serif">${S.body(0, 0, W, H)}</g>`, vb: [0, 0, W, H], w: W, h: H, contain: true }; } })),
       // 17.12 (albom, prototip): TIA albomining yangi uslubdagi sahifalari — hisob shu yerdan, chizma chizmadon/albom da
-      ...albomPlans(() => this.albomIn(), tr, { cheklov: () => out.find(p => p.id === 'p:plan:cheklov')?.get() ?? null, kor: () => ({ doc: this.store.doc, tep: this.tep(), rules: this.allRules(true) }) }),
+      ...albomPlans(() => this.albomIn(), tr, { cheklov: () => out.find(p => p.id === 'p:plan:cheklov')?.get() ?? null, lab: () => ({ doc: this.store.doc, tep: this.tep(), rules: this.allRules(true), svc: () => this.svcSheet() }) }),
       // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
       ...(['vertikal', 'kartogramma'] as const).map((kd): PlanSrc => ({ id: `p:plan:${kd}`, name: kd === 'vertikal' ? 'Relyefni tashkil etish rejasi' : 'Yer massalari kartogrammasi', on: true, get: () => {
         const c = this.sheetCtxFor(kd); if (!c?.grade || 'err' in c.grade) return null;

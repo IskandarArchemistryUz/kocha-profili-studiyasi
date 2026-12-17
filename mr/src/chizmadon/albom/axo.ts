@@ -6,8 +6,8 @@
 import { n2, INK, G1, G2, G3, ACC } from './uslub';
 
 type XY = [number, number];
-export interface AxoBld { r: XY[]; z0: number; h: number; st: number; soc: boolean; /** qavatlar soni (qavat chiziqlari va yorliqlar uchun) */ fl?: number; res?: boolean }
-export interface AxoIn { site: XY[][]; blds: AxoBld[]; streets: XY[][]; /** parsellar (bogʻcha — sariq tus) */ parcels?: { use: string; r: XY[] }[]; /** hovli daraxtlari va maysalari (Lab landshafti keshda boʻlsa) */ trees?: XY[]; green?: XY[][] }
+export interface AxoBld { r: XY[]; z0: number; h: number; st: number; soc: boolean; /** qavatlar soni (qavat chiziqlari va yorliqlar uchun) */ fl?: number; res?: boolean; /** loyiha bino id si (xizmat radiusi natijasi bilan bogʻlash) */ id?: string }
+export interface AxoIn { site: XY[][]; blds: AxoBld[]; streets: XY[][]; /** parsellar (bogʻcha — sariq tus) */ parcels?: { use: string; r: XY[] }[]; /** hovli daraxtlari va maysalari (Lab landshafti keshda boʻlsa) */ trees?: XY[]; green?: XY[][]; /** kerakli bino hajmi (sxema) — shtrix sim karkas */ ghost?: { r: XY[]; h: number } }
 export type AxoF = (x: number, y: number, z?: number) => XY;
 
 const A = Math.PI / 6, CA = Math.cos(A), SA = Math.sin(A), K = 0.45, KZ = 0.85;
@@ -28,7 +28,7 @@ function plateOf(A0: AxoIn): XY[] {
 }
 /** s = 1 dagi chegaralar (ekran) */
 function extent(A0: AxoIn): { x0: number; x1: number; y0: number; y1: number } {
-  const f = axf(1, 0, 0), pts = [...plateOf(A0).map(p => f(p[0], p[1], 0)), ...A0.blds.flatMap(b => b.r.map(p => f(p[0], p[1], b.z0 + b.h)))];
+  const f = axf(1, 0, 0), pts = [...plateOf(A0).map(p => f(p[0], p[1], 0)), ...A0.blds.flatMap(b => b.r.map(p => f(p[0], p[1], b.z0 + b.h))), ...(A0.ghost ? A0.ghost.r.map(p => f(p[0], p[1], A0.ghost!.h)) : [])];
   return { x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])) };
 }
 /** bino: koʻrinadigan devorlar (orqadan oldinga) va tom */
@@ -77,7 +77,7 @@ export function stageAxo(A0: AxoIn, st: number, W: number, maxH: number, id: str
   return { svg: o.join(''), w: W, h, f, anchor };
 }
 
-export interface SiteAxo { svg: string; w: number; h: number; f: AxoF; /** har bino tomining markazi (ekran) va proyeksiyadagi chegarasi */ roof: XY[]; box: { x0: number; y0: number; x1: number; y1: number }[]; /** plita chegarasi (ekran, yopiq) — yorliq ustiga tushmasin */ edge: XY[] }
+export interface SiteAxo { svg: string; w: number; h: number; f: AxoF; /** har bino tomining markazi (ekran) va proyeksiyadagi chegarasi */ roof: XY[]; box: { x0: number; y0: number; x1: number; y1: number }[]; /** plita chegarasi (ekran, yopiq) — yorliq ustiga tushmasin */ edge: XY[]; /** sxema hajmining eng baland tom burchagi (ekran) */ ghostTop?: XY }
 /**
  * Butun mavze aksonometriyasi («Koʻrsatkichlar» sahifasi): oq binolar qavat chiziqlari bilan, hovli maysasi va daraxtlari,
  * koʻchalar, bogʻcha va uning parseli sariq (aksent — faqat shu). Eni W, balandligi maxH gacha.
@@ -100,6 +100,13 @@ export function siteAxo(A0: AxoIn, W: number, maxH: number, id: string): SiteAxo
   for (const { b } of order) o.push(b.soc ? bld(b, f, ACC, '#f6d27a', '#e2b53e', INK, 0.4) : bld(b, f, '#ffffff', '#f6f6f3', '#e8e8e3', '#8a8b84', 0.35, '#c4c5be'));
   const roof = A0.blds.map(b => { const c = cen(b.r); return f(c[0], c[1], b.z0 + b.h); });
   const box = A0.blds.map(b => { const ps = [...b.r.map(p => f(p[0], p[1], b.z0)), ...b.r.map(p => f(p[0], p[1], b.z0 + b.h))]; return { x0: Math.min(...ps.map(p => p[0])), y0: Math.min(...ps.map(p => p[1])), x1: Math.max(...ps.map(p => p[0])), y1: Math.max(...ps.map(p => p[1])) }; });
+  let ghostTop: XY | undefined;
+  if (A0.ghost) {
+    const G = A0.ghost, n = G.r.length, lo = G.r.map(p => f(p[0], p[1], 0)), hi = G.r.map(p => f(p[0], p[1], G.h)), seg = (a: XY, b: XY) => `M${n2(a[0])} ${n2(a[1])}L${n2(b[0])} ${n2(b[1])}`;
+    let dd = ''; for (let i = 0; i < n; i++) dd += seg(lo[i], lo[(i + 1) % n]) + seg(hi[i], hi[(i + 1) % n]) + seg(lo[i], hi[i]);
+    o.push(`<path d="${dd}" fill="none" stroke="${INK}" stroke-width=".6" stroke-dasharray="3 2"/>`);
+    ghostTop = hi.reduce((a, b) => (b[1] < a[1] ? b : a));
+  }
   const edge = plate.map(p => g0(p[0], p[1])); if (edge.length) edge.push(edge[0]);
-  return { svg: o.join(''), w: W, h, f, roof, box, edge };
+  return { svg: o.join(''), w: W, h, f, roof, box, edge, ...(ghostTop ? { ghostTop } : {}) };
 }

@@ -16,12 +16,15 @@ import type { TepRow } from '../../core/tep';
 import type { Result } from '../../norms/rules';
 import { corridor, computePlan } from '../../core/plan';
 import { landscapeCached } from '../../core/landscape';
+import { useDef } from '../../core/uses';
+import type { SheetSvc } from '../../core/sheet';
 import { profileById, profileWidth } from '../../core/profiles';
 import type { PlanSrc, PlanMap } from '../materials';
 import type { AxoIn } from './axo';
 import { pulPage } from './pul';
 import { sezPage, type SwotQ } from './sezgir';
 import { korPage } from './korsatkich';
+import { ijtPage } from './ijtimoiy';
 import { PW, PH } from './uslub';
 
 export interface AlbomIn {
@@ -29,14 +32,14 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
   const fr = frame(doc.origin), L = (r: [number, number][]) => r.map(p => fr.toLocal(p) as XY);
   const blds = doc.buildings.filter(b => b.floors > 0 && b.footprint.length >= 3).map(b => {
     const lv = bLevels(doc.settings, b);
-    return { r: L(b.footprint) as [number, number][], z0: lv.z0, h: lv.h, st: stageOf(b, doc), soc: b.use === 'mtm', fl: b.floors, res: b.use === 'turar' };
+    return { r: L(b.footprint) as [number, number][], z0: lv.z0, h: lv.h, st: stageOf(b, doc), soc: b.use === 'mtm', fl: b.floors, res: useDef(b.use).res > 0, id: b.id };
   });
   if (!blds.length) return null;
   const streets = doc.streets.flatMap(s => { try { return corridor(L(s.axis), profileWidth(profileById(s.profile)) / 2).map(p => p[0] as [number, number][]); } catch { return []; } });
@@ -47,9 +50,10 @@ export function axoIn(doc: Project): AxoIn | null {
   return { site: doc.site ? doc.site.rings.map(r => L(r) as [number, number][]) : [], blds, streets, parcels, trees: Y.flatMap(y => y.trees), green: Y.flatMap(y => y.green.map(g => g[0])) };
 }
 
-export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar»: TIK va meʼyor natijalari (smetasiz ham chiqadi) */ kor?: () => { doc: Project; tep: TepRow[]; rules: Result[] } | null } = {}): PlanSrc[] {
+export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string, more: { cheklov?: () => PlanMap | null; /** «Koʻrsatkichlar», «Ijtimoiy taʼminot»: TIK, meʼyor natijalari va xizmat radiusi (smetasiz ham chiqadi) */ lab?: () => { doc: Project; tep: TepRow[]; rules: Result[]; svc?: () => SheetSvc[] } | null } = {}): PlanSrc[] {
   let D: AlbomIn | null | undefined;
   const data = () => { if (D === undefined) { try { D = get(); } catch { D = null; } } return D; };
+  const lab = () => { let k: ReturnType<NonNullable<typeof more.lab>> = null; try { k = more.lab?.() ?? null; } catch { k = null; } return k && k.tep.length ? k : null; };
   // ichki hoshiya: sahifa mazmuni katak ramkasiga tegmasin (nisbat ≈ A3 albom katagi, 1,72)
   const page = (svg: string): PlanMap => ({ svg: `<g font-family="Archivo, Arial, sans-serif">${svg}</g>`, vb: [-24, -18, PW + 48, PH + 36], w: PW + 48, h: PH + 36, contain: true });
   return [
@@ -64,11 +68,17 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
       return page(sezPage({ f: d.f, S: d.sens, swot: d.swot, missing: d.missing, map }, tr));
     } },
     { id: ALBOM_IDS[2], name: tr('Koʻrsatkichlar'), on: true, role: 'page', get: () => {
-      let k: ReturnType<NonNullable<typeof more.kor>> = null; try { k = more.kor?.() ?? null; } catch { k = null; }
-      if (!k || !k.tep.length) return null;
+      const k = lab(); if (!k) return null;
       let bal: ReturnType<typeof balanceRows> = []; try { bal = balanceRows(k.doc, tr); } catch { bal = []; }
       const rules = k.rules.map(r => ({ id: r.id, title: r.title, status: r.status, value: r.value, digits: r.digits, unit: r.unit, limit: r.limit, clause: r.source?.clause, doc: r.source?.doc }));
       return page(korPage({ tep: k.tep, rules, bal, axo: axoIn(k.doc) }, tr));
+    } },
+    { id: ALBOM_IDS[3], name: tr('Ijtimoiy taʼminot'), on: true, role: 'page', get: () => {
+      const k = lab(); if (!k) return null;
+      let svc: SheetSvc | null = null; try { svc = k.svc?.().find(x => x.id === 'mtm') ?? null; } catch { svc = null; }
+      const rules = k.rules.map(r => ({ id: r.id, status: r.status, value: r.value, limit: r.limit, unit: r.unit, note: r.note, clause: r.source?.clause }));
+      const ha = k.tep.find(r => r.name === 'Uchastka maydoni')?.v;
+      return page(ijtPage({ tep: k.tep, rules, axo: axoIn(k.doc), svc, seismic: k.doc.settings.seismic, siteHa: typeof ha === 'number' ? ha : 0 }, tr));
     } },
   ];
 }

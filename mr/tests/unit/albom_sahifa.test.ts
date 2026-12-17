@@ -1,7 +1,8 @@
 /**
  * Albom (TIA) yangi uslubdagi sahifalari — «Pul oqimi va navbatlar», «Sezgirlik va SWOT», «Koʻrsatkichlar» (chizmadon/albom, 17.12 prototip).
  * Har etalon loyiha uchun: navbatlarga boʻlingan oqim Lab `cashflow()` yillik summalariga aynan teng; sahifa SVG sida NaN / undefined yoʻq;
- * har navbat sarlavhasi va jadvallar bor; «Koʻrsatkichlar» raqamlari Lab TIK jadvalidan, meʼyorga yetmagan qatorlar raqamlangan. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
+ * har navbat sarlavhasi va jadvallar bor; «Koʻrsatkichlar» raqamlari Lab TIK jadvalidan, meʼyorga yetmagan qatorlar raqamlangan;
+ * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
 import { describe, it, expect } from 'vitest';
 // @ts-ignore
@@ -47,8 +48,8 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const P = flowParts(A.e, A.f, A.fl);
       expect(P, 'navbatlarga boʻlingan oqim yillik summalarga teng').not.toBeNull();
       const D = derive(A.doc), tep = tepRows(D, A.doc), rules = evaluateAll(D, A.doc);
-      const pages = albomPlans(() => A, tr, { cheklov: () => null, kor: () => ({ doc: A.doc, tep, rules }) });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik']);
+      const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules }) });
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt']);
       for (const p of pages) {
         const m = p.get();
         expect(m, p.id).toBeTruthy();
@@ -66,6 +67,9 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       expect(kor).toContain(`>${num(v('Kvartiralar soni'))}<`);
       const fails = rules.filter(r => r.status === 'fail');
       if (fails.length) expect(kor).toContain('Meʼyorga mos emas'); else expect(kor).toContain('Hisoblangan koʻrsatkichlar meʼyorga mos.');
+      const ijt = pages[3].get()!.svg, sch = rules.find(r => r.id === 'school');
+      for (const t of ['Talab va sigʻim', 'Aholi']) expect(ijt).toContain(t);
+      if (sch?.limit) expect(ijt).toContain(`>${num(Number(sch.limit.replace(/\D/g, '')))}<`);
     }, 60_000);
   }
 });

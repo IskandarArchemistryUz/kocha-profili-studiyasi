@@ -3,13 +3,13 @@ import * as fs from 'node:fs';
 
 /**
  * 17.12 (albom, prototip): Chizmadon «TIA» darajasida yangi uslubdagi iqtisodiy sahifalar — «Pul oqimi va navbatlar»,
- * «Sezgirlik va SWOT», «Koʻrsatkichlar» — jonli loyiha hisobidan (etalon: Yangi Toshkent). Sahifalar roʻyxatda bor, chiziladi, raqamlar Lab hisobi bilan bir xil.
+ * «Sezgirlik va SWOT», «Koʻrsatkichlar», «Ijtimoiy taʼminot» — jonli loyiha hisobidan (etalon: Yangi Toshkent). Sahifalar roʻyxatda bor, chiziladi, raqamlar Lab hisobi bilan bir xil.
  * GX_SHOTS=papka — sahifalar suratlari.
  */
 const FX = 'tests/fixtures/etalon/etalon-yt.archemistry.json', shots = process.env.GX_SHOTS;
 test.use({ deviceScaleFactor: shots ? 2.5 : 1 });
 
-test('Albom TIA: Pul oqimi, Sezgirlik va Koʻrsatkichlar sahifalari jonli loyihadan', async ({ page }) => {
+test('Albom TIA: Pul oqimi, Sezgirlik, Koʻrsatkichlar, Ijtimoiy taʼminot sahifalari jonli loyihadan', async ({ page }) => {
   test.setTimeout(240_000);
   await page.addInitScript(() => { sessionStorage.setItem('chz-sodda-test', '1'); localStorage.setItem('chz-ui', 'sodda'); });
   await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
@@ -29,7 +29,7 @@ test('Albom TIA: Pul oqimi, Sezgirlik va Koʻrsatkichlar sahifalari jonli loyiha
   await expect(page.locator('.ch-page svg').first()).toBeVisible({ timeout: 60_000 });
   const names = await page.locator('#chSPages .ch-srow .nm').allTextContents();
   console.log('ALBOM TIA', names.length, JSON.stringify(names));
-  for (const [t, keys] of [['Pul oqimi va navbatlar', ['1-navbat', '73,4', '203,0', '157,1', 'Mablagʻ ehtiyoji']], ['Sezgirlik va SWOT', ['Foyda tushumga nisbatan', '19,75', 'Kuchli tomonlar']], ['Koʻrsatkichlar', ['Hudud balansi', '8,00', '1\u00a0273', '2\u00a0673', 'Turar joy va aholi', 'Meʼyorga mos emas']]] as const) {
+  for (const [t, keys] of [['Pul oqimi va navbatlar', ['1-navbat', '73,4', '203,0', '157,1', 'Mablagʻ ehtiyoji']], ['Sezgirlik va SWOT', ['Foyda tushumga nisbatan', '19,75', 'Kuchli tomonlar']], ['Koʻrsatkichlar', ['Hudud balansi', '8,00', '1\u00a0273', '2\u00a0673', 'Turar joy va aholi', 'Meʼyorga mos emas']], ['Ijtimoiy taʼminot', ['Talab va sigʻim', '442', '188', '2\u00a0673', 'Bogʻcha uchastkasi, aksonometriya', 'Maktab uchastkasi']]] as const) {
     const row = page.locator('#chSPages .ch-srow', { has: page.locator('.nm', { hasText: new RegExp(`^${t}$`) }) }).first();
     await expect(row).toBeVisible();
     await row.click();
@@ -43,7 +43,7 @@ test('Albom TIA: Pul oqimi, Sezgirlik va Koʻrsatkichlar sahifalari jonli loyiha
 
 test('Albom TIA: yangi sahifalar inglizcha va ruscha', async ({ page }) => {
   test.setTimeout(240_000);
-  for (const [lang, names] of [['en', ['Cash flow and phasing', 'Sensitivity and SWOT', 'Indicators']], ['ru', ['Денежный поток и очерёдность', 'Чувствительность и SWOT', 'Показатели']]] as const) {
+  for (const [lang, names] of [['en', ['Cash flow and phasing', 'Sensitivity and SWOT', 'Indicators', 'Social provision']], ['ru', ['Денежный поток и очерёдность', 'Чувствительность и SWOT', 'Показатели', 'Социальное обеспечение']]] as const) {
     await page.addInitScript(l => { sessionStorage.setItem('chz-sodda-test', '1'); localStorage.setItem('chz-ui', 'sodda'); localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); localStorage.setItem('i18n-miss', '1'); }, lang);
     await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
     await page.goto('./');
@@ -65,7 +65,7 @@ test('Albom TIA: yangi sahifalar inglizcha va ruscha', async ({ page }) => {
       await expect(pg).toContainText(new RegExp(t, 'i'));
       const txt = (await pg.textContent()) ?? '';
       // sahifa matnida oʻzbekcha soʻz qolmasin (SWOT bandlari — Lab qoidalari matni, ular alohida lugʻatda)
-      for (const w of ['navbat', 'xonadon', 'Foyda', 'xarajat', 'tushum', 'eskrou', 'jamgʻarma', 'Taxminlar', 'zaxira', 'balansi', 'aholi', 'meʼyor', 'qavat']) if (txt.includes(w)) uz.push(`${t}: ${w}`);
+      for (const w of ['navbat', 'xonadon', 'Foyda', 'xarajat', 'tushum', 'eskrou', 'jamgʻarma', 'Taxminlar', 'zaxira', 'balansi', 'aholi', 'meʼyor', 'qavat', 'bogʻcha', 'uchastka', 'oʻrin']) if (txt.includes(w)) uz.push(`${t}: ${w}`);
       if (shots) { await page.waitForTimeout(500); await page.locator('.ch-stage').screenshot({ path: `${shots}/albom-${lang}-${names.indexOf(t)}.png` }); }
     }
     const miss = await page.evaluate(() => [...((window as unknown as { __i18nMiss?: Set<string> }).__i18nMiss ?? [])]);
