@@ -252,6 +252,14 @@ test('20.11 Odamlar: personaj tanlovi — fasl, bitta personaj va «Oila» guruh
   await page.locator('#ppl [data-persona=erkak]').click();
   await expect(page.locator('.ren-refs .ref')).toHaveCount(1);
   await expect(page.locator('.ren-refs .ref .role').first()).toContainText('Odamlar');
+  // 17.12 (egasi): tanlangan karta belgilangan, qayta bosilsa olinadi
+  await expect(page.locator('#ppl [data-persona=erkak]')).toHaveAttribute('aria-pressed', 'true');
+  if (process.env.GX_SHOTS) { await page.mouse.move(0, 0); await page.locator('#ppl').screenshot({ path: `${process.env.GX_SHOTS}/odam-tanlangan.png` }); }
+  await page.locator('#ppl [data-persona=erkak]').click();
+  await expect(page.locator('.ren-refs .ref')).toHaveCount(0);
+  await expect(page.locator('#ppl [data-persona=erkak]')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#ppl [data-persona=erkak]').click();
+  await expect(page.locator('.ren-refs .ref')).toHaveCount(1);
   await expect(page.locator('#ppl [data-pgroup=Oila]')).toBeDisabled();   // 1 + 4 > 4
   await page.locator('.ren-refs .ref .del').first().click();
   await expect(page.locator('#ppl [data-pgroup=Oila]')).toBeEnabled();
