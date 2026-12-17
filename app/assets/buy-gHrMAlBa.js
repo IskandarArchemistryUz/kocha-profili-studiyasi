@@ -1,1 +1,0 @@
-export{t as buyDialog}from"./buy-BVJOumB5.js";
