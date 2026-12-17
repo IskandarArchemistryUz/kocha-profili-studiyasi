@@ -409,11 +409,11 @@ async function go(): Promise<void> {
     // 16.12 (egasi: «zonalarga oʻz ID si»): Koʻchasoz zona ID-xaritasi — asos bilan bir xil kadr, avtomatik «zonalar» referensi (roʻyxatda koʻrinmaydi); toʻplamda — har kadrning oʻziniki
     const refsB = b.from === 'ks' && b.mask && !fromO && A.subj === b.subj && refs.length < (CFG!.maxRefs || 4) ? [...refs, { key: (await upKey(`z:${b.id}`, b.mask, CFG!.maxSide || 2048)).key, role: 'zonalar' }] : refs;
     const orig = (await shrink(b.img, 512)).url;
-    const body0: JobBody = { engine: LAB.some(([k]) => k === A.engine) && !CFG?.owner ? 'pro' : A.engine, input: inp, refs: refsB, subj: A.subj ?? 'reja', style: A.sty, fid: A.fid ?? 'qatiy', extra: A.extra.trim() || undefined, source: b.from, tag: b.id, ...(b.facts && A.subj === b.subj ? { facts: b.facts } : {}), ...(b.hint && A.subj === b.subj ? { hint: b.hint } : {}) };   // 16.12: xizmat tavsifi (Bogʻshunos, rakurs kadri) promptga
+    const body0: JobBody = { engine: LAB.some(([k]) => k === A.engine) && !CFG?.owner ? 'pro' : A.engine, input: inp, refs: refsB, subj: A.subj ?? 'reja', style: A.sty, fid: A.fid ?? 'qatiy', extra: A.extra.trim() || undefined, source: b.from, tag: b.id, ...(b.facts && A.subj === b.subj && !YAQIN_RUN ? { facts: b.facts } : {}), ...(b.hint && A.subj === b.subj && !YAQIN_RUN ? { hint: b.hint } : {}) };   // 16.12: xizmat tavsifi (Bogʻshunos, rakurs kadri) promptga
     for (const sty0 of stys) for (const vw of views) {
     const sty = andoza === 'toplam' && b.sty && sty0 === 'foto' && STY.some(x => x[0] === b.sty) ? b.sty : sty0;   // 16.12: oqshom/tun kadri — oʻz yorugʻligi
     const styN = vw ? `${tr((VIEWS.find(x => x[0] === vw) ?? ['', vw])[1])} · ${tr((STY.find(x => x[0] === sty) ?? ['', 'Referens boʻyicha'])[1])}` : tr((STY.find(x => x[0] === sty) ?? ['', 'Referens boʻyicha'])[1]);
-    const body: JobBody = { ...body0, style: sty, ...(vw ? { view: vw } : {}) };
+    const body: JobBody = YAQIN_RUN ? { ...body0, style: '', view: 'yaqin' } : { ...body0, style: sty, ...(vw ? { view: vw } : {}) };
     for (let i = 0; i < per; i++) {
       tick();
       while (live.size >= lim) await Promise.race(live);
@@ -1225,6 +1225,8 @@ function stageEl(b: RenderSrc, outs: RenderOut[]): HTMLElement {
 type DKind = 'render' | 'kun' | 'video' | 'yaqin';
 /** 17.12 prototip (egasi: «close-up holatlarda qushlar oʻrniga odamlar»): «Yaqin kadr» — shu rasmdan odamlar bilan yaqin kadr (Render, tayyor tavsif bilan) */
 const YAQIN_P = 'Yaqin kadr (close-up), koʻz balandligida, 50–85 mm obyektiv: oldingi planda 2–3 kishi tabiiy harakatda (yuryapti, gaplashyapti, bolalar oʻynayapti), aniq va jonli; xuddi shu binolar orqada yumshoq xira (sayoz fokus), yorugʻlik va fasl oʻsha-oʻsha';
+/** 17.12 jonli sinov: «Yaqin kadr» oddiy render boʻlib ketib, asl kamerani saqlardi (hint «24 mm», pastki paneldagi uslub, sodiqlik). Endi server VIEW.yaqin — yangi kamera, oʻsha loyiha; yorugʻlik asl rasmdan, rakurs tavsifi qoʻshilmaydi */
+let YAQIN_RUN = false;
 let DRAFT: { from: string; x: number; y: number; k: DKind | ''; p: string; mv: string; run?: boolean } | null = null;
 let CHAIN: RenderOut | null = null, DLBL = '';
 const DW = 292;
@@ -1283,8 +1285,8 @@ async function runDraft(): Promise<void> {
   D.run = true; A.extra = D.p.trim(); save(); DLBL = D.k === 'yaqin' ? tr('Yaqin kadr') : A.extra.length > 30 ? `${A.extra.slice(0, 29)}…` : A.extra;
   try {
     if (D.k === 'video') { VID = { eng: vidEng0(), move: D.mv, dur: 5, life: ['odamlar', 'transport'], from: fo && SRC.some(s => s.id === sid) ? fo.id : '' }; await videoGo(); }
-    else { andoza = null; BATCH = D.k === 'kun' ? ['foto', 'oltin', 'kech', 'qish'] : null; if (D.k === 'kun') andoza = 'kun'; CHAIN = fo && SRC.some(s => s.id === sid) ? fo : null; await go(); }
-  } finally { CHAIN = null; VID = null; if (DRAFT === D) DRAFT = null; if (D.k === 'yaqin') { A.extra = extra0; save(); } BV.fit = true; paintSodda(); }
+    else { andoza = null; BATCH = D.k === 'kun' ? ['foto', 'oltin', 'kech', 'qish'] : null; if (D.k === 'kun') andoza = 'kun'; CHAIN = fo && SRC.some(s => s.id === sid) ? fo : null; YAQIN_RUN = D.k === 'yaqin'; await go(); }
+  } finally { CHAIN = null; VID = null; YAQIN_RUN = false; if (DRAFT === D) DRAFT = null; if (D.k === 'yaqin') { A.extra = extra0; save(); } BV.fit = true; paintSodda(); }
 }
 /* ---- 17.12 prototip: «Film» (egasi: «taxtada rasmlarni, rakurslarni tayyorlab, keyin 30 s yaxlit animatsiya — oʻzimizning Render servisida») ----
    Taxtada «Film yigʻish» → tugunlar (asos rasmlar va natijalar) bosilgan tartibda tasmaga tushadi; har kadr — «Kadr» yoki «Yaqin kadr» (odamlar).
@@ -1356,8 +1358,8 @@ async function filmGo(): Promise<void> {
     const r = await waitJob(j.id).finally(() => FOLLOW.delete(j.id));
     if (r.status === 'done' && r.out) VLINK.set(r.id, { url: r.out, t: Date.now() });
     const orig = b0 ? (await shrink(b0.img, 512)).url : first.img;
-    const it = r.status === 'done' && r.out ? await keep(r, srcId, `${b0?.name ?? tr('Film')} · ${tr('Film')} · ${tf('${n} kadr', { n: shots.length })} · ${tf('${d} s', { d: F.dur })}`, orig, { vid: r.out, par: first.o?.id, sty: 'video' }) : null;
-    if (it) { OUT = await listOut(); selNode = it.id; selOut = it.id; FILM = null; }
+    const it = r.status === 'done' && r.out ? await keep(r, srcId, `${tr('Film')} · ${tf('${n} kadr', { n: shots.length })} · ${tf('${d} s', { d: F.dur })}`, orig, { vid: r.out, par: first.o?.id, sty: 'video' }) : null;
+    if (it) { OUT = await listOut(); if (srcId !== baseId && SRC.some(q => q.id === srcId)) setBase(srcId); selNode = it.id; selOut = it.id; FILM = null; }
     else err = tr('Film yaratilmadi — tanga qaytarildi') + (r.errDetail ? ` · ${r.errDetail}` : '');
   } catch (e) { err = errText(e); }
   if (FILM) FILM.run = false;
@@ -1409,7 +1411,7 @@ function boardEl(): HTMLElement {
       }
       if (o.id === selNode && !FILM) {
         sel = h('div', { class: 'rs-ntools rs-nbar glass', id: 'rsNodeBar' }, h('b', {}, o.name),
-          h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { selOut = o.id; view = 'natija'; startOff = true; setMode('sahna'); } }, ic(o.vid ? IC2.play : IC2.image), tr(o.vid ? 'Koʻrish' : 'Sahnada')),
+          h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { selOut = o.id; if (o.srcId && o.srcId !== baseId && SRC.some(q => q.id === o.srcId)) setBase(o.srcId); view = 'natija'; startOff = true; setMode('sahna'); } }, ic(o.vid ? IC2.play : IC2.image), tr(o.vid ? 'Koʻrish' : 'Sahnada')),
           ...(o.vid ? [] : [
             h('button', { type: 'button', class: 'btn btn-sm', 'data-tool': 'video', onclick: () => enterVid(o.id) }, ic(IC2.film), tr('Animatsiya')),
             h('button', { type: 'button', class: 'btn btn-sm', disabled: !canUp(o) || !!upBusy, onclick: () => void upscale(o, 'up2') }, ic(ICON.up), '×2'),
