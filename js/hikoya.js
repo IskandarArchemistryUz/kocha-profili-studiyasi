@@ -61,7 +61,7 @@ function update(now){
  const b=beats[bi],t=topOf(b),h=b.offsetHeight,p=Math.min(1,Math.max(0,(mid-t)/h)),n=bi+1;
  dots.forEach((d,i)=>d.classList.toggle('on',i===bi));
  const dark=n>=11||(bi===9&&topOf(beats[10])<y+vh*.7);
- sec.classList.toggle('dk',dark);sec.classList.toggle('zoom',n===9||n===12);
+ sec.classList.toggle('dk',dark);sec.classList.toggle('zoom',n===9);
  let url,fx=null;
  if(n===9){
   if(p<.28){const k=Math.min(8,Math.floor(p/.28*9));url={u:A+'zoom.webp',c:k,r:0,cols:9,rows:1};fv.forEach(s=>s.classList.remove('on'))}
