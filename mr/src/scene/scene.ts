@@ -3222,13 +3222,14 @@ export class Scene3D {
   private labelsOff = false;
   /** drawingShot ichida: varaq rasmi — daraxtlar shablonning oʻz (yorqin) ranglarida */
   private inShot = false;
-  drawingShot<T>(fn: () => T, o: { labels?: boolean } = {}): T {
+  drawingShot<T>(fn: () => T, o: { labels?: boolean; /** 18.12 (albom akso): false — yer qatlamlari (shahar bosh rejasi, kadastr) rasmga tushmaydi */ land?: boolean } = {}): T {
     const d = this.lastDoc;
     const saved = { iso: this.iso, apt: this.aptView, sel: this.selected, selB: this.selBlock, clip: this.renderer.clippingPlanes, expl: this.exploded };
     const opt: (THREE.Object3D | null | undefined)[] = [this.insol, this.aptBoxes, this.marks, this.overlapG, this.snapMark, this.satLayer?.mesh, this.baseMap?.mesh, this.live?.obj];
     // 04.11 (egasi: «daha yozuvi bazida halaqit qilmoqda — kerak boʻlganda yoqsa boʻladigan»): labels: false — daha, kvartal, koʻcha va uy raqami yozuvlari chizmaga tushmaydi
     const lab: THREE.Object3D[] = o.labels === false ? this.glabs.map(g => g.g).filter((g): g is THREE.Group => !!g) : [];
-    const hide: THREE.Object3D[] = [this.issueG, this.markG, this.aptG, this.frameG, ...this.grid, ...this.handles, ...this.explodeLabels, ...lab, ...opt.filter((x): x is THREE.Object3D => !!x)];
+    const land: THREE.Object3D[] = o.land === false ? (d?.userLayers ?? []).filter(m => m.kind === 'yer').map(m => this.ul.get(m.id)?.u.group).filter((g): g is THREE.Group => !!g) : [];
+    const hide: THREE.Object3D[] = [this.issueG, this.markG, this.aptG, this.frameG, ...this.grid, ...this.handles, ...this.explodeLabels, ...lab, ...land, ...opt.filter((x): x is THREE.Object3D => !!x)];
     const vis = hide.map(o => o.visible);
     this.iso = null; this.isoLocal = null; this.aptView = null; this.selected = null; this.selBlock = null; this.renderer.clippingPlanes = [];   // tanlangan daha kartochkasi (D-1 · UMN) ham
     if (saved.expl) { this.exploded = false; this.applyExplode(); }

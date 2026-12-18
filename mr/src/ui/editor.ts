@@ -7265,7 +7265,8 @@ export class Editor {
         const doc = this.store.doc; if (memo?.doc === doc) return memo.v;
         let v: PlanMap | null = null;
         try {
-          const W = 320, H = 200, url = this.axoShot(look, undefined, true, W / H, false, this.chGs);
+          // 18.12 (egasi: muqovada «kislotali yashil» fon — bosh reja qatlami): albom aksonometriyasida yer qatlamlari koʻrinmaydi
+          const W = 320, H = 200, url = this.axoShot(look, undefined, true, W / H, false, this.chGs, undefined, false);
           const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
           v = { svg: `<image href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>`, vb: [0, 0, W, H], w: W, h: H, contain: true,
             legend: this.axoLegend(look).map(q => ({ type: q.hatch ? 'hatch' : 'fill', fill: hex(q.color), label: q.label })) };
@@ -7305,7 +7306,7 @@ export class Editor {
    */
   /** c77: oxirgi varaq aksonometriyasi rasmidagi binolar (rasmda bosib tanlash uchun) */
   private axoPicksLast: AxoPick[] = [];
-  private axoShot(look: string | undefined, viewId: string | undefined, detail: boolean, ratio: number, labels = false, gs?: string, edit?: AxoEdit): string {
+  private axoShot(look: string | undefined, viewId: string | undefined, detail: boolean, ratio: number, labels = false, gs?: string, edit?: AxoEdit, land = true): string {
     const sc = this.scene, doc = this.store.doc, cam = sc.getCamera(), prevD = sc.detail, map: Record<string, SceneStyle> = { oq: 'arctic', funksiya: 'funksiya', fasad: 'albom', figura: 'minimal', qoralama: 'arctic', qavatlilik: 'arctic', kontekst: 'arctic', demontaj: 'arctic' };
     // 06.11 (akso uslublari 4–6): qavatlilik, loyiha va kontekst, saqlanadi/buziladi — oq maket ustida bitta urgʻu
     const paint = look === 'qavatlilik' || look === 'kontekst' || look === 'demontaj' ? look : null;
@@ -7316,7 +7317,7 @@ export class Editor {
         // c77: varaq muharriri (qatlamlar, ranglar, material, tom yozuvlari) — faqat shu rasmda
         sc.setAxoApply(resolveAxo(edit, look, doc.buildings, u => tr(useDef(u).name), tf));
         const url = sc.snapshot(ratio); this.axoPicksLast = sc.axoPicks(ratio); return url;
-      }, { labels });
+      }, { labels, land });
     } finally { sc.setAxoApply(null); sc.setPaint(null); sc.setGStyleOverride(null); sc.setLook(this.styleEff); sc.setDetail(prevD); sc.setCamera(cam); }
   }
   /** Akso varagʻi legendasi — faqat sahnada bor toifalar (uslub 4–6) */
