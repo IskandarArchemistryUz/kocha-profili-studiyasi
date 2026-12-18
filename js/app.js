@@ -1,4 +1,6 @@
 if(!document.documentElement.classList.contains('kps-embed')){try{if(window.top!==window.self)document.getElementById('frameWarn').hidden=false;}catch(e){document.getElementById('frameWarn').hidden=false;}}   // loyiha oynasi ichida xarita ishlaydi — ogohlantirish kerak emas
+/* 18.12 (xavfsizlik auditi G3): tashqi matn (OSM nomi va teglari, qidiruv natijasi, xato xabari, ochilgan fayl) HTML ga faqat shu orqali */
+const escH=t=>String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 /* ---------- Element kutubxonasi ---------- */
 const LIB={
   facade:{n:'Fasad zonasi',a:'Fasad',c:'ped',w:.6,col:'#d9d0bd'},
@@ -552,8 +554,8 @@ function renderThr(){
 function renderSite(){
   const s=S.site, el=document.getElementById('site');
   if(!s){el.innerHTML=`<h2>Namuna profil</h2><div class="meta">Real koʻcha emas — 25 m kenglikdagi shartli misol. Xaritada koʻchani bosing.</div>`;return;}
-  const tg=s.tags?['highway','lanes','width','oneway','sidewalk','cycleway','maxspeed','surface'].filter(k=>s.tags[k]).map(k=>`<span class="tag">${k}=${s.tags[k]}</span>`).join(''):'';
-  el.innerHTML=`<h2>${s.name}</h2><div class="meta">${s.src==='osm'?`OSM way <span class="num">${s.osmId}</span>`:'Qoʻlda chizilgan oʻq'} · uchastka ${fi(S.len)} m</div>${tg?`<div class="tags">${tg}</div>`:''}${s.shares?siteShares(s.shares):''}${(s.notes||[]).map(n=>`<div class="note">${n}</div>`).join('')}`;
+  const tg=s.tags?['highway','lanes','width','oneway','sidewalk','cycleway','maxspeed','surface'].filter(k=>s.tags[k]).map(k=>`<span class="tag">${k}=${escH(s.tags[k])}</span>`).join(''):'';
+  el.innerHTML=`<h2>${escH(s.name)}</h2><div class="meta">${s.src==='osm'?`OSM way <span class="num">${escH(s.osmId)}</span>`:'Qoʻlda chizilgan oʻq'} · uchastka ${fi(S.len)} m</div>${tg?`<div class="tags">${tg}</div>`:''}${s.shares?siteShares(s.shares):''}${(s.notes||[]).map(n=>`<div class="note">${n}</div>`).join('')}`;
 }
 function siteShares(sh){const g={};AC.forEach(c=>{g[c.g]=(g[c.g]||0)+(sh[c.k]||0);});
   return `<div style="margin-top:8px"><div class="pal-h">Sunʼiy yoʻldosh: qizil chiziqlar orasidagi ulushlar</div><div class="sbar" style="height:18px">${AG.map(([n,col])=>g[n]>0?`<div style="width:${g[n]}%;background:${col}" title="${n}: ${f1(g[n])}%"></div>`:'').join('')}</div><div class="legend" style="margin-top:4px">${AG.filter(([n])=>g[n]>=.5).map(([n,col])=>`<span><i class="sw" style="background:${col}"></i>${n} <b class="num">${f1(g[n])}%</b></span>`).join('')}</div></div>`;}
@@ -577,7 +579,7 @@ document.getElementById('searchForm').onsubmit=async ev=>{ev.preventDefault();co
   try{const r=await fetch('https://photon.komoot.io/api/?limit=7&lat=41.31&lon=69.28&q='+encodeURIComponent(q));const j=await r.json();
     items=j.features.map(f=>{const p=f.properties;return{ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],t:[p.name,p.street&&p.housenumber?p.street+' '+p.housenumber:p.street,p.district,p.city,p.country].filter(Boolean).join(', ')};});}catch(e){}
   if(!items.length){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=uz,ru&q='+encodeURIComponent(q));const j=await r.json();items=j.map(x=>({ll:[+x.lat,+x.lon],t:x.display_name}));}catch(e){}}
-  box.innerHTML=items.length?items.map((x,i)=>`<button type="button" data-i="${i}">${x.t}</button>`).join(''):'<button type="button" disabled>Topilmadi. Koordinata kiriting (masalan 41.3111, 69.2797) yoki xaritani qoʻlda suring.</button>';
+  box.innerHTML=items.length?items.map((x,i)=>`<button type="button" data-i="${i}">${escH(x.t)}</button>`).join(''):'<button type="button" disabled>Topilmadi. Koordinata kiriting (masalan 41.3111, 69.2797) yoki xaritani qoʻlda suring.</button>';
   box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{map.setView(items[+b.dataset.i].ll,18);box.hidden=true;});};
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))document.getElementById('results').hidden=true;});
 
@@ -597,7 +599,7 @@ document.getElementById('imp').onchange=ev=>{const f=ev.target.files[0];if(!f)re
   _id=Math.max(0,...S.prof.ex.map(e=>e.id),...S.prof.pr.map(e=>e.id));renderAll();if(S.site?.center)map.setView(S.site.center,17);toast('Loyiha ochildi');}catch(e){toast('Fayl oʻqilmadi: bu Archemistry Lab · Transport infratuzilmasi loyihasi emas.');}};r.readAsText(f);ev.target.value='';};
 document.getElementById('resetAll').onclick=()=>{const prev=clone(S);S=sample();renderAll();map.setView([41.3111,69.2797],14);toast('Namuna tiklandi',()=>{S=prev;renderAll();save();});};
 
-let tt;function toast(msg,undo,lbl){const t=document.getElementById('toast');t.innerHTML=`<span>${msg}</span>`+(undo?`<button type="button">${lbl||'Qaytarish'}</button>`:'');t.hidden=false;
+let tt;function toast(msg,undo,lbl){const t=document.getElementById('toast');t.innerHTML=`<span>${escH(msg)}</span>`+(undo?`<button type="button">${escH(lbl||'Qaytarish')}</button>`:'');t.hidden=false;
   if(undo)t.querySelector('button').onclick=()=>{undo();t.hidden=true;};clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000);}
 
 /* =====================================================================
@@ -3945,7 +3947,7 @@ async function openAssetManager(onChange){
   const draw=async()=>{let recs=[];try{recs=await ADB.all();}catch(e){md.innerHTML='<div class="asbox">Brauzer modellarni saqlashga ruxsat bermadi.</div>';return;}
     md.innerHTML=`<div class="asbox"><div class="ashead"><b>Modellar</b><span class="small">PNG/SVG (orqa foni shaffof) — 2D, GLB — 3D. Faqat shu brauzerda saqlanadi. Oʻlcham avtomatik moslanadi.</span><button class="btn sm" id="asX">Yopish</button></div>
       <div class="asgrid">${Object.entries(ACATD).map(([k,v])=>{const its=recs.filter(r=>r.cat===k);return `<div class="ascat" data-cat="${k}"><div class="ascat-h"><b>${v.n}</b><span class="small">${v.m==='h'?'balandligi':'uzunligi'} ≈ ${f1(v.s)} m</span></div>
-        <div class="asits">${its.map(r=>`<div class="asit" title="${r.name}">${r.kind==='img'?`<img data-img="${r.id}">`:`<div class="as3d">3D<br><small>${(r.name||'').slice(0,14)}</small></div>`}<div class="asit-b">${r.kind==='glb'?`<button data-rot="${r.id}" title="Yoʻnalishni 90° burish">${KIC.i('rotate-cw','b')}${r.rot||0}°</button>`:''}<button data-del="${r.id}" title="Oʻchirish">${KIC.i('x','',14)}</button></div></div>`).join('')}
+        <div class="asits">${its.map(r=>`<div class="asit" title="${escH(r.name)}">${r.kind==='img'?`<img data-img="${r.id}">`:`<div class="as3d">3D<br><small>${escH((r.name||'').slice(0,14))}</small></div>`}<div class="asit-b">${r.kind==='glb'?`<button data-rot="${r.id}" title="Yoʻnalishni 90° burish">${KIC.i('rotate-cw','b')}${r.rot||0}°</button>`:''}<button data-del="${r.id}" title="Oʻchirish">${KIC.i('x','',14)}</button></div></div>`).join('')}
         <label class="asadd">+<input type="file" accept=".png,.svg,.webp,.glb,image/png,image/svg+xml,image/webp,model/gltf-binary" multiple hidden></label></div></div>`;}).join('')}</div></div>`;
     md.querySelectorAll('img[data-img]').forEach(im=>{const r=recs.find(x=>x.id===+im.dataset.img);if(r)im.src=URL.createObjectURL(r.blob);});
     md.querySelector('#asX').onclick=()=>md.remove();md.onclick=e=>{if(e.target===md)md.remove();};
