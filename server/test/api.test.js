@@ -334,3 +334,27 @@ describe('toʻlov teshiklari (17.12)', () => {
     expect(last.statusCode).toBe(429);
   });
 });
+
+describe('xavfsizlik auditi (18.12)', () => {
+  it('C44: mijoz yozgan X-Forwarded-For IP chegarasini chetlab oʻtmaydi (nginx qoʻshgan oxirgi manzil olinadi)', async () => {
+    const codes = [];
+    for (let i = 1; i <= 6; i++) {
+      // nginx $proxy_add_x_forwarded_for: mijozning soxta qiymati + nginx koʻrgan haqiqiy manzil
+      const r = await app.inject({ method: 'POST', url: '/auth/code', payload: { target: `u${i}@mail.uz` }, headers: { 'x-forwarded-for': `10.0.0.${i}, 203.0.113.7` } });
+      codes.push(r.statusCode);
+    }
+    expect(codes.slice(0, 5).every((s) => s === 200)).toBe(true);
+    expect(codes[5]).toBe(429);
+  });
+
+  it('C21: ref dagi «_» LIKE da istalgan belgi boʻlib, boshqa hudud toʻlovini «toʻlangan» qilmaydi', async () => {
+    const c = await login();
+    const uid = (await get('/me', c)).json().id;
+    await app.wallet.credit(uid, 10, 'gift', 't1');
+    expect((await post('/ctx/area', { areaHa: 1600, ref: 'p_a:2', project: 'p_a' }, c)).json()).toMatchObject({ charged: 2, balance: 8 });
+    // shu hudud kattalashdi — farq «ctx@p_a:2#3» yozuvi bilan yechiladi
+    expect((await post('/ctx/area', { areaHa: 2500, ref: 'p_a:2', project: 'p_a' }, c)).json()).toMatchObject({ charged: 1, price: 3, balance: 7 });
+    // «p_a_2» — «p_a:2» dan bitta belgiga farq qiladi; avval LIKE 'ctx@p_a_2#%' oldingi farq toʻloviga mos kelib, narx kamayardi
+    expect((await post('/ctx/area', { areaHa: 2500, ref: 'p_a_2', project: 'p_a' }, c)).json()).toMatchObject({ charged: 3, price: 3, balance: 4 });
+  });
+});
