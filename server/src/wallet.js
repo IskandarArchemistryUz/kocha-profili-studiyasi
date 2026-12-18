@@ -58,6 +58,9 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
    * Shu holatni (stateHash) shu fayllar toʻplamida qayta yuklash — bepul.
    */
   const PROJ_RE = /^[\w-]{1,64}$/;
+  /* 18.12 (audit C21): LIKE andozasida «_» va «%» istalgan belgiga mos keladi — loyiha/ref ichidagi bu belgilar aynan oʻzi boʻlib qolsin
+     (PostgreSQL da LIKE ning standart ekranlash belgisi — teskari chiziq) */
+  const likeEsc = (v) => String(v).replace(/[\\%_]/g, '\\$&');
   /** Loyiha shifti: shu loyihada qancha yechish mumkin (qolgan qismi bepul). Qatorni qulflaydi. */
   async function capIn(q, userId, project, areaHa, coins) {
     if (!project) return { pay: coins, spent: null, cap: null };
@@ -165,7 +168,7 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
   async function siteIn(q, userId, p, stateHash, project, ha) {
     const key = project ? `p:${project}` : `h:${stateHash}`;
     const { rows } = await q.query(`SELECT COALESCE(SUM(coins), 0)::int AS paid, COUNT(*)::int AS n FROM exports WHERE user_id = $1 AND bundle = 'mr.site' AND (state_hash = $2 OR state_hash LIKE $3)`,
-      [userId, stateHash, `${key}:%`]);
+      [userId, stateHash, `${likeEsc(key)}:%`]);
     const paid = rows[0].paid, repeat = rows[0].n > 0;
     let charged = 0, bal, capped = false;
     if (p.coins > paid || !repeat) {
@@ -249,7 +252,7 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
       await lockUser(q, userId);
       const pass = project ? await passIn(q, userId, project, await areaIn(q, userId, project, 0)) : null;
       if (pass?.kind === 'pass') { await passUsed(q, pass.id); return { free: true, charged: 0, price: coins, balance: await balance(userId, q), pass: true }; }
-      const ex = await q.query(`SELECT COALESCE(SUM(-delta), 0)::int AS paid, COUNT(*)::int AS n FROM ledger WHERE user_id = $1 AND reason = 'ctx' AND (ref = $2 OR ref LIKE $3)`, [userId, key, `${key}#%`]);
+      const ex = await q.query(`SELECT COALESCE(SUM(-delta), 0)::int AS paid, COUNT(*)::int AS n FROM ledger WHERE user_id = $1 AND reason = 'ctx' AND (ref = $2 OR ref LIKE $3)`, [userId, key, `${likeEsc(key)}#%`]);
       const paid = ex.rows[0].paid;
       if (ex.rows[0].n && paid >= coins) return { free: false, already: true, charged: 0, price: coins, balance: await balance(userId, q) };
       const c = await capIn(q, userId, project, 0, coins - paid);

@@ -39,8 +39,10 @@ export const COOKIE = 'ks_sess';
  * @param {number} [o.signupBonus] yangi hisobga bir martalik sovgʻa tanga (ledger reason 'signup'); 0 — yoʻq
  * @param {string[]} [o.owners]   egasi pochtalari (OWNER_EMAILS): /me da owner: true — ilova suv belgisisiz ishlaydi
  */
-export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, projects = null, invite = null, signupBonus = 0, geoip = null, now, logger = false }) {
-  const app = Fastify({ logger, trustProxy: true, bodyLimit: 64 * 1024 });
+export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, projects = null, invite = null, signupBonus = 0, geoip = null, now, logger = false, trustProxy = '127.0.0.1,::1' }) {
+  // 18.12 (audit C44): faqat oʻz nginx imiz (shu mashina) ishonchli proksi. `true` da mijoz yozgan X-Forwarded-For ning birinchi
+  // manzili req.ip boʻlardi — barcha IP chegaralari (kod soʻrash, Overpass, havola) soxta sarlavha bilan chetlab oʻtilardi.
+  const app = Fastify({ logger, trustProxy, bodyLimit: 64 * 1024 });
   const auth = makeAuth({ db, pepper, send, now });
   const wallet = makeWallet({ db, secret, now });
   /** Yangi hisob — bir martalik sovgʻa; (user, 'signup', 'signup') takrorlanmaydi. Xato kirishni toʻxtatmaydi. */
