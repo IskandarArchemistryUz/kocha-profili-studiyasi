@@ -16,6 +16,7 @@ import { isOwner, ownerChecked, linkOwnerOk, setExportGate, exportArea, exportPr
 import { ensureLogin } from './gate';
 import { check, current, ApiError, quote, exportTicket, useTrial, ctxAreaCharge, history, projectInfo, prices, type HistItem, type Prices, type ProjInfo } from './session';
 import { buyDialog } from './buy';
+import { passDialog } from './pass';
 import { authRequired } from './config';
 
 /* ---------- narxlar keshi (/prices) va loyiha holati (/project/info) ---------- */
@@ -33,6 +34,19 @@ async function loadProject(): Promise<ProjInfo | null> {
   try { const p = await projectInfo(id, exportArea()); const ch = JSON.stringify(PI) !== JSON.stringify({ ...p, id }); PI = { ...p, id }; if (ch) emit(); return p; } catch { return null; }
 }
 export const freeMode = (): boolean => isOwner() || !authRequired();   // faqat koʻrinish (narx yorligʻi) uchun
+/** 18.12: shu loyihada faol Loyiha paketi joriy maydonni qoplaydimi (server /project/info) */
+export const passCovers = (pid: string | null = exportProject()): boolean => !!pid && !!PI && PI.id === pid && !!PI.pass?.covers;
+/** Paket qatori (oynalarda): «Loyiha paketi — hammasi ochiq» tugmasi; faqat Master reja loyihasida */
+function passOpt(close: () => void): HTMLElement | string {
+  const pid = exportProject(); if (!pid || !authRequired()) return '';
+  const exp = PI && PI.id === pid ? PI.pass : null;
+  if (exp && !exp.covers) return opt('kdPassUp', '', tr('Paketni kattalashtirish'), tf('uchastka paket pogʻonasidan katta — faqat farq', {}), '', () => { close(); void passDialog(pid, exportArea()); });
+  return opt('kdPass', '', tr('Loyiha paketi'), tr('shu loyiha · 180 kun · hammasi ochiq'), tr('narxi →'), () => { close(); void passDialog(pid, exportArea()); });
+}
+function fileOpt(close: () => void): HTMLElement | string {
+  const pid = exportProject(); if (!pid || !authRequired()) return '';
+  return opt('kdFile', '', tr('Bitta fayl'), tr('bitta toza fayl · paketga oʻtsangiz ayiriladi'), tf('${s} soʻm', { s: fmt(249000) }), () => { close(); void passDialog(pid, exportArea(), 'file'); });
+}
 /** 17.12: toʻlov joylari uchun egalik — faqat tekshirilgan (server /me yoki havola kaliti), localStorage belgisiga ishonilmaydi */
 export async function ownerVerified(): Promise<boolean> {
   if (await linkOwnerOk()) return true;
@@ -54,6 +68,7 @@ export function priceTag(kind: Heavy): string {
   if (!me) return tr('bepul');                       // kirmagan — birinchisi doim bepul
   if (!PR) { void loadPrices(); return ''; }
   if (pid && (!PI || PI.id !== pid)) { if (!projLoading) { projLoading = true; void loadProject().finally(() => { projLoading = false; }); } return ''; }
+  if (passCovers(pid)) return tr('paket');
   if (kind === 'gen' ? (PI?.genFree ?? 0) > 0 : me.trialsLeft > 0) return tr('bepul');
   if (PI && PI.id === pid && PI.spent >= PI.cap) return tr('bepul');
   return tf('${n} t', { n: fmt(heavyPrice(kind) ?? 0) });
@@ -149,18 +164,31 @@ async function gate(o: { name: string; item?: string; sample: string | Blob; pai
   let price: number | null = null;
   try { price = (await quote([item], area)).coins; } catch { /* oflayn — narxsiz koʻrsatamiz */ }
   await check();   // balans qatori uchun (kirmagan — null)
-  if (service() === 'mr' || service() === 'chz') await loadProject();
+  const mrSvc = service() === 'mr' || service() === 'chz';
+  if (mrSvc) await loadProject();
+  // 18.12: Loyiha paketi — oynasiz, server bepul ruxsatnoma beradi («Bitta fayl» qoldigʻi — oynada «Toza fayl» narxi oʻrnida)
+  if (mrSvc && current() && passCovers()) {
+    try {
+      const t = await exportTicket([item], area, await sha(o.sample, item + '|' + o.name), exportProject());
+      void loadProject();
+      if (t.pass) { toast(t.pass === 'file' ? tr('Bitta fayl ishlatildi — toza fayl') : tr('Loyiha paketi — toza fayl')); return 'clean'; }
+      if (t.repeat || !t.charged) return 'clean';
+      await check(true); toast(tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(t.charged), b: fmt(t.balance) })); return 'clean';
+    } catch { /* quyida oddiy oyna */ }
+  }
   return new Promise<ExportMode | null>(resolve => {
     let res: ExportMode | null = null, busy = false;
     const ext = (o.name.split('.').pop() || '').toUpperCase();
     const D = dialog('kdExport', tr('Faylni yuklash'), paidOnly
       ? tf('${e} — faqat toza fayl: tanga bilan. Bir xil holatni qayta yuklash — bepul.', { e: ext })
       : tr('Belgili fayl koʻrib chiqish uchun yetadi. Topshirish uchun — toza fayl.'));
-    const pr = price == null ? '…' : tf('${n} tanga', { n: fmt(price) });
+    const fileLeft = mrSvc && PI?.id === exportProject() ? PI?.filesLeft ?? 0 : 0;
+    const pr = fileLeft > 0 ? tf('Bitta fayl (qoldi ${n})', { n: fileLeft }) : price == null ? '…' : tf('${n} tanga', { n: fmt(price) });
     const paid = opt('kdClean', 'pri', tr('Toza fayl'), /\.(svg|pdf)$/i.test(o.name) ? tr('vektor · belgisiz · shu holatni qayta yuklash bepul') : tr('belgisiz · shu holatni qayta yuklash bepul'), pr, () => void buy());
     const opts = h('div', { class: 'kd-opts' },
       paidOnly ? '' : opt('kdWm', '', tr('Belgi bilan'), /\.pdf$/i.test(o.name) ? tr('rasm PDF · 1600 px · belgi rasmga pishirilgan') : /\.(svg|png|jpe?g)$/i.test(o.name) ? tr('PNG · 1600 px · belgi rasmga pishirilgan') : tr('«ARCHEMISTRY · BEPUL» setkasi'), tr('bepul'), () => { res = 'wm'; D.close(); }),
       paid);
+    if (mrSvc) opts.append(...[passOpt(D.close), fileOpt(D.close)].filter(Boolean) as HTMLElement[]);
     D.box.append(h('p', { class: 't-small mono', style: 'margin:0;color:var(--muted)' }, o.name), opts, balRow(), projRow(), D.msg);
     void D.done.then(() => resolve(res));
     (paidOnly ? paid : opts.firstElementChild as HTMLElement | null)?.focus();
@@ -173,7 +201,7 @@ async function gate(o: { name: string; item?: string; sample: string | Blob; pai
         if (!ok) { busy = false; paid.disabled = false; return; }
         const t = await exportTicket([item], area, await sha(o.sample, item + '|' + o.name), service() === 'mr' || service() === 'chz' ? exportProject() : null);
         await check(true); void loadProject();
-        toast(t.charged ? tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(t.charged), b: fmt(t.balance) }) : t.capped ? tr('Loyiha shifti toʻlgan — bepul') : tr('Bu holat avval toʻlangan — qayta yuklash bepul'));
+        toast(t.pass === 'file' ? tr('Bitta fayl ishlatildi — toza fayl') : t.pass ? tr('Loyiha paketi — toza fayl') : t.charged ? tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(t.charged), b: fmt(t.balance) }) : t.capped ? tr('Loyiha shifti toʻlgan — bepul') : tr('Bu holat avval toʻlangan — qayta yuklash bepul'));
         res = 'clean'; D.close();
       } catch (e) {
         D.wrap.hidden = false;
@@ -203,13 +231,14 @@ export async function useHeavy(kind: Heavy, ref?: string): Promise<boolean> {
   const run = async (): Promise<boolean> => {
     const r = await useTrial(kind, ref, pid, area);
     void check(true); void loadProject();
-    if (r.free) toast(kind === 'gen' ? (r.left ? tf('Bepul generatsiya: bu loyihada yana ${n} ta', { n: r.left }) : tr('Bu loyihaning oxirgi bepul generatsiyasi')) : tr('Bu haftaning bepul ogʻir hisobi ishlatildi'));
+    if ((r as { pass?: boolean }).pass) { /* paket — xabarsiz */ }
+    else if (r.free) toast(kind === 'gen' ? (r.left ? tf('Bepul generatsiya: bu loyihada yana ${n} ta', { n: r.left }) : tr('Bu loyihaning oxirgi bepul generatsiyasi')) : tr('Bu haftaning bepul ogʻir hisobi ishlatildi'));
     else if (r.charged) toast(tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(r.charged), b: fmt(r.balance) }));
     else if (r.capped) toast(tr('Loyiha shifti toʻlgan — bepul'));
     return true;
   };
   const err = (e: unknown) => { toast(tr(e instanceof ApiError ? e.message : 'Xato yuz berdi — qayta urinib koʻring')); return false; };
-  const free = kind === 'gen' ? (info?.genFree ?? 0) > 0 : me.trialsLeft > 0;
+  const free = passCovers(pid) || (kind === 'gen' ? (info?.genFree ?? 0) > 0 : me.trialsLeft > 0);
   const capFull = !!info && info.spent >= info.cap;
   if (free || capFull || autoPay(pid)) {
     try { return await run(); } catch (e) {
@@ -235,7 +264,7 @@ export async function useHeavy(kind: Heavy, ref?: string): Promise<boolean> {
     const cb = h('input', { type: 'checkbox', id: 'kdAuto', onchange: (e: Event) => { auto = (e.target as HTMLInputElement).checked; } }) as HTMLInputElement;
     D.box.append(h('div', { class: 'kd-opts' }, go),
       pid ? h('label', { class: 'kd-auto', for: 'kdAuto' }, cb, h('span', {}, tr('Bu loyihada soʻramasdan yechilsin'), h('span', { class: 'sub' }, tr('narx va yechilgan tanga baribir xabarda va tarixda koʻrinadi')))) : '',
-      balRow(), projRow(), D.msg);
+      passOpt(D.close), balRow(), projRow(), D.msg);
     void D.done.then(() => resolve(ok));
     go.focus();
   });
@@ -249,6 +278,7 @@ export async function useCtxArea(ha: number, coins: number, sub: string, ref: st
   if (coins <= 0 || await payFree()) return true;
   if (!await ensureLogin(undefined, tr('Katta atrof hududi uchun kiring. 400 ga gacha — bepul.'))) return false;
   const pid = exportProject(), key = `${pid ?? 'mehmon'}:${ref}`;
+  if (pid && current()) { await loadProject(); if (passCovers(pid)) { try { await ctxAreaCharge(Math.round(ha * 10) / 10, key, pid); return true; } catch { /* quyida oyna */ } } }
   return new Promise<boolean>(resolve => {
     let ok = false, busy = false;
     const D = dialog('kdCtx', tr('Katta atrof hududi'), tf('${a} ga gacha bepul, keyin har ${b} ga uchun +1 tanga. Shu hududni qayta yuklash — bepul.', { a: fmt(400), b: fmt(900) }));
@@ -312,7 +342,7 @@ export async function coinsDialog(): Promise<void> {
 
 /** Har xizmat kirish nuqtasida bir marta: yuklash darvozasini ulaydi */
 /** Narxlar oldindan yuklanmaydi — faqat kerak boʻlganda (kirgan foydalanuvchi, pullik oyna): ortiqcha soʻrov va konsol xatosi boʻlmasin */
-export function initPay(): void { setExportGate(gate); }
+export function initPay(): void { setExportGate(gate); addEventListener('kps-pass', () => { PI = null; void loadProject(); }); }
 initPay();
 
 /* ---------- 4) Master reja: katta uchastka (egasi qarori 27.10; 28.10 — chizish bepul, 7-qadamdan «Loyihani ochish») ---------- */
@@ -330,7 +360,7 @@ const legacyK = (ha: number): number => ha <= 15 ? 1 : ha <= 60 ? 1.5 : 2;
 const siteHaOf = (pid: string): number => Math.max(opened.get(pid) ?? 0, PI && PI.id === pid ? Number(PI.siteHa) || 0 : 0);
 /** Darhol tekshiruv (sudrab tahrirlashda): ruxsat bormi */
 export function siteOk(pid: string, ha: number): boolean {
-  if (!authRequired() || ha <= FREE_SITE_HA || ownerChecked()) return true;
+  if (!authRequired() || ha <= FREE_SITE_HA || ownerChecked() || passCovers(pid)) return true;
   if (current() && exportProject() === pid && (!PI || PI.id !== pid) && !projLoading) { projLoading = true; void loadProject().finally(() => { projLoading = false; }); }
   return siteHaOf(pid) >= ha - 1e-6;
 }
@@ -355,7 +385,7 @@ export async function siteGate(pid: string, ha: number): Promise<boolean> {
     toast(t.charged ? tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(t.charged), b: fmt(t.balance) }) : tr('Bu loyiha avval ochilgan — bepul'));
     return true;
   };
-  if (price === 0 && current()) { try { return await ticket(); } catch { /* quyida oyna */ } }
+  if ((price === 0 || (PI?.id === pid && (PI?.filesLeft ?? 0) > 0)) && current()) { try { return await ticket(); } catch { /* quyida oyna */ } }
   await check();
   return new Promise<boolean>(resolve => {
     let ok = false, busy = false;
@@ -377,7 +407,7 @@ export async function siteGate(pid: string, ha: number): Promise<boolean> {
         busy = false; go.disabled = false;
       }
     });
-    D.box.append(h('div', { class: 'kd-opts' }, go), balRow(), D.msg);
+    D.box.append(h('div', { class: 'kd-opts' }, go, passOpt(D.close)), balRow(), D.msg);
     void D.done.then(() => resolve(ok));
     go.focus();
   });
@@ -397,6 +427,7 @@ export function itemTag(id: string): string {
   if (id === 'free') return tr('bepul');
   const n = itemPrice(id); if (n == null) return '';
   const pid = exportProject();
+  if (passCovers(pid)) return tr('paket');
   if (PI && pid && PI.id === pid && PI.spent >= PI.cap) return tr('bepul');
   return tf('${n} t', { n: fmt(n) });
 }

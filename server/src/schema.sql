@@ -362,3 +362,26 @@ ALTER TABLE project_versions ADD COLUMN IF NOT EXISTS by_user BIGINT;
 ALTER TABLE project_spend ADD COLUMN IF NOT EXISTS max_ha DOUBLE PRECISION NOT NULL DEFAULT 0;
 ALTER TABLE project_spend ADD COLUMN IF NOT EXISTS site_ha DOUBLE PRECISION NOT NULL DEFAULT 0;
 ALTER TABLE trials ADD COLUMN IF NOT EXISTS gen_used INT NOT NULL DEFAULT 0;
+
+-- 18.12.2026: Loyiha paketi (180 kun, loyiha boʻyicha hammasi ochiq) va «Bitta fayl»
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_coins_check;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'coins';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS project TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tier TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS founder BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS project_pass (
+  id          BIGSERIAL PRIMARY KEY,
+  user_id     BIGINT NOT NULL REFERENCES users(id),
+  project     TEXT NOT NULL,
+  kind        TEXT NOT NULL,            -- 'pass' | 'file'
+  tier        TEXT,
+  max_ha      DOUBLE PRECISION,         -- NULL — cheksiz
+  files_left  INT NOT NULL DEFAULT 0,
+  amount      INT NOT NULL DEFAULT 0,   -- toʻlangan soʻm (yangilashda farq hisobi uchun)
+  order_id    BIGINT REFERENCES orders(id),
+  starts_at   TIMESTAMPTZ NOT NULL,
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ,
+  revoked_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS project_pass_idx ON project_pass (user_id, project);

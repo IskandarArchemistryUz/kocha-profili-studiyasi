@@ -87,6 +87,34 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
     await q.query(`UPDATE project_spend SET spent = spent + $3, gen_used = gen_used + $4, updated_at = now() WHERE user_id = $1 AND project = $2`, [userId, project, coins, gen]);
   }
 
+  /* 18.12: Loyiha paketi — faol paket (muddati tugamagan, qaytarilmagan) shu loyiha va maydonni qoplasa — bepul.
+     «Bitta fayl» (kind 'file') — bitta yangi toza fayl va katta uchastkani ochish. */
+  async function passIn(q, userId, project, ha) {
+    if (!project) return null;
+    const { rows } = await q.query(
+      `SELECT id, kind, tier, max_ha, files_left FROM project_pass WHERE user_id = $1 AND project = $2 AND revoked_at IS NULL AND starts_at <= $3 AND expires_at > $3 ORDER BY expires_at DESC`,
+      [userId, project, now()]);
+    return rows.find((r) => r.kind === 'pass' && (r.max_ha == null || ha <= r.max_ha + 1e-9))
+      ?? rows.find((r) => r.kind === 'file' && r.files_left > 0) ?? null;
+  }
+  const passUsed = (q, id, file = false) => q.query(
+    `UPDATE project_pass SET used_at = COALESCE(used_at, $2)${file ? ', files_left = files_left - 1' : ''} WHERE id = $1`, [id, now()]);
+  /** Loyihaning paketlari (koʻrsatish uchun): faol paket, maydon pogʻonadan oshganmi, «Bitta fayl» qoldigʻi */
+  async function passState(q, userId, project, ha) {
+    const { rows } = await q.query(
+      `SELECT kind, tier, max_ha, files_left, starts_at, expires_at FROM project_pass WHERE user_id = $1 AND project = $2 AND revoked_at IS NULL ORDER BY expires_at DESC`,
+      [userId, project]);
+    const t = now(), live = rows.filter((r) => new Date(r.starts_at) <= t && new Date(r.expires_at) > t);
+    const pass = live.find((r) => r.kind === 'pass'), last = rows.find((r) => r.kind === 'pass');
+    const file = live.find((r) => r.kind === 'file' && r.files_left > 0);
+    const iso = (d) => new Date(d).toISOString();
+    return {
+      pass: pass ? { tier: pass.tier, maxHa: pass.max_ha, expiresAt: iso(pass.expires_at), covers: pass.max_ha == null || ha <= pass.max_ha + 1e-9 } : null,
+      passExpired: !pass && last ? { tier: last.tier, expiredAt: iso(last.expires_at) } : null,
+      filesLeft: file ? file.files_left : 0,
+    };
+  }
+
   /**
    * Toza eksport: narx serverda hisoblanadi, tanga yechiladi va imzolangan ruxsatnoma qaytadi.
    * Shu holatni (stateHash) shu fayllar toʻplamida qayta yuklash — bepul. project — loyiha shifti uchun.
@@ -101,11 +129,23 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
       const bundle = p.items.join('+');
       // 17.12: egasi — server hisobidan (OWNER_EMAILS), brauzer belgisi emas: ruxsatnoma bepul
       if (owner) return { ticket: makeTicket(userId, p.items, stateHash), price: p.coins, k: p.k, charged: 0, balance: await balance(userId, q), repeat: false, capped: false, owner: true };
+      const pass = await passIn(q, userId, project, ha);
+      if (pass && (pass.kind === 'pass' || bundle === 'mr.site')) {
+        // paket (yoki «Bitta fayl» bilan katta uchastka) — bepul; uchastka ochilgani ham yoziladi
+        await q.query(`INSERT INTO exports (user_id, bundle, state_hash, coins) VALUES ($1, $2, $3, 0) ON CONFLICT DO NOTHING`, [userId, bundle, bundle === 'mr.site' ? `pass:${project}:${pass.id}` : stateHash]);
+        if (bundle === 'mr.site') await q.query(`UPDATE project_spend SET site_ha = GREATEST(site_ha, $3) WHERE user_id = $1 AND project = $2`, [userId, project, ha]);
+        else await passUsed(q, pass.id);
+        return { ticket: makeTicket(userId, p.items, stateHash), price: p.coins, k: p.k, charged: 0, balance: await balance(userId, q), repeat: false, capped: false, pass: pass.kind, ...(bundle === 'mr.site' ? { siteHa: ha } : {}) };
+      }
       if (bundle === 'mr.site') return siteIn(q, userId, p, stateHash, project, ha);
       const prev = await q.query(`SELECT coins FROM exports WHERE user_id = $1 AND bundle = $2 AND state_hash = $3`, [userId, bundle, stateHash]);
       let charged = 0, bal, capped = false;
       if (prev.rows.length) bal = await balance(userId, q);
-      else {
+      else if (pass?.kind === 'file') {
+        await passUsed(q, pass.id, true);
+        await q.query(`INSERT INTO exports (user_id, bundle, state_hash, coins) VALUES ($1, $2, $3, 0)`, [userId, bundle, stateHash]);
+        return { ticket: makeTicket(userId, p.items, stateHash), price: p.coins, k: p.k, charged: 0, balance: await balance(userId, q), repeat: false, capped: false, pass: 'file', filesLeft: pass.files_left - 1 };
+      } else {
         const c = await capIn(q, userId, project, areaHa, p.coins);
         capped = c.pay < p.coins;
         bal = c.pay > 0 ? await debitIn(q, userId, c.pay, 'export', `${bundle}@${stateHash}`, `k=${p.k}${project ? ` p=${project}` : ''}`) : await balance(userId, q);
@@ -164,6 +204,8 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
       const ha = t.mr ? await areaIn(q, userId, kind === 'gen' || project ? project : null, areaHa) : 0;
       const coins = Math.round(t.coins * (t.mr ? areaK(ha) : 1));
       if (owner) return { free: true, left: TRIALS_PER_WEEK, charged: 0, balance: await balance(userId, q), price: coins, owner: true };
+      const pass = project ? await passIn(q, userId, project, t.mr ? ha : await areaIn(q, userId, project, areaHa)) : null;
+      if (pass?.kind === 'pass') { await passUsed(q, pass.id); return { free: true, left: TRIALS_PER_WEEK, charged: 0, balance: await balance(userId, q), price: coins, pass: true }; }
       if (kind === 'gen') {
         if (!project) throw new WalletError('bad_project', 'loyiha koʻrsatilmagan');
         const c = await capIn(q, userId, project, ha, coins);
@@ -205,6 +247,8 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
     const key = `ctx@${ref}`;
     return db.tx(async (q) => {
       await lockUser(q, userId);
+      const pass = project ? await passIn(q, userId, project, await areaIn(q, userId, project, 0)) : null;
+      if (pass?.kind === 'pass') { await passUsed(q, pass.id); return { free: true, charged: 0, price: coins, balance: await balance(userId, q), pass: true }; }
       const ex = await q.query(`SELECT COALESCE(SUM(-delta), 0)::int AS paid, COUNT(*)::int AS n FROM ledger WHERE user_id = $1 AND reason = 'ctx' AND (ref = $2 OR ref LIKE $3)`, [userId, key, `${key}#%`]);
       const paid = ex.rows[0].paid;
       if (ex.rows[0].n && paid >= coins) return { free: false, already: true, charged: 0, price: coins, balance: await balance(userId, q) };
@@ -223,7 +267,8 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
     const a = Number(areaHa), ha = Math.max(Number.isFinite(a) && a > 0 ? a : 0, rows[0]?.max_ha ?? 0);
     const wk = (await db.query(`SELECT gen_used FROM trials WHERE user_id = $1 AND week = $2`, [userId, weekKey(now())])).rows[0]?.gen_used ?? 0;
     // siteHa — shu loyihada serverda ochilgan uchastka maydoni (17.12: katta uchastka ruxsati brauzer xotirasida emas)
-    return { spent, cap: projectCap(ha), k: areaK(ha), genFree: Math.max(0, Math.min(GEN_FREE - gen, GEN_FREE_WEEK - wk)), siteHa: rows[0]?.site_ha ?? 0 };
+    const ps = await passState(db, userId, project, ha);
+    return { spent, cap: projectCap(ha), k: areaK(ha), genFree: Math.max(0, Math.min(GEN_FREE - gen, GEN_FREE_WEEK - wk)), siteHa: rows[0]?.site_ha ?? 0, ha, ...ps };
   }
 
   /**
@@ -282,5 +327,5 @@ export function makeWallet({ db, secret, now = () => new Date() }) {
     return rows;
   }
 
-  return { balance, credit, spend, hold, capture, release, exportTicket, verifyTicket, useTrial, useCtxArea, trialsLeft, history, projectInfo };
+  return { balance, credit, spend, hold, capture, release, exportTicket, verifyTicket, useTrial, useCtxArea, trialsLeft, history, projectInfo, areaOf: (userId, project, areaHa) => db.tx((q) => areaIn(q, userId, project, areaHa)) };
 }

@@ -46,3 +46,10 @@
 .ptag{margin-left:6px;font:500 11px var(--mono);opacity:.72;white-space:nowrap}
 /* 14.11 audit «Eksport»: narx yuklab olish tugmasining oʻzida, belgidan oldin */
 .ex-dl{gap:6px}.ex-dl .ptag{margin-left:0}
+/* 18.12: Loyiha paketi oynasi */
+.pk-body{display:grid;gap:8px}
+.pk-price{display:flex;align-items:baseline;gap:10px}.pk-price b{font:600 30px var(--sans,inherit);letter-spacing:-.02em}
+.pk-old{color:var(--muted);font-size:15px}
+.pk-founder{justify-self:start;padding:3px 10px;border-radius:999px;background:#e8c547;color:#1a1400;font:600 12px var(--sans,inherit)}
+.pk-list{margin:2px 0 0;padding-left:18px;display:grid;gap:3px;font-size:13px;color:var(--ink)}
+#kdPass .btn-ghost{text-align:center}

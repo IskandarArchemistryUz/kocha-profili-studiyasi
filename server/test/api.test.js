@@ -14,7 +14,7 @@ beforeEach(async () => {
   // CI da haqiqiy PostgreSQL (TEST_DATABASE_URL) — qulflar (FOR UPDATE) haqiqatan tekshiriladi; aks holda PGlite
   if (process.env.TEST_DATABASE_URL) {
     db = fromPool(new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 5 }));
-    await db.query('DROP TABLE IF EXISTS private_features, private_layers, project_spend, multicard_tx, kv, click_tx, payme_tx, orders, trials, exports, ledger, sessions, otp, users CASCADE');
+    await db.query('DROP TABLE IF EXISTS project_pass, private_features, private_layers, project_spend, multicard_tx, kv, click_tx, payme_tx, orders, trials, exports, ledger, sessions, otp, users CASCADE');
   } else db = fromPglite(new PGlite());
   await migrate(db);
   sent = [];
@@ -52,7 +52,7 @@ describe('narx', () => {
     expect(priceOf(['joy.png'], 80).coins).toBe(2);
     expect(priceOf(['joy.passport.all'], 0).coins).toBe(15);
     expect(priceOf(['joy.video'], 80).coins).toBe(5);
-    expect(PACKS.find(p => p.id === 'p5')).toMatchObject({ coins: 5, uzs: 21000 });
+    expect(PACKS.find(p => p.id === 'p5')).toMatchObject({ coins: 5, uzs: 29000 });
     expect(priceOf(['ks.dxf', 'joy.passport'], 80).coins).toBe(10);
     expect([priceOf(['mr.site'], 4).coins, priceOf(['mr.site'], 30).coins, priceOf(['mr.site'], 80).coins]).toEqual([12, 32, 52]);
   });
@@ -266,6 +266,19 @@ describe('sovgʻa xabarnomalari', () => {
     await post('/me/notices/seen', { upTo: 999999 }, await login('vali@mail.uz'));
     expect((await get('/me', a)).json().notices).toHaveLength(1);
     expect((await post('/me/notices/seen', { upTo: 'x' }, a)).json()).toEqual({ ok: false });
+  });
+});
+
+describe('Loyiha paketi — hisob-faktura (18.12)', () => {
+  it('egasi pochta va loyiha boʻyicha paket yozadi; foydalanuvchida loyiha ochiq', async () => {
+    const c = await login();
+    const b = await login('boss@mail.uz');
+    expect((await post('/owner/pass', { email: 'yoq@mail.uz', project: 'p_inv' }, b)).statusCode).toBe(404);
+    const r = (await post('/owner/pass', { email: 'ali@mail.uz', project: 'p_inv', areaHa: 5 }, b)).json();
+    expect(r).toMatchObject({ tier: 'm', amount: 1740000, founder: true });
+    expect((await post('/project/info', { project: 'p_inv' }, c)).json().pass).toMatchObject({ tier: 'm', covers: true });
+    expect((await post('/export/ticket', { items: ['mr.album'], areaHa: 5, stateHash: H, project: 'p_inv' }, c)).json()).toMatchObject({ charged: 0, pass: 'pass' });
+    expect((await get('/me', c)).json().balance).toBe(30);
   });
 });
 

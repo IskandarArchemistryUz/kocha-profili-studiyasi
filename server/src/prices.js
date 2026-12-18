@@ -87,14 +87,40 @@ export function projectCap(ha) {
 }
 
 /** Toʻplamlar (soʻm, USD) — narxlar sahifasidagi kartalar */
+// 18.12.2026 (egasi tasdiqladi 17.12): tanga — Render va mayda xizmatlar uchun; loyiha fayllari — Loyiha paketi bilan
 export const PACKS = Object.freeze([
-  { id: 'p5',    coins: 5,    uzs: 21000,   usd: 2 },   // E3 (11.11): mikro toʻplam — bitta varaq narxi
-  { id: 'p10',   coins: 10,   uzs: 39000,   usd: 4 },
-  { id: 'p30',   coins: 30,   uzs: 99000,   usd: 10 },
-  { id: 'p100',  coins: 100,  uzs: 290000,  usd: 25 },
-  { id: 'p300',  coins: 300,  uzs: 690000,  usd: 59 },
-  { id: 'p1000', coins: 1000, uzs: 2000000, usd: 169 },
+  { id: 'p5',   coins: 5,   uzs: 29000,   usd: 3 },
+  { id: 'p10',  coins: 10,  uzs: 59000,   usd: 5 },
+  { id: 'p30',  coins: 30,  uzs: 159000,  usd: 13 },
+  { id: 'p100', coins: 100, uzs: 490000,  usd: 39 },
+  { id: 'p300', coins: 300, uzs: 1290000, usd: 99 },
 ]);
+
+/* 18.12.2026 (egasi tasdiqladi 17.12): Loyiha paketi — loyiha boʻyicha hammasi ochiq, 180 kun; pogʻona uchastka maydonidan.
+   Ilk PASS_FOUNDERS ta toʻlangan paket — asoschilar narxi (−40 %). «Bitta fayl» — bitta toza fayl; 14 kun ichida
+   shu loyihaga paket olinsa, toʻlangani ayiriladi. Paket bilan PASS_RENDER tanga (Render) beriladi. */
+export const PASS_DAYS = 180;
+export const PASS_FOUNDERS = 20;
+export const PASS_FOUNDER_OFF = 0.4;
+export const PASS_RENDER = 30;
+export const FILE_UZS = 249_000;
+export const FILE_DAYS = 30;
+export const FILE_CREDIT_DAYS = 14;
+/** Muddati tugagan paketni yana 180 kunga uzaytirish — roʻyxat narxining 25 % i; qaytarish — toʻlovdan keyin 24 soat ichida */
+export const PASS_RENEW = 0.25;
+export const REFUND_HOURS = 24;
+export const PASS_TIERS = Object.freeze([
+  { id: 's',   maxHa: 3,    uzs: 1_500_000 },
+  { id: 'm',   maxHa: 10,   uzs: 2_900_000 },
+  { id: 'l',   maxHa: 25,   uzs: 4_900_000 },
+  { id: 'xl',  maxHa: 60,   uzs: 7_900_000 },
+  { id: 'xxl', maxHa: null, uzs: 11_900_000 },
+]);
+/** Maydon (ga) → pogʻona */
+export const tierFor = (ha) => PASS_TIERS.find((t) => t.maxHa == null || (Number(ha) || 0) <= t.maxHa + 1e-9);
+export const tierById = (id) => PASS_TIERS.find((t) => t.id === id) ?? null;
+/** Asoschilar narxi — 1 000 soʻmgacha yaxlitlangan */
+export const founderUzs = (uzs) => Math.round(uzs * (1 - PASS_FOUNDER_OFF) / 1000) * 1000;
 
 /** Uchastka maydoni (ga) → koeffitsiyent k = max(1, √(ga / 3)), 0,1 gacha yaxlitlangan */
 export function areaK(ha) {

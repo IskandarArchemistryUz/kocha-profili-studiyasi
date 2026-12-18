@@ -70,11 +70,11 @@ test('narxlar batafsil: hisoblagich, maydon koeffitsiyenti, valyuta, til', async
   await page.click('[data-it="png"]'); await expect(page.locator('#cTot')).toHaveText('45');
   await expect(page.locator('[data-pre="kom"]')).toHaveAttribute('aria-pressed', 'false');
   await page.click('[data-pre="all"]'); await expect(page.locator('#cTot')).toHaveText('75');
-  await expect(page.locator('#cSum')).toContainText(/248\s000/);
+  await expect(page.locator('#cSum')).toContainText(/398\s000/);   // 18.12: 1 tanga ≈ 5 300 soʻm
   // hamma Master reja fayllari × k: 75 × 3,2 = 240
   await page.click('[data-k="3.2"]'); await expect(page.locator('#cTot')).toHaveText('240');
   await expect(page.locator('#cFormula')).toContainText('75 × 3,2');
-  await page.click('[data-cur="usd"]'); await expect(page.locator('[data-usd="$10"]')).toHaveText('$10');
+  await page.click('[data-cur="usd"]'); await expect(page.locator('[data-usd="$13"]')).toHaveText('$13');
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
   await expect(page.locator('h1')).toContainText('бесплатно');
   await expect(page.locator('#cSum')).toContainText('сум');
@@ -110,21 +110,35 @@ test('bosh sahifa · minimal: xizmatlar, Boshlash, fikr, til, tungi rejim', asyn
   expect(errs).toEqual([]);
 });
 
-test('narxlar · minimal: tariflar, Pro yillik, valyuta, batafsil havola', async ({ page }) => {
+test('narxlar (18.12): Loyiha paketi — maydon → pogʻona va narx, asoschilar narxi, jadval, tanga, til', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
+  await page.route(/\/pass\/founders/, r => r.fulfill({ json: { used: 3, left: 17 } }));
+  await page.addInitScript(() => { try { localStorage.setItem('kps_lang', 'uz'); localStorage.setItem('mr-lang', 'uz'); } catch { /* */ } });
   await page.goto(`http://127.0.0.1:${PORT}/narxlar.html`);
   await expect(page.locator('.mpc')).toHaveCount(4);
-  await expect(page.locator('#proP')).toHaveText(/149\s000/);
-  await page.click('[data-per="y"]'); await expect(page.locator('#proP')).toHaveText(/119\s200/);
-  await expect(page.locator('#proY')).toContainText(/1\s430\s400/);
-  await page.click('[data-cur="usd"]'); await expect(page.locator('[data-usd="$10"]').first()).toHaveText('$10');
-  await expect(page.locator('#proP')).toHaveText('$12');
-  await expect(page.locator('.mb[disabled]')).toHaveCount(1);   // faqat obuna — tez orada
-  await expect(page.locator('a.mb[href="app/#/tanga"]')).toHaveText('Tanga olish');
-  await expect(page.locator('a.more')).toHaveAttribute('href', 'narxlar-batafsil.html');
-  await expect(page.locator('.draft')).toHaveCount(0);   // «Qoralama…» olib tashlandi — tanga ishlaydi
+  await expect(page.locator('#pkTier')).toHaveText('3–10 ga');
+  await expect(page.locator('#pkNow')).toHaveText(/1\s740\s000/);
+  await expect(page.locator('#pkList')).toHaveText(/2\s900\s000/);
+  await page.locator('#pkHa').fill('14');
+  await expect(page.locator('#pkTier')).toHaveText('10–25 ga');
+  await expect(page.locator('#pkNow')).toHaveText(/2\s940\s000/);
+  await expect(page.locator('.pkt tr.on td').first()).toHaveText('10–25 ga');
+  await expect(page.locator('.pkt tbody tr')).toHaveCount(5);
+  await expect(page.locator('.pkc > div')).toHaveCount(5);
+  await page.click('footer [data-lang=ru]');
+  await expect(page.locator('h1')).toContainText('разовая оплата');
+  await expect(page.locator('#pkTier')).toHaveText('10–25 га');
   expect(errs).toEqual([]);
+});
+
+test('narxlar (18.12): asoschilar joyi qolmasa — belgi va eski narx yashiriladi', async ({ page }) => {
+  await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
+  await page.route(/\/pass\/founders/, r => r.fulfill({ json: { used: 20, left: 0 } }));
+  await page.goto(`http://127.0.0.1:${PORT}/narxlar.html`);
+  await expect(page.locator('#pkF')).toBeHidden();
+  await expect(page.locator('#pkList')).toBeHidden();
+  await expect(page.locator('#pkNow')).toHaveText(/2[\s,]900[\s,]000/);
 });
 
 test('sukut tili — inglizcha; xizmat nomlari tarjima qilinadi; nuqtali fon', async ({ page }) => {
