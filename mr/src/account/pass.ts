@@ -5,6 +5,7 @@
  * yuridik shaxslar uchun hisob-faktura (info@archemistry.uz).
  */
 import './account.css';
+import { provLogos } from './paylogos';
 import { h, svgIcon, IC, fmt } from '../ui/dom';
 import { tr, tf } from '../i18n';
 import { payConfig, createOrder, passQuote, ApiError, type PassQuote } from './session';
@@ -28,6 +29,8 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('ru-RU');
 export async function passDialog(project: string, areaHa: number, kind: 'pass' | 'file' = 'pass'): Promise<void> {
   if (!await ensureLogin(undefined, 'Loyiha paketi uchun kiring. Hisob bepul.')) return;
   document.getElementById('kdPass')?.remove();
+  /** Multicard yolgʻiz boʻlsa — uning sahifasida Payme va Click ham bor */
+  const alone = (id: string) => id === 'multicard' && enabled.length === 1;
   let prov: Prov | null = null, busy = false, q: PassQuote | null = null, enabled: Prov[] = [];
   const close = () => { wrap.remove(); removeEventListener('keydown', onKey, true); };
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
@@ -39,7 +42,7 @@ export async function passDialog(project: string, areaHa: number, kind: 'pass' |
   const inv = h('a', { class: 'btn btn-ghost btn-block', id: 'pkInv', target: '_blank', rel: 'noopener' }, tr('Hisob-faktura (yuridik shaxs)')) as HTMLAnchorElement;
   const amount = (): number => kind === 'file' ? (q?.file?.uzs ?? 249000) : (q?.uzs ?? 0);
   const sync = () => {
-    provs.replaceChildren(...PROVIDERS.filter(p => enabled.includes(p.id)).map(p => h('button', { class: 'tb-prov', type: 'button', 'data-prov': p.id, 'aria-pressed': String(p.id === prov), onclick: () => { prov = p.id; sync(); } }, h('b', {}, p.name))));
+    provs.replaceChildren(...PROVIDERS.filter(p => enabled.includes(p.id)).map(p => h('button', { class: 'tb-prov', type: 'button', 'data-prov': p.id, 'aria-label': alone(p.id) ? tr('Karta, Payme yoki Click') : p.name, 'aria-pressed': String(p.id === prov), onclick: () => { prov = p.id; sync(); } }, provLogos(p.id, alone(p.id)), h('span', { class: 'sub' }, alone(p.id) ? tr('Karta, Payme yoki Click') : p.name))));
     go.disabled = busy || !prov || !q || !!q.have || !(amount() > 0);
     go.textContent = busy ? '…' : q && amount() > 0 ? tf('Toʻlash — ${s}', { s: som(amount()) }) : tr('Toʻlovga oʻtish');
     const subj = kind === 'file' ? 'Bitta fayl' : 'Loyiha paketi';
