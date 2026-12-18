@@ -87,7 +87,10 @@ async function renderPdf(pages: PdfPage[], P: Prog): Promise<import('jspdf').jsP
     if (xd.getElementsByTagName('parsererror').length) { const c = await svgCanvas(r.svg, PDF_FALLBACK_PX); pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, r.widthMm, r.heightMm); continue; }
     const el = xd.documentElement;
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-99999px;top:0'; host.append(el); document.body.append(host);
-    try { await svg2pdf(el as unknown as Element, pdf, { x: 0, y: 0, width: r.widthMm, height: r.heightMm }); } finally { host.remove(); }
+    // 18.12: bitta varaqdagi svg2pdf xatosi butun eksportni toʻxtatmasin — oʻsha varaq rasm sifatida
+    try { await svg2pdf(el as unknown as Element, pdf, { x: 0, y: 0, width: r.widthMm, height: r.heightMm }); }
+    catch (e) { console.warn('PDF: varaq rasm sifatida', e); const c = await svgCanvas(r.svg, PDF_FALLBACK_PX); pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, r.widthMm, r.heightMm); }
+    finally { host.remove(); }
   }
   return pdf;
 }

@@ -8427,6 +8427,7 @@
 "SWOT": "SWOT",
 "SWOT tahlili": "Análisis DAFO",
 "SWOT: ${s} kuchli va ${o} imkoniyat · ${w} zaif va ${t} tahdid": "DAFO: ${s} fortalezas y ${o} oportunidades · ${w} debilidades y ${t} amenazas",
+"SWOT: kuchli tomonlar — ${s} · imkoniyatlar — ${o} · zaif tomonlar — ${w} · tahdidlar — ${t}": "DAFO: fortalezas — ${s} · oportunidades — ${o} · debilidades — ${w} · amenazas — ${t}",
 "Seysmiklik ${a} ball: boʻlma uzunligi va qavatlilik cheklanadi": "Sismicidad ${a} grados: se limitan la longitud de bloque y las plantas",
 "Smeta: ijtimoiy obyekt (investor yoki byudjet)": "Presupuesto: equipamiento social (inversor o presupuesto público)",
 "Smeta: konstruksiya narxi": "Presupuesto: coste estructural",

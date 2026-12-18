@@ -10,11 +10,12 @@ export type LevelId = 'yengil' | 'tia' | 'batafsil';
 export interface Level { id: LevelId; name: string; sub: string; note: string; has: (id: string) => boolean }
 
 /** Yengil: muqova, joylashuv va cheklovlar, bosh reja, hajm (izohli), renderlar, iqtisod */
-const YENGIL = new Set(['p:axo:fasad', 'loc0', 'loc1', 'loc2', 'legend', 'pass', 'izoh', 'p:plan:cheklov', 'p:plan:bosh', 'p:axo:qavatlilik', 'p:tik', 'p:page:tia', 'p:scene']);
+// 18.12 (albom tekshiruvi): Yengil ham muqova, qisqa xulosa, yangi «Koʻrsatkichlar» va «Pul oqimi» sahifalari bilan (eski TIK jadvali va moliya varagʻi oʻrnida)
+const YENGIL = new Set(['p:axo:fasad', 'p:page:a:muq', 'p:page:a:xul', 'loc0', 'loc1', 'loc2', 'legend', 'pass', 'izoh', 'p:plan:cheklov', 'p:plan:bosh', 'p:axo:qavatlilik', 'p:page:a:tik', 'p:page:a:pul', 'p:scene']);
 /** TIA: Yengil + kontekst, transport, zonalar va yashil karkas, hajmlar, quyosh, kvartiralar, ijtimoiy taʼminot, meʼyorlar, navbatlar, SWOT */
-const TIA = new Set([...[...YENGIL].filter(id => id !== 'p:tik' && id !== 'p:plan:cheklov'), 'p:plan:svc:bekat', 'p:plan:svc:metro',
+const TIA = new Set([...[...YENGIL].filter(id => id !== 'p:plan:cheklov'), 'p:plan:svc:bekat', 'p:plan:svc:metro',
   'p:plan', 'p:plan:fn', 'p:plan:yashil', 'p:yashilbal', 'p:axo:oq', 'p:axo:kontekst', 'p:plan:qavat',
-  'p:plan:svc:maktab', 'p:plan:svc:poliklinika', 'p:ehtiyoj', 'p:plan:navbat', 'p:navbatlar',
+  'p:plan:svc:maktab', 'p:plan:svc:poliklinika', 'p:plan:navbat', 'p:navbatlar',
   // 17.12 (albom): yangi uslubdagi iqtisodiy sahifalar — chizmadon/albom; «Sezgirlik va SWOT» eski «SWOT tahlili» (p:page:swot) oʻrnini oladi, u Batafsilda qoladi
   // «Koʻrsatkichlar» (p:page:a:tik) — TIK jadvali (p:tik) va yer balansi (p:balans) oʻrnida; p:tik Yengil va Batafsilda, p:balans Batafsilda qoladi.
   // «Ijtimoiy taʼminot» (p:page:a:ijt) bogʻcha xizmat radiusi rejasi (p:plan:svc:mtm) oʻrnida — u Batafsilda qoladi.
@@ -28,6 +29,11 @@ const TIA = new Set([...[...YENGIL].filter(id => id !== 'p:tik' && id !== 'p:pla
   // «Qisqa xulosa» (p:page:a:xul) — yangi, hech nimaning oʻrnida emas (albom boshida)
   // 18.12: muqova pastki qismi (p:page:a:muq — nom, koʻrsatkichlar, qurilish izi, mundarija; faqat «Loyiha albomi»da, render bilan bitta varaqda)
   'p:page:a:muq', 'p:page:a:xul', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:mey', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli']);
+/** 18.12 (albom tekshiruvi, egasi «toʻliq qayta tuzish»: Batafsil 64 varaq, yarmi takror): yangi albom sahifalari oʻrnini olgan eski varaqlar
+ *  Batafsilga ham kirmaydi (qoʻlda yoqsa boʻladi). TIA da ham: «Ijtimoiy ehtiyoj» jadvali (→ «Ijtimoiy taʼminot») va eski moliya varagʻi (→ «Pul oqimi»). */
+const REPLACED = new Set(['p:page:swot', 'p:page:tia', 'p:tik', 'p:balans', 'p:norm', 'p:ehtiyoj', 'p:plan:vaziyat', 'p:plan:transport', 'p:transportbal',
+  'p:plan:insol', 'p:axo:figura', 'p:axo:funksiya']);
+const aptBlk = (id: string) => id.startsWith('p:aptblk:');
 /** namuna maʼlumot (ERA5 ulanmagan) hech bir darajaga kirmaydi */
 const SAMPLE = new Set(['temp']);
 /** Render va boshqa xizmatlardan «Chizmadonga» yuborilganlar (i:…) — har darajada */
@@ -38,12 +44,12 @@ const aptPlan = (id: string) => /^p:apt(?:nav|x)?:/.test(id);
 export const LEVELS: Level[] = [
   { id: 'yengil', name: 'Yengil (albom darajasi)', sub: 'birinchi uchrashuv', note: 'Birinchi uchrashuv uchun: joy, bosh reja, hajm, render va iqtisod — bir necha sahifa.', has: id => YENGIL.has(id) || inbox(id) },
   { id: 'tia', name: 'TIA (albom darajasi)', sub: 'investor va bank', note: 'Texnik-iqtisodiy asoslash (feasibility study): investor va bank uchun, har qaror raqam bilan asoslanadi.', has: id => TIA.has(id) || inbox(id) },
-  { id: 'batafsil', name: 'Batafsil (albom darajasi)', sub: 'rasmiy topshirish', note: 'Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.', has: id => !SAMPLE.has(id) && !aptPlan(id) },
+  { id: 'batafsil', name: 'Batafsil (albom darajasi)', sub: 'rasmiy topshirish', note: 'Batafsil master reja: rasmiy topshirish uchun barcha qadamlar natijasi.', has: id => !SAMPLE.has(id) && !aptPlan(id) && !aptBlk(id) && !REPLACED.has(id) },
 ];
 
 type M = { id: string; visible: boolean; pair?: string };
 /** juft material (vaziyat sxemasi, eksplikatsiya) asosiy rejasi bilan birga kiradi */
-export const inLevel = (l: Level, m: M): boolean => l.has(m.id) || (!!m.pair && l.has(m.pair));
+export const inLevel = (l: Level, m: M): boolean => l.has(m.id) || (!!m.pair && l.has(m.pair) && !REPLACED.has(m.id));
 /** joriy tarkib qaysi darajaga toʻliq mos (boʻlmasa — null: foydalanuvchi oʻzi tanlagan); maʼlumoti yoʻq material hisobga olinmaydi */
 export function levelOf(mats: M[], has: (m: M) => boolean = () => true): Level | null {
   return LEVELS.find(l => mats.every(m => (inLevel(l, m) ? m.visible || !has(m) : !m.visible))) ?? null;

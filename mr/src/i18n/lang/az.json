@@ -8427,6 +8427,7 @@
 "SWOT": "SWOT",
 "SWOT tahlili": "SWOT təhlili",
 "SWOT: ${s} kuchli va ${o} imkoniyat · ${w} zaif va ${t} tahdid": "SWOT: ${s} güclü və ${o} imkan · ${w} zəif və ${t} təhdid",
+"SWOT: kuchli tomonlar — ${s} · imkoniyatlar — ${o} · zaif tomonlar — ${w} · tahdidlar — ${t}": "SWOT: güclü tərəflər — ${s} · imkanlar — ${o} · zəif tərəflər — ${w} · təhdidlər — ${t}",
 "Seysmiklik ${a} ball: boʻlma uzunligi va qavatlilik cheklanadi": "Seysmiklik ${a} bal: bölmə uzunluğu və mərtəbəlilik məhdudlaşır",
 "Smeta: ijtimoiy obyekt (investor yoki byudjet)": "Smeta: sosial obyekt (investor və ya büdcə)",
 "Smeta: konstruksiya narxi": "Smeta: konstruksiya qiyməti",

@@ -8427,6 +8427,7 @@
 "SWOT": "SWOT",
 "SWOT tahlili": "Analyse SWOT",
 "SWOT: ${s} kuchli va ${o} imkoniyat · ${w} zaif va ${t} tahdid": "SWOT : ${s} forces et ${o} opportunités · ${w} faiblesses et ${t} menaces",
+"SWOT: kuchli tomonlar — ${s} · imkoniyatlar — ${o} · zaif tomonlar — ${w} · tahdidlar — ${t}": "SWOT : forces — ${s} · opportunités — ${o} · faiblesses — ${w} · menaces — ${t}",
 "Seysmiklik ${a} ball: boʻlma uzunligi va qavatlilik cheklanadi": "Sismicité ${a} degrés : longueur de bloc et nombre d’étages limités",
 "Smeta: ijtimoiy obyekt (investor yoki byudjet)": "Devis : équipement social (investisseur ou budget public)",
 "Smeta: konstruksiya narxi": "Devis : coût de structure",

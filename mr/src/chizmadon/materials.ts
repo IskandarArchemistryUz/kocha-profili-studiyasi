@@ -253,8 +253,25 @@ function legendBox(items: PlanMap['legend'], r: Rect, ctx: { u: number; P: Recor
   return g;
 }
 function tableArt(rows: string[][], r: Rect, ctx: { u: number; P: Record<string, string> }, m: Material, bare?: boolean): string {
-  const u = ctx.u * m.scale, Q = DP(ctx.P); let g = bare ? '' : head(m, r.x, r.y, u, Q, null, false);
-  const top = bare ? 0 : 8 * u, by = r.y + top, bh = r.h - top, rh = Math.min(bh / Math.max(1, rows.length), 7 * u);
+  const u = ctx.u * m.scale; let g = bare ? '' : head(m, r.x, r.y, u, DP(ctx.P), null, false);
+  const top = bare ? 0 : 8 * u, by = r.y + top, bh = r.h - top;
+  // 18.12 (albom tekshiruvi: 60 qatorli TIK past katakda ustma-ust tushardi): qator shriftdan past boʻlmaydi — sigʻmasa yonma-yon ustunlarga
+  // boʻlinadi (sarlavha har ustunda), ustun ham sigʻmasa — oxirgi qatorda «… +N»
+  const MIN = 3.6 * u, GAP = 8 * u, n = rows.length;
+  if (n > 1 && bh / n < MIN) {
+    const hd = rows[0], body = rows.slice(1), per = Math.max(1, Math.floor(bh / MIN) - 1);
+    const cols = Math.min(Math.ceil(body.length / per), Math.max(1, Math.floor((r.w + GAP) / (72 * u + GAP)))), cw = (r.w - GAP * (cols - 1)) / cols;
+    for (let c = 0; c < cols; c++) {
+      let part = body.slice(c * per, (c + 1) * per);
+      if (c === cols - 1 && body.length > cols * per) { const rest = body.length - cols * per + 1; part = [...part.slice(0, -1), [`… +${rest}`, '']]; }
+      g += tableRows([hd, ...part], { x: r.x + c * (cw + GAP), y: by, w: cw, h: bh }, u, DP(ctx.P), MIN);
+    }
+    return g;
+  }
+  return g + tableRows(rows, { x: r.x, y: by, w: r.w, h: bh }, u, DP(ctx.P), Math.min(bh / Math.max(1, n), 7 * u));
+}
+function tableRows(rows: string[][], r: Rect, u: number, Q: ReturnType<typeof DP>, rh: number): string {
+  const by = r.y; let g = '';
   rows.forEach((q, i) => {
     const yy = by + rh * (i + 0.7), hd = i === 0;
     g += T(r.x, yy, q[0] ?? '', { s: (hd ? 2.3 : 2.6) * u, c: hd ? Q.mut : Q.ink, w: hd ? 600 : 400 });
@@ -323,7 +340,11 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
     }
     if (p.table) {
       const tb = p.table; let rows: string[][] | null | undefined;
-      const m = add({ id: tb.id, role: 'table', kind: 'expl', name: tb.name, title: tb.title } as Def, (r, ctx, bare) => { if (rows === undefined) { try { rows = tb.rows(); } catch { rows = null; } } return rows ? tableArt(rows, r, ctx, m, bare) : ''; }, tb.free ? p.on : pm.visible);
+      const load = () => { if (rows === undefined) { try { rows = tb.rows(); } catch { rows = null; } } return rows; };
+      // 18.12 (albom tekshiruvi: Batafsil 47 «Yer massalari hajmi» butunlay boʻsh varaq): maʼlumotsiz erkin jadval albomga kirmaydi
+      const tbHas = () => { const q = load(); return !!q && q.length > 1; };
+      const m = add({ id: tb.id, role: 'table', kind: 'expl', name: tb.name, title: tb.title } as Def, (r, ctx, bare) => { const q = load(); return q ? tableArt(q, r, ctx, m, bare) : ''; }, tb.free ? p.on && (!seq || tbHas()) : pm.visible);
+      if (tb.free) m.has = tbHas;
       if (!tb.free) m.pair = p.id; else m.near = p.id;
     }
   }
