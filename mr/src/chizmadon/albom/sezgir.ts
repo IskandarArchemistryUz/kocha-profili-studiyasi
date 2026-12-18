@@ -1,0 +1,177 @@
+/**
+ * Albom (TIA) sahifasi «Sezgirlik va SWOT» — jonli loyiha hisobidan (17.12, albom kanvasi R13Sezgir dan).
+ * Chapda iqtisodiy zaxira (klassik jadval) va hisoblanmagan tahlillar; markazda katta chizma — Labning oʻz «Cheklovlar rejasi»;
+ * oʻngda foyda ÷ tushum jadvali (diverging: foyda koʻk, zarar qizil, nolda kulrang, ikki tomon bir masshtabda; qalin chiziq — zarar chegarasi,
+ * ramka — hozirgi hisob), rang kaliti va sotuv / zararsizlik narxi chizigʻi; pastda SWOT 2 × 2 (Lab qoidalari, `swot()`).
+ * Hisoblar — Lab `sensitivity()` va `feasibility()`; bu yerda faqat chiziladi.
+ */
+import type { Feas } from '../../core/feas';
+import type { Sens } from '../../core/sensitivity';
+import type { PlanMap } from '../materials';
+import { INK, MUT, PAPER, RULE, TUSH, NEG, MID, PW, PH, n2, num, tx, tw, para, ktable, wrap } from './uslub';
+
+type Tr = (s: string) => string;
+const tf = (s: string, v: Record<string, string | number>) => s.replace(/\$\{(\w+)\}/g, (_m, k: string) => String(v[k]));
+
+/* ---------- OKLab interpolyatsiya (dataviz: ikki qutb + neytral oʻrta) ---------- */
+const lin = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+function oklab(h: string): [number, number, number] {
+  const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16)));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function hex(L: number, a: number, b: number): string {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  const f = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  return '#' + rgb.map(c => Math.max(0, Math.min(255, Math.round(f(c) * 255))).toString(16).padStart(2, '0')).join('');
+}
+const OK_MID = oklab(MID), OK_POS = oklab(TUSH), OK_NEG = oklab(NEG);
+/** foyda ÷ tushum → rang va yorugʻlik (L < 0,62 — oq yozuv); mx — toʻyingan rang chegarasi */
+export function divCol(m: number, mx = 0.37): { c: string; L: number } {
+  const t = Math.min(1, Math.abs(m) / mx), B = m >= 0 ? OK_POS : OK_NEG, L = OK_MID.map((a, i) => a + (B[i] - a) * t) as [number, number, number];
+  return { c: hex(...L), L: L[0] };
+}
+const pct = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' %';
+
+/** foyda ÷ tushum jadvali (qatorlar — narx, ustunlar — qurilish narxi), oʻlchami bilan */
+function matrix(S: Sens, x: number, y: number, cs: number, lw: number, th: number, tr: Tr): { svg: string; w: number; h: number } {
+  const rows = [...S.grid].sort((a, b) => b[0].p - a[0].p).map(r => [...r].sort((a, b) => a.c - b.c)), C = rows[0]?.map(c => c.c) ?? [];
+  const X = (j: number) => x + lw + j * cs, Y = (i: number) => y + th + i * cs, o: string[] = [];
+  C.forEach((c, j) => o.push(tx(X(j) + cs / 2, y + th - 7, pct(c), { fs: 8.5, c: c === 0 ? INK : MUT, a: 'middle' })));
+  rows.forEach((row, i) => {
+    const p = row[0].p;
+    o.push(tx(x + lw - 7, Y(i) + cs / 2 + 3, pct(p), { fs: 8.5, c: p === 0 ? INK : MUT, a: 'end' }));
+    row.forEach((cell, j) => {
+      const m = cell.m, base = p === 0 && cell.c === 0;
+      if (m == null) { o.push(`<rect x="${n2(X(j))}" y="${n2(Y(i))}" width="${cs}" height="${cs}" fill="#ffffff" stroke="${RULE}" stroke-width=".6"/>`); return; }
+      const D = divCol(m);
+      o.push(`<rect x="${n2(X(j))}" y="${n2(Y(i))}" width="${cs}" height="${cs}" fill="${D.c}" stroke="${PAPER}" stroke-width="1"><title>${esc2(tf(tr('Narx ${p}, qurilish ${c}: ${m} %'), { p: pct(p), c: pct(cell.c), m: num(m * 100, 1) }))}</title></rect>`);
+      o.push(tx(X(j) + cs / 2, Y(i) + cs / 2 + 3.5, num(m * 100, 1), { fs: base ? 10.5 : 9.5, w: base ? 600 : 400, c: D.L < 0.62 ? '#ffffff' : INK, a: 'middle' }));
+      if (base) o.push(`<rect x="${n2(X(j) + 2)}" y="${n2(Y(i) + 2)}" width="${cs - 4}" height="${cs - 4}" fill="none" stroke="#ffffff" stroke-width="1.6"/>`);
+    });
+  });
+  // zarar chegarasi: foyda belgisi oʻzgaradigan qoʻshni kataklar orasida qalin chiziq
+  const mv = (i: number, j: number) => rows[i][j].m ?? 0; let d = '';
+  for (let i = 0; i < rows.length; i++) for (let j = 0; j < C.length; j++) {
+    if (j + 1 < C.length && (mv(i, j) >= 0) !== (mv(i, j + 1) >= 0)) d += `M${n2(X(j + 1))} ${n2(Y(i))}V${n2(Y(i + 1))}`;
+    if (i + 1 < rows.length && (mv(i, j) >= 0) !== (mv(i + 1, j) >= 0)) d += `M${n2(X(j))} ${n2(Y(i + 1))}H${n2(X(j + 1))}`;
+  }
+  if (d) o.push(`<path d="${d}" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="square"/>`);
+  return { svg: o.join(''), w: lw + cs * C.length, h: th + cs * rows.length };
+}
+const esc2 = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/** rang kaliti: −20 … +36 % */
+function key(x: number, y: number, W: number, tr: Tr): string {
+  const a = -0.2, b = 0.36, X = (v: number) => x + (v - a) / (b - a) * W, n = 56, o: string[] = [];
+  for (let i = 0; i < n; i++) { const v0 = a + (b - a) * i / n; o.push(`<rect x="${n2(X(v0))}" y="${n2(y)}" width="${n2(W / n + 0.4)}" height="7" fill="${divCol(v0 + (b - a) / n / 2).c}"/>`); }
+  for (const [v, t] of [[-0.2, '−20 %'], [0, '0'], [0.1, '+10 %'], [0.2, '+20 %'], [0.3, '+30 %']] as const)
+    o.push(`<line x1="${n2(X(v))}" y1="${n2(y + 7)}" x2="${n2(X(v))}" y2="${n2(y + 10)}" stroke="${INK}" stroke-width=".6"/>` + tx(X(v), y + 19, t, { fs: 8, c: v === 0 ? INK : MUT, a: v === -0.2 ? 'start' : 'middle' }));
+  o.push(tx(X(-0.1), y + 19, tr('zarar'), { fs: 8, c: NEG, a: 'middle' }));
+  return o.join('');
+}
+
+/** sotuv narxi va zararsizlik narxi, mln / m²: kulrang oʻq, eʼlon oraligʻi, zaxira — ingichka koʻk chiziq */
+function priceLine(f: Feas, x: number, y0: number, W: number, tr: Tr): { svg: string; h: number } | null {
+  const p = f.rev.find(r => r.k === 'res')?.p, be = f.breakEven; if (!p || !be || !(p.mid > 0)) return null;
+  const cur = f.cur, k = cur ? 1 / cur : 1e-6, u = tr(cur ? '$ / m²' : 'mln soʻm / m²');
+  const vs = [p.lo, p.hi, p.mid, be.mid].map(v => v * k), lo0 = Math.floor(Math.min(...vs) * 0.92), hi0 = Math.ceil(Math.max(...vs) * 1.05);
+  const X = (v: number) => x + 3 + (v * k - lo0) / Math.max(1e-9, hi0 - lo0) * (W - 6), y = y0 + 24, xa = X(be.mid), xb = X(p.mid), o: string[] = [];
+  o.push(`<rect x="${n2(x + 3)}" y="${n2(y - 3)}" width="${n2(W - 6)}" height="6" fill="${MID}"/>`);
+  if (p.hi > p.lo) o.push(`<rect x="${n2(X(p.lo))}" y="${n2(y - 3)}" width="${n2(X(p.hi) - X(p.lo))}" height="6" fill="#d3d4cd"/>`);
+  if (xb > xa) o.push(`<rect x="${n2(xa)}" y="${n2(y - 1.2)}" width="${n2(xb - xa)}" height="2.4" fill="${TUSH}"/>`);
+  const st = Math.max(1, Math.round((hi0 - lo0) / 6));
+  for (let v = lo0; v <= hi0; v += st) o.push(`<line x1="${n2(X(v / k))}" y1="${n2(y + 3)}" x2="${n2(X(v / k))}" y2="${n2(y + 6)}" stroke="${INK}" stroke-width=".6"/>` + tx(X(v / k), y + 16, num(v), { fs: 8, c: MUT, a: v + st > hi0 ? 'end' : v === lo0 ? 'start' : 'middle' }));
+  const zx = (p.mid - be.mid) / p.mid * 100;
+  o.push(`<path d="M${n2(xa)} ${n2(y + 22)}V${n2(y + 26)}H${n2(xb)}V${n2(y + 22)}" fill="none" stroke="${INK}" stroke-width=".7"/>`);
+  o.push(tx((xa + xb) / 2, y + 36, tf(tr(zx >= 0 ? 'zaxira ${v} %' : 'yetishmaydi ${v} %'), { v: num(Math.abs(zx), 2) }), { fs: 8.5, w: 600, a: 'middle', c: zx >= 0 ? INK : NEG }));
+  o.push(`<circle cx="${n2(xb)}" cy="${n2(y)}" r="4.2" fill="${TUSH}" stroke="${PAPER}" stroke-width="1.2"/><circle cx="${n2(xa)}" cy="${n2(y)}" r="4.2" fill="#fff" stroke="${NEG}" stroke-width="1.8"/>`);
+  const ta = tf(tr('zararsizlik ${v}'), { v: num(be.mid * k, 2) }), tb = tf(tr('sotuv ${v}'), { v: num(p.mid * k, 1) });
+  const close = (tw(ta, 8.5, 600) + tw(tb, 8.5, 600)) / 2 + 8 > Math.abs(xb - xa), la = xa <= xb ? 'end' : 'start', lb = xa <= xb ? 'start' : 'end';
+  o.push(tx(xb + (close ? (lb === 'start' ? -6 : 6) : 0), y - 9, tb, { fs: 8.5, w: 600, a: close ? lb : 'middle' }));
+  o.push(tx(xa + (close ? (la === 'end' ? 6 : -6) : 0), y - 9, ta, { fs: 8.5, w: 600, a: close ? la : 'middle' }));
+  o.push(tx(x + 3, y + 52, u + (p.hi > p.lo ? '; ' + tf(tr('kulrang tasma: narx oraligʻi ${a}–${b}'), { a: num(p.lo * k, 1), b: num(p.hi * k, 1) }) : ''), { fs: 8, c: MUT }));
+  return { svg: o.join(''), h: 80 };
+}
+
+export interface SwotQ { k: 'S' | 'W' | 'O' | 'T'; items: string[] }
+export interface SezIn { f: Feas; S: Sens; swot: SwotQ[] | null; missing: string[]; map: PlanMap | null }
+
+export function sezPage(Z: SezIn, tr: Tr): string {
+  const { f, S } = Z, o: string[] = [], cur = f.cur, U = (v: number) => (cur ? v / cur / 1e6 : v / 1e9), unit = tr(cur ? 'mln $' : 'mlrd soʻm');
+  const LW = 208, MX = 228, RX = PW - 220, RW = PW - RX, MW = RX - MX - 16;
+  /* chap ustun */
+  const pb = S.priceBreak, cb = S.costBreak;
+  const ld = S.base > 0 ? tf(tr('Foyda narx va qiymat oʻzgarishiga qanchalik chidaydi, uchastkani nimalar cheklaydi. Sotuv narxi ${p} % tushsa yoki qurilish ${c} % qimmatlasa, foyda nolga tushadi.'), { p: pb != null ? num(pb, 2) : '—', c: cb != null ? num(cb, 1) : '—' })
+    : tr('Hozirgi narxlarda loyiha zarar koʻradi: foyda nolga chiqishi uchun sotuv narxi oshishi yoki qurilish arzonlashishi kerak.');
+  const L = para(0, 0, LW, ld, { fs: 12, lh: 18 }); o.push(L.svg);
+  const p = f.rev.find(r => r.k === 'res')?.p, be = f.breakEven, pu = tr(cur ? '$/m²' : 'mln soʻm/m²'), pk = cur ? 1 / cur : 1e-6;
+  const rz: (string | number | undefined)[][] = [];
+  if (p) rz.push([tr('Sotuv narxi'), pu, num(p.mid * pk, 1)]);
+  if (be) rz.push([tr('Zararsizlik narxi'), pu, num(be.mid * pk, 2)]);
+  if (pb != null) rz.push([tr('Narx tushsa'), '%', num(pb, 2)]);
+  if (cb != null) rz.push([tr('Qurilish qimmatlasa'), '%', num(cb, 1)]);
+  rz.push([tr(f.land ? 'Foyda, yerdan keyin' : 'Foyda, yersiz'), unit, num(U(S.base), 1)]);
+  if (f.mRev != null) rz.push([tr('Rentabellik'), tr('% tushum'), num(f.mRev * 100, 1)]);
+  const TZ = ktable(0, Math.max(L.h + 24, 150), LW, tr('Iqtisodiy zaxira'), rz, { c3: 40 }); o.push(TZ.svg);
+  let ly = Math.max(L.h + 24, 150) + TZ.h + 6;
+  const zc = para(0, ly, LW, tr('Zaxira: foyda nolga tushadigan oʻzgarish.') + (f.land ? '' : ' ' + tr('Yer toʻlovi kiritilmagan.')), { fs: 9.5, lh: 13, c: MUT }); o.push(zc.svg); ly += zc.h + 22;
+  if (Z.missing.length) {
+    o.push(tx(0, ly + 11, tr('Hali hisoblanmagan'), { fs: 11, w: 600 }) + `<line x1="0" y1="${n2(ly + 17)}" x2="${LW}" y2="${n2(ly + 17)}" stroke="${INK}" stroke-width=".8"/>`); ly += 17;
+    for (const m of Z.missing.slice(0, 6)) { o.push(tx(0, ly + 13, tr(m), { fs: 10 }) + `<line x1="0" y1="${n2(ly + 19)}" x2="${LW}" y2="${n2(ly + 19)}" stroke="${RULE}" stroke-width=".7"/>`); ly += 19; }
+    o.push(para(0, ly + 4, LW, tr('Ular hisoblangach SWOT oʻzgaradi.'), { fs: 9.5, lh: 13, c: MUT }).svg);
+  }
+  /* markaz: Labning cheklovlar rejasi */
+  const MH = 380;
+  if (Z.map) {
+    const M = Z.map, vb = M.vb, k = Math.min(MW / vb[2], MH / vb[3]), w = vb[2] * k, h = vb[3] * k;
+    o.push(`<rect x="${MX}" y="0" width="${n2(MW)}" height="${MH}" fill="#ffffff" stroke="${INK}" stroke-width=".6"/>`);
+    o.push(`<svg x="${n2(MX + (MW - w) / 2)}" y="${n2((MH - h) / 2)}" width="${n2(w)}" height="${n2(h)}" viewBox="${vb.map(n2).join(' ')}" preserveAspectRatio="xMidYMid meet">${M.svg}</svg>`);
+    const leg = (M.legend ?? []).filter(q => q.type !== 'text').slice(0, 6);
+    let lx = MX, lyy = MH + 16;
+    o.push(tx(MX, lyy, M.scale ? tf(tr('Cheklovlar rejasi, M 1:${s}'), { s: num(M.scale) }) : tr('Cheklovlar rejasi'), { fs: 9.5, c: MUT }));
+    lx += tw(M.scale ? tf(tr('Cheklovlar rejasi, M 1:${s}'), { s: num(M.scale) }) : tr('Cheklovlar rejasi'), 9.5) + 16;
+    for (const q of leg) {
+      const lab = q.label, ww = 14 + tw(lab, 9.5) + 12;
+      if (lx + ww > RX - 16) { lx = MX; lyy += 14; }
+      o.push(q.type === 'line' || q.type === 'dash' ? `<line x1="${n2(lx)}" y1="${n2(lyy - 3.5)}" x2="${n2(lx + 10)}" y2="${n2(lyy - 3.5)}" stroke="${q.stroke ?? q.fill ?? INK}" stroke-width="1.4"${q.type === 'dash' ? ' stroke-dasharray="3 2"' : ''}/>`
+        : `<rect x="${n2(lx)}" y="${n2(lyy - 8)}" width="10" height="8" fill="${q.fill ?? '#fff'}" stroke="${q.stroke ?? RULE}" stroke-width=".5"/>`);
+      o.push(tx(lx + 14, lyy, lab, { fs: 9.5, c: MUT })); lx += ww;
+    }
+  }
+  /* oʻng ustun: matritsa, kalit, narx chizigʻi */
+  o.push(tx(RX, 11, tr('Foyda tushumga nisbatan, %'), { fs: 11, w: 600 }));
+  o.push(para(RX, 16, RW, tr('Ustunlarda qurilish narxi, qatorlarda sotuv narxi oʻzgarishi.'), { fs: 9.5, lh: 13, c: MUT }).svg);
+  const Mt = matrix(S, RX - 4, 46, 34, 40, 30, tr); o.push(Mt.svg);
+  let ry = 46 + Mt.h + 8; o.push(key(RX, ry, Math.min(RW, 220), tr)); ry += 30;
+  const kc = para(RX, ry, RW, tr('Koʻk: foyda, qizil: zarar, qalin chiziq zarar chegarasi; ramka: hozirgi hisob.'), { fs: 9.5, lh: 13, c: MUT }); o.push(kc.svg); ry += kc.h + 18;
+  const PL = priceLine(f, RX, ry + 4, Math.min(RW, 220), tr);
+  if (PL) { o.push(tx(RX, ry + 4, tr('Sotuv va zararsizlik narxi'), { fs: 11, w: 600 }) + PL.svg); }
+  /* SWOT 2 × 2 */
+  const SY = Math.max(MH + 56, ry + (PL ? 96 : 0)), qw = (PW - MX - 28) / 2, NAME: Record<string, string> = { S: tr('Kuchli tomonlar'), W: tr('Zaif tomonlar'), O: tr('Imkoniyatlar'), T: tr('Tahdidlar') };
+  if (Z.swot) {
+    const by = (k: string) => Z.swot!.find(q => q.k === k)?.items ?? [];
+    // sahifaga sigʻadigan eng koʻp band soni (5 → 2) va har band qatori (2 → 1)
+    const cut = (t: string, ml: number) => { const ls = wrap(t, qw, 10); return ls.length > ml ? [...ls.slice(0, ml - 1), ls[ml - 1].replace(/\s*\S*$/, '') + '…'] : ls; };
+    const heights = (n: number, ml: number) => [0, 1].map(row => Math.max(...[0, 1].map(c => { const items = by((['S', 'W', 'O', 'T'] as const)[row * 2 + c]);
+      return 22 + items.slice(0, n).reduce((t, it) => t + cut(it, ml).length * 13 + 8, 0) + (items.length > n ? 16 : 0); })));
+    let N = 5, ML = 2, rowsH = heights(N, ML);
+    // ikki qatorli band maʼnoni saqlaydi (masalan «Konservatsiya»): avval band soni kamayadi, keyin qatorlar; pastki hoshiyaga 8 gacha kirishi mumkin
+    for (const [n, ml] of [[5, 2], [4, 2], [3, 2], [5, 1], [4, 1], [3, 1], [2, 1]] as const) { N = n; ML = ml; rowsH = heights(n, ml); if (SY + rowsH[0] + 12 + rowsH[1] <= PH + 8) break; }
+    (['S', 'W', 'O', 'T'] as const).forEach((k, i) => {
+      const x = MX + (i % 2) * (qw + 28), row = Math.floor(i / 2), y = SY + (row ? rowsH[0] + 12 : 0), items = by(k);
+      o.push(tx(x, y + 11, NAME[k], { fs: 11, w: 600 }) + tx(x + qw, y + 11, String(items.length), { fs: 10, c: MUT, a: 'end' }) + `<line x1="${n2(x)}" y1="${n2(y + 17)}" x2="${n2(x + qw)}" y2="${n2(y + 17)}" stroke="${INK}" stroke-width=".8"/>`);
+      let yy = y + 17;
+      for (const t of items.slice(0, N)) {
+        const ls = cut(t, ML);
+        ls.forEach((l, j) => o.push(tx(x, yy + 14 + j * 13, l, { fs: 10 })));
+        yy += ls.length * 13 + 8;
+        o.push(`<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(x + qw)}" y2="${n2(yy)}" stroke="#e3e3de" stroke-width=".7"/>`);
+      }
+      if (!items.length) o.push(tx(x, yy + 14, tr('Hisoblangan tahlillardan chiqmadi.'), { fs: 10, c: MUT }));
+      if (items.length > N) o.push(tx(x, yy + 13, tf(tr('va yana ${n} ta'), { n: items.length - N }), { fs: 9.5, c: MUT }));
+    });
+  }
+  return `<g font-family="Archivo, Arial, sans-serif">${o.join('')}</g>`;
+}

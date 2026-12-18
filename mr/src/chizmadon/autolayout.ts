@@ -7,6 +7,7 @@
  * Bu modul DOM ga bogʻliq emas — faqat maʼlumot va hisob.
  */
 import { LAYOUTS, type LFamily, type LPage, type LRole, type LSlot } from './layouts';
+import { MUQOVA_ID, XULOSA_ID, albomRank } from './albom/tartib';
 
 /** Material roli — qaysi katak turlariga tushishi shundan aniqlanadi */
 /** plan — loyiha xaritasi (bosh reja, Varaqlardan); image — render, foto, sahna rasmi */
@@ -140,7 +141,8 @@ export interface Paginated { pages: Fill[]; left: Material[]; titleEl: Material 
  */
 export function paginate(fam: LFamily, mats: Material[], force: Record<number, string> = {}): Paginated {
   if (fam.seq) return paginateSeq(fam, mats, force);
-  let pool0 = mats.filter(e => e.visible);
+  // 18.12: albom muqovasining pastki qismi (mundarija) — faqat «Loyiha albomi»da; boshqa maketlarda katakka tushmaydi
+  let pool0 = mats.filter(e => e.visible && e.id !== MUQOVA_ID);
   const titleEl = pool0.find(e => e.role === 'title') ?? null;
   if (fam.chrome !== 'poster') pool0 = pool0.filter(e => e.role !== 'title'); // sarlavha varaq tepasida (chrome)
   const pages = fam.pages.filter(p => !structural(p)), vis = new Set(pool0.map(e => e.id));
@@ -254,6 +256,9 @@ export const SITE_IDS = new Set(['loc0', 'loc1', 'loc2', 'legend', 'pass', 'sun'
 const ANALYSIS = /^p:plan:(insol|relyef|shamol|issiq|hand|twi|svc:|cheklov|navbat)/;
 /** Tartib: rejalar → aksonometriya → kesimlar → tahlil → kvartirografiya → jadvallar → renderlar → boshqa xizmat varaqlari */
 export function seqRank(m: Material): number {
+  // 18.12 (albom): Joylashuv va Huquqiy rejim — rejalardan oldin; qolgan yangi sahifalar — tayyor varaqlardan keyin, Meʼyorlar oxirida
+  const ar = albomRank(m.id);
+  if (ar != null) return ar;
   if (m.role === 'plan') return m.id.startsWith('p:apt') || m.kind === 'floor' ? 5 : ANALYSIS.test(m.id) ? 4 : m.id.startsWith('i:') ? 1.5 : 1;
   return ({ axon: 2, section: 3, table: 6, chart: 6.5, image: 7, page: 8, text: 9, locator: 9, legend: 9.5 } as Partial<Record<MRole, number>>)[m.role] ?? 9;
 }
@@ -277,7 +282,12 @@ export function paginateSeq(fam: LFamily, mats: Material[], force: Record<number
   };
   // muqova — birinchi render (yoʻq boʻlsa — fasadli aksonometriya)
   const cover = pool.find(e => e.role === 'image') ?? pool.find(e => e.id === 'p:axo:fasad');
-  if (cover) put('la-cover', [cover]);
+  // 18.12 (albom, TIA): muqova pastida nom, koʻrsatkichlar, qurilish izi va mundarija; undan keyin darhol «Qisqa xulosa»
+  const info = pool.find(e => e.id === MUQOVA_ID);
+  if (info) put('la-muqova', cover ? [cover, info] : [info]);
+  else if (cover) put('la-cover', [cover]);
+  const xul = pool.find(e => e.id === XULOSA_ID);
+  if (xul) put('la-page', [xul]);
   const site = pool.filter(e => SITE_IDS.has(e.id));
   if (site.some(e => e.role === 'locator' || e.role === 'chart')) put('la-site', site);
   const rest = pool.filter(e => !used.has(e.id) && !SITE_IDS.has(e.id)).map((e, i) => [e, i] as const).sort((a, b) => seqRank(a[0]) - seqRank(b[0]) || a[1] - b[1]).map(x => x[0]);

@@ -189,6 +189,7 @@ import type { AlbumHas, FillKind, FillRes } from '../core/albumpick';   // 11.12
 import { openChizmadon } from '../chizmadon/ui';
 import type { ChInbox } from '../chizmadon/model';
 import type { PlanSrc, PlanMap } from '../chizmadon/materials';
+import { albomPlans, type AlbomIn } from '../chizmadon/albom';
 import { cutSheet } from '../core/streetcutsvg';
 import { silSheet } from '../core/siluetsvg';
 import { aptPicks, houseTypes } from '../core/albumset';
@@ -2261,6 +2262,14 @@ export class Editor {
     const e = this.costSheetIn(); if (!e || 'err' in e) return e;
     const doc = this.store.doc, f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), doc.settings.cost?.feas ?? {});
     return { t: tia(e, f), f, stages: stageSums(doc) };
+  }
+  /** 17.12 (albom, prototip): yangi uslubdagi TIA sahifalari uchun hisoblar — panel va varaqlardagi bilan bitta */
+  private albomIn(): AlbomIn | null {
+    const e = this.costSheetIn(); if (!e || 'err' in e) return null;
+    const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), fs), st = stageGfa(doc);
+    const W = this.swotIn(false), sw = W && !('err' in W) ? W : null;
+    return { doc, e, f, fl: cashflow(e, f, st, fs.flow ?? {}), fe: cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true }), sums: stageSums(doc), sens: sensitivity(e, f, st, fs.flow ?? {}),
+      swot: sw ? SWOT_Q.map(k => ({ k, items: sw.q[k].map(it => swotText(it, tr)) })) : null, missing: sw ? sw.missing : [] };
   }
   /** 04.12 (4a): smetaga kiruvchi tashqi hisoblar — vertikal reja (yer ishlari) va koʻchirish (compensation.ts, $) */
   private costIn(): CostIn {
@@ -7182,6 +7191,14 @@ export class Editor {
         ['p:page:sezgirlik', 'Sezgirlik tahlili', () => { const f = this.sensIn(); return f && !('err' in f) ? sensSheet(f, tr) : null; }]] as const),
         ['p:page:swot', 'SWOT tahlili', () => { const f = this.swotIn(); return f && !('err' in f) ? swotSheet(f, tr) : null; }]] as const).map(([id, name, mk]): PlanSrc => ({ id, name, on: true, album: true, role: 'page',
         get: () => { const S = mk(); if (!S) return null; const W = 390, H = 250; return { svg: `<g font-family="Archivo, Arial, sans-serif">${S.body(0, 0, W, H)}</g>`, vb: [0, 0, W, H], w: W, h: H, contain: true }; } })),
+      // 17.12 (albom, prototip): TIA albomining yangi uslubdagi sahifalari — hisob shu yerdan, chizma chizmadon/albom da
+      ...albomPlans(() => this.albomIn(), tr, { cheklov: () => out.find(p => p.id === 'p:plan:cheklov')?.get() ?? null, lab: () => ({ doc: this.store.doc, tep: this.tep(), rules: this.allRules(true), svc: () => this.svcSheet(), net: () => this.svc.net, gp: () => this.genplanSheet() }),
+        // «Joylashuv»: Toshkent asos xaritasi (public/chizmadon/toshkent-joy.json) yuklangach sahifalar qayta chiziladi
+        onData: () => this.chCtxCb?.(),
+        // «Kvartira tarkibi»: rejalar keshdan; insolyatsiya — faqat shu rejalar uchun hisoblangan boʻlsa (Xonadonlar → «Derazalar insolyatsiyasi»)
+        kv: () => { const ps = planApartments(this.store.doc), A = this.apt; return { plans: ps, insol: A.stats && A.run && A.plans === ps ? { pts: A.pts, run: A.run, date: A.date ?? '03-22' } : null }; },
+        // «Quyosh va soya»: Quyosh qadamidagi «Insolyatsiya xaritasi (uchastka)» natijasi (keshdan tiklangani ham); binolar oʻzgargan boʻlsa — eskirgan belgisi
+        sun: () => { const I = this.insolGrid; return I ? { pts: I.pts as [number, number][], hours: I.hours, cell: I.cell, date: I.date, stale: I.buildings !== this.store.doc.buildings } : null; } }),
       // 01.12: vertikal rejalashtirish (10-qadam) — relyefni tashkil etish rejasi va yer massalari kartogrammasi (hajmlar jadvali bilan)
       ...(['vertikal', 'kartogramma'] as const).map((kd): PlanSrc => ({ id: `p:plan:${kd}`, name: kd === 'vertikal' ? 'Relyefni tashkil etish rejasi' : 'Yer massalari kartogrammasi', on: true, get: () => {
         const c = this.sheetCtxFor(kd); if (!c?.grade || 'err' in c.grade) return null;
@@ -7269,7 +7286,8 @@ export class Editor {
       const mkAxo = (): PlanMap | null => {
         let v: PlanMap | null = null;
         try {
-          const W = 320, H = 200, url = this.axoShot(look, undefined, true, W / H, false, this.chGs);
+          // 18.12 (egasi: muqovada «kislotali yashil» fon — bosh reja qatlami): albom aksonometriyasida yer qatlamlari koʻrinmaydi
+          const W = 320, H = 200, url = this.axoShot(look, undefined, true, W / H, false, this.chGs, undefined, undefined, false);
           const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
           v = { svg: `<image href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>`, vb: [0, 0, W, H], w: W, h: H, contain: true,
             legend: this.axoLegend(look).map(q => ({ type: q.hatch ? 'hatch' : 'fill', fill: hex(q.color), label: q.label })) };
@@ -7340,7 +7358,7 @@ export class Editor {
   /** 17.12 (egasi): varaqlarga oʻtishdan oldingi sahna akso burchagi (sahna akso koʻrinishida boʻlmagan boʻlsa — null) */
   private axoAngLast: { az: number; tilt: number } | null = null;
   private rememberAxo(): void { this.axoAngLast = this.scene.view === 'axo' ? this.scene.axoAngle() : null; }
-  private axoShot(look: string | undefined, viewId: string | undefined, detail: boolean, ratio: number, labels = false, gs?: string, edit?: AxoEdit, ang?: { az: number; tilt: number }): string {
+  private axoShot(look: string | undefined, viewId: string | undefined, detail: boolean, ratio: number, labels = false, gs?: string, edit?: AxoEdit, ang?: { az: number; tilt: number }, land = true): string {
     const sc = this.scene, doc = this.store.doc, cam = sc.getCamera(), prevD = sc.detail, map: Record<string, SceneStyle> = { oq: 'arctic', funksiya: 'funksiya', fasad: 'albom', figura: 'minimal', qoralama: 'arctic', qavatlilik: 'arctic', kontekst: 'arctic', demontaj: 'arctic' };
     // 06.11 (akso uslublari 4–6): qavatlilik, loyiha va kontekst, saqlanadi/buziladi — oq maket ustida bitta urgʻu
     const paint = look === 'qavatlilik' || look === 'kontekst' || look === 'demontaj' ? look : null;
@@ -7351,7 +7369,7 @@ export class Editor {
         // c77: varaq muharriri (qatlamlar, ranglar, material, tom yozuvlari) — faqat shu rasmda
         sc.setAxoApply(resolveAxo(edit, look, doc.buildings, u => tr(useDef(u).name), tf));
         const url = sc.snapshot(ratio); this.axoPicksLast = sc.axoPicks(ratio); return url;
-      }, { labels });
+      }, { labels, land });
     } finally { sc.setAxoApply(null); sc.setPaint(null); sc.setGStyleOverride(null); sc.setLook(this.styleEff); sc.setDetail(prevD); sc.setCamera(cam); }
   }
   /** Akso varagʻi legendasi — faqat sahnada bor toifalar (uslub 4–6) */
