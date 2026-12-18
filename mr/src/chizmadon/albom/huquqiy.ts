@@ -120,7 +120,8 @@ function basisOf(ref: string, tr: (s: string) => string): string {
   const d = m[0].replace('-son', ''), rest = ref.slice((m.index ?? 0) + m[0].length).replace(/\s*\([^)]*\)/g, '');
   const b = rest.match(/^[^,]*?,\s*(?:1-ilova,\s*)?((?:\d+, )*\d+)(-bandlar|-band)?/);
   if (!b) return d;
-  return tf(tr(b[2] === '-bandlar' ? '${d}, ${b}-bandlar' : '${d}, ${b}-band'), { d, b: b[1] });
+  // band raqamlari alohida tarjima qilinadi: «${d}, ${b}-bandlar» kabi umumiy andoza kalitlari boshqa satrlarni ham ushlab qolardi (hisobot_til)
+  return `${d}, ${b[1].split(', ').map(n => tr(`${n}-band`)).join(', ')}`;
 }
 
 interface LRow { key: string; name: string; note?: number; basis: string; m: number; d: number[]; flag: Szz['flag']; kind: Limit['kind'] }

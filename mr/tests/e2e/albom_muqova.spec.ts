@@ -27,7 +27,8 @@ async function openTia(page: Page, lang = 'uz'): Promise<string[]> {
     await page.keyboard.press('Escape');
   }
   await expect(page.locator('.ch-page svg').first()).toBeVisible({ timeout: 60_000 });
-  return page.locator('#chSPages .ch-srow .nm').allTextContents();
+  // toʻliq nom — tugma sarlavhasida (#1080 dan beri uzun nom roʻyxatda «asosiy + oldi» boʻlib koʻrinadi)
+  return page.locator('#chSPages .ch-srow .ch-sgo').evaluateAll(els => els.map(e => e.getAttribute('title') ?? ''));
 }
 
 test('Albom TIA «Loyiha albomi»da: muqova va mundarija, xulosa boshida, Meʼyorlar oxirida', async ({ page }) => {

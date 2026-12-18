@@ -10259,8 +10259,6 @@
 "Shahar xaritasi yuklanmadi. Internet aloqasini tekshirib, sahifani yangilang.": "El mapa de la ciudad no se cargó. Compruebe la conexión a internet y recargue la página.",
 "${a} m dan": "desde ${a} m",
 "${a} va ${b} m": "${a} y ${b} m",
-"${d}, ${b}-band": "${d}, ap. ${b}",
-"${d}, ${b}-bandlar": "${d}, ap. ${b}",
 "${n} qavatgacha": "hasta ${n} plantas",
 "${s}, loyihaga ${d} da yuklangan; rasmiy koʻchirma emas. Xulosa — Lab talqini, hokimlik bilan aniqlanadi.": "${s}, cargado en el proyecto el ${d}; no es un extracto oficial. La conclusión es una interpretación de Lab, a confirmar con el hokimiyat.",
 "${z}, uchastkaning 100 %": "${z}, 100 % del solar",

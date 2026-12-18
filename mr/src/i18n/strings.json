@@ -10260,8 +10260,6 @@
 "Shahar xaritasi yuklanmadi. Internet aloqasini tekshirib, sahifani yangilang.": ["","The city map did not load. Check your internet connection and reload the page.","Карта города не загрузилась. Проверьте подключение к интернету и обновите страницу."],
 "${a} m dan": ["","from ${a} m","от ${a} м"],
 "${a} va ${b} m": ["","${a} and ${b} m","${a} и ${b} м"],
-"${d}, ${b}-band": ["","${d}, cl. ${b}","${d}, п. ${b}"],
-"${d}, ${b}-bandlar": ["","${d}, cl. ${b}","${d}, пп. ${b}"],
 "${n} qavatgacha": ["","up to ${n} floors","до ${n} этажей"],
 "${s}, loyihaga ${d} da yuklangan; rasmiy koʻchirma emas. Xulosa — Lab talqini, hokimlik bilan aniqlanadi.": ["","${s}, loaded into the project on ${d}; not an official extract. The conclusion is Lab's interpretation, to be confirmed with the khokimiyat.","${s}, загружено в проект ${d}; не официальная выкопировка. Вывод — интерпретация Lab, уточняется в хокимияте."],
 "${z}, uchastkaning 100 %": ["","${z}, 100 % of the site","${z}, 100 % участка"],

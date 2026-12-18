@@ -11,6 +11,8 @@ test('Chizmadon: katak paneli — almashtirish, oʻchirish (tugma va Delete), «
   await page.click('#chOpen'); await page.click('#chStGo');
   const cellOf = (pre: string) => page.locator(`.ch-body [data-el^="${pre}"]`).first();
   await expect.poll(async () => page.locator('.ch-body [data-el]').count()).toBeGreaterThan(0);
+  // 18.12: «Loyiha albomi» 1-varagʻi — muqova (butun kenglikdagi katak, tanlanganda koʻrinishga suriladi); kichik kataklar «Hudud va iqlim» varagʻida
+  for (let k = 0; k < 6 && !(await page.locator('.ch-body [data-el^=sun], .ch-body [data-el^=day], .ch-body [data-el^=temp], .ch-body [data-el^=loc]').count()); k++) { await page.getByRole('button', { name: 'Keyingi varaq' }).click(); await page.waitForTimeout(300); }
   // birinchi varaqdagi xarita/grafik katagini bosish → panel
   const ids = await page.evaluate(() => [...document.querySelectorAll('.ch-body [data-el]')].map(e => e.getAttribute('data-el') ?? ''));
   const id = ids.find(x => /^(sun|day|temp|loc)/.test(x)) ?? ids[0];
