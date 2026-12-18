@@ -45,6 +45,7 @@ import { isActive } from '../../src/core/limits';
 import { meyCalc, groupOf, srcShort, type MeyRule } from '../../src/chizmadon/albom/meyor';
 import { RULES } from '../../src/norms/rules';
 import { xulCalc } from '../../src/chizmadon/albom/xulosa';
+import { muqCalc, tocLayout } from '../../src/chizmadon/albom/muqova';
 
 /** Shahar bosh rejasi qatlami varaq uchun (editor.genplanSheet kabi): fayldagi `layers` obyektlari mahalliy metrda */
 function gpOf(raw: { layers?: Record<string, { polys?: [number, number][][][]; p: Record<string, string | number | null> }[]> }, doc: Project): GpSheet | null {
@@ -123,7 +124,7 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const grid = name === 'sintetik-4bino' ? siteInsol(A.doc) : null;
       const raw = JSON.parse(fs.readFileSync(new URL(file, DIR), 'utf8')), gp = gpOf(raw, A.doc), act = (A.doc.limits ?? []).filter(isActive);
       const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules, gp: () => gp }), kv: () => ({ plans, insol }), sun: () => grid });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:xul', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:mey']);
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:muq', 'p:page:a:xul', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:mey']);
       for (const p of pages) {
         const m = p.get();
         if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
@@ -261,6 +262,31 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
         }
         if (A.sens.base <= 0) { expect(plain).toMatch(/Hozirgi narxlarda mavze zarar koʻradi|At current prices the scheme makes a loss/); expect(st).toContain('Sotuv narxi va qurilish qiymatini qayta koʻrib chiqish.'); }
       }
+      // muqova (pastki qism): nom albom loyiha satridan, besh koʻrsatkich Lab TIK idan, mundarija Chizmadon sahifalashidan (ctx.toc), daraja — albom turi
+      {
+        const mq = pages.find(p => p.id === 'p:page:a:muq')!;
+        expect(mq.role).toBe('text');
+        const toc = ['Qisqa xulosa', 'Hudud va iqlim', 'Joylashuv va kontekst', 'Huquqiy rejim', 'Bosh reja', 'Aksonometriya · qavatlilik', 'Pul oqimi va navbatlar', 'Meʼyoriy reyestr'].map((t, i) => ({ n: i + 2, t }));
+        const svg = mq.draw!({ x: 0, y: 190, w: 420, h: 107 }, { u: 1, P: {}, toc, proj: 'Sinov mavzesi · Toshkent shahri', lvl: 'tia' });
+        expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+        expect(svg).toMatch(/^<svg x="0" y="190" width="420" height="107" viewBox="0 0 1680 [\d.]+"/);
+        const plain = svg.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+        for (const t of ['Sinov mavzesi', 'Toshkent shahri', 'Texnik-iqtisodiy asoslash albomi', 'Texnik-iqtisodiy asoslash', 'Archemistry Lab', 'Uchastka', 'Binolar', 'Umumiy maydon', 'Aholi', ...toc.map(x => x.t)]) expect(plain, t).toContain(t);
+        for (const x of toc) expect(svg).toContain(`>${x.n}<`);
+        expect(plain).toMatch(/Qurilish izi\. Uchastka \d+ × \d+ m|Building footprint\. Site \d+ × \d+ m/);   // tf testda ham joriy tilda
+        const v = (n: string) => tep.find(r => r.name === n)?.v as number;
+        expect(plain).toContain(num(v('Uchastka maydoni'), 2));
+        expect(plain).toContain(num(v('Aholi')));
+        if (v('Kvartiralar soni') > 0) { expect(plain).toContain('Turar joy mavzesi'); expect(plain).toContain(num(v('Kvartiralar soni'))); }
+        expect((svg.match(/<path d="M/g) ?? []).length, 'qurilish izi: uchastka va binolar').toBeGreaterThanOrEqual(1);
+        const M = muqCalc({ tep, name: A.doc.name, site: [], blds: [] }, { toc, proj: '', lvl: 'batafsil' }, tr);
+        expect(M.name, 'albom satri boʻsh boʻlsa — loyiha nomi').toBe(A.doc.name);
+        expect(M.sub).toMatch(/Master reja albomi$/);
+        const M2 = muqCalc({ tep, name: A.doc.name, site: [], blds: [] }, { toc, proj: 'Taqdimot albomi · Yashnobod tumani', lvl: null }, tr);
+        expect(M2.name, 'albomning sukut nomi loyiha nomi emas').toBe(A.doc.name);
+        expect(M2.place).toBe('Yashnobod tumani');
+        if (OUT) fs.writeFileSync(`${OUT}/${name}-muqova.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="1260" height="891"><rect width="100%" height="100%" fill="#fff"/><rect width="420" height="190" fill="#d9dcd6"/>${svg}</svg>`);
+      }
       // joylashuv: uchala yoʻl (markaz, eng yaqin metro, aeroport) asosiy koʻchalar boʻyicha topiladi, yoʻl toʻgʻri chiziqdan uzun, jadvalda ikkala masofa
       if (inJoy(A.doc.origin) && A.doc.site) {
         const jy = pg('p:page:a:joy'), K = joyCalc(A.doc, joyData()!, [], null, tr)!;
@@ -299,4 +325,19 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       }
     }, 120_000);
   }
+});
+
+describe('Muqova: mundarija toʻri', () => {
+  const it0 = (n: number, t = 'Pul oqimi va navbatlar') => Array.from({ length: n }, (_, i) => ({ n: i + 2, t }));
+  it('kam sahifa — katta shrift, 3 ustun; koʻp sahifa — kichikroq yoki koʻproq ustun; sigʻmasa — «… yana N sahifa»', () => {
+    const a = tocLayout(it0(17), 774, 190, 0.9);
+    expect(a.fs).toBe(14); expect(a.cols).toBe(3); expect(a.more).toBe(0);
+    const b = tocLayout(it0(28), 774, 190, 0.9);
+    expect(b.more).toBe(0); expect(b.rows * b.fs * 1.5).toBeLessThanOrEqual(190); expect(b.cols * b.rows).toBeGreaterThanOrEqual(28);
+    // nomlar sigʻmasa — eng kam nom qisqaradigan toʻr (ustunlar boʻsh qolmaydi)
+    const d = tocLayout(it0(27, 'Радиус обслуживания · Остановка общественного транспорта'), 774, 190, 1.04);
+    expect(d.more).toBe(0); expect(Math.ceil(27 / d.rows)).toBe(d.cols);
+    const c = tocLayout(it0(200), 774, 190, 0.9);
+    expect(c.more).toBeGreaterThan(0); expect(c.items.length + c.more).toBe(200); expect(c.items.length).toBe(c.cols * c.rows - 1);
+  });
 });

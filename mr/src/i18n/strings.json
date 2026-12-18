@@ -10331,6 +10331,13 @@
 "avtoturargoh": ["","parking","парковка"],
 "umumiy bogʻ": ["","public green space","сквер"],
 "hovli maydonchalari": ["","courtyard play areas","дворовые площадки"],
-"Yetishmaydi": ["","Shortfalls","Не хватает"]
+"Yetishmaydi": ["","Shortfalls","Не хватает"],
+"Muqova va mundarija": ["","Cover and contents","Обложка и содержание"],
+"Texnik-iqtisodiy asoslash albomi": ["","Feasibility study album","Альбом ТЭО"],
+"Texnik-iqtisodiy asoslash": ["","Feasibility study","Технико-экономическое обоснование"],
+"Turar joy mavzesi": ["","Residential district","Жилой массив"],
+"${p} kishi": ["","${p} people","${p} чел."],
+"Qurilish izi. Uchastka ${a} × ${b} m, shimol tepada.": ["","Building footprint. Site ${a} × ${b} m, north up.","Пятно застройки. Участок ${a} × ${b} м, север сверху."],
+"… yana ${n} sahifa": ["","… ${n} more pages","… ещё ${n} стр."]
 }
 }

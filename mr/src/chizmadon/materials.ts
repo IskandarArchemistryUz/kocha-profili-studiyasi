@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { T, R0, L0, para, wrap, n2, stf } from './sheet';
 import { type Resolved, geo, world, uzBB, rings, bbHit, rName, dName, sun, hm, f1, autoNote } from './location';
-import type { Material, MRole, Rect } from './autolayout';
+import type { Material, MRole, Rect, MatCtx } from './autolayout';
 import { snapK, type ChMatSet, type ChInbox, type ChEl, type ChPage } from './model';
 import { elSvg } from './render';
 
@@ -173,6 +173,8 @@ export interface PlanSrc { id: string; name: string; on: boolean;
   /** 18.11: material roli — sukut «plan»; aksonometriya «axon», kesim/profil «section» */ role?: MRole;
   /** fit — katak oʻlchami (mm): berilsa, reja shu oʻlchamga mos masshtabda chiziladi (qavat rejalari) */
   get: (fit?: { w: number; h: number; scale?: number }) => PlanMap | null | undefined;
+  /** 18.12 (albom muqovasi): katakni toʻgʻridan-toʻgʻri chizish (mm) varaq konteksti bilan (album.ts: mundarija, loyiha nomi, daraja); get() — faqat maʼlumot borligi */
+  draw?: (r: Rect, ctx: MatCtx) => string;
   /** reja bilan juft jadval (oʻng panelda) */ table?: { id: string; name: string; title: string; rows: () => string[][] | null; /** 02.11: erkin jadval (yer / yashil balansi) — reja bilan bitta varaqda boʻlishi shart emas */ free?: boolean };
   /** reja bilan juft vaziyat sxemasi (kichik katakda) */ nav?: { id: string; name: string; title: string; draw: (r: Rect) => string } }
 export interface ProjectSrc {
@@ -297,6 +299,7 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
     const pm = add({ id: p.id, role: (p.role ?? 'plan') as MRole, name: p.name, title: p.name, ...(p.nav ? { kind: 'floor' } : {}) } as Def, (r, ctx, bare) => {
       if (!got) { got = true; try { M = p.get(); } catch { M = null; } }
       if (!M) return '';
+      if (p.draw) { try { return p.draw(r, ctx); } catch { return ''; } }
       // qavat rejasi (sub): tepada sarlavha, ostida — katakka mos standart masshtabdagi reja (choʻzilmaydi, belgilar — juft jadvalda)
       if (M.sub != null) {
         const u = ctx.u * pm.scale, top = bare ? 0 : 10 * u, rr = { x: r.x, y: r.y + top, w: r.w, h: r.h - top }, key = `${rr.w.toFixed(1)}x${rr.h.toFixed(1)}:${pm.ms ?? 0}`;
@@ -304,9 +307,11 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
         const F = fitted.get(key) ?? M;
         return head(pm, r.x, r.y, u, DP(ctx.P), F.sub || null, bare) + fitMap(p.id.replace(/[^\w-]/g, '_'), { ...F, contain: true }, rr, p.name, pm.view);
       }
-      const lay = planWithLegend(M.legend, r, ctx.u);
+      // 18.12 (albom muqovasi): ctx.fill — katak chetgacha toʻldiriladi (aksonometriya tepa-pastdan kesiladi, shartli belgilarsiz)
+      const fill = ctx.fill === true && p.role !== 'chart';
+      const lay: ReturnType<typeof planWithLegend> = fill ? { plan: r, legend: null } : planWithLegend(M.legend, r, ctx.u);
       // 05.12 (egasi: «Xarajat tuzilmasi» — bitta ustun koʻrinardi): diagramma katakka toʻldirib kesilmaydi, butunicha sigʻdiriladi
-      return fitMap(p.id.replace(/[^\w-]/g, '_'), p.role === 'chart' ? { ...M, contain: true } : M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
+      return fitMap(p.id.replace(/[^\w-]/g, '_'), p.role === 'chart' ? { ...M, contain: true } : fill ? { ...M, contain: false } : M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
     }, p.on && (seq || !p.role || p.role === 'plan' || p.album === true) && (!seq || probe()));   // 04.12 (sinov 47): album — ekonomika har albomda
     pm.has = probe;   // 16.12: albom darajasi maʼlumotsiz rejani yoqmasin
     if (p.nav) {

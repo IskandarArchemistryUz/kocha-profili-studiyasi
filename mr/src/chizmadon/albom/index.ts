@@ -35,6 +35,8 @@ import type { Net } from '../../core/services';
 import { huqPage, gpZoneName, type GpSheet } from './huquqiy';
 import { meyPage, type MeyRule } from './meyor';
 import { xulPage } from './xulosa';
+import { muqDraw, type MuqCtx } from './muqova';
+import { MUQOVA_ID } from './tartib';
 import { gpFit } from '../../core/gpsite';
 import { gpLabel } from '../../context/genplan';
 import { uaLoad } from './kesimks';
@@ -46,7 +48,7 @@ export interface AlbomIn {
   swot: SwotQ[] | null; missing: string[];
 }
 /** sahifa id lari (darajalar.ts TIA roʻyxatida) */
-export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:mey', 'p:page:a:xul'] as const;
+export const ALBOM_IDS = ['p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:hovli', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:mey', 'p:page:a:xul', 'p:page:a:muq'] as const;
 
 /** loyihadan aksonometriya maʼlumoti (mahalliy metr): uchastka, binolar (balandlik, navbat, bogʻcha), koʻcha koridorlari */
 export function axoIn(doc: Project): AxoIn | null {
@@ -76,6 +78,15 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
   const page = (svg: string): PlanMap => ({ svg: `<g font-family="Archivo, Arial, sans-serif">${svg}</g>`, vb: [-24, -18, PW + 48, PH + 36], w: PW + 48, h: PH + 36, contain: true });
   let joyAsked = false;
   return [
+    // 18.12 muqova: pastki qism (nom, koʻrsatkichlar, qurilish izi, mundarija) — render bilan bitta varaqda (autolayout, la-muqova);
+    // mundarija Chizmadon sahifalashidan (album.ts ctx.toc), shuning uchun get() emas, draw()
+    { id: MUQOVA_ID, name: tr('Muqova va mundarija'), on: true, role: 'text', get: () => (lab() ? page('') : null), draw: (r, ctx) => {
+      const k = lab(); if (!k) return '';
+      const fr = frame(k.doc.origin), L = (q: [number, number][]) => q.map(p => fr.toLocal(p) as XY);
+      const site = k.doc.site ? k.doc.site.rings.map(L) : [], blds = k.doc.buildings.filter(b => b.floors > 0 && b.footprint.length >= 3).map(b => L(b.footprint));
+      const C = ctx as unknown as Partial<MuqCtx>;
+      return muqDraw({ tep: k.tep, name: k.doc.name, site, blds }, { toc: C.toc ?? [], proj: C.proj ?? '', lvl: C.lvl ?? null }, r, tr);
+    } },
     // «Qisqa xulosa»: albomning birinchi mazmunli sahifasi — lead, toʻrt ustun (loyiha, iqtisod, yetishmaydi, keyingi qadamlar), mavze siluetlari
     { id: ALBOM_IDS[11], name: tr('Qisqa xulosa'), on: true, role: 'page', get: () => {
       const k = lab(); if (!k) return null;
