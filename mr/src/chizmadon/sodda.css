@@ -8,6 +8,11 @@
 .ch-sgo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 8px;border:0;background:transparent;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer;border-radius:12px}
 .ch-sgo .n{flex:none;font:500 11px var(--font-mono,'IBM Plex Mono',monospace);opacity:.6}
 .ch-sgo .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-sgo .nm.has-pre{display:flex;flex-direction:column;gap:1px;overflow:hidden;text-overflow:clip;white-space:normal}
+.ch-sgo .nm-main,.ch-sgo .nm-pre{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-sgo .nm-main{line-height:1.25}
+.ch-sgo .nm-pre{font-size:11px;line-height:1.2;opacity:.6}
+.ch-srow.cur .ch-sgo .nm-pre{opacity:.72}
 .ch-sgo em{flex:none;display:grid;place-items:center;opacity:.6}
 .ch-sgo svg,.ch-sdel svg,.ch-tk svg,.ch-det summary svg,.ch-yana svg,.ch-back svg,.ch-selbar svg,.ch-moremenu svg,.ch-checkbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ch-sdel{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;opacity:0;transition:opacity .12s}
@@ -36,8 +41,15 @@
 .ch-detb{display:flex;flex-direction:column;gap:10px;padding:0 0 14px}.ch-detb>*{flex-shrink:0}
 .ch-back{display:inline-flex;align-items:center;gap:4px}
 .ch-checkbtn{display:inline-flex;align-items:center;gap:6px}.ch-checkbtn[aria-pressed=true]{background:var(--ink);color:var(--surface)}
-/* asboblar: «Yana» */
-.ch-tools .rb.ch-yana{width:auto;padding:0 10px 0 12px;display:flex;gap:4px;font:inherit;font-size:13px}
+/* format seg tugmalari: sigʻmasa ikki qatorga oʻtadi, harf kesilmaydi */
+.gx.ch .seg.ch-fmtseg{display:flex;flex-wrap:wrap;height:auto;gap:2px;max-width:100%}
+.gx.ch .seg.ch-fmtseg button{flex:1 0 auto;min-width:44px;min-height:24px;padding:0 8px;overflow:visible;text-overflow:clip}
+.gx.ch .ch-stf .seg.ch-fmtseg button{min-height:28px;padding:0 10px}
+/* asboblar: «Yana» — left:50% shrink-to-fit cheklamaydi, uzun matnda ⌄ belgisi siqilmaydi */
+.gx.ch .ch-tools{width:max-content}
+.ch-tools .rb.ch-yana{width:auto;padding:0 10px 0 12px;display:flex;align-items:center;gap:4px;font:inherit;font-size:13px;white-space:nowrap}
+.ch-tools .rb.ch-yana span,.ch-tools .rb.ch-yana svg{flex:none}
+.ch-tools .rb.ch-yana svg{width:16px;height:16px}
 .ch-moremenu .ch-mi{display:inline-flex;align-items:center;gap:8px}
 /* tanlangan element paneli va «Qaytarish» xabari */
 .ch-selbar .danger{color:var(--danger,#c4402f)}

@@ -104,7 +104,26 @@ const SECS = [['loyiha', 'Loyihadan', I.imp], ['varaq', 'Varaqlar', I.pages], ['
 type SecId = typeof SECS[number][0];
 /** 18.11: «Loyiha albomi» roʻyxatda birinchi */
 const famList = () => [...LAYOUTS.families].sort((a, b) => (b.id === 'la' ? 1 : 0) - (a.id === 'la' ? 1 : 0));
-const fmtName = (k: string) => (LAYOUTS.formats[k]?.name ?? k).replace(' landshaft', '').replace(' portret', '');
+export const fmtFull = (k: string): string => LAYOUTS.formats[k]?.name ?? k;
+export const fmtShort = (k: string): string => {
+  const raw = fmtFull(k);
+  const m = raw.match(/\b(A\d|\d+:\d+)\b/);
+  return m ? m[1] : raw.replace(' landshaft', '').replace(' portret', '');
+};
+export interface PageLabel { full: string; prefix?: string; main: string; }
+const PREF_SEP = /\s·\s|:\s+/;
+/** Ketma-ket bir xil prefiksli sahifalarda farqli qismni oldinga chiqarish (faqat chap roʻyxat koʻrinishi) */
+export function pageListLabels(names: string[]): PageLabel[] {
+  const parts = names.map(full => {
+    const m = PREF_SEP.exec(full);
+    if (!m || m.index < 2) return { full, pre: '', main: full };
+    const pre = full.slice(0, m.index).trim(), main = full.slice(m.index + m[0].length).trim();
+    return pre && main ? { full, pre, main } : { full, pre: '', main: full };
+  });
+  return parts.map((p, i) => (p.pre && (parts[i - 1]?.pre === p.pre || parts[i + 1]?.pre === p.pre)
+    ? { full: p.full, prefix: p.pre, main: p.main }
+    : { full: p.full, main: p.full }));
+}
 
 /** eskiz SVG → blob URL (mazmun boʻyicha kesh; eskilari boʻshatiladi) */
 const thumbUrls = new Map<string, string>();
@@ -324,10 +343,11 @@ export function openChizmadon(host: ChHost): void {
     h('span', { class: 'brand', title: 'Archemistry Lab', 'aria-label': 'Archemistry Lab' }, logoSvg(18)), h('span', { class: 'svcbadge ch-badge' }, h('i'), tr('Chizmadon')),
     h('span', { class: 'sh-name' }, (() => { const i = h('input', { class: 'ch-title', id: 'chTitle', value: d.title, 'aria-label': tr('Albom nomi'), maxlength: 120 }) as HTMLInputElement; i.addEventListener('change', () => { d.title = i.value.trim() || d.title; dirty(); }); return i; })()),
     saveChip, h('span', { class: 'spacer' }), ...(sodda ? [checkBtn] : [famBtn, fmtSeg, viewSeg, slotsBtn, tabBtn]), dlBtn);
+  const fmtBtn = (f: LFamily, fk: string, k: string) => h('button', { 'data-fmt': k, title: tr(fmtFull(k)), 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtShort(k)));
   function syncHead(): void {
     const f = fam(), fk = fmtOf(f);
     famBtn.replaceChildren(svgIcon(I.tpl), h('span', { class: 'fn' }, tr(f.name)), svgIcon(I.chev));
-    fmtSeg.replaceChildren(...f.formats.map(k => h('button', { 'data-fmt': k, 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtName(k)))));
+    fmtSeg.replaceChildren(...f.formats.map(k => fmtBtn(f, fk, k)));
     viewSeg.replaceChildren(...([['one', I.one, 'Bitta varaq'], ['all', I.all, 'Hamma varaqlar']] as const).map(([k, ic, n]) => h('button', { 'data-view': k, 'aria-pressed': d.auto.view === k, title: tr(n), 'aria-label': tr(n), onclick: () => { d.auto.view = k; dirty(); zoom = 0; renderAll(); } }, svgIcon(ic))));
     slotsBtn.setAttribute('aria-pressed', String(d.auto.slots));
   }
@@ -438,12 +458,18 @@ export function openChizmadon(host: ChHost): void {
 
   /* ---------- 16.12 sodda koʻrinish (A varianti): chap — sahifalar, oʻng — Albom yoki tanlangan element ---------- */
   function renderLeftS(): void {
-    const pages = allPages();
-    const list = h('div', { class: 'ch-slist', id: 'chSPages', role: 'list' }, ...pages.map((p, i) => h('div', { class: `ch-srow${i === d.cur ? ' cur' : ''}`, role: 'listitem', 'data-page': i },
-      h('button', { class: 'ch-sgo', 'aria-current': i === d.cur ? 'page' : 'false', onclick: () => goPage(i) },
-        h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'nm' }, tr(p.name)),
-        p.els.length && isAuto(i) ? h('em', { title: tr('Qoʻlda chizilgan') }, svgIcon(I.pen)) : ''),
-      h('button', { class: 'ch-sdel', 'data-pdel': i, title: tr('Sahifani olib tashlash'), 'aria-label': `${tr('Sahifani olib tashlash')}: ${tr(p.name)}`, onclick: () => dropPage(i) }, svgIcon(I.x)))));
+    const pages = allPages(), labels = pageListLabels(pages.map(p => tr(p.name)));
+    const list = h('div', { class: 'ch-slist', id: 'chSPages', role: 'list' }, ...pages.map((p, i) => {
+      const lb = labels[i];
+      const nm = lb.prefix
+        ? h('span', { class: 'nm has-pre' }, h('span', { class: 'nm-main' }, lb.main), h('span', { class: 'nm-pre' }, lb.prefix))
+        : h('span', { class: 'nm' }, lb.full);
+      return h('div', { class: `ch-srow${i === d.cur ? ' cur' : ''}`, role: 'listitem', 'data-page': i },
+        h('button', { class: 'ch-sgo', title: lb.full, 'aria-current': i === d.cur ? 'page' : 'false', onclick: () => goPage(i) },
+          h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), nm,
+          p.els.length && isAuto(i) ? h('em', { title: tr('Qoʻlda chizilgan') }, svgIcon(I.pen)) : ''),
+        h('button', { class: 'ch-sdel', 'data-pdel': i, title: tr('Sahifani olib tashlash'), 'aria-label': `${tr('Sahifani olib tashlash')}: ${lb.full}`, onclick: () => dropPage(i) }, svgIcon(I.x)));
+    }));
     const placed = MATS.filter(m => m.role !== 'title' && PLACE[m.id]).length, total = MATS.filter(m => m.role !== 'title').length;
     left.replaceChildren(panelHead('left', h('b', { class: 'ch-pt' }, tr('Sahifalar'), h('em', { class: 'ch-scount' }, String(pages.length)))),
       h('div', { class: 'ch-scroll', id: 'chLeft' }, list,
@@ -560,7 +586,7 @@ export function openChizmadon(host: ChHost): void {
     if (tool !== 'select') out.push(lbl('Asbob', tr(TOOLS.find(t => t.id === tool)!.name)), ...toolOpts());
     out.push(h('span', { class: 't-small' }, tr('Hech narsa tanlanmagan — butun albom sozlamalari. Varaqdagi elementni bosing, bu yerda uning sozlamalari chiqadi.')),
       lbl('Albom maketi'), pick('chFamS', famList().map(x => ({ value: x.id, label: tr(x.name) })), d.auto.fam, v => setFam(v), tr('Albom maketi')),
-      lbl('Format'), h('div', { class: 'seg sm', id: 'chFmtS' }, ...f.formats.map(k => h('button', { 'data-fmt': k, 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtName(k))))),
+      lbl('Format'), h('div', { class: 'seg sm ch-fmtseg', id: 'chFmtS' }, ...f.formats.map(k => fmtBtn(f, fk, k))),
       h('div', { class: 'ch-dets' },
         isAuto() ? det('matn', 'Matnlar va shtamp', pageTexts) : det('erkin', 'Erkin varaq', pageProps, `${Math.round(W)} × ${Math.round(H)}`),
         isAuto() ? det('joy', 'Bu sahifa joylashuvi', () => varaqTab(false)) : '',
@@ -935,7 +961,7 @@ export function openChizmadon(host: ChHost): void {
     const out: HTMLElement[] = [];
     if (isAuto() && LAST) {
       const pi = d.cur, pk = LAST.PG.pages[pi], f = fam(), fk = fmtOf(f);
-      if (checks) out.push(lbl('Format'), h('div', { class: 'seg sm', id: 'chFmtR' }, ...f.formats.map(k => h('button', { 'data-fmt': k, 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtName(k))))));
+      if (checks) out.push(lbl('Format'), h('div', { class: 'seg sm ch-fmtseg', id: 'chFmtR' }, ...f.formats.map(k => fmtBtn(f, fk, k))));
       out.push(h('div', { class: 'ch-eh' }, h('b', { class: 't-title' }, `${tf('${n}-varaq', { n: pi + 1 })} · ${tr('shablon')}`), h('span', { class: 't-small' }, tr('ball · tanlangani ✓'))),
         h('div', { class: 'group', id: 'chAlts' }, ...(pk.alts ?? [pk]).map(a => h('button', { class: 'li', 'data-force': `${pi}:${a.page.id}`, 'aria-pressed': a.page.id === pk.page.id, onclick: () => autoMut(() => { d.auto.force[pi] = a.page.id; for (const k of Object.keys(d.auto.force)) if (+k > pi) delete d.auto.force[+k]; d.auto.ov = d.auto.ov.filter(o => o.pi < pi); }) },
           h('span', { class: 'k' }, tr(a.page.title), h('span', { class: 'sub' }, tf('${a}/${b} katak', { a: a.assign.size, b: a.assign.size + a.empty.size }))), h('span', { class: 'num t-small' }, String(Math.round(a.score))), a.page.id === pk.page.id ? svgIcon(I.check) : h('span', { class: 'ch-w16' })))),
@@ -975,14 +1001,14 @@ export function openChizmadon(host: ChHost): void {
     const out: HTMLElement[] = [];
     if (isAuto()) {
       const f = fam();
-      out.push(h('div', { class: 'ch-eh' }, h('b', { class: 't-title' }, tr(p.name)), h('span', { class: 't-small' }, `${tr(f.name)} · ${tr(fmtName(fmtOf(f)))} · ${Math.round(W)} × ${Math.round(H)} mm`)),
+      out.push(h('div', { class: 'ch-eh' }, h('b', { class: 't-title' }, tr(p.name)), h('span', { class: 't-small' }, `${tr(f.name)} · ${tr(fmtFull(fmtOf(f)))} · ${Math.round(W)} × ${Math.round(H)} mm`)),
         h('div', { class: 'empty ch-empty' }, svgIcon(I.el), h('b', {}, tr('Hech narsa tanlanmagan')), h('span', {}, tr('Varaqdagi elementni bosing yoki pastdagi asbob bilan chizing. Shift — bir nechtasini tanlash.'))),
         ...pageTexts());
     } else {
       const name = h('input', { class: 'input', id: 'chPageName', value: p.name, 'aria-label': tr('Varaq nomi') }) as HTMLInputElement;
       name.addEventListener('change', () => mut(pp => { pp.name = name.value.trim() || pp.name; }));
       out.push(h('div', { class: 'ch-eh' }, h('b', { class: 't-title' }, tr('Erkin varaq')), h('span', { class: 't-small' }, `${p.paper === 'custom' ? '' : p.paper + ' · '}${W} × ${H} mm`)), name, lbl('Format'),
-        h('div', { class: 'seg sm', id: 'chPaper' }, ...(['A4', 'A3', 'A2', 'A1', 'A0', 'A0+', 'custom'] as ChPaper[]).map(x => h('button', { 'data-paper': x, 'aria-pressed': p.paper === x, onclick: () => mut(pp => { pp.paper = x; if (x === 'custom') { pp.w = W; pp.h = H; } }) }, x === 'custom' ? tr('Ixtiyoriy') : x))),
+        h('div', { class: 'seg sm ch-fmtseg', id: 'chPaper' }, ...(['A4', 'A3', 'A2', 'A1', 'A0', 'A0+', 'custom'] as ChPaper[]).map(x => h('button', { 'data-paper': x, title: x === 'custom' ? tr('Ixtiyoriy') : x, 'aria-pressed': p.paper === x, onclick: () => mut(pp => { pp.paper = x; if (x === 'custom') { pp.w = W; pp.h = H; } }) }, x === 'custom' ? tr('Ixtiyoriy') : x))),
         h('div', { class: 'row2', hidden: p.paper !== 'custom' }, stepper({ min: 50, max: 5000, step: 1, value: W, label: tr('Eni, mm'), onchange: v => mut(pp => { pp.w = v; }, 'pw') }), stepper({ min: 50, max: 5000, step: 1, value: H, label: tr('Boʻyi, mm'), onchange: v => mut(pp => { pp.h = v; }, 'ph') })),
         seg([{ id: 'land', label: tr('Gorizontal') }, { id: 'port', label: tr('Portret') }], p.landscape ? 'land' : 'port', v => mut(pp => { pp.landscape = v === 'land'; }), { id: 'chOrient' }));
     }
@@ -1765,7 +1791,7 @@ export function openChizmadon(host: ChHost): void {
           startMats(mats)),
         h('div', { class: 'ch-str' }, h('b', { class: 'ch-sth' }, tr('Maket')), h('span', { class: 't-small' }, tr('Keyin istalgan vaqtda almashtiriladi')),
           h('div', { class: 'ch-fams', id: 'chStFams' }, ...famList().map(x => h('button', { class: 'ch-famt', 'data-fam': x.id, 'aria-pressed': x.id === d.auto.fam, onclick: () => setFam(x.id) }, h('span', { class: 'ft', html: famThumb(x) }), h('b', {}, tr(x.name))))),
-          h('div', { class: 'ch-stf' }, h('div', { class: 'seg' }, ...f.formats.map(k => h('button', { 'data-fmt': k, 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtName(k))))), h('span', { class: 'spacer' }),
+          h('div', { class: 'ch-stf' }, h('div', { class: 'seg ch-fmtseg' }, ...f.formats.map(k => fmtBtn(f, fk, k))), h('span', { class: 'spacer' }),
             h('span', { class: 't-small', id: 'chStSum' }, tf('${a} material → ${b} varaq', { a: mats.filter(m => m.visible).length, b: nAuto })),
             h('button', { class: 'btn btn-primary', id: 'chStGo', onclick: () => startGo() }, tr('Albomni tuzish'))))));
     startEl.replaceChildren(box);
