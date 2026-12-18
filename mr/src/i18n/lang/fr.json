@@ -9882,5 +9882,17 @@
 "Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).": "L’angle est enregistré dans cette feuille. «Comme dans la scène» reprend la vue tournée dans la scène. L’image provient de la scène (sans échelle).",
 "Varaq va shtamp": "Feuille et cartouche",
 "nuqtani sudrang": "faites glisser le point",
-"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": "Depuis le Plan directeur : ${n} — cour non détectée, limite de l'îlot utilisée"
+"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": "Depuis le Plan directeur : ${n} — cour non détectée, limite de l'îlot utilisée",
+"tayyorlanmoqda…": "en préparation…",
+"Joylashuv va hudud": "Situation et territoire",
+"Bosh reja va zonalar": "Plan directeur et zones",
+"Tahlil va cheklovlar": "Analyse et contraintes",
+"Transport va xizmat radiuslari": "Transport et rayons de desserte",
+"Aholi, iqtisod va meʼyorlar": "Population, économie et normes",
+"Kvartiralar va uylar": "Appartements et maisons",
+"Aksonometriya va kesimlar": "Axonométrie et coupes",
+"Boshqa xizmatlardan": "Depuis d'autres services",
+"Boshqa materiallar": "Autres matériaux",
+"hammasini olib tashlash": "tout retirer",
+"hammasini qoʻshish": "tout ajouter"
 }

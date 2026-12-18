@@ -26,7 +26,7 @@ import { offsetLine, projectStreetsGeo, buildNet, asTargets, CURB_R, CURB_R_RECO
 import { landscape, greenBalance, GREEN_86, docCarriage } from './landscape';
 import { szzGreen } from './szzgen';
 import { entryRing } from './parkentry';
-import { freeRect, pickLevel, labelLines, modeMax, type LabelMode } from './labels';
+import { freeRect, labelRect, pickLevel, labelLines, layoutLabel, placeLabel, boxesOverlap, modeMax, type FreeRect, type LabelBox, type LabelLayout, type LabelLevel, type LabelMode } from './labels';
 import { limitZones, landBalance, hatchSegs, bufferLocal, isActive, LIMIT_NAMES } from './limits';
 import { prodChecks } from './prodcheck';
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
@@ -933,23 +933,69 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   let full = 0, none = 0, short = 0;
   const lblMax = S.labels && !VZ && K !== 'figura' && !inner ? modeMax(o.labelMode ?? 'auto') : 0;
   {
-    const idx = new Map<number, number>(), obst = PR ? [] : nb.map(x => x.r), kM = scale / 1000, max = S.labels ? modeMax(o.labelMode ?? 'auto') : 0, out: string[] = [];
+    const idx = new Map<number, number>(), obst = PR ? [] : nb.map(x => x.r), kM = scale / 1000, max = S.labels ? modeMax(o.labelMode ?? 'auto') : 0, out: string[] = [], placed: LabelBox[] = [], lead: { code: string; at: [number, number]; row: number }[] = [];
     const angDeg = (a: number) => -(a - rot) * 180 / Math.PI;
     plan.blocks.forEach(b => {
       const n = (idx.get(b.blockKey) ?? 0) + 1; idx.set(b.blockKey, n);
       const code = b.parcelId ? `D-${b.blockKey + 1}.${n}` : `D-${b.blockKey + 1}`, use = tr(SHORT[b.use] ?? useDef(b.use).name), ar = `${(b.area / 1e4).toFixed(2).replace('.', ',')} ga`;
-      const rect = VZ || K === 'figura' ? null : freeRect(b.rings, obst);
-      const lv = max ? pickLevel(rect, code, use, ar, kM, 3.5, 2.5, max as 0 | 1 | 2 | 3) : 0;
-      plots.push({ code, use: tr(useDef(b.use).name), color: mix(ucol(b.use), GS ? 0.05 : 0.15), full: parcelFill(b.use), ha: b.area / 1e4, level: lv });
-      if (lblMax) { if (lv === lblMax) full++; else if (lv) short++; else none++; }
-      if (!lv || !rect) return;
-      const lines = labelLines(lv, code, use, ar), halo = K === 'zona' ? plotFill(b.use) : PR ? parcelFill(b.use) : '#ffffff';
-      const v = toV(rect.c), fsz = lines.map((_t, i) => i ? 2.5 : 3.5), gapL = 0.35 * 2.5, H = fsz.reduce((a2, b2) => a2 + b2, 0) + gapL * (lines.length - 1);
-      let acc = -H / 2;
-      const body = lines.map((t, i) => { acc += fsz[i]; const yy = acc - fsz[i] * 0.18; acc += gapL; return `<text y="${n2(yy)}" font-size="${T(fsz[i])}"${i === 0 ? ' font-weight="700"' : ''}${i === 0 || (i === lines.length - 1 && lines.length > 1) ? ' font-family="IBM Plex Mono, Menlo, monospace"' : ''}>${esc(t)}</text>`; }).join('');
+      const rect = VZ || K === 'figura' ? null : labelRect(freeRect(b.rings, obst), rot);
+      let lv: LabelLevel = max ? pickLevel(rect, code, use, ar, kM, 3.5, 2.5, max as LabelLevel) : 0;
+      let layout: LabelLayout | null = null, position: LabelBox | null = null, lines: string[] = [];
+      if (rect && max) {
+        const pageRect: FreeRect = { c: toV(rect.c), w: rect.w * k, h: rect.h * k, ang: -(rect.ang - rot) };
+        // 17.12: avval pickLevel darajasidan pastga (3,5 mm kod), sigʻmasa — faqat kod 2,5 mm (tor daha yozuvsiz qolmasin)
+        const tries: [LabelLevel, number, number][] = [];
+        for (let c = (lv || 1) as number; c >= 1; c--) tries.push([c as LabelLevel, 3.5, 2.5]);
+        tries.push([1, 2.5, 2.5]);
+        for (const [cand, big, small] of tries) {
+          const cl = labelLines(cand, code, use, ar), cLay = layoutLabel(cl, big, small), cPos = placeLabel(pageRect, cLay, placed, code);
+          if (cPos) { lv = cand; layout = cLay; position = cPos; lines = cl; break; }
+        }
+      }
+      const drawn = !!position;
+      plots.push({ code, use: tr(useDef(b.use).name), color: mix(ucol(b.use), GS ? 0.05 : 0.15), full: parcelFill(b.use), ha: b.area / 1e4, level: drawn ? lv : 0 });
+      // 17.12 (egasi tanlovi «Chiqarma chiziq bilan»): ichiga sigʻmagan daha — kodi yonidagi boʻsh joyda, chiziq bilan
+      if (!drawn && max && !VZ && K !== 'figura') {
+        const ring = b.rings[0] ?? [], fr0 = freeRect(b.rings, obst);
+        const at = fr0 ? fr0.c : ring.length ? ring.reduce<XY>((a2, q) => [a2[0] + q[0] / ring.length, a2[1] + q[1] / ring.length], [0, 0]) : null;
+        if (at && vis([at])) { lead.push({ code, at: toV(at), row: plots.length - 1 }); return; }
+      }
+      if (lblMax) { if (drawn && lv === lblMax) full++; else if (drawn) short++; else none++; }
+      if (!drawn || !layout || !position) return;
+      placed.push(position);
+      const halo = K === 'zona' ? plotFill(b.use) : PR ? parcelFill(b.use) : '#ffffff';
+      const body = lines.map((t, i) => {
+        const line = layout!.lines[i], mono = line.font !== 'label-sans-400';
+        return `<text y="${n2(line.baseline)}" font-size="${T(line.fontSize)}"${i === 0 ? ' font-weight="700"' : ''}${mono ? ' font-family="IBM Plex Mono, Menlo, monospace"' : ''}>${esc(t)}</text>`;
+      }).join('');
       // 11.11: kulrang parsellarda yozuv rangi — oq yoki qora, qaysi biri kontrastliroq (WCAG)
-      out.push(`<g transform="translate(${n2(v[0])} ${n2(v[1])}) rotate(${n2(angDeg(rect.ang))})" text-anchor="middle" fill="${grey ? inkOn(PG) : '#1d1d1b'}" stroke="${halo}" stroke-width="0.6" stroke-linejoin="round" paint-order="stroke">${body}</g>`);
+      out.push(`<g transform="translate(${n2(position.c[0])} ${n2(position.c[1])}) rotate(${n2(angDeg(rect!.ang))})" text-anchor="middle" fill="${grey ? inkOn(PG) : '#1d1d1b'}" stroke="${halo}" stroke-width="0.6" stroke-linejoin="round" paint-order="stroke">${body}</g>`);
     });
+    // chiqarma yozuvlar: ichki yozuvlar qoʻyilgandan keyin (ularning joyini egallamasin); binolar, boshqa yozuvlar ustiga va varaq chetidan tashqariga chiqmaydi
+    if (lead.length) {
+      const bb = nb.map(x => { let a2 = Infinity, b2 = Infinity, c2 = -Infinity, d2 = -Infinity; for (const q of x.r) { const v = toV(q); a2 = Math.min(a2, v[0]); b2 = Math.min(b2, v[1]); c2 = Math.max(c2, v[0]); d2 = Math.max(d2, v[1]); } return [a2, b2, c2, d2]; })
+        .filter(q => q[2] > vx && q[0] < vx + vw && q[3] > vy && q[1] < vy + vh);
+      for (const L of lead) {
+        const lay = layoutLabel([L.code], 2.5, 2.5), w2 = lay.outerWidth / 2, h2 = lay.outerHeight / 2;
+        let best: LabelBox | null = null;
+        search: for (const d of [3, 6, 9, 13, 18]) for (let j = 0; j < 16; j++) {
+          const a2 = Math.PI / 4 + j * Math.PI / 8, ux = Math.cos(a2), uy = -Math.sin(a2), rr = d + Math.abs(ux) * w2 + Math.abs(uy) * h2;
+          const box: LabelBox = { c: [L.at[0] + ux * rr, L.at[1] + uy * rr], w: lay.outerWidth, h: lay.outerHeight, ang: 0, code: L.code };
+          const x0 = box.c[0] - w2, x1 = box.c[0] + w2, y0 = box.c[1] - h2, y1 = box.c[1] + h2;
+          if (x0 < vx + 1 || x1 > vx + vw - 1 || y0 < vy + 1 || y1 > vy + vh - 1) continue;
+          if (bb.some(q => q[0] < x1 && q[2] > x0 && q[1] < y1 && q[3] > y0)) continue;
+          if (placed.some(o => boxesOverlap(o, box))) continue;
+          best = box; break search;
+        }
+        if (lblMax) { if (best) short++; else none++; }
+        if (!best) continue;
+        placed.push(best); plots[L.row].level = 1;
+        const e: [number, number] = [Math.max(best.c[0] - w2, Math.min(best.c[0] + w2, L.at[0])), Math.max(best.c[1] - h2, Math.min(best.c[1] + h2, L.at[1]))];
+        const ink = grey ? inkOn(PG) : '#1d1d1b', ly = lay.lines[0];
+        out.push(`<g class="leader"><circle cx="${n2(L.at[0])}" cy="${n2(L.at[1])}" r="0.45" fill="${ink}" stroke="#ffffff" stroke-width="0.25"/><path d="M${n2(L.at[0])},${n2(L.at[1])}L${n2(e[0])},${n2(e[1])}" fill="none" stroke="${ink}" stroke-width="${lw(0.18)}"/>`
+          + `<text x="${n2(best.c[0])}" y="${n2(best.c[1] + ly.baseline)}" font-size="${T(ly.fontSize)}" font-weight="700" font-family="IBM Plex Mono, Menlo, monospace" text-anchor="middle" fill="${ink}" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" paint-order="stroke">${esc(L.code)}</text></g>`);
+      }
+    }
     g('Yer_uchastkalari_yozuvlari', out.join(''));
   }
 

@@ -1,1 +1,0 @@
-export{m as landscape}from"./landscape-hncNbYBe.js";

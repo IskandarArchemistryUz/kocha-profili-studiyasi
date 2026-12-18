@@ -11,7 +11,7 @@ async function project(page: Page, sodda = true): Promise<void> {
   await page.click('[data-step=hajm]'); await page.click('#genAll');
   await page.click('#chOpen');
   await expect(page.locator('.ch-start .ch-stbox')).toBeVisible();
-  await expect(page.locator('#chStMats [data-vis="loc1"]')).toBeVisible();
+  await expect(page.locator('#chStMats [data-vis="loc1"]')).toBeAttached();   // 17.12: mavzu guruhlari sukut boʻyicha yigʻiq
 }
 /** Albomni tuzish → birinchi varaq chizilguncha vaqt (ms) va 50 ms dan uzun uzilishlar */
 async function go(page: Page): Promise<{ ms: number; long: number }> {

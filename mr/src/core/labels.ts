@@ -20,6 +20,51 @@ export const modeMax = (m: LabelMode): LabelLevel => m === 'off' ? 0 : m === 'co
 /** Boʻsh joy: markaz, oʻlcham (m) va burchak (rad, matn yoʻnalishi — toʻrtburchakning uzun tomoni) */
 export interface FreeRect { c: XY; w: number; h: number; ang: number }
 
+/** A label is never allowed to become a vertical road-sign. */
+/** Varaq yozuvining sahifadagi eng katta burchagi (labelRect dan keyin doim ≤ 45°) */
+export const MAX_LABEL_ANGLE = Math.PI / 4 + 1e-9;
+export const LABEL_HALO = 0.6;
+export const LABEL_PAD = 0.2;
+export interface LabelLineLayout { text: string; fontSize: number; font: FontKey; baseline: number; width: number }
+export interface LabelLayout { lines: LabelLineLayout[]; outerWidth: number; outerHeight: number }
+export interface LabelBox { c: XY; w: number; h: number; ang: number; code?: string }
+type FontKey = 'plex-mono-700' | 'plex-mono-400' | 'label-sans-400';
+type FontMetric = { ascent: number; descent: number; advance: Record<string, number>; fallback: number };
+
+// Versioned advances, in em.  The grouped literals expand to one entry per
+// Unicode code point, so Node/Vitest neither uses a browser nor UTF-16 length.
+const advances = (chars: string, width: number): Record<string, number> => Object.fromEntries(Array.from(chars, ch => [ch, width]));
+const MONO_ADV = {
+  ...advances('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 0.62),
+  ...advances('MW@%#ШЩЖЮЫФЂ', 0.72), ...advances('ilI1|.,:;!`', 0.52),
+  ...advances(' -_/()[]{}+*=<>\\', 0.62), ...advances("ʻ’'\"", 0.62),
+  ...advances('şŞğĞıİәіңғқөұүһАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяІіЇїЄє', 0.64),
+};
+const SANS_ADV = {
+  ...advances('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 0.67), ...advances('abcdefghijklmnopqrstuvwxyz', 0.55),
+  ...advances('MW@%#ШЩЖЮЫФЂ', 0.78), ...advances('ilI1|.,:;!`', 0.28),
+  ...advances('0123456789 -_/()[]{}+*=<>\\', 0.56), ...advances("ʻ’'\"", 0.32),
+  ...advances('şŞğĞıİәіңғқөұүһАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяІіЇїЄє', 0.66),
+};
+const METRICS: Record<FontKey, FontMetric> = {
+  'plex-mono-700': { ascent: 0.78, descent: 0.22, advance: MONO_ADV, fallback: 0.78 },
+  'plex-mono-400': { ascent: 0.78, descent: 0.22, advance: MONO_ADV, fallback: 0.78 },
+  'label-sans-400': { ascent: 0.76, descent: 0.24, advance: SANS_ADV, fallback: 0.82 },
+};
+const lineFont = (i: number, n: number): FontKey => i === 0 ? 'plex-mono-700' : i === n - 1 ? 'plex-mono-400' : 'label-sans-400';
+const glyphWidth = (s: string, font: FontKey) => { const m = METRICS[font]; let width = 0; for (const glyph of s) width += m.advance[glyph] ?? m.fallback; return width; };
+
+/** The same baseline and halo-inclusive box drive picking and SVG output. */
+export function layoutLabel(lines: string[], big: number, small: number, halo = LABEL_HALO, pad = LABEL_PAD): LabelLayout {
+  if (!lines.length) return { lines: [], outerWidth: 0, outerHeight: 0 };
+  const edge = halo / 2 + pad, gap = 0.35 * small;
+  const raw = lines.map((text, i) => { const font = lineFont(i, lines.length), fontSize = i ? small : big, metric = METRICS[font]; return { text, font, fontSize, width: glyphWidth(text, font) * fontSize, metric }; });
+  const inkHeight = raw.reduce((sum, line) => sum + line.fontSize * (line.metric.ascent + line.metric.descent), 0) + gap * (raw.length - 1);
+  let top = -inkHeight / 2;
+  const laidOut = raw.map((line, i) => { const baseline = top + line.metric.ascent * line.fontSize; top += line.fontSize * (line.metric.ascent + line.metric.descent) + (i + 1 < raw.length ? gap : 0); return { text: line.text, font: line.font, fontSize: line.fontSize, baseline, width: line.width }; });
+  return { lines: laidOut, outerWidth: Math.max(...laidOut.map(line => line.width)) + 2 * edge, outerHeight: inkHeight + 2 * edge };
+}
+
 const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 function segDist(p: XY, a: XY, b: XY): number {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
@@ -119,16 +164,58 @@ export function freeRect(rings: XY[][], obstacles: XY[][], buf = 2): FreeRect | 
   return far.w >= near.w * 1.5 ? far : near;
 }
 
+/**
+ * 17.12 (egasi: «harflar vertikal boʻlib tushmasin»): varaq yozuvi uchun yoʻnalish — sahifada gorizontalga eng yaqini
+ * (|burchak| ≤ 45°). freeRect oʻzi oʻzgarmaydi: uni generator ham ishlatadi (etalon).
+ * rot — varaqning burilishi (rad); qaytgan toʻrtburchak dunyo koordinatasida.
+ */
+export function labelRect(r: FreeRect | null, rot = 0): FreeRect | null {
+  if (!r) return null;
+  const norm = (a: number) => { while (a > Math.PI / 2) a -= Math.PI; while (a <= -Math.PI / 2) a += Math.PI; return a; };
+  const B = { c: r.c, w: r.h, h: r.w, ang: r.ang + Math.PI / 2 };
+  return Math.abs(norm(r.ang - rot)) <= Math.abs(norm(B.ang - rot)) ? r : B;
+}
+
 /** Yozuv qatorlari darajaga qarab */
 export function labelLines(level: LabelLevel, code: string, use: string, area: string): string[] {
   return level === 3 ? [code, use, area] : level === 2 ? [code, area] : level === 1 ? [code] : [];
 }
-/** Matn bloki oʻlchami, birlik — shrift balandligi birligida (px yoki mm): kod — big, qolgani — small */
+/** Matn bloki o‘lchami; halo va xavfsiz zaxira ham shu o‘lchov ichida. */
 export function blockSize(lines: string[], big: number, small: number): [number, number] {
-  if (!lines.length) return [0, 0];
-  const w = Math.max(...lines.map((t, i) => 0.6 * (i ? small : big) * t.length));
-  const h = lines.reduce((s, _t, i) => s + (i ? small : big), 0) + (lines.length - 1) * 0.35 * small;
-  return [w, h];
+  const box = layoutLabel(lines, big, small);
+  return [box.outerWidth, box.outerHeight];
+}
+
+const corners = (b: LabelBox): XY[] => {
+  const cs = Math.cos(b.ang), sn = Math.sin(b.ang), x = b.w / 2, y = b.h / 2;
+  return [[-x, -y], [x, -y], [x, y], [-x, y]].map(([dx, dy]) => [b.c[0] + dx * cs - dy * sn, b.c[1] + dx * sn + dy * cs]);
+};
+const axes = (b: LabelBox): XY[] => [[Math.cos(b.ang), Math.sin(b.ang)], [-Math.sin(b.ang), Math.cos(b.ang)]];
+const separated = (a: LabelBox, b: LabelBox, axis: XY) => {
+  const project = (p: XY) => p[0] * axis[0] + p[1] * axis[1], ap = corners(a).map(project), bp = corners(b).map(project);
+  return Math.max(...ap) < Math.min(...bp) || Math.max(...bp) < Math.min(...ap);
+};
+export function boxesOverlap(a: LabelBox, b: LabelBox): boolean { return ![...axes(a), ...axes(b)].some(axis => separated(a, b, axis)); }
+const boxInside = (box: LabelBox, rect: FreeRect) => {
+  const cs = Math.cos(rect.ang), sn = Math.sin(rect.ang), hw = rect.w / 2, hh = rect.h / 2;
+  return corners(box).every(p => { const dx = p[0] - rect.c[0], dy = p[1] - rect.c[1], x = dx * cs + dy * sn, y = -dx * sn + dy * cs; return Math.abs(x) <= hw + 1e-6 && Math.abs(y) <= hh + 1e-6; });
+};
+/**
+ * Joy tanlash: avval markaz, keyin markazdan uzoqlashib boruvchi toʻr (qadam — yozuvning oʻz oʻlchami, ±2 qadam),
+ * har nomzod toʻrtburchak ichida va avval qoʻyilgan yozuvlar bilan kesishmasligi (SAT) tekshiriladi.
+ * 17.12: Codex taklifida qadam yarim oʻlcham edi — ikki yozuv baribir ustma-ust tushardi.
+ */
+export function placeLabel(rect: FreeRect, layout: LabelLayout, placed: LabelBox[], code: string): LabelBox | null {
+  if (Math.abs(rect.ang) > MAX_LABEL_ANGLE) return null;
+  const sx = layout.outerWidth + LABEL_PAD, sy = layout.outerHeight + LABEL_PAD, cs = Math.cos(rect.ang), sn = Math.sin(rect.ang);
+  const steps: XY[] = [];
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) steps.push([i * sx, j * sy]);
+  steps.sort((p, q) => Math.hypot(p[0], p[1] * 2) - Math.hypot(q[0], q[1] * 2) || p[0] - q[0] || p[1] - q[1]);
+  for (const [x, y] of steps) {
+    const box: LabelBox = { c: [rect.c[0] + x * cs - y * sn, rect.c[1] + x * sn + y * cs], w: layout.outerWidth, h: layout.outerHeight, ang: rect.ang, code };
+    if (boxInside(box, rect) && !placed.some(other => boxesOverlap(box, other))) return box;
+  }
+  return null;
 }
 
 /**
