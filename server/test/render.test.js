@@ -348,6 +348,22 @@ describe('render — cheklovlar', () => {
   });
 });
 
+describe('render — kunlik chegara poygasi (audit C42, 18.12)', () => {
+  it('parallel soʻrovlar kunlik $ chegarasidan oshmaydi', async () => {
+    // bazaga soʻrovlar sekin (ishdagi tarmoq kabi) — tekshiruv va yozish orasidagi oraliq koʻrinadi
+    const real = db; db = { ...real, query: async (sql, p) => { await new Promise((r) => setTimeout(r, 5)); return real.query(sql, p); } };
+    await app.close(); app = await makeApp(renderCfg({ dailyUsd: ENGINES.fast.usd * 2.5 })); db = real;
+    const users = ['a', 'b', 'c', 'd', 'e'].map((x) => `${x}@mail.uz`), ck = {}, keys = {};
+    for (const e of users) { ck[e] = await login(e); await give(e, 5); keys[e] = await inputKey(ck[e]); }
+    const rs = await Promise.all(users.map((e) => post('/render/jobs', { engine: 'fast', input: { key: keys[e], w: 2048, h: 1152 }, subj: 'reja', style: 'toshkent', fid: 'qatiy', source: 'mr' }, ck[e])));
+    const ok = rs.filter((r) => r.statusCode === 200).length;
+    expect(ok).toBe(2);
+    expect(rs.filter((r) => r.json().error === 'render_budget')).toHaveLength(3);
+    const { rows } = await db.query(`SELECT COALESCE(SUM(usd_micro), 0)::bigint AS s FROM render_jobs`);
+    expect(Number(rows[0].s)).toBeLessThanOrEqual(ENGINES.fast.usd * 2.5 * 1e6);
+  });
+});
+
 describe('render — sinov modellari (lab)', () => {
   it('faqat egasiga: konfigda koʻrinadi va ishlaydi; boshqalarga — bad_engine', async () => {
     const ck = await login(); await give('ali@mail.uz', 5);

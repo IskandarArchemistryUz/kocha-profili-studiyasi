@@ -6,11 +6,12 @@ import { buildApp, COOKIE } from '../src/app.js';
 import { costMicro, dayStart, sanitizeMessages } from '../src/agent.js';
 import { SERVICES, SCENARIOS } from '../src/agent-tools.js';
 
-let db, app, sent, clock, calls, upstream;
+let db, app, sent, clock, calls, upstream, gate = null;
 
 /** Soxta model: navbatdagi javobni qaytaradi va soʻrovni yozib oladi */
 const fakeFetch = async (url, init) => {
   calls.push({ url, body: JSON.parse(init.body), headers: init.headers });
+  if (gate) await gate;
   const r = upstream.shift() ?? { status: 200, body: { content: [{ type: 'text', text: 'javob' }], stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 200 } } };
   return { ok: r.status === 200, status: r.status, json: async () => r.body };
 };
@@ -107,6 +108,35 @@ describe('agent — pul', () => {
   it('yoqilmagan xizmat ssenariysi rad etiladi', async () => {
     const ck = await login();
     expect((await post('/agent/run', { scenario: 'ks.ask' }, ck)).statusCode).toBe(400);
+  });
+});
+
+describe('agent — kunlik chegara poygasi (audit C41, 18.12)', () => {
+  it('parallel qadamlar kunlik $ chegarasidan oshmaydi; rezerv keyin boʻshatiladi', async () => {
+    // qisqa (Haiku) qadam rezervi ≈ $0,008 — chegara $0,02 ga ikkitasi sigʻadi
+    await app.close(); app = await makeApp({ apiKey: 'sk-test', fetchImpl: fakeFetch, services: ['mr', 'joy'], dailyUsd: 0.02 });
+    const runs = [], ck = await login(); await give('ali@mail.uz', 10);
+    for (let i = 0; i < 6; i++) runs.push({ ck, run: (await post('/agent/run', { scenario: 'mr.ask' }, ck)).json().run });
+    expect(runs.every((r) => r.run)).toBe(true);
+    // model javobi kechikadi — hamma qadamlar bir vaqtda «uchishda»
+    let open; gate = new Promise((r) => { open = r; });
+    const pending = Promise.all(runs.map((r) => ask(r.run, r.ck)));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(calls).toHaveLength(2);
+    open(); gate = null;
+    const rs = await pending;
+    expect(rs.filter((r) => r.statusCode === 200)).toHaveLength(2);
+    expect(rs.filter((r) => r.json().error === 'agent_budget')).toHaveLength(4);
+    const { rows } = await db.query(`SELECT SUM(reserve_micro)::bigint AS r, SUM(cost_micro)::bigint AS c FROM agent_runs`);
+    expect(Number(rows[0].r)).toBe(0);
+    expect(Number(rows[0].c)).toBeGreaterThan(0);
+  });
+  it('model xatosida rezerv boʻshatiladi', async () => {
+    const ck = await login();
+    const run = (await post('/agent/run', { scenario: 'mr.ask' }, ck)).json().run;
+    upstream.push({ status: 400, body: { error: { type: 'invalid_request_error' } } });
+    expect((await ask(run, ck)).statusCode).toBe(502);
+    expect(Number((await db.query(`SELECT reserve_micro FROM agent_runs WHERE id = $1`, [run])).rows[0].reserve_micro)).toBe(0);
   });
 });
 

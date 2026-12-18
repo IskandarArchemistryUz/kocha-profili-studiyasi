@@ -127,11 +127,20 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
     const { rows } = await db.query(`SELECT used FROM agent_free WHERE user_id = $1 AND week = $2`, [userId, weekKey(now())]);
     return Math.max(0, AGENT_FREE_PER_WEEK - (rows[0]?.used ?? 0));
   }
-  async function spentToday(onlyFree) {
-    const { rows } = await db.query(
-      `SELECT COALESCE(SUM(cost_micro), 0)::bigint AS s FROM agent_runs WHERE created_at >= $1 ${onlyFree ? 'AND free AND NOT owner' : ''}`, [dayStart(now())]);
+  // sarflangan + hozir ishlayotgan qadamlar rezervi (audit C41: parallel qadamlar eski summani koʻrib chegaradan oshardi)
+  async function spentToday(onlyFree, q = db) {
+    const { rows } = await q.query(
+      `SELECT COALESCE(SUM(cost_micro + reserve_micro), 0)::bigint AS s FROM agent_runs WHERE created_at >= $1 ${onlyFree ? 'AND free AND NOT owner' : ''}`, [dayStart(now())]);
     return Number(rows[0].s);
   }
+  /** Qadamning eng yomon narxi: kirish (matn ~3 belgi/token, rasm ~1600 token, tizim+buyruqlar) va toʻliq chiqish; raqam tekshiruvi qayta soʻrashi bilan ×2 */
+  const stepReserve = (model, messages, maxTokens, maxInTok) => {
+    let chars = 0, imgs = 0;
+    const walk = (v) => { if (typeof v === 'string') chars += v.length; else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.type === 'image') { imgs++; return; } Object.values(v).forEach(walk); } };
+    walk(messages);
+    const inTok = Math.min(maxInTok, Math.ceil(chars / 3) + imgs * 1600 + 20_000);
+    return costMicro(model, { input_tokens: inTok, output_tokens: maxTokens }, c.prices) * (c.numCheck === false ? 1 : 2);
+  };
 
   app.get('/agent/config', async (req) => {
     const base = {
@@ -221,11 +230,28 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
       const step = st.rows[0].steps;
       const model = c.models[run.tier] ?? c.models.long;
       const maxInTok = c.maxInTokBySvc?.[run.svc] ?? c.maxInTok;
+      const maxTokens = c.maxTokens?.[run.tier] ?? AGENT_DEFAULTS.maxTokens[run.tier] ?? AGENT_DEFAULTS.maxTokens.long;
+
+      // 18.12 (audit C41): kunlik chegara har qadamda — eng yomon narx rezerv qilinadi, tekshiruv qulf ostida ketma-ket
+      const reserve = stepReserve(model, messages, maxTokens, maxInTok);
+      const okBudget = await db.tx(async (q) => {
+        await q.query(`INSERT INTO budget_lock (k) VALUES ('agent') ON CONFLICT DO NOTHING`);
+        await q.query(`SELECT k FROM budget_lock WHERE k = 'agent' FOR UPDATE`);
+        if (await spentToday(false, q) + reserve > c.dailyUsd * 1e6) return false;
+        await q.query(`UPDATE agent_runs SET reserve_micro = reserve_micro + $2 WHERE id = $1`, [id, reserve]);
+        return true;
+      });
+      if (!okBudget) {
+        await db.query(`UPDATE agent_runs SET steps = steps - 1 WHERE id = $1`, [id]);
+        throw new AgentError(503, 'agent_budget', 'bugungi agent chegarasi tugadi — ertaga urinib koʻring');
+      }
+      const release = () => db.query(`UPDATE agent_runs SET reserve_micro = GREATEST(0, reserve_micro - $2) WHERE id = $1`, [id, reserve]);
+      try {
 
       // bitta model chaqiruvi: tarmoq uzilishi (eskirgan keep-alive) va 429/529/5xx da qisqa kutib qayta urinish
       const call = async (msgs) => {
         const body = JSON.stringify({
-          model, max_tokens: c.maxTokens?.[run.tier] ?? AGENT_DEFAULTS.maxTokens[run.tier] ?? AGENT_DEFAULTS.maxTokens.long,
+          model, max_tokens: maxTokens,
           system: [{ type: 'text', text: systemRulesFor(run.svc), cache_control: { type: 'ephemeral' } }, { type: 'text', text: systemFor(run.svc, lang) }],
           tools: toolsOf.get(run.svc),
           messages: msgs,
@@ -255,6 +281,7 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
       let { res, data, cause } = await call(messages);
 
       if (!res?.ok || !data?.content) {
+        await release();
         const kind = data?.error?.type ?? `http_${res?.status ?? 0}`;
         req.log.warn({ agent: { run: id, step, status: res?.status, kind, cause } }, 'agent: model xatosi');
         if (step === 1) {
@@ -294,14 +321,19 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
       }
       const done = data.stop_reason !== 'tool_use';
       const upd = await db.query(
-        `UPDATE agent_runs SET in_tok = in_tok + $2, out_tok = out_tok + $3, cost_micro = cost_micro + $4,
+        `UPDATE agent_runs SET in_tok = in_tok + $2, out_tok = out_tok + $3, cost_micro = cost_micro + $4, reserve_micro = GREATEST(0, reserve_micro - $7),
            status = CASE WHEN $5 THEN 'done' WHEN in_tok + $2 >= $6 THEN 'limit' ELSE status END
          WHERE id = $1 RETURNING status, steps`,
-        [id, inTok, outTok, cost, done, maxInTok]);
+        [id, inTok, outTok, cost, done, maxInTok, reserve]);
       const status = upd.rows[0].status;
       // matn va buyruq chaqiruvlaridan boshqa bloklar (masalan, fikrlash) brauzerga yuborilmaydi
       const content = data.content.filter((b) => b.type === 'text' || b.type === 'tool_use').map((b) => (b.type === 'text' ? { type: 'text', text: b.text } : { type: 'tool_use', id: b.id, name: b.name, input: b.input }));
       return { content, stop: data.stop_reason, status, stepsLeft: Math.max(0, c.maxSteps - upd.rows[0].steps), ...(bad.length ? { unsourced: bad.slice(0, 20) } : {}) };
+      } catch (e) {
+        // kutilmagan xato (tarmoq, bazaga yozish): rezerv boʻshatiladi; haqiqiy narx yozilmagan boʻlsa ham kunlik chegara qotib qolmaydi
+        if (!(e instanceof AgentError)) await release().catch(() => {});
+        throw e;
+      }
     } catch (e) {
       if (e instanceof AgentError) return fail(reply, e);
       throw e;
