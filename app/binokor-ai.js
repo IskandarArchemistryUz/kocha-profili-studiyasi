@@ -244,7 +244,7 @@
       var f = files[i];
       try {
         if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
-          var L = await pdfjs(), doc = await L.getDocument({ data: await f.arrayBuffer() }).promise, n = Math.min(doc.numPages, 12);
+          var L = await pdfjs(), doc = await L.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false })   /* 18.12 audit G50: CVE-2024-4367 (pdf.js < 4.2.67) — shrift FontMatrix orqali skript bajarilmasin */.promise, n = Math.min(doc.numPages, 12);
           if (doc.numPages > 12) toast(t('PDF dan birinchi 12 sahifa olindi'));
           for (var pg = 1; pg <= n; pg++) {
             var page = await doc.getPage(pg), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, 2400 / Math.max(v0.width, v0.height)), v = page.getViewport({ scale: sc });
