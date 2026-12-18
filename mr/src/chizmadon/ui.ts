@@ -1799,7 +1799,8 @@ export function openChizmadon(host: ChHost): void {
   function startGo(): void { d.auto.started = true; d.cur = 0; zoom = 0; dirty(); renderAll(); }
 
   /* ---------- eksport ---------- */
-  const pageOut = (i: number, idp: string, ai = false) => { const p = allPages()[i]; const r = pageSvg(withToc(p), { tr, idp, ai, ...(isAuto(i) ? { bg: BG[i].replace(/\bid="([^"]+)"/g, `id="${idp}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${idp}$1)`) } : albumDeco(i)) }); return { svg: r.svg.replace(/ data-(el|k|bg|slot)="[^"]*"/g, ''), widthMm: r.w, heightMm: r.h }; };
+  // 18.12 (albom PDF): <use href="#…"> havolalariga ham oldi qoʻshiladi — aks holda daraxt/odam belgilari (xulosa, hovli, koʻcha) PDF da yiqilardi
+  const pageOut = (i: number, idp: string, ai = false) => { const p = allPages()[i]; const r = pageSvg(withToc(p), { tr, idp, ai, ...(isAuto(i) ? { bg: BG[i].replace(/\bid="([^"]+)"/g, `id="${idp}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${idp}$1)`).replace(/href="#([^"]+)"/g, `href="#${idp}$1"`) } : albumDeco(i)) }); return { svg: r.svg.replace(/ data-(el|k|bg|slot)="[^"]*"/g, ''), widthMm: r.w, heightMm: r.h }; };
   const pagesOut = () => allPages().map((_, i) => pageOut(i, `x${i}`));
   /** 17.12: navbatdagi akso rasmlari eksportga oʻrinbosar boʻlib tushmasin */
   const ready = (): void => { host.flush?.(); };

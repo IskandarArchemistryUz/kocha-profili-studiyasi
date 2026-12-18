@@ -205,12 +205,7 @@ function placeholder(e: ChEl, R: RenderCtx, label: string): string {
     + `<text x="${n(x0 + w / 2)}" y="${n(y0 + h / 2 + 1.5)}" font-family="${ff()}" font-size="${n(Math.max(2.5, Math.min(6, w / 14)))}" fill="#8f8c86" text-anchor="middle">${esc(R.tr(e.name || label))}</text>`;
 }
 /** ichki SVG dagi id larni noyob qilish (bir varaqda bir nechta xarita oynasi) */
-// 18.12 (albom PDF: «Qisqa xulosa» varagʻida svg2pdf «reading 'element'» bilan yiqilib, butun eksport toʻxtardi): faqat shu boʻlakda eʼlon qilingan
-// id larga havola oldi qoʻshiladi — tashqaridagi (allaqachon oldi qoʻshilgan) <defs> ga havola ikkinchi marta oʻzgarmaydi
-const prefixIds = (svg: string, p: string) => {
-  const ids = new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])), q = (x: string) => (ids.has(x) ? p + x : x);
-  return svg.replace(/\bid="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, (_m, x: string) => `url(#${q(x)})`).replace(/href="#([^"]+)"/g, (_m, x: string) => `href="#${q(x)}"`);
-};
+const prefixIds = (svg: string, p: string) => svg.replace(/\bid="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${p}$1)`).replace(/href="#([^"]+)"/g, `href="#${p}$1"`);
 /** Chiroyli qadam: 1, 2, 5 × 10ⁿ */
 const nice = (v: number) => { const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * p; };
 /**
