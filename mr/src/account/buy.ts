@@ -3,6 +3,7 @@
  * Narx va tanga soni serverdagi buyurtmadan olinadi; qaytishda (?tolov=<id>) holat tekshiriladi va balans yangilanadi.
  */
 import './account.css';
+import { provLogos } from './paylogos';
 import { h, svgIcon, IC, fmt, toast } from '../ui/dom';
 import { tr, tf } from '../i18n';
 import { payConfig, createOrder, orderStatus, check, ApiError, type Pack } from './session';
@@ -28,12 +29,12 @@ export async function buyDialog(): Promise<void> {
   let list: Pack[] = [], enabled: Prov[] = [];
   /** Multicard yolgʻiz boʻlsa — uning sahifasida Payme va Click ham borligini aytamiz */
   const label = (p: typeof PROVIDERS[number]) => p.id === 'multicard' && enabled.length === 1
-    ? [h('b', {}, tr('Karta, Payme yoki Click')), h('span', { class: 'sub' }, 'Uzcard, Humo, Visa, Mastercard')]
-    : [h('b', {}, p.name), p.sub ? h('span', { class: 'sub' }, p.sub) : ''];
+    ? [provLogos('multicard', true), h('span', { class: 'sub' }, tr('Karta, Payme yoki Click'))]
+    : [provLogos(p.id), h('span', { class: 'sub' }, p.name)];
   const sync = () => {
     packs.replaceChildren(...list.map(p => h('button', { class: 'tb-pack', type: 'button', 'data-pack': p.id, 'aria-pressed': String(p.id === pack), onclick: () => { pack = p.id; sync(); } },
       h('b', { class: 'mono' }, fmt(p.coins)), h('span', { class: 'sub' }, tr('tanga')), h('span', { class: 'tb-price mono' }, tf('${s} soʻm', { s: fmt(p.uzs) })))));
-    provs.replaceChildren(...PROVIDERS.filter(p => enabled.includes(p.id)).map(p => h('button', { class: 'tb-prov', type: 'button', 'data-prov': p.id, 'aria-pressed': String(p.id === prov), onclick: () => { prov = p.id; sync(); } }, ...label(p))));
+    provs.replaceChildren(...PROVIDERS.filter(p => enabled.includes(p.id)).map(p => h('button', { class: 'tb-prov', type: 'button', 'data-prov': p.id, 'aria-label': p.id === 'multicard' && enabled.length === 1 ? tr('Karta, Payme yoki Click') : p.name, 'aria-pressed': String(p.id === prov), onclick: () => { prov = p.id; sync(); } }, ...label(p))));
     go.disabled = busy || !prov || !list.length; go.textContent = tr(busy ? '…' : 'Toʻlovga oʻtish');
   };
   go.onclick = async () => {
