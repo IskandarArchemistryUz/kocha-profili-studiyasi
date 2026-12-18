@@ -125,4 +125,21 @@ boshlab kirish soʻraladi.
 
 - Jurnal: `journalctl -u archemistry-api -f`
 - Qayta ishga tushirish: `systemctl restart archemistry-api`
-- Zaxira nusxalar: `/srv/archemistry/backup/`; tiklash: `pg_restore -d archemistry FAYL.dump`
+- Zaxira nusxalar: `/srv/archemistry/backup/`; tiklash: `pg_restore -d archemistry FAYL.dump` (shifrsiz eski usul)
+
+## Shifrlangan zaxira (18.12, audit C46)
+
+Zaxira serverda shifrsiz turardi va faqat shu serverda edi: server buzilsa yoki disk yoʻqolsa — baza va nusxalar birga ketadi.
+Endi: `pg_dump` → **age** (ochiq kalit bilan shifr) → `/srv/archemistry/backup/*.dump.age` (7 kun) + **Cloudflare R2** (server tashqarisi).
+Serverda faqat ochiq kalit turadi — yopiq kalit egasining kompyuterida (oflayn, parolli arxiv yoki USB da, ikki nusxa).
+
+1. Kompyuterda (bir marta): `age-keygen -o archemistry-zaxira.key` — chiqqan `Public key: age1…` ni oling. Faylni yoʻqotmang: usiz nusxalarni ochib boʻlmaydi.
+2. Cloudflare → R2: yangi bucket (masalan `archemistry-zaxira`), Lifecycle qoidasi (35 kundan keyin oʻchirish), ixtiyoriy Bucket Lock; faqat shu bucketga API token (Object Read & Write).
+3. Serverda: `sudo bash /srv/archemistry/server/deploy/backup-setup.sh 'age1…'` — age oʻrnatiladi, skriptlar `/usr/local/sbin` ga (root) koʻchiriladi, cron yangilanadi, `/etc/archemistry/backup.env` yaratiladi.
+4. `sudo nano /etc/archemistry/backup.env` — `BACKUP_R2_*` qiymatlarini yozing (repoga/chatga emas).
+5. Sinov: `sudo /usr/local/sbin/archemistry-backup && ls -l /srv/archemistry/backup` va R2 da `db/archemistry-SANA.dump.age`.
+
+Tiklash (kompyuterda yoki yangi serverda): `age -d -i archemistry-zaxira.key archemistry-SANA.dump.age | pg_restore -d archemistry_sinov`.
+Oyiga bir marta tiklash sinovi tavsiya etiladi (boʻsh bazaga tiklab, `SELECT count(*) FROM users`).
+Skriptlar yangilansa (`deploy/backup*.sh|mjs`), 3-qadamni qayta ishga tushiring — cron repo papkasidagi faylni emas, root nusxasini ishlatadi.
+
