@@ -10,6 +10,7 @@ import type { Cell } from './bind';
 import type { ChRect } from './model';
 import { drawEl } from './materials';
 import type { Resolved } from './location';
+import { LEVELS, inLevel } from './darajalar';
 
 export interface AlbumIn {
   fam: LFamily; fmt: string; pal: string; mats: Material[];
@@ -48,16 +49,23 @@ export function buildAlbum(a: AlbumIn): Album {
   const f = a.fam, PG = paginate(f, a.mats, a.force ?? {});
   const ov = applyOv(PG, a.ov ?? [], a.mats);
   attachLeft(PG);
-  const pages = PG.pages.map((pk, pi): AlbumPage => {
-    // varaq sarlavhasi: 1-varaqda — «Sarlavha» materiali, keyin — eng katta material nomi (tahlil modullari boʻlsa — «Hudud tahlili»)
+  // varaq sarlavhasi: 1-varaqda — «Sarlavha» materiali, keyin — eng katta material nomi (tahlil modullari boʻlsa — «Hudud tahlili»)
+  // 18.11: «Loyiha albomi» — muqovada loyiha nomi, koʻp materialli varaqda (hudud) — varaq turi nomi
+  const titles = PG.pages.map((pk, pi) => {
     const own = a.ttl?.[pi]?.trim();
-    // 18.11: «Loyiha albomi» — muqovada loyiha nomi, koʻp materialli varaqda (hudud) — varaq turi nomi
-    const ttl = own ? own : f.seq && pi === 0 && a.txt?.proj ? a.txt.proj : f.seq && pk.page.slots.some(q => q.role === 'locator') ? pk.page.title : pi === 0 && PG.titleEl && f.chrome !== 'poster' ? PG.titleEl.title : (() => {
+    return own ? own : f.seq && pi === 0 && a.txt?.proj ? a.txt.proj : f.seq && pk.page.slots.some(q => q.role === 'locator') ? pk.page.title : pi === 0 && PG.titleEl && f.chrome !== 'poster' ? PG.titleEl.title : (() => {
       let b: Material | null = null, bs = 0;
       pk.assign.forEach((el, k) => { const ar = cellsArea(pk.page.slots[k]); if (ar > bs && el.role !== 'legend') { bs = ar; b = el; } });
       const bb = b as Material | null;
       return bb ? (pk.page.slots.some(q => q.role === 'module') ? 'Hudud tahlili' : bb.title) : pk.page.title;
     })();
+  });
+  // 18.12 (albom muqovasi): mundarija (muqovadan keyingi varaqlar), loyiha satri va albom darajasi — material chizmasiga (ctx)
+  const vis = a.mats.filter(m => m.visible && m.role !== 'title');
+  const lvl = LEVELS.find(l => vis.every(m => inLevel(l, m)))?.id ?? null;
+  const toc = titles.map((t, i) => ({ n: i + 1, t })).slice(1);
+  const pages = PG.pages.map((pk, pi): AlbumPage => {
+    const own = a.ttl?.[pi]?.trim(), ttl = titles[pi];
     let modN = 0, selUi = '';
     const cells: Cell[] = [];
     const out = renderPage(LIB, f, pk.page, a.fmt, {
@@ -69,7 +77,8 @@ export function buildAlbum(a: AlbumIn): Album {
         if (!el && s.role === 'title' && f.chrome !== 'poster') { const ts = Math.min(r.h * 0.55, 9 * ctx.u); return T(r.x, r.y + ts * 1.05, ttl, { s: ts, w: 700, ls: -0.02 * ts, c: ctx.P.ink, ...(own ? { raw: 1 } : {}) }) + L0(r.x, r.y + r.h - 0.4 * ctx.u, r.x + r.w, r.y + r.h - 0.4 * ctx.u, ctx.P.ink, 0.3 * ctx.u); }
         if (!el) return null;
         cells.push({ el: el.id, r: { ...r } });
-        const c = { ...ctx } as never;
+        // fill — muqova rasmi katakni chetgacha toʻldiradi (render kabi; aksonometriya kesib olinadi)
+        const c = { ...ctx, toc, proj: a.txt?.proj ?? '', lvl, fill: pk.page.id === 'la-muqova' && s.role === 'render' } as never;
         const draw = (rr: ChRect, bare: boolean) => (el.render ? el.render(rr, c, bare) : drawEl(el, rr, c, a.R, bare));
         // 06.11: biriktirilgan shartli belgilar — katak ichidan tasma (keng katakda oʻngda, baland katakda pastda), material qolgan qismida
         const att = s.role === 'module' ? undefined : pk.att?.get(k);

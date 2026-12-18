@@ -10,10 +10,12 @@ test('Chizmadon: katakni tanlaganda varaq siljimaydi (1024 px)', async ({ page }
   await page.click('#chOpen'); await page.click('#chStGo');
   const stage = page.locator('.ch-stage');
   await expect.poll(async () => page.locator('.ch-body [data-el]').count()).toBeGreaterThan(0);
+  // 18.12: «Loyiha albomi» 1-varagʻi — muqova (butun kenglikdagi katak, tanlanganda koʻrinishga suriladi); kichik kataklar «Hudud va iqlim» varagʻida
+  for (let k = 0; k < 6 && !(await page.locator('.ch-body [data-el^=sun], .ch-body [data-el^=day], .ch-body [data-el^=temp], .ch-body [data-el^=loc]').count()); k++) { await page.getByRole('button', { name: 'Keyingi varaq' }).click(); await page.waitForTimeout(300); }
   // chap panelni ochamiz (tor ekranda material tanlanganda yigʻiladi)
   if (!(await page.locator('#chMats').isVisible())) { await page.locator('[data-open=L]').click(); await expect(page.locator('#chMats')).toBeVisible(); }
   const s0 = (await stage.boundingBox())!;
-  const c = (await page.locator('.ch-body [data-el]').first().boundingBox())!;
+  const c = (await page.locator('.ch-body [data-el^=sun], .ch-body [data-el^=day], .ch-body [data-el^=temp], .ch-body [data-el^=loc]').first().boundingBox())!;
   await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
   await expect(page.locator('#chSlotBar')).toBeVisible();
   const s1 = (await stage.boundingBox())!;

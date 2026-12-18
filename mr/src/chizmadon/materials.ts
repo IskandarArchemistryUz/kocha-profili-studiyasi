@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { T, R0, L0, para, wrap, n2, stf } from './sheet';
 import { type Resolved, geo, world, uzBB, rings, bbHit, rName, dName, sun, hm, f1, autoNote } from './location';
-import type { Material, MRole, Rect } from './autolayout';
+import type { Material, MRole, Rect, MatCtx } from './autolayout';
 import { snapK, type ChMatSet, type ChInbox, type ChEl, type ChPage } from './model';
 import { elSvg } from './render';
 
@@ -173,6 +173,8 @@ export interface PlanSrc { id: string; name: string; on: boolean;
   /** 18.11: material roli — sukut «plan»; aksonometriya «axon», kesim/profil «section» */ role?: MRole;
   /** fit — katak oʻlchami (mm): berilsa, reja shu oʻlchamga mos masshtabda chiziladi (qavat rejalari) */
   get: (fit?: { w: number; h: number; scale?: number }) => PlanMap | null | undefined;
+  /** 18.12 (albom muqovasi): katakni toʻgʻridan-toʻgʻri chizish (mm) varaq konteksti bilan (album.ts: mundarija, loyiha nomi, daraja); get() — faqat maʼlumot borligi */
+  draw?: (r: Rect, ctx: MatCtx) => string;
   /** reja bilan juft jadval (oʻng panelda) */ table?: { id: string; name: string; title: string; rows: () => string[][] | null; /** 02.11: erkin jadval (yer / yashil balansi) — reja bilan bitta varaqda boʻlishi shart emas */ free?: boolean };
   /** reja bilan juft vaziyat sxemasi (kichik katakda) */ nav?: { id: string; name: string; title: string; draw: (r: Rect) => string } }
 export interface ProjectSrc {
@@ -251,8 +253,25 @@ function legendBox(items: PlanMap['legend'], r: Rect, ctx: { u: number; P: Recor
   return g;
 }
 function tableArt(rows: string[][], r: Rect, ctx: { u: number; P: Record<string, string> }, m: Material, bare?: boolean): string {
-  const u = ctx.u * m.scale, Q = DP(ctx.P); let g = bare ? '' : head(m, r.x, r.y, u, Q, null, false);
-  const top = bare ? 0 : 8 * u, by = r.y + top, bh = r.h - top, rh = Math.min(bh / Math.max(1, rows.length), 7 * u);
+  const u = ctx.u * m.scale; let g = bare ? '' : head(m, r.x, r.y, u, DP(ctx.P), null, false);
+  const top = bare ? 0 : 8 * u, by = r.y + top, bh = r.h - top;
+  // 18.12 (albom tekshiruvi: 60 qatorli TIK past katakda ustma-ust tushardi): qator shriftdan past boʻlmaydi — sigʻmasa yonma-yon ustunlarga
+  // boʻlinadi (sarlavha har ustunda), ustun ham sigʻmasa — oxirgi qatorda «… +N»
+  const MIN = 3.6 * u, GAP = 8 * u, n = rows.length;
+  if (n > 1 && bh / n < MIN) {
+    const hd = rows[0], body = rows.slice(1), per = Math.max(1, Math.floor(bh / MIN) - 1);
+    const cols = Math.min(Math.ceil(body.length / per), Math.max(1, Math.floor((r.w + GAP) / (72 * u + GAP)))), cw = (r.w - GAP * (cols - 1)) / cols;
+    for (let c = 0; c < cols; c++) {
+      let part = body.slice(c * per, (c + 1) * per);
+      if (c === cols - 1 && body.length > cols * per) { const rest = body.length - cols * per + 1; part = [...part.slice(0, -1), [`… +${rest}`, '']]; }
+      g += tableRows([hd, ...part], { x: r.x + c * (cw + GAP), y: by, w: cw, h: bh }, u, DP(ctx.P), MIN);
+    }
+    return g;
+  }
+  return g + tableRows(rows, { x: r.x, y: by, w: r.w, h: bh }, u, DP(ctx.P), Math.min(bh / Math.max(1, n), 7 * u));
+}
+function tableRows(rows: string[][], r: Rect, u: number, Q: ReturnType<typeof DP>, rh: number): string {
+  const by = r.y; let g = '';
   rows.forEach((q, i) => {
     const yy = by + rh * (i + 0.7), hd = i === 0;
     g += T(r.x, yy, q[0] ?? '', { s: (hd ? 2.3 : 2.6) * u, c: hd ? Q.mut : Q.ink, w: hd ? 600 : 400 });
@@ -297,6 +316,7 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
     const pm = add({ id: p.id, role: (p.role ?? 'plan') as MRole, name: p.name, title: p.name, ...(p.nav ? { kind: 'floor' } : {}) } as Def, (r, ctx, bare) => {
       if (!got) { got = true; try { M = p.get(); } catch { M = null; } }
       if (!M) return '';
+      if (p.draw) { try { return p.draw(r, ctx); } catch { return ''; } }
       // qavat rejasi (sub): tepada sarlavha, ostida — katakka mos standart masshtabdagi reja (choʻzilmaydi, belgilar — juft jadvalda)
       if (M.sub != null) {
         const u = ctx.u * pm.scale, top = bare ? 0 : 10 * u, rr = { x: r.x, y: r.y + top, w: r.w, h: r.h - top }, key = `${rr.w.toFixed(1)}x${rr.h.toFixed(1)}:${pm.ms ?? 0}`;
@@ -304,10 +324,12 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
         const F = fitted.get(key) ?? M;
         return head(pm, r.x, r.y, u, DP(ctx.P), F.sub || null, bare) + fitMap(p.id.replace(/[^\w-]/g, '_'), { ...F, contain: true }, rr, p.name, pm.view);
       }
-      const lay = planWithLegend(M.legend, r, ctx.u);
+      // 18.12 (albom muqovasi): ctx.fill — katak chetgacha toʻldiriladi (aksonometriya tepa-pastdan kesiladi, shartli belgilarsiz)
+      const fill = ctx.fill === true && p.role !== 'chart';
+      const lay: ReturnType<typeof planWithLegend> = fill ? { plan: r, legend: null } : planWithLegend(M.legend, r, ctx.u);
       // 05.12 (egasi: «Xarajat tuzilmasi» — bitta ustun koʻrinardi): diagramma va xizmat radiusi xaritalari katakka toʻldirib kesilmaydi, butunicha sigʻdiriladi
       const contain = p.role === 'chart' || p.id.startsWith('p:plan:svc:');
-      return fitMap(p.id.replace(/[^\w-]/g, '_'), contain ? { ...M, contain: true } : M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
+      return fitMap(p.id.replace(/[^\w-]/g, '_'), contain ? { ...M, contain: true } : fill ? { ...M, contain: false } : M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
     }, p.on && (seq || !p.role || p.role === 'plan' || p.album === true) && (!seq || probe()));   // 04.12 (sinov 47): album — ekonomika har albomda
     pm.has = probe;   // 16.12: albom darajasi maʼlumotsiz rejani yoqmasin
     if (p.nav) {
@@ -318,7 +340,11 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
     }
     if (p.table) {
       const tb = p.table; let rows: string[][] | null | undefined;
-      const m = add({ id: tb.id, role: 'table', kind: 'expl', name: tb.name, title: tb.title } as Def, (r, ctx, bare) => { if (rows === undefined) { try { rows = tb.rows(); } catch { rows = null; } } return rows ? tableArt(rows, r, ctx, m, bare) : ''; }, tb.free ? p.on : pm.visible);
+      const load = () => { if (rows === undefined) { try { rows = tb.rows(); } catch { rows = null; } } return rows; };
+      // 18.12 (albom tekshiruvi: Batafsil 47 «Yer massalari hajmi» butunlay boʻsh varaq): maʼlumotsiz erkin jadval albomga kirmaydi
+      const tbHas = () => { const q = load(); return !!q && q.length > 1; };
+      const m = add({ id: tb.id, role: 'table', kind: 'expl', name: tb.name, title: tb.title } as Def, (r, ctx, bare) => { const q = load(); return q ? tableArt(q, r, ctx, m, bare) : ''; }, tb.free ? p.on && (!seq || tbHas()) : pm.visible);
+      if (tb.free) m.has = tbHas;
       if (!tb.free) m.pair = p.id; else m.near = p.id;
     }
   }
