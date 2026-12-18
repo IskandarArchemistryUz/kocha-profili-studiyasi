@@ -1,0 +1,238 @@
+import { describe, it, expect } from 'vitest';
+import {
+  buildPlanarGraph,
+  extractFacadeDemands,
+  evaluateFacadeCoverage,
+  selectFireSubgraph,
+  measureFireGraphQuality,
+  axisDeviationDeg,
+  type FireBuilding,
+  type Seg,
+} from '../../src/core/firegraph';
+import { carriageOf } from '../../src/core/firelink';
+import { corridor, offsetLine } from '../../src/core/plan';
+import type { XY } from '../../src/core/geo';
+
+const toMP = (m: [number, number][][][]): XY[][][] =>
+  m.map(p => p.map(r => r.slice(0, -1).map(q => [q[0], q[1]] as XY)));
+
+const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1],
+];
+
+const streetCarriage = (axes: XY[][]) =>
+  carriageOf(
+    axes.map(axis => ({ axis, parts: [{ k: 'qatnov', w: 7 }] })),
+    (a, h) => toMP(corridor(a, h)),
+    offsetLine,
+  );
+
+describe('firegraph: yongʻin yoʻlagi planar grafi va tanlash', () => {
+  it('1) planar graf: kesishmada boʻlish, <=1,5 m tugun birlashtirish, parallel yigʻish va <=5° snap', () => {
+    const block = rect(0, 0, 120, 100);
+    // 3° qiya kesma (<= 5° → 0° ga tekislanadi)
+    const rad3 = (3 * Math.PI) / 180;
+    const tilt3: Seg = [
+      [20, 50 - 30 * Math.sin(rad3)],
+      [80, 50 + 30 * Math.sin(rad3)],
+    ];
+    // Parallel 2,0 m yaqin dublikat (<= 2,5 m → bitta oʻqqa yigʻiladi)
+    const parDup: Seg = [
+      [20, 52],
+      [80, 52],
+    ];
+    // Vertikal kesishuvchi kesma — uchi 1,1 m narida toʻxtagan (<= 1,5 m → bitta tugunga birlashadi)
+    const crossVert: Seg = [
+      [50, 10],
+      [50, 49.9],
+    ];
+    const upperVert: Seg = [
+      [50, 51.1],
+      [50, 90],
+    ];
+
+    const G = buildPlanarGraph([tilt3, parDup, crossVert, upperVert], block);
+
+    // Parallel juft bitta gorizontal oʻqqa yigʻilib, vertikal bilan markazda 4-darajali chorraha hosil qiladi
+    expect(G.edges.length).toBe(4);
+    expect(G.nodes.length).toBe(5);
+    const center = G.nodes.find(n => Math.hypot(n.p[0] - 50, n.p[1] - 51) < 2);
+    expect(center).toBeDefined();
+    expect(center!.kind).toBe('junction');
+
+    // 3° qiya kesma asosiy oʻqqa aniq tekislangan
+    for (const e of G.edges) {
+      const pu = G.nodes[e.u].p, pv = G.nodes[e.v].p;
+      expect(axisDeviationDeg([pv[0] - pu[0], pv[1] - pu[1]], G.axis)).toBeLessThan(1.5);
+    }
+
+    // 25° qiya kesma (> 5°) tekislanmaydi va sifat oʻlchovida qiya ulush > 0 koʻrinadi
+    const oblique: Seg = [
+      [20, 20],
+      [60, 20 + 40 * Math.tan((25 * Math.PI) / 180)],
+    ];
+    const Gob = buildPlanarGraph([oblique], block);
+    const q = measureFireGraphQuality(Gob, [], 4.2);
+    expect(q.obliqueShare).toBeCloseTo(1, 3);
+  });
+
+  it('2) qoplam talabi: H>=28 m uzun hovli fasadi, 8–10 m + w/2 (>=80 %) va bitta oʻrta yoʻlak', () => {
+    const block = rect(0, 0, 120, 100);
+    const w = 4.2; // o = 8..10 + 2.1 = 10.1..12.1 m
+    // Ikkita qarama-qarshi 10-qavatli (33 m) bino, orasi G = 22 m (y=30 va y=52); bitta 7-qavatli (23 m) past bino
+    const buildings: FireBuilding[] = [
+      { id: 'tall_s', ring: rect(20, 16, 80, 30), height: 33 },
+      { id: 'tall_n', ring: rect(20, 52, 80, 66), height: 33 },
+      { id: 'low_e', ring: rect(90, 20, 104, 80), height: 23 },
+    ];
+    const demands = extractFacadeDemands(buildings, block, { w });
+
+    // Past bino talabga kirmaydi; faqat baland binolarning uzun (60 m) fasadlari olinadi (14 m toretslar emas)
+    expect(demands.every(d => d.bldId !== 'low_e')).toBe(true);
+    expect(demands.every(d => d.len >= 50)).toBe(true);
+    const innerDemands = demands.filter(
+      d => (d.bldId === 'tall_s' && d.normal[1] > 0.9) || (d.bldId === 'tall_n' && d.normal[1] < -0.9),
+    );
+    expect(innerDemands.length).toBe(2);
+
+    // Oʻrtadagi bitta yoʻlak (y = 41 → ikkala fasaddan ham 11,0 m = 8,9 + 2,1 m) ikkala fasadni 100 % qoplaydi
+    const midG = buildPlanarGraph([[[15, 41], [85, 41]]], block, { w });
+    const covOk = evaluateFacadeCoverage(midG, innerDemands, w);
+    expect(covOk.every(c => c.covered && c.ratio >= 0.95)).toBe(true);
+
+    // Meʼyordan uzoq yoʻlak (y = 47 → tall_s dan 17 m > 12,1 m, tall_n dan 5 m < 10,1 m) qoplamaydi
+    const badG = buildPlanarGraph([[[15, 47], [85, 47]]], block, { w });
+    const covBad = evaluateFacadeCoverage(badG, innerDemands, w);
+    expect(covBad.every(c => !c.covered)).toBe(true);
+  });
+
+  it('3) perimetr hovli tanlash: 4 ta koʻcha, 2 qarama-qarshi ogʻiz, boshi berk dumlar kesiladi', () => {
+    const block = rect(0, 0, 140, 120);
+    const w = 4.2;
+    const carr = streetCarriage([
+      [[-20, -10], [160, -10]],   // janub
+      [[-20, 130], [160, 130]],   // shimol
+      [[-10, -20], [-10, 140]],   // gʻarb
+      [[150, -20], [150, 140]],   // sharq
+    ]);
+    // Perimetr boʻylab 4 ta baland bino (ichki hovli: x∈[18..122], y∈[18..102])
+    const buildings: FireBuilding[] = [
+      { id: 'bS', ring: rect(24, 4, 116, 18), height: 33 },
+      { id: 'bN', ring: rect(24, 102, 116, 116), height: 33 },
+      { id: 'bW', ring: rect(4, 24, 18, 96), height: 33 },
+      { id: 'bE', ring: rect(122, 24, 136, 96), height: 33 },
+    ];
+    const demands = extractFacadeDemands(buildings, block, { w, carriage: carr });
+    expect(demands.length).toBe(4);
+
+    // Ichki halqa (devordan 11,1 m = 9 + 2,1 m: x=29.1..110.9, y=29.1..90.9) + 4 tomonga chiqish + ortiqcha dum + parallel dublikat
+    const segs: Seg[] = [
+      [[29.1, 29.1], [110.9, 29.1]],   // janubiy qirra
+      [[29.1, 30.8], [110.9, 30.8]],   // 1,7 m parallel dublikat (yigʻilishi kerak)
+      [[29.1, 90.9], [110.9, 90.9]],   // shimoliy qirra
+      [[29.1, 29.1], [29.1, 90.9]],    // gʻarbiy qirra
+      [[110.9, 29.1], [110.9, 90.9]],  // sharqiy qirra
+      [[70, 0], [70, 29.1]],           // janubiy ogʻiz
+      [[70, 90.9], [70, 120]],         // shimoliy ogʻiz
+      [[0, 60], [29.1, 60]],           // gʻarbiy ogʻiz
+      [[110.9, 60], [140, 60]],        // sharqiy ogʻiz
+      [[70, 29.1], [70, 52]],          // ichki boshi berk dum (kesilishi kerak)
+    ];
+
+    const G = buildPlanarGraph(segs, block, { carriage: carr, w });
+    const sel = selectFireSubgraph(G, demands, block, w);
+    const q = measureFireGraphQuality(sel, demands, w);
+
+    expect(q.mouthCount).toBe(2);
+    expect(q.neighborMouthCount).toBe(0);
+    expect(q.deadEndCount).toBe(0);
+    expect(q.connectedComponents).toBe(1);
+    expect(q.uncoveredFacades).toBe(0);
+    expect(q.narrowGreenStrips).toBe(0);
+    expect(q.obliqueShare).toBe(0);
+
+    // Qarama-qarshi 2 ogʻiz tanlangan
+    const mouths = sel.nodes.filter(n => n.kind === 'mouth');
+    expect(mouths.length).toBe(2);
+    const n0 = mouths[0].mouthNormal!, n1 = mouths[1].mouthNormal!;
+    expect(n0[0] * n1[0] + n0[1] * n1[1]).toBeLessThan(-0.5);
+  });
+
+  it('4) qatorlar + qoʻshni tomon (C6): qoʻshniga ogʻiz yoʻq, boʻylama yoʻl orqali yagona tarmoq', () => {
+    const block = rect(0, 0, 120, 100);
+    const w = 4.2;
+    // Koʻcha faqat gʻarb (x = -10) va janub (y = -10) da; sharq va shimol — 'qoshni'
+    const carr = streetCarriage([
+      [[-20, -10], [140, -10]],   // janub
+      [[-10, -20], [-10, 120]],   // gʻarb
+    ]);
+    // 3 ta parallel baland qator bino (orasi 22 m → bitta umumiy oʻrta yoʻlak har ikki tomonga xizmat qiladi)
+    const buildings: FireBuilding[] = [
+      { id: 'r1', ring: rect(15, 6, 95, 20), height: 33 },
+      { id: 'r2', ring: rect(15, 42, 95, 56), height: 33 },
+      { id: 'r3', ring: rect(15, 78, 95, 92), height: 33 },
+    ];
+    const demands = extractFacadeDemands(buildings, block, { w, carriage: carr });
+    expect(demands.length).toBe(4); // 2 ta hovli oraligʻida 4 ta ichki uzun fasad
+
+    // 2 ta qator yoʻlagi (y=31 va y=67), sharqda boʻylama kollektor (x=108 → janubiy koʻchaga),
+    // gʻarbda 2 ta nomzod ogʻiz va sharq/shimolda taqiqlangan 'qoshni' ogʻiz nomzodlari
+    const segs: Seg[] = [
+      [[0, 31], [120, 31]],       // 1-yoʻlak (gʻarb koʻcha ↔ sharq qoʻshni)
+      [[0, 67], [120, 67]],       // 2-yoʻlak (gʻarb koʻcha ↔ sharq qoʻshni)
+      [[108, 0], [108, 100]],     // sharqiy boʻylama yoʻl (janub koʻcha ↔ shimol qoʻshni)
+    ];
+
+    const G = buildPlanarGraph(segs, block, { carriage: carr, site: block, siteEdges: 'qoshni', w });
+    const sel = selectFireSubgraph(G, demands, block, w);
+    const q = measureFireGraphQuality(sel, demands, w);
+
+    expect(q.mouthCount).toBe(2);
+    expect(q.neighborMouthCount).toBe(0);
+    expect(q.connectedComponents).toBe(1);
+    expect(q.uncoveredFacades).toBe(0);
+    expect(q.narrowGreenStrips).toBe(0);
+
+    // Barcha ogʻizlar faqat gʻarb (x≈0) yoki janub (y≈0) tomonlarda
+    const mouths = sel.nodes.filter(n => n.kind === 'mouth');
+    for (const m of mouths) {
+      expect(m.streetClass).toBe('project');
+      expect(m.p[0] < 2 || m.p[1] < 2).toBe(true);
+    }
+  });
+
+  it('5) sifat oʻlchovi: uzilgan qismlar, berk uchlar, tor maysa (<6 m), qiya kesma va qoplanmagan fasadni aniqlaydi', () => {
+    const block = rect(0, 0, 120, 100);
+    const w = 4.2;
+    const carr = streetCarriage([[[-20, -10], [140, -10]]]); // faqat janub
+    const buildings: FireBuilding[] = [
+      { id: 'b1', ring: rect(20, 70, 80, 84), height: 33 },
+    ];
+    const demands = extractFacadeDemands(buildings, block, { w, carriage: carr });
+    expect(demands.length).toBeGreaterThanOrEqual(1);
+
+    // Nuqsonli graf:
+    // - 2 ta parallel yaqin yoʻlak (y=20 va y=28 → orasi 8 - 4.2 = 3.8 m < 6 m tor maysa)
+    // - yuqorida uzilgan qiya kesma (2-komponent, b1 fasadini qoplamaydi)
+    // - sharqiy qoʻshni tomonga chiqqan ogʻiz
+    const badSegs: Seg[] = [
+      [[20, 20], [80, 20]],
+      [[20, 28], [80, 28]],
+      [[50, 0], [50, 20]],
+      [[80, 20], [120, 20]], // qoʻshni tomon ogʻzi
+      [[20, 45], [50, 62]],  // uzilgan qiya kesma (~29.5°)
+    ];
+    const G = buildPlanarGraph(badSegs, block, { carriage: carr, site: block, siteEdges: 'qoshni', w });
+    const q = measureFireGraphQuality(G, demands, w);
+
+    expect(q.connectedComponents).toBe(3); // [pastki+ogʻizlar], [y=28], [qiya]
+    expect(q.neighborMouthCount).toBe(1);
+    expect(q.deadEndCount).toBeGreaterThanOrEqual(4);
+    expect(q.narrowGreenStrips).toBe(1);
+    expect(q.obliqueShare).toBeGreaterThan(0.1);
+    expect(q.uncoveredFacades).toBe(demands.length);
+  });
+});
