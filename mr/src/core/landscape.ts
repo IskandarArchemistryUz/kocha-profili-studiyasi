@@ -989,7 +989,10 @@ function fireGraphSegs(segs: [XY, XY][], block: XY[], all: Own[], tall: Own[], H
     const nx = E.filter(e => !((bad.has(e.u) && deg.get(e.u) === 1) || (bad.has(e.v) && deg.get(e.v) === 1)));
     if (nx.length < E.length) { E = nx; changed = true; }
   }
-  const out = graphToSegments({ ...S, edges: E });
+  // kesishdan keyin qayta oʻlchash (Codex koʻrib chiqishi, 18.12): qoplam, bogʻliqlik va ogʻiz saqlanmasa — zaxira
+  const SF = { ...S, edges: E }, qF = tryOp(() => measureFireGraphQuality(SF, dem, w, { obstacles }), null);
+  if (!qF || qF.mouthCount < 1 || qF.connectedComponents > 1 || qF.uncoveredFacades > q0.uncoveredFacades) return none;
+  const out = graphToSegments(SF);
   const used = new Set(E.flatMap(e => [e.u, e.v]));
   return out.length ? { segs: out, mouths: S.nodes.filter(n => n.kind === 'mouth' && n.streetClass !== 'neighbor' && used.has(n.id)).map(n => n.p) } : none;
 }
