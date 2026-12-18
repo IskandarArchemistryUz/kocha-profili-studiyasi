@@ -34,6 +34,18 @@ describe('tr() yangi tilda', () => {
     await I.setLang('kk');
     expect(I.tr('5-jadval')).toBe('5-кесте');
     expect(I.tr('Toshkent tumani')).toContain('ауданы');
+    await I.setLang('ru');
+    expect(I.tr('Toshkent tumani')).toBe('Ташкентский район');
+    await I.setLang('tr');
+    expect(I.tr('Toshkent tumani')).toBe('Taşkent ilçesi');
+    await I.setLang('en');
+  });
+  it('37-varaq kichik sarlavhasi yetti tilda tarjima qilinadi', async () => {
+    const key = 'tipik qavat · kvartiralar xonalar soni boʻyicha';
+    const expected = {
+      es: 'planta tipo · viviendas por número de habitaciones', pt: 'pavimento-tipo · apartamentos por número de quartos', fr: 'étage type · logements par nombre de pièces', az: 'tipik mərtəbə · mənzillər otaq sayına görə', uk: 'типовий поверх · квартири за кількістю кімнат', tr: 'tipik kat · daireler oda sayısına göre', kk: 'үлгілік қабат · пәтерлер бөлме саны бойынша',
+    } as const;
+    for (const [lang, value] of Object.entries(expected)) { await I.setLang(lang as keyof typeof expected); expect(I.tr(key)).toBe(value); }
     await I.setLang('en');
   });
 });

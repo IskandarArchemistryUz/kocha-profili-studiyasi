@@ -13,7 +13,7 @@ test('Chizmadon «Loyihadan»: Master reja rejalari materiallar sifatida', async
   // 12.12 (egasi ruxsati, 22:58): bir xil shakldagi binolar bir xil seksiya rejasini oladi — Chizmadon ularni bitta materialga birlashtiradi
   // («Kvartirografiya · 1, 6, 9, 14-binolar»); 1-bino alohida ham, guruhda ham boʻlishi mumkin
   const KV = /Kvartirografiya · 1(-bino|, [\d, ]+-binolar)/, KV1 = /Kvartirografiya · 1(-bino|, [\d, ]+-binolar) · 1-qavat/;
-  for (const n of ['Bosh reja', 'Zonalashtirish (land use)', 'Funksional reja', 'Qavatlar soni', 'Figura-fon', 'Landshaft', 'Vaziyat sxemasi', KV])
+  for (const n of ['Bosh reja', 'Zonalashtirish (yerdan foydalanish)', 'Funksional reja', 'Qavatlar soni', 'Figura-fon', 'Landshaft', 'Vaziyat sxemasi', KV])
     await expect(mats.locator('.li', { hasText: n }).first()).toBeAttached();
   // sukut (02.11, egasi: «barcha rejalar albomga sukut boʻyicha tushsin»): 7 reja namunasi yoqilgan; 05.12 (egasi): seksiya qavat rejalari — oʻchiq (yoqsa boʻladi)
   for (const n of ['Bosh reja', 'Funksional reja', 'Qavatlar soni', 'Figura-fon', 'Landshaft', 'Vaziyat sxemasi']) await expect(mats.locator('.li', { hasText: n }).first()).toHaveAttribute('aria-pressed', 'true');

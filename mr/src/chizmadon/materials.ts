@@ -305,8 +305,9 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
         return head(pm, r.x, r.y, u, DP(ctx.P), F.sub || null, bare) + fitMap(p.id.replace(/[^\w-]/g, '_'), { ...F, contain: true }, rr, p.name, pm.view);
       }
       const lay = planWithLegend(M.legend, r, ctx.u);
-      // 05.12 (egasi: «Xarajat tuzilmasi» — bitta ustun koʻrinardi): diagramma katakka toʻldirib kesilmaydi, butunicha sigʻdiriladi
-      return fitMap(p.id.replace(/[^\w-]/g, '_'), p.role === 'chart' ? { ...M, contain: true } : M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
+      // 05.12 (egasi: «Xarajat tuzilmasi» — bitta ustun koʻrinardi): diagramma va xizmat radiusi xaritalari katakka toʻldirib kesilmaydi, butunicha sigʻdiriladi
+      const contain = p.role === 'chart' || p.id.startsWith('p:plan:svc:');
+      return fitMap(p.id.replace(/[^\w-]/g, '_'), contain ? { ...M, contain: true } : M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
     }, p.on && (seq || !p.role || p.role === 'plan' || p.album === true) && (!seq || probe()));   // 04.12 (sinov 47): album — ekonomika har albomda
     pm.has = probe;   // 16.12: albom darajasi maʼlumotsiz rejani yoqmasin
     if (p.nav) {

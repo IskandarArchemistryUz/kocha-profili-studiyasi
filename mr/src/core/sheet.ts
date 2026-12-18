@@ -275,6 +275,22 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   let bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
   if (K === 'vaziyat') { const c0 = [(bx0 + bx1) / 2, (by0 + by1) / 2], r = Math.max(600, (bx1 - bx0), (by1 - by0)) * 1.2; bx0 = c0[0] - r; bx1 = c0[0] + r; by0 = c0[1] - r; by1 = c0[1] + r; }
+  const SV = K === 'xizmat' ? (ctx?.svc?.find(x => x.id === (o.svc ?? 'mtm')) ?? ctx?.svc?.[0]) : undefined;
+  // xizmat radiusi varagʻida: uchastkadagi (yoki eng yaqin xizmat koʻrsatuvchi) obyektning radius doirasi ramkaga toʻliq sigʻsin
+  if (K === 'xizmat' && SV && SV.r > 0 && SV.src.length) {
+    const sx0 = bx0, sx1 = bx1, sy0 = by0, sy1 = by1, Rr = SV.r;
+    const dSite = (p: XY) => Math.hypot(Math.max(sx0 - p[0], 0, p[0] - sx1), Math.max(sy0 - p[1], 0, p[1] - sy1));
+    let focus = SV.src.filter(p => dSite(p) <= 50);
+    if (!focus.length) {
+      let best: XY | null = null, bd = Rr;
+      for (const p of SV.src) { const d = dSite(p); if (d <= bd) { bd = d; best = p; } }
+      if (best) focus = [best];
+    }
+    for (const p of focus) {
+      bx0 = Math.min(bx0, p[0] - Rr); bx1 = Math.max(bx1, p[0] + Rr);
+      by0 = Math.min(by0, p[1] - Rr); by1 = Math.max(by1, p[1] + Rr);
+    }
+  }
   const cx = o.center?.[0] ?? (bx0 + bx1) / 2, cy = o.center?.[1] ?? (by0 + by1) / 2;
   const rot = (o.rot ?? 0) * Math.PI / 180, cr = Math.cos(rot), sr = Math.sin(rot);
   // varaq oʻlchami: oʻng ustun (sarlavha, shartli belgilar, jadval, shtamp) — 26 %, 70…220 mm
@@ -688,7 +704,6 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   }
 
   // 4a. xizmat radiusi (02.11): piyoda tarmogʻi boʻylab eng yaqin obyektgacha masofa — 4 oraliq, obyektlar, turar joy binolari
-  const SV = K === 'xizmat' ? (ctx?.svc?.find(x => x.id === (o.svc ?? 'mtm')) ?? ctx?.svc?.[0]) : undefined;
   if (K === 'xizmat' && SV) {
     const Rr = SV.r, bands: [number, string, string][] = [[Rr * 0.5, '#1a9850', `≤ ${Math.round(Rr * 0.5)} m`], [Rr, '#91cf60', `${Math.round(Rr * 0.5)}–${Rr} m`], [Rr * 1.5, '#fdae61', `${Rr}–${Math.round(Rr * 1.5)} m`], [Infinity, '#d73027', `> ${Math.round(Rr * 1.5)} m`]];
     const inV = (p: XY) => Math.abs(p[0] - cx) < R && Math.abs(p[1] - cy) < R;
