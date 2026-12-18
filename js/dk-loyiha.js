@@ -11,6 +11,8 @@
   var T = function (t) { return window.kpsT ? window.kpsT(t) : t; };
   var KEEP = ['tip', 'meros', 'visorPass', 'step', 'door', 'sub3', 'show2', 'night', 'snap', 'lines', 'bezak', 'windows', 'signs', 'sel', 'nextId', 'newType', 'tipFromMap'];
   var REG = 'svcp:dk';
+  /* 18.12 (xavfsizlik auditi G1): joy tipi faqat maʼlum kod (U1…U7, M1…M5, O1…O4, P1…P5) — URL yoki saqlangan holatdagi boshqa qiymat HTML ga tushmasin */
+  var TIP_RE = /^[UMOP][1-9]$/;
 
   /* ---------- roʻyxat (svcp:dk — app/storage/svcprojects bilan bir xil shakl) ---------- */
   function list() { try { var a = JSON.parse(localStorage.getItem(REG) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.id === 'string'; }) : []; } catch (e) { return []; } }
@@ -91,7 +93,7 @@
     var waits = [], st = dec(rec.S || {}, waits), im = null;
     if (rec.img) { im = new Image(); waits.push(new Promise(function (ok) { im.onload = im.onerror = function () { ok(); }; })); im.src = rec.img; }
     return Promise.all(waits).then(function () {
-      KEEP.forEach(function (k) { if (k in st) S[k] = st[k]; });
+      KEEP.forEach(function (k) { if (k in st && !(k === 'tip' && !TIP_RE.test(String(st[k])))) S[k] = st[k]; });
       S.sample = false; S.F = null; S.Fb = null; S.view = null;
       if (im && im.naturalWidth) { var C = document.createElement('canvas'); C.width = im.naturalWidth; C.height = im.naturalHeight; C.getContext('2d').drawImage(im, 0, 0); S.src = C; lastSrc = C; lastImg = rec.img; }
       else { S.src = null; S.step = 1; }
@@ -104,7 +106,7 @@
   function fresh() {
     S.sample = false; S.src = null; S.F = null; S.Fb = null; S.view = null; S.lines = null; S.signs = []; S.windows = []; S.bezak = false; S.sel = null; S.step = 1;
     S.door = { q: [], w: 100, h: 220 };
-    var tip = Q.get('tip'); if (tip) { S.tip = tip; S.tipFromMap = true; }
+    var tip = Q.get('tip'); if (tip && TIP_RE.test(tip)) { S.tip = tip; S.tipFromMap = true; }
   }
   function start() {
     var sh = document.getElementById('sampleTag'); if (sh) sh.hidden = true;

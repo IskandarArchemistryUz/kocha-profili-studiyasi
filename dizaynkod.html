@@ -680,7 +680,7 @@ const esc=t=>String(t??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&g
 function renderSteps(){
   const can=n=>n===1||(n===2&&S.src)||(n>=3&&S.F);
   /* 2026-10-18: «Joy tipi» — umumiy yoʻlning 1-qadami (xarita sahifasi, dizaynkod-joy.html); peshlavha qadamlari 2–5 */
-  document.getElementById('steps').innerHTML=`<li><a class="jstep done" href="dizaynkod-joy.html" title="Joy tipini xaritada aniqlash"><span class="n">${KIC.i('check','',14)}</span>Joy tipi · ${S.tip}</a></li>`+STEPS.map((t,i)=>{const n=i+1;return`<li><button data-step="${n}" ${n===S.step?'aria-current="step"':''} class="${n<S.step?'done':''}" ${can(n)?'':'disabled'}><span class="n">${n<S.step?KIC.i('check','',14):n+1}</span>${t}</button></li>`;}).join("");
+  document.getElementById('steps').innerHTML=`<li><a class="jstep done" href="dizaynkod-joy.html" title="Joy tipini xaritada aniqlash"><span class="n">${KIC.i('check','',14)}</span>Joy tipi · ${esc(S.tip)}</a></li>`+STEPS.map((t,i)=>{const n=i+1;return`<li><button data-step="${n}" ${n===S.step?'aria-current="step"':''} class="${n<S.step?'done':''}" ${can(n)?'':'disabled'}><span class="n">${n<S.step?KIC.i('check','',14):n+1}</span>${t}</button></li>`;}).join("");
 }
 document.getElementById('steps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b||b.disabled)return;go(+b.dataset.step);});
 function go(n){resetZoom();
