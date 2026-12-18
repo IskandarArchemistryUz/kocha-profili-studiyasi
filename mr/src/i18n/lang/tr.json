@@ -9882,5 +9882,17 @@
 "Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).": "Açı bu paftada saklanır. «Sahnedeki gibi» sahnede döndürdüğünüz görünümü alır. Görüntü sahneden alınır (ölçeksiz).",
 "Varaq va shtamp": "Pafta ve antet",
 "nuqtani sudrang": "noktayı sürükleyin",
-"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": "Master plandan: ${n} — avlu ayrılmadı, ada sınırı alındı"
+"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": "Master plandan: ${n} — avlu ayrılmadı, ada sınırı alındı",
+"tayyorlanmoqda…": "hazırlanıyor…",
+"Joylashuv va hudud": "Konum ve alan",
+"Bosh reja va zonalar": "Ana plan ve bölgeler",
+"Tahlil va cheklovlar": "Analiz ve kısıtlar",
+"Transport va xizmat radiuslari": "Ulaşım ve hizmet yarıçapları",
+"Aholi, iqtisod va meʼyorlar": "Nüfus, ekonomi ve normlar",
+"Kvartiralar va uylar": "Daireler ve evler",
+"Aksonometriya va kesimlar": "Aksonometri ve kesitler",
+"Boshqa xizmatlardan": "Diğer hizmetlerden",
+"Boshqa materiallar": "Diğer malzemeler",
+"hammasini olib tashlash": "tümünü kaldır",
+"hammasini qoʻshish": "tümünü ekle"
 }

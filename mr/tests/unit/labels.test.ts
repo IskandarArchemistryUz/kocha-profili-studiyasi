@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { freeRect, pickLevel, blockSize, labelLines, screenScale, mainAngle } from '../../src/core/labels';
+import { freeRect, pickLevel, blockSize, labelLines, screenScale, mainAngle, labelRect, layoutLabel, placeLabel, boxesOverlap, type LabelBox } from '../../src/core/labels';
 import type { XY } from '../../src/core/geo';
 
 const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -32,9 +32,36 @@ describe('Xarita yozuvlari (4.1)', () => {
     expect(pickLevel(r, 'D-1.23', 'Turar joy', '1,06 ga', 0.3, 12, 11, 1)).toBe(1);   // «Faqat kod» rejimi
   });
   it('matn bloki oʻlchami va masshtab chipi', () => {
-    expect(blockSize(labelLines(1, 'D-1', '', ''), 12, 11)).toEqual([0.6 * 12 * 3, 12]);
+    // 17.12: real kenglik (qalin mono 0,62 em) + halo va zaxira (0,3 + 0,2 har tomonda); balandlik — ascent + descent
+    const [w, h] = blockSize(labelLines(1, 'D-1', '', ''), 12, 11);
+    expect(w).toBeCloseTo((0.62 * 2 + 0.52) * 12 + 1, 5); expect(h).toBeCloseTo(12 + 1, 5);
     expect(Math.round(screenScale(0.6))).toBe(2268);
     expect(mainAngle([[0, 0], [10, 10], [0, 20], [-1, 10]])).toBeCloseTo(Math.PI / 4, 5);
+  });
+});
+
+/** 17.12 (egasi: «harflar bir-birining ustiga tushmasin, vertikal boʻlmasin») */
+describe('Varaq yozuvlari: toʻqnashuv va burchak', () => {
+  it('kirill va qalin kod lotincha 0,6 em dan kengroq oʻlchanadi', () => {
+    const ru = layoutLabel(['D-4.2', 'Жильё', '2,37 га'], 3.5, 2.5), old = 0.6 * 3.5 * 5;
+    expect(ru.outerWidth).toBeGreaterThan(old);
+    // qatorlar ink qutilari ustma-ust emas: har keyingi baseline − ascent ≥ oldingi baseline + descent
+    for (let i = 1; i < ru.lines.length; i++) expect(ru.lines[i].baseline - 0.76 * ru.lines[i].fontSize).toBeGreaterThan(ru.lines[i - 1].baseline + 0.22 * ru.lines[i - 1].fontSize);
+  });
+  it('tor uzun daha: yozuv sahifada 45° dan ortiq burilmaydi (vertikal emas)', () => {
+    for (const deg of [0, 10, 30, 44, 46, 60, 80, 90, -60]) for (const rotDeg of [0, 25, -40]) {
+      const r = labelRect({ c: [0, 0], w: 8, h: 80, ang: deg * Math.PI / 180 }, rotDeg * Math.PI / 180)!;
+      let a = r.ang - rotDeg * Math.PI / 180; while (a > Math.PI / 2) a -= Math.PI; while (a <= -Math.PI / 2) a += Math.PI;
+      expect(Math.abs(a)).toBeLessThanOrEqual(Math.PI / 4 + 1e-9);
+    }
+  });
+  it('bir joyga ikki yozuv: ikkinchisi siljiydi yoki chiqmaydi, hech qachon ustma-ust emas', () => {
+    const rect = { c: [0, 0] as [number, number], w: 60, h: 40, ang: 0 }, placed: LabelBox[] = [];
+    for (const code of ['D-1', 'D-4.2', 'D-12', 'D-12.3', 'D-7']) {
+      const b = placeLabel(rect, layoutLabel([code, 'Тұрғын', '2,06 га'], 3.5, 2.5), placed, code);
+      if (b) { expect(placed.some(o => boxesOverlap(o, b))).toBe(false); placed.push(b); }
+    }
+    expect(placed.length).toBeGreaterThan(1);
   });
 });
 

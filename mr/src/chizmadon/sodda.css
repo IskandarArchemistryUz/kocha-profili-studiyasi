@@ -56,3 +56,45 @@
 .ch-lv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ch-lvn{min-height:2.6em}
 .ch-lv[aria-busy=true]{opacity:.6;cursor:progress}
+/* 17.12 kirish oynasi: «Loyihadan tayyor» — mavzular boʻyicha yigʻiladigan guruhlar */
+.ch-stgs{display:flex;flex-direction:column;gap:6px}
+.ch-stg{padding:0;overflow:hidden}
+.ch-stg-h{display:flex;align-items:center;gap:0;padding:0 !important;min-height:42px}
+.ch-stg-ck{flex:none;display:grid;place-items:center;width:42px;min-height:42px;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
+.ch-stg-ck[aria-pressed=mixed] .cb{background:var(--ink);box-shadow:none}
+.ch-stg-t{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px 0 0;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:13.5px;text-align:left;cursor:pointer}
+.ch-stg-t .k{flex:1;min-width:0}
+.ch-stg-t .num{font:500 11.5px var(--font-mono,'IBM Plex Mono',monospace);font-style:normal;color:var(--muted)}
+.ch-stg-t svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;transform:rotate(-90deg)}
+.ch-stg.open .ch-stg-t svg{transform:none}
+.ch-stg-t:hover,.ch-stg-ck:hover{background:var(--fill)}
+.ch-stg > .ch-ck{padding-left:42px}
+.ch-stg > .ch-ck[hidden]{display:none}
+
+/* 17.12 (egasi: «harflar ustma-ust tushmasin, vertikal boʻlmasin»; Gemini kanvasi asosida, Claude tekshirgan):
+   kirish oynasi — sarlavha qotgan, ikki ustun alohida aylanadi, pastki qator (format + «Albomni tuzish») doim koʻrinadi */
+.ch-start .ch-stbox{overflow:hidden;height:auto}
+.ch-start .ch-stbody{flex:1 1 auto;min-height:0;grid-template-columns:minmax(300px,340px) minmax(0,1fr)}
+.ch-start .ch-stl,.ch-start .ch-str{min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;padding-right:4px}
+.ch-start .ch-stf{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:8px 0 2px;margin-top:auto;box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
+.ch-tk-list,.ch-left .ch-scroll{overflow-anchor:none;overscroll-behavior:contain}
+/* daraja kartalari: uzun soʻz («Подробный», «Faisabilité») kartadan chiqmaydi */
+.ch-lv{min-width:0;padding:7px 9px}.ch-lv b,.ch-lv span{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.ch-stg-t .k,.ch-ck .k{min-width:0;overflow-wrap:anywhere}
+/* past ekran (1024 × 498): ortiqcha izohlar yashirinadi, qatorlar ixcham — roʻyxatda 6–8 qator koʻrinadi */
+@media (max-height:600px){
+  .ch-start{padding:8px}
+  .ch-start .ch-stbox{max-height:calc(100% - 4px);padding:10px 14px 10px;gap:8px;border-radius:16px}
+  .ch-sttop .t-small{display:none}
+  .ch-start .ch-stl,.ch-start .ch-str{gap:6px}
+  .ch-lv{min-height:38px;padding:5px 8px}.ch-lvn{display:none}
+  .ch-ck{min-height:32px}
+  .ch-famt .ft{height:60px}
+  .ch-tk-back{padding:8px}
+  .ch-tk{max-height:calc(100vh - 16px);border-radius:16px}
+  .ch-tk-h{padding:10px 16px 6px}.ch-tk-h .t-small{display:none}.ch-tk-h b{font-size:17px}
+  .ch-tk-lvl{padding:0 16px 6px}
+  .ch-tk-bar{padding:0 16px 8px;flex-wrap:nowrap}
+  .ch-tk-f{padding:8px 16px}
+}
+@media (max-width:760px){.ch-start .ch-stbody{grid-template-columns:1fr;overflow-y:auto}.ch-start .ch-stl,.ch-start .ch-str{overflow-y:visible}}

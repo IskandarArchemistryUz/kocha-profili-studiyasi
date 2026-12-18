@@ -9882,5 +9882,17 @@
 "Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).": "O ângulo é salvo nesta folha. «Como na cena» usa a vista girada na cena. A imagem vem da cena (sem escala).",
 "Varaq va shtamp": "Folha e carimbo",
 "nuqtani sudrang": "arraste o ponto",
-"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": "Do Plano diretor: ${n} — pátio não encontrado, limite da quadra usado"
+"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": "Do Plano diretor: ${n} — pátio não encontrado, limite da quadra usado",
+"tayyorlanmoqda…": "preparando…",
+"Joylashuv va hudud": "Localização e área",
+"Bosh reja va zonalar": "Plano diretor e zonas",
+"Tahlil va cheklovlar": "Análise e restrições",
+"Transport va xizmat radiuslari": "Transporte e raios de serviço",
+"Aholi, iqtisod va meʼyorlar": "População, economia e normas",
+"Kvartiralar va uylar": "Apartamentos e casas",
+"Aksonometriya va kesimlar": "Axonometria e cortes",
+"Boshqa xizmatlardan": "De outros serviços",
+"Boshqa materiallar": "Outros materiais",
+"hammasini olib tashlash": "remover tudo",
+"hammasini qoʻshish": "adicionar tudo"
 }

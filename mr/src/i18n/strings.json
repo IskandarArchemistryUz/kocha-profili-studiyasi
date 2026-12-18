@@ -9883,6 +9883,18 @@
 "Ishbilarmonlik markazi": ["","Business centre","Деловой центр"],
 "MTT hududi": ["","Preschool area","Территория дошкольных учреждений"],
 "Transport markazlari": ["","Transport hubs","Транспортные узлы"],
-"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": ["","From the Master plan: ${n} — no courtyard found, block boundary used","Из Мастер-плана: ${n} — двор не выделился, взята граница квартала"]
+"Master rejadan: ${n} — hovli ajralmadi, blok chegarasi olindi": ["","From the Master plan: ${n} — no courtyard found, block boundary used","Из Мастер-плана: ${n} — двор не выделился, взята граница квартала"],
+"tayyorlanmoqda…": ["","preparing…","готовится…"],
+"Joylashuv va hudud": ["","Location and area","Расположение и территория"],
+"Bosh reja va zonalar": ["","Master plan and zones","Генплан и зоны"],
+"Tahlil va cheklovlar": ["","Analysis and constraints","Анализ и ограничения"],
+"Transport va xizmat radiuslari": ["","Transport and service radii","Транспорт и радиусы обслуживания"],
+"Aholi, iqtisod va meʼyorlar": ["","Population, economics and norms","Население, экономика и нормы"],
+"Kvartiralar va uylar": ["","Apartments and houses","Квартиры и дома"],
+"Aksonometriya va kesimlar": ["","Axonometry and sections","Аксонометрия и разрезы"],
+"Boshqa xizmatlardan": ["","From other services","Из других сервисов"],
+"Boshqa materiallar": ["","Other materials","Прочие материалы"],
+"hammasini olib tashlash": ["","remove all","убрать все"],
+"hammasini qoʻshish": ["","add all","добавить все"]
 }
 }
