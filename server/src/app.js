@@ -279,8 +279,29 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
   app.get('/pay/config', async () => pay.config());
   app.post('/pay/order', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
-    try { return await pay.createOrder(u.id, req.body?.pack, req.body?.provider); }
+    if (payLimited(u, reply, 30)) return;
+    const b = req.body ?? {};
+    try { return await pay.createOrder(u.id, b.pack, b.provider, { project: b.project, areaHa: b.areaHa, back: b.back }); }
     catch (e) { if (e.code) return reply.code(e.code === 'provider_error' ? 502 : 400).send({ error: e.code, message: e.message }); throw e; }
+  });
+  // 18.12: Loyiha paketi narxi (pogʻona, asoschilar narxi, yangilash, «Bitta fayl» hisobi) — server hisobi
+  app.post('/pass/quote', async (req, reply) => {
+    const u = await requireUser(req, reply); if (!u) return;
+    if (payLimited(u, reply, 120)) return;
+    try { return await pay.passQuote(u.id, req.body?.project, req.body?.areaHa); }
+    catch (e) { if (e.code) return reply.code(400).send({ error: e.code, message: e.message }); throw e; }
+  });
+  app.get('/pass/founders', async () => { const used = await pay.foundersUsed(); return { used, left: Math.max(0, pay.config().pass.founders - used) }; });
+  // Egasi: hisob-faktura bilan toʻlangan paketni yozish (pochta + loyiha)
+  app.post('/owner/pass', async (req, reply) => {
+    const u = await requireUser(req, reply); if (!u) return;
+    if (!u.email || !OWN.has(u.email.toLowerCase())) return reply.code(403).send({ error: 'forbidden', message: 'faqat egasi uchun' });
+    if (limited(`opass:${u.id}`, 20)) return reply.code(429).send({ error: 'rate', message: 'juda koʻp soʻrov' });
+    const b = req.body ?? {};
+    const who = (await db.query(`SELECT id FROM users WHERE lower(email) = lower($1)`, [String(b.email ?? '').trim()])).rows[0];
+    if (!who) return reply.code(404).send({ error: 'no_user', message: 'bu pochta bilan hisob yoʻq' });
+    try { const r = await pay.invoicePass(Number(who.id), { project: b.project, areaHa: b.areaHa, kind: b.kind === 'file' ? 'file' : 'pass', amount: b.amount }); req.log.info({ invoicePass: { by: u.id, to: who.id, ...r } }, 'hisob-faktura: paket yozildi'); return r; }
+    catch (e) { if (e.code) return reply.code(400).send({ error: e.code, message: e.message }); throw e; }
   });
   app.get('/pay/order/:id', async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;

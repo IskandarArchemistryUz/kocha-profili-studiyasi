@@ -43,18 +43,22 @@ export async function logout(): Promise<void> { try { await call('/auth/logout',
 /* ---------- toʻlov: tanga toʻplamlari (Payme / Click) ---------- */
 export interface Pack { id: string; coins: number; uzs: number; usd: number }
 export interface PayCfg { payme: boolean; click: boolean; multicard?: boolean; packs: Pack[] }
-export interface Order { id: number; pack: string; coins: number; amount: number; provider: string; state: 'new' | 'paid' | 'cancelled' | 'refunded'; balance: number }
+export interface Order { id: number; pack: string; coins: number; amount: number; provider: string; state: 'new' | 'paid' | 'cancelled' | 'refunded'; balance: number; kind?: 'coins' | 'pass' | 'file'; project?: string | null; tier?: string | null }
 export const payConfig = (): Promise<PayCfg> => call<PayCfg>('/pay/config');
-export const createOrder = (pack: string, provider: 'payme' | 'click' | 'multicard'): Promise<{ orderId: number; amount: number; coins: number; url: string }> => call('/pay/order', { pack, provider });
+export const createOrder = (pack: string, provider: 'payme' | 'click' | 'multicard', opt: { project?: string; areaHa?: number; back?: string } = {}): Promise<{ orderId: number; amount: number; coins: number; url: string }> => call('/pay/order', { pack, provider, ...opt });
+/** 18.12: Loyiha paketi narxi (server hisobi) */
+export interface PassQuote { project: string; ha: number; tier: string; maxHa?: number | null; list?: number; founder?: boolean; foundersLeft?: number; credit?: number; uzs?: number; days?: number; renderCoins?: number; upgrade?: { from: string; paid: number; expiresAt: string } | null; renew?: { expiredAt: string; paid: number } | null; file?: { uzs: number; days: number }; have?: boolean; expiresAt?: string }
+export const passQuote = (project: string, areaHa = 0): Promise<PassQuote> => call('/pass/quote', { project, areaHa });
 export const orderStatus = (id: number): Promise<Order> => call<Order>(`/pay/order/${id}`);
 
 /* ---------- tanga sarfi: narx, toza eksport, haftalik sinov, tarix (account/pay.ts) ---------- */
 export const quote = (items: string[], areaHa = 0): Promise<{ coins: number; k: number; items: string[] }> => call('/quote', { items, areaHa });
-export const exportTicket = (items: string[], areaHa: number, stateHash: string, project?: string | null): Promise<{ ticket: string; price: number; charged: number; balance: number; repeat: boolean; capped?: boolean }> => call('/export/ticket', { items, areaHa, stateHash, project: project ?? undefined });
+export const exportTicket = (items: string[], areaHa: number, stateHash: string, project?: string | null): Promise<{ ticket: string; price: number; charged: number; balance: number; repeat: boolean; capped?: boolean; pass?: 'pass' | 'file'; filesLeft?: number; siteHa?: number }> => call('/export/ticket', { items, areaHa, stateHash, project: project ?? undefined });
 export const useTrial = (kind: string, ref?: string, project?: string | null, areaHa = 0): Promise<{ free: boolean; left: number; charged: number; balance: number; price?: number; capped?: boolean }> => call('/trial', { kind, ref, project: project ?? undefined, areaHa });
 /** 09.12: atrof hududi — narx maydondan serverda (bir hudud bir marta) */
 export const ctxAreaCharge = (areaHa: number, ref: string, project?: string | null): Promise<{ free: boolean; charged: number; price: number; balance: number; already?: boolean; capped?: boolean }> => call('/ctx/area', { areaHa, ref, project: project ?? undefined });
-export interface ProjInfo { spent: number; cap: number; k: number; genFree: number; siteHa?: number }
+export interface ProjInfo { spent: number; cap: number; k: number; genFree: number; siteHa?: number; ha?: number;
+  pass?: { tier: string; maxHa: number | null; expiresAt: string; covers: boolean } | null; passExpired?: { tier: string; expiredAt: string } | null; filesLeft?: number }
 export const projectInfo = (project: string, areaHa = 0): Promise<ProjInfo> => call('/project/info', { project, areaHa });
 export interface Prices { items: Record<string, { coins: number; mr: boolean }>; trials: Record<string, { coins: number; mr: boolean }>; trialsPerWeek: number; genFree: number }
 export const prices = (): Promise<Prices> => call<Prices>('/prices');

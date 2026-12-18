@@ -65,7 +65,14 @@ export async function handlePayReturn(): Promise<void> {
   for (let i = 0; i < 6; i++) {
     try {
       const o = await orderStatus(id);
-      if (o.state === 'paid') { await check(true); toast(tf('${n} tanga qoʻshildi. Balans: ${b}', { n: fmt(o.coins), b: fmt(o.balance) })); return; }
+      if (o.state === 'paid') {
+        await check(true);
+        if (o.kind === 'pass') toast(o.coins ? tf('Loyiha paketi faollashdi. +${n} tanga Render uchun', { n: fmt(o.coins) }) : tr('Loyiha paketi faollashdi'));
+        else if (o.kind === 'file') toast(tr('Bitta fayl tayyor — eksportda «Toza fayl» ni tanlang'));
+        else toast(tf('${n} tanga qoʻshildi. Balans: ${b}', { n: fmt(o.coins), b: fmt(o.balance) }));
+        dispatchEvent(new CustomEvent('kps-pass'));
+        return;
+      }
       if (o.state !== 'new') { toast(tr('Toʻlov bekor qilindi')); return; }
     } catch (x) { if (x instanceof ApiError && x.status === 401) return; }
     await new Promise(r => setTimeout(r, 2000));

@@ -5,7 +5,7 @@
    Multicard — docs.multicard.uz: POST /auth → token; POST /payment/invoice → checkout_url;
    «Callback (success)»: sign = md5(store_id + invoice_id + amount + secret), javob {success:true}; aks holda Multicard pulni qaytaradi. */
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { PACKS } from './prices.js';
+import { PACKS, PASS_TIERS, PASS_DAYS, PASS_FOUNDERS, PASS_RENDER, FILE_UZS, FILE_DAYS, FILE_CREDIT_DAYS, PASS_RENEW, REFUND_HOURS, tierFor, tierById, founderUzs } from './prices.js';
 
 export const PAYME_TIMEOUT = 43_200_000;   // 12 soat: yaratilgan, lekin bajarilmagan tranzaksiya eskiradi
 const ms = (d) => d.getTime();
@@ -42,19 +42,84 @@ const PE = {
 export function makePayments({ db, wallet, payme = null, click = null, multicard = null, returnUrl = 'https://archemistry.uz/app/', now = () => new Date(), fetchImpl = globalThis.fetch }) {
   const packById = (id) => PACKS.find((p) => p.id === id);
 
-  async function createOrder(userId, packId, provider) {
+  const err = (code, msg) => Object.assign(new Error(msg), { code });
+  const PROJ_RE = /^[\w-]{1,64}$/;
+  const DAY = 86_400_000;
+  /** Toʻlangan asoschilar paketlari soni */
+  const foundersUsed = async (q = db) => Number((await q.query(`SELECT count(DISTINCT (user_id, project))::int AS n FROM orders WHERE kind = 'pass' AND founder AND state = 'paid'`)).rows[0].n);
+
+  /**
+   * 18.12: Loyiha paketi / «Bitta fayl» narxi (server hisobi). Pogʻona — loyiha maydoni (oshib boradigan, project_spend.max_ha) boʻyicha.
+   * Faol paket bor va maydon pogʻonadan oshgan — yangilash: yangi narx − toʻlangani, muddat oʻsha qoladi.
+   * 14 kun ichida olingan «Bitta fayl» summasi paket narxidan ayiriladi.
+   */
+  async function passQuote(userId, project, areaHa = 0, q = db) {
+    if (!PROJ_RE.test(String(project ?? ''))) throw err('bad_project', 'loyiha identifikatori notoʻgʻri');
+    const ha = await wallet.areaOf(userId, project, areaHa);
+    const tier = tierFor(ha), t = now();
+    const used = await foundersUsed(q), founder = used < PASS_FOUNDERS;
+    const list = tier.uzs, base = founder ? founderUzs(list) : list;
+    const { rows } = await q.query(
+      `SELECT id, kind, tier, amount, starts_at, expires_at FROM project_pass WHERE user_id = $1 AND project = $2 AND revoked_at IS NULL AND expires_at > $3 ORDER BY expires_at DESC`,
+      [userId, project, t]);
+    const cur = rows.find((r) => r.kind === 'pass');
+    if (!cur) {   // muddati tugagan paket — 25 % ga uzaytirish (pogʻona yetsa)
+      const old = (await q.query(`SELECT tier, amount, expires_at FROM project_pass WHERE user_id = $1 AND project = $2 AND kind = 'pass' AND revoked_at IS NULL AND expires_at <= $3 ORDER BY expires_at DESC LIMIT 1`, [userId, project, t])).rows[0];
+      const ot = old && tierById(old.tier);
+      if (ot && PASS_TIERS.indexOf(ot) >= PASS_TIERS.indexOf(tier)) {
+        const uzs = Math.round(ot.uzs * PASS_RENEW / 1000) * 1000;
+        return { project, ha, tier: ot.id, maxHa: ot.maxHa, list: ot.uzs, founder: false, foundersLeft: Math.max(0, PASS_FOUNDERS - used), credit: 0, uzs, days: PASS_DAYS, renderCoins: 0, upgrade: null, renew: { expiredAt: new Date(old.expires_at).toISOString(), paid: old.amount }, file: { uzs: FILE_UZS, days: FILE_DAYS } };
+      }
+    }
+    const fileCredit = rows.filter((r) => r.kind === 'file' && t - new Date(r.starts_at) <= FILE_CREDIT_DAYS * DAY).reduce((a, r) => a + r.amount, 0);
+    let uzs = base, upgrade = null;
+    if (cur) {
+      const ct = tierById(cur.tier);
+      if (!ct || PASS_TIERS.indexOf(ct) >= PASS_TIERS.indexOf(tier)) return { project, ha, tier: cur.tier, have: true, expiresAt: new Date(cur.expires_at).toISOString() };
+      uzs = Math.max(0, base - cur.amount); upgrade = { from: cur.tier, paid: cur.amount, expiresAt: new Date(cur.expires_at).toISOString() };
+    }
+    const credit = Math.min(fileCredit, uzs);
+    uzs -= credit;
+    return { project, ha, tier: tier.id, maxHa: tier.maxHa, list, founder, foundersLeft: Math.max(0, PASS_FOUNDERS - used), credit, uzs, days: PASS_DAYS, renderCoins: upgrade ? 0 : PASS_RENDER, upgrade, file: { uzs: FILE_UZS, days: FILE_DAYS } };
+  }
+
+  async function createOrder(userId, packId, provider, opt = {}) {
+    if (packId === 'pass' || packId === 'file') return createPassOrder(userId, packId, provider, opt);
     const p = packById(packId);
     if (!p) throw Object.assign(new Error('nomaʼlum toʻplam'), { code: 'bad_pack' });
-    if (provider === 'payme' && !payme) throw Object.assign(new Error('Payme hali ulanmagan'), { code: 'provider_off' });
-    if (provider === 'click' && !click) throw Object.assign(new Error('Click hali ulanmagan'), { code: 'provider_off' });
-    if (provider === 'multicard' && !multicard) throw Object.assign(new Error('Karta orqali toʻlov hali ulanmagan'), { code: 'provider_off' });
-    if (!['payme', 'click', 'multicard'].includes(provider)) throw Object.assign(new Error('toʻlov usuli notoʻgʻri'), { code: 'bad_provider' });
+    checkProvider(provider);
     const { rows } = await db.query(
       `INSERT INTO orders (user_id, pack, coins, amount, provider) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
       [userId, p.id, p.coins, p.uzs, provider]);
     const id = Number(rows[0].id), back = `${returnUrl}${returnUrl.includes('?') ? '&' : '?'}tolov=${id}`;
     const url = provider === 'payme' ? paymeUrl(id, p.uzs, back) : provider === 'click' ? clickUrl(id, p.uzs, back) : await multicardInvoice(id, p, back);
     return { orderId: id, amount: p.uzs, coins: p.coins, url };
+  }
+
+  /** Paket yoki «Bitta fayl» buyurtmasi: summa serverda (passQuote), toʻlanganda markPaid paketni yozadi */
+  async function createPassOrder(userId, kind, provider, { project, areaHa = 0, back: backPath } = {}) {
+    checkProvider(provider);
+    const qt = await passQuote(userId, project, areaHa);
+    if (kind === 'pass' && qt.have) throw err('have_pass', 'bu loyihada paket allaqachon bor');
+    const amount = kind === 'file' ? FILE_UZS : qt.uzs;
+    if (!(amount > 0)) throw err('nothing_to_pay', 'toʻlov kerak emas');
+    const coins = kind === 'pass' ? qt.renderCoins : 0;
+    const { rows } = await db.query(
+      `INSERT INTO orders (user_id, pack, coins, amount, provider, kind, project, tier, founder) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [userId, kind === 'pass' ? `${qt.renew ? 'renew' : 'pass'}-${qt.tier}` : 'file', coins, amount, provider, kind, project, kind === 'pass' ? qt.tier : null, kind === 'pass' && qt.founder]);
+    const id = Number(rows[0].id);
+    const ret = typeof backPath === 'string' && /^\/[\w\-./#?=&%]*$/.test(backPath) && !backPath.startsWith('//') ? new URL(backPath, returnUrl).href : returnUrl;
+    const back = `${ret}${ret.includes('?') ? '&' : '?'}tolov=${id}`;
+    const name = kind === 'pass' ? `Archemistry Lab: Loyiha paketi (${PASS_DAYS} kun)` : 'Archemistry Lab: Bitta fayl';
+    const url = provider === 'payme' ? paymeUrl(id, amount, back) : provider === 'click' ? clickUrl(id, amount, back) : await multicardInvoice(id, { uzs: amount, coins, name }, back);
+    return { orderId: id, amount, coins, kind, tier: kind === 'pass' ? qt.tier : null, founder: kind === 'pass' && qt.founder, url };
+  }
+
+  function checkProvider(provider) {
+    if (provider === 'payme' && !payme) throw Object.assign(new Error('Payme hali ulanmagan'), { code: 'provider_off' });
+    if (provider === 'click' && !click) throw Object.assign(new Error('Click hali ulanmagan'), { code: 'provider_off' });
+    if (provider === 'multicard' && !multicard) throw Object.assign(new Error('Karta orqali toʻlov hali ulanmagan'), { code: 'provider_off' });
+    if (!['payme', 'click', 'multicard'].includes(provider)) throw Object.assign(new Error('toʻlov usuli notoʻgʻri'), { code: 'bad_provider' });
   }
 
   /* ================= Multicard ================= */
@@ -81,7 +146,7 @@ export function makePayments({ db, wallet, payme = null, click = null, multicard
       const d = await mcCall('/payment/invoice', {
         store_id: Number(String(multicard.storeId).replace(/\D/g, '')) || multicard.storeId, amount: a, invoice_id: String(orderId), lang: 'ru',
         return_url: back, callback_url: multicard.callbackUrl,
-        ofd: [{ qty: 1, price: a, total: a, mxik: multicard.mxik, package_code: multicard.packageCode, name: `Archemistry Lab: ${p.coins} tanga` }],
+        ofd: [{ qty: 1, price: a, total: a, mxik: multicard.mxik, package_code: multicard.packageCode, name: p.name ?? `Archemistry Lab: ${p.coins} tanga` }],
       });
       if (!d?.checkout_url) throw Object.assign(new Error('Multicard: toʻlov havolasi kelmadi'), { code: 'provider_error' });
       await db.query(`UPDATE orders SET ext_id = $1 WHERE id = $2`, [d.uuid ?? null, orderId]);
@@ -134,16 +199,53 @@ export function makePayments({ db, wallet, payme = null, click = null, multicard
   }
 
   async function orderOf(userId, id) {
-    const { rows } = await db.query(`SELECT id, pack, coins, amount, provider, state, created_at, paid_at FROM orders WHERE id = $1 AND user_id = $2`, [id, userId]);
+    const { rows } = await db.query(`SELECT id, pack, coins, amount, provider, state, created_at, paid_at, kind, project, tier FROM orders WHERE id = $1 AND user_id = $2`, [id, userId]);
     return rows[0] ? { ...rows[0], id: Number(rows[0].id) } : null;
   }
 
   /** Buyurtma toʻlandi (tranzaksiya ichida): holat va tanga — bir marta */
   async function markPaid(q, orderId) {
-    const { rows } = await q.query(`UPDATE orders SET state = 'paid', paid_at = now() WHERE id = $1 AND state = 'new' RETURNING user_id, coins, pack`, [orderId]);
+    const { rows } = await q.query(`UPDATE orders SET state = 'paid', paid_at = $2 WHERE id = $1 AND state = 'new' RETURNING user_id, coins, pack, kind, project, tier, amount`, [orderId, now()]);
     if (!rows[0]) return;
-    await q.query(`INSERT INTO ledger (user_id, delta, reason, ref, note) VALUES ($1, $2, 'payment', $3, $4) ON CONFLICT (user_id, reason, ref) DO NOTHING`,
-      [rows[0].user_id, rows[0].coins, `order:${orderId}`, rows[0].pack]);
+    const o = rows[0];
+    if (o.coins > 0) await q.query(`INSERT INTO ledger (user_id, delta, reason, ref, note) VALUES ($1, $2, 'payment', $3, $4) ON CONFLICT (user_id, reason, ref) DO NOTHING`,
+      [o.user_id, o.coins, `order:${orderId}`, o.pack]);
+    if (o.kind === 'pass' || o.kind === 'file') await grantPass(q, { userId: o.user_id, project: o.project, kind: o.kind, tier: o.tier, amount: o.amount, orderId, renew: String(o.pack).startsWith('renew-') });
+  }
+
+  /** Paketni yozish (toʻlov yoki egasining hisob-fakturasi). Yangilashda eski paket yopiladi, muddat saqlanadi. */
+  async function grantPass(q, { userId, project, kind, tier, amount, orderId = null, days = null, renew = false }) {
+    const t = now();
+    if (kind === 'file') {
+      await q.query(`INSERT INTO project_pass (user_id, project, kind, files_left, amount, order_id, starts_at, expires_at) VALUES ($1, $2, 'file', 1, $3, $4, $5, $6)`,
+        [userId, project, amount, orderId, t, new Date(t.getTime() + (days ?? FILE_DAYS) * DAY)]);
+      return;
+    }
+    const tr = tierById(tier);
+    const cur = (await q.query(`SELECT id, amount, expires_at FROM project_pass WHERE user_id = $1 AND project = $2 AND kind = 'pass' AND revoked_at IS NULL AND expires_at > $3 ORDER BY expires_at DESC LIMIT 1`, [userId, project, t])).rows[0];
+    const exp = cur ? new Date(cur.expires_at) : new Date(t.getTime() + (days ?? PASS_DAYS) * DAY);
+    if (cur) await q.query(`UPDATE project_pass SET revoked_at = $2 WHERE id = $1`, [cur.id, t]);
+    // 14 kun ichidagi «Bitta fayl» — paketga qoʻshildi (qayta ayirilmasin)
+    await q.query(`UPDATE project_pass SET revoked_at = $3 WHERE user_id = $1 AND project = $2 AND kind = 'file' AND revoked_at IS NULL AND starts_at >= $4`, [userId, project, t, new Date(t.getTime() - FILE_CREDIT_DAYS * DAY)]);
+    // uzaytirishda pogʻona qiymati (yangilash farqi uchun) — avvalgi paketniki
+    const prevVal = renew ? Number((await q.query(`SELECT amount FROM project_pass WHERE user_id = $1 AND project = $2 AND kind = 'pass' AND revoked_at IS NULL ORDER BY expires_at DESC LIMIT 1`, [userId, project])).rows[0]?.amount ?? 0) : 0;
+    await q.query(`INSERT INTO project_pass (user_id, project, kind, tier, max_ha, amount, order_id, starts_at, expires_at) VALUES ($1, $2, 'pass', $3, $4, $5, $6, $7, $8)`,
+      [userId, project, tr.id, tr.maxHa, renew ? Math.max(prevVal, amount) : (cur ? cur.amount : 0) + amount, orderId, t, exp]);
+  }
+
+  /** Bajarilgan toʻlovni qaytarish mumkinmi (paket/fayl ishlatilmagan va sovgʻa tangalar sarflanmagan) */
+  async function refundable(q, orderId) {
+    const o = (await q.query(`SELECT user_id, coins, kind, paid_at FROM orders WHERE id = $1`, [orderId])).rows[0];
+    // paket / fayl — toʻlovdan keyin REFUND_HOURS soat ichida
+    if ((o.kind === 'pass' || o.kind === 'file') && o.paid_at && now() - new Date(o.paid_at) > REFUND_HOURS * 3600e3) return null;
+    await q.query(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [o.user_id]);
+    const bal = (await q.query(`SELECT COALESCE(SUM(delta), 0)::int AS b FROM ledger WHERE user_id = $1`, [o.user_id])).rows[0].b;
+    if (bal < o.coins) return null;
+    if (o.kind === 'pass' || o.kind === 'file') {
+      const used = (await q.query(`SELECT 1 FROM project_pass WHERE order_id = $1 AND used_at IS NOT NULL`, [orderId])).rows.length;
+      if (used) return null;
+    }
+    return o;
   }
 
   /* ================= Payme ================= */
@@ -224,12 +326,11 @@ export function makePayments({ db, wallet, payme = null, click = null, multicard
         if (t.state < 0) return { transaction: String(t.id), cancel_time: Number(t.cancel_time), state: t.state };
         if (t.state === 1) { const c = await cancelTx(q, t, Number(p.reason) || null); return { transaction: String(c.id), cancel_time: c.cancel_time, state: c.state }; }
         // bajarilgandan keyin: tangalar hali ishlatilmagan boʻlsa — qaytariladi va tanga yechiladi
-        const o = (await q.query(`SELECT user_id, coins FROM orders WHERE id = $1`, [t.order_id])).rows[0];
-        await q.query(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [o.user_id]);
-        const bal = (await q.query(`SELECT COALESCE(SUM(delta), 0)::int AS b FROM ledger WHERE user_id = $1`, [o.user_id])).rows[0].b;
-        if (bal < o.coins) throw PE.cancel();
-        await q.query(`INSERT INTO ledger (user_id, delta, reason, ref, note) VALUES ($1, $2, 'refund', $3, 'payme') ON CONFLICT (user_id, reason, ref) DO NOTHING`,
+        const o = await refundable(q, t.order_id);
+        if (!o) throw PE.cancel();
+        if (o.coins > 0) await q.query(`INSERT INTO ledger (user_id, delta, reason, ref, note) VALUES ($1, $2, 'refund', $3, 'payme') ON CONFLICT (user_id, reason, ref) DO NOTHING`,
           [o.user_id, -o.coins, `order:${t.order_id}`]);
+        await q.query(`UPDATE project_pass SET revoked_at = $2 WHERE order_id = $1 AND revoked_at IS NULL`, [t.order_id, now()]);
         const c = await cancelTx(q, t, Number(p.reason) || null, 'refunded');
         return { transaction: String(c.id), cancel_time: c.cancel_time, state: c.state };
       });
@@ -306,8 +407,21 @@ export function makePayments({ db, wallet, payme = null, click = null, multicard
   }
 
   return {
-    config: () => ({ payme: !!payme, click: !!click, multicard: !!multicard, packs: PACKS }),
-    createOrder, orderOf, paymeRpc, multicardCallback,
+    config: () => ({ payme: !!payme, click: !!click, multicard: !!multicard, packs: PACKS, pass: { tiers: PASS_TIERS, days: PASS_DAYS, founders: PASS_FOUNDERS, renderCoins: PASS_RENDER, file: FILE_UZS, fileCreditDays: FILE_CREDIT_DAYS } }),
+    createOrder, orderOf, passQuote, foundersUsed,
+    /** Egasi: hisob-faktura orqali toʻlangan paket (buyurtma 'invoice', toʻlangan) */
+    async invoicePass(userId, { project, areaHa = 0, kind = 'pass', amount }) {
+      const qt = await passQuote(userId, project, areaHa);
+      if (kind === 'pass' && qt.have) throw err('have_pass', 'bu loyihada paket allaqachon bor');
+      const sum = Number.isInteger(amount) && amount > 0 ? amount : kind === 'file' ? FILE_UZS : qt.uzs;
+      return db.tx(async (q) => {
+        const { rows } = await q.query(
+          `INSERT INTO orders (user_id, pack, coins, amount, provider, kind, project, tier, founder) VALUES ($1, $2, $3, $4, 'invoice', $5, $6, $7, $8) RETURNING id`,
+          [userId, kind === 'pass' ? `pass-${qt.tier}` : 'file', kind === 'pass' ? qt.renderCoins : 0, sum, kind, project, kind === 'pass' ? qt.tier : null, kind === 'pass' && qt.founder]);
+        await markPaid(q, Number(rows[0].id));
+        return { orderId: Number(rows[0].id), tier: qt.tier, amount: sum, founder: kind === 'pass' && qt.founder };
+      });
+    }, paymeRpc, multicardCallback,
     clickPrepare: (r) => clickHandle(r, 0),
     clickComplete: (r) => clickHandle(r, 1),
     _clickSign: (r, a) => clickSign(r, a),
