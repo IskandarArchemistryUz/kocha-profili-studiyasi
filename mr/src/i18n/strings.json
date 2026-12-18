@@ -9895,6 +9895,23 @@
 "Boshqa xizmatlardan": ["","From other services","Из других сервисов"],
 "Boshqa materiallar": ["","Other materials","Прочие материалы"],
 "hammasini olib tashlash": ["","remove all","убрать все"],
-"hammasini qoʻshish": ["","add all","добавить все"]
+"hammasini qoʻshish": ["","add all","добавить все"],
+"Garaj": ["","Garage","Гараж"],
+"Turar uy": ["","House","Жилой дом"],
+"Turar joy binosi": ["","Residential building","Жилое здание"],
+"Savdo binosi": ["","Retail building","Торговое здание"],
+"Savdo-xizmat binosi": ["","Commercial building","Торгово-сервисное здание"],
+"Oliy taʼlim binosi": ["","University building","Здание вуза"],
+"Sanoat binosi": ["","Industrial building","Промышленное здание"],
+"Jamoat binosi": ["","Public building","Общественное здание"],
+"Overture Maps": ["","Overture Maps","Overture Maps"],
+"OSM: balandlik": ["","OSM: height","OSM: высота"],
+"OSM: qavatlar soni": ["","OSM: number of floors","OSM: этажность"],
+"Taxmin (tur va maydon boʻyicha)": ["","Estimate (by type and footprint)","Оценка (по типу и площади)"],
+"${n} qavat · ${h} m": ["","${n} fl. · ${h} m","${n} эт. · ${h} м"],
+"≈ ${n} qavat · ${h} m": ["","≈ ${n} fl. · ${h} m","≈ ${n} эт. · ${h} м"],
+"Manba: ${s}": ["","Source: ${s}","Источник: ${s}"],
+"OSM da koʻrish": ["","View in OSM","Открыть в OSM"],
+"Bino maʼlumoti": ["","Building info","Сведения о здании"]
 }
 }

@@ -9894,5 +9894,22 @@
 "Boshqa xizmatlardan": "De otros servicios",
 "Boshqa materiallar": "Otros materiales",
 "hammasini olib tashlash": "quitar todo",
-"hammasini qoʻshish": "añadir todo"
+"hammasini qoʻshish": "añadir todo",
+"Garaj": "Garaje",
+"Turar uy": "Vivienda",
+"Turar joy binosi": "Edificio residencial",
+"Savdo binosi": "Local comercial",
+"Savdo-xizmat binosi": "Edificio de comercio y servicios",
+"Oliy taʼlim binosi": "Edificio universitario",
+"Sanoat binosi": "Edificio industrial",
+"Jamoat binosi": "Edificio público",
+"Overture Maps": "Overture Maps",
+"OSM: balandlik": "OSM: altura",
+"OSM: qavatlar soni": "OSM: número de plantas",
+"Taxmin (tur va maydon boʻyicha)": "Estimación (por tipo y superficie)",
+"${n} qavat · ${h} m": "${n} plantas · ${h} m",
+"≈ ${n} qavat · ${h} m": "≈ ${n} plantas · ${h} m",
+"Manba: ${s}": "Fuente: ${s}",
+"OSM da koʻrish": "Ver en OSM",
+"Bino maʼlumoti": "Datos del edificio"
 }

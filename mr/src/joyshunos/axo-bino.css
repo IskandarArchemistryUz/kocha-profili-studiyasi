@@ -1,0 +1,9 @@
+/* 17.12: bosilgan bino kartochkasi (Gaaga 3D xaritasidagidek) — bino tepasida, chizma uslubida */
+.axo-bino{pointer-events:auto;display:flex;flex-direction:column;gap:2px;min-width:150px;max-width:230px;padding:8px 26px 8px 10px;border:1px solid var(--line);border-left:3px solid #ff6a00;border-radius:6px;background:var(--surface);box-shadow:var(--sh-card);font-size:11.5px;line-height:1.35;color:var(--ink)}
+.axo-bino b{font-size:12.5px;font-weight:700}
+.axo-bino span{font-variant-numeric:tabular-nums}
+.axo-bino small{font-size:10.5px;color:var(--muted)}
+.axo-bino a{font-size:10.5px;color:var(--accent,#2f6fdb);text-decoration:none;margin-top:2px}
+.axo-bino a:hover{text-decoration:underline}
+.axo-bino .x{position:absolute;top:3px;right:3px;width:20px;height:20px;border:0;border-radius:4px;background:none;color:var(--muted);font-size:15px;line-height:1;cursor:pointer}
+.axo-bino .x:hover{background:var(--line);color:var(--ink)}
