@@ -113,7 +113,7 @@ export interface Yard {
   /** hovliga kirishlar (genplanda): arka, binolar oraligʻi (torets orasidan), podyezd — p nuqta, d hovli tomon yoʻnalish (birlik) */
   entries?: Entry[];
   /** yongʻin-qutqaruv yoʻlagi hovlida (faqat kerak boʻlsa): lane — qoplama, w — eni, d — devorgacha (ichki chetidan), hmax — eng baland bino */
-  fire?: { lane: XY[][][]; w: number; d: number; hmax: number; area: number;
+  fire?: { lane: XY[][][]; w: number; d: number; hmax: number; area: number; /** 18.12: graf tarmogʻida boshi berk uch yoʻq — aylanish maydonchasi kerak emas */ through?: boolean;
     /** 07.11 (c69): kvartal chetidagi ogʻizlar; cross — trotuar/yashil tasma orqali qatnov qismigacha oʻtish; curbs — pasaytirilgan bordyur;
      *  turns — boshi berk boʻlak uchida aylanish maydonchasi; unreached — loyiha koʻchasi tomonida qatnov qismiga yetmagan ogʻizlar soni */
     mouths?: FireMouth[]; cross?: XY[][][]; curbs?: [XY, XY][]; turns?: XY[][][]; unreached?: number };
@@ -346,7 +346,7 @@ function fireLinks(doc: Project, plan: ReturnType<typeof computePlan>, bl: Own[]
     for (const poly of y.fire.lane) {
       if (poly.length > 1 || !poly[0]) continue;
       const R = poly[0], ms = mouths.filter(m => R.some(q => Math.hypot(q[0] - m.p[0], q[1] - m.p[1]) < m.w));
-      if (!ms.length) continue;
+      if (!ms.length || y.fire.through) continue;
       let far: XY = R[0], fd = -1; for (const q of R) { const d = Math.min(...ms.map(m => Math.hypot(q[0] - m.p[0], q[1] - m.p[1]))); if (d > fd) { fd = d; far = q; } }
       if (fd < 25) continue;
       const m0 = ms[0], u: XY = [far[0] - m0.p[0], far[1] - m0.p[1]], L = Math.hypot(u[0], u[1]) || 1, a: XY = [u[0] / L, u[1] / L], e: XY = [-a[1], a[0]], h = FIRE_TURN / 2;
@@ -580,7 +580,7 @@ type Own = { b: Building; r: XY[] };
  *  676-band — yoʻlak va bino orasida daraxt qatorlari, toʻsiqlar yoʻq.
  * H < 28 m binolar uchun bitta uzun tomon (koʻcha) yetarli deb olinadi — hovli yoʻlagi chizilmaydi. Eskiz: aniq trassa — loyihachi.
  */
-function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arches: Own[] = [], B?: Polygon, roof?: { extra: MultiPolygon[] }, park: Polygon[] = [], street?: FireStreetCtx): { mp: MultiPolygon; w: number; d: number; hmax: number; tall: Own[] } | null {
+function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arches: Own[] = [], B?: Polygon, roof?: { extra: MultiPolygon[] }, park: Polygon[] = [], street?: FireStreetCtx): { mp: MultiPolygon; w: number; d: number; hmax: number; tall: Own[]; through?: boolean } | null {
   const H = (x: Own) => bLevels(st, x.b).top;
   // 666-band: F1.3 (turar joy) H ≥ 28 m; stilobat tomida jamoat binolari (F2, F3, F4.2–F4.4) H ≥ 18 m ham
   const tall = own.filter(x => x.b.floors > 0 && (useDef(x.b.use).res > 0 ? H(x) >= 28 : !!roof && H(x) >= 18));
@@ -590,14 +590,31 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
   // yoʻlak uzluksiz halqa boʻlsin: past binolar atrofida ham (mashina aylanib chiqadi), arkalardan yoʻlakka ulanish
   const all = own.filter(x => x.b.floors > 0);
   let mp = !free.length ? [] as MultiPolygon : tryOp(() => polygonClipping.intersection(polygonClipping.difference(buf(all, d + w), buf(all, d)), free), [] as MultiPolygon);
-  let graphed = false, gMouths: XY[] = [];   // 18.12: tarmoq firegraph orqali tanlandi — ogʻizlar grafda tanlangan, oraliq bogʻlovchilar qoʻshilmaydi
+  let graphed = false, gMouths: XY[] = [], through = false;   // 18.12: tarmoq firegraph orqali tanlandi — ogʻizlar grafda tanlangan, oraliq bogʻlovchilar qoʻshilmaydi
   // 17.12: tasma oʻrniga toʻgʻri oʻq chiziqlari tarmogʻi (core/firenet.ts); tarmoq chiqmasa — avvalgi tasma
   if (B && free.length && !roof) {
     let segs = fireNet(all.map(x => x.r), all.map(() => true), open(B[0]), park.map(p => open(p[0])), w, d);
     // 18.12: oʻq chiziqlaridan planar graf (core/firegraph.ts) — meʼyor talab qilgan fasadlar qoplanadi, ular orasi eng qisqa yoʻl bilan
     // ulanadi, ortiqcha halqa va boshi berk dumlar tushib qoladi. Graf yomonroq qoplasa yoki koʻchaga chiqmasa — avvalgi toʻliq tarmoq.
     if (street && segs.length) { const g = fireGraphSegs(segs, open(B[0]), all, tall, H, w, street); graphed = g.segs !== segs; segs = g.segs; gMouths = g.mouths; }
-    const net = segs.length ? safeUnion(segs.map(sg => corridor(sg, w / 2))) : [];
+    // boshi berk uch: bitta kesmaga tegadigan, tanlangan ogʻiz boʻlmagan uch
+    const kk = (p: XY) => Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10), dg = new Map<string, number>(); for (const s of segs) for (const p of s) dg.set(kk(p), (dg.get(kk(p)) ?? 0) + 1);
+    through = graphed && segs.every(s => s.every(p => dg.get(kk(p))! > 1 || gMouths.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 1)));
+    // 18.12 (egasi: «ikki yoʻlak orasida tor maysa — qoʻsh halqa boʻlmasin»): parallel ikki yoʻlak orasidagi < 6 m maysa tasmasi
+    // qoplama bilan toʻldiriladi — bitta keng yoʻlak koʻrinadi; har yoʻlak oʻz fasadidan 675-band oraligʻida qoladi
+    const fill: MultiPolygon[] = [];
+    if (graphed) for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const A = segs[i], Bq = segs[j], la = Math.hypot(A[1][0] - A[0][0], A[1][1] - A[0][1]); if (la < 1) continue;
+      const u: XY = [(A[1][0] - A[0][0]) / la, (A[1][1] - A[0][1]) / la], n: XY = [-u[1], u[0]];
+      const lb = Math.hypot(Bq[1][0] - Bq[0][0], Bq[1][1] - Bq[0][1]); if (lb < 1) continue;
+      if (Math.abs(u[0] * (Bq[1][1] - Bq[0][1]) / lb - u[1] * (Bq[1][0] - Bq[0][0]) / lb) > 0.035) continue;
+      const off = (p: XY) => (p[0] - A[0][0]) * n[0] + (p[1] - A[0][1]) * n[1], pr = (p: XY) => (p[0] - A[0][0]) * u[0] + (p[1] - A[0][1]) * u[1];
+      const s = (off(Bq[0]) + off(Bq[1])) / 2; if (Math.abs(s) <= w + 0.2 || Math.abs(s) >= w + 6) continue;
+      const lo = Math.max(0, Math.min(pr(Bq[0]), pr(Bq[1]))), hi = Math.min(la, Math.max(pr(Bq[0]), pr(Bq[1]))); if (hi - lo < 6) continue;
+      const at = (q: number): XY => [A[0][0] + u[0] * q + n[0] * s / 2, A[0][1] + u[1] * q + n[1] * s / 2];
+      fill.push(corridor([at(lo), at(hi)], Math.abs(s) / 2));
+    }
+    const net = segs.length ? safeUnion([...segs.map(sg => corridor(sg, w / 2)), ...fill]) : [];
     const lim = tryOp(() => polygonClipping.difference(B, ...all.map(x => [close(x.r)] as Polygon), ...park), [] as MultiPolygon);
     const cut = net.length ? tryOp(() => polygonClipping.intersection(net, lim), [] as MultiPolygon) : [];
     if (cut.length) mp = cut;
@@ -647,7 +664,7 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     if (strip.length) mp = tryOp(() => polygonClipping.difference(mp, strip), mp).filter(p => area(open(p[0])) >= w * 12);
   }
   if (B && mp.length) { const ob = open(B[0]), reach = mp.filter(p => open(p[0]).some(q => ringD(q, ob) < 1.5)); if (reach.length) mp = reach; }
-  return { mp, w, d, hmax, tall: all };   // tall — daraxt cheklovi uchun: yoʻlak butun halqa boʻylab   // mp boʻsh — hovlida joy yetmadi (meʼyorlar roʻyxatida «mos emas»)
+  return { mp, w, d, hmax, tall: all, ...(through ? { through } : {}) };   // tall — daraxt cheklovi uchun: yoʻlak butun halqa boʻylab   // mp boʻsh — hovlida joy yetmadi (meʼyorlar roʻyxatida «mos emas»)
 }
 
 /**
@@ -927,7 +944,7 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
     }
     return {
       block: bi, paving: toMP(paveAll), green: gR, paths: toMP(pathsIn), play, trees,
-      ...(fire ? { fire: { lane: toMP(fire.mp), w: fire.w, d: fire.d, hmax: fire.hmax, area: mpArea(fire.mp) } } : {}),
+      ...(fire ? { fire: { lane: toMP(fire.mp), w: fire.w, d: fire.d, hmax: fire.hmax, area: mpArea(fire.mp), ...(fire.through ? { through: true } : {}) } } : {}),
       areas: { block: blk.area, paving: mpArea(paveAll) + (fire ? mpArea(fire.mp) : 0), green: mpArea(green), play: play.reduce((t, q) => t + q.area, 0), paths: mpArea(pathsIn) },
     };
 }
@@ -979,20 +996,50 @@ function fireGraphSegs(segs: [XY, XY][], block: XY[], all: Own[], tall: Own[], H
   const dem = tryOp(() => extractFacadeDemands(tall.map((x, i) => ({ id: 'b' + i, ring: x.r, height: H(x), isRes: useDef(x.b.use).res > 0 })), block, { w, carriage: ctx.carr, allBuildings: obstacles }), []);
   const S = tryOp(() => selectFireSubgraph(G, dem, block, w, { obstacles }), null);
   if (!S || !S.edges.length) return none;
-  const q0 = tryOp(() => measureFireGraphQuality(G, dem, w, { obstacles }), null), q1 = tryOp(() => measureFireGraphQuality(S, dem, w, { obstacles }), null);
-  if (!q0 || !q1 || q1.mouthCount < 1 || q1.connectedComponents > 1 || q1.uncoveredFacades > q0.uncoveredFacades) return none;
-  // qoʻshni (koʻchasiz) tomonga chiqqan va boshqa joyga olib bormaydigan uchlar — kesiladi (egasining 2-qoidasi)
-  let E = S.edges;
-  const bad = new Set(S.nodes.filter(n => (n.kind === 'mouth' && n.streetClass === 'neighbor') || (n.kind !== 'mouth' && ringD(n.p, block) < w / 2 + 2.5)).map(n => n.id));   // chetga tegib, koʻchaga chiqmaydigan uch ham
-  for (let changed = true; changed;) {
-    changed = false; const deg = new Map<number, number>(); for (const e of E) { deg.set(e.u, (deg.get(e.u) ?? 0) + 1); deg.set(e.v, (deg.get(e.v) ?? 0) + 1); }
-    const nx = E.filter(e => !((bad.has(e.u) && deg.get(e.u) === 1) || (bad.has(e.v) && deg.get(e.v) === 1)));
-    if (nx.length < E.length) { E = nx; changed = true; }
+  const q0 = tryOp(() => measureFireGraphQuality(G, dem, w, { obstacles }), null);
+  if (!q0) return none;
+  // ogʻizlar — selectFireSubgraph tanlagan ikkitasi (koʻcha bor tomon, qarama-qarshi afzal)
+  const keepP = S.nodes.filter(n => n.kind === 'mouth' && n.streetClass !== 'neighbor').map(n => n.p);
+  const isKeep = (p: XY) => keepP.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1);
+  // 18.12 (egasi: «boshi berk dumlar, ulanmagan uchlar boʻlmasin»): ikki nomzod — (a) tanlangan qism-graf, (b) toʻliq graf.
+  // Ikkalasida ham tanlanmagan ogʻizga yoki kvartal chetiga olib boruvchi dumlar rekursiv kesiladi; meʼyor qoplami, bogʻliqlik
+  // va ogʻiz saqlangan nomzodlardan boshi berk uchi eng kami (teng boʻlsa — qisqarogʻi) olinadi.
+  const prune = (g: typeof G) => {
+    let E = g.edges;
+    const bad = new Set(g.nodes.filter(n => (n.kind === 'mouth' && !isKeep(n.p)) || (n.kind !== 'mouth' && ringD(n.p, block) < w / 2 + 2.5)).map(n => n.id));
+    for (let changed = true; changed;) {
+      changed = false; const deg = new Map<number, number>(); for (const e of E) { deg.set(e.u, (deg.get(e.u) ?? 0) + 1); deg.set(e.v, (deg.get(e.v) ?? 0) + 1); }
+      const nx = E.filter(e => !((bad.has(e.u) && deg.get(e.u) === 1) || (bad.has(e.v) && deg.get(e.v) === 1)));
+      if (nx.length < E.length) { E = nx; changed = true; }
+    }
+    const F = { ...g, edges: E }, q = tryOp(() => measureFireGraphQuality(F, dem, w, { obstacles }), null);
+    return q && q.mouthCount >= 1 && q.connectedComponents <= 1 && q.uncoveredFacades <= q0.uncoveredFacades ? { F, q } : null;
+  };
+  const cands = [prune(S), prune(G)].filter((c): c is NonNullable<typeof c> => !!c)
+    .sort((a, b) => a.q.deadEndCount - b.q.deadEndCount || a.q.totalLength - b.q.totalLength);
+  if (!cands.length) return none;
+const { F } = cands[0], out: [XY, XY][] = graphToSegments(F), used = new Set(F.edges.flatMap(e => [e.u, e.v]));
+  // 18.12 (egasi: «ulanishlarda xato — boshi berk dumlar»): bir-biriga yaqin ikki boshi berk uch (ogʻiz emas) toʻgʻri kesma bilan
+  // ulanadi — dum halqaga aylanadi, aylanish maydonchasi kerak boʻlmaydi; kesma binoni kesib oʻtmasligi shart
+  const key = (p: XY) => Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10), dg = new Map<string, number>();
+  for (const s of out) for (const p of s) dg.set(key(p), (dg.get(key(p)) ?? 0) + 1);
+  const ends = out.flatMap(s => s).filter((p, i, a) => dg.get(key(p)) === 1 && !isKeep(p) && a.findIndex(q => key(q) === key(p)) === i);
+  const cross = (a: XY, b: XY, c: XY, d: XY) => { const o = (p: XY, q: XY, r: XY) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+  const blocked = (a: XY, b: XY) => obstacles.some(r => r.some((p, i) => cross(a, b, p, r[(i + 1) % r.length])) || pointIn([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [r]));
+  const done = new Set<string>();
+  for (const p of ends) {
+    if (done.has(key(p))) continue;
+    const q = ends.filter(q => q !== p && !done.has(key(q))).map(q => ({ q, d: Math.hypot(q[0] - p[0], q[1] - p[1]) })).filter(o => o.d <= 2 * w + 14 && !blocked(p, o.q)).sort((x, y) => x.d - y.d)[0];
+    if (q) { out.push([p, q.q]); done.add(key(p)); done.add(key(q.q)); continue; }
+    // juft topilmasa — eng yaqin boshqa yoʻlak kesmasiga (uchi emas, oʻrtasiga ham) ulanadi
+    let best: { c: XY; d: number } | null = null;
+    for (const s of out) {
+      if (key(s[0]) === key(p) || key(s[1]) === key(p)) continue;
+      const dx = s[1][0] - s[0][0], dy = s[1][1] - s[0][1], L2 = dx * dx + dy * dy; if (L2 < 1) continue;
+      const k = Math.max(0, Math.min(1, ((p[0] - s[0][0]) * dx + (p[1] - s[0][1]) * dy) / L2)), c: XY = [s[0][0] + k * dx, s[0][1] + k * dy], d = Math.hypot(c[0] - p[0], c[1] - p[1]);
+      if (d > 0.5 && d <= w + 10 && (!best || d < best.d) && !blocked(p, c)) best = { c, d };
+    }
+    if (best) { out.push([p, best.c]); done.add(key(p)); }
   }
-  // kesishdan keyin qayta oʻlchash (Codex koʻrib chiqishi, 18.12): qoplam, bogʻliqlik va ogʻiz saqlanmasa — zaxira
-  const SF = { ...S, edges: E }, qF = tryOp(() => measureFireGraphQuality(SF, dem, w, { obstacles }), null);
-  if (!qF || qF.mouthCount < 1 || qF.connectedComponents > 1 || qF.uncoveredFacades > q0.uncoveredFacades) return none;
-  const out = graphToSegments(SF);
-  const used = new Set(E.flatMap(e => [e.u, e.v]));
-  return out.length ? { segs: out, mouths: S.nodes.filter(n => n.kind === 'mouth' && n.streetClass !== 'neighbor' && used.has(n.id)).map(n => n.p) } : none;
+  return out.length ? { segs: out, mouths: F.nodes.filter(n => n.kind === 'mouth' && isKeep(n.p) && used.has(n.id)).map(n => n.p) } : none;
 }
