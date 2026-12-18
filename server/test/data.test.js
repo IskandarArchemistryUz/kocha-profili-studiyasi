@@ -45,6 +45,38 @@ describe('/data — hudud ma’lumoti keshi', () => {
     expect((await ov('[out:json];' + 'x'.repeat(9000))).statusCode).toBe(400);
     expect(calls).toHaveLength(0);
   });
+  it('18.12 (audit C43): faqat hudud bilan cheklangan soʻrov; katta bbox/around va butun dunyo soʻrovi — 400', async () => {
+    for (const q of ['[out:json];node[amenity=cafe];out;', '[out:json];nwr["amenity"~"^(a|b)$"];out;', '[out:json][bbox:30,60,45,75];way[building];out;',
+      '[out:json];(way["building"](41.3,69.2,41.31,69.21);node[amenity];);out;', '[out:json];node(around:900000,41,69)[amenity];out;', '[out:json];area[name="X"]->.a;node(area.a);out;']) {
+      const r = await ov(q); expect(r.statusCode, q).toBe(400); expect(r.json().error).toBe('bad_scope');
+    }
+    expect(calls).toHaveLength(0);
+    for (const q of ['[out:json][timeout:90][bbox:41.3,69.2,41.33,69.24];(way["building"];node["amenity"];);out geom;',
+      '[out:json][timeout:120];(way["building"](41.3,69.2,41.31,69.21);relation["water"](41.3,69.2,41.31,69.21););out geom;',
+      '[out:json][timeout:40];is_in(41.3,69.2)->.a;(way(pivot.a)[leisure~"^(park|garden)$"];);out geom tags;',
+      '[out:json][timeout:60];way(around:120,41.3,69.2)[highway="primary"];out geom;']) expect((await ov(q)).statusCode, q).toBe(200);
+  });
+  it('18.12 (audit C43): juda katta javob keshga ham, xotiraga ham olinmaydi — 502', async () => {
+    await app.close();
+    const big = async (url) => { calls.push(url); return new Response(new ReadableStream({ start(c) { const t = new TextEncoder(); c.enqueue(t.encode('{"elements":[],"pad":"')); for (let i = 0; i < 40; i++) c.enqueue(t.encode('x'.repeat(1024))); c.enqueue(t.encode('"}')); c.close(); } }), { status: 200 }); };
+    app = await buildApp({ db, pepper: 'p'.repeat(20), secret: 's'.repeat(40), secure: false, send: async () => {}, origins: ['https://archemistry.uz'],
+      data: { cache: makeCache({ dir }), fetchImpl: big, servers: ['https://a.test/api'], maxBytes: 16 * 1024 } });
+    expect((await ov(Q)).statusCode).toBe(502);
+    expect((await ov(Q)).headers['x-cache']).not.toBe('hit');
+  });
+  it('18.12 (audit C43): bir vaqtda tashqi soʻrovlar cheklangan — ortigʻi 503 busy (brauzer ochiq serverlarga oʻtadi)', async () => {
+    await app.close();
+    let open; const gate = new Promise((r) => { open = r; });
+    const slow = async (url) => { calls.push(url); await gate; return new Response(JSON.stringify({ elements: [] }), { status: 200 }); };
+    app = await buildApp({ db, pepper: 'p'.repeat(20), secret: 's'.repeat(40), secure: false, send: async () => {}, origins: ['https://archemistry.uz'],
+      data: { cache: makeCache({ dir }), fetchImpl: slow, servers: ['https://a.test/api'], maxJobs: 2 } });
+    const p = [1, 2].map((i) => ov(`[out:json];node(${i});out;`));
+    await new Promise((r) => setTimeout(r, 50));
+    const r3 = await ov('[out:json];node(3);out;');
+    expect(r3.statusCode).toBe(503); expect(r3.json().error).toBe('busy');
+    open(); expect((await Promise.all(p)).map((r) => r.statusCode)).toEqual([200, 200]);
+    expect((await ov('[out:json];node(3);out;')).statusCode).toBe(200);
+  });
   it('manbalar reyestri', async () => {
     const r = await app.inject({ method: 'GET', url: '/data/sources' });
     const ids = r.json().sources.map((s) => s.id);
