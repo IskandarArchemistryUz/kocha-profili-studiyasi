@@ -18,13 +18,52 @@ export const OVERPASS_SERVERS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 const MAX_Q = 8000;
+// 18.12 (audit C43): proksi faqat hudud soʻrovlariga — butun dunyo boʻyicha ogʻir soʻrov, katta javob va koʻp parallel ish yoʻq
+export const OVERPASS_MAX_SPAN = 0.5;       // bbox tomoni, gradus (Lab soʻrovlari ≤ ~0,1°)
+export const OVERPASS_MAX_AROUND = 20_000;  // around: radiusi, m
+export const OVERPASS_MAX_BYTES = 32 * 2 ** 20;
+export const OVERPASS_MAX_JOBS = 6;         // bir vaqtda tashqi soʻrovlar (keshdan javob cheklanmaydi)
+
+/** Soʻrov hududi cheklanganmi: [bbox:] sarlavhasi yoki har bir tanlov bayonotida (…) filtri; bbox/around oʻlchami chegarada. null — yaroqli, aks holda sabab. */
+export function overpassScopeError(q) {
+  const num = (v) => Number(v);
+  const boxes = [...q.matchAll(/\[bbox:\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/g), ...q.matchAll(/\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)/g)];
+  for (const m of boxes) {
+    const [s, w, n, e] = m.slice(1, 5).map(num);
+    if (![s, w, n, e].every(Number.isFinite) || n < s || e < w || n - s > OVERPASS_MAX_SPAN || e - w > OVERPASS_MAX_SPAN) return 'bbox';
+  }
+  for (const m of q.matchAll(/around(?:\.\w+)?\s*:\s*([\d.]+)/g)) if (!(num(m[1]) <= OVERPASS_MAX_AROUND)) return 'around';
+  if (/^\s*\[out:json\][^;]*\[bbox:/.test(q)) return null;   // sarlavhadagi bbox hamma bayonotni cheklaydi
+  // sarlavhasiz: har bir tanlov bayonotida (bbox / around / pivot / id / area.x / is_in) filtri boʻlsin
+  // qoʻshtirnoq ichidagi qiymatlar (regex qavslari) hisobga olinmaydi
+  const body = q.replace(/^\s*(\[[^\]]*\]\s*)+;?/, '').replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""');
+  for (const m of body.matchAll(/(?:^|[;(])\s*(node|way|rel|relation|nwr|nw|wr|nr|area)\b([^;]*)/g)) {
+    if (!/\(/.test(m[2])) return 'scope';
+  }
+  return null;
+}
 
 export const TREES_WFS = 'https://maps.tashkent.uz/greentashkent/geoserver/greentashkent_db/wfs';
 export const TREES_SPAN = 0.02;
 // shaxsga oid maydonlar (volunteer_id, dendrologist_id) soʻralmaydi (14.11.2026)
 const TREE_FIELDS = ['dbh_cm', 'crowndiameter_m', 'height_m', 'name_oz', 'name_ru', 'is_verified', 'geom'];
 
-export function registerData(app, { cache, fetchImpl = fetch, servers = OVERPASS_SERVERS, limited, timeoutMs = 25_000, overture = makeOverture({ fetchImpl }), era5 = null, power = null, powerWaitMs = 20_000, files = null }) {
+/** Javobni hajm chegarasi bilan oʻqish (butun javob xotiraga chegarasiz yigʻilmasin) */
+async function readCapped(r, max) {
+  const len = Number(r.headers?.get?.('content-length'));
+  if (len > max) throw new Error(`javob juda katta (${len} B)`);
+  if (!r.body?.getReader) { const t = await r.text(); if (Buffer.byteLength(t) > max) throw new Error('javob juda katta'); return t; }
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    n += value.byteLength;
+    if (n > max) { await rd.cancel().catch(() => {}); throw new Error(`javob juda katta (> ${max} B)`); }
+    parts.push(Buffer.from(value));
+  }
+  return Buffer.concat(parts).toString('utf8');
+}
+
+export function registerData(app, { cache, fetchImpl = fetch, servers = OVERPASS_SERVERS, limited, timeoutMs = 25_000, maxBytes = OVERPASS_MAX_BYTES, maxJobs = OVERPASS_MAX_JOBS, overture = makeOverture({ fetchImpl }), era5 = null, power = null, powerWaitMs = 20_000, files = null }) {
   // GET /data/file/:set/:name — tayyor maʼlumot fayllari (Landsat, narx, kadastr agregati) server nusxasidan — files.js
   if (files?.dir) registerFiles(app, { dir: files.dir, fetchImpl, limited, timeoutMs, now: files.now });
   app.get('/data/sources', async () => ({ sources: Object.keys(SOURCES).map(sourceInfo) }));
@@ -34,11 +73,15 @@ export function registerData(app, { cache, fetchImpl = fetch, servers = OVERPASS
     const q = typeof req.body?.data === 'string' ? req.body.data : '';
     // faqat JSON chiqaradigan, cheklangan hajmdagi so'rov (proksi suiiste'mol qilinmasin)
     if (!q || q.length > MAX_Q || !/^\s*\[out:json\]/.test(q)) return reply.code(400).send({ error: 'bad_request', message: 'Overpass so‘rovi [out:json] bilan boshlanishi kerak' });
+    const scope = overpassScopeError(q);
+    if (scope) return reply.code(400).send({ error: 'bad_scope', message: 'Overpass so‘rovi hudud bilan cheklangan bo‘lsin (bbox ≤ 0,5°, around ≤ 20 km)', scope });
     const src = SOURCES.osm, key = `overpass:${q}`;
     const hit = await cache.get(key, src.ttlDays);
     if (hit) return reply.header('content-type', 'application/json').header('x-cache', 'hit').header('x-source', 'osm').send(hit.body);
     if (limited?.(req.ip, 30)) return reply.code(429).send({ error: 'rate', message: 'Juda ko‘p so‘rov — birozdan keyin' });
     let job = inflight.get(key);
+    // brauzer bu holda ochiq Overpass serverlariga oʻzi oʻtadi (context/load.ts)
+    if (!job && inflight.size >= maxJobs) return reply.code(503).send({ error: 'busy', message: 'OSM proksisi band — birozdan keyin' });
     if (!job) {
       // Barcha serverlarga birdan (sayt 25.10: ketma-ket 4 × 60 s — brauzer/nginx 30 s da uzib qo'yardi, javob hech qachon yetib bormasdi);
       // birinchi yaroqli javob olinadi, qolganlari to'xtatiladi
@@ -49,7 +92,7 @@ export function registerData(app, { cache, fetchImpl = fetch, servers = OVERPASS
           try {
             const r = await fetchImpl(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'ArchemistryLab/1.0 (+https://archemistry.uz)' }, signal: ctls[i].signal });
             if (!r.ok) throw new Error(`${url} ${r.status}`);
-            const body = await r.text(), j = JSON.parse(body);
+            const body = await readCapped(r, maxBytes), j = JSON.parse(body);
             if (!Array.isArray(j.elements)) throw new Error(`${url}: ${String(j.remark ?? 'bo‘sh').slice(0, 80)}`);
             return { body, host: new URL(url).host };
           } finally { clearTimeout(t); }
