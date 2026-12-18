@@ -1,3 +1,4 @@
+import { safeSvg, safeSrc, safeAttr, safeId } from './safe';
 /**
  * Chizmadon (oldin «Albom», maket.html) — erkin taqdimot va diagramma muharriri. Qaror 2026-10-17: CH-Yagona —
  * Muharrir (A) + Albom (B) + Diagramma (C) bitta oynada. Hujjat loyiha bilan birga saqlanadi (Project.chizmadon).
@@ -148,15 +149,22 @@ const pt = (p: unknown): [number, number] | null => (Array.isArray(p) && p.lengt
 const TYPES: ElType[] = ['text', 'line', 'arrow', 'pen', 'rect', 'ellipse', 'poly', 'flow', 'zone', 'icon', 'row', 'image', 'map', 'legend', 'table'];
 
 const rect = (r: any): ChRect | null => (r && typeof r === 'object' && [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0 ? { x: r.x, y: r.y, w: r.w, h: r.h } : null);
+/** uslub: son va mantiqiy qiymatlar; satrlar faqat atributga xavfsiz boʻlsa (G2) */
+function normStyle(st: unknown): ChStyle {
+  if (!st || typeof st !== 'object') return {};
+  return Object.fromEntries(Object.entries(st as Record<string, unknown>).filter(([k, v]) => /^\w{1,30}$/.test(k) && (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || v === null || (typeof v === 'string' && safeAttr(v))))) as ChStyle;
+}
 function normEls(arr: unknown, layers: ChLayer[]): ChEl[] {
   const lids = new Set(layers.map(l => l.id));
   return (Array.isArray(arr) ? arr : []).slice(0, 5000).map((e: any): ChEl | null => {
     if (!e || typeof e !== 'object' || !TYPES.includes(e.t)) return null;
-    const el: ChEl = { id: typeof e.id === 'string' ? e.id : cid(), t: e.t, layer: lids.has(e.layer) ? e.layer : layers[0].id, style: typeof e.style === 'object' && e.style ? { ...e.style } : {} };
+    const el: ChEl = { id: safeId(e.id) ? e.id : cid(), t: e.t, layer: lids.has(e.layer) ? e.layer : layers[0].id, style: normStyle(e.style) };
     if (Array.isArray(e.pts)) el.pts = e.pts.map(pt).filter(Boolean).slice(0, 4000) as [number, number][];
     for (const k of ['x', 'y', 'w', 'h', 'rot', 'scale', 'natW', 'north'] as const) if (typeof e[k] === 'number' && Number.isFinite(e[k])) el[k] = e[k];
-    for (const k of ['text', 'icon', 'src', 'svg', 'name', 'preset', 'group'] as const) if (typeof e[k] === 'string') el[k] = e[k];
-    if (e.look) el.look = e.look; if (e.flipX) el.flipX = true; if (e.flipY) el.flipY = true;
+    for (const k of ['text', 'icon', 'name', 'preset', 'group'] as const) if (typeof e[k] === 'string') el[k] = e[k];
+    const src = safeSrc(e.src); if (src) el.src = src;
+    if (typeof e.svg === 'string') el.svg = safeSvg(e.svg);
+    if (typeof e.look === 'string' && /^[a-z]{1,20}$/.test(e.look)) el.look = e.look; if (e.flipX) el.flipX = true; if (e.flipY) el.flipY = true;
     if (e.row && typeof e.row === 'object') el.row = { kind: e.row.kind ?? 'tree', gap: num(e.row.gap, 8, 0.5, 500), size: num(e.row.size, 5, 0.5, 200), tree: e.row.tree, icon: e.row.icon };
     if (Array.isArray(e.vb) && e.vb.length === 4) el.vb = e.vb.map(Number) as ChEl['vb'];
     if (Array.isArray(e.rows)) el.rows = e.rows.slice(0, 200).map((r: any) => (Array.isArray(r) ? r.slice(0, 20).map((c: any) => String(c ?? '')) : []));
@@ -166,7 +174,7 @@ function normEls(arr: unknown, layers: ChLayer[]): ChEl[] {
 }
 function normLayers(arr: unknown): ChLayer[] {
   const layers: ChLayer[] = (Array.isArray(arr) ? arr : []).filter((l: any) => l && typeof l.id === 'string').slice(0, 50)
-    .map((l: any) => ({ id: l.id, name: str(l.name, 'Qatlam', 80), visible: l.visible !== false, locked: !!l.locked }));
+    .map((l: any) => ({ id: safeId(l.id) ? l.id : cid('l'), name: str(l.name, 'Qatlam', 80), visible: l.visible !== false, locked: !!l.locked }));
   return layers.length ? layers : defaultLayers();
 }
 function normAuto(x: any): ChAuto {
@@ -200,11 +208,11 @@ export function normDoc(o: unknown, title = ''): ChDoc {
   const pages: ChPage[] = (Array.isArray(x.pages) ? x.pages : []).slice(0, 200).map((p: any): ChPage | null => {
     if (!p || typeof p !== 'object') return null;
     const layers: ChLayer[] = (Array.isArray(p.layers) ? p.layers : []).filter((l: any) => l && typeof l.id === 'string').slice(0, 50)
-      .map((l: any) => ({ id: l.id, name: str(l.name, 'Qatlam', 80), visible: l.visible !== false, locked: !!l.locked }));
+      .map((l: any) => ({ id: safeId(l.id) ? l.id : cid('l'), name: str(l.name, 'Qatlam', 80), visible: l.visible !== false, locked: !!l.locked }));
     if (!layers.length) layers.push(...defaultLayers());
     const els = normEls(p.els, layers);
     const paper = (['A4', 'A3', 'A2', 'A1', 'A0', 'A0+', 'custom'] as ChPaper[]).includes(p.paper) ? p.paper : 'A3';
-    return { id: typeof p.id === 'string' ? p.id : cid('p'), name: str(p.name, 'Varaq', 120), paper, landscape: p.landscape !== false, ...(paper === 'custom' ? { w: num(p.w, 420, 50, 5000), h: num(p.h, 297, 50, 5000) } : {}), layers, els, ...(typeof p.tpl === 'string' ? { tpl: p.tpl } : {}) };
+    return { id: safeId(p.id) ? p.id : cid('p'), name: str(p.name, 'Varaq', 120), paper, landscape: p.landscape !== false, ...(paper === 'custom' ? { w: num(p.w, 420, 50, 5000), h: num(p.h, 297, 50, 5000) } : {}), layers, els, ...(typeof p.tpl === 'string' ? { tpl: p.tpl } : {}) };
   }).filter(Boolean) as ChPage[];
   d.pages = pages;
   d.auto = normAuto(x.auto);
@@ -216,7 +224,7 @@ export function normDoc(o: unknown, title = ''): ChDoc {
   d.title = str(x.title, title, 200);
   d.palette = str(x.palette, 'asosiy', 40);
   if (x.album && typeof x.album === 'object') d.album = { stamp: x.album.stamp !== false, numbering: x.album.numbering !== false, toc: !!x.album.toc, author: str(x.album.author, '', 120) };
-  if (Array.isArray(x.inbox)) d.inbox = x.inbox.filter((i: any) => i && typeof i.id === 'string').slice(-30).map((i: any) => ({ id: i.id, name: str(i.name, '', 120), kind: i.kind === 'scene' || i.kind === 'plan' ? i.kind : 'sheet', ...(typeof i.svg === 'string' ? { svg: i.svg } : {}), ...(Array.isArray(i.vb) ? { vb: i.vb.map(Number) } : {}), ...(typeof i.src === 'string' ? { src: i.src } : {}), w: num(i.w, 200, 1, 5000), h: num(i.h, 150, 1, 5000), ...(typeof i.scale === 'number' ? { scale: i.scale } : {}), ...(Number.isFinite(i.north) ? { north: Number(i.north) } : {}), ...(i.page === true ? { page: true } : {}), at: str(i.at, new Date().toISOString(), 40) }));
+  if (Array.isArray(x.inbox)) d.inbox = x.inbox.filter((i: any) => i && typeof i.id === 'string').slice(-30).map((i: any) => ({ id: safeId(i.id) ? i.id : cid('i'), name: str(i.name, '', 120), kind: i.kind === 'scene' || i.kind === 'plan' ? i.kind : 'sheet', ...(typeof i.svg === 'string' ? { svg: safeSvg(i.svg) } : {}), ...(Array.isArray(i.vb) ? { vb: i.vb.map(Number) } : {}), ...(safeSrc(i.src) ? { src: safeSrc(i.src) } : {}), w: num(i.w, 200, 1, 5000), h: num(i.h, 150, 1, 5000), ...(typeof i.scale === 'number' ? { scale: i.scale } : {}), ...(Number.isFinite(i.north) ? { north: Number(i.north) } : {}), ...(i.page === true ? { page: true } : {}), at: str(i.at, new Date().toISOString(), 40) }));
   if (x.ui && typeof x.ui === 'object') d.ui = { ...d.ui, ...x.ui };
   return d;
 }

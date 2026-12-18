@@ -196,7 +196,7 @@ function rowEl(e: ChEl): string {
 function imageEl(e: ChEl, R: RenderCtx): string {
   const [x0, y0, x1, y1] = bbox(e); if (!e.src) return placeholder(e, R, 'Rasm');
   const id = `${R.idp}c${e.id}`;
-  return `<clipPath id="${id}"><rect x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}"/></clipPath><image x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}" preserveAspectRatio="xMidYMid slice" href="${e.src}" clip-path="url(#${id})"${opa(e.style.opacity)}/>`
+  return `<clipPath id="${id}"><rect x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}"/></clipPath><image x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}" preserveAspectRatio="xMidYMid slice" href="${esc(e.src)}" clip-path="url(#${id})"${opa(e.style.opacity)}/>`
     + (e.style.stroke ? `<rect x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}" fill="none" stroke="${e.style.stroke}" stroke-width="${n(e.style.width ?? 0.3)}"/>` : '');
 }
 function placeholder(e: ChEl, R: RenderCtx, label: string): string {
@@ -243,7 +243,7 @@ function mapEl(e: ChEl, R: RenderCtx): string {
   const id = `${R.idp}m${e.id}`;
   const frame = `<rect x="${n(x0)}" y="${n(y0)}" width="${n(w)}" height="${n(h)}" fill="none" stroke="${e.style.stroke ?? '#141414'}" stroke-width="${n(e.style.width ?? 0.25)}"/>`;
   const lbl = mapDeco(e, x0, y0, x1, y1);
-  if (e.src) return `<clipPath id="${id}"><rect x="${n(x0)}" y="${n(y0)}" width="${n(w)}" height="${n(h)}"/></clipPath><image x="${n(x0)}" y="${n(y0)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMid slice" href="${e.src}" clip-path="url(#${id})"/>${frame}${lbl}`;
+  if (e.src) return `<clipPath id="${id}"><rect x="${n(x0)}" y="${n(y0)}" width="${n(w)}" height="${n(h)}"/></clipPath><image x="${n(x0)}" y="${n(y0)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMid slice" href="${esc(e.src)}" clip-path="url(#${id})"/>${frame}${lbl}`;
   const vb = e.vb ?? [0, 0, w, h];
   return `<svg x="${n(x0)}" y="${n(y0)}" width="${n(w)}" height="${n(h)}" viewBox="${vb.map(n).join(' ')}" preserveAspectRatio="xMidYMid slice" overflow="hidden">${prefixIds(e.svg!, id)}</svg>${frame}${lbl}`;
 }
