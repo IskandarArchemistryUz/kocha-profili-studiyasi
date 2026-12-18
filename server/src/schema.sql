@@ -200,6 +200,10 @@ CREATE TABLE IF NOT EXISTS agent_runs (
 );
 CREATE INDEX IF NOT EXISTS agent_runs_at ON agent_runs (created_at);
 CREATE INDEX IF NOT EXISTS agent_runs_user ON agent_runs (user_id, created_at);
+-- 18.12 (audit C41/C42): kunlik $ chegarasi rezervi — model/fal chaqiruvidan oldin tranzaksiyada yoziladi
+ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS reserve_micro BIGINT NOT NULL DEFAULT 0;
+-- kunlik byudjet tekshiruvini ketma-ket qilish uchun qulf qatorlari ('agent', 'render')
+CREATE TABLE IF NOT EXISTS budget_lock (k TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS agent_free (
   user_id     BIGINT NOT NULL REFERENCES users(id),
   week        TEXT NOT NULL,

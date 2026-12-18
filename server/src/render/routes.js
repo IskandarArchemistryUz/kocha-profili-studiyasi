@@ -94,8 +94,8 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
   const prefixOf = (userId) => `in/u${userId}/`;
   const paidUser = async (userId) => (await db.query(`SELECT 1 FROM orders WHERE user_id = $1 AND state = 'paid' LIMIT 1`, [userId])).rows.length > 0;
 
-  async function spentTodayMicro() {
-    const { rows } = await db.query(`SELECT COALESCE(SUM(usd_micro), 0)::bigint AS s FROM render_jobs WHERE created_at >= $1 AND status NOT IN ('failed', 'refunded')`, [dayStart(now())]);
+  async function spentTodayMicro(q = db) {
+    const { rows } = await q.query(`SELECT COALESCE(SUM(usd_micro), 0)::bigint AS s FROM render_jobs WHERE created_at >= $1 AND status NOT IN ('failed', 'refunded')`, [dayStart(now())]);
     return Number(rows[0].s);
   }
 
@@ -230,25 +230,29 @@ export function registerRender(app, { db, wallet, requireUser, optionalUser, isO
       x.bytes = hd.bytes;
     }
 
-    // kunlik $ chegarasi: Pro sigʻmasa — Tez; Tez ham sigʻmasa — rad
-    const spent = await spentTodayMicro(), cap = c.dailyUsd * 1e6;
-    let downgraded = false;
+    const cap = c.dailyUsd * 1e6;
+    let downgraded = false, usdMicro = 0, coins = 0;
     const usdUnits = tile ? tiles : units;
-    if (spent + ENGINES[engine].usd * usdUnits * 1e6 > cap) {
-      if ((engine === 'pro' || engine === 'pro4k') && spent + ENGINES.fast.usd * 1e6 <= cap) { engine = 'fast'; downgraded = true; }
-      else {
-        notify('Render: kunlik chegara tugadi', `Bugungi fal xarajati $${(spent / 1e6).toFixed(2)} (chegara $${c.dailyUsd}). Yangi renderlar ertaga ochiladi.`);
-        throw new RenderError(503, 'render_budget', 'bugungi render chegarasi tugadi — ertaga urinib koʻring');
-      }
-    }
-    const usdMicro = Math.round(ENGINES[engine].usd * usdUnits * 1e6);
-    const coins = own ? 0 : RENDER_COINS[ENGINES[engine].item] * units;
     const max = own || await paidUser(u.id) ? c.userMax : c.freeMax;
     const t = now();
 
-    // parallel cheklov + hold + ish qatori — bitta tranzaksiyada (foydalanuvchi qatori qulflanadi)
+    // parallel cheklov + kunlik $ chegarasi + hold + ish qatori — bitta tranzaksiyada (foydalanuvchi qatori va byudjet qulfi)
     const job = await db.tx(async (q) => {
       await q.query(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [u.id]);
+      // 18.12 (audit C42): kunlik $ chegarasi qulf ostida — parallel soʻrovlar eski summani koʻrib chegaradan oshmaydi.
+      // Pro sigʻmasa — Tez; Tez ham sigʻmasa — rad. Ish qatori (usd_micro) shu tranzaksiyada yoziladi = rezerv.
+      await q.query(`INSERT INTO budget_lock (k) VALUES ('render') ON CONFLICT DO NOTHING`);
+      await q.query(`SELECT k FROM budget_lock WHERE k = 'render' FOR UPDATE`);
+      const spent = await spentTodayMicro(q);
+      if (spent + ENGINES[engine].usd * usdUnits * 1e6 > cap) {
+        if ((engine === 'pro' || engine === 'pro4k') && spent + ENGINES.fast.usd * 1e6 <= cap) { engine = 'fast'; downgraded = true; }
+        else {
+          notify('Render: kunlik chegara tugadi', `Bugungi fal xarajati $${(spent / 1e6).toFixed(2)} (chegara $${c.dailyUsd}). Yangi renderlar ertaga ochiladi.`);
+          throw new RenderError(503, 'render_budget', 'bugungi render chegarasi tugadi — ertaga urinib koʻring');
+        }
+      }
+      usdMicro = Math.round(ENGINES[engine].usd * usdUnits * 1e6);
+      coins = own ? 0 : RENDER_COINS[ENGINES[engine].item] * units;
       const a = await q.query(`SELECT COUNT(*) FILTER (WHERE user_id = $1)::int AS mine, COUNT(*)::int AS all FROM render_jobs WHERE status IN ('queued', 'running')`, [u.id]);
       if (a.rows[0].mine >= max) throw new RenderError(429, 'parallel', max === 1 ? 'oldingi render tugashini kuting' : `bir vaqtda ${max} tadan koʻp render boʻlmaydi — oldingisi tugashini kuting`, { limit: max });
       if (a.rows[0].all >= c.siteMax) throw new RenderError(503, 'busy', 'render navbati band — bir daqiqadan keyin urinib koʻring');
