@@ -29,7 +29,7 @@ export function swotSheet(inp: SwotSheetIn, tr: (s: string) => string): SheetInn
   const body = (vx: number, vy: number, vw: number, vh: number): string => {
     const o: string[] = [], n = (k: SwotQ) => S.q[k].length;
     o.push('<g id="Swot_sarlavha">',
-      T(vx, vy + 5.2, tf2(tr('SWOT: ${s} kuchli va ${o} imkoniyat · ${w} zaif va ${t} tahdid'), { s: n('S'), o: n('O'), w: n('W'), t: n('T') }), 5, { b: true }),
+      T(vx, vy + 5.2, tf2(tr('SWOT: kuchli tomonlar — ${s} · imkoniyatlar — ${o} · zaif tomonlar — ${w} · tahdidlar — ${t}'), { s: n('S'), o: n('O'), w: n('W'), t: n('T') }), 5, { b: true }),
       // 11.12 (albom 10): «Lab faktlaridan…» va «hisoblanmagan: …» qatori albomda yoʻq
       hr(vx, vx + vw, vy + 13, INK, 0.35), '</g>');
     const gy = vy + 17, issH = S.issues.length ? 8 + S.issues.length * 5.2 : 0, gh = (vh - (gy - vy) - issH - 6) / 2, gw = (vw - 8) / 2;

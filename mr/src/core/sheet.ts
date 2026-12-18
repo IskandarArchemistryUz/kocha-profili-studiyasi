@@ -202,7 +202,8 @@ export interface SheetResult { svg: string; scale: number; widthMm: number; heig
   /** uchastka yozuvlari (07.12, S6): total — yozuv chiziladigan varaqda uchastkalar soni (aks holda 0); full — tanlangan rejimning
    *  eng yuqori sathida; short — qisqartirilgan (kod qoldi); none — yozuvsiz qolgan */
   labels: { full: number; total: number; short: number; none: number }; minText: number; fits: boolean; auto: boolean;
-  /** ichki mazmunli varaq (smeta, moliya, shaxmatka, qavat rejasi…) — masshtab va hudud tekshiruvi maʼnosiz */ inner: boolean }
+  /** ichki mazmunli varaq (smeta, moliya, shaxmatka, qavat rejasi…) — masshtab va hudud tekshiruvi maʼnosiz */ inner: boolean;
+  /** 18.12: chizma mazmuni egallagan joy (x, y, w, h), mm — Chizmadon albomida rejani sigʻdirish uchun */ focus?: [number, number, number, number] }
 
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 /** rangni oqga aralashtirish (0 — oʻzi, 1 — oq) */
@@ -315,6 +316,8 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const vx = M, vy = M;
   const k = 1000 / scale; // 1 m → mm
   const fits = ext[0] * k <= vw + 0.5 && ext[1] * k <= vh + 0.5;
+  // 18.12 (albom tekshiruvi): chizma mazmuni (uchastka, binolar, koʻchalar) egallagan joy, mm — Chizmadon albomi rejani shu joyga qarab katakka sigʻdiradi
+  const focus: [number, number, number, number] = [vx + vw / 2 - ext[0] * k / 2, vy + vh / 2 - ext[1] * k / 2, ext[0] * k, ext[1] * k];
   const toV = (p: XY): [number, number] => { const dx = p[0] - cx, dy = p[1] - cy; return [vx + vw / 2 + (dx * cr + dy * sr) * k, vy + vh / 2 - (-dx * sr + dy * cr) * k]; };
   const X = (p: XY) => n2(toV(p)[0]), Y = (p: XY) => n2(toV(p)[1]);
   const P = (p: XY) => { const v = toV(p); return `${n2(v[0])},${n2(v[1])}`; };
@@ -1265,7 +1268,7 @@ ${ai ? `<g id="Fon" i:layer="yes" inkscape:groupmode="layer" inkscape:label="Fon
 ${ai ? L.join('\n') : `<g clip-path="url(#vp)">${L.join('\n')}</g>`}
 ${A.join('\n')}
 </svg>`;
-  return { svg, scale, widthMm: pw, heightMm: ph, legend, plots, labels: { full, total: lblMax ? plots.length : 0, short, none }, minText, fits, auto, inner: !!inner };
+  return { svg, scale, widthMm: pw, heightMm: ph, legend, plots, labels: { full, total: lblMax ? plots.length : 0, short, none }, minText, fits, auto, inner: !!inner, focus };
 }
 
 /** Balans jadvali qatori: v — ga (yoʻq — faqat izoh), p — foiz matni, ok — meʼyorga mos / mos emas (rang), sep — oldidan ajratuvchi chiziq */

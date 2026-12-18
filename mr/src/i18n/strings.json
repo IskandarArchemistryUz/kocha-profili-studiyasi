@@ -8448,6 +8448,7 @@
 "SWOT": ["","SWOT","SWOT"],
 "SWOT tahlili": ["","SWOT analysis","SWOT-анализ"],
 "SWOT: ${s} kuchli va ${o} imkoniyat · ${w} zaif va ${t} tahdid": ["","SWOT: ${s} strengths and ${o} opportunities · ${w} weaknesses and ${t} threats","SWOT: ${s} сильных сторон и ${o} возможностей · ${w} слабых и ${t} угроз"],
+"SWOT: kuchli tomonlar — ${s} · imkoniyatlar — ${o} · zaif tomonlar — ${w} · tahdidlar — ${t}": ["","SWOT: strengths — ${s} · opportunities — ${o} · weaknesses — ${w} · threats — ${t}","SWOT: сильные стороны — ${s} · возможности — ${o} · слабые стороны — ${w} · угрозы — ${t}"],
 "Seysmiklik ${a} ball: boʻlma uzunligi va qavatlilik cheklanadi": ["","Seismicity ${a} points: section length and storeys are limited","Сейсмичность ${a} баллов: длина отсека и этажность ограничены"],
 "Smeta: ijtimoiy obyekt (investor yoki byudjet)": ["","Estimate: social facility (investor or budget)","Смета: социальный объект (инвестор или бюджет)"],
 "Smeta: konstruksiya narxi": ["","Estimate: structural cost","Смета: стоимость конструкций"],
