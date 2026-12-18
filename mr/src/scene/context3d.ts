@@ -258,7 +258,18 @@ export interface ContextScene { group: THREE.Group; ground: THREE.Mesh; inSite: 
   setTreeLod(level: 0 | 1 | 2): boolean }
 
 /** Butun kontekst sahnasini qurish */
-export interface CtxBld { id: number; rings: XY[][]; h: number; kind?: string }
+export interface CtxBld { id: number; rings: XY[][]; h: number; kind?: string; /** 18.12: uchastka ichidagi ulushi (0–1); 1 dan kichik — chegarani kesib oʻtadi */ share?: number }
+
+/** 18.12 (egasi: yarmi ichkarida bino hisobga olinmadi): bino izining uchastka ichidagi ulushi — 1 m gacha toʻr namunasi */
+export function shareIn(r: XY[], site: XY[]): number {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of r) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const st = Math.max(1, Math.max(x1 - x0, y1 - y0) / 40); let n = 0, k = 0;
+  for (let x = x0 + st / 2; x < x1; x += st) for (let y = y0 + st / 2; y < y1; y += st) { const q: XY = [x, y]; if (!pip(q, r)) continue; n++; if (pip(q, site)) k++; }
+  return n ? k / n : (pip(r[0], site) ? 1 : 0);
+}
+/** 18.12 (egasi tanlovi B): bino izining yarmidan koʻpi uchastka ichida boʻlsa — loyihaga tegishli */
+export const SHARE_MIN = 0.5;
 
 /** Bitta yoki bir nechta binoning geometriyasi (loyiha uchastkasidagi mavjud binolar uchun) */
 export function buildingMeshes(list: CtxBld[], H: HeightFn, mat: THREE.Material, roofMat: THREE.Material, edgeMat: THREE.LineBasicMaterial): THREE.Object3D[] {
@@ -464,9 +475,10 @@ export function buildContext(b: ContextBundle, fr: Frame, cs: ContextSettings, H
   if (L.buildings) {
     const all = src.osm.buildings.map(x => ({ id: x.id, rings: x.rings.map(r => r.map(fr.toLocal)), h: x.h, kind: x.kind })).filter(x => clip(x.rings[0]) && !removed.has(x.id));
     // uchastka ichidagilar (markazi boʻyicha) — alohida: saqlash/buzish qarori loyihada
-    const cen = (r: XY[]): XY => { let x = 0, y = 0; r.forEach(p => { x += p[0]; y += p[1]; }); return [x / r.length, y / r.length]; };
-    const bl = site ? all.filter(x => !pip(cen(x.rings[0]), site)) : all;
-    if (site) inSite.push(...all.filter(x => pip(cen(x.rings[0]), site)));
+    // 18.12: markaz emas — iz ulushi: yarmidan koʻpi ichidagi bino loyihada (markazi tashqarida boʻlsa ham), share bilan («chegarada»)
+    if (site) for (const x of all) { const sh = shareIn(x.rings[0], site); if (sh > SHARE_MIN) (x as CtxBld).share = sh; }
+    const bl = site ? all.filter(x => (x as CtxBld).share == null) : all;
+    if (site) inSite.push(...all.filter(x => (x as CtxBld).share != null));
     blds.push(...bl);
     const bg = buildingsGeo(bl, H);
     if (bg) {

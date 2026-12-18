@@ -6162,11 +6162,11 @@ export class Editor {
     if (isSocial(use)) { const j = this.plan().blocks.findIndex(x => pointIn(b.centroid, x.rings) && x.use === use); if (j >= 0) this.generateSocial(j); }
   }
 
-  private demolition(): { all: number; kept: number; gone: number; foot: number; floorArea: number } {
+  private demolition(): { all: number; kept: number; gone: number; foot: number; floorArea: number; edge: number } {
     const doc = this.store.doc, list = this.scene.inSite;
     const keep = new Set(doc.keep); let foot = 0, fa = 0, gone = 0;
     for (const x of list) if (!keep.has(x.id)) { gone++; let a = 0; const r = x.rings[0]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; a = Math.abs(a) / 2; foot += a; fa += a * Math.max(1, Math.round(x.h / 3.2)); }
-    return { all: list.length, kept: list.length - gone, gone, foot, floorArea: fa };
+    return { all: list.length, kept: list.length - gone, gone, foot, floorArea: fa, edge: list.filter(x => (x.share ?? 1) < 0.95).length };
   }
 
   /** Birlik nomi: K-2 (butun kvartal) yoki K-2.3 (parsel) */
@@ -6285,7 +6285,7 @@ export class Editor {
     if (dm.all) {
       body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Uchastkadagi mavjud binolar'))),
         h('div', { class: 'group', id: 'demo' },
-          h('div', { class: 'li' }, h('span', { class: 'k' }, `${dm.all} ${tr('bino')}`, h('span', { class: 'sub' }, `${tr('saqlanadi')} ${dm.kept} · ${tr('buziladi')} ${dm.gone}${dm.gone ? ` · ${tr('qurilish izi')} ${fmt(dm.foot)} m² · ~${fmt(dm.floorArea)} m²` : ''}`))),
+          h('div', { class: 'li' }, h('span', { class: 'k' }, `${dm.all} ${tr('bino')}`, h('span', { class: 'sub' }, `${tr('saqlanadi')} ${dm.kept} · ${tr('buziladi')} ${dm.gone}${dm.gone ? ` · ${tr('qurilish izi')} ${fmt(dm.foot)} m² · ~${fmt(dm.floorArea)} m²` : ''}${dm.edge ? ` · ${tr('chegarani kesib oʻtadi')} ${dm.edge}` : ''}`))),
           h('div', { class: 'li', style: 'flex-wrap:wrap;gap:6px' },
             h('button', { class: 'btn btn-sm', id: 'keepAll', onclick: () => this.run(() => this.store.dispatch({ type: 'setKeep', keep: this.scene.inSite.map(x => x.id), at: this.keepAt(), rings: this.keepRings() })) }, tr('Hammasini saqlash')),
             h('button', { class: 'btn btn-sm', id: 'dropAll', onclick: () => this.run(() => this.store.dispatch({ type: 'setKeep', keep: [] })) }, tr('Hammasini buzish')),

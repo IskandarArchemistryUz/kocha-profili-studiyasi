@@ -3211,7 +3211,7 @@ export class Scene3D {
   }
 
   /** uchastka ichidagi mavjud (OSM) binolar */
-  get inSite(): { id: number; rings: XY[][]; h: number }[] { return this.ctx?.inSite ?? []; }
+  get inSite(): { id: number; rings: XY[][]; h: number; share?: number }[] { return this.ctx?.inSite ?? []; }
 
   /**
    * 04.11 (egasi: «chizmaga oʻtganingda barcha stillarda oʻziga tegishli grafikada koʻrsatsin»): chizma (Grafika, Chizmadon, hisobot)

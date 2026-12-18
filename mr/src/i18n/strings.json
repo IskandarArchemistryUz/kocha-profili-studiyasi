@@ -19,6 +19,7 @@
 "Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).": ["","The angle is saved with this sheet. «As in the scene» takes the view you rotated in the scene. The image is taken from the scene (not to scale).","Угол сохраняется в этом листе. «Как в сцене» берёт текущий вид, повёрнутый в сцене. Изображение берётся из сцены (без масштаба)."],
 "Varaq va shtamp": ["","Sheet and title block","Лист и штамп"],
 "nuqtani sudrang": ["","drag the dot","перетащите точку"],
+"chegarani kesib oʻtadi": ["","cross the boundary","пересекают границу"],
 "strings": {
 "Mavjud koʻchalar: ${n}": ["","Existing streets: ${n}","Существующие улицы: ${n}"],
 "${n} tasi belgilanmagan · koʻchani tanlab, saqlang yoki oʻchiring": ["","${n} not marked · pick a street to keep or remove it","Не отмечено: ${n} · выберите улицу, чтобы сохранить или удалить её"],
