@@ -19,7 +19,7 @@ import { fireMouths, reachCarriage, crossing, carriageOf, FIRE_TURN, type FireMo
 /** ogʻiz ichkarisidagi toʻgʻri davomi uzunligi uchun (yumaloqlash radiusi bilan bir xil) */
 const FIRE_R_IN = 6;
 import { limitZones } from './limits';
-import { fireNet, joinNet, netSplit, uBends } from './firenet';
+import { fireNet, joinNet, netSplit, uBends, lowLanes, lowSides } from './firenet';
 import { fireOutlines, type Outline } from './firefacade';
 import { buildPlanarGraph, extractFacadeDemands, selectFireSubgraph, measureFireGraphQuality, graphToSegments } from './firegraph';
 import { useDef, resShare } from './uses';
@@ -145,6 +145,8 @@ const mpArea = (mp: MultiPolygon) => mp.reduce((s, p) => s + p.reduce((t, r, k) 
 const toMP = (mp: MultiPolygon): XY[][][] => mp.map(p => p.map(open));
 /** yongʻin yoʻlagi kesib oʻtadigan tor tirqishning eng katta eni, m — ANDOZA (bir qatorli mavjud yoʻlak) */
 const SLIT_MAX = 6;
+/** H < 28 m binoda yoʻlak chetidan devorgacha, m (675-band: 5–8 m) */
+const LOW_OFF = [5.5, 5.05];
 export interface FireEnd { p: XY; u: XY; mouth: boolean }
 const SLIT = new WeakMap<XY[][], XY[][]>();
 /**
@@ -388,8 +390,16 @@ function fireLinks(doc: Project, plan: ReturnType<typeof computePlan>, bl: Own[]
     const pad = (c: XY, a: XY) => { const e: XY = [-a[1], a[0]], h = FIRE_TURN / 2, q = (s: number, v: number): XY => [c[0] + a[0] * h * s + e[0] * h * v, c[1] + a[1] * h * s + e[1] * h * v];
       turns.push(...toMP(tryOp(() => polygonClipping.difference(polygonClipping.intersection([close([q(1, 1), q(-1, 1), q(-1, -1), q(1, -1)])], B), ...fp), [] as MultiPolygon))); };
     // graf tarmogʻida boshi berk uchlar aniq maʼlum: maydoncha oʻsha uchda, yoʻlak oʻqi boʻylab (uch kesilib ketgan boʻlsa — yoʻq)
-    const dead = y.fire.ends?.filter(e => !e.mouth && !y.fire!.alley?.some(a => segD(e.p, a.axis[0], a.axis[1]) < 10) && y.fire!.lane.some(p => pointIn([e.p[0] - e.u[0] * W, e.p[1] - e.u[1] * W], p)));
-    if (dead) for (const e of dead) pad([e.p[0] - e.u[0] * FIRE_TURN / 2, e.p[1] - e.u[1] * FIRE_TURN / 2], e.u);
+    const dead = y.fire.ends?.filter(e => !e.mouth && !y.fire!.alley?.some(a => segD(e.p, a.axis[0], a.axis[1]) < 10) && y.fire!.lane.some(p => pointIn([e.p[0] - e.u[0] * W, e.p[1] - e.u[1] * W], p))
+      // uchidan narida ham yoʻlak bor (kirish bogʻlovchisi) — yoʻl davom etadi, maydoncha kerak emas
+      && ![0, 1.2, -1.2].some(v => y.fire!.lane.some(p => pointIn([e.p[0] + e.u[0] * (W + 2) - e.u[1] * v, e.p[1] + e.u[1] * (W + 2) + e.u[0] * v], p as XY[][]))));
+    // maydoncha binoga 5 m dan yaqin tushsa — yoʻlakning bino yoʻq tomoniga suriladi (chetlari bir chiziqda qoladi)
+    if (dead) for (const e of dead) {
+      const h = FIRE_TURN / 2, c = (v: number): XY => [e.p[0] - e.u[0] * h - e.u[1] * v, e.p[1] - e.u[1] * h + e.u[0] * v], rs = bl.filter(x => x.b.floors > 0).map(x => x.r);
+      const gap = (v: number) => { const m = c(v); let g = Infinity; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const q: XY = [m[0] + e.u[0] * h * i / 2 - e.u[1] * h * j / 2, m[1] + e.u[1] * h * i / 2 + e.u[0] * h * j / 2]; for (const r of rs) g = Math.min(g, pointIn(q, [r]) ? 0 : ringD(q, r)); } return g; };
+      const s = h - W / 2, v = gap(0) >= 4.9 ? 0 : [0, s, -s].reduce((x, y) => (gap(y) > gap(x) + 0.1 ? y : x));
+      pad(c(v), e.u);
+    }
     else for (const poly of y.fire.lane) {
       if (poly.length > 1 || !poly[0]) continue;
       const R = poly[0], ms = mouths.filter(m => R.some(q => Math.hypot(q[0] - m.p[0], q[1] - m.p[1]) < m.w));
@@ -631,13 +641,15 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
   const H = (x: Own) => bLevels(st, x.b).top;
   // 666-band: F1.3 (turar joy) H ≥ 28 m; stilobat tomida jamoat binolari (F2, F3, F4.2–F4.4) H ≥ 18 m ham
   const tall = own.filter(x => x.b.floors > 0 && (useDef(x.b.use).res > 0 ? H(x) >= 28 : !!roof && H(x) >= 18));
-  if (!tall.length) return null;
-  const hmax = Math.max(...tall.map(H)), w = hmax > 46 ? 6 : hmax > 13 ? 4.2 : 3.5, d = 9;
+  // 666-band, H < 28 m: bitta uzun tomon — koʻchadan yetib boʻlmasa hovlidan (core/firenet.ts lowLanes); saralash — core/fireaccess.ts bilan bir xil
+  const kind = (x: Own) => x.b.gen?.kind, low = roof || !street || !B ? [] : own.filter(x => x.b.floors >= 3 && H(x) < 28 && useDef(x.b.use).res > 0 && !x.b.gen?.plot && x.b.use !== 'yakka' && kind(x) !== 'stilobat' && kind(x) !== 'uy' && kind(x) !== 'taunhaus' && kind(x) !== 'arka' && !((x.b.z0 ?? 0) > 0));
+  if (!tall.length && !low.length) return null;
+  const hmax = Math.max(...(tall.length ? tall : low).map(H)), w = hmax > 46 ? 6 : hmax > 13 ? 4.2 : 3.5, d = 9;
   const buf = (rs: Own[], k: number) => safeUnion(rs.flatMap(x => [[close(x.r)] as Polygon, ...corridor([...x.r, x.r[0]], k)]));
   // yoʻlak uzluksiz halqa boʻlsin: past binolar atrofida ham (mashina aylanib chiqadi), arkalardan yoʻlakka ulanish
   const all = own.filter(x => x.b.floors > 0);
   let mp = !free.length ? [] as MultiPolygon : tryOp(() => polygonClipping.intersection(polygonClipping.difference(buf(all, d + w), buf(all, d)), free), [] as MultiPolygon);
-  let graphed = false, gMouths: XY[] = [], through = false, ends: FireEnd[] = [], bends: XY[][] = []; const alley: { band: MultiPolygon; axis: [XY, XY] }[] = [];   // 18.12: tarmoq firegraph orqali tanlandi — ogʻizlar grafda tanlangan, oraliq bogʻlovchilar qoʻshilmaydi
+  let graphed = false, gMouths: XY[] = [], through = false, ends: FireEnd[] = [], bends: XY[][] = [], lowMid: XY[] = []; const alley: { band: MultiPolygon; axis: [XY, XY] }[] = [];   // 18.12: tarmoq firegraph orqali tanlandi — ogʻizlar grafda tanlangan, oraliq bogʻlovchilar qoʻshilmaydi
   // 17.12: tasma oʻrniga toʻgʻri oʻq chiziqlari tarmogʻi (core/firenet.ts); tarmoq chiqmasa — avvalgi tasma
   if (B && free.length && !roof) {
     // 19.12 (egasi): yoʻlak faqat kerakli fasadlar boʻylab — lamella uzun tomonlari, minoraning ikki qarama-qarshi tomoni (core/firefacade.ts)
@@ -656,9 +668,20 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     const ols = [fireOutlines(all.map(x => x.r), ob, d + w / 2, 0), fireOutlines(all.map(x => x.r), ob, d + w / 2, 1)];
     // hamma bino murakkab guruhda boʻlsa tanlash yoʻq — bitta tarmoq; aks holda toʻliq tarmoq ham nomzod: u ≥ 5 % qisqa boʻlsa oʻsha olinadi
     // (19.12: qatorlarda torets olib tashlanganda yoʻl uzayib, devorga 3 m gacha yaqinlashgan edi)
-    const cands = (ols[0].some(x => x.kind === 'minora') ? ols : ols[0].some(x => x.kind === 'lamella') ? ols.slice(0, 1) : []).map(tryNet).filter(c => c.sg.length).sort((a, b) => +b.g2 - +a.g2 || len2(a.sg) - len2(b.sg));
-    const old = tryNet(null), pick = cands[0] && (cands[0].g2 || !old.g2) && !(old.g2 && len2(old.sg) < 0.95 * len2(cands[0].sg)) ? cands[0] : old;
+    const cands = !tall.length ? [] : (ols[0].some(x => x.kind === 'minora') ? ols : ols[0].some(x => x.kind === 'lamella') ? ols.slice(0, 1) : []).map(tryNet).filter(c => c.sg.length).sort((a, b) => +b.g2 - +a.g2 || len2(a.sg) - len2(b.sg));
+    const edgeOk = (p: XY, n: XY) => !!street && (street.siteEdges !== 'qoshni' && !!street.site && ringD(p, street.site) < 2 || reachCarriage({ p, n, w }, street.carr) != null);
+    // faqat past binolar (H < 28 m): har biriga bitta uzun tomon, yoʻlak cheti devordan 5,5 m, tor oraliqda 5 m (675-band: 5–8 m)
+    const lowNet = () => {
+      const R = all.map(x => x.r), ls = street ? lowSides(low.map(x => x.r), R, ob, w, LOW_OFF, edgeOk) : null; if (!ls) return null;
+      const sk = ls.skip; let sg = fireNet(R, [], ob, parks, w, Math.min(...LOW_OFF), sk, ls.lines); if (netSplit(sg)) { const j = joinNet(sg, R, ob, parks, w); if (!netSplit(j)) sg = j; }
+      const g = sg.length ? fireGraphSegs(sg, ob, all, low, H, w, street!, R.map((ring, i) => ({ ring, skip: sk[i], kind: 'lamella' }) as Outline), 0) : null;
+      return sg.length ? { sg: g!.segs, g2: g!.segs !== sg, ms: g!.mouths } : null;
+    };
+    const ln = tall.length ? null : lowNet(); if (!tall.length && !ln) return null;
+    const old = ln ?? tryNet(null), pick = ln ?? (cands[0] && (cands[0].g2 || !old.g2) && !(old.g2 && len2(old.sg) < 0.95 * len2(cands[0].sg)) ? cands[0] : old);
+    if (ln) lowMid = ln.sg.map(([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as XY);
     let segs = pick.sg; graphed = pick.g2; gMouths = pick.ms;
+    if (low.length && tall.length && street) segs = lowLanes(segs, low.map(x => x.r), all.map(x => x.r), ob, parks, w, edgeOk);
     // boshi berk uch: bitta kesmaga tegadigan, tanlangan ogʻiz boʻlmagan uch
     const kk = (p: XY) => Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10), dg = new Map<string, number>(); for (const s of segs) for (const p of s) dg.set(kk(p), (dg.get(kk(p)) ?? 0) + 1);
     through = graphed && segs.every(s => s.every(p => dg.get(kk(p))! > 1 || gMouths.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 1)));
@@ -666,8 +689,12 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     // ikki yoʻlak bitta keng yoʻlakka aylanadi: cheti har ikki fasaddan ≤ 10 m (675-band), eni = oraliq − 20 m. Butun eni yongʻin mashinasi
     // yukini koʻtaradi: oʻrtasi w — qattiq qoplama, ikki yoni — mustahkamlangan maysa (daraxtsiz)
     if (graphed && street) straightExit(segs, gMouths, ob, all.map(x => x.r), w, street.carr);
-    if (graphed) { const deg = (p: XY) => segs.filter(s => segD(p, s[0], s[1]) < 0.3).length;
-      ends = segs.flatMap(s => ([[s[0], s[1]], [s[1], s[0]]] as [XY, XY][]).filter(([p]) => deg(p) === 1).map(([p, q]) => { const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return { p, u: [(p[0] - q[0]) / l, (p[1] - q[1]) / l] as XY, mouth: gMouths.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 1) }; })); }
+    // tutashmadan ≤ 20 m dagi qisqa uch — mashina orqaga chiqadi, maydoncha kerak emas (ANDOZA)
+    const nearJoin = (e: FireEnd) => { for (let t = 1; t <= 20; t++) { const q: XY = [e.p[0] - e.u[0] * t, e.p[1] - e.u[1] * t]; if (segs.filter(s => segD(q, s[0], s[1]) < 0.6).length > 1) return true; } return false; };
+    if (graphed || ln) { const deg = (p: XY) => segs.filter(s => segD(p, s[0], s[1]) < 0.3).length;
+      ends = segs.flatMap(s => ([[s[0], s[1]], [s[1], s[0]]] as [XY, XY][]).filter(([p]) => deg(p) === 1).map(([p, q]) => { const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return { p, u: [(p[0] - q[0]) / l, (p[1] - q[1]) / l] as XY, mouth: graphed ? gMouths.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 1) : ringD(p, ob) < 1.5 }; }))
+        // yonida (≤ w/2) boshqa yoʻlak oʻqi bor uch — yoʻl davom etadi, boshi berk emas
+        .filter(e => e.mouth || !nearJoin(e) && !segs.some(s => { const k = segD(e.p, s[0], s[1]); return k >= 0.3 && k < w / 2; })); }
     const wall = (q: XY) => Math.min(...all.map(x => ringD(q, x.r))), AL: AlleyAxis[] = [];
     for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
       const A = segs[i], Bq = segs[j], la = Math.hypot(A[1][0] - A[0][0], A[1][1] - A[0][1]), lb = Math.hypot(Bq[1][0] - Bq[0][0], Bq[1][1] - Bq[0][1]); if (la < 1 || lb < 1) continue;
@@ -773,7 +800,9 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     mp = tryOp(() => safeUnion([...mm(hard), ...alley.flatMap(a => a.band)]), hard);
   }
   for (let i = alley.length; i--;) if (!alley[i].band.length) alley.splice(i, 1);
-  return { mp, w, d, hmax, tall: all, ...(through ? { through } : {}), ...(ends.length ? { ends } : {}), ...(alley.length ? { alley } : {}) };   // tall — daraxt cheklovi uchun: yoʻlak butun halqa boʻylab   // mp boʻsh — hovlida joy yetmadi (meʼyorlar roʻyxatida «mos emas»)
+  // past binolar: tarmoqqa ulanmagan alohida kirish boʻlagi hech bir binoga xizmat qilmaydi — olinadi
+  if (lowMid.length) mp = mp.filter(p => lowMid.some(m => pointIn(m, p.map(open))));
+  return { mp, w, d, hmax, tall: all, ...(through ? { through } : {}), ...(graphed || !tall.length ? { ends } : {}), ...(alley.length ? { alley } : {}) };   // tall — daraxt cheklovi uchun: yoʻlak butun halqa boʻylab   // mp boʻsh — hovlida joy yetmadi (meʼyorlar roʻyxatida «mos emas»)
 }
 
 /**
@@ -1232,13 +1261,13 @@ type FireStreetCtx = { carr: XY[][][]; site: XY[] | null; siteEdges?: 'kocha' | 
  * selectFireSubgraph (talab qirralari + ≤ 2 ogʻiz, Steiner taxminiy, leaf pruning). Tanlangan graf toʻliq grafdan koʻproq fasadni
  * qoplamasiz qoldirsa, uzilsa yoki ogʻizi boʻlmasa — fireNet kesmalari oʻzgarishsiz qaytadi (zaxira).
  */
-function fireGraphSegs(segs: [XY, XY][], block: XY[], all: Own[], tall: Own[], H: (x: Own) => number, w: number, ctx: FireStreetCtx, ol?: Outline[]): { segs: [XY, XY][]; mouths: XY[] } {
+function fireGraphSegs(segs: [XY, XY][], block: XY[], all: Own[], tall: Own[], H: (x: Own) => number, w: number, ctx: FireStreetCtx, ol?: Outline[], minHeight?: number): { segs: [XY, XY][]; mouths: XY[] } {
   const none = { segs, mouths: [] as XY[] };
   const obstacles = all.map(x => x.r), near = (p: XY, a: XY, b: XY) => segD(p, a, b) < 0.3;
   const skipFacade = ol ? (a: XY, b: XY) => ol.some(x => x.ring.some((p, i) => x.skip[i] && near(a, p, x.ring[(i + 1) % x.ring.length]) && near(b, p, x.ring[(i + 1) % x.ring.length]))) : undefined;
   const G = tryOp(() => buildPlanarGraph(segs, block, { carriage: ctx.carr, site: ctx.site, siteEdges: ctx.siteEdges ?? 'kocha', w, obstacles }), null);
   if (!G || !G.edges.length) return none;
-  const dem = tryOp(() => extractFacadeDemands(tall.map((x, i) => ({ id: 'b' + i, ring: x.r, height: H(x), isRes: useDef(x.b.use).res > 0 })), block, { w, carriage: ctx.carr, allBuildings: obstacles, skipFacade }), []);
+  const dem = tryOp(() => extractFacadeDemands(tall.map((x, i) => ({ id: 'b' + i, ring: x.r, height: H(x), isRes: useDef(x.b.use).res > 0 })), block, { w, carriage: ctx.carr, allBuildings: obstacles, skipFacade, ...(minHeight != null ? { minHeight } : {}) }), []);
   const S = tryOp(() => selectFireSubgraph(G, dem, block, w, { obstacles }), null);
   if (!S || !S.edges.length) return none;
   const q0 = tryOp(() => measureFireGraphQuality(G, dem, w, { obstacles }), null);
@@ -1251,7 +1280,7 @@ function fireGraphSegs(segs: [XY, XY][], block: XY[], all: Own[], tall: Own[], H
   // va ogʻiz saqlangan nomzodlardan boshi berk uchi eng kami (teng boʻlsa — qisqarogʻi) olinadi.
   const prune = (g: typeof G) => {
     let E = g.edges;
-    const bad = new Set(g.nodes.filter(n => (n.kind === 'mouth' && !isKeep(n.p)) || (n.kind !== 'mouth' && ringD(n.p, block) < w / 2 + 2.5)).map(n => n.id));
+    const bad = new Set(g.nodes.filter(n => (n.kind === 'mouth' && !isKeep(n.p)) || (minHeight == null && n.kind !== 'mouth' && ringD(n.p, block) < w / 2 + 2.5)).map(n => n.id));
     for (let changed = true; changed;) {
       changed = false; const deg = new Map<number, number>(); for (const e of E) { deg.set(e.u, (deg.get(e.u) ?? 0) + 1); deg.set(e.v, (deg.get(e.v) ?? 0) + 1); }
       const nx = E.filter(e => !((bad.has(e.u) && deg.get(e.u) === 1) || (bad.has(e.v) && deg.get(e.v) === 1)));

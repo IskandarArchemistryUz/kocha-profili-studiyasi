@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { fillSlits } from '../../src/core/landscape';
-import { innerTrack, joinNet, netSplit, uBends } from '../../src/core/firenet';
+import { innerTrack, joinNet, lowSides, netSplit, uBends } from '../../src/core/firenet';
 import { generate, DEFAULT_GEN } from '../../src/core/generator';
-import { yardHard } from '../../src/core/landscape';
+import { landscape, yardHard } from '../../src/core/landscape';
+import { fireLowAccess } from '../../src/core/fireaccess';
+import { blankProject } from '../../src/core/doc';
+import { frame } from '../../src/core/geo';
 import {
   buildPlanarGraph,
   extractFacadeDemands,
@@ -283,5 +286,31 @@ describe('notekis uchastka va tor burilishlar (19.12)', () => {
     const U = (L: number): [[number, number], [number, number]][] => [[[0, 0], [60, 0]], [[0, 0], [0, L]], [[0, L], [60, L]]];
     expect(uBends(U(17.4), 4.2).length).toBe(1); expect(uBends(U(30), 4.2).length).toBe(0);
     const Ro = 17.4 / 2 + 2.1; expect(Ro - innerTrack(Ro)).toBeGreaterThan(4.2);
+  });
+});
+
+describe('H < 28 m bino: bitta uzun tomondan yoʻlak (666-band, 19.12)', () => {
+  // 170 × 170 m kvartal, toʻrt tomoni koʻcha, 5 qavatli binolar
+  const S = 170, o = 10, L = 30, doc = (rects: number[][], floors = 5) => {
+    const d = blankProject('t') as any, fr = frame(d.origin), G = (p: any) => fr.toGeo(p);
+    d.site = { rings: [[[0, 0], [S, 0], [S, S], [0, S]].map(G)] };
+    d.streets = [[[-L, -o], [S + L, -o]], [[-L, S + o], [S + L, S + o]], [[-o, -L], [-o, S + L]], [[S + o, -L], [S + o, S + L]]].map((a, i) => ({ id: 's' + i, axis: a.map(G), profile: 'turar-20' }));
+    d.buildings = rects.map(([a, b, c, e], i) => ({ id: 'b' + i, footprint: [[a, b], [c, b], [c, e], [a, e]].map(G), floors, nonRes: 0, use: 'turar' }));
+    return d;
+  };
+  it('hovli ichidagi qatorlar: hammasiga yetiladi, yoʻlak bitta boʻlak va koʻchaga chiqadi', () => {
+    const d = doc([30, 62, 94, 126].map(y => [30, y, 140, y + 14])), ys = landscape(d).filter((y: any) => y.fire) as any[];
+    expect(ys.length).toBe(1); expect(ys[0].fire.lane.length).toBe(1); expect(ys[0].fire.mouths.length).toBeGreaterThan(0);
+    const F = fireLowAccess(d); expect(F.ids.length).toBe(4); expect(F.bad).toEqual([]);
+  });
+  it('koʻcha yetib boradigan binolarda yoʻlak chizilmaydi', () => {
+    const d = doc([[20, 4, 150, 18], [20, 152, 150, 166]]);
+    expect(landscape(d).some((y: any) => y.fire?.lane.length)).toBe(false);
+  });
+  it('lowSides: ikki qator orasidagi bitta chiziq ikkalasiga xizmat qiladi; koʻcha yoʻq boʻlsa — null', () => {
+    const r = (x0: number, y0: number, x1: number, y1: number) => rect(x0, y0, x1, y1), B = [r(30, 60, 130, 74), r(30, 90, 130, 104)], box = r(0, 0, 160, 164);
+    const a = lowSides(B, B, box, 4.2, [5.5, 5.05], () => true); expect(a?.lines.length).toBe(1);
+    expect(a!.lines[0][0][1]).toBeGreaterThan(74); expect(a!.lines[0][0][1]).toBeLessThan(90);
+    expect(lowSides(B, B, box, 4.2, [5.5, 5.05], () => false)).toBeNull();
   });
 });

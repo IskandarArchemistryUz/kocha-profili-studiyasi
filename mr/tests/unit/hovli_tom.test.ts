@@ -106,10 +106,10 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     const sb = importJSON(fs.readFileSync(new URL('../fixtures/etalon/sintetik-4bino.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
     const ds = derive(sb), ls = landscape(sb).filter(y => !y.social), rs = costQuantities(sb, ds);
     expect(Math.abs(ds.yardFire - ls.reduce((t, y) => t + yardHard(y).fire, 0))).toBeLessThan(1);
-    // 19.12: bu namunada boshi berk uch qolmadi (yoʻlak halqa, ikki chiqish) — maydoncha smetaga kirishi qoʻlda qoʻyilgan 12 × 12 m da tekshiriladi
-    const fy = ls.find(y => y.fire?.lane.length)!; expect(fy.fire!.turns ?? []).toEqual([]);
+    // 19.12: bitta boshi berk uch — past bino (H < 28 m) yonidagi yoʻlak oxirida bitta maydoncha (666-band, bitta uzun tomon); maydoncha smetaga kirishi qoʻlda qoʻyilgan 12 × 12 m da tekshiriladi
+    const fy = ls.find(y => y.fire?.lane.length)!; expect((fy.fire!.turns ?? []).length).toBe(1);
     const tq: XY[] = [[-120, 60], [-108, 60], [-108, 72], [-120, 72]];
-    expect(yardHard({ ...fy, fire: { ...fy.fire!, turns: [[tq]] } }).fire - yardHard(fy).fire).toBeCloseTo(144, 0);
+    expect(yardHard({ ...fy, fire: { ...fy.fire!, turns: [...fy.fire!.turns!, [tq]] } }).fire - yardHard(fy).fire).toBeCloseTo(144, 0);
     for (const doc of [sb, mu(), yt]) for (const y of landscape(doc)) {
       const F = U([P(y.fire?.lane), P(y.fire?.turns)]); if (!F.length) continue;
       for (const L of [P(y.green), P(y.paving), P(y.paths)]) if (L.length) expect(mpA(polygonClipping.intersection(U([L]), F))).toBeLessThan(0.5);
