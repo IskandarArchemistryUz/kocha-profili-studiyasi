@@ -97,7 +97,7 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
       expect(d.yardPave + d.yardFire).toBeCloseTo(all, 0); expect(d.yardPave).toBeGreaterThan(5_000);
       expect(d.yardPave + d.yardFire).toBeCloseTo(old, 0);   // 11.12: qatlamlar qirqilgan — `areas` ham rejadagi maydon (avval davomi qoplama ustida ikki marta sanalardi)
       expect(d.yardPave).toBeCloseTo(own.reduce((t, y) => t + yardHard(y).pave, 0), 3);
-      expect(q('hovli_qoplama')).toBeCloseTo(d.yardPave, 3); expect(q('hovli_yongin')).toBeCloseTo(d.yardFire, 3);
+      expect(q('hovli_qoplama')).toBeCloseTo(d.yardPave, 3); expect(q('hovli_yongin') + q('hovli_alleya')).toBeCloseTo(d.yardFire, 3); expect(q('hovli_alleya')).toBeCloseTo(d.yardAlley, 3);   // 19.12: alleya maysasi alohida bandda
       // qoplama, yoʻlak, maydoncha va maysa hovlidan katta emas (qatlamlar bir-birini takrorlamaydi)
       for (const y of own) expect(y.areas.paving + y.areas.paths + y.areas.play + y.areas.green).toBeLessThanOrEqual(y.areas.block + 1);
     }

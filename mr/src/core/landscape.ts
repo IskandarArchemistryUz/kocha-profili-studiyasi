@@ -267,15 +267,23 @@ export const soilOf = (doc: Project): number => doc.settings.soil ?? SOIL_DEF;
  * pave — qoplama va yoʻlaklarning yongʻin yoʻlagidan tashqari qismi. 11.12 (kechqurun): yoʻlak qatlamlardan qirqilgani uchun ular endi ustma-ust
  * emas — birlashma xavfsizlik uchun qoldi.
  */
-const HARD = new WeakMap<Yard, { pave: number; fire: number }>();
-export function yardHard(y: Yard): { pave: number; fire: number } {
+const HARD = new WeakMap<Yard, { pave: number; fire: number; alley: number }>();
+/** 19.12: keng alleyaning yuk koʻtaradigan maysa qismi — yongʻin yoʻlagi ichida, qattiq qoplama va aylanish maydonchasidan tashqari */
+export function alleyGrass(y: Yard): MultiPolygon {
+  const cl = (x: XY[][][] | undefined) => (x ?? []).filter(p => p[0]?.length >= 3).map(p => p.map(r => close(open(r as [number, number][])))) as MultiPolygon;
+  const band = (y.fire?.alley ?? []).flatMap(a => cl(a.band)), turns = cl(y.fire?.turns); if (!band.length) return [];
+  const g = tryOp(() => polygonClipping.intersection(safeUnion(band), cl(y.fire!.lane)), [] as MultiPolygon);
+  return g.length && turns.length ? tryOp(() => polygonClipping.difference(g, turns), g) : g;
+}
+/** pave — hovli qoplamasi va yoʻlaklar; fire — yongʻin yoʻlagi (butun eni); alley — shundan yuk koʻtaradigan maysa */
+export function yardHard(y: Yard): { pave: number; fire: number; alley: number } {
   const hit = HARD.get(y); if (hit) return hit;
   const cl = (r: XY[]): [number, number][] => (r.length && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.map(p => [p[0], p[1]] as [number, number]) : close(r));
   const mp = (x: XY[][][] | undefined) => (x ?? []).filter(p => p[0]?.length >= 3).map(p => p.map(cl)) as MultiPolygon;
   const uni = (ms: MultiPolygon[]): MultiPolygon => { const m = ms.filter(x => x.length); return m.length ? tryOp(() => polygonClipping.union(m[0], ...m.slice(1)), m.flat()) : []; };
   const fire = uni([mp(y.fire?.lane), mp(y.fire?.turns)]), hard = uni([mp(y.paving), mp(y.paths)]);
   const pave = fire.length && hard.length ? tryOp(() => polygonClipping.difference(hard, fire), hard) : hard;
-  const v = { pave: mpArea(pave), fire: mpArea(fire) }; HARD.set(y, v); return v;
+  const v = { pave: mpArea(pave), fire: mpArea(fire), alley: mpArea(alleyGrass(y)) }; HARD.set(y, v); return v;
 }
 /** Yer osti avtoturargohlari izi (mahalliy koordinatalarda, birlashtirilgan) */
 export function ugUnion(doc: Project): MultiPolygon {
@@ -723,9 +731,31 @@ export function connectPieces(mp: MultiPolygon, B: Polygon, fpU: MultiPolygon, w
   let e: XY = [1, 0], L = 0; for (let i = 0; i < ob.length; i++) { const a = ob[i], b = ob[(i + 1) % ob.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; e = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } }
   const dirs: XY[] = [e, [-e[0], -e[1]], [-e[1], e[0]], [e[1], -e[0]]];
   const dB = (q: XY, x: { r: XY[][] }) => Math.min(...x.r.map(r => ringD(q, r)));
-  const inP = (q: XY, x: { p: Polygon }) => pointIn(q, x.p.map(open));
-  const ok = (l: MultiPolygon) => l.length && mpArea(tryOp(() => polygonClipping.intersection(l, fpU), [] as MultiPolygon)) < 0.5
-    && mpArea(tryOp(() => polygonClipping.difference(l, B), [] as MultiPolygon)) < 0.5;
+  const inP = (q: XY, x: { r: XY[][] }) => pointIn(q, x.r);
+  // 19.12 (tezlik): aniq kesish (polygon-clipping) faqat shubhali holatda — natija oʻzgarmaydi.
+  // bad: oʻqdagi 0,4 m radiusli doira (0,503 m² ≥ 0,5) toʻliq binoda yoki kvartaldan tashqarida — albatta yaramaydi;
+  // clear: yoʻlak chegarasi bino va kvartal chegaralari bilan kesishmaydi va ichma-ich ham emas — albatta yaraydi
+  const bR = B.map(open), fR = fpU.map(p => p.map(open)), dR = (q: XY, rs: XY[][]) => Math.min(...rs.map(r => ringD(q, r)));
+  const bad = (a: XY, b: XY) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1) return false;
+    for (let t = 0.45; t <= l - 0.45; t += 1) {
+      const q: XY = [a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l];
+      if (!pointIn(q, bR) ? dR(q, bR) >= 0.41 : fR.some(f => pointIn(q, f) && dR(q, f) >= 0.41)) return true;
+    }
+    return false;
+  };
+  const hit = (a: XY, b: XY, c: XY, d: XY) => {
+    const o = (p: XY, q: XY, r: XY) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    return o(a, b, c) * o(a, b, d) <= 0 && o(c, d, a) * o(c, d, b) <= 0;
+  };
+  const meet = (r: XY[], s: XY[]) => r.some((p, i) => s.some((q, j) => hit(p, r[(i + 1) % r.length], q, s[(j + 1) % s.length])));
+  const clear = (l: MultiPolygon) => {
+    if (l.length !== 1 || l[0].length !== 1) return false;
+    const r = open(l[0][0]); if (!pointIn(r[0], bR) || bR.some((s, i) => meet(r, s) || (i > 0 && pointIn(s[0], [r])))) return false;
+    return !fR.some(f => meet(r, f[0]) || pointIn(r[0], [f[0]]) || pointIn(f[0][0], [r]));
+  };
+  const ok = (l: MultiPolygon) => l.length && (clear(l) || mpArea(tryOp(() => polygonClipping.intersection(l, fpU), [] as MultiPolygon)) < 0.5
+    && mpArea(tryOp(() => polygonClipping.difference(l, B), [] as MultiPolygon)) < 0.5);
   // boʻlak oʻq chizigʻi nuqtalari (chetdan ≈ w/2), 2 m qadam
   const axisPts = (x: typeof pcs[number]): XY[] => { const out: XY[] = []; const xs = x.r[0].map(q => q[0]), ys = x.r[0].map(q => q[1]);
     for (let X = Math.min(...xs); X <= Math.max(...xs); X += 1) for (let Y = Math.min(...ys); Y <= Math.max(...ys); Y += 1) { const q: XY = [X, Y]; if (inP(q, x) && Math.abs(dB(q, x) - w / 2) < 0.6) out.push(q); }
@@ -737,12 +767,12 @@ export function connectPieces(mp: MultiPolygon, B: Polygon, fpU: MultiPolygon, w
       const lim = x.reach ? 40 : 80, pts = axisPts(x);
       for (const a of pts) for (const dv of dirs) {
         let t0 = -1; for (let t = 0.5; t <= lim; t += 0.5) { const q: XY = [a[0] + dv[0] * t, a[1] + dv[1] * t]; if (t0 < 0 && !inP(q, x)) t0 = t; if (t0 >= 0 && netw.some(n => inP(q, n) && dB(q, n) >= w / 2 - 0.3)) { const len = t - t0;
-          if (!best || len < best.len) { const l = corridor([a, q], w / 2); if (ok(l)) best = { x, l, len }; } break; } if (t0 >= 0 && fpU.some(poly => pointIn(q, poly.map(open)))) break; }
+          if ((!best || len < best.len) && !bad(a, q)) { const l = corridor([a, q], w / 2); if (ok(l)) best = { x, l, len }; } break; } if (t0 >= 0 && fpU.some(poly => pointIn(q, poly.map(open)))) break; }
       }
     }
     if (!best) {   // zaxira: eng yaqin chetlar orasidagi toʻgʻri
       for (const x of rest) { const lim = x.reach ? 40 : 80;
-        for (const a of x.r[0]) for (const n of netw) for (const b of n.r[0]) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > lim || (best && len >= best.len)) continue;
+        for (const a of x.r[0]) for (const n of netw) for (const b of n.r[0]) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > lim || (best && len >= best.len) || bad(a, b)) continue;
           const l = corridor([a, b], w / 2); if (ok(l)) best = { x, l, len }; } }
     }
     if (!best) break;

@@ -10,7 +10,7 @@ import type { Project } from './doc';
 import { frame, type XY } from './geo';
 import { computePlan, corridor, offsetLine } from './plan';
 import { profileById } from './profiles';
-import { ugUnion, type Yard } from './landscape';
+import { ugUnion, alleyGrass, type Yard } from './landscape';
 
 export type ObodGid = 'ug' | 'pave' | 'play' | 'green' | 'boshqa';
 export interface ObodGroupDef { id: ObodGid; n: string; sub: string; color: string; ks: string[] }
@@ -18,12 +18,12 @@ export const OBOD_GROUPS: ObodGroupDef[] = [
   { id: 'ug', n: 'Inshoot ustida', sub: 'drenaj, filtr va grunt', color: '#0f8a7e', ks: ['inshoot_drenaj', 'inshoot_grunt'] },
   { id: 'pave', n: 'Qoplamalar', sub: 'hovli, yoʻlaklar, yongʻin yoʻlagi', color: '#5f5b54', ks: ['hovli_qoplama', 'hovli_yongin'] },
   { id: 'play', n: 'Maydonchalar', sub: 'qoplama va jihozlar', color: '#c0643a', ks: ['maydoncha', 'jihoz_bolalar', 'jihoz_sport'] },
-  { id: 'green', n: 'Koʻkalamzorlik', sub: 'maysa va daraxtlar', color: '#7fae5e', ks: ['maysa', 'daraxt'] },
+  { id: 'green', n: 'Koʻkalamzorlik', sub: 'maysa va daraxtlar', color: '#7fae5e', ks: ['maysa', 'hovli_alleya', 'daraxt'] },
 ];
 const OTHER: ObodGroupDef = { id: 'boshqa', n: 'Boshqa', sub: '', color: '#b9b6ae', ks: [] };
 /** bandning qisqa nomi (toʻliq nomi — narx kitobidagi `n`, band ochilganda koʻrinadi) */
 export const OBOD_SHORT: Record<string, string> = {
-  inshoot_drenaj: 'Drenaj qatlami va filtr', inshoot_grunt: 'Grunt', hovli_qoplama: 'Hovli qoplamasi va yoʻlaklar', hovli_yongin: 'Yongʻin yoʻlagi, 16 t',
+  inshoot_drenaj: 'Drenaj qatlami va filtr', inshoot_grunt: 'Grunt', hovli_qoplama: 'Hovli qoplamasi va yoʻlaklar', hovli_yongin: 'Yongʻin yoʻlagi, 16 t', hovli_alleya: 'Yashil alleya, 16 t',
   maydoncha: 'Rezina qoplama', jihoz_bolalar: 'Bolalar jihozlari', jihoz_sport: 'Sport jihozlari', maysa: 'Maysa', daraxt: 'Daraxt koʻchati',
 };
 /** odatiy ulush (Q, qoʻshni bozor): yoʻllarsiz 1,5–2 %; shkala 0–3 % */
@@ -84,7 +84,9 @@ function obodAreasRaw(doc: Project, yards: Yard[]): AreaSet {
     const fire = uni([mp(y.fire?.lane ?? []), mp(y.fire?.turns ?? [])]), green = mp(y.green);
     // inshoot ustida — `greenUg + greenSt` bilan bir xil (86-band balansidan; yongʻin yoʻlagi ayirilmaydi)
     if (!gb && y.green.length) out.ug.push(...polys(z > 0 ? mp(y.green) : ug.length ? op(() => polygonClipping.intersection(mp(y.green), ug), []) : [], z));
-    out.pave.push(...polys(uni([mp(y.paving), mp(y.paths), fire]), z));
+    const alley = alleyGrass(y), hard = uni([mp(y.paving), mp(y.paths), fire]);   // 19.12: alleya maysasi — koʻkalamzorlikda (smetadagi `hovli_alleya`)
+    out.pave.push(...polys(alley.length ? op(() => polygonClipping.difference(hard, alley), hard) : hard, z));
+    if (alley.length) out.green.push(...polys(alley, z));
     out.play.push(...y.play.filter(q => q.ring.length >= 3).map(q => ({ rings: [q.ring], z })));
     if (!gb && green.length) out.green.push(...polys(green, z));
   }
