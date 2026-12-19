@@ -10,6 +10,7 @@
  * AMALIYOT: zinapoya katagi yotoqxonaga tutashmasin — papkadagi normalarda taqiq topilmadi (shovqin — SHNQ 2.01.08-24, matni yoʻq),
  *   shuning uchun «koʻrib chiqish».
  */
+import { pnUA } from './plannorm';
 import { aptInterior, type InKind, type AptInterior } from './aptplan';
 import { sharedEdge, type RulePlan, type FacadeMod, type PlanCheck, type RuleApt } from './sectionplan';
 import { area, type XY } from './geo';
@@ -69,8 +70,11 @@ const f1 = (v: number) => v.toFixed(1).replace('.', ',');
 export function liftChecks(P: RulePlan, mods: FacadeMod[]): PlanCheck[] {
   if (!P.lifts.length && !P.stairs.length) return [];
   const r = liftAdj(P, mods), nL = new Set(r.lift.map(h => h.apt)).size, nS = new Set(r.stair.map(h => h.apt)).size;
-  return [
+  const list: PlanCheck[] = [
     { id: 'lift-230', title: 'Lift shaxtasi yashash xonasiga tutashmaydi', ok: P.lifts.length ? (nL ? false : r.unknown ? null : true) : null, value: !P.lifts.length ? 'lift yoʻq' : nL ? `${nL} kvartirada yashash xonasi liftga tutash (${f1(Math.max(...r.lift.map(h => h.len)))} m)` : r.unknown ? `${r.unknown} kvartira ichki rejasi yoʻq — tekshirilmadi` : 'tutash yashash xonasi yoʻq', norm: 'yonma-yon yoʻl qoʻyilmaydi (oshxona, sanuzel, dahliz — mumkin)', source: 'ShNQ 2.08.01-24, 230–231-bandlar' },
     { id: 'zina-amaliyot', title: 'Zinapoya katagi yotoqxonaga tutashmaydi', ok: nS ? null : true, value: nS ? `${nS} kvartirada yotoqxona zinaga tutash` : 'tutash yotoqxona yoʻq', norm: 'yotoqxona — zinadan ajratilgan (shovqin)', source: 'AMALIYOT (SHNQ 2.01.08-24 papkada yoʻq)' },
   ];
+  // 19.12: ДБН В.2.2-15:2019 — 7.10: lift shaxtasi yashash xonasi bilan yonma-yon boʻlmaydi; 10.10: zina katagini yashash xonasi yoniga qoʻyish tavsiya etilmaydi
+  if (P.ns === 'UA' || pnUA()) { list[0].source = 'ДБН В.2.2-15:2019, 7.10'; list[1].source = 'ДБН В.2.2-15:2019, 10.10 (tavsiya)'; }
+  return list;
 }

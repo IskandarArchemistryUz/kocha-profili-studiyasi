@@ -7,6 +7,7 @@
  * meʼyor izohlari (86-band yashil hudud, 89-band 4-jadval maydonchalar). Daraxt balandligi, odamlar va jihozlar — shartli.
  */
 import { tf } from '../../i18n';
+import { projNorm } from '../../core/projnorm';
 import type { Project } from '../../core/doc';
 import { frame } from '../../core/geo';
 import { bLevels } from '../../core/levels';
@@ -391,9 +392,10 @@ export function hovliPage(H: HvIn, tr: (s: string) => string, uid = 'hv'): strin
 
   /* ---------- chap: xulosa, jadvallar, kalit reja, izohlar ---------- */
   const rule = (id: string) => H.rules.find(r => r.id === id);
-  const g86 = rule('green-86'), share = D.greenShareTotal * 100;
+  // Ukraina: ДБН Б.2.2-12:2019, табл. 8.2 — turar joy hududi ≥ 25 %; Oʻzbekiston: 86-band — 30 %
+  const gMin = projNorm(H.doc) === 'UA' ? 25 : 30, g86 = rule('green-86') ?? rule('ua-green-82'), share = D.greenShareTotal * 100;
   const lead = [tr('Hovli Lab hisobidan: meʼyoriy maydonchalar, bino atrofida trotuar, yoʻlaklar va daraxtlar. Rejada maydonchalari eng toʻliq hovli.')];
-  lead.push(share >= 30 ? tf(tr('Mavze boʻyicha yashil hudud ${a} %, meʼyor kamida 30 %.'), { a: num(share, 1) }) : tf(tr('Mavze boʻyicha yashil hudud ${a} %, meʼyordan (30 %) kam.'), { a: num(share, 1) }));
+  lead.push(share >= gMin ? tf(tr(gMin === 25 ? 'Mavze boʻyicha yashil hudud ${a} %, meʼyor kamida 25 %.' : 'Mavze boʻyicha yashil hudud ${a} %, meʼyor kamida 30 %.'), { a: num(share, 1) }) : tf(tr(gMin === 25 ? 'Mavze boʻyicha yashil hudud ${a} %, meʼyordan (25 %) kam.' : 'Mavze boʻyicha yashil hudud ${a} %, meʼyordan (30 %) kam.'), { a: num(share, 1) }));
   if (D.playNeed > 0 && D.playGot < D.playNeed - 0.5) lead.push(tf(tr('Hovli maydonchalari ${a} m², kerak ${b} m².'), { a: num(D.playGot), b: num(D.playNeed) }));
   const LP = para(X0, 0, LW, lead.join(' '), { fs: 13, lh: 19 });
   o.push(LP.svg);
@@ -422,7 +424,7 @@ export function hovliPage(H: HvIn, tr: (s: string) => string, uid = 'hv'): strin
   {
     const rows: (string | number | undefined)[][] = [];
     let n1 = '';
-    if (share < 30 || g86?.status === 'fail') { fn++; n1 = String(fn); notesL.push([fn, tr('ShNQ 2.07.01-23, 86-band: turar joy zonasining yashil hududi kamida 30 %.')]); }
+    if (share < gMin || g86?.status === 'fail') { fn++; n1 = String(fn); notesL.push([fn, tr('ShNQ 2.07.01-23, 86-band: turar joy zonasining yashil hududi kamida 30 %.')]); }
     rows.push([tr('Yashil hudud ulushi'), '%', num(share, 1), n1]);
     let n2t = '';
     if (D.playNeed > 0 && D.playGot < D.playNeed - 0.5) { fn++; n2t = String(fn); notesL.push([fn, tf(tr('Kerak ${a} m² (aholi soniga 3,1 m²/kishi; 89-band, 4-jadval).'), { a: num(D.playNeed) })]); }

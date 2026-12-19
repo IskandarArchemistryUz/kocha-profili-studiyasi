@@ -7,6 +7,8 @@
  * (WGS 84), «Cheklovlar» (zona kengligi, uchastkagacha masofa; zonasi uchastkaga yetganlari qalin) va izohlar.
  * Bosh reja qatlami ham, faol cheklov ham boʻlmasa — sahifa yoʻq. Rasmiy koʻchirma emas: zona va moslik — Lab talqini (core/gpsite gpFit).
  */
+import { projNorm } from '../../core/projnorm';
+import { withPN } from '../../core/plannorm';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { tf } from '../../i18n';
 import type { Project } from '../../core/doc';
@@ -115,6 +117,7 @@ function dms(v: number): string {
 }
 /** meʼyor manbasining qisqa nomi: hujjat va band (Szz.ref uzun oʻzbekcha izoh — sahifada faqat hujjat va band) */
 function basisOf(ref: string, tr: (s: string) => string): string {
+  if (/^(?:ДБН|ДСП|Водний|постанова)/.test(ref)) return ref.split(' · ')[0];
   const m = ref.match(/SanQvaN 0103-25|VMQ № 1050|VM 101-son|VM 981-son|ShNQ \d[\d.]*-\d+/);
   if (!m) return '';
   const d = m[0].replace('-son', ''), rest = ref.slice((m.index ?? 0) + m[0].length).replace(/\s*\([^)]*\)/g, '');
@@ -165,10 +168,11 @@ export function huqCalc(doc: Project, gp0: GpSheet | null, tr: (s: string) => st
     const line = l.kind === 'elu' || (l.kind === 'suv' && !l.rings?.length);
     const pts = line ? (l.axis ?? []).map(L) : (l.rings?.[0] ?? []).map(L);
     if (pts.length < (line ? 2 : 3)) continue;
-    let z: Szz;
-    if (l.kind === 'elu') z = eluZone(l);
-    else if (l.kind === 'suv') { const s = suvZones(l); z = s.zone.m >= s.shore.m ? s.zone : s.shore; }
-    else z = szzOf(l, limitAreaHa(l, doc.origin));
+    const z: Szz = withPN(projNorm(doc), () => {
+      if (l.kind === 'elu') return eluZone(l);
+      if (l.kind === 'suv') { const s = suvZones(l); return s.zone.m >= s.shore.m ? s.zone : s.shore; }
+      return szzOf(l, limitAreaHa(l, doc.origin));
+    });
     const d = toSite(pts, !line, site).d;
     geoms.push({ l, pts, closed: !line, z, d });
     if (d > Math.max(1000, z.m + 300)) continue;

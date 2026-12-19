@@ -6,6 +6,7 @@ import type { Derived } from './derive';
 import { bLevels } from './levels';
 import type { Project } from './doc';
 import { frame, area } from './geo';
+import { projNorm } from './projnorm';
 import { useDef } from './uses';
 import type { CompResult } from './compensation';
 import { PV2 } from './quyosh';
@@ -14,7 +15,7 @@ export interface TepRow { g: string; name: string; unit: string; v: number | str
 export interface Demolition { gone: number; kept: number; foot: number; floorArea: number }
 
 export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extra?: { apts?: number; aptOk?: number; svc?: { name: string; r: number; share: number }[]; comp?: CompResult; regime?: string; priceSource?: string }): TepRow[] {
-  const s = doc.settings, R: TepRow[] = [], add = (g: string, name: string, unit: string, v: TepRow['v'], note?: string) => R.push({ g, name, unit, v, ...(note ? { note } : {}) });
+  const s = doc.settings, ua = projNorm(doc) === 'UA', R: TepRow[] = [], add = (g: string, name: string, unit: string, v: TepRow['v'], note?: string) => R.push({ g, name, unit, v, ...(note ? { note } : {}) });
   add('Hudud', 'Uchastka maydoni', 'ga', d.siteHa);
   add('Hudud', 'Koʻchalar (qizil chiziqlar orasi)', 'm²', d.streetArea);
   add('Hudud', 'Kvartallar va parsellar', 'ta', d.blocks);
@@ -48,12 +49,12 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   add('Yashil', 'Yashil zonalar', 'm²', d.greenArea);
   add('Yashil', 'Yashil zona, kishi boshiga', 'm²/kishi', d.greenPerPerson, '36-jadval: ≥ 3–4');
   if (d.yardGreen > 0) { add('Yashil', 'Hovlilar maysasi', 'm²', d.yardGreen); add('Yashil', 'Hovli maydonchalari', 'm²', d.playGot, `talab ${Math.round(d.playNeed)} (4-jadval)`); add('Yashil', 'Hovli daraxtlari', 'ta', d.yardTrees); }
-  add('Yashil', 'Yashillik darajasi (86-band)', '%', d.greenShareTotal * 100, '≥ 30');
+  add('Yashil', 'Yashillik darajasi (86-band)', '%', d.greenShareTotal * 100, ua ? '≥ 25' : '≥ 30');
   if (d.greenRoof > 0) add('Yashil', 'Yashil tomlar', 'm²', d.greenRoof);
   if (d.pv.kwp > 0) { add('Energiya', 'Quyosh panellari quvvati', 'kWp', d.pv.kwp, `panellar ${Math.round(d.pv.panel)} m² × ${String(PV2.p).replace('.', ',')} kWp/m² (tomning boʻsh qismidan ${Math.round(d.solarRoof)} m²; qatorlar ${PV2.tilt}°, soyasiz oraliq)`); add('Energiya', 'Yillik ishlab chiqarish', 'MWh/yil', d.pv.mwh, `ShNQ 2.04.15-23, 93-band: E ${PV2.E} kWh/m² (Toshkent) × K₀ × (1 − ${String(PV2.Kyoq).replace('.', ',')})`); }
   add('Transport', 'Avtoturargoh talabi', 'joy', d.parkingReq, '416-band, 29-jadval');
   add('Transport', 'Avtoturargoh taʼminoti', 'joy', d.parkingProv);
-  for (const x of extra?.svc ?? []) add('Xizmatlar', `${x.name} — ${x.r} m radiusda aholi`, '%', x.share * 100, /bekat/i.test(x.name) ? '382-band' : /metro/i.test(x.name) ? 'taxmin (800 m)' : '539-band, 38-jadval');
+  for (const x of extra?.svc ?? []) add('Xizmatlar', `${x.name} — ${x.r} m radiusda aholi`, '%', x.share * 100, ua ? (/bekat/i.test(x.name) ? 'ДБН Б.2.2-12:2019, п. 10.4.9' : /metro/i.test(x.name) ? 'ДБН Б.2.2-12:2019, п. 10.4.6' : /poliklinika|mahalla/i.test(x.name) ? 'andoza' : 'ДБН Б.2.2-12:2019, дод. Е.5') : /bekat/i.test(x.name) ? '382-band' : /metro/i.test(x.name) ? 'taxmin (800 m)' : '539-band, 38-jadval');
   if (demo) {
     add('Buzish', 'Buziladigan mavjud binolar', 'ta', demo.gone);
     add('Buzish', 'Buziladigan binolar dogʻi', 'm²', demo.foot);

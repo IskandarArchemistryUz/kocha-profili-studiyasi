@@ -47,9 +47,10 @@ export function socialDemand(use: SocialUse, pop: number, r: DemoRow | null): nu
 void perThousand;
 
 /** Parsel maydonidan sigʻim (41-jadval, 543-band; poliklinika — 0,5 ga ga ~ 750 qatnov deb) */
-export function plotCapacity(use: SocialUse, a: number): number {
-  if (use === 'maktab') return schoolCapacity(a);
-  if (use === 'mtm') return mtmCapacity(a);
+export function plotCapacity(use: SocialUse, a: number, ua = false): number {
+  if (use === 'maktab') return schoolCapacity(a, ua);
+  if (use === 'mtm') return mtmCapacity(a, ua);
+  if (ua) return a >= 3000 ? Math.floor(a / 10) : 0;   // ДБН Б.2.2-12:2019, дод. Е.4 — 100 qatnovga 0,1 ga, kamida 0,3 ga
   return Math.floor(a / 5000 * 750);
 }
 

@@ -4,7 +4,9 @@
  * Sahna faqat oʻzgarishda chiziladi (render on demand) — boʻsh turganda protsessorni yuklamaydi.
  */
 import { cutGeom } from '../core/streetcut';
-import { lenLimit, jointOpt, jointScheme, SYS } from '../core/seysmik';
+import { lenLimit, jointOpt, jointScheme, projCut } from '../core/seysmik';
+import { projNorm } from '../core/projnorm';
+import { withPN } from '../core/plannorm';
 import { bLevels } from '../core/levels';
 import { prodChecks } from '../core/prodcheck';
 import * as THREE from 'three';
@@ -1576,7 +1578,7 @@ export class Scene3D {
     // 06.11 (c65): qabristondan 100 m — turar joy, jamoat binolari, dam olish zonalari (VM 101, 50-band); SMZ ≥ 100 m boʻlsa ustma-ust — chizilmaydi
     for (const q of z.qab) if (q.smz < q.m) q.rings.forEach(r => dashed(r, dim ? DIM : plain ? 0x6a6a6a : 0x5b4a6e, 0.52, 7.85, true, 5, dim ? DIM_O : 1));
     segs(hatchSegs(z.hard, 3, 45), dim ? DIM : plain ? 0x6a6a6a : 0x4b4b4b, 0.48, 7.7, dim ? DIM_O : 1);
-    if (selL) this.drawLimitFocus(selL, fr);
+    if (selL) withPN(projNorm(doc), () => this.drawLimitFocus(selL, fr));
     for (const l of ls) {
       const sel = l.id === this.selLimit, on = isActive(l), col = sel ? ACC : dim ? DIM : on ? 0x2f2f2f : 0x8a8780;
       // 4-bosqich: ELU tayanchlari (OSM power=tower/pole) — tik chiziq va tepada nuqta, simlar tayanchlar tepasi boʻylab.
@@ -2183,10 +2185,10 @@ export class Scene3D {
     }
     // 31.10: avtomatik choklar sxemasi (inspektorda «Antiseysmik chok» / «Choklar sxemasi»): chok chiziqlari yer va tom sathida + devor
     if (!this.aptView && doc.buildings.some(b => b.joint)) {
-      const lim = lenLimit(doc.settings.construct ?? 'monolit', doc.settings.seismic), v: number[] = [];
+      const lim = lenLimit(doc.settings.construct ?? 'monolit', doc.settings.seismic, projNorm(doc)), v: number[] = [];
       doc.buildings.forEach((b, i) => { if (!b.joint) return; const pr = P3[i]; if (!pr) return;
         const o = jointOpt(b, doc.buildings, fr.toLocal, doc.settings.construct ?? 'monolit');
-        for (const [a, c] of jointScheme(pr.ring, lim, o.area, o.avoid, (SYS[doc.settings.construct ?? 'monolit'] ?? SYS.monolit).proj).cuts) {
+        for (const [a, c] of jointScheme(pr.ring, lim, o.area, o.avoid, projCut(doc.settings.construct ?? 'monolit', projNorm(doc))).cuts) {
           v.push(a[0], pr.top + 0.15, -a[1], c[0], pr.top + 0.15, -c[1]);   // tom sathida (ustidagi minoralar ostida koʻrinmaydi)
           for (const p of [a, c]) v.push(p[0], pr.base, -p[1], p[0], pr.top + 0.15, -p[1]);
         } });

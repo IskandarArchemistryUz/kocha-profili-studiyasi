@@ -3,12 +3,13 @@
  * Aholi soni FAQAT shu yerda, bitta formula bilan hisoblanadi; maktab, MTM, yashillik va boshqa
  * ehtiyojlar keyingi bosqichlarda aynan shu sondan olinadi (KZ hujjatlaridagi «5 xil aholi» xatosi shu bilan yopiladi).
  */
-import { parkingNeed, isTashkent, BUILTIN_CORE, SALES_SHARE, groundShare } from './parking';
+import { parkingNeed, parkingNeedUA, isTashkent, BUILTIN_CORE, SALES_SHARE, groundShare } from './parking';
 import { hasAntresol, ANTRESOL_SHARE } from './levels';
 import type { Project } from './doc';
 import { frame, polyArea, ringLocal, area, longFacadeAzimuths, obb2, type XY } from './geo';
 import { computePlan } from './plan';
-import { MTM_M2, SCHOOL_M2 } from './mtmrule';
+import { MTM_M2, SCHOOL_M2, uaSchoolPer } from './mtmrule';
+import { projNorm } from './projnorm';
 import { landBalance, type LandBalance } from './limits';
 import { useDef, resShare } from './uses';
 import { planApartments } from './apartments';
@@ -121,15 +122,21 @@ export interface Derived {
 /** 41-jadval: oʻquvchiga 20 m² (40–660), 15 m² (661–989), 10 m² (> 989) → maydonga sigʻadigan eng koʻp oʻquvchi.
  *  04.11 (audit, «norma boʻyicha»): har pogʻona oʻz chegarasida tekshiriladi — N oʻquvchi uchun talab N·m(N) ≤ maydon.
  *  Jadval oʻzi uzilishli: 9 899 m² → 494 oʻrin (20 m²), 9 900 m² → 990 (10 m²); 15 m² pogʻonasi hech qachon eng katta sigʻim bermaydi */
-export function schoolCapacity(a: number): number {
+export function schoolCapacity(a: number, ua = false): number {
   let c = 0;
+  if (ua) { for (const [lo, hi] of [[40, 480], [481, 540], [541, 810], [811, Infinity]]) { const n = Math.min(hi, Math.floor(a / uaSchoolPer(lo))); if (n >= lo) c = Math.max(c, n); } return c; }
   if (a / 10 >= 990) c = Math.floor(a / 10);
   if (a / 15 >= 661) c = Math.max(c, Math.min(989, Math.floor(a / 15)));
   if (a / 20 >= 40) c = Math.max(c, Math.min(660, Math.floor(a / 20)));
   return c;
 }
 /** 543-band: oʻringa 40 m² (≤ 100 oʻrin), 35 m² (> 100) — har pogʻona oʻz chegarasida */
-export function mtmCapacity(a: number): number { return a / 35 >= 101 ? Math.floor(a / 35) : Math.min(100, Math.floor(a / 40)); }
+/** Ukraina: ДБН Б.2.2-12:2019, дод. Е.4 (довідковий), 1-qator — 40 oʻringacha 50 m² (≥ 0,2 ga), 41–80 — 45, 80 dan koʻp — 40 m² oʻringa */
+export const uaMtmPer = (cap: number): number => (cap > 80 ? 40 : cap > 40 ? 45 : 50);
+export function mtmCapacity(a: number, ua = false): number {
+  if (ua) return a / 40 >= 81 ? Math.floor(a / 40) : Math.max(a / 45 >= 41 ? Math.min(80, Math.floor(a / 45)) : 0, a >= 2000 ? Math.min(40, Math.floor(a / 50)) : 0);
+  return a / 35 >= 101 ? Math.floor(a / 35) : Math.min(100, Math.floor(a / 40));
+}
 /** 41-jadval / 543-band pogʻonasi: yuqori pogʻonaga oʻtish uchun kerakli uchastka maydoni va undagi sigʻim (null — eng yuqori pogʻonada) */
 export function nextTier(use: 'maktab' | 'mtm', a: number): { area: number; cap: number } | null {
   const need = use === 'maktab' ? 990 * 10 : 101 * 35;
@@ -155,7 +162,7 @@ export function deriveMemo(doc: Project): Derived {
 }
 
 export function derive(doc: Project): Derived {
-  const fr = frame(doc.origin);
+  const fr = frame(doc.origin), ua = projNorm(doc) === 'UA';
   const siteM2 = doc.site ? polyArea(doc.site.rings.map(r => ringLocal(fr, r))) : 0;
   let footprint = 0, gfa = 0, resGfa = 0, greenRoof = 0, solarRoof = 0; const gfaByUse: Record<string, number> = {}, tradeAreas: number[] = [], builtIn: number[] = [], groundN = { yarim: 0, yordamchi: 0 };
   for (const b of doc.buildings) {
@@ -238,7 +245,7 @@ export function derive(doc: Project): Derived {
     const own = doc.buildings.filter(b => b.floors > 0 && !b.z0 && b.use === 'mtm').map(b => ({ b, r: ringLocal(fr, b.footprint) })).filter(x => inBl(ctr(x.r), k));
     const g = (k.parcelId ? doc.parcels.find(p => p.id === k.parcelId)?.gen : doc.zones.find(z => z.id === k.labelId)?.gen) as { soc?: { m2?: number } } | undefined;
     const m2 = typeof g?.soc?.m2 === 'number' && g.soc.m2 > 0 ? g.soc.m2 : MTM_M2, gfa = own.reduce((t, x) => t + area(x.r) * x.b.floors, 0);
-    const plot = mtmCapacity(k.area), built = Math.floor(gfa / m2 + 1e-6);
+    const plot = mtmCapacity(k.area, ua), built = Math.floor(gfa / m2 + 1e-6);
     return { area: k.area, plot, built, cap: own.length ? Math.min(plot, built) : 0, floors: own.reduce((t, x) => Math.max(t, x.b.floors), 0), bld: own.length };
   });
   const mtmCap = mtmPlots.reduce((t, p) => t + p.cap, 0) + mtmBuiltIn;
@@ -248,7 +255,7 @@ export function derive(doc: Project): Derived {
     const own = doc.buildings.filter(b => b.floors > 0 && !b.z0 && b.use === 'maktab').map(b => ({ b, r: ringLocal(fr, b.footprint) })).filter(x => inBl(ctr(x.r), k));
     const g = (k.parcelId ? doc.parcels.find(p => p.id === k.parcelId)?.gen : doc.zones.find(z => z.id === k.labelId)?.gen) as { soc?: { m2?: number } } | undefined;
     const m2 = typeof g?.soc?.m2 === 'number' && g.soc.m2 > 0 ? g.soc.m2 : SCHOOL_M2, gfa = own.reduce((t, x) => t + area(x.r) * x.b.floors, 0);
-    const plot = schoolCapacity(k.area), built = Math.floor(gfa / m2 + 1e-6);
+    const plot = schoolCapacity(k.area, ua), built = Math.floor(gfa / m2 + 1e-6);
     return { area: k.area, plot, built, cap: own.length ? Math.min(plot, built) : 0, floors: own.reduce((t, x) => Math.max(t, x.b.floors), 0), bld: own.length, gfa };
   });
   const schoolCap = schoolPlots.reduce((t, p) => t + p.cap, 0);
@@ -257,7 +264,7 @@ export function derive(doc: Project): Derived {
   // 29-jadval (core/parking): koʻp qavatli turar joy — Toshkent shahri/viloyatida 10 kvartiraga 7 (01/2-42 tahriri), boshqa viloyatlarda 2 kvartiraga 1
   // (yakka uy va blokli uylar kirmaydi — oʻz uchastkasida); maʼmuriy/ofis — har 10 m²; savdo markazi > 200 m² — har bino alohida;
   // maktab, MTM — 25 ga 1; poliklinika, mehmonxona — 5 ga 1 (sigʻim GFA dan, ANDOZA); park — har 0,05 ga
-  const parkingParts = parkingNeed({ apartments: Math.max(0, apartments - houses), tashkent: isTashkent(s.district), ofisGfa: (gfaByUse.ofis ?? 0) + (gfaByUse.mamuriy ?? 0), tradeAreas, builtIn, school: schoolCap, mtm: mtmCap, greenArea, hotelGfa: gfaByUse.mehmonxona ?? 0, clinicGfa: gfaByUse.poliklinika ?? 0 });
+  const parkingParts = (ua ? parkingNeedUA : parkingNeed)({ ...(ua && aptByRooms ? { one: aptByRooms[1] ?? 0 } : {}), apartments: Math.max(0, apartments - houses), tashkent: isTashkent(s.district), ofisGfa: (gfaByUse.ofis ?? 0) + (gfaByUse.mamuriy ?? 0), tradeAreas, builtIn, school: schoolCap, mtm: mtmCap, greenArea, hotelGfa: gfaByUse.mehmonxona ?? 0, clinicGfa: gfaByUse.poliklinika ?? 0 });
   const parkingReq = Object.values(parkingParts).reduce((a, b) => a + b, 0);
   // 05.11: koʻp qavatli avtoturargoh turgan «Avtoturargoh» parseli ochiq (25 m²/joy) deb ikki marta hisoblanmaydi — joylar qavat rejalaridan
   const mlC = doc.garages.filter(g => g.kind === 'kop_qavatli').map(g => ctr(ringLocal(fr, g.ring)));
@@ -317,7 +324,8 @@ export function derive(doc: Project): Derived {
   // 05.11: 90-band — sport majmuasi boʻlsa bolalar, kattalar, sport; chang boʻronli hududda yopiq inshoot boʻlsa xoʻjalik — ikki baravargacha (×0,5)
   const p90 = s.play90 ?? {}, kS = p90.sport ? 0.5 : 1, kD = p90.dust ? 0.5 : 1;
   const playNeed0 = population * (PLAY_NORM.bolalar + PLAY_NORM.kattalar + PLAY_NORM.sport + PLAY_NORM.xojalik);
-  const playNeed = population * ((PLAY_NORM.bolalar + PLAY_NORM.kattalar + PLAY_NORM.sport) * kS + PLAY_NORM.xojalik * kD), playGot = yards.reduce((t, y) => t + (y.social ? 0 : y.areas.play), 0);
+  // Ukraina: ДБН Б.2.2-12:2019, табл. 6.4 — bolalar 0,7 + kattalar 0,2 m²/kishi (norms/ua: ua-play-64 bilan bir xil)
+  const playNeed = ua ? population * 0.9 : population * ((PLAY_NORM.bolalar + PLAY_NORM.kattalar + PLAY_NORM.sport) * kS + PLAY_NORM.xojalik * kD), playGot = yards.reduce((t, y) => t + (y.social ? 0 : y.areas.play), 0);
   const playRoof = yards.reduce((t, y) => t + (!y.social && y.z ? y.areas.play : 0), 0);
   const combs = yards.flatMap(y => y.social ? [] : y.play.filter(q => q.comb)), playComb = combs.length, playCombSmall = combs.filter(q => q.area < 150 - 0.5).length;   // maktab / MTM maydonchalari — 4-jadval talabiga kirmaydi
   return { antresol, umnBlocks, umn, housing82,

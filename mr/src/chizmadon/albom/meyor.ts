@@ -22,14 +22,14 @@ export interface MeyIn { rules: MeyRule[]; axo: AxoIn | null }
 
 /** mavzular (tartib — sahifadagi tartib); id boʻyicha birinchi mos kelgani */
 const GROUPS: [string, RegExp][] = [
-  ['Bosh reja va zichlik', /^(genplan-zone|density-|umn-|pop-|housing-|site-(far|cover|h)$)/],
-  ['Ijtimoiy xizmat', /^(school|mtm|red-line-39|service-radius)/],
-  ['Koʻcha va avtoturargoh', /^(street-|park|ug-park|velo-|dead-end|arch-|site-park|grade-street)/],
-  ['Yashil hudud va hovli', /^(green-|trees-|play|waste-|tom-grunt|low-green|renov-green|site-green)/],
-  ['Binolarning joylashuvi va insolyatsiya', /^(west-|se-apartments|insol-|spacing-|redline-79|qoshni-|hovli-79|kontekst-79|site-sb|site-gap)/],
-  ['Yongʻin xavfsizligi va seysmiklik', /^(fire-|seismic-|fasad-yongin)/],
+  ['Bosh reja va zichlik', /^(genplan-zone|density-|umn-|pop-|housing-|ua-(cover|density)|site-(far|cover|h)$)/],
+  ['Ijtimoiy xizmat', /^(school|mtm|red-line-39|service-radius|ua-radius)/],
+  ['Koʻcha va avtoturargoh', /^(street-|ua-park|park|ug-park|velo-|dead-end|arch-|site-park|grade-street)/],
+  ['Yashil hudud va hovli', /^(green-|trees-|play|waste-|tom-grunt|low-green|renov-green|site-green|ua-green|ua-play)/],
+  ['Binolarning joylashuvi va insolyatsiya', /^(west-|se-apartments|insol-|spacing-|redline-79|qoshni-|hovli-79|kontekst-79|ua-redline|ua-gap|site-sb|site-gap)/],
+  ['Yongʻin xavfsizligi va seysmiklik', /^(fire-|ua-fire|ua-seis|seismic-|fasad-yongin)/],
   ['Seksiya rejasi', /^plan-/],
-  ['Cheklov zonalari', /^(szz-|qab-|elu-|water-|prod-|logi-)/],
+  ['Cheklov zonalari', /^(ua-szz|ua-water|szz-|qab-|elu-|water-|prod-|logi-)/],
   ['Muhandislik tayyorgarligi', /^(tp-|grade-)/],
   ['Tom', /^(tom-|quyosh-)/],
 ];

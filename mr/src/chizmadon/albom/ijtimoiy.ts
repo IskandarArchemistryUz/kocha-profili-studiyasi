@@ -8,14 +8,14 @@
 import { tf } from '../../i18n';
 import type { TepRow } from '../../core/tep';
 import type { SheetSvc } from '../../core/sheet';
-import { mtmCapacity } from '../../core/derive';
+import { mtmCapacity, uaMtmPer } from '../../core/derive';
 import { MTM_M2, schoolVolume } from '../../core/mtmrule';
 import { INK, MUT, G1, G2, G3, ACC, PH, PW, n2, num, tx, tw, para, ktable, lead, niceStep } from './uslub';
 import { siteAxo, type AxoIn } from './axo';
 
 type XY = [number, number];
 export interface IRule { id: string; status: string; value?: number; limit?: string; unit?: string; note?: string; clause?: string }
-export interface IjtIn { tep: TepRow[]; rules: IRule[]; axo: AxoIn | null; svc: SheetSvc | null; seismic: number; siteHa: number }
+export interface IjtIn { tep: TepRow[]; rules: IRule[]; axo: AxoIn | null; svc: SheetSvc | null; seismic: number; siteHa: number; /** Ukraina toʻplami (DBN) */ ua?: boolean }
 
 const ar = (r: XY[]) => Math.abs(r.reduce((t, p, i) => { const q = r[(i + 1) % r.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
 const cen = (r: XY[]): XY => [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length];
@@ -38,11 +38,11 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
   /* yetishmayotgan maydonlar (m²) — reja bilan bir masshtabda kvadrat */
   const miss: { t: string; a: number; b: string }[] = [];
   if (schNeed && schCap < schNeed) {
-    const V = schoolVolume(schNeed, I.seismic), have = schPar.reduce((t, p) => t + ar(p.r), 0), a = V.plot - have;
+    const V = schoolVolume(schNeed, I.seismic, undefined, I.ua), have = schPar.reduce((t, p) => t + ar(p.r), 0), a = V.plot - have;
     if (a > 1) miss.push({ t: tr('Maktab uchastkasi'), a, b: tf(tr('${n} oʻrin, ${m} m² oʻquvchiga'), { n: num(schNeed), m: V.per }) });
   }
   if (mtmNeed && mtmCap < mtmNeed && !mtmPar.length) {
-    const per = mtmNeed > 100 ? 35 : 40;
+    const per = I.ua ? uaMtmPer(mtmNeed) : mtmNeed > 100 ? 35 : 40;
     miss.push({ t: tr('Bogʻcha uchastkasi'), a: mtmNeed * per, b: tf(tr('${n} oʻrin, ${m} m² oʻringa'), { n: num(mtmNeed), m: per }) });
   }
   if (grnNeed != null && grnGot < grnNeed) miss.push({ t: tr('Umumiy bogʻ'), a: grnNeed - grnGot, b: tf(tr('${m} m² kishiga'), { m: num(grnPer!, grnPer! % 1 ? 1 : 0) }) });
@@ -52,8 +52,8 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
   const S = I.svc, far = S ? S.dem.filter(d => !d.ok).length : 0;
   const parts = [tf(tr('Mavzeda ${p} kishi yashaydi.'), { p: num(pop) })];
   if (S) parts.push(tf(tr('Aholining ${s} % i bogʻchagacha ${r} m ichida.'), { s: num(S.share * 100), r: S.r }));
-  parts.push(missHa > 0.005 ? tf(tr('Yetishmayotgan ijtimoiy joylar uchun ${ha} ga kerak, mavze maydonining ${pc} %.'), { ha: num(missHa, 2), pc: num(I.siteHa > 0 ? (missHa / I.siteHa) * 100 : 0) }) : tr('Ijtimoiy obyektlar meʼyorga yetadi.'));
-  const LW = 300, L = para(0, 0, LW, parts.join(' '), { fs: 13, lh: 19 }); o.push(L.svg);
+  parts.push(missHa > 0.005 ? tf(tr('Yetishmayotgan ijtimoiy joylar uchun ${ha} ga kerak, mavze maydonining ${pc} %.'), { ha: num(missHa, 2), pc: num(I.siteHa > 0 ? (missHa / I.siteHa) * 100 : 0) }) : I.ua && !sch && !mtm ? '' : tr('Ijtimoiy obyektlar meʼyorga yetadi.'));
+  const LW = 300, L = para(0, 0, LW, parts.filter(Boolean).join(' '), { fs: 13, lh: 19 }); o.push(L.svg);
   let ly = Math.max(L.h + 28, 120);
   {
     const rows: (string | number | undefined)[][] = [[tr('Aholi'), '', num(pop)]];
@@ -142,7 +142,7 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
   const BY = 442;
   if (A && mtmPar.length) {
     const par = mtmPar[0], pa = ar(par.r), b0 = mtmB[0], need = mtmNeed ?? 0;
-    const floorsG = I.seismic >= 8 ? 2 : 3, gfaG = need * MTM_M2;
+    const floorsG = I.ua || I.seismic >= 8 ? 2 : 3, gfaG = need * MTM_M2;
     let ghost: { r: XY[]; h: number } | undefined;
     if (b0 && need > mtmCap) {
       // kerakli bino hajmi (sxema): uchastka markazida, mavjud bino oʻqi boʻylab, tomonlari 2 : 1 (dogʻi = kerakli maydon ÷ qavatlar)
@@ -163,7 +163,7 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
       if (ghost && X.ghostTop) o.push(lead(X.ghostTop[0] + ox, X.ghostTop[1] + oy, RX + AW, BY + 42, tf(tr('${n} oʻrin uchun bino, sxema'), { n: num(need) }), tf(tr('≈ ${a} m², ${f} qavat'), { a: num(Math.round(gfaG / 100) * 100), f: floorsG }), 'end'));
     }
     // bogʻcha jadvali
-    const TX = RX + AW + 40, TW = PW - TX, capP = mtmCapacity(pa), per = capP > 100 ? 35 : 40;
+    const TX = RX + AW + 40, TW = PW - TX, capP = mtmCapacity(pa, I.ua), per = I.ua ? uaMtmPer(capP) : capP > 100 ? 35 : 40;
     const rows: (string | number | undefined)[][] = [[tr('Uchastka'), 'm²', num(pa)], [tr('Uchastka sigʻimi'), tr('oʻrin'), num(capP)]];
     if (b0) rows.push([tr('Bino'), tf(tr('${n} qavat'), { n: b0.fl ?? 1 }), `${num(ar(b0.r) * (b0.fl ?? 1))} m²`]);
     rows.push([tr('Hisobdagi sigʻim'), tr('oʻrin'), num(mtmCap)]);

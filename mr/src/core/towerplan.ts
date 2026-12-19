@@ -6,6 +6,7 @@
  *  T3 — ≤ 28 m: fasadda lift shaxtasi + uni oʻrab olgan L1 zina (185-band: zina hajmida ≤ 2 lift), oʻrtada maydoncha.
  * Natija — finishPlan dan oldingi xom reja (sectionplan.planVariants ulaydi).
  */
+import { isTall, onPN, pnUA } from './plannorm';
 import { signedArea, type XY } from './geo';
 import type { RulePlan, RuleApt, PlanRoom } from './sectionplan';
 
@@ -19,7 +20,9 @@ export interface TowerPlan { id: 'T1' | 'T2' | 'T3'; plan: RulePlan; title: stri
 
 const LD = (kg: number) => (kg >= 1000 ? { w: 3.0, d: 2.4 } : { w: 2.2, d: 2.2 });
 const HALLW = (kg: number) => (kg >= 1000 ? 2.1 : 1.6);
-const CORR = 1.4;                       // ShNQ 2.08.01-24, 176: umumiy yoʻlak eni ≥ 1,4 m
+let CORR = 1.4, FL1 = 1.25, FL3 = 1.05;                       // ShNQ 2.08.01-24, 176: umumiy yoʻlak eni ≥ 1,4 m
+// 19.12: ДБН В.2.2-15:2019, 5.7 — yoʻlak sof ≥ 1,8 m; 5.8 — marsh ≥ 1,35 m (+ devor)
+onPN(ua => { CORR = ua ? 2.0 : 1.4; FL1 = ua ? 1.45 : 1.25; FL3 = ua ? 1.45 : 1.05; });
 const area = (q: XY[]) => Math.abs(signedArea(q));
 
 /** Toʻrtburchak (4 burchak, ~90°) va tomonlari 21–25,2 m (7 oraliq × 3,0–3,6 m) boʻlsa — chap pastki burchakdan CCW */
@@ -63,7 +66,7 @@ export function towerPlans(ring: XY[], o: TowerOpts = {}): TowerPlan[] | null {
   const kgs = o.kgs?.length ? o.kgs.slice(0, 2) : [630, 630]; while (kgs.length < 2) kgs.push(630);
   const dims = kgs.map(LD), dmax = Math.max(...dims.map(d => d.d)), wsum = dims.reduce((t, d) => t + d.w, 0), lobW = Math.max(...kgs.map(HALLW));
   const sl = (o.stairL ?? 5.7) + 0.3;
-  const H = o.topZ, tall = H == null || H >= 28 - 1e-6, low = H == null || H < 28 - 1e-6, n2ok = H == null || (H >= 28 - 1e-6 && H <= 50 + 1e-6);
+  const H = o.topZ, tall = H == null || isTall(H), low = H == null || !isTall(H), n2ok = !pnUA() && (H == null || (H >= 28 - 1e-6 && H <= 50 + 1e-6));   // UA: > 26,5 m da bitta zina faqat Н1 (8.13) — markaziy N2 yolgʻiz yaramaydi
   const out: TowerPlan[] = [];
 
   const build = (id: TowerPlan['id'], title: string, flats: [R4, number][], mop: R4[], stairs: { q: XY[]; press?: boolean }[], lifts: { r: R4; door: [XY, XY]; kg: number }[], omb: R4[], extraJ: number[] = [], glaze: R4[] = []): void => {
@@ -95,7 +98,7 @@ export function towerPlans(ring: XY[], o: TowerOpts = {}): TowerPlan[] | null {
     const plan: RulePlan = {
       kind: 'ikki', stairs: st, lifts: lf, liftDoors: lifts.map(l => l.door), mop: hall, apts,
       sections: [{ mop: hall, stairs: st, lifts: lf, apts: apts.map((_, i) => i), corridorLen: 0, corner: false, entry, ...(glaze.length ? { glaze: glaze.map(R) } : {}) }],
-      fireWalls: [], rest: [], rooms, corridorLen: 0, corridorW: Math.max(1.6, lobW), axisLines,
+      fireWalls: [], rest: [], rooms, corridorLen: 0, corridorW: Math.max(pnUA() ? CORR : 1.6, lobW), axisLines,
       ...(stairs.some(s => s.press) ? { pressStairs: stairs.filter(s => s.press).map(s => s.q) } : {}),
       tower: id,
     };
@@ -104,7 +107,7 @@ export function towerPlans(ring: XY[], o: TowerOpts = {}): TowerPlan[] | null {
 
   // T1 — 08.12 sxemasi + egasining 09.12 belgisi: markazda liftlar va ularni oʻrab olgan zina (bosimli N2), fasadda N1
   if (tall) {
-    const HW = 3 * bx, HH = 3 * by, Wb = wsum + 2 * 1.25, Db = Math.max(5.3, dmax + 2.9);
+    const HW = 3 * bx, HH = 3 * by, Wb = wsum + 2 * FL1, Db = Math.max(5.3, dmax + 2.9);
     let bx0: number | null = null;
     if ((HW - Wb) / 2 >= CORR) bx0 = 2 * bx + (HW - Wb) / 2; else if (HW - Wb >= CORR + 0.2) bx0 = 5 * bx - Wb;
     const tg = HH - Db - lobW >= 1.5 ? 1.5 : CORR, lob = HH - Db - tg;
@@ -136,7 +139,7 @@ export function towerPlans(ring: XY[], o: TowerOpts = {}): TowerPlan[] | null {
   // T3 — ≤ 28 m: fasadda lift + aylanma L1 zina (zina.py B bloki 6,8 × 5,3), oʻrtada maydoncha; egasi: gʻarbda 3x / 2x / 3x
   if (low) {
     const Wc = 2 * bx, Dc = 5.3, wl = wsum;
-    if (Wc >= 6.8 - 1e-6 && Wc - wl >= 2 * 1.05 && Ly - Dc - 2 * by >= 2 * CORR) {
+    if (Wc >= 6.8 - 1e-6 && Wc - wl >= 2 * FL3 && Ly - Dc - 2 * by >= 2 * CORR) {
       const cx0 = 3 * bx, cx1 = 5 * bx, cy0 = Ly - Dc, lx0 = cx0 + (Wc - wl) / 2;
       const ush: XY[] = [W(cx0, cy0), W(lx0, cy0), W(lx0, cy0 + dmax), W(lx0 + wl, cy0 + dmax), W(lx0 + wl, cy0), W(cx1, cy0), W(cx1, Ly), W(cx0, Ly)];
       let lx = lx0; const lifts = dims.map((d, i) => { const r: R4 = [lx, cy0, lx + d.w, cy0 + d.d], door: [XY, XY] = [W(lx, cy0), W(lx + d.w, cy0)]; lx += d.w; return { r, door, kg: kgs[i] }; });

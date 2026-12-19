@@ -10,7 +10,8 @@ import { profileById, profileWidth } from './profiles';
 import { computePlan } from './plan';
 import { landscape } from './landscape';
 import { useDef } from './uses';
-import { autoEntry, autoShafts, entryChecks, worstCheck, type EntryEnv, type EntryLocal, type EntryCheck } from './parkentry';
+import { projNorm } from './projnorm';
+import { autoEntry, autoShafts, entryChecks, worstCheck, NEED_UA, type EntryEnv, type EntryLocal, type EntryCheck } from './parkentry';
 
 const PUB = new Set(['maktab', 'mtm', 'poliklinika', 'ijtimoiy', 'mamuriy', 'savdo', 'ofis', 'mehmonxona', 'sport', 'aralash']);
 const EDU = new Set(['maktab', 'mtm', 'poliklinika']);
@@ -47,7 +48,7 @@ export function entryEnv(doc: Project, g: Garage): EntryEnv {
   const edu = plan.blocks.filter(b => EDU.has(b.use)).map(b => b.rings[0]);
   // TALQIN (oldingi 0350-17, 6.4.1-jadval 8-izohidagi «площадки отдыха» — 0103-25 da yoʻq; AMALIYOT): bolalar, kattalar va sport maydonchalari (xoʻjalik emas)
   const rest = doc.settings.yards ? landscape(doc).flatMap(y => [...y.play.filter(p => p.kind !== 'xojalik').map(p => p.ring), ...(y.sport ?? []).map(q => q.ring)]) : [];
-  return { block: blk?.rings[0] ?? r, streets, stops, windows, edu, rest, buildings: bs.map(x => x.r), ...(hostW.length ? { host: hostW } : {}) };
+  return { block: blk?.rings[0] ?? r, streets, stops, windows, edu, rest, buildings: bs.map(x => x.r), ...(hostW.length ? { host: hostW } : {}), ...(projNorm(doc) === 'UA' ? { need: NEED_UA } : {}) };
 }
 
 export const isUg = (g: Garage) => g.kind === 'yer_osti';
