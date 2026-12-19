@@ -4,6 +4,7 @@
  * tashqi devor, kvartiralar (xona boʻlinmalari, sanuzel, eshik), MOP, zina va liftlar, derazalar, oʻqlar va oʻlchamlar.
  * SVG — mm da, masshtab bilan (1:100 … 1:500).
  */
+import { pnUA, withPN } from './plannorm';
 import { area, obb2, type XY } from './geo';
 import polygonClipping from 'polygon-clipping';
 import { type SecPlan } from './apartments';
@@ -107,13 +108,13 @@ function labelPt(r: XY[]): XY {
 }
 
 /** Seksiya rejasi (saqlangan yoki qayta hisoblangan) */
-export function sectionPlan(pl: SecPlan): RulePlan { return pl.layout.plan ?? rulePlan(pl.ring, pl.layout.mods, [20, 40, 30, 10]); }
+export function sectionPlan(pl: SecPlan): RulePlan { if (pl.ns === 'UA' && !pnUA()) return withPN('UA', () => sectionPlan(pl)); return pl.layout.plan ?? rulePlan(pl.ring, pl.layout.mods, [20, 40, 30, 10]); }
 /** Seksiya rejasi qoidalari tekshiruvi; fh — qavat balandligi */
 /** 13.11: seksiya tekshiruvi ogʻir (50 binoda ~5 s) — natija seksiya mazmuni boʻyicha keshlanadi: bitta bino tahrir qilinsa,
  *  qolganlari qayta tekshirilmaydi. Kalit — reja, modullar, toʻr, qavatlar va qavat balandligi */
 const checkMemo = new Map<string, PlanCheck[]>();
 export function checkKey(pl: SecPlan, fh = 3): string {
-  const s = JSON.stringify([fh, pl.z0, pl.f1, pl.ring, pl.layout.plan ?? null, pl.layout.mods, pl.grid ?? null]);
+  const s = JSON.stringify([fh, pl.z0, pl.f1, pl.ring, pl.layout.plan ?? null, pl.layout.mods, pl.grid ?? null]) + (pl.ns ?? '');
   let h1 = 5381, h2 = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = ((h1 << 5) + h1 + c) | 0; h2 = ((h2 << 5) + h2) ^ c; }
   return `${s.length}:${(h1 >>> 0).toString(36)}:${(h2 >>> 0).toString(36)}`;
 }
@@ -127,7 +128,7 @@ export function sectionChecks(pl: SecPlan, fh = 3): PlanCheck[] {
   if (hit) { checkMemo.delete(k); checkMemo.set(k, hit); return hit; }
   const v = sectionChecksRaw(pl, fh); primeChecks(k, v); return v;
 }
-export function sectionChecksRaw(pl: SecPlan, fh = 3): PlanCheck[] { const P = sectionPlan(pl); return [...planChecks(P, (pl.z0 + pl.f1 - 1) * fh, pl.layout.mods), ...liftChecks(P, pl.layout.mods), ...(pl.grid ? gridChecks(pl.grid, P, pl.layout.mods, pl.f1) : [])]; }
+export function sectionChecksRaw(pl: SecPlan, fh = 3): PlanCheck[] { if (pl.ns === 'UA' && !pnUA()) return withPN('UA', () => sectionChecksRaw(pl, fh)); const P = sectionPlan(pl); return [...planChecks(P, (pl.z0 + pl.f1 - 1) * fh, pl.layout.mods), ...liftChecks(P, pl.layout.mods), ...(pl.grid ? gridChecks(pl.grid, P, pl.layout.mods, pl.f1) : [])]; }
 
 /** 07.12: rejadan bitta seksiya (kvartiralar, xonalar, MOP, zina, liftlar, qoldiqlar) */
 function onlySection(P: RulePlan, sec?: number): RulePlan {
@@ -153,6 +154,7 @@ function sectionRing(P: RulePlan): XY[] {
 }
 
 export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
+  if (pl0.ns === 'UA' && !pnUA()) return withPN('UA', () => floorPlanSvg(pl0, o));
   const tr = o.tr ?? ((x: string) => x), tf = (k: string, v: Record<string, unknown>) => tr(k).replace(/\$\{(\w+)\}/g, (_m, e: string) => String(v[e]));
   // chizma OBB oʻqlariga buriladi: uzun tomon gorizontal (oʻlcham zanjirlari va oʻqlar toʻgʻri)
   const { U } = obb2(pl0.ring), V: XY = [-U[1], U[0]], T = (p: XY): XY => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]], TR = (r: XY[]) => r.map(T);
@@ -501,7 +503,7 @@ function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number)
   for (const [c, d] of g.joints) { const a = pg(c), e = pg(d); out.push(`<path d="M${f2(a[0])} ${f2(a[1])}L${f2(e[0])} ${f2(e[1])}" stroke="#141414" stroke-width="0.5"/>`); }
   const nSeis = (g.seisBlocks ?? g.blocks).length;   // 06.12: seysmik boʻlmalar (3.1.1 boʻyicha choksiz L — bitta), toʻr boʻlaklari emas
   if (coreMark) out.push(`<text x="${f2(W / 2)}" y="${f2(H - (nSeis > 1 ? 10.5 : 6.5))}" font-size="${f2(1.8 * fs)}" text-anchor="middle" fill="#141414">${esc(tf('* — zina-lift yadrosi oraligʻi', {}))}</text>`);
-  if (nSeis > 1) out.push(txt(W / 2, H - 6.5, tf('${n} seysmik boʻlma · antiseysmik chok ${w} mm (QMQ 2.01.03-19, 3.1.4)', { n: nSeis, w: g.jointMm }), 2 * fs));
+  if (nSeis > 1) out.push(txt(W / 2, H - 6.5, tf(pnUA() ? '${n} seysmik boʻlma · antiseysmik chok ${w} mm (ДБН В.1.1-12:2025, Г.1.8)' : '${n} seysmik boʻlma · antiseysmik chok ${w} mm (QMQ 2.01.03-19, 3.1.4)', { n: nSeis, w: g.jointMm }), 2 * fs));
 }
 
 /** Rejalar toʻplami — bitta SVG varaq, toʻrga joylangan */

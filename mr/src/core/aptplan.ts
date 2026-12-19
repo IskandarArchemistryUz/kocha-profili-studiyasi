@@ -9,6 +9,7 @@
  * Kirish eshigi doim koridor bilan umumiy kesmada (doorLen), ichki eshiklar qoʻshni devordan ≥ 0,15 m (DOOR_GAP).
  * Mos kelmasa — null (eski sxema chiziladi): masalan, eshigi kemtik qirrasidagi katta burchak kvartirasi.
  */
+import { onPN, pnUA, withPN } from './plannorm';
 import { area, signedArea, obb2, type XY } from './geo';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { splitAtReflex } from './roof';
@@ -156,7 +157,7 @@ function pickCut(target: number, lo: number, hi: number, bounds: number[], wins:
 /** Xonalar dasturi mahalliy koordinatalarda (umumiy xona chapda, u = 0 tomonda) */
 function layoutLocal(W: number, D: number, k: number, net: number, bounds: number[], wins: [number, number][], studio = false, ov: InnerOv = {}, nt?: Notch, cr?: [number, number]): Local | string {
   // 11.11 (c79): avval keng yoʻlak (1,4 / 1,3 m oʻqlarda) — yotoqlar meʼyoriy minimumdan katta qolsa; aks holda oldingi qoida
-  for (const hdP of k >= 3 && !studio ? [CORR_H, 1.3, 0] : [0]) {
+  for (const hdP of k >= 3 && !studio ? [CORR_H, H_MID, 0] : [0]) {
     const L0 = layoutCore(W, D, k, net, bounds, wins, studio, ov, nt, cr, hdP);
     if (hdP > 0 && (typeof L0 === 'string' || !bedsOk(L0) || !no97Worse(L0, () => layoutCore(W, D, k, net, bounds, wins, studio, ov, nt, cr, 0)))) continue;
     return typeof L0 === 'string' || !nt ? L0 : cutNotch(L0, W, nt);
@@ -180,7 +181,7 @@ function bedsOk(L: Local): boolean {
   return L.rooms.every(q => {
     if (q.kind !== 'yotoq' && q.kind !== 'master') return true;
     const w = q.r[2] - q.r[0], d = q.r[3] - q.r[1], A = (w - T) * (d - T);
-    return Math.min(w, d) - T >= NORM.bedW - 1e-6 && A >= (q.kind === 'master' ? 12 : 8) - 0.05;
+    return Math.min(w, d) - T >= NORM.bedW - 1e-6 && A >= (q.kind === 'master' ? 12 : NORM.bedA) - 0.05;
   });
 }
 
@@ -200,14 +201,14 @@ function layoutCore(W: number, D: number, k: number, net: number, bounds: number
     // 3.11 (egasi: 3,66 m torets kvartirasida 1,6 m enli «xona»): ShNQ 2.08.01-24, 36-band — umumiy xona eni ≥ 3 m.
     // Studiyada xona fasad boʻylab butun en, fasadga tik chuqurligi f — u ham ≥ 3 m boʻlmasa, studiya emas
     if (f < NORM.liveW + T) return 'sayoz';
-    let ws = Math.min(2.2, We - 1.5);   // 43-band: birlashtirilgan sanuzel eni ≥ 2,2 m (sigʻsa)
+    let ws = Math.min(W_SAN, We - 1.5);   // 43-band: birlashtirilgan sanuzel eni ≥ 2,2 m (sigʻsa)
     if (cr) { const e = ws + Math.min(2.0, We - ws) / 2; if (e < cr[0] || e > cr[1]) ws = Math.round(((cr[0] + cr[1]) / 2 - Math.min(2.0, We - ws) / 2) * 100) / 100; }
     if (ws < 1.5) return 'tor';
     if (nt && nt.Dn > f + 0.05) return 'kemtik';
     // Strelka (studiya): kirish tasmada — bir tomonda sanuzel, ikkinchisida garderob; prixojaya ≤ 2,0 m (kemtik boʻlsa tasma We gacha)
     const wpS = Math.min(2.0, We - ws), g0 = ws + wpS, hasG = We - g0 >= 0.9;
     // 3.11: eshik uzoq boʻlsa sanuzel choʻzilib ketmasin (ANDOZA ≤ 7 m²) — sanuzel eshik yonida 2,2 m, qolgani xonadan kiriladigan kiyimxona
-    const sw0 = ws - 2.2 >= 1.0 && ws * s > CAP.sanuzel ? ws - 2.2 : 0;
+    const sw0 = ws - W_SAN >= 1.0 && ws * s > CAP.sanuzel ? ws - W_SAN : 0;
     room(0, 0, W, f, 'xona'); room(sw0, f, ws, D, 'sanuzel'); room(ws, f, hasG ? g0 : We, D, 'prixojaya');
     if (sw0) { room(0, f, sw0, D, 'garderob'); wall(sw0, f, sw0, D); }
     if (hasG) { room(g0, f, We, D, 'garderob'); wall(g0, f, g0, D, [{ k: 'open', s: 0.15, w: Math.min(0.9, s - 0.3) }]); }
@@ -229,7 +230,8 @@ function layoutCore(W: number, D: number, k: number, net: number, bounds: number
   const s1 = Math.max(needHall ? Math.max(s0, D < 6 ? 2.3 : 2.5) : s0, zB > 0 ? zB + (k <= 1 ? 1.25 : 1.0) : 0);
   // 11.11 (c79, egasi: «koridor eni juda tor»): hdP > 0 — yoʻlak shu enida (oʻqlarda), joy yotoqlar chuqurligidan olinadi
   // (≥ 2,8 m; maydon / eni layoutLocal da tekshiriladi); hdP = 0 — oldingi qoida (yotoqlar ≥ 3,2 m qolsa 1,4 m, aks holda 1,2 m)
-  const s = needHall && (hdP > 0 ? s1 < hdP + 1.25 : s1 < CORR_H + 1.25 && D - (CORR_H + 1.25) >= 3.2) ? (hdP || CORR_H) + 1.25 : s1, f = D - s;
+  const wd = hdP === H_MID ? 1.25 : D_WET;   // DBN: hoʻl qator 1,6 m chuqur (vanna ≥ 3,3 m²); sigʻmasa — oldingi 1,25
+  const s = needHall && (hdP > 0 ? s1 < hdP + wd : s1 < CORR_H + wd && D - (CORR_H + wd) >= 3.2) ? (hdP || CORR_H) + wd : s1, f = D - s;
   // c79: keng yoʻlak varianti (hdP > 0) — yotoq chuqurligi ANDOZA 2,8 m emas, 36-band minimumigacha (sof 2,4 m; maydon bedsOk da)
   if (f < (hdP > 0 ? NORM.bedW + T : 2.8) - 1e-6) return 'sayoz';
   // umumiy xona eni: maqsad maydon / chuqurlik (Strelka 28-bob: 70–100 m² da 23–28 m²)
@@ -257,12 +259,12 @@ function layoutCore(W: number, D: number, k: number, net: number, bounds: number
   const wK1 = ov.dK ? Math.round((wK0 + ov.dK) * 100) / 100 : wK0;
   let wK = wK1 !== wK0 && wK1 >= loK && wK1 <= hiK && freeAt(wK1, wins) && hasWin(0, wK1, wins) ? wK1 : wK0;
   let wpFix: number | null = null;   // 3.11: eshik oʻrniga moslash uchun prixojaya torroq (1,6 / 1,5 m; 40-band: sof eni ≥ 1,4 m)
-  const wpOf = (x: number) => wpFix ?? (needHall ? 1.8 : k <= 1 ? Math.min(2.0, Math.max(1.5, W - x - 2.0)) : 2.0);   // 3.11: 1 xonalida sanuzelga ≥ 2,0 m (oldin 1,4)
+  const wpOf = (x: number) => wpFix ?? (needHall ? 1.8 : k <= 1 ? Math.min(2.0, Math.max(NORM.hallW + T, W - x - 2.0)) : 2.0);   // 3.11: 1 xonalida sanuzelga ≥ 2,0 m (oldin 1,4)
   // kirish eshigi koridor bilan umumiy kesmada boʻlishi shart (qoʻshni kvartira yoki zina devoriga koʻchmasin)
   const eOf = (x: number) => x + wpOf(x) / 2 + 0.1, inC = (e: number) => !cr || (e >= cr[0] && e <= cr[1]);
   if (cr && !inC(eOf(wK))) {
     let c: number | undefined;
-    for (const wv of [null, 1.6, 1.5]) {
+    for (const wv of pnUA() ? [null, 1.7] : [null, 1.6, 1.5]) {
       wpFix = wv;
       const t = (cr[0] + cr[1]) / 2;
       if (GRID) { c = bounds.filter(x => x >= loK && x <= hiK && hasWin(0, x, wins) && inC(eOf(x))).sort((p, q) => Math.abs(p - t) - Math.abs(q - t))[0]; if (c != null) break; }
@@ -309,7 +311,7 @@ function layoutCore(W: number, D: number, k: number, net: number, bounds: number
   const wp0 = wpOf(wK);
   // 3.11: sanuzel ≤ 6,5 m² (ANDOZA, CAP.sanuzel = 7) — eni tasma chuqurligiga qarab (2,2…3,2 m); master-bloksiz tasmada ortgan
   // < 1,2 m boʻlak (kir yuvishga yetmaydi) — prixojayaga (oldin sanuzelga qoʻshilib, 8 m² li sanuzel chiqardi)
-  const sMax = Math.max(2.2, Math.min(3.2, 6.5 / s));
+  const sMax = Math.max(W_SAN, Math.min(3.2, 6.5 / s));
   let wp = wp0;
   if (!needHall && !(master && We - wK - wp0 >= 3.0)) { const rest = We - wK - wp0 - sMax; if (rest > 0.05 && rest < 1.2) wp += rest; }
   const p0 = wK, p1 = wK + wp;
@@ -351,7 +353,7 @@ function layoutCore(W: number, D: number, k: number, net: number, bounds: number
     return L;
   }
   // xoll + hoʻl xonalar tasmasi; master — oxirgi uya, tasmasi ostida garderob va sanuzel
-  const hd = hdP > 0 ? (s - hdP >= 1.24 ? hdP : 1.2) : s - CORR_H >= 1.24 ? CORR_H : 1.2, fh = f + hd;   // 3.11: ShNQ 2.08.01-24, 40-band — yoʻlak sof eni ≥ 1,1 m (devor oʻqlari orasida 1,2 m; oldin s < 2,5 da 1,1)
+  const hd = hdP > 0 ? (s - hdP >= 1.24 ? hdP : H_MIN) : s - CORR_H >= 1.24 ? CORR_H : H_MIN, fh = f + hd;   // 3.11: ShNQ 2.08.01-24, 40-band — yoʻlak sof eni ≥ 1,1 m (devor oʻqlari orasida 1,2 m; oldin s < 2,5 da 1,1)
   let hallEnd = We;
   if (master) {
     // xoll master eshigigacha; garderob ≤ 1,5 + sanuzel ≤ 2,7 m — ortigʻi xollga (sanuzel haddan katta boʻlmasin)
@@ -424,7 +426,7 @@ function wetRow(Lw: number, small: InKind = 'sanuzel', dep = 1.6): [number, InKi
 function layoutEnd(W: number, D: number, k: number, bounds: number[], wins: [number, number][], cr: [number, number]): Local | string {
   // 11.11 (c79): layoutLocal dagi kabi — avval keng yoʻlak (yotoqlar meʼyorda qolsa), keyin oldingi qoida
   let why: string = 'tor';
-  for (const hdP of k >= 2 ? [CORR_H, 1.3, 0] : [0]) {
+  for (const hdP of k >= 2 ? [CORR_H, H_MID, 0] : [0]) {
     const L0 = layoutEnd0(W, D, k, bounds, wins, cr, hdP);
     if (hdP > 0 && (typeof L0 === 'string' || !bedsOk(L0) || !no97Worse(L0, () => layoutEnd0(W, D, k, bounds, wins, cr, 0)))) { if (typeof L0 === 'string') why = L0; continue; }
     return L0;
@@ -435,7 +437,7 @@ function layoutEnd0(W: number, D: number, k: number, bounds: number[], wins: [nu
   if (k < 2) return 'uch';
   // 3.11: SanQvaN 97-band — umumiy xona chuqurligi ≤ 6 m (layoutCore dagi kabi): orqa boʻlak — umumiy xonadan kiriladigan kiyimxonalar
   const Du = D > NORM.depth1 + 0.05 ? D - Math.max(0.6, D - NORM.depth1) : D, zB = D - Du;
-  const bed = k - 1, sE = Math.max(D <= 6.4 ? 2.45 : 2.6, zB > 0 ? zB + 1.3 : 0), hw = hdP || CORR_H, s = hdP > 0 ? Math.max(sE, hw + 1.25, zB > 0 ? zB + hw + 0.1 : 0) : sE < CORR_H + 1.25 && D - (CORR_H + 1.25) >= 3.2 ? CORR_H + 1.25 : sE, hd = s - hw >= 1.24 && (zB <= 0 || s >= zB + hw + 0.1) ? hw : 1.2, f = D - s;
+  const bed = k - 1, sE = Math.max(D <= 6.4 ? 2.45 : 2.6, zB > 0 ? zB + 1.3 : 0), hw = hdP || CORR_H, wd = hdP === H_MID ? 1.25 : D_WET, s = hdP > 0 ? Math.max(sE, hw + wd, zB > 0 ? zB + hw + 0.1 : 0) : sE < CORR_H + wd && D - (CORR_H + wd) >= 3.2 ? CORR_H + wd : sE, hd = s - hw >= 1.24 && (zB <= 0 || s >= zB + hw + 0.1) ? hw : H_MIN, f = D - s;
   if (f < (hdP > 0 ? NORM.bedW + T : 2.75) - 1e-6 || s - hd < 1.24) return 'sayoz';   // 3.11: yoʻlak 1,2 m (sof 1,1 — 40-band) — hoʻl xonalar 1,25 m
   const aK = k === 2 ? 22 : k === 3 ? 25 : 27, loK = NORM.liveW + T, hiK = Math.min(5.4, W - bed * 2.6);
   if (hiK < loK) return 'tor';
@@ -863,7 +865,7 @@ function throughInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   // 1.11 (egasi: «choʻzilib ketgan sanuzel»): chuqur (14–18 m) kvartirada oʻrta hoʻl zona ≤ 2,8 m — ortgani avval yotoqlarga
   // (≤ 5,2 m), keyin umumiy xonaga (≤ 7 m); kirish eshigi prixojayada qolsin (dK ≤ eshik − 0,9, yotoqlar ≥ eshik + 0,9);
   // qolgani — prixojayadan kiriladigan garderob tasmasi
-  const hallW = (Math.max(1, k - 1) >= 2 || W - Math.min(2.2, W * 0.32) > 3.4) ? (D - dK - dB - CORR_H - 2.8 >= 0.6 ? CORR_H : 1.2) : 0;   // 07.11: yoʻlak 1,4 m (joy yetsa — hoʻl zona ≥ 3,4 m qoladi)
+  const hallW = (Math.max(1, k - 1) >= 2 || W - Math.min(2.2, W * 0.32) > 3.4) ? (D - dK - dB - CORR_H - 2.8 >= 0.6 ? CORR_H : H_MIN) : 0;   // 07.11: yoʻlak 1,4 m (joy yetsa — hoʻl zona ≥ 3,4 m qoladi)
   let gard = 0;
   { let sur = D - dK - dB - hallW - 2.8;
     if (sur > 0) { const b2 = Math.min(sur, Math.max(0, Math.min(5.2, D - vd - 0.9 - hallW) - dB)); dB += b2; sur -= b2;
@@ -889,7 +891,7 @@ function throughInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   const doorsM: Cut[] = [];
   if (bed >= 2 || W - wp > 3.4) {
     // xoll — yotoqlar oldida, hoʻl xonalar umumiy xona tomonida
-    const hd = hallW || 1.2, h0 = m1 - hd;
+    const hd = hallW || H_MIN, h0 = m1 - hd;
     if (h0 - wTop < 1.4) return null;
     room(wp, h0, W, m1, 'xoll');
     wall(wp, dK, wp, m1, [...(wTop > dK ? [{ k: 'door' as const, s: 0.25, w: Math.min(0.7, wTop - dK - 0.5), side: 1 as const, hinge: 0 as const }] : []), { k: 'open', s: h0 - dK + 0.05, w: hd - 0.1 }]);
@@ -1148,6 +1150,7 @@ function attachBits(I: AptInterior, bits: XY[][]): AptInterior {
   return { ...I, rooms };
 }
 export function aptInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  if (a.ns === 'UA' && !pnUA()) return withPN('UA', () => aptInterior(a, mods));
   // 07.12: xonalar kontur tashqarisiga chiqqan boʻlsa (kemtikli kvartira — yorugʻlik choʻntagi) — haqiqiy konturga kesiladi
   const A0 = area(a.ring), over = (I: AptInterior) => I.rooms.reduce((t, q) => t + area(q.ring), 0) > A0 * 1.01;
   const clip = (I: AptInterior | null): AptInterior | null => { if (!I || !over(I)) return I; const c = clipToRing(I.rooms, I.walls, a.ring); return c && c.rooms.length ? { ...I, rooms: c.rooms, walls: c.walls } : I; };
@@ -1208,8 +1211,10 @@ function sane(I: AptInterior): boolean {
  * 07.11 (egasi, 06.11: «kvartira ichidagi yoʻlaklar juda tor»): ichki yoʻlak (xoll) devor oʻqlari orasida 1,4 m (sof 1,3 m) — ANDOZA;
  * ShNQ 2.08.01-24, 40-band — yashash xonalariga olib boradigan yoʻlak sof eni ≥ 1,1 m (eng kami 1,2 m oʻqlarda, joy yetmasa).
  */
-export const CORR_H = 1.4;
-export const NORM = { liveW: 3.0, bedW: 2.4, liveA1: 14, liveA: 16, bedA: 8, bedA2: 12, kitA1: 5, kitA: 8, kitW: 1.7, hallW: 1.4, corrW: 1.1, auxW: 0.9, entryA: 4, wcW: 1.6, bathW: 2.2, bathA: 4, depth1: 6.0 } as const;
+export let CORR_H = 1.4;
+/** yoʻlak oʻqlarda: oraliq va eng kichik variant */ let H_MID = 1.3, H_MIN = 1.2;
+/** sanuzel eni va hoʻl xonalar qatori chuqurligi, oʻqlarda (UA: 5.20 — 4,9 va 3,3 m² chiqishi uchun) */ let W_SAN = 2.2, D_WET = 1.25;
+export const NORM = { liveW: 3.0, bedW: 2.4, liveA1: 14, liveA: 16, bedA: 8, bedA2: 12, kitA1: 5, kitA: 8, kitW: 1.7, hallW: 1.4, corrW: 1.1, auxW: 0.9, entryA: 4, wcW: 1.6, bathW: 2.2, bathA: 4, depth1: 6.0 };
 /**
  * 11.11 (c79, egasi: «koridor eni juda tor»): ShNQ 2.08.01-24, 40-band boʻyicha oʻtish joylari sof eni (devor oʻqi eni − T).
  * dahliz — prixojaya; live — yashash xonasiga eshigi bor yoʻlak (≥ 1,1 m); aux — faqat yordamchi (hoʻl xona, kiyimxona) xonalarga
@@ -1234,15 +1239,28 @@ export function passWidths(I: AptInterior): PassW[] {
   return out;
 }
 /** c79: 40-band talablari (sof eni, m) va ANDOZA — yashash xonalariga yoʻlak 1,3 m (oʻqlarda 1,4), yordamchiga afzali 1,1 m */
-export const PASS40 = { src: 'ShNQ 2.08.01-24, 40-band', dahliz: 1.4, live: 1.1, aux: 0.9, liveGood: 1.3, auxGood: 1.1 } as const;
+export const PASS40 = { src: 'ShNQ 2.08.01-24, 40-band', dahliz: 1.4, live: 1.1, aux: 0.9, liveGood: 1.3, auxGood: 1.1 };
+/**
+ * 19.12 (egasi: «kvartira ichki rejasi DBN boʻyicha»): ДБН В.2.2-15:2019 (Зм. 1) — 5.19: umumiy xona ≥ 14 (1 xonali) / 16 m², yotoqxona ≥ 9 m², oshxona ≥ 8 m²
+ * (1 xonalida 7; oshxona-niche va umumiy xona bilan birlashtirish — elektr plita bilan mumkin); 5.20: birlashtirilgan sanuzel ≥ 4,9, vanna ≥ 3,3, hojatxona ≥ 1,5 m²;
+ * 5.22: oshxona eni ≥ 2,3, dahliz ≥ 1,6, yashash xonalariga yoʻlak ≥ 1,5 m. DBN da raqami yoʻq (AMALIYOT, oʻzgarmaydi): xona eni 3,0 / 2,4 m, chuqurligi 6 m,
+ * sanuzel eni, yordamchi xonalarga yoʻlak 0,9 m.
+ */
+const NORM_UZ = { ...NORM };
+export const PASS_UZ = { ...PASS40 }, PASS_UA = { src: 'ДБН В.2.2-15:2019, 5.22', dahliz: 1.6, live: 1.5, aux: 0.9, liveGood: 1.5, auxGood: 1.1 };
+onPN(ua => {
+  CORR_H = ua ? 1.6 : 1.4; H_MID = ua ? 1.61 : 1.3; H_MIN = ua ? 1.6 : 1.2; W_SAN = ua ? 2.35 : 2.2; D_WET = ua ? 1.65 : 1.25;
+  Object.assign(NORM, NORM_UZ, ua ? { bedA: 9, kitA1: 7, kitW: 2.3, hallW: 1.6, corrW: 1.5, bathA: 4.9 } : {});
+  Object.assign(PASS40, ua ? PASS_UA : PASS_UZ);
+});
 /** c79: kvartira boʻyicha eng tor dahliz / yoʻlak (yashash) / yoʻlak (yordamchi) sof eni; yoʻq boʻlsa — null */
 export function pass40(I: AptInterior): Record<PassW['kind'], number | null> {
   const P = passWidths(I), mn = (k: PassW['kind']) => { const v = P.filter(p => p.kind === k).map(p => p.w); return v.length ? Math.min(...v) : null; };
   return { dahliz: mn('dahliz'), live: mn('live'), aux: mn('aux') };
 }
 /** c79: holat — fail (meʼyordan kam), review (meʼyorda, lekin tor: yoʻlak < 1,3 / yordamchi < 1,1), pass */
-export function pass40State(kind: PassW['kind'], w: number): 'pass' | 'review' | 'fail' {
-  const P = PASS40, min = kind === 'dahliz' ? P.dahliz : kind === 'live' ? P.live : P.aux, good = kind === 'live' ? P.liveGood : kind === 'aux' ? P.auxGood : min;
+export function pass40State(kind: PassW['kind'], w: number, P = PASS40): 'pass' | 'review' | 'fail' {
+  const min = kind === 'dahliz' ? P.dahliz : kind === 'live' ? P.live : P.aux, good = kind === 'live' ? P.liveGood : kind === 'aux' ? P.auxGood : min;
   return w < min - 0.015 ? 'fail' : w < good - 0.015 ? 'review' : 'pass';
 }
 const CAP = { sanuzel: 7, vanna: 8, hx: 4, kir: 6, garderob12: 6, garderob3: 8, prixojaya: 12 } as const;   // ANDOZA
@@ -1293,7 +1311,7 @@ function litSides(r: XY[], wins: [XY, XY][]): { n: XY; depth: number; along: num
 const LIVE: InKind[] = ['umumiy', 'xona', 'yotoq', 'master'];
 /** Meʼyoriy tekshiruv (yuqoridagi izoh): [ogʻirlik, matn][] */
 export function normViol(I: AptInterior, a: RuleApt, mods: FacadeMod[]): [number, string][] {
-  const out: [number, string][] = [], k = I.kFit ?? Math.max(1, a.rooms || 1), N = NORM, f1 = (v: number) => v.toFixed(1).replace('.', ',');   // 04.11: interfeysda koʻrinadi — vergul
+  const out: [number, string][] = [], k = I.kFit ?? Math.max(1, a.rooms || 1), N = NORM, ua = pnUA(), B = (uz: string, dbn: string) => ua ? (dbn ? `ДБН В.2.2-15, ${dbn}` : '(AMALIYOT)') : uz, f1 = (v: number) => v.toFixed(1).replace('.', ',');   // 04.11: interfeysda koʻrinadi — vergul
   const wins: [XY, XY][] = a.mods.map(i => mods[i]).filter(m => m && !m.blind).map(m => [m.a, m.b]);
   let entryA = 0, hasEntry = false;
   const pw = passWidths(I);
@@ -1303,43 +1321,46 @@ export function normViol(I: AptInterior, a: RuleApt, mods: FacadeMod[]): [number
     if (LIVE.includes(q.kind)) {
       const bed = q.kind === 'yotoq' || q.kind === 'master';
       const wMin = bed ? N.bedW : N.liveW, aMin = q.kind === 'xona' ? N.liveA1 : q.kind === 'umumiy' ? N.liveA : q.kind === 'master' ? N.bedA2 : N.bedA;
-      if (w < wMin - 0.02) out.push([10, `36-band: ${nm} eni ${f1(w)} < ${wMin} m`]);
-      if (A < aMin - 0.05) out.push([5, `35-band: ${nm} ${f1(A)} < ${aMin} m²`]);
+      if (w < wMin - 0.02) out.push([10, `${B('36-band', '')}: ${nm} eni ${f1(w)} < ${wMin} m`]);
+      if (A < aMin - 0.05) out.push([5, `${B('35-band', q.kind === 'master' ? '' : '5.19')}: ${nm} ${f1(A)} < ${aMin} m²`]);
       const ls = litSides(q.ring, wins);
       if (!ls.length) out.push([10, `${nm} derazasiz`]);
       else if (ls.length === 1) {
-        if (ls[0].depth > N.depth1 + 0.05) out.push([10, `SanQvaN 97-band: ${nm} chuqurligi ${f1(ls[0].depth)} > 6 m`]);
-        if (ls[0].along > 2 * ls[0].depth + 0.05) out.push([3, `SanQvaN 97-band: ${nm} kengligi ${f1(ls[0].along)} > 2 × chuqurlik ${f1(ls[0].depth)}`]);
+        if (ls[0].depth > N.depth1 + 0.05) out.push([10, `${B('SanQvaN 97-band', '')}: ${nm} chuqurligi ${f1(ls[0].depth)} > 6 m`]);
+        if (ls[0].along > 2 * ls[0].depth + 0.05) out.push([3, `${B('SanQvaN 97-band', '')}: ${nm} kengligi ${f1(ls[0].along)} > 2 × chuqurlik ${f1(ls[0].depth)}`]);
       } else {
         const opp = ls.length === 2 && ls[0].n[0] * ls[1].n[0] + ls[0].n[1] * ls[1].n[1] < -0.95;
         const dmin = Math.min(...ls.map(s => s.depth));
-        if (opp ? ls[0].depth > 2 * N.depth1 + 0.05 : dmin > N.depth1 + 0.05) out.push([10, `SanQvaN 97-band (TALQIN): ${nm} chuqurligi ${f1(dmin)} m`]);
+        if (opp ? ls[0].depth > 2 * N.depth1 + 0.05 : dmin > N.depth1 + 0.05) out.push([10, `${B('SanQvaN 97-band (TALQIN)', '')}: ${nm} chuqurligi ${f1(dmin)} m`]);
       }
       if (A > 55) out.push([5, `${nm} ${f1(A)} m² — haddan katta`]);
     } else if (q.kind === 'oshxona') {
-      if (w < N.kitW - 0.02) out.push([5, `39-band: oshxona eni ${f1(w)} < 1,7 m`]);
-      if (A < (k <= 1 ? N.kitA1 : N.kitA) - 0.05) out.push([3, `35-band: oshxona ${f1(A)} < ${k <= 1 ? 5 : 8} m²`]);
+      if (w < N.kitW - 0.02) out.push([5, `${B('39-band', '5.22')}: oshxona eni ${f1(w)} < ${f1(N.kitW)} m`]);
+      const niche = ua && k <= 1 && !litSides(q.ring, wins).length;   // 5.19: oshxona-niche — maydon talabi yoʻq
+      if (!niche && A < (k <= 1 ? N.kitA1 : N.kitA) - 0.05) out.push([3, `${B('35-band', '5.19')}: oshxona ${f1(A)} < ${k <= 1 ? N.kitA1 : N.kitA} m²`]);
     } else if (q.kind === 'prixojaya') {
       hasEntry = true; entryA += A;
-      if (w < N.hallW - 0.02) out.push([5, `40-band: dahliz eni ${f1(w)} < 1,4 m`]);
+      if (w < N.hallW - 0.02) out.push([5, `${B('40-band', '5.22')}: dahliz eni ${f1(w)} < ${f1(N.hallW)} m`]);
       if (A > CAP.prixojaya) out.push([3, `dahliz ${f1(A)} > ${CAP.prixojaya} m² (ANDOZA)`]);
     } else if (q.kind === 'xoll') {
       entryA += A;
       // c79: yordamchi xonalarga (hoʻl xona, kiyimxona) olib boradigan yoʻlak — ≥ 0,9 m; yashash xonalariga — ≥ 1,1 m (40-band)
       const aux = pw.find(p => p.room === q)?.kind === 'aux';
-      if (aux ? w < N.auxW - 0.02 : w < N.corrW - 0.02) out.push([5, aux ? `40-band: yordamchi xonalarga yoʻlak eni ${f1(w)} < 0,9 m` : `40-band: yoʻlak eni ${f1(w)} < 1,1 m`]);
+      if (aux ? w < N.auxW - 0.02 : w < N.corrW - 0.02) out.push([5, aux ? `${B('40-band', '')}: yordamchi xonalarga yoʻlak eni ${f1(w)} < 0,9 m` : `${B('40-band', '5.22')}: yoʻlak eni ${f1(w)} < ${f1(N.corrW)} m`]);
     } else if (q.kind === 'sanuzel' || q.kind === 'hx') {
       // ANDOZA: hojatxona jihozi (unitaz) sigʻishi kerak — mebel joylashtirilgan rejada tekshiriladi
       if (I.furn?.length && !I.furn.some(f => f.k === 'wc' && inPoly(f.ring.reduce((t, p) => [t[0] + p[0] / f.ring.length, t[1] + p[1] / f.ring.length] as XY, [0, 0] as XY), q.ring))) out.push([4, `${nm}: unitaz sigʻmaydi (ANDOZA)`]);
       if (q.kind === 'hx') {
+        if (ua && A < 1.45) out.push([3, `ДБН В.2.2-15, 5.20: hojatxona ${f1(A)} < 1,5 m²`]);
         if (A > CAP.hx) out.push([3, `h/x ${f1(A)} > ${CAP.hx} m² (ANDOZA)`]);
-        if (w < N.wcW - 0.02) out.push([1, `43-band: hojatxona eni ${f1(w)} < 1,6 m`]);
+        if (w < N.wcW - 0.02) out.push([1, `${B('43-band', '')}: hojatxona eni ${f1(w)} < 1,6 m`]);
         continue;
       }
       if (A > CAP.sanuzel) out.push([5, `sanuzel ${f1(A)} > ${CAP.sanuzel} m² (ANDOZA)`]);
-      if (A < N.bathA - 0.05) out.push([2, `35-band: sanuzel ${f1(A)} < 4 m²`]);
-      if (w < N.bathW - 0.02) out.push([1, `43-band: birlashtirilgan sanuzel eni ${f1(w)} < 2,2 m`]);
+      if (A < N.bathA - 0.05) out.push([ua ? 4 : 2, `${B('35-band', '5.20')}: sanuzel ${f1(A)} < ${ua ? '4,9' : 4} m²`]);
+      if (w < N.bathW - 0.02) out.push([1, `${B('43-band', '')}: birlashtirilgan sanuzel eni ${f1(w)} < 2,2 m`]);
     } else if (q.kind === 'vanna') {
+      if (ua && A < 3.25) out.push([3, `ДБН В.2.2-15, 5.20: vannaxona ${f1(A)} < 3,3 m²`]);
       if (A > CAP.vanna) out.push([4, `vannaxona ${f1(A)} > ${CAP.vanna} m² (ANDOZA)`]);
     } else if (q.kind === 'kir') {
       if (A > CAP.kir) out.push([3, `kir yuvish ${f1(A)} > ${CAP.kir} m² (ANDOZA)`]);
@@ -1348,7 +1369,7 @@ export function normViol(I: AptInterior, a: RuleApt, mods: FacadeMod[]): [number
       if (A > cap) out.push([4, `kiyimxona ${f1(A)} > ${cap} m² (ANDOZA)`]);
     }
   }
-  if (hasEntry && entryA < N.entryA - 0.05) out.push([1, `35-band (TALQIN): dahliz + yoʻlak ${f1(entryA)} < 4 m²`]);
+  if (hasEntry && entryA < N.entryA - 0.05) out.push([1, `${B('35-band (TALQIN)', '')}: dahliz + yoʻlak ${f1(entryA)} < 4 m²`]);
   return out;
 }
 /** buzilishlar ogʻirligi yigʻindisi */
@@ -1367,7 +1388,7 @@ export const normScore = (v: [number, string][]) => v.reduce((t, x) => t + x[0],
 export function deepLit(I: AptInterior | null, a: RuleApt, mods: FacadeMod[], strict = true): boolean {
   if (!I || !I.rooms.length) return false;
   if (strict && (I.simple || (I.kFit !== undefined && I.kFit < (a.rooms || 1)))) return false;
-  if (normViol(I, a, mods).some(([, t]) => (strict ? /derazasiz|97-band|haddan katta/ : /derazasiz/).test(t))) return false;
+  if (normViol(I, a, mods).some(([, t]) => (strict ? /derazasiz|97-band|haddan katta|AMALIYOT\): .* chuqurligi/ : /derazasiz/).test(t))) return false;
   const CAPS: Partial<Record<InKind, number>> = { sanuzel: 12, vanna: 12, hx: 12, kir: 12, prixojaya: 16, garderob: 14, xoll: 16.5 };
   const k = I.kFit ?? Math.max(1, a.rooms || 1);
   const wins: [XY, XY][] = a.mods.map(i => mods[i]).filter(m => m && !m.blind).map(m => [m.a, m.b]);
@@ -1386,6 +1407,7 @@ const HARD = 4;
 /** 07.12: xonalar soni rejada belgilangan (kFix — burchak ustuni) kvartira rejalanmoqda — umumiy xona kengroq boʻlishi mumkin */
 let WIDEK = false;
 export function aptInteriorK(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  if (a.ns === 'UA' && !pnUA()) return withPN('UA', () => aptInteriorK(a, mods));
   const g0 = GRID, w0 = WIDEK; GRID = a.mods.length > 0 && a.mods.every(i => mods[i]?.grid === true); WIDEK = !!a.kFix;
   try { return aptInteriorK0(a, mods); } finally { GRID = g0; WIDEK = w0; }
 }
@@ -1601,7 +1623,7 @@ function simpleInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
     if (D < 5.4) {
       // sayoz: ustunlar fasad boʻylab — [xona][dahliz + sanuzel ustuni eshik roʻparasida][xona]
       if (dv < D - 0.4) continue;
-      const cw = 1.8, ss = Math.min(2.2, D - 1.6); if (ss < 1.5) continue;
+      const cw = pnUA() ? 1.7 : 1.8, ss = Math.min(W_SAN, D - 1.6); if (ss < 1.5) continue;
       let c0 = Math.max(0, Math.min(W - cw, du - cw / 2));
       // 08.11: eshik oʻrtada va ikki yon boʻlak ham < 2,6 m (masalan 6,5 m enli 1 xonali) — dahliz ustuni eshikni ichida saqlagan holda
       // bir tomonga suriladi, shunda bir yonda ≥ 2,6 m xona sigʻadi (aks holda kvartira ichki rejasiz qolardi)
@@ -1631,14 +1653,14 @@ function simpleInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
       // kirish yon devorda, fasadga yaqinroq boʻlsa — old tasma eshikkacha qisqaradi (≥ 3,4 m)
       // 3.11: SanQvaN 0102-25, 97-band — xona chuqurligi ≤ 6 m (oldin 6,5); yon devordagi kirish eshigi (0,9 m) old xona devoridan
       // ≥ 0,15 m (DOOR_GAP) qochsin — old xona devori eshikdan oldinga suriladi
-      const hmin = 1.7, gapE = 0.45 + T / 2 + DOOR_GAP, sideE = du < 0.3 || du > W - 0.3, rfMax = Math.min(NORM.depth1, D - hmin);
+      const hmin = pnUA() ? 2.35 : 1.7, gapE = 0.45 + T / 2 + DOOR_GAP, sideE = du < 0.3 || du > W - 0.3, rfMax = Math.min(NORM.depth1, D - hmin);
       let Rf = Math.min(rfMax, Math.max(3.4, dv - 0.7));
       if (sideE && Math.abs(dv - Rf) < gapE && dv - gapE >= 2.6) Rf = dv - gapE;   // sayozroq old xona (normViol oʻlchaydi)
       const Rb = back && D - Rf - hmin >= 3.4 ? Math.min(NORM.depth1, D - Rf - hmin) : 0, s0 = Rf, s1 = D - Rb, hz = s1 - s0;
       if (Rf < (sideE ? 2.6 : 3.4) || dv < s0 - 0.4 || dv > s1 + 0.4) continue;
       if (sideE && Math.min(Math.abs(dv - s0), Rb ? Math.abs(dv - s1) : 9) < gapE - 0.01) continue;
       // 07.12 (mebel sinovi: 4,4 m enli 1 xonalida sanuzel 1,6 m — unitaz va qoʻl yuvgich sigʻmasdi): dahlizga ≥ 1,8 m qolsa sanuzel 2,2 m (43-band)
-      const sw = Math.min(2.2, Math.max(1.6, W * 0.3, W - 1.8)), atLo = du > W / 2, sa = atLo ? 0 : W - sw, sb = atLo ? sw : W, pa = atLo ? sw : 0, pb = atLo ? W : W - sw;
+      const sw = Math.min(W_SAN, Math.max(1.6, W * 0.3, W - 1.8)), atLo = du > W / 2, sa = atLo ? 0 : W - sw, sb = atLo ? sw : W, pa = atLo ? sw : 0, pb = atLo ? W : W - sw;
       if (pb - pa < 1.4) continue;
       // xonalar taqsimoti: umumiy — old tasmada eshik tomonda; qolganlari — old va orqa tasmalarga
       const colsOf = (n: number, wUm: number | null): [number, number][] | null => { if (n === 0) return []; const um = wUm == null ? W / n : n === 1 ? W : Math.max(3.4, Math.min(W - 2.6 * (n - 1), W * (n === 2 ? 0.5 : 0.4))), rest = n > 1 ? (W - um) / (n - 1) : 0; if (n > 1 && rest < 2.6) return null; const ws = wUm == null ? Array(n).fill(W / n) as number[] : [um, ...Array(n - 1).fill(rest) as number[]], seq = atLo ? ws.slice().reverse() : ws; let x = 0; const c = seq.map(w => { const q: [number, number] = [x, x + w]; x += w; return q; }); return atLo ? c.reverse() : c; };

@@ -9,7 +9,7 @@
  */
 import type { XY } from './geo';
 import PC from 'polygon-clipping';
-import { intlSideSetback, type NormSet } from '../norms/sets';
+import { intlSideSetback, type NormSet, dbnStreet, dbnSide } from '../norms/sets';
 
 export const SB_HW = 0;          // andoza: H/W chegarasi (0 — oʻchiq; meʼyor 2-jadval boʻyicha)
 export const SB_W_DEF = 15;      // andoza: koʻcha kengligi nomaʼlum boʻlsa, m
@@ -71,9 +71,11 @@ export const azOf = (u: XY): number => ((Math.atan2(u[0], u[1]) * 180 / Math.PI)
 
 export type EdgeKind = 'kocha' | 'qoshni';
 /** 2-jadval: chegara turi va tarz boʻyicha talab, m */
-export function boundaryNeed(kind: EdgeKind, H: number, longWin: boolean, azDeg: number, set?: NormSet): number {
+export function boundaryNeed(kind: EdgeKind, H: number, longWin: boolean, azDeg: number, set?: NormSet, main = true): number {
+  // 19.12.2026: UA — DBN 6.1.17 (koʻcha: magistral 6 / turar joy 3 m; toifasi nomaʼlum — 6), qoʻshni tomoni — maishiy masofaning yarmi
+  if (set === 'UA') return kind === 'kocha' ? dbnStreet(main) : dbnSide(H, longWin);
   // 11.11: xalqaro andoza — koʻcha tomoni meʼyorlanmaydi (0: chaqiruvchi qoʻlda berilgan chekinishni oladi), qoʻshni tomoni ADG 3F-1 (orasining yarmi)
-  if (set === 'intl' || set === 'UA') return kind === 'kocha' ? 0 : intlSideSetback(H, longWin);
+  if (set === 'intl') return kind === 'kocha' ? 0 : intlSideSetback(H, longWin);
   if (kind === 'kocha') return H * 0.25;
   return longWin ? H * kyOf(azDeg) / 2 : Math.max(6, H * 0.25);
 }
@@ -88,6 +90,13 @@ export function edgeKinds(ring: XY[], streets: { axis: XY[]; w: number }[], site
     for (const s of streets) { let d = Infinity; for (let q = 1; q < s.axis.length; q++) d = Math.min(d, segD(m, s.axis[q - 1], s.axis[q])); if (d <= s.w / 2 + 1.5) return 'kocha'; }
     return siteEdges;
   });
+}
+
+/** Qirraga tutash loyiha koʻchasi magistralmi (koʻcha topilmasa — null: toifasi nomaʼlum) */
+export function edgeMain(a: XY, b: XY, streets: { axis: XY[]; w: number; main?: boolean }[]): boolean | null {
+  const m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let r: boolean | null = null;
+  for (const s of streets) { let d = Infinity; for (let q = 1; q < s.axis.length; q++) d = Math.min(d, segD(m, s.axis[q - 1], s.axis[q])); if (d <= s.w / 2 + 1.5) r = r || !!s.main; }
+  return r;
 }
 
 /** Har qirradan oʻz masofasiga ichkariga surilgan koʻpburchak (qirra tasmalari ayirmasi); eng katta boʻlak, yoʻq boʻlsa null */

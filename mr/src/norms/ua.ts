@@ -8,7 +8,11 @@
 import type { Derived } from '../core/derive';
 import type { Project } from '../core/doc';
 import { frame, type XY } from '../core/geo';
-import { computePlan } from '../core/plan';
+import { longFacing } from '../core/genfix';
+import { profileById, profileWidth } from '../core/profiles';
+import { dbnStreet } from './sets';
+import { bLevels } from '../core/levels';
+import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from '../core/seysmik';
 import { closestSeg, needSeg, type Result, type Rule, type Source } from './rules';
 
 const DBN = 'ДБН Б.2.2-12:2019';
@@ -34,12 +38,12 @@ export const UA_PLAY = { kids: 0.7, adults: 0.2 } as const;
 const live = (doc: Project) => doc.buildings.filter(b => b.floors > 0);
 /** Yakka yoki bloklangan past uy (≤ 3 qavat) */
 const uaLow = (b: Project['buildings'][number]): boolean => b.floors <= 3 && (b.use === 'yakka' || b.gen?.kind === 'uy' || b.gen?.kind === 'taunhaus');
-function pairs(doc: Project, near: number): { a: string; b: string; d: number; seg: [XY, XY]; f: number }[] {
-  const fr = frame(doc.origin), bs = live(doc), loc = bs.map(b => b.footprint.map(fr.toLocal)), out: { a: string; b: string; d: number; seg: [XY, XY]; f: number }[] = [];
+function pairs(doc: Project, near: number): { a: string; b: string; d: number; seg: [XY, XY]; f: number; face: number }[] {
+  const fr = frame(doc.origin), bs = live(doc), loc = bs.map(b => b.footprint.map(fr.toLocal)), out: { a: string; b: string; d: number; seg: [XY, XY]; f: number; face: number }[] = [];
   for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
     const sg = closestSeg(loc[i], loc[j]), d = Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]);
     if (d < 0.5 || d > near) continue;   // tutash (bloklangan uylar, bitta bino boʻlaklari) — oraliq yoʻq
-    out.push({ a: bs[i].id, b: bs[j].id, d, seg: sg, f: Math.max(bs[i].floors, bs[j].floors) });
+    out.push({ a: bs[i].id, b: bs[j].id, d, seg: sg, f: Math.max(bs[i].floors + (bs[i].z0 ?? 0), bs[j].floors + (bs[j].z0 ?? 0)), face: longFacing(loc[i], loc[j]) });
   }
   return out;
 }
@@ -58,15 +62,18 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-redline-6117', title: 'Qizil chiziqdan chekinish (DBN)', source: src('п. 6.1.17'),
     evaluate(_d, doc) {
-      const plan = computePlan(doc), need = 3, fr = frame(doc.origin), bs = live(doc);
-      if (!plan.corridors.length) return { status: 'na', unit: 'm', limit: `≥ ${need}`, note: 'Loyiha koʻchalari yoʻq — qizil chiziq maʼlum emas.' };
-      const bad: { id: string; seg: [XY, XY] }[] = [];
-      for (const b of bs) { const r = b.footprint.map(fr.toLocal); let best: [XY, XY] | null = null, bd = Infinity;
-        for (const poly of plan.corridors) for (const ring of poly) { const sg = closestSeg(r, ring), l = Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]); if (l < bd) { bd = l; best = sg; } }
-        if (best && bd < need - 0.3) bad.push({ id: b.id, seg: best }); }
-      return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: `/ ${bs.length} bino`, limit: `≥ ${need} m`,
-        ...(bad.length ? { where: { bids: bad.map(x => x.id), segs: bad.map(x => x.seg), need: { segs: bad.map(x => needSeg(x.seg[1], x.seg[0], need)) } } } : {}),
-        note: 'Turar joy koʻchasi — 3 m, magistral koʻcha — 6 m (6.1.17). Prototipda barcha koʻchalar turar joy koʻchasi deb olindi.' };
+      const fr = frame(doc.origin), bs = live(doc).filter(b => !uaLow(b) && (b.z0 ?? 0) === 0);
+      if (!doc.streets.length) return { status: 'na', unit: 'm', limit: '≥ 3 / 6', note: 'Loyiha koʻchalari yoʻq — qizil chiziq maʼlum emas.' };
+      if (!bs.length) return { status: 'na', unit: 'm', limit: '≥ 3 / 6', note: 'Koʻp kvartirali uylar yoʻq — 6.1.17 yakka va bloklangan uylarga tegishli emas.' };
+      const st = doc.streets.map(s => { const p = profileById(s.profile); return { ax: s.axis.map(fr.toLocal), hw: profileWidth(p) / 2, need: dbnStreet(/magistral/.test(p.cat ?? '')) }; });
+      const bad: { id: string; seg: [XY, XY]; need: number }[] = [];
+      for (const b of bs) { const r = b.footprint.map(fr.toLocal); let w: { seg: [XY, XY]; need: number } | null = null, ws = 0.3;
+        for (const s of st) { const sg = closestSeg(r, s.ax.length > 1 ? [...s.ax, ...[...s.ax].reverse().slice(1, -1)] : s.ax), l = Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]), lack = s.need - (l - s.hw);
+          if (lack > ws) { const k = l > 1e-6 ? (l - s.hw) / l : 0; ws = lack; w = { seg: [sg[0], [sg[0][0] + (sg[1][0] - sg[0][0]) * k, sg[0][1] + (sg[1][1] - sg[0][1]) * k]], need: s.need }; } }
+        if (w) bad.push({ id: b.id, ...w }); }
+      return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: `/ ${bs.length} bino`, limit: '≥ 3 / 6 m',
+        ...(bad.length ? { where: { bids: bad.map(x => x.id), segs: bad.map(x => x.seg), need: { segs: bad.map(x => needSeg(x.seg[1], x.seg[0], x.need)) } } } : {}),
+        note: 'Koʻp kvartirali uy: turar joy koʻchasidan 3 m, magistral koʻchadan 6 m (6.1.17). Koʻcha toifasi profilidan olinadi.' };
     },
   },
   {
@@ -102,10 +109,10 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-gap-6118', title: 'Derazali fasadlar orasidagi maishiy masofa (DBN)', source: src('п. 6.1.18, 6.1.26'),
     evaluate(_d, doc) {
-      const ps = pairs(doc, 60), bad = ps.filter(p => p.d < uaFacadeGap(p.f) - 0.3);
+      const ps = pairs(doc, 60), bad = ps.filter(p => p.face < uaFacadeGap(p.f) - 0.3);
       if (live(doc).length < 2) return { status: 'na', unit: 'juft', limit: '≥ 15 / 20 m' };
       return { status: bad.length ? 'review' : 'pass', value: bad.length, unit: 'juft', limit: '≥ 15 / 20 m', ...(bad.length ? { where: { bids: [...new Set(bad.flatMap(x => [x.a, x.b]))], segs: bad.map(x => x.seg) } } : {}),
-        note: 'Derazali uzun fasadlar orasi: 2–3 qavat — 15 m, 4 va undan baland — 20 m (6.1.18, 6.1.26). Qaysi fasad derazali ekani modelda yoʻq — har bir yaqin juft koʻrsatildi (TEKSHIRILMAGAN). Insolyatsiya — ДСТУ-Н Б В.2.2-27:2010.' };
+        note: 'Derazali uzun fasadlar orasi: 2–3 qavat — 15 m, 4 va undan baland — 20 m (6.1.18, 6.1.26). Bir-biriga qaragan uzun (≥ 20 m) fasadlar oʻlchanadi; ularning derazali ekani loyihada berilmagan (TEKSHIRILMAGAN). Insolyatsiya — ДСТУ-Н Б В.2.2-27:2010.' };
     },
   },
   {
@@ -124,6 +131,37 @@ export const UA_RULES: Rule[] = [
       if (!low.length || d.siteHa <= 0) return { status: 'na', unit: 'kishi/ga', note: 'Yakka yoki bloklangan uylar yoʻq — jadval koʻp qavatli uylarga qoʻllanmaydi.' };
       const perHa = d.apartments / d.siteHa;
       return { status: 'review', value: d.density, unit: 'kishi/ga', limit: 'tavsiya', note: `Xonadon/ga: ${nm(perHa)}. Bloklangan uylar, uchastka 200 m² — 32–38 uchastka/ga, 3 kishilik oilada 109–112 kishi/ga; 300 m² — 24–27 / 78–80 (6.6-jadval, tavsiya).` };
+    },
+  },
+  {
+    id: 'ua-seis-g1', title: 'Seysmik qavatlar soni (DBN)', source: { doc: UA_SEIS_SRC, clause: 'табл. Г.1, прим. 3', edition: '2025', verified: true },
+    evaluate(_d, doc) {
+      const sys = doc.settings.construct ?? 'monolit', ball = doc.settings.seismic, lim = heightLimit(sys, ball, 'UA'), def = SYS_UA[sys], bs = live(doc).filter(b => b.gen?.kind !== 'stilobat');
+      if (!bs.length) return { status: 'na', unit: 'qavat', note: 'Binolar yoʻq.' };
+      if (!lim) return { status: 'pass', value: 0, unit: `/ ${bs.length} bino`, limit: 'нс', note: `${def.name}, ${ball} ball: qavatlar soni cheklanmagan («нс» — seysmik boʻlmagan hududdek, 1-izoh).` };
+      const bad = bs.filter(b => lim.f == null || b.floors + (b.z0 ?? 0) > lim.f || bLevels(doc.settings, b).top > lim.h! + 0.05);
+      return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: `/ ${bs.length} bino`, limit: lim.f == null ? '—' : `≤ ${lim.f} qavat, ${nm(lim.h!)} m`, ...(bad.length ? { where: { bids: bad.map(b => b.id) } } : {}),
+        note: `${def.name} (${def.row}), ${ball} ball. Balandlik ≤ 3,3·n + 2,0 m (3-izoh).` };
+    },
+  },
+  {
+    id: 'ua-seis-len', title: 'Antiseysmik boʻlma uzunligi (DBN)', source: { doc: UA_SEIS_SRC, clause: 'п. Г.1.3', edition: '2025', verified: true },
+    evaluate(_d, doc) {
+      const sys = doc.settings.construct ?? 'monolit', ball = doc.settings.seismic, lim = lenLimit(sys, ball, 'UA'), bs = live(doc), fr = frame(doc.origin);
+      if (!bs.length) return { status: 'na', unit: 'm', note: 'Binolar yoʻq.' };
+      if (lim == null) return { status: 'na', unit: 'm', note: `${ball} ball: Г.1.3 uzunlikni 7 balldan boshlab cheklaydi.` };
+      const bad = bs.filter(b => !checkBlock(b.footprint.map(fr.toLocal), sys, ball, !!b.joint, jointOpt(b, doc.buildings, fr.toLocal, sys), 'UA').lenOk);
+      return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: `/ ${bs.length} bino`, limit: `≤ ${lim} m`, ...(bad.length ? { where: { bids: bad.map(b => b.id) }, fix: { id: 'seismic-joint' as const, label: 'Antiseysmik chok qoʻyish', hint: 'Uzun bino chok bilan boʻlmalarga ajratiladi (Г.1.3, Г.1.5).' } } : {}),
+        note: 'Har bino bitta boʻlma deb olindi; «Antiseysmik chok» yoqilgan bino boʻlmalarga ajratib tekshiriladi.' };
+    },
+  },
+  {
+    id: 'ua-seis-6124', title: 'Yuqori seysmik hududda turar joy (DBN)', source: src('п. 6.1.24'),
+    evaluate(_d, doc) {
+      const ball = doc.settings.seismic, bs = live(doc).filter(b => b.nonRes < b.floors && (b.use === 'turar' || b.use === 'yakka'));
+      if (!bs.length) return { status: 'na', unit: 'ball', note: 'Turar joy binolari yoʻq.' };
+      const bad = ball >= 9;
+      return { status: bad ? 'fail' : 'pass', value: ball, unit: 'ball', limit: '< 9', ...(bad ? { where: { bids: bs.map(b => b.id) } } : {}), note: '9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi; 7–8 ballda 4 qavatdan baland uy — ДБН В.1.1-12 boʻyicha.' };
     },
   },
 ];

@@ -19,16 +19,30 @@ export type Level = 'majburiy' | 'tavsiya' | 'andoza' | 'ochiq' | 'tekshirilmaga
 /**
  * 17.12.2026 (PROTOTIP, egasi: «Ukraina normasini saytga qanday koʻrsatamiz; oʻzbek normasi bilan aralashmasin»): UA toʻplami —
  * Ukraina DBN qoidalari (norms/ua.ts). Oʻzbekiston qoidalari bu toʻplamda umuman koʻrsatilmaydi (abroadRules: UA — olib tashlanadi),
- * generator geometriyasi — xalqaro andoza (geomSet). Har qoida darajasi:
+ * generator geometriyasi — DBN masofalari (dbnSep, 19.12.2026). Har qoida darajasi:
  *  majburiy — DBN normativ qiymati, matn bilan tekshirilgan; tavsiya — DBN «рекомендовані» jadvali;
  *  tekshirilmagan — qiymat DBN dan, lekin qoʻllanish sharti (zona, yongʻin darajasi, derazali fasad) loyihada maʼlum emas.
  */
 export const UA_LEVEL: Readonly<Record<string, Level>> = {
   'ua-cover-62': 'majburiy', 'ua-redline-6117': 'majburiy', 'ua-green-82': 'majburiy', 'ua-play-64': 'majburiy',
   'ua-fire-152': 'tekshirilmagan', 'ua-gap-6118': 'tekshirilmagan', 'ua-park-105': 'tekshirilmagan', 'ua-density-66': 'tavsiya',
+  'ua-seis-g1': 'majburiy', 'ua-seis-len': 'majburiy', 'ua-seis-6124': 'majburiy',
 };
-/** generator va masofa geometriyasi uchun toʻplam: UA — xalqaro andoza (ADG) geometriyasi, ShNQ qiymatlari ishlatilmaydi */
-export const geomSet = (s: NormSet): 'UZ' | 'intl' => s === 'UA' ? 'intl' : s;
+/* ---- 19.12.2026 (egasi: «binolar DBN boʻyicha joylashsin»): UA masofalari — ДБН Б.2.2-12:2019 (Зміна № 1) ---- */
+export const DBN_SRC = 'ДБН Б.2.2-12:2019';
+/** 3 qavatgacha (6.1.18 «до 4 поверхів» va 6.1.26 «2–3 поверхи» — kattasi, 6.1.16.2), balandlik bilan: 3 qavat × 3,7 m gacha, 4 × 2,8 m dan past */
+export const UA_LOW_H = 11.1;
+/** Binolar orasi, m: derazali uzun fasadlar — 15 (≤ 3 qavat) / 20 (6.1.18, 6.1.26); torets — yongʻin masofasi 6 (15.2-jadval, I–II daraja) */
+export const dbnSep = (H: number, long = true): number => !long ? 6 : H <= UA_LOW_H ? 15 : 20;
+/** d masofada ruxsat etilgan eng katta balandlik, m (0 — sigʻmaydi; Infinity — cheklanmaydi); sunK > 0 — quyosh uchun d ≥ sunK·H ham shart */
+export function dbnMaxH(d: number, long = true, sunK = 0): number {
+  const x = d + 1e-6, h = !long ? (x >= 6 ? Infinity : 0) : x >= 20 ? Infinity : x >= 15 ? UA_LOW_H : 0;
+  return long && sunK > 0 ? Math.min(h, d / sunK) : h;
+}
+/** Qizil chiziqdan chekinish, m: magistral koʻcha 6, turar joy koʻchasi 3 (6.1.17) */
+export const dbnStreet = (main: boolean): number => main ? 6 : 3;
+/** Qoʻshni uchastka tomoni, m — DBN umumiy qiymat bermaydi: maishiy masofaning yarmi (ANDOZA, teng boʻlinadi) */
+export const dbnSide = (H: number, longWin = true): number => dbnSep(H, longWin) / 2;
 
 export const RULE_KIND: Readonly<Record<string, RuleKind>> = {
   // A — fizik va xavfsizlik
@@ -79,10 +93,11 @@ export function adgMaxH(d: number, hab = true): number {
 /**
  * Qarshidagi bino tomonidan ruxsat etilgan balandlik, m.
  * UZ: uzun tomon ↔ uzun tomon — d / k2 (k2 = 2·H, 8-izoh; rekonstruksiyada 1·H); torets — d < 6 m boʻlsa 0, aks holda d / 0,3 / k2 (2-jadval).
- * intl: ADG — uzun tomonlar (derazali) hab, torets — non.
+ * intl: ADG — uzun tomonlar (derazali) hab, torets — non. UA: DBN (dbnMaxH), k2 — quyosh koeffitsiyenti (0 — oʻchiq).
  */
 export function facingMaxH(set: NormSet | undefined, d: number, long: boolean, k2: number): number {
-  if (set === 'intl' || set === 'UA') return adgMaxH(d, long);
+  if (set === 'UA') return dbnMaxH(d, long, k2);
+  if (set === 'intl') return adgMaxH(d, long);
   return long ? d / k2 : d < 6 ? 0 : d / 0.3 / k2;
 }
 

@@ -5,6 +5,7 @@
  * Har qanot: oʻq chizigʻi (boshi o, yoʻnalishi u, uzunligi L), eni D; qanotlar tugunda tutashadi — 90° (kvadrat) yoki qiya kesim (miter).
  * Zanjirga tushmaydigan shakl (egri, eni oʻzgaruvchan, minora, hovlili halqa) — null: hozircha eski generator.
  */
+import { onPN, pnUA } from './plannorm';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { signedArea, type XY } from './geo';
 import { mopPaths, type RulePlan } from './sectionplan';
@@ -140,11 +141,14 @@ export function chainOutline(c: Chain): XY[] {
  * Oʻlchamlar metrda; qanot koordinatalari: s — oʻq boʻylab (qanot boshidan), v — chap normal boʻylab (oʻq chizigʻidan).
  * ================================================================================================================================ */
 
-const STEP0 = 3.3, CW = 1.6, CE = CW / 2, NET = 0.85, SECMIN = 275, SL = 5.7, SW = 2.8, GAP = 0.1, SBD = 5.1;
+const STEP0 = 3.3, NET = 0.85, SECMIN = 275, SL = 5.7, GAP = 0.1, SBD = 5.1;
+let CW = 1.6, CE = CW / 2, SW = 2.8;
 const LDIM: Record<number, [number, number]> = { 630: [2.2, 2.2], 1000: [3.0, 2.4] };
 const LOBW: Record<number, number> = { 630: 1.6, 1000: 2.1 };
 const MINA: Record<string, number> = { S: 28, '1x': 28, '2x': 48, '3x': 64, '4x': 80 };   // ShNQ 2.08.01-24, 1-jadval (sof)
-const PROJ = 6.0;   // QMQ 2.01.03-19, 3.1.1: monolit / karkas — chiqib turgan qism ≤ 6 m
+const PROJ = 6.0;   // QMQ 2.01.03-19, 3.1.1: monolit / karkas — chiqib turgan qism ≤ 6 m (UA: DBN da raqam yoʻq — AMALIYOT sifatida qoladi)
+// 19.12: ДБН В.2.2-15:2019 — 5.7 yoʻlak sof ≥ 1,8 m; 5.8 marsh ≥ 1,35 m; 1-jadval maydonlari (sectionplan.ts dagi bilan bir xil)
+onPN(ua => { CW = ua ? 2.0 : 1.6; CE = CW / 2; SW = ua ? 3.0 : 2.8; Object.assign(MINA, ua ? { '2x': 44, '3x': 56, '4x': 70 } : { '2x': 48, '3x': 64, '4x': 80 }); });
 
 type End = { kind: 'node'; cut: number; k: number } | { kind: 'free' } | { kind: 'wall' };
 class Arm {
@@ -965,7 +969,7 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
     return 99;
   };
   let evac = Math.max(0, ...flats.map(f => dist(f.door)));
-  const lim0 = b.tall || !window ? 12 : 25;
+  const lim0 = (b.tall && !pnUA()) || !window ? 12 : 25;
   // 11.12 (egasi, 4 rasm: zina liftlardan uzoqda, oraliq — xoll; koʻk — ombor orolchasi atrofidagi yoʻl): oʻtkir burchak yadrosida
   // (coreQ) yoʻl pona xolli orqali qisqaradi — yoʻlak oʻqi tugunidan aylanib emas. Yoʻlak boʻylab hisob chegaradan oshsa — MOP ichidagi
   // eng qisqa yoʻl (mopPaths, yakuniy tekshiruvdagi bilan bir xil; 08.12 1-bosqich qarori): yoʻlaklar + xoll halqasi + yorugʻ xoll
@@ -1242,7 +1246,7 @@ function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t
   if (b.chok) for (const nd of b.nodes) if (P0 + 1e-6 < nd.pX && nd.pX < P1 - 1e-6 && Math.min(...cornerParts(b, P0, P1, nd)) > PROJ + 1e-6) { memo.set(key, null); return null; }
   const armsIn = b.arms.filter(a => a.p(a.L) > P0 + 1e-6 && a.p(0) < P1 - 1e-6);
   let best: Best = null;
-  const whole = Math.abs(P0 - b.p0) < 1e-6 && Math.abs(P1 - b.p1) < 1e-6, amax = b.tall ? 500 : b.amax;
+  const whole = Math.abs(P0 - b.p0) < 1e-6 && Math.abs(P1 - b.p1) < 1e-6, amax = b.tall ? (pnUA() ? 499.9 : 500) : b.amax;
   // tezlik: kvartiralar maydoni ≈ oʻq uzunligi × (en − yoʻlak) × 0,85; yadro ≈ 25–45 m²
   const netEst = (P1 - P0) * (b.D - CW) * NET;
   // egasi 09.12: eng kichik seksiya — seksiyaning qavat maydoni (yoʻlak, zina, lift bilan) ≥ 275 m²; zanjirda = oʻq uzunligi × en
@@ -1463,7 +1467,7 @@ function buildOf(ch: Chain, o: ChainOpts): Bld {
   // 13.12: kichik oʻtkir L — uzaytirilgan uch zanjirning qaysi uchi (yaqinrogʻi); yadro faqat ichki burchakda
   let ae: { endT3: [boolean, boolean]; cornerOnly: boolean } | null = null;
   if (o.acuteEnds?.length && arms.length) { const a0 = arms[0], an = arms[arms.length - 1], e: [boolean, boolean] = [false, false]; for (const q of o.acuteEnds) { const d0 = len(sub(q, a0.P(0, 0))), d1 = len(sub(q, an.P(an.L, 0))); e[d0 <= d1 ? 0 : 1] = true; } ae = { endT3: e, cornerOnly: true }; }
-  return { ...(ae ?? {}), ...(o.lifts4 ? { lifts4: true } : {}), ...(mp ? { target: mp.target } : {}), ...(o.mixW != null ? { mixW: o.mixW } : {}), ...(o.size && o.size !== 'M' ? { szk: SIZEK[o.size] } : {}), ...(o.stemEnds ? { stemEnds: true } : {}), arms, nodes, D: ch.D, H: ch.H, tall, kgs: o.kgs ?? (tall ? [1000, 630] : [630, 630]), p0: 0, p1: off, amax: o.amax ?? 550, chok: o.chok ?? true, maxLen: o.chok === false ? null : o.maxLen ?? null, liftBuf: !!o.liftBuf, outline: ccw(chainOutline(ch)) };
+  return { ...(ae ?? {}), ...(o.lifts4 ? { lifts4: true } : {}), ...(mp ? { target: mp.target } : {}), ...(o.mixW != null ? { mixW: o.mixW } : {}), ...(o.size && o.size !== 'M' ? { szk: SIZEK[o.size] } : {}), ...(o.stemEnds ? { stemEnds: true } : {}), arms, nodes, D: ch.D, H: ch.H, tall, kgs: o.kgs ?? (tall ? [1000, 630] : [630, 630]), p0: 0, p1: off, amax: o.amax ?? (pnUA() ? 499.9 : 550), chok: o.chok ?? true, maxLen: o.chok === false ? null : o.maxLen ?? null, liftBuf: !!o.liftBuf, outline: ccw(chainOutline(ch)) };
 }
 const polyArea = (q: XY[]) => absA(q);
 function toRing(q: XY[]): XY[] { return ccw(cleanR(q.map(p => [Math.round(p[0] * 1e4) / 1e4, Math.round(p[1] * 1e4) / 1e4] as XY))); }
