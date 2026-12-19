@@ -22,3 +22,21 @@ test('UA loyihasi: reyestr ochiladi, ShNQ yoʻq', async ({ page }) => {
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/ua_reyestr.png` });
   expect(errs).toEqual([]);
 });
+
+/** 19.12.2026 (egasi): toʻplami qoʻlda tanlanmagan eski Ukraina loyihasi oʻzi DBN ga oʻtib ketmaydi — taklif va bitta tugma */
+test('eski UA loyihasi: avvalgidek ochiladi, «DBN ga oʻtish» bir bosishda', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route(/^(?!http:\/\/127\.0\.0\.1)(?=.*(?:overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws|cartocdn|tile))/, r => r.fulfill({ status: 404, body: '' }));
+  const raw = JSON.parse(fs.readFileSync(F, 'utf8')), S = (raw.project ?? raw).settings; delete S.normSet; delete S.normV;
+  await page.goto('./');
+  await page.setInputFiles('#file', { name: 'ua-eski.archemistry.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(raw)) });
+  await page.waitForFunction(() => !!(window as any).__mr?.last?.d?.gfa, undefined, { timeout: 60_000 });
+  await page.click('[data-step=uchastka]');
+  if (!(await page.locator('#normBox').isVisible())) await page.click('#secNorms');
+  await expect(page.locator('#normBadge')).toHaveAttribute('data-set', 'intl');
+  await expect(page.locator('#uaOffer')).toBeVisible();
+  if (process.env.GX_SHOTS) { await page.locator('#uaOffer').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.GX_SHOTS}/ua_taklif.png` }); }
+  await page.click('#uaOfferGo');
+  await expect(page.locator('#normBadge')).toHaveAttribute('data-set', 'UA');
+  await expect(page.locator('#uaOffer')).toHaveCount(0);
+});

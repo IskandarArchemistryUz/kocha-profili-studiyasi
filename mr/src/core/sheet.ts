@@ -4,7 +4,7 @@
  * har qatlam — alohida nomlangan <g> (Illustrator «qatlam» sifatida oʻqiydi).
  * Sof funksiya: DOM ga bogʻliq emas — birlik testlari bilan tekshiriladi.
  */
-import { placeOf } from './place';
+import { projNorm } from './projnorm';
 import { contourStep, contourSegs, windowOf, slopeAt, HYPSO, type ReliefGrid } from './relief';
 import { designStep, levelsOf, isIndex, gridContours, zeroLine, workRuns, hatchRuns, streetSlopes, cartoMode, cartoSide, cartoCells, vedomost, mark, workMark, type SheetGrade } from './gradesheet';
 import { cartogram, type Carto } from './grading';
@@ -1150,7 +1150,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (S.title) { const tf = fitLines(o.title || doc.name, w, Math.min(6, w / 14), 3, 3.6, 0.6), lh = tf.fs * 1.15, ex = (tf.lines.length - 1) * lh;
       lay('Sarlavha', 'Sarlavha', `<text x="${x0}" y="${n2(y + 5)}" font-size="${T(tf.fs)}" font-weight="700" fill="#1d1d1b" data-notr="1">${tf.lines.map((l, i) => `<tspan x="${x0}" dy="${i ? n2(lh) : 0}" data-notr="1">${esc(l)}</tspan>`).join('')}</text><text x="${x0}" y="${n2(y + 10 + ex)}" font-size="${T(2.8)}" fill="#55524b">${esc(kindName)} · ${scaleTxt} · ${d}</text>`); y += 15 + ex; }
     // 12.11 (meʼyorlar toʻplami, 3-bosqich, 4-band): shtampda qoʻllangan toʻplam qatori va konsepsiya belgisi
-    const nset = doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms, concept = normConcept(doc), normTxt = normLine(doc, tr);
+    const nset = projNorm(doc), concept = normConcept(doc), normTxt = normLine(doc, tr);
     const nmx = Math.max(20, Math.floor((w - 3) / 1.32)), nLines: string[] = [];
     for (const wd of normTxt.split(' ')) { const L = nLines.length ? nLines[nLines.length - 1] : null; if (L !== null && (L + ' ' + wd).length <= nmx) nLines[nLines.length - 1] = L + ' ' + wd; else nLines.push(wd); }
     if (nLines.length > 2) { nLines.length = 2; nLines[1] = nLines[1].slice(0, nmx - 1) + '…'; }
@@ -1531,7 +1531,7 @@ export function treeRows(t: TreeSum, tr: (s: string) => string = s => s): Balanc
 }
 
 /** 12.11: konsepsiya rejimi yoqilganmi (faqat Oʻzbekiston toʻplamida) */
-export const normConcept = (doc: Project): boolean => (doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms) === 'UZ' && doc.settings.concept === true;
+export const normConcept = (doc: Project): boolean => projNorm(doc) === 'UZ' && doc.settings.concept === true;
 /**
  * 11.12 (albom tekshiruvi, 2 va 4-band): matnni berilgan kenglikka sigʻdirish — soʻz boʻyicha ≤ maxLines qatorga oʻraladi,
  * sigʻmasa shrift minFs gacha kichrayadi; shunda ham sigʻmasa — oxirgi qator «…» bilan. Belgi kengligi taxminiy: k × shrift
@@ -1556,6 +1556,6 @@ export function fitLines(s: string, w: number, fs: number, maxLines: number, min
 
 /** Shtampdagi meʼyorlar qatori (meʼyorlar toʻplami, 3-bosqich 4-band) — Varaqlar va Chizmadon albomida bir xil */
 export function normLine(doc: Project, tr: (s: string) => string = s => s): string {
-  const nset = doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms, concept = normConcept(doc), sc = doc.settings.siteCond;
+  const nset = projNorm(doc), concept = normConcept(doc), sc = doc.settings.siteCond;
   return `${tr('Meʼyorlar')}: ${nset === 'UZ' ? tr('Oʻzbekiston · ShNQ') + (concept ? ` (${tr('konsepsiya rejimi')})` : '') : nset === 'UA' ? `${tr('Ukraina · DBN')} (ДБН Б.2.2-12:2019)` : `${tr('Xalqaro andoza')} (NSW ADG 3F-1)`}${sc ? ` + ${tr('uchastka shartlari')}${sc.src ? ` — ${tr('manba')}: ${sc.src}` : ''}` : ''}`;
 }

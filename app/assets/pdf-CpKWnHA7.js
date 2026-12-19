@@ -1,1 +1,0 @@
-export{r as svgPdf}from"./pdf-CVzHV_Vz.js";

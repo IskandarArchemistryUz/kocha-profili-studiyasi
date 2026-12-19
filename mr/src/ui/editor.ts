@@ -121,6 +121,7 @@ import { gradeProject, gradeSet, gradeCells, surfLimits, SOILS, SOIL_NAME, RAIN_
 import { roadStubs, type Stub } from '../core/roadstubs';
 import { daySteps, insolation, localToUtcAt, sunPosition, type Prism } from '../core/sun';
 import { placeOf, placeLabel, seasonMonth } from '../core/place';
+import { projNorm, uaOffer } from '../core/projnorm';
 import { LAWSON, PED_FACTOR, WIND_MAX_KM, lawsonClass, nearestStation, prevailing, rumbName, sampleWind, windField, type Climate, type Station, type WindJob, type WindOut } from '../core/wind';
 import { windAt, windSrcLine, srcAttr, srcShort, type WindAt, type WindSrc } from '../core/windsrc';
 import { INSOL_BINS } from '../scene/scene';
@@ -3778,7 +3779,7 @@ export class Editor {
   /** generator uchun toʻplam: konsepsiya rejimida — xalqaro andoza geometriyasi (ADG 3F-1, qoʻlda chekinish) */
   /** 17.12.2026: UA (PROTOTIP) — generator geometriyasi xalqaro andoza boʻyicha (norms/sets geomSet), ShNQ qiymatlari ishlatilmaydi */
   private genNorms(): NormSet { return this.concept() ? 'intl' : geomSet(this.normSet()); }
-  private normSet(): NormSet { const o = this.store.doc.origin; return this.store.doc.settings.normSet ?? placeOf(o[0], o[1]).norms; }
+  private normSet(): NormSet { return projNorm(this.store.doc); }
   /** 14.11 (egasi): ball tanlanmagan boʻlsa — xorijda 6 (seysmik emas, foydalanuvchi oʻzi tanlaydi), Oʻzbekistonga qaytsa — 8 */
   /** 04.12 (sinov 34, 41): joy koʻchsa — stat.uz tumani joydan (aholi tarkibi, shahar toifasi, bozor, 29-jadval hududi).
    *  Faqat viloyat oʻzgarganda yoki tanlangan qiymat viloyat darajasida boʻlsa; tuman nomi mos kelmasa — viloyat kodi. */
@@ -5521,7 +5522,7 @@ export class Editor {
   private normsBlock(): HTMLElement {
     const doc = this.store.doc, place = placeOf(doc.origin[0], doc.origin[1]), auto = place.norms, cur = this.normSet();
     const cn = placeLabel(place, getLang()).split(' · ')[0] || '—';
-    const pick = (v: NormSet) => this.run(() => { this.store.dispatch({ type: 'setSettings', patch: { normSet: v === auto ? undefined : v } }); this.syncSeismic(); });
+    const pick = (v: NormSet) => this.run(() => { this.store.dispatch({ type: 'setSettings', patch: { normSet: v === auto ? undefined : v, normV: 1 } }); this.syncSeismic(); });
     const opt = (v: NormSet, t: string, sub: string) => h('button', { type: 'button', role: 'radio', 'data-norms': v, 'aria-checked': v === cur, 'aria-pressed': v === cur, onclick: () => pick(v) },
       h('span', {}, tr(t), v !== auto ? h('span', { class: 't-small' }, ` · ${tr('taqqoslash uchun')}`) : ''), h('small', {}, tr(sub)));
     const cnt = { majburiy: 0, tavsiya: 0, ochiq: 0 } as Record<string, number>;
@@ -5534,6 +5535,7 @@ export class Editor {
     return h('div', { class: 'col', id: 'normBox' },
       h('span', { class: 't-small', id: 'normPlace' }, tf('Joy boʻyicha aniqlandi: ${c}', { c: cn })),
       h('span', { class: `norm-badge nb-${cur.toLowerCase()}`, id: 'normBadge', 'data-set': cur, style: `align-self:flex-start;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;background:${cur === 'UZ' ? '#1d6b47' : cur === 'UA' ? '#1f4f9c' : '#6b6b66'}` }, tr(cur === 'UZ' ? 'Oʻzbekiston · ShNQ' : cur === 'UA' ? 'Ukraina · DBN' : 'Xalqaro andoza')),
+      ...(uaOffer(doc) ? [h('div', { class: 'note warn', id: 'uaOffer', style: 'display:flex;flex-direction:column;align-items:flex-start;gap:8px' }, h('span', {}, tr('Bu loyiha DBN toʻplami chiqishidan oldin saqlangan — avvalgidek xalqaro andozada qoldi.')), h('button', { type: 'button', class: 'btn btn-sm', id: 'uaOfferGo', onclick: () => pick('UA') }, tr('DBN ga oʻtish')))] : []),
       h('div', { class: 'optl', role: 'radiogroup', 'aria-label': tr('Meʼyorlar toʻplami') }, ...ord.map(v => opt(v, ...T[v]))),
       ...(auto === 'intl' ? [h('span', { class: 't-small', id: 'normLocal' }, tf('Mahalliy toʻplam: ${c} uchun hali ulanmagan.', { c: cn }))] : []),
       h('div', { class: 'rtiles', id: 'normCnt', style: `grid-template-columns:repeat(${cur === 'UA' ? 4 : 3},minmax(0,1fr))` },

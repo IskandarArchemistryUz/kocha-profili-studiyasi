@@ -16,7 +16,7 @@ export const ESKIZ_MAX = 6;
 export const ESKIZ_KEYS = ['buildings', 'streets', 'cuts', 'sections', 'rounds', 'zones', 'garages', 'parcels', 'removedRoads', 'roadEdits', 'pads', 'settings'] as const;
 /** 10.12: relyef tahriri maydonchalari (terrasa) — loyiha yechimi, eskizga xos; toposyomka (`topo`) — mavjud yer, umumiy */
 /** Sozlamalardan joyga bogʻliqlari — hamma eskizda bitta (faol eskizniki olinadi) */
-export const SHARED_SETTINGS = ['norms', 'seismic', 'seismicSet', 'seismicPga', 'seisPlace', 'normSet', 'siteCond', 'normOn', 'district'] as const satisfies readonly (keyof Settings)[];
+export const SHARED_SETTINGS = ['norms', 'seismic', 'seismicSet', 'seismicPga', 'seisPlace', 'normSet', 'normV', 'siteCond', 'normOn', 'district'] as const satisfies readonly (keyof Settings)[];
 const LETTERS = 'ABCDEFGHIJ';
 
 export interface EskizRow { id: string; name: string; letter: string; active: boolean; base: boolean; kpi?: EskizKpi; buildings: number }
