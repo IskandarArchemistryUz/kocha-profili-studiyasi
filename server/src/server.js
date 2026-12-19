@@ -49,6 +49,8 @@ const app = await buildApp({
   send: makeSender(env.OTP_SENDER || 'log'),
   invite: makeInviter(env.OTP_SENDER || 'log'),
   geoip,
+  // Telegram bot (18.12): @BotFather dan token; boʻlmasa bildirishnomalar faqat ilovada
+  telegram: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_NAME ? { token: env.TELEGRAM_BOT_TOKEN.trim(), botName: env.TELEGRAM_BOT_NAME.trim().replace(/^@/, ''), secret: (env.TELEGRAM_WEBHOOK_SECRET || '').trim() } : null,
   signupBonus: env.SIGNUP_BONUS !== undefined ? Math.max(0, parseInt(env.SIGNUP_BONUS, 10) || 0) : SIGNUP_BONUS,
   googleClientId: env.GOOGLE_CLIENT_ID || null,
   google: env.GOOGLE_CLIENT_ID ? makeGoogleVerifier(env.GOOGLE_CLIENT_ID) : null,
@@ -93,3 +95,8 @@ const app = await buildApp({
   logger: true,
 });
 await app.listen({ host: env.HOST || '127.0.0.1', port: Number(env.PORT || 8080) });
+// Telegram webhookni har ishga tushishda oʻrnatamiz (manzil oʻzgarmasa — zarari yoʻq)
+if (app.telegram.enabled) {
+  const hook = env.TELEGRAM_WEBHOOK_URL || 'https://api.archemistry.uz/telegram/webhook';
+  app.telegram.setWebhook(hook).then((r) => console.warn(`telegram webhook: ${r?.ok ? 'oʻrnatildi' : 'XATO ' + JSON.stringify(r?.body ?? r)}`)).catch((e) => console.error('telegram webhook', e));
+}

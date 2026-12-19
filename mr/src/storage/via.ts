@@ -7,7 +7,8 @@
 import { cacheGet, cachePut, cacheDel } from './db';
 
 export type ViaRole = 'edit' | 'comment' | 'view';
-export interface Via { sk?: string; token?: string; role: ViaRole; owner?: string | null }
+/** mode — havola rejimi (18.12): review — buyurtmachi izoh qoldiradi va maʼqullaydi */
+export interface Via { sk?: string; token?: string; role: ViaRole; owner?: string | null; mode?: 'view' | 'review' }
 
 const key = (id: string) => `via:${id}`;
 export const getVia = (id: string): Promise<Via | null> => cacheGet<Via>(key(id)).catch(() => null);

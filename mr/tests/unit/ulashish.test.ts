@@ -107,7 +107,7 @@ describe('ulashish — kirish yoʻli (via)', () => {
     const s = fakeServer(doc); await s.put(doc); cloud._setFetch(s.f);
     const r = await openShared('token', TOKEN);
     expect(r).toEqual({ id: doc.id, mine: false, role: 'view' });
-    expect(await getVia(doc.id)).toEqual({ token: TOKEN, role: 'view' });
+    expect(await getVia(doc.id)).toEqual({ token: TOKEN, role: 'view', mode: 'view' });
     await expect(cloud.upload(doc)).rejects.toMatchObject({ code: 'readonly' });
     expect((await cloud.info(doc.id)).version).toBe(1);
   });

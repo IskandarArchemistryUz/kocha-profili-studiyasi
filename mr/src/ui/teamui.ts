@@ -6,12 +6,16 @@
  * Server oʻzgarmaydi: dahalar bilan bitta biriktirish jadvali, kod — `q/<qadam id>` (STEP_UNIT).
  * Nuqtalar — sahna ustidagi HTML qatlam; joylashuv faqat panel ochiqligida, har kadrda yangilanadi (kamera aylanadi).
  * Barcha matn textContent bilan chiqadi (izoh HTML sifatida talqin qilinmaydi).
+ * 18.12 (1-bosqich prototipi): 4-boʻlim «Faoliyat» (versiyalar — kim saqlagan, muhim/nomlangan nusxalar, buyurtmachi tasdiqlari,
+ * soʻnggi izoh va biriktirishlar); izohda @eslatish; buyurtmachi izohlari belgisi; bildirishnomadan izohga oʻtish (focus);
+ * «review» havolasi bilan ochilganda — buyurtmachi koʻrinishi: ismini yozib izoh qoldiradi va «Maʼqulladim» bosadi.
  */
 import { tr, tf } from '../i18n';
 import type { Project } from '../core/doc';
 import type { XY } from '../core/geo';
 import { unitList, unitAt, type Unit } from '../core/units';
-import { teamKey, listComments, addComment, patchComment, delComment, listAssign, setAssign, STATUSES, type Comment, type Assign, type Person, type TeamRole, type Status } from '../storage/collab';
+import { teamKey, listComments, addComment, patchComment, delComment, listAssign, setAssign, listVersions, labelVersion, guestList, guestAdd, guestApprove, STATUSES, type Comment, type Assign, type Person, type TeamRole, type Status, type Version, type Approval } from '../storage/collab';
+import { getVia } from '../storage/via';
 import { current as currentUser, check as checkAuth } from '../account/session';
 import { loginDialog } from '../account/login';
 import { STEPS } from './steps';
@@ -28,8 +32,8 @@ export interface TeamHost {
   /** 09.12: biriktirish oʻzgardi — qadam sarlavhasidagi «Masʼul · holat» qatori yangilansin */
   changed?(): void;
 }
-export type TeamTab = 'c' | 'u' | 'q';
-export interface TeamPanel { open(tab?: TeamTab): void; close(): void; readonly isOpen: boolean; dispose(): void }
+export type TeamTab = 'c' | 'u' | 'q' | 'f';
+export interface TeamPanel { open(tab?: TeamTab): void; close(): void; readonly isOpen: boolean; dispose(): void; /** 18.12: bildirishnomadan — mavzuni ochib, nuqtaga */ focus(cid: number): void }
 /** qadam biriktirishining kodi (dahalar bilan bitta jadvalda; daha kodi «D-…» — toʻqnashmaydi) */
 export const STEP_UNIT = (id: string): string => `q/${id}`;
 const isStepUnit = (u: string): boolean => u.startsWith('q/');
@@ -95,6 +99,18 @@ const CSS = `
 .so-ln{flex-basis:100%;padding-left:30px;font-size:11.5px}
 .so-ok{color:#1e7a3c;font-weight:600}
 [data-theme=dark] .so-ok{color:#7fd39a}
+.tm-chip.ext{border-color:#d89b1d;color:#8a5a00;background:#fdf3dc}
+[data-theme=dark] .tm-chip.ext{color:#f0c060;background:#3a2f17}
+.tm-chip.keep{border-color:#2f6fd6;color:#2f6fd6}
+.tm-chip.ok{border-color:#1e7a3c;color:#1e7a3c}
+.tm-v{display:grid;grid-template-columns:38px 1fr auto;gap:2px 8px;align-items:center;border-bottom:1px solid var(--ln);padding:7px 0}
+.tm-v>b{font:600 12px ui-monospace,monospace;color:var(--mut)}
+.tm-v .tm-meta{grid-column:2/3}
+.tm-ev{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:12.5px}
+.tm-ev i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--mut)}
+.tm-h2{margin:6px 0 0;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.tm-ap{border:1px solid #1e7a3c;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,#1e7a3c 6%,var(--bg))}
+.tm input.tm-in{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--ln);border-radius:9px;height:30px;padding:0 8px;min-width:0;width:100%;box-sizing:border-box}
 @media (max-width:1180px){.top #teamPop{display:none}#teamMenu{display:block}}`;
 let cssOn = false;
 function css(): void { if (cssOn || typeof document === 'undefined') return; cssOn = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
@@ -108,7 +124,9 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
 const btn = (text: string, cls = '', id = ''): HTMLButtonElement => { const b = el('button', { type: 'button', class: `tm-b ${cls}`.trim() }, text); if (id) b.id = id; return b; };
 const when = (iso: string): string => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }); };
 export const statusName = (s: Status): string => tr(s === 'doing' ? 'Ishda' : s === 'review' ? 'Tekshiruvda' : s === 'done' ? 'Tayyor' : 'Boshlanmagan');
-const short = (email: string | null): string => (email ? email.split('@')[0] : '—');
+/** 18.12: telefon «+998 90 123 45 67» koʻrinishida */
+export const fmtPhone = (w: string): string => { const m = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(w); return m ? `+998 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : w; };
+const short = (email: string | null): string => (email ? (email.startsWith('+') ? fmtPhone(email) : email.split('@')[0]) : '—');
 
 export function teamPanel(h: TeamHost): TeamPanel {
   css();
@@ -117,6 +135,10 @@ export function teamPanel(h: TeamHost): TeamPanel {
   let comments: Comment[] = [], assigns: Assign[] = [], people: Person[] = [];
   let active: number | null = null, showDone = false, placing = false, draft: { x: number; y: number; unit?: string } | null = null;
   let raf = 0, poll: ReturnType<typeof setInterval> | null = null, gate: 'view' | 'local' | 'login' | 'err' | null = null, errMsg = '', busy = false;
+  // 18.12: «Faoliyat» va buyurtmachi (review havolasi) koʻrinishi
+  let versions: Version[] = [], approvals: Approval[] = [], guest: string | null = null, guestVer = 0, focusCid: number | null = null, guestNote = '';
+  const guestNameGet = (): string => { try { return localStorage.getItem('tm-guest-name') ?? ''; } catch { return ''; } };
+  const guestNameSet = (v: string): void => { try { localStorage.setItem('tm-guest-name', v); } catch { /* */ } };
   const threads = () => comments.filter(c => c.parent == null);
   const num = (c: Comment) => threads().indexOf(c) + 1;
 
@@ -166,6 +188,17 @@ export function teamPanel(h: TeamHost): TeamPanel {
   async function load(quiet = false): Promise<void> {
     if (!box) return;
     try {
+      if (!sk && !guest) {
+        const v = await getVia(h.doc().id);
+        if (v?.token && v.mode === 'review') guest = v.token;
+      }
+      if (guest) {
+        const g = await guestList(guest);
+        comments = g.items.map(c => ({ cid: c.cid, parent: c.parent, author: c.author, body: c.body, anchor: c.anchor, assignee: null, resolved: c.resolved, resolvedBy: null, created: c.created, edited: null, ext: !c.team }));
+        approvals = g.approvals; guestVer = g.version; role = 'comment'; me = guestNameGet(); gate = null; tab = 'c';
+        if (box) render();
+        return;
+      }
       if (!sk) {
         const k = await teamKey(h.doc().id);
         if ('no' in k) {
@@ -174,8 +207,10 @@ export function teamPanel(h: TeamHost): TeamPanel {
         }
         sk = k.sk;
       }
-      const [c, a] = await Promise.all([listComments(sk), listAssign(sk)]);
+      const [c, a, v] = await Promise.all([listComments(sk), listAssign(sk), listVersions(sk).catch(() => null)]);
       comments = c.items; assigns = a.items; people = a.people; role = c.role; me = c.me; gate = null;
+      if (v) { versions = v.items; approvals = v.approvals; }
+      if (focusCid != null && comments.some(x => x.cid === focusCid)) { active = focusCid; tab = 'c'; focusCid = null; }
     } catch (e) {
       if (quiet) return;
       const code = (e as { code?: string })?.code;
@@ -198,7 +233,7 @@ export function teamPanel(h: TeamHost): TeamPanel {
   /* ───── chizish ───── */
   const personSel = (v: string | null, label: string, none: string): HTMLSelectElement => {
     const s = el('select', { 'aria-label': label }, el('option', { value: '' }, none));
-    for (const p of people) { const o = el('option', { value: p.email }, p.email); o.selected = p.email === v; s.append(o); }
+    for (const p of people) { const o = el('option', { value: p.email }, p.email.startsWith('+') ? fmtPhone(p.email) : p.email); o.selected = p.email === v; s.append(o); }
     if (v && !people.some(p => p.email === v)) { const o = el('option', { value: v }, v); o.selected = true; s.append(o); }
     return s;
   };
@@ -210,9 +245,13 @@ export function teamPanel(h: TeamHost): TeamPanel {
       const who = personSel(null, tr('Kimga'), tr('Hech kimga biriktirilmagan')); who.id = 'tmNewWho';
       const send = btn(tr('Yuborish'), 'pri', 'tmNewSend'), cancel = btn(tr('Bekor qilish'), '', 'tmNewCancel');
       send.onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } const d = draft!;
-        void act(async () => { const r = await addComment(sk!, { body: t, anchor: { x: d.x, y: d.y, ...(d.unit ? { unit: d.unit } : {}), step: h.step() }, assignee: who.value || null }); draft = null; active = r.comment.cid; }); };
+        const anchor = { x: d.x, y: d.y, ...(d.unit ? { unit: d.unit } : {}), step: h.step() };
+        if (guest) { const nm = guestNameGet().trim(); if (!nm) { errMsg = tr('Avval ismingizni yozing'); render(); return; }
+          void act(async () => { const r = await guestAdd(guest!, { name: nm, body: t, anchor }); draft = null; active = r.comment.cid; }); return; }
+        void act(async () => { const r = await addComment(sk!, { body: t, anchor, assignee: who.value || null }); draft = null; active = r.comment.cid; }); };
       cancel.onclick = () => { draft = null; render(); };
-      out.push(el('div', { class: 'tm-th on', id: 'tmNew' }, el('div', { class: 'tm-meta' }, el('b', {}, tr('Yangi izoh')), draft.unit ? el('span', { class: 'tm-chip' }, draft.unit) : null), ta, who, el('div', { class: 'tm-row' }, send, cancel)));
+      if (!guest) ta.placeholder = tr('Izoh matni · @ism — eslatish (unga xabar boradi)');
+      out.push(el('div', { class: 'tm-th on', id: 'tmNew' }, el('div', { class: 'tm-meta' }, el('b', {}, tr('Yangi izoh')), draft.unit ? el('span', { class: 'tm-chip' }, draft.unit) : null), ta, guest ? null : who, el('div', { class: 'tm-row' }, send, cancel)));
     } else {
       const add = btn(placing ? tr('Rejada joyni bosing… (Esc — bekor)') : tr('+ Izoh'), placing ? '' : 'pri', 'tmAdd');
       add.onclick = () => { setPlacing(!placing); render(); };
@@ -222,21 +261,25 @@ export function teamPanel(h: TeamHost): TeamPanel {
       const rf = btn('↻', 's', 'tmRefresh'); rf.title = tr('Yangilash'); rf.setAttribute('aria-label', tr('Yangilash')); rf.onclick = () => void load();
       out.push(el('div', { class: 'tm-row' }, add, tg, rf));
     }
+    if (guest) out.unshift(...viewGuestTop());
     const list = threads().filter(c => showDone || !c.resolved || c.cid === active);
     if (!list.length && !draft) out.push(el('p', { class: 'tm-note', id: 'tmEmpty' }, tr('Hali izoh yoʻq. «+ Izoh» ni bosib, rejada joyni koʻrsating.')));
     for (const c of list) {
       const on = c.cid === active, mine = c.author === me;
       const head = el('div', { class: 'tm-meta' }, el('span', { class: 'tm-n' }, String(num(c))), el('b', {}, short(c.author)), el('span', {}, when(c.created)),
-        c.anchor?.unit ? el('span', { class: 'tm-chip' }, c.anchor.unit) : null, c.resolved ? el('span', { class: 'tm-chip' }, tr('hal qilindi')) : null);
+        c.anchor?.unit ? el('span', { class: 'tm-chip' }, c.anchor.unit) : null, c.ext && !guest ? el('span', { class: 'tm-chip ext' }, tr('Buyurtmachi')) : null, c.resolved ? el('span', { class: 'tm-chip' }, tr('hal qilindi')) : null);
       head.title = c.author;
       const th = el('div', { class: `tm-th${on ? ' on' : ''}${c.resolved ? ' done' : ''}`, 'data-th': String(c.cid) }, head, el('p', { class: 'tm-txt' }, c.body));
-      if (c.assignee) th.append(el('div', { class: 'tm-meta' }, `${tr('Masʼul')}: `, el('b', {}, c.assignee)));
+      if (c.assignee) th.append(el('div', { class: 'tm-meta' }, `${tr('Masʼul')}: `, el('b', {}, c.assignee.startsWith('+') ? fmtPhone(c.assignee) : c.assignee)));
       const res = comments.filter(r => r.parent === c.cid);
-      for (const r of res) { const m = el('div', { class: 'tm-meta' }, el('b', {}, short(r.author)), el('span', {}, when(r.created))); m.title = r.author; th.append(el('div', { class: 'tm-re' }, m, el('p', { class: 'tm-txt' }, r.body))); }
+      for (const r of res) { const m = el('div', { class: 'tm-meta' }, el('b', {}, short(r.author)), r.ext && !guest ? el('span', { class: 'tm-chip ext' }, tr('Buyurtmachi')) : guest && !r.ext ? el('span', { class: 'tm-chip' }, tr('Loyiha jamoasi')) : null, el('span', {}, when(r.created))); m.title = r.author; th.append(el('div', { class: 'tm-re' }, m, el('p', { class: 'tm-txt' }, r.body))); }
       if (on) {
         const ta = el('textarea', { maxlength: '2000', placeholder: tr('Javob yozish'), 'aria-label': tr('Javob yozish'), style: 'min-height:38px' });
         const send = btn(tr('Javob'), 'pri'); send.dataset.act = 'reply';
-        send.onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } void act(() => addComment(sk!, { body: t, parent: c.cid })); };
+        send.onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; }
+          if (guest) { const nm = guestNameGet().trim(); if (!nm) { errMsg = tr('Avval ismingizni yozing'); render(); return; } void act(() => guestAdd(guest!, { name: nm, body: t, parent: c.cid })); return; }
+          void act(() => addComment(sk!, { body: t, parent: c.cid })); };
+        if (guest) { th.append(ta, el('div', { class: 'tm-row' }, send)); out.push(th); continue; }
         const done = btn(c.resolved ? tr('Qayta ochish') : tr('Hal qilindi')); done.dataset.act = 'resolve';
         done.onclick = () => void act(() => patchComment(sk!, c.cid, { resolved: !c.resolved }));
         const who = personSel(c.assignee, tr('Masʼul'), tr('Hech kimga biriktirilmagan')); who.dataset.act = 'assign';
@@ -300,16 +343,68 @@ export function teamPanel(h: TeamHost): TeamPanel {
     return out;
   }
 
+  /** 18.12: «Faoliyat» — versiyalar (kim saqlagan), buyurtmachi tasdiqlari, soʻnggi izoh va biriktirishlar */
+  function viewActivity(): Kid[] {
+    const out: Kid[] = [];
+    const canLabel = role !== 'comment';
+    type Ev = { t: string; node: HTMLElement };
+    const evs: Ev[] = [];
+    const ev = (t: string, color: string, ...kids: Kid[]) => evs.push({ t, node: el('div', { class: 'tm-ev' }, el('i', { style: `background:${color}` }), el('div', {}, ...kids, el('div', { class: 'tm-meta' }, when(t)))) });
+    for (const a of approvals) ev(a.created, '#1e7a3c', el('b', {}, a.name), ' ', el('span', { class: 'tm-chip ok' }, tr('Buyurtmachi')), ' ', tf('v${v} ni maʼqulladi', { v: a.version }), a.note ? el('p', { class: 'tm-txt' }, `«${a.note}»`) : null);
+    for (const c of comments) { const th = c.parent == null; ev(c.created, c.ext ? '#d89b1d' : '#141414', el('b', {}, short(c.author)), ' ', th ? tr('izoh qoldirdi') : tr('javob yozdi'), c.ext ? el('span', { class: 'tm-chip ext', style: 'margin-left:6px' }, tr('Buyurtmachi')) : null, el('p', { class: 'tm-txt', style: 'color:var(--mut)' }, c.body.length > 90 ? c.body.slice(0, 90) + '…' : c.body)); }
+    for (const a of assigns) { const st = isStepUnit(a.unit) ? STEPS.find(s => STEP_UNIT(s.id) === a.unit) : null;
+      ev(a.updated, DOT[a.status], el('b', {}, short(a.by)), ' ', tf('${u}: ${s}', { u: st ? tf('${n}-qadam', { n: st.n }) : a.unit, s: statusName(a.status) }), a.email ? ` · ${tr('masʼul')} ${short(a.email)}` : ''); }
+    evs.sort((a, b) => b.t.localeCompare(a.t));
+    out.push(el('h4', { class: 'tm-h2' }, tr('Versiyalar')));
+    if (!versions.length) out.push(el('p', { class: 'tm-note' }, tr('Hali saqlangan nusxa yoʻq.')));
+    else out.push(el('p', { class: 'tm-note' }, tr('Oxirgi 5 ta avtosaqlash, har soatning birinchi nusxasi va nomlangan nusxalar saqlanadi.')));
+    for (const v of versions) {
+      const ap = approvals.filter(a => a.version === v.version);
+      const meta = el('div', { class: 'tm-meta' }, el('b', {}, v.by ? short(v.by) : '—'), el('span', {}, when(v.created)),
+        v.label ? el('span', { class: 'tm-chip keep' }, v.label) : v.keep ? el('span', { class: 'tm-chip' }, tr('soatlik nusxa')) : null,
+        ...ap.map(a => el('span', { class: 'tm-chip ok' }, `✓ ${a.name}`)));
+      if (v.by) meta.title = v.by;
+      const row = el('div', { class: 'tm-v', 'data-ver': String(v.version) }, el('b', {}, `v${v.version}`), meta);
+      if (canLabel) {
+        const b = btn(v.label ? tr('Nomini olish') : tr('Nomlash'), 's'); b.dataset.label = String(v.version);
+        b.onclick = () => { const l = v.label ? null : prompt(tr('Nusxa nomi (masalan: «Buyurtmachiga 18.12»)'), ''); if (!v.label && !l) return; void act(() => labelVersion(sk!, v.version, l)); };
+        row.append(b);
+      }
+      out.push(row);
+    }
+    out.push(el('h4', { class: 'tm-h2' }, tr('Soʻnggi harakatlar')));
+    if (!evs.length) out.push(el('p', { class: 'tm-note' }, tr('Hali harakat yoʻq.')));
+    out.push(...evs.slice(0, 40).map(e => e.node));
+    return out;
+  }
+  /** 18.12: buyurtmachi koʻrinishi tepasi — ism va «Maʼqulladim» */
+  function viewGuestTop(): Kid[] {
+    const nm = el('input', { class: 'tm-in', id: 'tmGuestName', maxlength: '60', placeholder: tr('Ismingiz (masalan: Akmal T., buyurtmachi)'), 'aria-label': tr('Ismingiz') });
+    nm.value = guestNameGet(); nm.onchange = () => { guestNameSet(nm.value.trim()); me = nm.value.trim(); };
+    const mine = approvals.filter(a => a.version === guestVer);
+    const box2 = el('div', { class: 'tm-ap', id: 'tmApprove' }, el('b', {}, tf('Loyiha · v${v}', { v: guestVer })));
+    if (mine.length) box2.append(el('p', { class: 'tm-note' }, `✓ ${tf('${n} maʼqullagan · ${t}', { n: mine.map(a => a.name).join(', '), t: when(mine[0].created) })}`));
+    const note = el('input', { class: 'tm-in', id: 'tmApproveNote', maxlength: '300', placeholder: tr('Qisqa fikr (ixtiyoriy)'), 'aria-label': tr('Qisqa fikr') });
+    note.value = guestNote; note.oninput = () => { guestNote = note.value; };   // qayta chizishda yoʻqolmaydi
+    const ok = btn(tr('✓ Maʼqulladim'), 'pri', 'tmApproveBtn');
+    ok.onclick = () => { const n = (nm.value || guestNameGet()).trim(); if (!n) { nm.focus(); errMsg = tr('Avval ismingizni yozing'); render(); return; } guestNameSet(n);
+      void act(async () => { await guestApprove(guest!, { name: n, note: guestNote.trim() || undefined, version: guestVer }); guestNote = ''; }); };
+    box2.append(note, el('div', { class: 'tm-row' }, ok), el('p', { class: 'tm-note' }, tr('Izoh qoldirish: «+ Izoh» ni bosib, rejada joyni koʻrsating. Izohlaringizni faqat loyiha jamoasi koʻradi.')));
+    return [nm, box2];
+  }
+
   function render(): void {
     if (!box) return;
+    box.querySelectorAll<HTMLElement>('.tm-tab').forEach(t => { t.hidden = !!guest && t.dataset.tab !== 'c'; });
     box.querySelectorAll<HTMLElement>('.tm-tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === tab)));
     const kids: Kid[] = [];
     if (gate === 'view') kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Havola orqali ochilgan loyihada izohlar koʻrinmaydi. Izoh yozish uchun egasi sizni pochta orqali taklif qilishi kerak.')));
     else if (gate === 'login') { const b = btn(tr('Hisobga kirish'), 'pri', 'tmLogin'); b.onclick = async () => { if (await loginDialog()) void load(); }; kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Izohlar va biriktirish uchun hisobga kiring.')), el('div', { class: 'tm-row' }, b)); }
     else if (gate === 'local') { const b = btn(tr('Ulashish'), 'pri', 'tmShare'); b.onclick = () => { api.close(); h.openShare(); }; kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Izohlar va biriktirish bulutdagi loyihada ishlaydi. Avval loyihani bulutga koʻchiring va jamoani taklif qiling.')), el('div', { class: 'tm-row' }, b)); }
     else if (gate === 'err') { const b = btn(tr('Qayta urinish'), '', 'tmRetry'); b.onclick = () => void load(); kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg), el('div', { class: 'tm-row' }, b)); }
-    else if (!sk) kids.push(el('p', { class: 'tm-note' }, tr('Yuklanmoqda…')));
-    else { if (errMsg) kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg)); kids.push(...(tab === 'c' ? viewComments() : tab === 'u' ? viewUnits() : viewSteps())); }
+    else if (!sk && !guest) kids.push(el('p', { class: 'tm-note' }, tr('Yuklanmoqda…')));
+    else if (guest) { if (errMsg) kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg)); kids.push(...viewComments()); }
+    else { if (errMsg) kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg)); kids.push(...(tab === 'c' ? viewComments() : tab === 'u' ? viewUnits() : tab === 'f' ? viewActivity() : viewSteps())); }
     const top = body.scrollTop;
     // yozilayotgan qadam eslatmasi qayta chizishda (fon yangilanishi, boshqa tanlov) yoʻqolmaydi
     const ae = document.activeElement as HTMLInputElement | null, keep = ae && body.contains(ae) && ae.dataset.qnote ? { id: ae.dataset.qnote, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd } : null;
@@ -325,9 +420,9 @@ export function teamPanel(h: TeamHost): TeamPanel {
       if (t) tab = t;
       if (box) { render(); return; }
       body = el('div', { class: 'tm-body' });
-      const mk = (id: TeamTab, text: string) => { const b = el('button', { type: 'button', class: 'tm-tab', role: 'tab', 'data-tab': id, id: id === 'c' ? 'tmTabC' : id === 'u' ? 'tmTabU' : 'tmTabQ' }, text); b.onclick = () => { tab = id; if (placing) setPlacing(false); render(); }; return b; };
+      const mk = (id: TeamTab, text: string) => { const b = el('button', { type: 'button', class: 'tm-tab', role: 'tab', 'data-tab': id, id: id === 'c' ? 'tmTabC' : id === 'u' ? 'tmTabU' : id === 'f' ? 'tmTabF' : 'tmTabQ' }, text); b.onclick = () => { tab = id; if (placing) setPlacing(false); render(); }; return b; };
       const x = el('button', { type: 'button', class: 'tm-x', id: 'tmClose', 'aria-label': tr('Yopish'), title: tr('Yopish') }, '×'); x.onclick = () => api.close();
-      box = el('aside', { class: 'tm', id: 'teamPanel', 'aria-label': tr('Jamoa') }, el('div', { class: 'tm-h' }, el('div', { class: 'tm-tabs', role: 'tablist' }, mk('c', tr('Muhokama')), mk('u', tr('Dahalar')), mk('q', tr('Qadamlar'))), x), body);
+      box = el('aside', { class: 'tm', id: 'teamPanel', 'aria-label': tr('Jamoa') }, el('div', { class: 'tm-h' }, el('div', { class: 'tm-tabs', role: 'tablist' }, mk('c', tr('Muhokama')), mk('u', tr('Dahalar')), mk('q', tr('Qadamlar')), mk('f', tr('Faoliyat'))), x), body);
       document.body.append(box);
       pins = el('div', { class: 'tm-pins', id: 'tmPins' }); h.scene.append(pins);
       raf = requestAnimationFrame(loop);
@@ -341,13 +436,18 @@ export function teamPanel(h: TeamHost): TeamPanel {
       box.remove(); box = null; pins?.remove(); pins = null; pinEls.clear(); draft = null;
     },
     dispose() { api.close(); },
+    focus(cid) {
+      if (comments.some(c => c.cid === cid)) { active = cid; tab = 'c'; } else focusCid = cid;
+      api.open('c');
+      requestAnimationFrame(() => body?.querySelector(`[data-th="${cid}"]`)?.scrollIntoView({ block: 'nearest' }));
+    },
   };
   return api;
 }
 
 /* ───── 09.12 (egasi, namuna A): qadam sarlavhasi ostida «Masʼul · holat» ───── */
 const DOT: Record<Status, string> = { todo: '#8a8780', doing: '#2f6fd6', review: '#d89b1d', done: '#1e7a3c' };
-const initials = (email: string): string => { const n = email.split('@')[0].replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' '); return ((n[0]?.[0] ?? '') + (n[1]?.[0] ?? n[0]?.[1] ?? '')).toUpperCase(); };
+const initials = (email: string): string => { if (email.startsWith('+')) return email.slice(-2); const n = email.split('@')[0].replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' '); return ((n[0]?.[0] ?? '') + (n[1]?.[0] ?? n[0]?.[1] ?? '')).toUpperCase(); };
 export interface StepStrip { mount(stepId: string, n: number): HTMLElement; refresh(): void; dispose(): void }
 /**
  * Loyiha ulashilgan va jamoada 2+ aʼzo boʻlsa: joriy qadam masʼuli, holati va «✓ Tekshirdi» (Jamoa → «Qadamlar» bilan bitta maʼlumot).

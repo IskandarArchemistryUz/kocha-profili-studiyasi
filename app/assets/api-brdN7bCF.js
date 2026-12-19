@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-DRq9fsZ9.js";

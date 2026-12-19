@@ -49,6 +49,8 @@ import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownl
 import { askConflict, askNewer, saveText } from './cloudui';
 import { shareDialog } from './shareui';
 import { teamPanel, stepStrip, type TeamPanel, type TeamTab } from './teamui';
+import { inboxButton, takeFocus } from './inboxui';
+import { getVia } from '../storage/via';
 import { Compute, type Computed } from '../workers/compute';
 import { paintLegend, type LegendItem } from '../core/axopaint';
 import { resolveAxo, type AxoEdit, type AxoPick } from '../core/axoedit';
@@ -394,6 +396,9 @@ export class Editor {
     { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); this.careaFollow(); }); }; }
     this.renderAll(); this.recompute();
     this.consumeKs();   // 05.12: Koʻchasozda (loyiha ichidan) tahrirlangan koʻcha profillari
+    // 18.12 (jamoa 1-bosqich): bildirishnomadan kelgan boʻlsa — mavzu; buyurtmachi havolasi (review) — izoh paneli darhol ochiq
+    { const cid = takeFocus(doc.id); if (cid) { this.openTeam('c'); this.team?.focus(cid); } }
+    void getVia(doc.id).then(v => { if (v?.token && v.mode === 'review' && !this.team?.isOpen) this.openTeam('c'); }).catch(() => undefined);
     this.consumeJoySite();   // 05.12 (sinov 11): Joyshunosda chizilgan uchastka
     void this.ensureContext();   // yuklanmagan boʻlsa — fon xaritasi
     void this.restoreInsol();   // 05.12 (qayta sinov N8): oxirgi insolyatsiya natijasi — sahifa yangilansa yoʻqolmaydi
@@ -450,6 +455,12 @@ export class Editor {
     return b;
   }
   private team: TeamPanel | null = null;
+  /** 18.12: bildirishnomalar qoʻngʻiroqchasi (hisobga kirilgan boʻlsa) */
+  private inboxEl(): HTMLElement {
+    const ib = inboxButton({ docId: () => this.store.doc.id, focus: cid => { this.openTeam('c'); this.team?.focus(cid); } });
+    this.off.push(() => ib.dispose());
+    return ib.el;
+  }
   /** 09.12: qadam sarlavhasi ostidagi «Masʼul · holat» (Jamoa → «Qadamlar» maʼlumoti) */
   private owners = stepStrip({ docId: () => this.store.doc.id, openSteps: () => this.openTeam('q') });
   /** «Jamoa» paneli (izohlar, dahalar, qadamlar): ochiq boʻlsa — yopadi; boʻlim berilsa — oʻsha boʻlim ochiladi */
@@ -511,6 +522,7 @@ export class Editor {
       // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda; id lar saqlangan. 07.12: birinchi — sahna (taqdimot) rejimi
       this.popBtn('presPop', tr('Taqdimot'), () => this.presBody()),
       // 01.12 (jamoa ishi): bitta tugma — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts)
+      this.inboxEl(),
       this.teamBtn(),
       this.acctBtn(), this.prefBtn(lang, theme));
     const rail = h('nav', { class: 'rail', 'aria-label': tr('Qadamlar') });
