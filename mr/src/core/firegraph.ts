@@ -729,6 +729,9 @@ export function evaluateFacadeCoverage(
   const step = opts.step ?? 0.5;
   const distTol = opts.distTol ?? 0.1;
   const obstacles = opts.obstacles ?? [];
+  const obBox = obstacles.map(r => [Math.min(...r.map(q => q[0])) - 1e-6, Math.min(...r.map(q => q[1])) - 1e-6, Math.max(...r.map(q => q[0])) + 1e-6, Math.max(...r.map(q => q[1])) + 1e-6]);
+  // chegara-qutisi nurga tegmaydigan toʻsiq tekshirilmaydi — natija bir xil
+  const apart = (p: XY, q: XY, b: number[]) => Math.max(p[0], q[0]) < b[0] || Math.min(p[0], q[0]) > b[2] || Math.max(p[1], q[1]) < b[1] || Math.min(p[1], q[1]) > b[3];
   const nodeMap = new Map<number, FireNode>(graph.nodes.map(n => [n.id, n]));
 
   return demands.map(D => {
@@ -760,7 +763,7 @@ export function evaluateFacadeCoverage(
         // Normal tomonda va deyarli toʻgʻri oldida (≤ ~32° ogʻish)
         const align = (vx * D.normal[0] + vy * D.normal[1]) / (pr.d || 1);
         if (align < 0.85) continue;
-        if (obstacles.length && obstacles.some(ob => segHitsPoly(p, pr.q, ob))) continue;
+        if (obstacles.length && obstacles.some((ob, i) => !apart(p, pr.q, obBox[i]) && segHitsPoly(p, pr.q, ob))) continue;
         hits.push(idx);
         coveredSet.add(idx);
       }

@@ -1,1 +1,0 @@
-export{v as landscape}from"./landscape-CI8xc_cy.js";
