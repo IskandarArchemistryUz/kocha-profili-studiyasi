@@ -25,7 +25,7 @@ jobs:
       - name: Sayt papkasi (_site)
         run: |
           mkdir _site
-          tar -cf - --exclude=./.git --exclude=./.github --exclude=./mr --exclude=./server --exclude=./tools \
+          tar -cf - --exclude=./.git --exclude=./.github --exclude=./mr --exclude=./server --exclude=./desktop --exclude=./tools \
             --exclude=./test --exclude=./tests-e2e --exclude=./docs --exclude=./_site \
             --exclude=./README.md --exclude=./CLAUDE.md --exclude=./REVIEW.md --exclude=./.claude --exclude=node_modules . | tar -xf - -C _site
           test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/index.html && test -f _site/app/index.html

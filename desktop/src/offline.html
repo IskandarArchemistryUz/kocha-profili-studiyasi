@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archemistry Lab — Internet yoʻq</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#f2f1ee; color:#141414; }
+    @media (prefers-color-scheme: dark) { :root { background:#141414; color:#f2f1ee; } }
+    body { min-height:100vh; margin:0; display:grid; place-items:center; }
+    main { max-width:440px; padding:32px; text-align:center; }
+    .dot { width:14px; height:14px; display:inline-block; border-radius:50%; background:#f0b323; margin-bottom:16px; }
+    h1 { font-size:26px; margin:0 0 10px; } p { line-height:1.55; color:#67645f; }
+    button { border:0; border-radius:8px; padding:11px 18px; font:inherit; font-weight:650; color:#141414; background:#f0b323; cursor:pointer; }
+    #state { min-height:1.4em; font-size:13px; margin-top:14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="dot" aria-hidden="true"></span>
+    <h1 data-uz="Internet yoʻq" data-en="No internet connection" data-ru="Нет подключения к интернету">Internet yoʻq</h1>
+    <p data-uz="Tarmoqni tekshiring. Aloqa tiklanganda Lab avtomatik ochiladi." data-en="Check your connection. Lab will open automatically when it returns." data-ru="Проверьте подключение. Lab откроется автоматически, когда связь восстановится.">Tarmoqni tekshiring. Aloqa tiklanganda Lab avtomatik ochiladi.</p>
+    <button id="retry" data-uz="Qayta urinish" data-en="Try again" data-ru="Повторить">Qayta urinish</button>
+    <p id="state" aria-live="polite"></p>
+  </main>
+  <script>
+    const language = new URLSearchParams(location.search).get('lang') || 'uz';
+    document.querySelectorAll('[data-' + language + ']').forEach((element) => { element.textContent = element.dataset[language]; });
+    const state = document.querySelector('#state');
+    const text = { uz: 'Aloqa tekshirilmoqda…', en: 'Checking connection…', ru: 'Проверяем подключение…' };
+    async function retry() {
+      state.textContent = text[language] || text.en;
+      try { await window.__TAURI__.core.invoke('retry_connection'); } catch { state.textContent = ''; }
+    }
+    document.querySelector('#retry').addEventListener('click', retry);
+    setInterval(retry, 5000);
+  </script>
+</body>
+</html>

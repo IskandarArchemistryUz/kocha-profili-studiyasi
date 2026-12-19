@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archemistry Lab — Yangilanish</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#f2f1ee; color:#141414; }
+    @media (prefers-color-scheme: dark) { :root { background:#141414; color:#f2f1ee; } }
+    body { margin:0; padding:24px; } h1 { font-size:20px; margin:0 0 8px; } p { color:#67645f; line-height:1.45; }
+    .actions { display:flex; gap:10px; justify-content:flex-end; margin-top:22px; } button { border:0; border-radius:8px; padding:9px 13px; font:inherit; cursor:pointer; }
+    #install { color:#141414; background:#f0b323; font-weight:650; } #later { background:transparent; color:inherit; } #status { min-height:1.3em; font-size:13px; }
+  </style>
+</head>
+<body>
+  <h1 data-uz="Yangi versiya mavjud" data-en="A new version is available" data-ru="Доступна новая версия">Yangi versiya mavjud</h1>
+  <p data-uz="Yangilanish yuklanib, ilova qayta ishga tushiriladi." data-en="The update will download and the app will restart." data-ru="Обновление будет загружено, затем приложение перезапустится.">Yangilanish yuklanib, ilova qayta ishga tushiriladi.</p>
+  <p id="status" aria-live="polite"></p>
+  <div class="actions"><button id="later" data-uz="Keyinroq" data-en="Later" data-ru="Позже">Keyinroq</button><button id="install" data-uz="Oʻrnatish" data-en="Install" data-ru="Установить">Oʻrnatish</button></div>
+  <script>
+    const language = new URLSearchParams(location.search).get('lang') || 'uz';
+    document.querySelectorAll('[data-' + language + ']').forEach((element) => { element.textContent = element.dataset[language]; });
+    const status = document.querySelector('#status');
+    const installing = { uz: 'Yangilanish yuklanmoqda…', en: 'Downloading update…', ru: 'Загружается обновление…' };
+    document.querySelector('#later').addEventListener('click', () => window.__TAURI__.window.getCurrentWindow().close());
+    document.querySelector('#install').addEventListener('click', async () => {
+      status.textContent = installing[language] || installing.en;
+      try { await window.__TAURI__.core.invoke('install_update'); } catch (error) { status.textContent = String(error); }
+    });
+  </script>
+</body>
+</html>

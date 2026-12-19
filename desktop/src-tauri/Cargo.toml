@@ -1,0 +1,26 @@
+[package]
+name = "archemistry-lab"
+version = "0.1.0"
+description = "Archemistry Lab uchun yupqa ish stoli qobigʻi"
+authors = ["Archemistry Lab"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "archemistry_lab_lib"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+sys-locale = "0.3"
+tauri = { version = "2.0", features = [] }
+tauri-plugin-dialog = "2.0"
+tauri-plugin-opener = "2.0"
+tauri-plugin-single-instance = "2.0"
+tauri-plugin-updater = "2.0"
+tauri-plugin-window-state = "2.0"
+serde_json = "1"
+url = "2.5"
