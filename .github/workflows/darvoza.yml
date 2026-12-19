@@ -1,0 +1,76 @@
+name: Darvoza
+# 19.12.2026: har PR da DOIM ishlaydigan yagona tekshiruv — `main` himoyasida majburiy qilinadigan shu.
+# Nega: qolgan workflow lar `paths:` bilan filtrlangan; fayl tegilmasa tekshiruv umuman kelmaydi, shuning uchun
+# ularni majburiy qilib boʻlmaydi (kelmagan tekshiruv PR ni abadiy kuttiradi). Darvoza:
+#   1) PR da qaysi xizmat oʻzgarganini aniqlaydi va oʻsha workflow ishga tushishini kutadi;
+#   2) shu commit uchun ishlagan BARCHA workflow lar yashil tugashini talab qiladi;
+#   3) etalon/seksiya kutilgan natijasi (`*.expected.json`) oʻzgargan boʻlsa — PR matnida sabab boʻlishini talab qiladi
+#      (CLAUDE.md §7: «nega» yoki «X % → Y %»). ETALON_WRITE=1 / SEKSIYA_WRITE=1 yoʻli shu bilan yopiladi.
+# Beqaror e2e qayta ishga tushirilsa (CLAUDE.md §6), keyin «Darvoza» ni ham qayta ishga tushiring.
+# Yoʻl roʻyxatlari master-reja.yml / server.yml / sayt.yml dagi `paths:` bilan bir xil boʻlishi kerak.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+concurrency: { group: 'darvoza-${{ github.event.pull_request.number }}', cancel-in-progress: true }
+jobs:
+  darvoza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75   # e2e 60 daqiqagacha (master-reja.yml)
+    permissions: { contents: read, actions: read, pull-requests: read }
+    steps:
+      - name: Oʻzgargan xizmatlar, sabab va tekshiruvlar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          N: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BODY: ${{ github.event.pull_request.body }}
+          SELF: ${{ github.workflow }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=""; p=1
+          while :; do
+            f=$(gh api "repos/$R/pulls/$N/files?per_page=100&page=$p" --jq '.[].filename')
+            [ -z "$f" ] && break; files+="$f"$'\n'; p=$((p+1))
+          done
+          echo "Oʻzgargan fayllar: $(printf '%s' "$files" | grep -c . || true)"
+          has() { printf '%s' "$files" | grep -Eq "$1"; }
+
+          # 1) qaysi workflow lar kelishi shart (paths: bilan bir xil)
+          need=()
+          has '^(mr/|app/|css/|js/i18n/)|^(index|kocha|dizaynkod|dizaynkod-joy|gis|shamol|posadka|ai|narxlar|haqida|narxlar-batafsil|atamalar)\.html$|^js/(eko|site|narx|home-i18n|fikr|i18n)\.js$|^\.github/workflows/master-reja\.yml$' && need+=("Master reja — testlar")
+          has '^(server/|\.github/workflows/server\.yml$)' && need+=("Server — testlar")
+          has '^\.github/workflows/sayt\.yml$' && need+=("Sayt — chiqarish (archemistry.uz)")
+          echo "Kutiladigan tekshiruvlar: ${need[*]:-yoʻq (faqat hujjat yoki boshqa fayllar)}"
+
+          # 2) kutilgan natija oʻzgargan boʻlsa — PR matnida sabab
+          if has '^mr/tests/fixtures/.*\.expected\.json$'; then
+            if ! printf '%s' "$BODY" | grep -Eiq 'nega|sabab|→|->|%'; then
+              echo "::error title=Sabab yoʻq::*.expected.json oʻzgargan, lekin PR matnida sabab yoʻq. CLAUDE.md §7: «nega» yoki «X % → Y %» yozing (PR matnini tahrirlash darvozani qayta ishga tushiradi)."
+              exit 1
+            fi
+          fi
+
+          # 3) shu commit uchun barcha workflow lar tugashini kutish
+          runs() { gh api "repos/$R/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs[] | select(.name != env.SELF) | "\(.name)\t\(.status)\t\(.conclusion)"' | sort -u; }
+          start=$(date +%s)
+          while :; do
+            r=$(runs); missing=()
+            for w in "${need[@]}"; do printf '%s' "$r" | cut -f1 | grep -Fxq "$w" || missing+=("$w"); done
+            pending=$(printf '%s\n' "$r" | awk -F'\t' '$2!="completed"' | grep -c . || true)
+            el=$(( $(date +%s) - start ))
+            if [ ${#missing[@]} -eq 0 ] && [ "$pending" -eq 0 ]; then break; fi
+            if [ ${#missing[@]} -gt 0 ] && [ $el -gt 300 ]; then
+              echo "::error title=Tekshiruv kelmadi::${missing[*]} — 5 daqiqada ishga tushmadi"; exit 1
+            fi
+            echo "kutilmoqda ($el s): yoʻq=[${missing[*]:-}] tugamagan=$pending"; sleep 30
+          done
+          echo "$r"
+          bad=$(printf '%s\n' "$r" | awk -F'\t' 'NF && $3!="success" && $3!="skipped" && $3!="neutral"')
+          if [ -n "$bad" ]; then
+            echo "::error title=Tekshiruv yiqildi::$(printf '%s' "$bad" | tr '\n' ';')"
+            echo "Beqaror e2e boʻlsa (CLAUDE.md §6): oʻsha ishni qayta ishga tushiring, yashil boʻlgach Darvoza ni ham qayta ishga tushiring."
+            exit 1
+          fi
+          echo "Darvoza ochiq ✓"

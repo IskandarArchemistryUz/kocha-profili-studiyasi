@@ -1,6 +1,8 @@
 name: Sayt — chiqarish (archemistry.uz)
 # 26.11.2026: sayt GitHub ning oʻzida yigʻiladi va GitHub Pages ga chiqariladi («Source: GitHub Actions»).
-# Maqsad — yigʻilgan app/ ni repoga commit qilmaslik (parallel PR lar app/assets da toʻqnashardi). Reja: CLAUDE.md, 3-boʻlim.
+# Uzoq muddatli maqsad — yigʻilgan app/ ni repoga commit qilmaslik (parallel PR lar app/assets da toʻqnashardi).
+# HOZIR (19.12.2026) app/ HALI COMMIT QILINADI: CLAUDE.md §3 va master-reja.yml dagi «app/ eskirgan» qadami shuni talab qiladi.
+# Reja Pages manbasi «GitHub Actions» ga oʻtkazilgandan keyin davom etadi: docs/loyiha-arxiv/2026-11/sayt-actions-deploy-holat-26-11.md.
 # Saytga repo ildizidagi statik fayllar + yangi yigʻilgan app/ chiqadi; manba papkalari (mr, server, tools, test…) chiqmaydi.
 on:
   push:
@@ -25,7 +27,7 @@ jobs:
           mkdir _site
           tar -cf - --exclude=./.git --exclude=./.github --exclude=./mr --exclude=./server --exclude=./tools \
             --exclude=./test --exclude=./tests-e2e --exclude=./docs --exclude=./_site \
-            --exclude=./README.md --exclude=./CLAUDE.md --exclude=node_modules . | tar -xf - -C _site
+            --exclude=./README.md --exclude=./CLAUDE.md --exclude=./REVIEW.md --exclude=./.claude --exclude=node_modules . | tar -xf - -C _site
           test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/index.html && test -f _site/app/index.html
           du -sh _site; ls _site
       - name: Oldingi chiqarishlar assetlari (ochiq qolgan sahifalar uchun, 24 soat)
