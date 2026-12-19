@@ -5,11 +5,12 @@
  * eskizlar orasida taqqoslanadi; 10-qadam panelidagi toʻliq smetadan farq qilishi mumkin.
  * Bu fayl sof hisob — DOM yoʻq (unit testlar: tests/unit/eskiz_solishtir.test.ts).
  */
+import { projNorm } from './projnorm';
 import type { Project } from './doc';
 import type { Derived } from './derive';
 import { abroadRules, CONCEPT_NOTE, type Result } from '../norms/rules';
 import { siteCondResults } from '../norms/sitecond';
-import { placeOf } from './place';
+import { uaResults } from '../norms/ua';
 import { projectEstimate, feasQuantities } from './cost';
 import { feasibility } from './feas';
 
@@ -29,11 +30,11 @@ export interface CmpKpi {
 
 /** Tez meʼyor tekshiruvi: worker natijalari + uchastka shartlari, xorij va konsepsiya rejimi bilan (insolyatsiya, kvartira rejasi va atrof tekshiruvlarisiz) */
 export function quickRules(doc: Project, d: Derived, results: Result[]): Result[] {
-  const ns = doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms;
+  const ns = projNorm(doc);
   const concept = ns === 'UZ' && doc.settings.concept === true;
   return abroadRules(results, ns, doc.settings.normOn)
     .map(r => concept && r.status === 'fail' ? { ...r, status: 'review' as const, note: CONCEPT_NOTE } : r)
-    .concat(siteCondResults(d, doc));
+    .concat(siteCondResults(d, doc), ns === 'UA' ? uaResults(d, doc) : []);
 }
 
 export function cmpKpi(doc: Project, d: Derived, results: Result[]): CmpKpi {

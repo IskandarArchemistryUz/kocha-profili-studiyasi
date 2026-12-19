@@ -54,7 +54,8 @@ import { getVia } from '../storage/via';
 import { Compute, type Computed } from '../workers/compute';
 import { paintLegend, type LegendItem } from '../core/axopaint';
 import { resolveAxo, type AxoEdit, type AxoPick } from '../core/axoedit';
-import { levelOf, SITE_COND_FIELDS, cleanSiteCond, siteCondCount, type NormSet, type SiteCond } from '../norms/sets';
+import { UA_RULES, uaResults, uaLowFire } from '../norms/ua';
+import { levelOf, geomSet, SITE_COND_FIELDS, cleanSiteCond, siteCondCount, type NormSet, type SiteCond } from '../norms/sets';
 import { CONCEPT_NOTE, abroadRules, RULES, spacingBadIds, GREEN_86, type Result, type FixId } from '../norms/rules';
 import { h, IC, icl, svgIcon, fmt, toast, download } from './dom';
 import { longList, llState, type LLItem } from './longlist';
@@ -120,6 +121,7 @@ import { gradeProject, gradeSet, gradeCells, surfLimits, SOILS, SOIL_NAME, RAIN_
 import { roadStubs, type Stub } from '../core/roadstubs';
 import { daySteps, insolation, localToUtcAt, sunPosition, type Prism } from '../core/sun';
 import { placeOf, placeLabel, seasonMonth } from '../core/place';
+import { projNorm, uaOffer } from '../core/projnorm';
 import { LAWSON, PED_FACTOR, WIND_MAX_KM, lawsonClass, nearestStation, prevailing, rumbName, sampleWind, windField, type Climate, type Station, type WindJob, type WindOut } from '../core/wind';
 import { windAt, windSrcLine, srcAttr, srcShort, type WindAt, type WindSrc } from '../core/windsrc';
 import { INSOL_BINS } from '../scene/scene';
@@ -3775,8 +3777,9 @@ export class Editor {
   private conceptRule(r: Result): Result { return this.concept() && r.status === 'fail' ? { ...r, status: 'review', note: `${CONCEPT_NOTE}${r.note ? '\n' + r.note : ''}` } : r; }
   private concept(): boolean { return this.normSet() === 'UZ' && this.store.doc.settings.concept === true; }
   /** generator uchun toʻplam: konsepsiya rejimida — xalqaro andoza geometriyasi (ADG 3F-1, qoʻlda chekinish) */
-  private genNorms(): NormSet { return this.concept() ? 'intl' : this.normSet(); }
-  private normSet(): NormSet { const o = this.store.doc.origin; return this.store.doc.settings.normSet ?? placeOf(o[0], o[1]).norms; }
+  /** 17.12.2026: UA (PROTOTIP) — generator geometriyasi xalqaro andoza boʻyicha (norms/sets geomSet), ShNQ qiymatlari ishlatilmaydi */
+  private genNorms(): NormSet { return this.concept() ? 'intl' : geomSet(this.normSet()); }
+  private normSet(): NormSet { return projNorm(this.store.doc); }
   /** 14.11 (egasi): ball tanlanmagan boʻlsa — xorijda 6 (seysmik emas, foydalanuvchi oʻzi tanlaydi), Oʻzbekistonga qaytsa — 8 */
   /** 04.12 (sinov 34, 41): joy koʻchsa — stat.uz tumani joydan (aholi tarkibi, shahar toifasi, bozor, 29-jadval hududi).
    *  Faqat viloyat oʻzgarganda yoki tanlangan qiymat viloyat darajasida boʻlsa; tuman nomi mos kelmasa — viloyat kodi. */
@@ -3841,7 +3844,7 @@ export class Editor {
     this.planRules(); this.renderKpi();
   }
   /** light: xonadon rejasi qoidalari qayta hisoblanmaydi — keshda boʻlsa olinadi (pastki qator uchun) */
-  private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : []), ...this.gradeRuleRows()], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : []); }
+  private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : []), ...this.gradeRuleRows()], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : [], this.last && this.normSet() === 'UA' ? uaResults(this.last.d, this.store.doc) : []); }
   /**
    * 01.11 (egasi): atrofdagi (OSM) turar joy binolarigacha masofa — ShNQ 2.07.01-23, 79-band, 2-jadval (3 va undan yuqori qavatli)
    * va 6-izoh (koʻp qavatli ↔ yakka uy: ≥ koʻp qavatli bino balandligi). Vazifa: OSM «building» tegi yoki foydalanuvchi belgisi
@@ -4224,7 +4227,7 @@ export class Editor {
     // 12.11 (G1): chegaradagi tor berk tirqishlar (ichki servis yoʻllari) generatsiya uchun yopiladi — core/slits
     const slit = genRing(b.rings[0]), R0 = slit.ring;
     const S = this.store.doc.settings, fr = frame(this.store.doc.origin), avoidG = this.genObstacles(b.parcelId ?? lab.id, b.rings[0]), streetT = this.streetTest();
-    const run = (gx0: GenParams, edgeH?: (number | null)[]) => { const gx = this.siteCondGen(gx0), a = this.autoSb(i, gx, edgeH), ug = this.ugRing(i, gx); return { asb: a, r: generate(R0, { ...(a ? { ...gx, setback: a.dMin, ...(a.ring ? { setbackRing: a.ring } : {}) } : gx), ...(ug ? { ugRing: ug } : {}), ...(S.groundH ? { groundH: S.groundH } : {}), seismic: S.seismic, ...(S.recon ? { recon: true } : {}), lowFire: lowFireNeed(this.store.doc), norms: this.genNorms() }, S.floorHeight, { use: b.use, aptNet: S.aptNet, netToGross: S.netToGross, tashkent: isTashkent(S.district), avoid: avoidG, onStreet: streetT, ...(b.use === 'logistika' ? { logi: this.store.doc.zones.find(q => q.id === b.labelId)?.sub, rails: (this.store.doc.limits ?? []).filter(l => l.kind === 'temiryol' && l.rings?.[0]).map(l => l.rings![0].map(fr.toLocal)) } : {}) }) }; };
+    const run = (gx0: GenParams, edgeH?: (number | null)[]) => { const gx = this.siteCondGen(gx0), a = this.autoSb(i, gx, edgeH), ug = this.ugRing(i, gx); return { asb: a, r: generate(R0, { ...(a ? { ...gx, setback: a.dMin, ...(a.ring ? { setbackRing: a.ring } : {}) } : gx), ...(ug ? { ugRing: ug } : {}), ...(S.groundH ? { groundH: S.groundH } : {}), seismic: S.seismic, ...(S.recon ? { recon: true } : {}), lowFire: this.normSet() === 'UA' ? uaLowFire(this.store.doc) : lowFireNeed(this.store.doc), norms: this.genNorms() }, S.floorHeight, { use: b.use, aptNet: S.aptNet, netToGross: S.netToGross, tashkent: isTashkent(S.district), avoid: avoidG, onStreet: streetT, ...(b.use === 'logistika' ? { logi: this.store.doc.zones.find(q => q.id === b.labelId)?.sub, rails: (this.store.doc.limits ?? []).filter(l => l.kind === 'temiryol' && l.rings?.[0]).map(l => l.rings![0].map(fr.toLocal)) } : {}) }) }; };
     let { asb, r } = run(g);
     // 05.11 (egasi): 2-oʻtish — chekinish har qirrada shu qirraga qaragan seksiyalarning haqiqiy balandligidan (79-band 1-izoh: loyihalashtirilgan
     // binoning balandligi); janub qirrasi pastroq → chekinish kichik → hovli kengroq. Yaqinlashguncha (farq ≤ 0,3 m) koʻpi bilan 3 oʻtish
@@ -4894,7 +4897,7 @@ export class Editor {
       const blockers = [...plan.corridors.flatMap(p => p.map(r => r)), ...doc.buildings.filter(b => !b.gen).map(b => b.footprint.map(fr.toLocal))];
       const hit = (r: XY[]) => blockers.some(q => q.length >= 3 && (r.some(p => pointIn(p, [q])) || q.some(p => pointIn(p, [r]))));
       const site = doc.site ? doc.site.rings[0].map(fr.toLocal) : null;
-      const along = (sd: 1 | -1, off: number) => lowriseAlong(off > 0 ? offsetLine(line, sd * off) : line, sd, this.lowKind, site, floorsMax <= 3 ? floorsMax : undefined, lowFireNeed(doc)).filter(hh => !hit(hh.plot.map(p => [p[0] * 0.98 + hh.ring[0][0] * 0.02, p[1] * 0.98 + hh.ring[0][1] * 0.02] as XY)) && !hit(hh.ring));
+      const along = (sd: 1 | -1, off: number) => lowriseAlong(off > 0 ? offsetLine(line, sd * off) : line, sd, this.lowKind, site, floorsMax <= 3 ? floorsMax : undefined, (this.normSet() === 'UA' ? uaLowFire(doc) : lowFireNeed(doc))).filter(hh => !hit(hh.plot.map(p => [p[0] * 0.98 + hh.ring[0][0] * 0.02, p[1] * 0.98 + hh.ring[0][1] * 0.02] as XY)) && !hit(hh.ring));
       // chiziq koʻcha oʻqi yoki qizil chiziq ustida boʻlsa — chekinish 0 da hamma uchastka koridorga tushadi: chekinish avtomatik oshiriladi
       // 02.11: kirish koʻchasi — chiziq mavjud koʻcha ustida boʻlmasa, shu chiziq boʻylab oʻtish yoʻli (338-band) va uchi eng yaqin koʻchaga (≤ 120 m)
       const access = this.lowStreet ? accessStreet(line, plan.corridors, [...doc.streets.map(st => st.axis.map(fr.toLocal)), ...this.ctxRoads().map(rd => rd.pts.map(q => fr.toLocal(q)))], profileWidth(profileById('otish-8'))) : null;
@@ -5494,7 +5497,7 @@ export class Editor {
       { n: 1, id: 'secJoy', t: 'Joy', done: loaded, lock: false, sum: ctxSum, fill: x => this.hududPanel(x) },
       { n: 2, id: 'secSite', t: 'Chegara', done: site, lock: false, sum: site ? `${fmt(this.last?.d.siteHa ?? 0, 2)} ga` : tr('chizilmagan'), fill: x => this.uchastkaPanel(x) },
       { n: 3, id: 'secAccess', t: 'Kirish va yoʻllar', done: site && loaded, lock: !site, sum: () => site && loaded && this.accessMemo ? tf('${n} yoʻl tutash', { n: this.accessMemo.v.length }) : '', fill: x => x.append(this.accessBlock()) },
-      { n: 4, id: 'secNorms', t: 'Meʼyorlar toʻplami', done: site, lock: !site, sum: tr(this.normSet() === 'UZ' ? 'Oʻzbekiston · ShNQ' : 'Xalqaro andoza') + (siteCondCount(this.store.doc.settings.siteCond) ? ` · ${tf('${n} ta shart', { n: siteCondCount(this.store.doc.settings.siteCond) })}` : ''), fill: x => x.append(this.normsBlock()) },
+      { n: 4, id: 'secNorms', t: 'Meʼyorlar toʻplami', done: site, lock: !site, sum: tr(this.normSet() === 'UZ' ? 'Oʻzbekiston · ShNQ' : this.normSet() === 'UA' ? 'Ukraina · DBN' : 'Xalqaro andoza') + (siteCondCount(this.store.doc.settings.siteCond) ? ` · ${tf('${n} ta shart', { n: siteCondCount(this.store.doc.settings.siteCond) })}` : ''), fill: x => x.append(this.normsBlock()) },
       { n: 5, id: 'secLimits', t: 'Mavjud holat va cheklovlar', done: site && doc.limits !== undefined, lock: !site, sum: site && doc.limits !== undefined ? `${tf('${n} cheklov', { n: lims.length })}${bal ? ' · ' + tf('yaroqli ${a} ga', { a: fmt(bal.usableHa, 2) }) : ''}` : '', fill: x => x.append(this.limitsBlock()) },
     ];
     const auto = !loaded && !site ? 1 : !site ? 2 : (S.find(x => !x.done)?.n ?? 4);
@@ -5519,22 +5522,27 @@ export class Editor {
   private normsBlock(): HTMLElement {
     const doc = this.store.doc, place = placeOf(doc.origin[0], doc.origin[1]), auto = place.norms, cur = this.normSet();
     const cn = placeLabel(place, getLang()).split(' · ')[0] || '—';
-    const pick = (v: NormSet) => this.run(() => { this.store.dispatch({ type: 'setSettings', patch: { normSet: v === auto ? undefined : v } }); this.syncSeismic(); });
+    const pick = (v: NormSet) => this.run(() => { this.store.dispatch({ type: 'setSettings', patch: { normSet: v === auto ? undefined : v, normV: 1 } }); this.syncSeismic(); });
     const opt = (v: NormSet, t: string, sub: string) => h('button', { type: 'button', role: 'radio', 'data-norms': v, 'aria-checked': v === cur, 'aria-pressed': v === cur, onclick: () => pick(v) },
       h('span', {}, tr(t), v !== auto ? h('span', { class: 't-small' }, ` · ${tr('taqqoslash uchun')}`) : ''), h('small', {}, tr(sub)));
     const cnt = { majburiy: 0, tavsiya: 0, ochiq: 0 } as Record<string, number>;
-    for (const r of RULES) { const l = levelOf(r.id, cur); if (l) cnt[l === 'andoza' ? 'tavsiya' : l]++; }
-    const ord: NormSet[] = auto === 'UZ' ? ['UZ', 'intl'] : ['intl', 'UZ'];
-    const T: Record<NormSet, [string, string]> = { UZ: ['Oʻzbekiston · ShNQ', 'Barcha meʼyorlar majburiy: ShNQ, QMQ, SanQvaN, VM qarorlari.'], intl: ['Xalqaro andoza', 'Yongʻin va xavfsizlik — tavsiya; Oʻzbekiston mintaqaviy meʼyorlari oʻchiq; binolar orasi — ADG 3F-1.'] };
+    // 17.12.2026 (PROTOTIP): UA — faqat DBN qoidalari sanaladi (Oʻzbekiston qoidalari bu toʻplamda yoʻq); «tekshirilmagan» — alohida plitka
+    if (cur === 'UA') { cnt.tekshirilmagan = 0; cnt.ochiq = RULES.length; for (const r of UA_RULES) { const l = levelOf(r.id, 'UA'); if (l) cnt[l === 'andoza' ? 'tavsiya' : l]++; } }
+    else for (const r of RULES) { const l = levelOf(r.id, cur); if (l) cnt[l === 'andoza' ? 'tavsiya' : l]++; }
+    const ord: NormSet[] = auto === 'UZ' ? ['UZ', 'intl', 'UA'] : auto === 'UA' ? ['UA', 'intl', 'UZ'] : ['intl', 'UZ', 'UA'];
+    const T: Record<NormSet, [string, string]> = { UZ: ['Oʻzbekiston · ShNQ', 'Barcha meʼyorlar majburiy: ShNQ, QMQ, SanQvaN, VM qarorlari.'], intl: ['Xalqaro andoza', 'Yongʻin va xavfsizlik — tavsiya; Oʻzbekiston mintaqaviy meʼyorlari oʻchiq; binolar orasi — ADG 3F-1.'],
+      UA: ['Ukraina · DBN', 'ДБН Б.2.2-12:2019: majburiy, tavsiya va tekshirilmagan qoidalar; Oʻzbekiston meʼyorlari koʻrsatilmaydi. Prototip.'] };
     return h('div', { class: 'col', id: 'normBox' },
       h('span', { class: 't-small', id: 'normPlace' }, tf('Joy boʻyicha aniqlandi: ${c}', { c: cn })),
+      h('span', { class: `norm-badge nb-${cur.toLowerCase()}`, id: 'normBadge', 'data-set': cur, style: `align-self:flex-start;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;background:${cur === 'UZ' ? '#1d6b47' : cur === 'UA' ? '#1f4f9c' : '#6b6b66'}` }, tr(cur === 'UZ' ? 'Oʻzbekiston · ShNQ' : cur === 'UA' ? 'Ukraina · DBN' : 'Xalqaro andoza')),
+      ...(uaOffer(doc) ? [h('div', { class: 'note warn', id: 'uaOffer', style: 'display:flex;flex-direction:column;align-items:flex-start;gap:8px' }, h('span', {}, tr('Bu loyiha DBN toʻplami chiqishidan oldin saqlangan — avvalgidek xalqaro andozada qoldi.')), h('button', { type: 'button', class: 'btn btn-sm', id: 'uaOfferGo', onclick: () => pick('UA') }, tr('DBN ga oʻtish')))] : []),
       h('div', { class: 'optl', role: 'radiogroup', 'aria-label': tr('Meʼyorlar toʻplami') }, ...ord.map(v => opt(v, ...T[v]))),
       ...(auto === 'intl' ? [h('span', { class: 't-small', id: 'normLocal' }, tf('Mahalliy toʻplam: ${c} uchun hali ulanmagan.', { c: cn }))] : []),
-      h('div', { class: 'rtiles', id: 'normCnt', style: 'grid-template-columns:repeat(3,minmax(0,1fr))' },
-        ...([['majburiy', cnt.majburiy], ['tavsiya', cnt.tavsiya], ['oʻchiq', cnt.ochiq]] as const).map(([k, v]) => h('div', {}, h('b', {}, String(v)), h('small', {}, tr(k))))),
+      h('div', { class: 'rtiles', id: 'normCnt', style: `grid-template-columns:repeat(${cur === 'UA' ? 4 : 3},minmax(0,1fr))` },
+        ...((cur === 'UA' ? [['majburiy', cnt.majburiy], ['tavsiya', cnt.tavsiya], ['tekshirilmagan', cnt.tekshirilmagan], ['oʻchiq', cnt.ochiq]] : [['majburiy', cnt.majburiy], ['tavsiya', cnt.tavsiya], ['oʻchiq', cnt.ochiq]]) as [string, number][]).map(([k, v]) => h('div', {}, h('b', {}, String(v)), h('small', {}, tr(k))))),
       // 05.12 (sinov 19): plitkalar — asosiy qoidalar; reyestrda loyiha shartlari, seksiya rejalari, xizmatlar, vertikal reja ham bor («52 · 2» va «Hammasi · 58»)
       ...(() => { let tot = 0; try { tot = this.last ? this.allRules(true).length : 0; } catch { tot = 0; }   // atrof maʼlumoti toʻliq boʻlmasa — panel yiqilmasin
-        const base = cnt.majburiy + cnt.tavsiya + cnt.ochiq; return tot > base ? [h('span', { class: 't-small', id: 'normExtra' }, tf('Reyestrda jami ${n}: yana ${x} ta loyiha tekshiruvi (shartlar, seksiya rejalari, xizmatlar, vertikal reja)', { n: tot, x: tot - base }))] : []; })(),
+        const base = cnt.majburiy + cnt.tavsiya + cnt.ochiq + (cnt.tekshirilmagan ?? 0); return tot > base ? [h('span', { class: 't-small', id: 'normExtra' }, tf('Reyestrda jami ${n}: yana ${x} ta loyiha tekshiruvi (shartlar, seksiya rejalari, xizmatlar, vertikal reja)', { n: tot, x: tot - base }))] : []; })(),
       ...(cur === 'UZ' ? [h('div', { class: 'li concept-row', id: 'conceptRow' }, h('span', { class: 'col', style: 'flex:1;gap:2px' }, h('b', {}, tr('Konsepsiya rejimi (erkin)')), h('span', { class: 't-small' }, tr('Eskiz bosqichi uchun: generator meʼyor bilan cheklamaydi, tekshiruv «koʻrib chiqish» boʻladi.'))),
           sw({ id: 'conceptOn', label: tr('Konsepsiya rejimi (erkin)'), on: doc.settings.concept === true, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { concept: v || undefined } })) })),
         ...(doc.settings.concept ? [h('div', { class: 'note warn', id: 'conceptNote' }, tr('Albom varaqlariga avtomatik yoziladi: «ShNQ tekshiruvidan oʻtmagan — konsepsiya». Hokimiyatga topshirish uchun rejimni oʻchiring.'))] : [])] : []),
@@ -5931,7 +5939,7 @@ export class Editor {
 
   /** 14.11 audit: koʻcha profili tekshiruvi belgisi — xorijda ShNQ emas, andoza */
   private profOk(): string { return this.normSet() === 'UZ' ? 'ShNQ ✓' : tr('andoza ✓'); }
-  private profSrc(clause: string): string { return this.normSet() === 'UZ' ? `ShNQ 2.07.01-23, ${clause}` : tr('andoza (ShNQ 2.07.01-23 asosida)'); }
+  private profSrc(clause: string): string { return this.normSet() === 'UZ' ? `ShNQ 2.07.01-23, ${clause}` : this.normSet() === 'UA' ? tr('andoza') : tr('andoza (ShNQ 2.07.01-23 asosida)'); }
 
   /** Profillar yorligʻi: qidiruv, guruh filtrlari, kartochkalar (nom, kenglik, meʼyor chipi, mini kesim) */
   private profilesTab(body: HTMLElement, selId: string | null): void {
@@ -5982,7 +5990,7 @@ export class Editor {
       }
     };
     const KN: Record<RoundKind, string> = { mini: 'Mini · R 8 m', kichik: 'Kichik · R 14 m', katta: 'Katta · R 22 m' };
-    body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Berk uchlar va chorrahalar')), h('span', {}, this.normSet() === 'UZ' ? 'ShNQ 2.07.06-24, 57, 106, 27' : tr('andoza (ShNQ 2.07.06-24 asosida)'))),
+    body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Berk uchlar va chorrahalar')), h('span', {}, this.normSet() === 'UZ' ? 'ShNQ 2.07.06-24, 57, 106, 27' : this.normSet() === 'UA' ? tr('andoza') : tr('andoza (ShNQ 2.07.06-24 asosida)'))),
       h('div', { class: 'group', id: 'deadEnds' },
         h('div', { class: 'li' }, h('span', { class: 'k' }, tf('Berk uchlar: ${n} ta', { n: des.length }), h('span', { class: 'sub' }, des.length ? (miss.length ? tf('${n} tasida burilish joyi yoʻq (57-band: R ≥ 15 m aylana yoki 20 × 20 m)', { n: miss.length }) : tr('Hammasida burilish joyi bor (57-band)')) + (long.length ? ' · ' + tf('${n} tasi 150 m dan uzun (106-band)', { n: long.length }) : '') : tr('Loyiha koʻchalarida berk uch yoʻq'))),
           miss.length ? h('span', { class: 'chip warn', 'data-s': 'review' }, String(miss.length)) : h('span', { class: 'chip ok' }, '✓')),
@@ -7650,19 +7658,19 @@ export class Editor {
     const all = this.allRules();
     // 12.11 (meʼyorlar toʻplami, 3-bosqich, 2-band): daraja belgilari — Shart (siz kiritdingiz) / Majburiy / Tavsiya / Oʻchiq; saralash — mos emas, koʻrib chiqish, oʻchiq
     const set = this.normSet(), on = this.store.doc.settings.normOn ?? [];
-    const lvl = (id: string): 'shart' | 'majburiy' | 'tavsiya' | 'ochiq' | null => isSiteRule(id) ? 'shart' : levelOf(id, set) === 'andoza' ? 'tavsiya' : levelOf(id, set) as 'majburiy' | 'tavsiya' | 'ochiq' | null;
+    const lvl = (id: string): 'shart' | 'majburiy' | 'tavsiya' | 'ochiq' | 'tekshirilmagan' | null => isSiteRule(id) ? 'shart' : levelOf(id, set) === 'andoza' ? 'tavsiya' : levelOf(id, set) as 'majburiy' | 'tavsiya' | 'ochiq' | 'tekshirilmagan' | null;
     const off = all.filter(r => lvl(r.id) === 'ochiq'), bad = all.filter(r => r.status === 'fail').length, rev = all.filter(r => r.status === 'review').length;
     // 02.12 (egasi: «tartiblash kerak»): mos emas → koʻrib chiqish → mos → baholanmadi; guruh ichida avvalgi (mavzu) tartibi saqlanadi
     const ORD: Record<Result['status'], number> = { fail: 0, review: 1, pass: 2, na: 3 };
     const rs = (this.regFilter === 'fail' ? all.filter(r => r.status === 'fail') : this.regFilter === 'review' ? all.filter(r => r.status === 'review') : this.regFilter === 'off' ? off : all)
       .map((r, i) => [r, i] as const).sort((a, b) => ORD[a[0].status] - ORD[b[0].status] || a[1] - b[1]).map(x => x[0]);
-    const LV: Record<string, [string, string]> = { shart: ['Shart', 'm'], majburiy: ['Majburiy', 'm'], tavsiya: ['Tavsiya', 's'], ochiq: ['Oʻchiq', 'o'] };
+    const LV: Record<string, [string, string]> = { shart: ['Shart', 'm'], majburiy: ['Majburiy', 'm'], tavsiya: ['Tavsiya', 's'], ochiq: ['Oʻchiq', 'o'], tekshirilmagan: ['tekshirilmagan', 's'] };
     const nSc = siteCondCount(this.store.doc.settings.siteCond);
     const CLS: Record<Result['status'], string> = { pass: 'ok', fail: 'bad', review: 'warn', na: 'na' };
     const slash = (u?: string) => !!u && u.startsWith('/');
     const abroad = this.normSet() !== 'UZ';
     return h('div', { class: 'regw' },
-      abroad ? h('div', { class: 'note', id: 'regAbroad' }, tr(this.store.doc.settings.normSet === 'intl' && placeOf(this.store.doc.origin[0], this.store.doc.origin[1]).norms === 'UZ' ? 'Taqqoslash: Oʻzbekistondagi loyiha xalqaro andoza bilan tekshirilmoqda — natija rasmiy emas. Joy va uchastka → «Meʼyorlar toʻplami».' : 'Loyiha Oʻzbekistondan tashqarida — xalqaro toʻplam: yongʻin, xavfsizlik va zichlik meʼyorlari tavsiya («koʻrib chiqish»), Oʻzbekiston mintaqaviy meʼyorlari (maktab va MTM oʻrinlari, insolyatsiya oraliqlari, maydonchalar) oʻchiq. Binolar orasi — ADG 3F-1 andozasi.')) : '',
+      abroad ? h('div', { class: 'note', id: 'regAbroad' }, tr(this.normSet() === 'UA' ? 'Ukraina toʻplami (PROTOTIP): ДБН Б.2.2-12:2019 qoidalari — majburiy, tavsiya va tekshirilmagan; Oʻzbekiston meʼyorlari bu toʻplamda koʻrsatilmaydi.' : this.store.doc.settings.normSet === 'intl' && placeOf(this.store.doc.origin[0], this.store.doc.origin[1]).norms === 'UZ' ? 'Taqqoslash: Oʻzbekistondagi loyiha xalqaro andoza bilan tekshirilmoqda — natija rasmiy emas. Joy va uchastka → «Meʼyorlar toʻplami».' : 'Loyiha Oʻzbekistondan tashqarida — xalqaro toʻplam: yongʻin, xavfsizlik va zichlik meʼyorlari tavsiya («koʻrib chiqish»), Oʻzbekiston mintaqaviy meʼyorlari (maktab va MTM oʻrinlari, insolyatsiya oraliqlari, maydonchalar) oʻchiq. Binolar orasi — ADG 3F-1 andozasi.')) : '',
       // 04.11 (egasi: interfeysni soddalashtirish, A): hisob shartlari — «Qoʻshimcha» ichida, ekranda — joriy qiymatlar qisqa satrda; jadval darhol koʻrinadi
       (() => { const S0 = this.store.doc.settings, n = 4 + (this.fireLowRow() ? 1 : 0);
         const d = h('details', { class: 'gen-more', id: 'regSet', open: this.openDet.has('regSet') }, h('summary', {}, h('span', { style: 'white-space:nowrap' }, tf('Qoʻshimcha · ${n}', { n })),
@@ -7684,7 +7692,7 @@ export class Editor {
         d.addEventListener('toggle', () => { if ((d as HTMLDetailsElement).open) this.openDet.add('regSet'); else this.openDet.delete('regSet'); });
         return d; })(),
       h('div', { class: 'reg-set', id: 'regSetChips' },
-        h('span', { class: 'chip lvl-set' }, tr(set === 'UZ' ? 'Oʻzbekiston · ShNQ' : 'Xalqaro andoza')),
+        h('span', { class: 'chip lvl-set' }, tr(set === 'UZ' ? 'Oʻzbekiston · ShNQ' : set === 'UA' ? 'Ukraina · DBN' : 'Xalqaro andoza')),
         nSc ? h('span', { class: 'chip lvl-sc' }, `${tr('Uchastka shartlari')} · ${nSc}`) : '',
         h('button', { type: 'button', class: 'linkbtn', id: 'regSwitch', onclick: () => { this.el.drawer.hidden = true; this.renderKpi(); this.go(STEPS.find(x => x.id === 'uchastka')!); queueMicrotask(() => document.getElementById('secNorms')?.scrollIntoView({ block: 'start' })); } }, tr('Almashtirish'))),
       h('div', { class: 'seg sm', role: 'group', id: 'regSeg', 'aria-label': tr('Saralash') },
@@ -7694,7 +7702,7 @@ export class Editor {
         ...(off.length ? [h('button', { 'aria-pressed': this.regFilter === 'off', 'data-f': 'off', onclick: () => { this.regFilter = 'off'; this.renderKpi(); } }, `${tr('Oʻchiq')} · ${off.length}`)] : [])),
       h('div', { class: 'lvl-legend', id: 'regLegend' },
         ...(nSc ? [h('span', {}, h('span', { class: 'lvl m' }, tr('Shart')), tr('siz kiritdingiz'))] : []),
-        ...(set === 'UZ' ? [h('span', {}, h('span', { class: 'lvl m' }, tr('Majburiy')), 'ShNQ, QMQ, SanQvaN'), ...(all.some(r => lvl(r.id) === 'tavsiya') ? [h('span', {}, h('span', { class: 'lvl s' }, tr('Tavsiya')), tr('reja qoidasi, amaliyot'))] : [])] : [h('span', {}, h('span', { class: 'lvl s' }, tr('Tavsiya')), tr('xalqaro andoza')), h('span', {}, h('span', { class: 'lvl o' }, tr('Oʻchiq')), tr('mintaqaviy'))])),
+        ...(set === 'UZ' ? [h('span', {}, h('span', { class: 'lvl m' }, tr('Majburiy')), 'ShNQ, QMQ, SanQvaN'), ...(all.some(r => lvl(r.id) === 'tavsiya') ? [h('span', {}, h('span', { class: 'lvl s' }, tr('Tavsiya')), tr('reja qoidasi, amaliyot'))] : [])] : set === 'UA' ? [h('span', {}, h('span', { class: 'lvl m' }, tr('Majburiy')), 'ДБН Б.2.2-12:2019')] : [h('span', {}, h('span', { class: 'lvl s' }, tr('Tavsiya')), tr('xalqaro andoza')), h('span', {}, h('span', { class: 'lvl o' }, tr('Oʻchiq')), tr('mintaqaviy'))])),
       h('div', { class: 'group reg' }, ...rs.map(r => {
         const open = this.regOpen === r.id, st = tr(STATUS_TXT[r.status]);
         const lim = r.limit ? `${r.limit}${r.unit && !slash(r.unit) ? ' ' + tr(r.unit) : ''}` : ''   /* 22.11: birlik ham tarjima («ta» → pcs) */, dl = r.delta ? `${r.delta > 0 ? '+' : ''}${fmt(r.delta)} %` : '';

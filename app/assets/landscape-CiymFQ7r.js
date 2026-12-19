@@ -1,1 +1,0 @@
-export{m as landscape}from"./landscape-BLIlXl9C.js";
