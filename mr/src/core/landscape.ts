@@ -637,6 +637,15 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
       const a0 = sg * (ALLEY_D - dA - w / 2), b0 = s - sg * (ALLEY_D - dB - w / 2);
       AL.push({ i, j, o: A[0], u, n, lo, hi, s, mid: (a0 + b0) / 2, half: Math.abs(b0 - a0) / 2 });
     }
+    // bitta yoʻlak bir joyda faqat bitta alleyaga kiradi (yonma-yon uch yoʻlakda ikki tasma ustma-ust tushmasin) — uzunroq juft afzal
+    for (const a of [...AL].sort((x, y) => (x.hi - x.lo) - (y.hi - y.lo))) {
+      const clash = AL.some(b => {
+        if (b === a || ![b.i, b.j].some(k => k === a.i || k === a.j)) return false;
+        const q = [b.lo, b.hi].map(x => (b.o[0] + b.u[0] * x - a.o[0]) * a.u[0] + (b.o[1] + b.u[1] * x - a.o[1]) * a.u[1]);
+        return Math.min(a.hi, Math.max(q[0], q[1])) - Math.max(a.lo, Math.min(q[0], q[1])) > 1;
+      });
+      if (clash) AL.splice(AL.indexOf(a), 1);
+    }
     let net: MultiPolygon = [];
     const isM = (p: XY) => graphed ? gMouths.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 1) : ringD(p, ob) < 1;
     if (AL.length) {
@@ -1110,7 +1119,9 @@ function straightExit(segs: [XY, XY][], mouths: XY[], ob: XY[], rs: XY[][], w: n
       const j = segs.findIndex((q, x) => x !== k && q.some(p => D(p, E) < 1) && Math.abs((q[1][0] - q[0][0]) * v[0] + (q[1][1] - q[0][1]) * v[1]) < 0.1 * D(q[0], q[1])); if (j < 0) continue;
       const near = Math.max(0, Math.min(l, (E[0] - a[0]) * v[0] + (E[1] - a[1]) * v[1])), P: XY = [a[0] + v[0] * near, a[1] + v[1] * near], d = D(P, E) || 1, out: XY = [(P[0] - E[0]) / d, (P[1] - E[1]) / d];
       let street = false; for (let t = 0.5; t <= 25 && !street; t += 0.5) { const q: XY = [P[0] + out[0] * t, P[1] + out[1] * t]; street = carr.some(p => pointIn(q, p)); }
-      if (!street || rs.some(r => pointIn(P, [r]) || ringD(P, r) < w / 2)) continue;
+      // butun yangi boʻlak (P → E) boʻylab, faqat uchida emas: ingichka bino chiqigʻi ham yoʻlakni uzmasin
+      const free = (q: XY) => !rs.some(r => pointIn(q, [r]) || ringD(q, r) < w / 2); let clear = free(P); for (let t = 0.5; t < d && clear; t += 0.5) clear = free([E[0] + out[0] * t, E[1] + out[1] * t]);
+      if (!street || !clear) continue;
       const q = segs[j]; segs[j] = D(q[0], E) < 1 ? [P, q[1]] : [q[0], P]; segs.splice(k, 1); mouths[m] = P; break;
     }
   }
