@@ -32,7 +32,7 @@ function cross(s: Seg, q: Seg): number | null {
   return t * len(s);
 }
 
-export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][], w: number, d: number): Seg[] {
+export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][], w: number, d: number, skip?: boolean[][]): Seg[] {
   const o = d + w / 2;
   const okPt = (q: XY, soft = 0) => pointIn(q, [outer]) && ringD(q, outer) >= w / 2 - 0.05
     && bld.every(r => !pointIn(q, [r]) && ringD(q, r) >= o - 0.2 - soft) && park.every(r => !pointIn(q, [r]) && ringD(q, r) >= w / 2);
@@ -42,7 +42,7 @@ export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][],
     if (!tall[k]) return;
     const r = r0;
     for (let i = 0; i < r.length; i++) {
-      const a = r[i], b = r[(i + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 6) continue;
+      const a = r[i], b = r[(i + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 6 || skip?.[k]?.[i]) continue;
       const u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       let n: XY = [u[1], -u[0]]; if (pointIn([m[0] + n[0] * 0.3, m[1] + n[1] * 0.3], [r])) n = [-n[0], -n[1]];   // tashqi normal
       const P: XY = [a[0] + n[0] * o - u[0] * o, a[1] + n[1] * o - u[1] * o], T = L + 2 * o;
@@ -120,7 +120,7 @@ export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][],
     let n: XY = [-u[1], u[0]]; const mid: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (!pointIn([mid[0] + n[0] * 2, mid[1] + n[1] * 2], [outer])) n = [-n[0], -n[1]];
     const at = (t: number): XY => [a[0] + u[0] * t + n[0] * S, a[1] + u[1] * t + n[1] * S];
     for (let k = 0; k + 1 < ts.length; k++) {
-      const t0 = ts[k], t1 = ts[k + 1]; if (t1 - t0 < w + 2 || t1 - t0 > 40) continue;
+      const t0 = ts[k], t1 = ts[k + 1]; if (t1 - t0 < w + 2 || t1 - t0 > (skip ? 50 : 40)) continue;
       let ok = true; for (let t = t0; t <= t1; t += 1) if (!spineOk(at(t))) { ok = false; break; }
       if (ok) segs.push([at(t0), at(t1)]);
     }

@@ -120,6 +120,8 @@ export interface DemandOpts {
   includeStreetCovered?: boolean;
   /** Barcha binolar konturlari (koʻchagacha koʻrinish toʻsilganini tekshirish uchun) */
   allBuildings?: XY[][];
+  /** 19.12: shu fasad talab qilinmasin (torets, minoraning yon tomoni — core/firefacade.ts) */
+  skipFacade?: (a: XY, b: XY) => boolean;
 }
 
 export interface CoverageOpts {
@@ -663,7 +665,7 @@ export function extractFacadeDemands(
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i], c = ring[(i + 1) % ring.length];
       const eLen = dist(a, c);
-      if (eLen < lenCutoff - 1e-6) continue;
+      if (eLen < lenCutoff - 1e-6 || opts.skipFacade?.(a, c)) continue;
 
       const u: XY = [(c[0] - a[0]) / eLen, (c[1] - a[1]) / eLen];
       let normal: XY = [u[1], -u[0]];
