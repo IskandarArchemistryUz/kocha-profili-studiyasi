@@ -613,7 +613,8 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     // 19.12 (egasi: «ikkita proyezd oʻrniga bitta, sal kengroq — oddiy kunda yashil alleya»): qarama-qarshi ikki fasad orasidagi parallel
     // ikki yoʻlak bitta keng yoʻlakka aylanadi: cheti har ikki fasaddan ≤ 10 m (675-band), eni = oraliq − 20 m. Butun eni yongʻin mashinasi
     // yukini koʻtaradi: oʻrtasi w — qattiq qoplama, ikki yoni — mustahkamlangan maysa (daraxtsiz)
-    const fill: MultiPolygon[] = [], trim: MultiPolygon[] = [], wall = (q: XY) => Math.min(...all.map(x => ringD(q, x.r)));
+    if (graphed && street) straightExit(segs, gMouths, ob, all.map(x => x.r), w, street.carr);
+    const wall = (q: XY) => Math.min(...all.map(x => ringD(q, x.r))), AL: AlleyAxis[] = [];
     for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
       const A = segs[i], Bq = segs[j], la = Math.hypot(A[1][0] - A[0][0], A[1][1] - A[0][1]), lb = Math.hypot(Bq[1][0] - Bq[0][0], Bq[1][1] - Bq[0][1]); if (la < 1 || lb < 1) continue;
       const u: XY = [(A[1][0] - A[0][0]) / la, (A[1][1] - A[0][1]) / la], n: XY = [-u[1], u[0]];
@@ -625,14 +626,16 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
       const near = (v: number) => Math.min(...[0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9].map(k => wall(at(lo + (hi - lo) * k, v)))) - w / 2;   // oraliq roʻparasidagi bitta nuqta aldamasin
       const dA = near(0), dB = near(s), W = as + w - (ALLEY_D - dA) - (ALLEY_D - dB);
       if (dA > 10.05 || dB > 10.05 || dA < 7.5 || dB < 7.5 || W < w || W > ALLEY_MAX) continue;   // ikkala yoʻlak ham oʻz fasadiga xizmat qiladi
-      const a0 = sg * (ALLEY_D - dA - w / 2), b0 = s - sg * (ALLEY_D - dB - w / 2), mid = (a0 + b0) / 2, half = Math.abs(b0 - a0) / 2;
-      const band = corridor([at(lo, mid), at(hi, mid)], half); fill.push(band);
-      // chorrahada qattiq qoplama uzilmaydi: kesib oʻtgan yoʻlaklar joyi yashil tasmadan chiqariladi
-      const cross = segs.filter((q, k) => k !== i && k !== j && Math.abs(pr(q[1]) - pr(q[0])) < 0.5 * Math.abs(off(q[1]) - off(q[0]))).map(q => corridor(q, w / 2));
-      alley.push({ band: cross.length ? tryOp(() => polygonClipping.difference(band, safeUnion(cross)), band) : band, axis: [at(lo, mid), at(hi, mid)] });
-      for (const v of [a0 - sg * (w / 2 + 0.05), b0 + sg * (w / 2 + 0.05)]) trim.push(corridor([at(lo + w, v), at(hi - w, v)], w / 2));
-    }    let net = segs.length ? safeUnion([...segs.map(sg => corridor(sg, w / 2)), ...fill]) : [];
-    if (trim.length) net = tryOp(() => polygonClipping.difference(net, safeUnion(trim)), net);
+      const a0 = sg * (ALLEY_D - dA - w / 2), b0 = s - sg * (ALLEY_D - dB - w / 2);
+      AL.push({ i, j, o: A[0], u, n, lo, hi, s, mid: (a0 + b0) / 2, half: Math.abs(b0 - a0) / 2 });
+    }
+    let net: MultiPolygon = [];
+    const isM = (p: XY) => graphed ? gMouths.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 1) : ringD(p, ob) < 1;
+    if (AL.length) {
+      const R = mergeAlleys(segs, AL, w, q => ringD(q, ob) < w / 2 + 2.5, gMouths);
+      net = safeUnion([...cleanNodes(R.segs, w, isM).map(sg => corridor(sg, w / 2)), ...R.pads.map(p => [[close(p)]] as MultiPolygon)]);
+      for (const b of R.bands) alley.push({ band: safeUnion(b.parts.map(p => [close(p)] as Polygon)), axis: b.axis });
+    } else if (segs.length) net = safeUnion(cleanNodes(segs, w, isM).map(sg => corridor(sg, w / 2)));
     const lim = tryOp(() => polygonClipping.difference(B, ...all.map(x => [close(x.r)] as Polygon), ...park), [] as MultiPolygon);
     const cut = net.length ? tryOp(() => polygonClipping.intersection(net, lim), [] as MultiPolygon) : [];
     if (cut.length) mp = cut;
@@ -647,7 +650,7 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
   // 01.11 (egasi: «yongʻin yoʻllari doim koʻchaga ulansin, koʻcha tomondan»): binolar oraligʻidagi (eni ≥ w + 1 m) oʻtishlardan
   // kvartal chetigacha (koʻchaga) bogʻlovchi yoʻlak; oʻtish markazidan hovli tomon — yoʻlak oʻqigacha (d + w + 2 m)
   if (mp.length && B && !graphed) {
-    const gaps = entriesOf(open(B[0]), all, arches).filter(e => e.kind === 'oraliq' && (e.w ?? 0) >= w + 1);
+    const gaps = entriesOf(open(B[0]), all, arches).filter(e => e.kind === 'oraliq' && (e.w ?? 0) >= (!roof && AL_EXACT(all, e, w) ? w - 0.05 : w + 1));
     // 07.11 (c69): hovli tomonga — halqa yoʻlakka yetguncha (avval qat'iy d + w + 2 m: chuqur binolar oraligʻida halqaga yetmay qolardi)
     const ringMP = toMP(mp), inLane = (q: XY) => ringMP.some(poly => pointIn(q, poly));
     const into = (e: Entry): number => { for (let t = 0; t <= 80; t += 0.5) if (inLane([e.p[0] + e.d[0] * t, e.p[1] + e.d[1] * t])) return t + w / 2; return d + w + 2; };
@@ -656,12 +659,22 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     const fpU: MultiPolygon = safeUnion(all.map(x => [close(x.r)] as Polygon));
     const links = gaps.map(e => tryOp(() => polygonClipping.intersection(corridor([[e.p[0] - e.d[0] * 60, e.p[1] - e.d[1] * 60], [e.p[0] + e.d[0] * into(e), e.p[1] + e.d[1] * into(e)]], w / 2), B), [] as MultiPolygon))
       .filter(l => l.length && mpArea(tryOp(() => polygonClipping.intersection(l, fpU), [] as MultiPolygon)) < 0.5);
-    if (links.length) { mp = tryOp(() => polygonClipping.union(mp, ...links), mp); mp = tryOp(() => polygonClipping.difference(mp, ...all.map(x => [close(x.r)] as Polygon)), mp); }
+    const base = mp, join = (ls: MultiPolygon[]) => { const m = tryOp(() => polygonClipping.union(base, ...ls), base); return tryOp(() => polygonClipping.difference(m, ...all.map(x => [close(x.r)] as Polygon)), m); };
+    if (links.length) {
+      mp = join(links);
+      if (street && links.length > 1) {
+        const cutM = pruneMouths(mp, w, open(B[0]), street.carr, street.site, street.siteEdges), ob = open(B[0]);
+        // saqlangan bogʻlovchi — kvartal chetidagi qismi kesilmagani
+        const edge = (l: MultiPolygon) => tryOp(() => polygonClipping.intersection(l, corridor([...ob, ob[0]], 1)), [] as MultiPolygon);
+        const kept = links.filter(l => { const e = edge(l), a = mpArea(e); return a > 0.1 && mpArea(tryOp(() => polygonClipping.intersection(e, cutM), [] as MultiPolygon)) > 0.5 * a; });
+        if (kept.length) mp = join(kept);
+      }
+    }
   }
   // stilobat tomi: rampadan yoʻlakka ulanish
   if (roof?.extra.length && free.length) { const ex = roof.extra.map(e => tryOp(() => polygonClipping.intersection(e, free), [] as MultiPolygon)).filter(e => e.length); if (ex.length) mp = tryOp(() => polygonClipping.union(mp, ...ex), mp); }
   // burchaklar radiusli (andoza: ichki radius 6 m, tashqi 6 + w — oʻq boʻyicha ≈ 8 m): mashina burilishi uchun
-  if (mp.length) { const rd = tryOp(() => safeUnion(mp.map(p => p.map(r => close(roundRing(open(r), FIRE_R + w, FIRE_R))) as Polygon)), mp); if (rd.length) mp = B ? tryOp(() => polygonClipping.intersection(rd, B), rd) : rd; }
+  if (mp.length) { const rd = tryOp(() => safeUnion(mp.map(p => p.map(r => close(roundRing(street ? deJog(open(r)) : open(r), street ? FIRE_R : FIRE_R + w, FIRE_R))) as Polygon)), mp); if (rd.length) mp = B ? tryOp(() => polygonClipping.intersection(rd, B), rd) : rd; }
   mp = mp.filter(p => area(open(p[0])) >= w * 12);   // mayda boʻlaklar — yoʻlak emas
   // koʻchaga (kvartal chetiga) yetmagan boʻlaklar — mashina kira olmaydi: olib tashlanadi (hech biri yetmasa — oʻzgarishsiz, meʼyorlar roʻyxatida koʻrinadi)
   // 17.12 (egasi: «yongʻin yoʻlaklari bir-biriga aniq bogʻlansin, koʻchaga bogʻlansin, oʻrtada uzilib qolmasin, bogʻlanishlar chiroyli»):
@@ -671,7 +684,7 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     const fpU: MultiPolygon = safeUnion(all.map(x => [close(x.r)] as Polygon));
     const net = connectPieces(mp, B, fpU, w);
     if (net !== mp) {
-      const rd = tryOp(() => safeUnion(net.map(p => p.map(r => close(roundRing(open(r), FIRE_R + w, FIRE_R))) as Polygon)), net);
+      const rd = tryOp(() => safeUnion(net.map(p => p.map(r => close(roundRing(open(r), street ? FIRE_R : FIRE_R + w, FIRE_R))) as Polygon)), net);
       mp = tryOp(() => polygonClipping.difference(polygonClipping.intersection(rd, B), ...all.map(x => [close(x.r)] as Polygon)), net).filter(p => area(open(p[0])) >= w * 12);
     }
   }
@@ -682,8 +695,14 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     if (strip.length) mp = tryOp(() => polygonClipping.difference(mp, strip), mp).filter(p => area(open(p[0])) >= w * 12);
   }
   if (B && mp.length) { const ob = open(B[0]), reach = mp.filter(p => open(p[0]).some(q => ringD(q, ob) < 1.5)); if (reach.length) mp = reach; }
-  // alleya tasmasi yakuniy yoʻlak bilan kesiladi: binoga, avtoturargohga yoki kvartaldan tashqariga chiqmaydi
-  for (const a of alley) a.band = mp.length ? tryOp(() => polygonClipping.intersection(a.band, mp), [] as MultiPolygon) : [];
+  // tasma yakunda qoʻshiladi: qattiq tarmoq (radiuslari bilan) oʻzgarmaydi, alley.band — uning yonidagi mustahkamlangan maysa
+  if (alley.length && mp.length && B) {
+    const hard = mp, lim = tryOp(() => polygonClipping.difference(B, ...all.map(x => [close(x.r)] as Polygon), ...park), [] as MultiPolygon);
+    for (const a of alley) a.band = tryOp(() => polygonClipping.difference(polygonClipping.intersection(a.band, lim), hard), [] as MultiPolygon).filter(p => area(open(p[0])) >= 4);
+    const mm = (m: MultiPolygon) => m.map(p => p.map(r => r.map(q => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000] as XY)) as Polygon);
+    for (const a of alley) a.band = mm(a.band);
+    mp = tryOp(() => safeUnion([...mm(hard), ...alley.flatMap(a => a.band)]), hard);
+  }
   for (let i = alley.length; i--;) if (!alley[i].band.length) alley.splice(i, 1);
   return { mp, w, d, hmax, tall: all, ...(through ? { through } : {}), ...(alley.length ? { alley } : {}) };   // tall — daraxt cheklovi uchun: yoʻlak butun halqa boʻylab   // mp boʻsh — hovlida joy yetmadi (meʼyorlar roʻyxatida «mos emas»)
 }
@@ -1004,6 +1023,114 @@ export function greenBalance(doc: Project, yards: Yard[]): { blocksGreen: number
 /** fireLane uchun koʻcha konteksti: loyiha koʻchalari qatnov qismi, uchastka chegarasi va uning turi */
 /** keng alleya cheti fasaddan (675-band: 8–10 m) va eng katta eni */
 const ALLEY_D = 9.9, ALLEY_MAX = 16;
+/**
+ * 19.12 (egasi: tutashma va burchaklarda burilish radiusi): kesma uchi qoʻshni (parallel emas) kesma oʻqiga aniq keltiriladi va w/2 ga
+ * uzaytiriladi — burchakda w/2 × w/2 kertik qolmaydi, roundRing toʻliq radius (6 / 6 + w) bilan yumaloqlaydi.
+ */
+function cleanNodes(segs: [XY, XY][], w: number, isMouth: (p: XY) => boolean): [XY, XY][] {
+  return segs.map((s, k) => {
+    const L = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]); if (L < 0.5) return s;
+    const u: XY = [(s[1][0] - s[0][0]) / L, (s[1][1] - s[0][1]) / L];
+    const fix = (p: XY, dir: number): XY => {
+      let best: number | null = null;
+      segs.forEach((q, j) => {
+        if (j === k) return; const l = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]); if (l < 0.5) return;
+        const v: XY = [(q[1][0] - q[0][0]) / l, (q[1][1] - q[0][1]) / l], den = u[0] * v[1] - u[1] * v[0]; if (Math.abs(den) < 0.3) return;
+        const a: XY = [q[0][0] - p[0], q[0][1] - p[1]], d = (a[0] * v[1] - a[1] * v[0]) / den, r = (a[0] * u[1] - a[1] * u[0]) / den;
+        // ichkariga ≤ w + 3 m — kesishmadan keyingi kalta dum, u ham kesiladi (koʻcha ogʻzidan tashqari)
+        if (d * dir <= 0.8 && d * dir >= (isMouth(p) ? -0.8 : -w - 3) && r > -0.8 && r < l + 0.8 && (best === null || d * dir > best * dir)) best = d;
+      });
+      const e = best === null ? 0 : best + dir * w / 2; return [p[0] + u[0] * e, p[1] + u[1] * e];
+    };
+    return [fix(s[0], -1), fix(s[1], 1)];
+  });
+}
+/** Yumaloqlashdan oldin: mayda (< 0,3 m) pogʻona va bir chiziqdagi ortiqcha uchlar olinadi — aks holda radius qisqa qirraga siqiladi */
+function deJog(r0: XY[]): XY[] {
+  const r = r0.slice();
+  for (let ch = true; ch && r.length > 4;) {
+    ch = false;
+    for (let i = 0; i < r.length && r.length > 4; i++) {
+      const n = r.length, a = r[(i + n - 1) % n], b = r[i], c = r[(i + 1) % n];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-4 && (segD(b, a, c) > 0.15 || Math.hypot(c[0] - a[0], c[1] - a[1]) < 1)) continue;
+      r.splice(i, 1); ch = true; break;
+    }
+  }
+  return r;
+}
+type AlleyAxis = { i: number; j: number; o: XY; u: XY; n: XY; lo: number; hi: number; s: number; mid: number; half: number };
+/** 19.12 (A6): boshqa kengroq oʻtish yoʻq boʻlsa, eni yoʻlak eniga teng (w … w + 1 m) oʻtish ham koʻchaga chiqish boʻladi */
+const AL_EXACT = (all: Own[], e: { p: XY; d: XY }, w: number): boolean => {
+  const side = (k: number) => { for (let t = 0; t < w; t += 0.25) { const q: XY = [e.p[0] + e.d[0] * 3 - e.d[1] * t * k, e.p[1] + e.d[1] * 3 + e.d[0] * t * k]; if (all.some(x => pointIn(q, [x.r]))) return true; } return false; };
+  return side(1) && side(-1);
+};
+/**
+ * Kvartal burchagida koʻcha boʻylab yotgan oxirgi boʻlak (chetdan ≤ w/2 + 2,5 m) oʻrniga — unga kelgan yoʻlak toʻgʻri koʻchaga chiqadi
+ * (19.12, egasi A3 da belgilagan buralgan chiqish). segs va mouths joyida oʻzgaradi.
+ */
+function straightExit(segs: [XY, XY][], mouths: XY[], ob: XY[], rs: XY[][], w: number, carr: XY[][][]): void {
+  const D = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (let m = 0; m < mouths.length; m++) {
+    const k = segs.findIndex(s => s.some(p => D(p, mouths[m]) < 1)); if (k < 0) continue;
+    const s = segs[k], e0 = D(s[0], mouths[m]) < 1 ? 0 : 1, E = s[1 - e0], L = D(s[0], s[1]); if (L > 45 || L < 1) continue;
+    const u: XY = [(E[0] - s[e0][0]) / L, (E[1] - s[e0][1]) / L];
+    for (let i = 0; i < ob.length; i++) {
+      const a = ob[i], b = ob[(i + 1) % ob.length], l = D(a, b); if (l < 1) continue;
+      const v: XY = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.1 || segD(E, a, b) > w / 2 + 2.5) continue;
+      const j = segs.findIndex((q, x) => x !== k && q.some(p => D(p, E) < 1) && Math.abs((q[1][0] - q[0][0]) * v[0] + (q[1][1] - q[0][1]) * v[1]) < 0.1 * D(q[0], q[1])); if (j < 0) continue;
+      const near = Math.max(0, Math.min(l, (E[0] - a[0]) * v[0] + (E[1] - a[1]) * v[1])), P: XY = [a[0] + v[0] * near, a[1] + v[1] * near], d = D(P, E) || 1, out: XY = [(P[0] - E[0]) / d, (P[1] - E[1]) / d];
+      let street = false; for (let t = 0.5; t <= 25 && !street; t += 0.5) { const q: XY = [P[0] + out[0] * t, P[1] + out[1] * t]; street = carr.some(p => pointIn(q, p)); }
+      if (!street || rs.some(r => pointIn(P, [r]) || ringD(P, r) < w / 2)) continue;
+      const q = segs[j]; segs[j] = D(q[0], E) < 1 ? [P, q[1]] : [q[0], P]; segs.splice(k, 1); mouths[m] = P; break;
+    }
+  }
+}
+/**
+ * Juft yoʻlaklar oʻrta oʻqqa yigʻiladi: kesib oʻtgan yoʻlaklar uchi oʻrta oʻqqa koʻchadi (toza T/L tutashma — radius roundRing da),
+ * oʻqdan tashqarida qolgan ≥ w + 2 m boʻlaklar saqlanadi, boshi berk uchda — 12 × 12 m aylanish joyi (335-band).
+ */
+function mergeAlleys(segs: [XY, XY][], AL: AlleyAxis[], w: number, atEdge: (q: XY) => boolean, mouths: XY[]): { segs: [XY, XY][]; pads: XY[][]; bands: { parts: XY[][]; axis: [XY, XY] }[] } {
+  const at = (a: AlleyAxis, t: number, v: number): XY => [a.o[0] + a.u[0] * t + a.n[0] * v, a.o[1] + a.u[1] * t + a.n[1] * v];
+  const tv = (a: AlleyAxis, p: XY): XY => [(p[0] - a.o[0]) * a.u[0] + (p[1] - a.o[1]) * a.u[1], (p[0] - a.o[0]) * a.n[0] + (p[1] - a.o[1]) * a.n[1]];
+  const used = new Set(AL.flatMap(a => [a.i, a.j])), out: [XY, XY][] = [];
+  const inBand = (a: AlleyAxis, p: XY) => { const [t, v] = tv(a, p), m = a.s / 2; return t > a.lo - w && t < a.hi + w && Math.abs(v - m) < Math.abs(a.s) / 2 + 0.8; };
+  segs.forEach((s, k) => {
+    if (used.has(k)) return;
+    const e = s.map(p => AL.find(a => inBand(a, p))), q = s.map((p, i) => e[i] ? at(e[i]!, tv(e[i]!, p)[0], e[i]!.mid) : p) as [XY, XY];
+    // bitta tasma ichidagi boʻlak — ortiqcha; koʻcha ogʻziga olib borsa, oʻrta oʻqda saqlanadi
+    const m = mouths.findIndex(p => s.some(x => Math.hypot(x[0] - p[0], x[1] - p[1]) < 1));
+    if (e[0] && e[0] === e[1]) { if (m < 0 || Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) < 1) return; mouths[m] = Math.hypot(s[0][0] - mouths[m][0], s[0][1] - mouths[m][1]) < 1 ? q[0] : q[1]; out.push(q); return; }
+    if (Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) < 1) return;
+    out.push(q);
+  });
+  const cross = [...out], bands: { parts: XY[][]; axis: [XY, XY] }[] = [], pads: XY[][] = [];
+  for (const a of AL) {
+    // oʻq uchi — eng yaqin kesib oʻtgan yoʻlakka; topilmasa va chetda boʻlmasa — aylanish joyi
+    const end = (t0: number, dir: number) => {
+      const c = cross.flatMap(s => { const [p, q] = s.map(x => tv(a, x)); if (Math.abs(q[0] - p[0]) > 0.5 * Math.abs(q[1] - p[1])) return []; const v0 = Math.min(p[1], q[1]), v1 = Math.max(p[1], q[1]); return a.mid > v0 - 1 && a.mid < v1 + 1 ? [(p[0] + q[0]) / 2] : []; })
+        .filter(t => Math.abs(t - t0) < 10).sort((x, y) => dir * (y - x))[0];
+      return { t: c ?? t0, free: c === undefined && !atEdge(at(a, t0, a.mid)) };
+    };
+    const A = end(a.lo, -1), Z = end(a.hi, 1);
+    for (let m = 0; m < mouths.length; m++) {
+      if (![a.i, a.j].some(k => segs[k].some(p => Math.hypot(p[0] - mouths[m][0], p[1] - mouths[m][1]) < 1))) continue;
+      const t = tv(a, mouths[m])[0], E = Math.abs(t - A.t) < Math.abs(t - Z.t) ? A : Z; if (E === A ? t > A.t : t < Z.t) continue;
+      E.free = false; if (Math.abs(t - E.t) > 0.5) out.push([at(a, E.t, a.mid), at(a, t, a.mid)]); mouths[m] = at(a, t, a.mid);
+    }
+    const axis: [XY, XY] = [at(a, A.t, a.mid), at(a, Z.t, a.mid)];
+    out.push(axis);
+    for (const k of [a.i, a.j]) {
+      const [p, q] = segs[k].map(x => tv(a, x)), v = (p[1] + q[1]) / 2, t0 = Math.min(p[0], q[0]), t1 = Math.max(p[0], q[0]);
+      if (A.t - t0 >= w + 8) out.push([at(a, t0, v), at(a, A.t, v)], [at(a, A.t, v), at(a, A.t, a.mid)]);
+      if (t1 - Z.t >= w + 8) out.push([at(a, Z.t, v), at(a, t1, v)], [at(a, Z.t, v), at(a, Z.t, a.mid)]);
+    }
+    const b0 = A.t - w / 2, b1 = Z.t + w / 2, rect = (x0: number, x1: number, h: number) => [at(a, x0, a.mid - h), at(a, x1, a.mid - h), at(a, x1, a.mid + h), at(a, x0, a.mid + h)], parts = [rect(b0, b1, a.half)], h = FIRE_TURN / 2;
+    if (A.free) { const r = rect(b0, b0 + FIRE_TURN, h); pads.push(r); parts.push(r); }
+    if (Z.free) { const r = rect(b1 - FIRE_TURN, b1, h); pads.push(r); parts.push(r); }
+    bands.push({ parts, axis });
+  }
+  return { segs: out, pads, bands };
+}
 type FireStreetCtx = { carr: XY[][][]; site: XY[] | null; siteEdges?: 'kocha' | 'qoshni' };
 
 /**
