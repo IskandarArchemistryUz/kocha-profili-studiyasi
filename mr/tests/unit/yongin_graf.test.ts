@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { generate, DEFAULT_GEN } from '../../src/core/generator';
 import { yardHard } from '../../src/core/landscape';
 import {
   buildPlanarGraph,
@@ -244,5 +245,18 @@ describe('keng yashil alleya: maysa hisobi (19.12)', () => {
     const y = { fire: { lane: [R(0, 0, 100, 13)], turns: [R(88, 0.5, 100, 12.5)], alley: [{ band: [R(0, 0, 100, 4.4), R(0, 8.6, 100, 13)], axis: [[0, 6.5], [100, 6.5]] }] }, paving: [], paths: [] } as any;
     const h = yardHard(y);
     expect(h.fire).toBeCloseTo(1300, 3); expect(h.alley).toBeCloseTo(880 - 12 * (3.9 * 2), 3);
+  });
+});
+
+describe('kichik yopiq kvartal: hovliga oʻtish (19.12)', () => {
+  const sq = (n: number): [number, number][] => [[0, 0], [n, 0], [n, n], [0, n]];
+  it('hamma qirra ≤ 70 m boʻlsa ham ikki qarama-qarshi tomonda 6 m oʻtish; 1-qavat ≥ 4,25 m — arka', () => {
+    const p = { ...DEFAULT_GEN, typology: 'perimetr' as const, maxF: 12, minF: 9 };
+    const closed = generate(sq(92), { ...p, passages: false }).sections.length, gaps = generate(sq(92), p).sections;
+    expect(gaps.length).toBeGreaterThan(closed); expect(gaps.some(x => x.kind === 'arka')).toBe(false);
+    const ar = generate(sq(92), { ...p, groundH: 4.5 }).sections.filter(x => x.kind === 'arka');
+    expect(ar.length).toBe(2);
+    const c = ar.map(x => x.ring.reduce((t, q) => [t[0] + q[0] / x.ring.length, t[1] + q[1] / x.ring.length], [0, 0]));
+    expect(Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1])).toBeGreaterThan(50);   // qarama-qarshi
   });
 });

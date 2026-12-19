@@ -871,6 +871,15 @@ function perimeter(A: XY[], g: GenParams, floorH: number, notes: string[]): GenR
   // qavat taqsimoti: burchaklar baland; janubga qaragan qirra (tashqi normal −y) past — hovliga quyosh tushsin
   const southward = (i: number) => -N(i)[1] < -0.55; // tashqi normal = −N
   const edgeMax = (i: number) => southward(i) ? Math.max(minF, Math.round((maxF + minF) / 2)) : maxF;
+  // 19.12 (egasi: «ichidagi yongʻin proyezdlari koʻchaga bogʻlanmagan»): kichik kvartalda hamma qirra ≤ 70 m boʻlsa oʻtish umuman qoʻyilmas,
+  // hovli toʻrt tomondan yopiq qolardi. Endi bunday halqada ikki qarama-qarshi qirraning oʻrtasida oʻtish bor (har yonida ≥ 9 m seksiya qoladi)
+  const spanOf = (i: number) => L(i) - a1[i] - a0[i], must = new Set<number>();
+  if (g.passages && !A.some((_, i) => spanOf(i) > 70)) {
+    const ok = A.map((_, i) => i).filter(i => spanOf(i) >= 25.5).sort((x, y) => spanOf(y) - spanOf(x));   // 2 × 9 m + eng keng oʻtish (7,2 m)
+    let best: [number, number] | null = null, bs = 0;
+    for (const x of ok) for (const y of ok) { if (y <= x || N(x)[0] * N(y)[0] + N(x)[1] * N(y)[1] > -0.7) continue; const s = Math.min(spanOf(x), spanOf(y)); if (s > bs) { bs = s; best = [x, y]; } }
+    for (const i of best ?? ok.slice(0, 1)) must.add(i);
+  }
   for (let i = 0; i < n; i++) {
     // burchak seksiyasi (i-uchda): oldingi qirra oxiri + shu qirra boshi
     if (convex(i)) {
@@ -883,6 +892,7 @@ function perimeter(A: XY[], g: GenParams, floorH: number, notes: string[]): GenR
     if (span < 8) continue;
     const gaps: number[] = [];
     if (g.passages && span > 70) { const m = Math.max(1, Math.floor(span / 100)); for (let k = 1; k <= m; k++) gaps.push(t0 + span * k / (m + 1)); }
+    else if (must.has(i)) gaps.push(t0 + span / 2);
     const cuts: number[][] = []; // [boshi, oxiri] boʻlaklar (oʻtishlar 6 m)
     // 04.11: arkasiz oʻtish — ikki bino orasi; yongʻin masofasi ShNQ 2.07.01-23, 56-jadval (I–III C0: 6 m), 9+ ballda Ф1 orasi +20 % (649-band) — 7,2 m
     const hg = !archF(g, floorH) && (g.seismic ?? 0) >= 9 ? 3.6 : 3;
