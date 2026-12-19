@@ -1,1 +1,0 @@
-export{v as landscape}from"./landscape-BSQ2sEZb.js";

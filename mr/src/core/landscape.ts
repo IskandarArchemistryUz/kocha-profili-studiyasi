@@ -744,11 +744,17 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     }
     if (low.length && street) repair = () => {
       // yakuniy sirtda (radius, ogʻiz tanlash, alleyadan keyin) yetib borilmagan past bino qolsa — alohida yoʻlak qoʻshiladi
-      const near = (pts: XY[], n: XY) => pts.every(p => !!street.side?.(p, n) || mp.some(g => pointIn(p, g.map(open)) || g.some(r => ringD(p, open(r)) <= LOW_REACH)));
+      let oK: MultiPolygon | null = null, oV: { g: XY[][]; b: number[] }[] = [];
+      const opened = () => { if (oK !== mp) { oK = mp; oV = mp.map(p => { const g = p.map(open), xs = g[0].map(q => q[0]), ys = g[0].map(q => q[1]); return { g, b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; }); } return oV; };
+      const near = (pts: XY[], n: XY) => pts.every(p => !!street.side?.(p, n) || opened().some(({ g, b }) => p[0] >= b[0] - LOW_REACH - 1e-6 && p[0] <= b[2] + LOW_REACH + 1e-6 && p[1] >= b[1] - LOW_REACH - 1e-6 && p[1] <= b[3] + LOW_REACH + 1e-6 && (pointIn(p, g) || g.some(r => ringD(p, r) <= LOW_REACH))));
       // tarmoq oʻqlarining yakuniy sirtda qolgan qismlari — yangi yoʻlak faqat shularga ulanadi
       const inMp = () => segs.flatMap(([a, b]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (t: number): XY => [a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l], out: [XY, XY][] = []; let s = -1;
-        for (let t = 0; t <= l + 1; t += 1) { const ok = t <= l && mp.some(g => pointIn(at(t), g.map(open))); if (ok && s < 0) s = t; if (!ok && s >= 0) { if (t - 1 - s >= 3) out.push([at(s), at(t - 1)]); s = -1; } } return out; });
-      const bad = () => { let n = 0; for (const x of low) if (lowRepair([x.r], all.map(y => y.r), ob, parks, w, edgeOk, NO_SPACE, [], near).length) n++; return n; };
+        for (let t = 0; t <= l + 1; t += 1) { const ok = t <= l && opened().some(({ g }) => pointIn(at(t), g)); if (ok && s < 0) s = t; if (!ok && s >= 0) { if (t - 1 - s >= 3) out.push([at(s), at(t - 1)]); s = -1; } } return out; });
+      let chk: { pts: XY[]; n: XY }[][] | null = null;
+      const bad = () => {
+        chk ??= low.flatMap(x => { const s: { pts: XY[]; n: XY }[] = []; return lowRepair([x.r], all.map(y => y.r), ob, parks, w, edgeOk, NO_SPACE, [], (pts, n) => { s.push({ pts, n }); return false; }).length ? [s] : []; });
+        return chk.filter(s => !s.some(q => near(q.pts, q.n))).length;
+      };
       const add = lowRepair(low.map(x => x.r), all.map(x => x.r), ob, parks, w, edgeOk, space(), inMp(), near); if (!add.length) return;
       const lim = tryOp(() => polygonClipping.difference(B, ...all.map(x => [close(x.r)] as Polygon), ...park), [] as MultiPolygon);
       for (const a of add) {
@@ -863,16 +869,19 @@ export function connectPieces(mp: MultiPolygon, B: Polygon, fpU: MultiPolygon, w
   let e: XY = [1, 0], L = 0; for (let i = 0; i < ob.length; i++) { const a = ob[i], b = ob[(i + 1) % ob.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; e = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } }
   const dirs: XY[] = [e, [-e[0], -e[1]], [-e[1], e[0]], [e[1], -e[0]]];
   const dB = (q: XY, x: { r: XY[][] }) => Math.min(...x.r.map(r => ringD(q, r)));
-  const inP = (q: XY, x: { r: XY[][] }) => pointIn(q, x.r);
+  const boxOf = (r: XY[]) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of r) { if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1]; if (q[0] > c) c = q[0]; if (q[1] > d) d = q[1]; } return [a - 1e-6, b - 1e-6, c + 1e-6, d + 1e-6]; };
+  const inBox = (q: XY, b: number[]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3];
+  const bx = new Map(pcs.map(x => [x.r, boxOf(x.r[0])]));
+  const inP = (q: XY, x: { r: XY[][] }) => inBox(q, bx.get(x.r)!) && pointIn(q, x.r);
   // 19.12 (tezlik): aniq kesish (polygon-clipping) faqat shubhali holatda — natija oʻzgarmaydi.
   // bad: oʻqdagi 0,4 m radiusli doira (0,503 m² ≥ 0,5) toʻliq binoda yoki kvartaldan tashqarida — albatta yaramaydi;
   // clear: yoʻlak chegarasi bino va kvartal chegaralari bilan kesishmaydi va ichma-ich ham emas — albatta yaraydi
-  const bR = B.map(open), fR = fpU.map(p => p.map(open)), dR = (q: XY, rs: XY[][]) => Math.min(...rs.map(r => ringD(q, r)));
+  const bR = B.map(open), fR = fpU.map(p => p.map(open)), fB = fR.map(f => boxOf(f[0])), inF = (q: XY) => fR.some((f, i) => inBox(q, fB[i]) && pointIn(q, f)), dR = (q: XY, rs: XY[][]) => Math.min(...rs.map(r => ringD(q, r)));
   const bad = (a: XY, b: XY) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1) return false;
     for (let t = 0.45; t <= l - 0.45; t += 1) {
       const q: XY = [a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l];
-      if (!pointIn(q, bR) ? dR(q, bR) >= 0.41 : fR.some(f => pointIn(q, f) && dR(q, f) >= 0.41)) return true;
+      if (!pointIn(q, bR) ? dR(q, bR) >= 0.41 : fR.some((f, i) => inBox(q, fB[i]) && pointIn(q, f) && dR(q, f) >= 0.41)) return true;
     }
     return false;
   };
@@ -892,14 +901,32 @@ export function connectPieces(mp: MultiPolygon, B: Polygon, fpU: MultiPolygon, w
   const axisPts = (x: typeof pcs[number]): XY[] => { const out: XY[] = []; const xs = x.r[0].map(q => q[0]), ys = x.r[0].map(q => q[1]);
     for (let X = Math.min(...xs); X <= Math.max(...xs); X += 1) for (let Y = Math.min(...ys); Y <= Math.max(...ys); Y += 1) { const q: XY = [X, Y]; if (inP(q, x) && Math.abs(dB(q, x) - w / 2) < 0.6) out.push(q); }
     const keep: XY[] = []; for (const q of out) if (!keep.some(k => Math.hypot(k[0] - q[0], k[1] - q[1]) < 2)) keep.push(q); return keep; };
+  // nur: boʻlakdan chiqish (t0) va binoga tegish (end) oʻzgarmaydi; tarmoqqa tegish (hit) har yangi tarmoq boʻlagi bilan yangilanadi
+  type Ray = { a: XY; dv: XY; t0: number; end: number; hit: number; l: MultiPolygon | null | undefined };
+  const rayC = new Map<typeof pcs[number], { rs: Ray[]; seen: number }>();
+  const raysOf = (x: typeof pcs[number], lim: number): Ray[] => {
+    let c = rayC.get(x);
+    if (!c) {
+      c = { rs: [], seen: 0 };
+      for (const a of axisPts(x)) for (const dv of dirs) {
+        let t0 = -1, end = lim;
+        for (let t = 0.5; t <= lim; t += 0.5) { const q: XY = [a[0] + dv[0] * t, a[1] + dv[1] * t]; if (t0 < 0 && !inP(q, x)) t0 = t; if (t0 >= 0 && inF(q)) { end = t; break; } }
+        if (t0 >= 0) c.rs.push({ a, dv, t0, end, hit: Infinity, l: undefined });
+      }
+      rayC.set(x, c);
+    }
+    for (; c.seen < netw.length; c.seen++) { const n = netw[c.seen];
+      for (const r of c.rs) for (let t = r.t0; t <= r.end && t < r.hit; t += 0.5) { const q: XY = [r.a[0] + r.dv[0] * t, r.a[1] + r.dv[1] * t]; if (inP(q, n) && dB(q, n) >= w / 2 - 0.3) { r.hit = t; r.l = undefined; } } }
+    return c.rs;
+  };
   const netw = [start]; let rest = pcs.filter(x => x !== start); const links: MultiPolygon[] = []; const dropped = new Set<typeof pcs[number]>();
   for (let guard = 0; rest.length && guard < 40; guard++) {
     let best: { x: typeof pcs[number]; l: MultiPolygon; len: number } | null = null;
     for (const x of rest) {
-      const lim = x.reach ? 40 : 80, pts = axisPts(x);
-      for (const a of pts) for (const dv of dirs) {
-        let t0 = -1; for (let t = 0.5; t <= lim; t += 0.5) { const q: XY = [a[0] + dv[0] * t, a[1] + dv[1] * t]; if (t0 < 0 && !inP(q, x)) t0 = t; if (t0 >= 0 && netw.some(n => inP(q, n) && dB(q, n) >= w / 2 - 0.3)) { const len = t - t0;
-          if ((!best || len < best.len) && !bad(a, q)) { const l = corridor([a, q], w / 2); if (ok(l)) best = { x, l, len }; } break; } if (t0 >= 0 && fpU.some(poly => pointIn(q, poly.map(open)))) break; }
+      for (const r of raysOf(x, x.reach ? 40 : 80)) {
+        const len = r.hit - r.t0; if (len === Infinity || (best && len >= best.len)) continue;
+        if (r.l === undefined) { const q: XY = [r.a[0] + r.dv[0] * r.hit, r.a[1] + r.dv[1] * r.hit]; r.l = null; if (!bad(r.a, q)) { const l = corridor([r.a, q], w / 2); if (ok(l)) r.l = l; } }
+        if (r.l) best = { x, l: r.l, len };
       }
     }
     if (!best) {   // zaxira: eng yaqin chetlar orasidagi toʻgʻri
