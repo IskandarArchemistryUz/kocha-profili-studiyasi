@@ -18,7 +18,7 @@ test.describe('Ishga tushirish oynasi — «Bugun nima qilasiz?»', () => {
     await page.goto('./');
     const cards = page.locator('#ishlar [data-ish]');
     await expect(cards).toHaveCount(4);
-    await expect(page.locator('#ishlar [data-ish=feas]')).toContainText('Feasibility hisobi');
+    await expect(page.locator('#ishlar [data-ish=feas]')).toContainText('Tezkor TIA');
     await expect(page.locator('#ishlar [data-ish=tez]')).toContainText('Dastlabki master reja');      // «Sodda» emas — MR da «Sodda/Toʻliq» sahna tafsiloti bor
     await expect(page.locator('#ishlar [data-ish=kesim]')).toContainText('Koʻcha kesimi');
     await expect(page.locator('#ishlar [data-ish=joy]')).toContainText('Joy pasporti');
@@ -41,11 +41,11 @@ test.describe('Ishga tushirish oynasi — «Bugun nima qilasiz?»', () => {
 });
 
 test.describe('Master reja rejimlari', () => {
-  test('Feasibility: 1 bosishda yangi loyiha, faqat 6 qadam, «Toʻliq loyiha» — 13 qadam', async ({ page }) => {
+  test('Tezkor TIA: 1 bosishda yangi loyiha, faqat 6 qadam, «Toʻliq loyiha» — 13 qadam', async ({ page }) => {
     await offline(page);
     await page.goto('./'); await page.click('#ishlar [data-ish=feas]');
     await expect(page).toHaveURL(/#\/p\/[\w-]+$/);
-    await expect(page.locator('#rejim')).toContainText('Feasibility');
+    await expect(page.locator('#rejim')).toContainText('Tezkor TIA');
     expect(await STEPS(page)).toEqual(['uchastka', 'parsel', 'hajm', 'iqtisod', 'tekshiruv', 'eksport']);
     await page.click('#rejimToliq');
     expect(await STEPS(page)).toHaveLength(13);
