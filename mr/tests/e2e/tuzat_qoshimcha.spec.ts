@@ -18,6 +18,20 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`qoʻshimch
   await page.setViewportSize({ width: w, height: 900 });
   await proj(page, 120, 100);
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  // 19.12: perimetr hovlisida endi ikki ogʻiz bor (yongʻin yoʻlagi kirib-chiqadi), yaʼni hovli yopiq emas va 3-izoh talab qilinmaydi.
+  // Yopiq hovli sinovning oʻzida quriladi: shimoliy va janubiy ogʻizga bittadan bino qoʻyiladi
+  expect(await page.evaluate(() => {
+    const m = (window as any).__mr, o = m.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), my = 111132;
+    const bb = m.store.doc.buildings.map((b: any) => { const X = b.footprint.map((p: number[]) => p[0] * mx), Y = b.footprint.map((p: number[]) => p[1] * my); return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; });
+    const y0 = Math.min(...bb.map((b: number[]) => b[1])), y1 = Math.max(...bb.map((b: number[]) => b[3])); let n = 0;
+    for (const [k, y] of [[1, y0], [3, y1]]) {
+      const row = bb.filter((b: number[]) => Math.abs(b[k] - y) < 1).sort((p: number[], q: number[]) => p[0] - q[0]);
+      for (let i = 1; i < row.length; i++) { const l = row[i - 1][2], r = row[i][0]; if (r - l < 3) continue;
+        const lo = Math.max(row[i - 1][1], row[i][1]), hi = Math.min(row[i - 1][3], row[i][3]);
+        m.store.dispatch({ type: 'addBuilding', footprint: [[l, lo], [r, lo], [r, hi], [l, hi]].map(p => [p[0] / mx, p[1] / my]), floors: 9, nonRes: 0, use: 'turar' }); n++; }
+    }
+    return n;
+  })).toBe(2);
   const n0 = await floors(page);
   // 1) yopiq hovli (3-izoh). 11.12: 7-izoh doim (egasi) — yarmi (Hmax × 1,15) ham yetmasa «mos emas»; 120×100 hovlisi uchun binolar 20 qavat
   await page.evaluate(() => { const m = (window as any).__mr; for (const b of m.store.doc.buildings.filter((x: any) => x.floors > 3)) m.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { floors: 20 } }); });

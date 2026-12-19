@@ -109,6 +109,8 @@ export const PRICE0: PriceItem[] = [
   // 09.12 (egasi): hovlidagi qattiq qoplamalar smetada yoʻq edi — hajm Lab hovli geometriyasidan (Yard.areas.paving + paths, yongʻin yoʻlagi alohida)
   { k: 'hovli_qoplama', sec: 'obod', n: 'Hovli qoplamasi va piyoda yoʻlaklari — bruschatka', u: 'm²', lo: 73_000, hi: 123_500, src: 'Trotuar narxi: material 48 000–98 500 soʻm/m² (olx.uz eʼlonlari, 10.2026) va terish 25 000 soʻm/m² (bizorg.su); asos qatlami va bordyur kirmagan', ref: 'olx.uz · bizorg.su', at: '2026-10', t: 'P' },
   { k: 'hovli_yongin', sec: 'obod', n: 'Hovlidagi yongʻin yoʻlagi — 16 t yukka qoplama (asfalt yoki mustahkamlangan bruschatka)', u: 'm²', ...ASPHALT },
+  // 19.12: keng alleya yonlari — gazon panjarasi ichida maysa. Toshkentda narx eʼloni topilmadi — raqam oʻylab yozilmaydi
+  { k: 'hovli_alleya', sec: 'obod', n: 'Yashil alleya — 16 t yuk koʻtaradigan mustahkamlangan maysa (gazon panjarasi)', u: 'm²', lo: null, hi: null, src: 'Narx topilmadi', at: '', t: 'P' },
   { k: 'yer_qazish', sec: 'yer', n: 'Yer ishlari — qazish', u: 'm³', lo: 150_000, hi: 150_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): qazish, yuklash va tashib ketish', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'yer_tokish', sec: 'yer', n: 'Yer ishlari — toʻkish va zichlash', u: 'm³', lo: 150_000, hi: 250_000, src: 'Archemistry Lab narx bazasi (Toshkent, 2025–2026): ish 150 ming soʻm/m³; grunt olib kelinsa + ≈ 100 ming soʻm/m³', ref: 'archemistry lab', at: '2026-12', t: 'M' },
   { k: 'tarmoq_ulanish', sec: 'tarmoq', n: 'Shahar tarmoqlariga ulanish (texnik shartlar)', u: 'm² sotiladigan maydon', lo: null, hi: null, src: 'Narx topilmadi: texnik shartlar va ulanish toʻlovi har obyekt uchun alohida beriladi', at: '', t: 'P' },
@@ -221,7 +223,7 @@ export function costQuantities(doc: Project, D: Derived, o: CostIn = {}): CostQt
   add('maydoncha', D.playGot ?? 0);
   add('daraxt', D.yardTrees ?? 0);
   { const ob = (D.greenUg ?? 0) + (D.greenSt ?? 0); add('inshoot_drenaj', ob); add('inshoot_grunt', ob * (D.soil ?? 1)); }   // 09.12: inshoot ustidagi maysa ostidagi qatlamlar
-  add('hovli_qoplama', D.yardPave ?? 0); add('hovli_yongin', D.yardFire ?? 0);   // 09.12: hovlidagi qoplamalar (maktab/MTM uchastkalarisiz)
+  add('hovli_qoplama', D.yardPave ?? 0); add('hovli_yongin', Math.max(0, (D.yardFire ?? 0) - (D.yardAlley ?? 0))); add('hovli_alleya', D.yardAlley ?? 0);   // 09.12: hovlidagi qoplamalar (maktab/MTM uchastkalarisiz)
   add('jihoz_bolalar', D.playKids ?? 0); add('jihoz_sport', D.playSport ?? 0);   // 10.12: maydoncha jihozlari (maktab/MTM uchastkalarisiz)
   add('yer_qazish', o.cut ?? 0); add('yer_tokish', o.fill ?? 0);
   add('tarmoq_ulanish', D.gfa * s.netToGross);
