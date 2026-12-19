@@ -336,6 +336,28 @@ export function lowLanes(segs: Seg[], low: XY[][], bld: XY[][], outer: XY[], par
   }
   return S;
 }
+/**
+ * Yakuniy tekshiruv (19.12): radius, alleya va ogʻiz tanlashdan keyin ham yoʻlak yetmay qolgan past binolarga — fasad boʻylab toʻgʻri yoʻlak
+ * va uni tarmoqqa (boʻlmasa koʻchaga) olib chiqadigan yoʻl. served — yakuniy sirt boʻyicha oʻlchov (core/fireaccess.ts bilan bir xil 5 nuqta).
+ */
+export function lowRepair(low: XY[][], bld: XY[][], outer: XY[], park: XY[][], w: number, edgeOk: EdgeOk, space: FireSpace, net: Seg[], served: (pts: XY[], n: XY) => boolean): { T: Seg; R: Seg[]; own: XY[] }[] {
+  const { sidesOf } = lowTools(bld, outer, w, edgeOk), out: { T: Seg; R: Seg[]; own: XY[] }[] = [];
+  const PT = (s: Side) => [0.05, 0.27, 0.5, 0.73, 0.95].map(k => [s.a[0] + (s.b[0] - s.a[0]) * k, s.a[1] + (s.b[1] - s.a[1]) * k] as XY);
+  for (const r of low) {
+    const ss = sidesOf(r); if (ss.some(s => served(PT(s), s.n))) continue;
+    let best: { T: Seg; R: Seg[]; own: XY[]; c: number } | null = null;
+    for (const s of ss) for (const d of [5.5, 5.05, 6.5, 7.5]) {
+      const o = d + w / 2, at = (t: number): XY => [s.a[0] + s.u[0] * t + s.n[0] * o, s.a[1] + s.u[1] * t + s.n[1] * o];
+      let ok = true; for (let t = 0; ok && t <= s.l; t += 0.5) { const q = at(t); ok = pointIn(q, [outer]) && ringD(q, outer) >= w / 2 && !bld.some(b => pointIn(q, [b]) || ringD(q, b) < w / 2 + (b === r ? 4.9 : 0.9)) && !park.some(b => pointIn(q, [b]) || ringD(q, b) < w / 2); }
+      if (!ok) continue;
+      const T: Seg = [at(0), at(s.l)], R = space.route([T], [...net, ...out.flatMap(x => [x.T, ...x.R])], false) ?? space.route([T], [], true); if (!R) continue;
+      const c = R.reduce((q, x) => q + len(x), 0) + 12 * R.length; if (!best || c < best.c - 1e-6) best = { T, R, own: r, c };
+      break;
+    }
+    if (best) out.push({ T: best.T, R: best.R, own: r });
+  }
+  return out;
+}
 /** koʻcha bitta uzun tomonidan ham yetmaydigan past binolar soni */
 export function lowNeed(low: XY[][], bld: XY[][], outer: XY[], w: number, edgeOk: EdgeOk): number { const { sidesOf, byStreet } = lowTools(bld, outer, w, edgeOk); return low.filter(r => !sidesOf(r).some(byStreet)).length; }
 /** alohida guruhlar va koʻchaga chiqmagan tarmoq — core/fireroute.ts yoʻli bilan ulanadi */

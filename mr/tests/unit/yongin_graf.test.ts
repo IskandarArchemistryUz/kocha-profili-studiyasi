@@ -4,6 +4,8 @@ import { innerTrack, joinNet, lowSides, netSplit, uBends } from '../../src/core/
 import { generate, DEFAULT_GEN } from '../../src/core/generator';
 import { landscape, yardHard } from '../../src/core/landscape';
 import { fireLowAccess } from '../../src/core/fireaccess';
+import { derive } from '../../src/core/derive';
+import { RULES } from '../../src/norms/rules';
 import { blankProject } from '../../src/core/doc';
 import { frame } from '../../src/core/geo';
 import {
@@ -319,10 +321,10 @@ describe('H < 28 m bino: bitta uzun tomondan yoʻlak (666-band, 19.12)', () => {
 
 describe('yoʻlak sigʻmasa — seksiya qisqaradi, oraliq ochiladi (19.12)', () => {
   // kvartal generatordan, toʻrt tomoni koʻcha; hamma past binoga mashina yetib borishi kerak
-  const gen = (typology: string, maxF: number, S = 170) => {
-    const o = 10, L = 30, d = blankProject('t') as any, fr = frame(d.origin), G = (p: any) => fr.toGeo(p);
-    d.site = { rings: [[[0, 0], [S, 0], [S, S], [0, S]].map(G)] };
-    d.streets = [[[-L, -o], [S + L, -o]], [[-L, S + o], [S + L, S + o]], [[-o, -L], [-o, S + L]], [[S + o, -L], [S + o, S + L]]].map((a, i) => ({ id: 's' + i, axis: a.map(G), profile: 'turar-20' }));
+  const gen = (typology: string, maxF: number, S: number | XY[] = 170) => {
+    const o = 10, L = 30, d = blankProject('t') as any, fr = frame(d.origin), G = (p: any) => fr.toGeo(p), P = typeof S === 'number' ? rect(0, 0, S, S) : S;
+    d.site = { rings: [P.map(G)] };
+    d.streets = P.map((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { id: 's' + i, axis: [[a[0] + u[1] * o - u[0] * L, a[1] - u[0] * o - u[1] * L], [b[0] + u[1] * o + u[0] * L, b[1] - u[0] * o + u[1] * L]].map(G), profile: 'turar-20' }; });
     const blk: any = computePlan(d).blocks.reduce((a: any, b: any) => (b.area > (a?.area ?? 0) ? b : a), null);
     const r = generate(blk.rings[0], { ...DEFAULT_GEN, typology: typology as any, maxF, minF: Math.min(maxF, 5), towerF: Math.max(maxF, 12) });
     d.buildings = r.sections.map((x: any, i: number) => ({ id: 'b' + i, footprint: x.ring.map(G), floors: x.floors, nonRes: 0, use: 'turar', gen: { grp: 'g', kind: x.kind } }));
@@ -330,6 +332,16 @@ describe('yoʻlak sigʻmasa — seksiya qisqaradi, oraliq ochiladi (19.12)', () 
   };
   it.each([['perimetr', 5, 170], ['taroq', 9, 170], ['ochiq', 5, 170], ['uklaster', 5, 140]] as [string, number, number][])('%s, %i qavat, %i m: yetib borilmagan past bino yoʻq', (t, f, s) => {
     const F = fireLowAccess(gen(t, f, s)); expect(F.ids.length).toBeGreaterThan(4); expect(F.bad).toEqual([]);
+  });
+  it.each([['uklaster', 7], ['taroq', 5], ['taroq', 7], ['perimetr', 5], ['ochiq', 9]] as [string, number][])('qiyshiq kvartal — %s, %i qavat: yetib borilmagan past bino yoʻq', (t, f) => {
+    const F = fireLowAccess(gen(t, f, [[0, 0], [190, 12], [175, 168], [-8, 150]])); expect(F.ids.length).toBeGreaterThan(4); expect(F.bad).toEqual([]);
+  });
+  it('uchastka chegarasidagi mavjud koʻcha: sukut — tasdiqlash kerak, «Koʻcha» — bajarildi, «Qoʻshni hudud» — koʻcha deb olinmaydi', () => {
+    const d = blankProject('t') as any, fr = frame(d.origin), G = (p: any) => fr.toGeo(p), rule = RULES.find(r => r.id === 'fire-666-low')!;
+    d.site = { rings: [rect(0, 0, 100, 30).map(G)] }; d.buildings = [{ id: 'b', footprint: rect(20, 6, 80, 20).map(G), floors: 5, nonRes: 0, use: 'turar' }];
+    expect(fireLowAccess(d)).toMatchObject({ bad: [], assumed: ['b'] }); expect(rule.evaluate(derive(d), d).status).toBe('review');
+    const k = { ...d, siteEdges: 'kocha' }; expect(fireLowAccess(k)).toMatchObject({ bad: [], assumed: [] }); expect(rule.evaluate(derive(k), k).status).toBe('pass');
+    expect(fireLowAccess({ ...d, siteEdges: 'qoshni' }).assumed).toEqual([]);
   });
   it('fireSpace: burchak ortidagi joyga yetadi va toʻgʻri burchakli yoʻl topadi; oʻtish yopiq boʻlsa — yoʻq', () => {
     const yes = () => true, box = rect(0, 0, 100, 100), ring = (gap: number) => [rect(4, 4, 18, 96), rect(18, 82, 96, 96), rect(82, 4, 96, 82), rect(18, 4, 50 - gap / 2, 18), rect(50 + gap / 2, 4, 82, 18)];

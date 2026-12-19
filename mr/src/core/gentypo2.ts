@@ -9,7 +9,7 @@ import polygonClipping from 'polygon-clipping';
 import type { XY } from './geo';
 
 export interface T2 { ring: XY[]; floors: number }
-export interface T2Opt { D: number; minF: number; maxF: number; floorH: number; k: number; seed: number }
+export interface T2Opt { D: number; minF: number; maxF: number; floorH: number; k: number; seed: number; /** kvartal chetidan chekinish, m */ sb?: number; /** torets oraligʻi kamida, m (sukut — FIRE_T) */ ft?: number }
 
 /** 19.12 (egasi: «proyezdga joy yetadigan qilib ochish kerak»): yongʻin yoʻlagi sigʻadigan eng kichik oraliqlar, m — torets 9 (4,2 m yoʻlak + 2 × 2,4), fasadlar orasi 14,5 (675-band: devordan 5 m + 4,2 m + 5 m) */
 const FIRE_T = 9, FIRE_F = 14.5, FIRE_G = 14.5;   // FIRE_G — «U» guruhlar orasi (shimoliy qanot fasadi oldida yoʻlak)
@@ -41,7 +41,22 @@ function need(a: T2, b: T2, o: T2Opt): { d: number; req: number; long: boolean }
     long = Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb)) > 2;
   }
   if (long && d <= 0.5) return { d: 0.6, req: o.k * H, long };
-  return { d, req: long ? Math.max(FIRE_F, o.k * H) : Math.max(FIRE_T, 0.3 * o.k * H), long };
+  return { d, req: long ? Math.max(FIRE_F, o.k * H) : Math.max(o.ft ?? FIRE_T, 0.3 * o.k * H), long };
+}
+/**
+ * 19.12: binoning kamida bitta uzun tomoni yongʻin mashinasiga ochiqmi (666, 675-bandlar; core/firenet.ts lowRepair bilan bir xil oʻlchov):
+ * koʻcha tomonda — chekinish bilan devor koʻchadan ≤ 8,5 m; hovlida — devordan 5 m narida 4,2 m yoʻlak butun uzunligi boʻylab sigʻadi
+ */
+export function fireOpen(r: XY[], R: XY[][], A: XY[], sb: number): boolean {
+  const L = r.map((p, i) => len(p, r[(i + 1) % r.length])), mx = Math.max(...L), near = R.filter(x => x !== r && polyD(x, r) < 11), edge = (q: XY) => { let d = Infinity; for (let i = 0; i < A.length; i++) d = Math.min(d, segD(q, A[i], A[(i + 1) % A.length])); return pin(q, A) ? -d : d; };
+  return r.some((a, i) => {
+    if (L[i] < 0.6 * mx) return false;
+    const b = r[(i + 1) % r.length], u: XY = [(b[0] - a[0]) / L[i], (b[1] - a[1]) / L[i]]; let n: XY = [u[1], -u[0]]; if (pin([(a[0] + b[0]) / 2 + n[0] * 0.3, (a[1] + b[1]) / 2 + n[1] * 0.3], r)) n = [-n[0], -n[1]];
+    const at = (t: number, o: number): XY => [a[0] + u[0] * t + n[0] * o, a[1] + u[1] * t + n[1] * o];
+    if ([0.05, 0.27, 0.5, 0.73, 0.95].every(k => edge(at(L[i] * k, 8.4)) >= sb)) return true;
+    for (let t = 0; t <= L[i]; t += 1) { const q = at(t, 7.15); if (edge(q) > sb - 2.1 || near.some(x => pin(q, x) || Math.min(...x.map((p, j) => segD(q, p, x[(j + 1) % x.length]))) < 3)) return false; }
+    return true;
+  });
 }
 /** meʼyorga keltirish: eng yomon juftlikda balandrogʻi pasayadi, minF ga sigʻmasa — kichigi olinadi */
 function fix(S0: T2[], o: T2Opt): T2[] {
@@ -50,7 +65,7 @@ function fix(S0: T2[], o: T2Opt): T2[] {
     let w: [number, number, number] | null = null;
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const n = need(S[i], S[j], o); if (n.d > 0.5 && n.d < n.req - 0.3) { const r = n.d / n.req; if (!w || r < w[2]) w = [i, j, r]; } }
     if (!w) break;
-    const [i, j] = w, n = need(S[i], S[j], o), hMax = n.long ? n.d / o.k : n.d < 6 ? 0 : n.d / (0.3 * o.k), f = n.d < (n.long ? FIRE_F : FIRE_T) - 0.3 ? 0 : Math.floor(hMax / o.floorH);
+    const [i, j] = w, n = need(S[i], S[j], o), hMax = n.long ? n.d / o.k : n.d < 6 ? 0 : n.d / (0.3 * o.k), f = n.d < (n.long ? FIRE_F : o.ft ?? FIRE_T) - 0.3 ? 0 : Math.floor(hMax / o.floorH);
     if (f >= o.minF) { for (const x of [S[i], S[j]]) x.floors = Math.min(x.floors, f); }
     else S.splice(area(S[i].ring) < area(S[j].ring) ? i : j, 1);
   }
@@ -70,6 +85,8 @@ function fillVoids(A: XY[], S0: T2[], o: T2Opt): T2[] {
         if (gd < 0.01 && Math.max(0, Math.min(c.x1, b.x1) - Math.max(c.x0, b.x0)) * Math.max(0, Math.min(c.y1, b.y1) - Math.max(c.y0, b.y0)) > 1) return 0;
         while (f >= o.minF) { const n = need({ ring: q, floors: f }, S[i], o); if (n.d <= 0.5 || n.d >= n.req - 0.3) break; f--; }
       }
+      // yangi seksiya yoʻlaksiz qolmasin va qoʻshnisining oxirgi ochiq tomonini toʻsmasin
+      if (f >= o.minF) { const R = S.map(s => s.ring), R2 = [...R, q], sb = o.sb ?? 6; if (!fireOpen(q, R, AR, sb) || R.some((r, i) => Math.hypot(Math.max(0, bxs[i].x0 - b.x1, b.x0 - bxs[i].x1), Math.max(0, bxs[i].y0 - b.y1, b.y0 - bxs[i].y1)) < 11 && fireOpen(r, R, AR, sb) && !fireOpen(r, R2, AR, sb))) return 0; }
       return f;
     };
     for (let y = B.y0; y + o.D <= B.y1; y += 2) for (let x = B.x0; x + 18 <= B.x1; x += 2) {
@@ -83,14 +100,15 @@ function fillVoids(A: XY[], S0: T2[], o: T2Opt): T2[] {
 }
 
 /** Ochiq kvartal (Portzamparc): chet boʻylab alohida binolar (24/30/36 m), orasi torets masofasi, balandliklar har xil; har ikkinchi burchakda nuqtali uy 18 × 18 */
-export function ochiqGen(A: XY[], o: T2Opt): T2[] {
+export function ochiqGen(A: XY[], o0: T2Opt): T2[] {
+  const o = { ft: 6, ...o0 };   // ochiq kvartal: 6 m torets oraligʻidan 4,2 m yoʻlak oʻtadi; fasad oldini fireOpen saqlaydi
   const r = rng(o.seed), out: T2[] = [], n = A.length, D = o.D;
   for (let i = 0; i < n; i++) {
     const a = A[i], b = A[(i + 1) % n], L = len(a, b); if (L < 30) continue;
     const u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], N: XY = [-u[1], u[0]];
     let t = D + 6;
     while (t < L - D - 6) {
-      const f = o.minF + Math.floor(r() * (o.maxF - o.minF + 1)), lb = [24, 30, 36][Math.floor(r() * 3)], gap = Math.max(FIRE_T, 0.3 * o.k * o.maxF * o.floorH);
+      const f = o.minF + Math.floor(r() * (o.maxF - o.minF + 1)), lb = [24, 30, 36][Math.floor(r() * 3)], gap = Math.max(o.ft ?? FIRE_T, 0.3 * o.k * o.maxF * o.floorH);
       const tb = Math.min(t + lb, L - D - 6); if (tb - t < 18) break;
       const ring: XY[] = [[a[0] + u[0] * t, a[1] + u[1] * t], [a[0] + u[0] * tb, a[1] + u[1] * tb], [a[0] + u[0] * tb + N[0] * D, a[1] + u[1] * tb + N[1] * D], [a[0] + u[0] * t + N[0] * D, a[1] + u[1] * t + N[1] * D]];
       if (fits(ring, A)) out.push({ ring, floors: f });

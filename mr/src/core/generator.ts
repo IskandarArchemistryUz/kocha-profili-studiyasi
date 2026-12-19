@@ -20,7 +20,7 @@ import { kyOf } from './setback';
 import { ugPlan } from './parkplan';
 import { blockShape } from './seysmik';
 import { daySteps, insolation, type Prism } from './sun'
-import { ochiqGen, klasterGen, siniqGen } from './gentypo2';
+import { ochiqGen, klasterGen, siniqGen, fireOpen } from './gentypo2';
 import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
 import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, type NormSet } from '../norms/sets';
@@ -1113,7 +1113,7 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
     }
     case 'ochiq': case 'uklaster': case 'siniq': {
       // 11.12 (egasi «ok»): jahon usullari — ochiq kvartal, «U» klaster (7-izoh bilan H), siniq lamel (doim 2·H)
-      const o = { D: g.depth, minF: g.minF, maxF: g.maxF, floorH, k: t === 'siniq' ? 2 : 2 * rk(g), seed: g.variant ?? 0 };
+      const o = { D: g.depth, minF: g.minF, maxF: g.maxF, floorH, k: t === 'siniq' ? 2 : 2 * rk(g), seed: g.variant ?? 0, sb: g.setback };
       const ss = (t === 'ochiq' ? ochiqGen : t === 'uklaster' ? klasterGen : siniqGen)(A, o);
       if (!ss.length) return { sections: [], capFloors: null, notes: [`${TYPO_NAME[t]} sigʻmadi — kvartal bu chuqurlik uchun tor`] };
       notes.push(t === 'ochiq' ? 'Ochiq kvartal: chet boʻylab alohida binolar, orasi toretslar masofasi, balandliklar har xil; boʻsh joylar seksiya bilan toʻldirildi'
@@ -1236,7 +1236,7 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
  * zich joylanadi; qisqa (< 24 m) boʻlak qoʻyilmaydi
  */
 /** 19.12 (egasi: «proyezdga joy yetmasa — seksiyani qisqartirib oraliqni ochish kerak»): ichki qatorning bir uchida yongʻin yoʻlagi oʻtadigan oraliq, m — 4,2 m yoʻlak + ikki yonida 2,4 m (667-band eni; yon boʻshliq — ANDOZA) */
-const FIRE_SIDE = 9;
+const FIRE_SIDE = 9, FIRE_WALK = 10.2;   // FIRE_WALK — oraliq bir tomoni fasadga xizmat qilsa: 5 m (675-band) + 4,2 m + 1 m
 function fillCourt(A: XY[], r: GenResult, g: GenParams, floorH: number): void {
   const D = g.depth, k2 = 2 * rk(g), live = r.sections.filter(x => x.kind !== 'arka' && x.kind !== 'stilobat');
   if (live.length < 3 || g.maxF < 2) return;
@@ -1267,7 +1267,7 @@ function fillCourt(A: XY[], r: GenResult, g: GenParams, floorH: number): void {
         const H = Math.max(o.H, Hr), gy = Math.max(o.y0 - (y + D), y - o.y1), dE = Math.max(6, dReq(H, false));
         if (gy < dReq(H, true)) free = cut(free, [o.x0 + 0.5, o.x1 - 0.5]);   // uzun fasadlar bir-biriga qaraydi — ustma-ust (x boʻyicha) boʻlmasin
         if (gy < dE) { const ex = Math.sqrt(dE * dE - Math.max(0, gy) ** 2); free = cut(free, [o.x0 - ex, o.x1 + ex]); }   // torets oraligʻi
-        if (g.passages && gy < FIRE_SIDE) free = cut(free, [o.x0 - FIRE_SIDE, o.x1]);   // qatorning oʻng uchi — yongʻin yoʻlagi oʻtadigan yoʻlak
+        if (g.passages && gy < FIRE_WALK) free = cut(free, [o.x0 - FIRE_WALK, o.x1]);   // qatorning oʻng uchi — yongʻin yoʻlagi oʻtadigan yoʻlak
       }
       for (const [l, r] of free) if (r - l >= minRun) { rowsOut.push([l, r, y]); obs.push({ x0: l, x1: r, y0: y, y1: y + D, H: Hr }); }
     }
@@ -1607,7 +1607,7 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of AR) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const rr = (x: number, y: number, w: number, h: number): XY[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   const fits = (q: XY[]) => { for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; for (let t = 0; t <= 1.0001; t += 0.25) if (!inside([p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t], AR)) return false; } return !AR.some(p => p[0] > Math.min(q[0][0], q[2][0]) + 0.1 && p[0] < Math.max(q[0][0], q[2][0]) - 0.1 && p[1] > Math.min(q[0][1], q[2][1]) + 0.1 && p[1] < Math.max(q[0][1], q[2][1]) - 0.1); };
-  const one = (west: boolean) => {
+  const one = (west: boolean, gap: number) => {
     const out: { ring: XY[]; floors: number; wing: boolean }[] = [], sp: XY[][] = [];
     // umurtqa: chet boʻylab D × secLen boʻlaklar (oxirgisi qisqaroq, ≥ 9 m)
     for (let y = y0; y + 9 <= y1;) {
@@ -1626,11 +1626,13 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
       const fx = west ? s0[1][0] : s0[0][0];
       let Lf = 0; for (let L = 18; L <= x1 - x0; L += 2) { if (fits(west ? rr(fx, wy, L, D) : rr(fx - L, wy, L, D))) Lf = L; else break; }
       // 19.12: umurtqa ≥ 28 m, qanot pastroq — burchakda yoʻlak 675-band masofalariga sigʻmaydi: birinchi qanot seksiyasi umurtqadan FIRE_SIDE ga suriladi
-      for (let t = g.passages && TF * floorH >= 28 && H < 28 ? FIRE_SIDE : 0; t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
+      for (let t = Math.max(gap, g.passages && TF * floorH >= 28 && H < 28 ? FIRE_SIDE : 0); t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
     }
     return out;
   };
-  const w = one(true), e = one(false), gfa = (xs: { ring: XY[]; floors: number }[]) => xs.reduce((s2, x) => s2 + aOf(x.ring) * x.floors, 0), best = gfa(w) >= gfa(e) ? w : e;
+  // umurtqa < 28 m, koʻcha tomoni qiya chetda uzoqlashgan boʻlsa — qanotlar suriladi, umurtqaning ichki fasadi yoʻlakka ochiladi
+  const open = (west: boolean) => { const o = one(west, 0); if (!g.passages || TF * floorH >= 28) return o; const R = o.map(x => x.ring); return o.some(x => !x.wing && !fireOpen(x.ring, R, AR, g.setback)) ? one(west, FIRE_WALK) : o; };
+  const w = open(true), e = open(false), gfa = (xs: { ring: XY[]; floors: number }[]) => xs.reduce((s2, x) => s2 + aOf(x.ring) * x.floors, 0), best = gfa(w) >= gfa(e) ? w : e;
   return best.map(x => ({ ring: x.ring.map(back), floors: x.floors, kind: 'oddiy' as SecKind, nonRes: g.nonRes }));
 }
 

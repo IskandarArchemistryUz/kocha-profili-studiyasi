@@ -1046,11 +1046,12 @@ export const RULES: Rule[] = [
     source: { doc: 'ShNQ 2.07.01-23', edition: '2023', clause: '666, 669, 675-bandlar', verified: true },
     evaluate(_d, doc) {
       // 12.11: hisob core/fireaccess (yongʻin marshrutlari varagʻi bilan umumiy) — natija oʻzgarmagan
-      const F = fireLowAccess(doc), bs = F.ids, bad = F.bad, D = FIRE_LOW_D;
+      const F = fireLowAccess(doc), bs = F.ids, bad = F.bad, chk = [...bad, ...F.assumed], D = FIRE_LOW_D;   // assumed — faqat uchastka chegarasi ortidagi (tasdiqlanmagan) koʻchadan
       if (!bs.length) return { status: 'na', note: 'Balandligi 28 m dan past koʻp kvartirali turar joy binolari yoʻq.' };
-      const note = `Balandligi 28 m dan past koʻp kvartirali binoga yongʻin-qutqaruv avtomobili kamida bitta uzun tomondan, butun uzunligi boʻylab yetib kelishi kerak (666-band); kelish joyining ichki chetidan devorgacha 5–8 m (675-band). Tekshiruv: loyiha koʻchalari va oʻtish yoʻllarining qatnov qismi, trotuari (TALQIN: 669-band — asosiy kirish bilan birlashgan piyoda yoʻlagi oʻtish yoʻli eniga qoʻshiladi) hamda hovlidagi yongʻin yoʻlagi; ${bs.length} ta bino, ${bs.length - bad.length} tasida bajarilgan.`
-        + (bad.length ? ` ${bad.length} ta binoning uzun tomoni ${D} m ichida qatnov qismiga yoki trotuarga yetmaydi — oʻtish yoʻli qoʻshing yoki binoni yaqinlashtiring. Uchastka chegarasidagi mavjud koʻchalar hisobga olinmagan — ularga qaragan bino boʻlsa, qoʻlda tasdiqlang.` : '');
-      return { status: bad.length ? 'review' : 'pass', ...(bad.length ? { where: { bids: bad } } : {}), value: bs.length - bad.length, unit: 'bino', limit: `${bs.length}`, note };
+      const note = `Balandligi 28 m dan past koʻp kvartirali binoga yongʻin-qutqaruv avtomobili kamida bitta uzun tomondan, butun uzunligi boʻylab yetib kelishi kerak (666-band); kelish joyining ichki chetidan devorgacha 5–8 m (675-band). Tekshiruv: loyiha koʻchalari va oʻtish yoʻllarining qatnov qismi, trotuari (TALQIN: 669-band — asosiy kirish bilan birlashgan piyoda yoʻlagi oʻtish yoʻli eniga qoʻshiladi) hamda hovlidagi yongʻin yoʻlagi; ${bs.length} ta bino, ${bs.length - chk.length} tasida bajarilgan.`
+        + (bad.length ? ` ${bad.length} ta binoning uzun tomoni ${D} m ichida qatnov qismiga yoki trotuarga yetmaydi — oʻtish yoʻli qoʻshing yoki binoni yaqinlashtiring.` : '')
+        + (chk.length && doc.siteEdges !== 'kocha' ? ' Uchastka chegarasidagi mavjud koʻchalar hisobga olinmagan — ularga qaragan bino boʻlsa, qoʻlda tasdiqlang.' : '');
+      return { status: chk.length ? 'review' : 'pass', ...(chk.length ? { where: { bids: chk } } : {}), value: bs.length - chk.length, unit: 'bino', limit: `${bs.length}`, note };
     },
   },
   {
