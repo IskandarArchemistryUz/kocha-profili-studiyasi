@@ -26,11 +26,6 @@ test.describe('Ishga tushirish oynasi — «Bugun nima qilasiz?»', () => {
     await expect(page.locator('#ishlar [data-ish=kesim] .svcbadge')).toContainText('Koʻchasoz');
     // «Yana»: qolgan desktop xizmatlari
     await expect(page.locator('#ishlarYana [data-svc]')).toHaveText(['Bogʻshunos', 'Chizmadon', 'Render']);
-    // egasi tanlagan maket (Gemini C, 19.12): «Yana» da Koʻchasoz Chorrahasi ham (BETA)
-    await expect(page.locator('#ishlarYana [data-ish=chorraha]')).toContainText('Chorraha');
-    await page.click('#ishlarYana [data-ish=chorraha]');
-    await expect(page).toHaveURL(/kochasoz\.html\?.*rejim=chorraha/);
-    await page.goBack();
     // eski yoʻl ham joyida
     await expect(page.locator('#newP')).toBeVisible();
     await expect(page.locator('#sampleP')).toBeVisible();
@@ -90,12 +85,24 @@ test.describe('Koʻchasoz va Joyshunos — toʻgʻridan-toʻgʻri', () => {
     await expect(page).toHaveURL(/joyshunos\.html\?p=[\w-]+/);
   });
 
-  test('Chorraha va Tarmoq rejim tanlovida «beta» belgisi bilan', async ({ page }) => {
+  test('Saytda: Chorraha va Tarmoq rejim tanlovida «beta» belgisi bilan', async ({ page }) => {
     await offline(page);
     await page.goto('./kochasoz.html?rejim=tanlov');
     await expect(page.locator('#ksRejim [data-rejim=kesim] .beta')).toHaveCount(0);
     await expect(page.locator('#ksRejim [data-rejim=chorraha] .beta')).toBeVisible();
     await expect(page.locator('#ksRejim [data-rejim=tarmoq] .beta')).toBeVisible();
+  });
+
+  // egasi 19.12: desktop Koʻchasozda Chorraha va Koʻcha muhiti yoʻq; «Yana» qatorida ham Chorraha yoʻq
+  test('Desktopda Koʻchasoz: Chorraha va Koʻcha muhiti koʻrinmaydi', async ({ page }) => {
+    await offline(page); await asDesktop(page);
+    await page.goto('./');
+    await expect(page.locator('#ishlarYana [data-ish=chorraha]')).toHaveCount(0);
+    await page.goto('./kochasoz.html?rejim=tanlov');
+    await expect(page.locator('#ksRejim [data-rejim=kesim]')).toBeVisible();
+    await expect(page.locator('#ksRejim [data-rejim=chorraha]')).toHaveCount(0);
+    await expect(page.locator('#ksRejim [data-rejim=muhit]')).toHaveCount(0);
+    await expect(page.locator('.mode[data-k=C], .mode[data-k=D]')).toHaveCount(0);
   });
 });
 
