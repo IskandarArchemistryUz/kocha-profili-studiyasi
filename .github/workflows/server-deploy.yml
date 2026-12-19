@@ -5,6 +5,12 @@ name: Server — deploy (api.archemistry.uz)
 #   ARCGIS_API_KEY (ixtiyoriy) — Esri ochiq kaliti (faqat Basemaps, referrer bilan cheklangan); .env ga yoziladi, /config/maps beradi.
 #   CDS_API_KEY (ixtiyoriy) — Copernicus CDS shaxsiy tokeni (ERA5 shamol, /data/wind); faqat .env ga, ilovaga berilmaydi.
 # Sirlar qoʻyilmagan boʻlsa — ish oʻtkazib yuboriladi (xato emas).
+# 19.12.2026: ish `production` environment ga ulangan. Nega: repo darajasidagi sirlarni istalgan shoxga qoʻshilgan
+#   yangi workflow oʻqiy oladi; environment sirlarini esa faqat shu environment ga ulangan va unga ruxsat berilgan
+#   shoxdagi (main) ish oladi. Sirlarni environment ga koʻchirish va «Deployment branches: main» — egasi qoʻlda qiladi;
+#   koʻchirilgunga qadar ish repo sirlari bilan avvalgidek ishlaydi.
+# 19.12.2026: `workflow_run` ning `branches:` filtri shox NOMIGA qaraydi — forkdagi «main» nomli shoxdan kelgan PR ham
+#   ishni sirlar bilan ishga tushirardi. Endi faqat shu repodagi main ga push dan keyingi testlar; qoʻlda — faqat main dan.
 on:
   workflow_run:
     workflows: ['Server — testlar']
@@ -14,8 +20,14 @@ on:
 concurrency: { group: server-deploy, cancel-in-progress: false }
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+          (github.event.workflow_run.conclusion == 'success' &&
+           github.event.workflow_run.event == 'push' &&
+           github.event.workflow_run.head_branch == 'main' &&
+           github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
+    environment: { name: production, url: 'https://api.archemistry.uz/health' }
     permissions: { contents: read }
     env:
       HOST: ${{ secrets.VPS_HOST }}
