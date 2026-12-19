@@ -22,7 +22,7 @@ import { ugPlan } from './parkplan';
 import { blockShape } from './seysmik';
 import { daySteps, insolation, type Prism } from './sun'
 import { ochiqGen, klasterGen, siniqGen } from './gentypo2';
-import { layoutStalls, trimStalls, parkAccess, parkingNeed, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
+import { layoutStalls, trimStalls, parkAccess, parkingNeed, parkingNeedUA, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
 import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, dbnMaxH, dbnSep, type NormSet } from '../norms/sets';
 
@@ -1479,7 +1479,7 @@ function generateOne(block0: XY[], g0: GenParams, floorH: number, opts: GenOpts)
 }
 
 /** 29-jadval talabi shu kvartal binolaridan (xonadonlar — turar GFA × netto ulushi ÷ oʻrtacha xonadon) */
-export function blockParkingNeed(sections: GenSection[], opts: GenOpts = {}): Record<string, number> {
+export function blockParkingNeed(sections: GenSection[], opts: GenOpts = {}, norms?: NormSet): Record<string, number> {
   let res = 0, ofis = 0, hotel = 0, clinic = 0; const trades: number[] = [], builtIn: number[] = [];
   for (const s of sections) {
     if (s.kind === 'stilobat' && s.use === 'avtoturargoh') continue;
@@ -1491,7 +1491,7 @@ export function blockParkingNeed(sections: GenSection[], opts: GenOpts = {}): Re
     else if (u === 'turar') { res += a * (s.floors - nr); const t = a * nr * (1 - BUILTIN_CORE) * groundShare(s.ground); if (t > 0) builtIn.push(t); }   // derive bilan bir xil (04.12)
     else if (u === 'aralash') { res += a * (s.floors - nr); if (nr > 0) trades.push(a * nr * SALES_SHARE); }
   }
-  return parkingNeed({ apartments: res * (opts.netToGross ?? 0.75) / (opts.aptNet ?? 65), tashkent: opts.tashkent, ofisGfa: ofis, tradeAreas: trades, builtIn, hotelGfa: hotel, clinicGfa: clinic });
+  return (norms === 'UA' ? parkingNeedUA : parkingNeed)({ apartments: res * (opts.netToGross ?? 0.75) / (opts.aptNet ?? 65), tashkent: opts.tashkent, ofisGfa: ofis, tradeAreas: trades, builtIn, hotelGfa: hotel, clinicGfa: clinic });
 }
 
 /**
@@ -1528,8 +1528,8 @@ const NEED_NAME: Record<string, string> = { kvartiralar: 'xonadonlar', ofis: 'of
 function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: GenOpts): GenParking | null {
   const pk = g.parking ?? 'yoq'; if (pk === 'yoq') return null;
   // 11.11: xalqaro toʻplamda 29-jadval talabi yoʻq — joylar sigʻimicha (yer osti — paneldagi sathlar soni), talab foydalanuvchining uchastka shartlaridan (keyingi bosqich)
-  const intlP = g.norms === 'intl' || g.norms === 'UA', mod: ParkModule = g.parkModule ?? 'p90', M = PARK_MOD[mod], norm = (g.parkNorm ?? true) && !intlP;
-  const parts = blockParkingNeed(r.sections, opts), need = sumNeed(parts);
+  const uaP = g.norms === 'UA', intlP = g.norms === 'intl', mod: ParkModule = g.parkModule ?? 'p90', M = PARK_MOD[mod], norm = (g.parkNorm ?? true) && !intlP;
+  const parts = blockParkingNeed(r.sections, opts, g.norms), need = sumNeed(parts);
   const needTxt = Object.entries(parts).filter(([, v]) => v > 0).map(([k, v]) => `${NEED_NAME[k] ?? k} ${v}`).join(' · ');
   const modTxt = `${M.name}, ${String(M.W).replace('.', ',')} × ${String(M.L).replace('.', ',')} m, boʻlak ${String(M.A).replace('.', ',')} m`;
   let out: GenParking | null = null;
@@ -1559,7 +1559,7 @@ function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: Ge
     const free = Math.max(0, aOf(A) - ground.reduce((s, x) => s + aOf(x.ring), 0));
     const cap = t === 'savdo_blok' ? Infinity : Math.floor(free * 0.35 / stallGross(mod));
     const want = Math.min(cap, norm ? Math.max(need, 0) : Infinity);
-    const bufOf = (s: GenSection, c: number) => { if (intlP) return 3; const u = s.use ?? opts.use ?? 'turar', n = t30Need(u, u === 'turar' || u === 'aralash', c); return n == null ? 3 : n + 0.5; };   // intl: 30-jadval (B) oʻchiq — 3 m ANDOZA
+    const bufOf = (s: GenSection, c: number) => { if (intlP) return 3; const u = s.use ?? opts.use ?? 'turar', n = t30Need(u, u === 'turar' || u === 'aralash', c, uaP); return n == null ? 3 : n + 0.5; };   // intl: 30-jadval (B) oʻchiq — 3 m ANDOZA
     let L = layoutStalls(A, ground.map(s => ({ ring: s.ring, buf: bufOf(s, 0) })), mod), n = Math.min(L.n, want, COL_MAX[0]), col = 0;
     for (let c = 1; c < COL_MAX.length && n >= COL_MAX[c - 1] && want > COL_MAX[c - 1]; c++) {
       const Lc = layoutStalls(A, ground.map(s => ({ ring: s.ring, buf: bufOf(s, c) })), mod), nc = Math.min(Lc.n, want, COL_MAX[c]);

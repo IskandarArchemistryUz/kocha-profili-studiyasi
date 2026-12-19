@@ -26,6 +26,7 @@ export type Level = 'majburiy' | 'tavsiya' | 'andoza' | 'ochiq' | 'tekshirilmaga
 export const UA_LEVEL: Readonly<Record<string, Level>> = {
   'ua-cover-62': 'majburiy', 'ua-redline-6117': 'majburiy', 'ua-green-82': 'majburiy', 'ua-play-64': 'majburiy',
   'ua-fire-152': 'tekshirilmagan', 'ua-gap-6118': 'tekshirilmagan', 'ua-park-105': 'tekshirilmagan', 'ua-density-66': 'tavsiya',
+  'ua-park-106': 'majburiy', 'ua-radius': 'majburiy', 'ua-szz-510': 'majburiy', 'ua-water-88': 'majburiy',
   'ua-seis-g1': 'majburiy', 'ua-seis-len': 'majburiy', 'ua-seis-6124': 'majburiy',
 };
 /* ---- 19.12.2026 (egasi: «binolar DBN boʻyicha joylashsin»): UA masofalari — ДБН Б.2.2-12:2019 (Зміна № 1) ---- */

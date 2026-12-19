@@ -13,6 +13,8 @@
  *  - ShNQ 2.07.01-23, 251-band: 35 kV va undan yuqori havo ELU turar joy hududlaridan tashqarida oʻtkaziladi; 253-band —
  *    rekonstruksiyada chiqarish yoki kabelga almashtirish.
  */
+import { projNorm } from './projnorm';
+import { pnUA, withPN } from './plannorm';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import type { Project } from './doc';
 import { frame, type XY } from './geo';
@@ -32,7 +34,7 @@ function overlap(a: Polygon, polys: XY[][][]): number {
 
 export type SzzVerdict = 'deny' | 'review' | 'allow';
 /** Funksiya SMZ ichida: 0103-25, 12-band — taqiq; 14-band — ruxsat; roʻyxatda yoʻq — koʻrib chiqish */
-export function szzVerdict(u: Use, logi?: string): SzzVerdict { return SZZ_DENY.includes(u) || (u === 'logistika' && !!logi && SZZ_FOOD_LOGI.includes(logi)) ? 'deny' : SZZ_ALLOW.includes(u) ? 'allow' : 'review'; }
+export function szzVerdict(u: Use, logi?: string): SzzVerdict { return SZZ_DENY.includes(u) || (pnUA() && u === 'mehmonxona') || (u === 'logistika' && !!logi && SZZ_FOOD_LOGI.includes(logi)) ? 'deny' : SZZ_ALLOW.includes(u) ? 'allow' : 'review'; }
 
 export interface SzzHit { bid: string; use: Use; limit: string; kind: LimitKind; m: number; cls?: string; area: number; verdict: SzzVerdict; /** AMALIYOT zonasida (qabriston) — 12-band taqiqi qoʻllanmaydi */ amal?: boolean; /** 07.11 (c70): OSM taxmini zonasida */ guess?: boolean }
 export interface EluHit { bid: string; limit: string; kv: number; m: number; area: number }
@@ -49,9 +51,9 @@ export interface LimitChecks { qab: QabHit[]; qabBlocks: QabBlockHit[]; qabRings
 
 let memo: { k: unknown[]; v: LimitChecks } | null = null;
 export function limitChecks(doc: Project): LimitChecks {
-  const k = [doc.limits, doc.buildings, doc.site, doc.origin, doc.streets, doc.zones, doc.parcels];
+  const k = [doc.limits, doc.buildings, doc.site, doc.origin, doc.streets, doc.zones, doc.parcels, projNorm(doc) === 'UA'];
   if (memo && memo.k.every((x, i) => x === k[i])) return memo.v;
-  const v = raw(doc); memo = { k, v }; return v;
+  const v = withPN(projNorm(doc), () => raw(doc)); memo = { k, v }; return v;
 }
 
 function raw(doc: Project): LimitChecks {

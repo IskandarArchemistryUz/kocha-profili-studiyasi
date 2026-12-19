@@ -35,12 +35,18 @@ export interface EntryEnv {
   /** dam olish va oʻyin maydonchalari */ rest: XY[][];
   /** barcha binolar (shaxta uchun) */ buildings: XY[][];
   /** ShNQ 2.05.07-24, 10-band: yer osti garaji joylashgan oʻz binosi (turar / jamoat) — kirish-chiqishdan tekshirilmaydi, shaxtadan tekshiriladi */ host?: XY[][];
+  /** 19.12.2026: masofalar toʻplami; yoʻq — ShNQ (NEED) */ need?: EntryNeed;
 }
 export type CheckKind = 'chorraha' | 'bekat' | 'deraza' | 'hudud' | 'maydoncha';
 export interface EntryCheck { kind: CheckKind; d: number; need: number; ok: boolean; /** eng yaqin nuqta (sahnada kesma uchun) */ to: XY; /** magistral chorraha */ main?: boolean }
 
 export const RAMP_L = 6, RAMP_W = 3.5, SHAFT_W = 2, SHAFT_PER_M2 = 2000, SHAFT_MAX = 6;
-export const NEED = { main: 50, local: 20, stop: 5, win: 15, edu: 15, rest: 15 } as const;
+export interface EntryNeed { main: number; local: number; stop: number; win: number; edu: number; rest: number }
+export const NEED: EntryNeed = { main: 50, local: 20, stop: 5, win: 15, edu: 15, rest: 15 };
+/** Ukraina: ДБН В.2.3-15:2007 (Зміни № 1–3), п. 5.8 — magistral koʻcha chorrahasidan ≥ 100 m, mahalliy koʻcha chorrahasidan ≥ 35 m, bekatdan ≥ 30 m;
+ *  shamollatish shaxtasi derazadan va maydonchadan ≥ 15 m. Pandusdan derazagacha 15 m — ANDOZA (ehtiyot tomonga) */
+const NEED_UZ = NEED;
+export const NEED_UA: EntryNeed = { main: 100, local: 35, stop: 30, win: 15, edu: 15, rest: 15 };
 
 const segD = (p: XY, a: XY, b: XY): { d: number; q: XY } => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)), q: XY = [a[0] + dx * t, a[1] + dy * t]; return { d: Math.hypot(p[0] - q[0], p[1] - q[1]), q }; };
 const inR = (p: XY, r: XY[]): boolean => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
@@ -71,7 +77,7 @@ export function intersections(streets: EntryStreet[]): { p: XY; main: boolean }[
 
 /** Bitta nuqta uchun meʼyoriy tekshiruvlar; ug — yer osti (415-band va SanPiN 8-izoh ham), aks holda faqat 414-band */
 export function entryChecks(p: XY, env: EntryEnv, ug: boolean, kind: EntryKind = 'rampa'): EntryCheck[] {
-  const out: EntryCheck[] = [];
+  const out: EntryCheck[] = [], NEED = env.need ?? NEED_UZ;
   if (kind === 'rampa') {
     for (const x of intersections(env.streets)) { const d = Math.hypot(x.p[0] - p[0], x.p[1] - p[1]), need = x.main ? NEED.main : NEED.local; if (d < need + 30) out.push({ kind: 'chorraha', d, need, ok: d >= need - 0.3, to: x.p, main: x.main }); }
     for (const s of env.stops) { const d = Math.hypot(s[0] - p[0], s[1] - p[1]); if (d < NEED.stop + 30) out.push({ kind: 'bekat', d, need: NEED.stop, ok: d >= NEED.stop - 0.3, to: s }); }
@@ -124,14 +130,14 @@ export function autoEntry(gar: XY[], env: EntryEnv, ug: boolean): EntryLocal | n
  * shaxtalardan eng uzoq (shaxtalar orasi ≥ 10 m). Joiz joy yetmasa — garaj chetida, koʻcha tomondagi (yashil tasma) nuqta, edge
  * belgisi bilan: qoida uni «koʻrib chiqish» deb baholaydi. Soni — har 2 000 m² ga 1, koʻpi bilan 6 (ANDOZA).
  */
-export function autoShafts(gar: XY[], env: Pick<EntryEnv, 'buildings' | 'windows' | 'rest' | 'edu' | 'streets' | 'host'>, n = Math.min(SHAFT_MAX, Math.max(1, Math.ceil(ringArea(gar) / SHAFT_PER_M2)))): EntryLocal[] {
+export function autoShafts(gar: XY[], env: Pick<EntryEnv, 'buildings' | 'windows' | 'rest' | 'edu' | 'streets' | 'host' | 'need'>, n = Math.min(SHAFT_MAX, Math.max(1, Math.ceil(ringArea(gar) / SHAFT_PER_M2)))): EntryLocal[] {
   if (gar.length < 3) return [];
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of gar) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
   const st = Math.max(2, Math.min(4, Math.min(x1 - x0, y1 - y0) / 6)), cands: XY[] = [];
   for (let x = x0 + st / 2; x < x1; x += st) for (let y = y0 + st / 2; y < y1; y += st) { const p: XY = [x, y]; if (inR(p, gar)) cands.push(p); }
   const prot = [...env.windows, ...(env.host ?? []), ...env.rest, ...env.edu];
   const dP = (p: XY) => Math.min(Infinity, ...prot.map(r => ringDist(p, r).d)), dB = (p: XY) => Math.min(Infinity, ...env.buildings.map(b => ringDist(p, b).d));
-  const ok = cands.map(p => ({ p, d: dP(p) })).filter(x => x.d >= NEED.rest && dB(x.p) >= 2);
+  const ok = cands.map(p => ({ p, d: dP(p) })).filter(x => x.d >= (env.need ?? NEED_UZ).rest && dB(x.p) >= 2);
   const out: EntryLocal[] = [];
   for (let k = 0; k < n; k++) {
     let best: XY | null = null, bs = -Infinity;

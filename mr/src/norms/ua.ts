@@ -11,6 +11,11 @@ import { frame, type XY } from '../core/geo';
 import { longFacing } from '../core/genfix';
 import { profileById, profileWidth } from '../core/profiles';
 import { dbnStreet } from './sets';
+import { capCol, CAP_COL_NAME, ringDist, UA106 } from '../core/mlpark';
+import { limitChecks } from '../core/limitcheck';
+import { isActive, limitZones } from '../core/limits';
+import { useDef } from '../core/uses';
+import { computePlan } from '../core/plan';
 import { bLevels } from '../core/levels';
 import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from '../core/seysmik';
 import { closestSeg, needSeg, type Result, type Rule, type Source } from './rules';
@@ -119,9 +124,56 @@ export const UA_RULES: Rule[] = [
     id: 'ua-park-105', title: 'Avtomobil joylari (DBN)', source: src('табл. 10.5, п. 10.8.1'),
     evaluate(d) {
       if (d.apartments <= 0) return { status: 'na', unit: 'joy', note: 'Xonadonlar yoʻq.' };
-      const need = Math.ceil(d.apartments * (UA_PARK.periphery + UA_PARK.guest));
+      const need = d.parkingParts.kvartiralar ?? 0;   // core/parking: parkingNeedUA — bir xonali kvartira 0,5 koeffitsiyent bilan
+      if (need <= 0) return { status: 'na', unit: 'joy', note: 'Yakka va bloklangan uylar — mashina oʻz uchastkasida.' };
       return { status: d.parkingProv >= need ? 'pass' : 'review', value: d.parkingProv, unit: 'joy', limit: `≥ ${need}`,
         note: `Xonadonga: markaziy zona 1,00 / oʻrta 0,80 / chekka 0,50 + mehmonlar 0,15 (10.5-jadval). Zona shahar bosh rejasidan olinadi — prototipda «chekka» (eng kichik talab) olindi (TEKSHIRILMAGAN). Bir xonali kvartira — 0,5 koeffitsient.` };
+    },
+  },
+  {
+    id: 'ua-park-106', title: 'Avtoturargohdan binolargacha masofa (DBN)', source: src('табл. 10.6, п. 10.8.8'),
+    evaluate(_d, doc) {
+      const gs = doc.garages.filter(g => (g.kind === 'kop_qavatli' || g.kind === 'yer_usti') && !g.truck && g.spaces > 0);
+      if (!gs.length) return { status: 'na', unit: 'ta', note: 'Yer usti yoki koʻp qavatli avtoturargoh yoʻq.' };
+      const fr = frame(doc.origin), edu = computePlan(doc).blocks.filter(k => k.use === 'maktab' || k.use === 'mtm'), bids = new Set<string>(), txt: string[] = []; let bad = 0;
+      for (const g of gs) {
+        const c = capCol(g.spaces), own = g.kind === 'yer_usti' && g.stalls?.length ? g.stalls.map(q => q.map(fr.toLocal)) : [g.ring.map(fr.toLocal)];
+        const dist = (o: XY[]) => own.reduce((m, q) => Math.min(m, ringDist(q, o)), Infinity);
+        const test = (o: XY[], need: number, name: string, id?: string) => { const x = dist(o); if (x < need - 0.3) { bad++; if (id) bids.add(id); if (txt.length < 4) txt.push(`${name} ${nm(x)} m < ${need} m`); } };
+        for (const b of doc.buildings) {
+          if (b.floors <= 0 || b.use === 'avtoturargoh' || b.use === 'maktab' || b.use === 'mtm' || (g.kind === 'kop_qavatli' && b.gen?.grp === g.grp)) continue;
+          const r = b.footprint.map(fr.toLocal);
+          if (useDef(b.use).res <= 0) { test(r, UA106.pub[c], 'jamoat binosi', b.id); continue; }
+          if (uaLow(b)) continue;   // oʻz uchastkasidagi mashina joyi
+          const bl = new Set((b.gen?.blind ?? []).filter(i => i >= 0 && i < r.length)), seg = (i: number): XY[] => [r[i], r[(i + 1) % r.length]];
+          if (!bl.size) { test(r, UA106.win[c], 'turar uy', b.id); continue; }
+          let w = Infinity, e = Infinity; r.forEach((_, i) => { const x = dist(seg(i)); if (bl.has(i)) e = Math.min(e, x); else w = Math.min(w, x); });
+          if (w < UA106.win[c] - 0.3 || e < UA106.blind[c] - 0.3) { bad++; bids.add(b.id); if (txt.length < 4) txt.push(w < UA106.win[c] - 0.3 ? `turar uy ${nm(w)} m < ${UA106.win[c]} m` : `derazasiz torets ${nm(e)} m < ${UA106.blind[c]} m`); }
+        }
+        for (const k of edu) test(k.rings[0], UA106.school[c], 'maktab yoki bogʻcha hududi');
+      }
+      return { status: bad ? 'fail' : 'pass', value: bad, unit: 'ta', limit: '0', ...(bids.size ? { where: { bids: [...bids] } } : {}),
+        note: `${txt.length ? `${txt.join('; ')}. ` : ''}Sigʻim: ${gs.map(g => `${g.spaces} joy (${CAP_COL_NAME[capCol(g.spaces)]})`).join(', ')}. Turar uy derazasigacha 10 / 15 / 25 / 35 / 50 m, derazasiz toretsgacha 10 / 10 / 15 / 25 / 35, jamoat binosigacha 10 / 10 / 15 / 25 / 25, maktab va bogʻcha hududigacha 15 / 25 / 25 / 50 m (sigʻim ≤ 10, 11–50, 51–100, 101–300, > 300).` };
+    },
+  },
+  {
+    id: 'ua-szz-510', title: 'Sanitariya himoya zonasi (ДСП 173-96)', source: { doc: 'ДСП 173-96', clause: 'п. 5.10, 5.12; дод. № 4–6', edition: '1996, 13.02.2026 tahriri', verified: true },
+    evaluate(_d, doc) {
+      const c = limitChecks(doc), zs = limitZones(doc).soft;
+      if (!zs.length) return { status: 'na', unit: 'ta', note: 'Uchastkada sanitariya himoya zonasi yoʻq.' };
+      const deny = c.szz.filter(x => x.verdict === 'deny'), rev = c.szz.filter(x => x.verdict === 'review'), sure = deny.filter(x => !x.guess);
+      return { status: sure.length ? 'fail' : deny.length || rev.length ? 'review' : 'pass', value: deny.length, unit: 'bino', limit: '0', ...(deny.length ? { where: { bids: deny.map(x => x.bid) } } : {}),
+        note: `Zona ichida: taqiqlangan funksiyada ${deny.length} ta bino (turar joy, mehmonxona, maktab, bogʻcha, shifoxona, sport, park), koʻrib chiqiladigani ${rev.length} ta. Kengliklar: ${[...new Set(zs.map(z => `${z.m} m`))].join(', ')}.` };
+    },
+  },
+  {
+    id: 'ua-water-88', title: 'Qirgʻoq himoya tasmasi va ELU zonasi', source: { doc: 'Водний кодекс України; постанова КМУ № 1455 (27.12.2022)', clause: 'ст. 88, 89', edition: 'amaldagi tahrir', verified: false },
+    evaluate(_d, doc) {
+      const ls = (doc.limits ?? []).filter(l => isActive(l) && (l.kind === 'suv' || l.kind === 'elu'));
+      if (!ls.length) return { status: 'na', unit: 'ta', note: 'Uchastkada suv obyekti yoki elektr liniyasi kiritilmagan.' };
+      const c = limitChecks(doc), w = c.suv.filter(x => x.shore), e = c.elu, bids = [...new Set([...w, ...e].map(x => x.bid))];
+      return { status: w.length || e.length ? 'fail' : 'pass', value: bids.length, unit: 'bino', limit: '0', ...(bids.length ? { where: { bids } } : {}),
+        note: `Himoya tasmasida (katta daryo va koʻl 100 m, oʻrta daryo 50 m, kichik 25 m; qiyalik 3° dan katta boʻlsa — ikki barobar) ${w.length} ta bino, elektr liniyasi zonasida ${e.length} ta bino.` };
     },
   },
   {

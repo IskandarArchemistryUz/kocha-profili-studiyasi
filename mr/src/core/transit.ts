@@ -47,7 +47,11 @@ export interface StopRadius { r: number; base: number; cut: number; clause: stri
  * center — loyiha umumshahar markazida (faqat eng yirik va yirik shaharda amal qiladi);
  * dh — uchastka va bekat orasidagi eng katta balandlik farqi, m (relyef tuzatmasi oʻchirilgan boʻlsa 0).
  */
-export function stopRadius(zone: StopZone, cat: CityCat, center: boolean, dh = 0): StopRadius {
+export function stopRadius(zone: StopZone, cat: CityCat, center: boolean, dh = 0, ua: false | 'past' | 'kop' = false): StopRadius {
+  if (ua) {   // 19.12.2026: ДБН Б.2.2-12:2019, п. 10.4.9 — koʻp qavatli 500, oʻrta / kam qavatli va yakka uylar 600, dam olish 800, umumshahar markazi 250
+    const base = zone === 'dam' ? 800 : center ? 250 : zone === 'yakka' || ua === 'past' ? 600 : 500, cut = dh > 0 ? Math.round(dh / 10 * 50) : 0;
+    return { r: Math.max(50, base - cut), base, cut, clause: '10.4.9' };   // relyef tuzatmasi — ANDOZA (DBN qiyalik foizi boʻyicha: дод. Е.6)
+  }
   const big = cat === 'engyirik' || cat === 'yirik';
   const [base, clause] = zone === 'dam' ? [800, '383'] : center && big ? [250, '383'] : zone === 'yakka' ? [big || cat === 'katta' ? 600 : 800, '382, 2-qism'] : [400, '382'];
   const cut = dh > 0 ? Math.round(dh / 10 * 50) : 0;

@@ -2,6 +2,7 @@
  * Loyiha oynasi: chapda qadamlar qatori, yonida qadam paneli, markazda sahna, pastda koʻrsatkichlar.
  * Qadam almashganda faqat panel almashadi — sahna, kamera va hujjat joyida qoladi.
  */
+import { withPN } from '../core/plannorm';
 import { APPS, OPENS, type App } from './apps';
 import { siteCondResults, isSiteRule } from '../norms/sitecond';
 import polygonClipping from 'polygon-clipping';
@@ -63,7 +64,7 @@ import { clampLong } from './clamp';
 import { STEPS, BUILT_PHASE, type StepDef } from './steps';
 import { siteAccess, accessVerdict, type Access } from '../core/access';
 const HAJM = () => STEPS.find(x => x.id === 'hajm')!;
-import { tr, tf, getLang, setLang, type Lang } from '../i18n';
+import { tr, tf, getLang, setLang, setCite, type Lang } from '../i18n';
 import { toggleTheme, isDark, onTheme } from './theme';
 import { openSettings, whoOf, initialOf, type SetOpts } from './settings';
 import { startTour } from './tour';   // 08.12: bitta Sozlamalar oynasi
@@ -138,7 +139,7 @@ import { inYangiToshkent } from '../core/yangitoshkent';
 import { loadGeo, resolve, placeName } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
-import { analyze, boundaryPts, buildNet, svcDef, SERVICES, LOW_DENSITY_R, WALKABLE, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
+import { analyze, boundaryPts, buildNet, svcDef, SERVICES, SERVICES_UA, uaSvcRule, LOW_DENSITY_R, LOW_DENSITY_R_UA, WALKABLE, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
 import type { PoiBundle } from '../context/poi';
 import { CITY_CATS, catName, cityCategory, cityOf, stopRadius, stopZone, ZONE_NAME, type CityCat, type StopZone } from '../core/transit';
 import { centroid, area, signedArea } from '../core/geo';
@@ -359,6 +360,7 @@ export class Editor {
 
   constructor(host: HTMLElement, doc: Project, private onExit: () => void) {
     doc = openBase(doc);   // 09.12: eskizlar — loyiha asosiy eskizda ochiladi
+    setCite(projNorm(doc));   // 19.12: Ukraina toʻplamida Oʻzbekiston hujjatiga havola chiqmaydi
     this.store = new Store(doc); this.prevDoc = doc;
     this.syncSeismic();   // 14.11: xorijiy loyihada seysmiklik sukuti — 6
     this.step = STEPS.find(s => s.id === (doc.site ? 'hajm' : 'uchastka'))!;
@@ -580,7 +582,7 @@ export class Editor {
     catch (e) { console.error('[L1] sahna xatosi', e); if (!this.sceneErr) toast(tr('Sahnada buzuq obyekt oʻtkazib yuborildi — loyiha ochiq, maʼlumotlar saqlangan')); this.sceneErr = true; }
   }
   private onChange(doc: Project): void {
-    const p = this.prevDoc; this.prevDoc = doc;
+    const p = this.prevDoc; this.prevDoc = doc; setCite(projNorm(doc));
     // faqat varaqlar oʻzgargan boʻlsa (Varaqlar oynasi) — sahna va panel qayta chizilmaydi
     // 02.11: ikkala hujjat kalitlari — kalit butunlay oʻchirilsa ham (masalan, oxirgi cheklov: `limits` yoʻqoladi) oʻzgarish sezilsin
     if (([...new Set([...Object.keys(p), ...Object.keys(doc)])] as (keyof Project)[]).every(k => k === 'sheets' || k === 'sheetStyles' || k === 'updated' || p[k] === doc[k])) return;
@@ -3670,9 +3672,12 @@ export class Editor {
     const blockOf = (p: XY) => blocks.find(b => pointIn(p, b.rings));
     // 04.11 (audit): 38-jadval — yakka/blokli (tomorqali) uylar hududida MTM 500 m, dorixona 800 m
     const lowIds = new Set(doc.buildings.filter(b => b.gen?.plot || b.gen?.kind === 'uy' || b.gen?.kind === 'taunhaus' || b.use === 'yakka').map(b => b.id));
-    for (const d of demand) { const b = blockOf(d.p); d.r = { bekat: stopRadius(stopZone(b?.use ?? 'turar'), cat, T.center, dh).r, ...(lowIds.has(d.bid) ? LOW_DENSITY_R : {}) }; }
-    this.svcTr = { cat, auto: !T.cat, city, dh, relief, blocks: blocks.map((b, i) => ({ i, use: b.use, zone: stopZone(b.use), r: stopRadius(stopZone(b.use), cat, T.center, dh).r })) };
-    const res = analyze(net, demand, src as Record<Svc, { pts: XY[] }[]>);
+    // 19.12.2026: Ukraina — ДБН Б.2.2-12:2019, дод. Е.5 va п. 10.4.9 (koʻp qavatli — 6 qavat va undan baland, TALQIN)
+    const ua = this.normSet() === 'UA', defs = ua ? SERVICES_UA : undefined, tall = new Set(doc.buildings.filter(b => b.floors + (b.z0 ?? 0) >= 6).map(b => b.id));
+    const uaZ = (id?: string): 'past' | 'kop' | false => !ua ? false : id != null && !tall.has(id) ? 'past' : 'kop';
+    for (const d of demand) { const b = blockOf(d.p); d.r = { bekat: stopRadius(stopZone(b?.use ?? 'turar'), cat, T.center, dh, uaZ(d.bid)).r, ...(lowIds.has(d.bid) ? ua ? LOW_DENSITY_R_UA : LOW_DENSITY_R : {}) }; }
+    this.svcTr = { cat, auto: !T.cat, city, dh, relief, blocks: blocks.map((b, i) => ({ i, use: b.use, zone: stopZone(b.use), r: stopRadius(stopZone(b.use), cat, T.center, dh, ua && (() => { const d = demand.find(x => pointIn(x.p, b.rings)); return uaZ(d?.bid); })()).r })) };
+    const res = analyze(net, demand, src as Record<Svc, { pts: XY[] }[]>, defs);
     this.svc = { ...this.svc, res, demand, net, src: Object.fromEntries(Object.entries(src).map(([k, v]) => [k, v.flatMap(o => o.pts)])), ms: performance.now() - t0, buildings: doc.buildings };
     // 11.11 (L6): OSM yuklanmagan va obyekt topilmagan tur — baholanmaydi (qizil 0 % emas; «tuman yomon» boʻlib koʻrinardi)
     const noOsm = !this.svc.poi, unk = (r: SvcResult) => noOsm && r.sources === 0;
@@ -3682,6 +3687,12 @@ export class Editor {
       status: bad.some(r => r.share < 0.8) ? 'fail' : bad.length || nUnk ? 'review' : 'pass', value: res.filter(r => !unk(r) && r.share >= 0.999).length, unit: `/ ${res.length} tur`, limit: `${res.length} / ${res.length}`,
       note: `Aholi ulushi (turar joy maydoni boʻyicha) radius ichida: ${res.map(fmtR).join('; ')}. Masofa — piyoda tarmogʻi boʻylab (OSM + loyiha koʻchalari). Manba: loyiha parsellari va OSM obyektlari${dropped ? ` (uchastka ichidagi ${dropped} ta OSM obyekti buziladi deb chiqarildi)` : ''}. Bekat radiusi: shahar toifasi «${catName(cat)}»${T.cat ? ' (qoʻlda)' : ' (andoza)'}, ${T.center ? 'umumshahar markazi, ' : ''}hudud turi kvartal funksiyasidan${dh ? `, relyef tuzatmasi −${Math.round(dh / 10 * 50)} m (farq ${dh} m)` : ''} — 382–383-band. Metro 800 m — taxmin (ShNQ da yoʻq). OSM toʻliq emas — natija pastki baho.`,
     };
+    if (ua && this.svcRule) {   // DBN: radiusi ilovada yoʻq xizmatlar (poliklinika, mahalla) baholanmaydi; metro — bor boʻlsagina
+      const rs = res.filter(r => uaSvcRule(r.kind) && (r.kind !== 'metro' || r.sources > 0)), known = rs.filter(r => !unk(r)), low = known.filter(r => r.share < 0.999);
+      this.svcRule = { id: 'ua-radius', title: 'Xizmat radiuslari (DBN)', source: { doc: 'ДБН Б.2.2-12:2019', edition: '2019, Зміна № 1 (актуалізована редакція)', clause: 'дод. Е.5; п. 10.4.6, 10.4.9', verified: true },
+        status: low.some(r => r.share < 0.8) ? 'fail' : low.length || known.length < rs.length ? 'review' : 'pass', value: known.length - low.length, unit: `/ ${rs.length} tur`, limit: `${rs.length} / ${rs.length}`,
+        note: `Aholi ulushi (turar joy maydoni boʻyicha) radius ichida: ${rs.map(fmtR).join('; ')}. Masofa — piyoda tarmogʻi boʻylab.` };
+    }
     if (quiet) return;
     this.showSvc(); this.renderPanel(); this.renderKpi();
   }
@@ -3699,20 +3710,22 @@ export class Editor {
     const doc = this.store.doc, T = doc.settings.transit, X = this.svcTr;
     if (!X) return h('span');
     const set = (patch: Partial<typeof T>) => { this.run(() => this.store.dispatch({ type: 'setSettings', patch: { transit: { ...T, ...patch } } })); this.runServices(); };
-    const big = X.cat === 'engyirik' || X.cat === 'yirik', base0 = stopRadius('odatiy', X.cat, T.center, 0).base;
+    const uaT = this.normSet() === 'UA' ? 'kop' as const : false, big = !!uaT || X.cat === 'engyirik' || X.cat === 'yirik', base0 = stopRadius('odatiy', X.cat, T.center, 0, uaT).base;
     const tbl = (head: string[], rows: (string | Node)[][]) => h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ...head.map(x => h('th', {}, x)))), h('tbody', {}, ...rows.map(r => h('tr', {}, ...r.map((c, i) => h('td', i === 1 ? { class: 'num' } : {}, c))))));
     const catSel = this.trCatOpen ? dropdown({ id: 'trCat', 'aria-label': tr('Shahar toifasi'), onchange: v => { this.trCatOpen = false; set({ cat: v === '' ? null : v as CityCat }); } },
       [{ value: '', label: `${tr('Avtomatik (andoza)')}${X.city ? ` · ${catName(cityCategory(X.city.pop))}` : ''}`, selected: !T.cat }, ...CITY_CATS.map(c => ({ value: c.id, label: `${tr(c.name)} · ${c.range}`, selected: T.cat === c.id }))]) : '';
     const shown = X.blocks.filter(b => useDef(b.use).res > 0 || b.zone !== 'odatiy');
     return h('div', { class: 'group', id: 'trBox', style: 'padding:12px;display:flex;flex-direction:column;gap:10px' },
-      h('div', { class: 'row', style: 'align-items:baseline;gap:8px' }, h('b', { style: 'font-size:13.5px;flex:1' }, tr('Bekatgacha radius')), h('span', { class: 'norm' }, svgIcon(IC.book), '382–383-band')),
+      h('div', { class: 'row', style: 'align-items:baseline;gap:8px' }, h('b', { style: 'font-size:13.5px;flex:1' }, tr('Bekatgacha radius')), h('span', { class: 'norm' }, svgIcon(IC.book), tr('382–383-band'))),
       h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Shahar toifasi'),
         h('span', { class: 'sub' }, X.city ? `${X.city.name} · ${fmt(X.city.pop)} ${tr('kishi')} (stat.uz, ${DEMO.year})${X.city.city ? '' : ` — ${tr('shahar emas, toifani tekshiring')}`}` : this.normSet() !== 'UZ' ? tr('Xorijiy loyiha: aholi maʼlumoti yoʻq — toifani qoʻlda tanlang') : tr('hudud tanlanmagan'))),
         h('span', { class: 'v', id: 'trCatV' }, tr(catName(X.cat))), h('span', { class: `chip ${X.auto ? 'warn' : 'na'}` }, X.auto ? tr('andoza') : tr('qoʻlda')))),
       this.trCatOpen ? catSel : h('button', { class: 'btn btn-sm', id: 'trCatEdit', style: 'align-self:flex-start', onclick: () => { this.trCatOpen = true; this.renderPanel(); } }, ...icl(IC.pencil, tr('Toifani qoʻlda oʻzgartirish'))),
       h('details', { class: 'gen-more', id: 'trTbl' }, h('summary', {}, tr('Toifa va radius jadvallari')), h('div', { class: 'col', style: 'gap:8px;margin-top:8px' },
-      tbl([tr('Toifa'), tr('Aholi')], CITY_CATS.map(c => [tr(c.name), c.range])),
-      tbl([tr('Hudud'), tr('Radius'), tr('Band')], [
+      uaT ? tbl([tr('Hudud'), tr('Radius'), tr('Band')], [
+        [tr('Koʻp qavatli turar joy'), '500 m', '10.4.9'], [tr('Oʻrta va kam qavatli, yakka uylar'), '600 m', '10.4.9'], [tr('Umumshahar markazi'), '250 m', '10.4.9'], [tr('Ommaviy dam olish va sport zonasi'), '800 m', '10.4.9'], [tr('Metro'), '700 m', '10.4.6']]) : '',
+      uaT ? '' : tbl([tr('Toifa'), tr('Aholi')], CITY_CATS.map(c => [tr(c.name), c.range])),
+      uaT ? '' : tbl([tr('Hudud'), tr('Radius'), tr('Band')], [
         [tr('Turar joy, ishxona (odatdagi)'), '400 m', '382'],
         [tr('Yakka tartibdagi uy-joy'), h('span', {}, '600 m', h('br'), h('span', { class: 't-small' }, `${tr('oʻrta, kichik')}: 800`)), tr('382, 2-qism')],
         [h('span', {}, tr('Umumshahar markazi'), h('br'), h('span', { class: 't-small' }, tr('eng yirik, yirik shaharlarda'))), '250 m', '383'],
@@ -3725,7 +3738,7 @@ export class Editor {
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Murakkab relyef tuzatmasi'), h('span', { class: 'sub' }, tr('har 10 m balandlik farqiga −50 m · relyef: 1-qadam'))),
           sw({ id: 'trRelief', label: tr('Murakkab relyef tuzatmasi'), on: T.relief, onchange: v => set({ relief: v }) }))),
       T.relief ? h('span', { class: 't-small', id: 'trDh' }, !X.relief ? tr('Relyef yuklanmagan (1-qadam, «Atrofni yuklash») — tuzatma qoʻllanmadi.')
-        : X.dh ? tf('Uchastka va bekat orasidagi eng katta farq ${X.dh} m → radius −${cut} m (${base} → ${r} m).', { 'X.dh': X.dh, cut: Math.round(X.dh / 10 * 50), base: base0, r: stopRadius('odatiy', X.cat, T.center, X.dh).r })
+        : X.dh ? tf('Uchastka va bekat orasidagi eng katta farq ${X.dh} m → radius −${cut} m (${base} → ${r} m).', { 'X.dh': X.dh, cut: Math.round(X.dh / 10 * 50), base: base0, r: stopRadius('odatiy', X.cat, T.center, X.dh, uaT).r })
         : tr('Uchastka va bekatlar orasida sezilarli balandlik farqi yoʻq.')) : '');
   }
 
@@ -3744,7 +3757,7 @@ export class Editor {
           h('td', {}, !S.poi && r.sources === 0
             ? h('span', { class: 'chip na', 'data-s': 'na', title: tr('OSM javob bermadi — obyektlar yuklanmadi. «Qayta urinish» yoki obyektni qoʻlda qoʻshing.') }, tr('yuklanmadi'))   // 11.11 (L6): qizil 0 % emas
             : h('span', { class: `chip ${cls(r.share)[0]}`, 'data-s': cls(r.share)[1] }, `${fmt(r.share * 100, 0)} %`))))))));
-      const r = S.res.find(x => x.kind === S.sel)!, def = svcDef(S.sel), far = S.demand.map((_d, i) => r.dist[i] > r.rd[i] ? r.dist[i] : -1).filter(x => x >= 0);
+      const r = S.res.find(x => x.kind === S.sel)!, def = svcDef(S.sel, this.normSet() === 'UA'), far = S.demand.map((_d, i) => r.dist[i] > r.rd[i] ? r.dist[i] : -1).filter(x => x >= 0);
       body.append(h('div', { class: 'col', id: 'svcSt' }, h('b', { style: 'font-size:12.5px' }, `${tr(def.name)}: ${tr(def.note)}`),
         // 14.11 audit: maʼlumot yoʻq paytda xulosa chiqarilmaydi; topilmasa — «OSM maʼlumotida topilmadi» (11.11 qarori)
         r.sources === 0 ? h('span', { class: 't-small', id: 'svcNoData' }, tr(!S.poi ? 'OSM maʼlumoti yuklanmadi — xulosa chiqarilmaydi. «Qayta urinish» yoki obyektni xaritaga qoʻshing.' : 'Atrofda OSM maʼlumotida topilmadi — obyekt boʻlsa, xaritaga qoʻshing.')) :
@@ -4091,7 +4104,7 @@ export class Editor {
             ...doc.buildings.filter(b => b.use !== 'avtoturargoh').map(b => ({ ring: b.footprint.map(fr.toLocal), use: b.use, res: useDef(b.use).res > 0 })),
             ...plan.blocks.filter(k => k.use === 'maktab' || k.use === 'mtm' || k.use === 'sport').map(k => ({ ring: k.rings[0], use: k.use, res: false, terr: true })),
           ];
-          const keep = trimT30(st, obs); if (keep.length === st.length) continue;
+          const keep = trimT30(st, obs, this.normSet() === 'UA'); if (keep.length === st.length) continue;
           const kept = keep.map(i => st[i]), ais = (g.aisles ?? []).map(q => q.map(fr.toLocal)).filter(a => kept.some(q => ringDist(q, a) < 1));
           cut += st.length - keep.length; left += keep.length;
           this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { stalls: kept.map(q => q.map(fr.toGeo)), aisles: ais.map(q => q.map(fr.toGeo)), spaces: keep.length } });
@@ -4482,7 +4495,7 @@ export class Editor {
   /** sigʻim: ehtiyoj (loyiha aholisi × stat.uz yosh tarkibi) va parsel maydoni (41-jadval / 543-band) dan kichigi */
   private socTarget(i: number): { use: SocialUse; demand: number; plot: number; cap: number } | null {
     const b = this.plan().blocks[i]; if (!b || !isSocial(b.use)) return null;
-    const pop = this.last?.d.population ?? 0, demand = Math.round(socialDemand(b.use, pop, demoRow(this.distLive()))), plot = plotCapacity(b.use, b.area);
+    const pop = this.last?.d.population ?? 0, demand = Math.round(socialDemand(b.use, pop, demoRow(this.distLive()))), plot = plotCapacity(b.use, b.area, this.normSet() === 'UA');
     const key = `${b.parcelId ?? b.labelId ?? String(i)}|${b.use}`, typical = { maktab: 1000, mtm: 240, poliklinika: 500 }[b.use], auto = demand > 0 ? Math.min(demand, plot) : Math.min(plot, typical);
     return { use: b.use, demand, plot, cap: this.socCap[key] ?? Math.max(b.use === 'poliklinika' ? 50 : 40, auto) };
   }
@@ -4672,7 +4685,7 @@ export class Editor {
       // 06.11 (c62): MTM uchastkasi tarkibi — meʼyor va andoza qayerdan
       ...(t.use === 'mtm' ? [h('span', { class: 't-small', id: 'mtmRules' }, tf('Uchastka — 543-band (40 / 35 m² oʻringa), bino — 33 m² oʻringa (5-ilova), 8–9 ballda 2 qavat (QMQ 2.01.03-19, 3.1-jadval 2-izoh). Guruh — ${n} bola, har guruhga ${p} m² maydoncha soyabon bilan, sport maydoni, xoʻjalik zonasi, koʻkalamzorlik ≥ ${g} % — ANDOZA (544-band ShNQ 2.08.02-23 ga yuboradi — unda bu talablar yoʻq).', { n: MTM.group, p: MTM.play, g: Math.round(MTM.green * 100) }))] : []),
       // 11.11 (c75): maktab binosi hajmi sigʻimdan — umumiy maydon (5-ilova), qavat (QMQ 2.01.03-19 yoki ANDOZA), dogʻ, kerakli uchastka (41-jadval)
-      ...(t.use === 'maktab' ? (() => { const v = schoolVolume(t.cap, this.store.doc.settings.seismic, this.socFloors.maktab); return [h('div', { class: 'group', id: 'schVol' },
+      ...(t.use === 'maktab' ? (() => { const v = schoolVolume(t.cap, this.store.doc.settings.seismic, this.socFloors.maktab, this.normSet() === 'UA'); return [h('div', { class: 'group', id: 'schVol' },
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Bino umumiy maydoni'), h('span', { class: 'sub' }, tf('${c} oʻrin × ${m} m² — 5-ilova', { c: fmt(v.cap), m: this.socM2.maktab }))), h('b', { class: 'num', 'data-schv': 'gfa' }, `${fmt(v.cap * this.socM2.maktab)} m²`)),
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Qavatlar'), h('span', { class: 'sub' }, v.floorsFlag === 'NORMA' ? tr('QMQ 2.01.03-19, 3.1-jadval 2-izoh') : tr('ANDOZA — normada chegara yoʻq'))), h('b', { class: 'num', 'data-schv': 'fl' }, String(v.floors))),
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Bino dogʻi'), h('span', { class: 'sub' }, tr('umumiy maydon ÷ qavatlar'))), h('b', { class: 'num', 'data-schv': 'fp' }, `≈ ${fmt(v.cap * this.socM2.maktab / v.floors)} m²`)),
@@ -5639,7 +5652,7 @@ export class Editor {
     const upd = (id: string, patch: Partial<Omit<Limit, 'id'>>) => this.run(() => this.store.dispatch({ type: 'updateLimit', id, patch }));
     const list = h('div', { class: 'group', id: 'limList' }), llItems: LLItem[] = [];
     ls.forEach((l, i) => {
-      const aHa = limitAreaHa(l, doc.origin), z = szzOf(l, aHa), sel = l.id === this.selLimit, on = isActive(l);
+      const aHa = limitAreaHa(l, doc.origin), z = withPN(this.normSet(), () => szzOf(l, aHa)), sel = l.id === this.selLimit, on = isActive(l);
       const sub = l.kind === 'suv' ? `${tr(SUV_NAMES[l.suv?.t ?? 'daryo'])} · ${l.rings?.length ? `${fmt(aHa, 2)} ga` : tr('oʻq')} · ${tr(ST.find(x => x[0] === l.status)?.[1] ?? '')}` : l.kind === 'elu' ? `${l.kv ?? '?'} kV · ${tr(EL.find(e => e[0] === (l.elu ?? 'mavjud'))?.[1] ?? 'Mavjud')}` : `${fmt(aHa, 2)} ga · ${tr(ST.find(x => x[0] === l.status)?.[1] ?? '')}`
       const sub2 = `${sub}${l.kind === 'elu' && l.poles?.length ? ` · ${tf('${n} tayanch', { n: l.poles.length })}` : ''}${l.src === 'osm' ? ' · OSM' : ''}`;
       const nameL = l.name ? tr(l.name) : l.kind === 'obyekt' && l.obj && OBJ_BY[l.obj] ? tr(OBJ_BY[l.obj].t) : this.limName(l.kind);
@@ -5647,7 +5660,7 @@ export class Editor {
       llItems.push(it);
       it.nodes.push(h('button', { class: 'li', 'data-lim': l.id, 'aria-pressed': sel, 'aria-expanded': sel, style: 'width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer', onclick: () => this.pickLimit(sel ? null : l.id) },
         h('span', { class: 'k' }, `C-${i + 1} · ${l.name ? tr(l.name) : l.kind === 'obyekt' && l.obj && OBJ_BY[l.obj] ? tr(OBJ_BY[l.obj].t) : this.limName(l.kind)}`, h('span', { class: 'sub' }, sub2)),
-        h('span', { class: 'v' }, on && l.kind === 'suv' ? `${fmt(z.m)} / ${fmt(suvZones(l).shore.m)} m` : on && z.m > 0 ? `${fmt(z.m)} m${z.cls ? ' · ' + z.cls : ''}` : '—')));
+        h('span', { class: 'v' }, on && l.kind === 'suv' ? `${fmt(z.m)} / ${fmt(withPN(this.normSet(), () => suvZones(l)).shore.m)} m` : on && z.m > 0 ? `${fmt(z.m)} m${z.cls ? ' · ' + z.cls : ''}` : '—')));
       if (!sel) return;
       const ed = h('div', { class: 'col', 'data-limedit': l.id, style: 'padding:8px 12px 12px;gap:8px' });
       if (l.kind === 'elu') {
@@ -5686,7 +5699,7 @@ export class Editor {
         if (st === 'daryo') ed.append(h('span', { class: 't-small' }, tr('Oʻrtacha koʻp yillik sarf, m³/s')));
         if (qs.length) ed.append(h('div', { class: 'seg sm full', role: 'group', 'aria-label': tr(st === 'daryo' ? 'Oʻrtacha koʻp yillik sarf, m³/s' : 'Toifasi'), id: 'limSuvQ' }, ...qs.map((t, i) => h('button', { 'aria-pressed': l.suv?.q === i + 1, 'data-suvq': i + 1, title: tr(t), onclick: () => upd(l.id, { suv: { t: st, q: (i + 1) as 1 | 2 | 3 | 4 } }) }, st === 'daryo' ? SUV_QS.daryo[i] : tr(t)))));
         if (qs.length && !l.suv?.q) ed.append(h('div', { class: 'note warn', 'data-suvnote': '' }, tr(st === 'daryo' ? 'Daryo toifasini kiriting (oʻrtacha koʻp yillik sarf). Hozircha «oʻrta» deb olindi.' : 'Kanal turini kiriting. Hozircha ikkalasining qattiqrogʻi olindi: zona 50 m, qirgʻoq boʻyi 4,5 m.')));
-        const zz = suvZones(l), qir = h('input', { type: 'number', class: 'input', min: 0, max: 500, step: 'any', value: l.qir ?? '', placeholder: String(suvZones({ ...l, qir: undefined }).shore.m), id: 'limQir', 'aria-label': tr('Qirgʻoq boʻyi mintaqasi, m'),
+        const zz = withPN(this.normSet(), () => suvZones(l)), qir = h('input', { type: 'number', class: 'input', min: 0, max: 500, step: 'any', value: l.qir ?? '', placeholder: String(withPN(this.normSet(), () => suvZones({ ...l, qir: undefined })).shore.m), id: 'limQir', 'aria-label': tr('Qirgʻoq boʻyi mintaqasi, m'),
           onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); if (v === '') upd(l.id, { qir: undefined }); else if (+v >= 0 && +v <= 500) upd(l.id, { qir: +v }); } });
         if (st !== 'bezak') ed.append(h('div', { class: 'row' }, h('div', { class: 'field grow' }, h('label', {}, tr('Qirgʻoq boʻyi mintaqasi (qurib boʻlmaydi)')), h('span', { class: 'unit' }, qir, h('span', {}, 'm')))),
           h('span', { class: 't-small', 'data-suvref': l.id }, zz.shore.ref),
@@ -5708,7 +5721,7 @@ export class Editor {
         ed.append(h('span', { class: 't-small', 'data-qabnote': '' }, tr(!open ? 'Yopilganlik rasmiy hujjat bilan tasdiqlanadi. Yopiq qabriston SMZ i 100 m — sanitariya-epidemiologiya xizmati bilan kelishib 50 m gacha kamaytirilishi mumkin, lekin turar joy va jamoat binolari devoridan kamida 100 m qoladi (VM 101-son qarori, 1-ilova, 50-band).'
           : 'VM 101-son qarori, 1-ilova, 50-band: SMZ da turar joy va jamoat binolari qurish taqiqlanadi. Alohida talab — turar joy, jamoat binolari (maktab, MTM, poliklinika, savdo, mehmonxona, maʼmuriy bino, ofis — ShNQ 2.08.02-23, 4-bob 170-band, 8-bob, 882-band) va dam olish zonalari devoridan qabristongacha kamida 100 m (sahnada binafsha uzuq chiziq); garaj, avtoturargoh, ombor, sanoat, muhandislik va yoʻl bu oraliqda mumkin. Markazlashmagan suv taʼminotida SMZ 500 m gacha oshirilishi mumkin — kerak boʻlsa SMZ ni qoʻlda kiriting.')));
       }
-      const buf = h('input', { type: 'number', class: 'input', min: 0, max: 2000, step: 1, value: l.szz ?? '', placeholder: String(szzOf({ ...l, szz: undefined }, aHa).m), id: 'limBuf', 'aria-label': tr('Bufer, m'),
+      const buf = h('input', { type: 'number', class: 'input', min: 0, max: 2000, step: 1, value: l.szz ?? '', placeholder: String(withPN(this.normSet(), () => szzOf({ ...l, szz: undefined }, aHa)).m), id: 'limBuf', 'aria-label': tr('Bufer, m'),
         onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); if (v === '') upd(l.id, { szz: undefined }); else if (+v >= 0 && +v <= 2000) upd(l.id, { szz: +v }); } });
       ed.append(h('div', { class: 'row', style: 'align-items:flex-end' },
         h('div', { class: 'field grow' }, h('label', {}, tr(l.kind === 'elu' ? 'Zona, har tomonga' : l.kind === 'suv' ? 'Suvni muhofaza qilish zonasi' : 'SMZ (bufer)')), h('span', { class: 'unit' }, buf, h('span', {}, 'm'))),

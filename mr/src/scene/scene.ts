@@ -6,6 +6,7 @@
 import { cutGeom } from '../core/streetcut';
 import { lenLimit, jointOpt, jointScheme, projCut } from '../core/seysmik';
 import { projNorm } from '../core/projnorm';
+import { withPN } from '../core/plannorm';
 import { bLevels } from '../core/levels';
 import { prodChecks } from '../core/prodcheck';
 import * as THREE from 'three';
@@ -1577,7 +1578,7 @@ export class Scene3D {
     // 06.11 (c65): qabristondan 100 m — turar joy, jamoat binolari, dam olish zonalari (VM 101, 50-band); SMZ ≥ 100 m boʻlsa ustma-ust — chizilmaydi
     for (const q of z.qab) if (q.smz < q.m) q.rings.forEach(r => dashed(r, dim ? DIM : plain ? 0x6a6a6a : 0x5b4a6e, 0.52, 7.85, true, 5, dim ? DIM_O : 1));
     segs(hatchSegs(z.hard, 3, 45), dim ? DIM : plain ? 0x6a6a6a : 0x4b4b4b, 0.48, 7.7, dim ? DIM_O : 1);
-    if (selL) this.drawLimitFocus(selL, fr);
+    if (selL) withPN(projNorm(doc), () => this.drawLimitFocus(selL, fr));
     for (const l of ls) {
       const sel = l.id === this.selLimit, on = isActive(l), col = sel ? ACC : dim ? DIM : on ? 0x2f2f2f : 0x8a8780;
       // 4-bosqich: ELU tayanchlari (OSM power=tower/pole) — tik chiziq va tepada nuqta, simlar tayanchlar tepasi boʻylab.

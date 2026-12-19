@@ -60,6 +60,24 @@ export function parkingNeed(x: { apartments?: number; tashkent?: boolean; ofisGf
   if (x.clinicGfa) out.poliklinika = Math.ceil(x.clinicGfa / CLINIC_M2_PER_VISIT / 5);
   return out;
 }
+/**
+ * Ukraina: ДБН Б.2.2-12:2019 (Зміна № 1), табл. 10.5 va 10.7, «не менше» qatorlari.
+ *  - kvartira (2+ xonali): chekka zona 0,50 + mehmonlar 0,15; bir xonali — 0,5 koeffitsiyent. Zona bosh rejadan olinadi — hozircha chekka (eng kichik talab, norms/ua: ua-park-105);
+ *  - savdo zali: 100–500 m² — 100 m² ga 1, 500–2000 — 2, 2000–5000 — 3, undan katta — 5; ofis va maishiy xizmat — 100 xodim va tashrifchiga 5;
+ *  - maktab, bogʻcha — 100 xodimga 5; mehmonxona — 100 nomerga 10.
+ *  ANDOZA (jadvalda maydon ↔ odam nisbati yoʻq): ofis va xizmatda 10 m² ga 1 kishi, maktabda 10 oʻquvchiga va bogʻchada 5 bolaga 1 xodim. Park (tashrifchi soni nomaʼlum) va poliklinika (qator yoʻq) hisoblanmaydi.
+ */
+export function parkingNeedUA(x: Parameters<typeof parkingNeed>[0] & { /** shundan bir xonali */ one?: number }): Record<string, number> {
+  const n = Math.max(0, x.apartments ?? 0), one = Math.min(n, x.one ?? 0), c = (v: number) => Math.ceil(v - 1e-9);
+  const hall = (a: number) => a < 100 ? 0 : c(a / 100 * (a <= 500 ? 1 : a <= 2000 ? 2 : a <= 5000 ? 3 : 5));
+  const bi = (x.builtIn ?? []).map(a => a * SALES_SHARE), trades = x.tradeAreas ?? (x.tradeArea != null ? [x.tradeArea] : []);
+  const out: Record<string, number> = {
+    kvartiralar: c((n - one + one * 0.5) * 0.65), ofis: c((x.ofisGfa ?? 0) / 10 * 0.05), savdo: [...trades, ...bi].reduce((t, a) => t + hall(a), 0), xizmat: c(bi.reduce((t, a) => t + (a < 100 ? a : 0), 0) / 10 * 0.05),
+    maktab: c((x.school ?? 0) / 10 * 0.05), mtm: c((x.mtm ?? 0) / 5 * 0.05),
+  };
+  if (x.hotelGfa) out.mehmonxona = c(x.hotelGfa / HOTEL_M2_PER_BED * 0.1);
+  return out;
+}
 export const sumNeed = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a + b, 0);
 
 /** Bitta joyga toʻgʻri keladigan maydon: joy qatori + boʻlakning yarmi (ikki tomonlama qatorda), m² */

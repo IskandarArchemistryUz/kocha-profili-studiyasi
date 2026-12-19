@@ -28,10 +28,10 @@ describe('UA meʼyorlar toʻplami (prototip)', () => {
   it('har UA qoidasining darajasi bor (majburiy / tavsiya / tekshirilmagan) va manbasi DBN', () => {
     for (const r of UA_RULES) {
       expect(['majburiy', 'tavsiya', 'tekshirilmagan']).toContain(levelOf(r.id, 'UA'));
-      expect(r.source.doc).toMatch(/^ДБН /);
-      expect(r.source.clause).toMatch(/табл\.|п\./);
+      expect(r.source.doc).toMatch(/^(ДБН |ДСП |Водний кодекс України)/);
+      expect(r.source.clause).toMatch(/табл\.|п\.|ст\./);
     }
-    expect(Object.keys(UA_LEVEL).sort()).toEqual(UA_RULES.map(r => r.id).sort());
+    expect(Object.keys(UA_LEVEL).sort()).toEqual([...UA_RULES.map(r => r.id), 'ua-radius'].sort());
     // табл. 6.2 qiymatlari — soʻzma-soʻz
     expect([3, 5, 8, 10, 15, 16].map(uaCoverMax)).toEqual([50, 45, 40, 35, 30, 25]);
   });

@@ -10,6 +10,7 @@
  * Mos kelmasa — null (eski sxema chiziladi): masalan, eshigi kemtik qirrasidagi katta burchak kvartirasi.
  */
 import { onPN, pnUA, withPN } from './plannorm';
+import { repairLocal } from './aptrepair';
 import { area, signedArea, obb2, type XY } from './geo';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { splitAtReflex } from './roof';
@@ -107,6 +108,22 @@ function frameOf(a: RuleApt, mods: FacadeMod[]): { O: XY; U: XY; N: XY; W: numbe
 }
 
 /** nuqta koʻpburchak ichidami */
+/** 19.12.2026: Ukraina — DBN oʻlchamidan kichik xonaning devori suriladi (aptrepair.ts); faqat aptInteriorK yoqadi, boshqa meʼyorlarda hech qachon */
+let REPAIR = false, CLIPR: XY[] | null = null;
+function rep(L: Local, a: RuleApt, mods: FacadeMod[], toW: (p: XY) => XY): Local {
+  if (!REPAIR) return L;
+  const W = a.mods.map(i => mods[i]).filter(m => m && !m.blind).map(m => { const l = Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]) || 1, h = Math.min(1.6, l * 0.5) / 2 + 0.15, t: XY = [(m.b[0] - m.a[0]) / l, (m.b[1] - m.a[1]) / l]; return { c: [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2] as XY, t, h }; });
+  // kesiladigan kontur: xona oʻlchami kesilgandan keyin baholanadi
+  const ring = CLIPR ?? a.ring, o = obb2(ring), cl = area(ring) / Math.max(1e-6, o.L * o.S) < 0.985, memo = new Map<string, { w: number; A: number }>();
+  const P = (r: XY[]): Polygon => [[...r, r[0]].map(p => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000] as [number, number])], R = P(ring);
+  const eff = (poly: XY[]) => {
+    const key = poly.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' '), m = memo.get(key); if (m) return m;
+    let v = { w: 0, A: 0 };
+    try { for (const g of polygonClipping.intersection(P(poly.map(toW)), R)) { const r = g[0].slice(0, -1) as XY[], A = area(r); if (A < 0.05) continue; const w = roomWidth(r), n = { w: w - T, A: Math.max(0, A - T * (A / Math.max(0.3, w) + w)) }; if (n.A > v.A) v = n; } } catch { /* boʻsh */ }
+    memo.set(key, v); return v;
+  };
+  return repairLocal(L, Math.max(1, a.rooms || 1), p => { const q = toW(p); return W.some(w => { const x = q[0] - w.c[0], y = q[1] - w.c[1]; return Math.abs(x * w.t[1] - y * w.t[0]) < 0.4 && Math.abs(x * w.t[0] + y * w.t[1]) < w.h; }); }, cl ? eff : undefined);
+}
 const inPoly = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi || 1e-12) + xi) c = !c; } return c; };
 /** Orqa burchakdagi kemtik: mahalliy kontur (0…W × 0…D), fasad v = 0 da. Faqat bitta burchak, chuqurligi ≥ 1,2 m, old qism ≥ 3,0 m */
 function notchOf(R: XY[], W: number, D: number, A: number): Notch | null {
@@ -875,7 +892,7 @@ function throughInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   // 3.11: xollsiz (tor) variantda sanuzel ≤ 6,5 m² (ANDOZA): oʻrta zona sayoz boʻlsa ortgan en prixojayaga
   const hz0 = m1 - dK - (gard >= 1.2 ? gard : 0);
   const wp = !(bed >= 2 || W - wp0 > 3.4) && (W - wp0) * hz0 > CAP.sanuzel && hz0 - 6.5 / (W - wp0) < 1.0 ? Math.min(W - 2.2, Math.max(wp0, W - 6.5 / hz0)) : wp0;
-  const Lc: Local = { rooms: [], walls: [], entry: [0, vd], master: false };
+  let Lc: Local = { rooms: [], walls: [], entry: [0, vd], master: false };
   const room = (x0: number, y0: number, x1: number, y1: number, kind: InKind) => Lc.rooms.push({ r: [x0, y0, x1, y1], kind });
   const wall = (x0: number, y0: number, x1: number, y1: number, cuts: Cut[] = []) => Lc.walls.push({ a: [x0, y0], b: [x1, y1], cuts });
   room(0, 0, W, dK, k <= 1 ? 'xona' : 'umumiy');
@@ -914,9 +931,9 @@ function throughInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   }
   // v = m1 devori: yotoq eshiklari (yo‘nalish +v → side −1 bilan u boʻylab chizilgan devor: n = (0, 1)·(−1)? — devor W → 0 yoʻnalishida)
   wall(W, m1, 0, m1, doorsM.map(c => ({ ...c, s: W - c.s - c.w, hinge: (1 - (c.hinge ?? 0)) as 0 | 1 })));
-  const b = build(Lc);
   // dunyo: side = 1 boʻlsa u teskari (kirish u = 0 da boʻlsin); flipV — v teskari
   const toW = (p: XY): XY => { const u = side === 1 ? W - p[0] : p[0], v = flipV ? D - p[1] : p[1]; const uu = u + u0, vv = v + v0; return [m0.a[0] + U[0] * uu + N0[0] * vv, m0.a[1] + U[1] * uu + N0[1] * vv]; };
+  Lc = rep(Lc, a, mods, toW); const b = build(Lc);
   const dirW = (n: XY): XY => { const u = side === 1 ? -n[0] : n[0], v = flipV ? -n[1] : n[1]; return [U[0] * u + N0[0] * v, U[1] * u + N0[1] * v]; };
   const walls = b.walls.map(([p, q]) => [toW(p), toW(q)] as [XY, XY]);
   const doors: InDoor[] = b.doors.map(d => ({ ...d, h: toW(d.h), a: toW(d.a), n: dirW(d.n) }));
@@ -951,7 +968,7 @@ function sideInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
     const s = 2.0, b = D - s, wp = Math.min(1.6, W * 0.35), aa = vd - 0.75;
     if (b < 2.8 || aa < 1.2 || vd + 0.45 > D - 0.2 || W - wp < 2.1) continue;
     // mahalliy: eshik u = W tomonda (at = 0 boʻlsa u teskari)
-    const Lc: Local = { rooms: [], walls: [], entry: [W, vd], master: false };
+    let Lc: Local = { rooms: [], walls: [], entry: [W, vd], master: false };
     Lc.rooms.push({ r: [0, 0, W, Math.max(aa, b)], kind: 'xona', poly: [[0, 0], [W, 0], [W, aa], [W - wp, aa], [W - wp, b], [0, b]] });
     // sanuzel eni ≤ 3,0 m; ortgan qism — xonadan kiriladigan kiyimxona
     const sx = Math.max(0, W - wp - 3.0), gx = sx >= 1.0 ? sx : 0;
@@ -960,15 +977,15 @@ function sideInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
     Lc.walls.push({ a: [0, b], b: [W - wp, b], cuts: gx ? [{ k: 'door', s: Math.max(0.1, (gx - 0.7) / 2), w: Math.min(0.7, gx - 0.2), side: 1, hinge: 0 }] : [] }, { a: [W - wp, b], b: [W - wp, D], cuts: [{ k: 'door', s: 0.2, w: Math.min(0.7, s - 0.5), side: -1, hinge: 0 }] });
     if (gx) Lc.walls.push({ a: [gx, b], b: [gx, D], cuts: [] });
     Lc.kitchen = [[0.15, b - 0.65], [W - wp - 0.15, b - 0.65]];
-    const bl = build(Lc);
     const toW = (p: XY): XY => { const u = (at === 0 ? W - p[0] : p[0]) + u0, v = p[1] + v0; return [m0.a[0] + g.U[0] * u + N[0] * v, m0.a[1] + g.U[1] * u + N[1] * v]; };
+    Lc = rep(Lc, a, mods, toW); const bl = build(Lc);
     const dirW = (n: XY): XY => { const u = at === 0 ? -n[0] : n[0]; return [g.U[0] * u + N[0] * n[1], g.U[1] * u + N[1] * n[1]]; };
     const walls = bl.walls.map(([p, q]) => [toW(p), toW(q)] as [XY, XY]);
     const doors: InDoor[] = bl.doors.map(d => ({ ...d, h: toW(d.h), a: toW(d.a), n: dirW(d.n) }));
     if (a.inner?.slide) doors.forEach((d, i) => { if (d.kind === 'swing' && d.w <= 0.71) doors[i] = { ...d, kind: 'slide' }; });
     for (const i of doorClashes(doors, walls, a.ring)) doors[i] = { ...doors[i], kind: 'slide' };
     const rooms: InRoom[] = Lc.rooms.map(q => { const [x0, y0, x1, y1] = q.r, pr: XY[] = q.poly ?? [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; return { ring: pr.map(toW), kind: q.kind, area: Math.max(0, area(pr) * (x1 - x0 - T) * (y1 - y0 - T) / ((x1 - x0) * (y1 - y0))), wet: WET.includes(q.kind) }; });
-    return { rooms, walls, doors, entry: toW(Lc.entry), kitchen: [toW(Lc.kitchen[0]), toW(Lc.kitchen[1])], master: false, furn: furnish(Lc, bl.doors, bl.walls).map(f => ({ k: f.k, ring: f.ring.map(toW) })) };
+    return { rooms, walls, doors, entry: toW(Lc.entry), kitchen: [toW(Lc.kitchen![0]), toW(Lc.kitchen![1])], master: false, furn: furnish(Lc, bl.doors, bl.walls).map(f => ({ k: f.k, ring: f.ring.map(toW) })) };
   }
   return null;
 }
@@ -1250,7 +1267,7 @@ const NORM_UZ = { ...NORM };
 export const PASS_UZ = { ...PASS40 }, PASS_UA = { src: 'ДБН В.2.2-15:2019, 5.22', dahliz: 1.6, live: 1.5, aux: 0.9, liveGood: 1.5, auxGood: 1.1 };
 onPN(ua => {
   CORR_H = ua ? 1.6 : 1.4; H_MID = ua ? 1.61 : 1.3; H_MIN = ua ? 1.6 : 1.2; W_SAN = ua ? 2.35 : 2.2; D_WET = ua ? 1.65 : 1.25;
-  Object.assign(NORM, NORM_UZ, ua ? { bedA: 9, kitA1: 7, kitW: 2.3, hallW: 1.6, corrW: 1.5, bathA: 4.9 } : {});
+  Object.assign(NORM, NORM_UZ, ua ? { bedA: 9, kitA1: 7, kitW: 2.3, hallW: 1.6, corrW: 1.5, bathA: 4.9, bathW: 1.5, wcW: 0.9 } : {});
   Object.assign(PASS40, ua ? PASS_UA : PASS_UZ);
 });
 /** c79: kvartira boʻyicha eng tor dahliz / yoʻlak (yashash) / yoʻlak (yordamchi) sof eni; yoʻq boʻlsa — null */
@@ -1315,6 +1332,8 @@ export function normViol(I: AptInterior, a: RuleApt, mods: FacadeMod[]): [number
   const wins: [XY, XY][] = a.mods.map(i => mods[i]).filter(m => m && !m.blind).map(m => [m.a, m.b]);
   let entryA = 0, hasEntry = false;
   const pw = passWidths(I);
+  // 5.20: «як мінімум, одним суміщеним санвузлом ≥ 4,9 м²» yoki alohida vanna + hojatxona — bittasi bajarilsa, ikkinchi sanuzel kichikroq boʻlishi mumkin
+  const wetOk = ua && (I.rooms.some(q => q.kind === 'sanuzel' && q.area >= 4.85) || (I.rooms.some(q => q.kind === 'vanna') && I.rooms.some(q => q.kind === 'hx')));
   for (const q of I.rooms) {
     // TALQIN: eni — devorlar orasidagi sof oʻlcham: kontur (devor oʻqi) eni − ichki devor qalinligi T (maydon ham sof — q.area)
     const w = roomWidth(q.ring) - T, A = q.area, nm = IN_LABEL[q.kind];
@@ -1353,22 +1372,25 @@ export function normViol(I: AptInterior, a: RuleApt, mods: FacadeMod[]): [number
       if (q.kind === 'hx') {
         if (ua && A < 1.45) out.push([3, `ДБН В.2.2-15, 5.20: hojatxona ${f1(A)} < 1,5 m²`]);
         if (A > CAP.hx) out.push([3, `h/x ${f1(A)} > ${CAP.hx} m² (ANDOZA)`]);
-        if (w < N.wcW - 0.02) out.push([1, `${B('43-band', '')}: hojatxona eni ${f1(w)} < 1,6 m`]);
+        if (w < N.wcW - 0.02) out.push([1, `${B('43-band', '')}: hojatxona eni ${f1(w)} < ${ua ? '0,9' : '1,6'} m`]);
         continue;
       }
       if (A > CAP.sanuzel) out.push([5, `sanuzel ${f1(A)} > ${CAP.sanuzel} m² (ANDOZA)`]);
-      if (A < N.bathA - 0.05) out.push([ua ? 4 : 2, `${B('35-band', '5.20')}: sanuzel ${f1(A)} < ${ua ? '4,9' : 4} m²`]);
-      if (w < N.bathW - 0.02) out.push([1, `${B('43-band', '')}: birlashtirilgan sanuzel eni ${f1(w)} < 2,2 m`]);
+      if (A < N.bathA - 0.05 && !(ua && wetOk)) out.push([ua ? 4 : 2, `${B('35-band', '5.20')}: sanuzel ${f1(A)} < ${ua ? '4,9' : 4} m²`]);
+      if (w < N.bathW - 0.02) out.push([1, `${B('43-band', '')}: birlashtirilgan sanuzel eni ${f1(w)} < ${ua ? '1,5' : '2,2'} m`]);
     } else if (q.kind === 'vanna') {
       if (ua && A < 3.25) out.push([3, `ДБН В.2.2-15, 5.20: vannaxona ${f1(A)} < 3,3 m²`]);
       if (A > CAP.vanna) out.push([4, `vannaxona ${f1(A)} > ${CAP.vanna} m² (ANDOZA)`]);
     } else if (q.kind === 'kir') {
+      if (ua && w < 0.8) out.push([3, `(AMALIYOT): kir yuvish eni ${f1(w)} < 0,8 m`]);
       if (A > CAP.kir) out.push([3, `kir yuvish ${f1(A)} > ${CAP.kir} m² (ANDOZA)`]);
     } else if (q.kind === 'garderob') {
       const cap = k <= 2 ? CAP.garderob12 : CAP.garderob3;
       if (A > cap) out.push([4, `kiyimxona ${f1(A)} > ${cap} m² (ANDOZA)`]);
     }
   }
+  // 5.20: har kvartirada kamida bitta birlashtirilgan sanuzel — konturga kesilganda yoʻqolib qolgan boʻlsa, reja yaroqsiz
+  if (ua && !I.rooms.some(q => q.kind === 'sanuzel') && !(I.rooms.some(q => q.kind === 'vanna') && I.rooms.some(q => q.kind === 'hx'))) out.push([20, 'ДБН В.2.2-15, 5.20: sanuzel yoʻq']);
   if (hasEntry && entryA < N.entryA - 0.05) out.push([1, `${B('35-band (TALQIN)', '')}: dahliz + yoʻlak ${f1(entryA)} < 4 m²`]);
   return out;
 }
@@ -1409,7 +1431,17 @@ let WIDEK = false;
 export function aptInteriorK(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   if (a.ns === 'UA' && !pnUA()) return withPN('UA', () => aptInteriorK(a, mods));
   const g0 = GRID, w0 = WIDEK; GRID = a.mods.length > 0 && a.mods.every(i => mods[i]?.grid === true); WIDEK = !!a.kFix;
-  try { return aptInteriorK0(a, mods); } finally { GRID = g0; WIDEK = w0; }
+  const r0 = REPAIR;
+  try {
+    if (!pnUA() || lDepth > 0) return aptInteriorK0(a, mods);
+    // Ukraina: oddiy reja DBN kamchiligi bilan chiqsa — devorlari surilgan variant ham hisoblanadi va kamchiligi kami olinadi.
+    // Qoʻlda sozlangan rejada (inner) shu tanlov takrorlanadi: devor sudralganda reja boshqa variantga sakramaydi
+    const b = a.inner ? { ...a, inner: undefined } : a, sc = (I: AptInterior | null) => I ? normScore(normViol(I, b, mods)) + 6 * Math.max(0, (b.rooms || 1) - (I.kFit ?? (b.rooms || 1))) + (sane(I) ? 0 : 50) : Infinity;
+    REPAIR = false; const I0 = aptInteriorK0(b, mods), s0 = sc(I0);
+    if (s0 === 0 && !a.inner) return I0;
+    REPAIR = true; const I1 = s0 > 0 ? aptInteriorK0(b, mods) : null; REPAIR = sc(I1) < s0;
+    return a.inner ? aptInteriorK0(a, mods) : REPAIR ? I1 : I0;
+  } finally { GRID = g0; WIDEK = w0; REPAIR = r0; }
 }
 /**
  * 05.11 (egasi, 20:30): seksiya uchidagi P / C kvartira — ikki fasad qanoti (A, B) va ular orasidagi koridor qoldigʻi (dahliz).
@@ -1452,7 +1484,7 @@ function wingsInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
     const ar = Wa * vA + Wb * (D - vB) + Ws * (vB - vA); if (Math.abs(ar - area(a.ring)) > 1.0) continue;
     const du = fl ? u1 - lu(a.door) : lu(a.door) - u0; if (Math.abs(du - Ws) > 0.4 || dv < vA - 0.2 || dv > vB + 0.2) continue;
     const bays = (list: FacadeMod[], Wq: number): number[] => { const b = [0, Wq]; for (const m of list) for (const p of [m.a, m.b]) { const x = fl ? u1 - lu(p) : lu(p) - u0; if (x > 2.4 && x < Wq - 2.4 && b.every(y => Math.abs(y - x) > 2.4)) b.push(x); } return b.sort((x, y) => x - y); };
-    const h = CORR_H, dw = 2.6, ws = NORM.bathW + T;   // 43-band: birlashtirilgan sanuzel eni ≥ 2,2 m (sof)
+    const h = CORR_H, dw = 2.6, ws = (pnUA() ? 2.2 : NORM.bathW) + T;   // 43-band: birlashtirilgan sanuzel eni ≥ 2,2 m (sof)
     const narrowA = Wa < Ws + 0.3, narrowB = Wb < Ws + 0.3;
     const wetA = narrowA ? true : narrowB ? false : vA >= D - vB;
     const k = Math.max(2, Math.min(3, a.rooms || 2));
@@ -1574,7 +1606,7 @@ function aptInteriorK0(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   if ((a.rooms ?? 0) >= 1) {
     const box = obbRing(a.ring);
     if (box) for (let k = a.rooms; k >= 1; k--) {
-      const J = aptInterior0({ ...a, ring: box, rooms: k }, mods);
+      CLIPR = a.ring; let J: AptInterior | null; try { J = aptInterior0({ ...a, ring: box, rooms: k }, mods); } finally { CLIPR = null; }
       if (J) { const c = clipToRing(J.rooms, J.walls, a.ring); if (c && c.rooms.length && cleanCut(c.rooms, { ...J, rooms: c.rooms, walls: c.walls })) { const R = take({ ...J, rooms: c.rooms, walls: c.walls, ...(k < a.rooms ? { kFit: k } : {}), furn: undefined }, 6 * (a.rooms - k)); if (R) return R; } }
     }
   }
@@ -1617,7 +1649,7 @@ function simpleInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
     // qarama-qarshi fasad (ikki tomonlama kvartira): shu yoʻnalishdagi modullar v ≈ D da
     const back = g.m.some(m => Math.abs(lv(m.a) - v0 - D) < 0.8);
     const k0 = Math.max(1, Math.min(a.rooms || 1, 4));
-    const L: Local = { rooms: [], walls: [], entry: [du, Math.max(0, Math.min(D, dv))], master: false };
+    let L: Local = { rooms: [], walls: [], entry: [du, Math.max(0, Math.min(D, dv))], master: false };
     const kindsOf = (k: number): InKind[] => k === 1 ? ['xona'] : ['umumiy', ...Array(k - 1).fill('yotoq') as InKind[]];
     let kUsed = 0;
     if (D < 5.4) {
@@ -1677,9 +1709,9 @@ function simpleInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
       const ss = Math.min(2.4, hz);
       // 01.11 (egasi: chuqur kvartirada dahliz juda katta): xizmat zonasi chuqur boʻlsa (> 3,2 m, bir tomonlama) — dahliz yoʻlak (1,5 m) va
       // kirishgacha ustun (1,5 m), qolgan joy — kiyimxona / omborlar (eshiklari yoʻlakdan)
-      const sB = s0 + 1.5, deepZ = !Rb && hz > 3.2 && pb - pa >= 2.6;
+      const hw0 = pnUA() ? 1.7 : 1.5, sB = s0 + hw0, deepZ = !Rb && hz > 3.2 && pb - pa >= 2.6;
       if (deepZ) {
-        const cw = 1.5, side = du <= pa + 0.3 ? 'lo' : du >= pb - 0.3 ? 'hi' : 'mid';
+        const cw = hw0, side = du <= pa + 0.3 ? 'lo' : du >= pb - 0.3 ? 'hi' : 'mid';
         const cu0 = side === 'lo' ? pa : side === 'hi' ? pb - cw : Math.max(pa, Math.min(pb - cw, du - cw / 2)), cu1 = cu0 + cw;
         const poly: XY[] = [[pa, s0], [pb, s0], [pb, sB], [cu1, sB], [cu1, s1], [cu0, s1], [cu0, sB], [pa, sB]].filter((q, i, arr) => i === 0 || Math.hypot(q[0] - arr[i - 1][0], q[1] - arr[i - 1][1]) > 1e-6) as XY[];
         L.rooms.push({ r: [pa, s0, pb, s1], kind: 'prixojaya', poly });
@@ -1705,7 +1737,7 @@ function simpleInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
       if (k >= 1 && front.length) { const [c0, c1] = front[0], x = c0 < 0.01 ? 0 : W - c1 < 0.01 ? W - 0.6 : c0; L.kitchen = s0 >= 3.2 ? [[x, 0.3], [x, Math.min(s0 - 0.3, 0.3 + 3.0)]] : [[c0 + 0.1, s0], [c1 - 0.1, s0]]; }
       kUsed = k;
     }
-    const b = build(L);
+    L = rep(L, a, mods, toW); const b = build(L);
     const dirW = (n: XY): XY => [U[0] * n[0] + N[0] * n[1], U[1] * n[0] + N[1] * n[1]];
     const walls = b.walls.map(([p, q]) => [toW(p), toW(q)] as [XY, XY]);
     const doors: InDoor[] = b.doors.map(d => ({ ...d, h: toW(d.h), a: toW(d.a), n: dirW(d.n) }));
@@ -1757,11 +1789,11 @@ function aptInterior0(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   ok.sort((p, q) => Math.abs((p.fl ? W - p.L.entry[0] : p.L.entry[0]) - ud) - Math.abs((q.fl ? W - q.L.entry[0] : q.L.entry[0]) - ud));
   const pick = ov.flip && ok.length > 1 ? ok[1] : ok[0], fl = pick.fl;
   // qoʻlda surilgan devorlar: asl reja nusxasiga qoʻllanadi; boʻlmasa — asl reja
-  const L0 = pick.L, L1: Local = JSON.parse(JSON.stringify(L0)), L = ov.mv?.length && applyMoves(L1, ov.mv) ? L1 : JSON.parse(JSON.stringify(L0)) as Local;
+  const toW = (p: XY): XY => { const u = fl ? W - p[0] : p[0]; return [O[0] + U[0] * u + N[0] * p[1], O[1] + U[1] * u + N[1] * p[1]]; };
+  const L0 = rep(pick.L, a, mods, toW), L1: Local = JSON.parse(JSON.stringify(L0)), L = ov.mv?.length && applyMoves(L1, ov.mv) ? L1 : JSON.parse(JSON.stringify(L0)) as Local;
   // 31.10: xona turlari (quruq ↔ quruq, hoʻl ↔ hoʻl) va eshiklar (oʻrni, ochilish tomoni)
   for (const [ri, kd] of ov.rk ?? []) { const q = L.rooms[ri]; if (q && WET.includes(q.kind) === WET.includes(kd as InKind)) q.kind = kd as InKind; }
   for (const [wi, ci, s0, sd, hg] of ov.dr ?? []) { const c = L.walls[wi]?.cuts[ci]; if (!c || c.k === 'open') continue; const len = Math.hypot(L.walls[wi].b[0] - L.walls[wi].a[0], L.walls[wi].b[1] - L.walls[wi].a[1]); c.s = Math.max(0.05, Math.min(len - c.w - 0.05, s0)); c.side = sd < 0 ? -1 : 1; c.hinge = hg ? 1 : 0; }
-  const toW = (p: XY): XY => { const u = fl ? W - p[0] : p[0]; return [O[0] + U[0] * u + N[0] * p[1], O[1] + U[1] * u + N[1] * p[1]]; };
   const dirW = (n: XY): XY => { const u = fl ? -n[0] : n[0]; return [U[0] * u + N[0] * n[1], U[1] * u + N[1] * n[1]]; };
   const b = build(L);
   const doorHandles: DoorHandle[] = [];
