@@ -26,6 +26,11 @@ test.describe('Ishga tushirish oynasi — «Bugun nima qilasiz?»', () => {
     await expect(page.locator('#ishlar [data-ish=kesim] .svcbadge')).toContainText('Koʻchasoz');
     // «Yana»: qolgan desktop xizmatlari
     await expect(page.locator('#ishlarYana [data-svc]')).toHaveText(['Bogʻshunos', 'Chizmadon', 'Render']);
+    // egasi tanlagan maket (Gemini C, 19.12): «Yana» da Koʻchasoz Chorrahasi ham (BETA)
+    await expect(page.locator('#ishlarYana [data-ish=chorraha]')).toContainText('Chorraha');
+    await page.click('#ishlarYana [data-ish=chorraha]');
+    await expect(page).toHaveURL(/kochasoz\.html\?.*rejim=chorraha/);
+    await page.goBack();
     // eski yoʻl ham joyida
     await expect(page.locator('#newP')).toBeVisible();
     await expect(page.locator('#sampleP')).toBeVisible();
