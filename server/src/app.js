@@ -16,6 +16,7 @@ import { registerAgent } from './agent.js';
 import { registerRender } from './render/routes.js';
 import { registerProjects } from './projects.js';
 import { registerCollab } from './collab.js';
+import { registerTelegram } from './telegram.js';
 import { CTX_AREA, RENDER_COINS, AGENT_COINS, AGENT_FREE_PER_WEEK, ITEMS, TRIALS, TRIALS_PER_WEEK, GEN_FREE, VARIANT_FREE, PACKS, priceOf, projectCap, PriceError } from './prices.js';
 
 export const COOKIE = 'ks_sess';
@@ -39,7 +40,7 @@ export const COOKIE = 'ks_sess';
  * @param {number} [o.signupBonus] yangi hisobga bir martalik sovgʻa tanga (ledger reason 'signup'); 0 — yoʻq
  * @param {string[]} [o.owners]   egasi pochtalari (OWNER_EMAILS): /me da owner: true — ilova suv belgisisiz ishlaydi
  */
-export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, projects = null, invite = null, signupBonus = 0, geoip = null, now, logger = false, trustProxy = '127.0.0.1,::1' }) {
+export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, projects = null, invite = null, telegram = null, signupBonus = 0, geoip = null, now, logger = false, trustProxy = '127.0.0.1,::1' }) {
   // 18.12 (audit C44): faqat oʻz nginx imiz (shu mashina) ishonchli proksi. `true` da mijoz yozgan X-Forwarded-For ning birinchi
   // manzili req.ip boʻlardi — barcha IP chegaralari (kod soʻrash, Overpass, havola) soxta sarlavha bilan chetlab oʻtilardi.
   const app = Fastify({ logger, trustProxy, bodyLimit: 64 * 1024 });
@@ -341,7 +342,10 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
 
   /* ---------- Loyihalar bulutda (14.11): hujjat R2 da; R2 boʻlmasa /projects/* → 503 ---------- */
   registerProjects(app, { db, requireUser, isOwner, limited, cfg: projects, now: now ?? (() => new Date()) });
-  registerCollab(app, { db, requireUser, limited, invite, appUrl: returnUrl, now: now ?? (() => new Date()) });
+  /* Telegram bot (18.12): jamoa bildirishnomalari; token boʻlmasa oʻchiq */
+  const tg = registerTelegram(app, { db, requireUser, limited, cfg: telegram, appUrl: returnUrl, now: now ?? (() => new Date()) });
+  app.decorate('telegram', tg);
+  registerCollab(app, { db, requireUser, limited, invite, push: tg.push, appUrl: returnUrl, now: now ?? (() => new Date()) });
 
   app.decorate('wallet', wallet);
   app.decorate('auth', auth);

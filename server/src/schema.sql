@@ -389,3 +389,54 @@ CREATE TABLE IF NOT EXISTS project_pass (
   revoked_at  TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS project_pass_idx ON project_pass (user_id, project);
+
+-- 18.12.2026 (jamoa ishi 1-bosqich, prototip): telefon bilan taklif, bildirishnomalar, versiya tarixi, buyurtmachi havolasi.
+-- project_members.email ustunida endi telefon ham boʻladi («+998…») — nomi tarixiy, maʼnosi «kim».
+-- link_mode: view — faqat koʻrish; review — buyurtmachi ismini yozib izoh qoldiradi va «Maʼqulladim» bosadi
+ALTER TABLE project_share ADD COLUMN IF NOT EXISTS link_mode TEXT NOT NULL DEFAULT 'view';
+-- ext — havola orqali (hisobsiz) yozilgan buyurtmachi izohi; author_id = 0
+ALTER TABLE project_comments ADD COLUMN IF NOT EXISTS ext BOOLEAN NOT NULL DEFAULT false;
+-- keep — soatning birinchi nusxasi (avtosaqlash tozalashidan omon qoladi); label — qoʻlda nomlangan nusxa
+ALTER TABLE project_versions ADD COLUMN IF NOT EXISTS keep BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE project_versions ADD COLUMN IF NOT EXISTS label TEXT;
+
+-- bildirishnomalar: who — oluvchi (pochta yoki +998…); kind: mention | reply | assign | status | client | approve
+CREATE TABLE IF NOT EXISTS team_inbox (
+  nid         BIGSERIAL PRIMARY KEY,
+  who         TEXT NOT NULL,
+  owner_id    BIGINT NOT NULL,
+  id          TEXT NOT NULL,
+  kind        TEXT NOT NULL,
+  actor       TEXT NOT NULL,
+  text        TEXT,
+  ref         JSONB,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  read_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS team_inbox_who ON team_inbox (who, nid DESC);
+
+-- buyurtmachi tasdigʻi: qaysi versiyani kim (ismi) maʼqulladi
+CREATE TABLE IF NOT EXISTS project_approvals (
+  aid         BIGSERIAL PRIMARY KEY,
+  owner_id    BIGINT NOT NULL,
+  id          TEXT NOT NULL,
+  version     INT NOT NULL,
+  name        TEXT NOT NULL,
+  note        TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS project_approvals_proj ON project_approvals (owner_id, id, aid);
+
+-- 18.12: Telegram bot — jamoa bildirishnomalari Telegramga (telegram.js)
+CREATE TABLE IF NOT EXISTS tg_links (
+  user_id    BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  chat_id    BIGINT NOT NULL,
+  username   TEXT,
+  linked_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tg_links_chat_idx ON tg_links (chat_id);
+CREATE TABLE IF NOT EXISTS tg_codes (
+  code       TEXT PRIMARY KEY,
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);

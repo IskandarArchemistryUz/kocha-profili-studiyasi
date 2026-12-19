@@ -94,11 +94,12 @@ describe('loyihalar — saqlash va ochish', () => {
     const ck = await login();
     for (let v = 0; v < 7; v++) expect((await save(ck, ID, { base: v, bytes: 1000 + v })).statusCode).toBe(200);
     const vs = (await req('GET', `/projects/${ID}/versions`, null, ck)).json().items;
-    expect(vs.map((x) => x.version)).toEqual([7, 6, 5, 4, 3]);
-    expect(r2.deleted.length).toBe(2);
+    // 18.12: soatning birinchi nusxasi (bu yerda v1) muhim — avtosaqlash tozalashidan omon qoladi
+    expect(vs.map((x) => x.version)).toEqual([7, 6, 5, 4, 3, 1]);
+    expect(r2.deleted.length).toBe(1);
     const old = (await req('GET', `/projects/${ID}?version=4`, null, ck)).json();
     expect(old.version).toBe(4);
-    expect((await req('GET', `/projects/${ID}?version=1`, null, ck)).statusCode).toBe(404);
+    expect((await req('GET', `/projects/${ID}?version=2`, null, ck)).statusCode).toBe(404);
     expect((await req('GET', '/projects', null, ck)).json().usage.bytes).toBe(1006);
   });
   it('ikki qurilma: eski versiyadan saqlash — 409 conflict, ustidan yozilmaydi', async () => {

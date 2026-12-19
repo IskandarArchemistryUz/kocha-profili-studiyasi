@@ -10,14 +10,18 @@ import { getLang } from '../i18n';
 
 export type MemberRole = 'comment' | 'edit';
 export interface Member { email: string; role: MemberRole; added: string }
-export interface ShareState { sk: string | null; link: string | null; members: Member[]; limits: { members: number }; invited?: boolean }
+export type LinkMode = 'view' | 'review';
+export interface ShareState { sk: string | null; link: string | null; linkMode?: LinkMode; members: Member[]; limits: { members: number }; invited?: boolean }
 export interface SharedItem { sk: string; id: string; type: string; name: string; meta: Record<string, unknown>; version: number; updated: string; role: MemberRole; owner: string | null }
 
 const P = (id: string) => `/projects/${encodeURIComponent(id)}/share`;
 export const shareState = (id: string): Promise<ShareState> => api(P(id));
 export const addMember = (id: string, email: string, role: MemberRole): Promise<ShareState> => api(`${P(id)}/members`, 'POST', { email, role, lang: getLang() });
 export const removeMember = (id: string, email: string): Promise<ShareState> => api(`${P(id)}/members?email=${encodeURIComponent(email)}`, 'DELETE');
-export const setLink = (id: string, on: boolean, rotate = false): Promise<ShareState> => api(`${P(id)}/link`, 'POST', { on, rotate });
+export const setLink = (id: string, on: boolean, rotate = false, mode?: LinkMode): Promise<ShareState> => api(`${P(id)}/link`, 'POST', { on, rotate, ...(mode ? { mode } : {}) });
+/** 18.12: aʼzo telefon raqami bilan (+998…) — xat ketmaydi, havolani Telegramda yuborish */
+export const isPhone = (who: string): boolean => who.startsWith('+');
+export const telegramShare = (url: string, text: string): string => `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
 export const sharedWithMe = (): Promise<{ items: SharedItem[] }> => api('/shared');
 export const leave = (sk: string): Promise<{ ok: boolean }> => api(`/collab/${encodeURIComponent(sk)}/leave`, 'POST', {});
 
@@ -33,7 +37,7 @@ export type OpenResult = { id: string; mine: boolean; role: ViaRole | 'owner' };
  */
 export async function openShared(kind: 'sk' | 'token', value: string): Promise<OpenResult> {
   const path = kind === 'sk' ? `/collab/${encodeURIComponent(value)}` : `/link/${encodeURIComponent(value)}`;
-  const r = await api<{ project: CloudItem; role: ViaRole | 'owner'; owner?: string | null }>(path);
+  const r = await api<{ project: CloudItem; role: ViaRole | 'owner'; owner?: string | null; mode?: 'view' | 'review' }>(path);
   const id = r.project.id;
   if (r.role === 'owner') return { id, mine: true, role: 'owner' };
   const cur = await getVia(id);
@@ -41,7 +45,7 @@ export async function openShared(kind: 'sk' | 'token', value: string): Promise<O
   if (!cur && await getProject(id)) return { id, mine: true, role: r.role };
   // jamoa aʼzosi havolani ham ochsa — kuchliroq huquq (sk) saqlanadi
   if (kind === 'token' && cur?.sk) { await download(id); return { id, mine: false, role: cur.role }; }
-  await setVia(id, kind === 'sk' ? { sk: value, role: r.role, owner: r.owner ?? null } : { token: value, role: 'view' });
+  await setVia(id, kind === 'sk' ? { sk: value, role: r.role, owner: r.owner ?? null } : { token: value, role: 'view', mode: r.mode ?? 'view' });
   try { await download(id); } catch (e) { if (!cur) await dropVia(id); throw e; }
   return { id, mine: false, role: r.role };
 }

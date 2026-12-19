@@ -4,7 +4,7 @@
      2) brauzer faylni R2 ga oʻzi yuklaydi
      3) POST /projects/:id/commit { key, base_version, name, type, meta } → versiya +1
    Ikki qurilmada bir vaqtda oʻzgartirilsa — base_version mos kelmaydi → 409 conflict (ustidan yozilmaydi).
-   Oʻchirish — savatga (deleted_at), 30 kundan keyin butunlay. Oxirgi 5 nusxa saqlanadi.
+   Oʻchirish — savatga (deleted_at), 30 kundan keyin butunlay. Oxirgi 5 nusxa saqlanadi; 18.12 dan har soatning birinchi nusxasi (≤48) va nomlangan nusxalar (≤20) ham.
    R2 sozlanmagan boʻlsa — /projects/* → 503. */
 import { randomUUID } from 'node:crypto';
 
@@ -14,6 +14,11 @@ export const PROJECT_DEFAULTS = Object.freeze({
   quotaBytes: 500 * 2 ** 20,   // bir hisob jami ≤ 500 MB (keyin obunaga bogʻlanadi)
   maxProjects: 300,
   keepVersions: 5,
+  /* 18.12 (jamoa, prototip): avtosaqlash har 4 s da versiya yozadi — oxirgi 5 tasi bir necha daqiqani qoplaydi.
+     Shuning uchun har soatning birinchi nusxasi «muhim» (keep) boʻlib qoladi; nomlangan nusxalar alohida. */
+  milestoneMin: 60,
+  keepMilestones: 48,
+  keepLabeled: 20,
   trashDays: 30,
   uploadTtl: 300,              // presigned PUT — 5 daqiqa
   getTtl: 600,                 // presigned GET — 10 daqiqa
@@ -115,11 +120,35 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
   }
   app.get('/projects/:id', guard(async (u, req) => openDoc(u, idOf(req), req.query?.version)));
 
+  /** versiyalar: kim saqlagan (pochta yoki telefon), muhim/nomlangan nusxa */
+  async function versions(ownerId, id) {
+    const { rows } = await db.query(
+      `SELECT v.version, v.bytes, v.created_at, v.keep, v.label, COALESCE(b.email, b.phone) AS by_who
+       FROM project_versions v LEFT JOIN users b ON b.id = v.by_user WHERE v.user_id = $1 AND v.id = $2 ORDER BY v.version DESC`, [ownerId, id]);
+    return rows.map((r) => ({ version: r.version, bytes: Number(r.bytes), created: iso(r.created_at), by: r.by_who ?? null, keep: !!r.keep, label: r.label ?? null }));
+  }
+  /** nusxani nomlash (nomlangan nusxa tozalanmaydi); label null — nomni olib tashlash */
+  async function labelVersion(ownerId, id, version, label) {
+    const v = Number(version);
+    if (!Number.isInteger(v) || v < 1) throw bad('bad_version', 'versiya notoʻgʻri');
+    const l = label == null ? null : String(label).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80) || null;
+    if (l) {
+      const { rows } = await db.query(`SELECT COUNT(*) AS n FROM project_versions WHERE user_id=$1 AND id=$2 AND label IS NOT NULL AND version<>$3`, [ownerId, id, v]);
+      if (Number(rows[0].n) >= c.keepLabeled) throw new ProjectError(403, 'max_labels', `nomlangan nusxalar chegarasi: ${c.keepLabeled}`);
+    }
+    const { rows } = await db.query(`UPDATE project_versions SET label=$4 WHERE user_id=$1 AND id=$2 AND version=$3 RETURNING version`, [ownerId, id, v, l]);
+    if (!rows[0]) throw new ProjectError(404, 'not_found', 'bu nusxa saqlanmagan');
+    return { version: v, label: l };
+  }
   app.get('/projects/:id/versions', guard(async (u, req) => {
     const id = idOf(req);
     if (!(await one(u, id))) throw new ProjectError(404, 'not_found', 'loyiha topilmadi');
-    const { rows } = await db.query(`SELECT version, bytes, created_at FROM project_versions WHERE user_id = $1 AND id = $2 ORDER BY version DESC`, [u.id, id]);
-    return { items: rows.map((r) => ({ version: r.version, bytes: Number(r.bytes), created: iso(r.created_at) })) };
+    return { items: await versions(u.id, id) };
+  }));
+  app.post('/projects/:id/versions/:v/label', guard(async (u, req) => {
+    const id = idOf(req);
+    if (!(await one(u, id))) throw new ProjectError(404, 'not_found', 'loyiha topilmadi');
+    return labelVersion(u.id, id, req.params.v, req.body?.label);
   }));
 
   /* 1) yuklash havolasi */
@@ -179,11 +208,17 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
         if (!PROJECT_TYPES.includes(type)) return { err: bad('bad_type', 'loyiha turi notoʻgʻri') };
         await q.query(`INSERT INTO projects (user_id, id, type, name, meta, version, r2_key, bytes, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9)`, [u.id, id, type, name, JSON.stringify(meta), v, key, h.bytes, t]);
       }
-      await q.query(`INSERT INTO project_versions (user_id, id, version, r2_key, bytes, created_at) VALUES ($1,$2,$3,$4,$5,$6)`, [u.id, id, v, key, h.bytes, t]);
+      // soatning birinchi nusxasi (yoki birinchi versiya) — muhim: avtosaqlash tozalashidan omon qoladi
+      const { rows: ms } = await q.query(`SELECT 1 FROM project_versions WHERE user_id=$1 AND id=$2 AND keep AND created_at > $3 LIMIT 1`, [u.id, id, new Date(t.getTime() - c.milestoneMin * 60e3)]);
+      await q.query(`INSERT INTO project_versions (user_id, id, version, r2_key, bytes, created_at, keep) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [u.id, id, v, key, h.bytes, t, !ms[0]]);
       await q.query(`UPDATE project_versions SET by_user=$4 WHERE user_id=$1 AND id=$2 AND version=$3`, [u.id, id, v, actor.id]);
       await q.query(`DELETE FROM project_uploads WHERE r2_key = $1`, [key]);
-      const { rows: old } = await q.query(`DELETE FROM project_versions WHERE user_id=$1 AND id=$2 AND version <= $3 RETURNING r2_key`, [u.id, id, v - c.keepVersions]);
-      return { v, old: old.map((r) => r.r2_key) };
+      const { rows: old } = await q.query(`DELETE FROM project_versions WHERE user_id=$1 AND id=$2 AND version <= $3 AND NOT keep AND label IS NULL RETURNING r2_key`, [u.id, id, v - c.keepVersions]);
+      const { rows: oldK } = await q.query(
+        `DELETE FROM project_versions WHERE user_id=$1 AND id=$2 AND keep AND label IS NULL AND version <= $3 AND version NOT IN
+           (SELECT version FROM project_versions WHERE user_id=$1 AND id=$2 AND keep AND label IS NULL ORDER BY version DESC LIMIT $4) RETURNING r2_key`,
+        [u.id, id, v - c.keepVersions, c.keepMilestones]);
+      return { v, old: [...old, ...oldK].map((r) => r.r2_key) };
     });
     if (out.err) { await delObj(key); await db.query(`DELETE FROM project_uploads WHERE r2_key = $1`, [key]); throw out.err; }
     for (const k of out.old) await delObj(k);
@@ -230,7 +265,7 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
     for (const g of gone) {
       const { rows: vs } = await db.query(`DELETE FROM project_versions WHERE user_id=$1 AND id=$2 RETURNING r2_key`, [g.user_id, g.id]);
       for (const v of vs) await delObj(v.r2_key);
-      for (const tb of ['project_share', 'project_members', 'project_comments', 'project_assign']) await db.query(`DELETE FROM ${tb} WHERE owner_id=$1 AND id=$2`, [g.user_id, g.id]);
+      for (const tb of ['project_share', 'project_members', 'project_comments', 'project_assign', 'project_approvals', 'team_inbox']) await db.query(`DELETE FROM ${tb} WHERE owner_id=$1 AND id=$2`, [g.user_id, g.id]);
     }
     return { uploads: ups.length, purged: gone.length };
   }
@@ -239,5 +274,5 @@ export function registerProjects(app, { db, requireUser, isOwner, limited, cfg, 
     tm.unref?.();
     app.addHook('onClose', async () => clearInterval(tm));
   }
-  app.decorate('projects', { sweep, openDoc, upload, commit, on: !!c });
+  app.decorate('projects', { sweep, openDoc, upload, commit, versions, labelVersion, on: !!c });
 }
