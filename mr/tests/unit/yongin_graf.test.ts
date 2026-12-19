@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { fillSlits } from '../../src/core/landscape';
+import { innerTrack, joinNet, netSplit, uBends } from '../../src/core/firenet';
 import { generate, DEFAULT_GEN } from '../../src/core/generator';
 import { yardHard } from '../../src/core/landscape';
 import {
@@ -258,5 +260,28 @@ describe('kichik yopiq kvartal: hovliga oʻtish (19.12)', () => {
     expect(ar.length).toBe(2);
     const c = ar.map(x => x.ring.reduce((t, q) => [t[0] + q[0] / x.ring.length, t[1] + q[1] / x.ring.length], [0, 0]));
     expect(Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1])).toBeGreaterThan(50);   // qarama-qarshi
+  });
+});
+
+describe('notekis uchastka va tor burilishlar (19.12)', () => {
+  it('tor tirqish (≤ 6 m) yoʻlak hisobida yopiladi, keng oʻyiq va tirqishsiz kontur — oʻzgarishsiz', () => {
+    const A = (r: [number, number][]) => Math.abs(r.reduce((t, p, i) => { const q = r[(i + 1) % r.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+    const notch = (w: number): [number, number][] => [[0, 0], [50, 0], [50, 60], [50 + w, 60], [50 + w, 0], [120, 0], [120, 100], [0, 100]];
+    const slit = fillSlits([notch(4)]); expect(A(slit[0] as [number, number][])).toBeGreaterThan(12000 - 15);
+    const wide = [notch(12)]; expect(fillSlits(wide)).toBe(wide);
+    const sq: [number, number][][] = [[[0, 0], [100, 0], [100, 100], [0, 100]]]; expect(fillSlits(sq)).toBe(sq);
+  });
+  it('uzuq guruhlar toʻgʻri burchakli ulanadi, yaxlit tarmoq oʻzgarmaydi', () => {
+    const box: [number, number][] = [[-100, -100], [200, -100], [200, 200], [-100, 200]];
+    const two: [[number, number], [number, number]][] = [[[0, 0], [60, 0]], [[0, 30], [60, 30]]];
+    expect(netSplit(two)).toBe(true); const j = joinNet(two, [], box, [], 4.2);
+    expect(netSplit(j)).toBe(false);
+    for (const [a, b] of j) expect(Math.min(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))).toBeLessThan(0.01);
+    expect(j.length).toBe(4);   // ikki uch juftlanib halqa boʻladi
+  });
+  it('180° burilish: mashina izi sigʻmasa ichki kengaytma, keng burilishda — yoʻq', () => {
+    const U = (L: number): [[number, number], [number, number]][] => [[[0, 0], [60, 0]], [[0, 0], [0, L]], [[0, L], [60, L]]];
+    expect(uBends(U(17.4), 4.2).length).toBe(1); expect(uBends(U(30), 4.2).length).toBe(0);
+    const Ro = 17.4 / 2 + 2.1; expect(Ro - innerTrack(Ro)).toBeGreaterThan(4.2);
   });
 });

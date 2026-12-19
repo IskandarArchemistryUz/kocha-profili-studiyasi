@@ -138,3 +138,105 @@ export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][],
   }).filter(s => len(s) >= 3);
   return segs;
 }
+
+/**
+ * 19.12: bir-biridan uzoq binolarda oʻq chiziqlari alohida guruhlarga boʻlinib qoladi — graf tanlovi uzuq tarmoqni qabul qilmasdi va
+ * boʻlaklar qiya bogʻlovchi bilan ulanardi. Guruhlar kesmaga tik (yoki uning davomi boʻyicha) eng qisqa toʻgʻri bilan ulanadi; ikki boʻsh
+ * uchni tutashtiradigan bogʻlovchi afzal. Keyin ≤ LOOP_MAX oraliqdagi boʻsh uchlar juftlanib halqaga aylanadi (ikki 12 × 12 m aylanish
+ * maydonchasidan kam qoplama). Tarmoq allaqachon yaxlit boʻlsa — oʻzgarishsiz.
+ */
+const LOOP_MAX = 45, JOIN_MAX = 80;
+function netGroups(S: Seg[]): number[] { const id = S.map((_, i) => i), root = (i: number): number => (id[i] === i ? i : (id[i] = root(id[i])));
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++)
+      if (cross(S[i], S[j]) != null || S[i].some(p => segD(p, S[j][0], S[j][1]) < 0.6) || S[j].some(p => segD(p, S[i][0], S[i][1]) < 0.6)) id[root(i)] = root(j);
+    return S.map((_, i) => root(i));
+}
+/** tarmoq bir nechta alohida guruhdan iboratmi */
+export const netSplit = (S: Seg[]): boolean => S.length > 1 && new Set(netGroups(S)).size > 1;
+export function joinNet(segs: Seg[], bld: XY[][], outer: XY[], park: XY[][], w: number): Seg[] {
+  if (segs.length < 2) return segs;
+  const groups = netGroups;
+  const S = segs.slice(), gapB = w / 2 + 5;   // bogʻlovchi cheti devordan ≥ 5 m
+  const clear = (a: XY, b: XY) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= l + 0.5; t += 0.5) { const k = Math.min(1, t / (l || 1)), q: XY = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    if (!pointIn(q, [outer]) || ringD(q, outer) < w / 2 || bld.some(r => pointIn(q, [r]) || ringD(q, r) < gapB) || park.some(r => pointIn(q, [r]) || ringD(q, r) < w / 2)) return false; } return true; };
+  const free = (p: XY, k: number) => ringD(p, outer) > 1 && !S.some((s, j) => j !== k && segD(p, s[0], s[1]) < 0.6);
+  for (let guard = 0; guard < 40; guard++) {
+    const G = groups(S); if (new Set(G).size < 2) break;
+    let best: { a: XY; b: XY; c: number; i: number } | null = null;
+    for (let i = 0; i < S.length; i++) {
+      const s = S[i], u = dirOf(s), L = len(s), pts: [XY, boolean][] = [[s[0], free(s[0], i)], [s[1], free(s[1], i)]];
+      for (let t = 5; t < L - 4; t += 5) pts.push([[s[0][0] + u[0] * t, s[0][1] + u[1] * t], false]);
+      for (const [p, f] of pts) for (const v of [[-u[1], u[0]], [u[1], -u[0]], u, [-u[0], -u[1]]] as XY[]) for (let j = 0; j < S.length; j++) {
+        if (G[j] === G[i]) continue;
+        const t = cross([p, [p[0] + v[0] * JOIN_MAX, p[1] + v[1] * JOIN_MAX]], S[j]); if (t == null || t < 0.3) continue;
+        let q: XY = [p[0] + v[0] * t, p[1] + v[1] * t]; const e = S[j].find(x => Math.hypot(x[0] - q[0], x[1] - q[1]) < 1); if (e) q = e;
+        const c = t - (f ? 12 : 0) - (e && free(e, j) ? 12 : 0);
+        if ((!best || c < best.c - 1e-6) && clear(p, q)) best = { a: p, b: q, c, i };
+      }
+    }
+    if (!best) break;
+    // bogʻlovchi boshqa chiziqning uchidan ≤ 5 m narida tushsa — oʻz uchimiz shu tekislikka suriladi (mayda zinapoya qolmasin)
+    const { a, b, i } = best, s = S[i], u = dirOf(s), k = s[0] === a ? 0 : s[1] === a ? 1 : -1;
+    const near = k < 0 ? null : S.flatMap((x, j) => (groups(S)[j] === groups(S)[i] ? [] : x.map(e => ({ e, d: (e[0] - b[0]) * u[0] + (e[1] - b[1]) * u[1], h: Math.hypot(e[0] - b[0], e[1] - b[1]) })))).filter(x => x.h > 0.3 && x.h <= 5 && Math.abs(Math.abs(x.d) - x.h) < 0.3).sort((x, y) => x.h - y.h)[0];
+    if (near) { const a2: XY = [a[0] + u[0] * near.d, a[1] + u[1] * near.d], ns: Seg = k === 0 ? [a2, s[1]] : [s[0], a2]; if (clear(a2, near.e) && clear(a, a2)) { S[i] = ns; S.push([a2, near.e]); continue; } }
+    S.push([a, b]);
+  }
+  // boʻsh uchlar juftlanadi: eng yaqinidan boshlab
+  for (let guard = 0; guard < 20; guard++) {
+    const E = S.flatMap((s, i) => s.filter(p => free(p, i))); let best: { a: XY; b: XY; d: number } | null = null;
+    for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const d = Math.hypot(E[i][0] - E[j][0], E[i][1] - E[j][1]); if (d > 3 && d <= LOOP_MAX && (!best || d < best.d) && !S.some(s => s.includes(E[i]) && s.includes(E[j])) && clear(E[i], E[j])) best = { a: E[i], b: E[j], d }; }
+    if (!best) break; S.push([best.a, best.b]);
+  }
+  // yakka qolgan boʻsh uch — oʻz kesmasiga tik yoʻnalishda ≤ LOOP_MAX dagi yoʻlakka (halqa: aylanish maydonchasi kerak emas)
+  for (let i = 0, n = S.length; i < n; i++) for (const p of S[i]) {
+    if (!free(p, i)) continue;
+    const u = dirOf(S[i]); let best: { q: XY; t: number } | null = null;
+    for (const v of [[-u[1], u[0]], [u[1], -u[0]]] as XY[]) for (let j = 0; j < S.length; j++) {
+      if (j === i) continue; const t = cross([p, [p[0] + v[0] * LOOP_MAX, p[1] + v[1] * LOOP_MAX]], S[j]); if (t == null || t < 3 || (best && t >= best.t)) continue;
+      let q: XY = [p[0] + v[0] * t, p[1] + v[1] * t]; const e = S[j].find(x => Math.hypot(x[0] - q[0], x[1] - q[1]) < 1); if (e) q = e;
+      if (clear(p, q)) best = { q, t };
+    }
+    if (best) S.push([p, best.q]);
+  }
+  return S;
+}
+
+/** hisobiy yongʻin avtomobili: eni va orqa oʻqdan old bampergacha, m — ANDOZA (umumiy uzunligi ≈ 11 m), meʼyor emas */
+export const TRUCK_W = 2.5, TRUCK_F = 7.5;
+/** tashqi radiusi Ro boʻlgan burilishda mashinaning ichki izi radiusi, m */
+export const innerTrack = (Ro: number): number => Math.sqrt(Math.max(0, Ro * Ro - TRUCK_F * TRUCK_F)) - TRUCK_W;
+/**
+ * 19.12: 180° burilish (ketma-ket ikki burchak, oraligʻi ≤ 20 m) — mashina izi yoʻlakdan keng (5–6 m). Ichki tomon kengaytiriladi:
+ * tashqi chet oʻzgarmaydi, ichki chet — mashina izi yoyi, toʻgʻri yoʻlakka 8 m da ravon qaytadi. Iz yoʻlakka sigʻsa — kerak emas.
+ */
+export function uBends(segs0: Seg[], w: number): XY[][] {
+  // graf kesmalari mayda boʻlaklarga boʻlingan — tarmoqlanishsiz, bir chiziqdagi qoʻshnilar birlashtiriladi
+  // (avval oʻq uchlari kesishmaga keltiriladi: chizishda burchak toʻlsin deb w/2 ga oshirilgan)
+  const trim = (s: Seg, i: number): Seg => { const L = len(s), u = dirOf(s), ts = segs0.flatMap((q, j) => { const t = j === i ? null : cross(s, q); return t == null ? [] : [t]; }), lim = w / 2 + 0.5;
+    const lo = Math.min(...ts.filter(t => t <= lim), Infinity), hi = Math.max(...ts.filter(t => L - t <= lim), -Infinity), P = (t: number): XY => [s[0][0] + u[0] * t, s[0][1] + u[1] * t];
+    return [Number.isFinite(lo) ? P(lo) : s[0], Number.isFinite(hi) ? P(hi) : s[1]]; };
+  const segs = segs0.map(trim).filter(s => len(s) > 0.05), same = (p: XY, q: XY) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3;
+  for (let ch = true; ch;) {
+    ch = false;
+    m: for (let i = 0; i < segs.length; i++) for (const k of [0, 1] as const) {
+      const p = segs[i][k], N = segs.map((_, j) => j).filter(j => j !== i && segD(p, segs[j][0], segs[j][1]) < 0.3); if (N.length !== 1) continue;
+      const j = N[0], x = segs[j], e = same(x[0], p) ? 1 : same(x[1], p) ? 0 : null; if (e == null) continue;
+      const u = dirOf(segs[i]), v = dirOf(x); if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.02) continue;
+      segs[i] = k === 0 ? [x[e], segs[i][1]] : [segs[i][0], x[e]]; segs.splice(j, 1); ch = true; break m;
+    }
+  }
+  const out: XY[][] = [], at = (p: XY, s: Seg) => segs.filter(x => x !== s && segD(p, x[0], x[1]) < 0.3);
+  for (const s of segs) {
+    const L = len(s), Ro = L / 2 + w / 2; if (L < w + 4 || L > 20) continue;
+    const A = at(s[0], s), Z = at(s[1], s); if (A.length !== 1 || Z.length !== 1) continue;
+    const u = dirOf(s), away = (x: Seg, p: XY): { v: XY; l: number } | null => { const k = same(x[0], p) ? 1 : same(x[1], p) ? 0 : null; if (k == null) return null; const l = len(x) || 1; return { v: [(x[k][0] - p[0]) / l, (x[k][1] - p[1]) / l], l }; };
+    const a = away(A[0], s[0]), z = away(Z[0], s[1]); if (!a || !z || a.v[0] * z.v[0] + a.v[1] * z.v[1] < 0.99 || Math.abs(a.v[0] * u[0] + a.v[1] * u[1]) > 0.1 || Math.min(a.l, z.l) < Ro + 8) continue;
+    const Ri = innerTrack(Ro), hw = L / 2 - w / 2; if (Ri < 1 || Ri >= hw - 0.1) continue;
+    const n = a.v, m: XY = [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2], c0 = Ro - w / 2, P = (x: number, y: number): XY => [m[0] + u[0] * x + n[0] * (c0 + y), m[1] + u[1] * x + n[1] * (c0 + y)];
+    const r: XY[] = [], N = 16, q = hw + w / 2;   // tashqi yarim yoy yoʻlak oʻqigacha — faqat ichki qism qoʻshiladi
+    r.push(P(q, 8)); for (let i = 0; i <= N; i++) { const t = Math.PI * i / N; r.push(P(Math.cos(t) * q, -Math.sin(t) * q)); } r.push(P(-q, 8), P(-hw, 8));
+    for (let i = N; i >= 0; i--) { const t = Math.PI * i / N; r.push(P(Math.cos(t) * Ri, -Math.sin(t) * Ri)); } r.push(P(hw, 8));
+    out.push(r);
+  }
+  return out;
+}
