@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { yardHard } from '../../src/core/landscape';
 import {
   buildPlanarGraph,
   extractFacadeDemands,
@@ -234,5 +235,14 @@ describe('firegraph: yongʻin yoʻlagi planar grafi va tanlash', () => {
     expect(q.narrowGreenStrips).toBe(1);
     expect(q.obliqueShare).toBeGreaterThan(0.1);
     expect(q.uncoveredFacades).toBe(demands.length);
+  });
+});
+
+describe('keng yashil alleya: maysa hisobi (19.12)', () => {
+  it('alleyGrass — tasmalar yuzasi toʻliq (yopilmagan halqa ham), aylanish maydonchasi ayiriladi, qattiq qism bilan jami yoʻlakka teng', () => {
+    const R = (x0: number, y0: number, x1: number, y1: number) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]] as [number, number][][];
+    const y = { fire: { lane: [R(0, 0, 100, 13)], turns: [R(88, 0.5, 100, 12.5)], alley: [{ band: [R(0, 0, 100, 4.4), R(0, 8.6, 100, 13)], axis: [[0, 6.5], [100, 6.5]] }] }, paving: [], paths: [] } as any;
+    const h = yardHard(y);
+    expect(h.fire).toBeCloseTo(1300, 3); expect(h.alley).toBeCloseTo(880 - 12 * (3.9 * 2), 3);
   });
 });

@@ -270,7 +270,10 @@ export const soilOf = (doc: Project): number => doc.settings.soil ?? SOIL_DEF;
 const HARD = new WeakMap<Yard, { pave: number; fire: number; alley: number }>();
 /** 19.12: keng alleyaning yuk koʻtaradigan maysa qismi — yongʻin yoʻlagi ichida, qattiq qoplama va aylanish maydonchasidan tashqari */
 export function alleyGrass(y: Yard): MultiPolygon {
-  const cl = (x: XY[][][] | undefined) => (x ?? []).filter(p => p[0]?.length >= 3).map(p => p.map(r => close(open(r as [number, number][])))) as MultiPolygon;
+  // halqa yopiq ham, yopilmagan ham kelishi mumkin; mm ga yaxlitlash — ustma-ust chetlarda polygon-clipping aniqligi
+  const mm = (p: XY): XY => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000];
+  const ring = (r0: XY[]) => { const r = r0.map(mm), z = r[r.length - 1]; return r.length > 1 && r[0][0] === z[0] && r[0][1] === z[1] ? r.map(p => [p[0], p[1]] as [number, number]) : close(r); };
+  const cl = (x: XY[][][] | undefined) => (x ?? []).filter(p => p[0]?.length >= 3).map(p => p.map(ring)) as MultiPolygon;
   const band = (y.fire?.alley ?? []).flatMap(a => cl(a.band)), turns = cl(y.fire?.turns); if (!band.length) return [];
   const g = tryOp(() => polygonClipping.intersection(safeUnion(band), cl(y.fire!.lane)), [] as MultiPolygon);
   return g.length && turns.length ? tryOp(() => polygonClipping.difference(g, turns), g) : g;
