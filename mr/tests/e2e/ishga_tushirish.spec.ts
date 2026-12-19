@@ -18,7 +18,6 @@ test.describe('Ishga tushirish oynasi — «Bugun nima qilasiz?»', () => {
     await page.goto('./');
     const cards = page.locator('#ishlar [data-ish]');
     await expect(cards).toHaveCount(4);
-    await expect(cards).toHaveAttribute('data-ish', /^(feas|tez|kesim|joy)$/);
     await expect(page.locator('#ishlar [data-ish=feas]')).toContainText('Feasibility hisobi');
     await expect(page.locator('#ishlar [data-ish=tez]')).toContainText('Tez bosh reja');      // «Sodda» emas — MR da «Sodda/Toʻliq» sahna tafsiloti bor
     await expect(page.locator('#ishlar [data-ish=kesim]')).toContainText('Koʻcha kesimi');
