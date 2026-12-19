@@ -28,7 +28,8 @@ export function registerTelegram(app, { db, requireUser, limited, cfg = null, ap
     let j = null; try { j = await r.json(); } catch { /* boʻsh javob */ }
     return { status: r.status, ok: !!j?.ok, body: j };
   };
-  const say = (chatId, text, extra = {}) => api('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+  // chat_id BIGINT: pg uni satr qilib qaytaradi; Telegram id lari 52 bitdan oshmaydi
+  const say = (chatId, text, extra = {}) => api('sendMessage', { chat_id: Number(chatId), text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
 
   const guard = (fn) => async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
