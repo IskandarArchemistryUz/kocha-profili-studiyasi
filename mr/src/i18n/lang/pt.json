@@ -10512,5 +10512,17 @@
 "v${v} ni maʼqulladi": "aprovou v${v}",
 "«${n}» loyihasiga taklif — Archemistry Lab": "Convite para o projeto “${n}” — Archemistry Lab",
 "«${n}» — koʻrib chiqish uchun": "“${n}” — para revisão",
-"✓ Maʼqulladim": "✓ Aprovar"
+"✓ Maʼqulladim": "✓ Aprovar",
+"Ukraina · DBN": "Ucrânia · DBN",
+"ДБН Б.2.2-12:2019: majburiy, tavsiya va tekshirilmagan qoidalar; Oʻzbekiston meʼyorlari koʻrsatilmaydi. Prototip.": "DBN B.2.2-12:2019: regras obrigatórias, recomendadas e não verificadas; as normas do Uzbequistão não são exibidas. Protótipo.",
+"Ukraina toʻplami (PROTOTIP): ДБН Б.2.2-12:2019 qoidalari — majburiy, tavsiya va tekshirilmagan; Oʻzbekiston meʼyorlari bu toʻplamda koʻrsatilmaydi.": "Conjunto da Ucrânia (PROTÓTIPO): regras DBN B.2.2-12:2019 — obrigatórias, recomendadas e não verificadas; as normas do Uzbequistão não são exibidas.",
+"tekshirilmagan": "não verificado",
+"Uchastka qurilish zichligi (DBN)": "Taxa de ocupação do lote (DBN)",
+"Qizil chiziqdan chekinish (DBN)": "Recuo da linha vermelha (DBN)",
+"Koʻkalamzorlashtirish (DBN)": "Áreas verdes (DBN)",
+"Bolalar va kattalar maydonchalari (DBN)": "Parques infantis e áreas de descanso (DBN)",
+"Binolar orasidagi yongʻin masofasi (DBN)": "Distância de segurança contra incêndio entre edifícios (DBN)",
+"Derazali fasadlar orasidagi maishiy masofa (DBN)": "Distância de privacidade entre fachadas com janelas (DBN)",
+"Avtomobil joylari (DBN)": "Vagas de estacionamento (DBN)",
+"Aholi zichligi: yakka va bloklangan uylar (DBN)": "Densidade populacional: moradias isoladas e geminadas (DBN)"
 }

@@ -73,7 +73,7 @@ export type EdgeKind = 'kocha' | 'qoshni';
 /** 2-jadval: chegara turi va tarz boʻyicha talab, m */
 export function boundaryNeed(kind: EdgeKind, H: number, longWin: boolean, azDeg: number, set?: NormSet): number {
   // 11.11: xalqaro andoza — koʻcha tomoni meʼyorlanmaydi (0: chaqiruvchi qoʻlda berilgan chekinishni oladi), qoʻshni tomoni ADG 3F-1 (orasining yarmi)
-  if (set === 'intl') return kind === 'kocha' ? 0 : intlSideSetback(H, longWin);
+  if (set === 'intl' || set === 'UA') return kind === 'kocha' ? 0 : intlSideSetback(H, longWin);
   if (kind === 'kocha') return H * 0.25;
   return longWin ? H * kyOf(azDeg) / 2 : Math.max(6, H * 0.25);
 }

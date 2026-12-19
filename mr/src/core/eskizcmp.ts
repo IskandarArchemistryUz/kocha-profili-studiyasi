@@ -9,6 +9,7 @@ import type { Project } from './doc';
 import type { Derived } from './derive';
 import { abroadRules, CONCEPT_NOTE, type Result } from '../norms/rules';
 import { siteCondResults } from '../norms/sitecond';
+import { uaResults } from '../norms/ua';
 import { placeOf } from './place';
 import { projectEstimate, feasQuantities } from './cost';
 import { feasibility } from './feas';
@@ -33,7 +34,7 @@ export function quickRules(doc: Project, d: Derived, results: Result[]): Result[
   const concept = ns === 'UZ' && doc.settings.concept === true;
   return abroadRules(results, ns, doc.settings.normOn)
     .map(r => concept && r.status === 'fail' ? { ...r, status: 'review' as const, note: CONCEPT_NOTE } : r)
-    .concat(siteCondResults(d, doc));
+    .concat(siteCondResults(d, doc), ns === 'UA' ? uaResults(d, doc) : []);
 }
 
 export function cmpKpi(doc: Project, d: Derived, results: Result[]): CmpKpi {

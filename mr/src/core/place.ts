@@ -17,7 +17,7 @@ export interface Place {
   /** janubiy yarimshar — fasllar 6 oyga siljiydi */
   south: boolean;
   /** meʼyorlar profili: 'UZ' — ShNQ/QMQ; 'intl' — xalqaro andozalar */
-  norms: 'UZ' | 'intl';
+  norms: 'UZ' | 'intl' | 'UA';
 }
 
 const cache = new Map<string, Place>();
@@ -31,7 +31,7 @@ export function placeOf(lng: number, lat: number): Place {
     const z = ct.getTimezone(tz), id = z?.countries?.[0] ?? null;
     if (id) { country = id; countryName = ct.getCountry(id)?.name ?? null; }
   } catch { /* */ }
-  const p: Place = { tz, country, countryName, south: lat < 0, norms: country === 'UZ' ? 'UZ' : 'intl' };
+  const p: Place = { tz, country, countryName, south: lat < 0, norms: country === 'UZ' ? 'UZ' : country === 'UA' ? 'UA' : 'intl' };   // 17.12.2026: UA — DBN toʻplami (PROTOTIP, norms/ua.ts)
   cache.set(k, p); return p;
 }
 

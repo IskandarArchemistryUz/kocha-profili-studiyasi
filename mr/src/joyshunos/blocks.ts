@@ -97,7 +97,7 @@ export interface BlockInput {
   /** janubiy yarimshar (soya sanasi yozuvi) */
   south?: boolean;
   /** meʼyorlar profili: 'UZ' — ShNQ meʼyor; 'intl' — ShNQ qiymatlari faqat andoza, «jiddiy» oʻrniga «eʼtibor» */
-  norms?: 'UZ' | 'intl';
+  norms?: 'UZ' | 'intl' | 'UA';
 }
 
 /** Bloklar va har birida 14 koʻrsatkich */
@@ -176,7 +176,7 @@ export function blocksOf(I: BlockInput): Block[] {
       const fw = (['L', 'R'] as const).map(sd => S.filter(s => { const v = freeOf(s, sd); return v != null && v <= FRONT_SETBACK; }).length / S.length), m = Math.min(...fw);
       cells.fasad = cell(m >= WALL_OK ? 'g' : m >= WALL_MID ? 'w' : 'c', pc(m), 'Fasad koʻcha boʻyida: chap ${l}, oʻng ${r}', { l: pc(fw[0]), r: pc(fw[1]) }, 'andoza: ≥ 80 % (SmartCode T5); qatnov chetidan ≤ 15 m', 'taxmin');
     }
-    if (I.norms === 'intl') for (const d of INDS) { const c = cells[d.id]; if (c.src.startsWith('ShNQ')) { c.src = SHNQ_ABROAD; if (c.lv === 'c') c.lv = 'w'; } }
+    if (I.norms && I.norms !== 'UZ') for (const d of INDS) { const c = cells[d.id]; if (c.src.startsWith('ShNQ')) { c.src = SHNQ_ABROAD; if (c.lv === 'c') c.lv = 'w'; } }
     const worst = worstOf(INDS.map(d => cells[d.id].lv));
     return { i, s0, s1, len: L, sl: idx, cells, worst };
   });

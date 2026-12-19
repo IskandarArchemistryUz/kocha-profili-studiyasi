@@ -11,10 +11,24 @@
  * > 25 m (9+): 12 / 6 m. Izoh: bir uchastkadagi binolar orasi — talablar yigʻindisi (3F.2-rasm).
  * 11.11: asl PDF (planning.nsw.gov.au, Part 3 «Siting the development») bilan solishtirildi — mos.
  */
-export type NormSet = 'UZ' | 'intl';
+export type NormSet = 'UZ' | 'intl' | 'UA';
 /** A — fizik va xavfsizlik; B — mintaqaviy siyosat (UZ/MDH); C — loyiha konverti (zonalash); D — cheklovlar (zona va bufer) */
 export type RuleKind = 'A' | 'B' | 'C' | 'D';
-export type Level = 'majburiy' | 'tavsiya' | 'andoza' | 'ochiq';
+export type Level = 'majburiy' | 'tavsiya' | 'andoza' | 'ochiq' | 'tekshirilmagan';
+
+/**
+ * 17.12.2026 (PROTOTIP, egasi: «Ukraina normasini saytga qanday koʻrsatamiz; oʻzbek normasi bilan aralashmasin»): UA toʻplami —
+ * Ukraina DBN qoidalari (norms/ua.ts). Oʻzbekiston qoidalari bu toʻplamda umuman koʻrsatilmaydi (abroadRules: UA — olib tashlanadi),
+ * generator geometriyasi — xalqaro andoza (geomSet). Har qoida darajasi:
+ *  majburiy — DBN normativ qiymati, matn bilan tekshirilgan; tavsiya — DBN «рекомендовані» jadvali;
+ *  tekshirilmagan — qiymat DBN dan, lekin qoʻllanish sharti (zona, yongʻin darajasi, derazali fasad) loyihada maʼlum emas.
+ */
+export const UA_LEVEL: Readonly<Record<string, Level>> = {
+  'ua-cover-62': 'majburiy', 'ua-redline-6117': 'majburiy', 'ua-green-82': 'majburiy', 'ua-play-64': 'majburiy',
+  'ua-fire-152': 'tekshirilmagan', 'ua-gap-6118': 'tekshirilmagan', 'ua-park-105': 'tekshirilmagan', 'ua-density-66': 'tavsiya',
+};
+/** generator va masofa geometriyasi uchun toʻplam: UA — xalqaro andoza (ADG) geometriyasi, ShNQ qiymatlari ishlatilmaydi */
+export const geomSet = (s: NormSet): 'UZ' | 'intl' => s === 'UA' ? 'intl' : s;
 
 export const RULE_KIND: Readonly<Record<string, RuleKind>> = {
   // A — fizik va xavfsizlik
@@ -37,6 +51,7 @@ export const RULE_KIND: Readonly<Record<string, RuleKind>> = {
 export const UZ_TAVSIYA: ReadonlySet<string> = new Set(['street-overlap', 'szz-belt']);
 
 export function levelOf(id: string, set: NormSet): Level | null {
+  if (set === 'UA') return UA_LEVEL[id] ?? (RULE_KIND[id] ? 'ochiq' : null);
   const k = RULE_KIND[id]; if (!k) return null;
   if (set === 'UZ') return UZ_TAVSIYA.has(id) ? 'tavsiya' : 'majburiy';
   return k === 'B' ? 'ochiq' : 'tavsiya';
@@ -67,7 +82,7 @@ export function adgMaxH(d: number, hab = true): number {
  * intl: ADG — uzun tomonlar (derazali) hab, torets — non.
  */
 export function facingMaxH(set: NormSet | undefined, d: number, long: boolean, k2: number): number {
-  if (set === 'intl') return adgMaxH(d, long);
+  if (set === 'intl' || set === 'UA') return adgMaxH(d, long);
   return long ? d / k2 : d < 6 ? 0 : d / 0.3 / k2;
 }
 

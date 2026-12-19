@@ -1557,5 +1557,5 @@ export function fitLines(s: string, w: number, fs: number, maxLines: number, min
 /** Shtampdagi meʼyorlar qatori (meʼyorlar toʻplami, 3-bosqich 4-band) — Varaqlar va Chizmadon albomida bir xil */
 export function normLine(doc: Project, tr: (s: string) => string = s => s): string {
   const nset = doc.settings.normSet ?? placeOf(doc.origin[0], doc.origin[1]).norms, concept = normConcept(doc), sc = doc.settings.siteCond;
-  return `${tr('Meʼyorlar')}: ${nset === 'UZ' ? tr('Oʻzbekiston · ShNQ') + (concept ? ` (${tr('konsepsiya rejimi')})` : '') : `${tr('Xalqaro andoza')} (NSW ADG 3F-1)`}${sc ? ` + ${tr('uchastka shartlari')}${sc.src ? ` — ${tr('manba')}: ${sc.src}` : ''}` : ''}`;
+  return `${tr('Meʼyorlar')}: ${nset === 'UZ' ? tr('Oʻzbekiston · ShNQ') + (concept ? ` (${tr('konsepsiya rejimi')})` : '') : nset === 'UA' ? `${tr('Ukraina · DBN')} (ДБН Б.2.2-12:2019)` : `${tr('Xalqaro andoza')} (NSW ADG 3F-1)`}${sc ? ` + ${tr('uchastka shartlari')}${sc.src ? ` — ${tr('manba')}: ${sc.src}` : ''}` : ''}`;
 }

@@ -100,7 +100,7 @@ export function squareSections(S: GenSection[], D: number, notes: string[]): Gen
  */
 export function avoidObstacles(S: GenSection[], obs: Obstacle3[], minF: number, floorH: number, notes: string[], gap = 6, k2 = 2, set?: NormSet): GenSection[] {
   // 11.11 (norms/sets): xalqaro toʻplamda — ADG 3F-1: orasi = ikkala binoning oʻz ulushlari yigʻindisi (6 / 9 / 12 m balandlik boʻyicha)
-  const intl = set === 'intl';
+  const intl = set === 'intl' || set === 'UA';
   if (!obs.length) return S;
   const bufs: Polygon[] = obs.map(o => P(o.gap === 0 ? o.ring : buffer(o.ring, o.gap ?? gap)));
   let clipped = 0, removed = 0, capped = 0; const out: GenSection[] = [];
