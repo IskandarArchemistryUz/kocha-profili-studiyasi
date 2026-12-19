@@ -10512,5 +10512,19 @@
 "v${v} ni maʼqulladi": "v${v} sürümünü onayladı",
 "«${n}» loyihasiga taklif — Archemistry Lab": "«${n}» projesine davet — Archemistry Lab",
 "«${n}» — koʻrib chiqish uchun": "«${n}» — inceleme için",
-"✓ Maʼqulladim": "✓ Onaylıyorum"
+"✓ Maʼqulladim": "✓ Onaylıyorum",
+"Ukraina · DBN": "Ukrayna · DBN",
+"ДБН Б.2.2-12:2019: majburiy, tavsiya va tekshirilmagan qoidalar; Oʻzbekiston meʼyorlari koʻrsatilmaydi. Prototip.": "DBN B.2.2-12:2019: zorunlu, önerilen ve doğrulanmamış kurallar; Özbekistan normları gösterilmez. Prototip.",
+"Ukraina toʻplami (PROTOTIP): ДБН Б.2.2-12:2019 qoidalari — majburiy, tavsiya va tekshirilmagan; Oʻzbekiston meʼyorlari bu toʻplamda koʻrsatilmaydi.": "Ukrayna seti (PROTOTİP): DBN B.2.2-12:2019 kuralları — zorunlu, önerilen ve doğrulanmamış; Özbekistan normları gösterilmez.",
+"tekshirilmagan": "doğrulanmadı",
+"Uchastka qurilish zichligi (DBN)": "Parsel taban alanı oranı (DBN)",
+"Qizil chiziqdan chekinish (DBN)": "Kırmızı hattan çekme mesafesi (DBN)",
+"Koʻkalamzorlashtirish (DBN)": "Yeşillendirme (DBN)",
+"Bolalar va kattalar maydonchalari (DBN)": "Çocuk ve yetişkin dinlenme alanları (DBN)",
+"Binolar orasidagi yongʻin masofasi (DBN)": "Binalar arası yangın mesafesi (DBN)",
+"Derazali fasadlar orasidagi maishiy masofa (DBN)": "Pencereli cepheler arası mahremiyet mesafesi (DBN)",
+"Avtomobil joylari (DBN)": "Otopark yerleri (DBN)",
+"Aholi zichligi: yakka va bloklangan uylar (DBN)": "Nüfus yoğunluğu: müstakil ve sıra evler (DBN)",
+"Bu loyiha DBN toʻplami chiqishidan oldin saqlangan — avvalgidek xalqaro andozada qoldi.": "Bu proje DBN seti çıkmadan önce kaydedildi; eskisi gibi uluslararası şablonda kaldı.",
+"DBN ga oʻtish": "DBN’ye geç"
 }

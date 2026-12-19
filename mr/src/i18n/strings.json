@@ -10513,6 +10513,20 @@
 "v${v} ni maʼqulladi": ["","approved v${v}","одобрил(а) v${v}"],
 "«${n}» loyihasiga taklif — Archemistry Lab": ["","Invitation to project “${n}” — Archemistry Lab","Приглашение в проект «${n}» — Archemistry Lab"],
 "«${n}» — koʻrib chiqish uchun": ["","“${n}” — for review","«${n}» — на рассмотрение"],
-"✓ Maʼqulladim": ["","✓ Approve","✓ Одобряю"]
+"✓ Maʼqulladim": ["","✓ Approve","✓ Одобряю"],
+"Ukraina · DBN": ["","Ukraine · DBN","Украина · ДБН"],
+"ДБН Б.2.2-12:2019: majburiy, tavsiya va tekshirilmagan qoidalar; Oʻzbekiston meʼyorlari koʻrsatilmaydi. Prototip.": ["","DBN B.2.2-12:2019: mandatory, recommended and unverified rules; Uzbekistan codes are not shown. Prototype.","ДБН Б.2.2-12:2019: обязательные, рекомендуемые и непроверенные правила; нормы Узбекистана не показываются. Прототип."],
+"Ukraina toʻplami (PROTOTIP): ДБН Б.2.2-12:2019 qoidalari — majburiy, tavsiya va tekshirilmagan; Oʻzbekiston meʼyorlari bu toʻplamda koʻrsatilmaydi.": ["","Ukraine set (PROTOTYPE): DBN B.2.2-12:2019 rules — mandatory, recommended and unverified; Uzbekistan codes are not shown in this set.","Набор Украины (ПРОТОТИП): правила ДБН Б.2.2-12:2019 — обязательные, рекомендуемые и непроверенные; нормы Узбекистана в этом наборе не показываются."],
+"tekshirilmagan": ["","unverified","не проверено"],
+"Uchastka qurilish zichligi (DBN)": ["","Site coverage (DBN)","Застроенность участка (ДБН)"],
+"Qizil chiziqdan chekinish (DBN)": ["","Setback from the red line (DBN)","Отступ от красной линии (ДБН)"],
+"Koʻkalamzorlashtirish (DBN)": ["","Greening (DBN)","Озеленение (ДБН)"],
+"Bolalar va kattalar maydonchalari (DBN)": ["","Children's and adults' playgrounds (DBN)","Детские площадки и площадки отдыха взрослых (ДБН)"],
+"Binolar orasidagi yongʻin masofasi (DBN)": ["","Fire separation between buildings (DBN)","Противопожарные расстояния между зданиями (ДБН)"],
+"Derazali fasadlar orasidagi maishiy masofa (DBN)": ["","Privacy distance between facades with windows (DBN)","Бытовой разрыв между фасадами с окнами (ДБН)"],
+"Avtomobil joylari (DBN)": ["","Car parking spaces (DBN)","Машино-места (ДБН)"],
+"Aholi zichligi: yakka va bloklangan uylar (DBN)": ["","Population density: detached and terraced houses (DBN)","Плотность населения: усадебная и блокированная застройка (ДБН)"],
+"Bu loyiha DBN toʻplami chiqishidan oldin saqlangan — avvalgidek xalqaro andozada qoldi.": ["","This project was saved before the DBN set existed, so it stays on the international template.","Проект сохранён до появления набора ДБН — он остался на международном шаблоне."],
+"DBN ga oʻtish": ["","Switch to DBN","Перейти на ДБН"]
 }
 }

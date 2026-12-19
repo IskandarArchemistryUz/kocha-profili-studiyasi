@@ -1328,6 +1328,8 @@ export const RULES: Rule[] = [
 ];
 
 /** Oʻzbekiston meʼyoriy hujjati (ShNQ, QMQ, SanQvaN, OʻRQ, Toshkent dizayn-kodi …) */
+/** UA toʻplamida chiqmasligi kerak boʻlgan hujjatlar: Oʻzbekiston va MDH (ShNQ/ШНК, QMQ/КМК, SanQvaN/СанПиН, SNiP/СНиП) */
+export const isRegionalDoc = (s: string): boolean => /ShNQ|SHNQ|ШНК|QMQ|КМК|KMK|SanQvaN|СанПиН|SanPiN|СНиП|SNiP|OʻRQ|O'RQ|Vazirlar Mahkamasi/i.test(s);
 export const isUzDoc = (doc: string): boolean => /ShNQ|QMQ|SanQvaN|SanPiN RUz|VMQ №|KMK|OʻRQ|O'RQ|Toshkent|Oʻz|Vazirlar Mahkamasi/i.test(doc);
 /**
  * 33-band (egasi, 24.10: «hududga qarab»): loyiha Oʻzbekistondan tashqarida boʻlsa, Oʻzbekiston meʼyori u yerda
@@ -1336,6 +1338,9 @@ export const isUzDoc = (doc: string): boolean => /ShNQ|QMQ|SanQvaN|SanPiN RUz|VM
  */
 export function abroadRules(rs: Result[], norms: NormSet, on: readonly string[] = []): Result[] {
   if (norms === 'UZ') return rs;
+  // 17.12.2026 (PROTOTIP, UA toʻplami): Oʻzbekiston (va MDH) qoidalari umuman koʻrsatilmaydi — aralashmaslik uchun;
+  // mintaqaviy tasnifdagi (RULE_KIND) va UZ hujjatiga tayangan barcha natijalar olib tashlanadi, oʻrniga norms/ua.ts (uaResults) qoʻshiladi
+  if (norms === 'UA') return rs.filter(r => r.id.startsWith('ua-') || (levelOf(r.id, 'UA') === null && !isRegionalDoc(r.source.doc) && !isRegionalDoc(r.note ?? '')));
   return rs.map(r => {
     // 11.11 (norms/sets): B — mintaqaviy siyosat (UZ/MDH) xorijda oʻchiq: natija «—», «Tuzat» tugmasi yoʻq, chegara va qiymat izohda qoladi
     // 12.11 (3-bosqich): foydalanuvchi «Tahlil sifatida yoqish» desa — baholanadi, lekin «mos emas» emas, «koʻrib chiqish» (tahlil)

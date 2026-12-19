@@ -41,8 +41,8 @@ function floorsUnder(doc: Project, b: B, maxH: number): number {
  * qizil chiziqqacha H × 0,25) qoʻllanmaydi — oraliqlar generatorning oʻzida (ADG 3F-1). Faqat koʻcha koridori bilan kesishish tuzatiladi.
  * Oldin xorijda ham ShNQ boʻyicha qavatlar pasaytirilardi (Parij, qatorlar 12 → 6 qavat), lekin izoh koʻrinmas edi.
  */
-export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: number; norms?: 'UZ' | 'intl' } = {}): RepairResult {
-  let doc = doc0; let lowered = 0, removed = 0; const uz = opts.norms !== 'intl';
+export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: number; norms?: 'UZ' | 'intl' | 'UA' } = {}): RepairResult {
+  let doc = doc0; let lowered = 0, removed = 0; const uz = opts.norms === undefined || opts.norms === 'UZ';
   const mine = (id: string): B | null => { const b = doc.buildings.find(x => x.id === id); return b && b.gen && b.gen.kind !== 'arka' && (!opts.grps || opts.grps.has(b.gen.grp)) ? b : null; };
   const areaOf = (b: B) => { const fr = frame(doc.origin); return Math.abs(area(b.footprint.map(fr.toLocal))); };
   const H = (b: B) => bLevels(doc.settings, b).top;

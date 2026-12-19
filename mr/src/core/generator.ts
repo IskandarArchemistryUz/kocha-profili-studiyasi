@@ -1349,7 +1349,8 @@ function varyScheme(r: GenResult, g: GenParams, _t: Typology, far: number): void
 }
 
 export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: GenOpts = {}): GenResult {
-  const { block, g } = varyGen(block0, g0);
+  // 19.12.2026: UA — xalqaro geometriya; toʻgʻridan-toʻgʻri 'UA' berilsa ham SanQvaN / ShNQ tarmogʻiga tushmaydi (sinov: norma_aralashmaydi)
+  const { block, g } = varyGen(block0, g0.norms === 'UA' ? { ...g0, norms: 'intl' } : g0);
   PV = pvOf(g0.variant ?? 0);
   farLo = Infinity; farHi = 0;
   XS = { full: 0, short: 0, gap: 0, stretch: 0 };

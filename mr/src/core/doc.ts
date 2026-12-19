@@ -195,7 +195,9 @@ export interface Settings {
   /** rekonstruksiya / renovatsiya / murakkab shaharsozlik sharoiti: 2-jadval masofalari insolyatsiya taʼminlansa ikki barobargacha qisqaradi (79-band, 2-jadval, 7-izoh) */
   recon?: boolean;
   /** 11.11 (meʼyorlar toʻplami, 2-bosqich): qoʻlda tanlangan toʻplam; yoʻq — joy boʻyicha (core/place: Oʻzbekiston — 'UZ', boshqa — 'intl') */
-  normSet?: 'UZ' | 'intl';
+  normSet?: 'UZ' | 'intl' | 'UA';
+  /** 19.12.2026: loyiha DBN toʻplami chiqqandan keyin yaratilgan (core/projnorm); yoʻq — eski loyiha, Ukrainada oʻzi DBN ga oʻtmaydi */
+  normV?: 1;
   /** 12.11 (meʼyorlar toʻplami, 3-bosqich): uchastka shartlari — zonalash yoki brifdagi raqamlar (norms/sets SiteCond) */
   siteCond?: SiteCond;
   /** 12.11 (3-bosqich): xalqaro toʻplamda oʻchiq (B) qoidalardan «tahlil sifatida» yoqilganlari */
@@ -375,7 +377,7 @@ export function blankProject(name = 'Yangi loyiha', now = new Date()): Project {
   return {
     schema: SCHEMA, id: uid('p_'), name, created: t, updated: t,
     origin: [...DEFAULT_ORIGIN] as LngLat,
-    settings: { ...DEFAULT_SETTINGS, aptMix: [...DEFAULT_SETTINGS.aptMix], comp: { ...COMP_DEFAULT }, transit: { ...DEFAULT_SETTINGS.transit } },
+    settings: { ...DEFAULT_SETTINGS, normV: 1, aptMix: [...DEFAULT_SETTINGS.aptMix], comp: { ...COMP_DEFAULT }, transit: { ...DEFAULT_SETTINGS.transit } },
     context: { ...DEFAULT_CONTEXT, layers: { ...DEFAULT_CONTEXT.layers } },
     site: null, buildings: [], streets: [], zones: [], keep: [], parcels: [], garages: [], pois: [], views: [],
   };
@@ -441,7 +443,8 @@ export function migrate(raw: unknown): Project {
   if (s.recon !== undefined && typeof s.recon !== 'boolean') delete s.recon;
   if (s.seismicSet !== undefined && s.seismicSet !== true) delete s.seismicSet;
   if (s.seismicPga !== undefined && !(typeof s.seismicPga === 'number' && s.seismicPga > 0 && s.seismicPga <= 2)) delete s.seismicPga;
-  if (s.normSet !== undefined && s.normSet !== 'UZ' && s.normSet !== 'intl') delete s.normSet;
+  if (s.normSet !== undefined && s.normSet !== 'UZ' && s.normSet !== 'intl' && s.normSet !== 'UA') delete s.normSet;
+  if (s.normV !== undefined && s.normV !== 1) delete s.normV;
   if (s.concept !== undefined && s.concept !== true) delete s.concept;
   if (s.normOn !== undefined) { const a = Array.isArray(s.normOn) ? [...new Set(s.normOn.filter((x: unknown) => typeof x === 'string' && x.length < 40))].slice(0, 60) : []; if (a.length) s.normOn = a; else delete s.normOn; }
   if (s.siteCond !== undefined) { const c = cleanSiteCond(s.siteCond); if (c) s.siteCond = c; else delete s.siteCond; }
