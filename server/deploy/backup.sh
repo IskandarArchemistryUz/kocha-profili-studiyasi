@@ -13,7 +13,9 @@ mkdir -p "$DIR"; chmod 700 "$DIR"
 [ -f "$CONF" ] && . "$CONF"
 STAMP=$(date +%F)
 
-if [ -z "${BACKUP_AGE_RECIPIENTS:-}" ] || ! command -v age >/dev/null; then
+# cron PATH ida /usr/local/bin yoʻq — backup-setup.sh oʻrnatgan age (≥ 1.3, post-kvant kalitlar) toʻliq yoʻl bilan
+AGE=/usr/local/bin/age; [ -x "$AGE" ] || AGE=$(command -v age || true)
+if [ -z "${BACKUP_AGE_RECIPIENTS:-}" ] || [ -z "$AGE" ]; then
   echo "zaxira: shifrlash sozlanmagan (BACKUP_AGE_RECIPIENTS yoki age yoʻq) — shifrsiz mahalliy nusxa" >&2
   sudo -u postgres pg_dump -Fc archemistry > "$DIR/archemistry-$STAMP.dump"
   find "$DIR" -name 'archemistry-*.dump' -mtime +14 -delete
@@ -22,7 +24,7 @@ fi
 
 OUT="$DIR/archemistry-$STAMP.dump.age"
 ARGS=(); for r in $BACKUP_AGE_RECIPIENTS; do ARGS+=(-r "$r"); done
-sudo -u postgres pg_dump -Fc archemistry | age "${ARGS[@]}" -o "$OUT.tmp"
+sudo -u postgres pg_dump -Fc archemistry | "$AGE" "${ARGS[@]}" -o "$OUT.tmp"
 [ -s "$OUT.tmp" ] || { echo "zaxira: boʻsh fayl" >&2; rm -f "$OUT.tmp"; exit 1; }
 mv "$OUT.tmp" "$OUT"
 # shifrlanmagan eski nusxalar serverda qolmasin

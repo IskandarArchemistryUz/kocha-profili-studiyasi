@@ -7,7 +7,19 @@ set -euo pipefail
 APP=/srv/archemistry
 RCPT="${1:-}"
 [ -n "$RCPT" ] && [[ "$RCPT" == age1* ]] || { echo "Ishlatish: $0 age1…(ochiq kalit)"; exit 1; }
-command -v age >/dev/null || { apt-get update -y && apt-get install -y age; }
+# age ≥ 1.3 kerak: 1.3 dan boshlab age-keygen post-kvant kalit (age1pq1…) yasaydi, Ubuntu 24.04 dagi age 1.1.1 uni bilmaydi.
+# Rasmiy reliz, xeshi qotirilgan (19.12.2026 da yuklab tekshirilgan).
+AGE_VER=v1.4.0
+AGE_SHA=63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+if ! /usr/local/bin/age --version 2>/dev/null | grep -q "^$AGE_VER"; then
+  T=$(mktemp -d)
+  curl -fsSL -o "$T/age.tgz" "https://github.com/FiloSottile/age/releases/download/$AGE_VER/age-$AGE_VER-linux-amd64.tar.gz"
+  echo "$AGE_SHA  $T/age.tgz" | sha256sum -c - >/dev/null || { echo "age arxivi xeshi mos emas — toʻxtatildi"; rm -rf "$T"; exit 1; }
+  tar -xzf "$T/age.tgz" -C "$T"
+  install -m 755 -o root -g root "$T/age/age" "$T/age/age-keygen" /usr/local/bin/
+  rm -rf "$T"
+fi
+/usr/local/bin/age --version
 
 # skriptlar root ga tegishli joyga: repo papkasini deploy foydalanuvchisi oʻzgartira oladi, root cron esa uni ishga tushirmasin
 install -d -m 755 /usr/local/lib/archemistry

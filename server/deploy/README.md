@@ -135,7 +135,7 @@ Serverda faqat ochiq kalit turadi — yopiq kalit egasining kompyuterida (oflayn
 
 1. Kompyuterda (bir marta): `age-keygen -o archemistry-zaxira.key` — chiqqan `Public key: age1…` ni oling. Faylni yoʻqotmang: usiz nusxalarni ochib boʻlmaydi.
 2. Cloudflare → R2: yangi bucket (masalan `archemistry-zaxira`), Lifecycle qoidasi (35 kundan keyin oʻchirish), ixtiyoriy Bucket Lock; faqat shu bucketga API token (Object Read & Write).
-3. Serverda: `sudo bash /srv/archemistry/server/deploy/backup-setup.sh 'age1…'` — age oʻrnatiladi, skriptlar `/usr/local/sbin` ga (root) koʻchiriladi, cron yangilanadi, `/etc/archemistry/backup.env` yaratiladi.
+3. Serverda: `sudo bash /srv/archemistry/server/deploy/backup-setup.sh 'age1…'` — age v1.4.0 (rasmiy reliz, xesh tekshiriladi; post-kvant `age1pq1…` kalitlar uchun ≥ 1.3 shart) oʻrnatiladi, skriptlar `/usr/local/sbin` ga (root) koʻchiriladi, cron yangilanadi, `/etc/archemistry/backup.env` yaratiladi.
 4. `sudo nano /etc/archemistry/backup.env` — `BACKUP_R2_*` qiymatlarini yozing (repoga/chatga emas).
 5. Sinov: `sudo /usr/local/sbin/archemistry-backup && ls -l /srv/archemistry/backup` va R2 da `db/archemistry-SANA.dump.age`.
 
