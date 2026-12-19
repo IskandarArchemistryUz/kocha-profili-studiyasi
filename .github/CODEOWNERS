@@ -1,0 +1,19 @@
+# Kod egalari: bu yoʻllarga tegadigan PR egasining (Iskandar) koʻrib chiqishini talab qiladi.
+#
+# Nega: bu fayllar tekshiruvlarning oʻzini belgilaydi (CI, Claude sozlamalari va hook lar, etalon/seksiya
+# kutilgan natijalari, bogʻliqliklar). Ular sezdirmay oʻzgarsa, qolgan barcha tekshiruvlar maʼnosini yoʻqotadi.
+#
+# Muhim: Claude sessiyalari PR larni egasining akkaunti bilan ochadi. GitHub muallifga oʻz PR ini tasdiqlashga
+# ruxsat bermaydi, shuning uchun «Require review from Code Owners» yoqilsa, bu PR larni egasi oʻzi GitHub da
+# birlashtiradi (administrator sifatida). Fayl shu ogohlantirish va «kim koʻradi» roʻyxati vazifasini bajaradi.
+# Batafsil: REVIEW.md.
+
+/.github/                                   @IskandarArchemistryUz
+/.claude/                                   @IskandarArchemistryUz
+/mr/tests/fixtures/                         @IskandarArchemistryUz
+/mr/tests/unit/etalon.test.ts               @IskandarArchemistryUz
+/mr/tests/unit/seksiya_aniqlik.test.ts      @IskandarArchemistryUz
+/mr/package.json                            @IskandarArchemistryUz
+/mr/tsconfig.json                           @IskandarArchemistryUz
+/server/package.json                        @IskandarArchemistryUz
+/REVIEW.md                                  @IskandarArchemistryUz
