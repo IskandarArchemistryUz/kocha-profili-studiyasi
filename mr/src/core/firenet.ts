@@ -15,6 +15,7 @@
  */
 import type { XY } from './geo';
 import { pointIn } from './plan';
+import type { FireSpace } from './fireroute';
 
 export type Seg = [XY, XY];
 
@@ -57,7 +58,7 @@ export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][],
     }
   });
   // 3) parallel yonma-yon / bir chiziqdagi kesmalar birlashadi
-  for (let changed = true, guard = 0; changed && guard < 200; guard++) {
+  for (let changed = !base, guard = 0; changed && guard < 200; guard++) {   // tayyor chiziqlar (base) surilmaydi — fasadgacha ≤ 8 m saqlansin
     changed = false;
     outer_: for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
       const A = segs[i], Bs = segs[j], u = dirOf(A), v = dirOf(Bs);
@@ -75,14 +76,14 @@ export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][],
     }
   }
   // 3a) uzunroq parallel yoʻlak yonidagi (< w + 3 m) qisqa yoʻlak — ortiqcha (ikki yoʻlak orasida tor maysa qolmasin)
-  segs = segs.filter((A, i) => !segs.some((Bs, j) => {
+  if (!base) segs = segs.filter((A, i) => !segs.some((Bs, j) => {
     if (j === i || len(Bs) <= len(A)) return false; const u = dirOf(Bs), v = dirOf(A); if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.035) return false;
     const n: XY = [-u[1], u[0]], off = (p: XY) => (p[0] - Bs[0][0]) * n[0] + (p[1] - Bs[0][1]) * n[1], pr = (p: XY) => (p[0] - Bs[0][0]) * u[0] + (p[1] - Bs[0][1]) * u[1];
     const ob = (off(A[0]) + off(A[1])) / 2, a0 = Math.min(pr(A[0]), pr(A[1])), a1 = Math.max(pr(A[0]), pr(A[1]));
     return Math.abs(ob) < w + 3 && a0 >= -1 && a1 <= len(Bs) + 1;
   }));
   // 3b) yaqin parallel ikki yoʻlak bir-biridan uzoqlashadi (har biri ≤ 1 m, devorgacha ≥ d − 1)
-  segs = segs.map((A, i) => {
+  if (!base) segs = segs.map((A, i) => {
     const u = dirOf(A), n: XY = [-u[1], u[0]]; let push = 0;
     for (let j = 0; j < segs.length; j++) { if (j === i) continue; const Bs = segs[j], v = dirOf(Bs); if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.035) continue;
       const off = (p: XY) => (p[0] - A[0][0]) * n[0] + (p[1] - A[0][1]) * n[1], pr = (p: XY) => (p[0] - A[0][0]) * u[0] + (p[1] - A[0][1]) * u[1];
@@ -248,7 +249,7 @@ export function uBends(segs0: Seg[], w: number): XY[][] {
  * qoʻshilmaydi. Qolganiga bitta tomondan toʻgʻri yoʻlak: lowLanes — baland binolar tarmogʻi bor kvartalda, unga eng qisqa toʻgʻri bogʻlovchi bilan,
  * bir chiziqdagi qoʻshni past binolar bitta yoʻlakdan foydalanadi; lowSides — baland bino yoʻq kvartalda. edgeOk — chetning shu joyida koʻcha bormi.
  */
-const LOW_D = 8, LOW_EDGE = 10;
+const LOW_D = 8, LOW_EDGE = 8.5;
 type EdgeOk = (p: XY, n: XY) => boolean;
 type Side = { a: XY; b: XY; n: XY; u: XY; l: number; i: number };
 function lowTools(bld: XY[][], outer: XY[], w: number, edgeOk: EdgeOk) {
@@ -265,25 +266,20 @@ function lowTools(bld: XY[][], outer: XY[], w: number, edgeOk: EdgeOk) {
  * Faqat past binolardan iborat kvartal: yoʻlak chiziqlari (lines) va ular xizmat qiladigan fasadlar (skip niqoblari); null — yoʻlak kerak emas.
  * Har qadamda eng koʻp binoga xizmat qiladigan chiziq (bir chiziqdagi qoʻshni fasadlar birga; ikki qator orasidagi chiziq ikkalasiga) olinadi.
  */
-export function lowSides(low: XY[][], bld: XY[][], outer: XY[], w: number, ds: number[], edgeOk: EdgeOk): { skip: boolean[][]; lines: Seg[] } | null {
+export function lowSides(low: XY[][], bld: XY[][], outer: XY[], w: number, ds: number[], edgeOk: EdgeOk, space: FireSpace): { skip: boolean[][]; lines: Seg[] } | null {
   const { sidesOf, byLane, byStreet } = lowTools(bld, outer, w, edgeOk);
   let rest = low.map((r, k) => ({ k: bld.indexOf(r) < 0 ? k : bld.indexOf(r), ss: sidesOf(r) })).filter(x => !x.ss.some(byStreet));
   if (!rest.length) return null;
   const skip = bld.map(r => r.map(() => true)), done: Seg[] = [];
   const okAt = (q: XY, o: number) => pointIn(q, [outer]) && ringD(q, outer) >= w / 2 + 0.5 && bld.every(r => !pointIn(q, [r]) && ringD(q, r) >= o - 0.25);
-  // mashina shu chiziqqa kira oladimi: uchidan yoki yonidan toʻgʻri chiqish koʻchali chetga (binolar orasidan) yoki tanlangan chiziqqa
-  // (koʻchaga chiqish chiziqqa bogʻliq, tanlovga emas — eslab qolinadi)
-  const ray = (p: XY, v: XY, to: 'kocha' | 'chiziq') => { for (let t = 1; t <= JOIN_MAX; t += 1) { const q: XY = [p[0] + v[0] * t, p[1] + v[1] * t]; if (!pointIn(q, [outer])) return to === 'kocha' && edgeOk(q, v); if (to === 'chiziq' && done.some(s => segD(q, s[0], s[1]) < 0.8)) return true; if (bld.some(r => pointIn(q, [r]) || ringD(q, r) < w / 2 + 0.7)) return false; } return false; };
-  const rays = (T: Seg, st: number, to: 'kocha' | 'chiziq') => { const L = len(T), u = dirOf(T), n: XY = [-u[1], u[0]]; if (ray(T[0], [-u[0], -u[1]], to) || ray(T[1], u, to)) return true;
-    for (let t = 0; t <= L; t += st) { const p: XY = [T[0][0] + u[0] * t, T[0][1] + u[1] * t]; if (ray(p, n, to) || ray(p, [-n[0], -n[1]], to)) return true; } return false; };
-  const memo = new Map<string, boolean>();
-  const reach = (T: Seg): boolean => { const k = T.map(p => p.map(v => v.toFixed(1)).join()).join(); let s = memo.get(k); if (s == null) memo.set(k, s = rays(T, 0.25, 'kocha')); return s || done.length > 0 && rays(T, 2, 'chiziq'); };
+  // mashina shu chiziqqa kira oladimi (core/fireroute.ts: koʻchadan oʻtish orqali, burchak aylanib ham)
+  const reach = (T: Seg): boolean => { const L = len(T), u = dirOf(T); for (let t = 0; t <= L; t += 1) if (space.reach([T[0][0] + u[0] * t, T[0][1] + u[1] * t])) return true; return false; };
   for (let guard = 0; rest.length && guard < 80; guard++) {
     let best: { mark: [number, number][]; T: Seg; n: number; e: number; par: boolean } | null = null;
-    for (const d of ds) for (const x of rest) for (const s of x.ss) {
+    for (const d of ds) for (const x of rest) for (const s of x.ss) for (const solo of [false, true]) {   // solo: umumiy chiziq toʻsilgan boʻlsa — faqat shu fasad
       const o = d + w / 2, P = (t: number): XY => [s.a[0] + s.u[0] * t + s.n[0] * o, s.a[1] + s.u[1] * t + s.n[1] * o], mark: [number, number][] = [[x.k, s.i]]; let lo = 0, hi = s.l;
       // bir chiziqdagi fasadlar (oraliq ≤ 40 m) zanjir boʻlib qoʻshiladi
-      for (let ch = true; ch;) { ch = false; for (const y of rest) for (const z of y.ss) {
+      for (let ch = !solo; ch;) { ch = false; for (const y of rest) for (const z of y.ss) {
         if (z.n[0] * s.n[0] + z.n[1] * s.n[1] < 0.999 || Math.abs((z.a[0] - s.a[0]) * s.n[0] + (z.a[1] - s.a[1]) * s.n[1]) > 1.5 || mark.some(m => m[0] === y.k && m[1] === z.i)) continue;
         const g = [z.a, z.b].map(p => (p[0] - s.a[0]) * s.u[0] + (p[1] - s.a[1]) * s.u[1]), g0 = Math.min(...g), g1 = Math.max(...g); if (g0 > hi + 40 || g1 < lo - 40) continue;
         lo = Math.min(lo, g0); hi = Math.max(hi, g1); mark.push([y.k, z.i]); ch = true; } }
@@ -301,7 +297,7 @@ export function lowSides(low: XY[][], bld: XY[][], outer: XY[], w: number, ds: n
   }
   return done.length ? { skip, lines: done } : null;
 }
-export function lowLanes(segs: Seg[], low: XY[][], bld: XY[][], outer: XY[], park: XY[][], w: number, edgeOk: EdgeOk): Seg[] {
+export function lowLanes(segs: Seg[], low: XY[][], bld: XY[][], outer: XY[], park: XY[][], w: number, edgeOk: EdgeOk, space: FireSpace): Seg[] {
   const { sidesOf, byLane, byStreet } = lowTools(bld, outer, w, edgeOk), S = segs.slice(); if (!S.length) return S;
   const room = (q: XY) => Math.min(...bld.map(r => (pointIn(q, [r]) ? -1 : ringD(q, r))), ...park.map(r => (pointIn(q, [r]) ? -1 : ringD(q, r) + 4)));
   /** kesmadagi eng kichik devorgacha masofa; kvartaldan chiqsa — −1 */
@@ -319,7 +315,7 @@ export function lowLanes(segs: Seg[], low: XY[][], bld: XY[][], outer: XY[], par
   };
   let rest = low.map(sidesOf).filter(ss => !ss.some(s => byStreet(s) || byLane(s, S)));
   for (let guard = 0; rest.length && guard < 60; guard++) {
-    let best: { T: Seg; L: Link[]; c: number } | null = null;
+    let best: { T: Seg; L: Link[]; c: number } | null = null, far0 = null as { T: Seg; n: number } | null;
     for (const ss of rest) for (const s of ss) for (const d of [6.5, 5.2, 7.8]) {
       const o = d + w / 2, at = (t: number): XY => [s.a[0] + s.u[0] * t + s.n[0] * o, s.a[1] + s.u[1] * t + s.n[1] * o];
       // shu chiziqdan foydalana oladigan qoʻshni past binolar
@@ -328,15 +324,28 @@ export function lowLanes(segs: Seg[], low: XY[][], bld: XY[][], outer: XY[], par
       for (const [x, y] of spans) {
         const T: Seg = [at(x), at(y)]; if (roomAlong(T[0], T[1]) < w / 2 + 4.9) continue;
         const n = rest.filter(q => q.some(z => byLane(z, [T]))).length; if (!n) continue;
-        const A = links(T); if (!A.length) continue;
+        const A = links(T); if (!A.length) { if (!far0 || n > far0.n || (n === far0.n && len(T) < len(far0.T))) if (space.reach([(T[0][0] + T[1][0]) / 2, (T[0][1] + T[1][1]) / 2])) far0 = { T, n }; continue; }
         const L1 = A[0], far = A.find(l => Math.hypot(l.a[0] - L1.a[0], l.a[1] - L1.a[1]) >= len(T) / 2 && Math.hypot(l.b[0] - L1.b[0], l.b[1] - L1.b[1]) > w + 4 && l.c <= LOOP_MAX);
         const c = (len(T) + L1.c + (far ? far.c : 34)) / n;   // 34 m — aylanish maydonchasi (144 m²) oʻrnini bosadigan yoʻlak
         if (!best || c < best.c - 1e-6) best = { T, L: far ? [L1, far] : [L1], c };
       }
     }
-    if (!best) break;
+    if (!best) { const R = far0 && space.route([far0.T], S, false); if (!far0 || !R) break; S.push(far0.T, ...R); rest = rest.filter(ss => !ss.some(s => byLane(s, S))); continue; }
     S.push(best.T); for (const l of best.L) { if (Math.hypot(l.a[0] - l.b[0], l.a[1] - l.b[1]) > 0.3) S.push([l.a, l.b]); }
     rest = rest.filter(ss => !ss.some(s => byLane(s, S)));
+  }
+  return S;
+}
+/** koʻcha bitta uzun tomonidan ham yetmaydigan past binolar soni */
+export function lowNeed(low: XY[][], bld: XY[][], outer: XY[], w: number, edgeOk: EdgeOk): number { const { sidesOf, byStreet } = lowTools(bld, outer, w, edgeOk); return low.filter(r => !sidesOf(r).some(byStreet)).length; }
+/** alohida guruhlar va koʻchaga chiqmagan tarmoq — core/fireroute.ts yoʻli bilan ulanadi */
+export function routeNet(segs: Seg[], outer: XY[], space: FireSpace): Seg[] {
+  const S = segs.slice();
+  for (let guard = 0; guard < 20; guard++) {
+    const G = netGroups(S), ids = [...new Set(G)], of = (g: number) => S.filter((_, i) => G[i] === g), out = (A: Seg[]) => A.some(s => s.some(p => ringD(p, outer) < 1));
+    let add: Seg[] | null = null;
+    for (const g of ids) { const A = of(g); if (ids.length === 1 && out(A)) return S; add = space.route(A, S.filter((_, i) => G[i] !== g), !out(A)); if (add?.length) break; add = null; }
+    if (!add) break; S.push(...add);
   }
   return S;
 }

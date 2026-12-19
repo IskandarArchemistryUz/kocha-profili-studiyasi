@@ -1235,6 +1235,8 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
  * qavatlari oʻzgarmaydi; ichki qator qavati minF…maxF dan qoʻshimcha GFA eng koʻp boʻlgani. Qator janubdan shimolga (variantda — teskari)
  * zich joylanadi; qisqa (< 24 m) boʻlak qoʻyilmaydi
  */
+/** 19.12 (egasi: «proyezdga joy yetmasa — seksiyani qisqartirib oraliqni ochish kerak»): ichki qatorning bir uchida yongʻin yoʻlagi oʻtadigan oraliq, m — 4,2 m yoʻlak + ikki yonida 2,4 m (667-band eni; yon boʻshliq — ANDOZA) */
+const FIRE_SIDE = 9;
 function fillCourt(A: XY[], r: GenResult, g: GenParams, floorH: number): void {
   const D = g.depth, k2 = 2 * rk(g), live = r.sections.filter(x => x.kind !== 'arka' && x.kind !== 'stilobat');
   if (live.length < 3 || g.maxF < 2) return;
@@ -1265,6 +1267,7 @@ function fillCourt(A: XY[], r: GenResult, g: GenParams, floorH: number): void {
         const H = Math.max(o.H, Hr), gy = Math.max(o.y0 - (y + D), y - o.y1), dE = Math.max(6, dReq(H, false));
         if (gy < dReq(H, true)) free = cut(free, [o.x0 + 0.5, o.x1 - 0.5]);   // uzun fasadlar bir-biriga qaraydi — ustma-ust (x boʻyicha) boʻlmasin
         if (gy < dE) { const ex = Math.sqrt(dE * dE - Math.max(0, gy) ** 2); free = cut(free, [o.x0 - ex, o.x1 + ex]); }   // torets oraligʻi
+        if (g.passages && gy < FIRE_SIDE) free = cut(free, [o.x0 - FIRE_SIDE, o.x1]);   // qatorning oʻng uchi — yongʻin yoʻlagi oʻtadigan yoʻlak
       }
       for (const [l, r] of free) if (r - l >= minRun) { rowsOut.push([l, r, y]); obs.push({ x0: l, x1: r, y0: y, y1: y + D, H: Hr }); }
     }
@@ -1622,7 +1625,8 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
       if (!s0 || !s1 || Math.abs(s0[0][0] - s1[0][0]) > 0.5) continue;   // qanot umurtqaga toʻliq tegishi kerak
       const fx = west ? s0[1][0] : s0[0][0];
       let Lf = 0; for (let L = 18; L <= x1 - x0; L += 2) { if (fits(west ? rr(fx, wy, L, D) : rr(fx - L, wy, L, D))) Lf = L; else break; }
-      for (let t = 0; t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
+      // 19.12: umurtqa ≥ 28 m, qanot pastroq — burchakda yoʻlak 675-band masofalariga sigʻmaydi: birinchi qanot seksiyasi umurtqadan FIRE_SIDE ga suriladi
+      for (let t = g.passages && TF * floorH >= 28 && H < 28 ? FIRE_SIDE : 0; t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
     }
     return out;
   };

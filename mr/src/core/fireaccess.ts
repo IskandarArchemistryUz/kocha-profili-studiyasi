@@ -21,14 +21,14 @@ export interface FireLow {
   bad: string[];
   /** yetib keladigan uzun tomon (mahalliy metr) — bino → [a, b] */
   side: Map<string, [XY, XY]>;
-  /** yetib keladigan sirt (mahalliy metr): koʻchalar va hovli yongʻin yoʻlaklari */
+  /** yetib keladigan sirt (mahalliy metr): koʻchalar va hovli yongʻin yoʻlaklari (burilish maydonchasi bilan — 335-band, u ham qattiq qoplama) */
   drive: XY[][][]; lanes: XY[][][];
 }
 export function fireLowAccess(doc: Project): FireLow {
   const fr = frame(doc.origin), Ht = (b: Project['buildings'][number]) => bLevels(doc.settings, b).top;
   // F1.3 — koʻp kvartirali turar joy (past uylar — yakka/blokli — boshqa qoida; 28 m dan baland — fire-666)
   const bs = doc.buildings.filter(b => useDef(b.use).res > 0 && b.gen?.kind !== 'stilobat' && !b.gen?.plot && b.gen?.kind !== 'uy' && b.gen?.kind !== 'taunhaus' && b.use !== 'yakka' && b.floors >= 3 && Ht(b) < 28 && !((b.z0 ?? 0) > 0));
-  const lanes: XY[][][] = doc.settings.yards ? landscape(doc).flatMap(y => y.fire && !y.z ? y.fire.lane : []) : [];
+  const lanes: XY[][][] = doc.settings.yards ? landscape(doc).flatMap(y => y.fire && !y.z ? [...y.fire.lane, ...(y.fire.turns ?? [])] : []) : [];
   const street = bs.length ? docDrive(doc) : [];
   const drive: XY[][][] = [...street, ...lanes];
   const segD = (p: XY, a: XY, b: XY) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]); };

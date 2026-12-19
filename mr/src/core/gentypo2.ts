@@ -11,6 +11,8 @@ import type { XY } from './geo';
 export interface T2 { ring: XY[]; floors: number }
 export interface T2Opt { D: number; minF: number; maxF: number; floorH: number; k: number; seed: number }
 
+/** 19.12 (egasi: «proyezdga joy yetadigan qilib ochish kerak»): yongʻin yoʻlagi sigʻadigan eng kichik oraliqlar, m — torets 9 (4,2 m yoʻlak + 2 × 2,4), fasadlar orasi 14,5 (675-band: devordan 5 m + 4,2 m + 5 m) */
+const FIRE_T = 9, FIRE_F = 14.5, FIRE_G = 14.5;   // FIRE_G — «U» guruhlar orasi (shimoliy qanot fasadi oldida yoʻlak)
 const area = (r: XY[]) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
 const len = (a: XY, b: XY) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const P = (r: XY[]) => [[...r, r[0]].map(p => [p[0], p[1]] as [number, number])];
@@ -39,7 +41,7 @@ function need(a: T2, b: T2, o: T2Opt): { d: number; req: number; long: boolean }
     long = Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb)) > 2;
   }
   if (long && d <= 0.5) return { d: 0.6, req: o.k * H, long };
-  return { d, req: long ? o.k * H : Math.max(6, 0.3 * o.k * H), long };
+  return { d, req: long ? Math.max(FIRE_F, o.k * H) : Math.max(FIRE_T, 0.3 * o.k * H), long };
 }
 /** meʼyorga keltirish: eng yomon juftlikda balandrogʻi pasayadi, minF ga sigʻmasa — kichigi olinadi */
 function fix(S0: T2[], o: T2Opt): T2[] {
@@ -48,7 +50,7 @@ function fix(S0: T2[], o: T2Opt): T2[] {
     let w: [number, number, number] | null = null;
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const n = need(S[i], S[j], o); if (n.d > 0.5 && n.d < n.req - 0.3) { const r = n.d / n.req; if (!w || r < w[2]) w = [i, j, r]; } }
     if (!w) break;
-    const [i, j] = w, n = need(S[i], S[j], o), hMax = n.long ? n.d / o.k : n.d < 6 ? 0 : n.d / (0.3 * o.k), f = Math.floor(hMax / o.floorH);
+    const [i, j] = w, n = need(S[i], S[j], o), hMax = n.long ? n.d / o.k : n.d < 6 ? 0 : n.d / (0.3 * o.k), f = n.d < (n.long ? FIRE_F : FIRE_T) - 0.3 ? 0 : Math.floor(hMax / o.floorH);
     if (f >= o.minF) { for (const x of [S[i], S[j]]) x.floors = Math.min(x.floors, f); }
     else S.splice(area(S[i].ring) < area(S[j].ring) ? i : j, 1);
   }
@@ -64,6 +66,7 @@ function fillVoids(A: XY[], S0: T2[], o: T2Opt): T2[] {
       for (let i = 0; i < S.length && f >= o.minF; i++) {
         const c = bxs[i], gd = Math.hypot(Math.max(0, c.x0 - b.x1, b.x0 - c.x1), Math.max(0, c.y0 - b.y1, b.y0 - c.y1));
         if (gd > o.k * o.maxF * o.floorH + 1) continue;
+        if (gd < 0.5 && !(Math.abs(c.y0 - b.y0) < 0.1 && Math.abs(c.y1 - b.y1) < 0.1)) return 0;   // 19.12: faqat toretsma-torets yopishadi — fasad oldi yongʻin yoʻlagiga ochiq qoladi
         if (gd < 0.01 && Math.max(0, Math.min(c.x1, b.x1) - Math.max(c.x0, b.x0)) * Math.max(0, Math.min(c.y1, b.y1) - Math.max(c.y0, b.y0)) > 1) return 0;
         while (f >= o.minF) { const n = need({ ring: q, floors: f }, S[i], o); if (n.d <= 0.5 || n.d >= n.req - 0.3) break; f--; }
       }
@@ -87,7 +90,7 @@ export function ochiqGen(A: XY[], o: T2Opt): T2[] {
     const u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], N: XY = [-u[1], u[0]];
     let t = D + 6;
     while (t < L - D - 6) {
-      const f = o.minF + Math.floor(r() * (o.maxF - o.minF + 1)), lb = [24, 30, 36][Math.floor(r() * 3)], gap = Math.max(6, 0.3 * o.k * o.maxF * o.floorH);
+      const f = o.minF + Math.floor(r() * (o.maxF - o.minF + 1)), lb = [24, 30, 36][Math.floor(r() * 3)], gap = Math.max(FIRE_T, 0.3 * o.k * o.maxF * o.floorH);
       const tb = Math.min(t + lb, L - D - 6); if (tb - t < 18) break;
       const ring: XY[] = [[a[0] + u[0] * t, a[1] + u[1] * t], [a[0] + u[0] * tb, a[1] + u[1] * tb], [a[0] + u[0] * tb + N[0] * D, a[1] + u[1] * tb + N[1] * D], [a[0] + u[0] * t + N[0] * D, a[1] + u[1] * t + N[1] * D]];
       if (fits(ring, A)) out.push({ ring, floors: f });
@@ -107,7 +110,7 @@ export function klasterGen(A: XY[], o: T2Opt): T2[] {
   const D = o.D, FN = Math.max(o.minF, o.maxF - 2), FS = Math.max(o.minF, Math.min(o.maxF, o.minF + 2));
   const raw = inFrame(A, AR => {
     const B = box(AR), out: T2[] = [], gx = Math.max(6, o.k * FS * o.floorH), W = 2 * D + Math.max(12, o.k * FS * o.floorH) + 1, Hc = 48;
-    const gy = Math.max(o.k * FN * o.floorH - (Hc - D) + 1, Math.max(6, 0.3 * o.k * FN * o.floorH)), placed: { x: number; y: number }[] = [];
+    const gy = Math.max(FIRE_G, o.k * FN * o.floorH - (Hc - D) + 1, Math.max(6, 0.3 * o.k * FN * o.floorH)), placed: { x: number; y: number }[] = [];
     for (let y = B.y0; y + Hc <= B.y1; y += 2) for (let x = B.x0 + (o.seed % 3) * 3; x + W <= B.x1; x += 2) {
       if (placed.some(c => !(x >= c.x + W + gx || x + W + gx <= c.x || y >= c.y + Hc + gy || y + Hc + gy <= c.y))) continue;
       const parts: XY[][] = [rect(x, y + Hc - D, W, D), rect(x, y, D, Hc - D), rect(x + W - D, y, D, Hc - D)];
