@@ -1770,7 +1770,10 @@ export class Editor {
     try {
       const done = this.baseSettled();
       if (far) { void this.scene.setBaseMap(null, doc.origin); this.goTo({ name: tr('Xaritada tanlangan joy'), detail: '', at: c }, null, halfW); }
-      else this.scene.frameView(p[0], p[1], halfW);
+      else {
+        this.scene.frameView(p[0], p[1], halfW);
+        if (!doc.site && !doc.buildings.length) { this.joy = { id: doc.id, name: '', at: c, o: doc.origin }; this.renderPanel(); }   // 20.12: yaqin joy — markaz koʻchmaydi, lekin joy tanlandi
+      }
       await done;
     } finally { this.arriving = false; }
     this.world.fadeOut(); this.el.stage.classList.remove('wm-on');
@@ -1791,7 +1794,7 @@ export class Editor {
   private goTo(p: Place, carry: boolean | null, halfW?: number): void {
     const doc = this.store.doc;
     if (carry === null && (doc.site || doc.buildings.length)) { this.search.pending = p; this.renderPanel(); return; }
-    this.search.pending = null; this.search.res = []; this.joy = { id: doc.id, name: p.name || '', at: p.at };
+    this.search.pending = null; this.search.res = []; this.joy = { id: doc.id, name: p.name || '', at: p.at, o: p.at };
     this.framedCtx = false;
     // 14.11 audit (Loyihalar): nomi hali sukutda boʻlsa — «joy, sana» (masalan «Chilonzor, 14.11»)
     // 05.12 (sinov 13): joy nomi koordinata boʻlsa («41.29100, 69.44») — nom tumandan (Chizmadon chegaralari), koordinata nom boʻlmaydi
@@ -1803,8 +1806,7 @@ export class Editor {
     if (halfW) { this.scene.frameView(0, 0, halfW); this.framedCtx = true; }   // dunyo xaritasidan — oʻsha masshtabda, fon chizilgach qayta moslanmaydi
     else this.scene.frameRadius(doc.site && carry ? 0 : 250);
     if (doc.site && carry) this.scene.frameDoc(this.store.doc);
-    // 20.12: kamera qimirlamasa (0,0 da edi) tegilmagan ramka eski joyda qolar edi — yangi joyda qaytadan quriladi
-    if (this.carea.state && !this.carea.touched) { this.carea.set(null, false); this.syncCArea(); }
+    this.carea.follow(p.at);   // 20.12: kamera qimirlamasa (0,0 da edi) tegilmagan ramka eski joyda qolar edi; shakl va oʻlcham saqlanadi
   }
 
   /** Nomi hali sukutda — joyning tumani (yoki viloyati) bilan: «Yuqorichirchiq tumani, 05.12» */
@@ -2599,16 +2601,16 @@ export class Editor {
       h('button', { class: 'btn btn-sm', id: 'caEdit', onclick: () => { this.careaEdit = true; this.carea.set(null); this.renderPanel(); } }, tr('Hududni oʻzgartirish'))));
   }
 
-  /** 20.12 (egasi): «Joy» tartibi — qidiruv → topilgan hudud → meʼyor. Oxirgi tanlangan joy nomi (shu loyiha uchun, saqlanmaydi) */
-  private joy: { id: string; name: string; at: [number, number] } | null = null;
+  /** 20.12 (egasi): «Joy» tartibi — qidiruv → topilgan hudud → meʼyor. Oxirgi tanlangan joy: nomi, oʻrni va oʻsha paytdagi loyiha markazi (saqlanmaydi; markaz keyin koʻchsa — eskiradi) */
+  private joy: { id: string; name: string; at: LngLat; o: LngLat } | null = null;
   /** Joy tanlangan: qidiruv yoki xaritadan, yoki atrof / uchastka bor. Yangi loyihadagi sukut markaz hisobga olinmaydi */
   private joyBor(): boolean {
     const d = this.store.doc;
     return this.joy?.id === d.id || d.context.loaded || !!d.site || Math.hypot(d.origin[0] - DEFAULT_ORIGIN[0], d.origin[1] - DEFAULT_ORIGIN[1]) > 1e-6;
   }
   private joyHudud(): HTMLElement {
-    const o = this.store.doc.origin, cn = placeLabel(placeOf(o[0], o[1]), getLang()).split(' · ')[0] || '—', J = this.joy;
-    const nm = J && J.id === this.store.doc.id && J.name && Math.hypot(J.at[0] - o[0], J.at[1] - o[1]) < 1e-4 ? J.name : `${o[1].toFixed(5)}, ${o[0].toFixed(5)}`;
+    const o = this.store.doc.origin, cn = placeLabel(placeOf(o[0], o[1]), getLang()).split(' · ')[0] || '—', J = this.joy, yangi = J && J.id === this.store.doc.id && Math.hypot(J.o[0] - o[0], J.o[1] - o[1]) < 1e-6 ? J : null, at = yangi?.at ?? o;
+    const nm = yangi?.name || `${at[1].toFixed(5)}, ${at[0].toFixed(5)}`;
     return h('div', { class: 'group', id: 'joyHudud' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Hudud'), h('span', { class: 'sub' }, nm)), h('span', { class: 'v' }, cn)));
   }
   /** Meʼyor joydan oʻzi tanlanadi; kerak boʻlsa shu yerda almashtiriladi (batafsili — «Meʼyorlar toʻplami» boʻlimida) */
@@ -2619,7 +2621,7 @@ export class Editor {
     return h('div', { class: 'col', id: 'joyNorma', style: 'gap:6px' },
       h('div', { class: 'glabel' }, h('span', {}, tr('Meʼyor'))),
       h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Meʼyor'), style: 'grid-auto-columns:auto' }, ...T.map(([v, t]) => h('button', { type: 'button', 'data-jn': v, 'aria-pressed': v === cur, onclick: () => pick(v) }, t))),
-      h('span', { class: 't-small' }, cur === auto ? tf('Joy boʻyicha aniqlandi: ${c}', { c: placeLabel(placeOf(doc.origin[0], doc.origin[1]), getLang()).split(' · ')[0] || '—' }) : tr('taqqoslash uchun')));
+      h('span', { class: 't-small' }, uaOffer(doc) ? tr('Bu loyiha DBN toʻplami chiqishidan oldin saqlangan — avvalgidek xalqaro andozada qoldi.') : cur === auto ? tf('Joy boʻyicha aniqlandi: ${c}', { c: placeLabel(placeOf(doc.origin[0], doc.origin[1]), getLang()).split(' · ')[0] || '—' }) : tr('taqqoslash uchun')));
   }
 
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */
@@ -3857,7 +3859,7 @@ export class Editor {
   }
   private syncSeismic(): void {
     const S = this.store.doc.settings; if (S.seismicSet) return;
-    const want = this.normSet() === 'UZ' ? (S.seismic < 7 ? 8 : S.seismic) : 6;
+    const want = this.normSet() === 'UZ' ? (S.seismic < 7 ? (seisByKey(S.seisPlace) ?? seisForDistrict(S.district))?.b ?? 8 : S.seismic) : 6;   // 20.12: ShNQ ga qaytganda — shaharning oʻz bali
     if (want !== S.seismic) this.store.dispatch({ type: 'setSettings', patch: { seismic: want } });
   }
   /** 13.11: xonadon rejasi tekshiruvlari (50 binoda ~5 s) — hujjat 0,8 s tinchigach Web Worker da oldindan hisoblanadi;

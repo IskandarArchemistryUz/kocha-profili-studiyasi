@@ -34,3 +34,32 @@ test('meʼyor shu yerda almashtiriladi va joynikiga qaytadi', async ({ page }) =
   await expect.poll(async () => (await doc(page)).pin).toBe(null);
   expect((await doc(page)).set).toBe('UZ');
 });
+
+test('Andijon: DBN ga oʻtib ShNQ ga qaytilsa, 9 ball tiklanadi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await yangi(page);
+  await page.fill('#q', '40.7829, 72.3442'); await page.click('#qGo'); await page.locator('.res button').first().click();
+  await expect.poll(async () => (await doc(page)).seis, { timeout: 30_000 }).toBe(9);
+  await page.click('#joyNorma [data-jn=UA]'); await expect.poll(async () => (await doc(page)).seis).toBe(6);
+  await page.click('#joyNorma [data-jn=UZ]'); await expect.poll(async () => (await doc(page)).seis).toBe(9);
+});
+
+test('dunyo xaritasidan yaqin joy tanlansa ham hudud va meʼyor chiqadi; doira shakli saqlanadi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await yangi(page);
+  await page.evaluate(() => (window as any).__mr.arriveWorld([69.30, 41.32], 600));
+  await expect(page.locator('#joyHudud')).toContainText('41.32000, 69.30000'); await expect(page.locator('#joyNorma')).toBeVisible();
+  await page.evaluate(() => { const m = (window as any).__mr; m.carea.setShape('circle'); m.renderPanel(); });
+  await page.fill('#q', '50.5186, 30.2506'); await page.click('#qGo'); await page.locator('.res button').first().click();
+  await expect.poll(() => page.evaluate(() => { const s = (window as any).__mr.carea.state; return `${s.shape} ${Math.round(s.c[0])}`; })).toBe('circle 30');
+});
+
+test('DBN dan oldingi Ukraina loyihasi: nega xalqaro andozada ekani yoziladi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await yangi(page);
+  await page.fill('#q', '50.5186, 30.2506'); await page.click('#qGo'); await page.locator('.res button').first().click();
+  await page.evaluate(() => (window as any).__mr.store.dispatch({ type: 'setSettings', patch: { normV: undefined } })); await page.evaluate(() => (window as any).__mr.renderPanel());
+  await expect(page.locator('#joyNorma')).toContainText('DBN toʻplami chiqishidan oldin');
+  await page.click('#joyNorma [data-jn=UA]'); await expect.poll(async () => (await doc(page)).set).toBe('UA');
+  await expect(page.locator('#joyNorma')).toContainText('Joy boʻyicha aniqlandi');
+});
