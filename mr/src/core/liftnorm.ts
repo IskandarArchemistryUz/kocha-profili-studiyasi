@@ -19,6 +19,7 @@
  *
  * Egasi qarori (06.12, 17:33): lift shart boʻlgan binoda sukut — 2 lift (eskizlardagidek); «meʼyor minimumi» — 6-ilova jadvali.
  */
+import { pnUA } from './plannorm';
 
 export type LiftPref = 'ikki' | 'norma';
 
@@ -55,7 +56,31 @@ export function liftDim(kg: number): { w: number; d: number } {
 /** Lift oldi maydonchasi eni, m (229-band) */
 export const liftHallW = (kg: number) => (kg >= 1000 ? 2.1 : kg >= 630 ? 1.6 : 1.5);
 
+/**
+ * 19.12 — Ukraina: ДБН В.2.2-15:2019 (Зм. 1). 7.4 — yuqori turar qavat poli 1-qavat polidan 12 m va undan baland boʻlsa lift majburiy (> 8 m — tavsiya);
+ * 7.6 va Б.1-jadval — liftlar soni va qavatdagi kvartiralar maydoni chegarasi; 7.13 — > 47 m da yongʻin lifti ≥ 1000 kg.
+ * 1-qavat poli sathi kirishda berilmaydi — yer sathidan olinadi (xavfsiz tomon). 400 kg lift oʻrniga 630 kg chiziladi (jadvaldan kam emas).
+ */
+function liftRuleUA(i: LiftInput): LiftRule {
+  const D = 'ДБН В.2.2-15:2019', pref = i.pref ?? 'ikki', floors = Math.max(1, Math.round(i.floors));
+  if (i.topZ < 12 - 1e-6) return { n: 0, kg: [], fire: false, min: 0, calc: false, areaCap: null, src: `${D}, 7.4: yuqori qavat poli < 12 m — lift majburiy emas${i.topZ > 8 ? ' (> 8 m — tavsiya etiladi)' : ''}` };
+  const fire = i.topZ > 47 + 1e-6, A = i.floorArea;
+  let min: number, areaCap: number | null, calc = false, traffic: LiftTraffic | undefined;
+  if (floors <= 9) { min = 1; areaCap = 600; } else if (floors <= 17) { min = 2; areaCap = 600; } else if (floors <= 19) { min = 2; areaCap = 450; } else if (floors <= 25) { min = A != null && A > 350.5 ? 4 : 3; areaCap = min === 3 ? 350 : 450; } else { min = 3; areaCap = null; calc = true; }
+  if (areaCap != null && A != null && A > areaCap + 0.5) calc = true;
+  if (calc) {
+    traffic = liftTraffic({ floors: i.resFloors ?? floors - 1, floorH: i.floorH ?? 3.0, popPerFloor: i.popPerFloor ?? (A != null ? A / 18 : 0), kg: fire ? 1000 : 630, speed: floors > 17 ? 1.6 : 1.0 });
+    min = Math.max(min, traffic.n);
+  }
+  const n = pref === 'ikki' ? Math.max(2, min) : min, kg = Array.from({ length: n }, (_, k) => (k === 0 && fire ? 1000 : 630));
+  const src = calc
+    ? `${D}, 7.6 — jadval chegarasidan tashqari: hisob (interval ≤ 100 s, 5 daqiqada ≥ 6 % aholi); ДСТУ ISO 4190-6 diagrammasi bilan tasdiqlanadi`
+    : `${D}, 7.6, Б.1-jadval: ${floors <= 9 ? '9 qavatgacha — 1' : floors <= 17 ? '10–17 qavat — 2' : floors <= 19 ? '18–19 qavat — 2' : `20–25 qavat — ${min}`} lift${pref === 'ikki' && min < 2 ? '; sukut — 2 (egasi, 06.12)' : ''}${fire ? '; 7.13 — bittasi yongʻin lifti (1000 kg)' : ''}`;
+  return { n, kg, fire, min, calc, ...(traffic ? { traffic } : {}), areaCap, src };
+}
+
 export function liftRule(i: LiftInput): LiftRule {
+  if (pnUA()) return liftRuleUA(i);
   const pref = i.pref ?? 'ikki', floors = Math.max(1, Math.round(i.floors));
   // 222-band: yuqori qavat poli < 13 m — lift shart emas
   if (i.topZ < 13 - 1e-6) return { n: 0, kg: [], fire: false, min: 0, calc: false, areaCap: null, src: 'ShNQ 2.08.01-24, 222-band: yuqori qavat poli < 13 m — lift shart emas' };

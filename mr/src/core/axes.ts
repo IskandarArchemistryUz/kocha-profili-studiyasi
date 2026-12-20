@@ -23,7 +23,8 @@
 import polygonClipping from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import type { ConstructSys } from './doc';
-import { jointScheme, lenLimit, heightLimit, blockShape, SYS } from './seysmik';
+import { jointScheme, lenLimit, heightLimit, blockShape, SYS, SYS_UA, UA_SEIS_SRC, projCut } from './seysmik';
+import { pnUA } from './plannorm';
 import type { RulePlan, FacadeMod, PlanCheck } from './sectionplan';
 
 export type AxisKind = 'main' | 'joint' | 'sub';
@@ -57,7 +58,8 @@ export const frameStepLimit = (seismic: number): number => (seismic >= 9 ? 6 : s
 export const systemOf = (sys: ConstructSys): GridSystem => (sys === 'karkas' || sys === 'toldirgich' ? 'frame' : 'wall');
 /** Chok eni, mm: QMQ 3.1.4 (30 mm + har 5 m ga 20 mm) va ShNQ 2.01.06-25 172 (30 mm + 6 m dan yuqori har 3 m ga 10 mm) — kattasi */
 export function jointWidthMm(H: number): number {
-  const q = 30 + Math.max(0, Math.ceil((H - 5) / 5 - 1e-9)) * 20, s = 30 + Math.max(0, Math.ceil((H - 6) / 3 - 1e-9)) * 10;
+  const q = 30 + Math.max(0, Math.ceil((H - 5) / 5 - 1e-9)) * 20; if (pnUA()) return q;   // ДБН В.1.1-12:2025, Г.1.8: 30 mm + har 5 m ga 20 mm
+  const s = 30 + Math.max(0, Math.ceil((H - 6) / 3 - 1e-9)) * 10;
   return Math.max(q, s);
 }
 /** Harfli oʻqlar — GOST 21.101 tartibi (Ё, З, Й, О, Х, Ц, Ч, Щ, Ъ, Ы, Ь tashlanadi) */
@@ -111,13 +113,13 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     } catch { /* asl kontur */ }
   }
   const system = systemOf(o.sys), S = stepSet(system, o.seismic), notes: string[] = [];
-  const tall = o.H > 70;
+  const tall = o.H > 70 && !pnUA();   // DBN Г.1.3 balandlikka bogʻliq emas
   const lim = tall ? null : lenLimit(o.sys, o.seismic);
   if (tall) notes.push('Bino 70 m dan baland — boʻlmalarga avtomatik ajratilmadi (ShNQ 2.01.06-25, 39-band: rejadagi oʻlchamlar asosida mustaqil bloklarga ajratishga yoʻl qoʻyilmaydi); uzunlik harorat va choʻkish hisobi bilan asoslanadi');
   // 06.12: 3.1.1 — chiqib turgan qism ≤ SYS.proj (monolit/karkas 6 m, gʻisht 2 m) boʻlgan burchakda chok yoʻq: seysmik boʻlmalar (sch) shunday;
   // toʻr boʻlaklari (grd) esa har ichki burchakdan — har qanotning oʻz ortogonal toʻri (L ning qoʻlida koʻndalang devorlar oʻz oʻqlarida, T1)
   // 08.12 (egasi, 1-variant): qanotlar zanjiri generatori choklarni oʻzi tanlaydi — seksiyalar chegarasida (plan.joints)
-  const sch = plan?.joints ? splitByJoints(ring, plan.joints) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], (SYS[o.sys] ?? SYS.monolit).proj);
+  const sch = plan?.joints ? splitByJoints(ring, plan.joints) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], projCut(o.sys));
   // 08.12 (egasi: «har qanotga oʻz toʻri»): qanotlar zanjiri rejasida toʻr boʻlaklari — qanotlar chegarasi (qiya kesim, 90° da kvadrat cheti)
   const grd = plan?.gridCuts?.length ? splitByJoints(ring, [...plan.gridCuts, ...(plan.joints ?? [])]) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
   const jointMm = jointWidthMm(o.H), jw = jointMm / 1000;
@@ -239,10 +241,10 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     const y: Axis[] = vy.map((v, i) => ({ id: LETTERS[i] ?? `Z${i}`, pos: v, kind: 'main' as AxisKind }));
     const steps = x.slice(1).map((a, i) => r2(a.pos - x[i].pos));
     blocks.push({ ring: q, U, V, u0, u1, v0, v1, x: [...x, ...subs], y, core, cores: coreList, steps, joint0, joint1, seis: seisOf(q) });
-    if (bi === 0 && system === 'frame' && steps.some(s => s > frameStepLimit(o.seismic) + 0.05)) notes.push(`Karkas ramalar qadami ${frameStepLimit(o.seismic)} m dan katta (QMQ 2.01.03-19, 3.1-jadval, 1.2.2 б) — yadro oraligʻi yoki langar devorlar`);
+    if (bi === 0 && system === 'frame' && steps.some(s => s > frameStepLimit(o.seismic) + 0.05)) notes.push(`Karkas ramalar qadami ${frameStepLimit(o.seismic)} m dan katta (${pnUA() ? 'AMALIYOT' : 'QMQ 2.01.03-19, 3.1-jadval, 1.2.2 б'}) — yadro oraligʻi yoki langar devorlar`);
   });
   renumber(blocks, Um, Vm);
-  if (seisBlocks.length > 1) notes.push(`${seisBlocks.length} ta seysmik boʻlma, chok eni ${jointMm} mm (QMQ 2.01.03-19, 3.1.4: 30 mm + har 5 m ga 20 mm; ShNQ 2.01.06-25, 172-band bilan kattasi)`);
+  if (seisBlocks.length > 1) notes.push(`${seisBlocks.length} ta seysmik boʻlma, chok eni ${jointMm} mm (${pnUA() ? 'ДБН В.1.1-12:2025, Г.1.8: 5 m gacha 30 mm + har 5 m ga 20 mm' : 'QMQ 2.01.03-19, 3.1.4: 30 mm + har 5 m ga 20 mm; ShNQ 2.01.06-25, 172-band bilan kattasi'})`);
   return { ring, blocks, system, sys: o.sys, seismic: o.seismic, H: o.H, jointMm, joints: sch.cuts, seisBlocks, notes };
 }
 
@@ -330,6 +332,26 @@ export function snapMarks(g: StructGrid, ring: XY[], U: XY): number[] {
 const f1 = (v: number) => v.toFixed(1).replace('.', ',');
 /** T1–T7 (hujjat 5-boʻlim) va 8-jadval ogohlantirishlari — PlanCheck koʻrinishida */
 export function gridChecks(g: StructGrid, plan: RulePlan, mods: FacadeMod[], floors: number): PlanCheck[] {
+  return pnUA() ? uaGridChecks(gridChecksUZ(g, plan, mods, floors), g, floors) : gridChecksUZ(g, plan, mods, floors);
+}
+/** UA: geometrik tekshiruvlar (T1–T3, T5min, T6) — manbasi AMALIYOT; seysmik chegaralar — ДБН В.1.1-12:2025, Г ilova; ShNQ 2.01.06-25 belgilari olinadi */
+function uaGridChecks(cs: PlanCheck[], g: StructGrid, floors: number): PlanCheck[] {
+  const SB = g.seisBlocks ?? g.blocks.map(b => b.ring), lens = SB.map(q => obb2(q).L), lim = lenLimit(g.sys, g.seismic), long = lim ? lens.filter(l => l > lim + 0.05).length : 0;
+  const ht = heightLimit(g.sys, g.seismic), S = UA_SEIS_SRC, A = 'AMALIYOT', out: PlanCheck[] = [];
+  for (const c of cs) {
+    if (c.id === 'ax-T1' || c.id === 'ax-T3') out.push({ ...c, source: A });
+    else if (c.id === 'ax-T6') out.push({ ...c, source: `${S}, Г.1.16` });
+    else if (c.id === 'ax-T4a') out.push({ ...c, source: `${S}, Г.1.6` });
+    else if (c.id === 'ax-T4b') { if (floors > 3) out.push({ ...c, norm: '≥ 1 zina / boʻlma (3 dan koʻp qavat)', source: `${S}, Г.1.19` }); }
+    else if (c.id === 'ax-T4c') out.push({ ...c, title: 'Boʻlma uzunligi', ok: lim ? long === 0 : null, value: `${lens.map(f1).join(' / ')} m`, norm: lim ? `≤ ${lim} m` : '≤ 6 ball: cheklanmagan', source: `${S}, Г.1.3` });
+    else if (c.id === 'ax-T4d') out.push({ ...c, ok: c.value === 'yoʻq' ? true : null, norm: 'son berilmagan — konstruktor bahosi', source: `${S}, Г.1.5` });
+    else if (c.id === 'ax-T5') out.push({ ...c, ok: c.ok === false ? null : c.ok, norm: 'qadam toʻplami', source: A });
+    else if (c.id === 'ax-T7') out.push({ ...c, ok: !ht ? true : ht.h == null ? false : g.H <= ht.h + 0.05, value: `H = ${f1(g.H)} m`, norm: !ht ? 'cheklanmagan («нс»)' : ht.h == null ? 'qoʻllanmaydi' : `≤ ${ht.f} qavat, ≤ ${f1(ht.h)} m`, source: `${S}, ${SYS_UA[g.sys].row}, прим. 3` });
+    else if (c.id === 'ax-T2' || c.id === 'ax-T5min') out.push(c);
+  }
+  return out;
+}
+function gridChecksUZ(g: StructGrid, plan: RulePlan, mods: FacadeMod[], floors: number): PlanCheck[] {
   const out: PlanCheck[] = [];
   const QMQ = 'QMQ 2.01.03-19', SH = 'ShNQ 2.01.06-25';
   // T1: kvartiralararo / yadro devorlari oʻq ustida

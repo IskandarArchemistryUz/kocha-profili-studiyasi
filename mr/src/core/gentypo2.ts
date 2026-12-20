@@ -5,11 +5,12 @@
  * (siniq lamel — doim 2: zigzag qatorlar bir-birini soyalaydi, prototipda yarim masofa UMN ni kamaytirdi).
  * Joylashdan keyin: meʼyorga keltirish (balandrogʻi pasayadi, sigʻmasa kichigi olinadi) va boʻsh joylarni 30/24/18 m seksiya bilan toʻldirish.
  */
+import { dbnMaxH, dbnSep } from '../norms/sets';
 import polygonClipping from 'polygon-clipping';
 import type { XY } from './geo';
 
 export interface T2 { ring: XY[]; floors: number }
-export interface T2Opt { D: number; minF: number; maxF: number; floorH: number; k: number; seed: number }
+export interface T2Opt { D: number; minF: number; maxF: number; floorH: number; k: number; seed: number; /** 19.12.2026: UA — DBN eng kichik masofalari (15 / 20 m), k — quyosh koeffitsiyenti */ ua?: boolean }
 
 const area = (r: XY[]) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
 const len = (a: XY, b: XY) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -30,6 +31,8 @@ const rectIn = (q: XY[], A: XY[]) => { for (let i = 0; i < 4; i++) { const a = q
 function frame(A: XY[]) { let th = 0, bl = 0; for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length], L = len(a, b); let d = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; d = ((d % 180) + 270) % 180 - 90; if (Math.abs(d) <= 30 && L > bl) { bl = L; th = d; } } return th; }
 const inFrame = (A: XY[], fn: (AR: XY[]) => T2[]): T2[] => { const th = frame(A), AR = rot(A, -th); return fn(AR).map(s => ({ ...s, ring: rot(s.ring, th) })); };
 
+/** uzun fasadlar orasi: k·H; UA — DBN 15 / 20 m dan kam emas */
+const sepL = (o: T2Opt, H: number) => o.ua ? Math.max(o.k * H, dbnSep(H)) : o.k * H;
 /** juftlik talabi: uzun parallel (ustma-ust proyeksiyali) fasadlar k·H, qolgani torets max(6, 0,3·k·H); fasadma-fasad yopishish — buzilish */
 function need(a: T2, b: T2, o: T2Opt): { d: number; req: number; long: boolean } {
   const d = polyD(a.ring, b.ring), H = Math.max(a.floors, b.floors) * o.floorH, A = axis(a.ring), B = axis(b.ring);
@@ -38,8 +41,8 @@ function need(a: T2, b: T2, o: T2Opt): { d: number; req: number; long: boolean }
     const pr = (r: XY[]) => r.map(p => p[0] * A.u[0] + p[1] * A.u[1]), pa = pr(a.ring), pb = pr(b.ring);
     long = Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb)) > 2;
   }
-  if (long && d <= 0.5) return { d: 0.6, req: o.k * H, long };
-  return { d, req: long ? o.k * H : Math.max(6, 0.3 * o.k * H), long };
+  if (long && d <= 0.5) return { d: 0.6, req: sepL(o, H), long };
+  return { d, req: long ? sepL(o, H) : Math.max(6, 0.3 * o.k * H), long };
 }
 /** meʼyorga keltirish: eng yomon juftlikda balandrogʻi pasayadi, minF ga sigʻmasa — kichigi olinadi */
 function fix(S0: T2[], o: T2Opt): T2[] {
@@ -48,7 +51,7 @@ function fix(S0: T2[], o: T2Opt): T2[] {
     let w: [number, number, number] | null = null;
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const n = need(S[i], S[j], o); if (n.d > 0.5 && n.d < n.req - 0.3) { const r = n.d / n.req; if (!w || r < w[2]) w = [i, j, r]; } }
     if (!w) break;
-    const [i, j] = w, n = need(S[i], S[j], o), hMax = n.long ? n.d / o.k : n.d < 6 ? 0 : n.d / (0.3 * o.k), f = Math.floor(hMax / o.floorH);
+    const [i, j] = w, n = need(S[i], S[j], o), hMax = o.ua && n.long ? dbnMaxH(n.d + 0.3, true, o.k) : n.long ? n.d / o.k : n.d < 6 ? 0 : n.d / (0.3 * o.k), f = Math.floor(hMax / o.floorH);
     if (f >= o.minF) { for (const x of [S[i], S[j]]) x.floors = Math.min(x.floors, f); }
     else S.splice(area(S[i].ring) < area(S[j].ring) ? i : j, 1);
   }
@@ -63,7 +66,7 @@ function fillVoids(A: XY[], S0: T2[], o: T2Opt): T2[] {
       const b = box(q); let f = o.maxF;
       for (let i = 0; i < S.length && f >= o.minF; i++) {
         const c = bxs[i], gd = Math.hypot(Math.max(0, c.x0 - b.x1, b.x0 - c.x1), Math.max(0, c.y0 - b.y1, b.y0 - c.y1));
-        if (gd > o.k * o.maxF * o.floorH + 1) continue;
+        if (gd > sepL(o, o.maxF * o.floorH) + 1) continue;
         if (gd < 0.01 && Math.max(0, Math.min(c.x1, b.x1) - Math.max(c.x0, b.x0)) * Math.max(0, Math.min(c.y1, b.y1) - Math.max(c.y0, b.y0)) > 1) return 0;
         while (f >= o.minF) { const n = need({ ring: q, floors: f }, S[i], o); if (n.d <= 0.5 || n.d >= n.req - 0.3) break; f--; }
       }
@@ -106,8 +109,8 @@ export function ochiqGen(A: XY[], o: T2Opt): T2[] {
 export function klasterGen(A: XY[], o: T2Opt): T2[] {
   const D = o.D, FN = Math.max(o.minF, o.maxF - 2), FS = Math.max(o.minF, Math.min(o.maxF, o.minF + 2));
   const raw = inFrame(A, AR => {
-    const B = box(AR), out: T2[] = [], gx = Math.max(6, o.k * FS * o.floorH), W = 2 * D + Math.max(12, o.k * FS * o.floorH) + 1, Hc = 48;
-    const gy = Math.max(o.k * FN * o.floorH - (Hc - D) + 1, Math.max(6, 0.3 * o.k * FN * o.floorH)), placed: { x: number; y: number }[] = [];
+    const B = box(AR), out: T2[] = [], gx = Math.max(6, sepL(o, FS * o.floorH)), W = 2 * D + Math.max(12, sepL(o, FS * o.floorH)) + 1, Hc = 48;
+    const gy = Math.max(sepL(o, FN * o.floorH) - (Hc - D) + 1, Math.max(6, 0.3 * o.k * FN * o.floorH)), placed: { x: number; y: number }[] = [];
     for (let y = B.y0; y + Hc <= B.y1; y += 2) for (let x = B.x0 + (o.seed % 3) * 3; x + W <= B.x1; x += 2) {
       if (placed.some(c => !(x >= c.x + W + gx || x + W + gx <= c.x || y >= c.y + Hc + gy || y + Hc + gy <= c.y))) continue;
       const parts: XY[][] = [rect(x, y + Hc - D, W, D), rect(x, y, D, Hc - D), rect(x + W - D, y, D, Hc - D)];
@@ -122,7 +125,7 @@ export function klasterGen(A: XY[], o: T2Opt): T2[] {
 export function siniqGen(A: XY[], o: T2Opt): T2[] {
   const alpha = 16, D = o.D;
   const raw = inFrame(A, AR => {
-    const TF = o.maxF, B = box(AR), out: T2[] = [], seg = 26, amp = seg * Math.sin(alpha * Math.PI / 180), H = TF * o.floorH, step = D + amp + o.k * H;
+    const TF = o.maxF, B = box(AR), out: T2[] = [], seg = 26, amp = seg * Math.sin(alpha * Math.PI / 180), H = TF * o.floorH, step = D + amp + sepL(o, H);
     const nr = Math.max(1, Math.floor((B.y1 - B.y0 - D - 2 * amp) / step) + 1), y0r = B.y0 + amp + (B.y1 - B.y0 - D - 2 * amp - (nr - 1) * step) / 2;
     for (let row = 0, y = y0r; row < nr; y += step, row++) {
       const ph = (row + o.seed) % 2 ? 1 : -1;

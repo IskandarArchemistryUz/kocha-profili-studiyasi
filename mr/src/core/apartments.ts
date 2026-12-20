@@ -51,7 +51,7 @@ export function layoutSection(ring0: XY[], blindAt: (p: XY) => boolean, mix: num
   const mods = facadeMods(ring, blindAt, modW);
   // reja generatori bir necha variant yasaydi (sekin) — natija kesh: kontur, berk modullar, aralashma, oʻlcham, hovli nuqtasi, qavat koʻrsatkichlari (06.12)
   const key = JSON.stringify([ring.map(p => [Math.round(p[0] * 1e3), Math.round(p[1] * 1e3)]), mods.map(m => m.blind ? 1 : 0).join(''), mix, modW, size, court && [Math.round(court[0] * 1e3), Math.round(court[1] * 1e3)], walls.map(w => w.map(p => [Math.round(p[0] * 10), Math.round(p[1] * 10)]))]);
-  const key2 = (gs ? key + JSON.stringify(gs) : key) + (so ? JSON.stringify(so) : '');
+  const key2 = (gs ? key + JSON.stringify(gs) : key) + (so ? JSON.stringify(so) : '') + pnKey();
   // 10.12: eng koʻp ishlatilgani oxirida (LRU) — avval birinchi kirgani oʻchirilardi (FIFO) va 183 binoli loyihada (2–3 oʻtish × 179 seksiya)
   // kerakli yozuvlar siqib chiqarilardi. Katta loyihada takroriy hisobdan asosan binoma-bino kesh (SEC_CACHE) saqlaydi; bu kesh — uning ostidagi qatlam
   let base = PLAN_CACHE.get(key2);
@@ -201,11 +201,16 @@ export function windowSun(pts: XY[], z: number[], nAz: number[], prisms: Prism[]
 }
 
 /* ---------------- baholash ---------------- */
-export interface InsolNorm { /** uzluksiz talab, soat (95-band: 2,0) */ need: number }
+/**
+ * 19.12 — Ukraina: ДБН В.2.2-15:2019, 10.2 (1–3 xonali — 1 xona, 4–5 — 2, 6+ — 3) va ДБН Б.2.2-12:2019, 14.9.2. Soat raqami — 2,5 (22 mart – 22 sentabr):
+ * ДСП 173-96 ning avvalgi tahriridan, 2026 tahririda raqam yoʻq — TEKSHIRILMAGAN, interfeysda shunday yoziladi. Gʻarb / janub-sharq yoʻnalishi talabi DBN da yoʻq.
+ */
+export const UA_INSOL = 2.5;
+export interface InsolNorm { /** yoʻnalish talablari (15-band) tekshirilmaydi — DBN */ ua?: boolean; /** uzluksiz talab, soat (95-band: 2,0) */ need: number }
 /** 95-band: faqat uzluksiz davr hisoblanadi (eski 0331-16 8.5 «uzlukli +0,5» — bekor; egasi qarori 30.10: tugma olib tashlandi) */
 export const roomOk = (run: number, _total: number, n: InsolNorm) => run >= n.need - 1e-6;
 /** 94-band: kamida nechta xona (1–3 xonali — 1, 4–5 xonali — 2) */
-export const roomsNeeded = (k: number) => (k >= 4 ? 2 : 1);
+export const roomsNeeded = (k: number, ua = false) => (ua && k >= 6 ? 3 : k >= 4 ? 2 : 1);
 /** 15-band: gʻarbga (200–290°) qaragan yashash xonasi — yoʻl qoʻyilmaydi (istisnosiz; eski 9.2 istisnolari bekor) */
 export const westAllowed = (_k: number) => 0;
 /** 15-band, 2-xatboshi: janub / janubi-sharq / sharq — sektorlar ±22,5°: 67,5° ≤ az < 200° (200° dan — gʻarb taqiqi) */
@@ -223,9 +228,11 @@ export function aptSummary(plans: SecPlan[]): { total: number; forced: number; b
   return { total, forced, byK: [1, 2, 3, 4].map(k => { const e = byK.get(k); return { k, n: e?.n ?? 0, share: total && e ? e.n / total : 0, area: e && e.n ? e.area / e.n : 0 }; }) };
 }
 import { frame } from './geo';
+import { projNorm } from './projnorm';
+import { pnKey, pnUA, withPN } from './plannorm';
 import { useDef } from './uses';
 
-export interface SecPlan { bid: string; ring: XY[]; layout: Layout; /** 05.11: konstruktiv toʻr (seysmik boʻlmalar, oʻqlar) — barcha qavatlar uchun bitta */ grid?: StructGrid; /** qoʻlda tahrir: qoʻllandi yoki bino oʻzgargani uchun eskirdi */ edited?: 'ok' | 'eskirgan'; /** tahrirdan oldingi (generatsiya qilingan) reja */ genPlan?: RulePlan; /** turar joy qavatlari [f0, f1) — bino pastidan */ f0: number; f1: number; z0: number; /** seksiya yarim chuqurligi, m (kvartira maydoni taxmini uchun) */ halfDepth: number; /** hovli markazi (variantlar uchun) */ court?: XY | null }
+export interface SecPlan { /** 19.12: DBN toʻplami (boshqalarida maydon yoʻq) */ ns?: 'UA'; bid: string; ring: XY[]; layout: Layout; /** 05.11: konstruktiv toʻr (seysmik boʻlmalar, oʻqlar) — barcha qavatlar uchun bitta */ grid?: StructGrid; /** qoʻlda tahrir: qoʻllandi yoki bino oʻzgargani uchun eskirdi */ edited?: 'ok' | 'eskirgan'; /** tahrirdan oldingi (generatsiya qilingan) reja */ genPlan?: RulePlan; /** turar joy qavatlari [f0, f1) — bino pastidan */ f0: number; f1: number; z0: number; /** seksiya yarim chuqurligi, m (kvartira maydoni taxmini uchun) */ halfDepth: number; /** hovli markazi (variantlar uchun) */ court?: XY | null }
 
 const SKIP = new Set(['stilobat', 'uy', 'taunhaus']);
 
@@ -328,11 +335,11 @@ function planCtx(doc: PlanDoc, mix: number[]) {
       const m3 = facadeMods(sr, blindAt, MOD_W, gl, stepSet(grid.system, grid.seismic));
       if (m3.length) { layout.mods = m3; finishPlan(layout.plan, m3, size, true); layout.apts = aptsOf(layout.plan, m3); }
     }
-    return layout.apts.length ? { bid: b.id, ring: sr, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) } : null;
+    return layout.apts.length ? { ...(pnUA() ? { ns: 'UA' as const } : {}), bid: b.id, ring: sr, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) } : null;
   };
   // kalit: umumiy qism (joy, sozlamalar, miks, hovli nuqtasi) + binoning oʻzi + chegaraviy toʻrtburchagi NB m gacha yaqin qoʻshnilar
   // (berk devor namunasi fasaddan 0,8 m tashqarida olinadi — uzoqroq bino taʼsir qilmaydi)
-  const G = JSON.stringify([doc.origin, PLAN_S.map(k => S[k] ?? null), mix, court]);
+  const G = JSON.stringify([doc.origin, PLAN_S.map(k => S[k] ?? null), mix, court]) + pnKey();
   const nbSig = all.map(o => JSON.stringify([o.b.footprint, o.b.z0 ?? 0, o.b.floors]));
   /** seksiya kaliti; null — turar joy emas (rejalanmaydi) */
   const keyOf = (si: number): string | null => {
@@ -343,7 +350,8 @@ function planCtx(doc: PlanDoc, mix: number[]) {
   };
   return { all, planOne, keyOf };
 }
-function planWithMix(doc: PlanDoc, mix: number[]): SecPlan[] {
+const planWithMix = (doc: PlanDoc, mix: number[]): SecPlan[] => withPN(projNorm(doc), () => planWithMix0(doc, mix));
+function planWithMix0(doc: PlanDoc, mix: number[]): SecPlan[] {
   const { all, planOne, keyOf } = planCtx(doc, mix), out: SecPlan[] = [];
   aptCache.passes++; cacheCap = Math.max(400, all.length * 3 + 64);
   // keshda toza nusxa turadi, chaqiruvchiga har safar alohida nusxa beriladi (avvalgidek: har hujjat oʻzgarishida yangi obyektlar) — panel yoki
@@ -365,13 +373,15 @@ function planWithMix(doc: PlanDoc, mix: number[]): SecPlan[] {
   return out;
 }
 /** 10.12 (sovuq hisob parallel): shu miks bilan keshda yoʻq seksiyalar — `all` dagi tartib raqamlari (planSecs ga beriladi) */
-export function missingSecs(doc: PlanDoc, mix: number[]): number[] {
+export const missingSecs = (doc: PlanDoc, mix: number[]): number[] => withPN(projNorm(doc), () => missingSecs0(doc, mix));
+function missingSecs0(doc: PlanDoc, mix: number[]): number[] {
   const { all, keyOf } = planCtx(doc, mix), out: number[] = [];
   all.forEach((_s, si) => { const k = keyOf(si); if (k != null && !SEC_CACHE.has(k)) out.push(si); });
   return out;
 }
 /** koʻrsatilgan seksiyalar rejasi — [kalit, reja], binoma-bino keshga yozmasdan (yordamchi oqim: natija egasiga joʻnatiladi va u yerda seedSecPlans) */
-export function planSecs(doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPlan | null][] {
+export const planSecs = (doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPlan | null][] => withPN(projNorm(doc), () => planSecs0(doc, mix, idxs));
+function planSecs0(doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPlan | null][] {
   const { all, planOne, keyOf } = planCtx(doc, mix), out: [string, SecPlan | null][] = [];
   for (const si of idxs) { const k = si >= 0 && si < all.length ? keyOf(si) : null; if (k != null) out.push([k, planOne(all[si])]); }
   return out;
@@ -458,8 +468,8 @@ export function evaluateApts(plans: SecPlan[], pts: { sec: number; f: number; m:
   plans.forEach((pl, sec) => {
     const S = { bid: pl.bid, apts: 0, bad: 0, west: 0 };
     for (const a of pl.layout.apts) {
-      const wBad = a.living.filter(m => isWest(pl.layout.mods[m].az)).length > westAllowed(a.rooms);
-      const sBad = a.living.filter(m => isSE(pl.layout.mods[m].az)).length < seNeeded(a.rooms);
+      const wBad = !norm.ua && a.living.filter(m => isWest(pl.layout.mods[m].az)).length > westAllowed(a.rooms);
+      const sBad = !norm.ua && a.living.filter(m => isSE(pl.layout.mods[m].az)).length < seNeeded(a.rooms);
       for (let f = pl.f0; f < pl.f1; f++) {
         let ok = 0;
         for (const m of a.living) {
@@ -467,7 +477,7 @@ export function evaluateApts(plans: SecPlan[], pts: { sec: number; f: number; m:
           const good = roomOk(run[i], total[i], norm); if (good) { ok++; roomsOk++; }
           cls[i] = run[i] >= norm.need - 1e-6 ? 0 : total[i] >= norm.need + 0.5 - 1e-6 ? 1 : 2; if (wBad && isWest(pl.layout.mods[m].az)) west[i] = 1; else if (sBad) west[i] = 2;
         }
-        const iOk = ok >= roomsNeeded(a.rooms);
+        const iOk = ok >= roomsNeeded(a.rooms, norm.ua);
         apts++; S.apts++; if (iOk) insolOk++; if (!wBad) westOk++; if (!sBad) seOk++; if (iOk && !wBad && !sBad) bothOk++; else S.bad++; if (wBad || sBad) S.west++;
         const e = byK.get(a.rooms) ?? { n: 0, ok: 0 }; e.n++; if (iOk && !wBad && !sBad) e.ok++; byK.set(a.rooms, e);
       }

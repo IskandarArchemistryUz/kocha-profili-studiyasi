@@ -8,6 +8,7 @@
  *   tf('${s.n}-qadam / 12', { 's.n': 3 })  — kalit va qiymatlar nom bilan
  */
 import data from './strings.json';
+import { UA_TEXT, hasUzCite, scrub } from './uacite';
 
 /** 10 til: uz · en · ru — strings.json ichida; qolgan 7 tasi — ./lang/<til>.json (alohida yuklanadi, kalit → tarjima; yoʻq kalit — inglizcha) */
 export type Lang = 'uz' | 'en' | 'ru' | 'es' | 'pt' | 'fr' | 'az' | 'uk' | 'tr' | 'kk';
@@ -53,6 +54,20 @@ export function onLang(f: () => void): () => void { subs.add(f); return () => su
 /** ${…} boʻlaklarga ajratish: [matn, ifoda, matn, ifoda, …] */
 const PH = /\$\{([^}]*)\}/g;
 function raw(key: string): string {
+  if (!citeUA) return raw0(key);
+  // Ukraina toʻplami: DBN matni bor yozuv almashtiriladi, qolgan Oʻzbekiston havolalari olib tashlanadi (i18n/uacite.ts)
+  const m = UA_TEXT[key]; if (m != null) return raw0(m);
+  const o = raw0(key); return hasUzCite(key) ? scrub(o, raw0('andoza')) : o;
+}
+let citeUA = false;
+const has = (k: string): boolean => !!S[k] || (citeUA && UA_TEXT[k] != null);
+/** Faol loyihaning meʼyorlar toʻplami: 'UA' da Oʻzbekiston hujjatlariga havola chiqmaydi. UZ va xalqaroda hech narsa oʻzgarmaydi */
+export const isUaCite = (): boolean => citeUA;
+export function setCite(norms: string): void {
+  const on = norms === 'UA'; if (on === citeUA) return;
+  citeUA = on; for (const l of IDS) { CACHE[l as Lang].clear(); OUTS[l as Lang].clear(); }
+}
+function raw0(key: string): string {
   const v = S[key]; if (!v) return key;
   const i = IDX[lang]; if (i == null) return EXT[lang]?.[key] || v[1] || key;
   const t = v[i]; return lang === 'uz' ? uzTerms(t || key) : t || v[1] || key;   // oʻzbekcha qiymat berilgan boʻlsa ham atamalar lugʻati qoʻllanadi
@@ -168,7 +183,7 @@ const MISS: Set<string> | null = (() => { try { if (localStorage.getItem('i18n-m
 
 export function tr(key: string): string {
   const O = OUTS[lang]; if (O.has(key)) return key;   // allaqachon tarjima qilingan matn — qayta tarjima qilinmaydi
-  const r = brand(S[key] ? raw(key) : dyn(key, 0));
+  const r = brand(has(key) ? raw(key) : dyn(key, 0));
   if (MISS && r === key && lang !== 'uz' && /\p{L}{3}/u.test(key)) MISS.add(key);
   if (r !== key) { if (O.size > 20000) O.clear(); O.add(r); }
   return r;
@@ -238,29 +253,30 @@ function dyn(s: string, depth: number): string {
   const C = CACHE[lang]; const c = C.get(s); if (c != null) return c;
   let out: string | null = null;
   const t0 = s.trim();
-  if (t0 !== s && S[t0]) out = s.replace(t0, raw(t0));
+  if (t0 !== s && has(t0)) out = s.replace(t0, raw(t0));
   // boshidagi tire yoki nuqta belgisi («— Koʻp qavatli turar joy»)
-  if (out == null) { const lp = /^([—–·•-]\s+)(.+)$/s.exec(s); if (lp) { const r0 = S[lp[2]] ? raw(lp[2]) : dyn(lp[2], depth + 1); if (r0 !== lp[2]) out = lp[1] + r0; } }
+  if (out == null) { const lp = /^([—–·•-]\s+)(.+)$/s.exec(s); if (lp) { const r0 = has(lp[2]) ? raw(lp[2]) : dyn(lp[2], depth + 1); if (r0 !== lp[2]) out = lp[1] + r0; } }
   // boshidagi «+ » yoki oxiridagi « ·», «:» («+ Butalar», «Reja ·», « Bosh arxitektor:»)
-  if (out == null) { const ap = /^(\s*\+\s+|\s+)?(.*?\p{L}.*?)(\s*[·:;,]\s*|\s+)?$/su.exec(s); if (ap && (ap[1] || ap[3])) { const r0 = S[ap[2]] ? raw(ap[2]) : dyn(ap[2], depth + 1); if (r0 !== ap[2]) out = (ap[1] || '') + r0 + (ap[3] || ''); } }
+  if (out == null) { const ap = /^(\s*\+\s+|\s+)?(.*?\p{L}.*?)(\s*[·:;,]\s*|\s+)?$/su.exec(s); if (ap && (ap[1] || ap[3])) { const r0 = has(ap[2]) ? raw(ap[2]) : dyn(ap[2], depth + 1); if (r0 !== ap[2]) out = (ap[1] || '') + r0 + (ap[3] || ''); } }
   // ‘ ' ` → ʻ va ortiqcha boʻshliq («Farg‘ona  viloyati»)
-  if (out == null) { const n2 = s.replace(/(\p{L})[‘'`’](\p{L})/gu, (_m, x, y) => x + (/[gGoO]/.test(x) ? 'ʻ' : 'ʼ') + y).replace(/ {2,}/g, ' '); if (n2 !== s) { const r0 = S[n2] ? raw(n2) : dyn(n2, depth + 1); if (r0 !== n2) out = r0; } }
+  if (out == null) { const n2 = s.replace(/(\p{L})[‘'`’](\p{L})/gu, (_m, x, y) => x + (/[gGoO]/.test(x) ? 'ʻ' : 'ʼ') + y).replace(/ {2,}/g, ' '); if (n2 !== s) { const r0 = has(n2) ? raw(n2) : dyn(n2, depth + 1); if (r0 !== n2) out = r0; } }
   if (out == null) for (const tp of tpls()) {
     const m = tp.re.exec(s); if (!m) continue;
-    out = raw(tp.key).replace(PH, (_m, e: string) => { const i = tp.names.indexOf(e); if (i < 0) return `\${${e}}`; const v = m[i + 1]; return S[v] ? raw(v) : dyn(v, depth + 1); });
+    out = raw(tp.key).replace(PH, (_m, e: string) => { const i = tp.names.indexOf(e); if (i < 0) return `\${${e}}`; const v = m[i + 1]; return has(v) ? raw(v) : dyn(v, depth + 1); });
     break;
   }
   // 01.11: bir necha gapdan iborat izoh (meʼyorlar, hisobot) — har gap alohida kalit/andoza boʻyicha
-  if (out == null) { const ss = s.split(/(?<=[.!?])\s+(?=[\p{Lu}«(\d])/u); if (ss.length > 1) { const tp = ss.map(p => (S[p] ? raw(p) : dyn(p, depth + 1))); if (tp.some((x, i) => x !== ss[i])) out = tp.join(' '); } }
-  if (out == null) { const pm = /^(.+?)(\s*\([^()]*\))$/s.exec(s); if (pm) { const m0 = S[pm[1]] ? raw(pm[1]) : dyn(pm[1], depth + 1), inr = pm[2].trim().slice(1, -1), i0 = S[inr] ? raw(inr) : dyn(inr, depth + 1); if (m0 !== pm[1] || i0 !== inr) out = `${m0}${pm[2].startsWith(' ') ? ' ' : ''}(${i0})`; } }
+  if (out == null) { const ss = s.split(/(?<=[.!?])\s+(?=[\p{Lu}«(\d])/u); if (ss.length > 1) { const tp = ss.map(p => (has(p) ? raw(p) : dyn(p, depth + 1))); if (tp.some((x, i) => x !== ss[i])) out = tp.join(' '); } }
+  if (out == null) { const pm = /^(.+?)(\s*\([^()]*\))$/s.exec(s); if (pm) { const m0 = has(pm[1]) ? raw(pm[1]) : dyn(pm[1], depth + 1), inr = pm[2].trim().slice(1, -1), i0 = has(inr) ? raw(inr) : dyn(inr, depth + 1); if (m0 !== pm[1] || i0 !== inr) out = `${m0}${pm[2].startsWith(' ') ? ' ' : ''}(${i0})`; } }
   // oxiridagi son va birlik («Daraxt ↔ bino devori ≥ 5,0», «Tezkor 1», «Elektr kabeli 6–20 kV») — boshi tarjima qilinadi
-  if (out == null) { const nm = /^(.*?\p{L}[^\d]*?)(\s*[≥≤<>=≈~]?\s*[-–]?\d[\d\s.,–×x-]*\s*(?:m²|m|km|%|kV|ga|kishi|qavat)?\.?)$/u.exec(s); if (nm && nm[1].trim() !== s) { const h0 = nm[1].trimEnd(), hs = nm[1].slice(h0.length), r0 = S[h0] ? raw(h0) : dyn(h0, depth + 1); if (r0 !== h0) out = r0 + hs + nm[2]; } }
+  if (out == null) { const nm = /^(.*?\p{L}[^\d]*?)(\s*[≥≤<>=≈~]?\s*[-–]?\d[\d\s.,–×x-]*\s*(?:m²|m|km|%|kV|ga|kishi|qavat)?\.?)$/u.exec(s); if (nm && nm[1].trim() !== s) { const h0 = nm[1].trimEnd(), hs = nm[1].slice(h0.length), r0 = has(h0) ? raw(h0) : dyn(h0, depth + 1); if (r0 !== h0) out = r0 + hs + nm[2]; } }
   if (out == null) for (const sep of ['\n', ' · ', '; ', ' — ', ': ', ', ', ' / ', ' → ', ' ↔ ', ' ≥ ', ' ≤ ', '–', ' + ']) {
     if (!s.includes(sep)) continue;
-    const parts = s.split(sep); const tp = parts.map(p => (S[p] ? raw(p) : dyn(p, depth + 1)));
+    const parts = s.split(sep); const tp = parts.map(p => (has(p) ? raw(p) : dyn(p, depth + 1)));
     if (tp.some((x, i) => x !== parts[i])) { out = tp.join(sep); break; }
   }
   const none = out == null; if (none) out = s;
+  if (citeUA && hasUzCite(s)) out = scrub(out as string, raw0('andoza'));   // lugʻatda yoʻq (yoki boʻlaklab yigʻilgan) satrdagi havola
   let o: string = out as string;
   if (lang !== 'uz') for (const [re, to] of UNITS[lang]) o = o.replace(re, to as string);
   else o = uzTerms(o);

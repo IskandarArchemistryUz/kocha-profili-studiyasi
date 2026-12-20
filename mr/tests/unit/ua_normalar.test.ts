@@ -11,7 +11,7 @@ import { placeOf } from '../../src/core/place';
 import { evaluateAll, abroadRules, type Result } from '../../src/norms/rules';
 import { siteCondResults } from '../../src/norms/sitecond';
 import { UA_RULES, uaResults, uaCoverMax, uaFacadeGap, uaLowFire } from '../../src/norms/ua';
-import { levelOf, geomSet, UA_LEVEL } from '../../src/norms/sets';
+import { levelOf, UA_LEVEL } from '../../src/norms/sets';
 import { normLine, sheetSvg, SHEET_DEFAULT, SHEET_KINDS } from '../../src/core/sheet';
 import { quickRules } from '../../src/core/eskizcmp';
 
@@ -24,15 +24,14 @@ describe('UA meʼyorlar toʻplami (prototip)', () => {
     expect(placeOf(30.5234, 50.4501).norms).toBe('UA');
     expect(placeOf(69.2797, 41.3111).norms).toBe('UZ');
     expect(placeOf(2.35, 48.85).norms).toBe('intl');
-    expect(geomSet('UA')).toBe('intl');
   });
   it('har UA qoidasining darajasi bor (majburiy / tavsiya / tekshirilmagan) va manbasi DBN', () => {
     for (const r of UA_RULES) {
       expect(['majburiy', 'tavsiya', 'tekshirilmagan']).toContain(levelOf(r.id, 'UA'));
-      expect(r.source.doc).toMatch(/^ДБН /);
-      expect(r.source.clause).toMatch(/табл\.|п\./);
+      expect(r.source.doc).toMatch(/^(ДБН |ДСП |Водний кодекс України)/);
+      expect(r.source.clause).toMatch(/табл\.|п\.|ст\./);
     }
-    expect(Object.keys(UA_LEVEL).sort()).toEqual(UA_RULES.map(r => r.id).sort());
+    expect(Object.keys(UA_LEVEL).sort()).toEqual([...UA_RULES.map(r => r.id), 'ua-radius'].sort());
     // табл. 6.2 qiymatlari — soʻzma-soʻz
     expect([3, 5, 8, 10, 15, 16].map(uaCoverMax)).toEqual([50, 45, 40, 35, 30, 25]);
   });

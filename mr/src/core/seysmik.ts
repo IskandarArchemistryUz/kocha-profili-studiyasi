@@ -17,6 +17,8 @@ import { splitAtReflex } from './roof';
 import type { Building, ConstructSys } from './doc';
 import seisData from '../data/seysmik_punktlar.json';
 import { demoRow } from './demography';
+import { planNorm } from './plannorm';
+import type { NormSet } from '../norms/sets';
 
 /**
  * 04.11 (egasi): seysmiklik shahar boʻyicha — QMQ 2.01.03-19, 1-ilova (majburiy, 99–108-betlar): «Ҳудуднинг қабул қилинган
@@ -62,14 +64,39 @@ export const SYS_HT: Record<ConstructSys, { h: (number | null)[]; f: (number | n
   toldirgich: { h: [38, 24, 19, 12], f: [10, 7, 5, 3], len9p: 24 },
   gisht: { h: [22, 18, 12, null], f: [5, 4, 3, null], len9p: null },
 };
+/* ---- 19.12.2026: Ukraina toʻplami — ДБН В.1.1-12:2025 (01.07.2026 dan amalda, 2014-yil tahriri oʻrnida), Г ilova ---- */
+export const UA_SEIS_SRC = 'ДБН В.1.1-12:2025';
+/**
+ * Г.1-jadval, qavatlar soni chegarasi (6 / 7 / 8 / 9 ball; null — «нс»: seysmik boʻlmagan hududdek). Tizimlar mosligi:
+ *   monolit — 3-qator (yaxlit temirbeton devorlar); karkas — 2-qator (temirbeton diafragma yoki bikrlik yadroli karkas);
+ *   toldirgich — 2-qator, «рамний із діафрагмами зі штучної кладки» (toʻldirma bilan ishlaydigan karkas; 5-qatordagi каркасно-кам’яні — boshqa tizim); gisht — 8-qator (gʻisht va kichik donali devorlar).
+ * 3-izoh: balandlik ≤ 3,3·n + 2,0 m. Yirik panelli uylar (4-qator) — 7/8/9 ballda 20 / 16 / 10 — bu yerda alohida tizim yoʻq.
+ */
+export const SYS_UA: Record<ConstructSys, { name: string; row: string; f: (number | null)[] }> = {
+  monolit: { name: 'Monolit temirbeton devorlar', row: 'табл. Г.1, 3', f: [null, 24, 20, 12] },
+  karkas: { name: 'Monolit karkas (diafragma yoki yadroli)', row: 'табл. Г.1, 2', f: [null, 16, 12, 9] },
+  toldirgich: { name: 'Toʻldiruvchili karkas (gʻisht, blok)', row: 'табл. Г.1, 2', f: [null, 9, 7, 5] },
+  gisht: { name: 'Gʻisht devorlar', row: 'табл. Г.1, 8', f: [9, 4, 3, 2] },
+};
+export const uaStoreyH = (n: number): number => Math.round((3.3 * n + 2) * 10) / 10;
+/** Chiqib turgan qism chegarasi, m: QMQ 3.1.1; DBN da son yoʻq (Г.1.5 — konstruktor bahosi) — null */
+export const projLimit = (sys: ConstructSys, set: NormSet = planNorm()): number | null => set === 'UA' ? null : (SYS[sys] ?? SYS.monolit).proj;
+/** jointScheme uchun: chegara yoʻq — ichki burchakdan majburiy chok qoʻyilmaydi */
+export const projCut = (sys: ConstructSys, set: NormSet = planNorm()): number => projLimit(sys, set) ?? Infinity;
+export const sysName = (sys: ConstructSys, set: NormSet = planNorm()): string => set === 'UA' ? SYS_UA[sys].name : SYS[sys].name;
 /** Boʻlma uzunligi chegarasi, m (ball 7–9 va >9 — 10; 7 dan kichik — NSTT: cheklanmagan) */
-export function lenLimit(sys: ConstructSys, ball: number): number | null {
+export function lenLimit(sys: ConstructSys, ball: number, set: NormSet = planNorm()): number | null {
+  if (set === 'UA') return ball < 7 ? null : ball >= 9 ? 60 : 80;   // Г.1.3: 7 va 8 ball — 80 m, 9 ball — 60 m
   const d = SYS[sys] ?? SYS.monolit; if (ball < 7) return null;
   if (ball > 9) return SYS_HT[sys]?.len9p ?? 0;   // gʻisht devorlar >9 ballda — qoʻllanmaydi (0)
   return d.len[Math.max(0, Math.min(2, Math.round(ball) - 7))];
 }
 /** Balandlik (m) va qavatlar soni chegarasi; null — NSTT (cheklanmagan); h/f = null — bu tizim shu ballda qoʻllanmaydi */
-export function heightLimit(sys: ConstructSys, ball: number): { h: number | null; f: number | null } | null {
+export function heightLimit(sys: ConstructSys, ball: number, set: NormSet = planNorm()): { h: number | null; f: number | null } | null {
+  if (set === 'UA') {
+    if (ball > 9) return { h: null, f: null };   // Г.1-jadval 9 ballgacha
+    const n = (SYS_UA[sys] ?? SYS_UA.monolit).f[Math.max(0, Math.round(ball) - 6)]; return ball < 6 || n == null ? null : { h: uaStoreyH(n), f: n };
+  }
   if (ball < 7) return null;
   const t = SYS_HT[sys] ?? SYS_HT.monolit, i = ball > 9 ? 3 : Math.max(0, Math.min(2, Math.round(ball) - 7));
   return { h: t.h[i], f: t.f[i] };
@@ -81,9 +108,11 @@ export function heightLimit(sys: ConstructSys, ball: number): { h: number | null
  * H ≤ 100 m; 6–7-jadvallar — monolit temir-beton. Shu sababli monolit binoda QMQ 2.01.03-19, 3.1-jadval chegarasidan baland,
  * lekin ≤ 100 m — «mos emas» emas, «koʻrib chiqish» (alohida seysmik hisob). null — tizim ShNQ 2.01.06-25 doirasida emas.
  */
-export function tallMax(sys: ConstructSys): number | null { return sys === 'monolit' ? 100 : null; }
+export function tallMax(sys: ConstructSys, set: NormSet = planNorm()): number | null { return set !== 'UA' && sys === 'monolit' ? 100 : null; }
 /** 2-izoh: ijtimoiy binolar qavatlari chegarasi (null — cheklov yoʻq) */
-export function socialFloorLimit(use: string, ball: number): number | null {
+export function socialFloorLimit(use: string, ball: number, set: NormSet = planNorm()): number | null {
+  // ДБН В.2.2-3:2018, 6.9 — maktab ≤ 3 (yirik shaharda 4, seysmik hududda emas); ДБН В.2.2-4:2026, 7.1.4 — bogʻcha 2, seysmik hududda ≤ 2 (3 — qoʻshimcha shartlar bilan)
+  if (set === 'UA') return use === 'maktab' ? 3 : use === 'mtm' ? 2 : null;
   if (ball > 9) return use === 'maktab' || use === 'mtm' ? 2 : null;
   if (ball >= 8) return use === 'maktab' ? 3 : use === 'mtm' ? 2 : null;
   return null;
@@ -287,10 +316,10 @@ function sharedEdge(a: XY[], b: XY[]): [XY, XY] | null {
   return null;
 }
 /** joint — bino chok bilan boʻlmalarga ajratilgan: har boʻlma alohida tekshiriladi, natija — eng yomoni */
-export function checkBlock(ring: XY[], sys: ConstructSys, ball: number, joint = false, opt: { area?: number; avoid?: XY[][] } = {}): BlockCheck {
-  if (joint) { const parts = jointBlocks(ring, lenLimit(sys, ball), opt.area, opt.avoid, (SYS[sys] ?? SYS.monolit).proj); if (parts.length > 1) { const cs = parts.map(p => checkBlock(p, sys, ball)); const bad = (c: BlockCheck) => (c.projOk ? 0 : 2) + (c.lenOk ? 0 : 1); return cs.reduce((a, c) => bad(c) > bad(a) || (bad(c) === bad(a) && c.len > a.len) ? c : a); } }
-  const sh = blockShape(ring), d = SYS[sys] ?? SYS.monolit, limit = lenLimit(sys, ball), proj = sh.proj.length ? Math.max(...sh.proj) : 0;
-  return { len: Math.round(sh.len * 10) / 10, limit, lenOk: limit == null || sh.len <= limit + 0.05, proj, projLim: d.proj, projOk: proj <= d.proj + 0.05, rect: sh.rect };
+export function checkBlock(ring: XY[], sys: ConstructSys, ball: number, joint = false, opt: { area?: number; avoid?: XY[][] } = {}, set: NormSet = planNorm()): BlockCheck {
+  if (joint) { const parts = jointBlocks(ring, lenLimit(sys, ball, set), opt.area, opt.avoid, projCut(sys, set)); if (parts.length > 1) { const cs = parts.map(p => checkBlock(p, sys, ball, false, {}, set)); const bad = (c: BlockCheck) => (c.projOk ? 0 : 2) + (c.lenOk ? 0 : 1); return cs.reduce((a, c) => bad(c) > bad(a) || (bad(c) === bad(a) && c.len > a.len) ? c : a); } }
+  const sh = blockShape(ring), pm = projCut(sys, set), limit = lenLimit(sys, ball, set), proj = sh.proj.length ? Math.max(...sh.proj) : 0;
+  return { len: Math.round(sh.len * 10) / 10, limit, lenOk: limit == null || sh.len <= limit + 0.05, proj, projLim: pm, projOk: proj <= pm + 0.05, rect: sh.rect };
 }
 
 /** Stilobatmi (generator stilobati) */

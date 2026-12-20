@@ -8,7 +8,7 @@
  */
 import { tf, getLang } from '../../i18n';
 import type { Project } from '../../core/doc';
-import { aptSummary, isWest, isSE, westAllowed, seNeeded, roomsNeeded, type SecPlan } from '../../core/apartments';
+import { aptSummary, isWest, isSE, westAllowed, seNeeded, roomsNeeded, UA_INSOL, type SecPlan } from '../../core/apartments';
 import { floorPlanSvg, floorTypeOf, FLOOR_NAME } from '../../core/floorplan';
 import { floorVariant } from '../../core/sectionplan';
 import { shxBuilding } from '../../core/shaxmatka';
@@ -44,12 +44,12 @@ function sunStats(plans: SecPlan[], I: KvInsol | null): { byK: Map<number, KStat
   const byK = new Map<number, KStat>(), tot: KStat = { n: 0, ins: 0, west: 0, se: 0, all: 0 };
   plans.forEach((pl, sec) => {
     for (const a of pl.layout.apts) {
-      const wOk = a.living.filter(m => isWest(pl.layout.mods[m].az)).length <= westAllowed(a.rooms);
-      const sOk = a.living.filter(m => isSE(pl.layout.mods[m].az)).length >= seNeeded(a.rooms);
+      const ua = pl.ns === 'UA', wOk = ua || a.living.filter(m => isWest(pl.layout.mods[m].az)).length <= westAllowed(a.rooms);
+      const sOk = ua || a.living.filter(m => isSE(pl.layout.mods[m].az)).length >= seNeeded(a.rooms);
       const e = byK.get(K4(a.rooms)) ?? { n: 0, ins: 0, west: 0, se: 0, all: 0 }; byK.set(K4(a.rooms), e);
       for (let f = pl.f0; f < pl.f1; f++) {
         let iOk = true;
-        if (I) { let ok = 0; for (const m of a.living) { const i = idx.get(`${sec}|${f}|${m}`); if (i != null && I.run[i] >= 2 - 1e-6) ok++; } iOk = ok >= roomsNeeded(a.rooms); }
+        if (I) { let ok = 0; for (const m of a.living) { const i = idx.get(`${sec}|${f}|${m}`); if (i != null && I.run[i] >= (ua ? UA_INSOL : 2) - 1e-6) ok++; } iOk = ok >= roomsNeeded(a.rooms, ua); }
         for (const s of [e, tot]) { s.n++; if (iOk) s.ins++; if (wOk) s.west++; if (sOk) s.se++; if (iOk && wOk && sOk) s.all++; }
       }
     }
@@ -180,7 +180,13 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
     notesT.push([areaN, tr('Kvartira rejasidan, balkonsiz.')]);
     o.push(fnotes(X, BY + T.h + 10, W, notesT).svg);
   }
-  {   // Quyosh va yoʻnalish
+  if (pl.ns === 'UA') {   // DBN: faqat insolyatsiya (yoʻnalish talabi yoʻq)
+    const X = 350, W = 440, ks = kinds.filter(kk => SS.byK.get(kk)?.n), n1 = ++fn;
+    const rows: Cell[][] = K.insol ? [[[tr('Insolyatsiya, kamida 2,5 soat'), String(n1)], '100 %', ...ks.map(kk => { const e = SS.byK.get(kk); return e && e.n ? pct(e.ins / e.n) : '–'; }), SS.tot.n ? pct(SS.tot.ins / SS.tot.n) : '–']] : [];
+    const heads: Cell[] = [tr('meʼyor'), ...ks.map(kk => tf(tr('${i + 1} xonali'), { 'i + 1': kk })), tr('jami')];
+    const T = mtable(X, BY, W, tr('Insolyatsiya'), heads, rows, { cw: heads.map((_, i) => (i === 0 ? 40 : 42)), bold: [], mut: [0] });
+    o.push(T.svg, fnotes(X, BY + T.h + 10, W, [[n1, K.insol ? tr('ДБН В.2.2-15:2019, 10.2; ДБН Б.2.2-12:2019, 14.9.2. 2,5 soat — avvalgi sanitariya qoidasidan, amaldagi matnda tasdiqlanmagan.') : tr('Insolyatsiya hisoblanmagan: Xonadonlar qadamida «Derazalar insolyatsiyasi».')]]).svg);
+  } else {   // Quyosh va yoʻnalish
     const X = 350, W = 440, ks = kinds.filter(kk => SS.byK.get(kk)?.n), insN = K.insol ? ++fn : 0, orN = ++fn, noN = K.insol ? 0 : ++fn;
     const val = (e: KStat | undefined, f: keyof KStat) => (e && e.n ? pct(e[f] / e.n) : '–');
     const row = (name: Cell, f: keyof KStat): Cell[] => [name, '100 %', ...ks.map(kk => val(SS.byK.get(kk), f)), val(SS.tot, f)];

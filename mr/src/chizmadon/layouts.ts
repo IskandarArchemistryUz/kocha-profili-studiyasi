@@ -6,6 +6,8 @@
  * Har katak varaqqa `preset: "slot:<rol>"` belgisi bilan tushadi — keyin maʼlumot elementi rol boʻyicha shu katakka qoʻyiladi.
  * Koʻrish: «Chizmadon shablonlari» artifakti. Qoidalar: claude/chizmadon-shablonlar.md.
  */
+import { isUaCite } from "../i18n";
+export const ABBR_UA = [["ДБН", "Державні будівельні норми"], ["ДСП", "Державні санітарні правила"], ["ДСТУ", "Державний стандарт України"], ["GFA", "Umumiy maydon"], ["OSM", "OpenStreetMap"], ["TIK", "Texnik-iqtisodiy koʻrsatkichlar"]];
 import { type ChEl, type ChPage, type ChPaper, blankPage, cid, snapK } from "./model";
 /** Namuna varaqni toʻldirish uchun loyiha maʼlumoti */
 export interface TplCtx {
@@ -69,7 +71,7 @@ export function buildLayoutPage(famId: string, pageId: string, fmt: string, c: T
         p.els.push(e); break; }
       case "legend": add({ t: "legend", layer: L2, ...r, text: "Shartli belgilar", preset, style: { size: 2.5 * u * PT } }); break;
       case "table": case "checklist": case "kpi": {
-        const rows = s.kind === "abbr" ? [["Qisqartma", "Toʻliq nomi"], ...ABBR] : c.tik?.length ? [["Koʻrsatkich", "Birlik", "Qiymat"], ...c.tik.slice(0, 14)] : [["Koʻrsatkich", "Norma", "Loyiha"], ["—", "—", "—"]];
+        const rows = s.kind === "abbr" ? [["Qisqartma", "Toʻliq nomi"], ...(isUaCite() ? ABBR_UA : ABBR)] : c.tik?.length ? [["Koʻrsatkich", "Birlik", "Qiymat"], ...c.tik.slice(0, 14)] : [["Koʻrsatkich", "Norma", "Loyiha"], ["—", "—", "—"]];
         add({ t: "table", layer: L2, x: r.x, y: r.y, w: r.w, h: r.h, rows, name: label, preset, style: { size: 2.5 * u * PT } }); break; }
       case "title": txt(r.x, r.y, r.w, s.over || pg.chrome === false ? (c.title || "Loyiha nomi") : pg.title, Math.min(r.h * 0.45, 9 * u) * PT, true, "sarlavha", s.over || s.inv ? "#ffffff" : "#141414"); break;
       case "lead": case "text": case "caption": case "note": txt(r.x, r.y, r.w, s.kind === "contacts" ? `${c.author || "Ism Familiya"}\n${"pochta@misol.uz"}\n+998 00 000 00 00` : label, (s.role === "lead" ? 3.6 : 2.8) * u * PT); break;
