@@ -123,7 +123,6 @@ import { roadStubs, type Stub } from '../core/roadstubs';
 import { daySteps, insolation, localToUtcAt, sunPosition, type Prism } from '../core/sun';
 import { placeOf, placeLabel, seasonMonth } from '../core/place';
 import { projNorm, uaOffer } from '../core/projnorm';
-import { HUDUDLAR, hududOf, type Hudud } from '../core/hudud';
 import { LAWSON, PED_FACTOR, WIND_MAX_KM, lawsonClass, nearestStation, prevailing, rumbName, sampleWind, windField, type Climate, type Station, type WindJob, type WindOut } from '../core/wind';
 import { windAt, windSrcLine, srcAttr, srcShort, type WindAt, type WindSrc } from '../core/windsrc';
 import { INSOL_BINS } from '../scene/scene';
@@ -201,7 +200,7 @@ import { silSheet } from '../core/siluetsvg';
 import { aptPicks, houseTypes } from '../core/albumset';
 import { aptSheet } from '../core/aptsheet';
 import { sheetSvg, sheetLayout, recommendScale, SHEET_DEFAULT, SHEET_KINDS, SCALES, type SheetCtx, type SheetKind, type SheetOpts, type SheetSvc, balanceTable, transportTable } from '../core/sheet';
-import { uid } from '../core/doc';
+import { uid, DEFAULT_ORIGIN } from '../core/doc';
 import { ContextManager } from '../context/manager';
 import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
@@ -1789,24 +1788,23 @@ export class Editor {
     this.goTo(p, null);
   }
 
-  /** `davlat` — davlat tanlovidan: loyiha nomi oʻzgarmaydi, qoʻlda tanlangan toʻplam tozalanadi (meʼyor yangi joydan) */
-  private goTo(p: Place & { davlat?: boolean }, carry: boolean | null, halfW?: number): void {
+  private goTo(p: Place, carry: boolean | null, halfW?: number): void {
     const doc = this.store.doc;
     if (carry === null && (doc.site || doc.buildings.length)) { this.search.pending = p; this.renderPanel(); return; }
-    this.search.pending = null; this.search.res = [];
+    this.search.pending = null; this.search.res = []; this.joy = { id: doc.id, name: p.name || '', at: p.at };
     this.framedCtx = false;
     // 14.11 audit (Loyihalar): nomi hali sukutda boʻlsa — «joy, sana» (masalan «Chilonzor, 14.11»)
     // 05.12 (sinov 13): joy nomi koordinata boʻlsa («41.29100, 69.44») — nom tumandan (Chizmadon chegaralari), koordinata nom boʻlmaydi
     const day = new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
     const coordName = !!p.name && /^\s*-?\d+(\.\d+)?\s*[,;\s]\s*-?\d/.test(p.name);
-    const autoName = !p.davlat && isDefaultName(doc.name) && p.name && !coordName ? `${p.name.split(',')[0].trim()}, ${day}` : null;
-    if (!p.davlat && isDefaultName(doc.name) && (coordName || !p.name)) void this.nameFromPlace(p.at, day);
-    this.run(() => { this.store.dispatch({ type: 'moveProject', origin: p.at, carry: !!carry }); if (p.davlat) this.store.dispatch({ type: 'setSettings', patch: { normSet: undefined, normV: 1 } }); if (doc.context.area) this.store.dispatch({ type: 'setContext', patch: { area: null, radius: 500 } }); if (autoName) this.store.dispatch({ type: 'rename', name: autoName }); this.syncSeismic(); });
+    const autoName = isDefaultName(doc.name) && p.name && !coordName ? `${p.name.split(',')[0].trim()}, ${day}` : null;
+    if (isDefaultName(doc.name) && (coordName || !p.name)) void this.nameFromPlace(p.at, day);
+    this.run(() => { this.store.dispatch({ type: 'moveProject', origin: p.at, carry: !!carry }); if (doc.context.area) this.store.dispatch({ type: 'setContext', patch: { area: null, radius: 500 } }); if (autoName) this.store.dispatch({ type: 'rename', name: autoName }); this.syncSeismic(); });
     if (halfW) { this.scene.frameView(0, 0, halfW); this.framedCtx = true; }   // dunyo xaritasidan — oʻsha masshtabda, fon chizilgach qayta moslanmaydi
     else this.scene.frameRadius(doc.site && carry ? 0 : 250);
     if (doc.site && carry) this.scene.frameDoc(this.store.doc);
     // 20.12: kamera qimirlamasa (0,0 da edi) tegilmagan ramka eski joyda qolar edi — yangi joyda qaytadan quriladi
-    if (this.carea.state && (p.davlat || !this.carea.touched)) { this.carea.set(null, false); this.syncCArea(); }
+    if (this.carea.state && !this.carea.touched) { this.carea.set(null, false); this.syncCArea(); }
   }
 
   /** Nomi hali sukutda — joyning tumani (yoki viloyati) bilan: «Yuqorichirchiq tumani, 05.12» */
@@ -2601,24 +2599,27 @@ export class Editor {
       h('button', { class: 'btn btn-sm', id: 'caEdit', onclick: () => { this.careaEdit = true; this.carea.set(null); this.renderPanel(); } }, tr('Hududni oʻzgartirish'))));
   }
 
-  /** 20.12 (egasi): avval davlat, keyin norma — joy davlat poytaxtiga koʻchadi, meʼyor joy boʻyicha; «Boshqa davlat» — dunyo xaritasidan */
-  private davlatBlock(): HTMLElement {
-    const doc = this.store.doc, cur = hududOf(doc.origin), n = this.normSet();
-    const cn = cur === 'boshqa' ? placeLabel(placeOf(doc.origin[0], doc.origin[1]), getLang()).split(' · ')[0] : '';
-    return h('div', { class: 'col', id: 'davlatBox', style: 'gap:6px' },
-      h('div', { class: 'glabel' }, h('span', {}, tr('Davlat'))),
-      h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Davlat'), style: 'grid-auto-columns:auto' }, ...HUDUDLAR.map(x => h('button', { type: 'button', style: 'padding:0 3px', 'data-davlat': x.k, 'aria-pressed': x.k === cur, onclick: () => this.pickDavlat(x.k) }, tr(x.name)))),
-      h('span', { class: 't-small', id: 'davlatNorm' }, `${cn ? cn + ' · ' : ''}${tr('Meʼyor')}: ${tr(n === 'UZ' ? 'Oʻzbekiston · ShNQ' : n === 'UA' ? 'Ukraina · DBN' : 'Xalqaro andoza')}`));
+  /** 20.12 (egasi): «Joy» tartibi — qidiruv → topilgan hudud → meʼyor. Oxirgi tanlangan joy nomi (shu loyiha uchun, saqlanmaydi) */
+  private joy: { id: string; name: string; at: [number, number] } | null = null;
+  /** Joy tanlangan: qidiruv yoki xaritadan, yoki atrof / uchastka bor. Yangi loyihadagi sukut markaz hisobga olinmaydi */
+  private joyBor(): boolean {
+    const d = this.store.doc;
+    return this.joy?.id === d.id || d.context.loaded || !!d.site || Math.hypot(d.origin[0] - DEFAULT_ORIGIN[0], d.origin[1] - DEFAULT_ORIGIN[1]) > 1e-6;
   }
-  private pickDavlat(k: Hudud): void {
-    const at = HUDUDLAR.find(x => x.k === k)!.at, doc = this.store.doc;
-    if (!at) { void this.openWorld([-130, -50, 160, 68]); return; }
-    if (hududOf(doc.origin) === k) {   // shu davlatda: joy qimirlamaydi, faqat meʼyor davlatnikiga qaytadi
-      if (this.normSet() !== k) this.run(() => { this.store.dispatch({ type: 'setSettings', patch: { normSet: undefined, normV: 1 } }); this.syncSeismic(); });
-      return;
-    }
-    if (this.world.open) this.closeWorld();
-    this.goTo({ name: tr(HUDUDLAR.find(x => x.k === k)!.name), detail: '', at: [at[0], at[1]], davlat: true }, null);
+  private joyHudud(): HTMLElement {
+    const o = this.store.doc.origin, cn = placeLabel(placeOf(o[0], o[1]), getLang()).split(' · ')[0] || '—', J = this.joy;
+    const nm = J && J.id === this.store.doc.id && J.name && Math.hypot(J.at[0] - o[0], J.at[1] - o[1]) < 1e-4 ? J.name : `${o[1].toFixed(5)}, ${o[0].toFixed(5)}`;
+    return h('div', { class: 'group', id: 'joyHudud' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Hudud'), h('span', { class: 'sub' }, nm)), h('span', { class: 'v' }, cn)));
+  }
+  /** Meʼyor joydan oʻzi tanlanadi; kerak boʻlsa shu yerda almashtiriladi (batafsili — «Meʼyorlar toʻplami» boʻlimida) */
+  private joyNorma(): HTMLElement {
+    const doc = this.store.doc, auto = placeOf(doc.origin[0], doc.origin[1]).norms, cur = this.normSet();
+    const pick = (v: NormSet) => this.run(() => { this.store.dispatch({ type: 'setSettings', patch: { normSet: v === auto ? undefined : v, normV: 1 } }); this.syncSeismic(); });
+    const T: [NormSet, string][] = [['UZ', 'ShNQ'], ['UA', tr('Ukraina · DBN').split(' · ')[1] ?? 'DBN'], ['intl', tr('Xalqaro')]];
+    return h('div', { class: 'col', id: 'joyNorma', style: 'gap:6px' },
+      h('div', { class: 'glabel' }, h('span', {}, tr('Meʼyor'))),
+      h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Meʼyor'), style: 'grid-auto-columns:auto' }, ...T.map(([v, t]) => h('button', { type: 'button', 'data-jn': v, 'aria-pressed': v === cur, onclick: () => pick(v) }, t))),
+      h('span', { class: 't-small' }, cur === auto ? tf('Joy boʻyicha aniqlandi: ${c}', { c: placeLabel(placeOf(doc.origin[0], doc.origin[1]), getLang()).split(' · ')[0] || '—' }) : tr('taqqoslash uchun')));
   }
 
   /* ===== 1-qadam: Hudud (MR-Q1) ===== */
@@ -2626,7 +2627,6 @@ export class Editor {
     // 27.10 (1+2 birlashdi): asosiy — qidiruv va «Atrofni yuklash»; markaz, radius, chegara, qatlamlar va oʻz maʼlumotlar — «Atrof sozlamalari» ichida
     const more = h('details', { class: 'how', id: 'ctxMore' }, h('summary', {}, svgIcon(IC.info), tr('Atrof sozlamalari: markaz, radius, qatlamlar')));
     const doc = this.store.doc, cs = doc.context, b = this.ctxView(this.ctxMgr.current), S = this.search;   // chegara boʻyicha — qirqilgan
-    body.append(this.davlatBlock());
     const q = h('input', { type: 'search', class: 'input', id: 'q', placeholder: tr('Davlat, shahar, manzil yoki 41.311, 69.279'), value: S.q, 'aria-label': tr('Manzil qidiruvi') }) as HTMLInputElement;
     q.addEventListener('keydown', e => { if (e.key === 'Enter') void this.doSearch(q.value); });
     body.append(h('div', { class: 'row' }, h('div', { class: 'field grow' }, h('label', {}, tr('Qidirish')), q),
@@ -2645,8 +2645,10 @@ export class Editor {
     }
     more.append(h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Loyiha markazi'), h('span', { class: 'sub' }, tr('Xaritada oʻng tugma → «Markazni shu yerga koʻchirish»'))), h('span', { class: 'v mono', id: 'orig' }, `${doc.origin[1].toFixed(5)}, ${doc.origin[0].toFixed(5)}`))));
     // 09.12 (egasi): radius tugmalari oʻrniga — xaritada toʻrtburchak yoki doira, narx maydonga qarab (ui/ctxarea.ts)
+    if (this.joyBor() && !S.pending) body.append(this.joyHudud());
     if (!cs.loaded || this.careaEdit) body.append(this.ctxAreaBlock());
     else body.append(this.ctxAreaRow());
+    if (this.joyBor() && !S.pending) body.append(this.joyNorma());
     more.append(this.areaBlock());
     if (this.ctx.busy) body.append(h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(this.ctx.frac * 100)}%;background:var(--svc)` })), h('span', { class: 't-small', id: 'ctxMsg' }, this.ctx.msg));
     else if (!cs.loaded) body.append(h('button', { class: 'btn btn-primary btn-block btn-lg', id: 'ctxLoad', onclick: () => this.loadCArea() }, tr('Atrofni yuklash (OSM, relyef, sunʼiy yoʻldosh)')),
