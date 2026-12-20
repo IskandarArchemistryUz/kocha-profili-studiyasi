@@ -1,6 +1,7 @@
 /**
  * Kirish nuqtasi: marshrutlash (#/ — loyihalar roʻyxati, #/p/<id> — loyiha oynasi).
  */
+import { HUDUDLAR, isHudud, withHudud, type Hudud } from './core/hudud';
 import './ui/ds2.css';
 import './ui/style.css';
 import './ui/qobiq.css';   // 07.12: qobiq v2 — bosh sahifa tili (faqat muharrir, .app)
@@ -119,6 +120,8 @@ async function openRoute(m: RegExpMatchArray): Promise<void> {
     document.title = `${doc.name} — Archemistry Lab · Master reja`;
     editor = new Editor(root, doc, () => { location.hash = '#/'; });
     (window as any).__mr = editor; // e2e testlar uchun
+    if (worldFor === doc.id) editor.startWorld();
+    worldFor = null;
     if (m[2]) editor.openCh(takeKsInbox());
   }
 }
@@ -203,14 +206,29 @@ const SVC: { k: Exclude<SvcF, 'all'>; name: string; c: string; ic: string }[] = 
 ];
 let svcF: SvcF = (() => { try { return (sessionStorage.getItem('home-svcF') as SvcF) || 'all'; } catch { return 'all'; } })();
 const svcHrefOf = (k: SvcKind, id: string) => k === 'dk' ? `../dizaynkod.html?p=${encodeURIComponent(id)}` : `./${k === 'ks' ? 'kochasoz' : k === 'joy' ? 'joyshunos' : k === 'bg' ? 'bogshunos' : 'render'}.html?p=${encodeURIComponent(id)}`;
+/** 20.12: yangi Master reja loyihasining hududi (oxirgi tanlov eslab qolinadi) — meʼyor shundan aniqlanadi (core/hudud) */
+let hudud: Hudud = (() => { try { const v = localStorage.getItem('mr-hudud'); return isHudud(v) ? v : 'UZ'; } catch { return 'UZ'; } })();
+/** «Boshqa davlat» bilan ochilgan yangi loyiha — muharrir dunyo xaritasidan boshlanadi */
+let worldFor: string | null = null;
+function hududPick(): HTMLElement {
+  const note = h('span', { class: 't-small', id: 'hududNorm' });
+  const say = () => { note.textContent = `${tr('Master reja')} · ${tr('Meʼyor')}: ${tr(HUDUDLAR.find(x => x.k === hudud)!.norm)}`; };
+  say();
+  return h('div', { class: 'hudud', id: 'hududPick', role: 'radiogroup', 'aria-label': tr('Davlat') },
+    h('span', { class: 't-small' }, tr('Davlat')),
+    h('div', { class: 'hudud-r' }, ...HUDUDLAR.map(x => h('label', {},
+      h('input', { type: 'radio', name: 'hudud', value: x.k, checked: x.k === hudud, onchange: () => { hudud = x.k; try { localStorage.setItem('mr-hudud', x.k); } catch { /* */ } say(); } }),
+      h('span', {}, tr(x.name))))), note);
+}
 /** Yangi loyiha — tanlangan servisda boʻsh sahna */
 async function newIn(k: Exclude<SvcF, 'all'>): Promise<void> {
-  if (k === 'mr') { const p = newMrProject(tr('Yangi loyiha')); await putProject(p); location.hash = `#/p/${p.id}`; return; }
+  if (k === 'mr') { const p = withHudud(newMrProject(tr('Yangi loyiha')), hudud); await putProject(p); worldFor = hudud === 'boshqa' ? p.id : null; location.hash = `#/p/${p.id}`; return; }
   if (k === 'chz') { const p: Project = { ...blankProject(tr('Taqdimot albomi')), svc: 'chz' }; await putProject(p); location.hash = `#/p/${p.id}/chizmadon`; return; }
   const p = createSvc(k, `${tr(k === 'dk' ? 'Peshlavha' : 'Yangi loyiha')} ${listSvc(k).length + 1}`); location.href = svcHrefOf(k, p.id);
 }
 function newMenu(): HTMLElement {
   const menu = h('div', { class: 'newmenu', id: 'newMenu', role: 'menu', hidden: true },
+    hududPick(),
     h('span', { class: 't-small' }, tr('Qaysi servisda?')),
     ...SVC.map(s => h('button', { type: 'button', role: 'menuitem', id: `newP-${s.k}`, style: `--svc:${s.c}`, onclick: () => void newIn(s.k) },
       h('i'), h('b', {}, tr(s.name)))));

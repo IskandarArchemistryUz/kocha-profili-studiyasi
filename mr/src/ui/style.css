@@ -1236,6 +1236,13 @@ body:has(.home2){background-color:var(--bg);background-image:radial-gradient(col
 .home2 .newmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:220px;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.16)}
 .home2 .newmenu[hidden]{display:none}
 .home2 .newmenu>.t-small{padding:2px 8px 6px}
+.home2 .hudud{display:flex;flex-direction:column;gap:6px;padding:2px 8px 10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.home2 .hudud-r{display:flex;gap:4px}
+.home2 .hudud label{position:relative;cursor:pointer}
+.home2 .hudud input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.home2 .hudud label span{display:block;height:30px;line-height:28px;padding:0 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;white-space:nowrap}
+.home2 .hudud input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.home2 .hudud input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
 .home2 .newmenu button{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .home2 .newmenu button:hover,.home2 .newmenu button:focus-visible{background:color-mix(in srgb,var(--svc) 12%,transparent)}
 .home2 .newmenu button i{width:9px;height:9px;border-radius:5px;background:var(--svc)}

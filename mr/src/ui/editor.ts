@@ -1754,6 +1754,8 @@ export class Editor {
     await this.world.show(here, zoomFor(this.scene.viewHalfWidth(), here[1], this.el.scene.clientWidth || 1000), bbox, mark ?? o, this.effBase === 'sputnik' ? 'sat' : 'stil');
     this.el.stage.classList.add('wm-on');
   }
+  /** 20.12: «Boshqa davlat» hududi bilan yaratilgan yangi loyiha — joy butun dunyo xaritasidan tanlanadi, meʼyor shu joydan */
+  startWorld(): void { void this.openWorld([-130, -50, 160, 68]); }
   private closeWorld(): void { this.world.hide(); this.el.stage.classList.remove('wm-on'); }
   private arriving = false;
   /** Dunyo xaritasidan 3D ga: sahna xaritadagi markaz va masshtabda ochiladi; fon chizilguncha dunyo xaritasi ustida turadi, keyin soʻnadi */
