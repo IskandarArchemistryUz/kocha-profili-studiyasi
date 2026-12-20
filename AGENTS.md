@@ -1,6 +1,6 @@
 # Archemistry Lab — Codex va Claude bilan parallel ish
 
-Ish boshida [CLAUDE.md](CLAUDE.md) ni oʻqing. Xizmat chegaralari, umumiy fayllar, sinovlar va taqiqlar uchun shu hujjat asosiy manba. Tekshiruvda [REVIEW.md](REVIEW.md) ga amal qiling. Egasi yozgan tilda javob bering.
+Ish boshida [orkestrator va ijrochi qoidalarini](.claude/rules/orkestratsiya.md) hamda [CLAUDE.md](CLAUDE.md) ni oʻqing. Xizmat chegaralari, umumiy fayllar, sinovlar va taqiqlar uchun shu hujjat asosiy manba. Tekshiruvda [REVIEW.md](REVIEW.md) ga amal qiling. Egasi yozgan tilda javob bering.
 
 ## Ishni taqsimlash
 
@@ -22,7 +22,7 @@ Ish boshida [CLAUDE.md](CLAUDE.md) ni oʻqing. Xizmat chegaralari, umumiy faylla
 
 ## Natijani qabul qilish
 
-- Har bir ijrochi oʻzgargan fayllar, bajarilgan sinovlar, natija va ochiq masalalarni topshiradi. Koordinator yakuniy farqni tekshiradi va PR ochishdan oldin band fayllar roʻyxatini yangilaydi.
+- Har bir ijrochi oʻzgargan fayllar, bajarilgan sinovlar, natija va ochiq masalalarni topshiradi. Orkestrator yakuniy farqni tekshiradi va PR ochishdan oldin band fayllar roʻyxatini yangilaydi.
 - `mr/` oʻzgarsa, shu papkada `npm run build` bajaring va hosil boʻlgan `app/` hamda `css/ds2.css` farqlarini tekshiring. PR oldidan repo ildizida `bash .claude/hooks/tekshir.sh` ni ishga tushiring. Bajarilmagan tekshiruvlarni alohida koʻrsating.
 - Sharhda fayl, qator, buzilgan qoida va foydalanuvchiga taʼsirini yozing. `REVIEW.md` talab qilgan inson tekshiruvini agent almashtirmaydi.
 - Boshqa agentning shoxiga yozmang, uning PRini yopmang. `main` ga bevosita push qilmang. Faqat egasi tasdiqlagach, oxirgi commit uchun CI va «Darvoza» muvaffaqiyatli tugab, `mergeable_state` qiymati `clean` boʻlsa, squash orqali birlashtiring.
