@@ -21,7 +21,7 @@ import { useDef } from './uses';
 import { ugPlan } from './parkplan';
 import { blockShape } from './seysmik';
 import { daySteps, insolation, type Prism } from './sun'
-import { ochiqGen, klasterGen, siniqGen } from './gentypo2';
+import { ochiqGen, klasterGen, siniqGen, fireOpen } from './gentypo2';
 import { layoutStalls, trimStalls, parkAccess, parkingNeed, parkingNeedUA, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
 import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, dbnMaxH, dbnSep, type NormSet } from '../norms/sets';
@@ -881,6 +881,15 @@ function perimeter(A: XY[], g: GenParams, floorH: number, notes: string[]): GenR
   // qavat taqsimoti: burchaklar baland; janubga qaragan qirra (tashqi normal −y) past — hovliga quyosh tushsin
   const southward = (i: number) => -N(i)[1] < -0.55; // tashqi normal = −N
   const edgeMax = (i: number) => southward(i) ? Math.max(minF, Math.round((maxF + minF) / 2)) : maxF;
+  // 19.12 (egasi: «ichidagi yongʻin proyezdlari koʻchaga bogʻlanmagan»): kichik kvartalda hamma qirra ≤ 70 m boʻlsa oʻtish umuman qoʻyilmas,
+  // hovli toʻrt tomondan yopiq qolardi. Endi bunday halqada ikki qarama-qarshi qirraning oʻrtasida oʻtish bor (har yonida ≥ 9 m seksiya qoladi)
+  const spanOf = (i: number) => L(i) - a1[i] - a0[i], must = new Set<number>();
+  if (g.passages && !A.some((_, i) => spanOf(i) > 70)) {
+    const ok = A.map((_, i) => i).filter(i => spanOf(i) >= 25.5).sort((x, y) => spanOf(y) - spanOf(x));   // 2 × 9 m + eng keng oʻtish (7,2 m)
+    let best: [number, number] | null = null, bs = 0;
+    for (const x of ok) for (const y of ok) { if (y <= x || N(x)[0] * N(y)[0] + N(x)[1] * N(y)[1] > -0.7) continue; const s = Math.min(spanOf(x), spanOf(y)); if (s > bs) { bs = s; best = [x, y]; } }
+    for (const i of best ?? ok.slice(0, 1)) must.add(i);
+  }
   for (let i = 0; i < n; i++) {
     // burchak seksiyasi (i-uchda): oldingi qirra oxiri + shu qirra boshi
     if (convex(i)) {
@@ -893,6 +902,7 @@ function perimeter(A: XY[], g: GenParams, floorH: number, notes: string[]): GenR
     if (span < 8) continue;
     const gaps: number[] = [];
     if (g.passages && span > 70) { const m = Math.max(1, Math.floor(span / 100)); for (let k = 1; k <= m; k++) gaps.push(t0 + span * k / (m + 1)); }
+    else if (must.has(i)) gaps.push(t0 + span / 2);
     const cuts: number[][] = []; // [boshi, oxiri] boʻlaklar (oʻtishlar 6 m)
     // 04.11: arkasiz oʻtish — ikki bino orasi; yongʻin masofasi ShNQ 2.07.01-23, 56-jadval (I–III C0: 6 m), 9+ ballda Ф1 orasi +20 % (649-band) — 7,2 m
     const hg = !archF(g, floorH) && (g.seismic ?? 0) >= 9 ? 3.6 : 3;
@@ -1114,7 +1124,7 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
     }
     case 'ochiq': case 'uklaster': case 'siniq': {
       // 11.12 (egasi «ok»): jahon usullari — ochiq kvartal, «U» klaster (7-izoh bilan H), siniq lamel (doim 2·H)
-      const o = { D: g.depth, minF: g.minF, maxF: g.maxF, floorH, k: g.norms === 'UA' ? kH(g) : t === 'siniq' ? 2 : 2 * rk(g), seed: g.variant ?? 0, ...(g.norms === 'UA' ? { ua: true } : {}) };
+      const o = { D: g.depth, minF: g.minF, maxF: g.maxF, floorH, k: g.norms === 'UA' ? kH(g) : t === 'siniq' ? 2 : 2 * rk(g), seed: g.variant ?? 0, sb: g.setback, ...(g.norms === 'UA' ? { ua: true } : {}) };
       const ss = (t === 'ochiq' ? ochiqGen : t === 'uklaster' ? klasterGen : siniqGen)(A, o);
       if (!ss.length) return { sections: [], capFloors: null, notes: [`${TYPO_NAME[t]} sigʻmadi — kvartal bu chuqurlik uchun tor`] };
       notes.push(t === 'ochiq' ? 'Ochiq kvartal: chet boʻylab alohida binolar, orasi toretslar masofasi, balandliklar har xil; boʻsh joylar seksiya bilan toʻldirildi'
@@ -1237,6 +1247,8 @@ function typoCore(block: XY[], t: Typology, g: GenParams, floorH: number): GenRe
  * qavatlari oʻzgarmaydi; ichki qator qavati minF…maxF dan qoʻshimcha GFA eng koʻp boʻlgani. Qator janubdan shimolga (variantda — teskari)
  * zich joylanadi; qisqa (< 24 m) boʻlak qoʻyilmaydi
  */
+/** 19.12 (egasi: «proyezdga joy yetmasa — seksiyani qisqartirib oraliqni ochish kerak»): ichki qatorning bir uchida yongʻin yoʻlagi oʻtadigan oraliq, m — 4,2 m yoʻlak + ikki yonida 2,4 m (667-band eni; yon boʻshliq — ANDOZA) */
+const FIRE_SIDE = 9, FIRE_WALK = 10.2;   // FIRE_WALK — oraliq bir tomoni fasadga xizmat qilsa: 5 m (675-band) + 4,2 m + 1 m
 function fillCourt(A: XY[], r: GenResult, g: GenParams, floorH: number): void {
   const D = g.depth, k2 = kH(g), live = r.sections.filter(x => x.kind !== 'arka' && x.kind !== 'stilobat');
   if (live.length < 3 || g.maxF < 2) return;
@@ -1267,6 +1279,7 @@ function fillCourt(A: XY[], r: GenResult, g: GenParams, floorH: number): void {
         const H = Math.max(o.H, Hr), gy = Math.max(o.y0 - (y + D), y - o.y1), dE = Math.max(6, dReq(H, false));
         if (gy < dReq(H, true)) free = cut(free, [o.x0 + 0.5, o.x1 - 0.5]);   // uzun fasadlar bir-biriga qaraydi — ustma-ust (x boʻyicha) boʻlmasin
         if (gy < dE) { const ex = Math.sqrt(dE * dE - Math.max(0, gy) ** 2); free = cut(free, [o.x0 - ex, o.x1 + ex]); }   // torets oraligʻi
+        if (g.passages && gy < FIRE_WALK) free = cut(free, [o.x0 - FIRE_WALK, o.x1]);   // qatorning oʻng uchi — yongʻin yoʻlagi oʻtadigan yoʻlak
       }
       for (const [l, r] of free) if (r - l >= minRun) { rowsOut.push([l, r, y]); obs.push({ x0: l, x1: r, y0: y, y1: y + D, H: Hr }); }
     }
@@ -1639,7 +1652,7 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of AR) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const rr = (x: number, y: number, w: number, h: number): XY[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   const fits = (q: XY[]) => { for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; for (let t = 0; t <= 1.0001; t += 0.25) if (!inside([p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t], AR)) return false; } return !AR.some(p => p[0] > Math.min(q[0][0], q[2][0]) + 0.1 && p[0] < Math.max(q[0][0], q[2][0]) - 0.1 && p[1] > Math.min(q[0][1], q[2][1]) + 0.1 && p[1] < Math.max(q[0][1], q[2][1]) - 0.1); };
-  const one = (west: boolean) => {
+  const one = (west: boolean, gap: number) => {
     const out: { ring: XY[]; floors: number; wing: boolean }[] = [], sp: XY[][] = [];
     // umurtqa: chet boʻylab D × secLen boʻlaklar (oxirgisi qisqaroq, ≥ 9 m)
     for (let y = y0; y + 9 <= y1;) {
@@ -1657,11 +1670,14 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
       if (!s0 || !s1 || Math.abs(s0[0][0] - s1[0][0]) > 0.5) continue;   // qanot umurtqaga toʻliq tegishi kerak
       const fx = west ? s0[1][0] : s0[0][0];
       let Lf = 0; for (let L = 18; L <= x1 - x0; L += 2) { if (fits(west ? rr(fx, wy, L, D) : rr(fx - L, wy, L, D))) Lf = L; else break; }
-      for (let t = 0; t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
+      // 19.12: umurtqa ≥ 28 m, qanot pastroq — burchakda yoʻlak 675-band masofalariga sigʻmaydi: birinchi qanot seksiyasi umurtqadan FIRE_SIDE ga suriladi
+      for (let t = Math.max(gap, g.passages && TF * floorH >= 28 && H < 28 ? FIRE_SIDE : 0); t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
     }
     return out;
   };
-  const w = one(true), e = one(false), gfa = (xs: { ring: XY[]; floors: number }[]) => xs.reduce((s2, x) => s2 + aOf(x.ring) * x.floors, 0), best = gfa(w) >= gfa(e) ? w : e;
+  // umurtqa < 28 m, koʻcha tomoni qiya chetda uzoqlashgan boʻlsa — qanotlar suriladi, umurtqaning ichki fasadi yoʻlakka ochiladi
+  const open = (west: boolean) => { const o = one(west, 0); if (!g.passages || TF * floorH >= 28) return o; const R = o.map(x => x.ring); return o.some(x => !x.wing && !fireOpen(x.ring, R, AR, g.setback)) ? one(west, FIRE_WALK) : o; };
+  const w = open(true), e = open(false), gfa = (xs: { ring: XY[]; floors: number }[]) => xs.reduce((s2, x) => s2 + aOf(x.ring) * x.floors, 0), best = gfa(w) >= gfa(e) ? w : e;
   return best.map(x => ({ ring: x.ring.map(back), floors: x.floors, kind: 'oddiy' as SecKind, nonRes: g.nonRes }));
 }
 

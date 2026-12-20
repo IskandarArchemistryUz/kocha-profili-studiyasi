@@ -97,7 +97,7 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
       expect(d.yardPave + d.yardFire).toBeCloseTo(all, 0); expect(d.yardPave).toBeGreaterThan(5_000);
       expect(d.yardPave + d.yardFire).toBeCloseTo(old, 0);   // 11.12: qatlamlar qirqilgan — `areas` ham rejadagi maydon (avval davomi qoplama ustida ikki marta sanalardi)
       expect(d.yardPave).toBeCloseTo(own.reduce((t, y) => t + yardHard(y).pave, 0), 3);
-      expect(q('hovli_qoplama')).toBeCloseTo(d.yardPave, 3); expect(q('hovli_yongin')).toBeCloseTo(d.yardFire, 3);
+      expect(q('hovli_qoplama')).toBeCloseTo(d.yardPave, 3); expect(q('hovli_yongin') + q('hovli_alleya')).toBeCloseTo(d.yardFire, 3); expect(q('hovli_alleya')).toBeCloseTo(d.yardAlley, 3);   // 19.12: alleya maysasi alohida bandda
       // qoplama, yoʻlak, maydoncha va maysa hovlidan katta emas (qatlamlar bir-birini takrorlamaydi)
       for (const y of own) expect(y.areas.paving + y.areas.paths + y.areas.play + y.areas.green).toBeLessThanOrEqual(y.areas.block + 1);
     }
@@ -105,8 +105,11 @@ describe('hovli balansi: yer osti avtoturargohi va stilobat tomi', { timeout: 60
     // maysa, qoplama va yoʻlaklardan qirqilgan, ustidagi daraxtlar olingan — bir joy bitta qatlamda (smeta, 86-band, reja)
     const sb = importJSON(fs.readFileSync(new URL('../fixtures/etalon/sintetik-4bino.archemistry.json', import.meta.url), 'utf8'), () => 'etalon');
     const ds = derive(sb), ls = landscape(sb).filter(y => !y.social), rs = costQuantities(sb, ds);
-    expect(ls.some(y => y.fire?.turns?.length)).toBe(true);
-    expect(ds.yardFire).toBeGreaterThan(ls.reduce((t, y) => t + (y.fire?.area ?? 0), 0) + 100);
+    expect(Math.abs(ds.yardFire - ls.reduce((t, y) => t + yardHard(y).fire, 0))).toBeLessThan(1);
+    // 19.12: bitta boshi berk uch — past bino (H < 28 m) yonidagi yoʻlak oxirida bitta maydoncha (666-band, bitta uzun tomon); maydoncha smetaga kirishi qoʻlda qoʻyilgan 12 × 12 m da tekshiriladi
+    const fy = ls.find(y => y.fire?.lane.length)!; expect((fy.fire!.turns ?? []).length).toBe(1);
+    const tq: XY[] = [[-120, 60], [-108, 60], [-108, 72], [-120, 72]];
+    expect(yardHard({ ...fy, fire: { ...fy.fire!, turns: [...fy.fire!.turns!, [tq]] } }).fire - yardHard(fy).fire).toBeCloseTo(144, 0);
     for (const doc of [sb, mu(), yt]) for (const y of landscape(doc)) {
       const F = U([P(y.fire?.lane), P(y.fire?.turns)]); if (!F.length) continue;
       for (const L of [P(y.green), P(y.paving), P(y.paths)]) if (L.length) expect(mpA(polygonClipping.intersection(U([L]), F))).toBeLessThan(0.5);

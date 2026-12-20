@@ -21,9 +21,13 @@ const opts = (o: Partial<SheetOpts> = {}): SheetOpts => ({ ...SHEET_DEFAULT, kin
 
 describe('Yongʻin marshrutlari', () => {
   it('kelish tomoni va 5–8 m zona — koʻchaga yaqin binoda; uzoqdagi — yetmaydi; H ≥ 28 m alohida', () => {
-    const F = fireLowAccess(project());
+    // 19.12 (egasi): hovli yoqilgan boʻlsa koʻchadan uzoq past binoga bitta uzun tomondan yoʻlak chiziladi
+    const Y = fireLowAccess(project()); expect(Y.bad).toEqual([]); expect(Y.side.has('far')).toBe(true);
+    // hovlisiz — yetmaydigan bino varaqda koʻrsatiladi
+    const off = (): Project => { const p = project(); p.settings = { ...p.settings, yards: false }; return p; };
+    const F = fireLowAccess(off());
     expect(F.side.has('near')).toBe(true); expect(F.bad).toEqual(['far']); expect(F.ids).not.toContain('tall');
-    const r = sheetSvg(project(), null, opts());
+    const r = sheetSvg(off(), null, opts());
     for (const id of ['Kochalar_qatnov_qismi', 'Kelish_zonasi', 'Kelish_tomoni']) expect(r.svg).toContain(`id="${id}"`);
     const L = r.legend.map(l => l.label);
     expect(L).toEqual(expect.arrayContaining(['H < 28 m — bitta uzun tomondan yetib keladi (1)', 'H < 28 m — uzun tomon 8 m ichida yetmaydi (1)', 'H ≥ 28 m — ikkala uzun tomondan (666-band; hovli yoʻlagi) (1)']));
