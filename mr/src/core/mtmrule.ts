@@ -34,10 +34,14 @@ export const SCHOOL_M2 = 24;
 /** ANDOZA: seysmiklik < 8 ballda maktab qavatlari */
 export const SCHOOL_FLOORS = 3;
 /** 41-jadval: bir oʻquvchiga uchastka, m² */
-export const schoolPlotPer = (cap: number): number => (cap > 989 ? 10 : cap > 660 ? 15 : 20);
+export const schoolPlotPer = (cap: number, ua = false): number => ua ? uaSchoolPer(cap) : (cap > 989 ? 10 : cap > 660 ? 15 : 20);
+/** Ukraina: ДБН Б.2.2-12:2019, дод. Е.4 (довідковий), 3-qator — maktab uchastkasi sinflar soni boʻyicha, ga: 12 sinf — 1,4; 16 — 1,8; 18 — 1,9; 27 — 2,4; 36 — 2,6.
+ *  Sinfda 30 oʻquvchi deb (TALQIN): 480 gacha ≈ 40 m², 540 — 35, 810 — 30, undan koʻp — 24 m² oʻquvchiga */
+export const uaSchoolPer = (cap: number): number => (cap > 810 ? 24 : cap > 540 ? 30 : cap > 480 ? 35 : 40);
 export interface SchoolVolume { cap: number; gfa: number; floors: number; footprint: number; plot: number; per: number; floorsFlag: 'NORMA' | 'ANDOZA' }
 /** Sigʻim → bino umumiy maydoni (5-ilova), qavatlar (QMQ 2.01.03-19 yoki ANDOZA), bino dogʻi, kerakli uchastka (41-jadval) */
-export function schoolVolume(cap: number, ball: number, floors?: number): SchoolVolume {
-  const lim = ball > 9 ? 2 : ball >= 8 ? 3 : null, f = Math.max(1, Math.min(floors ?? SCHOOL_FLOORS, lim ?? 4)), gfa = Math.max(0, cap) * SCHOOL_M2, per = schoolPlotPer(cap);
+export function schoolVolume(cap: number, ball: number, floors?: number, ua = false): SchoolVolume {
+  // Ukraina: ДБН В.2.2-3:2018, п. 6.9 — 3 qavat
+  const lim = ua ? 3 : ball > 9 ? 2 : ball >= 8 ? 3 : null, f = Math.max(1, Math.min(floors ?? SCHOOL_FLOORS, lim ?? 4)), gfa = Math.max(0, cap) * SCHOOL_M2, per = schoolPlotPer(cap, ua);
   return { cap, gfa, floors: f, footprint: gfa / f, plot: Math.max(0, cap) * per, per, floorsFlag: lim != null ? 'NORMA' : 'ANDOZA' };
 }

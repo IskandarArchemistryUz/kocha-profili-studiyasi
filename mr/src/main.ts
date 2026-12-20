@@ -14,7 +14,7 @@ import { sharedWithMe, openShared, type SharedItem } from './storage/share';
 import { check } from './ui/controls';
 import { Editor } from './ui/editor';
 import { h, toast, icl, IC, svgIcon } from './ui/dom';
-import { tr, tf, autoTranslate, setLang } from './i18n';
+import { tr, tf, autoTranslate, setLang, setCite } from './i18n';
 import { initTips } from './ui/tips';   // tugma izohlari (tanishtiruv, A qism)
 import { initTour, tourText } from './ui/tour';   // yoʻlboshlovchi tur (tanishtiruv, B qism)
 import { initStats } from './core/stats';
@@ -88,7 +88,7 @@ async function route(): Promise<void> {
     try { await openRoute(m); } finally { kb(); }
     return;
   }
-  document.title = 'Archemistry Lab · Master reja';
+  document.title = 'Archemistry Lab · Master reja'; setCite('UZ');   // loyihadan chiqildi: havola qatlami oʻchadi
   await home();
 }
 /** Ulashilgan loyihani ochish: hujjat shu brauzerga yuklanadi, keyin odatdagi #/p/<id> */

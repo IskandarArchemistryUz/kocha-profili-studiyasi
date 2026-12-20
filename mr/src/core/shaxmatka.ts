@@ -10,7 +10,8 @@ import type { SecPlan } from './apartments';
 import { MIX_DEFAULT } from './apartments';
 import { floorVariant, type RulePlan } from './sectionplan';
 import { floorTypeOf, floorPlanSvg, APT_FILL, type PlanOpts } from './floorplan';
-import { floorInsol, EDGE_H, type InsolStatus } from './insolplan';
+import { projNorm } from './projnorm';
+import { floorInsol, insolH, type InsolStatus } from './insolplan';
 import type { LegendItem, SheetInner } from './sheet';
 
 export type ShxCell = 'toliq' | 'ixcham' | 'maydon';
@@ -266,7 +267,7 @@ export function shxSheet(doc: Project, plans: SecPlan[], o: ShxOpts, tr: (s: str
         let dots = '';
         if (o.insol && ins) for (let m = 0; m < pl.layout.mods.length; m++) {
           const hv = ins(pl.bid, tf.f, m); if (hv == null) continue;
-          const q = P.toSvg(pl.layout.mods[m].p), c = hv >= 2 - 1e-6 ? ST_COL.ok : hv >= EDGE_H - 1e-6 ? ST_COL.edge : ST_COL.bad;
+          const q = P.toSvg(pl.layout.mods[m].p), lim = insolH(pl.ns === 'UA'), c = hv >= lim.need - 1e-6 ? ST_COL.ok : hv >= lim.edge - 1e-6 ? ST_COL.edge : ST_COL.bad;
           dots += `<g data-shx="deraza"><circle cx="${n2(q[0])}" cy="${n2(q[1])}" r="5.2" fill="${c}" stroke="#fff" stroke-width="0.8"/><text x="${n2(q[0])}" y="${n2(q[1] + 1.4)}" font-size="3.8" font-weight="700" text-anchor="middle" fill="#fff">${hm(hv)}</text></g>`;
         }
         const inner = P.svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/id="hatch"/g, 'id="shxPH"').replace(/url\(#hatch\)/g, 'url(#shxPH)').replace(/id="tile"/g, 'id="shxPT"').replace(/url\(#tile\)/g, 'url(#shxPT)');
@@ -276,7 +277,7 @@ export function shxSheet(doc: Project, plans: SecPlan[], o: ShxOpts, tr: (s: str
         out += `<text x="${n2(px)}" y="${n2(py0 + 4)}" font-size="2.6" font-weight="700" letter-spacing="0.3" fill="#1d1d1b">${esc(`${tf.f}-${tr('qavat')} ${tr('rejasi')}`.toUpperCase())}</text>`
           + `<text x="${n2(px)}" y="${n2(py0 + 7.4)}" font-size="1.9" fill="#8a857c">${esc(tr('raqamlar — qavat ichidagi tartib'))}</text>`
           + `<svg x="${n2(px)}" y="${n2(py0 + 9)}" width="${n2(pw2)}" height="${n2(ph)}" viewBox="0 0 ${P.widthMm.toFixed(1)} ${P.heightMm.toFixed(1)}" preserveAspectRatio="xMinYMin meet" overflow="visible">${inner}${dots}</svg>`;
-        if (o.insol) out += `<text x="${n2(px)}" y="${n2(py0 + 9 + ph + 5)}" font-size="2" fill="#55524b">${esc('SanQvaN 0102-25: 95-band — 2 soat uzluksiz; 94-band — 1–3 xonalida ≥ 1, 4–5 xonalida ≥ 2 xona.')}</text><text x="${n2(px)}" y="${n2(py0 + 9 + ph + 8.4)}" font-size="2" fill="#55524b">${esc(`${tr('chegarada')}: ≥ ${fm(EDGE_H)} ${tr('soat')} · N — ${tr('bir tomonlama shimoliy')}`)}</text>`;
+        if (o.insol) out += `<text x="${n2(px)}" y="${n2(py0 + 9 + ph + 5)}" font-size="2" fill="#55524b">${esc(projNorm(doc) === 'UA' ? `ДБН В.2.2-15:2019, 10.2: ${tr('1–3 xonalida ≥ 1, 4–5 xonalida ≥ 2 xona; 2,5 soat — tekshirilmagan')}` : 'SanQvaN 0102-25: 95-band — 2 soat uzluksiz; 94-band — 1–3 xonalida ≥ 1, 4–5 xonalida ≥ 2 xona.')}</text><text x="${n2(px)}" y="${n2(py0 + 9 + ph + 8.4)}" font-size="2" fill="#55524b">${esc(`${tr('chegarada')}: ≥ ${fm(insolH(pl.ns === 'UA').edge)} ${tr('soat')} · N — ${tr('bir tomonlama shimoliy')}`)}</text>`;
       }
       return out;
     },

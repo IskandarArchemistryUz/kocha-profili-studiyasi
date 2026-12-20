@@ -927,9 +927,10 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     const man = doc.pois.filter(q => q.kind === 'bekat' || q.kind === 'metro').map(q => ({ p: fr.toLocal(q.at), kind: q.kind as 'bekat' | 'metro' }));
     const allSt = [...(ctx?.stops ?? []), ...man].filter(q => Math.abs(q.p[0] - cx) < R + 800 && Math.abs(q.p[1] - cy) < R + 800);
     if (allSt.length) {
-      g('Bekat_radiuslari', allSt.map(q => `<circle cx="${X(q.p)}" cy="${Y(q.p)}" r="${n2((q.kind === 'metro' ? 800 : 400) * k)}" fill="${q.kind === 'metro' ? '#c0392b' : '#2a6fb0'}" fill-opacity="0.05" stroke="${q.kind === 'metro' ? '#c0392b' : '#2a6fb0'}" stroke-width="${lw(0.25)}" stroke-dasharray="2 1"/>`).join('')
+      const uaS = projNorm(doc) === 'UA';   // ДБН Б.2.2-12:2019, п. 10.4.9 (500 m), 10.4.6 (metro 700 m)
+      g('Bekat_radiuslari', allSt.map(q => `<circle cx="${X(q.p)}" cy="${Y(q.p)}" r="${n2((q.kind === 'metro' ? uaS ? 700 : 800 : uaS ? 500 : 400) * k)}" fill="${q.kind === 'metro' ? '#c0392b' : '#2a6fb0'}" fill-opacity="0.05" stroke="${q.kind === 'metro' ? '#c0392b' : '#2a6fb0'}" stroke-width="${lw(0.25)}" stroke-dasharray="2 1"/>`).join('')
         + man.map(q => `<circle cx="${X(q.p)}" cy="${Y(q.p)}" r="1.6" fill="${q.kind === 'metro' ? '#c0392b' : '#2a6fb0'}" stroke="#ffffff" stroke-width="${lw(0.2)}"/>`).join(''));
-      legend.push({ type: 'dash', stroke: '#2a6fb0', label: tr('Bekatdan 400 m (382-band, toʻgʻri chiziq)') });
+      legend.push({ type: 'dash', stroke: '#2a6fb0', label: tr(uaS ? 'Bekatdan 500 m (ДБН Б.2.2-12:2019, п. 10.4.9, toʻgʻri chiziq)' : 'Bekatdan 400 m (382-band, toʻgʻri chiziq)') });
       if (allSt.some(q => q.kind === 'metro')) legend.push({ type: 'dash', stroke: '#c0392b', label: tr('Metro kirishidan 800 m (TAXMIN)') });
       if (man.length && !ctx?.stops?.length) legend.push({ type: 'stop', fill: '#2a6fb0', label: tr('Bekatlar (qoʻlda belgilangan)') });
     } else legend.push({ type: 'fill', fill: '#ffffff', stroke: '#9a978f', label: tr('Bekatlar yoʻq — atrofni yuklang yoki 9-qadamda qoʻlda belgilang') });

@@ -15,6 +15,7 @@ import { stageOf, balanceRows } from '../../core/sheet';
 import type { TepRow } from '../../core/tep';
 import type { Result } from '../../norms/rules';
 import { corridor, computePlan } from '../../core/plan';
+import { projNorm } from '../../core/projnorm';
 import { landscape, landscapeCached, type Yard } from '../../core/landscape';
 import { useDef } from '../../core/uses';
 import type { SheetSvc } from '../../core/sheet';
@@ -140,7 +141,7 @@ export function albomPlans(get: () => AlbomIn | null, tr: (s: string) => string,
       let svc: SheetSvc | null = null; try { svc = k.svc?.().find(x => x.id === 'mtm') ?? null; } catch { svc = null; }
       const rules = k.rules.map(r => ({ id: r.id, status: r.status, value: r.value, limit: r.limit, unit: r.unit, note: r.note, clause: r.source?.clause }));
       const ha = k.tep.find(r => r.name === 'Uchastka maydoni')?.v;
-      return page(ijtPage({ tep: k.tep, rules, axo: axoIn(k.doc), svc, seismic: k.doc.settings.seismic, siteHa: typeof ha === 'number' ? ha : 0 }, tr));
+      return page(ijtPage({ tep: k.tep, rules, axo: axoIn(k.doc), svc, seismic: k.doc.settings.seismic, siteHa: typeof ha === 'number' ? ha : 0, ...(projNorm(k.doc) === 'UA' ? { ua: true } : {}) }, tr));
     } },
     { id: ALBOM_IDS[4], name: tr('Kvartira tarkibi'), on: true, role: 'page', get: () => {
       const k = lab(); if (!k) return null;

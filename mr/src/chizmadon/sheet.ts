@@ -5,7 +5,10 @@
  * Matnlar oʻzbekcha; boshqa tilda koʻrsatishda trSvg() dan oʻtkaziladi. PDF (svg2pdf) bilan mos: filtr va pattern yoʻq.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { LAYOUTS, type LFamily, type LPage } from './layouts';
+import { LAYOUTS, ABBR_UA, type LFamily, type LPage } from './layouts';
+import { isUaCite } from '../i18n';
+/** Ukraina loyihasi: «Normativ asoslar» varagʻi (19.12.2026) */
+const DOCS_UA = [['ДБН Б.2.2-12:2019', 'Планування та забудова територій'], ['ДБН В.2.2-15:2019', 'Житлові будинки'], ['ДБН В.2.3-5:2018', 'Вулиці та дороги населених пунктів'], ['ДБН В.2.3-15:2007', 'Автостоянки і гаражі для легкових автомобілів'], ['ДБН Б.2.2-5:2011', 'Благоустрій територій'], ['ДБН В.1.1-12:2025', 'Будівництво у сейсмічних районах України'], ['ДБН В.2.2-40:2018', 'Інклюзивність будівель і споруд'], ['ДСП 173-96', 'Державні санітарні правила планування та забудови населених пунктів']];
 
 /** Eski interfeysdagi nomlar bilan kutubxona (engine.js LIB) */
 export const LIB = { FORMATS: LAYOUTS.formats, CHROME: LAYOUTS.chrome, ROLES: LAYOUTS.roles as Record<string, [string, number]>, FAM: LAYOUTS.families };
@@ -345,9 +348,9 @@ function draw(s?: any, r?: any, ctx?: any) {
         return g;
       }
       let rows, colsX;
-      if (k === "docs") { rows = TXT.docs; colsX = [0, 0.3]; g += hdr("Normativ asoslar", y); y += 6 * u; }
+      if (k === "docs") { rows = isUaCite() ? DOCS_UA : TXT.docs; colsX = [0, 0.3]; g += hdr("Normativ asoslar", y); y += 6 * u; }
       else if (k === "kv") { rows = TXT.kv; colsX = [0, 0.45]; g += hdr("Huquqiy va texnik holat", y); y += 6 * u; }
-      else if (k === "abbr") { rows = TXT.abbr; colsX = [0, 0.22]; g += hdr("Qisqartmalar", y); y += 6 * u; }
+      else if (k === "abbr") { rows = isUaCite() ? ABBR_UA : TXT.abbr; colsX = [0, 0.22]; g += hdr("Qisqartmalar", y); y += 6 * u; }
       else if (k === "compare") { rows = [["Ko'rsatkich", "Hozir", "Loyiha"], ["Aholi, kishi", "2 071", "16 900"], ["Xonadonlar", "531", "4 230"], ["Avtoturargoh", "100", "5 200"], ["Yashillik, m²", "8 400", "41 300"], ["Tijorat, m²", "—", "22 600"], ["Ijtimoiy obyekt", "1", "6"]]; colsX = [0, 0.5, 0.76]; }
       else if (k === "long") { rows = [["№", "Maydon, ga", "Funksiya"]].concat(Array.from({ length: 22 }, (_, j) => [String(j + 1), (0.4 + ((j * 37) % 23) / 10).toFixed(2).replace(".", ","), ["Turar joy", "Tijorat", "Ijtimoiy", "Bog'", "Aralash"][j % 5]])); colsX = [0, 0.18, 0.55]; }
       else { rows = [["Ko'rsatkich", "Birlik", "Qiymat"]].concat(TXT.kpi.map((q: any) => [q[2], q[1] || "—", q[0]])); colsX = [0, 0.6, 0.8]; }

@@ -227,19 +227,23 @@ export const PUB30 = new Set(['maktab', 'mtm', 'poliklinika', 'ijtimoiy', 'mamur
  * maktab/MTM va sport — SOC30 (hudud oʻrniga bino — TALQIN; «–» > 300 — 101–300 qiymati, TALQIN);
  * boshqa jamoat binolari — «жамоат бинолари». null — 30-jadvalga kirmaydi.
  */
-export function t30Need(use: string, res: boolean, c: number): number | null {
+export function t30Need(use: string, res: boolean, c: number, ua = false): number | null {
+  // Ukraina: ДБН Б.2.2-12:2019, табл. 10.6 — turar uy 10/15/25/35/50 (derazasiz torets 10/10/15/25/35), jamoat binosi 10/10/15/25/25, maktab va bogʻcha 15/25/25/50
+  if (ua) return res ? UA106.win[c] : use === 'maktab' || use === 'mtm' ? UA106.school[c] : PUB30.has(use) ? UA106.pub[c] : null;
   if (res) return RES30[c];
   if (use === 'maktab' || use === 'mtm' || use === 'sport') return SOC30[c] ?? SOC30[3];
   if (PUB30.has(use)) return T30.pub[c];
   return null;
 }
+/** ДБН Б.2.2-12:2019 (Зміна № 1), табл. 10.6, m; maktab > 300 — jadvalda yoʻq (101–300 qiymati olindi) */
+export const UA106 = { win: [10, 15, 25, 35, 50], blind: [10, 10, 15, 25, 35], pub: [10, 10, 15, 25, 25], school: [15, 25, 25, 50, 50] } as const;
 export interface T30Obs { ring: XY[]; use: string; res: boolean; /** maktab/MTM hududi (kvartal) — school ustuni */ terr?: boolean }
 /**
  * 30-jadvalni buzayotgan joylarni olib tashlash. Har sigʻim ustuni c uchun: shu ustun masofasini bajaradigan joylar, koʻpi bilan
  * ustun chegarasicha (binolardan eng uzoqlari qoladi); eng koʻp joy qoladigan ustun tanlanadi. Natija — qoladigan joylar indekslari.
  */
-export function trimT30(stalls: XY[][], obs: T30Obs[]): number[] {
-  const near = (i: number, c: number) => Math.min(...obs.map(o => { const n = o.terr ? SOC30[c] ?? SOC30[3] : t30Need(o.use, o.res, c); return n == null ? Infinity : ringDist(stalls[i], o.ring) - n; }));
+export function trimT30(stalls: XY[][], obs: T30Obs[], ua = false): number[] {
+  const near = (i: number, c: number) => Math.min(...obs.map(o => { const n = o.terr ? ua ? UA106.school[c] : SOC30[c] ?? SOC30[3] : t30Need(o.use, o.res, c, ua); return n == null ? Infinity : ringDist(stalls[i], o.ring) - n; }));
   let best: number[] = [];
   for (let c = 0; c < COL_MAX.length; c++) {
     const ok = stalls.map((_, i) => ({ i, m: near(i, c) })).filter(x => x.m >= -0.3).sort((a, b) => b.m - a.m);

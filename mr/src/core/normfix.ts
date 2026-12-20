@@ -50,10 +50,10 @@ export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: n
   const setF = (b: B, f: number) => { if (f >= b.floors) return false; doc = apply(doc, { type: 'updateBuilding', id: b.id, patch: { floors: f, gen: b.gen } }); lowered++;   /* gen bilan — «qoʻlda tahrirlangan» belgisi qoʻyilmaydi */ return true; };
   let left: string[] = [];
   // 0) seysmik boʻlma (QMQ 2.01.03-19, 3.1-jadval, 3.1.1): uzun yoki chiqib turgan bino — chok bilan tuzatilsa, chok qoʻyiladi («Antiseysmik chok» tugmasi kabi)
-  let joints = 0;
-  if (uz) { const sys = doc.settings.construct ?? 'monolit', ball = doc.settings.seismic, fr0 = frame(doc.origin), ok = (c: ReturnType<typeof checkBlock>) => c.lenOk && c.projOk;
+  let joints = 0; const seis = uz || opts.norms === 'UA', ns = opts.norms ?? 'UZ';   // UA: ДБН В.1.1-12:2025, Г.1.3 va Г.1-jadval
+  if (seis) { const sys = doc.settings.construct ?? 'monolit', ball = doc.settings.seismic, fr0 = frame(doc.origin), ok = (c: ReturnType<typeof checkBlock>) => c.lenOk && c.projOk;
     for (const b0 of doc.buildings) { const b = mine(b0.id); if (!b || b.joint || b.gen?.kind === 'stilobat') continue; const r = b.footprint.map(fr0.toLocal) as XY[];
-      if (!ok(checkBlock(r, sys, ball)) && ok(checkBlock(r, sys, ball, true, jointOpt(b, doc.buildings, fr0.toLocal, sys)))) { doc = apply(doc, { type: 'updateBuilding', id: b.id, patch: { joint: true, gen: b.gen } }); joints++; } } }
+      if (!ok(checkBlock(r, sys, ball, false, {}, ns)) && ok(checkBlock(r, sys, ball, true, jointOpt(b, doc.buildings, fr0.toLocal, sys), ns))) { doc = apply(doc, { type: 'updateBuilding', id: b.id, patch: { joint: true, gen: b.gen } }); joints++; } } }
   for (let it = 0; it < (opts.maxIter ?? 8); it++) {
     let changed = false; left = [];
     const gone = new Set<string>();
@@ -61,10 +61,10 @@ export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: n
     // 1) koʻcha koridori
     for (const x of derive(doc).streetOverlap) { const b = pick([x.bid])[0]; if (b) { del(b); gone.add(b.id); changed = true; } else left.push('street-overlap'); }
     // 2) seysmik balandlik (3.1-jadval)
-    const lim = heightLimit(doc.settings.construct ?? 'monolit', doc.settings.seismic);
+    const lim = heightLimit(doc.settings.construct ?? 'monolit', doc.settings.seismic, ns);
     // 04.11: monolit — ShNQ 2.01.06-25 (≤ 100 m, alohida seysmik hisob — «koʻrib chiqish»); boshqa tizimlar — 3.1-jadval
-    const tm = tallMax(doc.settings.construct ?? 'monolit');
-    if (uz && lim?.f != null) for (const b of doc.buildings) { const m = pick([b.id])[0]; if (!m || m.gen?.kind === 'stilobat') continue; const capF = tm != null ? floorsUnder(doc, m, tm) : Math.min(lim.f - (m.z0 ?? 0), lim.h != null ? floorsUnder(doc, m, lim.h) : m.floors); if (m.floors > capF && capF >= 1) { if (setF(m, capF)) changed = true; } }
+    const tm = tallMax(doc.settings.construct ?? 'monolit', ns);
+    if (seis && lim?.f != null) for (const b of doc.buildings) { const m = pick([b.id])[0]; if (!m || m.gen?.kind === 'stilobat') continue; const capF = tm != null ? floorsUnder(doc, m, tm) : Math.min(lim.f - (m.z0 ?? 0), lim.h != null ? floorsUnder(doc, m, lim.h) : m.floors); if (m.floors > capF && capF >= 1) { if (setF(m, capF)) changed = true; } }
     // 3) binolar orasi (79-band)
     for (const p of uz ? failingSpacing(doc) : []) {
       const c = pick([p.a, p.b]); if (!c.length) { left.push('spacing-79'); continue; }

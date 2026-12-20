@@ -24,6 +24,8 @@
  * Flag: NORMA — asl matndagi raqam; TALQIN — matn ikki xil oʻqiladi (egasi tasdiqlaydi); TAXMIN — matnda yoʻq;
  *       AMALIYOT — amaldagi normada qiymat yoʻq, bekor qilingan hujjat qiymati maʼlumot uchun (baholanmaydi).
  */
+import { projNorm } from './projnorm';
+import { pnUA, withPN } from './plannorm';
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
 import type { LngLat, Project, Ring } from './doc';
 import { frame, area as ringArea, type XY } from './geo';
@@ -83,6 +85,7 @@ const SAN = 'SanQvaN 0103-25';
 const VM101 = 'VM 101-son qarori (04.04.2011), 1-ilova, 50-band';
 /** Cheklov turi va maydoniga (ga) koʻra SMZ — SanQvaN 0103-25, 7-band va 1-ilova; temir yoʻl — ShNQ 2.07.01-23, 359; qabriston — VM 101, 50-band */
 export function szzOf(l: Limit, areaHa: number): Szz {
+  if (pnUA()) return uaSzz(l);
   const own = (s: Szz): Szz => l.szz != null && l.szz >= 0 ? { ...s, m: l.szz, flag: s.flag, ref: `${s.ref} · qoʻlda`, table: s.m } : s;
   switch (l.kind) {
     case 'qabriston': {
@@ -114,6 +117,45 @@ export function szzOf(l: Limit, areaHa: number): Szz {
   }
 }
 
+/* ---------- Ukraina (19.12.2026): qiymatlar ДБН Б.2.2-12:2019 (9.1-jadval, п. 10.1.6), ДСП 173-96 (дод. № 4–6, п. 5.32), Водний кодекс, ст. 88 asl matnidan ---------- */
+const DBN12 = 'ДБН Б.2.2-12:2019', DSP = 'ДСП 173-96';
+const uaOwn = (s: Szz, v?: number): Szz => v != null && v >= 0 ? { ...s, m: v, ref: `${s.ref} · qoʻlda`, table: s.m } : s;
+function uaSzz(l: Limit): Szz {
+  const N = (m: number, ref: string, flag: Flag = 'NORMA', cls?: Szz['cls']): Szz => uaOwn({ m, ref, flag, ...(cls ? { cls } : {}) }, l.szz);
+  switch (l.kind) {
+    // табл. 9.1: anʼanaviy dafn — 300 m; kremasiyadan keyin — 100 m; dafn davri tugagan — shaharda 50 m, qishloqda 100 m
+    case 'qabriston': return l.sub?.open === false ? N(l.sub.rural ? 100 : 50, `${DBN12}, табл. 9.1`) : l.sub?.crem || l.sub?.memorial ? N(100, `${DBN12}, табл. 9.1`) : N(300, `${DBN12}, табл. 9.1`);
+    // дод. № 5: elektr/bugʻ bilan isitiladigani meʼyorlanmaydi, goʻngda — 100 m; turi nomaʼlum — kattasi olindi
+    case 'issiqxona': return N(100, `${DSP}, дод. № 5`, 'TALQIN');
+    case 'ombor': return N(50, `${DSP}, дод. № 6`, 'TALQIN', 'V');
+    case 'temiryol': return N(100, `${DBN12}, п. 10.1.6`);
+    case 'sanoat': { const R = ['I', 'II', 'III', 'IV', 'V'] as const, M = [1000, 500, 300, 100, 50]; return l.cls ? N(M[l.cls - 1], `${DSP}, дод. № 4`, 'NORMA', R[l.cls - 1]) : N(100, `${DSP}, дод. № 4`, 'TAXMIN', 'IV'); }
+    case 'elu': return eluZone(l);
+    case 'suv': return suvZones(l).zone;
+    case 'obyekt': {
+      const s = objZone({ ...l, szz: undefined }), U: Record<string, [number, string]> = { yoqilgi_414: [50, 'п. 5.32'], yoqilgi_491: [50, 'п. 5.32'], agzs_494: [50, 'п. 5.32'], agtksh_492: [100, 'дод. № 4'], kompost_305: [300, 'дод. № 4'], qaytayuk_420: [100, 'дод. № 4'], vaqtincha_412: [100, 'дод. № 4'] };
+      const u = l.obj ? U[l.obj] : undefined;
+      if (!u) return uaOwn({ ...s, ref: 'andoza', flag: 'TAXMIN' }, l.szz);
+      const { cls: _c, ...rest } = s; return uaOwn({ ...rest, m: u[0], ref: `${DSP}, ${u[1]}`, flag: l.objGuess ? 'TALQIN' : 'NORMA' }, l.szz);
+    }
+    default: return N(0, '—', 'TAXMIN');
+  }
+}
+/** Водний кодекс України, ст. 88: прибережна захисна смуга — katta daryo va koʻl 100 m, oʻrta 50 m, kichik 25 m; qiyalik > 3° — ikki barobar (qoʻlda). Suvni muhofaza zonasi eni kodeksda yoʻq — loyiha bilan */
+function uaSuv(l: Pick<Limit, 'suv' | 'szz' | 'qir'>): { zone: Szz; shore: Szz } {
+  const t = l.suv?.t ?? 'daryo', q = l.suv?.q, VK = 'Водний кодекс України, ст. 88';
+  const sh = t === 'bezak' || t === 'kanal' ? 0 : t === 'kol' ? 100 : [100, 50, 25, 25][(q ?? 2) - 1] ?? 50;
+  return { zone: uaOwn({ m: 0, ref: 'Водний кодекс України, ст. 87', flag: 'TALQIN' }, l.szz), shore: uaOwn({ m: sh, ref: t === 'bezak' || t === 'kanal' ? 'andoza' : VK, flag: t === 'daryo' && q ? 'NORMA' : 'TALQIN' }, l.qir) };
+}
+/** Охоронні зони ПЛ: 2 / 10 / 15 / 20 / 25 / 30 / 40 m chetki simdan, kabel — 1 m. Amaldagi hujjat — постанова КМУ № 1455 (27.12.2022); qiymatlar kuchini yoʻqotgan № 209-97 matnidan (1455 matni tekshirilmagan) — TALQIN */
+function uaElu(l: Pick<Limit, 'kv' | 'elu'>): Szz {
+  const ref = 'постанова КМУ № 1455 (27.12.2022)';
+  if (l.elu === 'demontaj') return { m: 0, ref, flag: 'TALQIN' };
+  if (l.elu === 'kabel') return { m: 1, ref, flag: 'TALQIN' };
+  const unknown = !(l.kv != null && l.kv > 0), kv = unknown ? 10 : l.kv!, T: [number, number][] = [[1, 2], [20, 10], [35, 15], [110, 20], [220, 25], [500, 30]];
+  return { m: (T.find(([k]) => kv <= k)?.[1] ?? 40) + (WIRE_HALF.find(([k]) => kv <= k)?.[1] ?? 12), ref, flag: unknown ? 'TAXMIN' : 'TALQIN' };
+}
+
 const N981 = 'VM 981-son qarori (11.12.2019) nizomi', LOST = 'LexUz: 23.06.2026 dan kuchini yoʻqotgan, oʻrnini bosuvchi hujjat aniqlanmagan';
 /** Suv obyekti nomi (toifa bilan) — UI va varaqlar */
 export const SUV_NAMES: Record<SuvType, string> = { daryo: 'Daryo', kol: 'Koʻl, suv ombori', kanal: 'Kanal', bezak: 'Bezak suvi (fontan, hovuz)' };
@@ -126,6 +168,7 @@ export const SUV_QS: Record<SuvType, string[]> = { daryo: ['> 100', '5–100', '
  * Hujjat kuchini yoʻqotgan — flag doim TALQIN (egasi amaldagi hujjatni tasdiqlaguncha).
  */
 export function suvZones(l: Pick<Limit, 'suv' | 'szz' | 'qir'>): { zone: Szz; shore: Szz } {
+  if (pnUA()) return uaSuv(l);
   const t = l.suv?.t ?? 'daryo', q = l.suv?.q;
   if (t === 'bezak') {
     const b: Szz = { m: 0, ref: 'Bezak suvi (fontan, bezak hovuzi, basseyn) — 981-son nizomdagi suv obyekti emas, suvni muhofaza zonasi va qirgʻoq boʻyi mintaqasi qoʻllanmaydi (TALQIN); OSM dan 0,5 ga dan kichik yopiq suv — bezak deb olinadi (ANDOZA)', flag: 'TALQIN' };
@@ -246,6 +289,7 @@ export function eluZone(l: Pick<Limit, 'kv' | 'elu' | 'szz'>): Szz {
   return l.szz != null && l.szz >= 0 ? { ...base, m: l.szz, ref: `${base.ref} · qoʻlda`, table: base.m } : base;
 }
 function eluTable(l: Pick<Limit, 'kv' | 'elu'>): Szz {
+  if (pnUA()) return uaElu(l);
   if (l.elu === 'demontaj') return { m: 0, ref: 'VMQ № 1050, 14', flag: 'NORMA' };
   if (l.elu === 'kabel') return { m: 1, ref: 'VMQ № 1050, 14 «б»', flag: 'NORMA' };
   const unknown = !(l.kv != null && l.kv > 0), kv = unknown ? 10 : l.kv!;
@@ -346,9 +390,9 @@ export const isActive = (l: Limit) => l.kind === 'elu' ? l.elu !== 'demontaj' : 
 let memo: { k: unknown[]; v: LimitZones } | null = null;
 /** Cheklovlar zonalari (mahalliy koordinatalarda, uchastka bilan kesishgan). Hujjat oʻzgarmasa — kesh. */
 export function limitZones(doc: Project): LimitZones {
-  const k = [doc.limits, doc.site, doc.origin];
+  const nset = projNorm(doc), k = [doc.limits, doc.site, doc.origin, nset === 'UA'];
   if (memo && memo.k.every((x, i) => x === k[i])) return memo.v;
-  const v = limitZonesRaw(doc); memo = { k, v }; return v;
+  const v = withPN(nset, () => limitZonesRaw(doc)); memo = { k, v }; return v;
 }
 function limitZonesRaw(doc: Project): LimitZones {
   const ls = (doc.limits ?? []).filter(isActive);
@@ -378,7 +422,7 @@ function limitZonesRaw(doc: Project): LimitZones {
     hardParts.push([[close(loc)]]);
     const s = szzOf(l, aHa);
     if (s.m > 0) soft.push({ l, mp: bufferLocal(loc, s.m, true), s });
-    if (l.kind === 'qabriston') qab.push({ l, mp: bufferLocal(loc, QAB100, true), s });
+    if (l.kind === 'qabriston' && !pnUA()) qab.push({ l, mp: bufferLocal(loc, QAB100, true), s });
   }
   let hard: MultiPolygon = [];
   try { hard = hardParts.length ? polygonClipping.intersection(polygonClipping.union(hardParts[0], ...hardParts.slice(1)), site) : []; } catch { hard = []; }

@@ -12,11 +12,12 @@ import { MOD_W, type SecPlan } from '../core/apartments';
 import { devMode } from './dev';
 import { floorPlanSvg, floorGroups, floorTypeOf, buildingFloorsSvg, allPlansSvg, FLOOR_NAME, ROOM_LABEL, APT_FILL, type PlanOpts } from '../core/floorplan';
 import { gridChecks } from '../core/axes';
+import { withPN } from '../core/plannorm';
 import { editMerge, editSplit, editSplitAt, editShift, editRooms, editKind, editRoomToApt, editInner, floorVariant, wallPreview, planChecks, planVariants, planMix, type RulePlan, type EditResult, type RoomKind, type PlanVariant } from '../core/sectionplan';
 import type { XY } from '../core/geo';
-import { floorInsol, EDGE_H, type AptInsol, type InsolStatus } from '../core/insolplan';
+import { floorInsol, insolH, type AptInsol, type InsolStatus } from '../core/insolplan';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
-import { aptInterior, IN_LABEL, pass40, pass40State, PASS40, type AptInterior } from '../core/aptplan';
+import { aptInterior, IN_LABEL, pass40, pass40State, PASS_UZ, PASS_UA, type AptInterior } from '../core/aptplan';
 import { buildingSection, type SecBld } from '../core/bldsection';
 
 /** V5: «Kvartiralar» qadamidagi derazalar hisobi — bino, qavat (1 dan), modul → uzluksiz quyosh, soat */
@@ -30,7 +31,7 @@ const WIN = { w: 1.5, sill: 0.9, head: 2.3 };
 type AlbView = 'reja' | 'olcham' | 'insol' | 'variantlar' | 'kesim';
 const ST_COL: Record<InsolStatus, string> = { ok: '#3fa66b', edge: '#e0a526', bad: '#d9534f', na: '#8e8a82' };
 const ST_FILL: Record<InsolStatus, string> = { ok: '#d3eadb', edge: '#f5e6c4', bad: '#f4d3d0', na: '#e9e6e0' };
-const hCol = (x: number) => (x >= 2 - 1e-6 ? ST_COL.ok : x >= EDGE_H - 1e-6 ? ST_COL.edge : ST_COL.bad);
+const hCol = (x: number, q: { need: number; edge: number }) => (x >= q.need - 1e-6 ? ST_COL.ok : x >= q.edge - 1e-6 ? ST_COL.edge : ST_COL.bad);
 const h1 = (x: number) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
 
 export interface AlbumOpts {
@@ -53,6 +54,7 @@ const LOOK: { furn: boolean; mono: boolean; gen: boolean } = (() => { try { cons
 const saveLook = () => { try { localStorage.setItem('mr-plan-look', JSON.stringify(LOOK)); } catch { /* */ } };
 
 export function openAlbum(o: AlbumOpts): void {
+  const ua = o.plans.some(p => p.ns === 'UA'), PASS40 = ua ? PASS_UA : PASS_UZ;
   const DEV = devMode();   // 12.11: meʼyor belgilari va 40-band jadvali — faqat ichki tekshiruv rejimida
   document.getElementById('album')?.remove();
   let selWall = -1, selDoor = -1, wallKey: ((dir: number) => void) | null = null, wallTab: (() => void) | null = null, doorKey: ((k: string) => void) | null = null;
@@ -140,9 +142,9 @@ export function openAlbum(o: AlbumOpts): void {
         host.innerHTML = r.svg.replace(/width="[^"]*mm" height="[^"]*mm"/, 'width="100%" height="100%"'); host.dataset.mode = 'view';
         info.replaceChildren(h('div', { class: 'glabel' }, h('span', {}, tr('Tush payti quyosh'))),
           h('div', { class: 'group' }, ...r.suns.map(x => h('div', { class: 'li' }, h('span', { class: 'k' }, x.date, h('span', { class: 'sub' }, `${tr('balandlik')} ${Math.round(x.alt)}° · ${tr('kesimda')} ${Math.round(x.app)}°${x.shadeZ != null ? ` · ${tr('janubiy fasadda soya')} ${fmt(x.shadeZ, 1)} m` : ''}`))))),
-          h('div', { class: 'glabel' }, h('span', {}, tr('Qarama-qarshi binogacha')), h('span', {}, 'ShNQ 2.07.01-23, 79')),
+          h('div', { class: 'glabel' }, h('span', {}, tr('Qarama-qarshi binogacha')), h('span', {}, ua ? tr('2·H — AMALIYOT') : 'ShNQ 2.07.01-23, 79')),
           r.gaps.length ? h('div', { class: 'group' }, ...r.gaps.map(g => h('div', { class: 'li' }, h('span', { class: 'k' }, tr(g.side < 0 ? 'janubda' : 'shimolda'), h('span', { class: 'sub' }, `${fmt(g.d, 0)} m · 2·H = ${fmt(g.need, 0)} m`)), h('span', { class: g.ok ? 'chip ok' : 'chip bad' }, g.ok ? '✓' : '✗')))) : h('div', { class: 'note' }, tr('Kesim chizigʻida boshqa bino yoʻq')),
-          h('span', { class: 't-small' }, tr('Tush payti (quyosh vaqti 12:00) — tez koʻrsatkich; 2 soat uzluksiz tekshiruvi — «Insolyatsiya» koʻrinishida (SanQvaN 0102-25, 95-band)')));
+          h('span', { class: 't-small' }, tr(ua ? 'Tush payti (quyosh vaqti 12:00) — tez koʻrsatkich; kvartira boʻyicha tekshiruv — «Insolyatsiya» koʻrinishida (ДБН В.2.2-15:2019, 10.2)' : 'Tush payti (quyosh vaqti 12:00) — tez koʻrsatkich; 2 soat uzluksiz tekshiruvi — «Insolyatsiya» koʻrinishida (SanQvaN 0102-25, 95-band)')));
       }
       return;
     }
@@ -226,14 +228,14 @@ export function openAlbum(o: AlbumOpts): void {
    */
   function axesBox(pl: SecPlan): HTMLElement[] {
     const g = pl.grid; if (!g) return [];
-    const P = planOf(pl), ch = gridChecks(g, P, pl.layout.mods, pl.f1), bad = ch.filter(c => c.ok === false), rev = ch.filter(c => c.ok === null);
+    const P = planOf(pl), ch = withPN(pl.ns, () => gridChecks(g, P, pl.layout.mods, pl.f1)), bad = ch.filter(c => c.ok === false), rev = ch.filter(c => c.ok === null);
     const steps = g.blocks.map(b => b.steps.map(s => String(Math.round(s * 1000))).join('–')).join(' | ');
     const sysSeg = h('div', { class: 'seg sm', role: 'group', id: 'albAxSys', 'aria-label': tr('Konstruktiv tizim') }, ...([['monolit', 'Devor-pilonli'], ['karkas', 'Karkas']] as const).map(([k, t]) => h('button', { 'aria-pressed': g.system === (k === 'karkas' ? 'frame' : 'wall'), 'data-sys': k, disabled: !o.onConstruct, onclick: () => o.onConstruct?.(k, bid, floor, view) }, tr(t))));
     return [
       h('div', { class: 'glabel' }, h('span', {}, tr('Oʻqlar'))),
       h('div', { class: 'group', id: 'albAxes' },
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Konstruktiv tizim'), h('span', { class: 'sub' }, g.system === 'frame' ? tr('karkas: qadam 6,0–7,2 m, kvartira yarim oraliq aniqligida') : tr('devor-pilonli: qadam 3,0–4,2 m, kvartira = butun oraliqlar'))), sysSeg),
-        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, (g.seisBlocks ?? g.blocks).length > 1 ? tfm('chok ${w} mm (QMQ 2.01.03-19, 3.1.4)', { w: g.jointMm }) : tr('bitta boʻlma — chok yoʻq'))), h('span', { class: 'v' }, String((g.seisBlocks ?? g.blocks).length))),
+        h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, (g.seisBlocks ?? g.blocks).length > 1 ? tfm(ua ? 'chok ${w} mm (ДБН В.1.1-12:2025, Г.1.8)' : 'chok ${w} mm (QMQ 2.01.03-19, 3.1.4)', { w: g.jointMm }) : tr('bitta boʻlma — chok yoʻq'))), h('span', { class: 'v' }, String((g.seisBlocks ?? g.blocks).length))),
         h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Qadamlar, mm'), h('span', { class: 'sub', id: 'albAxSteps' }, steps)), h('span', { class: 'v' }, `${g.seismic} ${tr('ball')}`)),
         ...g.notes.map(n => h('div', { class: 'note warn' }, tr(n))),
         h('div', { class: bad.length ? 'note bad' : rev.length ? 'note warn' : 'note ok', id: 'albAxChk' }, bad.length ? `${tr('Buzilgan')}: ${bad.map(c => tr(c.title)).join('; ')}` : rev.length ? `${tr('Koʻrib chiqish')}: ${rev.map(c => tr(c.title)).join('; ')}` : tr('T1–T7 tekshiruvlari oʻtdi')),
@@ -356,13 +358,13 @@ export function openAlbum(o: AlbumOpts): void {
    */
   function pass40Cell(kind: 'dahliz' | 'live' | 'aux', w: number | null): HTMLElement {
     if (w == null) return h('span', { class: 't-small' }, '—');
-    const st = pass40State(kind, w);
+    const st = pass40State(kind, w, PASS40);
     return h('span', { class: 'chip p40', 'data-s': st, title: st === 'review' ? tr('tor, lekin meʼyorda') : '' }, `${fmt(w, 2)} m`);
   }
   function pass40Box(I: AptInterior): HTMLElement {
     const v = pass40(I), row = (kind: 'dahliz' | 'live' | 'aux', label: string, req: number) =>
       h('div', { class: 'li', 'data-p40': kind }, h('span', { class: 'k' }, tr(label), h('span', { class: 'sub' }, tfm('meʼyor ≥ ${n} m', { n: fmt(req, 1) }))), h('span', { class: 'v' }, pass40Cell(kind, v[kind])));
-    const tight = v.live != null && pass40State('live', v.live) === 'review';
+    const tight = v.live != null && pass40State('live', v.live, PASS40) === 'review';
     return h('div', { class: 'col p40box', id: 'albIn40', style: 'gap:4px' },
       h('div', { class: 'glabel' }, h('span', {}, tr('Dahliz va yoʻlaklar eni (sof)')), h('span', { class: 'num' }, PASS40.src)),
       h('div', { class: 'group' }, row('dahliz', 'dahliz', PASS40.dahliz), row('live', 'yoʻlak — yashash xonalariga', PASS40.live), row('aux', 'yoʻlak — yordamchi xonalarga', PASS40.aux)),
@@ -437,7 +439,7 @@ export function openAlbum(o: AlbumOpts): void {
       const mid: XY = [(md.a[0] + md.b[0]) / 2, (md.a[1] + md.b[1]) / 2];
       const c = toSvg([mid[0] + n[0] * 1.1, mid[1] + n[1] * 1.1]), txt = hh == null ? '—' : h1(hh);
       const g = el('g', { 'data-win': m });
-      g.append(el('rect', { x: c[0] - 3.4, y: c[1] - 1.8, width: 6.8, height: 3.6, rx: 1.8, fill: hh == null ? '#8e8a82' : hCol(hh), 'fill-opacity': living.has(m) ? 1 : 0.6 }));
+      g.append(el('rect', { x: c[0] - 3.4, y: c[1] - 1.8, width: 6.8, height: 3.6, rx: 1.8, fill: hh == null ? '#8e8a82' : hCol(hh, insolH(ua)), 'fill-opacity': living.has(m) ? 1 : 0.6 }));
       const tx = el('text', { x: c[0], y: c[1] + 0.85, 'font-size': 2.3, 'font-weight': 600, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'IBM Plex Mono, monospace' }); tx.textContent = txt; g.append(tx);
       gB.append(g);
     }
@@ -449,7 +451,7 @@ export function openAlbum(o: AlbumOpts): void {
   /** V5: oʻng panel — qavat natijasi, talab matni, «Mos emas» roʻyxati va yechim izohi */
   function insolInfo(ft: string, FI: ReturnType<typeof floorInsol> | null): (HTMLElement | string)[] {
     const dateT = insol?.date === '09-22' ? tr('22 sentabr') : tr('22 mart');
-    const req = h('div', { class: 'note', id: 'albInsolReq' }, tr('Talab: 22.03–22.09, xonada kamida 2 soat uzluksiz; 1–3 xonalida ≥ 1 xona, 4–5 xonalida ≥ 2 xona.'), h('br'), h('span', { class: 't-small mono' }, 'SanQvaN 0102-25 · 94–95-bandlar'));
+    const req = h('div', { class: 'note', id: 'albInsolReq' }, tr(ua ? 'Talab: 22.03–22.09, xonada kamida 2,5 soat (soat raqami amaldagi matnda tasdiqlanmagan); 1–3 xonalida ≥ 1 xona, 4–5 xonalida ≥ 2 xona.' : 'Talab: 22.03–22.09, xonada kamida 2 soat uzluksiz; 1–3 xonalida ≥ 1 xona, 4–5 xonalida ≥ 2 xona.'), h('br'), h('span', { class: 't-small mono' }, ua ? 'ДБН В.2.2-15:2019, 10.2' : 'SanQvaN 0102-25 · 94–95-bandlar'));
     const head = h('div', { class: 'glabel' }, h('span', {}, `${tr('Insolyatsiya')} · ${floor}-${tr('qavat')}`), h('span', {}, dateT));
     if (!insol) return [head, req, h('div', { class: 'note warn', id: 'albInsolNone' }, tr('Derazalar insolyatsiyasi hali hisoblanmagan yoki loyiha oʻzgargan — hisoblang (atrofdagi binolar bilan).')),
       h('button', { class: 'btn btn-primary btn-sm', id: 'albInsolGo', disabled: insolBusy || !o.runInsol, onclick: async () => { insolBusy = true; render(); try { insol = (await o.runInsol?.()) ?? null; } finally { insolBusy = false; render(); } } }, tr(insolBusy ? 'Hisoblanmoqda…' : 'Derazalar insolyatsiyasi'))];
@@ -465,14 +467,14 @@ export function openAlbum(o: AlbumOpts): void {
       north ? h('div', { class: 'note warn', id: 'albInsolHint' }, tr('Shimoliy qatordagi kvartiralarning derazasi faqat shimolga qaraydi. Yechim: shimolga bir tomonlama kvartira qoʻymaslik — seksiyani ikki tomonga chiquvchi kvartiralar bilan rejalash yoki binoni burish.')) : '',
       h('span', { class: 'spacer' }),
       hourRow(),
-      h('div', { class: 'leg' }, ...([['ok', 'mos'], ['edge', 'chegarada (1,5–2 soat)'], ['bad', 'mos emas']] as const).map(([k, t]) => h('div', {}, h('i', { style: `background:${ST_COL[k]}` }), h('span', {}, tr(t)))),
+      h('div', { class: 'leg' }, ...([['ok', 'mos'], ['edge', ua ? 'chegarada (2–2,5 soat)' : 'chegarada (1,5–2 soat)'], ['bad', 'mos emas']] as const).map(([k, t]) => h('div', {}, h('i', { style: `background:${ST_COL[k]}` }), h('span', {}, tr(t)))),
         h('div', {}, h('i', { style: 'background:#f6c445;opacity:.7' }), h('span', {}, tr('quyosh dogʻi (tanlangan soatda)')))),
       h('span', { class: 't-small' }, tr('Deraza belgisidagi raqam — kun boʻyi uzluksiz quyosh, soat (yashash xonalari — toʻliq rangda). Dogʻ — tanlangan soatda deraza (1,5 × 1,4 m, podokonnik 0,9 m) orqali polga tushgan quyosh, atrof binolari soyasi bilan. Sana va atrof — «Kvartiralar» qadamidagi hisobdan.'))];
   }
   /** V3: variantlar — generator maqsadli aralashmaga yaqin 3 ta reja; «Joriy» — hozirgi (tahrirlangan boʻlsa shu) */
   function computeVars(): void {
     const pl = secOf();
-    try { vars = planVariants(pl.ring, pl.layout.mods, varMix, varSize, pl.court ?? null, 4, pl.grid?.joints ?? [], pl.grid ? { system: pl.grid.system, seismic: pl.grid.seismic } : undefined); } catch { vars = []; }
+    try { vars = withPN(pl.ns, () => planVariants(pl.ring, pl.layout.mods, varMix, varSize, pl.court ?? null, 4, pl.grid?.joints ?? [], pl.grid ? { system: pl.grid.system, seismic: pl.grid.seismic } : undefined)); } catch { vars = []; }
     varSel = -1;
   }
   function renderVars(pl: SecPlan, si: number): void {

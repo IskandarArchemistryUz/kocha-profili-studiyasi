@@ -22,9 +22,28 @@ export const SERVICES: SvcDef[] = [
   { id: 'bekat', name: 'Jamoat transporti bekati', r: 400, note: '382-band: uy yoki ishxonadan bekatgacha ≤ 400 m; 383-band: umumshahar markazida ≤ 250 m, dam olish zonalarida ≤ 800 m. Avtobus, trolleybus, tramvay' },
   { id: 'metro', name: 'Metro bekati (kirish)', r: 800, note: 'ShNQ da metro uchun alohida radius berilmagan; 800 m (≈ 10 min piyoda) — taxmin, xalqaro amaliyot. Manba — metro kirishlari' },
 ];
-export const svcDef = (k: Svc) => SERVICES.find(s => s.id === k)!;
+export const svcDef = (k: Svc, ua = false) => (ua ? SERVICES_UA : SERVICES).find(s => s.id === k)!;
+/**
+ * 19.12.2026: Ukraina — ДБН Б.2.2-12:2019 (Зміна № 1), дод. Е.5 (majburiy); bekat — п. 10.4.9, metro — п. 10.4.6. Poliklinika va mahalla markazi uchun
+ * ilovada radius yoʻq — ANDOZA (rule: false — natija «mos / mos emas» ga kirmaydi).
+ */
+const UA_SVC: Partial<Record<Svc, { r: number; note: string; rule?: false }>> = {
+  mtm: { r: 300, note: 'ДБН Б.2.2-12:2019, дод. Е.5: 300 m; 1–2 qavatli uylar hududida 500 m' },
+  maktab: { r: 800, note: 'ДБН Б.2.2-12:2019, дод. Е.5: boshlangʻich maktab 800 m gacha, gimnaziya 2000 m gacha (qattiqrogʻi olindi)' },
+  poliklinika: { r: 1500, note: 'DBN da radius berilmagan; 1500 m — andoza', rule: false },
+  dorixona: { r: 500, note: 'ДБН Б.2.2-12:2019, дод. Е.5: 500 m; 1–2 qavatli uylar hududida 800 m' },
+  savdo: { r: 500, note: 'ДБН Б.2.2-12:2019, дод. Е.5: mahalliy savdo va xizmat — 500 m; 1–2 qavatli uylar hududida 800 m' },
+  sport: { r: 500, note: 'ДБН Б.2.2-12:2019, дод. Е.5: jismoniy-sogʻlomlashtirish xonalari 500 m' },
+  mahalla: { r: 500, note: 'DBN da radius berilmagan; 500 m — andoza', rule: false },
+  bekat: { r: 500, note: 'ДБН Б.2.2-12:2019, п. 10.4.9: koʻp qavatli turar joyda ≤ 500 m, oʻrta va kam qavatlida 600 m; umumshahar markazida 250 m, dam olish zonasida 800 m' },
+  metro: { r: 700, note: 'ДБН Б.2.2-12:2019, п. 10.4.6: shahar markazida ≤ 500 m, boshqa joyda ≤ 700 m. Manba — metro kirishlari' },
+};
+export const SERVICES_UA: SvcDef[] = SERVICES.map(s => ({ ...s, ...UA_SVC[s.id] }));
+/** DBN da radiusi bor xizmatlar — tekshiruv natijasiga shular kiradi */
+export const uaSvcRule = (k: Svc): boolean => UA_SVC[k]?.rule !== false;
 /** 38-jadval: qurilish zichligi past (1–2 qavatli tomorqali uylar) hududida — MTM 500 m, dorixona 800 m */
 export const LOW_DENSITY_R: Partial<Record<Svc, number>> = { mtm: 500, dorixona: 800 };
+export const LOW_DENSITY_R_UA: Partial<Record<Svc, number>> = { mtm: 500, dorixona: 800, savdo: 800 };
 
 /* ---------------- piyoda tarmogʻi ---------------- */
 export interface Net { xy: XY[]; adj: { to: number; w: number }[][]; segs: [number, number][]; grid: Map<string, number[]>; C: number; /** 13.11: oʻchirilgan qirralar (qattiq piyoda tarmogʻi) */ off?: Uint8Array }
@@ -153,8 +172,8 @@ export interface SvcResult { kind: Svc; r: number; rMin: number; rMax: number; r
  * Har xizmat turi uchun: aholi (seksiyalar, vazni — turar joy GFA) ning radius ichidagi ulushi.
  * Tarmoqqa ulana olmagan manbalar (tarmoq chegarasidan tashqarida) — toʻgʻri masofa × 1,3.
  */
-export function analyze(net: Net, demand: Demand[], sources: Record<Svc, { pts: XY[] }[]>): SvcResult[] {
-  return SERVICES.map(def => {
+export function analyze(net: Net, demand: Demand[], sources: Record<Svc, { pts: XY[] }[]>, defs: SvcDef[] = SERVICES): SvcResult[] {
+  return defs.map(def => {
     const objs = sources[def.id] ?? [], all = objs.flatMap(o => o.pts);
     const onNet = all.filter(p => snap(net, p)), off = all.filter(p => !snap(net, p));
     const rd = demand.map(d => d.r?.[def.id] ?? def.r), rMax = rd.length ? Math.max(...rd) : def.r, rMin = rd.length ? Math.min(...rd) : def.r;

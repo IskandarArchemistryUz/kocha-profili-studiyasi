@@ -6,6 +6,7 @@
 import type { Tools } from './loop';
 import type { ClauseRes } from './api';
 import type { RepCard } from '../joyshunos/report';
+import { isUaCite } from '../i18n';
 
 type LngLat = [number, number];
 /** core/services.ts dagi Svc bilan bir xil */
@@ -71,7 +72,7 @@ export function joyTools(H: JoyHost): Tools {
       }));
       return {
         area: area(), items,
-        norm_source: 'ShNQ 2.07.01-23, 38-jadval (service radius); bus stop — 382-band. Distances are straight-line.',
+        norm_source: isUaCite() ? 'ДБН Б.2.2-12:2019, дод. Е.5 (service radius); bus stop — п. 10.4.9; clinic and community centre radii are not given there (default values). Distances are straight-line.' : 'ShNQ 2.07.01-23, 38-jadval (service radius); bus stop — 382-band. Distances are straight-line.',
         data_note: 'OSM is incomplete: treat counts as "at least". If not_found_in_data, say "not found in OSM data — check on site", never "there is none".',
         computed_at: now(), source: 'OpenStreetMap (Overpass) + user-added objects',
       };
