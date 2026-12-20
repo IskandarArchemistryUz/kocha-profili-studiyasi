@@ -16,9 +16,9 @@ Ish boshida [CLAUDE.md](CLAUDE.md) ni oʻqing. Xizmat chegaralari, umumiy faylla
    ```
 
 2. Har bir ish uchun xizmat, kutilgan natija, masʼul, shox, yozish mumkin boʻlgan fayllar va sinovni belgilang. Bir necha agent jalb qilinganda har biriga alohida ish nusxasi va shox ajrating. Mustaqil chatlar bir-birining hali PRga chiqmagan ishini koʻrmaydi. Boshlangan ishlarni taqsimotda ham hisobga oling.
-3. Ochiq PR band qilgan faylni oʻzgartirmang. PR raqami va yoʻlini egasiga bildiring. Qolgan mustaqil ishlarni davom ettiring. Bir xil fayl ikki PRda uchrashi Git ularni birlashtira olmaydi degani emas.
+3. Ochiq PR band qilgan faylni oʻzgartirmang. PR raqami va yoʻlini egasiga bildiring. Qolgan mustaqil ishlarni davom ettiring. Agar egasi band faylga tegishga ruxsat bersa, ikkinchi PR birinchisi birlashgandan keyin `main` ustiga yangilanadi va shundan keyingina koʻrib chiqiladi.
 4. Umumiy manba faylini bir vaqtda bitta masʼul tahrirlaydi. Masalan, ikki xizmatga bir xil uslub kerak boʻlsa, avval umumiy uslubni alohida PRda tayyorlang. Unga bogʻliq shoxlarni keyin yangilang. `app/` ni qoʻlda tahrirlamang.
-5. Yangi funksiya uchun avval qabul testini egasiga koʻrsating. Tasdiqdan keyin kod va testni bir PRga kiriting. Bitta PR bitta xizmatdagi bitta vazifani qamrasin.
+5. Saytga taʼsir qiladigan har qanday oʻzgarish uchun avval alohida shoxda PRsiz yoki qoralama PRda prototip tayyorlang. Egasiga uning suratini yoki havolasini koʻrsating. Oʻzgarishni faqat egasi tasdiqlagandan keyin saytga chiqaring. Yangi funksiya uchun avval qabul testini egasiga koʻrsating. Tasdiqdan keyin kod va testni bir PRga kiriting. Bitta PR bitta xizmatdagi bitta vazifani qamrasin.
 
 ## Natijani qabul qilish
 
