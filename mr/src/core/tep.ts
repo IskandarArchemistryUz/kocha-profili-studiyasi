@@ -8,6 +8,7 @@ import type { Project } from './doc';
 import { frame, area } from './geo';
 import { projNorm } from './projnorm';
 import { uaEvNeed, uaShelterArea, uaShelterPersons } from './uacd';
+import { NOT_DBN, UA_SOC_SRC } from './uanum';
 import { useDef } from './uses';
 import type { CompResult } from './compensation';
 import { PV2 } from './quyosh';
@@ -25,7 +26,7 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   add('Qurilish', 'Qurilish dogʻi', 'm²', d.footprint);
   add('Qurilish', 'Qurilish zichligi (GSI)', '%', d.gsi * 100);
   add('Qurilish', 'Umumiy qavatlar maydoni (GFA, yer usti)', 'm²', d.gfa);
-  add('Qurilish', 'UMN (66-band, turar joy uchastkalari)', '', d.umn, 'yer usti qavatlar maydoni / turar joy binosi uchastkasi; ≤ 4,5');
+  add('Qurilish', 'UMN (66-band, turar joy uchastkalari)', '', d.umn, ua ? `yer usti qavatlar maydoni / turar joy binosi uchastkasi; ${NOT_DBN}` : 'yer usti qavatlar maydoni / turar joy binosi uchastkasi; ≤ 4,5');
   add('Qurilish', 'FAR (brutto, butun uchastka)', '', d.far);
   add('Qurilish', 'Oʻrtacha qavatlar', 'qavat', d.avgFloors);
   for (const [f, n] of Object.entries(d.resByFloors ?? {}).sort((a, b) => +a[0] - +b[0])) if (n > 0) add('Qurilish', `${f} qavatli turar joy binolari`, 'ta', n);
@@ -38,21 +39,21 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   for (const [k, n] of Object.entries(d.aptByRooms ?? {}).sort((a, b) => +a[0] - +b[0])) if (n > 0) add('Turar joy', `${k} xonali`, 'ta', n, d.apartments > 0 ? `${Math.round(n / d.apartments * 100)} %` : undefined);
   if (d.apartments > 0) add('Turar joy', 'Oʻrtacha kvartira (netto)', 'm²', d.resNet / d.apartments);
   if (extra?.aptOk != null && extra.apts) add('Turar joy', 'Insolyatsiya va yoʻnalish talabiga mos kvartiralar', '%', extra.aptOk / extra.apts * 100, 'SanQvaN 0102-25, 94, 95, 15');
-  add('Turar joy', 'Aholi', 'kishi', Math.round(d.population), `${s.m2PerPerson} m²/kishi`);
+  add('Turar joy', 'Aholi', 'kishi', Math.round(d.population), ua ? '2,5 kishi / xonadon (ДБН Б.2.2-12:2019, п. 6.1.5)' : `${s.m2PerPerson} m²/kishi`);
   add('Turar joy', 'Aholi zichligi', 'kishi/ga', d.density, 'ShNQ 2.07.01-23, 84-band: ≤ 400');
   add('Turar joy', 'Uy-joy fondi zichligi', 'm²/ga', d.housingDensity, '82-band, 3-jadval');
   add('Iqtisod', 'Ish oʻrinlari (taxmin)', 'ta', Math.round(d.jobs), 'noturar GFA ÷ bandlik zichligi (core/jobs.ts)');
   if (d.population > 0) add('Iqtisod', 'Ish oʻrinlari aholiga nisbati', '', d.jobsRatio, '1,0 dan past — yotoqxona tuman');
   // 11.11 (c75): binosiz maktab parseli — 0; izohda «bino / uchastka» sigʻimi
   const sp = (d.schoolPlots ?? []).filter(p => p.bld), spN = sp.length ? ` · ${sp.map(p => `${p.built} / ${p.plot} oʻrin`).join('; ')}` : '';
-  add('Ijtimoiy', 'Maktab oʻrinlari (binosi bor parsellar)', 'oʻrin', d.schoolCap, `talab ≥ ${Math.ceil(d.population * 0.165)} (5-ilova)${spN}`);
-  add('Ijtimoiy', 'MTM oʻrinlari (binosi bor parsellar)', 'oʻrin', d.mtmCap, `talab ≥ ${Math.ceil(d.population * 0.07)} (5-ilova)`);
+  add('Ijtimoiy', 'Maktab oʻrinlari (binosi bor parsellar)', 'oʻrin', d.schoolCap, ua ? `${NOT_DBN} (${UA_SOC_SRC})` : `talab ≥ ${Math.ceil(d.population * 0.165)} (5-ilova)${spN}`);
+  add('Ijtimoiy', 'MTM oʻrinlari (binosi bor parsellar)', 'oʻrin', d.mtmCap, ua ? `${NOT_DBN} (${UA_SOC_SRC})` : `talab ≥ ${Math.ceil(d.population * 0.07)} (5-ilova)`);
   add('Yashil', 'Yashil zonalar', 'm²', d.greenArea);
   add('Yashil', 'Yashil zona, kishi boshiga', 'm²/kishi', d.greenPerPerson, '36-jadval: ≥ 3–4');
   if (d.yardGreen > 0) { add('Yashil', 'Hovlilar maysasi', 'm²', d.yardGreen); add('Yashil', 'Hovli maydonchalari', 'm²', d.playGot, `talab ${Math.round(d.playNeed)} (4-jadval)`); add('Yashil', 'Hovli daraxtlari', 'ta', d.yardTrees); }
   add('Yashil', 'Yashillik darajasi (86-band)', '%', d.greenShareTotal * 100, ua ? '≥ 25' : '≥ 30');
   if (d.greenRoof > 0) add('Yashil', 'Yashil tomlar', 'm²', d.greenRoof);
-  if (d.pv.kwp > 0) { add('Energiya', 'Quyosh panellari quvvati', 'kWp', d.pv.kwp, `panellar ${Math.round(d.pv.panel)} m² × ${String(PV2.p).replace('.', ',')} kWp/m² (tomning boʻsh qismidan ${Math.round(d.solarRoof)} m²; qatorlar ${PV2.tilt}°, soyasiz oraliq)`); add('Energiya', 'Yillik ishlab chiqarish', 'MWh/yil', d.pv.mwh, `ShNQ 2.04.15-23, 93-band: E ${PV2.E} kWh/m² (Toshkent) × K₀ × (1 − ${String(PV2.Kyoq).replace('.', ',')})`); }
+  if (d.pv.kwp > 0) { add('Energiya', 'Quyosh panellari quvvati', 'kWp', d.pv.kwp, `panellar ${Math.round(d.pv.panel)} m² × ${String(PV2.p).replace('.', ',')} kWp/m² (tomning boʻsh qismidan ${Math.round(d.solarRoof)} m²; qatorlar ${PV2.tilt}°, soyasiz oraliq)`); if (ua) add('Energiya', 'Yillik ishlab chiqarish', 'MWh/yil', null, NOT_DBN); else add('Energiya', 'Yillik ishlab chiqarish', 'MWh/yil', d.pv.mwh, `ShNQ 2.04.15-23, 93-band: E ${PV2.E} kWh/m² (Toshkent) × K₀ × (1 − ${String(PV2.Kyoq).replace('.', ',')})`); }
   add('Transport', 'Avtoturargoh talabi', 'joy', d.parkingReq, '416-band, 29-jadval');
   add('Transport', 'Avtoturargoh taʼminoti', 'joy', d.parkingProv);
   if (ua) {   // 22.12 (DBN 1-toʻplam): elektromobil joylari va pana talabi (core/uacd)

@@ -6,6 +6,7 @@
  *  tashkilotlari obyektlarining fasadlarini pardozlash hamda qoplashda; …» (lex.uz/docs/8107278).
  * Materialning sinfi — sertifikat xossasi; bu yerda material turi boʻyicha TAXMIN (izohda aytiladi). Issiqlik izolyatsiyasi bandda nomlanmagan.
  */
+import { projNorm } from './projnorm';
 import { bLevels } from './levels';
 import type { Building, Project } from './doc';
 import type { Mat } from './roof';
@@ -29,6 +30,7 @@ export function fireOf(b: Pick<Building, 'mat' | 'acp'>): Fire {
 export const EDU_MED = ['maktab', 'mtm', 'poliklinika'] as const;
 export interface FireRow { id: string; fire: Fire; h: number; strict: boolean; status: 'pass' | 'review' | 'fail'; why: string }
 export function facadeFire(doc: Project): FireRow[] {
+  if (projNorm(doc) === 'UA') return [];   // DBN havola qiladi (ДБН В.2.6-33), qiymati toʻplamda yoʻq — tekshirilmaydi
   return doc.buildings.map(b => {
     // 08.12: asos (podium) materiali ham — ikkalasidan yomonrogʻi (6.191 butun fasadga)
     const h = bLevels(doc.settings, b).top, edu = (EDU_MED as readonly string[]).includes(b.use), strict = h >= 28 || edu;

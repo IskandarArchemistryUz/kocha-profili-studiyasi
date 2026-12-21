@@ -4,6 +4,9 @@
  * Xarita toʻliq ekranda; ogʻir hisob — worker.ts (tahlil, uch variant, albom). Albom — Bogʻshunosning oʻz varaqlari (albom.ts), PDF — ui/pdf.
  * Holat: IndexedDB (cachePut), loyiha ichida — loyiha kaliti bilan (core/projctx scoped). Maʼlumot manbalari har bosqichda koʻrsatiladi.
  */
+import { parkNorm } from './parknorm';
+import { projNorm } from '../core/projnorm';
+import { NOT_DBN } from '../core/uanum';
 import '../ui/ds2.css';
 import './bg.css';
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl';
@@ -16,7 +19,7 @@ import { svcPickBtn } from '../ui/svcpick';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { frame } from '../core/geo';
 import { h, svgIcon, toast } from '../ui/dom';
-import { tr, tf, setLang } from '../i18n';
+import { tr, tf, setLang, setCite } from '../i18n';
 import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
 import { logoSvg } from '../ui/logo';
 import { isDark, onTheme } from '../ui/theme';
@@ -38,6 +41,7 @@ import { TIERS, TIER_ORD, ZONES, ZONE_GROUPS } from './catalog';
 import { ELEM, EL_GROUPS, type Prog, type ElKey } from './dastur';
 import { PRICE0 } from './cost';
 import { h4Areas } from './nazorat';
+import { lampTree } from './nets';
 import { ASSORT, BASE, setUserAssort, type UserAssort, type UserSp, type Grp } from './assort';
 import { FURN, FCATS, PIROG, PIROG_OF, furnById, type FCat } from './library';
 import { VARS } from './design';
@@ -207,8 +211,8 @@ function stepHudud(): Node[] {
     const name = h('input', { class: 'input', id: 'bgName', value: s.name, onchange: (e: Event) => { s.name = (e.target as HTMLInputElement).value.trim() || s.name; save(); } });
     const KINDS: [Kind, string][] = [['shahar', 'Shahar bogʻi'], ['tuman', 'Tuman bogʻi'], ['turarjoy', 'Turar joy bogʻi'], ['xiyobon', 'Xiyobon / skver'], ['ormon', 'Oʻrmon-bogʻ']];
     out.push(h('label', { class: 'bg-lbl' }, tr('Loyiha nomi'), name),
-      h('label', { class: 'bg-lbl' }, tr('Bogʻ turi (ShNQ 2.07.01-23, 481/490)'), h('select', { class: 'input', id: 'bgKind', onchange: (e: Event) => { s.kind = (e.target as HTMLSelectElement).value as Kind; S.prog = undefined; A = null; V = null; save(); render(); } }, ...KINDS.map(([k, n]) => h('option', { value: k, selected: s.kind === k }, tr(n))))),
-      h('label', { class: 'bg-chk' }, h('input', { type: 'checkbox', id: 'bgRek', checked: s.rekonstruksiya, onchange: (e: Event) => { s.rekonstruksiya = (e.target as HTMLInputElement).checked; A = null; V = null; save(); render(); } }), tr('Rekonstruksiya (minimal maydon −20 %)')),
+      h('label', { class: 'bg-lbl' }, s.ua ? `${tr('Bogʻ turi')} (${pNorm().minSrc})` : tr('Bogʻ turi (ShNQ 2.07.01-23, 481/490)'), h('select', { class: 'input', id: 'bgKind', onchange: (e: Event) => { s.kind = (e.target as HTMLSelectElement).value as Kind; S.prog = undefined; A = null; V = null; save(); render(); } }, ...KINDS.map(([k, n]) => h('option', { value: k, selected: s.kind === k }, tr(n))))),
+      ...(s.ua ? [] : [h('label', { class: 'bg-chk' }, h('input', { type: 'checkbox', id: 'bgRek', checked: s.rekonstruksiya, onchange: (e: Event) => { s.rekonstruksiya = (e.target as HTMLInputElement).checked; A = null; V = null; save(); render(); } }), tr('Rekonstruksiya (minimal maydon −20 %)'))]),
       h('label', { class: 'bg-chk' }, h('input', { type: 'checkbox', id: 'bgTar', checked: !!s.tarixiy, onchange: (e: Event) => { s.tarixiy = (e.target as HTMLInputElement).checked; S.prog = undefined; A = null; V = null; save(); render(); } }), tr('Tarixiy yoki rasmiy makon (mavjud kompozitsiya saqlanadi)')),
       sec('Saqlanadigan obyektlar'),
       note(tr('Haykal, yodgorlik va favvoralar xaritadan avtomatik olinadi: joyi oʻzgarmaydi, demontaj qilinmaydi, ustidan yoʻl ham, element ham oʻtmaydi. Xaritada yoʻq boʻlsa — qoʻlda belgilang.')),
@@ -235,8 +239,9 @@ let mrNorms: { title: string; status: string; v: string; lim: string; src: strin
 const HOVLI_RULES = ['green-86', 'green-36', 'play-89', 'play-91', 'hovli-79-3', 'low-green-96'];
 /** 16.12 (egasi: «hovli uchun 86-band 30 % va 4-jadval»): hovli — ShNQ 2.07.01-23 86-band (koʻkalamzor ≥ 30 %), park — 481/490 (≥ 70 %) */
 const isHovli = () => /^MR hovli:/.test(S.site?.src ?? '');
-const greenMin = () => isHovli() ? 30 : 70;
-const greenLbl = () => isHovli() ? 'Koʻkalamzor (86-band)' : 'Koʻkalamzor';
+const pNorm = () => parkNorm(S.site ?? { kind: 'turarjoy', rekonstruksiya: false }, isHovli());
+const greenMin = () => pNorm().green;
+const greenLbl = () => isHovli() && !S.site?.ua ? 'Koʻkalamzor (86-band)' : 'Koʻkalamzor';
 /** variant zonalaridan hovli maydonchalari (4-jadval: bolalar, kattalar, sport, xoʻjalik) maydoni, m² */
 /** 16.12: 4-jadval toifalari (bolalar, kattalar, sport, xoʻjalik) jami — nazorat.h4Areas bilan bir xil hisob */
 function progPlay(v: Variant): number { const a = h4Areas(v.prog); return a.bolalar + a.kattalar + a.sport + a.xojalik; }
@@ -250,6 +255,8 @@ async function loadMrX(): Promise<void> {
   if (S.site?.src !== key) return;   // shu orada boshqa hudud tanlangan
   mrX = x; paint(); renderHeader(); render();
 }
+/** Loyihada DBN toʻplami tanlangan — Bogʻshunosning har bir hududi ham shu toʻplamda (yangi, qaytilgan yoki saqlangan) */
+const mrUa = (): true | undefined => (mrDoc && projNorm(mrDoc) === 'UA' ? true : undefined);
 const mrKindLbl = (k: MrCand['kind']) => tr(k === 'park' ? 'Park' : k === 'hovli' ? 'Hovli' : k === 'blok' ? 'Daha' : 'Loyiha uchastkasi');
 const mrTitle = (c: MrCand) => `${mrKindLbl(c.kind)}${c.kind === 'uchastka' ? '' : ` · ${c.name.split(' · ')[1] ?? ''}`}`;
 function useMr(c: MrCand, loadCtx = true): void {
@@ -259,9 +266,9 @@ function useMr(c: MrCand, loadCtx = true): void {
 }
 async function loadMrNorms(d: import('../core/doc').Project): Promise<void> {
   try {
-    const [{ deriveMemo }, { evaluateAll }] = await Promise.all([import('../core/derive'), import('../norms/rules')]);
+    const [{ deriveMemo }, { evaluateAll }, { uaResults }] = await Promise.all([import('../core/derive'), import('../norms/rules'), import('../norms/ua')]);
     if (mrDoc !== d) return;
-    const rs = evaluateAll(deriveMemo(d), d).filter(r => HOVLI_RULES.includes(r.id));
+    const rs = projNorm(d) === 'UA' ? uaResults(deriveMemo(d), d).filter(r => ['ua-green-82', 'ua-play-64', 'ua-sport-64'].includes(r.id)) : evaluateAll(deriveMemo(d), d).filter(r => HOVLI_RULES.includes(r.id));
     if (mrDoc !== d) return;
     mrNorms = rs.map(r => ({ title: r.title, status: r.status, v: r.value != null ? `${fmt(r.value, r.digits ?? 0)} ${r.unit ?? ''}`.trim() : '—', lim: r.limit ?? '', src: [r.source?.doc, r.source?.clause].filter(Boolean).join(', '), note: r.note ?? '' }));
     if (S.step === 1 && S.site?.src?.startsWith('MR ')) render();
@@ -270,7 +277,8 @@ async function loadMrNorms(d: import('../core/doc').Project): Promise<void> {
 async function loadMr(): Promise<void> {
   const p = ctxProject(); if (!p) return;
   const d = await (await import('../storage/db')).getProject(p).catch(() => null); if (!d) return;
-  mrDoc = d; mrC = mrCandidates(d); mrTrees = (d.treeInv ?? []).filter(t => !t.atrof);   // 12.12: atrofdagi (maket) daraxtlar fakt emas
+  mrDoc = d; setCite(projNorm(d)); mrC = mrCandidates(d); mrTrees = (d.treeInv ?? []).filter(t => !t.atrof);   // 12.12: atrofdagi (maket) daraxtlar fakt emas
+  if (S.site && S.site.ua !== mrUa()) { S.site = { ...S.site, ua: mrUa() }; save(); }   // meʼyor toʻplami shu orada almashgan boʻlishi mumkin (hisob ochilishda baribir qaytadan boshlanadi)
   const blk = parseBlk(location.search);
   // blk bir martalik: ishlatilgach URL dan olinadi — qayta yuklashda foydalanuvchi keyin tanlagan hudud ustidan yozilmasin
   if (blk != null) { const u = new URL(location.href); u.searchParams.delete('blk'); history.replaceState(history.state, '', u.toString()); }
@@ -306,7 +314,7 @@ async function syncMr(): Promise<boolean> {
 function setSite(ring: LngLat[], name: string, srcKey?: string): boolean {
   setSvcThumb(ctxProject(), ringSvg(ring as [number, number][], '#d62828'));   // 23.11: Loyihalarim kartasi — bogʻ chegarasi (doim qizil)
   const { o, eski, own } = almash(S, srcKey, ring), F = frame(o);
-  S.site = { place: 'Toshkent', kind: guessKind(name, ringAreaHa(ring)), tarixiy: guessTarixiy(name), rekonstruksiya: S.site?.rekonstruksiya ?? true, ...eski, name: eski && eski.src === srcKey ? eski.name : name, origin: o, boundary: ring.map(F.toLocal), src: srcKey };
+  S.site = { place: 'Toshkent', kind: guessKind(name, ringAreaHa(ring)), tarixiy: guessTarixiy(name), rekonstruksiya: S.site?.rekonstruksiya ?? true, ...eski, ua: mrUa(), name: eski && eski.src === srcKey ? eski.name : name, origin: o, boundary: ring.map(F.toLocal), src: srcKey };
   Object.assign(S, own); redo = []; selPath = null; selItem = null;
   S.c = S.site.origin;
   SUG = null; mrX = null; mrMoved = false;
@@ -371,7 +379,7 @@ function stepTahlil(): Node[] {
   const K = A.constraints, num = (k: keyof AnOpt, label: string, min: number, max: number) => h('label', { class: 'bg-num' }, h('span', {}, tr(label)), h('input', { class: 'input', type: 'number', min, max, step: 1, value: String(S.opt[k]), 'data-opt': k, onchange: (e: Event) => { const v = +(e.target as HTMLInputElement).value; if (Number.isFinite(v)) { (S.opt as unknown as Record<string, unknown>)[k] = Math.max(min, Math.min(max, v)); save(); } } }), h('em', {}, 'm'));
   return [
     sec('Hudud'), row(tr('Maydon'), `${fmt(A.areaHa, 2)} ga`),
-    ...(mrX?.yard && /hovli/.test(S.site?.src ?? '') ? [row(tr('Hovli maydonchalari (89-band, 4-jadval)'), `${fmt(mrX.yard.areas.play)} / ${fmt(mrX.pop * 3.1)} m²`, 'N'), row(tr('Seksiyalar · aholi'), `${fmt(mrX.blds.filter(b => b.inBlock).length)} · ${fmt(mrX.pop)}`)] : [row(tr('Min. maydon (481/490)'), `≥ ${fmt(A.minHa, 1)} ga ${A.minOk ? '✓' : '✗'}`, 'N')]),
+    ...(mrX?.yard && /hovli/.test(S.site?.src ?? '') ? [row(S.site?.ua ? `${tr('Hovli maydonchalari')} (${pNorm().playSrc})` : tr('Hovli maydonchalari (89-band, 4-jadval)'), `${fmt(mrX.yard.areas.play)} / ${fmt(mrX.pop * pNorm().playSum)} m²`, 'N'), row(tr('Seksiyalar · aholi'), `${fmt(mrX.blds.filter(b => b.inBlock).length)} · ${fmt(mrX.pop)}`)] : [S.site?.ua ? row(tr('Min. maydon'), A.minHa == null ? tr(NOT_DBN) : `≥ ${fmt(A.minHa, 2)} ga ${A.minOk ? '✓' : '✗'}`, A.minHa == null ? 'T' : 'N') : row(tr('Min. maydon (481/490)'), `≥ ${fmt(A.minHa ?? 0, 1)} ga ${A.minOk ? '✓' : '✗'}`, 'N')]),
     row(tr('Aholi 300 m / 1 km'), `${fmt(A.pop.r300)} / ${fmt(A.pop.r1000)}`, 'A'), row(tr('Metro'), A.metro ? `${fmt(A.metro.d)} m` : '—'),
     sec('Relyef va daraxtlar'), row(tr('Nishab median'), `${fmt(A.relief.slopeMed, 1)} %`, 'P'), row(tr('> 8 % nishab'), `${fmt(A.relief.over8 * 100)} %`), row(tr('Daraxtlar'), `${fmt(A.trees.n)} · ${A.trees.species} ${tr('tur')}`), row(tr('≥ 40 sm'), fmt(A.trees.big40)), row(tr('Toj soyasi'), `${fmt(A.trees.canopy, 1)} %`),
     sec('Cheklovlar'), row(tr('Erkin'), `${fmt(K.green / 1e4, 2)} ga`), row(tr('Cheklangan'), `${fmt(K.yellow / 1e4, 2)} ga`), row(tr('Mumkin emas'), `${fmt(K.red / 1e4, 2)} ga`),
@@ -390,10 +398,10 @@ function stepDastur(): Node[] {
   const sIn = h('input', { class: 'input', type: 'number', id: 'bgS', min: 0.1, max: 0.6, step: 0.05, value: String(S.opt.s[0]), onchange: (e: Event) => { const x = +(e.target as HTMLInputElement).value; if (Number.isFinite(x)) { S.opt.s = [x, Math.max(x, S.opt.s[1])]; save(); void runAnalyze(); } } });
   const kIn = h('input', { class: 'input', type: 'number', id: 'bgK', min: 1, max: 6, step: 0.5, value: String(S.opt.k), onchange: (e: Event) => { const x = +(e.target as HTMLInputElement).value; if (Number.isFinite(x)) { S.opt.k = x; save(); void runAnalyze(); } } });
   return [
-    sec('Tashrif modeli'), h('div', { class: 'bg-formula' }, `N₁ = min(A·q; P·s/k) = min(${fmt(v.capacity)}; ${fmt(v.demand)}) = `, h('b', {}, `${fmt(v.N1)} ${tr('kishi')}`)),
-    row(tr('Kunlik'), `${fmt(v.Nday)} ${tr('kishi')}`), row(tr('Zichlik'), `${fmt(v.perHa)} / ${v.q} ${tr('kishi/ga')}`, 'N'), row(tr('Hojatxonalar'), `${A.toilets}`, 'T'),
-    h('label', { class: 'bg-num' }, h('span', {}, tr('Tashrif ulushi s (34-jadval)')), sIn, h('em', {}, '')), h('label', { class: 'bg-num' }, h('span', {}, tr('Aylanma k')), kIn, h('em', {}, '')),
-    sec('Xizmatlar (33-jadval)'), h('table', { class: 'bg-tab' }, h('tr', {}, h('th', {}, tr('Xizmat')), h('th', {}, tr('Kerak'))), ...A.program.map(p => h('tr', {}, h('td', {}, tr(p.k)), h('td', {}, p.need)))),
+    sec('Tashrif modeli'), S.site?.ua ? h('div', { class: 'bg-formula' }, v.q == null ? tr(NOT_DBN) : `N₁ = A·q = ${fmt(v.capacity)} ${tr('kishi')} (${pNorm().qSrc})`) : h('div', { class: 'bg-formula' }, `N₁ = min(A·q; P·s/k) = min(${fmt(v.capacity)}; ${fmt(v.demand)}) = `, h('b', {}, `${fmt(v.N1)} ${tr('kishi')}`)),
+    row(tr('Kunlik'), `${fmt(v.Nday)} ${tr('kishi')}`), row(tr('Zichlik'), `${fmt(v.perHa)} / ${v.q ?? '—'} ${tr('kishi/ga')}`, 'N'), row(tr('Hojatxonalar'), `${A.toilets}`, 'T'),
+    S.site?.ua ? '' : h('label', { class: 'bg-num' }, h('span', {}, tr('Tashrif ulushi s (34-jadval)')), sIn, h('em', {}, '')), h('label', { class: 'bg-num' }, h('span', {}, tr('Aylanma k')), kIn, h('em', {}, '')),
+    ...(S.site?.ua ? [note(`${tr('Xizmatlar dasturi')}: ${tr(NOT_DBN)}`)] : [sec('Xizmatlar (33-jadval)'), h('table', { class: 'bg-tab' }, h('tr', {}, h('th', {}, tr('Xizmat')), h('th', {}, tr('Kerak'))), ...A.program.map(p => h('tr', {}, h('td', {}, tr(p.k)), h('td', {}, p.need))))]),
     ...progEditor(),
     nextBtn(5, 'Variantlarga oʻtish'),
   ] as Node[];
@@ -506,7 +514,7 @@ function stepMods(): Node[] {
         h('button', { type: 'button', class: `btn btn-sm${placing ? ' btn-primary' : ''}`, id: 'bgTuAdd', onclick: () => { placing = placing ? null : ((document.getElementById('bgTuKind') as HTMLSelectElement).value as NetKind); render(); } }, placing ? tr('Xaritani bosing…') : tr('Nuqta qoʻyish'))),
       ...(tu.length ? [tbl(['Tarmoq', 'Quvvat', ''], tu.map((t, i) => [tr(NETK.find(x => x[0] === t.kind)?.[1] ?? t.kind), `${fmt(t.cap)} ${t.unit}`, h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': tr('Oʻchirish'), onclick: () => { S.tu = tu.filter((_, j) => j !== i); save(); MODR = null; sheets = []; void runModul(); } }, '×')]))] : [note(tr('TU kiritilmagan — ulanish nuqtalari taxminiy (eng yaqin katta koʻcha tomonidan, P).'))]),
       sec('Trassalar'), tbl(['Tarmoq', 'm', 'Ulanish', 'Daraxt ✗'], N.routes.map(r => [h('span', {}, h('i', { class: 'sw', style: `background:${r.c}` }), r.n), fmt(r.len), r.tu ? 'TU' : 'P', String(r.tree)])),
-      sec('Yoritish'), tbl(['Yoʻl', 'lk', 's, m', 'Soni'], N.light.map(l => [({ asosiy: 'Asosiy yoʻl', ikkinchi: 'Ikkinchi darajali', sohil: 'Sohil yoʻli (past)', rampa: 'Rampa', zina: 'Zina (past)' } as Record<string, string>)[l.tier] ?? l.tier, fmt(l.lux), fmt(l.s, 1), String(l.n)])), row(tr('Ustun daraxtga < 4 m'), String(N.lampConf), N.lampConf ? '✗' : '✓'),
+      sec('Yoritish'), tbl(['Yoʻl', 'lk', 's, m', 'Soni'], N.light.map(l => [({ asosiy: 'Asosiy yoʻl', ikkinchi: 'Ikkinchi darajali', sohil: 'Sohil yoʻli (past)', rampa: 'Rampa', zina: 'Zina (past)' } as Record<string, string>)[l.tier] ?? l.tier, fmt(l.lux), fmt(l.s, 1), String(l.n)])), row(tf('Ustun daraxtga < ${n} m', { n: lampTree(S.site?.ua) }), String(N.lampConf), N.lampConf ? '✗' : '✓'),
       sec('Yuklama'), row(tr('Elektr jami'), `${fmt(N.kw.total, 1)} kVt`, 'P'), row(tr('Ichimlik suvi'), `${fmt(N.water.day, 1)} m³/sut`, 'P'), row(tr('Sugʻorish'), `${fmt(N.water.irr[0])}–${fmt(N.water.irr[1])} m³/sut`, 'P'), row(tr('Yomgʻir: oqim / sigʻim'), `${fmt(N.storm.V)} / ${fmt(N.storm.cap)} m³`, 'P'),
       sec('Isteʼmolchilar'), ...N.cons.map(c => h('div', { class: 'bg-guild' }, h('b', {}, c.n), h('span', {}, c.why))),
       note(tr('Masofalar — ShNQ 2.07.01-23, 35- va 8-jadval (N); yoritilganlik — SNiP 23-05-95 (A). Trassa yoʻl boʻyidan, ildiz zonasi va binolardan qochib topiladi.')));
@@ -730,7 +738,7 @@ async function open3d(): Promise<void> {
   const vv = S.step >= 5 && V ? geo.v?.[S.chosen] as { paths: unknown; prog: unknown; furn: unknown } | undefined : undefined, vName = vv ? (V![S.chosen]?.name ?? S.chosen) : '';
   const variant = vv ? { name: vName, paths: vv.paths, prog: vv.prog, pave: (vv as { pave?: unknown }).pave, furn: vv.furn, plant: geo.plant, exist: geo.trees, pcol: PROG_COL, tcol: TIER_COL } as import('./mr3d').VarIn : undefined;
   const v0 = vv ? V![S.chosen] : null;
-  const facts: [string, string][] = vv && v0 ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Koʻkalamzor'), `${fmt(v0.m.greenPct, 1)} %`], [tr('Yoʻllar'), `${fmt(v0.m.pathLen)} m`], [tr('Maydonchalar (4-jadval)'), `${fmt(progPlay(v0))} / ${fmt(mrX.pop * 3.1)} m²`]]
+  const facts: [string, string][] = vv && v0 ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Koʻkalamzor'), `${fmt(v0.m.greenPct, 1)} %`], [tr('Yoʻllar'), `${fmt(v0.m.pathLen)} m`], [S.site?.ua ? `${tr('Maydonchalar')} (${pNorm().playTab})` : tr('Maydonchalar (4-jadval)'), `${fmt(progPlay(v0))} / ${fmt(mrX.pop * pNorm().playSum)} m²`]]
     : Yd ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Maysa'), `${fmt(Yd.areas.green)} m²`], [tr('Maydonchalar'), `${fmt(Yd.areas.play)} m²`], [tr('Bolalar'), `${fmt(pl('bolalar'))} m²`], [tr('Sport'), `${fmt(pl('sport'))} m²`]] : [];
   const fTrees = h('b', {}, '—'), fShade = h('b', {}, '—'), fShadeK = h('span', {}, tr('Yoʻlak soyasi')), fBloom = h('b', {}, '—'), fClumps = h('b', {}, '—');
   const { MIXES, OYLAR } = await import('./tarkib');
@@ -1011,7 +1019,7 @@ function stepReja(): Node[] {
     ...qcPanel(v.qc),
     sec('Tahrirlar'), row(tr('Yoʻl qoʻshildi / oʻchirildi'), `${cnt('path')} / ${cnt('path-del')}`), row(tr('Zona chizildi'), String(cnt('zone'))), row(tr('Element surildi'), String(cnt('move'))), row(tr('Daraxt qoʻyildi / olib tashlandi'), `${cnt('tree')} / ${cnt('tree-del')}`), row(tr('Jihozlar qoʻyildi'), String(cnt('furn'))), row(tr('Yoʻl sozlamalari oʻzgartirildi'), String(cnt('path-set'))), row(tr('Buta, qator, tirik devor, guruh'), `${cnt('shrub')} · ${cnt('row')} · ${cnt('hedge')} · ${cnt('mass')}`),
     ...(E.length ? [h('button', { type: 'button', class: 'btn btn-sm', id: 'bgEditsClear', onclick: () => { if (!confirm(tr('Barcha qoʻlda tahrirlar oʻchirilsinmi?'))) return; redo = [...E].reverse(); S.edits = []; save(); void sendEdits(); } }, tr('Avtomat variantga qaytish'))] : []),
-    sec('Koʻrsatkichlar'), row(tr('Yoʻllar jami'), `${fmt(v.m.pathLen)} m`), row(tr('Qattiq yuza'), `${fmt(v.m.hard)} m²`), row(tr(greenLbl()), `${fmt(v.m.greenPct, 1)} % (≥ ${greenMin()})`, v.m.greenPct >= greenMin() ? '✓' : '✗'), ...(isHovli() && mrX ? [row(tr('Maydonchalar (89-band, 4-jadval)'), `${fmt(progPlay(v))} / ${fmt(mrX.pop * 3.1)} m²`, progPlay(v) >= mrX.pop * 3.1 ? '✓' : '✗')] : []), row(tr('Daraxt bilan ziddiyat (≥ 40 sm)'), `${v.m.conflict} (${v.m.conflictBig})`, v.m.conflictBig ? '✗' : '✓'),
+    sec('Koʻrsatkichlar'), row(tr('Yoʻllar jami'), `${fmt(v.m.pathLen)} m`), row(tr('Qattiq yuza'), `${fmt(v.m.hard)} m²`), row(tr(greenLbl()), `${fmt(v.m.greenPct, 1)} % (≥ ${greenMin()})`, v.m.greenPct >= greenMin() ? '✓' : '✗'), ...(isHovli() && mrX ? [row(S.site?.ua ? `${tr('Maydonchalar')} (${pNorm().playSrc})` : tr('Maydonchalar (89-band, 4-jadval)'), `${fmt(progPlay(v))} / ${fmt(mrX.pop * pNorm().playSum)} m²`, progPlay(v) >= mrX.pop * pNorm().playSum ? '✓' : '✗')] : []), row(tr('Daraxt bilan ziddiyat (≥ 40 sm)'), `${v.m.conflict} (${v.m.conflictBig})`, v.m.conflictBig ? '✗' : '✓'),
     ...stepVert(),
     sec('Aksonometriyalar'), ...((S.akso ?? []).length ? (S.akso ?? []).map((q, i) => h('div', { class: 'bg-row' }, h('span', {}, `${q.title} · ${Math.round(q.w)} × ${Math.round(q.d)} m`), h('b', {}, h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { aksoCur = q; aksoIdx = i; void openAkso(); } }, tr('Ochish')), h('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': tr('Oʻchirish'), onclick: () => { S.akso = (S.akso ?? []).filter((_, j) => j !== i); sheets = []; save(); render(); } }, '×')))) : [note(tr('Pastdagi «Aksonometriya» asbobi bilan rejaning istalgan qismini tanlang — illyustratsiya albomga qoʻshiladi.'))]),
     sec('Eksplikatsiya'), h('ol', { class: 'bg-items' }, ...v.items.map(it => h('li', {}, h('b', {}, tr(it.name)), h('span', {}, it.rule)))),
@@ -1209,7 +1217,7 @@ function renderLegend(): void {
   const L: [string, string][] = S.step === 3 ? (S.layer === 'cls' ? [[CLS_COL[0], 'Erkin'], [CLS_COL[1], 'Cheklangan'], [CLS_COL[2], 'Qurilish mumkin emas']] : S.layer === 'slope' ? [[SLOPE_COL[0], '≤ 5 %'], [SLOPE_COL[1], '5–8 % — rampa'], [SLOPE_COL[2], '8–12 % — zina'], [SLOPE_COL[3], '> 12 %']] : [['#8db77a', 'Daraxt < 40 sm'], ['#3f7a3c', 'Daraxt ≥ 40 sm'], ['#d62828', 'Ailanthus (invaziv)']])
     : S.step >= 5 && V ? [...TIER_ORD.slice().reverse().filter(t => V![S.chosen]?.paths.some(q => q.tier === t)).map(t => [TIER_COL[t], TIERS[t].n] as [string, string]), ...Object.entries(PROG_COL).filter(([k]) => V![S.chosen]?.prog[k]?.length).map(([k, c]) => [c, ({ otloq: 'Oʻtloq', botqoq: 'Botqoq qirgʻoq', yomgir_bogi: 'Yomgʻir bogʻi', bolalar: 'Bolalar', sport_mavjud: 'Sport (mavjud)', sport_yangi: 'Sport (yangi)', amfiteatr: 'Amfiteatr', terrasa: 'Terrasa', qushxona: 'Qushlarni kuzatish joyi' } as Record<string, string>)[k] ?? (ZONES as Record<string, { n: string }>)[k]?.n ?? k] as [string, string])] : [];
   if (MODR && S.step >= 6 && mod() === 'fauna') L.splice(0, L.length, ...MODR.fauna.areas.map(x => [x.c, x.n] as [string, string]), ['#ffffff', 'Qush uya qutisi'], ['#3b2f4a', 'Koʻrshapalak qutisi']);
-  if (MODR && S.step >= 6 && mod() === 'tarmoq') L.splice(0, L.length, ...MODR.nets.routes.map(r => [r.c, r.n] as [string, string]), ['#f2c230', 'Yoritkich'], ['#d62828', 'Yoritkich daraxtga < 4 m']);
+  if (MODR && S.step >= 6 && mod() === 'tarmoq') L.splice(0, L.length, ...MODR.nets.routes.map(r => [r.c, r.n] as [string, string]), ['#f2c230', 'Yoritkich'], ['#d62828', tf('Yoritkich daraxtga < ${n} m', { n: lampTree(S.site?.ua) })]);
   if (MODR && S.step >= 6 && mod() === 'kesim') L.splice(0, L.length, ['#151413', 'Kesim chizigʻi'], ...MODR.shore.map(x => [x.c, x.n] as [string, string]));
   if (!L.length && mrX?.yard && S.step < 5) L.push(['#fbfaf7', 'Seksiyalar (Master reja, qavat soni)'], [YC.green, 'Maysa'], [YC.paving, 'Qoplama'], [YC.paths, 'Yoʻlaklar'], [YC.bolalar, 'Bolalar maydonchasi'], [YC.kattalar, 'Kattalar dam olish joyi'], [YC.sport, 'Sport maydonchasi'], [YC.jihoz, 'Jihozlar'], ['#6f9e4e', 'Daraxtlar']);
   legendEl.hidden = !L.length || !S.site;

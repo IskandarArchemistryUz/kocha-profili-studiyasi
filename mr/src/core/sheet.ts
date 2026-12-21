@@ -20,7 +20,8 @@ import { profileById, profileWidth, type PartKind, type Cat } from './profiles';
 import { deriveMemo, ringDist } from './derive';
 import { needs } from './aholi';
 import { demoRow } from './demography';
-import { fireLowAccess } from './fireaccess';
+import { fireLowAccess, fireHigh } from './fireaccess';
+import { NOT_DBN, UA_GREEN, UA_GREEN_SRC, UA_SOC_SRC, uaFireBand } from './uanum';
 import { bLevels } from './levels';
 import { offsetLine, projectStreetsGeo, buildNet, asTargets, CURB_R, CURB_R_RECON } from '../scene/streets3d';
 import { landscape, greenBalance, GREEN_86, docCarriage } from './landscape';
@@ -693,7 +694,7 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
   const lB = Ly('bld');
   if (nb.length && lB.on && !PR) {
     const order = [...nb].sort((a, b) => ((a.b.z0 ?? 0) + a.b.floors) - ((b.b.z0 ?? 0) + b.b.floors));
-    const fill = (b: Project['buildings'][number]) => GPK ? (GP_IN.has(b.id) ? '#e60000' : '#ffffff') : KDK ? '#ffffff' : K === 'daraxt' ? '#ecebe7' : K === 'yongin' ? (FA?.bad.includes(b.id) ? '#f3c9c4' : FA?.side.has(b.id) ? '#dfe9d6' : bLevels(doc.settings, b).top >= 28 ? '#f1d9a8' : '#ecebe7') : K === 'parkstrat' ? (PS_D.has(b.id) ? mix(parseInt(PS_BAND(PS_D.get(b.id)!)[0].slice(1), 16), 0.55) : '#ecebe7') : K === 'parkovka' ? (PK_FAR.has(b.id) ? '#f6dcd5' : '#ecebe7') : K === 'ijtimoiy' ? (SOC.has(b.use) ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.08)) : mix(ucol(b.use), 0.62)) : K === 'navbat' ? STAGE_COL[stageOf(b, doc) - 1] : K === 'figura' || VZ ? '#1d1d1b' : K === 'zona' ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.12)) : K === 'qavat' ? floorColor((b.z0 ?? 0) + b.floors) : lB.fill === 'none' ? 'none' : lB.fill === 'use' ? lite(mix(ucol(b.use), GS ? 0 : 0.1), lB.light) : '#ffffff';
+    const fill = (b: Project['buildings'][number]) => GPK ? (GP_IN.has(b.id) ? '#e60000' : '#ffffff') : KDK ? '#ffffff' : K === 'daraxt' ? '#ecebe7' : K === 'yongin' ? (FA?.bad.includes(b.id) ? '#f3c9c4' : FA?.side.has(b.id) ? '#dfe9d6' : fireHigh(doc, b) ? '#f1d9a8' : '#ecebe7') : K === 'parkstrat' ? (PS_D.has(b.id) ? mix(parseInt(PS_BAND(PS_D.get(b.id)!)[0].slice(1), 16), 0.55) : '#ecebe7') : K === 'parkovka' ? (PK_FAR.has(b.id) ? '#f6dcd5' : '#ecebe7') : K === 'ijtimoiy' ? (SOC.has(b.use) ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.08)) : mix(ucol(b.use), 0.62)) : K === 'navbat' ? STAGE_COL[stageOf(b, doc) - 1] : K === 'figura' || VZ ? '#1d1d1b' : K === 'zona' ? (GS ? hex(ucol(b.use)) : darker(ucol(b.use), 0.12)) : K === 'qavat' ? floorColor((b.z0 ?? 0) + b.floors) : lB.fill === 'none' ? 'none' : lB.fill === 'use' ? lite(mix(ucol(b.use), GS ? 0 : 0.1), lB.light) : '#ffffff';
     const stroke = K === 'figura' || VZ || !lB.outline ? 'none' : INK;
     const bw = (b: Project['buildings'][number]) => K === 'ijtimoiy' ? (SOC.has(b.use) ? 0.35 : 0.12) : K === 'bosh' ? lB.mm : Math.min(lB.mm, 0.3);
     g('Yangi_binolar', order.map(({ b, r }) => `<path d="${ringD(r)}" fill="${fill(b)}"${stroke !== 'none' ? ` stroke="${K === 'ijtimoiy' && !SOC.has(b.use) ? '#8e8a82' : stroke}" stroke-width="${lw(bw(b) * LW)}" stroke-linejoin="round"` : ''}/>`).join(''));
@@ -916,16 +917,16 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     if (FA.drive.length) { g('Kochalar_qatnov_qismi', FA.drive.map(mp => `<path d="${polyD(mp)}" fill="#d9d4cb" fill-rule="evenodd"/>`).join('')); legend.push({ type: 'fill', fill: '#d9d4cb', label: tr('Koʻcha qatnov qismi va trotuar (666, 669-bandlar)') }); }
     if (FA.lanes.length) { g('Hovli_yongin_yolaklari', FA.lanes.map(mp => `<path d="${polyD(mp)}" fill="#f0b7ab" stroke="#c0392b" stroke-width="${lw(0.25)}" fill-rule="evenodd"/>`).join('')); legend.push({ type: 'fill', fill: '#f0b7ab', stroke: '#c0392b', label: tr('Hovlidagi yongʻin yoʻlagi (667-band)') }); }
     const zone: string[] = [], line: string[] = [];
-    for (const { b, r } of nb) { const sd = FA.side.get(b.id); if (!sd) continue;
+    for (const { b, r } of nb) { const sd = FA.side.get(b.id); if (!sd) continue; const [z0, z1] = projNorm(doc) === 'UA' ? uaFireBand(bLevels(doc.settings, b).top) : [5, 8];
       const [a, c] = sd, dx = c[0] - a[0], dy = c[1] - a[1], L = Math.hypot(dx, dy) || 1, ccw = r.reduce((t, p, i) => t + p[0] * r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0] * p[1], 0) > 0;
       const nx = (ccw ? dy : -dy) / L, ny = (ccw ? -dx : dx) / L, off = (p: XY, d: number): XY => [p[0] + nx * d, p[1] + ny * d];   // tashqariga normal
-      zone.push(`<path d="M${P(off(a, 5))}L${P(off(c, 5))}L${P(off(c, 8))}L${P(off(a, 8))}Z" fill="#c0392b" fill-opacity="0.22" stroke="none"/>`);
+      zone.push(`<path d="M${P(off(a, z0))}L${P(off(c, z0))}L${P(off(c, z1))}L${P(off(a, z1))}Z" fill="#c0392b" fill-opacity="0.22" stroke="none"/>`);
       line.push(`<path d="M${P(a)}L${P(c)}" stroke="#c0392b" stroke-width="${lw(0.7)}" stroke-linecap="round"/>`); }
     if (zone.length) { g('Kelish_zonasi', zone.join('')); legend.push({ type: 'fill', fill: '#efc3bd', label: tr('Kelish joyi: devordan 5–8 m (675-band)') }); }
     if (line.length) { L.push(`<g id="Kelish_tomoni" inkscape:groupmode="layer" inkscape:label="Kelish tomoni"><g clip-path="url(#vp)">${line.join('')}</g></g>`); legend.push({ type: 'line', stroke: '#c0392b', label: tr('Yetib kelish tomoni (666-band)') }); }
     if (FA.side.size) legend.push({ type: 'fill', fill: '#dfe9d6', stroke: INK, label: `${tr('H < 28 m — bitta uzun tomondan yetib keladi')} (${FA.side.size})` });
     if (FA.bad.length) legend.push({ type: 'fill', fill: '#f3c9c4', stroke: INK, label: `${tr('H < 28 m — uzun tomon 8 m ichida yetmaydi')} (${FA.bad.length})` });
-    const hi = nb.filter(x => useDef(x.b.use).res > 0 && bLevels(doc.settings, x.b).top >= 28).length;
+    const hi = nb.filter(x => useDef(x.b.use).res > 0 && fireHigh(doc, x.b)).length;
     if (hi) legend.push({ type: 'fill', fill: '#f1d9a8', stroke: INK, label: `${tr('H ≥ 28 m — ikkala uzun tomondan (666-band; hovli yoʻlagi)')} (${hi})` });
     if (!FA.ids.length && !hi) legend.push({ type: 'text', label: tr('Balandligi 28 m dan past koʻp kvartirali turar joy binolari yoʻq.') });
     if (FA.bad.length) legend.push({ type: 'text', label: tr('Uchastka chegarasidagi mavjud koʻchalar hisobga olinmagan.') });
@@ -1205,8 +1206,8 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
       lay('Shartli_belgilar', 'Shartli belgilar', out.join('')); y = ly + 2;
     }
     if (inner?.side) { lay('Eksplikatsiya', 'Eksplikatsiya', inner.side(x0, y + 2, w, yEnd - stampH - sitH - 2)); }
-    const side = inner ? null : K === 'daraxt' && TREE ? { id: 'Daraxtlar_balansi', title: 'Daraxtlar balansi', rows: treeRows(TREE, tr), cols: ['soni', ''] } : K === 'ijtimoiy' ? (() => { const D = deriveMemo(doc); if (D.population <= 0) return null; const nr = needs(D, demoRow(doc.settings.district)), sp = (v: number) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-      return { id: 'Ijtimoiy_ehtiyoj', title: 'Ijtimoiy ehtiyoj', rows: [{ t: `${tr('Aholi')}, ${tr('kishi')}`, v: 0, vt: sp(D.population), p: '', b: true, sep: true } as BalanceRow, ...nr.map((r): BalanceRow => ({ t: `${tr(r.name)}, ${tr(r.unit)}`, v: 0, vt: sp(r.need), p: sp(r.cap), ok: r.cap >= r.need }))], cols: [tr('talab'), tr('loyihada')] }; })() : GR0 ? { id: 'Hajmlar_vedomosti', title: 'Yer massalari hajmi, m³', rows: vedomost(GR0, tr).rows.map(([t0, a0, b0], i): BalanceRow => ({ t: t0, v: 0, vt: a0, p: b0, b: i === 3, sep: i === 3 })), cols: ['toʻkish', tr('qazish')] } : K === 'navbat' ? { id: 'Navbatlar', title: 'Qurilish navbatlari', rows: stageRows(doc, tr), cols: ['m² / soni', ''] } : K === 'parkovka' ? { id: 'Avtoturargoh_balansi', title: 'Avtoturargoh: talab va taʼminot', rows: parkingRows(doc, tr), cols: ['joy', ''] } : K === 'parkstrat' ? { id: 'Parkovka_strategiyasi', title: 'Parkovka strategiyasi', rows: parkStratRows(doc, PS_D, tr), cols: ['', ''] } : K === 'cheklov' && bal ? { id: 'Yer_balansi', title: 'Yer balansi', rows: balanceRows(doc, tr) } : GPK ? { id: 'Bosh_reja_va_loyiha', title: 'Shahar bosh rejasi va loyiha', rows: genplanRows(doc, GPZ, site, GP_IN.size, tr), cols: [tr('shahar bosh rejasi'), tr('loyiha')] } : KDK ? { id: 'Kadastr_uchastkada', title: 'Uchastkadagi kadastr uchastkalari', rows: kadastrRows(KDP, site, tr), cols: [tr('soni'), 'ga'] } : K === 'transport' ? { id: 'Transport_balansi', title: 'Koʻchalar va avtoturargohlar', rows: transportRows(doc, tr), cols: ['km / joy', ''] } : K === 'yashil' ? { id: 'Yashil_balans', title: 'Yashil balans', rows: greenRows(doc, tr) } : PR ? { id: 'Parsellar_jadvali', title: 'Parsellar', rows: parcelRows(doc, plots, tr) } : null;
+    const side = inner ? null : K === 'daraxt' && TREE ? { id: 'Daraxtlar_balansi', title: 'Daraxtlar balansi', rows: treeRows(TREE, tr), cols: ['soni', ''] } : K === 'ijtimoiy' ? (() => { const D = deriveMemo(doc); if (D.population <= 0) return null; const nr = needs(D, demoRow(doc.settings.district), projNorm(doc) === 'UA'), sp = (v: number) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      return { id: 'Ijtimoiy_ehtiyoj', title: 'Ijtimoiy ehtiyoj', rows: [{ t: `${tr('Aholi')}, ${tr('kishi')}`, v: 0, vt: sp(D.population), p: '', b: true, sep: true } as BalanceRow, ...nr.map((r): BalanceRow => ({ t: `${tr(r.name)}, ${tr(r.unit)}`, v: 0, vt: r.na ? '—' : sp(r.need), p: sp(r.cap), ...(r.na ? {} : { ok: r.cap >= r.need }) })), ...(nr.some(r => r.na) ? [{ t: `${tr(NOT_DBN)} (${UA_SOC_SRC})` } as BalanceRow] : [])], cols: [tr('talab'), tr('loyihada')] }; })() : GR0 ? { id: 'Hajmlar_vedomosti', title: 'Yer massalari hajmi, m³', rows: vedomost(GR0, tr).rows.map(([t0, a0, b0], i): BalanceRow => ({ t: t0, v: 0, vt: a0, p: b0, b: i === 3, sep: i === 3 })), cols: ['toʻkish', tr('qazish')] } : K === 'navbat' ? { id: 'Navbatlar', title: 'Qurilish navbatlari', rows: stageRows(doc, tr), cols: ['m² / soni', ''] } : K === 'parkovka' ? { id: 'Avtoturargoh_balansi', title: 'Avtoturargoh: talab va taʼminot', rows: parkingRows(doc, tr), cols: ['joy', ''] } : K === 'parkstrat' ? { id: 'Parkovka_strategiyasi', title: 'Parkovka strategiyasi', rows: parkStratRows(doc, PS_D, tr), cols: ['', ''] } : K === 'cheklov' && bal ? { id: 'Yer_balansi', title: 'Yer balansi', rows: balanceRows(doc, tr) } : GPK ? { id: 'Bosh_reja_va_loyiha', title: 'Shahar bosh rejasi va loyiha', rows: genplanRows(doc, GPZ, site, GP_IN.size, tr), cols: [tr('shahar bosh rejasi'), tr('loyiha')] } : KDK ? { id: 'Kadastr_uchastkada', title: 'Uchastkadagi kadastr uchastkalari', rows: kadastrRows(KDP, site, tr), cols: [tr('soni'), 'ga'] } : K === 'transport' ? { id: 'Transport_balansi', title: 'Koʻchalar va avtoturargohlar', rows: transportRows(doc, tr), cols: ['km / joy', ''] } : K === 'yashil' ? { id: 'Yashil_balans', title: 'Yashil balans', rows: greenRows(doc, tr) } : PR ? { id: 'Parsellar_jadvali', title: 'Parsellar', rows: parcelRows(doc, plots, tr) } : null;
     if (side && side.rows.length) {
       // balans jadvali (02.11): yer balansi (cheklovlar varagʻi) yoki yashil balans (86, 87-band)
       const ha = (v: number) => v.toFixed(2).replace('.', ',');
@@ -1344,15 +1345,15 @@ export function balanceRows(doc: Project, tr: (s: string) => string = s => s): B
  */
 export function greenRows(doc: Project, tr: (s: string) => string = s => s): BalanceRow[] {
   if (!doc.site) return [];
-  const g = greenBalance(doc, doc.settings.yards ? landscape(doc) : []), B = g.base || 1, R = (r: BalanceRow): BalanceRow => ({ ...r, p: pct((r.v ?? 0) * 1e4 / B) });
+  const g = greenBalance(doc, doc.settings.yards ? landscape(doc) : []), B = g.base || 1, ua = projNorm(doc) === 'UA', GM = ua ? UA_GREEN : GREEN_86, R = (r: BalanceRow): BalanceRow => ({ ...r, p: pct((r.v ?? 0) * 1e4 / B) });
   const out: BalanceRow[] = [
     R({ t: tr('Yashil kvartallar'), v: g.blocksGreen / 1e4, c: '#bcd9a3' }),
     R({ t: tr('Hovli maysasi'), v: g.yardGreen / 1e4, c: '#cfe3bc' }),
     // 08.12 (3-band): yer osti avtoturargohi ustidagi qismi (92-band) — «Hovli maysasi» ichida; yer usti stilobat tomi — alohida
     ...(g.ugGreen > 0 ? [R({ t: `— ${tr('shundan yer osti avtoturargohi ustida (92-band)')}`, v: g.ugGreen / 1e4 })] : []),
-    R({ t: tr('Maydoncha va yoʻlaklar (87-band, ≤ 30 %)'), v: g.yardPlay / 1e4, c: '#f6dcae' }),
+    R({ t: ua ? `${tr('Maydonchalar va yoʻlaklar')} (≤ 30 %, ДБН Б.2.2-12:2019, п. 6.1.5)` : tr('Maydoncha va yoʻlaklar (87-band, ≤ 30 %)'), v: g.yardPlay / 1e4, c: '#f6dcae' }),
     ...(g.stGreen + g.stPlay > 0 ? [R({ t: tr(g.stIn ? 'Stilobat tomi: maysa va maydonchalar (hisobga kiritildi, TALQIN)' : 'Stilobat tomi: maysa va maydonchalar (hisobga kirmaydi)'), v: (g.stGreen + g.stPlay) / 1e4, c: '#bfe0da' })] : []),
-    { t: `${tr('Jami yashil')} (${tr('meʼyor')} ≥ ${GREEN_86} %)`, v: g.counted / 1e4, p: pct(g.share), ok: g.share >= GREEN_86 / 100, b: true, sep: true },
+    { t: `${tr('Jami yashil')} (${tr('meʼyor')} ≥ ${GM} %${ua ? `, ${UA_GREEN_SRC}` : ''})`, v: g.counted / 1e4, p: pct(g.share), ok: g.share >= GM / 100, b: true, sep: true },
     { t: tr('Hisob asosi (maktab va MTM uchastkalarisiz)'), v: g.base / 1e4, p: '100,0 %' },
   ];
   if (!doc.settings.yards) out.push({ t: tr('Hovli obodonlashtirish oʻchiq — hovli maysasi hisobga olinmadi') });

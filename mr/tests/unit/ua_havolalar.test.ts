@@ -33,6 +33,20 @@ describe('UA: Oʻzbekiston hujjati havolalari', () => {
       for (const p of ph(v)) expect(ph(k), k).toContain(p);
     }
   });
+  it('Master reja izohlari: quyosh, rekonstruksiya, shamol, koʻcha — DBN bandi bilan (10 tilda), UZ da asl matn', async () => {
+    const K = (s: string) => Object.keys(UA_TEXT).find(k => k.startsWith(s))!;
+    const want: [string, RegExp][] = [
+      ['7-izoh: masofalar yarmiga', /п\. 6\.1\.26.*15 \/ 20.*2[.,]5.*ДСП 173-96, п\. 4\.6/s],
+      ['Minoralar orasi oʻzgarmaydi', /25.*п\. 6\.1\.26.*20.*2[.,]5.*ДСП 173-96, п\. 4\.6/s],
+      ['79-band, 2-jadval, 7-izoh: rekonstruksiya', /п\. 14\.9\.2.*0[.,]5/s],
+      ['ShNQ 2.07.01-23, 49¹-band', /п\. 6\.1\.25/],
+      ['Mavjud koʻchani tahrirlash: sahnada', /ДБН В\.2\.3-5:2018, табл\. 5\.1.*п\. 10\.7\.6/s],
+      ['Daraja va konstruktiv yongʻin', /табл\. 15\.2/],
+    ];
+    const uz: Record<string, string> = {}; setCite('UZ'); await setLang('uz'); for (const [s] of want) uz[s] = tr(K(s));
+    for (const { id } of LANGS) { await setLang(id); setCite('UA'); for (const [s, re] of want) expect(tr(K(s)), `${id}: ${s}`).toMatch(re); setCite('UZ'); }
+    await setLang('uz'); for (const [s] of want) { expect(tr(K(s))).toBe(uz[s]); expect(uz[s]).not.toMatch(/ДБН/); }
+  });
   it('seysmik havola — ДБН В.1.1-12:2025; nomaʼlum band — «andoza», DBN raqami toʻqib chiqarilmaydi', () => {
     expect(UA_TEXT['QMQ 2.01.03-19']).toBe('ДБН В.1.1-12:2025');
     expect(scrub('hedge · ShNQ table 35', 'provisional')).toBe('hedge · provisional');

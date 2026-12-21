@@ -9,6 +9,8 @@
  */
 import polygonClipping, { type MultiPolygon, type Polygon } from 'polygon-clipping';
 import { signedArea, type XY } from './geo';
+import { pnUA } from './plannorm';
+import { UA_PLOT } from './uanum';
 
 export type LowKind = 'yakka' | 'taunhaus' | 'juft' | 'hovli' | 'klaster';
 export interface LowHouse { ring: XY[]; plot: XY[]; floors: number; kind: 'uy' | 'taunhaus'; /** yashil (bogʻ) ulushi uchastkada */ green: number; /** L uy antiseysmik chok bilan ikki boʻlmaga ajratilgan (QMQ 2.01.03-19, 3.1.3) */ joint?: boolean }
@@ -150,7 +152,7 @@ function clusterSeg(a: XY, b: XY, free: MultiPolygon, P: LowParams, out: LowHous
  * taunhaus — qatorlar orasi; klaster — orqa chegaragacha fire/2 va qatorlar oraligʻi.
  */
 export function lowFit(kind: LowKind, fire = 6): LowParams {
-  const P = LOW[kind], h = fire / 2;
+  const P = lowP(kind), h = fire / 2;
   if (kind === 'yakka') { const side = Math.max(P.side, h); return { ...P, side, plotW: Math.max(P.plotW, P.maxW + 2 * side), plotD: Math.max(P.plotD, P.front + P.depth + side) }; }
   if (kind === 'juft') { const side = Math.max(P.side, h); return { ...P, side, plotW: Math.max(P.plotW, P.maxW + side) }; }
   if (kind === 'hovli') return { ...P, plotW: Math.max(P.plotW, 15 + fire), plotD: Math.max(P.plotD, P.front + 18 + h) };
@@ -158,6 +160,13 @@ export function lowFit(kind: LowKind, fire = 6): LowParams {
   return { ...P, plotW: Math.max(P.plotW, P.front + P.depth + h), plotD: Math.max(P.plotD, P.maxW + fire) };
 }
 
+const LOW_NAME: Record<LowKind, string> = { yakka: 'Yakka uylar', taunhaus: 'Taunhauslar', juft: 'Juft uylar', klaster: 'Klaster', hovli: 'Hovli uylar' };
+/** Ukraina: uchastka maydoni — ДБН Б.2.2-12:2019, табл. 6.6 (садибна ≥ 500, блокована ≥ 150 m²), chegaradan 3 m — п. 6.1.41; qolgan oʻlchamlar — andoza */
+export function lowP(kind: LowKind): LowParams {
+  const P = LOW[kind]; if (!pnUA()) return P;
+  const sad = kind === 'yakka' || kind === 'hovli', minPlot = sad ? UA_PLOT.sad : UA_PLOT.blok, side = kind === 'yakka' || kind === 'juft' ? UA_PLOT.side : P.side;
+  return { ...P, side, minPlot, plotD: Math.max(P.plotD, Math.ceil(minPlot / P.plotW)) };
+}
 /** Halqalar orasidagi eng kichik masofa (kesishsa — 0) */
 function rd(a: XY[], b: XY[]): number {
   if (a.some(p => pin(p, b)) || b.some(p => pin(p, a))) return 0;
@@ -191,6 +200,11 @@ export function lowriseBlock(block: XY[], kind: LowKind, floorsSel?: number, fir
   }
   const thin = fireThin(out, fire);
   const notes: string[] = [];
+  if (pnUA()) {
+    if (thin) notes.push(`${thin} ta uy burchakda olib tashlandi: qoʻshni uygacha yongʻin masofasi ${String(fire).replace('.', ',')} m dan kam (ДБН Б.2.2-12:2019, табл. 15.2)`);
+    notes.push(out.length ? `${LOW_NAME[kind]}: ${out.length} ta, uchastka ${P.plotW} × ${P.plotD} m ≥ ${P.minPlot} m² (ДБН Б.2.2-12:2019, табл. 6.6), ${floors} qavat` : 'Past qavatli uylar sigʻmadi — kvartal qirralari juda qisqa yoki tor');
+    return { houses: out, notes };
+  }
   if (thin) notes.push(`${thin} ta uy burchakda olib tashlandi: qoʻshni uygacha yongʻin masofasi ${String(fire).replace('.', ',')} m dan kam (ShNQ 2.07.01-23, 56-jadval)`);
   if (out.length) notes.push(kind === 'yakka'
     ? `Yakka uylar: ${out.length} ta, uchastka ${P.plotW} × ${P.plotD} m ≥ 400 m² (75-band), oldi ${P.front} m, yon ${P.side} m (100-band), ${floors} qavat`

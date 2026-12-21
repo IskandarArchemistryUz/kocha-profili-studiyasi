@@ -37,6 +37,8 @@
  * Pandus tasmasining pandusdan boshqa qismida — joylar (yoʻlakka tutash 5,5 m). Pandus barcha qavatlarda bir joyda (ustma-ust).
  */
 import type { XY } from './geo';
+import { pnUA } from './plannorm';
+import { uaAcc, uaGarageM2, UA_LOT_M2, UA_PARK_SRC } from './uanum';
 import { PARK_MOD } from './parking';
 
 export const ML = {
@@ -47,8 +49,12 @@ export const ML = {
 /** 413-band: bir mashina-joyga yer uchastkasi, m² (kamida) */
 export const ML_413: Record<number, number> = { 2: 20, 3: 14, 4: 12, 5: 10 };
 export const OPEN_413 = 25;
+/** Ochiq avtoturargohda joy boshiga yer, m²: ShNQ 413-band — 25, koʻkalamzor bilan 35; Ukraina — ДБН В.2.3-15, п. 4.6: 25 */
+export const lotM2 = (green: boolean): number => pnUA() ? UA_LOT_M2 : green ? 35 : OPEN_413;
+/** Band nomi — izohlarda */
+export const lotSrc = (): string => pnUA() ? UA_PARK_SRC : '413-band';
 /** 413-band qiymati qavatlar boʻyicha; 5 dan koʻp — matnda yoʻq, 5 qavat qiymati olinadi (TALQIN) */
-export const need413 = (levels: number): number => levels <= 1 ? OPEN_413 : ML_413[Math.min(5, Math.max(2, Math.round(levels)))];
+export const need413 = (levels: number): number => pnUA() ? uaGarageM2(levels) : levels <= 1 ? OPEN_413 : ML_413[Math.min(5, Math.max(2, Math.round(levels)))];
 
 /** Pandus gorizontal uzunligi, m: asosiy qiyalik + ikki uchida yarim qiyalikdagi oʻtish uchastkalari (ANDOZA) */
 export function rampLen(H: number = ML.floorH, i: number = ML.slope, t: number = ML.trans): number {
@@ -98,7 +104,7 @@ export const capCol = (n: number): number => n <= 10 ? 0 : n <= 50 ? 1 : n <= 10
 export const CAP_COL_NAME = ['≤ 10', '11–50', '51–100', '101–300', '> 300'];
 
 /** 411-band: nogironlar uchun joylar (≥ 5 %, kamida 1); 412-band: elektromobil quvvatlash joylari (≥ 5 %, kamida 1) */
-export const pct5 = (n: number): number => n > 0 ? Math.max(1, Math.ceil(n * 0.05)) : 0;
+export const pct5 = (n: number): number => pnUA() ? uaAcc(n) : n > 0 ? Math.max(1, Math.ceil(n * 0.05)) : 0;
 
 export interface MlPark {
   ring: XY[]; levels: number; perFloor: number[]; spaces: number;
@@ -208,7 +214,7 @@ export function mlParking(ring: XY[], levels: number): MlPark | null {
     ring: rect([0, 0, L, W]), levels: lv, perFloor, spaces, stalls: fp.stalls.map(rect), aisles: fp.aisles.map(rect), ramps: fp.ramps.map(rect), cores: fp.cores.map(rect),
     L: Math.round(L * 10) / 10, W: Math.round(W * 10) / 10, bays: nb, rampL: rl, lifts: fp.cores.length * ML.liftsPerCore,
     notes: [`Zina-lift tugunlari: ${fp.cores.length} ta (${fp.cores.length * ML.liftsPerCore} lift, ANDOZA; kerak ${liftNeed(spaces - perFloor[0])} — 34-band), eng uzoq joydan ≤ ${ML.evac} m (1081-band)`,
-      `Parsel: joy boshiga ${String(Math.round(area0 / Math.max(1, spaces) * 10) / 10).replace('.', ',')} m² (413-band: ≥ ${need413(lv)} m²)`],
+      `Parsel: joy boshiga ${String(Math.round(area0 / Math.max(1, spaces) * 10) / 10).replace('.', ',')} m² (${lotSrc()}: ≥ ${need413(lv)} m²)`],
   };
 }
 

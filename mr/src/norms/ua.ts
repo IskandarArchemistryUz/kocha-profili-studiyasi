@@ -36,6 +36,8 @@ export const uaCoverMax = (floors: number): number => UA_COVER_62.find(([f]) => 
 /** Табл. 15.2 — протипожежні відстані, m (I–II ступінь вогнестійкості ↔ I–II) */
 export const UA_FIRE_NEED = [6, 8, 15] as const;
 export const UA_FIRE_I_II = UA_FIRE_NEED[0];
+/** settings.fireLow tugmalari (0, 1, 2) — shu jadvalning ustun nomlari: III daraja «I–III» ustuniga (6 m) qoʻshilmaydi, unga 8 m kerak */
+export const UA_FIRE_CLS = ['I, II', 'III', 'IIIа–V'] as const;
 /** Past uylar sinfi (settings.fireLow: 0 — I–II, 1 — III, 2+ — IIIа–V) → 15.2-jadval, bir xil sinflar orasi, m. Generator ShNQ qiymati oʻrniga shuni oladi */
 export const uaLowFire = (doc: Pick<Project, 'settings'>): number => UA_FIRE_NEED[Math.min(2, Math.max(0, doc.settings.fireLow ?? 0)) as 0 | 1 | 2];
 /** п. 6.1.18, 6.1.26 — між фасадами з вікнами: 2–3 поверхи — 15 m, 4 поверхи і більше — 20 m (побутовий розрив; 4 qavat — 6.1.26 va 6.1.16.2: kattasi) */

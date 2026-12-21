@@ -14,6 +14,7 @@ import { minus } from './masofa';
 import { ASSORT, crownOf } from './assort';
 import { TIERS, ZONES, type Tier as CTier, type ZoneKind as CZone } from './catalog';
 import { ELEM, blockRing, progVec, fitoutAll, type Block, type ElKey } from './dastur';
+import { UA_PLANT } from '../core/uanum';
 
 export type Tier = CTier;
 export type ZoneKind = CZone;
@@ -153,9 +154,9 @@ export function applyTreeEdits(C: Ctx, PL: Planting, E: Edit[], DO?: DesignOut):
   const add = E.filter(e => e.t === 'tree') as Extract<Edit, { t: 'tree' }>[], rm = E.filter(e => e.t === 'tree-del') as Extract<Edit, { t: 'tree-del' }>[];
   const comp = plantingOf(E);
   if (!add.length && !rm.length && !comp.trees.length && !comp.shrubs.length) return PL;
-  // 35-jadval (485-band): uy devori, qatnov (yongʻin) yoʻlagi va yoʻlak chetigacha — daraxt 5 · 2 · 0,7 m, buta 1,5 · 1 · 0,5 m; chizilgan qatorning sigʻmagan joylari tashlab ketiladi
-  const J = joy(C, DO?.V ?? { paths: [], prog: {} });
-  const free = (p: XY, [uy, lane, yol]: [number, number, number]) => { const k = C.G.idx(p[0], p[1]); return k >= 0 && !!C.site[k] && !C.water[k] && !C.bld[k] && J.uy(p, uy) >= uy && J.yongin(p, lane) >= lane && J.yol(p, yol) >= yol && J.pad(p, yol) >= yol; };
+  // 35-jadval (485-band): uy devori, qatnov (yongʻin) yoʻlagi va yoʻlak chetigacha — daraxt 5 · 2 · 0,7 m, buta 1,5 · 1 · 0,5 m; Ukraina — ДБН В.2.3-5:2018, табл. 11.1. Chizilgan qatorning sigʻmagan joylari tashlab ketiladi
+  const J = joy(C, DO?.V ?? { paths: [], prog: {} }), M = C.ua ? UA_PLANT : { tree: [5, 2, 0.7], bush: [1.5, 1, 0.5] } as const;
+  const free = (p: XY, [uy, lane, yol]: readonly [number, number, number]) => { const k = C.G.idx(p[0], p[1]); return k >= 0 && !!C.site[k] && !C.water[k] && !C.bld[k] && J.uy(p, uy) >= uy && J.yongin(p, lane) >= lane && J.yol(p, yol) >= yol && J.pad(p, yol) >= yol; };
   const siteA = area(C.G, C.site), d2 = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   let trees = PL.trees.slice(); const shrubs = PL.shrubs.slice(); const decisions = PL.decisions.slice(); let dCan = 0;
   for (const r of rm) {
@@ -168,8 +169,8 @@ export function applyTreeEdits(C: Ctx, PL: Planting, E: Edit[], DO?: DesignOut):
     const sp = (a.sp && ASSORT.find(s => s.lat === a.sp)) || near?.sp || pickSp(undefined, isBig), crown = crownOf(sp.size);
     trees.push({ p: a.p, sp, crown, zone: near?.zone ?? 'ochiq' } as NewTree); dCan += Math.PI * (crown / 2) ** 2;
   }
-  for (const t of comp.trees) { if (!free(t.p, [5, 2, 0.7])) continue; const sp = ASSORT.find(s => s.lat === t.lat); if (!sp) continue; const crown = crownOf(sp.size); trees.push({ p: t.p, sp, crown, zone: 'ochiq' } as NewTree); dCan += Math.PI * (crown / 2) ** 2; }
-  for (const b of comp.shrubs) { if (!free(b.p, [1.5, 1, 0.5])) continue; const sp = ASSORT.find(s => s.lat === b.lat); if (!sp) continue; shrubs.push({ p: b.p, sp, n: b.n }); }
+  for (const t of comp.trees) { if (!free(t.p, M.tree)) continue; const sp = ASSORT.find(s => s.lat === t.lat); if (!sp) continue; const crown = crownOf(sp.size); trees.push({ p: t.p, sp, crown, zone: 'ochiq' } as NewTree); dCan += Math.PI * (crown / 2) ** 2; }
+  for (const b of comp.shrubs) { if (!free(b.p, M.bush)) continue; const sp = ASSORT.find(s => s.lat === b.lat); if (!sp) continue; shrubs.push({ p: b.p, sp, n: b.n }); }
   const counts = { ...PL.counts }; (Object.keys(counts) as (keyof typeof counts)[]).forEach(k => { counts[k] = decisions.filter(d => d === k).length; });
   return { ...PL, trees, shrubs, decisions, counts, canopy1: Math.max(0, PL.canopy1 + dCan / siteA * 100) };
 }

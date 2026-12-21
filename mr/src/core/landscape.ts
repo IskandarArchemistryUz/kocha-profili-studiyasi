@@ -20,6 +20,9 @@ import { fireMouths, reachCarriage, crossing, carriageOf, FIRE_TURN, type FireMo
 const FIRE_R_IN = 6;
 import { limitZones } from './limits';
 import { projNorm } from './projnorm';
+import { pnUA, withPN } from './plannorm';
+import { uaPeople, uaPlayCap, uaFireAllSides, UA_FIRE, UA_GAP, UA_TREE_WALL } from './uanum';
+import { mtmCapacity } from './derive';
 import { fireNet, joinNet, netSplit, uBends, lowLanes, lowNeed, lowRepair, lowSides, routeNet } from './firenet';
 import { fireSpace, type FireSpace } from './fireroute';
 import { fireOutlines, type Outline } from './firefacade';
@@ -81,7 +84,7 @@ export const PLAY_NORM = { bolalar: 0.7, kattalar: 0.1, sport: 2.0, xojalik: 0.3
  */
 export const UA_PLAY_NORM = { bolalar: 0.7, kattalar: 0.2, sport: 2.0, sportMin: 0.2 };
 /** UA: maydonchadan uygacha, m. Sport — табл. 6.4, примітка 1 (10–40 m) quyi chegarasi; bolalar va kattalar — jadvalda masofa yoʻq, ANDOZA */
-const UA_PLAY_D = 10;
+const UA_PLAY_D = UA_GAP.sport;
 /** UA past uylar (≤ 3 qavat): maydonchalar umumiy hududda, butun loyiha aholisiga bitta — kvartallar boʻyicha navbat bilan (п. 6.1.36) */
 interface PlayQuota { rest: number; sport: number; sportMin: number }
 /** maydoncha turlari: 4-jadval + «tajriba» (maktabning oʻquv-tajriba uchastkasi, MTM bogʻi) */
@@ -101,8 +104,8 @@ const SOCIAL_ZONES: Record<'maktab' | 'mtm', Zone[]> = {
 };
 
 /** 06.11 (c62): MTM uchastkasi zonalari — guruhlar soni bino maydonidan (5-ilova: 33 m²/oʻrin), maydonchalar — ANDOZA (social.ts, MTM) */
-export function mtmZones(gfa: number): Zone[] {
-  const cap = Math.floor(gfa / MTM_M2 + 1e-6), g = mtmGroups(Math.max(1, cap));
+export function mtmZones(gfa: number, /** Ukraina: sigʻim uchastkadan (ДБН Б.2.2-12, дод. Е.4) */ uaCap?: number): Zone[] {
+  const cap = uaCap ?? Math.floor(gfa / MTM_M2 + 1e-6), g = mtmGroups(Math.max(1, cap));
   return [{ kind: 'bolalar', minD: 4, share: 0, cap: MTM.play, n: g, a: MTM.play }, { kind: 'sport', minD: 6, share: 0, cap: MTM.sport, n: Math.max(1, Math.ceil(cap / 150)), a: MTM.sport },
     { kind: 'tajriba', minD: 6, share: 0.06, cap: 400 }, { kind: 'xojalik', minD: 10, share: 0, cap: MTM.xojalik, a: MTM.xojalik }];
 }
@@ -210,11 +213,11 @@ function diffSafe(a: Polygon | MultiPolygon, rest: (Polygon | MultiPolygon)[], f
 const rectAt = (c: XY, a: number): XY[] => { const w = Math.min(40, Math.sqrt(a * 1.5)), h = a / w; return [[c[0] - w / 2, c[1] - h / 2], [c[0] + w / 2, c[1] - h / 2], [c[0] + w / 2, c[1] + h / 2], [c[0] - w / 2, c[1] + h / 2]]; };
 
 let memo: { k: unknown[]; v: Yard[] } | null = null;
-const landKey = (doc: Project): unknown[] => [doc.site, doc.buildings, doc.streets, doc.zones, doc.parcels, doc.garages, doc.origin, doc.settings.m2PerPerson, doc.settings.netToGross, doc.keepRings, doc.limits, doc.settings.soil, doc.siteEdges, projNorm(doc)];
+const landKey = (doc: Project): unknown[] => [doc.site, doc.buildings, doc.streets, doc.zones, doc.parcels, doc.garages, doc.origin, doc.settings.m2PerPerson, doc.settings.netToGross, doc.settings.aptNet, doc.keepRings, doc.limits, doc.settings.soil, doc.siteEdges, projNorm(doc)];
 export function landscape(doc: Project): Yard[] {
   const k = landKey(doc);
   if (memo && memo.k.every((x, i) => x === k[i])) return memo.v;
-  const v = landscapeRaw(doc); memo = { k, v }; return v;
+  const v = withPN(projNorm(doc), () => landscapeRaw(doc)); memo = { k, v }; return v;
 }
 /** 18.11 (T2b): keshda boʻlsa — natija, boʻlmasa null (hisoblamaydi; sahna Web Worker natijasini kutadi) */
 export function landscapeCached(doc: Project): Yard[] | null {
@@ -242,7 +245,7 @@ function landscapeRaw(doc: Project): Yard[] {
   const eluSig = doc.limits?.length ? limitZones(doc).elu.map(p => sig(p[0])).join('#') : '';
   // UA past uylar loyihasi: qolgan maydoncha talabi (oldingi kvartallarga joylangani ayiriladi)
   const uaP = projNorm(doc) === 'UA', resid = bl.filter(x => x.b.id && x.b.floors > 0 && resShare(x.b.use, x.b.nonRes) > 0), uaShared = uaP && resid.length > 0 && resid.every(x => x.b.floors <= 3);
-  const popAll = uaShared ? resid.reduce((t, x) => t + area(x.r) * Math.max(0, x.b.floors - x.b.nonRes) * resShare(x.b.use, x.b.nonRes) * doc.settings.netToGross / doc.settings.m2PerPerson, 0) : 0;
+  const popAll = uaShared ? peopleOf(doc, resid) : 0;
   const uaHomes = uaP ? doc.buildings.filter(b => b.floors > 0).map(b => sig(b.footprint.map(fr.toLocal))).join('#') : '';
   const quotaNow = (): PlayQuota | undefined => {
     if (!uaShared) return undefined;
@@ -251,7 +254,7 @@ function landscapeRaw(doc: Project): Yard[] {
   };
   const parkAll = doc.garages.filter(g => g.kind === 'yer_usti' && g.stalls?.length).map(g => ({ g, h: hull([...g.stalls!, ...(g.aisles ?? [])].flat().map(fr.toLocal)) }));
   plan.blocks.forEach((blk, bi) => {
-    const quota = quotaNow(), bsig = `${uaP ? `UA${uaHomes}${quota ? `${quota.rest.toFixed(1)},${quota.sport.toFixed(1)},${quota.sportMin.toFixed(1)}` : ''}|` : ''}${blk.use}|${blk.rings.map(sig).join('/')}|${eluSig}|${stSig}`;   // 04.11: ELU zonasi kvartalda qoladi — yard keshi unga bogʻliq
+    const quota = quotaNow(), bsig = `${uaP ? `UA${doc.settings.aptNet}/${uaHomes}${quota ? `${quota.rest.toFixed(1)},${quota.sport.toFixed(1)},${quota.sportMin.toFixed(1)}` : ''}|` : ''}${blk.use}|${blk.rings.map(sig).join('/')}|${eluSig}|${stSig}`;   // 04.11: ELU zonasi kvartalda qoladi — yard keshi unga bogʻliq
     if (blk.use === 'yashil' || blk.use === 'himoya' || blk.use === 'maydon' || blk.use === 'sport') { const y = cached(`o|${bsig}`, () => openSpace(blk, bi)); if (y) out.push({ ...y, block: bi }); return; }
     if (blk.use === 'maktab' || blk.use === 'mtm') {
       // 31.10 (egasi: «maktab va MTM hududlari landshafti»): uchastka zonalari — andoza (zonalar maydoni meʼyor matnidan emas)
@@ -260,7 +263,7 @@ function landscapeRaw(doc: Project): Yard[] {
       // 06.11 (c62): MTM — har guruhga alohida oʻyin maydonchasi soyabon bilan (ANDOZA), guruhlar soni bino sigʻimidan (5-ilova, 33 m²/oʻrin);
       // bino yoʻq boʻlsa — uchastka zonalari chizilmaydi (boʻsh maydonda «bogʻcha» koʻrinishi chalgʻitadi)
       if (kind === 'mtm' && !ownS.length) return;
-      const zones = kind === 'mtm' ? mtmZones(ownS.reduce((t, x) => t + area(x.r) * x.b.floors, 0)) : SOCIAL_ZONES[kind];
+      const zones = kind === 'mtm' ? mtmZones(ownS.reduce((t, x) => t + area(x.r) * x.b.floors, 0), uaP ? mtmCapacity(blk.area, true) : undefined) : SOCIAL_ZONES[kind];
       const y = cached(`m|${bsig}|${ownS.map(x => sig(x.r) + ':' + x.b.floors).join('#')}`, () => { const z = yardOf(blk, bi, ownS.length ? ownS : [], [], doc, [], undefined, zones); if (!z) return null;
         if (kind === 'mtm') for (const q of z.play) if (q.kind === 'bolalar') q.canopy = canopyOf(q.ring);
         // daraxtlar: uchastka chegarasi boʻylab yashil tasma (chekdan ≤ 10 m) + ichkarida siyrak (har uchinchisi) — ochiq maydon koʻproq qoladi
@@ -348,7 +351,7 @@ export function ugUnion(doc: Project): MultiPolygon {
 }
 /** Grunt daraxt uchun yupqa boʻlsa — stilobat tomidan va yer osti avtoturargohi ustidan daraxtlar olinadi (treesOff — nechtasi); keshdagi hovlilar oʻzgartirilmaydi */
 function soilTrees(doc: Project, ys: Yard[]): Yard[] {
-  if (soilOf(doc) >= SOIL_TREE - 1e-9) return ys;
+  if (projNorm(doc) === 'UA' || soilOf(doc) >= SOIL_TREE - 1e-9) return ys;   // DBN da inshoot ustidagi grunt qalinligi yoʻq — daraxt olinmaydi
   const ug = ugUnion(doc), inUg = (p: XY) => ug.some(poly => pointIn(p, poly as XY[][]));
   return ys.map(y => {
     const keep = y.z ? [] : ug.length ? y.trees.filter(p => !inUg(p)) : y.trees;
@@ -381,10 +384,11 @@ export function docDrive(doc: Project): XY[][][] {
  */
 export function fireStreetSide(doc: Project): (p: XY, n: XY) => 'loyiha' | 'mavjud' | null {
   const drive = docDrive(doc), site = doc.site && doc.siteEdges !== 'qoshni' ? doc.site.rings[0].map(frame(doc.origin).toLocal) : null;
+  const far = projNorm(doc) === 'UA' ? 7.5 : 8.5;   // ДБН Б.2.2-12, п. 15.3.1: 5–7 m
   const dist = (p: XY) => { let m = Infinity; for (const g of drive) { if (g[0] && pointIn(p, [g[0]])) return 0; for (const r of g) m = Math.min(m, ringD(p, r)); } return m; };
   return (p, n) => {
-    if (dist(p) <= 8.5) return 'loyiha';
-    if (site) for (let t = 0; t <= 8.5; t += 0.5) { const q: XY = [p[0] + n[0] * t, p[1] + n[1] * t]; if (!pointIn(q, [site])) return dist(q) > 12 ? 'mavjud' : null; }
+    if (dist(p) <= far) return 'loyiha';
+    if (site) for (let t = 0; t <= far; t += 0.5) { const q: XY = [p[0] + n[0] * t, p[1] + n[1] * t]; if (!pointIn(q, [site])) return dist(q) > 12 ? 'mavjud' : null; }
     return null;
   };
 }
@@ -570,7 +574,7 @@ function lowYard(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], f
   // umumiy hudud (uchastkalardan tashqari): bolalar va kattalar maydonchasi — aholi boʻyicha (4-jadval), joy boʻlsa
   const play: Yard['play'] = [];
   if (doc) {
-    const pop = own.reduce((t, x) => t + area(x.r) * Math.max(0, x.b.floors - x.b.nonRes) * resShare(x.b.use, x.b.nonRes) * doc.settings.netToGross / doc.settings.m2PerPerson, 0);
+    const pop = peopleOf(doc, own);
     const plotMP = tryOp(() => safeUnion(plots.map(p => [close(p.plot)] as Polygon)), [] as MultiPolygon);
     const common = tryOp(() => polygonClipping.difference(B, ...(plotMP.length ? [plotMP] : []), ...own.map(x => [close(x.r)] as Polygon)), [] as MultiPolygon);
     const cR = toMP(common).filter(p => area(p[0]) > 250);
@@ -607,8 +611,8 @@ function lowYard(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], f
  */
 function podiumRoof(pod: Own, towers: Own[], ground: Own[], blk: { rings: XY[][] }, bi: number, z: number, doc: Project): Yard | null {
   const H = (x: Own) => bLevels(doc.settings, x.b).top;
-  const needFire = towers.some(x => (useDef(x.b.use).res > 0 ? H(x) >= 28 : H(x) >= 18));
-  const hmax = Math.max(0, ...towers.map(H)), w = hmax > 46 ? 6 : hmax > 13 ? 4.2 : 3.5;
+  const ua = pnUA(), needFire = towers.some(x => ua ? uaFireAllSides(x.b) : useDef(x.b.use).res > 0 ? H(x) >= 28 : H(x) >= 18);
+  const hmax = Math.max(0, ...towers.map(H)), w = ua ? UA_FIRE.w : hmax > 46 ? 6 : hmax > 13 ? 4.2 : 3.5;
   const ramp = needFire ? rampOf(pod.r, blk.rings[0], ground, z, w, towers) : null;
   const extra: MultiPolygon[] = [];
   if (ramp) {   // rampa yuqori uchidan tom ichiga 14 m ulanish (yoʻlak halqasiga)
@@ -664,6 +668,11 @@ function cached(k: string, f: () => Yard | null): Yard | null {
   const v = f(); CACHE.set(k, v); if (CACHE.size > 600) CACHE.delete(CACHE.keys().next().value!); return v;
 }
 type Own = { b: Building; r: XY[] };
+/** Aholi: Oʻzbekiston — maydon ÷ m²/kishi; Ukraina — xonadonlar × 2,5 (ДБН Б.2.2-12, п. 6.1.5, 6.1.15) */
+function peopleOf(doc: Project, own: Own[]): number {
+  if (projNorm(doc) === 'UA') { const f = uaPeople(doc); return own.reduce((t, x) => t + (x.b.id ? f(x.b, x.r) : 0), 0); }
+  return own.reduce((t, x) => t + area(x.r) * Math.max(0, x.b.floors - x.b.nonRes) * resShare(x.b.use, x.b.nonRes) * doc.settings.netToGross / doc.settings.m2PerPerson, 0);
+}
 
 /**
  * Hovlidagi yongʻin-qutqaruv yoʻlagi (ShNQ 2.07.01-23):
@@ -679,12 +688,14 @@ const LOW_REACH = 8.4;
 const NO_SPACE: FireSpace = { exits: [], reach: () => true, route: () => [] };
 function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arches: Own[] = [], B?: Polygon, roof?: { extra: MultiPolygon[] }, park: Polygon[] = [], street?: FireStreetCtx): { mp: MultiPolygon; w: number; d: number; hmax: number; tall: Own[]; through?: boolean; ends?: FireEnd[]; alley?: { band: MultiPolygon; axis: [XY, XY] }[] } | null {
   const H = (x: Own) => bLevels(st, x.b).top;
+  const ua = pnUA();   // Ukraina: ДБН Б.2.2-12, п. 15.3.1 — 9 qavatdan (jamoat 5) hamma tomondan, pastroq uy bir tomondan; 5–7 / 9–11 m; eni 3,5 m
   // 666-band: F1.3 (turar joy) H ≥ 28 m; stilobat tomida jamoat binolari (F2, F3, F4.2–F4.4) H ≥ 18 m ham
-  const tall = own.filter(x => x.b.floors > 0 && (useDef(x.b.use).res > 0 ? H(x) >= 28 : !!roof && H(x) >= 18));
+  const tall = own.filter(x => x.b.floors > 0 && (ua ? uaFireAllSides(x.b) : useDef(x.b.use).res > 0 ? H(x) >= 28 : !!roof && H(x) >= 18));
   // 666-band, H < 28 m: bitta uzun tomon — koʻchadan yetib boʻlmasa hovlidan (core/firenet.ts lowLanes); saralash — core/fireaccess.ts bilan bir xil
-  const kind = (x: Own) => x.b.gen?.kind, low = roof || !street || !B ? [] : own.filter(x => x.b.floors >= 3 && H(x) < 28 && useDef(x.b.use).res > 0 && !x.b.gen?.plot && x.b.use !== 'yakka' && kind(x) !== 'stilobat' && kind(x) !== 'uy' && kind(x) !== 'taunhaus' && kind(x) !== 'arka' && !((x.b.z0 ?? 0) > 0));
+  const kind = (x: Own) => x.b.gen?.kind, low = roof || !street || !B ? [] : own.filter(x => x.b.floors >= 3 && (ua ? !uaFireAllSides(x.b) : H(x) < 28) && useDef(x.b.use).res > 0 && !x.b.gen?.plot && x.b.use !== 'yakka' && kind(x) !== 'stilobat' && kind(x) !== 'uy' && kind(x) !== 'taunhaus' && kind(x) !== 'arka' && !((x.b.z0 ?? 0) > 0));
   if (!tall.length && !low.length) return null;
-  const hmax = Math.max(...(tall.length ? tall : low).map(H)), w = hmax > 46 ? 6 : hmax > 13 ? 4.2 : 3.5; let d = 9;
+  const hmax = Math.max(...(tall.length ? tall : low).map(H)), w = ua ? UA_FIRE.w : hmax > 46 ? 6 : hmax > 13 ? 4.2 : 3.5; let d = ua ? (hmax > UA_FIRE.lim ? 10 : 6) : 9;
+  const reachMax = ua ? 7.4 : LOW_REACH, al = !ua ? { d: ALLEY_D, lo: 7.5, hi: 10.05 } : hmax > UA_FIRE.lim ? { d: 10.9, lo: 9, hi: 11.05 } : { d: 6.9, lo: 5, hi: 7.05 };
   const buf = (rs: Own[], k: number) => safeUnion(rs.flatMap(x => [[close(x.r)] as Polygon, ...corridor([...x.r, x.r[0]], k)]));
   // yoʻlak uzluksiz halqa boʻlsin: past binolar atrofida ham (mashina aylanib chiqadi), arkalardan yoʻlakka ulanish
   const all = own.filter(x => x.b.floors > 0);
@@ -696,7 +707,7 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     const ob = open(B[0]), parks = park.map(p => open(p[0])), len2 = (S: [XY, XY][]) => S.reduce((t, s) => t + Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), 0);
     const edgeOk = (p: XY, n: XY) => !!street && (street.siteEdges !== 'qoshni' && !!street.site && ringD(p, street.site) < 2 || reachCarriage({ p, n, w }, street.carr) != null);
     // aralash kvartal: koʻcha yetmaydigan past bino ham shu yoʻlakdan foydalanadi — 675-band: baland 8–10 m, past 5–8 m, ikkalasiga 8 m
-    if (tall.length && low.length && street && lowNeed(low.map(x => x.r), all.map(x => x.r), ob, w, edgeOk)) d = 8.1;
+    if (!ua && tall.length && low.length && street && lowNeed(low.map(x => x.r), all.map(x => x.r), ob, w, edgeOk)) d = 8.1;
     let sp: FireSpace | null = null; const space = () => sp ??= fireSpace(all.map(x => x.r), ob, parks, w, edgeOk);
     const tryNet = (ol: Outline[] | null) => {
       let sg = ol ? fireNet(ol.map(x => x.ring), ol.map(() => true), ob, parks, w, d, ol.map(x => x.skip)) : fireNet(all.map(x => x.r), all.map(() => true), ob, parks, w, d), g2 = false, ms: XY[] = [];
@@ -713,7 +724,7 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
     const ols = [fireOutlines(all.map(x => x.r), ob, d + w / 2, 0), fireOutlines(all.map(x => x.r), ob, d + w / 2, 1)];
     // hamma bino murakkab guruhda boʻlsa tanlash yoʻq — bitta tarmoq; aks holda toʻliq tarmoq ham nomzod: u ≥ 5 % qisqa boʻlsa oʻsha olinadi
     // (19.12: qatorlarda torets olib tashlanganda yoʻl uzayib, devorga 3 m gacha yaqinlashgan edi)
-    const cands = !tall.length ? [] : (ols[0].some(x => x.kind === 'minora') ? ols : ols[0].some(x => x.kind === 'lamella') ? ols.slice(0, 1) : []).map(tryNet).filter(c => c.sg.length).sort((a, b) => +b.g2 - +a.g2 || len2(a.sg) - len2(b.sg));
+    const cands = !tall.length || ua ? [] : (ols[0].some(x => x.kind === 'minora') ? ols : ols[0].some(x => x.kind === 'lamella') ? ols.slice(0, 1) : []).map(tryNet).filter(c => c.sg.length).sort((a, b) => +b.g2 - +a.g2 || len2(a.sg) - len2(b.sg));
     // faqat past binolar (H < 28 m): har biriga bitta uzun tomon, yoʻlak cheti devordan 5,5 m, tor oraliqda 5 m (675-band: 5–8 m)
     const lowNet = () => {
       const R = all.map(x => x.r), ls = street ? lowSides(low.map(x => x.r), R, ob, w, LOW_OFF, edgeOk, space()) : null; if (!ls) return null;
@@ -750,9 +761,9 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
       const lo = Math.max(0, Math.min(pr(Bq[0]), pr(Bq[1]))), hi = Math.min(la, Math.max(pr(Bq[0]), pr(Bq[1]))); if (hi - lo < 12) continue;
       const at = (q: number, v: number): XY => [A[0][0] + u[0] * q + n[0] * v, A[0][1] + u[1] * q + n[1] * v];
       const near = (v: number) => Math.min(...[0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9].map(k => wall(at(lo + (hi - lo) * k, v)))) - w / 2;   // oraliq roʻparasidagi bitta nuqta aldamasin
-      const dA = near(0), dB = near(s), W = as + w - (ALLEY_D - dA) - (ALLEY_D - dB);
-      if (dA > 10.05 || dB > 10.05 || dA < 7.5 || dB < 7.5 || W < w || W > ALLEY_MAX) continue;   // ikkala yoʻlak ham oʻz fasadiga xizmat qiladi
-      const a0 = sg * (ALLEY_D - dA - w / 2), b0 = s - sg * (ALLEY_D - dB - w / 2);
+      const dA = near(0), dB = near(s), W = as + w - (al.d - dA) - (al.d - dB);
+      if (dA > al.hi || dB > al.hi || dA < al.lo || dB < al.lo || W < w || W > ALLEY_MAX) continue;   // ikkala yoʻlak ham oʻz fasadiga xizmat qiladi
+      const a0 = sg * (al.d - dA - w / 2), b0 = s - sg * (al.d - dB - w / 2);
       AL.push({ i, j, o: A[0], u, n, lo, hi, s, mid: (a0 + b0) / 2, half: Math.abs(b0 - a0) / 2 });
     }
     // bitta yoʻlak bir joyda faqat bitta alleyaga kiradi (yonma-yon uch yoʻlakda ikki tasma ustma-ust tushmasin) — uzunroq juft afzal
@@ -768,7 +779,7 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
       // yakuniy sirtda (radius, ogʻiz tanlash, alleyadan keyin) yetib borilmagan past bino qolsa — alohida yoʻlak qoʻshiladi
       let oK: MultiPolygon | null = null, oV: { g: XY[][]; b: number[] }[] = [];
       const opened = () => { if (oK !== mp) { oK = mp; oV = mp.map(p => { const g = p.map(open), xs = g[0].map(q => q[0]), ys = g[0].map(q => q[1]); return { g, b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; }); } return oV; };
-      const near = (pts: XY[], n: XY) => pts.every(p => !!street.side?.(p, n) || opened().some(({ g, b }) => p[0] >= b[0] - LOW_REACH - 1e-6 && p[0] <= b[2] + LOW_REACH + 1e-6 && p[1] >= b[1] - LOW_REACH - 1e-6 && p[1] <= b[3] + LOW_REACH + 1e-6 && (pointIn(p, g) || g.some(r => ringD(p, r) <= LOW_REACH))));
+      const near = (pts: XY[], n: XY) => pts.every(p => !!street.side?.(p, n) || opened().some(({ g, b }) => p[0] >= b[0] - reachMax - 1e-6 && p[0] <= b[2] + reachMax + 1e-6 && p[1] >= b[1] - reachMax - 1e-6 && p[1] <= b[3] + reachMax + 1e-6 && (pointIn(p, g) || g.some(r => ringD(p, r) <= reachMax))));
       // tarmoq oʻqlarining yakuniy sirtda qolgan qismlari — yangi yoʻlak faqat shularga ulanadi
       const inMp = () => segs.flatMap(([a, b]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (t: number): XY => [a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l], out: [XY, XY][] = []; let s = -1;
         for (let t = 0; t <= l + 1; t += 1) { const ok = t <= l && opened().some(({ g }) => pointIn(at(t), g)); if (ok && s < 0) s = t; if (!ok && s >= 0) { if (t - 1 - s >= 3) out.push([at(s), at(t - 1)]); s = -1; } } return out; });
@@ -1165,7 +1176,7 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
     if (fire?.mp.length) free = diffSafe(free, [fire.mp], free);
     if (!free.length) return null;
     // aholi (shu kvartal binolari)
-    const pop = own.reduce((t, x) => t + area(x.r) * Math.max(0, x.b.floors - x.b.nonRes) * resShare(x.b.use, x.b.nonRes) * doc.settings.netToGross / doc.settings.m2PerPerson, 0);
+    const pop = peopleOf(doc, own);
     // nomzod nuqtalar: erkin hududda, binolardan uzoqligi bilan
     // 04.11 (egasi, VMQ 1050): ELU muhofaza zonasida maydonchalar (15 «г») va daraxtlar (17 «в» — egasining roziligisiz) yoʻq, maysa — mumkin
     const eluMP: MultiPolygon = doc.limits?.length ? limitZones(doc).elu.map(p => p.map(close)) as MultiPolygon : [];
@@ -1271,7 +1282,7 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
       const p: XY = [x + ((Math.round(y) * 7) % 3) - 1, y + ((Math.round(x) * 5) % 3) - 1];
       if (!gR.some(q => pointIn(p, q)) || tk.some(q => pointIn(p, q))) continue;
       if (eluMP.length && toMP(eluMP).some(q => pointIn(p, q))) continue;
-      if (own.some(o => ringD(p, o.r) < (useDef(o.b.use).res > 0 ? 10 : 5))) continue;
+      if (own.some(o => ringD(p, o.r) < (pnUA() ? UA_TREE_WALL : useDef(o.b.use).res > 0 ? 10 : 5))) continue;
       if (fire && Math.min(...fire.tall.map(o => ringD(p, o.r))) < fire.d + fire.w + 1) continue;   // 676-band: yoʻlak va bino orasida daraxt qatori yoʻq
       trees.push(p);
     }
@@ -1299,7 +1310,7 @@ export function greenBalance(doc: Project, yards: Yard[]): { blocksGreen: number
   let yardGreen = 0, yardPlay = 0, ugGreen = 0, stGreen = 0, stPlay = 0;
   const greenBlocks = new Set(plan.blocks.map((b, i) => b.use === 'yashil' ? i : -1).filter(i => i >= 0));
   const ug = ugUnion(doc);
-  const capped = (y: Yard) => { const pp = y.areas.play + y.areas.paths; return pp <= 0.3 * y.areas.block ? pp : 0.3 * y.areas.block; };
+  const uaB = projNorm(doc) === 'UA', capped = (y: Yard) => { const pp = y.areas.play + y.areas.paths; if (uaB) return uaPlayCap(y.areas.green, pp); return pp <= 0.3 * y.areas.block ? pp : 0.3 * y.areas.block; };
   // yashil kvartal butunlay hisoblangan — uning hovli eskizi (yoʻlaklar, maysa) ikkinchi marta qoʻshilmaydi
   for (const y of yards) {
     if (greenBlocks.has(y.block) || y.social) continue;

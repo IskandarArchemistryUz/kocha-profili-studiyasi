@@ -2,6 +2,7 @@
  * Bogʻshunos — hisob worker'i: tahlil (context + analyze), uch variant (targets + design), albom (buildAlbom).
  * Holat worker ichida saqlanadi (Ctx toʻrlari katta — asosiy oqimga faqat natija va GeoJSON qaytadi).
  */
+import { parkNorm } from './parknorm';
 import type { BgData, BgSite, Variant, XY } from './types';
 import { context, analyze, type Ctx, type Analysis } from './analyze';
 import { design, VARS, type DesignOut } from './design';
@@ -67,7 +68,7 @@ const D: Partial<Record<'A' | 'B' | 'C', DesignOut>> = {};
 /** qoʻlda tahrirlar (22.12: har variantning oʻziniki) — har hisobda oʻsha asl variantga qayta qoʻllanadi; yangi hudud yoki yangi variantlarda boʻshaydi */
 let EDITS: Partial<Record<'A' | 'B' | 'C', Edit[]>> = {};
 const eds = (k: 'A' | 'B' | 'C'): Edit[] => EDITS[k] ?? [];
-const ed = (k: 'A' | 'B' | 'C'): DesignOut | undefined => { const DO = D[k] && C ? applyEdits(C, D[k]!, eds(k)) : D[k]; if (DO && C && A) DO.V.qc = qc(C, A, DO, { hovli: isHovli(), pop: hovliPop, pods: hovliPods }); return DO; };
+const ed = (k: 'A' | 'B' | 'C'): DesignOut | undefined => { const DO = D[k] && C ? applyEdits(C, D[k]!, eds(k)) : D[k]; if (DO && C && A) DO.V.qc = qc(C, A, DO, { norm: parkNorm(site!, isHovli()), hovli: isHovli(), pop: hovliPop, pods: hovliPods }); return DO; };
 const plantE = (k: 'A' | 'B' | 'C', DO: DesignOut) => applyTreeEdits(C!, plant(C!, A!, DO, cls!), eds(k), DO);
 /** vertikal rejalash: tepalik va pogʻona zonalari (qoʻlda chizilgan) → yangi relyef; Ctx nusxasi E2 bilan */
 const vert = (k: 'A' | 'B' | 'C'): VOut | null => { if (!C) return null; const ins = eds(k).flatMap((e, i) => (e.t === 'zone' && (e.kind === 'tepalik' || e.kind === 'sohil_pogona') ? [{ kind: e.kind as VKind, ring: e.ring, h: e.h, i }] : [])); return ins.length ? grade(C, ins) : null; };
@@ -98,14 +99,14 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
       hovliPop = isHovli() ? data.pop.reduce((s, c) => s + c.n, 0) : 0; hovliProg = undefined;
       if (isHovli()) { const CC = C, pl = CC.G.u8(); for (const p of CC.playgrounds) fillMPoly(CC.G, pl, p); const z = (k: string) => { const m = CC.G.u8(); for (const q of CC.mrZones ?? []) if (q.k === k) fillMPoly(CC.G, m, q.mp); return area(CC.G, m); };
         hovliHave = { bolalar: area(CC.G, pl), kattalar: z('kattalar'), sport: area(CC.G, ex), xojalik: z('xojalik') }; }
-      const sug = isHovli() ? suggestHovli(hovliPop, hovliHave, A.areaHa) : suggest(site.kind, A.areaHa, A.visitors.N1, { pitch: area(C.G, ex), play: C.playgrounds.length, tarixiy: !!site.tarixiy });
+      const sug = isHovli() ? suggestHovli(hovliPop, hovliHave, A.areaHa, ((n) => ({ play: n.play, tab: n.playTab }))(parkNorm(site, true))) : suggest(site.kind, A.areaHa, A.visitors.N1, { pitch: area(C.G, ex), play: C.playgrounds.length, tarixiy: !!site.tarixiy });
       if (isHovli()) hovliProg = sug.prog;
       out({ t: 'analyzed', A, geo: { trees: G.trees(C), classes: G.classes(C, cls), slope: G.slope(C) }, sug, fixed: (C.fixed ?? []).map(f => ({ name: f.name, t: f.t })) });
     } else if (m.t === 'design') {
       if (!site || !data || !C || !A) throw new Error('Avval tahlil');
       const T = targets(C, data), G = toGeo(site), V: Record<string, Variant> = {}, geo: Record<string, unknown> = {}; EDITS = {};
       hovliPods = T.attr.filter(a => a.name.startsWith('Turar joy (podyezd')).map(a => a.p);
-      for (const vd of VARS) { out({ t: 'progress', msg: `${vd.name}…` }); const R = design(C, A, T.attr, T.inner, vd, { prog: m.prog ?? hovliProg, progUser: !!m.prog, kind: site.kind, tarixiy: !!site.tarixiy, hovli: isHovli(), pods: hovliPods }); R.V.qc = qc(C, A, R, { hovli: isHovli(), pop: hovliPop, pods: hovliPods }); D[vd.id] = R; V[vd.id] = R.V; geo[vd.id] = G.variant(R.V); }
+      for (const vd of VARS) { out({ t: 'progress', msg: `${vd.name}…` }); const R = design(C, A, T.attr, T.inner, vd, { prog: m.prog ?? hovliProg, progUser: !!m.prog, kind: site.kind, tarixiy: !!site.tarixiy, hovli: isHovli(), pods: hovliPods }); R.V.qc = qc(C, A, R, { norm: parkNorm(site, isHovli()), hovli: isHovli(), pop: hovliPop, pods: hovliPods }); D[vd.id] = R; V[vd.id] = R.V; geo[vd.id] = G.variant(R.V); }
       out({ t: 'designed', V, geo, why: T.why });
     } else if (m.t === 'plant') {
       const DO = ed(m.chosen); if (!site || !C || !A || !cls || !DO) throw new Error('Avval variantlar');

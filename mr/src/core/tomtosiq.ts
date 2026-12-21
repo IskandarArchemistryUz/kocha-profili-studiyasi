@@ -9,6 +9,8 @@
  * balandligidan qatʼiy nazar toʻsiq; 7-ilova, 12-band — sport maydonchalari 4 m gacha metall toʻr bilan.
  * ShNQ 2.08.01-24, 180-band: tomdagi toʻsiq kamida 1,2 m.
  */
+import { projNorm } from './projnorm';
+import { uaRoofRail } from './uanum';
 import { bLevels } from './levels';
 import { useDef } from './uses';
 import { roofUseOf, shapeOf } from './roof';
@@ -29,6 +31,11 @@ export const exploited = (b: Pick<Building, 'roof' | 'roofUse'>): boolean => { c
 
 export interface FenceRow { id: string; need: number; have: number; status: 'pass' | 'review' | 'fail' | 'na'; why: string }
 export function roofFence(doc: Project): FenceRow[] {
+  // Ukraina: ДБН В.1.1-7:2016, п. 8.12 — toʻsiq kerakmi; balandligi ДСТУ Б В.2.6-49 ga yuborilgan (DBN da son yoʻq): need 0, holat «koʻrib chiqish»
+  if (projNorm(doc) === 'UA') return doc.buildings.map(b => {
+    const top = bLevels(doc.settings, b).top, have = fenceH(b), flat = shapeOf(b.roof) === 'tekis', on = uaRoofRail(top, flat, flat && exploited(b));
+    return { id: b.id, need: 0, have, status: on ? 'review' : 'na', why: on ? 'tom toʻsigʻi kerak (ДБН В.1.1-7:2016, п. 8.12); balandligi — ДСТУ Б В.2.6-49' : '' };
+  });
   return doc.buildings.map(b => {
     const top = bLevels(doc.settings, b).top, have = fenceH(b), flat = shapeOf(b.roof) === 'tekis', res = useDef(b.use).res > 0 && b.use !== 'yakka';
     if (flat && exploited(b)) return { id: b.id, need: 1.2, have, status: have >= 1.2 - 1e-6 ? 'pass' : 'fail', why: 'foydalaniladigan tom — kamida 1,2 m (65, 353-bandlar; ShNQ 2.08.01-24, 180)' };

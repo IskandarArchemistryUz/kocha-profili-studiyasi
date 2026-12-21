@@ -10,6 +10,7 @@
 import { adgHalf, adgMaxHHalf, ADG_SRC, dbnMaxH, dbnSep, UA_LOW_H, type NormSet } from '../norms/sets';
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import type { XY } from './geo';
+import { pnUA } from './plannorm';
 import { signedArea, obb2 } from './geo';
 import { openRing } from './offset';
 import type { GenSection } from './generator';
@@ -195,7 +196,7 @@ export function assignEnds(S: GenSection[], obs: Obstacle3[], D: number, floorH:
         if (pin(p, o.ring) || edgeShared(a, b, o.ring)) { best = 0; break; }
         const t = rayAny(m, n, o.ring); if (t < best) { best = t; hb = o.h; }
       }
-      if (best < Math.max(6, (H(s) + hb) * 0.3)) blind.push(i);
+      if (best < (pnUA() ? dbnSep(H(s), false) : Math.max(6, (H(s) + hb) * 0.3))) blind.push(i);   // Ukraina: torets — faqat yongʻin oraligʻi (ДБН Б.2.2-12, табл. 15.2)
     }
     if (blind.length) s.blind = blind; else delete s.blind;
   });

@@ -5,6 +5,8 @@ import { context, analyze, type Ctx, type Analysis } from '../../src/bogshunos/a
 import { design, VARS, type DesignOut } from '../../src/bogshunos/design';
 import { targets } from '../../src/bogshunos/od';
 import { suggestHovli } from '../../src/bogshunos/dastur';
+import { parkNorm } from '../../src/bogshunos/parknorm';
+import { projNorm } from '../../src/core/projnorm';
 import { h4Areas } from '../../src/bogshunos/nazorat';
 import { frame } from '../../src/core/geo';
 import type { Project } from '../../src/core/doc';
@@ -28,7 +30,7 @@ export interface Hovli { site: BgSite; data: BgData; C: Ctx; A: Analysis; cls: U
 export async function hovliMalumot(doc: Project, id: string): Promise<{ site: BgSite; data: BgData; uylar: XY[][] }> {
   const c = mrCandidates(doc).find(x => x.id === id)!, X = (await mrCtx(doc, id))!, ring = c.ring as LL[];
   const o: LL = [+(ring.reduce((a, p) => a + p[0], 0) / ring.length).toFixed(7), +(ring.reduce((a, p) => a + p[1], 0) / ring.length).toFixed(7)], F = frame(o);
-  const site = { name: c.name, place: 'Toshkent', origin: o, boundary: ring.map(p => F.toLocal(p) as XY), kind: 'turarjoy', tarixiy: false, rekonstruksiya: false, src: `MR ${id}` } as BgSite;
+  const site = { name: c.name, place: 'Toshkent', origin: o, boundary: ring.map(p => F.toLocal(p) as XY), kind: 'turarjoy', tarixiy: false, rekonstruksiya: false, src: `MR ${id}`, ...(projNorm(doc) === 'UA' ? { ua: true } : {}) } as BgSite;
   const d: BgData = { at: '', osm: [], trees: [], dem: null, pop: [], popSrc: '', nets: [], tu: [] }; mergeMr(d, X, F);
   return { site, data: d, uylar: X.blds.map(b => b.ring.map(q => F.toLocal(q) as XY)) };
 }
@@ -36,7 +38,7 @@ export async function hovli(doc: Project, id: string): Promise<Hovli> {
   const { site, data, uylar } = await hovliMalumot(doc, id), C = context(site, data), { A, cls } = analyze(site, data, C, OPT), T = targets(C, data);
   const pods = T.attr.filter(a => a.name.startsWith('Turar joy (podyezd')).map(a => a.p), pop = data.pop.reduce((s, c) => s + c.n, 0);
   const have = h4Areas({ bolalar: C.playgrounds.flat(), sport_mavjud: C.pitches.flat(), ...Object.fromEntries((C.mrZones ?? []).map(z => [z.k, z.mp])) });
-  const prog = suggestHovli(pop, have, A.areaHa).prog;
+  const N = parkNorm(site, true), prog = suggestHovli(pop, have, A.areaHa, { play: N.play, tab: N.playTab }).prog;
   const DO = Object.fromEntries(VARS.map(v => [v.id, design(C, A, T.attr, T.inner, v, { prog, kind: site.kind, hovli: true, pods })])) as Hovli['DO'];
   return { site, data, C, A, cls, pods, pop, uylar, DO };
 }
