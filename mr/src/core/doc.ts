@@ -155,7 +155,7 @@ export interface Parcel { id: string; block: string; rings: Ring[]; use: Use; /*
 export interface ManualPoi { id: string; kind: 'mtm' | 'maktab' | 'poliklinika' | 'dorixona' | 'savdo' | 'sport' | 'mahalla' | 'bekat' | 'metro'; at: LngLat; name?: string }
 
 /** Saqlangan kamera koʻrinishi (mahalliy metr, three.js oʻqlari: y — yuqoriga, z = −shimol) */
-export interface SavedView { id: string; name: string; mode: 'plan' | 'axo' | 'persp'; pos: [number, number, number]; target: [number, number, number]; zoom: number; lens: number; twoPoint: boolean; frame: string }
+export interface SavedView { id: string; name: string; mode: 'plan' | 'axo' | 'persp'; pos: [number, number, number]; target: [number, number, number]; zoom: number; lens: number; twoPoint: boolean; frame: string; /** 21.12: koʻrinadigan maydonning yarim balandligi, m (reja, akso) — masshtab shundan tiklanadi; eski koʻrinishlarda yoʻq */ half?: number }
 
 export interface ZoneLabel { id: string; at: LngLat; use: Use; /** 02.11: funksiya turi (logistika: tarqatish, sovutgich, …) */ sub?: string; /** shu kvartal uchun oxirgi generator parametrlari */ gen?: Record<string, unknown> }
 
@@ -558,7 +558,7 @@ export function migrate(raw: unknown): Project {
     .map((x: any) => ({ id: x.id, kind: x.kind, at: [x.at[0], x.at[1]] as LngLat, ...(typeof x.name === 'string' && x.name ? { name: x.name.slice(0, 120) } : {}) }));
   const v3 = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every(isNum);
   const views: SavedView[] = (Array.isArray(d.views) ? d.views : []).filter((x: any) => x && typeof x.id === 'string' && v3(x.pos) && v3(x.target) && ['plan', 'axo', 'persp'].includes(x.mode))
-    .map((x: any) => ({ id: x.id, name: String(x.name ?? 'Koʻrinish').slice(0, 60), mode: x.mode, pos: [...x.pos] as [number, number, number], target: [...x.target] as [number, number, number], zoom: isNum(x.zoom) && x.zoom > 0 ? x.zoom : 1, lens: isNum(x.lens) && x.lens >= 10 && x.lens <= 200 ? x.lens : 35, twoPoint: x.twoPoint === true, frame: typeof x.frame === 'string' ? x.frame : 'erkin' }));
+    .map((x: any) => ({ id: x.id, name: String(x.name ?? 'Koʻrinish').slice(0, 60), mode: x.mode, pos: [...x.pos] as [number, number, number], target: [...x.target] as [number, number, number], zoom: isNum(x.zoom) && x.zoom > 0 ? x.zoom : 1, lens: isNum(x.lens) && x.lens >= 10 && x.lens <= 200 ? x.lens : 35, twoPoint: x.twoPoint === true, frame: typeof x.frame === 'string' ? x.frame : 'erkin', ...(isNum(x.half) && x.half > 0 ? { half: x.half } : {}) }));
   return {
     schema: SCHEMA, id: d.id, name: d.name,
     created: typeof d.created === 'string' ? d.created : new Date().toISOString(),
