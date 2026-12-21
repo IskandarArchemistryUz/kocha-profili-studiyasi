@@ -15,7 +15,7 @@ import { useDef, resShare } from './uses';
 import { planApartments } from './apartments';
 import { jobsFrom } from './jobs';
 import { tieredGfa } from './tiers';
-import { landscape, greenBalance, yardHard, PLAY_NORM, soilOf, SOIL_RHO } from './landscape';
+import { landscape, greenBalance, yardHard, PLAY_NORM, UA_PLAY_NORM, soilOf, SOIL_RHO } from './landscape';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { roofUseOf } from './roof';
 import { roofBalance, roofBoxes, type RoofBal, type RoofBox } from './tomust';
@@ -325,8 +325,8 @@ export function derive(doc: Project): Derived {
   // 05.11: 90-band — sport majmuasi boʻlsa bolalar, kattalar, sport; chang boʻronli hududda yopiq inshoot boʻlsa xoʻjalik — ikki baravargacha (×0,5)
   const p90 = s.play90 ?? {}, kS = p90.sport ? 0.5 : 1, kD = p90.dust ? 0.5 : 1;
   const playNeed0 = population * (PLAY_NORM.bolalar + PLAY_NORM.kattalar + PLAY_NORM.sport + PLAY_NORM.xojalik);
-  // Ukraina: ДБН Б.2.2-12:2019, табл. 6.4 — bolalar 0,7 + kattalar 0,2 m²/kishi (norms/ua: ua-play-64 bilan bir xil)
-  const playNeed = ua ? population * 0.9 : population * ((PLAY_NORM.bolalar + PLAY_NORM.kattalar + PLAY_NORM.sport) * kS + PLAY_NORM.xojalik * kD), playGot = yards.reduce((t, y) => t + (y.social ? 0 : y.areas.play), 0);
+  // Ukraina: ДБН Б.2.2-12:2019, табл. 6.4 — bolalar 0,7 + kattalar 0,2 + sport 2,0 m²/kishi (norms/ua: ua-play-64, ua-sport-64 bilan bir xil)
+  const playNeed = ua ? population * (UA_PLAY_NORM.bolalar + UA_PLAY_NORM.kattalar + UA_PLAY_NORM.sport) : population * ((PLAY_NORM.bolalar + PLAY_NORM.kattalar + PLAY_NORM.sport) * kS + PLAY_NORM.xojalik * kD), playGot = yards.reduce((t, y) => t + (y.social ? 0 : y.areas.play), 0);
   const playRoof = yards.reduce((t, y) => t + (!y.social && y.z ? y.areas.play : 0), 0);
   const combs = yards.flatMap(y => y.social ? [] : y.play.filter(q => q.comb)), playComb = combs.length, playCombSmall = combs.filter(q => q.area < 150 - 0.5).length;   // maktab / MTM maydonchalari — 4-jadval talabiga kirmaydi
   return { antresol, umnBlocks, umn, housing82,

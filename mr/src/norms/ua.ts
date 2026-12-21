@@ -16,6 +16,7 @@ import { limitChecks } from '../core/limitcheck';
 import { isActive, limitZones } from '../core/limits';
 import { useDef } from '../core/uses';
 import { computePlan, pointIn } from '../core/plan';
+import { UA_PLAY_NORM } from '../core/landscape';
 import { homeIds, rowGroups } from '../core/lowhome';
 import { bLevels } from '../core/levels';
 import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from '../core/seysmik';
@@ -41,8 +42,8 @@ export const uaLowFire = (doc: Pick<Project, 'settings'>): number => UA_FIRE_NEE
 export const uaFacadeGap = (floors: number): number => floors <= 3 ? 15 : 20;
 /** Табл. 10.5 — постійні місця на квартиру (2+ кімнати): центральна 1,00 / серединна 0,80 / периферійна 0,50; гостьові 0,15 */
 export const UA_PARK = { central: 1.0, middle: 0.8, periphery: 0.5, guest: 0.15 } as const;
-/** Табл. 6.4 — майданчики, m²/особу: дитячі 0,7; відпочинку дорослих 0,2 (п. 6.1.36: садибна забудова — до −30 %) */
-export const UA_PLAY = { kids: 0.7, adults: 0.2 } as const;
+/** Табл. 6.4 — майданчики, m²/особу: дитячі 0,7; відпочинку дорослих 0,2 (п. 6.1.36: садибна забудова — до −30 %); фізкультура 2,0/0,2 */
+export const UA_PLAY = { kids: UA_PLAY_NORM.bolalar, adults: UA_PLAY_NORM.kattalar, sport: UA_PLAY_NORM.sport, sportMin: UA_PLAY_NORM.sportMin } as const;
 
 const live = (doc: Project) => doc.buildings.filter(b => b.floors > 0);
 /** Yakka yoki bloklangan past uy (≤ 3 qavat) */
@@ -110,8 +111,18 @@ export const UA_RULES: Rule[] = [
       // 6.1.36: −30 % faqat yakka va bloklangan uylar hududida va faqat bolalar maydonchasiga
       const need = d.population * (UA_PLAY.kids + UA_PLAY.adults), low = live(doc).length > 0 && live(doc).every(b => uaLow(doc, b));
       const least = low ? d.population * (UA_PLAY.kids * 0.7 + UA_PLAY.adults) : need;
-      return { status: d.playGot >= need - 0.5 ? 'pass' : d.playGot >= least - 0.5 ? 'review' : 'fail', value: d.playGot, unit: 'm²', limit: `${Math.round(need)} (0,9 m²/kishi)`,
+      const got = d.playGot - d.playSport;   // sport maydonchasi bu talabni yopmaydi — ua-sport-64
+      return { status: got >= need - 0.5 ? 'pass' : got >= least - 0.5 ? 'review' : 'fail', value: got, unit: 'm²', limit: `${Math.round(need)} (0,9 m²/kishi)`,
         note: `Bolalar 0,7 + kattalar 0,2 m²/kishi (6.4-jadval). ${low ? `Yakka va bloklangan uylarda bolalar qismini 30 % gacha kamaytirish mumkin (6.1.36) — ${Math.round(least)} m² dan kam boʻlsa «mos emas».` : 'Kamaytirish (6.1.36) faqat yakka va bloklangan uylar hududida.'}` };
+    },
+  },
+  {
+    id: 'ua-sport-64', title: 'Jismoniy tarbiya maydonchalari (DBN)', source: src('табл. 6.4, п. 6.1.36'),
+    evaluate(d) {
+      if (d.population <= 0) return { status: 'na', unit: 'm²', note: 'Aholi yoʻq.' };
+      const need = d.population * UA_PLAY.sport, least = d.population * UA_PLAY.sportMin, got = d.playSport;
+      return { status: got >= need - 0.5 ? 'pass' : got >= least - 0.5 ? 'review' : 'fail', value: got, unit: 'm²', limit: `${Math.round(need)} (2,0 m²/kishi)`,
+        note: `Jismoniy tarbiya 2,0 m²/kishi (6.4-jadval). 0,2 m²/kishi (${Math.round(least)} m²) — faqat mavzega xizmat qiladigan, sport maydonchali koʻkalamzor zona bor va cheklangan foydalanishdagi koʻkalamzor 6 m²/kishi boʻlsa.` };
     },
   },
   {

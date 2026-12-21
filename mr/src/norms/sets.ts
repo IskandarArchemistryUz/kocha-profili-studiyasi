@@ -24,7 +24,7 @@ export type Level = 'majburiy' | 'tavsiya' | 'andoza' | 'ochiq' | 'tekshirilmaga
  *  tekshirilmagan — qiymat DBN dan, lekin qoʻllanish sharti (zona, yongʻin darajasi, derazali fasad) loyihada maʼlum emas.
  */
 export const UA_LEVEL: Readonly<Record<string, Level>> = {
-  'ua-cover-62': 'majburiy', 'ua-redline-6117': 'majburiy', 'ua-green-82': 'majburiy', 'ua-play-64': 'majburiy',
+  'ua-cover-62': 'majburiy', 'ua-redline-6117': 'majburiy', 'ua-green-82': 'majburiy', 'ua-play-64': 'majburiy', 'ua-sport-64': 'majburiy',
   'ua-fire-152': 'tekshirilmagan', 'ua-gap-6118': 'tekshirilmagan', 'ua-park-105': 'majburiy', 'ua-density-66': 'tavsiya',
   'ua-park-106': 'majburiy', 'ua-radius': 'majburiy', 'ua-szz-510': 'majburiy', 'ua-water-88': 'majburiy',
   'ua-seis-g1': 'majburiy', 'ua-seis-len': 'majburiy', 'ua-seis-6124': 'majburiy',

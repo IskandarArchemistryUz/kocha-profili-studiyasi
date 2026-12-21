@@ -79,7 +79,7 @@ describe('UA meʼyorlar toʻplami (prototip)', () => {
     expect([2, 3, 4, 9].map(uaFacadeGap)).toEqual([15, 15, 20, 20]);
     expect([0, 1, 2, 3].map(c => uaLowFire({ settings: { fireLow: c } } as never))).toEqual([6, 8, 15, 15]);
     const base = load(), d = derive(base), need = d.population * 0.9;
-    const at = (doc: typeof base, playGot: number) => uaResults({ ...d, playGot }, doc).find(r => r.id === 'ua-play-64')!.status;
+    const at = (doc: typeof base, playGot: number) => uaResults({ ...d, playGot, playSport: 0 }, doc).find(r => r.id === 'ua-play-64')!.status;
     const low = { ...base, buildings: base.buildings.filter(b => b.floors > 0).map(b => ({ ...b, floors: 2, use: 'yakka' as const })) }, high = { ...low, buildings: low.buildings.map(b => ({ ...b, floors: 9, use: 'turar' as const })) };
     expect(at(low, need * 0.8)).toBe('review'); expect(at(high, need * 0.8)).toBe('fail'); expect(at(low, need * 0.72)).toBe('fail');
     expect(uaResults({ ...d, avgFloors: 4.2 }, base).find(r => r.id === 'ua-cover-62')!.limit).toBe('≤ 45');

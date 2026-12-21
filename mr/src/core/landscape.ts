@@ -19,6 +19,7 @@ import { fireMouths, reachCarriage, crossing, carriageOf, FIRE_TURN, type FireMo
 /** ogʻiz ichkarisidagi toʻgʻri davomi uzunligi uchun (yumaloqlash radiusi bilan bir xil) */
 const FIRE_R_IN = 6;
 import { limitZones } from './limits';
+import { projNorm } from './projnorm';
 import { fireNet, joinNet, netSplit, uBends, lowLanes, lowNeed, lowRepair, lowSides, routeNet } from './firenet';
 import { fireSpace, type FireSpace } from './fireroute';
 import { fireOutlines, type Outline } from './firefacade';
@@ -71,6 +72,18 @@ function openSpace(blk: { rings: XY[][]; area: number; use: string; centroid: XY
 }
 
 export const PLAY_NORM = { bolalar: 0.7, kattalar: 0.1, sport: 2.0, xojalik: 0.3 };
+/**
+ * 21.12.2026 — Ukraina loyihasi: ДБН Б.2.2-12:2019 (Зміна № 1), табл. 6.4, m²/kishi, soʻzma-soʻz: «Для ігор дітей дошкільного і молодшого
+ * шкільного віку — 0,7»; «Для відпочинку дорослого населення — 0,2»; «Для занять фізкультурою* — 2,0/0,2».
+ * * «За наявності озелененої зони з майданчиками для занять фізкультурою їхню площу в межах прибудинкових територій слід передбачати за
+ * нормою 0,2 м2 на одну особу у разі дотримання нормативу зелених насаджень обмеженого користування 6 м2 на одну особу».
+ * sportMin — shu shartli qiymat. Xoʻjalik maydonchasi (примітка 2) — «можна облаштовувати», majburiy emas: avtomatik qoʻyilmaydi.
+ */
+export const UA_PLAY_NORM = { bolalar: 0.7, kattalar: 0.2, sport: 2.0, sportMin: 0.2 };
+/** UA: maydonchadan uygacha, m. Sport — табл. 6.4, примітка 1 (10–40 m) quyi chegarasi; bolalar va kattalar — jadvalda masofa yoʻq, ANDOZA */
+const UA_PLAY_D = 10;
+/** UA past uylar (≤ 3 qavat): maydonchalar umumiy hududda, butun loyiha aholisiga bitta — kvartallar boʻyicha navbat bilan (п. 6.1.36) */
+interface PlayQuota { rest: number; sport: number; sportMin: number }
 /** maydoncha turlari: 4-jadval + «tajriba» (maktabning oʻquv-tajriba uchastkasi, MTM bogʻi) */
 export type PlayKind = keyof typeof PLAY_NORM | 'tajriba';
 const RES_USES = new Set(['turar', 'aralash', 'yakka']);   // 02.11: «Yakka uylar» zonasida ham uchastka, bogʻ va panjara (egasi: «uchastkasi koʻrinmayapti»)
@@ -197,7 +210,7 @@ function diffSafe(a: Polygon | MultiPolygon, rest: (Polygon | MultiPolygon)[], f
 const rectAt = (c: XY, a: number): XY[] => { const w = Math.min(40, Math.sqrt(a * 1.5)), h = a / w; return [[c[0] - w / 2, c[1] - h / 2], [c[0] + w / 2, c[1] - h / 2], [c[0] + w / 2, c[1] + h / 2], [c[0] - w / 2, c[1] + h / 2]]; };
 
 let memo: { k: unknown[]; v: Yard[] } | null = null;
-const landKey = (doc: Project): unknown[] => [doc.site, doc.buildings, doc.streets, doc.zones, doc.parcels, doc.garages, doc.origin, doc.settings.m2PerPerson, doc.settings.netToGross, doc.keepRings, doc.limits, doc.settings.soil, doc.siteEdges];
+const landKey = (doc: Project): unknown[] => [doc.site, doc.buildings, doc.streets, doc.zones, doc.parcels, doc.garages, doc.origin, doc.settings.m2PerPerson, doc.settings.netToGross, doc.keepRings, doc.limits, doc.settings.soil, doc.siteEdges, projNorm(doc)];
 export function landscape(doc: Project): Yard[] {
   const k = landKey(doc);
   if (memo && memo.k.every((x, i) => x === k[i])) return memo.v;
@@ -227,9 +240,18 @@ function landscapeRaw(doc: Project): Yard[] {
   // 12.12: yongʻin yoʻlagi ogʻizlari loyiha koʻchalariga va uchastka chegarasiga bogʻliq (pruneMouths) — hovli keshi ham
   const stSig = doc.streets.map(s => `${s.profile}:${sig(s.axis.map(fr.toLocal))}`).join('#') + '|' + (doc.site ? sig(doc.site.rings[0].map(fr.toLocal)) : '') + '|' + (doc.siteEdges ?? '');
   const eluSig = doc.limits?.length ? limitZones(doc).elu.map(p => sig(p[0])).join('#') : '';
+  // UA past uylar loyihasi: qolgan maydoncha talabi (oldingi kvartallarga joylangani ayiriladi)
+  const uaP = projNorm(doc) === 'UA', resid = bl.filter(x => x.b.id && x.b.floors > 0 && resShare(x.b.use, x.b.nonRes) > 0), uaShared = uaP && resid.length > 0 && resid.every(x => x.b.floors <= 3);
+  const popAll = uaShared ? resid.reduce((t, x) => t + area(x.r) * Math.max(0, x.b.floors - x.b.nonRes) * resShare(x.b.use, x.b.nonRes) * doc.settings.netToGross / doc.settings.m2PerPerson, 0) : 0;
+  const uaHomes = uaP ? doc.buildings.filter(b => b.floors > 0).map(b => sig(b.footprint.map(fr.toLocal))).join('#') : '';
+  const quotaNow = (): PlayQuota | undefined => {
+    if (!uaShared) return undefined;
+    let r = 0, s = 0; for (const y of out) if (!y.social) for (const q of y.play) { if (q.kind === 'sport') s += q.area; else r += q.area; }
+    return { rest: Math.max(0, popAll * (UA_PLAY_NORM.bolalar + UA_PLAY_NORM.kattalar) - r), sport: Math.max(0, popAll * UA_PLAY_NORM.sport - s), sportMin: Math.max(0, popAll * UA_PLAY_NORM.sportMin - s) };
+  };
   const parkAll = doc.garages.filter(g => g.kind === 'yer_usti' && g.stalls?.length).map(g => ({ g, h: hull([...g.stalls!, ...(g.aisles ?? [])].flat().map(fr.toLocal)) }));
   plan.blocks.forEach((blk, bi) => {
-    const bsig = `${blk.use}|${blk.rings.map(sig).join('/')}|${eluSig}|${stSig}`;   // 04.11: ELU zonasi kvartalda qoladi — yard keshi unga bogʻliq
+    const quota = quotaNow(), bsig = `${uaP ? `UA${uaHomes}${quota ? `${quota.rest.toFixed(1)},${quota.sport.toFixed(1)},${quota.sportMin.toFixed(1)}` : ''}|` : ''}${blk.use}|${blk.rings.map(sig).join('/')}|${eluSig}|${stSig}`;   // 04.11: ELU zonasi kvartalda qoladi — yard keshi unga bogʻliq
     if (blk.use === 'yashil' || blk.use === 'himoya' || blk.use === 'maydon' || blk.use === 'sport') { const y = cached(`o|${bsig}`, () => openSpace(blk, bi)); if (y) out.push({ ...y, block: bi }); return; }
     if (blk.use === 'maktab' || blk.use === 'mtm') {
       // 31.10 (egasi: «maktab va MTM hududlari landshafti»): uchastka zonalari — andoza (zonalar maydoni meʼyor matnidan emas)
@@ -266,7 +288,7 @@ function landscapeRaw(doc: Project): Yard[] {
       const rest = own.filter(x => !x.b.gen?.plot), plotPolys = withPlot.map(x => [close(x.b.gen!.plot!.map(q => fr.toLocal(q)))] as Polygon);
       if (!rest.length) return;
       const yk = `rm|${bsig}|${rest.map(x => `${x.b.floors},${x.b.nonRes},${x.b.use},${sig(x.r)}`).join('#')}|${withPlot.map(x => sig(x.r)).join('#')}|${doc.settings.m2PerPerson}|${doc.settings.netToGross}`;
-      const yr = cached(yk, () => { const y = yardOf(blk, bi, rest, [...parkIn.map(q => [close(q.h)] as Polygon), ...plotPolys], doc, arches); if (y) y.entries = entriesOf(blk.rings[0], rest, arches); return y; });
+      const yr = cached(yk, () => { const y = yardOf(blk, bi, rest, [...parkIn.map(q => [close(q.h)] as Polygon), ...plotPolys], doc, arches, undefined, undefined, quota); if (y) y.entries = entriesOf(blk.rings[0], rest, arches); return y; });
       if (yr) out.push({ ...yr, block: bi });
       return;
     }
@@ -280,7 +302,7 @@ function landscapeRaw(doc: Project): Yard[] {
       if (y) { roofs.push({ ...y, block: bi }); if (y.ramp && !y.ramp.inside) ramps.push([close(y.ramp.ring)]); }
     }
     const key = `r|${bsig}|${arches.map(x => sig(x.r)).join('#')}|${doc.settings.m2PerPerson}|${doc.settings.netToGross}|${own.map(x => `${x.b.floors},${x.b.nonRes},${x.b.use},${sig(x.r)}`).join('#')}|${parkIn.map(p => sig(p.h)).join('#')}`;
-    const y0 = cached(key + `|${ramps.map(r => sig(open(r[0]))).join('#')}`, () => { const y = yardOf(blk, bi, own, [...parkIn.map(p => [close(p.h)] as Polygon), ...ramps], doc, arches); if (y) y.entries = entriesOf(blk.rings[0], own, arches); return y; });
+    const y0 = cached(key + `|${ramps.map(r => sig(open(r[0]))).join('#')}`, () => { const y = yardOf(blk, bi, own, [...parkIn.map(p => [close(p.h)] as Polygon), ...ramps], doc, arches, undefined, undefined, quota); if (y) y.entries = entriesOf(blk.rings[0], own, arches); return y; });
     if (y0) out.push({ ...y0, block: bi });
     out.push(...roofs);
   });
@@ -553,7 +575,7 @@ function lowYard(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], f
     const common = tryOp(() => polygonClipping.difference(B, ...(plotMP.length ? [plotMP] : []), ...own.map(x => [close(x.r)] as Polygon)), [] as MultiPolygon);
     const cR = toMP(common).filter(p => area(p[0]) > 250);
     for (const kind of ['bolalar', 'kattalar'] as const) {
-      const need = pop * PLAY_NORM[kind]; if (need < 30) continue;
+      const need = pop * (projNorm(doc) === 'UA' ? UA_PLAY_NORM : PLAY_NORM)[kind]; if (need < 30) continue;
       let done = false;
       for (const poly of cR) {
         if (done) break;
@@ -1127,7 +1149,7 @@ export function entriesOf(outer: XY[], own: Own[], arches: Own[]): Entry[] {
   }
   return out;
 }
-function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], park: Polygon[], doc: Project, arches: Own[] = [], roof?: { extra: MultiPolygon[] }, zones?: Zone[]): Yard | null {
+function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], park: Polygon[], doc: Project, arches: Own[] = [], roof?: { extra: MultiPolygon[] }, zones?: Zone[], quota?: PlayQuota): Yard | null {
     const B: Polygon = blk.rings.map(close);
     const fp = safeUnion(own.map(x => [close(x.r)] as Polygon));
     // binolar atrofidagi 3 m trotuar
@@ -1179,11 +1201,45 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
       return false;
     };
     const freeA = mpArea(free);
+    /** UA: hi dan lo gacha kichrayib, eng katta sigʻadigan maydoncha; 1,5 m qadam, 12 yoʻnalish — kichik joy ham topiladi */
+    const frU = frame(doc.origin), homes = projNorm(doc) === 'UA' ? doc.buildings.filter(b => b.floors > 0).map(b => b.footprint.map(frU.toLocal)) : [];   // qoʻshni kvartal uylari ham
+    const fit = (kind: PlayKind, hi: number, lo: number, comb = false): number => {
+      if (hi < 5 || lo > hi + 1e-6) return 0;
+      const st = Math.max(1.5, Math.sqrt((x1 - x0) * (y1 - y0) / 12000)), pts: { p: XY; d: number }[] = [];
+      for (let x = x0 + st / 2; x < x1; x += st) for (let y = y0 + st / 2; y < y1; y += st) {
+        const p: XY = [x, y]; if (!freeR.some(q => pointIn(p, q)) || play.some(t => pointIn(p, [t.ring]))) continue;
+        const d = Math.min(...homes.map(o => ringD(p, o))); if (d > UA_PLAY_D) pts.push({ p, d });
+      }
+      pts.sort((a, b) => b.d - a.d);
+      for (let a = hi; ; a = Math.max(lo, a * 0.98)) {
+        const w = Math.min(40, Math.sqrt(a * 1.5)), h = a / w;
+        for (const c of pts) {
+          if (c.d < UA_PLAY_D + h / 2 - 0.01) break;
+          for (let i = 0; i < 12; i++) {
+            const t = i * Math.PI / 12, ux = Math.cos(t), uy = Math.sin(t), at = (k: number, m: number): XY => [c.p[0] + ux * k * w / 2 - uy * m * h / 2, c.p[1] + uy * k * w / 2 + ux * m * h / 2];
+            const r = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], edge = [...r, at(0, -1), at(1, 0), at(0, 1), at(-1, 0)];
+            if (!edge.every(q => freeR.some(f => pointIn(q, f)))) continue;
+            if (homes.some(o => edge.some(q => ringD(q, o) < UA_PLAY_D) || o.some(q => ringD(q, r) < UA_PLAY_D))) continue;
+            // boshqa maydonchadan kamida 2 m
+            if (play.some(z => edge.some(q => ringD(q, z.ring) < 2) || z.ring.some(q => pointIn(q, [r]) || ringD(q, r) < 2))) continue;
+            const poly: Polygon = [close(r)]; if (tryOp(() => mpArea(polygonClipping.intersection(poly, freePlay)), 0) < a * 0.99) continue;
+            play.push({ kind, ring: r, need: hi, area: a, kit: playKit(kind, r), ...(comb ? { comb: true as const } : {}) }); taken = taken.length ? safeUnion([taken, poly]) : [poly]; return a;
+          }
+        }
+        if (a <= lo + 1e-6) return 0;
+      }
+    };
     // 31.10: bolalar maydonchasi birinchi (aks holda katta sport maydoni joyni egallab, bolalar maydonchasi tushmay qolardi)
     if (zones) for (const z of zones) for (let k = 0; k < (z.n ?? 1); k++) place(z.kind, z.minD, z.a ?? Math.min(z.cap, freeA * z.share), z.a ?? Math.min(z.cap, freeA * z.share));   // maktab / MTM uchastkasi zonalari (andoza)
     // 04.11 (egasi: «katta hovlida maydonchalar 4–5 emas, ~2 ta»): bolalar va kattalar dam olish maydonchasi — bitta (bolalar oʻyin + oʻrindiqlar,
     // maydon 4-jadval yigʻindisi, masofa — qattiqrogʻi, 10 m), keyin sport; xoʻjalik maydonchasi — alohida (20 m, 4-jadval)
     // 05.11: ShNQ 2.07.01-23, 91-band — birlashtirilgan maydoncha «150 m² dan kam boʻlmasligi lozim»: sigʻmasa — bolalar va kattalar alohida
+    else if (projNorm(doc) === 'UA') {
+      // табл. 6.4: bolalar + kattalar (0,9) birga, sport 2,0 — sigʻmasa 0,2 gacha; ShNQ 91-band (≥ 150 m²) bu yerda ishlamaydi
+      const q = quota ?? { rest: pop * (UA_PLAY_NORM.bolalar + UA_PLAY_NORM.kattalar), sport: pop * UA_PLAY_NORM.sport, sportMin: pop * UA_PLAY_NORM.sportMin };
+      fit('bolalar', q.rest, Math.min(q.rest, quota ? 30 : q.rest * 0.4), true);   // sigʻmagan qismi — keyingi kvartalda
+      const s = Math.min(q.sport, Math.max(q.sportMin, freeA * 0.3)); fit('sport', s, Math.min(s, q.sportMin > 0.5 ? q.sportMin : s * 0.4));
+    }
     else {
       const nb = pop * (PLAY_NORM.bolalar + PLAY_NORM.kattalar);
       if (!(nb >= 15 && place('bolalar', 10, Math.max(freeA * 0.28, Math.min(150, freeA * 0.5)), Math.max(150, nb), 150, true))) { place('bolalar', 10, freeA * 0.245); place('kattalar', 6, freeA * 0.035); }
