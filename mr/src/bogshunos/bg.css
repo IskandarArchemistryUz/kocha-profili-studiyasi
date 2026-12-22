@@ -33,6 +33,7 @@ body.bg-body{overflow:hidden;font-size:14px;line-height:1.45}
 .bg-var{padding:8px 10px;border-radius:12px;background:var(--grouped);display:flex;flex-direction:column;gap:6px;border:1.5px solid transparent}
 .bg-var.on{border-color:var(--ink)}
 .bg-var .hd{display:flex;justify-content:space-between;align-items:center;border:0;background:transparent;padding:0;cursor:pointer;color:var(--ink);font-size:13.5px;text-align:left}
+.bg-var-st{display:flex;gap:4px;flex-shrink:0}
 .bg-var .mx{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--ink-2)}
 .bg-items{margin:0;padding-left:18px;font-size:12px}.bg-items li span{display:block;color:var(--muted);font-size:11px}
 

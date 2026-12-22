@@ -54,7 +54,7 @@ test('bolalar maydoni: xavfsizlik zonalari bir-birini kesmaydi va blokdan chiqma
 import { qc } from '../../src/bogshunos/nazorat';
 import { Grid } from '../../src/bogshunos/grid';
 test('loyiha tekshiruvi: ustma-ust va chegaradan chiqqan elementlar xato; toza loyihada xato yoʻq', () => {
-  const G = new Grid(-60, -60, 2, 60, 60), C: any = { G, site: G.u8().fill(1), water: G.u8(), bld: G.u8() };
+  const G = new Grid(-60, -60, 2, 60, 60), C: any = { G, site: G.u8().fill(1), water: G.u8(), bld: G.u8(), uylar: [] };
   for (let k = 0; k < G.n; k++) { const x = -60 + (k % 60) * 2 + 1; if (x > 50) C.site[k] = 0; }
   const A: any = { areaHa: 1.2, minOk: true, minHa: 0.5, toilets: 1, visitors: { N1: 800, perHa: 40, q: 100 } };
   const hard = G.u8(); for (let k = 0; k < G.n; k++) { const y = -60 + Math.floor(k / 60) * 2 + 1; if (Math.abs(y) < 2) hard[k] = 1; }
