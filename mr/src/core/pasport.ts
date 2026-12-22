@@ -14,7 +14,7 @@ export const TOZA: Record<string, { c: number; en: string }> = {
   qatnov: { c: 0x55585e, en: 'dark grey = asphalt carriageway' },
   parkovka: { c: 0x8f939c, en: 'mid grey strip along the carriageway = parking lane' },
   trotuar: { c: 0xcdbfa6, en: 'beige = paved footpath, pedestrians only' },
-  yashil: { c: 0x7fae5a, en: 'green = lawn, nothing on it except the trees shown' },
+  yashil: { c: 0x7fae5a, en: 'green = lawn, only the trees shown, empty lawn stays empty' },
   velo: { c: 0xb5563f, en: 'brick red = cycle track' },
   avtobus: { c: 0x8f4a42, en: 'dark red = bus lane' },
   tramvay: { c: 0x74706a, en: 'warm grey = tram track' },
@@ -44,13 +44,13 @@ export function pasport(doc: Pick<Project, 'streets' | 'garages' | 'limits'>, bo
   const pk = prof.filter(p => p.parts.some(x => x.k === 'parkovka')).length, ochiqP = doc.garages.some(g => g.kind === 'yer_usti');
   // 1) mashina va parkovka — eng koʻp uchragan xato
   if (!pk && !ochiqP) out.push('NO PARKING in this project: no parking bays, no car park, no parked cars; the few cars only drive on the dark grey asphalt.');
-  else out.push(`Parked cars ONLY in ${[pk ? 'the mid grey parking lanes along the carriageway' : '', ochiqP ? 'the marked open car park' : ''].filter(Boolean).join(' and ')}; no other parking, no cars on lawns or footpaths.`);
+  else out.push(`Parked cars ONLY in ${[pk ? 'the mid grey parking lanes along the carriageway' : '', ochiqP ? 'the marked open car park' : ''].filter(Boolean).join(' and ')}; ${pk && pk < prof.length ? 'streets without that strip have none, only a few moving cars' : 'no other parking'}; no cars on lawns or footpaths.`);
   // 2) suv: faqat ochigʻi; usti yopilgani — oddiy yer
   const oc = ochiqSuv(doc.limits), yo = yopiqSuv(doc.limits);
-  if (oc.length) { const kan = oc.filter(l => !l.rings?.length); out.push(`Open water exactly where blue is shown${kan.length ? ` (canal about ${m1(Math.max(...kan.map(suvEn)))} m wide, passing under the streets)` : ''}, nowhere else.`); }
+  if (oc.length) { const kan = oc.filter(l => !l.rings?.length); out.push(`Open water exactly where blue is shown${kan.length ? ` (canal about ${m1(Math.max(...kan.map(suvEn)))} m wide, in culverts under the level streets)` : ''}, nowhere else${kan.length > 1 ? '; every blue strip is a separate canal: never merge or widen them, keep the lawn between' : ''}.`); }
   else out.push(yo.length ? 'The canal here runs in a covered underground channel: no visible water.' : 'No water, canal or pond.');
   // 3) qoʻshilmasin
-  out.push('DO NOT ADD anything missing in the input: balconies, solar panels, canopies, zebra crossings, extra paths, roads, fences, sports or play areas, neighbouring buildings, text.');
+  out.push('DO NOT ADD anything missing in the input: extra trees, bridges, balconies, solar panels, canopies, zebra crossings, extra paths, roads, fences, sports or play areas, neighbouring buildings, text.');
   if (doc.limits?.some(l => l.kind === 'elu' && isActive(l) && l.poles?.length && l.elu !== 'kabel' && l.elu !== 'demontaj')) out.push('Thin lines on poles = existing overhead power line, keep it.');
   // 4) ranglar izohi
   const key = Object.entries(TOZA).filter(([k]) => has.has(k)).map(([, v]) => v.en);

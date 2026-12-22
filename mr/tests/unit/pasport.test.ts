@@ -21,6 +21,22 @@ describe('loyiha pasporti (22.12): modelga nima bor va nima yoʻqligi', () => {
     expect(pasport(doc([], [{ ...suv(), status: 'buziladi' }]), [])).toContain('No water');
     expect(suvEn(suv())).toBe(5);
   });
+  // 22.12 AI sinovi (dron): yonma-yon ikki kanal bitta keng kanalga qoʻshilib, boʻsh maysaga daraxt ekilgan, uzoqda koʻprik paydo boʻlgan
+  it('bir nechta kanal: har biri alohida va oʻz enida, orasi maysa; bitta kanalda bu gap yoʻq', () => {
+    const G = 'every blue strip is a separate canal: never merge or widen them, keep the lawn between';
+    expect(pasport(doc([], [suv(), { ...suv(), id: 'k2' }]), [])).toContain(G);
+    expect(pasport(doc([], [suv()]), [])).not.toContain(G);
+  });
+  // oʻsha sinov: parkovka bir koʻchada bor, lekin model uni parkovkasiz koʻchaga ham qoʻygan
+  it('parkovka faqat baʼzi koʻchalarda boʻlsa, qolgan koʻchada mashina turmasligi aytiladi', () => {
+    const G = 'streets without that strip have none, only a few moving cars';
+    expect(pasport(doc(['mahalla-15', 'turar-20']), [])).toContain(G);
+    expect(pasport(doc(['turar-20']), [])).not.toContain(G);
+  });
+  it('kanal koʻcha tagidan quvurda oʻtadi, qoʻshimcha koʻprik va daraxt taqiqlanadi', () => {
+    const t = pasport(doc(['mahalla-15'], [suv()]), ['yashil']);
+    expect(t).toContain('in culverts under the level streets'); expect(t).toContain('extra trees, bridges'); expect(t).toContain('empty lawn stays empty');
+  });
   it('server chegarasi: hint + pasport ≤ 1500, kadr tavsifi butun, gap yarmida kesilmaydi, muhimi qoladi', () => {
     const h = 'x'.repeat(870) + '.', t = hintBilan(h, doc(['mahalla-15', 'turar-20', 'tuman-40']), Object.keys(TOZA));
     expect(t.length).toBeLessThanOrEqual(MAX_HINT); expect(t.startsWith(h)).toBe(true); expect(t.endsWith('.')).toBe(true);
