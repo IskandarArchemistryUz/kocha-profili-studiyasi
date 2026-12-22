@@ -1,0 +1,1 @@
+export{v as landscape}from"./landscape-DKVMlMLk.js";

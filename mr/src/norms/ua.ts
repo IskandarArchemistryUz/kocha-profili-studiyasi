@@ -20,6 +20,9 @@ import { homeIds, rowGroups } from '../core/lowhome';
 import { bLevels } from '../core/levels';
 import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from '../core/seysmik';
 import { closestSeg, needSeg, type Result, type Rule, type Source } from './rules';
+import { deadEnds } from '../core/streetends';
+import { uaEvNeed, uaShelterArea, uaShelterPersons, UA_SHELTER_MIN } from '../core/uacd';
+import { UA_ZONE_RATE } from '../core/parking';
 
 const DBN = 'ДБН Б.2.2-12:2019';
 const ED = '2019, Зміна № 1 (актуалізована редакція)';
@@ -133,12 +136,15 @@ export const UA_RULES: Rule[] = [
   },
   {
     id: 'ua-park-105', title: 'Avtomobil joylari (DBN)', source: src('табл. 10.5, п. 10.8.1'),
-    evaluate(d) {
+    evaluate(d, doc) {
       if (d.apartments <= 0) return { status: 'na', unit: 'joy', note: 'Xonadonlar yoʻq.' };
       const need = d.parkingParts.kvartiralar ?? 0;   // core/parking: parkingNeedUA — bir xonali kvartira 0,5 koeffitsiyent bilan
       if (need <= 0) return { status: 'na', unit: 'joy', note: 'Yakka va bloklangan uylar — mashina oʻz uchastkasida.' };
-      return { status: d.parkingProv >= need ? 'pass' : 'review', value: d.parkingProv, unit: 'joy', limit: `≥ ${need}`,
-        note: `Xonadonga: markaziy zona 1,00 / oʻrta 0,80 / chekka 0,50 + mehmonlar 0,15 (10.5-jadval). Zona shahar bosh rejasidan olinadi — prototipda «chekka» (eng kichik talab) olindi (TEKSHIRILMAGAN). Bir xonali kvartira — 0,5 koeffitsient.` };
+      const z = doc.settings.uaZone;
+      if (!z) return { status: 'review', value: d.parkingProv, unit: 'joy', limit: `≥ ${need}`,
+        note: 'Xonadonga: markaziy zona 1,00 / oʻrta 0,80 / chekka 0,50 + mehmonlar 0,15 (10.5-jadval). Shahar zonasi tanlanmagan — talab «chekka» (eng kichik) boʻyicha; zonani bosh rejadan oling («Qoʻshimcha» → «Shahar zonasi»). Bir xonali kvartira — 0,5 koeffitsient.' };
+      return { status: d.parkingProv >= need ? 'pass' : 'fail', value: d.parkingProv, unit: 'joy', limit: `≥ ${need}`,
+        note: `Tanlangan zona: xonadonga ${nm(UA_ZONE_RATE[z], 2)} joy + mehmonlar 0,15 (10.5-jadval). Bir xonali kvartira — 0,5 koeffitsient.` };
     },
   },
   {
@@ -178,13 +184,15 @@ export const UA_RULES: Rule[] = [
     },
   },
   {
-    id: 'ua-water-88', title: 'Qirgʻoq himoya tasmasi va ELU zonasi', source: { doc: 'Водний кодекс України; постанова КМУ № 1455 (27.12.2022)', clause: 'ст. 88, 89', edition: 'amaldagi tahrir', verified: false },
+    id: 'ua-water-88', title: 'Qirgʻoq himoya tasmasi va ELU zonasi', source: { doc: 'Водний кодекс України; постанова КМУ № 1455 (27.12.2022)', clause: 'ст. 88, 89; п. 7', edition: 'amaldagi tahrir', verified: true },
     evaluate(_d, doc) {
       const ls = (doc.limits ?? []).filter(l => isActive(l) && (l.kind === 'suv' || l.kind === 'elu'));
       if (!ls.length) return { status: 'na', unit: 'ta', note: 'Uchastkada suv obyekti yoki elektr liniyasi kiritilmagan.' };
       const c = limitChecks(doc), w = c.suv.filter(x => x.shore), e = c.elu, bids = [...new Set([...w, ...e].map(x => x.bid))];
       return { status: w.length || e.length ? 'fail' : 'pass', value: bids.length, unit: 'bino', limit: '0', ...(bids.length ? { where: { bids } } : {}),
-        note: `Himoya tasmasida (katta daryo va koʻl 100 m, oʻrta daryo 50 m, kichik 25 m; qiyalik 3° dan katta boʻlsa — ikki barobar) ${w.length} ta bino, elektr liniyasi zonasida ${e.length} ta bino.` };
+        note: [`Himoya tasmasida (katta daryo va koʻl 100 m, oʻrta daryo 50 m, kichik 25 m; qiyalik 3° dan katta boʻlsa — ikki barobar) ${w.length} ta bino, elektr liniyasi zonasida ${e.length} ta bino.`,
+          ...(ls.some(l => l.kind === 'suv' && (l.suv?.t ?? 'daryo') !== 'bezak' && (l.suv?.t ?? 'daryo') !== 'kanal' && l.slope == null && l.qir == null) ? ['Qirgʻoq qiyaligi kiritilmagan — tasma bir barobar olindi; qiyalikni syomkadan kiriting.'] : []),
+          ...(ls.some(l => l.kind === 'elu') ? ['ELU muhofaza zonasi chetki simdan (КМУ № 1455): 1–20 kV — 10 m, 35 kV — 15 m, 110 kV — 20 m.'] : [])].join(' ') };
     },
   },
   {
@@ -225,6 +233,49 @@ export const UA_RULES: Rule[] = [
       if (!bs.length) return { status: 'na', unit: 'ball', note: 'Turar joy binolari yoʻq.' };
       const bad = ball >= 9;
       return { status: bad ? 'fail' : 'pass', value: ball, unit: 'ball', limit: '< 9', ...(bad ? { where: { bids: bs.map(b => b.id) } } : {}), note: '9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi; 7–8 ballda 4 qavatdan baland uy — ДБН В.1.1-12 boʻyicha.' };
+    },
+  },
+  {
+    id: 'ua-ev-10834', title: 'Elektromobil quvvatlash joylari (DBN)', source: src('п. 10.8.34'),
+    evaluate(d, doc) {
+      if (d.parkingProv <= 0) return { status: 'na', unit: 'joy', note: 'Avtoturargoh joylari yoʻq.' };
+      const need = uaEvNeed(d.parkingProv), ev = doc.settings.uaEv;
+      if (ev == null) return { status: 'review', unit: 'joy', limit: `≥ ${need}`, note: `Joylarning kamida 10 % i elektromobil quvvatlash uchun (Зміна № 1, 01.01.2026 dan): ${d.parkingProv} joydan ${need} ta. Loyihadagi soni kiritilmagan («Qoʻshimcha» → «Elektromobil joylari»).` };
+      return { status: ev >= need ? 'pass' : 'fail', value: ev, unit: 'joy', limit: `≥ ${need}`, note: `Joylarning kamida 10 % i elektromobil quvvatlash uchun (Зміна № 1, 01.01.2026 dan): ${d.parkingProv} joydan ${need} ta.` };
+    },
+  },
+  {
+    id: 'ua-shelter-618', title: 'Pana (укриття): sigʻimi va maydoni (DBN)', source: { doc: 'ДБН В.2.2-5:2023; Закон України № 3038-VI', clause: 'п. 6.18, 7.3.1, дод. Б; ст. 31 ч. 10', edition: '2023; Закон — 10.02.2026 tahriri', verified: true },
+    evaluate(d, doc) {
+      const n = Math.round(uaShelterPersons(d, doc));
+      if (n <= 0) return { status: 'na', unit: 'm²', note: 'Koʻp kvartirali uylar yoʻq — yakka va bloklangan uylarga pana talabi qoʻyilmaydi (ст. 31 ч. 10).' };
+      if (n <= UA_SHELTER_MIN) return { status: 'na', unit: 'm²', note: `Koʻp kvartirali uylarda doimiy yashovchilar ${n} kishi (50 dan koʻp emas) — pana majburiy emas (ст. 31 ч. 10).` };
+      const need = uaShelterArea(n);
+      return { status: 'review', value: need, unit: 'm²', limit: `≥ ${need}`,
+        note: `Pana doimiy yashovchilarning 100 % ini sigʻdiradi: talab ${need} m² (${n} × 0,6 m², asosiy xona, yoʻlaklarsiz). Joyi (yertoʻla, stilobat yoki avtoturargoh-pana) keyingi bosqichda; navbatlarga boʻlinsa, pana birinchi navbatda (п. 5.6).` };
+    },
+  },
+  {
+    id: 'ua-drive-6120', title: 'Proyezd qatnov qismining eni (DBN)', source: { doc: 'ДБН Б.2.2-12:2019; ДБН В.2.3-5:2018', clause: 'п. 6.1.20; табл. 5.1', edition: ED, verified: false },
+    evaluate(_d, doc) {
+      const rows = doc.streets.map(st => { const p = profileById(st.profile), q = p.parts.filter(x => x.k === 'qatnov'), w = q.reduce((t, x) => t + x.w, 0), lanes = q.reduce((t, x) => t + (x.lanes ?? 0), 0) || (w >= 4.5 ? 2 : 1); return { p, w, lanes }; })
+        .filter(r => r.p.cat === 'otish' && r.w > 0);
+      if (!rows.length) return { status: 'na', unit: 'm', note: 'Loyihada proyezd (kvartal ichi yoʻli) yoʻq.' };
+      const st = (r: { w: number; lanes: number }) => { const [lo, hi] = r.lanes >= 2 ? [5.5, 6] : [3.5, 4]; return r.w < lo - 1e-6 ? 2 : r.w < hi - 1e-6 ? 1 : 0; };
+      const worst = Math.max(...rows.map(st)), min = Math.min(...rows.map(r => r.w)), bad = rows.filter(r => st(r) === 2).length, mid = rows.filter(r => st(r) === 1).length;
+      return { status: worst === 2 ? 'fail' : worst === 1 ? 'review' : 'pass', value: min, unit: 'm', limit: '≥ 5,5 / 6,0 m',
+        note: `Ikki polosali proyezd: ≥ 5,5 m (Б.2.2-12, п. 6.1.20), ≥ 6,0 m (В.2.3-5, табл. 5.1); bir polosali: ≥ 3,5 / 4,0 m. Proyezdlar: ${rows.length}, tor: ${bad}, 6,0 m dan tor: ${mid}.` };
+    },
+  },
+  {
+    id: 'ua-deadend-1536', title: 'Berk proyezd: uzunligi va burilish maydonchasi (DBN)', source: { doc: DBN, clause: 'п. 15.3.6, 6.1.20', edition: ED, verified: false },
+    evaluate(_d, doc) {
+      const des = deadEnds(doc);
+      if (!des.length) return { status: 'na', note: 'Loyiha koʻchalarida berk uch yoʻq.' };
+      const long = des.filter(e => e.len > 150 + 1e-6), miss = des.filter(e => !e.has), tee = des.filter(e => e.has === 'T');
+      const bad = [...new Set([...long, ...miss])], st = bad.length ? 'fail' : tee.length ? 'review' : 'pass';
+      return { status: st, value: Math.round(Math.max(...des.map(e => e.len))), unit: 'm', limit: '≤ 150 m', ...(bad.length || tee.length ? { where: { pts: [...bad, ...tee].map(e => e.p) } } : {}),
+        note: `Berk proyezd ≤ 150 m; oxirida halqa R ≥ 10 m (oʻq boʻyicha) yoki 12 × 12 m maydoncha (п. 15.3.6); T simon 12 × 4 m — faqat siqiq sharoitda (п. 6.1.20). Berk uchlar: ${des.length}, uzun: ${long.length}, maydonchasiz: ${miss.length}, T simon: ${tee.length}.` };
     },
   },
 ];

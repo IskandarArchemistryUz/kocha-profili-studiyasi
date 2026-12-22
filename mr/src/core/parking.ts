@@ -62,17 +62,22 @@ export function parkingNeed(x: { apartments?: number; tashkent?: boolean; ofisGf
 }
 /**
  * Ukraina: ДБН Б.2.2-12:2019 (Зміна № 1), табл. 10.5 va 10.7, «не менше» qatorlari.
- *  - kvartira (2+ xonali): chekka zona 0,50 + mehmonlar 0,15; bir xonali — 0,5 koeffitsiyent. Zona bosh rejadan olinadi — hozircha chekka (eng kichik talab, norms/ua: ua-park-105);
+ *  - kvartira (2+ xonali): markaziy zona 1,00 / oʻrta 0,80 / periferiya 0,50 + mehmonlar 0,15; bir xonali — 0,5 koeffitsiyent.
+ *    Zona — settings.uaZone (bosh rejadan); tanlanmagan boʻlsa periferiya (eng kichik talab) va ua-park-105 — koʻrib chiqish (22.12);
  *  - savdo zali: 100–500 m² — 100 m² ga 1, 500–2000 — 2, 2000–5000 — 3, undan katta — 5; ofis va maishiy xizmat — 100 xodim va tashrifchiga 5;
  *  - maktab, bogʻcha — 100 xodimga 5; mehmonxona — 100 nomerga 10.
  *  ANDOZA (jadvalda maydon ↔ odam nisbati yoʻq): ofis va xizmatda 10 m² ga 1 kishi, maktabda 10 oʻquvchiga va bogʻchada 5 bolaga 1 xodim. Park (tashrifchi soni nomaʼlum) va poliklinika (qator yoʻq) hisoblanmaydi.
  */
-export function parkingNeedUA(x: Parameters<typeof parkingNeed>[0] & { /** shundan bir xonali */ one?: number }): Record<string, number> {
-  const n = Math.max(0, x.apartments ?? 0), one = Math.min(n, x.one ?? 0), c = (v: number) => Math.ceil(v - 1e-9);
+/** ДБН Б.2.2-12, табл. 10.5: doimiy joylar 2+ xonali kvartiraga, zona boʻyicha; mehmon joylari — 0,15 */
+export const UA_ZONE_RATE = { markaz: 1.0, orta: 0.8, chekka: 0.5 } as const;
+export const UA_GUEST_RATE = 0.15;
+export type UaZone = keyof typeof UA_ZONE_RATE;
+export function parkingNeedUA(x: Parameters<typeof parkingNeed>[0] & { /** shundan bir xonali */ one?: number; /** табл. 10.5 zonasi (yoʻq — periferiya) */ zone?: UaZone }): Record<string, number> {
+  const n = Math.max(0, x.apartments ?? 0), rate = UA_ZONE_RATE[x.zone ?? 'chekka'] + UA_GUEST_RATE, one = Math.min(n, x.one ?? 0), c = (v: number) => Math.ceil(v - 1e-9);
   const hall = (a: number) => a < 100 ? 0 : c(a / 100 * (a <= 500 ? 1 : a <= 2000 ? 2 : a <= 5000 ? 3 : 5));
   const bi = (x.builtIn ?? []).map(a => a * SALES_SHARE), trades = x.tradeAreas ?? (x.tradeArea != null ? [x.tradeArea] : []);
   const out: Record<string, number> = {
-    kvartiralar: c((n - one + one * 0.5) * 0.65), ofis: c((x.ofisGfa ?? 0) / 10 * 0.05), savdo: [...trades, ...bi].reduce((t, a) => t + hall(a), 0), xizmat: c(bi.reduce((t, a) => t + (a < 100 ? a : 0), 0) / 10 * 0.05),
+    kvartiralar: c((n - one + one * 0.5) * rate), ofis: c((x.ofisGfa ?? 0) / 10 * 0.05), savdo: [...trades, ...bi].reduce((t, a) => t + hall(a), 0), xizmat: c(bi.reduce((t, a) => t + (a < 100 ? a : 0), 0) / 10 * 0.05),
     maktab: c((x.school ?? 0) / 10 * 0.05), mtm: c((x.mtm ?? 0) / 5 * 0.05),
   };
   if (x.hotelGfa) out.mehmonxona = c(x.hotelGfa / HOTEL_M2_PER_BED * 0.1);

@@ -10,8 +10,10 @@ import type { Project, Street, RoundKind } from './doc';
 import { frame, type XY } from './geo';
 import { profileById } from './profiles';
 
-export type EndKind = 'aylana' | 'maydon';
+export type EndKind = 'aylana' | 'maydon' | 'T';
 export const TURN_R = 15, TURN_SQ = 20, WALK = 2.5;
+/** 22.12 (UA): T simon maydoncha — ДБН Б.2.2-12, п. 6.1.20: 12 × 4 m (koʻndalang boʻlak, qatnov qismi chetidan) */
+export const TURN_T: readonly [number, number] = [12, 4];
 export interface DeadEnd { sid: string; end: 'a' | 'b'; p: XY; dir: XY; len: number; has?: EndKind; /** 04.11: berk tor koʻcha — qatnov qismi ≤ 3,5 m (106-band: ≤ 150 m) */ narrow?: boolean }
 export interface EndShape { kind: EndKind | 'halqa'; outer: XY[]; carriage: XY[]; island?: XY[]; at: XY; /** mini aylanmada orolcha — boʻyalgan, bosib oʻtiladigan */ paint?: boolean }
 /** Aylanma turlari (Koʻchasoz C dagi kabi): tashqi radius, orolcha radiusi; mini — orolcha boʻyalgan (yuk mashinasi bosib oʻtadi) */
@@ -65,6 +67,11 @@ export function endShapes(doc: Project): EndShape[] {
       const k = s.ends[end]; if (!k) continue;
       const p = end === 'a' ? A[0] : A[A.length - 1], q = end === 'a' ? A[1] : A[A.length - 2], l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, d: XY = [(p[0] - q[0]) / l, (p[1] - q[1]) / l], n: XY = [-d[1], d[0]];
       if (k === 'aylana') { /* markaz koʻcha uchidan 6 m ichkarida — aylana uchdan ~11 m chiqadi */ const c: XY = [p[0] - d[0] * 6, p[1] - d[1] * 6]; out.push({ kind: k, at: c, carriage: circle(c, TURN_R), outer: circle(c, TURN_R + WALK) }); }
+      else if (k === 'T') {
+        // koʻndalang boʻlak: uchda, oʻqqa tik 12 m, chuqurligi 4 m (uchdan ichkariga)
+        const bar = (e: number): XY[] => { const L = TURN_T[0] / 2 + e, D = TURN_T[1] + e; return [[e, -L], [e, L], [-D, L], [-D, -L]].map(([x, y]) => [p[0] + d[0] * x + n[0] * y, p[1] + d[1] * x + n[1] * y] as XY); };
+        out.push({ kind: k, at: p, carriage: bar(0), outer: bar(WALK) });
+      }
       else {
         const sq = (h: number, f: number): XY[] => { const c: XY = [p[0] + d[0] * (TURN_SQ / 2 - 3), p[1] + d[1] * (TURN_SQ / 2 - 3)]; return [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => [c[0] + d[0] * x * f + n[0] * y, c[1] + d[1] * x * f + n[1] * y] as XY); };
         out.push({ kind: k, at: p, carriage: sq(TURN_SQ / 2, 1), outer: sq(TURN_SQ / 2 + WALK, 1) });
@@ -79,8 +86,9 @@ export function endShapes(doc: Project): EndShape[] {
 }
 
 /** Koʻcha uchini almashtirish (yoʻq → aylana → maydon → yoʻq) uchun patch */
-export function nextEnd(s: Street, end: 'a' | 'b'): Partial<Street> {
-  const cur = s.ends?.[end], nx: EndKind | undefined = cur === undefined ? 'aylana' : cur === 'aylana' ? 'maydon' : undefined;
+/** Uchdagi belgi navbati: yoʻq → aylana → 20 × 20 → (UA: T 12 × 4) → yoʻq */
+export function nextEnd(s: Street, end: 'a' | 'b', ua = false): Partial<Street> {
+  const cur = s.ends?.[end], nx: EndKind | undefined = cur === undefined ? 'aylana' : cur === 'aylana' ? 'maydon' : cur === 'maydon' && ua ? 'T' : undefined;
   const ends = { ...(s.ends ?? {}), [end]: nx }; if (!nx) delete ends[end];
   return { ends: Object.keys(ends).length ? ends : undefined };
 }

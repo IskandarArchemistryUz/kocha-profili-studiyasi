@@ -132,7 +132,8 @@ export type Shade = 'avto' | 'gorizontal' | 'vertikal' | 'panjara';
 
 /** Loyiha koʻchasi: oʻq chizigʻi (ochiq siniq chiziq) + profil; qizil chiziqlar = oʻq ± kenglik/2 */
 /** Berk koʻcha oxiridagi burilish joyi (ShNQ 2.07.06-24, 57-band): aylana R ≥ 15 m yoki 20 × 20 m maydoncha */
-export type StreetEnd = 'aylana' | 'maydon';
+/** 22.12 (UA): T — T simon burilish maydonchasi 12 × 4 m (ДБН Б.2.2-12, п. 6.1.20: faqat siqiq sharoitda) */
+export type StreetEnd = 'aylana' | 'maydon' | 'T';
 /** Chorrahadagi aylanma (halqa): markaz va tashqi radius, m (ShNQ 2.07.06-24, 27-band) */
 /** Chorraha aylanmasi (31.10): kind — mini (R 8, bosib oʻtiladigan orolcha), kichik (R 14), katta (R 22) */
 export type RoundKind = 'mini' | 'kichik' | 'katta';
@@ -223,6 +224,10 @@ export interface Settings {
   studio1?: boolean;
   /** 04.11 (egasi): past uylar olovbardoshlik sinfi — ShNQ 2.07.01-23, 56-jadval ustunlari (0 — I–III C0 … 3 — IV–V C2–C3); yoʻq — 0 */
   fireLow?: 0 | 1 | 2 | 3;
+  /** 22.12 (egasi, UA): shahar zonasi — ДБН Б.2.2-12, табл. 10.5 ustunlari (markaziy / oʻrta / periferiya); yoʻq — tanlanmagan (hisobda periferiya, tekshiruv — koʻrib chiqish) */
+  uaZone?: 'markaz' | 'orta' | 'chekka';
+  /** 22.12 (egasi, UA): elektromobil quvvatlash joylari (loyihada), ta — ДБН Б.2.2-12, п. 10.8.34 (Зм. 1); yoʻq — kiritilmagan */
+  uaEv?: number;
   /** 01.12: vertikal rejalashtirish sozlamalari (core/gradeplan.ts); yoʻq maydon — sukut (GRADE_DEFAULT) */
   grade?: GradeSet;
   /** 02.12: yiriklashtirilgan smeta sozlamalari (core/cost.ts): kurs, hudud koeffitsiyenti, svay, qoʻlda kiritilgan narx va ustama foizlari */
@@ -389,6 +394,7 @@ export function newMrProject(name?: string, now?: Date): Project {
   const p = blankProject(name, now); p.settings.cost = { mode: 'tia' }; return p;
 }
 
+const END_KINDS: unknown[] = ['aylana', 'maydon', 'T'];
 export class SchemaError extends Error {}
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -454,6 +460,8 @@ export function migrate(raw: unknown): Project {
   if (s.construct !== undefined && !CONSTRUCT_SYS.includes(s.construct)) delete s.construct;
   if (s.studio1 !== undefined && typeof s.studio1 !== 'boolean') delete s.studio1;
   if (s.fireLow !== undefined && ![0, 1, 2, 3].includes(s.fireLow)) delete s.fireLow;
+  if (s.uaZone !== undefined && !['markaz', 'orta', 'chekka'].includes(s.uaZone)) delete s.uaZone;
+  if (s.uaEv !== undefined && !(isNum(s.uaEv) && s.uaEv >= 0 && s.uaEv <= 100000)) delete s.uaEv; else if (s.uaEv !== undefined) s.uaEv = Math.round(s.uaEv);
   if (s.seisPlace !== undefined && (typeof s.seisPlace !== 'string' || s.seisPlace.length > 80)) delete s.seisPlace;
   if (s.grade !== undefined) { const q = s.grade as any, o: GradeSet = {};
     if (q && typeof q === 'object') { if (['loy', 'qum', 'lyoss', 'chokuvchan'].includes(q.soil)) o.soil = q.soil; if ([0, 1, 2, 3].includes(q.rain)) o.rain = q.rain; if (q.unit === 'foiz' || q.unit === 'promille') o.unit = q.unit;
@@ -521,7 +529,7 @@ export function migrate(raw: unknown): Project {
   const isLine = (v: unknown): v is LngLat[] => Array.isArray(v) && v.length >= 2 && v.every(isLL);
   const streets: Street[] = (Array.isArray(d.streets) ? d.streets : []).map((x: any, i: number) => {
     if (!x || typeof x.id !== 'string' || !isLine(x.axis)) throw new SchemaError(`streets[${i}] notoʻgʻri`);
-    return { id: x.id, axis: x.axis.map((p: LngLat) => [p[0], p[1]] as LngLat), profile: typeof x.profile === 'string' ? x.profile : 'mahalla-15', ...(isNum(x.osm) ? { osm: x.osm } : {}), ...(x.gen === 'grid' ? { gen: 'grid' as const } : {}), ...(x.ends && typeof x.ends === 'object' && (['aylana', 'maydon'].includes(x.ends.a) || ['aylana', 'maydon'].includes(x.ends.b)) ? { ends: { ...(['aylana', 'maydon'].includes(x.ends.a) ? { a: x.ends.a } : {}), ...(['aylana', 'maydon'].includes(x.ends.b) ? { b: x.ends.b } : {}) } } : {}) };
+    return { id: x.id, axis: x.axis.map((p: LngLat) => [p[0], p[1]] as LngLat), profile: typeof x.profile === 'string' ? x.profile : 'mahalla-15', ...(isNum(x.osm) ? { osm: x.osm } : {}), ...(x.gen === 'grid' ? { gen: 'grid' as const } : {}), ...(x.ends && typeof x.ends === 'object' && (END_KINDS.includes(x.ends.a) || END_KINDS.includes(x.ends.b)) ? { ends: { ...(END_KINDS.includes(x.ends.a) ? { a: x.ends.a } : {}), ...(END_KINDS.includes(x.ends.b) ? { b: x.ends.b } : {}) } } : {}) };
   });
   const ll = (v: any): v is [number, number] => Array.isArray(v) && v.length === 2 && isNum(v[0]) && isNum(v[1]);
   const sections: SiteSection[] = (Array.isArray(d.sections) ? d.sections : []).filter((c: any) => c && typeof c.id === 'string' && ll(c.a) && ll(c.b) && typeof c.label === 'string').map((c: any) => ({ id: c.id, a: [c.a[0], c.a[1]], b: [c.b[0], c.b[1]], label: c.label.slice(0, 2), look: c.look === -1 ? -1 : 1, depth: isNum(c.depth) ? Math.max(10, Math.min(1000, c.depth)) : 200 }));
