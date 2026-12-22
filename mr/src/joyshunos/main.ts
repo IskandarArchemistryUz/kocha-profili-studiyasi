@@ -6,7 +6,8 @@
  * Manbasi hali ulanmagan qatlamlar «Tez orada» (Iskandar, 2026-10-18: «birlamchi maʼlumot ololsak — beta, ololmasak — ishlab chiqib qoʻshamiz»).
  * Eski toʻliq asboblar (gis, shamol, posadka, ai) — panel pastidagi havolalar orqali ochiq qoladi (0-qoida).
  */
-import { scoped, svcHref, ctxProject, seedSite, svcLinks, projectHref } from '../core/projctx';
+import { scoped, ctxProject, seedSite, projectHref } from '../core/projctx';
+import { xizmatlarNav } from '../ui/xizmatlar';
 import { queueSite } from '../core/joysite';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
@@ -98,6 +99,15 @@ const LAYERS: LayerDef[] = [
   { id: 'narx', g: 'biznes', name: 'Uy narxlari', src: 'uybor.uz', color: '#a96833', ready: true, tash: true },
 ];
 const GROUPS: [Group, string][] = [['yer', 'Yer'], ['iqlim', 'Iqlim'], ['muhit', 'Muhit'], ['shahar', 'Shahar'], ['reja', 'Reja'], ['biznes', 'Biznes']];
+/** chap ustun belgilari — boshqa xizmatlardagidek chiziqli (22.12); guruh rangi qatlamlar roʻyxatida qoladi */
+const GROUP_IC: Record<Group, string> = {
+  yer: '<path d="M2 19l6-10 4 6 3-4 7 8z"/><path d="M8 9l1.6 2.6"/>',
+  iqlim: '<path d="M10 14.5V4a2 2 0 1 1 4 0v10.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',
+  muhit: '<path d="M5 19C4 10 10 5 20 4c0 10-5 16-13 15.5"/><path d="M4 21c2-5 5-8 10-11"/>',
+  shahar: '<path d="M3 20h18M5 20V10h5v10M10 20V4h6v16M16 20v-9h4v9M13 8v0M13 12v0M13 16v0"/>',
+  reja: '<path d="M4 5h16v14H4zM10 5v14M10 12h10"/>',
+  biznes: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+};
 const SVC_KINDS: Svc[] = ['maktab', 'mtm', 'poliklinika', 'dorixona', 'savdo', 'sport', 'bekat', 'metro'];
 const SVC_COL: Record<Svc, string> = { maktab: '#2f6da8', mtm: '#e08a3c', poliklinika: '#c2416b', dorixona: '#2b7449', savdo: '#8b4a9c', sport: '#0f8a7e', mahalla: '#6b6965', bekat: '#4c5bd4', metro: '#141414' };
 const SVC_SHORT: Record<Svc, string> = { maktab: 'maktab', mtm: 'bogʻcha', poliklinika: 'poliklinika', dorixona: 'dorixona', savdo: 'savdo', sport: 'sport', mahalla: 'mahalla', bekat: 'bekat', metro: 'metro' };
@@ -711,15 +721,6 @@ const ICON = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
 };
-const SL = svcLinks();   // 22.11: havolalar shu loyihaga (core/projctx)
-const SERVICES = [
-  { id: 'mr', name: 'Master reja', href: SL.mr, color: 'var(--svc-mr)' },
-  { id: 'ks', name: 'Koʻchasoz', href: svcHref('./kochasoz.html'), color: 'var(--svc-ks)' },
-  { id: 'joy', name: 'Joyshunos', href: svcHref('./joyshunos.html'), color: 'var(--svc-joy)', cur: true },
-  { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)' },
-  { id: 'dk', name: 'Dizayn-kod', href: SL.dk, color: 'var(--svc-dk)' },
-  { id: 'chz', name: 'Chizmadon', href: SL.chz, color: 'var(--svc-chz)' },
-];
 const OLD = [['GIS tahlil', '../gis.html'], ['Shamol tahlili', '../shamol.html'], ['Joylashtirish', '../posadka.html'], ['Hudud bahosi va AI', '../ai.html']];
 
 const root = document.getElementById('joy')!;
@@ -838,7 +839,7 @@ function renderHeader(): void {
     mrBackBtn('joyshunos'),
     h('a', { class: 'brand', href: '../index.html', title: tr('Bosh sahifa'), 'aria-label': 'Archemistry Lab' }, logoSvg(20)),
     h('span', { class: 'vr' }),
-    h('nav', { class: 'svc', 'aria-label': tr('Xizmatlar') }, ...SERVICES.map(s => h('a', { href: s.href, class: s.cur ? 'on' : '', 'aria-current': s.cur ? 'page' : null, 'data-svc': s.id, title: tr(s.name) }, h('i', { style: `background:${s.color}` }), tr(s.name), (s as { beta?: boolean }).beta ? h('em', { class: 'beta' }, 'beta') : null))),
+    xizmatlarNav('joy'),
     h('span', { class: 'sp' }),
     modeSw,   // 24.11: Xarita / Aksonometriya — sarlavha ichida (avval ustiga absolute qoʻyilgan va xizmatlar roʻyxatini yopardi)
     sahnaBtn(),   // 18.11 (T1): sahna rejimi — P / Esc
@@ -900,7 +901,7 @@ function renderLeftH(): void {
   const res = found.length ? h('div', { class: 'joy-res', role: 'listbox' }, ...found.map(p => h('button', { type: 'button', role: 'option', onclick: () => { found = []; qText = p.name; pick(p.at, true); } }, h('b', {}, p.name), h('span', {}, p.detail)))) : null;
   const railBtn = (k: Fly, name: string, mark: Node, cnt: string) => h('button', { type: 'button', class: 'jr', 'data-g': k, 'aria-pressed': fly === k, title: tr(name), onclick: () => setFly(k) }, mark, h('b', {}, tr(name)), cnt ? h('span', { class: 'n' }, cnt) : null);
   const rail = h('nav', { class: 'joy-rail', 'aria-label': tr('Qatlamlar') },
-    ...GROUPS.map(([g, gn]) => { const ls = LAYERS.filter(l => l.g === g && here(l)); return railBtn(g, gn, h('i', { style: `background:${GROUP_COL[g]}` }), `${ls.filter(l => isOn(l.id)).length}/${ls.length}`); }),
+    ...GROUPS.map(([g, gn]) => { const ls = LAYERS.filter(l => l.g === g && here(l)); return railBtn(g, gn, ic(GROUP_IC[g]), `${ls.filter(l => isOn(l.id)).length}/${ls.length}`); }),
     h('span', { class: 'sep' }),
     railBtn('joy', 'Uchastka', ic(ICON.area), S.site ? '✓' : ''));
   const fl = h('div', { class: 'joy-fly' }, ...[

@@ -5,23 +5,26 @@
 (function () {
   'use strict';
   var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
-  function dark() { var t = ls.get('mr-theme'); return t === 'dark' || (t !== 'light' && (document.documentElement.hasAttribute('data-svc-dark') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches))); }   // data-svc-dark — xizmatning oʻz rejimi (4-bosqich: Dizayn-kod tungi)
+  function dark() { var t = ls.get('mr-theme'); return t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }   // bitta tanlov — hamma xizmatda
   function applyTheme() { document.documentElement.dataset.theme = dark() ? 'dark' : 'light'; }
   applyTheme();
   var LOGO = 'M0.18 99.88C0.05 99.75 -0.00 99.62 0.02 99.50C0.04 99.41 9.94 83.09 22.02 63.24C34.11 43.39 44.08 27.00 44.19 26.82C44.29 26.63 44.36 26.42 44.34 26.33C44.31 26.25 40.81 20.46 36.56 13.47C32.30 6.48 28.80 0.68 28.78 0.58C28.76 0.46 28.81 0.33 28.95 0.20L29.15 0.00L46.81 0.00L64.48 -0.00L64.66 0.14C64.77 0.24 64.84 0.37 64.84 0.52C64.84 0.68 63.31 3.25 59.55 9.40C55.65 15.80 54.27 18.13 54.27 18.30C54.27 18.47 60.60 28.92 78.87 58.93C92.40 81.14 103.49 99.40 103.51 99.50C103.53 99.62 103.48 99.74 103.34 99.88L103.14 100.08L51.76 100.08L0.38 100.08L0.18 99.88ZM84.67 98.63C86.09 97.94 86.73 96.21 86.07 94.85C85.63 93.94 49.16 34.17 48.84 33.84C47.73 32.69 45.86 32.72 44.74 33.91C44.40 34.26 7.73 94.44 7.50 95.02C7.38 95.30 7.34 95.60 7.34 96.04L7.34 96.67L7.55 97.13C7.93 97.97 8.55 98.54 9.35 98.79L9.68 98.89L46.94 98.88L84.21 98.86L84.67 98.63ZM52.47 11.63C52.97 11.50 53.52 11.19 53.86 10.84C54.10 10.58 57.46 5.09 57.73 4.51C57.87 4.21 57.91 3.98 57.91 3.56L57.92 3.00L57.68 2.53C57.42 2.01 57.09 1.67 56.56 1.39L56.23 1.21L51.76 1.21L47.30 1.21L46.88 1.45C46.10 1.88 45.69 2.53 45.63 3.42C45.61 3.76 45.63 4.09 45.69 4.28C45.81 4.65 49.38 10.53 49.67 10.84C50.15 11.34 51.04 11.74 51.73 11.75C51.88 11.75 52.21 11.70 52.47 11.63Z';
+  /* toʻplam va tartib hamma xizmatda bir xil: mr/src/ui/xizmatlar.ts, bosh sahifada nav.dots */
   var SVC = [
-    ['mr', 'Master reja', 'app/', '--svc-mr'],
-    ['ks', 'Koʻchasoz', 'app/kochasoz.html', '--svc-ks'],
-    ['joy', 'Joyshunos', 'app/joyshunos.html', '--svc-joy'],
-    ['ren', 'Render', 'app/render.html', '--svc-ren', 'beta'],
-    ['dk', 'Dizayn-kod', 'dizaynkod.html', '--svc-dk'],
-    ['chz', 'Chizmadon', 'app/#/chizmadon', '--svc-chz']
+    ['mr', 'Master reja', 'app/', 'var(--svc-mr)'],
+    ['ks', 'Koʻchasoz', 'app/kochasoz.html', 'var(--svc-ks)'],
+    ['joy', 'Joyshunos', 'app/joyshunos.html', 'var(--svc-joy)'],
+    ['bg', 'Bogʻshunos', 'app/bogshunos.html', 'var(--svc-bg)'],
+    ['ys', 'Yershunos', 'app/yershunos/index.html', '#0f8aa0'],
+    ['chz', 'Chizmadon', 'app/#/chizmadon', 'var(--svc-chz)'],
+    ['dk', 'Dizayn-kod', 'dizaynkod.html', 'var(--svc-dk)'],
+    ['ren', 'Render', 'app/render.html', 'var(--svc-ren)']
   ];
   /* 22.11 (egasi: «boshqa servislarga oʻtganda boshqa loyihalar ochilib ketadi»): sahifa loyiha ichida ochilgan boʻlsa (?p=),
      xizmat havolalari ham SHU loyihaga — Master reja → #/p/<id>, Chizmadon → #/p/<id>/chizmadon, qolganlari ?p= bilan */
   var P = (function () { try { var p = new URLSearchParams(location.search).get('p'); return p && /^[A-Za-z0-9_-]{4,64}$/.test(p) ? p : null; } catch (e) { return null; } })();
   function href(s) {
-    if (!P) return s[2];
+    if (!P || s[0] === 'ys') return s[2];
     var e = encodeURIComponent(P);
     if (s[0] === 'mr') return 'app/#/p/' + e;
     if (s[0] === 'chz') return 'app/#/p/' + e + '/chizmadon';
@@ -47,7 +50,7 @@
       '<a class="eko-brand" href="index.html" title="Bosh sahifa" aria-label="Archemistry Lab"><svg viewBox="0 0 103.45 100" width="21" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + LOGO + '"/></svg></a>' +
       '<span class="eko-vr"></span>' +
       '<nav class="eko-svc" aria-label="Xizmatlar">' + SVC.map(function (s) {
-        return '<a href="' + href(s) + '"' + (s[0] === cur ? ' class="on" aria-current="page"' : '') + ' data-svc="' + s[0] + '"><i style="background:var(' + s[3] + ')"></i>' + esc(nm(s[1])) + (s[4] ? '<em class="beta">beta</em>' : '') + '</a>';
+        return '<a href="' + href(s) + '"' + (s[0] === cur ? ' class="on" aria-current="page"' : '') + ' data-svc="' + s[0] + '" data-nm="' + esc(nm(s[1])) + '"><i style="background:' + s[3] + '"></i>' + esc(nm(s[1])) + '</a>';
       }).join('') + '</nav>' +
       '<span class="eko-sp"></span>' + ex +
       '<div class="eko-lang" id="kpsLang" data-noi18n><button type="button" class="eko-lb" aria-haspopup="menu" aria-expanded="false" aria-label="Til / Language / Язык">' + L.toUpperCase() + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="eko-lm" role="menu" hidden>' + LANGS.map(function (k) {

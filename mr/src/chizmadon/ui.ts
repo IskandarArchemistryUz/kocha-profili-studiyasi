@@ -44,6 +44,8 @@ const soddaOn = (): boolean => { try { return localStorage.getItem('chz-ui') !==
 export interface ChHost {
   /** 14.11: Chizmadonning oʻz loyihasi (alohida kirilgan) — «← Master reja» oʻrniga «Loyihalar» (shu albomlar roʻyxati) */
   own?: boolean; projects?: () => void;
+  /** 22.12: xizmatlar qatori — hamma xizmat sarlavhasidagidek (ui/xizmatlar.ts); oʻtishdan oldin hujjat saqlanadi, «Master reja» oynani yopadi */
+  nav?: (o: { close: () => void; flush: () => void }) => HTMLElement;
   /** loyiha nomi va joyi (sarlavha, namunalar) */
   project: string; place: string;
   /** loyiha nuqtasi [uzunlik, kenglik] — «Loyiha hududi» sukuti */
@@ -340,7 +342,7 @@ export function openChizmadon(host: ChHost): void {
     host.own && host.projects
       ? h('button', { class: 'btn btn-sm mr-back', id: 'chProj', title: tr('Chizmadon loyihalari'), onclick: () => host.projects!() }, svgIcon('<path d="M3 7h6l2 2h10v10H3z"/>'), h('span', {}, tr('Loyihalar')))
       : h('button', { class: 'btn btn-sm mr-back', id: 'chBack', title: tr('Master rejaga qaytish'), onclick: close }, svgIcon('<path d="M15 6l-6 6 6 6"/>'), h('span', {}, tr('Master reja'))),
-    h('span', { class: 'brand', title: 'Archemistry Lab', 'aria-label': 'Archemistry Lab' }, logoSvg(18)), h('span', { class: 'svcbadge ch-badge' }, h('i'), tr('Chizmadon')),
+    h('span', { class: 'brand', title: 'Archemistry Lab', 'aria-label': 'Archemistry Lab' }, logoSvg(18)), host.nav?.({ close, flush }) ?? h('span', { class: 'svcbadge ch-badge' }, h('i'), tr('Chizmadon')),
     h('span', { class: 'sh-name' }, (() => { const i = h('input', { class: 'ch-title', id: 'chTitle', value: d.title, 'aria-label': tr('Albom nomi'), maxlength: 120 }) as HTMLInputElement; i.addEventListener('change', () => { d.title = i.value.trim() || d.title; dirty(); }); return i; })()),
     saveChip, h('span', { class: 'spacer' }), ...(sodda ? [checkBtn] : [famBtn, fmtSeg, viewSeg, slotsBtn, tabBtn]), dlBtn);
   const fmtBtn = (f: LFamily, fk: string, k: string) => h('button', { 'data-fmt': k, title: tr(fmtFull(k)), 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtShort(k)));

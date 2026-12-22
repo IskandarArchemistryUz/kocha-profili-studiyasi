@@ -7,7 +7,8 @@
  *   Natija: asl bilan solishtirish, PNG, Chizmadonga, asos yoki referens qilish.
  * Eski «Bino studiyasi» (bino.html: fasad, hajm, kvartiralar) va AI render oynasi — «Toʻliq asboblar»da qoladi (0-qoida).
  */
-import { scoped, svcHref, ctxProject, svcLinks } from '../core/projctx';
+import { scoped, ctxProject } from '../core/projctx';
+import { xizmatlarNav } from '../ui/xizmatlar';
 import { isLegacySvc } from '../storage/svcprojects';
 import { setSvcThumb, shrink as shrinkThumb } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
@@ -52,15 +53,6 @@ const ICON = {
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
 };
 const ic = (d: string) => svgIcon(d);
-const SL = svcLinks();   // 22.11: havolalar shu loyihaga (core/projctx)
-export const SERVICES = [
-  { id: 'mr', name: 'Master reja', href: SL.mr, color: 'var(--svc-mr)' },
-  { id: 'ks', name: 'Koʻchasoz', href: svcHref('./kochasoz.html'), color: 'var(--svc-ks)' },
-  { id: 'joy', name: 'Joyshunos', href: svcHref('./joyshunos.html'), color: 'var(--svc-joy)' },
-  { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)', cur: true },
-  { id: 'dk', name: 'Dizayn-kod', href: SL.dk, color: 'var(--svc-dk)' },
-  { id: 'chz', name: 'Chizmadon', href: SL.chz, color: 'var(--svc-chz)' },
-];
 const FROM: Record<From, [string, string]> = { mr: ['Master reja', 'var(--svc-mr)'], ks: ['Koʻchasoz', 'var(--svc-ks)'], joy: ['Joyshunos', 'var(--svc-joy)'], chz: ['Chizmadon', 'var(--svc-chz)'], bg: ['Bogʻshunos', 'var(--svc-bg)'], fayl: ['Fayldan', 'var(--faint)'], natija: ['Natijadan', 'var(--svc-ren)'] };
 const MAX_REFS = 4;
 
@@ -151,7 +143,7 @@ function renderHeader(): void {
     mrBackBtn('render'),
     h('a', { class: 'brand', href: '../index.html', title: tr('Bosh sahifa'), 'aria-label': 'Archemistry Lab' }, logoSvg(20)),
     h('span', { class: 'vr' }),
-    h('nav', { class: 'svc', 'aria-label': tr('Xizmatlar') }, ...SERVICES.map(s => h('a', { href: s.href, class: s.cur ? 'on' : '', 'aria-current': s.cur ? 'page' : null, 'data-svc': s.id }, h('i', { style: `background:${s.color}` }), tr(s.name)))),
+    xizmatlarNav('ren'),
     h('span', { class: 'sp' }),
     ...(SODDA ? [h('div', { class: 'rs-modes', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'rsMode' }, ...([['sahna', 'Sahna'], ['taxta', 'Taxta']] as const).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': MODE === k, 'data-mode': k, onclick: () => setMode(k) }, tr(n))))] : []),
     ...(SODDA ? [sahnaBtn()] : []),

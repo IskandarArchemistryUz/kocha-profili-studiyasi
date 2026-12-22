@@ -23,7 +23,7 @@ import { parseTopo, planTopo, mergeTopo, fitXyz, fitFromCity, cityFitOf, topoCrs
 import { openTopoFit, cityMem, rememberCity } from './topofit';
 import { applyPads, padGround, padBalanceZ, PAD_SLOPES, type Pad } from '../core/pads';
 import { openChzProjects } from './chzprojects';
-import { otishTo, otishRun, type OtId } from './otish';
+import { otishTo, otishRun } from './otish';
 import { sheetGrade, vedomost } from '../core/gradesheet';
 import { gradeRules } from '../core/graderules';
 import { projectEstimate, feasQuantities, stageGfa, moneyScale, RATE0, CLASS0, HOUSING_CLASS, type CostSet, type CostIn, type Tri } from '../core/cost';
@@ -45,7 +45,8 @@ import { obodBlock, obodMini, secList } from './obodui';   // 10.12: boʻlimlar 
 import { tiaSheet, tiaXlsxRows, type TiaSheetIn } from '../core/tiasheet';
 import { stageSums } from '../core/stagesheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
-import { svcTabs, fitSvcTabs, SVC_TAB_ORDER, type SvcTab, type SvcTabId } from './svctabs';
+import { svcTabs, fitSvcTabs, svcTabOrder, SVC_TABS, type SvcTab, type SvcTabId } from './svctabs';
+import { xizmatlar, xizmatlarNav, type XizmatId } from './xizmatlar';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
 import { shareDialog } from './shareui';
@@ -68,7 +69,7 @@ import { siteAccess, accessVerdict, type Access } from '../core/access';
 const HAJM = () => STEPS.find(x => x.id === 'hajm')!;
 import { tr, tf, getLang, setLang, setCite, type Lang } from '../i18n';
 import { toggleTheme, isDark, onTheme } from './theme';
-import { openSettings, whoOf, initialOf, type SetOpts } from './settings';
+import { openSettings, whoOf, initialOf, ICON_GEAR, type SetOpts } from './settings';
 import { startTour } from './tour';   // 08.12: bitta Sozlamalar oynasi
 import { dropdown, range, stepper, sw } from './controls';
 import { pg } from './pictos';
@@ -115,7 +116,7 @@ import { aptRooms } from '../core/aptrooms';
 import { insetRobust } from '../core/offset';
 import { genRing } from '../core/slits';
 import { saveMrReturn, consumeMrBack } from './mrback';
-import { svcHref } from '../core/projctx';
+import { svcHref, svcLinks } from '../core/projctx';
 import { zanjirYoz } from '../core/obyekt';   // Zanjir 1-bosqich (06.12): obyekt almashinuvi reyestri — faqat yozuv
 import { USES, useDef, resShare } from '../core/uses';
 import { gridAngle, merge, splitPath, splitByZones, parcelVariants, type GridMode, type ParcelMethod, type ParcelVariant } from '../core/parcels';
@@ -700,7 +701,7 @@ export class Editor {
     const paint = () => {
       const m = this.acctOn() ? currentUser()! : null;
       if (m) { b.replaceChildren(h('span', {}, initialOf(m))); b.classList.add('acct-me'); b.title = whoOf(m); b.setAttribute('aria-label', `${tr('Hisob va sozlamalar')}: ${whoOf(m)}`); }
-      else { b.replaceChildren(svgIcon(ICON.more)); b.classList.remove('acct-me'); b.title = tr('Sozlamalar'); b.setAttribute('aria-label', tr('Sozlamalar')); }
+      else { b.replaceChildren(svgIcon(ICON_GEAR)); b.classList.remove('acct-me'); b.title = tr('Sozlamalar'); b.setAttribute('aria-label', tr('Sozlamalar')); }
     };
     paint(); this.off.push(onAuth(paint));
     return b;
@@ -813,36 +814,26 @@ export class Editor {
     try { k.fail = this.allRules(true).filter(r => r.status === 'fail').length; } catch { /* meʼyorlar hali hisoblanmagan */ }
     return k;
   }
-  /** 3-PR (14.11): «Master reja ▾» — shu loyiha ichida boshqa xizmatni ochish (?p= — kontekst manzilda, holat loyihaga ajratilgan) */
+  /** Boshqa xizmatga oʻtish: avval hujjat saqlanadi, keyin shu loyiha bilan ochiladi (?p= — kontekst manzilda, holat loyihaga ajratilgan) */
+  private svcGo(id: XizmatId, from?: Element | null): void {
+    this.closePop();
+    if (id === 'chz') { otishRun('chz', () => this.openCh(), from ?? undefined); return; }
+    const href = `${svcLinks(this.store.doc.id)[id]}${id === 'bg' && this.selBlock != null ? `&blk=${this.selBlock}` : ''}`;
+    void this.saver.flush().finally(() => { if (id === 'dk' || id === 'ys') location.href = href; else otishTo(id, href, from); });
+  }
+  /** 3-PR (14.11): «Master reja ▾» — shu loyiha ichida boshqa xizmatni ochish (izohli roʻyxat; tartibi hamma joyda bir xil — ui/xizmatlar.ts) */
   private svcBtn(): HTMLElement {
-    const OT: Record<string, OtId> = { './joyshunos.html': 'joy', './kochasoz.html': 'ks', './render.html': 'ren' };
-    const go = (href: string, from?: Element | null) => { this.closePop(); void this.saver.flush().finally(() => { otishTo(OT[href] ?? 'mr', svcHref(href, this.store.doc.id), from); }); };
+    const ID: Record<SvcTabId, string> = { ks: 'svcKs', joy: 'svcJoy', bg: 'svcBg', ys: 'svcYs', chz: 'svcChz', dk: 'svcDk', ren: 'svcRen' };
     const b = this.popBtn('svcPop', tr('Shu loyihada boshqa xizmat'), () => h('div', { class: 'col menu-col' },
-      ...([['svcJoy', './joyshunos.html', 'Joyshunos', 'Hudud tahlili: issiqlik, shamol, narx, piyoda — shu uchastka atrofida'],
-        ['svcKs', './kochasoz.html', 'Koʻchasoz', 'Koʻcha kesimi, harakat va YHQ tekshiruvi'],
-        ['svcRen', './render.html', 'Render', 'Shu loyiha kadrini AI bilan render qilish']] as const).map(([id, href, name, note]) =>
-        h('button', { class: 'mi', id, onclick: (e: Event) => go(href, e.currentTarget as Element) }, h('b', {}, tr(name)), h('span', {}, tr(note)))),
-      // 14.11 audit: Dizayn-kod ham (hozircha loyihaga bogʻlanmagan alohida sahifa)
-      h('button', { class: 'mi', id: 'svcDk', onclick: () => { this.closePop(); void this.saver.flush().finally(() => { location.href = svcHref('../dizaynkod.html', this.store.doc.id); }); } }, h('b', {}, tr('Dizayn-kod')), h('span', {}, tr('Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi'))),
-      h('button', { class: 'mi', id: 'svcChz', onclick: (e: Event) => { const t = e.currentTarget as Element; this.closePop(); otishRun('chz', () => this.openCh(), t); } }, h('b', {}, tr('Chizmadon')), h('span', {}, tr('Taqdimot albomi va tahlil diagrammalari')))));
+      ...xizmatlar().flatMap(x => x.id === 'mr' ? [] : [h('button', { class: 'mi', id: ID[x.id], onclick: (e: Event) => this.svcGo(x.id, e.currentTarget as Element) }, h('b', {}, tr(x.name)), h('span', {}, tr(SVC_TABS[x.id].note)))])));
     b.className = 'svcbadge svcbtn';
     b.replaceChildren(h('i'), h('span', {}, tr('Master reja')), svgIcon(IC.chevDown));
     return b;
   }
-  /** 01.12 (yagona ish muhiti, 1-bosqich): menyu yonida xizmat tablari — bitta bosishda; sigʻmasa yashirinadi (ui/svctabs.ts) */
+  /** 01.12 (yagona ish muhiti, 1-bosqich): menyu yonida xizmat tablari — bitta bosishda; sigʻmasa yashirinadi (ui/svctabs.ts).
+   *  05.12 (egasi): Master rejadan Renderga — saqlangan rakurslar koʻrinib turadi, tanlangani asos rasm boʻlib oʻtadi */
   private svcTabsEl(): HTMLElement {
-    const page = (id: 'ks' | 'joy' | 'bg' | 'ren', href: string) => ({ id, go: (from: Element) => { this.closePop(); void this.saver.flush().finally(() => { otishTo(id, svcHref(href, this.store.doc.id), from); }); } });
-    const by: Record<SvcTabId, SvcTab> = {
-      ks: page('ks', './kochasoz.html'), joy: page('joy', './joyshunos.html'),
-      bg: { id: 'bg', go: from => {
-        const href = `${svcHref('./bogshunos.html', this.store.doc.id)}${this.selBlock == null ? '' : `&blk=${this.selBlock}`}`;
-        this.closePop(); void this.saver.flush().finally(() => { otishTo('bg', href, from); });
-      } },
-      // 05.12 (egasi): Master rejadan Renderga — saqlangan rakurslar koʻrinib turadi, tanlangani asos rasm boʻlib oʻtadi
-      ren: { id: 'ren', go: from => this.renPick(from) },
-      chz: { id: 'chz', go: from => { this.closePop(); otishRun('chz', () => this.openCh(), from); } },
-    };
-    return svcTabs(SVC_TAB_ORDER.map(k => by[k]));
+    return svcTabs(svcTabOrder().map((id): SvcTab => ({ id, go: from => { if (id === 'ren') this.renPick(from); else this.svcGo(id, from); } })));
   }
   private fitTabs = (): void => { const t = this.root.querySelector<HTMLElement>('.top'); if (t) fitSvcTabs(t); };
   /** 16.12 (saytda sinov: «Render» tabi baʼzan ochilib darrov yopilardi): menyu bandini bosib yopilgan popning hujjatdagi «tashqariga bosish» tinglovchisi
@@ -7217,6 +7208,10 @@ export class Editor {
     this.chAxoLazy = true;
     openChizmadon({
       own: doc.svc === 'chz', projects: () => void openChzProjects(doc.id),
+      nav: ({ close, flush }) => {
+        const own = doc.svc === 'chz', p = own ? null : doc.id;   // Chizmadonning oʻz loyihasi — boshqa xizmatlar loyihasiz ochiladi
+        return xizmatlarNav('chz', { p, go: (id, from) => { if (id === 'mr' && !own) { close(); return; } flush(); void this.saver.flush().finally(() => { const href = svcLinks(p)[id]; if (id === 'dk' || id === 'ys') location.href = href; else otishTo(id, href, from); }); } });
+      },
       project: doc.name, place: demoRow(this.distLive())?.name.replace(/\s+/g, ' ').trim() ?? '', origin: [doc.origin[0], doc.origin[1]], data: doc.chizmadon, incoming,
       save: d => this.run(() => this.store.dispatch({ type: 'setChizmadon', data: d as unknown as Record<string, unknown> }, 'chizmadon')),
       norms: () => normLine(this.store.doc, tr),

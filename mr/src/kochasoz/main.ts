@@ -4,7 +4,8 @@
  * Qobiq: ekotizim sarlavhasi (5 xizmat), til (uz/en/ru), tungi rejim. Har rejim holati brauzerda saqlanadi;
  * B va Varaq bitta koʻcha maʼlumotini (kesim, rejadagi elementlar, tarmoqlar) birga ishlatadi.
  */
-import { scoped, svcHref, ctxProject, svcLinks } from '../core/projctx';
+import { scoped, ctxProject } from '../core/projctx';
+import { xizmatlarNav } from '../ui/xizmatlar';
 import { setSvcThumb, shrink } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
 // 3b-1: loyiha ichida — holat oʻzgarsa, loyiha bulutda boʻlsa bulutga yuboriladi
@@ -99,16 +100,6 @@ const ICON = {
   save: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   open: '<path d="M4 7h6l2 2h8v10H4zM4 7V5h6"/>',
 };
-const SL = svcLinks();   // 22.11: havolalar shu loyihaga (core/projctx)
-const SERVICES: { id: string; name: string; href: string; color: string; cur?: boolean; beta?: boolean }[] = [
-  { id: 'mr', name: 'Master reja', href: SL.mr, color: 'var(--svc-mr)' },
-  { id: 'ks', name: 'Koʻchasoz', href: svcHref('./kochasoz.html'), color: 'var(--svc-ks)', cur: true },
-  { id: 'joy', name: 'Joyshunos', href: svcHref('./joyshunos.html'), color: 'var(--svc-joy)' },
-  { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)' },
-  ...(isDesktop() ? [] : [{ id: 'dk', name: 'Dizayn-kod', href: SL.dk, color: 'var(--svc-dk)' }]),   // 19.12: desktopda Dizayn-kod yoʻq
-  { id: 'chz', name: 'Chizmadon', href: SL.chz, color: 'var(--svc-chz)' },
-];
-
 const app = document.getElementById('ks')!;
 const header = h('header', { class: 'eko glass' });
 otishEnter('ks'); otishLinks();   // boʻlimga oʻtish: kirishda xizmat foni va naqsh bir lahza, menyu havolalari — kengayish bilan
@@ -161,7 +152,7 @@ function renderHeader(): void {
     mrBackBtn('kochasoz'),
     h('a', { class: 'brand', href: '../index.html', title: tr('Bosh sahifa'), 'aria-label': 'Archemistry Lab' }, logoSvg(20)),
     h('span', { class: 'vr' }),
-    h('nav', { class: 'svc', 'aria-label': tr('Xizmatlar') }, ...SERVICES.map(s => h('a', { href: s.href, class: s.cur ? 'on' : '', 'aria-current': s.cur ? 'page' : null, 'data-svc': s.id }, h('i', { style: `background:${s.color}` }), tr(s.name), (s as { beta?: boolean }).beta ? h('em', { class: 'beta' }, 'beta') : null))),
+    xizmatlarNav('ks'),
     h('span', { class: 'sp' }),
     ...(BETA ? [(() => { const b = ib('ksGrafika', 'Grafik kutubxona', ICON.lib, () => go('grafika')); b.setAttribute('aria-pressed', String(cur === 'grafika')); return b; })()] : []),
     (() => { const b = ib('ksVaraq', 'Chizmadon varagʻi', ICON.sheet, () => go('varaq')); b.setAttribute('aria-pressed', String(cur === 'varaq')); return b; })(),

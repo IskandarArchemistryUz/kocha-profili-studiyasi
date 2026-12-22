@@ -10,26 +10,25 @@ import { SRC, NAQSH, type NaqshId } from './backdrop';
 import { kolba } from './kolba';
 
 export type OtId = NaqshId | 'mr';
-/** fon (kunduz, tun), sukut tungi xizmatmi */
-const PAL: Record<OtId, { day: string; night: string; dark: boolean; acc: string }> = {
-  mr: { day: '#ffffff', night: '#141414', dark: false, acc: '20,20,20' },
-  ks: { day: '#f1f3f8', night: '#0f1220', dark: false, acc: NAQSH.ks.acc },
-  joy: { day: '#f7f1ec', night: '#15100d', dark: true, acc: NAQSH.joy.acc },
-  bg: { day: '#f1f6ee', night: '#10150e', dark: true, acc: NAQSH.bg.acc },
-  dk: { day: '#eaf3f3', night: '#05272b', dark: true, acc: NAQSH.dk.acc },
-  chz: { day: '#eee9df', night: '#17121a', dark: false, acc: NAQSH.chz.acc },
-  ren: { day: '#f4f1ea', night: '#0b0b0b', dark: true, acc: NAQSH.ren.acc },
-  bin: { day: '#f6eef1', night: '#120d0f', dark: true, acc: NAQSH.bin.acc },
+/** fon: kunduz va tun (qaysi biri — hamma xizmatda bitta tanlov: mr-theme, tanlanmagan boʻlsa tizim) */
+const PAL: Record<OtId, { day: string; night: string; acc: string }> = {
+  mr: { day: '#ffffff', night: '#141414', acc: '20,20,20' },
+  ks: { day: '#f1f3f8', night: '#0f1220', acc: NAQSH.ks.acc },
+  joy: { day: '#f7f1ec', night: '#15100d', acc: NAQSH.joy.acc },
+  bg: { day: '#f1f6ee', night: '#10150e', acc: NAQSH.bg.acc },
+  dk: { day: '#eaf3f3', night: '#05272b', acc: NAQSH.dk.acc },
+  chz: { day: '#eee9df', night: '#17121a', acc: NAQSH.chz.acc },
+  ren: { day: '#f4f1ea', night: '#0b0b0b', acc: NAQSH.ren.acc },
+  bin: { day: '#f6eef1', night: '#120d0f', acc: NAQSH.bin.acc },
 };
 const KEY = 'otish';
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-function isDarkFor(id: OtId): boolean {
+function tunmi(): boolean {
   let t: string | null = null; try { t = localStorage.getItem('mr-theme'); } catch { /* */ }
-  if (t === 'dark') return true; if (t === 'light') return false;
-  return PAL[id].dark || (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
+  return t === 'dark' || (t !== 'light' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
 }
 function layer(id: OtId, cls: 'out' | 'in'): HTMLElement {
-  const d = isDarkFor(id), p = PAL[id];
+  const d = tunmi(), p = PAL[id];
   const el = document.createElement('div'); el.className = `otish ${cls}`; el.setAttribute('aria-hidden', 'true');
   el.style.setProperty('--ot-bg', d ? p.night : p.day); el.style.setProperty('--ot-fg', d ? '#f2f1ee' : '#141414');
   el.style.setProperty('--acc', p.acc); el.style.setProperty('--ot-op', String(id === 'mr' ? 1 : NAQSH[id as NaqshId].op[d ? 1 : 0] + .15));

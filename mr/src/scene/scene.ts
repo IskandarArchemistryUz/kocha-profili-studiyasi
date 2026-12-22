@@ -2799,7 +2799,7 @@ export class Scene3D {
     const c = document.createElement('canvas'), x = c.getContext('2d')!;
     let w = 0; lines.forEach((t, i) => { x.font = font(i); w = Math.max(w, x.measureText(t).width); });
     c.width = Math.ceil(w) + pad * 2; c.height = Math.ceil(lines.reduce((s2, _t, i) => s2 + lh(i), 0) + gap * (lines.length - 1)) + pad * 2;
-    x.textAlign = 'center'; x.textBaseline = 'top'; x.lineJoin = 'round'; x.lineWidth = 6; const dk = this.lk?.dark; x.strokeStyle = dk ? this.lk!.bg : gl.halo; x.fillStyle = dk ? this.lk!.proj.top : '#1d1d1b';   // 07.12 (R1): Studiyada — och yozuv, fon rangidagi halo
+    x.textAlign = 'center'; x.textBaseline = 'top'; x.lineJoin = 'round'; x.lineWidth = 6; const dk = this.lk?.dark; x.strokeStyle = dk ? this.lk!.bg : gl.halo; x.fillStyle = dk ? this.lk!.proj.top : qora(gl.halo) ? '#f2f1ee' : '#1d1d1b';   // 07.12 (R1): Studiyada — och yozuv, fon rangidagi halo; 22.12: tungi mavzuda zona rangi qorayadi — yozuv ham ochiladi
     let y = pad; lines.forEach((t, i) => { x.font = font(i); x.strokeText(t, c.width / 2, y); x.fillText(t, c.width / 2, y); y += lh(i) + gap; });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     gl.tex[lv] = { t, w: c.width / 2, h: c.height / 2 }; return gl.tex[lv]!;
@@ -3588,6 +3588,8 @@ function solarTex(): THREE.CanvasTexture {
 }
 
 export interface LabelStats { scale: number; levels: number[]; short: number; hidden: number }
+/** hoshiya (halo) rangi toʻqmi — ustidagi yozuv och boʻlsin */
+const qora = (hx: string): boolean => { const n = parseInt(hx.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 118; };
 interface GLab { kind: 'block' | 'daha' | 'street' | 'num'; block: number; daha: number | null; rect: FreeRect | null; lines: Partial<Record<1 | 2 | 3, string[]>>; halo: string; hidden: boolean; g: THREE.Group | null; mesh: THREE.Mesh | null; tex: Partial<Record<1 | 2 | 3, { t: THREE.Texture; w: number; h: number }>>; level: number }
 /** Yozuvdagi qisqa funksiya nomi (3-daraja) */
 const USE_LABEL: Record<string, string> = { turar: 'Turar joy', yakka: 'Yakka uylar', aralash: 'Aralash', maktab: 'Maktab', mtm: 'MTM', poliklinika: 'Poliklinika', ijtimoiy: 'Ijtimoiy', savdo: 'Savdo', ofis: 'Ofis', mehmonxona: 'Mehmonxona', sport: 'Sport', yashil: 'Park', maydon: 'Skver', avtoturargoh: 'Avtoturargoh', texnik: 'Muhandislik' };

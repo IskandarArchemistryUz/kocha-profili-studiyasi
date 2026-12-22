@@ -219,8 +219,8 @@
     [].forEach.call(D.querySelectorAll('#pwHome svg path'), function (p) { if (p.getAttribute('d') !== ORQAGA) p.setAttribute('d', ORQAGA); });
   }
 
-  /* xizmat nuqtasining nomi tagida chiqadi; brauzerning oʻz yorligʻi takrorlanmasin */
-  function nuqta(e) { var a = e.target.closest && e.target.closest('.eko :is(.svc,.eko-svc) a:not(.on)'); if (!a) return; var c = a.cloneNode(true); [].forEach.call(c.querySelectorAll('em,i'), function (x) { x.remove(); }); a.setAttribute('data-nm', c.textContent.trim()); a.removeAttribute('title'); }
+  /* xizmat nuqtasining nomi tagida chiqadi: qatorni yigʻgan kod nomni oʻzi yozadi (data-nm), statik sahifada (Yershunos) shu yerda olinadi */
+  function nuqta(e) { var a = e.target.closest && e.target.closest('nav.svc a:not([data-nm]):not(.on)'); if (!a) return; var c = a.cloneNode(true); [].forEach.call(c.querySelectorAll('em,i'), function (x) { x.remove(); }); a.setAttribute('data-nm', c.textContent.trim()); a.removeAttribute('title'); }
   D.addEventListener('pointerover', nuqta, { passive: true }); D.addEventListener('focusin', nuqta);
 
   /* Koʻchasoz ish turlari va Renderdagi «Sahna / Taxta» sarlavhaning oʻrtasida turadi. Loyiha ochiq yoki til uzun boʻlsa — avval boʻsh joyga suriladi, sigʻmasa

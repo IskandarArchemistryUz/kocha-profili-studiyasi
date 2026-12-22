@@ -73,13 +73,6 @@ body.bg-body{overflow:hidden;font-size:14px;line-height:1.45}
 .top{position:absolute;top:12px;left:12px;right:12px;height:52px;z-index:20;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:18px;overflow:visible}
 .top>*{flex-shrink:0}.top .sp{flex:1}
 .brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);padding:0 4px}
-.svcbadge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
-.svcbadge i{width:8px;height:8px;border-radius:4px;background:var(--svc)}
-.svcbtn{border:0;background:transparent;font-family:inherit;cursor:pointer;height:28px;padding:0 8px;border-radius:var(--r-pill)}.svcbtn:hover{background:var(--fill)}.svcbtn svg{width:12px;height:12px}
-.bg-svcw{position:relative}
-.bg-pop{position:absolute;top:36px;left:0;z-index:30;min-width:280px;padding:6px;border-radius:var(--r-card);background:var(--surface);box-shadow:var(--sh-pop,var(--sh-float));display:flex;flex-direction:column}
-.bg-pop .mi{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:10px;color:var(--ink);text-decoration:none}.bg-pop .mi:hover{background:var(--fill)}
-.bg-pop .mi b{font-size:13px;font-weight:600}.bg-pop .mi span{font-size:11.5px;color:var(--muted)}
 .pname{height:var(--h-md);border:0;border-radius:var(--r-ctl);padding:0 10px;font-size:14px;font-weight:600;min-width:120px;max-width:280px;background:transparent;color:var(--ink)}
 .pname:hover{background:var(--fill)}.pname:focus{background:var(--surface);box-shadow:0 0 0 2px var(--sel);outline:none}
 .top .seg{width:auto;grid-auto-columns:auto}.top .seg button{padding:0 12px}

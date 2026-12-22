@@ -12,7 +12,7 @@ import { scoped, ctxProject } from '../core/projctx';
 import { mrCandidates, mrCtx, mergeMr, parseBlk, selectMrCand, ringBounds, initialMapView, type MrCand, type MrCtx } from './frommr';
 import { almash, editsOf, pickVar, topish, type Hudud, type VarId } from './hudud';
 import type { Mr3d } from './mr3d';
-import { svcPickBtn } from '../ui/svcpick';
+import { xizmatlarNav } from '../ui/xizmatlar';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { frame } from '../core/geo';
 import { h, svgIcon, toast } from '../ui/dom';
@@ -97,22 +97,13 @@ root.replaceChildren(mapEl, header, rail, left, mapctl, legendEl, kpiEl, statusE
 /** svgIcon ichki SVG belgisini kutadi — yoʻl (d) <path> ga oʻraladi */
 const pth = (d: string) => svgIcon(`<path d="${d}"/>`);
 const ic = (d: string) => { const s = pth(d); s.classList.add('ic'); return s; };
-const CHEV = 'M6 9l6 6 6-6';
-const SERVICES = [
-  { id: 'mr', name: 'Master reja', href: './', note: 'Uchastka, bino hajmi, meʼyorlar' }, { id: 'ks', name: 'Koʻchasoz', href: './kochasoz.html', note: 'Koʻcha kesimi va YHQ tekshiruvi' },
-  { id: 'joy', name: 'Joyshunos', href: './joyshunos.html', note: 'Hudud tahlili: issiqlik, shamol, piyoda' }, { id: 'chz', name: 'Chizmadon', href: './#/chizmadon', note: 'Taqdimot albomi' },
-];
-let svcOpen = false;
 function renderHeader(): void {
-  const svc = h('button', { type: 'button', class: 'svcbadge svcbtn', id: 'bgSvc', 'aria-haspopup': 'menu', 'aria-expanded': String(svcOpen), title: tr('Boshqa xizmat'), onclick: (e: Event) => { e.stopPropagation(); svcOpen = !svcOpen; renderHeader(); } }, h('i'), h('span', {}, tr('Bogʻshunos')), ic(CHEV));
-  const menu = svcOpen ? h('div', { class: 'bg-pop', id: 'bgSvcPop', role: 'menu' }, ...SERVICES.map(x => h('a', { class: 'mi', role: 'menuitem', href: x.href }, h('b', {}, tr(x.name)), h('span', {}, tr(x.note))))) : '';
   const vseg = V && S.step >= 5 ? h('div', { class: 'seg', id: 'bgVarSeg', role: 'group', 'aria-label': tr('Variant') }, ...(['A', 'B', 'C'] as const).filter(k => V![k]).map(k => h('button', { type: 'button', 'aria-pressed': S.chosen === k, title: V![k].name, onclick: () => setVar(k) }, k))) : '';
   header.replaceChildren(
-    mrBackBtn(),
+    mrBackBtn('bogshunos'),
     h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab', 'aria-label': 'Archemistry Lab' }, logoSvg(22)),
-    h('span', { class: 'bg-svcw' }, svc, menu),
+    xizmatlarNav('bg'),
     S.site ? h('input', { class: 'pname', id: 'bgPname', value: S.site.name, 'aria-label': tr('Loyiha nomi'), onchange: (e: Event) => { S.site!.name = (e.target as HTMLInputElement).value.trim() || S.site!.name; sheets = []; save(); } }) : '',
-    svcPickBtn('bogshunos'),
     h('span', { class: 'sp' }),
     vseg,
     ...viewCtl(),
@@ -120,7 +111,6 @@ function renderHeader(): void {
     userMenu('bg', { onLang: l => setLang(l) }),
   );
 }
-document.addEventListener('click', () => { if (svcOpen) { svcOpen = false; renderHeader(); } });
 
 /* ---------------- bosqichlar: rail + panel ---------------- */
 const IC_PIN = 'M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21zM12 7.5a2 2 0 100 4 2 2 0 000-4z';
