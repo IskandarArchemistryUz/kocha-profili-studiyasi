@@ -1,7 +1,7 @@
 import { test, expect } from './fx';
 
-/** 11-band: kvartiralar koʻrinishi — binolar oʻrnida kvartira hajmlari (xonalar rangda), atrof och fonda */
-test('kvartiralar 3D: alohida hajmlar, xonalar, tanlash; «Yoʻq» — binolar qaytadi', async ({ page }) => {
+/** 11-band: kvartiralar koʻrinishi — binolar oʻrnida kvartira hajmlari (22.12: butun kvartira bitta rangda, xonalarsiz), atrof och fonda */
+test('kvartiralar 3D: alohida hajmlar, tanlash; «Yoʻq» — binolar qaytadi', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);

@@ -3122,10 +3122,10 @@ export class Scene3D {
     this.invalidate();
   }
 
-  /** 11-band: kvartiralar alohida hajm — devorlari kvartira rangida, ustida xonalar rangda; yadro (koridor, zina, lift) kulrang.
+  /** 11-band: kvartiralar alohida hajm — devorlari va usti kvartira rangida; yadro (koridor, zina, lift) kulrang.
    *  Har bino — alohida toʻr (userData.bid — bosib tanlanadi); qavatlar orasida 0,24 m tirqish, kvartiralar orasida devor qalinligi. */
   private aptG = new THREE.Group();
-  setAptVols(list: { bid: string; ring: XY[]; y0: number; y1: number; color: number; rooms?: { ring: XY[]; color: number }[] }[] | null): void {
+  setAptVols(list: { bid: string; ring: XY[]; y0: number; y1: number; color: number }[] | null): void {
     disposeGroup(this.aptG); if (!this.aptG.parent) this.scene.add(this.aptG);
     if (list?.length) {
       const by = new Map<string, typeof list>(); for (const v of list) { const a = by.get(v.bid); if (a) a.push(v); else by.set(v.bid, [v]); }
@@ -3145,8 +3145,7 @@ export class Scene3D {
             put(a[0], v.y0, a[1]); put(b[0], v.y0, b[1]); put(b[0], v.y1, b[1]); put(a[0], v.y0, a[1]); put(b[0], v.y1, b[1]); put(a[0], v.y1, a[1]);
             lp.push(a[0], v.y1 + 0.01, -a[1], b[0], v.y1 + 0.01, -b[1]);
           }
-          if (v.rooms?.length) { cap(r, v.y1 - 0.02, 0x6b6660); for (const rm of v.rooms) cap(rm.ring, v.y1, rm.color); }
-          else cap(r, v.y1, v.color);
+          cap(r, v.y1, v.color);
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
