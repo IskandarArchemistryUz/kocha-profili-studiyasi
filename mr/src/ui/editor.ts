@@ -97,6 +97,7 @@ import { FIRE_CLS, isLowHouse, lowFireNeed } from '../core/firedist';
 import { stageRows, normLine } from '../core/sheet';
 import { proposeStages, stagePlan, STAGE_GFA0 } from '../core/phasing';
 import { lenLimit, heightLimit, SYS, SYS_UA, projLimit, sysName, SEIS_PLACES, seisKey, seisByKey, seisForDistrict, socialFloorLimit } from '../core/seysmik';
+import { uaSeis, uaSeisText } from '../core/uaseysmik';
 import { CONSTRUCT_SYS } from '../core/doc';
 import { PRESET_PROFILES } from '../core/presets';
 import { sectionSvg, PART_NAME } from './section';
@@ -3906,7 +3907,7 @@ export class Editor {
   }
   private syncSeismic(): void {
     const S = this.store.doc.settings; if (S.seismicSet) return;
-    const want = this.normSet() === 'UZ' ? (S.seismic < 7 ? (seisByKey(S.seisPlace) ?? seisForDistrict(S.district))?.b ?? 8 : S.seismic) : 6;   // 20.12: ShNQ ga qaytganda — shaharning oʻz bali
+    const want = this.normSet() === 'UZ' ? (S.seismic < 7 ? (seisByKey(S.seisPlace) ?? seisForDistrict(S.district))?.b ?? 8 : S.seismic) : this.normSet() === 'UA' ? uaSeis(this.store.doc.origin).ball : 6;   // 20.12: ShNQ ga qaytganda — shaharning oʻz bali; 22.12: UA — ДБН В.1.1-12, дод. А
     if (want !== S.seismic) this.store.dispatch({ type: 'setSettings', patch: { seismic: want } });
   }
   /** 13.11: xonadon rejasi tekshiruvlari (50 binoda ~5 s) — hujjat 0,8 s tinchigach Web Worker da oldindan hisoblanadi;
@@ -7751,7 +7752,8 @@ export class Editor {
     const set = (patch: Partial<typeof S0>) => this.run(() => this.store.dispatch({ type: 'setSettings', patch }));
     return h('div', { class: 'group', id: 'seisRow' },
       h('div', { class: 'li', style: 'flex-wrap:wrap;gap:8px' },
-        h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, ua ? tr('ДБН В.1.1-12:2025: ball — А ilova va ЗСР xaritalari (Kyiv va Irpin — 6 ball, C xaritasi). Qavatlar — Г.1-jadval, boʻlma uzunligi — Г.1.3.') : tr('Maydon seysmikligi — SMT xaritasi yoki grunt toifasi boʻyicha (1.6-band, 1.1-jadval). Boʻlma uzunligi — 3.1-jadval.'))),
+        h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, ua ? tr('ДБН В.1.1-12:2025: ball — А ilova va ЗСР xaritalari. Qavatlar — Г.1-jadval, boʻlma uzunligi — Г.1.3.') : tr('Maydon seysmikligi — SMT xaritasi yoki grunt toifasi boʻyicha (1.6-band, 1.1-jadval). Boʻlma uzunligi — 3.1-jadval.'))),
+        ua ? h('span', { class: 't-small', id: 'seisUa', style: 'flex-basis:100%' }, tr(uaSeisText(uaSeis(this.store.doc.origin)))) : '',
         ...(abroad ? [h('span', { class: 't-small', id: 'seisAbroad', style: 'flex-basis:100%' }, ua ? tr('6 va undan past ball — boʻlma uzunligi cheklanmaydi; 9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi (ДБН Б.2.2-12:2019, 6.1.24).') : tr('Xorijiy loyiha: ballni oʻz mamlakatingiz meʼyori boʻyicha tanlang. ≤ 6 — seysmik cheklovlar qoʻllanmaydi; 7 va undan yuqori — QMQ 2.01.03-19 chegaralari andoza sifatida.'))] : []),
         h('div', { class: 'seg sm', role: 'group', id: 'seisBall', 'aria-label': tr('Seysmiklik, ball') }, ...(abroad ? [6, 7, 8, 9, 10] : [7, 8, 9, 10]).map(b => h('button', { 'aria-pressed': b === 6 ? S0.seismic < 7 : S0.seismic === b, 'data-ball': b, onclick: () => set({ seismic: b, seismicSet: true, seismicPga: undefined }) }, b > 9 ? '>9' : b < 7 ? '≤ 6' : `${b}`)))),   // 04.11: 3.1-jadval «>9» ustuni; 14.11: xorijda «≤ 6»
       abroad ? this.seisPgaRow() : '',
