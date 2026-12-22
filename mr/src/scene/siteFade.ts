@@ -28,18 +28,21 @@ export function siteMask(rings: XY[][] | null | undefined): SiteMask | null {
   return { edges, n };
 }
 
+/** 22.12 (albom «maket» surati, scene/maket.ts): 1 — uchastkadan tashqari qism umuman chizilmaydi (barcha niqobli materiallar uchun umumiy) */
+export const SITE_CUT = { value: 0 };
+
 /** Materialga uchastka niqobi: ichida — oʻzgarmaydi, tashqarida — rang `outside` (kontekst yoʻli rangi) */
 export function outsideAs<M extends THREE.Material>(mat: M, m: SiteMask, outside: THREE.Color): M {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r);
-    sh.uniforms.sfE = { value: m.edges }; sh.uniforms.sfN = { value: m.n }; sh.uniforms.sfC = { value: outside };
+    sh.uniforms.sfE = { value: m.edges }; sh.uniforms.sfN = { value: m.n }; sh.uniforms.sfC = { value: outside }; sh.uniforms.sfX = SITE_CUT;
     sh.vertexShader = 'varying vec2 vSfP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSfP = vec2(position.x, -position.z);');
-    sh.fragmentShader = `uniform vec4 sfE[${MAXE}];\nuniform int sfN;\nuniform vec3 sfC;\nvarying vec2 vSfP;\n` + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+    sh.fragmentShader = `uniform vec4 sfE[${MAXE}];\nuniform int sfN;\nuniform vec3 sfC;\nuniform float sfX;\nvarying vec2 vSfP;\n` + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
   { bool sfIn = false;
     for (int i = 0; i < ${MAXE}; i++) { if (i >= sfN) break; vec4 e = sfE[i];
       if (((e.y > vSfP.y) != (e.w > vSfP.y)) && (vSfP.x < (e.z - e.x) * (vSfP.y - e.y) / (e.w - e.y) + e.x)) sfIn = !sfIn; }
-    if (!sfIn) gl_FragColor.rgb = sfC; }`);
+    if (!sfIn) { if (sfX > 0.5) discard; gl_FragColor.rgb = sfC; } }`);
   };
   mat.customProgramCacheKey = () => 'siteOut' + MAXE;
   mat.userData.siteOut = outside.getHex();

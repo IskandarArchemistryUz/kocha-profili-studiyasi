@@ -1,1 +1,0 @@
-export{r as svgPdf}from"./pdf-CWvN-IRj.js";

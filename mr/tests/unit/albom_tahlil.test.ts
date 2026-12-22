@@ -32,6 +32,9 @@ describe('Albom tahlili 22.12', () => {
   });
   it('obyekti topilmagan xizmat — noSrc (Chizmadon albomi varaqni chiqarmaydi)', () => {
     expect(sheetSvg(project(), ctx, opts('dorixona')).noSrc).toBe(true);
+    // shamol maʼlumoti yuklanmagan boʻlsa ham «Shamol» varagʻida bosh rejaning oʻzi qolardi
+    const sh = { ...opts('mtm'), kind: 'shamol' as const }, wind = { station: 'Toshkent', src: 'NOAA', rose: Array.from({ length: 16 }, () => [0.02, 0.03, 0.01]), dir: 45, prevailing: 'ShShq', mean: 1.6, calm: 0.04 };
+    expect(sheetSvg(project(), ctx, sh).noSrc).toBe(true); expect(sheetSvg(project(), { ...ctx, wind }, sh).noSrc).toBe(false);
   });
   it('obyektsiz radius xaritasi (empty): «Loyiha albomi»ga kirmaydi, eski maketda «obyekt topilmadi» belgilari bilan qoladi', () => {
     const vb = [0, 0, 100, 70] as [number, number, number, number], legend = [{ type: 'stop', fill: '#2a6fb0', label: 'Dorixona — obyekt topilmadi' }];

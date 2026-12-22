@@ -14,6 +14,7 @@ import { corridor, pointIn } from '../../core/plan';
 import { profileById, profileWidth } from '../../core/profiles';
 import { sunPosition, localToUtc, localToUtcAt, insolation, type Prism } from '../../core/sun';
 import { INK, MUT, NEG, PAPER, G1, G2, G3, PW, PH, n2, num, tx, tw, para, mtable, fnotes } from './uslub';
+import { rejaBurchagi, burgich, strelka } from './burchak';
 
 type XY = [number, number];
 export interface QuGrid { pts: XY[]; hours: Float32Array; cell: number; date: string; stale: boolean }
@@ -113,12 +114,12 @@ function westEdges(r: XY[]): [XY, XY][] {
   return out;
 }
 
-/** reja maydoni: koordinatalar → sahifa (shimol tepada) */
-function fit(pts: XY[], x: number, y: number, w: number, h: number, pad: number) {
+/** reja maydoni: koordinatalar → sahifa (B — reja burchagi: albom rejalari kabi varaq boʻylab, burchak.ts) */
+function fit(pts: XY[], x: number, y: number, w: number, h: number, pad: number, B: (p: XY) => XY) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [a, b] of pts) { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b); }
+  for (const [a, b] of pts.map(B)) { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b); }
   const k = Math.min(w / (x1 - x0 + 2 * pad), h / (y1 - y0 + 2 * pad)), ox = x + (w - (x1 - x0 + 2 * pad) * k) / 2, oy = y + (h - (y1 - y0 + 2 * pad) * k) / 2;
-  const P = (p: XY): XY => [ox + (p[0] - x0 + pad) * k, oy + (y1 + pad - p[1]) * k];
+  const P = (p: XY): XY => { const q = B(p); return [ox + (q[0] - x0 + pad) * k, oy + (y1 + pad - q[1]) * k]; };
   const d = (rs: XY[][]) => rs.map(r => `M${r.map(p => { const q = P(p); return `${n2(q[0])} ${n2(q[1])}`; }).join('L')}Z`).join('');
   return { k, P, d };
 }
@@ -143,7 +144,7 @@ export function quyoshPage(Q: QuIn, tr: (s: string) => string, uid = 'qu'): stri
   const LP = para(X0, 0, LW, lead.join(' '), { fs: 13, lh: 19 });
   o.push(LP.svg);
   /* ---------- markaz: katta reja ---------- */
-  const F = fit([...S.site.flat(), ...S.blds.flatMap(b => b.r)], MX, MY, MW, MH, 4), P = F.P;
+  const rot = rejaBurchagi(S.site[0]), RB = burgich(rot), F = fit([...S.site.flat(), ...S.blds.flatMap(b => b.r)], MX, MY, MW, MH, 4, RB), P = F.P;
   o.push(tx(MX, 11, grid ? tf(tr('Yer sathi insolyatsiyasi, ${d}'), { d: gName }) : tf(tr('Soya izlari, ${d}: 10:00, 12:30 va 15:00'), { d: '22 mart' }), { fs: 11, w: 600 }),
     tx(MX, 27, grid ? (grid.stale ? tr('Binolar oʻzgargan: xarita eski binolar boʻyicha.') : tr('Loyiha va atrofdagi binolar soyasi bilan, 15 daqiqalik qadam.')) : tr('Faqat loyiha binolari; atrofdagi binolar hisobga olinmagan.'), { fs: 10, c: grid?.stale ? NEG : MUT }));
   let g = `<defs><clipPath id="${uid}-m"><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}"/></clipPath></defs><g clip-path="url(#${uid}-m)">`;
@@ -151,15 +152,15 @@ export function quyoshPage(Q: QuIn, tr: (s: string) => string, uid = 'qu'): stri
     // katakchalar: ustun boʻyicha bir xil sinfdagi qoʻshnilar bitta toʻrtburchak (SVG yengil)
     const col = new Map<number, number[]>();
     grid.pts.forEach((p, i) => { const c = Math.round(p[0] / grid.cell); (col.get(c) ?? col.set(c, []).get(c)!).push(i); });
-    const ce = grid.cell, wpx = ce * F.k + 0.8;   // ustunlar orasida oq tirqish qolmasin
+    const ce = grid.cell, ov = 0.8 / F.k;   // ustunlar orasida oq tirqish qolmasin
     for (const ids of col.values()) {
       ids.sort((a, b) => grid.pts[a][1] - grid.pts[b][1]);
       let s = 0;
       for (let i = 1; i <= ids.length; i++) {
         const a = ids[i - 1], b = ids[i];
         if (i < ids.length && cls(grid.hours[b]) === cls(grid.hours[a]) && Math.abs(grid.pts[b][1] - grid.pts[a][1] - ce) < ce * 0.3) continue;
-        const p0 = grid.pts[ids[s]], p1 = grid.pts[a], q0 = P([p0[0] - ce / 2, p1[1] + ce / 2]), hh = (p1[1] - p0[1] + ce) * F.k;
-        g += `<rect x="${n2(q0[0])}" y="${n2(q0[1])}" width="${n2(wpx)}" height="${n2(hh + 0.8)}" fill="${CLS[cls(grid.hours[a])][1]}"/>`;
+        const p0 = grid.pts[ids[s]], p1 = grid.pts[a], x0 = p0[0] - ce / 2, x1 = p0[0] + ce / 2 + ov, y0 = p0[1] - ce / 2 - ov, y1 = p1[1] + ce / 2;
+        g += `<path d="${F.d([[[x0, y1], [x1, y1], [x1, y0], [x0, y0]]])}" fill="${CLS[cls(grid.hours[a])][1]}"/>`;
         s = i;
       }
     }
@@ -170,11 +171,11 @@ export function quyoshPage(Q: QuIn, tr: (s: string) => string, uid = 'qu'): stri
   g += `<path d="${F.d(S.site)}" fill="none" stroke="${G3}" stroke-width=".8" stroke-dasharray="4 3"/>`;
   g += S.blds.map(b => `<path d="${F.d([b.r])}" fill="#ffffff" stroke="${INK}" stroke-width=".5"/>`).join('');
   for (const b of S.blds) if (wIds.has(b.id)) for (const [a, c] of westEdges(b.r)) { const p = P(a), q = P(c); g += `<path d="M${n2(p[0])} ${n2(p[1])}L${n2(q[0])} ${n2(q[1])}" stroke="${NEG}" stroke-width="2.2"/>`; }
-  // qavatlar soni — iz markazida (kichik izlarda yozilmaydi)
-  for (const b of S.blds) {
+  // qavatlar soni — iz markazida; koʻp izga sigʻmasa, umuman yozilmaydi (bir-ikkita yolgʻiz raqam chalgʻitardi)
+  const flB = S.blds.filter(b => Math.abs(area(b.r)) * F.k * F.k > 140), flN = flB.length * 2 >= S.blds.length;
+  if (flN) for (const b of flB) {
     let cx = 0, cy = 0; for (const p of b.r) { cx += p[0]; cy += p[1]; }
-    const c = P([cx / b.r.length, cy / b.r.length]);
-    if (Math.abs(area(b.r)) * F.k * F.k > 140) g += tx(c[0], c[1] + 2.5, String(b.fl), { fs: 7, c: MUT, a: 'middle' });
+    const c = P([cx / b.r.length, cy / b.r.length]); g += tx(c[0], c[1] + 2.5, String(b.fl), { fs: 7, c: MUT, a: 'middle' });
   }
   g += '</g>';
   // yopiq hovli eni (79-band, 3-izoh): Lab natijasidagi oʻlcham chizigʻi
@@ -191,10 +192,8 @@ export function quyoshPage(Q: QuIn, tr: (s: string) => string, uid = 'qu'): stri
         + tx(mx, my - 4, tf(tr('${a} m, meʼyor ${b} m'), { a: num(yard.value ?? 0), b: Number.isFinite(need) ? num(need) : '—' }), { fs: 8, w: 600, a: 'middle', halo: true }).replace(/<\/text>$/, `<tspan dx="1" dy="-4" font-size="6.5">${fn}</tspan></text>`);
     }
   }
-  // shimol belgisi
-  const nx = MX + MW - 14, ny = MY + 14;
-  g += `<path d="M${nx} ${ny - 9}L${nx + 4.5} ${ny + 5}L${nx} ${ny + 2}L${nx - 4.5} ${ny + 5}Z" fill="${INK}"/>`;
-  o.push(`<rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" fill="none" stroke="${G3}" stroke-width=".6"/>`, g);
+  // shimol — ramka ustida, sarlavha qatorida (rejani toʻsmaydi)
+  o.push(strelka(MX + MW - 18, 23, rot, tr), `<rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" fill="none" stroke="${G3}" stroke-width=".6"/>`, g);
   /* ---------- chap: shartli belgilar va meʼyorlar ---------- */
   let ly = LP.h + 30;
   o.push(tx(X0, ly, grid ? tf(tr('Quyoshli soatlar, ${d}'), { d: gName }) : tf(tr('Soya, ${d}'), { d: '22 mart' }), { fs: 11, w: 600 }));
@@ -207,8 +206,7 @@ export function quyoshPage(Q: QuIn, tr: (s: string) => string, uid = 'qu'): stri
     o.push(`<path d="M${X0} ${n2(ly + 5)}H${X0 + 16}" stroke="${NEG}" stroke-width="2.2"/>` + tx(X0 + 24, ly + 9, tr('Gʻarbga qaragan uzun fasad'), { fs: 10 }).replace(/<\/text>$/, `<tspan dx="1.5" dy="-4" font-size="7">${fn}</tspan></text>`));
     ly += 19;
   } else if (west?.status === 'pass') { fn++; notes.push([fn, tr('SanQvaN 0102-25, 15-band: gʻarbga qaragan seksiya yoʻq.')]); }
-  o.push(tx(X0 + 8, ly + 8.5, '7', { fs: 8, c: MUT, a: 'middle' }) + tx(X0 + 24, ly + 9, tr('Qavatlar soni'), { fs: 10 }));
-  ly += 19;
+  if (flN) { o.push(tx(X0 + 8, ly + 8.5, '7', { fs: 8, c: MUT, a: 'middle' }) + tx(X0 + 24, ly + 9, tr('Qavatlar soni'), { fs: 10 })); ly += 19; }
   if (terr && terr.status !== 'na' && grid && !grid.stale) {
     fn++; notes.push([fn, (terr.value ?? 0) >= 100 - 1e-6 ? tr('SanQvaN 0102-25, 95-band: uchastka yer sathining hamma joyida kamida 1 soat uzluksiz quyosh bor.')
       : tf(tr('SanQvaN 0102-25, 95-band: uchastka yer sathining ${p} % ida kamida 1 soat uzluksiz quyosh bor; meʼyor hamma joyda talab qiladi.'), { p: num(terr.value ?? 0) })]);
@@ -242,7 +240,7 @@ export function quyoshPage(Q: QuIn, tr: (s: string) => string, uid = 'qu'): stri
       if (di === 0 && (h === 9 || h === 15)) sp += tx(q[0] + (h === 9 ? 4 : -4), q[1] + 10, `${h}:00`, { fs: 7, c: MUT, a: h === 9 ? 'start' : 'end' });
     }
     const nq = Pp(S.noon[di], 180);
-    sp += tx(nq[0] + 4, nq[1] - 3.5, `${tr(nm)}, ${num(S.noon[di], 0)}°`, { fs: 7.5, c: AC[di], a: 'start', halo: true });
+    sp += tx(nq[0], nq[1] + 9.5, `${tr(nm)}, ${num(S.noon[di], 0)}°`, { fs: 7.5, c: AC[di], a: 'middle', halo: true });   // tush nuqtasi ostida — yoy yozuvni kesib oʻtmaydi
   });
   o.push(sp);
   // jadval: ustunlarda sanalar
@@ -263,7 +261,7 @@ export function quyoshPage(Q: QuIn, tr: (s: string) => string, uid = 'qu'): stri
   const cap = DATES.map(([, nm], di) => [`${tr(nm)}, ${tf(tr('tushda ${a}°'), { a: num(S.noon[di], 0) })}`, S.shade[di] != null ? tf(tr('ochiq joylarning ${p} % i soyada'), { p: pct(S.shade[di]!) }) : ''] as const);
   const two = cap.some(([a, b]) => b && wr(a, 600) + wr(b) + 12 > sw3), sh = PH - 18 - sy - (two ? 13 : 0);
   DATES.forEach((_, di) => {
-    const x = MX + di * (sw3 + gap), f = fit([...S.site.flat(), ...S.blds.flatMap(b => b.r)], x, sy, sw3, sh, 3);
+    const x = MX + di * (sw3 + gap), f = fit([...S.site.flat(), ...S.blds.flatMap(b => b.r)], x, sy, sw3, sh, 3, RB);
     let s = `<defs><clipPath id="${uid}-s${di}"><rect x="${n2(x)}" y="${n2(sy)}" width="${n2(sw3)}" height="${n2(sh)}"/></clipPath></defs><g clip-path="url(#${uid}-s${di})">`;
     s += `<path d="${f.d(S.corr)}" fill="${G1}"/>`;
     S.sun[di].forEach(t => { if (t.v) s += `<path d="${S.blds.map(b => f.d(shadow(b.r, [t.v![0] * b.top, t.v![1] * b.top]))).join('')}" fill="${SH}" opacity=".28"/>`; });

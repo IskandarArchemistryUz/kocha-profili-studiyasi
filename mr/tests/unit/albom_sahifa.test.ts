@@ -3,7 +3,8 @@
  * Har etalon loyiha uchun: navbatlarga boʻlingan oqim Lab `cashflow()` yillik summalariga aynan teng; sahifa SVG sida NaN / undefined yoʻq;
  * har navbat sarlavhasi va jadvallar bor; «Koʻrsatkichlar» raqamlari Lab TIK jadvalidan, meʼyorga yetmagan qatorlar raqamlangan;
  * «Ijtimoiy taʼminot» talabi Lab meʼyor natijalaridan; «Kvartira tarkibi» — Lab kvartira rejasi va aptSummary dan;
- * «Koʻchalar va transport» — Lab koʻcha kesimi (cutGeom) va avtoturargoh talabi, koʻchasiz loyihada sahifa yoʻq;
+ * «Hudud va iqlim» — davlat, viloyat, tuman bitta chegara faylidan (uz-geo.json);
+ * «Koʻchalar va transport» — koʻcha kesimi faqat Koʻchasoz dvigatelida (u yerda chizilmagan boʻlsa — kutish yozuvi, sxema emas; toʻliq kesim — albom_ks_kesim.test.ts) va avtoturargoh talabi, koʻchasiz loyihada sahifa yoʻq;
  * «Quyosh va soya» — quyosh yoʻli, soya izlari, yer sathi insolyatsiyasi (kichik etalonda hisoblab beriladi);
  * «Hovli landshafti» — Lab hovli hisobi (core/landscape), reja va kesim A–A, hovlisiz loyihada sahifa yoʻq.
  * «Huquqiy rejim» — Shahar bosh rejasi qatlami (fixture `layers`, editor genplanSheet kabi) va 1-qadam cheklovlari: zona ulushi Lab gpSiteParts ga teng,
@@ -11,7 +12,7 @@
  * «Meʼyorlar reyestri» — Lab meʼyor natijalari mavzular boʻyicha: bajarilmagan va koʻrib chiqiladiganlar doim raqamli qator, sigʻmasa faqat bajarilganlar yigʻiladi.
  * «Joylashuv va kontekst» — Toshkent asos xaritasi (public/chizmadon/toshkent-joy.json) boʻyicha yoʻldagi eng qisqa masofalar; Toshkentdan tashqarida sahifa yoʻq. `ALBOM_SVG=papka` — sahifalarni SVG fayl qilib yozadi (koʻrib chiqish uchun).
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll } from 'vitest';
 // @ts-ignore
 import * as fs from 'node:fs';
 import { importJSON } from '../../src/storage/db';
@@ -27,7 +28,9 @@ import { stageSums } from '../../src/core/stagesheet';
 import { albomPlans, type AlbomIn } from '../../src/chizmadon/albom';
 import { flowParts } from '../../src/chizmadon/albom/pul';
 import { tepRows } from '../../src/core/tep';
-import { num } from '../../src/chizmadon/albom/uslub';
+import { num, tw, wrap } from '../../src/chizmadon/albom/uslub';
+import { planWithLegend } from '../../src/chizmadon/materials';
+import { setLang, tr as trI18n } from '../../src/i18n';
 import { uaLoad } from '../../src/chizmadon/albom/kesimks';
 import { planApartments, aptSummary, windowPoints, windowSun, type SecPlan } from '../../src/core/apartments';
 import { frame } from '../../src/core/geo';
@@ -38,14 +41,15 @@ import type { QuGrid } from '../../src/chizmadon/albom/quyosh';
 import type { Project } from '../../src/core/doc';
 import { joySet, joyData, joyCalc, inJoy, ROUTE, type JoyData } from '../../src/chizmadon/albom/joylashuv';
 import { buildNet } from '../../src/core/services';
-import { huqCalc, type GpSheet } from '../../src/chizmadon/albom/huquqiy';
+import { gpZoneName, huqCalc, type GpSheet } from '../../src/chizmadon/albom/huquqiy';
 import { isGenplanLayer, GP_STREET_LABEL, GENPLAN_SITE } from '../../src/context/genplan';
 import { gpSiteParts } from '../../src/core/gpsite';
 import { isActive } from '../../src/core/limits';
 import { meyCalc, groupOf, srcShort, type MeyRule } from '../../src/chizmadon/albom/meyor';
 import { RULES } from '../../src/norms/rules';
 import { xulCalc } from '../../src/chizmadon/albom/xulosa';
-import { muqCalc, tocLayout } from '../../src/chizmadon/albom/muqova';
+import { muqBlock, muqCalc, tocLayout } from '../../src/chizmadon/albom/muqova';
+import { setGeo, setWorld, resolve } from '../../src/chizmadon/location';
 
 /** Shahar bosh rejasi qatlami varaq uchun (editor.genplanSheet kabi): fayldagi `layers` obyektlari mahalliy metrda */
 function gpOf(raw: { layers?: Record<string, { polys?: [number, number][][][]; p: Record<string, string | number | null> }[]> }, doc: Project): GpSheet | null {
@@ -88,6 +92,7 @@ describe('Meʼyorlar reyestri: mavzular va manba', () => {
     expect(srcShort('ShNQ 2.07.01-23', '82-band, 3-jadval')).toBe('ShNQ 2.07.01-23, 82-band');
     expect(srcShort('VM 101-son qarori (04.04.2011)', '1-ilova, 50-band')).toBe('VM 101-son qarori, 1-ilova');
     expect(srcShort('SanQvaN 0103-25', '12-band (taqiq), 13')).toBe('SanQvaN 0103-25, 12-band');
+    expect(srcShort('SHNQ 2.05.07-24', '1-ilova, 4-izoh')).toBe('ShNQ 2.05.07-24, 1-ilova');
   });
 });
 const OUT = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.ALBOM_SVG;
@@ -107,10 +112,15 @@ function albomIn(text: string): AlbomIn {
 
 const files: string[] = (fs.readdirSync(DIR) as string[]).filter(f => f.endsWith('.archemistry.json'));
 
+/** svg2pdf <use> nishonini PDF qolipiga oʻrab chizadi va qolip chegarasini nishonning OʻZ transform isiz hisoblaydi: siljitilgan siluet chegaradan
+ *  tashqarida qolib, butunlay kesiladi (22.12 gacha daraxt va odamlar PDF da yoʻq edi). Siljish ichki qatlamda boʻlsa — toʻgʻri chiqadi. */
+const burilganNishon = (svg: string): string[] => [...new Set([...svg.matchAll(/<use\b[^>]*?href="#([^"]+)"/g)].map(m => m[1]))].filter(id => { const t = svg.match(new RegExp(`<\\w+\\b[^>]*\\bid="${id}"[^>]*>`)); return !t || /\btransform=/.test(t[0]); });
 describe('albom: yangi uslubdagi TIA sahifalari', () => {
   beforeAll(async () => {
     await uaLoad();   // Koʻchasoz siluetlari (daraxt, odam, mashina)
     joySet(JSON.parse(fs.readFileSync(new URL('../../public/chizmadon/toshkent-joy.json', import.meta.url), 'utf8')) as JoyData);   // brauzerda fetch bilan yuklanadi
+    const geo = (f: string) => JSON.parse(fs.readFileSync(new URL(`../../public/chizmadon/${f}`, import.meta.url), 'utf8'));
+    setGeo(geo('uz-geo.json')); setWorld(geo('world.json'));   // «Hudud va iqlim» chegaralari — brauzerda bular ham fetch bilan
   });
   for (const file of files) {
     const name = file.replace(/\.archemistry\.json$/, '');
@@ -124,7 +134,7 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       const grid = name === 'sintetik-4bino' ? siteInsol(A.doc) : null;
       const raw = JSON.parse(fs.readFileSync(new URL(file, DIR), 'utf8')), gp = gpOf(raw, A.doc), act = (A.doc.limits ?? []).filter(isActive);
       const pages = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep, rules, gp: () => gp }), kv: () => ({ plans, insol }), sun: () => grid });
-      expect(pages.map(p => p.id)).toEqual(['p:page:a:muq', 'p:page:a:xul', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:mey']);
+      expect(pages.map(p => p.id)).toEqual(['p:page:a:muq', 'p:page:a:xul', 'p:page:a:hud', 'p:page:a:joy', 'p:page:a:huq', 'p:page:a:pul', 'p:page:a:sezgir', 'p:page:a:tik', 'p:page:a:ijt', 'p:page:a:kv', 'p:page:a:hovli', 'p:page:a:kocha', 'p:page:a:quyosh', 'p:page:a:mey']);
       for (const p of pages) {
         const m = p.get();
         if (p.id === 'p:page:a:kocha' && !A.doc.streets.length) { expect(m, 'koʻchasiz loyihada sahifa yoʻq').toBeNull(); continue; }
@@ -133,6 +143,7 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
         if (p.id === 'p:page:a:joy' && !inJoy(A.doc.origin)) { expect(m, 'Toshkentdan tashqarida sahifa yoʻq').toBeNull(); continue; }
         expect(m, p.id).toBeTruthy();
         expect(m!.svg).not.toMatch(/NaN|undefined|Infinity/);
+        expect(burilganNishon(m!.svg), `${p.id}: <use> nishonining oʻzida transform yoʻq (PDF da yoʻqoladi)`).toEqual([]);
         if (OUT) fs.writeFileSync(`${OUT}/${name}-${p.id.replace(/\W+/g, '_')}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${m!.vb.join(' ')}" width="${m!.w * 1.5}" height="${m!.h * 1.5}"><rect width="100%" height="100%" fill="#fdfdfc"/>${m!.svg}</svg>`);
       }
       const pg = (id: string) => pages.find(p => p.id === id)!.get()!.svg;
@@ -158,12 +169,18 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       expect(kv).toMatch(/<svg x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" viewBox=/);
       if (insol) { expect(kv).toContain('Insolyatsiya, kamida 2 soat'); expect(kv).toContain('Uchala talab bajarilgan'); }
       else { expect(kv).not.toContain('Insolyatsiya, kamida 2 soat'); expect(kv).toContain('Ikkala talab bajarilgan'); }
-      // koʻchalar: kesim Labning cutGeom idan (qizil chiziqlar orasi = profil kengligi), avtoturargoh talabi derive dan
+      // hudud va iqlim: uch xarita ichma-ich (davlat → viloyat → tuman), masshtabi bilan (ostidagi boʻlaklar — uz_geo.test.ts)
+      {
+        const hd = pg('p:page:a:hud');
+        // Oʻzbekistonda uch xarita (respublika, viloyat, tuman), chet elda ikkita (qitʼa va davlat)
+        expect((hd.match(/M 1:[\d\u00a0\u202f ]+/g) ?? []).length, 'xaritalar masshtabi').toBe(resolve(A.doc.origin[1], A.doc.origin[0]).inside ? 3 : 2);
+      }
+      // koʻchalar: kesimni faqat Koʻchasoz chizadi (egasi, 22.12) — dvigatelsiz (node) sxema emas, kutish yozuvi; avtoturargoh talabi derive dan
       if (A.doc.streets.length) {
         const kc = pg('p:page:a:kocha');
-        for (const t of ['Koʻcha tarmogʻi', 'Avtoturargoh talabi', 'Kalit reja', 'Qizil chiziqlar orasi', 'Kesim chizigʻi', 'QCh']) expect(kc).toContain(t);
+        for (const t of ['Koʻcha tarmogʻi', 'Avtoturargoh talabi', 'Kalit reja', 'Kesim chizigʻi', 'data-ks-wait']) expect(kc).toContain(t);
         expect(kc).toContain(`>${num(D.parkingReq)}`);
-        expect(kc).toMatch(/<use href="#kc-/);   // Koʻchasoz siluetlari
+        expect(kc, 'oʻrniga boshqa sxema chizilmaydi').not.toMatch(/data-cut-ks|<use href="#kc-|>QCh</);
       }
       // quyosh va soya: quyosh yoʻli va soya izlari har doim (core/sun), yer sathi insolyatsiyasi — faqat Quyosh qadamida hisoblangan boʻlsa
       const qu = pg('p:page:a:quyosh');
@@ -325,6 +342,34 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       }
     }, 120_000);
   }
+});
+
+describe('albom: ruscha matn (22.12, egasi loyihasida topilgan)', () => {
+  const RU: Record<string, string> = { '${p} kishi': '${p} чел.', '${a} ga': '${a} га', '${n} ta': '${n} шт.', Uchastka: 'Участок', Binolar: 'Здания', 'Umumiy maydon': 'Общая площадь', Kvartiralar: 'Квартиры', Aholi: 'Население' };
+  const ru = (s: string) => RU[s] ?? s;
+  beforeAll(async () => { (globalThis as unknown as { document?: unknown }).document ??= { documentElement: {} }; await setLang('ru'); });
+  afterAll(() => setLang('en'));   // node da sukut til — qolgan sinovlar shunga tayanadi
+  it('muqova koʻrsatkichlari qisqarmaydi va ustma-ust tushmaydi', () => {
+    const tep = ([['Uchastka maydoni', 69.22], ['Binolar (seksiyalar) soni', 183], ['Umumiy qavatlar maydoni (GFA, yer usti)', 644250], ['Kvartiralar soni', 6985], ['Aholi', 14807]] as const).map(([name, v]) => ({ name, v }));
+    const s = muqBlock({ name: 'Новый проект', site: [], blds: [], tep } as never, { proj: 'Новый проект', lvl: 'tia', toc: [{ n: 2, t: 'Краткие выводы' }] } as never, 700, ru);
+    const T = [...s.matchAll(/<text x="([\d.]+)" y="126"[^>]*>([^<]*)</g)].map(m => ({ x: Number(m[1]), t: m[2] }));
+    expect(T.map(q => q.t.replace(/\u00a0/g, ' '))).toEqual(['69,22 га', '183 шт.', '644 250 m²', '6 985', '14 807 чел.']);
+    T.forEach((q, i) => expect(q.x + tw(q.t, 24) * 1.04, q.t).toBeLessThanOrEqual((T[i + 1]?.x ?? 1614) + 0.5));
+  });
+  it('raqam va birligi bir qatorda qoladi (lotin va kirill)', () => {
+    for (const s of ['Пешеходное расстояние 150–300 м', 'Пешеходное расстояние > 2250 м', 'Площадки и дорожки (п. 87, ≤ 30 %)', 'Piyoda masofa 750–1500 m'])
+      for (const w of [60, 90, 110, 140, 150, 160]) for (const l of wrap(s, w, 10)) expect(l, `${s} · ${w}`).not.toMatch(/^(м|m|%)(?!\p{L})/u);
+    const L = planWithLegend(['Пешеходное расстояние 150–300 м', 'Пешеходное расстояние > 2250 м'].map(label => ({ label, color: '#000', kind: 'line' })) as never, { x: 0, y: 0, w: 390, h: 225 }, 1, { w: 60, h: 200 }).lay!;
+    for (const l of L.lines.flat()) expect(l).not.toMatch(/^м/);
+  });
+  it('shahar bosh rejasidagi zona nomlari tarjima qilinadi, «Koʻrsatkichlar» da band raqamsiz manba yozilmaydi', () => {
+    // Toshkent bosh rejasi qatlamidagi hamma zona nomi
+    const Z = ['Qizil chiziq — koʻcha koridori', 'Aholi yashash joyi', 'Yashil hudud', 'MTT hududi', 'Aralash foydalanish', 'Savdo va tijorat hududi', 'Ishbilarmonlik markazi', 'Mamuriy markazlar', 'Maktab hududi', 'Dam olish hududlari', 'Qabriston hududi', 'Masjid va ibodatxona hududi', "Maishiy xizmat ko'rsatish"];
+    for (const z of Z) expect(gpZoneName(z, trI18n), z).not.toMatch(/[a-z]/i);
+    const A = albomIn(fs.readFileSync(new URL('sintetik-4bino.archemistry.json', DIR), 'utf8')), D = derive(A.doc), rules = evaluateAll(D, A.doc).map(r => (r.id === 'street-overlap' ? { ...r, status: 'fail' as const, value: 1, unit: 'bino', limit: '0' } : r));
+    const s = albomPlans(() => A, tr, { cheklov: () => null, lab: () => ({ doc: A.doc, tep: tepRows(D, A.doc), rules, gp: () => null }), site: () => A.doc }).find(p => p.id === 'p:page:a:tik')!.get()!.svg.replace(/<[^>]+>/g, ' ');
+    expect(s).toContain(rules.find(r => r.id === 'street-overlap')!.title.slice(0, 14)); expect(s).not.toContain('qizil chiziq ichida qurilish');
+  });
 });
 
 describe('Muqova: mundarija toʻri', () => {

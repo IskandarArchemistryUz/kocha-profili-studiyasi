@@ -40,7 +40,7 @@ import { openColor } from './colorpicker';
 import { svgPdf } from './pdf';
 import { AXO_LAYERS, AXO_LAYER_IDS, AXO_MATS, normAxoEdit, axoEditKey, axoEditCount, copyAxoEdit, hitPick, type AxoEdit, type AxoLayerId, type AxoMatId, type AxoPick } from '../core/axoedit';
 import { useDef } from '../core/uses';
-import { onKsReady } from '../kochasoz/kssection';
+import { ksIdle, onKsReady } from '../kochasoz/kssection';
 import { catalogItems, docHas, HAS_ALL, offReason, type AlbumHas, type AlbumItem, type FillKind, type FillRes } from '../core/albumpick';
 import { openAlbumPick } from './albumpick';
 import { isGenplanLayer } from '../context/genplan';
@@ -473,6 +473,8 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   // 22.11: «Koʻcha profili» varagʻi Koʻchasoz grafikasini ishlatadi — u tayyor boʻlganda varaqlar qayta chiziladi
   let rKs = 0;
   const offKs = onKsReady(() => { if (rKs) return; rKs = requestAnimationFrame(() => { rKs = 0; memo.clear(); render(); }); });
+  /** 22.12: koʻcha kesimini Koʻchasoz yashirin chizadi — eksport uni kutadi, faylga «chizilmoqda…» yozuvi tushmasin */
+  const tayyor = async (): Promise<void> => { const k = await ksIdle(); if ((k || rKs) && wrap.isConnected) { cancelAnimationFrame(rKs); rKs = 0; memo.clear(); render(); } };
   const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); offKs(); };
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement)?.closest?.('input,select')) { if (albumJob) { albumJob.stop = true; return; } const m = wrap.querySelector('.sh-menu'); if (m) m.remove(); else close(); } };
 
@@ -515,7 +517,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   /* ---------- header ---------- */
   const checksBtn = h('button', { class: 'chip sh-checks', id: 'shChecks', onclick: (e: Event) => { e.stopPropagation(); showChecks(); } });
   const dl = h('button', { class: 'btn', id: 'gxDl', onclick: (e: Event) => { e.stopPropagation(); menu(); } }, ...icl('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', tr('Yuklab olish')));
-  const toCh = h('button', { class: 'btn btn-primary', id: 'shToCh', disabled: !host.toChizmadon, title: host.toChizmadon ? '' : tr('Chizmadon — keyingi bosqichda'), onclick: () => { const o = O(), r = run({ ...o, show: { ...o.show, title: false, legend: false, plotTable: false, stamp: false, situation: false, frame: false } }); persist(); const nm = sheetName(cur); close(); host.toChizmadon?.(r.svg, nm, o.mode === 'akso' ? 0 : r.scale, o.mode === 'qavat' ? (lastInner as { north?: number } | undefined)?.north : -(o.rot ?? 0)); } }, tr('Chizmadonga'));
+  const toCh = h('button', { class: 'btn btn-primary', id: 'shToCh', disabled: !host.toChizmadon, title: host.toChizmadon ? '' : tr('Chizmadon — keyingi bosqichda'), onclick: async () => { await tayyor(); const o = O(), r = run({ ...o, show: { ...o.show, title: false, legend: false, plotTable: false, stamp: false, situation: false, frame: false } }); persist(); const nm = sheetName(cur); close(); host.toChizmadon?.(r.svg, nm, o.mode === 'akso' ? 0 : r.scale, o.mode === 'qavat' ? (lastInner as { north?: number } | undefined)?.north : -(o.rot ?? 0)); } }, tr('Chizmadonga'));
   head.append(
     h('button', { class: 'btn btn-ghost icon-btn', 'aria-label': tr('Master rejaga qaytish'), title: tr('Master rejaga qaytish'), onclick: close }, svgIcon('<path d="M15 6l-6 6 6 6"/>')),
     h('span', { class: 'brand' }, logoSvg(18), h('b', {}, 'Archemistry Lab')), h('span', { class: 'svcbadge' }, h('i'), tr('Master reja')),
@@ -535,7 +537,8 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     setTimeout(() => document.addEventListener('click', () => m.remove(), { once: true }), 0);
   }
   const mi = (id: string, t: string, fn: () => void, tag = '') => h('button', { id, role: 'menuitem', onclick: () => { wrap.querySelector('.sh-menu')?.remove(); fn(); } }, h('span', {}, t), tag ? h('span', { class: 'chip ok', style: 'height:18px;font-size:10px' }, tag) : '');
-  const png = (dpi: number) => {
+  const png = async (dpi: number): Promise<void> => {
+    await tayyor();
     const img = new Image(), url = URL.createObjectURL(new Blob([last.svg], { type: 'image/svg+xml' })), o = O();
     img.onload = () => {
       const W = Math.round(last.widthMm / 25.4 * dpi), H = Math.round(last.heightMm / 25.4 * dpi);
@@ -546,7 +549,7 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
     img.onerror = () => { URL.revokeObjectURL(url); toast(tr('PNG yaratilmadi')); };
     img.src = url;
   };
-  const pdfOne = () => { toast(tr('PDF tayyorlanmoqda…')); svgPdf([last], `${safe(doc.name)}_${O().kind}.pdf`).catch(e => toast(`PDF: ${(e as Error).message}`)); };
+  const pdfOne = async (): Promise<void> => { toast(tr('PDF tayyorlanmoqda…')); await tayyor(); svgPdf([last], `${safe(doc.name)}_${O().kind}.pdf`).catch(e => toast(`PDF: ${(e as Error).message}`)); };
   /**
    * 10.12 (egasi: «ha» — albom PDF ni boʻlaklab chizish): avval hamma varaq bitta uzun vazifada chizilardi (xizmat radiuslari, vertikal reja,
    * HAND/TWI hisobi bilan) — oyna qotib qolardi. Endi varaqlar bittadan, har biridan keyin brauzerga navbat berib chiziladi; jarayon va
@@ -576,7 +579,9 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
       for (let i = 0; i < n; i++) {
         if (job.stop || !wrap.isConnected) { if (wrap.isConnected) toast(tr('Albom bekor qilindi')); return; }
         show(pane, i); await uiTurn();
-        pages.push(run(norm(sheets[keepI[i]].opts), i, n));
+        const o = norm(sheets[keepI[i]].opts); let r = run(o, i, n);
+        if (/data-ks-wait/.test(r.svg) && await ksIdle()) { memo.clear(); r = run(o, i, n); }   // koʻcha kesimi chizilib boʻlguncha
+        pages.push(r);
       }
       show(pane, n);
     } catch (e) { toast(`PDF: ${(e as Error).message}`); return; }
@@ -596,10 +601,10 @@ function openSheets(host: SheetsHost, init?: SheetDoc[]): void {
   };
   function menu(): void {
     popMenu(dl, [h('div', { class: 'mh' }, tr('Yuklab olish · joriy varaq')),
-      mi('gxPdf', tr('PDF — vektor'), pdfOne),
-      mi('gxSvg', tr('SVG — qatlamlar bilan'), () => download(`${safe(doc.name)}_${O().kind}.svg`, layersLang(last.svg), 'image/svg+xml')),
+      mi('gxPdf', tr('PDF — vektor'), () => void pdfOne()),
+      mi('gxSvg', tr('SVG — qatlamlar bilan'), () => void tayyor().then(() => download(`${safe(doc.name)}_${O().kind}.svg`, layersLang(last.svg), 'image/svg+xml'))),
       mi('gxAi', tr('Adobe Illustrator uchun (SVG)'), () => downloadIllustrator(doc, host.ctx, O())),
-      mi('gxPng', 'PNG 150 dpi', () => png(150)), mi('gxPng3', 'PNG 300 dpi', () => png(300)),
+      mi('gxPng', 'PNG 150 dpi', () => void png(150)), mi('gxPng3', 'PNG 300 dpi', () => void png(300)),
       mi('gxDxf', tr('DXF — chiziqlar'), () => host.dxf()),
       h('hr'), h('div', { class: 'mh' }, tr('Hamma varaqlar')),
       mi('gxAlbum', tf('Albom — PDF (${n} varaq)', { n: sheets.length }), () => { void pdfAll(); })]);

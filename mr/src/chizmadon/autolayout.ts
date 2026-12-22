@@ -7,7 +7,7 @@
  * Bu modul DOM ga bogʻliq emas — faqat maʼlumot va hisob.
  */
 import { LAYOUTS, type LFamily, type LPage, type LRole, type LSlot } from './layouts';
-import { MUQOVA_ID, XULOSA_ID, albomRank } from './albom/tartib';
+import { MUQOVA_ID, XULOSA_ID, albomRank, HUDUD_ID } from './albom/tartib';
 
 /** Material roli — qaysi katak turlariga tushishi shundan aniqlanadi */
 /** plan — loyiha xaritasi (bosh reja, Varaqlardan); image — render, foto, sahna rasmi */
@@ -39,6 +39,10 @@ export interface Material {
   own?: boolean;
   /** 16.12: maʼlumoti bormi (masalan relyef yuklanmagan — yoʻq); albom darajasi tanlanganda maʼlumotsizi yoqilmaydi */
   has?: () => boolean;
+  /** 22.12: maʼlumoti hali yuklanmagan (atrof, xizmat obyektlari, shamol) — albom darajasi uni yoqadi, varagʻi maʼlumot kelgach chiqadi */
+  kut?: () => boolean;
+  /** 22.12: tanlangan, lekin hozircha mazmuni yoʻq (maʼlumot kelmagan yoki obyekt topilmagan): «Loyiha albomi»da boʻsh varaq chiqmaydi */
+  skip?: boolean;
   /** katak ichidagi koʻrinish (kesish, kattalashtirish) — xarita va rasmlar */
   view?: { z: number; cx: number; cy: number } | null;
   /** qavat rejasi: qoʻlda tanlangan masshtab (1:N), null — avtomatik */
@@ -75,6 +79,8 @@ export interface Fill {
   alts?: Fill[];
   /** 06.11: oʻz katagi topilmagan shartli belgilar — shu katakdagi material yonida (katak ichidan ajratiladi, chizma ustiga tushmaydi) */
   att?: Map<number, Material>;
+  /** 22.12: shu varaq oʻz ichiga olgan materiallar («Hudud va iqlim» ← joylashuv xaritalari, quyosh yoʻli, pasport, xulosa) — alohida chizilmaydi */
+  incl?: string[];
 }
 
 /** Bitta varaq turini materiallar bilan sinab toʻldirish. Katta kataklar birinchi. */
@@ -100,7 +106,7 @@ export function tryFill(page: LPage, pool: Material[], fam: LFamily, paired: Set
     const pairOk = (e: Material) => !e.pair || used.has(e.pair) || !paired.has(e.pair);
     best = pool.find(e => !used.has(e.id) && !!e.pair && used.has(e.pair) && acc.includes(e.role));
     if (!best) for (const role of acc) {
-      const ok = (e: Material) => !used.has(e.id) && e.role === role && pairOk(e) && (s.role !== 'map_small' || role !== 'locator' || (e.level ?? 0) > 0) && (role !== 'page' || bigSlot(s, fam));
+      const ok = (e: Material) => !used.has(e.id) && e.role === role && pairOk(e) && (s.role !== 'map_small' || role !== 'locator' || (e.level ?? 0) > 0) && (role !== 'page' || bigSlot(s, fam) || (e.id === HUDUD_ID && page.id === 'la-hudud'));
       // juftli reja (kvartirografiya) — oila «Kvartirografiya» varagʻiga ega boʻlsa, faqat oʻsha varaqda (u yerda birinchi navbatda);
       // aks holda (oilada bunday varaq yoʻq) — oddiy reja kabi
       if (role === 'plan' && page.pairs) best = pool.find(e => ok(e) && partnered(e));
@@ -114,6 +120,11 @@ export function tryFill(page: LPage, pool: Material[], fam: LFamily, paired: Set
     }
     if (best) { used.add(best.id); assign.set(k, best); } else empty.add(k);
   }
+  // 22.12 (albom qayta tekshiruvi): bir varaqdagi kichik joylashuv kataklari chapdan oʻngga — yirikdan maydaga (Davlat → Viloyat → Tuman).
+  // Yuqoridagi tanlov birinchi kichik katakka tumanni, keyingisiga viloyatni qoʻyardi: tartib Davlat → Tuman → Viloyat boʻlib qolardi
+  const smallLoc = [...assign].filter(([k, e]) => e.role === 'locator' && !e.pair && cells(page.slots[k]) < 20)
+    .sort(([a], [b]) => (page.slots[a].r ?? page.slots[a].fy ?? 0) - (page.slots[b].r ?? page.slots[b].fy ?? 0) || (page.slots[a].c ?? page.slots[a].fx ?? 0) - (page.slots[b].c ?? page.slots[b].fx ?? 0));
+  if (smallLoc.length > 1) { const els = smallLoc.map(([, e]) => e).sort((a, b) => (a.level ?? 0) - (b.level ?? 0)); smallLoc.forEach(([k], i) => assign.set(k, els[i])); }
   // ball: toʻlgan maydon ulushi − boʻsh maydon jarimasi + toʻlgan kataklar soni
   const W: Partial<Record<LRole, number>> = { caption: 0, note: 0, legend: 0.2, lead: 0.35 };
   let tot = 0, fc = 0, ec = 0;
@@ -142,7 +153,8 @@ export interface Paginated { pages: Fill[]; left: Material[]; titleEl: Material 
 export function paginate(fam: LFamily, mats: Material[], force: Record<number, string> = {}): Paginated {
   if (fam.seq) return paginateSeq(fam, mats, force);
   // 18.12: albom muqovasining pastki qismi (mundarija) — faqat «Loyiha albomi»da; boshqa maketlarda katakka tushmaydi
-  let pool0 = mats.filter(e => e.visible && e.id !== MUQOVA_ID);
+  // 22.12: «Hudud va iqlim» sahifasi ham — boshqa maketlarda joylashuv xaritalari, quyosh yoʻli va pasport oʻz kataklarida turadi
+  let pool0 = mats.filter(e => e.visible && e.id !== MUQOVA_ID && e.id !== HUDUD_ID);
   const titleEl = pool0.find(e => e.role === 'title') ?? null;
   if (fam.chrome !== 'poster') pool0 = pool0.filter(e => e.role !== 'title'); // sarlavha varaq tepasida (chrome)
   const pages = fam.pages.filter(p => !structural(p)), vis = new Set(pool0.map(e => e.id));
@@ -245,7 +257,7 @@ export function attachLeft(PG: Paginated): void {
 /** Material qaysi varaq va katakda: id → {pi, k} */
 export function placements(PG: Paginated): Record<string, { pi: number; k: number }> {
   const out: Record<string, { pi: number; k: number }> = {};
-  PG.pages.forEach((pk, pi) => { pk.assign.forEach((el, k) => { out[el.id] = { pi, k }; }); pk.att?.forEach((el, k) => { out[el.id] ??= { pi, k }; }); });
+  PG.pages.forEach((pk, pi) => { pk.assign.forEach((el, k) => { out[el.id] = { pi, k }; }); pk.att?.forEach((el, k) => { out[el.id] ??= { pi, k }; }); pk.incl?.forEach(id => { out[id] ??= { pi, k: [...pk.assign.keys()][0] }; }); });
   return out;
 }
 
@@ -268,13 +280,14 @@ export function seqRank(m: Material): number {
  * force[i] — i-varaq turini almashtirish (mos kelsa).
  */
 export function paginateSeq(fam: LFamily, mats: Material[], force: Record<number, string> = {}): Paginated {
-  let pool = mats.filter(e => e.visible);
+  let pool = mats.filter(e => e.visible && !e.skip);
   const titleEl = pool.find(e => e.role === 'title') ?? null;
   pool = pool.filter(e => e.role !== 'title');
   const pg = (id: string) => fam.pages.find(p => p.id === id);
   const vis = new Set(pool.map(e => e.id)), used = new Set<string>(), out: Fill[] = [];
-  const put = (pageId: string, sub: Material[], free = false) => {
-    const forced = force[out.length], P = (forced && pg(forced)) || pg(pageId); if (!P) return;
+  const put = (pageId: string, sub: Material[], free = false, own = false) => {
+    // own — varaq turi almashtirilmaydi (boshqa turda pastki kataklar yoʻq, materiallar yoʻqolardi)
+    const forced = own ? '' : force[out.length], P = (forced && pg(forced)) || pg(pageId); if (!P) return;
     // free — juft jadval oʻz varagʻida: jufti (boshqa varaqda) uni bogʻlamaydi
     const f = tryFill(P, sub.filter(e => !used.has(e.id)), fam, free ? new Set<string>() : vis);
     if (!f.assign.size) return;
@@ -287,9 +300,24 @@ export function paginateSeq(fam: LFamily, mats: Material[], force: Record<number
   if (info) put('la-muqova', cover ? [cover, info] : [info]);
   else if (cover) put('la-cover', [cover]);
   const xul = pool.find(e => e.id === XULOSA_ID);
-  if (xul) put('la-page', [xul]);
-  const site = pool.filter(e => SITE_IDS.has(e.id));
-  if (site.some(e => e.role === 'locator' || e.role === 'chart')) put('la-site', site);
+  // 22.12 (albom tahlili): albomning oʻz sahifalari — umumiy sarlavha, raqam va pastki satr bilan (oldin ramkasiz, raqamsiz alohida uslub edi)
+  if (xul) put('la-sahifa', [xul]);
+  const site = pool.filter(e => SITE_IDS.has(e.id)), hud = pool.find(e => e.id === HUDUD_ID), xar = (e: Material) => e.role === 'locator' || e.role === 'chart';
+  // 22.12 (egasi: «hudud, tuman, respublika geometriyasi bir-birining ichiga tushmayapti»): ustida — ichma-ich xaritalar sahifasi, ostida — quyosh yoʻli,
+  // pasport va xulosa oʻz kataklarida (tanlash, almashtirish, xulosani varaqda tahrirlash saqlanadi). Joylashuv xaritalari va ularning belgilari sahifa ichida
+  if (hud && force[out.length] !== 'la-site') {
+    put('la-hudud', [hud, ...site.filter(e => e.role !== 'locator' && e.role !== 'legend')], false, true);
+    // sahifa ichidagilari: joylashuv xaritalari, belgilar va quyosh yoʻli bilan birga kun uzunligi; sigʻmagan diagramma (harorat) — oʻz varagʻida
+    if (used.has(hud.id)) {
+      const ichida = site.filter(e => !used.has(e.id) && (e.role === 'locator' || e.role === 'legend' || (e.id === 'day' && used.has('sun'))));
+      out[out.length - 1].incl = ichida.map(e => e.id); ichida.forEach(e => used.add(e.id));
+      for (const e of site) if (e.role === 'chart' && !used.has(e.id)) put('la-sahifa', [e]);
+    }
+  } else if (site.some(xar)) {
+    put('la-site', site);
+    // egasi eski hudud varagʻini oʻzgartirib qoʻygan albom: oʻsha varaq qoladi, yangi sahifa ikkinchi marta qoʻshilmaydi
+    if (hud && site.some(e => used.has(e.id))) { out[out.length - 1].incl = [hud.id]; used.add(hud.id); }
+  }
   const rest = pool.filter(e => !used.has(e.id) && !SITE_IDS.has(e.id)).map((e, i) => [e, i] as const).sort((a, b) => seqRank(a[0]) - seqRank(b[0]) || a[1] - b[1]).map(x => x[0]);
   for (const m of rest) {
     if (used.has(m.id) || (m.pair && vis.has(m.pair)) || (m.near && vis.has(m.near) && !used.has(m.near))) continue;
@@ -298,11 +326,11 @@ export function paginateSeq(fam: LFamily, mats: Material[], force: Record<number
     else if (m.role === 'axon') put('la-axon', [m]);
     else if (m.role === 'section') put('la-sec', [m]);
     else if (m.role === 'image') put('la-image', [m]);
-    else if (m.role === 'page') put('la-page', [m]);
+    else if (m.role === 'page') put(m.id.startsWith('p:page:a:') ? 'la-sahifa' : 'la-page', [m]);
     else if (m.role === 'table') put('la-table', [m]);
     else if (m.role === 'chart') {
       const ch = rest.filter(e => e.role === 'chart' && !used.has(e.id)), tabs = pool.filter(e => e.role === 'table' && !used.has(e.id) && ch.some(c => e.near === c.id));
-      put('la-chart', ch);
+      put(ch.length > 1 ? 'la-chart' : 'la-sahifa', ch);   // 22.12: bitta diagramma varaqning yarmini boʻsh qoldirmaydi
       // 05.12 (qayta sinov): diagramma bilan juft jadval (Yiriklashtirilgan smeta ↔ Xarajat tuzilmasi) — «Joy topilmadi» boʻlmasin, oʻz varagʻida
       for (const t of tabs) put('la-table', [t], true);
     }
