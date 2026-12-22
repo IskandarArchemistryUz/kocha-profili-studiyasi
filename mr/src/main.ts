@@ -29,6 +29,9 @@ import { listSvc, createSvc, removeSvc, type SvcKind } from './storage/svcprojec
 import { getSvcThumb } from './storage/svcthumb';
 import { otishEnter, otishTo } from './ui/otish';
 import { kolbaOverlay } from './ui/kolba';
+import { desktopCardLinks } from './ui/ishlar';
+import { isDesktop, openSvc, type DeskSvc } from './ui/desktop';
+import { desktopLauncher } from './ui/launcher';   // 19.12/22.12: desktop boshlash ekrani («C · Ishdan boshlash» maketi)
 // 14.11: boʻlimga oʻtish — boshqa xizmatdan kelinsa Master reja foni bir lahza; loyiha kartasi ekranga kengayib ochiladi
 otishEnter(/chizmadon/.test(location.hash) ? 'chz' : 'mr');
 document.addEventListener('click', ev => {
@@ -37,6 +40,7 @@ document.addEventListener('click', ev => {
   if ((e.target as Element).closest('button,input,label,.check')) return;
   e.preventDefault(); otishTo('mr', a.getAttribute('href')!, a);
 });
+desktopCardLinks();
 initStats('mr', /chizmadon/.test(location.hash) ? 'chizmadon' : '');
 autoTranslate();
 initTips();
@@ -201,18 +205,20 @@ const SVC: { k: Exclude<SvcF, 'all'>; name: string; c: string; ic: string }[] = 
   { k: 'dk', name: 'Dizayn-kod', c: '#025E69', ic: '<path d="M10 52V8h30v44M18 20h6v8h-6zM28 20h6v8h-6zM20 52V40h10v12M6 52h52M8 30h34v6H8z"/>' },
   { k: 'chz', name: 'Chizmadon', c: '#8b4a9c', ic: '<path d="M8 6h48v46H8zM12 10h30v38H12zM46 10v38M16 40c6-14 14-4 22-18M48 16h6M48 22h4M48 44h6"/>' },
 ];
+/** 19.12 (egasi): desktopda Dizayn-kod yoʻq */
+const svcList = () => isDesktop() ? SVC.filter(s => s.k !== 'dk') : SVC;
 let svcF: SvcF = (() => { try { return (sessionStorage.getItem('home-svcF') as SvcF) || 'all'; } catch { return 'all'; } })();
 const svcHrefOf = (k: SvcKind, id: string) => k === 'dk' ? `../dizaynkod.html?p=${encodeURIComponent(id)}` : `./${k === 'ks' ? 'kochasoz' : k === 'joy' ? 'joyshunos' : k === 'bg' ? 'bogshunos' : 'render'}.html?p=${encodeURIComponent(id)}`;
 /** Yangi loyiha — tanlangan servisda boʻsh sahna */
 async function newIn(k: Exclude<SvcF, 'all'>): Promise<void> {
   if (k === 'mr') { const p = newMrProject(tr('Yangi loyiha')); await putProject(p); location.hash = `#/p/${p.id}`; return; }
   if (k === 'chz') { const p: Project = { ...blankProject(tr('Taqdimot albomi')), svc: 'chz' }; await putProject(p); location.hash = `#/p/${p.id}/chizmadon`; return; }
-  const p = createSvc(k, `${tr(k === 'dk' ? 'Peshlavha' : 'Yangi loyiha')} ${listSvc(k).length + 1}`); location.href = svcHrefOf(k, p.id);
+  const p = createSvc(k, `${tr(k === 'dk' ? 'Peshlavha' : 'Yangi loyiha')} ${listSvc(k).length + 1}`); openSvc(k as DeskSvc, svcHrefOf(k, p.id));   // desktopda oʻz oynasida
 }
 function newMenu(): HTMLElement {
   const menu = h('div', { class: 'newmenu', id: 'newMenu', role: 'menu', hidden: true },
     h('span', { class: 't-small' }, tr('Qaysi servisda?')),
-    ...SVC.map(s => h('button', { type: 'button', role: 'menuitem', id: `newP-${s.k}`, style: `--svc:${s.c}`, onclick: () => void newIn(s.k) },
+    ...svcList().map(s => h('button', { type: 'button', role: 'menuitem', id: `newP-${s.k}`, style: `--svc:${s.c}`, onclick: () => void newIn(s.k) },
       h('i'), h('b', {}, tr(s.name)))));
   const btn = h('button', { class: 'btn btn-primary btn-lg', id: 'newP', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e: Event) => {
     e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden));
@@ -278,22 +284,23 @@ async function home(): Promise<void> {
   const q = projQ.trim().toLowerCase();
   // 23.11: boshqa servislar loyihalari (filtr va qidiruv bilan)
   const others: { k: Exclude<SvcF, 'all' | 'mr'>; id: string; name: string; updated: string; href: string; del: () => Promise<void> | void }[] = [
-    ...(['ks', 'joy', 'bg', 'ren', 'dk'] as SvcKind[]).flatMap(k => listSvc(k).map(p => ({ k, id: p.id, name: p.name, updated: p.updated, href: svcHrefOf(k, p.id), del: () => {
+    ...((isDesktop() ? ['ks', 'joy', 'bg', 'ren'] : ['ks', 'joy', 'bg', 'ren', 'dk']) as SvcKind[]).flatMap(k => listSvc(k).map(p => ({ k, id: p.id, name: p.name, updated: p.updated, href: svcHrefOf(k, p.id), del: () => {
       removeSvc(k, p.id);
       if (k === 'dk') try { const r = indexedDB.open('archemistry-dk', 1); r.onupgradeneeded = () => r.result.createObjectStore('st'); r.onsuccess = () => { try { r.result.transaction('st', 'readwrite').objectStore('st').delete(p.id); } catch { /* */ } }; } catch { /* */ }
     } }))),
     ...chz.map(p => ({ k: 'chz' as const, id: p.id, name: p.name, updated: p.updated, href: `#/p/${p.id}/chizmadon`, del: () => deleteProject(p.id) })),
   ].filter(o => (svcF === 'all' || svcF === o.k) && (!q || o.name.toLowerCase().includes(q))).sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   const counts = new Map<SvcF, number>([['mr', list.length], ['ks', listSvc('ks').length], ['joy', listSvc('joy').length], ['bg', listSvc('bg').length], ['ren', listSvc('ren').length], ['dk', listSvc('dk').length], ['chz', chz.length]]);
-  if (svcF !== 'all' && !counts.get(svcF)) svcF = 'all';
+  if (isDesktop() || svcF !== 'all' && !counts.get(svcF)) svcF = 'all';   // desktop boshlash ekranida servis filtri yoʻq
   const mrOn = svcF === 'all' || svcF === 'mr';
   const svcSeg = h('div', { class: 'seg sm', role: 'group', id: 'svcF', 'aria-label': tr('Servis'), style: 'margin-top:16px' },
-    ...([['all', tr('Hammasi')] as [SvcF, string], ...SVC.filter(m => counts.get(m.k)).map(m => [m.k, `${tr(m.name)} · ${counts.get(m.k)}`] as [SvcF, string])]).map(([k, t]) =>
+    ...([['all', tr('Hammasi')] as [SvcF, string], ...svcList().filter(m => counts.get(m.k)).map(m => [m.k, `${tr(m.name)} · ${counts.get(m.k)}`] as [SvcF, string])]).map(([k, t]) =>
       h('button', { type: 'button', 'data-s': k, 'aria-pressed': svcF === k, onclick: () => { svcF = k; try { sessionStorage.setItem('home-svcF', k); } catch { /* */ } void home(); } }, t)));
   const shown = !mrOn ? [] : list.length > 5 ? list.filter(p => (!q || p.name.toLowerCase().includes(q)) && (projF === 'all' || (projF === 'cloud' ? cs.links.has(p.id) : projF === 'local' ? !cs.links.has(p.id) : isEmptyOld(p)))) : list;
   root.replaceChildren(h('main', { class: `home home2${first ? ' enter' : ''}` },
     h('header', { class: 'home-top home-bar glassbar' },
-      h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, ...icl(IC.back, 'Archemistry Lab')),
+      // 19.12: desktopda tanishtiruv sahifasiga yoʻl yoʻq — ilova shu oynadan boshlanadi
+      isDesktop() ? h('span', { class: 'btn btn-ghost btn-sm', style: 'pointer-events:none' }, 'Archemistry Lab') : h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, ...icl(IC.back, 'Archemistry Lab')),
       h('span', { class: 'svcbadge home-svc' }, h('i'), tr('Loyihalarim')),
       h('span', { class: 'sp' }),
       homeAcct()),
@@ -363,6 +370,7 @@ async function home(): Promise<void> {
   const cards = document.getElementById('cards'), sc = document.getElementById('svcCards');
   if (sc && cards) { cards.append(...sc.children); [...cards.children].sort((a, b) => String((b as HTMLElement).dataset.t).localeCompare(String((a as HTMLElement).dataset.t))).forEach(c => cards.append(c)); sc.remove(); }
   else if (sc) sc.id = 'cards';
+  if (isDesktop()) desktopLauncher(root);
 }
 
 window.addEventListener('hashchange', route);

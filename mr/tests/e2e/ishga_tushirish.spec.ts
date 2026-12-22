@@ -1,0 +1,179 @@
+import { test, expect, type Page } from './fx';
+
+/**
+ * QABUL TESTI (19.12.2026, egasi): desktop soddalashtirish, 1-bosqich — CLAUDE.md §8: avval test, egasi tasdiqlagach kod.
+ * Kelishilgan yoʻnalish: «Ishdan boshlash» (vazifa kartalari) + xizmat ichida rejimlar; har xizmat oʻz oynasida (desktop).
+ * Hech bir funksiya oʻchirilmaydi: «Toʻliq loyiha» doim 1 bosishda; saytdagi «Loyihalarim» sahifasi oʻzgarmaydi.
+ * 22.12 (egasi: «oldin bunday kelishmagan edik»): boshlash ekrani — Gemini «C · Ishdan boshlash» maketi, faqat desktopda (ui/launcher.ts).
+ * Desktop belgisi: qobiq sahifaga window.__ARCHEMISTRY_DESKTOP__ = { version } qoʻyadi (Tauri initialization_script).
+ */
+
+const offline = (page: Page) => page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
+const asDesktop = (page: Page) => page.addInitScript(() => { (window as any).__ARCHEMISTRY_DESKTOP__ = { version: '0.1.0' }; });
+/** desktopda xizmat oynasi: window.open(url, 'lab-<xizmat>') — qobiq uni alohida oynaga aylantiradi */
+const spyOpen = (page: Page) => page.addInitScript(() => { (window as any).__opened = []; window.open = ((u?: string | URL, n?: string) => { (window as any).__opened.push([String(u), n]); return null; }) as typeof window.open; });
+/** Koʻchasozning yangi loyihasida rejim tanlovi (?rejim=tanlov) — loyihasiz ochilsa avval loyihalar oynasi chiqadi */
+const ksTanlov = async (page: Page) => {
+  await page.goto('./'); await page.click('#newP'); await page.click('#newP-ks');
+  await page.waitForURL(/kochasoz\.html\?p=/);
+  await page.goto(page.url().replace(/#.*$/, '') + '&rejim=tanlov');
+};
+const STEPS = (page: Page) => page.locator('.rb[data-step]').evaluateAll(els => els.filter(e => (e as HTMLElement).offsetParent !== null).map(e => e.getAttribute('data-step')));
+
+test.describe('Desktop boshlash ekrani — «C · Ishdan boshlash» maketi', () => {
+  test('Chapda xizmatlar, oʻrtada «Bugun nima qilasiz?»: 4 vazifa kartasi, «Yana» va oxirgi loyihalar', async ({ page }) => {
+    await asDesktop(page);
+    await page.goto('./');
+    await expect(page.locator('#launcher h1')).toHaveText('Bugun nima qilasiz?');
+    // chap panel: Loyihalarim, Namuna loyiha va 6 desktop xizmati
+    await expect(page.locator('#launcher .dl-side [aria-current=page]')).toHaveText('Loyihalarim');
+    await expect(page.locator('#sampleP')).toBeVisible();
+    await expect(page.locator('.dl-side [data-svc]')).toHaveText(['Master reja', 'Koʻchasoz↗', 'Joyshunos↗', 'Bogʻshunos↗', 'Chizmadon', 'Render↗']);
+    const cards = page.locator('#ishlar [data-ish]');
+    await expect(cards).toHaveCount(4);
+    await expect(page.locator('#ishlar [data-ish=feas]')).toContainText('Tezkor TIA');
+    await expect(page.locator('#ishlar [data-ish=tez]')).toContainText('Dastlabki master reja');      // «Sodda» emas — MR da «Sodda/Toʻliq» sahna tafsiloti bor
+    await expect(page.locator('#ishlar [data-ish=kesim]')).toContainText('Koʻcha kesimi');
+    await expect(page.locator('#ishlar [data-ish=joy]')).toContainText('Joy pasporti');
+    await expect(page.locator('#ishlar [data-ish=kesim] .svcbadge')).toContainText('Koʻchasoz');
+    await expect(page.locator('#ishlarYana [data-svc]')).toHaveText(['Bogʻshunos', 'Chizmadon', 'Render']);
+    await expect(page.locator('#projQ')).toBeVisible();
+    await expect(page.locator('#openFile')).toBeVisible();
+    await expect(page.locator('.dl-sec h2')).toHaveText('Oxirgi loyihalar');
+    // marketing sahifasiga qaytish havolasi yoʻq
+    await expect(page.locator('a[href="../index.html"]')).toHaveCount(0);
+  });
+
+  test('Oxirgi loyihalar: 4 tasi, «Hammasi» bilan qolganlari, qidiruv', async ({ page }) => {
+    await asDesktop(page);
+    await page.goto('./');
+    await page.evaluate(() => {
+      const t = (i: number) => new Date(Date.now() - i * 6e4).toISOString();
+      localStorage.setItem('svcp:ks', JSON.stringify([1, 2, 3, 4, 5, 6].map(i => ({ id: `s_t${i}`, name: `Koʻcha ${i}`, created: t(i), updated: t(i) }))));
+    });
+    await page.reload();
+    const vis = page.locator('#cards > .card:visible');
+    await expect(vis).toHaveCount(4);
+    await page.click('#dlAll');
+    await expect(vis).toHaveCount(6);
+    await page.fill('#projQ', 'Koʻcha 5');
+    await expect(vis).toHaveCount(1);
+  });
+
+  test('Chap paneldagi xizmat — yangi loyiha oʻz oynasida', async ({ page }) => {
+    await offline(page); await asDesktop(page); await spyOpen(page);
+    await page.goto('./'); await page.click('.dl-side [data-svc=bg]');
+    const opened = await page.evaluate(() => (window as any).__opened as [string, string][]);
+    expect(opened.at(-1)![1]).toBe('lab-bg');
+    expect(opened.at(-1)![0]).toMatch(/bogshunos\.html\?p=/);
+  });
+
+  test('Saytda «Loyihalarim» oʻzgarmagan; desktopda Dizayn-kod va Yershunos yoʻq', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.locator('#launcher')).toHaveCount(0);
+    await expect(page.locator('#ishlar')).toHaveCount(0);
+    await page.click('#newP');
+    await expect(page.locator('#newP-dk')).toBeVisible();          // sayt: oʻzgarishsiz
+    await asDesktop(page); await page.reload();
+    await expect(page.locator('[id=newP-dk], [data-svc=dk]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('Yershunos');
+    await expect(page.locator('body')).not.toContainText('Dizayn-kod');
+  });
+});
+
+test.describe('Master reja rejimlari', () => {
+  test('Tezkor TIA: 1 bosishda yangi loyiha, faqat 6 qadam, «Toʻliq loyiha» — 13 qadam', async ({ page }) => {
+    await offline(page); await asDesktop(page);
+    await page.goto('./'); await page.click('#ishlar [data-ish=feas]');
+    await expect(page).toHaveURL(/#\/p\/[\w-]+$/);
+    await expect(page.locator('#rejim')).toContainText('Tezkor TIA');
+    expect(await STEPS(page)).toEqual(['uchastka', 'parsel', 'hajm', 'iqtisod', 'tekshiruv', 'eksport']);
+    await page.click('#rejimToliq');
+    expect(await STEPS(page)).toHaveLength(13);
+  });
+
+  test('Dastlabki master reja: 8 qadam', async ({ page }) => {
+    await offline(page); await asDesktop(page);
+    await page.goto('./'); await page.click('#ishlar [data-ish=tez]');
+    await expect(page.locator('#rejim')).toContainText('Dastlabki master reja');
+    expect(await STEPS(page)).toEqual(['uchastka', 'kocha', 'parsel', 'yashil', 'hajm', 'quyosh', 'tekshiruv', 'eksport']);
+  });
+
+  test('Rejim loyihada saqlanadi va natijaga taʼsir qilmaydi', async ({ page }) => {
+    await offline(page); await asDesktop(page);
+    await page.goto('./'); await page.click('#ishlar [data-ish=feas]');
+    await page.click('[data-step=uchastka]'); await page.fill('#rw', '300'); await page.fill('#rh', '200'); await page.click('#rectSite');
+    await page.click('[data-step=hajm]'); await page.click('#genAll');
+    const tep = async () => page.evaluate(() => { const d = (window as any).__mr.store.doc; return JSON.stringify({ site: d.site, b: d.buildings, z: d.zones, s: d.settings }); });
+    const a = await tep();
+    await page.click('#rejimToliq'); const b = await tep();
+    expect(b).toBe(a);                                              // rejim faqat koʻrinish: loyiha (va TIK) bir xil
+    await page.reload();
+    await expect(page.locator('#rejim')).toContainText('Toʻliq');   // oxirgi tanlov loyihada
+  });
+});
+
+test.describe('Koʻchasoz va Joyshunos — toʻgʻridan-toʻgʻri', () => {
+  test('Koʻcha kesimi: yangi loyiha Kesim taxtasida ochiladi', async ({ page }) => {
+    await offline(page); await asDesktop(page); await spyOpen(page);
+    await page.goto('./'); await page.click('#ishlar [data-ish=kesim]');
+    const url = await page.evaluate(() => ((window as any).__opened as [string, string][]).at(-1)![0]);
+    expect(url).toMatch(/kochasoz\.html\?p=[\w-]+.*rejim=kesim/);
+    await page.goto(url);
+    await expect(page.locator('.mtab[data-k=B][aria-pressed=true]')).toBeVisible();
+  });
+
+  test('Joy pasporti: Joyshunos yangi loyiha bilan', async ({ page }) => {
+    await offline(page); await asDesktop(page); await spyOpen(page);
+    await page.goto('./'); await page.click('#ishlar [data-ish=joy]');
+    const opened = await page.evaluate(() => (window as any).__opened as [string, string][]);
+    expect(opened.at(-1)).toEqual([expect.stringMatching(/joyshunos\.html\?p=s_\w+/), 'lab-joy']);
+  });
+
+  test('Saytda: Chorraha va Tarmoq rejim tanlovida «beta» belgisi bilan', async ({ page }) => {
+    await offline(page);
+    await ksTanlov(page);
+    await expect(page.locator('#ksRejim [data-rejim=kesim] .beta')).toHaveCount(0);
+    await expect(page.locator('#ksRejim [data-rejim=chorraha] .beta')).toBeVisible();
+    await expect(page.locator('#ksRejim [data-rejim=tarmoq] .beta')).toBeVisible();
+  });
+
+  // egasi 19.12: desktop Koʻchasozda Chorraha va Koʻcha muhiti yoʻq; «Yana» qatorida ham Chorraha yoʻq
+  test('Desktopda Koʻchasoz: Chorraha va Koʻcha muhiti koʻrinmaydi', async ({ page }) => {
+    await offline(page);
+    await ksTanlov(page);                                           // loyiha saytdagi menyudan; keyin shu sahifa desktopda
+    await asDesktop(page); await page.reload();
+    await expect(page.locator('#ishlarYana [data-svc=chorraha]')).toHaveCount(0);
+    await expect(page.locator('#ksRejim [data-rejim=kesim]')).toBeVisible();
+    await expect(page.locator('#ksRejim [data-rejim=chorraha]')).toHaveCount(0);
+    await expect(page.locator('#ksRejim [data-rejim=muhit]')).toHaveCount(0);
+    await page.click('#ksRejim [data-rejim=kesim]');
+    await expect(page.locator('.mtab[data-k=B]')).toBeVisible();
+    await expect(page.locator('.mtab[data-k=C], .mtab[data-k=D]')).toHaveCount(0);
+  });
+});
+
+test.describe('Desktop: har xizmat oʻz oynasida', () => {
+  test('Desktopda vazifa kartasi xizmatni lab-<xizmat> nomli yangi oynada ochadi, saytda — shu varaqda', async ({ page }) => {
+    await offline(page); await asDesktop(page); await spyOpen(page);
+    await page.goto('./'); await page.click('#ishlar [data-ish=kesim]');
+    const opened = await page.evaluate(() => (window as any).__opened as [string, string][]);
+    expect(opened).toHaveLength(1);
+    expect(opened[0][1]).toBe('lab-ks');
+    expect(opened[0][0]).toMatch(/kochasoz\.html\?p=/);
+    await expect(page).toHaveURL(/\/(#\/?)?$/);                     // ishga tushirish oynasi joyida qoladi
+  });
+
+  test('Master reja ichidan Render — oʻsha loyiha bilan alohida oynada', async ({ page }) => {
+    await offline(page); await asDesktop(page); await spyOpen(page);
+    await page.goto('./'); await page.click('#ishlar [data-ish=tez]');
+    await page.waitForURL(/#\/p\//);
+    const pid = page.url().match(/#\/p\/([\w-]+)/)![1];
+    await page.click('[data-svctab=ren]');
+    await page.click('[data-ren-view=oyna]');                     // rakurs tanlovida: «Render oynasini ochish» (kadrsiz)
+    await expect.poll(() => page.evaluate(() => ((window as any).__opened as unknown[]).length)).toBeGreaterThan(0);
+    const opened = await page.evaluate(() => (window as any).__opened as [string, string][]);
+    expect(opened.at(-1)![1]).toBe('lab-ren');
+    expect(opened.at(-1)![0]).toContain(pid);
+  });
+});
