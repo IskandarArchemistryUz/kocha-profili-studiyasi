@@ -715,7 +715,11 @@ export function sheetSvg(doc: Project, ctx: SheetCtx | null, o: SheetOpts, date 
     bands.forEach(([max, c], i) => { const lo = i ? bands[i - 1][0] : -1, d = SV.segs.filter(q => q.d > lo && q.d <= max && (inV(q.a) || inV(q.b))).map(q => `M${P(q.a)}L${P(q.b)}`).join('');
       if (d) g(`Piyoda_${i + 1}`, `<path d="${d}" fill="none" stroke="${c}" stroke-width="${lw(0.8)}" stroke-linecap="round"/>`); });
     const src = SV.src.filter(inV);
-    g('Xizmat_obyektlari', src.map(p => `<circle cx="${X(p)}" cy="${Y(p)}" r="${n2(Rr * k)}" fill="none" stroke="#2a6fb0" stroke-width="${lw(0.18)}" stroke-dasharray="1.2 0.8" opacity="0.6"/><circle cx="${X(p)}" cy="${Y(p)}" r="1.4" fill="#2a6fb0" stroke="#ffffff" stroke-width="${lw(0.3)}"/>`).join(''));
+    // 22.12 (albom tahlili): har obyektga alohida aylana oʻrniga — radiuslar birlashmasi bitta chegara (savdoda 100+ aylana toʻr boʻlib qolardi)
+    const disk = (p: XY): Polygon => [Array.from({ length: 49 }, (_, i) => { const a = (i % 48) / 48 * Math.PI * 2; return [p[0] + Rr * Math.cos(a), p[1] + Rr * Math.sin(a)] as [number, number]; })];
+    const cover = src.length ? polygonClipping.union([disk(src[0])] as MultiPolygon, ...src.slice(1).map(p => [disk(p)] as MultiPolygon)) : [];
+    if (cover.length) g('Xizmat_radiusi', `<path d="${cover.flatMap(pp => pp.map(r => ringD(r.slice(0, -1) as XY[]))).join('')}" fill="#2a6fb0" fill-opacity="0.05" stroke="#2a6fb0" stroke-width="${lw(0.35)}" stroke-dasharray="2 1" fill-rule="evenodd"/>`);
+    g('Xizmat_obyektlari', src.map(p => `<circle cx="${X(p)}" cy="${Y(p)}" r="1.4" fill="#2a6fb0" stroke="#ffffff" stroke-width="${lw(0.3)}"/>`).join(''));
     for (const [, c, l] of bands) legend.push({ type: 'line', stroke: c, label: `${tr('Piyoda masofasi')} ${l}` });
     legend.push({ type: 'stop', fill: '#2a6fb0', label: SV.src.length ? `${tr(SV.name)} (${tr('radius')} ${SV.rTxt})` : `${tr(SV.name)} — ${tr('obyekt topilmadi: atrofni yuklang yoki qoʻlda belgilang')}` });
     legend.push({ type: 'fill', fill: '#cfe8c4', stroke: '#1d1d1b', label: `${tr('Turar joy — radius ichida')} (${Math.round(SV.share * 100)} %)` });
