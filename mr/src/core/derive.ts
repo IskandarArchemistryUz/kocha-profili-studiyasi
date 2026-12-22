@@ -265,7 +265,7 @@ export function derive(doc: Project): Derived {
   // 29-jadval (core/parking): koʻp qavatli turar joy — Toshkent shahri/viloyatida 10 kvartiraga 7 (01/2-42 tahriri), boshqa viloyatlarda 2 kvartiraga 1
   // (yakka uy va blokli uylar kirmaydi — oʻz uchastkasida); maʼmuriy/ofis — har 10 m²; savdo markazi > 200 m² — har bino alohida;
   // maktab, MTM — 25 ga 1; poliklinika, mehmonxona — 5 ga 1 (sigʻim GFA dan, ANDOZA); park — har 0,05 ga
-  const parkingParts = (ua ? parkingNeedUA : parkingNeed)({ ...(ua && aptByRooms ? { one: aptByRooms[1] ?? 0 } : {}), apartments: Math.max(0, apartments - houses), tashkent: isTashkent(s.district), ofisGfa: (gfaByUse.ofis ?? 0) + (gfaByUse.mamuriy ?? 0), tradeAreas, builtIn, school: schoolCap, mtm: mtmCap, greenArea, hotelGfa: gfaByUse.mehmonxona ?? 0, clinicGfa: gfaByUse.poliklinika ?? 0 });
+  const parkingParts = (ua ? parkingNeedUA : parkingNeed)({ ...(ua && aptByRooms ? { one: aptByRooms[1] ?? 0 } : {}), ...(ua && s.uaZone ? { zone: s.uaZone } : {}), apartments: Math.max(0, apartments - houses), tashkent: isTashkent(s.district), ofisGfa: (gfaByUse.ofis ?? 0) + (gfaByUse.mamuriy ?? 0), tradeAreas, builtIn, school: schoolCap, mtm: mtmCap, greenArea, hotelGfa: gfaByUse.mehmonxona ?? 0, clinicGfa: gfaByUse.poliklinika ?? 0 });
   const parkingReq = Object.values(parkingParts).reduce((a, b) => a + b, 0);
   // 05.11: koʻp qavatli avtoturargoh turgan «Avtoturargoh» parseli ochiq (25 m²/joy) deb ikki marta hisoblanmaydi — joylar qavat rejalaridan
   const mlC = doc.garages.filter(g => g.kind === 'kop_qavatli').map(g => ctr(ringLocal(fr, g.ring)));

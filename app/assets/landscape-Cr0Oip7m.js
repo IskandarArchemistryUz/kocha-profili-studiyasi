@@ -1,1 +1,0 @@
-export{v as landscape}from"./landscape-DHhqGo65.js";

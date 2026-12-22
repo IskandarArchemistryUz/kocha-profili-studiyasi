@@ -980,7 +980,7 @@ export const RULES: Rule[] = [
     evaluate(_d, doc) {
       const des = deadEnds(doc);
       if (!des.length) return { status: 'na', note: 'Loyiha koʻchalarida berk uch yoʻq' };
-      const miss = des.filter(e => !e.has), long = des.filter(e => e.narrow && e.len > 150);   // 04.11 (audit): 150 m — faqat berk tor koʻcha (106-band)
+      const miss = des.filter(e => !e.has || e.has === 'T'), long = des.filter(e => e.narrow && e.len > 150);   // 04.11 (audit): 150 m — faqat berk tor koʻcha (106-band)
       const parts = ['57-band: berk koʻcha radiusi ≥ 15 m aylanish maydonchasi yoki 20 × 20 m maydoncha bilan tugaydi'];
       if (miss.length) parts.push(`${miss.length} ta uchda burilish joyi yoʻq`);
       parts.push('106-band: berk tor koʻcha (qatnov qismi 3,5 m) ≤ 150 m');

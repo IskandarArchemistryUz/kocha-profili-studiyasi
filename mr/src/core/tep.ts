@@ -7,6 +7,7 @@ import { bLevels } from './levels';
 import type { Project } from './doc';
 import { frame, area } from './geo';
 import { projNorm } from './projnorm';
+import { uaEvNeed, uaShelterArea, uaShelterPersons } from './uacd';
 import { useDef } from './uses';
 import type { CompResult } from './compensation';
 import { PV2 } from './quyosh';
@@ -54,6 +55,11 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   if (d.pv.kwp > 0) { add('Energiya', 'Quyosh panellari quvvati', 'kWp', d.pv.kwp, `panellar ${Math.round(d.pv.panel)} m² × ${String(PV2.p).replace('.', ',')} kWp/m² (tomning boʻsh qismidan ${Math.round(d.solarRoof)} m²; qatorlar ${PV2.tilt}°, soyasiz oraliq)`); add('Energiya', 'Yillik ishlab chiqarish', 'MWh/yil', d.pv.mwh, `ShNQ 2.04.15-23, 93-band: E ${PV2.E} kWh/m² (Toshkent) × K₀ × (1 − ${String(PV2.Kyoq).replace('.', ',')})`); }
   add('Transport', 'Avtoturargoh talabi', 'joy', d.parkingReq, '416-band, 29-jadval');
   add('Transport', 'Avtoturargoh taʼminoti', 'joy', d.parkingProv);
+  if (ua) {   // 22.12 (DBN 1-toʻplam): elektromobil joylari va pana talabi (core/uacd)
+    if (d.parkingProv > 0) add('Transport', 'Elektromobil quvvatlash joylari', 'joy', s.uaEv ?? null, `talab ≥ ${uaEvNeed(d.parkingProv)} (ДБН Б.2.2-12, п. 10.8.34)`);
+    const sp = Math.round(uaShelterPersons(d, doc)), sa = uaShelterArea(sp);
+    if (sa > 0) add('Fuqaro muhofazasi', 'Pana: asosiy xona talabi', 'm²', sa, `${sp} × 0,6 m² (ДБН В.2.2-5:2023, п. 6.18, дод. Б)`);
+  }
   for (const x of extra?.svc ?? []) add('Xizmatlar', `${x.name} — ${x.r} m radiusda aholi`, '%', x.share * 100, ua ? (/bekat/i.test(x.name) ? 'ДБН Б.2.2-12:2019, п. 10.4.9' : /metro/i.test(x.name) ? 'ДБН Б.2.2-12:2019, п. 10.4.6' : /poliklinika|mahalla/i.test(x.name) ? 'andoza' : 'ДБН Б.2.2-12:2019, дод. Е.5') : /bekat/i.test(x.name) ? '382-band' : /metro/i.test(x.name) ? 'taxmin (800 m)' : '539-band, 38-jadval');
   if (demo) {
     add('Buzish', 'Buziladigan mavjud binolar', 'ta', demo.gone);

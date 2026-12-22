@@ -59,6 +59,8 @@ export interface Limit {
   suv?: { t: SuvType; q?: 1 | 2 | 3 | 4 };
   /** 04.11: qoʻlda oʻzgartirilgan qirgʻoq boʻyi mintaqasi, m (yoʻq — jadvaldan); suv zonasi — `szz` */
   qir?: number;
+  /** 22.12 (UA): qirgʻoq qiyaligi, ° (suv chetidan tasma kengligida oʻrtacha) — Водний кодекс України, ст. 88: > 3° boʻlsa himoya tasmasi ikki barobar; yoʻq — kiritilmagan */
+  slope?: number;
   /** 07.11 (c70): SMZ obyekti — SanQvaN 0103-25 1-ilova / 4-ilova qatori yoki ShNQ masofa qatori (OBJ katalogi kaliti) */
   obj?: string;
   /** 07.11 (c70): 4-ilova quvvat ustuni (1 — ≤ 200 m³ … 4 — 50 000–280 000 m³) */
@@ -141,19 +143,23 @@ function uaSzz(l: Limit): Szz {
     default: return N(0, '—', 'TAXMIN');
   }
 }
-/** Водний кодекс України, ст. 88: прибережна захисна смуга — katta daryo va koʻl 100 m, oʻrta 50 m, kichik 25 m; qiyalik > 3° — ikki barobar (qoʻlda). Suvni muhofaza zonasi eni kodeksda yoʻq — loyiha bilan */
-function uaSuv(l: Pick<Limit, 'suv' | 'szz' | 'qir'>): { zone: Szz; shore: Szz } {
+/** Водний кодекс України, ст. 88: прибережна захисна смуга — katta daryo va koʻl 100 m, oʻrta 50 m, kichik 25 m; qiyalik > 3° — ikki barobar (22.12: Limit.slope dan avtomatik). Suvni muhofaza zonasi eni kodeksda yoʻq — loyiha bilan */
+export const UA_SLOPE_X2 = 3;
+function uaSuv(l: Pick<Limit, 'suv' | 'szz' | 'qir' | 'slope'>): { zone: Szz; shore: Szz } {
   const t = l.suv?.t ?? 'daryo', q = l.suv?.q, VK = 'Водний кодекс України, ст. 88';
-  const sh = t === 'bezak' || t === 'kanal' ? 0 : t === 'kol' ? 100 : [100, 50, 25, 25][(q ?? 2) - 1] ?? 50;
-  return { zone: uaOwn({ m: 0, ref: 'Водний кодекс України, ст. 87', flag: 'TALQIN' }, l.szz), shore: uaOwn({ m: sh, ref: t === 'bezak' || t === 'kanal' ? 'andoza' : VK, flag: t === 'daryo' && q ? 'NORMA' : 'TALQIN' }, l.qir) };
+  const sh0 = t === 'bezak' || t === 'kanal' ? 0 : t === 'kol' ? 100 : [100, 50, 25, 25][(q ?? 2) - 1] ?? 50;
+  const steep = sh0 > 0 && l.slope != null && l.slope > UA_SLOPE_X2, sh = steep ? sh0 * 2 : sh0;
+  const ref = t === 'bezak' || t === 'kanal' ? 'andoza' : steep ? `${VK} · ×2 (> 3°)` : VK;
+  return { zone: uaOwn({ m: 0, ref: 'Водний кодекс України, ст. 87', flag: 'TALQIN' }, l.szz), shore: uaOwn({ m: sh, ref, flag: t === 'daryo' && q ? 'NORMA' : 'TALQIN' }, l.qir) };
 }
-/** Охоронні зони ПЛ: 2 / 10 / 15 / 20 / 25 / 30 / 40 m chetki simdan, kabel — 1 m. Amaldagi hujjat — постанова КМУ № 1455 (27.12.2022); qiymatlar kuchini yoʻqotgan № 209-97 matnidan (1455 matni tekshirilmagan) — TALQIN */
+/** Охоронні зони ПЛ: 2 / 10 / 15 / 20 / 25 / 30 / 40 m chetki simdan, kabel — 1 m. Amaldagi hujjat — постанова КМУ № 1455 (27.12.2022), п. 7.
+ *  22.12: 110 kV gacha qatorlar (до 1 кВ — 2, 1–20 — 10, 35 — 15, 110 — 20 m) 1455 matni bilan solishtirildi — NORMA; yuqorisi — TALQIN */
 function uaElu(l: Pick<Limit, 'kv' | 'elu'>): Szz {
-  const ref = 'постанова КМУ № 1455 (27.12.2022)';
+  const ref = 'постанова КМУ № 1455 (27.12.2022), п. 7';
   if (l.elu === 'demontaj') return { m: 0, ref, flag: 'TALQIN' };
   if (l.elu === 'kabel') return { m: 1, ref, flag: 'TALQIN' };
   const unknown = !(l.kv != null && l.kv > 0), kv = unknown ? 10 : l.kv!, T: [number, number][] = [[1, 2], [20, 10], [35, 15], [110, 20], [220, 25], [500, 30]];
-  return { m: (T.find(([k]) => kv <= k)?.[1] ?? 40) + (WIRE_HALF.find(([k]) => kv <= k)?.[1] ?? 12), ref, flag: unknown ? 'TAXMIN' : 'TALQIN' };
+  return { m: (T.find(([k]) => kv <= k)?.[1] ?? 40) + (WIRE_HALF.find(([k]) => kv <= k)?.[1] ?? 12), ref, flag: unknown ? 'TAXMIN' : kv <= 110 ? 'NORMA' : 'TALQIN' };
 }
 
 const N981 = 'VM 981-son qarori (11.12.2019) nizomi', LOST = 'LexUz: 23.06.2026 dan kuchini yoʻqotgan, oʻrnini bosuvchi hujjat aniqlanmagan';
@@ -167,7 +173,7 @@ export const SUV_QS: Record<SuvType, string[]> = { daryo: ['> 100', '5–100', '
  * 981-son nizomda kengliklar oraliq (yer turi, nishablik, hajm, chuqurlik boʻyicha) — sukut oraliqning quyi chegarasi, qoʻlda oshiriladi.
  * Hujjat kuchini yoʻqotgan — flag doim TALQIN (egasi amaldagi hujjatni tasdiqlaguncha).
  */
-export function suvZones(l: Pick<Limit, 'suv' | 'szz' | 'qir'>): { zone: Szz; shore: Szz } {
+export function suvZones(l: Pick<Limit, 'suv' | 'szz' | 'qir' | 'slope'>): { zone: Szz; shore: Szz } {
   if (pnUA()) return uaSuv(l);
   const t = l.suv?.t ?? 'daryo', q = l.suv?.q;
   if (t === 'bezak') {
@@ -486,6 +492,7 @@ export function cleanLimit(x: any): Limit | null {
     ...([1, 2, 3, 4, 5].includes(x.cls) ? { cls: x.cls } : {}),
     ...(x.kind === 'suv' && x.suv && ['daryo', 'kol', 'kanal', 'bezak'].includes(x.suv.t) ? { suv: { t: x.suv.t, ...([1, 2, 3, 4].includes(x.suv.q) ? { q: x.suv.q } : {}) } } : {}),
     ...(n(x.qir) && x.qir >= 0 && x.qir <= 500 ? { qir: x.qir } : {}),
+    ...(x.kind === 'suv' && n(x.slope) && x.slope >= 0 && x.slope <= 90 ? { slope: x.slope } : {}),
     ...(x.kind === 'obyekt' && typeof x.obj === 'string' && OBJ_BY[x.obj] ? { obj: x.obj } : {}), ...(x.kind === 'obyekt' && [1, 2, 3, 4].includes(x.objq) ? { objq: x.objq } : {}), ...(x.kind === 'obyekt' && x.objGuess === true ? { objGuess: true } : {}),
     src: ['osm', 'qolda', 'import'].includes(x.src) ? x.src : 'qolda',
     ...(n(x.osm) ? { osm: x.osm } : {}), ...(typeof x.name === 'string' && x.name ? { name: x.name.slice(0, 120) } : {}),
