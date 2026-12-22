@@ -2003,8 +2003,8 @@ function sideDoorBack(a: RuleApt, mop: XY[][], mods: FacadeMod[]): XY | null {
  *  Manbalardan (zina eshiklari) bir marta hisoblanadi; har kvartira eshigi uchun — koʻrinadigan tugunlar orqali. Yoʻl topilmasa — null. */
 export function mopPaths(rings: XY[][], sources: XY[]): (p: XY) => number | null {
   const R = rings.filter(r => r.length >= 3); if (!R.length || !sources.length) return () => null;
-  const TOL = 0.06, STEP = 0.2;
-  const nearRing = (q: XY, r: XY[]) => r.some((a, k) => { const b = r[(k + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]) <= TOL; });
+  const TOL = 0.06, STEP = 0.2, hy = (x: number, y: number) => Math.sqrt(x * x + y * y);   // 22.12 (tezlik): Math.hypot oʻnlab marta sekin
+  const nearRing = (q: XY, r: XY[]) => r.some((a, k) => { const b = r[(k + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); return hy(a[0] + t * dx - q[0], a[1] + t * dy - q[1]) <= TOL; });
   // 12.12 kech (tezlik, T chiqigʻi seksiyasi: 50 s → …): halqa gabariti (± TOL) oldi tekshiruvi — natija oʻzgarmaydi
   const BB = R.map(r => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of r) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } return [x0 - TOL, y0 - TOL, x1 + TOL, y1 + TOL]; });
   const inR = (q: XY, k: number) => { const bb = BB[k]; return q[0] >= bb[0] && q[0] <= bb[2] && q[1] >= bb[1] && q[1] <= bb[3] && (pointIn(q, R[k]) || nearRing(q, R[k])); };
@@ -2013,10 +2013,10 @@ export function mopPaths(rings: XY[][], sources: XY[]): (p: XY) => number | null
   const cvx = R.map(r => { let sg = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], c = r[(i + 2) % r.length], cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(cr) < 1e-9) continue; if (sg === 0) sg = Math.sign(cr); else if (Math.sign(cr) !== sg) return false; } return true; });
   const vis = (a: XY, b: XY) => {
     for (let k = 0; k < R.length; k++) if (cvx[k] && inR(a, k) && inR(b, k)) return true;
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / STEP)); for (let k = 1; k < n; k++) { const t = k / n; if (!ins([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return false; } return true; };
-  const V: XY[] = []; for (const r of R) for (const v of r) if (!V.some(w => Math.hypot(w[0] - v[0], w[1] - v[1]) < 0.02)) V.push(v);
+    const L = hy(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / STEP)); for (let k = 1; k < n; k++) { const t = k / n; if (!ins([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return false; } return true; };
+  const V: XY[] = []; for (const r of R) for (const v of r) if (!V.some(w => hy(w[0] - v[0], w[1] - v[1]) < 0.02)) V.push(v);
   const S = sources.filter(ins); if (!S.length) return () => null;
-  const dist = (a: XY, b: XY) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const dist = (a: XY, b: XY) => hy(b[0] - a[0], b[1] - a[1]);
   // eng yaqin koʻrinadigan manba — masofa boʻyicha tartibda birinchi koʻringani (min bilan bir xil natija, vis kam chaqiriladi)
   const nearestVis = (v: XY) => { const o = S.map(c => [dist(c, v), c] as [number, XY]).sort((x, y) => x[0] - y[0]); for (const [d, c] of o) if (vis(c, v)) return d; return Infinity; };
   const D = V.map(nearestVis);
