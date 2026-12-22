@@ -22,6 +22,7 @@ import { bLevels } from '../core/levels';
 import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from '../core/seysmik';
 import { closestSeg, needSeg, type Result, type Rule, type Source } from './rules';
 import { deadEnds } from '../core/streetends';
+import { seisBall, uaSeis, uaSeisText, UA_SEIS_OUT } from '../core/uaseysmik';
 import { uaEvNeed, uaShelterArea, uaShelterPersons, UA_SHELTER_MIN } from '../core/uacd';
 import { UA_ZONE_RATE } from '../core/parking';
 
@@ -218,11 +219,24 @@ export const UA_RULES: Rule[] = [
     },
   },
   {
+    id: 'ua-seis-a', title: 'Seysmik intensivlik (DBN)', source: { doc: UA_SEIS_SRC, clause: 'п. 6.1.1, 6.1.4, 7.2.6; дод. А', edition: '2025', verified: true },
+    evaluate(_d, doc) {
+      const q = uaSeis(doc.origin), { place: p, ball: a } = q, own = doc.settings.seismicSet === true, ball = own ? doc.settings.seismic : a, low = own && !!p && ball < p.a, v = { unit: 'ball', ...(ball >= 6 ? { value: ball } : {}) };
+      if (q.out) return own ? { status: 'pass', ...v, note: UA_SEIS_OUT } : { status: 'review', unit: 'ball', note: uaSeisText(q) };
+      if (!p) return own ? { status: 'pass', ...v, note: 'Ball qoʻlda kiritilgan: bu joy А.1-jadvalda yoʻq, ballni ЗСР-2004-А xaritasi boʻyicha tasdiqlang (А.2).' }
+        : { status: 'review', ...v, note: uaSeisText(q) };
+      return { status: low ? 'review' : 'pass', ...v, limit: seisBall(p.a), note: [uaSeisText(q),
+        ...(low ? [`Qoʻlda ${seisBall(ball)} ball qoʻyilgan: xaritadagi ballni umumiy geologik qidiruv bilan kamaytirishga yoʻl qoʻyilmaydi (6.1.4).`] : []),
+        ...(p.izoh === 2 ? ['Ball III toifa grunt uchun berilgan (**-izoh).'] : p.izoh === 3 ? ['Shahar gruntini hisobga olib 7 ball qabul qilinadi (***-izoh).'] : []),
+        p.a ? 'Hisobda A xarita: u balandligi 73,5 m gacha uylarga tegishli, undan balandiga — B xarita (7.2.6).' : 'Seysmik cheklov yoʻq.'].join(' ') };
+    },
+  },
+  {
     id: 'ua-seis-g1', title: 'Seysmik qavatlar soni (DBN)', source: { doc: UA_SEIS_SRC, clause: 'табл. Г.1, прим. 3', edition: '2025', verified: true },
     evaluate(_d, doc) {
       const sys = doc.settings.construct ?? 'monolit', ball = doc.settings.seismic, lim = heightLimit(sys, ball, 'UA'), def = SYS_UA[sys], bs = live(doc).filter(b => b.gen?.kind !== 'stilobat');
       if (!bs.length) return { status: 'na', unit: 'qavat', note: 'Binolar yoʻq.' };
-      if (!lim) return { status: 'pass', value: 0, unit: `/ ${bs.length} bino`, limit: 'нс', note: `${def.name}, ${ball} ball: qavatlar soni cheklanmagan («нс» — seysmik boʻlmagan hududdek, 1-izoh).` };
+      if (!lim) return { status: 'pass', value: 0, unit: `/ ${bs.length} bino`, limit: 'нс', note: ball < 6 ? `${def.name}, 6 balldan kam: qavatlar soni cheklanmagan.` : `${def.name}, ${ball} ball: qavatlar soni cheklanmagan («нс» — seysmik boʻlmagan hududdek, 1-izoh).` };
       const bad = bs.filter(b => lim.f == null || b.floors + (b.z0 ?? 0) > lim.f || bLevels(doc.settings, b).top > lim.h! + 0.05);
       return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: `/ ${bs.length} bino`, limit: lim.f == null ? '—' : `≤ ${lim.f} qavat, ${nm(lim.h!)} m`, ...(bad.length ? { where: { bids: bad.map(b => b.id) } } : {}),
         note: `${def.name} (${def.row}), ${ball} ball. Balandlik ≤ 3,3·n + 2,0 m (3-izoh).` };
@@ -233,7 +247,7 @@ export const UA_RULES: Rule[] = [
     evaluate(_d, doc) {
       const sys = doc.settings.construct ?? 'monolit', ball = doc.settings.seismic, lim = lenLimit(sys, ball, 'UA'), bs = live(doc), fr = frame(doc.origin);
       if (!bs.length) return { status: 'na', unit: 'm', note: 'Binolar yoʻq.' };
-      if (lim == null) return { status: 'na', unit: 'm', note: `${ball} ball: Г.1.3 uzunlikni 7 balldan boshlab cheklaydi.` };
+      if (lim == null) return { status: 'na', unit: 'm', note: `${seisBall(ball)} ball: Г.1.3 uzunlikni 7 balldan boshlab cheklaydi.` };
       const bad = bs.filter(b => !checkBlock(b.footprint.map(fr.toLocal), sys, ball, !!b.joint, jointOpt(b, doc.buildings, fr.toLocal, sys), 'UA').lenOk);
       return { status: bad.length ? 'fail' : 'pass', value: bad.length, unit: `/ ${bs.length} bino`, limit: `≤ ${lim} m`, ...(bad.length ? { where: { bids: bad.map(b => b.id) }, fix: { id: 'seismic-joint' as const, label: 'Antiseysmik chok qoʻyish', hint: 'Uzun bino chok bilan boʻlmalarga ajratiladi (Г.1.3, Г.1.5).' } } : {}),
         note: 'Har bino bitta boʻlma deb olindi; «Antiseysmik chok» yoqilgan bino boʻlmalarga ajratib tekshiriladi.' };
@@ -245,7 +259,7 @@ export const UA_RULES: Rule[] = [
       const ball = doc.settings.seismic, bs = live(doc).filter(b => b.nonRes < b.floors && (b.use === 'turar' || b.use === 'yakka'));
       if (!bs.length) return { status: 'na', unit: 'ball', note: 'Turar joy binolari yoʻq.' };
       const bad = ball >= 9;
-      return { status: bad ? 'fail' : 'pass', value: ball, unit: 'ball', limit: '< 9', ...(bad ? { where: { bids: bs.map(b => b.id) } } : {}), note: '9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi; 7–8 ballda 4 qavatdan baland uy — ДБН В.1.1-12 boʻyicha.' };
+      return { status: bad ? 'fail' : 'pass', ...(ball >= 6 ? { value: ball } : {}), unit: 'ball', limit: '< 9', ...(bad ? { where: { bids: bs.map(b => b.id) } } : {}), note: '9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi; 7–8 ballda 4 qavatdan baland uy — ДБН В.1.1-12 boʻyicha.' };
     },
   },
   {
