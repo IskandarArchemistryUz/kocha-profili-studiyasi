@@ -124,8 +124,9 @@ function ok(q: XY[], area: XY[], obs: Obstacle[]): boolean {
 export const COL_EVERY = 3, COL_W = 0.5;
 /** 2-tur (egasi, 08.12): ustun oʻqlari berilsa (lines — U = (cos ang, sin ang) boʻylab mutlaq u, oʻsish tartibida) joylar oʻqlar orasiga
  *  teriladi (har oraliqqa ⌊(qadam − gap) / p⌋ joy), ustunlar oʻqlar ustida; berilmasa — har COL_EVERY joydan keyin gap */
-export interface ColGrid { ang: number; lines: number[]; /** 08.12: v oraligʻidagi qatorlar uchun oʻz chiziqlari (bino ostida) */ bands?: { v0: number; v1: number; lines: number[] }[] }
-function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number, gap = 0, lines0?: number[], bands?: ColGrid['bands'], shift = true): StallLayout {
+export interface ColGrid { ang: number; lines: number[]; /** 08.12: v oraligʻidagi qatorlar uchun oʻz chiziqlari (bino ostida) */ bands?: { v0: number; v1: number; lines: number[] }[];
+  /** 22.12: har qatorning (v oraligʻi) oʻz chiziqlari — faqat shu qator ustidagi binolar oʻqlari, qolgan joyda hovli qadami */ at?: (v0: number, v1: number) => number[] }
+function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off: number, gap = 0, lines0?: number[], bands?: ColGrid['bands'], shift = true, rowAt?: ColGrid['at']): StallLayout {
   const M = PARK_MOD[mod], a = M.deg * Math.PI / 180;
   const U: XY = [Math.cos(ang), Math.sin(ang)], V: XY = [-U[1], U[0]];
   const loc = (p: XY): XY => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]];
@@ -168,7 +169,7 @@ function layoutAt(area: XY[], obs: Obstacle[], mod: ParkModule, ang: number, off
   const uI = (i: number) => pos[i];
   let nU = 0, cut = 0;
   const hard = obs.filter(o => o.hard), soft = obs.filter(o => !o.hard);
-  const lnAt = (vb: number) => { let ln = lines0, bo = 2; for (const b of bands ?? []) { const o = Math.min(vb + mw, b.v1) - Math.max(vb, b.v0); if (o > bo) { bo = o; ln = b.lines; } } return ln; };
+  const lnAt = (vb: number) => { if (rowAt) return rowAt(vb, vb + mw); let ln = lines0, bo = 2; for (const b of bands ?? []) { const o = Math.min(vb + mw, b.v1) - Math.max(vb, b.v0); if (o > bo) { bo = o; ln = b.lines; } } return ln; };
   // 09.12: lift-zina tuguni boʻlakni kesadimi (vb dagi modul uchun) — kesadigan boʻlsa modul tugundan oʻtib ketguncha suriladi (boʻlak berk boʻlmasin)
   const cutAt = (vb: number) => { posFor(lnAt(vb)); const lo = vb + d, hi = lo + M.A; for (let i = 0; i < pos.length; i++) { const c = [[pos[i], lo], [pos[i] + p, lo], [pos[i] + p, hi], [pos[i], hi]].map(q => glob(q[0], q[1])) as XY[]; if (ok(c, area, soft) && !ok(c, area, hard)) return true; } return false; };
   for (let vb = v0 + off; vb + d + M.A <= v1 + 1e-6; vb += mw) {
@@ -220,7 +221,7 @@ export function layoutStalls(area: XY[], obs: Obstacle[], mod: ParkModule, gap =
   if (grid) {
     const M = PARK_MOD[mod], d = M.deg === 0 ? M.W : M.L * Math.sin(M.deg * Math.PI / 180) + M.W * Math.cos(M.deg * Math.PI / 180), mw = 2 * d + M.A;
     let best: StallLayout = { stalls: [], aisles: [], n: 0, module: mod, angle: grid.ang };
-    for (let k = 0; k < 6; k++) for (const sh of shs) { const r = layoutAt(area, obs, mod, grid.ang, k / 6 * mw, gap, grid.lines, grid.bands, sh); if (!best.n || score(r) > score(best)) best = r; }
+    for (let k = 0; k < 6; k++) for (const sh of shs) { const r = layoutAt(area, obs, mod, grid.ang, k / 6 * mw, gap, grid.lines, grid.bands, sh, grid.at); if (!best.n || score(r) > score(best)) best = r; }
     return best;
   }
   for (let i = 0; i < area.length; i++) {

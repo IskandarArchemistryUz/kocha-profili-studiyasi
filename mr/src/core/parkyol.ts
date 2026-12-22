@@ -11,10 +11,11 @@
  *
  * NORMA (SHNQ 2.05.07-24, 01/2-32 tahriri): 37-band — rampalar soni; 41-band — ≤ 18 %, tasma ≥ 3,5 m, egri qism R ≥ 7,4 m;
  *  2-ilova, 2-rasm — boshi berk yoʻlak oxirida aylanib olish joyi.
- * ANDOZA: ulovchi 6 m (bino ustunlari orasida ≥ 5,5 m); boshi berk qism ≤ 10 m — orqaga yurib chiqiladi; 25 m dan uzuni — ulovchi bilan.
+ * ANDOZA: ulovchi 6 m (bino ustunlari orasida ≥ 5,5 m); boshi berk qism ≤ 10 m (hisobda 9 m) — orqaga yurib chiqiladi; 25 m dan uzuni — ulovchi bilan.
  * TALQIN: rampa yon devorlari yukni oladi — rampa ichidagi ustunlar oʻrnini devor bosadi.
  */
 import type { XY } from './geo';
+import { COL_W } from './parking';
 import { Bins, cen, dist, hitT, inRing, inside, rampCurved, rampStraight, rampW, rectAlong, ringD, RAMP_LEN, type RampGeo } from './parkgeo';
 
 export interface RampPlan {
@@ -38,8 +39,8 @@ export interface YolPlan {
   /** solishtirish uchun: joylar − jarimalar */ score: number;
 }
 
-export const LINK_W = 6, LINK_MIN = 5.5, TAIL_OK = 10, TAIL_MAX = 25;
-const LINK_MAX = 40, LEAD_MAX = 25, SIDE_MAX = 20, EXT_MAX = 12, TOL = 0.02;
+export const LINK_W = 6, LINK_MIN = 5.5, TAIL_OK = 9, TAIL_MAX = 25;
+const LINK_MAX = 40, LEAD_MAX = 25, SIDE_MAX = 20, EXT_MAX = 12, TOL = 0.02, COL_HALF = COL_W / 2;
 
 interface Seg { o: XY; u: XY; n: XY; hw: number; L: number; /** boʻsh joy hisobiga uzayishi mumkin boʻlgan chegaralar */ e0: number; e1: number; q: XY[]; /** joylar egallagan qism */ s0: number; s1: number }
 /** ulovchi nomzodi: a va b boʻlaklar oʻqlaridagi tutashuv (t — oʻq boʻylab, w — yarim eni), egallaydigan joylar */
@@ -119,14 +120,15 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
     if (!inRing(q, A)) for (let t = 0; t < s.L; t += 0.5) { const w = Math.min(0.5, s.L - t); if (!inRing(rectAlong(at(s, t), s.u, w, 2 * s.hw), A)) bl.push([t, t + w]); }
     return bl.length ? gapsOf(0, s.L, bl).filter(g => g[1] - g[0] > 0.5).map(g => segOf(rectAlong(at(s, g[0]), s.u, g[1] - g[0], 2 * s.hw).map((_, i, r) => r[[3, 2, 1, 0][i]]))) : [s];
   });
+  // joy — old (qisqa) qirrasi yoʻlak chetida turgan yoʻlakka bogʻlanadi (qiya joyda qirra oʻrtasi chetdan ≤ 1 m); yoʻlaksiz qolgan joy olinadi
   const sSeg = new Int32Array(N).fill(-1), sT = new Float64Array(N), sH = new Float64Array(N);
   for (let k = 0; k < N; k++) {
-    const q = stalls[k], c = cen(q); let bd = 7;
-    segs.forEach((s, i) => { const [t, v] = loc(s, c), d = Math.abs(v) - s.hw; if (t > -0.2 && t < s.L + 0.2 && d > 0 && d < bd) { bd = d; sSeg[k] = i; } });
-    if (sSeg[k] < 0) continue;
-    const s = segs[sSeg[k]]; let bv = Infinity;
-    for (let i = 0; i < q.length; i++) { const a = loc(s, q[i]), b = loc(s, q[(i + 1) % q.length]), v = Math.abs(a[1] + b[1]) / 2; if (v < bv - 1e-6) { bv = v; sT[k] = (a[0] + b[0]) / 2; sH[k] = Math.abs(a[0] - b[0]) / 2; } }
-    s.s0 = Math.min(s.s0, sT[k] - sH[k]); s.s1 = Math.max(s.s1, sT[k] + sH[k]);
+    const q = stalls[k], c = cen(q), ln = q.map((p, i) => dist(p, q[(i + 1) % q.length])), short = Math.min(...ln) + 0.1; let bd = 1.05;
+    segs.forEach((s, i) => {
+      const [tc, vc] = loc(s, c); if (tc < -0.2 || tc > s.L + 0.2 || Math.abs(vc) > s.hw + 7) return;
+      for (let e = 0; e < q.length; e++) { if (ln[e] > short) continue; const a = loc(s, q[e]), b = loc(s, q[(e + 1) % q.length]), d = Math.abs(a[1] + b[1]) / 2 - s.hw; if (d > -0.1 && d < bd && Math.abs(vc) > s.hw) { bd = d; sSeg[k] = i; sT[k] = (a[0] + b[0]) / 2; sH[k] = Math.abs(a[0] - b[0]) / 2; } }
+    });
+    if (sSeg[k] < 0) continue; const s = segs[sSeg[k]]; s.s0 = Math.min(s.s0, sT[k] - sH[k]); s.s1 = Math.max(s.s1, sT[k] + sH[k]);
   }
   /** toʻrtburchak yoʻl uchun boʻshmi: kontur ichida, tugun va ustunga tegmaydi (joylar — alohida, narx sifatida) */
   const free = (q: XY[]) => inRing(q, A) && !HB.hits(q, TOL).length && !CB.hits(q, TOL).length;
@@ -195,8 +197,11 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
     }
   }
   // ---------- rampa uchidan yoʻlakkacha yoʻl ----------
-  /** E nuqtadan d yoʻnalishda eni w li yoʻl kiradigan eng yaqin yoʻlak: len — yoʻlak oʻqigacha (boʻylama kirishda — uchigacha) */
-  const cast = (E: XY, d: XY, w: number, max: number): { join: Join; len: number; near: number } | null => {
+  /**
+   * E nuqtadan d yoʻnalishda eni w li yoʻl kiradigan eng yaqin yoʻlak: len — yoʻlak oʻqigacha (boʻylama kirishda — uchigacha). own — rampaning
+   * oʻz shakllari: yoʻlakning ular kesgan joyiga kirib boʻlmaydi; rampa yoʻlak oʻqida tursa, yoʻlak uning oyogʻidan boshlanadi
+   */
+  const cast = (E: XY, d: XY, w: number, max: number, own: XY[][]): { join: Join; len: number; near: number } | null => {
     let best: { join: Join; len: number; near: number } | null = null;
     segs.forEach((s, i) => {
       const [t0, v0] = loc(s, E), sn = dot(d, s.n), cs = dot(d, s.u); let r: { join: Join; len: number; near: number } | null = null;
@@ -206,8 +211,11 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
       } else if (Math.abs(v0) <= Math.max(0.3, s.hw - w / 2 + 0.3)) {
         const tE = cs > 0 ? s.e0 : s.e1, len = (tE - t0) / cs;
         if (len > -0.06) r = { join: { seg: i, t: tE, w: 0 }, len: Math.max(0, len) + 0.3, near: len };
+        else if ((cs > 0 ? s.e1 - t0 : t0 - s.e0) >= LINK_W) r = { join: { seg: i, t: t0, w: 0 }, len: 0, near: 0 };
       }
-      if (r && r.near <= max && (!best || r.near < best.near)) best = r;
+      if (!r || r.near > max || (best && r.near >= best.near)) return;
+      const j = r.join; if (own.some(q => { const c = cutOf(s, q); return !!c && c[0] < j.t + j.w - 0.06 && c[1] > j.t - j.w + 0.06; })) return;
+      best = r;
     });
     return best;
   };
@@ -217,15 +225,18 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
     const add = (rects: XY[][], join: Join, len: number) => opts.push({ rects, join, len, lost: uniq(rects.flatMap(q => SB.hits(q, TOL))) });
     const shifts = lanes === 2 && rw > 6.2 ? [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75] : [0], ws = lanes === 2 ? [LINK_W, LINK_MIN] : [rw];
     out: for (const w of ws) for (const s of shifts) {
-      const P: XY = [E[0] + n[0] * s, E[1] + n[1] * s], h = cast(P, d, w, LEAD_MAX); if (!h) continue;
+      const P: XY = [E[0] + n[0] * s, E[1] + n[1] * s], h = cast(P, d, w, LEAD_MAX, own); if (!h) continue;
       if (h.near < 0.02 && h.join.w === 0) { add([], h.join, 0); break out; }
       const q = rectAlong(P, d, h.len, w); if (fr(q)) { add([q], h.join, h.near); break out; }
     }
-    // maydoncha (6 m) va yonga
-    const land = rectAlong(E, d, LINK_W, rw);
-    if (fr(land)) for (const sd of [1, -1]) {
-      const C: XY = [E[0] + d[0] * LINK_W / 2, E[1] + d[1] * LINK_W / 2], e: XY = [n[0] * sd, n[1] * sd], h = cast(C, e, LINK_W, SIDE_MAX + rw / 2); if (!h || h.join.w === 0) continue;
-      const q = rectAlong(C, e, h.len, LINK_W); if (fr(q)) add([land, q], h.join, h.near + 6);
+    // maydoncha (6 m, ustunlar orasida ≥ 5,5 m) va yonga burilish
+    for (const w of [LINK_W, LINK_MIN]) {
+      const land = rectAlong(E, d, w, rw); if (!fr(land)) continue;
+      for (const sd of [1, -1]) {
+        const C: XY = [E[0] + d[0] * w / 2, E[1] + d[1] * w / 2], e: XY = [n[0] * sd, n[1] * sd], h = cast(C, e, w, SIDE_MAX + rw / 2, own); if (!h || h.join.w === 0) continue;
+        const q = rectAlong(C, e, h.len, w); if (fr(q)) add([land, q], h.join, h.near + w);
+      }
+      break;
     }
     return opts.sort((a, b) => a.lost.length + a.len * 0.1 - b.lost.length - b.len * 0.1)[0] ?? null;
   };
@@ -242,31 +253,41 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
     if (G.lanes !== o.up.lanes) continue;
     const l = leadFrom(G.g.foot, G.g.head, G.lanes, G.g.quads); if (!l) continue;
     const lost = uniq([...G.g.quads.flatMap(q => SB.hits(q, TOL)), ...l.lost]);
-    street.push({ ramp: { kind: 'kocha', lanes: G.lanes, quads: G.g.quads, head: G.at, foot: G.g.foot, headDir: [-G.d[0], -G.d[1]], footDir: G.g.head }, mouth: { at: G.at, dir: Math.atan2(-G.d[1], -G.d[0]) }, joins: [l.join], rects: l.rects, lost, root: true, cost: lost.length + l.len * 0.05 + cutPen(G.g.quads) + G.pen - (G.here ? 1000 : 0) });
+    street.push({ ramp: { kind: 'kocha', lanes: G.lanes, quads: G.g.quads, head: G.at, foot: G.g.foot, headDir: [-G.d[0], -G.d[1]], footDir: G.g.head }, mouth: { at: G.at, dir: Math.atan2(-G.d[1], -G.d[0]) }, joins: [l.join], rects: l.rects, lost, root: true, cost: lost.length + l.len * 0.05 + cutPen(G.g.quads) + G.pen - (G.here ? 1000 - (o.entry ? 3 * dist(G.at, o.entry.at) : 0) : 0) });
   }
   street.sort((a, b) => a.cost - b.cost);
   // ---------- ichki rampa ----------
   const inner: Placed[] = [];
   if (o.down.n > 0) {
     const rw = rampW(o.down.lanes);
-    const put = (E1: XY, d: XY, j1: Join, j2: Lead | null, own: XY[][]) => {
-      const lost = uniq([...own.flatMap(q => SB.hits(q, TOL)), ...(j2?.lost ?? [])]), E2: XY = [E1[0] + d[0] * RAMP_LEN, E1[1] + d[1] * RAMP_LEN]; if (!j2) return;
-      inner.push({ ramp: { kind: 'ichki', lanes: o.down.lanes, quads: own, head: E1, foot: E2, headDir: [-d[0], -d[1]], footDir: d }, mouth: null, joins: [j1, j2.join], rects: j2.rects, lost, root: false, cost: lost.length + j2.len * 0.05 + cutPen(own) });
+    const at0 = (join: Join): Lead => ({ rects: [], join, lost: [], len: 0 });
+    const put = (E1: XY, d: XY, q: XY[], l1: Lead | null, l2: () => Lead | null) => {
+      const l = l1 && l2(); if (!l1 || !l) return;
+      const lost = uniq([...SB.hits(q, TOL), ...l1.lost, ...l.lost]), E2: XY = [E1[0] + d[0] * RAMP_LEN, E1[1] + d[1] * RAMP_LEN];
+      inner.push({ ramp: { kind: 'ichki', lanes: o.down.lanes, quads: [q], head: E1, foot: E2, headDir: [-d[0], -d[1]], footDir: d }, mouth: null, joins: [l1.join, l.join], rects: [...l1.rects, ...l.rects], lost, root: false, cost: lost.length + (l1.len + l.len) * 0.05 + cutPen([q]) });
     };
     segs.forEach((s, i) => {
-      // yoʻlakka tik: bir uchi shu yoʻlak chetida, ikkinchisi — narigi yoʻlakka ochiladi
       const lo = s.e0 + rw / 2, hi = s.e1 - rw / 2, ts: number[] = []; for (let t = lo; t <= hi + 1e-6; t += 1) ts.push(t); if (hi > lo) ts.push(hi);
       for (const sd of [1, -1]) {
-        const reg = [at(s, s.e0, sd * s.hw), at(s, s.e1, sd * s.hw), at(s, s.e1, sd * (s.hw + 6)), at(s, s.e0, sd * (s.hw + 6))], ln = uniq(CB.hits(reg, TOL).map(k => Math.round(loc(s, cen(lay.cols[k]))[0] * 100) / 100)).sort((a, b) => a - b);
+        const d: XY = [s.n[0] * sd, s.n[1] * sd], reg = [at(s, s.e0, sd * s.hw), at(s, s.e1, sd * s.hw), at(s, s.e1, sd * (s.hw + 6)), at(s, s.e0, sd * (s.hw + 6))], ln = uniq(CB.hits(reg, TOL).map(k => Math.round(loc(s, cen(lay.cols[k]))[0] * 100) / 100)).sort((a, b) => a - b);
         const mids = ln.slice(1).map((x, k) => (x + ln[k]) / 2).filter((x, k) => ln[k + 1] - ln[k] > 5 && x >= lo && x <= hi);
+        // yoʻlakka tik: bir uchi shu yoʻlak chetida, ikkinchisi — narigi yoʻlakka ochiladi
         for (const t of [...ts, ...mids]) {
-          const E1 = at(s, t, sd * s.hw), d: XY = [s.n[0] * sd, s.n[1] * sd], q = rectAlong(E1, d, RAMP_LEN, rw); if (!inRing(q, A) || HB.hits(q, TOL).length) continue;
-          put(E1, d, { seg: i, t, w: Math.min(3, rw / 2) }, leadFrom([E1[0] + d[0] * RAMP_LEN, E1[1] + d[1] * RAMP_LEN], d, o.down.lanes, [q]), [q]);
+          const E1 = at(s, t, sd * s.hw), q = rectAlong(E1, d, RAMP_LEN, rw); if (!inRing(q, A) || HB.hits(q, TOL).length) continue;
+          put(E1, d, q, at0({ seg: i, t, w: Math.min(3, rw / 2) }), () => leadFrom([E1[0] + d[0] * RAMP_LEN, E1[1] + d[1] * RAMP_LEN], d, o.down.lanes, [q]));
+        }
+        // yoʻlak yonida, qator oʻrnida: ikki uchidagi maydonchadan shu (yoki qoʻshni) yoʻlakka buriladi. Maydonchalar ustunlar orasiga tushsin
+        const v = sd * (s.hw + rw / 2), c = COL_HALF + 0.01, tp: number[] = []; for (let t = s.e0 + LINK_MIN; t + RAMP_LEN + LINK_MIN <= s.e1 + 1e-6; t += 1.25) tp.push(t);
+        for (const x of ln) for (const w of [LINK_W, LINK_MIN]) tp.push(x + c + w, x - c - w - RAMP_LEN);
+        for (const t of tp) {
+          if (t < s.e0 || t + RAMP_LEN > s.e1) continue;
+          const E1 = at(s, t, v), q = rectAlong(E1, s.u, RAMP_LEN, rw); if (!inRing(q, A) || HB.hits(q, TOL).length) continue;
+          put(E1, s.u, q, leadFrom(E1, [-s.u[0], -s.u[1]], o.down.lanes, [q]), () => leadFrom(at(s, t + RAMP_LEN, v), s.u, o.down.lanes, [q]));
         }
       }
     });
     // yoʻlak oʻqida: ikki uchi oʻsha yoʻlakning qolgan qismlariga ochiladi (tor garaj)
-    if (!inner.some(x => x.cost <= 16)) segs.forEach((s, i) => { for (let t = s.e0 + 6; t + RAMP_LEN + 6 <= s.e1 + 1e-6; t += 2.5) { const E1 = at(s, t), q = rectAlong(E1, s.u, RAMP_LEN, rw); if (!inRing(q, A) || HB.hits(q, TOL).length) continue; put(E1, s.u, { seg: i, t, w: 0 }, { rects: [], join: { seg: i, t: t + RAMP_LEN, w: 0 }, lost: [], len: 0 }, [q]); } });
+    if (!inner.some(x => x.cost <= 16)) segs.forEach((s, i) => { for (let t = s.e0 + 6; t + RAMP_LEN + 6 <= s.e1 + 1e-6; t += 2.5) { const E1 = at(s, t), q = rectAlong(E1, s.u, RAMP_LEN, rw); if (!inRing(q, A) || HB.hits(q, TOL).length) continue; put(E1, s.u, q, at0({ seg: i, t, w: 0 }), () => at0({ seg: i, t: t + RAMP_LEN, w: 0 })); } });
     inner.sort((a, b) => a.cost - b.cost);
   }
   const clash = (a: Placed, b: Placed) => (a.ramp?.quads ?? []).some(q => (b.ramp?.quads ?? []).some(z => hitT(q, z, -0.2)) || b.rects.some(z => hitT(q, z, TOL))) || (b.ramp?.quads ?? []).some(q => a.rects.some(z => hitT(q, z, TOL)));
@@ -344,16 +365,20 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
 
   // ---------- rampalarni tanlash ----------
   let best: Net | null = null, bestV = -Infinity;
-  const take = (pl: Placed[]) => { const n = network(pl); if (!n) return; const v = n.score - pl.reduce((t, p) => t + Math.max(0, p.cost + (p.cost < -500 ? 1000 : 0) - p.lost.length) * 0.5, 0); if (v > bestV) { bestV = v; best = n; } };
-  const here = street.length && street[0].cost < -500, S1 = pick(street, 3, p => !here || p.cost < -500, 4);
-  for (const s of S1.length ? S1 : [null]) {
+  const take = (pl: Placed[]): boolean => { const n = network(pl); if (!n) return false; const v = n.score - pl.reduce((t, p) => t + Math.max(0, p.cost + (p.cost < -500 ? 1000 : 0) - p.lost.length) * 0.5, 0); if (v > bestV) { bestV = v; best = n; } return true; };
+  const isHere = (p: Placed) => p.cost < -500;
+  const tryUp = (s: Placed | null) => {
     const up = s ? [s] : [];
     if (s && !o.atGrade) for (let k = 1; k < o.up.n; k++) { const c1 = (p: Placed) => cen(p.ramp!.quads.flat()), x = street.find(p => up.every(q => dist(c1(p), c1(q)) >= 40 && !clash(p, q))); if (x) up.push(x); }
-    if (o.down.n <= 0) { take(up); continue; }
-    const I1 = pick(inner, 3, p => up.every(q => !clash(p, q)));
-    if (!I1.length) { take(up); continue; }
-    for (const x of I1) { const dn = [x]; for (let k = 1; k < o.down.n; k++) { const y = inner.find(p => [...up, ...dn].every(q => !clash(p, q)) && dist(cen(p.ramp!.quads[0]), cen(x.ramp!.quads[0])) >= 30); if (y) dn.push(y); } take([...up, ...dn]); }
-  }
+    if (o.down.n <= 0) { take(up); return; }
+    let ok = 0;
+    for (const x of pick(inner, 9, p => up.every(q => !clash(p, q)))) { const dn = [x]; for (let k = 1; k < o.down.n; k++) { const y = inner.find(p => [...up, ...dn].every(q => !clash(p, q)) && dist(cen(p.ramp!.quads[0]), cen(x.ramp!.quads[0])) >= 30); if (y) dn.push(y); } if (take([...up, ...dn]) && ++ok >= 3) break; }
+    if (!ok) take(up);
+  };
+  // berilgan kirish joyi ustuvor; u garajni yarmidan kesib qoʻysa (joylarning beshdan biridan koʻpi yoʻqolsa) — boshqa joylar ham sinaladi
+  const S1 = pick(street, 3, isHere, 1.4), S2 = pick(street, 3, p => !isHere(p), 4);
+  for (const s of S1) tryUp(s);
+  if (bestV < 0.8 * N - 15) { if (S1.length) bestV += 10 + 0.15 * N; for (const s of S2.length || S1.length ? S2 : [null]) tryUp(s); }
   if (!best) return null;
   const net = best as Net;
 
@@ -372,5 +397,5 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
   });
   aisles.push(...net.on.map(l => l.q), ...net.pl.flatMap(p => p.rects), ...turns);
   const ramps = net.pl.flatMap(p => p.ramp ? [p.ramp] : []), rq = ramps.flatMap(r => r.quads);
-  return { stalls: stalls.filter((_, k) => alive[k]), aisles, cols: lay.cols.filter(c => !rq.some(q => hitT(c, q, TOL))), turns, ramps, mouth: net.pl.find(p => p.root)?.mouth ?? null, rampFit: !!S1.length, downFit: !o.down.n || ramps.some(r => r.kind === 'ichki'), score: bestV };
+  return { stalls: stalls.filter((_, k) => alive[k]), aisles, cols: lay.cols.filter(c => !rq.some(q => hitT(c, q, TOL))), turns, ramps, mouth: net.pl.find(p => p.root)?.mouth ?? null, rampFit: !!(S1.length || S2.length), downFit: !o.down.n || ramps.some(r => r.kind === 'ichki'), score: bestV };
 }
