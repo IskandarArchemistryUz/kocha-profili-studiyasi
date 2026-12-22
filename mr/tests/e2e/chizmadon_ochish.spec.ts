@@ -61,9 +61,30 @@ test('Chizmadon ochilishi: akso navbat bilan, mavzu guruhlari, belgilashda aylan
   await expect.poll(() => page.evaluate(() => document.querySelector('.ch-body')?.innerHTML.includes('tayyorlanmoqda') ?? false), { timeout: 60_000 }).toBe(false);
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.ch-body image')].some(i => (i.getAttribute('href') ?? '').startsWith('data:image'))), { timeout: 60_000 }).toBe(true);
 
+  // 22.12: orqada boshqa varaqlar uchun surat tayyor boʻlsa, ochiq varaqdagi elementlar almashtirilmaydi — bosilayotgan katak yoʻqolib qolmaydi
+  await page.evaluate(() => { (document.querySelector('.ch-page svg') as SVGElement).dataset.belgi = '1'; (window as any).__mr.chAxoCb?.([]); });
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => (document.querySelector('.ch-page svg') as SVGElement).dataset.belgi)).toBe('1');
+
+  // yozilayotgan maydon ham almashmaydi: matn va kursor joyida qoladi; maydondan chiqilgach panel yangilanadi
+  const belgi = () => page.evaluate(() => document.querySelector('#chRight')?.getAttribute('data-belgi') ?? null);
+  await page.click('[data-det=hudud] summary'); await page.click('#chLocQL'); await page.keyboard.type('chil');
+  await page.evaluate(() => { document.querySelector('#chRight')!.setAttribute('data-belgi', '1'); (window as any).__mr.chAxoCb?.([]); });
+  await page.waitForTimeout(600); await page.keyboard.type('on');
+  await expect(page.locator('#chLocQL')).toHaveValue('chilon'); expect(await belgi()).toBe('1');
+  await page.locator('#chLocQL').blur(); await expect.poll(belgi).toBe(null); await expect(page.locator('#chLocQL')).toHaveValue('chilon');
+  // bosib turilgan tugma ham: qoʻyib yuborilganda bosish ishlaydi
+  const tug = (await page.locator('#chSPages .ch-sgo').nth(2).boundingBox())!;
+  await page.mouse.move(tug.x + tug.width / 2, tug.y + tug.height / 2); await page.mouse.down();
+  await page.evaluate(() => (window as any).__mr.chAxoCb?.([])); await page.waitForTimeout(500); await page.mouse.up();
+  await expect(page.locator('#chPageNo')).toHaveText(/^3 \//);
+
   // chap panel (sahifalar): pastdagi sahifani bosish roʻyxatni tepaga qaytarmaydi
   const sl = page.locator('#chLeft');
   await sl.evaluate(e => { e.scrollTop = e.scrollHeight; });
-  const s1 = await sl.evaluate(e => e.scrollTop);
-  if (s1 > 0) { await page.locator('#chSPages .ch-sgo').last().click(); expect(Math.abs((await page.locator('#chLeft').evaluate(e => e.scrollTop)) - s1)).toBeLessThan(4); }
+  const s1 = await sl.evaluate(e => e.scrollTop); expect(s1).toBeGreaterThan(0);
+  // 22.12: orqada surat tayyor boʻlganda ham roʻyxat joyida qoladi (oldin har safar ochiq varaqqa — bu yerda 3-ga — sakrab ketardi)
+  await page.evaluate(() => (window as any).__mr.chAxoCb?.([])); await page.waitForTimeout(500);
+  expect(Math.abs((await sl.evaluate(e => e.scrollTop)) - s1)).toBeLessThan(4);
+  await page.locator('#chSPages .ch-sgo').last().click(); expect(Math.abs((await sl.evaluate(e => e.scrollTop)) - s1)).toBeLessThan(4);
 });

@@ -1,5 +1,6 @@
 import { test, expect } from './fx';
 import * as fs from 'node:fs';
+import * as zlib from 'node:zlib';
 
 /**
  * 17.12 (albom, prototip): Chizmadon «TIA» darajasida yangi uslubdagi iqtisodiy sahifalar — «Pul oqimi va navbatlar»,
@@ -8,6 +9,20 @@ import * as fs from 'node:fs';
  */
 const FX = 'tests/fixtures/etalon/etalon-yt.archemistry.json', shots = process.env.GX_SHOTS;
 test.use({ deviceScaleFactor: shots ? 2.5 : 1 });
+
+/** PDF ichidan: yozuv hoshiyalarining eni («2 Tr» oldidagi oxirgi «w», varaq mm ida) va <use> qoliplari — nechtasining shakli oʻz chegarasidan (BBox) tashqarida, yaʼni koʻrinmaydi */
+function pdfTahlil(f: Buffer): { hoshiya: number[]; qolip: number; kesilgan: number } {
+  const s = f.toString('latin1'), hoshiya: number[] = []; let qolip = 0, kesilgan = 0;
+  for (const m of s.matchAll(/(?<!end)stream\r?\n/g)) {
+    const a = m.index + m[0].length, dict = s.slice(s.lastIndexOf(' obj', a), a); let t = '';
+    try { t = zlib.inflateSync(f.subarray(a, s.indexOf('endstream', a)), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1'); } catch { continue; }
+    let w = 0; for (const q of t.matchAll(/([\d.]+) w\b|\b2 Tr\b/g)) if (q[1]) w = Number(q[1]); else hoshiya.push(w);
+    const bb = /\/Subtype\s*\/Form/.test(dict) ? /\/BBox\s*\[\s*([-\d.\s]+)\]/.exec(dict)?.[1].trim().split(/\s+/).map(Number) : undefined; if (!bb) continue;
+    const c = /1\.? 0\.? 0\.? 1\.? (-?[\d.]+) (-?[\d.]+) cm/.exec(t), p = /(-?[\d.]+) (-?[\d.]+) m\b/.exec(t), x = Number(p?.[1]) + Number(c?.[1] ?? 0), y = Number(p?.[2]) + Number(c?.[2] ?? 0);
+    qolip++; if (!(x >= bb[0] && x <= bb[2] && y >= bb[1] && y <= bb[3])) kesilgan++;
+  }
+  return { hoshiya, qolip, kesilgan };
+}
 
 test('Albom TIA: Qisqa xulosa, Meʼyorlar roʻyxati, Huquqiy rejim, Joylashuv, Pul oqimi, Sezgirlik, Koʻrsatkichlar, Ijtimoiy taʼminot, Kvartira tarkibi, Hovli, Koʻchalar, Quyosh sahifalari jonli loyihadan', async ({ page }) => {
   test.setTimeout(240_000);
@@ -39,6 +54,17 @@ test('Albom TIA: Qisqa xulosa, Meʼyorlar roʻyxati, Huquqiy rejim, Joylashuv, P
     for (const k of keys) expect(txt, `${t}: ${k}`).toContain(k);
     if (shots) { await page.waitForTimeout(600); await page.locator('.ch-stage').screenshot({ path: `${shots}/albom-${t.split(' ')[0].toLowerCase()}.png` }); }
   }
+  // 22.12: PDF ekrandagidek — daraxt va odam siluetlari kesilib yoʻqolmaydi, yozuv hoshiyasi 3 barobar yoʻgʻonlashib qoʻshni raqamni yopmaydi
+  const dl = page.waitForEvent('download', { timeout: 120_000 });
+  await page.locator('#chDl').first().click(); await page.click('#chExPdf');
+  const P = pdfTahlil(fs.readFileSync(await (await dl).path()));
+  expect(P.qolip, 'siluet qoliplari bor').toBeGreaterThan(3);
+  expect(P.kesilgan, 'qolipidan tashqarida qolgan siluet').toBe(0);
+  expect(P.hoshiya.length, 'hoshiyali yozuvlar bor').toBeGreaterThan(20);
+  expect(Math.max(...P.hoshiya), 'eng yoʻgʻon hoshiya, mm').toBeLessThan(1.5);
+  // matn eni PDF dagidek (kerningsiz) oʻlchanadi: izoh raqami oxirgi harfga tegmaydi, oʻngga tekislangan yozuv chetdan chiqmaydi
+  const en = await page.evaluate(() => { const c = document.createElement('canvas').getContext('2d')!; c.font = '100px DejaVuSansTor'; const s = 'Yashil Yoʻl Tartib', a = c.measureText(s).width; c.fontKerning = 'none'; return { bor: document.fonts.check('100px DejaVuSansTor'), a, b: c.measureText(s).width }; });
+  expect(en.bor).toBe(true); expect(en.a, 'brauzer oʻlchagan en').toBeCloseTo(en.b, 1);
 });
 
 test('Albom TIA: yangi sahifalar inglizcha va ruscha', async ({ page }) => {

@@ -9,7 +9,7 @@ import type { TepRow } from '../../core/tep';
 import type { Feas } from '../../core/feas';
 import type { Flow } from '../../core/cashflow';
 import type { Sens } from '../../core/sensitivity';
-import { INK, MUT, G1, ACC, PW, PH, HAIR, n2, num, tx, tw, para, lead, mix } from './uslub';
+import { INK, MUT, G1, ACC, PW, PH, HAIR, mpx, n2, num, tx, tw, para, lead, mix } from './uslub';
 import type { AxoIn, AxoBld } from './axo';
 import { uaSil, uaDefs } from './kesimks';
 
@@ -135,12 +135,19 @@ function span(A: AxoIn, k: VK): [number, number] {
   const r = VIEW[k].r, us = [...A.blds.flatMap(b => b.r), ...A.site.flat()].map(p => dot(p, r));
   return [Math.min(...us), Math.max(...us)];
 }
+/** siluetni ikki qatorga boʻlish joyi: oʻrtaga yaqin (±12 %), eng kam (va past) bino kesiladigan nuqta */
+function yarim(A: AxoIn, k: VK, sp: [number, number]): number {
+  const r = VIEW[k].r, L = sp[1] - sp[0], S = A.blds.map(b => { const us = b.r.map(p => dot(p, r)); return [Math.min(...us), Math.max(...us), b.z0 + b.h]; });
+  let best = sp[0] + L / 2, bv = Infinity;
+  for (let t = 0.38; t <= 0.6201; t += 0.004) { const u = sp[0] + L * t, v = S.reduce((q, b) => q + (b[0] < u - 0.3 && b[1] > u + 0.3 ? b[2] : 0), 0) + Math.abs(t - 0.5) * 60; if (v < bv) { bv = v; best = u; } }
+  return best;
+}
 interface ElevLab { x: number; y: number; l1: string; l2: string; soc: boolean }
 /**
  * Bitta koʻrinish: binolar orqadan oldinga (rassom usuli), koʻrinadigan devorlar qavat chiziqlari bilan; uzoqlashgan sari och (havo perspektivasi).
  * gy — yer chizigʻi (ekran), x0 — u0 ning ekrandagi oʻrni, s — px/m. Qaytaradi: svg va yorliq nuqtalari (tomining oʻrtasi, koʻrinadigan binolar).
  */
-function elevation(A: AxoIn, k: VK, x0: number, u0: number, gy: number, s: number, uid: string, used: Set<string>): { svg: string; tops: { b: AxoBld; x: number; y: number }[] } {
+function elevation(A: AxoIn, k: VK, x0: number, u0: number, gy: number, s: number, uid: string, used: Set<string>, /** faqat shu oraliq (qatorga boʻlinganda) */ R: [number, number] = [-Infinity, Infinity]): { svg: string; tops: { b: AxoBld; x: number; y: number }[] } {
   const { d, r } = VIEW[k], o: string[] = [];
   const X = (u: number) => x0 + (u - u0) * s, Y = (z: number) => gy - z * s;
   const B = A.blds.map(b => { const p = ccw(b.r), vs = p.map(q => dot(q, d)), us = p.map(q => dot(q, r)); return { b, p, v0: Math.min(...vs), v: vs.reduce((t, q) => t + q, 0) / vs.length, u0: Math.min(...us), u1: Math.max(...us) }; });
@@ -148,6 +155,7 @@ function elevation(A: AxoIn, k: VK, x0: number, u0: number, gy: number, s: numbe
   type It = { v: number; s: string };
   const its: It[] = [];
   for (const q of B) {
+    if (q.u1 < R[0] || q.u0 > R[1]) continue;
     const f = depth(q.v), z0 = q.b.z0, z1 = q.b.z0 + q.b.h, nf = q.b.fl && q.b.fl > 1 ? q.b.fl : 0, every = nf > 24 ? 2 : 1;
     const stroke = q.b.soc ? INK : mix(INK, '#ffffff', 0.08 + 0.45 * f), sw = q.b.soc ? 0.5 : 0.6 - 0.2 * f;
     const walls: { v: number; s: string }[] = [];
@@ -169,7 +177,8 @@ function elevation(A: AxoIn, k: VK, x0: number, u0: number, gy: number, s: numbe
   // daraxt koʻp boʻlsa (yashil mavze) — 260 tasi (joyiga bogʻliq tasodifiy tanlov, ikkala koʻrinishda bir xil): sahifa yengil qolsin
   const TT0 = A.trees ?? [], TT = TT0.length > 260 ? TT0.map(t => ({ t, k: hash(t[0] * 1.3 + t[1] * 0.17) })).sort((a, b) => a.k - b.k).slice(0, 260).map(q => q.t) : TT0;
   for (const t of TT) {
-    const v = dot(t, d), u = dot(t, r), i = Math.floor(hash(t[0] * 0.37 + t[1] * 0.71) * 997), nm = TREES[i % TREES.length], a = uaSil(nm), hm = 7 + hash(t[0] + t[1] * 3.1) * 4, f = depth(v);
+    const u = dot(t, r); if (u < R[0] - 5 || u > R[1] + 5) continue;
+    const v = dot(t, d), i = Math.floor(hash(t[0] * 0.37 + t[1] * 0.71) * 997), nm = TREES[i % TREES.length], a = uaSil(nm), hm = 7 + hash(t[0] + t[1] * 3.1) * 4, f = depth(v);
     const fill = mix('#9aa58c', '#ffffff', 0.15 + 0.6 * f);
     if (a) { used.add(nm); its.push({ v, s: `<use href="#${uid}-${nm}" transform="translate(${n2(X(u))} ${n2(gy)}) scale(${((i % 2 ? -1 : 1) * hm * s / a.h).toFixed(4)} ${(hm * s / a.h).toFixed(4)})" fill="${fill}"/>` }); }
     else { const rr = hm * s * 0.3; its.push({ v, s: `<ellipse cx="${n2(X(u))}" cy="${n2(gy - hm * s + rr)}" rx="${n2(rr * 1.1)}" ry="${n2(rr)}" fill="${fill}"/>` }); }
@@ -182,7 +191,7 @@ function elevation(A: AxoIn, k: VK, x0: number, u0: number, gy: number, s: numbe
     const top = q.b.z0 + q.b.h, hid = (c: number) => B.some(o2 => o2 !== q && o2.v0 < q.v0 && o2.u0 < c && o2.u1 > c && o2.b.z0 + o2.b.h >= top - 0.5);
     // tomning koʻrinadigan nuqtasi: oʻrtadan chetga qarab
     const c = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9].map(t => q.u0 + (q.u1 - q.u0) * t).find(u => !hid(u));
-    if (c != null) tops.push({ b: q.b, x: X(c), y: Y(top) });
+    if (c != null && c >= R[0] && c <= R[1]) tops.push({ b: q.b, x: X(c), y: Y(top) });
   }
   return { svg: o.join(''), tops };
 }
@@ -204,46 +213,61 @@ export function xulPage(X: XulIn, tr: Tr, uid = 'xu'): string {
     if (c.ref) { const p = para(x, y + 5, CW, c.ref, { fs: 9.5, lh: 13, c: MUT }); o.push(p.svg); y += p.h + 5; }
     cb = Math.max(cb, y);
   });
-  /* mavze siluetlari: janubdan va gʻarbdan, bir masshtabda */
+  /* mavze siluetlari: janubdan va gʻarbdan, bir masshtabda. Uchastka uzun boʻlsa (1 km dan katta mavze bitta qatorda 1:4 000 ga tushib, ostida
+     sahifaning uchdan biri boʻsh qolardi) — har siluet ikki qatorda, davomi pastda: chizma ancha yirik */
   const A = X.axo;
   if (A && A.blds.length) {
     const used = new Set<string>(), sS = span(A, 'S'), sW = span(A, 'W'), top = Math.max(...A.blds.map(b => b.z0 + b.h), 12);
-    const Y0 = cb + 34, LAB = 30, TT = 26, GAPV = 16, avail = PH - Y0 - LAB - 2 * TT - GAPV;
-    const s0 = Math.min((PW - 16) / Math.max(1, sS[1] - sS[0]), (PW - 16) / Math.max(1, sW[1] - sW[0]), avail / (2 * top));
-    const N = [500, 600, 750, 800, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 15000, 20000].find(n => 2800 / n <= s0) ?? 20000, s = 2800 / N;
-    const hS = top * s, gy1 = PH - TT - GAPV - TT - hS, gy2 = PH - TT;
-    const cx = (sp: [number, number]) => (PW - (sp[1] - sp[0]) * s) / 2;
-    const E1 = elevation(A, 'S', cx(sS), sS[0], gy1, s, uid, used), E2 = elevation(A, 'W', cx(sW), sW[0], gy2, s, uid, used);
-    const ground = (gy: number, sp: [number, number]) => { const a = cx(sp) - 8, b = cx(sp) + (sp[1] - sp[0]) * s + 8;
-      return `<rect x="${n2(a)}" y="${n2(gy)}" width="${n2(b - a)}" height="4" fill="${G1}"/><line x1="${n2(a)}" y1="${n2(gy)}" x2="${n2(b)}" y2="${n2(gy)}" stroke="${INK}" stroke-width="1.1"/>`; };
-    o.push(E1.svg, ground(gy1, sS), E2.svg, ground(gy2, sW));
+    const Y0 = cb + 26, LAB = 38, TT = 26, GAPV = 12, ORA = 12;
+    const joy = (r: number) => {
+      const Q = (k: VK, sp: [number, number]): [number, number][] => { if (r < 2) return [sp]; const m = yarim(A, k, sp); return [[sp[0], m], [m, sp[1]]]; };
+      const S = Q('S', sS), W = Q('W', sW), en = Math.max(...[...S, ...W].map(q => q[1] - q[0]), 1), s0 = Math.min((PW - 16) / en, (PH - Y0 - LAB * r - 2 * TT - GAPV - (r - 1) * ORA) / (2 * r * top));
+      const N = [500, 600, 750, 800, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 15000, 20000].find(n => mpx(n) <= s0) ?? 20000;
+      return { r, S, W, en, N };
+    };
+    const J1 = joy(1), J2 = joy(2), J = J2.N <= J1.N * 0.76 ? J2 : J1, { N, r } = J, s = mpx(N), hS = top * s;
+    // yer chiziqlari pastdan yuqoriga
+    const gW = J.W.map((_, i) => PH - TT - (r - 1 - i) * (hS + ORA)), gS = J.S.map((_, i) => gW[0] - hS - GAPV - TT - (r - 1 - i) * (hS + LAB));
+    const x0 = (q: [number, number]) => (PW - (r > 1 ? J.en : q[1] - q[0]) * s) / 2;
+    const tops: { b: AxoBld; x: number; y: number; i: number }[] = [];
+    const chiz = (k: VK, Q: [number, number][], G: number[]) => Q.forEach((q, i) => {
+      const gy = G[i], a = x0(q), b = a + (q[1] - q[0]) * s, E = elevation(A, k, a, q[0], gy, s, uid, used, r > 1 ? q : undefined), ca = i > 0 ? a : a - 8, cb2 = i < r - 1 ? b : b + 8;
+      o.push(r > 1 ? `<clipPath id="${uid}-${k}${i}"><rect x="${n2(ca)}" y="${n2(gy - hS - 3)}" width="${n2(cb2 - ca)}" height="${n2(hS + 5)}"/></clipPath><g data-sil="${k}${i + 1}" clip-path="url(#${uid}-${k}${i})">${E.svg}</g>` : `<g data-sil="${k}1">${E.svg}</g>`);
+      o.push(`<rect x="${n2(ca)}" y="${n2(gy)}" width="${n2(cb2 - ca)}" height="4" fill="${G1}"/><line x1="${n2(ca)}" y1="${n2(gy)}" x2="${n2(cb2)}" y2="${n2(gy)}" stroke="${INK}" stroke-width="1.1"/>`);
+      // davomi keyingi qatorda: qator uchi (kesim sahifasidagi kabi) shtrix-nuqta chiziq
+      for (const x of [...(i > 0 ? [a] : []), ...(i < r - 1 ? [b] : [])]) o.push(`<path d="M${n2(x)} ${n2(gy - Math.min(hS, 46))}V${n2(gy + 9)}" fill="none" stroke="${MUT}" stroke-width=".8" stroke-dasharray="10 3 2 3"/>`);
+      if (k === 'S') tops.push(...E.tops.map(t => ({ ...t, i })));
+    });
+    chiz('S', J.S, gS); chiz('W', J.W, gW);
     const defs = uaDefs(uid, used); if (defs) o.unshift(`<defs>${defs}</defs>`);
     // sarlavhalar (chizma ostida, chapda) va masshtab
-    o.push(tx(cx(sS) - 8, gy1 + 17, tr('Janubdan koʻrinish'), { fs: 10.5, w: 600 }), tx(cx(sW) - 8, gy2 + 17, tr('Gʻarbdan koʻrinish'), { fs: 10.5, w: 600 }));
+    const xS = x0(J.S[r - 1]) - 8, xW = x0(J.W[r - 1]) - 8, yS = gS[r - 1] + 17, yW = gW[r - 1] + 17;
+    o.push(tx(xS, yS, tr('Janubdan koʻrinish'), { fs: 10.5, w: 600 }), tx(xW, yW, tr('Gʻarbdan koʻrinish'), { fs: 10.5, w: 600 }));
+    if (r > 1) o.push(tx(xS + tw(tr('Janubdan koʻrinish'), 10.5, 600) + 14, yS, tr('Har siluet ikki qatorda, davomi pastida.'), { fs: 9.5, c: MUT }));
     const capS = tf(tr('Mavze siluetlari, M 1:${s}. Uzoqdagi binolar ochroq; daraxtlar Lab hovli hisobidan.'), { s: num(N) }) + (A.blds.some(b => b.soc) ? ' ' + tr('Bogʻcha sariq.') : '');
-    const t2 = tr('Gʻarbdan koʻrinish');
-    o.push(tx(cx(sW) - 8 + tw(t2, 10.5, 600) + 14, gy2 + 17, capS, { fs: 9.5, c: MUT }));
-    const sb = [10, 20, 25, 50, 100, 200].find(m => m * s >= 70) ?? 200, bx = PW - sb * s, by = gy2 + 12;
+    o.push(tx(xW + tw(tr('Gʻarbdan koʻrinish'), 10.5, 600) + 14, yW, capS, { fs: 9.5, c: MUT }));
+    const sb = [10, 20, 25, 50, 100, 200].find(m => m * s >= 70) ?? 200, bx = PW - sb * s, by = gW[r - 1] + 12;
     o.push(`<path d="M${n2(bx)} ${n2(by)}h${n2(sb * s)}" stroke="${INK}" stroke-width="1.6"/><path d="M${n2(bx + sb * s / 2)} ${n2(by)}h${n2(sb * s / 2)}" stroke="#ffffff" stroke-width=".9"/>`
       + tx(bx, by + 11, '0', { fs: 8.5, c: MUT }) + tx(PW, by + 11, `${sb} m`, { fs: 8.5, c: MUT, a: 'end' }));
     // yorliqlar (faqat janubdan): eng baland, eng past va bogʻcha — tomidan tirsakli chiqarma, matn siluet ustidagi boʻsh tasmada
-    const T = E1.tops; if (T.length) {
-      const pick: ElevLab[] = [], byH = [...T].sort((a, b) => (b.b.z0 + b.b.h) - (a.b.z0 + a.b.h));
-      const hi = byH[0], lo = [...T].filter(q => !q.b.soc && (q.b.fl ?? 0) > 0).sort((a, b) => (a.b.fl ?? 0) - (b.b.fl ?? 0))[0], soc = T.find(q => q.b.soc);
-      const fl = (q: typeof hi) => tf(tr('${n} qavat'), { n: q.b.fl ?? 0 }), hm = (q: typeof hi) => tf(tr('${d} m'), { d: num(q.b.z0 + q.b.h, 1) });
-      if (hi && !hi.b.soc) pick.push({ x: hi.x, y: hi.y, l1: fl(hi), l2: hm(hi), soc: false });
-      if (lo && lo !== hi && (lo.b.fl ?? 0) < (hi?.b.fl ?? 0)) pick.push({ x: lo.x, y: lo.y, l1: fl(lo), l2: hm(lo), soc: false });
-      if (soc) pick.push({ x: soc.x, y: soc.y, l1: tr('Bogʻcha'), l2: fl(soc), soc: true });
-      pick.sort((a, b) => a.x - b.x);
-      const ty = gy1 - hS - LAB + 8, boxes: [number, number][] = [];
+    if (tops.length) {
+      type Tp = (typeof tops)[number];
+      const pick: (ElevLab & { i: number })[] = [], byH = [...tops].sort((a, b) => (b.b.z0 + b.b.h) - (a.b.z0 + a.b.h));
+      const hi = byH[0], lo = tops.filter(q => !q.b.soc && (q.b.fl ?? 0) > 0).sort((a, b) => (a.b.fl ?? 0) - (b.b.fl ?? 0))[0], soc = tops.find(q => q.b.soc);
+      const fl = (q: Tp) => tf(tr('${n} qavat'), { n: q.b.fl ?? 0 }), hm = (q: Tp) => tf(tr('${d} m'), { d: num(q.b.z0 + q.b.h, 1) });
+      if (hi && !hi.b.soc) pick.push({ x: hi.x, y: hi.y, i: hi.i, l1: fl(hi), l2: hm(hi), soc: false });
+      if (lo && lo !== hi && (lo.b.fl ?? 0) < (hi?.b.fl ?? 0)) pick.push({ x: lo.x, y: lo.y, i: lo.i, l1: fl(lo), l2: hm(lo), soc: false });
+      if (soc) pick.push({ x: soc.x, y: soc.y, i: soc.i, l1: tr('Bogʻcha'), l2: fl(soc), soc: true });
+      pick.sort((a, b) => a.i - b.i || a.x - b.x);
+      const boxes: [number, number, number][] = [];
       for (const p of pick) {
-        const w = Math.max(tw(p.l1, 10, 500), tw(p.l2, 9)), right = p.x + 6 + w > PW;
-        let x0 = right ? p.x - 6 - w : p.x + 6;
-        for (const [a, b] of boxes) if (x0 < b + 10 && x0 + w > a - 10) x0 = b + 10;
-        if (x0 + w > PW) continue;
-        boxes.push([x0, x0 + w]);
-        const a = x0 + w / 2 < p.x ? 'end' : 'start';
-        o.push(lead(p.x, p.y - 1, a === 'end' ? x0 + w : x0, ty, p.l1, p.l2, a, p.soc ? 'ring' : 'fill'));
+        const ty = gS[p.i] - hS - 21, w = Math.max(tw(p.l1, 10, 500), tw(p.l2, 9)), right = p.x + 6 + w > PW;
+        let x = right ? p.x - 6 - w : p.x + 6;
+        for (const [i, a, b] of boxes) if (i === p.i && x < b + 10 && x + w > a - 10) x = b + 10;
+        if (x + w > PW) continue;
+        boxes.push([p.i, x, x + w]);
+        const a = x + w / 2 < p.x ? 'end' : 'start';
+        o.push(lead(p.x, p.y - 1, a === 'end' ? x + w : x, ty, p.l1, p.l2, a, p.soc ? 'ring' : 'fill'));
       }
     }
   }

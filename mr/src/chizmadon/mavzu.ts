@@ -16,7 +16,7 @@ export const THEMES: { id: ThemeId; name: string }[] = [
 ];
 const REJA = new Set(['p:plan:bosh', 'p:plan', 'p:plan:fn', 'p:plan:qavat', 'p:plan:figura', 'p:plan:landshaft', 'p:plan:navbat', 'p:navbatlar']);
 const TAHLIL = new Set(['p:plan:cheklov', 'p:balans', 'p:plan:yashil', 'p:yashilbal', 'p:plan:insol', 'p:plan:relyef', 'p:plan:vertikal', 'p:plan:kartogramma', 'p:yermassa', 'p:plan:shamol', 'p:plan:issiq', 'p:plan:hand', 'p:plan:twi']);
-const HUDUD = new Set(['p:plan:vaziyat', 'loc0', 'loc1', 'loc2', 'legend', 'pass', 'sun', 'day', 'temp', 'izoh']);
+const HUDUD = new Set(['p:page:a:hud', 'p:plan:vaziyat', 'loc0', 'loc1', 'loc2', 'legend', 'pass', 'sun', 'day', 'temp', 'izoh']);
 export function themeOf(id: string): ThemeId {
   if (id.startsWith('i:')) return 'xizmat';
   if (HUDUD.has(id)) return 'hudud';

@@ -15,9 +15,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const f2 = (v: number) => v.toFixed(2).replace('.', ',');
 const f1 = (v: number) => (Math.round(v * 10) / 10).toString().replace('.', ',');
 
-/** qism ranglari (maket bilan bir xil) va yuzasi balandligi, m */
+/** qism ranglari — legenda uchun, Koʻchasoz ranglari kelguncha */
 export const CUT_COL: Record<PartKind, string> = { trotuar: '#ebe2cf', yashil: '#7fb0a8', velo: '#d98a78', parkovka: '#a3a6ad', qatnov: '#6b6e75', ajratuvchi: '#b9c4a6', avtobus: '#bf5a4d', tramvay: '#b8894f' };
-const RAISE: Record<PartKind, number> = { trotuar: 0.15, yashil: 0.15, velo: 0.1, parkovka: 0, qatnov: 0, ajratuvchi: 0.15, avtobus: 0, tramvay: 0 };
 export const CUT_NAME: Record<PartKind, string> = { trotuar: 'Trotuar', yashil: 'Yashil tasma', velo: 'Velo yoʻlak', parkovka: 'Avtoturargoh', qatnov: 'Harakat boʻlaklari', ajratuvchi: 'Ajratuvchi tasma', avtobus: 'Avtobus boʻlagi', tramvay: 'Tramvay' };
 
 /** MR qismi → Koʻchasoz zona qatlami (boards/b.ts ZLY) — legenda rangi chizma bilan bir xil boʻlsin */
@@ -45,7 +44,7 @@ export function cutSheet(doc: Project, cutId: string | undefined, tr: (s: string
   const name = `${tr('Koʻcha profili')} ${L}–${L}`;
   // 22.11 (egasi: «kesim grafikasi Koʻchasozdagidek chiroyli emas»): koʻcha qismi — Koʻchasoz kesimining oʻz qatlamlari
   // (zonalar, daraxtlar, odamlar, mashinalar, mebel); masshtab, binolar, qizil chiziqlar va oʻlchamlar — varaqniki.
-  // Koʻchasoz hali chizilmagan boʻlsa (birinchi ochilish) — avvalgi sxema, tayyor boʻlgach varaq qayta chiziladi.
+  // Koʻchasoz hali chizilmagan boʻlsa (birinchi ochilish) — «chizilmoqda» yozuvi, tayyor boʻlgach varaq qayta chiziladi.
   const ks = ksStreetCached(g.profile);
   const kinds = [...new Set(g.profile.parts.map(p => p.k))];
   const legend: LegendItem[] = [...kinds.map(kd => ({ type: 'fill' as const, fill: (ks && ks.fill[KS_ZONE[kd]]) || CUT_COL[kd], label: tr(CUT_NAME[kd]) })), { type: 'dash', stroke: '#c0392b', label: tr('Qizil chiziq') }, { type: 'fill', fill: '#f4f3f0', stroke: '#1d1d1b', label: tr('Bino (Master reja)') }];
@@ -77,17 +76,10 @@ export function cutSheet(doc: Project, cutId: string | undefined, tr: (s: string
         `<g data-cut-ks="1" clip-path="url(#${id})"><g transform="translate(${n2(tx)} ${n2(ty)}) scale(${sc.toFixed(5)})">${ks.g}</g></g>`);
       // qism chegaralari (koʻrinmas): qism turi saqlanadi — tanlash, tekshiruv va Illustrator qatlamlari uchun
       for (const p of g.profile.parts) { o.push(`<rect data-cut-part="${p.k}" x="${n2(X(x))}" y="${n2(gy - 0.6)}" width="${n2(p.w * k)}" height="0.6" fill="none" stroke="none"/>`); x += p.w; cuts.push(x); }
-    } else for (const p of g.profile.parts) {
-      const x0 = X(x), x1 = X(x + p.w), r = Math.max(0.6, (RAISE[p.k] + 0.25) * k);
-      o.push(`<rect data-cut-part="${p.k}" x="${n2(x0)}" y="${n2(gy - r)}" width="${n2(x1 - x0)}" height="${n2(r)}" fill="${CUT_COL[p.k]}" stroke="#1d1d1b" stroke-width="0.15"/>`);
-      const lanes = p.lanes ?? 1, lw = (x1 - x0) / lanes;
-      for (let i = 1; i < lanes; i++) o.push(`<path d="M${n2(x0 + i * lw)} ${n2(gy - r - 0.2)}v-0.6" stroke="#ffffff" stroke-width="0.35"/>`);
-      // daraxt (yashil ≥ 1,5 m, ajratuvchi ≥ 2 m), avtomobil, piyoda — masshtabli siluetlar
-      const cx = (x0 + x1) / 2;
-      if ((p.k === 'yashil' && p.w >= 1.5) || (p.k === 'ajratuvchi' && p.w >= 2)) o.push(`<path d="M${n2(cx)} ${n2(gy - r)}V${n2(Y(3))}" stroke="#6b5a3d" stroke-width="${n2(Math.max(0.3, 0.3 * k))}"/><ellipse cx="${n2(cx)}" cy="${n2(Y(6))}" rx="${n2(2.6 * k)}" ry="${n2(3.2 * k)}" fill="#cfe2c0" stroke="#6f9f4c" stroke-width="0.25"/>`);
-      if (p.k === 'qatnov' || p.k === 'parkovka' || p.k === 'avtobus') for (let i = 0; i < lanes; i++) if (p.k !== 'qatnov' || i % 2 === 0) { const c = x0 + (i + 0.5) * lw, cw = (p.k === 'avtobus' ? 2.5 : 1.8) * k, ch = (p.k === 'avtobus' ? 3 : 1.5) * k; o.push(`<rect x="${n2(c - cw / 2)}" y="${n2(gy - r - ch)}" width="${n2(cw)}" height="${n2(ch)}" rx="${n2(0.3 * k)}" fill="none" stroke="#1d1d1b" stroke-width="0.25"/>`); }
-      if (p.k === 'trotuar' && p.w >= 1.5) o.push(`<circle cx="${n2(cx)}" cy="${n2(Y(1.6))}" r="${n2(0.13 * k + 0.1)}" fill="none" stroke="#1d1d1b" stroke-width="0.2"/><path d="M${n2(cx)} ${n2(Y(1.45))}V${n2(Y(0.8))}l${n2(-0.2 * k)} ${n2(0.8 * k - r)}M${n2(cx)} ${n2(Y(0.8))}l${n2(0.2 * k)} ${n2(0.8 * k - r)}" fill="none" stroke="#1d1d1b" stroke-width="0.2"/>`);
-      x += p.w; cuts.push(x);
+    } else {
+      // 22.12 (egasining doimiy qoidasi): koʻcha kesimi faqat Koʻchasozning oʻz grafikasida — tayyor boʻlguncha oddiy sxema chizilmaydi
+      for (const p of g.profile.parts) { o.push(`<rect data-cut-part="${p.k}" x="${n2(X(x))}" y="${n2(gy - 0.6)}" width="${n2(p.w * k)}" height="0.6" fill="none" stroke="none"/>`); x += p.w; cuts.push(x); }
+      o.push(`<text data-ks-wait="1" x="${n2(X(0))}" y="${n2(gy - 6)}" font-size="3" text-anchor="middle" fill="#8f8a80">${esc(tr('Koʻcha kesimi Koʻchasozda chizilmoqda…'))}</text>`);
     }
     // qizil chiziqlar
     const ht = Y(e.top - 1);
@@ -96,10 +88,14 @@ export function cutSheet(doc: Project, cutId: string | undefined, tr: (s: string
     const tick = (xx: number, yy: number) => `<path d="M${n2(xx - 0.9)} ${n2(yy + 0.9)}l1.8 -1.8M${n2(xx)} ${n2(yy - 1.6)}v3.2" stroke="#1d1d1b" stroke-width="0.25"/>`;
     const y1 = gy + 9, y2 = gy + 19;
     o.push(`<path d="M${n2(X(cuts[0]))} ${n2(y1)}H${n2(X(cuts[cuts.length - 1]))}" stroke="#1d1d1b" stroke-width="0.25"/>`, ...cuts.map(c => tick(X(c), y1)));
+    // 22.12 (albom qayta tekshiruvi): tor qism nomi qoʻshnisiga qoʻshilib ketardi («yashilavtoturargoh») — sigʻmagan nom keyingi qatorga
+    // tushadi (3 qatorgacha; uchala qatorga ham sigʻmasa — yozilmaydi, oʻng ustundagi «Profil tarkibi»da bor)
+    const rowEnd = [-Infinity, -Infinity, -Infinity];
     g.profile.parts.forEach((p, i) => {
       const a = X(cuts[i]), b = X(cuts[i + 1]), mid = (a + b) / 2, narrow = b - a < 9;
       o.push(narrow ? `<text transform="translate(${n2(mid + 0.8)} ${n2(y1 - 1.2)}) rotate(-90)" font-size="2.5" fill="#1d1d1b">${f2(p.w)}</text>` : `<text x="${n2(mid)}" y="${n2(y1 - 1.2)}" font-size="2.5" text-anchor="middle" fill="#1d1d1b">${f2(p.w)}</text>`);
-      if (!narrow || b - a >= 5) o.push(`<text x="${n2(mid)}" y="${n2(y2 + 8)}" font-size="2.5" text-anchor="middle" fill="#55524b">${esc(tr(CUT_NAME[p.k]).split(' ')[0].toLowerCase())}</text>`);
+      const nm = tr(CUT_NAME[p.k]).split(' ')[0].toLowerCase(), hw = nm.length * 2.5 * 0.29, row = rowEnd.findIndex(e => mid - hw >= e + 0.8);
+      if (row >= 0) { rowEnd[row] = mid + hw; o.push(`<text x="${n2(mid)}" y="${n2(y2 + 8 + row * 3.4)}" font-size="2.5" text-anchor="middle" fill="#55524b">${esc(nm)}</text>`); }
     });
     // umumiy kenglik va binogacha masofa
     o.push(`<path d="M${n2(X(-g.W / 2))} ${n2(y2)}H${n2(X(g.W / 2))}" stroke="#1d1d1b" stroke-width="0.25"/>`, tick(X(-g.W / 2), y2), tick(X(g.W / 2), y2),

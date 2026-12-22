@@ -261,8 +261,9 @@ export function fitTo(e: ChEl, from: [number, number, number, number], to: [numb
   return n;
 }
 /** 05.12 (qayta sinov N10): standart masshtablar — katakka sigʻdirilgan xarita «1:6 857» emas, eng yaqin kichikroq standartga (1:10 000)
- *  tushiriladi: oyna oʻlchami oʻzgarmaydi, atrofdan biroz koʻproq koʻrinadi */
-export const STD_SCALES = [50, 75, 100, 200, 250, 400, 500, 800, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000, 2000000, 2500000, 5000000];
+ *  tushiriladi: oyna oʻlchami oʻzgarmaydi, atrofdan biroz koʻproq koʻrinadi.
+ *  22.12 (albom tahlili): 1:7 500 qoʻshildi — 69 ga hudud A3 albom varagʻida 1:10 000 da ramkaning ~35 % ini egallardi */
+export const STD_SCALES = [50, 75, 100, 200, 250, 400, 500, 800, 1000, 2000, 2500, 5000, 7500, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000, 2000000, 2500000, 5000000];
 /** k — mm / koʻrinish birligi; scale0 — asl 1:N (k = 1 da). Natija masshtabi standart boʻladigan k (≤ k) */
 export function snapK(scale0: number | undefined, k: number): number {
   if (!scale0 || !(k > 0)) return k;

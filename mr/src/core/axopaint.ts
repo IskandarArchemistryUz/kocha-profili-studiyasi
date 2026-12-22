@@ -6,7 +6,8 @@
  * 6 — Saqlanadi va buziladi: saqlanadigan mavjud binolar kulrang, buziladiganlar shaffof qizil iz (avvaldan), yangi — urgʻu rangida.
  * Faqat koʻrinish — loyiha, hisob va meʼyorlar oʻzgarmaydi.
  */
-export type AxoPaint = 'qavatlilik' | 'kontekst' | 'demontaj';
+/** 22.12: maket — albomning katta hududdagi umumiy koʻrinishi: sof oq hajm, derazasiz (shu masshtabda deraza va balkon «shovqin» boʻlib qolardi) */
+export type AxoPaint = 'qavatlilik' | 'kontekst' | 'demontaj' | 'maket';
 
 /** Urgʻu rangi (relyef halqasi va uchastka bilan bir oila) */
 export const ACCENT = 0xc0643a;
@@ -39,6 +40,7 @@ export const paintEdge = (p: AxoPaint): { color: number; opacity: number } | nul
 export interface LegendItem { color: number; label: string; hatch?: boolean }
 /** Legenda: faqat sahnada bor toifalar (qoida 6) */
 export function paintLegend(p: AxoPaint, project: { floors: number }[], kept: number, gone: number): LegendItem[] {
+  if (p === 'maket') return [];
   if (p === 'qavatlilik') {
     const has = new Set(project.map(b => floorClass(b.floors)));
     return FLOOR_CLASSES.map(([, c, l], i) => ({ color: c, label: `${l}`, i })).filter(x => has.has(x.i)).map(({ color, label }) => ({ color, label }));

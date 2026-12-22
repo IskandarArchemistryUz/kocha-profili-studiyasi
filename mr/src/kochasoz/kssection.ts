@@ -7,7 +7,8 @@
  *    B koordinatalari: «Koʻcha profili A–A» varagʻi ularni oʻz masshtabi, binolari va oʻlchamlari ustiga qoʻyadi.
  */
 import type { Profile } from '../core/profiles';
-import { profileToKs } from './fromMr';
+import { profileToKs, type KsEl } from './fromMr';
+import { getLang } from '../i18n';
 
 export interface KsSecOpts {
   /** chap va oʻng binolar qavati (Koʻchasoz sukuti: 7 va 9) */
@@ -16,9 +17,15 @@ export interface KsSecOpts {
   gfx?: 0 | 1;
   /** viewBox eni (balandlik 680) */
   vw?: number;
+  /** 22.12 (albom): qizil chiziqdan binogacha masofa, m (chap, oʻng) — Koʻchasozning «Fasad oldi» zonasi jihozlari (soyabon, oʻrindiq, gul)
+   *  bilan toʻldiriladi; zona plitasini va binoni varaq oʻz oʻrnida chizadi. shop — pastki qavati savdo (soyabonli stollar) */
+  front?: [number, number]; shop?: [boolean, boolean];
 }
+/** zona: turi, eni (m), kodi va rangi — kesim ostidagi belgilar Koʻchasozdagi bilan bir xil boʻlsin */
+export interface KsZone { k: string; w: number; code: string; c: string }
 /** Koʻcha qatlamlari: `g` — <path> lar B koordinatasida; x0 — chap qizil chiziq (px), px — 1 m, G — yer sathi, rl — qizil chiziqlar orasi (m) */
-export interface KsStreet { g: string; x0: number; px: number; G: number; rl: number; /** zona qatlami (FOOTWAY, GREEN, LANE…) → asosiy rangi — varaq legendasi uchun */ fill: Record<string, string> }
+export interface KsStreet { g: string; x0: number; px: number; G: number; rl: number; /** zona qatlami (FOOTWAY, GREEN, LANE…) → asosiy rangi — varaq legendasi uchun */ fill: Record<string, string>;
+  /** zonalar chapdan oʻngga (fasad oldi boʻlaklari bilan) va kodlar nomi (Koʻchasoz legendasidan, joriy tilda) */ zones: KsZone[]; names: Record<string, string> }
 interface Drawn { svg: string; street: KsStreet | null }
 
 /** varaqqa olinadigan qatlamlar (qolgani — binolar, oʻlchamlar, yozuvlar, legenda, qizil chiziq — varaqning oʻzida) */
@@ -29,7 +36,8 @@ const pending = new Map<string, Promise<Drawn>>();
 let queue: Promise<unknown> = Promise.resolve();
 const ev = typeof EventTarget !== 'undefined' ? new EventTarget() : null;
 
-const keyOf = (p: Profile, o: KsSecOpts) => JSON.stringify([p.cat, p.parts, p.ks ?? null, o]);
+// til ham kalitda: zona kodlari va nomlari Koʻchasoz tilida keladi
+const keyOf = (p: Profile, o: KsSecOpts) => JSON.stringify([getLang(), p.cat, p.parts, p.ks ?? null, o]);
 
 function get(p: Profile, o: KsSecOpts): Promise<Drawn> {
   const key = keyOf(p, o), hit = memo.get(key);
@@ -59,9 +67,18 @@ export function ksStreetCached(p: Profile, o: KsSecOpts = {}): KsStreet | null {
   if (typeof document !== 'undefined') void get(p, o);
   return null;
 }
+/** navbatdagi hamma kesim chizilib boʻlguncha kutish (eksportdan oldin: albomga chala kesim tushmasin) */
+export async function ksIdle(): Promise<boolean> { let any = false; while (pending.size) { any = true; await Promise.all([...pending.values()]); } return any; }
 export function onKsReady(cb: () => void): () => void {
   if (!ev) return () => {};
   ev.addEventListener('ready', cb); return () => ev.removeEventListener('ready', cb);
+}
+
+/** fasad oldi boʻlaklari (binodan qizil chiziqqa): savdo — soyabonli stollar, turar joy — gulzor; keng boʻlsa — oʻrindiq */
+function frontEls(w: number, shop: boolean): KsEl[] {
+  if (!(w >= 1.5)) return w > 0.05 ? [['front', w, {}]] : [];
+  const a = Math.min(w, shop ? 4.5 : 2.5), b = w - a; if (b < 2) return [['front', w, shop ? { kafe: true } : { gul: true }]];
+  return [['front', a, shop ? { kafe: true } : { gul: true }], ['front', b, { orin: true }]];
 }
 
 async function draw(p: Profile, o: KsSecOpts): Promise<Drawn> {
@@ -74,6 +91,7 @@ async function draw(p: Profile, o: KsSecOpts): Promise<Drawn> {
   try {
     const inst = new B.default({});
     const k = profileToKs(p, p.name), s0 = inst.state as Record<string, unknown>;
+    if (o.front) { k.els = [...frontEls(o.front[0], !!o.shop?.[0]), ...k.els, ...frontEls(o.front[1], !!o.shop?.[1]).reverse()]; k.rl = Math.round(k.els.reduce((a, e) => a + e[1], 0) * 100) / 100; }
     inst.state = {
       ...s0, els: k.els, rl: k.rl, sk: k.sk, uk: k.uk, tplName: k.tplName, U: [], PL: [],
       sel: 0, selU: -1,   // sel ≥ 0 shart (B tanlangan zona boʻyicha hisoblaydi); tanlov belgisi pastda olib tashlanadi
@@ -88,13 +106,20 @@ async function draw(p: Profile, o: KsSecOpts): Promise<Drawn> {
     if (Number.isFinite(x0) && px > 0 && Number.isFinite(G)) {
       const fill: Record<string, string> = {}, parts: string[] = [];
       for (const e of svg.querySelectorAll('path[data-ly]')) {
-        const ly = e.getAttribute('data-ly') ?? ''; if (!STREET_LY.test(ly)) continue;
+        const ly = e.getAttribute('data-ly') ?? ''; if (!STREET_LY.test(ly) || (o.front && ly === 'KS_ZONE_FRONTAGE')) continue;
         // zona rangi: qatlamdagi birinchi rangli yuza (oq, qora va «none» emas)
         const f = (e.getAttribute('fill') ?? '').toLowerCase(), z = ly.replace(/^KS_ZONE_/, '');
         if (ly.startsWith('KS_ZONE_') && !fill[z] && /^#[0-9a-f]{6}$/.test(f) && f !== '#ffffff' && f !== '#141414') fill[z] = f;
         const c = e.cloneNode() as Element; c.removeAttribute('data-ly'); c.removeAttribute('data-bk'); parts.push(c.outerHTML);
       }
-      street = { g: parts.join(''), x0, px, G, rl: k.rl, fill };
+      // zona kodlari (kesim ostidagi doirachalar, chapdan oʻngga) va legenda («kod nomi» juftlari) — chizmaning oʻzidan
+      const T = (ly: string) => [...svg.querySelectorAll(`text[data-ly="${ly}"]`)].filter(e => /mono/i.test(e.getAttribute('font-family') ?? '')), chip = [...svg.querySelectorAll('path[data-ly="KS_TEXT"]')];
+      const codes = T('KS_TEXT').sort((a, b) => +a.getAttribute('x')! - +b.getAttribute('x')!), cols = chip.map(e => e.getAttribute('fill') ?? '#ffffff'), names: Record<string, string> = {};
+      const ok = codes.length === k.els.length && cols.length === k.els.length, zones = k.els.map((e, i): KsZone => ({ k: e[0], w: e[1], code: ok ? (codes[i].textContent ?? '').trim() : '', c: ok ? cols[i] : '#ffffff' }));
+      const lg = [...svg.querySelectorAll('text[data-ly="KS_LEGEND"]')].sort((a, b) => +a.getAttribute('x')! - +b.getAttribute('x')!);
+      lg.forEach((e, i) => { const nx = lg[i + 1]; if (nx && /mono/i.test(e.getAttribute('font-family') ?? '')) names[(e.textContent ?? '').trim()] = (nx.textContent ?? '').trim(); });
+      for (const c of Object.keys(names)) if (!zones.some(z => z.code === c)) delete names[c];   // masshtab chizgʻichi yozuvlari («0», «10 m») kod emas
+      street = { g: parts.join(''), x0, px, G, rl: k.rl, fill, zones, names };
     }
     const c = svg.cloneNode(true) as SVGSVGElement;
     // tahrir boshqaruvlari (qavat ±, tutqichlar, tanlov) — chizmaga kirmaydi (io.ts cleanSvg bilan bir xil)

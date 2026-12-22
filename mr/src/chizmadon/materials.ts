@@ -11,6 +11,8 @@ import { type Resolved, geo, world, uzBB, rings, bbHit, rName, dName, sun, hm, f
 import type { Material, MRole, Rect, MatCtx } from './autolayout';
 import { snapK, type ChMatSet, type ChInbox, type ChEl, type ChPage } from './model';
 import { elSvg } from './render';
+import { birga } from './albom/uslub';
+import { hudBlok, type HudK } from './albom/hudud';
 
 const D2R = Math.PI / 180;
 const G = (): any => geo();
@@ -38,8 +40,8 @@ export function drawEl(el?: any, r?: any, ctx?: any, R?: any, bare?: any) {
     if (el.level === 0) {
       g += head(el, x, y, u, Q, "Oʻzbekiston", bare);
       const pr = fitProj(uzBB(), x, y + top, w, h - top, 1);
-      G().r.forEach((rg: any) => { const on = R.reg && rg.n === R.reg.n; g += `<path d="${gpath(rg.g, pr)}" fill="${on ? hl : Q.land}" fill-opacity="${on ? 0.3 : 1}" stroke="${on ? hl : Q.line}" stroke-width="${n2((on ? 0.5 : 0.22) * u)}" stroke-linejoin="round"/>`; });
-      g += `<path d="${gpath(G().c, pr)}" fill="none" stroke="${Q.border}" stroke-width="${n2(0.6 * u)}" stroke-linejoin="round"/>`;
+      G().r.forEach((rg: any) => { const on = R.reg && rg.n === R.reg.n; g += `<path d="${gpath(rg.g, pr)}" fill="${on ? hl : Q.land}" fill-opacity="${on ? 0.3 : 1}" stroke="#fff" stroke-width="${n2(0.3 * u)}" stroke-linejoin="round"/>`; });
+      g += `<path d="${gpath(G().c, pr)}" fill="none" stroke="${Q.border}" stroke-width="${n2(0.35 * u)}" stroke-linejoin="round"/>`;
       if (R.inside) g += marker(pr(R.p), u, hl);
       return g;
     }
@@ -48,14 +50,16 @@ export function drawEl(el?: any, r?: any, ctx?: any, R?: any, bare?: any) {
       g += head(el, x, y, u, Q, rName(R.reg.n), bare);
       const pr = fitProj(R.reg.bb, x, y + top, w, h - top, 1);
       g += `<path d="${gpath(R.reg.g, pr)}" fill="${Q.land}"/>`;
-      G().d.filter((d: any) => d.r === R.reg.n).forEach((d: any) => { const on = R.dis && d.n === R.dis.n; g += `<path d="${gpath(d.g, pr)}" fill="${on ? hl : "none"}" fill-opacity="${on ? 0.3 : 0}" stroke="${on ? hl : Q.line}" stroke-width="${n2((on ? 0.5 : 0.2) * u)}" stroke-linejoin="round"/>`; });
-      g += `<path d="${gpath(R.reg.g, pr)}" fill="none" stroke="${Q.border}" stroke-width="${n2(0.5 * u)}" stroke-linejoin="round"/>` + marker(pr(R.p), u, hl);
+      // viloyat ichidagi boshqa viloyat (Toshkent shahri) — oq teshik emas, och tusda; chegaralar bitta topologiyadan, aynan ustiga tushadi
+      G().r.filter((e: any) => e.n !== R.reg.n && e.bb[0] >= R.reg.bb[0] && e.bb[1] >= R.reg.bb[1] && e.bb[2] <= R.reg.bb[2] && e.bb[3] <= R.reg.bb[3]).forEach((e: any) => { g += `<path d="${gpath(e.g, pr)}" fill="${Q.land}" fill-opacity=".45"/>`; });
+      G().d.filter((d: any) => d.r === R.reg.n).forEach((d: any) => { const on = R.dis && d.n === R.dis.n; g += `<path d="${gpath(d.g, pr)}" fill="${on ? hl : "none"}" fill-opacity="${on ? 0.3 : 0}" stroke="#fff" stroke-width="${n2(0.25 * u)}" stroke-linejoin="round"/>`; });
+      g += `<path d="${gpath(R.reg.g, pr)}" fill="none" stroke="${Q.border}" stroke-width="${n2(0.35 * u)}" stroke-linejoin="round"/>` + marker(pr(R.p), u, hl);
       return g;
     }
     if (!R.dis) return head(el, x, y, u, Q, "—", bare);
     g += head(el, x, y, u, Q, dName(R.dis.n), bare);
     const bot = 6 * u, pr = fitProj(R.dis.bb, x, y + top, w, h - top - bot, 1), q = pr(R.p);
-    g += `<path d="${gpath(R.dis.g, pr)}" fill="${hl}" fill-opacity=".14" stroke="${hl}" stroke-width="${n2(0.5 * u)}" stroke-linejoin="round"/>`;
+    g += `<path d="${gpath(R.dis.g, pr)}" fill="${hl}" fill-opacity=".14" stroke="${hl}" stroke-width="${n2(0.35 * u)}" stroke-linejoin="round"/>`;
     g += L0(q[0] - 6 * u, q[1], q[0] + 6 * u, q[1], Q.ink, 0.2 * u) + L0(q[0], q[1] - 6 * u, q[0], q[1] + 6 * u, Q.ink, 0.2 * u) + marker(q, u, hl);
     g += T(x, y + h - 1 * u, `${R.lat.toFixed(4)}° N  ${R.lon.toFixed(4)}° E`, { s: 2.3 * u, c: Q.mut, mono: 1 });
     if (R.dArea) g += T(x + w, y + h - 1 * u, `≈ ${f1(R.dArea)} km²`, { s: 2.3 * u, c: Q.mut, mono: 1, a: "end" });
@@ -160,20 +164,29 @@ function withSet(d: Def, s: ChMatSet | undefined, render: Material['render'], de
 /** 04.12 (sinov 9-band): namuna maʼlumot (ERA5 ulanmagan harorat) albomga sukut boʻyicha kirmaydi — foydalanuvchi oʻzi yoqadi */
 const SAMPLE_OFF = new Set(['temp']);
 export function siteMaterials(R: () => Resolved, sets: Record<string, ChMatSet>): Material[] {
-  return SITE_DEFS.map(d => { const m: Material = withSet(d, sets[d.id], (r, ctx, bare) => drawEl(m, r, ctx, R(), bare), !SAMPLE_OFF.has(d.id)); return m; });
+  // ctx.hud (22.12): «Loyiha albomi»ning «Hudud va iqlim» varagʻida quyosh yoʻli, pasport va xulosa shu sahifaning uslubida chiziladi
+  return SITE_DEFS.map(d => { const m: Material = withSet(d, sets[d.id], (r, ctx, bare) => (ctx.hud ? hudBlok(m, r, ctx.hud as HudK, R()) : null) ?? drawEl(m, r, ctx, R(), bare), !SAMPLE_OFF.has(d.id)); return m; });
 }
 
 /** Master reja loyihasidan: bosh reja, TIK jadvali, sahna rasmi va «Chizmadonga» yuborilganlar */
 /** Master rejaning bitta rejasi (Varaqlar namunasi yoki qavat rejasi): xarita qismi (mm) va shartli belgilari */
 export interface PlanMap { svg: string; vb: [number, number, number, number]; w: number; h: number; scale?: number; north?: number; legend?: { type: string; fill?: string; stroke?: string; label: string }[]; /** butunicha sigʻdirish (kesmasdan) — qavat rejalari */ contain?: boolean;
   /** katak tepasida sarlavha (material nomi) va shu kichik sarlavha — qavat rejalari */ sub?: string;
-  /** 22.12 (albom tahlili): mazmuni yoʻq reja (masalan xizmat obyekti topilmadi) — «Loyiha albomi»ga kirmaydi; eski maketlarda izohli belgilari bilan chiziladi */ empty?: boolean }
+  /** 22.12 (albom tahlili): mazmuni yoʻq reja (masalan xizmat obyekti topilmadi) — «Loyiha albomi»ga kirmaydi; eski maketlarda izohli belgilari bilan chiziladi */ empty?: boolean;
+  /** 22.12 (qayta tekshiruv): false — katak ramkasi chizilmaydi (albomning oʻz sahifalari: varaq sarlavhasi ostida ikkinchi ramka paydo boʻlardi) */ frame?: boolean;
+  /** albom sahifasi: masshtablari varaqdagi 1 mm = mm px deb hisoblangan; katak boshqacha (A2, A1) boʻlsa, sahifa shu katak uchun qayta soʻraladi */ mm?: number }
 /** 19-band: Master reja rejalari — bosh reja, zonalashtirish (land use), funksional, qavatlilik, kvartirografiya…; get — dangasa (faqat koʻrinsa hisoblanadi) */
 export interface PlanSrc { id: string; name: string; on: boolean;
   /** 04.12 (sinov 47): har albomda sukut boʻyicha yoqiladi (ekonomika: smeta, moliya, sezgirlik, SWOT) */ album?: boolean;
   /** 18.11: material roli — sukut «plan»; aksonometriya «axon», kesim/profil «section» */ role?: MRole;
-  /** fit — katak oʻlchami (mm): berilsa, reja shu oʻlchamga mos masshtabda chiziladi (qavat rejalari) */
-  get: (fit?: { w: number; h: number; scale?: number }) => PlanMap | null | undefined;
+  /**
+   * fit — katak oʻlchami (mm): berilsa, reja shu oʻlchamga mos masshtabda chiziladi (qavat rejalari).
+   * akso — aksonometriya qayerga (22.12): albom sahifasi (yozuvli), muqova (yozuvsiz, katakni toʻldiradi) yoki «bor» — faqat borligi (surat olinmaydi)
+   * bur — «Loyiha albomi» (22.12): uchastka varaqning uzun tomoni boʻylab burilgan reja (albom/burchak.ts)
+   */
+  get: (fit?: { w: number; h: number; scale?: number; akso?: 'sahifa' | 'muqova' | 'bor'; bur?: boolean }) => PlanMap | null | undefined;
+  /** 22.12: reja `bur` ni tushunadi — albomda burilgan holda soʻraladi */
+  burilur?: boolean;
   /** 18.12 (albom muqovasi): katakni toʻgʻridan-toʻgʻri chizish (mm) varaq konteksti bilan (album.ts: mundarija, loyiha nomi, daraja); get() — faqat maʼlumot borligi */
   draw?: (r: Rect, ctx: MatCtx) => string;
   /** reja bilan juft jadval (oʻng panelda) */ table?: { id: string; name: string; title: string; rows: () => string[][] | null; /** 02.11: erkin jadval (yer / yashil balansi) — reja bilan bitta varaqda boʻlishi shart emas */ free?: boolean };
@@ -194,10 +207,10 @@ const imgSvg = (src: string, w: number, h: number) => `<image href="${src.replac
 /** «Erkin elementga aylantirish» uchun: material chizilayotganda fitMap yaratgan elementlarni yigʻish */
 let CAP: ChEl[] | null = null;
 export function captureEls(fn: () => unknown): ChEl[] { const prev = CAP, out: ChEl[] = []; CAP = out; try { fn(); } finally { CAP = prev; } return out; }
-export function fitMap(id: string, src0: { svg?: string; src?: string; vb?: [number, number, number, number]; w: number; h: number; scale?: number; north?: number; contain?: boolean }, r: Rect, name: string, view?: { z: number; cx: number; cy: number } | null): string {
+export function fitMap(id: string, src0: { svg?: string; src?: string; vb?: [number, number, number, number]; w: number; h: number; scale?: number; north?: number; contain?: boolean; frame?: boolean }, r: Rect, name: string, view?: { z: number; cx: number; cy: number } | null): string {
   const zoomed = !!view && (view.z !== 1 || view.cx !== 0 || view.cy !== 0);
   const src = zoomed && !src0.svg && src0.src ? { ...src0, svg: imgSvg(src0.src, r.w, r.h), vb: [0, 0, r.w, r.h] as [number, number, number, number] } : src0;
-  const e: ChEl = { id: `mt${id}`, t: src.svg ? 'map' : 'image', layer: 'm', x: r.x, y: r.y, w: r.w, h: r.h, name, style: { width: 0.25 } };
+  const e: ChEl = { id: `mt${id}`, t: src.svg ? 'map' : 'image', layer: 'm', x: r.x, y: r.y, w: r.w, h: r.h, name, style: { width: 0.25, ...(src0.frame === false ? { stroke: 'none' } : {}) } };
   if (src.svg) {
     const vb = src.vb ?? [0, 0, src.w, src.h], k0 = (src.contain ? Math.min : Math.max)(r.w / vb[2], r.h / vb[3]), bw = r.w / k0, bh = r.h / k0;
     // asosiy koʻrinish (markazda) → kattalashtirish va siljitish
@@ -209,27 +222,40 @@ export function fitMap(id: string, src0: { svg?: string; src?: string; vb?: [num
   if (CAP) CAP.push(JSON.parse(JSON.stringify(e)));
   return elSvg(e, DUMMY, { idp: `mt${id}`, tr: s => s }).replace(/ data-id="[^"]*"/g, '');
 }
-/** Reja shartli belgilari — katakning chap-pastki burchagida oq quti (≤ 8 ta) */
+/** Reja shartli belgilari — oq quti (≤ 8 ta; chap ustunda — sigʻganicha) */
 /** Shartli belgilar qutisi: oʻlcham (mm) va har yozuv qatorlari. maxW berilsa, uzun yozuv soʻz boʻyicha bir necha qatorga oʻraladi (06.11) */
-interface LegLay { w: number; h: number; lines: string[][] }
-function legendLayout(items: PlanMap['legend'], u: number, maxW = Infinity): LegLay | null {
+interface LegLay { w: number; h: number; lines: string[][]; /** 22.12: belgilar oʻlchov birligi (chap ustunda yirikroq) */ u: number }
+function legendLayout(items: PlanMap['legend'], u: number, maxW = Infinity, maxN = 8): LegLay | null {
   if (!items?.length) return null;
-  const it = items.slice(0, 8), pad = 2 * u, cw = 1.25 * u, sw = 5 * u, maxC = Math.max(8, Math.floor((maxW - pad * 2 - sw) / cw));
-  const lines = it.map(q => { const out: string[] = []; let cur = ''; for (const wd of q.label.split(/\s+/)) { if (cur && (cur + ' ' + wd).length > maxC) { out.push(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd; } if (cur) out.push(cur); return out.length ? out : ['']; });
+  const it = items.slice(0, maxN), pad = 2 * u, cw = 1.25 * u, sw = 5 * u, maxC = Math.max(8, Math.floor((maxW - pad * 2 - sw) / cw));
+  const lines = it.map(q => { const out: string[] = []; let cur = ''; for (const wd of birga(q.label).split(/[ \t\n]+/)) { if (cur && (cur + ' ' + wd).length > maxC) { out.push(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd; } if (cur) out.push(cur); return out.length ? out : ['']; });
   const longest = Math.max(...lines.flat().map(l => l.length)), n = lines.reduce((a, l) => a + l.length, 0);
-  return { w: pad * 2 + sw + 1 * u + longest * cw, h: pad * 2 + it.length * 1.2 * u + n * 2.6 * u, lines };
+  return { w: pad * 2 + sw + 1 * u + longest * cw, h: pad * 2 + it.length * 1.2 * u + n * 2.6 * u, lines, u };
 }
 /**
  * 28-band: reja va shartli belgilar bitta katakda — quti rejaning USTIGA tushmaydi. Keng katakda reja chapda, quti oʻngda;
  * baland katakda reja tepada, quti pastda; ikkalasiga joy yetmasa (kichik katak) — faqat reja (belgilar alohida «Shartli belgilar» materialida).
  * 06.11: uzun yozuvlar oʻraladi; kichik katakda reja ≥ 40 % (≥ 20u) qolsa ham belgilar chiqadi.
+ * ustun (22.12, «Loyiha albomi»): belgilar w enli chap ustunda, h balandlikda (pasti jadvalniki boʻlishi mumkin), reja kamida w dan keyin boshlanadi.
  */
-export function planWithLegend(items: PlanMap['legend'], r: Rect, u: number): { plan: Rect; legend: Rect | null; lay?: LegLay } {
+export function planWithLegend(items: PlanMap['legend'], r: Rect, u: number, ustun?: { w: number; h: number }): { plan: Rect; legend: Rect | null; lay?: LegLay } {
   const g = 2 * u;
+  if (ustun && (items?.length || ustun.h < r.h - 1)) {
+    let L: LegLay | null = null;
+    for (let n = items?.length ?? 0; n > 0; n--) { const q = legendLayout(items, u * 1.3, ustun.w, n)!; if (q.h <= ustun.h - g) { L = q; break; } }
+    const w = Math.max(ustun.w, L?.w ?? 0);
+    return { plan: { ...r, x: r.x + w + g, w: r.w - w - g }, legend: L ? { x: r.x, y: r.y, w, h: L.h } : null, ...(L ? { lay: L } : {}) };
+  }
   for (const [fr, mn] of [[0.55, 30], [0.4, 20]] as const) {
-    const Lr = legendLayout(items, u, r.w * (1 - fr) - g); if (!Lr) return { plan: r, legend: null };
+    // 22.12 (qayta tekshiruv): chap ustundagi belgilar 1,3 marta yirikroq (yozuv 1,9 → 2,5 mm) — ustunda joy bor, mayda yozuv oʻqilmasdi
+    // 22.12: ustunda joy bor — belgilar 8 ta bilan cheklanmaydi (xizmat radiusida qizil «> 675 m» yoʻllar, radius va binolar rangi izohsiz qolardi);
+    // qoʻshilgan belgilar ustunni kengaytirib, rejani kichraytirmasin — ustun eni birinchi 8 tasiniki, uzunroq yozuv oʻraladi
+    const L8 = legendLayout(items, u * 1.3, r.w * (1 - fr) - g); if (!L8) return { plan: r, legend: null };
+    let Lr = L8;
+    for (let n = Math.min(items!.length, Math.floor((r.h / (u * 1.3) - 4) / 3.8)); n > 8; n--) { const q = legendLayout(items, u * 1.3, L8.w, n)!; if (q.h <= r.h) { Lr = { ...q, w: Math.max(L8.w, q.w) }; break; } }
     const Lb = legendLayout(items, u, r.w)!;
-    const right = () => r.w - Lr.w - g >= Math.max(fr * r.w, mn * u) && Lr.h <= r.h ? { plan: { ...r, w: r.w - Lr.w - g }, legend: { x: r.x + r.w - Lr.w, y: r.y + r.h - Lr.h, w: Lr.w, h: Lr.h }, lay: Lr } : null;
+    // 22.12 (albom tahlili, «ustun + reja»): keng katakda belgilar — chap ustunda, tepadan (oldin oʻng-pastki burchakda, reja ramkasi chetida qolardi)
+    const right = () => r.w - Lr.w - g >= Math.max(fr * r.w, mn * u) && Lr.h <= r.h ? { plan: { ...r, x: r.x + Lr.w + g, w: r.w - Lr.w - g }, legend: { x: r.x, y: r.y, w: Lr.w, h: Lr.h }, lay: Lr } : null;
     const below = () => r.h - Lb.h - g >= Math.max(fr * r.h, mn * u) && Lb.w <= r.w ? { plan: { ...r, h: r.h - Lb.h - g }, legend: { x: r.x, y: r.y + r.h - Lb.h, w: Math.min(r.w, Lb.w), h: Lb.h }, lay: Lb } : null;
     const hit = r.h > r.w ? below() ?? right() : right() ?? below();   // baland katakda — avval pastga
     if (hit) return hit;
@@ -238,7 +264,7 @@ export function planWithLegend(items: PlanMap['legend'], r: Rect, u: number): { 
 }
 function legendBox(items: PlanMap['legend'], r: Rect, ctx: { u: number; P: Record<string, string> }, lay?: LegLay): string {
   if (!items?.length) return '';
-  const u = ctx.u, Q = DP(ctx.P), it = items.slice(0, 8), pad = 2 * u, h = r.h, w = r.w, L = lay ?? legendLayout(items, u)!;
+  const L = lay ?? legendLayout(items, ctx.u)!, u = L.u, Q = DP(ctx.P), it = items.slice(0, L.lines.length), pad = 2 * u, h = r.h, w = r.w;
   const x = r.x, y = r.y;
   let g = `<rect x="${n2(x)}" y="${n2(y)}" width="${n2(w)}" height="${n2(h)}" fill="#ffffff" fill-opacity=".93" stroke="${Q.grid}" stroke-width="${n2(0.2 * u)}"/>`;
   let yy = y + pad;
@@ -255,6 +281,7 @@ function legendBox(items: PlanMap['legend'], r: Rect, ctx: { u: number; P: Recor
 }
 function tableArt(rows: string[][], r: Rect, ctx: { u: number; P: Record<string, string> }, m: Material, bare?: boolean): string {
   const u = ctx.u * m.scale; let g = bare ? '' : head(m, r.x, r.y, u, DP(ctx.P), null, false);
+  if (r.w < 75 * u && rows.length > 1) return tableTor(rows, r, u, DP(ctx.P));
   const top = bare ? 0 : 8 * u, by = r.y + top, bh = r.h - top;
   // 18.12 (albom tekshiruvi: 60 qatorli TIK past katakda ustma-ust tushardi): qator shriftdan past boʻlmaydi — sigʻmasa yonma-yon ustunlarga
   // boʻlinadi (sarlavha har ustunda), ustun ham sigʻmasa — oxirgi qatorda «… +N»
@@ -270,6 +297,29 @@ function tableArt(rows: string[][], r: Rect, ctx: { u: number; P: Record<string,
     return g;
   }
   return g + tableRows(rows, { x: r.x, y: by, w: r.w, h: bh }, u, DP(ctx.P), Math.min(bh / Math.max(1, n), 7 * u));
+}
+/** 22.12: tor ustundagi jadval (reja varagʻining chap ustuni): alohida sarlavhasiz (nomi — birinchi qatorda), uzun nomlar oʻraladi, sigʻmasa maydaroq */
+function tableTor(rows: string[][], r: Rect, u: number, Q: ReturnType<typeof DP>): string {
+  const nc = Math.max(...rows.map(q => q.length)), val = rows.map(q => (nc > 2 ? [q[1] ?? '', q[2] ?? ''] : [q[1] ?? '']));
+  const qur = (fs: number) => {
+    const cw = val[0].map((_, i) => Math.max(...val.map(v => v[i].length)) * 0.6 * fs + 1.6 * u), nw = r.w - cw.reduce((a, b) => a + b, 0), mx = Math.max(6, Math.floor(nw / (0.52 * fs)));
+    const ln = rows.map(q => { const o: string[] = []; let c = ''; for (const w of (q[0] ?? '').split(/\s+/)) { if (c && (c + ' ' + w).length > mx) { o.push(c); c = w; } else c = c ? c + ' ' + w : w; } o.push(c); return o; });
+    const rh = ln.map(l => l.length * 1.22 * fs + 1.7 * u);
+    return { fs, cw, ln, rh, h: rh.reduce((a, b) => a + b, 0) };
+  };
+  let L = qur(2.45 * u); for (const f of [2.3, 2.15, 2, 1.9]) { if (L.h <= r.h) break; L = qur(f * u); }
+  let g = '', y = r.y; const last = r.y + r.h;
+  for (let i = 0; i < rows.length; i++) {
+    const hd = i === 0, more = y + L.rh[i] > last + 0.01 || (i < rows.length - 1 && y + L.rh[i] + L.rh[i + 1] > last + 0.01 && i < rows.length - 2);
+    if (more) { g += T(r.x, y + 0.85 * u + L.fs, `… +${rows.length - i}`, { s: L.fs, c: Q.mut }); break; }
+    const y0 = y + 0.85 * u + L.fs * 0.95, gr = !hd && val[i].every(v => !v), c = hd ? Q.mut : Q.ink;
+    L.ln[i].forEach((t, j) => { g += T(r.x, y0 + j * 1.22 * L.fs, t, { s: L.fs, c, w: hd || gr ? 600 : 400 }); });
+    let x = r.x + r.w;
+    for (let k = val[i].length - 1; k >= 0; k--) { if (val[i][k]) g += T(x, y0, val[i][k], { s: L.fs, c: k < val[i].length - 1 ? Q.mut : c, a: 'end', w: hd ? 600 : 500, mono: hd ? 0 : 1 }); x -= L.cw[k]; }
+    y += L.rh[i];
+    g += L0(r.x, y, r.x + r.w, y, hd ? Q.ink : Q.grid, (hd ? 0.3 : 0.2) * u);
+  }
+  return g;
 }
 function tableRows(rows: string[][], r: Rect, u: number, Q: ReturnType<typeof DP>, rh: number): string {
   const by = r.y; let g = '';
@@ -313,11 +363,21 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
     let M: PlanMap | null | undefined, got = false;
     const fitted = new Map<string, PlanMap | null>();
     /** 18.11: «Loyiha albomi»da maʼlumoti yoʻq reja (masalan relyef yuklanmagan) boʻsh varaq boʻlib qolmasin — sukut boʻyicha oʻchiq */
-    const probe = () => { if (!got) { got = true; try { M = p.get(); } catch { M = null; } } return !!M && !M.empty; };
+    // 22.12: aksonometriya — faqat borligi soʻraladi (surat navbatga qoʻyilmaydi); empty — hozircha yoʻq (atrof hali yuklanmagan): belgilanadi,
+    // lekin varagʻi maʼlumot kelgach chiqadi
+    const axon = p.role === 'axon', bor = () => { try { return p.get({ w: 0, h: 0, akso: 'bor' }) ?? null; } catch { return null; } };
+    const ol = () => { got = true; try { M = seq && p.burilur ? p.get({ w: 0, h: 0, bur: true }) : p.get(); } catch { M = null; } };
+    const probe = () => { if (axon) return !!bor(); if (!got) ol(); return !!M && !M.empty; };
     const pm = add({ id: p.id, role: (p.role ?? 'plan') as MRole, name: p.name, title: p.name, ...(p.nav ? { kind: 'floor' } : {}) } as Def, (r, ctx, bare) => {
-      if (!got) { got = true; try { M = p.get(); } catch { M = null; } }
+      if (axon) { try { M = p.get({ w: r.w, h: r.h, ...(ctx.fill === true ? { akso: 'muqova' } : seq ? { akso: 'sahifa' } : {}) }); } catch { M = null; } }
+      else if (!got) ol();
       if (!M) return '';
-      if (p.draw) { try { return p.draw(r, ctx); } catch { return ''; } }
+      if (p.draw) { try { return p.draw(r, ctx); } catch { return ''; } }   // muqova pastki qismi: katakni oʻzi toʻldiradi (get() — faqat maʼlumot borligi)
+      if (M.mm && !axon && Math.abs(Math.max(M.vb[2] / r.w, M.vb[3] / r.h) / M.mm - 1) > 0.005) {
+        const key = `${r.w.toFixed(1)}x${r.h.toFixed(1)}`; if (!fitted.has(key)) { let f: PlanMap | null = null; try { f = p.get({ w: r.w, h: r.h }) ?? null; } catch { f = null; } fitted.set(key, f); }
+        return fitMap(p.id.replace(/[^\w-]/g, '_'), fitted.get(key) ?? M, r, p.name, pm.view);
+      }
+      if (axon && M.frame === false) return fitMap(p.id.replace(/[^\w-]/g, '_'), { ...M, contain: ctx.fill !== true }, r, p.name, pm.view);   // tayyor sahifa yoki muqova surati
       // qavat rejasi (sub): tepada sarlavha, ostida — katakka mos standart masshtabdagi reja (choʻzilmaydi, belgilar — juft jadvalda)
       if (M.sub != null) {
         const u = ctx.u * pm.scale, top = bare ? 0 : 10 * u, rr = { x: r.x, y: r.y + top, w: r.w, h: r.h - top }, key = `${rr.w.toFixed(1)}x${rr.h.toFixed(1)}:${pm.ms ?? 0}`;
@@ -327,12 +387,19 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
       }
       // 18.12 (albom muqovasi): ctx.fill — katak chetgacha toʻldiriladi (aksonometriya tepa-pastdan kesiladi, shartli belgilarsiz)
       const fill = ctx.fill === true && p.role !== 'chart';
-      const lay: ReturnType<typeof planWithLegend> = fill ? { plan: r, legend: null } : planWithLegend(M.legend, r, ctx.u);
+      // 22.12 (qayta tekshiruv): aksonometriya rasmi katakni toʻliq toʻldiradi (fon ramkagacha), belgilar — rasm ustida chap-yuqorida.
+      // Oldin belgili akso ramkasi torroq, belgisiziniki kengroq chiqardi, fon esa ramkani toʻldirmay oq yoʻl qoldirardi
+      if (p.role === 'axon' && !fill) {
+        const L0 = legendLayout(M.legend, ctx.u), m = 2 * ctx.u, leg = L0 && L0.w <= r.w * 0.3 && L0.h <= r.h * 0.45 ? { x: r.x + m, y: r.y + m, w: L0.w, h: L0.h } : null;
+        return fitMap(p.id.replace(/[^\w-]/g, '_'), { ...M, contain: false }, r, p.name, pm.view) + (leg && L0 ? legendBox(M.legend, leg, ctx, L0) : '');
+      }
+      const lay: ReturnType<typeof planWithLegend> = fill ? { plan: r, legend: null } : planWithLegend(M.legend, r, ctx.u, ctx.ustun as { w: number; h: number } | undefined);
       // 05.12 (egasi: «Xarajat tuzilmasi» — bitta ustun koʻrinardi): diagramma va xizmat radiusi xaritalari katakka toʻldirib kesilmaydi, butunicha sigʻdiriladi
       const contain = p.role === 'chart' || p.id.startsWith('p:plan:svc:');
       return fitMap(p.id.replace(/[^\w-]/g, '_'), contain ? { ...M, contain: true } : fill ? { ...M, contain: false } : M, lay.plan, p.name, pm.view) + (lay.legend ? legendBox(M.legend, lay.legend, ctx, lay.lay) : '');
     }, p.on && (seq || !p.role || p.role === 'plan' || p.album === true) && (!seq || probe()));   // 04.12 (sinov 47): album — ekonomika har albomda
     pm.has = probe;   // 16.12: albom darajasi maʼlumotsiz rejani yoqmasin
+    if (axon && seq && bor()?.empty) pm.skip = true;
     if (p.nav) {
       const nv = p.nav;
       // 05.12: juft (vaziyat sxemasi, eksplikatsiya) — foydalanuvchi alohida oʻzgartirmagan boʻlsa, asosiy reja bilan birga yoqiladi/oʻchadi

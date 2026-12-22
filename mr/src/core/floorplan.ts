@@ -459,11 +459,17 @@ function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number)
     const c0 = atp(ls[0].base), c1 = atp(ls[ls.length - 1].base);
     out.push(`<path d="M${f2(c0[0])} ${f2(c0[1])}L${f2(c1[0])} ${f2(c1[1])}" stroke="#141414" stroke-width="0.25"/>`);
     const rot = (Math.atan2(al[1], al[0]) * 180 / Math.PI + 360) % 360, rr = rot > 90 && rot < 270 ? rot - 180 : rot;   // matn chapdan oʻngga / pastdan tepaga
-    const label = (m: [number, number], t: string) => { const tp: [number, number] = [m[0] - od[0] * 0.8, m[1] - od[1] * 0.8]; return `<text transform="translate(${f2(tp[0])} ${f2(tp[1])}) rotate(${f2(rr)})" font-size="${f2(size)}"${bold ? ' font-weight="600"' : ''} text-anchor="middle" fill="#141414">${t}</text>`; };
+    // 22.12: raqam chiziqning tepasida (matn yoʻnalishi boʻyicha) — oldin bino tomonga surilardi va chapdagi tik zanjirda chiziq raqamni kesib oʻtardi;
+    // oraliq raqamdan tor boʻlsa, raqam chiziqning narigi tomonida — «1600» bilan «1000» ustma-ust tushmaydi
+    const up: [number, number] = [Math.sin(rr * Math.PI / 180), -Math.cos(rr * Math.PI / 180)];
+    const label = (m: [number, number], t: string, tor = false) => { const h = tor ? -(0.8 + 0.72 * size) : 0.8, tp: [number, number] = [m[0] + up[0] * h, m[1] + up[1] * h]; return `<text transform="translate(${f2(tp[0])} ${f2(tp[1])}) rotate(${f2(rr)})" font-size="${f2(size)}"${bold ? ' font-weight="600"' : ''} text-anchor="middle" fill="#141414">${t}</text>`; };
     const idx = whole ? [0, ls.length - 1] : ls.map((_, i) => i);
     for (const i of idx) { const q = atp(ls[i].base); out.push(`<path d="M${f2(q[0] - od[0] * 1.2)} ${f2(q[1] - od[1] * 1.2)}L${f2(q[0] + od[0] * 1.2)} ${f2(q[1] + od[1] * 1.2)}" stroke="#141414" stroke-width="0.25"/>`); }
     if (whole) out.push(label([(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2], String(Math.round(Math.abs(ls[ls.length - 1].pos - ls[0].pos) * 1000))));
-    else for (let i = 1; i < ls.length; i++) { const a = atp(ls[i - 1].base), q = atp(ls[i].base); out.push(label([(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], String(Math.round(Math.abs(ls[i].pos - ls[i - 1].pos) * 1000)) + (mark(ls[i - 1].pos, ls[i].pos) ? '*' : ''))); }
+    else for (let i = 1, tor = false; i < ls.length; i++) {
+      const a = atp(ls[i - 1].base), q = atp(ls[i].base), t = String(Math.round(Math.abs(ls[i].pos - ls[i - 1].pos) * 1000)) + (mark(ls[i - 1].pos, ls[i].pos) ? '*' : '');
+      tor = !tor && t.length * 0.56 * size > Math.hypot(q[0] - a[0], q[1] - a[1]) * 0.96; out.push(label([(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], t, tor));
+    }
   };
   const groups: Lab[][] = [];
   for (const l of labs) {
