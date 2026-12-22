@@ -64,12 +64,15 @@ let hovliPods: XY[] = [], hovliPop = 0, hovliHave: Record<H4K, number> = { bolal
 const isHovli = () => /^MR hovli:/.test((site as { src?: string } | null)?.src ?? '');   // 16.12: Master reja hovlisi — 86-band meʼyori
 let site: BgSite | null = null, data: BgData | null = null, C: Ctx | null = null, A: Analysis | null = null, cls: Uint8Array | null = null;
 const D: Partial<Record<'A' | 'B' | 'C', DesignOut>> = {};
-/** qoʻlda tahrirlar (tanlangan variant uchun) — har hisobda asl variantga qayta qoʻllanadi */
-let EDITS: Edit[] = [];
-const ed = (k: 'A' | 'B' | 'C'): DesignOut | undefined => { const DO = D[k] && C ? applyEdits(C, D[k]!, EDITS) : D[k]; if (DO && C && A) DO.V.qc = qc(C, A, DO, { hovli: isHovli(), pop: hovliPop, pods: hovliPods }); return DO; };
-const plantE = (DO: DesignOut) => applyTreeEdits(C!, plant(C!, A!, DO, cls!), EDITS, DO);
+/** qoʻlda tahrirlar (22.12: har variantning oʻziniki) — har hisobda oʻsha asl variantga qayta qoʻllanadi; yangi hudud yoki yangi variantlarda boʻshaydi */
+let EDITS: Partial<Record<'A' | 'B' | 'C', Edit[]>> = {};
+const eds = (k: 'A' | 'B' | 'C'): Edit[] => EDITS[k] ?? [];
+const ed = (k: 'A' | 'B' | 'C'): DesignOut | undefined => { const DO = D[k] && C ? applyEdits(C, D[k]!, eds(k)) : D[k]; if (DO && C && A) DO.V.qc = qc(C, A, DO, { hovli: isHovli(), pop: hovliPop, pods: hovliPods }); return DO; };
+const plantE = (k: 'A' | 'B' | 'C', DO: DesignOut) => applyTreeEdits(C!, plant(C!, A!, DO, cls!), eds(k), DO);
 /** vertikal rejalash: tepalik va pogʻona zonalari (qoʻlda chizilgan) → yangi relyef; Ctx nusxasi E2 bilan */
-const vert = (): VOut | null => { if (!C) return null; const ins = EDITS.flatMap((e, i) => (e.t === 'zone' && (e.kind === 'tepalik' || e.kind === 'sohil_pogona') ? [{ kind: e.kind as VKind, ring: e.ring, h: e.h, i }] : [])); return ins.length ? grade(C, ins) : null; };
+const vert = (k: 'A' | 'B' | 'C'): VOut | null => { if (!C) return null; const ins = eds(k).flatMap((e, i) => (e.t === 'zone' && (e.kind === 'tepalik' || e.kind === 'sohil_pogona') ? [{ kind: e.kind as VKind, ring: e.ring, h: e.h, i }] : [])); return ins.length ? grade(C, ins) : null; };
+/** uchala variant oʻz tahrirlari bilan (albomdagi solishtirish varagʻi uchun) */
+const edAll = (): Partial<Record<'A' | 'B' | 'C', DesignOut>> => Object.fromEntries((Object.keys(D) as ('A' | 'B' | 'C')[]).map(k => [k, ed(k)]));
 const vsum = (g: VOut | null): VSum => ({ cut: g?.cut ?? 0, fill: g?.fill ?? 0, parts: g?.parts ?? [] });
 const CG = (g: VOut | null): Ctx => (g ? { ...C!, E: g.E2 } : C!);
 const post = (m: WOut) => (self as unknown as Worker).postMessage(m);
@@ -79,15 +82,15 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
     if (m.t === 'assort') { const r = setUserAssort(m.u); out({ t: 'assorted', warn: r.warn }); }
     else if (m.t === 'kesimlar') { const DO = ed(m.chosen); if (!site || !C || !A || !DO) throw new Error('Avval variantlar');
       // kesimlar: avtomatik chiziqlar (A–A, B–B) + foydalanuvchi chizgan chiziqlar; har biri alohida SVG (mm oʻlchamda)
-      const CE = CG(vert()), P = plantE(DO), lines = (setUserLines(m.lines), sectionLines(C, DO)), W = 400, H = 95;
+      const CE = CG(vert(m.chosen)), P = plantE(m.chosen, DO), lines = (setUserLines(m.lines), sectionLines(C, DO)), W = 400, H = 95;
       const items = lines.map(l => profile(CE, DO, P, site!, l)).filter(p => p.pts.length > 2).map(p => { const d = drawSection(p, { x: 0, y: 0, w: W, h: H });
         const w = Math.min(W, Math.max(160, 4 + p.len * 1000 / d.N + 14));   // keng boʻsh joy kesib tashlanadi; sarlavha va masshtab kesimning oʻzida
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${(w + 4).toFixed(1)}mm" height="${H}mm" viewBox="-4 0 ${(w + 4).toFixed(1)} ${H}"><rect x="-4" width="${(w + 4).toFixed(1)}" height="${H}" fill="#fff"/>${d.g}</svg>`;
         return { name: p.name, svg, len: Math.round(p.len), N: d.N }; });
       out({ t: 'kesimlar', items }); }
-    else if (m.t === 'akso') { const DO = ed(m.chosen); if (!C || !A || !cls || !DO || !data) throw new Error('Avval variantlar'); const r = akso(CG(vert()), data, DO, plantE(DO), m.req); out({ t: 'akso', ...r }); }
+    else if (m.t === 'akso') { const DO = ed(m.chosen); if (!C || !A || !cls || !DO || !data) throw new Error('Avval variantlar'); const r = akso(CG(vert(m.chosen)), data, DO, plantE(m.chosen, DO), m.req); out({ t: 'akso', ...r }); }
     else if (m.t === 'analyze') {
-      site = m.site; data = m.data; for (const k of Object.keys(D)) delete D[k as 'A'];
+      site = m.site; data = m.data; EDITS = {}; for (const k of Object.keys(D)) delete D[k as 'A'];
       out({ t: 'progress', msg: 'Toʻr va niqoblar…' });
       C = context(site, data); const r = analyze(site, data, C, m.opt); A = r.A; cls = r.cls;
       const G = toGeo(site);
@@ -100,25 +103,25 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
       out({ t: 'analyzed', A, geo: { trees: G.trees(C), classes: G.classes(C, cls), slope: G.slope(C) }, sug, fixed: (C.fixed ?? []).map(f => ({ name: f.name, t: f.t })) });
     } else if (m.t === 'design') {
       if (!site || !data || !C || !A) throw new Error('Avval tahlil');
-      const T = targets(C, data), G = toGeo(site), V: Record<string, Variant> = {}, geo: Record<string, unknown> = {};
+      const T = targets(C, data), G = toGeo(site), V: Record<string, Variant> = {}, geo: Record<string, unknown> = {}; EDITS = {};
       hovliPods = T.attr.filter(a => a.name.startsWith('Turar joy (podyezd')).map(a => a.p);
       for (const vd of VARS) { out({ t: 'progress', msg: `${vd.name}…` }); const R = design(C, A, T.attr, T.inner, vd, { prog: m.prog ?? hovliProg, progUser: !!m.prog, kind: site.kind, tarixiy: !!site.tarixiy, hovli: isHovli(), pods: hovliPods }); R.V.qc = qc(C, A, R, { hovli: isHovli(), pop: hovliPop, pods: hovliPods }); D[vd.id] = R; V[vd.id] = R.V; geo[vd.id] = G.variant(R.V); }
       out({ t: 'designed', V, geo, why: T.why });
     } else if (m.t === 'plant') {
       const DO = ed(m.chosen); if (!site || !C || !A || !cls || !DO) throw new Error('Avval variantlar');
-      const P = plantE(DO), F = frame(site.origin);
+      const P = plantE(m.chosen, DO), F = frame(site.origin);
       const { decisions, trees, shrubs, ...rest } = P; void decisions;
       out({ t: 'planted', P: { ...rest, nTrees: trees.length, nShrubs: shrubs.length }, geo: { type: 'FeatureCollection', features: [...trees.map(t => ({ type: 'Feature', properties: { c: t.crown, lat: t.sp.lat, g: t.sp.g, z: t.zone, col: TPAL[symOf(t.sp)][0], ed: TPAL[symOf(t.sp)][1], fc: PHEN[t.sp.lat]?.fc ?? '' }, geometry: { type: 'Point', coordinates: F.toGeo(t.p) } })), ...shrubs.map(s => ({ type: 'Feature', properties: { c: 6, lat: s.sp.lat, g: 'buta', z: 'buta', col: TPAL.butaGuruh[0], ed: TPAL.butaGuruh[1], fc: PHEN[s.sp.lat]?.fc ?? '' }, geometry: { type: 'Point', coordinates: F.toGeo(s.p) } }))] } });
     } else if (m.t === 'edits') {
       if (!site || !C || !D[m.chosen]) throw new Error('Avval variantlar');
-      EDITS = m.edits; const DO = ed(m.chosen)!;
-      out({ t: 'edited', V: DO.V, geo: toGeo(site).variant(DO.V), vert: vsum(vert()) });
+      EDITS[m.chosen] = m.edits; const DO = ed(m.chosen)!;
+      out({ t: 'edited', V: DO.V, geo: toGeo(site).variant(DO.V), vert: vsum(vert(m.chosen)) });
     } else if (m.t === 'modul') {
       setUserLines(m.lines);
       const DO = ed(m.chosen); if (!site || !data || !C || !A || !cls || !DO) throw new Error('Avval variantlar');
       data.tu = m.tu; const book = mergePrices(m.prices), F = frame(site.origin), G = C.G;
       out({ t: 'progress', msg: 'Kesimlar…' });
-      const VG = vert(), CE = CG(VG), P = plantE(DO), lines = sectionLines(C, DO), prof = lines.map(l => profile(CE, DO, P, site!, l)).filter(p => p.pts.length > 2);
+      const VG = vert(m.chosen), CE = CG(VG), P = plantE(m.chosen, DO), lines = sectionLines(C, DO), prof = lines.map(l => profile(CE, DO, P, site!, l)).filter(p => p.pts.length > 2);
       const SH = C.lakes.length ? shores(C, DO) : null;
       out({ t: 'progress', msg: 'Fauna…' });
       const FA = fauna(C, DO, P);
@@ -142,13 +145,13 @@ export function handle(m: WIn, out: (m: WOut) => void = post): void {
       out({ t: 'modul', M, geo: { kesim: geoK, fauna: geoF, tarmoq: geoT } });
     } else if (m.t === 'planArt') {
       if (!site || !data || !C || !A || !cls) throw new Error('Avval tahlil');
-      const r = planArt({ site, data, C, A, cls, D: { ...D, [m.chosen]: ed(m.chosen) }, edits: EDITS, chosen: m.chosen } as AlbomSrc);
+      const r = planArt({ site, data, C, A, cls, D: edAll(), edits: eds(m.chosen), chosen: m.chosen } as AlbomSrc);
       if (!r) throw new Error('Variant yoʻq'); out({ t: 'planArt', ...r });
     } else if (m.t === 'albom') { setUserLines(m.lines);
       if (!site || !data || !C || !A || !cls) throw new Error('Avval tahlil');
       if (m.tu) data.tu = m.tu;
       out({ t: 'progress', msg: 'Varaqlar…' });
-      out({ t: 'albom', sheets: buildAlbom({ site, data, C, A, cls, D: { ...D, [m.chosen]: ed(m.chosen) }, edits: EDITS, CG: (() => { const g = vert(); return g ? { C: CG(g), ...vsum(g) } : undefined; })(), brief: m.brief, akso: m.akso, chosen: m.chosen, author: m.author, prices: m.prices ? mergePrices(m.prices) : undefined, date: new Date().toLocaleDateString('ru-RU') }) });
+      out({ t: 'albom', sheets: buildAlbom({ site, data, C, A, cls, D: edAll(), edits: eds(m.chosen), CG: (() => { const g = vert(m.chosen); return g ? { C: CG(g), ...vsum(g) } : undefined; })(), brief: m.brief, akso: m.akso, chosen: m.chosen, author: m.author, prices: m.prices ? mergePrices(m.prices) : undefined, date: new Date().toLocaleDateString('ru-RU') }) });
     }
   } catch (e) { out({ t: 'error', msg: String((e as Error).message ?? e) }); }
 }

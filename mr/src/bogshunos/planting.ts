@@ -5,13 +5,16 @@
  *  · Mavjud daraxt: yangi qattiq qoplama / sport / amfiteatr ostida va mavjud yoʻlda emas → ziddiyat. dbh < 40 sm — koʻchiriladi (T),
  *    ≥ 40 sm — saqlanadi, yoʻl suriladi (480-band, N). Ailanthus altissima — invaziv, kesiladi (T). Qolgani saqlanadi.
  *  · Yangi daraxt joyi: hudud ichida, suv, bino, kanal sohili (cheklov «qizil») va dastur elementlaridan tashqarida;
- *    bino devoridan ≥ 5 m, yoʻl chetidan ≥ 1,5 m (35-jadval: 5,0 m / 0,7 m — N; yoʻl uchun zaxira T); mavjud toj chetidan ≥ 0,6 r.
+ *    bino devoridan ≥ 5 m, toji 5 m dan katta boʻlsa — yarim toj + 2,5 m (35-jadval va izohi, N); baland tur (Д1, Д2) turar joydan ≥ 10 m
+ *    (SanQvaN 0102-25, 103-band, N); yoʻl va qattiq maydoncha chetidan ≥ 1,5 m (35-jadval 0,7 m — N; zaxira T); yongʻin yoʻlagidan ≥ 3 m va
+ *    yoʻlak bilan uy orasida emas (676-band, N); mavjud toj chetidan ≥ 0,6 r. 22.12: masofalar devor va yoʻlak chizigʻidan aniq oʻlchanadi (masofa.ts).
  *  · Ustuvorlik: asosiy/sohil yoʻl chetidan 2–6 m (soya, T) → bolalar maydonidan ≤ 15 m → suv boʻyi ≤ 20 m → > 12 % qiyalik (eroziya, T) → maysa cheti.
  *  · Maqsad: toj qoplami ≥ 30 % (3-30-300, Konijnendijk 2023 — A); yetuk toj diametri — kattalik sinfidan (assort.CROWN, P).
  *  · Tur: zona boʻyicha filtr (soya — Д1; suv — namlikka talabchan; bolalar — tikonsiz, gullaydigan; qiyalik — chuqur ildizli, kam suv),
  *    keyin R22 xilma-xillik (tur ≤ 5 %, turkum ≤ 10 %, oila ≤ 20 % — loyiha qoidasi; Santamour 10-20-30 asosida, A) eng kam buziladigan tur;
  *    teng boʻlsa — mahalliy, kam suv talab qiladigan, reyestrda kam uchraydigan.
- *  · Butalar: darvozalar va bolalar maydonlari atrofida 3–6 m halqada guruhlar (5 tup, T).
+ *  · Butalar: guruhlar (5 tup, T) eshik va darvozadan 4–8,5 m chetda (oʻtish ochiq qoladi), bolalar maydonlari atrofida 3–6 m halqada;
+ *    devordan ≥ 3 m (35-jadval: 1,5 m + guruh radiusi), yoʻlak va maydoncha chetidan ≥ 1,5 m.
  */
 import type { XY } from './types';
 import type { Ctx, Analysis } from './analyze';
@@ -19,6 +22,8 @@ import type { DesignOut } from './design';
 import { distance, strokeLine, area, andNot } from './grid';
 import { ASSORT, FAMILY, genus, crownOf, type Sp } from './assort';
 import { SPECIES } from './species';
+import { ZONE_HARD } from './catalog';
+import { crosses, nearestPt, nearLine, nearPoly } from './masofa';
 
 export type Zone = 'soya' | 'bolalar' | 'suv' | 'qiyalik' | 'ochiq';
 export interface NewTree { p: XY; sp: Sp; crown: number; zone: Zone }
@@ -35,11 +40,23 @@ export interface Planting {
 
 const THORNY = new Set(['Gleditsia triacanthos', 'Elaeagnus angustifolia', 'Berberis vulgaris', 'Hippophae rhamnoides', 'Rosa canina', 'Crataegus turkestanica', 'Crataegus pontica', 'Ziziphus jujuba', 'Prunus bucharica']);
 const isTree = (s: Sp) => s.g !== 'buta';
+/** Baland turlar (1- va 2-kattalik): turar joydan ≥ 10 m */
+const TALL = new Set(['Д1', 'Д2', 'Д1К', 'Д2К']);
 /** Reyestr nomi (oʻzbekcha) → lotincha */
 const latOfReg = (sp: string) => SPECIES[sp]?.[0] ?? sp;
 
 /** Deterministik tasodif (bir xil kirish → bir xil reja) */
 function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/** Oʻsimlik joyi uchun aniq masofalar, m: uy — devorgacha, res — turar joy devorigacha, yol — yoʻlak chetigacha, pad — maydoncha va gulzorgacha, yongin — yongʻin yoʻlagigacha */
+export function joy(C: Ctx, V: Pick<DesignOut['V'], 'paths' | 'prog'>) {
+  const U = C.uylar.map(u => [u.r]), lane = C.fireV ?? [], yongin = nearPoly(lane);
+  return {
+    uy: nearPoly(U), res: nearPoly(C.uylar.filter(u => u.res).map(u => [u.r])), yol: nearLine(V.paths), pad: nearPoly([...ZONE_HARD, 'bolalar', 'sport_mavjud', 'tajriba', 'gulzor'].flatMap(k => (k === 'yongin' ? [] : V.prog[k] ?? []))), yongin,
+    /** yongʻin yoʻlagi bilan uy orasidami (676-band): yoʻlakdan shu joy orqali oʻtgan chiziq 10 m ichida uyga uriladi (yoʻlak uydan 8–10 m da, 675-band) */
+    oraliq: (p: XY) => { const d = yongin(p, 10); if (d <= 0 || d >= 10) return false; const q = nearestPt(p, lane), f = 10 / d; return crosses(p, [p[0] + (p[0] - q[0]) * f, p[1] + (p[1] - q[1]) * f], U); },
+  };
+}
 
 export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: { target?: number; maxNew?: number } = {}): Planting {
   const G = C.G, M = DO.masks, V = DO.V, target = opt.target ?? 30, maxNew = opt.maxNew ?? 600;
@@ -53,20 +70,26 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
   const land = andNot(C.site, C.water), siteA = area(G, C.site), canopyOf = (m: Uint8Array) => { let n = 0; for (let k = 0; k < G.n; k++) if (m[k] && land[k]) n++; return n * G.cellA / siteA * 100; };
   const canopy0 = canopyOf(crown);
   // ---- 3. nomzod kataklar ----
-  const block = G.u8(); for (let k = 0; k < G.n; k++) block[k] = !C.site[k] || C.water[k] || C.bld[k] || cls[k] === 2 || M.hard?.[k] || M.sport_yangi?.[k] || M.sport_mavjud?.[k] || M.bolalar?.[k] || M.amfiteatr?.[k] || M.terrasa?.[k] || M.qushxona?.[k] || M.botqoq?.[k] || M.yongin?.[k] || M.kattalar?.[k] || M.xojalik?.[k] || M.tajriba?.[k] ? 1 : 0;   // hovli: yongʻin yoʻlagi (676-band), MR maydonchalari
-  const dBld = distance(G, C.bld), dHard = distance(G, M.hard ?? G.u8()), dFire = C.fire ? distance(G, C.fire) : null, dCrown = distance(G, crown), dW = distance(G, C.water), dPlay = distance(G, M.bolalar ?? G.u8());
+  const block = G.u8(); for (let k = 0; k < G.n; k++) block[k] = !C.site[k] || C.water[k] || C.bld[k] || cls[k] === 2 || M.hard?.[k] || M.sport_yangi?.[k] || M.sport_mavjud?.[k] || M.bolalar?.[k] || M.amfiteatr?.[k] || M.terrasa?.[k] || M.qushxona?.[k] || M.botqoq?.[k] || M.yongin?.[k] || M.kattalar?.[k] || M.xojalik?.[k] || M.tajriba?.[k] || M.gulzor?.[k] ? 1 : 0;   // hovli: yongʻin yoʻlagi (676-band), MR maydonchalari
+  const J = joy(C, V), dHard = distance(G, M.hard ?? G.u8()), dCrown = distance(G, crown), dW = distance(G, C.water), dPlay = distance(G, M.bolalar ?? G.u8());
   const main = G.u8(); for (const p of V.paths) if (p.tier === 'asosiy' || p.tier === 'sohil' || p.tier === 'ikkinchi') strokeLine(G, main, p.g, p.w); const dMain = distance(G, main);
-  const R = rng(17), cand: { k: number; s: number; z: Zone }[] = [];
+  type Cand = { k: number; p: XY; s: number; z: Zone; uy: number; res: number; yon: number };
+  // tor hovlida har metr hisobda: katak (3 m) markazi toʻgʻri kelmasa, oʻsha katak ichida 1 m surib koʻriladi; katta bogʻda joy yetarli
+  const SUR: XY[] = G.n < 20000 ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] : [[0, 0]];
+  const R = rng(17), cand: Cand[] = [];
   for (let k = 0; k < G.n; k++) {
-    // 16.12: yongʻin yoʻlagi chetidan ≥ 3 m — katta boʻlgan toj (r ~ 3 m) mashina oʻtadigan 4,5 m balandlikni toʻsmasin (676-band ruhi, T)
-    if (block[k] || dBld[k] < 5 || dHard[k] < 1.5 || (dFire && dFire[k] < 3)) continue;
+    if (block[k] || dHard[k] < 1.5) continue;
+    let p: XY = [0, 0], uy = 0, yon = 0, ok = false;
+    // 16.12: yongʻin yoʻlagi chetidan ≥ 3 m — katta boʻlgan toj (r ~ 3 m) mashina oʻtadigan 4,5 m balandlikni toʻsmasin (T); yoʻlak bilan uy orasida daraxt yoʻq (676-band)
+    for (const [dx, dy] of SUR) { p = [G.cx(k % G.nx) + dx, G.cy((k / G.nx) | 0) + dy]; uy = J.uy(p, 10); yon = J.yongin(p, 10); ok = uy >= 5 && yon >= 3 && J.yol(p, 1.5) >= 1.5 && J.pad(p, 1.5) >= 1.5 && !J.oraliq(p); if (ok) break; }
+    if (!ok) continue;
     let z: Zone = 'ochiq', s = C.grass[k] ? 1 : 0.6;
     if (dMain[k] >= 2 && dMain[k] <= 6) { z = 'soya'; s = 4; }
     else if (dPlay[k] <= 15) { z = 'bolalar'; s = 3; }
     else if (dW[k] <= 20) { z = 'suv'; s = 2.5; }
     else if (C.S[k] > 12) { z = 'qiyalik'; s = 2; }
     if (M.otloq?.[k]) s *= 0.5;   // oʻtloqlar asosan ochiq qoladi (T)
-    cand.push({ k, s: s + R() * 0.5, z });
+    cand.push({ k, p, s: s + R() * 0.5, z, uy, res: J.res(p, 10), yon });
   }
   cand.sort((a, b) => b.s - a.s);
   // zonalar navbat bilan (vazn: soya 3, bolalar 2, suv 2, qiyalik 1, ochiq 1 — T): bitta zona hammasini olib qoʻymaydi
@@ -88,36 +111,32 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
     qiyalik: s => isTree(s) && s.water === 'НТ' && (s.size !== 'Д1К'),
     ochiq: s => isTree(s),
   };
-  const pick = (z: Zone, igna: number, total: number): Sp => {
-    let pool = ASSORT.filter(POOL[z]); if (!pool.length) pool = ASSORT.filter(isTree); if (!pool.length) pool = ASSORT.filter(s => s.g !== 'buta'); if (igna / Math.max(1, total) >= 0.15) { const p2 = pool.filter(s => s.g !== 'igna'); if (p2.length) pool = p2; }   // igna bargli ≤ 15 % (T)
+  /** shu joyga sigʻadigan tur: devorgacha 35-jadval (toji kattasiga koʻproq), baland tur turar joydan ≥ 10 m, toj yongʻin yoʻlagi ustiga chiqmaydi */
+  const fits = (s: Sp, c: Cand) => { const r = crownOf(s.size) / 2; return isTree(s) && c.uy >= 2.5 + r && (c.res >= 10 || !TALL.has(s.size)) && c.yon >= r * 0.85; };
+  const pick = (c: Cand, igna: number, total: number): Sp | null => {
+    let pool = ASSORT.filter(s => POOL[c.z](s) && fits(s, c)); if (!pool.length) pool = ASSORT.filter(s => fits(s, c) && !(c.z === 'bolalar' && THORNY.has(s.lat))); if (!pool.length) return null; if (igna / Math.max(1, total) >= 0.15) { const p2 = pool.filter(s => s.g !== 'igna'); if (p2.length) pool = p2; }   // igna bargli ≤ 15 % (T)
     return pool.map(s => ({ s, v: viol(s.lat) - (s.native ? 0.15 : 0) - (s.water === 'НТ' ? 0.08 : 0) + Math.min(0.1, s.reg / 2e6) })).sort((a, b) => a.v - b.v)[0].s;
   };
   // ---- 5. joylashtirish (ochkoʻz, toʻqnashuvsiz) ----
-  // 16.12: toʻr qadami 3 m gacha — yongʻin yoʻlagidan masofa Master rejadagi vektor shakli boʻyicha aniq oʻlchanadi (toʻrda daraxt chetiga 1 m gacha tushardi)
-  const fE: [XY, XY][] = []; for (const pg of C.fireV ?? []) for (const r of pg) for (let i = 0; i < r.length; i++) fE.push([r[i], r[(i + 1) % r.length]]);
-  const inFireV = (q: XY) => (C.fireV ?? []).some(pg => { let c = false; for (const r of pg) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; });
-  const fireD = (q: XY): number => { if (!fE.length) return Infinity; if (inFireV(q)) return 0; let d = Infinity; for (const [a, b] of fE) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); d = Math.min(d, Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1])); } return d; };
   const trees: NewTree[] = [], cur = crown.slice(); let canopy = canopy0, igna = 0;
   const near = (p: XY, r: number) => trees.some(t => Math.hypot(t.p[0] - p[0], t.p[1] - p[1]) < (t.crown / 2 + r) * 0.85);
   for (const c of order) {
     if (canopy >= target || trees.length >= maxNew) break;
-    const p: XY = [G.cx(c.k % G.nx), G.cy((c.k / G.nx) | 0)];
-    const sp = pick(c.z, igna, trees.length), cr = crownOf(sp.size), r = cr / 2;
-    if (dCrown[c.k] < 0.6 * r || near(p, r) || dBld[c.k] < Math.max(5, r * 0.8) || fireD(p) < Math.max(3, r * 0.85)) continue;
+    const p = c.p, sp = pick(c, igna, trees.length); if (!sp) continue;
+    const cr = crownOf(sp.size), r = cr / 2;
+    if (dCrown[c.k] < 0.6 * r || near(p, r)) continue;
     trees.push({ p, sp, crown: cr, zone: c.z }); addC(sp.lat); if (sp.g === 'igna') igna++;
     strokeLine(G, cur, [p, p], cr); canopy = canopyOf(cur);
   }
   // ---- 6. butalar ----
   const shrubs: ShrubGroup[] = [], SH = ASSORT.filter(s => s.g === 'buta');
-  const ring: XY[] = []; for (const g of V.gates) ring.push(g.p);
-  for (let k = 0; k < G.n; k += 7) if (dPlay[k] >= 3 && dPlay[k] <= 6 && !block[k]) ring.push([G.cx(k % G.nx), G.cy((k / G.nx) | 0)]);
-  let si = 0;
-  for (const p of ring) {
-    const k = G.idx(p[0], p[1]); if (k < 0 || block[k] && !V.gates.some(g => g.p === p)) continue;
-    if (fireD(p) < 1.5 || shrubs.some(s => Math.hypot(s.p[0] - p[0], s.p[1] - p[1]) < 14) || trees.some(t => Math.hypot(t.p[0] - p[0], t.p[1] - p[1]) < t.crown / 2)) continue;
-    const okSp = SH.filter(s => dPlay[k] > 8 || !THORNY.has(s.lat)); if (!okSp.length) break; const sp = okSp[si++ % okSp.length];
-    shrubs.push({ p, sp, n: 5 });
-  }
+  const d2 = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const bush = (p: XY) => { const k = G.idx(p[0], p[1]); return k >= 0 && !block[k] && J.uy(p, 3) >= 3 && J.yol(p, 1.5) >= 1.5 && J.pad(p, 1.5) >= 1.5 && J.yongin(p, 1.5) >= 1.5
+    && !V.gates.some(g => d2(g.p, p) < 4) && !shrubs.some(s => d2(s.p, p) < 14) && !trees.some(t => d2(t.p, p) < t.crown / 2); };
+  let si = 0; const put = (p: XY) => { const dp = dPlay[G.idx(p[0], p[1])], okSp = SH.filter(s => dp > 8 || !THORNY.has(s.lat)); if (okSp.length) shrubs.push({ p, sp: okSp[si++ % okSp.length], n: 5 }); };
+  // 22.12: guruh eshikning oʻziga emas, eng yaqin boʻsh joyga (4 → 8,5 m halqalar): kirish yoʻli va manzara ochiq qoladi
+  for (const g of V.gates) { let q: XY | undefined; for (let r = 4; !q && r <= 8.5; r += 1.5) for (let a = 0; !q && a < 16; a++) { const p: XY = [g.p[0] + r * Math.cos(a * Math.PI / 8), g.p[1] + r * Math.sin(a * Math.PI / 8)]; if (bush(p)) q = p; } if (q) put(q); }
+  for (let k = 0; k < G.n; k += 7) if (dPlay[k] >= 3 && dPlay[k] <= 6) { const p: XY = [G.cx(k % G.nx), G.cy((k / G.nx) | 0)]; if (bush(p)) put(p); }
   // ---- 7. koʻrsatkichlar ----
   const top = (m: Map<string, number>): [string, number] => { let b: [string, number] = ['', 0]; for (const [k, v] of m) if (v > b[1]) b = [k, v]; return [b[0], b[1] / Math.max(1, N) * 100]; };
   const r22 = { sp: top(comp.sp), genus: top(comp.ge), family: top(comp.fa), ok: false }; r22.ok = r22.sp[1] <= 5 && r22.genus[1] <= 10 && r22.family[1] <= 20;
