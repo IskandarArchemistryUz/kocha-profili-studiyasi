@@ -94,20 +94,23 @@ function facts(sel: RkBld[], all: RkBld[], count: boolean): Record<string, numbe
   return f;
 }
 
-/** Vertikal kesim chizigʻi a→b binolarni kesgan oraliqlar: s0 < s1 — a dan chiziq boʻylab masofa (m) */
-export function kesimOraliq(a: XY, b: XY, B: Pick<RkBld, 'r'>[]): { i: number; s0: number; s1: number }[] {
-  const u = unit([b[0] - a[0], b[1] - a[1]]), out: { i: number; s0: number; s1: number }[] = [];
+/**
+ * Vertikal kesim chizigʻi a→b binolarni kesgan oraliqlar: s0 < s1 — a dan chiziq boʻylab masofa (m).
+ * o0, o1 — shu joylardagi fasadning ogʻishi: chiziqning chap tomoniga 1 m kirganda chiziq boʻylab necha metr suriladi (tik kesilsa — 0)
+ */
+export function kesimOraliq(a: XY, b: XY, B: Pick<RkBld, 'r'>[]): { i: number; s0: number; s1: number; o0: number; o1: number }[] {
+  const u = unit([b[0] - a[0], b[1] - a[1]]), out: ReturnType<typeof kesimOraliq> = [];
   B.forEach((x, i) => {
-    const ss: number[] = [];
+    const ss: { s: number; o: number }[] = [];
     for (let k = 0; k < x.r.length; k++) {
       const p = x.r[k], q = x.r[(k + 1) % x.r.length];
       const sp = (p[0] - a[0]) * u[1] - (p[1] - a[1]) * u[0], sq = (q[0] - a[0]) * u[1] - (q[1] - a[1]) * u[0];   // chiziqdan ishorali masofa
       if ((sp > 0) === (sq > 0) || sp === sq) continue;
       const t = sp / (sp - sq), X: XY = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-      ss.push((X[0] - a[0]) * u[0] + (X[1] - a[1]) * u[1]);
+      ss.push({ s: (X[0] - a[0]) * u[0] + (X[1] - a[1]) * u[1], o: Math.max(-2, Math.min(2, ((q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1]) / (sp - sq))) });
     }
-    ss.sort((m, n) => m - n);
-    for (let k = 0; k + 1 < ss.length; k += 2) if (ss[k + 1] - ss[k] > 0.5) out.push({ i, s0: ss[k], s1: ss[k + 1] });
+    ss.sort((m, n) => m.s - n.s);
+    for (let k = 0; k + 1 < ss.length; k += 2) if (ss[k + 1].s - ss[k].s > 0.5) out.push({ i, s0: ss[k].s, s1: ss[k + 1].s, o0: ss[k].o, o1: ss[k + 1].o });
   });
   return out;
 }
