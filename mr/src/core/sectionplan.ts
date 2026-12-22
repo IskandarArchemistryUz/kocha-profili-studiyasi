@@ -26,6 +26,7 @@ import { chainPlan, cornerN2, wingChain, type ChainOpts } from './chainplan';
 import { towerPlans } from './towerplan';
 import { lenLimit } from './seysmik';
 import { liftAdj, fixLiftAdj } from './liftadj';
+import { finalPlan } from './apartments';
 import { isTall, onPN, pnKey, pnUA, withPN } from './plannorm';
 import { uaPlanChecks } from './planua';
 
@@ -539,12 +540,19 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   };
   const key = pnKey() + s + JSON.stringify([size, so?.mix ?? null, so?.floors ?? null, so?.topZ ?? null, so?.floorH ?? null, so?.lifts ?? null, gs ?? null, stemEnds, forceBuf, cornerN2(), CHAIN.extend, CHAIN.dropFallback]), hit = DIR_MEMO.get(key);
   if (hit !== undefined) return from((i + hit) % R0.length);
-  const p1 = from(i), topZ = so?.topZ ?? 0; let k = i, best = p1;
-  if (p1 && ((p1.chainDrop ?? 0) > 0.3 || planChecks(p1, topZ, planMods(p1, mods)).some(c => c.ok === false))) {
+  const p1 = from(i); let k = i, best = p1;
+  // berk joylar — modullardan (nuqtaga eng yaqin modul)
+  const blindAt = (x: XY) => { let d = Infinity, b = false; for (const m of mods) { const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], t = Math.max(0, Math.min(1, ((x[0] - m.a[0]) * dx + (x[1] - m.a[1]) * dy) / (dx * dx + dy * dy || 1))), e = Math.hypot(m.a[0] + dx * t - x[0], m.a[1] + dy * t - x[1]); if (e < d) { d = e; b = m.blind; } } return b; };
+  const grade = (p: RulePlan): { bad: boolean; sc: number } => {
+    if (!gs || !so?.floors) { const pm = planMods(p, mods); return { bad: planChecks(p, so?.topZ ?? 0, pm).some(c => c.ok === false), sc: gradePlan(p, r, pm, so) }; }
+    const v = finalPlan(p, r, blindAt, size, gs, so); return { bad: v.fails.length + v.lift > 0, sc: gradePlan(v.plan, r, v.mods, so, v.lift) + 150 * v.fails.filter(q => q.startsWith('ax-')).length };
+  };
+  const g1 = p1 && grade(p1);
+  if (p1 && g1 && ((p1.chainDrop ?? 0) > 0.3 || g1.bad)) {
     const o = (q: number) => wingChain([...R0.slice(q), ...R0.slice(0, q)])?.arms[0].o, a = o(i);
     // qidiruv kanonik uchdan boshlanadi (halqa qaysi uchdan berilgani natijaga taʼsir qilmasin)
     const j = a ? R0.map((_, q) => (i + q) % R0.length).find(q => { const b = o(q); return !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5; }) ?? -1 : -1, p2 = j >= 0 ? from(j) : null;
-    if (p2 && gradePlan(p2, r, planMods(p2, mods), so) < gradePlan(p1, r, planMods(p1, mods), so) - 1e-6) { k = j; best = p2; }
+    if (p2 && grade(p2).sc < g1.sc - 1e-6) { k = j; best = p2; }
   }
   if (DIR_MEMO.size > 400) DIR_MEMO.delete(DIR_MEMO.keys().next().value!);
   DIR_MEMO.set(key, (k - i + R0.length) % R0.length);     // kanonik uchdan surilish: teng seksiyaning halqasi boshqa uchdan boshlanishi mumkin

@@ -18,10 +18,10 @@ import { blankAt, blankEnds } from './ends';
 import type { XY } from './geo';
 import { signedArea, obb2 } from './geo';
 import type { Prism, SunStep } from './sun';
-import { rulePlan, applyEdit, finishPlan, type RulePlan, type GridSys, type SecOpts } from './sectionplan';
-import { structGrid, systemOf, stepSet, fillSpan, ptOf, type StructGrid } from './axes';
+import { rulePlan, applyEdit, finishPlan, planChecks, type RulePlan, type GridSys, type SecOpts } from './sectionplan';
+import { structGrid, systemOf, stepSet, fillSpan, ptOf, gridChecks, type StructGrid } from './axes';
 import { bLevels } from './levels';
-import { fixLiftAdj } from './liftadj';
+import { fixLiftAdj, liftAdj } from './liftadj';
 import { noFurniture } from './aptplan';
 
 export interface Module { a: XY; b: XY; /** deraza nuqtasi (fasaddan 0,3 m tashqarida) */ p: XY; /** tashqi normal azimuti, ° */ az: number; blind: boolean; /** 05.11: chegaralari konstruktiv oʻqda */ grid?: true }
@@ -141,6 +141,20 @@ export function facadeMods(ring: XY[], blindAt: (p: XY) => boolean, modW: number
     }
   }
   return mods;
+}
+/** 05.11 (T2): fasad modullari konstruktiv toʻrning barcha oʻqlari (raqamli va harfli) orasida */
+const gridMods = (ring: XY[], blindAt: (p: XY) => boolean, grid: StructGrid): Module[] => facadeMods(ring, blindAt, MOD_W, grid.blocks.flatMap(b => [...b.x.filter(a => a.kind !== 'sub').map(a => [ptOf(b, a.pos, b.v0), ptOf(b, a.pos, b.v1)] as [XY, XY]), ...b.y.map(a => [ptOf(b, b.u0, a.pos), ptOf(b, b.u1, a.pos)] as [XY, XY])]), stepSet(grid.system, grid.seismic));
+/**
+ * 22.12: rejaning yakuniy koʻrinishi va undagi nuqsonlar, planWithMix dagi tartib bilan: derazalar kvartira devorlari oʻqlariga, keyin konstruktiv toʻrga
+ * moslanadi. Zanjir yoʻnalishini tanlash (sectionplan.chainOnce) shunga tayanadi: oraliq toʻrda oʻtgan rejada yakunda liftga tutash xona yoki oʻqdan
+ * tashqari devor chiqishi mumkin (24 × 12,5 m seksiya, 120° burchak)
+ */
+export function finalPlan(plan0: RulePlan, ring0: XY[], blindAt: (p: XY) => boolean, size: AptSize, gs: GridSys, so: SecOpts): { plan: RulePlan; mods: Module[]; /** yashash xonasi liftga tutash kvartiralar */ lift: number; /** oʻtmagan tekshiruvlar (liftdan tashqari) */ fails: string[] } {
+  const plan = structuredClone(plan0), R = plan.extRing ?? ring0, ring = signedArea(R) < 0 ? [...R].reverse() : R, topZ = so.topZ ?? 0;
+  let mods = facadeMods(ring, blindAt, MOD_W, plan.axisLines, stepSet(gs.system, gs.seismic)); finishPlan(plan, mods, size, true); fixLiftAdj(plan, mods);
+  const grid = structGrid(ring, plan, { sys: gs.system === 'frame' ? 'karkas' : 'monolit', seismic: gs.seismic, H: topZ + (so.floorH ?? 3), floors: so.floors ?? 1 }), m3 = plan.axisLines?.length ? gridMods(ring, blindAt, grid) : [];
+  if (m3.length) { mods = m3; finishPlan(plan, m3, size, true); }
+  return { plan, mods, lift: new Set(liftAdj(plan, mods).lift.map(h => h.apt)).size, fails: [...planChecks(plan, topZ, mods), ...gridChecks(grid, plan, mods, so.floors ?? 1)].filter(c => c.ok === false).map(c => c.id) };
 }
 const PLAN_CACHE = new Map<string, RulePlan>();
 /** Rejadagi kvartiralar → insolyatsiya va hisob uchun roʻyxat (yashash xonalari — eng yaxshi yoʻnalishdagi derazalar) */
@@ -338,8 +352,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
     const grid = layout.plan ? structGrid(sr, layout.plan, gOpts) : undefined;
     // 05.11: fasad modullari toʻrning barcha oʻqlari (raqamli va harfli) fasadni kesgan joylarda boʻlinadi — deraza hech qachon oʻq ustida emas (T2)
     if (grid && layout.plan && layout.plan.axisLines?.length) {
-      const gl: [XY, XY][] = grid.blocks.flatMap(b => [...b.x.filter(a => a.kind !== 'sub').map(a => [ptOf(b, a.pos, b.v0), ptOf(b, a.pos, b.v1)] as [XY, XY]), ...b.y.map(a => [ptOf(b, b.u0, a.pos), ptOf(b, b.u1, a.pos)] as [XY, XY])]);
-      const m3 = facadeMods(sr, blindAt, MOD_W, gl, stepSet(grid.system, grid.seismic));
+      const m3 = gridMods(sr, blindAt, grid);
       if (m3.length) { layout.mods = m3; finishPlan(layout.plan, m3, size, true); layout.apts = aptsOf(layout.plan, m3); }
     }
     return layout.apts.length ? { ...(pnUA() ? { ns: 'UA' as const } : {}), bid: b.id, ring: sr, layout, ...(grid ? { grid } : {}), f0: b.nonRes, f1: b.floors, z0, halfDepth, court, ...(edited ? { edited } : {}), ...(genPlan ? { genPlan } : {}) } : null;
