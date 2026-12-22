@@ -22,7 +22,7 @@ import { useDef } from './uses';
 import { ugPlan } from './parkplan';
 import { blockShape } from './seysmik';
 import { daySteps, insolation, type Prism } from './sun'
-import { ochiqGen, klasterGen, siniqGen, fireOpen } from './gentypo2';
+import { ochiqGen, klasterGen, siniqGen, fireOpen, wingCut } from './gentypo2';
 import { layoutStalls, trimStalls, parkAccess, parkingNeed, parkingNeedUA, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
 import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, dbnMaxH, dbnSep, type NormSet } from '../norms/sets';
@@ -1461,6 +1461,8 @@ function generateOne(block0: XY[], g0: GenParams, floorH: number, opts: GenOpts)
     full.notes.unshift('Yarim masofada (7-izoh) insolyatsiya taʼminlanmadi — toʻliq jadval masofasi (2·H) bilan joylandi');
     return full;
   }
+  // 22.12: hajm va quyosh tekshirilgandan keyin choklar qanotga qarab koʻchiriladi (bino izi oʻzgarmaydi): burilish joyi — burchak seksiyasi
+  if (g.norms !== 'UA' && (t === 'uklaster' || t === 'taroq')) r.sections = wingCut(r.sections, { secLen: g.secLen, maxLen: g.maxLen, proj: Math.min(CORNER_ARM, g.maxProj ?? CORNER_ARM), floorH }).map(({ corner, ...x }) => corner ? { ...x, kind: 'burchak' } : x);
   const st = Math.max(0, Math.round(g.stylobate ?? 0)), outer = (g.setbackRing ?? inset(clean(block), g.setback));
   const podiumOk = st > 0 && outer && ['perimetr', 'qatorlar', 'minora', 'blok_minora', 'ofis_plita'].includes(t);
   if (podiumOk) {
@@ -1658,7 +1660,10 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of AR) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const rr = (x: number, y: number, w: number, h: number): XY[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   const fits = (q: XY[]) => { for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; for (let t = 0; t <= 1.0001; t += 0.25) if (!inside([p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t], AR)) return false; } return !AR.some(p => p[0] > Math.min(q[0][0], q[2][0]) + 0.1 && p[0] < Math.max(q[0][0], q[2][0]) - 0.1 && p[1] > Math.min(q[0][1], q[2][1]) + 0.1 && p[1] < Math.max(q[0][1], q[2][1]) - 0.1); };
-  const one = (west: boolean, gap: number) => {
+  // 22.12 (egasi, L2.3 va L7.40 belgilari: E shaklning oʻrta qanoti chizib tashlangan, qolgani — U): faqat umurtqa uchidagi qanot unga taqaladi (burchak
+  // seksiyasi), oʻrtadagisi torets oraligʻida alohida turadi — umurtqada derazasiz joy qolmaydi. ek — qanotlar teng taqsimlanadi, oxirgisi ham burchakda
+  const midGap = Math.max(FIRE_SIDE, 0.3 * kH(g) * TF * floorH), corners = g.norms !== 'UA';
+  const one = (west: boolean, gap: number, ek = false) => {
     const out: { ring: XY[]; floors: number; wing: boolean }[] = [], sp: XY[][] = [];
     // umurtqa: chet boʻylab D × secLen boʻlaklar (oxirgisi qisqaroq, ≥ 9 m)
     for (let y = y0; y + 9 <= y1;) {
@@ -1670,20 +1675,23 @@ function taroqGen(A: XY[], g: GenParams, floorH: number): GenSection[] {
     if (sp.length > 1) { const xs = sp.map(q => q[0][0]), X = west ? Math.max(...xs) : Math.min(...xs);
       for (let i = sp.length - 1; i >= 0; i--) { const q = rr(X, sp[i][0][1], D, sp[i][2][1] - sp[i][0][1]); if (fits(q)) { sp[i] = q; out[i].ring = q; } else { sp.splice(i, 1); out.splice(i, 1); } } }
     // qanotlar: janubdan har step da, umurtqaning ichki yuzidan sharq–gʻarbga
-    const sy0 = sp.length ? Math.min(...sp.map(q => q[0][1])) : y0;
-    for (let wy = sy0 + (PV.eo ?? 0) % 2 * 6; wy + D <= y1 + 0.01; wy += step) {
+    const sy0 = sp.length ? Math.min(...sp.map(q => q[0][1])) : y0, sy1 = sp.length ? Math.max(...sp.map(q => q[2][1])) : y0, wy0 = sy0 + (PV.eo ?? 0) % 2 * 6, nW = Math.floor((sy1 - D - wy0) / step + 1e-6);
+    for (let wy = wy0, st = ek && nW > 0 ? (sy1 - D - wy0) / nW : step; wy + D <= y1 + 0.01; wy += st) {
       const at = (y: number) => sp.find(q => q[0][1] <= y + 0.01 && q[2][1] >= y - 0.01), s0 = at(wy), s1 = at(wy + D);
       if (!s0 || !s1 || Math.abs(s0[0][0] - s1[0][0]) > 0.5) continue;   // qanot umurtqaga toʻliq tegishi kerak
       const fx = west ? s0[1][0] : s0[0][0];
       let Lf = 0; for (let L = 18; L <= x1 - x0; L += 2) { if (fits(west ? rr(fx, wy, L, D) : rr(fx - L, wy, L, D))) Lf = L; else break; }
       // 19.12: umurtqa ≥ 28 m, qanot pastroq — burchakda yoʻlak 675-band masofalariga sigʻmaydi: birinchi qanot seksiyasi umurtqadan FIRE_SIDE ga suriladi
-      for (let t = Math.max(gap, g.passages && TF * floorH >= 28 && H < 28 ? FIRE_SIDE : 0); t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
+      const flush = !corners || wy < sy0 + 0.6 || wy + D > sy1 - 0.6;
+      for (let t = Math.max(gap, g.passages && TF * floorH >= 28 && H < 28 ? FIRE_SIDE : 0, flush ? 0 : midGap); t + 18 <= Lf; t += g.secLen) { const w = Math.min(g.secLen, Lf - t); out.push({ ring: west ? rr(fx + t, wy, w, D) : rr(fx - t - w, wy, w, D), floors: WF, wing: true }); }
     }
     return out;
   };
   // umurtqa < 28 m, koʻcha tomoni qiya chetda uzoqlashgan boʻlsa — qanotlar suriladi, umurtqaning ichki fasadi yoʻlakka ochiladi
-  const open = (west: boolean) => { const o = one(west, 0); if (!g.passages || TF * floorH >= 28) return o; const R = o.map(x => x.ring); return o.some(x => !x.wing && !fireOpen(x.ring, R, AR, g.setback)) ? one(west, FIRE_WALK) : o; };
-  const w = open(true), e = open(false), gfa = (xs: { ring: XY[]; floors: number }[]) => xs.reduce((s2, x) => s2 + aOf(x.ring) * x.floors, 0), best = gfa(w) >= gfa(e) ? w : e;
+  const open = (west: boolean, ek: boolean) => { const o = one(west, 0, ek); if (!g.passages || TF * floorH >= 28) return o; const R = o.map(x => x.ring); return o.some(x => !x.wing && !fireOpen(x.ring, R, AR, g.setback)) ? one(west, FIRE_WALK, ek) : o; };
+  // oxirgi qanoti ham burchakda turgan sxema (ek) — hajmi 3 % gacha kam boʻlsa ham afzal: qiya chetda sigʻmasa, qanotlar odatdagi qadamda
+  const gfa = (xs: { ring: XY[]; floors: number }[]) => xs.reduce((s2, x) => s2 + aOf(x.ring) * x.floors, 0), V = (corners ? [true, false] : [false]).flatMap(ek => [true, false].map(west => { const S = open(west, ek); return { S, v: gfa(S) * (ek ? 1.03 : 1) }; }));
+  const best = V.reduce((a, x) => x.v > a.v + 1e-6 ? x : a).S;
   return best.map(x => ({ ring: x.ring.map(back), floors: x.floors, kind: 'oddiy' as SecKind, nonRes: g.nonRes }));
 }
 

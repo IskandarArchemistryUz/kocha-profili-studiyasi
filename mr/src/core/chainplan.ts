@@ -177,7 +177,7 @@ class Arm {
 }
 interface Nd { k: number; A: Arm; B: Arm; tsg: number; c: number; X: XY; ic: XY; O: XY; kind: 'sq' | 'mi'; pX: number; th: number }
 interface Stub { sd: number; s0: number; s1: number; d: number; /** zina tomoni majburiy (s1 tomonda — true) */ mir?: boolean; /** chiqiq uchi — chok (tana davom etadi) */ endBlind?: boolean }
-interface Bld { /** 22.12: 28–50 m li bino — burchakda N2 zina mumkin (197-band) */ n2?: boolean; /** 22.12: burchak seksiyasi bahosi (cornerScore) oʻchiq — qorongʻi kvartira chiqqanda qayta sinash uchun */ cornerOff?: boolean; /** 13.12 (egasi, 30-rasm — kichik oʻtkir L): uzaytirilgan erkin uchda toʻla chuqurlikdagi kvartira (T3, yoʻlak oxirida) */ endT3?: [boolean, boolean]; /** 13.12: yadro faqat ichki burchakda (qanot yadrolari yoʻq) */ cornerOnly?: boolean; /** 12.12: kvartira oʻlchami sinfi koeffitsienti (SIZEK) */ szk?: number; /** 12.12 kech (tezlik): toʻgʻri bino — siljishga bogʻliq boʻlmagan seksiya xotirasi (bestSection) */ tmemo?: Map<string, Best>; /** 12.12 kech: shu bino uchun miks ogʻirligi (qorongʻi kvartira chiqsa — pasaytirilib qayta) */ mixW?: number; /** 12.12 17:38 (egasi): bino 9 qavatdan baland — qavatda ≥ 8 kvartirali seksiyada 4 lift (2 + 2) */ lifts4?: boolean; /** 12.12 kech (Olmaota etaloni): loyiha miksidan qator naqshi (modullarda) va maqsad ulushlari [1x+S, 2x, 3x+4x] */ pattern?: number[]; target?: [number, number, number]; /** 12.12 15:24 (egasi, T60 poyasi): yoʻlak butun uzunlik boʻylab — erkin uchda yoʻlak derazasi (W), chok tomonda qatorlar chokkacha (N) */ stemEnds?: boolean; stub?: Stub; arms: Arm[]; nodes: Nd[]; D: number; H: number; tall: boolean; kgs: number[]; p0: number; p1: number; amax: number; chok: boolean; maxLen: number | null; liftBuf: boolean; outline: XY[]; noDrop?: boolean; /** tezkor bosqich: kam variant (DP), keyin tanlangan seksiyalar toʻliq */ fast?: boolean; /** haqiqiy kontur (qiyshiq uchlar bilan) */ ring?: XY[]; /** 11.12: bino uchlari qiyshiqmi (haqiqiy konturda uch devori oʻqqa tik emas) */ skew?: [boolean, boolean]; dropped?: [number, number][]; built?: [number, number];
+interface Bld { /** 22.12 (egasi, L7): bino uchi rejasiz qolsa — qoʻshimcha imkoniyatlar bilan qayta hisob (1 — zina eshigi zina katagining istalgan joyida) */ loose?: number; /** 22.12: 28–50 m li bino — burchakda N2 zina mumkin (197-band) */ n2?: boolean; /** 22.12: burchak seksiyasi bahosi (cornerScore) oʻchiq — qorongʻi kvartira chiqqanda qayta sinash uchun */ cornerOff?: boolean; /** 13.12 (egasi, 30-rasm — kichik oʻtkir L): uzaytirilgan erkin uchda toʻla chuqurlikdagi kvartira (T3, yoʻlak oxirida) */ endT3?: [boolean, boolean]; /** 13.12: yadro faqat ichki burchakda (qanot yadrolari yoʻq) */ cornerOnly?: boolean; /** 12.12: kvartira oʻlchami sinfi koeffitsienti (SIZEK) */ szk?: number; /** 12.12 kech (tezlik): toʻgʻri bino — siljishga bogʻliq boʻlmagan seksiya xotirasi (bestSection) */ tmemo?: Map<string, Best>; /** 12.12 kech: shu bino uchun miks ogʻirligi (qorongʻi kvartira chiqsa — pasaytirilib qayta) */ mixW?: number; /** 12.12 17:38 (egasi): bino 9 qavatdan baland — qavatda ≥ 8 kvartirali seksiyada 4 lift (2 + 2) */ lifts4?: boolean; /** 12.12 kech (Olmaota etaloni): loyiha miksidan qator naqshi (modullarda) va maqsad ulushlari [1x+S, 2x, 3x+4x] */ pattern?: number[]; target?: [number, number, number]; /** 12.12 15:24 (egasi, T60 poyasi): yoʻlak butun uzunlik boʻylab — erkin uchda yoʻlak derazasi (W), chok tomonda qatorlar chokkacha (N) */ stemEnds?: boolean; stub?: Stub; arms: Arm[]; nodes: Nd[]; D: number; H: number; tall: boolean; kgs: number[]; p0: number; p1: number; amax: number; chok: boolean; maxLen: number | null; liftBuf: boolean; outline: XY[]; noDrop?: boolean; /** tezkor bosqich: kam variant (DP), keyin tanlangan seksiyalar toʻliq */ fast?: boolean; /** haqiqiy kontur (qiyshiq uchlar bilan) */ ring?: XY[]; /** 11.12: bino uchlari qiyshiqmi (haqiqiy konturda uch devori oʻqqa tik emas) */ skew?: [boolean, boolean]; dropped?: [number, number][]; built?: [number, number];
   /** 09.12 (egasi: «100 lab generatsiya»): variantlar sanogʻi — burchak kvartirasi boʻlinish chegarasi va har bir yaroqli seksiya rejasi */
   explore?: { tipOver: number; sink?: (pl: SecPl, desc: string, bad: string[]) => void } }
 type Occ = [string, number, number, number];
@@ -185,7 +185,7 @@ interface Lift { q: XY[]; kg: number; door: [XY, XY] }
 interface ZB { arm: string; s0: number; si: number; w: number; poly: XY[] }
 interface Core {
   kind: 'F' | 'FB' | 'J'; arm: string; var?: string; node?: number; endnode?: number; stair: XY[] | null; tamb: XY[][]; lifts: Lift[]; lobby: XY[][];
-  ombor: XY[][]; tex: XY[][]; give: XY[][]; glaze: [XY, XY][]; zB: ZB | null; occ: Occ[]; door: [string, number]; window: boolean; facade: number; pocket?: boolean;
+  ombor: XY[][]; tex: XY[][]; give: XY[][]; glaze: [XY, XY][]; zB: ZB | null; occ: Occ[]; door: [string, number]; /** 22.12: zina eshigi yoʻlak boʻylab shu oraliqda istalgan joyda boʻlishi mumkin (door — oʻrtasi) */ doorR?: [number, number]; window: boolean; facade: number; pocket?: boolean;
   /** 1-qavatda ikkinchi fasadga chiqish (zina yonidan oʻtish) */ entry?: XY[];
   /** 11.12: lift xolli (lobby ning qismi) — 328-band «umumiy yoʻlaklar» poliga kirmaydi (TALQIN, egasi: «bitta koridor ochamiz») */ hall?: XY[][];
   /** 12.12: yadro bilan birga keladigan kvartiralar (T chiqigʻidagi kvartira) */ extra?: Flat[];
@@ -332,12 +332,12 @@ function liftStack(b: Bld, arm: Arm, s0: number, sdir: number, v0: number, vdir:
 /** Zina — standart oʻlcham SW × SL (ShNQ 2.08.01-24, 179, 8-jadval; 3,3 m qavat): chuqur qatorda tor tomoni fasadda, marshlar fasadga tik;
  *  sayoz qatorda (12,5 m) — buriladi. 11.12 21:52 (egasi: «zinalar hammasi har xil razmerda»): zina katagi doim SW × SL, modul ortigʻi —
  *  tamburga (MOP). Qaytaradi: zina, tambur boʻlaklari, egallagan uzunlik */
-function stairBox(b: Bld, arm: Arm, k: number, sd: number, slotFirst = false): [XY[], XY[][], number] {
+function stairBox(b: Bld, arm: Arm, k: number, sd: number, slotFirst = false): [XY[], XY[][], number, [number, number]] {
   const H = b.H, R = H - CE, S = arm.st, deep = R >= SL + 0.5, w = deep ? Math.max(S, SW) : Math.max(2 * S, SL), z = deep ? SW : SL, zv = deep ? H - SL : H - SW;
   // modul ortigʻi (tirqish) — slotFirst: k tomonida (zina keyingi boʻlakka — masalan liftlarga — taqaladi), aks holda k + w tomonida
   const z0 = slotFirst ? k + w - z : k, tb = [arm.box(k, k + w, sd * CE, sd * zv)];
   if (w - z > 0.05) tb.push(slotFirst ? arm.box(k, z0, sd * zv, sd * H) : arm.box(k + z, k + w, sd * zv, sd * H));
-  return [arm.box(z0, z0 + z, sd * zv, sd * H), tb, w];
+  return [arm.box(z0, z0 + z, sd * zv, sd * H), tb, w, [z0 + 0.45, z0 + z - 0.45]];   // eshik — zina devorining chetlaridan ≥ 0,45 m (yakuniy tekshiruvdagi stairDoors kabi)
 }
 const BUF = 1.2;   // 230-band: lift orqasidagi ombor eni
 function strip(b: Bld, arm: Arm, k: number, sd: number, noBuf = false, n4 = false) {
@@ -361,17 +361,58 @@ function strip(b: Bld, arm: Arm, k: number, sd: number, noBuf = false, n4 = fals
   return { lifts, hall, omb, glaze, w, gaps };
 }
 function coreF(b: Bld, arm: Arm, k: number, sd: number, n4 = false): Core {
-  const t = strip(b, arm, k, -sd, false, n4), [stair, tamb, zw] = stairBox(b, arm, k, sd);
+  const t = strip(b, arm, k, -sd, false, n4), [stair, tamb, zw, doorR] = stairBox(b, arm, k, sd);
   return { kind: 'F', ...(n4 ? { var: '4' } : {}), arm: arm.name, stair, tamb, lifts: t.lifts, lobby: t.hall, ombor: t.omb, tex: [], give: [], glaze: t.glaze, zB: null,
-    occ: [[arm.name, sd, k, k + zw], [arm.name, -sd, k, k + t.w]], door: [arm.name, k + zw / 2], window: true, facade: zw + t.w,
+    occ: [[arm.name, sd, k, k + zw], [arm.name, -sd, k, k + t.w]], door: [arm.name, k + zw / 2], doorR, window: true, facade: zw + t.w,
     entry: arm.box(k + zw, k + zw + arm.st / 2, sd * CE, sd * b.H) };
 }
 /** 09.12 (230-band): zina va liftlar bir tomonda yonma-yon (liftlar zina katagiga tutash — kvartiraga emas), xoll keyin, oynasi fasadda */
 function coreF1(b: Bld, arm: Arm, k: number, sd: number, n4 = false): Core {
-  const [stair, tamb, zw] = stairBox(b, arm, k, sd, true), t = strip(b, arm, k + zw, sd, true, n4);
+  const [stair, tamb, zw, doorR] = stairBox(b, arm, k, sd, true), t = strip(b, arm, k + zw, sd, true, n4);
   return { kind: 'F', var: n4 ? '14' : '1', arm: arm.name, stair, tamb, lifts: t.lifts, lobby: t.hall, ombor: t.omb, tex: [], give: [], glaze: t.glaze, zB: null,
-    occ: [[arm.name, sd, k, k + zw + t.w]], door: [arm.name, k + zw / 2], window: true, facade: zw + t.w,
+    occ: [[arm.name, sd, k, k + zw + t.w]], door: [arm.name, k + zw / 2], doorR, window: true, facade: zw + t.w,
     entry: arm.box(k, k + arm.st / 2, -sd * b.H, -sd * CE) };
+}
+/** 22.12 (egasi, L1.1–L1.3 va L7.4–9 varaqlari: «lift qorongʻi joyga, zina fasadga», «yoʻlak uzaysin»): qoʻshni bino taqalgan (berk) tomonda
+ *  liftlar, xoll va ombor, zina roʻparada — ochiq fasadda. Xoll derazasiz, shuning uchun yoʻl ≤ 12 m (173-band). ks — zina boshi,
+ *  e — berk tomonda qolgan joydagi ombor eni, at — ombor tasmaning boshida (0) yoki oxirida (1) */
+function coreFd(b: Bld, arm: Arm, k: number, ks: number, sd: number, e: number, at: 0 | 1, hi: number): Core {
+  const t = strip(b, arm, at ? k : k + e, -sd), [stair, tamb, zw, doorR] = stairBox(b, arm, ks, sd), k1 = k + t.w + e;
+  const omb = e > 0.05 ? [arm.box(at ? k1 - e : k, at ? k1 : k + e, -sd * CE, -sd * b.H)] : [], hm = arm.st / 2, en = ks + zw + hm <= hi + 0.05 ? ks + zw : ks - hm;   // en — 1-qavat kirishi zina yonida, seksiya ichida
+  return { kind: 'F', var: 'd', arm: arm.name, stair, tamb, lifts: t.lifts, lobby: t.hall, ombor: [...t.omb, ...omb], tex: [], give: [], glaze: [], zB: null,
+    occ: [[arm.name, sd, ks, ks + zw], [arm.name, -sd, k, k1]], door: [arm.name, ks + zw / 2], doorR, window: false, facade: zw,
+    entry: arm.box(en, en + hm, sd * CE, sd * b.H) };
+}
+/** seksiya ichidagi berk oraliqlar (qoʻshni bino taqalgan fasad): [tomon, z0, z1, chapda, oʻngda] — chapda / oʻngda: 'free' — bino uchi (uch devorida deraza
+ *  bor: oʻtma yoki burchak kvartira), 'open' — yonida ochiq fasadli qator (kvartira derazasiz joyga ≤ NBD m kiradi), 'wall' — chok */
+type Zone = [number, number, number, 'free' | 'open' | 'wall', 'free' | 'open' | 'wall'];
+const NBD = 5.5;
+function darkZones(a: Arm, lo: number, hi: number): Zone[] {
+  const out: Zone[] = [], f0 = Math.abs(lo) < 0.05 && a.e0.kind === 'free', f1 = Math.abs(hi - a.L) < 0.05 && a.e1.kind === 'free';
+  for (const [bs, b0, b1] of a.blind) {
+    const z0 = Math.max(b0, lo), z1 = Math.min(b1, hi); if (z1 - z0 < 0.6) continue;
+    out.push([bs, z0, z1, z0 - lo > 3 ? 'open' : f0 ? 'free' : 'wall', hi - z1 > 3 ? 'open' : f1 ? 'free' : 'wall']);
+  }
+  return out;
+}
+/** kvartiralar olib ketolmaydigan berk qism, m — shuncha joyga lift, xoll va ombor kerak */
+const darkNeed = (z: Zone, st: number) => z[2] - z[1] - [z[3], z[4]].reduce((t, k) => t + (k === 'free' ? 3 * st : k === 'open' ? NBD : 0), 0);
+/** berk tomonli yadrolar (coreFd): tasma berk oraliqda, ikki yonida qolgan qorongʻi joy kvartiralarga yetarli; ombor ≤ 15 m² (egasi qoidasi) */
+function darkCores(b: Bld, a: Arm, lo: number, hi: number): Core[] {
+  const out: Core[] = [], ax = a.axes(), hs = a.st / 2, seen = new Set<string>(), ok = (d: number, k: Zone[3]) => k === 'free' ? [0, 2, 2.5, 3].some(n => Math.abs(d - n * a.st) < 0.06) : k === 'open' ? d <= NBD : d < 0.6;
+  for (const [bs, z0, z1, k0, k1] of darkZones(a, lo, hi)) {
+    const sd = -bs, w0 = strip(b, a, 0, bs).w;
+    for (const x0 of ax) for (const h of [0, hs]) {
+      const k = x0 + h; if (k < Math.max(lo, z0 - 0.6) - 0.05 || !ok(Math.max(0, k - (k0 === 'free' ? lo : z0)), k0)) continue;
+      const es = [0, hs, a.st].filter(e => e * (b.H - CE) <= 15 && k + w0 + e <= Math.min(hi, z1 + 0.6) + 0.05 && ok(Math.max(0, (k1 === 'free' ? hi : z1) - k - w0 - e), k1));
+      for (const e of b.fast ? es.slice(0, 1) : es) for (const at of e ? [0, 1] as const : [0] as const) for (const ks of ax) {
+        if (ks < k - a.st - 0.05 || ks > k + w0 + e + 0.05 || ks < lo - 0.05 || ks + a.st > hi + 0.05 || isBlind(a, sd, ks, ks + a.st)) continue;
+        const id = `${k.toFixed(2)}|${ks.toFixed(2)}|${sd}|${e}|${at}`; if (seen.has(id)) continue; seen.add(id);
+        out.push(coreFd(b, a, k, ks, sd, e, at, hi));
+      }
+    }
+  }
+  return out;
 }
 /**
  * 12.12 (egasi, 12–13-rasmlar va 12:03 izohlari): T tutashuvidagi seksiya — qanotga tana tomondan ≤ 6 m chiqiq (QMQ 2.01.03-19, 3.1.1).
@@ -783,8 +824,8 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
       flats.push({ poly: a.box(Math.min(se, e), Math.max(se, e), -H, H), door: [a.name, e], end: true, kflat: true, through: true }); info.cut = e; info.corrTo = e;
     }
     else if (et === 'W') { window = true; glaze.push([a.P(se, -CE), a.P(se, CE)]); }
-    else if (et === 'T3') {
-      let s2 = se + d * 2 * a.st;
+    else if (et === 'T3' || et === 'T4') {       // T4 (22.12, faqat b.loose): 2,5 modulli oʻtma kvartira — yoʻlak chegaradan ozgina uzun boʻlib qolganda
+      let s2 = se + d * (et === 'T4' ? 2.5 : 2) * a.st;
       // 13.12: kichik oʻtkir L — qisqa qanot uchidagi 3x butun toʻgʻri qism (burchakdan ≤ 6 m chiqiq, QMQ 2.01.03-19, 3.1.1)
       if (b.endT3?.[j]) { const lim = d > 0 ? a.rb : a.ra; if ((s2 - lim) * d > 0 && (lim - se) * d >= 5.5 - 1e-6) s2 = lim; }
       const wl = !(Math.abs(Pe - (j === 0 ? b.p0 : b.p1)) < 1e-6 || trim[j]);
@@ -949,7 +990,7 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
   }
   // koridor dumi — uch kvartirasi yonida qolgan qismi kvartiraga
   for (const info of endinfo) {
-    if (!['T3', 'L2+', 'L2-'].includes(info.kind)) continue;
+    if (!['T3', 'T4', 'L2+', 'L2-'].includes(info.kind)) continue;
     const a = armOf(b, info.arm), fe = flats.find(f => f.end && f.door[0] === a.name && Math.abs(f.door[1] - info.corrTo) < 0.05), k = corrMeta.findIndex(c => c[0] === a.name);
     if (!fe || k < 0) continue;
     const [, loC, hiC] = corrMeta[k], proj = (P: XY[]) => P.map(p => a.sOfPt(p));
@@ -988,7 +1029,7 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
   circA = circ(); accM = new Map();
   const noacc = flats.filter(f => acc(f) < 0.9).length;
   // evakuatsiya: koridor boʻylab yadro eshigigacha
-  const [dn, ds] = core.door;
+  const dn = core.door[0]; let ds = core.door[1];
   const dist = (door: [string, number]): number => {
     const an = door[0], a_ = armOf(b, an); let s_ = door[1];
     if (a_.e1.kind === 'node' && b.nodes[a_.e1.k].kind === 'mi') s_ = Math.min(s_, a_.L);
@@ -1011,6 +1052,13 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
   };
   let evac = Math.max(0, ...flats.map(f => dist(f.door)));
   const lim0 = (b.tall && !pnUA()) || !window ? 12 : 25;
+  // 22.12 (egasi, L7: «yoʻlak bino uchigacha uzaysin»): zina eshigi modul oʻrtasida emas, zina devorining eng uzoq kvartiralarga teng uzoqlikdagi
+  // joyida — 34,5 m li seksiyada (12 qavat) yoʻl 12,1 m emas 11,5 m boʻladi va bino uchi kesilmaydi
+  if (b.loose && core.doorR && evac > lim0 + 0.05) {
+    const [r0, r1] = core.doorR, on = flats.filter(f => f.door[0] === dn).map(f => f.door[1]), mid = on.length ? (Math.min(...on) + Math.max(...on)) / 2 : ds, d0 = ds;
+    let bd = d0; for (const x of [Math.min(r1, Math.max(r0, mid)), r0, r1]) { ds = x; const e = Math.max(0, ...flats.map(f => dist(f.door))); if (e < evac - 1e-6) { evac = e; bd = x; } }
+    ds = bd; if (bd !== d0) core = { ...core, door: [dn, bd] };
+  }
   // 11.12 (egasi, 4 rasm: zina liftlardan uzoqda, oraliq — xoll; koʻk — ombor orolchasi atrofidagi yoʻl): oʻtkir burchak yadrosida
   // (coreQ) yoʻl pona xolli orqali qisqaradi — yoʻlak oʻqi tugunidan aylanib emas. Yoʻlak boʻylab hisob chegaradan oshsa — MOP ichidagi
   // eng qisqa yoʻl (mopPaths, yakuniy tekshiruvdagi bilan bir xil; 08.12 1-bosqich qarori): yoʻlaklar + xoll halqasi + yorugʻ xoll
@@ -1086,6 +1134,13 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
     return far;
   };
   const lim = lim0;
+  // 22.12 (egasi, 30.10: «kirish koʻcha va hovli tomondan»): berk tomondagi yadroda 1-qavatning ikkinchi chiqishi — yoʻlakdan shu tomonning berk
+  // oraliqdan keyingi birinchi ochiq joyiga
+  if (core.var === 'd') {
+    const [, [, bs, k0, k1]] = core.occ, a = armOf(b, core.arm), hm = a.st / 2, cm = corrMeta.find(c => c[0] === a.name), xs: number[] = [];
+    if (cm) for (let x = cm[1]; x <= cm[2] - hm + 1e-6; x += hm / 3) if ((x + hm <= k0 + 0.05 || x >= k1 - 0.05) && !a.blind.some(([s0, b0, b1]) => s0 === bs && Math.min(x + hm, b1) - Math.max(x, b0) > 0.05)) xs.push(x);
+    if (xs.length) { const x = xs.reduce((p, q) => Math.abs(q + hm / 2 - (k0 + k1) / 2) < Math.abs(p + hm / 2 - (k0 + k1) / 2) ? q : p); core = { ...core, entry2: a.box(x, x + hm, bs * CE, bs * H) }; }
+  }
   const net = flats.reduce((t, f) => t + f.area!, 0) * NET;
   const bad = flats.filter(f => f.area! * NET < MINA[f.kind!] - 1e-6).length;
   const wall: [boolean, boolean] = [P0, P1].map((P, j) => !(Math.abs(P - (j === 0 ? b.p0 : b.p1)) < 1e-6 || trim[j])) as [boolean, boolean];
@@ -1134,7 +1189,8 @@ function endOpts(b: Bld, P: number, j: number, armsIn: Arm[], trim = false): str
   // 11.12 kech (egasi, 18 m chuqur bino, chok qizil toʻgʻri chiziq, qoʻshni seksiya — koʻzgu nusxa): chuqur binoda devor tomonidagi uchda
   // toʻla chuqurlikdagi kvartira (T3, L2±) boʻlmaydi — oʻrtasi ikkala fasaddan uzoq, qorongʻi; qatorlar chokkacha (N)
   if (b.D >= 17.5 && ek === 'wall') return ['N', 'C'];
-  const o = b.fast ? ['T3', 'L2+', 'C'] : ['T3', 'L2+', 'L2-', 'C']; if (ek === 'free') o.push('W');
+  // 22.12 (L7, b.loose): uch kesilishining sababi — yoʻlak uzunligi yoki berk tomon; yoʻlakni bir modulga uzaytiradigan L2± sinalmaydi, kengroq oʻtma T4 bor
+  const o = b.loose ? ['T3', 'T4', 'C'] : b.fast ? ['T3', 'L2+', 'C'] : ['T3', 'L2+', 'L2-', 'C']; if (ek === 'free') o.push('W');
   return o;
 }
 function coreOpts(b: Bld, P0: number, P1: number): Core[] {
@@ -1209,6 +1265,10 @@ function armCores(b: Bld, P0: number, P1: number): Core[] {
   const armsIn = b.arms.filter(a => a.p(a.L) > P0 + 1e-6 && a.p(0) < P1 - 1e-6), out: Core[] = [];
   for (const a of armsIn) {
     const lo = Math.max(a.ra, a.s_of(P0)), hi = Math.min(a.rb, a.s_of(P1));
+    if (b.loose && a.blind.length) {
+      const need = darkZones(a, lo, hi).filter(z => darkNeed(z, a.st) > 0.3).length; if (need > 1) return [];      // bitta yadro ikki berk joyni yopmaydi
+      out.push(...darkCores(b, a, lo, hi)); if (need) continue;
+    }
     // yadro oʻqlarda; seksiya boshi oʻq boʻlmasa (K chegarasi) — boshida ham (C: chokka taqaladi)
     let xs = a.axes().slice(0, -1); if (!xs.some(x => Math.abs(x - lo) < 0.05) && lo > a.ra - 0.05) xs.push(lo);
     // tezlik (09.12): oʻrtaga eng yaqin 3 ta oʻq + seksiya boshi (C) — chetdagi yadro evakuatsiya va baho boʻyicha baribir yutqazadi
@@ -1316,6 +1376,20 @@ function frontOf(b: Bld, q: XY[]): number {
   for (const a of b.arms) for (const [sd, s0, s1] of a.blind) { const p = a.P(s0, sd * b.H), r = a.P(s1, sd * b.H); f -= sharedLen(q, [p, r, p], 0.05) / 2; }
   return f;
 }
+/** 22.12 (egasi: «derazasiz joy kvartira emas»): orqasi berk joyda faqat bir tomondan yoritilgan kvartiraning deraza fasadidan DARK_D dan uzoq qismi, m²
+ *  (sectionplan darkInfo ning arzon bahosi; yonida ochiq derazasi boʻlsa, undan 6 m gacha yorugʻ) */
+const DARK_D = 7.5, DARK_MIN = 10;
+function darkDeep(b: Bld, q: XY[]): number {
+  let t = 0;
+  for (const a of b.arms) for (const [sd, s0, s1] of a.blind) {
+    if (2 * a.H <= DARK_D) continue;
+    const v = (p: XY) => sd * ((p[0] - a.o[0]) * a.n[0] + (p[1] - a.o[1]) * a.n[1]); if (b.stub && Math.max(...q.map(v)) > a.H + 0.3) continue;      // T chiqigʻidagi kvartira chiqiqdan yoritiladi
+    const top = clipHp(q, p => v(p) - a.H + 1); if (top.length < 3 || absA(top) < 0.5) continue;
+    const ss = top.map(p => a.sOfPt(p)), lo = Math.min(...ss) < s0 - 1.2 ? s0 + 6 : s0, hi = Math.max(...ss) > s1 + 1.2 ? s1 - 6 : s1; if (hi - lo < 0.5) continue;
+    const d = clipHp(clipHp(clipHp(q, p => v(p) + a.H - DARK_D), p => a.sOfPt(p) - lo), p => hi - a.sOfPt(p)); if (d.length >= 3) t += absA(d);
+  }
+  return t;
+}
 function cornerParts(b: Bld, P0: number, P1: number, nd: Nd): [number, number] { const c = nd.kind === 'sq' ? b.H : nd.c; return [nd.pX - c - P0, P1 - (nd.pX + c)]; }
 function overlapAny(b: Bld, pl: SecPl): boolean {
   for (const P of corePartsOf(pl.core)) for (const f of pl.flats) if (polyOverlap(P, f.poly)) return true;
@@ -1324,6 +1398,13 @@ function overlapAny(b: Bld, pl: SecPl): boolean {
     for (const [an, sd, a0, a1] of pl.core.occ) { const arm = armOf(b, an), [v0, v1] = vband(b, sd), q = armClip(b, arm, arm.box(a0 + 0.05, a1 - 0.05, v0, v1)); if (q.length >= 3 && polyOverlap(q, f.poly)) return true; }
   }
   return false;
+}
+/** 22.12 (tezlik, natija oʻzgarmaydi): yadro oʻrni uch kvartirasi ustiga tushadimi — overlapAny shuni reja qurilgandan keyin rad etardi (nomzodlarning
+ *  yarmidan koʻpi). Faqat qanotning toʻgʻri qismida va qiyshiq boʻlmagan uchda; chegara — overlapAny dagi 0,5 m² (chuqurlik ≥ 4,9 m) */
+function endHit(core: Core, a: Arm, se: number, d: number, et: string): boolean {
+  const n = et === 'T3' ? 2 : et === 'T4' ? 2.5 : et === 'L2+' || et === 'L2-' ? 1 : 0; if (!n) return false;
+  const hit = (s0: number, s1: number, side = 0) => { const lo = Math.max(a.ra, Math.min(s0, s1)), hi = Math.min(a.rb, Math.max(s0, s1)); return core.occ.some(o => o[0] === a.name && (!side || o[1] === side) && Math.min(o[3] - 0.05, hi) - Math.max(o[2] + 0.05, lo) > 0.12); };
+  return hit(se, se + d * n * a.st) || (n === 1 && hit(se + d * a.st, se + d * 2 * a.st, et === 'L2+' ? 1 : -1));
 }
 type Best = [number, SecPl] | null;
 /** 12.12 kech (tezlik, 160 m binoda 6 s): toʻgʻri, erkin uchli, berk fasadsiz binoda seksiya rejasi uning joyiga bogʻliq emas — uzunligi,
@@ -1376,7 +1457,7 @@ function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t
     if (q.length >= 3 && Math.max(...ss) - Math.min(...ss) > b.maxLen + 1e-6) { memo.set(key, null); return null; }
   }
   const wwList: [Core, string, string][] = [];
-  const rc = rightCorner(b, P0, P1);
+  const rc = rightCorner(b, P0, P1), someBlind = b.arms.some(a => a.blind.length > 0);
   type Draft = { pl: SecPl; core: Core; bad: string[]; id: string };
   /** arzon tekshiruvlar: geometriya, kvartiralar soni, maydon, yorugʻlik (evakuatsiya yoʻli — finish da) */
   const draft = (core: Core, e0: string, e1: string, it0: number): Draft | null => {
@@ -1390,7 +1471,7 @@ function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t
     if (!whole) { const g = [...pl.flats.map(f => f.poly), ...pl.corr, ...pl.xlobby, ...corePartsOf(core)].reduce((t, q) => t + (q.length >= 3 ? absA(q) : 0), 0); if (g < SECMIN - 1e-6) bad.push('kv<275'); }
     if (pl.net > amax + 1e-6) bad.push('amax');
     // qorongʻi kvartira yoʻq: maydon / fasad ≤ 10,5 m (sectionplan MAX_DEPTH)
-    if (pl.flats.some(f => f.area! / Math.max(0.1, frontOf(b, f.poly)) > 10.55)) bad.push('light');
+    if (pl.flats.some(f => f.area! / Math.max(0.1, frontOf(b, f.poly)) > 10.55 || (someBlind && darkDeep(b, f.poly) > DARK_MIN))) bad.push('light');
     // 22.12: burchak seksiyasida zina katagi derazali (168, 325-bandlar): qiyaroq (84–96°) burchakda blokning fasadga tegishi 1 m gacha qisqarardi
     const stq = core.stair ?? core.zB?.poly; if (rc && stq && frontOf(b, stq) < STAIR_FRONT) bad.push('stairlight');
     return bad.length && !b.explore?.sink ? null : { pl, core, bad, id: `${core.kind}${core.var ?? ''}|${e0}|${e1}|${it0}` };
@@ -1417,14 +1498,14 @@ function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t
   const lowSc = (pl: SecPl) => { if (!pl.evacFn) return scoreSec(b, pl); const ev = pl.evac; pl.evac = 0; const sc = scoreSec(b, pl); pl.evac = ev; return sc; };
   const cand: { lo: number; i: number; it0: number; d: Draft; core: Core; e0: string; e1: string }[] = [], shifts = rc && !b.fast ? [0, 1, 3] : [0];
   for (const core of coreOpts(b, P0, P1)) for (const e0 of endOpts(b, P0, 0, armsIn, t0)) for (const e1 of endOpts(b, P1, 1, armsIn, t1)) {
-    let okC = e1 !== 'C' || !!core.var?.startsWith('S');      // yadro devorga faqat seksiya boshida (12.12: T chiqigʻi yadrosi — oxirida ham)
+    let okC = e1 !== 'C' || !!core.var?.startsWith('S') || core.var === 'd';      // yadro devorga faqat seksiya boshida (12.12: T chiqigʻi yadrosi, 22.12: berk tomondagi yadro — oxirida ham)
     // koridor uchidagi deraza — yadroda oyna boʻlmasa; oynali yadroda ham faqat yoʻlak yorugʻligi (1:16) yetmasa (jarima bilan, pastda)
     for (const [j, et] of [[0, e0], [1, e1]] as [number, string][]) {
       if (et !== 'C') continue;
       const a = j === 0 ? armsIn[0] : armsIn[armsIn.length - 1], se = a.s_of(j === 0 ? P0 : P1);
       if (!core.occ.some(o => o[0] === a.name && ((j === 0 && Math.abs(o[2] - se) < 0.05) || (j === 1 && Math.abs(o[3] - se) < 0.05)))) okC = false;
     }
-    if (!okC) continue;
+    if (!okC || (!b.endT3 && ((!b.skew?.[0] && endHit(core, armsIn[0], armsIn[0].s_of(P0), 1, e0)) || (!b.skew?.[1] && endHit(core, armsIn[armsIn.length - 1], armsIn[armsIn.length - 1].s_of(P1), -1, e1))))) continue;
     const ww = (e0 === 'W' || e1 === 'W') && core.window;
     if (ww && !b.explore?.sink) { wwList.push([core, e0, e1]); continue; }
     if (b.explore?.sink) { for (let k = 0; k < PATTERN.length; k++) tryPlan(core, e0, e1, k); continue; }
@@ -1679,6 +1760,19 @@ function chainPlan0(ring: XY[], o: ChainOpts = {}): ChainResult | null {
   }
   let secs: SecPl[] | null;
   try { secs = solve(b); } catch { return null; }
+  // 22.12 (egasi, L7: «bino uchi rejasiz qolmasin»): uch kesilgan (yoki reja chiqmagan) boʻlsa — qoʻshimcha imkoniyatlar bilan qayta; kamroq kesilsa olinadi
+  const cutOf = (x: Bld) => (x.dropped ?? []).reduce((t, r) => t + r[1] - r[0], 0);
+  if (!b.stub && !o.explore && !o.acuteEnds && (!secs || cutOf(b) > 0.5)) {
+    let cut = secs ? cutOf(b) : Infinity;
+    // toʻgʻri binoda modul soni ±1 ham: 48 m da 15 modul teng ikkiga boʻlinmaydi, 16 tasi (3,0 m) — ikkita 24 m li seksiya
+    for (const dM of ch.arms.length === 1 ? [0, 1, -1] : [0]) {
+      const b1 = buildOf(ch, dM ? { ...o, dM } : o), st = b1.arms[0].st; if (dM && (st < 3.0 - 1e-6 || st > 3.75 + 1e-6)) continue;
+      b1.ring = b.ring; b1.skew = [skewAt(b1, 0), skewAt(b1, 1)]; b1.loose = 1;
+      let s1: SecPl[] | null = null; try { s1 = solve(b1); } catch { s1 = null; }
+      if (s1 && cutOf(b1) < cut - 0.3) { b = b1; secs = s1; cut = cutOf(b1); }
+      if (cut < 0.3) break;
+    }
+  }
   let mir = false;
   if (secs) { let m: SecPl[] | null = null; try { m = mirrorTiling(b, secs); } catch { m = null; } if (m) { secs = m; mir = true; } }
   // 11.12 kech (egasi, 9-rasm: 84 × 18 — bitta haqiqiy seksiya + koʻzgusi): modullar soni toq boʻlsa bino teng ikkiga boʻlinmaydi —
