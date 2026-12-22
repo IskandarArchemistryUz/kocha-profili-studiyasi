@@ -29,7 +29,7 @@ body.kt .kssim{left:16px!important;top:76px!important;max-height:calc(100% - 180
 .kt-seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#d9d7d1;box-shadow:inset 0 1px 1px rgba(255,255,255,.65),0 3px 0 #c4c1ba}
 .kt-seg>*{height:28px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;color:#3a3936;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
 .kt-seg>.on{color:rgb(var(--kt));background:rgb(var(--kp));box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 2px 0 rgb(var(--ke))}
-.kt-mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.kt-mono{font-family:"IBM Plex Mono",ui-monospace,monospace}.kt-mono>span{font-family:Archivo,system-ui,sans-serif}
 .kt-tag{font-size:10px;font-weight:600;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.7);color:#6b6965}
 .kt-mut{color:#6b6965}
 .kt-ns{font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:#fbefd2;color:#8a6a1c}
@@ -50,6 +50,9 @@ body.kt .kssim{left:16px!important;top:76px!important;max-height:calc(100% - 180
 /* --- maslahat --- */
 .kt-hint{left:50%;top:80px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;font-size:13px;max-width:min(560px,calc(100vw - 760px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kt-hint b{color:rgb(var(--kt))}
+/* --- xarita ustida: koʻrinish (yoʻldosh, funksional, 3D) va joy qidirish; telefonda ular oʻng ustunda --- */
+.kt-kor{left:16px;bottom:calc(var(--kt-dok,60px) + 28px);display:flex;gap:6px}.kt-kor:empty{display:none}
+body>.kt-q{position:fixed;z-index:1100;left:16px;top:76px}
 /* --- pastki dok --- */
 .kt-dock{left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px}
 .kt-tools{display:flex;gap:6px;padding:6px;border-radius:22px}
@@ -77,6 +80,9 @@ body.kt .kssim{left:16px!important;top:76px!important;max-height:calc(100% - 180
 .kt-card .x{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#8f8b84}
 .kt-card .x:hover{background:#fff;color:#141414}
 .kt-card select{height:36px;border-radius:12px;border:0;background:#fff;box-shadow:inset 0 1px 1px #fff,0 2px 0 #e2dfd8;font:600 13px Archivo,sans-serif;padding:0 10px;width:100%}
+.kt-in{height:36px;box-sizing:border-box;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #ebe8e2,0 2px 0 #e2dfd8;padding:0 12px;font:600 13px Archivo,sans-serif}
+.kt-card>:is(select,.kt-in){flex:none}
+.kt-in.sm{width:64px;height:30px;border-radius:10px;padding:0 8px;font:500 13px 'IBM Plex Mono',monospace}
 .kt-card .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .kt-card .lbl{font-size:11px;font-weight:600;color:#6b6965;margin-bottom:-4px}
 .kt-arm{display:flex;align-items:center;gap:6px}
@@ -89,13 +95,15 @@ body.kt .kssim{left:16px!important;top:76px!important;max-height:calc(100% - 180
 .kt-sign:hover{box-shadow:0 0 0 2px rgb(76,91,212),0 2px 6px rgba(0,0,0,.2)}
 @media (max-width:980px){.kt-hint{display:none}.kt-q input{width:150px}.kt-tool{width:62px}}
 /* --- til tanlash --- */
-.kt-acts [data-a="lang"]{font-size:12px;font-weight:600;letter-spacing:.04em;padding:0 10px}
 .kt-acts [data-a="sat"] svg{display:none}
-.kt-langm{z-index:1300;padding:6px;display:flex;flex-direction:column;gap:2px;min-width:176px;max-height:calc(100vh - 32px);overflow-y:auto}
+.kt-langm{z-index:1300;padding:8px;display:flex;flex-direction:column;gap:8px;width:248px;max-height:calc(100vh - 32px);overflow-y:auto}
 .kt-langm[hidden]{display:none}
-.kt-langm button{height:34px;padding:0 12px;border-radius:12px;text-align:left;font-size:13.5px;font-weight:500}
-.kt-langm button:hover{background:#fff}
-.kt-langm button.on{color:rgb(var(--kt));background:rgb(var(--kp));font-weight:600;box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 2px 0 rgb(var(--ke))}
+.kt-mi{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-weight:500}
+.kt-mi svg{width:18px;height:18px}.kt-mi:hover{background:#fff}
+.kt-mq{display:flex;flex-direction:column;gap:6px;padding:8px 10px 4px;border-top:1px solid #e2dfd8}.kt-mq>span{font-size:12px;color:#6b6965}
+.kt-tl{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.kt-tl button{height:30px;border-radius:8px;font-size:12.5px;font-weight:500}
+.kt-tl button:hover{background:#fff}.kt-tl button.on{color:rgb(var(--kt));background:rgb(var(--kp));font-weight:600}
+.kt-mq .kt-seg{align-self:stretch}.kt-mq .kt-seg>*{flex:1;justify-content:center;padding:0 6px}
 @media (prefers-reduced-motion:reduce){.kt-ui *{transition:none!important}}
 
 /* =====================================================================

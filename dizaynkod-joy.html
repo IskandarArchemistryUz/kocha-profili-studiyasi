@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="uz">
+<html lang="uz" class="sodda" data-sd="dk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dizayn-kod: joy tipi — Archemistry Lab</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script src="js/eko.js?v=20261125a"></script>
+<script src="js/eko.js?v=20261222b"></script>
 <script src="js/fikr.js?v=1"></script>
 <link rel="stylesheet" href="css/ds2.css?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,7 +48,6 @@ aside{border-right:1px solid var(--line);background:var(--panel);overflow:auto;m
 .why small{display:block;color:var(--grey);font-family:var(--mono);font-size:12px}
 .src{font-family:var(--mono);font-size:12px;color:var(--grey);line-height:1.6}
 .busy{font-size:14px;color:var(--txt);display:flex;gap:10px;align-items:center}
-.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:s 0.8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
 .err{color:var(--bad);font-size:14px}
 .mapwrap{position:relative;min-height:0}#map{height:100%;background:#ecebe7}
 .basesw{position:absolute;top:12px;right:12px;z-index:500;display:flex;background:#fff;border:1px solid var(--line);border-radius:2px;padding:2px}
@@ -64,10 +63,14 @@ aside{border-right:1px solid var(--line);background:var(--panel);overflow:auto;m
 <link rel="stylesheet" href="css/eko.css?v=2">
 <link rel="stylesheet" href="css/dk.css?v=2">
 <script src="js/icons.js?v=2"></script>
+<link rel="stylesheet" href="app/sodda.css?v=1">
+<script src="app/kolba.js?v=1"></script>
+<script src="app/harakat.js?v=1" defer></script>
+<script src="app/sodda.js?v=1" defer></script>
 </head>
 <body class="ds2 dk dkj">
 <header class="eko" data-svc="dk"></header>
-<div class="top dkj-top"><h1>Peshlavha studiyasi</h1><span class="src">Toshkent Dizayn-kodi · VII-19-17-14-0-K/26 · joy tipini xaritada aniqlash</span>
+<div class="top dkj-top"><h1>Dizayn-kod · Peshlavha</h1><span class="src">Toshkent Dizayn-kodi · VII-19-17-14-0-K/26 · joy tipini xaritada aniqlash</span>
   <ol class="steps"><li><button type="button" aria-current="step"><span class="n">1</span>Joy tipi</button></li><li><a href="dizaynkod.html"><span class="n">2</span>Rasm</a></li><li><a href="dizaynkod.html"><span class="n">3</span>Eshik</a></li><li><a href="dizaynkod.html"><span class="n">4</span>Fasad</a></li><li><a href="dizaynkod.html"><span class="n">5</span>Peshlavha</a></li></ol>
 </div>
 <main>
@@ -257,7 +260,7 @@ function render(){
   const side=$('#side');let h=`<div class="ah"><h1>Joyingiz tipi</h1><p>Dizayn-kod talablari doʻkon qaysi turdagi jamoat joyida turganiga bogʻliq. Xaritada doʻkon kirishini bosing — tipni OpenStreetMap boʻyicha aniqlaymiz, siz tasdiqlaysiz.</p></div>
   <div class="blk"><h3>1 · Joyni toping</h3><form class="srch" id="sf"><input id="q" placeholder="Manzil yoki koʻcha nomi" autocomplete="off"><button class="btn dark">Topish</button></form>
   <div class="hint">${S.pt?'Joy belgilandi. Boshqa joyni bosib oʻzgartirishingiz mumkin.':'Keyin xaritada doʻkoningiz kirish eshigi turgan joyni bosing.'}</div></div>`;
-  if(S.busy)h+=`<div class="blk"><div class="busy"><span class="spin"></span>Atrofdagi koʻchalar yuklanmoqda…</div></div>`;
+  if(S.busy)h+=`<div class="blk"><div class="busy">${labKut('Atrofdagi koʻchalar yuklanmoqda…')}</div></div>`;
   if(S.err)h+=`<div class="blk"><div class="err">${esc(S.err)}</div></div>`;
   if(!S.busy&&S.cands.length){
     h+=`<div class="blk"><h3>2 · Kirish eshigi qaysi tomonga qaragan?</h3>`;
@@ -302,6 +305,5 @@ render();
 })();
 </script>
 <script src="js/i18n.js?v=20261125"></script>
-<script src="js/naqsh.js?v=2" defer></script>
 </body>
 </html>

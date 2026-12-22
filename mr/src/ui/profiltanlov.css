@@ -41,30 +41,58 @@
 .pf-n{display:grid;grid-template-columns:minmax(0,auto) auto 1fr;align-items:center;gap:5px 7px;width:100%;margin:0;padding:8px 0 9px;border:0;border-radius:0;background:none;color:var(--ink-2,var(--ink));font:inherit;font-size:12.5px;line-height:1.25;text-align:left;cursor:pointer;transition:color .16s,box-shadow .16s,padding .2s var(--ease)}
 .pf-n b{font-weight:500}.pf-n .num{grid-column:3;justify-self:end;white-space:nowrap}
 .pf-x{width:6px;height:6px;border-radius:50%;background:var(--bad)}
-.pf-n .pf-tw{grid-column:1/-1}
-.pf-n .pf-tw::before{content:"";position:absolute;left:50%;top:-5px;bottom:-9px;border-left:1px dashed var(--sd-l2,var(--muted));opacity:.7}
-.pf-n:hover{color:var(--ink)}.pf-n:hover .pf-t{height:16px;margin:-3px 0}
+.pf-n .pf-tw{grid-column:1/-1;flex-direction:column;align-items:center;height:auto}
+.pf-n .pf-tw::before{content:"";position:absolute;left:50%;top:0;bottom:-9px;border-left:1px dashed var(--sd-l2,var(--muted));opacity:.7}
+.pf-n .pf-t{flex:none;height:7px;border-radius:0 0 2px 2px}
+.pf-n:hover{color:var(--ink)}.pf-n:hover .pf-t{height:11px;margin-bottom:-4px}
+/* siluetlar: daraxt, chiroq, transport, odam — zonalar tasmasi ustida, haqiqiy nisbatda */
+.pf-s{position:relative;display:block;height:auto;overflow:visible;transform-origin:50% 100%}
+.pf-s path{vector-effect:non-scaling-stroke;stroke-width:.75;stroke-linejoin:round;stroke:var(--pf-ch,#55524d);fill:none}
+.pf-s .d{fill:#b7cd9b;stroke:none}.pf-s .m{fill:var(--surface)}.pf-s .o{fill:var(--pf-ch,#55524d);stroke:none}
+[data-theme=dark] .pf-s{--pf-ch:#b9b5ad}[data-theme=dark] .pf-s .d{fill:#7f9a66}
 .pf-n[aria-selected=true]{box-shadow:inset 2px 0 0 var(--ink);color:var(--ink)}.pf-n[aria-selected=true] b{padding-left:10px;font-weight:600}
 .pf-l.kir .pf-t{animation:pf-och .34s var(--ease) both;animation-delay:var(--d,0ms)}
+.pf-l.kir .pf-s{animation:pf-osish .42s var(--spring) both;animation-delay:calc(var(--d,0ms) + 90ms)}
 @keyframes pf-och{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
 .pf-r.kir .pf-ust{transform-origin:0 var(--yer);animation:pf-osish .5s var(--spring) both}
 @keyframes pf-osish{from{transform:scaleY(0)}to{transform:none}}
 /* koʻchalar roʻyxati: bir koʻcha — bir qator (nomi, eni, uzunligi); tanlangani qora chiziq bilan, amallari ostida */
-.li[data-sid]>.k{display:flex;align-items:baseline;gap:8px}.li[data-sid]>.k .sub{margin-left:auto;white-space:nowrap}
+.li[data-sid]>.k{display:flex;align-items:baseline;gap:8px;min-width:0}.st-nom{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li[data-sid]>.k .sub{margin-left:auto;white-space:nowrap}
 .li[data-sid][aria-selected=true]>.k{padding-left:10px}.li[data-sid][aria-selected=true]{box-shadow:inset 2px 0 0 var(--ink);font-weight:600}.li[data-sid][aria-selected=true] .sub{font-weight:400}
 .st-d{display:flex;flex-direction:column;gap:8px;padding:2px 0 14px 10px}
-#stEnds{display:grid;gap:8px}.st-u{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;color:var(--muted);font-size:12.5px}
-.st-a{display:flex;flex-wrap:wrap;gap:8px}.st-a .btn{flex:1}
 .st-n{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.35}
 .st-n>i{flex:none;width:7px;height:7px;margin-top:5px;border-radius:50%;background:var(--ok)}.st-n.bad>i{background:var(--bad)}
 .st-n b{display:block;font-weight:500}.st-n span{display:block;color:var(--muted)}.st-n.bad span{color:var(--bad)}
 
-/* pastdagi yigʻma qatorlar: berk uchlar, kesim chizigʻi, qizil chiziqlar */
+/* ——— «Koʻchalar» qadami: ikki tugma, tekshiruv qatori, roʻyxat; qolgani sahnada (kochalenta.ts, kochatugun.ts) ——— */
+.kq-t{display:flex;gap:8px}.kq-t .btn{min-height:44px;gap:8px;white-space:nowrap}.kq-t .btn:first-child{flex:1}
+.kq-b{display:flex;align-items:center;gap:8px;flex:1;min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#uchOch{white-space:nowrap}
+.kq-b:focus-visible{outline:2px solid var(--sel);outline-offset:2px;border-radius:6px}
+.kq-b>svg{width:16px;height:16px;margin-left:-2px;fill:none;stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:rotate .24s var(--ease),stroke .16s}
+.kq-b:hover>svg{stroke:var(--ink)}.kq-b[aria-expanded=true]>svg{rotate:180deg}
+.kq-i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--kam,#d08a1c)}.kq-i.bad{background:var(--bad)}
+.kq-x{border-block:1px solid var(--sd-l,var(--hairline))}.kq-x .kq-r .btn{flex:none}
+#deadEnds{margin-bottom:8px;animation:kq-och .22s var(--ease)}
+#deadEnds .li{gap:10px}#deadEnds .num{color:var(--muted);font-size:12.5px}#deadEnds .btn{min-width:64px;padding-inline:12px}
+@keyframes kq-och{from{opacity:0;transform:translateY(-6px)}}
+/* uchastkadagi mavjud koʻchalar: sarlavha, kerak boʻlsa — ikki tugma va roʻyxat */
+#mkHead>svg{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:rotate .24s var(--ease)}#mkHead[aria-expanded=true]>svg{rotate:180deg}
+#mkList{max-height:340px;overflow:auto;border-top:1px solid var(--sd-l,var(--hairline))}#stubCard:not(:first-child){border-top:1px solid var(--sd-l,var(--hairline))}
+.li.mk-t{display:flex;gap:8px;padding-top:0}.mk-t .btn{flex:1}.app .panel.sp .li.mk-t::before{content:none}#mkList+.mk-t{padding-top:8px}
+.app .panel.sp .li.mk-s{padding-left:10px;box-shadow:inset 2px 0 0 var(--ink)}
+.mk-r{cursor:pointer}.mk-r .k{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}.mk-n{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mk-s .mk-n{font-weight:600}
+.mk-h{display:flex;flex:none;gap:2px;margin-right:-6px}.mk-h button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer;transition:background-color .16s,color .16s}
+.mk-h svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.mk-h button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.mk-h button[aria-pressed=true]{color:var(--surface);background:var(--ink)}.mk-h button:focus-visible{outline:2px solid var(--sel);outline-offset:-2px}
+@media (pointer:coarse){.mk-h button{width:36px;height:36px}}
+/* toʻr rasmlari: uchastka konturi va koʻchalari, asosiysi qalinroq */
+.gt path{fill:none;stroke:currentColor;stroke-linejoin:round}.gt .gt-u{stroke-width:1;opacity:.38}.gt .gt-a{stroke-width:2.6}.gt .gt-b{stroke-width:1.1}
+
+/* pastdagi yigʻma qatorlar: kesim chizigʻi, qizil chiziqlar */
 .kq-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px}
-#cutCard.kq-r{flex-direction:row}
 .kq>summary>span:first-child,.kq-r .k{flex:1;font-size:13px;font-weight:600}.kq>summary{gap:8px}
 .kq-c{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 4px 0 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--sd-l,var(--hairline));font-size:12.5px;font-weight:500}
 .kq-c button{display:grid;place-items:center;width:20px;height:20px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
 .kq-c button:hover{color:var(--ink)}.kq-c svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 
-@media (prefers-reduced-motion:reduce){.pf-t,.pf-ust,.pf-q>svg,.pf-g svg{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.pf-t,.pf-s,.pf-ust,.pf-q>svg,.pf-g svg,.kq-b>svg,#deadEnds{animation:none!important;transition:none!important}}

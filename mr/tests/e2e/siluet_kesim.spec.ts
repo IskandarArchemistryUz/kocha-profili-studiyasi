@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, tor } from './fx';
 
 /* 13.11 (egasi): «master rejani kesib atrof bilan qanday koʻrinyapti» — Hajmlar → «Kesim va fasad» → chiziq → Varaqlar «Fasad» rejimi */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`kesim va fasad atrof bilan · ${w}px${dark ? ' · tungi' : ''}`, async ({ page, context }) => {
@@ -15,7 +15,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`kesim va f
   await page.click('#ctxLoad');
   await expect(page.locator('#ctxSt')).toContainText(/yoʻl|bino|Tayyor/, { timeout: 15000 });
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '300'); await page.fill('#rh', '200'); await page.click('#rectSite');
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=tor]'); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
+  await page.click('[data-step=kocha]'); await tor(page); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
   await page.click('[data-step=hajm]'); await page.click('#genAll');
   await expect.poll(() => page.evaluate(() => (window as any).__mr.store.doc.buildings.length), { timeout: 60_000 }).toBeGreaterThan(6);
   await expect(page.locator('#secCard')).toBeVisible();

@@ -5,6 +5,7 @@
  * magnitli devor (modul chegarasiga tortiladi) va ikki tomondagi masofalar. Tahrir barcha turar qavatlarga qoʻllanadi.
  */
 import { h, toast, fmt, svgIcon, IC } from './dom';
+import { kutYoz } from './kolba';
 import { tr, tf as tfm } from '../i18n';
 import { range } from './controls';
 const CH_L = '<path d="M15 6l-6 6 6 6"/>', CH_R = '<path d="M9 6l6 6-6 6"/>';
@@ -454,7 +455,7 @@ export function openAlbum(o: AlbumOpts): void {
     const req = h('div', { class: 'note', id: 'albInsolReq' }, tr(ua ? 'Talab: 22.03–22.09, xonada kamida 2,5 soat (soat raqami amaldagi matnda tasdiqlanmagan); 1–3 xonalida ≥ 1 xona, 4–5 xonalida ≥ 2 xona.' : 'Talab: 22.03–22.09, xonada kamida 2 soat uzluksiz; 1–3 xonalida ≥ 1 xona, 4–5 xonalida ≥ 2 xona.'), h('br'), h('span', { class: 't-small mono' }, ua ? 'ДБН В.2.2-15:2019, 10.2' : 'SanQvaN 0102-25 · 94–95-bandlar'));
     const head = h('div', { class: 'glabel' }, h('span', {}, `${tr('Insolyatsiya')} · ${floor}-${tr('qavat')}`), h('span', {}, dateT));
     if (!insol) return [head, req, h('div', { class: 'note warn', id: 'albInsolNone' }, tr('Derazalar insolyatsiyasi hali hisoblanmagan yoki loyiha oʻzgargan — hisoblang (atrofdagi binolar bilan).')),
-      h('button', { class: 'btn btn-primary btn-sm', id: 'albInsolGo', disabled: insolBusy || !o.runInsol, onclick: async () => { insolBusy = true; render(); try { insol = (await o.runInsol?.()) ?? null; } finally { insolBusy = false; render(); } } }, tr(insolBusy ? 'Hisoblanmoqda…' : 'Derazalar insolyatsiyasi'))];
+      h('button', { class: 'btn btn-primary btn-sm', id: 'albInsolGo', disabled: insolBusy || !o.runInsol, onclick: async () => { insolBusy = true; render(); try { insol = (await o.runInsol?.()) ?? null; } finally { insolBusy = false; render(); } } }, insolBusy ? kutYoz(tr('Hisoblanmoqda…')) : tr('Derazalar insolyatsiyasi'))];
     if (!FI || !FI.total) return [head, req, h('div', { class: 'note' }, ft === 'typical' || ft === 'first' ? tr('Bu qavatda hisoblangan deraza yoʻq.') : tr('Noturar qavat — kvartiralar yoʻq.'))];
     const badA = FI.apts.filter(a => a.status === 'bad' || a.status === 'edge').sort((a, b) => a.best - b.best);
     const north = badA.filter(a => a.north).length;

@@ -52,6 +52,7 @@ body{margin:0}
 
 .st .mnav{height:72px;display:flex;align-items:center;gap:28px;padding:0 48px}
 .st .mnav a{font-size:14px;color:#3a3936;text-decoration:none}
+.st .mnav a.brand{color:var(--fg,#141414)}
 .st .mfoot{display:flex;gap:28px;padding:28px 48px;font-size:12.5px;color:#8a8780;border-top:.5px solid var(--hairline)}
 .st .mfoot span:first-child{flex:1}
 
@@ -103,7 +104,7 @@ body{margin:0}
 .st.th .hL,.st.th .h2L,.st.th b,.st.th .nm{color:var(--fg)}
 .st.th .leadL,.st.th .mut{color:var(--mut)}
 .st.th .mut2{color:var(--mut2)}
-.st.th .mnav a{color:var(--mut)}
+.st.th .mnav a:not(.brand){color:var(--mut)}
 .st.th .cta{background:var(--fg);color:var(--bg)}
 .st.th .lang{background:var(--soft)}
 .st.th .lang span{color:var(--mut)}
@@ -424,3 +425,5 @@ html.i18n .st{visibility:hidden}
 .ren .rmeta span{margin-left:18px}
 .ren .cta{display:inline-flex;margin-top:24px}
 @media (max-width:900px){.ren .rmix{grid-template-columns:1fr}.ren .rvid.an video{aspect-ratio:16/9}}
+/* fikr tugmasi (js/fikr.js) — xizmatlardagidek */
+html body #kbBtn.c{right:14px;bottom:14px;width:36px;height:36px;border:0;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--hairline);opacity:1}html body #kbBtn.c:hover{background:var(--surface);box-shadow:0 0 0 1px var(--muted)}

@@ -6,6 +6,7 @@
  */
 import './landshaft.css';
 import { h, svgIcon, fmt, toast } from '../ui/dom';
+import { kutYoz } from '../ui/kolba';
 import { tr, tf } from '../i18n';
 import { analyze, lsXf, geoMpp, lsDxf, lsGeoJson, LS_DEF, LS_NAME, LS_COLOR, type LsCls, type LsGeo, type LsRes, type LsShow } from './landshaft';
 
@@ -47,7 +48,7 @@ export function openLandshaft(o: LsOpen): void {
     h('div', { class: 'seg sm glass ls-seg', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'lsSeg' },
       ...([['rasm', 'Rasm'], ['ustma', 'Ustma-ust'], ['chizma', 'Chizma']] as const).map(([k, n]) =>
         h('button', { type: 'button', 'data-v': k, 'aria-pressed': view === k, onclick: () => { view = k; syncSeg(); draw(); } }, tr(n)))),
-    h('span', { class: 'ls-busy glass', id: 'lsBusy', hidden: true }, tr('Hisoblanmoqda…')));
+    h('span', { class: 'ls-busy glass', id: 'lsBusy', hidden: true }, kutYoz(tr('Hisoblanmoqda…'))));
   const sum = h('div', { class: 'ls-sum', id: 'lsSum' });
   const modeBox = h('div', { class: 'ls-mode', id: 'lsMode' });
   const rows = h('div', { class: 'ls-rows', id: 'lsRows' });
@@ -116,7 +117,7 @@ export function openLandshaft(o: LsOpen): void {
       h('div', { class: 'big' }, h('b', {}, String(r.trees.length)), h('span', {}, tr('daraxt'))),
       h('div', { class: 'big' }, h('b', {}, m2(r.areas.maysa)), h('span', {}, tr('maysa'))),
       h('div', { class: 'big' }, h('b', {}, m2(r.areas.yolka + r.areas.maydon)), h('span', {}, tr('qoplama'))),
-    ] : [h('span', { class: 't-small' }, tr('Hisoblanmoqda…'))]));
+    ] : [h('span', { class: 't-small' }, kutYoz(tr('Hisoblanmoqda…')))]));
     // 12.12: tekis chizma (palitra) — aniq; akvarel / foto — rang qoidalari, taxminiy. Arch AI kabilar ham avval «chizma qilib ber» deydi
     modeBox.replaceChildren(...(!r ? [] : r.mode === 'palitra'
       ? [h('b', { class: 'ok' }, tr('Ajratish: chizma ranglari — aniq')), h('span', {}, tr('Har material oʻz rangida, soya yoʻq: qatlamlar rangdan olinadi.'))]

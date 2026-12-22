@@ -160,14 +160,14 @@ test('mavjud OSM koʻchasini loyihaga olish: profil, meʼyor tekshiruvi, konteks
   await expect(page.locator('#ctxSt')).toContainText('24 bino', { timeout: 15000 });
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '300'); await page.fill('#rh', '300'); await page.click('#rectSite');
   await page.click('[data-step=kocha]');
-  await page.click('[data-ktab=chiz]'); await page.click('[data-ktab=prof]'); await page.click('[data-prof=tuman-40]');
   await page.click('[data-view=plan]');
   const p = await screenOf(page, 75, 20);                 // x=75 dagi koʻcha (residential)
   await page.mouse.click(p.x, p.y);
-  await expect(page.locator('#osmPick')).toContainText('residential');
+  await expect(page.locator('#tugunKarta[data-t=osm]')).toBeVisible();   // 22.12: mavjud koʻcha kartasi — bosilgan joyda
   await page.click('#adoptOsm');
   await expect(page.locator('[data-sid]')).toHaveCount(1);
-  // 22.12: meʼyor holati — koʻcha ustida ochilgan kartada
+  // profil yoʻl sinfidan olinadi; boshqasi — koʻcha ustidagi kartadan, meʼyor holati ham shu yerda
+  await page.click('#klProf'); await page.click('[data-prof=tuman-40]'); await page.press('#profQ', 'Escape');
   await page.click('#klHol');
   await expect(page.locator('#klHro')).toContainText('Tuman ahamiyatidagi magistral');
   await expect(page.locator('#klHro')).toContainText('Meʼyorga mos');

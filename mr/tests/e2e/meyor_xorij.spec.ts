@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, chizProfil } from './fx';
 
 /** 33-band: Oʻzbekistondan tashqaridagi loyihada ShNQ «mos emas» emas — andoza («koʻrib chiqish») */
 async function proj(page: import('@playwright/test').Page, origin: [number, number]) {
@@ -39,7 +39,7 @@ test('Parij: 9-qadamda «Toshkent shahri» yoʻq, 3-qadamda koʻchirish xarajati
   await page.click('[data-step=yashil]');
   await expect(page.locator('body')).not.toContainText('ShNQ 2.07.01-23, 86-band ≥ 30 %');
   // 14.11: koʻcha profillari belgisi xorijda — «andoza ✓», «ShNQ ✓» emas
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=chiz]'); await page.click('[data-ktab=prof]');
+  await page.click('[data-step=kocha]'); await chizProfil(page);
   await expect(page.locator('[data-prof]').first()).toBeVisible();
   await expect(page.locator('body')).not.toContainText('ShNQ ✓');
 });

@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, tor } from './fx';
 
 /** 04.11 (Murad Buildings sinovi, 7-band): uchastka ichidagi mavjud (OSM) yoʻllarni bir tugma bilan olib tashlash */
 function fixture(): unknown {
@@ -18,7 +18,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`uchastka i
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await page.click('#ctxLoad'); await page.waitForSelector('#ctxSt', { timeout: 60000 });
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '200'); await page.fill('#rh', '160'); await page.click('#rectSite');
-  await page.click('[data-step=kocha]'); if (await page.locator('[data-ktab=tor]').count()) await page.click('[data-ktab=tor]');
+  await page.click('[data-step=kocha]'); await tor(page);
   const btn = page.locator('#siteRoadsDel');
   await expect(btn).toContainText('(2)');
   if (process.env.GX_SHOTS) { await btn.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.GX_SHOTS}/osm_yol_${w}${dark ? 'd' : 'l'}.png` }); }

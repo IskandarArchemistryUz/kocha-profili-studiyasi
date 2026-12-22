@@ -11,7 +11,7 @@
  */
 import { h, svgIcon, icl, IC, toast, download } from '../ui/dom';
 import { svcBackdrop, svcGlow } from '../ui/backdrop';
-import { btnBusy } from '../ui/kolba';
+import { btnBusy, sirkul } from '../ui/kolba';
 import { sw, stepper, seg } from '../ui/controls';
 import { tr, tf, trSvg, getLang } from '../i18n';
 import { logoSvg } from '../ui/logo';
@@ -1191,7 +1191,7 @@ export function openChizmadon(host: ChHost): void {
     const cs = sheetChecks({ svg: o.svg, empty: pk ? pk.empty.size : 0, left: auto ? (LAST?.PG.left ?? []).map(m => m.name) : [], hasMap, hasLegend, share: rasterShare(key, o.svg, o.widthMm, o.heightMm) }, tr);
     const ok = cs.filter(c => c.st === 'o').length;
     const old = pageChecks(p, tr);
-    const mark = (s: string) => s === 'o' ? h('span', { class: 'ch-okm', 'aria-label': tr('bajarildi') }, svgIcon('<path d="M5 12l5 5 9-10"/>')) : s === 'f' ? h('span', { class: 'ch-fm', 'aria-label': tr('xato') }, svgIcon(I.x)) : s === 'p' ? h('span', { class: 'ch-pm', 'aria-label': tr('hisoblanmoqda…') }) : h('span', { class: 'ch-wm', 'aria-label': tr('ogohlantirish') }, svgIcon(I.warn));
+    const mark = (s: string) => s === 'o' ? h('span', { class: 'ch-okm', 'aria-label': tr('bajarildi') }, svgIcon('<path d="M5 12l5 5 9-10"/>')) : s === 'f' ? h('span', { class: 'ch-fm', 'aria-label': tr('xato') }, svgIcon(I.x)) : s === 'p' ? h('span', { class: 'ch-pm', 'aria-label': tr('hisoblanmoqda…') }, sirkul(16, true)) : h('span', { class: 'ch-wm', 'aria-label': tr('ogohlantirish') }, svgIcon(I.warn));
     const row = (c: Check9) => h('div', { class: 'li', 'data-check': c.id, 'data-st': c.st },
       h('span', { class: 'k' }, c.title, h('span', { class: 'sub' }, c.note, ...(c.sw ?? []).map(x => h('i', { class: 'ch-dotc', style: `background:${x}`, title: x })))),
       c.fix && old.some(q => q.id === c.fix && q.fix) && p.els.length ? h('button', { class: 'btn btn-sm', 'data-fix': c.fix, onclick: () => { mut(pp => { const f = applyFix(pp, c.fix!, d.palette); pp.els = f.els; }); toast(tr('Tuzatildi')); } }, old.find(q => q.id === c.fix)!.fix!) : '',

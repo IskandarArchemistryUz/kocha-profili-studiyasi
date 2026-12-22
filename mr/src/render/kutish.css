@@ -1,0 +1,13 @@
+/* Render kutishi (kutish.ts): tayyorlanayotgan rasmning pastki chap burchagi — qogʻoz, ichida kolba va taxminiy foiz */
+.rs-bur{--kb-d:0s;--surface:var(--bg);position:absolute;left:0;bottom:0;z-index:2;display:flex;align-items:center;gap:13px;height:clamp(70px,26%,104px);box-sizing:border-box;padding:11px 20px 11px 12px;border-radius:0 14px 0 0;background:var(--bg);color:var(--ink);pointer-events:none;animation:rs-bur .36s cubic-bezier(.65,0,.25,1) var(--kb-d) backwards}
+.rs-bur .kolba{height:100%;width:auto}
+.rs-bur b{min-width:4.1em;font:500 14px/1 'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.rs-bur.kichik{gap:9px;height:44px;padding:7px 12px 7px 8px;border-radius:0 12px 0 12px}
+.rs-bur.kichik b{min-width:3.4em;font-size:12px}
+/* rasmning yumaloq burchagi qogʻoz ostidan ingichka yoy boʻlib koʻrinmasin */
+:is(.rs-frame,.rs-kut):has(>.rs-bur){border-bottom-left-radius:0}
+@keyframes rs-bur{from{transform:translateY(100%)}}
+/* natija avvalgi rasmning ustidan ochiladi: ikkalasi bitta kadrda */
+.rs-frame>.rs-eski{position:absolute;inset:0}
+.rs-frame>.rs-eski+*{position:relative}
+@media (prefers-reduced-motion:reduce){.rs-bur{animation:none}}

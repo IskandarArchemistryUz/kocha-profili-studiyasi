@@ -1,4 +1,4 @@
-import { test, expect, rectSite } from './fx';
+import { test, expect, rectSite, tor } from './fx';
 
 /* 13.11 (egasi, «Ikkinchisi»): koʻcha toʻri mavjud yoʻllar davomiga moslashadi — toʻr chiziqlari chegarada toʻxtagan yoʻllar ustidan oʻtadi */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`toʻr mavjud yoʻllar davomiga moslashadi · ${w}px${dark ? ' · tungi' : ''}`, async ({ page, context }) => {
@@ -21,7 +21,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`toʻr mavj
   await expect(page.locator('#ctxSt')).toContainText(/yoʻl|bino|Tayyor/, { timeout: 15000 });
   await rectSite(page, 400, 400);
   await page.click('[data-step=kocha]');
-  await page.click('[data-ktab=tor]');
+  await tor(page);
   await expect(page.locator('#gridFitBox')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#gridFitBox')).toContainText('2');
   await page.click('#gridApply');

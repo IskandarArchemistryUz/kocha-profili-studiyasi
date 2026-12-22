@@ -6270,6 +6270,7 @@
 "${bad.length} ta binoning uzun tomoni ${D} m ichida qatnov qismiga yoki trotuarga yetmaydi — oʻtish yoʻli qoʻshing yoki binoni yaqinlashtiring.": "${bad.length} binanın hiçbir uzun cephesi taşıt yoluna ya da kaldırıma ${D} m’den yakın değil — geçiş yolu ekleyin ya da binayı yaklaştırın.",
 "Uchastka chegarasidagi mavjud koʻchalar hisobga olinmagan — ularga qaragan bino boʻlsa, qoʻlda tasdiqlang.": "Alan sınırındaki mevcut sokaklar dikkate alınmadı — onlara bakan binalar için elle onaylayın.",
 "Tungi": "Gece",
+"Kunduzgi": "Gündüz",
 "qorongʻi fon, yorqin tahlil": "koyu zemin, canlı analiz",
 "${n} ta oʻzgartirilgan": "${n} değiştirildi",
 "uslub ranglari": "stil renkleri",

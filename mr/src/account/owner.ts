@@ -2,6 +2,7 @@
  *  Pochtalar sukut boʻyicha yashirin («Koʻrsatish» — /owner/reveal); qator bosilsa — foydalanuvchi kartochkasi (/owner/user/:id). */
 import './account.css';
 import { h, fmt, icl, IC, svgIcon } from '../ui/dom';
+import { kutYoz } from '../ui/kolba';
 import { tr, tf, getLang } from '../i18n';
 import { ownerStats, ownerGrant, ownerGiftSignup, ownerReveal, ownerUser, ownerUsage, check, type OwnerStats, type OwnerContact, type OwnerUsage } from './session';
 
@@ -215,7 +216,7 @@ async function userCard(uid: number): Promise<void> {
   document.getElementById('ownCard')?.remove();
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const close = () => { wrap.remove(); removeEventListener('keydown', onKey, true); };
-  const content = h('div', { class: 'own-card-body' }, h('p', { class: 't-small' }, tr('Yuklanmoqda…')));
+  const content = h('div', { class: 'own-card-body' }, h('p', { class: 't-small' }, kutYoz(tr('Yuklanmoqda…'))));
   const title = h('h2', { id: 'ownCardT' }, tr('Foydalanuvchi'));
   const box = h('div', { class: 'kd-box own-card' },
     h('button', { class: 'ib sm kd-x', type: 'button', 'aria-label': tr('Yopish'), title: tr('Yopish'), onclick: close }, svgIcon(IC.x)), title, content);
@@ -247,7 +248,7 @@ async function userCard(uid: number): Promise<void> {
 
 export async function ownerPage(root: HTMLElement): Promise<void> {
   document.title = `${tr('Egasi paneli')} — Archemistry Lab`;
-  const body = h('div', { class: 'own-body' }, h('p', { class: 't-small' }, tr('Yuklanmoqda…')));
+  const body = h('div', { class: 'own-body' }, h('p', { class: 't-small' }, kutYoz(tr('Yuklanmoqda…'))));
   const upd = h('small', { class: 'own-at' });
   root.replaceChildren(h('main', { class: 'home own', id: 'ownerPage' },
     h('div', { class: 'home-top' }, h('a', { class: 'btn btn-ghost btn-sm', href: '#/', style: 'text-decoration:none' }, ...icl(IC.back, tr('Loyihalar'))),

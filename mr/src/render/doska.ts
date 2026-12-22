@@ -167,7 +167,7 @@ export class Doska {
       if (!yangi && turi !== k.tur) k.el.classList.add('kir');
     }
     if (tinch()) { o.x.x = j.x; o.y.x = j.y; }
-    if (k.tur === 'kutish') { if (!o.nur) { const q = o, yon = (k.yana ?? []).map(y => this.sim.nur([`${k.key}+${y}`], { davom: true })), asosiy = this.sim.nur([...this.avlod(k.ota), k.key], { davom: true, ramka: () => { const [x, y] = this.ekran(q.x.x, q.y.x), z = this.cam.k; return { x, y, w: q.j.w * z, h: RH * z, r: 12 * z }; } }); o.nur = () => { asosiy(); for (const f of yon) f(); }; } }
+    if (k.tur === 'kutish') { if (!o.nur) { const q = o, yon = (k.yana ?? []).map(y => this.sim.nur([`${k.key}+${y}`], { davom: true })), asosiy = this.sim.nur([...this.avlod(k.ota), k.key], { davom: true, ramka: () => { const [x, y] = this.ekran(q.x.x, q.y.x), z = this.cam.k; const e = q.ich?.querySelector<HTMLElement>('.rs-bur'); return { x, y, w: q.j.w * z, h: RH * z, r: 12 * z, kes: e ? [e.offsetWidth * z, e.offsetHeight * z] : null }; } }); o.nur = () => { asosiy(); for (const f of yon) f(); }; } }
     else { o.nur?.(); o.nur = null; }
   }
   private qoshmaOl(key: string, q: Q, darhol: boolean): void {

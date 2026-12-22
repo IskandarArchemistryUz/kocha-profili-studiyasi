@@ -1,9 +1,14 @@
 /**
  * Master reja ichidagi Koʻchasoz oynasi (12.11, egasi maketni maʼqulladi: «Master reja ↔ Koʻchasoz: koʻcha profili oynasi»).
- * Oʻrtada Koʻchasoz B (Kesim · Reja · 3D) — `kochasoz.html?embed` ramkada; oʻngda tekshiruv (ShNQ 2.07.01-23, checkProfile)
- * va qoʻllanadigan joy; pastda «Bekor qilish» / «Master rejaga qoʻllash». Koʻchasoz har oʻzgarishni postMessage bilan yuboradi.
+ * Oʻrtada Koʻchasoz B (Kesim · Reja · 3D) — `kochasoz.html?embed` ramkada. Koʻchasoz har oʻzgarishni postMessage bilan yuboradi.
+ * 22.12 (egasi: bir xil va sodda koʻrinish): oʻngdagi toʻrtinchi ustun olib tashlandi — chizmaga joy ochildi. Tekshiruv (ShNQ 2.07.01-23,
+ * checkProfile) holati, qoʻllanadigan joy va «Master rejaga qoʻllash» bitta pastki qatorda; tekshiruvning oʻzi holat bosilsa ochiladi.
+ * Oyna koʻcha bosib turilgan joydan (`from`) yoki bosilgan tugmadan oʻsib chiqadi.
  */
+import './kswin.css';
 import { h, IC, svgIcon, fmt } from './dom';
+import { kolba } from './kolba';
+import { RANG } from './parda';
 import { tr, tf } from '../i18n';
 import { CATS, checkProfile, profileWidth, type Profile } from '../core/profiles';
 import { ksToProfile, prepKochasoz, openInKochasoz, type KsEl } from '../kochasoz/fromMr';
@@ -24,9 +29,11 @@ export interface KsWinOpts {
   onApply: (p: Profile, streets: string[], scope: KsScope) => void;
   /** Koʻchasozni toʻliq oynada ochish (eski yoʻl — saqlanadi) */
   name: string;
+  /** oyna shu nuqtadan ochiladi (koʻcha bosib turilgan joy), ekran koordinatasida */
+  from?: { x: number; y: number };
 }
 
-interface KsSt { els: KsEl[]; sk?: string; uk?: string; rl?: number }
+interface KsSt { els: KsEl[]; sk?: string; uk?: string; rl?: number; /** roʻyxatdan boshqa tayyor kesim olingan boʻlsa — uning nomi */ nom?: string }
 
 let open: HTMLElement | null = null;
 
@@ -40,30 +47,38 @@ export function scopeTarget(o: Pick<KsWinOpts, 'base' | 'label' | 'street' | 'sa
 
 export function openKsWindow(o: KsWinOpts): void {
   open?.remove();
-  prepKochasoz(o.base, `${o.label} · ${o.base.name}`);
+  prepKochasoz(o.base);   // sarlavhada — koʻcha raqami, chap panelda — profil nomi
   const W0 = profileWidth(o.base);
   let st: KsSt | null = null, dirty = false, first = '', scope: KsScope = 'one';
   const prev = document.activeElement as HTMLElement | null;
 
-  const checks = h('div', { class: 'ksw-chk', id: 'kswChk' });
-  const status = h('span', { class: 'ksw-st', id: 'kswSt' });
-  const applyBtn = h('button', { class: 'btn btn-primary ksw-go', id: 'kswApply', type: 'button', disabled: true }, tr('Master rejaga qoʻllash')) as HTMLButtonElement;
-  const scopeBox = h('div', { class: 'ksw-scope', role: 'radiogroup', 'aria-label': tr('Qoʻllanadigan joy') });
-  const conv = (): Profile | null => (st?.els?.length ? ksToProfile(st, o.base, 'tmp', o.base.name) : null);
+  const status = h('span', { class: 'ksw-st', id: 'kswSt', role: 'status' });
+  const applyBtn = h('button', { class: 'btn ksw-go', id: 'kswApply', type: 'button', disabled: true }, tr('Master rejaga qoʻllash')) as HTMLButtonElement;
+  const scopeBox = h('div', { class: 'seg ksw-scope', role: 'radiogroup', 'aria-label': tr('Qoʻllanadigan joy') });
+  /** roʻyxatdan boshqa kesim olinsa, profil oʻsha kesim nomini oladi */
+  const base = (): Profile => (st?.nom ? { ...o.base, name: st.nom } : o.base);
+  const conv = (): Profile | null => (st?.els?.length ? ksToProfile(st, o.base, 'tmp', base().name) : null);
 
+  const holat = h('button', { type: 'button', class: 'ksw-hol', id: 'kswHol', 'aria-expanded': false, 'aria-controls': 'kswRoy', onclick: () => royxat(roy.hidden) });
+  const jami = h('span', { class: 'ksw-r', id: 'kswJami' }), roy = h('div', { class: 'ksw-roy', id: 'kswRoy', role: 'group', 'aria-label': tr('Tekshiruv'), hidden: true });
+  const checks = h('div', { class: 'ksw-chk', id: 'kswChk' }, holat, jami, roy);
+  const royxat = (och: boolean): void => { roy.hidden = !och; holat.setAttribute('aria-expanded', String(och)); };
   const row = (ok: boolean | 'warn', text: string, tag: string) => h('div', { class: 'ksw-r' }, h('i', { class: ok === true ? 'ok' : ok === 'warn' ? 'warn' : 'bad' }), h('span', {}, text), h('span', { class: 'num' }, tag));
   function renderChecks(): void {
-    const p = conv() ?? o.base, iss = checkProfile(p), W = profileWidth(p), cat = CATS[p.cat];
-    checks.replaceChildren(
+    const p = conv() ?? o.base, iss = checkProfile(p), W = profileWidth(p), cat = CATS[p.cat], teng = Math.abs(W - W0) < 0.01, jadval = /\d+-jadval/.exec(cat.clause)?.[0] ?? '2.07.01-23';
+    holat.replaceChildren(h('i', { class: iss.length ? 'bad' : 'ok' }), h('span', {}, iss.length ? tf('${n} ta chetlanish', { n: iss.length }) : tr('Meʼyorga mos')), svgIcon('<path d="M7 14l5-5 5 5"/>'));
+    holat.title = `${tr('Tekshiruv')}: ${cat.name}`;
+    jami.replaceChildren(h('i', { class: teng ? 'ok' : 'warn' }), h('span', { class: 'num' }, `${fmt(W, 1)} / ${fmt(W0, 1)} m`)); jami.title = tr('Jami = qizil chiziqlar orasi');
+    roy.replaceChildren(
       row(true, cat.name, o.intl ? tr('andoza') : 'ShNQ'),
-      ...(iss.length ? iss.map(x => row(false, `${x.what}: ${x.value}`, x.norm)) : [row(true, tr('Meʼyorga mos.'), /\d+-jadval/.exec(cat.clause)?.[0] ?? '2.07.01-23')]),
-      row(Math.abs(W - W0) < 0.01 ? true : 'warn', tr('Jami = qizil chiziqlar orasi'), `${fmt(W, 1)} / ${fmt(W0, 1)}`));
+      ...(iss.length ? iss.map(x => row(false, `${x.what}: ${x.value}`, x.norm)) : [row(true, tr('Meʼyorga mos.'), jadval)]),
+      row(teng ? true : 'warn', tr('Jami = qizil chiziqlar orasi'), `${fmt(W, 1)} / ${fmt(W0, 1)}`));
     status.textContent = dirty ? tr('Oʻzgarishlar Master rejaga qoʻllanmagan') : tr('Oʻzgarish yoʻq');
-    applyBtn.disabled = !st?.els?.length;
+    applyBtn.disabled = !st?.els?.length; applyBtn.classList.toggle('btn-primary', dirty);
   }
   function renderScope(): void {
-    const opts: [KsScope, string][] = [['one', tf('Faqat ${name}', { name: o.label })], ['all', tf('Shu profildagi barcha koʻchalar (${n})', { n: o.same.length })], ['tpl', tr('Yangi andoza sifatida saqlash')]];
-    scopeBox.replaceChildren(...opts.map(([k, t]) => h('button', { type: 'button', role: 'radio', class: 'ksw-opt', 'data-scope': k, 'aria-checked': String(scope === k), onclick: () => { scope = k; renderScope(); } }, t)));
+    const n = o.same.length, opts: [KsScope, string, string][] = [['one', tf('Faqat ${name}', { name: o.label }), ''], ...(n > 1 ? [['all', tf('Hammasi (${n})', { n }), tf('Shu profildagi barcha koʻchalar (${n})', { n })] as [KsScope, string, string]] : []), ['tpl', tr('Yangi andoza'), tr('Yangi andoza sifatida saqlash')]];
+    scopeBox.replaceChildren(...opts.map(([k, t, izoh]) => h('button', { type: 'button', role: 'radio', 'data-scope': k, 'aria-checked': String(scope === k), title: izoh || null, onclick: () => { scope = k; renderScope(); } }, t)));
   }
 
   const frame = h('iframe', { class: 'ksw-frame', id: 'kswFrame', src: './kochasoz.html?embed=1#/b', title: tr('Koʻchasoz: kesim muharriri') }) as HTMLIFrameElement;
@@ -72,37 +87,33 @@ export function openKsWindow(o: KsWinOpts): void {
     const d = e.data as { type?: string; st?: KsSt };
     if (d?.type !== 'ks-street' || !Array.isArray(d.st?.els)) return;
     const sig = JSON.stringify(d.st!.els);
-    if (!st) first = sig;
+    if (!st) { first = sig; card.classList.add('tayyor'); }
     dirty = sig !== first;
     st = d.st!; renderChecks();
   }
   function close(): void { window.removeEventListener('message', onMsg); document.removeEventListener('keydown', onKey, true); ov.remove(); if (open === ov) open = null; prev?.focus?.(); }
-  function onKey(e: KeyboardEvent): void { if (e.key === 'Escape' && document.activeElement !== frame) { e.stopPropagation(); close(); } }
+  function onKey(e: KeyboardEvent): void { if (e.key !== 'Escape' || document.activeElement === frame) return; e.stopPropagation(); if (!roy.hidden) { royxat(false); holat.focus(); } else close(); }
   applyBtn.onclick = () => {
     const p = conv(); if (!p) return;
-    const t = scopeTarget(o, scope);
+    const t = scopeTarget({ ...o, base: base() }, scope);
     o.onApply({ ...p, id: t.id, name: t.name }, t.streets, scope); close();
   };
 
   const card = h('div', { class: 'ksw-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('Koʻchasoz') },
     h('div', { class: 'ksw-hd' },
-      h('span', { class: 'ksw-chip' }, h('i'), tr('Koʻchasoz')),
-      h('b', {}, `${o.label} · ${tr('profil')}`),
-      h('span', { class: 'ksw-sub' }, tr('Master rejadan ochildi · qizil chiziqlar orasi'), ' ', h('span', { class: 'num' }, `${fmt(W0, 1)} m`)),
+      h('span', { class: 'ksw-chip' }, h('i'), tr('Koʻchasoz')), h('b', {}, o.label),
       h('span', { class: 'sp' }),
       h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'kswFull', title: tr('Koʻchasozni toʻliq oynada ochish (Master rejadan chiqiladi)'), onclick: () => openInKochasoz(o.base, o.name) }, tr('Toʻliq oyna')),
-      h('button', { type: 'button', class: 'btn icon-btn', id: 'kswX', 'aria-label': tr('Yopish'), onclick: () => close() }, svgIcon(IC.x))),
-    h('div', { class: 'ksw-bd' }, frame,
-      h('aside', { class: 'ksw-side' },
-        h('div', { class: 'ksw-h' }, tr('Tekshiruv')), checks,
-        h('div', { class: 'ksw-lbl' }, tr('Qoʻllanadigan joy')), scopeBox,
-        h('div', { class: 't-small' }, tr('Qoʻllangach: sahnadagi koʻcha, yongʻin va transport tekshiruvlari, «Koʻcha profili» varagʻi yangilanadi.')))),
-    h('div', { class: 'ksw-ft' }, status,
+      h('button', { type: 'button', class: 'btn icon-btn', id: 'kswX', 'aria-label': tr('Yopish'), title: tr('Yopish'), onclick: () => close() }, svgIcon(IC.x))),
+    h('div', { class: 'ksw-bd' }, frame, h('div', { class: 'ksw-yuk', 'aria-hidden': 'true' }, kolba(RANG.ks, 56))),
+    h('div', { class: 'ksw-ft' }, checks, status, h('span', { class: 'sp' }), scopeBox,
       h('button', { type: 'button', class: 'btn ksw-no', id: 'kswCancel', onclick: () => close() }, tr('Bekor qilish')), applyBtn));
-  const ov = h('div', { class: 'ksw', id: 'ksWin', onclick: (e: Event) => { if (e.target === ov) close(); } }, card);
+  const ov = h('div', { class: 'ksw', id: 'ksWin', onclick: (e: Event) => { if (e.target === ov) close(); else if (!roy.hidden && !checks.contains(e.target as Node)) royxat(false); } }, card);
   window.addEventListener('message', onMsg);
   document.addEventListener('keydown', onKey, true);
   renderScope(); renderChecks();
   document.body.append(ov); open = ov;
+  { const b = prev instanceof HTMLButtonElement ? prev.getBoundingClientRect() : null, q = o.from ?? (b?.width ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null), r = card.getBoundingClientRect();
+    if (q) { card.style.transformOrigin = `${Math.round(q.x - r.left)}px ${Math.round(q.y - r.top)}px`; card.classList.add('nuqtadan'); } }
   (card.querySelector('#kswX') as HTMLElement).focus();
 }

@@ -188,3 +188,23 @@ body.home{margin:0;background:var(--page);font-size:15px;line-height:1.5}
   .st .flang{justify-content:flex-start}
 }
 @media (prefers-reduced-motion:reduce){.st .eco,.st .flow{animation:none}.st .iso .bl{transition:none}html{scroll-behavior:auto}}
+
+/* ——— BIR XIL KOʻRINISH (22.12): «Batafsil», «Narxlar batafsil» va «Atamalar» yangi bosh sahifa bilan bir xil —
+   bitta sarlavha qatori (xizmatlar roʻyxati bosh sahifada va pastki qatorda), oq fon, soyasiz chiziqli karta, 12 px burchakli tugma ——— */
+:root{--page:#fff;--hl:#e6e3dc}
+[data-theme="dark"]{--page:#111112;--hl:#2c2c30}
+:root body.site{--sh-card:0 0 0 1px var(--hl);--sh-float:0 0 0 1px var(--hl);--sh-pop:0 0 0 1px var(--hl)}
+.st header.nav{height:72px;gap:28px;padding:0 48px;border-bottom:0;background:color-mix(in srgb,var(--page) 90%,transparent)}
+.st header.nav .sp{order:-1}.st header.nav .brand{order:-2}
+.st header.nav nav a:not([href="narxlar.html"]),.st header.nav>.cta{display:none}
+.st header.nav nav a,.st header.nav .ghost{font-size:14px;font-weight:400;color:var(--muted)}.st header.nav nav a:hover,.st header.nav .ghost:hover,.st header.nav nav a[aria-current=page]{color:var(--ink)}
+.st header.nav .lang>button{height:32px;padding:0;background:none;font:400 14px var(--sans);color:var(--muted)}.st header.nav .lang>button:hover{color:var(--ink)}.st header.nav .lang>button>svg{display:none}
+.st header.nav .icbtn{width:24px;height:24px;background:none;color:var(--muted)}.st header.nav .icbtn:hover{color:var(--ink)}
+.lang .menu{box-shadow:0 0 0 1px var(--hl)}
+body.home .st .eyebrow{display:none}
+.st .cta{height:48px;padding:0 22px;border-radius:12px;font-size:15px}
+.st .card,.cardx,.st .shot,.st .pcard,.st .pempty,.st details.old{border-radius:16px;box-shadow:0 0 0 1px var(--hl)}
+.st .foot{border-top:1px solid var(--hl);background:transparent;padding:28px 48px}
+@media (max-width:1100px){.st header.nav{padding:0 24px;gap:20px}.st .foot{padding:24px}}
+/* fikr tugmasi (js/fikr.js) — xizmatlardagidek */
+html body #kbBtn.c{right:14px;bottom:14px;width:36px;height:36px;border:0;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--hl);opacity:1}html body #kbBtn.c:hover{background:var(--surface);box-shadow:0 0 0 1px var(--muted)}

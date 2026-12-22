@@ -6,9 +6,9 @@
  * Koʻcha uchidagi belgi — Street.ends (a — oʻqning boshi, b — oxiri); aylanma — Project.rounds (chorraha markazi).
  * Sahnada bitta tekis disk / halqa (yengil), kvartal chegarasidan (qizil chiziq) ayriladi.
  */
-import type { Project, Street, RoundKind } from './doc';
+import type { Project, Round, Street, RoundKind } from './doc';
 import { frame, type XY } from './geo';
-import { profileById } from './profiles';
+import { profileById, profileWidth } from './profiles';
 
 export type EndKind = 'aylana' | 'maydon' | 'T';
 export const TURN_R = 15, TURN_SQ = 20, WALK = 2.5;
@@ -85,19 +85,12 @@ export function endShapes(doc: Project): EndShape[] {
   return out;
 }
 
-/** Koʻcha uchini almashtirish (yoʻq → aylana → maydon → yoʻq) uchun patch */
-/** Uchdagi belgi navbati: yoʻq → aylana → 20 × 20 → (UA: T 12 × 4) → yoʻq */
-export function nextEnd(s: Street, end: 'a' | 'b', ua = false): Partial<Street> {
-  const cur = s.ends?.[end], nx: EndKind | undefined = cur === undefined ? 'aylana' : cur === 'aylana' ? 'maydon' : cur === 'maydon' && ua ? 'T' : undefined;
-  const ends = { ...(s.ends ?? {}), [end]: nx }; if (!nx) delete ends[end];
-  return { ends: Object.keys(ends).length ? ends : undefined };
-}
-
 /** Chorrahalar: ≥ 2 loyiha koʻchasi oʻqlari uchrashadigan nuqtalar (aylanma qoʻyish uchun nomzodlar) */
 export function junctions(doc: Project): XY[] {
   const fr = frame(doc.origin), ax = doc.streets.map(s => s.axis.map(fr.toLocal)), out: XY[] = [];
   const add = (p: XY) => { if (!out.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < 8)) out.push(p); };
-  ax.forEach((A, i) => [A[0], A[A.length - 1]].forEach(p => { if (ax.some((B, j) => j !== i && B.some((q, k) => k + 1 < B.length && segD(p, q, B[k + 1]) <= 2))) add(p); }));
+  // oʻq nuqtasi (uchi yoki burilishi) boshqa oʻq ustida: kesmalar aynan nuqtada tegadi, pastdagi kesishuv hisobi buni koʻrmaydi
+  ax.forEach((A, i) => A.forEach(p => { if (ax.some((B, j) => j !== i && B.some((q, k) => k + 1 < B.length && segD(p, q, B[k + 1]) <= 2))) add(p); }));
   // oʻqlar kesishuvi (X chorraha)
   for (let i = 0; i < ax.length; i++) for (let j = i + 1; j < ax.length; j++) for (let k = 0; k + 1 < ax[i].length; k++) for (let m = 0; m + 1 < ax[j].length; m++) {
     const a = ax[i][k], b = ax[i][k + 1], c = ax[j][m], d = ax[j][m + 1], den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(den) < 1e-9) continue;
@@ -108,11 +101,24 @@ export function junctions(doc: Project): XY[] {
 }
 
 /**
- * Bosilgan nuqtaga eng yaqin joy (≤ maxD m): chorraha yoki berk koʻcha uchi — aylanmani tanlab qoʻyish uchun (31.10).
+ * Sahnada bosiladigan tugunlar (22.12): koʻcha uchlari va chorrahalar — burilish joyi va aylanma shu yerda tanlanadi (ui/kochatugun.ts).
+ * Berk boʻlmay qolgan uchda belgi, chorrahasi yoʻqolgan joyda aylanma turgan boʻlsa — ular ham tugun, aks holda olib tashlab boʻlmaydi.
+ * id: uch — koʻcha va uchi; chorraha — joyi (aylanma qoʻyilsa ham oʻzgarmaydi). half — koʻcha kengligining yarmi, m.
  */
-export function nearestSpot(doc: Project, p: XY, maxD = 25): { t: 'jn'; at: XY } | { t: 'end'; sid: string; end: 'a' | 'b'; at: XY } | null {
-  let best: { t: 'jn'; at: XY } | { t: 'end'; sid: string; end: 'a' | 'b'; at: XY } | null = null, bd = maxD;
-  for (const q of junctions(doc)) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = { t: 'jn', at: q }; } }
-  for (const e of deadEnds(doc)) { const d = Math.hypot(e.p[0] - p[0], e.p[1] - p[1]); if (d < bd) { bd = d; best = { t: 'end', sid: e.sid, end: e.end, at: e.p }; } }
-  return best;
+export type StNode = { id: string; p: XY; half: number } & ({ t: 'end'; sid: string; end: 'a' | 'b'; len: number; dead: boolean; has?: EndKind; narrow?: boolean } | { t: 'jn'; sids: string[]; round?: Round });
+export function streetNodes(doc: Project): StNode[] {
+  const fr = frame(doc.origin), half = (s: Street): number => profileWidth(profileById(s.profile)) / 2, by = new Map(doc.streets.map(s => [s.id, s])), out: StNode[] = [];
+  for (const e of deadEnds(doc)) out.push({ t: 'end', id: `u:${e.sid}:${e.end}`, sid: e.sid, end: e.end, p: e.p, half: half(by.get(e.sid)!), len: e.len, dead: true, has: e.has, narrow: e.narrow });
+  for (const s of doc.streets) for (const end of ['a', 'b'] as const) {
+    const id = `u:${s.id}:${end}`; if (!s.ends?.[end] || s.axis.length < 2 || out.some(n => n.id === id)) continue;
+    out.push({ t: 'end', id, sid: s.id, end, p: fr.toLocal(end === 'a' ? s.axis[0] : s.axis[s.axis.length - 1]), half: half(s), len: 0, dead: false, has: s.ends[end] });
+  }
+  const rounds = (doc.rounds ?? []).map(r => ({ r, p: fr.toLocal(r.at) })), band = new Set<string>();
+  const add = (p: XY, id: string, round?: Round): void => {
+    const st = doc.streets.filter(s => { const a = s.axis.map(fr.toLocal); return a.some((q, k) => k + 1 < a.length && segD(p, q, a[k + 1]) <= 8); });
+    out.push({ t: 'jn', id, p, sids: st.map(s => s.id), half: Math.max(6, ...st.map(half)), ...(round ? { round } : {}) });
+  };
+  for (const p of junctions(doc)) { const r = rounds.find(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 8); if (r) band.add(r.r.id); add(p, `c:${Math.round(p[0])}:${Math.round(p[1])}`, r?.r); }
+  for (const q of rounds) if (!band.has(q.r.id)) add(q.p, `r:${q.r.id}`, q.r);
+  return out;
 }

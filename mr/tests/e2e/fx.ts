@@ -126,3 +126,14 @@ export async function sceneSettings(page: Page): Promise<void> {
   await page.locator('#prefPop').click(); await page.locator('#setOpen').click(); await page.locator('#setNav-korinish').click();
 }
 export async function closeSettings(page: Page): Promise<void> { if (await page.locator('#settings').count()) await page.locator('#setClose').click(); }
+
+/** 22.12: Koʻchalar qadamida yorliq yoʻq — «Toʻr» tugmasi blokni ochadi va yopadi */
+export async function tor(page: Page, ochiq = true): Promise<void> {
+  const b = page.locator('[data-ktab=tor]'); await b.waitFor();
+  if (((await b.getAttribute('aria-pressed')) === 'true') !== ochiq) await b.click();
+}
+/** 22.12: yangi koʻcha profili chizish boshlangach tanlanadi: roʻyxat ochiladi, id berilsa — tanlanadi va chizish davom etadi */
+export async function chizProfil(page: Page, id?: string): Promise<void> {
+  await page.locator('#drawStreet').click(); await page.locator('.panel .pf-q[data-ktab=prof]').click(); await page.locator('#profNarvon').waitFor();
+  if (id) await page.locator(`[data-prof=${id}]`).click();
+}

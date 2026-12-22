@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { blankProject, migrate, type Project } from '../../src/core/doc';
 import { frame, type XY } from '../../src/core/geo';
-import { deadEnds, endShapes, junctions, nextEnd } from '../../src/core/streetends';
+import { deadEnds, endShapes, junctions, streetNodes } from '../../src/core/streetends';
 import { computePlan } from '../../src/core/plan';
 import { RULES } from '../../src/norms/rules';
 
@@ -24,8 +24,7 @@ describe('Berk koʻcha oxiri va aylanmalar (31.10)', () => {
   it('57-band: burilish joyi yoʻq — fail; aylana qoʻyilsa — pass; 106-band (150 m) — faqat berk tor koʻchaga', () => {
     const r = RULES.find(x => x.id === 'dead-end-57')!, d = mk();
     expect(r.evaluate({} as any, d).status).toBe('fail');
-    d.streets[1] = { ...d.streets[1], ...nextEnd(d.streets[1], 'b') };
-    expect(d.streets[1].ends?.b).toBe('aylana');
+    d.streets[1] = { ...d.streets[1], ends: { b: 'aylana' } };
     expect(r.evaluate({} as any, d).status).toBe('pass');
     const long = mk(160); long.site = { rings: [[[-100, -80], [100, -80], [100, 200], [-100, 200]].map(p => frame(long.origin).toGeo(p as XY))] } as any;
     long.streets[1] = { ...long.streets[1], ends: { b: 'maydon' } };
@@ -46,6 +45,32 @@ describe('Berk koʻcha oxiri va aylanmalar (31.10)', () => {
     const d = mk(); expect(junctions(d).length).toBe(1);
     const fr = frame(d.origin); d.streets.push({ id: 's3', axis: [fr.toGeo([50, -90]), fr.toGeo([50, 90])], profile: 'mahalla-15' });
     expect(junctions(d).length).toBe(2);
+  });
+  it('chorraha aynan oʻq nuqtasida boʻlsa ham topiladi (22.12)', () => {
+    const d = mk(), fr = frame(d.origin), g = (x: number, y: number) => fr.toGeo([x, y] as XY);
+    d.streets = [{ id: 'a', axis: [g(-90, 0), g(90, 0)], profile: 'mahalla-15' }, { id: 'b', axis: [g(-40, -70), g(-40, 0), g(-60, 60)], profile: 'mahalla-15' }];
+    const j = junctions(d); expect(j.length).toBe(1); expect(Math.hypot(j[0][0] + 40, j[0][1])).toBeLessThan(.5);
+  });
+});
+
+describe('Sahnadagi tugunlar (22.12): burilish joyi va aylanma koʻchaning oʻzida', () => {
+  it('berk uch va chorraha — bittadan tugun; burilish joyi yoʻq uch belgilanadi', () => {
+    const n = streetNodes(mk());
+    expect(n.map(x => x.t).sort()).toEqual(['end', 'jn']);
+    const u = n.find(x => x.t === 'end')!, c = n.find(x => x.t === 'jn')!;
+    expect(u).toMatchObject({ id: 'u:s2:b', sid: 's2', end: 'b', dead: true, half: 7.5 }); expect((u as any).has).toBeUndefined();
+    expect(c).toMatchObject({ sids: ['s1', 's2'], half: 7.5 }); expect((c as any).round).toBeUndefined();
+  });
+  it('aylanma qoʻyilsa ham chorraha tuguni oʻsha: id oʻzgarmaydi', () => {
+    const d = mk(), id = streetNodes(d).find(x => x.t === 'jn')!.id;
+    d.rounds = [{ id: 'r1', at: frame(d.origin).toGeo([0, 0]), r: 14 }];
+    const j = streetNodes(d).filter(x => x.t === 'jn'); expect(j.length).toBe(1); expect(j[0].id).toBe(id); expect((j[0] as any).round.r).toBe(14);
+  });
+  it('koʻcha yoʻlga ulangach qolgan belgi ham, chorrahasi yoʻqolgan aylanma ham tugun boʻlib qoladi — aks holda olib boʻlmaydi', () => {
+    const d = mk(), fr = frame(d.origin);
+    d.streets = [{ ...d.streets[0], ends: { a: 'aylana' } }]; d.rounds = [{ id: 'r9', at: fr.toGeo([30, 0]), r: 8 }];
+    const n = streetNodes(d); expect(n.map(x => x.id).sort()).toEqual(['r:r9', 'u:s1:a']);
+    expect(n.find(x => x.t === 'end')).toMatchObject({ dead: false, has: 'aylana' });
   });
 });
 

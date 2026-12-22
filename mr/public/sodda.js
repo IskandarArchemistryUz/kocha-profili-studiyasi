@@ -32,9 +32,9 @@
   function bolakAsl(b) { var v = b && bitta(b), m; if (!b || v != null) return v || b; m = /^(\P{L}*\d\P{L}*)(\p{L}.*)$/u.exec(b); v = m && bitta(m[2]); return v == null ? b : m[1] + v; }   /* «≥ 112 places» → «≥ 112 oʻrin» */
 
   /* doim tushuntirish boʻlgan joylar */
-  var DOIM = '.ks-dd-wrap+.t-foot,.sp-lead,.how,.pw-in>.lead,.pw-in>.note,.home>.t-small,.joy-fhint,.dkw-lead,.bkp-lead,.chk .src,.t-small.clamp,#info>label,[data-sd=dk] #card>.lead[style*="13px"],[data-sd=ys] #sub,.joy-place,.ch-lv>span,.ch-lvn,.menu-col .mi>span,.um-col .mi>span,.ap-sub,.kd-lead,.set-lead,.set-k>span,.esk-cap>span,.esk-note,.note.warn>b+div,#regLegend';
+  var DOIM = '.ks-dd-wrap+.t-foot,.sp-lead,.how,.pw-in>.lead,.pw-in>.note,.home>.t-small,.joy-fhint,.dkw-lead,.bkp-lead,.chk .src,.t-small.clamp,#info>label,[data-sd=dk] #card>.lead[style*="13px"],[data-sd=ys] #sub,.joy-place,.ch-lv>span,.ch-lvn,.menu-col .mi>span,.um-col .mi>span,.ap-sub,.kd-lead,.set-lead,.set-k>span,.esk-cap>span,.esk-note,.note.warn>b+div,#regLegend,.dkj .ah>p';
   /* tekshirib olinadigan joylar: gap boʻlsa — izoh, qiymat yoki holat boʻlsa — qoladi */
-  var BALKI = '.t-small,.t-foot,.sub,.note,.bg-note,.norm,.opts,.src,.glabel>span,.gl-note,.mut,.mute,.hintbar,.hint,.sp-body>p,.body>p,[data-sd=ys] .k,.rs-card .tx>span';
+  var BALKI = '.t-small,.t-foot,.sub,.note,.bg-note,.kt-note,.norm,.opts,.src,.glabel>span,.gl-note,.mut,.mute,.hintbar,.hint,.sp-body>p,.body>p,[data-sd=ys] .k,.rs-card .tx>span';
   var QOLSIN = '.warn,.bad,.err,.chip,.empty,.toast,.ctxbadge,[role=alert],[role=status],.num,.v,.price,.grow,.row,[data-izohsiz],[style*=danger]';
   var NORMA = /(ShNQ|QMQ|SanQvaN|SanPiN|KMK|Dizayn-kod|DK|GOST|ISO|EN) ?[\d(]|\d+[¹²³]?[-–]?(band|jadval|ilova)/i;
   var QIYMAT = /^[≥≤≈~+−–-]?\s?\d[\d\s  .,/–-]*\s?(%|m|m²|m³|ga|ta|km|soʻm|mln|mlrd|kishi|dona|tup|soat|yil)?(\s·.*)?$/;
@@ -80,10 +80,11 @@
     'Fayldan ochish': ['Fayl', 'File', 'Файл', 'Archivo', 'Arquivo', 'Fichier', 'Fayl', 'Файл', 'Dosya', 'Файл'],
     'Kesim chizigʻini qoʻyish': ['Kesim qoʻyish', 'Place section', 'Поставить разрез', 'Colocar sección', 'Colocar corte', 'Placer une coupe', 'Kəsik qoy', 'Поставити розріз', 'Kesit koy', 'Қима қою'],
     'Aylanma qoʻyish (sahnada bosing)': ['Aylanma', 'Roundabout', 'Кольцо', 'Glorieta', 'Rotatória', 'Giratoire', 'Dairəvi', 'Кільце', 'Göbek', 'Айналма'],
-    'Shamol oqimi (piyoda sathi)': ['Shamol oqimi', 'Wind flow', 'Ветровой поток', 'Flujo de viento', 'Fluxo de vento', 'Écoulement du vent', 'Külək axını', 'Вітровий потік', 'Rüzgâr akışı', 'Жел ағыны'],
+    'Shamol oqimi (piyoda sathi)': ['Aniq hisob', 'Precise calculation', 'Точный расчёт', 'Cálculo preciso', 'Cálculo preciso', 'Calcul précis', 'Dəqiq hesablama', 'Точний розрахунок', 'Kesin hesap', 'Дәл есеп'],
     'Insolyatsiya xaritasi (uchastka)': ['Insolyatsiya', 'Insolation', 'Инсоляция', 'Asoleamiento', 'Insolação', 'Ensoleillement', 'İnsolyasiya', 'Інсоляція', 'Güneşlenme', 'Инсоляция'],
     'Uchlarini yoʻllarga ulash': ['Uchlarni ulash', 'Connect ends', 'Соединить концы', 'Conectar extremos', 'Conectar pontas', 'Raccorder les bouts', 'Ucları birləşdir', 'Зʼєднати кінці', 'Uçları bağla', 'Ұштарды қосу'],
-    'Daraxtlar reyestridan yuklash': ['Reyestrdan yuklash', 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    'Daraxtlar reyestridan yuklash': ['Yuklash', 'Load', 'Загрузить', 'Cargar', 'Carregar', 'Charger', 'Yüklə', 'Завантажити', 'Yükle', 'Жүктеу'],
+    'Daraxtlar reyestrini yangilash': ['Yangilash', 'Refresh', 'Обновить', 'Actualizar', 'Atualizar', 'Actualiser', 'Yenilə', 'Оновити', 'Yenile', 'Жаңарту'],
     'Toifani qoʻlda oʻzgartirish': ['Qoʻlda tanlash', 'Set manually', 'Выбрать вручную', 'Elegir a mano', 'Escolher à mão', 'Choisir à la main', 'Əl ilə seç', 'Вибрати вручну', 'Elle seç', 'Қолмен таңдау'],
     'OSM dan yangilash': ['Yangilash', 'Refresh', 'Обновить', 'Actualizar', 'Atualizar', 'Actualiser', 'Yenilə', 'Оновити', 'Yenile', 'Жаңарту'],
     'OSM dan aniqlanmoqda…': ['Aniqlanmoqda…', 'Detecting…', 'Определение…', 'Detectando…', 'Detectando…', 'Détection…', 'Müəyyən edilir…', 'Визначення…', 'Algılanıyor…', 'Анықталуда…'],
@@ -119,7 +120,7 @@
   }
 
   /* bitta qatorda izoh va qiymat aralash boʻlsa, faqat izoh boʻlagi yashirinadi */
-  var BOLAK = [['.rs-card .tx>span', /^(.*· )(\d[^·]*|bepul|free|бесплатно|gratis|grátis|gratuit|pulsuz|безкоштовно|ücretsiz|тегін)$/, 1], ['#ks .lbl', /^(.+?)( · [\d.][\d.–-]*)$/, 2], ['#ks .lim>span', /^(.+?)( \([\d.]+\))$/, 2], ['#hint', /^([^.·]{8,})([.·] .*)$/, 2], ['.bg-note', /^([^—]+?)( — .*)$/, 2, /^Xaritada /], ['[data-sd=dk] #card>.lead', /^([^.]{12,}\.)( .+)$/, 2], ['.kt-hint', /^(\s*[^.]+\.)( .+)$/, 2], ['.pw-card .meta,.bkp-t,.dkw-t,.home .card>.t-small', /^([^\d·]+: )(\d.*)$/, 1]];
+  var BOLAK = [['.rs-card .tx>span', /^(.*· )(\d[^·]*|bepul|free|бесплатно|gratis|grátis|gratuit|pulsuz|безкоштовно|ücretsiz|тегін)$/, 1], ['#ks aside:last-of-type>div:first-child>.lbl:first-child', /^(.+?)( · .+)$/, 2], ['#ks .lbl', /^(.+?)( · [\d.][\d.–-]*)$/, 2], ['#ks .lim>span', /^(.+?)( \([\d.]+\))$/, 2], ['#hint', /^([^.·]{8,})([.·] .*)$/, 2], ['.bg-note', /^([^—]+?)( — .*)$/, 2, /^Xaritada /], ['[data-sd=dk] #card>.lead', /^([^.]{12,}\.)( .+)$/, 2], ['.kt-hint', /^(\s*[^.]+\.)( .+)$/, 2], ['.pw-card .meta,.bkp-t,.dkw-t,.home .card>.t-small', /^([^\d·]+: )(\d.*)$/, 1]];
   function bolak(e, re, k, uz) {
     if (e.querySelector('.sd-b') || e.closest(MAKET) || (uz && !uz.test(asl(e.textContent)))) return; var n = [].filter.call(e.childNodes, function (c) { return c.nodeType === 3 && c.nodeValue.trim(); })[0], m = n && n.nodeValue.replace(/\s+/g, ' ').match(re), u; if (!m) return;
     u = til() !== 'uz' && asl(n.nodeValue).match(re); e.sdOz = u ? u[3 - k].trim() : '';   /* ochiq qolgan boʻlakning oʻzbekchasi */
@@ -163,13 +164,14 @@
   var pf = null, kt = 0, kim = null;
   function yop() { clearTimeout(kt); kim = null; if (pf) { pf.remove(); pf = null; } }
   function izohi(t) {
+    var oz = t.closest('button[title],a[title]'); if (oz && !oz.querySelector('.sd-iz')) return null;   /* oʻz nomi bor belgi — qator izohi uni toʻsmaydi */
     var q = t.closest('.li,.row,.field,.chk,.tile,label,button,summary,.glabel,.group,.col'); while (q) { var i = q.matches('.group,.col') ? [].filter.call(q.children, function (e) { return e.classList.contains('sd-iz'); }) : [].slice.call(q.querySelectorAll('.sd-iz')); if (!i.length && q.nextElementSibling && q.nextElementSibling.classList.contains('sd-iz')) i = [q.nextElementSibling]; if (i.length) return { q: q, t: i.map(matn).filter(function (v, k, a) { return v && a.indexOf(v) === k; }).join('\n') }; q = q.matches('.group,.col') ? null : q.parentElement && q.parentElement.closest('.li,.row,.field,.group'); }
     return null;
   }
   D.addEventListener('pointerover', function (e) {
     if (e.pointerType === 'touch' || R.classList.contains('izohli') || !e.target.closest) return; var x = izohi(e.target); if (!x) { yop(); return; } if (kim === x.q) return; yop(); kim = x.q;
     kt = setTimeout(function () {
-      if (!x.q.isConnected || D.querySelector('.tip-card')) return; var b = x.q.getBoundingClientRect(); pf = D.createElement('div'); pf.className = 'sd-pf'; pf.setAttribute('role', 'tooltip'); pf.textContent = x.t.length > 320 ? x.t.slice(0, 318) + '…' : x.t; D.body.appendChild(pf);
+      if (!x.q.isConnected || D.querySelector('.tip-card')) return; var b = (x.q.closest('.li') || x.q).getBoundingClientRect(); pf = D.createElement('div'); pf.className = 'sd-pf'; pf.setAttribute('role', 'tooltip'); pf.textContent = x.t.length > 320 ? x.t.slice(0, 318) + '…' : x.t; D.body.appendChild(pf);
       var o = pf.offsetHeight, w = pf.offsetWidth, r = b.right + 12 + w < innerWidth ? b.right + 12 : Math.max(8, b.left - w - 12), y = Math.min(innerHeight - o - 8, Math.max(8, b.top + b.height / 2 - o / 2)); pf.style.left = r + 'px'; pf.style.top = y + 'px';
     }, 550);
   }, { passive: true });
@@ -190,12 +192,14 @@
     b.onclick = function () { var y = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(y)); if (y) och[id] = 1; else delete och[id]; try { localStorage.setItem(YK, JSON.stringify(och)); } catch (e) { /* xotira yopiq */ } };
     return b;
   }
+  /* kichik ekranda Bogʻshunos belgilari bitta qatorga yigʻiladi (sodda.css): barmoq va klaviatura bilan ham ochilsin */
+  function belgi() { var e = D.getElementById('bgLegend'); if (e && !e.hasAttribute('tabindex')) { e.tabIndex = 0; e.setAttribute('aria-label', T(['Belgilar', 'Legend', 'Обозначения', 'Leyenda', 'Legenda', 'Légende', 'Şərti işarələr', 'Умовні позначення', 'Lejant', 'Шартты белгілер'])); } }
   function yigma() {
     if (R.getAttribute('data-sd') !== 'mr') return;
     Object.keys(YIGMA).forEach(function (id) {
       var e = D.getElementById(id), h = e && e.firstElementChild; if (!h || h.classList.contains('sd-yb')) return;
       var n = h.tagName === 'B' ? h : h.querySelector('b'), q = YIGMA[id] && e.querySelector(YIGMA[id]); if (!n) return; if (h === n) h.classList.add('sd-yn');
-      e.insertBefore(yb(id, n.textContent, q && q.textContent, [].map.call(h.querySelectorAll('.chip.warn'), matn).join(' · ')), h);
+      e.insertBefore(yb(id, n.textContent, q && q.textContent.split(' · ')[0], [].map.call(h.querySelectorAll('.chip.warn'), matn).join(' · ')), h);
     });
     var c = D.getElementById('costCls'); if (c && !(c.previousElementSibling && c.previousElementSibling.classList.contains('sd-yb'))) { var s = yb('costSet', T(SOZ)); s.classList.add('sd-ys'); c.parentElement.insertBefore(s, c); }
     [].forEach.call(D.querySelectorAll('.group.reg'), function (r) {   /* mos va baholanmagan qatorlar bittadan sarlavha ostida; holat nomi qatorning oʻzidan (tilga bogʻliq emas) */
@@ -211,12 +215,9 @@
 
   /* «+ Yangi loyiha»: matndagi plyus oʻrniga hamma xizmatdagi bir xil belgi (harakati ham bir xil) */
   var SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="';
-  var ORQAGA = 'M19 12H5M11 6l-6 6 6 6';   /* «Loyihalarim» sahifasidagi strelka (mr/src/ui/dom.ts IC.back) */
   function belgiqil(b, re, d) { var n = b.firstChild; if (!n || n.nodeType !== 3 || !re.test(n.nodeValue)) return; n.nodeValue = n.nodeValue.replace(re, ''); b.insertAdjacentHTML('afterbegin', SVG + d + '"/></svg>'); }
   function plyus() {
     [].forEach.call(D.querySelectorAll('#bkpNew,#dkWin .dkw-new'), function (b) { belgiqil(b, /^\s*\+\s*(?=\S)/, 'M12 5v14M5 12h14'); });
-    [].forEach.call(D.querySelectorAll('#bkpHome'), function (b) { belgiqil(b, /^\s*‹\s*(?=\S)/, ORQAGA); });   /* bosh sahifaga qaytish ham hamma joyda bitta belgi */
-    [].forEach.call(D.querySelectorAll('#pwHome svg path'), function (p) { if (p.getAttribute('d') !== ORQAGA) p.setAttribute('d', ORQAGA); });
   }
 
   /* xizmat nuqtasining nomi tagida chiqadi: qatorni yigʻgan kod nomni oʻzi yozadi (data-nm), statik sahifada (Yershunos) shu yerda olinadi */
@@ -241,7 +242,7 @@
   /* Binokor · Parametrik: «Namuna: …» toʻqqiz marta takrorlanmaydi — bitta sarlavha, qisqa nomlar */
   function namuna() { var g = D.getElementById('ghreset'); if (!g || g.parentElement.querySelector('.sd-nom')) return; var s = D.createElement('span'); s.className = 'sd-nom'; s.textContent = T(['Namunalar', 'Samples', 'Примеры']); g.parentElement.insertBefore(s, g); }
 
-  function bosh() { boqish(D.body); tugma(); eshik(); plyus(); namuna(); yigma(); sarlavhaKeyin(); new MutationObserver(function (m) { var t = false; m.forEach(function (x) { if (x.type === 'attributes') { if (x.target.matches(HAM)) belgila(x.target); return; } if (x.type === 'characterData') { yozuv(x.target); return; } [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 3) { yozuv(n); return; } boqish(n); t = t || n.nodeType === 1; }); }); if (t) { tugma(); eshik(); plyus(); namuna(); yigma(); sarlavhaKeyin(); } }).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); }
+  function bosh() { boqish(D.body); tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); new MutationObserver(function (m) { var t = false; m.forEach(function (x) { if (x.type === 'attributes') { if (x.target.matches(HAM)) belgila(x.target); return; } if (x.type === 'characterData') { yozuv(x.target); return; } [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 3) { yozuv(n); return; } boqish(n); t = t || n.nodeType === 1; }); }); if (t) { tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); } }).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); }
   if (D.body) bosh(); else D.addEventListener('DOMContentLoaded', bosh);
   window.SODDA = { ochiq: ochiq, izohmi: izohmi, asl: oz };
 })();

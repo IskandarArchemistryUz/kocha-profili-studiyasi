@@ -1,4 +1,4 @@
-import { test, expect, rectSite } from './fx';
+import { test, expect, rectSite, tor } from './fx';
 
 /** Sahna yengilligi: geometrik fasad faqat yaqin binolarda (LOD), qayta qurishda GPU geometriyalari oqib ketmaydi */
 test('sahna: LOD va qayta qurishda xotira oqmaydi', async ({ page }) => {
@@ -67,7 +67,7 @@ test('toʻr: uchlarni ulash bilan birga bitta oʻzgarish', async ({ page }) => {
   await page.evaluate(() => { const m = (window as any).__mr, d = m.store.doc, r = d.site.rings[0]; let a = Infinity, b = Infinity, c = -Infinity, e = -Infinity; for (const p of r) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); e = Math.max(e, p[1]); }
     const dx = (c - a) * 20 / 500, dy = (e - b) * 20 / 480; a -= dx; c += dx; b -= dy; e += dy;
     [[[a, b], [c, b]], [[c, b], [c, e]], [[c, e], [a, e]], [[a, e], [a, b]]].forEach(ax => m.store.dispatch({ type: 'addStreet', axis: ax, profile: 'mahalla' })); });
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=tor]'); await page.click('[data-gpre=barselona]');
+  await page.click('[data-step=kocha]'); await tor(page); await page.click('[data-gpre=barselona]');
   const r = await page.evaluate(() => { const m = (window as any).__mr; let n = 0; const off = m.store.subscribe(() => n++);
     (document.querySelector('#gridApply') as HTMLElement).click(); off();
     const d = m.store.doc, grid = d.streets.filter((s: any) => s.gen === 'grid');

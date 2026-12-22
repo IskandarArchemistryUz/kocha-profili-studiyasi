@@ -16,6 +16,7 @@ import { xizmatlarNav } from '../ui/xizmatlar';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { frame } from '../core/geo';
 import { h, svgIcon, toast } from '../ui/dom';
+import { kutYoz } from '../ui/kolba';
 import { tr, tf, setLang } from '../i18n';
 import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
 import { logoSvg } from '../ui/logo';
@@ -171,10 +172,10 @@ function renderKpi(): void {
 }
 const row = (k: string, v: string, tag = '') => h('div', { class: 'bg-row' }, h('span', {}, k), h('b', {}, v, tag ? h('em', { class: 'tag' }, tag) : ''));
 const sec = (t: string) => h('div', { class: 'bg-sec' }, tr(t));
-const note = (t: string) => h('p', { class: 'bg-note' }, t);
+const note = (t: string) => h('p', { class: 'bg-note' }, t), kutNote = (t: string) => h('p', { class: 'bg-note' }, kutYoz(t));
 /** «Keyingi» endi panel pastida (sp-foot); bosqich ichida tugma yoʻq */
 const nextBtn = (_s: Step, _label: string, _en?: boolean): Node => document.createTextNode('');
-function renderStatus(): void { statusEl.hidden = !busy; statusEl.replaceChildren(h('i', { class: 'spin' }), h('span', {}, busy)); }
+function renderStatus(): void { statusEl.hidden = !busy; statusEl.replaceChildren(kutYoz(busy)); }
 
 /* 1. Hudud */
 function stepHudud(): Node[] {
@@ -428,7 +429,7 @@ async function runDesign(): Promise<void> {
   render(); paint();
 }
 function stepVariant(): Node[] {
-  if (!V) return designErr && !busy ? [note(tr('Variantlarni hisoblab boʻlmadi:') + ' ' + designErr), h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'bgReDesign', onclick: () => { designErr = ''; void runDesign(); } }, tr('Qayta urinish'))] : [note(busy || tr('Variantlar hisoblanmoqda…'))];
+  if (!V) return designErr && !busy ? [note(tr('Variantlarni hisoblab boʻlmadi:') + ' ' + designErr), h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'bgReDesign', onclick: () => { designErr = ''; void runDesign(); } }, tr('Qayta urinish'))] : [kutNote(busy || tr('Variantlar hisoblanmoqda…'))];
   return [
     note(tr('Uch xarakter: Saqlovchi, Faol, Tabiiy. Yoʻllar manba–manzil oqimidan, nishab va daraxtlarni hisobga olib quriladi; dastur elementlari qoidalar bilan joylanadi.')),
     note(tr('Tanlangan variant xaritada, tahrirda va albomda bir xil. Har variantning tahrirlari oʻzida saqlanadi.')),
@@ -465,7 +466,7 @@ function stepMods(): Node[] {
   const body: Node[] = [];
   if (cur === 'reja') body.push(...stepReja());
   else if (cur === 'ekish') {
-    if (!PLT) body.push(note(busy || tr('Ekish rejasi hisoblanmoqda…')));
+    if (!PLT) body.push(kutNote(busy || tr('Ekish rejasi hisoblanmoqda…')));
     else { const P = PLT; body.push(
       sec('Mavjud daraxtlar'), row(tr('Saqlanadi'), fmt(P.counts.saqlanadi)), row(tr('Koʻchiriladi (< 40 sm)'), fmt(P.counts.kochiriladi), 'T'), row(tr('Yoʻl suriladi (≥ 40 sm)'), fmt(P.counts.yol_suriladi), 'N'), row(tr('Kesiladi — Ailanthus'), fmt(P.counts.kesiladi), 'T'),
       sec('Yangi ekish'), row(tr('Daraxtlar / buta guruhlari'), `${P.nTrees} / ${P.nShrubs}`), row(tr('Toj qoplami'), `${fmt(P.canopy0, 1)} → ${fmt(P.canopy1, 1)} %`, 'A'), row(tr('Mahalliy turlar'), `${fmt(P.native)} %`), row(tr('Kam suv talab qiladigan'), `${fmt(P.lowWater)} %`),
@@ -473,7 +474,7 @@ function stepMods(): Node[] {
       sec('Turlar'), h('table', { class: 'bg-tab' }, ...P.mix.slice(0, 12).map(x => h('tr', {}, h('td', {}, h('i', {}, x.lat)), h('td', {}, String(x.nNew))))),
       note(tr('Belgilar — AUTOCAD_Library.dwg kutubxonasidan; assortiment — 1979 II-A + POWO. Toj — yetuk holatda (P).'))); }
   } else if (cur === 'assort') body.push(...stepAssort());
-  else if (!MODR) body.push(note(busy || tr('Modullar hisoblanmoqda…')));
+  else if (!MODR) body.push(kutNote(busy || tr('Modullar hisoblanmoqda…')));
   else if (cur === 'kesim') {
     const M = MODR;
     body.push(sec('Kesimlar'), tbl(['Kesim', 'Uzunlik', 'Balandlik', 'Daraxt'], M.kesim.map(k => [k.name, `${fmt(k.len)} m`, `${fmt(k.z0, 1)}…${fmt(k.z1, 1)}`, String(k.trees)])),

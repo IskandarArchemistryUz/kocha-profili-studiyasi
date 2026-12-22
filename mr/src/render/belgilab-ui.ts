@@ -7,6 +7,8 @@
  */
 import './belgilab.css';
 import { h, svgIcon, fmt, toast } from '../ui/dom';
+import { kolba } from '../ui/kolba';
+import { RANG } from '../ui/parda';
 import { tr, tf } from '../i18n';
 import { MARK_COLORS, MAX_MARKS, MAX_TEXT, QUICK, WHOLE_REACH, composite, colorShift, dilate, feather, fitSize, growByChange, isWhole, markCenter, maskPad, outsideChange, readyMarks, share, whyNot, type Mark, type Pt, type Stroke } from './belgilab';
 
@@ -93,7 +95,7 @@ export function openBelgilab(o: BgOpen): void {
   const tools = h('div', { class: 'bg-tools glass', id: 'bgTools', role: 'toolbar', 'aria-label': tr('Belgilash asboblari') });
   const viewSeg = h('div', { class: 'seg sm glass bg-seg', role: 'group', 'aria-label': tr('Koʻrinish'), id: 'bgView' });
   const zoomEl = h('div', { class: 'seg sm glass bg-zoom', id: 'bgZoom', role: 'group', 'aria-label': tr('Yaqinlashtirish') });
-  const busyEl = h('div', { class: 'bg-busy', id: 'bgBusy', hidden: true }, h('span', { class: 'bg-spin' }), h('b', {}), h('small', {}, tr('Belgilanmagan joy oʻzgarmaydi')));
+  const busyEl = h('div', { class: 'bg-busy', id: 'bgBusy', hidden: true }, kolba(RANG.ren, 52), h('b', {}), h('small', {}, tr('Belgilanmagan joy oʻzgarmaydi')));
   const stage = h('div', { class: 'bg-view', id: 'bgView0' }, cv, hint, tools, viewSeg, zoomEl, busyEl);
   const list = h('div', { class: 'bg-list', id: 'bgList' });
   const foot = h('div', { class: 'bg-foot', id: 'bgFoot' });

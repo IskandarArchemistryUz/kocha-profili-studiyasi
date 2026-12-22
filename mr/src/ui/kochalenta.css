@@ -51,6 +51,14 @@
 .kl-o.ketdi{transform:scaleY(0);transition:transform .2s var(--ease)}
 .kl-qz{position:absolute;z-index:1;left:0;top:52px;height:calc(var(--hd) + var(--bh) - 4px);border-left:1.5px dashed var(--d-site,#c0392b);pointer-events:none;transition:translate .2s var(--ease)}
 
+/* kesim chiziqlari: chizma burchagida — varaqqa chiqadigan «A–A» */
+.kl-kes{position:absolute;z-index:3;left:12px;top:46px;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 24px)}
+.kl-a{display:flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:0;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--kl2);font-size:12px!important;font-weight:600!important;white-space:nowrap;cursor:pointer;transition:color .16s,box-shadow .16s}
+.klen .kl-a svg{width:12px;height:12px}
+.kl-a:not(.yangi) svg{opacity:.5;transition:opacity .16s}.kl-a:not(.yangi):hover svg{opacity:1}
+.kl-a.yangi{color:var(--muted)!important;box-shadow:inset 0 0 0 1px var(--kl);font-weight:500!important}
+.kl-a:hover{box-shadow:inset 0 0 0 1px var(--ink)}.kl-a.yangi:hover{color:var(--ink)!important}
+
 /* zonalar */
 .kl-b{position:relative;z-index:2;height:var(--bh)}
 .kl-b::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--kl)}
@@ -102,6 +110,7 @@
 .kl-p.pal .kl-t{animation:kl-t .24s var(--ease) both;animation-delay:var(--d,0ms)}
 
 .klen.tez :is(.kl-z,.kl-c,.kl-qz,.kl-q,.kl-pl,.kl-pal,.kl-svg>g>g){transition:none}
+.klen.kutib :is(.kl-k,.kl-nq,.kl-sim){visibility:hidden}.klen.kutib .kl-k{pointer-events:none}
 .klen.ketdi .kl-k{opacity:0}.klen.ketdi .kl-nq{opacity:0}
 
 /* ochilish: karta koʻcha oʻqidan ikki tomonga ochiladi, zonalar yoyiladi, ustidagilar yerdan oʻsadi */

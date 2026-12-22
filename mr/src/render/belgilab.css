@@ -24,8 +24,7 @@
 .bg-busy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(10,10,12,.45);color:#fff;text-align:center}
 .bg-busy b{font-size:14px;font-weight:600}
 .bg-busy small{font-size:12px;opacity:.75}
-.bg-spin{width:28px;height:28px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:rgb(var(--gold));animation:bg-rot .9s linear infinite}
-@keyframes bg-rot{to{transform:rotate(360deg)}}
+.bg-busy{--surface:#2a2a2b}.bg-busy .kolba{margin-bottom:6px}
 .bg-side{width:340px;flex:none;display:flex;flex-direction:column;min-height:0;border-left:.5px solid var(--hairline)}
 .bg-scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:14px 16px}
 .bg-list{display:flex;flex-direction:column;gap:8px}

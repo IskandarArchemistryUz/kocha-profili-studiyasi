@@ -37,6 +37,10 @@ export interface LentaUy {
   sur: (dx: number, dy: number) => void;
   andoza: () => void;
   kochasoz: () => void;
+  /** shu koʻchadagi kesim chiziqlari (A–A, B–B) va keyingisining harfi; kesimQoy — koʻchaning bosilgan joyiga */
+  kesim: () => { bor: { id: string; nom: string }[]; yangi: string };
+  kesimQoy: () => void;
+  kesimOl: (id: string) => void;
   yop: () => void;
 }
 export interface LentaKocha {
@@ -137,6 +141,8 @@ export class KochaLenta {
   private readonly qizil = [0, 1].map(() => h('i', { class: 'kl-qz' }));
   private readonly bq = h('div', { class: 'kl-b', role: 'group', 'aria-label': tr('Koʻcha profili') });
   private readonly qoshB: HTMLButtonElement;
+  /** kesim chiziqlari: varaqlardagi «Koʻcha profili A–A» shu yerdan qoʻyiladi */
+  private readonly kes = h('div', { class: 'kl-kes', id: 'cutCard', role: 'group', 'aria-label': tr('Kesim chizigʻi') });
   private readonly past = h('div', { class: 'kl-p' });
   private readonly nq = h('i', { class: 'kl-nq' });
   private readonly sim: Simlar; private readonly ich: Simlar;
@@ -166,7 +172,7 @@ export class KochaLenta {
       ib('stKs', 'Koʻchasozda tahrirlash', OQ.tashqari, () => { this.hozir(); this.uy.kochasoz(); }), ib('klX', 'Yopish', IC.x, () => this.uy.yop()));
     this.karta = h('div', { class: 'kl-k', id: 'klKarta', role: 'dialog', 'aria-label': tr('Koʻcha profili') });
     this.ich = new Simlar(this.karta, 'kl-isim');
-    this.karta.append(this.ich.svg, sar, this.holOyna, h('div', { class: 'kl-y' }, this.svg), ...this.qizil, this.bq, this.past);
+    this.karta.append(this.ich.svg, sar, this.holOyna, h('div', { class: 'kl-y' }, this.svg), this.kes, ...this.qizil, this.bq, this.past);
     this.bq.append(this.qoshB);
     this.el = h('div', { class: 'klen', id: 'kochaLenta' });
     this.sim = new Simlar(this.el, 'kl-sim');
@@ -185,6 +191,7 @@ export class KochaLenta {
     this.sk = ks.sk; this.uk = ks.uk;
     if (boshqa) { this.hammasi = false; this.simm = simmetrik(z); this.tan = k.bosildi == null ? 0 : this.joydagi(z, k.bosildi); this.qolda = false; this.palitra(null, false); }
     const yol = k.yol !== this.yol; this.yol = k.yol;
+    this.kesChiz();
     if (!boshqa) { this.sigdir(); if (yol) this.oqYangi(); }   // yon panel ochilgan yoki yopilgan, koʻcha oʻqi surilgan boʻlishi mumkin
     if (sig === this.hujjat && !boshqa) { this.sarlavha(); return; }
     this.hujjat = sig;
@@ -195,6 +202,14 @@ export class KochaLenta {
     }
     if (!this.ochiq) { this.ochiq = true; this.uy.sahna.after(this.el); this.tingla(); if (typeof ResizeObserver !== 'undefined') { this.kuzatuv = new ResizeObserver(() => requestAnimationFrame(() => this.sigdir())); this.kuzatuv.observe(this.uy.sahna); } this.joyla(); this.chiz(true); this.kirish(); } else { if (boshqa) this.joyla(); this.chiz(); }
     this.chizma(0); this.reja(this.z, this.tan, false);
+  }
+  /** Bir vaqtda bitta karta: nuqta yoki chorraha kartasi ochiq ekan — lenta koʻrinmay kutadi */
+  yashir(b: boolean): void { this.el.classList.toggle('kutib', b); }
+  private kesS = '';
+  private kesChiz(): void {
+    const q = this.uy.kesim(), s = JSON.stringify(q); if (s === this.kesS) return; this.kesS = s; const ol = tr('Kesimni oʻchirish'), qoy = tr('Kesim chizigʻini qoʻyish');
+    this.kes.replaceChildren(...q.bor.map(c => h('button', { type: 'button', class: 'kl-a', 'data-cut': c.id, title: ol, 'aria-label': `${ol}: ${c.nom}–${c.nom}`, onclick: () => this.uy.kesimOl(c.id) }, h('span', {}, `${c.nom}–${c.nom}`), svgIcon(IC.x))),
+      h('button', { type: 'button', class: 'kl-a yangi', id: 'cutAdd', title: qoy, 'aria-label': `${qoy}: ${q.yangi}–${q.yangi}`, onclick: () => this.uy.kesimQoy() }, svgIcon(OQ.plus), h('span', {}, `${q.yangi}–${q.yangi}`)));
   }
   /** Koʻcha yana bosildi: oʻsha joydagi zona tanlanadi */
   bosildi(m: number): void { if (this.ochiq) this.tanla(this.joydagi(this.z, m)); }

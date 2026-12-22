@@ -7,6 +7,7 @@
 import './account.css';
 import { provLogos } from './paylogos';
 import { h, svgIcon, IC, fmt } from '../ui/dom';
+import { kutYoz } from '../ui/kolba';
 import { tr, tf } from '../i18n';
 import { payConfig, createOrder, passQuote, ApiError, type PassQuote } from './session';
 import { ensureLogin } from './gate';
@@ -36,7 +37,7 @@ export async function passDialog(project: string, areaHa: number, kind: 'pass' |
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const msg = h('div', { class: 'kd-msg', role: 'alert', hidden: true });
   const err = (e: unknown) => { msg.hidden = false; msg.textContent = tr(e instanceof ApiError ? e.message : 'Xato yuz berdi — qayta urinib koʻring'); };
-  const body = h('div', { class: 'pk-body' }, h('p', { class: 't-small' }, tr('Yuklanmoqda…')));
+  const body = h('div', { class: 'pk-body' }, h('p', { class: 't-small' }, kutYoz(tr('Yuklanmoqda…'))));
   const provs = h('div', { class: 'tb-provs', role: 'group', 'aria-label': tr('Toʻlov usuli') });
   const go = h('button', { class: 'btn btn-primary btn-block', id: 'pkGo', type: 'button' }, tr('Toʻlovga oʻtish')) as HTMLButtonElement;
   const inv = h('a', { class: 'btn btn-ghost btn-block', id: 'pkInv', target: '_blank', rel: 'noopener' }, tr('Hisob-faktura (yuridik shaxs)')) as HTMLAnchorElement;

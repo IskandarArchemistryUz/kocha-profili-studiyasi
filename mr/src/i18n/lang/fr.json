@@ -6270,6 +6270,7 @@
 "${bad.length} ta binoning uzun tomoni ${D} m ichida qatnov qismiga yoki trotuarga yetmaydi — oʻtish yoʻli qoʻshing yoki binoni yaqinlashtiring.": "Pour ${bad.length} bâtiments, aucun grand côté n’est à moins de ${D} m d’une chaussée ou d’un trottoir — ajoutez une voie d’accès ou rapprochez le bâtiment.",
 "Uchastka chegarasidagi mavjud koʻchalar hisobga olinmagan — ularga qaragan bino boʻlsa, qoʻlda tasdiqlang.": "Les rues existantes en limite de site ne sont pas prises en compte — confirmez manuellement pour les bâtiments qui les bordent.",
 "Tungi": "Nuit",
+"Kunduzgi": "Jour",
 "qorongʻi fon, yorqin tahlil": "fond sombre, analyse vive",
 "${n} ta oʻzgartirilgan": "${n} modifiés",
 "uslub ranglari": "couleurs du style",

@@ -9,7 +9,8 @@
 export type Nuqta = readonly [number, number];
 /** tik — uchlari tik yoʻnalgan (tugmadan oynaga); sil — uchlari yangi joyga sakramaydi, qayishib boradi */
 export interface Sim { id: string; a: Nuqta; b: Nuqta; cls?: string; kech?: number; tik?: boolean; sil?: boolean }
-export interface Ramka { x: number; y: number; w: number; h: number; r: number }
+/** kes — pastki chap burchakdan kesilgan joy [eni, boʻyi] (kutish burchagi): nur uni aylanib oʻtadi */
+export interface Ramka { x: number; y: number; w: number; h: number; r: number; kes?: readonly [number, number] | null }
 
 const NS = 'http://www.w3.org/2000/svg';
 const MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -174,9 +175,16 @@ export class Simlar {
     return [-1, 1].map(b => {
       const q: Yol = { p: [...Y.p], s: [...Y.s], yop: [...Y.yop] }, cy = R.y + R.h / 2, yy = b < 0 ? R.y : R.y + R.h, r = R.r;
       const ek = (x: number, y: number): void => { const k = q.p.length; q.s.push(q.s[q.s.length - 1] + Math.hypot(x - q.p[k - 2], y - q.p[k - 1])); q.p.push(x, y); q.yop.push(false); };
-      ek(R.x, cy); ek(R.x, (cy + yy - b * r) / 2); ek(R.x, yy - b * r);
-      for (let i = 1; i <= 5; i++) { const t = i / 5 * Math.PI / 2; ek(R.x + r - r * Math.cos(t), yy - b * r + b * r * Math.sin(t)); }
-      for (let i = 1; i <= 12; i++) ek(R.x + r + (R.w - 2 * r) * i / 12, yy);
+      let x0 = R.x + r;
+      if (b > 0 && R.kes) {
+        const [kw, kh] = R.kes, yk = yy - kh; x0 = R.x + kw; ek(R.x, cy); ek(R.x, yk); ek(x0 - r, yk);
+        for (let i = 1; i <= 5; i++) { const t = i / 5 * Math.PI / 2; ek(x0 - r + r * Math.sin(t), yk + r - r * Math.cos(t)); }
+        ek(x0, yy);
+      } else {
+        ek(R.x, cy); ek(R.x, (cy + yy - b * r) / 2); ek(R.x, yy - b * r);
+        for (let i = 1; i <= 5; i++) { const t = i / 5 * Math.PI / 2; ek(R.x + r - r * Math.cos(t), yy - b * r + b * r * Math.sin(t)); }
+      }
+      for (let i = 1; i <= 12; i++) ek(x0 + (R.x + R.w - r - x0) * i / 12, yy);
       for (let i = 1; i <= 5; i++) { const t = i / 5 * Math.PI / 2; ek(R.x + R.w - r + r * Math.sin(t), yy - b * r + b * r * Math.cos(t)); }
       ek(R.x + R.w, (cy + yy - b * r) / 2); ek(R.x + R.w, cy);
       return q;

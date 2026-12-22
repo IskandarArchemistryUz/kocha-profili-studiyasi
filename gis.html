@@ -11,7 +11,8 @@
 <script src="js/fikr.js?v=1"></script>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<script src="js/eko.js?v=20261125a"></script>
+<script src="js/eko.js?v=20261222b"></script>
+<script src="app/kolba.js?v=1" defer></script>
 <link rel="stylesheet" href="css/ds2.css?v=4">
 <style>
 /* Layout: xarita chapda, tahlil paneli oʻngda; telefonda panel pastdan (css/mobile.css) */
@@ -190,7 +191,7 @@ html.kps-embed #tabs{display:none}
 "use strict";
 window.startGis=function(){
 const $=id=>document.getElementById(id), DEG=Math.PI/180;
-const busy=t=>{ $("busy").hidden=!t; if(t) $("busy").textContent=t; };
+const busy=t=>{ $("busy").hidden=!t; if(t) window.labKut?$("busy").innerHTML=labKut(t):$("busy").textContent=t; };
 const err=t=>{ $("err").hidden=!t; $("err").textContent=t||""; if(t) setTimeout(()=>err(""),9000); };
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fi=v=>Math.round(v).toLocaleString("ru-RU"), f1=v=>(Math.round(v*10)/10).toLocaleString("ru-RU"), f2=v=>(Math.round(v*100)/100).toLocaleString("ru-RU");

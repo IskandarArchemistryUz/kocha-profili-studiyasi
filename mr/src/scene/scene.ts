@@ -2629,7 +2629,7 @@ export class Scene3D {
           if (!m.color || u.iso || m.vertexColors || (m as THREE.ShadowMaterial).isShadowMaterial || (m.map && !u.winMap)) return;
           u.s0c ??= m.color.getHex(); u.s0o ??= m.opacity;
           const c0 = u.s0c;
-          if (!L) { m.color.setHex(c0); m.opacity = u.s0o; return; }
+          if (!L || (L.dark && o.parent?.userData.glab)) { m.color.setHex(c0); m.opacity = u.s0o; return; }   // 22.12: yer ustidagi yozuv rangi rasmning oʻzida — Studiyada qogʻoz rangiga koʻpaytirilsa, qora ustida qora boʻlib qolardi
           let c = c0, op = u.s0o;
           if (o.userData.tree === 'crown') c = tree;
           else if (bld && line) { c = c0 === C.preview || (sel && acc) ? selC : lineC; if (op >= 0.2) op = L.id === 'shtrix' ? 0.95 : 0.85; }   // Aksent: tanlangan bino konturi — tanlov rangida
@@ -2844,7 +2844,7 @@ export class Scene3D {
     const c = document.createElement('canvas'), x = c.getContext('2d')!;
     let w = 0; lines.forEach((t, i) => { x.font = font(i); w = Math.max(w, x.measureText(t).width); });
     c.width = Math.ceil(w) + pad * 2; c.height = Math.ceil(lines.reduce((s2, _t, i) => s2 + lh(i), 0) + gap * (lines.length - 1)) + pad * 2;
-    x.textAlign = 'center'; x.textBaseline = 'top'; x.lineJoin = 'round'; x.lineWidth = 6; const dk = this.lk?.dark; x.strokeStyle = dk ? this.lk!.bg : gl.halo; x.fillStyle = dk ? this.lk!.proj.top : qora(gl.halo) ? '#f2f1ee' : '#1d1d1b';   // 07.12 (R1): Studiyada — och yozuv, fon rangidagi halo; 22.12: tungi mavzuda zona rangi qorayadi — yozuv ham ochiladi
+    x.textAlign = 'center'; x.textBaseline = 'top'; x.lineJoin = 'round'; x.lineWidth = 6; const lk = this.lk, dk = lk?.dark; x.strokeStyle = dk ? lk!.bg : lk && !lk.fn && !lk.zone ? lk.site ?? lk.bg : gl.halo; x.fillStyle = dk ? this.lk!.proj.top : qora(gl.halo) ? '#f2f1ee' : '#1d1d1b';   // 07.12 (R1): Studiyada — och yozuv, fon rangidagi halo; 22.12: tungi mavzuda zona rangi qorayadi — yozuv ham ochiladi; zona rangi yoʻq uslubda hoshiya — qogʻoz rangida (sariq nur boʻlmaydi)
     let y = pad; lines.forEach((t, i) => { x.font = font(i); x.strokeText(t, c.width / 2, y); x.fillText(t, c.width / 2, y); y += lh(i) + gap; });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     gl.tex[lv] = { t, w: c.width / 2, h: c.height / 2 }; return gl.tex[lv]!;
@@ -2858,11 +2858,13 @@ export class Scene3D {
     const max = this.blockLabels ? modeMax(this.labelMode) : 0;
     const levels: number[] = [];
     const kk = (g: THREE.Object3D) => persp ? k * cp.distanceTo(g.getWorldPosition(v)) : k;
+    const reja = !persp && cam.getWorldDirection(new THREE.Vector3()).y < -0.995;   // 22.12: rejada daraxt shoxlari yozuvni yopmaydi; aksonometriyada chuqurlik saqlanadi
     const place = (gl: GLab, lv: 0 | 1 | 2 | 3, kx: number) => {
       gl.level = lv; if (!gl.mesh) return;
       if (!lv || this.labelsOff) { gl.mesh.visible = false; return; }
       const T = this.glabTex(gl, lv as 1 | 2 | 3)!, m = gl.mesh.material as THREE.MeshBasicMaterial;
       if (m.map !== T.t) { m.map = T.t; m.needsUpdate = true; }
+      if (m.depthTest === reja) { m.depthTest = !reja; m.needsUpdate = true; }
       gl.mesh.scale.set(T.w * kx, T.h * kx, 1); gl.mesh.visible = true;
     };
     for (const gl of this.glabs) {

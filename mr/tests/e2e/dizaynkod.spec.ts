@@ -84,3 +84,15 @@ test('peshlavha loyihalari: panel, yangi loyiha boʻsh, rasm va qadam saqlanadi,
   await expect(page.locator(`#dkWin [data-dk="${id}"] img`)).toHaveCount(1);
   expect(errs).toEqual([]);
 });
+
+test('1-qadam sahifasi (Joy tipi) ham umumiy koʻrinishda: sarlavha, sakkiz xizmat, bitta tungi tanlov', async ({ page }) => {
+  await page.route(/fonts\.g|cdnjs|jsdelivr|unpkg|openstreetmap|arcgis|overpass/, r => r.abort());
+  await page.addInitScript(() => localStorage.setItem('mr-theme', 'dark'));
+  await page.goto(`http://127.0.0.1:${PORT}/dizaynkod-joy.html`);
+  const h = page.locator('header.eko');
+  await expect(h.locator('.eko-svc a')).toHaveCount(8);
+  await expect(h.locator('.eko-svc a.on')).toHaveText(/Dizayn-kod/);
+  expect(await h.evaluate(e => Math.round(e.getBoundingClientRect().height))).toBe(52);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); await expect(page.locator('html')).toHaveClass(/sodda/);
+  await expect(page.locator('h1')).toHaveText('Dizayn-kod · Peshlavha');
+});

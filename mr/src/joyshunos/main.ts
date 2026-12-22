@@ -22,8 +22,9 @@ import type { Map as MLMap, GeoJSONSource, Marker } from 'maplibre-gl';
 import type { LngLat } from '../core/doc';
 import { isDark, onTheme } from '../ui/theme';
 import { h, svgIcon, fmt, toast } from '../ui/dom';
+import { kutYoz } from '../ui/kolba';
+import { otishShu } from '../ui/otish';
 import { svcGlow } from '../ui/backdrop';
-import { otishEnter, otishLinks } from '../ui/otish';
 import { mrBackBtn } from '../ui/mrback';
 import { logoSvg } from '../ui/logo';
 import { tr, tf, getLang, setLang, onLang } from '../i18n';
@@ -534,7 +535,7 @@ function vgaCard(L: LayerDef, X: NonNullable<typeof IX>): HTMLElement {
   const ctl = h('div', { class: 'joy-izctl' }, h('div', { class: 'row' }, h('span', { class: 't-small' }, tr('Koʻrish radiusi')),
     seg(IZ_RS.map(v => ({ id: String(v), label: `${v} m` })), String(izR()), v => { S.iz = { ...S.iz, R: Number(v) }; save(); renderRight(); paint(); }, { class: 'seg sm', 'aria-label': tr('Koʻrish radiusi'), id: 'izR' })));
   const src = h('span', { class: 'src' }, tf('Har ${s} m da 360° koʻrinish maydoni (VGA, Turner, 2001); binolar — OSM, faqat binolar toʻsiq. Bino ichidagi kataklar qoʻshnilaridan toʻldirilgan.', { s: VG?.step ?? '…' }));
-  if (!vgaReady()) return card(L, 'OSM', '…', [ctl, h('span', { id: 'izProg' }, tr('Hisoblanmoqda…')), src]);
+  if (!vgaReady()) return card(L, 'OSM', '…', [ctl, kutYoz(tr('Hisoblanmoqda…'), 'izProg'), src]);
   const s = VG!.st!, at = S.iz?.p ? vgaAt(S.iz.p) : NaN;
   return card(L, 'OSM', `${fmt(s.med)} m²`, [
     h('b', { class: 'joy-izh' }, tf('Mediana — ${m} m²; eng ochiq 10 % joy — ${p} m² dan koʻp', { m: fmt(s.med), p: fmt(s.p90) })), h('br'),
@@ -570,7 +571,7 @@ function izCard(L: LayerDef): HTMLElement {
       h('button', { type: 'button', class: 'btn btn-sm', id: 'izDraw', 'aria-pressed': drawing?.kind === 'iz', onclick: () => startDraw('iz') }, tr(r ? 'Qayta chizish' : 'Marshrutni chizish')),
       r ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'izClr', onclick: () => { S.iz = { ...S.iz, route: undefined }; save(); WK = null; izStop(); renderRight(); paint(); } }, tr('Tozalash')) : null);
     if (!r) sub = [ctl, draw, h('span', { class: 'joy-hint' }, tr('Marshrutni chizing: yoʻl nuqtalarini bosing, ikki marta bosish yoki Enter — tugatish.')), src];
-    else if (!izReady()) { big = '…'; sub = [ctl, draw, h('span', { id: 'izProg' }, tr('Hisoblanmoqda…')), src]; }
+    else if (!izReady()) { big = '…'; sub = [ctl, draw, kutYoz(tr('Hisoblanmoqda…'), 'izProg'), src]; }
     else {
       const w = WK!.w, s = walkSum(w, IZ_THR);
       big = cur ? (cur.iso.inside ? tr('bino ichida') : `${fmt(cur.iso.area)} m²`) : '—';
@@ -726,7 +727,6 @@ const OLD = [['GIS tahlil', '../gis.html'], ['Shamol tahlili', '../shamol.html']
 const root = document.getElementById('joy')!;
 const mapEl = h('div', { class: 'joy-map', id: 'joyMap' });
 const header = h('header', { class: 'eko glass' });
-otishEnter('joy'); otishLinks();   // boʻlimga oʻtish: kirishda xizmat foni va naqsh bir lahza, menyu havolalari — kengayish bilan
 // 4-bosqich: xizmatning jonli fon naqshi va sarlavha ostidagi yonuvchi chiziq
 svcGlow(header);   // xarita butun ekranda — naqsh xarita ostida koʻrinmaydi, faqat chiziq
 const left = h('aside', { class: 'joy-lp panel', id: 'joyLeft', 'aria-label': tr('Qatlamlar') });
@@ -929,7 +929,7 @@ function renderLeftH(): void {
         S.site ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'tSiteX', onclick: () => setSite(null, false) }, tr('Tozalash')) : null),
       // 05.12 (sinov 11): Joyshunos uchastkasi → Master reja (loyiha ichida)
       S.site && ctxProject() ? h('button', { type: 'button', class: 'btn btn-sm', id: 'tSiteMr', title: tr('Master reja shu loyihani ochganda uchastka chegarasi sifatida qoʻllanadi'),
-        onclick: () => { const p = ctxProject(); if (p && S.site && queueSite(p, S.site)) { toast(tr('Master rejaga yuborildi — loyiha ochilganda qoʻllanadi')); location.href = projectHref(p); } } }, tr('Master rejaga')) : null),
+        onclick: () => { const p = ctxProject(); if (p && S.site && queueSite(p, S.site)) { toast(tr('Master rejaga yuborildi — loyiha ochilganda qoʻllanadi')); otishShu('mr', projectHref(p)); } } }, tr('Master rejaga')) : null),
       PROJ ? h('label', { class: 'row t-small', id: 'tProjB', title: tr('Uchastka ichidagi mavjud (OSM) binolar oʻrniga Master reja loyihasi binolari — shamol, quyosh, koʻrinish va odamlar oqimi shular bilan hisoblanadi') },
         h('input', { type: 'checkbox', checked: projOn(), onchange: (e: Event) => setProjOn((e.target as HTMLInputElement).checked) }),
         tf('Loyiha binolari tahlilda (${n} ta)', { n: PROJ.blds.length })) : null,
@@ -1032,7 +1032,7 @@ function card(l: LayerDef, srcChip: string, big: string | Node, sub: (string | N
   const body = !st || st.st === 'ok'
     ? [h('div', { class: 'big' }, big), h('div', { class: 'sub' }, ...sub)]
     : st.st === 'err' ? [h('div', { class: 'sub err' }, tr('Yuklanmadi'), ': ', st.err ?? ''), h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { retry(l.id); } }, tr('Qayta urinish'))]
-      : [h('div', { class: 'big skel' }, ' '), h('div', { class: 'sub' }, tr('Yuklanmoqda…'))];
+      : [h('div', { class: 'sub kut' }, kutYoz(tr('Yuklanmoqda…')))];
   // 01.12: karta holati — yorliqlarda belgi, albom va hisobot yuklanayotgan qatlamni kutadi (load); na — natija bor, lekin qiymat yoʻq («—»)
   const state = st && st.st !== 'ok' ? (st.st === 'err' ? 'err' : 'load') : big === '…' ? 'load' : typeof big === 'string' && (!big.trim() || big === '—') ? 'na' : 'ok';
   return h('article', { class: 'joy-card', 'data-card': l.id, 'data-st': state, style: `--lc:${l.color}` },
@@ -2872,7 +2872,7 @@ function axColsBlock(): HTMLElement {
 function renderAxo(): void {
   renderAxoMsg();
   const A = AX, a = axo;
-  if (!A || !a) { axL.replaceChildren(h('div', { class: 't-small' }, tr('Yuklanmoqda…'))); axT.replaceChildren(); renderNotes(); return; }
+  if (!A || !a) { axL.replaceChildren(h('div', { class: 't-small' }, kutYoz(tr('Yuklanmoqda…')))); axT.replaceChildren(); renderNotes(); return; }
   const re = () => { a.applyLayers(); axSave(); renderAxo(); };
   axL.replaceChildren(
     h('div', { class: 't-small' }, tr('Joyshunos · diagramma')),

@@ -3,7 +3,7 @@
    Avvalgi uch ustun (.ren-body) render.css da; bu fayl faqat .rs-* va sarlavhadagi «Sahna / Taxta» uchun. */
 #ren{--l:var(--sd-l,rgba(20,20,20,.13));--l2:var(--sd-l2,rgba(20,20,20,.42));--sim:rgba(20,20,20,.3);--yum:cubic-bezier(.2,.8,.2,1);--prj:cubic-bezier(.34,1.56,.64,1)}
 [data-theme=dark] #ren{--sim:rgba(255,255,255,.32)}
-#ren svg.i,#ren .rs-body svg:not(.rs-simlar,.rs-wires,.rs-dsim){fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ren svg.i,#ren .rs-body svg:not(.rs-simlar,.rs-wires,.rs-dsim,.kolba){fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
 /* ——— sarlavha: «Sahna / Taxta» — Koʻchasoz ish turlari bilan bir xil ——— */
 .eko .rs-modes{position:absolute;left:50%;top:0;height:100%;transform:translateX(calc(-50% + var(--sd-sur,0px)));display:flex;align-items:stretch}
@@ -42,10 +42,10 @@
 .rs-rail img{display:block;width:100%;height:100%;border-radius:8px;object-fit:cover;background:var(--fill);transition:scale .3s var(--prj)}
 .rs-rail button:hover img{scale:1.06}
 .rs-rail button[aria-pressed=true] img{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
-.rs-rail .kut{display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--sim);cursor:default}
+.rs-rail .kut{box-shadow:inset 0 0 0 1px var(--sim);background:linear-gradient(rgba(192,138,30,.32) 0 0) 0 100%/100% calc(var(--u,0)*100%) no-repeat;transition:background-size .5s linear;cursor:default}
 .rs-rail .v i{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#141414}
 #ren .rs-rail .v i svg{width:9px;height:9px;margin-left:1px;fill:currentColor;stroke:none}
-.rs-sahna{container-type:size;display:grid;place-items:center;min-width:0;min-height:0}
+.rs-sahna{grid-column:2;container-type:size;display:grid;place-items:center;min-width:0;min-height:0}   /* 2-ustun — natijalar qatori hali yoʻq boʻlsa ham */
 .rs-kadr{position:relative;width:min(100cqw,calc(100cqh * var(--n)));aspect-ratio:var(--n)}
 .rs-frame{position:absolute;inset:0;overflow:hidden;border-radius:12px;background:var(--fill)}
 .rs-frame>*{will-change:transform}
@@ -63,7 +63,7 @@
 .rs-szoom button{min-width:28px;height:26px;font-variant-numeric:tabular-nums}
 .rs-szoom #rsZFit{min-width:54px}
 
-.rs-yon{align-self:center;width:216px;max-height:100%;margin-left:64px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden auto;scrollbar-width:none;box-sizing:border-box}
+.rs-yon{grid-column:3;align-self:center;width:216px;max-height:100%;margin-left:64px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden auto;scrollbar-width:none;box-sizing:border-box}
 .rs-tag{display:flex;flex-direction:column;gap:3px;min-width:0}
 .rs-tag b{font-size:14px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rs-tag code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -88,6 +88,7 @@
 .rs-asos.bosh{display:grid;place-content:center;justify-items:center;gap:10px;min-height:150px;background:none;box-shadow:inset 0 0 0 1px var(--sim);color:var(--ink);font:500 14px var(--sans);cursor:pointer;transition:box-shadow .2s,background-color .2s}
 .rs-asos.bosh:hover{background:var(--fill);box-shadow:inset 0 0 0 1px var(--ink)}
 .rs-asos.bosh svg{width:26px;height:26px}
+html:not(.izohli) .rs-asos.bosh+p{display:none}   /* pastdagi qator «Avval asos rasm tanlang» deydi: ikkinchi izoh kerak emas */
 .rs-cards{display:flex;flex-direction:column;gap:14px}
 .rs-card{display:flex;align-items:center;gap:16px;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rs-card .im{position:relative;flex:none;display:grid;place-items:center;width:92px;height:56px;border-radius:10px;overflow:hidden;background:var(--fill);color:var(--muted);transition:box-shadow .2s}
@@ -213,7 +214,7 @@ button.rs-chip:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 #ren .rs-node .pl svg{width:14px;height:14px;margin-left:2px;fill:currentColor;stroke:none}
 /* yangi natija: rasm sim ulangan chap chetidan ochiladi */
 .rs-tg.ochil .im{animation:rs-ochil .8s var(--yum)}
-@keyframes rs-ochil{from{clip-path:inset(0 100% 0 0 round 12px)}to{clip-path:inset(-5px -5px -5px -5px round 14px)}}
+@keyframes rs-ochil{from{clip-path:polygon(-3% -5%,-37% -5%,-3% 105%,-3% 105%)}to{clip-path:polygon(-3% -5%,103% -5%,137% 105%,-3% 105%)}}
 /* ulagich: tinch holatda nuqta, yaqinlashganda «+» */
 .rs-port{position:absolute;left:100%;top:calc(var(--rh) / 2);width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--ink);cursor:crosshair;z-index:2;scale:var(--pk,1)}
 .rs-port::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:inset .28s var(--prj),background-color .2s,box-shadow .2s}
@@ -246,9 +247,8 @@ button.rs-chip:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .rs-draft .df .rs-chip img{width:20px;height:20px;margin-left:-6px}
 .rs-draft #rsDraftGo{flex:1 0 100%;height:34px;border-radius:17px}
 #ren .rs-draft .ren-price,#ren .rs-film .ren-price{font-style:normal;font-weight:500;margin-left:4px;opacity:.75}
-.rs-kut{position:relative;width:220px;height:124px}
+.rs-kut{position:relative;width:220px;height:124px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--sim)}
 .rs-kut img{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;object-fit:cover;opacity:.16}
-#ren .rs-board .rs-kut svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:rgb(var(--gold));stroke-width:2;stroke-dasharray:1 1}
 .rs-kut .cp{position:absolute;left:0;top:130px;font-size:calc(12px * var(--pk,1));font-weight:500;color:var(--muted);white-space:nowrap}
 /* ekranga bogʻlangan boshqaruv */
 .rs-ustki{position:absolute;inset:0;z-index:3;pointer-events:none}
@@ -385,5 +385,5 @@ button.rs-chip:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .sahna .eko:not(.ren-vh){display:none}
 .sahna .rs-body,.sahna .ren-body{top:6px!important;bottom:6px!important}
 .sahna :is(.rs-dock,.rs-rail,.rs-yon,.rs-simlar){display:none}
-.sahna .rs-stage{grid-template-columns:minmax(0,1fr);padding:6px}.sahna .rs-kadr::after{display:none}
+.sahna .rs-stage{grid-template-columns:minmax(0,1fr);padding:6px}.sahna .rs-sahna{grid-column:1}.sahna .rs-kadr::after{display:none}
 @media (prefers-reduced-motion:reduce){.rs-body *,.rs-body *::before,.rs-body *::after{animation:none!important;transition:none!important}}

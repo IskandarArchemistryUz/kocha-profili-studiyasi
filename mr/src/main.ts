@@ -14,6 +14,7 @@ import { sharedWithMe, openShared, type SharedItem } from './storage/share';
 import { check } from './ui/controls';
 import { Editor } from './ui/editor';
 import { h, toast, icl, IC, svgIcon } from './ui/dom';
+import { logoSvg } from './ui/logo';
 import { tr, tf, autoTranslate, setLang, setCite } from './i18n';
 import { initTips } from './ui/tips';   // tugma izohlari (tanishtiruv, A qism)
 import { initTour, tourText } from './ui/tour';   // yoʻlboshlovchi tur (tanishtiruv, B qism)
@@ -27,13 +28,12 @@ import { isLinkOwner } from './core/wm';
 import { cleanThumb, thumbSvg, type ThumbData } from './core/projthumb';
 import { listSvc, createSvc, removeSvc, type SvcKind } from './storage/svcprojects';
 import { getSvcThumb } from './storage/svcthumb';
-import { otishEnter, otishTo } from './ui/otish';
-import { kolbaOverlay } from './ui/kolba';
+import { otishTo } from './ui/otish';
+import { pardaLoyiha } from './ui/parda';
 import { desktopCardLinks } from './ui/ishlar';
 import { isDesktop, openSvc, type DeskSvc } from './ui/desktop';
 import { desktopLauncher } from './ui/launcher';   // 19.12/22.12: desktop boshlash ekrani («C · Ishdan boshlash» maketi)
-// 14.11: boʻlimga oʻtish — boshqa xizmatdan kelinsa Master reja foni bir lahza; loyiha kartasi ekranga kengayib ochiladi
-otishEnter(/chizmadon/.test(location.hash) ? 'chz' : 'mr');
+// 14.11: boʻlimga oʻtish — loyiha kartasi bosilgan joydan ekranga ochiladi (ui/parda.ts)
 document.addEventListener('click', ev => {
   const e = ev as MouseEvent; if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
   const a = (e.target as Element)?.closest?.('a.card[href^="#/p/"]') as HTMLAnchorElement | null; if (!a) return;
@@ -87,9 +87,9 @@ async function route(): Promise<void> {
   if (sh) { await openSharedRoute(sh[1] === 's' ? 'sk' : 'token', sh[2]); return; }
   const m = location.hash.match(/^#\/p\/([\w-]+)(\/chizmadon)?$/);
   if (m) {
-    // 14.11: loyiha sekin ochilsa (0,3 s+) — markazda Archemistry kolbasi
-    const kb = kolbaOverlay(tr('Loyiha ochilmoqda…'), '20,20,20');
-    try { await openRoute(m); } finally { kb(); }
+    // 14.11: loyiha sekin ochilsa (0,3 s+) — markazda Archemistry kolbasi, tagida loyiha nomi
+    const kb = pardaLoyiha(tr('Loyiha ochilmoqda…'), m[2] ? 'chz' : 'mr');
+    try { await openRoute(m, kb.nom); } finally { kb.yop(); }
     return;
   }
   document.title = 'Archemistry Lab · Master reja'; setCite('UZ');   // loyihadan chiqildi: havola qatlami oʻchadi
@@ -97,10 +97,10 @@ async function route(): Promise<void> {
 }
 /** Ulashilgan loyihani ochish: hujjat shu brauzerga yuklanadi, keyin odatdagi #/p/<id> */
 async function openSharedRoute(kind: 'sk' | 'token', value: string): Promise<void> {
-  const kb = kolbaOverlay(tr('Loyiha ochilmoqda…'), '20,20,20');
+  const kb = pardaLoyiha(tr('Loyiha ochilmoqda…'));
   try {
     if (kind === 'sk' && !(currentUser() ?? await checkAuth().catch(() => null))) {
-      kb();
+      kb.yop();
       if (!(await loginDialog(tr('Sizga ulashilgan loyihani ochish uchun taklif kelgan pochta manzili bilan kiring.')))) { location.hash = '#/'; return; }
     }
     const r = await openShared(kind, value);
@@ -109,9 +109,9 @@ async function openSharedRoute(kind: 'sk' | 'token', value: string): Promise<voi
     const c = e instanceof cloud.CloudError ? e.code : '';
     toast(c === 'not_found' ? tr(kind === 'sk' ? 'Loyiha topilmadi yoki bu hisob taklif qilinmagan' : 'Havola ishlamaydi yoki oʻchirilgan') : (e as Error).message);
     location.hash = '#/';
-  } finally { kb(); }
+  } finally { kb.yop(); }
 }
-async function openRoute(m: RegExpMatchArray): Promise<void> {
+async function openRoute(m: RegExpMatchArray, nom?: (n: string) => Promise<void>): Promise<void> {
   {
     let doc = null;
     // ulashilgan loyiha, yozish huquqi yoʻq (izohchi, havola): har ochilganda egasining oxirgi nusxasi (internet yoʻq — brauzerdagisi)
@@ -121,6 +121,7 @@ async function openRoute(m: RegExpMatchArray): Promise<void> {
     if (!doc && (currentUser() ?? await checkAuth().catch(() => null))) { try { toast(tr('Bulutdan yuklanmoqda…')); doc = await cloud.download(m[1]); } catch { /* bulutda ham yoʻq */ } }
     if (!doc) { toast('Loyiha topilmadi'); location.hash = '#/'; return; }
     document.title = `${doc.name} — Archemistry Lab · Master reja`;
+    await nom?.(doc.name);
     editor = new Editor(root, doc, () => { location.hash = '#/'; });
     (window as any).__mr = editor; // e2e testlar uchun
     if (m[2]) editor.openCh(takeKsInbox());
@@ -300,7 +301,7 @@ async function home(): Promise<void> {
   root.replaceChildren(h('main', { class: `home home2${first ? ' enter' : ''}` },
     h('header', { class: 'home-top home-bar glassbar' },
       // 19.12: desktopda tanishtiruv sahifasiga yoʻl yoʻq — ilova shu oynadan boshlanadi
-      isDesktop() ? h('span', { class: 'btn btn-ghost btn-sm', style: 'pointer-events:none' }, 'Archemistry Lab') : h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, ...icl(IC.back, 'Archemistry Lab')),
+      isDesktop() ? h('span', { class: 'btn btn-ghost btn-sm', style: 'pointer-events:none' }, 'Archemistry Lab') : h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, logoSvg(20), 'Archemistry Lab'),
       h('span', { class: 'svcbadge home-svc' }, h('i'), tr('Loyihalarim')),
       h('span', { class: 'sp' }),
       homeAcct()),

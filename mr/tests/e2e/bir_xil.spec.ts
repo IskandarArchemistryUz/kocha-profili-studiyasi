@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
     1) har xizmat sarlavhasida bitta xizmatlar qatori: bir xil toʻplam, bir xil tartib, faoli nomi bilan;
     2) sarlavha balandligi, qogʻoz rangi, nuqta oʻlchami va qator joyi hamma xizmatda teng;
     3) bitta kunduzgi yoki tungi tanlov: hech bir xizmat oʻzicha qorongʻi ochilmaydi;
-    4) loyihadan ochilgan xizmatda qaytish tugmasi loyiha nomini koʻrsatadi (u «Master reja» deb miltillamaydi). */
+    4) loyihadan ochilgan xizmatda qaytish tugmasi loyiha nomini koʻrsatadi (u «Master reja» deb miltillamaydi);
+    5) ochiladigan qatorlar Master rejaning hamma qadamida bitta shaklda: 44 px, ustida ingichka chiziq, 16 px strelka oʻng chetda;
+    6) tungi rejimda reja ustidagi yozuvlar och (qora ustida qora emas).
+    Xizmatlar toʻplami, tartibi va nomi oʻn tilda — birlik sinovida: tests/unit/xizmatlar_qatori.test.ts. */
 const SAMPLE = fileURLToPath(new URL('../../../data/namuna-mahalla.archemistry.json', import.meta.url));
 const TARTIB = ['mr', 'ks', 'joy', 'bg', 'ys', 'chz', 'dk', 'ren'];
 const NOM: Record<string, string> = { mr: 'Master reja', ks: 'Koʻchasoz', joy: 'Joyshunos', bg: 'Bogʻshunos', ys: 'Yershunos', chz: 'Chizmadon', dk: 'Dizayn-kod', ren: 'Render' };
@@ -60,4 +63,38 @@ test('Loyihadan ochilgan xizmatda qaytish tugmasi loyiha nomini koʻrsatadi', as
     await page.goto('./transport.html'); await page.goto(url);
     await expect(page.locator('#mrBack'), kod).toContainText(nom.slice(0, 12), { timeout: 20_000 });
   }
+});
+
+test('Ochiladigan qatorlar hamma qadamda bitta shaklda: balandlik, chiziq, oʻng chetdagi strelka', async ({ page }) => {
+  await page.addInitScript(() => { if (sessionStorage.getItem('bx')) return; sessionStorage.setItem('bx', '1'); localStorage.removeItem('lab-izoh'); });
+  await loyiha(page);
+  const qadamlar = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rb[data-step]')].map(e => e.dataset.step!)), bor = new Map<string, string>();
+  expect(qadamlar.length).toBeGreaterThan(11);
+  for (const q of qadamlar) {
+    await page.evaluate(s => document.querySelector<HTMLElement>(`.rb[data-step=${s}]`)!.click(), q); await page.waitForTimeout(250);
+    for (const [nom, shakl] of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('details:is(.how, .gen-more)>summary')].filter(e => e.getClientRects().length).map(e => {
+      const d = e.parentElement!, a = getComputedStyle(e, '::after'), r = e.getBoundingClientRect(), chap = [...e.childNodes].map(n => { const x = document.createRange(); x.selectNodeContents(n); return x.getBoundingClientRect().right; });
+      return [d.id || e.innerText.trim(), JSON.stringify({ h: Math.round(r.height), strelka: `${a.width}×${a.height}`, ong: a.marginRight, siqilmagan: Math.max(0, ...chap) <= r.right - 16, chiziq: [getComputedStyle(d).borderTopWidth, getComputedStyle(d).boxShadow !== 'none' ? 'soya' : '-'].join() })] as const;
+    }))) bor.set(`${q} · ${nom}`, shakl);
+  }
+  expect(bor.size, [...bor.keys()].join('; ')).toBeGreaterThan(8);
+  const turlar = new Map<string, string[]>(); bor.forEach((v, k) => turlar.set(v, [...(turlar.get(v) ?? []), k]));
+  expect([...turlar.keys()], JSON.stringify([...turlar], null, 1)).toHaveLength(1);
+  expect(JSON.parse([...turlar.keys()][0])).toMatchObject({ h: 44, strelka: '16px×16px', ong: '0px', siqilmagan: true });
+});
+
+test('Tungi rejimda reja ustidagi yozuvlar och', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mr-theme', 'dark'));
+  await loyiha(page);
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-view="plan"]')!.click());
+  /** har yozuv: rasmdagi eng och harf rangi × material rangi = ekranda koʻrinadigan yorqinlik (0…255) */
+  const yorqin = () => page.evaluate(() => {
+    const s = (window as any).__mr.scene, out: number[] = [];
+    for (const g of s.glabs) { const T = g.level && g.tex[g.level]; if (!T || !g.mesh?.visible) continue;
+      const c = T.t.image as HTMLCanvasElement, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, m = g.mesh.material.color; let top = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) top = Math.max(top, (d[i] * Math.sqrt(m.r) + d[i + 1] * Math.sqrt(m.g) + d[i + 2] * Math.sqrt(m.b)) / 3); out.push(Math.round(top)); }
+    return { dark: !!s.lk?.dark, out };
+  });
+  await expect.poll(() => yorqin().then(y => y.dark && y.out.length > 2), { timeout: 20_000 }).toBe(true);
+  expect(Math.min(...(await yorqin()).out)).toBeGreaterThan(170);
 });

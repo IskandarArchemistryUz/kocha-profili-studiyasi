@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, tor, chizProfil } from './fx';
 import type { Page } from '@playwright/test';
 
 /**
@@ -67,13 +67,12 @@ test('karta koʻchani va tutqichlarini yopmaydi; tutqich sudralganda yoʻl berad
 
 test('profil bitta joyda tanlanadi: yangi koʻcha, tanlangan koʻcha va toʻr uchun oʻsha roʻyxat', async ({ page }) => {
   await boshla(page);
-  // ikki yorliq: Toʻr va Chizish
-  await expect(page.locator('.panel .seg [data-ktab]')).toHaveCount(2);
-  await page.click('[data-ktab=chiz]'); await page.click('.pf-k [data-ktab=prof]');
-  await expect(page.locator('#profNarvon')).toBeVisible(); await page.click('[data-prof=turar-20]');
-  await expect(page.locator('#profNarvon')).toHaveCount(0); await expect(page.locator('.pf-k .pf-q')).toContainText('Turar joy koʻchasi');
+  // yangi koʻcha: chizish paytida profili panelda, bosilsa — roʻyxat; tanlangach chizish davom etadi
+  await chizProfil(page, 'turar-20');
+  await expect(page.locator('#profNarvon')).toHaveCount(0); await expect(page.locator('.panel .pf-q')).toContainText('Turar joy koʻchasi');
+  await expect(page.locator('#drawStreet')).toContainText('Chizishni tugatish'); await page.click('#drawStreet'); await expect(page.locator('.panel .pf-q')).toHaveCount(0);
   // toʻr qatori — oʻsha roʻyxat, tanlangach qaytadi
-  await page.click('[data-ktab=tor]'); await page.click('#gridProf-main'); await expect(page.locator('#profNarvon')).toBeVisible();
+  await tor(page); await page.click('#gridProf-main'); await expect(page.locator('#profNarvon')).toBeVisible();
   await page.click('[data-prof=otish-8]'); await expect(page.locator('#gridProf-main')).toContainText('Oʻtish yoʻli');
   // tanlangan koʻcha: kartadagi nom — oʻsha roʻyxat; bosilganda koʻcha va karta darhol oʻzgaradi, roʻyxat ochiq qoladi (kiyib koʻrish)
   await bos(page, 30, 0); await expect(page.locator('#klKarta')).toBeVisible(); await page.click('#klProf');
@@ -93,7 +92,7 @@ test('shu profildagi hamma koʻcha birga oʻzgaradi, sukutda — faqat bosilgani
 });
 
 test('chizib boʻlingan koʻchaning kartasi darhol ochiladi; joy yetmaydigan ekranda tahrir yon panelda qoladi', async ({ page }) => {
-  await boshla(page, []); await page.click('[data-ktab=chiz]'); await page.click('#drawStreet');
+  await boshla(page, []); await page.click('#drawStreet');
   await bos(page, -50, 0); await bos(page, 50, 0); await page.keyboard.press('Enter'); await page.click('#drawStreet');
   await expect(page.locator('#klKarta')).toBeVisible(); expect(await page.evaluate(() => (window as any).__mr.store.doc.streets.length)).toBe(1);
   await page.setViewportSize({ width: 640, height: 420 });

@@ -2,7 +2,8 @@
  * Koʻcha profili — bitta karta va bitta tanlov (22.12.2026, egasi: «profillar qismida juda koʻp variantlar koʻpligi uchun chalkash»).
  * Avval profil besh joyda har xil tanlanardi (yorliq, toʻrdagi uchta roʻyxat, tanlangan koʻcha). Endi hamma joyda bitta qator:
  * nomi, kengligi va haqiqiy nisbatdagi tasmasi; bosilsa — bitta «narvon». Narvonda profillar bitta masshtabda, koʻcha oʻqi boʻyicha
- * tekislangan: 8 m va 45 m yonma-yon koʻrinadi. Hujjatni bilmaydi — ui/editor.ts beradi. Rang va chizma — Koʻchasozniki.
+ * tekislangan: 8 m va 70 m yonma-yon koʻrinadi. Hujjatni bilmaydi — ui/editor.ts beradi. Rang va chizma — Koʻchasozniki; Koʻchasozning
+ * oʻzidagi «Tayyor kesimlar» ham shu qatorlar (boards/b.html, klasslari bir xil).
  */
 import './profiltanlov.css';
 import { h, IC, svgIcon, fmt } from './dom';
@@ -10,6 +11,7 @@ import { tr, tf } from '../i18n';
 import { ZONA } from '../kochasoz/zonalar';
 import { ksStreet } from '../kochasoz/kssection';
 import { profileToKs } from '../kochasoz/fromMr';
+import { siluet, siluetYollar, SILUET_H } from '../kochasoz/siluet';
 import { CATS, checkProfile, profileWidth, type Profile } from '../core/profiles';
 
 const NS = 'http://www.w3.org/2000/svg', PAST = '<path d="M7 10l5 5 5-5"/>', IZLA = '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/>';
@@ -21,6 +23,14 @@ const zonalar = (p: Profile): [string, number][] => profileToKs(p, p.name).els.m
 /** Profilning haqiqiy nisbatdagi tasmasi: zonalar oʻz rangida; eni — `masshtab` (1 m = shuncha foiz) */
 export function tasma(p: Profile, masshtab: number): HTMLElement {
   return h('span', { class: 'pf-t', 'aria-hidden': 'true', style: `width:${(profileWidth(p) * masshtab).toFixed(2)}%` }, ...zonalar(p).map(([t, w]) => h('i', { style: `flex-grow:${w.toFixed(2)};background:${ZONA[t]?.c ?? '#ccc'}` })));
+}
+
+/** Narvon qatorining surati: siluetlar (daraxt, mashina, odam) va ostida zonalar tasmasi — ikkalasi bitta masshtabda */
+function surat(p: Profile, masshtab: number): HTMLElement {
+  const s = siluet(profileToKs(p, p.name).els), svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'pf-s'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('viewBox', `0 ${-SILUET_H} ${s.w} ${SILUET_H}`); svg.setAttribute('style', `width:${(s.w * masshtab).toFixed(2)}%`);
+  svg.innerHTML = siluetYollar(s).map(([k, d]) => `<path class="${k}" d="${d}"/>`).join('');
+  const t = h('span', { class: 'pf-tw' }); t.append(svg, tasma(p, masshtab)); return t;
 }
 
 /** Tanlangan profil qatori: bosilsa — narvon ochiladi. `yorliq` — qaysi koʻchalar uchun ekani (toʻrda) */
@@ -71,7 +81,7 @@ export function narvon(u: NarvonUy): HTMLElement {
   const inp = h('input', { type: 'search', id: 'profQ', autocomplete: 'off', placeholder: tr('Profil qidirish'), value: u.hol.q, 'aria-label': tr('Profil qidirish') });
   const qator = (p: Profile, i: number): HTMLElement => { const n = checkProfile(p).length;
     return h('button', { type: 'button', class: 'pf-n', role: 'option', 'data-prof': p.id, 'aria-selected': p.id === u.joriy, style: `--d:${Math.min(i, 9) * 22}ms`, title: `${tr(CATS[p.cat].name)} · ${p.note}${n ? ` · ${tf('${n} ta chetlanish', { n })}` : ''}`, onclick: () => u.tanla(p) },
-      h('b', {}, p.name), n ? h('i', { class: 'pf-x', 'aria-label': tf('${n} ta chetlanish', { n }) }) : '', h('span', { class: 'num' }, `${fmt(profileWidth(p), profileWidth(p) % 1 ? 1 : 0)} m`), h('span', { class: 'pf-tw' }, tasma(p, 100 / keng))); };
+      h('b', {}, p.name), n ? h('i', { class: 'pf-x', 'aria-label': tf('${n} ta chetlanish', { n }) }) : '', h('span', { class: 'num' }, `${fmt(profileWidth(p), profileWidth(p) % 1 ? 1 : 0)} m`), surat(p, 100 / keng)); };
   /** yoy — shu guruh (yoki hammasi) tasmalari yoyilib chiqadi */
   const chiz = (yoy: string | boolean = false): void => {
     const q = u.hol.q.trim().toLowerCase(), mos = (p: Profile): boolean => [p.name, p.note, CATS[p.cat].name].some(t => t.toLowerCase().includes(q)); let bor = 0;

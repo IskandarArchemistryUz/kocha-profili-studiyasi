@@ -6,7 +6,7 @@
  */
 import { PRESET_PROFILES } from './presets';
 export type PartKind = 'trotuar' | 'yashil' | 'velo' | 'parkovka' | 'qatnov' | 'ajratuvchi' | 'avtobus' | 'tramvay';
-export interface Part { k: PartKind; w: number; lanes?: number }
+export interface Part { k: PartKind; w: number; lanes?: number; /** Koʻchasozda daraxtsiz qoldirilgan tasma — sahnada ham daraxt ekilmaydi */ daraxt?: false }
 
 /** ShNQ toifasi (20-jadval qatorlari) */
 export type Cat = 'mahalliy' | 'tuman-magistral' | 'shahar-magistral-3' | 'otish' | 'piyoda';
