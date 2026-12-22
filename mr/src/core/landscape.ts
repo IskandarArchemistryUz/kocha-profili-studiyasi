@@ -853,6 +853,40 @@ function fireLane(own: Own[], free: MultiPolygon, st: Project['settings'], arche
   return { mp, w, d, hmax, tall: all, ...(through ? { through } : {}), ...(graphed || !tall.length ? { ends } : {}), ...(alley.length ? { alley } : {}) };   // tall — daraxt cheklovi uchun: yoʻlak butun halqa boʻylab   // mp boʻsh — hovlida joy yetmadi (meʼyorlar roʻyxatida «mos emas»)
 }
 
+type BB = [number, number, number, number];
+const bbOf = (r: XY[]): BB => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of r) { if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1]; if (q[0] > c) c = q[0]; if (q[1] > d) d = q[1]; } return [a, b, c, d]; };
+/**
+ * 22.12 (tezlik): koʻpburchaklar (teshiklari bilan) va oʻqqa parallel toʻrtburchak kesishmasining maydoni — har halqa toʻrtburchak bilan
+ * Sutherland–Hodgman usulida kesiladi (qavariq oyna: natija maydoni kesishma maydoniga teng), teshiklar ayiriladi. polygon-clipping bilan
+ * bir xil natija (suzuvchi vergul aniqligida), lekin koʻp marta tez — maydonchalar joylashda har nomzod uchun chaqiriladi.
+ */
+function boxClipArea(mp: MultiPolygon, x0: number, y0: number, x1: number, y1: number): number {
+  const cut = (pts: number[][], k: 0 | 1, v: number, ge: boolean): number[][] => {
+    const out: number[][] = [], n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const P = pts[i], Q = pts[(i + 1) % n], pin = ge ? P[k] >= v : P[k] <= v, qin = ge ? Q[k] >= v : Q[k] <= v;
+      if (pin) out.push(P);
+      if (pin !== qin) { const t = (v - P[k]) / (Q[k] - P[k]); out.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]); }
+    }
+    return out;
+  };
+  let A = 0;
+  for (const poly of mp) poly.forEach((r0, i) => {
+    const z = r0[r0.length - 1]; let r: number[][] = r0.length > 1 && r0[0][0] === z[0] && r0[0][1] === z[1] ? r0.slice(0, -1) : r0;
+    r = cut(cut(cut(cut(r, 0, x0, true), 0, x1, false), 1, y0, true), 1, y1, false); if (r.length < 3) return;
+    let s = 0; for (let j = 0; j < r.length; j++) { const a = r[j], b = r[(j + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; }
+    A += (i === 0 ? 1 : -1) * Math.abs(s) / 2;
+  });
+  return A;
+}
+/** 22.12 (tezlik): koʻpburchak halqalari qutilari bilan (bir marta hisoblanadi) */
+function withBB(mp: MultiPolygon): { p: Polygon; bb: BB[] }[] { return mp.map(p => ({ p, bb: p.map(bbOf) })); }
+/** qutiga (x0, y0, x1, y1) tegmaydigan boʻlaklar va teshiklar olib tashlangan nusxa — shu quti ichidagi shakl bilan kesishma natijasi oʻzgarmaydi */
+function nearMP(m: { p: Polygon; bb: BB[] }[], b: BB): MultiPolygon {
+  const hit = (q: BB) => q[0] <= b[2] && q[2] >= b[0] && q[1] <= b[3] && q[3] >= b[1];
+  return m.filter(x => hit(x.bb[0])).map(x => x.p.filter((_, i) => i === 0 || hit(x.bb[i])));
+}
+
 /**
  * 17.12: yongʻin yoʻlagi boʻlaklarini bitta tarmoqqa ulash. Tarmoq — koʻchaga (kvartal chetiga) yetgan eng katta boʻlakdan boshlanadi.
  * Har ulanmagan boʻlak oʻq chizigʻidan (chetdan ≈ w/2) kvartal oʻqlari boʻylab 4 yoʻnalishda nur otiladi — tarmoq oʻqiga yetgan eng qisqa,
@@ -895,7 +929,9 @@ export function connectPieces(mp: MultiPolygon, B: Polygon, fpU: MultiPolygon, w
     const r = open(l[0][0]); if (!pointIn(r[0], bR) || bR.some((s, i) => meet(r, s) || (i > 0 && pointIn(s[0], [r])))) return false;
     return !fR.some(f => meet(r, f[0]) || pointIn(r[0], [f[0]]) || pointIn(f[0][0], [r]));
   };
-  const ok = (l: MultiPolygon) => l.length && (clear(l) || mpArea(tryOp(() => polygonClipping.intersection(l, fpU), [] as MultiPolygon)) < 0.5
+  // 22.12 (tezlik): kesishma faqat bogʻlovchi qutisiga tegadigan binolar bilan — uzoq binolar maydonni oʻzgartirmaydi, natija bir xil
+  const near = (l: MultiPolygon) => { const b = boxOf(l.flatMap(p => p[0])); return fpU.filter((_, i) => fB[i][0] <= b[2] && fB[i][2] >= b[0] && fB[i][1] <= b[3] && fB[i][3] >= b[1]); };
+  const ok = (l: MultiPolygon) => l.length && (clear(l) || mpArea(tryOp(() => { const f = near(l); return f.length ? polygonClipping.intersection(l, f) : []; }, [] as MultiPolygon)) < 0.5
     && mpArea(tryOp(() => polygonClipping.difference(l, B), [] as MultiPolygon)) < 0.5);
   // boʻlak oʻq chizigʻi nuqtalari (chetdan ≈ w/2), 2 m qadam
   const axisPts = (x: typeof pcs[number]): XY[] => { const out: XY[] = []; const xs = x.r[0].map(q => q[0]), ys = x.r[0].map(q => q[1]);
@@ -919,20 +955,28 @@ export function connectPieces(mp: MultiPolygon, B: Polygon, fpU: MultiPolygon, w
       for (const r of c.rs) for (let t = r.t0; t <= r.end && t < r.hit; t += 0.5) { const q: XY = [r.a[0] + r.dv[0] * t, r.a[1] + r.dv[1] * t]; if (inP(q, n) && dB(q, n) >= w / 2 - 0.3) { r.hit = t; r.l = undefined; } } }
     return c.rs;
   };
-  const netw = [start]; let rest = pcs.filter(x => x !== start); const links: MultiPolygon[] = []; const dropped = new Set<typeof pcs[number]>();
+  const netw = [start]; let rest = pcs.filter(x => x !== start); const links: MultiPolygon[] = []; const dropped = new Set<typeof pcs[number]>(); const badPair = new Set<string>();
   for (let guard = 0; rest.length && guard < 40; guard++) {
     let best: { x: typeof pcs[number]; l: MultiPolygon; len: number } | null = null;
-    for (const x of rest) {
-      for (const r of raysOf(x, x.reach ? 40 : 80)) {
-        const len = r.hit - r.t0; if (len === Infinity || (best && len >= best.len)) continue;
-        if (r.l === undefined) { const q: XY = [r.a[0] + r.dv[0] * r.hit, r.a[1] + r.dv[1] * r.hit]; r.l = null; if (!bad(r.a, q)) { const l = corridor([r.a, q], w / 2); if (ok(l)) r.l = l; } }
-        if (r.l) best = { x, l: r.l, len };
-      }
+    // 22.12 (tezlik, PR 1098 qoldigʻi): nurlar uzunligi boʻyicha saralanib, birinchi yaroqlisi olinadi — avval har qisqaroq nur uchun
+    // ok() (polygon-clipping) hisoblanardi. Natija oʻsha: eng qisqa yaroqli nur, teng uzunlikda — avvalgi aylanish tartibidagi birinchisi
+    const cand: { x: typeof pcs[number]; r: Ray; len: number; i: number }[] = [];
+    for (const x of rest) for (const r of raysOf(x, x.reach ? 40 : 80)) { const len = r.hit - r.t0; if (len !== Infinity && r.l !== null) cand.push({ x, r, len, i: cand.length }); }
+    cand.sort((a, b) => a.len - b.len || a.i - b.i);
+    for (const { x, r, len } of cand) {
+      if (r.l === undefined) { const q: XY = [r.a[0] + r.dv[0] * r.hit, r.a[1] + r.dv[1] * r.hit]; r.l = null; if (!bad(r.a, q)) { const l = corridor([r.a, q], w / 2); if (ok(l)) r.l = l; } }
+      if (r.l) { best = { x, l: r.l, len }; break; }
     }
     if (!best) {   // zaxira: eng yaqin chetlar orasidagi toʻgʻri
+      // 22.12 (tezlik): juftlar uzunligi boʻyicha saralanadi, yaroqsizligi eslab qolinadi (u faqat a, b ga bogʻliq) — natija oʻsha
+      const fc: { x: typeof pcs[number]; a: XY; b: XY; len: number; i: number }[] = [];
       for (const x of rest) { const lim = x.reach ? 40 : 80;
-        for (const a of x.r[0]) for (const n of netw) for (const b of n.r[0]) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > lim || (best && len >= best.len) || bad(a, b)) continue;
-          const l = corridor([a, b], w / 2); if (ok(l)) best = { x, l, len }; } }
+        for (const a of x.r[0]) for (const n of netw) for (const b of n.r[0]) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len <= lim && !badPair.has(`${a}|${b}`)) fc.push({ x, a, b, len, i: fc.length }); } }
+      fc.sort((p, q) => p.len - q.len || p.i - q.i);
+      for (const { x, a, b, len } of fc) {
+        if (bad(a, b)) { badPair.add(`${a}|${b}`); continue; }
+        const l = corridor([a, b], w / 2); if (ok(l)) { best = { x, l, len }; break; } badPair.add(`${a}|${b}`);
+      }
     }
     if (!best) break;
     links.push(best.l); netw.push(best.x); rest = rest.filter(x => x !== best!.x);
@@ -1112,6 +1156,7 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
       cand.push({ p, d: Math.min(...own.map(o => ringD(p, o.r)), ringD(p, blk.rings[0]) + 4) });
     }
     cand.sort((a, b) => b.d - a.d); cand.length = Math.min(cand.length, 400);
+    const freePlayBB = withBB(freePlay);
     const play: Yard['play'] = []; let taken: MultiPolygon = []; const takenBB: [number, number, number, number][] = [];
     const place = (kind: PlayKind, minD: number, cap: number, need0?: number, minA = 0, comb = false): boolean => {
       const need = need0 ?? (kind === 'tajriba' ? 0 : pop * PLAY_NORM[kind]); if (need < 15) return false;
@@ -1124,7 +1169,9 @@ function yardOf(blk: { rings: XY[][]; area: number }, bi: number, own: Own[], pa
           const bx: [number, number, number, number] = [Math.min(...r.map(q => q[0])), Math.min(...r.map(q => q[1])), Math.max(...r.map(q => q[0])), Math.max(...r.map(q => q[1]))];
           if (takenBB.some(t => bx[0] < t[2] && bx[2] > t[0] && bx[1] < t[3] && bx[3] > t[1])) continue;
           if (Math.min(...r.map(q => Math.min(...own.map(o => ringD(q, o.r))))) < minD - 1) continue;
-          const inside = tryOp(() => mpArea(polygonClipping.intersection(poly, freePlay)), 0);
+          // 22.12 (tezlik): toʻrtburchak qutisiga tegmaydigan boʻlaklar va teshiklar (binolar) kesishmaga taʼsir qilmaydi — tashlab ketiladi
+          const fpN = nearMP(freePlayBB, bx);
+          const inside = fpN.length ? boxClipArea(fpN, bx[0], bx[1], bx[2], bx[3]) : 0;
           if (inside < a * 0.97) continue;
           play.push({ kind, ring: r, need, area: a, kit: playKit(kind, r), ...(comb ? { comb: true as const } : {}) }); taken = taken.length ? safeUnion([taken, poly]) : [poly]; takenBB.push([bx[0] - 2, bx[1] - 2, bx[2] + 2, bx[3] + 2]); return true;
         }
