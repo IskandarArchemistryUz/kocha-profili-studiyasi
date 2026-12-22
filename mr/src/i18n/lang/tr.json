@@ -11034,5 +11034,21 @@
 "ikkalasi oynali boʻlishi uchun ${n} m": "ikisinin de pencereli olması için ${n} m gerekir",
 "masofa meʼyordan kam": "mesafe normun altında",
 "qoʻshni vazifasi nomaʼlum": "komşunun işlevi bilinmiyor",
-"balandligi taxminiy": "yüksekliği tahmini"
+"balandligi taxminiy": "yüksekliği tahmini",
+"{n} ta koʻcha": "{n} sokak",
+"{n} ta maydoncha": "{n} oyun alanı",
+"{n} ta seksiya": "{n} blok",
+"{n} ta bino": "{n} bina",
+"{n} ta bogʻcha": "{n} anaokulu",
+"{n} ta maktab": "{n} okul",
+"{n} ta daha": "{n} ada",
+"{n} daraxt": "{n} ağaç",
+"Qatlamlarga ajratish": "Ayrık katmanlar",
+"Qatlamlar joylashuvi": "Katman düzeni",
+"Ustma-ust": "Üst üste",
+"Yigʻish": "Topla",
+"Yoyish": "Ayır",
+"Rasmni saqlash": "Görüntüyü kaydet",
+"Loyiha qatlamlari. Surib aylantiriladi.": "Proje katmanları. Döndürmek için sürükleyin.",
+"Avval koʻcha yoki bino chizing": "Önce bir sokak veya bina çizin"
 }

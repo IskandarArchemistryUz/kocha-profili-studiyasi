@@ -11034,5 +11034,21 @@
 "ikkalasi oynali boʻlishi uchun ${n} m": "для вікон на обох потрібно ${n} м",
 "masofa meʼyordan kam": "відстань менша за норму",
 "qoʻshni vazifasi nomaʼlum": "призначення сусіда невідоме",
-"balandligi taxminiy": "висота приблизна"
+"balandligi taxminiy": "висота приблизна",
+"{n} ta koʻcha": "{n} вулиця|{n} вулиці|{n} вулиць",
+"{n} ta maydoncha": "{n} майданчик|{n} майданчики|{n} майданчиків",
+"{n} ta seksiya": "{n} секція|{n} секції|{n} секцій",
+"{n} ta bino": "{n} будівля|{n} будівлі|{n} будівель",
+"{n} ta bogʻcha": "{n} дитячий садок|{n} дитячі садки|{n} дитячих садків",
+"{n} ta maktab": "{n} школа|{n} школи|{n} шкіл",
+"{n} ta daha": "{n} квартал|{n} квартали|{n} кварталів",
+"{n} daraxt": "{n} дерево|{n} дерева|{n} дерев",
+"Qatlamlarga ajratish": "Рознесені шари",
+"Qatlamlar joylashuvi": "Розташування шарів",
+"Ustma-ust": "Один над одним",
+"Yigʻish": "Зібрати",
+"Yoyish": "Розкласти",
+"Rasmni saqlash": "Зберегти зображення",
+"Loyiha qatlamlari. Surib aylantiriladi.": "Шари проєкту. Потягніть, щоб повернути.",
+"Avval koʻcha yoki bino chizing": "Спочатку накресліть вулицю або будівлю"
 }

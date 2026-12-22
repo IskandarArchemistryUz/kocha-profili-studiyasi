@@ -230,16 +230,16 @@
 "Payme, Click veya Multicard ile kredi paketleri.",
 "Кредит пакеттері: Payme, Click немесе Multicard арқылы."
 ],
-"Fon xaritasi, sahna uslubi, qogʻoz teksturasi va portlatilgan qatlamlar. Hisobga taʼsir qilmaydi.": [
-"Base map, scene style, paper texture and exploded layers. Does not affect calculations.",
-"Подложка, стиль сцены, текстура бумаги и разнесённые слои. На расчёты не влияет.",
-"Mapa base, estilo de escena, textura de papel y capas despiezadas. No afecta a los cálculos.",
-"Mapa base, estilo da cena, textura de papel e camadas explodidas. Não afeta os cálculos.",
-"Fond de carte, style de scène, texture papier et calques éclatés. Sans effet sur les calculs.",
-"Fon xəritəsi, səhnə üslubu, kağız teksturası və aralanmış laylar. Hesablamalara təsir etmir.",
-"Підкладка, стиль сцени, текстура паперу й рознесені шари. На розрахунки не впливає.",
-"Altlık harita, sahne stili, kâğıt dokusu ve ayrık katmanlar. Hesapları etkilemez.",
-"Негізгі карта, сахна стилі, қағаз текстурасы және ажыратылған қабаттар. Есептеуге әсер етпейді."
+"Fon xaritasi va sahna uslubi. Hisobga taʼsir qilmaydi.": [
+"Base map and scene style. Does not affect calculations.",
+"Подложка и стиль сцены. На расчёты не влияет.",
+"Mapa base y estilo de escena. No afecta a los cálculos.",
+"Mapa base e estilo da cena. Não afeta os cálculos.",
+"Fond de carte et style de scène. Sans effet sur les calculs.",
+"Fon xəritəsi və səhnə üslubu. Hesablamalara təsir etmir.",
+"Підкладка та стиль сцени. На розрахунки не впливає.",
+"Altlık harita ve sahne stili. Hesapları etkilemez.",
+"Негізгі карта және сахна стилі. Есептеуге әсер етпейді."
 ],
 "Atrof qatlamlari, yozuvlar, oʻz GeoJSON qatlamlaringiz va yer sathi xaritalari.": [
 "Context layers, labels, your own GeoJSON layers and ground-level maps.",

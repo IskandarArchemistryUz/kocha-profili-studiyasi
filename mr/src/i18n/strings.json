@@ -11035,6 +11035,22 @@
 "ikkalasi oynali boʻlishi uchun ${n} m": ["","${n} m needed for windows on both","для окон на обоих нужно ${n} м"],
 "masofa meʼyordan kam": ["","distance below the norm","расстояние меньше нормы"],
 "qoʻshni vazifasi nomaʼlum": ["","neighbour’s use unknown","назначение соседа неизвестно"],
-"balandligi taxminiy": ["","height estimated","высота приблизительная"]
+"balandligi taxminiy": ["","height estimated","высота приблизительная"],
+"{n} ta koʻcha": ["","{n} street|{n} streets","{n} улица|{n} улицы|{n} улиц"],
+"{n} ta maydoncha": ["","{n} play area|{n} play areas","{n} площадка|{n} площадки|{n} площадок"],
+"{n} ta seksiya": ["","{n} section|{n} sections","{n} секция|{n} секции|{n} секций"],
+"{n} ta bino": ["","{n} building|{n} buildings","{n} здание|{n} здания|{n} зданий"],
+"{n} ta bogʻcha": ["","{n} kindergarten|{n} kindergartens","{n} детский сад|{n} детских сада|{n} детских садов"],
+"{n} ta maktab": ["","{n} school|{n} schools","{n} школа|{n} школы|{n} школ"],
+"{n} ta daha": ["","{n} block|{n} blocks","{n} квартал|{n} квартала|{n} кварталов"],
+"{n} daraxt": ["","{n} tree|{n} trees","{n} дерево|{n} дерева|{n} деревьев"],
+"Qatlamlarga ajratish": ["","Exploded layers","Разнесённые слои"],
+"Qatlamlar joylashuvi": ["","Layer arrangement","Расположение слоёв"],
+"Ustma-ust": ["","Stacked","Друг над другом"],
+"Yigʻish": ["","Collapse","Собрать"],
+"Yoyish": ["","Expand","Разложить"],
+"Rasmni saqlash": ["","Save image","Сохранить изображение"],
+"Loyiha qatlamlari. Surib aylantiriladi.": ["","Project layers. Drag to rotate.","Слои проекта. Потяните, чтобы повернуть."],
+"Avval koʻcha yoki bino chizing": ["","Draw a street or a building first","Сначала нарисуйте улицу или здание"]
 }
 }

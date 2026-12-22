@@ -14,7 +14,7 @@ test('tahrir: kim update chaqiradi', async ({ page, context }) => {
     const wrap = (o: any, n: string) => { const f = o[n]; o[n] = function (...a: any[]) { const t = performance.now(); const st = new Error().stack!.split('\n').slice(2, 6).map(x => x.trim().replace(/\(.*\//, '(')).join(' < '); try { return f.apply(this, a); } finally { log.push([n, Math.round(performance.now() - t), st]); } }; };
     for (const m of ['update', 'refreshYards', 'rebuildBuildings', 'applyLite', 'refreshLod', 'setRoofBoxes', 'setStreetOverlap', 'applyStyle', 'syncLod']) wrap(s, m);
     const sum: any = {}; const wsum = (o: any, n: string) => { const f = o[n]; if (typeof f !== 'function') { sum[n] = 'yo‘q'; return; } o[n] = function (...a: any[]) { const t = performance.now(); try { return f.apply(this, a); } finally { const x = sum[n] ??= { n: 0, ms: 0 }; x.n++; x.ms += performance.now() - t; } }; };
-    for (const m of ['buildTagged', 'buildOne', 'buildLabels', 'restyle', 'applyExplode', 'syncFog', 'drawDocks', 'yardsOf', 'syncCtxTrees', 'pickLod', 'syncBase', 'isoGhosts', 'syncShadowCatcher', 'inIso', 'buildFacade', 'facadeSpec']) wsum(s, m);
+    for (const m of ['buildTagged', 'buildOne', 'buildLabels', 'restyle', 'syncFog', 'drawDocks', 'yardsOf', 'syncCtxTrees', 'pickLod', 'syncBase', 'isoGhosts', 'syncShadowCatcher', 'inIso', 'buildFacade', 'facadeSpec']) wsum(s, m);
     (window as any).__sum = sum;
     for (const m of ['renderPanel', 'renderAll', 'recompute', 'renderKpi', 'refreshIssue']) wrap(e, m);
     const R = s.renderer; const r0 = R.render.bind(R); R.render = (...a: any[]) => { const t = performance.now(); r0(...a); log.push(['render', Math.round(performance.now() - t), R.info.render.calls]); };

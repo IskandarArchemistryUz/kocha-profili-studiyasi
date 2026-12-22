@@ -959,7 +959,8 @@ textarea.ch-inedit{padding:10px 12px}
 .menu-col .mi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .menu-col .mi:hover,.menu-col .mi:focus-visible{background:var(--fill)}
 .menu-col .mi b{font-size:13.5px;font-weight:600}
-.menu-col .mi span{font-size:12px;line-height:17px;color:var(--muted)}
+.menu-col .mi :is(span,small){font-size:12px;line-height:17px;color:var(--muted)}
+.menu-col .mi:disabled{background:transparent;cursor:default}.menu-col .mi:disabled b{color:var(--muted)}
 .menu-col .li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0 6px}
 .pop[data-for="presPop"],.pop[data-for="prefPop"]{width:300px;padding:8px}
 /* 31.10 (A variant): qadam izohi bir qatorda, qolgani «Batafsil» ostida; tipologiya — bitta qator; qoʻshimcha sozlamalar yigʻiq */

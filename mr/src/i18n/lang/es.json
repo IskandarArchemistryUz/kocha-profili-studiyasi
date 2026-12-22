@@ -11034,5 +11034,21 @@
 "ikkalasi oynali boʻlishi uchun ${n} m": "se necesitan ${n} m para que ambos tengan ventanas",
 "masofa meʼyordan kam": "distancia inferior a la norma",
 "qoʻshni vazifasi nomaʼlum": "uso del vecino desconocido",
-"balandligi taxminiy": "altura estimada"
+"balandligi taxminiy": "altura estimada",
+"{n} ta koʻcha": "{n} calle|{n} calles",
+"{n} ta maydoncha": "{n} área de juego|{n} áreas de juego",
+"{n} ta seksiya": "{n} sección|{n} secciones",
+"{n} ta bino": "{n} edificio|{n} edificios",
+"{n} ta bogʻcha": "{n} jardín infantil|{n} jardines infantiles",
+"{n} ta maktab": "{n} escuela|{n} escuelas",
+"{n} ta daha": "{n} manzana|{n} manzanas",
+"{n} daraxt": "{n} árbol|{n} árboles",
+"Qatlamlarga ajratish": "Capas despiezadas",
+"Qatlamlar joylashuvi": "Disposición de las capas",
+"Ustma-ust": "Apiladas",
+"Yigʻish": "Juntar",
+"Yoyish": "Separar",
+"Rasmni saqlash": "Guardar imagen",
+"Loyiha qatlamlari. Surib aylantiriladi.": "Capas del proyecto. Arrastra para girar.",
+"Avval koʻcha yoki bino chizing": "Primero dibuja una calle o un edificio"
 }

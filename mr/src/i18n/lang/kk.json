@@ -11034,5 +11034,21 @@
 "ikkalasi oynali boʻlishi uchun ${n} m": "екеуі де терезелі болуы үшін ${n} м керек",
 "masofa meʼyordan kam": "қашықтық нормадан аз",
 "qoʻshni vazifasi nomaʼlum": "көршінің қызметі белгісіз",
-"balandligi taxminiy": "биіктігі шамамен"
+"balandligi taxminiy": "биіктігі шамамен",
+"{n} ta koʻcha": "{n} көше",
+"{n} ta maydoncha": "{n} алаңша",
+"{n} ta seksiya": "{n} секция",
+"{n} ta bino": "{n} ғимарат",
+"{n} ta bogʻcha": "{n} балабақша",
+"{n} ta maktab": "{n} мектеп",
+"{n} ta daha": "{n} квартал",
+"{n} daraxt": "{n} ағаш",
+"Qatlamlarga ajratish": "Ажыратылған қабатшалар",
+"Qatlamlar joylashuvi": "Қабатшалардың орналасуы",
+"Ustma-ust": "Бірінің үстіне бірі",
+"Yigʻish": "Жинау",
+"Yoyish": "Ажырату",
+"Rasmni saqlash": "Суретті сақтау",
+"Loyiha qatlamlari. Surib aylantiriladi.": "Жоба қабатшалары. Айналдыру үшін сүйреңіз.",
+"Avval koʻcha yoki bino chizing": "Алдымен көше немесе ғимарат сызыңыз"
 }

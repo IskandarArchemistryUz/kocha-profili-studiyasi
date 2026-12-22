@@ -35,7 +35,7 @@ const TIPS: Tip[] = [
   { sel: '#acctPop', d: 'Hisob: tanga balansi, xarid va sarf tarixi.' },
   { sel: '#acctBuy, #homeBuy', d: 'Tanga paketlari: Payme, Click yoki Multicard orqali.' },
   /* xarita */
-  { sel: '#stylePop', d: 'Fon xaritasi, sahna uslubi, qogʻoz teksturasi va portlatilgan qatlamlar. Hisobga taʼsir qilmaydi.' },
+  { sel: '#stylePop', d: 'Fon xaritasi va sahna uslubi. Hisobga taʼsir qilmaydi.' },
   { sel: '#layPop', d: 'Atrof qatlamlari, yozuvlar, oʻz GeoJSON qatlamlaringiz va yer sathi xaritalari.' },
   { sel: '#worldBtn', d: 'Butun dunyo xaritasi — boshqa shahar yoki mamlakatga tez oʻtish.' },
   /* qadamlar */

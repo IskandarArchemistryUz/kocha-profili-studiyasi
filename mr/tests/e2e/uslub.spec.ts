@@ -1,6 +1,6 @@
 import { test, expect } from './fx';
 
-test('uslublar, portlatilgan qatlamlar, kamera: obyektiv, koʻz sathi, 2 nuqta, kadr, saqlangan koʻrinish', async ({ page }) => {
+test('uslublar, kamera: obyektiv, koʻz sathi, 2 nuqta, kadr, saqlangan koʻrinish', async ({ page }) => {
   test.setTimeout(120_000);
   const shots = process.env.GX_SHOTS;
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
@@ -17,15 +17,6 @@ test('uslublar, portlatilgan qatlamlar, kamera: obyektiv, koʻz sathi, 2 nuqta, 
     if (shots) await page.screenshot({ path: `${shots}/st_${st}.png` });
   }
   await page.click('[data-style=maket]');
-  await page.click('#presPop');   // 08.12: portlatilgan qatlamlar — «Taqdimot» menyusida
-  await page.check('#exOn');
-  // 17-band: har qatlam (koʻchalar, kvartallar, binolar) tagida yer plitasi
-  const plates = () => page.evaluate(() => (window as any).__mr.scene.explodeLabels.filter((o: any) => o.userData.explodePlate).length);
-  expect(await plates()).toBe(3);
-  if (shots) await page.screenshot({ path: `${shots}/st_exploded.png` });
-  await page.uncheck('#exOn');
-  expect(await plates()).toBe(0);
-  await page.click('#presPop');
   // kamera
   await page.click('#camPop');
   await page.click('[data-lens="24"]');
