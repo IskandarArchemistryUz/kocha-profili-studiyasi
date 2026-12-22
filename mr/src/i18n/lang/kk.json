@@ -10859,5 +10859,13 @@
 "Shu profildagi barcha koʻchalar birga oʻzgaradi": "Осы профильдегі барлық көшелер бірге өзгереді",
 "Ikkilamchi koʻchalar": "Екінші дәрежелі көшелер",
 "Perimetr koʻchasi": "Периметр бойындағы көше",
-"Mavjud koʻcha": "Бар көше"
+"Mavjud koʻcha": "Бар көше",
+"Binoni bosib turing": "Ғимаратты басып тұрыңыз",
+"Shunda buyruq faqat shu binoga beriladi": "Сонда команда тек осы ғимаратқа қатысты болады",
+"Buyruq berish": "Команда беру",
+"Buyruq berish…": "Команда беру…",
+"Buyruq: ${n}": "Команда: ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Алдымен панельдегі ұсынысты қолданыңыз немесе қабылдамаңыз",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "Терезе ашылмады. Бетті жаңартып көріңіз.",
+"Qoʻllanmagan taklif olib tashlandi": "Қолданылмаған ұсыныс алып тасталды"
 }

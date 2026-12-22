@@ -1,31 +1,56 @@
-/* Yoʻlboshlovchi tur (tour.ts): xira fon + yoritilgan joy (puls) + kartochka */
-.tour-root{position:fixed; inset:0; z-index:10001}
-.tour-spot{position:fixed; border-radius:16px; pointer-events:none;
-  box-shadow:0 0 0 9999px rgba(18,18,18,.58), 0 0 0 2px #fff, 0 0 0 6px rgba(240,179,35,.55);
-  animation:tour-pulse 2.4s ease-in-out infinite; transition:left .25s var(--ease), top .25s var(--ease), width .25s var(--ease), height .25s var(--ease)}
-.tour-spot.none{left:50%; top:50%; width:0; height:0; box-shadow:0 0 0 9999px rgba(18,18,18,.58); animation:none}
-@keyframes tour-pulse{0%,100%{box-shadow:0 0 0 9999px rgba(18,18,18,.58), 0 0 0 2px #fff, 0 0 0 6px rgba(240,179,35,.55)}50%{box-shadow:0 0 0 9999px rgba(18,18,18,.58), 0 0 0 2px #fff, 0 0 0 12px rgba(240,179,35,0)}}
-.tour-card{position:fixed; width:min(420px, calc(100vw - 16px)); box-sizing:border-box; padding:22px; border-radius:var(--r-panel);
-  background:var(--surface); color:var(--ink); box-shadow:var(--sh-pop); display:flex; flex-direction:column; gap:12px;
-  font:400 13.5px/20px var(--sans); animation:tour-in var(--t-fast) var(--ease) both}
-@keyframes tour-in{from{opacity:0; transform:translateY(4px)}to{opacity:1; transform:none}}
-.tour-card .tour-head{display:flex; align-items:center; justify-content:space-between}
-.tour-card .tour-n{font-size:11px; font-weight:600; color:var(--muted)}
-.tour-card .tour-dots{display:flex; gap:4px}
-.tour-card .tour-dots i{width:6px; height:6px; border-radius:9px; background:var(--fill-2)}
-.tour-card .tour-dots i.was{background:var(--faint)}
-.tour-card .tour-dots i.on{width:18px; background:var(--ink)}
-.tour-card h2{margin:0; font-size:22px; line-height:26px; font-weight:600; letter-spacing:-.02em}
-.tour-card .tour-b{margin:0; color:var(--ink-2)}
-.tour-card .tour-anim{height:120px; border-radius:var(--r-tile); background:#252523; overflow:hidden}
-.tour-card .tour-more{border-top:.5px solid var(--hairline); padding-top:10px}
-.tour-card .tour-more summary{font-weight:600; cursor:pointer}
-.tour-card .tour-more p{margin:8px 0 0; font-size:12px; line-height:17px; color:var(--muted)}
-.tour-card .tour-foot{display:flex; align-items:center; gap:8px}
+/* Tanishtiruv (tour.ts): ekran ustiga kalkadek och parda tushadi, kerakli joy undan kesib ochiladi. Varaq — chizma, sarlavha va tushuntirish; soya va shisha yoʻq */
+.tour-root{position:fixed; inset:0; z-index:10001; --t-qogoz:#fafaf8; --t-parda:rgba(250,250,248,.8); --t-l:var(--sd-l,rgba(20,20,20,.13)); --t-l2:var(--sd-l2,rgba(20,20,20,.42))}
+[data-theme="dark"] .tour-root{--t-qogoz:#1d1d1c; --t-parda:rgba(14,14,13,.78); --t-l:var(--sd-l,rgba(255,255,255,.15)); --t-l2:var(--sd-l2,rgba(255,255,255,.46))}
+.tour-fon{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; animation:tour-ochil .3s ease both}
+.tour-parda{fill:var(--t-parda)}
+.tour-halqa{fill:none; stroke:var(--ink); stroke-width:2; stroke-dasharray:1.02 2; animation:tour-chiz .5s .16s var(--ease) both}
+.tour-vinoska path{stroke:var(--ink); stroke-width:1.2; stroke-dasharray:1.02 2; animation:tour-chiz .22s .55s linear both}
+.tour-vinoska circle{fill:var(--ink); animation:tour-ochil .12s .5s both}
+/* ish tartibi: halqa qadamdan qadamga oʻtganda vinoska kechikmaydi */
+.tour-root[data-qator] .tour-vinoska path{animation-delay:.24s}
+.tour-root[data-qator] .tour-vinoska circle{animation-delay:.2s}
+@keyframes tour-chiz{from{stroke-dashoffset:1.02}}
+@keyframes tour-ochil{from{opacity:0}}
+
+.tour-card{position:fixed; width:min(420px, calc(100vw - 16px)); max-height:calc(100dvh - 16px); box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden;
+  border:1.2px solid var(--ink); border-radius:12px; background:var(--t-qogoz); color:var(--ink); font:400 13.5px/20px var(--sans); animation:tour-kir .24s var(--ease) both}
+.tour-card.katta{width:min(560px, calc(100vw - 16px))}
+@keyframes tour-kir{from{opacity:0; transform:translateY(6px)}}
+.tour-card .tour-chizma{position:relative; flex:none; height:clamp(132px, 30vh, 196px); cursor:pointer}
+.tour-card.katta .tour-chizma{height:clamp(150px, 42vh, 264px)}
+/* chizgʻich: nechanchi oyna — qalin qismi */
+.tour-card .tour-chizgich{position:relative; flex:none; height:3px}
+.tour-card .tour-chizgich::before{content:""; position:absolute; inset:auto 0 0; height:1px; background:var(--t-l2)}
+.tour-card .tour-chizgich i{position:absolute; left:0; bottom:0; height:3px; background:var(--ink); animation:tour-yur .4s .1s var(--ease) both}
+@keyframes tour-yur{from{width:var(--dan)}}
+.tour-card .tour-tana{flex:0 1 auto; min-height:0; overflow:auto; padding:16px 20px 2px; display:flex; flex-direction:column; gap:8px}
+.tour-card .tour-bosh{display:flex; align-items:flex-start; gap:8px}
+.tour-card h2{flex:1; margin:0; font:600 20px/25px var(--sans); letter-spacing:-.01em; text-wrap:balance}
+.tour-card .tour-n{flex:none; font:500 12px/26px var(--mono); color:var(--muted)}
+/* «Qayta koʻrish» — chizma tugagach chiqadi */
+.tour-card .tour-qayta{flex:none; width:26px; height:26px; margin:0; padding:0; border:0; border-radius:8px; display:grid; place-items:center; background:none; color:var(--muted); cursor:pointer; opacity:0; transition:opacity .25s, color .2s, box-shadow .2s}
+.tour-card .tour-qayta svg{width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.3; stroke-linejoin:round}
+.tour-card[data-tugadi] .tour-qayta, .tour-card .tour-qayta:focus-visible{opacity:1}
+.tour-card .tour-qayta:hover{color:var(--ink); box-shadow:inset 0 0 0 1px var(--t-l2)}
+.tour-card .tour-b{margin:0; color:var(--ink-2); text-wrap:pretty}
+/* ish tartibi: raqam — chap ustundagi qadam raqami; hozir chizilayotgani qora */
+.tour-card .tour-yol{list-style:none; margin:2px 0 0; padding:0; border-bottom:1px solid var(--t-l)}
+.tour-card .tour-yol button{width:100%; display:flex; align-items:baseline; gap:10px; padding:6px 0; border:0; border-top:1px solid var(--t-l); background:none; color:var(--ink-2); font:400 13px/18px var(--sans); text-align:left; cursor:pointer}
+.tour-card .tour-yol b{font-weight:600; color:var(--ink)}
+.tour-card .tour-r{flex:none; width:24px; border-radius:6px; font:500 12px/18px var(--mono); text-align:center; color:var(--ink); transition:background-color .2s, color .2s}
+.tour-card .tour-yol button:hover .tour-r{box-shadow:inset 0 0 0 1px var(--t-l2)}
+.tour-card .tour-yol button[aria-current] .tour-r{background:var(--ink); color:var(--t-qogoz); box-shadow:none}
+.tour-card .tour-more summary{width:max-content; padding:2px 0; font-weight:600; font-size:13px; cursor:pointer}
+.tour-card .tour-more p{margin:6px 0 2px; font-size:12.5px; line-height:18px; color:var(--muted)}
+.tour-card .tour-foot{flex:none; display:flex; align-items:center; gap:8px; padding:12px 20px 16px}
 .tour-card .tour-sp{flex:1}
-.tour-card button{font:600 13.5px var(--sans); border:0; cursor:pointer}
-.tour-card .tour-skip{height:36px; background:transparent; color:var(--muted); padding:0 4px}
-.tour-card .tour-back{height:44px; border-radius:var(--r-tile); background:var(--fill); color:var(--ink); padding:0 16px}
-.tour-card .tour-next{height:44px; border-radius:var(--r-tile); background:var(--ink); color:var(--surface); padding:0 20px}
-.tour-card button:focus-visible, .tour-card summary:focus-visible{outline:2px solid var(--sel); outline-offset:2px}
-@media (prefers-reduced-motion: reduce){.tour-spot{animation:none; transition:none}.tour-card{animation:none}.tour-card .tour-anim *{animation:none!important}}
+.tour-card .tour-foot button{height:38px; padding:0 18px; border:0; border-radius:10px; font:600 13.5px var(--sans); cursor:pointer; transition:box-shadow .2s}
+.tour-card .tour-skip{padding:0!important; background:none; color:var(--muted); font-weight:500!important}
+.tour-card .tour-skip:hover{color:var(--ink)}
+.tour-card .tour-back{background:none; color:var(--ink); box-shadow:inset 0 0 0 1px var(--t-l2)}
+.tour-card .tour-back:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+.tour-card .tour-next{background:var(--ink); color:var(--t-qogoz)}
+.tour-card button:focus-visible, .tour-card summary:focus-visible{outline:2px solid var(--ink); outline-offset:2px; border-radius:8px}
+@media (max-height:560px){.tour-card .tour-yol button{padding:5px 0}.tour-card .tour-tana{padding-top:14px}.tour-card:has(.tour-yol) .tour-chizma{height:120px}.tour-card:has(.tour-more[open]) .tour-chizma{height:96px}}
+@media (max-width:480px){.tour-card .tour-tana{padding:14px 16px 2px}.tour-card .tour-foot{padding:10px 16px 14px}}
+@media (prefers-reduced-motion:reduce){.tour-card .tour-qayta{transition:none}.tour-fon,.tour-halqa,.tour-vinoska *,.tour-card,.tour-card .tour-chizgich i{animation:none}}

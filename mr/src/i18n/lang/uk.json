@@ -10859,5 +10859,13 @@
 "Shu profildagi barcha koʻchalar birga oʻzgaradi": "Усі вулиці з цим профілем змінюються разом",
 "Ikkilamchi koʻchalar": "Другорядні вулиці",
 "Perimetr koʻchasi": "Вулиця по периметру",
-"Mavjud koʻcha": "Наявна вулиця"
+"Mavjud koʻcha": "Наявна вулиця",
+"Binoni bosib turing": "Утримуйте будинок",
+"Shunda buyruq faqat shu binoga beriladi": "Тоді команда стосується лише цього будинку",
+"Buyruq berish": "Дати команду",
+"Buyruq berish…": "Дати команду…",
+"Buyruq: ${n}": "Команда: ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Спочатку застосуйте або відхиліть пропозицію в панелі",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "Вікно не відкрилося. Оновіть сторінку.",
+"Qoʻllanmagan taklif olib tashlandi": "Незастосовану пропозицію прибрано"
 }

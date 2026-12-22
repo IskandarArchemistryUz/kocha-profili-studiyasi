@@ -10859,5 +10859,13 @@
 "Shu profildagi barcha koʻchalar birga oʻzgaradi": "Bu profilli bütün küçələr birlikdə dəyişir",
 "Ikkilamchi koʻchalar": "İkinci dərəcəli küçələr",
 "Perimetr koʻchasi": "Perimetr küçəsi",
-"Mavjud koʻcha": "Mövcud küçə"
+"Mavjud koʻcha": "Mövcud küçə",
+"Binoni bosib turing": "Binanı basıb saxlayın",
+"Shunda buyruq faqat shu binoga beriladi": "Onda əmr yalnız bu binaya aid olur",
+"Buyruq berish": "Əmr ver",
+"Buyruq berish…": "Əmr ver…",
+"Buyruq: ${n}": "Əmr: ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Əvvəlcə paneldəki təklifi tətbiq edin və ya rədd edin",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "Pəncərə açılmadı. Səhifəni yeniləyin.",
+"Qoʻllanmagan taklif olib tashlandi": "Tətbiq edilməmiş təklif silindi"
 }

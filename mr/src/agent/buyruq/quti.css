@@ -1,0 +1,131 @@
+/* Obyekt oynasi (22.12.2026, agent/buyruq/quti.ts): chizmadagi vinoska. Bitta siyoh chiziq obyektdan chiqib, varaqning oʻrtasidan oʻtadi:
+   ustida obyekt va buyruq, ostida natija. Tekis varaq, ingichka kontur; soya va shisha yoʻq. */
+.kt,.oq{position:absolute;inset:0;pointer-events:none;--kl:var(--sd-l,var(--hairline));--kl2:var(--sd-l2,var(--muted))}
+.kt{z-index:8;width:100%;height:100%;overflow:hidden}
+.kt path{fill:none;stroke-linejoin:round;stroke-linecap:butt;stroke-dasharray:1 1;stroke-dashoffset:1;transition:stroke-dashoffset .16s var(--ease)}
+.kt.on path{stroke-dashoffset:0;transition:stroke-dashoffset var(--ms,330ms) linear}
+.kt.tayyor path{stroke-dasharray:none;transition:none}
+.kt-f{stroke:var(--surface);stroke-width:5;opacity:.85}.kt-f.n{stroke-width:3}
+.kt-q{stroke:var(--ink);stroke-width:2.5}
+.kt-n{stroke:var(--ink);stroke-width:1}
+/* koʻrsatkich atrofidagi halqa: qogʻoz hoshiya, ingichka iz va toʻlib boradigan siyoh yoy. Ushlangach vinoska nuqtasiga yigʻiladi */
+.kt-h>g{opacity:0;transform:scale(.7);transition:opacity .12s,transform .16s var(--ease)}
+.kt.on .kt-h>g{opacity:1;transform:none}
+.kt.tayyor .kt-h>g{opacity:0;transform:scale(.22);transition:transform .2s cubic-bezier(.5,0,.2,1),opacity .06s .15s}
+.kt circle{fill:none}.kt-hf{stroke:var(--surface);stroke-width:7}.kt-hi{stroke:var(--kl2);stroke-width:1}
+.kt-y{stroke:var(--ink);stroke-width:3;stroke-dasharray:1 1;stroke-dashoffset:1;transition:stroke-dashoffset .12s}
+.kt.on .kt-y{stroke-dashoffset:0;transition:stroke-dashoffset var(--ms,330ms) linear}
+.kt .kt-e{stroke:var(--ink);stroke-width:1;stroke-dasharray:5 4;stroke-dashoffset:0;opacity:.62;transition:none}
+
+.oq{z-index:9;overflow:hidden;color:var(--ink);font:500 13px/18px var(--sans);-webkit-user-select:none;user-select:none}
+.oq-s{position:absolute;inset:0;width:100%;height:100%}
+.oq-s path{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+.oq-nq{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--surface);box-shadow:0 0 0 1.5px var(--ink)}
+.oq.simsiz :is(.oq-s,.oq-nq){visibility:hidden}
+.oq-k{position:absolute;left:0;top:0;display:flex;flex-direction:column;width:344px;pointer-events:auto;background:var(--surface);border-radius:14px 14px 0 0;box-shadow:0 0 0 1px var(--kl);transition:translate .24s var(--ease),opacity .16s,border-radius .16s}
+.oq-k[data-past]{border-radius:14px}
+.oq.sudra .oq-k{transition:opacity .16s}
+.oq.band .oq-k{opacity:.14;pointer-events:none}
+.oq button{font:inherit;color:inherit;letter-spacing:0;cursor:pointer}
+.oq svg:not(.oq-s){display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.oq button:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.oq button:disabled{opacity:.32;cursor:default}
+.oq p,.oq ul{margin:0}
+
+.oq-u{flex:none;padding:0 0 2px}
+.oq-h{display:flex;align-items:flex-start;gap:8px;padding:12px 8px 0 16px;cursor:grab;touch-action:none}
+.oq.sudra .oq-h{cursor:grabbing}
+.oq-h>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.oq-h b{font-size:15px;line-height:20px;font-weight:650}
+.oq-iz{color:var(--muted);font-size:12px;line-height:16px;font-weight:500}
+.oq-ib{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;transition:background-color .16s,color .16s,box-shadow .16s}
+@media (hover:hover){.oq-ib:hover{background:var(--ink);color:var(--surface)}}
+.oq-h .oq-ib{margin-top:-4px}
+.oq-ib.s{width:22px;height:22px;color:var(--muted)}.oq-ib.s svg{width:12px!important;height:12px!important}@media (hover:hover){.oq-ib.s:hover{color:var(--surface)}}
+.oq-no{display:flex;align-items:center;gap:10px;min-height:22px}
+.oq-b{flex:none;height:24px;margin:-2px 0;padding:0 10px;border:0;border-radius:12px;background:none;box-shadow:inset 0 0 0 1px var(--kl2);font-size:12px;line-height:16px;transition:background-color .16s,color .16s}
+.oq-b[hidden]{display:none}
+@media (hover:hover){.oq-b:hover{box-shadow:inset 0 0 0 1px var(--ink)}}
+.oq-b[aria-pressed=true]{background:var(--ink);color:var(--surface);box-shadow:none}
+.oq-t{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}
+.oq-t:empty{display:none}.oq-t.v{padding:0}
+.oq-q{min-height:28px;padding:5px 11px;border:0;border-radius:14px;background:none;box-shadow:inset 0 0 0 1px var(--kl);font-size:12.5px;line-height:18px;text-align:left;transition:background-color .16s,color .16s,box-shadow .16s}
+@media (hover:hover){.oq .oq-q:hover:not(:disabled){background:var(--ink);color:var(--surface);box-shadow:none}}
+.oq-q.x{display:inline-flex;align-items:center;gap:7px;box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
+/* xizmat belgisi umumiy koʻrinishdan keladi ([data-svc] i.bl); u yuklanmasa, xizmat rangidagi nuqta */
+:where(.oq-q.x>i.bl){flex:none;display:block;width:8px;height:8px;border-radius:50%;background:var(--rang)}
+.oq-f{display:flex;align-items:center;gap:6px;margin:0;padding:8px 8px 4px 16px}
+.oq .oq-i{flex:1;min-width:0;width:auto;height:34px;min-height:0;margin:0;padding:0;border:0;border-radius:0;outline:0;background:none;box-shadow:none;color:var(--ink);font:500 14px/20px var(--sans);-webkit-user-select:text;user-select:text}
+.oq-i::placeholder{color:var(--muted);opacity:1;font-weight:400}
+.oq-f .oq-ib{color:var(--faint)}.oq-f .oq-ib.bor{background:var(--ink);color:var(--surface)}@media (hover:hover){.oq-f .oq-ib:hover{color:var(--surface)}}
+
+/* oʻrta chiziq: vinoskaning davomi */
+.oq-c{position:relative;flex:none;height:1.5px;background:var(--ink);transform-origin:var(--tomon,0%) 50%}
+
+.oq-p{display:none;flex-direction:column;gap:7px;min-height:0;padding:12px 16px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.oq-k[data-past] .oq-p{display:flex}
+.oq-p:not(:has(.oq-w))::after{content:"";flex:none;height:5px}
+.oq-l{display:flex;flex-direction:column;padding:0;list-style:none;border-bottom:1px solid var(--kl);padding-bottom:6px}
+.oq-l li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
+.oq-v{display:flex;gap:2px;align-self:flex-start;padding:2px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--kl)}
+.oq-v button{height:28px;padding:0 12px;border:0;border-radius:14px;background:none;font-size:12.5px;color:var(--muted);transition:background-color .16s,color .16s}
+@media (hover:hover){.oq-v button:hover{color:var(--ink)}}.oq-v button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.oq-x{font-size:14px;line-height:19px;font-weight:600}
+.oq-m,.oq-iz{text-wrap:pretty}
+.oq-m{color:var(--muted);font-size:12px;line-height:16px;font-weight:400}
+.oq-n{display:flex;flex-wrap:wrap;gap:2px 14px;font:500 12.5px/18px var(--mono)}
+.oq-n span{white-space:nowrap}
+.oq-ok{color:var(--ok);font-size:12.5px;line-height:17px}
+.oq-g{display:flex;flex-direction:column;gap:3px}
+.oq-y{color:var(--bad);font-size:12.5px;line-height:17px;font-weight:600}
+.oq-r{display:block;width:100%;padding:0;border:0;background:none;font-size:12.5px;line-height:17px;font-weight:400;text-align:left}
+.oq-r span::after{content:": "}
+.oq-r b{font-weight:600;color:var(--bad)}.oq-r em{font-style:normal;color:var(--muted)}.oq-r em::before{content:", "}
+button.oq-r{text-decoration:underline;text-decoration-color:var(--kl2);text-underline-offset:3px;text-decoration-thickness:1px}
+button.oq-r[aria-pressed=true]{text-decoration-color:var(--ink)}@media (hover:hover){button.oq-r:hover{text-decoration-color:var(--ink)}}
+.oq-e{font-size:13px;line-height:18px}
+.oq-j{font-size:13px;line-height:19px;font-weight:400;-webkit-user-select:text;user-select:text}
+.oq-d{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;font-weight:400}
+.oq-d b{font-weight:600}
+.oq-a{flex:none;padding:0;border:0;background:none;font-weight:500;text-decoration:underline;text-decoration-color:var(--kl2);text-underline-offset:3px;text-decoration-thickness:1px;white-space:nowrap}
+@media (hover:hover){.oq-a:hover:not(:disabled){text-decoration-color:var(--ink)}}
+.oq-w{position:sticky;bottom:0;display:flex;align-items:center;gap:6px;margin:2px -16px 0;padding:8px 16px;background:var(--surface);border-top:1px solid var(--kl);border-radius:0 0 14px 14px}
+.oq-bt{height:34px;padding:0 15px;border:0;border-radius:17px;background:none;box-shadow:inset 0 0 0 1px var(--kl2);transition:background-color .16s,color .16s,box-shadow .16s}
+@media (hover:hover){.oq-bt:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--ink)}}
+.oq .oq-bt.a{background:var(--ink);color:var(--surface);box-shadow:none}
+.oq-w .oq-a{margin-left:auto}
+.oq.yoq :is(.oq-t,.oq-f){display:none}.oq.yoq .oq-u{padding-bottom:12px}
+
+/* ochilish: nuqta, qiya chiziq, oʻrta chiziq, keyin varaq shu chiziqdan yuqoriga ochiladi */
+.oq.kir .oq-nq{animation:oq-nq .3s var(--spring) both}
+.oq.kir .oq-s path{animation:oq-sim .2s .04s cubic-bezier(.65,0,.35,1) backwards}
+.oq.kir .oq-c{animation:oq-tok .22s .2s var(--ease) backwards}
+.oq.kir .oq-u{animation:oq-och .28s .3s var(--ease) backwards}
+.oq.kir .oq-k{animation:oq-fon .28s .3s var(--ease) backwards}
+.oq.ket :is(.oq-k,.oq-s,.oq-nq){opacity:0;transition:opacity .15s}
+@keyframes oq-nq{from{scale:0}}
+@keyframes oq-sim{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}
+@keyframes oq-tok{from{scale:0 1}}
+@keyframes oq-och{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+@keyframes oq-fon{from{background-color:transparent;box-shadow:0 0 0 1px transparent}}
+
+/* bir martalik ishora: oynaning oʻz vinoskasi, ichida bitta jumla */
+.oq-ish{width:auto;max-width:268px;pointer-events:none}.oq-ish .oq-u{display:flex;flex-direction:column;gap:2px;padding:10px 16px 11px}.oq-ish b{font-size:14px;line-height:19px;font-weight:650}
+
+/* telefon: varaq pastda, vinoska uning yuqori chetiga tushadi */
+.oq.tel{z-index:70}
+.oq.tel .oq-k{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-height:min(64%,460px);border-radius:16px;touch-action:auto}
+.oq.tel .oq-k[data-past] .oq-u>.oq-t{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.oq.tel .oq-u>.oq-t>.oq-q{flex:none;white-space:nowrap}
+.oq.tel .oq-k[data-taklif] .oq-u>.oq-t{display:none}
+.oq.tel .oq-no{min-height:34px}
+.oq.tel .oq-k:not([data-past]){border-radius:16px 16px 0 0}
+.oq.tel .oq-i{font-size:16px;height:40px}.oq.tel .oq-ib:not(.s){width:40px;height:40px}.oq.tel .oq-ib.s{width:32px;height:32px}.oq.tel .oq-h .oq-ib{margin-top:-8px}
+.oq.tel .oq-q{min-height:36px;padding:8px 13px;border-radius:18px}.oq.tel .oq-bt{height:42px;border-radius:21px}.oq.tel .oq-b{height:34px;margin:0;border-radius:17px}.oq.tel .oq-v button{height:36px;border-radius:18px}.oq.tel .oq-v{border-radius:20px}.oq.tel .oq-a{min-height:36px}
+@media (max-height:620px) and (min-width:761px){.oq-k[data-taklif] .oq-u>.oq-t{display:none}.oq-h{padding-top:9px}.oq-t{padding-top:8px}.oq-f{padding-top:5px}.oq-p{gap:5px;padding-top:9px}}
+@media (prefers-reduced-motion:reduce){.kt :is(path,circle,g),.oq *,.oq *::after{transition:none!important;animation:none!important}}
+/* bosib turilganda brauzerning oʻz menyusi va matn belgilashi chiqmasin */
+.scene canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* oyna ochiq: atrof haqidagi xabar va bino asboblari qatori yoʻl beradi */
+.stage:has(.oq) :is(.ctxbadge,.btools){display:none}
+/* telefonda ekranning pasti bitta: oyna yopilguncha qadam paneli va asboblar qatori koʻrinmaydi */
+.stage:has(.oq.tel) :is(.panel.sp,.tb,.toolpanel){visibility:hidden}

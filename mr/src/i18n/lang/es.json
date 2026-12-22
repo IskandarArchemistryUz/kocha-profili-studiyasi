@@ -10859,5 +10859,13 @@
 "Shu profildagi barcha koʻchalar birga oʻzgaradi": "Todas las calles con este perfil cambian juntas",
 "Ikkilamchi koʻchalar": "Calles secundarias",
 "Perimetr koʻchasi": "Calle perimetral",
-"Mavjud koʻcha": "Calle existente"
+"Mavjud koʻcha": "Calle existente",
+"Binoni bosib turing": "Mantén pulsado un edificio",
+"Shunda buyruq faqat shu binoga beriladi": "Así la orden se aplica solo a ese edificio",
+"Buyruq berish": "Dar una orden",
+"Buyruq berish…": "Dar una orden…",
+"Buyruq: ${n}": "Orden: ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Primero aplica o rechaza la propuesta del panel",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "No se abrió la ventana. Prueba a recargar la página.",
+"Qoʻllanmagan taklif olib tashlandi": "Se descartó la propuesta sin aplicar"
 }
