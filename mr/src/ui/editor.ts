@@ -2333,7 +2333,7 @@ export class Editor {
   private costIn(): CostIn {
     const G = this.grd, pt = this.padTotals(), o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : pt ? { cut: pt.cut, fill: pt.fill } : {};   // 10.12: vertikal reja maydonchalarni o'z ichiga oladi; hisoblanmagan bo'lsa — faqat maydonchalar
     const R = this.scene.inSite.length ? this.comp() : null;
-    if (R) o.comp = { usd: R.missing.length ? null : R.total, area: R.rows.reduce((t, r) => t + r.floorArea, 0) };
+    if (R) o.comp = { usd: R.missing.length || R.unknown ? null : R.total, area: R.rows.reduce((t, r) => t + r.floorArea, 0) };
     return o;
   }
   /** 04.12 (4a): yumshoq xarajat foizlari — kompaniya sozlamasi (shu brauzerda; barcha loyihalarga qoʻlda qoʻllanadi) */
@@ -6613,7 +6613,7 @@ export class Editor {
   /* ---------- koʻchirish xarajati (OʻRQ-781 / OʻRQ-1149) ---------- */
   private demoList(): DemoBuilding[] {
     const keep = new Set(this.store.doc.keep);
-    return this.scene.inSite.filter(x => !keep.has(x.id)).map(x => ({ id: x.id, area: area(x.rings[0]), h: x.h, kind: (x as { kind?: string }).kind }));
+    return this.scene.inSite.filter(x => !keep.has(x.id)).map(x => ({ id: x.id, area: area(x.rings[0]), h: x.h, kind: x.kind, guess: x.guess, rings: x.rings }));
   }
   private comp(): CompResult | null { const l = this.demoList(); return l.length ? compensation(l, this.store.doc.settings.comp) : null; }
   private monitorMsg = '';
@@ -6638,7 +6638,7 @@ export class Editor {
         set({ [k]: v, priceSource: src } as Partial<CompParams>); };
       return h('div', { class: 'field', style: 'min-width:0' }, h('label', {}, label), h('span', { class: 'unit' }, e, h('span', {}, unit))); };
     const usd = (v: number) => fmt(Math.round(v));
-    const NAME: Record<string, string> = { hovli: tr('Hovli uylar'), kvartira: tr('Koʻp kvartirali'), noturar: tr('Noturar') };
+    const NAME: Record<string, string> = { hovli: tr('Hovli uylar'), kvartira: tr('Koʻp kvartirali'), noturar: tr('Noturar'), nomalum: tr('Aniqlanmagan') };
     const gfa = this.last?.d.gfa ?? 0, resNet = this.last?.d.resNet ?? 0;
     body.append(h('details', { class: 'how', id: 'compBox', open: this.compOpen }, h('summary', { onclick: () => { this.compOpen = !this.compOpen; } }, svgIcon(IC.info), tr('Koʻchirish xarajati (dastlabki baho)')),
       h('div', { class: 'col' },
@@ -6650,13 +6650,14 @@ export class Editor {
         h('table', { class: 'tbl', id: 'compTab' },
           h('thead', {}, h('tr', {}, h('th', {}, tr('Toifa')), h('th', {}, 'm²'), h('th', {}, tr('Xon.')), h('th', {}, '$'))),
           h('tbody', {},
-            ...R.rows.map(r => h('tr', {}, h('td', {}, `${NAME[r.kind]} (${r.n})`), h('td', { class: 'num' }, fmt(Math.round(r.floorArea))), h('td', { class: 'num' }, r.households ? String(r.households) : '—'), h('td', { class: 'num' }, R.missing.includes(r.kind) ? tr('narx yoʻq') : usd(r.market)))),
+            ...R.rows.map(r => h('tr', {}, h('td', {}, `${NAME[r.kind]} (${r.n})`), h('td', { class: 'num' }, fmt(Math.round(r.floorArea))), h('td', { class: 'num' }, r.households ? String(r.households) : '—'), h('td', { class: 'num' }, r.kind === 'nomalum' ? '—' : R.missing.includes(r.kind) ? tr('narx yoʻq') : usd(r.market)))),
             h('tr', {}, h('td', { colspan: 3 }, `${tr('Noqulaylik uchun')} ${R.pct} % (${c.regime === 'orq1149' ? '1149: 41-modda' : '781: 23-modda'})`), h('td', { class: 'num' }, usd(R.inconvenience))),
             h('tr', {}, h('td', { colspan: 3 }, `${tr('Vaqtinchalik ijara')} (${c.rentMonths} ${tr('oy')}) ${tr('va koʻchish')}`), h('td', { class: 'num' }, c.rentRate || c.movingPerHh ? usd(R.rent + R.moving) : tr('kiritilmagan'))),
             h('tr', {}, h('td', { colspan: 3 }, `${tr('Noturar: boy berilgan foyda')} (${R.profitYears} ${tr('yil')})`), h('td', { class: 'num' }, c.profitRate ? usd(R.profit) : tr('kiritilmagan'))),
             h('tr', {}, h('td', { colspan: 3 }, h('b', {}, tr('Jami'))), h('td', { class: 'num' }, h('b', {}, usd(R.total)))))),
         h('span', { class: 't-small' }, gfa ? `${tr('Loyiha GFA ning har m² iga')} ${fmt(R.total / gfa, 0)} $. ` : '',
           `${tr('Qaytariladigan turar joy maydoni')} ≈ ${fmt(Math.round(R.resArea))} m² (${R.households} ${tr('xonadon')})${resNet ? ` — ${tr('loyiha kvartiralarining')} ${fmt(R.resArea / resNet * 100, 0)} %` : ''}${c.regime === 'orq1149' ? ' (42-modda: ' + tr('beriladigan maydon avvalgisidan kam boʻlmasligi kerak') + ')' : ' (25-modda: ' + tr('teng qiymatli, ijtimoiy normadan kam boʻlmagan') + ')'}.`),
+        R.unknown ? h('div', { class: 'note warn', id: 'compUnknown' }, tf('${n} ta binoning qavati xaritada yozilmagan, shakli ham turar uyga oʻxshamaydi: xonadon va xarajatga kirmadi, m² — faqat izi. Joyida aniqlang.', { n: R.unknown })) : '',
         R.missing.length ? h('div', { class: 'note warn' }, `${tr('Narx kiritilmagan')}: ${R.missing.map(k => NAME[k]).join(', ')} — ${tr('jami toʻliq emas')}.`) : '',
         h('span', { class: 't-small' }, tr('Bu baholovchi xulosasi emas (OʻRQ-781, 29-modda: qiymatni baholovchi tashkilot belgilaydi).') + ' ' + tr('Bozor qiymati — eʼlonlardagi soʻralgan narx yoki kiritilgan qiymat × maydon; maydon OSM dogʻi va balandligidan taxmin') + `, ${tr('kvartirada')} ×${fmt(c.flatNet, 2)}. ` + tr('Yerga boʻlgan huquq va dov-daraxtlar alohida hisoblanmagan (hovli narxida yer bor). Yangi uy 24 oydan kechiksa — kuniga 0,05 % penya (781: 24-modda; 1149: 43–44-moddalar). OʻRQ-1149 12.12.2026 dan kuchga kiradi; avariya uyi uchun 4/5 rozilik shart emas (36-modda).')))));
   }

@@ -37,9 +37,9 @@ export function yashilFakt(res: { id: string; status: string; value?: number }[]
 }
 
 /** Koʻchirish: `atrof` — atrofdagi binolar haqiqatan yuklangan. Yuklanmagan boʻlsa kalit yoʻq: «koʻchiriladigan aholi yoʻq» deyish uchun asos yoʻq */
-export function kochirishFakt(atrof: boolean, R: Pick<CompResult, 'households' | 'missing' | 'total'> | null): SwotFacts['demo'] {
+export function kochirishFakt(atrof: boolean, R: (Pick<CompResult, 'households' | 'missing' | 'total'> & { unknown?: number }) | null): SwotFacts['demo'] {
   if (!atrof) return undefined;
-  return R ? { households: R.households, usd: R.missing.length ? null : R.total } : { households: 0, usd: 0 };
+  return R ? { households: R.households, usd: R.missing.length || R.unknown ? null : R.total, ...(R.unknown ? { unknown: R.unknown } : {}) } : { households: 0, usd: 0 };
 }
 
 /** Uchastkaning bosh rejadagi zonalaridan imkoniyatlar; xulosa eskirgan boʻlsa (uchastka oʻzgargan) — hech biri */

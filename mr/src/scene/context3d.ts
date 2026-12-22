@@ -258,7 +258,7 @@ export interface ContextScene { group: THREE.Group; ground: THREE.Mesh; inSite: 
   setTreeLod(level: 0 | 1 | 2): boolean }
 
 /** Butun kontekst sahnasini qurish */
-export interface CtxBld { id: number; rings: XY[][]; h: number; kind?: string }
+export interface CtxBld { id: number; rings: XY[][]; h: number; kind?: string; /** qavat xaritada yozilmagan — h taxmin */ guess?: boolean }
 
 /** Bitta yoki bir nechta binoning geometriyasi (loyiha uchastkasidagi mavjud binolar uchun) */
 export function buildingMeshes(list: CtxBld[], H: HeightFn, mat: THREE.Material, roofMat: THREE.Material, edgeMat: THREE.LineBasicMaterial): THREE.Object3D[] {
@@ -462,7 +462,7 @@ export function buildContext(b: ContextBundle, fr: Frame, cs: ContextSettings, H
   const addBlds = (rm: Set<number>, src: ContextBundle = b) => { const n0 = g.children.length; addBldsRaw(rm, src); tagNew(n0, 'blds'); };
   const addBldsRaw = (removed: Set<number>, src: ContextBundle) => {
   if (L.buildings) {
-    const all = src.osm.buildings.map(x => ({ id: x.id, rings: x.rings.map(r => r.map(fr.toLocal)), h: x.h, kind: x.kind })).filter(x => clip(x.rings[0]) && !removed.has(x.id));
+    const all = src.osm.buildings.map(x => ({ id: x.id, rings: x.rings.map(r => r.map(fr.toLocal)), h: x.h, kind: x.kind, guess: x.hSrc === 'taxmin' })).filter(x => clip(x.rings[0]) && !removed.has(x.id));
     // uchastka ichidagilar (markazi boʻyicha) — alohida: saqlash/buzish qarori loyihada
     const cen = (r: XY[]): XY => { let x = 0, y = 0; r.forEach(p => { x += p[0]; y += p[1]; }); return [x / r.length, y / r.length]; };
     const bl = site ? all.filter(x => !pip(cen(x.rings[0]), site)) : all;

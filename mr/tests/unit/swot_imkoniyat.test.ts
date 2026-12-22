@@ -126,6 +126,12 @@ describe('SWOT faktlari hujjatdan oʻqiladi (tahlil va tarmoq kerak emas)', () =
     expect(kochirishFakt(false, null)).toBeUndefined(); expect(kochirishFakt(true, null)).toEqual({ households: 0, usd: 0 });
     expect(kochirishFakt(true, R)).toEqual({ households: 40, usd: 2_500_000 }); expect(kochirishFakt(true, { ...R, missing: ['hovli'] })).toEqual({ households: 40, usd: null });
   });
+  it('koʻchirish: qavati nomaʼlum binolar boʻlsa — nechta bino hisobda yoʻqligi aytiladi, summa berilmaydi', () => {
+    expect(kochirishFakt(true, { households: 40, missing: [], total: 2_500_000, unknown: 3 })).toEqual({ households: 40, usd: null, unknown: 3 });
+    const t = toliq(band({ siteHa: 9, demo: { households: 40, usd: null, unknown: 3 } }, 'W', 'demo'));
+    expect(t).toContain('40'); expect(t).toContain('3 ta binoning qavati nomaʼlum'); expect(t).not.toContain('narxi kiritilmagan');
+    expect(toliq(band({ siteHa: 9, demo: { households: 0, usd: null, unknown: 5 } }, 'W', 'demo'))).toContain('5 ta binoning qavati nomaʼlum');
+  });
   it('zichlik — 82-band hisobi; turar joy yoʻq boʻlsa — yoʻq', () => {
     expect(joyFakt(at(KELES), { siteHa: 50, housing82: { lo: 4500, hi: 6000, v: 5600, baseHa: 48, mix: [] } }).zichlik).toEqual({ v: 5600, hi: 6000, ha: 48 });
     expect(joyFakt(at(KELES), D).zichlik).toBeUndefined();
@@ -201,5 +207,15 @@ describe('albom sahifasi: viloyatdagi katta loyiha bandlari 10 tilning hammasida
     expect(T.filter(t => sw.some(q => q.items.some(i => i.includes(t)))), 'kesilgan bandlar').toEqual([]);
     // kamida 3 ta imkoniyat koʻrinadi
     expect(sw.find(q => q.k === 'O')!.items.filter(i => svg.includes(`>${wrap(i, (PW - 228 - 28) / 2, 10)[0]}<`)).length, 'koʻrinadigan imkoniyatlar').toBeGreaterThanOrEqual(3);
+  });
+  for (const { id: l } of LANGS) it(`${l}: qavati nomaʼlum binolar bandi kesilmaydi`, async () => {
+    await setLang(l);
+    for (const households of [1200, 0]) {
+      const W = albomSwot(swot({ siteHa: 50, econ: E, demo: { households, usd: null, unknown: 35 } })), sw = SWOT_Q.map(k => ({ k, items: W.q[k].map(it => swotText(it, tr)) }));
+      const svg = sezPage({ f, S: sensitivity(est, f, []), swot: sw, missing: [], map: null }, tr), matn = swotText(W.q.W.find(i => i.k === 'demo')!, tr);
+      expect(matn).toContain('35');
+      const satr = wrap(matn, (PW - 228 - 28) / 2, 10);
+      for (const q of satr) expect(svg, q).toContain(`>${q}<`);
+    }
   });
 });
