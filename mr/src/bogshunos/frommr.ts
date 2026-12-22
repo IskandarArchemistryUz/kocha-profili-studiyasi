@@ -7,8 +7,9 @@ import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clippi
 import { bufferLocal } from '../core/limits';
 import type { Project } from '../core/doc';
 import { computePlan, offsetLine } from '../core/plan';
-import { profileById, profileWidth, type PartKind } from '../core/profiles';
+import { profileById, profileWidth, setUserProfiles, type PartKind } from '../core/profiles';
 import { frame, area, type XY } from '../core/geo';
+import type { BgData, BgFeat } from './types';
 
 export type LL = [number, number];
 export interface MrCand { id: string; name: string; kind: 'park' | 'hovli' | 'blok' | 'uchastka'; ring: LL[]; ha: number }
@@ -55,7 +56,11 @@ export function blockCode(blocks: ReturnType<typeof computePlan>['blocks'], i: n
   return `D-${b.blockKey + 1}.${n}`;
 }
 
+/** 22.12: loyihaning oʻz koʻcha profillari — Bogʻshunos alohida sahifa, Master reja xotirasi unda yoʻq; bularsiz blok va hovlilar boshqa oʻlchamda chiqardi */
+const ownProfiles = (doc: Project) => setUserProfiles(doc.profiles);
+
 export function mrCandidates(doc: Project): MrCand[] {
+  ownProfiles(doc);
   const fr = frame(doc.origin), out: MrCand[] = [];
   const toLL = (r: XY[]): LL[] => r.map(p => fr.toGeo(p) as LL);
   const site = doc.site?.rings[0];
@@ -87,6 +92,7 @@ export function parseBlk(search: string): number | null {
 
 /** `blk` dahada hovli chiqmaganda (courtyard() null yoki boshqa vazifa): blok chegarasidan nomzod */
 export function mrBlockCand(doc: Project, bi: number): MrCand | null {
+  ownProfiles(doc);
   let blocks: ReturnType<typeof computePlan>['blocks'] = [];
   try { blocks = computePlan(doc).blocks; } catch { return null; }
   const b = blocks[bi], ring = b?.rings[0];
@@ -230,6 +236,7 @@ const distSeg = (p: XY, ax: XY[]): number => { let d = Infinity; for (let i = 1;
 
 export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
   const m = /^(?:hovli|park|blok):(\d+)$/.exec(id); if (!m) return null;
+  ownProfiles(doc);
   const bi = +m[1], fr = frame(doc.origin);
   let blocks: ReturnType<typeof computePlan>['blocks'] = [];
   try { blocks = computePlan(doc).blocks; } catch { return null; }
@@ -260,7 +267,7 @@ export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
     const mpA = (mp: XY[][][]) => mp.reduce((t, pg) => t + area(pg[0]) - pg.slice(1).reduce((u, h) => u + area(h), 0), 0);
     if (y) land = { paving: LLm(y.paving), green: LLm(y.green), paths: LLm(y.paths) };
     if (y) {
-      const paving = clip(y.paving), green = clip(y.green), paths = clip(y.paths), fire = y.fire ? clip(y.fire.lane) : [];
+      const paving = clip(y.paving), green = clip(y.green), paths = clip(y.paths), fire = y.fire ? clip(y.fire.turns?.length ? [...y.fire.lane, ...y.fire.turns] : y.fire.lane) : [];   // 22.12: boshi berk uchdagi aylanish maydonchasi ham yoʻlakning qismi
       const play = y.play.filter(p => inH(p.ring)), sport = (y.sport ?? []).filter(q => inH(q.ring)), kit = (y.kit ?? []).filter(k => inH(k.f ?? k.l));
       yard = {
         paving: LLm(paving), green: LLm(green), paths: LLm(paths), fire: LLm(fire), fireH: y.fire ? +y.fire.hmax.toFixed(1) : 0,
@@ -288,4 +295,38 @@ export async function mrCtx(doc: Project, id: string): Promise<MrCtx | null> {
   let ground: LL[][][] = [];
   try { ground = LLm((bufferLocal(bring, 45, true) as MultiPolygon).map(pg => pg.map(r => open(r as PCRing)))); } catch { ground = []; }
   return { block: bi, blds, yard, pop, blockRing: LLr(ring), blockOuter: LLr(bring), streets, ground, ...(land ? { land } : {}) };
+}
+
+/**
+ * Master reja konteksti → Bogʻshunos maʼlumoti (mahalliy metrda). Oldingi «Master reja» obyektlari almashtiriladi, shuning uchun
+ * saqlangan maʼlumotni yangilashga ham yaraydi. Qaytadi: biror narsa oʻzgardimi (yoʻlak, bino, maydoncha, aholi).
+ * 16.12 (egasi: «faqat tanlangan blok, qolgan atrof kerak emas»): OSM binolari olinadi (blok ichidagilari loyihada buziladi), aholi — kvartalniki.
+ */
+export function mergeMr(d: BgData, X: MrCtx, F: ReturnType<typeof frame>): boolean {
+  const MR = 'Master reja', mine = (f: BgFeat) => f.tags?.src === MR, old = JSON.stringify([d.osm.filter(mine), d.pop]), N: BgFeat[] = [];
+  const loc = (r: LL[]) => r.map(q => F.toLocal(q) as XY), pg1 = (r: LL[]) => [[loc(r)]], blk = loc(X.blockRing);
+  const poly = (k: string, v: string, mp: LL[][][] | undefined, t: Record<string, string> = {}) => { for (const pg of mp ?? []) N.push({ k, v, kind: 'pg', g: [pg.map(loc)], tags: { src: MR, ...t } }); };
+  // hovliga kirishlar (arka, binolar oraligʻi, podyezd) — piyoda yoʻlakcha boʻlagi: generator darvoza va manzil sifatida oladi.
+  // Kirish yoʻlakchasi chegarani kesib oʻtishi shart: arka/oraliq — koʻcha chetidan hovli ichiga 4 m gacha; podyezd — devordan 2 m tashqarida boshlanib hovliga 6 m
+  for (const e of X.yard?.entries ?? []) {
+    const p = F.toLocal(e.p) as XY, q = F.toLocal(e.q) as XY, dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy) || 1, at = (t: number): XY => [p[0] + dx / n * t, p[1] + dy / n * t];
+    let g: XY[];
+    if (e.kind === 'podyezd') g = [at(-2), at(6)];
+    else { let t0 = -1; for (let t = 0; t <= 60; t += 1) if (pointIn(at(t), blk)) { t0 = t; break; } g = t0 < 0 ? [p, q] : [at(-1), at(t0 + 4)]; }
+    N.push({ k: 'highway', v: 'footway', kind: 'ln', g, name: e.kind, tags: { src: MR } });
+  }
+  // hovli maydonchalari (4-jadval), yongʻin-qutqaruv yoʻlagi va maysa — mavjud obyekt: variantlar ularni saqlaydi, yoʻllar ularga ulanadi
+  for (const p of X.yard?.play ?? []) N.push({ k: 'leisure', v: p.kind === 'bolalar' ? 'playground' : p.kind === 'sport' ? 'pitch' : 'mr_zone', kind: 'pg', g: pg1(p.ring), tags: { src: MR, mr: p.kind } });
+  poly('mr', 'fire', X.yard?.fire); poly('landuse', 'grass', X.yard?.green);
+  // albom va sxemalar uchun kontekst: butun blok va unga tutash koʻcha qismlari (qatnov, trotuar, yashil…)
+  poly('mr', 'yer', X.ground); for (const [part, mp] of Object.entries(X.land ?? {})) poly('mr', 'land', mp as LL[][][], { part });
+  if (X.blockOuter?.length > 2) N.push({ k: 'mr', v: 'blok', kind: 'pg', g: pg1(X.blockOuter), tags: { src: MR, ...(X.yard?.fireH ? { fireH: String(X.yard.fireH) } : {}) } });
+  // maydonchalar jihozlari va sport chiziqlari — rejada, albomda va 3D da saqlanadi
+  for (const p of X.yard?.play ?? []) for (const k of p.kit) { if (k.f && k.f.length > 2) N.push({ k: 'mr', v: 'kit', kind: 'pg', g: pg1(k.f), tags: { src: MR, c: k.c } }); if (k.l && k.l.length > 1) N.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(k.l), tags: { src: MR, c: k.c } }); }
+  for (const sp of X.yard?.sport ?? []) for (const l of sp.lines) N.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(l), tags: { src: MR, c: 'chiziq' } });
+  for (const sp of X.streets ?? []) poly('mr', 'kocha', sp.mp, { part: sp.k });
+  for (const b of X.blds) N.push({ k: 'building', v: b.res ? 'apartments' : 'public', kind: 'pg', g: pg1(b.ring), tags: { 'building:levels': String(b.floors), src: MR, ...(b.z0 ? { min_height: String(b.z0) } : {}) } });
+  d.osm = [...d.osm.filter(f => !mine(f) && !(f.k === 'building' && f.kind === 'pg')), ...N];
+  if (X.pop > 0) { d.pop = [{ p: blk.reduce((a, p) => [a[0] + p[0] / blk.length, a[1] + p[1] / blk.length], [0, 0]) as XY, n: X.pop }]; d.popSrc = 'Master reja aholisi (kvartal)'; }
+  return JSON.stringify([N, d.pop]) !== old;
 }

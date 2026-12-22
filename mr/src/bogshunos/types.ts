@@ -66,6 +66,8 @@ export interface Variant {
   earth?: { cut: number; fill: number };
   /** qoʻlda qoʻyilgan jihozlar (kutubxona id, markaz, burilish, rad) */
   furn?: { id: string; p: XY; a: number }[];
+  /** 22.12: qoʻlda bittalab qoʻyilgan daraxtlar oʻrni — yongʻin yoʻlagi ustiga tushganini tekshirish uchun (676-band) */
+  daraxt?: XY[];
   /** dastur bloklari (23.11): burilgan toʻgʻri toʻrtburchak elementlar — surish, burish, turini almashtirish mumkin */
   blocks?: import('./dastur').Block[];
   /** maydon belgilari (oq chiziqlar) */
