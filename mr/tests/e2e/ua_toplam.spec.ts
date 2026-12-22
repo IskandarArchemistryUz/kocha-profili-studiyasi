@@ -15,6 +15,7 @@ test('UA loyihasi: reyestr ochiladi, ShNQ yoʻq', async ({ page }) => {
   await page.click('#kMore');
   await expect(page.locator('.drawer .rrow').first()).toBeVisible();
   await expect(page.locator('.drawer [data-lvl="tekshirilmagan"]').first()).toBeVisible();
+  await expect(page.locator('.drawer [data-rule="ua-density-66"] .rval .nw')).toHaveText('tavsiya');   // sonsiz talabda birlik yoʻq («tavsiya kishi/ga» boshqa tilda oʻzbekcha qolardi)
   const text = await page.locator('.drawer').innerText();
   await expect(page.locator('#regSetChips')).toContainText('Ukraina · DBN');
   expect(text).toContain('ДБН Б.2.2-12:2019');

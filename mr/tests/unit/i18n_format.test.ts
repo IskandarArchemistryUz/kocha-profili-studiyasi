@@ -10,4 +10,9 @@ describe('tarjima lugʻatlari formati', () => {
     const raw = fs.readFileSync(`src/i18n/${f}`, 'utf8');
     expect(raw === format(f, JSON.parse(raw))).toBe(true);
   });
+  // 22.12.2026: 26 kalit «strings» dan tashqarida turardi. Sayt faqat «strings» ni oʻqiydi, shuning uchun ular 9 tilda oʻzbekcha chiqardi
+  it('strings.json: «strings» dan tashqarida qolgan kalit ichkariga koʻchadi, ichkarida bor tarjima oʻzgarmaydi', () => {
+    const d = { _meta: { v: 1 }, 'Ochiq kvartal': ['', 'Open block', 'Открытый квартал'], Bor: ['', 'yangi', 'yangi'], strings: { Bor: ['', 'eski', 'eski'] } };
+    expect(JSON.parse(format('strings.json', d))).toEqual({ _meta: { v: 1 }, strings: { Bor: ['', 'eski', 'eski'], 'Ochiq kvartal': ['', 'Open block', 'Открытый квартал'] } });
+  });
 });
