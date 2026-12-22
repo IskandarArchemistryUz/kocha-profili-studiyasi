@@ -17,6 +17,8 @@ export const UA_GREEN = 25;
 export const UA_GREEN_SRC = `${B}, табл. 8.2`;
 /** п. 6.1.5: «Площу озеленених територій у мікрорайоні слід приймати не менше ніж 6 м2 на одну особу» */
 export const UA_GREEN_PP = 6;
+/** Kishi boshiga koʻkalamzor, m² (п. 6.1.5): hovli maysasi, park va maydonchalar (30 % gacha) birga — panel, TEP va albom shu bitta sonni oladi */
+export const uaGreenPP = (d: { population: number; greenShareTotal: number; greenBase: number }): number => (d.population > 0 ? d.greenShareTotal * d.greenBase / d.population : 0);
 /** п. 6.1.5: доріжки та майданчики «сукупно займають максимум 30 % загальної площі кожного ландшафтно-рекреаційного об’єкта» */
 export const uaPlayCap = (green: number, pp: number): number => Math.min(pp, green * 0.3 / 0.7);
 

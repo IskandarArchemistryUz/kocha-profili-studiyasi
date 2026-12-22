@@ -3,7 +3,7 @@
  * Qadam almashganda faqat panel almashadi — sahna, kamera va hujjat joyida qoladi.
  */
 import { withPN } from '../core/plannorm';
-import { NOT_DBN, UA_DAYLIGHT, UA_DEAD, UA_GREEN, UA_GREEN_PP, UA_GREEN_SRC, UA_HOUSEHOLD, UA_SOC_SRC, UA_SUN_H, uaPeople } from '../core/uanum';
+import { NOT_DBN, UA_DAYLIGHT, UA_DEAD, UA_GREEN, UA_GREEN_PP, uaGreenPP, UA_GREEN_SRC, UA_HOUSEHOLD, UA_SOC_SRC, UA_SUN_H, uaPeople } from '../core/uanum';
 import { dbnStreet } from '../norms/sets';
 import { APPS, OPENS, type App } from './apps';
 import { siteCondResults, isSiteRule } from '../norms/sitecond';
@@ -6640,7 +6640,7 @@ export class Editor {
             row(tr('Yashil kvartallar (park, skver)'), '', `${fmt(d?.greenArea ?? 0)} m²`),
             row(tr('Hovlilar maysasi'), '', `${fmt(d?.yardGreen ?? 0)} m²`),
             row(ua ? tr('Maydonchalar va yoʻlaklar') : tr('Maydonchalar va yoʻlaklar (87-band)'), ua ? '≤ 30 % · ДБН Б.2.2-12:2019, п. 6.1.5' : '', `${fmt(d?.yardPlay ?? 0)} m²`),
-            ua ? (() => { const v = d.population > 0 ? d.greenShareTotal * d.greenBase / d.population : 0; return row(tr('Koʻkalamzor, kishi boshiga'), 'ДБН Б.2.2-12:2019, п. 6.1.5', d.population ? `${fmt(v, 1)} m²` : '—', d.population ? h('span', { class: `chip ${v >= UA_GREEN_PP ? 'ok' : 'bad'}` }, h('i'), `≥ ${UA_GREEN_PP}`) : ''); })() :
+            ua ? (() => { const v = uaGreenPP(d); return row(tr('Koʻkalamzor, kishi boshiga'), 'ДБН Б.2.2-12:2019, п. 6.1.5', d.population ? `${fmt(v, 1)} m²` : '—', d.population ? h('span', { class: `chip ${v >= UA_GREEN_PP ? 'ok' : 'bad'}` }, h('i'), `≥ ${UA_GREEN_PP}`) : ''); })() :
             row(tr('Umumiy foydalanish, kishi boshiga'), '36-jadval', d?.population ? `${fmt(d.greenPerPerson, 1)} m²` : '—', chip('green-36', '≥ 3')),
             row(tr('Hovli maydonchalari'), ua ? 'ДБН Б.2.2-12:2019, табл. 6.4' : '4-jadval', d?.playNeed ? `${fmt(d.playGot)} / ${fmt(d.playNeed)} m²` : '—', chip('play-89', ua ? 'табл. 6.4' : '4-jadval')),
             row(tr('Daraxtlar: hovlida / koʻchada'), '', `${fmt(d?.yardTrees ?? 0)} / ${fmt(this.streetTrees())}`),

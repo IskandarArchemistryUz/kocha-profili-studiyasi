@@ -5,7 +5,7 @@
  * pastda bogʻcha uchastkasi aksonometriyasi (bor bino va kerakli bino hajmi shtrix) va bogʻcha jadvali.
  * Raqamlar Lab hisobidan: meʼyor natijalari (school, mtm, play-89, green-36), TIK, xizmat radiusi (svcSheet), mtmCapacity, MTM_M2, schoolVolume.
  */
-import { NOT_DBN } from '../../core/uanum';
+import { NOT_DBN, UA_GREEN_PP, UA_SOC_SRC } from '../../core/uanum';
 import { tf } from '../../i18n';
 import type { TepRow } from '../../core/tep';
 import type { SheetSvc } from '../../core/sheet';
@@ -66,6 +66,13 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
   const notes: string[] = [];
   {
     const rows: (string | number | undefined)[][] = [], fn = (r?: IRule) => { const cl = (r?.clause ?? '').split(';')[0].trim(), rg = range(r?.note); notes.push((rg ? `${num(rg[0])}–${num(rg[1])}. ` : '') + tr(cl)); return notes.length; };
+    if (I.ua) {   // 22.12: DBN — maydonchalar 6.4-jadval (bolalar, kattalar va sport birga), koʻkalamzor п. 6.1.5; maktab va bogʻchada 1000 kishiga son yoʻq
+      const nt = (t: string) => { const i = notes.indexOf(t); return i < 0 ? notes.push(t) : i + 1; }, soc = `${tr(NOT_DBN)} (${UA_SOC_SRC})`;
+      const pl = [rule('ua-play-64'), rule('ua-sport-64')].filter(r => firstNum(r?.limit) != null), gpp = tv('Yashil zona, kishi boshiga');
+      rows.push([tr('Maktab oʻrinlari'), '—', num(tv('Maktab oʻrinlari (binosi bor parsellar)') ?? 0), nt(soc)], [tr('MTM (bogʻcha) oʻrinlari'), '—', num(tv('MTM oʻrinlari (binosi bor parsellar)') ?? 0), nt(soc)]);
+      if (pl.length) rows.push([tr('Hovli maydonchalari, m²'), num(pl.reduce((t, r) => t + firstNum(r!.limit)!, 0)), num(pl.reduce((t, r) => t + (r!.value ?? 0), 0)), nt('ДБН Б.2.2-12:2019, табл. 6.4')]);
+      if (gpp != null && pop > 0) rows.push([`${tr('Koʻkalamzor, kishi boshiga')}, m²`, num(UA_GREEN_PP), num(gpp, 1), nt('ДБН Б.2.2-12:2019, п. 6.1.5')]);
+    }
     if (sch) rows.push([tr('Maktab oʻrinlari'), schNeed != null ? num(schNeed) : '—', num(schCap), fn(sch)]);
     if (mtm) rows.push([tr('MTM (bogʻcha) oʻrinlari'), mtmNeed != null ? num(mtmNeed) : '—', num(mtmCap), fn(mtm)]);
     if (play && playNeed != null) rows.push([tr('Hovli maydonchalari, m²'), num(playNeed), num(playGot), fn(play)]);
