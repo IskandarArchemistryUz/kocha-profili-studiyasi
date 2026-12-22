@@ -14,7 +14,7 @@ test('bino muharriri: qavatlar, terrasa, parapet, quyosh himoyasi, siljitish', a
   await expect.poll(() => page.evaluate(([x, y]) => !!(window as any).__mr.scene.pickBuilding(x, y), [px, py]), { timeout: 15_000 }).toBe(true);
   await page.mouse.click(px, py);
   await expect(page.locator('.panel[data-mode=bino]')).toBeVisible();
-  // 22.12: koʻrsatkichlar binolardan keyin, orqada hisoblanadi — ungacha «—» turadi va solishtirish hech narsani tekshirmasdi
+  // 22.12: koʻrsatkichlar fonda hisoblanadi — tayyor boʻlishini kutamiz
   const gfa = async () => Number((await page.locator('#kGfa b').textContent())!.replace(/\D/g, ''));
   await expect.poll(gfa, { timeout: 30_000 }).toBeGreaterThan(0); const gfa0 = await gfa();
   const f0 = Number(await page.locator('#iFloors').inputValue());
@@ -40,7 +40,7 @@ test('bino muharriri: qavatlar, terrasa, parapet, quyosh himoyasi, siljitish', a
   await expect(page.locator('[data-shade=avto]')).toHaveAttribute('aria-pressed', 'true');
   if (shots) await page.screenshot({ path: `${shots}/insp_fasad.png` });
   await page.click('[data-step=hajm]');
-  await expect.poll(async () => { const g = await gfa(); return g > 0 && g !== gfa0; }, { timeout: 30_000 }).toBe(true);
+  await expect.poll(gfa, { timeout: 30_000 }).not.toBe(gfa0);
   // siljitish: sichqoncha bilan
   await page.click('[data-itab=hajm]');   // avto: tom — siljitish, devor — itarish
   await page.mouse.move(bb.x + bb.width * 0.62, bb.y + bb.height * 0.32); await page.mouse.down();

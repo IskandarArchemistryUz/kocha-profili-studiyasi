@@ -1,1 +1,0 @@
-export{t as GLTFExporter}from"./GLTFExporter-B5Zxp2YM.js";

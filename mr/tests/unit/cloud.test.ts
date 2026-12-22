@@ -122,6 +122,28 @@ describe('bulut — avtomatik sinxron va ziddiyat', () => {
     down = false; await tick(60); await s.flush();
     expect(s.state).toBe('cloud'); expect(srv.rows.get(p.id)!.name).toBe('B'); s.dispose();
   });
+  /* «Ulashish» oynasi: muharrir loyihani koʻchirgandan keyin va oyna yopilganda relink() ni chaqiradi */
+  it('ulashilgandan keyin loyiha oʻzgarmagan boʻlsa, qayta yuklanmaydi: bulutdagi versiya bekorga oshmaydi', async () => {
+    const p = blankProject('A'), p2 = { ...p, name: 'Uchastka chizildi', updated: '2026-12-22T10:00:01.000Z' }; await putProject(p);
+    const s = cloud.cloudSync(p.id, () => {}, { delay: 5 });
+    await tick(10); s.push(p2); await putProject(p2);   // hali bulutda emas: tahrir faqat brauzerda saqlandi
+    await cloud.moveToCloud(p.id); await s.relink();    // oynada «Bulutga koʻchirish»
+    await s.relink();                                   // oyna yopildi
+    await tick(40); await s.flush();
+    expect(srv.rows.get(p.id)).toMatchObject({ name: 'Uchastka chizildi', version: 1 });
+    expect(s.state).toBe('cloud');
+    s.push({ ...p2, name: 'B', updated: '2026-12-22T10:00:09.000Z' }); await tick(40); await s.flush();
+    await s.relink(); await tick(40); await s.flush();   // «Ulashish» keyinroq yana ochib yopildi
+    expect(srv.rows.get(p.id)).toMatchObject({ name: 'B', version: 2 }); s.dispose();
+  });
+  it('oyna ochiq turganda kelgan oʻzgarish yoʻqolmaydi: relink uni bulutga yuklaydi', async () => {
+    const p = blankProject('A'); await putProject(p);
+    const s = cloud.cloudSync(p.id, () => {}, { delay: 5 });
+    await tick(10); await cloud.moveToCloud(p.id);
+    s.push({ ...p, name: 'Oyna ochiqligida', updated: '2026-12-22T10:00:05.000Z' }); await s.relink();
+    await tick(40); await s.flush();
+    expect(srv.rows.get(p.id)).toMatchObject({ name: 'Oyna ochiqligida', version: 2 }); expect(s.state).toBe('cloud'); s.dispose();
+  });
   it('holat matni', () => {
     expect(saveText('saved', 'cloud').s).toBe('saved');
     expect(saveText('saved', 'cloud').t).not.toBe(saveText('saved', 'local').t);
