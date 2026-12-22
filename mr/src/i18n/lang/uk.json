@@ -10842,5 +10842,11 @@
 "Uchastka, hajm, xarajat, sotuv va foyda — tez texnik-iqtisodiy asoslash.": "Ділянка, об’єми, витрати, продажі й прибуток — швидке ТЕО.",
 "Koʻchalar, dahalar, yashillik, hajmlar, quyosh va ShNQ tekshiruvi.": "Вулиці, квартали, озеленення, об’єми, сонце й перевірка ШНК.",
 "Boʻlaklar, daraxtlar, velo va trotuar — ShNQ 2.07.01-23 nazorati bilan.": "Смуги, дерева, велодоріжки й тротуари — з перевіркою за ШНК 2.07.01-23.",
-"Aholi, xizmat radiuslari, relyef va issiqlik tahlili.": "Населення, радіуси обслуговування, рельєф і тепловий аналіз."
+"Aholi, xizmat radiuslari, relyef va issiqlik tahlili.": "Населення, радіуси обслуговування, рельєф і тепловий аналіз.",
+"Loyihada suv": "Вода в проєкті",
+"Usti yopiq": "Закритий",
+"Suv eni": "Ширина води",
+"${n} — taxmin": "${n} — оцінка",
+"Renderda suv koʻrinmaydi, ustida loyihadagi yer. Himoya zonasi oʻzgarmaydi.": "У рендері води не видно, зверху — поверхня за проєктом. Охоронна зона не змінюється.",
+"Renderda ochiq suv boʻlib koʻrinadi, koʻchalar ostidan oʻtadi.": "У рендері видно відкриту воду, під вулицями вона проходить у трубі."
 }

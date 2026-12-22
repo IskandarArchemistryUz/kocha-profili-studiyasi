@@ -26,6 +26,16 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`suv obyekt
   await page.click('#limSuvT [data-suvt=kanal]');
   await expect(page.locator('#limSuvQ [data-suvq]')).toHaveCount(2);
   await page.click('#limSuvT [data-suvt=daryo]'); await page.click('#limSuvQ [data-suvq="2"]');   // oʻrta daryo — zona 100 m
+  // 22.12 (egasi): ochiq / usti yopiq belgisi va eni — toifa va tur almashganda saqlanadi, zona oʻzgarmaydi
+  const suv = () => page.evaluate(() => (window as any).__mr.store.doc.limits.find((l: any) => l.id === 'dar').suv), h1 = await hard();
+  await expect(page.locator('#limSuvY [data-suvy=ochiq]')).toHaveAttribute('aria-pressed', 'true');
+  await page.fill('#limSuvEn', '8'); await page.locator('#limSuvEn').press('Enter'); await expect.poll(suv).toEqual({ t: 'daryo', q: 2, en: 8 });
+  const bor = (): Promise<{ bor: string[]; hint: string }> => page.evaluate(() => { const s = (window as any).__mr.scene; return { bor: [...s.renderKadr(16 / 9).bor], hint: s.joriyKadr(16 / 9).hint }; });
+  let k = await bor(); expect(k.bor).toContain('suv'); expect(k.hint).toContain('about 8 m wide');
+  await page.click('#limSuvY [data-suvy=yopiq]'); await expect.poll(suv).toEqual({ t: 'daryo', q: 2, yopiq: true, en: 8 });
+  await expect(page.locator('#limSuvEn')).toHaveCount(0); expect(await hard()).toBeCloseTo(h1, 5);
+  k = await bor(); expect(k.bor).not.toContain('suv'); expect(k.hint).toContain('covered underground channel');
+  await page.click('#limSuvQ [data-suvq="3"]'); await expect.poll(suv).toEqual({ t: 'daryo', q: 3, yopiq: true, en: 8 }); await page.click('#limSuvQ [data-suvq="2"]');
   const r = await page.evaluate(() => (window as any).__mr.allRules().find((x: any) => x.id === 'water-981'));
   expect(r.status).not.toBe('na');
   if (process.env.GX_SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.GX_SHOTS}/suv_${w}${dark ? 'd' : 'l'}.png` }); }

@@ -10842,5 +10842,11 @@
 "Uchastka, hajm, xarajat, sotuv va foyda — tez texnik-iqtisodiy asoslash.": "Parcelle, volumes, coûts, ventes et marge — étude de faisabilité express.",
 "Koʻchalar, dahalar, yashillik, hajmlar, quyosh va ShNQ tekshiruvi.": "Rues, îlots, espaces verts, volumes, soleil et contrôle ShNQ.",
 "Boʻlaklar, daraxtlar, velo va trotuar — ShNQ 2.07.01-23 nazorati bilan.": "Voies, arbres, pistes cyclables et trottoirs — contrôle ShNQ 2.07.01-23.",
-"Aholi, xizmat radiuslari, relyef va issiqlik tahlili.": "Population, rayons de desserte, relief et analyse thermique."
+"Aholi, xizmat radiuslari, relyef va issiqlik tahlili.": "Population, rayons de desserte, relief et analyse thermique.",
+"Loyihada suv": "Eau dans le projet",
+"Usti yopiq": "Couvert",
+"Suv eni": "Largeur de l’eau",
+"${n} — taxmin": "${n} — estimation",
+"Renderda suv koʻrinmaydi, ustida loyihadagi yer. Himoya zonasi oʻzgarmaydi.": "Pas d’eau visible dans le rendu : le sol du projet la recouvre. La zone de protection ne change pas.",
+"Renderda ochiq suv boʻlib koʻrinadi, koʻchalar ostidan oʻtadi.": "Visible comme eau libre dans le rendu, elle passe sous les rues."
 }

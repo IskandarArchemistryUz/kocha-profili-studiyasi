@@ -19,6 +19,12 @@
 "Burchak shu varaqda saqlanadi. «Sahnadagidek» — sahnada aylantirgan joriy koʻrinishni oladi. Rasm sahnadan olinadi (masshtabsiz).": ["","The angle is saved with this sheet. «As in the scene» takes the view you rotated in the scene. The image is taken from the scene (not to scale).","Угол сохраняется в этом листе. «Как в сцене» берёт текущий вид, повёрнутый в сцене. Изображение берётся из сцены (без масштаба)."],
 "Varaq va shtamp": ["","Sheet and title block","Лист и штамп"],
 "nuqtani sudrang": ["","drag the dot","перетащите точку"],
+"Loyihada suv": ["","Water in the design","Вода в проекте"],
+"Usti yopiq": ["","Covered","Закрытый"],
+"Suv eni": ["","Water width","Ширина воды"],
+"${n} — taxmin": ["","${n} — estimate","${n} — оценка"],
+"Renderda suv koʻrinmaydi, ustida loyihadagi yer. Himoya zonasi oʻzgarmaydi.": ["","No water in the render, the designed ground covers it. The protection zone does not change.","В рендере воды не видно, сверху — поверхность по проекту. Охранная зона не меняется."],
+"Renderda ochiq suv boʻlib koʻrinadi, koʻchalar ostidan oʻtadi.": ["","Shown as open water in the render, passing under the streets.","В рендере видна открытая вода, под улицами она проходит в трубе."],
 "strings": {
 "Mavjud koʻchalar: ${n}": ["","Existing streets: ${n}","Существующие улицы: ${n}"],
 "${n} tasi belgilanmagan · koʻchani tanlab, saqlang yoki oʻchiring": ["","${n} not marked · pick a street to keep or remove it","Не отмечено: ${n} · выберите улицу, чтобы сохранить или удалить её"],
