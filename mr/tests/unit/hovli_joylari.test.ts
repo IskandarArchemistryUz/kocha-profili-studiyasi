@@ -31,3 +31,32 @@ describe('Hovlidagi ochiq joylar: 26 haqiqiy hovli', () => {
   it('aytilgan son chizmadagi joylarga teng va talabdan oshmaydi', () => expect(fails('soni')).toEqual([]));
   it('joy boshiga kamida 25 m² yer (ShNQ 2.07.01-23, 413-band)', () => expect(fails('yer')).toEqual([]));
 });
+
+const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+/** Yopiq perimetr 130 × 110 m: janubiy tomonda 6 m oʻtish (x = 45…51), kesh `arka` boʻlsa — ustida qavatlar bor */
+const ring = (gate: 'oʻtish' | 'arka' | 'yoʻq'): YardIn => ({
+  id: `perimetr-${gate}`, block: rect(0, 0, 130, 110), A: rect(5, 5, 125, 105), need: 200,
+  blds: [{ ring: gate === 'yoʻq' ? rect(5, 5, 125, 19) : rect(5, 5, 45, 19) }, ...(gate === 'yoʻq' ? [] : [{ ring: rect(51, 5, 125, 19) }]), { ring: rect(5, 91, 125, 105) }, { ring: rect(5, 19, 19, 91) }, { ring: rect(111, 19, 125, 91) },
+    ...(gate === 'arka' ? [{ ring: rect(45, 5, 51, 19), pass: true }] : [])],
+});
+describe('Hovliga kirish: arka va koʻcha tomoni', () => {
+  it('yoʻl arka ostidan oʻtadi (ShNQ 2.08.01-24, 159-band), joylar ochiq oʻtishdagicha', () => {
+    const a = ring('arka'), P = plan(a), O = plan(ring('oʻtish'))!;
+    expect(P, 'reja chiqmadi').not.toBeNull(); expect(checkYard(a, P!)).toEqual({});
+    expect(P!.exits.every(([x, y]) => y === 0 && x > 47 && x < 49)).toBe(true); expect(P!.n).toBe(O.n);
+  });
+  it('kirish yoʻq hovliga joy qoʻyilmaydi', () => expect(plan(ring('yoʻq'))).toBeNull());
+  it('chiqish faqat koʻchaga qaragan qirradan', () => {
+    const y = Y.find(x => x.id === 'hovli-minora')!, on = (p: XY, k: number) => { const a = y.block[k], b = y.block[(k + 1) % y.block.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l < 0.05; };
+    for (let k = 0; k < y.block.length; k++) { const P = plan(y, { street: y.block.map((_, i) => i === k) }); expect(P, `${k}-qirra`).not.toBeNull(); expect(checkYard(y, P!), `${k}-qirra`).toEqual({}); expect(P!.exits.every(p => on(p, k)), `${k}-qirra: ${JSON.stringify(P!.exits)}`).toBe(true); }
+    expect(plan(y, { street: y.block.map(() => false) })).toBeNull();
+  });
+});
+
+describe('Qiya va parallel joylar', () => {
+  // bir tomonlama harakat: boʻlak 5,0 / 4,5 / 3,5 m, shuning uchun yoʻl eni ham shuncha tekshiriladi
+  for (const [mod, w] of [['p60', 4.9], ['p45', 4.4], ['par', 3.4]] as const) it(`${mod}: perimetr, qator va minorali hovlilarda reja toza`, () => {
+    const some = Y.filter((_, i) => i % 5 === 0), got = some.map(y => ({ y, P: plan(y, { mod }) })).filter(x => x.P);
+    expect(got.length).toBe(some.length); expect(got.map(x => [x.y.id, checkYard(x.y, x.P!, w)]).filter(x => Object.keys(x[1]).length)).toEqual([]);
+  }, 60000);
+});

@@ -20,11 +20,11 @@ import { openRing, despike } from './offset';
 import { kyOf } from './setback';
 import { useDef } from './uses';
 import { fitGarage, garageNotes } from './garagefit';
+import { fitYard } from './yardfit';
 import { blockShape } from './seysmik';
 import { daySteps, insolation, type Prism } from './sun'
 import { ochiqGen, klasterGen, siniqGen, fireOpen } from './gentypo2';
-import { layoutStalls, trimStalls, parkAccess, parkingNeed, parkingNeedUA, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, stallGross, PARK_MOD, type ParkModule } from './parking';
-import { t30Need, COL_MAX, CAP_COL_NAME } from './mlpark';
+import { parkingNeed, parkingNeedUA, sumNeed, BUILTIN_CORE, SALES_SHARE, groundShare, type ParkModule } from './parking';
 import { facingMaxH, adgMaxH, intlRowGap, ADG_SRC, dbnMaxH, dbnSep, type NormSet } from '../norms/sets';
 
 export type Typology = 'pogona' | 'taroq' | 'ochiq' | 'uklaster' | 'siniq' | 'avto' | 'yakka' | 'taunhaus' | 'juft' | 'hovli' | 'klaster' | 'villa' | 'perimetr' | 'qatorlar' | 'minora' | 'blok_minora' | 'blok_villa' | 'ofis_plita' | 'ofis_minora' | 'ofis_hovli' | 'meh_plita' | 'meh_minora' | 'savdo_blok' | 'savdo_minora' | 'savdo_qator' | 'ombor';
@@ -116,7 +116,7 @@ export const DEFAULT_GEN: GenParams = { typology: 'perimetr', maxF: 12, minF: 5,
 
 /** face — hovliga qaragan fasad oʻrtasi va ichkari normal (qarshidagi binogacha masofa uchun) */
 export interface GenSection { ring: XY[]; floors: number; kind: SecKind; nonRes: number; /** past qavatli uy uchastkasi (lowrise) */ plot?: XY[]; /** derazasiz torets qirralari (ring[i]→ring[i+1]); generatsiyada belgilanadi */ blind?: number[]; face?: { p: XY; n: XY }; /** pastki sathi (qavatlarda) — stilobat ustidagi seksiyalar uchun */ z0?: number; use?: string; /** antiseysmik chok (L uy) */ joint?: boolean; /** 02.11: dok darvozalar — ring qirrasi va soni (core/logigen) */ docks?: { edge: number; n: number }[]; /** 02.11: zal balandligi, m (core/levels) */ hall?: number; /** 05.12: noturar qavat — koʻcha tomoni savdo, hovli yordamchi (core/parking: groundShare) */ ground?: 'yarim' | 'yordamchi' }
-export interface GenParking { kind: Exclude<ParkingKind, 'yoq'>; ring: XY[]; levels: number; spaces: number; need?: number; module?: ParkModule; stalls?: XY[][]; aisles?: XY[][]; /** 08.12: yer osti / stilobat tipik sathi — rampa, tugunlar, ustunlar */ ramps?: XY[][]; cores?: XY[][]; cols?: XY[][]; /** 02.11: yuk hovlisi — stalls tirkama joylari, aisles apron (yengil avtomobil hisobiga kirmaydi); spur — temir yoʻl shoxobchasi */ truck?: true; spur?: XY[] }
+export interface GenParking { kind: Exclude<ParkingKind, 'yoq'>; ring: XY[]; levels: number; spaces: number; need?: number; module?: ParkModule; stalls?: XY[][]; aisles?: XY[][]; /** 08.12: yer osti / stilobat tipik sathi — rampa, tugunlar, ustunlar */ ramps?: XY[][]; cores?: XY[][]; cols?: XY[][]; /** 22.12: yer usti — koʻkalamzor orolchalar, daraxtlar, tashqi izlar, kirish yoʻli (aisles indekslari) */ islands?: XY[][]; trees?: XY[]; sweeps?: XY[][]; drive?: number[]; /** 02.11: yuk hovlisi — stalls tirkama joylari, aisles apron (yengil avtomobil hisobiga kirmaydi); spur — temir yoʻl shoxobchasi */ truck?: true; spur?: XY[] }
 export interface GenResult { sections: GenSection[]; capFloors: number | null; notes: string[]; parking?: GenParking; typology?: Typology; far?: number }
 
 const sub = (a: XY, b: XY): XY => [a[0] - b[0], a[1] - b[1]];
@@ -1481,7 +1481,7 @@ function generateOne(block0: XY[], g0: GenParams, floorH: number, opts: GenOpts)
   // 05.11: yer osti — kvartal chegarasidan (koʻcha UG_STREET, qoʻshni UG_SIDE; ANDOZA), yer usti chekinishiga bogʻlanmaydi
   const ugA = pk === 'yer_osti' ? (g.ugRing ?? inset(clean(block), g.ugStreet ?? UG_STREET)) : null;
   if (pk !== 'yoq' && (outer || ugA) && !r.parking?.truck) {
-    r.parking = placeParking(clean((ugA ?? outer)!, 6), r, g, t, opts) ?? undefined;
+    r.parking = placeParking(clean(block), clean((ugA ?? outer)!, 6), r, g, t, opts) ?? undefined;
     if (r.parking && pk === 'yer_osti') r.notes.push(`Yer osti avtoturargoh chegarasi kvartal chegarasidan: koʻcha tomondan ${String(g.ugStreet ?? UG_STREET).replace('.', ',')} m, qoʻshni tomondan ${String(g.ugSide ?? UG_SIDE).replace('.', ',')} m (ANDOZA). ShNQ 2.07.01-23, 209-band 8-jadval: yer osti tarmoqlaridan poydevorgacha (matnda «энг узоқ» — TALQIN: eng kichik ruxsat etilgan masofa) suv quvuri 5, oʻzi oqar kanalizatsiya 3, gaz 2–10, issiqlik 2 (5), kabellar 0,6, kanal va tonnel 2 m; 203-band: qizil chiziqdan telefon kanalizatsiyasi va kabellar birinchi; choʻkuvchan II tur gruntda (10-izoh) 5–15 m — tarmoqlar sxemasi bilan aniqlansin`);
   }
   // dok darvozalar ring qirrasi raqami bilan — toʻsiq bilan qirqilib shakli oʻzgargan binoda olib tashlanadi
@@ -1513,61 +1513,28 @@ export function blockParkingNeed(sections: GenSection[], opts: GenOpts = {}, nor
   return (norms === 'UA' ? parkingNeedUA : parkingNeed)({ apartments: res * (opts.netToGross ?? 0.75) / (opts.aptNet ?? 65), tashkent: opts.tashkent, ofisGfa: ofis, tradeAreas: trades, builtIn, hotelGfa: hotel, clinicGfa: clinic });
 }
 
-const NEED_NAME: Record<string, string> = { kvartiralar: 'xonadonlar', ofis: 'ofis', savdo: 'savdo', maktab: 'maktab', mtm: 'MTM', park: 'park' };
-/** Avtoturargoh: joylar modul boʻyicha (dizayn-kod 6.3), soni — 29-jadval talabi boʻyicha (yoki sigʻimicha) */
-function placeParking(A: XY[], r: GenResult, g: GenParams, t: Typology, opts: GenOpts): GenParking | null {
+/** Avtoturargoh: joylar modul boʻyicha (dizayn-kod 6.3), soni — 29-jadval talabi boʻyicha (yoki sigʻimicha); block — daha chegarasi (koʻcha), A — ruxsat etilgan kontur */
+function placeParking(block: XY[], A: XY[], r: GenResult, g: GenParams, t: Typology, opts: GenOpts): GenParking | null {
   const pk = g.parking ?? 'yoq'; if (pk === 'yoq') return null;
   // 11.11: xalqaro toʻplamda 29-jadval talabi yoʻq — joylar sigʻimicha (yer osti — paneldagi sathlar soni), talab foydalanuvchining uchastka shartlaridan (keyingi bosqich)
-  const uaP = g.norms === 'UA', intlP = g.norms === 'intl', mod: ParkModule = g.parkModule ?? 'p90', M = PARK_MOD[mod], norm = (g.parkNorm ?? true) && !intlP;
-  const parts = blockParkingNeed(r.sections, opts, g.norms), need = sumNeed(parts);
-  const needTxt = Object.entries(parts).filter(([, v]) => v > 0).map(([k, v]) => `${NEED_NAME[k] ?? k} ${v}`).join(' · ');
-  const modTxt = `${M.name}, ${String(M.W).replace('.', ',')} × ${String(M.L).replace('.', ',')} m, boʻlak ${String(M.A).replace('.', ',')} m`;
-  let out: GenParking | null = null;
-  if (pk === 'yer_osti' || pk === 'stilobat') {
-    const st = Math.max(0, Math.round(g.stylobate ?? 0));
-    if (pk === 'stilobat' && !r.sections.some(s => s.kind === 'stilobat')) { r.notes.push('Stilobat ichida parkovka uchun stilobat qavatini kiriting'); return null; }
-    // 22.12: joylar, sathlar va izohlar — bitta hisobdan (core/garagefit). Muharrirda u binolar yakuniy boʻlgach (qavatlar pasaytirilib, lift-zina
-    // tugunlari maʼlum boʻlganda) chaqiriladi: bu yerda faqat ruxsat etilgan kontur va talab qaytadi
-    const levels = pk === 'stilobat' ? st : Math.max(1, Math.round(g.parkLevels ?? 1)), base = { kind: pk, module: mod, ...(intlP ? {} : { need }) } as const;
-    if (opts.garageLater) return { ...base, ring: A, levels, spaces: 0 };
-    const upper = r.sections.filter(s => s.kind !== 'stilobat').map(s => s.ring);
-    const f = fitGarage({ kind: pk, A, mod, levels, need: intlP ? null : need, fit: norm, opts: () => ({ blds: upper, seismic: g.seismic ?? 8 }) }, inset);
-    if (!f) { r.notes.push('Avtoturargoh uchun joy yetarli emas'); return null; }
-    r.notes.push(...garageNotes(f, intlP ? {} : parts));
-    return { ...base, ring: f.ring, levels: f.levels, spaces: f.spaces, stalls: f.P.stalls, aisles: f.P.aisles, ramps: f.P.ramps, cores: f.P.cores, cols: f.P.cols };
-  } else {
-    // yer usti: binolardan bufer (turar — 10 m, boshqa — 3 m); joylar va boʻlaklar hovlining koʻpi bilan 35 % ida, savdo markazida — butun hovli
-    const ground = r.sections.filter(s => !s.z0 && !(s.kind === 'stilobat' && s.use === 'avtoturargoh'));
-    // 06.11 (c55): bufer — ShNQ 2.07.01-23, 418-band, 30-jadval: sigʻim ustuni (≤ 10 / 11–50 / 51–100 / 101–300 / > 300) boʻyicha;
-    // kichik ustundan boshlab: ustun toʻlsa — keyingisi (masofa oshadi, joy kamayadi), toʻlmasa — kattarogʻi foyda bermaydi
-    const free = Math.max(0, aOf(A) - ground.reduce((s, x) => s + aOf(x.ring), 0));
-    const cap = t === 'savdo_blok' ? Infinity : Math.floor(free * 0.35 / stallGross(mod));
-    const want = Math.min(cap, norm ? Math.max(need, 0) : Infinity);
-    const bufOf = (s: GenSection, c: number) => { if (intlP) return 3; const u = s.use ?? opts.use ?? 'turar', n = t30Need(u, u === 'turar' || u === 'aralash', c, uaP); return n == null ? 3 : n + 0.5; };   // intl: 30-jadval (B) oʻchiq — 3 m ANDOZA
-    let L = layoutStalls(A, ground.map(s => ({ ring: s.ring, buf: bufOf(s, 0) })), mod), n = Math.min(L.n, want, COL_MAX[0]), col = 0;
-    for (let c = 1; c < COL_MAX.length && n >= COL_MAX[c - 1] && want > COL_MAX[c - 1]; c++) {
-      const Lc = layoutStalls(A, ground.map(s => ({ ring: s.ring, buf: bufOf(s, c) })), mod), nc = Math.min(Lc.n, want, COL_MAX[c]);
-      if (nc > n) { L = Lc; n = nc; col = c; } else break;
-    }
-    const K = trimStalls(L, n, A);
-    if (!intlP && K.n && want > K.n && n === COL_MAX[col]) r.notes.push(`30-jadval (418-band): ochiq avtoturargoh ${CAP_COL_NAME[col]} joy guruhi boʻyicha binolardan meʼyoriy masofada joylandi; kattaroq guruh uchun masofa oshadi va hovliga sigʻmaydi`);
-    if (!K.n) { r.notes.push('Yer usti avtoturargoh uchun hovlida joy yoʻq — yer osti variantini tanlang'); return null; }
-    // #25: boʻlaklar bir-biriga va koʻchaga (kvartal chegarasi) ulanadi
-    const acc = parkAccess(K, A, ground.map(s => s.ring));
-    out = { kind: pk, ring: A, levels: 1, spaces: K.n, ...(intlP ? {} : { need }), module: mod, stalls: K.stalls, aisles: K.aisles };
-    r.notes.push(`Avtoturargoh (${PARK_NAME[pk]}): ${K.n} joy (${modTxt})`);
-    const accLen = String(Math.round((acc?.len ?? 0) * 10) / 10).replace('.', ',');
-    if (acc) r.notes.push(`Kirish yoʻli: ${accLen} m, eni 5,5 m (ShNQ 2.07.06-24, 106-band); chiqish kvartal burchagidan ≥ 20 m (ShNQ 2.07.01-23, 414-band)`);
-    else r.notes.push('Avtoturargohni koʻchaga ulab boʻlmadi — binolar toʻsadi; kirish yoʻlini qoʻlda chizing');
+  const intlP = g.norms === 'intl', mod: ParkModule = g.parkModule ?? 'p90', norm = (g.parkNorm ?? true) && !intlP;
+  const parts = blockParkingNeed(r.sections, opts, g.norms), need = sumNeed(parts), st = Math.max(0, Math.round(g.stylobate ?? 0));
+  if (pk === 'stilobat' && !r.sections.some(s => s.kind === 'stilobat')) { r.notes.push('Stilobat ichida parkovka uchun stilobat qavatini kiriting'); return null; }
+  // 22.12: joylar, sathlar va izohlar — bitta hisobdan (core/garagefit, core/yardfit). Muharrirda u binolar yakuniy boʻlgach (qavatlar pasaytirilib,
+  // lift-zina tugunlari maʼlum boʻlganda) chaqiriladi: bu yerda faqat ruxsat etilgan kontur va talab qaytadi
+  const levels = pk === 'yer_usti' ? 1 : pk === 'stilobat' ? st : Math.max(1, Math.round(g.parkLevels ?? 1)), base = { kind: pk, module: mod, ...(intlP ? {} : { need }) } as const;
+  if (opts.garageLater) return { ...base, ring: A, levels, spaces: 0 };
+  if (pk === 'yer_usti') {
+    const res = (u: string) => useDef(u as never).res > 0, use = (s: GenSection) => s.use ?? opts.use ?? 'turar';
+    const blds = [...r.sections.filter(s => (!s.z0 || s.kind === 'arka') && !(s.kind === 'stilobat' && s.use === 'avtoturargoh')).map(s => ({ ring: s.ring, use: use(s), res: res(use(s)), ...(s.kind === 'arka' ? { pass: true } : {}) })), ...(opts.avoid ?? []).filter(o => o.h > 0).map(o => ({ ring: o.ring, use: '', res: false }))];
+    const y = fitYard({ block, A, blds, mod, parts: intlP ? null : parts, fit: norm, ...(t === 'savdo_blok' ? { most: Infinity } : {}), norms: g.norms }), P = y.P; r.notes.push(...y.notes);
+    return P && { ...base, ring: A, levels, spaces: P.n, stalls: P.stalls, aisles: P.ways, drive: P.drive, islands: P.islands, trees: P.trees, sweeps: P.sweeps };
   }
-  if (need > 0 && !intlP) {
-    r.notes.push(`Talab: ${need} joy (29-jadval: ${needTxt})`);
-    if (out.spaces < need) {
-      const per = Math.max(1, Math.floor(layoutStalls(A, [], mod).n * 0.8));
-      r.notes.push(`Yetishmaydi: ${need - out.spaces} joy — yer osti avtoturargoh (≈ ${Math.ceil((need - out.spaces) / per)} sath) yoki «Avtoturargoh» yer uchastkasi kerak`);
-    }
-  }
-  return out;
+  const upper = r.sections.filter(s => s.kind !== 'stilobat').map(s => s.ring);
+  const f = fitGarage({ kind: pk, A, mod, levels, need: intlP ? null : need, fit: norm, opts: () => ({ blds: upper, seismic: g.seismic ?? 8 }) }, inset);
+  if (!f) { r.notes.push('Avtoturargoh uchun joy yetarli emas'); return null; }
+  r.notes.push(...garageNotes(f, intlP ? {} : parts));
+  return { ...base, ring: f.ring, levels: f.levels, spaces: f.spaces, stalls: f.P.stalls, aisles: f.P.aisles, ramps: f.P.ramps, cores: f.P.cores, cols: f.P.cols };
 }
 
 export const TYPO_NAME: Record<Typology, string> = { pogona: 'Pogʻonali perimetr', taroq: 'Taroq (umurtqa va qanotlar)', ochiq: 'Ochiq kvartal', uklaster: 'Klaster (U guruhlar)', siniq: 'Siniq lamel', avto: 'Avto (UMN boʻyicha)', yakka: 'Yakka uylar', taunhaus: 'Taunhauslar', juft: 'Juft uylar (ikki xonadonli)', hovli: 'Hovli uylar (oʻzbek tipi)', klaster: 'Klaster: berk koʻcha atrofida hovlilar', villa: 'Shahar villalari', perimetr: 'Perimetral blok', qatorlar: 'Kenglik qatorlari (sharq–gʻarb)', minora: 'Minoralar', blok_minora: 'Blok + burchak minorasi', blok_villa: 'Blok + villalar', ofis_plita: 'Ofis plitalari', ofis_minora: 'Ofis minoralari + stilobat', ofis_hovli: 'Hovlili ofis bloki', meh_plita: 'Mehmonxona korpusi + lobbi', meh_minora: 'Mehmonxona minorasi + stilobat', savdo_blok: 'Savdo markazi + parkovka', savdo_minora: 'Savdo markazi + minora', savdo_qator: 'Koʻcha boʻyi savdo qatori', ombor: 'Ombor bloki (1 qavat, katta oraliq)' };

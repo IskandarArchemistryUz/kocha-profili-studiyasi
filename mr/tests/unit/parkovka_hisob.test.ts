@@ -114,7 +114,7 @@ describe('hujjatdagi garaj: yakuniy binolar, haqiqiy lift tugunlari va kirish bi
     return { d, fr };
   };
   for (const [kind, floors] of [['yer_osti', 9], ['yer_osti', 16], ['stilobat', 9]] as const) it(`${kind}, ${floors} qavat: talab — panel bilan bir xil, joylar — chizmadan, kirish belgisi — rampa ogʻzida`, () => {
-    const { d, fr } = mk(kind, floors), g = d.garages[0], S = sizeGarage(d, g, { A: g.ring.map(fr.toLocal), levels: 1, fit: kind === 'yer_osti' })!, D = derive(d), P = S.patch;
+    const { d, fr } = mk(kind, floors), g = d.garages[0], S = sizeGarage(d, g, { A: g.ring.map(fr.toLocal), levels: 1, fit: kind === 'yer_osti' })!, D = derive(d), P = S.patch!;
     expect(P.need).toBe(D.parkingReq);
     expect(P.spaces).toBe(P.stalls!.length * P.levels!);
     expect(S.notes.join('\n')).toContain(`: ${P.spaces} joy — ${P.levels} sath × ${P.stalls!.length} joy`);
@@ -134,6 +134,12 @@ describe('hujjat: hisobdan keyin garaj izi va talabi yangilanadi', () => {
     let d = blankProject('t'); const fr = frame(d.origin), ring = (r: XY[]) => r.map(fr.toGeo);
     d = apply(d, { type: 'replaceGroup', grp: 'g1', sections: [{ footprint: ring(R(0, 0, 30, 15)), floors: 9, nonRes: 0, use: 'turar', kind: 'oddiy' }], garage: { kind: 'yer_osti', ring: ring(R(-3, -3, 33, 12)), levels: 1, spaces: 0 } } as never);
     const e = apply(d, { type: 'removeGarage', id: d.garages[0].id } as never); expect(e.garages).toEqual([]); expect(e.buildings.length).toBe(1);
+  });
+  it('updateGarage — yer usti yer ostiga oʻtsa: eski reja olinadi, yangisi saqlanadi (92-band)', () => {
+    let d = blankProject('t'); const fr = frame(d.origin), ring = (r: XY[]) => r.map(fr.toGeo), q = (x: number) => [ring(R(x, 0, x + 2.5, 5.5))];
+    d = apply(d, { type: 'replaceGroup', grp: 'g1', sections: [{ footprint: ring(R(0, 0, 30, 15)), floors: 9, nonRes: 0, use: 'turar', kind: 'oddiy' }], garage: { kind: 'yer_usti', ring: ring(R(-10, -10, 90, 60)), levels: 1, spaces: 1, stalls: q(0), aisles: q(10), islands: q(20), trees: [fr.toGeo([21, 1])] } } as never);
+    const e = apply(d, { type: 'updateGarage', id: d.garages[0].id, patch: { kind: 'yer_osti', stalls: q(40), ramps: q(50), spaces: 1 } } as never).garages[0];
+    expect(e.kind).toBe('yer_osti'); expect(e.stalls).toEqual(q(40)); expect(e.ramps).toEqual(q(50)); for (const k of ['aisles', 'islands', 'trees'] as const) expect(e[k], k).toBeUndefined();
   });
   it('updateGarage — ring va need', () => {
     let d = blankProject('t'); const fr = frame(d.origin), ring = (r: XY[]) => r.map(fr.toGeo);

@@ -1,6 +1,7 @@
 /**
- * Hujjatdagi yer osti yoki stilobat garajini yakuniy binolarga moslab hisoblash (22.12.2026) — core/garagefit ning loyiha tomoni:
- * talab `derive` bilan bir xil manbadan, lift-zina tugunlari kvartira rejalaridan, kirish va shaxtalar meʼyoriy masofalardan (core/parkenv).
+ * Hujjatdagi avtoturargohni yakuniy binolarga moslab hisoblash (22.12.2026) — core/garagefit va core/yardfit ning loyiha tomoni:
+ * talab `derive` bilan bir xil manbadan, lift-zina tugunlari kvartira rejalaridan, kirish va shaxtalar meʼyoriy masofalardan (core/parkenv),
+ * hovlidagi ochiq joylar uchun chiqish tomonlari — koʻcha qirralaridan (core/setback).
  * Natija — hujjatga yoziladigan yamoq va panel izohlari; kirish belgisi rampa ogʻziga (stilobatda — darvozaga) qoʻyiladi.
  */
 import type { Garage, Project } from './doc';
@@ -13,19 +14,45 @@ import { autoEntries, entryEnv } from './parkenv';
 import { entryChecks, type EntryEnv, type EntryLocal } from './parkentry';
 import { sumNeed } from './parking';
 import { liftCores, type PlanOpts } from './parkplan';
+import { computePlan } from './plan';
+import { profileById, profileWidth } from './profiles';
 import { projNorm } from './projnorm';
+import { ringDist } from './mlpark';
+import { edgeKinds, type EdgeKind } from './setback';
+import { genRing } from './slits';
+import { useDef } from './uses';
+import { fitYard, type YardBld } from './yardfit';
 
 export interface SizeAsk {
   /** ruxsat etilgan eng katta kontur (mahalliy m) */ A: XY[]; levels: number;
   /** true — sathlar va iz talabga moslanadi; 'sath' — iz oʻzgarmaydi, joy yetmasa sath qoʻshiladi; false — berilgan sathlar bilan */ fit: boolean | 'sath';
+  /** yer usti: koʻpi bilan shuncha joy; berilmasa — hovlining 35 % i (savdo markazida — ∞) */ most?: number;
 }
-export type GaragePatch = Partial<Pick<Garage, 'ring' | 'levels' | 'spaces' | 'need' | 'entries' | 'stalls' | 'aisles' | 'ramps' | 'cores' | 'cols'>>;
+export type GaragePatch = Partial<Pick<Garage, 'ring' | 'levels' | 'spaces' | 'need' | 'entries' | 'stalls' | 'aisles' | 'ramps' | 'cores' | 'cols' | 'islands' | 'trees' | 'sweeps' | 'drive'>>;
+/** patch: null — joy sigʻmadi, sababi izohda */
+export interface Sized { patch: GaragePatch | null; notes: string[] }
 
 /** ogʻiz (rampa yoki darvoza) joyining meʼyoriy jarimasi, joy hisobida: 414, 415-bandlardagi har kam masofa uchun 10 + yetmagan metrlar */
 const mouthCost = (env: EntryEnv, ug: boolean) => (p: XY) => entryChecks(p, env, ug).reduce((t, c) => t + (c.ok ? 0 : 10 + c.need - c.d), 0);
 
-export function sizeGarage(doc: Project, g: Garage, q: SizeAsk): { patch: GaragePatch; notes: string[] } | null {
-  const kind = g.kind; if (kind !== 'yer_osti' && kind !== 'stilobat') return null;
+/** Hovlidagi ochiq joylar: toʻsiq — hamma binolar, saqlanadigan mavjud binolar va maktab, MTM, sport hududlari; chiqish — daha qirrasidan koʻchaga */
+function sizeYard(doc: Project, g: Garage, q: SizeAsk): Sized | null {
+  const plan = computePlan(doc), own = plan.blocks.find(b => (b.parcelId ?? b.labelId) === g.grp); if (!own) return null;
+  const fr = frame(doc.origin), G = (qs: XY[][]) => qs.map(r => r.map(fr.toGeo)), norms = projNorm(doc), block = genRing(own.rings[0]).ring;
+  const gen = (doc.parcels.find(p => p.id === g.grp) ?? doc.zones.find(z => z.id === g.grp))?.gen, streets = doc.streets.map(s => ({ axis: s.axis.map(fr.toLocal), w: profileWidth(profileById(s.profile)) }));
+  const blds: YardBld[] = [
+    ...doc.buildings.map(b => ({ ring: b.footprint.map(fr.toLocal), use: b.use === 'avtoturargoh' ? '' : b.use, res: useDef(b.use).res > 0, ...(b.gen?.kind === 'arka' ? { pass: true } : {}) })),
+    ...Object.values(doc.keepRings ?? {}).map(r => ({ ring: r.map(fr.toLocal), use: '', res: false })),
+    ...plan.blocks.filter(b => b !== own && ['maktab', 'mtm', 'sport'].includes(b.use)).map(b => ({ ring: b.rings[0], use: b.use, res: false, terr: true })),
+  ].filter(b => ringDist(b.ring, q.A) < 60);
+  const y = fitYard({ block, A: q.A, blds, mod: g.module ?? 'p90', parts: norms === 'intl' ? null : groupParkingParts(doc, g.grp), fit: !!q.fit, most: q.most, norms, street: edgeKinds(block, streets, (gen?.siteEdges as EdgeKind | undefined) ?? doc.siteEdges ?? 'kocha').map(k => k === 'kocha') }), P = y.P;
+  return { patch: P && { ring: q.A.map(fr.toGeo), levels: 1, spaces: P.n, ...(y.need != null ? { need: y.need } : {}), stalls: G(P.stalls), aisles: G(P.ways), drive: P.drive, islands: G(P.islands), trees: P.trees.map(fr.toGeo), sweeps: G(P.sweeps) }, notes: y.notes };
+}
+
+/** null — bu turdagi avtoturargoh bu yerda hisoblanmaydi (koʻp qavatli, yuk hovlisi) */
+export function sizeGarage(doc: Project, g: Garage, q: SizeAsk): Sized | null {
+  const kind = g.kind; if (kind === 'yer_usti' && !g.truck) return sizeYard(doc, g, q);
+  if (kind !== 'yer_osti' && kind !== 'stilobat') return null;
   const fr = frame(doc.origin), toG = (r: XY[]) => r.map(fr.toGeo), G = (qs: XY[][]) => qs.map(toG), ug = kind === 'yer_osti', intl = projNorm(doc) === 'intl';
   const parts = intl ? {} : groupParkingParts(doc, g.grp), need = intl ? null : sumNeed(parts);
   // garaj ustidagi binolar; stilobatning oʻzi garaj qobigʻi, uning ustunlari shu rejadan
@@ -36,7 +63,7 @@ export function sizeGarage(doc: Project, g: Garage, q: SizeAsk): { patch: Garage
     const { es, env } = entry(ring), r = es.find(e => e.kind === 'rampa');
     return { ...(r ? { entry: { at: r.at, dir: r.dir ?? 0 } } : {}), shafts: es.filter(e => e.kind === 'shaxta').map(e => e.at), shaftOk: p => entryChecks(p, env, true, 'shaxta').every(c => c.ok), avoid: blds, blds, seismic: doc.settings.seismic, bldCores, mouthCost: mouthCost(env, ug) };
   };
-  const f = fitGarage({ kind, A: q.A, mod: g.module ?? 'p90', levels: q.levels, need, fit: q.fit, opts }, inset); if (!f) return null;
+  const f = fitGarage({ kind, A: q.A, mod: g.module ?? 'p90', levels: q.levels, need, fit: q.fit, opts }, inset); if (!f) return { patch: null, notes: ['Avtoturargoh uchun joy yetarli emas'] };
   let k = 0; const es = entry(f.ring).es.map(e => e.kind === 'shaxta' ? { ...e, at: f.P.shafts[k++] ?? e.at } : f.P.mouth ? { ...e, at: f.P.mouth.at, dir: Math.round(f.P.mouth.dir * 1000) / 1000 } : e);
   return {
     patch: {

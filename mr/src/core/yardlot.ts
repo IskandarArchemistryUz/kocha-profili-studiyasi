@@ -21,7 +21,7 @@ import { EXIT_MIN, ROAD_W, roadBand, YardRoads, type Field, type Side, type Src 
 
 export interface YardObs { ring: XY[]; /** joydan masofa, m: sigʻim ustuni boʻyicha */ buf: (col: number) => number; /** arka: ostidan yoʻl oʻtadi */ pass?: boolean }
 export interface YardAsk { /** daha chegarasi — koʻcha shu yerda */ block: XY[]; /** joylar shu kontur ichida */ A: XY[]; obs: YardObs[]; mod: ParkModule; want: number; /** daha qirrasi koʻchaga qaraydimi (yoʻq — hammasi) */ street?: boolean[] }
-export interface YardLot { n: number; /** 30-jadval ustuni */ col: number; stalls: XY[][]; /** yoʻlaklar, ulovchilar, kirish yoʻllari, qayrilmalar */ ways: XY[][]; islands: XY[][]; trees: XY[]; /** aylanib olish joylari (ways ichida ham bor) */ turns: XY[][]; sweeps: XY[][]; /** koʻchaga chiqish nuqtalari */ exits: XY[]; /** kirish yoʻllari jami uzunligi, m */ len: number }
+export interface YardLot { n: number; /** 30-jadval ustuni */ col: number; stalls: XY[][]; /** yoʻlaklar, ulovchilar, kirish yoʻllari, qayrilmalar */ ways: XY[][]; /** ways dagi kirish yoʻllari (turargohdan tashqarida) */ drive: number[]; islands: XY[][]; trees: XY[]; /** aylanib olish joylari (ways ichida ham bor) */ turns: XY[][]; sweeps: XY[][]; /** koʻchaga chiqish nuqtalari */ exits: XY[]; /** kirish yoʻllari jami uzunligi, m */ len: number }
 
 const RING = 6, WALL = 3, GAP = 2, STUB = 6, EPS = 1e-3;
 /** tanlov narxi, m² asfaltda: joy, kirish yoʻli metri, boshi berk yoʻlakdagi joy, har turargoh, har yangi koʻcha chiqishi (m) */
@@ -132,7 +132,7 @@ export class Yard {
     this.M = modOf(q.mod); this.dirs = mainDirs(q.A, q.obs).map(a => new Dir(a, q.A, q.obs, q.block, q.street ?? [])); const M = this.M, two = M.deg === 90, B = [false, true];
     this.ext = two || M.par ? 0 : Math.max(0, M.W * Math.sin(M.a) + M.L * Math.cos(M.a) - M.p);
     this.tpls = [tpl(M, 1, true, true), tpl(M, 1, true, false), tpl(M, 1, false, true), ...[2, 3, 4].flatMap(m => B.flatMap(b => B.map(t => tpl(M, m, b, t))))];
-    this.roads = new YardRoads(q.block, q.A, q.obs.filter(o => !o.pass).map(o => o.ring), q.street ?? []);
+    this.roads = roadsOf(q);
   }
   /** yoʻlakning joylardan tashqari uchi: halqada ulovchi, qiya modulda — kirish yoʻli kengroq boʻlgani uchun ozroq */
   private pad(T: Tpl): number { return T.m > 1 ? RING + this.ext : this.M.deg === 90 ? 0 : this.ext + 0.5; }
@@ -270,16 +270,22 @@ export class Yard {
     const out: Src[] = []; for (const b of bands) { let s = 0; for (let i = 1; i < b.pts.length; i++) { const p = b.pts[i - 1], q = b.pts[i], l = dist(p, q); for (let t = Math.max(0, 8 - s); t <= l; t += 2) out.push({ pre: [[p[0] + (q[0] - p[0]) * t / l, p[1] + (q[1] - p[1]) * t / l]], cost: 0 }); s += l; } }
     return out;
   }
-  private finish(lots: Lot[], road: XY[][]): Pick<YardLot, 'stalls' | 'ways' | 'islands' | 'trees' | 'turns' | 'sweeps'> {
+  private finish(lots: Lot[], road: XY[][]): Pick<YardLot, 'stalls' | 'ways' | 'drive' | 'islands' | 'trees' | 'turns' | 'sweeps'> {
     const stalls = lots.flatMap(l => l.stalls), ways = [...lots.flatMap(l => l.ways), ...road], islands = lots.flatMap(l => l.islands), turns = lots.flatMap(l => l.turns), { block, obs } = this.q;
     const R = roundCorners(block, ways, stalls, [], obs.filter(o => !o.pass).map(o => ({ ring: o.ring, buf: 0 }))), front = stalls.map(q => { const c = cen(q); let b = { d: Infinity, m: c, u: [0, 0] as XY }; for (let i = 0; i < q.length; i++) { const s = q[i], t = q[(i + 1) % q.length], m: XY = [(s[0] + t[0]) / 2, (s[1] + t[1]) / 2], l = dist(c, m) || 1, u: XY = [(m[0] - c[0]) / l, (m[1] - c[1]) / l], o: XY = [m[0] + u[0] * 0.8, m[1] + u[1] * 0.8]; if (ways.some(w => inside(o, w)) && dist(s, t) < b.d) b = { d: dist(s, t), m, u }; } const w = this.M.W / 2, n: XY = [-b.u[1], b.u[0]]; return ([[0.1, -w], [3, -w], [3, w], [0.1, w]] as XY[]).map(z => [b.m[0] + b.u[0] * z[0] + n[0] * z[1], b.m[1] + b.u[1] * z[0] + n[1] * z[1]] as XY); });
     // tashqi burchak koʻkalamzori: joy oldini va aylanib olish joyini kesmasin
     const ok = R.corners.map(k => !front.some(f => hitT(k, f, 0.05)) && !turns.some(t => hitT(k, t, -0.5))), corners = R.corners.filter((_, i) => ok[i]);
     const trees = islands.filter(q => Math.min(dist(q[0], q[1]), dist(q[1], q[2])) >= 2.4).flatMap(q => { const l = dist(q[0], q[1]), k = Math.max(1, Math.floor(l / 7.5)); return Array.from({ length: k }, (_, i): XY => { const t = (i + 0.5) / k, a: XY = [q[0][0] + (q[1][0] - q[0][0]) * t, q[0][1] + (q[1][1] - q[0][1]) * t], b: XY = [q[3][0] + (q[2][0] - q[3][0]) * t, q[3][1] + (q[2][1] - q[3][1]) * t]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }); });
-    const fil = R.fillets.filter(f => !stalls.some(q => hitT(f, q, 0.05)));
-    return { stalls, ways: [...ways, ...fil], islands: [...islands, ...corners], trees, turns, sweeps: R.sweeps.filter((_, i) => ok[i]) };
+    const fil = R.fillets.filter(f => !stalls.some(q => hitT(f, q, 0.05))), own = lots.flatMap(l => l.ways), all = [...ways, ...fil];
+    // kirish yoʻli va unga tegishli burilishlar: turargoh yoʻlaklariga tegmaydiganlari
+    const drive = all.map((_, i) => i).filter(i => i >= own.length && (i < ways.length || !own.some(w => hitT(all[i], w, 0.02))));
+    return { stalls, ways: all, drive, islands: [...islands, ...corners], trees, turns, sweeps: R.sweeps.filter((_, i) => ok[i]) };
   }
 }
+
+const roadsOf = (q: YardAsk) => new YardRoads(q.block, q.A, q.obs.filter(o => !o.pass).map(o => o.ring), q.street ?? []);
+/** hovliga koʻchadan avtomobil kira oladimi (ochiq oʻtish yoki arka) */
+export const hasGate = (q: YardAsk): boolean => roadsOf(q).gates.length > 0;
 
 /** Hovlidagi ochiq joylar rejasi; null — joy sigʻmadi yoki koʻchaga yoʻl topilmadi */
 export function yardLot(q: YardAsk): YardLot | null {

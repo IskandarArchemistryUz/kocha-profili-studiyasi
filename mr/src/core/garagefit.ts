@@ -26,7 +26,9 @@ interface Try { ring: XY[]; levels: number; P: UgPlan }
 
 /** eng koʻp sath; talabdan shuncha barobar koʻp boʻlsa — ogohlantirish; izni qisqartirish shu ortiqchadan boshlab (ANDOZA) */
 export const LV_MAX = 4, OVER = 1.3;
-const SLACK = 1.06, /** sathlar sonining birinchi taxmini uchun m²/joy */ M2_PER = 36;
+/** yer osti sathida bir joyga yer, m² — sathlar sonining birinchi taxmini uchun (ANDOZA) */
+export const M2_PER = 36;
+const SLACK = 1.06;
 
 export function fitGarage(q: GarageAsk, inset: Inset): GarageFit | null {
   const need = q.need ?? 0, ask = !!q.fit && q.kind === 'yer_osti' && need > 0, fit = ask && q.fit === true, notes: string[] = [], clamp = (n: number) => Math.max(1, Math.min(LV_MAX, n));
@@ -73,13 +75,15 @@ function shrink(full: Try, want: number, plan: (r: XY[], lv: number) => Try | nu
 
 const NEED_NAME: Record<string, string> = { kvartiralar: 'xonadonlar', ofis: 'ofis', savdo: 'savdo', xizmat: 'xizmat', mehmonxona: 'mehmonxona', poliklinika: 'poliklinika', maktab: 'maktab', mtm: 'MTM', park: 'park' };
 const KIND_NAME = { yer_osti: 'Yer osti', stilobat: 'Stilobat ichida' }, num = (v: number) => String(v).replace('.', ',');
+/** «Talab» izohi: 29-jadval qismlari bilan */
+export const needNote = (parts: Record<string, number>): string => `Talab: ${sumNeed(parts)} joy (29-jadval: ${Object.entries(parts).filter(([, v]) => v > 0).map(([k, v]) => `${NEED_NAME[k] ?? k} ${v}`).join(' · ')})`;
 /** Panel izohlari: sigʻim, tipik sath, talab, kamomad yoki ortiqcha — hammasi bitta natijadan. parts — 29-jadval qismlari */
 export function garageNotes(f: GarageFit, parts: Record<string, number>): string[] {
   const M = PARK_MOD[f.mod], P = f.P, need = sumNeed(parts), out = [
     `Avtoturargoh (${KIND_NAME[f.kind]}): ${f.spaces} joy — ${f.levels} sath × ${P.per} joy (${M.name}, ${num(M.W)} × ${num(M.L)} m, boʻlak ${num(M.A)} m; tipik sath: rampa ${P.nRamps}, zina-lift tuguni ${P.cores.length}, yongʻin boʻlmasi ${P.otsek} (≤ 3000 m²), eng uzoq joydan zinagacha ${num(P.evac)} m yoʻlak boʻylab (≤ 40 m, 1081-band))`,
     ...f.notes, ...P.notes];
   if (f.need == null || need <= 0) return out;
-  out.push(`Talab: ${need} joy (29-jadval: ${Object.entries(parts).filter(([, v]) => v > 0).map(([k, v]) => `${NEED_NAME[k] ?? k} ${v}`).join(' · ')})`);
+  out.push(needNote(parts));
   if (f.spaces < need) {
     const more = Math.ceil((need - f.spaces) / P.per);
     out.push(`Yetishmaydi: ${need - f.spaces} joy — ${f.kind === 'yer_osti' && f.levels + more <= LV_MAX && P.downFit ? `yana ${more} sath yoki ` : ''}«Avtoturargoh» yer uchastkasi kerak`);

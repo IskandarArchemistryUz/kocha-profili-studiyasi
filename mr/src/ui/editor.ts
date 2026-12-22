@@ -4151,6 +4151,9 @@ export class Editor {
             ...plan.blocks.filter(k => k.use === 'maktab' || k.use === 'mtm' || k.use === 'sport').map(k => ({ ring: k.rings[0], use: k.use, res: false, terr: true })),
           ];
           const keep = trimT30(st, obs, this.normSet() === 'UA'); if (keep.length === st.length) continue;
+          // 22.12: kirish yoʻli bor reja (core/yardfit) qayta hisoblanadi, joylar hozirgidan koʻpaymaydi — yoʻl va halqalar butun qoladi
+          const P = g.drive ? sizeGarage(doc, g, { A: g.ring.map(fr.toLocal), levels: 1, fit: g.need != null, most: st.length })?.patch : null;
+          if (P) { cut += st.length - P.spaces!; left += P.spaces!; this.store.dispatch({ type: 'updateGarage', id: g.id, patch: P }); continue; }
           const kept = keep.map(i => st[i]), ais = (g.aisles ?? []).map(q => q.map(fr.toLocal)).filter(a => kept.some(q => ringDist(q, a) < 1));
           cut += st.length - keep.length; left += keep.length;
           this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { stalls: kept.map(q => q.map(fr.toGeo)), aisles: ais.map(q => q.map(fr.toGeo)), spaces: keep.length } });
@@ -4161,8 +4164,8 @@ export class Editor {
       // 05.11: ShNQ 2.07.01-23, 92-band — yer usti avtoturargohlarini yer osti qilish: hovli boʻshaydi, maydonchalar uning tomida
       const gs = doc.garages.filter(g => g.kind === 'yer_usti' && !g.truck && (g.stalls?.length ?? 0) > 0);
       // 22.12: joylar va rampa yer osti sathi uchun qayta hisoblanadi (yer usti rejasida rampa yoʻq edi); reja chiqmasa — yer ustida qoladi
-      const plans = gs.map(g => ({ g, S: sizeGarage(doc, { ...g, kind: 'yer_osti' }, { A: g.ring.map(fr.toLocal), levels: 1, fit: this.genNorms() !== 'intl' }) })).filter(x => x.S);
-      this.run(() => this.store.batch(() => { for (const { g, S } of plans) this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { kind: 'yer_osti', ...S!.patch } }); }));
+      const plans = gs.map(g => ({ g, P: sizeGarage(doc, { ...g, kind: 'yer_osti' }, { A: g.ring.map(fr.toLocal), levels: 1, fit: this.genNorms() !== 'intl' })?.patch })).filter(x => x.P);
+      this.run(() => this.store.batch(() => { for (const { g, P } of plans) this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { kind: 'yer_osti', ...P } }); }));
       toast(tf('${n} ta avtoturargoh yer ostiga oʻtkazildi', { n: plans.length }));
     } else if (id === 'dead-end') {
       const miss = deadEnds(doc).filter(e => !e.has);
@@ -4283,10 +4286,10 @@ export class Editor {
     return this.genBatch(() => this.generateBlockRaw(i, quiet, over, panelAll, skip));
   }
   /**
-   * 22.12: yer osti va stilobat garajlari binolar yakuniy boʻlgach (qavatlar pasaytirilib, kvartira rejalari chiqqach) bir marta hisoblanadi —
+   * 22.12: yer osti, stilobat va hovlidagi avtoturargohlar binolar yakuniy boʻlgach (qavatlar pasaytirilib, kvartira rejalari chiqqach) bir marta hisoblanadi —
    * izoh, chizma, talab va tushum bitta sondan (core/garagefit). Bir nechta daha birga qurilsa — hammasi oxirida.
    */
-  private garTodo = new Map<string, { A: XY[]; levels: number; fit: boolean; name: string }>();
+  private garTodo = new Map<string, { A: XY[]; levels: number; fit: boolean; most?: number; name: string }>();
   private genDepth = 0;
   /** genNotes qaysi dahaniki */
   private notesGrp = '';
@@ -4299,7 +4302,7 @@ export class Editor {
     for (const [grp, q] of todo) {
       const g = doc.garages.find(x => x.grp === grp); if (!g) continue;
       let S: ReturnType<typeof sizeGarage> = null; try { S = sizeGarage(doc, g, q); } catch (e) { console.error(`sizeGarage ${grp}`, e); }
-      this.run(() => this.store.dispatch(S ? { type: 'updateGarage', id: g.id, patch: S.patch } : { type: 'removeGarage', id: g.id }));
+      const patch = S?.patch; this.run(() => this.store.dispatch(patch ? { type: 'updateGarage', id: g.id, patch } : { type: 'removeGarage', id: g.id }));
       const notes = S?.notes ?? ['Avtoturargoh uchun joy yetarli emas'];
       if (grp === this.notesGrp) this.genNotes = [...this.genNotes, ...notes];
       if (this.genAllNotes) { const N = this.genAllNotes, pre = `${q.name}: `; let k = N.length; while (k > 0 && !N[k - 1].startsWith(pre)) k--; N.splice(k || N.length, 0, ...notes.map(n => pre + n)); }
@@ -4363,7 +4366,7 @@ export class Editor {
     this.run(() => this.store.dispatch({ type: 'replaceGroup', grp, drop, label: b.parcelId ? undefined : { ...lab, gen: { ...base } }, ...(b.parcelId ? { parcelGen: { ...base } } : {}),
       sections: r.sections.map(x => ({ footprint: x.ring.map(fr.toGeo), floors: x.floors, nonRes: (use === 'turar' && x.kind === 'qator') ? 0 : x.nonRes, use: (x.use as Use) ?? use, kind: x.kind, z0: x.z0, blind: x.blind, ...(x.plot ? { plot: x.plot.map(fr.toGeo) } : {}), ...(x.joint ? { joint: true } : {}), ...(x.docks ? { docks: x.docks } : {}), ...(x.hall ? { hall: x.hall } : {}), ...(x.ground ? { ground: x.ground } : {}) })),
       garage: r.parking ? { kind: r.parking.kind, ring: r.parking.ring.map(fr.toGeo), levels: r.parking.levels, spaces: r.parking.spaces, ...(r.parking.need != null ? { need: r.parking.need } : {}), ...(r.parking.module ? { module: r.parking.module } : {}), ...(r.parking.stalls ? { stalls: r.parking.stalls.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.aisles ? { aisles: r.parking.aisles.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.ramps ? { ramps: r.parking.ramps.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.cores ? { cores: r.parking.cores.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.cols ? { cols: r.parking.cols.map(q => q.map(fr.toGeo)) } : {}), ...(r.parking.truck ? { truck: true as const } : {}), ...(r.parking.spur ? { spur: r.parking.spur.map(fr.toGeo) } : {}) } : null }));
-    if (r.parking && (r.parking.kind === 'yer_osti' || r.parking.kind === 'stilobat')) this.garTodo.set(grp, { A: r.parking.ring, levels: r.parking.levels, fit: (base.parkNorm ?? true) && this.genNorms() !== 'intl', name });
+    if (r.parking && !r.parking.truck) this.garTodo.set(grp, { A: r.parking.ring, levels: r.parking.levels, fit: (base.parkNorm ?? true) && this.genNorms() !== 'intl', name, ...(r.typology === 'savdo_blok' ? { most: Infinity } : {}) });
     if (!quiet) { const fx = this.repairNorms(new Set([grp])); if (fx.length) this.genNotes = [...this.genNotes, ...fx]; }
     if (!quiet) toast(r.sections.length ? `${name}: ${r.sections.length} seksiya` : (r.notes[0] ?? 'Seksiya joylashmadi'));
     return r.sections.length;
@@ -4666,8 +4669,8 @@ export class Editor {
     // 08.12: yer osti / stilobat tipik sathi rampa kirishidan ichkariga qayta quriladi; 22.12: hisob — core/garagedoc (generatsiyadagi bilan bir xil, iz oʻzgarmaydi)
     const doc = this.store.doc, fr = frame(doc.origin), plan = (g.kind === 'yer_osti' || g.kind === 'stilobat') && !!g.stalls?.length;
     const S = plan ? sizeGarage(doc, g, { A: g.ring.map(fr.toLocal), levels: g.levels, fit: g.need ? 'sath' : false }) : null;
-    const entries = S?.patch.entries ?? autoEntries(doc, g).map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) }));
-    if (plan && !S) { toast(tr('Garaj rejasi chiqmadi: rampa va joylar bu konturga sigʻmaydi, avvalgi reja oʻzgarmadi')); return; }
+    const entries = S?.patch?.entries ?? autoEntries(doc, g).map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) }));
+    if (plan && !S?.patch) { toast(tr('Garaj rejasi chiqmadi: rampa va joylar bu konturga sigʻmaydi, avvalgi reja oʻzgarmadi')); return; }
     if (S && !quiet) toast(S.notes.join(' · '));
     this.run(() => this.store.dispatch({ type: 'updateGarage', id: g.id, patch: { ...S?.patch, entries } }, `gent-${g.id}`));
     if (!quiet) { toast(tf('Kirish-chiqish joylashtirildi: ${n} ta (pandus va shaxtalar)', { n: entries.length })); this.syncHandles(); this.renderPanel(); }

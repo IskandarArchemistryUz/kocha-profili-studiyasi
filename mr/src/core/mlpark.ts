@@ -246,12 +246,14 @@ export function t30Need(use: string, res: boolean, c: number, ua = false): numbe
 /** ДБН Б.2.2-12:2019 (Зміна № 1), табл. 10.6, m; maktab > 300 — jadvalda yoʻq (101–300 qiymati olindi) */
 export const UA106 = { win: [10, 15, 25, 35, 50], blind: [10, 10, 15, 25, 35], pub: [10, 10, 15, 25, 25], school: [15, 25, 25, 50, 50] } as const;
 export interface T30Obs { ring: XY[]; use: string; res: boolean; /** maktab/MTM hududi (kvartal) — school ustuni */ terr?: boolean }
+/** toʻsiqqacha 30-jadval masofasi (bino yoki maktab, MTM, sport hududi); null — jadvalda yoʻq */
+export const obsNeed = (o: Omit<T30Obs, 'ring'>, c: number, ua = false): number | null => o.terr ? ua ? UA106.school[c] : SOC30[c] ?? SOC30[3] : t30Need(o.use, o.res, c, ua);
 /**
  * 30-jadvalni buzayotgan joylarni olib tashlash. Har sigʻim ustuni c uchun: shu ustun masofasini bajaradigan joylar, koʻpi bilan
  * ustun chegarasicha (binolardan eng uzoqlari qoladi); eng koʻp joy qoladigan ustun tanlanadi. Natija — qoladigan joylar indekslari.
  */
 export function trimT30(stalls: XY[][], obs: T30Obs[], ua = false): number[] {
-  const near = (i: number, c: number) => Math.min(...obs.map(o => { const n = o.terr ? ua ? UA106.school[c] : SOC30[c] ?? SOC30[3] : t30Need(o.use, o.res, c, ua); return n == null ? Infinity : ringDist(stalls[i], o.ring) - n; }));
+  const near = (i: number, c: number) => Math.min(...obs.map(o => { const n = obsNeed(o, c, ua); return n == null ? Infinity : ringDist(stalls[i], o.ring) - n; }));
   let best: number[] = [];
   for (let c = 0; c < COL_MAX.length; c++) {
     const ok = stalls.map((_, i) => ({ i, m: near(i, c) })).filter(x => x.m >= -0.3).sort((a, b) => b.m - a.m);
