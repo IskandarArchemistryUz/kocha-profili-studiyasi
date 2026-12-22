@@ -23,6 +23,8 @@ import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from
 import { closestSeg, needSeg, type Result, type Rule, type Source } from './rules';
 import { deadEnds } from '../core/streetends';
 import { uaEvNeed, uaShelterNeed } from '../core/uacd';
+import { UA_GREEN_PP, uaGreenPP } from '../core/uanum';
+import { uaGreenNeed, UA_ZONES } from '../core/uazona';
 import { UA_ZONE_RATE } from '../core/parking';
 
 const DBN = 'ДБН Б.2.2-12:2019';
@@ -107,6 +109,21 @@ export const UA_RULES: Rule[] = [
       const v = d.greenShareTotal * 100;
       return { status: v >= 24.95 ? 'pass' : 'fail', value: v, digits: 1, unit: '%', limit: '≥ 25', delta: v < 25 ? (v / 25 - 1) * 100 : undefined,
         note: 'Mikrorayon (turar joy hududi) — kamida 25 % (8.2-jadval).' };
+    },
+  },
+  {
+    // 22.12 (egasi, DBN 2-toʻplam): talab fizik-geografik zonaga bogʻliq (п. 8.1.3, додаток А)
+    id: 'ua-green-81', title: 'Koʻkalamzor, kishi boshiga (DBN)', source: src('табл. 8.1; п. 6.1.5; дод. А'),
+    evaluate(d, doc) {
+      const { zone, need, near } = uaGreenNeed(doc.origin), o = { unit: 'm²/kishi', limit: `≥ ${need}` };
+      if (d.population <= 0) return { status: 'na', ...o, note: 'Aholi yoʻq.' };
+      // 6 m² dan kam — har qanday joyda mos emas (6.1.5); zona talabidan kam — aholi punkti kattaligi va zona chizigʻiga bogʻliq
+      const v = uaGreenPP(d), low = v < UA_GREEN_PP - 0.05, ok = v >= need - 0.05;
+      const note = !zone ? ['Uchastka Ukraina zonalari xaritasidan tashqarida: umumiy talab 6 m² (6.1.5).'] : [
+        `${zone}-zona (${UA_ZONES[zone].name}): turar joy tumani va mikrorayonda kishiga kamida ${UA_ZONES[zone].green} m² koʻkalamzor (8.1-jadval).`,
+        ...(near ? [`10 km ichida ${near}-zona chizigʻi bor (talab ${UA_ZONES[near].green} m²): kattasi olindi, zonani DBN ning A ilovasi xaritasidan aniqlang.`] : []),
+        ...(!ok && !low ? ['8.1-jadval aholisi 10 ming va undan koʻp aholi punktlariga tegishli, kichigida 6 m² yetadi (6.1.5).'] : [])];
+      return { status: ok ? 'pass' : low ? 'fail' : 'review', value: v, digits: 1, ...o, delta: ok ? undefined : (v / need - 1) * 100, note: note.join(' ') };
     },
   },
   {
