@@ -113,11 +113,12 @@
     var yangi = hero && joy && I >= 1 && mx > W * .38 ? CH.hit(mx, my) : -1, jim = true; ust = yangi;
     for (var i = 0; i < CH.soni(); i++) { var m = i === ust ? 1 : 0, v = ajr[i] || 0; if (v !== m) { v += (m - v) * (1 - Math.pow(m ? .004 : .0008, dt / 1000)); if (Math.abs(m - v) < .004) v = m; jim = false; } ajr[i] = v; }
     var s = holat(Ts), kk = JSON.stringify(s) + (jim ? 0 : now), y = Ts < .06 && I >= 1 && !KAM || Ts > 9.96 && Ts < 10.4 && !KAM, t1 = now / 1000;
-    if (kk !== key) { CH.draw(s, y ? yurish(t1) : null); parda(s); key = kk; oxirgi = 0; } else if (y) { oxirgi++; if (oxirgi > 3 && oxirgi % 2) CH.jonli(yurish(t1)); else if (oxirgi <= 3) CH.draw(s, yurish(t1)); }
+    if (kk !== key) { CH.draw(s, y ? yurish(t1) : null); parda(s); key = kk; oxirgi = 0; } else if (y) { oxirgi++; if (oxirgi <= 3) CH.draw(s, yurish(t1)); else if (now - jt >= 60) { jt = now; CH.jonli(yurish(t1)); } }
     var wo = w; qatlam(s, Ts);
-    if (koring && (Ts !== T || I < 1 || soat !== soatN || !jim || y || Math.abs(w - wo) > .0005)) kick();
+    if (koring && (Ts !== T || I < 1 || soat !== soatN || !jim || Math.abs(w - wo) > .0005)) kick();
+    else if (koring && y) { if (oxirgi <= 3) kick(); else { clearTimeout(kt); kt = setTimeout(kick, 60); } }   /* koʻchada soniyasiga 5–8 px harakat: 16 kadr yetadi, protsessor boʻsh qoladi */
   }
-  var oxirgi = 0, koring = true;
+  var oxirgi = 0, koring = true, jt = 0, kt = 0;
   /* yaqinlashganda chizma matn tomonida qogʻozga erib ketadi */
   function parda(s) {
     if (s.z < .02) return; var c = CH.ctx, g; c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'destination-out';

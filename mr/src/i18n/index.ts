@@ -185,10 +185,14 @@ export function tr(key: string): string {
   const O = OUTS[lang]; if (O.has(key)) return key;   // allaqachon tarjima qilingan matn — qayta tarjima qilinmaydi
   const r = brand(has(key) ? raw(key) : dyn(key, 0));
   if (MISS && r === key && lang !== 'uz' && /\p{L}{3}/u.test(key)) MISS.add(key);
-  if (r !== key) { if (O.size > 20000) O.clear(); O.add(r); }
+  if (r !== key) { if (O.size > 20000) O.clear(); O.set(r, key); }
   return r;
 }
-const OUTS = Object.fromEntries(IDS.map(l => [l, new Set<string>()])) as Record<Lang, Set<string>>;
+/** Chiqarilgan matn → oʻzbekcha kalit (andozada — qiymatlari qoʻyilgan satr, kerak boʻlganda yigʻiladi) */
+const OUTS = Object.fromEntries(IDS.map(l => [l, new Map<string, string | (() => string)>()])) as Record<Lang, Map<string, string | (() => string)>>;
+/** Ekrandagi matnning oʻzbekcha asli: sodda.js izoh, holat va qiymatni hamma tilda bitta qoida bilan ajratadi */
+const asli = (s: string): string | null => { const v = OUTS[lang].get(s); return v == null ? null : uzTerms(typeof v === 'string' ? S[v]?.[0] || v : v()); };
+if (typeof window !== 'undefined') (window as unknown as { LAB_ASL: typeof asli }).LAB_ASL = asli;
 
 interface Tpl { re: RegExp; key: string; names: string[] }
 let TPL: Tpl[] | null = null;
@@ -289,11 +293,13 @@ function dyn(s: string, depth: number): string {
 
 /** Kalit + nomlangan qiymatlar: kalitdagi ${ifoda} → qiymat */
 export function tf(key: string, vals: Record<string, unknown>): string {
-  return mark(raw(key).replace(PH, (_m, e: string) => (e in vals ? val(vals[e]) : `\${${e}}`)));
+  return mark(raw(key).replace(PH, (_m, e: string) => (e in vals ? val(vals[e]) : `\${${e}}`)), () => uzQoy(key, vals));
 }
 /** Joy egasidagi qiymat: matn boʻlsa — u ham tarjima qilinadi (funksiya nomi, holat va h.k.) */
 const val = (v: unknown) => (typeof v === 'string' ? tr(v) : String(v));
-const mark = (r: string) => { const O = OUTS[lang]; if (O.size > 20000) O.clear(); O.add(r); return r; };
+const uzQoy = (key: string, vals: Record<string, unknown>) => (S[key]?.[0] || key).replace(PH, (_m, e: string) => (e in vals ? String(vals[e]) : ''));
+/** Oʻz lugʻati bor matnlar (tanishtiruv — ui/tour.ts) ham shu yerda belgilanadi */
+export const mark = (r: string, uz: () => string) => { const O = OUTS[lang]; if (O.size > 20000) O.clear(); O.set(r, lang === 'uz' ? r : uz); return r; };
 
 /** Teg: t`Qavat ${n}` — kalit sifatida ${…} larni tartib bilan topadi */
 export function t(strings: TemplateStringsArray, ...vals: unknown[]): string {
@@ -303,7 +309,7 @@ export function t(strings: TemplateStringsArray, ...vals: unknown[]): string {
   // kalitdagi ifodalar tartibi → qiymatlar; tarjimada nom boʻyicha
   const names: string[] = []; key.replace(PH, (_m, e: string) => { names.push(e); return ''; });
   const byName: Record<string, unknown> = {}; names.forEach((n, i) => { byName[n] = vals[i]; });
-  return mark(raw(key).replace(PH, (_m, e: string) => (e in byName ? val(byName[e]) : `\${${e}}`)));
+  return mark(raw(key).replace(PH, (_m, e: string) => (e in byName ? val(byName[e]) : `\${${e}}`)), () => uzQoy(key, byName));
 }
 /** ${…} oʻrniga \0 qoʻyilgan kalit → asl kalit (teg uchun) */
 const CANON = new Map<string, string>();

@@ -49,7 +49,8 @@ test('yuqori panel: yashirin → tepaga borganda chiqadi → ketganda yashirinad
   await expect(page.locator('html')).not.toHaveClass(/top-ah(\s|$)/);
   await page.mouse.move(683, 500); await page.waitForTimeout(900);
   await expect(hdr).toHaveCSS('opacity', '1');
-  expect((await left.boundingBox())!.y).toBeGreaterThan(70);
+  // 22.12: sarlavha balandligi 52 px (sodda koʻrinish) — son emas, oʻrni tekshiriladi: chap panel sarlavhadan pastda
+  { const h = (await hdr.boundingBox())!; expect((await left.boundingBox())!.y).toBeGreaterThanOrEqual(h.y + h.height); }
   await page.reload();
   await page.locator('#joyMe').click();
   await expect(page.locator('#topPin')).toHaveAttribute('aria-pressed', 'true');

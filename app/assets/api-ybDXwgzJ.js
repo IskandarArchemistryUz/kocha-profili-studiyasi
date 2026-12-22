@@ -1,0 +1,1 @@
+export{l as toUpload}from"./api-C4imgA6f.js";

@@ -1,0 +1,158 @@
+import { test, expect, type Page } from './fx';
+import { fileURLToPath } from 'node:url';
+
+/** 22.12 Sodda koʻrinish (public/sodda.js, sodda.css, harakat.js). Qabul mezonlari:
+    1) tushuntirish yozuvlari yashirin, bitta «Izohlar» tugmasi hammasini qaytaradi va tanlov eslab qolinadi;
+    2) qiymat, ogohlantirish va boshqaruv hech qachon yashirinmaydi, eski koʻrinishdagi har tugma joyida;
+    3) uzun tugma nomi qisqa, toʻliq nomi ustida; 4) hamma tilda bir xil izohlar yashirinadi;
+    5) uzun boʻlimlar yigʻiq va bosilganda ochiladi; 6) har belgi harakatlanadi, «harakatni kamaytirish»da — yoʻq;
+    7) egasining noutbukida (1024 × 498) hech narsa chetidan chiqmaydi. */
+const SAMPLE = fileURLToPath(new URL('../../../data/namuna-mahalla.archemistry.json', import.meta.url)), MAPLIBRE = fileURLToPath(new URL('../../node_modules/maplibre-gl/dist/maplibre-gl.js', import.meta.url));
+/** fx.ts da izohlar va boʻlimlar sukut boʻyicha ochiq — bu yerda birinchi kirgan foydalanuvchi holati; ikkinchi ochilishda tanlov saqlanadi */
+const yangi = (page: Page, til = 'uz') => page.addInitScript(l => { if (sessionStorage.getItem('sodda-test')) return; sessionStorage.setItem('sodda-test', '1'); localStorage.removeItem('lab-izoh'); localStorage.removeItem('lab-yigma'); localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); }, til);
+async function namuna(page: Page, til = 'uz'): Promise<void> {
+  await yangi(page, til);
+  await page.route('**/data/namuna-mahalla.archemistry.json', r => r.fulfill({ path: SAMPLE, contentType: 'application/json' }));
+  await page.goto('./#/namuna'); await page.waitForURL(/#\/p\//); await expect(page.locator('.rb[data-step=uchastka]')).toBeVisible();
+}
+/** qadam tugmasi — chapdagi qatorda (.rb): panelning oʻzida ham data-step bor */
+const qadam = async (page: Page, s: string) => { await page.click(`[data-step=${s}]`); await expect(page.locator(`.rb[data-step=${s}]`)).toHaveAttribute('aria-expanded', 'true'); await page.waitForTimeout(500); };
+const YASHIRIN = () => [...document.querySelectorAll('.sd-iz')].filter(e => !e.parentElement!.closest('.sd-iz') && !e.closest('.sd-bor'));
+/** yashirin izohlarning oʻzbekcha asli (sonlar olib tashlangan) */
+const izohlar = (page: Page) => page.evaluate(`(${YASHIRIN})().map(e => SODDA.asl(e).replace(/\\d+(?:[ \\u00a0\\u202f]\\d{3})*(?:[.,]\\d+)?/g, '#')).filter(Boolean).sort()`) as Promise<string[]>;
+
+const XIZMAT: [string, string, string][] = [
+  ['Master reja', 'mr', './#/namuna'], ['Koʻchasoz', 'ks', './kochasoz.html?asosiy=1#/b'], ['Joyshunos', 'joy', './joyshunos.html'], ['Bogʻshunos', 'bg', './bogshunos.html'],
+  ['Render', 'ren', './render.html'], ['Binokor', 'bin', './binokor.html'], ['Yershunos', 'ys', './yershunos/index.html'],
+];
+for (const [nom, kod, url] of XIZMAT)
+  test(`Izohlar tugmasi · ${nom}: izohlar yashirin, bir bosishda qaytadi, eslab qolinadi`, async ({ page }) => {
+    const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+    await yangi(page); await page.route('**/data/namuna-mahalla.archemistry.json', r => r.fulfill({ path: SAMPLE, contentType: 'application/json' }));
+    if (kod === 'ys') await page.route(/unpkg\.com/, r => r.fulfill({ path: MAPLIBRE, contentType: 'text/javascript' }));   // xarita kutubxonasi saytda tashqi manzildan keladi
+    const ich = async () => { await page.locator('.pw #pwNew, .bkp #bkpNew').or(page.locator('.sd-q:visible')).first().waitFor(); const n = page.locator('.pw #pwNew, .bkp #bkpNew'); if (await n.isVisible()) await n.click(); };   // «Loyihalar» sahifasidan xizmat ichiga
+    await page.goto(url); await ich();
+    await expect(page.locator('html')).toHaveAttribute('data-sd', kod); await expect(page.locator('html')).toHaveClass(/sodda/);
+    const q = page.locator('.sd-q:visible'); await expect(q).toHaveCount(1); await expect(q).toHaveAttribute('aria-pressed', 'false'); await expect(q).toHaveAttribute('title', 'Izohlar');
+    const kor = () => page.evaluate(`(${YASHIRIN})().filter(e => e.getClientRects().length).length`);
+    expect(await kor()).toBe(0);
+    // yashiringan joyda boshqaruv, ogohlantirish yoki xato yoʻq
+    expect(await page.evaluate(() => document.querySelectorAll('.sd-iz :is(button,input,select,textarea,a[href]), .sd-iz.warn, .sd-iz.bad, .sd-iz.err, .sd-iz[role=alert], .sd-iz [role=alert]').length)).toBe(0);
+    await q.click(); await expect(q).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('html')).toHaveClass(/izohli/);
+    if (kod === 'ks') expect(await kor()).toBeGreaterThan(0);
+    expect(await page.evaluate(() => localStorage.getItem('lab-izoh'))).toBe('1');
+    await page.reload(); await ich(); await expect(page.locator('.sd-q:visible')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.sd-q:visible').click(); await expect(page.locator('html')).not.toHaveClass(/izohli/); expect(await kor()).toBe(0);
+    expect(errs.filter(e => !/Failed to fetch|maplibregl|mapboxgl/.test(e))).toEqual([]);   // xarita kutubxonasi testda yuklanmaydi
+  });
+
+test('Master reja: 13 qadamning hammasida eski koʻrinishdagi har boshqaruv joyida, ogohlantirishlar koʻrinadi', async ({ page }) => {
+  test.setTimeout(150_000);
+  await namuna(page);
+  const qadamlar = await page.locator('.rb[data-step]').evaluateAll(a => [...new Set(a.map(e => (e as HTMLElement).dataset.step!))]); expect(qadamlar.length).toBeGreaterThanOrEqual(12);
+  for (const s of qadamlar) {
+    await qadam(page, s);
+    const farq = await page.evaluate(() => {
+      const R = document.documentElement, D = document;
+      // yigʻiq boʻlimlar ochilgan holat: hech bir boshqaruv butunlay yoʻqolmasligi kerak
+      D.querySelectorAll<HTMLElement>('.sd-yb[aria-expanded=false]').forEach(b => b.setAttribute('aria-expanded', 'true'));
+      // faqat matnli yordam («Qanday ishlaydi») — boshqaruv emas, izoh: «Izohlar» bilan qaytadi
+      const T = 'button,input,select,textarea,summary,a[href],[role=button]', yordam = (e: Element) => { const d = e.closest('details.how'); return !!d && !d.querySelector('button,input,select,textarea,a[href]'); };
+      const kor = () => [...D.querySelectorAll(T)].filter(e => !e.closest('.sd-q,.sd-yb') && !yordam(e) && (e as HTMLElement).getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+      const yangisi = new Set(kor()), ogoh = [...D.querySelectorAll('.warn,.bad,.err,[role=alert],.toast')].filter(e => e.getClientRects().length).length;
+      R.classList.remove('sodda'); const eski = kor(), ogohE = [...D.querySelectorAll('.warn,.bad,.err,[role=alert],.toast')].filter(e => e.getClientRects().length).length; R.classList.add('sodda');
+      return { yoq: eski.filter(e => !yangisi.has(e)).map(e => `${e.tagName}.${e.className} ${(e.textContent ?? '').trim().slice(0, 40)}`), eski: eski.length, ogoh, ogohE };
+    });
+    expect(farq.eski, s).toBeGreaterThan(10); expect(farq.yoq, s).toEqual([]); expect(farq.ogoh, s).toBeGreaterThanOrEqual(farq.ogohE);
+  }
+});
+
+test('Master reja · Iqtisodiyot va Meʼyorlar: boʻlimlar sarlavha va bitta raqam, bosilganda ochiladi, eslab qolinadi', async ({ page }) => {
+  await namuna(page); await qadam(page, 'iqtisod');
+  const yb = page.locator('.sd-yb:visible'); await expect.poll(() => yb.count()).toBeGreaterThanOrEqual(5);
+  for (const b of await yb.all()) await expect(b).toHaveAttribute('aria-expanded', 'false');
+  const c = page.locator('#costRes'), b = c.locator('> .sd-yb'); await expect(b.locator('> span')).toHaveText(/\d/);
+  const ichi = () => c.evaluate(e => [...e.children].filter(x => !x.matches('.sd-yb') && x.getClientRects().length).length);
+  expect(await ichi()).toBe(0); await b.click(); await expect(b).toHaveAttribute('aria-expanded', 'true'); expect(await ichi()).toBeGreaterThan(0);
+  await page.reload(); await expect(page.locator('.rb[data-step=iqtisod]')).toBeVisible();
+  if ((await page.locator('.rb[data-step=iqtisod]').getAttribute('aria-expanded')) !== 'true') await qadam(page, 'iqtisod');
+  await expect(page.locator('#costRes > .sd-yb')).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('Tugma nomlari qisqa, toʻliq nomi ustida; tilga mos', async ({ page }) => {
+  await yangi(page); await page.goto('./');
+  const b = page.locator('.home2 h1 ~ .row button, .home2 h1 ~ .row a').filter({ hasText: /^Namuna$/ }); await expect(b).toHaveCount(1); await expect(b).toHaveAttribute('title', 'Namuna loyihani ochish');
+  await page.evaluate(() => { localStorage.setItem('mr-lang', 'ru'); localStorage.setItem('kps_lang', 'ru'); }); await page.reload();
+  await expect(page.locator('.home2 h1 ~ .row').first()).toContainText('Пример'); await expect(page.locator('.home2 h1 ~ .row').first()).not.toContainText('Открыть пример');
+});
+
+test('10 til: har tilda oʻzbekchadagi bilan bir xil izohlar yashirinadi', async ({ page, context }) => {
+  test.setTimeout(200_000);
+  const natija: Record<string, string[]> = {};
+  for (const til of ['uz', 'en', 'ru', 'kk', 'tr']) {
+    const p = til === 'uz' ? page : await context.newPage(); await namuna(p, til); const a: string[] = [];
+    for (const s of ['kocha', 'bino', 'iqtisod']) if (await p.locator(`.rb[data-step=${s}]`).count()) { await qadam(p, s); a.push(...(await izohlar(p)).map(x => `${s}: ${x}`)); }
+    natija[til] = a; if (p !== page) await p.close();
+  }
+  expect(natija.uz!.length).toBeGreaterThan(3);
+  for (const til of ['en', 'ru', 'kk', 'tr']) expect(natija[til], til).toEqual(natija.uz);
+});
+
+test('Har belgi oʻz harakatini oʻynaydi; «harakatni kamaytirish»da hech narsa qimirlamaydi', async ({ page }) => {
+  await namuna(page); await qadam(page, 'uchastka');
+  const jim = await page.evaluate(() => {
+    const H = (window as any).HARAKAT, o: string[] = []; let n = 0;
+    for (const b of document.querySelectorAll<HTMLElement>('button,summary,a.btn,[role=button]')) { if (!b.getClientRects().length) continue; for (const s of H.belgilar(b) as SVGElement[]) { n++; H.ijro(s); if (!s.getAnimations({ subtree: true }).length) o.push((b.id || b.className) + ' ' + (b.textContent ?? '').trim().slice(0, 30)); } }
+    return { o, n };
+  });
+  expect(jim.n).toBeGreaterThan(20); expect(jim.o).toEqual([]);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForTimeout(1500);
+  await page.locator('.sd-q:visible').hover(); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(60);
+  expect(await page.locator('.sd-q:visible').evaluate(e => e.getAnimations({ subtree: true }).filter(a => !(a instanceof CSSTransition)).length)).toBe(0);
+  await expect(page.locator('.hx-nur')).toBeHidden();
+});
+
+test('1024 × 498 (egasining noutbuki): sarlavha va panel chetidan hech narsa chiqmaydi, yozuv kesilmaydi', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 498 });
+  const tekshir = () => page.evaluate(() => {
+    const o: string[] = []; if (document.documentElement.scrollWidth > innerWidth + 1) o.push('sahifa gorizontal aylanadi');
+    for (const b of document.querySelectorAll<HTMLElement>('header button, header a, .panel button, .panel summary')) {
+      const r = b.getBoundingClientRect(); if (r.width < 3 || r.height < 3 || getComputedStyle(b).visibility === 'hidden' || b.closest('.svc,.eko-svc')) continue;
+      const t = (b.innerText || b.title).trim().slice(0, 40); if (r.right > innerWidth + 1 || r.left < -1) o.push('chetda: ' + t);
+      if (b.scrollWidth > b.clientWidth + 1 && getComputedStyle(b).overflowX !== 'visible' && getComputedStyle(b).textOverflow !== 'ellipsis') o.push('kesilgan: ' + t);
+    }
+    return o;
+  });
+  await namuna(page); for (const s of ['uchastka', 'hajm', 'iqtisod']) { await qadam(page, s); expect(await tekshir(), s).toEqual([]); }
+  await page.goto('./kochasoz.html?asosiy=1#/b'); await expect(page.locator('.ws')).toBeVisible(); await page.waitForTimeout(800); expect(await tekshir(), 'Koʻchasoz').toEqual([]);
+});
+
+test('Koʻchasoz sarlavhasi: loyiha ochiq boʻlganda ham ish turlari xizmat nuqtalari va oʻng tugmalar ustiga tushmaydi', async ({ page }) => {
+  await namuna(page); const id = page.url().match(/#\/p\/([\w-]+)/)![1];
+  await page.goto(`./kochasoz.html?p=${id}#/b`); await expect(page.locator('#mrBack')).toBeVisible();
+  const tablar = page.locator('#ks .mtabs .mtab:visible'); await expect(tablar.first()).toBeVisible(); const nechta = await tablar.count(); expect(nechta).toBeGreaterThan(2);
+  for (const [w, h] of [[1440, 800], [1280, 720], [1024, 498]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    // sarlavha oʻlchami oʻzgargach joylashuv keyingi kadrda tuzatiladi
+    await expect.poll(() => page.evaluate(() => {
+      const r = (q: string) => document.querySelector(q)!.getBoundingClientRect(), t = r('#ks .mtabs'), n = r('#ks .eko .svc'), o = r('#ks .eko .sp~*');
+      return [t.left >= n.right ? '' : 'nuqtalar ustida', t.right <= o.left ? '' : 'oʻng tugmalar ustida', document.documentElement.scrollWidth <= innerWidth ? '' : 'sahifa siljiydi'].filter(Boolean);
+    }), { message: `${w} × ${h}` }).toEqual([]);
+    await expect(tablar).toHaveCount(nechta);
+  }
+});
+
+test('Xizmat nuqtalari: ustiga borilganda nomi tagida chiqadi, qator surilmaydi', async ({ page }) => {
+  await yangi(page); await page.goto('./kochasoz.html?asosiy=1#/b'); await expect(page.locator('.ws')).toBeVisible();
+  const a = page.locator('#ks .eko .svc a:not(.on)'), joy = () => a.evaluateAll(x => x.map(e => Math.round(e.getBoundingClientRect().left)));
+  const oldin = await joy(); expect(oldin.length).toBeGreaterThan(3);
+  await a.nth(1).hover(); await expect(a.nth(1)).toHaveAttribute('data-nm', /\p{L}{4,}/u);
+  expect(await a.nth(1).evaluate(e => getComputedStyle(e, '::after').content.length)).toBeGreaterThan(4); expect(await joy()).toEqual(oldin);
+});
+
+test('Desktop boshlash ekrani — egasi tanlagan maket: unga chizma, «Izohlar» va qisqa nomlar qoʻyilmaydi', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ARCHEMISTRY_DESKTOP__ = { version: '0.1.0' }; });
+  await yangi(page); await page.goto('./'); await expect(page.locator('#launcher h1')).toHaveText('Bugun nima qilasiz?'); await page.waitForTimeout(600);
+  await expect(page.locator('#openFile')).toHaveText('Fayldan ochish'); await expect(page.locator('#launcher .dl-head p')).toBeVisible();
+  expect(await page.locator('.sd-jonli, #launcher .sd-q, #launcher .sd-iz').count()).toBe(0);
+});
