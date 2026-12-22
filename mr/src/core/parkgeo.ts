@@ -43,19 +43,43 @@ export function inRing(q: XY[], A: XY[]): boolean {
   return true;
 }
 
-/** Kichik shakllar (joy, ustun) uchun katakli indeks: shakl markazi boʻyicha, soʻrov — toʻrtburchak bilan kesishadiganlar */
+/** Shakl va uning ajratuvchi oʻqlari (nx, ny, eng kichik, eng katta proyeksiya); parallelogrammda ikki oʻq yetarli */
+interface Shape { q: XY[]; ax: Float64Array }
+function shape(q: XY[]): Shape {
+  const n = q.length, two = n === 4 && Math.abs(q[0][0] + q[2][0] - q[1][0] - q[3][0]) < 1e-6 && Math.abs(q[0][1] + q[2][1] - q[1][1] - q[3][1]) < 1e-6, m = two ? 2 : n, ax = new Float64Array(m * 4);
+  for (let i = 0; i < m; i++) {
+    const p = q[i], r = q[(i + 1) % n], ex = r[1] - p[1], ey = p[0] - r[0], l = Math.hypot(ex, ey) || 1, nx = ex / l, ny = ey / l; let lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < n; k++) { const v = q[k][0] * nx + q[k][1] * ny; if (v < lo) lo = v; if (v > hi) hi = v; }
+    ax[i * 4] = nx; ax[i * 4 + 1] = ny; ax[i * 4 + 2] = lo; ax[i * 4 + 3] = hi;
+  }
+  return { q, ax };
+}
+/** s oʻqlaridan biri q ni ajratadimi */
+function apart(s: Shape, q: XY[], tol: number): boolean {
+  const ax = s.ax;
+  for (let i = 0; i < ax.length; i += 4) {
+    const nx = ax[i], ny = ax[i + 1]; let lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < q.length; k++) { const v = q[k][0] * nx + q[k][1] * ny; if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (ax[i + 3] <= lo + tol || hi <= ax[i + 2] + tol) return true;
+  }
+  return false;
+}
+/** Kichik shakllar (joy, ustun) uchun katakli indeks: shakl markazi boʻyicha, soʻrov — toʻrtburchak bilan kesishadiganlar (hitT bilan bir xil shart) */
 export class Bins {
-  private g = new Map<number, number[]>(); private c: XY[]; private r = 0;
-  constructor(private R: XY[][], private h = 6) {
-    this.c = R.map(cen);
+  private g = new Map<number, number[]>(); private c: XY[]; private S: Shape[]; private r = 0;
+  constructor(R: XY[][], private h = 6) {
+    this.c = R.map(cen); this.S = R.map(shape);
     R.forEach((q, i) => { for (const p of q) this.r = Math.max(this.r, dist(p, this.c[i])); const k = this.key(Math.floor(this.c[i][0] / h), Math.floor(this.c[i][1] / h)), a = this.g.get(k); if (a) a.push(i); else this.g.set(k, [i]); });
   }
   private key(i: number, j: number) { return (i + 32768) * 65536 + j + 32768; }
   hits(q: XY[], tol: number): number[] {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of q) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
     const m = this.r - Math.min(0, tol); x0 -= m; y0 -= m; x1 += m; y1 += m;
-    const out: number[] = [];
-    for (let i = Math.floor(x0 / this.h); i <= Math.floor(x1 / this.h); i++) for (let j = Math.floor(y0 / this.h); j <= Math.floor(y1 / this.h); j++) for (const k of this.g.get(this.key(i, j)) ?? []) { const c = this.c[k]; if (c[0] < x0 || c[0] > x1 || c[1] < y0 || c[1] > y1) continue; if (hitT(this.R[k], q, tol)) out.push(k); }
+    const out: number[] = [], h = this.h, i1 = Math.floor(x1 / h), j0 = Math.floor(y0 / h), j1 = Math.floor(y1 / h); let Q: Shape | null = null;
+    for (let i = Math.floor(x0 / h); i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const L = this.g.get(this.key(i, j)); if (!L) continue;
+      for (const k of L) { const c = this.c[k]; if (c[0] < x0 || c[0] > x1 || c[1] < y0 || c[1] > y1) continue; const s = this.S[k]; if (!apart(Q ??= shape(q), s.q, tol) && !apart(s, q, tol)) out.push(k); }
+    }
     return out;
   }
 }
