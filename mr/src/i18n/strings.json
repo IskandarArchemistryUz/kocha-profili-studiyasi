@@ -10947,6 +10947,22 @@
 "Suv eni": ["","Water width","Ширина воды"],
 "${n} — taxmin": ["","${n} — estimate","${n} — оценка"],
 "Renderda suv koʻrinmaydi, ustida loyihadagi yer. Himoya zonasi oʻzgarmaydi.": ["","No water in the render, the designed ground covers it. The protection zone does not change.","В рендере воды не видно, сверху — поверхность по проекту. Охранная зона не меняется."],
-"Renderda ochiq suv boʻlib koʻrinadi, koʻchalar ostidan oʻtadi.": ["","Shown as open water in the render, passing under the streets.","В рендере видна открытая вода, под улицами она проходит в трубе."]
+"Renderda ochiq suv boʻlib koʻrinadi, koʻchalar ostidan oʻtadi.": ["","Shown as open water in the render, passing under the streets.","В рендере видна открытая вода, под улицами она проходит в трубе."],
+"{n} ta koʻcha": ["","{n} street|{n} streets","{n} улица|{n} улицы|{n} улиц"],
+"{n} ta maydoncha": ["","{n} play area|{n} play areas","{n} площадка|{n} площадки|{n} площадок"],
+"{n} ta seksiya": ["","{n} section|{n} sections","{n} секция|{n} секции|{n} секций"],
+"{n} ta bino": ["","{n} building|{n} buildings","{n} здание|{n} здания|{n} зданий"],
+"{n} ta bogʻcha": ["","{n} kindergarten|{n} kindergartens","{n} детский сад|{n} детских сада|{n} детских садов"],
+"{n} ta maktab": ["","{n} school|{n} schools","{n} школа|{n} школы|{n} школ"],
+"{n} ta daha": ["","{n} block|{n} blocks","{n} квартал|{n} квартала|{n} кварталов"],
+"{n} daraxt": ["","{n} tree|{n} trees","{n} дерево|{n} дерева|{n} деревьев"],
+"Qatlamlarga ajratish": ["","Exploded layers","Разнесённые слои"],
+"Qatlamlar joylashuvi": ["","Layer arrangement","Расположение слоёв"],
+"Ustma-ust": ["","Stacked","Друг над другом"],
+"Yigʻish": ["","Collapse","Собрать"],
+"Yoyish": ["","Expand","Разложить"],
+"Rasmni saqlash": ["","Save image","Сохранить изображение"],
+"Loyiha qatlamlari. Surib aylantiriladi.": ["","Project layers. Drag to rotate.","Слои проекта. Потяните, чтобы повернуть."],
+"Avval koʻcha yoki bino chizing": ["","Draw a street or a building first","Сначала нарисуйте улицу или здание"]
 }
 }

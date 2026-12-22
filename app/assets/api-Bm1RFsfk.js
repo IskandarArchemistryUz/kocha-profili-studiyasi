@@ -1,0 +1,1 @@
+export{l as toUpload}from"./api-BVkn0iP2.js";

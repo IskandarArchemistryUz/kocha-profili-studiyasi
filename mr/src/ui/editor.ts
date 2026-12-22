@@ -101,6 +101,7 @@ import { PRESET_PROFILES } from '../core/presets';
 import { sectionSvg, PART_NAME } from './section';
 import { ZONE_COL } from '../scene/scene';
 import { gstylePicker } from './gstylepick';
+import { qatlamBor } from '../qatlamlar/bor';
 import { gstyleById, useColorOf, sceneBase } from '../core/gstyle';
 import { clipLine } from '../scene/context3d';
 import type { Use, ZoneLabel, RoundKind } from '../core/doc';
@@ -866,7 +867,7 @@ export class Editor {
     this.run(() => this.store.dispatch({ type: 'setContext', patch: gs ? { gsSat: k === 'sputnik' } : { base: k } }));
   }
   /** 08.12 (egasi tanlovi «Eskizdagidek qil»): «Uslub» — bitta uslub tanlovi (9), fon (Sxematik · Sunʼiy yoʻldosh · Dunyo), yigʻiq «Fon rangi va nomlar».
-   *  Koʻchdi (id lar oʻsha): grafika shabloni (#scGStyle) va portlatilgan qatlamlar (#exOn, #exGap) — «Taqdimot» menyusiga;
+   *  Koʻchdi (id lar oʻsha): grafika shabloni (#scGStyle) — «Taqdimot» menyusiga;
    *  sahna tafsiloti (#liteSeg), batafsil fasad (#detOn), qogʻoz (#paperOn) — Sozlamalar › Koʻrinish (bir marta tanlanadi) */
   private stylePop(): HTMLElement {
     const cs = this.store.doc.context, img = !!this.ctxMgr.current?.imagery, eb = this.effBase, gsBg = this.gsBg;
@@ -900,31 +901,30 @@ export class Editor {
       h('span', { class: 't-small' }, tr('Fon va uslub faqat koʻrinishga taʼsir qiladi — loyiha, hisob-kitob va meʼyorlar oʻzgarmaydi.')));
   }
   private palOpen = false;
-  /** 08.12: «Taqdimot» menyusida — grafika shabloni (funksiya ranglari) va portlatilgan qatlamlar (avval «Uslub» da edi) */
-  /** «Taqdimot» menyusi: sahna rejimi, Grafika, Chizmadon; 08.12 — portlatilgan qatlamlar va grafika shabloni */
+  /** «Taqdimot» menyusi: sahna rejimi, Grafika, Chizmadon, qatlamlarga ajratish (22.12 — alohida oyna, avval sahnadagi «Portlatilgan qatlamlar» edi) va grafika shabloni (08.12) */
   private presBody(): HTMLElement {
     return h('div', { class: 'col menu-col' },
         // 18.11 (T1, egasi: taqdimotda noutbuk ekranida sahna koʻrinmay qoldi): sahna rejimi; P / Esc
         h('button', { class: 'mi', id: 'sahnaBtn', 'aria-pressed': String(this.sahna), onclick: () => { this.closePop(); this.setSahna(!this.sahna); } }, h('b', {}, tr('Sahna rejimi (P)')), h('span', {}, tr('Panellar yashiriladi — taqdimot uchun. Chiqish: Esc'))),
         h('button', { class: 'mi', id: 'gxOpen', onclick: () => { this.closePop(); this.startFrame(); } }, h('b', {}, tr('Grafika')), h('span', {}, tr('Masshtabli varaqlar: bosh reja, zonalash, figure-ground, landshaft — SVG/PNG'))),
         h('button', { class: 'mi', id: 'chOpen', onclick: () => { this.closePop(); this.openCh(); } }, h('b', {}, tr('Chizmadon')), h('span', {}, tr('Taqdimot albomi va tahlil diagrammalari'))),
+        h('button', { class: 'mi', 'data-t': 'qatlamlar', disabled: !qatlamBor(this.store.doc), onclick: () => { this.closePop(); void this.openQatlamlar(); } }, h('b', {}, tr('Qatlamlarga ajratish')), qatlamBor(this.store.doc) ? '' : h('small', {}, tr('Avval koʻcha yoki bino chizing'))),   // small — izoh emas, sabab: izohlar yashirilganda ham koʻrinadi
       ...this.presExtras());
   }
+  private async openQatlamlar(): Promise<void> {
+    const doc = this.store.doc, { scene } = this;
+    (this.root.querySelector('#presPop') as HTMLElement | null)?.focus();   // oyna yopilganda klaviatura shu tugmaga qaytadi
+    try { const { qatlamlarOch } = await import('../qatlamlar'); qatlamlarOch(doc, { mavjud: scene.inSite, yollar: scene.atrofYollari, fayl: `${safe(doc.name)}_qatlamlar.png` }); }
+    catch (e) { toast((e as Error).message); }
+  }
   private presExtras(): HTMLElement[] {
-    const gapR = range({ min: 0.2, max: 1.5, step: 0.05, value: this.scene.explodeGap, id: 'exGap', 'aria-label': tr('Qatlamlar oraligʻi'), disabled: !this.scene.exploded, oninput: v => this.scene.setExploded(this.scene.exploded, v) });
-    const gapIn = gapR.querySelector('input')!;
-    const li = (k: string, sub: string, ctl: Node) => h('div', { class: 'li' }, h('span', { class: 'k' }, k, sub ? h('span', { class: 'sub' }, sub) : ''), ctl);
     const gs = h('details', { class: 'how', id: 'gsMore' }, h('summary', {}, tr('Grafika shabloni')),
       // c74: sahna grafika shabloni — loyihada saqlanadi (doc.gstyle); funksiya ranglari va daraxtlar; varaqlar va albom — oʻz sozlamasida
       h('div', { class: 'col', style: 'gap:6px' },
         h('span', { class: 't-small', id: 'gsNote' }, tr('funksiya ranglari — loyihada, varaqlar bilan bir xil')),
         gstylePicker('scGStyle', this.store.doc.gstyle, v => { this.run(() => this.store.dispatch({ type: 'setGStyle', id: v })); this.refreshPres(); }))) as HTMLDetailsElement;
     gs.open = this.gsOpen; gs.addEventListener('toggle', () => { this.gsOpen = gs.open; });
-    return [
-      h('div', { class: 'group', style: 'margin-top:6px' },
-        li(tr('Portlatilgan qatlamlar'), tr('atrof → koʻchalar → kvartallar → binolar'), sw({ id: 'exOn', label: tr('Portlatilgan qatlamlar'), on: this.scene.exploded, onchange: v => { this.scene.setExploded(v, Number(gapIn.value)); gapIn.disabled = !v; gapR.classList.toggle('off', !v); } }))),
-      h('div', { class: 'row', style: 'gap:10px;align-items:center;padding:0 10px' }, h('span', { class: 't-small', style: 'white-space:nowrap' }, tr('Qatlamlar oraligʻi')), h('div', { style: 'flex:1;min-width:0' }, gapR)),
-      gs];
+    return [gs];
   }
   private gsOpen = false;
   private refreshPres(): void { const p = this.pop; if (p?.dataset.for !== 'presPop') return; p.replaceChildren(this.presBody()); }

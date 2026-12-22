@@ -5,7 +5,7 @@
  */
 import { parkingNeed, parkingNeedUA, isTashkent, BUILTIN_CORE, SALES_SHARE, groundShare } from './parking';
 import { hasAntresol, ANTRESOL_SHARE } from './levels';
-import type { Project } from './doc';
+import type { Building, Project, Settings } from './doc';
 import { frame, polyArea, ringLocal, area, longFacadeAzimuths, obb2, type XY } from './geo';
 import { computePlan } from './plan';
 import { MTM_M2, SCHOOL_M2, uaSchoolPer } from './mtmrule';
@@ -165,6 +165,9 @@ export function deriveMemo(doc: Project): Derived {
   return d;
 }
 
+/** Binoning umumiy maydoni, m²: qavatlar (cheginishlari bilan) va antresol. Kvartiralar hisobini kutmaydi — «Qatlamlarga ajratish» darhol ochiladi. r — bino izi, metrda */
+export const buildingGfa = (s: Settings, b: Building, r: XY[]): number => (b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : area(r) * b.floors) + (hasAntresol(s, b) ? area(r) * ANTRESOL_SHARE : 0);
+
 export function derive(doc: Project): Derived {
   const fr = frame(doc.origin), ua = projNorm(doc) === 'UA';
   const siteM2 = doc.site ? polyArea(doc.site.rings.map(r => ringLocal(fr, r))) : 0;
@@ -294,12 +297,12 @@ export function derive(doc: Project): Derived {
     // alohida noturar binolar (koʻp qavatli avtoturargoh, ofis, savdo, maktab…) qoʻshilmaydi
     const isSt = b.gen?.kind === 'stilobat';
     if (useDef(b.use).res <= 0 && !isSt) continue;
-    const r = ringLocal(fr, b.footprint), a = area(r), c: XY = [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length];
+    const r = ringLocal(fr, b.footprint), c: XY = [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length];
     const bi = plan.blocks.findIndex(k => inR(c, k.rings[0]) && !k.rings.slice(1).some(h => inR(c, h)));
     if (bi < 0) continue;
     // stilobat avtoturargohi: pandus foydali maydonga kirmaydi (TALQIN: ShNQ 2.08.02-23, 11-ilova, 2-band) — pandus halqalari maʼlum boʻlsa ayiriladi
     const ramp = isSt && b.use === 'avtoturargoh' ? doc.garages.filter(q => q.kind === 'stilobat' && q.grp === b.gen?.grp).reduce((t, q) => t + (q.ramps ?? []).reduce((u, rr) => u + area(ringLocal(fr, rr)), 0) * q.levels, 0) : 0;
-    const g = Math.max(0, (b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors) + (hasAntresol(s, b) ? a * ANTRESOL_SHARE : 0) - ramp);
+    const g = Math.max(0, buildingGfa(s, b, r) - ramp);
     const e = umnAcc.get(bi) ?? { gfa: 0, res: false, bids: [] }; e.gfa += g; e.bids.push(b.id); if (useDef(b.use).res > 0 && b.gen?.kind !== 'stilobat') e.res = true; umnAcc.set(bi, e);
   }
   const umnBlocks: Derived['umnBlocks'] = [...umnAcc].filter(([, e]) => e.res && plan.blocks[0] != null).map(([bi, e]) => ({ block: bi, area: plan.blocks[bi].area, gfa: e.gfa, umn: plan.blocks[bi].area > 0 ? e.gfa / plan.blocks[bi].area : 0, bids: e.bids }));

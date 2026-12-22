@@ -22,7 +22,7 @@ import { buildContext, buildingMeshes, houseRoofRise, satTint, type ContextScene
 import { applyVisibility, buildUserLayer, geomKey, paintUserLayer, type UL3D } from './userlayers3d';
 import type { ULFeature } from '../core/userlayers';
 import { endShapes } from '../core/streetends';
-import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings, inRings } from './streets3d';
+import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings } from './streets3d';
 import { siteMask, outsideAs, siteFogUniforms, withSiteFog } from './siteFade';
 import { fogField } from './fog';
 import { CC } from './context3d';
@@ -49,7 +49,8 @@ import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, ty
 import { MOD_W } from '../core/apartments';
 import { seams, seamEdges, edgeCover, type Prism3 } from '../core/seams';
 import { LOW_END } from '../core/device';
-import { landscape, landscapeCached, primeLandscape, docCarriage, alleyGrass, type Yard } from '../core/landscape';
+import { landscape, landscapeCached, primeLandscape, alleyGrass, type Yard } from '../core/landscape';
+import { existTrees, streetTrees } from '../core/treespots';
 import { tierParts, type TierPart } from '../core/tiers';
 import { USES, useDef } from '../core/uses';
 import { gstyleById, gsScenePal, sceneBase, sceneTreeCols, type GStyle } from '../core/gstyle';
@@ -141,8 +142,6 @@ export const LENSES = [18, 24, 28, 35, 50, 85];
 const lensFov = (mm: number) => 2 * Math.atan(24 / (2 * mm)) * 180 / Math.PI;
 const PART_ARC: Record<string, number> = { avtobus: 0xf0e4df, tramvay: 0xebe9e4, trotuar: 0xf8f7f4, yashil: 0xeaeee4, velo: 0xf1e6e1, parkovka: 0xeeedea, qatnov: 0xe6e5e1, chiziq: 0xffffff };
 const PART_MIN: Record<string, number> = { avtobus: 0xc4c4c4, tramvay: 0xc9c9c9, trotuar: 0xfafafa, yashil: 0xececec, velo: 0xe4e4e4, parkovka: 0xe2e2e2, qatnov: 0xcfcfcf, chiziq: 0xffffff };
-/** «portlatilgan» qatlamlar: 0 — atrof, 1 — koʻchalar, 2 — kvartallar, 3 — binolar */
-export const EXPLODE_NAMES = ['Atrof', 'Koʻchalar', 'Kvartallar va zonalar', 'Binolar'];
 
 /** Tungi rejim: dizayn tizimi `bg` (#121212) ga yaqin, yer biroz ochroq — binolar va hovlilar ajralib turadi */
 const DARK = { bg: 0x161615, ground: 0x252523, gridTint: 0x3a3a38 };
@@ -1171,7 +1170,7 @@ export class Scene3D {
       const n0 = this.world.children.length; this.buildTagged(doc, bi, B);
       this.bCache.set(b.id, { k: this.bKey1(b, B, G, p3), objs: this.world.children.slice(n0) });
       this.restyle(this.world.children.slice(n0));
-      for (let i = n0; i < this.world.children.length; i++) { const o = this.world.children[i]; o.userData.layer ??= 3; o.userData.y0 = o.position.y; o.position.y += (o.userData.layer as number) * this.explodeStep; }
+      for (const o of this.world.children.slice(n0)) o.userData.layer ??= 3;
     });
     this.invalidate();
   }
@@ -1727,22 +1726,6 @@ export class Scene3D {
   private zc(u: string): number | undefined { const c = this.gsc?.uses?.[u as keyof NonNullable<GStyle['uses']>]; return c ? parseInt(c.slice(1), 16) : ZONE_COL[u]; }
   /** shablon daraxtlari ranglari (null — asl dumaloq): «Chizma» uslubida — asl, «Gips maket»da — ochroq */
   /** 11.11 (egasi): sahnada — xira daraxt ranglari (sceneTreeCols), varaq/albom rasmida (drawingShot) — shablonning oʻz ranglari */
-  /** 06.12: mavjud daraxtlar (doc.treeInv: Toshkent reyestri yoki fayl) — lokal nuqtalar; bino izi ostidagilari chiqarib tashlanadi */
-  private exMemo: { inv: Project['treeInv']; b: Project['buildings']; o: Project['origin']; st: Project['streets']; pts: XY[]; grid: Map<string, XY[]> } | null = null;
-  private existTrees(doc: Project): XY[] { return this.exIdx(doc).pts; }
-  private exIdx(doc: Project): { pts: XY[]; grid: Map<string, XY[]> } {
-    const m = this.exMemo; if (m && m.inv === doc.treeInv && m.b === doc.buildings && m.o === doc.origin && m.st === doc.streets) return m;
-    // bino ostida va yangi koʻchaning qatnov qismida qolganlari kesiladi — sahnada koʻrsatilmaydi (Daraxtlar xaritasi varagʻi bilan bir xil)
-    const fr = frame(doc.origin), foot = doc.buildings.map(b => b.footprint.map(fr.toLocal) as XY[]), carr = docCarriage(doc);
-    const pts = (doc.treeInv ?? []).map(t => fr.toLocal(t.at) as XY).filter(p => !foot.some(f => inRings(p, [f])) && !carr.some(pg => inRings(p, pg)));
-    const grid = new Map<string, XY[]>(); for (const p of pts) { const k = `${Math.floor(p[0] / 8)},${Math.floor(p[1] / 8)}`; (grid.get(k) ?? grid.set(k, []).get(k)!).push(p); }
-    this.exMemo = { inv: doc.treeInv, b: doc.buildings, o: doc.origin, st: doc.streets, pts, grid }; return this.exMemo;
-  }
-  /** loyiha daraxti mavjud daraxtga 4 m dan yaqinmi (toj ~ 6–8 m) */
-  private existNear(doc: Project): (p: XY) => boolean {
-    const { grid, pts } = this.exIdx(doc); if (!pts.length) return () => false;
-    return p => { const gx = Math.floor(p[0] / 8), gy = Math.floor(p[1] / 8); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get(`${gx + i},${gy + j}`) ?? []) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 4) return true; return false; };
-  }
   private treeCols(): number[] | null {
     const L = this.lk;   // 07.12: uslubda shablon daraxtlari — shablon shakli, uslub rangi (atrofniki loyihanikidan bir ton och)
     if (L && this.gsc) { const t = mixHex(hexN(L.tree), hexN(L.bg), 0.35); return [mixHex(t, 0xffffff, 0.06), t, mixHex(t, 0x000000, 0.06)]; }
@@ -1783,7 +1766,7 @@ export class Scene3D {
     const M = this.yardMemo, memo = M && M.H === this.H && M.ctx === !!this.ctx && M.plan === plan && M.site === doc.site ? M.m : new Map<string, YardMemo>();
     const next = new Map<string, YardMemo>();
     this.yardMemo = { H: this.H, ctx: !!this.ctx, plan, site: doc.site, m: next };
-    const exNear = this.existNear(doc);   // 06.12: mavjud daraxtlar (reyestr / inventarizatsiya) — loyiha daraxtlari faqat boʻsh joyga
+    const exNear = existTrees(doc).near;   // 06.12: mavjud daraxtlar (reyestr / inventarizatsiya) — loyiha daraxtlari faqat boʻsh joyga
     // maydoncha jihozlari (playkit): rang boʻyicha bitta mesh va bitta LineSegments — sahna yengil
     const kitF: Record<string, THREE.Shape[]> = {}, kitL: Record<string, number[]> = {}, fenceV: number[] = [], fenceTop: number[] = [];
     const gridL: number[] = [];   // 22.12: gazon panjarasi toʻri — barcha hovlilar uchun bitta LineSegments
@@ -1918,7 +1901,6 @@ export class Scene3D {
     if (at >= 0 && at < n0) { this.world.children.length = n0; this.world.children.splice(at, 0, ...objs); }
     for (const o of objs) o.userData.layer ??= 2;
     this.restyle(objs);
-    for (const o of objs) { const Ly = o.userData.layer as number | undefined; o.userData.y0 ??= o.position.y; o.position.y = (o.userData.y0 as number) + (Ly ? Ly * this.explodeStep : 0); }
     this.invalidate();
   }
   private gsPal(): ReturnType<typeof gsScenePal> { return this.gsc && !this.lk && !this.ctxSat && this.style !== 'minimal' && this.style !== 'arctic' ? gsScenePal(this.gsc) : null; }
@@ -1982,7 +1964,7 @@ export class Scene3D {
     // 09.12: koʻchalar va parkovkalar qatlamlari — kalit oʻzgarmasa qayta qurilmaydi (183 binoli loyihada 40–50 + 25–35 ms edi)
     const isoS = this.isoLocal ? JSON.stringify(this.isoLocal) : '', yardsNow = doc.settings.yards ? this.yardsOf(doc) : null;
     { const pk = doc.buildings.filter(b => b.use === 'avtoturargoh'); if (!(this.parkPrev && pk.length === this.parkPrev.length && pk.every((x, i) => x === this.parkPrev![i]))) this.parkVer++; this.parkPrev = pk; }
-    const kS: unknown[] = [doc.streets, doc.origin, doc.site, doc.settings, doc.sections ?? null, doc.cuts ?? null, doc.keep, doc.treeInv ?? null, doc.treeInv?.length ? this.exIdx(doc) : null, this.ctx, this.H, st, this.album, this.paint, this.inShot, this.selStreet, this.hideGone, this.entryMarks, this.pvVisible(), isoS, yardsNow, this.ctx?.inSite.length ?? 0, this.ctx?.roads?.length ?? 0];
+    const kS: unknown[] = [doc.streets, doc.origin, doc.site, doc.settings, doc.sections ?? null, doc.cuts ?? null, doc.keep, doc.treeInv ?? null, doc.treeInv?.length ? existTrees(doc) : null, this.ctx, this.H, st, this.album, this.paint, this.inShot, this.selStreet, this.hideGone, this.entryMarks, this.pvVisible(), isoS, yardsNow, this.ctx?.inSite.length ?? 0, this.ctx?.roads?.length ?? 0];
     // 10.12: razmetka binolar iziga bogʻliq (nogironlar joylari — oʻz binolariga eng yaqin; rejada garaj ustidagi bino konturi) — iz oʻzgarsa qatlam qayta quriladi
     { const fp = doc.buildings.map(b => b.footprint); if (!(this.fpPrev && fp.length === this.fpPrev.length && fp.every((x, i) => x === this.fpPrev![i]))) this.fpVer++; this.fpPrev = fp; }
     const kG: unknown[] = [doc.garages, doc.origin, doc.settings, this.H, !!this.ctx, st, this.entryMarks, this.pvVisible(), isoS, this.parkVer, this.fpVer];
@@ -2098,17 +2080,12 @@ export class Scene3D {
           sp.position.set(q[0], this.H(q[0], q[1]) + 1, -q[1]); sp.center.set(0.5, 0.5); (sp.material as THREE.SpriteMaterial).depthTest = false; sp.renderOrder = 47; sp.userData.cutLbl = c.label; this.world.add(sp);
         }
       }
-      // aylana / aylanma ichidagi koʻcha daraxtlari olinmaydi
-      const ends = endShapes(doc), trees0 = ends.length ? sg.trees.filter(p => !ends.some(e => Math.hypot(p[0] - e.at[0], p[1] - e.at[1]) < (e.kind === 'maydon' ? 15 : e.kind === 'aylana' ? 18 : Math.hypot(e.outer[0][0] - e.at[0], e.outer[0][1] - e.at[1]) + 1))) : sg.trees;
-      const trees1 = siteR ? trees0.filter(p => inRings(p, siteR)) : trees0;
-      // 07.11 (c69): yongʻin yoʻlagi oʻtishidagi koʻcha daraxtlari olinadi (676-band ruhida — mashina oʻtadigan joyda daraxt yoʻq)
-      const trees2 = fx.polys.length ? trees1.filter(p => !fx.polys.some(r => inRings(p, [r]))) : trees1;
-      // 06.12 (egasi): koʻcha boʻyidagi loyiha daraxtlari — mavjud daraxt (reyestr) turgan joyga qoʻyilmaydi, faqat boʻsh joyga
-      const exN = this.existNear(doc), trees = trees2.filter(p => !exN(p));
+      // aylana va yongʻin yoʻlagi oʻtadigan joydagilari olinmaydi (core/treespots). 06.12 (egasi): mavjud daraxt (reyestr) turgan joyga ham qoʻyilmaydi, faqat boʻsh joyga
+      const exN = existTrees(doc).near, trees = streetTrees(sg.trees, endShapes(doc), siteR, fx.polys).filter(p => !exN(p));
       if (trees.length) this.world.add(...this.treeObjs(trees, this.H, st === 'arctic' ? 0xeef1ea : st === 'minimal' ? 0xd2d2d2 : this.album ? 0x9fbf86 : 0x6f9f4c).map(o => { o.userData.streetTrees = true; return o; }));
     }
     // 06.12 (egasi: «daraxt reyestri Master rejada ham koʻrinsin»): mavjud daraxtlar — toʻqroq yashil; bino ostidagilari (kesiladi) koʻrsatilmaydi
-    { const ex = this.existTrees(doc); if (ex.length && st !== 'minimal') this.world.add(...this.treeObjs(ex, this.H, st === 'arctic' ? 0xdfe6dc : this.album ? 0x6f9a63 : 0x3f6b37).map(o => { o.userData.existTrees = true; return o; })); }
+    { const ex = existTrees(doc).pts; if (ex.length && st !== 'minimal') this.world.add(...this.treeObjs(ex, this.H, st === 'arctic' ? 0xdfe6dc : this.album ? 0x6f9a63 : 0x3f6b37).map(o => { o.userData.existTrees = true; return o; })); }
     tag(1);
     // uchastka ichidagi mavjud binolar: saqlanadigan — oddiy, qolgani — buziladigan (shaffof qizil)
     if (this.ctx?.inSite.length) {
@@ -2263,7 +2240,6 @@ export class Scene3D {
       this.restyle(same && this.reused.size ? this.world.children.filter(o => !this.reused.has(o)) : this.world.children); }
     this.reused.clear();
     this.syncFog(doc);
-    this.applyExplode();
     if (this.liveSh) this.syncShadowCatcher();
     this.invalidate();
   }
@@ -2691,7 +2667,7 @@ export class Scene3D {
     const H = this.host.clientHeight || 1, P = cam as THREE.PerspectiveCamera & THREE.OrthographicCamera;
     const k = P.isOrthographicCamera ? (P.top - P.bottom) / (P.zoom || 1) / H : 2 / (P.projectionMatrix.elements[5] * H);
     const fit = (o: THREE.Object3D) => { const px = o.userData.px as [number, number] | undefined; if (px) { o.scale.set(px[0] * k, px[1] * k, 1); const me = o.userData.minExt as number | undefined; if (me != null) o.visible = me / k >= px[0] * 0.85; } };
-    this.world.children.forEach(fit); this.prev.children.forEach(fit); this.issueG.children.forEach(fit); this.explodeLabels.forEach(fit); if (this.dragLbl) fit(this.dragLbl); for (const x of this.ul.values()) x.u.labels.forEach(fit);
+    this.world.children.forEach(fit); this.prev.children.forEach(fit); this.issueG.children.forEach(fit); if (this.dragLbl) fit(this.dragLbl); for (const x of this.ul.values()) x.u.labels.forEach(fit);
     this.fitLabels(cam, k);
   }
 
@@ -2860,8 +2836,7 @@ export class Scene3D {
     if (key !== this.glabKey) { this.glabKey = key; this.labelStats = { scale, levels, short, hidden }; this.onLabels?.(this.labelStats); }
   }
 
-  /* ---------- portlatilgan qatlamlar ---------- */
-  exploded = false;
+  /* ---------- yozuv va belgilar ---------- */
   /** kvartal va parsel yozuvlari (nomi, funksiyasi, maydoni) */
   blockLabels = true;
   setBlockLabels(on: boolean): void { this.blockLabels = on; if (this.lastDoc) this.update(this.lastDoc); }
@@ -2905,47 +2880,6 @@ export class Scene3D {
   }
   setEntryMarks(on: boolean): void { this.entryMarks = on; try { localStorage.setItem('mr.entryMarks', on ? '1' : '0'); } catch { /* */ } if (this.lastDoc) this.update(this.lastDoc); }
   setFloorLabels(on: boolean): void { this.floorLabels = on; if (this.lastDoc) this.update(this.lastDoc); }
-  private explodeStep = 0;
-  explodeGap = 0.6;
-  private explodeLabels: THREE.Object3D[] = [];
-  setExploded(on: boolean, gap = this.explodeGap): void { this.exploded = on; this.explodeGap = gap; this.applyExplode(); }
-  private applyExplode(): void {
-    this.explodeLabels.forEach(o => { this.scene.remove(o); const m = o as THREE.Sprite | THREE.Line; m.geometry?.dispose(); const mat = m.material as THREE.SpriteMaterial; mat.map?.dispose(); mat.dispose(); });
-    this.explodeLabels = [];
-    // qatlam oraligʻi: uchastka (yoki binolar) oʻlchamiga nisbatan
-    this.world.children.forEach(o => { if (o.userData.y0 != null) o.position.y = o.userData.y0 as number; });   // oʻlcham — asl holatda
-    // 09.12: qatlamlar yoyilmagan boʻlsa oʻlcham hisoblanmaydi (2 900 obyektda expandByObject ~35 ms edi — har yangilashda)
-    const box = new THREE.Box3(); if (this.exploded) this.world.children.forEach(o => { if (o.userData.layer != null) box.expandByObject(o); });
-    const size = box.isEmpty() ? 200 : Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
-    const step = this.exploded ? Math.max(12, size * 0.22 * this.explodeGap) : 0;
-    const dy = 1.5 * (step - this.explodeStep); this.explodeStep = step;
-    if (dy) { this.ctl.target.y += dy; this.cam.position.y += dy; this.ctl.update(); }
-    this.world.children.forEach(o => { const L = o.userData.layer as number | undefined; o.userData.y0 ??= o.position.y; o.position.y = (o.userData.y0 as number) + (L ? L * step : 0); });
-    if (this.exploded && !box.isEmpty()) {
-      const x = box.max.x + size * 0.06, z = box.max.z;
-      EXPLODE_NAMES.forEach((name, i) => {
-        const sp = labelSprite(`${i + 1}  ${name}`); sp.position.set(x, i * step + 4, z); this.scene.add(sp); this.explodeLabels.push(sp);
-      });
-      // 17-band: har qatlam tagida yupqa yer plitasi — qatlamlar «suzib» qolmaydi, qaysi narsa qaysi qatlamda ekani aniq
-      const m = size * 0.04, t = Math.max(0.6, step * 0.035), w = box.max.x - box.min.x + 2 * m, d = box.max.z - box.min.z + 2 * m;
-      const cx0 = (box.min.x + box.max.x) / 2, cz0 = (box.min.z + box.max.z) / 2, y0 = Math.min(0, box.min.y);
-      for (let L = 1; L < EXPLODE_NAMES.length; L++) {
-        const g = new THREE.BoxGeometry(w, t, d);
-        const pl = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xeeebe5, transparent: true, opacity: 0.92 }));
-        pl.position.set(cx0, y0 + L * step - t / 2 - 0.1, cz0); pl.receiveShadow = true; pl.renderOrder = 0.5; pl.userData.explodePlate = L;
-        const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x8f8a80, transparent: true, opacity: 0.6 }));
-        e.position.copy(pl.position);
-        this.scene.add(pl, e); this.explodeLabels.push(pl, e);
-      }
-      const corners: [number, number][] = [[box.min.x - m, box.min.z - m], [box.max.x + m, box.min.z - m], [box.min.x - m, box.max.z + m], [box.max.x + m, box.max.z + m]];
-      for (const [cx, cz] of corners) {
-        const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx, 0, cz), new THREE.Vector3(cx, 3 * step + 2, cz)]), new THREE.LineDashedMaterial({ color: 0x9a978f, dashSize: 2, gapSize: 2 }));
-        l.computeLineDistances(); this.scene.add(l); this.explodeLabels.push(l);
-      }
-    }
-    this.invalidate();
-  }
-
   /** Quyosh holati (balandlik, azimut — shimoldan soat yoʻnalishida, °): yorugʻlik va soyalar */
   /** oxirgi quyosh azimuti (gradus) — avtomat rakurslar (dron quyosh tomondan) */
   sunAz = 225;
@@ -3271,6 +3205,8 @@ export class Scene3D {
 
   /** uchastka ichidagi mavjud (OSM) binolar */
   get inSite(): { id: number; rings: XY[][]; h: number }[] { return this.ctx?.inSite ?? []; }
+  /** atrofdagi (OSM) yoʻllar, mahalliy metrda — loyiha koʻchasi ular bilan chorrahada kesiladi */
+  get atrofYollari(): ContextScene['roads'] { return this.ctx?.roads ?? []; }
 
   /**
    * 04.11 (egasi: «chizmaga oʻtganingda barcha stillarda oʻziga tegishli grafikada koʻrsatsin»): chizma (Grafika, Chizmadon, hisobot)
@@ -3293,15 +3229,14 @@ export class Scene3D {
   /** ish holatini yashirish; qaytgan funksiya — hammasini avvalgidek tiklaydi */
   private shotBegin(o: { labels?: boolean; land?: boolean }, build = true): () => void {
     const d = this.lastDoc;
-    const saved = { iso: this.iso, apt: this.aptView, sel: this.selected, selB: this.selBlock, clip: this.renderer.clippingPlanes, expl: this.exploded };
+    const saved = { iso: this.iso, apt: this.aptView, sel: this.selected, selB: this.selBlock, clip: this.renderer.clippingPlanes };
     const opt: (THREE.Object3D | null | undefined)[] = [this.insol, this.aptBoxes, this.marks, this.overlapG, this.snapMark, this.satLayer?.mesh, this.baseMap?.mesh, this.live?.obj];
     // 04.11 (egasi: «daha yozuvi bazida halaqit qilmoqda — kerak boʻlganda yoqsa boʻladigan»): labels: false — daha, kvartal, koʻcha va uy raqami yozuvlari chizmaga tushmaydi
     const lab: THREE.Object3D[] = o.labels === false ? this.glabs.map(g => g.g).filter((g): g is THREE.Group => !!g) : [];
     const land: THREE.Object3D[] = o.land === false ? (d?.userLayers ?? []).filter(m => m.kind === 'yer').map(m => this.ul.get(m.id)?.u.group).filter((g): g is THREE.Group => !!g) : [];
-    const hide: THREE.Object3D[] = [this.issueG, this.markG, this.aptG, this.frameG, ...this.grid, ...this.handles, ...this.explodeLabels, ...lab, ...land, ...opt.filter((x): x is THREE.Object3D => !!x)];
+    const hide: THREE.Object3D[] = [this.issueG, this.markG, this.aptG, this.frameG, ...this.grid, ...this.handles, ...lab, ...land, ...opt.filter((x): x is THREE.Object3D => !!x)];
     const vis = hide.map(o => o.visible);
     this.iso = null; this.isoLocal = null; this.aptView = null; this.selected = null; this.selBlock = null; this.renderer.clippingPlanes = [];   // tanlangan daha kartochkasi (D-1 · UMN) ham
-    if (saved.expl) { this.exploded = false; this.applyExplode(); }
     hide.forEach(o => { o.visible = false; });
     // c74: chizma (varaq, albom) doim oq — tungi rejimda ham rasm yorugʻ fonda olinadi
     const dk = this.dark; if (dk) { this.dark = false; this.applyStyle(); }
@@ -3312,7 +3247,6 @@ export class Scene3D {
     return () => {
       this.iso = saved.iso; this.aptView = saved.apt; this.selected = saved.sel; this.selBlock = saved.selB; this.renderer.clippingPlanes = saved.clip;
       hide.forEach((o, i) => { o.visible = vis[i]; }); this.labelsOff = false;
-      if (saved.expl) { this.exploded = true; this.applyExplode(); }
       if (dk) { this.dark = true; this.applyStyle(); }
       if (lk0?.dark) { this.look = lk0; this.syncBase(); this.applyStyle(); }
       this.inShot = false; if (this.look && this.gsc) { this.syncBase(); this.applyStyle(); this.syncCtxTrees(); } this.applyIsoCtx(); if (d) this.update(d); this.invalidate();

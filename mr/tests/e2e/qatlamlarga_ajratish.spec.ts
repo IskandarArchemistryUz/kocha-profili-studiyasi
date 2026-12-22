@@ -1,6 +1,6 @@
 /* Qatlamlarga ajratilgan sxema — qabul sinovi (22.12.2026, CLAUDE.md §8). Egasi toʻrt variantdan ikkitasini tanladi: A «Ustma-ust» va
    B «Yonma-yon». Sinov nomi — shart. Loyiha: etalon-yt (40 bino, 3 koʻcha, uchastkadan tashqarida elektr liniyalari va kanallar). */
-import { test, expect, type Page } from './fx';
+import { test, expect, type Locator, type Page } from './fx';
 import { PROTO, LABDA, t, holat, kut, loyihaOch, menyudan, och, shaklga, oraliq, quti, ustmaUst, ochiqUlush, joylashuvXato, tugmaXato, rasmOl, type Shakl, type XY } from './qatlam';
 
 const EKRAN = { kompyuter: [1440, 900], ThinkPad: [1024, 498], telefon: [390, 844], 'yotiq telefon': [844, 390] } as const;
@@ -22,13 +22,17 @@ test.describe('Ochish va yopish', () => {
     test.skip(!!PROTO, LABDA);
     await loyihaOch(page); await page.click('[data-step=kocha]');
     const iz = () => page.evaluate(() => { const m = (window as any).__mr, e = (x: number, y: number) => m.scene.toScreen(x, y, 0); return JSON.stringify([m.store.doc, e(0, 0), e(100, 50), document.querySelector('[data-step][aria-expanded=true]')?.getAttribute('data-step')]); }), avval = await iz();
-    for (const yop of [() => page.keyboard.press('Escape'), () => t(page, 'yop').click()]) { await menyudan(page); await shaklga(page, 'ustma'); await yop(); await expect(t(page, 'oyna')).toHaveCount(0); expect(await iz()).toBe(avval); }
+    for (const yop of [() => page.keyboard.press('Escape'), () => t(page, 'yop').click()]) {
+      await menyudan(page); await expect(t(page, (await holat(page)).shakl)).toBeFocused();   // klaviatura: Tab oynaning ichidan boshlanadi, yopilgach «Taqdimot» ga qaytadi
+      await shaklga(page, 'ustma'); await yop(); await expect(t(page, 'oyna')).toHaveCount(0); await expect(page.locator('#presPop')).toBeFocused(); await expect(page.locator('#mr-tip')).toHaveCount(0); expect(await iz()).toBe(avval);   // sichqoncha bilan ochilgan: yopilgach sahna ustida qora izoh ochilib qolmaydi
+    }
   });
 
   test('Faqat uchastka chizilgan loyihada tugma bosilmaydi va nega ekani yozilgan', async ({ page }) => {
     test.skip(!!PROTO, LABDA);
     await loyihaOch(page, 'etalon-mu', p => { p.buildings = []; p.streets = []; p.limits = []; }); await page.locator('#presPop').click();
-    await expect(t(page, 'qatlamlar')).toBeDisabled(); await expect(t(page, 'qatlamlar')).toContainText('Avval koʻcha yoki bino chizing');
+    const q = t(page, 'qatlamlar'), rang = (l: Locator) => l.locator('b').evaluate(e => getComputedStyle(e).color); await expect(q).toBeDisabled(); await expect(q.getByText('Avval koʻcha yoki bino chizing')).toBeVisible();
+    expect(await rang(q)).not.toBe(await rang(page.locator('#chOpen')));   // bosilmasligi koʻrinib turadi: nomi yonidagi qatorlardan xira
   });
 
   test('Keng oynada «Yonma-yon», tik telefonda «Ustma-ust» ochiladi; oxirgi tanlov eslab qolinadi', async ({ page }) => {
@@ -159,7 +163,11 @@ test.describe('Rasm, tun, til', () => {
   });
 
   test('Internetsiz ishlaydi: oyna tashqi manzilga murojaat qilmaydi', async ({ page }) => {
-    const tash: string[] = []; if (!PROTO) await loyihaOch(page); page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && !/^fonts\./.test(u.hostname)) tash.push(r.url()); });
-    if (PROTO) { await page.goto(PROTO); await kut(page); } else await menyudan(page); await shaklga(page, 'ustma'); expect(tash).toEqual([]);
+    const tash: string[] = []; page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && !/^fonts\./.test(u.hostname)) tash.push(r.url()); });
+    await och(page);
+    if (PROTO) { await shaklga(page, 'ustma'); expect(tash).toEqual([]); return; }
+    // Labda muharrir xaritasi ham soʻrov yuboradi, ularni ajratib boʻlmaydi — internet uzib koʻriladi: kodi yuklangan oyna qayta ochiladi, almashadi, rasm saqlaydi
+    await t(page, 'yop').click(); await page.context().setOffline(true); await menyudan(page);
+    for (const s of ['ustma', 'yonma'] as Shakl[]) { await shaklga(page, s); expect(await joylashuvXato(page)).toEqual([]); } expect((await rasmOl(page)).yozuv).toHaveLength(4);
   });
 });
