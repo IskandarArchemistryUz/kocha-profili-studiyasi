@@ -1,6 +1,6 @@
 import { test, expect } from './fx';
 
-/** 04.11 (egasi): 1 xonali — studiya formati; katta master reja uchun kvartiralarsiz, mebelsiz umumiy seksiya rejasi */
+/** 04.11 (egasi): 1 xonali — studiya formati; katta master reja uchun kvartiralarsiz umumiy seksiya rejasi */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`studiya va umumiy seksiya rejasi · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: w, height: 860 });
@@ -21,7 +21,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`studiya va
   await page.click('#planEditBtn');
   const svg = page.locator('#albPlan svg');
   await expect(svg.locator('path[data-apt]').first()).toBeAttached();
-  // umumiy reja: kvartiralar va mebel yoʻq, turar joy bitta zona
+  // umumiy reja: kvartiralar yoʻq, turar joy bitta zona
   await page.click('#albGen');
   await expect(page.locator('#albGen')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#albPlan svg path[data-apt]')).toHaveCount(0);

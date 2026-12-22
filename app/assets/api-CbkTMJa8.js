@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-Bar6SKF3.js";
