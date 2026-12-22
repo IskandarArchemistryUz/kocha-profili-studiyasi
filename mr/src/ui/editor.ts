@@ -7279,7 +7279,8 @@ export class Editor {
       // 02.12: aholi yosh tarkibi (diagramma) va ijtimoiy ehtiyoj jadvali (talab ↔ loyihadagi sigʻim) — core/aholi.ts
       { id: 'p:chart:aholi', name: 'Aholi yosh tarkibi', on: true, role: 'chart', get: () => {
         const D = this.last?.d, r = demoRow(this.distLive()); if (!D || D.population <= 0 || !r) return null;
-        const c = ageChartSvg(D.population, r, r.name.replace(/\s+/g, ' ').trim(), DEMO.year, tr); return { svg: c.svg, vb: [0, 0, c.w, c.h], w: c.w, h: c.h };
+        const c = ageChartSvg(D.population, r, r.name.replace(/\s+/g, ' ').trim(), DEMO.year, tr); // 22.12 (albom tahlili): ageChartSvg tashqi <svg width="…mm"> bilan keladi — katak ichida mm birligi ~3,8 marta kattalashtirib kesardi; faqat ichi olinadi
+        return { svg: c.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''), vb: [0, 0, c.w, c.h], w: c.w, h: c.h, contain: true };
       }, table: { id: 'p:ehtiyoj', name: 'Ijtimoiy ehtiyoj', title: tr('Ijtimoiy ehtiyoj'), rows: () => { const D = this.last?.d; return D && D.population > 0 ? needTable(needs(D, demoRow(this.distLive())), tr) : null; } } },
       // 04.12: yiriklashtirilgan smeta — xarajat tuzilmasi (diagramma) va smeta jadvali; hisob «Narx» boʻlimi va varaq bilan bitta
       // 08.12 (egasi: TIA rejimi): TIA rejimida albomda bitta «Moliyaviy-iqtisodiy model» sahifasi; batafsil smeta, moliya va sezgirlik — «Batafsil» rejimida
@@ -7320,7 +7321,8 @@ export class Editor {
       ...SERVICES.map(sv => { let c2: SheetCtx | null | undefined; return { id: `p:plan:svc:${sv.id}`, name: `${tr('Xizmat radiusi')} · ${tr(sv.name)}`, on: SVC_ON.includes(sv.id), get: () => {
         if (!c2) c2 = this.sheetCtxFor('xizmat');
         const r = sheetSvg(this.store.doc, c2, { ...SHEET_DEFAULT, kind: 'xizmat', svc: sv.id, gstyle: this.chGs, show: { ...SHEET_DEFAULT.show, ...off } }, new Date(), false, tr);
-        const m = mapOnly(r.svg, r.scale, r.focus); return m ? { ...m, north: 0, legend: r.legend } : null;
+        // 22.12 (albom tahlili): obyekti topilmagan xizmat — boʻsh reja varagʻi «Loyiha albomi»ga kirmaydi (empty); eski maketlarda «obyekt topilmadi» izohi bilan qoladi
+        const m = mapOnly(r.svg, r.scale, r.focus); return m ? { ...m, north: 0, legend: r.legend, ...(r.noSrc ? { empty: true } : {}) } : null;
       } } as PlanSrc; }),
     ];
     const plans = planApartments(d2), picks = aptPicks(plans), picked = new Map(picks.map(p => [`${p.bi}|${p.kind}`, p]));
