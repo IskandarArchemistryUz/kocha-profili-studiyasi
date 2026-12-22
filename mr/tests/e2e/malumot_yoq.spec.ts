@@ -26,6 +26,8 @@ test('Overpass 404: 9-qadam «yuklanmadi», SWOT da xizmat 0 % emas — «hisobl
   expect(zero, 'OSM yuklanmagan xizmat qizil 0 % boʻlmasin').toBe(0);
   // SWOT: ilova panelida «Hisoblanmagan tahlillar» roʻyxati bor; varaqda (11.12, albom 10 — mijoz albomida usul yoʻq) roʻyxat yoʻq, xizmat radiusi bandi ham yoʻq
   await page.click('[data-step=iqtisod]'); await expect(page.locator('#swotMiss')).toBeVisible({ timeout: 30000 });
+  // 22.12: atrofdagi binolar yuklanmagan — «Koʻchiriladigan aholi yoʻq» kuchli tomon deb yozilgan edi; endi band yoʻq, «Mavjud binolar» hisoblanmaganlar roʻyxatida
+  await expect(page.locator('#swotRes')).not.toContainText('Koʻchiriladigan aholi yoʻq'); await expect(page.locator('#swotMiss')).toContainText('Mavjud binolar');
   await page.click('[data-step=eksport]'); await page.click('#exGx'); await expect(page.locator('[data-sheet]').first()).toBeVisible({ timeout: 60000 });
   const idx = await page.evaluate(() => [...document.querySelectorAll('[data-sheet]')].findIndex(e => /SWOT/.test(e.textContent ?? '')));
   expect(idx).toBeGreaterThanOrEqual(0); await page.locator('[data-sheet]').nth(idx).click();

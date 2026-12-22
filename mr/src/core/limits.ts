@@ -400,6 +400,16 @@ export function limitZones(doc: Project): LimitZones {
   if (memo && memo.k.every((x, i) => x === k[i])) return memo.v;
   const v = withPN(nset, () => limitZonesRaw(doc)); memo = { k, v }; return v;
 }
+let memoKabel: { z: LimitZones; v: number } | null = null;
+/** 22.12 (SWOT): havo ELU kabelga oʻtkazilsa (VMQ № 1050, 14 «б» — har tomonda 1 m) uchastkada qurilishga boʻshaydigan yer, m²: qurib boʻlmaydigan
+ *  joy hozir − kabel bilan. Boshqa cheklov ustidagi qismi boʻshamaydi, qoʻlda kiritilgan zona eni kabelga oʻtmaydi */
+export function eluKabelM2(doc: Project): number {
+  if (!doc.limits?.some(l => l.kind === 'elu' && isActive(l) && l.elu !== 'kabel')) return 0;
+  const z = limitZones(doc); if (memoKabel?.z === z) return memoKabel.v;
+  const limits = doc.limits.map((l): Limit => l.kind === 'elu' && isActive(l) ? { ...l, elu: 'kabel', szz: undefined } : l);
+  const k = withPN(projNorm(doc), () => limitZonesRaw({ ...doc, limits })), m2 = (mp: XY[][][]) => mpArea(mp.map(p => p.map(close)));
+  const v = Math.max(0, m2(z.hard) - m2(k.hard)); memoKabel = { z, v }; return v;
+}
 function limitZonesRaw(doc: Project): LimitZones {
   const ls = (doc.limits ?? []).filter(isActive);
   if (!ls.length || !doc.site) return { hard: [], soft: [], elu: [], water: [], qab: [] };

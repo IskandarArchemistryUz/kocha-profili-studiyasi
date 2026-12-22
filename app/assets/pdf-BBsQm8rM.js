@@ -1,0 +1,1 @@
+export{a as svgPdf}from"./pdf-w3lFrCrM.js";
