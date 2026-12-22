@@ -10699,7 +10699,7 @@
 "Avtoturargohdan 300 m (andoza)": "Avtodayanacaqdan 300 m (şablon)",
 "Yashillik darajasi (ДБН Б.2.2-12:2019, табл. 8.2)": "Yaşıllaşdırma səviyyəsi (ДБН Б.2.2-12:2019, табл. 8.2)",
 "talab ${Math.round(d.playNeed)} (ДБН Б.2.2-12:2019, табл. 6.4)": "tələbat ${Math.round(d.playNeed)} (ДБН Б.2.2-12:2019, табл. 6.4)",
-"Kerak ${a} m² (aholi soniga 0,9 m²/kishi; ДБН Б.2.2-12:2019, табл. 6.4).": "Lazımdır ${a} m² (əhali sayına 0,9 m²/nəfər; ДБН Б.2.2-12:2019, табл. 6.4).",
+"Kerak ${a} m² (aholi soniga 2,9 m²/kishi; ДБН Б.2.2-12:2019, табл. 6.4).": "Lazımdır ${a} m² (əhali sayına 2,9 m²/nəfər; ДБН Б.2.2-12:2019, табл. 6.4).",
 "Toifa:": "Kateqoriya:",
 "Meʼyoriy daha": "Normativ yaşayış rayonu",
 "Hovli maydonchalari (ДБН Б.2.2-12:2019, табл. 6.4)": "Həyət meydançaları (ДБН Б.2.2-12:2019, табл. 6.4)",
@@ -10939,5 +10939,6 @@
 "Namuna (P): loyiha ishlari qurilishning 4,5 % i (tijorat taklifi, Rossiya, 2024); UK viability amaliyotida 8–10 %. Kompaniya oʻz foizini kiritadi": "Nümunə (P): layihə işləri tikintinin 4,5 %-i (kommersiya təklifi, Rusiya, 2024); Böyük Britaniya viability təcrübəsində 8–10 %. Şirkət öz faizini daxil edir",
 "Namuna (P): mualliflik nazorati ≈ qurilishning 0,5 % i; texnik nazorat foizi topilmadi — kompaniya kiritadi": "Nümunə (P): müəllif nəzarəti ≈ tikintinin 0,5 %-i; texniki nəzarətin faizi tapılmadı — şirkət daxil edir",
 "ДБН Б.2.2-12:2019, п. 14.9.2: rekonstruksiyada quyosh tushish vaqti 0,5 soatga qisqaradi — generator 22 martda 2,5 emas, 2 soatni tekshiradi. Binolar orasi va yongʻinga qarshi masofalar qisqarmaydi.": "ДБН Б.2.2-12:2019, п. 14.9.2: rekonstruksiyada tələb olunan insolyasiya 0,5 saat azalır — generator 22 martda 2,5 deyil, 2 saatı yoxlayır. Binalararası və yanğın əleyhinə məsafələr azalmır.",
-"Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (ДБН Б.2.2-12:2019, табл. 15.2)": "Odadavamlılıq dərəcəsi — yanğın əleyhinə məsafə üçün (ДБН Б.2.2-12:2019, табл. 15.2)"
+"Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (ДБН Б.2.2-12:2019, табл. 15.2)": "Odadavamlılıq dərəcəsi — yanğın əleyhinə məsafə üçün (ДБН Б.2.2-12:2019, табл. 15.2)",
+"Joy 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)": "Yer 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)"
 }

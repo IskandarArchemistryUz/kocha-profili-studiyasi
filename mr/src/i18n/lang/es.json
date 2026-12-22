@@ -10699,7 +10699,7 @@
 "Avtoturargohdan 300 m (andoza)": "300 m desde el aparcamiento (por defecto)",
 "Yashillik darajasi (ДБН Б.2.2-12:2019, табл. 8.2)": "Nivel de zonas verdes (ДБН Б.2.2-12:2019, табл. 8.2)",
 "talab ${Math.round(d.playNeed)} (ДБН Б.2.2-12:2019, табл. 6.4)": "requisito ${Math.round(d.playNeed)} (ДБН Б.2.2-12:2019, табл. 6.4)",
-"Kerak ${a} m² (aholi soniga 0,9 m²/kishi; ДБН Б.2.2-12:2019, табл. 6.4).": "Se requieren ${a} m² (0,9 m²/persona según la población; ДБН Б.2.2-12:2019, табл. 6.4).",
+"Kerak ${a} m² (aholi soniga 2,9 m²/kishi; ДБН Б.2.2-12:2019, табл. 6.4).": "Se requieren ${a} m² (2,9 m²/persona según la población; ДБН Б.2.2-12:2019, табл. 6.4).",
 "Toifa:": "Categoría:",
 "Meʼyoriy daha": "Distrito normativo",
 "Hovli maydonchalari (ДБН Б.2.2-12:2019, табл. 6.4)": "Áreas de patio (ДБН Б.2.2-12:2019, табл. 6.4)",
@@ -10939,5 +10939,6 @@
 "Namuna (P): loyiha ishlari qurilishning 4,5 % i (tijorat taklifi, Rossiya, 2024); UK viability amaliyotida 8–10 %. Kompaniya oʻz foizini kiritadi": "Muestra (P): los trabajos de proyecto son el 4,5 % de la construcción (oferta comercial, Rusia, 2024); 8–10 % en la práctica de viabilidad del Reino Unido. La empresa introduce su propio porcentaje",
 "Namuna (P): mualliflik nazorati ≈ qurilishning 0,5 % i; texnik nazorat foizi topilmadi — kompaniya kiritadi": "Muestra (P): supervisión del proyectista ≈ 0,5 % de la construcción; no se encontró el porcentaje de la dirección de obra — lo introduce la empresa",
 "ДБН Б.2.2-12:2019, п. 14.9.2: rekonstruksiyada quyosh tushish vaqti 0,5 soatga qisqaradi — generator 22 martda 2,5 emas, 2 soatni tekshiradi. Binolar orasi va yongʻinga qarshi masofalar qisqarmaydi.": "ДБН Б.2.2-12:2019, п. 14.9.2: en reconstrucción el asoleamiento exigido se reduce 0,5 h — el generador comprueba 2 h en lugar de 2,5 h el 22 de marzo. Las distancias entre edificios y contra incendios no se reducen.",
-"Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (ДБН Б.2.2-12:2019, табл. 15.2)": "Grado de resistencia al fuego — para la distancia contra incendios (ДБН Б.2.2-12:2019, табл. 15.2)"
+"Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (ДБН Б.2.2-12:2019, табл. 15.2)": "Grado de resistencia al fuego — para la distancia contra incendios (ДБН Б.2.2-12:2019, табл. 15.2)",
+"Joy 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)": "Plaza 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)"
 }

@@ -33,6 +33,10 @@ describe('UA: Oʻzbekiston hujjati havolalari', () => {
       for (const p of ph(v)) expect(ph(k), k).toContain(p);
     }
   });
+  it('UA oʻrinbosarida oʻzbekcha soʻz boʻlsa, u lugʻatda bor — boshqa tilda oʻzbekcha qolib ketmaydi', () => {
+    const soz = (v: string) => /[A-Za-zʻʼ]{3,}/.test(v.replace(/\$\{[^}]*\}/g, ''));   // havolaning oʻzi («ДБН …, табл. 6.4») tarjima qilinmaydi
+    expect([...new Set(Object.values(UA_TEXT))].filter(v => soz(v) && !(v in S))).toEqual([]);
+  });
   it('Master reja izohlari: quyosh, rekonstruksiya, shamol, koʻcha — DBN bandi bilan (10 tilda), UZ da asl matn', async () => {
     const K = (s: string) => Object.keys(UA_TEXT).find(k => k.startsWith(s))!;
     const want: [string, RegExp][] = [

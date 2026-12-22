@@ -10699,7 +10699,7 @@
 "Avtoturargohdan 300 m (andoza)": "Otoparktan 300 m (varsayılan)",
 "Yashillik darajasi (ДБН Б.2.2-12:2019, табл. 8.2)": "Yeşil alan oranı (ДБН Б.2.2-12:2019, табл. 8.2)",
 "talab ${Math.round(d.playNeed)} (ДБН Б.2.2-12:2019, табл. 6.4)": "gerekli ${Math.round(d.playNeed)} (ДБН Б.2.2-12:2019, табл. 6.4)",
-"Kerak ${a} m² (aholi soniga 0,9 m²/kishi; ДБН Б.2.2-12:2019, табл. 6.4).": "Gerekli: ${a} m² (nüfusa göre 0,9 m²/kişi; ДБН Б.2.2-12:2019, табл. 6.4).",
+"Kerak ${a} m² (aholi soniga 2,9 m²/kishi; ДБН Б.2.2-12:2019, табл. 6.4).": "Gerekli: ${a} m² (nüfusa göre 2,9 m²/kişi; ДБН Б.2.2-12:2019, табл. 6.4).",
 "Toifa:": "Kategori:",
 "Meʼyoriy daha": "Normatif bölge",
 "Hovli maydonchalari (ДБН Б.2.2-12:2019, табл. 6.4)": "Avlu alanları (ДБН Б.2.2-12:2019, табл. 6.4)",
@@ -10939,5 +10939,6 @@
 "Namuna (P): loyiha ishlari qurilishning 4,5 % i (tijorat taklifi, Rossiya, 2024); UK viability amaliyotida 8–10 %. Kompaniya oʻz foizini kiritadi": "Örnek (P): proje işleri inşaatın %4,5’i (ticari teklif, Rusya, 2024); Birleşik Krallık viability uygulamasında %8–10. Şirket kendi yüzdesini girer",
 "Namuna (P): mualliflik nazorati ≈ qurilishning 0,5 % i; texnik nazorat foizi topilmadi — kompaniya kiritadi": "Örnek (P): müellif denetimi ≈ inşaatın %0,5’i; teknik denetim yüzdesi bulunamadı — şirket girer",
 "ДБН Б.2.2-12:2019, п. 14.9.2: rekonstruksiyada quyosh tushish vaqti 0,5 soatga qisqaradi — generator 22 martda 2,5 emas, 2 soatni tekshiradi. Binolar orasi va yongʻinga qarshi masofalar qisqarmaydi.": "ДБН Б.2.2-12:2019, п. 14.9.2: yeniden yapımda gereken güneşlenme 0,5 saat kısalır — üretici 22 Mart’ta 2,5 yerine 2 saati denetler. Binalar arası mesafeler ve yangın mesafeleri kısalmaz.",
-"Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (ДБН Б.2.2-12:2019, табл. 15.2)": "Yangın dayanım derecesi — yangın güvenlik mesafesi için (ДБН Б.2.2-12:2019, табл. 15.2)"
+"Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (ДБН Б.2.2-12:2019, табл. 15.2)": "Yangın dayanım derecesi — yangın güvenlik mesafesi için (ДБН Б.2.2-12:2019, табл. 15.2)",
+"Joy 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)": "Yer 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)"
 }
