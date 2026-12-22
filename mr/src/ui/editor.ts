@@ -247,6 +247,7 @@ import { Dvigatel } from '../agent/buyruq/dvigatel';
 import { eskizgaQoy, eskizJoyi, ulash } from '../agent/buyruq/qabul';
 import { Kontur, binoShakl, shakl } from '../agent/buyruq/kontur';   // 22.12: obyektni bosib turib buyruq berish
 import { Ushla } from '../agent/buyruq/ushla';
+import { buyruqYoqiq } from '../agent/buyruq/yoqiq';
 import type { Manba, Ushlangan } from '../agent/buyruq/nima';
 import type { Ishora, ObyektQuti } from '../agent/buyruq/quti';
 import { quote as quoteApi } from '../account/session';
@@ -432,7 +433,7 @@ export class Editor {
     void getVia(doc.id).then(v => { if (v?.token && v.mode === 'review' && !this.team?.isOpen) this.openTeam('c'); }).catch(() => undefined);
     this.consumeJoySite();   // 05.12 (sinov 11): Joyshunosda chizilgan uchastka
     void this.ensureContext();   // yuklanmagan boʻlsa — fon xaritasi
-    { const t = window.setTimeout(() => void this.qutiYukla().then(() => this.ishoraKor()).catch(() => { this.qutiK = null; }), 4000); this.off.push(() => clearTimeout(t)); }   // obyekt oynasi kodi boʻsh vaqtda yuklanadi: birinchi bosib turishda kutilmasin
+    if (buyruqYoqiq()) { const t = window.setTimeout(() => void this.qutiYukla().then(() => this.ishoraKor()).catch(() => { this.qutiK = null; }), 4000); this.off.push(() => clearTimeout(t)); }   // obyekt oynasi kodi boʻsh vaqtda yuklanadi: birinchi bosib turishda kutilmasin
     void this.restoreInsol();   // 05.12 (qayta sinov N8): oxirgi insolyatsiya natijasi — sahifa yangilansa yoʻqolmaydi
     // 18-band: boshqa xizmatdan «← Master reja» bilan qaytildi — oʻsha qadam va kamera
     const back = consumeMrBack(doc.id);
@@ -550,7 +551,7 @@ export class Editor {
       h('span', { class: 'spacer' }),
       seg, this.camBtn(),
       h('span', { class: 'spacer spacer2' }),
-      this.buyruqBtn(), this.agentBtn(),
+      buyruqYoqiq() && this.buyruqBtn(), this.agentBtn(),
       // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda; id lar saqlangan. 07.12: birinchi — sahna (taqdimot) rejimi
       this.popBtn('presPop', tr('Taqdimot'), () => this.presBody()),
       // 01.12 (jamoa ishi): bitta tugma — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts)
@@ -815,6 +816,14 @@ export class Editor {
     const rid = this.osmRoadAt(rp), yol: Ushlangan | null = rid != null ? { tur: 'yol', ids: this.marked.r.length > 1 && this.marked.r.includes(rid) ? this.marked.r : [rid], nuqta: rp, z } : null;
     if (yol && this.step.id === 'kocha') return yol; const i = this.blockIndexAt(p); return i != null ? { tur: 'daha', ids: [this.unitName(i)], nuqta: p, z } : yol;
   }
+  /**
+   * 22.12 (egasi: «koʻchani ushlab turib, uni Koʻchasozga oʻtkazib tahrirlash mumkinmi»): bitta koʻcha ushlansa — uning Koʻchasoz oynasi.
+   * «Buyruq» yoqiq boʻlsa, bu obyekt oynasining birinchi tugmasi; oʻchiq boʻlsa, bosib turishning oʻzi ochadi. och(x, y) — oyna shu nuqtadan chiqadi
+   */
+  private ksXizmat(u: Ushlangan): { id: string; nom: string; och(x: number, y: number): void } | null {
+    const k = u.tur === 'kocha' && u.ids.length === 1 && !this.locked(STEPS.find(x => x.id === 'kocha')!) ? this.store.doc.streets.findIndex(x => x.id === u.ids[0]) : -1; if (k < 0) return null;
+    return { id: 'ks', nom: tr('Koʻchasozda tahrirlash'), och: (x, y) => { const st = this.store.doc.streets[k]; if (st?.id === u.ids[0]) this.openKsWin(st, profileById(st.profile), k, { x, y }); } };
+  }
   private qutiYukla(): Promise<ObyektQuti> {
     return this.qutiK ??= import('../agent/buyruq/quti').then(m => this.quti = new m.ObyektQuti({
       sahna: this.el.scene, manba: this.manba, H: this.yerH, ekran: ps => this.scene.nuqtaEkran(ps), kontur: this.konturOl(), doc: () => this.buyruqHujjat(),
@@ -823,11 +832,7 @@ export class Editor {
       oqlar: p => { const z = this.scene.H(p[0], p[1]), o = this.scene.toScreen(p[0], p[1], z), a = this.scene.toScreen(p[0] + 10, p[1], z), b = this.scene.toScreen(p[0], p[1] + 10, z), ax = a.x - o.x, ay = a.y - o.y, bx = b.x - o.x, by = b.y - o.y, D = ax * by - bx * ay; if (Math.abs(D) < 1e-6) return undefined; const yon = (u: number, v: number): XY => { const x = (u * by - bx * v) / D, y = (ax * v - u * ay) / D, L = Math.hypot(x, y) || 1; return [x / L, y / L]; }; return { ong: yon(1, 0), yuqori: yon(0, -1) }; },
       korsat: (doc, where, yaqin = false) => this.taklifKor(doc, where, yaqin),
       qabul: (t, nom) => { let ok = false; this.run(() => { this.store.replace(eskizgaQoy(this.store.doc, t, false, this.eskizKpi(), nom), tf('Buyruq: ${n}', { n: nom })); ok = true; }); return ok ? this.buyruqHujjat() : null; },
-      // 22.12 (egasi: «koʻchani ushlab turib, uni Koʻchasozga oʻtkazib tahrirlash mumkinmi»): bitta koʻcha ushlansa, oynaning birinchi tugmasi — Koʻchasoz
-      xizmat: u => {
-        const k = u.tur === 'kocha' && u.ids.length === 1 && !this.locked(STEPS.find(x => x.id === 'kocha')!) ? this.store.doc.streets.findIndex(x => x.id === u.ids[0]) : -1; if (k < 0) return null;
-        return { id: 'ks', nom: tr('Koʻchasozda tahrirlash'), och: (x, y) => { const st = this.store.doc.streets[k]; if (st?.id === u.ids[0]) this.openKsWin(st, profileById(st.profile), k, { x, y }); } };
-      },
+      xizmat: u => this.ksXizmat(u),
       bekor: () => this.store.undo(), toliq: x => { this.buyruqToggle(true); this.buyruq!.ol(x); }, yopildi: () => undefined,
     }, this.dvigatel()));
   }
@@ -1640,7 +1645,7 @@ export class Editor {
         h('span', { class: 'sepv' }),
         ib('Qavat olib tashlash', 'M5 12h14', () => upd({ floors: Math.max(1, curB().floors - 1) }, 'fl-' + b.id)), h('span', { class: 'chip num' }, `${(b.z0 ?? 0) + b.floors} q`), ib('Qavat qoʻshish', 'M12 5v14M5 12h14', () => upd({ floors: Math.min(60, curB().floors + 1) }, 'fl-' + b.id)),
         h('span', { class: 'sepv' }),
-        ib('Buyruq berish', 'M5 7l5 5-5 5M12 18h7', () => { const x = this.store.doc.buildings.find(q => q.id === b.id); if (!x) return; const r0 = x.footprint.map(frame(this.store.doc.origin).toLocal), k = centroid(r0); this.qutiOch({ tur: 'bino', ids: [x.id], nuqta: k, z: Math.min(...r0.map(p => this.scene.H(p[0], p[1]))) + bLevels(this.store.doc.settings, x).top }); }, 'iBuyruq'),
+        buyruqYoqiq() && ib('Buyruq berish', 'M5 7l5 5-5 5M12 18h7', () => { const x = this.store.doc.buildings.find(q => q.id === b.id); if (!x) return; const r0 = x.footprint.map(frame(this.store.doc.origin).toLocal), k = centroid(r0); this.qutiOch({ tur: 'bino', ids: [x.id], nuqta: k, z: Math.min(...r0.map(p => this.scene.H(p[0], p[1]))) + bLevels(this.store.doc.settings, x).top }); }, 'iBuyruq'),
         ib('Nusxa (yoniga)', 'M8 8h11v11H8zM5 15V5h10', dup, 'iDup'), ib('Oʻchirish', 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', () => this.store.dispatch({ type: 'removeBuilding', id: b.id }), 'iDel', 'danger')) as HTMLDivElement;
       host.append(el);
     }
@@ -7001,6 +7006,7 @@ export class Editor {
       const b = h('button', { class: `rb${lk ? ' locked' : ''}`, 'aria-label': `${s.n}. ${title}${lk ? ' — ' + lk : ''}`, title: `${s.n}. ${title}${lk ? '\n' + lk : ''}${this.siteStepOk(s) ? '' : '\n' + tr('Loyihani ochish')}`, 'data-step': s.id, 'data-paid': String(!this.siteStepOk(s)), 'aria-current': s === this.step ? 'step' : null, 'aria-expanded': s === this.step ? this.panelOpen : null, 'data-locked': !!lk, 'data-done': this.done(s), onclick: () => { if (s === this.step && this.panelOpen) { this.panelOpen = false; this.renderRail(); this.renderPanel(); } else this.go(s); } });
       b.append(svgIcon(s.icon), h('span', { class: 'n' }, s.n)); r.append(b);
     });
+    if (innerWidth <= 760) { const q = r.querySelector<HTMLElement>('[aria-current=step]'); if (q) r.scrollLeft = q.offsetLeft - (r.clientWidth - q.offsetWidth) / 2; }   // telefonda qator yotiq: joriy qadam koʻrinib turadi
     this.renderToolbar();
   }
   /** pastdagi asboblar paneli: 5 asbob + bekor/qaytarish (7-qoida) */
@@ -7012,7 +7018,7 @@ export class Editor {
     const canU = this.store.canUndo, canR = this.store.canRedo;
     const u = h('button', { class: 'rb', id: 'undo', disabled: !canU, 'aria-label': tr('Bekor qilish (Ctrl+Z)'), title: tr('Bekor qilish (Ctrl+Z)'), onclick: () => { this.lenta?.hozir(); this.store.undo(); } }); u.append(svgIcon(ICON.undo));
     const rd = h('button', { class: 'rb', id: 'redo', disabled: !canR, 'aria-label': tr('Qaytarish (Ctrl+Shift+Z)'), title: tr('Qaytarish (Ctrl+Shift+Z)'), onclick: () => this.store.redo() }); rd.append(svgIcon(ICON.redo));
-    tb.append(h('span', { class: 'sepv' }), u, rd, this.buyruqBtn(true));
+    tb.append(h('span', { class: 'sepv' }), u, rd, ...(buyruqYoqiq() ? [this.buyruqBtn(true)] : []));
   }
 
   /* ---------- asboblar: tanlash, qoʻl, chizgʻich, kesim, pipetka ---------- */
@@ -7086,7 +7092,7 @@ export class Editor {
     const doc = this.store.doc, id = this.scene.pickBuilding(x, y), b = id ? doc.buildings.find(q => q.id === id) : null;
     const item = (t: string, fn: () => void, kbd = '', danger = false) => h('button', { class: danger ? 'd' : '', role: 'menuitem', onclick: () => { m.remove(); fn(); } }, h('span', {}, t), kbd ? h('span', { class: 'kbd' }, kbd) : '');
     const m = h('div', { class: 'menu cmenu', role: 'menu' });
-    const ob0 = !this.tool && this.mode === 'select' ? this.obyektTop(x, y) : null, buyruq = () => ob0 ? item('Buyruq berish…', () => this.qutiOch(ob0)) : '';
+    const ob0 = !this.tool && this.mode === 'select' ? this.obyektTop(x, y) : null, ks0 = ob0 && !buyruqYoqiq() ? this.ksXizmat(ob0) : null, buyruq = () => ks0 ? item(ks0.nom, () => ks0.och(x, y)) : ob0 && buyruqYoqiq() ? item('Buyruq berish…', () => this.qutiOch(ob0)) : '';
     const nM = this.marked.b.length + this.marked.c.length, rmN = doc.removed?.length ?? 0;
     const cid = !b && !this.tool ? this.scene.pickAnyContext(x, y) : null;
     if (this.tool) {
@@ -7146,7 +7152,7 @@ export class Editor {
     document.body.append(m);
     const w = m.offsetWidth, hh = m.offsetHeight; m.style.left = `${Math.min(x, innerWidth - w - 8)}px`; m.style.top = `${Math.min(y, innerHeight - hh - 8)}px`;
     const off = (e: Event) => { if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return; m.remove(); document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', off); };
-    setTimeout(() => { document.addEventListener('pointerdown', (e: PointerEvent) => { if (!m.contains(e.target as Node)) off(e); }, { capture: true, once: true }); document.addEventListener('keydown', off); }, 0);
+    document.addEventListener('keydown', off); setTimeout(() => document.addEventListener('pointerdown', (e: PointerEvent) => { if (!m.contains(e.target as Node)) off(e); }, { capture: true, once: true }), 0);
   }
 
   go(s: StepDef): void {
@@ -8201,10 +8207,10 @@ export class Editor {
     c.addEventListener('contextmenu', e => e.preventDefault());
     const ushla = new Ushla({
       mumkin: e => !this.tool && this.mode === 'select' && !this.sframe && !this.sahna && !this.world.open && !document.querySelector('.gx') && !this.handleAt(e.clientX, e.clientY),
-      top: (x, y) => this.obyektTop(x, y),
+      top: (x, y) => { const u = this.obyektTop(x, y); return buyruqYoqiq() || (u && this.ksXizmat(u)) ? u : null; },
       sudraladi: () => !!(drag || hdrag || fdrag),
       kut: (u, ms, q) => { const b = this.el.scene.getBoundingClientRect(); if (u) this.konturOl().chiz(shakl(this.store.doc, u, this.manba, this.yerH), ms, q ? { x: q.x - b.left, y: q.y - b.top, barmoq: q.barmoq } : null); else if (this.quti?.ochiq) this.quti.qayta(); else this.kontur?.qayt(); },
-      ushladi: (u, barmoq) => { drag = null; pend = null; hdrag = null; fdrag = null; down = null; clearDragUi(); this.scene.setOrbit(false); navigator.vibrate?.(8); this.qutiOch(u, barmoq); },
+      ushladi: (u, q) => { drag = null; pend = null; hdrag = null; fdrag = null; down = null; clearDragUi(); this.scene.setOrbit(false); navigator.vibrate?.(8); if (buyruqYoqiq()) this.qutiOch(u, q.barmoq); else { this.kontur?.qayt(); this.ksXizmat(u)?.och(q.x, q.y); } },
     });
     c.addEventListener('wheel', () => ushla.bekor(), { passive: true });
     c.addEventListener('pointercancel', e => { if (ushla.qoy(e)) this.scene.setOrbit(true); });
@@ -8489,7 +8495,7 @@ export class Editor {
       // oʻlcham yozilayotgan boʻlsa Esc faqat yozuvni oʻchiradi, asbob qoladi
       const hadBuf = !!(this.tool as { buf?: string } | null)?.buf;
       if (!typing && this.tool?.key?.(e)) { e.preventDefault(); showHud(this.tool); if (this.tool) this.el.hint.textContent = this.tool.hint; if (e.key === 'Escape' && !hadBuf) this.setTool(null); return; }
-      if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); this.buyruqToggle(); return; }
+      if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && buyruqYoqiq()) { e.preventDefault(); this.buyruqToggle(); return; }
       if (typing) return;
       if (this.quti?.tugma(e)) { e.preventDefault(); return; }
       if (this.buyruq?.korinmoqda && (e.key === 'Delete' || e.key === 'Backspace')) return;   // taklif koʻrinib turganda joriy reja oʻchirilmaydi

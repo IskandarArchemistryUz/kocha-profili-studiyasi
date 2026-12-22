@@ -10,7 +10,7 @@ export interface UshlaUy {
   top(x: number, y: number): Ushlangan | null;
   /** Obyekt topildi: kontur va joy (ekrandagi nuqta) atrofidagi halqa ms ichida chizilsin; null — kutish bekor */
   kut(u: Ushlangan | null, ms: number, joy?: { x: number; y: number; barmoq: boolean }): void;
-  ushladi(u: Ushlangan, barmoq: boolean): void;
+  ushladi(u: Ushlangan, joy: { x: number; y: number; barmoq: boolean }): void;
   /** Shu bosishda tahrir sudrashi tayyor turibdimi (tanlangan bino, tutqich): boʻlsa sichqonchaning 1 px dan uzun surilishi sudrashga oʻtadi */
   sudraladi(): boolean;
 }
@@ -24,7 +24,7 @@ export class Ushla {
     const b = this.b = { id: e.pointerId, x: e.clientX, y: e.clientY, barmoq: e.pointerType === 'touch', u: null as Ushlangan | null, otdi: false as boolean };
     this.t = window.setTimeout(() => {
       if (this.b !== b) return; b.u = this.uy.top(b.x, b.y); if (!b.u) { this.b = null; return; } this.uy.kut(b.u, USHLASH - TOPISH, b);
-      this.t = window.setTimeout(() => { if (this.b !== b) return; b.otdi = true; this.uy.ushladi(b.u!, b.barmoq); }, USHLASH - TOPISH);
+      this.t = window.setTimeout(() => { if (this.b !== b) return; b.otdi = true; this.uy.ushladi(b.u!, b); }, USHLASH - TOPISH);
     }, TOPISH);
   }
   /** pointermove. true — harakat shu yerda yutildi: qoʻl titrashi binoni surmaydi, ushlangandan keyin kamera aylanmaydi */

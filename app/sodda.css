@@ -713,3 +713,13 @@ html.sodda .tq :is(.tq-t,.tq-dum,.tq-sanoq,.tq-nom,.tq-qaytish,.tq-parda-qol,.tq
 html.sodda .tq .tq-kun button{border-radius:9px}html.sodda .tq .tq-kun button[aria-pressed=true]{box-shadow:0 0 0 1px var(--tq-chiziq)}
 html.sodda .tq :is(.tq-varaq,.tq-oyna,.tq-reja:not(.katta)){border-radius:16px}html.sodda .tq .tq-reja>svg{border-radius:9px}
 html.sodda .tq .tq-pin b{border-radius:8px;box-shadow:0 0 0 1px rgba(20,20,20,.13)}
+
+/* ——— Telefon (≤ 760 px), Master reja sahnasi: asboblar qatori oʻrtada va toʻliq, qadamlar qatori yotiq va suriladi, masshtab yozuvi hech narsani yopmaydi ——— */
+@media (max-width:760px){
+html.sodda .app .stage>:is(.tb,.hint,.toolpanel,.ctxbadge){left:8px;right:8px;width:max-content;max-width:calc(100% - 16px);margin-inline:auto}
+html.sodda .app .stage>:is(.tb,.toolpanel){overflow-x:auto;scrollbar-width:none}
+html.sodda .app .rail{left:8px;right:8px;width:auto;max-width:none}
+html.sodda .app .rail hr{flex:none;width:1px;height:24px;margin:0 5px}
+html.sodda .app:has(#scaleChip) .lblbar{bottom:138px}
+html.sodda .app:not(.pshut) :is(.rail,#scaleChip){visibility:hidden}
+}

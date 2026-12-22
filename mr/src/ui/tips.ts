@@ -11,6 +11,7 @@ import TX from './tips.json';
 import { getLang, onLang, tr } from '../i18n';
 import { priceTag, heavyPrice, itemPrice, onPrices, type Heavy } from '../account/pay';
 import { jonli, type Jonli } from './jonli/jonli';
+import { buyruqYoqiq } from '../agent/buyruq/yoqiq';
 
 type Price = 'free' | { heavy: Heavy } | { item: string; only?: boolean };
 /** d — izoh; berilmasa, tugmaning oʻz title matni izoh boʻladi, sarlavha — tugma yozuvi.
@@ -53,7 +54,7 @@ const TIPS: Tip[] = [
   { sel: '.rb[data-step="tekshiruv"]', d: 'Barcha meʼyorlar bitta jadvalda: band, qiymat, chegara, natija.' },
   { sel: '.rb[data-step="eksport"]', d: 'Varaqlar, PDF, DXF, 3D model va IFC.' },
   /* pastki asboblar */
-  { sel: '[data-tool="select"]', d: 'Bino, koʻcha yoki dahani tanlash. Bosib tursangiz, faqat oʻshanga buyruq berasiz.', a: 'tanla' },
+  buyruqYoqiq() ? { sel: '[data-tool="select"]', d: 'Bino, koʻcha yoki dahani tanlash. Bosib tursangiz, faqat oʻshanga buyruq berasiz.', a: 'tanla' } : { sel: '[data-tool="select"]', d: 'Bino, koʻcha yoki dahani tanlash. Koʻchani bosib tursangiz, Koʻchasozda ochiladi.' },
   { sel: '[data-tool="hand"]', d: 'Xaritani surish. Boʻsh joyda sudrash ham suradi.' },
   { sel: '[data-tool="measure"]', d: 'Masofa va maydonni oʻlchash. Ikki marta bosish — tugatish.', a: 'olcha' },
   { sel: '[data-tool="section"]', d: 'Gorizontal yoki chizilgan vertikal kesim.', a: 'kesim' },
