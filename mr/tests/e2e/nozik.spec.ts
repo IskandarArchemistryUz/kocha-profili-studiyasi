@@ -49,3 +49,26 @@ test('Nozik: GLB va OBJ fayllari Yengildagi bilan bir xil model — siyoh tasma 
   expect(b.uslub).toBe('nozik');   // eksportdan keyin uslub oʻz joyida
   expect(Math.abs(b.uch - a.uch) / a.uch).toBeLessThan(0.01); expect(Math.abs(b.nom - a.nom) / a.nom).toBeLessThan(0.03); expect(Math.abs(b.glb - a.glb) / a.glb).toBeLessThan(0.08);
 });
+
+test('Nozik: tomdagi panel, yashil tom va terrasa chiziladi; «Fasad va tom» qadamida material, deraza va balkon shu chizmada koʻrinadi', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+  await page.goto('./'); await page.setInputFiles('#file', { name: 'etalon-yt.archemistry.json', mimeType: 'application/json', buffer: fs.readFileSync(FX) });
+  await page.waitForFunction(() => (window as any).__mr?.scene?.world?.children?.some((o: any) => o.userData.bOwner), null, { timeout: 60_000 });
+  await page.click('[data-step=hajm]');
+  await page.evaluate(() => { const m = (window as any).__mr; m.run(() => m.store.dispatch({ type: 'styleBuildings', ids: m.store.doc.buildings.map((b: any) => b.id), mat: 'gisht', bal: 'ochiq', roofUse: { pv: 0.4, green: 0.3, terr: 0.2, gt: 'ekstensiv' } })); });
+  /** tom zonalari, geometrik fasad va gʻisht rangidagi (qizil ulushi koʻkdan ancha koʻp) devorlar soni */
+  const holat2 = () => page.evaluate(() => {
+    const s = (window as any).__mr.scene, z: Record<string, number> = { pv: 0, green: 0, terr: 0 }; let gisht = 0;
+    s.world.traverse((o: any) => { if (o.userData.roofZone in z) z[o.userData.roofZone]++; if (!o.isMesh || o.userData.roofZone || o.userData.fineInk) return; let p = o; while (p && !p.userData.bOwner) p = p.parent; if (!p) return; for (const x of Array.isArray(o.material) ? o.material : [o.material]) if (x.color && x.color.r - x.color.b > 0.15) gisht++; });
+    return { ...z, gisht, det: s.detailCount, uslub: s.lookId };
+  });
+  const a = await holat2(); expect(a.uslub).toBe('nozik'); expect(Math.min(a.pv, a.green, a.terr)).toBeGreaterThan(0); expect(a.gisht).toBe(0); expect(a.det).toBe(0);
+  await page.click('[data-step=fasad]');
+  await page.evaluate(() => { const s = (window as any).__mr.scene; let o: any = null; s.world.traverse((x: any) => { if (!o && x.isMesh && x.userData.bid) o = x; }); o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; s.frameView((b.min.x + b.max.x) / 2 + o.position.x, -((b.min.z + b.max.z) / 2 + o.position.z), 60); });   // bitta binoga yaqin
+  await expect.poll(async () => (await holat2()).det, { timeout: 30_000 }).toBeGreaterThan(0);
+  const b = await holat2(); expect(b.uslub).toBe('nozik'); expect(b.gisht).toBeGreaterThan(0);
+  await page.click('[data-step=quyosh]');
+  await expect.poll(async () => { const h = await holat2(); return [h.gisht, h.det, h.uslub]; }).toEqual([0, 0, 'nozik']);
+  expect(errs).toEqual([]);
+});

@@ -173,12 +173,12 @@ function crownShadow(): THREE.MeshDepthMaterial {
  * Daraxtlar: oʻlcham va balandlik `treeMeshes` (scene.ts) dagi bilan bir xil — faqat chizilishi boshqa.
  * Toj InstancedMesh matritsasi ham oʻsha (radius — masshtab): rakurs va soya hisoblari ularni shundan oʻqiydi.
  */
-export function fineTrees(pts: [number, number][], H: (x: number, y: number) => number, P: FinePal, old: boolean, soft: boolean): THREE.Object3D[] {
+export function fineTrees(pts: [number, number, number?][], H: (x: number, y: number) => number, P: FinePal, old: boolean, soft: boolean, size = 1): THREE.Object3D[] {
   const crown = new THREE.InstancedMesh(QUAD, crownMat(old ? P.treeOld : P.tree, P.treeLine, 0.7, soft), pts.length), ink = new Ink(), k = pen(P.ink, 0.7, 0.62), m4 = new THREE.Matrix4();
   pts.forEach((p, i) => {
-    const y = H(p[0], p[1]), s = 2.4 + ((i * 37) % 10) / 10, h = 3.5 + ((i * 53) % 10) / 5;
+    const y = p[2] ?? H(p[0], p[1]), s = (2.4 + ((i * 37) % 10) / 10) * size, h = (3.5 + ((i * 53) % 10) / 5) * size;
     crown.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(p[0], y + h + s * 0.6, -p[1]));
-    ink.seg(p[0], y + 0.3, -p[1], p[0], y + h - s * 0.35, -p[1], k);
+    ink.seg(p[0], y + 0.3 * size, -p[1], p[0], y + h - s * 0.35, -p[1], k);
   });
   crown.castShadow = true; crown.customDepthMaterial = crownShadow(); crown.renderOrder = 12; crown.userData.tree = 'crown'; crown.userData.fine = true; crown.raycast = () => {};
   const trunk = ink.mesh(12)!; trunk.userData.tree = 'trunk';
@@ -264,6 +264,13 @@ const segsOf = (o: THREE.Line): number[] => {
   if ((o as THREE.LineSegments).isLineSegments) for (let i = 0; i + 1 < n; i += 2) add(i, i + 1); else for (let i = 0; i + 1 < n; i++) add(i, i + 1);
   return out;
 };
+/** Tom zonasi konturi: yashil va terrasa — bitta ingichka chiziq, quyosh panellari — har qator va undagi modullar */
+function zoneInk(m: THREE.Mesh, ink: Ink, P: FinePal): void {
+  const p = m.geometry.attributes.position.array, pv = m.userData.roofZone === 'pv'; if (pv && !m.userData.pvTop) return;
+  ink.pairs(rim(p, m.geometry.index?.array), pen(P.ink, 0.5, pv ? 0.5 : 0.28, 0.03)); if (!pv) return;
+  const uv = m.geometry.userData.pvN as number[] | undefined, k = pen(P.ink, 0.4, 0.2, 0.03);
+  uv?.forEach((n, r) => { const o = r * 18, at = (i: number, j: number, t: number) => [0, 1, 2].map(a => p[o + i * 3 + a] * (1 - t) + p[o + j * 3 + a] * t); for (let q = 1; q < n; q++) { const a = at(0, 1, q / n), b = at(5, 2, q / n); ink.seg(a[0], a[1], a[2], b[0], b[1], b[2], k); } });
+}
 /** chiziq obyektini (LineSegments / Line) toʻplamga oʻtkazadi */
 export const inkOf = (o: THREE.Line, ink: Ink, k: Pen): void => ink.pairs(segsOf(o), k);
 /**
@@ -276,11 +283,12 @@ export function fineBuilding(objs: THREE.Object3D[], P: FinePal, B: FineBld, sel
     const m = o as THREE.Mesh, ln = o as THREE.Line;
     if (ln.isLine) {
       const c = (ln.material as THREE.LineBasicMaterial).color?.getHex();
-      if (c === 0x2a6fb0) blue.pairs(segsOf(ln), pen(selC, 1.7, 1, 0.1)); else sortEdges(segsOf(ln), ink, P, B, box, roof);
+      if (c === 0x2a6fb0) blue.pairs(segsOf(ln), pen(selC, 1.7, 1, 0.1)); else if (o.userData.terrRail) ink.pairs(segsOf(ln), pen(P.ink, 0.5, 0.45, 0.04)); else sortEdges(segsOf(ln), ink, P, B, box, roof);
       ln.geometry.dispose(); (ln.material as THREE.Material).dispose(); continue;
     }
     if (m.isMesh) {
       if (o.userData.houseDetail) { const e = new THREE.EdgesGeometry(m.geometry, 25); const v = Array.from(e.attributes.position.array), y0 = B.z[0] + (B.foot ?? 0); for (let i = 1; i < v.length; i += 3) v[i] = Math.max(v[i], y0); ink.pairs(v, pen(P.ink, 0.5, B.dim ? 0.16 : 0.42, 0.06)); e.dispose(); flatten(m.material as THREE.Material); out.push(o); continue; }   // past uy: deraza, eshik, ayvon, balkon
+      if (o.userData.roofZone) { flatten(m.material as THREE.Material); zoneInk(m, ink, P); out.push(o); continue; }
       box = !!o.userData.roofBox;
       if (Array.isArray(m.material)) { wallAttrs(m.geometry, box ? { ...B, dim: true } : B); m.material.forEach((x, i) => flatten(x, i === 1)); m.material[1].userData.fineWin = true; }
       else if (m.material) flatten(m.material as THREE.Material);
@@ -292,7 +300,7 @@ export function fineBuilding(objs: THREE.Object3D[], P: FinePal, B: FineBld, sel
   for (const i of [ink.mesh(13), blue.mesh(14)]) if (i) out.push(i);
   if (roof.length) {   // qiya tom: qirralari va yuzalari — raqam joylari uchun (`roofSpots`)
     const eave = B.z[B.z.length - 1] + 0.3;
-    for (const o of out) { const m = o as THREE.Mesh; if (!m.isMesh || o.userData.fineInk || o.userData.houseDetail || o.userData.roofBox) continue;
+    for (const o of out) { const m = o as THREE.Mesh; if (!m.isMesh || o.userData.fineInk || o.userData.houseDetail || o.userData.roofBox || o.userData.roofZone || o.userData.tree) continue;
       const p = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : p.count, at = (i: number) => (ix ? ix.getX(i) : i);
       for (let i = 0; i + 2 < n; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (Math.max(...t.map(k => p.getY(k))) > eave) for (const k of t) tris.push(p.getX(k) + o.position.x, p.getY(k) + o.position.y, -(p.getZ(k) + o.position.z)); } }
     out[out.length - 1].userData.fineRoof = { edges: roof, tris } satisfies FineRoof;
@@ -349,10 +357,11 @@ function bestSpot(box: P2[], c: P2, ok: (p: P2) => boolean, ring: P2[], far: P2[
   }
   return best;
 }
-/** Raqam joyi: tom ichida chetdan va ustqurmalardan eng uzoq nuqta */
-export function roofSpot(ring: P2[], boxes: P2[][]): P2 {
+/** Raqam joyi: tom ichida chetdan va ustqurmalardan eng uzoq nuqta; `soft` — sigʻsa ulardan ham tashqarida (quyosh panellari) */
+export function roofSpot(ring: P2[], boxes: P2[][], soft: P2[][] = []): P2 {
   const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), c: P2 = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-  return bestSpot(ring, c, p => insideRings(p, [ring]) && !boxes.some(b => insideRings(p, [b])), ring, boxes) ?? c;
+  const at = (B: P2[][]) => bestSpot(ring, c, p => insideRings(p, [ring]) && !B.some(b => insideRings(p, [b])), ring, B), all = [...boxes, ...soft], a = soft.length ? at(all) : null;
+  return a && Math.min(...[ring, ...all].map(b => distToRings(a, [b]))) > 1.5 ? a : at(boxes) ?? c;
 }
 /** Qiya tom: eng katta ikki yuzaning har birida bittadan raqam joyi va yuza yoʻnalishi — kameraga qaragani sheyderda tanlanadi */
 export interface RoofSpot { /** x, balandlik, y */ at: [number, number, number]; /** yuza normali: x, yuqoriga, −y */ n: [number, number, number] }
@@ -552,7 +561,7 @@ const LIM: Record<number, number> = { 0x4b4b4b: 0xc3c0b8, 0x6a6a6a: 0xc3c0b8, 0x
 export function fineLimit(o: THREE.Object3D, fog: SiteFogU): void {
   const m = (o as THREE.Points).material as THREE.PointsMaterial; if (m.isPointsMaterial) m.size = 3.5; withSiteFog(m, fog);
 }
-export interface FineCtx { P: FinePal; own: boolean; sel: boolean; selBlock: boolean; selC: number; line: boolean }
+export interface FineCtx { P: FinePal; own: boolean; sel: boolean; /** «Fasad va tom» qadami: devor va fasad qismlari oʻz rangida */ mat?: boolean; selBlock: boolean; selC: number; line: boolean }
 /**
  * Obyektning chizmadagi rangi va shaffofligi (`restyle` chaqiradi). null — uslubning umumiy qoidasi ishlaydi (cheklovlar, tanlov,
  * buziladigan binolar — maʼnoli ranglar). `hide` — oʻrniga siyoh kontur chizilgan WebGL chiziqlari.
@@ -560,7 +569,12 @@ export interface FineCtx { P: FinePal; own: boolean; sel: boolean; selBlock: boo
 export function fineColor(o: THREE.Object3D, c0: number, k: number, q: FineCtx): { c?: number; a?: number; hide?: boolean } | null {
   const u = o.userData, P = q.P, white = 0xffffff;
   if (u.tree || u.finePlate || u.fineNum || u.fineInk) return {};
-  if (q.own) return q.line ? null : { c: q.sel ? mixH(white, q.selC, k === 0 && !u.roofBox ? 0.2 : 0.08) : white };
+  if (q.own) {
+    if (q.line) return null;
+    const z = u.pvTop ? 0xdbe5ef : u.roofZone === 'pv' ? 0xd2d0ca : (u.roofZone ?? u.cover) === 'green' ? mixH(hx(P.tree), white, 0.25) : (u.roofZone ?? u.cover) === 'terr' ? 0xf4ece0 : null;
+    if (z == null && q.mat && !u.roofBox) return { c: c0 };   // fasad materiallari binolar oʻrtasida umumiy — tanlov rangi qoʻshilmaydi, tanlangan bino konturi koʻk
+    return { c: q.sel ? mixH(z ?? white, q.selC, k === 0 && !u.roofBox ? 0.2 : 0.08) : z ?? white };
+  }
   const g = groundColor(u, c0, P); if (g) return { c: hx(g), a: 1 };
   if (u.fireLane || u.playEdge) return { hide: true };
   if (u.block != null) return { c: q.selBlock ? mixH(hx(P.plate), q.selC, 0.1) : hx(P.plate), a: 1 };

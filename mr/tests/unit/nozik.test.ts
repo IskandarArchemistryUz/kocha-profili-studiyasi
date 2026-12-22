@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { Ink, fineBuilding, fineColor, groundColor, hiddenBy, offWalls, pen, rim, roofSpot, roofSpots, type FineCtx, type FineRoof } from '../../src/scene/nozik';
+import { Ink, fineBuilding, fineColor, fineTrees, groundColor, hiddenBy, offWalls, pen, rim, roofSpot, roofSpots, type FineCtx, type FineRoof } from '../../src/scene/nozik';
 import { STYLE2, luminance } from '../../src/scene/styles2';
 
 /** 22.12 (egasi): telefon va planshet prototipidagi oq nozik chizma kompyuterdagi Master rejada ham — «daraxtlar, yoʻllar, koʻchalar, binolar, konturlari juda nozik» */
@@ -30,6 +30,33 @@ describe('Nozik — ranglar', () => {
     const sel = fineColor(o, 0, 0, { ...q, sel: true })!.c!; expect(sel & 255).toBeGreaterThan(sel >> 16);
     o.userData = { block: 0 }; const free = fineColor(o, 0, 0, { ...q, own: false })!.c, on = fineColor(o, 0, 0, { ...q, own: false, selBlock: true })!.c; expect(on).not.toBe(free);
     o.userData = { redLine: true }; expect(fineColor(o, 0xc0392b, 0, { ...q, own: false })!.c).toBe(parseInt(P.red.slice(1), 16));
+  });
+});
+
+describe('Nozik — tom zonalari va fasad materiallari', () => {
+  const q: FineCtx = { P, own: true, sel: false, selBlock: false, selC: 0x2a6fb0, line: false };
+  const ob = (u: Record<string, unknown>) => { const o = new THREE.Object3D(); o.userData = u; return o; };
+  const rgb = (c: number) => [c >> 16, (c >> 8) & 255, c & 255];
+  it('quyosh paneli koʻkimtir, yashil tom yashil, terrasa iliq — hammasi och, devordan ajraladi', () => {
+    const [pv, gr, te] = [{ roofZone: 'pv', pvTop: true }, { roofZone: 'green' }, { roofZone: 'terr' }].map(u => rgb(fineColor(ob(u), 0, 0, q)!.c!));
+    expect(pv[2]).toBeGreaterThan(pv[0]); expect(gr[1]).toBeGreaterThan(gr[0]); expect(gr[1]).toBeGreaterThan(gr[2]); expect(te[0]).toBeGreaterThan(te[2]);
+    for (const c of [pv, gr, te]) { expect(Math.min(...c)).toBeGreaterThan(200); expect(c).not.toEqual([255, 255, 255]); }
+  });
+  it('«Fasad va tom» qadamida devor oʻz materiali rangida, tomdagi ustqurma oq qoladi; boshqa qadamlarda hammasi oq', () => {
+    expect(fineColor(ob({}), 0xb5563c, 1, { ...q, mat: true })!.c).toBe(0xb5563c); expect(fineColor(ob({ roofBox: true }), 0xb5563c, 1, { ...q, mat: true })!.c).toBe(0xffffff);
+    expect(fineColor(ob({}), 0xb5563c, 1, q)!.c).toBe(0xffffff);
+  });
+  it('terrasadagi daraxt tom balandligida va kichik; yerdagisi — relyefda', () => {
+    const m = new THREE.Matrix4(), at = (o: THREE.Object3D, i: number) => { (o as THREE.InstancedMesh).getMatrixAt(i, m); return m.elements; };
+    const [yer] = fineTrees([[10, 20]], () => 5, P, false, true), [tom] = fineTrees([[10, 20, 30]], () => 5, P, false, true, 0.42), a = at(yer, 0).slice(), b = at(tom, 0).slice();
+    expect(b[0]).toBeCloseTo(a[0] * 0.42, 6); expect(a[13]).toBeGreaterThan(5 + 3.5); expect(b[13]).toBeCloseTo(30 + (a[13] - 5) * 0.42, 5); expect([b[12], b[14]]).toEqual([10, -20]);
+  });
+  it('panel qatori: konturi va undagi har modul chizigʻi; panel usti belgilanmagan mesh chizilmaydi', () => {
+    // bitta qator: 10 × 2 m, 5 modul (har qator — 6 uch: 0-1 pastki chet, 5-2 yuqori chet)
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 10, 0, 10, 10, 0, 10, 10.4, -2, 0, 10, 0, 10, 10.4, -2, 0, 10.4, -2], 3)); g.userData.pvN = [5];
+    const kes = (u: Record<string, unknown>) => { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial()); m.userData = { roofZone: 'pv', ...u }; const i = fineBuilding([m], P, { z: [0, 3, 6, 9], nr: 0, low: null, up: { w: 0.4, sill: 0.8, head: 2.4 }, sel: false, dim: false }, S.sel).find(o => o.userData.fineInk) as THREE.Mesh | undefined; return i ? i.geometry.index!.count / 6 : 0; };
+    // `at(5, 2)` — yuqori chet: 5-uch (0, −2) dan 2-uch (10, −2) ga
+    expect(kes({ pvTop: true })).toBe(4 + 4); expect(kes({})).toBe(0);
   });
 });
 
@@ -83,6 +110,10 @@ describe('Nozik — tomdagi qavat raqami', () => {
     const ring = sq(0, 0, 40, 14), box = sq(17, 4, 6, 6), [x, y] = roofSpot(ring, [box]);
     expect(x).toBeGreaterThan(2); expect(x).toBeLessThan(38); expect(y).toBeGreaterThan(2); expect(y).toBeLessThan(12);
     expect(x < 14 || x > 26).toBe(true);
+  });
+  it('raqam quyosh panellaridan tashqarida turadi; panellar butun tomni qoplasa — ustqurmadan uzoqda, panel ustida', () => {
+    const ring = sq(0, 0, 40, 14), box = sq(17, 4, 6, 6), chap = sq(1, 1, 14, 12), [x] = roofSpot(ring, [box], [chap]); expect(x).toBeGreaterThan(24.5);
+    const [a, b] = roofSpot(ring, [box], [sq(0.2, 0.2, 39.6, 13.6)]); expect([a, b]).toEqual(roofSpot(ring, [box]));
   });
   /** ikki nishabli tom: 40 × 12 m, karniz 10 m, tizma 14 m */
   const gable = (): FineRoof => {

@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, yengilda } from './fx';
 
 /**
  * 08.12 (egasi): reja koʻrinishida binoga yaqinlashganda (geometrik fasad, LOD) soyada deraza teshiklari koʻrinardi —
@@ -7,6 +7,7 @@ import { test, expect } from './fx';
  */
 test('soya: geometrik fasadli binoning soyasi teshiksiz', async ({ page }) => {
   test.setTimeout(180_000);
+  await yengilda(page);   // 22.12: «Nozik»da «Quyosh» qadamida deraza devor sheyderida — geometrik fasad yoʻq
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
   await page.click('[data-step=uchastka]');
   await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');

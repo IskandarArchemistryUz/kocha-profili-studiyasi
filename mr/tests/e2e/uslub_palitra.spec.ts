@@ -36,16 +36,19 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`grafika sh
   await expect(page.locator('#scGStyle [data-gstyle=joriy]')).toHaveAttribute('aria-pressed', 'true');
   await page.click('#presPop');
   await page.evaluate(() => { const sc = (window as any).__mr.scene; sc.setView('axo'); sc.frameDoc((window as any).__mr.store.doc); });
+  const ranglar = new Set<string>();
   for (const s of STYLES) {
     await page.click('#presPop'); await page.click(`#scGStyle [data-gstyle=${s}]`);
     await expect(page.locator(`#scGStyle [data-gstyle=${s}]`)).toHaveAttribute('aria-pressed', 'true');
     await page.click('#presPop');
     expect(await page.evaluate(() => (window as any).__mr.store.doc.gstyle ?? 'joriy')).toBe(s);
-    // 3D daraxtlar: shablonda — bir nechta shakl (InstancedMesh), asl uslubda — bitta dumaloq toj
-    const crowns = await page.evaluate(() => { const g: number[] = []; (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.tree === 'crown') g.push(o.geometry.type === 'IcosahedronGeometry' ? 1 : 2); }); return g; });
+    // 3D daraxtlar: shablonda — bir nechta shakl (InstancedMesh), asl uslubda — bitta dumaloq toj; «Nozik»da (22.12) toj doim doira, shablon uning rangini almashtiradi
+    const { crowns, rang } = await page.evaluate(() => { const g: number[] = []; const r = new Set<string>(); (window as any).__mr.scene.world.traverse((o: any) => { if (o.userData?.tree !== 'crown') return; g.push(o.geometry.type === 'IcosahedronGeometry' || o.userData.fine ? 1 : 2); if (o.userData.fine) r.add(o.material.color.getHexString()); }); return { crowns: g, rang: [...r].join() }; });
     if (s === 'joriy') expect(crowns.every(x => x === 1)).toBe(true); else expect(crowns.length).toBeGreaterThan(0);
+    ranglar.add(rang);
     if (SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: `${SHOTS}/sahna_${s}_${tag}.png` }); }
   }
+  if (!dark) { expect(ranglar.size).toBe(STYLES.length); expect([...ranglar].join('|')).not.toContain(','); }   // «Nozik»: har shablonda hovli va koʻcha daraxtlari bitta, oʻz rangida (tunda — Studiya)
   await page.click('#presPop'); await page.click('#scGStyle [data-gstyle=joriy]'); await page.click('#presPop');
   expect(await page.evaluate(() => (window as any).__mr.store.doc.gstyle)).toBeUndefined();
 
