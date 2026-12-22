@@ -130,6 +130,8 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
     });
     if (sSeg[k] < 0) continue; const s = segs[sSeg[k]]; s.s0 = Math.min(s.s0, sT[k] - sH[k]); s.s1 = Math.max(s.s1, sT[k] + sH[k]);
   }
+  /** i-yoʻlakning sd tomonidagi qator chuqurligi, m (qator yoʻq — 0) */
+  const depth = (i: number, sd: number) => { let v = 0; for (let k = 0; k < N; k++) if (sSeg[k] === i && loc(segs[i], cen(stalls[k]))[1] * sd > 0) for (const p of stalls[k]) v = Math.max(v, Math.abs(loc(segs[i], p)[1]) - segs[i].hw); return v; };
   /** toʻrtburchak yoʻl uchun boʻshmi: kontur ichida, tugun va ustunga tegmaydi (joylar — alohida, narx sifatida) */
   const free = (q: XY[]) => inRing(q, A) && !HB.hits(q, TOL).length && !CB.hits(q, TOL).length;
   for (const s of segs) for (const dir of [-1, 1]) {
@@ -287,12 +289,14 @@ export function yolPlan(lay: YolLayout, o: YolOpts, geos: StreetGeo[]): YolPlan 
           put(E1, d, q, () => at0({ seg: i, t, w: Math.min(3, rw / 2) }), () => leadFrom([E1[0] + d[0] * RAMP_LEN, E1[1] + d[1] * RAMP_LEN], d, o.down.lanes, [q]));
         }
         // yoʻlak yonida, qator oʻrnida: ikki uchidagi maydonchadan shu (yoki qoʻshni) yoʻlakka buriladi. Maydonchalar ustunlar orasiga tushsin
-        const v = sd * (s.hw + rw / 2), c = COL_HALF + 0.01, tp: number[] = []; for (let t = s.e0 + LINK_MIN; t + RAMP_LEN + LINK_MIN <= s.e1 + 1e-6; t += 1.25) tp.push(t);
+        const c = COL_HALF + 0.01, tp: number[] = []; for (let t = s.e0 + LINK_MIN; t + RAMP_LEN + LINK_MIN <= s.e1 + 1e-6; t += 1.25) tp.push(t);
         for (const x of ln) for (const w of [LINK_W, LINK_MIN]) tp.push(x + c + w, x - c - w - RAMP_LEN);
-        for (const t of tp) {
+        // shu tomondagi qator ortida devorgacha boʻsh tasma qolsa — rampa oʻsha yerda: qatordan faqat ikki oʻtish joyi ketadi
+        const back = depth(i, sd);
+        for (const v of back > 0 ? [s.hw + rw / 2, s.hw + back + rw / 2 + TOL] : [s.hw + rw / 2]) for (const t of tp) {
           if (t < s.e0 || t + RAMP_LEN > s.e1) continue;
-          const E1 = at(s, t, v), q = rectAlong(E1, s.u, RAMP_LEN, rw); if (!inRing(q, A) || HB.hits(q, TOL).length) continue;
-          put(E1, s.u, q, () => leadFrom(E1, [-s.u[0], -s.u[1]], o.down.lanes, [q]), () => leadFrom(at(s, t + RAMP_LEN, v), s.u, o.down.lanes, [q]));
+          const E1 = at(s, t, sd * v), q = rectAlong(E1, s.u, RAMP_LEN, rw); if (!inRing(q, A) || HB.hits(q, TOL).length || (v > s.hw + rw / 2 && SB.hits(q, TOL).length)) continue;
+          put(E1, s.u, q, () => leadFrom(E1, [-s.u[0], -s.u[1]], o.down.lanes, [q]), () => leadFrom(at(s, t + RAMP_LEN, sd * v), s.u, o.down.lanes, [q]));
         }
       }
     });
