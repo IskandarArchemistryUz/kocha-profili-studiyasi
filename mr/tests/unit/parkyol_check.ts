@@ -92,17 +92,18 @@ export function reach(A: XY[], P: PlanLike, atGrade: boolean, W = 3): Reach {
   return { stalls, ends };
 }
 
-export interface Dead { /** boshi berk qismda, halqadan > 10 m */ far: number; /** shundan aylanib olish joyi yoʻq */ noTurn: number; max: number }
+export interface Dead { /** boshi berk qismda, halqadan > 10 m */ far: number; /** shundan aylanib olish joyi yoʻq */ noTurn: number; max: number; /** noTurn joylarining raqamlari */ who: number[] }
 /**
  * Boshi berk yoʻlak: joy oldidagi yoʻl 6,7 m radiusda kesilsa, rampaga ikki tomondan chiqib boʻladimi (halqa). Boʻlmasa va orqasida ham
- * halqa boʻlmasa — boshi berk qism; halqagacha 10 m dan uzoq joylar sanaladi, shu qismda aylanib olish joyi (turns) bor-yoʻqligi bilan.
+ * halqa boʻlmasa (ikki halqa orasidagi oʻtuvchi yoʻl emas) — boshi berk qism; halqa yoki oʻtuvchi yoʻldan 10 m dan uzoq joylar sanaladi,
+ * shu qismda aylanib olish joyi (turns) bor-yoʻqligi bilan.
  */
 export function deadEnds(A: XY[], P: PlanLike, atGrade: boolean): Dead {
   const g = new Grid(A, 1), M = new Uint8Array(g.nx * g.ny), RB = 6.7, nb = N8(g.nx), R = rampsOf(P);
   for (const q of P.aisles) g.fill(M, q, 1, 0.06);
   for (const q of [...P.cores, ...R.flatMap(r => r.quads)]) g.fill(M, q, 0);
   const cells: number[] = []; for (let k = 0; k < M.length; k++) if (M[k]) cells.push(k);
-  if (!cells.length) return { far: 0, noTurn: 0, max: 0 };
+  if (!cells.length) return { far: 0, noTurn: 0, max: 0, who: [] };
   const lab = new Int32Array(M.length).fill(-1), size: number[] = [];
   for (const k0 of cells) { if (lab[k0] >= 0) continue; const id = size.length, st = [k0]; lab[k0] = id; let n = 0; while (st.length) { const k = st.pop()!; n++; for (const o of nb) { const j = k + o; if (M[j] && lab[j] < 0) { lab[j] = id; st.push(j); } } } size.push(n); }
   const big = size.indexOf(Math.max(...size)), B = cells.filter(k => lab[k] === big), pt = new Map(B.map(k => [k, g.c(k)]));
@@ -117,7 +118,10 @@ export function deadEnds(A: XY[], P: PlanLike, atGrade: boolean): Dead {
     const left = new Set(ring); let arcs = 0; for (const r0 of ring) { if (!left.delete(r0)) continue; let n = 1; const st = [r0]; while (st.length) { const a = st.pop()!; for (const o of nb) if (left.delete(a + o)) { n++; st.push(a + o); } } if (n >= 4) arcs++; }
     return arcs >= 2;
   };
-  const LP = B.filter(k => k % g.nx % 2 === 0 && Math.floor(k / g.nx) % 2 === 0).filter(loop), src = LP.length ? LP : tgt;
+  const SM = B.filter(k => k % g.nx % 2 === 0 && Math.floor(k / g.nx) % 2 === 0), L0 = SM.filter(loop), isL = new Set(L0);
+  // oʻtuvchi yoʻl: kesilsa narigi halqa rampadan uziladi — u ikki tomonga ochiq, boshi berk emas
+  const thru = L0.length ? SM.filter(k => { if (isL.has(k)) return false; flood(k); const c = pt.get(k)!; return L0.some(l => seen[l] !== stamp && dist(pt.get(l)!, c) > RB); }) : [];
+  const LP = [...L0, ...thru], src = LP.length ? LP : tgt;
   const DL = new Float64Array(M.length).fill(Infinity), H: [number, number][] = src.map(k => [0, k]); for (const k of src) DL[k] = 0;
   // eng yaqin halqadan yoʻl masofasi (Dijkstra, kichik toʻr — saralangan navbat oʻrniga chelaklar)
   { const bk: number[][] = [H.map(x => x[1])]; for (let b = 0; b < bk.length; b++) for (let q = 0; q < (bk[b]?.length ?? 0); q++) { const k = bk[b][q]; if (Math.floor(DL[k] * 2) !== b) continue; for (let o = 0; o < 8; o++) { const j = k + nb[o], d = DL[k] + (o < 4 ? 1 : Math.SQRT2); if (lab[j] === big && d < DL[j] - 1e-9) { DL[j] = d; const t = Math.floor(d * 2); while (bk.length <= t) bk.push([]); bk[t].push(j); } } } }
@@ -126,11 +130,10 @@ export function deadEnds(A: XY[], P: PlanLike, atGrade: boolean): Dead {
   // boshi berk qismlar (halqadan > 4 m kataklar) va ulardagi aylanib olish joylari
   const reg = new Int32Array(M.length).fill(-1); let nr = 0; for (const k0 of B) { if (reg[k0] >= 0 || E(k0) <= 4) continue; const st = [k0]; reg[k0] = nr; while (st.length) { const a = st.pop()!; for (const o of nb) { const j = a + o; if (lab[j] === big && reg[j] < 0 && E(j) > 4) { reg[j] = nr; st.push(j); } } } nr++; }
   const has = new Set((P.turns ?? []).map(q => reg[nearest(cen(q))]));
-  let far = 0, noTurn = 0, max = 0; const memo = new Map<number, boolean>();
-  for (const s of P.stalls) {
+  let far = 0, max = 0; const who: number[] = [];
+  for (const [i, s] of P.stalls.entries()) {
     const f = frontOf(s, P.aisles); if (!f) continue; const k = nearest([f.m[0] + f.n[0] * 2.5, f.m[1] + f.n[1] * 2.5]); if (E(k) <= 4 || DL[k] <= 10) continue;
-    let br = memo.get(k); if (br == null) { flood(k); const c = pt.get(k)!; br = LP.some(l => seen[l] !== stamp && dist(pt.get(l)!, c) > RB); memo.set(k, br); }
-    if (br) continue; far++; max = Math.max(max, DL[k]); if (!has.has(reg[k])) noTurn++;
+    far++; max = Math.max(max, DL[k]); if (!has.has(reg[k])) who.push(i);
   }
-  return { far, noTurn, max: Math.round(max * 10) / 10 };
+  return { far, noTurn: who.length, max: Math.round(max * 10) / 10, who };
 }
