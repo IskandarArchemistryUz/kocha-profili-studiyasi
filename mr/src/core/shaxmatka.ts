@@ -263,7 +263,7 @@ export function shxSheet(doc: Project, plans: SecPlan[], o: ShxOpts, tr: (s: str
           const V = floorVariant(pl.layout.plan, floorTypeOf(pl, tf.f), pl.layout.mods, doc.settings.aptSize ?? 'M'), FI = floorInsol(V, pl.layout.mods, m => ins(pl.bid, tf.f, m));
           tint = { fill: FI.apts.map(a => ST_FILL[a.status]), stroke: FI.apts.map(a => ST_COL[a.status]), sub: FI.apts.map(a => (a.status === 'na' ? '—' : `${a.ok}/${a.need} ${a.status === 'ok' ? '✓' : '✗'}`)) };
         }
-        const P = floorPlanSvg(pl, { scale: 100, dims: false, title: '', floor: tf.f, bare: true, num: true, ...opt(pl), ...(tint ? { tint } : {}) });
+        const P = floorPlanSvg(pl, { scale: 100, lab: 0.85, dims: false, title: '', floor: tf.f, bare: true, num: true, ...opt(pl), ...(tint ? { tint } : {}) });
         let dots = '';
         if (o.insol && ins) for (let m = 0; m < pl.layout.mods.length; m++) {
           const hv = ins(pl.bid, tf.f, m); if (hv == null) continue;

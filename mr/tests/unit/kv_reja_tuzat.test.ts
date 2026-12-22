@@ -54,7 +54,7 @@ describe('kvartira rejalari tuzatishlari (07.11)', () => {
   }, 300_000);
   it('chizma: sayoz kiyimxona — devor shkafi belgisi; kirish eshigi yoyi kvartira ichida', () => {
     const L = sec(rect(45, 15)), pl = { bid: 'x', ring: rect(45, 15), layout: L, f0: 0, f1: 9, z0: 0, halfDepth: 7.5 } as never;
-    const svg = (floorPlanSvg(pl, { scale: 60, dims: false, title: 't', floor: 4 } as never) as unknown as { svg: string }).svg;
+    const svg = (floorPlanSvg(pl, { scale: 60, dims: false, title: 't', floor: 4, inner: true } as never) as unknown as { svg: string }).svg;
     expect(svg).toContain('data-shkaf');
   }, 60_000);
 });
