@@ -69,7 +69,7 @@ body.ren-body-page{overflow:hidden;font-size:14px;line-height:1.45}
 /* ——— markaz ——— */
 .ren-stage{position:relative;flex:1;min-width:0;border-radius:var(--r-panel);background:var(--fill);overflow:hidden;box-shadow:0 0 0 .5px var(--hairline)}
 .ren-frame{position:absolute;inset:60px 16px 64px;display:grid;place-items:center;min-height:0}
-.ren-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.ren-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .ren-top{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ren-top .chip.big{height:32px;padding:0 12px;font-size:13px;background:var(--glass);box-shadow:var(--sh-card)}
 .ren-top .seg{width:auto}.ren-top .seg button{padding:0 12px}
@@ -125,14 +125,14 @@ body.ren-body-page{overflow:hidden;font-size:14px;line-height:1.45}
 .ren-vh .nm{display:flex;flex-direction:column;min-width:0}
 .ren-vh .nm b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}
 .ren-vh .seg{width:auto}.ren-vh .seg button{padding:0 10px}
-.ren-vb{position:absolute;top:76px;left:12px;right:12px;bottom:12px;display:flex;gap:12px}
-.ren-vstage{flex:1;min-width:0;border-radius:var(--r-panel);background:var(--fill);display:grid;place-items:center;padding:16px;overflow:hidden}
+.ren-vb{position:absolute;inset:var(--sd-h,52px) 0 0;display:flex}
+.ren-vstage{flex:1;min-width:0;display:grid;place-items:center;padding:20px 24px;overflow:hidden}
 .ren-vstage>.ren-img{max-height:calc(100vh - 140px)}
 .ren-yon{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;align-items:center}
 .ren-yon figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:center}
 .ren-yon img{max-width:100%;max-height:calc(100vh - 180px);object-fit:contain;border-radius:6px}
 .ren-yon figcaption{font-size:12px;font-weight:600;color:var(--muted)}
-.ren-va{width:320px;flex:none;padding:16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.ren-va{width:320px;flex:none;padding:18px 20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;border-left:1px solid var(--sd-l,var(--hairline));border-radius:0!important;background:var(--sd-qo,var(--surface))!important;box-shadow:none!important}
 .ren-va h3{margin:0;font-size:15px;font-weight:600}
 .ren-va dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}
 .ren-va dt{color:var(--muted)}.ren-va dd{margin:0}
@@ -150,23 +150,18 @@ body.ren-body-page{overflow:hidden;font-size:14px;line-height:1.45}
 /* kattalashtirish tugmalari qoʻshildi — planshetda (≤ 1180 px) sarlavha siqiladi */
 .ren-vh .nm code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ren-vh #vUp button{padding:0 8px;font-variant-numeric:tabular-nums}
+@media (max-width:760px){.ren-vb{flex-direction:column;overflow-y:auto}.ren-vstage{flex:none;padding:12px}.ren-vstage>.ren-img{max-height:46vh}.ren-va{width:auto;overflow:visible;border-left:0;border-top:1px solid var(--sd-l,var(--hairline))}}
 @media (max-width:1180px){.ren-vh .nm b{max-width:180px}.ren-vh .nm code{max-width:180px}.ren-vh #vMode{grid-auto-columns:auto;flex:none}.ren-vh #vMode button{padding:0 8px}.ren-vh .btn-sm{padding-inline:8px}}
 .ren-va .ren-upm{display:flex;margin-bottom:6px}.ren-va .ren-upm button{flex:1}.ren-va .ren-up{display:flex;gap:8px;align-items:center}.ren-va .ren-up .seg{flex:1}.ren-va .ren-up .seg button{flex:1}
 
-/* ===== 4-bosqich (14.11): Render — kanvas «UI-Render»: grafit fon, oltin aksent, tanlangan = oltin halqa + yengil nur ===== */
-#ren{--gold:255,197,61;--gold-ink:#ffd66b;--gold-btn:#ffd27a;--gold-btn-ink:#1a1408}
-:root:not([data-theme="dark"]) #ren{--gold:192,138,30;--gold-ink:#8a5a00;--gold-btn:#f0b323;--gold-btn-ink:#141414}
-[data-theme="dark"]{--bg:#0e0e0d;--surface:#161615;--grouped:#1c1c1a;--fill:#232321;--fill-2:#2c2c29;--glass:rgba(22,22,21,.86)}
-#ren .seg button[aria-pressed="true"],#ren .ren-chips button[aria-pressed=true],#ren .tile[aria-pressed=true]{background:rgba(var(--gold),.12);color:var(--gold-ink);font-weight:600;box-shadow:inset 0 0 0 1px rgba(var(--gold),.75),0 0 16px -6px rgba(var(--gold),.7)}
-#ren .ren-src .pick[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px rgba(var(--gold),.85),0 0 18px -8px rgba(var(--gold),.8)}
-#ren .ren-gal button[aria-pressed=true]{box-shadow:inset 0 0 0 2px rgba(var(--gold),.9),0 0 18px -6px rgba(var(--gold),.8)}
-#ren .btn-primary{background:var(--gold-btn);color:var(--gold-btn-ink);box-shadow:0 0 0 .5px rgba(var(--gold),.6),0 10px 28px -12px rgba(var(--gold),.75)}
-#ren .btn-primary:hover:not(:disabled){background:color-mix(in srgb,var(--gold-btn) 88%,#fff)}
-#ren .btn-primary:disabled{background:var(--fill);color:var(--muted);box-shadow:none}
-#ren .eko .svc a.on{box-shadow:inset 0 0 0 1px rgba(var(--gold),.7),0 0 14px -6px rgba(var(--gold),.7)}
-/* 14.11 (egasi): fon (quyosh nurlari) butun sahifa orqasida — sahna yarim shaffof, nur xira va toʻqroq */
-#ren .ren-stage{background:color-mix(in srgb,var(--fill) 62%,transparent)}
-[data-theme="dark"] #ren .ren-stage{background:color-mix(in srgb,var(--fill) 55%,transparent)}
+/* ===== rang: asosiy tugma oltin, tanlangani — siyoh (22.12: hamma xizmatda bir xil) ===== */
+#ren{--gold:255,197,61;--gold-ink:#ffd66b;--gold-btn:#ffd27a;--gold-btn-ink:#1a1408;--nur:255,197,61}
+:root:not([data-theme="dark"]) #ren{--gold:192,138,30;--gold-ink:#8a5a00;--gold-btn:#f0b323;--gold-btn-ink:#141414;--nur:214,146,12}
+#ren .ren-src .pick[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+#ren .ren-gal button[aria-pressed=true]{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
+#ren .btn-primary{background:var(--gold-btn);color:var(--gold-btn-ink);box-shadow:none}
+#ren .btn-primary:hover:not(:disabled){background:color-mix(in srgb,var(--gold-btn) 86%,#fff)}
+#ren .btn-primary:disabled{background:var(--fill);color:var(--muted)}
 /* 20.11 (PR-P): personajlar tanlovi */
 .ren-ppl{display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:var(--r-tile);background:var(--grouped)}
 .ren-pplg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:300px;overflow-y:auto}

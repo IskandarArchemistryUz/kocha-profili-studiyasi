@@ -35,7 +35,7 @@ html.sodda .gx.ch .seg button[aria-pressed=true]{background:var(--cz-clay);color
 html.sodda #ks .chipb[aria-pressed=true]{background:var(--ks-clay);color:var(--ks-ink)}
 html.sodda #ks .eko .svc a.on{box-shadow:none}
 html.sodda #ks .mtab[aria-pressed=true]{box-shadow:none!important}
-html.sodda :is(#joy,#ren,#bg) .seg button[aria-pressed=true],html.sodda :is(#joy,#ren) .rs-sty[aria-pressed=true]{box-shadow:none}
+html.sodda :is(#joy,#ren,#bg) .seg button[aria-pressed=true]{box-shadow:none}
 html.sodda :is(#joy,#ren,#bg) .btn-primary,html.sodda :is(#joy,#ren,#bg) .btn-primary:hover{box-shadow:none}
 /* plitka va qatorlar */
 html.sodda .tile:not([aria-pressed=true]){background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}
@@ -73,7 +73,7 @@ html.sodda .eko .svc em.beta,html.sodda header.eko .eko-svc em.beta{display:none
 html.sodda .mr-back:has(.nm:not(:empty))>span:not(.nm){display:none}html.sodda .mr-back .nm{display:block;max-width:200px;color:var(--ink)}
 @media (max-width:1180px){html.sodda .mr-back .nm{max-width:120px}}
 /* sarlavhaga sigʻmasa navbat bilan qisqaradi (sodda.js · sarlavha) */
-html.sodda[data-sd-tor="1"] .mr-back .nm{max-width:110px}html.sodda:is([data-sd-tor="2"],[data-sd-tor="3"]) .mr-back>span{display:none!important}html.sodda[data-sd-tor="3"] #ks .eko .svc a.on{font-size:0;gap:0}
+html.sodda[data-sd-tor="1"] .mr-back .nm{max-width:110px}html.sodda:is([data-sd-tor="2"],[data-sd-tor="3"]) .mr-back>span{display:none!important}html.sodda[data-sd-tor="3"] :is(#ks,#ren) .eko .svc a.on{font-size:0;gap:0}
 /* sarlavha 99 % — toʻla shaffofmas boʻlsa, Chrome tagidagi xarita kanvasini kesib, pastda boʻsh tasma qoldiradi */
 @media (min-width:761px){
 html.sodda .eko.glass,html.sodda header.eko,html.sodda #bgTop.top{top:0;left:0;right:0;height:var(--sd-h);margin:0;padding:0 12px 0 14px;border-radius:0;background:color-mix(in srgb,var(--bg) 99%,transparent);box-shadow:none;border-bottom:1px solid var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -136,12 +136,8 @@ html.sodda #bg .panel.sp>.sp-body{padding:4px 24px 16px}html.sodda #bg .panel.sp
 html.sodda #bg .mapctl{top:calc(var(--sd-h) + 12px)}html.sodda #bg .bg-status{top:calc(var(--sd-h) + 12px)}
 html.sodda #bg .bg-toolsw{left:calc(56px + 336px + 16px)}
 html.sodda #bg .glassbar:not(#bgTop),html.sodda #bg .maplegend{border-radius:12px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l)}
-/* Render */
-html.sodda #ren .rs-body{top:calc(var(--sd-h) + 12px)}html.sodda #ren .ren-body,html.sodda #ren .ren-vb{top:calc(var(--sd-h) + 12px)}
-html.sodda #ren .rs-card{border-radius:12px;background:transparent;box-shadow:none}html.sodda #ren .rs-card .im{border-radius:12px;overflow:hidden}
-html.sodda #ren .rs-card .tx{padding-left:0;padding-right:0}html.sodda #ren .rs-card .tg{display:none}
-html.sodda #ren .rs-cmp{border-radius:16px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l)}
-html.sodda #ren .rs-chip{background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda #ren .rs-chip:hover{background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l2)}
+/* Render (yangi koʻrinishi — src/render/sodda.css) */
+html.sodda #ren .ren-body{top:calc(var(--sd-h) + 12px)}
 /* Binokor */
 html.sodda[data-sd=bin] body>header{margin:0;height:var(--sd-h);padding:0 12px;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--sd-l)}
 html.sodda[data-sd=bin] :is(#m-model,#m-param,#m-chizma){gap:0;padding:0}

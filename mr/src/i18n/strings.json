@@ -10843,6 +10843,13 @@
 "Uchastka, hajm, xarajat, sotuv va foyda — tez texnik-iqtisodiy asoslash.": ["","Site, massing, cost, sales and profit — a quick feasibility study.","Участок, объёмы, затраты, продажи и прибыль — быстрое ТЭО."],
 "Koʻchalar, dahalar, yashillik, hajmlar, quyosh va ShNQ tekshiruvi.": ["","Streets, blocks, greenery, massing, sun and ShNQ check.","Улицы, кварталы, озеленение, объёмы, солнце и проверка ШНК."],
 "Boʻlaklar, daraxtlar, velo va trotuar — ShNQ 2.07.01-23 nazorati bilan.": ["","Lanes, trees, bike lanes and sidewalks — checked against ShNQ 2.07.01-23.","Полосы, деревья, велодорожки и тротуары — с проверкой по ШНК 2.07.01-23."],
-"Aholi, xizmat radiuslari, relyef va issiqlik tahlili.": ["","Population, service radii, terrain and heat analysis.","Население, радиусы обслуживания, рельеф и тепловой анализ."]
+"Aholi, xizmat radiuslari, relyef va issiqlik tahlili.": ["","Population, service radii, terrain and heat analysis.","Население, радиусы обслуживания, рельеф и тепловой анализ."],
+"Harakatni tasvirlang (ixtiyoriy)": ["","Describe the motion (optional)","Опишите движение (необязательно)"],
+"Nimani oʻzgartiramiz?": ["","What should change?","Что меняем?"],
+"Kayfiyat (ixtiyoriy)": ["","Mood (optional)","Настроение (необязательно)"],
+"Tavsif yozing yoki «/» bosing": ["","Describe it or press «/»","Опишите или нажмите «/»"],
+"Realizm ×3": ["","Realism ×3","Реализм ×3"],
+"odam, daraxt, mashina haqiqiy · 2–4 daqiqa": ["","lifelike people, trees, cars · 2–4 min","живые люди, деревья, машины · 2–4 минуты"],
+"Realizm: rasm boʻlaklab qayta chizilmoqda… (2–4 daqiqa)": ["","Realism: redrawing the image tile by tile… (2–4 min)","Реализм: изображение перерисовывается по частям… (2–4 минуты)"]
 }
 }

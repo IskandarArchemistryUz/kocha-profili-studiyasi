@@ -119,7 +119,7 @@
   }
 
   /* bitta qatorda izoh va qiymat aralash boʻlsa, faqat izoh boʻlagi yashirinadi */
-  var BOLAK = [['.rs-card .tx>span', /^(.*· )(\d[^·]*|bepul|free|бесплатно|gratis|grátis|gratuit|pulsuz|безкоштовно|ücretsiz|тегін)$/, 1], ['#ks .lbl', /^(.+?)( · [\d.][\d.–-]*)$/, 2], ['#ks .lim>span', /^(.+?)( \([\d.]+\))$/, 2], ['#rsStyles .hd>span', /^(\d+ \S+)( · .*)$/, 2], ['#rsStart>p', /^([^.]+\.)( .*)$/, 2], ['#hint', /^([^.·]{8,})([.·] .*)$/, 2], ['.bg-note', /^([^—]+?)( — .*)$/, 2, /^Xaritada /], ['[data-sd=dk] #card>.lead', /^([^.]{12,}\.)( .+)$/, 2], ['.kt-hint', /^(\s*[^.]+\.)( .+)$/, 2], ['.pw-card .meta,.bkp-t,.dkw-t,.home .card>.t-small', /^([^\d·]+: )(\d.*)$/, 1]];
+  var BOLAK = [['.rs-card .tx>span', /^(.*· )(\d[^·]*|bepul|free|бесплатно|gratis|grátis|gratuit|pulsuz|безкоштовно|ücretsiz|тегін)$/, 1], ['#ks .lbl', /^(.+?)( · [\d.][\d.–-]*)$/, 2], ['#ks .lim>span', /^(.+?)( \([\d.]+\))$/, 2], ['#hint', /^([^.·]{8,})([.·] .*)$/, 2], ['.bg-note', /^([^—]+?)( — .*)$/, 2, /^Xaritada /], ['[data-sd=dk] #card>.lead', /^([^.]{12,}\.)( .+)$/, 2], ['.kt-hint', /^(\s*[^.]+\.)( .+)$/, 2], ['.pw-card .meta,.bkp-t,.dkw-t,.home .card>.t-small', /^([^\d·]+: )(\d.*)$/, 1]];
   function bolak(e, re, k, uz) {
     if (e.querySelector('.sd-b') || e.closest(MAKET) || (uz && !uz.test(asl(e.textContent)))) return; var n = [].filter.call(e.childNodes, function (c) { return c.nodeType === 3 && c.nodeValue.trim(); })[0], m = n && n.nodeValue.replace(/\s+/g, ' ').match(re), u; if (!m) return;
     u = til() !== 'uz' && asl(n.nodeValue).match(re); e.sdOz = u ? u[3 - k].trim() : '';   /* ochiq qolgan boʻlakning oʻzbekchasi */
@@ -223,19 +223,19 @@
   function nuqta(e) { var a = e.target.closest && e.target.closest('.eko :is(.svc,.eko-svc) a:not(.on)'); if (!a) return; var c = a.cloneNode(true); [].forEach.call(c.querySelectorAll('em,i'), function (x) { x.remove(); }); a.setAttribute('data-nm', c.textContent.trim()); a.removeAttribute('title'); }
   D.addEventListener('pointerover', nuqta, { passive: true }); D.addEventListener('focusin', nuqta);
 
-  /* Koʻchasoz: ish turlari sarlavhaning oʻrtasida turadi. Loyiha ochiq yoki til uzun boʻlsa — avval boʻsh joyga suriladi, sigʻmasa
+  /* Koʻchasoz ish turlari va Renderdagi «Sahna / Taxta» sarlavhaning oʻrtasida turadi. Loyiha ochiq yoki til uzun boʻlsa — avval boʻsh joyga suriladi, sigʻmasa
      navbat bilan qisqaradi: 1 — loyiha nomi kalta, 2 — faqat strelka, 3 — xizmatning oʻz nomi. Toʻliq nomlar tugma ustida chiqadi. */
   var tor = 0, olcham = window.ResizeObserver && new ResizeObserver(sarlavhaKeyin);
   function sarlavha() {
-    var t = D.querySelector('#ks .mtabs'), n = D.querySelector('#ks .eko .svc'); if (!t || !n || innerWidth < 761) return;
-    var q = n.parentElement.querySelector('.sp~*'), i, w = t.offsetWidth, b, c, x; R.style.removeProperty('--sd-sur');
+    var t = D.querySelector('#ks .mtabs,#ren .rs-modes'), n = D.querySelector(':is(#ks,#ren) .eko .svc'); if (!t || !n || innerWidth < 761) return;
+    var q = n.parentElement.querySelector('.sp~*:not(.rs-modes)'), i, w = t.offsetWidth, b, c, x; R.style.removeProperty('--sd-sur');
     [t, n, q, D.getElementById('mrBack')].forEach(function (e) { if (e && olcham && !e.sdOlcham) { e.sdOlcham = 1; olcham.observe(e); } });   /* loyiha nomi keyinroq keladi */
     for (i = 0; i < 4; i++) {
       R.setAttribute('data-sd-tor', i); b = n.getBoundingClientRect().right + 10; c = (q ? q.getBoundingClientRect().left : innerWidth) - 10;
       if (c - b >= w || i === 3) { x = Math.max(b, Math.min(c - w, (innerWidth - w) / 2)) - (innerWidth - w) / 2; if (Math.abs(x) > 1) R.style.setProperty('--sd-sur', Math.round(x) + 'px'); return; }
     }
   }
-  function sarlavhaKeyin() { if (R.getAttribute('data-sd') !== 'ks' || tor) return; tor = requestAnimationFrame(function () { tor = 0; sarlavha(); }); }
+  function sarlavhaKeyin() { if (!/^(ks|ren)$/.test(R.getAttribute('data-sd')) || tor) return; tor = requestAnimationFrame(function () { tor = 0; sarlavha(); }); }
   addEventListener('resize', sarlavhaKeyin); if (D.fonts && D.fonts.ready) D.fonts.ready.then(sarlavhaKeyin);
 
   /* Binokor · Parametrik: «Namuna: …» toʻqqiz marta takrorlanmaydi — bitta sarlavha, qisqa nomlar */
