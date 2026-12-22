@@ -26,6 +26,8 @@ import { KESIM_OPTS_DEF, kesimDxf, type KesimOpts } from './kesimdxf';
 import { zonesOf, zonesText, zoneSvg, OTHER_C, type Zone } from './zonamap';
 import { initStats } from '../core/stats';
 import '../account/pay';
+import { isDesktop } from '../ui/desktop';
+import { ksRejimQ, ksRejimTanlov, DESK_HIDDEN_MODES } from './rejim';   // 19.12: ?rejim=kesim|tanlov, desktopda Chorraha/muhit yoʻq
 initStats('ks');
 
 type BoardId = 'a' | 'b' | 'c' | 'e' | 'grafika' | 'varaq';
@@ -63,7 +65,9 @@ const READY_VIEWS = new Set([0, 1, 2]);   // B: Kesim, Reja, Aksonometriya (26.1
 const ready = (id: BoardId) => BETA || READY_BOARDS.has(id);
 const SOON = () => tr('Tez orada');
 /** Shablon qiymatlari: tayyor boʻlmagan rejim tugmalariga belgi, B koʻrinishlaridan faqat tayyorlari */
-function gate(v: Record<string, unknown>): Record<string, unknown> {
+function gate(v0: Record<string, unknown>): Record<string, unknown> {
+  // 19.12 (egasi): desktop ilovada Chorraha va Koʻcha muhiti yoʻq
+  const v = isDesktop() && Array.isArray(v0.modes) ? { ...v0, modes: (v0.modes as { k: string }[]).filter(m => !DESK_HIDDEN_MODES.has(m.k)) } : v0;
   if (BETA) return v;
   const o = { ...v };
   /* Mikromodel saytda umuman koʻrinmaydi (Iskandar, 10:24: «alohida takomillashtiramiz, keyin chiqaramiz») */
@@ -101,7 +105,7 @@ const SERVICES: { id: string; name: string; href: string; color: string; cur?: b
   { id: 'ks', name: 'Koʻchasoz', href: svcHref('./kochasoz.html'), color: 'var(--svc-ks)', cur: true },
   { id: 'joy', name: 'Joyshunos', href: svcHref('./joyshunos.html'), color: 'var(--svc-joy)' },
   { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)' },
-  { id: 'dk', name: 'Dizayn-kod', href: SL.dk, color: 'var(--svc-dk)' },
+  ...(isDesktop() ? [] : [{ id: 'dk', name: 'Dizayn-kod', href: SL.dk, color: 'var(--svc-dk)' }]),   // 19.12: desktopda Dizayn-kod yoʻq
   { id: 'chz', name: 'Chizmadon', href: SL.chz, color: 'var(--svc-chz)' },
 ];
 
@@ -199,6 +203,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && fileOpen) 
 function route(): { id: BoardId } {
   if (EMBED) return { id: 'b' };
   const m = /^#\/(a|b|c|e|grafika|varaq)\b/.exec(location.hash), id = (m?.[1] as BoardId) ?? 'b';
+  if (isDesktop() && id === 'c') return { id: 'b' };   // 19.12: desktopda Chorraha yoʻq
   return { id: ready(id) ? id : 'b' };
 }
 function go(id: BoardId): void { location.hash = `#/${id}`; }
@@ -559,3 +564,10 @@ onLang(() => { renderHeader(); current?.m.render(); document.documentElement.lan
 onTheme(() => renderHeader());
 document.documentElement.lang = getLang();
 void show();
+// 19.12: «Nima qilasiz?» — rejim tanlovi (ishga tushirish oynasidan yoki havoladan)
+if (ksRejimQ() === 'tanlov' && !EMBED) ksRejimTanlov(r => {
+  if (r === 'kesim') go('b');
+  else if (r === 'chorraha') go('c');
+  else if (BETA) go('a');
+  else void import('./totarmoq').then(m => m.openTarmoq(ctxProject(), toast));
+});

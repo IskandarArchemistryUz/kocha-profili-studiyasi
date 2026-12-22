@@ -2,6 +2,7 @@
  * Render studiyasi manbalari va natijalari — umumiy IndexedDB keshida («archemistry-mr» → cache).
  * Boshqa xizmatlar `sendToRender()` bilan rasm yoki model yuboradi va render.html ochiladi.
  */
+import { openSvc } from '../ui/desktop';
 import { cacheGet, cachePut } from '../storage/db';
 import { scoped } from '../core/projctx';
 import type { Subject } from './providers';
@@ -81,7 +82,7 @@ export async function sendToRender(s: Omit<RenderSrc, 'id' | 't'>, href = './ren
   if (!s.w && typeof Image !== 'undefined') { const im = new Image(); im.src = s.img; try { await im.decode(); s = { ...s, w: im.naturalWidth, h: im.naturalHeight }; } catch { /* oʻlchamsiz */ } }
   const it: RenderSrc = { ...s, id: uid('s'), t: new Date().toISOString() };
   const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [it, ...box].slice(0, 10));
-  location.href = `${href}#/s/${it.id}`;
+  openSvc('ren', `${href}#/s/${it.id}`);   // 19.12: desktopda — Render oʻz oynasida
 }
 
 /**
@@ -105,5 +106,5 @@ export async function sendSetToRender(list: Omit<RenderSrc, 'id' | 't'>[], href 
     items.push({ ...s, id: uid('s'), t: new Date().toISOString() });
   }
   const box = (await cacheGet<RenderSrc[]>(K_INBOX)) ?? []; await cachePut(K_INBOX, [...items, ...box].slice(0, Math.max(10, items.length)));   // 16.12 (saytda sinov): 12 kadrli toʻplamda oxirgi 2 kadr (kesim, akso) kesilib qolardi
-  location.href = `${href}#/t/${items.map(x => x.id).join(',')}`;
+  openSvc('ren', `${href}#/t/${items.map(x => x.id).join(',')}`);
 }

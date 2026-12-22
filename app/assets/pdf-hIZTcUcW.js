@@ -1,1 +1,0 @@
-export{r as svgPdf}from"./pdf-0hlUMoS_.js";

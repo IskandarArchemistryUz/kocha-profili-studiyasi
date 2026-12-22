@@ -1,0 +1,1 @@
+function e(){return typeof window<`u`&&!!window.__ARCHEMISTRY_DESKTOP__}function t(t,n){e()&&!n.startsWith(`#`)?window.open(new URL(n,location.href).href,`lab-${t}`):location.href=n}export{t as n,e as t};

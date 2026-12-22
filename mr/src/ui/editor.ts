@@ -62,6 +62,8 @@ import { h, IC, icl, svgIcon, fmt, toast, download } from './dom';
 import { longList, llState, type LLItem } from './longlist';
 import { clampLong } from './clamp';
 import { STEPS, BUILT_PHASE, type StepDef } from './steps';
+import { getRejim, stepIn, rejimEl } from './rejim';
+import { openSvc, isDesktop } from './desktop';
 import { siteAccess, accessVerdict, type Access } from '../core/access';
 const HAJM = () => STEPS.find(x => x.id === 'hajm')!;
 import { tr, tf, getLang, setLang, setCite, type Lang } from '../i18n';
@@ -553,6 +555,7 @@ export class Editor {
     // xizmat tablari: panel chizilgach, oʻlcham / shrift oʻzgarganda sigʻishi qayta oʻlchanadi (til almashsa panel qaytadan quriladi)
     // oraliq (spacer) kuzatiladi: shrift kech yuklansa yoki matn kengaysa panel eni oʻzgarmaydi, oraliq esa torayadi
     if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => this.fitTabs()); ro.observe(top); const sp = top.querySelector('.spacer'); if (sp) ro.observe(sp); this.off.push(() => ro.disconnect()); }
+    this.renderRejim();
     requestAnimationFrame(() => this.fitTabs());
     if (document.fonts) { void document.fonts.ready.then(() => this.fitTabs()); document.fonts.addEventListener('loadingdone', this.fitTabs); this.off.push(() => document.fonts.removeEventListener('loadingdone', this.fitTabs)); }
     return h('div', { class: 'app' }, top, stage);
@@ -1223,6 +1226,8 @@ export class Editor {
         // 16.12 (egasi: tungi rejimda oq fonda oq yozuv): elementlar menyu uslubida (.menu-col .mi — mavzu ranglari bilan)
         h('div', { class: 'col menu-col' }, ...doc.views.map(v => h('button', { type: 'button', class: 'mi', 'data-ren-view': v.id, onclick: () => { this.closePop(); void this.viewToRender(v); } },
           h('b', {}, v.name), h('span', {}, `${vname(v.mode)}${v.mode === 'persp' ? ` · ${v.lens} mm` : ''} · ${tr(FRAMES.find(f => f.id === v.frame)?.name ?? 'Erkin')}`))),
+          // 19.12 (desktop): Render oynasini shu loyiha bilan, kadrsiz ochish — faqat desktopda (saytdagi tanlov oʻzgarmaydi)
+          isDesktop() ? h('button', { type: 'button', class: 'mi', 'data-ren-view': 'oyna', onclick: () => { this.closePop(); void this.saver.flush().finally(() => openSvc('ren', svcHref('./render.html', doc.id))); } }, h('b', {}, tr('Render oynasini ochish')), h('span', {}, tr('kadrsiz, shu loyiha bilan'))) : '',
           h('button', { type: 'button', class: 'mi', 'data-ren-view': '', onclick: () => { this.closePop(); void this.viewToRender(); } }, h('b', {}, tr('Joriy koʻrinish')), h('span', {}, tr('sahnada hozir koʻringani'))),
           // 16.12 (egasi): sahnadan 6 kanon kamera — kadrlar tasmasi → Render «Rakurslar toʻplami»
           h('button', { type: 'button', class: 'mi', 'data-ren-view': 'toplam', onclick: () => { this.closePop(); void this.rakursToplam(); } }, h('b', {}, `${tr('Rakurslar toʻplami')} · ${tf('${n} kadr', { n: 6 })}`), h('span', {}, tr('koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat'))))));
@@ -6637,10 +6642,21 @@ export class Editor {
     return s.id === 'uchastka' ? !!d.site : s.id === 'hajm' ? d.buildings.length > 0 : s.id === 'kocha' ? d.streets.length > 0 : s.id === 'parsel' ? d.zones.length > 0 : s.id === 'yashil' ? (d.zones.some(z => z.use === 'yashil') || (d.settings.yards && d.buildings.length > 0)) : false;
   }
 
+  /** 19.12 (egasi): Master reja rejimi — «Tezkor TIA», «Dastlabki master reja» yoki toʻliq (ui/rejim.ts); faqat koʻrinish */
+  private rejimSlot = h('span', { class: 'rejimslot' });
+  private renderRejim(): void {
+    this.rejimSlot.replaceChildren(rejimEl(this.store.doc.id, () => {
+      const r = getRejim(this.store.doc.id);
+      if (!stepIn(r, this.step.id)) { const f = STEPS.find(x => stepIn(r, x.id)); if (f) { this.go(f); } }
+      this.renderRejim(); this.renderRail(); this.fitTabs();
+    }));
+  }
   private renderRail(): void {
     const r = this.el.rail; r.replaceChildren();
+    const rj = getRejim(this.store.doc.id), full = !rj || rj === 'toliq';
     STEPS.forEach((s, i) => {
-      if (i === 2 || i === 6 || i === 11) r.append(h('hr'));   // Joy (1–2) · Reja (3–6) · Detal (7–11) · Natija (12)
+      if (!stepIn(rj, s.id)) return;
+      if (full && (i === 2 || i === 6 || i === 11)) r.append(h('hr'));   // Joy (1–2) · Reja (3–6) · Detal (7–11) · Natija (12)
       const lk = this.locked(s), title = tr(s.title);
       const b = h('button', { class: `rb${lk ? ' locked' : ''}`, 'aria-label': `${s.n}. ${title}${lk ? ' — ' + lk : ''}`, title: `${s.n}. ${title}${lk ? '\n' + lk : ''}${this.siteStepOk(s) ? '' : '\n' + tr('Loyihani ochish')}`, 'data-step': s.id, 'data-paid': String(!this.siteStepOk(s)), 'aria-current': s === this.step ? 'step' : null, 'aria-expanded': s === this.step ? this.panelOpen : null, 'data-locked': !!lk, 'data-done': this.done(s), onclick: () => { if (s === this.step && this.panelOpen) { this.panelOpen = false; this.renderRail(); this.renderPanel(); } else this.go(s); } });
       b.append(svgIcon(s.icon), h('span', { class: 'n' }, s.n)); r.append(b);
@@ -6877,7 +6893,7 @@ export class Editor {
     p.replaceChildren(
       h('header', {}, h('div', { class: 'sp-step' }, h('span', {}, tf('${s.n}-qadam / ${t}', { 's.n': s.n, t: STEPS.length })), h('span', { class: 'sp-prog' }, h('i', { style: `width:${Math.round(s.n / STEPS.length * 100)}%` })),
         // 07.12 (qobiq 1b, I3): panelni yigʻish — sahna toʻliq kenglikda; ochish — pastki chapdagi qadam chipi yoki Tab
-        h('button', { type: 'button', class: 'ib sm phide', id: 'panelHide', title: `${tr('Panelni yigʻish')} (Tab)`, 'aria-label': `${tr('Panelni yigʻish')} (Tab)`, onclick: () => this.togglePanel(false) }, svgIcon(IC.back))), h('h2', {}, tr(s.title)), this.owners.mount(s.id, s.n), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
+        h('button', { type: 'button', class: 'ib sm phide', id: 'panelHide', title: `${tr('Panelni yigʻish')} (Tab)`, 'aria-label': `${tr('Panelni yigʻish')} (Tab)`, onclick: () => this.togglePanel(false) }, svgIcon(IC.back))), this.rejimSlot, h('h2', {}, tr(s.title)), this.owners.mount(s.id, s.n), leadEl(tr(s.leadIntl && this.normSet() !== 'UZ' ? s.leadIntl : s.lead))),
       body,
       h('footer', {},
         h('button', { class: 'btn', disabled: !prev, onclick: () => prev && this.go(prev) }, ...icl(IC.back, tr('Oldingi'))),
