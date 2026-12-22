@@ -8,9 +8,9 @@ test('uslublar, portlatilgan qatlamlar, kamera: obyektiv, koʻz sathi, 2 nuqta, 
   await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
   await expect(page.locator('#bldSt')).toContainText('shundan avtomatik');
   await page.click('#stylePop');
-  // 07.12 (R1): uslublar (09.12: +Oq maket) bitta guruhda (styles2.ts)
-  await expect(page.locator('#styleSw [data-style]')).toHaveCount(10);
-  for (const st of ['zona', 'funksiya', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya', 'yengil', 'oqmaket']) {
+  // 07.12 (R1): uslublar (09.12: +Oq maket, 22.12: +Nozik) bitta guruhda (styles2.ts)
+  await expect(page.locator('#styleSw [data-style]')).toHaveCount(11);
+  for (const st of ['zona', 'funksiya', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya', 'yengil', 'oqmaket', 'nozik']) {
     await page.click(`[data-style=${st}]`);
     await expect(page.locator(`[data-style=${st}]`)).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => (window as any).__mr.scene.lookId)).toBe(st);

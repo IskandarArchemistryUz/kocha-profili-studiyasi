@@ -19,7 +19,7 @@ import { korinishVga, korColor, korStat, KOR_COLS, type KorJob, type KorOut } fr
 import { staleGen, spacingIssues } from '../core/spacing';
 import type { Obstacle3 } from '../core/genfix';
 import { reconcileKeep, type KeepCand } from '../core/keep';
-import { Scene3D, STYLES2, FRAMES, LENSES, migrateStyle, type ViewMode, type SceneStyle, type SceneStyle2 } from '../scene/scene';
+import { Scene3D, STYLES2, STYLE_DEFAULT, STYLE_V, startStyle, FRAMES, LENSES, type ViewMode, type SceneStyle, type SceneStyle2 } from '../scene/scene';
 import { autosave, exportJSON, cachePut, cacheGet, putProject, getLayerData, putLayerData, deleteLayerData, type AutoSaver } from '../storage/db';
 import { parseTopo, planTopo, mergeTopo, fitXyz, fitFromCity, cityFitOf, topoCrsLabel, TOPO_ACCEPT, type TopoMeta, type PlanLine } from '../core/topo';
 import { openTopoFit, cityMem, rememberCity } from './topofit';
@@ -680,18 +680,18 @@ export class Editor {
   }
 
   /**
-   * Sahna uslubi (07.12, R1 — topshiriq claude/topshiriq-renderer-uslublar-07-12.md): 8 uslub (`scene/styles2.ts`), sukut — Yengil.
-   * Eski tanlov (`albom`, `rangli`, `arctic`, `funksiya`, `minimal`) yangisiga koʻchiriladi (`migrateStyle`). Tungi mavzuda sahna
+   * Sahna uslubi (07.12, R1 — topshiriq claude/topshiriq-renderer-uslublar-07-12.md): uslublar jadvali — `scene/styles2.ts`, sukut — Nozik (egasi qarori, 22.12; avval Yengil).
+   * Eski tanlov (`albom`, `rangli`, `arctic`, `funksiya`, `minimal`) yangisiga koʻchiriladi (`startStyle`). Tungi mavzuda sahna
    * avtomatik Studiya, kunduzga qaytsa — oldingi uslub; tunda boshqa uslub tanlansa — shu tun uchun (saqlanmaydi).
    */
-  private stylePref: SceneStyle2 = (() => { try { return migrateStyle(localStorage.getItem('mr-style')); } catch { return 'yengil'; } })();
+  private stylePref: SceneStyle2 = (() => { try { return startStyle(localStorage.getItem('mr-style'), localStorage.getItem('mr-style-v')); } catch { return STYLE_DEFAULT; } })();
   private night = false;
   private nightPick: SceneStyle2 | null = null;
   private get styleEff(): SceneStyle2 { return this.night ? this.nightPick ?? 'studiya' : this.stylePref; }
   private pickStyle(id: SceneStyle2): void { if (this.night) this.nightPick = id; else this.stylePref = id; this.syncFade(); }
   private syncFade(): void {
     this.scene.setLook(this.styleEff);
-    try { localStorage.setItem('mr-style', this.stylePref); } catch { /* */ }
+    try { localStorage.setItem('mr-style', this.stylePref); localStorage.setItem('mr-style-v', STYLE_V); } catch { /* */ }
     document.querySelectorAll('[data-style]').forEach(b => { const on = String((b as HTMLElement).dataset.style === this.styleEff); b.setAttribute('aria-pressed', on); if (b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', on); });
   }
 

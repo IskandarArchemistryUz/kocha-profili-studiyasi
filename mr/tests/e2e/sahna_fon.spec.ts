@@ -1,4 +1,4 @@
-import { test, expect, type Page, type BrowserContext } from './fx';
+import { test, expect, type Page, type BrowserContext, yengilda } from './fx';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -96,7 +96,7 @@ const SIZES = ([[1440, false], [1024, true]] as const).filter(([w]) => !process.
 for (const [w, dark] of SIZES) test(`sahna foni va shablon daraxtlari · ${w}px${dark ? ' · tungi' : ''}`, async ({ page, context }) => {
   test.setTimeout(480_000);
   const tag = `${w}${dark ? 'd' : 'l'}`;
-  await mockNet(context);
+  await mockNet(context); await yengilda(page);
   await page.setViewportSize({ width: w, height: 900 });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
