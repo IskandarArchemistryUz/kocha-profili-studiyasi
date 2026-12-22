@@ -596,6 +596,19 @@ const FRONT: Partial<Record<FurnKind, number>> = { wc: 0.45, sink: 0.45, washer:
 /** 07.12: tekshiruv uchun ichki reja (sof maydon, xonalar soni) — mebelsiz (mebel joylash va yoʻl tekshiruvi eng qimmat qism) */
 let NO_FURN = false;
 export function noFurniture<T>(f: () => T): T { const o = NO_FURN; NO_FURN = true; try { return f(); } finally { NO_FURN = o; } }
+/** mebelsiz hisob natijasi mebelli bilan bitta keshga tushmasin */
+export const furnKey = (): string => NO_FURN ? 'F' : '';
+/**
+ * 22.12 (tezlik): reja TANLASH uchun ichki reja. Mebel qoʻyiladi, lekin yoʻl tekshiruvi (`prune`) oʻtkazilmaydi: u faqat javon, stol, shkaf,
+ * kir mashinasi va xonadagi divanni olib tashlaydi, tanlov esa unitaz va oshxona qatori sigʻganiga qaraydi (`normViol`, zaxira reja).
+ * Shuning uchun tanlov natijasi bir xil, hisob esa bir necha baravar tez (katta T, U shaklda vaqtning 4/5 qismi shu tekshiruvga ketardi).
+ */
+let CHOOSING = false;
+const FIXED_FURN: FurnKind[] = ['bed', 'bed1', 'wc', 'tub', 'shower', 'sink', 'counter'];   // `prune` hech qachon olib tashlamaydi
+function choosing<T>(f: () => T): T { const o = CHOOSING; CHOOSING = true; try { return f(); } finally { CHOOSING = o; } }
+/** `aptInterior` / `aptInteriorK` — faqat xonalar, eshiklar va meʼyor kerak boʻlganda (mebel chizilmaydi) */
+export const pickInterior = (a: RuleApt, mods: FacadeMod[]): AptInterior | null => choosing(() => aptInterior(a, mods));
+export const pickInteriorK = (a: RuleApt, mods: FacadeMod[]): AptInterior | null => choosing(() => aptInteriorK(a, mods));
 function furnish(L: Local, doors: InDoor[], walls: [XY, XY][] = [], aring?: XY[]): Furn[] {
   if (NO_FURN) return [];
   const out: Furn[] = [], boxes: [number, number, number, number][] = [], fboxes: [number, number, number, number][] = [];
@@ -739,7 +752,7 @@ function furnish(L: Local, doors: InDoor[], walls: [XY, XY][] = [], aring?: XY[]
       case 'prixojaya': tryAll(r, P, ['u0', 'u1', 'v0'], 1.0, 0.35, 'shelf'); break;
     }
   }
-  return prune(L, walls, out);
+  return CHOOSING && out.some(f => FIXED_FURN.includes(f.k)) ? out : prune(L, walls, out);
 }
 
 /**
@@ -1167,6 +1180,7 @@ function attachBits(I: AptInterior, bits: XY[][]): AptInterior {
   return { ...I, rooms };
 }
 export function aptInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  if (a.bare) return null;
   if (a.ns === 'UA' && !pnUA()) return withPN('UA', () => aptInterior(a, mods));
   // 07.12: xonalar kontur tashqarisiga chiqqan boʻlsa (kemtikli kvartira — yorugʻlik choʻntagi) — haqiqiy konturga kesiladi
   const A0 = area(a.ring), over = (I: AptInterior) => I.rooms.reduce((t, q) => t + area(q.ring), 0) > A0 * 1.01;
