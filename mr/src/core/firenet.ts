@@ -28,6 +28,27 @@ export function nearR(p: XY, r: XY[], x: number): boolean {
   const m = Math.max(0, x) + 1e-6; if (p[0] < b[0] - m || p[0] > b[2] + m || p[1] < b[1] - m || p[1] > b[3] + m) return false;
   return pointIn(p, [r]) || ringD(p, r) < x;
 }
+/**
+ * 22.12 (tezlik, PR 1098 qoldigʻi): `rs.some(r => nearR(p, r, x))` bilan aynan bir xil, lekin faqat nuqta katagidagi halqalar tekshiriladi
+ * (20 m katak, halqa qutisi GEXP ga kengaytirib joylanadi). x > GEXP yoki halqa kam boʻlsa — oddiy aylanish.
+ */
+const GEXP = 16, GC = 20, GRID = new WeakMap<XY[][], { n: number; m: Map<number, number[]> }>();
+const gk = (X: number, Y: number) => X * 100003 + Y;
+export function nearAny(p: XY, rs: XY[][], x: number): boolean {
+  if (x > GEXP || rs.length < 8) return rs.some(r => nearR(p, r, x));
+  let g = GRID.get(rs);
+  if (!g || g.n !== rs.length) {
+    g = { n: rs.length, m: new Map() };
+    for (let i = 0; i < rs.length; i++) {
+      let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of rs[i]) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); }
+      for (let X = Math.floor((a - GEXP) / GC); X <= Math.floor((c + GEXP) / GC); X++) for (let Y = Math.floor((b - GEXP) / GC); Y <= Math.floor((d + GEXP) / GC); Y++) { const k = gk(X, Y), v = g.m.get(k); if (v) v.push(i); else g.m.set(k, [i]); }
+    }
+    GRID.set(rs, g);
+  }
+  const ids = g.m.get(gk(Math.floor(p[0] / GC), Math.floor(p[1] / GC))); if (!ids) return false;
+  for (const i of ids) if (nearR(p, rs[i], x)) return true;
+  return false;
+}
 const len = (s: Seg) => Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]);
 const dirOf = (s: Seg): XY => { const l = len(s) || 1; return [(s[1][0] - s[0][0]) / l, (s[1][1] - s[0][1]) / l]; };
 
@@ -43,7 +64,7 @@ function cross(s: Seg, q: Seg): number | null {
 export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][], w: number, d: number, skip?: boolean[][], base?: Seg[]): Seg[] {
   const o = d + w / 2;
   const okPt = (q: XY, soft = 0) => pointIn(q, [outer]) && ringD(q, outer) >= w / 2 - 0.05
-    && bld.every(r => !nearR(q, r, o - 0.2 - soft)) && park.every(r => !nearR(q, r, w / 2));
+    && !nearAny(q, bld, o - 0.2 - soft) && park.every(r => !nearR(q, r, w / 2));
   // 1–2) fasad chiziqlari, ruxsat etilgan qismlari
   // (base berilgan boʻlsa — chiziqlar tayyor: past binolar, lowSides)
   let segs: Seg[] = (base ?? []).map(s => { const u = dirOf(s), go = (p: XY, k: number): XY => { let q = p; for (let t = 0.5; t <= o; t += 0.5) { const x: XY = [p[0] + u[0] * t * k, p[1] + u[1] * t * k]; if (!okPt(x)) break; q = x; } return q; }; return [go(s[0], -1), go(s[1], 1)]; });
@@ -109,7 +130,7 @@ export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][],
     const u = dirOf(s), dv: XY = end ? u : [-u[0], -u[1]];
     for (let t = 0.5; t <= 30; t += 0.5) {
       const q: XY = [E[0] + dv[0] * t, E[1] + dv[1] * t];
-      if (!pointIn(q, [outer]) || bld.some(r => nearR(q, r, 1)) || park.some(r => pointIn(q, [r]))) {
+      if (!pointIn(q, [outer]) || nearAny(q, bld, 1) || park.some(r => pointIn(q, [r]))) {
         if (!pointIn(q, [outer]) || ringD(q, outer) < 0.6) { const ns = [...s] as Seg; ns[end] = q; segs[k] = ns; }   // kvartal chetiga (koʻchaga) yetdi
         break;
       }
@@ -122,7 +143,7 @@ export function fireNet(bld: XY[][], tall: boolean[], outer: XY[], park: XY[][],
   const S = w / 2 + 1.6, ends: { e: number; t: number }[] = [];
   for (const sg of segs) for (const E of sg) { let bi = -1, bd = 0.8; for (let i = 0; i < outer.length; i++) { const dd = segD(E, outer[i], outer[(i + 1) % outer.length]); if (dd < bd) { bd = dd; bi = i; } }
     if (bi < 0) continue; const a = outer[bi], b = outer[(bi + 1) % outer.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); ends.push({ e: bi, t: ((E[0] - a[0]) * (b[0] - a[0]) + (E[1] - a[1]) * (b[1] - a[1])) / L }); }
-  const spineOk = (q: XY) => pointIn(q, [outer]) && bld.every(r => !nearR(q, r, 2)) && park.every(r => !pointIn(q, [r]));
+  const spineOk = (q: XY) => pointIn(q, [outer]) && !nearAny(q, bld, 2) && park.every(r => !pointIn(q, [r]));
   for (let ei = 0; ei < outer.length; ei++) {
     const ts = ends.filter(x => x.e === ei).map(x => x.t).sort((x, y) => x - y); if (ts.length < 2) continue;
     const a = outer[ei], b = outer[(ei + 1) % outer.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
@@ -167,7 +188,7 @@ export function joinNet(segs: Seg[], bld: XY[][], outer: XY[], park: XY[][], w: 
   const groups = netGroups;
   const S = segs.slice(), gapB = w / 2 + 5;   // bogʻlovchi cheti devordan ≥ 5 m
   const clear = (a: XY, b: XY) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= l + 0.5; t += 0.5) { const k = Math.min(1, t / (l || 1)), q: XY = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-    if (!pointIn(q, [outer]) || ringD(q, outer) < w / 2 || bld.some(r => nearR(q, r, gapB)) || park.some(r => nearR(q, r, w / 2))) return false; } return true; };
+    if (!pointIn(q, [outer]) || ringD(q, outer) < w / 2 || nearAny(q, bld, gapB) || park.some(r => nearR(q, r, w / 2))) return false; } return true; };
   const free = (p: XY, k: number) => ringD(p, outer) > 1 && !S.some((s, j) => j !== k && segD(p, s[0], s[1]) < 0.6);
   for (let guard = 0; guard < 40; guard++) {
     const G = groups(S); if (new Set(G).size < 2) break;
@@ -186,7 +207,8 @@ export function joinNet(segs: Seg[], bld: XY[][], outer: XY[], park: XY[][], w: 
     if (!best) break;
     // bogʻlovchi boshqa chiziqning uchidan ≤ 5 m narida tushsa — oʻz uchimiz shu tekislikka suriladi (mayda zinapoya qolmasin)
     const { a, b, i } = best, s = S[i], u = dirOf(s), k = s[0] === a ? 0 : s[1] === a ? 1 : -1;
-    const near = k < 0 ? null : S.flatMap((x, j) => (groups(S)[j] === groups(S)[i] ? [] : x.map(e => ({ e, d: (e[0] - b[0]) * u[0] + (e[1] - b[1]) * u[1], h: Math.hypot(e[0] - b[0], e[1] - b[1]) })))).filter(x => x.h > 0.3 && x.h <= 5 && Math.abs(Math.abs(x.d) - x.h) < 0.3).sort((x, y) => x.h - y.h)[0];
+    const G2 = k < 0 ? null : groups(S);   // 22.12 (tezlik): guruhlar bir marta — avval har j uchun ikki marta hisoblanardi (O(n³))
+    const near = !G2 ? null : S.flatMap((x, j) => (G2[j] === G2[i] ? [] : x.map(e => ({ e, d: (e[0] - b[0]) * u[0] + (e[1] - b[1]) * u[1], h: Math.hypot(e[0] - b[0], e[1] - b[1]) })))).filter(x => x.h > 0.3 && x.h <= 5 && Math.abs(Math.abs(x.d) - x.h) < 0.3).sort((x, y) => x.h - y.h)[0];
     if (near) { const a2: XY = [a[0] + u[0] * near.d, a[1] + u[1] * near.d], ns: Seg = k === 0 ? [a2, s[1]] : [s[0], a2]; if (clear(a2, near.e) && clear(a, a2)) { S[i] = ns; S.push([a2, near.e]); continue; } }
     S.push([a, b]);
   }
@@ -278,7 +300,7 @@ export function lowSides(low: XY[][], bld: XY[][], outer: XY[], w: number, ds: n
   let rest = low.map((r, k) => ({ k: bld.indexOf(r) < 0 ? k : bld.indexOf(r), ss: sidesOf(r) })).filter(x => !x.ss.some(byStreet));
   if (!rest.length) return null;
   const skip = bld.map(r => r.map(() => true)), done: Seg[] = [];
-  const okAt = (q: XY, o: number) => pointIn(q, [outer]) && ringD(q, outer) >= w / 2 + 0.5 && bld.every(r => !nearR(q, r, o - 0.25));
+  const okAt = (q: XY, o: number) => pointIn(q, [outer]) && ringD(q, outer) >= w / 2 + 0.5 && !nearAny(q, bld, o - 0.25);
   // mashina shu chiziqqa kira oladimi (core/fireroute.ts: koʻchadan oʻtish orqali, burchak aylanib ham)
   const reach = (T: Seg): boolean => { const L = len(T), u = dirOf(T); for (let t = 0; t <= L; t += 1) if (space.reach([T[0][0] + u[0] * t, T[0][1] + u[1] * t])) return true; return false; };
   for (let guard = 0; rest.length && guard < 80; guard++) {
