@@ -18,6 +18,8 @@ export const T33: { k: string; v: number; v2?: number; u: string }[] = [
 export interface Ctx {
   G: Grid; site: Uint8Array; water: Uint8Array; canal: Uint8Array; bld: Uint8Array; grass: Uint8Array; exPath: Uint8Array;
   E: Float32Array; S: Float32Array; rpa: Uint8Array; crown: Uint8Array;
+  /** 22.12: atrofdagi uylar devori (uchastkadan ≤ 60 m; Master rejada — kvartal binolari) — masofa va ekish meʼyorlari shulardan oʻlchanadi; res — turar joy */
+  uylar: { r: Ring; res: boolean }[];
   lakes: MPoly[]; canals: XY[][]; blds: MPoly[]; paths: { g: XY[]; h: string }[]; pitches: MPoly[]; playgrounds: MPoly[]; island: Ring[]; boundary: XY[];
   /** tegilmaydigan joylar (23.11): yodgorlik, haykal, favvora atrofi — dastur elementlari qoʻyilmaydi */
   keep?: Uint8Array;
@@ -36,6 +38,10 @@ const gpoly = (f: BgFeat) => f.g as MPoly;
 const centroidOf = (f: BgFeat): XY => { const g = f.kind === 'pg' ? (f.g as MPoly)[0][0] : (f.g as XY[]); let x = 0, y = 0; for (const p of g) { x += p[0]; y += p[1]; } return [x / g.length, y / g.length]; };
 const inside = (p: XY, b: Ring) => ptInPoly(p, [b]);
 
+/** masofa hisobiga kirmaydigan yordamchi inshootlar; bogʻ ichidagi bino — faqat uy yoki muassasa boʻlsa (pavilon emas); turar joy boʻlmagan binolar */
+const YORDAMCHI = new Set(['garage', 'garages', 'carport', 'shed', 'hut', 'roof', 'kiosk', 'service', 'transformer_tower', 'greenhouse', 'barn', 'container', 'ruins', 'toilets', 'pavilion']);
+const UY = new Set(['apartments', 'residential', 'house', 'detached', 'terrace', 'semidetached_house', 'dormitory', 'hotel', 'school', 'kindergarten', 'hospital', 'college', 'university']);
+const NOTURAR = new Set(['public', 'commercial', 'retail', 'office', 'industrial', 'warehouse', 'supermarket', 'school', 'kindergarten', 'hospital', 'college', 'university', 'mosque', 'church', 'civic', 'government', 'train_station', 'parking', 'sports_hall', 'hotel']);
 /** Toʻr va niqoblar */
 export function context(site: BgSite, data: BgData, step = 3): Ctx {
   const B = site.boundary, bb = bbox(B), G = Grid.around(bb, step, 30);
@@ -46,6 +52,8 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   const canals = data.osm.filter(f => f.k === 'waterway' && f.kind === 'ln' && f.tags?.tunnel == null && near(f, 300)).map(f => f.g as XY[]);
   const canal = G.u8(); for (const c of canals) strokeLine(G, canal, c, 6);
   const blds = data.osm.filter(f => f.k === 'building' && f.kind === 'pg' && inside(centroidOf(f), B)).map(gpoly);
+  const uylar = data.osm.filter(f => f.k === 'building' && f.kind === 'pg' && (f.tags?.src === 'Master reja' || (inside(centroidOf(f), B) ? UY.has(f.v) : !YORDAMCHI.has(f.v)))).flatMap(f => gpoly(f).map(pg => ({ r: pg[0], res: !NOTURAR.has(f.v) })))
+    .filter(u => u.r.length > 2 && u.r.some(p => p[0] > bb[0] - 60 && p[0] < bb[2] + 60 && p[1] > bb[1] - 60 && p[1] < bb[3] + 60));
   const mrOut = data.osm.filter(f => f.k === 'building' && f.kind === 'pg' && f.tags?.src === 'Master reja' && !inside(centroidOf(f), B));
   const mrBlk = data.osm.find(f => f.k === 'mr' && f.v === 'blok'), mrSt = data.osm.filter(f => f.k === 'mr' && f.v === 'kocha');
   const mrCtx = mrOut.length || mrSt.length ? { blds: mrOut.map(f => ({ mp: gpoly(f), fl: Number(f.tags?.['building:levels'] ?? 0) })), ...(mrBlk ? { block: gpoly(mrBlk) } : {}), ground: data.osm.filter(f => f.k === 'mr' && f.v === 'yer').map(gpoly), land: data.osm.filter(f => f.k === 'mr' && f.v === 'land').map(f => ({ part: String(f.tags?.part ?? ''), mp: gpoly(f) })), streets: mrSt.map(f => ({ part: String(f.tags?.part ?? ''), mp: gpoly(f) })), kit: data.osm.filter(f => f.k === 'mr' && f.v === 'kit').map(f => f.kind === 'pg' ? { c: String(f.tags?.c ?? ''), pg: gpoly(f) } : { c: String(f.tags?.c ?? ''), ln: f.g as XY[] }) } : null;
@@ -91,7 +99,7 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   }
   for (const q of site.keepPts ?? []) { strokeLine(G, keep, [q.p, q.p], 36); addFix(q.p, q.name || 'Haykal', 'haykal', 18); }
   if (nKeep) { const d = distance(G, kp); for (let k = 0; k < G.n; k++) if (d[k] <= 12) keep[k] = 1; }
-  return { boundary: B, G, site: m, water, canal, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, roads, keep, fixed, rough, ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire, fireV } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
+  return { boundary: B, G, site: m, water, canal, uylar, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, roads, keep, fixed, rough, ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire, fireV } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
 }
 function smoothField(G: Grid, E: Float32Array, it: number): void {
   for (let n = 0; n < it; n++) { const c = E.slice(); for (let j = 1; j < G.ny - 1; j++) for (let i = 1; i < G.nx - 1; i++) { const k = j * G.nx + i; let s = 0, w = 0; for (const d of [0, -1, 1, -G.nx, G.nx]) if (Number.isFinite(c[k + d])) { s += c[k + d]; w++; } if (w) E[k] = s / w; } }

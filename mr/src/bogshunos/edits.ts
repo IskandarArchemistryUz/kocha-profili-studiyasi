@@ -8,8 +8,9 @@ import { paveOf } from './pave';
 import type { XY, Variant, MPoly } from './types';
 import type { Ctx } from './analyze';
 import type { DesignOut } from './design';
-import type { Planting, NewTree } from './planting';
+import { joy, type Planting, type NewTree } from './planting';
 import { strokeLine, fillPoly, area, len } from './grid';
+import { minus } from './masofa';
 import { ASSORT, crownOf } from './assort';
 import { TIERS, ZONES, type Tier as CTier, type ZoneKind as CZone } from './catalog';
 import { ELEM, blockRing, progVec, fitoutAll, type Block, type ElKey } from './dastur';
@@ -57,7 +58,7 @@ export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
   const rebuild = del.size > 0 || wChanged.size > 0;
   { const t = G.u8(); for (const p of paths) if (p.ref?.startsWith('a') || rebuild) strokeLine(G, t, p.g, p.w);
     for (let k = 0; k < G.n; k++) if (t[k] && C.site[k] && !C.water[k]) hard[k] = 1; else if (rebuild && !t[k] && hard[k] && !DO.masks.hard[k]) hard[k] = 0; }
-  if (rebuild) for (let k = 0; k < G.n; k++) if (!C.site[k] || C.water[k]) hard[k] = 0;
+  if (rebuild) for (let k = 0; k < G.n; k++) if (!C.site[k] || C.water[k]) hard[k] = 0; else if (DO.masks.yongin?.[k]) hard[k] = 1;   // yongʻin yoʻlagi yoʻllar roʻyxatida yoʻq — qayta chizishda alohida qoʻshiladi
   const masks: Record<string, Uint8Array> = {}; for (const [k, m] of Object.entries(DO.masks)) masks[k] = k === 'hard' ? hard : m.slice();
   let items = V0.items.map(it => ({ ...it }));
   // dastur bloklari: tahrirlar ketma-ket qoʻllanadi; blok zonalari niqobi qayta chiziladi
@@ -68,7 +69,7 @@ export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
   });
   if (E.some(e => e.t === 'blk' || e.t === 'blk-add')) {
     for (const b of B0) { const m = masks[ELEM[b.el].zone]; if (m) fillPoly(G, m, [blockRing(b, G.step)], 0); }
-    for (const b of blocks) { const z = ELEM[b.el].zone, m = masks[z] ?? (masks[z] = G.u8()), t = G.u8(); fillPoly(G, t, [blockRing(b)]); for (let k = 0; k < G.n; k++) if (t[k] && C.site[k] && !C.water[k]) { m[k] = 1; for (const [k2, m2] of Object.entries(masks)) if (k2 !== z && k2 !== 'hard' && k2 !== 'sport_mavjud') m2[k] = 0; } }
+    for (const b of blocks) { const z = ELEM[b.el].zone, m = masks[z] ?? (masks[z] = G.u8()), t = G.u8(); fillPoly(G, t, [blockRing(b)]); for (let k = 0; k < G.n; k++) if (t[k] && C.site[k] && !C.water[k]) { m[k] = 1; for (const [k2, m2] of Object.entries(masks)) if (k2 !== z && k2 !== 'hard' && k2 !== 'sport_mavjud' && k2 !== 'yongin') m2[k] = 0; } }
     items = [...items.filter(it => !B0.some(b => b.id === it.id)), ...blocks.map(b => ({ id: b.id, name: ELEM[b.el].n, p: b.p, rule: b.rule }))];
   }
   // elementni surish: niqob siljiydi (toʻr qadamida)
@@ -78,12 +79,13 @@ export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
     for (let k = 0; k < G.n; k++) if (m[k]) { const i = (k % G.nx) + di, j = ((k / G.nx) | 0) + dj; if (i >= 0 && j >= 0 && i < G.nx && j < G.ny) out[j * G.nx + i] = 1; }
     masks[e.id] = out; it.p = [it.p[0] + di * G.step, it.p[1] + dj * G.step]; it.rule = `${it.rule} · qoʻlda surilgan`;
   }
+  const drawn: Record<string, Uint8Array> = {}, lane = masks.yongin;   // chizilgan zonalar: yongʻin yoʻlagi ustidagi qismi bilan (chizigʻi yoʻlak chetida aniq kesiladi)
   for (const e of E) if (e.t === 'zone') {
     const m = G.u8(); fillPoly(G, m, [e.ring]); for (let k = 0; k < G.n; k++) if (!C.site[k] || C.water[k]) m[k] = 0;
     if (HARD_Z.has(e.kind)) { for (let k = 0; k < G.n; k++) if (m[k]) hard[k] = 1; }
-    else { const t = masks[e.kind] ?? (masks[e.kind] = G.u8()); for (let k = 0; k < G.n; k++) if (m[k]) t[k] = 1; }
-    // boshqa yashil zonalardan kesib olinadi (bitta katak — bitta vazifa)
-    for (const [k2, t2] of Object.entries(masks)) if (k2 !== e.kind && k2 !== 'hard' && !(HARD_Z.has(e.kind) && k2 === 'hard')) for (let k = 0; k < G.n; k++) if (m[k]) t2[k] = 0;
+    else { const t = masks[e.kind] ?? (masks[e.kind] = G.u8()), v = drawn[e.kind] ?? (drawn[e.kind] = G.u8()); for (let k = 0; k < G.n; k++) if (m[k]) { v[k] = 1; if (!lane?.[k]) t[k] = 1; } }
+    // boshqa yashil zonalardan kesib olinadi (bitta katak — bitta vazifa); yongʻin yoʻlagi kesilmaydi
+    for (const [k2, t2] of Object.entries(masks)) if (k2 !== e.kind && k2 !== 'hard' && k2 !== 'yongin') for (let k = 0; k < G.n; k++) if (m[k]) t2[k] = 0;
   }
   // koʻrsatkichlar (design.ts formulalari bilan)
   const cellA = G.cellA, siteA = area(G, C.site), HZ = (Object.keys(ZONES) as ZoneKind[]).filter(z => ZONES[z].hard && z !== 'maydon' && z !== 'sport_yangi');
@@ -102,9 +104,18 @@ export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
     wetland: Math.round(masks.botqoq ? area(G, masks.botqoq) : 0), rain: Math.round(masks.yomgir_bogi ? area(G, masks.yomgir_bogi) : 0),
     conflict: conflict.length, conflictBig: conflict.filter(t => t.d >= 40).length, mgnOver: Math.round(mgnOver), lawn: Math.round(lawn), other: Math.round(other),
     irrLo: Math.round((lawn * 15 + meadow * 3 + other * 3) / 1000), irrHi: Math.round((lawn * 20 + meadow * 4 + other * 4) / 1000), edits: E.length };
-  const prog: Record<string, MPoly> = progVec(G, masks, blocks), fit = fitoutAll(blocks);
+  // 22.12 (egasi: «pojarniy proyezdlar bogʻshunosda qiyshayib ketyapti»): faqat oʻzgargan zona toʻrdan qayta chiziladi, qolgani asl
+  // chizigʻida qoladi. Avval har tahrirdan keyin hammasi 3 m li toʻrdan qayta chizilardi va yongʻin yoʻlagi Master rejadagi shaklini yoʻqotardi
+  const blkIn = (bs: Block[], z: string) => JSON.stringify(bs.filter(b => ELEM[b.el].zone === z).map(b => [b.el, b.p, b.a]));
+  const kept = (k: string) => { const a = DO.masks[k], b = masks[k]; return !!a && !!V0.prog[k] && blkIn(B0, k) === blkIn(blocks, k) && b.every((v, i) => v === a[i]); };
+  const redo: Record<string, Uint8Array> = {}, prog: Record<string, MPoly> = {};
+  for (const k of Object.keys(masks)) if (k !== 'hard' && !kept(k)) redo[k] = drawn[k] ? masks[k].map((v, i) => v || (drawn[k][i] && lane?.[i]) ? 1 : 0) : masks[k];
+  const fresh = progVec(G, redo, blocks, DO.asl);
+  for (const k of Object.keys(masks)) if (k !== 'hard') { const f = fresh[k], n = f ? f.length - blocks.filter(b => ELEM[b.el].zone === k).length : 0;   // oxirgi n dan keyingilari — bloklar (aniq toʻgʻri toʻrtburchak), ular kesilmaydi
+    prog[k] = !f ? V0.prog[k] : drawn[k] ? [...minus(f.slice(0, n), V0.prog.yongin ?? []), ...f.slice(n)] : f; }
+  const fit = fitoutAll(blocks);
   const furn = [...fit.furn, ...E.filter(e => e.t === 'furn').map(e => { const f = e as Extract<Edit, { t: 'furn' }>; return { id: f.id, p: f.p, a: f.a }; })];
-  return { V: { ...V0, paths, items, prog, m, furn, blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods };
+  return { V: { ...V0, paths, items, prog, m, furn, daraxt: E.flatMap(e => (e.t === 'tree' ? [e.p] : [])), blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods, asl: DO.asl };
 }
 
 /** Ekish kompozitsiyasi qoidalari (T — loyiha qoidasi, manba: landshaft amaliyoti; asbob panelida oʻzgartiriladi):
@@ -142,7 +153,9 @@ export function applyTreeEdits(C: Ctx, PL: Planting, E: Edit[], DO?: DesignOut):
   const add = E.filter(e => e.t === 'tree') as Extract<Edit, { t: 'tree' }>[], rm = E.filter(e => e.t === 'tree-del') as Extract<Edit, { t: 'tree-del' }>[];
   const comp = plantingOf(E);
   if (!add.length && !rm.length && !comp.trees.length && !comp.shrubs.length) return PL;
-  const free = (p: XY) => { const k = C.G.idx(p[0], p[1]); return k >= 0 && !!C.site[k] && !C.water[k] && !C.bld[k] && !(DO?.masks.hard?.[k]); };
+  // 35-jadval (485-band): uy devori, qatnov (yongʻin) yoʻlagi va yoʻlak chetigacha — daraxt 5 · 2 · 0,7 m, buta 1,5 · 1 · 0,5 m; chizilgan qatorning sigʻmagan joylari tashlab ketiladi
+  const J = joy(C, DO?.V ?? { paths: [], prog: {} });
+  const free = (p: XY, [uy, lane, yol]: [number, number, number]) => { const k = C.G.idx(p[0], p[1]); return k >= 0 && !!C.site[k] && !C.water[k] && !C.bld[k] && J.uy(p, uy) >= uy && J.yongin(p, lane) >= lane && J.yol(p, yol) >= yol && J.pad(p, yol) >= yol; };
   const siteA = area(C.G, C.site), d2 = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   let trees = PL.trees.slice(); const shrubs = PL.shrubs.slice(); const decisions = PL.decisions.slice(); let dCan = 0;
   for (const r of rm) {
@@ -155,8 +168,8 @@ export function applyTreeEdits(C: Ctx, PL: Planting, E: Edit[], DO?: DesignOut):
     const sp = (a.sp && ASSORT.find(s => s.lat === a.sp)) || near?.sp || pickSp(undefined, isBig), crown = crownOf(sp.size);
     trees.push({ p: a.p, sp, crown, zone: near?.zone ?? 'ochiq' } as NewTree); dCan += Math.PI * (crown / 2) ** 2;
   }
-  for (const t of comp.trees) { if (!free(t.p)) continue; const sp = ASSORT.find(s => s.lat === t.lat); if (!sp) continue; const crown = crownOf(sp.size); trees.push({ p: t.p, sp, crown, zone: 'ochiq' } as NewTree); dCan += Math.PI * (crown / 2) ** 2; }
-  for (const b of comp.shrubs) { if (!free(b.p)) continue; const sp = ASSORT.find(s => s.lat === b.lat); if (!sp) continue; shrubs.push({ p: b.p, sp, n: b.n }); }
+  for (const t of comp.trees) { if (!free(t.p, [5, 2, 0.7])) continue; const sp = ASSORT.find(s => s.lat === t.lat); if (!sp) continue; const crown = crownOf(sp.size); trees.push({ p: t.p, sp, crown, zone: 'ochiq' } as NewTree); dCan += Math.PI * (crown / 2) ** 2; }
+  for (const b of comp.shrubs) { if (!free(b.p, [1.5, 1, 0.5])) continue; const sp = ASSORT.find(s => s.lat === b.lat); if (!sp) continue; shrubs.push({ p: b.p, sp, n: b.n }); }
   const counts = { ...PL.counts }; (Object.keys(counts) as (keyof typeof counts)[]).forEach(k => { counts[k] = decisions.filter(d => d === k).length; });
   return { ...PL, trees, shrubs, decisions, counts, canopy1: Math.max(0, PL.canopy1 + dCan / siteA * 100) };
 }

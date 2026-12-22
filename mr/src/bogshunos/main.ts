@@ -9,7 +9,8 @@ import './bg.css';
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl';
 import type { LngLat } from '../core/doc';
 import { scoped, ctxProject } from '../core/projctx';
-import { mrCandidates, mrCtx, parseBlk, selectMrCand, ringBounds, initialMapView, type MrCand, type MrCtx } from './frommr';
+import { mrCandidates, mrCtx, mergeMr, parseBlk, selectMrCand, ringBounds, initialMapView, type MrCand, type MrCtx } from './frommr';
+import { almash, editsOf, pickVar, topish, type Hudud, type VarId } from './hudud';
 import type { Mr3d } from './mr3d';
 import { svcPickBtn } from '../ui/svcpick';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
@@ -48,7 +49,7 @@ type Mod = 'reja' | 'kesim' | 'ekish' | 'assort' | 'fauna' | 'tarmoq' | 'narx';
 /** Topshiriq (15.11): maqsad, byudjet chegarasi, asosiy foydalanuvchilar, saqlanishi shart obyektlar */
 interface Brief { goal: string; budget: number | null; users: string[]; keep: string }
 type Kind = BgSite['kind'];
-interface St { v: 2; kl?: { name: string; a: XY; b: XY }[]; prog?: Prog; assort?: UserAssort; akso?: (AksoReq & { title: string })[]; edits?: Edit[]; brief?: Brief; modBy?: Partial<Record<number, Mod>>; c: LngLat; z: number; step: Step; site: (BgSite & { src?: string }) | null; opt: AnOpt; chosen: 'A' | 'B' | 'C'; author: string; layer: 'cls' | 'slope' | 'trees'; dataKey: string | null; mod?: Mod; tu?: BgTu[]; prices?: Record<string, { p: number | null; src: string }> }
+interface St { v: 2; kl?: { name: string; a: XY; b: XY }[]; prog?: Prog; assort?: UserAssort; akso?: (AksoReq & { title: string })[]; edits?: Edit[]; ed?: Partial<Record<VarId, Edit[]>>; hud?: Hudud[]; brief?: Brief; modBy?: Partial<Record<number, Mod>>; c: LngLat; z: number; step: Step; site: (BgSite & { src?: string }) | null; opt: AnOpt; chosen: 'A' | 'B' | 'C'; author: string; layer: 'cls' | 'slope' | 'trees'; dataKey: string | null; mod?: Mod; tu?: BgTu[]; prices?: Record<string, { p: number | null; src: string }> }
 const KEY = scoped('bg:state');
 const DEF_OPT: AnOpt = { canalStrip: 12, shore: 10, noise: 40, s: [0.35, 0.45], k: 2 };
 let S: St = { v: 2, c: [69.2797, 41.3111], z: 14, step: 1, site: null, opt: { ...DEF_OPT }, chosen: 'C', author: '', layer: 'cls', dataKey: null };
@@ -64,7 +65,7 @@ const guessTarixiy = (name: string): boolean => /skver|xiyobon|сквер|алл
 const guessKind = (name: string, ha: number): BgSite['kind'] => (guessTarixiy(name) || ha < 3 ? 'xiyobon' : ha >= 15 ? 'shahar' : ha >= 10 ? 'tuman' : 'turarjoy');
 let MODR: ModOut | null = null, modGeo: Record<string, unknown> = {}, placing: NetKind | null = null, tuCap = 0;
 let sheets: { id: string; title: string; svg: string; w: number; h: number }[] = [];
-let busy = '', found: Place[] = [], cands: ParkCand[] = [], drawing: LngLat[] | null = null, showVar: 'A' | 'B' | 'C' = 'C';
+let busy = '', found: Place[] = [], cands: ParkCand[] = [], drawing: LngLat[] | null = null;
 const src: Record<string, { st: 'wait' | 'run' | 'ok' | 'err'; n?: string }> = { osm: { st: 'wait' }, trees: { st: 'wait' }, dem: { st: 'wait' }, pop: { st: 'wait' } };
 const save = () => { void cachePut(KEY, S); };
 
@@ -105,7 +106,7 @@ let svcOpen = false;
 function renderHeader(): void {
   const svc = h('button', { type: 'button', class: 'svcbadge svcbtn', id: 'bgSvc', 'aria-haspopup': 'menu', 'aria-expanded': String(svcOpen), title: tr('Boshqa xizmat'), onclick: (e: Event) => { e.stopPropagation(); svcOpen = !svcOpen; renderHeader(); } }, h('i'), h('span', {}, tr('Bogʻshunos')), ic(CHEV));
   const menu = svcOpen ? h('div', { class: 'bg-pop', id: 'bgSvcPop', role: 'menu' }, ...SERVICES.map(x => h('a', { class: 'mi', role: 'menuitem', href: x.href }, h('b', {}, tr(x.name)), h('span', {}, tr(x.note))))) : '';
-  const vseg = V && S.step >= 5 ? h('div', { class: 'seg', id: 'bgVarSeg', role: 'group', 'aria-label': tr('Variant') }, ...(['A', 'B', 'C'] as const).filter(k => V![k]).map(k => h('button', { type: 'button', 'aria-pressed': showVar === k, title: V![k].name, onclick: () => { showVar = k; render(); paint(); } }, k))) : '';
+  const vseg = V && S.step >= 5 ? h('div', { class: 'seg', id: 'bgVarSeg', role: 'group', 'aria-label': tr('Variant') }, ...(['A', 'B', 'C'] as const).filter(k => V![k]).map(k => h('button', { type: 'button', 'aria-pressed': S.chosen === k, title: V![k].name, onclick: () => setVar(k) }, k))) : '';
   header.replaceChildren(
     mrBackBtn(),
     h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab', 'aria-label': 'Archemistry Lab' }, logoSvg(22)),
@@ -172,7 +173,7 @@ function renderCtl(): void {
 function renderKpi(): void {
   const K: [string, string, string?][] = [];
   if (A) K.push([`${fmt(A.areaHa, 2)}`, tr('Maydon, ga'), A.minOk ? 'pass' : 'fail'], [fmt(A.visitors.N1), tr('Bir vaqtda, kishi')], [fmt(A.trees.n), tr('Mavjud daraxt')]);
-  const v = V?.[showVar]; if (v) K.push([`${fmt(v.m.greenPct, 1)} %`, tr(greenLbl()), v.m.greenPct >= greenMin() ? 'pass' : 'fail']);
+  const v = V?.[S.chosen]; if (v) K.push([`${fmt(v.m.greenPct, 1)} %`, tr(greenLbl()), v.m.greenPct >= greenMin() ? 'pass' : 'fail']);
   if (PLT) K.push([`${fmt(PLT.canopy1, 1)} %`, tr('Toj qoplami'), PLT.canopy1 >= 29.5 ? 'pass' : undefined]);
   if (MODR) K.push([`${fmt(MODR.smeta.tot / 1e6)}${MODR.smeta.unpriced ? '*' : ''}`, tr('Smeta, mln soʻm')]);
   kpiEl.hidden = !K.length;
@@ -193,7 +194,7 @@ function stepHudud(): Node[] {
   out.push(note(drawing ? tr('Burchaklarni bosing; tugatish — ikki marta bosish yoki Enter. Esc — bekor.') : tr('Xaritada bogʻ ichini bosing — OSM dagi chegarasi taklif qilinadi.')));
   // 05.12 (egasi): loyiha ichida — Master rejadagi park va hovlilar, uchastka
   if (mrC?.length) out.push(sec('Master rejadan'), h('div', { class: 'bg-res', id: 'bgMr' }, ...mrC.map(c => h('button', { type: 'button', 'data-mr': c.id, 'aria-pressed': S.site?.src === `MR ${c.id}`, onclick: () => useMr(c) }, h('b', {}, mrTitle(c)), h('span', {}, `${fmt(c.ha, 2)} ga`)))));
-  if (cands.length) out.push(sec('Topilgan bogʻlar'), h('div', { class: 'bg-res', id: 'bgCands' }, ...cands.map(c => h('button', { type: 'button', 'data-id': c.id, onclick: () => setSite(c.ring, c.name, c.id) }, h('b', {}, c.name), h('span', {}, `${fmt(c.areaHa, 2)} ga · OSM ${c.id}`)))));
+  if (cands.length) out.push(sec('Topilgan bogʻlar'), h('div', { class: 'bg-res', id: 'bgCands' }, ...cands.map(c => h('button', { type: 'button', 'data-id': c.id, onclick: () => void setSite(c.ring, c.name, `OSM ${c.id}`) }, h('b', {}, c.name), h('span', {}, `${fmt(c.areaHa, 2)} ga · OSM ${c.id}`)))));
   out.push(h('button', { type: 'button', class: 'btn btn-block', id: 'bgDraw', onclick: () => { drawing = drawing ? null : []; cands = []; render(); paint(); } }, drawing ? tr('Chizishni bekor qilish') : tr('Chegarani qoʻlda chizish')));
   if (S.site?.src?.startsWith('MR ') && mrNorms.length) {
     const ST: Record<string, string> = { pass: 'mos', fail: 'mos emas', review: 'koʻrib chiqish', na: 'baholanmadi' };
@@ -241,17 +242,20 @@ const greenLbl = () => isHovli() ? 'Koʻkalamzor (86-band)' : 'Koʻkalamzor';
 function progPlay(v: Variant): number { const a = h4Areas(v.prog); return a.bolalar + a.kattalar + a.sport + a.xojalik; }
 /** 16.12 prototip: Master reja hujjati va tanlangan kvartal konteksti (binolar, hovli landshafti) */
 let mrDoc: import('../core/doc').Project | null = null, mrX: MrCtx | null = null, mr3: Mr3d | null = null, mr3Years = 10, mr3Month = 6, mr3Hour = 15, mr3Mix = '', mr3Rot = false;
+/** kontekst hisobi fonda ketadi (birinchi marta bir necha soniya) — maʼlumot yuklash shuni kutadi */
+let mrXP: Promise<void> = Promise.resolve();
 async function loadMrX(): Promise<void> {
-  const id = /^MR (.+)$/.exec(S.site?.src ?? '')?.[1];
-  mrX = mrDoc && id ? await mrCtx(mrDoc, id).catch(e => { console.warn('mrCtx', e); return null; }) : null;
-  paint(); renderHeader(); render();
+  const key = S.site?.src, id = /^MR (.+)$/.exec(key ?? '')?.[1];
+  const x = mrDoc && id ? await mrCtx(mrDoc, id).catch(e => { console.warn('mrCtx', e); return null; }) : null;
+  if (S.site?.src !== key) return;   // shu orada boshqa hudud tanlangan
+  mrX = x; paint(); renderHeader(); render();
 }
 const mrKindLbl = (k: MrCand['kind']) => tr(k === 'park' ? 'Park' : k === 'hovli' ? 'Hovli' : k === 'blok' ? 'Daha' : 'Loyiha uchastkasi');
 const mrTitle = (c: MrCand) => `${mrKindLbl(c.kind)}${c.kind === 'uchastka' ? '' : ` · ${c.name.split(' · ')[1] ?? ''}`}`;
 function useMr(c: MrCand, loadCtx = true): void {
-  setSite(c.ring as LngLat[], mrTitle(c));
-  if (S.site) { S.site.src = `MR ${c.id}`; if (c.kind === 'hovli') { S.site.kind = 'turarjoy'; S.site.rekonstruksiya = false; } else if (c.kind === 'park' || c.kind === 'blok') S.site.rekonstruksiya = false; save(); render(); }
-  if (loadCtx) void loadMrX();
+  const yangi = setSite(c.ring as LngLat[], mrTitle(c), `MR ${c.id}`);
+  if (S.site && yangi && c.kind !== 'uchastka') { if (c.kind === 'hovli') S.site.kind = 'turarjoy'; S.site.rekonstruksiya = false; save(); render(); }
+  if (loadCtx) mrXP = loadMrX();
 }
 async function loadMrNorms(d: import('../core/doc').Project): Promise<void> {
   try {
@@ -270,6 +274,13 @@ async function loadMr(): Promise<void> {
   const blk = parseBlk(location.search);
   // blk bir martalik: ishlatilgach URL dan olinadi — qayta yuklashda foydalanuvchi keyin tanlagan hudud ustidan yozilmasin
   if (blk != null) { const u = new URL(location.href); u.searchParams.delete('blk'); history.replaceState(history.state, '', u.toString()); }
+  // 22.12: saqlangan hovli shu orada Master rejada oʻzgargan boʻlishi mumkin (chegarasi, blok raqami) — joyi boʻyicha topiladi, tahrirlar joyida qoladi
+  const cur = S.site?.src?.startsWith('MR ') ? topish(mrC.map(c => ({ ...c, ring: c.ring as LngLat[] })), S.site) : null;
+  if (S.site && cur) {
+    const F = frame(S.site.origin), b = cur.ring.map(q => F.toLocal(q) as XY), src = `MR ${cur.id}`, b0 = S.site.boundary;
+    mrMoved = b.length !== b0.length || b.some((q, i) => Math.hypot(q[0] - b0[i][0], q[1] - b0[i][1]) > 0.05);
+    if (mrMoved || src !== S.site.src) { S.site = { ...S.site, boundary: b, src, name: src === S.site.src ? S.site.name : mrTitle(cur) }; save(); }
+  }
   const sel = selectMrCand(d, mrC, blk, !!S.site);
   if (sel) {
     const srcKey = `MR ${sel.cand.id}`;
@@ -283,14 +294,25 @@ async function loadMr(): Promise<void> {
   }
   render();
 }
-function setSite(ring: LngLat[], name: string, srcId?: string): void {
+/** Saqlangan hovlining chegarasi Master rejada oʻzgargan (loadMr) — maʼlumot va hisob yangilanadi (syncMr) */
+let mrMoved = false;
+/** 22.12: Master reja shu orada oʻzgargan boʻlsa (yongʻin yoʻlagi, bino, maydoncha, chegara), saqlangan maʼlumot almashtiriladi. Qaytadi: qayta hisob kerakmi */
+async function syncMr(): Promise<boolean> {
+  await mrXP; if (!data || !mrX || !S.site) return false;
+  const ch = mergeMr(data, mrX, frame(S.site.origin)); if (!ch && !mrMoved) return false;
+  mrMoved = false; if (S.dataKey) await cachePut(S.dataKey, data); return true;
+}
+/** Hududni tanlash. 22.12: tahrirlar, variant, dastur va kesim chiziqlari har hududning oʻzida qoladi (hudud.ts). Qaytadi: hudud birinchi marta ochildimi */
+function setSite(ring: LngLat[], name: string, srcKey?: string): boolean {
   setSvcThumb(ctxProject(), ringSvg(ring as [number, number][], '#d62828'));   // 23.11: Loyihalarim kartasi — bogʻ chegarasi (doim qizil)
-  const o: LngLat = [ring.reduce((a, p) => a + p[0], 0) / ring.length, ring.reduce((a, p) => a + p[1], 0) / ring.length], F = frame(o);
-  S.site = { name, place: 'Toshkent', origin: [+o[0].toFixed(7), +o[1].toFixed(7)], boundary: ring.map(F.toLocal), kind: guessKind(name, ringAreaHa(ring)), tarixiy: guessTarixiy(name), rekonstruksiya: S.site?.rekonstruksiya ?? true, src: srcId ? `OSM ${srcId}` : undefined };
+  const { o, eski, own } = almash(S, srcKey, ring), F = frame(o);
+  S.site = { place: 'Toshkent', kind: guessKind(name, ringAreaHa(ring)), tarixiy: guessTarixiy(name), rekonstruksiya: S.site?.rekonstruksiya ?? true, ...eski, name: eski && eski.src === srcKey ? eski.name : name, origin: o, boundary: ring.map(F.toLocal), src: srcKey };
+  Object.assign(S, own); redo = []; selPath = null; selItem = null;
   S.c = S.site.origin;
-  S.prog = undefined; SUG = null; mrX = null;
+  SUG = null; mrX = null; mrMoved = false;
   data = null; A = null; V = null; S.dataKey = null; sheets = []; cands = []; drawing = null; for (const k in src) src[k] = { st: 'wait' };
   save(); render(); paint(); fit();
+  return !eski;
 }
 
 /* 2. Maʼlumot */
@@ -327,43 +349,9 @@ async function loadData(): Promise<void> {
     run('pop', async () => { const r = await loadPop(s.origin, 1500, F); d.pop = r.pop; d.popSrc = r.src; return tf('${n} katak', { n: fmt(d.pop.length) }); }),
   ]);
   busy = '';
-  // 16.12 prototip: Master reja binolari (seksiyalar, qavatlari bilan); 2-tur (egasi: «faqat tanlangan blok, qolgan atrof kerak emas»):
-  // OSM binolari butunlay olinadi (blok ichidagilari loyihada buziladi, tashqaridagilar kerak emas), aholi — faqat kvartal aholisi
-  if (mrX) {
-    const blk = mrX.blockRing.map(p => F.toLocal(p) as XY);
-    d.osm = d.osm.filter(f => !(f.k === 'building' && f.kind === 'pg'));
-    // hovliga kirishlar (arka, binolar oraligʻi, podyezd) — piyoda yoʻlakcha boʻlagi: generator darvoza va manzil sifatida oladi
-    // 3-tur: uchastka — hovli (koʻcha chetlarisiz), kirish yoʻlakchasi chegarani kesib oʻtishi shart (generator darvozani kesishuvdan oladi):
-    // arka/oraliq — koʻcha chetidan hovli ichiga 4 m gacha; podyezd — bino yuzidan 2 m tashqarida boshlanib hovliga 6 m
-    const pin = (q: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-    for (const e of mrX.yard?.entries ?? []) {
-      const p = F.toLocal(e.p) as XY, q = F.toLocal(e.q) as XY, dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
-      const at = (t: number): XY => [p[0] + ux * t, p[1] + uy * t];
-      let g: XY[];
-      if (e.kind === 'podyezd') g = [at(-2), at(6)];
-      else { let t0 = -1; for (let t = 0; t <= 60; t += 1) if (pin(at(t), blk)) { t0 = t; break; } g = t0 < 0 ? [p, q] : [at(-1), at(t0 + 4)]; }
-      d.osm.push({ k: 'highway', v: 'footway', kind: 'ln', g, name: e.kind, tags: { src: 'Master reja' } });
-    }
-    // 5-tur mantiq (egasi 16.12 13:31: «mantiqni kuchaytirish, Master reja bilan yaxshi integratsiya»): Master reja hovli maydonchalari
-    // (4-jadval: bolalar, kattalar, sport, xoʻjalik), yongʻin-qutqaruv yoʻlagi va maysa — Bogʻshunosga mavjud obyekt sifatida: variantlar ularni
-    // saqlaydi (ustiga yoʻl va element qoʻyilmaydi), yoʻllar ularga ulanadi, 4-jadval yetishmagan qismigina dasturga qoʻshiladi
-    const loc = (r: LngLat[]) => r.map(q => F.toLocal(q) as XY);
-    for (const p of mrX.yard?.play ?? []) { const g = [[loc(p.ring as LngLat[])]], tags = { src: 'Master reja', mr: p.kind };
-      d.osm.push({ k: 'leisure', v: p.kind === 'bolalar' ? 'playground' : p.kind === 'sport' ? 'pitch' : 'mr_zone', kind: 'pg', g, tags }); }
-    for (const pg of mrX.yard?.fire ?? []) d.osm.push({ k: 'mr', v: 'fire', kind: 'pg', g: [pg.map(r => loc(r as LngLat[]))], tags: { src: 'Master reja' } });
-    for (const pg of mrX.yard?.green ?? []) d.osm.push({ k: 'landuse', v: 'grass', kind: 'pg', g: [pg.map(r => loc(r as LngLat[]))], tags: { src: 'Master reja' } });
-    // albom va sxemalar uchun kontekst: butun blok va unga tutash koʻcha qismlari (qatnov, trotuar, yashil…)
-    for (const pg of mrX.ground ?? []) d.osm.push({ k: 'mr', v: 'yer', kind: 'pg', g: [pg.map(r => loc(r as LngLat[]))], tags: { src: 'Master reja' } });
-    for (const [lk, mp] of Object.entries(mrX.land ?? {})) for (const pg of mp as LngLat[][][]) d.osm.push({ k: 'mr', v: 'land', kind: 'pg', g: [pg.map(r => loc(r))], tags: { src: 'Master reja', part: lk } });
-    if (mrX.blockOuter?.length > 2) d.osm.push({ k: 'mr', v: 'blok', kind: 'pg', g: [[loc(mrX.blockOuter as LngLat[])]], tags: { src: 'Master reja', ...(mrX.yard?.fireH ? { fireH: String(mrX.yard.fireH) } : {}) } });
-    // maydonchalar jihozlari va sport chiziqlari — rejada, albomda va 3D da saqlanadi
-    for (const p of mrX.yard?.play ?? []) for (const k of p.kit) { if (k.f && k.f.length > 2) d.osm.push({ k: 'mr', v: 'kit', kind: 'pg', g: [[loc(k.f as LngLat[])]], tags: { src: 'Master reja', c: k.c } }); if (k.l && k.l.length > 1) d.osm.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(k.l as LngLat[]), tags: { src: 'Master reja', c: k.c } }); }
-    for (const sp of mrX.yard?.sport ?? []) for (const l of sp.lines) d.osm.push({ k: 'mr', v: 'kit', kind: 'ln', g: loc(l as LngLat[]), tags: { src: 'Master reja', c: 'chiziq' } });
-    for (const sp of mrX.streets ?? []) for (const pg of sp.mp) d.osm.push({ k: 'mr', v: 'kocha', kind: 'pg', g: [pg.map(r => loc(r as LngLat[]))], tags: { src: 'Master reja', part: sp.k } });
-    for (const b of mrX.blds) d.osm.push({ k: 'building', v: 'apartments', kind: 'pg', g: [[b.ring.map(p => F.toLocal(p) as XY)]], tags: { 'building:levels': String(b.floors), src: 'Master reja', ...(b.z0 ? { min_height: String(b.z0) } : {}) } });
-    if (mrX.pop > 0) { const c0 = blk.reduce((a, p) => [a[0] + p[0] / blk.length, a[1] + p[1] / blk.length], [0, 0]) as XY; d.pop = [{ p: c0, n: mrX.pop }]; d.popSrc = 'Master reja aholisi (kvartal)'; }
-    if (src.osm.st !== 'ok') { src.osm = { st: 'ok', n: tf('${n} bino (Master rejadan)', { n: fmt(mrX.blds.length) }) }; }
-  }
+  // 16.12: Master reja binolari, maydonchalari va yongʻin yoʻlagi (frommr.ts mergeMr); kontekst fonda hisoblanayotgan boʻlsa — kutiladi
+  await mrXP;
+  if (mrX) { mergeMr(d, mrX, F); if (src.osm.st !== 'ok') src.osm = { st: 'ok', n: tf('${n} bino (Master rejadan)', { n: fmt(mrX.blds.length) }) }; }
   if (src.osm.st !== 'ok') { toast(tr('OSM yuklanmadi — qayta urinib koʻring')); render(); return; }
   data = d; S.dataKey = scoped(`bg:data:${s.origin.join(',')}:${s.boundary.length}`); await cachePut(S.dataKey, d); save();
   await runAnalyze(); if (A) go(3);
@@ -446,19 +434,20 @@ async function runDesign(): Promise<void> {
   if (!A) return;
   busy = tr('Uch variant hisoblanmoqda…'); render();
   const m = await ask({ t: 'design', ...(S.prog ? { prog: S.prog } : {}) }); busy = '';
-  if (m.t === 'designed') { MODR = null; V = m.V; VO = { ...m.V }; geo.v = m.geo; showVar = S.chosen; designErr = ''; if (S.edits?.length) await sendEdits(); } else if (m.t === 'error') { designErr = m.msg; toast(m.msg); }
+  if (m.t === 'designed') { MODR = null; V = m.V; VO = { ...m.V }; geo.v = m.geo; designErr = ''; for (const { id } of VARS) if (id !== S.chosen && editsOf(S, id).length) await applyVar(id); if (S.edits?.length) await sendEdits(); } else if (m.t === 'error') { designErr = m.msg; toast(m.msg); }
   render(); paint();
 }
 function stepVariant(): Node[] {
   if (!V) return designErr && !busy ? [note(tr('Variantlarni hisoblab boʻlmadi:') + ' ' + designErr), h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'bgReDesign', onclick: () => { designErr = ''; void runDesign(); } }, tr('Qayta urinish'))] : [note(busy || tr('Variantlar hisoblanmoqda…'))];
   return [
     note(tr('Uch xarakter: Saqlovchi, Faol, Tabiiy. Yoʻllar manba–manzil oqimidan, nishab va daraxtlarni hisobga olib quriladi; dastur elementlari qoidalar bilan joylanadi.')),
-    ...VARS.filter(vd => V![vd.id]).map(vd => { const v = V![vd.id]; return h('div', { class: `bg-var${showVar === vd.id ? ' on' : ''}${S.chosen === vd.id ? ' chosen' : ''}`, 'data-var': vd.id },
-      h('button', { type: 'button', class: 'hd', onclick: () => { showVar = vd.id; render(); paint(); } }, h('b', {}, v.name), S.chosen === vd.id ? h('span', { class: 'chip ok' }, tr('tanlangan')) : ''),
+    note(tr('Tanlangan variant xaritada, tahrirda va albomda bir xil. Har variantning tahrirlari oʻzida saqlanadi.')),
+    ...VARS.filter(vd => V![vd.id]).map(vd => { const v = V![vd.id], on = S.chosen === vd.id, n = editsOf(S, vd.id).length; return h('div', { class: `bg-var${on ? ' on chosen' : ''}`, 'data-var': vd.id },
+      h('button', { type: 'button', class: 'hd', 'aria-pressed': on, onclick: () => setVar(vd.id) }, h('b', {}, v.name), h('span', { class: 'bg-var-st' }, n ? h('span', { class: 'chip na' }, `${n} ${tr('tahrir')}`) : '', on ? h('span', { class: 'chip ok' }, tr('tanlangan')) : '')),
       h('div', { class: 'mx' }, h('span', {}, `${tr('Yashil')} ${fmt(v.m.greenPct, 1)} %`), h('span', {}, `${tr('Qattiq')} ${fmt(v.m.hard)} m²`), h('span', {}, `${v.m.gates} ${tr('darvoza')}`), h('span', {}, `${tr('Zina/rampa')} ${fmt(v.m.zina)}/${fmt(v.m.rampa)} m`), h('span', {}, `${tr('Ziddiyat')} ${v.m.conflict} (${v.m.conflictBig})`), v.qc ? h('span', {}, `${tr('Tekshiruv')}: ${v.qc.filter(r => r.s === 'xato').length} ✗ · ${v.qc.filter(r => r.s === 'ogoh').length} !`) : ''),
-      showVar === vd.id ? h('ol', { class: 'bg-items' }, ...v.items.map(it => h('li', {}, h('b', {}, tr(it.name)), h('span', {}, it.rule)))) : '',
-      showVar === vd.id && v.miss?.length ? note(`${tr('Joylanmadi')}: ${[...new Set(v.miss.map(x => tr(ELEM[x.el as ElKey]?.n ?? x.el)))].join(', ')} — ${tr(v.miss[0].why)}`) : '',
-      S.chosen !== vd.id ? h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { if (S.edits?.length && !confirm(tr('Boshqa variant tanlansa, qoʻlda kiritilgan tahrirlar oʻchadi. Davom etilsinmi?'))) return; S.edits = []; redo = []; S.chosen = vd.id; showVar = vd.id; sheets = []; PLT = null; MODR = null; geo.plant = undefined; save(); render(); paint(); } }, tr('Shu variantni tanlash')) : ''); }),
+      on ? h('ol', { class: 'bg-items' }, ...v.items.map(it => h('li', {}, h('b', {}, tr(it.name)), h('span', {}, it.rule)))) : '',
+      on && v.miss?.length ? note(`${tr('Joylanmadi')}: ${[...new Set(v.miss.map(x => tr(ELEM[x.el as ElKey]?.n ?? x.el)))].join(', ')} — ${tr(v.miss[0].why)}`) : '',
+      on ? '' : h('button', { type: 'button', class: 'btn btn-sm', onclick: () => setVar(vd.id) }, tr('Shu variantni tanlash'))); }),
     nextBtn(6, 'Loyihaga oʻtish', !!V),
   ] as Node[];
 }
@@ -577,10 +566,20 @@ const segD = (p: XY, g: XY[]) => { let m = Infinity; for (let i = 1; i < g.lengt
 const lenOf = (g: XY[]) => g.reduce((s, q, i) => (i ? s + dist(q, g[i - 1]) : 0), 0);
 const areaOf = (g: XY[]) => Math.abs(g.reduce((s, q, i) => { const r = g[(i + 1) % g.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
 const toolsOn = () => !!V && (S.step === 6 || S.step === 7);
+/** Variantga oʻz tahrirlarini qoʻllash: kartadagi raqamlar va albomdagi solishtirish ham tahrirli variantniki boʻladi */
+async function applyVar(k: VarId): Promise<void> {
+  const m = await ask({ t: 'edits', chosen: k, edits: editsOf(S, k) });
+  if (m.t === 'error') toast(m.msg); if (m.t !== 'edited' || !V) return;   // V yoʻq — shu orada boshqa hudud tanlangan
+  if (k === S.chosen) VERT = m.vert;
+  V = { ...V, [k]: m.V }; geo.v = { ...(geo.v ?? {}), [k]: m.geo };
+}
+/** 22.12: faol variant bitta — kartada, xaritada, tahrirda, 3D da, albomda bir xil. Almashtirilganda tahrirlar oʻchmaydi, har variantning oʻzida qoladi */
+function setVar(k: VarId): void {
+  if (k === S.chosen || !V?.[k]) return;
+  Object.assign(S, pickVar(S, k)); redo = []; selPath = null; selItem = null; PLT = null; MODR = null; sheets = []; geo.plant = undefined; save(); render(); paint(); void sendEdits();
+}
 async function sendEdits(): Promise<void> {
-  if (!V) return; await syncAssort();
-  const m = await ask({ t: 'edits', chosen: S.chosen, edits: S.edits ?? [] });
-  if (m.t === 'edited') { VERT = m.vert; V = { ...V, [S.chosen]: m.V }; geo.v = { ...(geo.v ?? {}), [S.chosen]: m.geo }; } else if (m.t === 'error') toast(m.msg);
+  if (!V) return; await syncAssort(); await applyVar(S.chosen);
   PLT = null; MODR = null; sheets = []; geo.plant = undefined;
   if (S.step >= 7 && S.step <= 9) await ensureMods(); else if (S.step === 6 && mod() !== 'reja') await ensureMods();
   render(); paint();
@@ -707,7 +706,6 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redoE(); else undo(); }
 });
 /* ---------- koʻrinishlar: reja / akso / kesim + render (har qadamda, variantlar bor boʻlsa) ---------- */
-const curVar = (): 'A' | 'B' | 'C' => (S.step === 5 ? showVar : S.chosen);
 let wantRender = false, kesimItems: { name: string; svg: string; len: number; N: number }[] | null = null;
 function wholeAkso(): AksoReq & { title: string } {
   const B = S.site!.boundary, xs = B.map(p => p[0]), ys = B.map(p => p[1]), pad = 6;
@@ -729,9 +727,9 @@ async function open3d(): Promise<void> {
   const view = h('div', { class: 'bg-3d-view', id: 'bg3dView' });
   const Yd = mrX.yard, pl = (k: string) => (Yd?.play ?? []).filter(p => p.kind === k).reduce((t, p) => t + p.area, 0);
   // 2-tur (egasi: «Bogʻshunos varianti ham shu 3D ga»): 5-bosqichdan boshlab, variant bor boʻlsa — variant (yoʻllar, zonalar, ekish); aks holda Master reja hovlisi
-  const vv = S.step >= 5 && V ? geo.v?.[showVar] as { paths: unknown; prog: unknown; furn: unknown } | undefined : undefined, vName = vv ? (V![showVar]?.name ?? showVar) : '';
+  const vv = S.step >= 5 && V ? geo.v?.[S.chosen] as { paths: unknown; prog: unknown; furn: unknown } | undefined : undefined, vName = vv ? (V![S.chosen]?.name ?? S.chosen) : '';
   const variant = vv ? { name: vName, paths: vv.paths, prog: vv.prog, pave: (vv as { pave?: unknown }).pave, furn: vv.furn, plant: geo.plant, exist: geo.trees, pcol: PROG_COL, tcol: TIER_COL } as import('./mr3d').VarIn : undefined;
-  const v0 = vv ? V![showVar] : null;
+  const v0 = vv ? V![S.chosen] : null;
   const facts: [string, string][] = vv && v0 ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Koʻkalamzor'), `${fmt(v0.m.greenPct, 1)} %`], [tr('Yoʻllar'), `${fmt(v0.m.pathLen)} m`], [tr('Maydonchalar (4-jadval)'), `${fmt(progPlay(v0))} / ${fmt(mrX.pop * 3.1)} m²`]]
     : Yd ? [[tr('Seksiyalar'), fmt(mrX.blds.length)], [tr('Aholi'), fmt(mrX.pop)], [tr('Maysa'), `${fmt(Yd.areas.green)} m²`], [tr('Maydonchalar'), `${fmt(Yd.areas.play)} m²`], [tr('Bolalar'), `${fmt(pl('bolalar'))} m²`], [tr('Sport'), `${fmt(pl('sport'))} m²`]] : [];
   const fTrees = h('b', {}, '—'), fShade = h('b', {}, '—'), fShadeK = h('span', {}, tr('Yoʻlak soyasi')), fBloom = h('b', {}, '—'), fClumps = h('b', {}, '—');
@@ -787,13 +785,13 @@ async function to3dRender(): Promise<void> {
 type GFeat = { properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } };
 const mrBlock = (): number | null => { const m = /^MR hovli:(\d+)$/.exec(S.site?.src ?? ''); return m ? +m[1] : null; };
 async function sendToMr(): Promise<void> {
-  const pid = ctxProject(), bi = mrBlock(), vv = geo.v?.[showVar] as { paths: { features: GFeat[] }; prog: { features: GFeat[] } } | undefined;
+  const pid = ctxProject(), bi = mrBlock(), vv = geo.v?.[S.chosen] as { paths: { features: GFeat[] }; prog: { features: GFeat[] } } | undefined;
   if (!pid || bi == null || !vv || !S.site) return;
   const { writeBgOverlay } = await import('./mroverlay');
   const r7 = (q: number[]): [number, number] => [Math.round(q[0] * 1e7) / 1e7, Math.round(q[1] * 1e7) / 1e7];
   const F = frame(S.site.origin), plant = (geo.plant as { features?: GFeat[] } | undefined)?.features ?? [];
   writeBgOverlay(pid, {
-    block: bi, name: V?.[showVar]?.name ?? showVar, t: new Date().toISOString(),
+    block: bi, name: V?.[S.chosen]?.name ?? S.chosen, t: new Date().toISOString(),
     ring: S.site.boundary.map(p => r7(F.toGeo(p))),
     zones: vv.prog.features.filter(f => f.geometry.type === 'Polygon').map(f => ({ k: String(f.properties.k ?? ''), p: (f.geometry.coordinates as number[][][]).map(r => r.slice(0, -1).map(r7)) })),
     paths: vv.paths.features.filter(f => f.geometry.type === 'LineString').map(f => ({ w: Number(f.properties.w ?? 2), g: (f.geometry.coordinates as number[][]).map(r7), ...(f.properties.st === 'kesishma' ? { x: 1 as const } : {}) })),
@@ -827,7 +825,7 @@ function viewCtl(): Node[] {
 async function openKesim(): Promise<void> {
   if (!V) return; await syncAssort(); kesimEl.hidden = false; kesimItems = null; renderKesim();
   busy = tr('Kesimlar…'); renderStatus();
-  const m = await ask({ t: 'kesimlar', chosen: curVar(), lines: S.kl ?? [] }); busy = ''; renderStatus();
+  const m = await ask({ t: 'kesimlar', chosen: S.chosen, lines: S.kl ?? [] }); busy = ''; renderStatus();
   if (m.t === 'kesimlar') kesimItems = m.items; else if (m.t === 'error') toast(m.msg);
   renderKesim();
 }
@@ -870,7 +868,7 @@ const VIEWS = ['Janubi-gʻarbdan', 'Janubi-sharqdan', 'Shimoli-sharqdan', 'Shimo
 async function openAkso(): Promise<void> {
   if (!aksoCur || !V) return; await syncAssort();
   aksoEl.hidden = false; aksoSvg = ''; renderAkso(); renderTools();
-  const req = aksoCur, m = await ask({ t: 'akso', chosen: curVar(), req });
+  const req = aksoCur, m = await ask({ t: 'akso', chosen: S.chosen, req });
   if (req !== aksoCur) return;   // keyingi soʻrov bor — eskisi tashlanadi
   if (m.t === 'akso') { aksoSvg = m.svg; aksoHint = m.hint; } else if (m.t === 'error') toast(m.msg);
   renderAkso(); renderHeader();
@@ -1167,7 +1165,7 @@ function paint(): void {
   setData('bg-site', site && F ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...site.boundary, site.boundary[0]].map(p => F.toGeo(p)) } }] } : empty);
   setData('bg-kl', S.site && S.kl?.length ? { type: 'FeatureCollection', features: S.kl.map(l => ({ type: 'Feature', properties: { n: l.name }, geometry: { type: 'LineString', coordinates: [G2(l.a), G2(l.b)] } })) } : empty);
   setData('bg-draw', !drawing && draft.length && S.site ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ((tool === 'zona' || (tool === 'daraxt' && pmode === 'guruh')) && draft.length > 2 ? [...draft, draft[0]] : draft.length > 1 ? draft : [draft[0], draft[0]]).map(G2) } }] } : drawing && drawing.length ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: drawing.length > 1 ? drawing : [drawing[0], drawing[0]] } }] } : empty);
-  const st = S.step, an = st === 3, vv = st >= 5 && geo.v?.[showVar] as { paths: unknown; prog: unknown; pts: unknown } | undefined;
+  const st = S.step, an = st === 3, vv = st >= 5 && geo.v?.[S.chosen] as { paths: unknown; prog: unknown; pts: unknown } | undefined;
   setData('bg-cls', an && S.layer === 'cls' ? geo.classes : empty);
   setData('bg-slope', an && S.layer === 'slope' ? geo.slope : empty);
   setData('bg-trees', (an && S.layer === 'trees') || st === 4 || st >= 5 ? geo.trees : empty);
@@ -1209,7 +1207,7 @@ function paintMr(yardMode: 'all' | 'kit' | 'none'): void {
 }
 function renderLegend(): void {
   const L: [string, string][] = S.step === 3 ? (S.layer === 'cls' ? [[CLS_COL[0], 'Erkin'], [CLS_COL[1], 'Cheklangan'], [CLS_COL[2], 'Qurilish mumkin emas']] : S.layer === 'slope' ? [[SLOPE_COL[0], '≤ 5 %'], [SLOPE_COL[1], '5–8 % — rampa'], [SLOPE_COL[2], '8–12 % — zina'], [SLOPE_COL[3], '> 12 %']] : [['#8db77a', 'Daraxt < 40 sm'], ['#3f7a3c', 'Daraxt ≥ 40 sm'], ['#d62828', 'Ailanthus (invaziv)']])
-    : S.step >= 5 && V ? [...TIER_ORD.slice().reverse().filter(t => V![showVar]?.paths.some(q => q.tier === t)).map(t => [TIER_COL[t], TIERS[t].n] as [string, string]), ...Object.entries(PROG_COL).filter(([k]) => V![showVar]?.prog[k]?.length).map(([k, c]) => [c, ({ otloq: 'Oʻtloq', botqoq: 'Botqoq qirgʻoq', yomgir_bogi: 'Yomgʻir bogʻi', bolalar: 'Bolalar', sport_mavjud: 'Sport (mavjud)', sport_yangi: 'Sport (yangi)', amfiteatr: 'Amfiteatr', terrasa: 'Terrasa', qushxona: 'Qushlarni kuzatish joyi' } as Record<string, string>)[k] ?? (ZONES as Record<string, { n: string }>)[k]?.n ?? k] as [string, string])] : [];
+    : S.step >= 5 && V ? [...TIER_ORD.slice().reverse().filter(t => V![S.chosen]?.paths.some(q => q.tier === t)).map(t => [TIER_COL[t], TIERS[t].n] as [string, string]), ...Object.entries(PROG_COL).filter(([k]) => V![S.chosen]?.prog[k]?.length).map(([k, c]) => [c, ({ otloq: 'Oʻtloq', botqoq: 'Botqoq qirgʻoq', yomgir_bogi: 'Yomgʻir bogʻi', bolalar: 'Bolalar', sport_mavjud: 'Sport (mavjud)', sport_yangi: 'Sport (yangi)', amfiteatr: 'Amfiteatr', terrasa: 'Terrasa', qushxona: 'Qushlarni kuzatish joyi' } as Record<string, string>)[k] ?? (ZONES as Record<string, { n: string }>)[k]?.n ?? k] as [string, string])] : [];
   if (MODR && S.step >= 6 && mod() === 'fauna') L.splice(0, L.length, ...MODR.fauna.areas.map(x => [x.c, x.n] as [string, string]), ['#ffffff', 'Qush uya qutisi'], ['#3b2f4a', 'Koʻrshapalak qutisi']);
   if (MODR && S.step >= 6 && mod() === 'tarmoq') L.splice(0, L.length, ...MODR.nets.routes.map(r => [r.c, r.n] as [string, string]), ['#f2c230', 'Yoritkich'], ['#d62828', 'Yoritkich daraxtga < 4 m']);
   if (MODR && S.step >= 6 && mod() === 'kesim') L.splice(0, L.length, ['#151413', 'Kesim chizigʻi'], ...MODR.shore.map(x => [x.c, x.n] as [string, string]));
@@ -1238,7 +1236,7 @@ async function onClick(c: LngLat): Promise<void> {
   try { cands = await parksAt(c, fetch, m => { busy = m; renderStatus(); }); if (!cands.length) toast(tr('Bu nuqtada OSM bogʻi topilmadi — chegarani qoʻlda chizing.')); }
   catch { cands = []; toast(tr('OSM javob bermadi')); }
   busy = ''; render();
-  if (cands.length === 1) setSite(cands[0].ring, cands[0].name, cands[0].id);
+  if (cands.length === 1) setSite(cands[0].ring, cands[0].name, `OSM ${cands[0].id}`);
 }
 function finishDraw(): void {
   if (!drawing) return;
@@ -1264,13 +1262,12 @@ async function boot(): Promise<void> {
   if (S.site) fit(0);
   if (mrDoc) {
     const d = mrDoc;
-    const runBg = () => {
-      const p = S.site?.src?.startsWith('MR ') ? loadMrX() : Promise.resolve();
-      void p.finally(() => void loadMrNorms(d));
-    };
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(runBg, 0));
-    else setTimeout(runBg, 0);
+    mrXP = new Promise<void>(res => {
+      const runBg = () => void (S.site?.src?.startsWith('MR ') ? loadMrX() : Promise.resolve()).finally(() => { res(); void loadMrNorms(d); });
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(runBg, 0)); else setTimeout(runBg, 0);
+    });
   }
-  if (data && S.site) { await runAnalyze(); if (A) { if (want >= 5) { await runDesign(); } if (want >= 6 && V) { S.step = want; await ensureMods(); } S.step = (want >= 3 ? want : 3) as Step; render(); paint(); } }
+  const och = async (want: Step) => { await runAnalyze(); if (A) { if (want >= 5) { await runDesign(); } if (want >= 6 && V) { S.step = want; await ensureMods(); } S.step = (want >= 3 ? want : 3) as Step; save() /* ochilish paytidagi vaqtinchalik bosqich xotirada qolmasin */; render(); paint(); } };
+  if (data && S.site) { await och(want); if (await syncMr()) { toast(tr('Master reja oʻzgargan: hovli yangilandi, tahrirlaringiz joyida.')); await och(S.step); } }
 }
 void boot();

@@ -5,11 +5,13 @@
  * 480 — mavjud daraxtlar saqlanadi; ShNQ 2.07.02-24 — MGN yoʻllari nishabi ≤ 5 %. 4-jadval masofalari (bolalar 10 m, sport 10–40 m,
  * it maydoni 40 m) turar joy hududi uchun — bogʻ chegarasiga nisbatan oʻxshashlik boʻyicha qoʻllanadi (P). Qolganlari — loyiha qoidasi (T).
  */
-import type { XY, Tag, MPoly } from './types';
+import type { XY, Tag, MPoly, Variant } from './types';
 import type { Ctx, Analysis } from './analyze';
 import type { DesignOut } from './design';
-import { distance, fillPoly } from './grid';
-import { ELEM, blockRing, bearing, fitout, bldNeed, bldDist, H4, H4_OF, type H4K } from './dastur';
+import { distance, fillPoly, ptInRing } from './grid';
+import { bandWidth, mpolyDist, overlap } from './masofa';
+import { furnById } from './library';
+import { ELEM, blockRing, rectRing, bearing, fitout, bldNeed, bldGap, H4, H4_OF, type H4K } from './dastur';
 
 export interface QcRow { k: string; v: string; s: 'ok' | 'ogoh' | 'xato'; t: Tag; n?: string }
 
@@ -33,8 +35,12 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { hovli?: boolean; p
         for (const q of V.paths) for (let i = 1; i < q.g.length; i++) { const a = q.g[i - 1], b = q.g[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); if (Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) - q.w / 2 <= 4) return false; }
         return true; }).length;
       add('Podyezdlar yoʻlakka ulangan', `${opt.pods.length - off} / ${opt.pods.length}`, off ? 'xato' : 'ok', 'T', 'har podyezd hovli yoʻlaklari tarmogʻiga ulanadi (4 m gacha)'); }
-    const fire = V.prog.yongin, fh = C.fireH ?? 0, fs = (fh ? String(fh) : '').replace('.', ',');
-    add('Yongʻin-qutqaruv oʻtish yoʻli', fire?.length ? `Master rejadan, saqlangan${fh ? ` (bino ${fs} m)` : ''}` : fh ? `talab qilinadi (bino ${fs} m ≥ 28 m), Master reja hovliga joylay olmagan` : 'talab qilinmaydi: binolar 28 m dan past (666-band)', fire?.length || !fh ? 'ok' : 'xato', 'N', 'ShNQ 2.07.01-23, 667-band: binolarga yongʻin mashinasi kelishi; ustiga daraxt ekilmaydi (676-band)');
+    // 22.12 (egasi: «Hovlidagi besh xato»): yoʻlak borligi emas, haqiqiy eni va ustida toʻsiq yoʻqligi tekshiriladi
+    const fire = V.prog.yongin ?? [], fh = C.fireH ?? 0, n1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ','), bino = fh ? ` (bino ${n1(fh)} m)` : '';
+    const FT = 'ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi';
+    if (fire.length) { const w = bandWidth(fire), need = laneNeed(fh), bar = laneBars(V);
+      add('Yongʻin-qutqaruv oʻtish yoʻli', bar.length ? `ustida toʻsiq bor: ${bar.join(', ')}` : w < need - 0.05 ? `eni ${n1(w)} m, kerak ≥ ${n1(need)} m${bino}` : `Master rejadagi shaklda, eni ${n1(w)} m, toʻsiq yoʻq${bino}`, bar.length || w < need - 0.05 ? 'xato' : 'ok', 'N', FT); }
+    else add('Yongʻin-qutqaruv oʻtish yoʻli', fh ? `talab qilinadi (bino ${n1(fh)} m ≥ 28 m), Master reja hovliga joylay olmagan` : 'talab qilinmaydi: binolar 28 m dan past (666-band)', fh ? 'xato' : 'ok', 'N', FT);
   }
   else { add('Koʻkalamzor ulushi', `${V.m.greenPct.toFixed(1)} %`, V.m.greenPct >= 70 ? 'ok' : 'xato', 'N', 'ShNQ 2.07.01-23, 491-band: ≥ 70 %');
     add('Bogʻ maydoni', `${A.areaHa.toFixed(2)} ga`, A.minOk ? 'ok' : 'ogoh', 'N', `ShNQ 2.07.01-23, 490-band: ≥ ${A.minHa} ga`); }
@@ -70,12 +76,23 @@ export function qc(C: Ctx, A: Analysis, DO: DesignOut, opt: { hovli?: boolean; p
   if (loud.length && quiet.length) add('Shovqinli va sokin elementlar orasi', clash.length ? `${clash.length} ta sokin element 35 m dan yaqin` : '≥ 35 m', clash.length ? 'ogoh' : 'ok', 'T');
   const ns = B.filter(b => ELEM[b.el].ns), off = ns.filter(b => { const x = bearing(b.a) > 90 ? bearing(b.a) - 180 : bearing(b.a); return x < -75 || x > 20; });
   if (ns.length) add('Sport maydonlari oʻqi', off.length ? `${nm(off.map(b => b.el))} — shimol–janubdan ogʻgan` : 'shimol–janub oraligʻida', off.length ? 'ogoh' : 'ok', 'A', 'xalqaro qoʻllanmalar: 285°–20°');
-  const dBld = bldDist(C), edge = B.filter(b => { const k = at(b.p), need = bldNeed(b.el); return need > 0 && k >= 0 && dBld[k] - ELEM[b.el].d / 2 < need; });
-  if (B.some(b => bldNeed(b.el) > 0)) add('Atrofdagi binolargacha masofa', edge.length ? `${nm(edge.map(b => b.el))} — binoga yaqin` : 'yetarli', edge.length ? 'ogoh' : 'ok', 'P', 'ShNQ 2.07.01-23, 89-band, 4-jadval (turar joy hududi, oʻxshashlik boʻyicha): bolalar 10 m, sport 10–40 m, it maydoni 40 m; joyida oʻlchansin');
+  // 22.12: masofa element chetidan uy devorigacha aniq oʻlchanadi; hovlida bu meʼyor (N, xato), bogʻda — oʻxshashlik boʻyicha (P, ogohlantirish)
+  const edge = B.map(b => ({ b, need: bldNeed(b.el), d: bldNeed(b.el) ? bldGap(C, blockRing(b)) : Infinity })).filter(x => x.d < x.need - 0.05);
+  if (B.some(b => bldNeed(b.el) > 0)) add('Atrofdagi binolargacha masofa', edge.length ? edge.map(x => `${ELEM[x.b.el].n}: ${(Math.round(x.d * 10) / 10).toString().replace('.', ',')} m (kerak ${x.need} m)`).join(', ') : 'yetarli', edge.length ? (opt.hovli ? 'xato' : 'ogoh') : 'ok', opt.hovli ? 'N' : 'P', 'ShNQ 2.07.01-23, 89-band, 4-jadval: bolalar 10 m, kattalar dam olishi 6 m, sport 10–40 m (shovqinli maydon — 25 m), it maydoni 40 m' + (opt.hovli ? '' : ' (turar joy hududi, oʻxshashlik boʻyicha)'));
   const S = B.flatMap(b => fitout(b).safe); let sOver = 0, sPath = 0;
   for (let i = 0; i < S.length; i++) { const k = at(S[i].p); if (k >= 0 && dHard[k] < S[i].r - 0.5) sPath++; for (let j = i + 1; j < S.length; j++) if (Math.hypot(S[i].p[0] - S[j].p[0], S[i].p[1] - S[j].p[1]) < S[i].r + S[j].r - 0.05) sOver++; }
   if (S.length) add('Oʻyin jihozlari xavfsizlik zonalari', sOver || sPath ? `${sOver} kesishish, ${sPath} ta yoʻlga chiqqan` : `${S.length} zona — toza`, sOver || sPath ? 'xato' : 'ok', 'A', 'EN 1176: zonalar kesishmaydi, ichidan yoʻl oʻtmaydi');
   return R;
+}
+/** 667-band: yongʻin yoʻlagi eni bino balandligi (m) boʻyicha */
+export const laneNeed = (h: number): number => (h > 46 ? 6 : h > 13 ? 4.2 : 3.5);
+/** Yongʻin yoʻlagi ustidagi toʻsiqlar nomi: dastur elementlari, jihozlar (yer sathidagilar — balandligi 0 — toʻsiq emas) va qoʻlda qoʻyilgan daraxtlar */
+export function laneBars(V: Variant): string[] {
+  const L = V.prog.yongin ?? [], B = V.blocks ?? [], out = new Set<string>(); if (!L.length) return [];
+  for (const b of B) if (overlap([[blockRing(b)]], L) > 0.5) out.add(ELEM[b.el].n);
+  for (const f of V.furn ?? []) { const F = furnById(f.id); if (!F || F.h < 0.05 || mpolyDist(f.p, L) > Math.hypot(F.w, F.d) / 2 || B.some(b => ptInRing(f.p, blockRing(b, 1)))) continue; if (overlap([[rectRing(f, F.w, F.d)]], L) > 0.02) out.add(F.n); }
+  if ((V.daraxt ?? []).some(p => mpolyDist(p, L) < 0.5)) out.add('Daraxt');
+  return [...out];
 }
 /** Variant zonalaridan 4-jadval toifalari maydoni, m² (H4_OF boʻyicha) */
 export function h4Areas(prog: Record<string, MPoly>): Record<H4K, number> {
