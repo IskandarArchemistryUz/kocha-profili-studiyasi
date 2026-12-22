@@ -165,6 +165,32 @@ export function deriveMemo(doc: Project): Derived {
   return d;
 }
 
+/** 29-jadval uchun binoning noturar qismi: turar joy binosida — oʻrnatilgan joylar, savdo va aralash binoda — savdo zali, m² (qolgan funksiyalar — GFA boʻyicha) */
+function tradePart(b: Project['buildings'][number], nonRes: number): { builtIn: number; trade: number } {
+  return b.use === 'turar' ? { builtIn: b.mtm ? 0 : nonRes * (1 - BUILTIN_CORE) * groundShare(b.ground), trade: 0 } : { builtIn: 0, trade: b.use === 'savdo' || b.use === 'aralash' ? nonRes * SALES_SHARE : 0 };
+}
+/** binoning noturar maydoni, m² (antresol bilan) va turar qismi */
+function useSplit(doc: Project, b: Project['buildings'][number], a: number, g: number): { res: number; nonRes: number; ant: number } {
+  const res = g / (a * b.floors || 1) * a * Math.max(0, b.floors - b.nonRes) * resShare(b.use, b.nonRes), ant = hasAntresol(doc.settings, b) ? a * ANTRESOL_SHARE : 0;
+  return { res, nonRes: g - res, ant };
+}
+/**
+ * 22.12: bitta daha (generatsiya guruhi) binolarining 29-jadval talabi — garaj hajmi shu songa moslanadi (core/garagefit). Hisob `derive` bilan bir xil:
+ * loyihada boshqa bino boʻlmasa — aynan `parkingParts`; bir nechta dahada — faqat shu guruh binolaridan (maktab, MTM va park oʻz uchastkasida).
+ */
+export function groupParkingParts(doc: Project, grp: string): Record<string, number> {
+  const own = doc.buildings.filter(b => b.gen?.grp === grp); if (own.length === doc.buildings.length) return deriveMemo(doc).parkingParts;
+  const fr = frame(doc.origin), s = doc.settings, ua = projNorm(doc) === 'UA', homes = homeIds(doc), ids = new Set(own.map(b => b.id)), D = deriveMemo(doc);
+  const gfa: Record<string, number> = {}, tradeAreas: number[] = [], builtIn: number[] = []; let res = 0;
+  for (const b of own) {
+    const r = ringLocal(fr, b.footprint), a = area(r), u = useSplit(doc, b, a, b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors), t = tradePart(b, u.nonRes + u.ant);
+    res += u.res; gfa[b.use] = (gfa[b.use] ?? 0) + u.nonRes + u.ant; if (t.builtIn > 0) builtIn.push(t.builtIn); if (t.trade > 0) tradeAreas.push(t.trade);
+  }
+  const pl = planApartments(doc).filter(p => ids.has(p.bid) && !homes.has(p.bid)), cnt = (one: boolean) => pl.reduce((t, p) => t + p.layout.apts.filter(x => !one || x.rooms === 1).length * (p.f1 - p.f0), 0);
+  const apartments = D.aptSource === 'sxema' ? cnt(false) : s.aptNet > 0 ? res * s.netToGross / s.aptNet : 0;
+  return (ua ? parkingNeedUA : parkingNeed)({ ...(ua ? { one: cnt(true) } : {}), ...(ua && s.uaZone ? { zone: s.uaZone } : {}), apartments, tashkent: isTashkent(s.district), ofisGfa: (gfa.ofis ?? 0) + (gfa.mamuriy ?? 0), tradeAreas, builtIn, hotelGfa: gfa.mehmonxona ?? 0, clinicGfa: gfa.poliklinika ?? 0 });
+}
+
 export function derive(doc: Project): Derived {
   const fr = frame(doc.origin), ua = projNorm(doc) === 'UA';
   const siteM2 = doc.site ? polyArea(doc.site.rings.map(r => ringLocal(fr, r))) : 0;
@@ -175,20 +201,16 @@ export function derive(doc: Project): Derived {
     // ShNQ 2.08.01-24, 1-ilova, 10-band: «… bino ostidan oʻtish joylarining maydoni»; ShNQ 2.08.02-23, 11-ilova, 7-band
     if (!b.z0 || b.gen?.kind === 'arka') footprint += a;
     // cheginishlar (terrasalar) boʻlsa — oʻrtacha qavat maydoni kamayadi; turar/noturar ulushi shu nisbatda
-    const g = b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors, k = g / (a * b.floors || 1);
-    gfa += g;
-    const rg = k * a * Math.max(0, b.floors - b.nonRes) * resShare(b.use, b.nonRes);
+    const g = b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors, { res: rg, nonRes: nonResGfa, ant } = useSplit(doc, b, a, g);
     resGfa += rg;
-    const nonResGfa = g - rg;
     // 04.11 (audit): antresol binoning umumiy maydoniga kiradi — ShNQ 2.08.02-23, 11-ilova, 1-band («Антресоллар … ҳам бинонинг умумий
     // майдонига киритилиши керак»); ShNQ 2.08.01-24, 1-ilova, 8-band: ichki jamoat xonalari 2.08.02-23 boʻyicha hisoblanadi
-    const ant = hasAntresol(doc.settings, b) ? a * ANTRESOL_SHARE : 0;
-    gfa += ant;
+    gfa += g; gfa += ant;
     gfaByUse[b.use] = (gfaByUse[b.use] ?? 0) + nonResGfa + ant;
     // 29-jadval: «savdo maydoni 200 m² dan ziyod savdo markazlari» — har bino alohida (savdo maydoni ≈ 0,7·GFA, TAXMIN)
     // turar joy binosining noturar qavatlari — oʻrnatilgan joylar (core/parking: builtInSplit, 04.12); savdo/aralash binosi — savdo markazi
-    if (b.use === 'turar' && !b.mtm) { if (b.nonRes > 0 && b.ground) groundN[b.ground]++; const t = (nonResGfa + ant) * (1 - BUILTIN_CORE) * groundShare(b.ground); if (t > 0) builtIn.push(t); }
-    else if (b.use === 'savdo' || b.use === 'aralash') { const t = (nonResGfa + ant) * SALES_SHARE; if (t > 0) tradeAreas.push(t); }
+    if (b.use === 'turar' && !b.mtm && b.nonRes > 0 && b.ground) groundN[b.ground]++;
+    const t = tradePart(b, nonResGfa + ant); if (t.builtIn > 0) builtIn.push(t.builtIn); if (t.trade > 0) tradeAreas.push(t.trade);
   }
   const s = doc.settings;
   /* Taʼminot (m²/kishi) kvartiralar umumiy maydoniga nisbatan: kvartiralar maydoni = turar joy GFA × netto ulushi */

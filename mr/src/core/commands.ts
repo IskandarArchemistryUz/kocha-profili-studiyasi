@@ -86,7 +86,9 @@ export type Command =
   | { type: 'setParcels'; block: string; parcels: Omit<Parcel, 'block'>[]; label?: ZoneLabel }
   | { type: 'updateParcel'; id: string; patch: Partial<Pick<Parcel, 'use' | 'rings'>> }
   /** 05.11: avtoturargoh kirish-chiqish va shamollatish shaxtalari */
-  | { type: 'updateGarage'; id: string; patch: Partial<Pick<Garage, 'entries' | 'kind' | 'stalls' | 'aisles' | 'spaces' | 'levels' | 'ramps' | 'cores' | 'cols'>> }
+  | { type: 'updateGarage'; id: string; patch: Partial<Pick<Garage, 'entries' | 'kind' | 'stalls' | 'aisles' | 'spaces' | 'levels' | 'ramps' | 'cores' | 'cols' | 'ring' | 'need'>> }
+  /** 22.12: rejasi chiqmagan garaj olinadi (binolar qoladi) */
+  | { type: 'removeGarage'; id: string }
   /** generator natijasi: shu guruhdagi seksiyalarni almashtirish (boʻsh roʻyxat — tozalash); zona belgisiga parametrlar yoziladi */
   | { type: 'replaceGroup'; grp: string; sections: { footprint: Ring; floors: number; nonRes: number; use: Building['use']; kind: string; z0?: number; blind?: number[]; plot?: Ring; joint?: boolean; docks?: { edge: number; n: number }[]; hall?: number; ground?: 'yarim' | 'yordamchi' }[]; label?: ZoneLabel; garage?: Omit<Garage, 'id' | 'grp'> | null; /** yer uchastkasi (grp = parsel id) parametrlari */ parcelGen?: Record<string, unknown>; /** shu hududdagi boshqa guruhlarning eski avtomatik binolari va avtoturargohlari (ustiga qurilmasin) */ drop?: { bids: string[]; gids: string[] } };
 
@@ -141,7 +143,7 @@ export function label(c: Command): string {
     case 'removeView': return tr('Koʻrinish oʻchirildi');
     case 'setParcels': return tr('Parsellar');
     case 'updateParcel': return tr('Parsel funksiyasi');
-    case 'updateGarage': return tr('Avtoturargoh kirish-chiqishi');
+    case 'updateGarage': case 'removeGarage': return tr('Avtoturargoh kirish-chiqishi');
     case 'replaceGroup': return c.sections.length ? tr('Seksiyalar generatsiyasi') : tr('Seksiyalar tozalandi');
   }
 }
@@ -320,9 +322,10 @@ function apply0(doc: Project, c: Command, now: Date): Project {
       const i = doc.parcels.findIndex(p => p.id === c.id); if (i < 0) throw new CommandError('Parsel topilmadi');
       d.parcels = doc.parcels.slice(); d.parcels[i] = { ...doc.parcels[i], ...c.patch }; return d;
     }
+    case 'removeGarage': d.garages = doc.garages.filter(g => g.id !== c.id); return d;
     case 'updateGarage': {
       const i = doc.garages.findIndex(g => g.id === c.id); if (i < 0) throw new CommandError('Avtoturargoh topilmadi');
-      d.garages = doc.garages.slice(); d.garages[i] = { ...doc.garages[i], ...(c.patch.kind ? { kind: c.patch.kind } : {}), ...(c.patch.entries ? { entries: c.patch.entries.map(e => ({ ...e, at: [e.at[0], e.at[1]] as LngLat })) } : {}), ...(c.patch.stalls ? { stalls: c.patch.stalls.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.aisles ? { aisles: c.patch.aisles.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.spaces != null ? { spaces: c.patch.spaces } : {}), ...(c.patch.levels != null ? { levels: c.patch.levels } : {}) /* 11.12: placeEntries sath qoʻshsa — avval tushib qolardi */, ...(c.patch.ramps ? { ramps: c.patch.ramps.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.cores ? { cores: c.patch.cores.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.cols ? { cols: c.patch.cols.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}) };
+      d.garages = doc.garages.slice(); d.garages[i] = { ...doc.garages[i], ...(c.patch.kind ? { kind: c.patch.kind } : {}), ...(c.patch.entries ? { entries: c.patch.entries.map(e => ({ ...e, at: [e.at[0], e.at[1]] as LngLat })) } : {}), ...(c.patch.stalls ? { stalls: c.patch.stalls.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.aisles ? { aisles: c.patch.aisles.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.ring ? { ring: copyRing(c.patch.ring) } : {}), ...(c.patch.need != null ? { need: c.patch.need } : {}) /* 22.12: garaj izi va talabi yakuniy hisobdan (core/garagefit) */, ...(c.patch.spaces != null ? { spaces: c.patch.spaces } : {}), ...(c.patch.levels != null ? { levels: c.patch.levels } : {}) /* 11.12: placeEntries sath qoʻshsa — avval tushib qolardi */, ...(c.patch.ramps ? { ramps: c.patch.ramps.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.cores ? { cores: c.patch.cores.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}), ...(c.patch.cols ? { cols: c.patch.cols.map(q => q.map(p => [p[0], p[1]] as LngLat)) } : {}) };
       if (c.patch.entries === undefined && 'entries' in c.patch) delete d.garages[i].entries;
       // 05.11 (92-band): yer usti → yer osti — joylar va yoʻlaklar sxemasi yer ustida qolmaydi (hovli boʻshaydi)
       if (c.patch.kind && c.patch.kind !== doc.garages[i].kind) { const g = d.garages[i]; delete g.stalls; delete g.aisles; delete g.ramps; delete g.cores; delete g.cols; }   // 08.12: tur oʻzgarsa — eski turning rejasi yaroqsiz
