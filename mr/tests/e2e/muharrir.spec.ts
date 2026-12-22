@@ -14,7 +14,9 @@ test('bino muharriri: qavatlar, terrasa, parapet, quyosh himoyasi, siljitish', a
   await expect.poll(() => page.evaluate(([x, y]) => !!(window as any).__mr.scene.pickBuilding(x, y), [px, py]), { timeout: 15_000 }).toBe(true);
   await page.mouse.click(px, py);
   await expect(page.locator('.panel[data-mode=bino]')).toBeVisible();
-  const gfa0 = Number((await page.locator('#kGfa b').textContent())!.replace(/\D/g, ''));
+  // 22.12: koʻrsatkichlar fonda hisoblanadi — tayyor boʻlishini kutamiz
+  const gfa = async () => Number((await page.locator('#kGfa b').textContent())!.replace(/\D/g, ''));
+  await expect.poll(gfa, { timeout: 30_000 }).toBeGreaterThan(0); const gfa0 = await gfa();
   const f0 = Number(await page.locator('#iFloors').inputValue());
   await page.click('[aria-label="Qavatlar — oshirish"]');
   await expect(page.locator('#iFloors')).toHaveValue(String(f0 + 1));
@@ -38,8 +40,7 @@ test('bino muharriri: qavatlar, terrasa, parapet, quyosh himoyasi, siljitish', a
   await expect(page.locator('[data-shade=avto]')).toHaveAttribute('aria-pressed', 'true');
   if (shots) await page.screenshot({ path: `${shots}/insp_fasad.png` });
   await page.click('[data-step=hajm]');
-  const gfa1 = Number((await page.locator('#kGfa b').textContent())!.replace(/\D/g, ''));
-  expect(gfa1).not.toBe(gfa0);
+  await expect.poll(gfa, { timeout: 30_000 }).not.toBe(gfa0);
   // siljitish: sichqoncha bilan
   await page.click('[data-itab=hajm]');   // avto: tom — siljitish, devor — itarish
   await page.mouse.move(bb.x + bb.width * 0.62, bb.y + bb.height * 0.32); await page.mouse.down();

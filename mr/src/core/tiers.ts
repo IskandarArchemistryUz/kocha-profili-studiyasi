@@ -50,8 +50,8 @@ function insetAll(c: XY[], d: number, minArea = 20): XY[] | null {
   const n = c.length, poly: Polygon = [[...c, c[0]].map(p => [p[0], p[1]] as [number, number])];
   const cors: Polygon[] = [];
   for (let k = 0; k < n; k++) {
-    const a = c[k], b = c[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy * d, ny = ux * d, ex = ux * d, ey = uy * d;
-    // qirra atrofida d kenglikdagi tasma, uchlarda d ga uzaytirilgan (burchaklar ham qirqilsin)
+    const a = c[k], b = c[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy * d, ny = ux * d, ex = ux * Math.abs(d), ey = uy * Math.abs(d);
+    // qirra atrofida d kenglikdagi tasma, uchlarda d ga uzaytirilgan (burchaklar ham qirqilsin; konsolda esa toʻlsin — 22.12: qisqarib, burchakda kertik qolardi)
     cors.push([[[a[0] - ex + nx, a[1] - ey + ny], [b[0] + ex + nx, b[1] + ey + ny], [b[0] + ex - nx, b[1] + ey - ny], [a[0] - ex - nx, a[1] - ey - ny], [a[0] - ex + nx, a[1] - ey + ny]]]);
   }
   let res: MultiPolygon;
