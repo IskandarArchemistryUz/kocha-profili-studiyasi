@@ -18,6 +18,7 @@ import type { Ctx } from './analyze';
 import { Grid, fillPoly, distance, contour, simplify, len } from './grid';
 import { lineGap, minus, mpolyGap, nearestOn, nearestPt } from './masofa';
 import { furnById } from './library';
+import { UA_GAP } from '../core/uanum';
 
 export type ElKey = 'basket' | 'streetbol' | 'voleybol' | 'futbol_k' | 'futbol' | 'tennis' | 'stol_tennis' | 'workout' | 'skeyt'
   | 'bolalar_k' | 'bolalar_m' | 'suv_oyin' | 'piknik' | 'sokin_bog' | 'kattalar_m' | 'gulzor' | 'tadbir' | 'it_maydon' | 'kirish' | 'wc' | 'kafe' | 'ijara';
@@ -110,18 +111,18 @@ export const H4_OF: Record<string, H4K> = { bolalar: 'bolalar', oyin_tabiiy: 'bo
  * elementlar bilan qoʻshiladi: bolalar — kichik (180 m²) va katta (416 m²) maydon; sport — workout, streetbol, stol tennisi, basketbol
  * (yetishmovchilikka eng yaqin toʻplam); kattalar — sokin bogʻ. Har hovlida bitta gulzor (T). Xoʻjalik maydonchasi — Master rejada (chiqindi).
  */
-export function suggestHovli(pop: number, have: Record<H4K, number>, siteHa = 0): { prog: Prog; sportNeed: number; why: string } {
+export function suggestHovli(pop: number, have: Record<H4K, number>, siteHa = 0, nm: { play: Record<H4K, number | null>; tab: string } = { play: H4, tab: '4-jadval' }): { prog: Prog; sportNeed: number; why: string } {
   const P: Prog = {}, add = (k: ElKey, n = 1) => { if (n > 0) P[k] = (P[k] ?? 0) + n; };
-  const need = (k: H4K) => Math.max(0, Math.round(H4[k] * pop - have[k])), A = (k: ElKey) => ELEM[k].w * ELEM[k].d;
+  const need = (k: H4K) => Math.max(0, Math.round((nm.play[k] ?? 0) * pop - have[k])), A = (k: ElKey) => ELEM[k].w * ELEM[k].d;
   const dB = need('bolalar'), dK = need('kattalar'), dS = need('sport'), dX = need('xojalik');
   if (dB > 60) add('bolalar_k'); if (dB > A('bolalar_k') + 120) add('bolalar_m');
   let s = dS; for (let g = 0; g < 6 && s > 50; g++) { const k = (['basket', 'streetbol', 'workout', 'stol_tennis'] as ElKey[]).find(e => A(e) <= s * 1.15 && (P[e] ?? 0) < (e === 'workout' ? 1 : 2)); if (!k) { if (!P.workout) add('workout'); break; } add(k); s -= A(k); }
   // kattalar: kichik yetishmovchilikka — ixcham maydoncha (80 m²), katta hovlida — sokin bogʻ (320 m²)
   if (dK > 0 || !have.kattalar) add(dK > 200 ? 'sokin_bog' : 'kattalar_m'); add('gulzor');
-  const f = (k: H4K) => `${k === 'bolalar' ? 'bolalar' : k === 'kattalar' ? 'kattalar' : k === 'sport' ? 'sport' : 'xoʻjalik'} ${Math.round(have[k])} / ${Math.round(H4[k] * pop)} m²`;
+  const f = (k: H4K) => `${k === 'bolalar' ? 'bolalar' : k === 'kattalar' ? 'kattalar' : k === 'sport' ? 'sport' : 'xoʻjalik'} ${Math.round(have[k])} / ${nm.play[k] == null ? '—' : Math.round(nm.play[k]! * pop)} m²`;
   // hovli kichik boʻlsa: yangi elementlar izi hovlining 30 % idan oshmaydi (qolgani — yoʻlak, maysa ≥ 30 %, yongʻin yoʻlagi; T)
   const cut = siteHa > 0 ? fitArea(P, siteHa, 0.3) : [];
-  return { prog: P, sportNeed: dS, why: `4-jadval (${Math.round(pop)} kishi): ${(['bolalar', 'kattalar', 'sport', 'xojalik'] as H4K[]).map(f).join(', ')} — Master rejadagi maydonchalar saqlanadi, yetishmagani qoʻshiladi.${dX > 0 ? ' Xoʻjalik maydonchasi yetishmaydi — Master rejada (chiqindi joyi) qoʻshilsin.' : ''}${cut.length ? ` Hovliga sigʻmadi: ${[...new Set(cut)].join(', ')} — Master reja miqyosida hisoblanadi.` : ''}` };
+  return { prog: P, sportNeed: dS, why: `${nm.tab} (${Math.round(pop)} kishi): ${(['bolalar', 'kattalar', 'sport', 'xojalik'] as H4K[]).map(f).join(', ')} — Master rejadagi maydonchalar saqlanadi, yetishmagani qoʻshiladi.${dX > 0 ? ' Xoʻjalik maydonchasi yetishmaydi — Master rejada (chiqindi joyi) qoʻshilsin.' : ''}${cut.length ? ` Hovliga sigʻmadi: ${[...new Set(cut)].join(', ')} — Master reja miqyosida hisoblanadi.` : ''}` };
 }
 
 /** Avtomatik taklifni variant xarakteriga moslash: A Saqlovchi — faqat sokin va yengil elementlar; B Faol — toʻliq dastur;
@@ -138,8 +139,14 @@ export function varProg(id: 'A' | 'B' | 'C', P: Prog): Prog {
 }
 
 /** Atrofdagi binolargacha eng kam masofa, m — ShNQ 2.07.01-23, 89-band, 4-jadval (turar joy hududi; bogʻga oʻxshashlik boʻyicha, P):
- *  bolalar oʻyini 10 m, kattalar dam olishi 6 m, jismoniy tarbiya 10–40 m (shovqinli sport — 25 m, T oraliqdan), it sayr 40 m */
-export function bldNeed(el: ElKey): number { const E = ELEM[el]; return el === 'it_maydon' ? 40 : E.grp === 'sport' ? (E.noise === 2 ? 25 : 10) : E.grp === 'bolalar' ? 10 : H4_OF[E.zone] === 'kattalar' ? 6 : 0; }
+ *  bolalar oʻyini 10 m, kattalar dam olishi 6 m, jismoniy tarbiya 10–40 m (shovqinli sport — 25 m, T oraliqdan), it sayr 40 m.
+ *  ua — Ukraina loyihasi: ДБН Б.2.2-12:2019, табл. 6.4 (sport 10–40 m, it sayri 40 m); bolalar va kattalar — andoza 10 m (Master reja bilan bir xil) */
+export function bldNeed(el: ElKey, ua = false): number {
+  const E = ELEM[el]; if (ua) return uaGap(el) ? (E.noise === 2 ? Math.max(25, uaGap(el)) : uaGap(el)) : E.grp === 'bolalar' || H4_OF[E.zone] === 'kattalar' ? UA_GAP.andoza : 0;
+  return el === 'it_maydon' ? 40 : E.grp === 'sport' ? (E.noise === 2 ? 25 : 10) : E.grp === 'bolalar' ? 10 : H4_OF[E.zone] === 'kattalar' ? 6 : 0;
+}
+/** Ukraina: табл. 6.4 da soni bor eng kam masofa, m; 0 — jadvalda masofa yoʻq (andoza qoʻllanadi) */
+export const uaGap = (el: ElKey): number => (el === 'it_maydon' ? UA_GAP.it : ELEM[el].grp === 'sport' ? UA_GAP.sport : 0);
 /** 22.12: blok chetidan eng yaqin uy devorigacha masofa, m — devor chizigʻidan (avval faqat uchastka ichidagi bino toʻri qaralardi va hovlida uylar umuman hisobga kirmasdi) */
 export const bldGap = (C: Ctx, r: Ring): number => { let m = Infinity; for (const u of C.uylar) m = Math.min(m, mpolyGap(r, [[u.r]])); return m; };
 
@@ -235,8 +242,8 @@ export function placeBlocks(C: Ctx, prog: Prog, env: PlaceEnv): Placed {
       }
     } }
     return best; };
-    const need = bldNeed(el), best = find(need);
-    if (!best && need && find(0)) { miss.push({ el, why: `uylargacha ${need} m qoladigan joy yoʻq (89-band, 4-jadval)` }); continue; }
+    const need = bldNeed(el, C.ua), best = find(need);
+    if (!best && need && find(0)) { miss.push({ el, why: `uylargacha ${need} m qoladigan joy yoʻq (${!C.ua ? '89-band, 4-jadval' : uaGap(el) ? 'ДБН Б.2.2-12:2019, табл. 6.4' : 'andoza'})` }); continue; }
     if (!best) { miss.push({ el, why: soft || !C.trees.length ? 'boʻsh joy topilmadi' : `daraxtsiz ochiq joy topilmadi (eng koʻpi ${E.trees} daraxt koʻchirilishi mumkin)` }); continue; }
     const b: Block = { id: `b${seq++}`, el, p: best.p, a: best.a, rule: [E.ns ? `oʻq ${Math.round((360 + (bearing(best.a) > 90 ? bearing(best.a) - 180 : bearing(best.a))) % 360)}°` : clusterA != null ? 'sport guruhi bilan bir qatorda' : 'yoʻlga parallel', Number.isFinite(best.sl) ? `nishab ${best.sl.toFixed(1)} %` : '', best.e ? `yer ishlari ${Math.round(best.e)} m³` : '', best.t ? (soft ? `${best.t} daraxt saqlanadi (soyada)` : `${best.t} daraxt koʻchiriladi`) : 'daraxtga tegmaydi'].filter(Boolean).join(', ') };
     blocks.push(b); earthAll += best.e;

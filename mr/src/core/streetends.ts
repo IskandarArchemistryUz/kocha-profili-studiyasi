@@ -6,12 +6,17 @@
  * Koʻcha uchidagi belgi — Street.ends (a — oʻqning boshi, b — oxiri); aylanma — Project.rounds (chorraha markazi).
  * Sahnada bitta tekis disk / halqa (yengil), kvartal chegarasidan (qizil chiziq) ayriladi.
  */
+import { projNorm } from './projnorm';
+import { UA_DEAD } from './uanum';
 import type { Project, Street, RoundKind } from './doc';
 import { frame, type XY } from './geo';
 import { profileById } from './profiles';
 
 export type EndKind = 'aylana' | 'maydon' | 'T';
-export const TURN_R = 15, TURN_SQ = 20, WALK = 2.5;
+const UZ_TURN_R = 15, UZ_TURN_SQ = 20;
+export const WALK = 2.5;
+/** Aylanish maydonchasi: ShNQ — R 15 m yoki 20 × 20; Ukraina — ДБН Б.2.2-12, п. 15.3.6: oʻq boʻyicha R ≥ 10 m (tashqi chet: + yarim tasma 1,75) yoki 12 × 12 m */
+export const turnSize = (doc: Project): { r: number; sq: number } => projNorm(doc) === 'UA' ? { r: UA_DEAD.axisR + 1.75, sq: UA_DEAD.sq } : { r: UZ_TURN_R, sq: UZ_TURN_SQ };
 /** 22.12 (UA): T simon maydoncha — ДБН Б.2.2-12, п. 6.1.20: 12 × 4 m (koʻndalang boʻlak, qatnov qismi chetidan) */
 export const TURN_T: readonly [number, number] = [12, 4];
 export interface DeadEnd { sid: string; end: 'a' | 'b'; p: XY; dir: XY; len: number; has?: EndKind; /** 04.11: berk tor koʻcha — qatnov qismi ≤ 3,5 m (106-band: ≤ 150 m) */ narrow?: boolean }
@@ -59,7 +64,7 @@ export function deadEnds(doc: Project): DeadEnd[] {
 
 /** Koʻcha uchlari va aylanmalar geometriyasi (mahalliy metr): tashqi chegara (piyoda yoʻlagi bilan), qatnov qismi, orolcha */
 export function endShapes(doc: Project): EndShape[] {
-  const fr = frame(doc.origin), out: EndShape[] = [];
+  const fr = frame(doc.origin), out: EndShape[] = [], { r: TURN_R, sq: TURN_SQ } = turnSize(doc);
   for (const s of doc.streets) {
     if (!s.ends) continue;
     const A = s.axis.map(fr.toLocal); if (A.length < 2) continue;

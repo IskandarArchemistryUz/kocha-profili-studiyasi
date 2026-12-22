@@ -10,7 +10,7 @@ import { derive } from '../../src/core/derive';
 import { placeOf } from '../../src/core/place';
 import { evaluateAll, abroadRules, type Result } from '../../src/norms/rules';
 import { siteCondResults } from '../../src/norms/sitecond';
-import { UA_RULES, uaResults, uaCoverMax, uaFacadeGap, uaLowFire } from '../../src/norms/ua';
+import { UA_FIRE_CLS, UA_RULES, uaResults, uaCoverMax, uaFacadeGap, uaLowFire } from '../../src/norms/ua';
 import { levelOf, UA_LEVEL } from '../../src/norms/sets';
 import { normLine, sheetSvg, SHEET_DEFAULT, SHEET_KINDS } from '../../src/core/sheet';
 import { quickRules } from '../../src/core/eskizcmp';
@@ -78,8 +78,10 @@ describe('UA meʼyorlar toʻplami (prototip)', () => {
   it('DBN shartlari: 6.2 — oʻrtacha qavat, 6.1.26 — 4 qavatdan 20 m, 6.1.36 — chegirma faqat past uylarda, 15.2 — 6 / 8 / 15 m', () => {
     expect([2, 3, 4, 9].map(uaFacadeGap)).toEqual([15, 15, 20, 20]);
     expect([0, 1, 2, 3].map(c => uaLowFire({ settings: { fireLow: c } } as never))).toEqual([6, 8, 15, 15]);
+    // tugma yozuvi va masofa bitta ustundan: III darajali uy «I, II» (6 m) ga tushib qolmasin
+    expect(UA_FIRE_CLS.map((n, i) => [n, uaLowFire({ settings: { fireLow: i } } as never)])).toEqual([['I, II', 6], ['III', 8], ['IIIа–V', 15]]);
     const base = load(), d = derive(base), need = d.population * 0.9;
-    const at = (doc: typeof base, playGot: number) => uaResults({ ...d, playGot }, doc).find(r => r.id === 'ua-play-64')!.status;
+    const at = (doc: typeof base, playGot: number) => uaResults({ ...d, playGot, playSport: 0 }, doc).find(r => r.id === 'ua-play-64')!.status;
     const low = { ...base, buildings: base.buildings.filter(b => b.floors > 0).map(b => ({ ...b, floors: 2, use: 'yakka' as const })) }, high = { ...low, buildings: low.buildings.map(b => ({ ...b, floors: 9, use: 'turar' as const })) };
     expect(at(low, need * 0.8)).toBe('review'); expect(at(high, need * 0.8)).toBe('fail'); expect(at(low, need * 0.72)).toBe('fail');
     expect(uaResults({ ...d, avgFloors: 4.2 }, base).find(r => r.id === 'ua-cover-62')!.limit).toBe('≤ 45');

@@ -13,6 +13,7 @@
  *  5) kesishmadan keyin o + 1 m dan qisqa «dum» kesiladi (toza L/T tutashma).
  * Natija — kesmalar; koridor, burilish radiusi va koʻchaga ulanishni landscape.ts quradi. ANDOZA eskiz: aniq trassa — loyihachi.
  */
+import { pnUA } from './plannorm';
 import type { XY } from './geo';
 import { pointIn } from './plan';
 import type { FireSpace } from './fireroute';
@@ -278,7 +279,7 @@ export function uBends(segs0: Seg[], w: number): XY[][] {
  * qoʻshilmaydi. Qolganiga bitta tomondan toʻgʻri yoʻlak: lowLanes — baland binolar tarmogʻi bor kvartalda, unga eng qisqa toʻgʻri bogʻlovchi bilan,
  * bir chiziqdagi qoʻshni past binolar bitta yoʻlakdan foydalanadi; lowSides — baland bino yoʻq kvartalda. edgeOk — chetning shu joyida koʻcha bormi.
  */
-const LOW_D = 8, LOW_EDGE = 8.5;
+const lowD = (): number => (pnUA() ? 7 : 8), lowEdge = (): number => (pnUA() ? 7.5 : 8.5);   // Ukraina: ДБН Б.2.2-12, п. 15.3.1 — 5–7 m
 type EdgeOk = (p: XY, n: XY) => boolean;
 type Side = { a: XY; b: XY; n: XY; u: XY; l: number; i: number };
 function lowTools(bld: XY[][], outer: XY[], w: number, edgeOk: EdgeOk) {
@@ -287,8 +288,8 @@ function lowTools(bld: XY[][], outer: XY[], w: number, edgeOk: EdgeOk) {
     return r.flatMap((a, i) => { if (L[i] < 0.6 * mx) return []; const b = r[(i + 1) % r.length], u: XY = [(b[0] - a[0]) / L[i], (b[1] - a[1]) / L[i]], m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let n: XY = [u[1], -u[0]];
       if (pointIn([m[0] + n[0] * 0.3, m[1] + n[1] * 0.3], [r])) n = [-n[0], -n[1]]; return [{ a, b, n, u, l: L[i], i }]; }); };
   const pts = (s: Side) => K.map(k => [s.a[0] + (s.b[0] - s.a[0]) * k, s.a[1] + (s.b[1] - s.a[1]) * k] as XY);
-  const byLane = (s: Side, Q: Seg[]) => Q.length > 0 && pts(s).every(p => Math.min(...Q.map(q => segD([p[0] + s.n[0] * 0.1, p[1] + s.n[1] * 0.1], q[0], q[1]))) - w / 2 <= LOW_D + 0.4);
-  const byStreet = (s: Side) => pts(s).every(p => { for (let t = 0.5; t <= LOW_EDGE; t += 0.5) { const q: XY = [p[0] + s.n[0] * t, p[1] + s.n[1] * t]; if (!pointIn(q, [outer])) return edgeOk(q, s.n); if (bld.some(r => pointIn(q, [r]))) return false; } return false; });
+  const byLane = (s: Side, Q: Seg[]) => Q.length > 0 && pts(s).every(p => Math.min(...Q.map(q => segD([p[0] + s.n[0] * 0.1, p[1] + s.n[1] * 0.1], q[0], q[1]))) - w / 2 <= lowD() + 0.4);
+  const byStreet = (s: Side) => pts(s).every(p => { for (let t = 0.5; t <= lowEdge(); t += 0.5) { const q: XY = [p[0] + s.n[0] * t, p[1] + s.n[1] * t]; if (!pointIn(q, [outer])) return edgeOk(q, s.n); if (bld.some(r => pointIn(q, [r]))) return false; } return false; });
   return { sidesOf, byLane, byStreet };
 }
 /**

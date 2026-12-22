@@ -11,6 +11,7 @@
 import { frame } from './geo';
 import { roofParts, roofUseOf, shapeOf, type RoofPart } from './roof';
 import type { Project } from './doc';
+import { projNorm } from './projnorm';
 import type { RoofBal } from './tomust';
 
 export const PV2 = {
@@ -73,18 +74,19 @@ function slopes(parts: RoofPart[]): { a: number; tilt: number; dev: number }[] {
   return out;
 }
 export function pvCalc(doc: Project, bal: RoofBal[]): PvRow[] {
-  const fr = frame(doc.origin), byId = new Map(bal.map(r => [r.bid, r]));
+  // Ukraina: yillik energiya qiymati DBN da yoʻq — hisoblanmaydi (mwh 0); qatorlar oraligʻi — joy kengligidagi 22-dekabr quyosh balandligidan
+  const fr = frame(doc.origin), byId = new Map(bal.map(r => [r.bid, r])), ua = projNorm(doc) === 'UA', E = ua ? 0 : PV2.E, G = ua ? gcr(PV2.tilt, Math.max(3, 90 - doc.origin[1] - 23.44)) : gcr();
   return doc.buildings.flatMap((b): PvRow[] => {
     const u = roofUseOf(b); if (u.pv <= 0) return [];
     const sh = shapeOf(b.roof);
     if (sh === 'tekis') {
-      const free = byId.get(b.id)?.free ?? 0, zone = free * u.pv, panel = zone * gcr(), kwp = panel * PV2.p, K = k0(PV2.tilt, 0);
-      return [{ bid: b.id, zone, panel, kwp, mwh: kwp * PV2.E * K * (1 - PV2.Kyoq) / 1000, tilt: PV2.tilt, k0: K, pitched: false }];
+      const free = byId.get(b.id)?.free ?? 0, zone = free * u.pv, panel = zone * G, kwp = panel * PV2.p, K = k0(PV2.tilt, 0);
+      return [{ bid: b.id, zone, panel, kwp, mwh: kwp * E * K * (1 - PV2.Kyoq) / 1000, tilt: PV2.tilt, k0: K, pitched: false }];
     }
     const parts = roofParts(b.footprint.map(fr.toLocal), sh) ?? [];
     const sl = slopes(parts); if (!sl.length) return [];
     let zone = 0, panel = 0, kwp = 0, mwh = 0, kw = 0;
-    for (const s of sl) { const z = s.a * u.pv, pn = z * PV2.fill, p = pn * PV2.p, K = k0(s.tilt, s.dev); zone += z; panel += pn; kwp += p; mwh += p * PV2.E * K * (1 - PV2.Kyoq) / 1000; kw += K * p; }
+    for (const s of sl) { const z = s.a * u.pv, pn = z * PV2.fill, p = pn * PV2.p, K = k0(s.tilt, s.dev); zone += z; panel += pn; kwp += p; mwh += p * E * K * (1 - PV2.Kyoq) / 1000; kw += K * p; }
     return [{ bid: b.id, zone, panel, kwp, mwh, tilt: sl[0].tilt, k0: kwp ? kw / kwp : 0, pitched: true }];
   });
 }
@@ -93,6 +95,7 @@ export const PV_MIN = 0.5;
 
 /** 116-band qamrovi: koʻp qavatli (3+) turar joy binolari (yakka uy, taunhaus — yoʻq) */
 export function pvNeed(doc: Project): { bid: string; share: number; ok: boolean }[] {
+  if (projNorm(doc) === 'UA') return [];   // SanQvaN talabi; DBN da bunday ulush yoʻq
   return doc.buildings.filter(b => b.floors >= 3 && !(b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus')) && ['turar', 'aralash'].includes(b.use))
     .map(b => { const sh = roofUseOf(b).pv; return { bid: b.id, share: sh, ok: sh >= PV_MIN - 1e-6 }; });
 }

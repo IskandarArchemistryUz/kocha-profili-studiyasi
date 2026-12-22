@@ -11,9 +11,14 @@ import { landscape, docDrive, fireStreetSide } from './landscape';
 import { frame, type XY } from './geo';
 import { pointIn } from './plan';
 import { useDef } from './uses';
+import { projNorm } from './projnorm';
+import { homeIds } from './lowhome';
+import { UA_FIRE, uaFireAllSides } from './uanum';
 
 /** 675-band: H < 28 m — kelish joyining ichki chetidan devorgacha koʻpi bilan, m */
 export const FIRE_LOW_D = 8;
+/** Baland bino: ShNQ — 28 m; Ukraina — 9 qavat, jamoat binosi 5 qavat (ДБН Б.2.2-12, п. 15.3.1: «з усіх сторін») */
+export const fireHigh = (doc: Project, b: Project['buildings'][number]): boolean => projNorm(doc) === 'UA' ? uaFireAllSides(b) : bLevels(doc.settings, b).top >= 28;
 export interface FireLow {
   /** tekshiriladigan binolar (F1.3, 3+ qavat, H < 28 m) */
   ids: string[];
@@ -27,9 +32,9 @@ export interface FireLow {
   drive: XY[][][]; lanes: XY[][][];
 }
 export function fireLowAccess(doc: Project): FireLow {
-  const fr = frame(doc.origin), Ht = (b: Project['buildings'][number]) => bLevels(doc.settings, b).top;
+  const fr = frame(doc.origin), ua = projNorm(doc) === 'UA', homes = ua ? homeIds(doc) : null, reach = ua ? UA_FIRE.low[1] : FIRE_LOW_D;
   // F1.3 — koʻp kvartirali turar joy (past uylar — yakka/blokli — boshqa qoida; 28 m dan baland — fire-666)
-  const bs = doc.buildings.filter(b => useDef(b.use).res > 0 && b.gen?.kind !== 'stilobat' && !b.gen?.plot && b.gen?.kind !== 'uy' && b.gen?.kind !== 'taunhaus' && b.use !== 'yakka' && b.floors >= 3 && Ht(b) < 28 && !((b.z0 ?? 0) > 0));
+  const bs = doc.buildings.filter(b => useDef(b.use).res > 0 && b.gen?.kind !== 'stilobat' && !b.gen?.plot && b.gen?.kind !== 'uy' && b.gen?.kind !== 'taunhaus' && b.use !== 'yakka' && (homes ? !homes.has(b.id) : b.floors >= 3) && !fireHigh(doc, b) && !((b.z0 ?? 0) > 0));
   const lanes: XY[][][] = doc.settings.yards ? landscape(doc).flatMap(y => y.fire && !y.z ? [...y.fire.lane, ...(y.fire.turns ?? [])] : []) : [];
   const street = bs.length ? docDrive(doc) : [];
   const drive: XY[][][] = [...street, ...lanes];
@@ -40,7 +45,7 @@ export function fireLowAccess(doc: Project): FireLow {
     const r = b.footprint.map(fr.toLocal), n = r.length, len = (i: number) => Math.hypot(r[(i + 1) % n][0] - r[i][0], r[(i + 1) % n][1] - r[i][1]);
     const mx = Math.max(...r.map((_, i) => len(i))), sides = r.map((_, i) => i).filter(i => len(i) >= 0.6 * mx);
     // uzun tomon butun uzunligi boʻylab (666-band): tomon boʻyicha 5 nuqta
-    const hit = sides.find(i => { const a = r[i], c = r[(i + 1) % n]; return [0.05, 0.27, 0.5, 0.73, 0.95].every(t => dist([a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t]) <= FIRE_LOW_D + 0.5); });
+    const hit = sides.find(i => { const a = r[i], c = r[(i + 1) % n]; return [0.05, 0.27, 0.5, 0.73, 0.95].every(t => dist([a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t]) <= reach + 0.5); });
     // uchastka chegarasidagi mavjud koʻcha tomoni (landscape.ts fireStreetSide)
     const ex = hit != null ? null : sides.find(i => { const a = r[i], c = r[(i + 1) % n], l = len(i); let m: XY = [(c[1] - a[1]) / l, -(c[0] - a[0]) / l]; if (pointIn([(a[0] + c[0]) / 2 + m[0] * 0.3, (a[1] + c[1]) / 2 + m[1] * 0.3], [r])) m = [-m[0], -m[1]]; return [0.05, 0.27, 0.5, 0.73, 0.95].every(t => onStreet([a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t], m) != null); });
     if (ex != null) { side.set(b.id, [r[ex], r[(ex + 1) % n]]); if (doc.siteEdges !== 'kocha') assumed.push(b.id); } else if (hit == null) bad.push(b.id); else side.set(b.id, [r[hit], r[(hit + 1) % n]]);

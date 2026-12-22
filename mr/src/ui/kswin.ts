@@ -3,6 +3,8 @@
  * Oʻrtada Koʻchasoz B (Kesim · Reja · 3D) — `kochasoz.html?embed` ramkada; oʻngda tekshiruv (ShNQ 2.07.01-23, checkProfile)
  * va qoʻllanadigan joy; pastda «Bekor qilish» / «Master rejaga qoʻllash». Koʻchasoz har oʻzgarishni postMessage bilan yuboradi.
  */
+import { withPN } from '../core/plannorm';
+import type { NormSet } from '../norms/sets';
 import { h, IC, svgIcon, fmt } from './dom';
 import { tr, tf } from '../i18n';
 import { CATS, checkProfile, profileWidth, type Profile } from '../core/profiles';
@@ -20,6 +22,8 @@ export interface KsWinOpts {
   isUser: boolean;
   /** xorijiy loyiha (meʼyor toʻplami ≠ UZ) — belgi «andoza» */
   intl?: boolean;
+  /** meʼyor toʻplami — profil tekshiruvi uchun */
+  norms?: NormSet;
   /** profil faqat shu koʻchaga tegishli boʻlsa — «Faqat shu koʻcha» ham oʻz joyida yangilaydi */
   onApply: (p: Profile, streets: string[], scope: KsScope) => void;
   /** Koʻchasozni toʻliq oynada ochish (eski yoʻl — saqlanadi) */
@@ -53,9 +57,9 @@ export function openKsWindow(o: KsWinOpts): void {
 
   const row = (ok: boolean | 'warn', text: string, tag: string) => h('div', { class: 'ksw-r' }, h('i', { class: ok === true ? 'ok' : ok === 'warn' ? 'warn' : 'bad' }), h('span', {}, text), h('span', { class: 'num' }, tag));
   function renderChecks(): void {
-    const p = conv() ?? o.base, iss = checkProfile(p), W = profileWidth(p), cat = CATS[p.cat];
+    const p = conv() ?? o.base, iss = withPN(o.norms, () => checkProfile(p)), W = profileWidth(p), cat = CATS[p.cat];
     checks.replaceChildren(
-      row(true, cat.name, o.intl ? tr('andoza') : 'ShNQ'),
+      row(true, cat.name, o.norms === 'UA' ? 'ДБН' : o.intl ? tr('andoza') : 'ShNQ'),
       ...(iss.length ? iss.map(x => row(false, `${x.what}: ${x.value}`, x.norm)) : [row(true, tr('Meʼyorga mos.'), /\d+-jadval/.exec(cat.clause)?.[0] ?? '2.07.01-23')]),
       row(Math.abs(W - W0) < 0.01 ? true : 'warn', tr('Jami = qizil chiziqlar orasi'), `${fmt(W, 1)} / ${fmt(W0, 1)}`));
     status.textContent = dirty ? tr('Oʻzgarishlar Master rejaga qoʻllanmagan') : tr('Oʻzgarish yoʻq');

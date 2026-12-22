@@ -5,6 +5,7 @@
  * pastda bogʻcha uchastkasi aksonometriyasi (bor bino va kerakli bino hajmi shtrix) va bogʻcha jadvali.
  * Raqamlar Lab hisobidan: meʼyor natijalari (school, mtm, play-89, green-36), TIK, xizmat radiusi (svcSheet), mtmCapacity, MTM_M2, schoolVolume.
  */
+import { NOT_DBN, UA_GREEN_PP, UA_SOC_SRC } from '../../core/uanum';
 import { tf } from '../../i18n';
 import type { TepRow } from '../../core/tep';
 import type { SheetSvc } from '../../core/sheet';
@@ -65,6 +66,13 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
   const notes: string[] = [];
   {
     const rows: (string | number | undefined)[][] = [], fn = (r?: IRule) => { const cl = (r?.clause ?? '').split(';')[0].trim(), rg = range(r?.note); notes.push((rg ? `${num(rg[0])}–${num(rg[1])}. ` : '') + tr(cl)); return notes.length; };
+    if (I.ua) {   // 22.12: DBN — maydonchalar 6.4-jadval (bolalar, kattalar va sport birga), koʻkalamzor п. 6.1.5; maktab va bogʻchada 1000 kishiga son yoʻq
+      const nt = (t: string) => { const i = notes.indexOf(t); return i < 0 ? notes.push(t) : i + 1; }, soc = `${tr(NOT_DBN)} (${UA_SOC_SRC})`;
+      const pl = [rule('ua-play-64'), rule('ua-sport-64')].filter(r => firstNum(r?.limit) != null), gpp = tv('Yashil zona, kishi boshiga');
+      rows.push([tr('Maktab oʻrinlari'), '—', num(tv('Maktab oʻrinlari (binosi bor parsellar)') ?? 0), nt(soc)], [tr('MTM (bogʻcha) oʻrinlari'), '—', num(tv('MTM oʻrinlari (binosi bor parsellar)') ?? 0), nt(soc)]);
+      if (pl.length) rows.push([tr('Hovli maydonchalari, m²'), num(pl.reduce((t, r) => t + firstNum(r!.limit)!, 0)), num(pl.reduce((t, r) => t + (r!.value ?? 0), 0)), nt('ДБН Б.2.2-12:2019, табл. 6.4')]);
+      if (gpp != null && pop > 0) rows.push([`${tr('Koʻkalamzor, kishi boshiga')}, m²`, num(UA_GREEN_PP), num(gpp, 1), nt('ДБН Б.2.2-12:2019, п. 6.1.5')]);
+    }
     if (sch) rows.push([tr('Maktab oʻrinlari'), schNeed != null ? num(schNeed) : '—', num(schCap), fn(sch)]);
     if (mtm) rows.push([tr('MTM (bogʻcha) oʻrinlari'), mtmNeed != null ? num(mtmNeed) : '—', num(mtmCap), fn(mtm)]);
     if (play && playNeed != null) rows.push([tr('Hovli maydonchalari, m²'), num(playNeed), num(playGot), fn(play)]);
@@ -151,7 +159,7 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
     const par = mtmPar[0], pa = ar(par.r), b0 = mtmB[0], need = mtmNeed ?? 0;
     const floorsG = I.ua || I.seismic >= 8 ? 2 : 3, gfaG = need * MTM_M2;
     let ghost: { r: XY[]; h: number } | undefined;
-    if (b0 && need > mtmCap) {
+    if (!I.ua && b0 && need > mtmCap) {   // Ukraina: DBN da bino m²/oʻrin yoʻq — kerakli hajm chizilmaydi
       // kerakli bino hajmi (sxema): uchastka markazida, mavjud bino oʻqi boʻylab, tomonlari 2 : 1 (dogʻi = kerakli maydon ÷ qavatlar)
       const r = b0.r, c = cen(par.r); let best = 0, ang = 0;
       r.forEach((p, i) => { const q = r[(i + 1) % r.length], L2 = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L2 > best) { best = L2; ang = Math.atan2(q[1] - p[1], q[0] - p[0]); } });
@@ -176,7 +184,7 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
     rows.push([tr('Hisobdagi sigʻim'), tr('oʻrin'), num(mtmCap)]);
     if (mtmNeed != null) rows.push([tr('Kerak'), tr('oʻrin'), num(mtmNeed)]);
     const T = ktable(TX, BY, TW, tr('Bogʻcha'), rows, { c3: 64 }); o.push(T.svg);
-    o.push(para(TX, BY + T.h + 8, TW, tf(tr('Uchastka ${p} m² oʻringa (543-band), bino ${b} m² oʻringa (5-ilova). ${f} ballda bogʻcha ${q} qavatgacha.'), { p: per, b: MTM_M2, f: I.seismic, q: floorsG }), { fs: 9, lh: 12, c: MUT }).svg);
+    o.push(para(TX, BY + T.h + 8, TW, I.ua ? `${tf(tr('Uchastka ${p} m² oʻringa'), { p: per })} (ДБН Б.2.2-12:2019, дод. Е.4). ${tr('Bino maydoni')}: ${tr(NOT_DBN)}` : tf(tr('Uchastka ${p} m² oʻringa (543-band), bino ${b} m² oʻringa (5-ilova). ${f} ballda bogʻcha ${q} qavatgacha.'), { p: per, b: MTM_M2, f: I.seismic, q: floorsG }), { fs: 9, lh: 12, c: MUT }).svg);
   }
   return o.join('');
 }

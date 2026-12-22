@@ -230,6 +230,7 @@ export function aptSummary(plans: SecPlan[]): { total: number; forced: number; b
 import { frame } from './geo';
 import { projNorm } from './projnorm';
 import { pnKey, pnUA, withPN } from './plannorm';
+import { UA_HOUSEHOLD } from './uanum';
 import { useDef } from './uses';
 
 export interface SecPlan { /** 19.12: DBN toʻplami (boshqalarida maydon yoʻq) */ ns?: 'UA'; bid: string; ring: XY[]; layout: Layout; /** 05.11: konstruktiv toʻr (seysmik boʻlmalar, oʻqlar) — barcha qavatlar uchun bitta */ grid?: StructGrid; /** qoʻlda tahrir: qoʻllandi yoki bino oʻzgargani uchun eskirdi */ edited?: 'ok' | 'eskirgan'; /** tahrirdan oldingi (generatsiya qilingan) reja */ genPlan?: RulePlan; /** turar joy qavatlari [f0, f1) — bino pastidan */ f0: number; f1: number; z0: number; /** seksiya yarim chuqurligi, m (kvartira maydoni taxmini uchun) */ halfDepth: number; /** hovli markazi (variantlar uchun) */ court?: XY | null }
@@ -309,7 +310,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
     // 06.12 (egasi, 4-talab): seksiya uzunligi va liftlar soni qavatdan — ShNQ 2.08.01-24 (222, 224, 228, 6-ilova; 173–175): binoning qavatlari,
     // yuqori qavat polining sathi (yer sathidan), qavat balandligi, qavatdagi yashovchilar (hisob uchun: kvartiralar maydoni / 1 kishiga m²)
     const L = bLevels(S, b), topZ = L.at(b.floors - 1), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : S.floorHeight;
-    const so: SecOpts = { mix: S.aptMix, floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (S.netToGross || 0.75) / Math.max(10, S.m2PerPerson || 28), lifts: 'ikki' };
+    const so: SecOpts = { mix: S.aptMix, floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (S.netToGross || 0.75) / (pnUA() ? Math.max(20, S.aptNet || 65) / UA_HOUSEHOLD : Math.max(10, S.m2PerPerson || 28)), lifts: 'ikki' };
     const size = S.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic }, so);
     // qoʻlda tahrir: kalit mos boʻlsa — tahrirlangan reja
     let edited: 'ok' | 'eskirgan' | undefined, genPlan: RulePlan | undefined;
@@ -390,7 +391,7 @@ function planSecs0(doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPla
 /* ---- 10.12: binoma-bino reja keshi (mazmun boʻyicha kalit — hisob workerida hujjat har safar nusxa boʻlib keladi) ---- */
 /** reja oʻqiydigan bino maydonlari — boshqasi (material, rang, deraza, balkon, tom…) rejaga taʼsir qilmaydi va keshni eskirtirmaydi */
 type PlanB = Pick<Project['buildings'][number], 'id' | 'footprint' | 'use' | 'floors' | 'nonRes' | 'z0' | 'planEdit'> & { hall?: number; gh?: number; gen?: { kind?: string } };
-const PLAN_S = ['construct', 'seismic', 'floorHeight', 'groundH', 'netToGross', 'm2PerPerson', 'aptSize', 'studio1', 'aptMix'] as const;
+const PLAN_S = ['construct', 'seismic', 'floorHeight', 'groundH', 'netToGross', 'm2PerPerson', 'aptNet', 'aptSize', 'studio1', 'aptMix'] as const;
 /** reja oʻqiydigan sozlamalar */
 type PlanS = Pick<Project['settings'], typeof PLAN_S[number]>;
 /** reja oʻqiydigan hujjat qismi — yordamchi oqimga faqat shu yuboriladi */

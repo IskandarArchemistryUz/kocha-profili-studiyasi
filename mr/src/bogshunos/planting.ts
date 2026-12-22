@@ -15,8 +15,11 @@
  *    teng boʻlsa — mahalliy, kam suv talab qiladigan, reyestrda kam uchraydigan.
  *  · Butalar: guruhlar (5 tup, T) eshik va darvozadan 4–8,5 m chetda (oʻtish ochiq qoladi), bolalar maydonlari atrofida 3–6 m halqada;
  *    devordan ≥ 3 m (35-jadval: 1,5 m + guruh radiusi), yoʻlak va maydoncha chetidan ≥ 1,5 m.
+ *  · Ukraina loyihasi (C.ua): devordan 5 m (daraxt) va 1 m + guruh radiusi (buta) — ДБН В.2.3-5:2018, табл. 11.1; krona va turga qoʻshimcha masofa yoʻq;
+ *    yoʻl bilan bino orasi — ДБН Б.2.2-12:2019, п. 15.3.7 (yoʻl binodan 11 m gacha, п. 15.3.1).
  */
 import type { XY } from './types';
+import { UA_FIRE, UA_PLANT } from '../core/uanum';
 import type { Ctx, Analysis } from './analyze';
 import type { DesignOut } from './design';
 import { distance, strokeLine, area, andNot } from './grid';
@@ -50,11 +53,11 @@ function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6D2B7
 
 /** Oʻsimlik joyi uchun aniq masofalar, m: uy — devorgacha, res — turar joy devorigacha, yol — yoʻlak chetigacha, pad — maydoncha va gulzorgacha, yongin — yongʻin yoʻlagigacha */
 export function joy(C: Ctx, V: Pick<DesignOut['V'], 'paths' | 'prog'>) {
-  const U = C.uylar.map(u => [u.r]), lane = C.fireV ?? [], yongin = nearPoly(lane);
+  const U = C.uylar.map(u => [u.r]), lane = C.fireV ?? [], yongin = nearPoly(lane), R = C.ua ? UA_FIRE.high[1] : 10;
   return {
     uy: nearPoly(U), res: nearPoly(C.uylar.filter(u => u.res).map(u => [u.r])), yol: nearLine(V.paths), pad: nearPoly([...ZONE_HARD, 'bolalar', 'sport_mavjud', 'tajriba', 'gulzor'].flatMap(k => (k === 'yongin' ? [] : V.prog[k] ?? []))), yongin,
-    /** yongʻin yoʻlagi bilan uy orasidami (676-band): yoʻlakdan shu joy orqali oʻtgan chiziq 10 m ichida uyga uriladi (yoʻlak uydan 8–10 m da, 675-band) */
-    oraliq: (p: XY) => { const d = yongin(p, 10); if (d <= 0 || d >= 10) return false; const q = nearestPt(p, lane), f = 10 / d; return crosses(p, [p[0] + (p[0] - q[0]) * f, p[1] + (p[1] - q[1]) * f], U); },
+    /** yongʻin yoʻlagi bilan uy orasidami (676-band): yoʻlakdan shu joy orqali oʻtgan chiziq 10 m ichida uyga uriladi (yoʻlak uydan 8–10 m da, 675-band; Ukraina — 11 m gacha) */
+    oraliq: (p: XY) => { const d = yongin(p, R); if (d <= 0 || d >= R) return false; const q = nearestPt(p, lane), f = R / d; return crosses(p, [p[0] + (p[0] - q[0]) * f, p[1] + (p[1] - q[1]) * f], U); },
   };
 }
 
@@ -76,12 +79,12 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
   type Cand = { k: number; p: XY; s: number; z: Zone; uy: number; res: number; yon: number };
   // tor hovlida har metr hisobda: katak (3 m) markazi toʻgʻri kelmasa, oʻsha katak ichida 1 m surib koʻriladi; katta bogʻda joy yetarli
   const SUR: XY[] = G.n < 20000 ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] : [[0, 0]];
-  const R = rng(17), cand: Cand[] = [];
+  const R = rng(17), cand: Cand[] = [], UY = C.ua ? UA_PLANT.tree[0] : 5, BUY = C.ua ? UA_PLANT.bush[0] + 1.5 : 3;
   for (let k = 0; k < G.n; k++) {
     if (block[k] || dHard[k] < 1.5) continue;
     let p: XY = [0, 0], uy = 0, yon = 0, ok = false;
     // 16.12: yongʻin yoʻlagi chetidan ≥ 3 m — katta boʻlgan toj (r ~ 3 m) mashina oʻtadigan 4,5 m balandlikni toʻsmasin (T); yoʻlak bilan uy orasida daraxt yoʻq (676-band)
-    for (const [dx, dy] of SUR) { p = [G.cx(k % G.nx) + dx, G.cy((k / G.nx) | 0) + dy]; uy = J.uy(p, 10); yon = J.yongin(p, 10); ok = uy >= 5 && yon >= 3 && J.yol(p, 1.5) >= 1.5 && J.pad(p, 1.5) >= 1.5 && !J.oraliq(p); if (ok) break; }
+    for (const [dx, dy] of SUR) { p = [G.cx(k % G.nx) + dx, G.cy((k / G.nx) | 0) + dy]; uy = J.uy(p, 10); yon = J.yongin(p, 10); ok = uy >= UY && yon >= 3 && J.yol(p, 1.5) >= 1.5 && J.pad(p, 1.5) >= 1.5 && !J.oraliq(p); if (ok) break; }
     if (!ok) continue;
     let z: Zone = 'ochiq', s = C.grass[k] ? 1 : 0.6;
     if (dMain[k] >= 2 && dMain[k] <= 6) { z = 'soya'; s = 4; }
@@ -111,8 +114,8 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
     qiyalik: s => isTree(s) && s.water === 'НТ' && (s.size !== 'Д1К'),
     ochiq: s => isTree(s),
   };
-  /** shu joyga sigʻadigan tur: devorgacha 35-jadval (toji kattasiga koʻproq), baland tur turar joydan ≥ 10 m, toj yongʻin yoʻlagi ustiga chiqmaydi */
-  const fits = (s: Sp, c: Cand) => { const r = crownOf(s.size) / 2; return isTree(s) && c.uy >= 2.5 + r && (c.res >= 10 || !TALL.has(s.size)) && c.yon >= r * 0.85; };
+  /** shu joyga sigʻadigan tur: devorgacha 35-jadval (toji kattasiga koʻproq), baland tur turar joydan ≥ 10 m, toj yongʻin yoʻlagi ustiga chiqmaydi. Ukraina: faqat oxirgisi (devorgacha 5 m nomzodlarda tekshirilgan) */
+  const fits = (s: Sp, c: Cand) => { const r = crownOf(s.size) / 2; return isTree(s) && (!!C.ua || (c.uy >= 2.5 + r && (c.res >= 10 || !TALL.has(s.size)))) && c.yon >= r * 0.85; };
   const pick = (c: Cand, igna: number, total: number): Sp | null => {
     let pool = ASSORT.filter(s => POOL[c.z](s) && fits(s, c)); if (!pool.length) pool = ASSORT.filter(s => fits(s, c) && !(c.z === 'bolalar' && THORNY.has(s.lat))); if (!pool.length) return null; if (igna / Math.max(1, total) >= 0.15) { const p2 = pool.filter(s => s.g !== 'igna'); if (p2.length) pool = p2; }   // igna bargli ≤ 15 % (T)
     return pool.map(s => ({ s, v: viol(s.lat) - (s.native ? 0.15 : 0) - (s.water === 'НТ' ? 0.08 : 0) + Math.min(0.1, s.reg / 2e6) })).sort((a, b) => a.v - b.v)[0].s;
@@ -131,7 +134,7 @@ export function plant(C: Ctx, A: Analysis, DO: DesignOut, cls: Uint8Array, opt: 
   // ---- 6. butalar ----
   const shrubs: ShrubGroup[] = [], SH = ASSORT.filter(s => s.g === 'buta');
   const d2 = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  const bush = (p: XY) => { const k = G.idx(p[0], p[1]); return k >= 0 && !block[k] && J.uy(p, 3) >= 3 && J.yol(p, 1.5) >= 1.5 && J.pad(p, 1.5) >= 1.5 && J.yongin(p, 1.5) >= 1.5
+  const bush = (p: XY) => { const k = G.idx(p[0], p[1]); return k >= 0 && !block[k] && J.uy(p, BUY) >= BUY && J.yol(p, 1.5) >= 1.5 && J.pad(p, 1.5) >= 1.5 && J.yongin(p, 1.5) >= 1.5
     && !V.gates.some(g => d2(g.p, p) < 4) && !shrubs.some(s => d2(s.p, p) < 14) && !trees.some(t => d2(t.p, p) < t.crown / 2); };
   let si = 0; const put = (p: XY) => { const dp = dPlay[G.idx(p[0], p[1])], okSp = SH.filter(s => dp > 8 || !THORNY.has(s.lat)); if (okSp.length) shrubs.push({ p, sp: okSp[si++ % okSp.length], n: 5 }); };
   // 22.12: guruh eshikning oʻziga emas, eng yaqin boʻsh joyga (4 → 8,5 m halqalar): kirish yoʻli va manzara ochiq qoladi

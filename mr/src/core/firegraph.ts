@@ -5,6 +5,8 @@
  * Steiner ulash va boshi berk dumlarni kesish) 1D planar graf ustida sof funksiyalar bilan bajariladi.
  * Poligon kesish (polygon-clipping) bu modulda ishlatilmaydi.
  */
+import { pnUA } from './plannorm';
+import { uaFireBand } from './uanum';
 import { area, obb2, signedArea, type XY } from './geo';
 import { pointIn } from './plan';
 import { reachCarriage, type MP } from './firelink';
@@ -637,8 +639,9 @@ export function extractFacadeDemands(
   block: XY[],
   opts: DemandOpts = {},
 ): FacadeDemand[] {
-  const minH = opts.minHeight ?? 28;
-  const pubMinH = opts.publicMinHeight ?? 18;
+  const ua = pnUA();   // Ukraina: binolar chaqiruvchida saralangan (ДБН Б.2.2-12, п. 15.3.1 — qavat boʻyicha)
+  const minH = ua ? 0 : opts.minHeight ?? 28;
+  const pubMinH = ua ? 0 : opts.publicMinHeight ?? 18;
   const minFacadeLen = opts.minFacadeLen ?? 6;
   const w = opts.w ?? 4.2;
   const allBlds = opts.allBuildings ?? buildings.map(b => b.ring);
@@ -658,8 +661,7 @@ export function extractFacadeDemands(
       maxEdge = Math.max(maxEdge, dist(ring[i], ring[(i + 1) % ring.length]));
     }
     const lenCutoff = elongated ? Math.max(minFacadeLen, 0.55 * maxEdge) : Math.max(minFacadeLen, 0.5 * maxEdge);
-    const dMin = b.height >= 28 ? 8 : 5;
-    const dMax = b.height >= 28 ? 10 : 8;
+    const [dMin, dMax] = ua ? uaFireBand(b.height) : b.height >= 28 ? [8, 10] : [5, 8];
     const probeDist = (dMin + dMax) / 2 + w / 2;
 
     for (let i = 0; i < ring.length; i++) {

@@ -17,7 +17,7 @@ export interface Compass { rows: CompassRow[]; /** eng maqbul burchak(lar): ok e
 export const toAz = (mathDeg: number) => ((90 - mathDeg) % 360 + 360) % 360;
 const inArc = (az: number, a: number, b: number) => az >= a && az <= b;
 
-export function insolCompass(lat: number, lng: number, o: { H?: number; D?: number; z?: number; step?: number; year?: number } = {}): Compass {
+export function insolCompass(lat: number, lng: number, o: { H?: number; D?: number; z?: number; step?: number; year?: number; /** meʼyoriy uzluksiz soat: SanQvaN — 2; ДСП 173-96, п. 4.6 — 2,5 */ need?: number } = {}): Compass {
   const H = o.H ?? 27, D = o.D ?? 2 * H, z = o.z ?? 4.5, step = o.step ?? 5, year = o.year ?? new Date().getFullYear();
   const steps = daySteps(year, 3, 22, lat, lng, 10);
   const cache = new Map<number, number>();
@@ -32,7 +32,7 @@ export function insolCompass(lat: number, lng: number, o: { H?: number; D?: numb
   const rows: CompassRow[] = [];
   for (let deg = 0; deg < 90; deg += step) {
     const facades: FacadeSun[] = [0, 1, 2, 3].map(k => { const az = toAz(deg + 90 * k), run = runAt(az); return { az, run, west: inArc(az, 200, 290), hot: inArc(az, 90, 290) }; });
-    rows.push({ deg, facades, ok: facades.filter(f => f.run >= 2 - 1e-6).length, min: Math.min(...facades.map(f => f.run)), west: facades.filter(f => f.west).length });
+    rows.push({ deg, facades, ok: facades.filter(f => f.run >= (o.need ?? 2) - 1e-6).length, min: Math.min(...facades.map(f => f.run)), west: facades.filter(f => f.west).length });
   }
   const top = [...rows].sort((a, b) => b.ok - a.ok || b.min - a.min || a.west - b.west)[0];
   const best = rows.filter(r => r.ok === top.ok && Math.abs(r.min - top.min) < 0.1).map(r => r.deg);

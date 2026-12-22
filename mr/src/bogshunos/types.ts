@@ -42,6 +42,8 @@ export interface BgSite {
   /** bogʻ turi (501, 481/490-bandlar) */
   kind: 'shahar' | 'tuman' | 'turarjoy' | 'xiyobon' | 'ormon';
   rekonstruksiya: boolean;
+  /** Ukraina toʻplami (DBN) — parknorm.ts */
+  ua?: boolean;
   /** tarixiy yoki rasmiy makon (23.11): mavjud kompozitsiya saqlanadi, sport va shovqinli elementlar sukut boʻyicha qoʻyilmaydi */
   tarixiy?: boolean;
   /** qoʻlda belgilangan saqlanadigan obyektlar (haykal, yodgorlik): siljimaydi, demontaj qilinmaydi */

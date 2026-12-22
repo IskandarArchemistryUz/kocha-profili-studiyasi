@@ -92,12 +92,12 @@ export const UA_TEXT: Record<string, string> = {
   'Yashillik darajasi (86-band)': `Yashillik darajasi (${B}, табл. 8.2)`,
   '36-jadval: ≥ 3–4': `${B}, п. 6.1.5: ≥ 6`, '36-jadval: ≥ 3': `${B}, п. 6.1.5: ≥ 6`,
   'talab ${Math.round(d.playNeed)} (4-jadval)': `talab \${Math.round(d.playNeed)} (${B}, табл. 6.4)`,
-  'Kerak ${a} m² (aholi soniga 3,1 m²/kishi; 89-band, 4-jadval).': `Kerak \${a} m² (aholi soniga 0,9 m²/kishi; ${B}, табл. 6.4).`,
+  'Kerak ${a} m² (aholi soniga 3,1 m²/kishi; 89-band, 4-jadval).': `Kerak \${a} m² (aholi soniga 2,9 m²/kishi; ${B}, табл. 6.4).`,
   'Joy oʻlchami: kamida 5,5 × 2,5 m (1-ilova, 4-izoh) — barcha avtoturargohlar, shu jumladan ochiq turdagilar (SHNQ qamrovi, 14-band).': `Joy 2,5 × 5,5 m (${P}: ≥ 2,5 × 5,3 m)`,
   'ShNQ toifasi · 2.07.06-24': 'Toifa', 'ShNQ toifasi': 'Toifa', 'ShNQ toifasi:': 'Toifa:', 'ShNQ daha': 'Meʼyoriy daha',
   'Hovli maydonchalari (4-jadval)': `Hovli maydonchalari (${B}, табл. 6.4)`,
   'Hovlilar: binolar atrofida 3 m trotuar; 4-jadval maydonchalari binolardan meʼyoriy masofada (bolalar ≥ 10 m, kattalar ≥ 6, sport ≥ 10, xoʻjalik ≥ 20); qolgani maysa, daraxtlar binodan ≥ 5 m. Bu eskiz — joylashuvni loyihachi aniqlaydi.':
-    `Hovlilar: binolar atrofida 3 m trotuar; maydonchalar binolardan andoza masofada (bolalar ≥ 10 m, kattalar ≥ 6, sport ≥ 10, xoʻjalik ≥ 20), maydoni — ${B}, табл. 6.4; qolgani maysa, daraxtlar binodan ≥ 5 m. Bu eskiz — joylashuvni loyihachi aniqlaydi.`,
+    `Hovlilar: binolar atrofida 3 m trotuar; bolalar, kattalar va sport maydonchalari binolardan ≥ 10 m, maydoni — ${B}, табл. 6.4; qolgani maysa, daraxtlar binodan ≥ 5 m. Bu eskiz — joylashuvni loyihachi aniqlaydi.`,
   '${k}: meʼyor ${a} m² (ShNQ 2.07.01-23, 89-band, 4-jadval).': '${k}: andoza ${a} m².',
   'ShNQ 2.07.01-23, 86-band: turar joy zonasining yashil hududi kamida 30 %.': `${B}, табл. 8.2: turar joy hududining yashil qismi kamida 25 %.`,
 
@@ -114,6 +114,9 @@ export const UA_TEXT: Record<string, string> = {
   'Hovlidagi yongʻin yoʻlagi (667-band)': `Hovlidagi yongʻin yoʻlagi (${B}, п. 15.3.1: ≥ 3,5 m)`,
   'Kelish joyi: devordan 5–8 m (675-band)': `Kelish joyi: devordan 5–7 m, 26,5 m dan baland uyda 9–11 m (${B}, п. 15.3.1)`,
   'Yetib kelish tomoni (666-band)': 'Yetib kelish tomoni',
+  'H < 28 m — bitta uzun tomondan yetib keladi': '9 qavatdan past — bitta uzun tomondan yetib keladi',
+  'H < 28 m — uzun tomon 8 m ichida yetmaydi': '9 qavatdan past — uzun tomon 7 m ichida yetmaydi',
+  'Balandligi 28 m dan past koʻp kvartirali turar joy binolari yoʻq.': '9 qavatdan past koʻp kvartirali turar joy binolari yoʻq.',
   'H ≥ 28 m — ikkala uzun tomondan (666-band; hovli yoʻlagi)': `9 qavat va undan baland — hamma tomondan (${B}, п. 15.3.1)`,
 
   /* --- sanitariya-himoya zonasi --- */
@@ -168,6 +171,40 @@ export const UA_TEXT: Record<string, string> = {
   'SMZ obyektlari ham aniqlanadi: yoqilgʻi quyish shoxobchalari (benzin, metan, propan), qozonxona, transformator podstansiyasi, GTP, avtovokzal, avtopark, avtoservis, avtoyuvish, bozor, oqova suv tozalash va nasos stansiyasi, chiqindi obyektlari, krematoriy, veterinariya, qushxona, stadion, oʻt oʻchirish deposi — SanQvaN 0103-25, 1-ilova va 4-ilova.': 'SMZ obyektlari ham aniqlanadi: yoqilgʻi quyish shoxobchasi 50 m, metan shoxobchasi 100 m, chiqindini qayta yuklash 100 m (ДСП 173-96, п. 5.32, дод. № 4); qolgan turlarning kengligi — andoza.',
   'Masofa talablari (SMZ emas): transformator podstansiyasi — ShNQ 2.07.01-23, 257-band (turar joy va jamoat binolaridan ≥ 10 m); GTP — ShNQ 2.04.08-22, 240-band, 10-jadval (bino va inshootlargacha 10 / 15 m).': 'Transformator podstansiyasi va GTP masofalari — andoza.',
   'Toshkent: daraxtlar reyestri (tur, diametr, toj). Bino yoki qatnov qismi ostidagi daraxtga huquqiy qaror — VMQ-464, VMQ-86 (15-ilova), VMQ-342 boʻyicha; yakuniy qaror — Ekologiya boshqarmasi.': 'Daraxtlar reyestri (tur, diametr, toj) — bino yoki qatnov qismi ostidagi daraxt boʻyicha qarorni mahalliy organ beradi.',
+
+  /* --- Master reja: izoh va yorliqlar (22.12.2026) --- */
+  'Archemistry Lab · Koʻchasoz · ShNQ 2.07.01-23, 2.07.06-24, Toshkent Dizayn-kodi': 'Archemistry Lab · Koʻchasoz · profil tekshiruvi: ДБН В.2.3-5:2018, табл. 5.1',
+  'Mavjud koʻchani tahrirlash: sahnada OSM koʻchasini bosing → «Loyihaga olish». Qizil chiziqlar orasidagi kenglik = profil kengligi; profil andoza bilan tekshiriladi (ShNQ 2.07.01-23 asosida) — mahalliy meʼyor bilan solishtiring.':
+    `Mavjud koʻchani tahrirlash: sahnada OSM koʻchasini bosing → «Loyihaga olish». Qizil chiziqlar orasidagi kenglik = profil kengligi; har profil ДБН В.2.3-5:2018, табл. 5.1 va ${B}, п. 10.7.6 bilan tekshiriladi.`,
+  'Insolyatsiya bilan yarim masofa': 'Insolyatsiya tekshiruvi',
+  '7-izoh: masofalar yarmiga (2·H → H), keyin insolyatsiya tekshiriladi (22 mart, ≥ 2 soat); oʻtmasa — toʻliq 2·H':
+    `Derazali fasadlar orasi ${B}, п. 6.1.26 dagi eng kichik masofadan (15 / 20 m) kam boʻlmaydi. 22 martda har seksiyaning eng quyoshli fasadi uzluksiz ≥ 2,5 soat quyosh olishi tekshiriladi (${INS}, oldingi tahrir); yetmasa, oraliq kengaytiriladi yoki janubdagi seksiya pasaytiriladi`,
+  'Minoralar orasi oʻzgarmaydi (0,6·H ≥ 25 m); insolyatsiya tekshiriladi (22 mart, ≥ 2 soat, kamida 2 fasad) — oʻtmasa janubdagi minora pasaytiriladi':
+    `Minoralar orasi oʻzgarmaydi (0,6·H, kamida 25 m — andoza; ${B}, п. 6.1.26: ≥ 20 m). 22 martda kamida 2 fasad uzluksiz ≥ 2,5 soat quyosh olishi tekshiriladi (${INS}, oldingi tahrir); yetmasa, janubdagi minora pasaytiriladi yoki quyosh yetmagan minora olib tashlanadi`,
+  'ShNQ 2.07.01-23, 49¹-band (01/2-14 tahririda): shaharlarning bosh rejalarida ventilyatsiya yoʻlaklari nazarda tutiladi — ulardagi binolarning balandligi, zichligi va uzluksiz fronti shamolning erkin harakatini cheklamasligi kerak. Bu hisob yoʻlaklarni aniqlamaydi va tekshirmaydi — faqat shamol tezlashadigan va pana zonalarni sifat jihatidan koʻrsatadi.':
+    `${B}, п. 6.1.25: turar uylar atrofini qishki noqulay shamol, chang boʻronlari va qizib ketishdan himoyalash koʻzda tutiladi. Bu hisob ventilyatsiya yoʻlaklarini aniqlamaydi va tekshirmaydi — faqat shamol tezlashadigan va pana zonalarni sifat jihatidan koʻrsatadi.`,
+  'Namuna (P): tijorat taklifi (Rossiya, 2024) — loyiha ishlari (PPT, AGO, loyihalash) qurilishning 4,5 % i; UK viability amaliyoti 8–10 %. Oʻzbekiston: VM 21.10.2026 y. 584-son qarori (24.01.2027 dan) — qurilish qiymati va murakkablik toifasidan, jadval topilmadi. Kompaniya oʻz foizini kiritadi':
+    'Namuna (P): loyiha ishlari qurilishning 4,5 % i (tijorat taklifi, Rossiya, 2024); UK viability amaliyotida 8–10 %. Kompaniya oʻz foizini kiritadi',
+  'Namuna (P): mualliflik nazorati — loyiha ishlari qiymatining 10 % (584-son qaror, byudjet obyektlari) ≈ qurilishning 0,5 % i; texnik nazorat foizi topilmadi — kompaniya kiritadi':
+    'Namuna (P): mualliflik nazorati ≈ qurilishning 0,5 % i; texnik nazorat foizi topilmadi — kompaniya kiritadi',
+  '79-band, 2-jadval, 7-izoh: rekonstruksiya, renovatsiya va murakkab shaharsozlik sharoitida insolyatsiya taʼminlansa jadval masofalari ikki barobargacha qisqaradi (≥ 6 m). Seysmik 2·Hmax (8-izoh) ham yarmiga — TALQIN. Yongʻin masofalari qisqarmaydi.':
+    `${B}, п. 14.9.2: rekonstruksiyada quyosh tushish vaqti 0,5 soatga qisqaradi — generator 22 martda 2,5 emas, 2 soatni tekshiradi. Binolar orasi va yongʻinga qarshi masofalar qisqarmaydi.`,
+  'Daraja va konstruktiv yongʻin xavfi sinfi — yongʻinga qarshi masofa uchun (ShNQ 2.07.01-23, 56-jadval)': `Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (${B}, табл. 15.2)`,
+
+  /* --- Bogʻshunos (22.12.2026) --- */
+  'Tashrif modeli va xizmatlar dasturi — ShNQ 2.07.01-23.': `Tashrif modeli — ${B}, п. 8.2.4.`,
+  'Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.':
+    `Master reja hisobi (butun loyiha boʻyicha): ${B} — yashil hudud ulushi (табл. 8.2) va hovli maydonchalari (табл. 6.4).`,
+  'Masofalar — ShNQ 2.07.01-23, 35- va 8-jadval (N); yoritilganlik — SNiP 23-05-95 (A). Trassa yoʻl boʻyidan, ildiz zonasi va binolardan qochib topiladi.':
+    `Masofalar — ДБН В.2.3-5:2018, табл. 11.1 (daraxtgacha) va ${B}, дод. И.1 (binogacha); yoritilganlik — andoza, ДБН В.2.5-28:2018 bilan solishtiring. Trassa yoʻl boʻyidan, ildiz zonasi va binolardan qochib topiladi.`,
+  'ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi':
+    `${B}, п. 15.3.1: har bir binoga yongʻin mashinasi yoʻli, eni ≥ 3,5 m; п. 15.3.7: yoʻl bilan bino orasida qator daraxt ekilmaydi`,
+  '667-band: bino balandligiga qarab 3,5 / 4,2 / 6,0 m; ustiga daraxt ekilmaydi (676-band)':
+    `${B}, п. 15.3.1: har bir binoga yongʻin mashinasi yoʻli, eni ≥ 3,5 m; п. 15.3.7: yoʻl bilan bino orasida qator daraxt ekilmaydi`,
+  '4-jadval: 0,1 m²/kishi, derazalardan ≥ 8 m': `${B}, табл. 6.4: 0,2 m²/kishi`,
+  '4-jadval: 0,3 m²/kishi, derazalardan ≥ 20 m; chiqindi konteynerlari': `${B}, табл. 6.4, примітка 2: 0,1–0,3 m²/kishi, ixtiyoriy (kir quritish, gilam tozalash)`,
+  'pergola, oʻrindiqlar, shaxmat stoli; 4-jadval 0,1 m²/kishi': 'pergola, oʻrindiqlar, shaxmat stoli; табл. 6.4: 0,2 m²/kishi',
+  'toʻsiqli; binolardan 40 m (4-jadval, P)': 'toʻsiqli; binolardan 40 m (табл. 6.4)',
 };
 
 /* ---------- qolgan havolalar ---------- */

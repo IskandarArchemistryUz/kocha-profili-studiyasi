@@ -7,6 +7,7 @@
  *  - izoh 8: seysmik 8+ ball — parallel uzun tomonlar orasi ≥ 2·Hmax  → qatorlar oraligʻi va hovli kengligi qavatni cheklaydi;
  *  - izoh 3: yopiq hovli fasadlari orasi ≥ 2,3·Hmax (yopiq perimetrda).
  */
+import { withPN } from './plannorm';
 import { insetRobust } from './offset';
 import { freeRect } from './labels';
 import type { XY } from './geo';
@@ -1362,7 +1363,7 @@ function varyScheme(r: GenResult, g: GenParams, _t: Typology, far: number): void
 }
 
 export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: GenOpts = {}): GenResult {
-  if (g0.norms === 'UA') return generateUA(block0, g0, floorH, opts);
+  if (g0.norms === 'UA') return withPN('UA', () => generateUA(block0, g0, floorH, opts));
   return generateOne(block0, g0, floorH, opts);
 }
 /** quyosh tekshiruvidan oʻtmagan seksiyalar (UA) — natijalarni solishtirish uchun, saqlanmaydi */
