@@ -1,1 +1,0 @@
-export{v as landscape}from"./landscape-C6S6t_tA.js";
