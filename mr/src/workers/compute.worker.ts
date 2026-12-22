@@ -6,6 +6,7 @@ import { aptCache, missingSecs, peekSecPlans, planApartmentsAsync, seedSecPlans,
 import { openPlanStore, planVer } from './plankesh';
 import { PlanPool, poolSize, type PoolWorker } from './planpool';
 import type { Project } from '../core/doc';
+import { setUserProfiles } from '../core/profiles';
 
 type Plan = SecPlan | null;
 // 10.12: shu hisobda ishlatilgan seksiya rejalari asosiy oqimga ham beriladi — panel (Fasad, Kvartiralar) oʻsha rejani qayta hisoblamaydi
@@ -57,10 +58,13 @@ self.onmessage = async (e: MessageEvent<{ id?: number; doc?: Project; have?: str
   const { id, doc, have } = e.data;
   if (have) for (const k of have) sent.add(k);
   if (id === undefined || !doc) return;
+  // 21.12: worker — alohida xotira, foydalanuvchi koʻcha profillari bu yerga oʻzi kelmaydi; berilmasa har shunday koʻcha sukutdagi 15 m boʻlardi
+  setUserProfiles(doc.profiles);
   try {
     // loyihaning birinchi hisobi: saqlangan rejalar keshga (asosiy oqim bir vaqtda bitta hisob soʻraydi — navbat buzilmaydi)
     if (store && doc.id !== pid) { pid = doc.id; try { seedSecPlans(await store.load(doc.id)); } catch { /* xotira yoʻq — oddiy hisob */ } }
     if (pool?.ok) await planApartmentsAsync(doc, mix => warm(doc, mix));
+    setUserProfiles(doc.profiles);   // kutish paytida boshqa soʻrov almashtirgan boʻlishi mumkin
     const d = derive(doc), results = evaluateAll(d, doc);
     const used = [...aptCache.used]; aptCache.used.clear(); aptCache.fresh = [];
     if (sent.size > 6000) sent.clear();

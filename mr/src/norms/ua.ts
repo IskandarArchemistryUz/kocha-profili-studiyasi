@@ -15,7 +15,8 @@ import { capCol, CAP_COL_NAME, ringDist, UA106 } from '../core/mlpark';
 import { limitChecks } from '../core/limitcheck';
 import { isActive, limitZones } from '../core/limits';
 import { useDef } from '../core/uses';
-import { computePlan } from '../core/plan';
+import { computePlan, pointIn } from '../core/plan';
+import { homeIds, rowGroups } from '../core/lowhome';
 import { bLevels } from '../core/levels';
 import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from '../core/seysmik';
 import { closestSeg, needSeg, type Result, type Rule, type Source } from './rules';
@@ -42,15 +43,24 @@ export const UA_PLAY = { kids: 0.7, adults: 0.2 } as const;
 
 const live = (doc: Project) => doc.buildings.filter(b => b.floors > 0);
 /** Yakka yoki bloklangan past uy (≤ 3 qavat) */
-const uaLow = (b: Project['buildings'][number]): boolean => b.floors <= 3 && (b.use === 'yakka' || b.gen?.kind === 'uy' || b.gen?.kind === 'taunhaus');
+const uaLow = (doc: Project, b: Project['buildings'][number]): boolean => b.floors <= 3 && (b.use === 'yakka' || homeIds(doc).has(b.id));
 function pairs(doc: Project, near: number): { a: string; b: string; d: number; seg: [XY, XY]; f: number; face: number }[] {
+  const touch: [number, number][] = [], idx: [number, number][] = [];
   const fr = frame(doc.origin), bs = live(doc), loc = bs.map(b => b.footprint.map(fr.toLocal)), out: { a: string; b: string; d: number; seg: [XY, XY]; f: number; face: number }[] = [];
   for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
     const sg = closestSeg(loc[i], loc[j]), d = Math.hypot(sg[1][0] - sg[0][0], sg[1][1] - sg[0][1]);
+    if (d < 0.5) touch.push([i, j]);
     if (d < 0.5 || d > near) continue;   // tutash (bloklangan uylar, bitta bino boʻlaklari) — oraliq yoʻq
-    out.push({ a: bs[i].id, b: bs[j].id, d, seg: sg, f: Math.max(bs[i].floors + (bs[i].z0 ?? 0), bs[j].floors + (bs[j].z0 ?? 0)), face: longFacing(loc[i], loc[j]) });
+    out.push({ a: bs[i].id, b: bs[j].id, d, seg: sg, f: Math.max(bs[i].floors + (bs[i].z0 ?? 0), bs[j].floors + (bs[j].z0 ?? 0)), face: longFacing(loc[i], loc[j]) }); idx.push([i, j]);
   }
-  return out;
+  // 21.12: bitta qatordagi bloklangan uylar — bitta bino: 1- va 3-uy orasida 2-uy turadi, yongʻin va maishiy oraliq oʻlchanmaydi
+  // (faqat past uylar; koʻp qavatli seksiyalar uchun hisob avvalgidek)
+  if (!touch.length) return out;
+  const g = rowGroups(bs.length, touch.filter(([i, j]) => uaLow(doc, bs[i]) && uaLow(doc, bs[j])));
+  // faqat ikki uy markazlari orasini shu qatordagi boshqa uylar toʻsib tursa: hovli atrofidagi (П shaklidagi) qatorning qarama-qarshi uchlari tekshiriladi
+  const cen = loc.map(r => [r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length] as XY);
+  const by = (i: number, j: number) => { let free = 0, n = 0; for (let t = 0.02; t < 1; t += 0.02) { const p: XY = [cen[i][0] + (cen[j][0] - cen[i][0]) * t, cen[i][1] + (cen[j][1] - cen[i][1]) * t]; if (pointIn(p, [loc[i]]) || pointIn(p, [loc[j]])) continue; n++; if (!bs.some((_, m) => m !== i && m !== j && g[m] === g[i] && pointIn(p, [loc[m]]))) free++; } return n > 0 && free / n < 0.5; };
+  return out.filter((_, k) => g[idx[k][0]] !== g[idx[k][1]] || !by(idx[k][0], idx[k][1]));
 }
 
 export const UA_RULES: Rule[] = [
@@ -67,7 +77,7 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-redline-6117', title: 'Qizil chiziqdan chekinish (DBN)', source: src('п. 6.1.17'),
     evaluate(_d, doc) {
-      const fr = frame(doc.origin), bs = live(doc).filter(b => !uaLow(b) && (b.z0 ?? 0) === 0);
+      const fr = frame(doc.origin), bs = live(doc).filter(b => !uaLow(doc, b) && (b.z0 ?? 0) === 0);
       if (!doc.streets.length) return { status: 'na', unit: 'm', limit: '≥ 3 / 6', note: 'Loyiha koʻchalari yoʻq — qizil chiziq maʼlum emas.' };
       if (!bs.length) return { status: 'na', unit: 'm', limit: '≥ 3 / 6', note: 'Koʻp kvartirali uylar yoʻq — 6.1.17 yakka va bloklangan uylarga tegishli emas.' };
       const st = doc.streets.map(s => { const p = profileById(s.profile); return { ax: s.axis.map(fr.toLocal), hw: profileWidth(p) / 2, need: dbnStreet(/magistral/.test(p.cat ?? '')) }; });
@@ -95,7 +105,7 @@ export const UA_RULES: Rule[] = [
     evaluate(d, doc) {
       if (d.population <= 0) return { status: 'na', unit: 'm²', note: 'Aholi yoʻq.' };
       // 6.1.36: −30 % faqat yakka va bloklangan uylar hududida va faqat bolalar maydonchasiga
-      const need = d.population * (UA_PLAY.kids + UA_PLAY.adults), low = live(doc).length > 0 && live(doc).every(uaLow);
+      const need = d.population * (UA_PLAY.kids + UA_PLAY.adults), low = live(doc).length > 0 && live(doc).every(b => uaLow(doc, b));
       const least = low ? d.population * (UA_PLAY.kids * 0.7 + UA_PLAY.adults) : need;
       return { status: d.playGot >= need - 0.5 ? 'pass' : d.playGot >= least - 0.5 ? 'review' : 'fail', value: d.playGot, unit: 'm²', limit: `${Math.round(need)} (0,9 m²/kishi)`,
         note: `Bolalar 0,7 + kattalar 0,2 m²/kishi (6.4-jadval). ${low ? `Yakka va bloklangan uylarda bolalar qismini 30 % gacha kamaytirish mumkin (6.1.36) — ${Math.round(least)} m² dan kam boʻlsa «mos emas».` : 'Kamaytirish (6.1.36) faqat yakka va bloklangan uylar hududida.'}` };
@@ -114,7 +124,8 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-gap-6118', title: 'Derazali fasadlar orasidagi maishiy masofa (DBN)', source: src('п. 6.1.18, 6.1.26'),
     evaluate(_d, doc) {
-      const ps = pairs(doc, 60), bad = ps.filter(p => p.face < uaFacadeGap(p.f) - 0.3);
+      // 21.12: 6.1.26 — «багатосекційні» uylar; ikkalasi ham yakka yoki bloklangan past uy boʻlsa — faqat yongʻin masofasi (15.2-jadval)
+      const lowId = new Set(live(doc).filter(b => uaLow(doc, b)).map(b => b.id)), ps = pairs(doc, 60).filter(p => !(lowId.has(p.a) && lowId.has(p.b))), bad = ps.filter(p => p.face < uaFacadeGap(p.f) - 0.3);
       if (live(doc).length < 2) return { status: 'na', unit: 'juft', limit: '≥ 15 / 20 m' };
       return { status: bad.length ? 'review' : 'pass', value: bad.length, unit: 'juft', limit: '≥ 15 / 20 m', ...(bad.length ? { where: { bids: [...new Set(bad.flatMap(x => [x.a, x.b]))], segs: bad.map(x => x.seg) } } : {}),
         note: 'Derazali uzun fasadlar orasi: 2–3 qavat — 15 m, 4 va undan baland — 20 m (6.1.18, 6.1.26). Bir-biriga qaragan uzun (≥ 20 m) fasadlar oʻlchanadi; ularning derazali ekani loyihada berilmagan (TEKSHIRILMAGAN). Insolyatsiya — ДСТУ-Н Б В.2.2-27:2010.' };
@@ -144,7 +155,7 @@ export const UA_RULES: Rule[] = [
           if (b.floors <= 0 || b.use === 'avtoturargoh' || b.use === 'maktab' || b.use === 'mtm' || (g.kind === 'kop_qavatli' && b.gen?.grp === g.grp)) continue;
           const r = b.footprint.map(fr.toLocal);
           if (useDef(b.use).res <= 0) { test(r, UA106.pub[c], 'jamoat binosi', b.id); continue; }
-          if (uaLow(b)) continue;   // oʻz uchastkasidagi mashina joyi
+          if (uaLow(doc, b)) continue;   // oʻz uchastkasidagi mashina joyi
           const bl = new Set((b.gen?.blind ?? []).filter(i => i >= 0 && i < r.length)), seg = (i: number): XY[] => [r[i], r[(i + 1) % r.length]];
           if (!bl.size) { test(r, UA106.win[c], 'turar uy', b.id); continue; }
           let w = Infinity, e = Infinity; r.forEach((_, i) => { const x = dist(seg(i)); if (bl.has(i)) e = Math.min(e, x); else w = Math.min(w, x); });
@@ -179,7 +190,7 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-density-66', title: 'Aholi zichligi: yakka va bloklangan uylar (DBN)', source: src('табл. 6.6 (рекомендовані)'),
     evaluate(d, doc) {
-      const low = live(doc).filter(uaLow);
+      const low = live(doc).filter(b => uaLow(doc, b));
       if (!low.length || d.siteHa <= 0) return { status: 'na', unit: 'kishi/ga', note: 'Yakka yoki bloklangan uylar yoʻq — jadval koʻp qavatli uylarga qoʻllanmaydi.' };
       const perHa = d.apartments / d.siteHa;
       return { status: 'review', value: d.density, unit: 'kishi/ga', limit: 'tavsiya', note: `Xonadon/ga: ${nm(perHa)}. Bloklangan uylar, uchastka 200 m² — 32–38 uchastka/ga, 3 kishilik oilada 109–112 kishi/ga; 300 m² — 24–27 / 78–80 (6.6-jadval, tavsiya).` };

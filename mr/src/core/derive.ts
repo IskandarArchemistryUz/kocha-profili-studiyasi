@@ -20,6 +20,7 @@ import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { roofUseOf } from './roof';
 import { roofBalance, roofBoxes, type RoofBal, type RoofBox } from './tomust';
 import { pvCalc, type PvRow } from './quyosh';
+import { homeIds } from './lowhome';
 
 export interface Derived {
   /** uchastka maydoni, ga (teshiklar ayirilgan) */
@@ -195,14 +196,14 @@ export function derive(doc: Project): Derived {
   plan.blocks.forEach(b => { zoneArea[b.use] = (zoneArea[b.use] ?? 0) + b.area; });
   const greenArea = zoneArea.yashil ?? 0;
   // kvartiralar: sxemadan (har seksiya × turar qavat); yakka uy va taunhaus — har biri 1 xonadon
-  const plans = planApartments(doc);
+  const homes = homeIds(doc), plans = planApartments(doc).filter(p => !homes.has(p.bid));
   const roofBoxL = roofBoxes(doc, plans), roofBal = roofBalance(doc, plans, roofBoxL);
   // 07.12 (H1): quyosh — ShNQ 2.04.15-23, 93-band; yashil va quyosh maydoni — tomning boʻsh qismidan (tomust.ts)
   const pvRows = pvCalc(doc, roofBal), freeOf = new Map(roofBal.map(r => [r.bid, r.free]));
   solarRoof = pvRows.reduce((t, r) => t + r.zone, 0);
   greenRoof = doc.buildings.reduce((t, b) => t + (freeOf.get(b.id) ?? 0) * roofUseOf(b).green, 0);
   const pv = { kwp: pvRows.reduce((t, r) => t + r.kwp, 0), mwh: pvRows.reduce((t, r) => t + r.mwh, 0), panel: pvRows.reduce((t, r) => t + r.panel, 0), rows: pvRows };
-  const houses = doc.buildings.filter(b => (b.gen?.kind === 'uy' || b.gen?.kind === 'taunhaus') && useDef(b.use).res > 0).length;
+  const houses = doc.buildings.filter(b => homes.has(b.id) && useDef(b.use).res > 0).length;
   const fromPlan = plans.reduce((t, p) => t + p.layout.apts.length * (p.f1 - p.f0), 0) + houses;
   const aptSource: 'sxema' | 'taxmin' = fromPlan > 0 ? 'sxema' : 'taxmin';
   const aptByRooms: Record<number, number> = {}, resByFloors: Record<number, number> = {};

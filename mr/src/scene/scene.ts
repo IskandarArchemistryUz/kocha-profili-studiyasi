@@ -165,6 +165,10 @@ export function glbSafe(root: THREE.Object3D): void {
   });
 }
 
+/** Ortho kamera koʻrsatadigan yarim balandlik, m */
+export const orthoHalf = (o: { userData: Record<string, unknown>; zoom: number }): number => ((o.userData.s as number) || 200) / (o.zoom || 1);
+/** Saqlangan reja / akso masshtabi: `half` boʻyicha; eski koʻrinishda (half yoʻq) — boshlangʻich 190 m va saqlangan zoom, har safar bir xil */
+export const savedOrtho = (v: { zoom: number; half?: number }): { s: number; zoom: number } => v.half && v.half > 0 ? { s: v.half, zoom: 1 } : { s: 190, zoom: v.zoom || 1 };
 export class Scene3D {
   readonly renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -3515,12 +3519,14 @@ export class Scene3D {
   }
   getCamera(): Omit<import('../core/doc').SavedView, 'id' | 'name' | 'frame'> {
     const c = this.cam === this.persp ? this.persp : this.ortho, t = this.ctl.target;
-    return { mode: this.mode, pos: [c.position.x, c.position.y, c.position.z], target: [t.x, t.y, t.z], zoom: this.ortho.zoom, lens: this.lens, twoPoint: this.twoPoint };
+    return { mode: this.mode, pos: [c.position.x, c.position.y, c.position.z], target: [t.x, t.y, t.z], zoom: this.ortho.zoom, lens: this.lens, twoPoint: this.twoPoint, ...(this.mode === 'persp' ? {} : { half: orthoHalf(this.ortho) }) };
   }
-  setCamera(v: Pick<import('../core/doc').SavedView, 'mode' | 'pos' | 'target' | 'zoom' | 'lens' | 'twoPoint'>): void {
+  setCamera(v: Pick<import('../core/doc').SavedView, 'mode' | 'pos' | 'target' | 'zoom' | 'lens' | 'twoPoint' | 'half'>): void {
     this.setView(v.mode); this.setLens(v.lens); this.twoPoint = v.twoPoint;
     const c = v.mode === 'persp' ? this.persp : this.ortho;
-    c.position.set(...v.pos); this.ctl.target.set(...v.target); if (v.mode !== 'persp') { this.ortho.zoom = v.zoom; this.ortho.updateProjectionMatrix(); }
+    c.position.set(...v.pos); this.ctl.target.set(...v.target);
+    // 21.12: setView hozirgi masshtabni `s` ga oʻtkazadi, shuning uchun saqlangan zoom ni ustiga qoʻyish har ochishda masshtabni siljitardi
+    if (v.mode !== 'persp') { const q = savedOrtho(v); this.ortho.userData.s = q.s; this.ortho.zoom = q.zoom; this.capOrtho(); this.resize(); }
     this.ctl.update(); this.invalidate();
   }
 }
