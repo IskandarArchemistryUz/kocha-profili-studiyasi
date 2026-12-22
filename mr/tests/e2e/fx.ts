@@ -61,6 +61,11 @@ export const test = base.extend({
 });
 export { expect, type Page, type BrowserContext };
 
+/** 22.12: Master reja «Nozik» uslubida ochiladi. «Yengil»ning oʻz tuzilishini (deraza teksturasi, hajmli toj va tana) tekshiradigan sinovlar uslubni oʻzi tanlaydi — sahifa ochilishidan oldin chaqiriladi */
+export async function yengilda(page: Page): Promise<void> {
+  await page.addInitScript(() => { try { if (!localStorage.getItem('mr-style')) { localStorage.setItem('mr-style', 'yengil'); localStorage.setItem('mr-style-v', '2'); } } catch { /* */ } });
+}
+
 /** Til menyusi (10 til): menyuni ochib, tilni tanlash. Ilovalarda — #langSw, eski sahifalar sarlavhasida — #kpsLang */
 export async function pickLang(page: Page, l: string, root = '#langSw'): Promise<void> {
   const r = page.locator(root).first();

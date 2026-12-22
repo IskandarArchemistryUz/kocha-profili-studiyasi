@@ -1,0 +1,1 @@
+export{a as svgPdf}from"./pdf-BJNVOL8Y.js";

@@ -6,7 +6,9 @@
  * Qiymatlar — kanvas doskalaridagi boshlang‘ich qiymatlar; Rohatda ko‘z bilan tasdiqlanadi va faqat shu faylda o‘zgartiriladi.
  * Umumiy qoida (Uslub-tuzatish doskasi): atrof = fon + 1 pog‘ona, loyiha = fon − 3 pog‘ona, tuman = fon rangi; rang faqat ma’noli.
  */
-export type SceneStyle2 = 'yengil' | 'zona' | 'funksiya' | 'aksent' | 'fasad' | 'maket' | 'karton' | 'shtrix' | 'studiya' | 'oqmaket';
+import type { FinePal } from './nozik';
+
+export type SceneStyle2 = 'yengil' | 'zona' | 'funksiya' | 'aksent' | 'fasad' | 'maket' | 'karton' | 'shtrix' | 'studiya' | 'oqmaket' | 'nozik';
 
 /** Bino rangi: tom, chap yon, o‘ng yon, qirra chizig‘i */
 export interface Tone { top: string; side: string; side2: string; line: string }
@@ -48,12 +50,25 @@ export interface StyleDef {
   accent?: Tone;
   /** sodda hajm: deraza, balkon, geometrik fasad yoʻq — faqat qavat chiziqlari (Aksent, 08.12 egasi) */
   simple?: boolean;
+  /** Nozik (22.12, `nozik.ts`): siyoh konturlar, doira daraxtlar, devorda nozik derazalar, tomda qavat soni — yer qatlamlari shu ranglarda */
+  fine?: FinePal;
 }
 
 const SEL = '#2a6fb0';
 const LIGHT_CTX: Tone = { top: '#f4f3ef', side: '#ecebe6', side2: '#e3e2dc', line: '#cfccc4' };
 
 export const STYLES2: StyleDef[] = [
+  // 22.12 (egasi: telefon va planshet prototipidagi oq Master reja chizmasi — «daraxtlar, yoʻllar, koʻchalar, binolar, konturlari juda nozik»):
+  // kulrang qogʻoz ustida oq hudud, siyoh chiziq, rang faqat yashil, suv va maydonchada
+  { id: 'nozik', name: 'Nozik', tkey: 'Nozik (sahna uslubi)', note: 'oq varaqda siyoh chizma: ingichka konturlar, doira daraxtlar, tomda qavat soni',
+    bg: '#f3f2ee', site: '#ffffff', ctx: { top: '#fbfaf8', side: '#f3f2ee', side2: '#eae9e4', line: '#d3d0c8' },
+    proj: { top: '#ffffff', side: '#ffffff', side2: '#e2e1dc', line: '#141414' },
+    tree: '#d3e3cb', shadow: 0.10, win: null, fog: 1, silet: { proj: 1.05, inner: 0.5, ctx: 0.5 }, sel: SEL, simple: true,
+    fine: { ink: '#141414', shade: '#e2e1dc', plate: '#ffffff', plateSide: '#e9e8e4',
+      road: '#f1f0ed', walk: '#fafaf8', mark: '#a3a19c', strip: '#e6eee1', velo: '#f5ece6', bus: '#ece9e4',
+      pave: '#f8f7f4', lawn: '#e6eee1', path: '#fcfcfa', grid: '#e0ead9',
+      play: '#f4e3d9', sport: '#cfe0c8', misc: '#efece4', water: '#cfe6ea',
+      tree: '#d3e3cb', treeLine: '#4f8a3a', treeOld: '#bcd3b0', red: '#dba59c' } },
   { id: 'yengil', name: 'Yengil', tkey: 'Yengil (sahna uslubi)', note: 'ish rejimi — ingichka chiziq, deyarli soyasiz, atrof juda och',
     bg: '#fafaf8', ctx: { top: '#f3f2ee', side: '#e9e8e3', side2: '#e1e0da', line: '#c9c6bf' },
     proj: { top: '#ffffff', side: '#f3f2ee', side2: '#e8e7e2', line: '#7d7a73' },
@@ -114,6 +129,18 @@ export function migrateStyle(old: string | null | undefined): SceneStyle2 {
   }
 }
 
+/** Sukut uslubi (egasi qarori, 22.12): Master reja «Nozik»da ochiladi, qolgan uslublar «Uslub» tugmasida */
+export const STYLE_DEFAULT: SceneStyle2 = 'nozik';
+/** Koʻchish belgisi (`localStorage['mr-style-v']`): yozilgan boʻlsa — saqlangan uslub foydalanuvchining oʻz tanlovi */
+export const STYLE_V = '2';
+/**
+ * Saqlangan uslub → ochiladigan uslub. 22.12 gacha sukut «Yengil» edi va tanlanmagan boʻlsa ham saqlanardi, shuning uchun belgisiz «Yengil»
+ * (va undan oldingi sukutlar) bir marta yangi sukutga oʻtadi; Zona, Karton kabi ongli tanlov qoladi.
+ */
+export function startStyle(saved: string | null | undefined, v: string | null | undefined): SceneStyle2 {
+  const s = migrateStyle(saved); return v !== STYLE_V && s === 'yengil' ? STYLE_DEFAULT : s;
+}
+
 /** Nisbiy yorqinlik (sRGB → chiziqli, WCAG) — ton qoidasi sinovi uchun */
 export function luminance(hex: string): number {
   const n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
@@ -128,7 +155,7 @@ export function luminance(hex: string): number {
  * Eski uslublar o‘zi o‘zgarmaydi — varaq aksonometriyasi aynan ular bilan chiziladi.
  */
 export const LOOK_BASE: Record<SceneStyle2, 'albom' | 'arctic' | 'minimal' | 'funksiya'> = {
-  yengil: 'arctic', zona: 'arctic', funksiya: 'funksiya', aksent: 'arctic', fasad: 'albom', maket: 'arctic', karton: 'arctic', shtrix: 'minimal', studiya: 'arctic', oqmaket: 'arctic',
+  yengil: 'arctic', zona: 'arctic', funksiya: 'funksiya', aksent: 'arctic', fasad: 'albom', maket: 'arctic', karton: 'arctic', shtrix: 'minimal', studiya: 'arctic', oqmaket: 'arctic', nozik: 'arctic',
 };
 /** Oq maket (`arctic`) foni — tonlash shunga nisbatan (Yengil foni ham shu: rang o‘zgarmaydi) */
 export const BASE_BG = 0xfafaf8;

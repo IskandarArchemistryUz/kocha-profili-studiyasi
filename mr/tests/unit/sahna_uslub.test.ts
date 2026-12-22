@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { XY } from '../../src/core/geo';
 import { FOG, fogAt, fogField, fogSample, insideRings, distToRings } from '../../src/scene/fog';
-import { STYLES2, STYLE2, migrateStyle, luminance, LOOK_BASE, BASE_BG, tone, toneBld, zoneHex, meaningful, mixHex, hexN } from '../../src/scene/styles2';
+import { STYLES2, STYLE2, STYLE_DEFAULT, STYLE_V, migrateStyle, startStyle, luminance, LOOK_BASE, BASE_BG, tone, toneBld, zoneHex, meaningful, mixHex, hexN } from '../../src/scene/styles2';
 import { STYLES } from '../../src/scene/styles';
 
 /** 07.12 — sahna uslublari va niqobli tuman: asos (topshiriq claude/topshiriq-renderer-uslublar-07-12.md, R0) */
@@ -48,8 +48,8 @@ describe('niqobli tuman — maydon', () => {
 });
 
 describe('yangi uslublar jadvali', () => {
-  it('egasi qarori: 6 asosiy + Shtrix + Studiya, Sinka yo‘q', () => {
-    expect(STYLES2.map(s => s.id)).toEqual(['yengil', 'zona', 'funksiya', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya', 'oqmaket']);
+  it('egasi qarori: 6 asosiy + Shtrix + Studiya + Oq maket; 22.12 dan boshida Nozik; Sinka yo‘q', () => {
+    expect(STYLES2.map(s => s.id)).toEqual(['nozik', 'yengil', 'zona', 'funksiya', 'aksent', 'fasad', 'maket', 'karton', 'shtrix', 'studiya', 'oqmaket']);
     expect(STYLES2.some(s => /sinka/i.test(s.id + s.name))).toBe(false);
     expect(STYLE2.studiya.dark).toBe(true);
   });
@@ -89,6 +89,13 @@ describe('ko‘chirish — eski sahna uslubi', () => {
     expect(migrateStyle('karton')).toBe('karton');
     expect(migrateStyle(null)).toBe('yengil');
     expect(migrateStyle('sinka')).toBe('yengil');
+  });
+  it('22.12 (egasi: «Asosiy koʻrinish boʻlsin»): yangi foydalanuvchi va eski sukut — Nozik; ongli tanlov qoladi', () => {
+    expect(STYLE_DEFAULT).toBe('nozik');
+    expect(startStyle(null, null)).toBe('nozik'); expect(startStyle('yengil', null)).toBe('nozik'); expect(startStyle('albom', null)).toBe('nozik');
+    expect(startStyle('karton', null)).toBe('karton'); expect(startStyle('zona', null)).toBe('zona'); expect(startStyle('rangli', null)).toBe('zona');
+    expect(startStyle('yengil', STYLE_V)).toBe('yengil');   // Nozikdan keyin Yengil tanlangan boʻlsa — qayta oʻzgartirilmaydi
+    expect(startStyle('nozik', STYLE_V)).toBe('nozik');
   });
   it('eski jadval o‘zgarmagan — varaq uslublari shunga tayanadi', () => {
     expect(STYLES.map(s => s.id)).toEqual(['albom', 'rangli', 'arctic', 'funksiya', 'minimal']);
