@@ -11,6 +11,15 @@ use tauri_plugin_opener::OpenerExt;
 
 const MAIN_WINDOW: &str = "main";
 
+/// Har sahifa yuklanishidan oldin: sayt desktopda ekanini biladi (window.__ARCHEMISTRY_DESKTOP__),
+/// tanishtiruv (marketing) sahifasi desktopda ochilmaydi — darhol «Loyihalarim» (/app/) ga.
+const DESKTOP_INIT: &str = concat!(
+    "window.__ARCHEMISTRY_DESKTOP__ = Object.freeze({ version: '",
+    env!("CARGO_PKG_VERSION"),
+    "' });",
+    "(function(){var l=location;if(/(^|\\.)archemistry\\.uz$/.test(l.hostname)&&(l.pathname==='/'||l.pathname==='/index.html')){l.replace('/app/');}})();"
+);
+
 fn move_main_to(window: &WebviewWindow, url: &url::Url) -> tauri::Result<()> {
     window.eval(format!("window.location.replace({:?});", url.as_str()))
 }
@@ -86,6 +95,7 @@ pub fn run() {
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(1024.0, 640.0)
                 .visible(false)
+                .initialization_script(DESKTOP_INIT)
                 .on_navigation(move |url| {
                     if nav::is_allowed_navigation(url, &nav_url) {
                         // Ish jarayonida fon tekshiruvi yoʻq: soxta «oflayn» saqlanmagan ishni yopib yuborardi.
