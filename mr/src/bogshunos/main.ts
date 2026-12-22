@@ -36,7 +36,7 @@ import type { Analysis } from './analyze';
 import type { AnOpt, WIn, WOut, ModOut, VSum } from './worker';
 import { HILL_H, STEP_RISE } from './vertikal';
 import type { BgTu, NetKind, XY } from './types';
-import { TIER_W, ZONE_N, type Edit, type Tier, type ZoneKind } from './edits';
+import { TIER_W, ZONE_N, aslYol, yolOrtasi, type Edit, type Tier, type ZoneKind } from './edits';
 import { TIERS, TIER_ORD, ZONES, ZONE_GROUPS } from './catalog';
 import { ELEM, EL_GROUPS, type Prog, type ElKey } from './dastur';
 import { PRICE0 } from './cost';
@@ -416,6 +416,9 @@ function qcPanel(q?: Variant['qc']): Node[] {
     ...bad.map(line), ...warn.map(line), h('details', { class: 'bg-qcd' }, h('summary', {}, tr('Joyida boʻlganlarini koʻrsatish')), ...ok.map(line))];
 }
 
+/** 22.12: yoʻli yangi tarmoqda topilmagan tahrirlar jimgina yoʻqolmaydi — soni aytiladi (edits.ts aslYol) */
+const eskiTahrir = (v: Variant): Node[] => (v.eski ? [note(tf('${n} ta yoʻl tahriri qoʻllanmadi: yoʻllar tarmogʻi oʻzgargan. Kerak boʻlsa, qaytadan belgilang.', { n: v.eski }))] : []);
+
 /** Dastur elementlari: nima va nechta — taklifdan boshlanadi, foydalanuvchi oʻzgartiradi; joyini generator qoidalar bilan topadi */
 function progEditor(): Node[] {
   const P: Prog = S.prog ?? SUG?.prog ?? {};
@@ -454,7 +457,7 @@ function stepVariant(): Node[] {
       h('button', { type: 'button', class: 'hd', 'aria-pressed': on, onclick: () => setVar(vd.id) }, h('b', {}, v.name), h('span', { class: 'bg-var-st' }, n ? h('span', { class: 'chip na' }, `${n} ${tr('tahrir')}`) : '', on ? h('span', { class: 'chip ok' }, tr('tanlangan')) : '')),
       h('div', { class: 'mx' }, h('span', {}, `${tr('Yashil')} ${fmt(v.m.greenPct, 1)} %`), h('span', {}, `${tr('Qattiq')} ${fmt(v.m.hard)} m²`), h('span', {}, `${v.m.gates} ${tr('darvoza')}`), h('span', {}, `${tr('Zina/rampa')} ${fmt(v.m.zina)}/${fmt(v.m.rampa)} m`), h('span', {}, `${tr('Ziddiyat')} ${v.m.conflict} (${v.m.conflictBig})`), v.qc ? h('span', {}, `${tr('Tekshiruv')}: ${v.qc.filter(r => r.s === 'xato').length} ✗ · ${v.qc.filter(r => r.s === 'ogoh').length} !`) : ''),
       on ? h('ol', { class: 'bg-items' }, ...v.items.map(it => h('li', {}, h('b', {}, tr(it.name)), h('span', {}, it.rule)))) : '',
-      on && v.miss?.length ? note(`${tr('Joylanmadi')}: ${[...new Set(v.miss.map(x => tr(ELEM[x.el as ElKey]?.n ?? x.el)))].join(', ')} — ${tr(v.miss[0].why)}`) : '',
+      on && v.miss?.length ? note(`${tr('Joylanmadi')}: ${[...new Set(v.miss.map(x => tr(ELEM[x.el as ElKey]?.n ?? x.el)))].join(', ')} — ${tr(v.miss[0].why)}`) : '', ...(on ? eskiTahrir(v) : []),
       on ? '' : h('button', { type: 'button', class: 'btn btn-sm', onclick: () => setVar(vd.id) }, tr('Shu variantni tanlash'))); }),
     nextBtn(6, 'Loyihaga oʻtish', !!V),
   ] as Node[];
@@ -651,9 +654,9 @@ function toolClick(p: XY): void {
     if (nearTree || (S.step === 7)) { pushEdit({ t: 'tree-del', p }); return; }
     // 3) asl variant yoʻli
     const vo = VO?.[S.chosen]; if (!vo) return;
-    const dels = new Set(E.filter(e => e.t === 'path-del').map(e => (e as { i: number }).i));
+    const dels = new Set(E.map(e => (e.t === 'path-del' ? aslYol(vo, e) : -1)));
     let bi = -1, bd = 6; vo.paths.forEach((q, i) => { if (dels.has(i)) return; const d = segD(p, q.g); if (d < bd) { bd = d; bi = i; } });
-    if (bi >= 0) pushEdit({ t: 'path-del', i: bi }); else { measure = tr('Bu yerda oʻchiriladigan narsa topilmadi'); renderTools(); }
+    if (bi >= 0) pushEdit({ t: 'path-del', i: bi, p: yolOrtasi(vo.paths[bi].g) }); else { measure = tr('Bu yerda oʻchiriladigan narsa topilmadi'); renderTools(); }
   }
 }
 function renderTools(): void {
@@ -665,7 +668,7 @@ function renderTools(): void {
   const spOpts = (f: (x: (typeof ASSORT)[number]) => boolean) => h('select', { class: 'input', id: 'bgSp', title: tr('Tur'), onchange: (e: Event) => { psp = (e.target as HTMLSelectElement).value; } }, h('option', { value: '' }, tr('Tur: avto')), ...ASSORT.filter(f).map(x => h('option', { value: x.lat, selected: psp === x.lat }, `${x.lat}${x.native ? ' *' : ''}`)));
   const PM: [PMode, string][] = [['dona', 'Dona'], ['buta', 'Buta'], ['qator', 'Xiyobon qatori'], ['devor', 'Tirik devor'], ['guruh', 'Guruh (koʻpburchak)'], ['doira', 'Guruh (doira)']];
   const selP = selPath ? V?.[S.chosen]?.paths.find(q => q.ref === selPath) : null;
-  const setP = (patch: Omit<Extract<Edit, { t: 'path-set' }>, 't' | 'ref'>) => { if (!selPath) return; const E = (S.edits ?? []).filter(e => !(e.t === 'path-set' && e.ref === selPath)); const prev = (S.edits ?? []).find(e => e.t === 'path-set' && e.ref === selPath) as Extract<Edit, { t: 'path-set' }> | undefined; S.edits = [...E, { ...(prev ?? {}), ...patch, t: 'path-set', ref: selPath }]; redo = []; save(); void sendEdits(); };
+  const setP = (patch: Omit<Extract<Edit, { t: 'path-set' }>, 't' | 'ref'>) => { if (!selPath) return; const vo = VO?.[S.chosen], asl = selPath[0] === 'o' ? vo?.paths[+selPath.slice(1)] : undefined, shu = (e: Edit): e is Extract<Edit, { t: 'path-set' }> => e.t === 'path-set' && (asl && vo && e.ref[0] === 'o' ? `o${aslYol(vo, e)}` : e.ref) === selPath; const E = (S.edits ?? []).filter(e => !shu(e)), prev = (S.edits ?? []).find(shu); S.edits = [...E, { ...(prev ?? {}), ...patch, t: 'path-set', ref: selPath, ...(asl ? { p: yolOrtasi(asl.g) } : {}) }]; redo = []; save(); void sendEdits(); };
   const pathProps: Node[] = tool === 'sel' && selP ? [
     h('select', { class: 'input', id: 'bgPTier', title: tr('Yoʻl turi'), onchange: (e: Event) => setP({ tier: (e.target as HTMLSelectElement).value as Tier, w: undefined }) }, ...(Object.keys(TIERS) as Tier[]).map(k => h('option', { value: k, selected: selP.tier === k }, tr(TIERS[k].n)))),
     h('label', { class: 'bg-w' }, h('input', { class: 'input', id: 'bgPW', type: 'number', min: 0.8, max: 30, step: 0.1, value: String(selP.w), onchange: (e: Event) => { const x = +(e.target as HTMLInputElement).value; if (x > 0) setP({ w: x }); } }), h('em', {}, 'm')),
@@ -1017,7 +1020,7 @@ function stepReja(): Node[] {
   return [
     note(tr('Pastdagi asboblar bilan rejani tahrirlang: yoʻl va zona chizish, elementni surish, daraxt qoʻyish, oʻchirish. Har oʻzgarish ekish, tarmoqlar, smeta va albomga oʻtadi.')),
     ...qcPanel(v.qc),
-    sec('Tahrirlar'), row(tr('Yoʻl qoʻshildi / oʻchirildi'), `${cnt('path')} / ${cnt('path-del')}`), row(tr('Zona chizildi'), String(cnt('zone'))), row(tr('Element surildi'), String(cnt('move'))), row(tr('Daraxt qoʻyildi / olib tashlandi'), `${cnt('tree')} / ${cnt('tree-del')}`), row(tr('Jihozlar qoʻyildi'), String(cnt('furn'))), row(tr('Yoʻl sozlamalari oʻzgartirildi'), String(cnt('path-set'))), row(tr('Buta, qator, tirik devor, guruh'), `${cnt('shrub')} · ${cnt('row')} · ${cnt('hedge')} · ${cnt('mass')}`),
+    sec('Tahrirlar'), row(tr('Yoʻl qoʻshildi / oʻchirildi'), `${cnt('path')} / ${cnt('path-del')}`), row(tr('Zona chizildi'), String(cnt('zone'))), row(tr('Element surildi'), String(cnt('move'))), row(tr('Daraxt qoʻyildi / olib tashlandi'), `${cnt('tree')} / ${cnt('tree-del')}`), row(tr('Jihozlar qoʻyildi'), String(cnt('furn'))), row(tr('Yoʻl sozlamalari oʻzgartirildi'), String(cnt('path-set'))), row(tr('Buta, qator, tirik devor, guruh'), `${cnt('shrub')} · ${cnt('row')} · ${cnt('hedge')} · ${cnt('mass')}`), ...eskiTahrir(v),
     ...(E.length ? [h('button', { type: 'button', class: 'btn btn-sm', id: 'bgEditsClear', onclick: () => { if (!confirm(tr('Barcha qoʻlda tahrirlar oʻchirilsinmi?'))) return; redo = [...E].reverse(); S.edits = []; save(); void sendEdits(); } }, tr('Avtomat variantga qaytish'))] : []),
     sec('Koʻrsatkichlar'), row(tr('Yoʻllar jami'), `${fmt(v.m.pathLen)} m`), row(tr('Qattiq yuza'), `${fmt(v.m.hard)} m²`), row(tr(greenLbl()), `${fmt(v.m.greenPct, 1)} % (≥ ${greenMin()})`, v.m.greenPct >= greenMin() ? '✓' : '✗'), ...(isHovli() && mrX ? [row(S.site?.ua ? `${tr('Maydonchalar')} (${pNorm().playSrc})` : tr('Maydonchalar (89-band, 4-jadval)'), `${fmt(progPlay(v))} / ${fmt(mrX.pop * pNorm().playSum)} m²`, progPlay(v) >= mrX.pop * pNorm().playSum ? '✓' : '✗')] : []), row(tr('Daraxt bilan ziddiyat (≥ 40 sm)'), `${v.m.conflict} (${v.m.conflictBig})`, v.m.conflictBig ? '✗' : '✓'),
     ...stepVert(),
@@ -1124,7 +1127,8 @@ async function initMap(mlP = loadMapLibre()): Promise<void> {
   (window as unknown as { bgMap: MLMap }).bgMap = map;
 }
 function addLayers(): void {
-  const m = map!; const add = (id: string) => m.addSource(id, { type: 'geojson', data: empty as never });
+  // variant qatlamlari (bg-v…) soddalashtirilmaydi: aks holda xarita halqa va yoylarni 0,2–0,9 m xato bilan koʻpburchak qilib chizadi
+  const m = map!; const add = (id: string) => m.addSource(id, { type: 'geojson', data: empty as never, ...(id.startsWith('bg-v') ? { tolerance: 0 } : {}) });
   ['bg-cls', 'bg-slope', 'bg-trees', 'bg-vbase', 'bg-vprog', 'bg-vpath', 'bg-vpave', 'bg-vmark', 'bg-vfurn', 'bg-vpts', 'bg-new', 'bg-mod', 'bg-site', 'bg-draw', 'bg-kl'].forEach(add);
   for (const id of ['bg-mry', 'bg-myl', 'bg-myt', 'bg-mrb', 'bg-mrbt']) m.addSource(id, { type: 'geojson', data: empty as never });
   m.addLayer({ id: 'bg-mry', type: 'fill', source: 'bg-mry', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.95, 'fill-outline-color': ['coalesce', ['get', 'o'], ['get', 'c']] } } as never);

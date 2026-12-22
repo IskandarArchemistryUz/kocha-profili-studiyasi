@@ -80,6 +80,8 @@ export interface Variant {
   miss?: { el: string; why: string }[];
   /** saqlanadigan obyektlar (haykal, yodgorlik, favvora): joyi oʻzgarmaydi, ustidan yoʻl ham, element ham oʻtmaydi */
   fixed?: { p: XY; name: string; r: number; t: string }[];
+  /** 22.12: bogʻ yoʻllari yagona tarmoqdan (tarmoq.ts); eski — shu tarmoqda yoʻli topilmagan, qoʻllanmagan yoʻl tahrirlari soni */
+  tarmoq?: boolean; eski?: number;
   /** loyiha tekshiruvi (nazorat.ts) */
   qc?: import('./nazorat').QcRow[];
 }

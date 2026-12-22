@@ -15,10 +15,11 @@
  */
 import type { XY, Ring, MPoly, Variant, BgSite } from './types';
 import type { Ctx } from './analyze';
-import { Grid, fillPoly, distance, contour, simplify, len } from './grid';
+import { Grid, fillPoly, distance, contour, simplify, strokeLine, len } from './grid';
 import { lineGap, minus, mpolyGap, nearestOn, nearestPt } from './masofa';
 import { furnById } from './library';
 import { UA_GAP } from '../core/uanum';
+import { silliq } from './tarmoq';
 
 export type ElKey = 'basket' | 'streetbol' | 'voleybol' | 'futbol_k' | 'futbol' | 'tennis' | 'stol_tennis' | 'workout' | 'skeyt'
   | 'bolalar_k' | 'bolalar_m' | 'suv_oyin' | 'piknik' | 'sokin_bog' | 'kattalar_m' | 'gulzor' | 'tadbir' | 'it_maydon' | 'kirish' | 'wc' | 'kafe' | 'ijara';
@@ -196,7 +197,10 @@ export function placeBlocks(C: Ctx, prog: Prog, env: PlaceEnv): Placed {
   // 22.12: toʻr 3 m li, yongʻin yoʻlagi 3,5–6 m — bitta katak qatori uning chetini qamramaydi va element yoʻlakka chiqib qolardi; endi yoʻlak chizigʻidan aniq oʻlchanadi
   // Master reja maydonchalari ham shunday: toʻrga tushmagan chetiga gulzor 40 m² gacha chiqib qolardi
   const lane = C.fireV ?? [], pads = env.pads ?? [];
-  const bosh = (r: Ring) => (!lane.length || mpolyGap(r, lane) >= LANE_GAP) && (!pads.length || mpolyGap(r, pads) >= PAD_GAP) && (!env.pads || [...env.paths, ...spurs].every(p => lineGap(r, p.g) >= p.w / 2 + PATH_GAP));
+  // element yoʻl ustiga chiqmaydi (bogʻda bundan faqat kirish maydonchasi mustasno: u yoʻl ustidagi maydon); uzoq yoʻllar chegara qutisi boʻyicha tashlab ketiladi
+  const quti = (g: XY[]) => { const x = g.map(p => p[0]), y = g.map(p => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; }, qut = new Map<XY[], number[]>();
+  const yoldan = (r: Ring) => { const b = quti(r); return [...env.paths, ...spurs].every(p => { const q = qut.get(p.g) ?? qut.set(p.g, quti(p.g)).get(p.g)!, d = p.w / 2 + PATH_GAP; return b[0] > q[2] + d || q[0] > b[2] + d || b[1] > q[3] + d || q[1] > b[3] + d || lineGap(r, p.g) >= d; }); };
+  const bosh = (r: Ring, el: ElKey) => (!lane.length || mpolyGap(r, lane) >= LANE_GAP) && (!pads.length || mpolyGap(r, pads) >= PAD_GAP) && ((el === 'kirish' && !env.pads) || yoldan(r));
   const qadam = env.pads ? 1 : 2;   // hovli tor: joy har 3 m da qidiriladi (bogʻda 6 m)
   let seq = 0;
   for (const el of order) for (let n = 0; n < Math.min(12, prog[el] ?? 0); n++) {
@@ -238,7 +242,7 @@ export function placeBlocks(C: Ctx, prog: Prog, env: PlaceEnv): Placed {
         const mean = sum / cs.length; let e = 0; for (const k of seen) e += Math.abs(C.E[k] - mean) * G.cellA;
         const hardEl = E.grp === 'sport' || E.grp === 'bolalar';
         const s = base + (hardEl ? e / 15 : 0) + pv / cs.length * 60 + (soft ? 0 : tr * 25) + (E.ns ? nsDev(a) * 0.15 : 0) + (clusterA != null && Math.abs(a - clusterA) > 0.01 ? 4 : 0);
-        const q = rectRing({ p, a }, E.w, E.d); if ((!best || s < best.s) && bosh(q) && (!need || bldGap(C, q) >= need)) best = { p, a, s, e: hardEl ? e : 0, t: tr, sl: sl / cs.length };
+        const q = rectRing({ p, a }, E.w, E.d); if ((!best || s < best.s) && bosh(q, el) && (!need || bldGap(C, q) >= need)) best = { p, a, s, e: hardEl ? e : 0, t: tr, sl: sl / cs.length };
       }
     } }
     return best; };
@@ -253,7 +257,9 @@ export function placeBlocks(C: Ctx, prog: Prog, env: PlaceEnv): Placed {
     fillPoly(G, onBlk, [blockRing(b, 1)]);   // ulash yoʻli boshqa element (va uning xavfsizlik zonasi) ustidan oʻtmaydi
     // yoʻlga ulash: markazdan eng yaqin yoʻlgacha masofa maydoni boʻylab pastga
     const k0 = G.idx(b.p[0], b.p[1]);
-    if (k0 >= 0 && dPath[k0] > E.d / 2 + 2.5 && !(env.pads && el === 'gulzor')) {   // hovlida gulzorga alohida yoʻl kerak emas: u yoʻldan tomosha qilinadi
+    // bogʻda yoʻl cheti elementga aynan yetishi kerak (orada > 0,5 m maysa qolsa — qisqa kirish); gulzor esa yoʻldan tomosha qilinadi, hovlida unga alohida yoʻl kerak emas
+    const uzoqda = env.pads || el === 'gulzor' ? dPath[k0] > E.d / 2 + 2.5 && !(env.pads && el === 'gulzor') : ![...env.paths, ...spurs].some(p => lineGap(blockRing(b), p.g) - p.w / 2 <= 0.5);
+    if (k0 >= 0 && uzoqda) {
       // eng qisqa ulanish (BFS): suv va boshqa elementlar ustidan emas; topilmasa — eski usul, pastga qarab
       let g: XY[] = []; { const prv = new Int32Array(G.n).fill(-2), Q = [k0]; prv[k0] = -1; let hit = -1;
         for (let h = 0; h < Q.length && hit < 0 && h < 40000; h++) { const u = Q[h], ui = u % nx, uj = (u / nx) | 0;
@@ -263,15 +269,22 @@ export function placeBlocks(C: Ctx, prog: Prog, env: PlaceEnv): Placed {
       let k = k0, guard = 0; const bfs = g.length > 0;
       while (!bfs && dPath[k] > 0 && guard++ < 400) { const i = k % nx, j = (k / nx) | 0; let nb = -1, bv = dPath[k]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const q = (j + dj) * nx + i + di; if (q >= 0 && q < G.n && dPath[q] < bv && !C.water[q]) { bv = dPath[q]; nb = q; } } if (nb < 0) break; k = nb; g.push([G.cx(k % nx), G.cy((k / nx) | 0)]); }
       const ring = blockRing(b), inside = (q: XY) => { let c = false; for (let a2 = 0, l = 3; a2 < 4; l = a2++) { const [x1, y1] = ring[a2], [x2, y2] = ring[l]; if ((y1 > q[1]) !== (y2 > q[1]) && q[0] < x1 + (q[1] - y1) * (x2 - x1) / (y2 - y1)) c = !c; } return c; };
-      const cut = g.filter(q => !inside(q));
+      let cut = g.filter(q => !inside(q));
       // yoʻl element chetidan boshlanadi: toʻr nuqtasidan boshlansa, orada 3 m gacha boʻsh joy qolardi
       if (cut.length) { let a = g[g.indexOf(cut[0]) - 1] ?? b.p, z = cut[0]; for (let it = 0; it < 14; it++) { const m: XY = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]; if (inside(m)) a = m; else z = m; } cut.unshift(z); }
-      // hovlida ikkinchi uchi ham haqiqiy yoʻl oʻqida (yoki yongʻin yoʻlagida) tugaydi: toʻrdagi «qattiq» katak eshik oldi maydonchasi boʻlsa, orada boʻshliq qolardi
-      if (env.pads && cut.length) { const e = cut[cut.length - 1], d = (q: XY) => Math.hypot(q[0] - e[0], q[1] - e[1]); let q: XY | null = null, bd = 6;
+      // bogʻda: element bilan eng yaqin yoʻl orasi ochiq boʻlsa — toʻgʻri ulama (toʻr boʻylab zinapoya chiziq emas)
+      const ochiq = (a: XY, z: XY) => { const n = Math.max(1, Math.ceil(Math.hypot(z[0] - a[0], z[1] - a[1]))); for (let i = 0; i <= n; i++) { const k = G.idx(a[0] + (z[0] - a[0]) * i / n, a[1] + (z[1] - a[1]) * i / n); if (k < 0 || !C.site[k] || C.water[k] || C.bld[k] || (onBlk[k] && !own[k])) return false; } return true; };
+      if (!env.pads) { let q: XY | null = null, bd = Infinity; for (const p of [...env.paths, ...spurs]) { const c = nearestOn(b.p, p.g), d = Math.hypot(c[0] - b.p[0], c[1] - b.p[1]); if (d < bd) { bd = d; q = c; } }
+        if (q && !inside(q)) { let a = b.p, z = q; for (let it = 0; it < 14; it++) { const m: XY = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]; if (inside(m)) a = m; else z = m; }
+          if (ochiq(z, q)) cut = [z, q]; } }
+      // ikkinchi uchi ham haqiqiy yoʻl oʻqida (hovlida — yongʻin yoʻlagida ham) tugaydi: toʻrdagi «qattiq» katak eshik yoki darvoza oldi maydonchasi boʻlsa, orada boʻshliq qolardi
+      if (cut.length) { const e = cut[cut.length - 1], d = (q: XY) => Math.hypot(q[0] - e[0], q[1] - e[1]); let q: XY | null = null, bd = env.pads ? 6 : 24;
         for (const p of [...env.paths, ...spurs]) { const c = nearestOn(e, p.g); if (d(c) < bd) { bd = d(c); q = c; } }
         if (lane.length) { const c = nearestPt(e, lane); if (d(c) < bd) { bd = d(c); q = bd > 0.01 ? [c[0] + (c[0] - e[0]) / bd * 1.65, c[1] + (c[1] - e[1]) / bd * 1.65] : null; } }
         if (q && bd > 0.05) cut.push(q); }
-      if (cut.length >= 2 && len(cut) > 2) { const sp = simplify(cut, 1.5); spurs.push({ g: sp, tier: 'ikkinchi', w: 2.5 }); for (const q of cut) { const kk = G.idx(q[0], q[1]); if (kk >= 0) { hard[kk] = 1; taken[kk] = 1; } } dPath = distance(G, hard); }
+      if (!env.pads && cut.length > 2) cut = silliq(cut, ochiq);
+      if (cut.length >= 2 && len(cut) > (env.pads ? 2 : 0.3)) { const sp = simplify(cut, env.pads ? 1.5 : 0.1); spurs.push({ g: sp, tier: 'ikkinchi', w: 2.5 }); if (!env.pads) { strokeLine(G, hard, sp, 4); strokeLine(G, taken, sp, 4); }   // toʻgʻri ulamaning faqat uchlari emas, butun boʻyi band
+        for (const q of cut) { const kk = G.idx(q[0], q[1]); if (kk >= 0) { hard[kk] = 1; taken[kk] = 1; } } dPath = distance(G, hard); }
     }
   }
   return { blocks, masks, spurs, earth: earthAll, miss };
@@ -295,6 +308,8 @@ export function nestRings(rings: XY[][]): XY[][][] {
   R.forEach((x, i) => { if (depth(i) % 2 === 0) { at.set(i, out.length); out.push([orient(x.r, true)]); } else { const o = at.get(par[i]); if (o != null) out[o].push(orient(x.r, false)); } });
   return out;
 }
+/** Toʻr niqobining silliq chizigʻi: koʻpburchaklar, teshiklari bilan */
+export const chizigi = (G: Grid, m: Uint8Array): MPoly => nestRings(contour(G, m, 2)) as MPoly;
 /** Zonalar chizigʻi: toʻr niqobidan silliq kontur; bloklar — aniq toʻgʻri toʻrtburchak. asl — Master reja maydonchalari (zona → koʻpburchak):
  *  tahrir ularning hech bir katagini olmagan boʻlsa, 3 m li toʻrdan qayta chizilmaydi (22.12: yuzasi 16–45 % oʻzgarib, yongʻin yoʻlagiga chiqib qolardi) */
 export function progVec(G: Grid, masks: Record<string, Uint8Array>, blocks: Block[], asl: Record<string, MPoly> = {}): Record<string, MPoly> {
@@ -305,7 +320,7 @@ export function progVec(G: Grid, masks: Record<string, Uint8Array>, blocks: Bloc
     const bs = blocks.filter(b => ELEM[b.el].zone === k), oz = butun[k] ?? [], begona = [...Object.entries(butun).flatMap(([z, mp]) => (z === k ? [] : mp)), ...blocks.filter(b => ELEM[b.el].zone !== k).map(b => [blockRing(b)])]; let m = m0;
     if (bs.length || oz.length) { m = m0.slice(); for (const pg of oz) fillPoly(G, m, pg, 0); for (const b of bs) fillPoly(G, m, [blockRing(b, G.step)], 0); }
     // toʻr konturi (oʻtloq, yomgʻir bogʻi…) 3 m li katakdan chizilgani uchun qoʻshni maydoncha yoki element burchagini yopib qoʻymasin
-    out[k] = [...minus(nestRings(contour(G, m, 2)) as MPoly, begona), ...oz, ...bs.map(b => [blockRing(b)])] as MPoly;
+    out[k] = [...minus(chizigi(G, m), begona), ...oz, ...bs.map(b => [blockRing(b)])] as MPoly;
   }
   return out;
 }

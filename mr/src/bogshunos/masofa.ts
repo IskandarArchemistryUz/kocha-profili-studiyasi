@@ -12,8 +12,8 @@ export function ringDist(p: XY, r: Ring): number { if (ptInRing(p, r)) return 0;
 /** nuqtadan koʻpburchaklargacha, m (ichida — 0; teshik ichi — tashqari) */
 export function mpolyDist(p: XY, mp: MPoly): number { let m = Infinity; for (const pg of mp) { if (ptInPoly(p, pg)) return 0; for (const r of pg) for (let i = 0; i < r.length; i++) m = Math.min(m, distSeg(p, r[i], r[(i + 1) % r.length])); } return m; }
 type Box = [number, number, number, number];
-const box = (r: XY[]): Box => { const b: Box = [Infinity, Infinity, -Infinity, -Infinity]; for (const [x, y] of r) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; };
-const inBox = (p: XY, b: Box, d: number) => p[0] > b[0] - d && p[0] < b[2] + d && p[1] > b[1] - d && p[1] < b[3] + d;
+export const box = (r: XY[]): Box => { const b: Box = [Infinity, Infinity, -Infinity, -Infinity]; for (const [x, y] of r) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; };
+export const inBox = (p: XY, b: Box, d: number) => p[0] > b[0] - d && p[0] < b[2] + d && p[1] > b[1] - d && p[1] < b[3] + d;
 /** koʻpburchaklargacha masofa, m; lim dan uzogʻi aniqlanmaydi (lim qaytadi) — katta bogʻda minglab nuqta × yuzlab uy tez tekshirilsin */
 export function nearPoly(mp: MPoly): (p: XY, lim: number) => number { const B = mp.map(pg => ({ pg, b: box(pg[0]) })); return (p, lim) => { let m = lim; for (const { pg, b } of B) if (inBox(p, b, m)) m = Math.min(m, mpolyDist(p, [pg])); return m; }; }
 /** yoʻlak chetigacha masofa, m (yoʻlak ustida — manfiy); lim dan uzogʻi aniqlanmaydi */

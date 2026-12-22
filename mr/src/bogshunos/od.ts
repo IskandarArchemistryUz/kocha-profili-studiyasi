@@ -8,14 +8,19 @@
  *  · ijtimoiy obyektlar (shifoxona, poliklinika, universitet, maktab) — ≤ 500 m, 200 m ichida klaster, vazn 1 + 0,3 · n (≤ 2,5) (T).
  * Ichki (inner):
  *  · koʻl terrasasi (suvga ≤ 40 m bino oldida) — 3; amfiteatr (suvga qaragan 8–25 % qiyalik) — 2;
- *  · mavjud bolalar maydonchalari — 3; mavjud sport maydonlari — 2; bogʻ ichidagi kafe/restoran yoki eng katta bino — 1,5.
+ *  · mavjud bolalar maydonchalari — 3; mavjud sport maydonlari — 2; bogʻ ichidagi kafe/restoran yoki eng katta bino (≥ 40 m²) — 1,5;
+ *    ular boʻlmasa haykal, favvora va sanʼat obyektlari — 1,5.
  */
 import type { BgData, BgFeat, MPoly, XY } from './types';
 import type { Ctx } from './analyze';
 import { distance, distLine, ptInPoly, strokeLine } from './grid';
 import { amphitheatre, terrace, type Attr } from './design';
+import { chizigi } from './dastur';
+import { nearestOn } from './masofa';
 
 const cen = (f: BgFeat): XY => { const g = f.kind === 'pg' ? (f.g as MPoly)[0][0] : (f.g as XY[]); let x = 0, y = 0; for (const p of g) { x += p[0]; y += p[1]; } return [x / g.length, y / g.length]; };
+const BINO = 40;   // shundan kichik bino (budka, transformator, chiptaxona) manzil emas, m² (T)
+const dist = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const SECT = ['sharq', 'shimoli-sharq', 'shimol', 'shimoli-gʻarb', 'gʻarb', 'janubi-gʻarb', 'janub', 'janubi-sharq'];
 
 export function targets(C: Ctx, data: BgData): { attr: Attr[]; inner: Attr[]; why: string[] } {
@@ -53,15 +58,18 @@ export function targets(C: Ctx, data: BgData): { attr: Attr[]; inner: Attr[]; wh
   for (const c of cl) attr.push({ name: `Ijtimoiy: ${c.names.filter(Boolean).slice(0, 2).join(', ') || c.names.length + ' obyekt'}`, p: c.p, w: Math.min(2.5, 1 + 0.3 * c.n) });
   // ichki manzillar
   const G = C.G, dW = distance(G, C.water), bigRpa = G.u8(); for (const t of C.trees) if (t.d >= 40) strokeLine(G, bigRpa, [t.p, t.p], 2 * t.rpa);
-  const ter = terrace(C, dW); if (ter) inner.push({ name: 'Koʻl terrasasi', p: ter.c, w: 3 });
-  const am = amphitheatre(C, dW, bigRpa, G.u8()); if (am) inner.push({ name: 'Amfiteatr', p: am.c, w: 2 });
+  const ter = terrace(C, dW); if (ter) inner.push({ name: 'Koʻl terrasasi', p: ter.c, w: 3, q: chizigi(G, ter.m) });
+  const am = mrE.length ? amphitheatre(C, dW, bigRpa, G.u8()) : amphitheatre(C, dW, bigRpa, C.exPath, true); if (am) inner.push({ name: 'Amfiteatr', p: am.c, w: 2, q: chizigi(G, am.m) });
   C.playgrounds.forEach((p, i) => inner.push({ name: `Bolalar maydoni ${i + 1}`, p: ringC(p[0][0]), w: 3 }));
   C.pitches.forEach((p, i) => inner.push({ name: `Sport ${i + 1}`, p: ringC(p[0][0]), w: 2 }));
   // 16.12 Master reja hovlisi: kattalar dam olish, xoʻjalik (chiqindi) va ekinzor maydonchalari ham manzil — har biriga yoʻl boradi
   (C.mrZones ?? []).forEach((z, i) => inner.push({ name: `${z.k === 'xojalik' ? 'Xoʻjalik maydonchasi' : z.k === 'tajriba' ? 'Ekinzor' : 'Kattalar maydonchasi'} ${i + 1}`, p: ringC(z.mp[0][0]), w: z.k === 'xojalik' ? 1 : 1.5 }));
   const cafes = data.osm.filter(f => f.k === 'amenity' && ['cafe', 'restaurant'].includes(f.v) && inS(cen(f)));
   if (cafes.length) cafes.forEach(f => inner.push({ name: `Kafe «${f.name ?? ''}»`, p: cen(f), w: 1.5 }));
-  else if (C.blds.length && !mrE.length) { const b = [...C.blds].sort((a, b2) => ar(b2[0][0]) - ar(a[0][0]))[0]; inner.push({ name: 'Asosiy bino', p: ringC(b[0][0]), w: 1.5 }); }
+  else if (!mrE.length) { const b = [...C.blds].sort((a, b2) => ar(b2[0][0]) - ar(a[0][0]))[0];
+    if (b && ar(b[0][0]) >= BINO) inner.push({ name: 'Asosiy bino', p: ringC(b[0][0]), w: 1.5 });
+    // odam boradigan bino yoʻq — haykal, favvora yoki sanʼat obyekti yoniga boriladi: atrofida yoʻl boʻlsa oʻsha yoʻlgacha, boʻlmasa oʻzining chetigacha
+    else for (const f of C.fixed ?? []) { const n = C.paths.map(q => nearestOn(f.p, q.g)).sort((a, c) => dist(a, f.p) - dist(c, f.p))[0], r = Math.min(6, f.r); inner.push(n && dist(n, f.p) <= f.r + 4 ? { name: f.name, p: n, w: 1.5 } : { name: f.name, p: f.p, w: 1.5, q: [[Array.from({ length: 16 }, (_, i) => [f.p[0] + r * Math.cos(i * Math.PI / 8), f.p[1] + r * Math.sin(i * Math.PI / 8)] as XY)]] }); } }
   return { attr, inner, why };
 }
 const ringC = (r: XY[]): XY => { let x = 0, y = 0; for (const p of r) { x += p[0]; y += p[1]; } return [x / r.length, y / r.length]; };
