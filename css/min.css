@@ -436,6 +436,7 @@ html body #kbBtn.c{right:14px;bottom:14px;width:36px;height:36px;border:0;border
 .st .ik{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--fg);transition:background .2s}.st .ik:hover{background:var(--soft)}
 .st .fab .fb-ost{display:flex;align-items:center;gap:4px;margin-top:2px}.st .fab .fb-ost .cta{height:40px;margin-left:auto;padding:0 16px;font-size:14px;border-radius:12px}
 .st .fab .uchip{border-radius:10px}
+.st :is(.shot,.fab .pnl,.lmenu .menu){border-radius:18px;box-shadow:0 0 0 1px var(--hl)}.st .lmenu .menu{border-radius:14px}.st .fab .pnl{width:320px;padding:18px}
 .st .dots .pv{gap:0}
 .st .mfoot .flang{flex-wrap:wrap;gap:4px 12px}
 /* telefon va planshet: sarlavha bitta qatorda, xizmatlar uning ostida, yonga suriladi */

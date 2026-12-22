@@ -58,6 +58,7 @@ body.home{margin:0;background:var(--page);font-size:15px;line-height:1.5}
 .st a{color:inherit}
 .st .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .st a.cta{text-decoration:none}
+.st a.btn-primary{color:var(--surface)}
 .st .cta[disabled]{opacity:.55;cursor:default}
 .st .link:hover{text-decoration:underline}
 
@@ -206,5 +207,20 @@ body.home .st .eyebrow{display:none}
 .st .card,.cardx,.st .shot,.st .pcard,.st .pempty,.st details.old{border-radius:16px;box-shadow:0 0 0 1px var(--hl)}
 .st .foot{border-top:1px solid var(--hl);background:transparent;padding:28px 48px}
 @media (max-width:1100px){.st header.nav{padding:0 24px;gap:20px}.st .foot{padding:24px}}
+/* telefon: maket 1440 px da chizilgan — bitta ustun, maketlar ekranga sigʻguncha kichrayadi, jadval oʻz joyida yonga suriladi */
+@media (max-width:668px){
+  .st header.nav{height:64px;padding:0 16px;gap:16px}
+  .st .wrap{width:calc(100% - 32px)}
+  .st .g2,.st .g2s,.st .g3,.st .g4,.st .g5{grid-template-columns:minmax(0,1fr)!important}
+  .st .g2>*,.st .g3>*,.st .g4>*,.st .g5>*{min-width:0}
+  .st .hL,.st h1.hL[style]{font-size:40px!important}.st .h2L,.st .h2L[style]{font-size:30px!important}.st .leadL{font-size:17px}
+  .st svg:not(.shot *){max-width:100%;height:auto}
+  .st .shot[style*="width: 620px"],.st .shot[style*="width: 680px"],.st div[style*="width: 430px; height: 304px"]{zoom:.55}
+  .st div[style*="align-items: flex-end; gap: 40px"]{flex-direction:column;align-items:flex-start!important;gap:14px!important}
+  .st .card:has(>table:not(.pt)){overflow-x:auto}.st .card>table:not(.pt){min-width:560px}
+  .st .g2.card>div:first-child[style*="align-items: flex-end"]{zoom:.62}   /* uchta kvadrat bir masshtabda — birga kichrayadi */
+  .st .wrap[style*="align-items: center; gap: 30px"]{flex-wrap:wrap}.st .cta{white-space:nowrap}
+  .st .foot{flex-wrap:nowrap;padding:24px 16px}.st .foot>div{overflow-wrap:anywhere}.st .flang{flex-wrap:wrap;gap:4px 12px}
+}
 /* fikr tugmasi (js/fikr.js) — xizmatlardagidek */
 html body #kbBtn.c{right:14px;bottom:14px;width:36px;height:36px;border:0;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--hl);opacity:1}html body #kbBtn.c:hover{background:var(--surface);box-shadow:0 0 0 1px var(--muted)}

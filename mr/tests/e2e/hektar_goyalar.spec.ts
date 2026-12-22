@@ -19,6 +19,12 @@ test('Hektar g‘oyalari — Oq maket, KPI ↔ 3D, oʻlcham kartasi', async ({ p
   await expect.poll(hov).toBeGreaterThan(4);
   await page.mouse.move(5, 300);
   await expect.poll(hov).toBe(0);
+  // qator qayta chizilsa (hisob tugadi), eski katak «chiqdi» hodisasini bermaydi: koʻk qobiq osilib qolmasin
+  await page.hover('#kGfa');
+  await expect.poll(hov).toBeGreaterThan(4);
+  expect(await page.evaluate(() => { const m = (window as any).__mr; m.renderKpi(); return m.scene.hoverG?.children.length ?? 0; })).toBe(0);
+  await page.mouse.move(5, 300);
+  await expect.poll(hov).toBe(0);
   // 2) oʻlcham kartasi
   await page.click('#drawBld');
   const box = (await page.locator('#scene canvas').first().boundingBox())!;

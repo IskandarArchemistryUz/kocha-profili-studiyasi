@@ -41,14 +41,34 @@ body.bg-body{overflow:hidden;font-size:14px;line-height:1.45}
 .bg-legend div{display:flex;align-items:center;gap:8px}.bg-legend i{width:14px;height:10px;border-radius:3px;flex:none}
 .bg-status{position:absolute;left:50%;top:76px;transform:translateX(-50%);padding:8px 14px;border-radius:12px;z-index:6;display:flex;align-items:center;gap:10px;font-size:13px}
 
-.bg-sheets{position:absolute;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-columns:240px 1fr;grid-template-rows:64px 1fr;gap:12px;padding:12px}
-.bg-sh-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:16px}.bg-sh-top .sp{flex:1}
-.bg-sh-list{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
-.bg-sh-list button{display:flex;flex-direction:column;gap:4px;padding:6px;border:1.5px solid transparent;border-radius:10px;background:transparent;cursor:pointer;text-align:left;color:var(--ink);font-size:12px}
-.bg-sh-list button.on{border-color:var(--ink);background:var(--fill)}
-.bg-sh-list img{width:100%;aspect-ratio:420/297;background:#fff;border-radius:4px;box-shadow:0 0 0 .5px var(--hairline)}
-.bg-sh-view{overflow:auto;display:grid;place-items:center;padding:8px}
-.bg-sh-view img{max-width:100%;max-height:calc(100vh - 110px);aspect-ratio:420/297;background:#fff;box-shadow:var(--sh-float)}
+/* Katta oynalar (akso, kesim, 3D, albom): Master rejaning «Varaqlar» oynasi bilan bitta qolip — tekis sarlavha, chizma toʻliq enida, koʻrinish sozlamalari pastda */
+.bg-sheets,.bg-akso{position:absolute;inset:0;z-index:40;display:grid;background:var(--sd-qo,var(--bg))}
+.bg-sheets{grid-template:52px minmax(0,1fr)/232px minmax(0,1fr)}
+.bg-akso{grid-template:52px minmax(0,1fr) auto/minmax(0,1fr)}
+.bg-sh-top{grid-column:1/-1;display:flex;align-items:center;gap:4px;min-width:0;padding:0 12px 0 8px;background:var(--bg);border-bottom:1px solid var(--sd-l,var(--hairline))}
+.bg-sh-top .sp{flex:1}.bg-sh-top>b{flex:none;font-size:14px;font-weight:600}.bg-sh-top>.btn,.bg-yuk{flex:none}
+.bg-sh-k{flex:0 1 auto;min-width:0;margin-left:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
+.bg-sh-top .input{flex:0 1 260px;min-width:120px;height:36px;font-size:14px;font-weight:600}
+.bg-sh-list{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--sd-l,var(--hairline))}
+.bg-sh-list button{display:flex;flex-direction:column;gap:6px;padding:8px;border:0;border-radius:10px;background:transparent;cursor:pointer;text-align:left;color:var(--ink-2);font-size:12px}
+.bg-sh-list button:hover{color:var(--ink)}
+.bg-sh-list button.on{background:var(--fill);color:var(--ink);font-weight:600}
+.bg-sh-list img{width:100%;aspect-ratio:420/297;background:#fff;box-shadow:0 0 0 1px var(--sd-l,var(--hairline))}
+.bg-sh-view{overflow:auto;display:grid;place-items:center;padding:24px}
+.bg-sh-view img{max-width:100%;max-height:calc(100vh - 100px);aspect-ratio:420/297;background:#fff;box-shadow:0 0 0 1px var(--sd-l,var(--hairline))}
+/* pastki qator: koʻrinish sozlamalari */
+.bg-oq{display:flex;align-items:center;justify-content:safe center;gap:22px;min-height:49px;padding:0 12px;overflow-x:auto;border-top:1px solid var(--sd-l,var(--hairline));font-size:13px;color:var(--muted)}
+.bg-oq>*{flex:none}.bg-oq label{display:flex;align-items:center;gap:8px;white-space:nowrap}.bg-oq label b{min-width:46px;font-weight:500;color:var(--ink)}.bg-oq .bg-chk{margin:0}
+.bg-oq select.input{width:auto;max-width:230px;height:36px;font-size:13px}
+.bg-oq input[type=range]{-webkit-appearance:none;appearance:none;width:120px;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}
+.bg-oq input::-webkit-slider-runnable-track{height:1px;background:var(--sd-l2,var(--muted))}.bg-oq input::-moz-range-track{height:1px;background:var(--sd-l2,var(--muted))}
+.bg-oq input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-6.5px;border:0;border-radius:50%;background:var(--ink);box-shadow:none;transition:transform .2s}
+.bg-oq input:hover::-webkit-slider-thumb{transform:scale(1.2)}.bg-oq input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
+.bg-tomon button{width:38px;padding:0}.bg-tomon .ic{width:22px;height:22px;fill:currentColor;stroke:none}
+/* «Yuklab olish» menyusi */
+.bg-yuk{position:relative}.bg-yuk summary{list-style:none}.bg-yuk summary::-webkit-details-marker{display:none}.bg-yuk summary[aria-disabled=true]{opacity:.45;cursor:default}
+.bg-yuk-m{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;min-width:168px;padding:6px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--sd-l,var(--hairline))}
+.bg-yuk-m button{height:38px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:500 13.5px/1 inherit;font-family:inherit;text-align:left;cursor:pointer}.bg-yuk-m button:hover,.bg-yuk-m button:focus-visible{background:var(--fill)}
 /* Loyiha modullari: kesim, fauna, tarmoqlar, narx */
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25)}
 .bg-cal{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;align-items:end;height:46px}
@@ -130,10 +150,9 @@ body.bg-body{overflow:hidden;font-size:14px;line-height:1.45}
 .bg-thint select.input{max-width:230px}.bg-thint-s{font-size:11.5px;color:var(--muted)}
 .bg-row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.bg-row2 .bg-chk{margin:0}
 .bg-chips .lat{font-style:italic}
-.bg-akso{position:absolute;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-rows:64px minmax(0,1fr);gap:12px;padding:12px}
-.bg-akso .bg-sh-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bg-akso .bg-sh-top .input{max-width:240px}
-.bg-akso-view{overflow:hidden;min-height:0;padding:12px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.bg-akso-view img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;min-height:0}
+.bg-akso-view{display:flex;align-items:center;justify-content:center;min-height:0;padding:16px;overflow:hidden;background:#fff}
+.bg-akso-view img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;min-height:0;background:#fff}
+:root[data-theme=dark] :is(.bg-akso-view,.bg-kesim-list){background:transparent}
 /* dastur elementlari (23.11): nom — kamaytirish — soni — koʻpaytirish */
 .bg-elg{margin:8px 2px 2px;font-size:11.5px;font-weight:600;color:var(--ink-2)}
 .bg-el{display:grid;grid-template-columns:1fr 28px 22px 28px;align-items:center;gap:4px;padding:2px 2px;font-size:12.5px;border-bottom:.5px solid var(--hairline)}
@@ -145,23 +164,30 @@ body.bg-body{overflow:hidden;font-size:14px;line-height:1.45}
 .bg-qc span{color:var(--ink-2)}.bg-qc b{font-weight:600;text-align:right;max-width:150px}
 .bg-qcd summary{cursor:pointer;font-size:12px;color:var(--muted);padding:4px 2px}
 /* kesimlar oynasi (23.11) */
-.bg-kesim{grid-template-rows:52px minmax(0,1fr)}
-.bg-kesim .bg-sh-top{display:flex;align-items:center;gap:10px}
-.bg-kesim-list{overflow:auto;display:flex;flex-direction:column;gap:12px;min-height:0}
-.bg-kesim-it{margin:0;background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:10px 12px}
-.bg-kesim-it img{display:block;width:100%;height:auto}
-.bg-kesim-it figcaption{display:flex;align-items:center;gap:10px;font-size:13px;padding-top:6px}.bg-kesim-it figcaption span{color:var(--muted)}
+.bg-kesim-list{overflow:auto;display:flex;flex-direction:column;min-height:0;background:#fff}
+.bg-kesim-it{margin:0;padding:18px 24px 12px;border-bottom:1px solid var(--sd-l,var(--hairline))}
+.bg-kesim-it img{display:block;width:100%;height:auto;background:#fff}
+.bg-kesim-it figcaption{display:flex;align-items:center;gap:8px;padding-top:6px;font-size:13px}.bg-kesim-it figcaption span{color:var(--muted)}.bg-kesim-it figcaption .sp{flex:1}
 #bgRenderBtn{margin-left:6px}
 /* 16.12 prototip: Master reja kvartali 3D */
-.bg-3d .bg-3d-t{font-size:14px}.bg-3d .sp{flex:1}
-.bg-3d-wrap{position:relative;min-height:0;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.bg-3d-wrap{position:relative;min-height:0;overflow:hidden}
 .bg-3d-view{position:absolute;inset:0}.bg-3d-cv{display:block;width:100%;height:100%;cursor:grab}
-.bg-3d-facts{position:absolute;right:12px;bottom:12px;padding:10px 12px;border-radius:12px;display:grid;gap:4px;min-width:200px;font-size:12px}
-.bg-3d-facts div{display:flex;justify-content:space-between;gap:16px}.bg-3d-facts b[data-s=pass]{color:#2e7d32}.bg-3d-facts b[data-s=fail]{color:#b3261e}.bg-3d #bg3dYear button{font-size:12px}.bg-3d-facts em{font-size:10.5px;opacity:.7;max-width:220px;font-style:normal;margin-top:4px}
+.bg-3d-facts{position:absolute;right:16px;bottom:16px;display:grid;gap:5px;min-width:210px;padding:12px 14px;border-radius:12px;background:var(--sd-qo,var(--surface));box-shadow:0 0 0 1px var(--sd-l,var(--hairline));font-size:12px}
+.bg-3d-facts div{display:flex;justify-content:space-between;gap:16px}.bg-3d-facts span{color:var(--ink-2)}.bg-3d-facts b{font-weight:600}.bg-3d-facts b[data-s=pass]{color:var(--ok)}.bg-3d-facts b[data-s=fail]{color:var(--bad)}.bg-3d-facts em{max-width:230px;margin-top:4px;font-style:normal;font-size:11px;color:var(--muted)}
 
 /* 16.12: seksiya qavat yorligʻi (DOM belgi, shriftsiz ham) */
 .bg-mrlb{display:inline-block;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.92);color:#2b2926;font:600 11px/1.4 var(--sans);border:1px solid #c9c4ba;pointer-events:none;white-space:nowrap}
-/* 16.12 4-tur: oy va quyosh soati slayderlari, tarkib, aylantirish — ikkinchi qator */
-.bg-akso.bg-3d{grid-template-rows:auto minmax(0,1fr)}.bg-3d .bg-sh-top{min-height:64px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
-.bg-3d .bg-3d-row{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px}.bg-3d .bg-3d-row label{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.bg-3d .bg-3d-row input[type=range]{width:150px;accent-color:var(--accent,#2e7d32)}.bg-3d .bg-3d-row b{min-width:56px}.bg-3d .bg-3d-row select.input{max-width:260px;height:30px;font-size:12px}
+/* telefon: sarlavhada faqat kerakligi, 3D koʻrsatkichlari bitta qatorda, albomda varaqlar pastda */
+@media (max-width:760px){
+  .bg-sh-top{padding:0 8px 0 4px}.bg-sh-top>.btn:not(.icon-btn),.bg-yuk summary{padding:0 9px;font-size:13px}.bg-sh-k{display:none}#bg3dPng{font-size:0!important;gap:0}
+  .bg-oq{gap:16px;justify-content:flex-start}
+  .bg-3d{grid-template-rows:96px minmax(0,1fr) auto}.bg-3d .bg-sh-top{flex-wrap:wrap;align-content:space-between;padding-bottom:4px}.bg-3d .bg-sh-top>.sp~.sp{display:none}.bg-3d .bg-sh-top>*{margin-top:6px}
+  #bg3dCam{order:9;flex:1 0 100%;justify-content:space-between;margin-top:0!important}#bg3dCam button{flex:1 1 auto}
+  .bg-3d-facts{inset:auto 0 0;display:flex;gap:20px;padding:8px 14px;overflow-x:auto;border-radius:0;box-shadow:0 -1px 0 var(--sd-l,var(--hairline))}
+  .bg-3d-facts div{flex:none;flex-direction:column-reverse;gap:0}.bg-3d-facts em{flex:none;max-width:none;align-self:center;margin:0}
+  .bg-akso:not(.bg-3d,.bg-kesim){grid-template-rows:96px minmax(0,1fr) auto}
+  .bg-akso:not(.bg-3d,.bg-kesim) .bg-sh-top{flex-wrap:wrap;align-content:center;gap:8px 2px}.bg-akso .bg-yuk summary{padding:0 5px}.bg-akso:not(.bg-3d,.bg-kesim) .bg-sh-top>.sp{display:none}
+  .bg-akso .bg-sh-top>.input{flex:1 1 0}.bg-akso .bg-sh-top>:is(.btn-primary,.chip){order:1}.bg-akso:not(.bg-3d,.bg-kesim) .bg-sh-top>:is(.bg-yuk,.btn-ghost:not(.icon-btn)){order:2}.bg-yuk-m{right:auto;left:0}
+  .bg-sheets{grid-template:52px minmax(0,1fr) auto/minmax(0,1fr)}.bg-sh-list{grid-row:3;flex-direction:row;overflow:auto hidden;border-right:0;border-top:1px solid var(--sd-l,var(--hairline))}.bg-sh-list button{flex:none;width:128px}.bg-sh-view{padding:12px}
+  .bg-kesim-it{padding:12px}
+}

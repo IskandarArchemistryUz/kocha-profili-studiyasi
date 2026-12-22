@@ -49,9 +49,10 @@ export async function kolbaTugat(s: SVGSVGElement, ms = 420): Promise<void> {
   const q = (c: string): SVGElement[] => [...s.querySelectorAll<SVGElement>(c)];
   const P = q('.kb-u1,.kb-u2,.kb-t,.kb-t2,.kb-lab,.kb-su,.kb-su2,.kb-l,.kb-sp,.kb-tom,.kb-sh,.kb-b,.kb-ch,.kb-tag,.kb-lb');
   const now = P.map(e => { const c = getComputedStyle(e); return { transform: c.transform, opacity: c.opacity }; });
+  // suyuqlik yopilish bilan birga toʻladi: qalin chiziq boʻsh qolmasin. Birinchi tomchi hali tushmagan boʻlsa — kolba boʻsh yopiladi, aks holda rang bir lahza miltillaydi
+  const l = s.querySelector('.kb-l');
+  s.style.setProperty('--kb-y', l && new DOMMatrix(getComputedStyle(l).transform).m42 > 97 ? '100px' : '51px');
   s.classList.add('tinch', 'yop', 'tez');
-  // suyuqlik yopilish bilan birga toʻladi: qalin chiziq boʻsh qolmasin
-  s.style.setProperty('--kb-y', '51px');
   const end = P.map(e => { const c = getComputedStyle(e); return { transform: c.transform, opacity: c.opacity }; });
   await Promise.all(P.map((e, i) => e.animate([now[i]!, end[i]!], { duration: ms, easing: 'cubic-bezier(.65,0,.25,1)' }).finished.catch(() => {})));
 }

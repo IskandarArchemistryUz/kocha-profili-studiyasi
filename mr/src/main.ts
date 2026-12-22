@@ -50,9 +50,11 @@ if (new URLSearchParams(location.search).has('tolov')) void handlePayReturn();
 
 const root = document.getElementById('root')!;
 let editor: Editor | null = null;
+/** Yoʻl raqami: ochilish tugaguncha boshqa joyga oʻtilgan boʻlsa (orqaga tugmasi), kechikkan ekran yangisining ustidan chizilmaydi */
+let yol = 0;
 
 async function route(): Promise<void> {
-  editor?.dispose(); editor = null;
+  yol++; editor?.dispose(); editor = null;
   // bosh sahifadan: #/yangi — yangi loyiha, #/namuna — namuna loyiha (data/ dan nusxa)
   if (location.hash === '#/yangi') { const p = newMrProject(); await putProject(p); location.replace(`#/p/${p.id}`); return; }
   if (location.hash === '#/namuna') {
@@ -88,8 +90,8 @@ async function route(): Promise<void> {
   const m = location.hash.match(/^#\/p\/([\w-]+)(\/chizmadon)?$/);
   if (m) {
     // 14.11: loyiha sekin ochilsa (0,3 s+) — markazda Archemistry kolbasi, tagida loyiha nomi
-    const kb = pardaLoyiha(tr('Loyiha ochilmoqda…'), m[2] ? 'chz' : 'mr');
-    try { await openRoute(m, kb.nom); } finally { kb.yop(); }
+    const y = yol, kb = pardaLoyiha(tr('Loyiha ochilmoqda…'), m[2] ? 'chz' : 'mr');
+    try { await openRoute(m, kb.nom); } finally { if (y === yol || !/^#\/p\//.test(location.hash)) kb.yop(); }   // ustma-ust ikkinchi loyiha ochilyapti — parda endi oʻshaniki
     return;
   }
   document.title = 'Archemistry Lab · Master reja'; setCite('UZ');   // loyihadan chiqildi: havola qatlami oʻchadi
@@ -113,15 +115,17 @@ async function openSharedRoute(kind: 'sk' | 'token', value: string): Promise<voi
 }
 async function openRoute(m: RegExpMatchArray, nom?: (n: string) => Promise<void>): Promise<void> {
   {
+    const y = yol;
     let doc = null;
     // ulashilgan loyiha, yozish huquqi yoʻq (izohchi, havola): har ochilganda egasining oxirgi nusxasi (internet yoʻq — brauzerdagisi)
     try { const v = await getVia(m[1]); if (v && !canWrite(v)) doc = await cloud.download(m[1]); } catch { /* brauzerdagi nusxa */ }
     try { doc ??= await getProject(m[1]); } catch (e) { console.error(e); toast('Loyihani ochib boʻlmadi: ' + (e as Error).message); }
     // boshqa qurilmada: brauzerda yoʻq — bulutdan (hisobga kirilgan boʻlsa)
     if (!doc && (currentUser() ?? await checkAuth().catch(() => null))) { try { toast(tr('Bulutdan yuklanmoqda…')); doc = await cloud.download(m[1]); } catch { /* bulutda ham yoʻq */ } }
+    if (y !== yol) return;
     if (!doc) { toast('Loyiha topilmadi'); location.hash = '#/'; return; }
+    await nom?.(doc.name); if (y !== yol) return;
     document.title = `${doc.name} — Archemistry Lab · Master reja`;
-    await nom?.(doc.name);
     editor = new Editor(root, doc, () => { location.hash = '#/'; });
     (window as any).__mr = editor; // e2e testlar uchun
     if (m[2]) editor.openCh(takeKsInbox());
@@ -260,10 +264,11 @@ function projTools(list: ProjectMeta[], links: Map<string, unknown> | null): HTM
 }
 
 async function home(): Promise<void> {
+  const y = yol;
   let list: ProjectMeta[] = [];
   let chz: ProjectMeta[] = [];
   try { const all = await listProjects(); list = all.filter(p => !p.svc); chz = all.filter(p => p.svc === 'chz'); } catch (e) { toast('Saqlash ishlamayapti: ' + (e as Error).message); }
-  const cs = await cloudState(list);
+  const cs = await cloudState(list); if (y !== yol) return;
   for (const id of [...picked]) if (!list.some(p => p.id === id) || cs.links.has(id)) picked.delete(id);
   const moveBtn = h('button', { class: 'btn btn-primary btn-sm', id: 'cloudMove', disabled: !picked.size, onclick: (e: Event) => void moveSelected(e.currentTarget as HTMLButtonElement) }, picked.size ? tf('Tanlanganlarni bulutga koʻchirish (${n})', { n: picked.size }) : tr('Tanlanganlarni bulutga koʻchirish')) as HTMLButtonElement;
   const mb = (b: number) => (b / 2 ** 20).toFixed(1).replace('.', ',');

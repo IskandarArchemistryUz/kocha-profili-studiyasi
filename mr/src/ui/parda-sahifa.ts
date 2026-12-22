@@ -29,7 +29,7 @@ if (!W.KOLBA) {
     const bosh = performance.now();
     const kuzat = (): void => {
       const p = parda(); if (!p) return;
-      if (sarlavhaLogo() || D.querySelector('.pw,#launcher,.tr-top') || yashirin()) { requestAnimationFrame(() => requestAnimationFrame(pardaYop)); return; }
+      if (sarlavhaLogo() || D.querySelector('.pw,#launcher,.tr-top,#ownerPage') || yashirin()) { requestAnimationFrame(() => requestAnimationFrame(pardaYop)); return; }
       if (performance.now() - bosh > 9000 && !p.dataset.band) { pardaYop(); return; }   // sahifa ochilmadi: xato yozuvi parda ostida qolmasin
       requestAnimationFrame(kuzat);
     };

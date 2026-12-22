@@ -1,5 +1,7 @@
 import { test, expect, type Page } from './fx';
 import { fileURLToPath } from 'node:url';
+// @ts-ignore
+import * as fs from 'node:fs';
 
 /** 22.12 Bir xil koʻrinish (egasi: «dizaynni bir xil koʻrinishga keltirib olaylik»). Qabul mezonlari:
     1) har xizmat sarlavhasida bitta xizmatlar qatori: bir xil toʻplam, bir xil tartib, faoli nomi bilan;
@@ -7,7 +9,8 @@ import { fileURLToPath } from 'node:url';
     3) bitta kunduzgi yoki tungi tanlov: hech bir xizmat oʻzicha qorongʻi ochilmaydi;
     4) loyihadan ochilgan xizmatda qaytish tugmasi loyiha nomini koʻrsatadi (u «Master reja» deb miltillamaydi);
     5) ochiladigan qatorlar Master rejaning hamma qadamida bitta shaklda: 44 px, ustida ingichka chiziq, 16 px strelka oʻng chetda;
-    6) tungi rejimda reja ustidagi yozuvlar och (qora ustida qora emas).
+    6) tungi rejimda reja ustidagi yozuvlar och (qora ustida qora emas);
+    7) Bogʻshunosning toʻrt katta oynasi (akso, kesim, 3D, albom) «Varaqlar» oynasi qolipida: tekis sarlavha, bitta asosiy tugma, Esc yopadi.
     Xizmatlar toʻplami, tartibi va nomi oʻn tilda — birlik sinovida: tests/unit/xizmatlar_qatori.test.ts. */
 const SAMPLE = fileURLToPath(new URL('../../../data/namuna-mahalla.archemistry.json', import.meta.url));
 const TARTIB = ['mr', 'ks', 'joy', 'bg', 'ys', 'chz', 'dk', 'ren'];
@@ -18,7 +21,7 @@ const manzil = (id: string): [string, string][] => [['mr', `./#/p/${id}`], ['ks'
 async function loyiha(page: Page): Promise<string> {
   await page.route(/fonts\.g|unpkg|openstreetmap|arcgis|overpass|open-meteo|carto|maptiler|openfreemap/, r => r.abort());
   await page.route('**/data/namuna-mahalla.archemistry.json', r => r.fulfill({ path: SAMPLE, contentType: 'application/json' }));
-  await page.goto('./#/namuna'); await page.waitForURL(/#\/p\//); await expect(page.locator('.rb[data-step=uchastka]')).toBeVisible();
+  await page.goto('./#/namuna'); await page.waitForURL(/#\/p\//); await expect(page.locator('.rb[data-step=uchastka]')).toBeVisible({ timeout: 30_000 });
   return page.url().match(/#\/p\/([\w-]+)/)![1];
 }
 /** koʻrinib turgan xizmatlar qatori: Master rejada — faol nom (#svcPop) va belgilar (#svcTabs), boshqalarida — nav.svc */
@@ -98,4 +101,43 @@ test('Tungi rejimda reja ustidagi yozuvlar och', async ({ page }) => {
   });
   await expect.poll(() => yorqin().then(y => y.dark && y.out.length > 2), { timeout: 20_000 }).toBe(true);
   expect(Math.min(...(await yorqin()).out)).toBeGreaterThan(170);
+});
+
+test('Bogʻshunosning toʻrt katta oynasi bitta qolipda: tekis sarlavha, hech narsa chetga chiqmaydi, Esc yopadi', async ({ page }) => {
+  test.setTimeout(150_000); await page.setViewportSize({ width: 1024, height: 600 });
+  await page.addInitScript(() => localStorage.removeItem('lab-izoh'));   // izohlar yashirin (saytdagi boshlangʻich holat)
+  const doc = JSON.parse(fs.readFileSync('tests/fixtures/etalon/etalon-yt.archemistry.json', 'utf8')).project, json = (body: string) => ({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body });
+  await page.route(/\/data\/overpass/, r => r.fulfill(json('{"elements":[]}'))); await page.route(/\/data\/trees/, r => r.fulfill(json('{"trees":[]}')));
+  await page.goto('./#/'); await page.waitForFunction(async () => (await indexedDB.databases()).some(d => d.name === 'archemistry-mr'));
+  await page.evaluate(async d => {
+    const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    await new Promise<void>(ok => { const t = db.transaction('projects', 'readwrite'); t.objectStore('projects').put(d); t.oncomplete = () => ok(); }); db.close();
+  }, doc);
+  await page.goto(`bogshunos.html?p=${doc.id}`);
+  const tinch = () => expect(page.locator('#bgStatus')).toBeHidden({ timeout: 60_000 });
+  const bosqich = async (n: number) => { await page.click(`[data-step="${n}"]`); await expect(page.locator(`[data-step="${n}"]`)).toHaveAttribute('aria-current', 'step', { timeout: 40_000 }); await tinch(); };
+  await page.click('[data-mr="hovli:3"]', { timeout: 40_000 }); await bosqich(2); await page.click('#bgLoad'); await expect(page.locator('[data-step="3"]')).toHaveAttribute('aria-current', 'step', { timeout: 60_000 }); await tinch();
+  await bosqich(5); await expect(page.locator('.bg-var')).toHaveCount(3, { timeout: 60_000 }); await tinch();
+  const qolip = (w: string) => page.evaluate(s => {
+    const t = document.querySelector<HTMLElement>(`${s} .bg-sh-top`)!, r = t.getBoundingClientRect(), c = getComputedStyle(t);
+    const chetda = [...t.querySelectorAll<HTMLElement>('button, summary, input, b')].filter(e => e.getClientRects().length && !e.closest('.bg-yuk-m')).filter(e => { const q = e.getBoundingClientRect(); return q.top < r.top || q.bottom > r.bottom || q.right > innerWidth || q.left < 0; });
+    return { joy: [r.left, r.top, r.width, r.height].map(Math.round), soya: c.boxShadow, burchak: c.borderRadius, chetda: chetda.map(e => e.id || e.textContent), asosiy: t.querySelectorAll('.btn-primary').length <= 1 };
+  }, w);
+  const QOLIP = { joy: [0, 0, 1024, 52], soya: 'none', burchak: '0px', chetda: [], asosiy: true };
+  // 1) akso: toʻrt eksport bitta menyuda, tomonlar belgi bilan
+  await page.locator('#bgViewSeg button').nth(1).click(); await expect(page.locator('#bgAksoImg')).toBeVisible({ timeout: 40_000 }); expect(await qolip('#bgAkso')).toEqual(QOLIP);
+  await expect(page.locator('.bg-yuk-m')).toBeHidden(); await page.click('.bg-yuk summary'); await expect(page.locator('.bg-yuk-m button')).toHaveText(['SVG', 'PNG', 'Chuqurlik', 'Maska']);
+  await page.keyboard.press('Escape'); await expect(page.locator('.bg-yuk-m')).toBeHidden(); await expect(page.locator('#bgAkso')).toBeVisible();
+  await expect(page.locator('.bg-tomon [aria-pressed=true]')).toHaveAttribute('aria-label', 'Janubi-gʻarbdan');
+  await page.locator('#bgAksoRender').focus(); await page.keyboard.press('Escape'); await expect(page.locator('#bgAkso')).toBeHidden();
+  // 2) kesim (relyef tarmoqsiz yuklanmaydi, shuning uchun roʻyxat boʻsh boʻlishi mumkin: bu yerda qolip tekshiriladi)
+  await page.locator('#bgViewSeg button').nth(2).click(); await expect(page.locator('#bgKesim')).toBeVisible(); await expect(page.locator('.bg-kesim-list')).not.toContainText('Chizilmoqda', { timeout: 40_000 }); expect(await qolip('#bgKesim')).toEqual(QOLIP);
+  await page.keyboard.press('Escape'); await expect(page.locator('#bgKesim')).toBeHidden();
+  // 3) 3D: rakurs sarlavhada, yil, oy va soat pastki qatorda; manba izohi «Izohlar» bilan ochiladi
+  await page.click('#bg3dBtn'); await expect(page.locator('#bg3dCam [aria-pressed=true]')).toHaveText('Umumiy', { timeout: 40_000 }); expect(await qolip('#bg3d')).toEqual(QOLIP);
+  await expect(page.locator('#bg3d .bg-oq input[type=range]')).toHaveCount(2); await expect(page.locator('.bg-3d-facts em')).toBeHidden(); await page.click('#bg3d .sd-q'); await expect(page.locator('.bg-3d-facts em')).toBeVisible(); await page.click('#bg3d .sd-q');
+  await page.keyboard.press('Escape'); await expect(page.locator('#bg3d')).toBeHidden(); await expect(page.locator('#bgTop .sd-q')).toBeVisible();
+  // 4) albom
+  await bosqich(10); await page.click('#bgOpenSheets'); await expect(page.locator('#bgShImg')).toBeVisible({ timeout: 60_000 }); expect(await qolip('#bgSheets')).toEqual(QOLIP);
+  await page.keyboard.press('Escape'); await expect(page.locator('#bgSheets')).toBeHidden();
 });

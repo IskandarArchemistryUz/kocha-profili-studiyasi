@@ -32,7 +32,7 @@
   function bolakAsl(b) { var v = b && bitta(b), m; if (!b || v != null) return v || b; m = /^(\P{L}*\d\P{L}*)(\p{L}.*)$/u.exec(b); v = m && bitta(m[2]); return v == null ? b : m[1] + v; }   /* «≥ 112 places» → «≥ 112 oʻrin» */
 
   /* doim tushuntirish boʻlgan joylar */
-  var DOIM = '.ks-dd-wrap+.t-foot,.sp-lead,.how,.pw-in>.lead,.pw-in>.note,.home>.t-small,.joy-fhint,.dkw-lead,.bkp-lead,.chk .src,.t-small.clamp,#info>label,[data-sd=dk] #card>.lead[style*="13px"],[data-sd=ys] #sub,.joy-place,.ch-lv>span,.ch-lvn,.menu-col .mi>span,.um-col .mi>span,.ap-sub,.kd-lead,.set-lead,.set-k>span,.esk-cap>span,.esk-note,.note.warn>b+div,#regLegend,.dkj .ah>p';
+  var DOIM = '.ks-dd-wrap+.t-foot,.sp-lead,.how,.pw-in>.lead,.pw-in>.note,.home>.t-small,.joy-fhint,.dkw-lead,.bkp-lead,.chk .src,.t-small.clamp,#info>label,[data-sd=dk] #card>.lead[style*="13px"],[data-sd=ys] #sub,.joy-place,.ch-lv>span,.ch-lvn,.menu-col .mi>span,.um-col .mi>span,.ap-sub,.kd-lead,.set-lead,.set-k>span,.esk-cap>span,.esk-note,.note.warn>b+div,#regLegend,.dkj .ah>p,.bg-3d-facts>em';
   /* tekshirib olinadigan joylar: gap boʻlsa — izoh, qiymat yoki holat boʻlsa — qoladi */
   var BALKI = '.t-small,.t-foot,.sub,.note,.bg-note,.kt-note,.norm,.opts,.src,.glabel>span,.gl-note,.mut,.mute,.hintbar,.hint,.sp-body>p,.body>p,[data-sd=ys] .k,.rs-card .tx>span';
   var QOLSIN = '.warn,.bad,.err,.chip,.empty,.toast,.ctxbadge,[role=alert],[role=status],.num,.v,.price,.grow,.row,[data-izohsiz],[style*=danger]';
@@ -146,8 +146,8 @@
     b.onclick = function () { ochiq(!R.classList.contains('izohli')); }; q.parentElement.insertBefore(b, q);
   }
   function tugma() {
-    [].forEach.call(D.querySelectorAll('.gx .sh-top .spacer+*'), function (q) { if (!q.parentElement.querySelector('.sd-q')) qoy(q); });   /* toʻliq oynalar: Chizmadon, varaqlar */
-    if (D.querySelector('.sd-q:not(.gx .sd-q)')) return; var q = D.querySelector('#prefPop,.um-btn,#ystil,#kpsLang,.lab-lang,.kt-acts [data-a=lang]'); if (!q || q.closest(MAKET)) return; if (q.classList.contains('um-btn') && q.parentElement.children.length === 1) q = q.parentElement;
+    [].forEach.call(D.querySelectorAll('.gx .sh-top .spacer+*,.bg-akso .bg-sh-top .sp+.btn'), function (q) { if (!q.parentElement.querySelector('.sd-q')) qoy(q); });   /* toʻliq oynalar: Chizmadon, varaqlar, Bogʻshunosning kesim va 3D oynasi */
+    if (D.querySelector('.sd-q:not(:is(.gx,.bg-akso) .sd-q)')) return; var q = D.querySelector('#prefPop,.um-btn,#ystil,#kpsLang,.lab-lang,.kt-acts [data-a=lang]'); if (!q || q.closest(MAKET)) return; if (q.classList.contains('um-btn') && q.parentElement.children.length === 1) q = q.parentElement;
     qoy(q);
   }
   function ochiq(v) { R.classList.toggle('izohli', v); try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) { /* xotira yopiq */ } [].forEach.call(D.querySelectorAll('.sd-q'), function (b) { b.setAttribute('aria-pressed', String(v)); }); nomlar(v); yop(); }
@@ -155,7 +155,7 @@
   /* xizmatning ochilish sahifasi: bosh sahifadagi kartaning jonli chizmasi shu yerda davom etadi (js/xizmat.js) */
   var ASOS = ((D.currentScript || {}).src || '').replace(/[^/]*$/, ''), JONLI = { joy: ['joy', '#c0643a'], bg: ['bog', '#4f8a3a'], ren: ['ren', '#c08a1e'], ks: ['ks', '#4c5bd4'], bin: ['bin', '#c2416b'], dk: ['dk', '#0f8a7e'], mr: ['chz', '#8b4a9c'] };
   function eshik() {
-    var w = D.querySelector('.pw,.bkp,#dkWin,.home'), m = w && w.matches('.home') ? ['mr', 'var(--ink)'] : JONLI[R.getAttribute('data-sd')]; if (!w || !m || !ASOS || w.querySelector('.sd-jonli')) return;
+    var w = D.querySelector('.pw,.bkp,#dkWin,.home.home2'), m = w && w.matches('.home.home2') ? ['mr', 'var(--ink)'] : JONLI[R.getAttribute('data-sd')]; if (!w || !m || !ASOS || w.querySelector('.sd-jonli')) return;
     var j = D.createElement('div'), s; j.className = 'sd-jonli st'; j.setAttribute('aria-hidden', 'true'); j.innerHTML = '<div class="xk" data-tinch data-m="' + m[0] + '" style="--c:' + m[1] + '"><span class="xf"><canvas></canvas></span></div>'; w.insertBefore(j, w.firstChild);
     if (window.XIZMAT) window.XIZMAT(j.firstChild); else if (!D.getElementById('sdXizmat')) { s = D.createElement('script'); s.id = 'sdXizmat'; s.src = ASOS + '../js/xizmat.js?v=3'; D.head.appendChild(s); }
   }

@@ -53,8 +53,32 @@ test('23.12 parda: loyihadan Joyshunosga — sarlavhasi oʻzi yashirinadigan sah
 
 test('23.12 parda: hech bir sahifa zaxira chegarasini (9 s) kutib qolmaydi', async ({ page }) => {
   test.setTimeout(90_000); await kuzat(page);
-  for (const u of ['./', './kochasoz.html?asosiy=1#/b', './joyshunos.html', './bogshunos.html', './render.html', './transport.html', './binokor.html', './yershunos/']) {
+  for (const u of ['./', './#/egasi', './kochasoz.html?asosiy=1#/b', './joyshunos.html', './bogshunos.html', './render.html', './transport.html', './binokor.html', './yershunos/']) {
     await page.goto('about:blank'); await page.goto(u); await expect(page.locator('.kb-parda'), u).toHaveCount(0, { timeout: 12_000 });
     const x = (await iz(page)).at(-1)!; expect(x.ket! - x.t, u).toBeLessThan(8000);
   }
+});
+
+test('23.12 parda: loyiha ochilayotganda orqaga qaytilsa, loyihalar oynasi qoladi', async ({ page }) => {
+  await page.goto('./#/'); await page.click('#newP'); await page.click('#newP-mr'); await page.waitForURL(/#\/p\//); await expect(page.locator('.top .pname')).toBeVisible({ timeout: 30_000 });
+  await page.goto('./#/'); await expect(page.locator('#cards [data-pid]')).toHaveCount(1); await page.reload(); const id = await page.locator('#cards [data-pid]').getAttribute('data-pid');
+  // parda loyiha nomini yozgan lahzada — loyiha hali qurilmagan — manzil orqaga qaytadi
+  await page.evaluate(id => { const o = new MutationObserver(() => { if (document.querySelector('.kb-parda p b')?.textContent) { o.disconnect(); location.hash = '#/'; } }); o.observe(document, { childList: true, subtree: true, characterData: true }); location.hash = `#/p/${id}`; }, id);
+  await page.waitForTimeout(2500);
+  await expect(page.locator('#newP')).toBeVisible(); await expect(page.locator('.top .pname')).toHaveCount(0); await expect(page.locator('.kb-parda')).toHaveCount(0);
+  expect(await page.evaluate(() => !!(window as unknown as { __mr?: unknown }).__mr), 'kechikkan loyiha qurilmaydi').toBe(false);
+});
+
+test('23.12 parda: birinchi tomchi tushmasdan yopilsa, kolba boʻsh yopiladi — suyuqlik miltillab oʻtmaydi', async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver((_, o) => {
+      const p = document.querySelector<HTMLElement>('.kb-parda'); if (!p) return; o.disconnect();
+      p.querySelector<SVGElement>('.kolba')!.style.setProperty('--kb-d', '60s'); p.dataset.t = String(Date.now() - 700);   // tomchi hali tushmagan lahza
+      const l = p.querySelector('.kb-l')!, y: number[] = []; (window as unknown as { __y: number[] }).__y = y;
+      const k = (): void => { if (!p.isConnected) return; if (p.classList.contains('ket')) y.push(new DOMMatrix(getComputedStyle(l).transform).m42); requestAnimationFrame(k); }; k();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('./kochasoz.html?asosiy=1#/b'); await expect(page.locator('.ws')).toBeVisible(); await expect(page.locator('.kb-parda')).toHaveCount(0, { timeout: 12_000 });
+  const y = await page.evaluate(() => (window as unknown as { __y: number[] }).__y); expect(y.length).toBeGreaterThan(2);
+  expect(Math.min(...y), 'suyuqlik yer ostida qoladi').toBeGreaterThan(97);
 });

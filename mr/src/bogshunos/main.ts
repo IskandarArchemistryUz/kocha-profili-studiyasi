@@ -743,24 +743,25 @@ async function open3d(): Promise<void> {
   const mixSel = h('select', { class: 'input', 'aria-label': tr('Oʻtloq va gulzor tarkibi'), onchange: (e: Event) => { mr3Mix = (e.target as HTMLSelectElement).value; mr3?.setMix(mr3Mix); } },
     h('option', { value: '' }, tr('Tarkib — zona turi boʻyicha')), ...MIXES.map(m => h('option', { value: m.id, selected: m.id === mr3Mix, title: m.note }, `${m.name} · ${m.d} ${tr('dona/m²')}`))) as HTMLSelectElement;
   const rotBtn = h('button', { type: 'button', class: 'btn btn-sm', 'aria-pressed': mr3Rot, title: tr('Kamera hovli atrofida sekin aylanadi'), onclick: () => { mr3Rot = !mr3Rot; rotBtn.setAttribute('aria-pressed', String(mr3Rot)); mr3?.rotate(mr3Rot); } }, tr('Aylantirish')) as HTMLButtonElement;
-  const row2 = h('div', { class: 'bg-3d-row' },
-    h('label', { title: tr('Fasl: gullash, kuzgi rang, qish — turlar fenologiyasi boʻyicha; maysa va tarkib tuplari ham oʻzgaradi') }, tr('Oy'), monthIn, monthL),
-    h('label', { title: tr('Quyosh holati va soyalar — Toshkent, oyning 15-kuni; quyosh botgach — tun, chiroqlar yonadi') }, tr('Soat'), hourIn, hourL),
-    mixSel, rotBtn);
   const YEARS = [1, 5, 10, 20], yearSeg = h('div', { class: 'seg', id: 'bg3dYear', role: 'group', 'aria-label': tr('Daraxtlar yoshi') }, ...YEARS.map(y => h('button', { type: 'button', 'data-year': y, 'aria-pressed': y === mr3Years, onclick: () => { mr3Years = y; mr3?.setYears(y); yearSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+(b.getAttribute('data-year') ?? 0) === y))); } }, `${y} ${tr('yil')}`)));
+  const camSeg = h('div', { class: 'seg', id: 'bg3dCam', role: 'group', 'aria-label': tr('Kamera') }, ...([['umumiy', 'Umumiy'], ['qiya', 'Yaqin'], ['ichki', 'Hovli ichidan'], ['tepa', 'Tepadan']] as const).map(([k, n]) => h('button', { type: 'button', 'data-cam': k, 'aria-pressed': k === 'umumiy', onclick: () => { mr3?.view(k); kam(k); } }, tr(n))));
+  const kam = (k: string) => camSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-cam') === k)));
+  view.addEventListener('pointerdown', () => kam('')); view.addEventListener('wheel', () => kam(''), { passive: true });   // qoʻlda aylantirilsa — tayyor rakurs emas
   mr3El.replaceChildren(
-    h('div', { class: 'bg-sh-top glass' },
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'bg3dClose', onclick: () => close3d() }, '← ', tr('Xaritaga')),
-      h('b', { class: 'bg-3d-t' }, `${S.site?.name ?? ''} — ${vv ? `${tr('Bogʻshunos varianti')} ${vName}` : tr('Master reja hovlisi')}, 3D`),
-      h('div', { class: 'seg', id: 'bg3dCam', role: 'group', 'aria-label': tr('Kamera') }, ...([['umumiy', 'Umumiy'], ['qiya', 'Yaqin'], ['ichki', 'Hovli ichidan'], ['tepa', 'Tepadan']] as const).map(([k, n]) => h('button', { type: 'button', 'data-cam': k, onclick: () => mr3?.view(k) }, tr(n)))),
-      yearSeg,
-      h('span', { class: 'sp' }),
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'bg3dPng', onclick: async () => { if (!mr3) return; const r = await mr3.png(3000); dl(`${S.site?.name ?? 'hovli'}-3d.png`, await (await fetch(r.url)).blob()); } }, 'PNG'),
-      h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'bg3dRender', title: tr('Joylashuv saqlanadi: binolar, yoʻlaklar, maydonchalar va daraxtlar joyida qoladi'), onclick: () => void to3dRender() }, tr('Renderga yuborish')), row2),
-    h('div', { class: 'bg-3d-wrap' }, view, h('div', { class: 'bg-3d-facts glass', id: 'bg3dFacts' }, ...facts.map(([k, v]) => h('div', {}, h('span', {}, k), h('b', {}, v))),
+    h('div', { class: 'bg-sh-top' },
+      orqa('bg3dClose', () => close3d()),
+      h('b', {}, tr('3D koʻrinish')), h('span', { class: 'bg-sh-k' }, `${S.site?.name ?? ''} · ${vv ? `${tr('Bogʻshunos varianti')} ${vName}` : tr('Master reja hovlisi')}`), h('span', { class: 'sp' }),
+      camSeg, h('span', { class: 'sp' }),
+      h('button', { type: 'button', class: 'btn btn-ghost', id: 'bg3dPng', title: tr('Yuklab olish'), onclick: async () => { if (!mr3) return; const r = await mr3.png(3000); dl(`${S.site?.name ?? 'hovli'}-3d.png`, await (await fetch(r.url)).blob()); } }, ic('M12 4v11M7 10l5 5 5-5M5 20h14'), 'PNG'),
+      h('button', { type: 'button', class: 'btn btn-primary', id: 'bg3dRender', title: tr('Joylashuv saqlanadi: binolar, yoʻlaklar, maydonchalar va daraxtlar joyida qoladi'), onclick: () => void to3dRender() }, tr('Renderga yuborish'))),
+    h('div', { class: 'bg-3d-wrap' }, view, h('div', { class: 'bg-3d-facts', id: 'bg3dFacts' }, ...facts.map(([k, v]) => h('div', {}, h('span', {}, k), h('b', {}, v))),
       h('div', {}, h('span', {}, tr('Daraxtlar')), fTrees), h('div', { title: tr('Yoʻlaklarning daraxt toji yoki bino soyasidagi ulushi — 21-iyun, 15:00 (eng issiq soat). GreenScapes (SIGGRAPH Asia 2026) mezoni.') }, fShadeK, fShade),
       h('div', { title: tr('Shu oyda gullab turgan daraxt turlari (andoza assortiment yoki variant turlari)') }, h('span', {}, tr('Gullayotgan turlar')), fBloom), h('div', { title: tr('Oʻtloq va gulzor tarkibi tuplari — zichlik dona/m² boʻyicha') }, h('span', {}, tr('Tarkib tuplari')), fClumps),
-      h('em', {}, vv ? tr('Manba: Bogʻshunos varianti (yoʻllar, zonalar, ekish) Master reja kvartalida. Daraxt oʻlchami — ekilgandan keyingi yillar boʻyicha.') : tr('Manba: Master reja hisobi (hovli landshafti, 4-jadval maydonchalari). Jihozlar — andoza; daraxt oʻlchami — ekilgandan keyingi yillar boʻyicha.')))));
+      h('em', {}, vv ? tr('Manba: Bogʻshunos varianti (yoʻllar, zonalar, ekish) Master reja kvartalida. Daraxt oʻlchami — ekilgandan keyingi yillar boʻyicha.') : tr('Manba: Master reja hisobi (hovli landshafti, 4-jadval maydonchalari). Jihozlar — andoza; daraxt oʻlchami — ekilgandan keyingi yillar boʻyicha.')))),
+    h('div', { class: 'bg-oq' }, yearSeg,
+      h('label', { title: tr('Fasl: gullash, kuzgi rang, qish — turlar fenologiyasi boʻyicha; maysa va tarkib tuplari ham oʻzgaradi') }, tr('Oy'), monthIn, monthL),
+      h('label', { title: tr('Quyosh holati va soyalar — Toshkent, oyning 15-kuni; quyosh botgach — tun, chiroqlar yonadi') }, tr('Soat'), hourIn, hourL),
+      mixSel, rotBtn));
   mr3El.hidden = false; renderHeader();
   const { mr3d } = await import('./mr3d');
   await new Promise(r => requestAnimationFrame(r));
@@ -834,10 +835,10 @@ async function openKesim(): Promise<void> {
 function renderKesim(): void {
   const url = (svg: string) => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   kesimEl.replaceChildren(
-    h('div', { class: 'bg-sh-top glass' },
-      h('button', { type: 'button', class: 'btn btn-sm', onclick: () => showView('reja') }, '← ', tr('Xaritaga')),
-      h('b', {}, tr('Kesimlar')), h('span', { class: 'sp' }),
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'bgKesimChz', disabled: !kesimItems?.length, onclick: () => { const K = kesimItems ?? [], P: { name: string; svg: string; w: number; h: number; inner: boolean }[] = []; for (let i = 0; i < K.length; i += 3) { const g = K.slice(i, i + 3), t = `${tr('Kesimlar')} ${g.map(k => k.name).join(', ')}`; P.push({ name: t, svg: a3Page(t, g.map(k => k.svg)), w: 420, h: 297, inner: true }); } void toChz(tr('Kesimlar'), P); } }, tr('Chizmadonga'), ' →')),
+    h('div', { class: 'bg-sh-top' },
+      orqa('bgKesimClose', () => showView('reja')),
+      h('b', {}, tr('Kesimlar')), h('span', { class: 'bg-sh-k' }, S.site?.name ?? ''), h('span', { class: 'sp' }),
+      h('button', { type: 'button', class: 'btn', id: 'bgKesimChz', disabled: !kesimItems?.length, onclick: () => { const K = kesimItems ?? [], P: { name: string; svg: string; w: number; h: number; inner: boolean }[] = []; for (let i = 0; i < K.length; i += 3) { const g = K.slice(i, i + 3), t = `${tr('Kesimlar')} ${g.map(k => k.name).join(', ')}`; P.push({ name: t, svg: a3Page(t, g.map(k => k.svg)), w: 420, h: 297, inner: true }); } void toChz(tr('Kesimlar'), P); } }, tr('Chizmadonga'))),
     h('div', { class: 'bg-kesim-list' }, ...(kesimItems == null ? [h('p', { class: 'bg-note' }, tr('Chizilmoqda…'))] : !kesimItems.length ? [h('p', { class: 'bg-note' }, tr('Kesim chizigʻi topilmadi'))]
       : kesimItems.map(k => h('figure', { class: 'bg-kesim-it' }, h('img', { src: url(k.svg), alt: k.name }),
         h('figcaption', {}, h('b', {}, k.name), h('span', {}, `${fmt(k.len)} m · M 1:${k.N}`), h('span', { class: 'sp' }),
@@ -866,7 +867,17 @@ async function toChz(name: string, pages: { name: string; svg: string; w: number
 
 /* ---------- aksonometriya oynasi ---------- */
 let aksoCur: (AksoReq & { title: string }) | null = null, aksoIdx = -1, aksoSvg = '', aksoHint = '';
+/* Katta oynalarning (akso, kesim, 3D, albom) sarlavhasi bitta qolipda: orqaga, nom, yuklab olish, asosiy amal; koʻrinish sozlamalari — pastki qatorda */
+const orqa = (id: string, f: () => void) => h('button', { type: 'button', class: 'btn btn-ghost icon-btn', id, 'aria-label': tr('Xaritaga'), title: tr('Xaritaga'), onclick: f }, ic('M15 6l-6 6 6 6'));
+function yuklab(disabled: boolean, ...xs: { t: string; note?: string; f: () => void }[]): HTMLElement {
+  const d = h('details', { class: 'bg-yuk' }, h('summary', { class: 'btn btn-ghost', 'aria-disabled': disabled, onclick: (e: Event) => { if (disabled) e.preventDefault(); } }, ic('M12 4v11M7 10l5 5 5-5M5 20h14'), h('span', {}, tr('Yuklab olish'))),
+    h('div', { class: 'bg-yuk-m', role: 'menu' }, ...xs.map(x => h('button', { type: 'button', role: 'menuitem', title: x.note ?? '', onclick: () => { (d as HTMLDetailsElement).open = false; x.f(); } }, x.t))));
+  return d;
+}
+document.addEventListener('click', e => document.querySelectorAll<HTMLDetailsElement>('.bg-yuk[open]').forEach(d => { if (!d.contains(e.target as Node)) d.open = false; }));
 const VIEWS = ['Janubi-gʻarbdan', 'Janubi-sharqdan', 'Shimoli-sharqdan', 'Shimoli-gʻarbdan'];
+/** Qaysi burchakdan qaraladi: tepasi shimol boʻlgan hovli va qaragan odam turgan burchak */
+const TOMON = [[6, 18], [18, 18], [18, 6], [6, 6]].map(([x, y]) => `M6 6h12v12H6zM7.5 7.5v9h9v-9zM${x - 3.2} ${y}a3.2 3.2 0 1 1 6.4 0a3.2 3.2 0 1 1-6.4 0z`);
 async function openAkso(): Promise<void> {
   if (!aksoCur || !V) return; await syncAssort();
   aksoEl.hidden = false; aksoSvg = ''; renderAkso(); renderTools();
@@ -926,21 +937,20 @@ function renderAkso(): void {
   const q = aksoCur; if (!q) { aksoEl.hidden = true; return; }
   const set = (p: Partial<AksoReq & { title: string }>, redraw = true) => { aksoCur = { ...q, ...p }; if (aksoIdx >= 0 && S.akso) { S.akso[aksoIdx] = aksoCur; sheets = []; save(); } if (redraw) void openAkso(); else renderAkso(); };
   aksoEl.replaceChildren(
-    h('div', { class: 'bg-sh-top glass' },
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'bgAksoClose', onclick: () => { aksoEl.hidden = true; aksoCur = null; renderTools(); renderHeader(); } }, '← ', tr('Xaritaga')),
-      h('input', { class: 'input', id: 'bgAksoTitle', value: q.title, placeholder: tr('Nomi (masalan, Amfiteatr va qirgʻoq)'), onchange: (e: Event) => set({ title: (e.target as HTMLInputElement).value.trim() }) }),
-      h('div', { class: 'seg', role: 'group', 'aria-label': tr('Koʻrinish') }, ...VIEWS.map((n, i) => h('button', { type: 'button', 'aria-pressed': q.view === i, title: tr(n), onclick: () => set({ view: i as AksoReq['view'] }) }, ['JG', 'JSh', 'ShSh', 'ShG'][i]))),
-      h('select', { class: 'input', id: 'bgAksoEx', title: tr('Vertikal masshtab'), onchange: (e: Event) => set({ ex: +(e.target as HTMLSelectElement).value }) }, ...[1, 1.5, 2, 3].map(x => h('option', { value: String(x), selected: (q.ex ?? 1.5) === x }, `${tr('Vertikal')} ×${String(x).replace('.', ',')}`))),
-      h('label', { class: 'bg-chk' }, h('input', { type: 'checkbox', checked: q.labels !== false, onchange: (e: Event) => set({ labels: (e.target as HTMLInputElement).checked }) }), tr('Yorliqlar')),
+    h('div', { class: 'bg-sh-top' },
+      orqa('bgAksoClose', () => { aksoEl.hidden = true; aksoCur = null; renderTools(); renderHeader(); }),
+      h('input', { class: 'input', id: 'bgAksoTitle', value: q.title, placeholder: tr('Nomi (masalan, Amfiteatr va qirgʻoq)'), 'aria-label': tr('Nomi'), onchange: (e: Event) => set({ title: (e.target as HTMLInputElement).value.trim() }) }),
       h('span', { class: 'sp' }),
-      h('button', { type: 'button', class: 'btn btn-sm', disabled: !aksoSvg, onclick: () => dl(`${q.title || 'aksonometriya'}.svg`, new Blob([aksoSvg], { type: 'image/svg+xml' })) }, 'SVG'),
-      h('button', { type: 'button', class: 'btn btn-sm', disabled: !aksoSvg, onclick: () => void aksoPng() }, 'PNG'),
-      h('button', { type: 'button', class: 'btn btn-sm', disabled: !aksoSvg, title: tr('Chuqurlik xaritasi — yaqin oq, uzoq qora'), onclick: () => void aksoPng('depth') }, tr('Chuqurlik')),
-      h('button', { type: 'button', class: 'btn btn-sm', disabled: !aksoSvg, title: tr('ID-maska — har obyekt turi oʻz rangida'), onclick: () => void aksoPng('mask') }, tr('Maska')),
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'bgAksoRender', disabled: !aksoSvg, title: tr('AI render: joylashuv saqlanadi, uslub va material qoʻshiladi'), onclick: () => void aksoToRender() }, tr('Render studiyasiga')),
-      h('button', { type: 'button', class: 'btn btn-sm', id: 'bgAksoChz', disabled: !aksoSvg, onclick: () => void toChz(q.title || tr('Aksonometriya'), [{ name: q.title || tr('Aksonometriya'), svg: a3Page(q.title || tr('Aksonometriya'), [aksoSvg]), w: 420, h: 297, inner: true }]) }, tr('Chizmadonga'), ' →'),
-      aksoIdx < 0 ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'bgAksoSave', disabled: !aksoSvg, onclick: () => { S.akso = [...(S.akso ?? []), { ...q, title: q.title || tf('Aksonometriya ${n}', { n: (S.akso?.length ?? 0) + 1 }) }]; aksoIdx = S.akso.length - 1; aksoCur = S.akso[aksoIdx]; sheets = []; save(); toast(tr('Albomga qoʻshildi')); render(); renderAkso(); } }, tr('Albomga qoʻshish')) : h('span', { class: 'chip ok' }, tr('albomda'))),
-    h('div', { class: 'bg-akso-view' }, aksoSvg ? h('img', { id: 'bgAksoImg', alt: q.title || tr('Aksonometriya'), src: URL.createObjectURL(new Blob([aksoSvg], { type: 'image/svg+xml' })) }) : h('p', { class: 'bg-note' }, busy || tr('Chizilmoqda…'))),
+      yuklab(!aksoSvg, { t: 'SVG', f: () => dl(`${q.title || 'aksonometriya'}.svg`, new Blob([aksoSvg], { type: 'image/svg+xml' })) }, { t: 'PNG', f: () => void aksoPng() },
+        { t: tr('Chuqurlik'), note: tr('Chuqurlik xaritasi — yaqin oq, uzoq qora'), f: () => void aksoPng('depth') }, { t: tr('Maska'), note: tr('ID-maska — har obyekt turi oʻz rangida'), f: () => void aksoPng('mask') }),
+      h('button', { type: 'button', class: 'btn btn-ghost', id: 'bgAksoRender', disabled: !aksoSvg, title: tr('AI render: joylashuv saqlanadi, uslub va material qoʻshiladi'), onclick: () => void aksoToRender() }, tr('Renderga yuborish')),
+      h('button', { type: 'button', class: 'btn btn-ghost', id: 'bgAksoChz', disabled: !aksoSvg, onclick: () => void toChz(q.title || tr('Aksonometriya'), [{ name: q.title || tr('Aksonometriya'), svg: a3Page(q.title || tr('Aksonometriya'), [aksoSvg]), w: 420, h: 297, inner: true }]) }, tr('Chizmadonga')),
+      aksoIdx < 0 ? h('button', { type: 'button', class: 'btn btn-primary', id: 'bgAksoSave', disabled: !aksoSvg, onclick: () => { S.akso = [...(S.akso ?? []), { ...q, title: q.title || tf('Aksonometriya ${n}', { n: (S.akso?.length ?? 0) + 1 }) }]; aksoIdx = S.akso.length - 1; aksoCur = S.akso[aksoIdx]; sheets = []; save(); toast(tr('Albomga qoʻshildi')); render(); renderAkso(); } }, tr('Albomga qoʻshish')) : h('span', { class: 'chip ok' }, tr('albomda'))),
+    h('div', { class: 'bg-akso-view' }, aksoSvg ? h('img', { id: 'bgAksoImg', alt: q.title || tr('Aksonometriya'), src: URL.createObjectURL(new Blob([aksoSvg], { type: 'image/svg+xml' })) }) : h('p', { class: 'bg-note' }, kutYoz(busy || tr('Chizilmoqda…')))),
+    h('div', { class: 'bg-oq' },
+      h('div', { class: 'seg bg-tomon', role: 'group', 'aria-label': tr('Koʻrinish') }, ...VIEWS.map((n, i) => h('button', { type: 'button', 'data-tomon': i, 'aria-pressed': q.view === i, 'aria-label': tr(n), title: tr(n), onclick: () => set({ view: i as AksoReq['view'] }) }, ic(TOMON[i])))),
+      h('select', { class: 'input', id: 'bgAksoEx', title: tr('Vertikal masshtab'), 'aria-label': tr('Vertikal masshtab'), onchange: (e: Event) => set({ ex: +(e.target as HTMLSelectElement).value }) }, ...[1, 1.5, 2, 3].map(x => h('option', { value: String(x), selected: (q.ex ?? 1.5) === x }, `${tr('Vertikal')} ×${String(x).replace('.', ',')}`))),
+      h('label', { class: 'bg-chk' }, h('input', { type: 'checkbox', checked: q.labels !== false, onchange: (e: Event) => set({ labels: (e.target as HTMLInputElement).checked }) }), tr('Yorliqlar'))),
   );
 }
 /* ---------- 7-bosqich: Assortiment (oʻz turlaringiz) ---------- */
@@ -1065,13 +1075,18 @@ function renderSheets(): void {
   cur = Math.max(0, Math.min(cur, sheets.length - 1));
   const pdf = async () => { const b = document.getElementById('bgPdf') as HTMLButtonElement | null; if (b) b.disabled = true; try { await svgPdf(sheets.map(s => ({ svg: s.svg, widthMm: s.w, heightMm: s.h })), `${S.site?.name ?? 'Bogshunos'} — albom`); } finally { if (b) b.disabled = false; } };
   sheetsEl.replaceChildren(
-    h('div', { class: 'bg-sh-top glass' }, h('button', { type: 'button', class: 'btn btn-sm', id: 'bgShClose', onclick: () => { sheetsEl.hidden = true; } }, '← ', tr('Xaritaga')), h('b', {}, `${S.site?.name ?? ''} — ${tr('Loyiha albomi')}`), h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn btn-sm', id: 'bgShChz', onclick: () => void toChz(`${S.site?.name ?? ''} — ${tr('Loyiha albomi')}`, sheets.map(x => ({ name: tr(x.title), svg: x.svg, w: x.w, h: x.h }))) }, tr('Chizmadonga'), ' →'), h('span', { class: 'chip' }, tf('${n} varaq · A3', { n: sheets.length })), h('button', { type: 'button', class: 'btn btn-sm btn-primary', id: 'bgPdf', onclick: () => void pdf() }, 'PDF')),
-    h('nav', { class: 'bg-sh-list panel' }, ...sheets.map((s, i) => h('button', { type: 'button', class: i === cur ? 'on' : '', 'data-sheet': s.id, onclick: () => { cur = i; renderSheets(); } }, h('img', { src: urls[i], alt: '', loading: 'lazy' }), h('span', {}, `${i + 1}. ${tr(s.title)}`)))),
+    h('div', { class: 'bg-sh-top' }, orqa('bgShClose', () => { sheetsEl.hidden = true; }), h('b', {}, tr('Loyiha albomi')), h('span', { class: 'bg-sh-k' }, `${S.site?.name ?? ''} · ${tf('${n} varaq · A3', { n: sheets.length })}`), h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn btn-ghost', id: 'bgShChz', onclick: () => void toChz(`${S.site?.name ?? ''} — ${tr('Loyiha albomi')}`, sheets.map(x => ({ name: tr(x.title), svg: x.svg, w: x.w, h: x.h }))) }, tr('Chizmadonga')), h('button', { type: 'button', class: 'btn btn-primary', id: 'bgPdf', onclick: () => void pdf() }, 'PDF')),
+    h('nav', { class: 'bg-sh-list' }, ...sheets.map((s, i) => h('button', { type: 'button', class: i === cur ? 'on' : '', 'data-sheet': s.id, onclick: () => { cur = i; renderSheets(); } }, h('img', { src: urls[i], alt: '', loading: 'lazy' }), h('span', {}, `${i + 1}. ${tr(s.title)}`)))),
     h('div', { class: 'bg-sh-view' }, h('img', { src: urls[cur], alt: sheets[cur]?.title ?? '', id: 'bgShImg' })),
   );
 }
 document.addEventListener('keydown', e => {
   if (!sheetsEl.hidden) { if (e.key === 'ArrowRight' || e.key === 'PageDown') { cur++; renderSheets(); } if (e.key === 'ArrowLeft' || e.key === 'PageUp') { cur--; renderSheets(); } if (e.key === 'Escape') sheetsEl.hidden = true; return; }
+  // katta oynalar «Varaqlar» kabi Esc bilan yopiladi (avval ochiq menyu)
+  if (e.key === 'Escape' && !(e.target as HTMLElement | null)?.closest?.('input,select')) {
+    const m = document.querySelector<HTMLDetailsElement>('.bg-yuk[open]'); if (m) { m.open = false; return; }
+    const y = [mr3El, aksoEl, kesimEl].find(x => !x.hidden); if (y) { y.querySelector<HTMLButtonElement>('.bg-sh-top>.icon-btn')?.click(); return; }
+  }
   if (drawing) { if (e.key === 'Escape') { drawing = null; render(); paint(); } if (e.key === 'Enter') finishDraw(); }
 });
 

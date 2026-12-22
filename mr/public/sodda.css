@@ -2,6 +2,8 @@
    Tugma uch xil: asosiy (toʻla rang), oddiy (faqat chiziq), belgi (faqat ikonka). Har xizmat oʻz rangini saqlaydi.
    Xizmat uslublaridan keyin yuklanadi, ularning oʻzi oʻzgarmaydi. */
 html.sodda{--sd-l:rgba(20,20,20,.13);--sd-l2:rgba(20,20,20,.42);--sh-card:0 0 0 1px var(--sd-l);--sh-float:0 0 0 1px var(--sd-l)}
+/* Lab interfeysida sariq aksent yoʻq: «yangi», oʻzgargan joy va xarita nishoni — siyohda (oltin faqat Render tugmasi va taʼsischilar narxida) */
+html.sodda{--brand:var(--ink)}html.sodda .ag-new{color:var(--surface)}html.sodda .alb-floor[aria-pressed=true] .alb-fbar{box-shadow:0 0 0 1.5px var(--surface)}
 html.sodda[data-theme=dark]{--sd-l:rgba(255,255,255,.15);--sd-l2:rgba(255,255,255,.46)}
 
 /* ——— izohlar ——— */
@@ -191,6 +193,9 @@ html.sodda[data-sd=bin]:not(.izohli) :is(#stat,#m-param .qo){display:none}html.s
 html.sodda[data-sd=bin] #vz .btn,html.sodda[data-sd=bin] #vz .btn:hover{background:transparent;box-shadow:none}
 html.sodda[data-sd=bin] #m-model .qo{height:36px;border-radius:0;background:var(--sd-qo);box-shadow:none;border-top:1px solid var(--sd-l)}
 html.sodda[data-sd=bin] #vz{box-shadow:0 0 0 1px var(--sd-l)!important}
+html.sodda[data-sd=bin] :is(.hint,.nd,.sheet,.shc,.cmenu,.mdrop,.chpaper,#ghui,#dimin,#trk,#labAI,.chask>div){box-shadow:0 0 0 1px var(--sd-l)}html.sodda[data-sd=bin] :is(.hint,.nd,.cmenu,.mdrop,#ghui,#trk){border-color:transparent}html.sodda[data-sd=bin] .lenbox{box-shadow:none}
+html.sodda[data-sd=bin] .chask{background:color-mix(in srgb,var(--bg) 84%,transparent)}
+html.sodda[data-sd=bin] :is(.mdrop,.cmenu) button{font:inherit;font-size:13.5px;border-radius:8px}html.sodda[data-sd=bin] :is(.mdrop,.cmenu) button:hover{background:var(--fill)}html.sodda[data-sd=bin] #vz{background:var(--sd-qo);opacity:1}
 /* Dizayn-kod */
 html.sodda[data-sd=dk] body.dk .page{padding:14px 20px 0}
 html.sodda[data-sd=dk] body.dk .wrap{gap:0;margin:0 -20px;border-top:1px solid var(--sd-l);height:calc(100vh - var(--sd-h) - 58px)!important}
@@ -216,8 +221,21 @@ html.sodda .joy-place .t-small,html.sodda[data-sd=ys] .place span{display:none}
 /* ——— menyular va oynalar: soya, qora parda va kulrang quti oʻrniga bitta chiziq va qogʻoz ——— */
 html.sodda{--sh-pop:0 0 0 1px var(--sd-l)}
 html.sodda :is(.ap,.rkw,.ksw,.tf,.alb-back,.kd,.chzs-back,.bg-ov,.ls-ov,.modal,.asmgr){background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
-html.sodda :is(.ap-box,.kd-box,.set-box,.chzs,.ksw-card,.bg-box,.ls-box){border-radius:18px!important;box-shadow:0 0 0 1px var(--sd-l)}html.sodda .pop{border-radius:14px}
+html.sodda :is(.ap-box,.kd-box,.set-box,.chzs,.ksw-card,.bg-box,.ls-box,.alb-back>.alb){border-radius:18px!important;box-shadow:0 0 0 1px var(--sd-l)}html.sodda .pop{border-radius:14px}
 html.sodda .pop:has(>.menu-col){width:max-content;min-width:232px;max-width:320px;padding:8px}html.sodda :is(.menu-col,.um-col) .mi{padding:9px 10px}html.sodda .menu-col{min-width:0;padding:0}html.sodda .menu-col .mi:has(>.bl){display:grid;grid-template-columns:18px 1fr;column-gap:11px;align-items:center}html.sodda .menu-col .mi>.bl{grid-row:1/span 2}
+/* ——— siljitgich: hamma xizmatda bitta shakl — ingichka chiziq va siyoh nuqta ——— */
+html.sodda .range{margin-inline:7px}html.sodda .range b{top:10.5px;height:1px;border-radius:0;background:var(--sd-l2)}html.sodda .range em{top:10px;height:2px;border-radius:0}
+html.sodda .range i{top:4px;width:14px;height:14px;margin-left:-7px;background:var(--ink);box-shadow:none;transition:transform .2s}html.sodda .range:hover i{transform:scale(1.2)}html.sodda .range:has(.rin:focus-visible) i{outline:2px solid var(--ink);outline-offset:3px}
+html.sodda input[type=range]:not(.rin){-webkit-appearance:none;appearance:none;height:22px;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer}
+html.sodda input[type=range]:not(.rin)::-webkit-slider-runnable-track{height:1px;border:0;border-radius:0;background:var(--sd-l2)}html.sodda input[type=range]:not(.rin)::-moz-range-track{height:1px;border:0;border-radius:0;background:var(--sd-l2)}
+html.sodda input[type=range]:not(.rin)::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-6.5px;border:0;border-radius:50%;background:var(--ink);box-shadow:none;transition:transform .2s}html.sodda input[type=range]:not(.rin)::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink);box-shadow:none}
+html.sodda input[type=range]:not(.rin):hover::-webkit-slider-thumb{transform:scale(1.2)}
+/* ——— soyali qolgan kichik oynalar: yordamchi yorliq, eskizlar taqqosi, chizish kartasi, jamoa paneli va boshqalar ——— */
+html.sodda :is(.ag-tip,.drawhud,.sh-compass,.tm,.eskc,.eskc-sheet,.joy-objcard,.joy-addmk,.ks-numed,.ks-zm,.ch-allv .ch-thumb,.home2 .newmenu){box-shadow:0 0 0 1px var(--sd-l)}
+html.sodda .home2 .newmenu{border-color:transparent}html.sodda .drawhud{border-radius:10px;font-variant-numeric:tabular-nums}
+html.sodda :is(.eskc-star,.esk-star[aria-pressed=true]){color:var(--ink)}html.sodda .eskc[data-on]{box-shadow:none}html.sodda .eskc-x{box-shadow:none;background:transparent}html.sodda .eskc-cmp{box-shadow:none}
+html.sodda .eskc-sheet{border-radius:18px}html.sodda .eskc-sheet-bg{background:color-mix(in srgb,var(--bg) 84%,transparent)}
+html.sodda :is(.typo[aria-pressed=true],#joy .tile[aria-pressed=true],#joy .switch.on,.ws .mtab[aria-pressed=true],#bg .acc.open){box-shadow:none}
 html.sodda .ib.popbtn[aria-expanded=true],html.sodda .ib.popbtn[aria-expanded=true]:hover{background:var(--ink);color:var(--surface)}
 html.sodda :is(.ap-head h2,.kd-box h2,.set-head h2){font-size:24px;font-weight:700;letter-spacing:-.02em}
 html.sodda .ap-pre .lb{display:none}html.sodda .ap-fill{padding:0;background:transparent}html.sodda .ap-seg{padding:0;background:transparent}html.sodda .ap-seg button{border-radius:8px;color:var(--muted)}html.sodda .ap-seg button:hover{background:transparent;color:var(--ink)}html.sodda .ap-seg button[aria-checked=true]{background:var(--ink);color:var(--surface)}
@@ -226,6 +244,9 @@ html.sodda .kd-x{border-radius:10px;background:transparent}html.sodda .kd-x:hove
 html.sodda .set-nav{background:transparent;border-color:var(--sd-l)}html.sodda .set-row{border-color:var(--sd-l)}html.sodda .set-langs button[aria-pressed=true],html.sodda .set-langs button[aria-pressed=true]:hover{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}html.sodda .set-list{border-radius:0;background:transparent}html.sodda .set-li{padding:10px 0;border-color:var(--sd-l)}html.sodda :is(.set-langs button,.tb-pack,.tb-prov){border-color:var(--sd-l);background:transparent;border-radius:10px}
 /* faol belgi ustiga borilganda oq fonda yoʻqolib qolmasin */
 html.sodda :is(.app .rail,.ch-tools,.ch-strip,.sh-tools,.tb) .rb:is([aria-current=step],[aria-pressed=true]):hover{background:var(--ink);color:var(--surface)}
+/* pullik qadam belgisi — sariq nuqta oʻrniga boʻsh halqa: toʻlgani — bajarilgan (yashil), halqa — loyiha ochilgach */
+html.sodda .app .rail .rb[data-paid=true]:not([data-done])::after{background:none;box-shadow:inset 0 0 0 1.5px var(--muted)}
+html.sodda .app .rail .rb[data-paid=true][aria-current=step]:not([data-done])::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--surface) 70%,transparent)}
 /* Varaqlar oynasi */
 @media (min-width:761px) and (max-height:640px){html.sodda .gx.sh .sh-head{flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px}html.sodda .gx.sh .sh-head .sp-step{order:2;width:112px}html.sodda .gx.sh .sh-head h2{font-size:17px}html.sodda .gx.sh .sh-scroll{padding:0 14px 10px}html.sodda .gx.sh .sh-foot{padding:8px 14px}html.sodda .gx.sh .sh-foot .btn{height:32px}html.sodda .gx.sh .gx-kinds .tile{min-height:36px}}
 /* ensiz roʻyxatda «Albom tarkibi» faqat belgi boʻlib qoladi (saytda matni chetidan chiqib ketardi) */
@@ -448,7 +469,7 @@ html.sodda #regSeg{display:flex}html.sodda #regSeg button{flex:1 1 auto;padding:
 @media (min-width:800px) and (max-width:900px){html.sodda .app{--hdr-h:52px;--chrome-y:52px}html.sodda .app .top{flex-wrap:nowrap;min-height:52px;height:52px}html.sodda .app .top .pname{flex:1 1 0;min-width:44px;width:0}}
 @media (max-width:900px){html.sodda .app .ctxbadge{top:calc(var(--chrome-y) + 64px)}html.sodda .kpibar:not(.all) #kGfa{display:none}html.sodda .app:has(#scaleChip) .lblbar{bottom:104px}}
 /* masshtab yonidagi tugmalar (izolyatsiyadan chiqish, qisqargan yozuvlar) — uning ustida: tor ekranda pastdagi asboblar qatori tagida qolmaydi */
-html.sodda .app .lblbar:has(.btn){flex-direction:column;align-items:flex-end}html.sodda .app .lblbar:has(.btn) #scaleChip{order:9;margin-top:12px}
+html.sodda .app .lblbar .btn{background-color:var(--paper)}html.sodda .app .lblbar:has(.btn){flex-direction:column;align-items:flex-end}html.sodda .app .lblbar:has(.btn) #scaleChip{order:9;margin-top:12px}
 
 /* ——— uzunroq tillar: yozuv kesilmaydi. Segment teng ustun emas, soʻz uzunligicha; sigʻmasa ikkinchi qatorga oʻtadi ——— */
 html.sodda .acc-h>.acc-t{flex:0 1 auto;min-width:0}
@@ -469,8 +490,8 @@ html.sodda[data-theme=dark] body.dk{--bg:#121212;--surface:#1d1d1c;--grouped:#25
 html.sodda[data-sd=ys] body{--bg:#121212;--surface:#1a1a19;--grouped:#252523;--fill:#2c2c2a;--hairline:rgba(255,255,255,.1);--ink:#f2f1ee;--ink-2:#d6d3cc;--muted:#a3a09a;--svc:#0f8aa0;--on-svc:#fff}
 html.sodda[data-sd=ys] body.stil{--bg:#f2f1ee;--surface:#fafaf8;--grouped:#f7f6f3;--fill:#ecebe8;--hairline:rgba(20,20,20,.09);--ink:#141414;--ink-2:#3a3936;--muted:#6b6965}
 /* asosiy tugma — xizmatning toʻliq rangi, oq yozuv (Renderda — egasi tanlagan oltin) */
-html.sodda :is(#ks,#joy,#bg,.gx.ch) .btn-primary:not(:disabled){background:var(--sd-c);color:var(--sd-ci);border-color:transparent;box-shadow:none}
-html.sodda :is(#ks,#joy,#bg,.gx.ch) .btn-primary:hover:not(:disabled){background:color-mix(in srgb,var(--sd-c) 88%,var(--ink));color:var(--sd-ci);box-shadow:none}
+html.sodda :is(#ks,#joy,#bg,.gx.ch,.alb-back,.chzs-back,.modal) .btn-primary:not(:disabled){background:var(--sd-c);color:var(--sd-ci);border-color:transparent;box-shadow:none}
+html.sodda :is(#ks,#joy,#bg,.gx.ch,.alb-back,.chzs-back,.modal) .btn-primary:hover:not(:disabled){background:color-mix(in srgb,var(--sd-c) 88%,var(--ink));color:var(--sd-ci);box-shadow:none}
 html.sodda[data-sd=ys] .play:not(.ghost){background:var(--sd-c);color:var(--sd-ci)}
 /* tanlangan boʻlak — hamma joyda bir xil och toʻldirish, qora yozuv */
 html.sodda :is(#ks,#joy,#ren,#bg,.gx.ch) .seg button[aria-pressed=true],html.sodda #ks :is(.chipb,.tile)[aria-pressed=true]{background:var(--fill);color:var(--ink);box-shadow:none}
@@ -484,6 +505,7 @@ html.sodda #joy .eko .joy-mode .seg button[aria-pressed=true],html.sodda[data-sd
 /* chap ustun: belgi va qisqa nom bir xil oʻlchamda, faoli xizmat rangida */
 html.sodda #joy .joy-rail .jr,html.sodda[data-sd=ys] .rail button{gap:4px;width:52px;min-height:48px;margin:0 auto;padding:8px 0 6px;border-radius:12px;justify-content:center;color:var(--ink-2)}
 html.sodda #joy .joy-rail .jr b,html.sodda[data-sd=ys] .rail button span{font-size:10px;font-weight:500;letter-spacing:0;line-height:1.1}
+html.sodda[data-sd=ys]:lang(ru) .rail button span{font-size:9px}   /* «Территория» qator eniga sigʻsin */
 html.sodda #joy .joy-rail .jr .ic,html.sodda[data-sd=ys] .rail button .ic{width:18px;height:18px}
 html.sodda #joy .joy-rail .jr:hover,html.sodda[data-sd=ys] .rail button:hover{background:var(--fill);color:var(--ink)}
 html.sodda #joy .joy-rail .jr[aria-pressed=true],html.sodda[data-sd=ys] .rail button.on{background:var(--sd-c);color:var(--sd-ci);box-shadow:none}
@@ -644,6 +666,7 @@ html.sodda .app .panel.sp .li>span[style*="width:62px"]{width:auto!important;min
 html.sodda .app .panel.sp .acc-s{white-space:normal;line-height:1.35;max-height:1.35em}
 html.sodda #regSeg{display:flex;flex-wrap:wrap;gap:4px;height:auto;padding:0;background:none}html.sodda #regSeg>button{flex:0 0 auto;height:32px;padding:0 9px}
 html.sodda .app .panel.sp .li:has(>.k):has(>.chip){flex-wrap:wrap}html.sodda .app .panel.sp .li:has(>.k)>.chip{margin-left:auto}
+html.sodda .app .panel.sp .li:has(>#iEndLook){flex-wrap:wrap;gap:6px}html.sodda .app .panel.sp .li:has(>#iEndLook)>.k{flex:1 1 100%}html.sodda .app .panel.sp #iEndLook{margin-left:auto}
 html.sodda .btn[data-limadd]{padding-inline:8px}html.sodda .app .panel.sp .body>.norm{white-space:normal}
 html.sodda #popSeg{display:flex;flex-wrap:wrap;height:auto}html.sodda #popSeg>button{flex:1 1 auto}
 

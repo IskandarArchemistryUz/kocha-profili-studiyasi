@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { Ink, fineBuilding, fineColor, fineTrees, groundColor, hiddenBy, offWalls, pen, rim, roofSpot, roofSpots, type FineCtx, type FineRoof } from '../../src/scene/nozik';
-import { STYLE2, luminance } from '../../src/scene/styles2';
+import { Ink, fineApt, fineAptInk, fineBuilding, fineColor, fineTrees, groundColor, hiddenBy, offWalls, pen, rim, roofSpot, roofSpots, type FineCtx, type FineRoof } from '../../src/scene/nozik';
+import { STYLE2, hexN, luminance, paleHex } from '../../src/scene/styles2';
+import { buildUserLayer, paintUserLayer } from '../../src/scene/userlayers3d';
+import { frame } from '../../src/core/geo';
+import type { ULFeature, UserLayerMeta } from '../../src/core/userlayers';
 
 /** 22.12 (egasi): telefon va planshet prototipidagi oq nozik chizma kompyuterdagi Master rejada ham — «daraxtlar, yoʻllar, koʻchalar, binolar, konturlari juda nozik» */
 const S = STYLE2.nozik, P = S.fine!;
@@ -30,6 +33,46 @@ describe('Nozik — ranglar', () => {
     const sel = fineColor(o, 0, 0, { ...q, sel: true })!.c!; expect(sel & 255).toBeGreaterThan(sel >> 16);
     o.userData = { block: 0 }; const free = fineColor(o, 0, 0, { ...q, own: false })!.c, on = fineColor(o, 0, 0, { ...q, own: false, selBlock: true })!.c; expect(on).not.toBe(free);
     o.userData = { redLine: true }; expect(fineColor(o, 0xc0392b, 0, { ...q, own: false })!.c).toBe(parseInt(P.red.slice(1), 16));
+  });
+});
+
+/** 23.12: umumiy koʻrinishda koʻrilganda shahar bosh rejasi qatlami (#4CE600 …) oq chizmani bosib ketgan edi */
+describe('Nozik — yuklangan qatlamlar', () => {
+  // dshk.shaffofqurilish.uz ranglari: qizil chiziq koridori, aholi yashash joyi, sanoat, qishloq xoʻjaligi, yashil hudud, suv boʻyi
+  const GP = { koridor: 0x828282, yashash: 0xffb190, sanoat: 0xa0a0a0, qishloq: 0x4ce600, yashil: 0x98e600, suv: 0x82a844 }, paper = hexN(S.bg), hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
+  it('zona rangi suyuladi: och va sokin, lekin tusi saqlanadi va zonalar bir-biridan ajraladi', () => {
+    for (const [k, c] of Object.entries(GP)) { const p = hex(paleHex(c, paper)); expect(luminance(p), k).toBeGreaterThan(0.55); expect(chroma(p), k).toBeLessThanOrEqual(Math.max(8, chroma(hex(c)) * 0.3)); }
+    const [q, y] = [paleHex(GP.qishloq, paper), paleHex(GP.yashash, paper)]; expect((q >> 8) & 255).toBeGreaterThan(q >> 16); expect(y >> 16).toBeGreaterThan((y >> 8) & 255);
+    const v = Object.values(GP).filter(c => c !== GP.sanoat).map(c => paleHex(c, paper)); for (const [i, a] of v.entries()) for (const b of v.slice(i + 1)) expect(Math.max(...[16, 8, 0].map(n => Math.abs(((a >> n) & 255) - ((b >> n) & 255))))).toBeGreaterThanOrEqual(8);
+    expect(paleHex(GP.qishloq, paper, 1)).toBe(paper);
+  });
+  it('faqat Nozikda och; boshqa uslubga qaytganda toʻldirish va chegara asl rangida', () => {
+    const o: [number, number] = [69.44, 41.29], sqr = (dx: number) => [[[o[0] + dx, o[1]], [o[0] + dx + 0.001, o[1]], [o[0] + dx + 0.001, o[1] + 0.001], [o[0] + dx, o[1] + 0.001]]] as [number, number][][];
+    const m: UserLayerMeta = { id: 'ul_1', name: 'Bosh reja', kind: 'yer', file: '', added: '', count: 2, bbox: [0, 0, 1, 1], visible: true, opacity: 0.6, catField: 'zona', nameField: null, heightField: null, floorsField: null, colorBy: 'toifa', color: 0x9a9a9a, labels: false,
+      cats: [{ v: 'q', label: 'q', color: GP.qishloq, on: true, n: 1 }, { v: 'y', label: 'y', color: GP.yashash, on: true, n: 1 }] };
+    const data: ULFeature[] = [{ p: { zona: 'q' }, polys: [sqr(0)] }, { p: { zona: 'y' }, polys: [sqr(0.002)] }], u = buildUserLayer(m, data, frame(o), () => 0, 3, () => new THREE.Sprite());
+    const rang = () => { const c = new THREE.Color(), out: string[] = []; u.group.traverse(x => { if (x instanceof THREE.LineSegments) out.push('chiziq ' + (x.material as THREE.LineBasicMaterial).color.getHexString()); else if (x instanceof THREE.Mesh) { const a = x.geometry.getAttribute('color'); out.push(c.setRGB(a.getX(0), a.getY(0), a.getZ(0)).getHexString()); } }); return out; };
+    paintUserLayer(u, m, data, null); const asl = rang(); expect(asl[0]).toBe('4ce600'); expect(asl).toHaveLength(4);
+    paintUserLayer(u, m, data, null, paper); const och = rang(); expect(och[0]).toBe(hex(paleHex(GP.qishloq, paper)).slice(1)); och.forEach((c, i) => expect(c).not.toBe(asl[i]));
+    paintUserLayer(u, m, data, null, paper); expect(rang()).toEqual(och);   // qayta boʻyash rangni ikki marta suyultirmaydi
+    paintUserLayer(u, m, data, null); expect(rang()).toEqual(asl);
+    paintUserLayer(u, m, data, new Set([0]), paper); expect(rang()[0]).not.toBe(och[0]); expect(rang()[2]).toBe(och[2]);   // tanlangani koʻkimtir
+  });
+});
+
+/** 23.12: «Xonadonlar» qadamidagi hajmlar toʻq rangli blok boʻlib, chizmadan ajralib turardi */
+describe('Nozik — kvartira hajmlari', () => {
+  const hajm = () => { const g = new THREE.BufferGeometry(), c = new THREE.Color(0xf08a4b); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b], 3)); return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); };
+  const rang = (m: THREE.Mesh) => { const a = m.geometry.getAttribute('color'); return new THREE.Color().setRGB(a.getX(2), a.getY(2), a.getZ(2)).getHex(); };
+  it('rangi qavat rejasidagi och ohangga oʻtadi, boshqa uslubda asliga qaytadi', () => {
+    const m = hajm(); fineApt(m, true); const c = rang(m); expect(c).toBe(0xf7bf9c); fineApt(m, true); expect(rang(m)).toBe(c);
+    fineApt(m, false); expect(rang(m)).toBe(0xf08a4b); fineApt(new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial()), true);   // rangsiz chiziqqa tegilmaydi
+  });
+  it('siyoh: bino cheti qalin, ikki kvartira orasi ingichka; ikki qavat — bitta hajm, yonma-yon burchaklar — bitta tik chiziq', () => {
+    // ikki kvartira 6 × 10 m, orasi 12 sm; ikki qavat
+    const vol = (x: number, z: number) => ({ bid: 'b', ring: sq(x, 0, 6, 10), y0: z, y1: z + 2.76 }), g = fineAptInk([vol(0, 0), vol(6.12, 0), vol(0, 3), vol(6.12, 3)], P)!.geometry, a = g.getAttribute('color'), s = g.getAttribute('nzS'), d = g.getAttribute('nzD');
+    let tik = 0, chet = 0, ichki = 0; for (let i = 0; i < a.count; i += 4) { if (Math.abs(d.getY(i)) > 1) { tik++; expect(d.getY(i)).toBeCloseTo(5.76, 6); } else if (s.getY(i) > 0.8) chet++; else ichki++; }
+    expect({ tik, chet, ichki }).toEqual({ tik: 6, chet: 6, ichki: 2 }); expect(fineAptInk([], P)).toBeNull();
   });
 });
 
