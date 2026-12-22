@@ -1883,7 +1883,7 @@ function chainPlan0(ring: XY[], o: ChainOpts = {}): ChainResult | null {
         const k = f.kind === 'S' || f.kind === '1x' ? 1 : f.kind === '2x' ? 2 : f.kind === '3x' ? 3 : 4, ring = toRing(jcut(f.poly));
         const ar = polyArea(ring), dr = armOf(b, f.door[0]).P(f.door[1], 0);
         apts.push(plan.apts.length);
-        plan.apts.push({ rooms: k, ring, area: ar, door: dr, mods: [], wet: [], walls: [], wing: b.arms.findIndex(a => a.name === f.door[0]), sec: si, kFix: true, ...(f.kind === 'S' ? { inner: { studio: true } } : {}), ...(f.through ? { endArm: true } : f.end ? { torets: true } : {}), ...(f.grown ? { grown: true } : {}), ...(f.hallDoor ? { hallDoor: f.hallDoor } : {}) });
+        plan.apts.push({ rooms: k, ring, area: ar, door: dr, mods: [], wet: [], walls: [], wing: b.arms.findIndex(a => a.name === f.door[0]), sec: si, kFix: true, k0: k, ...(f.kind === 'S' ? { inner: { studio: true } } : {}), ...(f.through ? { endArm: true } : f.end ? { torets: true } : {}), ...(f.grown ? { grown: true } : {}), ...(f.hallDoor ? { hallDoor: f.hallDoor } : {}) });
       }
       for (const q0 of c.ombor) { const q = jcut(q0); if (q.length >= 3 && polyArea(q) > 0.3) plan.rooms.push({ ring: toRing(q), kind: 'ombor', sec: si, door: q[0] }); }
       for (const q0 of c.tex) { const q = jcut(q0); if (q.length >= 3 && polyArea(q) > 0.3) plan.rooms.push({ ring: toRing(q), kind: 'texnik', sec: si, door: q[0] }); }

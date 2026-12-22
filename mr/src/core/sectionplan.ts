@@ -44,6 +44,7 @@ export interface RuleApt {
   /** ichki reja qoʻlda sozlamalari (V2, 31.10) — aptplan */ inner?: InnerOv;
   /** 05.11: koridor uchidagi C/L torets kvartirasi (dahlizi — koridor qoldigʻi) */ torets?: boolean;
   /** 07.12: xonalar soni rejada belgilangan (burchak ustuni — egasi: «3x»), maydon boʻyicha qayta hisoblanmaydi (1-jadval va derazalar chegarasi qoladi) */ kFix?: boolean;
+  /** 22.12: zanjir bergan xona soni. Oraliq hisobda deraza oraliqlari toʻri hali kvartira devorlariga moslanmagan boʻladi (95 m² li oʻtma kvartirada 4 oʻrniga 2) — yakuniy hisob shu sondan boshlanadi; qoʻlda oʻzgartirilsa — oʻchadi */ k0?: number;
   /** 07.12: burchak seksiyasining qisqa qoʻli — bitta tekis kvartira (ikki qarama-qarshi fasadli boʻlishi mumkin) */ endArm?: boolean;
   /** 11.12 (egasi): eshik lift xolliga — yoʻlak uchidagi eshikdan zinagacha > 12 m boʻlganda zanjir rejasi tanlagan nuqta (yakuniy tekshiruv ham shundan oʻlchaydi) */ hallDoor?: XY;
   /** 11.12: 28 m dan baland binoning uch kvartirasi zina yonidagi qoldiqni olgan (egasi: «4x») — torets cheklovi 3 emas, 4 xona (miks ruxsat bersa) */ grown?: boolean;
@@ -2348,6 +2349,7 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
   for (const a of plan.apts) {
     a.sec = secOfRing(plan, a.ring, a.sec);
     a.area = area(a.ring); a.mods = winsIn(a.ring, mods);
+    if (a.k0) { if (a.rooms) a.rooms = a.k0; else delete a.k0; }
     const byArea = a.area <= (target(1) + target(2)) / 2 ? 1 : a.area <= (target(2) + target(3)) / 2 ? 2 : a.area <= (target(3) + target(4)) / 2 ? 3 : 4;
     if (!a.rooms || (!keepRooms && !a.kFix && Math.abs(target(a.rooms) - a.area) > 0.2 * target(a.rooms))) a.rooms = byArea;
     a.rooms = Math.max(1, Math.min(a.rooms, a.mods.length));   // har yashash xonasi derazali
@@ -2383,7 +2385,10 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     }
     // 07.12 kech (egasi: «1»): 3+ xonali kvartirada derazali modullar tor (< 3,0 m — umumiy xona eni) va andoza reja sigʻmasa
     // (zaxira reja yoki kamroq xona), bir xona kami bilan andoza chiqsa — kvartira bir xona kam (1-jadval maydoni bu xonalar soniga ham mos)
-    if (a.rooms >= 3 && a.area <= INTERIOR_CAP && a.mods.some(i => mods[i] && Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) < 3.0 - 1e-6)) {
+    // 22.12 (egasi, A1…I1 varaqlari: fasadda har yorugʻ xonaga, oshxona bilan, 3 m — 3x 12 m, 4x 15 m): fasadi yetadigan kvartirada xona kamaymaydi
+    // (45 × 15 m, 12 qavatda 95 m² li oʻtma kvartira 2 xonali boʻlib qolardi)
+    const lit = a.mods.reduce((t, i) => t + (mods[i] && !mods[i].blind ? Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) : 0), 0);
+    if (a.rooms >= 3 && (pnUA() || lit < 3 * (a.rooms + 1) - 0.1) && a.area <= INTERIOR_CAP && a.mods.some(i => mods[i] && Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) < 3.0 - 1e-6)) {
       const key = `K${a.rooms}${pnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let down = KDOWN_MEMO.get(key);
       if (down === undefined) {
@@ -2527,7 +2532,7 @@ export function editShift(pl: RulePlan, i: number, j: number, step: number, mods
 export function editRooms(pl: RulePlan, i: number, k: number, mods: FacadeMod[]): EditResult {
   const a = pl.apts[i]; if (!a) return { ok: false, why: 'kvartira tanlang' };
   if (k > a.mods.length) return { ok: false, why: `${a.mods.length} ta deraza — ${k} xona sigʻmaydi (har xona derazali)` };
-  const n = clone(pl); n.apts[i].rooms = k; n.apts[i].walls = roomWalls(n.apts[i], mods); return { ok: true, plan: n };
+  const n = clone(pl); n.apts[i].rooms = k; delete n.apts[i].k0; n.apts[i].walls = roomWalls(n.apts[i], mods); return { ok: true, plan: n };
 }
 /** kvartirani texnik / ombor xonasiga aylantirish */
 export function editKind(pl: RulePlan, i: number, kind: RoomKind, mods: FacadeMod[], size: 'S' | 'M' | 'L' = 'M'): EditResult {
