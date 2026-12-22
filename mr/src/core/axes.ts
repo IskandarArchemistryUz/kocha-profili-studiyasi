@@ -23,7 +23,7 @@
 import polygonClipping from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import type { ConstructSys } from './doc';
-import { jointScheme, lenLimit, heightLimit, blockShape, SYS, SYS_UA, UA_SEIS_SRC, projCut } from './seysmik';
+import { jointScheme, lenLimit, heightLimit, faceLen, blockShape, SYS, SYS_UA, UA_SEIS_SRC, projCut } from './seysmik';
 import { pnUA } from './plannorm';
 import type { RulePlan, FacadeMod, PlanCheck } from './sectionplan';
 
@@ -336,7 +336,7 @@ export function gridChecks(g: StructGrid, plan: RulePlan, mods: FacadeMod[], flo
 }
 /** UA: geometrik tekshiruvlar (T1–T3, T5min, T6) — manbasi AMALIYOT; seysmik chegaralar — ДБН В.1.1-12:2025, Г ilova; ShNQ 2.01.06-25 belgilari olinadi */
 function uaGridChecks(cs: PlanCheck[], g: StructGrid, floors: number): PlanCheck[] {
-  const SB = g.seisBlocks ?? g.blocks.map(b => b.ring), lens = SB.map(q => obb2(q).L), lim = lenLimit(g.sys, g.seismic), long = lim ? lens.filter(l => l > lim + 0.05).length : 0;
+  const SB = g.seisBlocks ?? g.blocks.map(b => b.ring), lens = SB.map(q => faceLen(q)), lim = lenLimit(g.sys, g.seismic), long = lim ? lens.filter(l => l > lim + 0.05).length : 0;
   const ht = heightLimit(g.sys, g.seismic), S = UA_SEIS_SRC, A = 'AMALIYOT', out: PlanCheck[] = [];
   for (const c of cs) {
     if (c.id === 'ax-T1' || c.id === 'ax-T3') out.push({ ...c, source: A });
@@ -375,7 +375,7 @@ function gridChecksUZ(g: StructGrid, plan: RulePlan, mods: FacadeMod[], floors: 
   // 06.12: boʻlma = seysmik boʻlma (seisBlocks; 3.1.1 boʻyicha choksiz L — bitta), toʻr boʻlagi emas
   const SB = g.seisBlocks ?? g.blocks.map(b => b.ring);
   if (floors >= 3) { const noSt = SB.filter(q => !plan.stairs.some(s => pointIn(cen(s), q))).length; out.push({ id: 'ax-T4b', title: 'Har boʻlmada zinapoya katagi', ok: noSt === 0, value: noSt ? `${noSt} boʻlmada zina yoʻq` : `${SB.length} boʻlma — har birida zina`, norm: '≥ 1 zina / boʻlma (3+ qavat)', source: `${QMQ}, 3.1.5` }); }
-  const lim = g.H > 70 ? null : lenLimit(g.sys, g.seismic), lens = SB.map(q => obb2(q).L), tooLong = lim ? lens.filter(l => l > lim + 0.05).length : 0;
+  const lim = g.H > 70 ? null : lenLimit(g.sys, g.seismic), lens = SB.map(q => faceLen(q)), tooLong = lim ? lens.filter(l => l > lim + 0.05).length : 0;
   out.push({ id: 'ax-T4c', title: 'Boʻlma uzunligi 3.1-jadvaldan oshmaydi', ok: lim ? tooLong === 0 : null, value: `${lens.map(f1).join(' / ')} m${lim ? ` (chegara ${lim})` : ' (> 70 m — 39-band, hisob bilan)'}`, norm: lim ? `≤ ${lim} m` : '—', source: `${QMQ}, 3.1.3, 3.1-jadval (${SYS[g.sys].row})` });
   const pj = SB.flatMap(q => blockShape(q).proj), pl = SYS[g.sys].proj, badP = pj.filter(p => p > pl + 0.05).length;
   out.push({ id: 'ax-T4d', title: 'Chiqib turgan qismlar', ok: badP === 0, value: pj.length ? `${pj.map(f1).join(' / ')} m` : 'yoʻq', norm: `≤ ${pl} m`, source: `${QMQ}, 3.1.1` });

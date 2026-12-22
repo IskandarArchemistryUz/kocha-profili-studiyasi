@@ -8,6 +8,7 @@
 import { onPN, pnUA } from './plannorm';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { signedArea, type XY } from './geo';
+import { faceLen } from './seysmik';
 import { mopPaths, type RulePlan } from './sectionplan';
 
 export interface ChainArm {
@@ -1454,11 +1455,11 @@ function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t
   if (netEst - coreEst * NET > amax + 1e-6 || (!whole && gross < SECMIN - 1e-6)) { memo.set(key, null); return null; }
   // chokli rejimda seksiya = seysmik boʻlma: uzunligi 3.1-jadvaldan oshmaydi (oʻq chizigʻi boʻyicha — xavfsiz tomon)
   if (b.chok && b.maxLen && P1 - P0 > b.maxLen + 1e-6) { memo.set(key, null); return null; }
-  // qiyshiq uchli qanot: boʻlma uzunligi kontur boʻyicha (oʻq chizigʻidan uzun) — bitta qanotli seksiyada aniq oʻlcham
+  // qiyshiq uchli qanot: boʻlma uzunligi — eng uzun fasad boʻyicha (oʻq chizigʻidan uzun boʻlishi mumkin) — bitta qanotli seksiyada aniq oʻlcham
   if (b.chok && b.maxLen && armsIn.length === 1 && P1 - P0 > b.maxLen - 8) {
     const a = armsIn[0], s0 = a.s_of(P0), s1 = a.s_of(P1);
-    const R0 = b.ring ?? b.outline, R1 = P0 > b.p0 + 1e-6 ? clipHp(R0, p => a.sOfPt(p) - s0) : R0, q = P1 < b.p1 - 1e-6 ? clipHp(R1, p => s1 - a.sOfPt(p)) : R1, ss = q.map(p => a.sOfPt(p));
-    if (q.length >= 3 && Math.max(...ss) - Math.min(...ss) > b.maxLen + 1e-6) { memo.set(key, null); return null; }
+    const R0 = b.ring ?? b.outline, R1 = P0 > b.p0 + 1e-6 ? clipHp(R0, p => a.sOfPt(p) - s0) : R0, q = P1 < b.p1 - 1e-6 ? clipHp(R1, p => s1 - a.sOfPt(p)) : R1;
+    if (q.length >= 3 && faceLen(q) > b.maxLen + 1e-6) { memo.set(key, null); return null; }
   }
   const wwList: [Core, string, string][] = [];
   const rc = rightCorner(b, P0, P1), someBlind = b.arms.some(a => a.blind.length > 0);

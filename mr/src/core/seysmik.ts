@@ -120,13 +120,23 @@ export function socialFloorLimit(use: string, ball: number, set: NormSet = planN
 
 export interface BlockShape { /** eng katta oʻlcham (OBB), m */ len: number; /** chiqib turgan qismlar, m (toʻrtburchakda boʻsh) */ proj: number[]; /** toʻgʻri toʻrtburchakmi (OBB toʻldirilishi ≥ 92 %) */ rect: boolean }
 /**
+ * Boʻlma uzunligi, m. Uchlari qiya blokda (parallelogramm, trapetsiya) — eng uzun fasad boʻylab, chekka nuqtalar orasida emas: 42 × 15 m li, uchlari 30°
+ * qiya blokda boʻylama oʻqlar 42 m, chekka nuqtalar orasi 50,7 m (egasi, L7.67 va L7.69: qiya uch oxirgi kvartiraga qoʻshiladi). Boshqa shaklda — OBB uzunligi
+ */
+export function faceLen(r: XY[]): number {
+  const L = obb2(r).L, q = r.filter((p, i) => { const a = r[(i - 1 + r.length) % r.length], b = r[(i + 1) % r.length]; return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 0.02 * Math.hypot(b[0] - a[0], b[1] - a[1]); });
+  if (q.length !== 4) return L;
+  const e = q.map((p, i): XY => [q[(i + 1) % 4][0] - p[0], q[(i + 1) % 4][1] - p[1]]), l = e.map(v => Math.hypot(v[0], v[1])), k = l[0] + l[2] >= l[1] + l[3] ? 0 : 1, a = e[k], c = e[k + 2];
+  return Math.abs(a[0] * c[1] - a[1] * c[0]) < 0.02 * l[k] * l[k + 2] ? Math.max(l[k], l[k + 2]) : L;
+}
+/**
  * Kontur shakli: uzunligi va chiqib turgan qismlari (L, T, U qanotlari — asosiy qanotdan tashqariga qancha chiqadi).
  * 06.12: chiqish — har ichki (botiq) burchakda uchrashgan ikki qirraning qisqasi (splitBlocks bilan bir xil taʼrif): 48 × 36 L (qanot 15) — 21;
  * burchak 21 × 21 — 6; 33 × 21 L, qoʻl 5,9 — 5,9. Avval splitAtReflex ning qaysi burchakdan kesishiga bogʻliq edi (5,9 oʻrniga 18 chiqardi).
  */
 export function blockShape(r0: XY[]): BlockShape {
   const r = signedArea(r0) < 0 ? [...r0].reverse() : r0, o = obb2(r), fill = area(r) / Math.max(1e-6, o.L * o.S);
-  if (fill >= 0.92 || r.length < 5) return { len: o.L, proj: [], rect: fill >= 0.92 };
+  if (fill >= 0.92 || r.length < 5) return { len: faceLen(r), proj: [], rect: fill >= 0.92 };
   const n = r.length, proj: number[] = [];
   for (let i = 0; i < n; i++) {
     const a = r[(i - 1 + n) % n], b = r[i], c = r[(i + 1) % n];
@@ -189,7 +199,7 @@ export function jointScheme(ring: XY[], maxLen?: number | null, maxArea?: number
     const pu = (p: XY) => p[0] * U[0] + p[1] * U[1], pv = (p: XY) => p[0] * V[0] + p[1] * V[1];
     const u0 = Math.min(...q.map(pu)), u1 = Math.max(...q.map(pu)), v0 = Math.min(...q.map(pv)), v1 = Math.max(...q.map(pv));
     // toʻr: har ikki yoʻnalishda uzunlik chegarasi, maydon oshsa — kattaroq katak tomoni boʻyicha qoʻshimcha chok
-    let nu = maxLen ? Math.max(1, Math.ceil((u1 - u0) / maxLen - 0.001)) : 1, nv = maxLen ? Math.max(1, Math.ceil((v1 - v0) / maxLen - 0.001)) : 1;
+    let nu = maxLen ? Math.max(1, Math.ceil(Math.min(u1 - u0, faceLen(q)) / maxLen - 0.001)) : 1, nv = maxLen ? Math.max(1, Math.ceil((v1 - v0) / maxLen - 0.001)) : 1;
     if (maxArea) while (A / (nu * nv) > maxArea && nu * nv < 400) { if ((u1 - u0) / nu >= (v1 - v0) / nv) nu++; else nv++; }
     if (nu * nv <= 1 || nu * nv > 400) { parts.push(q); continue; }
     const tu = pick(u0, u1, nu, maxLen, avoid.map(a => a.map(pu))), tv = pick(v0, v1, nv, maxLen, avoid.map(a => a.map(pv)));
