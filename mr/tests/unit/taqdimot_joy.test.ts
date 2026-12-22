@@ -7,6 +7,7 @@ import type { XY } from '../../src/core/geo';
 import { kesimOraliq } from '../../src/scene/rakurslar';
 import { hajmlar, joylar } from '../../src/taqdimot/joylar';
 import { sahnaga, Tosiq, yol } from '../../src/taqdimot/parvoz';
+import { derazalar } from './taq_bino';
 
 /* Koʻrinishlar tanlovi: matnda faqat loyihada bor narsa, relyefda koʻz balandligi yerdan, kamera devor ichida qolmaydi (22.12.2026) */
 const och = (f: string): Project => importJSON(fs.readFileSync(`tests/fixtures/etalon/${f}.archemistry.json`, 'utf8'), () => f);
@@ -24,14 +25,19 @@ describe('Mijozga taqdimot · koʻrinishlar tanlovi', () => {
     expect(gap(joy(d, 'qush').matn)).toBe(2); expect(gap(joy(siz, 'qush').matn)).toBe(1);
     expect(joylar(och('sintetik-4bino')).some(j => j.id === 'kocha')).toBe(false);
   });
-  it('turar joy boʻlmagan loyihada balkon va xona koʻrinishi yoʻq', () => {
-    const d = och('etalon-yt'), ofis = { ...d, buildings: d.buildings.map(b => ({ ...b, use: 'ofis' as const })) }, l = joylar(ofis);
+  it('turar joy boʻlmagan loyihada balkon va derazadan manzara yoʻq', () => {
+    const d = och('etalon-yt'), ofis = { ...d, buildings: d.buildings.map(b => ({ ...b, use: 'ofis' as const })) }, l = joylar(ofis, { deraza: derazalar(ofis) });
     expect(l.length).toBeGreaterThanOrEqual(6); expect(l.some(j => j.id === 'balkon' || j.id === 'ichkari')).toBe(false);
   });
-  it('relyefda past kameralar shu joydagi yerdan 1,6 m, balkon va xona oʻz qavatida', () => {
+  it('derazadan manzara: hovli tomondagi 3-qavat derazasi; u tom ichida boʻlsa yoki pastda doʻkon boʻlsa — eng yaqin turar qavat; xona chizilmaydi', () => {
+    const d = och('etalon-yt'), q = (o = {}) => { const x = { ...d, buildings: d.buildings.map(b => (b.use === 'turar' ? { ...b, ...o } : b)) } as Project, j = joy(x, 'ichkari', { deraza: derazalar(x) }); expect(j.old).toBeUndefined(); return j.oyna!.qavat; };
+    expect(q()).toBe(3); expect(q({ floors: 3, nonRes: 0, roof: 'ikki', roofF: 1 })).toBe(2); expect(q({ floors: 5, nonRes: 3 })).toBe(4); expect(q({ floors: 2, nonRes: 0 })).toBe(2);
+    expect(joy(d, 'ichkari')).toBeUndefined();   // derazalar roʻyxatisiz bu koʻrinish boʻlmaydi
+  });
+  it('relyefda past kameralar shu joydagi yerdan 1,6 m, balkon va deraza oʻz qavatida', () => {
     const d = och('etalon-yt'), H = (x: number, y: number) => 12 + x * 0.03 - y * 0.02;
     for (const id of ['kocha', 'hovli', 'kirish']) { const j = joy(d, id, { H }); expect(j.p[2] - H(j.p[0], j.p[1]), id).toBeCloseTo(1.6, 1); }
-    for (const id of ['balkon', 'ichkari']) { const a = joy(d, id), b = joy(d, id, { H }); expect(b.p[2] - a.p[2], id).toBeGreaterThan(5); expect(b.p[2] - a.p[2], id).toBeLessThan(20); }
+    for (const id of ['balkon', 'ichkari']) { const a = joy(d, id, { deraza: derazalar(d) }), b = joy(d, id, { H, deraza: derazalar(d, { H }) }); expect(b.p[2] - a.p[2], id).toBeGreaterThan(5); expect(b.p[2] - a.p[2], id).toBeLessThan(20); }
   });
   it('qiya yerda bino kesimi: kadr shu joydagi yerdan, yer chizigʻi eng past joyidan, tepasi eng baland kesilgan tomdan hisoblanadi', () => {
     const d = och('etalon-yt'), H = (x: number, y: number) => 400 + x * 0.06 + y * 0.02, a = joy(d, 'kesimp'), b = joy(d, 'kesimp', { H }), { a: p, b: q, yer, tepa } = b.kesim!;

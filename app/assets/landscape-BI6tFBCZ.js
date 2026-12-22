@@ -1,0 +1,1 @@
+export{y as landscape}from"./landscape-B6FU9O9w.js";
