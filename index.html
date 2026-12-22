@@ -16,7 +16,7 @@
 <script>/* mavzu va til — sahifa chizilishidan oldin (ilova bilan umumiy kalitlar) */
 (function(){var t='auto',l='en';try{t=localStorage.getItem('mr-theme')||'auto';l=localStorage.getItem('mr-lang')||localStorage.getItem('kps_lang')||(function(){var a=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''],S=['uz','ru','en','es','pt','fr','az','uk','tr','kk'];for(var i=0;i<a.length;i++){var b=String(a[i]||'').toLowerCase().split(/[-_]/)[0];if(S.indexOf(b)>=0)return b;if(b==='ky'||b==='tg'||b==='tk'||b==='be')return 'ru';}return 'en';})();}catch(e){}
 var d=t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';if(['uz','en','ru','es','pt','fr','az','uk','tr','kk'].indexOf(l)<0)l='en';var h=document.documentElement;h.lang=l;if(l!=='uz'){h.classList.add('i18n');setTimeout(function(){h.classList.remove('i18n');},2500);}})();</script>
-<script src="js/fikr.js?v=1"></script>
+<script src="js/fikr.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/ds2.css?v=4">
