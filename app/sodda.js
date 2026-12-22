@@ -210,7 +210,14 @@
   }
 
   /* «+ Yangi loyiha»: matndagi plyus oʻrniga hamma xizmatdagi bir xil belgi (harakati ham bir xil) */
-  function plyus() { [].forEach.call(D.querySelectorAll('#bkpNew,#dkWin .dkw-new'), function (b) { var n = b.firstChild; if (!n || n.nodeType !== 3 || !/^\s*\+\s*\S/.test(n.nodeValue)) return; n.nodeValue = n.nodeValue.replace(/^\s*\+\s*/, ''); b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); }); }
+  var SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="';
+  var ORQAGA = 'M19 12H5M11 6l-6 6 6 6';   /* «Loyihalarim» sahifasidagi strelka (mr/src/ui/dom.ts IC.back) */
+  function belgiqil(b, re, d) { var n = b.firstChild; if (!n || n.nodeType !== 3 || !re.test(n.nodeValue)) return; n.nodeValue = n.nodeValue.replace(re, ''); b.insertAdjacentHTML('afterbegin', SVG + d + '"/></svg>'); }
+  function plyus() {
+    [].forEach.call(D.querySelectorAll('#bkpNew,#dkWin .dkw-new'), function (b) { belgiqil(b, /^\s*\+\s*(?=\S)/, 'M12 5v14M5 12h14'); });
+    [].forEach.call(D.querySelectorAll('#bkpHome'), function (b) { belgiqil(b, /^\s*‹\s*(?=\S)/, ORQAGA); });   /* bosh sahifaga qaytish ham hamma joyda bitta belgi */
+    [].forEach.call(D.querySelectorAll('#pwHome svg path'), function (p) { if (p.getAttribute('d') !== ORQAGA) p.setAttribute('d', ORQAGA); });
+  }
 
   /* xizmat nuqtasining nomi tagida chiqadi; brauzerning oʻz yorligʻi takrorlanmasin */
   function nuqta(e) { var a = e.target.closest && e.target.closest('.eko :is(.svc,.eko-svc) a:not(.on)'); if (!a) return; var c = a.cloneNode(true); [].forEach.call(c.querySelectorAll('em,i'), function (x) { x.remove(); }); a.setAttribute('data-nm', c.textContent.trim()); a.removeAttribute('title'); }

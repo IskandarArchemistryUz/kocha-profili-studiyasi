@@ -102,6 +102,8 @@ html.sodda:not(.izohli) #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) main>.card:last-child .
 html.sodda #ks aside.panel .group{padding-left:0!important;padding-right:0!important;border-radius:0;background:transparent;box-shadow:none;border-top:1px solid var(--sd-l)}
 html.sodda #ks aside.panel .group .row{padding-left:0;padding-right:0}
 html.sodda #ks .ks-pjbar{flex-wrap:wrap}html.sodda #ks .ks-pjnote{flex:1 0 100%;font-size:12.5px;line-height:1.35;color:var(--muted)}html.sodda #ks aside.panel .seg:not(:has(button)){display:none}
+/* chizma ustidagi koʻrinish tanlovi: chiziqlar yozuvni kesib oʻtmasin, oxirgi harf xiralashmasin */
+html.sodda #ks .ws-b main .card>div:first-child>.seg{padding:2px 4px;border-radius:10px;background:color-mix(in srgb,var(--surface,#fff) 94%,transparent)}html.sodda #ks .ws-b main .card>div:first-child>.seg:first-child{padding-right:14px}
 html.sodda #ks .ks-zm{box-shadow:none;border:1px solid var(--sd-l);border-radius:10px}
 html.sodda body.ks-embed .ws-b{top:calc(var(--sd-h) * -1)}
 html.sodda #ks .tpl{background:transparent;border-radius:12px}html.sodda #ks .tpl>svg{background:transparent}html.sodda #ks .tpl:hover{background:var(--fill)}
