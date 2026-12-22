@@ -837,8 +837,8 @@ export class Editor {
   private svcBtn(): HTMLElement {
     const ID: Record<SvcTabId, string> = { ks: 'svcKs', joy: 'svcJoy', bg: 'svcBg', ys: 'svcYs', chz: 'svcChz', dk: 'svcDk', ren: 'svcRen' };
     const b = this.popBtn('svcPop', tr('Shu loyihada boshqa xizmat'), () => h('div', { class: 'col menu-col' },
-      ...xizmatlar().flatMap(x => x.id === 'mr' ? [] : [h('button', { class: 'mi', id: ID[x.id], onclick: (e: Event) => this.svcGo(x.id, e.currentTarget as Element) }, h('b', {}, tr(x.name)), h('span', {}, tr(SVC_TABS[x.id].note)))])));
-    b.className = 'svcbadge svcbtn';
+      ...xizmatlar().flatMap(x => x.id === 'mr' ? [] : [h('button', { class: 'mi', id: ID[x.id], 'data-svc': x.id, onclick: (e: Event) => this.svcGo(x.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), h('b', {}, tr(x.name)), h('span', {}, tr(SVC_TABS[x.id].note)))])));
+    b.className = 'svcbadge svcbtn'; b.dataset.svc = 'mr';
     b.replaceChildren(h('i'), h('span', {}, tr('Master reja')), svgIcon(IC.chevDown));
     return b;
   }
@@ -6093,8 +6093,8 @@ export class Editor {
     return h('div', { class: 'st-d' },
       profilKarta(p, { yorliq: tf('Koʻcha ${n}', { n: k + 1 }), tanla: () => this.profOch('st'), katta: () => { if (this.lentaMaydon()) { this.lentaTanla(null); this.lentaTanla(st); this.renderPanel(); } else this.openSection(p); } }),
       h('div', { class: iss.length ? 'st-n bad' : 'st-n', id: 'stNorm', title: this.profSrc(CATS[p.cat].clause) }, h('i'), h('div', {}, h('b', {}, CATS[p.cat].name), ...(iss.length ? iss.map(x => h('span', {}, `${x.what}: ${x.value} — ${tr('meʼyor')} ${x.norm}`)) : [h('span', {}, tr(this.normSet() === 'UZ' ? 'Meʼyorga mos.' : 'Andozaga mos'))]))),
-      h('button', { class: 'btn btn-block', id: 'stKs', title: tr('Koʻchasoz: kesim muharriri — Dizayn-kod zonalari, muhandislik tarmoqlari, reja, aksonometriya, albom varagʻi'), onclick: () => this.openKsWin(st, p, k) },
-        h('i', { style: 'width:8px;height:8px;border-radius:4px;background:var(--svc-ks);flex:none' }), tr('Koʻchasozda tahrirlash')));
+      h('button', { class: 'btn btn-block', id: 'stKs', 'data-svc': 'ks', title: tr('Koʻchasoz: kesim muharriri — Dizayn-kod zonalari, muhandislik tarmoqlari, reja, aksonometriya, albom varagʻi'), onclick: () => this.openKsWin(st, p, k) },
+        h('i', { class: 'bl' }), tr('Koʻchasozda tahrirlash')));
   }
 
   /** 05.12 (egasi): toʻliq Koʻchasozda loyiha koʻchasi profili tahrirlanib «Master rejaga qoʻllash» bosilgan boʻlsa — shu yerda qoʻllanadi
@@ -7126,7 +7126,7 @@ export class Editor {
       const glb = (ctx: boolean) => () => void (has3d(ctx) && this.scene.exportGLB(ctx).then(b => download(`${safe(doc.name)}${ctx ? '_atrof' : ''}.glb`, b)).catch(e => toast(`GLB: ${(e as Error).message}`)));
       const obj = (ctx: boolean) => () => void (has3d(ctx) && this.scene.exportOBJ(ctx).then(t => { if (!/^v /m.test(t)) { empty3d(); return; } download(`${safe(doc.name)}${ctx ? '_atrof' : ''}.obj`, t, 'text/plain'); }).catch(e => toast(`OBJ: ${(e as Error).message}`)));
       const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', IMG = '<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01"/>';
-      const svc = (id: string, name: string, title: string, act: (el: Element) => void) => h('button', { class: 'btn grow', id, 'data-svc': id.slice(2).toLowerCase(), title: tr(title), onclick: (e: Event) => act(e.currentTarget as Element) }, tr(name));
+      const svc = (id: string, name: string, title: string, act: (el: Element) => void) => h('button', { class: 'btn grow', id, 'data-svc': id.slice(2).toLowerCase(), title: tr(title), onclick: (e: Event) => act(e.currentTarget as Element) }, h('i', { class: 'bl' }), tr(name));
       body.append(
         h('div', { class: 'glabel' }, h('span', {}, tr('Taqdimot'))),
         h('div', { class: 'group' },

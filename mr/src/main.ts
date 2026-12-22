@@ -219,8 +219,8 @@ async function newIn(k: Exclude<SvcF, 'all'>): Promise<void> {
 function newMenu(): HTMLElement {
   const menu = h('div', { class: 'newmenu', id: 'newMenu', role: 'menu', hidden: true },
     h('span', { class: 't-small' }, tr('Qaysi servisda?')),
-    ...svcList().map(s => h('button', { type: 'button', role: 'menuitem', id: `newP-${s.k}`, style: `--svc:${s.c}`, onclick: () => void newIn(s.k) },
-      h('i'), h('b', {}, tr(s.name)))));
+    ...svcList().map(s => h('button', { type: 'button', role: 'menuitem', id: `newP-${s.k}`, 'data-svc': s.k, style: `--svc:${s.c}`, onclick: () => void newIn(s.k) },
+      h('i', { class: 'bl' }), h('b', {}, tr(s.name)))));
   const btn = h('button', { class: 'btn btn-primary btn-lg', id: 'newP', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e: Event) => {
     e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden));
     if (!menu.hidden) { const off = (ev: Event) => { if (!(ev.target as Element).closest?.('#newMenu')) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', off); } }; setTimeout(() => document.addEventListener('click', off)); }
@@ -236,7 +236,7 @@ function svcCard(k: Exclude<SvcF, 'all' | 'mr'>, id: string, name: string, updat
   else th.innerHTML = `<svg viewBox="-60 -2 184 60" preserveAspectRatio="xMidYMid meet">${m.ic}</svg>`;
   return h('a', { class: 'card group', href, 'data-sid': id, 'data-svc': k, 'data-t': updated, style: `--i:${Math.min(i, 12)}` },
     th, h('b', {}, name),
-    h('span', { class: 'svcbadge', style: `--svc:${m.c}` }, h('i'), tr(m.name)),
+    h('span', { class: 'svcbadge', style: `--svc:${m.c}` }, h('i', { class: 'bl' }), tr(m.name)),
     h('span', { class: 't-small' }, updated ? `${tr('oʻzgargan')}: ${new Date(updated).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}` : ''),
     h('button', { class: 'btn btn-ghost btn-sm icon-btn card-more', type: 'button', 'aria-label': tr('Amallar'), title: tr('Amallar'), onclick: (e: Event) => { e.preventDefault(); e.stopPropagation(); (e.currentTarget as HTMLElement).closest('.card')?.classList.toggle('more-on'); } },
       svgIcon('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>')),
@@ -319,7 +319,7 @@ async function home(): Promise<void> {
     shown.length ? h('div', { class: 'row3 cards', id: 'cards' }, ...shown.map((p, i) => h('a', { class: 'card group', href: `#/p/${p.id}`, 'data-pid': p.id, 'data-t': p.updated, style: `--i:${Math.min(i, 12)}` },
       thumb(p.buildings, p.hasSite, cs.links.has(p.id), p.thumb),
       h('b', {}, p.name),
-      others.length || svcF === 'mr' && [...counts.entries()].some(([k, n]) => k !== 'mr' && n) ? h('span', { class: 'svcbadge', style: '--svc:var(--ink)' }, h('i'), tr('Master reja')) : '',
+      others.length || svcF === 'mr' && [...counts.entries()].some(([k, n]) => k !== 'mr' && n) ? h('span', { class: 'svcbadge', 'data-svc': 'mr', style: '--svc:var(--ink)' }, h('i', { class: 'bl' }), tr('Master reja')) : '',
       cs.vias.has(p.id) ? h('span', { class: 't-small', 'data-shared': cs.vias.get(p.id)!.role, title: cs.vias.get(p.id)!.owner ?? '' }, `${tr('ulashilgan')} · ${tr(roleLabel(cs.vias.get(p.id)!.role))}`)
         : cs.links.has(p.id) ? h('span', { class: 't-small', 'data-cloud': 'on', style: 'color:var(--ok)' }, tr('bulutda'))
         : cs.on ? (() => {

@@ -53,7 +53,8 @@ html.sodda .switch{width:38px;height:22px}html.sodda .switch i{width:18px;height
 /* Master reja sarlavhasi: «Izohlar» tugmasi uchun joy — logotip yozuvsiz (boshqa xizmatlardagidek), «saqlandi» faqat yashil nuqta.
    Shunda qoʻshni xizmatlar belgilari (ui/svctabs.ts) 1280 dan keng ekranda har doim koʻrinadi. */
 html.sodda .top .save[data-s=saved]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (max-width:1520px){html.sodda .top .pname{max-width:150px}html.sodda .top .seg button{padding-left:10px;padding-right:10px}}
+html.sodda .top .pname{text-overflow:ellipsis}
+@media (max-width:1520px){html.sodda .top .pname{max-width:190px}html.sodda .top .seg button{padding-left:10px;padding-right:10px}}
 @media (max-width:1366px){html.sodda .top .seg button{padding-left:7px;padding-right:7px}}
 
 /* ——— qobiq: hamma xizmat bosh sahifa va Master reja kabi — sarlavha va panellar ekran chetiga yopishgan, orada bitta chiziq ——— */
@@ -65,19 +66,38 @@ html.sodda [data-svc=mr]{--c:var(--ink)}html.sodda [data-svc=ks]{--c:#4c5bd4}htm
 /* xizmatlar qatori hamma sarlavhada bir xil (src/ui/xizmatlar.ts, js/eko.js, yershunos/index.html): bosh sahifadagi nuqtali menyu kabi joriysi nomi bilan,
    qolganining nomi ustiga borganda nuqtaning tagida chiqadi — qator surilmaydi, sichqoncha ostidagi nuqta joyida qoladi. Master rejada: .svctabs va #svcPop */
 html.sodda :is(nav.svc,nav.eko-svc,.top .svctabs:not([hidden])){display:flex;align-self:stretch;flex:none;height:100%;align-items:stretch;margin:0;padding:0;gap:0;border-radius:0;background:transparent;box-shadow:none;-webkit-mask-image:none;mask-image:none;overflow:visible}
-html.sodda :is(.eko .svc a,header.eko .eko-svc a,nav.svc a,.top .svctab,.top .svcbtn){position:relative;display:inline-flex;align-items:center;justify-content:flex-start;width:auto;height:100%;max-width:none;margin:0;padding:0 10px;gap:0;border-radius:0;overflow:visible;background:transparent;box-shadow:none;color:var(--muted);font-size:0;font-weight:500;text-decoration:none;transition:box-shadow .2s}
-html.sodda :is(.eko .svc a,header.eko .eko-svc a,nav.svc a,.top .svctab,.top .svcbtn)>i{flex:none;width:8px;height:8px;border-radius:4px;box-shadow:none;transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
-html.sodda :is(.svc a,.eko-svc a,.svctab):hover>i{scale:1.5}
+html.sodda :is(.eko .svc a,header.eko .eko-svc a,nav.svc a,.top .svctab,.top .svcbtn){position:relative;display:inline-flex;align-items:center;justify-content:flex-start;width:auto;height:100%;max-width:none;margin:0;padding:0 7px;gap:0;border-radius:0;overflow:visible;background:transparent;box-shadow:none;color:var(--muted);font-size:0;font-weight:500;text-decoration:none;transition:box-shadow .2s}
+/* xizmat belgisi — «Qalin chiziq» (22.12.2026, egasi tanladi): logotip butun turadi, faqat qalin chizigʻi xizmatning oʻz materialidan. Ikki qavat niqob:
+   ::before — siyoh (ingichka oyoq va soch chiziqlari, hammasida bir xil), ::after — material, xizmat rangida. Niqoblar shu fayl oxiridagi yigʻma qismda (scripts/belgi-yig.mjs) */
+html.sodda :is(.eko .svc a,header.eko .eko-svc a,nav.svc a,.top .svctab,.top .svcbtn)>i,html.sodda i.bl.bl{position:relative;flex:none;display:block;width:18px;height:18px;border-radius:0;background:none!important;box-shadow:none}
+html.sodda :is(.eko .svc a,header.eko .eko-svc a,nav.svc a,.top .svctab,.top .svcbtn)>i::before,html.sodda i.bl.bl::before{content:"";position:absolute;inset:0;background:var(--muted);opacity:.75;-webkit-mask:var(--bl-s) 0 0/100% 100% no-repeat;mask:var(--bl-s) 0 0/100% 100% no-repeat;transition:background-color .2s,opacity .2s}
+html.sodda :is(.eko .svc a,header.eko .eko-svc a,nav.svc a,.top .svctab,.top .svcbtn)>i::after,html.sodda i.bl.bl::after{content:"";position:absolute;inset:0;background:var(--bl-c);-webkit-mask:var(--bl-r) 0 0/100% 100% no-repeat;mask:var(--bl-r) 0 0/100% 100% no-repeat}
+html.sodda :is(.svc a:hover,.eko-svc a:hover,.svctab:hover,.svctab:focus-visible,.svc a:focus-visible)>i::before,html.sodda :is(i.bl.bor,:is(a,button):is(:hover,:focus-visible) i.bl.bl)::before{background:var(--ink);opacity:1}
+/* harakat: ustiga borganda material oʻz tartibida qayta yigʻiladi (bl-tol — yigʻma qismda) */
+@media (prefers-reduced-motion:no-preference){html.sodda :is(.svc a,.eko-svc a,.svctab):hover>i::after,html.sodda :is(a,button):hover i.bl::after{animation:bl-tol var(--bl-t)}}
 html.sodda :is(.svc a:not(.on),.eko-svc a:not(.on),.svctab)::after{content:attr(data-nm);position:absolute;z-index:9;left:50%;top:calc(100% - 8px);padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;opacity:0;transform:translate(-50%,-6px);pointer-events:none;transition:opacity .16s,transform .28s cubic-bezier(.2,.8,.2,1)}
 html.sodda :is(.svc a[data-nm]:not(.on),.eko-svc a[data-nm]:not(.on),.svctab[data-nm]):is(:hover,:focus-visible)::after{opacity:1;transform:translate(-50%,0)}
-html.sodda :is(.eko .svc a.on,header.eko .eko-svc a.on,nav.svc a.on,.top .svcbtn),html.sodda :is(#ks,#joy,#ren) .eko .svc a.on{gap:9px;font-size:13px;color:var(--ink);font-weight:600;background:transparent;box-shadow:inset 0 -2px 0 var(--c,var(--ink))}
+/* joriysi qatorda birinchi turadi, belgisi — chap burchakda (quyida): belgi va nom bir butun, qatorda logotip takrorlanmaydi */
+html.sodda :is(.eko .svc a.on,header.eko .eko-svc a.on,nav.svc a.on,.top .svcbtn),html.sodda :is(#ks,#joy,#ren) .eko .svc a.on{gap:7px;padding:0 13px 0 0;font-size:14px;letter-spacing:-.005em;color:var(--ink);font-weight:600;background:transparent;box-shadow:none}
+html.sodda :is(.eko .svc a.on,header.eko .eko-svc a.on,nav.svc a.on,.top .svcbtn)>i{display:none}html.sodda :is(.svc,.eko-svc) a.on{order:-1}
 html.sodda .top .svcbtn{align-self:stretch;flex:none;font-family:inherit;margin-right:0}html.sodda .top .svcbtn:has(+.svctabs:not([hidden]))>svg{display:none}
 html.sodda :is(.eko .vr,.eko-vr){display:none}
-@media (max-width:1180px){html.sodda :is(.eko .svc a,header.eko .eko-svc a,nav.svc a,.top .svctab,.top .svcbtn){padding:0 8px}}
+@media (max-width:1180px){html.sodda :is(.eko .svc a:not(.on),header.eko .eko-svc a:not(.on),nav.svc a:not(.on),.top .svctab){padding:0 5px}}
 /* Master reja: hisobga kirilmaganda sarlavhada tugma koʻpayadi — nuqtalar yashirinmasin, nom va oraliqlar qisqaradi (ui/svctabs.ts fitSvcTabs) */
-html.sodda .app .top.zich .pname{max-width:min(9vw,130px);min-width:0}html.sodda .top.zich .svctab{padding:0 8px}html.sodda .app .top.zich .seg button{padding-left:8px;padding-right:8px}
-/* logotip hamma sarlavhada bir xil oʻlchamda va bir xil masofada */
-html.sodda :is(.top,.eko,.ch-top,header.eko) :is(.brand,.eko-brand){flex:none;display:inline-flex;align-items:center;gap:0;margin:0 6px 0 2px;padding:0 4px;font-size:0}html.sodda :is(.top,.eko,.ch-top,header.eko) :is(.brand,.eko-brand)>svg{width:21px;height:20px;margin:0}
+html.sodda .app .top.zich .pname{max-width:min(9vw,130px);min-width:0}html.sodda .top.zich .svctab{padding:0 5px}html.sodda .app .top.zich .seg button{padding-left:8px;padding-right:8px}
+/* chap burchak: Master rejada — logotipning oʻzi, qolganida — shu xizmatning belgisi (logotipning qalin chizigʻi oʻz materialidan). Bosilsa — bosh sahifa */
+html.sodda :is(.top,.eko,.ch-top,header.eko,.kt-top) :is(.brand,.eko-brand,.lg){position:relative;flex:none;display:inline-flex;align-items:center;gap:0;margin:0 -4px 0 2px;padding:0 4px;font-size:0}html.sodda :is(.top,.eko,.ch-top,header.eko,.kt-top) :is(.brand,.eko-brand,.lg)>svg{width:21px;height:20px;margin:0}
+html.sodda :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand) svg{opacity:0}
+html.sodda :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand)::before,html.sodda :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand)::after{content:"";position:absolute;left:3px;top:50%;width:23px;height:23px;margin-top:-11.5px;background:var(--ink);-webkit-mask:var(--bl-s) 0 0/100% 100% no-repeat;mask:var(--bl-s) 0 0/100% 100% no-repeat}
+html.sodda :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand)::after{background:var(--bl-c);-webkit-mask-image:var(--bl-r);mask-image:var(--bl-r)}
+/* parda (ui/parda.ts): 0 — kolba logotip boʻlib uchib kelyapti, joyi boʻsh; 1 — qoʻndi: qora qalin chiziq soʻnadi, oʻrniga xizmat materiali yigʻiladi */
+html.sodda[data-kir="0"] :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand)::before,html.sodda[data-kir="0"] :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand)::after{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){
+html.sodda :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand):hover::after{animation:bl-tol var(--bl-t)}
+html.sodda[data-kir="1"] :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand)::after{animation:bl-tol var(--bl-t) .1s backwards}
+html.sodda[data-kir="1"] :is(.eko .brand,.ch-top .brand,header.eko .eko-brand,.kt-top .lg,#bgTop .brand,[data-sd=ys] .top .brand,[data-sd=bin] .lab-brand) svg{animation:bl-son .5s cubic-bezier(.4,0,1,1)}
+}
+@keyframes bl-son{from{opacity:1}to{opacity:0}}
 /* sozlamalar belgisi ham bir xil: atrofida kulrang doira yoʻq (kirgan foydalanuvchining harfi qora doirada qoladi) */
 html.sodda .um-btn:not(.me){background:transparent;border-radius:10px;width:32px;height:32px}html.sodda .um-btn:not(.me):hover{background:var(--fill)}
 /* Master rejaga qaytish: strelka va loyiha nomi */
@@ -151,6 +171,8 @@ html.sodda #bg .glassbar:not(#bgTop),html.sodda #bg .maplegend{border-radius:12p
 html.sodda #ren .ren-body{top:calc(var(--sd-h) + 12px)}
 /* Binokor */
 html.sodda[data-sd=bin] body>header{margin:0;height:var(--sd-h);padding:0 12px;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--sd-l)}
+/* Binokor: hamma xizmatdagidek — belgi (bosh sahifaga havola) va nom; alohida «‹» shu havolani takrorlar edi */
+html.sodda[data-sd=bin] .lab-brand{position:relative;flex:none;margin:0 -1px 0 2px;padding:0 4px}@media (max-width:1100px){html.sodda[data-sd=bin] body>header{gap:8px}}html.sodda[data-sd=bin] body>header .brand{height:auto;padding:0 8px 0 0;border-radius:0;background:transparent;font-size:14px;letter-spacing:-.005em}html.sodda[data-sd=bin] body>header .brand::before,html.sodda[data-sd=bin] .lab-back{display:none}
 html.sodda[data-sd=bin] :is(#m-model,#m-param,#m-chizma){gap:0;padding:0}
 html.sodda[data-sd=bin] #m-model{grid-template-columns:52px minmax(0,1fr) 304px!important;grid-template-rows:44px minmax(0,1fr)!important}
 html.sodda[data-sd=bin] :is(#m-model,#m-param,#m-chizma)>:is(.infobar,.toolbox,.pals,.gwrap,.chst){border-radius:0;box-shadow:none}
@@ -195,7 +217,7 @@ html.sodda .joy-place .t-small,html.sodda[data-sd=ys] .place span{display:none}
 html.sodda{--sh-pop:0 0 0 1px var(--sd-l)}
 html.sodda :is(.ap,.rkw,.ksw,.tf,.alb-back,.kd,.chzs-back,.bg-ov,.ls-ov,.modal,.asmgr){background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
 html.sodda :is(.ap-box,.kd-box,.set-box,.chzs,.ksw-card,.bg-box,.ls-box){border-radius:18px!important;box-shadow:0 0 0 1px var(--sd-l)}html.sodda .pop{border-radius:14px}
-html.sodda .pop:has(>.menu-col){width:max-content;min-width:232px;max-width:320px;padding:8px}html.sodda :is(.menu-col,.um-col) .mi{padding:9px 10px}html.sodda .menu-col{min-width:0;padding:0}
+html.sodda .pop:has(>.menu-col){width:max-content;min-width:232px;max-width:320px;padding:8px}html.sodda :is(.menu-col,.um-col) .mi{padding:9px 10px}html.sodda .menu-col{min-width:0;padding:0}html.sodda .menu-col .mi:has(>.bl){display:grid;grid-template-columns:18px 1fr;column-gap:11px;align-items:center}html.sodda .menu-col .mi>.bl{grid-row:1/span 2}
 html.sodda .ib.popbtn[aria-expanded=true],html.sodda .ib.popbtn[aria-expanded=true]:hover{background:var(--ink);color:var(--surface)}
 html.sodda :is(.ap-head h2,.kd-box h2,.set-head h2){font-size:24px;font-weight:700;letter-spacing:-.02em}
 html.sodda .ap-pre .lb{display:none}html.sodda .ap-fill{padding:0;background:transparent}html.sodda .ap-seg{padding:0;background:transparent}html.sodda .ap-seg button{border-radius:8px;color:var(--muted)}html.sodda .ap-seg button:hover{background:transparent;color:var(--ink)}html.sodda .ap-seg button[aria-checked=true]{background:var(--ink);color:var(--surface)}
@@ -532,11 +554,10 @@ html.sodda .app #mapTiles .tile b{flex:1;font-size:13px;font-weight:500;line-hei
 html.sodda .app #mapTiles .tile::after{content:"";order:1;flex:none;width:38px;height:22px;border-radius:999px;background:#d9d7d2 radial-gradient(circle at 50% 50%,#fff 8.6px,transparent 9.2px) -8px 0/38px 22px no-repeat;transition:background-position .28s cubic-bezier(.34,1.56,.64,1),background-color .2s}
 html.sodda[data-theme=dark] .app #mapTiles .tile::after{background-color:#4a4843}
 html.sodda .app #mapTiles .tile[aria-pressed=true]::after{background-color:var(--ok);background-position:8px 0}
-/* boshqa xizmatda davom ettirish: sarlavhadagidek nuqta va nom */
+/* boshqa xizmatda davom ettirish: sarlavhadagidek belgi va nom */
 html.sodda .app .ex-svc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-html.sodda .app .ex-svc .btn{justify-content:flex-start;gap:9px;padding:0 12px}
-html.sodda .app .ex-svc .btn::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
-html.sodda .app .ex-svc .btn::after{content:"";flex:none;width:14px;height:14px;margin-left:auto;background:currentColor;opacity:.5;-webkit-mask:var(--sd-ch) center/14px no-repeat;mask:var(--sd-ch) center/14px no-repeat;transform:rotate(-90deg);transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .15s}
+html.sodda .app .ex-svc .btn{justify-content:flex-start;gap:8px;padding:0 9px;white-space:nowrap}
+html.sodda .app .ex-svc .btn::after{content:"";flex:none;width:12px;height:12px;margin-left:auto;background:currentColor;opacity:.5;-webkit-mask:var(--sd-ch) center/12px no-repeat;mask:var(--sd-ch) center/12px no-repeat;transform:rotate(-90deg);transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .15s}
 html.sodda .app .ex-svc .btn:hover::after{opacity:1;transform:translateX(3px) rotate(-90deg)}
 @media (prefers-reduced-motion:reduce){html.sodda .app :is(:is(.how,.gen-more)>summary,.ex-svc .btn,#mapTiles .tile)::after,html.sodda .app .acc-c{transition:none}}
 html.sodda .app .panel.sp .group.flat>.range{margin-left:2px;margin-right:2px}
@@ -641,3 +662,17 @@ html.sodda #popSeg{display:flex;flex-wrap:wrap;height:auto}html.sodda #popSeg>bu
   html.sodda #joy .joy-mtools>:is(.joy-base,.tb){box-sizing:border-box;height:38px;align-items:center}html.sodda #joy .joy-mtools>.tb{padding:0 4px}
 }
 html.sodda #ks .ws-b>aside:last-of-type>div:first-child>.lbl:first-child{padding-right:36px}html.sodda #ks .ks-edn[data-ed=rl]{white-space:nowrap}
+/* belgilar: yigʻma, qoʻlda oʻzgartirilmaydi — node scripts/belgi-yig.mjs */
+html.sodda{--bl-s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M60.5 0L69.1 0L8.31 100L-0.29 100ZM22.1 0L69.1 0L69.1 5.2L22.1 5.2ZM-0.29 94.8L103.89 94.8L103.89 100L-0.29 100Z'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=mr]{--bl-c:var(--ink,var(--fg));--bl-k:inset(0 0 94% 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L103.89 100L82.89 100Z'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=ks],html.sodda:is([data-sd=ks],[data-sd=kt]){--bl-c:#4c5bd4;--bl-k:inset(0 0 94% 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L103.89 100L82.89 100ZM33.89 8L41.03 8L51.57 25.33L44.43 25.33ZM54.16 41.33L61.3 41.33L71.83 58.67L64.69 58.67ZM74.42 74.67L81.56 74.67L92.1 92L84.96 92Z' fill-rule='evenodd'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=joy],html.sodda[data-sd=joy]{--bl-c:#c0643a;--bl-k:inset(94% 0 0 0);--bl-t:0.42s steps(3,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M64.15 69.17L85.15 69.17L103.89 100L82.89 100Z'/%3E%3Cpath d='M43.88 35.83L64.88 35.83L82.11 64.17L61.11 64.17Z' opacity='0.62'/%3E%3Cpath d='M22.1 0L43.1 0L61.84 30.83L40.84 30.83Z' opacity='0.32'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=bg],html.sodda[data-sd=bg]{--bl-c:#4f8a3a;--bl-k:inset(0 0 94% 0);--bl-t:0.46s steps(4,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M27.9 13a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0ZM43.1 38a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0ZM58.3 63a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0ZM73.5 88a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0Z'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=ys],html.sodda[data-sd=ys]{--bl-c:#0f8aa0;--bl-k:inset(94% 0 0 0);--bl-t:0.50s steps(5,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0Q32.6 0 43.1 0L47.23 6.8Q36.73 11.8 26.23 6.8ZM28.91 11.2Q39.41 16.2 49.91 11.2L54.53 18.8Q44.03 23.8 33.53 18.8ZM36.2 23.2Q46.7 28.2 57.2 23.2L65.47 36.8Q54.97 41.8 44.47 36.8ZM47.15 41.2Q57.65 46.2 68.15 41.2L80.67 61.8Q70.17 66.8 59.67 61.8ZM62.34 66.2Q72.84 71.2 83.34 66.2L103.89 100Q93.39 100 82.89 100Z'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=chz],html.sodda .gx.ch{--bl-c:#8b4a9c;--bl-k:inset(0 0 94% 0);--bl-t:0.50s steps(5,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L47.36 7L33.08 7L36.72 13L51 13L59.51 27L49.85 27L53.5 33L63.16 33L71.67 47L57.39 47L61.04 53L75.32 53L83.83 67L74.17 67L77.82 73L87.48 73L95.99 87L81.71 87L85.35 93L99.63 93L103.89 100L82.89 100Z'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=dk],html.sodda[data-sd=dk]{--bl-c:#0f8a7e;--bl-k:inset(0 0 94% 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M21.26 0L33.02 0L93.81 100L82.05 100Z'/%3E%3Cpath d='M35.12 0L45.62 0L106.41 100L95.91 100Z' opacity='0.5'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=ren],html.sodda[data-sd=ren]{--bl-c:#c08a1e;--bl-k:inset(94% 0 0 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L103.89 100L82.89 100ZM30.61 4.78L40.41 4.78L57.78 35.28L58.48 48.72Z' fill-rule='evenodd'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda [data-svc=bin],html.sodda[data-sd=bin]{--bl-c:#c2416b;--bl-k:inset(94% 0 0 0);--bl-t:0.46s steps(4,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M26.76 0L53.64 0L53.64 25.2L26.76 25.2ZM41.96 25L68.84 25L68.84 50.2L41.96 50.2ZM57.15 50L84.03 50L84.03 75.2L57.15 75.2ZM72.35 75L99.23 75L99.23 100.2L72.35 100.2Z'/%3E%3C/g%3E%3C/svg%3E")}
+html.sodda[data-theme=dark] [data-svc=ks],html.sodda[data-theme=dark]:is([data-sd=ks],[data-sd=kt]){--bl-c:#8290f2}html.sodda[data-theme=dark] [data-svc=joy],html.sodda[data-theme=dark][data-sd=joy]{--bl-c:#dd8a63}html.sodda[data-theme=dark] [data-svc=bg],html.sodda[data-theme=dark][data-sd=bg]{--bl-c:#7ab564}html.sodda[data-theme=dark] [data-svc=ys],html.sodda[data-theme=dark][data-sd=ys]{--bl-c:#3fb3c8}html.sodda[data-theme=dark] [data-svc=chz],html.sodda[data-theme=dark] .gx.ch{--bl-c:#bb82cb}html.sodda[data-theme=dark] [data-svc=dk],html.sodda[data-theme=dark][data-sd=dk]{--bl-c:#3fb5a8}html.sodda[data-theme=dark] [data-svc=ren],html.sodda[data-theme=dark][data-sd=ren]{--bl-c:#dba63e}html.sodda[data-theme=dark] [data-svc=bin],html.sodda[data-theme=dark][data-sd=bin]{--bl-c:#dc6a90}
+@keyframes bl-tol{from{clip-path:var(--bl-k)}to{clip-path:inset(0 0 0 0)}}
+/* belgilar oxiri */

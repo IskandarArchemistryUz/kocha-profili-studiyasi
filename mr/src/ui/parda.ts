@@ -54,7 +54,7 @@ export function pardaYozuv(nom: string, izoh = ''): void {
 
 /** Sarlavhada koʻrinib turgan logotip (ustini boshqa oyna yopib turmagan) */
 export function sarlavhaLogo(): SVGElement | null {
-  for (const s of document.querySelectorAll<SVGElement>('svg.logo,svg.kb-logo,.brand svg,.eko-brand svg')) {
+  for (const s of document.querySelectorAll<SVGElement>('svg.logo,svg.kb-logo,.brand svg,.eko-brand svg,.lab-brand svg')) {
     if (s.closest('.kb-parda')) continue;
     const r = s.getBoundingClientRect(); if (r.height < 10 || r.height > 64 || r.top < 0 || r.top > 120 || r.left < 0 || r.right > innerWidth) continue;
     const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -63,14 +63,22 @@ export function sarlavhaLogo(): SVGElement | null {
   return null;
 }
 
+/** Sarlavhadagi xizmat belgisiga xabar (public/sodda.css): 0 — kolba uchib kelyapti, joyi boʻsh tursin; 1 — qoʻndi, qalin chizigʻi xizmat materialidan yigʻilsin */
+let kirT = 0;
+function kir(h: '0' | '1'): void {
+  const R = document.documentElement; R.dataset.kir = h; clearTimeout(kirT);
+  if (h === '1') kirT = window.setTimeout(() => { delete R.dataset.kir; }, 700);   // harakat 0,6 s; uzoqroq tursa, sarlavha qayta chizilganda belgi ikkinchi marta yigʻilardi
+}
+
 /** Tayyor: kolba logotipga yopiladi → sarlavhadagi joyiga uchadi, qogʻoz soʻnadi. Hali koʻrinmagan boʻlsa — izsiz olinadi */
 export function pardaYop(): void {
   const el = parda(); if (!el) return;
   const yosh = Date.now() - +el.dataset.t!, s = el.querySelector<SVGSVGElement>('.kolba')!, fon = el.querySelector<HTMLElement>('.kb-fon')!;
   el.classList.add('ket'); el.setAttribute('aria-hidden', 'true');
-  if (el.classList.contains('kut') && yosh < KUT) { el.remove(); return; }
-  const olib = (): void => el.remove(), xavf = setTimeout(olib, 2500);   // animatsiya uzilib qolsa ham ekranda turib qolmaydi
+  if (el.classList.contains('kut') && yosh < KUT) { el.remove(); kir('1'); return; }
+  const olib = (): void => { el.remove(); kir('1'); }, xavf = setTimeout(olib, 2500);   // animatsiya uzilib qolsa ham ekranda turib qolmaydi
   if (sokin() || document.hidden) { clearTimeout(xavf); olib(); return; }
+  kir('0');
   void kolbaTugat(s, yosh < 1100 ? 240 : 420).then(() => {
     const L = sarlavhaLogo(), a = s.getBoundingClientRect(), u = a.width / 108, o = { duration: 560, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' as const };
     fon.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });

@@ -28,7 +28,7 @@ body:has(#launcher){background-image:none}
 #launcher .dl-nav[aria-current]{background:var(--bg);border:1px solid var(--line);font-weight:600}
 #launcher .dl-nav:hover{background:var(--fill)}
 #launcher .dl-lbl{font:500 11px/1 var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:20px 12px 8px}
-#launcher .dl-svc i{width:7px;height:7px;border-radius:50%;background:var(--svc);margin-right:12px;flex:none}
+#launcher .dl-svc i{margin-right:10px}
 #launcher .dl-svc span{margin-left:auto;font-size:11px;color:var(--ink-3)}
 #launcher .dl-sp{flex:1}
 #launcher .dl-acct{border-top:1px solid var(--line);padding-top:12px;display:flex}
@@ -89,7 +89,7 @@ export function desktopLauncher(root: HTMLElement): void {
     h('div', { class: 'dl-lbl' }, tf('Desktop xizmatlari (${n})', { n: SIDE.length })),
     ...SIDE.map(([k, name, c, own]) => h('button', { type: 'button', class: 'dl-nav dl-svc', id: `newP-${k}`, 'data-svc': k, style: `--svc:${c}`,
       title: own ? tr('Yangi loyiha — alohida oynada') : tr('Yangi loyiha'), onclick: () => newBtn(k)?.click() },
-      h('i'), tr(name), own ? h('span', { 'aria-hidden': 'true' }, '↗') : '')),
+      h('i', { class: 'bl' }), tr(name), own ? h('span', { 'aria-hidden': 'true' }, '↗') : '')),
     h('div', { class: 'dl-sp' }),
     acct ? h('div', { class: 'dl-acct' }, acct) : '');
 

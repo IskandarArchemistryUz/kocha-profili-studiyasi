@@ -101,7 +101,7 @@ export function openKsWindow(o: KsWinOpts): void {
 
   const card = h('div', { class: 'ksw-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('Koʻchasoz') },
     h('div', { class: 'ksw-hd' },
-      h('span', { class: 'ksw-chip' }, h('i'), tr('Koʻchasoz')), h('b', {}, o.label),
+      h('span', { class: 'ksw-chip', 'data-svc': 'ks' }, h('i', { class: 'bl bor' }), tr('Koʻchasoz')), h('b', {}, o.label),
       h('span', { class: 'sp' }),
       h('button', { type: 'button', class: 'btn btn-sm btn-ghost', id: 'kswFull', title: tr('Koʻchasozni toʻliq oynada ochish (Master rejadan chiqiladi)'), onclick: () => openInKochasoz(o.base, o.name) }, tr('Toʻliq oyna')),
       h('button', { type: 'button', class: 'btn icon-btn', id: 'kswX', 'aria-label': tr('Yopish'), title: tr('Yopish'), onclick: () => close() }, svgIcon(IC.x))),

@@ -6,8 +6,8 @@ import { describe, it, expect } from 'vitest';
 // @ts-ignore
 import * as fs from 'node:fs';
 
-// 22.12: umumiy koʻrinish va tugma harakati (hamma xizmatda bir xil) — sahifa kodidan oldin, unga tegmaydi (defer)
-const UMUMIY = ['harakat.js', 'sodda.js'];
+// 22.12: yuklanish pardasi, tugma harakati va umumiy koʻrinish (hamma xizmatda bir xil) — sahifa kodidan oldin, unga tegmaydi
+const UMUMIY = ['kolba.js', 'harakat.js', 'sodda.js'];
 const ORDER = ['binokor-ikon.js', 'binokor-yadro.js', 'binokor-korinish.js', 'binokor-ifc-gl.js', 'binokor-muharrir.js', 'binokor-param.js',
   'binokor-i18n.js', 'binokor-lab.js', 'binokor-ai.js', 'binokor-loyiha.js', 'binokor-safe.js'];
 
