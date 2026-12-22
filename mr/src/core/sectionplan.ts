@@ -330,6 +330,46 @@ function throughDoor(a: RuleApt, mop: XY[][], mods: FacadeMod[]): XY | null {
   }
   return best ? best.x : null;
 }
+/**
+ * Kvartira eshigining yakuniy joyi (22.12, egasi A1…I1 va J–L varaqlarida chizgan 57 + 35 kvartira): eshik oldida kamida 1,1 m yoʻlak boʻladi (zina yonidagi
+ * 0,3–0,7 m li tasmaga qaramaydi); G shaklli kvartirada — ichki burchakdan 0,8–2,3 m; oʻtma kvartirada — chuqurlik oʻrtasidan ± 0,75 m. Shartlar allaqachon
+ * bajarilgan boʻlsa — eshik joyida qoladi. solid — zina va lift katagi (yoʻlak emas)
+ */
+function doorSpot(a: RuleApt, mop: XY[][], solid: XY[][], mods: FacadeMod[]): { x: XY; len: number } | null {
+  const r = signedArea(a.ring) > 0 ? a.ring : [...a.ring].reverse(), n = r.length, on = (x: XY) => mop.some(q => pointIn(x, q)) && !solid.some(q => pointIn(x, q));
+  const clear = (x: XY, u: XY) => [0.3, 0.7, 1.1].every(k => [-0.4, 0, 0.4].every(w => on([x[0] + u[1] * k + u[0] * w, x[1] - u[0] * k + u[1] * w])));
+  // ichki burchak (G shakli): kvartira konturining botiq burchagi yoʻlak chetida
+  const nearMop = (x: XY) => ([[0.15, 0.15], [0.15, -0.15], [-0.15, 0.15], [-0.15, -0.15]] as XY[]).some(d => on([x[0] + d[0], x[1] + d[1]]));
+  const refl = r.filter((p, i) => { const o = r[(i - 1 + n) % n], q = r[(i + 1) % n], l1 = Math.hypot(p[0] - o[0], p[1] - o[1]), l2 = Math.hypot(q[0] - p[0], q[1] - p[1]); return l1 > 1 && l2 > 1 && ((p[0] - o[0]) * (q[1] - p[1]) - (p[1] - o[1]) * (q[0] - p[0])) / (l1 * l2) < -0.3 && nearMop(p); });
+  // oʻtma kvartira: ikki parallel fasad orasi > 10 m — oʻrta chizigʻi
+  let mid: { n: XY; v: number } | null = null, wide = 0;
+  if (!refl.length) {
+    const F = a.mods.map(i => mods[i]).filter(m => m && !m.blind).map(m => { const L = Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]) || 1; return { d: [(m.b[0] - m.a[0]) / L, (m.b[1] - m.a[1]) / L] as XY, m: [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2] as XY, L }; });
+    for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+      if (Math.abs(F[i].d[0] * F[j].d[0] + F[i].d[1] * F[j].d[1]) < 0.995) continue; const N: XY = [-F[i].d[1], F[i].d[0]], v0 = F[i].m[0] * N[0] + F[i].m[1] * N[1], v1 = F[j].m[0] * N[0] + F[j].m[1] * N[1];
+      if (Math.abs(v1 - v0) > 10 && F[i].L + F[j].L > wide) { wide = F[i].L + F[j].L; mid = { n: N, v: (v0 + v1) / 2 }; }
+    }
+  }
+  const rule = (x: XY): number => {
+    if (refl.length) { const d = Math.min(...refl.map(p => Math.hypot(p[0] - x[0], p[1] - x[1]))); return d < 0.8 ? (0.8 - d) * 10 : d > 2.3 ? (d - 2.3) * 3 : 0; }
+    if (mid) { const e = Math.abs(x[0] * mid.n[0] + x[1] * mid.n[1] - mid.v); return e > 0.75 ? (e - 0.75) * 3 : 0; }
+    return 0;
+  };
+  const cur = a.door; let best: { x: XY; sc: number; len: number } | null = null;
+  const edge = (i: number) => { const p = r[i], q = r[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]); return { p, L, u: [(q[0] - p[0]) / (L || 1), (q[1] - p[1]) / (L || 1)] as XY }; };
+  if (rule(cur) < 0.15) for (let i = 0; i < n; i++) {
+    const { p, L, u } = edge(i), t0 = (cur[0] - p[0]) * u[0] + (cur[1] - p[1]) * u[1];
+    if (L >= 1 && t0 > -0.05 && t0 < L + 0.05 && Math.abs((cur[0] - p[0]) * u[1] - (cur[1] - p[1]) * u[0]) < 0.08 && clear(cur, u)) return null;
+  }
+  for (let i = 0; i < n; i++) {
+    const { p, L, u } = edge(i); if (L < 1) continue;
+    let run: [number, number] | null = null;
+    const flush = (hi: number) => { if (!run) return; const [lo] = run; run = null; for (let t = lo; t <= hi + 1e-6; t += 0.1) { const x: XY = [p[0] + u[0] * t, p[1] + u[1] * t], sc = rule(x) + 0.05 * Math.hypot(x[0] - cur[0], x[1] - cur[1]) + 0.2 * Math.max(0, 0.3 - Math.min(t - lo, hi - t)); if (!best || sc < best.sc - 1e-9) best = { x, sc, len: 2 * Math.min(t - lo, hi - t) + 1.2 }; } };
+    for (let t = 0.5; t <= L - 0.5 + 1e-6; t += 0.1) { const x: XY = [p[0] + u[0] * t, p[1] + u[1] * t]; if (clear(x, u)) { if (!run) run = [t, t]; else run[1] = t; } else if (run) flush(run[1]); }
+    if (run) flush(run[1]);
+  }
+  return best;
+}
 export function sharedAny(a: XY[], list: XY[][]): { len: number; mid: XY; best: number } { let best = { len: 0, mid: [0, 0] as XY, best: 0 }; for (const m of list) { const s = sharedEdge(a, m); if (s.len > best.len) best = s; } return best; }
 
 interface Wing { ring: XY[]; U: XY; V: XY; u0: number; u1: number; v0: number; v1: number; S: number; L: number; double: boolean; court: 1 | -1; mw: number }
@@ -2322,6 +2362,7 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     // 11.12: zanjir rejasidagi lift xolliga eshik — nuqta hali kvartira chegarasida va MOP bilan umumiy devorda boʻlsa (tahrirdan keyin ham)
     if (a.hallDoor) { const hd = a.hallDoor, M = plan.sections[a.sec]?.mop ?? plan.mop, on = (r: XY[]) => r.some((p, k) => { const q = r[(k + 1) % r.length], dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((hd[0] - p[0]) * dx + (hd[1] - p[1]) * dy) / L2)); return Math.hypot(p[0] + dx * t - hd[0], p[1] + dy * t - hd[1]) < 0.06; });
       if (on(a.ring) && M.some(on)) a.door = hd; else delete a.hallDoor; }
+    if (!pnUA()) { const sc = plan.sections[a.sec], ds = doorSpot(a, sc?.mop ?? plan.mop, [...(sc?.stairs ?? plan.stairs), ...(sc?.lifts ?? plan.lifts)], mods); if (ds) { a.door = ds.x; a.doorLen = ds.len; delete a.hallDoor; } }
     a.wet = wetZone(a.ring, a.door);
     if (a.rooms === 1 && a.area * NET_OF_GROSS < MIN_AREA[1] - 0.05 && a.area <= INTERIOR_CAP) {
       const key = `N1${pnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
