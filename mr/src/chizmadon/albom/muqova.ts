@@ -101,7 +101,7 @@ export function muqBlock(X: MuqIn, C: MuqCtx, H: number, tr: Tr): string {
   }
   /* --- oʻng: koʻrsatkichlar --- */
   o.push(`<line x1="${x0R}" y1="66" x2="${xR}" y2="66" stroke="${INK}" stroke-width="0.9"/>`);
-  // beshta teng ustun; qiymat sigʻmasa (ruscha «14 807 чел.») — ustunlar matn eniga qarab, oralari teng
+  // beshta teng ustun; qiymat sigʻmasa (ruscha «12 360 чел.») — ustunlar matn eniga qarab, oralari teng
   const kc = (xR - x0R) / 5, K = M.kpi.slice(0, 5), kn = K.map(k => Math.max(tw(k.k, 13), tw(k.v, 24)) * kw), kg = (xR - x0R - kn.reduce((a, b) => a + b, 0)) / Math.max(1, K.length - 1);
   const teng = kg < 12 || K.every(k => tw(k.k, 13) * kw <= kc - 12 && tw(k.v, 24) * kw <= kc - 10);
   K.forEach((k, i) => {
