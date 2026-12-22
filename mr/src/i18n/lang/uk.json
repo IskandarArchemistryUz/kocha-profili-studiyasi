@@ -8382,7 +8382,7 @@
 "zona funksiyasi va strategiyasi — maʼlumot uchun, rasmiy koʻchirma emas": "функція та стратегія зони — для довідки, не офіційний витяг",
 "geoportal": "geoportal",
 "Turar joy binolarining noturar qavatlari: ${d.builtIn.length} ta bino, ${m2} m² (kirish guruhi va zina-lift tuguni chiqarilgan — ANDOZA).": "Нежитлові поверхи житлових будинків: ${d.builtIn.length} буд., ${m2} м² (без вхідної групи та сходово-ліфтового вузла — ЗА ЗАМОВЧУВАННЯМ).",
-"«Savdo markazlari» qatori (savdo maydoni 200 m² dan katta): ${b.big} ta bino, ${b.savdo} joy.": "Рядок «Торгові центри» (торгова площа понад 200 м²): ${b.big} буд., ${b.savdo} місць.",
+"«Savdo markazlari» qatori (savdo maydoni 200 m² dan katta): ${b.big} ta bino, ${b.savdo} joy.": "Рядок «Торговельні центри» (торгова площа понад 200 м²): ${b.big} буд., ${b.savdo} місць.",
 "«Maishiy va kommunal xizmat» qatori: ${b.small} ta bino, ${b.xizmat} joy.": "Рядок «Побутове та комунальне обслуговування»: ${b.small} буд., ${b.xizmat} місць.",
 "Har bino alohida obyekt; savdo maydoni — joy maydonining 0,7 qismi (TAXMIN) — TALQIN.": "Кожна будівля — окремий об'єкт; торгова площа — 0,7 площі приміщень (ОЦІНКА) — ТЛУМАЧЕННЯ.",
 "kvartallar qayta qurildi: GFA ${a} → ${b} m² — zichlikni meʼyorlarda tekshiring": "квартали перебудовано: загальна площа (GFA) ${a} → ${b} м² — перевірте щільність у нормах",

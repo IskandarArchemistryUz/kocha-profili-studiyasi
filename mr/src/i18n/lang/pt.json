@@ -8381,7 +8381,7 @@
 "Shahar bosh rejasi (Davlat shaharsozlik kadastri geoportali, dshk.shaffofqurilish.uz)": "Plano diretor municipal (geoportal do Cadastro Urbanístico Estatal, dshk.shaffofqurilish.uz)",
 "zona funksiyasi va strategiyasi — maʼlumot uchun, rasmiy koʻchirma emas": "função e estratégia da zona — para informação, não é um extrato oficial",
 "geoportal": "geoportal",
-"Turar joy binolarining noturar qavatlari: ${d.builtIn.length} ta bino, ${m2} m² (kirish guruhi va zina-lift tuguni chiqarilgan — ANDOZA).": "Pavimentos não residenciais de edifícios residenciais: ${d.builtIn.length} edifícios, ${m2} m² (sem hall de entrada nem núcleo de escada e elevador — REFERÊNCIA).",
+"Turar joy binolarining noturar qavatlari: ${d.builtIn.length} ta bino, ${m2} m² (kirish guruhi va zina-lift tuguni chiqarilgan — ANDOZA).": "Pavimentos não residenciais de edifícios residenciais: ${d.builtIn.length} edifícios, ${m2} m² (sem hall de entrada nem núcleo de escada e elevador — PADRÃO).",
 "«Savdo markazlari» qatori (savdo maydoni 200 m² dan katta): ${b.big} ta bino, ${b.savdo} joy.": "Linha “Centros comerciais” (área de vendas acima de 200 m²): ${b.big} edifícios, ${b.savdo} vagas.",
 "«Maishiy va kommunal xizmat» qatori: ${b.small} ta bino, ${b.xizmat} joy.": "Linha “Serviços ao consumidor e municipais”: ${b.small} edifícios, ${b.xizmat} vagas.",
 "Har bino alohida obyekt; savdo maydoni — joy maydonining 0,7 qismi (TAXMIN) — TALQIN.": "Cada edifício é um estabelecimento separado; área de vendas — 0,7 da área do espaço (ESTIMATIVA) — INTERPRETAÇÃO.",
