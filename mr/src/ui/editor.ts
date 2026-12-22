@@ -75,6 +75,7 @@ import { pg } from './pictos';
 import { LABEL_MODES } from '../core/labels';
 import { ClickTool, LineTool, PolygonTool, RectTool, AxisTool, MeasureTool, SectionLineTool, StripTool, showHud, type Tool } from './tools';
 import { stripSections } from '../core/stripline';
+import { suvEn } from '../core/pasport';
 import { szzOf, suvZones, objZone, OBJ, OBJ_BY, OBJ_GROUPS, OQOVA_Q, SUV_NAMES, SUV_Q, SUV_QS, limitAreaHa, isActive, limitZones, bufferLocal, SZZ_DENY, type Limit, type LimitKind, type SuvType, type ObjGroup } from '../core/limits';
 import { computePlan, pointIn, offsetLine, safeUnion, type PlanGeo, type Block } from '../core/plan';
 import type { MultiPolygon } from 'polygon-clipping';
@@ -1189,10 +1190,10 @@ export class Editor {
     const sc = this.scene, doc = this.store.doc;
     if (v) { sc.setCamera(v); this.frameId = v.frame; this.syncFrame(); this.el.seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v.mode))); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
     try {
-      const img = sc.snapshot(FRAMES.find(f => f.id === this.frameId)?.r ?? 0), { sendToRender } = await import('../render/inbox');
+      const kadr = sc.joriyKadr(FRAMES.find(f => f.id === this.frameId)?.r ?? 0), { sendToRender } = await import('../render/inbox');
       await this.saver.flush().catch(() => undefined);
       zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: v ? v.name : tr('Joriy koʻrinish'), obj: v?.id ?? 'joriy', payload: { updated: doc.updated, view: v?.id } });
-      await sendToRender({ name: v ? `${doc.name} · ${v.name}` : doc.name, from: 'mr', subj: 'reja', img }, svcHref('./render.html', doc.id));
+      await sendToRender({ name: v ? `${doc.name} · ${v.name}` : doc.name, from: 'mr', subj: 'reja', ...kadr }, svcHref('./render.html', doc.id));
     } catch (e) { toast(`Render: ${(e as Error).message}`); }
   }
   /**
@@ -1207,7 +1208,7 @@ export class Editor {
     if (!shots.length) { toast(tr('Rakurslar olinmadi')); return; }
     openRakursWin({
       items: shots.map(x => rkItem(x.cam, x.img)), coins: 2,
-      current: () => ({ id: 'joriy', nom: tr('Joriy koʻrinish'), sub: `${sc.lens} mm`, img: sc.snapshot(16 / 9) }),
+      current: () => ({ id: 'joriy', nom: tr('Joriy koʻrinish'), sub: `${sc.lens} mm`, ...sc.joriyKadr(16 / 9) }),
       onSend: async sel => {
         const { sendSetToRender } = await import('../render/inbox');
         await this.saver.flush().catch(() => undefined);
@@ -5729,12 +5730,24 @@ export class Editor {
       // 04.11 (Murad Buildings sinovi, 6-band): suv obyekti turi va toifasi — VM 981-son nizomi (kuchini yoʻqotgan, talqin)
       if (l.kind === 'suv') {
         const st = l.suv?.t ?? 'daryo', qs = SUV_Q[st];
-        ed.append(h('div', { class: 'seg sm full', role: 'group', 'aria-label': tr('Suv obyekti turi'), id: 'limSuvT' }, ...(['daryo', 'kol', 'kanal', 'bezak'] as const).map(k => h('button', { 'aria-pressed': st === k, 'data-suvt': k, title: tr(SUV_NAMES[k]), onclick: () => upd(l.id, { suv: { t: k } }) }, tr(({ daryo: 'Daryo', kol: 'Koʻl', kanal: 'Kanal', bezak: 'Bezak' } as const)[k])))));
+        ed.append(h('div', { class: 'seg sm full', role: 'group', 'aria-label': tr('Suv obyekti turi'), id: 'limSuvT' }, ...(['daryo', 'kol', 'kanal', 'bezak'] as const).map(k => h('button', { 'aria-pressed': st === k, 'data-suvt': k, title: tr(SUV_NAMES[k]), onclick: () => upd(l.id, { suv: { t: k, ...(l.suv?.yopiq ? { yopiq: true as const } : {}), ...(l.suv?.en ? { en: l.suv.en } : {}) } }) }, tr(({ daryo: 'Daryo', kol: 'Koʻl', kanal: 'Kanal', bezak: 'Bezak' } as const)[k])))));
         // 06.11 (c63): bezak suvi — zona yoʻq; turini koʻl yoki boshqasiga qoʻlda oʻzgartirish mumkin
         if (st === 'bezak') ed.append(h('div', { class: 'note', 'data-suvbezak': '' }, tr('Bezak suvi (fontan, bezak hovuzi, basseyn) — suv obyekti emas: suvni muhofaza zonasi va qirgʻoq boʻyi mintaqasi qoʻllanmaydi (talqin). Tabiiy koʻl yoki suv ombori boʻlsa — «Koʻl» ni tanlang.')));
         if (st === 'daryo') ed.append(h('span', { class: 't-small' }, tr('Oʻrtacha koʻp yillik sarf, m³/s')));
-        if (qs.length) ed.append(h('div', { class: 'seg sm full', role: 'group', 'aria-label': tr(st === 'daryo' ? 'Oʻrtacha koʻp yillik sarf, m³/s' : 'Toifasi'), id: 'limSuvQ' }, ...qs.map((t, i) => h('button', { 'aria-pressed': l.suv?.q === i + 1, 'data-suvq': i + 1, title: tr(t), onclick: () => upd(l.id, { suv: { t: st, q: (i + 1) as 1 | 2 | 3 | 4 } }) }, st === 'daryo' ? SUV_QS.daryo[i] : tr(t)))));
+        if (qs.length) ed.append(h('div', { class: 'seg sm full', role: 'group', 'aria-label': tr(st === 'daryo' ? 'Oʻrtacha koʻp yillik sarf, m³/s' : 'Toifasi'), id: 'limSuvQ' }, ...qs.map((t, i) => h('button', { 'aria-pressed': l.suv?.q === i + 1, 'data-suvq': i + 1, title: tr(t), onclick: () => upd(l.id, { suv: { ...l.suv, t: st, q: (i + 1) as 1 | 2 | 3 | 4 } }) }, st === 'daryo' ? SUV_QS.daryo[i] : tr(t)))));
         if (qs.length && !l.suv?.q) ed.append(h('div', { class: 'note warn', 'data-suvnote': '' }, tr(st === 'daryo' ? 'Daryo toifasini kiriting (oʻrtacha koʻp yillik sarf). Hozircha «oʻrta» deb olindi.' : 'Kanal turini kiriting. Hozircha ikkalasining qattiqrogʻi olindi: zona 50 m, qirgʻoq boʻyi 4,5 m.')));
+        // 22.12 (egasi: «baʼzida kanal boʻladi, baʼzida yopiladi usti»): renderda suv koʻrinadimi; belgilanmagan — ochiq
+        if (isActive(l) && st !== 'bezak') {
+          const yop = !!l.suv?.yopiq, put = (yopiq: boolean, en = l.suv?.en) => upd(l.id, { suv: { t: st, ...(l.suv?.q ? { q: l.suv.q } : {}), ...(yopiq ? { yopiq: true as const } : {}), ...(en ? { en } : {}) } });
+          ed.append(h('div', { class: 'field' }, h('label', {}, tr('Loyihada suv')),
+            h('div', { class: 'seg sm full', role: 'group', 'aria-label': tr('Loyihada suv'), id: 'limSuvY' },
+              h('button', { 'aria-pressed': !yop, 'data-suvy': 'ochiq', onclick: () => put(false) }, tr('Ochiq')),
+              h('button', { 'aria-pressed': yop, 'data-suvy': 'yopiq', onclick: () => put(true) }, tr('Usti yopiq')))));
+          if (!yop && !l.rings?.length) ed.append(h('div', { class: 'row' }, h('div', { class: 'field grow' }, h('label', {}, tr('Suv eni')), h('span', { class: 'unit' },
+            h('input', { type: 'number', class: 'input', id: 'limSuvEn', min: 1, max: 500, step: 'any', value: l.suv?.en ?? '', placeholder: tf('${n} — taxmin', { n: suvEn({ suv: { t: st } }) }), 'aria-label': tr('Suv eni'),
+              onchange: (e: Event) => { const v = +(e.target as HTMLInputElement).value; if (!v) upd(l.id, { suv: { t: st, ...(l.suv?.q ? { q: l.suv.q } : {}) } }); else if (v > 0 && v <= 500) put(false, v); } }), h('span', {}, 'm')))));
+          ed.append(h('span', { class: 't-small', 'data-suvrender': '' }, tr(yop ? 'Renderda suv koʻrinmaydi, ustida loyihadagi yer. Himoya zonasi oʻzgarmaydi.' : 'Renderda ochiq suv boʻlib koʻrinadi, koʻchalar ostidan oʻtadi.')));
+        }
         const zz = withPN(this.normSet(), () => suvZones(l)), qir = h('input', { type: 'number', class: 'input', min: 0, max: 500, step: 'any', value: l.qir ?? '', placeholder: String(withPN(this.normSet(), () => suvZones({ ...l, qir: undefined })).shore.m), id: 'limQir', 'aria-label': tr('Qirgʻoq boʻyi mintaqasi, m'),
           onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); if (v === '') upd(l.id, { qir: undefined }); else if (+v >= 0 && +v <= 500) upd(l.id, { qir: +v }); } });
         // 22.12 (UA): qirgʻoq qiyaligi — Водний кодекс України, ст. 88: > 3° — himoya tasmasi ikki barobar (avtomatik)
@@ -6997,9 +7010,9 @@ export class Editor {
           })().catch(e => toast(`Joyshunos: ${(e as Error).message}`))),
           svc('exDk', 'Dizayn-kod', 'Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi', () => void this.saver.flush().finally(() => { location.href = svcHref('../dizaynkod.html', this.store.doc.id); })),
           svc('exRen', 'Render', 'Joriy 3D koʻrinish (kamera, uslub, quyosh) Render studiyasida asos rasm boʻladi — AI render, referenslar bilan', () => void (async () => {
-            const img = this.scene.snapshot(); const { sendToRender } = await import('../render/inbox');
+            const kadr = this.scene.joriyKadr(); const { sendToRender } = await import('../render/inbox');
             zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: tr('Joriy koʻrinish'), obj: 'joriy', payload: { updated: doc.updated } });
-            await sendToRender({ name: doc.name, from: 'mr', subj: 'reja', img }, svcHref('./render.html', doc.id));
+            await sendToRender({ name: doc.name, from: 'mr', subj: 'reja', ...kadr }, svcHref('./render.html', doc.id));
           })().catch(e => toast(`Render: ${(e as Error).message}`)))),
         h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Fayllar haqida')), h('div', {}, tr('Hisobot — yangi oynada: koʻrinishlar, TEP, meʼyoriy reyestr va taxminlar; «PDF saqlash» tugmasi A4 formatida saqlaydi. Excel — TEP, binolar va reyestr varaqlari. Kvartiralar va xizmatlar natijalari — tegishli qadamda hisoblangan boʻlsa qoʻshiladi. Loyiha fayli — toʻliq nusxa: boshqa kompyuterda «Fayldan ochish» bilan ochiladi. DXF — mahalliy metrda (markaz koordinatasi faylda yozilgan), qatlamlar: uchastka, qizil chiziqlar, kvartallar funksiya boʻyicha, binolar balandligi bilan (AutoCAD/ArchiCAD da 3D). GLB — Blender, SketchUp, Rhino, ArchiCAD ochadi. OBJ — har qanday 3D dastur (Rhino, SketchUp, 3ds Max). IFC4 — har seksiya IfcBuilding, har qavat IfcBuildingStorey va hajm (IfcBuildingElementProxy), «Archemistry_Bino» xususiyatlari: funksiya, qavatlar, GFA, material, tom; uchastka WGS84 koordinatasi bilan.'))));
     }

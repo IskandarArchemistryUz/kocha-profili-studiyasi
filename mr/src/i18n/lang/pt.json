@@ -10828,5 +10828,11 @@
 "Uchastka, hajm, xarajat, sotuv va foyda — tez texnik-iqtisodiy asoslash.": "Terreno, volumes, custos, vendas e lucro — estudo de viabilidade rápido.",
 "Koʻchalar, dahalar, yashillik, hajmlar, quyosh va ShNQ tekshiruvi.": "Ruas, quarteirões, áreas verdes, volumes, sol e verificação ShNQ.",
 "Boʻlaklar, daraxtlar, velo va trotuar — ShNQ 2.07.01-23 nazorati bilan.": "Faixas, árvores, ciclovias e calçadas — com verificação ShNQ 2.07.01-23.",
-"Aholi, xizmat radiuslari, relyef va issiqlik tahlili.": "População, raios de serviço, relevo e análise térmica."
+"Aholi, xizmat radiuslari, relyef va issiqlik tahlili.": "População, raios de serviço, relevo e análise térmica.",
+"Loyihada suv": "Água no projeto",
+"Usti yopiq": "Coberto",
+"Suv eni": "Largura da água",
+"${n} — taxmin": "${n} — estimativa",
+"Renderda suv koʻrinmaydi, ustida loyihadagi yer. Himoya zonasi oʻzgarmaydi.": "No render não aparece água: o solo do projeto a cobre. A zona de proteção não muda.",
+"Renderda ochiq suv boʻlib koʻrinadi, koʻchalar ostidan oʻtadi.": "No render aparece como água aberta e passa sob as ruas."
 }

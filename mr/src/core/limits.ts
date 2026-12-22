@@ -56,7 +56,7 @@ export interface Limit {
   cls?: 1 | 2 | 3 | 4 | 5;
   /** 04.11: suv obyekti — turi va toifasi. daryo: 1 katta (> 100 m³/s), 2 oʻrta (5–100), 3 kichik (2–5), 4 juda kichik (< 2);
    *  kanal: 1 ichimlik suvi, 2 sugʻorish / kollektor. Koʻl va suv ombori — toifasiz */
-  suv?: { t: SuvType; q?: 1 | 2 | 3 | 4 };
+  suv?: { t: SuvType; q?: 1 | 2 | 3 | 4; /** 22.12 (egasi): usti yopiladi — renderda suv koʻrinmaydi (zonalar oʻzgarmaydi); yoʻq — ochiq */ yopiq?: true; /** suv yuzasi eni, m (faqat oʻq chizigʻi boʻlsa); yoʻq — taxmin, core/pasport.ts */ en?: number };
   /** 04.11: qoʻlda oʻzgartirilgan qirgʻoq boʻyi mintaqasi, m (yoʻq — jadvaldan); suv zonasi — `szz` */
   qir?: number;
   /** 22.12 (UA): qirgʻoq qiyaligi, ° (suv chetidan tasma kengligida oʻrtacha) — Водний кодекс України, ст. 88: > 3° boʻlsa himoya tasmasi ikki barobar; yoʻq — kiritilmagan */
@@ -490,7 +490,7 @@ export function cleanLimit(x: any): Limit | null {
     ...(x.sub && typeof x.sub === 'object' ? { sub: { ...(x.sub.open === false ? { open: false } : {}), ...(x.sub.memorial === true ? { memorial: true } : {}), ...(x.sub.rural === true ? { rural: true } : {}), ...(x.sub.crem === true ? { crem: true } : {}) } } : {}),
     ...(n(x.szz) && x.szz >= 0 && x.szz <= 2000 ? { szz: x.szz } : {}),
     ...([1, 2, 3, 4, 5].includes(x.cls) ? { cls: x.cls } : {}),
-    ...(x.kind === 'suv' && x.suv && ['daryo', 'kol', 'kanal', 'bezak'].includes(x.suv.t) ? { suv: { t: x.suv.t, ...([1, 2, 3, 4].includes(x.suv.q) ? { q: x.suv.q } : {}) } } : {}),
+    ...(x.kind === 'suv' && x.suv && ['daryo', 'kol', 'kanal', 'bezak'].includes(x.suv.t) ? { suv: { t: x.suv.t, ...([1, 2, 3, 4].includes(x.suv.q) ? { q: x.suv.q } : {}), ...(x.suv.yopiq === true ? { yopiq: true as const } : {}), ...(n(x.suv.en) && x.suv.en > 0 && x.suv.en <= 500 ? { en: x.suv.en } : {}) } } : {}),
     ...(n(x.qir) && x.qir >= 0 && x.qir <= 500 ? { qir: x.qir } : {}),
     ...(x.kind === 'suv' && n(x.slope) && x.slope >= 0 && x.slope <= 90 ? { slope: x.slope } : {}),
     ...(x.kind === 'obyekt' && typeof x.obj === 'string' && OBJ_BY[x.obj] ? { obj: x.obj } : {}), ...(x.kind === 'obyekt' && [1, 2, 3, 4].includes(x.objq) ? { objq: x.objq } : {}), ...(x.kind === 'obyekt' && x.objGuess === true ? { objGuess: true } : {}),
