@@ -4,7 +4,7 @@
  * Seksiya rejasi baʼzan bino uchini tashlab ketadi (RulePlan.chainDrop): burchakdan chiqqan qism 6 m dan uzun (QMQ 2.01.03-19, 3.1.1) yoki chokdan
  * keyingi qoldiq seksiyaga (≥ 275 m²) yetmaydi. Reja bir binoni koʻradi, shuning uchun uchni oʻzi tuzata olmaydi. Bu yerda — hujjat darajasida:
  *   1) uchga tegib turgan, eni bir xil qoʻshni seksiya boʻlsa — chok suriladi, boʻlak qoʻshniga oʻtadi (qoʻshnida ham ortsa — keyingisiga);
- *   2) qoʻshni boʻlmasa — bino massivi reja tugagan joygacha qisqaradi.
+ *   2) qoʻshni boʻlmasa — bino massivi reja tugagan joygacha qisqaradi (faqat alohida seksiyaga yetmaydigan, < 275 m² boʻlak).
  * Har siljishdan keyin ikkala reja qayta hisoblanadi; guruhda (bir-biriga uzatgan binolar) yangi nuqson chiqsa yoki reja yaxshilanmasa — hammasi qaytariladi.
  */
 import { frame, area, signedArea, type XY } from './geo';
@@ -103,7 +103,7 @@ export function fitEnds(doc: Project, opts: { ids?: string[]; shorten?: boolean 
           if (!touch && P.has(o.id) && q.some((_, j) => onSeg([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], q[j], q[(j + 1) % m]) != null)) touch = true;
         }
         const jk = nb ? [bid, nb.id].sort().join('|') : `${bid}|${c.i}`; if (done.has(jk)) { stuck.add(bid); continue; }
-        if (nb ? used.has(nb.id) : touch || opts.shorten === false) { if (!nb) stuck.add(bid); continue; }
+        if (nb ? used.has(nb.id) : touch || opts.shorten === false || c.S >= SECMIN) { if (!nb) stuck.add(bid); continue; }      // seksiyaga yetadigan boʻlak kesib tashlanmaydi
         done.add(jk);
         const r2 = [...r]; r2[c.i] = c.c1; r2[(c.i + 1) % r.length] = c.c2; cur.set(bid, r2); moved.add(bid); used.add(bid); any = true;
         if (nb) { const q2 = [...cur.get(nb.id)!]; q2[nb.j] = c.c2; q2[(nb.j + 1) % q2.length] = c.c1; cur.set(nb.id, q2); moved.add(nb.id); used.add(nb.id); parent.set(root(bid), root(nb.id)); }

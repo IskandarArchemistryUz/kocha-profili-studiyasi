@@ -1722,7 +1722,9 @@ function mopUnion(qs: XY[][]): XY[][] {
     return ring.length >= 3 ? [ring] : qs;
   } catch { return qs; }
 }
-export interface ChainOpts { /** 22.12 (tezlik): uch baribir kesilsa, qimmat toʻliq hisob oʻtkazilmaydi va hit = true qoʻyiladi — chaqiruvchi avval boshqa yoʻlni sinaydi */ quick?: { hit: boolean }; /** 22.12: Bld.deepOk */ deepOk?: boolean; /** 22.12: Bld.n2 */ n2?: boolean; /** 22.12: Bld.cornerOff */ cornerOff?: boolean; /** 13.12 (ichki): kichik oʻtkir L — uzaytirilgan qanot uchlari (zanjir uchiga eng yaqin nuqtalar) */ acuteEnds?: XY[]; /** 12.12: kvartira oʻlchami sinfi (loyiha sozlamasi S / M / L) */ size?: 'S' | 'M' | 'L'; /** 12.12 kech: Bld.mixW */ mixW?: number; /** 12.12 17:38: Bld.lifts4 */ lifts4?: boolean; /** 12.12 15:24: Bld.stemEnds */ stemEnds?: boolean; /** 12.12 kech: loyiha kvartira miksi, % [1x, 2x, 3x, 4x] — qator naqshi va DP bahosi shundan */ mix?: number[]; /** 12.12: T tutashuvi — qanotga tana tomondan chiqiq (≤ 6 m): poly — chiqiq, ring — chiqiq bilan butun kontur */ stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }; /** ichki: toʻgʻri binoda modul soni siljishi (koʻzgu seksiyalarga teng boʻlinish uchun) */ dM?: number; /** 11.12: antiseysmik chok eni, m (axes.jointWidthMm / 1000) — seksiyalar chok oʻqigacha (yarmi har tomonda) */ jointW?: number; /** 09.12: variantlar sanogʻi — burchak seksiyasining har bir yaroqli rejasi uchun butun bino rejasi */ explore?: { tipOvers?: number[]; onPlan: (r: ChainResult, desc: string, bad: string[]) => void }; /** qoldiq seksiyaga yetmasa — bino uchi uzaytiriladi (sukut true) */ extend?: boolean; /** 230-band: lift orqasida yashovchilar ombori (qoʻshni kvartira yashash xonasi lift shaxtasiga tegmasin) */ liftBuf?: boolean; tall?: boolean; kgs?: number[]; amax?: number; chok?: boolean; blindAt?: (p: XY) => boolean; /** seysmik boʻlma uzunligi chegarasi, m (QMQ 2.01.03-19, 3.1-jadval) — chokli rejimda seksiya shundan uzun boʻlmaydi */ maxLen?: number | null }
+/** 22.12 (tezlik): toʻxtatilgan hisobning holati — davomi aynan shu joydan (natija oʻzgarmaydi) */
+interface QuickSt { b: Bld; secs: SecPl[] | null; cut: number; dropped: Bld['dropped']; built: Bld['built'] }
+export interface ChainOpts { /** 22.12 (tezlik): uch baribir kesilsa, qimmat toʻliq hisob oʻtkazilmaydi va hit = true qoʻyiladi — chaqiruvchi avval boshqa yoʻlni sinaydi */ quick?: { hit: boolean; st?: QuickSt }; /** shu hisobni toʻxtagan joyidan davom ettirish (quick.st) */ resume?: QuickSt; /** 22.12: Bld.deepOk */ deepOk?: boolean; /** 22.12: Bld.n2 */ n2?: boolean; /** 22.12: Bld.cornerOff */ cornerOff?: boolean; /** 13.12 (ichki): kichik oʻtkir L — uzaytirilgan qanot uchlari (zanjir uchiga eng yaqin nuqtalar) */ acuteEnds?: XY[]; /** 12.12: kvartira oʻlchami sinfi (loyiha sozlamasi S / M / L) */ size?: 'S' | 'M' | 'L'; /** 12.12 kech: Bld.mixW */ mixW?: number; /** 12.12 17:38: Bld.lifts4 */ lifts4?: boolean; /** 12.12 15:24: Bld.stemEnds */ stemEnds?: boolean; /** 12.12 kech: loyiha kvartira miksi, % [1x, 2x, 3x, 4x] — qator naqshi va DP bahosi shundan */ mix?: number[]; /** 12.12: T tutashuvi — qanotga tana tomondan chiqiq (≤ 6 m): poly — chiqiq, ring — chiqiq bilan butun kontur */ stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }; /** ichki: toʻgʻri binoda modul soni siljishi (koʻzgu seksiyalarga teng boʻlinish uchun) */ dM?: number; /** 11.12: antiseysmik chok eni, m (axes.jointWidthMm / 1000) — seksiyalar chok oʻqigacha (yarmi har tomonda) */ jointW?: number; /** 09.12: variantlar sanogʻi — burchak seksiyasining har bir yaroqli rejasi uchun butun bino rejasi */ explore?: { tipOvers?: number[]; onPlan: (r: ChainResult, desc: string, bad: string[]) => void }; /** qoldiq seksiyaga yetmasa — bino uchi uzaytiriladi (sukut true) */ extend?: boolean; /** 230-band: lift orqasida yashovchilar ombori (qoʻshni kvartira yashash xonasi lift shaxtasiga tegmasin) */ liftBuf?: boolean; tall?: boolean; kgs?: number[]; amax?: number; chok?: boolean; blindAt?: (p: XY) => boolean; /** seysmik boʻlma uzunligi chegarasi, m (QMQ 2.01.03-19, 3.1-jadval) — chokli rejimda seksiya shundan uzun boʻlmaydi */ maxLen?: number | null }
 export interface ChainSec { P0: number; P1: number; core: string; net: number; evac: number; lim: number; ends: [string, string]; window: boolean; corner: number[] }
 export interface ChainResult { plan: RulePlan; secs: ChainSec[]; dropped: number; chain: Chain; /** egasi 08.12: qoldiq olib tashlanib, oʻrniga eng kichik seksiya sigʻadigan qilib bino uchi uzaytirildi */ ext?: { len: number; at: 'start' | 'end'; ring: XY[] } }
 
@@ -1845,20 +1847,22 @@ function chainPlan0(ring: XY[], o: ChainOpts = {}): ChainResult | null {
   }
   let secs: SecPl[] | null;
   const retry = !b.stub && !o.explore && !o.acuteEnds, hard = retry && !coverable(b);   // hard: birinchi oʻtishda uch baribir kesiladi — toʻliq DP faqat oxirida, kerak boʻlsa
-  try { secs = solve(b, hard); } catch { return null; }
+  const rs = retry ? o.resume : undefined;
+  if (rs) { b = rs.b; b.dropped = rs.dropped; b.built = rs.built; secs = rs.secs; }
+  else try { secs = solve(b, hard); } catch { return null; }
   // 22.12 (egasi, L7: «bino uchi rejasiz qolmasin»): uch kesilgan (yoki reja chiqmagan) boʻlsa — qoʻshimcha imkoniyatlar bilan qayta; kamroq kesilsa olinadi
   const cutOf = (x: Bld) => (x.dropped ?? []).reduce((t, r) => t + r[1] - r[0], 0);
   if (retry && (!secs || cutOf(b) > 0.5)) {
-    let cut = secs ? cutOf(b) : Infinity;
+    let cut = rs ? rs.cut : secs ? cutOf(b) : Infinity;
     // toʻgʻri binoda modul soni ±1 ham: 48 m da 15 modul teng ikkiga boʻlinmaydi, 16 tasi (3,0 m) — ikkita 24 m li seksiya
-    for (const dM of ch.arms.length === 1 ? [0, 1, -1] : [0]) {
+    for (const dM of rs ? [] : ch.arms.length === 1 ? [0, 1, -1] : [0]) {
       const b1 = buildOf(ch, dM ? { ...o, dM } : o), st = b1.arms[0].st; if (dM && (st < 3.0 - 1e-6 || st > 3.75 + 1e-6)) continue;
       b1.ring = b.ring; b1.skew = [skewAt(b1, 0), skewAt(b1, 1)]; b1.loose = 1;
       let s1: SecPl[] | null = null; try { s1 = solve(b1); } catch { s1 = null; }
       if (s1 && cutOf(b1) < cut - 0.3) { b = b1; secs = s1; cut = cutOf(b1); }
       if (cut < 0.3) break;
     }
-    if (hard && cut >= 0.3 && o.quick) o.quick.hit = true;
+    if (hard && cut >= 0.3 && o.quick) { o.quick.hit = true; o.quick.st = { b, secs, cut, dropped: b.dropped, built: b.built }; }
     else if (hard && cut >= 0.3) {
       const b1 = buildOf(ch, o); b1.ring = b.ring; b1.skew = [skewAt(b1, 0), skewAt(b1, 1)];
       let s1: SecPl[] | null = null; try { s1 = solve(b1); } catch { s1 = null; }

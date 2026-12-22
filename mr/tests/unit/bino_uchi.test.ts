@@ -38,6 +38,11 @@ describe('bino uchi rejasiz qolmaydi (egasi, L7)', () => {
     const c = plan(fl, box(0, 0, L, 15), box(x0, 15, x1, 40));
     expect(c.drop).toBe(0); expect(c.full).toBeGreaterThan(0.96); expect(c.bad).toEqual([]);
   });
+  // zanjir bunday blokda 20–55 m uchni tashlab ketardi (4 kvartira, 885 m² boʻsh joy); endi seksiyaga yetadigan (≥ 275 m²) joy qolsa eski usul bilan solishtiriladi
+  for (const [nm, n, nbs] of [['oʻrtasida 48 m', 12, [[15, 63]]], ['ikki chetida 15 m dan', 14, [[0, 15], [63, 78]]]] as [string, number, number[][]][]) it(`78 × 16 m, orqasining ${nm} qismi berk, 9 qavat: yarmi boʻsh qolmaydi`, () => {
+    const c = plan(9, box(0, 0, 78, 16), ...nbs.map(([a, b]) => box(a, 16, b, 41)));
+    expect(c.drop).toBe(0); expect(c.full).toBeGreaterThan(0.96); expect(c.n).toBeGreaterThanOrEqual(n); expect(c.secs).toBe(2);
+  }, 60000);
   it('T shakl (45 × 15 m, oʻrtasida 15 × 24 m tana): uch seksiya, tana oʻz zinasi bilan', () => {
     const c = plan(9, [[0, 0], [45, 0], [45, 15], [30, 15], [30, 39], [15, 39], [15, 15], [0, 15]]);
     expect(c.bad).toEqual([]); expect(c.secs).toBeGreaterThanOrEqual(3); expect(c.full).toBeGreaterThan(0.95);
