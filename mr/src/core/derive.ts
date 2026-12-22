@@ -158,10 +158,16 @@ export const builtInMtm = (footprintM2: number): number => Math.floor(footprintM
  * Panel, KPI, 10-qadam smeta/moliya/SWOT, varaqlar va Excel shu orqali oʻqiydi — bir xil hujjatda sonlar farq qilmaydi (04.12 sinovi 25, 29, 32, 43)
  * va `planApartments` bilan ogʻir hisob har chizishda qayta bajarilmaydi. Yangi obyekt (`{ ...doc, buildings }`) — yangi hisob (kesh tushmaydi).
  */
-const MEMO = new WeakMap<Project, Derived>();
+const MEMO = new WeakMap<Project, Derived>(), BARE = new WeakMap<Project, Derived>();
 export function deriveMemo(doc: Project): Derived {
   let d = MEMO.get(doc);
   if (!d) { d = derive(doc); MEMO.set(doc, d); }
+  return d;
+}
+/** 22.12: hovlisiz hisob — talab garaj oʻlchamidan oldin kerak, hovli esa keyin, tayyor avtoturargoh bilan bir marta hisoblanadi */
+function deriveBare(doc: Project): Derived {
+  let d = MEMO.get(doc) ?? BARE.get(doc);
+  if (!d) { d = derive(doc, false); BARE.set(doc, d); }
   return d;
 }
 
@@ -179,8 +185,8 @@ function useSplit(doc: Project, b: Project['buildings'][number], a: number, g: n
  * loyihada boshqa bino boʻlmasa — aynan `parkingParts`; bir nechta dahada — faqat shu guruh binolaridan (maktab, MTM va park oʻz uchastkasida).
  */
 export function groupParkingParts(doc: Project, grp: string): Record<string, number> {
-  const own = doc.buildings.filter(b => b.gen?.grp === grp); if (own.length === doc.buildings.length) return deriveMemo(doc).parkingParts;
-  const fr = frame(doc.origin), s = doc.settings, ua = projNorm(doc) === 'UA', homes = homeIds(doc), ids = new Set(own.map(b => b.id)), D = deriveMemo(doc);
+  const own = doc.buildings.filter(b => b.gen?.grp === grp); if (own.length === doc.buildings.length) return deriveBare(doc).parkingParts;
+  const fr = frame(doc.origin), s = doc.settings, ua = projNorm(doc) === 'UA', homes = homeIds(doc), ids = new Set(own.map(b => b.id)), D = deriveBare(doc);
   const gfa: Record<string, number> = {}, tradeAreas: number[] = [], builtIn: number[] = []; let res = 0;
   for (const b of own) {
     const r = ringLocal(fr, b.footprint), a = area(r), u = useSplit(doc, b, a, b.tiers?.length ? tieredGfa(r, b.floors, b.tiers) : a * b.floors), t = tradePart(b, u.nonRes + u.ant);
@@ -191,7 +197,18 @@ export function groupParkingParts(doc: Project, grp: string): Record<string, num
   return (ua ? parkingNeedUA : parkingNeed)({ ...(ua ? { one: cnt(true) } : {}), ...(ua && s.uaZone ? { zone: s.uaZone } : {}), apartments, tashkent: isTashkent(s.district), ofisGfa: (gfa.ofis ?? 0) + (gfa.mamuriy ?? 0), tradeAreas, builtIn, hotelGfa: gfa.mehmonxona ?? 0, clinicGfa: gfa.poliklinika ?? 0 });
 }
 
-export function derive(doc: Project): Derived {
+/** bino koʻcha koridorida (qizil chiziqlar ichida) — koʻcha siljitilganda qoʻlda chizilgan yoki qoldirilgan binolar */
+export function streetOverlap(doc: Project): Derived['streetOverlap'] {
+  const plan = computePlan(doc), fr = frame(doc.origin), out: Derived['streetOverlap'] = [];
+  if (plan.corridors.length) for (const b of doc.buildings) {
+    const r = ringLocal(fr, b.footprint), polys: XY[][] = []; let a = 0;
+    for (const mp of plan.corridors) { let cut: Polygon[] = []; try { cut = polygonClipping.intersection([r] as Polygon, mp as Polygon) as Polygon[]; } catch { cut = []; } for (const poly of cut) for (const ring of poly) { const q = ring.map(p => [p[0], p[1]] as XY); const aa = Math.abs(area(q)); if (aa > 1) { polys.push(q); a += aa; } } }
+    if (a > 1) out.push({ bid: b.id, area: a, polys });
+  }
+  return out;
+}
+
+export function derive(doc: Project, /** hovli obodonlashtirilishi bilan */ hovli = true): Derived {
   const fr = frame(doc.origin), ua = projNorm(doc) === 'UA';
   const siteM2 = doc.site ? polyArea(doc.site.rings.map(r => ringLocal(fr, r))) : 0;
   let footprint = 0, gfa = 0, resGfa = 0, greenRoof = 0, solarRoof = 0; const gfaByUse: Record<string, number> = {}, tradeAreas: number[] = [], builtIn: number[] = [], groundN = { yarim: 0, yordamchi: 0 };
@@ -244,13 +261,6 @@ export function derive(doc: Project): Derived {
     // 31.10: koridor koʻpburchagi teshikli (kvartallar — teshik): tashqi halqa ichida, lekin teshikda turgan bino — 0 emas, chegaragacha masofa
     for (const poly of plan.corridors) d = Math.min(d, polyDist(r, poly));
     redLineSocial.push({ bid: b.id, use: b.use, d });
-  }
-  // bino koʻcha koridorida (qizil chiziqlar ichida) — koʻcha siljitilganda qoʻlda chizilgan yoki qoldirilgan binolar
-  const streetOverlap: Derived['streetOverlap'] = [];
-  if (plan.corridors.length) for (const b of doc.buildings) {
-    const r = ringLocal(fr, b.footprint), polys: XY[][] = []; let a = 0;
-    for (const mp of plan.corridors) { let cut: Polygon[] = []; try { cut = polygonClipping.intersection([r] as Polygon, mp as Polygon) as Polygon[]; } catch { cut = []; } for (const poly of cut) for (const ring of poly) { const q = ring.map(p => [p[0], p[1]] as XY); const aa = Math.abs(area(q)); if (aa > 1) { polys.push(q); a += aa; } } }
-    if (a > 1) streetOverlap.push({ bid: b.id, area: a, polys });
   }
   // 543-band: oʻrnatilgan MTM uchun uchastka 29 m²/oʻrin — kvartal hovlisidan (kvartal − binolar dogʻi); sigʻmagan oʻrinlar sanalmaydi
   const inBl = (p: XY, k: { rings: XY[][] }) => { const inR2 = (q: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > q[1]) !== (r[j][1] > q[1]) && q[0] < (r[j][0] - r[i][0]) * (q[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; }; return inR2(p, k.rings[0]) && !k.rings.slice(1).some(h => inR2(p, h)); };
@@ -348,7 +358,7 @@ export function derive(doc: Project): Derived {
     baseHa: base82 / 1e4, v: resNet / (base82 / 1e4), mix: [...byCls].map(([cls, e]) => ({ cls, share: e.a / tot82 })),
   } : null;
   const jobs = jobsFrom(gfaByUse);
-  const yards = doc.settings.yards ? landscape(doc) : [], gb = greenBalance(doc, yards);
+  const yards = hovli && doc.settings.yards ? landscape(doc) : [], gb = greenBalance(doc, yards);
   // 05.11: 90-band — sport majmuasi boʻlsa bolalar, kattalar, sport; chang boʻronli hududda yopiq inshoot boʻlsa xoʻjalik — ikki baravargacha (×0,5)
   const p90 = s.play90 ?? {}, kS = p90.sport ? 0.5 : 1, kD = p90.dust ? 0.5 : 1;
   const playNeed0 = population * (PLAY_NORM.bolalar + PLAY_NORM.kattalar + PLAY_NORM.sport + PLAY_NORM.xojalik);
@@ -359,7 +369,7 @@ export function derive(doc: Project): Derived {
   return { antresol, umnBlocks, umn, housing82,
     resSections, westFacing, westIds, greenRoof, solarRoof, roofBal, roofBoxes: roofBoxL, pv, jobs, yardGreen: gb.yardGreen, yardPlay: gb.yardPlay, greenCounted: gb.counted, greenBase: gb.base, greenShareTotal: gb.share, greenUg: gb.ugGreen, greenSt: gb.stGreen, playSt: gb.stPlay, greenStIn: gb.stIn, greenShareSt: gb.shareSt, greenShareNoUg: gb.shareNoUg, soil: soilOf(doc), soilLoad: (gb.ugGreen + gb.stGreen) * soilOf(doc) * SOIL_RHO, treesOff: yards.reduce((t, y) => t + (y.treesOff ?? 0), 0), yardTrees: gb.trees, yardPave: yards.reduce((t, y) => y.social ? t : t + yardHard(y).pave, 0), yardFire: yards.reduce((t, y) => y.social ? t : t + yardHard(y).fire, 0), yardAlley: yards.reduce((t, y) => y.social ? t : t + yardHard(y).alley, 0), playKids: yards.reduce((t, y) => y.social ? t : y.play.reduce((u, p) => u + (p.kind === 'bolalar' ? p.area : 0), t), 0), playSport: yards.reduce((t, y) => y.social ? t : y.play.reduce((u, p) => u + (p.kind === 'sport' ? p.area : 0), t), 0), playNeed, playGot, playNeed0, playRoof, playComb, playCombSmall, jobsRatio: population > 0 ? jobs / population : 0,
     gfaByUse, apartments, aptSource, aptByRooms, resByFloors, redLineSocial, schoolCap, mtmCap, mtmBuiltIn, mtmPlots, schoolPlots, socialPlots, parkingReq, parkingProv, parkingParts, builtIn, groundN,
-    streetArea: plan.corridorArea, blocks: plan.blocks.length, zoneArea, greenArea, streetOverlap,
+    streetArea: plan.corridorArea, blocks: plan.blocks.length, zoneArea, greenArea, streetOverlap: streetOverlap(doc),
     greenPerPerson: population > 0 ? greenArea / population : 0, greenShare: siteM2 > 0 ? greenArea / siteM2 : 0,
     siteHa, balance: doc.limits?.length ? landBalance(doc) : null, buildings: doc.buildings.length, footprint, gfa, resGfa, resNet, population,
     density: siteHa > 0 ? population / siteHa : 0,

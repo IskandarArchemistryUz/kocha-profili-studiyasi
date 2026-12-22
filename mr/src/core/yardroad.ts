@@ -2,13 +2,14 @@
  * Hovli kirish yoʻli (22.12.2026): koʻchadan avtoturargohgacha haqiqiy yoʻl — binolar orasidagi ochiq oʻtish yoki arka orqali.
  *
  * NORMA: kirish yoʻli 5,5 m (ShNQ 2.07.06-24, 106-band); chiqish chorrahadan ≥ 20 m (ShNQ 2.07.01-23, 414-band; daha burchagi — chorraha deb,
- * TAXMIN). ANDOZA: yoʻl oʻqi binodan ≥ 3,25 m (tor oʻtishda ≥ 2,85 m), chekinish tasmasi boʻylab yurmagani afzal.
+ * TAXMIN). ANDOZA: yoʻl oʻqi binodan ≥ 3,25 m (tor oʻtishda ≥ 2,85 m); joy boʻlsa ≥ 4,25 m — yoʻl cheti bilan devor orasida 1,5 m yoʻlka qoladi;
+ * chekinish tasmasi boʻylab yurmagani afzal.
  */
 import type { XY } from './geo';
 import { dist, inside, ringD, segD } from './parkgeo';
 
 export const ROAD_W = 5.5, EXIT_MIN = 20;
-const HW = ROAD_W / 2, H = 1, FREE = 3.25, TIGHT = HW + 0.1, SEE = HW + 0.15, GATE_MAX = 45, OPEN = 4;
+const HW = ROAD_W / 2, H = 1, FREE = 3.25, TIGHT = HW + 0.1, SEE = HW + 0.15, WALK = HW + 1.5, /** devorga 1 m yaqinlashish narxi, m yoʻlda */ HUG = 6, GATE_MAX = 45, OPEN = 4;
 
 /** yoʻl boshlanishi mumkin boʻlgan joy: pre — shu nuqtagacha tayyor siniq chiziq (oxirgi uchi — boshlanish), cost — boshlangʻich narx, m */
 export interface Src { pre: XY[]; cost: number; exit?: boolean; /** binolar orasidagi tor oʻtish */ tight?: boolean }
@@ -27,18 +28,26 @@ function clr(p: XY, O: Obs[], lim: number): number {
 
 export class YardRoads {
   readonly gates: Src[] = [];
-  private nx: number; private ny: number; private x0: number; private y0: number; private base: Uint8Array; private mul: Float32Array; private hard: Obs[];
+  private nx: number; private ny: number; private x0: number; private y0: number; private base: Uint8Array; private mul: Float32Array; /** binogacha masofa (7 m gacha) */ private room: Float32Array; private hard: Obs[];
   constructor(private block: XY[], A: XY[], hard: XY[][], private street: boolean[]) {
     const b = boxOf(block); this.x0 = b[0]; this.y0 = b[1]; this.nx = Math.ceil((b[2] - b[0]) / H) + 1; this.ny = Math.ceil((b[3] - b[1]) / H) + 1; this.hard = hard.map(ring => ({ ring, b: boxOf(ring) }));
-    this.base = new Uint8Array(this.nx * this.ny); this.mul = new Float32Array(this.nx * this.ny);
+    this.base = new Uint8Array(this.nx * this.ny); this.mul = new Float32Array(this.nx * this.ny); this.room = new Float32Array(this.nx * this.ny);
     for (let k = 0; k < this.base.length; k++) {
       const p = this.at(k); if (!inside(p, block) || ringD(p, block) < 3) continue; const c = clr(p, this.hard, 7); if (c < FREE) continue;
-      this.base[k] = 1; this.mul[k] = (1 + 0.5 * (7 - c) / (7 - FREE)) * (inside(p, A) ? 1 : 1.6);
+      this.base[k] = 1; this.room[k] = c; this.mul[k] = (1 + 0.5 * (7 - c) / (7 - FREE)) * (inside(p, A) ? 1 : 1.6);
     }
     this.findGates();
   }
   private at(k: number): XY { return [this.x0 + (k % this.nx + 0.5) * H, this.y0 + (Math.floor(k / this.nx) + 0.5) * H]; }
   cell(p: XY): number { const i = Math.floor((p[0] - this.x0) / H), j = Math.floor((p[1] - this.y0) / H); return i < 0 || j < 0 || i >= this.nx || j >= this.ny ? -1 : j * this.nx + i; }
+  /** p dan u yoʻnalishda binogacha masofa (lim gacha, bino ichida — 0) */
+  private wall(p: XY, u: XY, lim: number): number {
+    let d = lim; for (const { ring: R, b } of this.hard) {
+      if (p[0] < b[0] - d || p[0] > b[2] + d || p[1] < b[1] - d || p[1] > b[3] + d) continue; if (inside(p, R)) return 0;
+      for (let i = 0; i < R.length; i++) { const a = R[i], q = R[(i + 1) % R.length], ex = q[0] - a[0], ey = q[1] - a[1], den = u[0] * ey - u[1] * ex; if (Math.abs(den) < 1e-9) continue; const x = a[0] - p[0], y = a[1] - p[1], t = (x * ey - y * ex) / den, k = (x * u[1] - y * u[0]) / den; if (t >= 0 && t < d && k >= 0 && k <= 1) d = t; }
+    }
+    return d;
+  }
   /** koʻcha qirralaridan ichkariga tik kirishlar: tor oʻtishda (6 m) aynan oʻrtasidan */
   private findGates(): void {
     const B = this.block, n = B.length, c = B.reduce((s, p, i) => { const q = B[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) < 0 ? -1 : 1;
@@ -47,9 +56,9 @@ export class YardRoads {
       const pt = (t: number, s: number): XY => [a[0] + u[0] * t + v[0] * s, a[1] + u[1] * t + v[1] * s], seen = new Set<number>();
       const go = (t0: number): void => {
         // tor oʻtish: chap va oʻngdagi devorlar oʻrtasiga
-        let t = t0, tight = false; for (let s = 1; s <= 24; s += 1) { const p = pt(t, s); if (clr(p, this.hard, 3) >= 3) continue; const side = (k: number) => { let w = 0; while (w < 6 && clr(pt(t + k * w, s), this.hard, 1) > 0.02) w += 0.05; return w; }, l = side(-1), r = side(1); if (l < 6 && r < 6 && l + r >= 2 * TIGHT) { t += (r - l) / 2; tight = true; break; } if (l + r < 2 * TIGHT) return; }
+        let t = t0, tight = false; for (let s = 1; s <= 24; s += 1) { const p = pt(t, s); if (clr(p, this.hard, 3) >= 3) continue; const l = this.wall(p, [-u[0], -u[1]], 6), r = this.wall(p, u, 6); if (l < 6 && r < 6 && l + r >= 2 * TIGHT) { t += (r - l) / 2; tight = true; break; } if (l + r < 2 * TIGHT) return; }
         if (t < g || t > L - g) return; const key = Math.round(t * 5); if (seen.has(key)) return; seen.add(key);
-        for (let s = 0.5; s <= GATE_MAX; s += 0.5) { const p = pt(t, s); if (!inside(p, B)) return; const d = clr(p, this.hard, OPEN); if (d < TIGHT) return; if (s >= 5 && d >= OPEN - 0.01 && this.base[this.cell(p)]) { this.gates.push({ pre: [pt(t, 0), p], cost: s, exit: true, tight }); return; } }
+        let near = WALK; for (let s = 0.5; s <= GATE_MAX; s += 0.5) { const p = pt(t, s); if (!inside(p, B)) return; const d = clr(p, this.hard, WALK); if (d < TIGHT) return; near = Math.min(near, d); if (s >= 5 && d >= OPEN - 0.01 && this.base[this.cell(p)]) { this.gates.push({ pre: [pt(t, 0), p], cost: s + HUG * (WALK - near), exit: true, tight }); return; } }
       };
       for (let t = g; t <= L - g + 1e-6; t += 1) go(t);
     };
@@ -76,34 +85,35 @@ export class YardRoads {
    * p dan u yoʻnalishda toʻgʻri yoʻl: koʻchagacha (60–90° burchakda, daha burchagidan ≥ 20 m) yoki mavjud yoʻl chetigacha (to).
    * max — undan uzuni kerak emas; exit — koʻchaga yangi chiqish mumkinmi.
    */
-  ray(p: XY, u: XY, lots: XY[][], to: Side[], max = 60, exit = true): { e: XY; len: number; /** tutashgan qirra yoʻnalishi */ w: XY; street: boolean } | null {
+  ray(p: XY, u: XY, lots: XY[][], to: Side[], max = 60, exit = true): { e: XY; len: number; /** devorga yaqinlik uchun qoʻshimcha narx, m */ hug: number; street: boolean } | null {
     const B = this.block, n = B.length; let len = max, at: { a: XY; b: XY; i: number; lot: number } | null = null;
     const hitS = (a: XY, b: XY, i: number, lot: number) => { const ex = b[0] - a[0], ey = b[1] - a[1], den = u[0] * ey - u[1] * ex; if (Math.abs(den) < 1e-9) return; const t = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / den, s = ((a[0] - p[0]) * u[1] - (a[1] - p[1]) * u[0]) / den; if (t > 0.5 && t < len && s >= 0 && s <= 1) { len = t; at = { a, b, i, lot }; } };
     for (let i = 0; i < n; i++) hitS(B[i], B[(i + 1) % n], i, -1); for (const s of to) hitS(s.a, s.b, -1, s.lot);
     const h = at as { a: XY; b: XY; i: number; lot: number } | null; if (!h) return null; const street = h.i >= 0; if (street && (!exit || this.street[h.i] === false)) return null;
     const e: XY = [p[0] + u[0] * len, p[1] + u[1] * len], w = unit(h.a, h.b), g = street ? EXIT_MIN + 0.05 : 3; if (Math.abs(w[0] * u[0] + w[1] * u[1]) > 0.5 || dist(e, h.a) < g || dist(e, h.b) < g) return null;
-    const L = lots.filter((_, i) => i !== h.lot).map(ring => ({ ring, b: boxOf(ring) }));
-    for (let t = 0; t <= len; t += 0.5) { const q: XY = [p[0] + u[0] * t, p[1] + u[1] * t]; if (clr(q, this.hard, TIGHT) < TIGHT || (L.length && clr(q, L, SEE) < SEE)) return null; }
-    return { e, len, w, street };
+    const L = lots.filter((_, i) => i !== h.lot).map(ring => ({ ring, b: boxOf(ring) })), T = lots[h.lot];   // T — tutashadigan turargoh: chetigacha tashqaridan keladi
+    let near = WALK; for (let t = 0; t <= len; t += 0.5) { const q: XY = [p[0] + u[0] * t, p[1] + u[1] * t]; near = Math.min(near, clr(q, this.hard, near)); if (near < TIGHT || (L.length && clr(q, L, SEE) < SEE) || (T && t < len - 0.3 && inside(q, T))) return null; }
+    return { e, len, hug: HUG * (WALK - near), street };
   }
   /** bitta burilishli yoʻl: koʻchadan tik kirib, p ga u oʻqi boʻylab keladi */
   ell(g: Src, p: XY, u: XY, lots: XY[][]): { pts: XY[]; len: number } | null {
     const e = g.pre[0], G = dist(e, g.pre[1]), v = unit(e, g.pre[1]), den = v[0] * u[1] - v[1] * u[0]; if (Math.abs(den) < 0.35) return null; const dx = p[0] - e[0], dy = p[1] - e[1], s = (dx * u[1] - dy * u[0]) / den, t = (dx * v[1] - dy * v[0]) / den; if (s < 4 || t < 2) return null;
     const x: XY = [e[0] + v[0] * s, e[1] + v[1] * s], pts = [e, x, p]; if (!smooth(pts)) return null; const L = lots.map(ring => ({ ring, b: boxOf(ring) }));
-    for (const [a, d, l] of [[e, v, s], [p, u, t]] as [XY, XY, number][]) for (let k = 0; k <= l; k += 0.5) { const q: XY = [a[0] + d[0] * k, a[1] + d[1] * k], r = a === e && k <= G ? TIGHT : 3; if (clr(q, this.hard, r) < r - 1e-6 || (!(a === p && k < SEE) && clr(q, L, SEE) < SEE - 1e-6)) return null; }
+    for (const [a, d, l] of [[e, v, s], [p, u, t]] as [XY, XY, number][]) for (let k = 0; k <= l; k += 0.5) { const q: XY = [a[0] + d[0] * k, a[1] + d[1] * k], r = a === e && k <= G ? TIGHT : WALK; if (clr(q, this.hard, r) < r - 1e-6 || (!(a === p && k < SEE) && clr(q, L, SEE) < SEE - 1e-6)) return null; }
     return { pts, len: s + t };
   }
-  /** a–b kesma boʻylab yoʻl sigʻadimi (yon tomonlarda zaxira bilan) */
-  private see(a: XY, b: XY, lots: Obs[]): boolean {
+  /** a–b kesma boʻylab yoʻl sigʻadimi: oʻqi binodan kamida c m */
+  private see(a: XY, b: XY, lots: Obs[], c = 3): boolean {
     const l = dist(a, b), k = Math.max(1, Math.ceil(l / 0.5));
-    for (let i = 0; i <= k; i++) { const p: XY = [a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k]; if (clr(p, this.hard, 3) < 3 - 1e-6 || clr(p, lots, SEE) < SEE - 1e-6 || !inside(p, this.block) || ringD(p, this.block) < HW) return false; }
+    for (let i = 0; i <= k; i++) { const p: XY = [a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k]; if (clr(p, this.hard, c) < c - 1e-6 || clr(p, lots, SEE) < SEE - 1e-6 || !inside(p, this.block) || ringD(p, this.block) < HW) return false; }
     return true;
   }
   /** maydondan yoʻl: koʻchadan (yoki tarmoqdan) q orqali p gacha siniq chiziq */
   path(F: Field, q: XY, p: XY, lots: XY[][]): { pts: XY[]; src: Src } | null {
-    let k = this.cell(q); if (k < 0 || !isFinite(F.D[k])) return null; const s = F.from[F.src[k]], mid: XY[] = [q]; while (F.par[k] >= 0) { k = F.par[k]; mid.push(this.at(k)); } mid.pop(); mid.push(s.pre[s.pre.length - 1]); mid.reverse();
+    let k = this.cell(q); if (k < 0 || !isFinite(F.D[k])) return null; const s = F.from[F.src[k]], mid: XY[] = [q], C = [this.room[k]]; while (F.par[k] >= 0) { k = F.par[k]; mid.push(this.at(k)); C.push(this.room[k]); } mid.pop(); mid.push(s.pre[s.pre.length - 1]); mid.reverse(); C.reverse();
     const L = lots.map(ring => ({ ring, b: boxOf(ring) })), out: XY[] = [mid[0]];
-    for (let i = 0; i < mid.length - 1;) { let j = mid.length - 1; while (j > i + 1 && !this.see(mid[i], mid[j], L)) j--; out.push(mid[j]); i = j; }
+    // toʻgʻrilangan boʻlak binoga maydondagi yoʻldan yaqinroq kelmaydi (joy boʻlsa — WALK)
+    for (let i = 0; i < mid.length - 1;) { let j = mid.length - 1; while (j > i + 1 && !this.see(mid[i], mid[j], L, Math.max(3, Math.min(WALK, ...C.slice(i, j + 1).map(x => x - 0.3))))) j--; out.push(mid[j]); i = j; }
     const all = [...s.pre.slice(0, -1), ...out, p], pts = all.filter((x, i) => !i || dist(x, all[i - 1]) > 0.05);
     // bir chiziqdagi va juda yaqin nuqtalar
     for (let i = 1; i < pts.length - 1;) { if (segD(pts[i], pts[i - 1], pts[i + 1]) < 0.15) pts.splice(i, 1); else i++; }

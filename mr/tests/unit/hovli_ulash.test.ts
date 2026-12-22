@@ -10,7 +10,8 @@ import { derive } from '../../src/core/derive';
 import { blankProject, type Garage, type Project } from '../../src/core/doc';
 import { exportJSON, importJSON } from '../../src/storage/db';
 import { apply } from '../../src/core/commands';
-import { landscape } from '../../src/core/landscape';
+import { landscape, landscapeCached } from '../../src/core/landscape';
+import { repairGen } from '../../src/core/normfix';
 import { frame, type XY } from '../../src/core/geo';
 import { RULES } from '../../src/norms/rules';
 import { hit, inR, ringD } from './parkyol_check';
@@ -81,5 +82,19 @@ describe('hovli rejasi: turargohlar orasidagi joy hovlida qoladi', () => {
     // chapda va oʻngda bittadan turargoh, oralig‘i 70 m
     const e = apply(x.d, { type: 'updateGarage', id: x.g.id, patch: { spaces: 20, stalls: [...row(12, 62, 10), ...row(123, 62, 10)], aisles: [G(R(12, 56, 37, 62)), G(R(123, 56, 148, 62))] } } as never), y = landscape(e).filter(q => !q.z)[0];
     const at: XY = [80, 65], on = y.green.some(p => inR(at, p[0]) && !p.slice(1).some(h => inR(at, h))) || y.play.some(q => inR(at, q.ring)) || y.paths.some(p => inR(at, p[0])); expect(on).toBe(true);
+  }, 30_000);
+});
+
+/** egasi (10.12): «Yengil bolsin ogirlashib ketmasin» — hovli obodonlashtirilishi generatsiyada bir marta, tayyor avtoturargoh bilan hisoblanadi */
+describe('yengillik: garaj oʻlchamidan oldin hovli hisoblanmaydi', () => {
+  it('sizeGarage: talab toʻliq hisobniki bilan bir xil, hovli esa hisoblanmagan', () => {
+    const x = mk(), S = sizeGarage(x.d, x.g, { A: x.A, levels: 1, fit: true })!;
+    expect(x.d.settings.yards).toBe(true); expect(landscapeCached(x.d)).toBeNull(); expect(S.patch!.need).toBe(derive(x.d).parkingReq);
+  }, 30_000);
+  it('repairGen: koʻcha koridoridagi avtomatik bino olinadi, hovli esa hisoblanmagan', () => {
+    const x = mk(), G = (p: XY) => x.fr.toGeo(p), d = apply(x.d, { type: 'addStreet', axis: [G([8, -40]), G([8, 170])], profile: 'otish-8' } as never);
+    expect(derive(d).streetOverlap.map(o => o.bid).sort()).toEqual([x.d.buildings[0].id, x.d.buildings[2].id].sort());
+    const e = { ...d, settings: { ...d.settings } }, r = repairGen({ ...e, garages: [...e.garages] }); expect(r.removed).toBe(2); expect(r.doc.buildings.map(b => b.id)).toEqual([x.d.buildings[1].id, x.d.buildings[3].id]);
+    expect(landscapeCached(r.doc)).toBeNull();
   }, 30_000);
 });

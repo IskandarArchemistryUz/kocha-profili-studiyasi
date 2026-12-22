@@ -23,8 +23,8 @@ export interface YardFitAsk {
 export interface YardFit { P: YardLot | null; need: number | null; notes: string[] }
 
 /** joylar hovlining shuncha ulushida; 30-jadval masofasiga zaxira, m (reja aniq geometriyada, 0,2 m — chizma yaxlitlashi uchun); jadvalda yoʻq toʻsiqdan masofa, m (ANDOZA) */
-export const YARD_SHARE = 0.35;
-const SPARE = 0.2, PLAIN = 3, num = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
+export const YARD_SHARE = 0.35, SPARE = 0.2;
+const PLAIN = 3, num = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 
 export function fitYard(q: YardFitAsk): YardFit {
   const M = PARK_MOD[q.mod], intl = q.norms === 'intl', need = q.parts ? sumNeed(q.parts) : null, notes: string[] = [];

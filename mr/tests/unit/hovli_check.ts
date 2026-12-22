@@ -85,3 +85,27 @@ export function checkYard(y: YardIn, P: YardPlan, mainW = 5.4): Record<string, s
   const m2 = (area(y.block) - y.blds.reduce((t, b) => t + area(b.ring), 0)) / S.length; if (m2 < 25) bad.yer = `${m2.toFixed(1)} m²/joy`;
   return bad;
 }
+
+/** p dan n yoʻnalishda binogacha masofa (lim gacha) */
+const toWall = (p: XY, n: XY, hard: XY[][], lim: number) => { let d = 0; while (d < lim && !hard.some(r => inR([p[0] + n[0] * d, p[1] + n[1] * d], r))) d += 0.05; return d; };
+/**
+ * Yoʻl chetining bino devoriga 1,4 m dan yaqin oʻtgan uzunligi, m — faqat joy yetarli boʻlganda (binolar orasi 8,5 m dan keng: 5,5 m yoʻl va ikki tomonda
+ * 1,5 m yoʻlka sigʻadi). Tor oʻtish va uning ikki ogʻzidagi 4 m hisobga kirmaydi.
+ */
+export function hugs(y: YardIn, P: YardPlan): number {
+  const hard = y.blds.filter(b => !b.pass).map(b => b.ring), tor: XY[] = [], bad: XY[] = [];
+  P.ways.forEach((w, k) => w.forEach((a, i) => {
+    const b = w[(i + 1) % w.length], l = dist(a, b); if (l < 0.5) return; const u: XY = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], c = cen(w), s = u[1] * (c[0] - a[0]) - u[0] * (c[1] - a[1]) > 0 ? -1 : 1, n: XY = [u[1] * s, -u[0] * s];
+    for (let t = 0.25; t < l; t += 0.5) {
+      const p: XY = [a[0] + u[0] * t, a[1] + u[1] * t], o: XY = [p[0] + n[0] * 0.1, p[1] + n[1] * 0.1]; if (!inR(p, y.block) || P.ways.some((q, j) => j !== k && inR(o, q))) continue;
+      if (Math.min(...hard.map(r => ringD(p, r))) >= 1.4) continue; const wide = toWall(p, n, hard, 8) + toWall(p, [-n[0], -n[1]], hard, 12); (wide < 8.5 ? tor : bad).push(p);
+    }
+  }));
+  return bad.filter(p => !tor.some(q => dist(p, q) < 4)).length / 2;
+}
+/** bir-biriga tutash ikki uzun (≥ 8 m) yoʻl orasidagi 0,5–8° li sinish — toʻgʻri yoʻl oʻrniga qiyshiq yoʻl */
+export function kinks(P: YardPlan): number {
+  const L = P.ways.filter(w => w.length === 4).map(w => { const a = dist(w[0], w[1]), b = dist(w[1], w[2]), [p, q] = a >= b ? [w[0], w[1]] : [w[1], w[2]]; return { w, l: Math.max(a, b), a: Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI }; }).filter(x => x.l >= 8); let n = 0;
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const d = Math.abs(((L[i].a - L[j].a) % 180 + 270) % 180 - 90); if (d > 0.5 && d < 8 && minD(L[i].w, L[j].w) < 0.3) n++; }
+  return n;
+}

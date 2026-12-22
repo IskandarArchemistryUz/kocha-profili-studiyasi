@@ -15,7 +15,7 @@
 import type { XY } from './geo';
 import type { ParkModule } from './parking';
 import { COL_MAX } from './mlpark';
-import { cen, dist, hitT, inRing, inside } from './parkgeo';
+import { cen, dist, hitT, inRing, inside, ringD } from './parkgeo';
 import { modOf, roundCorners, type Mod } from './openlot';
 import { EXIT_MIN, ROAD_W, roadBand, YardRoads, type Field, type Side, type Src } from './yardroad';
 
@@ -26,7 +26,7 @@ export interface YardLot { n: number; /** 30-jadval ustuni */ col: number; stall
 const RING = 6, WALL = 3, GAP = 2, STUB = 6, EPS = 1e-3;
 /** tanlov narxi, m² asfaltda: joy, kirish yoʻli metri, boshi berk yoʻlakdagi joy, har turargoh, har yangi koʻcha chiqishi (m) */
 const V_STALL = 150, V_ROAD = 8, V_DEAD = 20, V_LOT = 400, V_EXIT = 50;
-const LOTS_MAX = 6, BEAM = 3, EXITS_MAX = 3, RUN_MIN = 3;
+const LOTS_MAX = 6, BEAM = 3, EXITS_MAX = 3, RUN_MIN = 3, /** yoʻlak davomidagi toʻgʻri yoʻl, koʻpi bilan, m */ RAY_MAX = 150;
 type Iv = [number, number];
 
 /** p–q qirradan r masofagacha boʻlgan soha [v1, v2] tasmada egallaydigan u oraligʻi */
@@ -66,11 +66,13 @@ function stallAt(M: Mod, us: number, ve: number, side: number, s: number): XY[] 
   const dv = Math.min(...P.map(q => side * q[1])); return P.map(q => [s > 0 ? us + q[0] : us + M.p - q[0], ve + q[1] - side * dv]);
 }
 
+/** tasma kaliti (1 sm aniqlikda) */
+const slot = (v: number, h: number, col: number): number => (Math.round(v * 100) + 1e6) * 1e6 + Math.round(h * 100) * 8 + col + 1;
 interface Taken { rect: XY[]; r: number }
 interface Lane { a: number; b: number; exA: boolean; exB: boolean }
 /** Yoʻnalish: U — yoʻlak boʻylab, V — unga tik; boʻsh oraliqlar aniq geometriya bilan (toʻr emas) */
 class Dir {
-  U: XY; V: XY; A: XY[]; O: { ring: XY[]; buf: (c: number) => number }[]; lo: { v: number; o: number }[] = []; hi: { v: number; o: number }[] = []; v0: number; v1: number; private u0: number; private u1: number; private memo = new Map<number, Iv[]>(); private lanes = new Map<number, Lane[]>(); private B: XY[]; private H: XY[][];
+  U: XY; V: XY; A: XY[]; O: { ring: XY[]; buf: (c: number) => number }[]; lo: { v: number; o: number }[] = []; hi: { v: number; o: number }[] = []; v0: number; v1: number; private u0: number; private u1: number; private memo = new Map<number, Iv[]>(); private cut = new WeakMap<object, Map<number, Iv[]>>(); private lanes = new Map<number, Lane[]>(); private B: XY[]; private H: XY[][];
   constructor(ang: number, A: XY[], obs: YardObs[], block: XY[], private street: boolean[]) {
     this.U = [Math.cos(ang), Math.sin(ang)]; this.V = [-this.U[1], this.U[0]]; this.A = A.map(p => this.loc(p)); this.O = obs.map(o => ({ ring: o.ring.map(p => this.loc(p)), buf: o.buf })); this.B = block.map(p => this.loc(p)); this.H = obs.filter(o => !o.pass).map(o => o.ring.map(p => this.loc(p)));
     const us = this.A.map(p => p[0]), vs = this.A.map(p => p[1]); this.u0 = Math.min(...us); this.u1 = Math.max(...us); this.v0 = Math.min(...vs); this.v1 = Math.max(...vs);
@@ -83,7 +85,7 @@ class Dir {
   box(u0: number, v0: number, u1: number, v1: number): XY[] { return [this.glob(u0, v0), this.glob(u1, v0), this.glob(u1, v1), this.glob(u0, v1)]; }
   /** [v, v + h] tasmaning kontur ichidagi, binolardan uzoq qismi: col ≥ 0 — joylar (30-jadval), −1 — yoʻlak */
   free(v: number, h: number, col: number): Iv[] {
-    const key = (Math.round(v * 100) + 1e6) * 1e6 + Math.round(h * 100) * 8 + col + 1, m = this.memo.get(key); if (m) return m;
+    const key = slot(v, h, col), m = this.memo.get(key); if (m) return m;
     const v2 = v + h, bl: Iv[] = [], n = this.A.length; for (let i = 0; i < n; i++) { const c = capU(this.A[i], this.A[(i + 1) % n], 0, v, v2); if (c) bl.push(c); }
     for (const o of this.O) { const r = col < 0 ? WALL : o.buf(col); if (!isFinite(r)) { this.memo.set(key, []); return []; } for (let i = 0; i < o.ring.length; i++) { const c = capU(o.ring[i], o.ring[(i + 1) % o.ring.length], r, v, v2); if (c) bl.push(c); } }
     const out = gaps(this.u0, this.u1, bl).filter(([a, b]) => { const p: XY = [(a + b) / 2, v + h / 2]; return inside(p, this.A) && !this.O.some(o => inside(p, o.ring)); });
@@ -103,11 +105,12 @@ class Dir {
     for (const t of T) for (let i = 0; i < t.ring.length; i++) { const c = capU(t.ring[i], t.ring[(i + 1) % t.ring.length], 0, v - w, v + w); if (c && (s < 0 ? c[0] < u && c[1] > L.a : c[1] > u && c[0] < L.b)) return Infinity; }
     return s < 0 ? u - L.a : L.b - u;
   }
-  /** oldingi turargoh va yoʻllar band qilgan joylarsiz */
+  /** oldingi turargoh va yoʻllar band qilgan joylarsiz (bir xil T uchun natija eslab qolinadi: andozalar bir xil tasmalarni koʻp soʻraydi) */
   open(v: number, h: number, col: number, T: { ring: XY[]; r: number }[]): Iv[] {
-    const f = this.free(v, h, col); if (!T.length || !f.length) return f; const bl: Iv[] = [];
+    const f = this.free(v, h, col); if (!T.length || !f.length) return f; let M = this.cut.get(T); if (!M) this.cut.set(T, M = new Map()); const key = slot(v, h, col), m = M.get(key); if (m) return m; const bl: Iv[] = [];
     for (const t of T) for (let i = 0; i < t.ring.length; i++) { const c = capU(t.ring[i], t.ring[(i + 1) % t.ring.length], t.r, v, v + h); if (c) bl.push(c); }
-    return bl.length ? f.flatMap(([a, b]) => gaps(a, b, bl.filter(x => x[1] > a && x[0] < b))).filter(([a, b]) => !T.some(t => inside([(a + b) / 2, v + h / 2], t.ring))) : f;
+    const out = bl.length ? f.flatMap(([a, b]) => gaps(a, b, bl.filter(x => x[1] > a && x[0] < b))).filter(([a, b]) => !T.some(t => inside([(a + b) / 2, v + h / 2], t.ring))) : f;
+    M.set(key, out); return out;
   }
 }
 
@@ -194,15 +197,15 @@ export class Yard {
     }
     return best;
   }
-  /** nomzoddan shakllar; ends — yoʻlga ulangan uchlar (bitta yoʻlakda) */
-  private build(c: Cand, rem: number, ends: Set<number>, X: Taken[]): Lot {
+  /** nomzoddan shakllar; ends — yoʻlga ulangan uchlar (bitta yoʻlakda), way — kirish yoʻli uzunligi */
+  private build(c: Cand, rem: number, ends: Set<number>, X: Taken[], way = 0): Lot {
     const { M, ext } = this, { d, T, v0, g, i, j } = c, p = M.p, loop = T.m > 1, e = this.pad(T), x0 = g + i * p - e, x1 = g + j * p + e, vb = v0 + T.aisles[0], vt = v0 + T.aisles[T.m - 1] + M.A;
     const ways: XY[][] = [], turns: XY[][] = [], islands: XY[][] = [], cells: { k: number; t: number; q: XY[]; out: number }[] = [], skip = new Set<string>(); let dead = 0;
     for (const a of T.aisles) ways.push(d.box(x0, v0 + a, x1, v0 + a + M.A));
     if (loop) for (const u of [x0, x1 - RING]) ways.push(d.box(u, vb, u + RING, vt));
-    // boshi berk uch: 10 m dan uzun boʻlsa — aylanib olish joyi (joysiz tomonda, boʻlmasa oxirgi joy oʻrnida)
+    // boshi berk uch: kirish yoʻli bilan birga 10 m dan uzun boʻlsa — aylanib olish joyi (joysiz tomonda, boʻlmasa oxirgi joy oʻrnida)
     if (!loop) for (const s of [-1, 1]) {
-      if (ends.has(s)) continue; dead++; if (x1 - x0 <= 10) continue; const u = s < 0 ? x0 : x1 - 3, bare = T.rows.length < 2, vf = T.rows[0].side < 0 ? vt : vb - M.d;
+      if (ends.has(s)) continue; dead++; if (way + x1 - x0 <= 10) continue; const u = s < 0 ? x0 : x1 - 3, bare = T.rows.length < 2, vf = T.rows[0].side < 0 ? vt : vb - M.d;
       if (bare && holds(d.open(vf, M.d, -1, X.map(t => ({ ring: t.rect.map(z => d.loc(z)), r: t.r }))), u, u + 3)) { const q = d.box(u, vf, u + 3, vf + M.d); ways.push(q); turns.push(q); continue; }
       const t = s < 0 ? i : j - 1, k = T.rows.findIndex((_, r) => c.on[r][t]); if (k < 0) continue; const r = T.rows[k], q = d.box(g + t * p, v0 + r.v, g + (t + 1) * p, v0 + r.v + M.d); skip.add(`${k}|${t}`); ways.push(q); turns.push(q);
     }
@@ -230,35 +233,38 @@ export class Yard {
     const R = this.roads, lots: Lot[] = [], bands: { pts: XY[]; q: XY[][] }[] = [], exits: XY[] = [], sides: Side[] = []; let src: Src[] = R.gates, taken: Taken[] = [], n = 0, val = 0, next: Cand[] = [c0], len = 0;
     /** yangi chiqish — faqat avvalgisidan 15 m naridan va EXITS_MAX gacha */
     const gates = (): Src[] => exits.length >= EXITS_MAX ? [] : R.gates.filter(g => exits.every(e => dist(e, g.pre[0]) >= 15)).map(g => ({ ...g, cost: g.cost + (exits.length ? V_EXIT : 0) }));
+    const band = (h: Link) => roadBand(h.pts, h.exit ? R.edgeDir(h.pts[0]) : undefined), { block } = this.q;
+    /** yoʻl burilishlarining tashqi uchi ham daha ichida */
+    const fits = (h: Link) => band(h).every(q => q.every(p => inside(p, block) || ringD(p, block) < 0.05));
     /** eng arzon ulanish: toʻgʻri, bitta burilishli yoki maydon boʻyicha (burilishlari sigʻadigani) */
     const link = (F: Field, G: Src[], P: Port[], rects: XY[][]): Link | null => {
       const O: { k: number; get: () => Link | null }[] = [], past = rects.slice(0, -1);
       for (const q of P) {
-        const w = q.end && this.M.A < ROAD_W ? 0.5 : 1, pin: XY = [q.p[0] - q.u[0] * w, q.p[1] - q.u[1] * w], side = q.end ? 0 : 5, k = R.cost(F, q.q) + STUB + side + 8, r = R.ray(q.p, q.u, past, sides, 60, exits.length < EXITS_MAX && exits.every(e => dist(e, q.p) > 10));
+        const w = q.end && this.M.A < ROAD_W ? 0.5 : 1, pin: XY = [q.p[0] - q.u[0] * w, q.p[1] - q.u[1] * w], side = q.end ? 0 : 5, k = R.cost(F, q.q) + STUB + side + 8, r = R.ray(q.p, q.u, past, sides, RAY_MAX, exits.length < EXITS_MAX && exits.every(e => dist(e, q.p) > 10));
         if (isFinite(k)) O.push({ k, get: () => { const h = R.path(F, q.q, pin, rects); return h && { pts: h.pts, port: q, cost: k, exit: !!h.src.exit }; } });
-        if (r) { const c = r.len + side + (exits.length && r.street ? V_EXIT : 0), e: XY = r.street ? r.e : [r.e[0] + q.u[0], r.e[1] + q.u[1]]; O.push({ k: c, get: () => ({ pts: [e, pin], port: q, cost: c, exit: r.street }) }); }
+        if (r) { const c = r.len + r.hug + side + (exits.length && r.street ? V_EXIT : 0), e: XY = r.street ? r.e : [r.e[0] + q.u[0], r.e[1] + q.u[1]]; O.push({ k: c, get: () => ({ pts: [e, pin], port: q, cost: c, exit: r.street }) }); }
         for (const g of G) { const h = R.ell(g, q.p, q.u, past); if (h) { const c = h.len + g.cost - dist(g.pre[0], g.pre[1]) + side + 4; O.push({ k: c, get: () => ({ pts: [...h.pts.slice(0, 2), pin], port: q, cost: c, exit: true }) }); } }
       }
-      for (const o of O.sort((x, y) => x.k - y.k)) { const h = o.get(); if (h) return h; } return null;
+      for (const o of O.sort((x, y) => x.k - y.k)) { const h = o.get(); if (h && fits(h)) return h; } return null;
     };
     const lay = (h: Link) => {
-      const q = roadBand(h.pts, h.exit ? R.edgeDir(h.pts[0]) : undefined); bands.push({ pts: h.pts, q }); let s = 0; for (let i = 1; i < h.pts.length; i++) { const l = dist(h.pts[i - 1], h.pts[i]); if (s + l > 11) { const z = q[i - 1]; sides.push({ a: z[0], b: z[1], lot: -1 }, { a: z[3], b: z[2], lot: -1 }); } s += l; } len += s; if (h.exit) exits.push(h.pts[0]);
+      const q = band(h); bands.push({ pts: h.pts, q }); let s = 0; for (let i = 1; i < h.pts.length; i++) { const l = dist(h.pts[i - 1], h.pts[i]); if (s + l > 11) { const z = q[i - 1]; sides.push({ a: z[0], b: z[1], lot: -1 }, { a: z[3], b: z[2], lot: -1 }); } s += l; } len += s; if (h.exit) exits.push(h.pts[0]);
     };
     while (next.length && lots.length < LOTS_MAX) {
       let c: Cand | null = null, h: Link | null = null, L0: Lot | null = null, rects: XY[][] = [], ports: Port[] = [];
       for (const x of next) { L0 = this.build(x, want - n, new Set([-1, 1]), taken); if (L0.stalls.length < RUN_MIN) continue; rects = [...lots.map(l => l.rect), L0.rect]; ports = this.ports(x); h = link(R.field(src, rects), src.filter(g => g.exit), ports, rects); if (h) { c = x; break; } }
       if (!c || !h || !L0) break;
-      const ends = new Set<number>(h.port.end ? [h.port.end] : []), was = taken, b0 = bands.length, s0 = sides.length, e0 = exits.length; lay(h); let cost = h.cost;
+      const ends = new Set<number>(h.port.end ? [h.port.end] : []), was = taken, b0 = bands.length, s0 = sides.length, e0 = exits.length, l0 = len; lay(h); const way = len - l0; let cost = h.cost;
       // bitta yoʻlak: ikkinchi uchini ham yoʻlga ulash (berk qolmasin) — arzon boʻlsa
       if (c.T.m === 1) for (const s of [-1, 1]) {
         if (ends.has(s)) continue; const G = gates(), h2 = link(R.field([...G, ...src.filter(x => !x.exit), ...this.tees(bands)], rects), G, ports.filter(q => q.end === s), rects);
         if (h2 && (this.M.deg !== 90 || V_ROAD * h2.cost < V_DEAD * L0.stalls.length + V_STALL)) { lay(h2); ends.add(s); cost += h2.cost; }
       }
       if (c.T.m === 1 && this.M.deg !== 90 && ends.size < 2) { bands.length = b0; sides.length = s0; exits.length = e0; break; }
-      const L = c.T.m === 1 ? this.build(c, want - n, ends, was) : L0, me = lots.length; lots.push(L); n += L.stalls.length; for (const [a, b] of L.sides) sides.push({ a, b, lot: me });
+      const L = c.T.m === 1 ? this.build(c, want - n, ends, was, way) : L0, me = lots.length; lots.push(L); n += L.stalls.length; for (const [a, b] of L.sides) sides.push({ a, b, lot: me });
       val += V_STALL * L.stalls.length - V_LOT - V_ROAD * cost - V_DEAD * L.dead - L.paved - L.stalls.length * this.M.d * this.M.p;
       if (n >= want) break;
-      taken = [...lots.map(l => ({ rect: l.rect, r: GAP })), ...bands.flatMap(b => b.q.map(q => ({ rect: q, r: 1 })))];
+      taken = [...lots.flatMap(l => [{ rect: l.rect, r: GAP }, ...l.turns.map(q => ({ rect: q, r: 1 }))]), ...bands.flatMap(b => b.q.map(q => ({ rect: q, r: 1 })))];
       src = [...gates(), ...this.tees(bands), ...(c.T.m > 1 ? ports.map(x => ({ pre: [x.p, x.q], cost: STUB })) : [])];
       next = this.cands(col, want - n, R.field(src, lots.map(l => l.rect)), taken, lots, sides, exits.length, 2);
     }

@@ -9,13 +9,14 @@ import * as fs from 'node:fs';
 import type { XY } from '../../src/core/geo';
 import { RES30 } from '../../src/core/mlpark';
 import { yardLot, type YardLot } from '../../src/core/yardlot';
-import { checkYard, type YardIn } from './hovli_check';
+import { SPARE } from '../../src/core/yardfit';
+import { checkYard, hugs, kinks, type YardIn } from './hovli_check';
 
 const Y = JSON.parse(fs.readFileSync(new URL('../fixtures/parkovka/hovli.json', import.meta.url), 'utf8')) as YardIn[];
 const area = (r: XY[]) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
 /** joylar hovlining koʻpi bilan 35 % ida (joyga 21,25 m²) */
 const capOf = (y: YardIn) => Math.floor((area(y.A) - y.blds.reduce((t, b) => t + area(b.ring), 0)) * 0.35 / 21.25);
-const plan = (y: YardIn, o: Partial<Parameters<typeof yardLot>[0]> = {}): YardLot | null => yardLot({ block: y.block, A: y.A, obs: y.blds.map(b => ({ ring: b.ring, buf: c => RES30[c] + 0.5, ...(b.pass ? { pass: true } : {}) })), mod: 'p90', want: Math.min(y.need, capOf(y)), ...o });
+const plan = (y: YardIn, o: Partial<Parameters<typeof yardLot>[0]> = {}): YardLot | null => yardLot({ block: y.block, A: y.A, obs: y.blds.map(b => ({ ring: b.ring, buf: c => RES30[c] + SPARE, ...(b.pass ? { pass: true } : {}) })), mod: 'p90', want: Math.min(y.need, capOf(y)), ...o });
 const all = Y.map(y => { const P = plan(y); return { y, P, bad: P ? checkYard(y, P) : { 'joy yoʻq': 'reja chiqmadi' } as Record<string, string> }; });
 const fails = (k: string) => all.filter(x => x.bad[k]).map(x => `${x.y.id}: ${x.bad[k]}`);
 
@@ -30,6 +31,8 @@ describe('Hovlidagi ochiq joylar: 26 haqiqiy hovli', () => {
   it('joydan binogacha 30-jadval masofasi (ShNQ 2.07.01-23, 418-band)', () => expect(fails('masofa')).toEqual([]));
   it('aytilgan son chizmadagi joylarga teng va talabdan oshmaydi', () => expect(fails('soni')).toEqual([]));
   it('joy boshiga kamida 25 m² yer (ShNQ 2.07.01-23, 413-band)', () => expect(fails('yer')).toEqual([]));
+  it('oʻtish keng boʻlsa, kirish yoʻli bino devoriga yopishmaydi: orada yoʻlka uchun joy qoladi', () => expect(all.filter(x => x.P && hugs(x.y, x.P) > 0).map(x => `${x.y.id}: ${hugs(x.y, x.P!)} m`)).toEqual([]));
+  it('yoʻlak davomidagi kirish yoʻli toʻgʻri: ozgina qiyshaymaydi', () => expect(all.filter(x => x.P && kinks(x.P) > 0).map(x => `${x.y.id}: ${kinks(x.P!)}`)).toEqual([]));
 });
 
 const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -39,6 +42,12 @@ const ring = (gate: 'oʻtish' | 'arka' | 'yoʻq'): YardIn => ({
   blds: [{ ring: gate === 'yoʻq' ? rect(5, 5, 125, 19) : rect(5, 5, 45, 19) }, ...(gate === 'yoʻq' ? [] : [{ ring: rect(51, 5, 125, 19) }]), { ring: rect(5, 91, 125, 105) }, { ring: rect(5, 19, 19, 91) }, { ring: rect(111, 19, 125, 91) },
     ...(gate === 'arka' ? [{ ring: rect(45, 5, 51, 19), pass: true }] : [])],
 });
+describe('Kichik talab', () => {
+  it('8 joy: qisqa yoʻlak koʻchadan kirish yoʻli bilan birga 10 m dan uzun boʻlsa, oxirida aylanib olish joyi bor', () => {
+    const y = Y.find(x => x.id === 'q-hovli-rot25-qatorlar-v2')!, P = plan(y, { want: 8 })!; expect(P.n).toBeGreaterThanOrEqual(7); expect(checkYard(y, P)).toEqual({});
+  });
+});
+
 describe('Hovliga kirish: arka va koʻcha tomoni', () => {
   it('yoʻl arka ostidan oʻtadi (ShNQ 2.08.01-24, 159-band), joylar ochiq oʻtishdagicha', () => {
     const a = ring('arka'), P = plan(a), O = plan(ring('oʻtish'))!;
