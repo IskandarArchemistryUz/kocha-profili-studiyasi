@@ -5,6 +5,8 @@
  * mahalliy koʻcha va yoʻllar 15–30 m); 338-band (oʻtish yoʻli 5,5 m, trotuar 1,5 m); 404-band (velo yoʻlak ≥ 1,2 / 1,5 / 1,0 m).
  */
 import { PRESET_PROFILES } from './presets';
+import { pnUA } from './plannorm';
+import { uaStreet } from '../norms/ua-tables';
 export type PartKind = 'trotuar' | 'yashil' | 'velo' | 'parkovka' | 'qatnov' | 'ajratuvchi' | 'avtobus' | 'tramvay';
 export interface Part { k: PartKind; w: number; lanes?: number; /** Koʻchasozda daraxtsiz qoldirilgan tasma — sahnada ham daraxt ekilmaydi */ daraxt?: false }
 
@@ -47,7 +49,31 @@ export const profileWidth = (p: Profile): number => p.parts.reduce((s, x) => s +
 export interface Issue { what: string; value: string; norm: string }
 
 /** Profilni toifasi meʼyoriga solishtirish; boʻsh roʻyxat — mos */
+/** Lab toifasi → ДБН В.2.3-5:2018, табл. 5.1 qatorlari. Aholi punkti guruhi loyihada berilmagan: magistralda guruhlarning eng yumshoq qiymati olinadi */
+const UA_CAT: Record<Cat, { ids: string[]; red?: [number, number] }> = {
+  mahalliy: { ids: ['local-zhytlova'], red: [15, 35] },
+  'tuman-magistral': { ids: ['najkrupnishi-mag-vulytsya-rayonna', 'velyki-mag-vulytsya-rayonna', 'seredni-mali-mag-vulytsya-rayonna'], red: [40, 50] },
+  'shahar-magistral-3': { ids: ['najkrupnishi-mag-vulytsya-zagalnomiska-regul', 'velyki-mag-vulytsya-zagalnomiska-regul', 'seredni-mali-mag-vulytsya-zagalnomiska-regul'], red: [50, 80] },
+  otish: { ids: ['local-proizd-parkova-2lane', 'local-proizd-parkova-1lane'] },
+  piyoda: { ids: ['local-pishokhidna'] },
+};
+/** Ukraina: qizil chiziqlar kengligi — ДБН Б.2.2-12:2019, п. 10.7.6; tasma, qatorlar, trotuar — ДБН В.2.3-5:2018, табл. 5.1; oʻtish yoʻli qatnovi — ДБН Б.2.2-12:2019, п. 6.1.20 (3,5 / 5,5 m) */
+function checkProfileUA(p: Profile): Issue[] {
+  const U = UA_CAT[p.cat], rows = U.ids.map(uaStreet).filter((x): x is NonNullable<typeof x> => x != null), out: Issue[] = [], W = profileWidth(p), f = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
+  if (U.red && (W < U.red[0] || W > U.red[1])) out.push({ what: 'Qizil chiziqlardagi kenglik', value: `${f(W)} m`, norm: `${U.red[0]}–${U.red[1]} m` });
+  const cw = p.parts.filter(x => x.k === 'qatnov'), lanes = cw.reduce((s, x) => s + (x.lanes ?? 1), 0);
+  if (cw.length && p.cat !== 'piyoda') {
+    const LN = [...new Set(rows.flatMap(r => [...(r.lanes ?? [])]))].sort((a, b) => a - b);
+    if (LN.length && !LN.includes(lanes)) out.push({ what: 'Tasmalar soni (ikki yoʻnalishda)', value: String(lanes), norm: LN.join(' / ') });
+    if (p.cat === 'otish') { const w = cw.reduce((s, x) => s + x.w, 0), need = lanes >= 2 ? 5.5 : 3.5; if (w < need - 1e-6) out.push({ what: 'Qatnov qismi', value: `${f(w)} m`, norm: `≥ ${f(need)} m` }); }
+    else { const lw0 = Math.min(...rows.map(r => r.laneWidthM ?? 0)); for (const x of cw) { const lw = x.w / (x.lanes ?? 1); if (lw < lw0 - 1e-6) out.push({ what: 'Tasma kengligi', value: `${f(lw)} m`, norm: `≥ ${f(lw0)} m` }); } }
+  }
+  const sw = Math.min(...rows.map(r => r.minSidewalkM ?? 0));
+  if (sw > 0 && isFinite(sw)) for (const x of p.parts.filter(x => x.k === 'trotuar')) if (x.w < sw - 1e-6) out.push({ what: 'Piyoda yoʻlagi', value: `${f(x.w)} m`, norm: `≥ ${f(sw)} m` });
+  return out;
+}
 export function checkProfile(p: Profile): Issue[] {
+  if (pnUA()) return checkProfileUA(p);
   const n = CATS[p.cat], out: Issue[] = [], W = profileWidth(p), f = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
   if (n.red && (W < n.red[0] || W > n.red[1])) out.push({ what: 'Qizil chiziqlardagi kenglik', value: `${f(W)} m`, norm: `${n.red[0]}–${n.red[1]} m` });
   const cw = p.parts.filter(x => x.k === 'qatnov'), lanes = cw.reduce((s, x) => s + (x.lanes ?? 1), 0);

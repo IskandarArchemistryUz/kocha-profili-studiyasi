@@ -10,7 +10,7 @@ import type { Feas } from '../../core/feas';
 import type { Flow } from '../../core/cashflow';
 import type { StageSum } from '../../core/stagesheet';
 import { stageAxo, type AxoIn } from './axo';
-import { INK, MUT, PAPER, GRID, G4, TUSH, XARA, PW, PH, n2, num, tx, tw, para, ktable, notes, lead, niceStep, hit, lineBoxes, type Box } from './uslub';
+import { INK, MUT, PAPER, GRID, G4, TUSH, XARA, PW, PH, n2, num, tx, tw, para, ktable, notes, lead, niceStep, hit, lineBoxes, wrap, type Box } from './uslub';
 
 type Tr = (s: string) => string;
 const tf = (s: string, v: Record<string, string | number>) => s.replace(/\$\{(\w+)\}/g, (_m, k: string) => String(v[k]));
@@ -88,9 +88,8 @@ export function pulPage(P: PulIn, tr: Tr, id = 'pq'): string {
       o.push(`<g transform="translate(${n2(cx + 8)} ${n2(AXT + (AXH - A.h) / 2)})">${A.svg}</g>`);
       if (s) {
         const l1 = tf(tr('${b} bino, ${x} xonadon'), { b: s.n, x: num(s.apts) }), l2 = tf(tr('${g} ming m² qavatlar maydoni'), { g: num(s.gfa / 1000, 1) });
-        const ax = A.anchor ? [cx + 8 + A.anchor[0], AXT + (AXH - A.h) / 2 + A.anchor[1]] : null, tx0 = cx + 16;
-        if (ax && nSt > 1) lines.push(lead(ax[0], ax[1], tx0, LBY, l1, l2, 'start', 'ring'));
-        else lines.push(tx(tx0, LBY, l1, { fs: 10, w: 500 }) + tx(tx0, LBY + 13, l2, { fs: 9, c: MUT }));
+        // 22.12: izoh modelning ostida turadi — chiqarma chiziq kerak emas (chiziq yozuv ustidan oʻtib qolardi)
+        lines.push(tx(cx + 8, LBY, l1, { fs: 10, w: 500 }) + tx(cx + 8, LBY + 13, l2, { fs: 9, c: MUT }));
       }
     });
     // navbatlardan keyingi yillar: toʻliq holat
@@ -153,19 +152,25 @@ export function pulPage(P: PulIn, tr: Tr, id = 'pq'): string {
 
   /* --- chiqarmalar: eng boʻsh joyga (ustun, chiziq va boshqa yozuvlar bilan toʻqnashmasin) --- */
   const placed: Box[] = [];
-  const annot = (ax: number, ay: number, l1: string, l2: string, pref: 'up' | 'down') => {
+  const joy = (ax: number, ay: number, l1: string, l2: string, pref: 'up' | 'down') => {
     const w = Math.max(tw(l1, 10, 500), tw(l2, 9)) + 4, hh = l2 ? 26 : 14;
-    const dys = pref === 'down' ? [34, 50, 22, 66, 82, 100, -26, -34, -50, -66] : [-26, -34, -50, -66, -82, 22, 34, 50, 66];
-    let best: { s: number; tx0: number; ty0: number; a: 'start' | 'end' } | null = null;
+    const dys = pref === 'down' ? [34, 50, 22, 66, 82, 100, -26, -34, -50, -66] : [-26, -34, -42, -50, -58, -66, -74, -82, 22, 34, 50, 66];
+    let best: { s: number; tx0: number; ty0: number; a: 'start' | 'end'; bx: Box } | null = null;
     for (const dy of dys) for (const a of (['start', 'end'] as const)) for (const dx of [10, 30, 60]) {
       const tx0 = a === 'start' ? ax + dx : ax - dx, ty0 = ay + dy, bx: Box = { x0: a === 'start' ? tx0 - 2 : tx0 - w, y0: ty0 - 11, x1: a === 'start' ? tx0 + w : tx0 + 2, y1: ty0 - 11 + hh + 2 };
       let s = 0;
-      if (bx.x0 < LX + 2 || bx.x1 > CW || bx.y0 < top - 4 || bx.y1 > B) s += 1000;
+      if (bx.x0 < LX + 2 || bx.x1 > CW || bx.y0 < CY - 2 || bx.y1 > B) s += 1000;
       s += barB.filter(b => hit(b, bx, 2)).length * 50 + lineB.filter(b => hit(b, bx, 1)).length * 4 + placed.filter(b => hit(b, bx, 4)).length * 100 + Math.abs(dy) / 40 + dx / 50;
-      if (!best || s < best.s) best = { s, tx0, ty0, a };
+      if (!best || s < best.s) best = { s, tx0, ty0, a, bx };
     }
-    const b = best!; placed.push({ x0: b.a === 'start' ? b.tx0 - 2 : b.tx0 - w, y0: b.ty0 - 11, x1: b.a === 'start' ? b.tx0 + w : b.tx0 + 2, y1: b.ty0 - 11 + hh + 2 });
-    return lead(ax, ay + (b.ty0 > ay ? 3 : -3), b.tx0, b.ty0, l1, l2, b.a);
+    return { ...best!, l1, l2 };
+  };
+  const annot = (ax: number, ay: number, l1: string, l2: string, pref: 'up' | 'down') => {
+    let b = joy(ax, ay, l1, l2, pref);
+    // bir qatorli uzun yozuv ustunga tushsa — ikki qatorga boʻlib, torroq joyga qoʻyiladi
+    if (b.s >= 50 && !l2) { const q = wrap(l1, tw(l1, 10, 500) * 0.6, 10, 500); if (q.length === 2) { const c = joy(ax, ay, q[0], q[1], pref); if (c.s < b.s) b = c; } }
+    placed.push(b.bx);
+    return lead(ax, ay + (b.ty0 > ay ? 3 : -3), b.tx0, b.ty0, b.l1, b.l2, b.a);
   };
   const ann: string[] = [];
   if (fl.peak > 0 && fl.peakYear > 0) { const [a, b] = pts[Math.min(fl.peakYear, NY)]; ann.push(annot(a, b, tf(tr('−${v} ${u}: eng katta ehtiyoj'), { v: num(U(fl.peak), 1), u: unit.split(' ')[0] }), tf(tr('${n}-yil oxiri, hozirgi tartib'), { n: fl.peakYear }), 'down')); }

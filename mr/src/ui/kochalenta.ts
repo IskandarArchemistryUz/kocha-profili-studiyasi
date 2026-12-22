@@ -15,6 +15,8 @@ import { ZONA, TAKLIF } from '../kochasoz/zonalar';
 import { ksStreet, type KsStreet } from '../kochasoz/kssection';
 import { ksToProfile, profileToKs } from '../kochasoz/fromMr';
 import { CATS, checkProfile, type Profile } from '../core/profiles';
+import { withPN } from '../core/plannorm';
+import type { NormSet } from '../norms/sets';
 import { QADAM, almashtir, chegara, chet, eni, jami, olib, qadam, qosh, simmetrik, sur, turSimmetrik, zonaMeyor, zonaXato, type Zona } from '../core/profiltahrir';
 
 export interface Quti { x0: number; y0: number; x1: number; y1: number }
@@ -25,6 +27,8 @@ export interface LentaUy {
   sahna: HTMLElement;
   /** kartaga ajratilgan boʻsh joy (sahna koordinatasida): panellar va asboblar qatoridan tashqari */
   maydon: () => Quti;
+  /** loyihaning meʼyorlar toʻplami: kesim shu boʻyicha tekshiriladi */
+  norm: () => NormSet;
   /** koʻchadagi bogʻlanish nuqtasi ekranda (sahna koordinatasida); koʻrinmasa — null */
   nuqta: () => Nuqta | null;
   /** koʻcha ekranda: karta uning oʻqini va ayniqsa tutqichlarini yopmaydigan joyga qoʻyiladi */
@@ -296,7 +300,7 @@ export class KochaLenta {
   /** Ekrandagi zonalar: palitrada tur ustiga borilganda — oldindan koʻrinish, aks holda joriy holat */
   private get korinish(): { z: Zona[]; ids: string[] } { return this.arvoh ?? { z: this.z, ids: this.ids }; }
   private sarlavha(z = this.z): void {
-    const p = this.profil(z), n = checkProfile(p).length;
+    const p = this.profil(z), n = withPN(this.uy.norm(), () => checkProfile(p)).length;
     this.nom.textContent = this.k.nom; this.profB.replaceChildren(h('span', {}, p.name.replace(` — ${this.k.nom}`, '')), svgIcon(OQ.past));
     this.jamiEl.textContent = `${son(jami(z))} m`;
     this.hol.dataset.s = n ? 'xato' : 'ok'; const t = n ? tf('${n} ta chetlanish', { n }) : tr(this.k.xorij ? 'Andozaga mos' : 'Meʼyorga mos'); this.hol.replaceChildren(h('i'), h('span', {}, n ? t : '')); this.hol.title = t; this.hol.setAttribute('aria-label', t);
@@ -510,7 +514,7 @@ export class KochaLenta {
   /* ——— meʼyor va klaviatura ——— */
   private holat(): void { const y = this.holOyna.hidden; this.holOyna.hidden = !y; this.hol.setAttribute('aria-expanded', String(y)); if (y) this.holChiz(this.profil()); }
   private holChiz(p: Profile): void {
-    const L = checkProfile(p);
+    const L = withPN(this.uy.norm(), () => checkProfile(p));
     this.holOyna.replaceChildren(...(L.length ? L.map(x => h('div', {}, h('b', {}, x.what), h('span', { class: 'num' }, String(x.value)), h('span', { class: 'num m' }, String(x.norm)))) : [h('div', { class: 'ok' }, h('b', {}, this.hol.title), svgIcon(IC.check))]), h('div', {}, h('b', {}, tr(CATS[p.cat].name)), h('span', { class: 'm' }, tr(CATS[p.cat].clause))));
   }
   private tugma(e: KeyboardEvent): void {

@@ -6,6 +6,8 @@
  * Oyna koʻcha bosib turilgan joydan (`from`) yoki bosilgan tugmadan oʻsib chiqadi.
  */
 import './kswin.css';
+import { withPN } from '../core/plannorm';
+import type { NormSet } from '../norms/sets';
 import { h, IC, svgIcon, fmt } from './dom';
 import { kolba } from './kolba';
 import { RANG } from './parda';
@@ -25,6 +27,8 @@ export interface KsWinOpts {
   isUser: boolean;
   /** xorijiy loyiha (meʼyor toʻplami ≠ UZ) — belgi «andoza» */
   intl?: boolean;
+  /** meʼyor toʻplami — profil tekshiruvi uchun */
+  norms?: NormSet;
   /** profil faqat shu koʻchaga tegishli boʻlsa — «Faqat shu koʻcha» ham oʻz joyida yangilaydi */
   onApply: (p: Profile, streets: string[], scope: KsScope) => void;
   /** Koʻchasozni toʻliq oynada ochish (eski yoʻl — saqlanadi) */
@@ -65,12 +69,12 @@ export function openKsWindow(o: KsWinOpts): void {
   const royxat = (och: boolean): void => { roy.hidden = !och; holat.setAttribute('aria-expanded', String(och)); };
   const row = (ok: boolean | 'warn', text: string, tag: string) => h('div', { class: 'ksw-r' }, h('i', { class: ok === true ? 'ok' : ok === 'warn' ? 'warn' : 'bad' }), h('span', {}, text), h('span', { class: 'num' }, tag));
   function renderChecks(): void {
-    const p = conv() ?? o.base, iss = checkProfile(p), W = profileWidth(p), cat = CATS[p.cat], teng = Math.abs(W - W0) < 0.01, jadval = /\d+-jadval/.exec(cat.clause)?.[0] ?? '2.07.01-23';
+    const p = conv() ?? o.base, iss = withPN(o.norms, () => checkProfile(p)), W = profileWidth(p), cat = CATS[p.cat], teng = Math.abs(W - W0) < 0.01, jadval = /\d+-jadval/.exec(cat.clause)?.[0] ?? '2.07.01-23';
     holat.replaceChildren(h('i', { class: iss.length ? 'bad' : 'ok' }), h('span', {}, iss.length ? tf('${n} ta chetlanish', { n: iss.length }) : tr('Meʼyorga mos')), svgIcon('<path d="M7 14l5-5 5 5"/>'));
     holat.title = `${tr('Tekshiruv')}: ${tr(cat.name)}`;
     jami.replaceChildren(h('i', { class: teng ? 'ok' : 'warn' }), h('span', { class: 'num' }, `${fmt(W, 1)} / ${fmt(W0, 1)} m`)); jami.title = tr('Jami = qizil chiziqlar orasi');
     roy.replaceChildren(
-      row(true, tr(cat.name), o.intl ? tr('andoza') : 'ShNQ'),
+      row(true, tr(cat.name), o.norms === 'UA' ? 'ДБН' : o.intl ? tr('andoza') : 'ShNQ'),
       ...(iss.length ? iss.map(x => row(false, `${x.what}: ${x.value}`, x.norm)) : [row(true, tr('Meʼyorga mos.'), jadval)]),
       row(teng ? true : 'warn', tr('Jami = qizil chiziqlar orasi'), `${fmt(W, 1)} / ${fmt(W0, 1)}`));
     status.textContent = dirty ? tr('Oʻzgarishlar Master rejaga qoʻllanmagan') : tr('Oʻzgarish yoʻq');

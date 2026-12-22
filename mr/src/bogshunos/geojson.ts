@@ -6,11 +6,23 @@ import { frame } from '../core/geo';
 import type { LngLat } from '../core/doc';
 import type { BgSite, Ring, Variant, XY } from './types';
 import type { Ctx } from './analyze';
-import { contour } from './grid';
+import { contour, distLine } from './grid';
 import { furnById, FCATS } from './library';
+import { box, inBox } from './masofa';
 
 type FC = { type: 'FeatureCollection'; features: unknown[] };
 const fc = (features: unknown[]): FC => ({ type: 'FeatureCollection', features });
+
+/**
+ * Bogʻ yoʻllari xaritada va 3D da yumaloq uchli chiziq bilan chiziladi: keng yoʻlning uchi ensizrogʻining narigi chetidan chiqib qolmasligi uchun
+ * chizigʻi enlar farqining yarmicha qisqartiriladi. Faqat chizma: hisobdagi yoʻl oʻz chorrahasida tugaydi. Hovlida yoʻlaklar bitta yuza (V.pave), u yerda kerak emas
+ */
+function chiziq(V: Variant): XY[][] {
+  if (V.pave) return V.paths.map(p => p.g);
+  const B = V.paths.map(p => box(p.g)), oxiri = (g: XY[], t: number): XY[] => { const o = [...g]; while (o.length > 1) { const b = o[o.length - 1], a = o[o.length - 2], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > t) { o[o.length - 1] = [b[0] + (a[0] - b[0]) * t / l, b[1] + (a[1] - b[1]) * t / l]; return o; } t -= l; o.pop(); } return g; };
+  const qisqa = (i: number, g: XY[]): XY[] => { const e = g[g.length - 1], w = V.paths[i].w; let eni = 0; V.paths.forEach((q, j) => { if (j !== i && q.w > eni && inBox(e, B[j], 0.1) && distLine(e, q.g) < 0.1) eni = q.w; }); return eni && w - eni > 0.2 ? oxiri(g, (w - eni) / 2) : g; };
+  return V.paths.map((p, i) => [...qisqa(i, [...qisqa(i, p.g)].reverse())].reverse());
+}
 
 export function toGeo(site: BgSite) {
   const F = frame(site.origin), g = (p: XY): LngLat => { const q = F.toGeo(p); return [+q[0].toFixed(7), +q[1].toFixed(7)]; };
@@ -26,7 +38,7 @@ export function toGeo(site: BgSite) {
     variant: (V: Variant): { paths: FC; prog: FC; pts: FC; furn: FC; marks: FC; pave: FC } => ({
       pave: fc((V.pave ?? []).map(poly => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: poly.map(ring) } }))),
       marks: fc([...(V.marks ?? []).map(l => ({ type: 'Feature', properties: { k: 'm' }, geometry: { type: 'LineString', coordinates: l.map(g) } })), ...(V.safe ?? []).map(q => ({ type: 'Feature', properties: { k: 'safe' }, geometry: { type: 'LineString', coordinates: Array.from({ length: 25 }, (_, i) => g([q.p[0] + Math.cos(i / 24 * 2 * Math.PI) * q.r, q.p[1] + Math.sin(i / 24 * 2 * Math.PI) * q.r])) } }))]),
-      paths: fc([...V.paths.map(p => ({ type: 'Feature', properties: { tier: p.tier, w: p.w, st: p.style ?? 'yaxlit' }, geometry: { type: 'LineString', coordinates: p.g.map(g) } })), ...V.bridges.map(b => ({ type: 'Feature', properties: { tier: 'kopri', w: b.w, st: 'yaxlit' }, geometry: { type: 'LineString', coordinates: b.g.map(g) } }))]),
+      paths: fc([...chiziq(V).map((l, i) => { const p = V.paths[i]; return { type: 'Feature', properties: { tier: p.tier, w: p.w, st: p.style ?? 'yaxlit' }, geometry: { type: 'LineString', coordinates: l.map(g) } }; }), ...V.bridges.map(b => ({ type: 'Feature', properties: { tier: 'kopri', w: b.w, st: 'yaxlit' }, geometry: { type: 'LineString', coordinates: b.g.map(g) } }))]),
       prog: fc(Object.entries(V.prog).flatMap(([k, mp]) => mp.map(poly => ({ type: 'Feature', properties: { k }, geometry: { type: 'Polygon', coordinates: poly.map(ring) } })))),
       pts: fc([...(V.fixed ?? []).map(q => ({ type: 'Feature', properties: { t: 'fix', name: q.name, k: q.t }, geometry: { type: 'Point', coordinates: g(q.p) } })), ...V.gates.map(q => ({ type: 'Feature', properties: { t: 'gate', main: q.main ? 1 : 0 }, geometry: { type: 'Point', coordinates: g(q.p) } })), ...V.items.map((it, i) => ({ type: 'Feature', properties: { t: 'item', n: String(i + 1), name: it.name, rule: it.rule }, geometry: { type: 'Point', coordinates: g(it.p) } }))]),
       furn: fc((V.furn ?? []).flatMap(fu => { const f = furnById(fu.id); if (!f) return []; const w = Math.max(f.w, 0.5), d = Math.max(f.d, 0.5), c = Math.cos(fu.a), s = Math.sin(fu.a);

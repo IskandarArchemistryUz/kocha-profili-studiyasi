@@ -5,6 +5,7 @@
  * pastda bogʻcha uchastkasi aksonometriyasi (bor bino va kerakli bino hajmi shtrix) va bogʻcha jadvali.
  * Raqamlar Lab hisobidan: meʼyor natijalari (school, mtm, play-89, green-36), TIK, xizmat radiusi (svcSheet), mtmCapacity, MTM_M2, schoolVolume.
  */
+import { NOT_DBN, UA_GREEN_PP, UA_SOC_SRC } from '../../core/uanum';
 import { tf } from '../../i18n';
 import type { TepRow } from '../../core/tep';
 import type { SheetSvc } from '../../core/sheet';
@@ -12,6 +13,7 @@ import { mtmCapacity, uaMtmPer } from '../../core/derive';
 import { MTM_M2, schoolVolume } from '../../core/mtmrule';
 import { INK, MUT, G1, G2, G3, ACC, PH, PW, n2, num, tx, tw, para, ktable, lead, niceStep } from './uslub';
 import { siteAxo, type AxoIn } from './axo';
+import { rejaBurchagi, burgich, strelka } from './burchak';
 
 type XY = [number, number];
 export interface IRule { id: string; status: string; value?: number; limit?: string; unit?: string; note?: string; clause?: string }
@@ -45,8 +47,8 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
     const per = I.ua ? uaMtmPer(mtmNeed) : mtmNeed > 100 ? 35 : 40;
     miss.push({ t: tr('Bogʻcha uchastkasi'), a: mtmNeed * per, b: tf(tr('${n} oʻrin, ${m} m² oʻringa'), { n: num(mtmNeed), m: per }) });
   }
-  if (grnNeed != null && grnGot < grnNeed) miss.push({ t: tr('Umumiy bogʻ'), a: grnNeed - grnGot, b: tf(tr('${m} m² kishiga'), { m: num(grnPer!, grnPer! % 1 ? 1 : 0) }) });
-  if (playNeed != null && playGot < playNeed) miss.push({ t: tr('Maydonchalar'), a: playNeed - playGot, b: tf(tr('${a} m² dan yetmagani'), { a: num(playNeed) }) });
+  if (grnNeed != null && grnNeed - grnGot >= 1) miss.push({ t: tr('Umumiy bogʻ'), a: grnNeed - grnGot, b: tf(tr('${m} m² kishiga'), { m: num(grnPer!, grnPer! % 1 ? 1 : 0) }) });
+  if (playNeed != null && playNeed - playGot >= 1) miss.push({ t: tr('Maydonchalar'), a: playNeed - playGot, b: tf(tr('${a} m² dan yetmagani'), { a: num(playNeed) }) });
   const missHa = miss.filter(m => m.t !== tr('Maydonchalar')).reduce((t, m) => t + m.a, 0) / 1e4;
   /* chap: matn */
   const S = I.svc, far = S ? S.dem.filter(d => !d.ok).length : 0;
@@ -64,6 +66,13 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
   const notes: string[] = [];
   {
     const rows: (string | number | undefined)[][] = [], fn = (r?: IRule) => { const cl = (r?.clause ?? '').split(';')[0].trim(), rg = range(r?.note); notes.push((rg ? `${num(rg[0])}–${num(rg[1])}. ` : '') + tr(cl)); return notes.length; };
+    if (I.ua) {   // 22.12: DBN — maydonchalar 6.4-jadval (bolalar, kattalar va sport birga), koʻkalamzor п. 6.1.5; maktab va bogʻchada 1000 kishiga son yoʻq
+      const nt = (t: string) => { const i = notes.indexOf(t); return i < 0 ? notes.push(t) : i + 1; }, soc = `${tr(NOT_DBN)} (${UA_SOC_SRC})`;
+      const pl = [rule('ua-play-64'), rule('ua-sport-64')].filter(r => firstNum(r?.limit) != null), gpp = tv('Yashil zona, kishi boshiga');
+      rows.push([tr('Maktab oʻrinlari'), '—', num(tv('Maktab oʻrinlari (binosi bor parsellar)') ?? 0), nt(soc)], [tr('MTM (bogʻcha) oʻrinlari'), '—', num(tv('MTM oʻrinlari (binosi bor parsellar)') ?? 0), nt(soc)]);
+      if (pl.length) rows.push([tr('Hovli maydonchalari, m²'), num(pl.reduce((t, r) => t + firstNum(r!.limit)!, 0)), num(pl.reduce((t, r) => t + (r!.value ?? 0), 0)), nt('ДБН Б.2.2-12:2019, табл. 6.4')]);
+      if (gpp != null && pop > 0) rows.push([`${tr('Koʻkalamzor, kishi boshiga')}, m²`, num(UA_GREEN_PP), num(gpp, 1), nt('ДБН Б.2.2-12:2019, п. 6.1.5')]);
+    }
     if (sch) rows.push([tr('Maktab oʻrinlari'), schNeed != null ? num(schNeed) : '—', num(schCap), fn(sch)]);
     if (mtm) rows.push([tr('MTM (bogʻcha) oʻrinlari'), mtmNeed != null ? num(mtmNeed) : '—', num(mtmCap), fn(mtm)]);
     if (play && playNeed != null) rows.push([tr('Hovli maydonchalari, m²'), num(playNeed), num(playGot), fn(play)]);
@@ -82,11 +91,18 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
   // bogʻcha parseli boʻlmasa pastki aksonometriya yoʻq — reja butun balandlikni oladi
   const RX = 330, RW = PW - RX, PHH = mtmPar.length ? 360 : PH - 90;
   if (A && (A.site.length || blds.length)) {
-    const pts = A.site.length ? A.site.flat() : blds.flatMap(b => b.r);
+    // reja albomning boshqa rejalari kabi varaq boʻylab buriladi (burchak.ts) — choʻzilgan uchastkada ancha yirik
+    const rot = rejaBurchagi(A.site[0]), RB = burgich(rot), pts = (A.site.length ? A.site.flat() : blds.flatMap(b => b.r)).map(RB);
     const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
-    const sq = miss.map(m => Math.sqrt(m.a)), gap = 28, wq = sq.reduce((t, v) => t + v, 0);
-    const s = Math.min((RW - 40 - gap * miss.length) / Math.max(1, x1 - x0 + wq), (PHH - 30) / Math.max(1, y1 - y0), sq.length ? (PHH - 90) / Math.max(...sq) : Infinity);
-    const pw = (x1 - x0) * s, ph = (y1 - y0) * s, OX = RX, OY = 30, P = (p: XY): XY => [OX + (p[0] - x0) * s, OY + (y1 - p[1]) * s];
+    const sq = miss.map(m => Math.sqrt(m.a)), gap = 28;
+    // eng yirik masshtab: reja va kvadratlar (har biri kamida oʻz yozuvi eni, KV px) sahifa eniga sigʻsin — oldin kichik uchastkada oxirgi kvadrat chetdan chiqib ketardi
+    const KV = 104, YM = tr('Yetishmayotgan maydonlar, reja bilan bir masshtabda'), eni = (v: number) => (x1 - x0) * v + (sq.length ? 40 + Math.max(tw(YM, 10) * 0.9, sq.reduce((t, q) => t + Math.max(q * v, KV), 0) + gap * (sq.length - 1)) : 0);
+    let s = Math.min((PHH - 30) / Math.max(1, y1 - y0), sq.length ? (PHH - 90) / Math.max(...sq) : Infinity);
+    if (eni(s) > RW) { let a = 0, b = s; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (eni(m) > RW) b = m; else a = m; } s = a; }
+    // keng va past uchastkada kvadratlar yonda emas, reja ostida — reja shunda yirikroq chiqsa
+    const sqM = Math.max(0, ...sq), t = Math.min(RW / Math.max(1, x1 - x0), ((mtmPar.length ? 432 : PH - 8) - 150) / Math.max(1, y1 - y0 + sqM)), past = sq.length > 0 && t > s * 1.05 && sq.reduce((q, v) => q + Math.max(v * t, KV), 0) + gap * (sq.length - 1) <= RW;
+    if (past) s = t;
+    const pw = (x1 - x0) * s, ph = (y1 - y0) * s, OX = RX, OY = 30, P = (p: XY): XY => { const q = RB(p); return [OX + (q[0] - x0) * s, OY + (y1 - q[1]) * s]; };
     const path = (r: XY[]) => r.map((p, i) => { const q = P(p); return (i ? 'L' : 'M') + n2(q[0]) + ' ' + n2(q[1]); }).join('') + 'Z';
     const cid = 'ijt' + Math.random().toString(36).slice(2, 7);
     o.push(tx(OX, 12, [tr('Mavze rejasi: qora — turar joy'), ...(S ? [tr('oq — bogʻchadan uzoq')] : []), ...(mtmB.length ? [tr('sariq — bogʻcha')] : [])].join(', ') + '.', { fs: 10, c: MUT }));
@@ -99,42 +115,41 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
     for (const q of mtmPar) inner.push(`<path d="${path(q.r)}" fill="#fbf0d2" stroke="${ACC}" stroke-width=".8" stroke-dasharray="3 2"/>`);
     o.push(site ? `<g clip-path="url(#${cid})">${inner.join('')}</g>` : inner.join(''));
     const farIds = new Set(S ? S.dem.filter(d => !d.ok).map(d => d.bid) : []);
-    let farPt: XY | null = null;
     for (const b of blds) {
       const isFar = b.id != null && farIds.has(b.id), fill = b.soc ? ACC : isFar ? '#ffffff' : b.res === false ? G2 : '#2b2b29';
       o.push(`<path d="${path(b.r)}" fill="${fill}" stroke="${INK}" stroke-width="${isFar || b.soc ? 0.7 : 0.3}" stroke-linejoin="round"/>`);
-      if (isFar) { const c = P(cen(b.r)); if (!farPt || c[1] > farPt[1]) farPt = c; }
     }
     // grafik masshtab
     const step = niceStep((x1 - x0) / 3, 1), sb = step * s, by = OY + ph + 16;
-    o.push(`<path d="M${n2(OX)} ${n2(by)}h${n2(sb)}" stroke="${INK}" stroke-width="1.2"/><path d="M${n2(OX)} ${n2(by - 3)}v6M${n2(OX + sb)} ${n2(by - 3)}v6" stroke="${INK}" stroke-width=".6"/>` + tx(OX + sb + 6, by + 3.5, `${num(step)} m`, { fs: 9, c: MUT }));
-    // chiqarma yozuvlar reja ostida
-    const LY = by + 26, used: [number, number, number][] = [];
-    // yorliq qatorini tanlash: oldingi yorliq bilan bir qatorda ustma-ust tushsa — keyingi qatorga
-    const row = (x: number, w: number, e: boolean) => { const a = e ? x - w : x, b = e ? x : x + w; let y = LY; while (used.some(u => u[2] === y && a < u[1] + 12 && b > u[0] - 12)) y += 30; used.push([a, b, y]); return y; };
+    o.push(`<path d="M${n2(OX)} ${n2(by)}h${n2(sb)}" stroke="${INK}" stroke-width="1.2"/><path d="M${n2(OX)} ${n2(by - 3)}v6M${n2(OX + sb)} ${n2(by - 3)}v6" stroke="${INK}" stroke-width=".6"/>` + tx(OX + sb + 6, by + 3.5, `${num(step)} m`, { fs: 9, c: MUT }) + strelka(OX + sb + 62, by, rot, tr));
+    // kvadratlar ustuni reja va bogʻcha yozuvidan keyin boshlanadi
+    const sqW = sq.length && !past ? Math.max(tw(YM, 10) * 0.9, sq.reduce((q, v) => q + Math.max(v * s, KV), 0) + gap * (sq.length - 1)) : 0;
+    let qx0 = OX + pw + 40;
+    // bogʻcha yozuvi: reja yonidagi boʻsh joyda, bogʻcha balandligida (22.12: oldin chiziq butun rejani va masshtabni kesib pastga tushardi);
+    // yonida joy boʻlmasa — reja ostida. Uzoqdagi seksiyalar soni — «Aholi» jadvalida, oq rang izohi — sarlavhada
     if (mtmB.length) {
-      const c = P(cen(mtmB[0].r)), pa = mtmPar.length ? ar(mtmPar[0].r) : 0;
-      // matn chiziqning bir tomonida: oʻng yarmida — chapga, chap yarmida — oʻngga
-      const e = c[0] > OX + pw / 2, l1 = tf(tr('Bogʻcha, ${n} oʻrin'), { n: num(mtmCap) }), l2 = pa ? tf(tr('uchastkasi ${a} m²'), { a: num(pa) }) : '', x = e ? c[0] - 8 : c[0] + 8;
-      o.push(lead(c[0], c[1], x, row(x, Math.max(tw(l1, 10, 500), tw(l2, 9)), e), l1, l2, e ? 'end' : 'start'));
-    }
-    if (farPt && far) {
-      const e = farPt[0] > OX + pw / 2, l1 = tf(tr('Oq: bogʻchadan ${r} m dan uzoq, ${n} seksiya'), { r: S!.r, n: far }), x = e ? farPt[0] - 8 : farPt[0] + 8;
-      o.push(lead(farPt[0], farPt[1], x, row(x, tw(l1, 10, 500), e), l1, '', e ? 'end' : 'start'));
+      const c = P(cen(mtmB[0].r)), pa = mtmPar.length ? ar(mtmPar[0].r) : 0, l1 = tf(tr('Bogʻcha, ${n} oʻrin'), { n: num(mtmCap) }), l2 = pa ? tf(tr('uchastkasi ${a} m²'), { a: num(pa) }) : '', w = Math.max(tw(l1, 10, 500), tw(l2, 9));
+      const R = (A.site.length ? A.site : blds.map(b => b.r)).map(r => r.map(P)), xs: number[] = [];
+      for (const r of R) for (let i = 0; i < r.length; i++) for (let t = 0; t <= 1; t += 0.05) { const a = r[i], b = r[(i + 1) % r.length], y = a[1] + (b[1] - a[1]) * t; if (Math.abs(y - c[1]) < 18) xs.push(a[0] + (b[0] - a[0]) * t); }
+      const x0 = Math.min(...xs, c[0]) - 12, x1 = Math.max(...xs, c[0]) + 8, chap = x0 - w >= OX - 26, ong = x1 + w <= (sqW ? PW - sqW - 26 : OX + pw + 60), e = chap && (!ong || c[0] - x0 <= x1 - c[0]);
+      if (chap || ong) { o.push(lead(c[0], c[1], e ? x0 : x1, c[1] - 4, l1, l2, e ? 'end' : 'start')); if (!e) qx0 = Math.max(qx0, x1 + w + 26); }
+      else { const q = c[0] > OX + pw / 2; o.push(lead(c[0], c[1], q ? c[0] - 8 : c[0] + 8, by + 26, l1, l2, q ? 'end' : 'start')); }
     }
     // kvadratlar
     if (miss.length) {
-      let qx = OX + pw + 40;
-      o.push(`<line x1="${n2(qx - 20)}" y1="${OY}" x2="${n2(qx - 20)}" y2="${n2(OY + ph)}" stroke="${G2}" stroke-width=".6"/>`);
-      o.push(tx(qx, 12, tr('Yetishmayotgan maydonlar, reja bilan bir masshtabda'), { fs: 10, c: MUT }));
+      let qx = past ? OX : qx0;
+      const yb = past ? OY + ph + 86 + sqM * s : OY + ph;
+      if (!past) o.push(`<line x1="${n2(qx - 14)}" y1="${OY}" x2="${n2(qx - 14)}" y2="${n2(OY + ph)}" stroke="${G2}" stroke-width=".6"/>`);
+      // sarlavhasi kvadratlar ustida (22.12: tepada reja izohi bilan bitta gapdek qoʻshilib ketardi)
+      o.push(tx(qx, past ? OY + ph + 46 : yb - sqM * s - 40, YM, { fs: 10, c: MUT }));
       const hid = 'ijh' + cid;
       o.push(`<defs><pattern id="${hid}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="${G3}" stroke-width=".5"/></pattern></defs>`);
       miss.forEach((m, i) => {
-        const a = sq[i] * s, yb = OY + ph, yt = yb - a;
+        const a = sq[i] * s, yt = yb - a;
         o.push(`<rect x="${n2(qx)}" y="${n2(yt)}" width="${n2(a)}" height="${n2(a)}" fill="url(#${hid})" stroke="${INK}" stroke-width=".7" stroke-dasharray="3 2"/>`);
         o.push(tx(qx, yt - 18, m.t, { fs: 10, w: 600 }) + tx(qx, yt - 6, `${num(m.a)} m²`, { fs: 9, c: MUT }));
         const B = para(qx, yb + 6, Math.max(a, 90), m.b, { fs: 8.5, lh: 11, c: MUT }); o.push(B.svg);
-        qx += Math.max(a, 96) + gap;
+        qx += Math.max(a, KV) + gap;
       });
     }
   }
@@ -144,7 +159,7 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
     const par = mtmPar[0], pa = ar(par.r), b0 = mtmB[0], need = mtmNeed ?? 0;
     const floorsG = I.ua || I.seismic >= 8 ? 2 : 3, gfaG = need * MTM_M2;
     let ghost: { r: XY[]; h: number } | undefined;
-    if (b0 && need > mtmCap) {
+    if (!I.ua && b0 && need > mtmCap) {   // Ukraina: DBN da bino m²/oʻrin yoʻq — kerakli hajm chizilmaydi
       // kerakli bino hajmi (sxema): uchastka markazida, mavjud bino oʻqi boʻylab, tomonlari 2 : 1 (dogʻi = kerakli maydon ÷ qavatlar)
       const r = b0.r, c = cen(par.r); let best = 0, ang = 0;
       r.forEach((p, i) => { const q = r[(i + 1) % r.length], L2 = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L2 > best) { best = L2; ang = Math.atan2(q[1] - p[1], q[0] - p[0]); } });
@@ -169,7 +184,7 @@ export function ijtPage(I: IjtIn, tr: (s: string) => string): string {
     rows.push([tr('Hisobdagi sigʻim'), tr('oʻrin'), num(mtmCap)]);
     if (mtmNeed != null) rows.push([tr('Kerak'), tr('oʻrin'), num(mtmNeed)]);
     const T = ktable(TX, BY, TW, tr('Bogʻcha'), rows, { c3: 64 }); o.push(T.svg);
-    o.push(para(TX, BY + T.h + 8, TW, tf(tr('Uchastka ${p} m² oʻringa (543-band), bino ${b} m² oʻringa (5-ilova). ${f} ballda bogʻcha ${q} qavatgacha.'), { p: per, b: MTM_M2, f: I.seismic, q: floorsG }), { fs: 9, lh: 12, c: MUT }).svg);
+    o.push(para(TX, BY + T.h + 8, TW, I.ua ? `${tf(tr('Uchastka ${p} m² oʻringa'), { p: per })} (ДБН Б.2.2-12:2019, дод. Е.4). ${tr('Bino maydoni')}: ${tr(NOT_DBN)}` : tf(tr('Uchastka ${p} m² oʻringa (543-band), bino ${b} m² oʻringa (5-ilova). ${f} ballda bogʻcha ${q} qavatgacha.'), { p: per, b: MTM_M2, f: I.seismic, q: floorsG }), { fs: 9, lh: 12, c: MUT }).svg);
   }
   return o.join('');
 }

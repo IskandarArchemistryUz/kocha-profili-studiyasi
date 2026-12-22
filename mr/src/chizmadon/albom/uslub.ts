@@ -7,12 +7,37 @@
  * Birlik — kanvas pikseli (A3 landshaft albom katagi nisbati ≈ 1176 × 680); Chizmadon katakka butunicha sigʻdiradi.
  */
 import { tr, getLang } from '../../i18n';
+import type { PlanMap } from '../materials';
 export const INK = '#1d1d1b', MUT = '#6b6c65', PAPER = '#fdfdfc', RULE = '#dcddd7', GRID = '#e6e6e1', HAIR = '#c9cac3';
 /** foyda / tushum — koʻk; zarar — qizil; diverging oʻrtasi — kulrang (dataviz validatoridan oʻtgan: protan ΔE 18,5) */
 export const TUSH = '#1f5a9e', NEG = '#b23a2e', MID = '#efefeb', ACC = '#f0b323';
 export const G1 = '#f4f4f1', G2 = '#e3e4de', G3 = '#a9aaa3', G4 = '#7c7d76';
 /** sahifa oʻlchami (kanvas pikseli) */
 export const PW = 1176, PH = 680;
+
+/**
+ * Albom sahifasi → Chizmadon materiali. Ichki hoshiya: mazmun katak chetiga tegmasin (nisbat ≈ A3 albom katagi, 1,72).
+ * 22.12 (qayta tekshiruv): sahifa albom varagʻi sarlavhasi ostida turadi — katak ramkasi chizilmaydi (ikkinchi ramka edi), chap va tepa
+ * hoshiya 24/18 → 6: mazmun sarlavha bilan bir chiziqdan boshlanadi; oʻng va past hoshiya qoladi — ayrim sahifa oxirgi satri
+ * (masalan Koʻrsatkichlardagi «va yana 7 ta») PH dan pastga tushadi va kesilib qolardi.
+ */
+/** ph — sahifa balandligi (px): sukut butun varaq; «Hudud va iqlim» xaritalari varaqning yuqori qismida (hudud.ts, HUD_H) */
+export const albomPage = (svg: string, ph = PH): PlanMap => ({ svg: `<g font-family="Archivo, Arial, sans-serif">${svg}</g>`, vb: [-6, -6, PW + 30, ph + 24], w: PW + 30, h: ph + 24, contain: true, frame: false, mm: MM });
+
+/**
+ * Masshtab. Sahifa «Albom sahifasi» katagiga (A3 da 391,5 × 225,4 mm) butunicha sigʻdiriladi: varaqdagi 1 mm = 3,123 px.
+ * 22.12 gacha sahifalar 2,8 px/mm bilan hisoblagan (A3 toʻliq eni 420 mm) — yozilgan «M 1:500» chizgʻich bilan 1:558 chiqardi.
+ * Boshqa oʻlchamdagi varaqda (A2, A1) Chizmadon sahifani shu katak uchun qayta soʻraydi (PlanMap.mm, materials.ts).
+ */
+const KATAK = { w: 391.488, h: 225.423 };
+const zichlik = (f?: { w: number; h: number }, ph = PH): number => (f?.w && f?.h ? Math.max((PW + 30) / f.w, (ph + 24) / f.h) : Math.max((PW + 30) / KATAK.w, (PH + 24) / KATAK.h));
+let MM = zichlik();
+/** varaqdagi 1 mm — necha piksel (joriy katakda) */
+export const pxmm = (): number => MM;
+/** M 1:N da 1 metr — necha piksel */
+export const mpx = (N: number): number => 1000 * MM / N;
+/** sahifani shu katak (mm) uchun chizish */
+export function katakda<T>(fit: { w: number; h: number } | undefined, f: () => T, ph = PH): T { const o = MM; MM = zichlik(fit, ph); try { return f(); } finally { MM = o; } }
 
 export function mix(c: string, t = '#ffffff', w = 0.5): string {
   const a = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), b = [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16));
@@ -38,11 +63,12 @@ export function tx(x: number, y: number, s: string, o: TxO = {}): string {
 /** matn eni (Archivo, taxminiy: oʻrtacha belgi ≈ 0,53 em; qalin — 0,56 em) */
 export const tw = (s: string, fs = 10, w = 400): number => s.length * fs * (w >= 600 ? 0.56 : 0.53);
 
+/** raqam va uning birligi («21,2 %», «12 m», «8 м») bir qatorda qolsin — oradagi boʻshliq boʻlinmas (\b kirillda ishlamaydi) */
+export const birga = (s: string): string => s.replace(/(\d) (?=(?:%|m²|м²|m|м|km|км|ga|га|soat|daq|ч|мин)(?![\p{L}\d²]))/gu, '$1\u00a0');
 /** soʻz boʻyicha qatorlarga boʻlish */
 export function wrap(s: string, width: number, fs = 10, w = 400): string[] {
   const out: string[] = []; let cur = '';
-  // raqam va uning birligi («21,2 %», «12 m») bir qatorda qoladi
-  for (const wd of s.replace(/(\d) (%|m²|m\b|м²|м\b|ga\b|га\b)/g, '$1\u00a0$2').split(/[ \t\n]+/).filter(Boolean)) {   // boʻlinmas boʻshliq (minglar) — soʻz ichida
+  for (const wd of birga(s).split(/[ \t\n]+/).filter(Boolean)) {   // boʻlinmas boʻshliq (minglar, birlik) — soʻz ichida
     const t = cur ? cur + ' ' + wd : wd;
     if (cur && tw(t, fs, w) > width) { out.push(cur); cur = wd; } else cur = t;
   }
@@ -98,7 +124,7 @@ export function mtable(x: number, y: number, w: number, title: string, heads: Ce
   const name = (c: Cell, yb: number, t: TxO): string => {
     const [v0, n] = split(c), room = xl - x - 8 - (n ? 8 : 0), bw = t.w ?? 400;
     let v = v0; if (tw(v, fs, bw) * 0.9 > room) { while (v.length > 4 && tw(v + '…', fs, bw) * 0.9 > room) v = v.slice(0, -1); v = v.trimEnd() + '…'; }
-    return n ? tx(x, yb, v, t).replace('</text>', `<tspan dy="-4" font-size="7">${esc(n)}</tspan></text>`) : tx(x, yb, v, t);
+    return n ? tx(x, yb, v, t).replace('</text>', `<tspan dx="1.5" dy="-4" font-size="7">${esc(n)}</tspan></text>`) : tx(x, yb, v, t);
   };
   let g = name(title, y + 11, { fs: 11, w: 600 });
   heads.forEach((hd, i) => { g += val(hd, xr[i], y + 11, { fs, c: MUT }); });
@@ -132,12 +158,13 @@ export function fnotes(x: number, y: number, w: number, items: [number, string][
 }
 /** tirsakli chiqarma: (ax, ay) nuqtadan tik, keyin gorizontal matn ostigacha; matn (tx0, ty0) dan, anchor — chap yoki oʻng */
 export function lead(ax: number, ay: number, tx0: number, ty0: number, l1: string, l2: string, a: 'start' | 'end' = 'start', dot: 'fill' | 'ring' = 'fill'): string {
-  const w = Math.max(tw(l1, 10, 500), tw(l2, 9)), ly = ty0 + 4, ex = a === 'start' ? tx0 + w + 2 : tx0 - w - 2;
-  // chiziq matn tomondan nuqtagacha: matnning nuqtaga yaqin uchidan
-  const near = Math.abs(ex - ax) < Math.abs(tx0 - ax) ? ex : (a === 'start' ? tx0 - 4 : tx0 + 4);
+  const w = Math.max(tw(l1, 10, 500), tw(l2, 9)), ly = ty0 + 4, ex = a === 'start' ? tx0 + w : tx0 - w;
+  // chiziq matnning nuqtaga yaqin uchidan chiqadi. Matn eni taxminiy (tw), shuning uchun langar ham shu uchga koʻchiriladi —
+  // aks holda chiziq bilan yozuv orasida boʻshliq qolardi (22.12: «Bor: 2 qavat …» 35 px uzilib turardi)
+  const far = Math.abs(ex - ax) < Math.abs(tx0 - ax), A = far ? (a === 'start' ? 'end' : 'start') : a, X = far ? ex : tx0, near = A === 'start' ? X - 4 : X + 4;
   return `<path d="M${n2(near)} ${n2(ly)} L${n2(ax)} ${n2(ly)} L${n2(ax)} ${n2(ay)}" fill="none" stroke="${INK}" stroke-width=".5"/>`
     + (dot === 'fill' ? `<circle cx="${n2(ax)}" cy="${n2(ay)}" r="1.5" fill="${INK}"/>` : `<circle cx="${n2(ax)}" cy="${n2(ay)}" r="1.6" fill="#fff" stroke="${INK}" stroke-width=".6"/>`)
-    + tx(tx0, ty0, l1, { fs: 10, w: 500, a, halo: true }) + (l2 ? tx(tx0, ty0 + 13, l2, { fs: 9, c: MUT, a, halo: true }) : '');
+    + tx(X, ty0, l1, { fs: 10, w: 500, a: A, halo: true }) + (l2 ? tx(X, ty0 + 13, l2, { fs: 9, c: MUT, a: A, halo: true }) : '');
 }
 /** «chiroyli» oʻq qadami */
 export function niceStep(span: number, n = 5): number {

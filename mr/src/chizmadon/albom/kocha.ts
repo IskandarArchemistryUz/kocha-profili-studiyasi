@@ -1,6 +1,6 @@
 /**
  * Albom (TIA): «Koʻchalar va transport» sahifasi (17.12, albom kanvasidagi 8-sahifa uslubida, renderlarsiz).
- * Oʻngda katta koʻcha kesimi — Koʻchasoz uslubida (kesimks.ts), eng keng profil boʻyicha; kesim joyi Lab kesimidan (core/streetcut):
+ * Oʻngda katta koʻcha kesimi — Koʻchasoz dvigatelining oʻz chizmasi (kskesim.ts), eng keng profil boʻyicha; kesim joyi Lab kesimidan (core/streetcut):
  * foydalanuvchi qoʻygan kesim boʻlsa — oʻsha, boʻlmasa koʻcha boʻylab ikki tomonida bino turgan, oʻrtaga yaqin joy tanlanadi.
  * Chapda xulosa, kalit reja (koʻchalar profili boʻyicha, kesim chizigʻi, yongʻin mashinasi yetmaydigan binolar shtrixda), pastda
  * «Koʻcha tarmogʻi» va «Avtoturargoh talabi» jadvallari va izohlar. Raqamlar Lab hisobidan: derive (streetArea, blocks, parkingReq/Prov,
@@ -12,9 +12,9 @@ import { frame } from '../../core/geo';
 import { profileById, profileWidth, type Profile } from '../../core/profiles';
 import { cutGeom, type CutGeom, type CutSide } from '../../core/streetcut';
 import { corridor } from '../../core/plan';
-import { bLevels } from '../../core/levels';
-import { INK, MUT, NEG, G2, G3, PW, PH, n2, num, tx, para, ktable, fnotes } from './uslub';
-import { ksSection, type KsSide } from './kesimks';
+import { INK, MUT, NEG, G2, G3, PW, PH, n2, num, pxmm, tx, tw, para, ktable, fnotes } from './uslub';
+import { rejaBurchagi, burgich, strelka } from './burchak';
+import { kskArt, kskSide } from './kskesim';
 
 type XY = [number, number];
 export interface KoRule { id: string; status: string; value?: number; limit?: string; unit?: string; bids?: string[] }
@@ -103,10 +103,11 @@ export function kochaPage(K: KoIn, tr: (s: string) => string, uid = 'kc'): strin
   const all = [...site.flat(), ...blds.flatMap(b => b.r)];
   if (all.length) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const rot = rejaBurchagi(site[0]), RB = burgich(rot);   // albomning boshqa rejalari kabi varaq boʻylab
+    for (const [x, y] of all.map(RB)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     const pad = 6, KHm = Math.max(120, BY - KY - 130), k = Math.min(KW / (x1 - x0 + 2 * pad), KHm / (y1 - y0 + 2 * pad)), KH = (y1 - y0 + 2 * pad) * k;
-    const P = (p: XY) => `${n2(X0 + (p[0] - x0 + pad) * k)} ${n2(KY + 20 + (y1 + pad - p[1]) * k)}`, ring = (r: XY[]) => `M${r.map(P).join('L')}Z`;
-    o.push(tx(X0, KY + 11, tr('Kalit reja'), { fs: 11, w: 600 }));
+    const P = (p0: XY) => { const p = RB(p0); return `${n2(X0 + (p[0] - x0 + pad) * k)} ${n2(KY + 20 + (y1 + pad - p[1]) * k)}`; }, ring = (r: XY[]) => `M${r.map(P).join('L')}Z`;
+    o.push(tx(X0, KY + 11, tr('Kalit reja'), { fs: 11, w: 600 }), strelka(X0 + tw(tr('Kalit reja'), 11, 600) + 24, KY + 8, rot, tr));
     const bad = new Set(fire?.status === 'review' ? fire.bids ?? [] : []);
     let g = `<defs><clipPath id="${uid}-kc"><rect x="${n2(X0)}" y="${n2(KY + 20)}" width="${n2((x1 - x0 + 2 * pad) * k)}" height="${n2(KH)}"/></clipPath>`
       + `<pattern id="${uid}-h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="${NEG}" stroke-width="1"/></pattern></defs><g clip-path="url(#${uid}-kc)">`;
@@ -134,18 +135,12 @@ export function kochaPage(K: KoIn, tr: (s: string) => string, uid = 'kc'): strin
     if (notesL.length) o.push(fnotes(X0, ly + 4, LW, notesL).svg);
   }
   /* ---------- oʻng: kesim ---------- */
-  const cg = C.g, side = (q: CutSide | null): KsSide | null => {
-    if (!q) return null;
-    const b = doc.buildings.find(x => x.id === q.id); if (!b) return null;
-    const lvs = bLevels(doc.settings, b);
-    return { dist: q.dist, depth: q.depth, floors: q.floors, H: q.H, lv: Array.from({ length: b.floors + 1 }, (_, f) => lvs.at(f)), nonRes: b.nonRes ?? 0, mtm: b.use === 'mtm' };
-  };
+  const cg = C.g;
   const ttl = tf(tr('Kesim ${l}–${l}. ${p}, ${w} m'), { l: C.label, p: main.p.name, w: wM(main.W) });
   const sub = cg.left && cg.right ? tf(tr('Qizil chiziqdan binogacha: chapda ${a} m, oʻngda ${b} m.'), { a: num(cg.left.dist, 1), b: num(cg.right.dist, 1) })
     : cg.left || cg.right ? tf(tr('Qizil chiziqdan binogacha ${a} m.'), { a: num((cg.left ?? cg.right)!.dist, 1) }) : tr('Kesimda bino yoʻq.');
-  o.push(tx(PX, 11, ttl, { fs: 11, w: 600 }), tx(PX, 27, sub, { fs: 10, c: MUT }));
-  const KS = ksSection({ parts: cg.profile.parts, left: side(cg.left), right: side(cg.right) }, { w: PW - PX, h: BY - 40 - 14, tr, uid: `${uid}-ks` });
-  o.push(`<g transform="translate(${PX} 40)">${KS.svg}</g>`);
+  const KS = kskArt({ profile: cg.profile, left: kskSide(doc, cg.left), right: kskSide(doc, cg.right) }, { w: PW - PX, h: BY - 34 - 14, mm: pxmm(), tr, uid: `${uid}-ks` });
+  o.push(tx(PX, 11, KS.ready ? `${ttl}, M 1:${KS.N}` : ttl, { fs: 11, w: 600 }), tx(PX, 27, sub, { fs: 10, c: MUT }), `<g transform="translate(${PX} 34)">${KS.svg}</g>`);
   /* ---------- pastki qator: koʻcha tarmogʻi, avtoturargoh, izohlar ---------- */
   const TW = 268;
   const jn = junctions(doc.streets.map(s => L(s.axis)));

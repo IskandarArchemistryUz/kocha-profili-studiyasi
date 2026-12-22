@@ -19,16 +19,20 @@ const d = (r: XY[], f: (x: number, y: number) => XY) => r.map((p, i) => { const 
 
 const axf = (s: number, ox: number, oy: number): AxoF => (x, y, z = 0) => [ox + (x * CA - y * SA) * s, oy - ((x * SA + y * CA) * K + z * KZ) * s];
 
-/** uchastka toʻrtburchagi (biroz kengroq) — «plita» */
-function plateOf(A0: AxoIn): XY[] {
-  const pts = A0.site.length ? A0.site.flat() : A0.blds.flatMap(b => b.r);
+/**
+ * Asos («plita»): uchastkaning oʻz chegarasi. 22.12 (egasi: «katta masshtabdagi obyektlarda deyarli bir narsani ilgʻab boʻlmayapti») —
+ * oldin uni oʻrab turgan toʻrtburchak edi, notoʻgʻri shaklli uchastkada model kadrning yarmini ham egallamasdi. Uchastkasiz — binolar atrofi.
+ */
+function plateOf(A0: AxoIn): XY[][] {
+  if (A0.site.length) return A0.site;
+  const pts = A0.blds.flatMap(b => b.r);
   const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
   const m = Math.max(x1 - x0, y1 - y0) * 0.03;
-  return [[x0 - m, y0 - m], [x1 + m, y0 - m], [x1 + m, y1 + m], [x0 - m, y1 + m]];
+  return [[[x0 - m, y0 - m], [x1 + m, y0 - m], [x1 + m, y1 + m], [x0 - m, y1 + m]]];
 }
 /** s = 1 dagi chegaralar (ekran) */
 function extent(A0: AxoIn): { x0: number; x1: number; y0: number; y1: number } {
-  const f = axf(1, 0, 0), pts = [...plateOf(A0).map(p => f(p[0], p[1], 0)), ...A0.blds.flatMap(b => b.r.map(p => f(p[0], p[1], b.z0 + b.h))), ...(A0.ghost ? A0.ghost.r.map(p => f(p[0], p[1], A0.ghost!.h)) : [])];
+  const f = axf(1, 0, 0), pts = [...plateOf(A0).flat().map(p => f(p[0], p[1], 0)), ...A0.blds.flatMap(b => b.r.map(p => f(p[0], p[1], b.z0 + b.h))), ...(A0.ghost ? A0.ghost.r.map(p => f(p[0], p[1], A0.ghost!.h)) : [])];
   return { x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])) };
 }
 /** bino: koʻrinadigan devorlar (orqadan oldinga) va tom */
@@ -54,11 +58,10 @@ export interface AxoOut { svg: string; w: number; h: number; f: AxoF; anchor: XY
 export function stageAxo(A0: AxoIn, st: number, W: number, maxH: number, id: string): AxoOut {
   const ex = extent(A0), s = Math.min(W / Math.max(1, ex.x1 - ex.x0), maxH / Math.max(1, ex.y1 - ex.y0));
   const w = (ex.x1 - ex.x0) * s, h = (ex.y1 - ex.y0) * s, f = axf(s, -ex.x0 * s + (W - w) / 2, -ex.y0 * s), g0 = (x: number, y: number) => f(x, y, 0);
-  const plate = plateOf(A0), o: string[] = [];
-  o.push(`<defs><clipPath id="${id}c"><path d="${d(plate, g0)}"/></clipPath></defs>`);
-  o.push(`<path d="${d(plate, g0)}" fill="#ffffff" stroke="${INK}" stroke-width=".45"/>`);
+  const plate = plateOf(A0), pd = plate.map(r => d(r, g0)).join(''), o: string[] = [];
+  o.push(`<defs><clipPath id="${id}c"><path d="${pd}" clip-rule="evenodd"/></clipPath></defs>`);
+  o.push(`<path d="${pd}" fill="#ffffff" fill-rule="evenodd" stroke="${INK}" stroke-width=".45" stroke-linejoin="round"/>`);
   if (A0.streets.length) o.push(`<g clip-path="url(#${id}c)">${A0.streets.map(r => `<path d="${d(r, g0)}" fill="#ecece8"/>`).join('')}</g>`);
-  for (const r of A0.site) o.push(`<path d="${d(r, g0)}" fill="none" stroke="${G3}" stroke-width=".5" stroke-dasharray="3 2"/>`);
   for (const b of A0.blds) if (b.st > st) o.push(`<path d="${d(b.r, g0)}" fill="none" stroke="${G3}" stroke-width=".55" stroke-dasharray="2 1.4"/>`);
   const order = A0.blds.filter(b => b.st <= st).map(b => ({ b, k: dep(...cen(b.r)) })).sort((a, b) => b.k - a.k);
   for (const { b } of order) {
@@ -77,7 +80,7 @@ export function stageAxo(A0: AxoIn, st: number, W: number, maxH: number, id: str
   return { svg: o.join(''), w: W, h, f, anchor };
 }
 
-export interface SiteAxo { svg: string; w: number; h: number; f: AxoF; /** har bino tomining markazi (ekran) va proyeksiyadagi chegarasi */ roof: XY[]; box: { x0: number; y0: number; x1: number; y1: number }[]; /** plita chegarasi (ekran, yopiq) — yorliq ustiga tushmasin */ edge: XY[]; /** sxema hajmining eng baland tom burchagi (ekran) */ ghostTop?: XY }
+export interface SiteAxo { svg: string; w: number; h: number; f: AxoF; /** har bino tomining markazi (ekran) va proyeksiyadagi chegarasi */ roof: XY[]; box: { x0: number; y0: number; x1: number; y1: number }[]; /** asos chegarasi (ekran, yopiq) — yorliq ustiga tushmasin */ edge: XY[]; /** sxema hajmining eng baland tom burchagi (ekran) */ ghostTop?: XY }
 /**
  * Butun mavze aksonometriyasi («Koʻrsatkichlar» sahifasi): oq binolar qavat chiziqlari bilan, hovli maysasi va daraxtlari,
  * koʻchalar, bogʻcha va uning parseli sariq (aksent — faqat shu). Eni W, balandligi maxH gacha.
@@ -85,9 +88,9 @@ export interface SiteAxo { svg: string; w: number; h: number; f: AxoF; /** har b
 export function siteAxo(A0: AxoIn, W: number, maxH: number, id: string): SiteAxo {
   const ex = extent(A0), s = Math.min(W / Math.max(1, ex.x1 - ex.x0), maxH / Math.max(1, ex.y1 - ex.y0));
   const w = (ex.x1 - ex.x0) * s, h = (ex.y1 - ex.y0) * s, f = axf(s, -ex.x0 * s + (W - w) / 2, -ex.y0 * s), g0 = (x: number, y: number) => f(x, y, 0);
-  const plate = plateOf(A0), o: string[] = [];
-  o.push(`<defs><clipPath id="${id}c"><path d="${d(plate, g0)}"/></clipPath></defs>`);
-  o.push(`<path d="${d(plate, g0)}" fill="#ffffff" stroke="${INK}" stroke-width=".45"/>`);
+  const plate = plateOf(A0), pd = plate.map(r => d(r, g0)).join(''), o: string[] = [];
+  o.push(`<defs><clipPath id="${id}c"><path d="${pd}" clip-rule="evenodd"/></clipPath></defs>`);
+  o.push(`<path d="${pd}" fill="#ffffff" fill-rule="evenodd" stroke="${INK}" stroke-width=".45" stroke-linejoin="round"/>`);
   const inner: string[] = [];
   for (const r of A0.green ?? []) inner.push(`<path d="${d(r, g0)}" fill="#eef1e7"/>`);
   for (const r of A0.streets) inner.push(`<path d="${d(r, g0)}" fill="#ecece8"/>`);
@@ -95,7 +98,6 @@ export function siteAxo(A0: AxoIn, W: number, maxH: number, id: string): SiteAxo
   const tr0 = Math.max(0.9, 2.2 * s);
   for (const t of A0.trees ?? []) { const q = g0(t[0], t[1]); inner.push(`<ellipse cx="${n2(q[0])}" cy="${n2(q[1])}" rx="${n2(tr0)}" ry="${n2(tr0 * 0.62)}" fill="#c9d2bd"/>`); }
   o.push(`<g clip-path="url(#${id}c)">${inner.join('')}</g>`);
-  for (const r of A0.site) o.push(`<path d="${d(r, g0)}" fill="none" stroke="${G3}" stroke-width=".5" stroke-dasharray="3 2"/>`);
   const order = A0.blds.map((b, i) => ({ b, i, k: dep(...cen(b.r)) })).sort((a, b) => b.k - a.k);
   for (const { b } of order) o.push(b.soc ? bld(b, f, ACC, '#f6d27a', '#e2b53e', INK, 0.4) : bld(b, f, '#ffffff', '#f6f6f3', '#e8e8e3', '#8a8b84', 0.35, '#c4c5be'));
   const roof = A0.blds.map(b => { const c = cen(b.r); return f(c[0], c[1], b.z0 + b.h); });
@@ -107,6 +109,6 @@ export function siteAxo(A0: AxoIn, W: number, maxH: number, id: string): SiteAxo
     o.push(`<path d="${dd}" fill="none" stroke="${INK}" stroke-width=".6" stroke-dasharray="3 2"/>`);
     ghostTop = hi.reduce((a, b) => (b[1] < a[1] ? b : a));
   }
-  const edge = plate.map(p => g0(p[0], p[1])); if (edge.length) edge.push(edge[0]);
+  const edge = plate[0].map(p => g0(p[0], p[1])); if (edge.length) edge.push(edge[0]);
   return { svg: o.join(''), w: W, h, f, roof, box, edge, ...(ghostTop ? { ghostTop } : {}) };
 }

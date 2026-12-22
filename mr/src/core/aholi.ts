@@ -10,6 +10,7 @@
  */
 import type { DemoRow } from './demography';
 import { socialDemand } from './social';
+import { NOT_DBN, UA_SOC_SRC } from './uanum';
 
 export const AGE_GROUPS: { k: keyof DemoRow; label: string; a: number; b: number }[] = [
   { k: 'a0_2', label: '0–2', a: 0, b: 2 }, { k: 'a3_5', label: '3–5', a: 3, b: 5 }, { k: 'a6_7', label: '6–7', a: 6, b: 7 }, { k: 'a8_15', label: '8–15', a: 8, b: 15 },
@@ -29,12 +30,17 @@ export function ageSplit(pop: number, r: DemoRow): { label: string; a: number; b
   return AGE_GROUPS.map((g, i) => ({ label: g.label, a: g.a, b: g.b, n: fl[i], share: (r[g.k] as number) / tot }));
 }
 
-export interface NeedRow { use: 'maktab' | 'mtm' | 'poliklinika'; name: string; unit: string; need: number; cap: number; lo?: number; hi?: number; clause: string; capNote: string }
+export interface NeedRow { use: 'maktab' | 'mtm' | 'poliklinika'; name: string; unit: string; need: number; cap: number; lo?: number; hi?: number; clause: string; capNote: string; /** DBN da 1000 kishiga son yoʻq — talab hisoblanmaydi */ na?: true }
 /** Ehtiyoj va sigʻim. r yoʻq (tuman tanlanmagan) — oʻrtacha ulushlar (social.ts) */
 /** butun songa yuqoriga — suzuvchi nuqta qoldigʻisiz (10 000 × 0,07 = 700,000…1 → 700) */
 const up = (v: number) => Math.ceil(v - 1e-6);
-export function needs(d: { population: number; schoolCap: number; mtmCap: number; gfaByUse?: Record<string, number> }, r: DemoRow | null): NeedRow[] {
+export function needs(d: { population: number; schoolCap: number; mtmCap: number; gfaByUse?: Record<string, number> }, r: DemoRow | null, ua = false): NeedRow[] {
   const p = d.population;
+  // ДБН Б.2.2-12:2019, дод. Е.1: maktab va bogʻcha — «За демографією», tibbiyot tarmogʻi — qonunchilik boʻyicha; ShNQ sonlari ishlatilmaydi
+  if (ua) return [
+    { use: 'maktab', name: 'Maktab', unit: 'oʻquvchi', need: 0, cap: d.schoolCap, clause: UA_SOC_SRC, capNote: 'uchastka sigʻimi (ДБН Б.2.2-12:2019, дод. Е.4)', na: true },
+    { use: 'mtm', name: 'MTM (bogʻcha)', unit: 'oʻrin', need: 0, cap: d.mtmCap, clause: UA_SOC_SRC, capNote: 'uchastka sigʻimi (ДБН Б.2.2-12:2019, дод. Е.4)', na: true },
+  ];
   return [
     { use: 'maktab', name: 'Maktab', unit: 'oʻquvchi', need: up(socialDemand('maktab', p, r)), cap: d.schoolCap, lo: up(p * 0.165), hi: up(p * 0.28), clause: '548-band; 5-ilova', capNote: 'uchastka (41-jadval) va bino (24 m²) sigʻimining kichigi' },
     { use: 'mtm', name: 'MTM (bogʻcha)', unit: 'oʻrin', need: up(socialDemand('mtm', p, r)), cap: d.mtmCap, lo: up(p * 0.07), hi: up(p * 0.125), clause: '542-band; 5-ilova', capNote: 'uchastka (543-band) va bino (33 m²) sigʻimining kichigi' },
@@ -74,5 +80,5 @@ export function ageChartSvg(pop: number, r: DemoRow, place: string, year: string
 /** Chizmadon / varaq jadvali: [obyekt, meʼyor (band), talab, loyihada, farq] */
 export function needTable(rows: NeedRow[], tr: (k: string) => string = k => k): string[][] {
   return [[tr('Obyekt'), tr('Meʼyor'), tr('Talab'), tr('Loyihada'), tr('Farq')],
-    ...rows.map(r => [`${tr(r.name)}, ${tr(r.unit)}`, `ShNQ 2.07.01-23, ${tr(r.clause)}`, sp(r.need), sp(r.cap), r.cap - r.need >= 0 ? `+${sp(r.cap - r.need)}` : `−${sp(r.need - r.cap)}`])];
+    ...rows.map(r => r.na ? [`${tr(r.name)}, ${tr(r.unit)}`, r.clause, tr(NOT_DBN), sp(r.cap), '—'] : [`${tr(r.name)}, ${tr(r.unit)}`, `ShNQ 2.07.01-23, ${tr(r.clause)}`, sp(r.need), sp(r.cap), r.cap - r.need >= 0 ? `+${sp(r.cap - r.need)}` : `−${sp(r.need - r.cap)}`])];
 }

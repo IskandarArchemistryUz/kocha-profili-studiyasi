@@ -7,6 +7,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LAYOUTS, ABBR_UA, type LFamily, type LPage } from './layouts';
 import { isUaCite } from '../i18n';
+import { birga } from './albom/uslub';
 /** Ukraina loyihasi: «Normativ asoslar» varagʻi (19.12.2026) */
 const DOCS_UA = [['ДБН Б.2.2-12:2019', 'Планування та забудова територій'], ['ДБН В.2.2-15:2019', 'Житлові будинки'], ['ДБН В.2.3-5:2018', 'Вулиці та дороги населених пунктів'], ['ДБН В.2.3-15:2007', 'Автостоянки і гаражі для легкових автомобілів'], ['ДБН Б.2.2-5:2011', 'Благоустрій територій'], ['ДБН В.1.1-12:2025', 'Будівництво у сейсмічних районах України'], ['ДБН В.2.2-40:2018', 'Інклюзивність будівель і споруд'], ['ДСП 173-96', 'Державні санітарні правила планування та забудови населених пунктів']];
 
@@ -90,7 +91,7 @@ function T(x?: any, y?: any, s?: any, o?: any) {
   const lang = typeof document === 'undefined' ? 'uz' : document.documentElement.lang || 'uz';
   return `<text x="${n2(x)}" y="${n2(y)}" font-family="${o.mono ? FM : FF}" font-size="${n2(o.s || 3)}" fill="${o.c || "#151413"}"${o.w ? ` font-weight="${o.w}"` : ""}${o.a ? ` text-anchor="${o.a}"` : ""}${o.ls ? ` letter-spacing="${n2(o.ls)}"` : ""}${o.i ? ` font-style="italic"` : ""}${o.op ? ` opacity="${o.op}"` : ""}>${esc(((v: string) => (o.up ? v.toLocaleUpperCase(lang) : v))(o.raw ? String(s) : TRF(String(s))))}</text>`;
 }
-function wrap(str?: any, w?: any, s?: any) { const max = Math.max(6, Math.floor(w / (s * 0.52))); const out = []; let line = ""; str.split(" ").forEach((wd: any) => { if ((line + " " + wd).trim().length > max) { out.push(line.trim()); line = wd; } else line += " " + wd; }); if (line.trim()) out.push(line.trim()); return out; }
+function wrap(str?: any, w?: any, s?: any) { const max = Math.max(6, Math.floor(w / (s * 0.52))); const out = []; let line = ""; birga(String(str)).split(" ").forEach((wd: any) => { if ((line + " " + wd).trim().length > max) { out.push(line.trim()); line = wd; } else line += " " + wd; }); if (line.trim()) out.push(line.trim()); return out; }
 function para(x?: any, y?: any, w?: any, h?: any, str?: any, s?: any, c?: any, lh?: any, nofill?: any) { lh = lh || 1.42; str = TRF(String(str)); const L = wrap(str, w, s); let o = ""; const maxL = Math.max(0, Math.floor((h - s * 0.3) / (s * lh))); let txt = str; while (!nofill && L.length < maxL && txt.length < 2400) { txt += " " + TRF(TXT.para); L.splice(0, L.length, ...wrap(txt, w, s)); } L.slice(0, maxL).forEach((l: any, i: any) => { o += T(x, y + s * (0.95 + i * lh), l, { s, c, raw: 1 }); }); return o; }
 const R0 = (x?: any, y?: any, w?: any, h?: any, f?: any, o?: any) => `<rect x="${n2(x)}" y="${n2(y)}" width="${n2(Math.max(0, w))}" height="${n2(Math.max(0, h))}" fill="${f}"${o || ""}/>`;
 const L0 = (x1?: any, y1?: any, x2?: any, y2?: any, c?: any, sw?: any, o?: any) => `<line x1="${n2(x1)}" y1="${n2(y1)}" x2="${n2(x2)}" y2="${n2(y2)}" stroke="${c}" stroke-width="${n2(sw)}"${o || ""}/>`;

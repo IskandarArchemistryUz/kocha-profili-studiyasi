@@ -51,7 +51,9 @@ describe('toretslar: derazali / derazasiz', () => {
     const mk = (id: string, r: [number, number][], blind: number[]): Building => ({ id, footprint: r.map(fr.toGeo), floors: 9, nonRes: 0, use: 'turar', gen: { grp: id, kind: 'oddiy', blind } } as Building);
     const d = { ...blankProject('t'), origin: O, buildings: [mk('a', [[0, 0], [30, 0], [30, 15], [0, 15]], [1]), mk('b', [[40, 0], [70, 0], [70, 15], [40, 15]], [3])] };
     expect(spacingIssues(d).pairs).toEqual([]);   // 10 m ≥ max(6, 59,4·0,15 = 8,9)
-    const d2 = { ...d, buildings: [mk('a', [[0, 0], [30, 0], [30, 15], [0, 15]], []), mk('b', [[40, 0], [70, 0], [70, 15], [40, 15]], [])] };
+    // 22.12: Avto rejimda 10 m li juft oʻzi oynasiz boʻladi (core/ends.ts) — buzilish faqat foydalanuvchi oynali deb belgilasa
+    expect(spacingIssues({ ...d, buildings: [mk('a', [[0, 0], [30, 0], [30, 15], [0, 15]], []), mk('b', [[40, 0], [70, 0], [70, 15], [40, 15]], [])] }).pairs).toEqual([]);
+    const d2 = { ...d, buildings: [{ ...mk('a', [[0, 0], [30, 0], [30, 15], [0, 15]], []), ends: { 1: 'oynali' } } as Building, { ...mk('b', [[40, 0], [70, 0], [70, 15], [40, 15]], []), ends: { 3: 'oynali' } } as Building] };
     expect(spacingIssues(d2).pairs[0]).toMatchObject({ kind: 'torets', k: 0.3 });
   });
 });

@@ -13,6 +13,8 @@ import { ksStreet } from '../kochasoz/kssection';
 import { profileToKs } from '../kochasoz/fromMr';
 import { siluet, siluetYollar, SILUET_H } from '../kochasoz/siluet';
 import { CATS, checkProfile, profileWidth, type Profile } from '../core/profiles';
+import { withPN } from '../core/plannorm';
+import type { NormSet } from '../norms/sets';
 
 const NS = 'http://www.w3.org/2000/svg', PAST = '<path d="M7 10l5 5 5-5"/>', IZLA = '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/>';
 /** 2 · 2,5 · 2,25 */
@@ -67,6 +69,8 @@ export function profilKarta(p: Profile, o: { yorliq: string; katta: () => void; 
 export interface NarvonUy {
   /** profil nima uchun tanlanyapti: «Koʻcha 2», «Yangi koʻcha», «Asosiy koʻchalar» */
   kim: string;
+  /** loyihaning meʼyorlar toʻplami */
+  norm: NormSet;
   guruhlar: { id: string; nom: string; roy: Profile[] }[];
   joriy: string;
   /** panel qayta chizilganda ham saqlanadigan holat; kir — endi ochildi (tasmalar bir marta yoyiladi, tanlangani koʻrinadigan joyga keladi) */
@@ -79,7 +83,7 @@ export function narvon(u: NarvonUy): HTMLElement {
   const keng = Math.max(...u.guruhlar.flatMap(g => g.roy.map(profileWidth)), 1), roy = h('div', { class: 'pf-roy' }), kir = u.hol.kir; u.hol.kir = false;
   if (kir) { const g = u.guruhlar.find(q => q.roy.some(p => p.id === u.joriy)); if (g) u.hol.ochiq.add(g.id); }
   const inp = h('input', { type: 'search', id: 'profQ', autocomplete: 'off', placeholder: tr('Profil qidirish'), value: u.hol.q, 'aria-label': tr('Profil qidirish') });
-  const qator = (p: Profile, i: number): HTMLElement => { const n = checkProfile(p).length;
+  const qator = (p: Profile, i: number): HTMLElement => { const n = withPN(u.norm, () => checkProfile(p)).length;
     return h('button', { type: 'button', class: 'pf-n', role: 'option', 'data-prof': p.id, 'aria-selected': p.id === u.joriy, style: `--d:${Math.min(i, 9) * 22}ms`, title: `${tr(CATS[p.cat].name)} · ${p.note}${n ? ` · ${tf('${n} ta chetlanish', { n })}` : ''}`, onclick: () => u.tanla(p) },
       h('b', {}, p.name), n ? h('i', { class: 'pf-x', 'aria-label': tf('${n} ta chetlanish', { n }) }) : '', h('span', { class: 'num' }, `${fmt(profileWidth(p), profileWidth(p) % 1 ? 1 : 0)} m`), surat(p, 100 / keng)); };
   /** yoy — shu guruh (yoki hammasi) tasmalari yoyilib chiqadi */

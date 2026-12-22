@@ -42,6 +42,8 @@ export interface BgSite {
   /** bogʻ turi (501, 481/490-bandlar) */
   kind: 'shahar' | 'tuman' | 'turarjoy' | 'xiyobon' | 'ormon';
   rekonstruksiya: boolean;
+  /** Ukraina toʻplami (DBN) — parknorm.ts */
+  ua?: boolean;
   /** tarixiy yoki rasmiy makon (23.11): mavjud kompozitsiya saqlanadi, sport va shovqinli elementlar sukut boʻyicha qoʻyilmaydi */
   tarixiy?: boolean;
   /** qoʻlda belgilangan saqlanadigan obyektlar (haykal, yodgorlik): siljimaydi, demontaj qilinmaydi */
@@ -78,6 +80,8 @@ export interface Variant {
   miss?: { el: string; why: string }[];
   /** saqlanadigan obyektlar (haykal, yodgorlik, favvora): joyi oʻzgarmaydi, ustidan yoʻl ham, element ham oʻtmaydi */
   fixed?: { p: XY; name: string; r: number; t: string }[];
+  /** 22.12: bogʻ yoʻllari yagona tarmoqdan (tarmoq.ts); eski — shu tarmoqda yoʻli topilmagan, qoʻllanmagan yoʻl tahrirlari soni */
+  tarmoq?: boolean; eski?: number;
   /** loyiha tekshiruvi (nazorat.ts) */
   qc?: import('./nazorat').QcRow[];
 }

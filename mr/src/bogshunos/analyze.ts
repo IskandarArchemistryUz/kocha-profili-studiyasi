@@ -3,8 +3,10 @@
  * Normalar (ShNQ 2.07.01-23 joriy tahriri, asl matndan): 481/490 (minimal maydon, rekonstruksiyada −20 %), 491 (koʻkalamzor ≥ 70 %),
  * 501 (bir vaqtdagi tashrifchilar, kishi/ga), 502, 34-jadval (s, k), 33-jadval (1 000 dam oluvchiga xizmatlar), 480 (daraxt va suv saqlanadi).
  */
+import { parkNorm } from './parknorm';
 import type { BgData, BgFeat, BgSite, MPoly, XY, Ring } from './types';
 import { Grid, bbox, fillPoly, fillMPoly, strokeLine, distance, area, andNot, or, ptInPoly, len, distLine } from './grid';
+import { minus, mpArea } from './masofa';
 import { SPECIES } from './species';
 
 export const Q501: Record<BgSite['kind'], number> = { shahar: 100, tuman: 100, turarjoy: 100, xiyobon: 100, ormon: 10 };
@@ -27,6 +29,8 @@ export interface Ctx {
   fixed?: { p: XY; name: string; r: number; t: string }[];
   /** relyef topografik syomkadan emas (ochiq maʼlumot, qoʻpol) — zina va rampa faqat ishonchli balandlik farqida */
   rough?: boolean;
+  /** Ukraina loyihasi (site.ua): masofalar DBN boʻyicha */
+  ua?: boolean;
   /** 16.12 (Master reja hovlisi): Master reja maydonchalari — kattalar, xoʻjalik, tajriba (bolalar → playgrounds, sport → pitches) va yongʻin-qutqaruv yoʻlagi */
   mrZones?: { k: string; mp: MPoly }[]; fire?: Uint8Array; /** 16.12: yongʻin yoʻlagi Master rejadagi vektor shakli (toʻr konturi emas — ogʻiz chetlari toʻgʻri qoladi) */ fireV?: MPoly; /** 16.12: yongʻin yoʻlagi talab qilinadigan bino balandligi (m), Master rejadan */ fireH?: number;
   /** Master reja konteksti (albom, sxemalar): uchastkadan tashqaridagi seksiyalar (qavat soni bilan), blok, koʻcha qismlari */
@@ -37,6 +41,8 @@ export interface Ctx {
 const gpoly = (f: BgFeat) => f.g as MPoly;
 const centroidOf = (f: BgFeat): XY => { const g = f.kind === 'pg' ? (f.g as MPoly)[0][0] : (f.g as XY[]); let x = 0, y = 0; for (const p of g) { x += p[0]; y += p[1]; } return [x / g.length, y / g.length]; };
 const inside = (p: XY, b: Ring) => ptInPoly(p, [b]);
+/** 22.12: toʻgʻri yoʻl bogʻni ichida birorta nuqtasiz kesib oʻtishi mumkin — ichkaridagi qismi ≥ 6 m boʻlsa, u ham mavjud yoʻl */
+const kesadi = (g: XY[], b: Ring) => g.some((q, i) => { if (!i) return false; const a = g[i - 1], n = Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1]) / 2); let m = 0; for (let k = 1; k < n; k++) if (inside([a[0] + (q[0] - a[0]) * k / n, a[1] + (q[1] - a[1]) * k / n], b)) m++; return m >= 3; });
 
 /** masofa hisobiga kirmaydigan yordamchi inshootlar; bogʻ ichidagi bino — faqat uy yoki muassasa boʻlsa (pavilon emas); turar joy boʻlmagan binolar */
 const YORDAMCHI = new Set(['garage', 'garages', 'carport', 'shed', 'hut', 'roof', 'kiosk', 'service', 'transformer_tower', 'greenhouse', 'barn', 'container', 'ruins', 'toilets', 'pavilion']);
@@ -59,7 +65,7 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   const mrCtx = mrOut.length || mrSt.length ? { blds: mrOut.map(f => ({ mp: gpoly(f), fl: Number(f.tags?.['building:levels'] ?? 0) })), ...(mrBlk ? { block: gpoly(mrBlk) } : {}), ground: data.osm.filter(f => f.k === 'mr' && f.v === 'yer').map(gpoly), land: data.osm.filter(f => f.k === 'mr' && f.v === 'land').map(f => ({ part: String(f.tags?.part ?? ''), mp: gpoly(f) })), streets: mrSt.map(f => ({ part: String(f.tags?.part ?? ''), mp: gpoly(f) })), kit: data.osm.filter(f => f.k === 'mr' && f.v === 'kit').map(f => f.kind === 'pg' ? { c: String(f.tags?.c ?? ''), pg: gpoly(f) } : { c: String(f.tags?.c ?? ''), ln: f.g as XY[] }) } : null;
   const bld = G.u8(); for (const p of blds) fillMPoly(G, bld, p);
   const grass = G.u8(); for (const f of data.osm) if (f.kind === 'pg' && f.k === 'landuse' && f.v === 'grass') fillMPoly(G, grass, gpoly(f));
-  const paths = data.osm.filter(f => f.k === 'highway' && f.kind === 'ln' && ['footway', 'path', 'cycleway', 'pedestrian', 'steps', 'service', 'track'].includes(f.v)).map(f => ({ g: f.g as XY[], h: f.v })).filter(p => p.g.some(q => inside(q, B)));
+  const paths = data.osm.filter(f => f.k === 'highway' && f.kind === 'ln' && ['footway', 'path', 'cycleway', 'pedestrian', 'steps', 'service', 'track'].includes(f.v)).map(f => ({ g: f.g as XY[], h: f.v })).filter(p => p.g.some(q => inside(q, B)) || (!mrCtx && kesadi(p.g, B)));
   const exPath = G.u8(); for (const p of paths) strokeLine(G, exPath, p.g, p.h === 'service' ? 4 : 3);
   const roads = data.osm.filter(f => f.k === 'highway' && f.kind === 'ln' && ['trunk', 'primary', 'secondary', 'tertiary'].includes(f.v)).map(f => ({ g: f.g as XY[], h: f.v }));
   const pitches = data.osm.filter(f => f.k === 'leisure' && ['pitch', 'fitness_station', 'track'].includes(f.v) && f.kind === 'pg' && inside(centroidOf(f), B)).map(gpoly);
@@ -67,7 +73,7 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   const mrZones = data.osm.filter(f => f.k === 'leisure' && f.v === 'mr_zone' && f.kind === 'pg' && inside(centroidOf(f), B)).map(f => ({ k: f.tags?.mr ?? 'kattalar', mp: gpoly(f) }));
   const fireH = Math.max(0, ...data.osm.filter(f => f.k === 'mr' && f.v === 'blok').map(f => Number(f.tags?.fireH ?? 0) || 0));
   const fire = G.u8(), fireV: MPoly = []; let nFire = 0; for (const f of data.osm) if (f.k === 'mr' && f.v === 'fire' && f.kind === 'pg') { fillMPoly(G, fire, gpoly(f)); fireV.push(...gpoly(f)); nFire++; }
-  const island: Ring[] = []; for (const mp of lakes) for (const poly of mp) for (const r of poly.slice(1)) island.push(r);
+  const island: Ring[] = []; for (const mp of lakes) for (const poly of mp) for (const r of poly.slice(1)) if (mpArea(minus([[r]], blds.flat())) > 0.5 * mpArea([[r]])) island.push(r);   // suv ichidagi bino — orol emas
   // relyef → toʻr
   const E = G.f32(NaN), S = G.f32(0);
   const dem = data.dem;
@@ -99,7 +105,7 @@ export function context(site: BgSite, data: BgData, step = 3): Ctx {
   }
   for (const q of site.keepPts ?? []) { strokeLine(G, keep, [q.p, q.p], 36); addFix(q.p, q.name || 'Haykal', 'haykal', 18); }
   if (nKeep) { const d = distance(G, kp); for (let k = 0; k < G.n; k++) if (d[k] <= 12) keep[k] = 1; }
-  return { boundary: B, G, site: m, water, canal, uylar, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, roads, keep, fixed, rough, ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire, fireV } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
+  return { boundary: B, G, site: m, water, canal, uylar, bld, grass, exPath, E, S, rpa, crown, lakes, canals, blds, paths, pitches, playgrounds, island, trees, roads, keep, fixed, rough, ...(site.ua ? { ua: true } : {}), ...(mrZones.length ? { mrZones } : {}), ...(nFire ? { fire, fireV } : {}), ...(fireH ? { fireH } : {}), ...(mrCtx ? { mrCtx } : {}) };
 }
 function smoothField(G: Grid, E: Float32Array, it: number): void {
   for (let n = 0; n < it; n++) { const c = E.slice(); for (let j = 1; j < G.ny - 1; j++) for (let i = 1; i < G.nx - 1; i++) { const k = j * G.nx + i; let s = 0, w = 0; for (const d of [0, -1, 1, -G.nx, G.nx]) if (Number.isFinite(c[k + d])) { s += c[k + d]; w++; } if (w) E[k] = s / w; } }
@@ -114,14 +120,14 @@ function idwTopo(G: Grid, E: Float32Array, pts: [number, number, number][]): voi
 }
 
 export interface Analysis {
-  areaHa: number; perim: number; minHa: number; minOk: boolean;
+  areaHa: number; perim: number; minHa: number | null; minOk: boolean;
   pop: { r300: number; r1000: number }; stops: { name: string; d: number }[]; metro: { name: string; d: number } | null;
   kinder: number; schools: number; parks: { name: string; ha: number; d: number }[];
   relief: { min: number; max: number; slopeMed: number; over8: number; over5: number; src: string };
   trees: { n: number; verified: number; species: number; dbhMed: number; dbhP90: number; big40: number; big60: number; canopy: number; top: [string, number][]; genus: [string, number][]; family: [string, number][]; unmapped: number };
   water: { lakeM2: number; canalM: number };
   constraints: { red: number; yellow: number; green: number; water: number; canalStrip: number; shore: number; noise: number };
-  visitors: { A: number; q: number; P: number; s: [number, number]; k: number; capacity: number; demand: number; N1: number; Nday: number; perHa: number };
+  visitors: { A: number; q: number | null; P: number; s: [number, number]; k: number; capacity: number; demand: number; N1: number; Nday: number; perHa: number };
   program: { k: string; norm: string; need: string }[];
   toilets: number;
 }
@@ -131,7 +137,7 @@ export function analyze(site: BgSite, data: BgData, C: Ctx, opt = { canalStrip: 
   const { G } = C, B = site.boundary;
   const areaM2 = area(G, C.site), areaHa = areaM2 / 1e4;
   let perim = 0; for (let k = 0; k < B.length; k++) { const a = B[k], b = B[(k + 1) % B.length]; perim += Math.hypot(b[0] - a[0], b[1] - a[1]); }
-  const minHa = MIN_HA[site.kind] * (site.rekonstruksiya ? 0.8 : 1);
+  const hov = /^MR hovli:/.test((site as { src?: string }).src ?? ''), PN = parkNorm(site, hov), minHa = PN.minHa;
   // aholi: chegara masofasi boʻyicha
   const dB = (p: XY) => (inside(p, B) ? 0 : distLine(p, [...B, B[0]]));
   let r300 = 0, r1000 = 0; for (const c of data.pop) { const d = dB(c.p); if (d <= 300) r300 += c.n; if (d <= 1000) r1000 += c.n; }
@@ -166,12 +172,13 @@ export function analyze(site: BgSite, data: BgData, C: Ctx, opt = { canalStrip: 
   }
   const A0 = G.cellA;
   // tashrif modeli: N₁ = min(A·q; P·s/k), N_kun = min(P·s; A·q·k)
-  const q501 = Q501[site.kind], cap = areaHa * q501, dem = r1000 * opt.s[0] / opt.k;
-  const N1 = Math.min(cap, dem), Nday = Math.min(r1000 * opt.s[0], cap * opt.k);
+  // Ukraina: tashrif ulushi s (34-jadval) DBN da yoʻq — faqat п. 8.2.4 chegarasi A·q; u ham boʻlmasa hisoblanmaydi
+  const ua = !!site.ua, q501 = PN.q, cap = areaHa * (q501 ?? 0), dem = ua ? 0 : r1000 * opt.s[0] / opt.k;
+  const N1 = ua ? cap : Math.min(cap, dem), Nday = ua ? cap * opt.k : Math.min(r1000 * opt.s[0], cap * opt.k);
   const th = N1 / 1000, f0 = (v: number) => (v >= 100 ? Math.round(v).toLocaleString('ru-RU') : v < 1 ? v.toFixed(2).replace('.', ',') : String(Math.round(v)));
-  const program = T33.map(r => ({ k: r.k, norm: `${r.v2 ? `${f0(r.v)}–${f0(r.v2)}` : f0(r.v)} ${r.u}`, need: `${r.v2 ? `${f0(r.v * th)}–${f0(r.v2 * th)}` : f0(r.v * th)} ${r.u}` }));
+  const program = ua ? [] : T33.map(r => ({ k: r.k, norm: `${r.v2 ? `${f0(r.v)}–${f0(r.v2)}` : f0(r.v)} ${r.u}`, need: `${r.v2 ? `${f0(r.v * th)}–${f0(r.v2 * th)}` : f0(r.v * th)} ${r.u}` }));
   return {
-    A: { areaHa, perim, minHa, minOk: areaHa >= minHa, pop: { r300: Math.round(r300), r1000: Math.round(r1000) }, stops, metro, kinder, schools, parks, relief, trees,
+    A: { areaHa, perim, minHa, minOk: minHa == null || areaHa >= minHa, pop: { r300: Math.round(r300), r1000: Math.round(r1000) }, stops, metro, kinder, schools, parks, relief, trees,
       water: { lakeM2, canalM }, constraints: { red: red * A0, yellow: yel * A0, green: grn * A0, water: wat * A0, canalStrip: opt.canalStrip, shore: opt.shore, noise: opt.noise },
       visitors: { A: areaHa, q: q501, P: Math.round(r1000), s: opt.s, k: opt.k, capacity: Math.round(cap), demand: Math.round(dem), N1: Math.round(N1), Nday: Math.round(Nday), perHa: N1 / areaHa },
       program, toilets: Math.ceil(N1 / 500) },

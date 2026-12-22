@@ -19,6 +19,7 @@
  * qoplama (asfalt / beton plitka / gazon panjara — joylarda).
  */
 import type { XY } from './geo';
+import { lotM2, lotSrc } from './mlpark';
 import { PARK_MOD, type ParkModule, type Obstacle } from './parking';
 import { insetRobust } from './offset';
 import { turnOk, TURN_R_OUT } from './parkplan';
@@ -324,7 +325,7 @@ function finish(A: XY[], lot0: Omit<OpenLot, 'acc' | 'area' | 'm2PerStall' | 'no
   let added = 0;
   if (round && lot.mod === 'p90' && !o.trees && !o.strip) {   // daraxtli / tasmali variantda orolcha maromi buzilmasin
     const An = norm(A), mg = o.margin ?? (o.trees || o.strip ? 2.0 : 1.0), S = miter(An, mg) ?? insetRobust(An, mg);
-    const cap = Math.floor((aOf(A) - (o.obstacles ?? []).reduce((t, b) => t + aOf(b.ring), 0)) / (o.trees || o.strip ? 35 : 25) + 1e-9);
+    const cap = Math.floor((aOf(A) - (o.obstacles ?? []).reduce((t, b) => t + aOf(b.ring), 0)) / lotM2(!!(o.trees || o.strip)) + 1e-9);
     if (S && lot.stalls.length < cap) {
       const W = PARK_MOD.p90.W, Ls = PARK_MOD.p90.L, ways = [...lot.drive, ...lot.aisles];
       const occ: XY[][] = [...ways, lot.entry, ...lot.turns, ...rc.fillets, ...lot.stalls, ...lot.islands, ...lot.strips, ...rc.corners, ...(o.obstacles ?? []).map(b => b.ring)];
@@ -451,16 +452,16 @@ function roundCorners(A: XY[], roads: XY[][], solid: XY[][], soft: XY[][], obs: 
 export function openLot(A0: XY[], o: LotOpts): OpenLot | null {
   // 413-band: uchastka joy boshiga ≥ 25 m² (ochiq), koʻkalamzor bilan ≥ 35 m² — koʻp chiqsa: daraxtli variantda orolcha zichlashadi, keyin
   // chiqishdan eng uzoq joylar maysaga aylanadi
-  const green = !!(o.trees || o.strip), req = green ? 35 : 25, site = aOf(A0) - (o.obstacles ?? []).reduce((t, b) => t + aOf(b.ring), 0), cap = Math.floor(site / req + 1e-9);
+  const green = !!(o.trees || o.strip), req = lotM2(green), site = aOf(A0) - (o.obstacles ?? []).reduce((t, b) => t + aOf(b.ring), 0), cap = Math.floor(site / req + 1e-9);
   let L = openLot0(A0, o);
-  for (let N = o.trees - 1; L && L.n > cap && o.trees && N >= 2; N--) { const L2 = openLot0(A0, { ...o, trees: N }); if (L2) L = { ...L2, notes: [...L2.notes, `413-band: daraxt orolchasi har ${N} joyda (≥ ${req} m²/joy)`] }; }
+  for (let N = o.trees - 1; L && L.n > cap && o.trees && N >= 2; N--) { const L2 = openLot0(A0, { ...o, trees: N }); if (L2) L = { ...L2, notes: [...L2.notes, `${lotSrc()}: daraxt orolchasi har ${N} joyda (≥ ${req} m²/joy)`] }; }
   if (L && L.n > cap) {
     const keep = L.stalls.map((q, i) => ({ i, d: dist(cen(q), L!.exit) })).sort((x, y) => x.d - y.d).slice(0, cap).map(x => x.i).sort((x, y) => x - y);
     const cut = L.n - cap, base = { ...L, stalls: keep.map(i => L!.stalls[i]) };
-    L = finish(A0, base, o); L.notes.push(`413-band: ${cut} joy maysaga aylantirildi (≥ ${req} m²/joy)`);
+    L = finish(A0, base, o); L.notes.push(`${lotSrc()}: ${cut} joy maysaga aylantirildi (≥ ${req} m²/joy)`);
   }
   if (!L) return null;
-  const extra = L.notes.filter(x => x.startsWith('413-band:'));
+  const extra = L.notes.filter(x => x.startsWith(`${lotSrc()}:`));
   const R = finish(A0, L, o, true); R.notes.push(...extra);
   return R;
 }

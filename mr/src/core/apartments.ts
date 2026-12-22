@@ -14,6 +14,7 @@
  *  15 — «derazalarni ufqning gʻarbiy tomoniga 200 — 290° oraligʻida yoʻnaltirishga yoʻl qoʻyilmaydi» (istisnosiz);
  *       «Ikki xonali kvartirani bitta xonasi, uch xonali kvartirani ikkita xonasi ... janubiy, janubiy-sharqiy, sharqiy tomoniga» (1 va 4–5 xonali — aytilmagan).
  */
+import { blankAt, blankEnds } from './ends';
 import type { XY } from './geo';
 import { signedArea, obb2 } from './geo';
 import type { Prism, SunStep } from './sun';
@@ -230,6 +231,7 @@ export function aptSummary(plans: SecPlan[]): { total: number; forced: number; b
 import { frame } from './geo';
 import { projNorm } from './projnorm';
 import { pnKey, pnUA, withPN } from './plannorm';
+import { UA_HOUSEHOLD } from './uanum';
 import { useDef } from './uses';
 
 export interface SecPlan { /** 19.12: DBN toʻplami (boshqalarida maydon yoʻq) */ ns?: 'UA'; bid: string; ring: XY[]; layout: Layout; /** 05.11: konstruktiv toʻr (seysmik boʻlmalar, oʻqlar) — barcha qavatlar uchun bitta */ grid?: StructGrid; /** qoʻlda tahrir: qoʻllandi yoki bino oʻzgargani uchun eskirdi */ edited?: 'ok' | 'eskirgan'; /** tahrirdan oldingi (generatsiya qilingan) reja */ genPlan?: RulePlan; /** turar joy qavatlari [f0, f1) — bino pastidan */ f0: number; f1: number; z0: number; /** seksiya yarim chuqurligi, m (kvartira maydoni taxmini uchun) */ halfDepth: number; /** hovli markazi (variantlar uchun) */ court?: XY | null }
@@ -246,7 +248,7 @@ export function planKey(doc: { settings: Pick<Project['settings'], 'aptMix' | 'a
  * har chizishda chaqiradi. Hujjat oʻzgarmas (har oʻzgarishda yangi obyekt): binolar, joylashuv va sozlamalar boʻyicha kesh */
 let aptMemo: { k: unknown[]; v: SecPlan[] } | null = null;
 export function planApartments(doc: Project): SecPlan[] {
-  const k = [doc.buildings, doc.origin, doc.settings];
+  const k = [doc.buildings, doc.origin, doc.settings, doc.nbrs];
   if (aptMemo && aptMemo.k.every((x, i) => x === k[i])) return aptMemo.v;
   const v = planApartmentsRaw(doc); aptMemo = { k, v }; return v;
 }
@@ -258,7 +260,7 @@ function planApartmentsRaw(doc: Project): SecPlan[] { const g = planSteps(doc); 
 export async function planApartmentsAsync(doc: Project, warm: (mix: number[]) => Promise<void>): Promise<SecPlan[]> {
   const g = planSteps(doc); let r = g.next();
   while (!r.done) { await warm(r.value); r = g.next(); }
-  aptMemo = { k: [doc.buildings, doc.origin, doc.settings], v: r.value }; return r.value;
+  aptMemo = { k: [doc.buildings, doc.origin, doc.settings, doc.nbrs], v: r.value }; return r.value;
 }
 /** hisob qadamlari: har `planWithMix` oldidan oʻsha oʻtish miksi tashqariga beriladi */
 function* planSteps(doc: Project): Generator<number[], SecPlan[], void> {
@@ -302,14 +304,15 @@ function planCtx(doc: PlanDoc, mix: number[]) {
     const b: PlanB = s.b;
     const z0 = b.z0 ?? 0, top = z0 + b.floors;
     // berk devor: qoʻshni seksiya shu sathda tegib tursa
-    const blindAt = (p: XY) => all.some(o => o !== s && p[0] >= o.bb[0] && p[0] <= o.bb[2] && p[1] >= o.bb[1] && p[1] <= o.bb[3] && (o.b.z0 ?? 0) < top && (o.b.z0 ?? 0) + o.b.floors > z0 + b.nonRes && inside(p, o.r));
+    const blank = blankAt(s.r, blankEnds(doc, b.id));   // 22.12: roʻparasidagi torets yaqin — shu torets oynasiz (core/ends.ts)
+    const blindAt = (p: XY) => all.some(o => o !== s && p[0] >= o.bb[0] && p[0] <= o.bb[2] && p[1] >= o.bb[1] && p[1] <= o.bb[3] && (o.b.z0 ?? 0) < top && (o.b.z0 ?? 0) + o.b.floors > z0 + b.nonRes && inside(p, o.r)) || blank(p);
     // 05.11: antiseysmik choklar avval (konstruktiv toʻr, QMQ 3.1.3) — reja seksiyalari chok chizigʻiga moslanadi, chok xonadan oʻtmaydi (3.1.4)
     const gOpts = { sys: S.construct ?? 'monolit', seismic: S.seismic ?? 8, H: bLevels(S, b).top, floors: b.floors } as const;
     const joints = structGrid(s.r, null, gOpts).joints;
     // 06.12 (egasi, 4-talab): seksiya uzunligi va liftlar soni qavatdan — ShNQ 2.08.01-24 (222, 224, 228, 6-ilova; 173–175): binoning qavatlari,
     // yuqori qavat polining sathi (yer sathidan), qavat balandligi, qavatdagi yashovchilar (hisob uchun: kvartiralar maydoni / 1 kishiga m²)
     const L = bLevels(S, b), topZ = L.at(b.floors - 1), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : S.floorHeight;
-    const so: SecOpts = { mix: S.aptMix, floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (S.netToGross || 0.75) / Math.max(10, S.m2PerPerson || 28), lifts: 'ikki' };
+    const so: SecOpts = { mix: S.aptMix, floors: b.floors, topZ, floorH, popPerFloor: Math.abs(signedArea(s.r)) * (S.netToGross || 0.75) / (pnUA() ? Math.max(20, S.aptNet || 65) / UA_HOUSEHOLD : Math.max(10, S.m2PerPerson || 28)), lifts: 'ikki' };
     const size = S.aptSize ?? 'M', layout = layoutSection(s.r, blindAt, mix, MOD_W, size, court, joints, { system: systemOf(gOpts.sys), seismic: gOpts.seismic }, so);
     // qoʻlda tahrir: kalit mos boʻlsa — tahrirlangan reja
     let edited: 'ok' | 'eskirgan' | undefined, genPlan: RulePlan | undefined;
@@ -344,7 +347,7 @@ function planCtx(doc: PlanDoc, mix: number[]) {
   /** seksiya kaliti; null — turar joy emas (rejalanmaydi) */
   const keyOf = (si: number): string | null => {
     const s = all[si], b: PlanB = s.b; if (useDef(b.use).res <= 0 || b.floors - b.nonRes < 1) return null;
-    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null]);
+    let key = G + '\u0001' + JSON.stringify([b.id, b.footprint, b.use, b.floors, b.nonRes, b.z0 ?? 0, b.gen?.kind ?? '', b.hall ?? null, b.gh ?? null, b.planEdit ?? null, blankEnds(doc, b.id)]);
     all.forEach((o, oi) => { if (oi !== si && o.bb[0] <= s.bb[2] + NB && o.bb[2] >= s.bb[0] - NB && o.bb[1] <= s.bb[3] + NB && o.bb[3] >= s.bb[1] - NB) key += '\u0001' + nbSig[oi]; });
     return hash2(key);
   };
@@ -390,11 +393,11 @@ function planSecs0(doc: PlanDoc, mix: number[], idxs: number[]): [string, SecPla
 /* ---- 10.12: binoma-bino reja keshi (mazmun boʻyicha kalit — hisob workerida hujjat har safar nusxa boʻlib keladi) ---- */
 /** reja oʻqiydigan bino maydonlari — boshqasi (material, rang, deraza, balkon, tom…) rejaga taʼsir qilmaydi va keshni eskirtirmaydi */
 type PlanB = Pick<Project['buildings'][number], 'id' | 'footprint' | 'use' | 'floors' | 'nonRes' | 'z0' | 'planEdit'> & { hall?: number; gh?: number; gen?: { kind?: string } };
-const PLAN_S = ['construct', 'seismic', 'floorHeight', 'groundH', 'netToGross', 'm2PerPerson', 'aptSize', 'studio1', 'aptMix'] as const;
+const PLAN_S = ['construct', 'seismic', 'floorHeight', 'groundH', 'netToGross', 'm2PerPerson', 'aptNet', 'aptSize', 'studio1', 'aptMix'] as const;
 /** reja oʻqiydigan sozlamalar */
 type PlanS = Pick<Project['settings'], typeof PLAN_S[number]>;
 /** reja oʻqiydigan hujjat qismi — yordamchi oqimga faqat shu yuboriladi */
-export type PlanDoc = Pick<Project, 'origin' | 'settings' | 'buildings' | 'site'>;
+export type PlanDoc = Pick<Project, 'origin' | 'settings' | 'buildings' | 'site' | 'nbrs'>;
 const NB = 3;
 const SEC_CACHE = new Map<string, SecPlan | null>();
 /** binoma-bino kesh sigʻimi — bir hisobda eng koʻpi bilan 3 oʻtish × binolar soni yozuv kerak (+ oxirgi tahrirlar uchun zaxira) */

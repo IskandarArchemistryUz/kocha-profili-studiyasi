@@ -49,6 +49,10 @@ test('Master reja: Render tabi → «Rakurslar toʻplami» oynasi (6 kadr) → R
   await expect(page.locator('#rsTpl')).toContainText('Rakurslar toʻplami · 12 kadr', { timeout: 30_000 });
   await expect(page.locator('#rsGo')).toContainText('Render · 12 ta rasm');
   const st = await page.evaluate(() => (window as any).renderStudio.state);
+  // 22.12: har kadr tavsifida loyiha pasporti, server chegarasi (1500) ichida
+  const hints = await page.evaluate(async () => { const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('archemistry-mr'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    return new Promise<string[]>((ok, no) => { const q = db.transaction('cache').objectStore('cache').getAll(); q.onsuccess = () => ok(q.result.filter((r: any) => String(r.k).startsWith('render-src')).flatMap((r: any) => r.v.map((x: any) => x.hint ?? ''))); q.onerror = () => no(q.error); }); });
+  expect(hints.length).toBeGreaterThanOrEqual(12); for (const t of hints) { expect(t).toContain('DO NOT ADD'); expect(t.length).toBeLessThanOrEqual(1500); }
   expect(st.andoza).toBe('toplam'); expect(st.toplam).toHaveLength(12); expect(st.src).toBeGreaterThanOrEqual(12); expect(st.A.sty).toBe('foto');
   expect(errs).toEqual([]);
 });

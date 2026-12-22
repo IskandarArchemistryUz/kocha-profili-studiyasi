@@ -24,7 +24,7 @@ test('Chizmadon: xulosa matni va sarlavhani varaqda tahrirlash', async ({ page }
   await ed.fill('Hudud markazda, transport bilan yaxshi bogʻlangan. Sinov matni.');
   await page.keyboard.press('Control+Enter');
   await expect(ed).toHaveCount(0);
-  await expect.poll(() => note.evaluate(e => e.textContent ?? '')).toContain('Sinov matni.');
+  await expect.poll(() => note.evaluate(e => e.textContent ?? '')).toMatch(/Sinov\s*matni\./);   // qator «Sinov» dan keyin boʻlinishi mumkin
   await expect.poll(() => note.evaluate(e => e.textContent ?? '')).toMatch(/qoʻlda tahrirlangan/);
   // sarlavha: ikki marta bosish (katak tepasi)
   b = (await note.boundingBox())!;

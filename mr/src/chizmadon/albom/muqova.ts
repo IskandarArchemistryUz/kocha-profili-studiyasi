@@ -101,10 +101,12 @@ export function muqBlock(X: MuqIn, C: MuqCtx, H: number, tr: Tr): string {
   }
   /* --- oʻng: koʻrsatkichlar --- */
   o.push(`<line x1="${x0R}" y1="66" x2="${xR}" y2="66" stroke="${INK}" stroke-width="0.9"/>`);
-  const kc = (xR - x0R) / 5;
-  M.kpi.slice(0, 5).forEach((k, i) => {
-    const x = x0R + i * kc;
-    o.push(tx(x, 90, cut(k.k, kc - 12, 13, kw), { fs: 13, c: MUT }) + tx(x, 126, cut(k.v, kc - 10, 24, kw), { fs: 24 }));
+  // beshta teng ustun; qiymat sigʻmasa (ruscha «12 360 чел.») — ustunlar matn eniga qarab, oralari teng
+  const kc = (xR - x0R) / 5, K = M.kpi.slice(0, 5), kn = K.map(k => Math.max(tw(k.k, 13), tw(k.v, 24)) * kw), kg = (xR - x0R - kn.reduce((a, b) => a + b, 0)) / Math.max(1, K.length - 1);
+  const teng = kg < 12 || K.every(k => tw(k.k, 13) * kw <= kc - 12 && tw(k.v, 24) * kw <= kc - 10);
+  K.forEach((k, i) => {
+    const x = teng ? x0R + i * kc : x0R + kn.slice(0, i).reduce((a, b) => a + b, 0) + i * kg;
+    o.push(tx(x, 90, teng ? cut(k.k, kc - 12, 13, kw) : k.k, { fs: 13, c: MUT }) + tx(x, 126, teng ? cut(k.v, kc - 10, 24, kw) : k.v, { fs: 24 }));
   });
   /* --- mundarija --- */
   const ty = 170, T = tocLayout(C.toc, xR - x0R, footY - 30 - ty, kw), lh = T.fs * 1.5, numW = T.fs * 2.2;

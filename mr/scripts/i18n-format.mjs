@@ -14,11 +14,16 @@ export const FILES = ['strings.json', ...LANGS.map(l => `lang/${l}.json`)];
 
 const J = v => JSON.stringify(v);
 const body = o => Object.entries(o).map(([k, v]) => `${J(k)}: ${J(v)}`).join(',\n');
+/** Sayt faqat `strings` ni oʻqiydi (i18n/index.ts): tashqarida qolgan kalit oxiriga koʻchadi, ichkarida bor tarjima ustun */
+export function joyiga({ _meta, strings, ...tashqarida }) {
+  const yangi = Object.entries(tashqarida).filter(([k]) => !(k in strings));
+  return { ...(_meta === undefined ? {} : { _meta }), strings: { ...strings, ...Object.fromEntries(yangi) } };
+}
 /** strings.json: {_meta, strings:{…}} — strings ichida har kalit alohida qatorda; lang/*.json — tekis lugʻat */
 export function format(name, obj) {
   if (name === 'strings.json') {
-    const rest = Object.entries(obj).filter(([k]) => k !== 'strings').map(([k, v]) => `${J(k)}: ${J(v)}`).join(',\n');
-    return `{${rest ? `${rest},\n` : ''}"strings": {\n${body(obj.strings)}\n}\n}\n`;
+    const { _meta, strings } = joyiga(obj);
+    return `{${_meta === undefined ? '' : `"_meta": ${J(_meta)},\n`}"strings": {\n${body(strings)}\n}\n}\n`;
   }
   return `{\n${body(obj)}\n}\n`;
 }

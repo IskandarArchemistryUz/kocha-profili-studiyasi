@@ -97,6 +97,20 @@ export interface PlanResult { svg: string; widthMm: number; heightMm: number; ap
 const n1 = (v: number) => (Math.round(v * 100) / 100).toString().replace('.', ',');
 const cen = (r: XY[]): XY => [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
 const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+/** 22.12: ichida lift(lar) turgan toʻrtburchak zina katagi — C zina: u — uch marsh konturi (towerplan tartibida: p0–p1 chap marsh old qirrasi, p4–p5 oʻng marsh),
+ *  hall — lift oldi joyi. doors — lift eshiklari oʻrtasi (xoll qaysi tomonda ekani shundan). Lift ichida boʻlmasa — null */
+export function cStair(st: XY[], lifts: XY[][], doors: XY[]): { u: XY[]; hall: XY[] } | null {
+  const L = lifts.filter(l => pin(cen(l), st)), D = doors.filter(d => pin(d, st)); if (!L.length || !D.length) return null;
+  const lc = cen(L.map(cen)), dc = cen(D), sc = cen(st); let k = -1, bd = 1e-6;
+  const nOut = (i: number): XY => { const a = st[i], b = st[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n: XY = [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; return (a[0] - sc[0]) * n[0] + (a[1] - sc[1]) * n[1] >= 0 ? n : [-n[0], -n[1]]; };
+  for (let i = 0; i < 4; i++) { const n = nOut(i), v = (dc[0] - lc[0]) * n[0] + (dc[1] - lc[1]) * n[1]; if (v > bd) { bd = v; k = i; } }
+  if (k < 0) return null;
+  const o = st[k], e = st[(k + 1) % 4], W = Math.hypot(e[0] - o[0], e[1] - o[1]), H = Math.hypot(st[(k + 2) % 4][0] - e[0], st[(k + 2) % 4][1] - e[1]), n = nOut(k), ux: XY = [(e[0] - o[0]) / W, (e[1] - o[1]) / W];
+  const at = (a: number, b: number): XY => [o[0] + ux[0] * a - n[0] * b, o[1] + ux[1] * a - n[1] * b], P = L.flat().map(p => [(p[0] - o[0]) * ux[0] + (p[1] - o[1]) * ux[1], -(p[0] - o[0]) * n[0] - (p[1] - o[1]) * n[1]]);
+  const a0 = Math.min(...P.map(p => p[0])), a1 = Math.max(...P.map(p => p[0])), b0 = Math.min(...P.map(p => p[1])), b1 = Math.max(...P.map(p => p[1]));
+  if (a0 < 0.6 || W - a1 < 0.6 || H - b1 < 0.6) return null;
+  return { u: [at(0, 0), at(a0, 0), at(a0, b1), at(a1, b1), at(a1, 0), at(W, 0), at(W, H), at(0, H)], hall: [at(a0, 0), at(a1, 0), at(a1, b0), at(a0, b0)] };
+}
 /** yorliq nuqtasi: koʻpburchak ichida chegaradan eng uzoq nuqta (L shaklda markaz tashqarida qolmasin) */
 function labelPt(r: XY[]): XY {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of r) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
@@ -307,7 +321,10 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
   for (const q of G.rest) { const cc = cen(q); out.push(`<path d="${path(q)}" fill="url(#hatch)" stroke="#141414" stroke-width="0.3"/>`); if (area(q) > 8) out.push(`<text x="${X(cc[0])}" y="${Y(cc[1])}" font-size="1.8" text-anchor="middle" fill="#6b6965">${tr('texnik')}</text>`); }
   // zinalar: ikki marsh (oraligʻida 0,1 m boʻshliq), ikki uchida maydoncha, pogʻonalar 0,3 m, yoʻnalish strelkasi
   const MOPS = G.mop;
-  for (const st of G.stairs) {
+  for (const st0 of G.stairs) {
+    // 22.12: burchakdagi C zina (liftlar katak ichida) — uch marsh liftlarni oʻrab oladi, oldida lift xolli; ilgari ustidan oddiy ikki marsh chizilardi
+    const cs = st0.length === 4 ? cStair(st0, G.lifts, (P0.liftDoors ?? []).map(([a, b]) => cen([T(a), T(b)]))) : null, st = cs?.u ?? st0;
+    if (cs) out.push(`<path d="${path(cs.hall)}" fill="#ece9e2" stroke="none"/>`);
     out.push(`<path d="${path(st)}" fill="#f4f2ee" stroke="#141414" stroke-width="0.5"/>`);
     // 09.12 (egasi, minora): liftlarni oʻrab olgan 3 marshli zina (U: chap marsh, yuqori maydoncha/marsh, oʻng marsh) — towerplan
     if (st.length === 8) {
@@ -459,11 +476,17 @@ function drawAxes(out: string[], g: StructGrid, T: (p: XY) => XY, X: (x: number)
     const c0 = atp(ls[0].base), c1 = atp(ls[ls.length - 1].base);
     out.push(`<path d="M${f2(c0[0])} ${f2(c0[1])}L${f2(c1[0])} ${f2(c1[1])}" stroke="#141414" stroke-width="0.25"/>`);
     const rot = (Math.atan2(al[1], al[0]) * 180 / Math.PI + 360) % 360, rr = rot > 90 && rot < 270 ? rot - 180 : rot;   // matn chapdan oʻngga / pastdan tepaga
-    const label = (m: [number, number], t: string) => { const tp: [number, number] = [m[0] - od[0] * 0.8, m[1] - od[1] * 0.8]; return `<text transform="translate(${f2(tp[0])} ${f2(tp[1])}) rotate(${f2(rr)})" font-size="${f2(size)}"${bold ? ' font-weight="600"' : ''} text-anchor="middle" fill="#141414">${t}</text>`; };
+    // 22.12: raqam chiziqning tepasida (matn yoʻnalishi boʻyicha) — oldin bino tomonga surilardi va chapdagi tik zanjirda chiziq raqamni kesib oʻtardi;
+    // oraliq raqamdan tor boʻlsa, raqam chiziqning narigi tomonida — «1600» bilan «1000» ustma-ust tushmaydi
+    const up: [number, number] = [Math.sin(rr * Math.PI / 180), -Math.cos(rr * Math.PI / 180)];
+    const label = (m: [number, number], t: string, tor = false) => { const h = tor ? -(0.8 + 0.72 * size) : 0.8, tp: [number, number] = [m[0] + up[0] * h, m[1] + up[1] * h]; return `<text transform="translate(${f2(tp[0])} ${f2(tp[1])}) rotate(${f2(rr)})" font-size="${f2(size)}"${bold ? ' font-weight="600"' : ''} text-anchor="middle" fill="#141414">${t}</text>`; };
     const idx = whole ? [0, ls.length - 1] : ls.map((_, i) => i);
     for (const i of idx) { const q = atp(ls[i].base); out.push(`<path d="M${f2(q[0] - od[0] * 1.2)} ${f2(q[1] - od[1] * 1.2)}L${f2(q[0] + od[0] * 1.2)} ${f2(q[1] + od[1] * 1.2)}" stroke="#141414" stroke-width="0.25"/>`); }
     if (whole) out.push(label([(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2], String(Math.round(Math.abs(ls[ls.length - 1].pos - ls[0].pos) * 1000))));
-    else for (let i = 1; i < ls.length; i++) { const a = atp(ls[i - 1].base), q = atp(ls[i].base); out.push(label([(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], String(Math.round(Math.abs(ls[i].pos - ls[i - 1].pos) * 1000)) + (mark(ls[i - 1].pos, ls[i].pos) ? '*' : ''))); }
+    else for (let i = 1, tor = false; i < ls.length; i++) {
+      const a = atp(ls[i - 1].base), q = atp(ls[i].base), t = String(Math.round(Math.abs(ls[i].pos - ls[i - 1].pos) * 1000)) + (mark(ls[i - 1].pos, ls[i].pos) ? '*' : '');
+      tor = !tor && t.length * 0.56 * size > Math.hypot(q[0] - a[0], q[1] - a[1]) * 0.96; out.push(label([(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], t, tor));
+    }
   };
   const groups: Lab[][] = [];
   for (const l of labs) {

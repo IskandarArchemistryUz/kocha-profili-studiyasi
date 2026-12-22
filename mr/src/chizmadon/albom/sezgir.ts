@@ -2,13 +2,14 @@
  * Albom (TIA) sahifasi «Sezgirlik va SWOT» — jonli loyiha hisobidan (17.12, albom kanvasi R13Sezgir dan).
  * Chapda iqtisodiy zaxira (klassik jadval) va hisoblanmagan tahlillar; markazda katta chizma — Labning oʻz «Cheklovlar rejasi»;
  * oʻngda foyda ÷ tushum jadvali (diverging: foyda koʻk, zarar qizil, nolda kulrang, ikki tomon bir masshtabda; qalin chiziq — zarar chegarasi,
- * ramka — hozirgi hisob), rang kaliti va sotuv / zararsizlik narxi chizigʻi; pastda SWOT 2 × 2 (Lab qoidalari, `swot()`).
+ * ramka — hozirgi hisob), rang kaliti va sotuv / zararsizlik narxi chizigʻi; pastda SWOT 2 × 2 (Lab qoidalari, `swot()`; boʻsh kvadrant chiqmaydi).
  * Hisoblar — Lab `sensitivity()` va `feasibility()`; bu yerda faqat chiziladi.
  */
 import type { Feas } from '../../core/feas';
 import type { Sens } from '../../core/sensitivity';
 import type { PlanMap } from '../materials';
 import { INK, MUT, PAPER, RULE, TUSH, NEG, MID, PW, PH, n2, num, tx, tw, para, ktable, wrap } from './uslub';
+import { chizgich } from './akso';
 
 type Tr = (s: string) => string;
 const tf = (s: string, v: Record<string, string | number>) => s.replace(/\$\{(\w+)\}/g, (_m, k: string) => String(v[k]));
@@ -122,24 +123,24 @@ export function sezPage(Z: SezIn, tr: Tr): string {
     for (const m of Z.missing.slice(0, 6)) { o.push(tx(0, ly + 13, tr(m), { fs: 10 }) + `<line x1="0" y1="${n2(ly + 19)}" x2="${LW}" y2="${n2(ly + 19)}" stroke="${RULE}" stroke-width=".7"/>`); ly += 19; }
     o.push(para(0, ly + 4, LW, tr('Ular hisoblangach SWOT oʻzgaradi.'), { fs: 9.5, lh: 13, c: MUT }).svg);
   }
-  /* markaz: Labning cheklovlar rejasi */
-  const MH = 380;
+  /* markaz: Labning cheklovlar rejasi, belgilari — oʻng yonida */
+  const MH = 408;
   if (Z.map) {
-    const M = Z.map, vb = M.vb, k = Math.min(MW / vb[2], MH / vb[3]), w = vb[2] * k, h = vb[3] * k;
-    o.push(`<rect x="${MX}" y="0" width="${n2(MW)}" height="${MH}" fill="#ffffff" stroke="${INK}" stroke-width=".6"/>`);
-    o.push(`<svg x="${n2(MX + (MW - w) / 2)}" y="${n2((MH - h) / 2)}" width="${n2(w)}" height="${n2(h)}" viewBox="${vb.map(n2).join(' ')}" preserveAspectRatio="xMidYMid meet">${M.svg}</svg>`);
-    const leg = (M.legend ?? []).filter(q => q.type !== 'text').slice(0, 6);
-    let lx = MX, lyy = MH + 16;
-    o.push(tx(MX, lyy, M.scale ? tf(tr('Cheklovlar rejasi, M 1:${s}'), { s: num(M.scale) }) : tr('Cheklovlar rejasi'), { fs: 9.5, c: MUT }));
-    lx += tw(M.scale ? tf(tr('Cheklovlar rejasi, M 1:${s}'), { s: num(M.scale) }) : tr('Cheklovlar rejasi'), 9.5) + 16;
-    for (const q of leg) {
-      const lab = q.label, ww = 14 + tw(lab, 9.5) + 12;
-      if (lx + ww > RX - 16) { lx = MX; lyy += 14; }
-      o.push(q.type === 'line' || q.type === 'dash' ? `<line x1="${n2(lx)}" y1="${n2(lyy - 3.5)}" x2="${n2(lx + 10)}" y2="${n2(lyy - 3.5)}" stroke="${q.stroke ?? q.fill ?? INK}" stroke-width="1.4"${q.type === 'dash' ? ' stroke-dasharray="3 2"' : ''}/>`
-        : `<rect x="${n2(lx)}" y="${n2(lyy - 8)}" width="10" height="8" fill="${q.fill ?? '#fff'}" stroke="${q.stroke ?? RULE}" stroke-width=".5"/>`);
-      o.push(tx(lx + 14, lyy, lab, { fs: 9.5, c: MUT })); lx += ww;
+    // mazmuni butunicha sigʻadi, katakning qolgan qismida atrof koʻrinadi (22.12: ikki chetda keng oq yoʻl qolardi). Yirikligi katakdan kelib
+    // chiqadi, standart masshtab emas — son oʻrniga chizgʻich (oldin varaqdagi «M 1:10 000» yozilib qolardi, aslida ≈ 1:12 600 edi)
+    const M = Z.map, vb = M.vb, KW = 500, k = Math.min(KW / vb[2], MH / vb[3]), vw = KW / k, vh = MH / k, LX = MX + KW + 18, LGW = MX + MW - LX;
+    o.push(`<svg x="${MX}" y="0" width="${KW}" height="${MH}" viewBox="${[vb[0] + (vb[2] - vw) / 2, vb[1] + (vb[3] - vh) / 2, vw, vh].map(n2).join(' ')}" overflow="hidden"><rect x="-9999" y="-9999" width="19998" height="19998" fill="#ffffff"/>${M.svg}</svg>`,
+      `<rect x="${MX}" y="0" width="${KW}" height="${MH}" fill="none" stroke="${INK}" stroke-width=".6"/>`, tx(LX, 11, tr('Cheklovlar rejasi'), { fs: 11, w: 600 }));
+    let ly2 = 30;
+    for (const q of (M.legend ?? []).filter(q => q.type !== 'text').slice(0, 12)) {
+      const ls = wrap(q.label, (LGW - 26) / 0.9, 9.5); if (ly2 + ls.length * 12 > MH - 44) break;
+      o.push(q.type === 'line' || q.type === 'dash' ? `<line x1="${LX}" y1="${n2(ly2 - 3.5)}" x2="${LX + 18}" y2="${n2(ly2 - 3.5)}" stroke="${q.stroke ?? q.fill ?? INK}" stroke-width="1.4"${q.type === 'dash' ? ' stroke-dasharray="3 2"' : ''}/>`
+        : `<rect x="${LX}" y="${n2(ly2 - 8.5)}" width="18" height="10" fill="${q.fill ?? '#fff'}" stroke="${q.stroke ?? RULE}" stroke-width=".5"/>`);
+      ls.forEach((l, i) => o.push(tx(LX + 26, ly2 + i * 12, l, { fs: 9.5 }))); ly2 += ls.length * 12 + 5;
     }
+    if (M.scale) o.push(chizgich(LX, MH - 4, k * 1000 / M.scale, Math.min(150, LGW - 24), tr).svg);
   }
+
   /* oʻng ustun: matritsa, kalit, narx chizigʻi */
   o.push(tx(RX, 11, tr('Foyda tushumga nisbatan, %'), { fs: 11, w: 600 }));
   o.push(para(RX, 16, RW, tr('Ustunlarda qurilish narxi, qatorlarda sotuv narxi oʻzgarishi.'), { fs: 9.5, lh: 13, c: MUT }).svg);
@@ -149,29 +150,41 @@ export function sezPage(Z: SezIn, tr: Tr): string {
   const PL = priceLine(f, RX, ry + 4, Math.min(RW, 220), tr);
   if (PL) { o.push(tx(RX, ry + 4, tr('Sotuv va zararsizlik narxi'), { fs: 11, w: 600 }) + PL.svg); }
   /* SWOT 2 × 2 */
-  const SY = Math.max(MH + 56, ry + (PL ? 96 : 0)), qw = (PW - MX - 28) / 2, NAME: Record<string, string> = { S: tr('Kuchli tomonlar'), W: tr('Zaif tomonlar'), O: tr('Imkoniyatlar'), T: tr('Tahdidlar') };
+  const SY = Math.max(MH + 28, ry + (PL ? 96 : 0)), qw = (PW - MX - 28) / 2, NAME: Record<string, string> = { S: tr('Kuchli tomonlar'), W: tr('Zaif tomonlar'), O: tr('Imkoniyatlar'), T: tr('Tahdidlar') };
   if (Z.swot) {
     const by = (k: string) => Z.swot!.find(q => q.k === k)?.items ?? [];
-    // sahifaga sigʻadigan eng koʻp band soni (5 → 2) va har band qatori (2 → 1)
+    // 22.12 (egasi): boʻsh kvadrant «0» bilan chiqmaydi — qatordagi qoʻshnisi butun kenglikni oladi, bandlari ikki ustunda; qator boʻsh boʻlsa — qator ham yoʻq
+    const rows = ([['S', 'W'], ['O', 'T']] as const).map(r => r.filter(k => by(k).length)).filter(r => r.length);
+    /** qator kvadrantlari: oʻrni, eni va ustunlari (har ustunda koʻpi bilan n band) */
+    const quads = (r: readonly string[], n: number) => r.map((k, i) => { const items = by(k), wide = r.length === 1, h = wide ? Math.min(n, Math.ceil(items.length / 2)) : n;
+      return { k, items, x: MX + i * (qw + 28), w: wide ? PW - MX : qw, cols: wide ? [items.slice(0, h), items.slice(h, 2 * h)] : [items.slice(0, h)] }; });
+    const more = (q: { items: string[]; cols: string[][] }) => q.items.length - q.cols.reduce((t, c) => t + c.length, 0);
     const cut = (t: string, ml: number) => { const ls = wrap(t, qw, 10); return ls.length > ml ? [...ls.slice(0, ml - 1), ls[ml - 1].replace(/\s*\S*$/, '') + '…'] : ls; };
-    const heights = (n: number, ml: number) => [0, 1].map(row => Math.max(...[0, 1].map(c => { const items = by((['S', 'W', 'O', 'T'] as const)[row * 2 + c]);
-      return 22 + items.slice(0, n).reduce((t, it) => t + cut(it, ml).length * 13 + 8, 0) + (items.length > n ? 16 : 0); })));
-    let N = 5, ML = 2, rowsH = heights(N, ML);
-    // ikki qatorli band maʼnoni saqlaydi (masalan «Konservatsiya»): avval band soni kamayadi, keyin qatorlar; pastki hoshiyaga 8 gacha kirishi mumkin
-    for (const [n, ml] of [[5, 2], [4, 2], [3, 2], [5, 1], [4, 1], [3, 1], [2, 1]] as const) { N = n; ML = ml; rowsH = heights(n, ml); if (SY + rowsH[0] + 12 + rowsH[1] <= PH + 8) break; }
-    (['S', 'W', 'O', 'T'] as const).forEach((k, i) => {
-      const x = MX + (i % 2) * (qw + 28), row = Math.floor(i / 2), y = SY + (row ? rowsH[0] + 12 : 0), items = by(k);
-      o.push(tx(x, y + 11, NAME[k], { fs: 11, w: 600 }) + tx(x + qw, y + 11, String(items.length), { fs: 10, c: MUT, a: 'end' }) + `<line x1="${n2(x)}" y1="${n2(y + 17)}" x2="${n2(x + qw)}" y2="${n2(y + 17)}" stroke="${INK}" stroke-width=".8"/>`);
-      let yy = y + 17;
-      for (const t of items.slice(0, N)) {
-        const ls = cut(t, ML);
-        ls.forEach((l, j) => o.push(tx(x, yy + 14 + j * 13, l, { fs: 10 })));
-        yy += ls.length * 13 + 8;
-        o.push(`<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(x + qw)}" y2="${n2(yy)}" stroke="#e3e3de" stroke-width=".7"/>`);
-      }
-      if (!items.length) o.push(tx(x, yy + 14, tr('Hisoblangan tahlillardan chiqmadi.'), { fs: 10, c: MUT }));
-      if (items.length > N) o.push(tx(x, yy + 13, tf(tr('va yana ${n} ta'), { n: items.length - N }), { fs: 9.5, c: MUT }));
-    });
+    const heights = (ns: number[], ml: number) => rows.map((r, i) => Math.max(...quads(r, ns[i]).map(q => 22 + Math.max(...q.cols.map(c => c.reduce((t, it) => t + cut(it, ml).length * 13 + 8, 0))) + (more(q) ? 16 : 0))));
+    // har qatorga alohida band soni (6 → 2): eng koʻp band koʻrinadigan taqsimot, teng boʻlsa — tekisrogʻi. Ikki qatorli band maʼnoni saqlaydi (masalan
+    // «Konservatsiya»): avval bandlar 3, keyin 2 tagacha kamayadi («va yana N ta»), eng oxirida har biri bitta qatorga qisqaradi; pastki hoshiyaga 8 gacha kirishi mumkin
+    const hid = (ns: number[]) => rows.reduce((t, r, i) => t + quads(r, ns[i]).reduce((v, q) => v + more(q), 0), 0), far = (ns: number[]) => Math.max(...ns) - Math.min(...ns);
+    const sets = (lo: number) => { const a = [6, 5, 4, 3, 2].filter(n => n >= lo); return a.flatMap(x => a.map(y => [x, y])).sort((p, q) => hid(p) - hid(q) || far(p) - far(q)); };
+    let NS = [2, 2], ML = 1, rowsH = heights(NS, ML);
+    for (const { ns, ml } of [...[3, 2].flatMap(lo => sets(lo).map(ns => ({ ns, ml: 2 }))), ...sets(2).map(ns => ({ ns, ml: 1 }))]) {
+      const h = heights(ns, ml); if (SY + h.reduce((t, v) => t + v + 12, -12) <= PH + 8) { NS = ns; ML = ml; rowsH = h; break; }
+    }
+    rows.forEach((r, row) => quads(r, NS[row]).forEach(q => {
+      const y = SY + (row ? rowsH[0] + 12 : 0);
+      o.push(tx(q.x, y + 11, NAME[q.k], { fs: 11, w: 600 }) + tx(q.x + q.w, y + 11, String(q.items.length), { fs: 10, c: MUT, a: 'end' }) + `<line x1="${n2(q.x)}" y1="${n2(y + 17)}" x2="${n2(q.x + q.w)}" y2="${n2(y + 17)}" stroke="${INK}" stroke-width=".8"/>`);
+      let past = y + 17;
+      q.cols.forEach((c, j) => {
+        const x = q.x + j * (qw + 28); let yy = y + 17;
+        for (const t of c) {
+          const ls = cut(t, ML);
+          ls.forEach((l, i) => o.push(tx(x, yy + 14 + i * 13, l, { fs: 10 })));
+          yy += ls.length * 13 + 8;
+          o.push(`<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(x + qw)}" y2="${n2(yy)}" stroke="#e3e3de" stroke-width=".7"/>`);
+        }
+        past = Math.max(past, yy);
+      });
+      if (more(q)) o.push(tx(q.x, past + 13, tf(tr('va yana ${n} ta'), { n: more(q) }), { fs: 9.5, c: MUT }));
+    }));
   }
   return `<g font-family="Archivo, Arial, sans-serif">${o.join('')}</g>`;
 }

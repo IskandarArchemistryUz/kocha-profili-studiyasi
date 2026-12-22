@@ -7,6 +7,7 @@
  *  - izoh 8: seysmik 8+ ball — parallel uzun tomonlar orasi ≥ 2·Hmax  → qatorlar oraligʻi va hovli kengligi qavatni cheklaydi;
  *  - izoh 3: yopiq hovli fasadlari orasi ≥ 2,3·Hmax (yopiq perimetrda).
  */
+import { withPN } from './plannorm';
 import { insetRobust } from './offset';
 import { freeRect } from './labels';
 import type { XY } from './geo';
@@ -107,6 +108,10 @@ export interface GenOpts { use?: string; /** 02.11: logistika turi (ZoneLabel.su
 
 /** 05.11: yer osti avtoturargoh chegarasi — kvartal chegarasidan, m (ANDOZA) */
 export const UG_STREET = 3, UG_SIDE = 1;
+/** 22.12 (egasi, J5 / K4 varaqlari: burchakning kalta tomoni chokkacha 6 m): seysmik cheklovsiz hududda ham toʻgʻri burchak qoʻli 6 m (avval 8 m edi —
+ *  12 qavatda kvartira chok ustiga tushardi). Seysmik hududda chegara oʻzgarmaydi: QMQ 2.01.03-19, 3.1.1 (maxProj) */
+export const CORNER_ARM = 6;
+const RIGHT_TOL = Math.sin(10 * Math.PI / 180);
 export const DEFAULT_GEN: GenParams = { typology: 'perimetr', maxF: 12, minF: 5, depth: 15, secLen: 30, setback: 6, passages: true, nonRes: 1, far: 0, towerF: 16, stylobate: 0, parking: 'yoq', parkLevels: 1, parkModule: 'p90', parkNorm: true };
 
 /** face — hovliga qaragan fasad oʻrtasi va ichkari normal (qarshidagi binogacha masofa uchun) */
@@ -869,12 +874,13 @@ function perimeter(A: XY[], g: GenParams, floorH: number, notes: string[]): GenR
   // har qirra uchun burchak qoʻllari (uchlardan masofa)
   // 10.12 (egasi: «burchak seksiya bir tomondan 6 m dan uzun boʻlib ketmaydi»): chiqiq (QMQ 2.01.03-19, 3.1.1) qoʻshni qanotning
   // hovli fasadidan oʻlchanadi — qiya burchakda ichki uch (inner) qirra boʻylab D dan uzoqroq yoki yaqinroq tushadi; 90° da avvalgidek D + chiqiq
-  const proj = Math.min(g.maxProj ?? 8, g.secLen * 0.3);
+  // 22.12 (egasi, J5 / K4): toʻgʻri (90° ± 10°) burchakda qoʻl chokkacha 6 m (CORNER_ARM); qiya burchakda avvalgidek 8 m
+  const projAt = (i: number) => Math.min(g.maxProj ?? (Math.abs(U(i - 1)[0] * U(i)[0] + U(i - 1)[1] * U(i)[1]) <= RIGHT_TOL ? CORNER_ARM : 8), g.secLen * 0.3);
   const tIn0 = (i: number) => Math.max(D * 0.5, (inner[(i + n) % n][0] - P(i)[0]) * U(i)[0] + (inner[(i + n) % n][1] - P(i)[1]) * U(i)[1]);   // i-qirra boshida
   const tIn1 = (i: number) => Math.max(D * 0.5, (P(i + 1)[0] - inner[(i + 1) % n][0]) * U(i)[0] + (P(i + 1)[1] - inner[(i + 1) % n][1]) * U(i)[1]);   // i-qirra oxirida
   const a0: number[] = [], a1: number[] = [];
   for (let i = 0; i < n; i++) {
-    let s = convex(i) ? tIn0(i) + proj : D, e = convex(i + 1) ? tIn1(i) + proj : D;
+    let s = convex(i) ? tIn0(i) + projAt(i) : D, e = convex(i + 1) ? tIn1(i) + projAt(i + 1) : D;
     if (s + e > L(i) - 4) { const k2 = (L(i) - 1) / (s + e); s *= k2; e *= k2; }
     a0.push(s); a1.push(e);
   }
@@ -1362,7 +1368,7 @@ function varyScheme(r: GenResult, g: GenParams, _t: Typology, far: number): void
 }
 
 export function generate(block0: XY[], g0: GenParams, floorH = FLOOR_H, opts: GenOpts = {}): GenResult {
-  if (g0.norms === 'UA') return generateUA(block0, g0, floorH, opts);
+  if (g0.norms === 'UA') return withPN('UA', () => generateUA(block0, g0, floorH, opts));
   return generateOne(block0, g0, floorH, opts);
 }
 /** quyosh tekshiruvidan oʻtmagan seksiyalar (UA) — natijalarni solishtirish uchun, saqlanmaydi */

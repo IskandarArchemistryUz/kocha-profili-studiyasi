@@ -12,13 +12,13 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`ichki reja
   await page.click('[data-step=kvartira]');
   await expect(page.locator('#aptPlan')).toContainText('xonadon');
   await page.click('#planEditBtn');
-  // ichki rejasi bor kvartirani topish: prixojayali kvartira
+  // ichki rejasi bor kvartirani topish: prixojayali va devorlari suriladigan (22.12: burchakdagi 2x ning zaxira rejasida suriladigan devor yoʻq)
   const apts = page.locator('#albPlan svg [data-apt]');
   const n = await apts.count();
   let found = false;
   for (let i = 0; i < n && !found; i++) {
     await apts.nth(i).click({ force: true });
-    if (await page.locator('#albInner').count() && await page.locator('#albInFlip').isEnabled()) found = true;
+    if (await page.locator('#albInner').count() && await page.locator('#albInFlip').isEnabled() && await page.locator('#albWalls [data-wall]').count()) found = true;
     else await apts.nth(i).click({ force: true });   // tanlovni olib tashlash
   }
   expect(found).toBe(true);
@@ -33,10 +33,20 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`ichki reja
   // 31.10: devorni sudrash (ArchiCAD/Revit kabi) — vaqtinchalik oʻlchamlar, strelka bilan 0,1 m
   const walls = page.locator('#albWalls [data-wall]');
   await expect(walls.first()).toBeAttached();
+  // 22.12: devor oʻrtasida eshik belgisi turgan boʻlsa — devor choragidan ushlanadi
+  const grab = async (k: number) => {
+    const bb = await walls.nth(k).boundingBox(); if (!bb) return null;
+    const vert = bb.height > bb.width;
+    for (const t of [0.5, 0.25, 0.75]) {
+      const cx = bb.x + bb.width * (vert ? 0.5 : t), cy = bb.y + bb.height * (vert ? t : 0.5);
+      if (await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.hasAttribute('data-wall'), [cx, cy])) return { cx, cy, vert };
+    }
+    return null;
+  };
   let moved = false;
   for (let k = 0; k < await walls.count() && !moved; k++) {
-    const bb = await walls.nth(k).boundingBox(); if (!bb) continue;
-    const cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2, vert = bb.height > bb.width;
+    const g = await grab(k); if (!g) continue;
+    const { cx, cy, vert } = g;
     await page.mouse.move(cx, cy); await page.mouse.down();
     for (const st of [6, 12, 18]) await page.mouse.move(cx + (vert ? st : 0), cy + (vert ? 0 : st));
     await expect(page.locator('#albWalls text').first()).toContainText('m');
@@ -47,7 +57,8 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`ichki reja
   expect(moved).toBe(true);
   // aniq oʻlcham: devorni tanlash → oʻlchamni bosish → qiymat
   const bbOf = async (loc: typeof walls) => { for (let t = 0; t < 20; t++) { const n2 = await loc.count(); for (let k = 0; k < n2; k++) { const bx = await loc.nth(k).boundingBox().catch(() => null); if (bx) return bx; } await page.waitForTimeout(150); } throw new Error('element koʻrinmadi'); };
-  const b0 = await bbOf(walls); await page.mouse.click(b0.x + b0.width / 2, b0.y + b0.height / 2);
+  await bbOf(walls); let g0: Awaited<ReturnType<typeof grab>> = null; for (let k = 0; k < await walls.count() && !g0; k++) g0 = await grab(k);
+  expect(g0, 'ushlanadigan devor').not.toBeNull(); await page.mouse.click(g0!.cx, g0!.cy);
   await expect(page.locator('#albWalls [data-dim]').first()).toBeAttached();
   const html0 = await page.locator('#albPlan svg').innerHTML();
   await page.locator('#albWalls [data-dim]').first().click({ force: true });

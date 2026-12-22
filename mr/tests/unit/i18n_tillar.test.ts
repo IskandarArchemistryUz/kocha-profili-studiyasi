@@ -19,6 +19,16 @@ describe('yangi tillar lugʻati', () => {
   }
 });
 
+/** Tarjima oʻrniga inglizcha matn qolmaydi (22.12.2026: har tilda 50 tadan edi). Kirill yozuvida ≥ 2, lotin yozuvida ≥ 4 inglizcha soʻz; manba (©) va mahsulot nomi bundan mustasno */
+it('yetti tilda tarjima oʻrniga inglizcha matn qolmagan', () => {
+  const soz = (s: string) => (s.replace(/\$\{[^}]*\}/g, '').replace(/\S+@\S+/g, '').match(/[A-Za-z]{3,}/g) ?? []).length;
+  for (const l of EXT) {
+    const D = JSON.parse(readFileSync(new URL(`../../src/i18n/lang/${l}.json`, import.meta.url), 'utf8')) as Record<string, string>, eng = l === 'uk' || l === 'kk' ? 2 : 4;
+    const ingliz = Object.keys(S).filter(k => D[k] === S[k][1] && D[k] !== k && !/^©|Archemistry Lab/.test(D[k]) && soz(D[k]) >= eng);
+    expect(ingliz.slice(0, 5), `${l}: inglizcha ${ingliz.length}`).toEqual([]);
+  }
+});
+
 describe('tr() yangi tilda', () => {
   let I: typeof import('../../src/i18n');
   beforeAll(async () => { (globalThis as any).document = { documentElement: {} }; I = await import('../../src/i18n'); });
@@ -38,6 +48,13 @@ describe('tr() yangi tilda', () => {
     expect(I.tr('Toshkent tumani')).toBe('Ташкентский район');
     await I.setLang('tr');
     expect(I.tr('Toshkent tumani')).toBe('Taşkent ilçesi');
+    await I.setLang('en');
+  });
+  it('22.12: tipologiya, Render va suv yorliqlari boshqa tilda oʻzbekcha qolmaydi', async () => {
+    for (const l of ['en', 'ru', ...EXT] as const) {
+      await I.setLang(l);
+      for (const k of ['Ochiq kvartal', 'Siniq lamel', 'Kamera burchagi', 'Usti yopiq']) expect(I.tr(k), `${l}: ${k}`).not.toBe(k);
+    }
     await I.setLang('en');
   });
   it('37-varaq kichik sarlavhasi yetti tilda tarjima qilinadi', async () => {

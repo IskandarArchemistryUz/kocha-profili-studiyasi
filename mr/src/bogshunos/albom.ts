@@ -15,7 +15,7 @@ import { PLAN, TPAL, csym, symOf, type PlanKey } from './symbols';
 import { furnById, FCATS } from './library';
 import { sectionLines, profile, drawSection, shores, drawTypology, mainLake, SHORE, type ShoreT } from './kesim';
 import { fauna, habRings, HAB, FAUNA_CITE } from './fauna';
-import { nets, NET, NKS } from './nets';
+import { nets, lampTree, netLim, NET, NKS } from './nets';
 import { smeta, GRP, type Price } from './cost';
 import { applyTreeEdits, type Edit } from './edits';
 import { akso, type AksoReq } from './akso';
@@ -23,7 +23,8 @@ import type { VPart } from './vertikal';
 import { TIERS, TIER_ORD, ZONES } from './catalog';
 import { h4Areas } from './nazorat';
 import { sunHours, sunAt } from './soya';
-import { H4, type H4K } from './dastur';
+import type { H4K } from './dastur';
+import { parkNorm } from './parknorm';
 
 export interface AlbomSrc {
   site: BgSite; data: BgData; C: Ctx; A: Analysis; cls: Uint8Array;
@@ -251,7 +252,7 @@ const planLeg = (V: Variant): LegIt[] => [...ORD.filter(t => V.paths.some(p => p
 /* ---------- varaqlar ---------- */
 export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
   CL = 0;
-  const { A, C, site } = S, DO = S.D[S.chosen], V = DO?.V, Vs = A.visitors, G = C.G, ids = (['A', 'B', 'C'] as const).filter(k => S.D[k]);
+  const { A, C, site } = S, DO = S.D[S.chosen], V = DO?.V, Vs = A.visitors, PN = parkNorm(site, isHov(site)), ua = PN.ua, G = C.G, ids = (['A', 'B', 'C'] as const).filter(k => S.D[k]);
   const date = S.date ?? new Date().toLocaleDateString('ru-RU'), out: { id: string; title: string; scale?: string; body: string }[] = [];
   const push = (id: string, title: string, body: string, scale?: string) => out.push({ id, title, body, scale });
   const W = WORK;
@@ -348,11 +349,11 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
     for (const l of C.lakes) m += fillD(mp(P, l), K.water); for (const c of C.canals) m += strokeD(P.ln(c), K.waterL, Math.max(0.5, 5 * P.k));
     let g = clip(r, m + border(S, P)) + north(r.x + r.w - 6, r.y + 2) + scaleBar(r.x + 4, r.y + r.h - 8, P);
     const Kc = A.constraints, Vm = V?.m;
-    const t = table(X2, W.y, [['Talab (ShNQ 2.07.01-23)', W2 - 68], ['Norma', 30, 'r'], ['Loyiha', 30, 'r'], ['', 8, 'c']], [
-      [`Min. maydon (481/490${site.rekonstruksiya ? ', −20 %' : ''})`, `≥ ${fmt(A.minHa, 1)} ga`, `${fmt(A.areaHa, 2)} ga`, A.minOk ? '✓' : '✗'],
-      ...(Vm ? [['Koʻkalamzor (491)', '≥ 70 %', `${fmt(Vm.greenPct, 1)} %`, Vm.greenPct >= 70 ? '✓' : '✗']] : []),
-      ['Bir vaqtdagi tashrif (501)', `≤ ${Vs.q} kishi/ga`, `${fmt(Vs.perHa)}`, Vs.perHa <= Vs.q ? '✓' : '✗'],
-      ['Daraxt, suv saqlanadi (480)', 'saqlash', Vm ? `${Vm.conflict} ziddiyat` : '—', Vm && Vm.conflictBig === 0 ? '✓' : '!']]);
+    const t = table(X2, W.y, [[ua ? 'Talab (ДБН Б.2.2-12:2019)' : 'Talab (ShNQ 2.07.01-23)', W2 - 68], ['Norma', 30, 'r'], ['Loyiha', 30, 'r'], ['', 8, 'c']], [
+      [ua ? 'Min. maydon (п. 8.2.5)' : `Min. maydon (481/490${site.rekonstruksiya ? ', −20 %' : ''})`, A.minHa == null ? '—' : `≥ ${fmt(A.minHa, ua ? 2 : 1)} ga`, `${fmt(A.areaHa, 2)} ga`, A.minOk ? '✓' : '✗'],
+      ...(Vm ? [[ua ? 'Koʻkalamzor (табл. 8.2)' : 'Koʻkalamzor (491)', `≥ ${ua ? PN.green : 70} %`, `${fmt(Vm.greenPct, 1)} %`, Vm.greenPct >= (ua ? PN.green : 70) ? '✓' : '✗']] : []),
+      ua ? ['Bir vaqtdagi tashrif (п. 8.2.4)', Vs.q == null ? '—' : `≤ ${Vs.q} kishi/ga`, '—', '—'] : ['Bir vaqtdagi tashrif (501)', `≤ ${Vs.q} kishi/ga`, `${fmt(Vs.perHa)}`, Vs.perHa <= (Vs.q ?? 0) ? '✓' : '✗'],
+      [ua ? 'Daraxt, suv saqlanadi (п. 8.2.5)' : 'Daraxt, suv saqlanadi (480)', 'saqlash', Vm ? `${Vm.conflict} ziddiyat` : '—', Vm && Vm.conflictBig === 0 ? '✓' : '!']]);
     g += T(X2, W.y - 2, 'Normalar tekshiruvi', { s: 3, w: 700 }) + t.g;
     const lg = legend(X2, W.y + t.h + 8, [...CLS.map(c => ({ t: 'fill' as const, c: c[1], l: c[2] })), { t: 'fill', c: K.water, l: 'Suv' }, { t: 'line', c: RED, l: 'Loyiha chegarasi' }]);
     g += lg.g + table(X2, W.y + t.h + lg.h + 14, [['Mintaqa', W2 - 48], ['Maydon', 48, 'r']], [['Erkin', `${fmt(Kc.green / 1e4, 2)} ga`], ['Cheklangan', `${fmt(Kc.yellow / 1e4, 2)} ga`], ['Mumkin emas', `${fmt(Kc.red / 1e4, 2)} ga`], ['Suv', `${fmt(Kc.water / 1e4, 2)} ga`]]).g;
@@ -363,22 +364,22 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
   /* 6. Hovli dasturi (Master reja hovlisi): 4-jadval toifalari — aholidan kerak, Master rejada bor, loyihada */
   const hovli = isHov(site);
   if (hovli && V) {
-    const pop = S.data.pop.reduce((t, c) => t + c.n, 0), have = h4Areas(V.prog), KS: [H4K, string][] = [['bolalar', 'Bolalar oʻyin maydonchalari'], ['kattalar', 'Kattalar dam olish maydonchalari'], ['sport', 'Sport maydonchalari'], ['xojalik', 'Xoʻjalik maydonchalari']];
-    const need = (k: H4K) => H4[k] * pop, sumN = KS.reduce((t, [k]) => t + need(k), 0), sumH = KS.reduce((t, [k]) => t + have[k], 0);
-    let g = T(W.x, W.y + 6, `Hovli dasturi: ${fmt(pop)} kishi × 4-jadval meʼyori = ${fmt(sumN)} m² maydoncha`, { s: 4.6, w: 700 })
-      + T(W.x, W.y + 13, 'ShNQ 2.07.01-23, 89-band, 4-jadval (N): bolalar 0,7 · kattalar 0,1 · sport 2,0 · xoʻjalik 0,3 m²/kishi; 86-band — koʻkalamzor ≥ 30 %', { s: 3.2 })
+    const pop = S.data.pop.reduce((t, c) => t + c.n, 0), have = h4Areas(V.prog), KS: [H4K, string][] = ([['bolalar', 'Bolalar oʻyin maydonchalari'], ['kattalar', 'Kattalar dam olish maydonchalari'], ['sport', 'Sport maydonchalari'], ['xojalik', 'Xoʻjalik maydonchalari']] as [H4K, string][]).filter(([k]) => PN.play[k] != null);
+    const need = (k: H4K) => (PN.play[k] ?? 0) * pop, sumN = KS.reduce((t, [k]) => t + need(k), 0), sumH = KS.reduce((t, [k]) => t + have[k], 0);
+    let g = T(W.x, W.y + 6, `Hovli dasturi: ${fmt(pop)} kishi × ${PN.playTab} meʼyori = ${fmt(sumN)} m² maydoncha`, { s: 4.6, w: 700 })
+      + T(W.x, W.y + 13, ua ? `${PN.playSrc} (N): bolalar 0,7 · kattalar 0,2 · sport 2,0 m²/kishi; табл. 8.2 — koʻkalamzor ≥ ${PN.green} %. Xoʻjalik maydonchasi: ${PN.none}` : 'ShNQ 2.07.01-23, 89-band, 4-jadval (N): bolalar 0,7 · kattalar 0,1 · sport 2,0 · xoʻjalik 0,3 m²/kishi; 86-band — koʻkalamzor ≥ 30 %', { s: 3.2 })
       + T(W.x, W.y + 19, 'Master reja maydonchalari oʻz joyida saqlangan; yetishmagan qismi Bogʻshunos dasturiga qoʻshilgan, yoʻllar ularni kesib oʻtmaydi', { s: 2.4, c: K.mut });
-    const kp: [string, string][] = [[fmt(pop), 'aholi (Master reja)'], [`${fmt(sumH)} / ${fmt(sumN)}`, 'm² — maydonchalar'], [`${fmt(V.m.greenPct, 1)} %`, 'koʻkalamzor (≥ 30 %)'], [fmt(V.m.pathLen), 'm — yoʻlaklar']];
+    const kp: [string, string][] = [[fmt(pop), 'aholi (Master reja)'], [`${fmt(sumH)} / ${fmt(sumN)}`, 'm² — maydonchalar'], [`${fmt(V.m.greenPct, 1)} %`, `koʻkalamzor (≥ ${PN.green} %)`], [fmt(V.m.pathLen), 'm — yoʻlaklar']];
     kp.forEach(([v, l], i) => { const x = W.x + i * (W.w / 4); g += L(x, W.y + 26, x, W.y + 50, K.line, 0.3) + T(x + 3, W.y + 40, v, { s: 10, w: 700, c: K.acc }) + T(x + 3, W.y + 47, l, { s: 2.6, c: K.mut }); });
-    g += T(W.x, W.y + 62, 'Maydonchalar balansi — 4-jadval', { s: 3.2, w: 700 }) + table(W.x, W.y + 66, [['Toifa', 70], ['m²/kishi', 25, 'r'], ['Kerak, m²', 30, 'r'], ['Loyihada, m²', 30, 'r'], ['%', 20, 'r']], KS.map(([k, l]) => [l, fmt(H4[k], 1), fmt(need(k)), fmt(have[k]), `${fmt(need(k) ? 100 * have[k] / need(k) : 100)} %`]), { rh: 6 }).g;
+    g += T(W.x, W.y + 62, `Maydonchalar balansi — ${PN.playTab}`, { s: 3.2, w: 700 }) + table(W.x, W.y + 66, [['Toifa', 70], ['m²/kishi', 25, 'r'], ['Kerak, m²', 30, 'r'], ['Loyihada, m²', 30, 'r'], ['%', 20, 'r']], KS.map(([k, l]) => [l, fmt(PN.play[k] ?? 0, 1), fmt(need(k)), fmt(have[k]), `${fmt(need(k) ? 100 * have[k] / need(k) : 100)} %`]), { rh: 6 }).g;
     const bx = W.x + 210, mx = Math.max(...KS.map(([k]) => Math.max(need(k), have[k])), 1);
     g += T(bx, W.y + 62, 'Kerak va loyihada', { s: 3.2, w: 700 });
     KS.forEach(([k, l], i) => { const y = W.y + 70 + i * 16, bw = W.x + W.w - bx - 78; g += T(bx, y + 4, l, { s: 2.6 }) + R(bx + 50, y, bw * need(k) / mx, 5, K.line, 'none', 0) + R(bx + 50, y + 6, bw * have[k] / mx, 5, have[k] >= need(k) * 0.99 ? K.green2 : have[k] >= need(k) * 0.5 ? '#e0a63a' : K.acc, 'none', 0) + T(W.x + W.w, y + 4, `${fmt(need(k))} m²`, { s: 2.6, a: 'end', c: K.mut }) + T(W.x + W.w, y + 10, `${fmt(have[k])} m²`, { s: 2.6, a: 'end' }); });
     g += legend(bx, W.y + 70 + KS.length * 16 + 2, [{ t: 'fill', c: K.line, l: 'Kerak (aholidan)' }, { t: 'fill', c: K.green2, l: 'Loyihada — bajarilgan' }, { t: 'fill', c: '#e0a63a', l: 'Loyihada — 50–99 %' }]).g;
-    push('dastur', 'Hovli dasturi — 4-jadval', g);
+    push('dastur', `Hovli dasturi — ${PN.playTab}`, g);
   } else
-  /* 6. Tashrif modeli va dastur */
-  {
+  /* 6. Tashrif modeli va dastur (Ukraina: tashrif ulushi va xizmatlar jadvali DBN da yoʻq — varaq chiqmaydi) */
+  if (!ua) {
     let g = T(W.x, W.y + 6, `N₁ = min(A·q; P·s/k) = min(${fmt(Vs.A, 2)}·${Vs.q}; ${fmt(Vs.P)}·${fmt(Vs.s[0], 2)}/${Vs.k}) = min(${fmt(Vs.capacity)}; ${fmt(Vs.demand)}) = ${fmt(Vs.N1)} kishi`, { s: 4.6, w: 700 })
       + T(W.x, W.y + 13, `N kun = min(P·s; A·q·k) = ${fmt(Vs.Nday)} kishi/kun`, { s: 3.6 })
       + T(W.x, W.y + 19, 'A — maydon, ga; q — 501-band (N); P — 1 km aholisi (GHS-POP, A); s — tashrif ulushi (34-jadval, N); k — aylanma koeffitsiyenti (T)', { s: 2.4, c: K.mut });
@@ -495,7 +496,7 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
         else m += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(rr)}" fill="none" stroke="${COL[c]}" stroke-width=".3"/>` + L(x - rr * 0.7, y - rr * 0.7, x + rr * 0.7, y + rr * 0.7, COL[c], 0.3) + L(x - rr * 0.7, y + rr * 0.7, x + rr * 0.7, y - rr * 0.7, COL[c], 0.3); });
       let g = clip(r, m) + north(r.x + r.w - 6, r.y + 2) + scaleBar(r.x + 4, r.y + r.h - 8, P);
       const x2 = X2, w2 = W2;
-      const t = table(x2, W.y, [['Qaror', w2 - 26], ['Soni', 26, 'r']], [['Saqlanadi', fmt(CC.saqlanadi)], ['Koʻchiriladi (dbh < 40 sm, T)', fmt(CC.kochiriladi)], ['Saqlanadi, yoʻl suriladi (≥ 40 sm, 480-band)', fmt(CC.yol_suriladi)], ['Kesiladi — Ailanthus (invaziv, T)', fmt(CC.kesiladi)], ['Jami (reyestr)', fmt(C.trees.length)]]);
+      const t = table(x2, W.y, [['Qaror', w2 - 26], ['Soni', 26, 'r']], [['Saqlanadi', fmt(CC.saqlanadi)], ['Koʻchiriladi (dbh < 40 sm, T)', fmt(CC.kochiriladi)], [`Saqlanadi, yoʻl suriladi (≥ 40 sm, ${ua ? 'п. 8.2.5' : '480-band'})`, fmt(CC.yol_suriladi)], ['Kesiladi — Ailanthus (invaziv, T)', fmt(CC.kesiladi)], ['Jami (reyestr)', fmt(C.trees.length)]]);
       g += T(x2, W.y - 2, 'Daraxtlar balansi', { s: 3, w: 700 }) + t.g + legend(x2, W.y + t.h + 6, [{ t: 'dot', c: K.green2, s: '#4f7a45', l: 'Saqlanadi' }, { t: 'dot', c: K.green2, s: COL.yol_suriladi, l: 'Saqlanadi — yoʻl suriladi' }, { t: 'x', c: COL.kochiriladi, l: 'Koʻchiriladi' }, { t: 'x', c: RED, l: 'Kesiladi (Ailanthus)' }, { t: 'line', c: RED, l: 'Loyiha chegarasi' }]).g;
       g += para(x2, W.y + t.h + 40, w2, `Ziddiyat — daraxt yangi qattiq qoplama, sport maydoni yoki amfiteatr ostida va mavjud yoʻlda emas. Kesish va koʻchirish rasmiy tartibi (moratoriy, kompensatsion ekish) alohida rasmiylashtiriladi. Ildiz zonasi 12 × dbh, 2–15 m (A, BS 5837:2012).`, 2.3, 1.4, K.mut).g + para(x2, W.y + W.h - 10, w2, REGISTRY_CITE, 1.9, 1.3, K.mut).g;
       push('saqlash', 'Daraxtlarni saqlash rejasi', g, `1:${fmt(P.N)}`);
@@ -515,7 +516,7 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
       g += T(x2, W.y - 2, 'Ekish vedomosti', { s: 3, w: 700 }) + t.g;
       const k2 = table(x2, W.y + t.h + 5, [['Koʻrsatkich', w2 - 40], ['Qiymat', 40, 'r']], [['Toj qoplami (yetuk holat, P)', `${fmt(PLT.canopy0, 1)} → ${fmt(PLT.canopy1, 1)} %`], ['Yangi daraxtlar / buta guruhlari', `${PLT.trees.length} / ${PLT.shrubs.length}`], ['Mahalliy turlar ulushi (yangi)', `${fmt(PLT.native)} %`], ['Kam suv talab qiladigan (НТ)', `${fmt(PLT.lowWater)} %`], ['Soya / bolalar / suv / qiyalik / ochiq', ['soya', 'bolalar', 'suv', 'qiyalik', 'ochiq'].map(z => PLT.zones[z as 'soya']).join(' / ')]], { rh: 4.8, fs: 2.15 });
       g += k2.g + legend(x2, W.y + t.h + k2.h + 9, [{ t: 'dot', c: TPAL.yirik[0], s: TPAL.yirik[1], l: 'Yirik daraxt (Д1; raqam — vedomost)' }, { t: 'dot', c: TPAL.orta[0], s: TPAL.orta[1], l: 'Oʻrta daraxt (Д2)' }, { t: 'dot', c: TPAL.kichik[0], s: TPAL.kichik[1], l: 'Kichik daraxt (Д3–Д4)' }, { t: 'dot', c: TPAL.igna[0], s: TPAL.igna[1], l: 'Ignabargli' }, { t: 'dot', c: TPAL.kolonna[0], s: TPAL.kolonna[1], l: 'Kolonnasimon' }, { t: 'dot', c: '#f29bb8', s: '#ffffff', l: 'Gullaydigan (nuqta — gul rangi)' }, { t: 'dot', c: '#fff', s: '#9c9a94', l: 'Mavjud daraxt (saqlanadi)' }, { t: 'dot', c: TPAL.butaGuruh[0], s: TPAL.butaGuruh[1], l: 'Buta guruhi (5 tup)' }, { t: 'line', c: RED, l: 'Loyiha chegarasi' }], 'Shartli belgilar', 2.1).g;
-      g += para(x2, W.y + W.h - 14, w2, `* — mahalliy tur (POWO). Namlik: Т — suvga talabchan, НТ — talabchan emas. Joylashuv: soya (yoʻl chetidan 2–6 m), bolalar maydoni ≤ 15 m, suv boʻyi ≤ 20 m, > 12 % qiyalik — T; bino devoridan ≥ 5 m (35-jadval, N). ${ASSORT_CITE}${ASSORT.some(x => x.user) ? `; foydalanuvchi qoʻshgan turlar: ${ASSORT.filter(x => x.user).length} (P, «†» belgisi)` : ''}. Belgilar — AUTOCAD_Library.dwg chiziqlari, rangdor toj uslubi foydalanuvchi namunalaridan (T: badiiy rang, turning haqiqiy rangi emas).`, 1.9, 1.3, K.mut).g;
+      g += para(x2, W.y + W.h - 14, w2, `* — mahalliy tur (POWO). Namlik: Т — suvga talabchan, НТ — talabchan emas. Joylashuv: soya (yoʻl chetidan 2–6 m), bolalar maydoni ≤ 15 m, suv boʻyi ≤ 20 m, > 12 % qiyalik — T; bino devoridan ≥ 5 m (${ua ? 'ДБН В.2.3-5:2018, табл. 11.1' : '35-jadval'}, N). ${ASSORT_CITE}${ASSORT.some(x => x.user) ? `; foydalanuvchi qoʻshgan turlar: ${ASSORT.filter(x => x.user).length} (P, «†» belgisi)` : ''}. Belgilar — AUTOCAD_Library.dwg chiziqlari, rangdor toj uslubi foydalanuvchi namunalaridan (T: badiiy rang, turning haqiqiy rangi emas).`, 1.9, 1.3, K.mut).g;
       push('ekish', 'Ekish rejasi va vedomost', g, `1:${fmt(P.N)}`);
     }
     /* 12. Assortiment va fasllar */
@@ -662,12 +663,12 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
         ['Elektr: yoritish / nasos / kafe', `${fmt(NT.kw.light, 1)} / ${fmt(NT.kw.pump, 1)} / ${fmt(NT.kw.kafe)} kVt`], ['Elektr jami (P)', `${fmt(NT.kw.total, 1)} kVt`],
         ['Ichimlik suvi (3 l/tashrifchi, P)', `${fmt(NT.water.day, 1)} m³/sut`], ['Sugʻorish (iyul, P)', `${fmt(NT.water.irr[0])}–${fmt(NT.water.irr[1])} m³/sut`],
         ['Yomgʻir: oqim (20 mm, ψ 0,9) / sigʻim', `${fmt(NT.storm.V)} / ${fmt(NT.storm.cap)} m³`], ['Yomgʻir bogʻlari qamrovi', `${fmt(Math.min(999, NT.storm.ratio * 100))} %`],
-        ['Ustun daraxtga < 4 m (35-jadval)', lc ? `${lc} ✗` : '0 ✓']], { rh: 4.4, fs: 1.95 });
+        [`Ustun daraxtga < ${lampTree(ua)} m (${ua ? 'В.2.3-5, табл. 11.1' : '35-jadval'})`, lc ? `${lc} ✗` : '0 ✓']], { rh: 4.4, fs: 1.95 });
       g += t3.g; y += t3.h + 4;
-      const t4 = table(x2, y, [['Normativ masofa, m (N)', w2 - 44], ['Daraxt oʻqi', 22, 'r'], ['Bino', 22, 'r']], NKS.filter(k => k !== 'yomgir').map(k => [NET[k].n, fmt(NET[k].tree, 1), fmt(NET[k].bld, 1)]).concat([['Yoritish ustuni', '4,0', '—']]), { rh: 4.2, fs: 1.9 });
+      const t4 = table(x2, y, [['Normativ masofa, m (N)', w2 - 44], ['Daraxt oʻqi', 22, 'r'], ['Bino', 22, 'r']], NKS.filter(k => k !== 'yomgir').map(k => [NET[k].n, fmt(netLim(k, ua).tree, 1), fmt(netLim(k, ua).bld, 1)]).concat([['Yoritish ustuni', fmt(lampTree(ua), 1), '—']]), { rh: 4.2, fs: 1.9 });
       g += t4.g; y += t4.h + 4;
-      g += legend(x2, y, [...NT.routes.map(rt => ({ t: (NET[rt.kind].dash ? 'dash' : 'line') as 'line', c: NET[rt.kind].c, l: NET[rt.kind].n })), { t: 'dot', c: '#f2c230', s: K.ink, l: 'Yoritkich (qizil — daraxtga < 4 m)' }, { t: 'fill', c: K.ink, s: K.ink, l: 'Ulanish nuqtasi: TU (qora) / taxminiy (oq)' }], 'Shartli belgilar', 1.9).g;
-      g += para(x2, W.y + W.h - 15, w2, `Daraxt va bino masofalari — ShNQ 2.07.01-23, 35- va 8-jadval (N). Yoritilganlik — SNiP 23-05-95 (A), KMK bilan solishtirilsin. ${NT.tuN ? `TU: ${NT.tuN} ta nuqta.` : 'TU kiritilmagan — ulanish nuqtalari taxminiy (P), texnik shartlar olinsin.'} ${NT.exist ? `Mavjud tarmoqlar: ${NT.exist} ta (kulrang).` : 'Mavjud tarmoqlar syomkasi kiritilmagan.'}`, 1.8, 1.3, K.mut, 6).g;
+      g += legend(x2, y, [...NT.routes.map(rt => ({ t: (NET[rt.kind].dash ? 'dash' : 'line') as 'line', c: NET[rt.kind].c, l: NET[rt.kind].n })), { t: 'dot', c: '#f2c230', s: K.ink, l: `Yoritkich (qizil — daraxtga < ${lampTree(ua)} m)` }, { t: 'fill', c: K.ink, s: K.ink, l: 'Ulanish nuqtasi: TU (qora) / taxminiy (oq)' }], 'Shartli belgilar', 1.9).g;
+      g += para(x2, W.y + W.h - 15, w2, `${ua ? 'Daraxtgacha — ДБН В.2.3-5:2018, табл. 11.1, binogacha — ДБН Б.2.2-12:2019, дод. И.1 (N). Yoritilganlik — andoza (A), ДБН В.2.5-28:2018 bilan solishtirilsin.' : 'Daraxt va bino masofalari — ShNQ 2.07.01-23, 35- va 8-jadval (N). Yoritilganlik — SNiP 23-05-95 (A), KMK bilan solishtirilsin.'} ${NT.tuN ? `TU: ${NT.tuN} ta nuqta.` : 'TU kiritilmagan — ulanish nuqtalari taxminiy (P), texnik shartlar olinsin.'} ${NT.exist ? `Mavjud tarmoqlar: ${NT.exist} ta (kulrang).` : 'Mavjud tarmoqlar syomkasi kiritilmagan.'}`, 1.8, 1.3, K.mut, 6).g;
       push('tarmoq', 'Muhandislik tarmoqlari', g, `1:${fmt(P.N)}`);
     }
     /* 12. TIK va balans */
@@ -707,14 +708,22 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
   /* 13. Normalar reyestri */
   {
     const rows: string[][] = [
-      ['ShNQ 2.07.01-23, 481/490', 'Bogʻ minimal maydoni (rekonstruksiyada −20 %)', `≥ ${fmt(A.minHa, 1)} ga`, `${fmt(A.areaHa, 2)} ga`, 'N', A.minOk ? '✓' : '✗'],
+      ...(ua ? [
+        [PN.minSrc, 'Bogʻ minimal maydoni', A.minHa == null ? '—' : `≥ ${fmt(A.minHa, 2)} ga`, `${fmt(A.areaHa, 2)} ga`, 'N', A.minHa == null ? PN.none : A.minOk ? '✓' : '✗'],
+        [PN.greenSrc, 'Koʻkalamzor ulushi', `≥ ${PN.green} %`, V ? `${fmt(V.m.greenPct, 1)} %` : '—', 'N', V ? (V.m.greenPct >= PN.green ? '✓' : '✗') : '—'],
+        [PN.qSrc, 'Bir vaqtdagi tashrifchilar', Vs.q == null ? '—' : `≤ ${Vs.q} kishi/ga`, '—', 'N', Vs.q == null ? PN.none : '—'],
+        [PN.tree, 'Mavjud daraxt va suv saqlanadi', 'saqlash', V ? `${V.m.conflict} ziddiyat (${V.m.conflictBig} ≥ 40 sm)` : '—', 'N', V && V.m.conflictBig === 0 ? '✓' : '!'],
+        [PN.mgn, 'MGN yoʻllari nishabi', '≤ 5 %', V ? `> 5 % (zina/rampasiz): ${fmt(V.m.mgnOver)} m` : '—', 'N', V && V.m.mgnOver === 0 ? '✓' : '!'],
+      ] : [
+      ['ShNQ 2.07.01-23, 481/490', 'Bogʻ minimal maydoni (rekonstruksiyada −20 %)', `≥ ${fmt(A.minHa ?? 0, 1)} ga`, `${fmt(A.areaHa, 2)} ga`, 'N', A.minOk ? '✓' : '✗'],
       ['ShNQ 2.07.01-23, 491', 'Koʻkalamzor ulushi', '≥ 70 %', V ? `${fmt(V.m.greenPct, 1)} %` : '—', 'N', V ? (V.m.greenPct >= 70 ? '✓' : '✗') : '—'],
-      ['ShNQ 2.07.01-23, 501', 'Bir vaqtdagi tashrifchilar', `${Vs.q} kishi/ga`, `${fmt(Vs.perHa)} kishi/ga`, 'N', Vs.perHa <= Vs.q ? '✓' : '✗'],
+      ['ShNQ 2.07.01-23, 501', 'Bir vaqtdagi tashrifchilar', `${Vs.q} kishi/ga`, `${fmt(Vs.perHa)} kishi/ga`, 'N', Vs.perHa <= (Vs.q ?? 0) ? '✓' : '✗'],
       ['ShNQ 2.07.01-23, 34-jadval', 'Tashrif ulushi s', `${fmt(Vs.s[0], 2)}–${fmt(Vs.s[1], 2)}`, fmt(Vs.s[0], 2), 'N', '—'],
       ['ShNQ 2.07.01-23, 33-jadval', 'Xizmatlar dasturi (1 000 kishiga)', 'jadval', `${A.program.length} band`, 'N', '—'],
       ['ShNQ 2.07.01-23, 480', 'Mavjud daraxt va suv saqlanadi', 'saqlash', V ? `${V.m.conflict} ziddiyat (${V.m.conflictBig} ≥ 40 sm)` : '—', 'N', V && V.m.conflictBig === 0 ? '✓' : '!'],
       ['ShNQ 2.07.02-24', 'MGN yoʻllari nishabi', '≤ 5 %', V ? `> 5 % (zina/rampasiz): ${fmt(V.m.mgnOver)} m` : '—', 'N', V && V.m.mgnOver === 0 ? '✓' : '!'],
       ['ShNQ 2.07.01-23, 494', 'Yoʻl nishabi (‰ — matn tekshirilsin)', '—', '—', 'P', '?'],
+      ]),
       ['BS 5837:2012', 'Daraxt ildiz zonasi radiusi', '12 × dbh', '2–15 m', 'A', '—'],
       ['—', 'Kanal sohil mintaqasi', 'nizom topilmadi', `${A.constraints.canalStrip} m`, 'P', '?'],
       ['—', 'Sugʻorish meʼyori', '—', '15–20 / 3–4 l/m²·sut', 'P', '?'],
@@ -734,7 +743,7 @@ export function buildAlbom(S: AlbomSrc): AlbomSheet[] {
     const x2 = W.x + 178, w2 = W.w - 178;
     g += T(x2, W.y - 2, 'Maʼlumot manbalari', { s: 3, w: 700 });
     let y = W.y + 1;
-    for (const s of [`Daraxtlar: ${REGISTRY_CITE}.`, `Xarita: OpenStreetMap hissadorlari (ODbL), ${S.data.at.slice(0, 10)}.`, `Aholi: ${S.data.popSrc}.`, `Relyef: ${A.relief.src}.`, 'Normalar: ShNQ 2.07.01-23 (joriy tahrir), ShNQ 2.07.02-24.']) { const p = para(x2, y, w2, s, 2.5, 1.4); g += p.g; y += p.h + 2; }
+    for (const s of [`Daraxtlar: ${REGISTRY_CITE}.`, `Xarita: OpenStreetMap hissadorlari (ODbL), ${S.data.at.slice(0, 10)}.`, `Aholi: ${S.data.popSrc}.`, `Relyef: ${A.relief.src}.`, ua ? 'Normalar: ДБН Б.2.2-12:2019, ДБН В.2.3-5:2018, ДБН В.2.2-40:2018.' : 'Normalar: ShNQ 2.07.01-23 (joriy tahrir), ShNQ 2.07.02-24.']) { const p = para(x2, y, w2, s, 2.5, 1.4); g += p.g; y += p.h + 2; }
     if (S.brief && (S.brief.goal || S.brief.keep || S.brief.users.length || S.brief.budget != null)) {
       const UN: Record<string, string> = { bolalar: 'bolalar', oila: 'oilalar', yoshlar: 'yoshlar', keksalar: 'keksalar', sport: 'sportchilar', mgn: 'harakati cheklanganlar', sayyoh: 'sayyohlar', ishchi: 'atrofdagi ishchilar' };
       g += T(x2, y + 8, 'Topshiriq', { s: 3, w: 700 }); y += 10;

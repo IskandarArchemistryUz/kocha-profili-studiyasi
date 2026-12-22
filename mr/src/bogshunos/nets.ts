@@ -9,6 +9,7 @@
  *  · ShNQ 2.07.01-23, 485-band, 35-jadval (N) — daraxt oʻqigacha: suv, drenaj, issiqlik, kabellar 2,0 m; gaz, kanalizatsiya 1,5 m;
  *    yoritish ustuni 4,0 m; bino devori 5,0 m.
  *  · ShNQ 2.07.01-23, 209-band, 8-jadval (N) — bino poydevorigacha: suv quvuri 5 m, oʻzi oqar kanalizatsiya 3 m, kabellar 0,6 m.
+ *  · Ukraina loyihasi (C.ua) — netLim, lampTree: ДБН В.2.3-5:2018, табл. 11.1 (daraxt), ДБН Б.2.2-12:2019, дод. И.1 (bino).
  *  · ShNQ 2.07.01-23, 199-band (N) — piyoda yoʻllari texnik zonada boʻlishi mumkin; quduq va kameralardan ≥ 3 m.
  *  · Yoritilganlik (A): SNiP 23-05-95, 7-jadval — shahar bogʻi: bosh kirish 6, yordamchi 2, markaziy xiyobon 4, yon xiyobon 2 lk;
  *    tuman bogʻi: 4 / 1 / 2 / 1 lk. Oʻzbekiston meʼyori (KMK 2.01.05) bilan solishtirilsin — P.
@@ -34,6 +35,13 @@ export const NET: Record<Exclude<NetKind, 'gaz' | 'issiqlik'>, { n: string; c: s
 };
 export type NK = keyof typeof NET;
 export const NKS = Object.keys(NET) as NK[];
+/** ДБН В.2.3-5:2018, табл. 11.1, krona 4 m dan katta: «газопровід, каналізація» 2,0; «водопровід, дренаж» 2,0; «силовий кабель і кабель зв’язку» 2,0.
+ *  ДБН Б.2.2-12:2019, дод. И.1, «фундаментів будинків і споруд»: «Водопровід і напірна каналізація» 5; «Самопливна каналізація (побутова і дощова)» 3; «Кабелі силові всіх напруг і телекомунікаційні кабелі» 0,6 */
+const UA_NET: Record<NK, { tree: number; bld: number }> = { suv: { tree: 2, bld: 5 }, kanal: { tree: 2, bld: 3 }, sugorish: { tree: 2, bld: 5 }, elektr: { tree: 2, bld: 0.6 }, aloqa: { tree: 2, bld: 0.6 }, yomgir: { tree: 2, bld: 3 } };
+/** Tarmoqdan daraxt oʻqigacha va bino poydevorigacha eng kam masofa, m (meʼyor toʻplami boʻyicha) */
+export const netLim = (k: NK, ua = false): { tree: number; bld: number } => (ua ? UA_NET[k] : NET[k]);
+/** Yoritish ustunidan daraxt oʻqigacha, m: 35-jadval — 4,0; ДБН В.2.3-5:2018, табл. 11.1, «Щогла і опора освітлювальної мережі» — 3,0 */
+export const lampTree = (ua = false): number => (ua ? 3 : 4);
 
 export interface Consumer { id: string; n: string; p: XY; nets: NK[]; why: string }
 export interface Route { kind: NK; src: XY; srcTu: boolean; lines: XY[][]; len: number; to: string[]; treeHits: { p: XY; isNew: boolean; d: number }[]; bldHits: number }
@@ -66,7 +74,7 @@ function dijkstra(nx: number, ny: number, cost: Float32Array, src: number): { d:
 }
 
 export function nets(C: Ctx, A: Analysis, DO: DesignOut, PL: Planting | null, data: BgData, kind: 'shahar' | 'tuman' | 'turarjoy' | 'xiyobon' | 'ormon'): Nets {
-  const G = C.G, M = DO.masks, V = DO.V;
+  const G = C.G, M = DO.masks, V = DO.V, LT = lampTree(C.ua);
   const ptOf = (k: number): XY => [G.cx(k % G.nx), G.cy((k / G.nx) | 0)];
   // ---- 1. isteʼmolchilar (qoidalar bilan) ----
   const cons: Consumer[] = [];
@@ -113,7 +121,7 @@ export function nets(C: Ctx, A: Analysis, DO: DesignOut, PL: Planting | null, da
     const tg = cons.filter(c => c.nets.includes(nk)); if (!tg.length && nk !== 'elektr') continue;
     const t0 = tu.find(t => t.kind === nk || (nk === 'sugorish' && t.kind === 'suv')), src = t0 ? t0.p : nk === 'sugorish' ? water : defSrc;
     let sk = G.idx(src[0], src[1]); if (sk < 0 || !Number.isFinite(cost[sk])) { let bd = Infinity; for (let k = 0; k < G.n; k++) if (Number.isFinite(cost[k])) { const p = ptOf(k), d = Math.hypot(p[0] - src[0], p[1] - src[1]); if (d < bd) { bd = d; sk = k; } } }
-    const ck = cost.slice(), lb = NET[nk].bld; for (let k = 0; k < G.n; k++) if (Number.isFinite(ck[k]) && dBld[k] < lb) ck[k] += 20;   // 8-jadval masofasi buzilmasin
+    const ck = cost.slice(), lb = netLim(nk, C.ua).bld; for (let k = 0; k < G.n; k++) if (Number.isFinite(ck[k]) && dBld[k] < lb) ck[k] += 20;   // bino poydevorigacha masofa buzilmasin
     const { prev } = dijkstra(G.nx, G.ny, ck, sk);
     const used = G.u8(), lines: XY[][] = [], to: string[] = [];
     const targetsK = tg.map(c => ({ id: c.id, k: G.idx(c.p[0], c.p[1]) }));
@@ -126,8 +134,8 @@ export function nets(C: Ctx, A: Analysis, DO: DesignOut, PL: Planting | null, da
     used[sk] = 1;
     let L = 0; for (const l of lines) for (let i = 1; i < l.length; i++) L += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]);
     if (nk === 'elektr') for (const p of V.paths.filter(p => !!TIERS[p.tier]?.light)) { lines.push(p.g); for (let i = 1; i < p.g.length; i++) L += Math.hypot(p.g[i][0] - p.g[i - 1][0], p.g[i][1] - p.g[i - 1][1]); }
-    const lim = NET[nk].tree, treeHits = allTrees.filter(t => lines.some(l => distLine(t.p, l) < lim)).map(t => ({ ...t, d: lim }));
-    let bldHits = 0; for (let k = 0; k < G.n; k++) if (used[k] && dBld[k] < NET[nk].bld) bldHits++;
+    const lim = netLim(nk, C.ua).tree, treeHits = allTrees.filter(t => lines.some(l => distLine(t.p, l) < lim)).map(t => ({ ...t, d: lim }));
+    let bldHits = 0; for (let k = 0; k < G.n; k++) if (used[k] && dBld[k] < lb) bldHits++;
     routes.push({ kind: nk, src: ptOf(sk), srcTu: !!t0, lines, len: Math.round(L), to, treeHits, bldHits });
   }
   // ---- 5. yoritish ----
@@ -145,14 +153,14 @@ export function nets(C: Ctx, A: Analysis, DO: DesignOut, PL: Planting | null, da
     for (const p of ps) {
       let acc = s / 2; for (let i = 1; i < p.g.length; i++) {
         const a = p.g[i - 1], b = p.g[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); len += d;
-        while (acc <= d) { const t = acc / d, q: XY = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]; if (lamps.every(l => Math.hypot(l.p[0] - q[0], l.p[1] - q[1]) > s * 0.6)) { lamps.push({ p: q, kind: cfg.lum, tier, lux: cfg.lux, conflict: allTrees.some(t => Math.hypot(t.p[0] - q[0], t.p[1] - q[1]) < 4) }); n++; } acc += s; }
+        while (acc <= d) { const t = acc / d, q: XY = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]; if (lamps.every(l => Math.hypot(l.p[0] - q[0], l.p[1] - q[1]) > s * 0.6)) { lamps.push({ p: q, kind: cfg.lum, tier, lux: cfg.lux, conflict: allTrees.some(t => Math.hypot(t.p[0] - q[0], t.p[1] - q[1]) < LT) }); n++; } acc += s; }
         acc -= d;
       }
     }
     light.push({ tier, lux: cfg.lux, s: Math.round(s * 10) / 10, n, len: Math.round(len) });
   }
   // bosh darvozalar — bosh kirish yoritilganligi
-  for (const g of V.gates) lamps.push({ p: g.p, kind: 'ustun', tier: g.main ? 'bosh kirish' : 'yordamchi kirish', lux: g.main ? nrm.bosh : nrm.yord, conflict: allTrees.some(t => Math.hypot(t.p[0] - g.p[0], t.p[1] - g.p[1]) < 4) });
+  for (const g of V.gates) lamps.push({ p: g.p, kind: 'ustun', tier: g.main ? 'bosh kirish' : 'yordamchi kirish', lux: g.main ? nrm.bosh : nrm.yord, conflict: allTrees.some(t => Math.hypot(t.p[0] - g.p[0], t.p[1] - g.p[1]) < LT) });
   // ---- 6. yuklama, suv, yomgʻir ----
   const kLight = lamps.reduce((s, l) => s + LUM[l.kind].w, 0) / 1000;
   const irrHi = V.m.irrHi, pump = irrHi > 0 ? 1000 * 9.81 * (irrHi / (8 * 3600)) * 30 / 0.6 / 1000 : 0;   // 8 soatda, napor 30 m, FIK 0,6 (P)

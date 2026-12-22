@@ -7,11 +7,11 @@
  */
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { format, FILES } from './i18n-format.mjs';
+import { format, joyiga, FILES } from './i18n-format.mjs';
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
-const stage = (n, f) => { try { return JSON.parse(git('show', `:${n}:${f}`)); } catch { return null; } };
+const stage = (n, f) => { try { const d = JSON.parse(git('show', `:${n}:${f}`)); return f.endsWith('/strings.json') ? joyiga(d) : d; } catch { return null; } };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const unmerged = new Set(git('diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean));
 
