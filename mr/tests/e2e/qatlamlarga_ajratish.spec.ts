@@ -20,7 +20,7 @@ test.describe('Ochish va yopish', () => {
 
   test('Esc yoki «Yopish» muharrirga qaytaradi: loyiha va sahna qanday boʻlsa, shundayligicha', async ({ page }) => {
     test.skip(!!PROTO, LABDA);
-    await loyihaOch(page); await page.click('[data-step=bino]');
+    await loyihaOch(page); await page.click('[data-step=kocha]');
     const iz = () => page.evaluate(() => { const m = (window as any).__mr, e = (x: number, y: number) => m.scene.toScreen(x, y, 0); return JSON.stringify([m.store.doc, e(0, 0), e(100, 50), document.querySelector('[data-step][aria-expanded=true]')?.getAttribute('data-step')]); }), avval = await iz();
     for (const yop of [() => page.keyboard.press('Escape'), () => t(page, 'yop').click()]) { await menyudan(page); await shaklga(page, 'ustma'); await yop(); await expect(t(page, 'oyna')).toHaveCount(0); expect(await iz()).toBe(avval); }
   });

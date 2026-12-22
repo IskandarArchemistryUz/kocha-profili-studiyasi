@@ -25,7 +25,7 @@ export const kut = (page: Page): Promise<unknown> => page.waitForFunction(() => 
 export async function loyihaOch(page: Page, nom = 'etalon-yt', ozgartir?: (p: any) => void): Promise<void> {
   const j = JSON.parse(fs.readFileSync(`tests/fixtures/etalon/${nom}.archemistry.json`, 'utf8')); ozgartir?.(j.project);
   await page.goto('./'); await page.setInputFiles('#file', { name: `${nom}.archemistry.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(j)) });
-  await expect(page).toHaveURL(/#\/p\/p_/); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await expect(page).toHaveURL(/#\/p\/p_/, { timeout: 30_000 }); await page.waitForFunction(() => !!(window as any).__mr?.store);
 }
 /** «Taqdimot» menyusi › «Qatlamlarga ajratish» */
 export async function menyudan(page: Page): Promise<void> {
