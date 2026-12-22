@@ -45,7 +45,7 @@ import { roofGroups } from '../core/roofsk';
 import { offsetEdges } from '../core/tiers';
 import { isSlant, slantWedge, slantCenter, slantRidge, slantSharedOf } from '../core/slant';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
-import { blankEnds } from '../core/ends';
+import { blankEnds, blankOn } from '../core/ends';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
 import { MOD_W } from '../core/apartments';
 import { seams, seamEdges, edgeCover, type Prism3 } from '../core/seams';
@@ -912,20 +912,19 @@ export class Scene3D {
   get detailCount(): number { return this.detIds.size; }
   /** 22.12: shu binoning oynasiz torets qirralari (core/ends.ts — joriy hujjatdan jonli) */
   private blankOf(b: Project['buildings'][number]): Set<number> { const d = this.bctx?.doc ?? this.lastDoc; return new Set(d ? withPN(projNorm(d), () => blankEnds(d, b.id)) : []); }
-  private facadeGeo(b: Project['buildings'][number], tiers: TierPart[], nr: number, Z: (f: number) => number, fh: number, shared: (ti: number, k: number) => boolean, spec: WinSpec, parking: boolean, baseC: number, topC: number, P3: Prism3[]): void {
+  private facadeGeo(b: Project['buildings'][number], tiers: TierPart[], nr: number, Z: (f: number) => number, fh: number, shared: (ti: number, k: number) => boolean, spec: WinSpec, parking: boolean, baseC: number, topC: number, P3: Prism3[], blank: (ti: number, k: number) => boolean = () => false): void {
     const resP: PartIn[] = [], shopP: PartIn[] = [], loP: PartIn[] = [];
     // 08.12: pastki qavatlar (asos) — oʻz materiali bilan alohida toʻplam (vitrina va turar qavatlar ham)
     const nb = baseFloors(b), bm = nb ? b.base!.mat : null;
-    const bk = this.blankOf(b), blankT = (t: TierPart) => (k: number) => t.ring.length === b.footprint.length && bk.has(k);
     const covAll = tiers.map(t => edgeCover({ ring: t.ring, base: Z(t.f0), top: Z(t.f1) }, P3));
     tiers.forEach((t, ti) => {
       const skip = (k: number) => shared(ti, k), cover = (k: number) => covAll[ti][k];
       const shopOf = (f0: number, f1: number): PartIn => ({ ring: t.ring, z0: Z(f0), floors: f1 - f0, fh: (Z(f1) - Z(f0)) / Math.max(1, f1 - f0), kind: 'shop', spec, bal: null, skip, cover, floor0: f0, bands: false });
-      const resOf = (f0: number, f1: number, m: string | null | undefined): PartIn => ({ ring: t.ring, z0: Z(f0), floors: f1 - f0, fh, kind: 'res', spec, bal: b.bal ?? null, skip, cover, floor0: f0, bands: m !== 'shisha' && m !== 'metall', pat: b.winPat, bpat: b.balPat, seed: strSeed(b.id), topF: b.floors, blank: blankT(t), look: b.endLook });
+      const resOf = (f0: number, f1: number, m: string | null | undefined): PartIn => ({ ring: t.ring, z0: Z(f0), floors: f1 - f0, fh, kind: 'res', spec, bal: b.bal ?? null, skip, cover, floor0: f0, bands: m !== 'shisha' && m !== 'metall', pat: b.winPat, bpat: b.balPat, seed: strSeed(b.id), topF: b.floors, blank: (k: number) => blank(ti, k), look: b.endLook });
       if (t.f0 < nr && !parking) { const e = Math.min(t.f1, nr), m = Math.min(e, Math.max(t.f0, nb)); if (m > t.f0) loP.push(shopOf(t.f0, m)); if (e > m) shopP.push(shopOf(m, e)); }
       if (t.f1 > nr) { const f0 = Math.max(t.f0, nr), m = Math.min(t.f1, Math.max(f0, nb)); if (m > f0) loP.push(resOf(f0, m, bm)); if (t.f1 > m) resP.push(resOf(m, t.f1, b.mat)); }
     });
-    const key = JSON.stringify([resP.map(p => [p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k)])]), shopP.map(p => [p.ring, p.z0, p.floors]), loP.map(p => [p.kind, p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k)])]), fh, spec, b.bal, b.mat, bm, [...bk], b.endLook, b.winPat, b.balPat, b.winPat === 'tasodifiy' || b.balPat === 'tasodifiy' ? b.id : '']);
+    const key = JSON.stringify([resP.map(p => [p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k), p.blank?.(k)])]), shopP.map(p => [p.ring, p.z0, p.floors]), loP.map(p => [p.kind, p.ring, p.z0, p.floors, p.ring.map((_, k) => [p.skip(k), p.cover?.(k), p.blank?.(k)])]), fh, spec, b.bal, b.mat, bm, b.endLook, b.winPat, b.balPat, b.winPat === 'tasodifiy' || b.balPat === 'tasodifiy' ? b.id : '']);
     let G = this.facCache.get(key);
     if (G) this.facCache.delete(key);   // LRU: oxiriga oʻtkaziladi
     else {
@@ -1367,6 +1366,7 @@ export class Scene3D {
     // geometrik fasad: deraza oʻyiqlari, romlar, balkonlar — faqat kamera atrofidagi binolarda (LOD), qolganlari teksturada
     const fn = st === 'funksiya' || (pc != null && !(this.paint === 'maket' && this.shotWin)) || !!L?.simple;   // 08.12: Aksent ham — derazasiz, faqat qavat chiziqlari   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
     const det = !fn && this.facadeEligible(b) && this.detIds.has(b.id);
+    const bkS = this.blankOf(b);   // 22.12: shu binoning oynasiz toretslari (iz qirralari raqami)
     const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, _top = false, outline = false, forced = false) => {
       if (z1 - z0 < 1e-3) return;
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(toV2)), { depth: z1 - z0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, base + z0, 0);
@@ -1379,8 +1379,9 @@ export class Scene3D {
       if (det && (kind === 'res' || kind === 'shop')) { wall.colorWrite = false; wall.depthWrite = false; wall.userData.shadowOnly = true; }
       const cap = new THREE.MeshLambertMaterial({ color: sel ? C.bldSel : pc != null ? color : dim || plain ? 0xf6f5f2 : st === 'funksiya' ? color : C.roof });
       // 07.12 (H2): tekis tom qoplamasi — zonalar alohida (quyosh, yashil, terrasa — tomzona.ts), qopqoq — tom rangi
-      const bk = wall.map || wall.userData.winMap ? this.blankOf(b) : null;   // 22.12: oynasiz torets — deraza teksturasisiz
-      const blankW = bk?.size && ring.length === r.length && kind === 'res' ? wall.clone() : null;
+      // 22.12: oynasiz torets — deraza teksturasisiz; pogʻona halqasi qirralari joylashuvi boʻyicha (core/ends.ts blankOn)
+      const bk = kind === 'res' && bkS.size && (wall.map || wall.userData.winMap) ? new Set(ring.map((_, k) => k).filter(blankOn(r, bkS, ring))) : null;
+      const blankW = bk?.size ? wall.clone() : null;
       if (blankW) { blankW.map = null; blankW.userData = {}; splitSides(g, ring, bk!); }
       const m = new THREE.Mesh(g, blankW ? [cap, wall, blankW] : [cap, wall]);
       m.castShadow = m.receiveShadow = true; m.userData.bid = b.id; this.world.add(m);
@@ -1434,9 +1435,9 @@ export class Scene3D {
     const tiersF = ntop ? tiers.filter(t => t.f0 < tf).map(t => ({ ...t, f1: Math.min(t.f1, tf) })) : tiers;   // penthaus qavatlarida — balkon/geometrik fasad yoʻq (katta oynalar)
     if (b.shade && !dim && !fn) this.shading(b.shade, tiersF, nr, Zb, fh, shared, st === 'minimal' || plain ? 0xe9e7e2 : 0xd9d4ca);
     // balkonlar (turar qavatlarda, 2-qavatdan)
-    const bkB = b.bal && !det ? this.blankOf(b) : new Set<number>();
-    if (det) this.facadeGeo(b, tiersF, nr, Zb, fh, shared, spec!, parking, baseC, topC, P3.filter((_, i) => i !== bi));
-    else if (b.bal && !dim && !office && !parking && !fn) this.balconies(b.bal, tiersF, Math.max(nr, 1), Zb, fh, (ti, k) => shared(ti, k) || (tiersF[ti].ring.length === r.length && bkB.has(k)), plain, b.balPat, strSeed(b.id));
+    const bkT = bkS.size ? tiersF.map(t => blankOn(r, bkS, t.ring)) : null, blankT = (ti: number, k: number) => !!bkT?.[ti](k);
+    if (det) this.facadeGeo(b, tiersF, nr, Zb, fh, shared, spec!, parking, baseC, topC, P3.filter((_, i) => i !== bi), blankT);
+    else if (b.bal && !dim && !office && !parking && !fn) this.balconies(b.bal, tiersF, Math.max(nr, 1), Zb, fh, (ti, k) => shared(ti, k) || blankT(ti, k), plain, b.balPat, strSeed(b.id));
     const topZ = Zb(last?.f1 ?? fTop);
     // 10.12 (core/slant.ts): qiya kesilgan hajm — qiya rejimda pogʻonalar ustida pona (qiya tom + yon devorlar), pogʻona rejimida terrasalar
     const terrC0 = dim ? 0xf1efea : plain ? 0xeef0ea : pc != null ? pc : ru.terr > ru.green ? 0xd9cdb8 : ru.gt === 'intensiv' ? 0x7fae63 : 0x9cc27f;

@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { blankProject, type Project, type Building } from '../../src/core/doc';
 import { frame, type XY } from '../../src/core/geo';
-import { endStates } from '../../src/core/ends';
+import { blankOn, endStates } from '../../src/core/ends';
+import { tierParts } from '../../src/core/tiers';
 import { bLevels } from '../../src/core/levels';
 import { clearAptCaches, planApartments } from '../../src/core/apartments';
 import { spacingIssues } from '../../src/core/spacing';
@@ -54,5 +55,22 @@ describe('toretslar', () => {
     const onEast = (p: number[]) => { let n = 0; for (let i = 0; i < p.length; i += 3) if (p[i] > 29.7 && -p[i + 2] > 0.3 && -p[i + 2] < 14.7) n++; return n; };
     expect(onEast(buildFacade([P]).glass.pos)).toBeGreaterThan(0);
     for (const look of ['yaxlit', 'relyef', 'naqsh'] as const) { const G = buildFacade([{ ...P, blank: (k: number) => k === 1, look }]); expect(onEast(G.glass.pos)).toBe(0); expect(onEast(G.slab.pos)).toBe(0); expect(G.glass.pos.length).toBeGreaterThan(0); }
+  });
+  it('pogʻona (terrasa) devori: oynasiz uch qirra raqami emas, joylashuvi boʻyicha topiladi', () => {
+    // gʻarb uchi oynasiz. Iz soat strelkasi boʻyicha va gʻarb uchidan boshlanadi: tierParts yuqori halqani teskari aylantiradi (core/tiers.ts insetRing)
+    const r: XY[] = [[0, 0], [0, 15], [30, 15], [30, 0]], west = (c: XY[], k: number) => { const a = c[k], q = c[(k + 1) % c.length]; return Math.abs(a[0] - q[0]) < 1e-6 && a[0] < 15; };
+    for (const tiers of [[{ from: 7, inset: 3 }], [{ from: 7, inset: 3, edge: 0 }], [{ from: 4, inset: 2 }, { from: 7, inset: 2 }]]) {
+      const parts = tierParts(r, 9, tiers); expect(parts.length).toBeGreaterThan(1);
+      for (const t of parts) { const on = blankOn(r, [0], t.ring); expect(t.ring.map((_, k) => on(k))).toEqual(t.ring.map((_, k) => west(t.ring, k))); }
+    }
+    // raqam boʻyicha moslash shu yerda adashardi: yuqori halqada 0-qirra gʻarb uchi emas
+    const up = tierParts(r, 9, [{ from: 7, inset: 3 }])[1].ring; expect(west(up, 0)).toBe(false);
+    // oʻsha halqaning oʻzi va oynasiz uch yoʻq holat
+    expect(r.map((_, k) => blankOn(r, [0, 2], r.map(p => [...p] as XY))(k))).toEqual([true, false, true, false]);
+    expect(r.map((_, k) => blankOn(r, [], up)(k))).toEqual([false, false, false, false]);
+    // G shaklli iz: sharqqa qaragan ikki qirradan faqat oynasiz uchning ortidagisi
+    const g: XY[] = [[0, 0], [40, 0], [40, 15], [15, 15], [15, 40], [0, 40]], gu = tierParts(g, 9, [{ from: 7, inset: 3 }])[1].ring, onG = blankOn(g, [1], gu);
+    const east = gu.map((_, k) => k).filter(k => { const a = gu[k], q = gu[(k + 1) % gu.length]; return Math.abs(a[0] - q[0]) < 1e-6 && q[1] > a[1]; });
+    expect(east.length).toBe(2); expect(east.filter(k => onG(k)).map(k => Math.round(gu[k][0]))).toEqual([37]);
   });
 });

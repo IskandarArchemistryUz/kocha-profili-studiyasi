@@ -109,3 +109,20 @@ export function blankAt(r: XY[], ks: number[]): (p: XY) => boolean {
   const E = ks.map(k => { const a = r[k], q = r[(k + 1) % r.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1; return { a, L, ux: (q[0] - a[0]) / L, uy: (q[1] - a[1]) / L }; });
   return p => E.some(e => { const x = p[0] - e.a[0], y = p[1] - e.a[1], s = x * e.ux + y * e.uy, d = (x * e.uy - y * e.ux) * sg; return s > 0 && s < e.L && d > -0.1 && d < 1.3; });
 }
+
+/**
+ * Pogʻona (terrasa, konsol) konturining qaysi qirralari oynasiz: bino izidagi oynasiz torets bilan bir tomonga qaragan va uning
+ * oraligʻida turgan qirra (eng yaqini). Raqam boʻyicha emas, joylashuv boʻyicha — pogʻona halqasi boshqa uchdan boshlanishi va
+ * teskari tartibda boʻlishi mumkin (core/tiers.ts insetRing). Torets holati butun balandlikka bitta: masofa bino izidan oʻlchanadi,
+ * shuning uchun ichkariga chekingan yuqori devor ham pastdagisi bilan bir xil.
+ */
+export function blankOn(r: XY[], ks: Iterable<number>, ring: XY[]): (k: number) => boolean {
+  const K = new Set(ks); if (!K.size) return () => false; if (ring === r) return k => K.has(k);
+  const edges = (c: XY[]) => { const sg = signedArea(c) > 0 ? 1 : -1; return c.map((a, k) => { const q = c[(k + 1) % c.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1e-6, u: XY = [(q[0] - a[0]) / L, (q[1] - a[1]) / L]; return { a, u, n: [u[1] * sg, -u[0] * sg] as XY, L }; }); };
+  const F = edges(r), on = edges(ring).map(e => {
+    const m: XY = [e.a[0] + e.u[0] * e.L / 2, e.a[1] + e.u[1] * e.L / 2]; let best = -1, bd = Infinity;
+    F.forEach((f, k) => { if (dot(e.n, f.n) < 0.985) return; const x = m[0] - f.a[0], y = m[1] - f.a[1], s = x * f.u[0] + y * f.u[1], d = Math.abs(x * f.n[0] + y * f.n[1]); if (s > -0.5 && s < f.L + 0.5 && d < bd) { bd = d; best = k; } });
+    return best >= 0 && K.has(best);
+  });
+  return k => !!on[k];
+}
