@@ -2376,6 +2376,9 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
     const byArea = a.area <= (target(1) + target(2)) / 2 ? 1 : a.area <= (target(2) + target(3)) / 2 ? 2 : a.area <= (target(3) + target(4)) / 2 ? 3 : 4;
     if (!a.rooms || (!keepRooms && !a.kFix && Math.abs(target(a.rooms) - a.area) > 0.2 * target(a.rooms))) a.rooms = byArea;
     a.rooms = Math.max(1, Math.min(a.rooms, a.mods.length));   // har yashash xonasi derazali
+    // 22.12 (egasi, A1…I1 varaqlari: fasadda har yorugʻ xonaga, oshxona bilan, 3 m; «sigʻmasa son kamaysin»): zanjir kvartirasida fasad 10 % dan koʻp yetmasa xona kamayadi.
+    // Orqasi berk blok burchagidagi 66 m² kvartirada faqat torets derazasi (6,5 m) bor — 2x emas, 1x
+    if (a.k0 && !pnUA()) { const lit = a.mods.reduce((t, i) => t + (mods[i].blind ? 0 : Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1])), 0); while (a.rooms > 1 && lit < 2.7 * (a.rooms + 1)) a.rooms--; }
     // 05.11: C/L torets kvartirasida bitta deraza oraligʻi dahliz (koridor qoldigʻi) yonida qoladi — xonalar derazadan bitta kam
     // 05.11 (egasi, 20:30): uch (P/C) kvartirasi — 2x/3x
     if (a.torets) a.rooms = Math.max(1, Math.min(a.rooms, a.mods.length - 1, plan.kMax ?? (a.grown ? 4 : 3)));

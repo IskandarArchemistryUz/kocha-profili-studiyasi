@@ -82,6 +82,12 @@ describe('kvartira eshigi va xona soni', () => {
       expect(dirs.some(d => [0.3, 0.7, 1.05].every(t => [-0.35, 0, 0.35].every(w => on([a.door[0] + d[0] * t - d[1] * w, a.door[1] + d[1] * t + d[0] * w])))), `${a.rooms}x ${a.area.toFixed(0)} m²`).toBe(true);
     }
   });
+  it('66 × 15 m, orqasi ikki chetda berk: burchakdagi kvartirada faqat torets derazasi (6,5 m) — xona soni fasadga qarab (har yorugʻ xonaga 3 m, 10 % gacha kam)', () => {
+    clearAptCaches(); const p = planApartments(docOf(9, box(0, 0, 66, 15), box(0, 15, 16.5, 39), box(49.5, 15, 66, 39))).find(q => q.bid === 'B')!, P = sectionPlan(p)!;
+    const lit = (a: typeof P.apts[0]) => a.mods.reduce((t, i) => t + Math.hypot(p.layout.mods[i].b[0] - p.layout.mods[i].a[0], p.layout.mods[i].b[1] - p.layout.mods[i].a[1]), 0);
+    expect(P.chainDrop ?? 0).toBe(0); expect(P.apts.length).toBeGreaterThanOrEqual(12);
+    for (const a of P.apts) if ((a.rooms || 1) > 1) expect(lit(a)).toBeGreaterThanOrEqual(2.7 * (a.rooms + 1) - 1e-6);
+  }, 60000);
   it('45 × 15 m, 12 qavat: 90 m² dan katta oʻtma kvartira 3 xonali (oraliq hisobda deraza toʻri mos kelmay 2 xonali boʻlib qolardi)', () => {
     const big = plan(12, box(0, 0, 45, 15)).P.apts.filter(a => a.area > 90); expect(big.length).toBeGreaterThan(0); for (const a of big) expect(a.rooms).toBeGreaterThanOrEqual(3);
   });
