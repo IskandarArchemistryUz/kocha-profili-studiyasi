@@ -365,42 +365,45 @@ export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nR
   const axes = () => aisles.map(x => axisOf(x)).flatMap(x => [x.a, x.b]);
   const lost = (g: RampGeo) => stalls.filter(s => g.quads.some(q => hit(s, q))).length;
   const rampFeet: XY[] = [];
-  const addRamp = (g: RampGeo) => {
-    ramps.push(...g.quads); nR++; rampFeet.push(g.foot);
-    // oyogʻidan boʻlakkacha oʻtish yoʻli: avval davomida, topilmasa — eng yaqin boʻlak uchiga
+  // oyogʻidan boʻlakkacha oʻtish yoʻli: avval davomida, topilmasa — eng yaqin boʻlak uchiga
+  const leadOf = (g: RampGeo): XY[] | null => {
     for (let s = 0; s <= 25; s += 0.5) {
       const p: XY = [g.foot[0] + g.head[0] * s, g.foot[1] + g.head[1] * s];
-      if (aisles.some(q => inside(p, q))) { if (s > 0.5) leads.push(rectAlong(g.foot, g.head, s + aw / 2, Math.max(rw, ML.lane))); return; }
+      if (aisles.some(q => inside(p, q))) return s > 0.5 ? rectAlong(g.foot, g.head, s + aw / 2, Math.max(rw, ML.lane)) : null;
       if (!inside(p, A)) break;
     }
     const pts = axes(), e = pts[nearestIdx(pts, g.foot)], l = e ? dist(g.foot, e) : Infinity;
-    if (e && l > 0.5 && l < 30) leads.push(rectAlong(g.foot, [(e[0] - g.foot[0]) / l, (e[1] - g.foot[1]) / l], l, ML.lane));
+    return e && l > 0.5 && l < 30 ? rectAlong(g.foot, [(e[0] - g.foot[0]) / l, (e[1] - g.foot[1]) / l], l, ML.lane) : null;
   };
+  // 22.12: oʻtish yoʻli ham lift-zina tuguni ustidan oʻtmaydi — bunday rampa faqat boshqasi topilmaganda olinadi
+  const leadHit = (g: RampGeo) => { const q = leadOf(g); return !!q && hardR.some(k => hit(q, k)); };
+  const addRamp = (g: RampGeo) => { ramps.push(...g.quads); nR++; rampFeet.push(g.foot); const q = leadOf(g); if (q) leads.push(q); };
   // rampa nomzodlari: nuqta p dan d yoʻnalishda — toʻgʻri, chapga / oʻngga egri; sigʻishi — kontur ichida
   const candAt = (p: XY, d: XY) => { const l: XY = [-d[1], d[0]], r: XY = [d[1], -d[0]]; return [rampStraight(p, d, rw), rampCurved(p, d, l, rw), rampCurved(p, d, r, rw)]; };
   const fits = (g: RampGeo) => g.quads.every(q => within(q, A, 0)) && !ramps.some(r => g.quads.some(q => hit(q, r))) && !hardR.some(k => g.quads.some(q => hit(q, k)));
   // aniqlik (08.12): kontur boʻylab (har 2 m, ichkariga normal) at dan maxD gacha eng yaqin sigʻadigani; rampa hech qachon konturdan chiqmaydi
   const alongEdge = (at: XY, maxD: number): RampGeo | null => {
-    let best: RampGeo | null = null, bd = Infinity;
+    let best: RampGeo | null = null, bd = Infinity, bestH: RampGeo | null = null, bh = Infinity;   // bestH — oʻtish yoʻli tugunga tegadigani
     for (let i = 0; i < A.length; i++) {
       const a = A[i], b = A[(i + 1) % A.length], L = dist(a, b); if (L < 4) continue;
       const u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], nIn: XY = inside([(a[0] + b[0]) / 2 - u[1] * 0.5, (a[1] + b[1]) / 2 + u[0] * 0.5], A) ? [-u[1], u[0]] : [u[1], -u[0]];
       for (let s0 = 0; s0 <= L; s0 += 2) {
         const p: XY = [a[0] + u[0] * s0 + nIn[0] * 0.1, a[1] + u[1] * s0 + nIn[1] * 0.1], dd = dist(p, at); if (dd > maxD) continue;
-        for (const c of candAt(p, nIn)) { if (!fits(c)) continue; const sc = dd + lost(c) * 0.5; if (sc < bd) { bd = sc; best = c; } }
+        for (const c of candAt(p, nIn)) { if (!fits(c)) continue; const sc = dd + lost(c) * 0.5; if (sc >= bd) continue; if (!leadHit(c)) { bd = sc; best = c; } else if (sc < bh) { bh = sc; bestH = c; } }
       }
     }
-    return best;
+    return best ?? bestH;
   };
   if (o.entry) {
     const d0: XY = [-Math.cos(o.entry.dir), -Math.sin(o.entry.dir)];
     // kirish nuqtasi garaj chetida (devor ichki yuzasidan tashqarida boʻlishi mumkin) — ichkariga devordan 0,1 m gacha suriladi
     let at = o.entry.at; for (let s = 0; s <= 6; s += 0.1) { const p: XY = [o.entry.at[0] + d0[0] * s, o.entry.at[1] + d0[1] * s]; if (inside(p, A) && ringD(p, A) >= 0.1) { at = p; break; } }
     const cand = candAt(at, d0);
-    let fit = cand.filter(fits), g = fit.length ? (fit[0] === cand[0] ? cand[0] : fit.sort((x, y) => lost(x) - lost(y))[0]) : null;
-    if (!g) { g = alongEdge(at, 40); if (g) notes.push(`Rampa kirish joyiga sigʻmadi — kontur boʻylab ${Math.round(dist(g.quads[0][0], at))} m nariga koʻchirildi (41-band)`); }
+    const fit = cand.filter(fits), free0 = fit.filter(c => !leadHit(c)), pick = (cs: RampGeo[]) => !cs.length ? null : cs[0] === cand[0] ? cand[0] : cs.sort((x, y) => lost(x) - lost(y))[0];
+    let g = pick(free0);
+    if (!g) { const e = alongEdge(at, 40); g = e && (!fit.length || !leadHit(e)) ? e : pick(fit); if (g && g === e) notes.push(`Rampa kirish joyiga sigʻmadi — kontur boʻylab ${Math.round(dist(e.quads[0][0], at))} m nariga koʻchirildi (41-band)`); }
     if (!g) { rampFit = false; g = cand[0]; notes.push('Rampa kontur ichiga sigʻmadi (toʻgʻri ham, R 7,4 m egri ham) — kirish joyini koʻchiring'); }
-    void fit; addRamp(g);
+    addRamp(g);
   }
   const cands: { o: XY; u: XY; d: number }[] = [];
   for (const a of L.aisles) {
@@ -412,7 +415,7 @@ export function planOnce(A: XY[], mod: ParkModule, lanes: 1 | 2, o: PlanOpts, nR
   for (const c of cands) {
     if (nR >= nRamps) break;
     if (ramps.some(r => dist(cen(r), c.o) < 40)) continue;
-    const g = rampStraight(c.o, c.u, rw); if (!fits(g)) continue;
+    const g = rampStraight(c.o, c.u, rw); if (!fits(g) || leadHit(g)) continue;
     addRamp(g);
   }
   // boʻlak uchidan sigʻmadi — kontur boʻylab istalgan joyda (markazga eng yaqin chet)
