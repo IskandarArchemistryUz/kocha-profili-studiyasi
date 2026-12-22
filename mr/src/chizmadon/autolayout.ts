@@ -151,6 +151,8 @@ export interface Paginated { pages: Fill[]; left: Material[]; titleEl: Material 
  * Plakat oilasi (poster) — bitta varaq; boshqalar ≤ 6 varaq chuqurlikda qidiriladi.
  */
 export function paginate(fam: LFamily, mats: Material[], force: Record<number, string> = {}): Paginated {
+  // 22.12: tushuntiradigan xaritasi ham, quyosh yoʻli ham yoʻq albomda «Shartli belgilar» chiqmaydi («Joy topilmadi» ham emas)
+  if (!mats.some(e => e.visible && !e.skip && BELGILI.has(e.id))) mats = mats.filter(e => e.role !== 'legend');
   if (fam.seq) return paginateSeq(fam, mats, force);
   // 18.12: albom muqovasining pastki qismi (mundarija) — faqat «Loyiha albomi»da; boshqa maketlarda katakka tushmaydi
   // 22.12: «Hudud va iqlim» sahifasi ham — boshqa maketlarda joylashuv xaritalari, quyosh yoʻli va pasport oʻz kataklarida turadi
@@ -230,21 +232,21 @@ export function dropReject(slot: LSlot, m: Material): string | null {
   return accepts(slot.role, m.role) ? null : LAYOUTS.roles[slot.role][0];
 }
 
+/** «Shartli belgilar» (materials.ts) tushuntiradigan materiallar: davlat, viloyat, tuman chegaralari va quyosh yoʻli chiziqlari */
+const BELGILI = new Set(['loc0', 'loc1', 'loc2', 'sun']);
 /**
  * 06.11 (03.11 roʻyxati: «Chizmadon «Shartli belgilar» joy topmaydi»): maket oilasida boʻsh legenda/izoh katagi qolmasa,
  * shartli belgilar joysiz qolardi (kichik material — qoʻshimcha varaq ochilmaydi). Endi u oʻzi tushuntiradigan materialning
- * katagiga biriktiriladi: avval joylashuv xaritasi yoki diagramma (hudud tahlili belgilari), boʻlmasa eng katta reja/rasm.
- * Chizishda katak ichidan alohida tasma ajratiladi (album.ts) — xarita ustiga tushmaydi.
+ * katagiga biriktiriladi — joylashuv xaritasi yoki quyosh yoʻli, eng katta katakdagisiga. Chizishda katak ichidan alohida tasma
+ * ajratiladi (album.ts) — xarita ustiga tushmaydi. 22.12: begona diagramma, reja yoki rasmga biriktirilmaydi (aholi yosh tarkibi ostida chiqib qolgan edi).
  */
 export function attachLeft(PG: Paginated): void {
   PG.pages.forEach(pk => { delete pk.att; });
   for (const L of PG.left.filter(e => e.role === 'legend')) {
     let best: { pi: number; k: number; sc: number } | null = null;
     PG.pages.forEach((pk, pi) => pk.assign.forEach((el, k) => {
-      if (pk.att?.has(k)) return;
-      const rel = el.role === 'locator' || el.role === 'chart' ? 2 : el.role === 'plan' || el.role === 'image' ? 1 : 0;
-      if (!rel) return;
-      const sc = rel * 1000 + cells(pk.page.slots[k]);
+      if (pk.att?.has(k) || !BELGILI.has(el.id)) return;
+      const sc = cells(pk.page.slots[k]);
       if (!best || sc > best.sc) best = { pi, k, sc };
     }));
     const b = best as { pi: number; k: number } | null;

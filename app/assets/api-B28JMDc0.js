@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-DHW37xuS.js";

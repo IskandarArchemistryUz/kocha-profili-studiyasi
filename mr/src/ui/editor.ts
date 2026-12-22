@@ -38,7 +38,8 @@ const monthYear = (at: string | null): string => { if (!at) return '—'; const 
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { sensitivity, type Sens } from '../core/sensitivity';
 import { sensXlsxRows, sensSheet, type SensSheetIn } from '../core/senssheet';
-import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/swot';
+import { albomSwot, swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/swot';
+import { bozorJoy, joyFakt, kochirishFakt, yashilFakt } from '../core/swotfakt';
 import { swotXlsxRows, swotSheet, swotText, type SwotSheetIn } from '../core/swotsheet';
 import { feasXlsxRows, feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { tia } from '../core/tia';
@@ -2234,19 +2235,22 @@ export class Editor {
     if (S.res && S.buildings === doc.buildings) F.svc = S.res.filter(r => S.poi || r.sources > 0).map(r => ({ name: svcDef(r.kind).name, share: r.share }));
     else miss.push('Xizmat radiuslari');
     if (S.res && !S.poi) miss.push('OSM xizmat obyektlari (yuklanmadi)');
-    F.market = this.normSet() === 'UA' ? 'other' : /^1726/.test(this.distLive()) ? 'city' : /^1727/.test(this.distLive()) ? 'region' : 'other';
+    F.market = this.normSet() === 'UA' ? 'other' : bozorJoy(doc, this.distLive());
+    // 22.12: joy, bosh reja, havo ELU va zichlik faktlari — hujjatdan. Bozor qoʻlda «Toshkent shahri» deb tanlangan boʻlsa, viloyat bozori bandlari kirmaydi
+    Object.assign(F, joyFakt(doc, D)); if (F.market === 'city') delete F.viloyat;
     const dr = demoRow(this.distLive());
     // 04.12 (sinov 43-band): ehtiyoj — meʼyorlar roʻyxatidagi bilan bir xil (ShNQ 2.07.01-23, 5-ilova, quyi chegara), demografik baho emas
     void dr; F.social = this.normSet() === 'UA' ? [] : [{ name: 'Maktab', need: Math.ceil(D.population * 0.165 - 1e-6), cap: D.schoolCap }, { name: 'MTM (bogʻcha)', need: Math.ceil(D.population * 0.07 - 1e-6), cap: D.mtmCap }];
     F.parking = { req: D.parkingReq, prov: D.parkingProv };
     if (doc.limits?.length) { const L = limitZones(doc), ha = (mp: XY[][][]) => mp.reduce((t, p) => t + Math.abs(area(p[0])) - p.slice(1).reduce((u, h2) => u + Math.abs(area(h2)), 0), 0) / 1e4;
       F.limits = { hardHa: Math.min(D.siteHa, ha(L.hard)), softHa: Math.min(D.siteHa, L.soft.reduce((t, z) => t + ha(z.polys), 0)), waterHa: L.water.reduce((t, z) => t + ha(z.polys), 0) }; }
-    if (doc.context.loaded) { const R = this.scene.inSite.length ? this.comp() : null; F.demo = R ? { households: R.households, usd: R.missing.length ? null : R.total } : { households: 0, usd: 0 }; }
+    // 22.12: loyihada «atrof yuklangan» deb saqlangan, lekin bu safar kelmagan (server, tarmoq) yoki binolar qatlami oʻchiq boʻlsa — «koʻchiriladigan aholi yoʻq» deyilmaydi
+    if (doc.context.loaded) { const bor = this.scene.hasContext && doc.context.layers.buildings; F.demo = kochirishFakt(bor, bor ? this.comp() : null); if (!bor) miss.push('Mavjud binolar'); }
     if (this.grd.res) F.grade = { cut: this.grd.res.out.cut, fill: this.grd.res.out.fill };
     { const gs = gpSummary(doc.gpSite, D.siteHa * 1e4); if (gs && gs.bad.length && doc.site && doc.gpSite?.site === siteSig(doc.site)) F.genplan = { badShare: gs.badShare, zona: gpLabel(gs.bad[0].zona), ...(gs.bad[0].strategiya ? { strategiya: gpLabel(gs.bad[0].strategiya) } : {}) }; }
     { const n = (doc.limits ?? []).filter(l => l.kind === 'elu' && isActive(l)).length; if (n && F.limits && F.limits.hardHa > 0) F.elu = n; }
     // 04.12 (sinov 43-band): meʼyorlar roʻyxati va pastki nishondagi bilan bir xil saralash (toʻplam va oʻchirilgan qoidalar)
-    const res = this.last ? this.allRules(true) : undefined; if (res?.length && this.normSet() === 'UZ') F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length };
+    const res = this.last ? this.allRules(true) : undefined; if (res?.length && this.normSet() === 'UZ') { F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length }; const y = yashilFakt(res); if (y) F.green = y; }
     if (this.heatCache?.stat) F.heat = this.heatCache.stat; else miss.push('Yuza qizishi');
     if (!this.grd.res) miss.push('Vertikal reja');
     const HC = this.hydroCache, site = doc.site?.rings.map(r => r.map(frame(doc.origin).toLocal));
@@ -2255,7 +2259,7 @@ export class Editor {
     const fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, D), fs), st = stageGfa(doc), sn = sensitivity(e, f, st, fs.flow ?? {});
     const fl = cashflow(e, f, st, fs.flow ?? {}), fe = cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true });
     if (miss.length) F.missing = miss;
-    F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete, ...(f.park.share != null ? { park: { share: f.park.share, sold: f.park.sold } } : {}) };
+    F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete, stages: st.length, ...(f.park.share != null ? { park: { share: f.park.share, sold: f.park.sold } } : {}) };
     return F;
   }
   private swotIn(fresh = true): SwotSheetIn {
@@ -2299,7 +2303,7 @@ export class Editor {
   private albomIn(): AlbomIn | null {
     const e = this.costSheetIn(); if (!e || 'err' in e) return null;
     const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), fs), st = stageGfa(doc);
-    const W = this.swotIn(false), sw = W && !('err' in W) ? W : null;
+    const W = this.swotIn(false), sw = W && !('err' in W) ? albomSwot(W) : null;
     return { doc, e, f, fl: cashflow(e, f, st, fs.flow ?? {}), fe: cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true }), sums: stageSums(doc), sens: sensitivity(e, f, st, fs.flow ?? {}),
       swot: sw ? SWOT_Q.map(k => ({ k, items: sw.q[k].map(it => swotText(it, tr)) })) : null, missing: sw ? sw.missing : [] };
   }

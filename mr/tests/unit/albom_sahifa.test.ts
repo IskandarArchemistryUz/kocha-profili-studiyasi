@@ -22,7 +22,7 @@ import { projectEstimate, feasQuantities, stageGfa, CLASS0 } from '../../src/cor
 import { feasibility } from '../../src/core/feas';
 import { cashflow } from '../../src/core/cashflow';
 import { sensitivity } from '../../src/core/sensitivity';
-import { swot, SWOT_Q, type SwotFacts } from '../../src/core/swot';
+import { swot, SWOT_NAME, SWOT_Q, type SwotFacts } from '../../src/core/swot';
 import { swotText } from '../../src/core/swotsheet';
 import { stageSums } from '../../src/core/stagesheet';
 import { albomPlans, type AlbomIn } from '../../src/chizmadon/albom';
@@ -151,7 +151,8 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       if (A.fl.stages.length > 1) for (const s of A.fl.stages) expect(pul).toContain(`${s.st}-navbat`);
       for (const t of ['Moliyaviy natija', 'Mablagʻ ehtiyoji', 'Taxminlar', 'Yillik pul oqimi']) expect(pul).toContain(t);
       const sez = pg('p:page:a:sezgir');
-      for (const t of ['Iqtisodiy zaxira', 'Foyda tushumga nisbatan', 'Kuchli tomonlar', 'Tahdidlar']) expect(sez).toContain(t);
+      for (const t of ['Iqtisodiy zaxira', 'Foyda tushumga nisbatan']) expect(sez).toContain(t);
+      for (const q of A.swot!) expect(sez.includes(SWOT_NAME[q.k]), `${q.k}: ${q.items.length} ta band — boʻsh kvadrant sarlavhasi chiqmaydi (22.12)`).toBe(q.items.length > 0);
       const kor = pg('p:page:a:tik'), v = (n: string) => tep.find(r => r.name === n)?.v as number;
       for (const t of ['Hudud balansi', 'Qurilish', 'Turar joy va aholi', 'Ijtimoiy, yashil, transport']) expect(kor).toContain(t);
       expect(kor).toContain(`>${num(v('Aholi'))}<`);
