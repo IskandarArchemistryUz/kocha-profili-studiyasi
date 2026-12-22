@@ -16,8 +16,8 @@ import { cacheGet, cachePut, cacheDel, getProject, putProject, getLayerData, put
 export type ProjectType = 'master' | 'kochasoz' | 'joyshunos' | 'chizmadon' | 'render' | 'dizaynkod' | 'binokor' | 'bogshunos';
 export interface CloudItem { id: string; type: ProjectType; name: string; meta: Record<string, unknown>; version: number; bytes: number; created: string; updated: string; deleted: string | null }
 export interface CloudUsage { bytes: number; count: number; quota: number | null; max: number | null }
-/** svc — bulutga yuborilgan xizmatlar holati izi (svcstate.svcHash) */
-export interface CloudLink { version: number; at: string; svc?: string }
+/** svc — bulutga yuborilgan xizmatlar holati izi (svcstate.svcHash); doc — bulutdagi hujjatning `updated` belgisi */
+export interface CloudLink { version: number; at: string; svc?: string; doc?: string }
 
 export class CloudError extends Error {
   constructor(public code: string, msg: string, public status = 0, public extra: Record<string, unknown> = {}) { super(msg); }
@@ -96,7 +96,7 @@ export async function upload(doc: Project, base?: number, type: ProjectType = 'm
   catch { throw new CloudError('offline', tr('Internet yoʻq')); }
   if (!r.ok) throw new CloudError('storage', tf('Bulut ombori javob bermadi (${s})', { s: r.status }), r.status);
   const c = await api<{ project: CloudItem }>(`${at}/commit`, 'POST', { key: u.key, base_version: b, name: doc.name || 'Loyiha', type, meta: metaOf(doc) });
-  await setLink(doc.id, { version: c.project.version, at: c.project.updated, svc: svcHash(svc) });
+  await setLink(doc.id, { version: c.project.version, at: c.project.updated, svc: svcHash(svc), doc: doc.updated });
   return c.project;
 }
 
@@ -113,7 +113,7 @@ export async function download(id: string, version?: number): Promise<Project> {
   for (const [lid, fs] of Object.entries(j.layers ?? {})) if (ids.has(lid) && Array.isArray(fs)) await putLayerData(id, lid, fs as unknown[]);
   restoreSvc(id, j.svc);
   await putProject(p);
-  if (version == null) await setLink(id, { version: g.version, at: g.project.updated, svc: svcHash(collectSvc(id)) });
+  if (version == null) await setLink(id, { version: g.version, at: g.project.updated, svc: svcHash(collectSvc(id)), doc: p.updated });
   return p;
 }
 
@@ -145,7 +145,10 @@ export function cloudSync(id: string, onState: (s: SyncState) => void, opts: { d
     linked = !!l; ro = !canWrite(v); if (dead) return;
     if (ro) { if (timer) { clearTimeout(timer); timer = null; } set('view'); return; }
     if (state === 'conflict' || state === 'syncing') return;
-    set(linked ? 'cloud' : 'local'); if (linked && last) { set('pending'); schedule(); }
+    set(linked ? 'cloud' : 'local');
+    // «Ulashish» oynasi har yopilganda shu yerga kelinadi: oʻzgarish boʻlmasa yuklanmaydi. Aks holda versiya bekorga oshib,
+    // havolani ochgan odamga «Bulutda yangiroq nusxa bor», birga ishlayotgan muharrirga ziddiyat oynasi chiqardi (22.12)
+    if (l && last && (timer || l.doc !== last.updated || l.svc !== svcHash(collectSvc(id)))) { set('pending'); schedule(); }
   };
   void relink();
   const run = async (): Promise<void> => {
