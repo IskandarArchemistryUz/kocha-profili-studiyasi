@@ -125,8 +125,7 @@ body:has(> .tq) > .toast { z-index: 81; }
 .tq-hammasi-ich button[aria-current="true"] :is(canvas, img, i) { outline: 2.5px solid var(--tq-siyoh); outline-offset: 2px; }
 .tq-yuklash { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: var(--tq-fon); text-align: center; transition: opacity .6s; }
 .tq-yuklash p { font-size: 20px; font-weight: 600; text-wrap: balance; }
-.tq-yuklash span { width: 180px; height: 3px; border-radius: 3px; background: var(--tq-tola2); overflow: hidden; }
-.tq-yuklash i { display: block; width: 0; height: 100%; background: var(--tq-siyoh); transition: width .25s; }
+.tq .tq-yuklash .kolba { width: 84px; height: 81px; fill: #000; }
 .tq-yuklash.ketdi { opacity: 0; pointer-events: none; }
 
 /* tik ekran: tepada rasm, pastda varaq */

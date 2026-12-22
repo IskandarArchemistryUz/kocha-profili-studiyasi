@@ -447,6 +447,8 @@ html.sodda #regSeg{display:flex}html.sodda #regSeg button{flex:1 1 auto;padding:
 /* tik planshet (800–900): soddalashgan yuqori panel bitta qatorga sigʻadi — chizmaga 36 px qoʻshiladi */
 @media (min-width:800px) and (max-width:900px){html.sodda .app{--hdr-h:52px;--chrome-y:52px}html.sodda .app .top{flex-wrap:nowrap;min-height:52px;height:52px}html.sodda .app .top .pname{flex:1 1 0;min-width:44px;width:0}}
 @media (max-width:900px){html.sodda .app .ctxbadge{top:calc(var(--chrome-y) + 64px)}html.sodda .kpibar:not(.all) #kGfa{display:none}html.sodda .app:has(#scaleChip) .lblbar{bottom:104px}}
+/* masshtab yonidagi tugmalar (izolyatsiyadan chiqish, qisqargan yozuvlar) — uning ustida: tor ekranda pastdagi asboblar qatori tagida qolmaydi */
+html.sodda .app .lblbar:has(.btn){flex-direction:column;align-items:flex-end}html.sodda .app .lblbar:has(.btn) #scaleChip{order:9;margin-top:12px}
 
 /* ——— uzunroq tillar: yozuv kesilmaydi. Segment teng ustun emas, soʻz uzunligicha; sigʻmasa ikkinchi qatorga oʻtadi ——— */
 html.sodda .acc-h>.acc-t{flex:0 1 auto;min-width:0}
@@ -679,3 +681,12 @@ html.sodda [data-svc=bin],html.sodda[data-sd=bin]{--bl-c:#c2416b;--bl-k:inset(94
 html.sodda[data-theme=dark] [data-svc=ks],html.sodda[data-theme=dark]:is([data-sd=ks],[data-sd=kt]){--bl-c:#8290f2}html.sodda[data-theme=dark] [data-svc=joy],html.sodda[data-theme=dark][data-sd=joy]{--bl-c:#dd8a63}html.sodda[data-theme=dark] [data-svc=bg],html.sodda[data-theme=dark][data-sd=bg]{--bl-c:#7ab564}html.sodda[data-theme=dark] [data-svc=ys],html.sodda[data-theme=dark][data-sd=ys]{--bl-c:#3fb3c8}html.sodda[data-theme=dark] [data-svc=chz],html.sodda[data-theme=dark] .gx.ch{--bl-c:#bb82cb}html.sodda[data-theme=dark] [data-svc=dk],html.sodda[data-theme=dark][data-sd=dk]{--bl-c:#3fb5a8}html.sodda[data-theme=dark] [data-svc=ren],html.sodda[data-theme=dark][data-sd=ren]{--bl-c:#dba63e}html.sodda[data-theme=dark] [data-svc=bin],html.sodda[data-theme=dark][data-sd=bin]{--bl-c:#dc6a90}
 @keyframes bl-tol{from{clip-path:var(--bl-k)}to{clip-path:inset(0 0 0 0)}}
 /* belgilar oxiri */
+
+/* ——— «Mijozga taqdimot» oynasi (src/taqdimot): faqat shakl — burchak, ingichka chiziq, yassi qogʻoz; joylashuv va oʻlcham oʻzgarmaydi ——— */
+html.sodda .tq{--tq-shisha:#fcfcfa;--tq-soya:0 0 0 1px var(--tq-chiziq)}
+html.sodda[data-theme=dark] .tq{--tq-shisha:#1a1a19;--tq-soya:0 0 0 1px var(--tq-chiziq)}
+html.sodda .tq :is(.tq-shisha,.tq-kun,.tq-yop,.tq-amallar .tq-t){-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sodda .tq :is(.tq-t,.tq-dum,.tq-sanoq,.tq-nom,.tq-qaytish,.tq-parda-qol,.tq-xabar,.tq-kun){border-radius:12px}
+html.sodda .tq .tq-kun button{border-radius:9px}html.sodda .tq .tq-kun button[aria-pressed=true]{box-shadow:0 0 0 1px var(--tq-chiziq)}
+html.sodda .tq :is(.tq-varaq,.tq-oyna,.tq-reja:not(.katta)){border-radius:16px}html.sodda .tq .tq-reja>svg{border-radius:9px}
+html.sodda .tq .tq-pin b{border-radius:8px;box-shadow:0 0 0 1px rgba(20,20,20,.13)}

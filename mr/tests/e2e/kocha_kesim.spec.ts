@@ -47,12 +47,7 @@ test('kesim chizilib boʻlmasdan yuklab olinsa — fayl tayyor kesim bilan chiqa
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '300'); await page.fill('#rh', '200'); await page.click('#rectSite');
   await page.click('[data-step=kocha]'); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
-  await page.click('[data-ktab=chiz]'); await page.locator('[data-sid] .k').first().click(); await page.click('#cutAdd');
-  await page.evaluate(() => {
-    const ed = (window as any).__mr, d = ed.store.doc, st = d.streets.find((s: any) => s.id === ed.selStreet), o = d.origin;
-    const k = [111320 * Math.cos(o[1] * Math.PI / 180), 111132], L = (p: number[]) => [(p[0] - o[0]) * k[0], (p[1] - o[1]) * k[1]], a = L(st.axis[0]), b = L(st.axis[st.axis.length - 1]);
-    ed.tool.click([(a[0] + b[0]) / 2 + 1, (a[1] + b[1]) / 2 + 1]);
-  });
+  await tor(page, false); await page.locator('[data-sid] .k').first().click(); await page.click('#cutAdd');   // 22.12: chiziq bir bosishda qoʻyiladi
   await expect(page.locator('#cutCard [data-cut]')).toHaveCount(1);
   await page.click('#gxOpen'); await page.click('#frOpen'); await page.click('[data-mode=kesim]');
   await expect(page.locator('#gxView [data-ks-wait]').first()).toBeAttached({ timeout: 20_000 });

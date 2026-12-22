@@ -9,6 +9,7 @@ import { deriveMemo } from '../core/derive';
 import type { XY } from '../core/geo';
 import type { Scene3D } from '../scene/scene';
 import { download, h, IC, svgIcon, toast, uiTurn } from '../ui/dom';
+import { kolba, kolbaUlush } from '../ui/kolba';
 import { tr } from '../i18n';
 import { eshiklar } from './eshik';
 import { Harakat } from './harakat';
@@ -73,7 +74,7 @@ class Taqdimot {
     const parda = h('div', { class: 'tq-parda ong', 'data-t': 'parda', hidden: true }, h('span', { class: 'tq-parda-chiziq' }), h('span', { class: 'tq-parda-yozuv chap' }, tr('Render')), h('span', { class: 'tq-parda-yozuv ong' }, tr('Model')), pardaQol);
     const qaytish = h('button', { type: 'button', class: 'tq-qaytish tq-shisha', hidden: true, onclick: () => this.kadrgaQayt() }, tr('Kadrga qaytish'));
     const sahna = h('div', { class: 'tq-sahna' }, tuval, pinlar, parda, qaytish);
-    const yolak = h('nav', { class: 'tq-yolak', 'data-t': 'yolak', 'aria-label': tr('Koʻrinishlar') }), nom = h('p', { class: 'tq-nom tq-shisha', 'data-t': 'nom', 'data-notr': '' }, this.o.doc.name);
+    const yolak = h('nav', { class: 'tq-yolak', 'data-harakatsiz': '', 'data-t': 'yolak', 'aria-label': tr('Koʻrinishlar') }), nom = h('p', { class: 'tq-nom tq-shisha', 'data-t': 'nom', 'data-notr': '' }, this.o.doc.name);
     const sarlavha = h('h2', { 'data-t': 'sarlavha' }), izoh = h('p', { class: 'tq-izoh', 'data-t': 'izoh' }), raqam = h('dl', { class: 'tq-raqam', 'data-t': 'raqam', hidden: true });
     const kunB = [tr('Kunduzi'), tr('Oqshom')].map((m, k) => h('button', { type: 'button', onclick: () => { this.avtoYoq(); this.bor(this.S.i, !!k); } }, m)), kun = h('div', { class: 'tq-kun', role: 'group', 'aria-label': tr('Kun vaqti'), hidden: true }, ...kunB);
     const oldingi = b('tq-dum', tr('Oldingi koʻrinish'), () => this.bor(this.S.i - 1), belgi(BELGI.chap)), keyingiNom = h('span', {}), keyingi = h('button', { type: 'button', class: 'tq-t asosiy tq-keyingi', 'data-t': 'keyingi', onclick: () => this.keyingi() }, keyingiNom, belgi(BELGI.ong));
@@ -86,17 +87,17 @@ class Taqdimot {
     const kadrOl = h('button', { type: 'button', class: 'tq-t', 'data-t': 'kadrOl', onclick: () => void this.kadrOl() }, tr('Kadrni yuklab olish')), qoy = h('button', { type: 'button', class: 'tq-t asosiy', onclick: () => fayl.click() }, tr('Tayyor renderni qoʻyish')), ol = h('button', { type: 'button', class: 'tq-t', onclick: () => void this.renderOl() }, tr('Renderni olib tashlash'));
     const oynaNom = h('h3', {}), oyna = h('div', { class: 'tq-oyna tq-shisha', role: 'group', 'aria-label': tr('Render'), hidden: true }, oynaNom, h('p', {}, tr('Kadrni yuklab oling va undan render tayyorlang. Tayyor rasmni shu yerga qoʻysangiz, u 3D model ustiga aniq tushadi.')), kadrOl, qoy, ol, fayl);
     const hammasiIch = h('div', { class: 'tq-hammasi-ich' }), hammasi = h('div', { class: 'tq-hammasi', role: 'dialog', 'aria-label': tr('Barcha koʻrinishlar'), hidden: true }, b('tq-dum', tr('Roʻyxatni yopish'), () => this.hammasiYop(), svgIcon(IC.x)), hammasiIch);
-    const xabar = h('div', { class: 'tq-xabar tq-shisha', role: 'status', hidden: true }), yuklashI = h('i', {}), yuklash = h('div', { class: 'tq-yuklash' }, h('p', {}, this.o.doc.name), h('span', {}, yuklashI));
+    const xabar = h('div', { class: 'tq-xabar tq-shisha', role: 'status', hidden: true }), yuklashK = kolba(), yuklash = h('div', { class: 'tq-yuklash' }, yuklashK, h('p', {}, this.o.doc.name));   // 22.12: hamma xizmatdagi yuklanish belgisi — «Kolba», sathi ish ulushiga teng
     const yop = b('tq-dum tq-yop', tr('Yopish'), this.yop, svgIcon(IC.x)), amallar = h('div', { class: 'tq-amallar' }, royxat, render, toliq);
     const varaq = h('section', { class: 'tq-varaq tq-shisha' }, h('div', { class: 'tq-matn', 'aria-live': 'polite' }, sarlavha, izoh, kun, raqam), h('div', { class: 'tq-boshqaruv' }, oldingi, keyingi, avto, sanoq));
     const ildiz = h('div', { class: 'tq', 'data-t': 'taqdimot', role: 'dialog', 'aria-modal': true, 'aria-label': tr('Mijozga koʻrsatish') }, sahna, h('header', { class: 'tq-tepa' }, yolak, nom),
       h('div', { class: 'tq-past' }, varaq, reja, amallar), yop, oyna, hammasi, xabar, yuklash);
-    return { ildiz, sahna, nom, varaq, amallar, yop, tuval, pinlar, parda, pardaQol, qaytish, yolak, sarlavha, izoh, raqam, kun, kunB, oldingi, keyingi, keyingiNom, avto, sanoq, reja, render, toliq, oyna, oynaNom, kadrOl, ol, hammasi, hammasiIch, xabar, yuklash, yuklashI };
+    return { ildiz, sahna, nom, varaq, amallar, yop, tuval, pinlar, parda, pardaQol, qaytish, yolak, sarlavha, izoh, raqam, kun, kunB, oldingi, keyingi, keyingiNom, avto, sanoq, reja, render, toliq, oyna, oynaNom, kadrOl, ol, hammasi, hammasiIch, xabar, yuklash, yuklashK };
   }
 
   /* ---------- ochilish va yopilish ---------- */
   async boshla(dan: JoyId): Promise<void> {
-    const { doc, scene } = this.o, foiz = (n: number): void => { this.el.yuklashI.style.width = n + '%'; };
+    const { doc, scene } = this.o, foiz = (n: number): void => kolbaUlush(this.el.yuklashK, n / 100);
     try {
       foiz(15); await uiTurn(); if (this.yopildi) return;
       const D = deriveMemo(doc); scene.setRoofBoxes(doc, D.roofBoxes);   // zina va lift ustqurmalari sahnaga fondagi hisobdan keyin tushadi: u tugamagan boʻlsa ham model toʻliq chiqsin

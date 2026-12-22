@@ -7210,6 +7210,7 @@ export class Editor {
   }
   private renderPanel(): void { withPN(this.normSet(), () => this.renderPanel0()); }
   private renderPanel0(): void {
+    { const k = this.el.panel.querySelector<HTMLElement>('#gridAng.on'); if (k) { k.onlostpointercapture = () => this.renderPanel(); return; } }   // kompas sudralyapti: panel qoʻyib yuborilgach qayta chiziladi, aks holda sudrash uzilib qoladi (xarita yuklanayotganda sezilardi)
     this.buyruq?.tanlov();   // sahnadagi tanlov — buyruq qamrovi
     this.panelDirty = false; this.lentaPan = !!this.lentaKocha();
     queueMicrotask(() => { this.syncCArea(); this.lentaSync(); this.tugunSync(); });
