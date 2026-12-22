@@ -24,13 +24,23 @@ describe('yer osti / stilobat tipik sathi (08.12)', () => {
   });
   it('pandus kirishi: toʻgʻri sigʻsa — ichkariga; rampa kontur ichida', () => {
     const P = ugPlan(R(100, 70), 'p90', 1, { entry: { at: [50, 0.3], dir: -Math.PI / 2 } }, inset)!;
-    const c = cen(P.ramps[0]); expect(Math.abs(c[0] - 50)).toBeLessThan(0.5); expect(c[1]).toBeGreaterThan(5);
+    // 22.12: ± 2 m — rampa ustunlar orasiga tushsin; kirish belgisi rampa ogʻziga (mouth) koʻchadi
+    const c = cen(P.ramps[0]); expect(Math.abs(c[0] - 50)).toBeLessThan(2.01); expect(c[1]).toBeGreaterThan(5);
+    expect(Math.abs(P.mouth!.at[0] - c[0])).toBeLessThan(0.01);
     expect(P.rampFit).toBe(true);
   });
   it('tor konturda toʻgʻri rampa sigʻmasa — egri (R 7,4 m) bilan chegara boʻylab, kontur ichida', () => {
-    const A = R(120, 18), P = ugPlan(A, 'p90', 1, { entry: { at: [60, 0.3], dir: -Math.PI / 2 } }, inset)!;
+    const A = R(120, 18), P = ugPlan(A, 'p90', 1, { entry: { at: [8, 0.3], dir: -Math.PI / 2 } }, inset)!;
     expect(P.rampFit).toBe(true);
     expect(P.ramps.length).toBeGreaterThan(1);   // egri boʻlaklar
+    for (const q of P.ramps) for (const p of q) expect(inR(p, A)).toBe(true);
+  });
+  it('22.12: kirish tor garajni ikkiga boʻlib qoʻysa — rampa chetga koʻchadi, izohda aytiladi', () => {
+    // 18 m li garajda yoʻlak bitta: oʻrtadagi rampa uni kesib, joylarning yarmini yoʻlsiz qoldirardi
+    const A = R(120, 18), P = ugPlan(A, 'p90', 1, { entry: { at: [60, 0.3], dir: -Math.PI / 2 } }, inset)!;
+    expect(Math.abs(P.mouth!.at[0] - 60)).toBeGreaterThan(30);
+    expect(P.per).toBeGreaterThan(55);
+    expect(P.notes.some(n => /nariga koʻchirildi/.test(n))).toBe(true);
     for (const q of P.ramps) for (const p of q) expect(inR(p, A)).toBe(true);
   });
   it('egri rampa tashqi radiusi ≥ 7,4 m (41-band)', () => {
