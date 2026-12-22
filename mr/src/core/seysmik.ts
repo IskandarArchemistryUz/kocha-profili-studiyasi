@@ -231,7 +231,7 @@ function pick(a: number, b: number, n: number, maxLen: number | null | undefined
  * Kesim: ichki burchakka kelgan qirra yoʻnalishida yarim tekislik (roof.splitAtReflex bilan bir xil), qolgan boʻlaklar yana tekshiriladi.
  */
 export function splitBlocks(r: XY[], proj: number, depth = 0): XY[][] | null {
-  const best = bestSplit(r, proj, depth);
+  const best = bestSplit(r, proj, depth, new Map());
   return best.length > 1 ? best : null;
 }
 /**
@@ -239,8 +239,13 @@ export function splitBlocks(r: XY[], proj: number, depth = 0): XY[][] | null {
  * har ichki burchakdagi kesim nomzodlari — ikki qirra davomi va har biri 0 yoki proj (6 m) ga kesilayotgan qoʻl tomon surilgan;
  * eng kam boʻlma, teng boʻlsa — chiqishi ≤ proj boʻlgan L boʻlma (burchak seksiyasi bitta boʻlmada) va boʻlmalar maydoni tengroq.
  * Kesim qoʻlni toʻla kesadi (yarim tekislik bilan, polygon-clipping); surilgan kesimdan keyin qoʻlning qolgani ≥ 6 m.
+ * 22.12 (tezlik): kesimlar qaysi tartibda qilinsa ham bir xil boʻlaklar chiqadi — boʻlakning eng yaxshi boʻlinishi shu chaqiriqda eslab qolinadi
+ * (konsolli T va U konturda 8–16 ta ichki burchak bor, usiz hisob daqiqalarga choʻzilardi).
  */
-function bestSplit(r0: XY[], proj: number, depth: number): XY[][] {
+function bestSplit(r0: XY[], proj: number, depth: number, seen: Map<string, XY[][]>): XY[][] {
+  const k = `${depth}|${r0.join(';')}`; let v = seen.get(k); if (!v) seen.set(k, v = bestSplit0(r0, proj, depth, seen)); return v;
+}
+function bestSplit0(r0: XY[], proj: number, depth: number, seen: Map<string, XY[][]>): XY[][] {
   const t = tidy(r0), r = signedArea(t) < 0 ? [...t].reverse() : t, n = r.length;
   if (n < 5 || depth > 3) return [r];
   const A0 = area(r);
@@ -262,12 +267,12 @@ function bestSplit(r0: XY[], proj: number, depth: number): XY[][] {
       const L = Math.hypot(b[0] - p0[0], b[1] - p0[1]) || 1, d: XY = [(b[0] - p0[0]) / L, (b[1] - p0[1]) / L], nr: XY = [-d[1], d[0]];
       const so = Math.sign((oth[0] - b[0]) * nr[0] + (oth[1] - b[1]) * nr[1]) || 1;
       const ext = Math.max(...r.map(p => ((p[0] - b[0]) * nr[0] + (p[1] - b[1]) * nr[1]) * so));
-      for (const off of [0, proj]) {
+      for (const off of proj > 0 ? [0, proj] : [0]) {
         if (off > 0 && ext < off + 6) continue;
         const pt: XY = [b[0] + nr[0] * so * off, b[1] + nr[1] * so * off];
         const P1 = half(pt, nr, so), P2 = half(pt, nr, -so);
         if (!P1.length || !P2.length || [...P1, ...P2].some(q => area(q) < 30) || Math.abs([...P1, ...P2].reduce((s2, q) => s2 + area(q), 0) - A0) > 0.01 * A0) continue;
-        const parts = [...P1, ...P2].flatMap(q => bestSplit(q, proj, depth + 1)), sc = score(parts);
+        const parts = [...P1, ...P2].flatMap(q => bestSplit(q, proj, depth + 1, seen)), sc = score(parts);
         if (sc < bs) { bs = sc; best = parts; }
       }
     }
