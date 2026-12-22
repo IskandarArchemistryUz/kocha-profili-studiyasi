@@ -46,7 +46,7 @@ import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, ty
 import { MOD_W } from '../core/apartments';
 import { seams, seamEdges, edgeCover, type Prism3 } from '../core/seams';
 import { LOW_END } from '../core/device';
-import { landscape, landscapeCached, primeLandscape, docCarriage, type Yard } from '../core/landscape';
+import { landscape, landscapeCached, primeLandscape, docCarriage, alleyGrass, type Yard } from '../core/landscape';
 import { tierParts, type TierPart } from '../core/tiers';
 import { USES, useDef } from '../core/uses';
 import { gstyleById, gsScenePal, sceneBase, sceneTreeCols, type GStyle } from '../core/gstyle';
@@ -1786,6 +1786,8 @@ export class Scene3D {
       if (y.fire) {
         if (!hitM) {
           fill(y.fire.lane, plainS ? 0xe6e4df : alb ? 0xe4ddd0 : 0xcdc4b4, 0.345, 3.5, Hy); if (y.fire.turns?.length) fill(y.fire.turns, plainS ? 0xe6e4df : alb ? 0xe4ddd0 : 0xcdc4b4, 0.345, 3.5, Hy);
+          // 22.12 (egasi, PR 1098 qoldigʻi): keng alleyaning yuk koʻtaradigan maysa qismi (gazon panjarasi) — qattiq qoplama emas, maysa rangida
+          { const ag = alleyGrass(y); if (ag.length) fill(ag.map(p => p.map(r => r.slice(0, -1).map(q => [q[0], q[1]] as XY))), plainS ? 0xe4e8dc : alb ? 0xcbdcb6 : 0x9cbf80, 0.347, 3.6, Hy); }
           const fe = [plan.blocks[y.block]?.rings[0] ?? [], ...(siteRL ? [siteRL] : [])];
           for (const poly of y.fire.lane) for (const r of poly) for (const pl of (y.z ? [[...r, r[0]]] : openOnEdge(r, fe, 0.4, (y.fire.mouths ?? []).map(m => ({ p: m.p, r: y.fire!.w / 2 + 3.5 }))))) cur.fire.push(pl);
         }
