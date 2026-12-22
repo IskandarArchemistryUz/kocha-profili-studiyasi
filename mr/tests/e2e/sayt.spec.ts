@@ -338,9 +338,10 @@ test('Yershunos (25.11): bosh sahifa va narxlar havolasi, sahifa ochiladi, 6 rej
   await expect(page.locator('#rejim button[data-v]')).toHaveCount(7);   // 26.11: «Mamlakat» — kirishdagi rejim
   expect(await page.locator('#rejim button[data-v]').evaluateAll(b => b.map(x => (x as HTMLElement).dataset.v))).toEqual(['uz', 'relyef', 'toshqin', 'jala', 'iqlim', 'keng', 'hudud']);
   await expect(page.locator('#rejim button.on')).toHaveAttribute('data-v', 'uz'); await expect(page.locator('body')).toHaveClass(/uz-on/);
-  // sarlavha: faqat Lab logotipi (SVG) + «Yershunos», «Archemistry Lab» yozuvisiz; bosh sahifaga havola
+  // sarlavha: faqat Lab logotipi (SVG), «Archemistry Lab» yozuvisiz; bosh sahifaga havola. 22.12: nomi — hamma xizmatdagidek xizmatlar qatorida
   const brand = page.locator('.top a.brand');
-  await expect(brand.locator('svg.logo path')).toHaveCount(1); await expect(brand).toHaveText('Yershunos');
+  await expect(brand.locator('svg.logo path')).toHaveCount(1); await expect(brand).toHaveText('');
+  await expect(page.locator('.top nav.svc a.on')).toHaveText('Terrain Explorer');   // yuqorida ingliz tili tanlangan
   await expect(brand).toHaveAttribute('href', '../../index.html');
   await expect(page.locator('[data-lab-logo]')).toHaveCount(0);
   // maʼlumot fayllari joyida va geojson ≤ 2 MB

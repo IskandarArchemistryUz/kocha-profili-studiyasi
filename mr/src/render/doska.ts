@@ -7,7 +7,7 @@
  */
 import { h, svgIcon } from '../ui/dom';
 import { tr } from '../i18n';
-import { Simlar, prujina, tinch, type Nuqta, type Sim } from './sim';
+import { Simlar, prujina, tinch, type Nuqta, type Sim } from '../ui/sim';
 
 export interface Tugun { id: string; tur: 'base' | 'res' | 'vid'; ota: string; img: string; nom: string; izoh: string; title: string; nisbat?: number; raqam?: number; faol?: boolean }
 /** Birinchi tugun — asos (ota = ''), qolganining otasi — asos yoki boshqa natija. Aka-ukalar tartibi — roʻyxat tartibi */

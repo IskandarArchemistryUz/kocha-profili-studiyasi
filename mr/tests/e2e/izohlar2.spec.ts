@@ -52,7 +52,7 @@ test('chap paneldagi bino muharriri, deraza/balkon turlari, tomlar, xarita boshq
   if (shots) await page.screenshot({ path: `${shots}/iz_reyestr.png` });
   await page.click('#kMore');
   // koʻcha kesimi — katta koʻrinish
-  await page.click('[data-step=kocha]');
+  await page.click('[data-step=kocha]'); await page.click('[data-ktab=chiz]');
   await expect(page.locator('#secBig svg path').first()).toBeAttached();
   await page.click('#secBig');
   await expect(page.locator('.drawer .secsvg svg')).toBeVisible();

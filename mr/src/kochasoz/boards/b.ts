@@ -729,7 +729,7 @@ export default class Component extends DCLogic {
       });
       LYR = 'KS_GROUND'; add('M' + X(-SB) + ' ' + G + 'H' + X(0) + 'V' + (G + 3) + 'H' + X(-SB) + 'Z', line ? '#fff' : '#e9e6df', INK, 0.8); add('M' + X(rl) + ' ' + G + 'H' + X(rl + SB) + 'V' + (G + 3) + 'H' + X(rl) + 'Z', line ? '#fff' : '#e9e6df', INK, 0.8);
       var pIdx = (s.tplName.length * 3) % 7, PPL = ['ayol_yurgan', 'erkak_yurgan', 'ona_bola', 'telefon', 'ayol_koylak', 'ryukzak', 'erkak_turgan', 'aravacha', 'ayol_sumka', 'qariya', 'yuguruvchi', 'erkak_palto', 'ayol_palto', 'qol_kotargan', 'erkak_3'];
-      els.forEach(function (e, i) {
+      els.forEach(function (e, i) { ZN = 'k' + i;   // 22.12: zona boʻlaklari alohida olinadi (kssection.ts — Master rejadagi koʻcha lentasi)
         var t = T[e[0]], x0 = X(zx[i][0]), x1 = X(zx[i][1]), w = x1 - x0, cx = (x0 + x1) / 2, top = G - t.h * px, f = e[2] || {}, on = s.sel === i && s.selU < 0, left = zx[i][0] < rl / 2, dir = left ? 1 : -1;
         LYR = 'KS_ZONE_' + (ZLY[e[0]] || 'OTHER'); BK = ''; if (e[0] === 'kanal') { /* kanal: qirgʻoq turi, suv sathi, qirgʻoq polosasi (VM 981) */ var KB = kBank(f, e[1]), kpx = function (u, v, sd) { return [sd < 0 ? x0 + u * px : x1 - u * px, G + v * px]; }, Lp = KB.prof.map(function (q) { return kpx(q[0], q[1], -1); }), Rp = KB.prof.map(function (q) { return kpx(q[0], q[1], 1); }).reverse(), PS = function (a) { return 'M' + a.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('L'); }, voidP = Lp.concat(Rp), wyy = G + KB.wl * px;
           add(PS(voidP) + 'Z', '#ffffff', null, 0);
@@ -762,7 +762,7 @@ export default class Component extends DCLogic {
         if (e[0] === 'tram') { if (f.tramvay !== false) CADSIL('KS_CARS', 'tramvay', function () { AS.tramvay(L, cx, gy, px); }); }
       });
       // kontakt tarmogʻi simi
-      LYR = 'KS_ZONE_TRAM'; BK = ''; if (els.some(function (e) { return e[0] === 'tram'; })) { var tz = trams; add('M' + X(tz[0][0]) + ' ' + (G - 5.9 * px) + 'H' + X(tz[tz.length - 1][1]), null, INK, 0.8); }
+      ZN = ''; LYR = 'KS_ZONE_TRAM'; BK = ''; if (els.some(function (e) { return e[0] === 'tram'; })) { var tz = trams; add('M' + X(tz[0][0]) + ' ' + (G - 5.9 * px) + 'H' + X(tz[tz.length - 1][1]), null, INK, 0.8); }
       LYR = 'KS_RED_LINE'; add('M' + X(0) + ' 66V' + (GB + 6) + 'M' + X(rl) + ' 66V' + (GB + 6), null, '#c0392b', 1.2, 1, '6 4');
       tx(X(0) + 4, 62, 'QCh', 9, '#c0392b', 700, 'IBM Plex Mono, monospace', 'start'); tx(X(rl) - 4, 62, 'QCh', 9, '#c0392b', 700, 'IBM Plex Mono, monospace', 'end');
       LYR = 'KS_TEXT'; tx(X(0) + 8, 24, 'Kesim A–A', 12, '#141414', 700, 'Archivo, sans-serif', 'start'); tx(X(0) + 8, 37, s.tplName + ' · ' + SKP[s.sk][0] + ' · ' + s.uk, 9.5, LIGHT, 400, 'Archivo, sans-serif', 'start');

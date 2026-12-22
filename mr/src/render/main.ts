@@ -22,7 +22,7 @@ import './sodda.css';
 import { h, svgIcon, toast } from '../ui/dom';
 import { kolba, sirkul } from '../ui/kolba';
 import { otishEnter, otishLinks } from '../ui/otish';
-import { Simlar, tinch, type Sim } from './sim';
+import { Simlar, tinch, type Sim } from '../ui/sim';
 import { Doska, type Model, type Qator, type Qoshma, type Tugun } from './doska';
 import { mrBackBtn } from '../ui/mrback';
 import { sahnaBtn } from '../ui/sahna';   // 16.12: sahna rejimi (P / Esc) — Koʻchasoz, Joyshunos kabi; Renderda sarlavha va yozish qatori yashirinadi

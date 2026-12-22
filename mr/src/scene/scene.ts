@@ -26,7 +26,7 @@ import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings, inRings } fro
 import { siteMask, outsideAs, siteFogUniforms, withSiteFog } from './siteFade';
 import { fogField } from './fog';
 import { CC } from './context3d';
-import { computePlan, interiorPoint, corridor } from '../core/plan';
+import { computePlan, interiorPoint, corridor, offsetLine } from '../core/plan';
 import { reachCarriage, crossing, openOnEdge } from '../core/firelink';
 import { limitZones, hatchSegs, isActive, bufferLocal, szzOf, type Limit } from '../core/limits';
 import { profileById, profileWidth } from '../core/profiles';
@@ -436,6 +436,18 @@ export class Scene3D {
   toScreen(x: number, y: number, z: number): { x: number; y: number } {
     const v = new THREE.Vector3(x, z, -y).project(this.rcam()), r = this.renderer.domElement.getBoundingClientRect();
     return { x: (v.x + 1) / 2 * r.width + r.left, y: (1 - v.y) / 2 * r.height + r.top };
+  }
+  /** Siniq chiziq (yer ustida, m) ekranda, har `ora` metrda nuqta; perspektivada kamera orqasida qolgani tashlanadi (toScreen ularni teskari joyga qoʻyadi) */
+  chiziqEkran(l: XY[], ora = 20): { x: number; y: number }[] {
+    const c = this.rcam(), r = this.renderer.domElement.getBoundingClientRect(), pers = c instanceof THREE.PerspectiveCamera, v = new THREE.Vector3(), out: { x: number; y: number }[] = [];
+    l.forEach((p, i) => {
+      const a = l[i - 1] ?? p, n = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / ora));
+      for (let k = i ? 1 : n; k <= n; k++) {
+        const x = a[0] + (p[0] - a[0]) * k / n, y = a[1] + (p[1] - a[1]) * k / n; v.set(x, this.H(x, y) + 0.4, -y).applyMatrix4(c.matrixWorldInverse); if (pers && v.z > -0.5) continue;
+        v.applyMatrix4(c.projectionMatrix); out.push({ x: (v.x + 1) / 2 * r.width + r.left, y: (1 - v.y) / 2 * r.height + r.top });
+      }
+    });
+    return out;
   }
   /** Ramka bilan tanlash: ekran toʻrtburchagiga markazi tushgan loyiha va atrof binolari */
   pickInRect(doc: Project, x0: number, y0: number, x1: number, y1: number): { bids: string[]; cids: number[] } {
@@ -2352,6 +2364,39 @@ export class Scene3D {
     }
     this.invalidate();
   }
+  /** 22.12 (koʻcha lentasi, ui/kochalenta.ts): profil koʻchaning oʻzida tahrirlanayotganda zonalar yoʻl ustida tasma boʻlib turadi.
+   *  z — oʻqdan siljish (chap tomon musbat, m) [a, b] va rangi; yon — yoritilgan zona; toliq — hamma zona oʻz rangida (hujjatga hali yozilmagan
+   *  oʻzgarish), aks holda faqat yoritilgani. Obyektlar `world` da emas (hujjat yangilansa oʻchmaydi), rasm va varaqqa tushmaydi */
+  private lenta = new THREE.Group();
+  setLenta(axes: XY[][], z: { a: number; b: number; c: string }[], yon: number, toliq: boolean): void {
+    for (const o of [...this.lenta.children] as THREE.Mesh[]) { this.lenta.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+    if (axes.length && z.length) {
+      if (!this.lenta.parent) { this.lenta.name = 'kocha-lentasi'; this.scene.add(this.lenta); }
+      const tasma = (i: number, rang: string | number, op: number, lift: number, tartib: number): void => {
+        const v: number[] = [], h = (p: XY): number => this.H(p[0], p[1]) + lift;
+        for (const ax of axes) { const D = this.ctx ? densify(ax, 8) : ax, A = offsetLine(D, z[i].a), B = offsetLine(D, z[i].b); for (let k = 1; k < D.length; k++) for (const p of [A[k - 1], A[k], B[k], A[k - 1], B[k], B[k - 1]]) v.push(p[0], h(p), -p[1]); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: rang, transparent: op < 1, opacity: op, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -tartib, polygonOffsetUnits: -tartib })); m.renderOrder = tartib; this.lenta.add(m);
+      };
+      if (toliq) z.forEach((q, i) => tasma(i, q.c, 1, 0.34, 9.7));
+      if (z[yon]) tasma(yon, 0x4c5bd4, toliq ? 0.42 : 0.5, 0.4, 9.8);
+    }
+    this.invalidate();
+  }
+  /** Sahnani yer boʻylab surish: ekrandagi (x, y) ostidagi yer nuqtasi (dx, dy) px ga koʻchadi. Burchak va masshtab oʻzgarmaydi */
+  surEkran(x: number, y: number, dx: number, dy: number, ms = 360): void {
+    const p = this.pick(x, y), q = this.pick(x + dx, y + dy); if (!p || !q) return;
+    const vx = p[0] - q[0], vz = q[1] - p[1], L = Math.hypot(vx, vz); if (L < 0.05 || L > 4000) return;
+    const t0 = performance.now(), n = ++this.surN; let bor = 0;
+    if (ms > 0) this.renderer.domElement.addEventListener('pointerdown', () => { if (n === this.surN) this.surN++; }, { once: true, capture: true });   // qoʻl sahnaga tegsa — toʻxtaydi
+    const qadam = (t: number): void => {
+      if (n !== this.surN) return; const k = ms <= 0 ? 1 : Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - (1 - k) ** 3, d = e - bor; bor = e;
+      this.cam.position.x += vx * d; this.cam.position.z += vz * d; this.ctl.target.x += vx * d; this.ctl.target.z += vz * d; this.ctl.update(); this.invalidate();
+      if (k < 1) requestAnimationFrame(qadam);
+    };
+    if (ms <= 0) qadam(t0); else requestAnimationFrame(qadam);
+  }
+  private surN = 0;
   setOutsideDim(ring: XY[] | null): void {
     if (this.dimOut) { this.scene.remove(this.dimOut); this.dimOut.geometry.dispose(); (this.dimOut.material as THREE.Material).dispose(); this.dimOut = null; }
     if (ring && ring.length >= 3) {
@@ -3270,7 +3315,7 @@ export class Scene3D {
     // 04.11 (egasi: «daha yozuvi bazida halaqit qilmoqda — kerak boʻlganda yoqsa boʻladigan»): labels: false — daha, kvartal, koʻcha va uy raqami yozuvlari chizmaga tushmaydi
     const lab: THREE.Object3D[] = o.labels === false ? this.glabs.map(g => g.g).filter((g): g is THREE.Group => !!g) : [];
     const land: THREE.Object3D[] = o.land === false ? (d?.userLayers ?? []).filter(m => m.kind === 'yer').map(m => this.ul.get(m.id)?.u.group).filter((g): g is THREE.Group => !!g) : [];
-    const hide: THREE.Object3D[] = [this.issueG, this.markG, this.aptG, this.frameG, ...this.grid, ...this.handles, ...this.explodeLabels, ...lab, ...land, ...opt.filter((x): x is THREE.Object3D => !!x)];
+    const hide: THREE.Object3D[] = [this.lenta, this.issueG, this.markG, this.aptG, this.frameG, ...this.grid, ...this.handles, ...this.explodeLabels, ...lab, ...land, ...opt.filter((x): x is THREE.Object3D => !!x)];
     const vis = hide.map(o => o.visible);
     this.iso = null; this.isoLocal = null; this.aptView = null; this.selected = null; this.selBlock = null; this.renderer.clippingPlanes = [];   // tanlangan daha kartochkasi (D-1 · UMN) ham
     if (saved.expl) { this.exploded = false; this.applyExplode(); }

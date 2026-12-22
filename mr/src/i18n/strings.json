@@ -10851,6 +10851,17 @@
 "Realizm ×3": ["","Realism ×3","Реализм ×3"],
 "odam, daraxt, mashina haqiqiy · 2–4 daqiqa": ["","lifelike people, trees, cars · 2–4 min","живые люди, деревья, машины · 2–4 минуты"],
 "Realizm: rasm boʻlaklab qayta chizilmoqda… (2–4 daqiqa)": ["","Realism: redrawing the image tile by tile… (2–4 min)","Реализм: изображение перерисовывается по частям… (2–4 минуты)"],
-"Butun Oʻzbekiston xaritasi: relyef, toshqin, jala va iqlim": ["","Map of all Uzbekistan: terrain, floods, heavy rain and climate","Карта всего Узбекистана: рельеф, паводки, ливни и климат"]
+"Butun Oʻzbekiston xaritasi: relyef, toshqin, jala va iqlim": ["","Map of all Uzbekistan: terrain, floods, heavy rain and climate","Карта всего Узбекистана: рельеф, паводки, ливни и климат"],
+"Boshqa profil tanlash": ["","Choose another profile","Выбрать другой профиль"],
+"Ikki tomon birga": ["","Both sides together","Обе стороны вместе"],
+"Turini almashtirish": ["","Change type","Сменить тип"],
+"Meʼyorga mos": ["","Complies with the norm","Соответствует норме"],
+"Andozaga mos": ["","Matches the reference","Соответствует образцу"],
+"Qizil chiziqni surish": ["","Drag the red line","Сдвинуть красную линию"],
+"Chegarani surish": ["","Drag the boundary","Сдвинуть границу"],
+"Shu profildagi barcha koʻchalar birga oʻzgaradi": ["","All streets with this profile change together","Все улицы с этим профилем меняются вместе"],
+"Ikkilamchi koʻchalar": ["","Secondary streets","Второстепенные улицы"],
+"Perimetr koʻchasi": ["","Perimeter street","Улица по периметру"],
+"Mavjud koʻcha": ["","Existing street","Существующая улица"]
 }
 }

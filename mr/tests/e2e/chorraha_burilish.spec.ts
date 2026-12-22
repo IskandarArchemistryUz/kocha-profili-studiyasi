@@ -14,7 +14,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`burilish b
     ed.store.dispatch({ type: 'addStreet', axis: [[4, -4], [4, -150]].map(G), profile: 'turar-20' });
     ed.store.dispatch({ type: 'addStreet', axis: [[4, -4], [150, -4]].map(G), profile: 'turar-20' }); });
   await page.click('[data-step=kocha]');
-  await expect(page.locator('#connEnds')).toBeVisible();
+  await expect(page.locator('#uchKq')).toBeVisible();   // 22.12: «Uchlarini yoʻllarga ulash» shu yigʻma qator ichida
   // sahnada koʻcha qatlamlari chizildi (asfalt mavjud)
   await expect.poll(() => page.evaluate(() => { let n = 0; (window as any).__mr.scene.world.traverse((o: any) => { if (o.isMesh && o.geometry?.attributes?.position?.count > 0) n++; }); return n; })).toBeGreaterThan(5);
   const sh = process.env.GX_SHOTS, tag = `${w}${dark ? 'd' : 'l'}`;
