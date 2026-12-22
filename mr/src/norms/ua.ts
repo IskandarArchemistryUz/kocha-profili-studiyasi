@@ -22,7 +22,7 @@ import { bLevels } from '../core/levels';
 import { checkBlock, heightLimit, jointOpt, lenLimit, SYS_UA, UA_SEIS_SRC } from '../core/seysmik';
 import { closestSeg, needSeg, type Result, type Rule, type Source } from './rules';
 import { deadEnds } from '../core/streetends';
-import { uaEvNeed, uaShelterArea, uaShelterPersons, UA_SHELTER_MIN } from '../core/uacd';
+import { uaEvNeed, uaShelterNeed } from '../core/uacd';
 import { UA_ZONE_RATE } from '../core/parking';
 
 const DBN = 'ДБН Б.2.2-12:2019';
@@ -274,12 +274,13 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-shelter-618', title: 'Pana (укриття): sigʻimi va maydoni (DBN)', source: { doc: 'ДБН В.2.2-5:2023; Закон України № 3038-VI', clause: 'п. 6.18, 7.3.1, дод. Б; ст. 31 ч. 10', edition: '2023; Закон — 10.02.2026 tahriri', verified: true },
     evaluate(d, doc) {
-      const n = Math.round(uaShelterPersons(d, doc));
-      if (n <= 0) return { status: 'na', unit: 'm²', note: 'Koʻp kvartirali uylar yoʻq — yakka va bloklangan uylarga pana talabi qoʻyilmaydi (ст. 31 ч. 10).' };
-      if (n <= UA_SHELTER_MIN) return { status: 'na', unit: 'm²', note: `Koʻp kvartirali uylarda doimiy yashovchilar ${n} kishi (50 dan koʻp emas) — pana majburiy emas (ст. 31 ч. 10).` };
-      const need = uaShelterArea(n);
-      return { status: 'review', value: need, unit: 'm²', limit: `≥ ${need}`,
-        note: `Pana doimiy yashovchilarning 100 % ini sigʻdiradi: talab ${need} m² (${n} × 0,6 m², asosiy xona, yoʻlaklarsiz). Joyi (yertoʻla, stilobat yoki avtoturargoh-pana) keyingi bosqichda; navbatlarga boʻlinsa, pana birinchi navbatda (п. 5.6).` };
+      // 22.12 (egasi, DBN 2-toʻplam): «понад 50 фізичних осіб» — har bir uy boʻyicha, uchastkadagi jami aholi boʻyicha emas
+      const { houses, big, n, m2 } = uaShelterNeed(d, doc), top = Math.max(0, ...houses.map(h => h.n));
+      if (top <= 0) return { status: 'na', unit: 'm²', note: 'Koʻp kvartirali uylar yoʻq — yakka va bloklangan uylarga pana talabi qoʻyilmaydi (ст. 31 ч. 10).' };
+      if (!big.length) return { status: 'na', unit: 'm²', note: houses.length > 1 ? `Koʻp kvartirali uylar: ${houses.length} ta, eng kattasida doimiy yashovchilar ${top} kishi (50 dan koʻp emas) — pana majburiy emas, chegara har bir uy boʻyicha (ст. 31 ч. 10).`
+        : `Koʻp kvartirali uylarda doimiy yashovchilar ${top} kishi (50 dan koʻp emas) — pana majburiy emas (ст. 31 ч. 10).` };
+      return { status: 'review', value: m2, unit: 'm²', limit: `≥ ${m2}`, where: { bids: big.flatMap(h => h.bids) },
+        note: `Pana doimiy yashovchilarning 100 % ini sigʻdiradi: talab ${m2} m² (${n} × 0,6 m², asosiy xona, yoʻlaklarsiz).${houses.length > 1 ? ` 50 kishidan koʻp yashaydigan uylar: ${big.length} ta, qolgan koʻp kvartirali uylar: ${houses.length - big.length} ta (ularda talab yoʻq).` : ''} Joyi (yertoʻla, stilobat yoki avtoturargoh-pana) keyingi bosqichda; navbatlarga boʻlinsa, pana birinchi navbatda (п. 5.6).` };
     },
   },
   {
