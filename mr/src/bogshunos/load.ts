@@ -8,7 +8,7 @@
  */
 import { frame, type Frame } from '../core/geo';
 import type { LngLat } from '../core/doc';
-import { readCogWindow, GHS_POP_URL, GHS_POP_CITE } from '../joyshunos/population';
+import { readPop } from '../joyshunos/population';
 import { overpass as ctxOverpass } from '../context/load';
 import { apiBase } from '../account/config';
 import type { BgData, BgFeat, BgTree, XY, MPoly } from './types';
@@ -119,9 +119,9 @@ export async function loadDem(bb: [number, number, number, number], F: Frame, st
 }
 
 export async function loadPop(c: LngLat, R: number, F: Frame, f: Fetch = fetch): Promise<{ pop: BgData['pop']; src: string }> {
-  const w = await readCogWindow(GHS_POP_URL, c, R, f), out: BgData['pop'] = [];
+  const w = await readPop(c, R, f), out: BgData['pop'] = [];
   for (let j = 0; j < w.h; j++) for (let i = 0; i < w.w; i++) { const v = w.v[j * w.w + i]; if (v > 0) out.push({ p: F.toLocal([w.lon0 + (i + 0.5) * w.dx, w.lat0 - (j + 0.5) * w.dy]) as XY, n: v }); }
-  return { pop: out, src: GHS_POP_CITE };
+  return { pop: out, src: w.cite };
 }
 
 /** Hammasini yuklash: chegara (mahalliy) atrofida R m */
