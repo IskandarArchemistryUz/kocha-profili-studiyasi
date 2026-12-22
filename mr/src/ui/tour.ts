@@ -7,7 +7,7 @@
  */
 import './tour.css';
 import TX from './tour.json';
-import { getLang, onLang } from '../i18n';
+import { getLang, onLang, mark } from '../i18n';
 import { ANIM } from './tipanim';
 import { trSvg } from '../i18n';
 
@@ -31,9 +31,8 @@ const ORDER = ['en', 'ru', 'es', 'pt', 'fr', 'az', 'uk', 'tr', 'kk'];
 const T = TX as unknown as Record<string, string[]>;
 export function tourText(uz: string, vals: Record<string, string | number> = {}): string {
   const l = getLang(), v = T[uz];
-  let s = l === 'uz' || !v ? uz : v[ORDER.indexOf(l)] || v[0] || uz;
-  for (const [k, x] of Object.entries(vals)) s = s.replace('${' + k + '}', String(x));
-  return s;
+  const qoy = (s: string) => Object.entries(vals).reduce((a, [k, x]) => a.replace('${' + k + '}', String(x)), s);
+  return mark(qoy(l === 'uz' || !v ? uz : v[ORDER.indexOf(l)] || v[0] || uz), () => qoy(uz));
 }
 const seen = (): boolean => { try { return localStorage.getItem(KEY) === '1'; } catch { return true; } };
 const markSeen = (): void => { try { localStorage.setItem(KEY, '1'); } catch { /* xususiy oyna */ } };

@@ -277,7 +277,7 @@ async function home(): Promise<void> {
     catch (e) { toast((e as Error).message); }
   };
   const created = (t: string) => new Date(t).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
-  const TRASH = '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', OPEN = '<path d="M4 7h6l2 2h8v10H4zM4 7V5h6"/>';
+  const TRASH = '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', OPEN = '<path d="M4 7h6l2 2h8v10H4zM4 7V5h6"/>', NAMUNA = '<path d="M4 4h16v16H4zM4 11h8V4M12 15h8M16 15v5"/>';
   // 14.11 (egasi): loyihalar sahifasi — kanvas «Oʻtish: boʻlim → loyihalar» dagi loyihalar ekrani: shisha sarlavha, nuqtali fon, eskizli kartalar
   let first = false; try { first = !sessionStorage.getItem('home-in'); sessionStorage.setItem('home-in', '1'); } catch { /* */ }
   offThemeHome?.(); offThemeHome = onTheme(() => { if (location.hash === '' || location.hash === '#/' || location.hash === '#') void home(); });
@@ -308,7 +308,7 @@ async function home(): Promise<void> {
     h('p', { class: 't-small lead' }, tr('Barcha servislardagi loyihalaringiz. Yangi loyiha har doim boʻsh sahnadan boshlanadi — servisni tanlang.')),
     h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },
       newMenu(),
-      h('a', { class: 'btn btn-lg', id: 'sampleP', href: '#/namuna', style: 'text-decoration:none' }, ...icl(OPEN, tourText('Namuna loyihani ochish'))),
+      h('a', { class: 'btn btn-lg', id: 'sampleP', href: '#/namuna', style: 'text-decoration:none' }, ...icl(NAMUNA, tourText('Namuna loyihani ochish'))),
       h('button', { class: 'btn btn-lg', id: 'openFile', onclick: () => file.click() }, ...icl(OPEN, tr('Fayldan ochish'))), file),
     cs.on ? h('div', { class: 'row', id: 'cloudBar', style: 'gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px' },
       h('span', { class: 't-small' }, cs.usage ? tf('Bulutda: ${n} ta loyiha · ${u} MB', { n: cs.usage.count, u: mb(cs.usage.bytes) }) + (cs.usage.quota ? tf(' / ${q} MB', { q: mb(cs.usage.quota) }) : '') : ''),

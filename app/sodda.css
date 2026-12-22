@@ -1,0 +1,378 @@
+/* Archemistry Lab — sodda koʻrinish (22.12.2026). Bosh sahifa tili hamma xizmatda: yassi qogʻoz, ingichka chiziq, soya va 3D chekka yoʻq.
+   Tugma uch xil: asosiy (toʻla rang), oddiy (faqat chiziq), belgi (faqat ikonka). Har xizmat oʻz rangini saqlaydi.
+   Xizmat uslublaridan keyin yuklanadi, ularning oʻzi oʻzgarmaydi. */
+html.sodda{--sd-l:rgba(20,20,20,.13);--sd-l2:rgba(20,20,20,.42);--sh-card:0 0 0 1px var(--sd-l);--sh-float:0 0 0 1px var(--sd-l)}
+html.sodda[data-theme=dark]{--sd-l:rgba(255,255,255,.15);--sd-l2:rgba(255,255,255,.46)}
+
+/* ——— izohlar ——— */
+html.sodda:not(.izohli) .sd-iz:not(.sd-bor .sd-iz){display:none!important}
+.sd-q{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--muted,#6b6965);cursor:pointer;flex:none}
+.sd-q:hover{color:var(--ink,#141414)}
+.sd-q[aria-pressed=true]{background:var(--ink,#141414);color:var(--surface,#fff)}
+.sd-pf{position:fixed;z-index:10000;max-width:264px;padding:10px 12px;border-radius:12px;background:#141414;color:#f2f1ee;font:400 12.5px/1.45 Archivo,'Golos Text',system-ui,sans-serif;white-space:pre-line;pointer-events:none;animation:sd-pf .2s cubic-bezier(.2,.8,.2,1)}
+[data-theme=dark] .sd-pf{background:#f2f1ee;color:#141414}
+@keyframes sd-pf{from{opacity:0;transform:translateX(-6px)}}
+
+/* ——— tugmalar: ds2 (Master reja, Koʻchasoz, Joyshunos, Bogʻshunos, Render) ——— */
+html.sodda .btn:not(.btn-primary,.primary,.p,.btn-danger,.danger,.btn-ghost,.popbtn,.more,[aria-pressed=true]),
+html.sodda .select:not(input),html.sodda .input,html.sodda .stepper,html.sodda .lm-btn,
+html.sodda .ws .ks-dd,html.sodda .ws .ks-pick,html.sodda .ws .tb:not(.on),html.sodda .ws .chipb:not([aria-pressed=true]){background-color:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}
+html.sodda .btn:not(.btn-primary,.primary,.p,.btn-danger,.danger,.btn-ghost,.popbtn,.more,[aria-pressed=true]):hover,
+html.sodda .select:not(input):hover,html.sodda .ws .ks-dd:hover,html.sodda .ws .ks-pick:hover,html.sodda .ws .tb:not(.on):hover,html.sodda .ws .chipb:not([aria-pressed=true]):hover{background-color:transparent;box-shadow:inset 0 0 0 1px var(--sd-l2)}
+html.sodda .btn{border-radius:10px;transition:box-shadow .2s,background-color .2s,color .2s}
+html.sodda .btn-sm{border-radius:8px}
+html.sodda .btn-ghost{box-shadow:none}
+html.sodda .btn-primary,html.sodda #ks .btn-primary,html.sodda .gx.ch .btn-primary{box-shadow:none}
+html.sodda .input:focus,html.sodda .select:focus{box-shadow:inset 0 0 0 1.5px var(--ink)}
+html.sodda .ws .tb,html.sodda .ws .chipb,html.sodda .ws .mtab,html.sodda .eko .svc a{border-radius:10px}
+/* segment: quti yoʻq, faqat tanlangani koʻrinadi */
+html.sodda .seg,html.sodda .eko .svc,html.sodda .ws .mtabs>div{background:transparent;box-shadow:none;padding:0;gap:2px}
+html.sodda .seg button{border-radius:8px;color:var(--muted)}
+html.sodda .seg button:hover{color:var(--ink)}
+html.sodda .seg button[aria-pressed=true]{color:var(--ink);background:var(--fill);box-shadow:none}
+html.sodda #ks .seg button[aria-pressed=true],html.sodda #ks .tile[aria-pressed=true]{background:var(--ks-clay);color:var(--ks-ink);box-shadow:none}
+html.sodda .gx.ch .seg button[aria-pressed=true]{background:var(--cz-clay);color:var(--cz-ink);box-shadow:none}
+html.sodda #ks .chipb[aria-pressed=true]{background:var(--ks-clay);color:var(--ks-ink)}
+html.sodda #ks .eko .svc a.on{box-shadow:none}
+html.sodda #ks .mtab[aria-pressed=true]{box-shadow:none!important}
+html.sodda :is(#joy,#ren,#bg) .seg button[aria-pressed=true],html.sodda :is(#joy,#ren) .rs-sty[aria-pressed=true]{box-shadow:none}
+html.sodda :is(#joy,#ren,#bg) .btn-primary,html.sodda :is(#joy,#ren,#bg) .btn-primary:hover{box-shadow:none}
+/* plitka va qatorlar */
+html.sodda .tile:not([aria-pressed=true]){background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}
+html.sodda .tile:not([aria-pressed=true]):hover{box-shadow:inset 0 0 0 1px var(--sd-l2)}
+html.sodda .uchip{background:transparent}
+html.sodda .acc-list{gap:0}html.sodda .acc,html.sodda .acc.open{background:transparent;box-shadow:none;border-radius:0;border-top:1px solid var(--sd-l)}html.sodda .acc-list>.acc:last-child{border-bottom:1px solid var(--sd-l)}
+html.sodda .acc-h{padding-left:0;padding-right:0}html.sodda .acc-b{padding-left:0;padding-right:0}
+html.sodda .app .panel.sp .seg{background:transparent;box-shadow:none}
+html.sodda .switch{width:38px;height:22px}html.sodda .switch i{width:18px;height:18px;box-shadow:none}
+
+/* Master reja sarlavhasi: «Izohlar» tugmasi uchun joy — logotip yozuvsiz (boshqa xizmatlardagidek), «saqlandi» faqat yashil nuqta.
+   Shunda qoʻshni xizmatlar belgilari (ui/svctabs.ts) 1280 dan keng ekranda har doim koʻrinadi. */
+html.sodda .top .brand{font-size:0;gap:0}html.sodda .top .brand .logo{margin:0 2px}
+html.sodda .top .save[data-s=saved]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:1520px){html.sodda .top .pname{max-width:150px}html.sodda .top .seg button{padding-left:10px;padding-right:10px}}
+@media (max-width:1366px){html.sodda .top .seg button{padding-left:7px;padding-right:7px}}
+
+/* ——— qobiq: hamma xizmat bosh sahifa va Master reja kabi — sarlavha va panellar ekran chetiga yopishgan, orada bitta chiziq ——— */
+html.sodda{--sd-qo:#fafaf8;--sd-h:52px}
+html.sodda[data-theme=dark]{--sd-qo:#1a1a19}
+html.sodda .svc-glow::after,html.sodda body.dk header.eko::after{display:none}
+/* xizmat ranglari (tugma nuri ham shu rangda) */
+html.sodda [data-svc=mr]{--c:var(--ink)}html.sodda [data-svc=ks]{--c:#4c5bd4}html.sodda [data-svc=joy]{--c:#c0643a}html.sodda [data-svc=ren]{--c:#c08a1e}html.sodda [data-svc=dk]{--c:#0f8a7e}html.sodda [data-svc=chz]{--c:#8b4a9c}html.sodda [data-svc=bg]{--c:#4f8a3a}html.sodda [data-svc=bin]{--c:#c2416b}html.sodda [data-svc=ys]{--c:#0f8aa0}
+/* xizmatlar qatori bosh sahifadagi nuqtali menyu kabi: joriysi nomi bilan, qolgani nuqta; ustiga borganda nomlari ochiladi */
+html.sodda .eko .svc,html.sodda header.eko .eko-svc{height:100%;align-items:stretch;padding:0;gap:0;border-radius:0;background:transparent;box-shadow:none;-webkit-mask-image:none;mask-image:none;overflow:visible}
+html.sodda .eko .svc a,html.sodda header.eko .eko-svc a{position:relative;height:100%;max-width:none;padding:0 11px;gap:0;border-radius:0;overflow:visible;background:transparent;box-shadow:none;color:var(--muted);font-size:0;font-weight:500;justify-content:flex-start;transition:box-shadow .2s}
+html.sodda .eko .svc a i,html.sodda header.eko .eko-svc a i{width:8px;height:8px;border-radius:4px;transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
+html.sodda .eko .svc a:hover i,html.sodda header.eko .eko-svc a:hover i{scale:1.5}
+/* nomi nuqtaning tagida chiqadi: qator surilmaydi, sichqoncha ostidagi nuqta joyida qoladi (nomni sodda.js yozadi) */
+html.sodda .eko :is(.svc,.eko-svc) a:not(.on)::after{content:attr(data-nm);position:absolute;z-index:9;left:50%;top:calc(100% - 8px);padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;opacity:0;transform:translate(-50%,-6px);pointer-events:none;transition:opacity .16s,transform .28s cubic-bezier(.2,.8,.2,1)}
+html.sodda .eko :is(.svc,.eko-svc) a[data-nm]:not(.on):is(:hover,:focus-visible)::after{opacity:1;transform:translate(-50%,0)}
+html.sodda .eko .svc a.on,html.sodda #ks .eko .svc a.on,html.sodda #joy .eko .svc a.on,html.sodda #ren .eko .svc a.on,html.sodda header.eko .eko-svc a.on{gap:10px;font-size:13px;color:var(--ink);font-weight:600;background:transparent;box-shadow:inset 0 -2px 0 var(--c,var(--ink))}
+html.sodda .eko .svc em.beta,html.sodda header.eko .eko-svc em.beta{display:none}
+/* Master rejaga qaytish: strelka va loyiha nomi */
+html.sodda .mr-back:has(.nm:not(:empty))>span:not(.nm){display:none}html.sodda .mr-back .nm{display:block;max-width:200px;color:var(--ink)}
+@media (max-width:1180px){html.sodda .mr-back .nm{max-width:120px}}
+/* sarlavhaga sigʻmasa navbat bilan qisqaradi (sodda.js · sarlavha) */
+html.sodda[data-sd-tor="1"] .mr-back .nm{max-width:110px}html.sodda:is([data-sd-tor="2"],[data-sd-tor="3"]) .mr-back>span{display:none!important}html.sodda[data-sd-tor="3"] #ks .eko .svc a.on{font-size:0;gap:0}
+/* sarlavha 99 % — toʻla shaffofmas boʻlsa, Chrome tagidagi xarita kanvasini kesib, pastda boʻsh tasma qoldiradi */
+@media (min-width:761px){
+html.sodda .eko.glass,html.sodda header.eko,html.sodda #bgTop.top{top:0;left:0;right:0;height:var(--sd-h);margin:0;padding:0 12px 0 14px;border-radius:0;background:color-mix(in srgb,var(--bg) 99%,transparent);box-shadow:none;border-bottom:1px solid var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Koʻchasoz */
+html.sodda #ks{--kl:272px;--kr:352px}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) aside.panel{top:var(--sd-h)!important;bottom:0!important;padding:16px 18px!important;border-radius:0!important;box-shadow:none;background:var(--sd-qo)}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) aside.panel:first-of-type{left:0!important;width:var(--kl)!important;border-right:1px solid var(--sd-l)}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) aside.panel:last-of-type{right:0!important;width:var(--kr)!important;border-left:1px solid var(--sd-l)}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) main,html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e).nomt main{top:var(--sd-h)!important;left:var(--kl)!important;right:var(--kr)!important;bottom:0!important;gap:0!important}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e).pl-off main,html.sodda.sahna #ks .ws main{left:0!important}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e).pr-off main,html.sodda.sahna #ks .ws main{right:0!important}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) main>.card{border-radius:0!important;box-shadow:none}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) main>.card:last-child{border-top:1px solid var(--sd-l)}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .mtabs{top:0!important;left:50%!important;right:auto!important;transform:translateX(calc(-50% + var(--sd-sur,0px)))!important;height:var(--sd-h);max-width:none!important;padding:0!important;gap:0!important;border-radius:0!important;background:transparent!important;box-shadow:none;z-index:6!important;overflow:visible!important}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .mtab{height:100%;padding:0 12px;border-radius:0;background:transparent!important;color:var(--muted);font-size:13px;font-weight:500}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .mtab:hover{color:var(--ink)}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .mtab[aria-pressed=true]{color:var(--ink)!important;font-weight:600;box-shadow:inset 0 -2px 0 #4c5bd4!important}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .mtab em.soon{display:none}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .mtab[aria-disabled=true]{opacity:.45}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .ks-ptog,html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e).nomt .ks-ptog{top:calc(var(--sd-h) + 10px);width:28px;height:28px;border-radius:8px}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .ks-ptog.l{left:calc(var(--kl) - 38px)}html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e).pl-off .ks-ptog.l{left:8px}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .ks-ptog.r,html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e).pr-off .ks-ptog.r{right:10px}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e).pl-off main .card>div:first-child{left:44px!important}html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e).pr-off main .card>div:first-child{right:44px!important}
+html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) aside.panel:first-of-type>:first-child{padding-right:26px}
+html.sodda:not(.izohli) #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) main>.card:last-child .chip.ok{display:none}
+html.sodda #ks aside.panel .group{padding-left:0!important;padding-right:0!important;border-radius:0;background:transparent;box-shadow:none;border-top:1px solid var(--sd-l)}
+html.sodda #ks aside.panel .group .row{padding-left:0;padding-right:0}
+html.sodda #ks .ks-pjbar{flex-wrap:wrap}html.sodda #ks .ks-pjnote{flex:1 0 100%;font-size:12.5px;line-height:1.35;color:var(--muted)}html.sodda #ks aside.panel .seg:not(:has(button)){display:none}
+/* chizma ustidagi koʻrinish tanlovi: chiziqlar yozuvni kesib oʻtmasin, oxirgi harf xiralashmasin */
+html.sodda #ks .ws-b main .card>div:first-child>.seg{padding:2px 4px;border-radius:10px;background:color-mix(in srgb,var(--surface,#fff) 94%,transparent)}html.sodda #ks .ws-b main .card>div:first-child>.seg:first-child{padding-right:14px}
+html.sodda #ks .ks-zm{box-shadow:none;border:1px solid var(--sd-l);border-radius:10px}
+html.sodda body.ks-embed .ws-b{top:calc(var(--sd-h) * -1)}
+html.sodda #ks .tpl{background:transparent;border-radius:12px}html.sodda #ks .tpl>svg{background:transparent}html.sodda #ks .tpl:hover{background:var(--fill)}
+html.sodda[data-theme=dark] #ks .tpl>svg{background:#f2f1ee}
+/* chizma varagʻi tunda ham oq: ustidagi tugmalar kunduzgi rangda qoladi */
+html.sodda[data-theme=dark] #ks .ws main .card:has(>svg)>div{--ink:#141414;--ink-2:#3f3d39;--muted:#6b6965;--faint:#a5a29b;--fill:#ecebe8;--surface:#fff;--sd-l:rgba(20,20,20,.16);--sd-l2:rgba(20,20,20,.42);--ks-clay:#c9cff6;--ks-ink:#252f8c;color:#141414}
+html.sodda[data-theme=dark] #ks .ws main .card:has(>svg)>div .btn{color:#141414}
+}
+@media (min-width:761px){
+/* Joyshunos */
+html.sodda #joy{--top-y:var(--sd-h);--jl:336px}
+html.sodda.top-ah #joy{--top-y:0px}html.sodda.top-ah.top-ah-show #joy{--top-y:var(--sd-h)}
+html.sodda.top-ah #joy .eko{transform:translateY(-100%)}html.sodda.top-ah.top-ah-show #joy .eko{transform:none}
+html.sodda #joy .joy-lp.rail{left:0;top:var(--top-y);bottom:0;gap:0;align-items:stretch;border-radius:0}
+html.sodda #joy .joy-rail{padding:10px 6px;border-radius:0;background:var(--bg);box-shadow:none;border-right:1px solid var(--sd-l)}
+html.sodda #joy .joy-rail .jr .n{display:none}html.sodda #joy .joy-rail .jr b{text-transform:none;font-size:10.5px;font-weight:500;letter-spacing:0;overflow:visible;text-overflow:clip}
+html.sodda #joy .joy-rail .jr[aria-pressed=true]{box-shadow:none}html.sodda #joy .joy-gl{text-transform:none;letter-spacing:0;font-size:12.5px}
+html.sodda #joy .jv-btn,html.sodda #joy .jv-btn:hover,html.sodda #joy .jv-btn[aria-expanded=true]{background:transparent;padding-left:0}html.sodda #joy .jv-body{padding:2px 0 4px;border-radius:0;background:transparent}html.sodda #joy .jv-st{grid-auto-columns:auto}
+html.sodda #joy .joy-fly{width:272px;max-height:none;padding:16px;border-radius:0;background:var(--sd-qo);box-shadow:none;border-right:1px solid var(--sd-l)}
+html.sodda #joy .joy-rp{top:calc(var(--top-y) + 12px)}
+html.sodda #joy .joy-card,html.sodda #joy .joy-tabs,html.sodda #joy .joy-base,html.sodda #joy .joy-mtools .tb,html.sodda #joy .joy-legend{border-radius:12px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sodda #joy:has(.joy-fly:not([hidden])) .joy-mtools{left:calc(var(--jl) + 12px)}html.sodda #joy:not(:has(.joy-fly:not([hidden]))) .joy-mtools{left:76px}
+html.sodda #joy .joy-pass{left:calc(50% + var(--jl) / 2)}html.sodda #joy .joy-pass .t-small,html.sodda #joy .joy-pass .ttl .r{display:none}html.sodda #joy .joy-pass .seg{display:flex;flex:none}html.sodda #joy .joy-pass .seg button{white-space:nowrap}
+/* Bogʻshunos */
+html.sodda #bg .rail{left:0;top:var(--sd-h);bottom:0;width:56px;max-height:none;padding:12px 6px;gap:4px;border-radius:0;background:var(--bg);box-shadow:none}
+html.sodda #bg .rail .rb .n{display:none}
+html.sodda #bg .panel.sp{left:56px;top:var(--sd-h);bottom:0;width:336px;border-radius:0;background:var(--sd-qo);box-shadow:none;border-left:1px solid var(--sd-l);border-right:1px solid var(--sd-l);animation:none}
+html.sodda #bg .panel.sp>header{padding:20px 24px 12px}html.sodda #bg .panel.sp>header h2{margin:12px 0 4px;font-size:30px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+html.sodda #bg .panel.sp>.sp-body{padding:4px 24px 16px}html.sodda #bg .panel.sp>footer{padding:12px 24px 16px;border-top:1px solid var(--sd-l)}
+html.sodda #bg .mapctl{top:calc(var(--sd-h) + 12px)}html.sodda #bg .bg-status{top:calc(var(--sd-h) + 12px)}
+html.sodda #bg .bg-toolsw{left:calc(56px + 336px + 16px)}
+html.sodda #bg .glassbar:not(#bgTop),html.sodda #bg .maplegend{border-radius:12px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l)}
+/* Render */
+html.sodda #ren .rs-body{top:calc(var(--sd-h) + 12px)}html.sodda #ren .ren-body,html.sodda #ren .ren-vb{top:calc(var(--sd-h) + 12px)}
+html.sodda #ren .rs-card{border-radius:12px;background:transparent;box-shadow:none}html.sodda #ren .rs-card .im{border-radius:12px;overflow:hidden}
+html.sodda #ren .rs-card .tx{padding-left:0;padding-right:0}html.sodda #ren .rs-card .tg{display:none}
+html.sodda #ren .rs-cmp{border-radius:16px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l)}
+html.sodda #ren .rs-chip{background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda #ren .rs-chip:hover{background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l2)}
+/* Binokor */
+html.sodda[data-sd=bin] body>header{margin:0;height:var(--sd-h);padding:0 12px;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--sd-l)}
+html.sodda[data-sd=bin] :is(#m-model,#m-param,#m-chizma){gap:0;padding:0}
+html.sodda[data-sd=bin] #m-model{grid-template-columns:52px minmax(0,1fr) 304px!important;grid-template-rows:44px minmax(0,1fr)!important}
+html.sodda[data-sd=bin] :is(#m-model,#m-param,#m-chizma)>:is(.infobar,.toolbox,.pals,.gwrap,.chst){border-radius:0;box-shadow:none}
+html.sodda[data-sd=bin] :is(#m-model,#m-param,#m-chizma)>.infobar{background:var(--bg);border-bottom:1px solid var(--sd-l)}
+html.sodda[data-sd=bin] :is(#m-model,#m-param,#m-chizma)>.infobar .ttl{height:28px;padding:0 10px 0 4px;background:transparent}
+html.sodda[data-sd=bin] #m-model>.toolbox{padding:8px 6px;background:var(--bg);border-right:1px solid var(--sd-l)}
+html.sodda[data-sd=bin] :is(#m-model,#m-param,#m-chizma)>.pals{background:var(--sd-qo);border-left:1px solid var(--sd-l)!important}
+html.sodda[data-sd=bin] #m-chizma>.pals:first-of-type{border-left:0!important;border-right:1px solid var(--sd-l)!important}
+html.sodda[data-sd=bin] #m-model>.center{gap:0}
+html.sodda[data-sd=bin] #m-model .stage{border-radius:0}
+html.sodda[data-sd=bin] .center>.vtabs{align-self:stretch;width:auto;max-width:none;height:40px;padding:0 8px;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--sd-l);align-items:center}
+html.sodda[data-sd=bin] .vtabs .vt{height:28px;padding:0 10px;border-radius:8px}html.sodda[data-sd=bin] .vtabs .vt.on{background:var(--fill);box-shadow:none}
+html.sodda[data-sd=bin] .lab-edit{right:8px;top:4px;height:32px;padding:0;background:transparent;box-shadow:none}
+html.sodda[data-sd=bin] header .seg button.on{background:var(--fill);box-shadow:none}
+html.sodda[data-sd=bin]:not(.izohli) :is(#stat,#m-param .qo){display:none}html.sodda[data-sd=bin] .ng{text-transform:none!important;letter-spacing:0!important}
+html.sodda[data-sd=bin] #vz .btn,html.sodda[data-sd=bin] #vz .btn:hover{background:transparent;box-shadow:none}
+html.sodda[data-sd=bin] #m-model .qo{height:36px;border-radius:0;background:var(--sd-qo);box-shadow:none;border-top:1px solid var(--sd-l)}
+html.sodda[data-sd=bin] #vz{box-shadow:0 0 0 1px var(--sd-l)!important}
+/* Dizayn-kod */
+html.sodda[data-sd=dk] body.dk .page{padding:14px 20px 0}
+html.sodda[data-sd=dk] body.dk .wrap{gap:0;margin:0 -20px;border-top:1px solid var(--sd-l);height:calc(100vh - var(--sd-h) - 58px)!important}
+html.sodda[data-sd=dk] body.dk .stage,html.sodda[data-sd=dk] body.dk .card{border-radius:0;box-shadow:none}
+html.sodda[data-sd=dk] body.dk .card{background:var(--sd-qo);border-left:1px solid var(--sd-l);padding:18px 20px}
+html.sodda[data-sd=dk] body.dk ol.steps{background:transparent;padding:0}
+html.sodda[data-sd=dk] .dkw-lead.sd-iz+*{margin-top:16px}
+/* Yershunos */
+@media (min-width:821px){html.sodda[data-sd=ys] .top{top:0;left:0;right:0;height:var(--sd-h);padding:0 12px;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--sd-l)}
+html.sodda[data-sd=ys] .rail{left:0;top:var(--sd-h);bottom:0;border-radius:0;background:var(--bg);box-shadow:none;border-right:1px solid var(--sd-l)}
+html.sodda[data-sd=ys] .panel{left:60px;top:var(--sd-h);bottom:0;border-radius:0;box-shadow:none;border-right:1px solid var(--sd-l)}}
+@media (max-width:820px){html.sodda[data-sd=ys] :is(.top,.rail,.panel){box-shadow:0 0 0 1px var(--sd-l)}}
+html.sodda[data-sd=ys] .panel>header{padding:20px 20px 12px;border-bottom:0}html.sodda[data-sd=ys] .panel h2{font-size:26px;line-height:30px;letter-spacing:-.02em}
+html.sodda[data-sd=ys] :is(.acc,.acc[open]){border-radius:0;background:transparent;box-shadow:none;border-top:1px solid var(--sd-l)}html.sodda[data-sd=ys] .pbody{padding:0 20px 16px;gap:0}html.sodda[data-sd=ys] .acc>summary{padding:10px 0}html.sodda[data-sd=ys] .ab{padding:0 0 14px}
+html.sodda[data-sd=ys] :is(.kpibar,.mc,.maplibregl-ctrl-group){border-radius:12px!important;box-shadow:0 0 0 1px var(--sd-l)!important}
+html.sodda[data-sd=ys] .mapctl{top:calc(var(--sd-h) + 12px)}
+}
+/* Yershunos kunduzgi / tungi foni body.stil da */
+html.sodda[data-sd=ys]{--sd-l:rgba(150,205,225,.16);--sd-l2:rgba(150,205,225,.5)}html.sodda[data-sd=ys] body.stil{--sd-l:rgba(20,60,75,.16);--sd-l2:rgba(20,60,75,.46)}
+html.sodda[data-sd=ys] #uzj{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda[data-sd=ys] #uzj:hover{box-shadow:inset 0 0 0 1px var(--sd-l2)}
+html.sodda[data-sd=ys] .seg button.on{background:var(--fill);color:var(--ink);box-shadow:none}
+html.sodda .joy-place .t-small,html.sodda[data-sd=ys] .place span{display:none}
+/* ——— menyular va oynalar: soya, qora parda va kulrang quti oʻrniga bitta chiziq va qogʻoz ——— */
+html.sodda{--sh-pop:0 0 0 1px var(--sd-l)}
+html.sodda :is(.ap,.rkw,.ksw,.tf,.alb-back,.kd,.chzs-back,.bg-ov,.ls-ov,.modal,.asmgr){background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sodda :is(.ap-box,.kd-box,.set-box,.chzs,.ksw-card,.bg-box,.ls-box){border-radius:18px!important;box-shadow:0 0 0 1px var(--sd-l)}html.sodda .pop{border-radius:14px}
+html.sodda .pop:has(>.menu-col){width:max-content;min-width:232px;max-width:320px;padding:8px}html.sodda :is(.menu-col,.um-col) .mi{padding:9px 10px}html.sodda .menu-col{min-width:0;padding:0}
+html.sodda .ib.popbtn[aria-expanded=true],html.sodda .ib.popbtn[aria-expanded=true]:hover{background:var(--ink);color:var(--surface)}
+html.sodda :is(.ap-head h2,.kd-box h2,.set-head h2){font-size:24px;font-weight:700;letter-spacing:-.02em}
+html.sodda .ap-pre .lb{display:none}html.sodda .ap-fill{padding:0;background:transparent}html.sodda .ap-seg{padding:0;background:transparent}html.sodda .ap-seg button{border-radius:8px;color:var(--muted)}html.sodda .ap-seg button:hover{background:transparent;color:var(--ink)}html.sodda .ap-seg button[aria-checked=true]{background:var(--ink);color:var(--surface)}
+html.sodda .ap-groups{padding:0 12px 0 0;border-radius:0;background:transparent;border-right:1px solid var(--sd-l)}html.sodda .ap-g[aria-current=true]{background:var(--fill)}html.sodda :is(.ap-foot,.set-head){border-color:var(--sd-l)}
+html.sodda .kd-x{border-radius:10px;background:transparent}html.sodda .kd-x:hover{background:var(--fill)}
+html.sodda .set-nav{background:transparent;border-color:var(--sd-l)}html.sodda .set-row{border-color:var(--sd-l)}html.sodda .set-langs button[aria-pressed=true],html.sodda .set-langs button[aria-pressed=true]:hover{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}html.sodda .set-list{border-radius:0;background:transparent}html.sodda .set-li{padding:10px 0;border-color:var(--sd-l)}html.sodda :is(.set-langs button,.tb-pack,.tb-prov){border-color:var(--sd-l);background:transparent;border-radius:10px}
+/* faol belgi ustiga borilganda oq fonda yoʻqolib qolmasin */
+html.sodda :is(.app .rail,.ch-tools,.ch-strip,.sh-tools,.tb) .rb:is([aria-current=step],[aria-pressed=true]):hover{background:var(--ink);color:var(--surface)}
+/* Varaqlar oynasi */
+@media (min-width:761px) and (max-height:640px){html.sodda .gx.sh .sh-head{flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px}html.sodda .gx.sh .sh-head .sp-step{order:2;width:112px}html.sodda .gx.sh .sh-head h2{font-size:17px}html.sodda .gx.sh .sh-scroll{padding:0 14px 10px}html.sodda .gx.sh .sh-foot{padding:8px 14px}html.sodda .gx.sh .sh-foot .btn{height:32px}html.sodda .gx.sh .gx-kinds .tile{min-height:36px}}
+/* ensiz roʻyxatda «Albom tarkibi» faqat belgi boʻlib qoladi (saytda matni chetidan chiqib ketardi) */
+@media (max-width:1180px){html.sodda .gx.sh .sh-list>.btn{font-size:0;gap:0;padding:0;justify-content:center}html.sodda .gx.sh .sh-list>.btn span{display:none}html.sodda .gx.sh .sh-info{font-size:0}}
+@media (min-width:761px){
+html.sodda .gx.sh .sh-top{top:0;left:0;right:0;height:var(--sd-h);padding:0 12px 0 8px;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}html.sodda .gx.sh .sh-top .brand{display:none}
+html.sodda .gx.sh .sh-body{inset:var(--sd-h) 0 0 0;gap:0}html.sodda .gx.sh :is(.sh-list,.sh-side){border-radius:0;background:var(--sd-qo);box-shadow:none;border-right:1px solid var(--sd-l)}
+html.sodda .gx.sh .sh-items{gap:2px}html.sodda .gx.sh .sh-item{border-radius:10px;padding:8px 10px}html.sodda .gx.sh .sh-item:not([aria-selected=true]){background:transparent}html.sodda .gx.sh .sh-item:not([aria-selected=true]):hover{background:var(--fill)}
+html.sodda .gx.sh .sh-main{border-radius:0;padding-bottom:49px;box-sizing:border-box}html.sodda .gx.sh .sh-info{top:12px;padding:0;background:transparent;box-shadow:none;color:var(--muted);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sodda .gx.sh .sh-tools{left:0;right:0;bottom:0;transform:none;justify-content:center;height:49px;box-sizing:border-box;padding:0 12px;border-radius:0;background:var(--sd-qo);box-shadow:none;border-top:1px solid var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}html.sodda .gx.sh .sh-tools .rb{width:36px;height:36px;border-radius:10px}html.sodda .gx.sh .sh-tools .sepv{width:1px;background:var(--sd-l)}
+html.sodda .gx.sh .gx-kinds .tile{min-height:44px;justify-content:center;padding:6px 12px}html.sodda .gx.sh .sh-side{padding:0;gap:0}html.sodda .gx.sh .sh-head{padding:18px 20px 14px;gap:10px}html.sodda .gx.sh .sh-head h2{margin:0}html.sodda .gx.sh .sh-scroll{padding:0 20px 16px}html.sodda .gx.sh .sh-foot{padding:12px 20px}html.sodda .gx.sh .sh-foot{border-top:1px solid var(--sd-l)}
+}
+/* ——— ochilish sahifalari («Loyihalar»): chapda nom, bitta tugma va loyihalar; oʻngda bosh sahifadagi jonli chizma ———
+   .pw — Koʻchasoz, Joyshunos, Bogʻshunos, Render, Chizmadon · .bkp — Binokor · #dkWin — Dizayn-kod · .home2 — hamma loyihalar.
+   Desktop boshlash ekrani (#launcher, .dl-main.home2) — egasi tanlagan alohida maket, unga tegilmaydi: shuning uchun :where(.home) */
+html.sodda :is(.pw,.bkp),html.sodda body:has(.home2:where(.home)){background-color:var(--bg);background-image:none}
+html.sodda :is(.pw-in,.bkp-in,.home.home2),html.sodda #dkWin .dkw-in{box-sizing:border-box;max-width:none;width:54%;min-height:100%;margin:0;padding:0 56px 48px;display:flex;flex-direction:column;gap:0}
+html.sodda #dkWin{padding-top:var(--sd-h)}html.sodda .home.home2{min-height:100vh}
+html.sodda :is(.pw-bar,.bkp-bar,.home2:where(.home) .home-bar){position:static;height:52px;flex:none;margin:0 -44px;padding:0;gap:8px;border:0;border-radius:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sodda :is(.pw-bar,.home2:where(.home) .home-bar)::after,html.sodda :is(.pw .svcbadge,.bkp-badge,.home2:where(.home) .home-svc,.bkp-empty,.home2:where(.home) .empty:not(#projNone)),html.sodda #dkWin .dkw-empty{display:none}
+html.sodda :is(#pwHome,#bkpHome,.home2:where(.home) .home-bar>a.btn),html.sodda :is(#pwHome,#bkpHome,.home2:where(.home) .home-bar>a.btn):hover{padding:0 12px;background:transparent;box-shadow:none;color:var(--muted,#6b6965);font-weight:500}html.sodda :is(#pwHome,#bkpHome,.home2:where(.home) .home-bar>a.btn):hover{color:var(--ink)}
+html.sodda :is(.pw,.bkp,.home2:where(.home),#dkWin) h1{margin:clamp(40px,15vh,150px) 0 0;font-size:clamp(44px,5.2vw,84px);line-height:1;font-weight:700;letter-spacing:-.045em}html.sodda :is(.pw h1 .sub,.bkp h1 span,.home2:where(.home) h1 .h1-sub){display:none}
+html.sodda :is(.pw-act,.home2:where(.home) h1~.row:not(#cloudBar,#projTools)){margin:32px 0 0;gap:10px!important}html.sodda .bkp #bkpNew,html.sodda #dkWin .dkw-new{align-self:flex-start;margin:32px 0 0}
+html.sodda :is(.pw-act .btn-primary,.bkp #bkpNew,.home2:where(.home) h1~.row .btn-lg),html.sodda #dkWin .dkw-new{height:48px;padding:0 24px 0 20px;border-radius:14px;font-size:15px;outline-offset:3px}
+html.sodda :is(.pw-act .btn-primary,.bkp #bkpNew),html.sodda #dkWin .dkw-new{background:var(--ink);color:var(--surface,#fff)}
+html.sodda :is(#bkpNew,#dkWin .dkw-new){display:inline-flex;align-items:center;gap:8px}
+html:not(.sd-kb) :is(#pwNew,#bkpNew):focus-visible{outline:0;box-shadow:none}
+html.sodda :is(.pw-grid,.bkp-grid,.home2:where(.home) .cards),html.sodda #dkWin .dkw-grid{margin-top:48px!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px 20px}
+html.sodda :is(.pw-card,.bkp-card,.home2:where(.home) .card),html.sodda :is(.pw-card,.bkp-card,.home2:where(.home) .card):hover,html.sodda #dkWin .dkw-card{position:relative;gap:3px;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;transform:none}
+html.sodda :is(.pw-card,.bkp-card,.home2:where(.home) .card)>*:not(.pw-th,.bkp-th,.bkp-act,.thumb,.pw-del,.card-more){margin-left:0;margin-right:0;padding:0}html.sodda #dkWin .dkw-card :is(b,.dkw-t){padding:0}
+html.sodda :is(.pw-th,.bkp-th,.home2:where(.home) .card .thumb),html.sodda #dkWin .dkw-th{height:112px;margin:0 0 10px!important;border:0;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--sd-l);transition:box-shadow .2s}
+html.sodda .home2:where(.home) .card .thumb{background-color:transparent;background-image:none}
+html.sodda :is(.pw-card:hover .pw-th,.bkp-card:hover .bkp-th,.home2:where(.home) .card:hover .thumb),html.sodda #dkWin .dkw-card:hover .dkw-th{box-shadow:0 0 0 1.5px var(--ink)}
+html.sodda :is(.pw-card.cur,.bkp-card.cur){box-shadow:none}html.sodda :is(.pw-card.cur .pw-th,.bkp-card.cur .bkp-th){box-shadow:0 0 0 2px var(--ink)}
+html.sodda .pw-card .pw-del{position:absolute;right:6px;top:78px;margin:0;width:28px;height:28px;padding:0;justify-content:center;border-radius:8px;font-size:0;background:var(--surface)!important;opacity:0;transition:opacity .15s}html.sodda .pw-card:is(:hover,:focus-within) .pw-del{opacity:1}
+html.sodda .bkp-act{right:6px;top:78px;bottom:auto}html.sodda .bkp-act button{width:28px;height:28px;background:var(--surface,#fff)}html.sodda .bkp-card b{padding-right:0}
+html.sodda .home2:where(.home) .card .card-more{right:6px;top:6px;border-radius:8px;box-shadow:none;opacity:0;transition:opacity .15s}html.sodda .home2:where(.home) .card:is(:hover,:focus-within,.more-on) .card-more{opacity:1}
+html.sodda :is(.pw,.bkp) :is(.meta,.bkp-t){font-size:12px;color:var(--muted,#6b6965)}
+html.sodda :is(.pw h1,.pw-act,.bkp h1,.bkp #bkpNew,#dkWin h1,#dkWin .dkw-new){animation:sd-kir .6s cubic-bezier(.16,1,.3,1) both}html.sodda :is(.pw-act,.bkp #bkpNew,#dkWin .dkw-new){animation-delay:.08s}
+@keyframes sd-kir{from{opacity:0;transform:translateY(18px)}}
+.sd-jonli{position:fixed;z-index:0;left:54%;right:0;top:0;bottom:0;border-left:1px solid var(--sd-l,rgba(20,20,20,.13));overflow:hidden}#dkWin .sd-jonli{top:var(--sd-h)}
+.sd-jonli .xk,.sd-jonli .xf{position:absolute;inset:0;display:block}.sd-jonli canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media (max-width:900px){.sd-jonli{left:0;bottom:auto;height:34vh;border-left:0;border-bottom:1px solid var(--sd-l,rgba(20,20,20,.13))}html.sodda :is(.pw-in,.bkp-in,.home.home2),html.sodda #dkWin .dkw-in{width:auto;padding:0 24px 48px}html.sodda :is(.pw-bar,.bkp-bar,.home2:where(.home) .home-bar){position:relative;z-index:1;margin:0 -14px calc(34vh - 40px)}html.sodda :is(.pw,.bkp,.home2:where(.home)) h1{margin-top:0}html.sodda #dkWin h1{margin-top:calc(34vh + 24px)}}
+@media (max-height:640px) and (min-width:901px){html.sodda :is(.pw,.bkp,.home2:where(.home),#dkWin) h1{margin-top:28px;font-size:52px}html.sodda :is(.pw-act,.bkp #bkpNew,.home2:where(.home) h1~.row:not(#cloudBar,#projTools)),html.sodda #dkWin .dkw-new{margin-top:22px}html.sodda :is(.pw-grid,.bkp-grid,.home2:where(.home) .cards),html.sodda #dkWin .dkw-grid{margin-top:32px!important}}
+@media (prefers-reduced-motion:reduce){html.sodda :is(.pw h1,.pw-act,.bkp h1,.bkp #bkpNew,#dkWin h1,#dkWin .dkw-new){animation:none}}
+
+/* ——— ichki koʻrinishlar ——— */
+@media (min-width:761px){
+/* Joyshunos: aksonometriya va koʻcha tahlili — panel xarita rejimidagidek chetga yopishgan */
+html.sodda #joy .joy-axl,html.sodda #joy.an-kocha .joy-lp:not(.rail){left:0;top:var(--top-y);bottom:0;width:300px;max-height:none;padding:16px;border-radius:0;background:var(--sd-qo);box-shadow:none;border-right:1px solid var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sodda #joy .joy-axl{gap:8px}html.sodda #joy .joy-axl .ttl{margin-top:0}
+html.sodda #joy .joy-notes{top:calc(var(--top-y) + 12px);border-radius:12px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}html.sodda #joy .joy-notes .ttl{text-transform:none;letter-spacing:0;font-weight:700}
+html.sodda #joy .joy-time{left:300px;right:0;bottom:0;transform:none;justify-content:center;height:49px;box-sizing:border-box;max-width:none;padding:0 12px;border-radius:0;background:var(--sd-qo);box-shadow:none;border-top:1px solid var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}html.sodda #joy .joy-time .icon-btn{width:28px;height:28px;padding:0;flex:none;font-size:16px}html.sodda #joy .joy-time .vr{width:1px;background:var(--sd-l)}
+@media (min-width:761px) and (max-width:1240px){html.sodda #joy .joy-time{gap:6px;padding:0 8px}html.sodda #joy .joy-time>.t-small{display:none}html.sodda #joy .joy-time .seg{width:auto;flex:none}html.sodda #joy .joy-time .seg button{padding:0 8px}html.sodda #joy .joy-time .range{flex:1 1 60px;width:60px;min-width:50px}html.sodda #joy .joy-time .btn-sm:not(.icon-btn){padding:0 9px}}
+html.sodda #joy .joy-axo:has(.joy-axmsg:not([hidden])) canvas{opacity:0}
+html.sodda #joy.an-kocha .joy-mtools{left:312px!important}
+/* Chizmadon oynasi: sarlavha va ikki panel chetga yopishgan, asboblar, masshtab va sahifa raqami pastda bitta qatorda; varaq ortida naqsh yoʻq */
+html.sodda .gx.ch{background:var(--bg)}html.sodda .gx.ch>.nq{display:none}
+html.sodda .gx.ch .ch-top{top:0;left:0;right:0;height:var(--sd-h);padding:0 12px 0 8px;gap:8px;border-radius:0;background:var(--bg);box-shadow:none;border-bottom:1px solid var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sodda .gx.ch .ch-top .brand{display:none}html.sodda .gx.ch #chProj,html.sodda .gx.ch #chProj:hover{background:transparent;box-shadow:none;color:var(--muted);font-weight:500}html.sodda .gx.ch #chProj:hover{color:var(--ink)}
+html.sodda .gx.ch .ch-badge{padding:0;background:transparent;font-size:13px;font-weight:600;color:var(--ink)}html.sodda .gx.ch #chSave{background:transparent;padding:0 4px;color:var(--muted);font-weight:500}
+html.sodda .gx.ch .ch-title{border-radius:8px}html.sodda .gx.ch .ch-top :is(#chCheck,#chDl){height:32px;border-radius:10px}
+html.sodda .gx.ch .ch-body{inset:var(--sd-h) 0 0 0}html.sodda .gx.ch .ch-view,html.sodda .gx.ch .ch-allv{border-radius:0}
+html.sodda .gx.ch .ch-panel{width:var(--chp);border-radius:0;background:var(--sd-qo);box-shadow:none}html.sodda .gx.ch{--chp:300px}
+html.sodda .gx.ch .ch-left{border-right:1px solid var(--sd-l)}html.sodda .gx.ch .ch-right{border-left:1px solid var(--sd-l)}
+html.sodda .gx.ch.l-open .ch-vwrap{left:var(--chp)}html.sodda .gx.ch.r-open .ch-vwrap{right:var(--chp)}html.sodda .gx.ch:not(.l-open) .ch-vwrap{left:49px}html.sodda .gx.ch:not(.r-open) .ch-vwrap{right:49px}
+html.sodda .gx.ch .ch-strip{bottom:0;padding:8px 4px;border-radius:0;background:var(--bg);box-shadow:none}html.sodda .gx.ch .ch-strip-l{border-right:1px solid var(--sd-l)}html.sodda .gx.ch .ch-strip-r{border-left:1px solid var(--sd-l)}
+html.sodda .gx.ch .ch-left.float{left:49px}html.sodda .gx.ch .ch-right.float{right:49px}
+html.sodda .gx.ch .ch-ph{padding:14px 12px 10px 20px}html.sodda .gx.ch .ch-pt{padding-left:0;font-size:20px;font-weight:700;letter-spacing:-.02em}html.sodda .gx.ch .ch-right .ch-scroll{padding:2px 20px 16px}html.sodda .gx.ch .ch-left .ch-scroll{padding:2px 12px 8px}
+html.sodda .gx.ch .ch-srow{border-radius:10px}html.sodda .gx.ch .ch-sfoot{padding:12px;border-top:1px solid var(--sd-l)}html.sodda .gx.ch .ch-sfoot .btn{height:36px}
+html.sodda .gx.ch .glabel{padding-left:0}html.sodda .gx.ch .ch-dets,html.sodda .gx.ch .ch-det{border-color:var(--sd-l)}
+html.sodda .gx.ch .ch-view{bottom:49px}html.sodda .gx.ch .ch-vwrap::after{content:'';position:absolute;left:0;right:0;bottom:0;height:49px;box-sizing:border-box;background:var(--sd-qo);border-top:1px solid var(--sd-l)}
+html.sodda .gx.ch :is(.ch-zoom,.ch-pnav,.ch-tools){top:auto;bottom:0;height:48px;padding:0;border-radius:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}html.sodda .gx.ch .ch-zoom{left:12px}html.sodda .gx.ch .ch-pnav{right:12px}html.sodda .gx.ch .ch-tools{gap:2px}
+html.sodda .gx.ch :is(.ch-zoom,.ch-pnav) .btn{height:32px;font-weight:500}html.sodda .gx.ch :is(.ch-tools,.ch-strip) .rb{border-radius:10px}html.sodda .gx.ch .ch-tools .sepv{width:1px;background:var(--sd-l)}
+html.sodda .gx.ch :is(.ch-slotbar,.ch-selbar,.ch-crophint){border-radius:12px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* kirish oynasi va «Albom tarkibi» */
+html.sodda :is(.ch-start,.ch-tk-back){background:color-mix(in srgb,var(--bg) 84%,transparent)}
+html.sodda .ch-start .ch-stbox,html.sodda .ch-tk{border-radius:18px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l)}html.sodda .ch-start .ch-stbox{padding:20px 24px 16px}html.sodda .ch-sttop b{font-size:24px;letter-spacing:-.02em}html.sodda .ch-sttop #chStClose{margin-left:auto}
+html.sodda .ch-start .ch-stbody{gap:32px}html.sodda .ch-start .ch-stf,html.sodda .ch-tk-f{background:var(--sd-qo);box-shadow:none;border-top:1px solid var(--sd-l)}html.sodda .ch-start .ch-stf{padding:14px 0 0;margin:0}
+html.sodda .ch-stl .group,html.sodda .ch-stgs .group{background:transparent;box-shadow:none;border-radius:0;padding-left:0;padding-right:0}html.sodda .ch-stgs{gap:0}html.sodda .ch-stgs .ch-stg{border-top:1px solid var(--sd-l)}html.sodda .ch-stgs .ch-stg:last-child{border-bottom:1px solid var(--sd-l)}html.sodda .ch-stg-ck{width:30px;justify-items:start}html.sodda .ch-stg>.ch-ck{padding-left:30px}
+html.sodda .ch-lv{min-height:36px;padding:0 12px;justify-content:center;border:0;border-radius:10px;background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda.izohli .ch-lv{min-height:48px}html.sodda .ch-lv:hover{background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l2)}html.sodda .ch-lv[aria-checked=true]{background:var(--ink);box-shadow:none}
+html.sodda .ch-famt,html.sodda .ch-famt:hover,html.sodda .ch-famt[aria-pressed=true]{padding:0;border-radius:0;background:transparent;box-shadow:none}html.sodda .ch-famt .ft{height:96px;border-radius:12px;background:transparent;box-shadow:0 0 0 1px var(--sd-l);transition:box-shadow .2s}html.sodda .ch-famt .ft svg{box-shadow:0 0 0 1px var(--sd-l)}
+html.sodda .ch-famt:hover .ft{box-shadow:0 0 0 1px var(--sd-l2)}html.sodda .ch-famt[aria-pressed=true] .ft{box-shadow:0 0 0 2px var(--ink)}html.sodda .ch-fams{gap:18px 16px;padding:2px}
+html.sodda button.chip:not([aria-pressed=true]){background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda button.chip:not([aria-pressed=true]):hover{background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l2)}
+@media (max-width:1180px),(max-height:640px){html.sodda .gx.ch{--chp:264px}html.sodda .gx.ch .ch-ph{padding:8px 8px 6px 14px}html.sodda .gx.ch .ch-pt{font-size:17px}html.sodda .gx.ch .ch-right .ch-scroll{padding:2px 14px 12px}html.sodda .gx.ch .ch-sfoot{padding:8px}html.sodda .gx.ch .ch-sfoot .btn{height:32px}html.sodda .ch-start .ch-stbox{padding:12px 18px}html.sodda .ch-sttop b{font-size:18px}html.sodda .ch-start .ch-stf{padding-top:10px}}
+/* Dizayn-kod qadamlari */
+html.sodda[data-sd=dk] body.dk ol.steps{gap:18px;height:44px}
+html.sodda[data-sd=dk] body.dk ol.steps :is(button,a){height:100%;padding:0;gap:7px;border-radius:0;background:transparent;box-shadow:none;font-weight:500}
+html.sodda[data-sd=dk] body.dk ol.steps button[aria-current=step]{font-weight:600;box-shadow:inset 0 -2px 0 rgb(var(--dk))}
+html.sodda[data-sd=dk] body.dk ol.steps .n,html.sodda[data-sd=dk] body.dk ol.steps button[aria-current=step] .n{width:auto;height:auto;background:transparent;color:inherit}
+html.sodda[data-sd=dk] body.dk:has(#card) .nq{display:none}
+html.sodda[data-sd=dk] body.dk .page button:not(.primary,:is(.types button),:is(.zoombar button),:is(ol.steps button),:is(.prob button)),html.sodda[data-sd=dk] body.dk .types button:not([aria-pressed=true]){background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}
+html.sodda[data-sd=dk] body.dk .page button:not(.primary,:is(.types button),:is(.zoombar button),:is(ol.steps button),:is(.prob button)):hover:not(:disabled),html.sodda[data-sd=dk] body.dk .types button:not([aria-pressed=true]):hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--sd-l2)}
+html.sodda[data-sd=dk] body.dk .page button.primary{box-shadow:none}
+html.sodda[data-sd=dk] body.dk #card :is(select,input:not([type=checkbox],[type=range],[type=file],[type=color])){background-color:transparent!important;box-shadow:inset 0 0 0 1px var(--sd-l);border:0}
+html.sodda[data-sd=dk] body.dk .drop{position:relative;padding:26px 12px;border:1px dashed var(--sd-l2);border-radius:14px;background:transparent;cursor:pointer;transition:border-color .2s,color .2s}html.sodda[data-sd=dk] body.dk .drop:hover{border-color:rgb(var(--dk));color:var(--ink)}
+html.sodda[data-sd=dk] body.dk .drop b{font-size:15px}html.sodda[data-sd=dk] body.dk .drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+html.sodda[data-sd=dk] body.dk .zoombar{border-radius:12px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sodda[data-sd=dk] body.dk .prob{box-shadow:0 0 0 1px var(--sd-l)}html.sodda[data-sd=dk] body.dk .dims{background:transparent;padding:0}
+/* Binokor: jadvallar va parametrik */
+html.sodda[data-sd=bin] :is(#m-chizma,#m-param)>.infobar .ttl{display:none}
+html.sodda[data-sd=bin] body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea):not(#title,.tl){background-color:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda[data-sd=bin] body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea):not(#title,.tl):hover{box-shadow:inset 0 0 0 1px var(--sd-l2)}
+html.sodda[data-sd=bin] .sd-nom{flex:1 0 100%;margin:12px 0 0;font-size:12.5px;color:var(--muted,#6b6965)}
+html.sodda[data-sd=bin] #m-jadval{padding:0}html.sodda[data-sd=bin] #m-jadval .full>.card{border-radius:0;box-shadow:none;border:0;background:var(--bg)}
+}
+/* Koʻchasoz · Tarmoq (tarmoq.html): suzuvchi panellar oʻrniga yuqorida bitta qator, pastda andozalar va asboblar tasmasi */
+html.sodda[data-sd=kt]{--bg:#f2f1ec;--ink:#141414;--muted:#6b6965;--surface:#fff;--fill:#ecebe8}
+@media (min-width:761px){
+html.sodda[data-sd=kt] .kt-pn{border-radius:14px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l)}
+html.sodda[data-sd=kt] .kt-top{left:0;right:0;top:0;height:var(--sd-h);padding:0 14px;gap:16px;border-radius:0;background:color-mix(in srgb,var(--bg) 99%,transparent);box-shadow:none;border-bottom:1px solid var(--sd-l)}
+html.sodda[data-sd=kt] .kt-top .lg{font-size:0;gap:0}
+html.sodda[data-sd=kt] .kt-badge{height:auto;padding:0;gap:9px;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);font-size:13px}html.sodda[data-sd=kt] .kt-badge i{width:8px;height:8px;box-shadow:none}
+html.sodda[data-sd=kt] .kt-seg{height:100%;gap:0;padding:0;margin-left:8px;border-radius:0;background:transparent;box-shadow:none}
+html.sodda[data-sd=kt] .kt-seg>*{height:100%;padding:0 12px;border-radius:0;background:transparent;box-shadow:none;color:var(--muted);font-size:13px;font-weight:500}html.sodda[data-sd=kt] .kt-seg>a:hover{color:var(--ink)}
+html.sodda[data-sd=kt] .kt-seg>.on{color:var(--ink);font-weight:600;background:transparent;box-shadow:inset 0 -2px 0 #4c5bd4}html.sodda[data-sd=kt] .kt-seg :is(.kt-mono,.kt-tag){display:none}
+html.sodda[data-sd=kt] .kt-acts{right:0;top:0;height:var(--sd-h);padding:0 12px;gap:4px;border-radius:0;background:transparent;box-shadow:none}
+html.sodda[data-sd=kt] .kt-btn,html.sodda[data-sd=kt] .kt-btn:hover{height:32px;border-radius:10px;background:transparent;box-shadow:none;transform:none;font-weight:500}html.sodda[data-sd=kt] .kt-btn:hover{background:var(--fill)}
+html.sodda[data-sd=kt] :is(.kt-btn.on,.kt-btn.pr,.kt-btn.on:hover){background:#c9cff6;color:#252f8c;font-weight:600}
+html.sodda[data-sd=kt] .kt-card .kt-btn:not(.on,.pr){box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda[data-sd=kt] .kt-card .kt-btn:not(.on,.pr):hover{background:transparent;box-shadow:inset 0 0 0 1px var(--sd-l2)}
+html.sodda[data-sd=kt] .kt-q input,html.sodda[data-sd=kt] .kt-more,html.sodda[data-sd=kt] .kt-card select{height:32px;border-radius:10px;background-color:transparent;box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda[data-sd=kt] .kt-q svg{top:8px}
+html.sodda[data-sd=kt] .kt-hint{top:calc(var(--sd-h) + 12px);max-width:calc(100vw - 48px);border-radius:12px;padding:8px 14px}
+html.sodda[data-sd=kt] .kt-dock{left:0;right:0;bottom:0;transform:none;align-items:stretch;gap:0;background:var(--sd-qo);border-top:1px solid var(--sd-l)}
+html.sodda[data-sd=kt] .kt-tray{max-width:none;padding:8px 12px;border-radius:0;background:transparent;box-shadow:none;border-bottom:1px solid var(--sd-l);justify-content:safe center}
+html.sodda[data-sd=kt] .kt-prof{border-radius:10px}html.sodda[data-sd=kt] .kt-prof:hover{background:var(--fill)}html.sodda[data-sd=kt] :is(.kt-prof.on,.kt-prof.on:hover){background:#c9cff6;box-shadow:none}
+html.sodda[data-sd=kt] .kt-tools{justify-content:center;gap:4px;padding:6px 12px;border-radius:0;background:transparent;box-shadow:none}
+html.sodda[data-sd=kt] .kt-tool{flex-direction:row;gap:8px;width:auto;height:36px;padding:0 14px 0 10px;border-radius:10px;font-size:13px;font-weight:500}html.sodda[data-sd=kt] .kt-tool svg{width:19px;height:19px}html.sodda[data-sd=kt] .kt-tool .k{display:none}
+html.sodda[data-sd=kt] .kt-tool:hover{background:var(--fill)}html.sodda[data-sd=kt] :is(.kt-tool.on,.kt-tool.on:hover){background:#c9cff6;font-weight:600;box-shadow:none}
+html.sodda[data-sd=kt] .kt-sep{margin:8px 4px;background:var(--sd-l)}
+html.sodda[data-sd=kt] .leaflet-control-zoom{border-radius:10px!important;box-shadow:0 0 0 1px var(--sd-l)!important}html.sodda[data-sd=kt] body.kt .leaflet-bottom.leaflet-right{bottom:150px}html.sodda[data-sd=kt] body.kt:has(.kt-tray[hidden]) .leaflet-bottom.leaflet-right{bottom:62px}
+html.sodda[data-sd=kt] body.kt .kssim{left:0!important;top:var(--sd-h)!important;border-radius:0!important;background:var(--sd-qo)!important;box-shadow:0 0 0 1px var(--sd-l)!important}
+html.sodda[data-sd=kt] body.kt :is(.kssim details,.kssim table){box-shadow:inset 0 0 0 1px var(--sd-l);background:transparent}
+html.sodda[data-sd=kt] body.kt :is(.btn,.kssim button:not([data-x])){background:transparent!important;box-shadow:inset 0 0 0 1px var(--sd-l)!important;transform:none!important}
+html.sodda[data-sd=kt] body.kt :is(.btn.primary,.kssim button[data-run]){background:#c9cff6!important;box-shadow:none!important}
+html.sodda[data-sd=kt] body.kt :is(.modal-card,.leaflet-popup-content-wrapper,.leaflet-tooltip){box-shadow:0 0 0 1px var(--sd-l)}html.sodda[data-sd=kt] body.kt .modal{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(242,241,236,.8)}
+html.sodda[data-sd=kt] body.kt :is(.modal kbd,.modal .kbd){box-shadow:inset 0 0 0 1px var(--sd-l)}html.sodda[data-sd=kt] body.kt .tbtn{background:transparent;box-shadow:none}
+html.sodda[data-sd=kt] body.kt .toast{border-radius:12px!important;background:var(--sd-qo)!important;box-shadow:0 0 0 1px var(--sd-l)!important}html.sodda[data-sd=kt] body.kt .toast button{border-radius:8px!important;box-shadow:none}
+html.sodda[data-sd=kt] body.kt #v3d>div:first-child{left:0;right:0;top:0;border-radius:0;background:var(--sd-qo)!important;box-shadow:0 1px 0 var(--sd-l)}
+html.sodda[data-sd=kt] body.kt #kbBtn{bottom:calc(100% - 100px)!important}
+}
+@media (min-width:761px) and (max-width:1280px){html.sodda #ks{--kl:240px;--kr:308px}
+html.sodda[data-sd=bin] #m-chizma>.infobar{gap:8px}html.sodda[data-sd=bin] #m-chizma>.infobar label{font-size:0;gap:0}html.sodda[data-sd=bin] #m-chizma>.infobar label :is(select,input){font-size:12.5px}html.sodda[data-sd=bin] #pName{width:150px!important}
+/* Binokor: tahrir asboblari koʻrinishlar qatoridan pastga tushadi, sarlavhada belgilar qisqaradi */
+html.sodda[data-sd=bin] .lab-edit{top:48px;padding:3px;height:38px;background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l)}
+html.sodda[data-sd=bin] #modes button{padding:0 9px}html.sodda[data-sd=bin] #modes .kic{display:none}html.sodda[data-sd=bin] #menubar button{padding:5px 6px}html.sodda[data-sd=bin] body>header>.sep{display:none}html.sodda[data-sd=bin] body>header .ib{width:30px}}
+@media (min-width:761px) and (max-width:1180px),(min-width:761px) and (max-height:640px){html.sodda #ks{--kl:206px;--kr:262px}html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) aside.panel{padding:12px 14px!important}html.sodda #ks :is(.ws-a,.ws-b,.ws-c,.ws-e) .mtab{padding:0 9px;font-size:12px}}
+@media (min-width:761px) and (max-width:1240px){html.sodda #joy .joy-pass{left:auto;right:12px;transform:none;padding-left:8px}html.sodda #joy .joy-pass .pp{display:none}}
+@media (min-width:761px) and (max-height:640px){html.sodda{--sd-h:40px}html.sodda #ks .ws main .card>svg{position:absolute;left:0;top:34px;width:100%;height:calc(100% - 34px)}html.sodda #ks .ws main .card:has(>svg)>div:first-child{top:5px!important}}
+/* «Fikr bildirish» (Dizayn-kod, Tarmoq): qora doira oʻrniga chiziqli tugma */
+html.sodda #kbBtn.c{width:36px;height:36px;border:0;border-radius:12px;background:var(--sd-qo);color:var(--ink);box-shadow:0 0 0 1px var(--sd-l);opacity:1}html.sodda #kbBtn.c:hover{background:var(--sd-qo);box-shadow:0 0 0 1px var(--sd-l2)}html.sodda[data-sd=dk] #kbBtn.c{right:auto;left:14px}
+
+/* ---------- uzun qadamlar: sarlavha + bitta asosiy raqam, qolgani bosilganda ---------- */
+.sd-yb{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:0;padding:0;border:0;border-top:1px solid var(--sd-l);border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.sd-yb>b{font-size:13.5px;font-weight:600;flex:0 1 auto;min-width:0;line-height:1.25}.sd-yb>i{flex:none;width:6px;height:6px;border-radius:50%;background:#c98a1b}
+.sd-yb>span{flex:1 0 auto;max-width:62%;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink2,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-yb>svg{flex:none;opacity:.55;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .15s}.sd-yb:hover>svg{opacity:1}.sd-yb[aria-expanded=true]>svg{transform:rotate(180deg)}
+:not(.reg)>.sd-yb[aria-expanded=false]~*{display:none!important}.sd-yn,.sd-yb+.row>b:first-child{display:none!important}.sd-yb+.row:not(:has(.chip)){display:none!important}
+:not(.reg)>.sd-yb[aria-expanded=true]~*{animation:sdOch .28s cubic-bezier(.2,.8,.2,1) both}@keyframes sdOch{from{opacity:0;transform:translateY(-6px)}}
+.h-sd-mos[aria-expanded=false]~.sd-mos,.h-sd-na[aria-expanded=false]~.sd-na{display:none!important}
+html.sodda :is(#costRes,#feasRes,#flowRes,#sensRes,#swotRes):has(>.sd-yb){gap:0!important}html.sodda :is(#costRes,#feasRes,#flowRes,#sensRes,#swotRes):has(>.sd-yb[aria-expanded=true]){gap:8px!important;padding-bottom:14px}
+html.sodda :is(#feasRes,#flowRes,#sensRes,#swotRes):has(>.sd-yb),.sd-ys{margin-top:calc(-1*var(--sd-ora,12px))}
+@media (prefers-reduced-motion:reduce){.sd-yb>svg{transition:none}:not(.reg)>.sd-yb[aria-expanded=true]~*{animation:none}}
+/* «sahnada» — qizil matn oʻrniga nishon belgisi qator boshida, bosilsa sahnada koʻrsatadi */
+html.sodda .group.reg:has(.wherechip) .rrow:not(.sd-mos):not(.sd-na)>.li>.k{position:relative;padding-left:26px}
+html.sodda .wherechip{position:absolute;left:-2px;top:-1px;width:20px;height:20px;padding:0;margin:0;overflow:hidden;color:transparent!important;border-radius:0;font-size:0;background:#c0392b;-webkit-mask:var(--sd-nishon) center/17px no-repeat;mask:var(--sd-nishon) center/17px no-repeat;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+html.sodda{--sd-nishon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='6.5'/%3E%3Cpath d='M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4'/%3E%3C/svg%3E")}
+html.sodda[data-theme=dark] .wherechip{background-color:#f08a80}html.sodda .wherechip:hover{transform:scale(1.18)}
+html.sodda #regSeg{display:flex}html.sodda #regSeg button{flex:1 1 auto;padding:0 6px;font-size:12px}
+
+/* tik planshet (800–900): soddalashgan yuqori panel bitta qatorga sigʻadi — chizmaga 36 px qoʻshiladi */
+@media (min-width:800px) and (max-width:900px){html.sodda .app{--hdr-h:52px;--chrome-y:52px}html.sodda .app .top{flex-wrap:nowrap;min-height:52px;height:52px}html.sodda .app .top .pname{flex:1 1 0;min-width:44px;width:0}}
+@media (max-width:900px){html.sodda .app .ctxbadge{top:calc(var(--chrome-y) + 64px)}html.sodda .kpibar:not(.all) #kGfa{display:none}html.sodda .app:has(#scaleChip) .lblbar{bottom:104px}}
+
+/* ——— uzunroq tillar: yozuv kesilmaydi. Segment teng ustun emas, soʻz uzunligicha; sigʻmasa ikkinchi qatorga oʻtadi ——— */
+html.sodda .acc-h>.acc-t{flex:0 1 auto;min-width:0}
+html.sodda .btn[data-limadd]{height:auto;min-height:28px;padding-block:5px;line-height:1.2;text-align:left;white-space:normal!important}
+html.sodda:not([lang=uz]) .seg{display:flex;flex-wrap:wrap}
+html.sodda:not([lang=uz]) .seg>button{flex:1 1 auto;min-width:0;max-width:100%;font-weight:500}
+html.sodda:not([lang=uz]) .row[style*=flex-wrap]>.btn.grow{flex:1 1 auto}
+html.sodda:not([lang=uz]) #joy .joy-rail .jr b{font-size:9.5px;letter-spacing:-.01em}

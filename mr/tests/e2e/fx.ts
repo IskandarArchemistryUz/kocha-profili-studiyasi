@@ -18,6 +18,11 @@ export const UZ_INIT = () => { try {
   if (!sessionStorage.getItem('chz-sodda-test') && localStorage.getItem('chz-ui') == null) localStorage.setItem('chz-ui', 'eski');
   // 17.12: akso varagʻi qisqa roʻyxati — eski testlar eski koʻrinishda; yangisining oʻz testi — akso_royxat.spec.ts
   if (!sessionStorage.getItem('akso-ui-test') && localStorage.getItem('sh-akso-ui') == null) localStorage.setItem('sh-akso-ui', 'eski');
+  // 22.12: sodda koʻrinish (public/sodda.js) — testlarda izohlar va yigʻiq boʻlimlar sukut boʻyicha ochiq; yashirilishining oʻz testi — sodda.spec.ts
+  if (!sessionStorage.getItem('sodda-test')) {
+    if (localStorage.getItem('lab-izoh') == null) localStorage.setItem('lab-izoh', '1');
+    if (localStorage.getItem('lab-yigma') == null) localStorage.setItem('lab-yigma', '{"costRes":1,"feasRes":1,"flowRes":1,"sensRes":1,"swotRes":1,"costSet":1,"reg-pass":1,"reg-na":1}');
+  }
 } catch { /* */ } };
 
 /** Sarlavha menyularidagi boshqaruvlar → menyu tugmasi */
