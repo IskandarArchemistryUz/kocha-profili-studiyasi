@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import type { XY } from '../core/geo';
-import { winAt, balAt, type Bal, type WinPat, type BalPat } from '../core/facade';
+import { winAt, balAt, type Bal, type WinPat, type BalPat, type EndLook } from '../core/facade';
 
 export interface WinSpec { id: string; w: number; sill: number; head: number; arch?: boolean }
 /** Qatlamlar: wall — devor va qiyaliklar (UV — metr), trim — qavat tasmalari, glass, frame, sill, slab — balkon plitasi, rail — toʻsiq shishasi/metall, bar — tutqich */
@@ -34,6 +34,9 @@ export interface PartIn {
   bpat?: BalPat;
   seed?: number;
   topF?: number;
+  /** 22.12: oynasiz torets qirralari va koʻrinishi */
+  blank?: (k: number) => boolean;
+  look?: EndLook;
 }
 
 const MOD = 3.3;
@@ -94,16 +97,17 @@ export function buildFacade(parts: PartIn[], G: FacadeGeo = emptyGeo()): FacadeG
       };
       // modullar
       const nm = L >= 2.6 ? Math.max(1, Math.round(L / MOD)) : 0, bw = nm ? L / nm : L;
-      const balEdge = P.kind === 'res' && P.bal && P.bal !== 'yoq' && L >= 6;
+      const balEdge = P.kind === 'res' && P.bal && P.bal !== 'yoq' && L >= 6 && !P.blank?.(k);
+      const blank = P.kind === 'res' && !!P.blank?.(k), look = P.look ?? 'relyef';
       for (let f = 0; f < P.floors; f++) {
         const zb = P.z0 + f * P.fh, absF = P.floor0 + f, fh = P.fh;
         const shop = P.kind === 'shop', sp = shop ? { ...SHOP, head: Math.min(fh - 0.45, SHOP.head) } : P.spec;
-        const holes: [number, number][][] = [], wins: { x0: number; x1: number; sill: number; head: number; arch: boolean; door: boolean; j: number }[] = [];
+        const holes: [number, number][][] = [], niches: [number, number][][] = [], wins: { x0: number; x1: number; sill: number; head: number; arch: boolean; door: boolean; j: number }[] = [];
         const cov = P.cover?.(k) ?? [], zTop = zb + fh - 0.05;
         // shu qavatda yopilgan interval bilan kesishadimi (m — qoʻshimcha chet); qoʻshni tepasi 0,6 m gacha past boʻlsa ham yopiq (relyef farqi)
         const covF = cov.filter(c => c.top >= zTop - 0.6);
         const covered = (x0: number, x1: number, m = 0) => covF.some(c => x1 + m > c.s0 && x0 - m < c.s1);
-        for (let j = 0; j < nm; j++) {
+        if (!blank) for (let j = 0; j < nm; j++) {
           const wa = shop ? { on: true, off: 0, wk: 1 } : winAt(P.pat, j, nm, absF, P.topF ? absF / Math.max(1, P.topF - 1) : 0, P.seed ?? 0, k);
           const isBal = !!balEdge && absF >= 1 && (P.bal === 'uzluksiz' || P.bal === 'fransuz' || balAt(P.bpat, j, absF, P.seed ?? 0, k));
           if (!wa.on && !isBal) continue;
@@ -121,13 +125,30 @@ export function buildFacade(parts: PartIn[], G: FacadeGeo = emptyGeo()): FacadeG
           }
           holes.push(holeOf(x0, x1, sill, head, arch)); wins.push({ x0, x1, sill, head, arch, door, j });
         }
+        // oynasiz torets: relyef — oyna oʻrnida 20 sm botiq oʻyiq (orqasi devor, tokcha va peshtoq bilan); naqsh — qavat boʻyi egri qovurgʻalar
+        if (blank && look === 'relyef') for (let j = 0; j < nm; j++) {
+          const w = Math.min(Math.max(1.1, sp.w * bw), bw - 0.6), c = (j + 0.5) * bw, x0 = c - w / 2, x1 = c + w / 2; if (x0 < 0.3 || x1 > L - 0.3 || covered(x0, x1, 0.1)) continue;
+          holes.push(holeOf(x0, x1, sp.sill, Math.min(sp.head, fh - 0.3), !!sp.arch)); niches.push(holes[holes.length - 1]);
+        }
+        if (blank && look === 'naqsh') for (const [r0, r1] of runs(L, covF, 0.35)) {
+          const n2 = Math.max(1, Math.round((r1 - r0) / 1.65)), pw = (r1 - r0) / n2, zl = zb + 0.12, zh = zb + fh - 0.12, zm = (zl + zh) / 2, t = 0.055, dp = 0.1;
+          const rib = (s0: number, za: number, s1: number, zc: number) => { const l = Math.hypot(s1 - s0, zc - za), nx = -(zc - za) / l * t, nz = (s1 - s0) / l * t; const A = (d: number) => [V(s0 - nx, za - nz, d), V(s1 - nx, zc - nz, d), V(s1 + nx, zc + nz, d), V(s0 + nx, za + nz, d)] as const, f = A(dp), g = A(0); quad('trim', f[0], f[1], f[2], f[3]); quad('trim', g[0], g[1], f[1], f[0]); quad('trim', f[3], f[2], g[2], g[3]); };
+          for (let i = 0; i < n2; i++) { const s = r0 + i * pw, m = s + pw / 2, e = s + pw; rib(s, zm, m, zh); rib(m, zh, e, zm); rib(e, zm, m, zl); rib(m, zl, s, zm); }
+        }
         // devor yuzasi (teshiklar bilan), UV — metr; qoʻshni seksiya yopgan oraliqda devor chizilmaydi
         for (const [r0, r1] of runs(L, covF, 0)) {
           const contour: [number, number][] = [[r0, 0], [r1, 0], [r1, fh], [r0, fh]];
           const hs = holes.filter(hh => hh[0][0] >= r0 - 1e-6 && hh[1][0] <= r1 + 1e-6);
-          const key = `${r0.toFixed(2)}|${r1.toFixed(2)}|${fh}|${sp.id}|${shop}|${P.bal}|${absF >= 1}|${nm}|${hs.map(hh => `${hh[0][0].toFixed(2)}-${hh[1][0].toFixed(2)}-${hh[0][1]}-${hh[hh.length - 1][1]}-${hh.length}`).join(',')}`;
+          const key = `${r0.toFixed(2)}|${r1.toFixed(2)}|${fh}|${sp.id}|${shop}|${P.bal}|${absF >= 1}|${nm}|${blank ? look : ''}|${hs.map(hh => `${hh[0][0].toFixed(2)}-${hh[1][0].toFixed(2)}-${hh[0][1]}-${hh[hh.length - 1][1]}-${hh.length}`).join(',')}`;
           const flat = contour.concat(...hs), faces = triangulate(contour, hs, key);
           for (const t of faces) push('wall', t.map(i => V(flat[i][0], zb + flat[i][1], 0)), t.map(i => [u0 + flat[i][0], zb + flat[i][1]] as [number, number]));
+        }
+        for (const hp of niches) {
+          const m = hp.length, dep = 0.2, xs = hp.map(p => p[0]), n0 = Math.min(...xs), n1 = Math.max(...xs), sl = hp[0][1], hd = Math.max(...hp.map(p => p[1]));
+          box('sill', n0 - 0.06, n1 + 0.06, zb + sl - 0.06, zb + sl, -dep, 0.07);   // tokcha va peshtoq — oʻyiq soyada ham oʻqilsin
+          if (!sp.arch) box('trim', n0 - 0.06, n1 + 0.06, zb + hd, zb + hd + 0.14, 0, 0.04);
+          for (let i = 0; i < m; i++) { const p = hp[i], q = hp[(i + 1) % m], len = Math.hypot(q[0] - p[0], q[1] - p[1]); quad('wall', V(p[0], zb + p[1], 0), V(q[0], zb + q[1], 0), V(q[0], zb + q[1], -dep), V(p[0], zb + p[1], -dep), [[0, 0], [len, 0], [len, dep], [0, dep]]); }
+          for (const t of triangulate(hp, [])) push('wall', t.map(i => V(hp[i][0], zb + hp[i][1], -dep)), t.map(i => [u0 + hp[i][0], zb + hp[i][1]] as [number, number]));
         }
         // derazalar
         for (const wn of wins) {

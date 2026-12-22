@@ -22,6 +22,11 @@ export const BALS: { id: Bal; name: string; note: string }[] = [
   { id: 'fransuz', name: 'Fransuz balkoni', note: 'deraza oldida panjara, 0,3 m' },
   { id: 'uzluksiz', name: 'Uzluksiz terrasa', note: 'butun fasad boʻylab 1,5 m (yarus)' },
 ];
+/** 22.12: oynasiz torets koʻrinishi (core/ends.ts): yaxlit devor, oyna oʻrnida sayoz tokchalar, burchakli relyef naqsh */
+export type EndLook = 'yaxlit' | 'relyef' | 'naqsh';
+export const END_LOOKS: { id: EndLook; name: string }[] = [{ id: 'yaxlit', name: 'Yaxlit' }, { id: 'relyef', name: 'Relyefli' }, { id: 'naqsh', name: 'Naqsh' }];
+export const isEndLook = (v: unknown): v is EndLook => END_LOOKS.some(x => x.id === v);
+export const isEndSet = (v: unknown): v is 'oynali' | 'oynasiz' => v === 'oynali' || v === 'oynasiz';
 export const isWin = (v: unknown): v is Win => WINS.some(x => x.id === v);
 
 /**

@@ -11052,6 +11052,26 @@
 "${sana}: quyosh ${l} tushadi": ["","${sana}: sunlight ${l}","${sana}: солнце ${l}"],
 "${sana}: quyosh toʻgʻridan-toʻgʻri tushmaydi": ["","${sana}: no direct sunlight","${sana}: прямого солнца нет"],
 "Quyoshni kun boʻyi koʻrsatish": ["","Show the sun through the day","Показать солнце в течение дня"],
-"Istalgan derazani bosing: undan koʻrinadigan manzara ochiladi": ["","Select any window to see the view from it","Нажмите на любое окно: откроется вид из него"]
+"Istalgan derazani bosing: undan koʻrinadigan manzara ochiladi": ["","Select any window to see the view from it","Нажмите на любое окно: откроется вид из него"],
+"Toretslar (yon devorlar)": ["Bino uchlari (yon devorlar)","End walls (gables)","Торцы (боковые стены)"],
+"oynali": ["","with windows","с окнами"],
+"oynasiz": ["","windowless","глухой"],
+"Oynali": ["","Windows","С окнами"],
+"Oynasiz": ["","Blank","Глухой"],
+"Torets holati": ["Bino uchi holati","End wall state","Состояние торца"],
+"Oynasiz torets koʻrinishi": ["Oynasiz bino uchi koʻrinishi","Blank end wall finish","Вид глухого торца"],
+"Relyefli": ["","Relief","Рельефный"],
+"Naqsh": ["","Pattern","Узор"],
+"qoʻshni seksiyaga tutash": ["","adjoins the next section","примыкает к соседней секции"],
+"mavjud binoga tutash": ["","adjoins an existing building","примыкает к существующему зданию"],
+"roʻparadagisi oynali": ["","the opposite one has windows","противоположный с окнами"],
+"qoʻshnigacha ${d} m": ["","${d} m to the neighbour","до соседа ${d} м"],
+"mavjud binogacha ${d} m": ["","${d} m to an existing building","до существующего здания ${d} м"],
+"oldi ochiq": ["","nothing opposite","напротив свободно"],
+"oynali boʻlishi uchun ${n} m": ["","${n} m needed for windows","для окон нужно ${n} м"],
+"ikkalasi oynali boʻlishi uchun ${n} m": ["","${n} m needed for windows on both","для окон на обоих нужно ${n} м"],
+"masofa meʼyordan kam": ["","distance below the norm","расстояние меньше нормы"],
+"qoʻshni vazifasi nomaʼlum": ["","neighbour’s use unknown","назначение соседа неизвестно"],
+"balandligi taxminiy": ["","height estimated","высота приблизительная"]
 }
 }
