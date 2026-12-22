@@ -1773,6 +1773,7 @@ export class Scene3D {
     const exNear = this.existNear(doc);   // 06.12: mavjud daraxtlar (reyestr / inventarizatsiya) — loyiha daraxtlari faqat boʻsh joyga
     // maydoncha jihozlari (playkit): rang boʻyicha bitta mesh va bitta LineSegments — sahna yengil
     const kitF: Record<string, THREE.Shape[]> = {}, kitL: Record<string, number[]> = {}, fenceV: number[] = [], fenceTop: number[] = [];
+    const gridL: number[] = [];   // 22.12: gazon panjarasi toʻri — barcha hovlilar uchun bitta LineSegments
     yards.forEach((y, yi) => {
       // 31.10: stilobat tomi landshafti — tom sathida (bino asosi + stilobat balandligi)
       const pb = y.roofOf ? doc.buildings.find(b => b.id === y.roofOf) : undefined;
@@ -1787,11 +1788,13 @@ export class Scene3D {
         if (!hitM) {
           fill(y.fire.lane, plainS ? 0xe6e4df : alb ? 0xe4ddd0 : 0xcdc4b4, 0.345, 3.5, Hy); if (y.fire.turns?.length) fill(y.fire.turns, plainS ? 0xe6e4df : alb ? 0xe4ddd0 : 0xcdc4b4, 0.345, 3.5, Hy);
           // 22.12 (egasi, PR 1098 qoldigʻi): keng alleyaning yuk koʻtaradigan maysa qismi (gazon panjarasi) — qattiq qoplama emas, maysa rangida
-          { const ag = alleyGrass(y); if (ag.length) fill(ag.map(p => p.map(r => r.slice(0, -1).map(q => [q[0], q[1]] as XY))), plainS ? 0xe4e8dc : alb ? 0xcbdcb6 : 0x9cbf80, 0.347, 3.6, Hy); }
+          // 22.12 (egasi: «rasmda farq yoʻq» — och uslubda maysa va qoplama deyarli bir xil oq): ustiga gazon panjarasi belgisi — 2 m toʻr
+          { const ag = alleyGrass(y); if (ag.length) { const mp = ag.map(p => p.map(r => r.slice(0, -1).map(q => [q[0], q[1]] as XY))); fill(mp, plainS ? 0xe4e8dc : alb ? 0xcbdcb6 : 0x9cbf80, 0.347, 3.6, Hy); cur.grid = hatchGrid(mp, 2, Hy, 0.4); } }
           const fe = [plan.blocks[y.block]?.rings[0] ?? [], ...(siteRL ? [siteRL] : [])];
           for (const poly of y.fire.lane) for (const r of poly) for (const pl of (y.z ? [[...r, r[0]]] : openOnEdge(r, fe, 0.4, (y.fire.mouths ?? []).map(m => ({ p: m.p, r: y.fire!.w / 2 + 3.5 }))))) cur.fire.push(pl);
         }
         for (const pl of cur.fire) { const l = line(densify(pl, 6), plainS ? 0xb9b6ae : 0xc0503a, 0.42, false, 6.55, Hy); l.userData.fireLane = true; this.world.add(l); }
+        if (cur.grid) for (const v of cur.grid) gridL.push(v);
       }
       rec = null;
       for (const q of y.play) {
@@ -1848,6 +1851,10 @@ export class Scene3D {
       const [c, zk] = ck.split('@'), zz = zk != null ? Number(zk) : NaN;
       const m = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), Number.isFinite(zz) ? () => zz : this.H, 0.38, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: KC[c], transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -10 }));
       m.renderOrder = 6.3; m.userData.playKit = c; this.world.add(m);
+    }
+    if (gridL.length) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(gridL, 3));
+      const ls = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: plainS ? 0xc3cbb8 : alb ? 0xa3bd8c : 0x7a9f5e, transparent: true, opacity: 1 })); ls.renderOrder = 6.56; ls.userData.alleyGrid = true; this.world.add(ls);
     }
     for (const [c, v] of Object.entries(kitL)) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
@@ -3627,6 +3634,39 @@ function labelCard(lines: string[]): THREE.Sprite {
   return sp;
 }
 /** Halqaning eng tor kengligi (OBB qisqa tomoni), m — yozuv sigʻish tekshiruvi uchun */
+/**
+ * 22.12: gazon panjarasi (yuk koʻtaradigan maysa) belgisi — koʻpburchak ustida s m qadamli toʻr: tashqi halqaning eng uzun cheti
+ * (alleya) boʻylab va unga tik. Chiziqlar dunyo boshidan s ga karrali — qoʻshni boʻlaklarda bir tekis. Relyef boʻylab ≤ 6 m boʻlaklarga
+ * boʻlinadi. Natija — LineSegments uchun (x, H + lift, −y) juftlari.
+ */
+function hatchGrid(mp: XY[][][], s: number, Hf: HeightFn, lift: number): number[] {
+  const out: number[] = [];
+  for (const poly of mp) {
+    const rings = poly.filter(r => r.length >= 3); if (!rings.length) continue;
+    const o = rings[0]; let u: XY = [1, 0], L = 0;
+    for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } }
+    const n: XY = [-u[1], u[0]];
+    for (const [d, e] of [[u, n], [n, u]] as [XY, XY][]) {   // d — chiziq yoʻnalishi, e — qadam yoʻnalishi
+      let e0 = Infinity, e1 = -Infinity; for (const r of rings) for (const p of r) { const v = p[0] * e[0] + p[1] * e[1]; e0 = Math.min(e0, v); e1 = Math.max(e1, v); }
+      for (let k = Math.ceil(e0 / s); k * s <= e1; k++) {
+        const c = k * s, ts: number[] = [];
+        for (const r of rings) for (let i = 0; i < r.length; i++) {
+          const a = r[i], b = r[(i + 1) % r.length], ae = a[0] * e[0] + a[1] * e[1] - c, be = b[0] * e[0] + b[1] * e[1] - c;
+          if ((ae < 0) === (be < 0)) continue;
+          const t = ae / (ae - be), ad = a[0] * d[0] + a[1] * d[1], bd = b[0] * d[0] + b[1] * d[1]; ts.push(ad + (bd - ad) * t);
+        }
+        ts.sort((x, y) => x - y);
+        const P = (t: number): XY => [e[0] * c + d[0] * t, e[1] * c + d[1] * t];
+        for (let j = 0; j + 1 < ts.length; j += 2) {
+          const t0 = ts[j], t1 = ts[j + 1]; if (t1 - t0 < 0.05) continue;
+          const m = Math.max(1, Math.ceil((t1 - t0) / 6));
+          for (let q = 0; q < m; q++) { const p0 = P(t0 + (t1 - t0) * q / m), p1 = P(t0 + (t1 - t0) * (q + 1) / m); out.push(p0[0], Hf(p0[0], p0[1]) + lift, -p0[1], p1[0], Hf(p1[0], p1[1]) + lift, -p1[1]); }
+        }
+      }
+    }
+  }
+  return out;
+}
 function minExtent(r: XY[]): number {
   let best = Infinity;
   for (let i = 0; i < r.length; i++) {
@@ -3725,7 +3765,7 @@ const addAll = (to: THREE.Object3D, objs: THREE.Object3D[]): void => { if (objs.
 const rbSig = (bx: RoofBox[]): string => bx.map(x => `${x.kind}${x.h}:${x.ring.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}`).join('|');
 const isHouseB = (b: Project['buildings'][number]): boolean => !!b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus');
 /** 09.12: hovli boʻlaklari memosi — bucket kaliti boʻyicha tayyor geometriyalar va yongʻin yoʻli konturlari */
-type YardMemo = { fills: { bk: string; c: number; order: number; g: THREE.BufferGeometry }[]; fire: XY[][] };
+type YardMemo = { fills: { bk: string; c: number; order: number; g: THREE.BufferGeometry }[]; fire: XY[][]; /** 22.12: alleya maysasidagi gazon panjarasi toʻri (x, z, −y juftlari) */ grid?: number[] };
 interface BCtx { doc: Project; fr: ReturnType<typeof frame>; fh: number; aniso: number; TP: TierPart[][]; /** tutash binolarning yaxlit qiya tomi (har bino — oʻz qismi) */ GR: Map<string, RoofPart>; /** 07.12 (T2): tom ustqurmalari */ RB: Map<string, RoofBox[]>; P3: Prism3[]; SM: ReturnType<typeof seams>; smOf: Map<string, number>; focus: boolean; st: SceneStyle; plain: boolean; toV2: (p: XY) => THREE.Vector2 }
 /** Fasad massivlari → Float32 BufferGeometry (keshda; disposeGroup ularni oʻchirmaydi) */
 function toGeoSet(g: FacadeGeo): GeoSet {
