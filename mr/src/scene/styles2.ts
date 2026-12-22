@@ -181,6 +181,12 @@ export const meaningful = (c: number): boolean => { const [, s, l] = toHsl(c); r
 export const mixHex = (a: number, b: number, t: number): number => { const A = ch(a), B = ch(b); return pack(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t); };
 
 /**
+ * 23.12: «Nozik»da yuklangan qatlamlar (shahar bosh rejasi, kadastr) rangi. Xizmatdan toʻq keladi (#4CE600 kabi) va oq chizmani bosib
+ * ketadi: tusi qoladi, toʻyinganligi pasayadi va qogʻozga yaqinlashadi (t = 1 — qogʻozning oʻzi).
+ */
+export const paleHex = (c: number, paper: number, t = 0.66): number => { const [h, s, l] = toHsl(c); return mixHex(fromHsl(h, s * 0.55, l), paper, t); };
+
+/**
  * Yer sathidagi obyektlar va atrof: oq maket rangini uslub qog‘oziga o‘tkazish.
  * Och uslublar — qog‘oz rangiga ko‘paytirish (oq → fon, kulrang → fon rangidagi kulrang); Studiya — yorqinlik teskari:
  * oq → fondan bir pog‘ona och, to‘qroq → ochroq, rang tusi saqlanadi, to‘yinganlik pasayadi. Ma’noli ranglar — o‘zgarmaydi.

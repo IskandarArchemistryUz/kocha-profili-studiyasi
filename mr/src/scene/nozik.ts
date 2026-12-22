@@ -486,6 +486,48 @@ export function flatCtx(m: THREE.Material, on: boolean): void {
   }
   u.nzOn = on; m.needsUpdate = true;
 }
+/**
+ * Kvartira hajmlari («Xonadonlar» qadami): rangi (turi yoki insolyatsiya natijasi) uchlarda turadi. Nozikda — qavat rejasidagi och
+ * ohang va ikki tusli yoritish; boshqa uslubda asliga qaytadi.
+ */
+export function fineApt(o: THREE.Object3D, on: boolean): void {
+  const m = o as THREE.Mesh, a = m.geometry.getAttribute('color') as THREE.BufferAttribute | undefined, u = o.userData as { nzApt?: boolean; nzCol?: Float32Array };
+  if (!a || o.userData.fineInk || !!u.nzApt === on) return;
+  u.nzApt = on; flatCtx(m.material as THREE.Material, on);
+  const v = a.array as Float32Array, s = u.nzCol ??= v.slice(), c = new THREE.Color(), memo = new Map<number, [number, number, number]>();
+  if (!on) v.set(s);
+  else for (let i = 0; i < v.length; i += 3) {
+    const h = c.setRGB(s[i], s[i + 1], s[i + 2]).getHex(); let t = memo.get(h);
+    if (!t) { c.setHex(mixH(h, 0xffffff, 0.45)); memo.set(h, t = [c.r, c.g, c.b]); }
+    v.set(t, i);
+  }
+  a.needsUpdate = true;
+}
+/**
+ * Kvartira hajmlarining siyoh qirralari: bino konturi qalinroq, kvartiralar orasidagi chegara ingichka, tik burchaklar. Bir ustundagi
+ * qavatlar bitta hajm deb olinadi — qavat chokini ular orasidagi tirqish koʻrsatadi.
+ */
+export function fineAptInk(list: { bid: string; ring: [number, number][]; y0: number; y1: number }[], P: FinePal): THREE.Mesh | null {
+  const ink = new Ink(), chet = pen(P.ink, 0.9, 0.85, 0.05), ichki = pen(P.ink, 0.55, 0.35, 0.05), tik = pen(P.ink, 0.6, 0.5, 0.04);
+  type Ustun = { ring: [number, number][]; y0: number; y1: number };
+  const cols = new Map<string, Ustun>(), bino = new Map<string, Ustun[]>();
+  for (const v of list) {
+    const [x, y] = v.ring[0], k = `${v.bid}|${v.ring.length}|${Math.round(x * 20)}|${Math.round(y * 20)}`, q = cols.get(k);
+    if (q) { q.y0 = Math.min(q.y0, v.y0); q.y1 = Math.max(q.y1, v.y1); } else { const c = { ring: v.ring, y0: v.y0, y1: v.y1 }, b = bino.get(v.bid); cols.set(k, c); if (b) b.push(c); else bino.set(v.bid, [c]); }
+  }
+  // yonma-yon kvartiralar orasi 12 sm: burchaklari bitta tik chiziq
+  const C = 0.5, near = new Map<string, { x: number; y: number; y0: number; y1: number }[]>();
+  for (const U of bino.values()) for (const { ring, y0, y1 } of U) ring.forEach(([x, y], i) => {
+    const [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - x, by - y) || 1, nx = (by - y) / l * 0.3, ny = (x - bx) / l * 0.3, mx = (x + bx) / 2, my = (y + by) / 2;
+    const yopiq = (s: number) => U.some(u => u.y1 > y1 - 0.5 && insideRings([mx + s * nx, my + s * ny], [u.ring]));   // shu balandlikda ikki tomonida ham hajm bor — ichki chegara
+    ink.seg(x, y1, -y, bx, y1, -by, yopiq(1) && yopiq(-1) ? ichki : chet);
+    const cx = Math.floor(x / C), cy = Math.floor(y / C);
+    for (let u = -1; u < 2; u++) for (let w = -1; w < 2; w++) for (const t of near.get(`${cx + u}|${cy + w}`) ?? []) if (Math.hypot(t.x - x, t.y - y) < 0.3) { t.y0 = Math.min(t.y0, y0); t.y1 = Math.max(t.y1, y1); return; }
+    const t = { x, y, y0, y1 }, c = near.get(`${cx}|${cy}`); if (c) c.push(t); else near.set(`${cx}|${cy}`, [t]);
+  });
+  for (const c of near.values()) for (const t of c) ink.seg(t.x, t.y0, -t.y, t.x, t.y1, -t.y, tik);
+  return ink.mesh(13);
+}
 /** Fon xaritasi (atrof yuklanmaganda, joy topish uchun): qogʻozga yaqin och va deyarli rangsiz — oʻqiladi, lekin chizma bilan bahslashmaydi */
 export function paleMap(m: THREE.Material, on: boolean, bg: { value: THREE.Color }): void {
   const u = m.userData as { nzOn?: { value: number } };
@@ -559,7 +601,7 @@ const mixH = (a: number, b: number, t: number): number => { let r = 0; for (cons
 const LIM: Record<number, number> = { 0x4b4b4b: 0xc3c0b8, 0x6a6a6a: 0xc3c0b8, 0x2f2f2f: 0x7d7b75, 0x8a8780: 0xb1aea6, 0x4a3f6b: 0x9a94ad, 0x7a4fb0: 0xbcaed2, 0x2f7fb5: 0x8db7d2 };
 /** Cheklov chizigʻi uzoqda atrofdagi shahar bilan birga tumanga singadi; ELU tayanchi — mayda nuqta */
 export function fineLimit(o: THREE.Object3D, fog: SiteFogU): void {
-  const m = (o as THREE.Points).material as THREE.PointsMaterial; if (m.isPointsMaterial) m.size = 3.5; withSiteFog(m, fog);
+  const m = (o as THREE.Points).material as THREE.PointsMaterial; if (m.isPointsMaterial) m.size = 3.5; withSiteFog(m, fog, false, true);
 }
 export interface FineCtx { P: FinePal; own: boolean; sel: boolean; /** «Fasad va tom» qadami: devor va fasad qismlari oʻz rangida */ mat?: boolean; selBlock: boolean; selC: number; line: boolean }
 /**

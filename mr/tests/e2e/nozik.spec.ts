@@ -9,7 +9,9 @@ const FX = 'tests/fixtures/etalon/etalon-yt.archemistry.json';
 
 /** sahnadagi chizma belgilari: siyoh mesh, tom raqamlari, bino WebGL chiziqlari, hudud varagʻi */
 const holat = () => {
-  const s = (window as any).__mr.scene, n = { siyoh: 0, raqam: 0, binoChiziq: 0, uslub: s.lookId, belgi: (document.querySelector('#scene') as HTMLElement).hasAttribute('data-fine'), yaqin: s.persp.near };
+  const s = (window as any).__mr.scene, n = { siyoh: 0, raqam: 0, binoChiziq: 0, uslub: s.lookId, belgi: (document.querySelector('#scene') as HTMLElement).hasAttribute('data-fine'), yaqin: s.persp.near, bosh: 0 };
+  /* shahar bosh rejasi qatlami (loyiha faylida bor): eng toʻyingan zona rangi, 0…1 */
+  s.scene.traverse((o: any) => { const a = o.isMesh && o.parent?.name?.startsWith('ul:') && o.geometry.getAttribute('color'); if (a) n.bosh = Math.max(n.bosh, Math.max(a.getX(0), a.getY(0), a.getZ(0)) - Math.min(a.getX(0), a.getY(0), a.getZ(0))); });
   s.world.traverse((o: any) => { if (o.userData.fineInk) n.siyoh++; if (o.userData.fineNum) n.raqam++; let p = o; while (p && !p.userData.bOwner) p = p.parent; if (o.isLine && p) n.binoChiziq++; });
   return n;
 };
@@ -21,10 +23,11 @@ test('Nozik: siyoh chizma va tomda qavat soni; Yengilga qaytganda iz qolmaydi; t
   await page.waitForFunction(() => (window as any).__mr?.scene?.world?.children?.some((o: any) => o.userData.bOwner), null, { timeout: 60_000 });
   await page.click('[data-step=hajm]');
   if (!(await page.locator('[data-style=nozik]').isVisible())) await page.click('#stylePop');
-  await page.click('[data-style=yengil]'); const oldin = await page.evaluate(holat); expect(oldin.binoChiziq).toBeGreaterThan(0);
+  await page.click('[data-style=yengil]'); const oldin = await page.evaluate(holat); expect(oldin.binoChiziq).toBeGreaterThan(0); expect(oldin.bosh).toBeGreaterThan(0.6);
   await page.click('[data-style=nozik]'); await expect(page.locator('[data-style=nozik]')).toHaveAttribute('aria-pressed', 'true');
   const n = await page.evaluate(holat);
   expect(n).toMatchObject({ uslub: 'nozik', belgi: true, raqam: 1, binoChiziq: 0 }); expect(n.siyoh).toBeGreaterThan(5);
+  expect(n.bosh).toBeGreaterThan(0.05); expect(n.bosh).toBeLessThan(0.35);   // zona rangi bilinadi, lekin chizmani bosib ketmaydi
   // bino tanlansa: konturi koʻk siyoh, rangi koʻkimtir
   const tanlov = await page.evaluate(() => { const m = (window as any).__mr, id = m.store.doc.buildings.find((b: any) => !b.hall).id; m.select?.(id); const s = m.scene; if (s.selected !== id) { s.selected = id; s.update(m.store.doc); } let k = 0; s.world.traverse((o: any) => { if (o.userData.fineInk && o.renderOrder === 14) k++; }); return k; });
   expect(tanlov).toBeGreaterThan(0);
@@ -34,7 +37,28 @@ test('Nozik: siyoh chizma va tomda qavat soni; Yengilga qaytganda iz qolmaydi; t
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await expect.poll(look).toBe('nozik');
   if (!(await page.locator('[data-style=yengil]').isVisible())) await page.click('#stylePop');
   await page.click('[data-style=yengil]');
-  expect(await page.evaluate(holat)).toMatchObject({ uslub: 'yengil', belgi: false, siyoh: 0, raqam: 0, yaqin: 0.5 });
+  expect(await page.evaluate(holat)).toMatchObject({ uslub: 'yengil', belgi: false, siyoh: 0, raqam: 0, yaqin: 0.5, bosh: oldin.bosh });
+  expect(errs).toEqual([]);
+});
+
+test('Nozik: «Xonadonlar» qadamida hajmlar och ohangda va siyoh konturli; shu qadamda Yengilga oʻtilsa asl rangi va chizigʻi qaytadi', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+  await page.goto('./'); await page.setInputFiles('#file', { name: 'etalon-yt.archemistry.json', mimeType: 'application/json', buffer: fs.readFileSync(FX) });
+  await page.waitForFunction(() => (window as any).__mr?.scene?.world?.children?.some((o: any) => o.userData.bOwner), null, { timeout: 60_000 });
+  await page.click('[data-step=kvartira]');
+  /** hajmlar soni, eng toʻyingan rang (0…1), siyoh kontur va WebGL chizigʻi koʻrinishi */
+  const hajm = () => page.evaluate(() => {
+    const s = (window as any).__mr.scene, n = { hajm: 0, toq: 0, siyoh: 0, chiziq: 0 };
+    s.scene.traverse((o: any) => { if (o.isLineSegments && o.visible && o.parent?.children.some((x: any) => x.userData.aptVol)) n.chiziq++; if (o.userData.fineInk && o.parent?.children.some((x: any) => x.userData.aptVol)) n.siyoh++;
+      if (o.userData.aptVol) { n.hajm++; const a = o.geometry.getAttribute('color'); for (let i = 0; i < a.count; i += 3) n.toq = Math.max(n.toq, Math.max(a.getX(i), a.getY(i), a.getZ(i)) - Math.min(a.getX(i), a.getY(i), a.getZ(i))); } });
+    return n;
+  });
+  await expect.poll(async () => (await hajm()).hajm, { timeout: 60_000 }).toBeGreaterThan(10);
+  const a = await hajm(); expect(a).toMatchObject({ siyoh: 1, chiziq: 0 });
+  await page.evaluate(() => (window as any).__mr.pickStyle('yengil')); const b = await hajm(); expect(b).toMatchObject({ hajm: a.hajm, siyoh: 0, chiziq: 1 }); expect(b.toq / a.toq).toBeGreaterThan(1.15);
+  await page.evaluate(() => (window as any).__mr.pickStyle('nozik')); expect(await hajm()).toEqual(a);
+  await page.click('[data-step=hajm]'); expect((await hajm()).siyoh).toBe(0);
   expect(errs).toEqual([]);
 });
 

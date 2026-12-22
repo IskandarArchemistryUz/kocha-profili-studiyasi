@@ -20,7 +20,7 @@ import type { ContextBundle } from '../context/load';
 import { terrainSampler } from '../context/tiles';
 import { buildContext, buildingMeshes, houseRoofRise, satTint, type ContextScene, type HeightFn } from './context3d';
 import { applyVisibility, buildUserLayer, geomKey, paintUserLayer, type UL3D } from './userlayers3d';
-import type { ULFeature } from '../core/userlayers';
+import type { ULFeature, UserLayerMeta } from '../core/userlayers';
 import { endShapes } from '../core/streetends';
 import { projectStreetsGeo, CURB_R, CURB_R_RECON, clipLineToRings, inRings } from './streets3d';
 import { siteMask, outsideAs, siteFogUniforms, withSiteFog } from './siteFade';
@@ -54,7 +54,7 @@ import { tierParts, type TierPart } from '../core/tiers';
 import { USES, useDef } from '../core/uses';
 import { gstyleById, gsScenePal, sceneBase, sceneTreeCols, type GStyle } from '../core/gstyle';
 import { styledTreeMeshes } from './trees3d';
-import { fineTrees, fineBuilding, fineFence, offWalls, fineGround, finePlate, fineNumbers, fineColor, fineSeams, fineCuts, fineAhead, fineLabel, fineStreet, fineLimit, nearer, hiddenBy, roofSpot, roofSpots, flatten, flatCtx, fineCtxTrees, paleMap, syncFine, setFinePal, PLATE, type FineNum, type FinePal, type FineRoof, type FineWin } from './nozik';
+import { fineTrees, fineBuilding, fineApt, fineAptInk, fineFence, offWalls, fineGround, finePlate, fineNumbers, fineColor, fineSeams, fineCuts, fineAhead, fineLabel, fineStreet, fineLimit, nearer, hiddenBy, roofSpot, roofSpots, flatten, flatCtx, fineCtxTrees, paleMap, syncFine, setFinePal, PLATE, type FineNum, type FinePal, type FineRoof, type FineWin } from './nozik';
 import { freeRect, modeMax, screenScale, mainAngle, type FreeRect, type LabelMode } from '../core/labels';
 import { tr } from '../i18n';
 import { paintColor, paintEdge, KEPT_COL, type AxoPaint } from '../core/axopaint';
@@ -2746,6 +2746,7 @@ export class Scene3D {
     this.scene.background = new THREE.Color(L ? hexN(L.bg) : this.dark ? DARK.bg : GP ? GP.bg : S ? (this.gsc ? 0xffffff : S.bg) : 0xf4f3f1);   // c74: shablonda atrof oq; 11.11 — shablon fonining yer rangi
     (this.ground.material as THREE.MeshLambertMaterial).color.setHex(this.groundHex());
     for (const g of this.grid) { const gm = (g as THREE.LineSegments).material as THREE.LineBasicMaterial; gm.visible = !L?.fine; gm.color.setHex(L?.dark ? hexN(L.ctx.side) : L ? 0xffffff : this.dark ? DARK.gridTint : 0xffffff); }
+    this.lastDoc?.userLayers?.forEach(m => this.paintUl(m)); this.paintApt();
     this.invalidate();
   }
   /** 08.12: tuman maydoni (uchastka halqalari boʻyicha, `fog.ts`) — uchastka oʻzgarganda qayta hisoblanadi */
@@ -3242,7 +3243,17 @@ export class Scene3D {
       const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
       const ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3a3631, transparent: true, opacity: 0.35 })); ls.renderOrder = 9.5; this.aptG.add(ls);
     }
-    this.invalidate();
+    this.aptList = list; this.paintApt(); this.invalidate();
+  }
+  private aptList: Parameters<typeof fineAptInk>[0] | null = null;
+  /** Kvartira hajmlari va «terisi» joriy uslubda: Nozikda och ohang va siyoh qirra, boshqasida asl rang va WebGL chizigʻi */
+  private paintApt(): void {
+    const F = this.lk?.fine ?? null; for (const o of this.aptBoxes ? [...this.aptG.children, this.aptBoxes] : this.aptG.children) fineApt(o, !!F);
+    const old = this.aptG.children.find(o => o.userData.fineInk) as THREE.Mesh | undefined; if (!!old !== !!F) {
+      if (old) { this.aptG.remove(old); old.geometry.dispose(); (old.material as THREE.Material).dispose(); }
+      const m = F && this.aptList?.length ? fineAptInk(this.aptList, F) : null; if (m) this.aptG.add(m);
+    }
+    for (const o of this.aptG.children) if ((o as THREE.LineSegments).isLineSegments) o.visible = !F;
   }
   /** Bosib tanlash uchun: loyiha binolari va kvartira hajmlari */
   private pickables(): THREE.Object3D[] { return [...this.world.children, ...this.aptG.children].filter(o => o.userData.bid); }
@@ -3274,7 +3285,7 @@ export class Scene3D {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
       this.aptBoxes = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); this.aptBoxes.renderOrder = 9; this.aptBoxes.castShadow = false; this.scene.add(this.aptBoxes);
     }
-    this.invalidate();
+    this.paintApt(); this.invalidate();
   }
 
   /** Soya va insolyatsiya hisobi uchun binolar prizmalari (loyiha + saqlanadigan va atrofdagi kontekst) */
@@ -3318,12 +3329,16 @@ export class Scene3D {
         this.scene.add(u.group); this.ul.set(m.id, { key, data: d, u });
       }
       applyVisibility(this.ul.get(m.id)!.u, m);
-      paintUserLayer(this.ul.get(m.id)!.u, m, d, this.ulSel?.layer === m.id ? this.ulSel.fids : null);
+      this.paintUl(m);
     }
     for (const [id, x] of this.ul) if (!live.has(id)) { this.scene.remove(x.u.group); x.u.dispose(); this.ul.delete(id); }
     // qatlamlar tartibi: hujjatdagi tartib (keyingisi — ustida)
     metas.forEach((m, i) => { const x = this.ul.get(m.id); if (x) x.u.group.renderOrder = i; });
     this.invalidate();
+  }
+  /** Bitta qatlam rangi joriy uslubda (geometriya qayta qurilmaydi): «Nozik»da qogʻozga suyultirilgan */
+  private paintUl(m: UserLayerMeta): void {
+    const x = this.ul.get(m.id); if (x) paintUserLayer(x.u, m, x.data, this.ulSel?.layer === m.id ? this.ulSel.fids : null, this.lk?.fine ? hexN(this.lk.bg) : null);
   }
   /** Tanlangan qatlam obyektlari (bitta qatlamdan): sahnada koʻk bilan belgilanadi */
   private ulSel: { layer: string; fids: Set<number> } | null = null;
