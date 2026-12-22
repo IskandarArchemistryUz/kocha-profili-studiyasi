@@ -166,7 +166,8 @@ export function siteMaterials(R: () => Resolved, sets: Record<string, ChMatSet>)
 /** Master reja loyihasidan: bosh reja, TIK jadvali, sahna rasmi va «Chizmadonga» yuborilganlar */
 /** Master rejaning bitta rejasi (Varaqlar namunasi yoki qavat rejasi): xarita qismi (mm) va shartli belgilari */
 export interface PlanMap { svg: string; vb: [number, number, number, number]; w: number; h: number; scale?: number; north?: number; legend?: { type: string; fill?: string; stroke?: string; label: string }[]; /** butunicha sigʻdirish (kesmasdan) — qavat rejalari */ contain?: boolean;
-  /** katak tepasida sarlavha (material nomi) va shu kichik sarlavha — qavat rejalari */ sub?: string }
+  /** katak tepasida sarlavha (material nomi) va shu kichik sarlavha — qavat rejalari */ sub?: string;
+  /** 22.12 (albom tahlili): mazmuni yoʻq reja (masalan xizmat obyekti topilmadi) — «Loyiha albomi»ga kirmaydi; eski maketlarda izohli belgilari bilan chiziladi */ empty?: boolean }
 /** 19-band: Master reja rejalari — bosh reja, zonalashtirish (land use), funksional, qavatlilik, kvartirografiya…; get — dangasa (faqat koʻrinsa hisoblanadi) */
 export interface PlanSrc { id: string; name: string; on: boolean;
   /** 04.12 (sinov 47): har albomda sukut boʻyicha yoqiladi (ekonomika: smeta, moliya, sezgirlik, SWOT) */ album?: boolean;
@@ -312,7 +313,7 @@ export function projectMaterials(src: ProjectSrc, sets: Record<string, ChMatSet>
     let M: PlanMap | null | undefined, got = false;
     const fitted = new Map<string, PlanMap | null>();
     /** 18.11: «Loyiha albomi»da maʼlumoti yoʻq reja (masalan relyef yuklanmagan) boʻsh varaq boʻlib qolmasin — sukut boʻyicha oʻchiq */
-    const probe = () => { if (!got) { got = true; try { M = p.get(); } catch { M = null; } } return !!M; };
+    const probe = () => { if (!got) { got = true; try { M = p.get(); } catch { M = null; } } return !!M && !M.empty; };
     const pm = add({ id: p.id, role: (p.role ?? 'plan') as MRole, name: p.name, title: p.name, ...(p.nav ? { kind: 'floor' } : {}) } as Def, (r, ctx, bare) => {
       if (!got) { got = true; try { M = p.get(); } catch { M = null; } }
       if (!M) return '';
