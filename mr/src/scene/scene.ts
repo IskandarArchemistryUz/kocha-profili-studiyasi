@@ -49,6 +49,7 @@ import { blankEnds, blankOn } from '../core/ends';
 import { buildFacade, emptyGeo, matTexture, tileTexture, roofUV, type PartIn, type FacadeGeo, type Layer } from './facade3d';
 import { MOD_W } from '../core/apartments';
 import { seams, seamEdges, edgeCover, type Prism3 } from '../core/seams';
+import type { Prism } from '../core/sun';
 import { LOW_END } from '../core/device';
 import { landscape, landscapeCached, primeLandscape, alleyGrass, type Yard } from '../core/landscape';
 import { existTrees, streetTrees } from '../core/treespots';
@@ -138,6 +139,14 @@ function treeMeshes(pts: XY[], H: HeightFn, color = 0x6f9f4c): THREE.Object3D[] 
   return [crown, trunk];
 }
 
+/** Taqdimot sahnasi uchun manba (Scene3D.taqdimotga): yerdan balandlik H, podyezd va daraxtlar, old plan va kesim yuzasi quruvchilari */
+export interface TaqdimotManba {
+  loyiha: THREE.Object3D[]; atrof: THREE.Object3D[]; H: HeightFn; relyef: boolean; daraxt: RkTree[]; podyezd: XY[]; /** quyosh azimuti */ quyosh: number;
+  /** koʻrinib turgan atrof binolari */ bino: Prism[];
+  old(f: NonNullable<RkCam['fg']>): THREE.Group; kesim(c: NonNullable<RkCam['cut']>): THREE.Group;
+}
+/** Vaqtinchalik guruhni xotiradan boʻshatish */
+const tashla = (g: THREE.Object3D): void => g.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); });
 export type ViewMode = 'plan' | 'axo' | 'persp';
 import { STYLE_PAL, type SceneStyle } from './styles';
 import { bgOverlay, bgOverlaySig } from '../bogshunos/mroverlay';
@@ -924,6 +933,7 @@ export class Scene3D {
     return this.style !== 'funksiya' && (this.detail || !!b.winPat || !!b.balPat) && !!this.facadeSpec(b) && !(b.gen && (b.gen.kind === 'uy' || b.gen.kind === 'taunhaus')) && b.use !== 'ofis' && b.use !== 'mehmonxona' && !b.hall;   // ombor zali — derazasiz
   }
   private pickLod(doc: Project): Set<string> {
+    if (this.taq) return new Set();   // taqdimot modeli yengil: derazalar teksturada
     const out = new Set<string>(); if (this.selected) out.add(this.selected);
     if (this.aptView) return new Set();   // kvartiralar koʻrinishida fasad yoʻq
     if (this.lk?.simple && !this.fineMat) return new Set();   // 22.12: sodda hajmli uslubda geometrik fasad yoʻq — kamera siljiganda bino bekorga qayta qurilmasin
@@ -1013,9 +1023,12 @@ export class Scene3D {
         // deraza modullari markazlari: tekstura u = x (|dx| > |dy|) yoki y, modul markazi (j + 0,5)·MOD_W
         const useX = Math.abs(dx) > Math.abs(dy), ua = useX ? a[0] : a[1], ub = useX ? b[0] : b[1], lo = Math.min(ua, ub), hi = Math.max(ua, ub);
         const cs: number[] = [];
-        for (let j = Math.ceil(lo / MOD_W - 0.5); (j + 0.5) * MOD_W <= hi; j++) { const s = ((j + 0.5) * MOD_W - ua) / (ub - ua) * L; if (s > 1.2 && s < L - 1.2) cs.push(s); }
-        const jOf = (s: number) => Math.round(s / MOD_W);
-        const bw = Math.min(MOD_W * 0.85, MOD_W * Math.abs(L / (ub - ua || 1)) * 0.85);
+        // 22.12 («Mijozga taqdimot»): u yerda derazalar har devorga teng boʻlinadi (geometrik fasad kabi) — balkon ham shu modul oʻrtasida
+        const teng = this.taq ? L / Math.max(1, Math.round(L / MOD_W)) : 0;
+        if (teng) for (let s = teng / 2; s < L; s += teng) { if (s > 1.2 && s < L - 1.2) cs.push(s); }
+        else for (let j = Math.ceil(lo / MOD_W - 0.5); (j + 0.5) * MOD_W <= hi; j++) { const s = ((j + 0.5) * MOD_W - ua) / (ub - ua) * L; if (s > 1.2 && s < L - 1.2) cs.push(s); }
+        const jOf = (s: number) => teng ? Math.floor(s / teng) : Math.round(s / MOD_W);
+        const bw = teng ? teng * 0.85 : Math.min(MOD_W * 0.85, MOD_W * Math.abs(L / (ub - ua || 1)) * 0.85);
         for (const s of cs) for (let f = f0; f < f1; f++) {
           if (kind !== 'fransuz' && !balAt(bpat, jOf(s), f, seed, k)) continue;
           const z = Z(f);
@@ -3539,8 +3552,9 @@ export class Scene3D {
     const px = 0.78, pz = z1 - 0.62, MAN = 0x8d9096;   // odam kadrning chap tomonida, stolga qarab oʻtiradi
     stul(px, pz, -1); stul(-1.28, z1 - 0.55, 1);
     // oʻtirgan odam hajmi (1,75 m li kattalar: oʻtirganda bosh tepasi ≈ 1,31 m)
-    box(0.24, 0.56, 0.4, px + 0.04, 0.76, pz, MAN); box(0.44, 0.15, 0.36, px - 0.2, 0.55, pz, MAN); box(0.13, 0.47, 0.32, px - 0.38, 0.235, pz, MAN);
-    { const hd = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), mat(MAN)); hd.position.set(px + 0.02, 1.2, pz); hd.castShadow = true; G.add(hd); }
+    const odam: THREE.Mesh[] = [box(0.24, 0.56, 0.4, px + 0.04, 0.76, pz, MAN), box(0.44, 0.15, 0.36, px - 0.2, 0.55, pz, MAN), box(0.13, 0.47, 0.32, px - 0.38, 0.235, pz, MAN)];
+    { const hd = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), mat(MAN)); hd.position.set(px + 0.02, 1.2, pz); hd.castShadow = true; G.add(hd); odam.push(hd); }
+    for (const o of odam) o.userData.faqatRender = true;
     return G;
   }
 
@@ -3563,11 +3577,14 @@ export class Scene3D {
     for (const sx of [-1, 1]) box(pw + 0.2, Hh, 0.3, sx * (ow / 2 + (pw + 0.2) / 2), Hh / 2, z1 + 0.15, WALL);
     box(ow, Hh - oh - sill, 0.3, 0, oh + sill + (Hh - oh - sill) / 2, z1 + 0.15, WALL); box(ow, sill, 0.3, 0, sill / 2, z1 + 0.15, WALL);
     box(ow, 0.05, 0.06, 0, oh + sill - 0.025, z1 + 0.15, 0x3b3e42); box(0.05, oh, 0.06, 0, sill + oh / 2, z1 + 0.15, 0x3b3e42);   // rom
-    // mebel hajmlari (kulrang — NB3 haqiqiy mebelga aylantiradi): x>0 kadrda chapda
-    box(0.9, 0.42, 2.2, hw - 0.5, 0.21, z1 - 2.2, GREY); box(0.2, 0.42, 2.2, hw - 0.1, 0.63, z1 - 2.2, GREY);   // divan (oʻrindiq + suyanchiq)
-    box(2.0, 0.015, 1.4, 0.3, 0.008, z1 - 2.1, 0xb9b2a6);                          // gilam
-    box(1.0, 0.4, 0.55, 0.3, 0.2, z1 - 2.1, 0x7d7f82);                             // jurnal stoli
-    box(0.8, 0.42, 0.8, -hw + 0.7, 0.21, z1 - 1.2, GREY); box(0.8, 0.4, 0.15, -hw + 0.7, 0.62, z1 - 1.55, GREY);   // kreslo
+    // mebel hajmlari (kulrang — NB3 haqiqiy mebelga aylantiradi): x>0 kadrda chapda. 22.12 (egasi: Master rejada mebel kerak emas) — taqdimot ekranida chizilmaydi
+    const mebel = [
+      box(0.9, 0.42, 2.2, hw - 0.5, 0.21, z1 - 2.2, GREY), box(0.2, 0.42, 2.2, hw - 0.1, 0.63, z1 - 2.2, GREY),   // divan (oʻrindiq + suyanchiq)
+      box(2.0, 0.015, 1.4, 0.3, 0.008, z1 - 2.1, 0xb9b2a6),                          // gilam
+      box(1.0, 0.4, 0.55, 0.3, 0.2, z1 - 2.1, 0x7d7f82),                             // jurnal stoli
+      box(0.8, 0.42, 0.8, -hw + 0.7, 0.21, z1 - 1.2, GREY), box(0.8, 0.4, 0.15, -hw + 0.7, 0.62, z1 - 1.55, GREY),   // kreslo
+    ];
+    for (const m of mebel) m.userData.faqatRender = true;
     return G;
   }
 
@@ -3580,15 +3597,20 @@ export class Scene3D {
     const a = cut.a, L = Math.hypot(cut.b[0] - a[0], cut.b[1] - a[1]) || 1, u: XY = [(cut.b[0] - a[0]) / L, (cut.b[1] - a[1]) / L];
     const G = new THREE.Group(); G.position.set(a[0], 0, -a[1]); G.rotation.y = Math.atan2(u[1], u[0]);
     const mat = (c: number) => new THREE.MeshLambertMaterial({ color: c });
-    const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; G.add(m); };
-    const POCHE = 0x45474b, BACK = 0xebe6dc, DEP = 4.5, e = 0.03;
+    const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number, o?: (x: number) => number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; G.add(m); if (!o) return;
+      const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) - (p.getZ(i) + z) * o(p.getX(i) + x)); m.geometry.computeVertexNormals();
+    };
+    const POCHE = 0x45474b, BACK = 0xebe6dc, DEP = 4.5, e = 0.03, ich = this.taq ? 0.23 : 0.2;   // 22.12 («Mijozga taqdimot»): u yerda chetki devor fasaddan 3 sm ichkarida — yon fasad derazalari koʻrinadi
     const iv = kesimOraliq(a, cut.b, tops);
-    for (const { i, s0, s1 } of iv) {
+    for (const { i, s0, s1, o0, o1 } of iv) {
+      const og = this.taq ? (x: number) => o0 + (o1 - o0) * Math.max(0, Math.min(1, (x - s0) / (s1 - s0))) : undefined;   // bino qiya kesilsa, kesim yuzasi fasad boʻylab ketadi
       const t = tops[i], F = Math.max(1, floors[i] || 1), fh = (t.top - t.base) / F, Lx = s1 - s0, cx = (s0 + s1) / 2, Hh = t.top - t.base;
-      box(Lx, Hh, 0.2, cx, t.base + Hh / 2, -DEP - e, BACK);
-      for (let k = 0; k <= F; k++) box(Lx, 0.3, DEP, cx, t.base + k * fh - (k ? 0.15 : -0.15), -DEP / 2 - e, POCHE);
-      for (const sx of [s0 + 0.2, s1 - 0.2]) box(0.4, Hh, DEP, sx, t.base + Hh / 2, -DEP / 2 - e, POCHE);
+      box(Lx - 2 * (ich - 0.2), Hh, 0.2, cx, t.base + Hh / 2, -DEP - e, BACK, og);
+      for (let k = 0; k <= F; k++) box(Lx - 2 * (ich - 0.2), 0.3, DEP, cx, t.base + k * fh - (k ? 0.15 : -0.15), -DEP / 2 - e, POCHE, og);
+      for (const sx of [s0 + ich, s1 - ich]) box(0.4, Hh, DEP, sx, t.base + Hh / 2, -DEP / 2 - e, POCHE, og);
     }
+    if (this.taq) return G;   // yer kesimi taqdimotda alohida (model.ts yerKesimi): relyefga ergashadi
     const s0 = iv.length ? Math.min(...iv.map(x => x.s0)) - 200 : 0, s1 = iv.length ? Math.max(...iv.map(x => x.s1)) + 200 : 2 * L;
     const mid: XY = [a[0] + u[0] * (s0 + s1) / 2, a[1] + u[1] * (s0 + s1) / 2], g = this.H(mid[0], mid[1]);
     box(s1 - s0, 12, 0.6, (s0 + s1) / 2, g - 6.05, -0.3 - e, 0x3a3733);        // yer kesimi (12 m — kadrda 4 m koʻrinadi, ostida boʻsh fon qolmasin)
@@ -3614,6 +3636,27 @@ export class Scene3D {
   /** Joriy koʻrinish → Render: toza kadr va loyiha pasporti */
   joriyKadr(ratio = 0): { img: string; hint?: string } {
     const k = this.renderKadr(ratio), d = this.lastDoc; return { img: k.img, ...(d ? { hint: hintBilan('', d, k.bor) } : {}) };
+  }
+  private taq = false;
+  /**
+   * 22.12 («Mijozga taqdimot», src/taqdimot): taqdimotning yengil sahnasi uchun manba — loyiha va atrof «Fasad» uslubida, yozuv, tanlov va
+   * shablon ranglarisiz. Obyektlar faqat fn ichida ishlatiladi; tugagach sahna foydalanuvchi qoldirgan holatga qaytadi.
+   */
+  taqdimotga<T>(fn: (m: TaqdimotManba) => T): T {
+    this.stopLong(); const s = { look: this.look, style: this.style, album: this.album, gsOv: this.gsOv, detail: this.detail, hideGone: this.hideGone };
+    const qayt = (): void => { Object.assign(this, s); this.taq = this.forceFull = false; this.applyStyle(); };
+    this.look = STYLE2.fasad; this.gsOv = 'joriy'; this.detail = this.hideGone = this.taq = this.forceFull = true; this.syncBase(); this.applyStyle();
+    try {
+      return this.drawingShot(() => {
+        const yer = this.tozaYer();
+        try {
+          this.applyLite(true); for (const m of yer.children) m.userData.part = m.renderOrder === 8 ? 'suv' : 'yashil';
+          return fn({ loyiha: [yer, this.world], atrof: [...(this.ctx ? [this.ctx.group] : []), ...this.far], H: this.H, relyef: !!this.ctx && !!this.bundle?.terrain && !!this.lastDoc?.context.layers.relief,
+            daraxt: this.daraxtTojlari(), podyezd: this.podyezdlar, quyosh: this.sunAz, bino: this.prisms(this.lastDoc!, this.ctx?.blds ?? []).slice(this.lastDoc!.buildings.length), old: f => f.kind === 'xona' ? this.xonaOldPlan(f) : this.balkonOldPlan(f),
+            kesim: c => { const t = this.bldTops(), fl = new Map(this.lastDoc!.buildings.map(b => [b.id, b.floors])); return this.kesimYuza(c, t, t.map(x => fl.get(x.id)!)); } });
+        } finally { tashla(yer); qayt(); }
+      }, { labels: false, land: false });
+    } finally { if (this.taq) qayt(); }
   }
   /** Toza kadr yeri: [0] uchastka ichi (maysa), [1…] ochiq suv — hovli qoplamasi ustida, koʻcha ostida (koʻcha ostidan quvur bilan oʻtadi) */
   private tozaYer(): THREE.Group {
