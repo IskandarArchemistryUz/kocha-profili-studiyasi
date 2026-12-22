@@ -1,6 +1,26 @@
 /* Archemistry Lab — bosh sahifa v4 va narxlar matnlari: oʻzbekcha asl matn → [inglizcha, ruscha].
    js/site.js sahifadagi har bir matn tugunini shu lugʻat (va oʻzining D lugʻati) boʻyicha almashtiradi. */
-window.HOME_D={/* 13 qadamli scroll hikoya (16.12) */
+window.HOME_D={/* yangi bosh sahifa (22.12) */
+"Gʻisht":["Brick", "Кирпич"],
+"Terrakota":["Terracotta", "Терракота"],
+"Shisha":["Glass", "Стекло"],
+"Tosh":["Stone", "Камень"],
+"kvartira":["apartments", "квартир"],
+"ming m²":["thousand m²", "тыс. м²"],
+"yashil":["green space", "озеленение"],
+"mlrd soʻm smeta":["bn UZS estimate", "млрд сум смета"],
+"mlrd soʻm foyda":["bn UZS profit", "млрд сум прибыль"],
+"Qadamlar":["Steps", "Шаги"],
+"Render.":["Render.", "Рендер."],
+"Fayllar.":["Files.", "Файлы."],
+"Kechqurun":["Evening", "Вечером"],
+"Koʻcha":["Street", "Улица"],
+"Render natijasi":["Render result", "Результат рендера"],
+"Sahna kadri":["Scene frame", "Кадр сцены"],
+"Sahnadan renderga — ilovada":["From scene to render, in the app", "Из сцены в рендер, в приложении"],
+"Animatsiya — renderdan dron kadri":["Animation: a drone shot from the render", "Анимация: кадр с дрона из рендера"],
+"Qisqa yozing":["Keep it short", "Напишите коротко"],
+/* 13 qadamli scroll hikoya (16.12) */
 "1-qadam · 13 dan":["Step 1 of 13", "Шаг 1 из 13"],
 "Boʻsh yerdan shahargacha":["From empty land to a city", "От пустого участка до города"],
 "Yangi Toshkentdagi 8 gektarlik uchastka — haqiqiy loyiha, Lab sahnasidan.":["An 8-hectare site in New Tashkent — a real project, straight from the Lab scene.", "Участок 8 га в Новом Ташкенте — реальный проект, прямо из сцены Lab."],
@@ -28,7 +48,7 @@ window.HOME_D={/* 13 qadamli scroll hikoya (16.12) */
 "9-qadam · Fasad":["Step 9 · Facade", "Шаг 9 · Фасад"],
 "Bitta bino, oltita fasad":["One building, six facades", "Одно здание, шесть фасадов"],
 "Material, deraza shakli, balkon va tom bir bosishda almashadi.":["Material, window shape, balconies and roof switch with one click.", "Материал, форма окон, балконы и крыша меняются одним нажатием."],
-"Suvoq":["Render", "Штукатурка"],
+"Suvoq":["Plaster", "Штукатурка"],
 "Gʻisht + balkon":["Brick + balcony", "Кирпич + балкон"],
 "Terrakota + tom":["Terracotta + roof", "Терракота + крыша"],
 "Shisha lenta":["Ribbon glazing", "Ленточное остекление"],

@@ -193,10 +193,11 @@ body{margin:0}
 .st .fab .pill svg,.st .fab .pill em{display:none}
 .st .fab .pill em{font-style:normal}
 .st .fab{padding:20px;margin:-20px}
-.st .fab:hover .pill,.st .fab:focus-within .pill{width:84px;height:36px;border-radius:18px;gap:6px;transform:none}
+.st .fab .pill{interpolate-size:allow-keywords}
+.st .fab:hover .pill,.st .fab:focus-within .pill{width:auto;min-width:84px;padding:0 14px;height:36px;border-radius:18px;gap:6px;transform:none}
 .st .fab:hover .pill svg,.st .fab:hover .pill em,.st .fab:focus-within .pill svg,.st .fab:focus-within .pill em{display:inline}
 .st .fab .pnl{bottom:64px;right:20px}
-@media (hover:none){.st .fab .pill{width:84px;height:36px;border-radius:18px;gap:6px}.st .fab .pill svg,.st .fab .pill em{display:inline}}
+@media (hover:none){.st .fab .pill{width:auto;min-width:84px;padding:0 14px;height:36px;border-radius:18px;gap:6px}.st .fab .pill svg,.st .fab .pill em{display:inline}}
 .st.th .mnav .tl{background:none;color:var(--mut);font-size:14px;border:0;padding:0;cursor:pointer}
 .st.th .mnav .tm{background:none;width:24px;height:24px}
 /* narxlar minimal */

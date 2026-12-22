@@ -42,7 +42,8 @@ var SKIP='script,style,textarea,[data-noi18n],#paper,.th,#ed,#kpsLang,.leaflet-t
 function walk(root){if(!root)return;if(root.nodeType===3){node(root);return;}if(root.nodeType!==1)return;if(root.closest&&root.closest(SKIP))return;
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,list=[];while((n=w.nextNode()))list.push(n);list.forEach(node);
   attrs(root);if(root.querySelectorAll)root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(attrs);}
-function node(n){var p=n.parentElement;if(!p||p.closest(SKIP))return;var r=tr(n.nodeValue);if(r!=null&&r!==n.nodeValue)n.nodeValue=r;}
+var ASL={};window.LAB_ASL=function(s){var v=ASL[s];return v==null?null:v;}; /* ekrandagi matn → oʻzbekcha asli (app/sodda.js) */
+function node(n){var p=n.parentElement;if(!p||p.closest(SKIP))return;var r=tr(n.nodeValue);if(r!=null&&r!==n.nodeValue){ASL[r.trim()]=n.nodeValue.trim();n.nodeValue=r;}}
 function attrs(el){if(!el.getAttribute||el.closest(SKIP))return;['title','placeholder','aria-label'].forEach(function(a){var v=el.getAttribute(a);if(v){var r=tr(v);if(r!=null&&r!==v)el.setAttribute(a,r);}});}
 function run(){sw();walk(document.body);var t=tr(document.title);if(t)document.title=t;
   new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')node(m.target);else if(m.type==='attributes')attrs(m.target);else m.addedNodes.forEach(walk);});}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label']});}
