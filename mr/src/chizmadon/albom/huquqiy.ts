@@ -17,7 +17,7 @@ import { pointIn } from '../../core/plan';
 import type { SheetCtx } from '../../core/sheet';
 import { isActive, szzOf, suvZones, eluZone, limitZones, landBalance, bufferLocal, limitAreaHa, LIMIT_NAMES, type Limit, type Szz } from '../../core/limits';
 import { gpFit, type GpFit } from '../../core/gpsite';
-import { INK, MUT, ACC, NEG, RULE, MID, G1, G2, G3, G4, PW, PH, n2, num, tx, tw, para, fnotes, mtable, niceStep, hit, lineBoxes, lead, esc, type Box } from './uslub';
+import { INK, MUT, ACC, NEG, RULE, MID, G1, G2, G3, G4, PW, PH, mpx, n2, num, tx, tw, para, fnotes, mtable, niceStep, hit, lineBoxes, lead, esc, type Box } from './uslub';
 
 export type GpSheet = NonNullable<SheetCtx['genplan']>;
 export interface HuqIn { doc: Project; gp: GpSheet | null }
@@ -47,7 +47,7 @@ function zk(cat: string, street: boolean): ZK {
   if (/jamoat|markaz|ijtimoiy|talim|maktab|sogliq|savdo|xizmat|\bmtt\b|\bmtm\b/.test(z)) return 'jamoat';
   return 'other';
 }
-const zname = (k: ZK, cat: string, tr: (s: string) => string) => (k === 'other' ? cat : tr(ZNAME[k]));
+const zname = (k: ZK, cat: string, tr: (s: string) => string) => tr(k === 'other' ? cat : ZNAME[k]);
 /** bosh reja zonasi nomi (guruh boʻyicha tarjima qilingan; «Qisqa xulosa» lead i uchun) */
 export const gpZoneName = (cat: string, tr: (s: string) => string): string => zname(zk(cat, false), cat, tr);
 /** strategiya va ish turi (bosh reja maydonlari) — maʼlum qiymatlar tarjima qilinadi, qolganlari asl holicha */
@@ -62,7 +62,7 @@ function ish(s: string | undefined, tr: (s: string) => string): string {
   const m = s.match(/^([A-ZА-ЯЎҚҒҲ][A-Za-zА-Яа-я0-9]{0,3})\s+(.+)$/), code = m ? m[1] : '', rest = m ? m[2] : s, t = ISH.find(([r]) => r.test(nk(rest)));
   return (code ? code + ', ' : '') + (t ? tr(t[1]) : rest);
 }
-const hudud = (s: string | undefined, tr: (s: string) => string) => (!s ? '' : /shahar atrofi/.test(nk(s)) ? tr('shahar atrofi hududi') : s);
+const hudud = (s: string | undefined, tr: (s: string) => string) => (!s ? '' : /shahar atrofi/.test(nk(s)) ? tr('shahar atrofi hududi') : /umumiy shahar/.test(nk(s)) ? tr('umumiy shahar hududi') : s);
 
 /* ---------- geometriya (mahalliy metr) ---------- */
 const sub = (a: XY, b: XY): XY => [a[0] - b[0], a[1] - b[1]];
@@ -207,17 +207,27 @@ export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string
   let nn = 0;
   const gpNote = gp ? ++nn : 0, limNote = act.length ? ++nn : 0;
   const o: string[] = [];
-  const MX = 0, MY = 26, MW = 636, MH = PH - MY, RX = 668, RW = PW - RX;
 
 
   /* ---------- xarita: masshtab va oyna ---------- */
+  // 22.12 (egasi: «katta hududda hech nimani ilgʻab boʻlmayapti»): uchastka oynaning 70 % igacha (oldin 34 %), belgilar xaritaning ostida —
+  // ustida emas; oyna bosh reja maʼlumoti yuklangan joydan kengaymaydi (atrofida boʻsh oq hoshiya qolardi)
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const p of site[0]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const MX = 0, MY = 26, MAXW = 636, MAXH = PH - MY - 84, ATROF = 80;
   const SC = [500, 1000, 2000, 2500, 5000, 10000, 15000, 20000, 25000, 50000];
-  const N = SC.find(n => (x1 - x0) * 2800 / n <= MW * 0.34 && (y1 - y0) * 2800 / n <= MH * 0.34) ?? SC[SC.length - 1], S = 2800 / N;
-  const vc: XY = [(x0 + x1) / 2, (y0 + y1) / 2];
-  const P = (p: XY): XY => [MX + MW / 2 + (p[0] - vc[0]) * S, MY + MH / 2 - (p[1] - vc[1]) * S];
-  const W = { x0: vc[0] - MW / 2 / S, x1: vc[0] + MW / 2 / S, y0: vc[1] - MH / 2 / S, y1: vc[1] + MH / 2 / S };
+  const sigar = (len: number, max: number, n: number) => len * mpx(n) <= max * 0.7 && max / mpx(n) - len >= 2 * ATROF;
+  const N = SC.find(n => sigar(x1 - x0, MAXW, n) && sigar(y1 - y0, MAXH, n)) ?? SC[SC.length - 1], S = mpx(N);
+  const oyna = (a: number, b: number, max: number, min: number, d0: number, d1: number): [number, number] => {
+    const c = (a + b) / 2, w = max / S, m = 24 / S; let lo = c - w / 2, hi = c + w / 2;
+    if (d1 > d0) { lo = Math.min(a - m, Math.max(lo, d0)); hi = Math.max(b + m, Math.min(hi, d1)); }
+    const q = min / S - (hi - lo); return q > 0 ? [lo - q / 2, hi + q / 2] : [lo, hi];
+  };
+  const G4b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const z of gp?.zones ?? []) for (const pl of z.polys) for (const p of pl[0] ?? []) { G4b[0] = Math.min(G4b[0], p[0]); G4b[1] = Math.min(G4b[1], p[1]); G4b[2] = Math.max(G4b[2], p[0]); G4b[3] = Math.max(G4b[3], p[1]); }
+  const [wx0, wx1] = oyna(x0, x1, MAXW, 470, G4b[0], G4b[2]), [wy0, wy1] = oyna(y0, y1, MAXH, 380, G4b[1], G4b[3]);
+  const W = { x0: wx0, x1: wx1, y0: wy0, y1: wy1 }, MW = (wx1 - wx0) * S, MH = (wy1 - wy0) * S, RX = Math.max(MW + 32, PW - 560), RW = PW - RX;
+  const P = (p: XY): XY => [MX + (p[0] - W.x0) * S, MY + (W.y1 - p[1]) * S];
   const winP: Polygon = [closeR([[W.x0, W.y0], [W.x1, W.y0], [W.x1, W.y1], [W.x0, W.y1]])];
   const inWin = (q: XY, m = 0) => q[0] > MX + m && q[0] < MX + MW - m && q[1] > MY + m && q[1] < MY + MH - m;
   const bbHit = (r: XY[]) => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const p of r) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); } return a < W.x1 && b > W.x0 && c < W.y1 && d > W.y0; };
@@ -279,7 +289,7 @@ export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string
       anyWater = true; lineBusy.push(q);
     } else {
       const f = gp ? 'none' : g.l.kind === 'qabriston' ? `url(#${uid}-plus)` : g.l.kind === 'sanoat' ? `url(#${uid}-hx)` : G1;
-      m.push(`<path d="${pathD(q)}Z" fill="${f}" stroke="${INK}" stroke-width=".55"/>`); anyObj = true;
+      m.push(`<path d="${pathD(q)}Z" fill="${f}" stroke="${INK}" stroke-width=".55"/>`); anyObj = true; lineBusy.push([...q, q[0]]);
     }
   }
   // uchastkaga tushgan cheklov zonalari: qurib boʻlmaydigan joy (obyekt, ELU zonasi, qirgʻoq boʻyi) va SMZ (turar joy taqiqlangan)
@@ -342,40 +352,32 @@ export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string
   if (anySoft) LG.push(['soft', tr('SMZ: turar joy taqiqlangan')]);
   LG.push(['site', tr('Uchastka, loyiha binolari')]);
   const lgT = gp ? tr('Bosh reja zonalari') : tr('Shartli belgilar');
-  const lw = Math.max(tw(lgT, 10.5, 600) * 0.9, ...LG.map(([, s]) => tw(s, 9.5) * 0.92 + 30)) + 22, lh = LG.length * 15 + 30;
-  const siteBox: Box = { x0: Math.min(...sp[0].map(p => p[0])) - 14, y0: Math.min(...sp[0].map(p => p[1])) - 14, x1: Math.max(...sp[0].map(p => p[0])) + 14, y1: Math.max(...sp[0].map(p => p[1])) + 14 };
   const lineBx = lineBusy.flatMap(l => lineBoxes(l, 2));
-  const corners: [number, number][] = [[MX + MW - lw - 10, MY + 10], [MX + 10, MY + 10], [MX + MW - lw - 10, MY + MH - lh - 44], [MX + 10, MY + MH - lh - 44]];
-  const lgBox = corners.map(([x, y]) => ({ x0: x, y0: y, x1: x + lw, y1: y + lh })).map((b, i) => ({ b, n: lineBx.filter(r => hit(r, b)).length * 0.2 + (hit(b, siteBox) ? 500 : 0) + dimBoxes.filter(r => hit(r, b)).length * 5 + i * 0.5 })).sort((a, b) => a.n - b.n)[0].b;
   {
-    let y = lgBox.y0 + 18; const x = lgBox.x0 + 10, g: string[] = [`<rect x="${n2(lgBox.x0)}" y="${n2(lgBox.y0)}" width="${n2(lw)}" height="${n2(lh)}" fill="#fff" fill-opacity=".95" stroke="${RULE}" stroke-width=".6"/>`, tx(x, y, lgT, { fs: 10.5, w: 600 })];
-    y += 18;
-    for (const [k, s] of LG) {
-      const cy = y - 3.5, r = (f: string, st: string, w = 0.6, d = '') => `<rect x="${x}" y="${n2(cy - 5)}" width="18" height="10" fill="${f}" stroke="${st}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ''}/>`;
+    // belgilar xarita ostida, ustunlarda (yuqoridan pastga oʻqiladi)
+    const iw = Math.max(...LG.map(([, s]) => tw(s, 9.5) * 0.92 + 26)) + 14, nc = Math.max(1, Math.min(4, Math.floor((MW + 14) / iw))), nr = Math.ceil(LG.length / nc), cw = (MW + 14) / nc, ly = MY + MH + 18, g: string[] = [tx(MX, ly, lgT, { fs: 10, w: 600 })];
+    LG.forEach(([k, s], i) => {
+      const x = MX + Math.floor(i / nr) * cw, y = ly + 17 + (i % nr) * 14.5, cy = y - 3.5, r = (f: string, st: string, w = 0.6, d = '') => `<rect x="${n2(x)}" y="${n2(cy - 5)}" width="18" height="10" fill="${f}" stroke="${st}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ''}/>`;
       if (k.startsWith('z:')) { const st = ZST[k.slice(2) as ZK]; g.push(r(st.f, st.s, Math.max(0.6, st.w), st.d)); }
-      else if (k === 'water') g.push(`<line x1="${x}" y1="${n2(cy)}" x2="${x + 18}" y2="${n2(cy)}" stroke="${WATER}" stroke-width="1.3"/>`);
-      else if (k === 'elu') g.push(`<line x1="${x}" y1="${n2(cy)}" x2="${x + 18}" y2="${n2(cy)}" stroke="${INK}" stroke-width=".8" stroke-dasharray="8 2.5 1.2 2.5"/>`);
+      else if (k === 'water') g.push(`<line x1="${n2(x)}" y1="${n2(cy)}" x2="${n2(x + 18)}" y2="${n2(cy)}" stroke="${WATER}" stroke-width="1.3"/>`);
+      else if (k === 'elu') g.push(`<line x1="${n2(x)}" y1="${n2(cy)}" x2="${n2(x + 18)}" y2="${n2(cy)}" stroke="${INK}" stroke-width=".8" stroke-dasharray="8 2.5 1.2 2.5"/>`);
       else if (k === 'obj') g.push(r(gp ? 'none' : G1, INK, 0.6));
-      else if (k === 'zb') g.push(`<line x1="${x}" y1="${n2(cy)}" x2="${x + 18}" y2="${n2(cy)}" stroke="${NEG}" stroke-width=".7" stroke-dasharray="4 2.5"/>`);
+      else if (k === 'zb') g.push(`<line x1="${n2(x)}" y1="${n2(cy)}" x2="${n2(x + 18)}" y2="${n2(cy)}" stroke="${NEG}" stroke-width=".7" stroke-dasharray="4 2.5"/>`);
       else if (k === 'hard') g.push(r(`url(#${uid}-ng)`, NEG, 0.5));
       else if (k === 'soft') g.push(r(`url(#${uid}-ns)`, NEG, 0.5));
-      else if (k === 'site') g.push(`<rect x="${x + 1}" y="${n2(cy - 4.5)}" width="16" height="9" fill="none" stroke="${ACC}" stroke-width="2.6"/><rect x="${x + 1}" y="${n2(cy - 4.5)}" width="16" height="9" fill="none" stroke="${INK}" stroke-width=".5"/><rect x="${x + 5.5}" y="${n2(cy - 2)}" width="7" height="4" fill="#fff" stroke="${INK}" stroke-width=".5"/>`);
-      g.push(tx(x + 26, y, s, { fs: 9.5 })); y += 15;
-    }
+      else if (k === 'site') g.push(`<rect x="${n2(x + 1)}" y="${n2(cy - 4.5)}" width="16" height="9" fill="none" stroke="${ACC}" stroke-width="2.6"/><rect x="${n2(x + 1)}" y="${n2(cy - 4.5)}" width="16" height="9" fill="none" stroke="${INK}" stroke-width=".5"/><rect x="${n2(x + 5.5)}" y="${n2(cy - 2)}" width="7" height="4" fill="#fff" stroke="${INK}" stroke-width=".5"/>`);
+      g.push(tx(x + 26, y, s, { fs: 9.5 }));
+    });
     o.push(g.join(''));
-    placed.push({ x0: lgBox.x0 - 8, y0: lgBox.y0 - 8, x1: lgBox.x1 + 8, y1: lgBox.y1 + 8 });
   }
-  // masshtab chizgʻichi va shimol — pastki burchakda (shartli belgilar boʻlmagan tomonda)
+  // masshtab chizgʻichi va shimol — xarita sarlavhasi qatorida, oʻngda (xaritani toʻsmaydi)
   {
-    const st = niceStep(MW * 0.2 / S, 2), bw = st * S * 2, left = lgBox.x0 > MX + MW / 2 || lgBox.y0 < MY + MH / 2;
-    const bx = left ? MX + 14 : MX + MW - bw - 50, by = MY + MH - 16;
+    const st = niceStep(MW * 0.11 / S, 1), bw = st * S * 2, bx = MX + MW - bw - 26, by = 12;
     const lab = (v: number) => (v >= 1000 ? tf(tr('${d} km'), { d: num(v / 1000, v % 1000 ? 1 : 0) }) : tf(tr('${d} m'), { d: num(v) }));
-    o.push(`<rect x="${n2(bx - 6)}" y="${n2(by - 16)}" width="${n2(bw + 54)}" height="26" fill="#fff" fill-opacity=".9"/>`,
-      `<rect x="${n2(bx)}" y="${n2(by)}" width="${n2(bw / 2)}" height="3" fill="${INK}"/><rect x="${n2(bx + bw / 2)}" y="${n2(by)}" width="${n2(bw / 2)}" height="3" fill="#fff" stroke="${INK}" stroke-width=".6"/>`,
+    o.push(`<rect x="${n2(bx)}" y="${n2(by)}" width="${n2(bw / 2)}" height="3" fill="${INK}"/><rect x="${n2(bx + bw / 2)}" y="${n2(by)}" width="${n2(bw / 2)}" height="3" fill="#fff" stroke="${INK}" stroke-width=".6"/>`,
       tx(bx, by - 4, '0', { fs: 8.5, c: MUT }), tx(bx + bw / 2, by - 4, num(st), { fs: 8.5, c: MUT, a: 'middle' }), tx(bx + bw, by - 4, lab(st * 2), { fs: 8.5, c: MUT, a: 'middle' }),
-      `<path d="M${n2(bx + bw + 34)} ${n2(by + 3)}L${n2(bx + bw + 38)} ${n2(by - 11)}L${n2(bx + bw + 42)} ${n2(by + 3)}L${n2(bx + bw + 38)} ${n2(by)}Z" fill="${INK}"/>`,
-      tx(bx + bw + 38, by - 13, tr('Sh'), { fs: 8, w: 600, a: 'middle' }));
-    placed.push({ x0: bx - 10, y0: by - 22, x1: bx + bw + 52, y1: MY + MH });
+      `<path d="M${n2(MX + MW - 9)} ${n2(by + 7)}L${n2(MX + MW - 5)} ${n2(by - 7)}L${n2(MX + MW - 1)} ${n2(by + 7)}L${n2(MX + MW - 5)} ${n2(by + 4)}Z" fill="${INK}"/>`,
+      tx(MX + MW - 5, by - 9, tr('Sh'), { fs: 8, w: 600, a: 'middle' }));
   }
   // geografik toʻr belgilari (WGS 84) — ramka ichida, yozuvlar boʻsh joyda
   {
@@ -397,17 +399,20 @@ export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string
   // yorliqlar: tirsakli chiqarma, chiziqlar va bir-birining ustiga tushmasin
   {
     const busy: Box[] = [...lineBx, ...dimBoxes, ...streetGeo.filter(bbHit).flatMap(r => lineBoxes(thin(r.map(P), 4), 2))];
+    const uch = (b: Box) => [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1], [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]].some(q => pointIn(q as XY, sp)) || sp.some(r => r.some(q => q[0] > b.x0 && q[0] < b.x1 && q[1] > b.y0 && q[1] < b.y1));
     const put = (ax: number, ay: number, l1: string, l2: string) => {
       const w = Math.max(tw(l1, 10, 500), tw(l2, 9)) * 0.94 + 4;
       let best: { s: number; tx0: number; ty0: number; a: 'start' | 'end'; b: Box; v: Box } | null = null;
-      for (const dy of [-30, 30, -48, 48, -70, 70, -96, 96, -130, 130]) for (const a of ['start', 'end'] as const) for (const gap of [10, 30, 60]) {
+      for (const dy of [-30, 30, -4, -48, 48, -70, 70, -96, 96, -130, 130, -170, 170]) for (const a of ['start', 'end'] as const) for (const gap of [10, 30, 60, 95, 135]) {
         const ty0 = ay + dy, tx0 = a === 'start' ? ax + gap : ax - gap;
         const b = { x0: a === 'start' ? tx0 - 2 : tx0 - w, y0: ty0 - 11, x1: a === 'start' ? tx0 + w : tx0 + 2, y1: ty0 + (l2 ? 17 : 6) };
         const v = { x0: ax - 1, y0: Math.min(ay, ty0 + 4), x1: ax + 1, y1: Math.max(ay, ty0 + 4) };
-        let s = Math.abs(dy) * 0.04 + gap * 0.03;
+        let s = Math.abs(dy) * 0.04 + gap * 0.03 + (Math.abs(dy) < 10 ? 4 : 0);
         if (b.x0 < MX + 4 || b.x1 > MX + MW - 4 || b.y0 < MY + 4 || b.y1 > MY + MH - 4) s += 1000;
-        for (const z of busy) if (hit(z, b)) s += 9;
-        if (hit(siteBox, b)) s += 80;
+        // uchastka (loyiha binolari) ustiga yozuv tushmaydi — tashqarida joy topilmasa yozuv qoʻyilmaydi, zona nomi baribir belgilarda bor;
+        // zona chiziqlari ustida mumkin (yozuv hoshiyasi oq)
+        let n = 0; for (const z of busy) if (hit(z, b)) n++;
+        s += Math.min(60, n * 3) + (uch(b) ? 300 : 0);
         for (const z of placed) { if (hit(z, b, 3)) s += 300; if (hit(z, v)) s += 40; }
         if (!best || s < best.s) best = { s, tx0, ty0, a, b, v };
       }
@@ -429,7 +434,7 @@ export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string
         let anc: XY | null = null, ad = -1;
         for (let i = 0; i <= 14; i++) for (let j = 0; j <= 14; j++) {
           const q: XY = [bx0 + (bx1 - bx0) * (i + 0.5) / 15, by0 + (by1 - by0) * (j + 0.5) / 15];
-          if (!pointIn(q, pr) || hit({ x0: q[0], y0: q[1], x1: q[0], y1: q[1] }, siteBox, 6) || placed.some(z => hit(z, { x0: q[0], y0: q[1], x1: q[0], y1: q[1] }, 4))) continue;
+          if (!pointIn(q, pr) || uch({ x0: q[0] - 6, y0: q[1] - 6, x1: q[0] + 6, y1: q[1] + 6 }) || placed.some(z => hit(z, { x0: q[0], y0: q[1], x1: q[0], y1: q[1] }, 4))) continue;
           let dd = Infinity; for (const r of pr) for (const [a0, a1] of segs(r, true)) dd = Math.min(dd, ptSeg(q, a0, a1).d);
           if (dd > ad) { ad = dd; anc = q; }
         }
@@ -540,7 +545,7 @@ export function huqPage(H: HuqIn, tr: (s: string) => string, uid = 'hq'): string
       const on = r.d[0] < r.m, bw = on ? 600 : 400, b1 = yy + 13;
       let nm = r.d.length > 1 ? `${r.name} × ${r.d.length}` : r.name; const room2 = c1 - 70 - RX;
       if (tw(nm, 10, bw) * 0.92 > room2) { while (nm.length > 4 && tw(nm + '…', 10, bw) * 0.92 > room2) nm = nm.slice(0, -1); nm = nm.trimEnd() + '…'; }
-      g.push(r.note ? tx(RX, b1, nm, { fs: 10, w: bw }).replace('</text>', `<tspan dy="-4" font-size="7">${r.note}</tspan></text>`) : tx(RX, b1, nm, { fs: 10, w: bw }));
+      g.push(r.note ? tx(RX, b1, nm, { fs: 10, w: bw }).replace('</text>', `<tspan dx="1.5" dy="-4" font-size="7">${r.note}</tspan></text>`) : tx(RX, b1, nm, { fs: 10, w: bw }));
       if (r.basis) g.push(tx(RX, b1 + 12, r.basis, { fs: 9, c: MUT }));
       g.push(tx(c1, b1, r.m > 0 ? tf(tr('${d} m'), { d: num(r.m, r.m % 1 ? 1 : 0) }) : '—', { fs: 10, w: bw, a: 'end' }));
       const dt = r.d[0] < 0.5 ? tr('ichida') : r.d.length === 2 ? tf(tr('${a} va ${b} m'), { a: num(r.d[0]), b: num(r.d[1]) }) : r.d.length > 2 ? tf(tr('${a} m dan'), { a: num(r.d[0]) }) : tf(tr('${d} m'), { d: num(r.d[0]) });
@@ -562,7 +567,7 @@ function kvt(x: number, y: number, w: number, title: string, rows: [string, stri
   for (const [k, v0, nt] of rows) {
     const base = yy + rh - 5.5, room = w - tw(k, fs) * 0.9 - 26;
     let v = v0; if (tw(v, fs) * 0.9 > room) { while (v.length > 4 && tw(v + '…', fs) * 0.9 > room) v = v.slice(0, -1); v = v.trimEnd() + '…'; }
-    g += (nt ? tx(x, base, k, { fs }).replace('</text>', `<tspan dy="-4" font-size="7">${esc(nt)}</tspan></text>`) : tx(x, base, k, { fs })) + tx(x + w, base, v, { fs, a: 'end' });
+    g += (nt ? tx(x, base, k, { fs }).replace('</text>', `<tspan dx="1.5" dy="-4" font-size="7">${esc(nt)}</tspan></text>`) : tx(x, base, k, { fs })) + tx(x + w, base, v, { fs, a: 'end' });
     yy += rh;
     g += `<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(x + w)}" y2="${n2(yy)}" stroke="${RULE}" stroke-width=".7"/>`;
   }

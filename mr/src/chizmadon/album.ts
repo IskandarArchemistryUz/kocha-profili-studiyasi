@@ -9,6 +9,7 @@ import { renderPage, LIB, PAL, T, L0, n2, slotRectOf, str0, type Frame, type Pag
 import type { Cell } from './bind';
 import type { ChRect } from './model';
 import { drawEl } from './materials';
+import { hudK } from './albom/hudud';
 import type { Resolved } from './location';
 import { LEVELS, inLevel } from './darajalar';
 
@@ -67,6 +68,8 @@ export function buildAlbum(a: AlbumIn): Album {
   const pages = PG.pages.map((pk, pi): AlbumPage => {
     const own = a.ttl?.[pi]?.trim(), ttl = titles[pi];
     let modN = 0, selUi = '';
+    // «Hudud va iqlim»: ostidagi quyosh yoʻli, pasport va xulosa ustidagi xaritalar bilan bir ustunda va bir masshtabda (hudud.ts)
+    const hud = pk.page.id === 'la-hudud' ? hudK(slotRectOf(f, pk.page, a.fmt, pk.page.slots[0])) : null;
     const cells: Cell[] = [];
     const out = renderPage(LIB, f, pk.page, a.fmt, {
       pal: a.pal, slots: a.slots, idx: pi, total: PG.pages.length, empty: pk.empty, titleOverride: ttl,
@@ -78,7 +81,11 @@ export function buildAlbum(a: AlbumIn): Album {
         if (!el) return null;
         cells.push({ el: el.id, r: { ...r } });
         // fill — muqova rasmi katakni chetgacha toʻldiradi (render kabi; aksonometriya kesib olinadi)
-        const c = { ...ctx, toc, proj: a.txt?.proj ?? '', lvl, fill: pk.page.id === 'la-muqova' && s.role === 'render' } as never;
+        // ustun (22.12): «Loyiha albomi»da belgilar — chapdagi 2 ustunda, reja ramkasi hamma varaqda bir joyda va bir oʻlchamda (uzun yozuvli belgilar
+        // ramkani toraytirib, masshtabni maydalashtirardi); «Reja va jadval»da shu ustunning pasti — jadvalniki
+        const reja = s.role === 'map' && (pk.page.id === 'la-plan' || pk.page.id === 'la-plan-t'), jk = reja ? pk.page.slots.find(q => q.role === 'table') : undefined;
+        const jr = reja ? slotRectOf(f, pk.page, a.fmt, jk ?? { ...s, cs: 2 }) : null;
+        const c = { ...ctx, toc, proj: a.txt?.proj ?? '', lvl, fill: pk.page.id === 'la-muqova' && s.role === 'render', ...(jr ? { ustun: { w: jr.w, h: jk ? jr.y - r.y : r.h } } : {}), ...(s.role === 'table' && pk.page.id === 'la-plan-t' ? { tor: true } : {}), ...(hud ? { hud } : {}) } as never;
         const draw = (rr: ChRect, bare: boolean) => (el.render ? el.render(rr, c, bare) : drawEl(el, rr, c, a.R, bare));
         // 06.11: biriktirilgan shartli belgilar — katak ichidan tasma (keng katakda oʻngda, baland katakda pastda), material qolgan qismida
         const att = s.role === 'module' ? undefined : pk.att?.get(k);

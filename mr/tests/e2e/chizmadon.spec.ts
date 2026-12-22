@@ -54,6 +54,9 @@ test('Chizmadon: hudud — qidiruv, koordinata, janubiy yarim shar', async ({ pa
   if (!(await page.locator('[data-sec=hudud].open').count())) await page.click('[data-sec=hudud] .ch-sh');
   await page.fill('#chLocQL', '-33.87, 151.21'); await page.press('#chLocQL', 'Enter');
   await expect(page.locator('#chWhere')).toContainText('33.8700° S');
+  // 22.12: xaritalar varagʻi ham tanlangan joydan (oldin bir oz tez kiritilsa, dunyo xaritasi kelguncha varaq yigʻish yiqilib, joy almashmay qolardi)
+  await page.locator('#chPages [title="Hudud va iqlim"]').click();
+  await expect(page.locator('.ch-page')).toContainText('Avstraliya'); await expect(page.locator('.ch-page')).toContainText('33.8700° S');
   await expect(page.locator('#chWhere')).toContainText('Avstraliya');
   await page.fill('#chLocQL', 'chilon'); await expect(page.locator('#chLocRL [data-loc]').first()).toContainText('Chilonzor tumani');
   await page.press('#chLocQL', 'Enter'); await expect(page.locator('#chWhere')).toContainText('Chilonzor tumani');
@@ -155,6 +158,8 @@ test('Chizmadon: bogʻlash — xarita boshqa varaqning kichik katagiga koʻchsa,
   test.setTimeout(150_000);
   await project(page);
   await openCh(page); await page.click('#chStGo');
+  // 22.12: «Loyiha albomi»da davlat, viloyat va tuman bitta «Hudud va iqlim» sahifasida (ichma-ich). Sahifa oʻchirilsa, eski varaq — har xarita oʻz katagida — qaytadi
+  await page.click('#chMats [data-mat="p:page:a:hud"] .switch');
   // eng katta joylashuv katagi va boshqa varaqdagi kichikroq joylashuv katagi
   const cells = await page.evaluate(() => [...document.querySelectorAll('#chPages .ch-pg')].length);
   const find = async () => {

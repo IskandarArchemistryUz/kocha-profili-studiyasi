@@ -15,7 +15,7 @@ import { YT_RING, inYangiToshkent } from '../../core/yangitoshkent';
 import { snap, distances, distAt, type Net } from '../../core/services';
 import { pointIn } from '../../core/plan';
 import type { SheetSvc } from '../../core/sheet';
-import { INK, MUT, ACC, RULE, G3, G4, PW, PH, n2, num, tx, tw, para, fnotes, niceStep, hit, lineBoxes, type Box } from './uslub';
+import { INK, MUT, ACC, RULE, G3, G4, PW, PH, mpx, n2, num, tx, tw, para, fnotes, niceStep, hit, lineBoxes, type Box } from './uslub';
 
 type XY = [number, number];
 export interface JoyData {
@@ -304,7 +304,7 @@ export function joyPage(H: JoyIn, d: JoyData, tr: (s: string) => string, uid = '
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const pad = 1800; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
-  const N = SCALES.find(n => (x1 - x0) * 2800 / n <= MW - 30 && (y1 - y0) * 2800 / n <= MH - 30) ?? SCALES[SCALES.length - 1], S = 2800 / N;
+  const N = SCALES.find(n => (x1 - x0) * mpx(n) <= MW - 30 && (y1 - y0) * mpx(n) <= MH - 30) ?? SCALES[SCALES.length - 1], S = mpx(N);
   const vc: XY = [(x0 + x1) / 2, (y0 + y1) / 2];
   const P = (p: XY): XY => [MX + MW / 2 + (p[0] - vc[0]) * S, MY + MH / 2 - (p[1] - vc[1]) * S];
   const PL = (ll: [number, number]) => P(Lc(ll));
@@ -477,7 +477,7 @@ export function joyPage(H: JoyIn, d: JoyData, tr: (s: string) => string, uid = '
   /* ---------- chap pastda: atrof (uchastka yaqinida) ---------- */
   const hL = PH - y - 40;
   if (hL >= 140) {
-    const AN = [15000, 25000, 35000].find(n => Math.min(LW, hL) * n / 2800 >= 2200) ?? 35000, AS = 2800 / AN;
+    const AN = [15000, 25000, 35000].find(n => Math.min(LW, hL) / mpx(n) >= 2200) ?? 35000, AS = mpx(AN);
     const ay0 = y + 18, A = (p: XY): XY => [X0 + LW / 2 + (p[0] - K.c[0]) * AS, ay0 + hL / 2 - (p[1] - K.c[1]) * AS];
     const ac = `${uid}-ac`, g: string[] = [];
     o.push(tx(X0, y + 10, tf(tr('Atrof, M 1:${n}'), { n: num(AN) }), { fs: 11, w: 600 }));

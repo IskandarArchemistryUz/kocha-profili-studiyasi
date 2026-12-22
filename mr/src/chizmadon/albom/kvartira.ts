@@ -89,13 +89,14 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
   const sub = [tf(tr('Bino ${f} qavatli, turar qavatda ${a} kvartira, jami ${n}.'), { f: nF, a: nAf, n: num(nAll) })];
   if (pl.f0 === 1) sub.push(tr('Birinchi qavat noturar.')); else if (pl.f0 > 1) sub.push(tf(tr('Pastki ${m} qavat noturar.'), { m: pl.f0 }));
   o.push(tx(PX, PY + 11, ttl, { fs: 11, w: 600 }));
-  const subX = PX + tw(ttl, 11, 600) * (/[\u0400-\u04ff]/.test(ttl) ? 0.92 : 0.8) + 12, subT = sub.join(' ');   // kirill harflari kengroq
+  const subX = PX + tw(ttl, 11, 600) + 12, subT = sub.join(' ');   // tw — PDF dagi qalin harf eniga teng (ekranda biroz torroq)
   if (subX + tw(subT, 10) * 0.9 < PW) o.push(tx(subX, PY + 11, subT, { fs: 10, c: MUT })); else o.push(tx(PX, PY + 26, subT, { fs: 10, c: MUT }));
   // reja: oʻqlar va oʻlchamlar bilan; chizma atrofidagi boʻsh hoshiya kesiladi (oʻqlar doirasi va oʻlcham zanjirlari mm da oʻzgarmas)
   const availW = PWd, availH = BY - 40 - 50;
   let scale = 200, FP = floorPlanSvg(pl, { ...base, scale });
   // albom masshtabida oʻqilmaydigan xona nomlari va maydonlari (≤ 2 mm) va boʻsh sarlavha olinadi; fon olinadi
-  const strip = (F: typeof FP) => F.svg.replace(/^<\?xml[^>]*>\s*/, '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
+  let izoh = '';   // «* — zina-lift yadrosi oraligʻi»: rejadan ancha pastda turib, uni kichraytirardi — masshtab qatoriga koʻchadi
+  const strip = (F: typeof FP) => F.svg.replace(/<text[^>]*>(\* —[^<]*)<\/text>/g, (_m, t: string) => { izoh = t; return ''; }).replace(/^<\?xml[^>]*>\s*/, '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
     .replace(/<rect x="0" y="0" width="[\d.]+" height="[\d.]+" fill="#fff"\/>/, '')
     .replace(/<text[^>]*font-size="(\d+(?:\.\d+)?)"[^>]*>((?:(?!<\/text>)[\s\S])*)<\/text>/g, (m, fz: string, t: string) => (Number(fz) < 2.05 || !t.replace(/<[^>]*>/g, '').trim() ? '' : m));
   // gʻarbga qaragan yashash xonasi derazasi — fasaddan 1,1 m tashqarida chiziq (reja mm koordinatasida)
@@ -116,6 +117,7 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
     for (const m of body.matchAll(/[ML](-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g)) add(Number(m[1]), Number(m[2]));
     for (const m of body.matchAll(/<circle[^>]*\bcx="(-?[\d.]+)"[^>]*\bcy="(-?[\d.]+)"[^>]*\br="([\d.]+)"/g)) add(Number(m[1]), Number(m[2]), Number(m[3]));
     for (const m of body.matchAll(/<text[^>]*\bx="(-?[\d.]+)"[^>]*\by="(-?[\d.]+)"[^>]*font-size="([\d.]+)"/g)) add(Number(m[1]), Number(m[2]) - Number(m[3]) * 0.4, Number(m[3]) * 0.7);
+    for (const m of body.matchAll(/<text transform="translate\((-?[\d.]+) (-?[\d.]+)\)[^>]*font-size="([\d.]+)"/g)) add(Number(m[1]), Number(m[2]), Number(m[3]) * 0.8);
     for (const sg of westSegs(F)) for (const p of sg) add(p[0], p[1], 1);
     if (!isFinite(x0)) return { x: 0, y: 0, w: F.widthMm, h: F.heightMm };
     const X0 = Math.max(0, x0 - 2), Y0 = Math.max(0, y0 - 2);
@@ -141,6 +143,7 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
     o.push(`<path d="M${n2(ax - nx * al)} ${n2(ay - ny * al)}L${n2(hx)} ${n2(hy)}M${n2(hx)} ${n2(hy)}l${n2(-nx * 5 - ny * 3)} ${n2(-ny * 5 + nx * 3)}M${n2(hx)} ${n2(hy)}l${n2(-nx * 5 + ny * 3)} ${n2(-ny * 5 - nx * 3)}" stroke="${INK}" stroke-width=".8" fill="none"/>`);
     // yozuv strelka uchida (yotiq) yoki yonida (tik)
     o.push(Math.abs(nx) >= 0.5 ? tx(hx + nx * 8, hy + 3.5, tr('Sh'), { fs: 9, w: 600, a: nx > 0 ? 'start' : 'end' }) : tx(ax + 10, ay + 3.5, tr('Sh'), { fs: 9, w: 600 }));
+    if (izoh) o.push(tx(ax + 40, by, izoh, { fs: 9, c: MUT }));
   }
 
   /* ---------- chap: vaziyat sxemasi va shartli belgilar ---------- */
@@ -213,7 +216,9 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
       o.push(tx(X + lw - 6, y + ch / 2 + 3, String(f.f), { fs: 8, c: MUT, a: 'end' }));
       if (!f.res) {
         o.push(`<rect x="${n2(xa + 1)}" y="${n2(y + 1)}" width="${n2(nA * cw - 2)}" height="${n2(ch - 2)}" fill="${G2}"/>`);
-        if (ch >= 9) o.push(tx(xa + (nA * cw) / 2, y + ch / 2 + 3, tr(FLOOR_NAME[f.f === 1 ? 'ground' : 'nonres']), { fs: 7.5, c: MUT, a: 'middle' }));
+        // 22.12 (albom qayta tekshiruvi): nom tasmaga sigʻmasa — tasmadan oʻngda (markazda chap chetidan chiqib, qavat raqami «1» ustiga tushardi)
+        const nm = tr(FLOOR_NAME[f.f === 1 ? 'ground' : 'nonres']), bw = nA * cw;
+        if (ch >= 9) o.push(tw(nm, 7.5) <= bw - 6 ? tx(xa + bw / 2, y + ch / 2 + 3, nm, { fs: 7.5, c: MUT, a: 'middle' }) : tx(xa + bw + 4, y + ch / 2 + 3, nm, { fs: 7.5, c: MUT }));
         return;
       }
       f.apts.forEach((a, i) => {

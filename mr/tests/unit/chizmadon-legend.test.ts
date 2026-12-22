@@ -28,4 +28,12 @@ describe('28-band: reja katagida shartli belgilar rejaning ustiga tushmaydi', ()
     expect(L.legend).not.toBeNull(); expect(inter(L.plan, L.legend!)).toBe(0);
     expect(L.legend!.x + L.legend!.w).toBeLessThanOrEqual(r.x + r.w + 1e-9); expect(L.lay!.lines[0].length).toBeGreaterThan(1);
   });
+  it('22.12: chap ustunda sigʻgan belgilar hammasi chiqadi (avval 8 tadan keyingisi tashlanardi) — ustun eni va reja oʻzgarmaydi', () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({ type: 'fill', fill: '#abc', label: i < 8 ? `Turar joy binosi ${i + 1}` : `Xizmat radiusidan tashqaridagi uylar ${i + 1}` }));
+    const r = { x: 0, y: 0, w: 380, h: 200 }, A = planWithLegend(many.slice(0, 8) as never, r, 1), B = planWithLegend(many as never, r, 1);
+    expect(A.lay!.lines.length).toBe(8); expect(B.lay!.lines.length).toBeGreaterThan(8);
+    expect(B.plan).toEqual(A.plan); expect(B.legend!.w).toBe(A.legend!.w); expect(B.legend!.h).toBeLessThanOrEqual(r.h);
+    const past = planWithLegend(many as never, { ...r, h: 90 }, 1);   // past katakda — sigʻganicha, katakdan chiqmaydi
+    expect(past.lay!.lines.length).toBeLessThan(B.lay!.lines.length + 1); expect(past.legend!.h).toBeLessThanOrEqual(90);
+  });
 });

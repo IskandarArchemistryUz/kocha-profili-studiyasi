@@ -81,7 +81,7 @@ export function korPage(K: KorIn, tr: (s: string) => string): string {
           if (bx.x0 < X0 || bx.x1 > X1 || bx.y0 < Y0 || bx.y1 > Y1) s += 1000;
           for (const p of placed) if (hit(bx, p, 6)) s += 200;
           for (const b of boxes) if (hit(bx, b)) { const ov = (Math.min(bx.x1, b.x1) - Math.max(bx.x0, b.x0)) * (Math.min(bx.y1, b.y1) - Math.max(bx.y0, b.y0)); s += ov / 40; }
-          for (const e of edge) if (hit(bx, e)) s += 25;   // plita chizigʻi matn ustidan oʻtmasin
+          for (const e of edge) if (hit(bx, e)) s += 25;   // asos chizigʻi matn ustidan oʻtmasin
           // chiqarma chizigʻi boshqa yorliqni kesmasin
           for (const p of placed) if (ax > p.x0 && ax < p.x1 && Math.min(ay, y) < p.y1 && Math.max(ay, y) > p.y0) s += 150;
           s += Math.abs(ay - y) / 30;
@@ -104,7 +104,7 @@ export function korPage(K: KorIn, tr: (s: string) => string): string {
       // «Uy-joy fondi zichligi: 9 355 m²/ga, meʼyor 4 200–6 000. 82-band» — ikki qatordan oshsa band raqami tushiriladi
       const f = fails[i], u = f.unit ? ' ' + tr(f.unit) : '';
       const head = tr(f.title) + (f.value != null && Number.isFinite(f.value) ? `: ${num(f.value, f.digits ?? 0)}${u}` : '') + (f.limit ? `, ${tf(tr('meʼyor ${r.limit}'), { 'r.limit': f.value != null ? f.limit : f.limit + u })}` : '');
-      const cl = (f.clause ?? '').split(/[;(]/)[0].trim();
+      const cl0 = (f.clause ?? '').split(/[;(]/)[0].trim(), cl = /^\d/.test(cl0) ? cl0 : '';   // bandi yoʻq qoida («qizil chiziq ichida…») — manbasiz
       let P = para(14, yy, LW - 14, head + (cl ? `. ${tr(cl)}` : ''), { fs: 9.5, lh: 12.5 });
       if (P.h > 25) P = para(14, yy, LW - 14, head, { fs: 9.5, lh: 12.5 });
       if (yy + P.h > PH + 6) { o.push(tx(14, yy + 10, tf(tr('va yana ${n} ta'), { n: fails.length - i }), { fs: 9.5, c: MUT })); break; }

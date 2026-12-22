@@ -77,7 +77,8 @@ describe('Grafika varaqlari', () => {
     expect(sheetSvg(project(), ctx, opts({ paper: 'A0' })).widthMm).toBe(1189);
     const f = sheetSvg(project(), ctx, opts({ paper: 'fit', scale: 1000 }));
     expect(f.scale).toBe(1000); expect(f.widthMm).toBeLessThan(420);
-    expect(sheetSvg(project(), ctx, opts({ rot: 30 })).svg).toContain('rotate(-30');
+    // 22.12: chizma soat strelkasi boʻylab 30° buriladi — shimol strelkasi ham (oldin −30 edi: haqiqiy shimolga emas, uning koʻzgudagi aksiga qarardi)
+    expect(sheetSvg(project(), ctx, opts({ rot: 30 })).svg).toContain('rotate(30 ');
     expect(sheetSvg(project(), ctx, opts({ layers: { ctx: { on: false } } })).svg).not.toContain('id="Atrof_binolar"');
     const v = sheetSvg(project(), ctx, opts({ kind: 'vaziyat' }));
     expect(v.scale).toBeGreaterThanOrEqual(2000); expect(v.svg).not.toContain('id="Qizil_chiziqlar"');

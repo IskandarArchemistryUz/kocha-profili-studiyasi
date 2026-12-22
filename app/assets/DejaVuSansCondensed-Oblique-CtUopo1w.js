@@ -1,0 +1,1 @@
+var e=new URL(`DejaVuSansCondensed-Oblique-BhAbJCYS.ttf`,import.meta.url).href;export{e as default};

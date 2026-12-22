@@ -59,6 +59,10 @@ import { tr } from '../i18n';
 import { paintColor, paintEdge, KEPT_COL, type AxoPaint } from '../core/axopaint';
 import type { AxoApply, AxoLayerId, AxoPick } from '../core/axoedit';
 import { applyAxo, placeSprites, presentLayers, type AxoScene } from './axoapply';
+import { maketGen, type MaketOpts } from './maket';
+/** albom surati uslubi (setShotStyle) */
+export interface ShotStyle { st: SceneStyle; paint: AxoPaint | null; detail: boolean; win?: StyleDef['win']; gs?: string | null }
+import type { AxoKadr } from '../core/axokadr';
 
 export const ZONE_COL: Record<string, number> = Object.fromEntries(USES.map(u => [u.id, u.color]));
 const tint = (c: number, k: number) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, f = (x: number) => Math.round(x + (255 - x) * k); return (f(r) << 16) | (f(g) << 8) | f(b); };
@@ -257,9 +261,9 @@ export class Scene3D {
     }, { passive: true, capture: true });
     new ResizeObserver(() => this.resize(false)).observe(host);
     this.resize();
-    const loop = () => { this.raf = requestAnimationFrame(loop); if (this.liteDirty) { this.liteDirty = false; this.applyLite(true); }
+    const loop = () => { this.raf = requestAnimationFrame(loop); if (this.liteDirty && !this.long) { this.liteDirty = false; this.applyLite(true); }
       if (this.live) { const t = performance.now(), dt = this.liveT ? Math.min(0.1, (t - this.liveT) / 1000) : 0; this.liveT = t; if (this.live.tick(dt)) this.dirty = true; }   // 17.12 jonli shamol: soyasiz qayta chizish
-      if (this.dirty) { this.dirty = false; this.noteFrame(); if (this.shadowDirty) { this.shadowDirty = false; this.renderer.shadowMap.needsUpdate = true; } const c = this.rcam(); this.fitSprites(c); this.fogGain(); const undo = this.batch.begin(); try { this.renderer.render(this.scene, c); } finally { undo(); } } };
+      if (this.dirty && !this.long) { this.dirty = false; this.noteFrame(); if (this.shadowDirty) { this.shadowDirty = false; this.renderer.shadowMap.needsUpdate = true; } const c = this.rcam(); this.fitSprites(c); this.fogGain(); const undo = this.batch.begin(); try { this.renderer.render(this.scene, c); } finally { undo(); } } };
     loop();
   }
 
@@ -292,6 +296,7 @@ export class Scene3D {
   /** 22.11: soya xaritasi kanvas oʻlchamiga bogʻliq emas (soya kamerasi atrof qutisiga qotirilgan) — oʻlcham yoki piksel zichligi
    *  oʻzgarganda (shadow = false) qayta chizilmaydi. Avval har kamera harakati boshida va oxirida (zichlik 1 ↔ asl) butun soya oʻtishi chizilardi */
   private resize(shadow = true): void {
+    this.stopLong();
     const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1;
     this.renderer.setSize(w, h, false);
     this.persp.aspect = w / h; this.persp.updateProjectionMatrix();
@@ -303,6 +308,7 @@ export class Scene3D {
   get view(): ViewMode { return this.mode; }
 
   setView(m: ViewMode, first = false): void {
+    this.stopLong();
     const target = first ? new THREE.Vector3() : this.ctl.target.clone();
     /* Koʻrinadigan maydonning yarim balandligi (metr) — kamera turiga bogʻliq emas.
        Ortho kamera doim 3000 m uzoqda turadi, shuning uchun masofa emas, s/zoom olinadi. */
@@ -881,6 +887,7 @@ export class Scene3D {
   private pickLod(doc: Project): Set<string> {
     const out = new Set<string>(); if (this.selected) out.add(this.selected);
     if (this.aptView) return new Set();   // kvartiralar koʻrinishida fasad yoʻq
+    if (this.shotWin) return new Set();   // albom surati — hamma binoda bir xil deraza (setShotStyle)
     const { c, r } = this.viewExtent(); if (r > Scene3D.LOD_VIEW || this.liteWanted(r)) return out;
     const fr = frame(doc.origin);
     const cand = doc.buildings.filter(b => this.facadeEligible(b) && (!this.isoLocal || this.inIso(b.footprint.map(fr.toLocal)))).map(b => {
@@ -1345,14 +1352,15 @@ export class Scene3D {
     const roofK = shapeOf(b.roof), ru = roofUseOf(b), tinted = !plain && st !== 'funksiya' && pc == null;
     const spec: WinSpec | null = this.facadeSpec(b);
     // geometrik fasad: deraza oʻyiqlari, romlar, balkonlar — faqat kamera atrofidagi binolarda (LOD), qolganlari teksturada
-    const fn = st === 'funksiya' || pc != null || !!L?.simple;   // 08.12: Aksent ham — derazasiz, faqat qavat chiziqlari   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
+    const fn = st === 'funksiya' || (pc != null && !(this.paint === 'maket' && this.shotWin)) || !!L?.simple;   // 08.12: Aksent ham — derazasiz, faqat qavat chiziqlari   // «Funksiya ranglari» — sodda hajm, faqat rang: oyna, balkon, quyosh himoyasi va geometrik fasad yoʻq
     const det = !fn && this.facadeEligible(b) && this.detIds.has(b.id);
     const part = (ring: XY[], z0: number, z1: number, color: number, kind: 'res' | 'shop' | 'glass' | null, _top = false, outline = false, forced = false) => {
       if (z1 - z0 < 1e-3) return;
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(toV2)), { depth: z1 - z0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, base + z0, 0);
       if (!forced && (b.mat || b.col) && tinted && kind !== 'shop') color = b.col ? wallColor(b) : matHex(L, b.mat!) ?? wallColor(b);   // 07.12: oʻz rangi (col) ustun
       const wall = new THREE.MeshLambertMaterial({ color: dim ? 0xf4f3f0 : color });   // tanlangan — oʻz rangida, koʻk kontur bilan (fasad koʻrinsin)
-      if (kind && spec && (!plain || L?.win) && !fn) { wall.map = facadeTex(kind, spec, fh, MOD_W, aniso, L?.win); wall.userData.winMap = wall.map; if (this.liteOn) wall.map = null; }
+      const win = L?.win ?? this.shotWin;
+      if (kind && spec && (!plain || win) && !fn) { wall.map = facadeTex(kind, spec, fh, MOD_W, aniso, win); wall.userData.winMap = wall.map; if (this.liteOn) wall.map = null; }
       // devorni geometrik fasad almashtiradi. 08.12: `visible = false` emas — u soya xaritasidan ham tushib qolardi va soyada deraza
       // teshiklari koʻrinardi (oyna soya tashlamaydi). Endi devor ekranga chizilmaydi, lekin soyani butun hajmdan tashlaydi.
       if (det && (kind === 'res' || kind === 'shop')) { wall.colorWrite = false; wall.depthWrite = false; wall.userData.shadowOnly = true; }
@@ -1714,6 +1722,8 @@ export class Scene3D {
   private gsc: GStyle | null = null;
   private gsOv: string | null = null;
   /** funksiya rangi: shablon palitrasi yoki ZONE_COL */
+  /** «Funksiya» uslubida binolar rangi (albom belgilari uchun) */
+  useColor(u: string): number { return this.zc(u) ?? C.bld; }
   private zc(u: string): number | undefined { const c = this.gsc?.uses?.[u as keyof NonNullable<GStyle['uses']>]; return c ? parseInt(c.slice(1), 16) : ZONE_COL[u]; }
   /** shablon daraxtlari ranglari (null — asl dumaloq): «Chizma» uslubida — asl, «Gips maket»da — ochroq */
   /** 11.11 (egasi): sahnada — xira daraxt ranglari (sceneTreeCols), varaq/albom rasmida (drawingShot) — shablonning oʻz ranglari */
@@ -1937,6 +1947,7 @@ export class Scene3D {
   private fpPrev: unknown[] | null = null;
   private fpVer = 0;
   update(doc: Project): void {
+    if (this.long && !this.longOn) { this.longDoc = doc; return; }   // albom surati olinmoqda (startLong) — tugagach yangilanadi
     this.lastDoc = doc;
     { const g = gstyleById(this.gsOv ?? doc.gstyle), was = this.gsc; this.gsc = g.id === 'joriy' ? null : g; if (was !== this.gsc) { this.syncBase(); this.applyStyle(); } this.syncCtxTrees(); }
     { const f0 = frame(doc.origin); this.isoLocal = this.iso ? this.iso.map(r => r.map(f0.toLocal)) : null; }
@@ -2108,7 +2119,7 @@ export class Scene3D {
           k ? new THREE.MeshLambertMaterial({ color: this.paint === 'demontaj' ? KEPT_COL : 0xffffff }) : new THREE.MeshBasicMaterial({ color: 0xd9534f, transparent: true, opacity: this.paint === 'demontaj' ? 0.32 : 0.18, depthWrite: false }),
           k ? new THREE.MeshLambertMaterial({ color: 0xe3b4a2, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ color: 0xd9534f, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }),
           new THREE.LineBasicMaterial({ color: k ? 0x8f8a80 : 0xc0392b, transparent: true, opacity: k ? 0.4 : 0.7 }));
-        objs.forEach(o => { o.userData.cid = b.id; if (k) { o.castShadow = o.receiveShadow = true; } o.renderOrder = 10; this.world.add(o); });
+        objs.forEach(o => { o.userData.cid = b.id; o.userData.kept = k; if (k) { o.castShadow = o.receiveShadow = true; } o.renderOrder = 10; this.world.add(o); });
       }
     }
     });
@@ -2475,6 +2486,7 @@ export class Scene3D {
 
   /** Kontekstni oʻrnatish (null — olib tashlash). Loyiha markazi yoki koʻrinish sozlamalari oʻzgarsa qayta quriladi. */
   async setContext(b: ContextBundle | null, doc: Project): Promise<void> {
+    this.stopLong();
     // 11.11: grafika shablonida xarita qatlami — shablonning och vektor foni (sputnik — faqat qoʻlda, cs.gsSat); «Asl uslub»da — cs.base
     const { gsSat: _gs, ...cs0 } = doc.context, cs = { ...cs0, base: sceneBase(doc.gstyle, doc.context) };
     const adopted = [...doc.streets.filter(x => x.osm != null).map(x => x.osm!), ...(doc.removedRoads ?? [])];
@@ -2534,6 +2546,8 @@ export class Scene3D {
   }
 
   get hasContext(): boolean { return !!this.ctx; }
+  /** 22.12: yuklangan atrofning belgisi (albom suratlari shu oʻzgarsa yangilanadi); '' — atrof sahnada yoʻq */
+  get ctxSig(): string { return this.ctx ? this.ctxKey : ''; }
 
   private album = false;
   /**
@@ -2544,7 +2558,7 @@ export class Scene3D {
   style: SceneStyle = 'rangli';
   setAlbum(on: boolean): void { this.setStyle(on ? 'albom' : 'rangli'); }
   /** Eski uslub (varaq aksonometriyasi, Joyshunos eksporti): yangi uslub oʻchadi — rasm aynan avvalgidek */
-  setStyle(st: SceneStyle): void { if (st === this.style && !this.look) return; this.look = null; this.style = st; this.album = st !== 'rangli'; this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc); }
+  setStyle(st: SceneStyle): void { this.stopLong(); if (st === this.style && !this.look && !this.shotWin) return; this.look = null; this.shotWin = null; this.style = st; this.album = st !== 'rangli'; this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc); }
   get albumOn(): boolean { return this.album; }
   /**
    * 07.12 (R1, topshiriq claude/topshiriq-renderer-uslublar-07-12.md): sahnaning yangi uslubi (`styles2.ts`) — atrof ham, loyiha ham
@@ -2560,8 +2574,9 @@ export class Scene3D {
   private get lk(): StyleDef | null { return this.gsc && this.inShot ? null : this.look; }
   get lookId(): SceneStyle2 | null { return this.look?.id ?? null; }
   setLook(id: SceneStyle2): void {
+    this.stopLong();
     const L = STYLE2[id] ?? STYLE2.yengil; if (L === this.look) return;
-    this.look = L; this.syncBase(); this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc);
+    this.look = L; this.shotWin = null; this.syncBase(); this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc);
   }
   private syncBase(): void { if (!this.look) return; this.style = this.gsc && this.inShot ? 'albom' : LOOK_BASE[this.look.id]; this.album = true; }
   /**
@@ -3267,6 +3282,16 @@ export class Scene3D {
   /** drawingShot ichida: varaq rasmi — daraxtlar shablonning oʻz (yorqin) ranglarida */
   private inShot = false;
   drawingShot<T>(fn: () => T, o: { labels?: boolean; /** 18.12 (albom akso): false — yer qatlamlari (shahar bosh rejasi, kadastr) rasmga tushmaydi */ land?: boolean } = {}): T {
+    this.stopLong(); const end = this.shotBegin(o);
+    try { return fn(); } finally { end(); }
+  }
+  /** drawingShot — qismlarga boʻlingan (generator) surat uchun; faqat startLong ichida */
+  *drawingShotG(fn: () => Generator<void, void>, o: { labels?: boolean; land?: boolean } = {}): Generator<void, void> {
+    const end = this.shotBegin(o, false);
+    try { yield* fn(); } finally { end(); }
+  }
+  /** ish holatini yashirish; qaytgan funksiya — hammasini avvalgidek tiklaydi */
+  private shotBegin(o: { labels?: boolean; land?: boolean }, build = true): () => void {
     const d = this.lastDoc;
     const saved = { iso: this.iso, apt: this.aptView, sel: this.selected, selB: this.selBlock, clip: this.renderer.clippingPlanes, expl: this.exploded };
     const opt: (THREE.Object3D | null | undefined)[] = [this.insol, this.aptBoxes, this.marks, this.overlapG, this.snapMark, this.satLayer?.mesh, this.baseMap?.mesh, this.live?.obj];
@@ -3282,16 +3307,16 @@ export class Scene3D {
     const dk = this.dark; if (dk) { this.dark = false; this.applyStyle(); }
     // 07.12 (R1): Studiya (tungi) uslubida ham chizma yorugʻ — vaqtincha Yengil
     const lk0 = this.look; if (lk0?.dark) { this.look = STYLE2.yengil; this.syncBase(); this.applyStyle(); }
-    this.inShot = true; if (this.look && this.gsc) { this.syncBase(); this.applyStyle(); this.syncCtxTrees(); } this.applyIsoCtx(); if (d) this.update(d);
+    this.inShot = true; if (this.look && this.gsc) { this.syncBase(); this.applyStyle(); this.syncCtxTrees(); } this.applyIsoCtx(); if (d && build) this.update(d);
     this.labelsOff = o.labels === false;   // update yozuvlarni qayta quradi — joylashtirishda (fitSprites) yashiriladi
-    try { return fn(); } finally {
+    return () => {
       this.iso = saved.iso; this.aptView = saved.apt; this.selected = saved.sel; this.selBlock = saved.selB; this.renderer.clippingPlanes = saved.clip;
       hide.forEach((o, i) => { o.visible = vis[i]; }); this.labelsOff = false;
       if (saved.expl) { this.exploded = true; this.applyExplode(); }
       if (dk) { this.dark = true; this.applyStyle(); }
       if (lk0?.dark) { this.look = lk0; this.syncBase(); this.applyStyle(); }
       this.inShot = false; if (this.look && this.gsc) { this.syncBase(); this.applyStyle(); this.syncCtxTrees(); } this.applyIsoCtx(); if (d) this.update(d); this.invalidate();
-    }
+    };
   }
 
   /* ---------- c77: varaq aksonometriyasi muharriri (core/axoedit, scene/axoapply) ---------- */
@@ -3465,6 +3490,7 @@ export class Scene3D {
    * (scene/tozakadr.ts), uchastkaning boʻsh yeri maysa, ochiq kanal — suv, yerda soyalar. bor — kadrdagi yuza turlari (loyiha pasporti uchun)
    */
   renderKadr(ratio = 0, kirish = false): { img: string; bor: Set<string> } {
+    this.stopLong();   // albom surati olinayotgan boʻlsa — avval sahna oʻz holatiga qaytadi
     const live = this.liveSh, qosh = this.tozaYer(); this.setLiveShadows(true); if (this.shCatch) this.shCatch.position.y = -0.45;   // soya ushlagich yerga yaqin: past kamerada soya siljimasin
     const t = tozala(this.scene, kirish); if (qosh.userData.suv) t.bor.add('suv'); if (qosh.children.length) t.bor.add('yashil');
     this.scene.add(qosh);
@@ -3500,6 +3526,7 @@ export class Scene3D {
 
   /** Sahna rasmi; kadr nisbati berilsa — markazdan shu nisbatda kesiladi */
   snapshot(ratio = 0): string {
+    this.stopLong();
     this.forceFull = true; this.syncShadowSize(); try { return this.snapshot0(ratio); } finally { this.forceFull = false; this.applyLite(); this.refreshLod(); this.syncShadowSize(); }
   }
   private snapshot0(ratio: number): string {
@@ -3514,6 +3541,64 @@ export class Scene3D {
     o.getContext('2d')!.drawImage(c, r.x * k, r.y * k, r.w * k, r.h * k, 0, 0, o.width, o.height);
     return o.toDataURL('image/png');
   }
+  /**
+   * 22.12: albom surati uslubi — uslub, boʻyoq, tafsilot, grafika shabloni va deraza rangi bitta qayta qurish bilan (alohida chaqirilsa
+   * sahna besh marta qurilardi). win — derazalar shu rangda va hamma binoda bir xil teksturada: geometrik fasad (LOD) faqat kamera
+   * yaqinidagi binolarda qurilib, bitta rasmda ikki xil bino chiqarardi. Buziladigan binolar faqat «saqlanadi va buziladi» da koʻrinadi.
+   */
+  shotWin: StyleDef['win'] = null;
+  private shot0: { detail: boolean; gone: boolean; gs: string | null } | null = null;
+  setShotStyle(q: ShotStyle): void {
+    const k = !this.shot0; this.shot0 ??= { detail: this.detail, gone: this.hideGone, gs: this.gsOv };
+    const win = q.win ?? null, gone = q.paint !== 'demontaj', gs = q.gs ?? null;
+    if (!k && q.st === this.style && !this.look && q.paint === this.paint && q.detail === this.detail && win === this.shotWin && gone === this.hideGone && gs === this.gsOv) return;
+    this.look = null; this.style = q.st; this.album = q.st !== 'rangli'; this.paint = q.paint; this.detail = q.detail; this.shotWin = win; this.hideGone = gone; this.gsOv = gs;
+    this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc);
+  }
+  /** albom suratidan keyin — sahnaning oʻz uslubi; qayta qurish drawingShotG oxirida (bir marta) */
+  endShotStyle(id: SceneStyle2): void {
+    const k = this.shot0; if (!k) return; this.shot0 = null;
+    this.paint = null; this.shotWin = null; this.detail = k.detail; this.hideGone = k.gone; this.gsOv = k.gs; this.look = STYLE2[id] ?? STYLE2.yengil; this.syncBase(); this.applyStyle();
+  }
+  /**
+   * 22.12 (egasi: albom aksonometriyasida model aniq koʻrinsin, atrofida ortiqcha narsa boʻlmasin): «maket» surati — scene/maket.ts.
+   * Kamera alohida (ekran oynasiga bogʻliq emas); drawingShotG ichida chaqiriladi. Geometrik fasadlar (deraza, balkon) shu kadrdagi
+   * binolarda qurilishi uchun sahna nishoni vaqtincha kadr markaziga qoʻyiladi (LOD shundan tanlanadi).
+   */
+  *maketG(K: AxoKadr, o: MaketOpts): Generator<void, string> {
+    const t = this.ctl.target.clone(), s = this.ortho.userData.s, z = this.ortho.zoom, W = this.host.clientWidth || 1, Hh = this.host.clientHeight || 1;
+    this.forceFull = true; this.ctl.target.set(K.c[0], K.c[2], -K.c[1]);
+    this.ortho.userData.s = Math.hypot(K.w, K.h / Math.sin(K.tilt * Math.PI / 180)) / 2 / (1.728 * Math.max(1, W / Hh)); this.ortho.zoom = 1;   // viewExtent().r = kadrning yerdagi yarim diagonali
+    this.applyLite(); this.refreshLod();
+    try {
+      return yield* maketGen({ R: this.renderer, scene: this.scene, world: this.world, ctx: this.ctx?.group ?? null, far: this.far, hide: this.grid, ground: this.ground, sun: this.sun, hemi: this.hemi, H: this.H, fog: this.fogU, drape }, K, o);
+    } finally {
+      this.forceFull = false; this.ctl.target.copy(t); this.ortho.userData.s = s; this.ortho.zoom = z; this.applyLite(); this.refreshLod(); this.syncShadowSize(); this.invalidate();
+    }
+  }
+  /**
+   * Uzun surat: ish ≈ 60 ms lik boʻlaklarga boʻlinadi, orada brauzer bosish va siljitishga javob beradi (17.12, egasi: «Chizmadonga oʻtish
+   * juda ogʻir» — sahifa qotardi). Surat tugaguncha sahna oʻzgargan holatda turadi (Chizmadon oynasi uni yopib turadi), shuning uchun
+   * ekranga chizilmaydi; sahnaga boshqa murojaat (oʻlcham, uslub, atrof, boshqa surat) uni toʻxtatib, holatni darhol qaytaradi —
+   * chaqiruvchi (editor.axoStep) keyin qaytadan boshlaydi.
+   */
+  private long: Generator<void, void> | null = null;
+  private longOn = false;
+  private longDoc: Project | null = null;
+  get longBusy(): boolean { return !!this.long; }
+  startLong(g: Generator<void, void>): void { this.stopLong(); this.long = g; }
+  /** keyingi boʻlak; true — surat tugadi (yoki yoʻq) */
+  stepLong(): boolean {
+    const g = this.long; if (!g || this.longOn) return true;
+    let done = true; this.longOn = true;
+    try { done = !!g.next().done; } finally { this.longOn = false; if (done) this.endLong(); }
+    return done;
+  }
+  stopLong(): void {
+    const g = this.long; if (!g || this.longOn) return;
+    this.longOn = true; try { g.return(); } finally { this.longOn = false; this.endLong(); }
+  }
+  private endLong(): void { this.long = null; const d = this.longDoc; this.longDoc = null; if (d) this.update(d); }
   /** kadr toʻrtburchagi (CSS piksel, kanvas ichida) */
   frameRect(ratio: number): { x: number; y: number; w: number; h: number } {
     const W = this.host.clientWidth || 1, H = this.host.clientHeight || 1, pad = 0.92;

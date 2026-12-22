@@ -8,7 +8,7 @@
  */
 import { tf } from '../../i18n';
 import type { AxoIn } from './axo';
-import { INK, MUT, RULE, HAIR, G1, G2, G3, ACC, PW, PH, n2, num, tx, tw, para } from './uslub';
+import { INK, MUT, RULE, HAIR, G1, G2, G3, ACC, PW, PH, mpx, n2, num, tx, tw, para, wrap } from './uslub';
 
 type XY = [number, number];
 export type MeyStatus = 'pass' | 'fail' | 'review' | 'na';
@@ -72,7 +72,7 @@ const short = (s: string): string => { const t = s.replace(/\s*\([^()]*\)\s*$/, 
   return i > 0 && t.slice(0, i).includes(' ') ? t.slice(0, i) : t; };
 /** manba: hujjat (qavs ichidagisiz) va bandning birinchi qismi */
 export function srcShort(doc: string, clause: string): string {
-  const d = short(doc.split(/ \| |;/)[0].replace(/\s*\([^()]*\)/g, '')), c = clause.split(/[;(,]/)[0].trim();
+  const d = short(doc.split(/ \| |;/)[0].replace(/\s*\([^()]*\)/g, '').replace(/^SHNQ\b/, 'ShNQ')), c = clause.split(/[;(,]/)[0].trim();
   return c && /^\d/.test(c) ? `${d}, ${c}` : d;   // band raqam bilan boshlanmasa («qizil chiziq ichida…») — faqat hujjat
 }
 /** manba tarjimasi: hujjat va band alohida (band — «84-band» → «cl. 84» kabi qoidalar bilan) */
@@ -216,13 +216,16 @@ export function meyPage(M: MeyIn, tr: (s: string) => string, uid = 'my'): string
   const MINK = 120;
   while (actRows > 4 && PH - top - fixed() < MINK) actRows--;
   let KH = A && nb ? Math.min(230, PH - top - fixed()) : 0;
+  const KH1 = A && nb ? Math.min(260, PH - top - fixed() + legendN * 15) : 0;
   let yy = top;
   if (A && nb && KH >= 80) {
     const pts = [...A.site.flat(), ...A.blds.flatMap(q => q.r)];
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const [px, py] of pts) { x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); }
     const pad = 8, SC = [500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 25000, 50000];
-    const N = SC.find(n => (x1 - x0 + 2 * pad) * 2800 / n <= RW && (y1 - y0 + 2 * pad) * 2800 / n <= KH) ?? SC[SC.length - 1], S = 2800 / N;
+    // belgilar reja ostida yoki (reja shunda yirikroq chiqsa) oʻng yonida — katta uchastkada kalit reja 1:50 000 da oʻqilmas edi
+    const tanla = (w: number, h: number) => SC.find(n => (x1 - x0 + 2 * pad) * mpx(n) <= w && (y1 - y0 + 2 * pad) * mpx(n) <= h) ?? SC[SC.length - 1], YON = 190;
+    const N0 = tanla(RW, KH), N1 = legendN ? tanla(RW - YON - 18, KH1) : N0, yon = N1 < N0, N = yon ? N1 : N0, S = mpx(N); if (yon) KH = KH1;
     const kw = Math.min(RW, (x1 - x0 + 2 * pad) * S); KH = Math.min(KH, (y1 - y0 + 2 * pad) * S);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ky = yy + 18;
     const P = (p: XY): string => `${n2(RX + kw / 2 + (p[0] - cx) * S)} ${n2(ky + KH / 2 - (p[1] - cy) * S)}`, ring = (r: XY[]) => `M${r.map(P).join('L')}Z`;
@@ -250,7 +253,13 @@ export function meyPage(M: MeyIn, tr: (s: string) => string, uid = 'my'): string
     o.push(g);
     yy = ky + KH + 10;
     // belgilar
+    const LX = RX + kw + 18; let ly = ky;
     const sw = (inner: string, n: number | undefined, t: string) => {
+      if (yon) {
+        const ls = wrap(t, (PW - LX - 40) / tw2(t, 9.5) * tw(t, 9.5), 9.5).slice(0, 3);
+        o.push(`<g transform="translate(${n2(LX)} ${n2(ly)})"><rect x=".5" y=".5" width="17" height="9" fill="#fff" stroke="${INK}" stroke-width=".45"/>${inner}</g>` + (n ? tx(LX + 24, ly + 8.5, String(n), { fs: 9.5, c: MUT }) : '') + ls.map((l, i) => tx(LX + 40, ly + 8.5 + i * 12, l, { fs: 9.5 })).join(''));
+        ly += ls.length * 12 + 6; return;
+      }
       o.push(`<g transform="translate(${n2(RX)} ${n2(yy)})"><rect x=".5" y=".5" width="17" height="9" fill="#fff" stroke="${INK}" stroke-width=".45"/>${inner}</g>`
         + (n ? tx(RX + 24, yy + 8.5, String(n), { fs: 9.5, c: MUT }) : '') + tx(RX + 42, yy + 8.5, fit(t, RW - 42, 9.5), { fs: 9.5 }));
       yy += 15;
@@ -264,7 +273,7 @@ export function meyPage(M: MeyIn, tr: (s: string) => string, uid = 'my'): string
       sw(inner, m.n, short(tr(m.r.title)) + (c2 ? `, ${c2}` : ''));
     }
     if (soc.length) sw(`<rect x=".5" y=".5" width="17" height="9" fill="${ACC}" stroke="${INK}" stroke-width=".45"/>`, mtmN, tr('Bogʻcha'));
-    yy += 12;
+    yy = Math.max(yy, yon ? ly : 0) + 12;
   }
   /* «Nima qilinadi» */
   if (todo.length) {

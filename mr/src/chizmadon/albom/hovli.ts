@@ -14,7 +14,8 @@ import { bLevels } from '../../core/levels';
 import { computePlan, pointIn } from '../../core/plan';
 import type { Yard, PlayKind } from '../../core/landscape';
 import type { KitPart } from '../../core/playkit';
-import { INK, MUT, ACC, TUSH, G1, G3, G4, PW, PH, n2, num, tx, tw, para, ktable, fnotes, mix } from './uslub';
+import { INK, MUT, ACC, TUSH, G1, G3, G4, PW, PH, mpx, n2, num, tx, tw, para, ktable, fnotes, mix } from './uslub';
+import { rejaBurchagi, burgich } from './burchak';
 import { uaSil, uaDefs } from './kesimks';
 
 type XY = [number, number];
@@ -38,7 +39,6 @@ const KIT: Record<KitPart['c'], string> = { qum: '#e8d6a6', jihoz: '#b9b4a8', yo
 const TG = ['#a9bb98', '#b9c8aa', '#9bb08a', '#c4d0b6'], TB = ['#dfe6d8', '#e6ebe0', '#d9e1d1'];
 const TREES = ['T_bulut', 'T_bulut2', 'T_doirali', 'T_tuxum'];
 const UK = 1.78 / 165;   // Koʻchasoz odam siluetlari: 165 birlik = 1,78 m
-/** varaq: A3 kengligi (420 mm) = PW → 1 px ≈ 0,357 mm; M 1:N da 1 m = 2800 / N px */
 const SCALES = [200, 250, 300, 400, 500, 600, 750, 1000, 1250, 1500, 2000];
 
 const dot = (a: XY, b: XY): number => a[0] * b[0] + a[1] * b[1];
@@ -98,6 +98,10 @@ export function hovliPage(H: HvIn, tr: (s: string) => string, uid = 'hv'): strin
     const sc = ps.length ? (Math.min(...ps) + Math.max(...ps)) / 2 : (a0 + a1) / 2;
     sA = Math.max(a0 - MG, sc - LMAX / 2); sB = sA + LMAX; if (sB > a1 + MG) { sB = a1 + MG; sA = sB - LMAX; }
   }
+  // masshtab: kesim va reja bir enda; koʻcha hoshiyasi sal (≤ 8 %) sigʻmasa qisqartiriladi — M 1:500 oʻrniga 1:600 ga tushib ketmasin
+  const X0 = 0, LW = 270, PX = 300, WR = PW - PX;
+  const N = SCALES.find(n => (sB - sA) * 0.92 * mpx(n) <= WR) ?? Math.ceil((sB - sA) * mpx(1) / WR / 500) * 500, S = mpx(N), ort = (sB - sA - WR / S) / 2;
+  if (ort > 0) { sA += ort; sB -= ort; }
   const Ls = sB - sA;
 
   /* ---------- profil: har 0,25 m da yuza turi ---------- */
@@ -134,9 +138,7 @@ export function hovliPage(H: HvIn, tr: (s: string) => string, uid = 'hv'): strin
   const shS = Hs0 / tanR(altS), shW = Hs0 / tanR(altW);   // haqiqiy soya uzunligi (shimolga), m
   const reachS = sf + shS / Math.max(0.5, cosT), reachW = sf + shW / Math.max(0.5, cosT);   // kesim chizigʻi boʻylab
 
-  /* ---------- masshtab va joylashuv ---------- */
-  const X0 = 0, LW = 270, PX = 300, WR = PW - PX;
-  const N = SCALES.find(n => Ls * (2800 / n) <= WR) ?? Math.ceil((Ls * 2800) / WR / 500) * 500, S = 2800 / N;
+  /* ---------- joylashuv ---------- */
   // kesim balandligi — chiziqdagi binolardan (orqadagi balandroqlari uzilish belgisi bilan)
   const HT = Math.max(0, ...runs.filter(r => r.k === 'bino').map(r => bOf(r.bid)?.top ?? 0));
   // tik: reja (PY dan) + kesim sarlavhasi 22 + 14 + ABV + kesim balandligi Zt·S + yer ostidagi tasma, zanjir, soya BEL
@@ -160,7 +162,7 @@ export function hovliPage(H: HvIn, tr: (s: string) => string, uid = 'hv'): strin
   /* ---------- oʻng tepa: hovli rejasi ---------- */
   o.push(tx(PX0, 11, tf(tr('Hovli rejasi, M 1:${n}'), { n: N }), { fs: 11, w: 600 }));
   const rot = Math.round((Math.atan2(u[0], u[1]) * 180) / Math.PI);
-  o.push(tx(PX0 + tw(tf(tr('Hovli rejasi, M 1:${n}'), { n: N }), 11, 600) * 0.86 + 12, 11, tr('Reja burilgan: reja va kesim bir oʻqda turadi.'), { fs: 9.5, c: MUT }));
+  o.push(tx(PX0 + tw(tf(tr('Hovli rejasi, M 1:${n}'), { n: N }), 11, 600) + 12, 11, tr('Reja burilgan: reja va kesim bir oʻqda turadi.'), { fs: 9.5, c: MUT }));
   {
     // masshtab chizgʻichi (0–10–20 m) va shimol yoʻnalishi
     const xr = PX0 + Wp, s10 = 10 * S;
@@ -259,7 +261,7 @@ export function hovliPage(H: HvIn, tr: (s: string) => string, uid = 'hv'): strin
       if (shade.length) sub += ' ' + tf(tr('Qishda soyada: ${l}.'), { l: shade.map(pn).join(', ') });
     }
     o.push(tx(PX0, SY, ttl, { fs: 11, w: 600 }));
-    const sp = para(PX0 + tw(ttl, 11, 600) * 0.86 + 12, SY - 10, Math.max(200, Wp - tw(ttl, 11, 600) * 0.86 - 12), sub, { fs: 9.5, c: MUT, lh: 12.5 });
+    const sp = para(PX0 + tw(ttl, 11, 600) + 12, SY - 10, Math.max(200, Wp - tw(ttl, 11, 600) - 12), sub, { fs: 9.5, c: MUT, lh: 12.5 });
     o.push(sp.svg);
   }
   {
@@ -459,8 +461,8 @@ export function hovliPage(H: HvIn, tr: (s: string) => string, uid = 'hv'): strin
     const need = (notesL.length ? fnotes(X0, 0, LW, notesL).h + 6 : 0) + para(X0, 0, LW, tr('Daraxt va maydoncha joylari Lab hisobidan. Daraxt balandligi, odamlar va jihozlar shartli.'), { fs: 9, lh: 12.5 }).h;
     const room = PH - ly - 18 - 14 - need;
     if (pts.length && room >= 50) {
-      const [x0, y0, x1, y1] = bbox(pts), pad = 4, KW = 130, k = Math.min(KW / (x1 - x0 + 2 * pad), Math.min(150, room) / (y1 - y0 + 2 * pad)), KH = (y1 - y0 + 2 * pad) * k;
-      const Q = (p: XY) => `${n2(X0 + (p[0] - x0 + pad) * k)} ${n2(ly + 18 + (y1 + pad - p[1]) * k)}`, ring = (r: XY[]) => `M${r.map(Q).join('L')}Z`;
+      const RB = burgich(rejaBurchagi(site[0])), [x0, y0, x1, y1] = bbox(pts.map(RB)), pad = 4, KW = 130, k = Math.min(KW / (x1 - x0 + 2 * pad), Math.min(150, room) / (y1 - y0 + 2 * pad)), KH = (y1 - y0 + 2 * pad) * k;
+      const Q = (p0: XY) => { const p = RB(p0); return `${n2(X0 + (p[0] - x0 + pad) * k)} ${n2(ly + 18 + (y1 + pad - p[1]) * k)}`; }, ring = (r: XY[]) => `M${r.map(Q).join('L')}Z`;
       o.push(tx(X0, ly + 10, tr('Kalit reja'), { fs: 11, w: 600 }));
       let g = `<defs><clipPath id="${uid}-kc"><rect x="${n2(X0)}" y="${n2(ly + 18)}" width="${n2((x1 - x0 + 2 * pad) * k)}" height="${n2(KH)}"/></clipPath></defs><g clip-path="url(#${uid}-kc)">`;
       for (const poly of corr) g += `<path d="${poly.map(ring).join('')}" fill="#e3e3de" fill-rule="evenodd"/>`;

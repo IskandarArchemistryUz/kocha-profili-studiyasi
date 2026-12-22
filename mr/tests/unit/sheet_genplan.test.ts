@@ -38,6 +38,14 @@ describe('Shahar bosh rejasi koʻchirmasi', () => {
     for (const k of ['bosh', 'zona'] as const) expect(sheetSvg(project(), ctx(), opts(k)).svg).not.toContain('Qizil_chiziqlar');
     expect(sheetSvg(project(), ctx(), opts('cheklov')).svg).not.toContain('Bosh_reja_zonalari');
   });
+  it('koʻchirma toʻrtburchak boʻyicha kesilgan: kesik cheti qizil chiziq boʻlib chizilmaydi (22.12)', () => {
+    const qizil = (g: SheetCtx['genplan']) => [...(/id="Qizil_chiziqlar"[^>]*>(.*?)<\/g>/s.exec(sheetSvg(project(), ctx(g), opts('cheklov')).svg)![1]).matchAll(/<path d="([^"]+)"/g)].map(m => m[1]);
+    // koridor maʼlumot chetigacha boradi: toʻrt tomonidan faqat yuqorisi (y = −70) — haqiqiy chegara
+    expect(qizil(GP)).toHaveLength(1); expect(qizil(GP)[0]).toMatch(/^M[-\d.,]+L[-\d.,]+$/);
+    // maʼlumot ichidagi yopiq shakl — toʻliq chiziladi
+    const ichki = { ...GP.zones[1], polys: [[rect(-60, 90, 60, 110)]] };
+    expect(qizil({ ...GP, zones: [...GP.zones, ichki] })[1]).toMatch(/^M[-\d.,]+(L[-\d.,]+){3}Z$/);
+  });
   it('jadval: zona chegaralari ↔ loyiha, koridordagi binolar', () => {
     const p = project(), fr = frame(p.origin), site = p.site!.rings.map(r => r.map(fr.toLocal));
     const rows = genplanRows(p, GP.zones, site, 1);
