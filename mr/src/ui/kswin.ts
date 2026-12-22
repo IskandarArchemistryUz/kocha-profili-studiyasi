@@ -67,10 +67,10 @@ export function openKsWindow(o: KsWinOpts): void {
   function renderChecks(): void {
     const p = conv() ?? o.base, iss = checkProfile(p), W = profileWidth(p), cat = CATS[p.cat], teng = Math.abs(W - W0) < 0.01, jadval = /\d+-jadval/.exec(cat.clause)?.[0] ?? '2.07.01-23';
     holat.replaceChildren(h('i', { class: iss.length ? 'bad' : 'ok' }), h('span', {}, iss.length ? tf('${n} ta chetlanish', { n: iss.length }) : tr('Meʼyorga mos')), svgIcon('<path d="M7 14l5-5 5 5"/>'));
-    holat.title = `${tr('Tekshiruv')}: ${cat.name}`;
+    holat.title = `${tr('Tekshiruv')}: ${tr(cat.name)}`;
     jami.replaceChildren(h('i', { class: teng ? 'ok' : 'warn' }), h('span', { class: 'num' }, `${fmt(W, 1)} / ${fmt(W0, 1)} m`)); jami.title = tr('Jami = qizil chiziqlar orasi');
     roy.replaceChildren(
-      row(true, cat.name, o.intl ? tr('andoza') : 'ShNQ'),
+      row(true, tr(cat.name), o.intl ? tr('andoza') : 'ShNQ'),
       ...(iss.length ? iss.map(x => row(false, `${x.what}: ${x.value}`, x.norm)) : [row(true, tr('Meʼyorga mos.'), jadval)]),
       row(teng ? true : 'warn', tr('Jami = qizil chiziqlar orasi'), `${fmt(W, 1)} / ${fmt(W0, 1)}`));
     status.textContent = dirty ? tr('Oʻzgarishlar Master rejaga qoʻllanmagan') : tr('Oʻzgarish yoʻq');

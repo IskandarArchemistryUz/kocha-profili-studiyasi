@@ -56,8 +56,8 @@ test('Master reja: 13 qadamning hammasida eski koʻrinishdagi har boshqaruv joyi
       const R = document.documentElement, D = document;
       // yigʻiq boʻlimlar ochilgan holat: hech bir boshqaruv butunlay yoʻqolmasligi kerak
       D.querySelectorAll<HTMLElement>('.sd-yb[aria-expanded=false]').forEach(b => b.setAttribute('aria-expanded', 'true'));
-      // faqat matnli yordam («Qanday ishlaydi») — boshqaruv emas, izoh: «Izohlar» bilan qaytadi
-      const T = 'button,input,select,textarea,summary,a[href],[role=button]', yordam = (e: Element) => { const d = e.closest('details.how'); return !!d && !d.querySelector('button,input,select,textarea,a[href]'); };
+      // faqat matnli yordam («Qanday ishlaydi») va yashirin izohning oʻz «Batafsil»i — boshqaruv emas, izoh: «Izohlar» bilan qaytadi
+      const T = 'button,input,select,textarea,summary,a[href],[role=button]', yordam = (e: Element) => { if (e.matches('.clamp-more') && e.previousElementSibling?.matches('.sd-iz')) return true; const d = e.closest('details.how'); return !!d && !d.querySelector('button,input,select,textarea,a[href]'); };
       const kor = () => [...D.querySelectorAll(T)].filter(e => !e.closest('.sd-q,.sd-yb') && !yordam(e) && (e as HTMLElement).getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
       const yangisi = new Set(kor()), ogoh = [...D.querySelectorAll('.warn,.bad,.err,[role=alert],.toast')].filter(e => e.getClientRects().length).length;
       R.classList.remove('sodda'); const eski = kor(), ogohE = [...D.querySelectorAll('.warn,.bad,.err,[role=alert],.toast')].filter(e => e.getClientRects().length).length; R.classList.add('sodda');

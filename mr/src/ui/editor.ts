@@ -6027,7 +6027,7 @@ export class Editor {
       this.tekOch ? h('div', { class: 'group', id: 'deadEnds' },
         qator('tekBerk', tr('Burilish joyi yoʻq'), band('57'), K.berk.map(n => () => this.tugunKorsat(n.id)), { id: 'berkTuzat', nom: tr('Aylana'), fn: () => this.kochaTuzat('berk') }),
         qator('tekUla', tr('Yoʻlga yetmagan uch'), tr('Uchi yoʻlga yetmay qolgan koʻchalarni davom ettirib, 40 m gacha yaqin yoʻl oʻqiga ulaydi'), K.ula.map(u => () => { const id = `u:${u.sid}:${u.end}`; if (bor(id)) this.tugunKorsat(id); else nuqta(u.p, u.q)(); }), { id: 'connEnds', nom: tr('Ulash'), fn: () => this.kochaTuzat('ula') }),
-        qator('looseEnds', tr('Tashqi yoʻlga ulanmagan uch'), tr('Koʻcha uchastka chegarasida tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing yoki «Uchlarini yoʻllarga ulash».'), K.ochiq.map(p => nuqta(p))),
+        qator('looseEnds', tr('Tashqi yoʻlga ulanmagan uch'), tr('Koʻcha uchastka chegarasida tugaydi, 40 m ichida yoʻl yoʻq — kirish koʻchasini chizing.'), K.ochiq.map(p => nuqta(p))),
         qator('tekUzun', tr('150 m dan uzun berk koʻcha'), band('106'), K.uzun.map(n => () => this.tugunKorsat(n.id))),
         qator('streetQab', tr('Qabristondan oʻtadigan koʻcha'), tr('Koʻcha oʻqini qabriston chegarasidan tashqariga suring.'), K.qab.map(id => () => this.pickStreet(id)))) : ''));
   }
