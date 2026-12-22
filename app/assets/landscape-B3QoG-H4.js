@@ -1,0 +1,1 @@
+export{y as landscape}from"./landscape-BFiUT_19.js";

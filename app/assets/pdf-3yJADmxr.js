@@ -1,0 +1,1 @@
+export{a as svgPdf}from"./pdf-BKTE6_n3.js";
