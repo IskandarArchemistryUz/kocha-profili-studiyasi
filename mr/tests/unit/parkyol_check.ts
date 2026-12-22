@@ -35,7 +35,7 @@ export function rampsOf(P: PlanLike): RampLike[] {
   return out;
 }
 
-class Grid {
+export class Grid {
   nx: number; ny: number; x0: number; y0: number;
   constructor(A: XY[], public h: number) { const xs = A.map(p => p[0]), ys = A.map(p => p[1]); this.x0 = Math.min(...xs) - 2 * h; this.y0 = Math.min(...ys) - 2 * h; this.nx = Math.ceil((Math.max(...xs) - this.x0) / h) + 3; this.ny = Math.ceil((Math.max(...ys) - this.y0) / h) + 3; }
   at(p: XY): number { const i = Math.floor((p[0] - this.x0) / this.h), j = Math.floor((p[1] - this.y0) / this.h); return i < 0 || j < 0 || i >= this.nx || j >= this.ny ? -1 : j * this.nx + i; }
@@ -46,7 +46,7 @@ class Grid {
   }
 }
 /** har katakdan eng yaqin band katakkacha masofa (katak birligida, Felzenszwalb–Huttenlocher) */
-function edt(M: Uint8Array, nx: number, ny: number): Float32Array {
+export function edt(M: Uint8Array, nx: number, ny: number): Float32Array {
   const INF = 1e12, f = new Float64Array(nx * ny), n = Math.max(nx, ny), d = new Float64Array(n), g = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
   for (let k = 0; k < f.length; k++) f[k] = M[k] ? 0 : INF;
   const one = (m: number) => { let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < m; q++) { let s = ((g[q] + q * q) - (g[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); while (s <= z[k]) { k--; s = ((g[q] + q * q) - (g[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); } k++; v[k] = q; z[k] = s; z[k + 1] = INF; } k = 0; for (let q = 0; q < m; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + g[v[k]]; } };
@@ -54,7 +54,7 @@ function edt(M: Uint8Array, nx: number, ny: number): Float32Array {
   for (let j = 0; j < ny; j++) { for (let i = 0; i < nx; i++) g[i] = f[j * nx + i]; one(nx); for (let i = 0; i < nx; i++) f[j * nx + i] = d[i]; }
   return Float32Array.from(f, x => Math.sqrt(x));
 }
-const N8 = (nx: number) => [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1];
+export const N8 = (nx: number) => [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1];
 
 /** joyning boʻlakka qaragan qirrasi: oʻrtasi va tashqariga yoʻnalish */
 export function frontOf(q: XY[], aisles: XY[][]): { m: XY; n: XY } | null {

@@ -1,0 +1,33 @@
+/**
+ * Hovlidagi ochiq (yer usti) joylar — qabul testlari (22.12.2026; egasi: «Nimalarni tuzatish kerak parkovkada?», roʻyxatdagi 3-qadam).
+ * Misollar: fixtures/parkovka/hovli.json — ilovada qurilgan 26 ta haqiqiy hovli (toʻgʻri va qiyshiq uchastka; perimetr, qatorlar, minoralar).
+ * Tekshiruvchi (hovli_check.ts) reja kodiga tayanmaydi.
+ */
+import { describe, it, expect } from 'vitest';
+// @ts-ignore
+import * as fs from 'node:fs';
+import type { XY } from '../../src/core/geo';
+import { RES30 } from '../../src/core/mlpark';
+import { yardLot, type YardLot } from '../../src/core/yardlot';
+import { checkYard, type YardIn } from './hovli_check';
+
+const Y = JSON.parse(fs.readFileSync(new URL('../fixtures/parkovka/hovli.json', import.meta.url), 'utf8')) as YardIn[];
+const area = (r: XY[]) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+/** joylar hovlining koʻpi bilan 35 % ida (joyga 21,25 m²) */
+const capOf = (y: YardIn) => Math.floor((area(y.A) - y.blds.reduce((t, b) => t + area(b.ring), 0)) * 0.35 / 21.25);
+const plan = (y: YardIn, o: Partial<Parameters<typeof yardLot>[0]> = {}): YardLot | null => yardLot({ block: y.block, A: y.A, obs: y.blds.map(b => ({ ring: b.ring, buf: c => RES30[c] + 0.5, ...(b.pass ? { pass: true } : {}) })), mod: 'p90', want: Math.min(y.need, capOf(y)), ...o });
+const all = Y.map(y => { const P = plan(y); return { y, P, bad: P ? checkYard(y, P) : { 'joy yoʻq': 'reja chiqmadi' } as Record<string, string> }; });
+const fails = (k: string) => all.filter(x => x.bad[k]).map(x => `${x.y.id}: ${x.bad[k]}`);
+
+describe('Hovlidagi ochiq joylar: 26 haqiqiy hovli', () => {
+  it('hamma hovlida joy topildi', () => expect(fails('joy yoʻq')).toEqual([]));
+  it('koʻchadan har joyning oldigacha 3 m yoʻl bor', () => expect(fails('yoʻl')).toEqual([]));
+  it('kirish yoʻli va yoʻlaklar 5,5 m (ShNQ 2.07.06-24, 106-band)', () => expect(fails('yoʻl eni')).toEqual([]));
+  it('kirish yoʻli koʻchagacha yetadi, burchakdan kamida 20 m (ShNQ 2.07.01-23, 414-band)', () => expect(fails('chiqish')).toEqual([]));
+  it('10 m dan uzun boshi berk yoʻlakda aylanib olish joyi bor (SHNQ 2.05.07-24, 2-ilova, 2-rasm)', () => expect(fails('berk')).toEqual([]));
+  it('joy, yoʻl va binolar ustma-ust tushmaydi', () => expect(fails('ustma-ust')).toEqual([]));
+  it('joylar chekinish chizigʻi ichida, yoʻllar daha ichida', () => expect(fails('chegara')).toEqual([]));
+  it('joydan binogacha 30-jadval masofasi (ShNQ 2.07.01-23, 418-band)', () => expect(fails('masofa')).toEqual([]));
+  it('aytilgan son chizmadagi joylarga teng va talabdan oshmaydi', () => expect(fails('soni')).toEqual([]));
+  it('joy boshiga kamida 25 m² yer (ShNQ 2.07.01-23, 413-band)', () => expect(fails('yer')).toEqual([]));
+});

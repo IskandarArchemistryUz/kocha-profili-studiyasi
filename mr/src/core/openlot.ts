@@ -136,8 +136,8 @@ export function miter(r: XY[], d: number): XY[] | null {
 }
 
 // ---------- modul ----------
-interface Mod { W: number; L: number; A: number; deg: number; d: number; p: number; mw: number; a: number; par: boolean }
-function modOf(mod: ParkModule): Mod {
+export interface Mod { W: number; L: number; A: number; deg: number; d: number; p: number; mw: number; a: number; par: boolean }
+export function modOf(mod: ParkModule): Mod {
   const M = PARK_MOD[mod], a = M.deg * Math.PI / 180, par = M.deg === 0;
   const d = par ? M.W : M.L * Math.sin(a) + M.W * Math.cos(a), p = par ? M.L : M.W / Math.sin(a);
   return { W: M.W, L: M.L, A: M.A, deg: M.deg, d, p, mw: 2 * d + M.A, a, par };
@@ -395,7 +395,7 @@ export const KERB_R = 4.0;
  * boʻlagi koʻkalamzorga), ichki (botiq) burchak — bordyur radiusi bilan yoʻlga qoʻshiladi; joyga tegsa kichrayadi yoki qoʻyilmaydi,
  * orolcha / tasmani esa kesadi (daraxt orolchasining yumaloq «burni»). Uchastka chegarasidagi uchlar (koʻchaga chiqish) — tegilmaydi.
  */
-function roundCorners(A: XY[], roads: XY[][], solid: XY[][], soft: XY[][], obs: Obstacle[]): { fillets: XY[][]; corners: XY[][]; sweeps: XY[][]; cut: Map<number, XY[]> } {
+export function roundCorners(A: XY[], roads: XY[][], solid: XY[][], soft: XY[][], obs: Obstacle[]): { fillets: XY[][]; corners: XY[][]; sweeps: XY[][]; cut: Map<number, XY[]> } {
   const out = { fillets: [] as XY[][], corners: [] as XY[][], sweeps: [] as XY[][], cut: new Map<number, XY[]>() };
   let U: XY[][][];
   // polygon-clipping deyarli ustma-ust qirralarda yiqiladi — koordinatalar 1 mm (yiqilsa 1 sm) toʻrga tortiladi
