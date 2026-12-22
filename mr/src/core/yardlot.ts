@@ -1,7 +1,7 @@
 /**
  * Hovlidagi ochiq (yer usti) avtoturargoh (22.12.2026, egasi: «Nimalarni tuzatish kerak parkovkada?»; 09.12: «qator uchlari berk boʻlmasin»).
  *
- * Eski yoʻl (layoutStalls + parkAccess) butun hovliga toʻr yoyib, binoga yaqin joylarni olib tashlardi: 26 haqiqiy hovlining birortasida ham
+ * Eski yoʻl (layoutStalls + parkAccess) butun hovliga toʻr yoyib, binoga yaqin joylarni olib tashlardi: ilova qurgan 26 misol hovlining birortasida ham
  * yoʻl koʻchagacha yetmagan, 24 tasida yoʻlaklar uchi berk edi. Endi hovliga butun turargohlar qoʻyiladi:
  *  1) andoza: bir yoki bir nechta parallel yoʻlak, orasida qoʻsh qator, chetlarida (joy boʻlsa) yana qator; ikki uchini 6 m ulovchi bogʻlaydi —
  *     mashina aylanib chiqadi (halqa). Halqa sigʻmasa — bitta yoʻlak: ikki uchi ham yoʻlga ulanadi yoki oxirida aylanib olish joyi;
@@ -129,7 +129,7 @@ const mainDirs = (A: XY[], obs: YardObs[]): number[] => {
   const W = S.reduce((t, x) => t + x.w, 0); return S.sort((x, y) => y.w - x.w).filter((x, i) => !i || x.w > 0.12 * W).slice(0, 3).flatMap(s => [s.a, s.a + Math.PI / 2]);
 };
 
-export class Yard {
+class Yard {
   private dirs: Dir[]; private tpls: Tpl[]; private roads: YardRoads; private M: Mod; private ext: number;
   constructor(private q: YardAsk) {
     this.M = modOf(q.mod); this.dirs = mainDirs(q.A, q.obs).map(a => new Dir(a, q.A, q.obs, q.block, q.street ?? [])); const M = this.M, two = M.deg === 90, B = [false, true];

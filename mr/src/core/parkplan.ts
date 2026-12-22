@@ -24,7 +24,7 @@ import type { XY } from './geo';
 import { layoutStalls, layoutVariants, COL_W, CUT_PEN, type ParkModule, type ColGrid, type StallLayout } from './parking';
 import { stepSet } from './axes';
 import { rampNeed, pct5 } from './mlpark';
-import { Bins, area, cen, dist, hitT, inRing, inside, rectAlong, ringD, turnOk } from './parkgeo';
+import { Bins, area, cen, dist, hitT, inRing, inside, mm, rectAlong, ringD, turnOk } from './parkgeo';
 import { yolPlan, streetGeos, LINK_MIN, type Mouth, type RampPlan, type StreetGeo, type YolLayout, type YolPlan } from './parkyol';
 export { TURN_R_OUT, TURN_R_IN, RAMP_R_IN, turnOk, rampStraight, rampCurved, type RampGeo } from './parkgeo';
 
@@ -386,11 +386,11 @@ function finish(A: XY[], Y: YolPlan, angle: number, o: PlanOpts, bc: XY[][], pos
     const E = evacFor(ctr, alive), far = E.far; evac = E.max;
     if (ctr.length >= kMin - (base.length ? 1 : 0) && ctr.length >= 1 && evac <= EVAC_MAX) break;
     // eng uzoq joy f; nomzodlar — f dan yoʻlak boʻylab ≤ 34 m dagilar (~16 ta, tarqoq); hozir qamralmagan joylardan eng koʻpini qamragani
-    let f = 0; for (let j = 1; j < far.length; j++) if (far[j] > far[f]) f = j;
+    let f = 0; for (let j = 1; j < far.length; j++) if (far[j] > far[f] + 1e-6) f = j;
     const Df = dijkstra(net.pts, net.nb, [sa[alive[f]]]);
-    const pool = alive.map(i => ({ i, df: Df[sa[i].i] + sa[i].d })).filter(x => x.df <= EVAC_MAX - 6).sort((a, b) => b.df - a.df);
-    const step = Math.max(1, Math.floor(pool.length / 16)), cand = pool.filter((_, q) => q % step === 0).slice(0, 16), unc = far.map(x => x > EVAC_MAX - 2);
-    const rank = cand.map(c => { const Dc = dijkstra(net.pts, net.nb, [sa[c.i]]); let n = 0; alive.forEach((i, j) => { if (unc[j] && Dc[sa[i].i] + sa[i].d <= EVAC_MAX - 2) n++; }); return { i: c.i, n }; }).sort((a, b) => b.n - a.n);
+    const pool = alive.map(i => ({ i, df: Df[sa[i].i] + sa[i].d })).filter(x => x.df <= EVAC_MAX - 6 + 1e-6).sort((a, b) => mm(b.df) - mm(a.df) || a.i - b.i);
+    const step = Math.max(1, Math.floor(pool.length / 16)), cand = pool.filter((_, q) => q % step === 0).slice(0, 16), unc = far.map(x => x > EVAC_MAX - 2 + 1e-6);
+    const rank = cand.map(c => { const Dc = dijkstra(net.pts, net.nb, [sa[c.i]]); let n = 0; alive.forEach((i, j) => { if (unc[j] && Dc[sa[i].i] + sa[i].d <= EVAC_MAX - 2 + 1e-6) n++; }); return { i: c.i, n }; }).sort((a, b) => b.n - a.n);
     let core: XY[] | null = null; for (const c of [...rank.map(r => r.i), alive[f], ...pool.map(p => p.i)]) { core = coreAt(c); if (core) break; }
     if (!core) break;
     cores.push(core); const cc = cen(core); ctr.push(cc); coreSrc.set(cc, midsOf(core));
@@ -400,7 +400,7 @@ function finish(A: XY[], Y: YolPlan, angle: number, o: PlanOpts, bc: XY[][], pos
   // ortiqcha tugunlarni olib tashlash: olib tashlansa ham ≤ 40 m va chiqishlar soni yetarli boʻlsa — joylar qaytadi
   for (let k = cores.length - 1; k >= fixed && exits() > kMin; k--) {
     const cs = ctr.filter((_, j) => j !== k), al = [...alive, ...took[k]];
-    if (evacFor(cs, al).max <= EVAC_MAX) { cores.splice(k, 1); ctr.splice(k, 1); took.splice(k, 1); alive = al; }
+    if (evacFor(cs, al).max <= EVAC_MAX + 1e-6) { cores.splice(k, 1); ctr.splice(k, 1); took.splice(k, 1); alive = al; }
   }
   evac = evacFor(ctr, alive).max;
   if (!Number.isFinite(evac)) evac = 0;
@@ -437,7 +437,7 @@ export function ugPlan(A0: XY[], mod: ParkModule = 'p90', levels = 1, o: PlanOpt
   type Need = { up: { lanes: 1 | 2; n: number }; down: { lanes: 1 | 2; n: number } };
   const needOf = (per: number): Need => ({ up: atGrade ? { lanes: 2, n: 1 } : rampsFor(Math.max(1, per * lv)), down: rampsFor(per * (lv - 1)) });
   const make = (n: Need): UgPlan | null => {
-    const ys = lays.map(l => ({ l, y: yolPlan(l, { A, hard, blds: o.blds ?? [], entry: o.entry, atGrade, mouthCost: o.mouthCost, up: n.up, down: n.down }, geosOf(n.up.lanes)) })).filter((x): x is { l: Lay; y: YolPlan } => !!x.y).sort((a, b) => b.y.score - a.y.score).slice(0, 2);
+    const ys = lays.map(l => ({ l, y: yolPlan(l, { A, hard, blds: o.blds ?? [], entry: o.entry, atGrade, mouthCost: o.mouthCost, up: n.up, down: n.down }, geosOf(n.up.lanes)) })).filter((x): x is { l: Lay; y: YolPlan } => !!x.y).sort((a, b) => mm(b.y.score) - mm(a.y.score)).slice(0, 2);
     let b: UgPlan | null = null;
     for (const { l, y } of ys) {
       const notes = l.notes.slice();

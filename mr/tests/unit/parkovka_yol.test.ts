@@ -33,6 +33,8 @@ function planOf(e: Ex): { P: UgPlan | null; A: XY[] } {
 /** har misolda buzilgan joylar roʻyxati — boʻsh boʻlishi kerak */
 const each = (f: (e: Ex, P: UgPlan, A: XY[]) => string | null, only: (e: Ex) => boolean = () => true) => EX.filter(only).flatMap(e => { const { P, A } = planOf(e), t = P ? f(e, P, A) : 'reja tuzilmadi'; return t ? [`${e.id}: ${t}`] : []; });
 const T = 240000;
+/** teng narxli nomzodlari koʻp misollar (beshburchak va parallelogramm uchastka, perimetr) */
+const BIR = ['q-osti-pent-minora', 'q-osti-p35-minora', 'osti-perimetr-160'];
 
 describe('Garajda mashina yoʻli (SHNQ 2.05.07-24)', () => {
   it('har misolda reja tuziladi va bir sathda kamida 100 joy chiqadi', () => {
@@ -79,6 +81,11 @@ describe('Garajda mashina yoʻli (SHNQ 2.05.07-24)', () => {
       if (e.kind === 'stilobat' && st) return 'stilobatda koʻcha rampasi bor';
       return ringD(m.at, A) > 0.6 && (!e.entry || dist(e.entry.at, m.at) > 2) ? `ogʻiz devordan ${ringD(m.at, A).toFixed(1)} m ichkarida` : null;
     })).toEqual([]);
+  }, T);
+  it('bir xil garaj har brauzerda bir xil chiqadi: kasr xatosi (1 nm) zina tugunlari va joylar sonini oʻzgartirmaydi', () => {
+    const run = (e: Ex, z: number) => ugPlan(e.ring.map((p, k) => [p[0] + z * (k % 2 ? 1 : -1), p[1] + z] as XY), 'p90', e.levels, { entry: e.entry ?? undefined, shafts: e.shafts, avoid: e.blds, blds: e.blds, seismic: e.seismic, bldCores: e.cores, atGrade: e.kind === 'stilobat' }, inset)!;
+    const bad = EX.filter(e => BIR.includes(e.id)).flatMap(e => { const a = run(e, 0), n = [1e-12, -1e-12, 1e-9].map(z => run(e, z)).filter(b => b.per !== a.per || b.cores.some((k, i) => !a.cores[i] || dist(k[0], a.cores[i][0]) > 0.01)); return n.length ? [`${e.id}: ${a.per} oʻrniga ${n.map(b => b.per).join(', ')}`] : []; });
+    expect(bad).toEqual([]);
   }, T);
   it('stilobatning yer sathidagi qavatiga koʻcha rampasi chizilmaydi', () => {
     expect(each((_, P) => P.ramps.length ? `${P.nRamps} ta rampa` : null, e => e.kind === 'stilobat' && e.levels === 1)).toEqual([]);

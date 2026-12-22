@@ -48,6 +48,12 @@ describe('yer osti / stilobat tipik sathi (08.12)', () => {
     const rs = g.quads.slice(0, 6).flatMap(q => q.map(p => Math.hypot(p[0] - C[0], p[1] - C[1])));
     expect(Math.max(...rs)).toBeGreaterThanOrEqual(7.4 - 1e-6);
   });
+  it('22.12: konturda 10 sm li mayda qirra boʻlsa ham joylar devordan ichkarida (0,3 m)', () => {
+    const g = 62.00000000000002 * Math.PI / 180 /* shu burchakda insetRobust yiqilardi */, C = Math.cos(g), S = Math.sin(g), A = ([[0, 0], [59.9, 0], [60, 0.17], [60, 40], [0, 40]] as XY[]).map(p => [p[0] * C - p[1] * S, p[0] * S + p[1] * C] as XY);
+    const P = ugPlan(A, 'p90', 1, {}, inset)!, loc = (p: XY): XY => [p[0] * C + p[1] * S, -p[0] * S + p[1] * C];
+    const d = Math.min(...P.stalls.flat().map(loc).map(([x, y]) => Math.min(x, y, 60 - x, 40 - y)));
+    expect(d).toBeGreaterThan(0.28);
+  });
   it('shaxtalar joy oʻrniga koʻchadi — boʻlak ustida emas', () => {
     const P = ugPlan(R(100, 70), 'p90', 1, { shafts: [[30, 35], [70, 20]] }, inset)!;
     expect(P.shafts.length).toBe(2);

@@ -19,7 +19,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`chekinish 
   const a = await page.evaluate(() => { const m = (window as any).__mr, d = m.store.doc, g = d.garages.find((q: any) => q.kind === 'yer_osti'); if (!g) return [0, 0];
     const o = d.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), p = g.ring.map((q: number[]) => [(q[0] - o[0]) * mx, (q[1] - o[1]) * 111132]);
     const xs = p.map((q: number[]) => q[0]), ys = p.map((q: number[]) => q[1]); return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; });
-  // 10.12: iz talabgacha qisqaradi (generator.fitUg) — maydon emas, chegara tekshiriladi: chekinish ichida boʻlsa ≤ 180,2 × 140,2 edi
+  // 10.12: iz talabgacha qisqaradi (core/garagefit) — maydon emas, chegara tekshiriladi: chekinish ichida boʻlsa ≤ 180,2 × 140,2 edi
   expect(a[0] > 181 || a[1] > 141).toBe(true);
   if (process.env.GX_SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.GX_SHOTS}/yerosti_${w}${dark ? 'd' : 'l'}.png` }); }
   // ofis — 2-jadval qoʻllanmaydi: ANDOZA

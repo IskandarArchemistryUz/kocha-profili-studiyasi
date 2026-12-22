@@ -1,6 +1,6 @@
 /**
  * Hovlidagi ochiq (yer usti) joylar — qabul testlari (22.12.2026; egasi: «Nimalarni tuzatish kerak parkovkada?», roʻyxatdagi 3-qadam).
- * Misollar: fixtures/parkovka/hovli.json — ilovada qurilgan 26 ta haqiqiy hovli (toʻgʻri va qiyshiq uchastka; perimetr, qatorlar, minoralar).
+ * Misollar: fixtures/parkovka/hovli.json — ilova qurgan 26 ta misol hovli (toʻgʻri va qiyshiq uchastka; perimetr, qatorlar, minoralar).
  * Tekshiruvchi (hovli_check.ts) reja kodiga tayanmaydi.
  */
 import { describe, it, expect } from 'vitest';
@@ -20,7 +20,7 @@ const plan = (y: YardIn, o: Partial<Parameters<typeof yardLot>[0]> = {}): YardLo
 const all = Y.map(y => { const P = plan(y); return { y, P, bad: P ? checkYard(y, P) : { 'joy yoʻq': 'reja chiqmadi' } as Record<string, string> }; });
 const fails = (k: string) => all.filter(x => x.bad[k]).map(x => `${x.y.id}: ${x.bad[k]}`);
 
-describe('Hovlidagi ochiq joylar: 26 haqiqiy hovli', () => {
+describe('Hovlidagi ochiq joylar: 26 misol hovli', () => {
   it('hamma hovlida joy topildi', () => expect(fails('joy yoʻq')).toEqual([]));
   it('koʻchadan har joyning oldigacha 3 m yoʻl bor', () => expect(fails('yoʻl')).toEqual([]));
   it('kirish yoʻli va yoʻlaklar 5,5 m (ShNQ 2.07.06-24, 106-band)', () => expect(fails('yoʻl eni')).toEqual([]));

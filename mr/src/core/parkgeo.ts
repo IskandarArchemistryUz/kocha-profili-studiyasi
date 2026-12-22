@@ -7,6 +7,8 @@ import { ML } from './mlpark';
 
 export const cen = (q: XY[]): XY => { let x = 0, y = 0; for (const p of q) { x += p[0]; y += p[1]; } return [x / q.length, y / q.length]; };
 export const dist = (p: XY, q: XY) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+/** saralash kaliti: teng narxlar kasr xatosi tufayli emas, tartib boʻyicha tanlansin (bir xil garaj har brauzerda bir xil chiqadi) */
+export const mm = (x: number) => Math.round(x * 1000);
 export const inside = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 export function segD(p: XY, a: XY, b: XY): number {
   const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
