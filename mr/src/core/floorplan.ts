@@ -97,6 +97,20 @@ export interface PlanResult { svg: string; widthMm: number; heightMm: number; ap
 const n1 = (v: number) => (Math.round(v * 100) / 100).toString().replace('.', ',');
 const cen = (r: XY[]): XY => [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
 const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+/** 22.12: ichida lift(lar) turgan toʻrtburchak zina katagi — C zina: u — uch marsh konturi (towerplan tartibida: p0–p1 chap marsh old qirrasi, p4–p5 oʻng marsh),
+ *  hall — lift oldi joyi. doors — lift eshiklari oʻrtasi (xoll qaysi tomonda ekani shundan). Lift ichida boʻlmasa — null */
+export function cStair(st: XY[], lifts: XY[][], doors: XY[]): { u: XY[]; hall: XY[] } | null {
+  const L = lifts.filter(l => pin(cen(l), st)), D = doors.filter(d => pin(d, st)); if (!L.length || !D.length) return null;
+  const lc = cen(L.map(cen)), dc = cen(D), sc = cen(st); let k = -1, bd = 1e-6;
+  const nOut = (i: number): XY => { const a = st[i], b = st[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n: XY = [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; return (a[0] - sc[0]) * n[0] + (a[1] - sc[1]) * n[1] >= 0 ? n : [-n[0], -n[1]]; };
+  for (let i = 0; i < 4; i++) { const n = nOut(i), v = (dc[0] - lc[0]) * n[0] + (dc[1] - lc[1]) * n[1]; if (v > bd) { bd = v; k = i; } }
+  if (k < 0) return null;
+  const o = st[k], e = st[(k + 1) % 4], W = Math.hypot(e[0] - o[0], e[1] - o[1]), H = Math.hypot(st[(k + 2) % 4][0] - e[0], st[(k + 2) % 4][1] - e[1]), n = nOut(k), ux: XY = [(e[0] - o[0]) / W, (e[1] - o[1]) / W];
+  const at = (a: number, b: number): XY => [o[0] + ux[0] * a - n[0] * b, o[1] + ux[1] * a - n[1] * b], P = L.flat().map(p => [(p[0] - o[0]) * ux[0] + (p[1] - o[1]) * ux[1], -(p[0] - o[0]) * n[0] - (p[1] - o[1]) * n[1]]);
+  const a0 = Math.min(...P.map(p => p[0])), a1 = Math.max(...P.map(p => p[0])), b0 = Math.min(...P.map(p => p[1])), b1 = Math.max(...P.map(p => p[1]));
+  if (a0 < 0.6 || W - a1 < 0.6 || H - b1 < 0.6) return null;
+  return { u: [at(0, 0), at(a0, 0), at(a0, b1), at(a1, b1), at(a1, 0), at(W, 0), at(W, H), at(0, H)], hall: [at(a0, 0), at(a1, 0), at(a1, b0), at(a0, b0)] };
+}
 /** yorliq nuqtasi: koʻpburchak ichida chegaradan eng uzoq nuqta (L shaklda markaz tashqarida qolmasin) */
 function labelPt(r: XY[]): XY {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of r) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
@@ -307,7 +321,10 @@ export function floorPlanSvg(pl0: SecPlan, o: PlanOpts): PlanResult {
   for (const q of G.rest) { const cc = cen(q); out.push(`<path d="${path(q)}" fill="url(#hatch)" stroke="#141414" stroke-width="0.3"/>`); if (area(q) > 8) out.push(`<text x="${X(cc[0])}" y="${Y(cc[1])}" font-size="1.8" text-anchor="middle" fill="#6b6965">${tr('texnik')}</text>`); }
   // zinalar: ikki marsh (oraligʻida 0,1 m boʻshliq), ikki uchida maydoncha, pogʻonalar 0,3 m, yoʻnalish strelkasi
   const MOPS = G.mop;
-  for (const st of G.stairs) {
+  for (const st0 of G.stairs) {
+    // 22.12: burchakdagi C zina (liftlar katak ichida) — uch marsh liftlarni oʻrab oladi, oldida lift xolli; ilgari ustidan oddiy ikki marsh chizilardi
+    const cs = st0.length === 4 ? cStair(st0, G.lifts, (P0.liftDoors ?? []).map(([a, b]) => cen([T(a), T(b)]))) : null, st = cs?.u ?? st0;
+    if (cs) out.push(`<path d="${path(cs.hall)}" fill="#ece9e2" stroke="none"/>`);
     out.push(`<path d="${path(st)}" fill="#f4f2ee" stroke="#141414" stroke-width="0.5"/>`);
     // 09.12 (egasi, minora): liftlarni oʻrab olgan 3 marshli zina (U: chap marsh, yuqori maydoncha/marsh, oʻng marsh) — towerplan
     if (st.length === 8) {

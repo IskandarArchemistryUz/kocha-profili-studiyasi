@@ -33,9 +33,9 @@ describe('seysmik rejimda generatsiya (maxLen 45, maxProj 6)', () => {
       for (const s of r.sections.filter(x => x.kind !== 'arka')) { const c = checkBlock(s.ring, 'monolit', 8); expect(c.lenOk, `${s.kind} ${c.len} m`).toBe(true); expect(c.projOk, `${s.kind} chiqish ${c.proj} m`).toBe(true); }
     });
   }
-  it('seysmik rejimsiz — burchak L qoʻli 8 m (eski xulq saqlanadi)', () => {
+  it('seysmik rejimsiz ham — toʻgʻri burchak L qoʻli 6 m (22.12, egasi J5 / K4; avval 8 m)', () => {
     const r = generate(R(0, 0, 200, 120), DEFAULT_GEN), corner = r.sections.find(s => s.kind === 'burchak');
-    expect(corner).toBeTruthy(); expect(checkBlock(corner!.ring, 'monolit', 8).proj).toBeGreaterThan(6);
+    expect(corner).toBeTruthy(); expect(checkBlock(corner!.ring, 'monolit', 8).proj).toBeCloseTo(6, 1);
   });
 });
 
