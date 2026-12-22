@@ -722,8 +722,9 @@ function decompOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: Grid
         if (!pl) break;
         ps.push(pl); rs.push(ring);
       }
-      // tana oʻz seksiyasi boʻla olmasa yoki umurtqaning yorugʻligini toʻssa — qurilmaydi (egasi L2.3 va L7.40 da oʻrta qanotni chizib tashlagan)
-      const p0 = chainOnce(C[0], facadeModsFor(C[0], mods), size, gs, so);
+      // tana oʻz seksiyasi boʻla olmasa yoki umurtqaning yorugʻligini toʻssa — qurilmaydi (egasi L2.3 va L7.40 da oʻrta qanotni chizib tashlagan).
+      // «+» shaklda (tanalar umurtqaning ikki yonida) — emas: bu minora, uni markaziy yadroli reja (planCore) butun holda yechadi
+      const side = (s: Stem) => [s.nr[0] * s.sg, s.nr[1] * s.sg], p0 = g.every(s => side(s)[0] * side(g[0])[0] + side(s)[1] * side(g[0])[1] > 0) ? chainOnce(C[0], facadeModsFor(C[0], mods), size, gs, so) : null;
       if (p0) { const m = structuredClone(p0); m.unbuilt = [...(m.unbuilt ?? []), ...g.map(s => s.S)]; m.wingOff = Math.round(g.reduce((t, s) => t + area(s.S), 0)); m.extRing ??= C[0]; consider(m); }
       if (ps.length < g.length) continue;
       // berk joy chegarasi fasad modullari chegarasiga tushsin: kesma uchlari kontur nuqtasi sifatida qoʻshiladi

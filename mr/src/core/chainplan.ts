@@ -1930,10 +1930,12 @@ function chainPlan0(ring: XY[], o: ChainOpts = {}): ChainResult | null {
       // chok enining yarmi ichkarida (axes: chok oʻqi u1 − jw / 2). Qiya kesimdagi chok (mi) — oʻzgarmaydi
       const jh = b.chok && (o.jointW ?? 0) > 0 ? (o.jointW as number) / 2 : 0;
       const jc: ((p: XY) => number)[] = [];
-      if (jh) for (const [P, j] of [[s.P0, 0], [s.P1, 1]] as [number, number][]) {
+      for (const [P, j] of [[s.P0, 0], [s.P1, 1]] as [number, number][]) {
+        // 22.12: choksiz hisobda ikki yadro devorning ikki yonida boʻlsa (T: berk joydagi ikki lift bloki) — yoʻlaklar orasida ham devor (0,15 m) turadi
+        const nb = secs[si + (j ? 1 : -1)], jv = jh || (nb && s.ends[j] === 'C' && nb.ends[1 - j] === 'C' ? 0.075 : 0); if (!jv) continue;
         if (Math.abs(P - (j === 0 ? b.p0 : b.p1)) < 1e-6 || b.nodes.some(n => n.kind === 'mi' && Math.abs(n.pX - P) < 1e-6)) continue;
         const a = j === 0 ? b.arms.find(x => x.p(0) - 1e-6 <= P && P < x.p(x.L) - 1e-6) : b.arms.find(x => x.p(0) + 1e-6 < P && P <= x.p(x.L) + 1e-6); if (!a) continue;
-        const x = a.s_of(P); jc.push(j === 0 ? (p: XY) => a.sOfPt(p) - (x + jh) : (p: XY) => (x - jh) - a.sOfPt(p));
+        const x = a.s_of(P); jc.push(j === 0 ? (p: XY) => a.sOfPt(p) - (x + jv) : (p: XY) => (x - jv) - a.sOfPt(p));
       }
       const jcut = (q: XY[]): XY[] => { let r = q; for (const f of jc) if (r.some(p => f(p) < -1e-6)) r = clipHp(r, f); return r; };
       // 12.12: seksiya MOP i (yoʻlak, xoll, tambur) — bitta boʻlak (eski generator va tahrirlagich shunday kutadi); birlashmasa — boʻlaklar

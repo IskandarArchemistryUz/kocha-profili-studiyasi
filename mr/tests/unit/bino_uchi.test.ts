@@ -1,25 +1,115 @@
-// 22.12 (egasi, L7 varaqlari: «bino uchi rejasiz qolmasin»): yoʻlak bino uchigacha uzayadi, uchda fasaddan fasadgacha oʻtma kvartira
+// 22.12 (egasi, L7 varaqlari va roʻyxat ustidagi belgilari: «bino uchi rejasiz qolmasin»): yoʻlak bino uchigacha uzayadi, uchda fasaddan fasadgacha oʻtma kvartira;
+// burchakdan keyingi ortiqcha uch — qoʻshni seksiyaga; oʻrta qanot — oʻz seksiyasi yoki qurilmaydi; qiya torets — oxirgi kvartiraga
 import { describe, it, expect } from 'vitest';
 import { blankProject, type Project } from '../../src/core/doc';
 import { frame, area, type XY } from '../../src/core/geo';
+import { computePlan } from '../../src/core/plan';
+import { apply } from '../../src/core/commands';
+import { generate, DEFAULT_GEN } from '../../src/core/generator';
+import { repairGen } from '../../src/core/normfix';
+import { faceLen } from '../../src/core/seysmik';
 import { planApartments, clearAptCaches } from '../../src/core/apartments';
 import { sectionChecks, sectionPlan } from '../../src/core/floorplan';
+import { wingChain } from '../../src/core/chainplan';
+import { fitEnds } from '../../src/core/fitends';
 
-type Box = [number, number, number, number];
-const ringOf = ([x0, y0, x1, y1]: Box): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-/** birinchi bino — tekshiriladigani, qolganlari — tutash qoʻshnilar */
-function plan(floors: number, first: Box, ...nb: Box[]) {
-  const doc: Project = blankProject('b'); doc.origin = [69.44106, 41.291]; doc.settings.aptMix = [45, 35, 15, 5] as never;
-  const fr = frame(doc.origin);
-  doc.buildings = [first, ...nb].map((r, k) => ({ id: k ? `n${k}` : 'B', footprint: ringOf(r).map(p => fr.toGeo(p as never)), floors, nonRes: 1, use: 'turar' })) as never;
-  clearAptCaches();
-  const p = planApartments(doc).find(q => q.bid === 'B')!, P = sectionPlan(p)!;
-  const parts = [...P.apts.map(a => a.ring), ...P.sections.flatMap(s => [...s.mop, ...s.stairs, ...s.lifts]), ...P.rooms.map(r => r.ring)];
-  return { P, n: P.apts.length, drop: P.chainDrop ?? 0, ext: P.chainExt ?? 0, full: parts.reduce((t, r) => t + Math.abs(area(r)), 0) / area(ringOf(first)), bad: sectionChecks(p, doc.settings.floorHeight ?? 3).filter(c => c.ok === false).map(c => c.id) };
+const box = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+/** birinchi bino (B) — tekshiriladigani, qolganlari (n1, n2 …) — tutash qoʻshnilar */
+function docOf(floors: number, ...rings: XY[][]): Project {
+  const doc: Project = blankProject('b'); doc.origin = [69.44106, 41.291]; doc.settings.aptMix = [45, 35, 15, 5] as never; const fr = frame(doc.origin);
+  doc.buildings = rings.map((r, k) => ({ id: k ? `n${k}` : 'B', footprint: r.map(p => fr.toGeo(p as never)), floors, nonRes: 1, use: 'turar' })) as never;
+  return doc;
 }
+const ringIn = (doc: Project, id: string): XY[] => doc.buildings.find(b => b.id === id)!.footprint.map(frame(doc.origin).toLocal) as XY[];
+function look(doc: Project, id = 'B') {
+  const p = planApartments(doc).find(q => q.bid === id)!, P = sectionPlan(p)!, ch = sectionChecks(p, doc.settings.floorHeight ?? 3);
+  const parts = [...P.apts.map(a => a.ring), ...P.sections.flatMap(s => [...s.mop, ...s.stairs, ...s.lifts]), ...P.rooms.map(r => r.ring)];
+  return { P, n: P.apts.length, secs: P.sections.length, drop: P.chainDrop ?? 0, ext: P.chainExt ?? 0, full: parts.reduce((t, r) => t + Math.abs(area(r)), 0) / area(ringIn(doc, id)), net: P.apts.reduce((t, a) => t + a.area, 0), bad: ch.filter(c => c.ok === false).map(c => c.id), rev: ch.filter(c => c.ok === null).map(c => c.id) };
+}
+const plan = (floors: number, ...rings: XY[][]) => { clearAptCaches(); return look(docOf(floors, ...rings)); };
+const inR = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+
 describe('bino uchi rejasiz qolmaydi (egasi, L7)', () => {
   it('34,5 × 15 m, 12 qavat, ikki uchida qoʻshni (Olmaota): zina eshigi zina katagining istalgan joyida — butun seksiya rejalanadi', () => {
-    const c = plan(12, [0, 0, 34.5, 15], [-24, 0, 0, 15], [34.5, 0, 58.5, 15]);
+    const c = plan(12, box(0, 0, 34.5, 15), box(-24, 0, 0, 15), box(34.5, 0, 58.5, 15));
     expect(c.drop).toBe(0); expect(c.ext).toBe(0); expect(c.full).toBeGreaterThan(0.97); expect(c.bad).toEqual([]);
+  });
+  for (const [L, x0, x1, fl] of [[36, 0, 15, 5], [45, 15, 30, 5], [54, 20, 35, 12]] as const) it(`${L} × 15 m, orqasining ${x0}–${x1} m qismi qoʻshni bilan berk, ${fl} qavat: lift qorongʻi tomonda, uchlari toʻla`, () => {
+    const c = plan(fl, box(0, 0, L, 15), box(x0, 15, x1, 40));
+    expect(c.drop).toBe(0); expect(c.full).toBeGreaterThan(0.96); expect(c.bad).toEqual([]);
+  });
+  it('T shakl (45 × 15 m, oʻrtasida 15 × 24 m tana): uch seksiya, tana oʻz zinasi bilan', () => {
+    const c = plan(9, [[0, 0], [45, 0], [45, 15], [30, 15], [30, 39], [15, 39], [15, 15], [0, 15]]);
+    expect(c.bad).toEqual([]); expect(c.secs).toBeGreaterThanOrEqual(3); expect(c.full).toBeGreaterThan(0.95);
+  });
+  it('E shakl (66 m, uch qanot): oʻrta qanot rejaga kirmaydi va bu aytiladi, qolgani uch seksiyali U', () => {
+    const c = plan(9, [[0, 0], [66, 0], [66, 39], [51, 39], [51, 15], [40.5, 15], [40.5, 39], [25.5, 39], [25.5, 15], [15, 15], [15, 39], [0, 39]]);
+    expect(c.bad).toEqual([]); expect(c.secs).toBe(3); expect(c.rev).toContain('tana'); expect(c.n).toBeGreaterThanOrEqual(20);
+  });
+});
+describe('qiya torets (egasi, L7.66–69)', () => {
+  const R: XY[] = [[0, 0], [42, 0], [50.66, 15], [8.66, 15]];
+  it('boʻlma uzunligi qiya uchli blokda fasad boʻylab: 42 m, chekka nuqtalar orasi (50,7 m) emas; toʻgʻri blok va L oʻzgarmaydi', () => {
+    expect(faceLen(R)).toBeCloseTo(42, 1); expect(faceLen([[0, 0], [42, 0], [50.66, 15], [0, 15]])).toBeCloseTo(50.66, 1);
+    expect(faceLen(box(0, 0, 42, 15))).toBeCloseTo(42, 3); expect(faceLen([[0, 0], [30, 0], [30, 15], [15, 15], [15, 24], [0, 24]])).toBeGreaterThan(29);
+  });
+  it('42 × 15 m, ikki uchi 30° qiya, 5 qavat: bitta seksiya, qiya uchlar oxirgi kvartiralarda', () => {
+    const c = plan(5, R); expect(c.drop).toBe(0); expect(c.secs).toBe(1); expect(c.full).toBeGreaterThan(0.97); expect(c.bad).toEqual([]);
+    for (const tip of [R[0], R[2]]) expect(c.P.apts.some(a => a.ring.some(q => Math.hypot(q[0] - tip[0], q[1] - tip[1]) < 0.3))).toBe(true);
+  });
+});
+describe('kvartira eshigi va xona soni', () => {
+  for (const [nm, fl, r] of [['45 × 15 m', 12, box(0, 0, 45, 15)], ['30 × 15 m', 9, box(0, 0, 30, 15)], ['L 21 × 21 m', 9, [[0, 0], [21, 0], [21, 15], [15, 15], [15, 21], [0, 21]]]] as [string, number, XY[]][]) it(`${nm}, ${fl} qavat: eshik oldida ≥ 1,1 m yoʻlak (zina yonidagi tasma emas)`, () => {
+    const { P } = plan(fl, r), M = P.sections.flatMap(s => s.mop), S = [...P.stairs, ...P.lifts], on = (x: XY) => M.some(q => inR(x, q)) && !S.some(q => inR(x, q));
+    for (const a of P.apts) {
+      const dirs: XY[] = Array.from({ length: 72 }, (_, k) => [Math.cos(k * Math.PI / 36), Math.sin(k * Math.PI / 36)]);
+      // yoʻlak tomonga kamida bitta yoʻnalishda 1,1 m ochiq (eshik nuqtasi devorda turadi)
+      expect(dirs.some(d => [0.3, 0.7, 1.05].every(t => [-0.35, 0, 0.35].every(w => on([a.door[0] + d[0] * t - d[1] * w, a.door[1] + d[1] * t + d[0] * w])))), `${a.rooms}x ${a.area.toFixed(0)} m²`).toBe(true);
+    }
+  });
+  it('45 × 15 m, 12 qavat: 90 m² dan katta oʻtma kvartira 3 xonali (oraliq hisobda deraza toʻri mos kelmay 2 xonali boʻlib qolardi)', () => {
+    const big = plan(12, box(0, 0, 45, 15)).P.apts.filter(a => a.area > 90); expect(big.length).toBeGreaterThan(0); for (const a of big) expect(a.rooms).toBeGreaterThanOrEqual(3);
+  });
+});
+describe('bino uchlarini moslash (fitEnds): ortiqcha uch qoʻshni seksiyaga (egasi, 7- va 13-belgilar)', () => {
+  const L = (a: number, b: number, D: number): XY[] => [[0, 0], [a, 0], [a, D], [D, D], [D, b], [0, b]];
+  const run = (doc: Project) => { clearAptCaches(); const f = fitEnds(doc); return { f, d2: { ...doc, buildings: f.buildings } as Project }; };
+  it('L 33 × 33 m, 5 qavat, ikki tomonda qoʻshni: 12 m li boʻsh uch qoʻshniga oʻtadi, umumiy maydon oʻzgarmaydi', () => {
+    const doc = docOf(5, L(33, 33, 15), box(33, 0, 53, 15), box(0, 33, 15, 53)), S = (d: Project) => d.buildings.reduce((t, b) => t + area(ringIn(d, b.id)), 0);
+    expect(look(doc).drop).toBeGreaterThan(10);
+    const { f, d2 } = run(doc); expect(f.moves.length).toBe(1); expect(f.moves[0].to).toMatch(/^n[12]$/); expect(f.left).toEqual([]);
+    expect(Math.abs(S(d2) - S(doc))).toBeLessThan(0.5);
+    for (const b of d2.buildings) { const c = look(d2, b.id); expect(c.drop, b.id).toBe(0); expect(c.bad, b.id).toEqual([]); }
+  });
+  it('8 m li qanotli burchak seksiyasi (Olmaota): kalta tomoni 6 m ga tushadi, tekshiruvlar oʻtadi', () => {
+    const doc = docOf(9, L(23, 23, 15), box(23, 0, 53, 15), box(0, 23, 15, 53)), o = look(doc); expect(o.bad.length > 0 || o.drop > 0.3).toBe(true);   // 8 m li tomon: yo tekshiruvdan oʻtmaydi, yo 2 m i boʻsh qoladi
+    const { f, d2 } = run(doc); expect(f.moves.length).toBeGreaterThan(0); for (const b of d2.buildings) expect(look(d2, b.id).bad, b.id).toEqual([]);
+    const r = ringIn(d2, 'B'), e = (k: 0 | 1) => Math.max(...r.map(p => p[k])) - 15; expect(Math.min(e(0), e(1))).toBeLessThan(6.05); expect(Math.min(e(0), e(1))).toBeGreaterThan(5.5);
+  });
+  it('qoʻshnisi yoʻq uch — massiv reja tugagan joygacha qisqaradi; shorten: false — tegilmaydi', () => {
+    const doc = docOf(12, L(24, 24, 12.5)); expect(look(doc).drop).toBeGreaterThan(3);
+    const { d2 } = run(doc), c = look(d2); expect(c.drop).toBe(0); expect(c.bad).toEqual([]); expect(area(ringIn(d2, 'B'))).toBeLessThan(area(ringIn(doc, 'B')) - 40);
+    clearAptCaches(); expect(fitEnds(doc, { shorten: false }).moves).toEqual([]);
+  });
+  it('boʻsh uchi yoʻq bino va qoʻlda tahrirlangan reja oʻzgarmaydi', () => {
+    const a = docOf(9, box(0, 0, 36, 15)); clearAptCaches(); expect(fitEnds(a).moves).toEqual([]);
+    const b = docOf(5, L(33, 33, 15), box(33, 0, 53, 15), box(0, 33, 15, 53)); (b.buildings[0] as any).planEdit = { apts: [], rooms: [] }; clearAptCaches(); expect(fitEnds(b).moves.filter(m => m.bid === 'B')).toEqual([]);
+  });
+});
+describe('kvartal generatori: burilish va oʻrta qanotlarda boʻsh joy qolmaydi (egasi, 8-, 14- va 15-belgilar)', () => {
+  function quarter(typology: string, plot: XY[], depth: number, maxF: number): Project {
+    let d = docOf(9) as Project; const fr = frame(d.origin), S = d.settings; d.site = { rings: [plot.map(p => fr.toGeo(p as never))] } as never;
+    const r = generate(computePlan(d).blocks[0].rings[0], { ...DEFAULT_GEN, typology, depth, maxF, minF: 5, variant: 0, secLen: Math.min(DEFAULT_GEN.secLen, 45), maxLen: 45, maxProj: 6, seismic: S.seismic, norms: 'UZ' } as never, S.floorHeight, { use: 'turar', aptNet: S.aptNet, netToGross: S.netToGross } as never);
+    d = apply(d, { type: 'replaceGroup', grp: 'g', sections: r.sections.map(x => ({ footprint: x.ring.map(fr.toGeo), floors: x.floors, nonRes: x.nonRes, use: x.use ?? 'turar', kind: x.kind, z0: x.z0, blind: x.blind })) } as never);
+    return repairGen(d, { norms: 'UZ' }).doc;
+  }
+  for (const [t, plot, D, f] of [['uklaster', box(-60, -50, 60, 50), 15, 9], ['taroq', box(-60, -50, 60, 50), 15, 9]] as [string, XY[], number, number][]) it(`${t}, 120 × 100 m, ${f} qavat: har bino toʻla rejalangan, nuqson yoʻq`, () => {
+    const d = quarter(t, plot, D, f); clearAptCaches(); expect(d.buildings.length).toBeGreaterThan(5);
+    for (const b of d.buildings) { const c = look(d, b.id); expect(c.drop, b.id).toBeLessThan(0.31); expect(c.full, b.id).toBeGreaterThan(0.93); expect(c.bad, b.id).toEqual([]); }
+  });
+});
+describe('qanotlar zanjiri: oʻtmas burchakda kalta qanot', () => {
+  it('130° burchak, bir qanoti ichki burchakdan 6 m: zanjir tanib olinadi (avval qanot tomoni teskari olinardi)', () => {
+    const c = wingChain([[0, 0], [12.89, 0], [12.89, 15], [6.99, 15], [-7.79, 32.62], [-19.28, 22.98]]); expect(c?.nodes.length).toBe(1); expect(c!.nodes[0].th).toBeCloseTo(130, 0);
   });
 });
