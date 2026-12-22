@@ -43,6 +43,11 @@ describe('bino uchi rejasiz qolmaydi (egasi, L7)', () => {
     const c = plan(9, box(0, 0, 78, 16), ...nbs.map(([a, b]) => box(a, 16, b, 41)));
     expect(c.drop).toBe(0); expect(c.full).toBeGreaterThan(0.96); expect(c.n).toBeGreaterThanOrEqual(n); expect(c.secs).toBe(2);
   }, 60000);
+  it('orqasi berk uzun binoda zina yonidagi yorugʻ choʻntak ikkinchi yadroni ortiqcha qiladi: 42 × 15 m (Yangi Toshkent) — bitta, 78 × 15 m — ikkita', () => {
+    // 42 m: orqasida 15 m tutash qoʻshni, bir uchi 6 m naridagi uyga qaragan (oynasiz torets), bir burchagi kesik
+    const P = plan(8, [[0, 0], [15, 0], [15, 42], [4, 42], [0, 36.86]], box(15, 27, 42, 42), box(0, -48, 15, -6)), Q = plan(9, box(0, 0, 78, 15), box(0, 15, 19.5, 39), box(58.5, 15, 78, 39));
+    expect([P.secs, P.bad, Q.secs, Q.bad]).toEqual([1, [], 2, []]); expect(P.full).toBeGreaterThan(0.99); expect(Q.full).toBeGreaterThan(0.99);
+  }, 60000);
   it('T shakl (45 × 15 m, oʻrtasida 15 × 24 m tana): uch seksiya, tana oʻz zinasi bilan', () => {
     const c = plan(9, [[0, 0], [45, 0], [45, 15], [30, 15], [30, 39], [15, 39], [15, 15], [0, 15]]);
     expect(c.bad).toEqual([]); expect(c.secs).toBeGreaterThanOrEqual(3); expect(c.full).toBeGreaterThan(0.95);
