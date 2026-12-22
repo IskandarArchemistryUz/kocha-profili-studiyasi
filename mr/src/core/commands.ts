@@ -13,6 +13,7 @@ import { cleanPads, type Pad } from './pads';
 import type { Limit } from './limits';
 import type { Profile } from './profiles';
 import { isGStyle } from './gstyle';
+import type { Nbr } from './nbrs';
 import { isHexCol, keepCol, shapeOf, roofUseOf, normRoofUse, packRoofUse, type Roof, type RoofUse } from './roof';
 /** 07.12 (T3): tom shakli va qoplamasi — eski «quyosh»/«yashil» buyrugʻi tekis tom + ulush boʻladi; qiya tomda yashil va terrasa tushadi */
 function roofPatch(b: Building, roof: Roof | undefined, use: RoofUse | null | undefined): Partial<Building> {
@@ -67,6 +68,7 @@ export type Command =
   /** 09.12: relyef tahriri — maydoncha qo'shish / o'zgartirish (id bo'yicha) / olib tashlash */
   | { type: 'putPad'; pad: Pad }
   | { type: 'removePad'; id: string }
+  | { type: 'setNbrs'; nbrs: Nbr[] }
   | { type: 'setCtxUse'; ids: number[]; use: 'turar' | 'noturar' | null }
   | { type: 'addPoi'; poi: ManualPoi }
   | { type: 'removePoi'; id: string }
@@ -127,6 +129,7 @@ export function label(c: Command): string {
     case 'setTopo': return tr('Toposyomka');
     case 'setTopoFit': return tr('Toposyomka joyi');
     case 'putPad': case 'removePad': return tr('Maydoncha');
+    case 'setNbrs':
     case 'setCtxUse': return tr('Atrofdagi bino vazifasi');
     case 'addPoi': return tr('Xizmat obyekti qoʻshildi');
     case 'removePoi': return tr('Xizmat obyekti oʻchirildi');
@@ -183,7 +186,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
         d.zones = doc.zones.map(z => ({ ...z, at: mv([z.at])[0] }));
         d.parcels = doc.parcels.map(p => ({ ...p, rings: p.rings.map(mv) }));
         d.garages = doc.garages.map(g => ({ ...g, ring: mv(g.ring), ...(g.stalls ? { stalls: g.stalls.map(mv) } : {}), ...(g.aisles ? { aisles: g.aisles.map(mv) } : {}), ...(g.ramps ? { ramps: g.ramps.map(mv) } : {}), ...(g.cores ? { cores: g.cores.map(mv) } : {}), ...(g.cols ? { cols: g.cols.map(mv) } : {}), ...(g.spur ? { spur: mv(g.spur) } : {}) }));
-        d.keep = []; delete d.keepAt; delete d.keepRings; // koʻchirilgan joyda boshqa binolar
+        d.keep = []; delete d.keepAt; delete d.keepRings; delete d.nbrs; // koʻchirilgan joyda boshqa binolar
       }
       return d;
     }
@@ -213,7 +216,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
       if (b.gen && !c.patch.gen && Object.keys(c.patch).some(k => k !== 'stage')) b.gen = { ...b.gen, edited: true };   // 04.11: navbat — tahrir emas   // avtomatik bino qoʻlda tahrirlandi — qayta generatsiyadan oldin soʻraladi
       b.floors = Math.max(1, Math.round(b.floors));
       b.nonRes = b.gen?.kind === 'stilobat' ? b.floors : Math.max(0, Math.min(b.floors - 1, Math.round(b.nonRes)));
-      if (c.patch.footprint) { b.footprint = copyRing(c.patch.footprint); if (b.gen?.blind && b.footprint.length !== doc.buildings[i].footprint.length) { const { blind: _x, ...g } = b.gen; b.gen = g; } }   // qirralar soni oʻzgarsa — torets belgilari yaroqsiz
+      if (c.patch.footprint) { b.footprint = copyRing(c.patch.footprint); if (b.gen?.blind && b.footprint.length !== doc.buildings[i].footprint.length) { const { blind: _x, ...g } = b.gen; b.gen = g; } if (b.ends && !c.patch.ends && b.footprint.length !== doc.buildings[i].footprint.length) delete b.ends; }   // qirralar soni oʻzgarsa — torets belgilari yaroqsiz
       d.buildings = doc.buildings.slice(); d.buildings[i] = b; return d;
     }
     case 'removeBuilding': d.buildings = doc.buildings.filter(b => b.id !== c.id); return d;
@@ -279,6 +282,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
     case 'setTopoFit': { if (!d.topo) return d; const f = c.fit ? cleanFit(c.fit) : null; const { fit: _f, ...rest } = d.topo; d.topo = f ? { ...rest, fit: f } : rest; return d; }
     case 'putPad': { const p = cleanPads([c.pad])?.[0]; if (!p) return d; const L = d.pads ?? [], i = L.findIndex(q => q.id === p.id); d.pads = i >= 0 ? L.map((q, k) => k === i ? p : q) : [...L, p]; return d; }
     case 'removePad': { const L = (d.pads ?? []).filter(q => q.id !== c.id); if (L.length) d.pads = L; else delete d.pads; return d; }
+    case 'setNbrs': if (c.nbrs.length) d.nbrs = c.nbrs; else delete d.nbrs; return d;
     case 'setCtxUse': { const m = { ...doc.ctxUse }; for (const id of c.ids) { if (c.use) m[String(id)] = c.use; else delete m[String(id)]; } if (Object.keys(m).length) d.ctxUse = m; else delete d.ctxUse; return d; }
     case 'addPoi': d.pois = [...doc.pois, { ...c.poi, at: [c.poi.at[0], c.poi.at[1]] }]; return d;
     case 'removePoi': d.pois = doc.pois.filter(x => x.id !== c.id); return d;

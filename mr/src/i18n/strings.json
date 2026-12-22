@@ -11041,6 +11041,26 @@
 "Bino kesimda": ["","Building in section","Здание в разрезе"],
 "Qavatlar, hovli va yer sathi bir qarashda.": ["","Floors, courtyard and ground level at a glance.","Этажи, двор и уровень земли одним взглядом."],
 "Kesim joyida binolar orasi ${m} metr.": ["","At the cut, the buildings are ${m} m apart.","В месте разреза между зданиями ${m} м."],
-"Maydon, xonadonlar, aholi va yashil joylar bir sahifada.": ["","Area, homes, population and greenery on one page.","Площадь, квартиры, население и озеленение на одной странице."]
+"Maydon, xonadonlar, aholi va yashil joylar bir sahifada.": ["","Area, homes, population and greenery on one page.","Площадь, квартиры, население и озеленение на одной странице."],
+"Toretslar (yon devorlar)": ["Bino uchlari (yon devorlar)","End walls (gables)","Торцы (боковые стены)"],
+"oynali": ["","with windows","с окнами"],
+"oynasiz": ["","windowless","глухой"],
+"Oynali": ["","Windows","С окнами"],
+"Oynasiz": ["","Blank","Глухой"],
+"Torets holati": ["Bino uchi holati","End wall state","Состояние торца"],
+"Oynasiz torets koʻrinishi": ["Oynasiz bino uchi koʻrinishi","Blank end wall finish","Вид глухого торца"],
+"Relyefli": ["","Relief","Рельефный"],
+"Naqsh": ["","Pattern","Узор"],
+"qoʻshni seksiyaga tutash": ["","adjoins the next section","примыкает к соседней секции"],
+"mavjud binoga tutash": ["","adjoins an existing building","примыкает к существующему зданию"],
+"roʻparadagisi oynali": ["","the opposite one has windows","противоположный с окнами"],
+"qoʻshnigacha ${d} m": ["","${d} m to the neighbour","до соседа ${d} м"],
+"mavjud binogacha ${d} m": ["","${d} m to an existing building","до существующего здания ${d} м"],
+"oldi ochiq": ["","nothing opposite","напротив свободно"],
+"oynali boʻlishi uchun ${n} m": ["","${n} m needed for windows","для окон нужно ${n} м"],
+"ikkalasi oynali boʻlishi uchun ${n} m": ["","${n} m needed for windows on both","для окон на обоих нужно ${n} м"],
+"masofa meʼyordan kam": ["","distance below the norm","расстояние меньше нормы"],
+"qoʻshni vazifasi nomaʼlum": ["","neighbour’s use unknown","назначение соседа неизвестно"],
+"balandligi taxminiy": ["","height estimated","высота приблизительная"]
 }
 }

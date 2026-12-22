@@ -51,7 +51,7 @@ const pool = (() => {
 const warm = async (doc: Project, mix: number[]): Promise<void> => {
   if (!pool?.ok) return;
   const miss = missingSecs(doc, mix); if (miss.length < POOL_MIN) return;
-  await pool.run({ origin: doc.origin, settings: doc.settings, buildings: doc.buildings, site: doc.site }, mix, miss);
+  await pool.run({ origin: doc.origin, settings: doc.settings, buildings: doc.buildings, site: doc.site, nbrs: doc.nbrs }, mix, miss);
 };
 
 self.onmessage = async (e: MessageEvent<{ id?: number; doc?: Project; have?: string[] }>) => {
