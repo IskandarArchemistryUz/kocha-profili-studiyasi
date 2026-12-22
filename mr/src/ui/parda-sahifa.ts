@@ -19,6 +19,8 @@ function xizmati(a: HTMLAnchorElement): string | null {
   if (/\/yershunos\//.test(u.pathname)) return 'ys';
   return /\/app\/(index\.html)?$/.test(u.pathname) || a.matches('.mr-back') ? /chizmadon/.test(u.hash) ? 'chz' : 'mr' : null;
 }
+/** Sarlavha chizilgan, lekin ataylab yashirilgan (Joyshunos, egasi 24.11: panel kursor yaqinlashganda chiqadi): logotip ekranda yoʻq, sahifa esa tayyor */
+const yashirin = (): boolean => D.documentElement.matches('.top-ah:not(.top-ah-show)') && !!D.querySelector('.top-ah-tab');
 if (!W.KOLBA) {
   W.KOLBA = true;
   W.labKut = matn => kutYoz(matn).outerHTML;   // yigʻilmaydigan sahifalar (dizaynkod-joy.html) — kutish yozuvi HTML matn boʻlib
@@ -27,7 +29,7 @@ if (!W.KOLBA) {
     const bosh = performance.now();
     const kuzat = (): void => {
       const p = parda(); if (!p) return;
-      if (sarlavhaLogo() || D.querySelector('.pw,#launcher')) { requestAnimationFrame(() => requestAnimationFrame(pardaYop)); return; }
+      if (sarlavhaLogo() || D.querySelector('.pw,#launcher,.tr-top') || yashirin()) { requestAnimationFrame(() => requestAnimationFrame(pardaYop)); return; }
       if (performance.now() - bosh > 9000 && !p.dataset.band) { pardaYop(); return; }   // sahifa ochilmadi: xato yozuvi parda ostida qolmasin
       requestAnimationFrame(kuzat);
     };

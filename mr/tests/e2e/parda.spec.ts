@@ -41,3 +41,20 @@ test('22.12 parda: loyiha ochilganda turadi va hisob tugagach ketadi', async ({ 
   const L = await iz(page); expect(L.length).toBeGreaterThanOrEqual(1); expect(L.every(x => x.id === 'mr' && x.ket)).toBe(true);
   await page.click('[data-step=hajm]'); expect(errs).toEqual([]);   // ish maydoni bosiladi
 });
+
+test('23.12 parda: loyihadan Joyshunosga — sarlavhasi oʻzi yashirinadigan sahifada ham darhol ketadi', async ({ page }) => {
+  test.setTimeout(90_000); await kuzat(page);
+  await page.route('**/data/namuna-mahalla.archemistry.json', r => r.fulfill({ path: '../data/namuna-mahalla.archemistry.json' }));
+  await page.goto('./#/namuna'); await expect(page.locator('.top .pname')).toBeVisible({ timeout: 45_000 }); await expect(page.locator('.kb-parda')).toHaveCount(0, { timeout: 30_000 });
+  await page.evaluate(() => sessionStorage.setItem('iz', '[]')); await page.click('#svcTab-joy');
+  await page.waitForURL(/joyshunos\.html\?p=/); await expect(page.locator('.kb-parda')).toHaveCount(0, { timeout: 15_000 }); await expect(page.locator('#topTab')).toBeAttached();
+  const x = (await iz(page)).at(-1)!; expect(x.id).toBe('joy'); expect(x.ket! - x.t).toBeLessThan(8000);   // 9 s — zaxira chegarasi: unga yetsa, sahifa tayyorligi sezilmagan
+});
+
+test('23.12 parda: hech bir sahifa zaxira chegarasini (9 s) kutib qolmaydi', async ({ page }) => {
+  test.setTimeout(90_000); await kuzat(page);
+  for (const u of ['./', './kochasoz.html?asosiy=1#/b', './joyshunos.html', './bogshunos.html', './render.html', './transport.html', './binokor.html', './yershunos/']) {
+    await page.goto('about:blank'); await page.goto(u); await expect(page.locator('.kb-parda'), u).toHaveCount(0, { timeout: 12_000 });
+    const x = (await iz(page)).at(-1)!; expect(x.ket! - x.t, u).toBeLessThan(8000);
+  }
+});

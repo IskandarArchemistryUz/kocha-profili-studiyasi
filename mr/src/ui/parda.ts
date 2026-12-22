@@ -54,7 +54,7 @@ export function pardaYozuv(nom: string, izoh = ''): void {
 
 /** Sarlavhada koʻrinib turgan logotip (ustini boshqa oyna yopib turmagan) */
 export function sarlavhaLogo(): SVGElement | null {
-  for (const s of document.querySelectorAll<SVGElement>('svg.logo,svg.kb-logo,.brand svg,.eko-brand svg,.lab-brand svg')) {
+  for (const s of document.querySelectorAll<SVGElement>('svg.logo,svg.kb-logo,.brand svg,.eko-brand svg,.lab-brand svg,.kt-top .lg svg')) {
     if (s.closest('.kb-parda')) continue;
     const r = s.getBoundingClientRect(); if (r.height < 10 || r.height > 64 || r.top < 0 || r.top > 120 || r.left < 0 || r.right > innerWidth) continue;
     const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
