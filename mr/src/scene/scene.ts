@@ -1625,7 +1625,7 @@ export class Scene3D {
         const pt = new THREE.Points(new THREE.BufferGeometry().setFromPoints(tops), new THREE.PointsMaterial({ color: pc, size: 6, sizeAttenuation: false })); pt.renderOrder = 8.4; pt.userData.limit = true; this.world.add(pt);
         // simlar: oʻq boʻylab, har oʻq nuqtasiga eng yaqin tayanch tepasi
         const ax = l.axis?.map(fr.toLocal) ?? [], wire = ax.map(a => { let b = tops[0], bd = Infinity; for (let i = 0; i < P.length; i++) { const d = Math.hypot(P[i][0] - a[0], P[i][1] - a[1]); if (d < bd) { bd = d; b = tops[i]; } } return bd < 20 ? b : new THREE.Vector3(a[0], this.H(a[0], a[1]) + hp, -a[1]); });
-        if (wire.length >= 2) { const wl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(wire), new THREE.LineBasicMaterial({ color: pc })); wl.renderOrder = 8.3; wl.userData.limit = true; wl.userData.poles = l.id; this.world.add(wl); }
+        if (wire.length >= 2) { const wl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(wire), new THREE.LineBasicMaterial({ color: pc })); wl.renderOrder = 8.3; wl.userData.limit = true; wl.userData.sim = l.id; this.world.add(wl); }
       }
       if (l.kind === 'suv' && !l.rings?.length && l.axis) { const p = l.axis.map(fr.toLocal), ln = line(densify(p, 6, false), sel ? C.preview : on ? 0x2f7fb5 : 0x8a8780, 0.6, false, 8.2, this.H); ln.userData.limit = true; this.world.add(ln); continue; }
       if (l.kind === 'elu') { if (!l.axis) continue; const p = l.axis.map(fr.toLocal); if (on) { const ln = line(densify(p, 6, false), sel ? C.preview : 0x7a4fb0, 0.6, false, 8.2, this.H); ln.userData.limit = true; this.world.add(ln); } else dashed(p, col, 0.6, 8.2, false); continue; }

@@ -58,7 +58,7 @@ describe('loyiha pasporti (22.12): modelga nima bor va nima yoʻqligi', () => {
 
 describe('toza kadr: belgilar yashirinadi, yuzalar aniq rangda, keyin hammasi qaytadi', () => {
   it('belgi va yuza turi', () => {
-    expect(belgi({ limit: true })).toBe(true); expect(belgi({ limit: true, poles: 'e1' })).toBe(false);
+    expect(belgi({ limit: true })).toBe(true); expect(belgi({ limit: true, poles: 'e1' })).toBe(false); expect(belgi({ limit: true, sim: 'e1' })).toBe(false);
     expect(belgi({ entries: 'podyezd' })).toBe(true); expect(belgi({ entries: 'podyezd' }, true)).toBe(false); expect(belgi({ entries: 'arka' }, true)).toBe(true);
     expect(yuzaTuri({ part: 'qatnov' })).toBe('qatnov'); expect(yuzaTuri({ part: 'chiziq' })).toBeNull(); expect(yuzaTuri({ yardOrder: 4, yardKind: 'bolalar' })).toBe('bolalar'); expect(yuzaTuri({ tree: 'crown' })).toBeNull();
   });

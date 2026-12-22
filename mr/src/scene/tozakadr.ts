@@ -12,7 +12,7 @@ export const OSMON = 0xbcd6ec;
 type U = Record<string, unknown>;
 /** Chizma belgisi (qurilmaydigan narsa): cheklov, chegara, kesim, yozuv, strelka… ELU tayanch va simlari — haqiqiy obyekt, qoladi */
 export function belgi(u: U, kirish = false): boolean {
-  if (u.limit) return !u.poles;
+  if (u.limit) return !(u.poles || u.sim);
   if (u.entries) return !(kirish && u.entries === 'podyezd');   // «Kirish detali» kadri tavsifi podyezd belgisiga tayanadi
   return !!(u.siteLine || u.parcelLine || u.redLine || u.prodSzz || u.joint || u.fireLane || u.fireOpen || u.glab || u.playEdge || u.selLine || u.ugPark || u.isoGhost || u.sec || u.cut);
 }
