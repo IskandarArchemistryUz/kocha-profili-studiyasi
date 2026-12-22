@@ -34,7 +34,6 @@ describe('meʼyor izohlari — tarjima', () => {
   });
   it('UA toʻplami: namuna, boʻsh loyiha va koʻp qavatli uylar bilan', async () => {
     const a = uaDoc(), b: Project = { ...a, buildings: [], streets: [], blocks: {}, site: null } as Project, c: Project = { ...a, buildings: a.buildings.map(x => ({ ...x, floors: 9, use: 'turar' as const, gen: undefined })) };
-    const KUTADI = new Set(['ua-fire-152']);   // PR #1123: matni yangilanadi va tarjimasi bilan keladi
-    expect(await left([a, b, c].flatMap(d => uaResults(derive(d), d).filter(r => !KUTADI.has(r.id)).flatMap(r => [r.title, r.note ?? ''])))).toEqual([]);
+    expect(await left([a, b, c].flatMap(d => uaResults(derive(d), d).flatMap(r => [r.title, r.note ?? ''])))).toEqual([]);
   });
 });
