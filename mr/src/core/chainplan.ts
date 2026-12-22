@@ -128,6 +128,9 @@ function chainOfWidth(r: XY[], E: { a: XY; b: XY; u: XY; L: number }[], pairs: C
     const ic = add(add(X, mul(A.u, -c)), mul(A.n, sg * H)), O: XY = [2 * X[0] - ic[0], 2 * X[1] - ic[1]];
     nodes.push({ k, turn, th, kind: Math.abs(Math.abs(turn) - 90) < 1 ? 'sq' : 'mi', X, ic, O, c });
   }
+  // 22.12: kvadratda (15 × 15 m) ikki juft qirra bor, lekin ikkinchi qanot yoʻq — tugun butun binoni egallab, uchlarda nol maydonli ikki «kvartira»
+  // chiqardi. Burchak boʻlishi uchun erkin uchli qanot ichki burchakdan kamida 0,5 m chiqib tursin (chainPlan dagi eng qisqa qanot, minOv)
+  if (nodes.length && (arms[0].L - nodes[0].c < 0.5 - 1e-6 || arms[arms.length - 1].L - nodes[nodes.length - 1].c < 0.5 - 1e-6)) return null;
   // tekshiruv: zanjir konturining maydoni asl bilan mos
   const rebuilt = chainOutline({ D, H, arms, nodes });
   const A0 = Math.abs(signedArea(r)), A1 = Math.abs(signedArea(rebuilt));

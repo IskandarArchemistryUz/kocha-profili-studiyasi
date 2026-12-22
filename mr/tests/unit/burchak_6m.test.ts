@@ -4,10 +4,11 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { blankProject, type Project } from '../../src/core/doc';
 import { frame, area, type XY } from '../../src/core/geo';
-import { planApartments, clearAptCaches } from '../../src/core/apartments';
+import { planApartments, clearAptCaches, layoutSection } from '../../src/core/apartments';
 import { aptInterior } from '../../src/core/aptplan';
 import { cStair, sectionChecks, sectionPlan } from '../../src/core/floorplan';
-import { setCornerN2, cornerN2 } from '../../src/core/chainplan';
+import { setCornerN2, cornerN2, wingChain } from '../../src/core/chainplan';
+import { planChecks } from '../../src/core/sectionplan';
 
 const N2_0 = cornerN2(), dist = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** uch marshli zina (cStair konturi) marshlarining eni: chap, oʻng, orqa */
@@ -51,4 +52,16 @@ describe('cStair: liftlar ichida turgan zina uch marsh boʻlib chiziladi', () =>
     expect(area(c.hall)).toBeCloseTo(4.3 * 1.7, 6);
   });
   it('ichida lift boʻlmagan zina — null (oddiy ikki marsh chiziladi)', () => { expect(cStair(st, [[[7, 0], [9, 0], [9, 2], [7, 2]]], [[8, 2]])).toBeNull(); });
+});
+describe('kvadrat bino burchak seksiyasi emas', () => {
+  const sq = (a: number, b = a): XY[] => [[0, 0], [a, 0], [a, b], [0, b]];
+  it('wingChain: kvadratda ikkinchi qanot yoʻq — tugun chiqmaydi; kalta tomoni 6 m li L da bitta tugun', () => {
+    for (const r of [sq(12), sq(15), sq(18), sq(15, 15.1)]) expect(wingChain(r)?.nodes.length ?? 0).toBe(0);
+    expect(wingChain([[0, 0], [21, 0], [21, 15], [15, 15], [15, 21], [0, 21]])!.nodes.length).toBe(1);
+  });
+  for (const a of [12, 13, 15, 16.5, 18]) for (const topZ of [25, 36]) it(`${a} × ${a} m, balandligi ${topZ} m: nol maydonli kvartira yoʻq, har kvartirada deraza bor`, () => {
+    const L = layoutSection(sq(a), () => false, [20, 40, 30, 10], 3.3, 'M', null, [], undefined, { floors: Math.round(topZ / 3), topZ, floorH: 3 }), pl = L.plan!;
+    expect(Math.min(...pl.apts.map(x => area(x.ring)))).toBeGreaterThan(20);
+    expect(planChecks(pl, topZ, L.mods as never).find(c => c.id === 'win')!.ok).toBe(true);
+  });
 });
