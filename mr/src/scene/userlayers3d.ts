@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import type { Frame, XY } from '../core/geo';
 import { centroid, polyArea } from '../core/geo';
 import { coverage } from '../core/doiralar';
-import { catOf, featureColor, heightOf, UL_NEAR, type ULFeature, type UserLayerMeta } from '../core/userlayers';
+import { catOf, featureColor, heightOf, nearPts, type ULFeature, type UserLayerMeta } from '../core/userlayers';
 import { buildingMeshes, type HeightFn } from './context3d';
 
 export interface UL3D {
@@ -115,8 +115,7 @@ export function buildUserLayer(m: UserLayerMeta, data: ULFeature[], fr: Frame, H
     }
   }
   if (m.kind === 'nuqta' && m.radius) {   // qamrov: yoqilgan toifalar nuqtalari boʻyicha bitta maydon va kontur
-    const off = new Set(m.cats.filter(c => !c.on).map(c => c.v)), near = data.filter(f => !off.has(key(f))).flatMap(f => (f.pts ?? []).map(fr.toLocal)).filter(q => Math.hypot(q[0], q[1]) <= UL_NEAR);
-    const cv = coverage(near, m.radius), v3 = (P: XY[], lift: number) => new THREE.Float32BufferAttribute(P.flatMap(q => [q[0], H(q[0], q[1]) + lift, -q[1]]), 3);
+    const cv = coverage(nearPts(m, data, fr), m.radius), v3 = (P: XY[], lift: number) => new THREE.Float32BufferAttribute(P.flatMap(q => [q[0], H(q[0], q[1]) + lift, -q[1]]), 3);
     if (cv.tri.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', v3(cv.pts, 0.12)); g.setIndex(cv.tri);
       const mat = new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: m.opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });

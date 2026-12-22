@@ -143,7 +143,7 @@ import { inYangiToshkent } from '../core/yangitoshkent';
 import { loadGeo, resolve, placeName } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
-import { analyze, boundaryPts, buildNet, svcDef, SERVICES, SERVICES_UA, uaSvcRule, LOW_DENSITY_R, LOW_DENSITY_R_UA, WALKABLE, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
+import { analyze, boundaryPts, svcDef, SERVICES, SERVICES_UA, uaSvcRule, LOW_DENSITY_R, LOW_DENSITY_R_UA, walkNet, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
 import type { PoiBundle } from '../context/poi';
 import { CITY_CATS, catName, cityCategory, cityOf, stopRadius, stopZone, ZONE_NAME, type CityCat, type StopZone } from '../core/transit';
 import { centroid, area, signedArea } from '../core/geo';
@@ -176,6 +176,7 @@ import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../c
 import type { Shade } from '../core/doc';
 import { hydrology, HAND_BINS, TWI_BINS, type Hydro } from '../core/hydro';
 import { UserLayersUI } from './userlayersui';
+import { panaMemo } from '../core/panamasofa';
 import { parseBoundary, crsLabel, areaFrame, clipOsmToArea, ringAreaM2, BOUNDARY_ACCEPT, AREA_FREE_RADIUS, type Boundary } from '../core/boundary';
 import { CTX_R_MIN, CTX_R_MAX } from '../core/doc';
 import { CtxArea, caFromRing, caRing, caHa, caPrice, caSize, caPriceText, type CAShape } from './ctxarea';
@@ -364,6 +365,7 @@ export class Editor {
   private planCache: { doc: Project; plan: PlanGeo } | null = null;
   /** «Mening qatlamlarim»: import qilingan binolar, chegaralar, yer, chiziqlar */
   private ul!: UserLayersUI;
+  private pana = panaMemo();   // 22.12: uydan panagacha masofa (КМУ № 138, п. 5)
 
   constructor(host: HTMLElement, doc: Project, private onExit: () => void) {
     doc = openBase(doc);   // 09.12: eskizlar — loyiha asosiy eskizda ochiladi
@@ -389,7 +391,7 @@ export class Editor {
     // 18.11 (T3): «Toʻliq» rejimida kamera harakatida kadrlar sekin (≤ 18 kadr/s) — bir marta «Sodda»ga oʻtiladi va aytiladi
     this.scene.onSlow = () => { (this.root?.querySelector('#liteSeg [data-lite=sodda]') as HTMLButtonElement | null)?.click(); toast(tr('Sahna sekin ishlayapti — «Sodda» rejim yoqildi (uzoqdagi derazalar va daraxt tanalari yashirindi). «Toʻliq» ga qaytish mumkin.')); };
     this.safeSceneUpdate(doc); this.scene.frameDoc(doc);
-    this.ul = new UserLayersUI({ store: this.store, scene: this.scene, run: fn => this.run(fn), refresh: () => this.refreshPop(), bundle: () => (this.store.doc.context.loaded ? this.ctxMgr.current : null), redrawContext: () => { if (this.store.doc.context.loaded) this.showContext(this.ctxMgr.current); } });
+    this.ul = new UserLayersUI({ store: this.store, scene: this.scene, run: fn => this.run(fn), refresh: () => this.refreshPop(), bundle: () => (this.store.doc.context.loaded ? this.ctxMgr.current : null), redrawContext: () => { if (this.store.doc.context.loaded) this.showContext(this.ctxMgr.current); }, loaded: () => { if (this.normSet() === 'UA') this.renderKpi(); } });
     this.ul.sync(doc);
     this.saver = autosave(fn => this.store.subscribe(c => fn(c.doc)), s => { this.localSave = s; this.paintSave(); });
     // bulut (14.11): faqat «Bulutga koʻchirish» qilingan loyihalar; brauzerdagi nusxa asosiy boʻlib qoladi
@@ -3711,12 +3713,7 @@ export class Editor {
   /** quiet — faqat hisob (sahna va panel yangilanmaydi): albom va varaqlar uchun (02.11) */
   private runServices(quiet = false): void {
     const doc = this.store.doc, fr = frame(doc.origin), t0 = performance.now();
-    // 14.11 (egasi xabari): loyihada olib tashlangan va koʻchaga aylantirilgan OSM yoʻllari piyoda tarmogʻiga kirmaydi —
-    // aks holda uchastka ichida loyiha koʻchasi ostidan eski yoʻl izi ham chiziladi va masofani qisqartiradi
-    const gone = new Set<number>([...(doc.removedRoads ?? []), ...doc.streets.flatMap(s => (s.osm != null ? [s.osm] : []))]);
-    const roads = (this.svc.poi?.roads ?? this.ctxRoads().map(r => ({ cls: r.cls, pts: r.pts, id: r.id }))).filter(r => r.id == null || !gone.has(r.id));
-    const lines = roads.filter(r => WALKABLE(r.cls)).map(r => r.pts.map(fr.toLocal));
-    const net = buildNet(lines, doc.streets.map(st => st.axis.map(fr.toLocal)));
+    const net = walkNet(doc, this.svc.poi?.roads ?? this.ctxRoads());
     const demand: Demand[] = doc.buildings.filter(b => useDef(b.use).res > 0 && b.gen?.kind !== 'stilobat' && b.floors > b.nonRes).map(b => {
       const r = b.footprint.map(fr.toLocal); return { p: centroid(r), w: area(r) * (b.floors - b.nonRes) * resShare(b.use, b.nonRes), bid: b.id };
     });
@@ -3941,7 +3938,7 @@ export class Editor {
     this.planRules(); this.renderKpi();
   }
   /** light: xonadon rejasi qoidalari qayta hisoblanmaydi — keshda boʻlsa olinadi (pastki qator uchun) */
-  private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : []), ...this.gradeRuleRows()], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : [], this.last && this.normSet() === 'UA' ? uaResults(this.last.d, this.store.doc) : []); }
+  private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : []), ...this.gradeRuleRows()], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : [], this.last && this.normSet() === 'UA' ? [...uaResults(this.last.d, this.store.doc), this.pana(this.store.doc, this.ul.data, this.svc.poi?.roads ?? this.ctxRoads())] : []); }
   /**
    * 01.11 (egasi): atrofdagi (OSM) turar joy binolarigacha masofa — ShNQ 2.07.01-23, 79-band, 2-jadval (3 va undan yuqori qavatli)
    * va 6-izoh (koʻp qavatli ↔ yakka uy: ≥ koʻp qavatli bino balandligi). Vazifa: OSM «building» tegi yoki foydalanuvchi belgisi
