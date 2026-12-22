@@ -201,7 +201,7 @@ interface Flat { poly: XY[]; door: [string, number]; end?: boolean; /** 12.12 (e
 interface SecPl {
   /** 12.12 kech: kechiktirilgan MOP yoʻli hisobi (tryPlan arzon tekshiruvlardan keyin chaqiradi); all — hamma kvartira (aks holda chegaradan oshgan birinchisida toʻxtaydi) */ evacFn?: (all?: boolean) => number;
   P0: number; P1: number; flats: Flat[]; corr: XY[][]; core: Core; ends: [string, string]; wall: [boolean, boolean]; net: number; evac: number; lim: number;
-  window: boolean; xlobby: XY[][]; glaze: [XY, XY][]; bad: number; waste: number; noacc: number; corrLen: number; /** 3 m dan tor tasmali kvartiralar */ tor?: number;
+  window: boolean; xlobby: XY[][]; glaze: [XY, XY][]; bad: number; waste: number; noacc: number; corrLen: number; /** 22.12: kvartira devori modul oʻqidan yadro chetiga surilgan (rescue) */ off?: boolean; /** 3 m dan tor tasmali kvartiralar */ tor?: number;
 }
 
 // ---------------------------------------------------------------- geometriya
@@ -804,7 +804,7 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
   // it0 ≥ ALT — burchak kvadratidagi devor yoʻlakning narigi chetida (22.12, pastda snap)
   const H = b.H, alt = it0 >= ALT, it: [number] = [it0 % ALT];
   const flats: Flat[] = [], corr: XY[][] = [], xl: XY[][] = [], glaze: [XY, XY][] = [...core.glaze], orphans: XY[][] = [];
-  let waste = 0; const occ = [...core.occ]; let window = core.window;
+  let waste = 0, off = false; const occ = [...core.occ]; let window = core.window;
   const arms = b.arms.filter(a => a.p(a.L) > P0 + 1e-6 && a.p(0) < P1 - 1e-6);
   const srange = (a: Arm, side: number): [number, number] => {
     const [lo, hi] = bandRange(b, a, side); let slo = a.s_of(P0), shi = a.s_of(P1);
@@ -949,7 +949,7 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
       const gz = (G: [XY, XY][]) => G.map(([p, q]) => !mine([p, q]) ? [p, q] as [XY, XY] : [f(p) < 0 ? add(p, mul(sub(q, p), f(p) / (f(p) - f(q)))) : p, f(q) < 0 ? add(q, mul(sub(p, q), f(q) / (f(q) - f(p)))) : q] as [XY, XY]);
       core = { ...core, tamb: cl(core.tamb), lobby: cl(core.lobby), glaze: gz(core.glaze), slot: undefined };
       glaze.splice(0, core.glaze.length, ...core.glaze);   // roʻyxat boshida — yadroniki, keyin uch derazasi (W)
-      if (at) m.u0 = x; else m.u1 = x; repoly(m); m.door = [a.name, (m.u0 + m.u1) / 2];
+      if (at) m.u0 = x; else m.u1 = x; repoly(m); m.door = [a.name, (m.u0 + m.u1) / 2]; off = true;
       return true;
     }
     return false;
@@ -1194,7 +1194,7 @@ function sectionPlan(b: Bld, P0: number, P1: number, core: Core, ends: [string, 
   // yoʻlak uzunligi oʻq chizigʻi boʻyicha: qiya kesimda (mi) oʻq tugun nuqtasida tugaydi (oʻtkir burchakda kesim oraligʻi uzun — 09.12)
   const isMi = (e: End) => e.kind === 'node' && b.nodes[e.k].kind === 'mi';
   const corrLen = corrMeta.reduce((t, [an, lo, hi]) => { const a = armOf(b, an); return t + Math.max(0, (isMi(a.e1) ? Math.min(hi, a.L) : hi) - (isMi(a.e0) ? Math.max(lo, 0) : lo)); }, 0);
-  return { P0, P1, flats, corr, core, ends, wall, net, evac, lim, window, xlobby: xl, glaze, bad, waste, noacc, corrLen, ...(evacFn ? { evacFn } : {}) };
+  return { P0, P1, flats, corr, core, ends, wall, net, evac, lim, window, xlobby: xl, glaze, bad, waste, noacc, corrLen, ...(off ? { off } : {}), ...(evacFn ? { evacFn } : {}) };
 }
 
 // ---------------------------------------------------------------- qidiruv
@@ -1348,6 +1348,7 @@ let CORNER_N2 = true;
 export const setCornerN2 = (v: boolean) => { CORNER_N2 = v; };
 export const cornerN2 = () => CORNER_N2;
 const TARGET: Record<string, number> = { S: 0.10, '1x': 0.30, '2x': 0.35, '3x': 0.25 };
+const OFFG = 4;
 function scoreSec(b: Bld, pl: SecPl): number {
   const ks = pl.flats.map(f => f.kind!), n = Math.max(1, ks.length);
   let dev = 0;
@@ -1377,7 +1378,8 @@ function scoreSec(b: Bld, pl: SecPl): number {
   // 13.12 (egasi, T 60: «chekadagi esa 3x»): T tutashuvi seksiyasining bino uchida — bitta toʻla chuqurlikdagi kvartira (T3) afzal
   const tEnd = b.stub ? -12 * pl.ends.filter((e, j) => e === 'T3' && !pl.wall[j]).length : 0;
   const cr = b.cornerOff ? 0 : cornerScore(b, pl);
-  return cr + tPref + tEnd + l4 + dev * (b.target ? (cr ? Math.min(CRMIX, b.mixW ?? MIXW) : b.mixW ?? MIXW) : 10) + small + n4 * 4 + w * 6 + pl.waste * (pnUA() ? 1 / 6 : 0.6) + pl.bad * 25 + pl.core.facade * 0.3 + (pl.evac / pl.lim) * 2 + l230 + farP + hP + noOmb + lfl;
+  const offg = pl.off ? OFFG : 0;   // 22.12: devori modul oʻqidan surilgan variant — faqat aniq foyda boʻlsa (30 × 14 m: 1,35 m li oraliq chiqardi)
+  return cr + offg + tPref + tEnd + l4 + dev * (b.target ? (cr ? Math.min(CRMIX, b.mixW ?? MIXW) : b.mixW ?? MIXW) : 10) + small + n4 * 4 + w * 6 + pl.waste * (pnUA() ? 1 / 6 : 0.6) + pl.bad * 25 + pl.core.facade * 0.3 + (pl.evac / pl.lim) * 2 + l230 + farP + hP + noOmb + lfl;
 }
 /** seksiya ichidagi toʻgʻri (80–100°) burchak tuguni */
 const rightCorner = (b: Bld, P0: number, P1: number) => b.nodes.some(nd => Math.abs(nd.th - 90) <= 10 && P0 + 1e-6 < nd.pX && nd.pX < P1 - 1e-6);

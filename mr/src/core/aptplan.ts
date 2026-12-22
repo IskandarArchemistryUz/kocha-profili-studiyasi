@@ -1686,7 +1686,10 @@ function simpleInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
       // 3.11: SanQvaN 0102-25, 97-band — xona chuqurligi ≤ 6 m (oldin 6,5); yon devordagi kirish eshigi (0,9 m) old xona devoridan
       // ≥ 0,15 m (DOOR_GAP) qochsin — old xona devori eshikdan oldinga suriladi
       const hmin = pnUA() ? 2.35 : 1.7, gapE = 0.45 + T / 2 + DOOR_GAP, sideE = du < 0.3 || du > W - 0.3, rfMax = Math.min(NORM.depth1, D - hmin);
-      let Rf = Math.min(rfMax, Math.max(3.4, dv - 0.7));
+      // 22.12: kirish eshigi chuqurga qaragan devorda (G shaklida ichki burchak yonida, ortida — yoʻlak) boʻlsa, dahliz toʻla eni bilan eshikdan oldinda
+      // joylashadi (oldin old xona eshikka 0,7 m qolguncha chuqurlashib, dahliz 0,6 m chiqardi: 40-band — 1,4 m)
+      const at = (x: number, y: number) => inPoly(toW([x, y]), ring), deepDoor = [-0.2, 0.2].every(q => !at(du + q, dv + 0.35) && at(du + q, dv - 0.35));
+      let Rf = Math.min(rfMax, Math.max(3.4, dv - (deepDoor ? NORM.hallW + T : 0.7)));
       if (sideE && Math.abs(dv - Rf) < gapE && dv - gapE >= 2.6) Rf = dv - gapE;   // sayozroq old xona (normViol oʻlchaydi)
       const Rb = back && D - Rf - hmin >= 3.4 ? Math.min(NORM.depth1, D - Rf - hmin) : 0, s0 = Rf, s1 = D - Rb, hz = s1 - s0;
       if (Rf < (sideE ? 2.6 : 3.4) || dv < s0 - 0.4 || dv > s1 + 0.4) continue;

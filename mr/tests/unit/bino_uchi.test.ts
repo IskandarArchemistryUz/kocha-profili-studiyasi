@@ -88,9 +88,12 @@ describe('kvartira eshigi va xona soni', () => {
     expect(P.chainDrop ?? 0).toBe(0); expect(P.apts.length).toBeGreaterThanOrEqual(12);
     for (const a of P.apts) if ((a.rooms || 1) > 1) expect(lit(a)).toBeGreaterThanOrEqual(2.7 * (a.rooms + 1) - 1e-6);
   }, 60000);
-  it('45 × 15 m, 12 qavat: 90 m² dan katta oʻtma kvartira 3 xonali (oraliq hisobda deraza toʻri mos kelmay 2 xonali boʻlib qolardi)', () => {
-    const big = plan(12, box(0, 0, 45, 15)).P.apts.filter(a => a.area > 90); expect(big.length).toBeGreaterThan(0); for (const a of big) expect(a.rooms).toBeGreaterThanOrEqual(3);
-  });
+  it('36, 45, 46,5 m li blok, 12 qavat: 90 m² dan katta oʻtma kvartira kamida 3 xonali (oraliq hisobda deraza toʻri mos kelmay 2 xonali boʻlib qolardi)', () => {
+    for (const [L, D] of [[36, 15], [45, 16], [46.5, 15]]) {
+      const c = plan(12, box(0, 0, L, D)), big = c.P.apts.filter(a => a.area > 90); expect(c.bad, `${L}×${D}`).toEqual([]);
+      expect(big.length, `${L}×${D}`).toBeGreaterThan(0); for (const a of big) expect(a.rooms, `${L}×${D}: ${a.area.toFixed(0)} m²`).toBeGreaterThanOrEqual(3);
+    }
+  }, 60000);
 });
 describe('bino uchlarini moslash (fitEnds): ortiqcha uch qoʻshni seksiyaga (egasi, 7- va 13-belgilar)', () => {
   const L = (a: number, b: number, D: number): XY[] => [[0, 0], [a, 0], [a, D], [D, D], [D, b], [0, b]];
@@ -132,5 +135,20 @@ describe('kvartal generatori: burilish va oʻrta qanotlarda boʻsh joy qolmaydi 
 describe('qanotlar zanjiri: oʻtmas burchakda kalta qanot', () => {
   it('130° burchak, bir qanoti ichki burchakdan 6 m: zanjir tanib olinadi (avval qanot tomoni teskari olinardi)', () => {
     const c = wingChain([[0, 0], [12.89, 0], [12.89, 15], [6.99, 15], [-7.79, 32.62], [-19.28, 22.98]]); expect(c?.nodes.length).toBe(1); expect(c!.nodes[0].th).toBeCloseTo(130, 0);
+  });
+});
+describe('teng seksiyalar bir xil reja oladi (egasi, L7.11: «yarmini yech, ikkinchisiga koʻchir»)', () => {
+  const types = (floors: number, r: XY[], ...nb: XY[][]) => plan(floors, r, ...nb).P.apts.map(a => `${a.rooms}x ${a.area.toFixed(0)}`).sort();
+  const mirror = (r: XY[]) => r.map(p => [60 - p[0], p[1]] as XY).reverse(), start = (r: XY[], k: number) => [...r.slice(k), ...r.slice(0, k)];
+  const corner: XY[] = [[0, 0], [27, 0], [27, 15], [15, 15], [15, 21], [0, 21]], row = box(0, 0, 33, 15), wall = box(33, 0, 57, 15);
+  it('koʻzgu kabi teng burchak seksiyasi (U kvartalning ikki yarmi) va boshqa uchdan boshlangan kontur', () => {
+    const a = types(9, corner); expect(a.length).toBeGreaterThanOrEqual(5);
+    for (const r of [mirror(corner), start(corner, 3), start(mirror(corner), 2)]) expect(types(9, r)).toEqual(a);
+  });
+  it('bir uchi qoʻshniga tutash toʻgʻri seksiya va uning koʻzgusi', () => {
+    expect(types(12, mirror(row), mirror(wall))).toEqual(types(12, row, wall));
+  });
+  it('koʻzgudan qaytgan rejada har kvartira oʻz derazalari va eshigi bilan', () => {
+    for (const r of [corner, mirror(corner)]) { const c = plan(9, r); expect(c.bad).toEqual([]); for (const a of c.P.apts) { expect(a.mods.length).toBeGreaterThan(0); expect(area(a.ring)).toBeGreaterThan(0); expect(a.ring.some((p, k) => { const q = a.ring[(k + 1) % a.ring.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return Math.abs((a.door[0] - p[0]) * (q[1] - p[1]) - (a.door[1] - p[1]) * (q[0] - p[0])) / L < 0.05; })).toBe(true); } }
   });
 });

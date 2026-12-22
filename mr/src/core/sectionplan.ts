@@ -22,7 +22,7 @@ import { splitAtReflex } from './roof';
 import { aptInteriorK, aptInterior, deepLit, noFurniture } from './aptplan';
 import { snapMarks, stepSet, fillSpan, jointWidthMm, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
-import { chainPlan, cornerN2, type ChainOpts } from './chainplan';
+import { chainPlan, cornerN2, wingChain, type ChainOpts } from './chainplan';
 import { towerPlans } from './towerplan';
 import { lenLimit } from './seysmik';
 import { liftAdj, fixLiftAdj } from './liftadj';
@@ -508,14 +508,55 @@ function towerOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', so?: SecOp
     return plan;
   });
 }
+/** 22.12 (egasi, L7.11: «yarmini yech, ikkinchisiga koʻchir»): teng seksiyalar bir xil reja oladi. Reja zanjir yoʻnalishiga (qaysi uchdan boshlanishiga)
+ *  bogʻliq edi: koʻzgu kabi teng ikki burchak seksiyasida 6 va 7 kvartira chiqardi. Kontur qirralari (uzunlik, burilish, berk joylari) boʻyicha bitta
+ *  koʻrinish tanlanadi — koʻzgu kerakmi va halqa qaysi uchdan boshlanadi */
+function canonOf(r: XY[], mods: FacadeMod[]): { s: string; mir: boolean; i: number } {
+  const n = r.length; let best: { s: string; mir: boolean; i: number } | null = null;
+  for (const mir of [false, true]) {
+    const F = (p: XY): XY => mir ? [-p[0], p[1]] : p, R = mir ? r.map(F).reverse() : r, ms = mods.map(m => ({ c: F([(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2]), b: m.blind ? '1' : '0' }));
+    const tk = R.map((p, k) => {
+      const b = R[(k + 1) % n], c = R[(k + 2) % n], L = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, u: XY = [(b[0] - p[0]) / L, (b[1] - p[1]) / L], M = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1;
+      const on = ms.map(m => ({ t: (m.c[0] - p[0]) * u[0] + (m.c[1] - p[1]) * u[1], d: Math.abs((m.c[0] - p[0]) * u[1] - (m.c[1] - p[1]) * u[0]), b: m.b })).filter(m => m.d < 0.3 && m.t > 0 && m.t < L).sort((x, y) => x.t - y.t);
+      return `${String(Math.round(L * 100)).padStart(6, '0')},${Math.round((u[0] * (c[1] - b[1]) - u[1] * (c[0] - b[0])) / M * 100) + 200},${on.map(m => m.b).join('')}`;
+    });
+    for (let i = 0; i < n; i++) { const s = [...tk.slice(i), ...tk.slice(0, i)].join('|'); if (!best || s < best.s) best = { s, mir, i }; }
+  }
+  return best!;
+}
+const DIR_MEMO = new Map<string, number>();
+/** zanjir rejasi bitta (kanonik) koʻrinishda tuziladi va joyiga qaytariladi; tekshiruvdan oʻtmasa yoki uchi qolsa — teskari yoʻnalishda ham tuzilib, yaxshisi olinadi */
 function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false): RulePlan | null {
   if (!CHAIN.on) return null;
+  if (stub || r.length < 4) return chainRaw(r, mods, size, gs, so, stub, stemEnds, forceBuf);
+  const { s, mir, i } = canonOf(r, mods), F = (p: XY): XY => mir ? [-p[0], p[1]] : p, R0 = mir ? r.map(F).reverse() : r, M0 = mir ? mods.map(m => ({ ...m, a: F(m.b), b: F(m.a), az: (360 - m.az) % 360 })) : mods;
+  const from = (k: number): RulePlan | null => {
+    const R = [...R0.slice(k), ...R0.slice(0, k)], L = R.map((p, q) => { const b = R[(q + 1) % R.length]; return Math.hypot(b[0] - p[0], b[1] - p[1]) || 1; });
+    const at = (m: FacadeMod) => { const c: XY = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2]; let w = 0, d = Infinity, z = 0; R.forEach((p, q) => { const b = R[(q + 1) % R.length], t = Math.max(0, Math.min(1, ((c[0] - p[0]) * (b[0] - p[0]) + (c[1] - p[1]) * (b[1] - p[1])) / L[q] ** 2)), e = Math.hypot(p[0] + (b[0] - p[0]) * t - c[0], p[1] + (b[1] - p[1]) * t - c[1]); if (e < d - 1e-6) { d = e; w = z + t * L[q]; } z += L[q]; }); return w; };
+    const loc = chainRaw(R, k || mir ? M0.map(m => ({ m, w: at(m) })).sort((x, y) => x.w - y.w).map(x => x.m) : mods, size, gs, so, undefined, stemEnds, forceBuf); if (!loc || (!k && !mir)) return loc;
+    const p = xformPlan(loc, F, '', mir), pm = planMods(p, mods); for (const a of p.apts) a.mods = winsIn(a.ring, pm);
+    return p;
+  };
+  const key = pnKey() + s + JSON.stringify([size, so?.mix ?? null, so?.floors ?? null, so?.topZ ?? null, so?.floorH ?? null, so?.lifts ?? null, gs ?? null, stemEnds, forceBuf, cornerN2(), CHAIN.extend, CHAIN.dropFallback]), hit = DIR_MEMO.get(key);
+  if (hit !== undefined) return from((i + hit) % R0.length);
+  const p1 = from(i), topZ = so?.topZ ?? 0; let k = i, best = p1;
+  if (p1 && ((p1.chainDrop ?? 0) > 0.3 || planChecks(p1, topZ, planMods(p1, mods)).some(c => c.ok === false))) {
+    const o = (q: number) => wingChain([...R0.slice(q), ...R0.slice(0, q)])?.arms[0].o, a = o(i);
+    // qidiruv kanonik uchdan boshlanadi (halqa qaysi uchdan berilgani natijaga taʼsir qilmasin)
+    const j = a ? R0.map((_, q) => (i + q) % R0.length).find(q => { const b = o(q); return !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5; }) ?? -1 : -1, p2 = j >= 0 ? from(j) : null;
+    if (p2 && gradePlan(p2, r, planMods(p2, mods), so) < gradePlan(p1, r, planMods(p1, mods), so) - 1e-6) { k = j; best = p2; }
+  }
+  if (DIR_MEMO.size > 400) DIR_MEMO.delete(DIR_MEMO.keys().next().value!);
+  DIR_MEMO.set(key, (k - i + R0.length) % R0.length);     // kanonik uchdan surilish: teng seksiyaning halqasi boshqa uchdan boshlanishi mumkin
+  return best;
+}
+function chainRaw(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false): RulePlan | null {
   // 12.12 kech (tezlik, Olmaota: 48 binodan 8 xil shakl): reja bino oʻz koordinatasida (chap-past burchak — 0) quriladi va eslab qolinadi —
   // bir xil shakl va berk fasadli binolar qayta hisoblanmaydi; natija joyiga surib qaytariladi
   { let ox = Infinity, oy = Infinity; for (const p of r) { if (p[0] < ox) ox = p[0]; if (p[1] < oy) oy = p[1]; }
     if (Math.abs(ox) > 1e-9 || Math.abs(oy) > 1e-9) {
       const T = (q: XY): XY => [q[0] - ox, q[1] - oy];
-      const loc = chainOnce(r.map(T), mods.map(m => ({ ...m, a: T(m.a), b: T(m.b) })), size, gs, so, stub ? { ...stub, poly: stub.poly.map(T), ring: stub.ring.map(T) } : undefined, stemEnds, forceBuf);
+      const loc = chainRaw(r.map(T), mods.map(m => ({ ...m, a: T(m.a), b: T(m.b) })), size, gs, so, stub ? { ...stub, poly: stub.poly.map(T), ring: stub.ring.map(T) } : undefined, stemEnds, forceBuf);
       return loc ? xformPlan(loc, q => [q[0] + ox, q[1] + oy]) : null;
     } }
   const tall = isTall(so?.topZ ?? 0);
