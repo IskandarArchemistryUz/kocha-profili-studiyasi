@@ -525,10 +525,10 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   const blind = mods.filter(m => m.blind), blindAt = blind.length ? (p: XY) => blind.some(m => { const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - m.a[0]) * dx + (p[1] - m.a[1]) * dy) / L2)); return Math.hypot(m.a[0] + dx * t - p[0], m.a[1] + dy * t - p[1]) < 0.3; }) : undefined;
   // seysmik 1-variant (egasi 08.12): chok — seksiyalar chegarasida; konstruktiv tizim berilmagan (eski sinovlar) — choksiz, butun bino
   const chok = !!gs && gs.seismic >= 7, maxLen = gs ? lenLimit(gs.system === 'frame' ? 'karkas' : 'monolit', gs.seismic) : null;
-  let mixW: number | undefined, deepOk = false, cornerOff = pnUA();   // 22.12: burchak qoidasi (egasining J5 / K4 varaqlari) — faqat Oʻzbekiston toʻplamida
+  let mixW: number | undefined, deepOk = false, quick: { hit: boolean } | undefined, cornerOff = pnUA();   // 22.12: burchak qoidasi (egasining J5 / K4 varaqlari) — faqat Oʻzbekiston toʻplamida
   const make = (liftBuf: boolean): RulePlan | null => {
     // 12.12: liftlar soni qoidadan (sukut 2; «norma» — meʼyor minimumi, 9 qavatgacha 1 lift)
-    const res = chainPlan(r, { tall, ...(tall && (so?.topZ ?? 0) <= N2_MAX && !pnUA() ? { n2: true } : {}), ...(cornerOff ? { cornerOff } : {}), ...(deepOk ? { deepOk } : {}), ...(size !== 'M' ? { size } : {}), ...(mixW != null ? { mixW } : {}), kgs: LR && LR.kg.length >= 1 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf, extend: stub || stemEnds ? false : CHAIN.extend, ...(stub ? { stub } : {}), ...(stemEnds ? { stemEnds } : {}), ...(so?.mix ? { mix: so.mix } : {}), ...((so?.floors ?? 0) > 9 ? { lifts4: true } : {}), jointW: chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0 }); if (!res) return null;
+    const res = chainPlan(r, { tall, ...(tall && (so?.topZ ?? 0) <= N2_MAX && !pnUA() ? { n2: true } : {}), ...(cornerOff ? { cornerOff } : {}), ...(deepOk ? { deepOk } : {}), ...(quick ? { quick } : {}), ...(size !== 'M' ? { size } : {}), ...(mixW != null ? { mixW } : {}), kgs: LR && LR.kg.length >= 1 ? LR.kg : undefined, chok, maxLen, blindAt, liftBuf, extend: stub || stemEnds ? false : CHAIN.extend, ...(stub ? { stub } : {}), ...(stemEnds ? { stemEnds } : {}), ...(so?.mix ? { mix: so.mix } : {}), ...((so?.floors ?? 0) > 9 ? { lifts4: true } : {}), jointW: chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0 }); if (!res) return null;
     const p = res.plan;
     p.liftRule = LR ?? { n: 2, kg: [630, 630], fire: false, min: 1, calc: false, areaCap: null, src: 'qavat soni berilmagan — sukut 2 lift (630 kg)' };
     p.secMax = secMaxLen(so);
@@ -548,23 +548,30 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   const hits = (p: RulePlan) => { const m = p.extRing ? facadeModsFor(p.extRing, mods) : mods; fixLiftAdj(p, m); return new Set(liftAdj(p, m).lift.map(h => h.apt)).size; };
   // lift shaxtasi kvartira devoriga tegadimi (0,1 m devor orqali); tegsa — ichki reja bilan tekshiriladi, yetmasa ombor rejimi
   const touch = (p: RulePlan) => p.apts.filter(a => p.lifts.some(l => sharedEdge(a.ring, l, 0.16).len > 0.5)).length;
-  const pick = (): RulePlan | null => {
-    let pl = make(forceBuf);
+  const pick = (first?: RulePlan | null): RulePlan | null => {
+    let pl = first ?? make(forceBuf);
     if (pl && touch(pl) > 0) {
       const h1 = hits(pl);
       if (h1 > 0) { const p2 = make(true); if (p2) { const h2 = touch(p2) === 0 ? 0 : hits(p2); if (h2 < h1) pl = p2; } }
     }
     return pl;
   };
-  let pl = pick();
   // 12.12 kech: loyiha miksiga intilish qiyshiq uch / oʻtkir burchakda qorongʻi kvartira bersa — shu bino miks ogʻirligi pasaytirilib qayta
   // (meʼyor miksdan ustun; 99 % aniqlik toʻsigʻi)
   const dk = (p: RulePlan) => mods.length ? darkInfo(p, p.extRing ? facadeModsFor(p.extRing, mods) : mods).dark : 0;
-  if (pl && so?.mix) { const d1 = dk(pl); if (d1 > 0) { mixW = 10; const p3 = pick(); if (p3 && dk(p3) < d1) pl = p3; mixW = undefined; } }
+  let pl: RulePlan | null = null, done = false;
+  if (blind.length) {
+    // 22.12 (tezlik, 120 × 16 m, orqasi ikki chetda berk): birinchi natija uchni kesgan boʻlsa — pastdagi deepOk urinishi oldinga olinadi. U uchni toʻliq yopib,
+    // yorugʻlikdan oʻtsa, tartib bilan ham aynan shu natija tanlanardi — qolgan urinishlar kerak emas
+    quick = { hit: false }; const p0 = make(forceBuf), hit = quick.hit;
+    if (!p0 || (p0.chainDrop ?? 0) > 0.3) { deepOk = true; const p5 = pick(); deepOk = false; if (p5 && !p5.chainDrop && dk(p5) === 0) { pl = p5; done = true; } }
+    quick = undefined; if (!done) pl = pick(hit ? null : p0);
+  } else pl = pick();
+  if (!done && pl && so?.mix) { const d1 = dk(pl); if (d1 > 0) { mixW = 10; const p3 = pick(); if (p3 && dk(p3) < d1) pl = p3; mixW = undefined; } }
   // 22.12: burchak qoidasi (egasi, J5 / K4) qiyaroq (80–100°) burchakda ichki rejasi chiqmaydigan kvartira bersa — avvalgi baho bilan qayta
-  if (pl && !cornerOff) { const d1 = dk(pl); if (d1 > 0) { cornerOff = true; const p4 = pick(); if (p4 && dk(p4) < d1) pl = p4; cornerOff = false; } }
+  if (!done && pl && !cornerOff) { const d1 = dk(pl); if (d1 > 0) { cornerOff = true; const p4 = pick(); if (p4 && dk(p4) < d1) pl = p4; cornerOff = false; } }
   // 22.12 (egasi, L7): orqasi berk binoda uch boʻsh qolsa — chuqur kvartira ham olinadi, faqat ichki rejasi yorugʻlikdan oʻtsa (qorongʻi qismda dahliz va hoʻl xonalar)
-  if (blind.length && (!pl || (pl.chainDrop ?? 0) > 0.3)) { deepOk = true; const p5 = pick(); if (p5 && (p5.chainDrop ?? 0) < (pl ? pl.chainDrop! - 0.3 : Infinity) && dk(p5) <= (pl ? dk(pl) : 0)) pl = p5; deepOk = false; }
+  if (!done && blind.length && (!pl || (pl.chainDrop ?? 0) > 0.3)) { deepOk = true; const p5 = pick(); if (p5 && (p5.chainDrop ?? 0) < (pl ? pl.chainDrop! - 0.3 : Infinity) && dk(p5) <= (pl ? dk(pl) : 0)) pl = p5; deepOk = false; }
   // egasi 09.12: qoldiq seksiyaga yetmasa (kichik L) — kesiladi, reja qisqartirilgan kontur boʻyicha (tekshiruvda yoziladi)
   if (pl?.chainDrop && CHAIN.dropFallback) pl = null;
   if (CHAIN_MEMO.size > 200) CHAIN_MEMO.delete(CHAIN_MEMO.keys().next().value!);
