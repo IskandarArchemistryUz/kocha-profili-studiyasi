@@ -83,7 +83,7 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
   const ft = floorTypeOf(pl, fT), V = floorVariant(P, ft, pl.layout.mods);
   const PX = 320, PY = 0, PWd = PW - PX, BY = PH - 196;   // reja maydoni va pastki qator boshlanishi
   const tint = { fill: V.apts.map(a => KV_RAMP[K4(a.rooms)]), stroke: V.apts.map(() => INK), sub: V.apts.map(a => `${num(a.net ?? a.area * 0.85, 1)} m²`) };
-  const base = { dims: true, title: '', floor: fT, bare: true, furn: true, tint, tr, axCyr: getLang() === 'ru', fh: doc.settings.floorHeight, fh1: bb ? bLevels(doc.settings, bb).fh1 : undefined, bal: bb?.bal ?? null };
+  const base = { dims: true, title: '', floor: fT, bare: true, tint, tr, axCyr: getLang() === 'ru', fh: doc.settings.floorHeight, fh1: bb ? bLevels(doc.settings, bb).fh1 : undefined, bal: bb?.bal ?? null };
   const fE = floorParts(p0).find(q => fT > q.f0 && fT <= q.f1)?.f1 ?? pl.f1, ttl = fT < fE ? tf(tr('${n}-bino, tipik qavat (${a}–${b}-qavatlar)'), { n: bi + 1, a: fT, b: fE }) : tf(tr('${n}-bino, ${a}-qavat'), { n: bi + 1, a: fT });
   const nAf = V.apts.length, nAll = floorParts(p0).reduce((t, q) => t + (q.f1 - q.f0) * q.layout.apts.length, 0);
   const sub = [tf(tr('Bino ${f} qavatli, turar qavatda ${a} kvartira, jami ${n}.'), { f: nF, a: nAf, n: num(nAll) })];
