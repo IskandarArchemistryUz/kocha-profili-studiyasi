@@ -9,7 +9,7 @@ import type { XY, Variant, MPoly } from './types';
 import type { Ctx } from './analyze';
 import type { DesignOut } from './design';
 import { joy, type Planting, type NewTree } from './planting';
-import { strokeLine, fillPoly, area, len } from './grid';
+import { strokeLine, fillPoly, area, len, distLine } from './grid';
 import { minus } from './masofa';
 import { ASSORT, crownOf } from './assort';
 import { TIERS, ZONES, type Tier as CTier, type ZoneKind as CZone } from './catalog';
@@ -20,8 +20,8 @@ export type Tier = CTier;
 export type ZoneKind = CZone;
 export type Edit =
   | { t: 'path'; g: XY[]; tier: Tier; w?: number }
-  | { t: 'path-del'; i: number }            // asl variantdagi yoʻl indeksi
-  | { t: 'path-set'; ref: string; tier?: Tier; w?: number; light?: 'ustun' | 'past' | 'yoq'; style?: 'yaxlit' | 'punktir'; smooth?: boolean; pirog?: string }
+  | { t: 'path-del'; i: number; p?: XY }    // asl variantdagi yoʻl indeksi; p — yoʻl oʻrtasi (aslYol)
+  | { t: 'path-set'; ref: string; p?: XY; tier?: Tier; w?: number; light?: 'ustun' | 'past' | 'yoq'; style?: 'yaxlit' | 'punktir'; smooth?: boolean; pirog?: string }
   | { t: 'furn'; id: string; p: XY; a: number }
   | { t: 'zone'; kind: ZoneKind; ring: XY[]; h?: number }
   | { t: 'blk'; id: string; p?: XY; a?: number; el?: ElKey; del?: boolean }   // dastur bloki: surish, burish, turini almashtirish, olib tashlash
@@ -39,15 +39,26 @@ export const TIER_W = Object.fromEntries(Object.entries(TIERS).map(([k, d]) => [
 export const ZONE_N = Object.fromEntries(Object.entries(ZONES).map(([k, d]) => [k, d.n])) as Record<ZoneKind, string>;
 const HARD_Z = new Set<ZoneKind>(['maydon']);   // «maydon» qattiq yoʻl niqobiga qoʻshiladi; boshqa qattiq zonalar — oʻz niqobi
 
+/** Yoʻlning oʻrtasidagi nuqta — tahrir uning qaysi yoʻlga tegishli ekanini shu nuqta bilan eslab qoladi */
+export function yolOrtasi(g: XY[]): XY { let s = len(g) / 2; for (let i = 1; i < g.length; i++) { const a = g[i - 1], b = g[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l && s <= l) return [a[0] + (b[0] - a[0]) * s / l, a[1] + (b[1] - a[1]) * s / l]; s -= l; } return g[g.length - 1]; }
+/**
+ * Yoʻl tahriri asl variantning qaysi yoʻliga tegishli (yoʻq boʻlsa −1). Tarmoq qayta hisoblanganda yoʻl raqami boshqa yoʻlga oʻtib ketishi mumkin,
+ * oʻrtasidagi nuqta esa oʻz yoʻlida qoladi. 22.12 gacha saqlangan tahrirda faqat raqam bor: u hovlida oʻz kuchida, bogʻning yangi tarmogʻida — begona.
+ */
+export function aslYol(V: Variant, e: Extract<Edit, { t: 'path-del' | 'path-set' }>): number {
+  const P = V.paths, i = e.t === 'path-del' ? e.i : +e.ref.slice(1); if (!e.p) return V.tarmoq || !P[i] ? -1 : i; if (P[i] && distLine(e.p, P[i].g) < 0.5) return i;
+  let b = -1, m = 1.5; P.forEach((q, j) => { const d = distLine(e.p!, q.g); if (d < m) { m = d; b = j; } }); return b;
+}
+
 /** Asl variantga tahrirlarni qoʻllash */
 export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
   if (!E.length) return { ...DO, V: { ...DO.V, paths: DO.V.paths.map((p, i) => ({ ...p, ref: `o${i}` })) } };
   const G = C.G, V0 = DO.V;
-  const del = new Set(E.filter(e => e.t === 'path-del').map(e => (e as { i: number }).i));
+  let eski = 0; const del = new Set<number>(); for (const e of E) if (e.t === 'path-del') { const i = aslYol(V0, e); if (i < 0) eski++; else del.add(i); }
   const added = E.map((e, j) => ({ e, j })).filter(x => x.e.t === 'path') as { e: Extract<Edit, { t: 'path' }>; j: number }[];
   let paths: Variant['paths'] = [...V0.paths.map((p, i) => ({ ...p, ref: `o${i}` })).filter((_, i) => !del.has(i)), ...added.map(({ e, j }) => ({ g: e.g, tier: e.tier, w: e.w ?? TIER_W[e.tier], ref: `a${j}` }))];
   // yoʻl sozlamalari: oxirgi «path-set» ustun turadi; silliq — Chaikin usuli (2 marta)
-  const sets = new Map<string, Extract<Edit, { t: 'path-set' }>>(); for (const e of E) if (e.t === 'path-set') sets.set(e.ref, { ...(sets.get(e.ref) ?? {}), ...e });
+  const sets = new Map<string, Extract<Edit, { t: 'path-set' }>>(); for (const e of E) if (e.t === 'path-set') { const i = e.ref[0] === 'o' ? aslYol(V0, e) : 0, r = e.ref[0] === 'o' ? `o${i}` : e.ref; if (i < 0) eski++; else sets.set(r, { ...(sets.get(r) ?? {}), ...e }); }
   const chaikin = (g: XY[]) => { let q = g; for (let it = 0; it < 2; it++) { const o: XY[] = [q[0]]; for (let i = 0; i < q.length - 1; i++) { const a = q[i], b = q[i + 1]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(q[q.length - 1]); q = o; } return q; };
   const wChanged = new Set<string>();
   paths = paths.map(p => { const st = sets.get(p.ref!); if (!st) return p; const tier = st.tier ?? p.tier, w = st.w ?? (st.tier ? TIER_W[st.tier] : p.w); if (w !== p.w || st.smooth) wChanged.add(p.ref!); return { ...p, tier, w, light: st.light ?? p.light, style: st.style ?? p.style, smooth: st.smooth ?? p.smooth, pirog: st.pirog ?? p.pirog, g: st.smooth ? chaikin(p.g) : p.g }; });
@@ -116,7 +127,7 @@ export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
     prog[k] = !f ? V0.prog[k] : drawn[k] ? [...minus(f.slice(0, n), V0.prog.yongin ?? []), ...f.slice(n)] : f; }
   const fit = fitoutAll(blocks);
   const furn = [...fit.furn, ...E.filter(e => e.t === 'furn').map(e => { const f = e as Extract<Edit, { t: 'furn' }>; return { id: f.id, p: f.p, a: f.a }; })];
-  return { V: { ...V0, paths, items, prog, m, furn, daraxt: E.flatMap(e => (e.t === 'tree' ? [e.p] : [])), blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods, asl: DO.asl };
+  return { V: { ...V0, paths, items, prog, m, furn, ...(eski ? { eski } : {}), daraxt: E.flatMap(e => (e.t === 'tree' ? [e.p] : [])), blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods, asl: DO.asl };
 }
 
 /** Ekish kompozitsiyasi qoidalari (T — loyiha qoidasi, manba: landshaft amaliyoti; asbob panelida oʻzgartiriladi):
