@@ -104,7 +104,7 @@ function facadeTex(kind: 'res' | 'shop' | 'glass', spec: WinSpec, fh: number, mo
   if (kind === 'res' && f.sill > 0.3) { g.fillStyle = '#c9c4ba'; g.fillRect(x0 - 2, y1, ww + 4, 3); }
   g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, S - 2, S, 2); // qavatlararo chiziq
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
-  t.repeat.set(1 / modW, -1 / fh); t.offset.set(0, 1 / fh);
+  t.repeat.set(1 / modW, -1 / fh); t.offset.set(0, 1 / fh); t.userData = { w: f.w, sill: f.sill, head: Math.min(f.head, fh - 0.1) };   // chizilgan oyna oʻlchami: taqdimotda bosilgan deraza shu boʻyicha topiladi
   texCache.set(key, t); return t;
 }
 
@@ -130,7 +130,7 @@ function treeMeshes(pts: XY[], H: HeightFn, color = 0x6f9f4c): THREE.Object3D[] 
 /** Taqdimot sahnasi uchun manba (Scene3D.taqdimotga): yerdan balandlik H, podyezd va daraxtlar, old plan va kesim yuzasi quruvchilari */
 export interface TaqdimotManba {
   loyiha: THREE.Object3D[]; atrof: THREE.Object3D[]; H: HeightFn; relyef: boolean; daraxt: RkTree[]; podyezd: XY[]; /** quyosh azimuti */ quyosh: number;
-  /** koʻrinib turgan atrof binolari */ bino: Prism[];
+  /** koʻrinib turgan atrof binolari */ bino: Prism[]; /** quyosh hisobi uchun hamma bino — kvartiralar insolyatsiyasidagi (ui/editor runApts) bilan bir xil */ prizma: Prism[];
   old(f: NonNullable<RkCam['fg']>): THREE.Group; kesim(c: NonNullable<RkCam['cut']>): THREE.Group;
 }
 /** Vaqtinchalik guruhni xotiradan boʻshatish */
@@ -3467,14 +3467,11 @@ export class Scene3D {
     for (const sx of [-1, 1]) box(pw + 0.2, Hh, 0.3, sx * (ow / 2 + (pw + 0.2) / 2), Hh / 2, z1 + 0.15, WALL);
     box(ow, Hh - oh - sill, 0.3, 0, oh + sill + (Hh - oh - sill) / 2, z1 + 0.15, WALL); box(ow, sill, 0.3, 0, sill / 2, z1 + 0.15, WALL);
     box(ow, 0.05, 0.06, 0, oh + sill - 0.025, z1 + 0.15, 0x3b3e42); box(0.05, oh, 0.06, 0, sill + oh / 2, z1 + 0.15, 0x3b3e42);   // rom
-    // mebel hajmlari (kulrang — NB3 haqiqiy mebelga aylantiradi): x>0 kadrda chapda. 22.12 (egasi: Master rejada mebel kerak emas) — taqdimot ekranida chizilmaydi
-    const mebel = [
-      box(0.9, 0.42, 2.2, hw - 0.5, 0.21, z1 - 2.2, GREY), box(0.2, 0.42, 2.2, hw - 0.1, 0.63, z1 - 2.2, GREY),   // divan (oʻrindiq + suyanchiq)
-      box(2.0, 0.015, 1.4, 0.3, 0.008, z1 - 2.1, 0xb9b2a6),                          // gilam
-      box(1.0, 0.4, 0.55, 0.3, 0.2, z1 - 2.1, 0x7d7f82),                             // jurnal stoli
-      box(0.8, 0.42, 0.8, -hw + 0.7, 0.21, z1 - 1.2, GREY), box(0.8, 0.4, 0.15, -hw + 0.7, 0.62, z1 - 1.55, GREY),   // kreslo
-    ];
-    for (const m of mebel) m.userData.faqatRender = true;
+    // mebel hajmlari (kulrang — NB3 haqiqiy mebelga aylantiradi): x>0 kadrda chapda
+    box(0.9, 0.42, 2.2, hw - 0.5, 0.21, z1 - 2.2, GREY); box(0.2, 0.42, 2.2, hw - 0.1, 0.63, z1 - 2.2, GREY);   // divan (oʻrindiq + suyanchiq)
+    box(2.0, 0.015, 1.4, 0.3, 0.008, z1 - 2.1, 0xb9b2a6);                          // gilam
+    box(1.0, 0.4, 0.55, 0.3, 0.2, z1 - 2.1, 0x7d7f82);                             // jurnal stoli
+    box(0.8, 0.42, 0.8, -hw + 0.7, 0.21, z1 - 1.2, GREY); box(0.8, 0.4, 0.15, -hw + 0.7, 0.62, z1 - 1.55, GREY);   // kreslo
     return G;
   }
 
@@ -3541,11 +3538,17 @@ export class Scene3D {
         try {
           this.applyLite(true); for (const m of yer.children) m.userData.part = m.renderOrder === 8 ? 'suv' : 'yashil';
           return fn({ loyiha: [yer, this.world], atrof: [...(this.ctx ? [this.ctx.group] : []), ...this.far], H: this.H, relyef: !!this.ctx && !!this.bundle?.terrain && !!this.lastDoc?.context.layers.relief,
-            daraxt: this.daraxtTojlari(), podyezd: this.podyezdlar, quyosh: this.sunAz, bino: this.prisms(this.lastDoc!, this.ctx?.blds ?? []).slice(this.lastDoc!.buildings.length), old: f => f.kind === 'xona' ? this.xonaOldPlan(f) : this.balkonOldPlan(f),
+            daraxt: this.daraxtTojlari(), podyezd: this.podyezdlar, quyosh: this.sunAz, ...this.taqBinolar(this.lastDoc!), old: f => this.balkonOldPlan(f),
             kesim: c => { const t = this.bldTops(), fl = new Map(this.lastDoc!.buildings.map(b => [b.id, b.floors])); return this.kesimYuza(c, t, t.map(x => fl.get(x.id)!)); } });
         } finally { tashla(yer); qayt(); }
       }, { labels: false, land: false });
     } finally { if (this.taq) qayt(); }
+  }
+  private taqBinolar(d: Project): Pick<TaqdimotManba, 'bino' | 'prizma'> {
+    const fr = frame(d.origin), P = d.buildings.flatMap(b => b.footprint.map(fr.toLocal)), oraliq = (l: number[]): [number, number] => { const a = l.reduce((x, y) => Math.min(x, y), Infinity), b = l.reduce((x, y) => Math.max(x, y), -Infinity); return [(a + b) / 2, b - a]; };
+    const [cx, w] = oraliq(P.map(p => p[0])), [cy, h] = oraliq(P.map(p => p[1])), yoq = new Set([...this.inSite.map(b => b.id), ...(d.removed ?? [])]);
+    const yaqin = (this.bundle?.osm.buildings ?? []).filter(b => !yoq.has(b.id)).map(b => ({ rings: b.rings.map(r => r.map(fr.toLocal)), h: b.h })).filter(b => Math.hypot(b.rings[0][0][0] - cx, b.rings[0][0][1] - cy) < Math.hypot(w, h) / 2 + 350);
+    return { bino: this.prisms(d, this.ctx?.blds ?? []).slice(d.buildings.length), prizma: this.prisms(d, yaqin) };
   }
   /** Toza kadr yeri: [0] uchastka ichi (maysa), [1…] ochiq suv — hovli qoplamasi ustida, koʻcha ostida (koʻcha ostidan quvur bilan oʻtadi) */
   private tozaYer(): THREE.Group {
@@ -3985,7 +3988,7 @@ function segDist(p: XY, a: XY, b: XY): number { const dx = b[0] - a[0], dy = b[1
  * har tashqi devorda derazalar (1,2 × 1,4 m, tokcha 0,9 m, qadam ~3 m — andoza), eng uzun devorda eshik, ayvon (2,4 m, ustunlar ~2,5 m),
  * 2+ qavatda balkon. Qoʻshni uyga tutash (umumiy) devorda deraza yoʻq. Bitta mesh, ranglar — vertex rangi (sahna yengil).
  */
-function houseDetail(b: Project['buildings'][number], r0: XY[], base: number, fh: number, others: XY[][], plain: boolean): THREE.Mesh | null {
+export function houseDetail(b: Project['buildings'][number], r0: XY[], base: number, fh: number, others: XY[][], plain: boolean): THREE.Mesh | null {
   const r = signedArea(r0) > 0 ? r0 : [...r0].reverse(), n = r.length, P: number[] = [], Cc: number[] = [];
   const col = (hex: number) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
   const GLASS = col(plain ? 0xcfd3d6 : 0x3d4a55), DOOR = col(plain ? 0xd9d4ca : 0x7a5537), WOOD = col(plain ? 0xe8e4dc : 0xa27a52), SLAB = col(plain ? 0xf1efea : 0xe9e2d4);

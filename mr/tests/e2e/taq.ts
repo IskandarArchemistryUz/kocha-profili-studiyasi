@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import { expect, type Locator, type Page } from './fx';
 import { frame, type XY } from '../../src/core/geo';
 import { bLevels } from '../../src/core/levels';
+import { daySteps } from '../../src/core/sun';
 
 /* ---------- loyiha: etalon-yt (40 bino, 3 koʻcha) ---------- */
 const FAYL = 'etalon-yt.archemistry.json', matn: string = fs.readFileSync(`tests/fixtures/etalon/${FAYL}`, 'utf8'), P = JSON.parse(matn).project;
@@ -18,15 +19,52 @@ const ichida = ([x, y]: XY, r: XY[]) => { let q = false; for (let i = 0, j = r.l
 /** Nuqta qaysi bino ichida (1 dan; 0 — ochiq havoda) */
 export const qaysiBino = (x: number, y: number, h: number) => binolar.findIndex(b => h < b.tepa && ichida([x, y], b.r)) + 1;
 
+/* ---------- derazalar: loyiha faylidan, taqdimot kodisiz ---------- */
+/** Turar joy binosining devori: uchlari, tashqariga qaragan tomoni va qavatlar poli (oxirgisi — tom) */
+export interface Devor { bino: string; a: XY; b: XY; n: XY; L: number; pol: number[] }
+export const devorlar: Devor[] = P.buildings.filter((b: any) => b.use === 'turar').flatMap((b: any) => {
+  const r: XY[] = b.footprint.map(frame(P.origin).toLocal), V = bLevels(P.settings, b), s = Math.sign(r.reduce((q, p, i) => { const k = r[(i + 1) % r.length]; return q + p[0] * k[1] - k[0] * p[1]; }, 0));
+  return r.map((a, i): Devor => { const c = r[(i + 1) % r.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); return { bino: b.id, a, b: c, n: [(c[1] - a[1]) / L * s, -(c[0] - a[0]) / L * s], L, pol: Array.from({ length: b.floors + 1 }, (_, f) => V.at(f)) }; }).filter((v, i) => v.L > 8 && !b.gen?.blind?.includes(i));
+});
+/** Devordagi nuqta: u — uchlari orasida 0…1, q — qavat (1 dan), h — poldan balandlik; old — devordan tashqariga, m */
+export const devorda = (v: Devor, q: number, u = 0.5, h = 1.5, old = 0): [number, number, number] => [v.a[0] + (v.b[0] - v.a[0]) * u + v.n[0] * old, v.a[1] + (v.b[1] - v.a[1]) * u + v.n[1] * old, v.pol[q - 1] + h];
+/** Ikki nuqta orasida bino yoʻq */
+const ochiq = (a: readonly number[], b: readonly number[]): boolean => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.4); for (let i = 0; i <= n; i++) { const t = i / n; if (qaysiBino(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)) return false; } return true; };
+/** Oldi 10 metrgacha ochiq devor: roʻparasi berk derazadan manzara yoʻq */
+export const oldiOchiq = (v: Devor, q: number): boolean => ochiq(devorda(v, q, 0.5, 1.6, 0.2), devorda(v, q, 0.5, 1.6, 10));
+/** Hozirgi kadrda shu qavat devorining oʻrtasi koʻrinib, bosib boʻladigan joyi: ekrandagi nuqta */
+export async function devorEkranda(page: Page, v: Devor, q: number): Promise<[number, number] | null> { const h = await holat(page), p = devorda(v, q), k = [h.x - p[0], h.y - p[1]], m = Math.hypot(...k); return (k[0] * v.n[0] + k[1] * v.n[1]) / m > 0.35 && ochiq([h.x, h.y, h.h], devorda(v, q, 0.5, 1.5, 0.15)) ? ekranda(page, p) : null; }
+/** Hozirgi koʻrinishdan bosib boʻladigan derazalar, har binodan bittadan */
+export async function derazalar(page: Page, soni: number, qavat: (v: Devor) => number = v => Math.ceil(v.pol.length / 2)): Promise<{ v: Devor; q: number; xy: [number, number] }[]> {
+  const l: { v: Devor; q: number; xy: [number, number] }[] = [];
+  for (const v of devorlar) { if (l.length === soni) break; const q = qavat(v); if (q < 2 || l.some(x => x.v.bino === v.bino) || !oldiOchiq(v, q)) continue; const xy = await devorEkranda(page, v, q); if (xy) l.push({ v, q, xy }); }
+  return l;
+}
+/** p dan d tomonga nur bino chizigʻiga necha metrda yetadi */
+const nurga = (p: XY, d: XY, r: XY[]): number => Math.min(...r.map((a, i) => { const b = r[(i + 1) % r.length], ex = b[0] - a[0], ey = b[1] - a[1], k = d[0] * ey - d[1] * ex, m = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / k, s = ((a[0] - p[0]) * d[1] - (a[1] - p[1]) * d[0]) / k; return m > 0.01 && s >= 0 && s <= 1 ? m : Infinity; }));
+/** Derazaga quyosh necha daqiqa tushadi: Labning «Derazalar insolyatsiyasi» qoidasi (core/apartments windowSun), quyosh oʻrni va bino soyalari ham Labniki. at — derazaning devordagi oʻrni */
+export async function labQuyosh(page: Page, v: Devor, q: number, at: XY, kun: [number, number]): Promise<number> {
+  const xs = devorlar.flatMap(d => [d.a[0], d.b[0]]), ys = devorlar.flatMap(d => [d.a[1], d.b[1]]), prizma: { ring: XY[]; top: number }[] = await page.evaluate(k => (window as any).__mr.aroundPrisms(...k, 350), [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+  const p: XY = [at[0] + v.n[0] * 0.3, at[1] + v.n[1] * 0.3], z = v.pol[q - 1] + 1.2, soat = daySteps(2026, ...kun, P.origin[1], P.origin[0], 10, 3).reduce((s, { alt, az, dt }) => {
+    const a = az * Math.PI / 180, d: XY = [Math.sin(a), Math.cos(a)]; if (d[0] * v.n[0] + d[1] * v.n[1] <= 0) return s;
+    return prizma.some(b => { const m = b.top > z ? nurga(p, d, b.ring) : Infinity; return m < 500 && m * Math.tan(alt * Math.PI / 180) < b.top - z; }) ? s : s + dt;
+  }, 0); return Math.round(soat * 60);
+}
+/** Derazaning devordagi oʻrni: kamera uning roʻparasida turadi */
+export const devorga = (v: Devor, h: Holat): XY => { const d = (h.x - v.a[0]) * v.n[0] + (h.y - v.a[1]) * v.n[1]; return [h.x - v.n[0] * d, h.y - v.n[1] * d]; };
+/** «quyosh 9:10 dan 14:30 gacha» yozuvidagi jami vaqt, daqiqa */
+export const quyoshYozuvi = async (page: Page): Promise<number> => [...(await t(page, 'quyosh').innerText()).matchAll(/(\d+):(\d\d) dan (\d+):(\d\d) gacha/g)].reduce((s, m) => s + (+m[3] - +m[1]) * 60 + +m[4] - +m[2], 0);
+
 /* ---------- sahifa ---------- */
-export interface Holat { joy: string | null; joylar: { id: string; nom: string }[]; band: boolean; x: number; y: number; h: number; /** qarash azimuti, gradus */ yaw: number; /** shu koʻrinishga render qoʻyilgan */ render: boolean }
+export interface Holat { joy: string | null; joylar: { id: string; nom: string }[]; band: boolean; x: number; y: number; h: number; /** qarash azimuti, gradus */ yaw: number; /** shu koʻrinishga render qoʻyilgan */ render: boolean; /** qaysi deraza oldida (boshqa koʻrinishda null) */ oyna: { bino: string; qavat: number } | null; /** deraza oldidagi vaqt, daqiqa */ soat: number; fasl: string }
 export const t = (page: Page, nom: string): Locator => page.locator(`[data-t="${nom}"]`);
 export const holat = (page: Page): Promise<Holat> => page.evaluate(() => (window as any).__taq.holat());
-/** Harakat tugashini kutish. Sahifa soati sinov qoʻlida boʻlsa (tezSoat), uni oldinga suradi */
+/** Harakat tugashini va oxirgi kadr chizilishini kutish (bosish ekrandagi kadr boʻyicha hisoblanadi). Sahifa soati sinov qoʻlida boʻlsa (tezSoat), uni oldinga suradi */
 export async function kut(page: Page, ms = 60_000): Promise<void> {
   const tinch = () => { const h = (window as any).__taq?.holat(); return !!h && !h.band; };
-  if (!tez.has(page)) { await page.waitForFunction(tinch, null, { timeout: ms }); return; }
+  if (!tez.has(page)) { await page.waitForFunction(tinch, null, { timeout: ms }); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); return; }
   for (const t0 = Date.now(); !(await page.evaluate(tinch)); await page.clock.runFor(200)) if (Date.now() - t0 > ms) throw new Error('taqdimot tinchimadi');
+  await page.clock.runFor(50);
 }
 const tez = new WeakSet<Page>();
 
@@ -53,6 +91,11 @@ export async function atrofQoy(page: Page): Promise<void> {
   }, [buildings, P.origin] as const);
   await page.waitForFunction(n => (window as any).__mr.scene.ctx?.blds?.length === n, QOSHNILAR.length, { timeout: 30_000 });
 }
+/** Deraza roʻparasidagi eng yaqin binogacha (loyihaniki yoki qoʻshni), koʻz balandligida, 12° gacha yon tomonni ham hisobga olib, m */
+export const roparasi = (v: Devor, q: number, at: XY, l: Qoshni[]): number => {
+  const z = v.pol[q - 1] + 1.6, p: XY = [at[0] + v.n[0] * 0.05, at[1] + v.n[1] * 0.05], az = Math.atan2(v.n[1], v.n[0]), B = [...binolar.map(b => ({ r: b.r, h: b.tepa })), ...l].filter(b => b.h > z);
+  return Math.min(...[-12, -6, 0, 6, 12].flatMap(g => { const a = az + g * Math.PI / 180; return B.map(b => nurga(p, [Math.cos(a), Math.sin(a)], b.r)); }));
+};
 
 /** «Taqdimot» menyusi › «Mijozga koʻrsatish» */
 export async function menyudan(page: Page): Promise<void> {
@@ -121,17 +164,20 @@ export const siljish = (page: Page, a: { toString(k: 'base64'): string }, b: { t
 /** Ekrandan chiqqan yoki ustma-ust tushgan boshqaruvlar; telefonda barmoq uchun 40 px dan kichik tugmalar */
 export const joylashuvXato = (page: Page): Promise<string[]> => page.evaluate(() => {
   const kor = (e: Element) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return (e as HTMLElement).offsetParent !== null && c.visibility !== 'hidden' && +c.opacity > 0.05 && r.width > 4 && r.height > 4; };
+  /** Koʻrinib turgan qismi: roʻyxat ichida surilib ketgani hisobga olinmaydi */
+  const joy = (e: Element) => { let { left, top, right, bottom } = e.getBoundingClientRect(); for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) { const q = p.getBoundingClientRect(); left = Math.max(left, q.left); top = Math.max(top, q.top); right = Math.min(right, q.right); bottom = Math.min(bottom, q.bottom); } return { left, top, right, bottom }; };
   const nom = (e: Element) => (e as HTMLElement).dataset.t || e.getAttribute('aria-label') || e.textContent?.trim().slice(0, 24) || e.className;
   const ildiz = document.querySelector('[data-t="taqdimot"]')!, xato: string[] = [], tel = Math.min(innerWidth, innerHeight) < 500 && matchMedia('(pointer: coarse)').matches;
-  const l = [...ildiz.querySelectorAll('button, input, [data-t="sarlavha"], [data-t="izoh"], [data-t="nom"]')].filter(e => kor(e) && !e.closest('[data-t="pinlar"], [data-t="yolak"]'));
+  const l = [...ildiz.querySelectorAll('button, input, [data-t="sarlavha"], [data-t="izoh"], [data-t="nom"], [data-t="qavatlar"] > span')].filter(e => { const j = joy(e); return kor(e) && j.right - j.left > 4 && j.bottom - j.top > 4 && !e.closest('[data-t="pinlar"], [data-t="yolak"]'); });
   for (const e of l) {
-    const r = e.getBoundingClientRect();
-    if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) xato.push(`${nom(e)}: ekrandan chiqdi`);
+    const r = e.getBoundingClientRect(), j = joy(e);
+    if (j.left < -1 || j.top < -1 || j.right > innerWidth + 1 || j.bottom > innerHeight + 1) xato.push(`${nom(e)}: ekrandan chiqdi`);
+    if (/^(izoh|sarlavha)$/.test((e as HTMLElement).dataset.t ?? '') && e.scrollHeight > e.clientHeight + 2) xato.push(`${nom(e)}: matn kesilib qoldi («${e.textContent}»)`);
     if (tel && e.tagName === 'BUTTON' && Math.min(r.width, r.height) < 40) xato.push(`${nom(e)}: ${Math.round(r.width)} × ${Math.round(r.height)} px, barmoq uchun kichik`);
   }
   for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
     if (l[i].contains(l[j]) || l[j].contains(l[i])) continue;
-    const a = l[i].getBoundingClientRect(), b = l[j].getBoundingClientRect(), w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    const a = joy(l[i]), b = joy(l[j]), w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     if (w > 3 && h > 3) xato.push(`${nom(l[i])} va ${nom(l[j])} ustma-ust: ${Math.round(w)} × ${Math.round(h)} px`);
   }
   return [...new Set(xato)];
