@@ -22,6 +22,7 @@ import { rulePlan, applyEdit, finishPlan, type RulePlan, type GridSys, type SecO
 import { structGrid, systemOf, stepSet, fillSpan, ptOf, type StructGrid } from './axes';
 import { bLevels } from './levels';
 import { fixLiftAdj } from './liftadj';
+import { noFurniture } from './aptplan';
 
 export interface Module { a: XY; b: XY; /** deraza nuqtasi (fasaddan 0,3 m tashqarida) */ p: XY; /** tashqi normal azimuti, ° */ az: number; blind: boolean; /** 05.11: chegaralari konstruktiv oʻqda */ grid?: true }
 export interface Apt { rooms: number; /** modullar indekslari */ mods: number[]; /** yashash xonalari modullari */ living: number[]; /** qator oxirida joy yetmay kichraytirilgan — miksdan tashqari */ forced?: boolean; /** rejadagi umumiy maydon, m² (yalpi × 0,85) */ area?: number }
@@ -300,7 +301,10 @@ function planCtx(doc: PlanDoc, mix: number[]) {
   const court: XY | null = pts.length ? [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length] : null;
   // 10.12: bitta bino rejasi — faqat PlanB / PlanS maydonlari, qoʻshnilar (berk devor), miks va hovli nuqtasidan. Shu maydonlar secKey ga kiradi:
   // bu yerda boshqa maydon oʻqilsa — tur xatosi (PlanB, PlanS ni va secKey ni birga kengaytiring)
-  const planOne = (s: typeof all[number]): SecPlan | null => {
+  // 22.12 (tezlik): Master rejada mebel chizilmaydi (egasi qarori, 22.12) — reja tanlanayotganda ichki reja mebelsiz tuziladi. Mebel va unga yoʻl tekshiruvi
+  // burchak seksiyasida hisobning uchdan ikki qismi edi; xonalar avvalgidek. Chizmada mebel soʻralsa (floorPlanSvg, furn) — oʻsha yerda joylanadi
+  const planOne = (s: typeof all[number]): SecPlan | null => noFurniture(() => planOne0(s));
+  const planOne0 = (s: typeof all[number]): SecPlan | null => {
     const b: PlanB = s.b;
     const z0 = b.z0 ?? 0, top = z0 + b.floors;
     // berk devor: qoʻshni seksiya shu sathda tegib tursa

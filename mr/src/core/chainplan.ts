@@ -104,8 +104,10 @@ function chainOfWidth(r: XY[], E: { a: XY; b: XY; u: XY; L: number }[], pairs: C
   };
   const ax = order.map(i => axes[i]);
   const Xs: XY[] = []; for (let k = 0; k + 1 < ax.length; k++) { const X = meet(ax[k], ax[k + 1]); if (!X) return null; Xs.push(X); }
-  // uch qanot: tugundan oʻq boʻylab ikki tomonga — uzoqroq kesishuv qanot tomoni (qarama-qarshisi tugun kvadratidan chiqib ketadi)
+  // uch qanot: tugundan oʻq boʻylab ikki tomonga — uzoqroq kesishuv qanot tomoni (qarama-qarshisi tugun kvadratidan chiqib ketadi).
+  // 22.12: oʻtmas burchakda (130°) kalta qanot (6 m) qarama-qarshi tomondagi tashqi fasaddan yaqin — tomon qanotning juft qirralari oʻrtasidan olinadi
   const farEnd = (X: XY, a: Ax): XY | null => {
+    const s = a.m ? dot(sub(a.m, X), a.u) : 0; if (Math.abs(s) > 0.5) return hitEnd({ p: X, u: a.u }, s > 0 ? 1 : -1, X);
     const c = [hitEnd({ p: X, u: a.u }, 1, X), hitEnd({ p: X, u: a.u }, -1, X)].filter((q): q is XY => !!q);
     return c.sort((x, y) => len(sub(y, X)) - len(sub(x, X)))[0] ?? null;
   };
@@ -158,6 +160,8 @@ const LDIM: Record<number, [number, number]> = { 630: [2.2, 2.2], 1000: [3.0, 2.
 const LOBW: Record<number, number> = { 630: 1.6, 1000: 2.1 };
 const MINA: Record<string, number> = { S: 28, '1x': 28, '2x': 48, '3x': 64, '4x': 80 };   // ShNQ 2.08.01-24, 1-jadval (sof)
 const PROJ = 6.0;   // QMQ 2.01.03-19, 3.1.1: monolit / karkas — chiqib turgan qism ≤ 6 m (UA: DBN da raqam yoʻq — AMALIYOT sifatida qoladi)
+/** 22.12: oʻlchov yoʻli, m — kontur tashqi devor yuzidan oʻlchanadi, oʻqlar orasi undan qisqa; 6,06 m li tayyor burchak (qiyshiq uchastkada yaxlitlangan) butunlay rad etilib, eski generatorga oʻtardi */
+const PROJ_T = 0.1;
 // 19.12: ДБН В.2.2-15:2019 — 5.7 yoʻlak sof ≥ 1,8 m; 5.8 marsh ≥ 1,35 m; 1-jadval maydonlari (sectionplan.ts dagi bilan bir xil)
 onPN(ua => { CW = ua ? 2.0 : 1.6; CE = CW / 2; SW = ua ? 3.0 : 2.8; Object.assign(MINA, ua ? { '2x': 44, '3x': 56, '4x': 70 } : { '2x': 48, '3x': 64, '4x': 80 }); });
 
@@ -1437,7 +1441,7 @@ function bestSection(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t0
 }
 function bestSection0(b: Bld, P0: number, P1: number, memo: Map<string, Best>, t0 = false, t1 = false): Best {
   const key = `${P0.toFixed(6)}|${P1.toFixed(6)}|${t0}|${t1}|${b.fast ? 1 : 0}`, hit = memo.get(key); if (hit !== undefined) return hit;
-  if (b.chok) for (const nd of b.nodes) if (P0 + 1e-6 < nd.pX && nd.pX < P1 - 1e-6 && Math.min(...cornerParts(b, P0, P1, nd)) > PROJ + 1e-6) { memo.set(key, null); return null; }
+  if (b.chok) for (const nd of b.nodes) if (P0 + 1e-6 < nd.pX && nd.pX < P1 - 1e-6 && Math.min(...cornerParts(b, P0, P1, nd)) > PROJ + PROJ_T) { memo.set(key, null); return null; }
   const armsIn = b.arms.filter(a => a.p(a.L) > P0 + 1e-6 && a.p(0) < P1 - 1e-6);
   const whole = Math.abs(P0 - b.p0) < 1e-6 && Math.abs(P1 - b.p1) < 1e-6, amax = b.tall ? (pnUA() ? 499.9 : 500) : b.amax;
   // tezlik: kvartiralar maydoni ≈ oʻq uzunligi × (en − yoʻlak) × 0,85; yadro ≈ 25–45 m²
