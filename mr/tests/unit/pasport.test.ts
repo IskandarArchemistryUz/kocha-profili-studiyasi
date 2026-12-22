@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { pasport, hintBilan, suvEn, MAX_HINT, TOZA } from '../../src/core/pasport';
-import { belgi, yuzaTuri, tozala } from '../../src/scene/tozakadr';
+import { belgi, yuzaTuri, tozala, OSMON } from '../../src/scene/tozakadr';
 import { cleanLimit, type Limit } from '../../src/core/limits';
 import * as THREE from 'three';
 
@@ -37,6 +37,14 @@ describe('loyiha pasporti (22.12): modelga nima bor va nima yoʻqligi', () => {
     const t = pasport(doc(['mahalla-15'], [suv()]), ['yashil']);
     expect(t).toContain('in culverts under the level streets'); expect(t).toContain('extra trees, bridges'); expect(t).toContain('empty lawn stays empty');
   });
+  // 2-sinov: oq fon oʻrniga model oʻylab topilgan binolar, sim oʻrniga yoʻl ustida toʻsin chizgan
+  it('chegara tashqarisi — boʻsh oʻtloq, unda hech narsa qurilmagan', () => {
+    expect(pasport(doc([]), ['tashqi'])).toContain('open grassland outside the site, nothing built there');
+  });
+  it('elektr simi — faqat ingichka sim, yoʻl ustida toʻsin emas', () => {
+    const elu = { id: 'e', kind: 'elu', status: 'saqlanadi', src: 'qolda', axis: [[69, 41], [69.01, 41]], poles: [[69, 41]] } as unknown as Limit;
+    expect(pasport(doc([], [elu]), [])).toContain('thin wires only, no beam or gantry over the road');
+  });
   it('server chegarasi: hint + pasport ≤ 1500, kadr tavsifi butun, gap yarmida kesilmaydi, muhimi qoladi', () => {
     const h = 'x'.repeat(870) + '.', t = hintBilan(h, doc(['mahalla-15', 'turar-20', 'tuman-40']), Object.keys(TOZA));
     expect(t.length).toBeLessThanOrEqual(MAX_HINT); expect(t.startsWith(h)).toBe(true); expect(t.endsWith('.')).toBe(true);
@@ -61,5 +69,12 @@ describe('toza kadr: belgilar yashirinadi, yuzalar aniq rangda, keyin hammasi qa
     expect(lim.layers.mask).toBe(0); expect(ich.layers.mask).toBe(0); expect(yol.material.color.getHex()).toBe(TOZA.trotuar.c); expect(yol.material.opacity).toBe(1); expect(bino.material.color.getHex()).toBe(0xabcdef); expect([...t.bor]).toEqual(['trotuar']);
     t.qaytar();
     expect(lim.layers.mask).toBe(1); expect(ich.layers.mask).toBe(1); expect(yol.material.color.getHex()).toBe(0xf2f0eb); expect(yol.material.opacity).toBe(0.6); expect(yol.material.transparent).toBe(true);
+  });
+  it('chegara tashqarisi: osmon va yer kadr paytida oʻz rangida, keyin aynan qaytadi', () => {
+    const S = new THREE.Scene(), fon = new THREE.Color(0xf4f3f1), mat = new THREE.MeshLambertMaterial({ color: 0xeceae5 }), yer = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); yer.name = 'yer'; S.background = fon; S.add(yer);
+    const t = tozala(S);
+    expect((S.background as THREE.Color).getHex()).toBe(OSMON); expect((yer.material as unknown as THREE.MeshBasicMaterial).color.getHex()).toBe(TOZA.tashqi.c); expect([...t.bor]).toEqual(['tashqi']);
+    t.qaytar();
+    expect(S.background).toBe(fon); expect(yer.material).toBe(mat); expect(mat.color.getHex()).toBe(0xeceae5);
   });
 });

@@ -6,6 +6,9 @@
 import * as THREE from 'three';
 import { TOZA } from '../core/pasport';
 
+/** Kadrdagi osmon: oq fon emas — model ufqni aniq koʻrsin */
+export const OSMON = 0xbcd6ec;
+
 type U = Record<string, unknown>;
 /** Chizma belgisi (qurilmaydigan narsa): cheklov, chegara, kesim, yozuv, strelka… ELU tayanch va simlari — haqiqiy obyekt, qoladi */
 export function belgi(u: U, kirish = false): boolean {
@@ -45,5 +48,10 @@ export function tozala(scene: THREE.Object3D, kirish = false): { bor: Set<string
     for (const ch of o.children) yur(ch, yash);
   };
   yur(scene, false);
+  // uchastka tashqarisi: yer tekisligi (nomi «yer») va osmon — soyasiz, tumansiz tekis rang
+  const S = scene as THREE.Scene;
+  if (S.isScene) { const f = S.background; S.background = new THREE.Color(OSMON); undo.push(() => { S.background = f; }); }
+  const yer = scene.getObjectByName('yer') as THREE.Mesh | undefined;
+  if (yer?.visible) { const m = yer.material, t = new THREE.MeshBasicMaterial({ color: TOZA.tashqi.c }); yer.material = t; bor.add('tashqi'); undo.push(() => { yer.material = m; t.dispose(); }); }
   return { bor, qaytar: () => { while (undo.length) undo.pop()!(); } };
 }

@@ -24,6 +24,7 @@ export const TOZA: Record<string, { c: number; en: string }> = {
   dam: { c: 0xb99f76, en: 'light brown = rest area' },
   xojalik: { c: 0xa9a59c, en: 'light grey = service yard' },
   suv: { c: 0x2f8fc4, en: 'blue = open water' },
+  tashqi: { c: 0xc3c79f, en: 'pale olive = open grassland outside the site, nothing built there' },   // oq fonni model oʻzi oʻylab topgan binolar bilan toʻldirardi
 };
 export type TozaTur = keyof typeof TOZA;
 
@@ -50,8 +51,8 @@ export function pasport(doc: Pick<Project, 'streets' | 'garages' | 'limits'>, bo
   if (oc.length) { const kan = oc.filter(l => !l.rings?.length); out.push(`Open water exactly where blue is shown${kan.length ? ` (canal about ${m1(Math.max(...kan.map(suvEn)))} m wide, in culverts under the level streets)` : ''}, nowhere else${kan.length > 1 ? '; every blue strip is a separate canal: never merge or widen them, keep the lawn between' : ''}.`); }
   else out.push(yo.length ? 'The canal here runs in a covered underground channel: no visible water.' : 'No water, canal or pond.');
   // 3) qoʻshilmasin
-  out.push('DO NOT ADD anything missing in the input: extra trees, bridges, balconies, solar panels, canopies, zebra crossings, extra paths, roads, fences, sports or play areas, neighbouring buildings, text.');
-  if (doc.limits?.some(l => l.kind === 'elu' && isActive(l) && l.poles?.length && l.elu !== 'kabel' && l.elu !== 'demontaj')) out.push('Thin lines on poles = existing overhead power line, keep it.');
+  out.push('DO NOT ADD: extra trees, bridges, balconies, solar panels, canopies, zebra crossings, extra paths, roads, fences, sports or play areas, neighbouring buildings, text.');
+  if (doc.limits?.some(l => l.kind === 'elu' && isActive(l) && l.poles?.length && l.elu !== 'kabel' && l.elu !== 'demontaj')) out.push('Thin lines on poles = existing overhead power line: thin wires only, no beam or gantry over the road.');
   // 4) ranglar izohi
   const key = Object.entries(TOZA).filter(([k]) => has.has(k)).map(([, v]) => v.en);
   if (key.length) out.push(`INPUT COLOURS: ${key.join('; ')}. Keep every border in place.`);
