@@ -8,7 +8,7 @@
  */
 import { tf, getLang } from '../../i18n';
 import type { Project } from '../../core/doc';
-import { aptSummary, isWest, isSE, westAllowed, seNeeded, roomsNeeded, UA_INSOL, type SecPlan } from '../../core/apartments';
+import { aptSummary, atFloor, floorParts, typicalFloor, isWest, isSE, westAllowed, seNeeded, roomsNeeded, UA_INSOL, type SecPlan } from '../../core/apartments';
 import { floorPlanSvg, floorTypeOf, FLOOR_NAME } from '../../core/floorplan';
 import { floorVariant } from '../../core/sectionplan';
 import { shxBuilding } from '../../core/shaxmatka';
@@ -30,7 +30,7 @@ const pct = (v: number) => `${num(v * 100)} %`;
 export function kvPick(plans: SecPlan[]): number {
   let best = -1, bs = -Infinity;
   plans.forEach((pl, i) => {
-    const P = pl.layout.plan; if (!P || !P.apts.length || pl.f1 <= pl.f0) return;
+    const P = atFloor(pl, typicalFloor(pl)).layout.plan; if (!P || !P.apts.length || pl.f1 <= pl.f0) return;   // pogʻonali binoda — tipik qavatning oʻz rejasi
     const kinds = new Set(P.apts.map(a => K4(a.rooms))).size, s = kinds * 100 - Math.abs(P.apts.length - 8) * 6 + Math.min(pl.f1 - pl.f0, 12) - (P.sections.length > 2 ? 60 : 0);
     if (s > bs) { bs = s; best = i; }
   });
@@ -42,8 +42,8 @@ interface KStat { n: number; ins: number; west: number; se: number; all: number 
 function sunStats(plans: SecPlan[], I: KvInsol | null): { byK: Map<number, KStat>; tot: KStat } {
   const idx = new Map<string, number>(); I?.pts.forEach((p, i) => idx.set(`${p.sec}|${p.f}|${p.m}`, i));
   const byK = new Map<number, KStat>(), tot: KStat = { n: 0, ins: 0, west: 0, se: 0, all: 0 };
-  plans.forEach((pl, sec) => {
-    for (const a of pl.layout.apts) {
+  plans.forEach((p0, sec) => {
+    for (const pl of floorParts(p0)) for (const a of pl.layout.apts) {
       const ua = pl.ns === 'UA', wOk = ua || a.living.filter(m => isWest(pl.layout.mods[m].az)).length <= westAllowed(a.rooms);
       const sOk = ua || a.living.filter(m => isSE(pl.layout.mods[m].az)).length >= seNeeded(a.rooms);
       const e = byK.get(K4(a.rooms)) ?? { n: 0, ins: 0, west: 0, se: 0, all: 0 }; byK.set(K4(a.rooms), e);
@@ -79,13 +79,13 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
   const LW = 290, L = para(0, 0, LW, parts.join(' '), { fs: 13, lh: 19 }); o.push(L.svg);
 
   /* ---------- yuqori: tanlangan bino tipik qavat rejasi (Lab) ---------- */
-  const pl = plans[bi], P = pl.layout.plan!, bb = doc.buildings.find(b => b.id === pl.bid), nF = Math.max(pl.f1, bb?.floors ?? pl.f1);
-  const fT = Math.min(pl.f1, Math.max(2, pl.f0 + 1)), ft = floorTypeOf(pl, fT), V = floorVariant(P, ft, pl.layout.mods);
+  const p0 = plans[bi], fT = typicalFloor(p0), pl = atFloor(p0, fT), P = pl.layout.plan!, bb = doc.buildings.find(b => b.id === pl.bid), nF = Math.max(pl.f1, bb?.floors ?? pl.f1);
+  const ft = floorTypeOf(pl, fT), V = floorVariant(P, ft, pl.layout.mods);
   const PX = 320, PY = 0, PWd = PW - PX, BY = PH - 196;   // reja maydoni va pastki qator boshlanishi
   const tint = { fill: V.apts.map(a => KV_RAMP[K4(a.rooms)]), stroke: V.apts.map(() => INK), sub: V.apts.map(a => `${num(a.net ?? a.area * 0.85, 1)} m²`) };
   const base = { dims: true, title: '', floor: fT, bare: true, furn: true, tint, tr, axCyr: getLang() === 'ru', fh: doc.settings.floorHeight, fh1: bb ? bLevels(doc.settings, bb).fh1 : undefined, bal: bb?.bal ?? null };
-  const ttl = fT < pl.f1 ? tf(tr('${n}-bino, tipik qavat (${a}–${b}-qavatlar)'), { n: bi + 1, a: fT, b: pl.f1 }) : tf(tr('${n}-bino, ${a}-qavat'), { n: bi + 1, a: fT });
-  const nAf = V.apts.length, nAll = (pl.f1 - pl.f0) * pl.layout.apts.length;
+  const fE = floorParts(p0).find(q => fT > q.f0 && fT <= q.f1)?.f1 ?? pl.f1, ttl = fT < fE ? tf(tr('${n}-bino, tipik qavat (${a}–${b}-qavatlar)'), { n: bi + 1, a: fT, b: fE }) : tf(tr('${n}-bino, ${a}-qavat'), { n: bi + 1, a: fT });
+  const nAf = V.apts.length, nAll = floorParts(p0).reduce((t, q) => t + (q.f1 - q.f0) * q.layout.apts.length, 0);
   const sub = [tf(tr('Bino ${f} qavatli, turar qavatda ${a} kvartira, jami ${n}.'), { f: nF, a: nAf, n: num(nAll) })];
   if (pl.f0 === 1) sub.push(tr('Birinchi qavat noturar.')); else if (pl.f0 > 1) sub.push(tf(tr('Pastki ${m} qavat noturar.'), { m: pl.f0 }));
   o.push(tx(PX, PY + 11, ttl, { fs: 11, w: 600 }));
@@ -93,7 +93,7 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
   if (subX + tw(subT, 10) * 0.9 < PW) o.push(tx(subX, PY + 11, subT, { fs: 10, c: MUT })); else o.push(tx(PX, PY + 26, subT, { fs: 10, c: MUT }));
   // reja: oʻqlar va oʻlchamlar bilan; chizma atrofidagi boʻsh hoshiya kesiladi (oʻqlar doirasi va oʻlcham zanjirlari mm da oʻzgarmas)
   const availW = PWd, availH = BY - 40 - 50;
-  let scale = 200, FP = floorPlanSvg(pl, { ...base, scale });
+  let scale = 200, FP = floorPlanSvg(p0, { ...base, scale });
   // albom masshtabida oʻqilmaydigan xona nomlari va maydonlari (≤ 2 mm) va boʻsh sarlavha olinadi; fon olinadi
   let izoh = '';   // «* — zina-lift yadrosi oraligʻi»: rejadan ancha pastda turib, uni kichraytirardi — masshtab qatoriga koʻchadi
   const strip = (F: typeof FP) => F.svg.replace(/<text[^>]*>(\* —[^<]*)<\/text>/g, (_m, t: string) => { izoh = t; return ''; }).replace(/^<\?xml[^>]*>\s*/, '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
@@ -124,7 +124,7 @@ export function kvPage(K: KvIn, tr: (s: string) => string): string | null {
     return { x: X0, y: Y0, w: Math.min(F.widthMm, x1 + 2) - X0, h: Math.min(F.heightMm, y1 + 2) - Y0 };
   };
   // yozuvlar oʻqilishi uchun reja kamida ≈ 2,2 px/mm: sigʻmasa — keyingi standart masshtab
-  for (const s of [250, 300, 400, 500]) { const c = crop(FP); if (Math.min(availW / c.w, availH / c.h) >= 2.2) break; scale = s; FP = floorPlanSvg(pl, { ...base, scale }); }
+  for (const s of [250, 300, 400, 500]) { const c = crop(FP); if (Math.min(availW / c.w, availH / c.h) >= 2.2) break; scale = s; FP = floorPlanSvg(p0, { ...base, scale }); }
   const C = crop(FP), k = Math.min(availW / C.w, availH / C.h, 3.4), pw = C.w * k, ph = C.h * k, ox = PX, oy = PY + 40;
   // kvartira turi va maydoni kattaroq (≈ 9,5 va 8 px), oq hoshiya bilan
   let inner = strip(FP);

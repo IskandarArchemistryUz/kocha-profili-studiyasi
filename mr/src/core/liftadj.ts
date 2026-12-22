@@ -11,7 +11,7 @@
  *   shuning uchun «koʻrib chiqish».
  */
 import { pnUA } from './plannorm';
-import { aptInterior, type InKind, type AptInterior } from './aptplan';
+import { pickInterior, type InKind, type AptInterior } from './aptplan';
 import { sharedEdge, type RulePlan, type FacadeMod, type PlanCheck, type RuleApt } from './sectionplan';
 import { area, type XY } from './geo';
 
@@ -33,7 +33,7 @@ const touch = (a: XY[], b: XY[]) => sharedEdge(a, b, 0.3).len;
 
 export interface AdjHit { apt: number; len: number; kind: InKind }
 /** Kvartira ichki rejasidagi yashash xonalari lift shaxtasiga / yotoqxonalar zinaga tegadimi */
-export function liftAdj(P: RulePlan, mods: FacadeMod[], interior: (a: RuleApt) => AptInterior | null = a => aptInterior(a, mods)): { lift: AdjHit[]; stair: AdjHit[]; unknown: number } {
+export function liftAdj(P: RulePlan, mods: FacadeMod[], interior: (a: RuleApt) => AptInterior | null = a => pickInterior(a, mods)): { lift: AdjHit[]; stair: AdjHit[]; unknown: number } {
   const lift: AdjHit[] = [], stair: AdjHit[] = []; let unknown = 0;
   P.apts.forEach((a, i) => {
     const nl = P.lifts.filter(l => touch(a.ring, l) > 0.3), ns = P.stairs.filter(s => touch(a.ring, s) > 0.3);
@@ -54,7 +54,7 @@ export function liftAdj(P: RulePlan, mods: FacadeMod[], interior: (a: RuleApt) =
  * sinanadi; tutashuv yoʻqolsa yoki kamaysa — shu qoldiriladi. Qoʻlda tanlangan (inner.flip berilgan) kvartiraga tegilmaydi.
  */
 export function fixLiftAdj(P: RulePlan, mods: FacadeMod[]): number {
-  const lenOf = (a: RuleApt) => { let I: AptInterior | null = null; try { I = aptInterior(a, mods); } catch { I = null; } if (!I) return Infinity; return I.rooms.filter(r => LIVING.includes(r.kind)).reduce((t, r) => t + P.lifts.reduce((s, l) => s + touch(r.ring, l), 0), 0); };
+  const lenOf = (a: RuleApt) => { let I: AptInterior | null = null; try { I = pickInterior(a, mods); } catch { I = null; } if (!I) return Infinity; return I.rooms.filter(r => LIVING.includes(r.kind)).reduce((t, r) => t + P.lifts.reduce((s, l) => s + touch(r.ring, l), 0), 0); };
   let fixed = 0;
   P.apts.forEach(a => {
     if (a.inner?.flip != null || tooBig(a) || !P.lifts.some(l => touch(a.ring, l) > 0.3)) return;
