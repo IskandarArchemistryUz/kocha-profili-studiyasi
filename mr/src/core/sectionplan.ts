@@ -19,7 +19,7 @@
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import { area, obb2, signedArea, type XY } from './geo';
 import { splitAtReflex } from './roof';
-import { aptInteriorK, aptInterior, deepLit, noFurniture } from './aptplan';
+import { pickInteriorK, pickInterior, deepLit, furnKey, noFurniture } from './aptplan';
 import { snapMarks, stepSet, fillSpan, jointWidthMm, type StructGrid, type GridSystem } from './axes';
 import { liftRule, liftDim, liftHallW, type LiftPref, type LiftRule } from './liftnorm';
 import { chainPlan, cornerN2 } from './chainplan';
@@ -44,6 +44,7 @@ export interface RuleApt {
   /** ichki reja qoʻlda sozlamalari (V2, 31.10) — aptplan */ inner?: InnerOv;
   /** 05.11: koridor uchidagi C/L torets kvartirasi (dahlizi — koridor qoldigʻi) */ torets?: boolean;
   /** 07.12: xonalar soni rejada belgilangan (burchak ustuni — egasi: «3x»), maydon boʻyicha qayta hisoblanmaydi (1-jadval va derazalar chegarasi qoladi) */ kFix?: boolean;
+  /** 22.12: pogʻona qavatidagi kvartira — andozalar shakliga tushmadi, ichki reja chizilmaydi (core/stepplan.ts) */ bare?: boolean;
   /** 07.12: burchak seksiyasining qisqa qoʻli — bitta tekis kvartira (ikki qarama-qarshi fasadli boʻlishi mumkin) */ endArm?: boolean;
   /** 11.12 (egasi): eshik lift xolliga — yoʻlak uchidagi eshikdan zinagacha > 12 m boʻlganda zanjir rejasi tanlagan nuqta (yakuniy tekshiruv ham shundan oʻlchaydi) */ hallDoor?: XY;
   /** 11.12: 28 m dan baland binoning uch kvartirasi zina yonidagi qoldiqni olgan (egasi: «4x») — torets cheklovi 3 emas, 4 xona (miks ruxsat bersa) */ grown?: boolean;
@@ -374,7 +375,7 @@ const INTERIOR_CAP = 250;
 const aptBad = (a: RuleApt, mods: FacadeMod[]): boolean => {
   const key = `${a.rooms}${pnKey()}|${JSON.stringify([a.ring, a.door ?? null, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
   const hit = BAD_MEMO.get(key); if (hit !== undefined) return hit;
-  const I = aptInteriorK(a, mods), bad = !I || !!I.simple || (I.kFit !== undefined && I.kFit < a.rooms);
+  const I = pickInteriorK(a, mods), bad = !I || !!I.simple || (I.kFit !== undefined && I.kFit < a.rooms);
   if (BAD_MEMO.size > 3000) BAD_MEMO.clear(); BAD_MEMO.set(key, bad); return bad;
 };
 /** torets kvartiralari yoki ularning qoʻshnilaridan birining ichki rejasi chiqmadi (ichki reja qimmat — faqat shu kvartiralar tekshiriladi) */
@@ -572,10 +573,10 @@ function splitAt(r: XY[], cut: [XY, XY], jw: number): { parts: [XY[], XY[]]; axi
   return null;
 }
 const ccwR = (q: XY[]): XY[] => signedArea(q) > 0 ? q : [...q].reverse();
-/** 12.12 (egasi, Z «zerkalno»): reja nuqtalarini f bilan almashtiradi (indeks roʻyxatlari — mods, seksiya apts, lift kg — oʻzgarmaydi) */
-function xformPlan<T>(o: T, f: (q: XY) => XY, key = '', flip = false): T {
+/** 12.12 (egasi, Z «zerkalno»): reja nuqtalarini f bilan almashtiradi (nuqta boʻlmagan roʻyxatlar — mods, seksiya apts, lift kg, lift4 — oʻzgarmaydi) */
+export function xformPlan<T>(o: T, f: (q: XY) => XY, key = '', flip = false): T {
   if (Array.isArray(o)) {
-    if (key === 'mods' || key === 'kg' || (key === 'apts' && typeof o[0] === 'number')) return o.slice() as T;
+    if (key === 'mods' || key === 'kg' || key === 'lift4' || (key === 'apts' && typeof o[0] === 'number')) return o.slice() as T;
     if (o.length === 2 && typeof o[0] === 'number' && typeof o[1] === 'number') return f(o as unknown as XY) as unknown as T;
     const m = o.map(x => xformPlan(x, f, key, flip));
     // koʻzgu (flip) koʻpburchak aylanish yoʻnalishini teskari qiladi — halqalar yana soat strelkasiga qarshi
@@ -2268,30 +2269,30 @@ export function finishPlan(plan: RulePlan, mods: FacadeMod[], size: 'S' | 'M' | 
       if (on(a.ring) && M.some(on)) a.door = hd; else delete a.hallDoor; }
     a.wet = wetZone(a.ring, a.door);
     if (a.rooms === 1 && a.area * NET_OF_GROSS < MIN_AREA[1] - 0.05 && a.area <= INTERIOR_CAP) {
-      const key = `N1${pnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
+      const key = `N1${pnKey()}${furnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let net = NET_MEMO.get(key);
-      if (net === undefined) { const I = aptInteriorK({ ...a, rooms: 1, walls: [] }, mods); net = I && !I.simple ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
+      if (net === undefined) { const I = pickInteriorK({ ...a, rooms: 1, walls: [] }, mods); net = I && !I.simple ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
       if (net >= MIN_AREA[1] - 0.05) a.net = Math.round(net * 10) / 10;
     }
     // 07.12 (egasi: «0,7 m² yetmayapti xolos — 2x qilsakchi?»): 1-jadval maydoni — kvartiraning sof maydoni (yashash + yordamchi xonalar,
     // 34-band). 0,85 ANDOZA koeffitsiyenti bitta xonaga kam chiqarsa (chegaraviy, ≤ 4 m²) — shu xonalar soni bilan ichki reja tuziladi va
     // xonalar yigʻindisi tekshiriladi: yetsa — xonalar soni saqlanadi, sof maydon (net) yoziladi
     if (a.rooms < kWant && a.rooms < 6 && a.area <= INTERIOR_CAP && a.area * NET_OF_GROSS >= MIN_AREA[a.rooms + 1] - 4) {
-      const k1 = a.rooms + 1, key = `${k1}${pnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
+      const k1 = a.rooms + 1, key = `${k1}${pnKey()}${furnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let net = NET_MEMO.get(key);
-      if (net === undefined) { const okI = (I: ReturnType<typeof aptInteriorK>) => I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0;
+      if (net === undefined) { const okI = (I: ReturnType<typeof pickInteriorK>) => I && !I.simple && !(I.kFit && I.kFit < k1) ? I.rooms.reduce((t, r) => t + (r.area ?? 0), 0) : 0;
         // tezlik: avval mebelsiz (arzon) — yetmasa, mebelli tekshirilmaydi; yetsa — mebelli (yakuniy reja bilan bir xil) bilan tasdiqlanadi
-        net = okI(noFurniture(() => aptInteriorK({ ...a, rooms: k1, walls: [] }, mods))) >= MIN_AREA[k1] - 0.05 ? okI(aptInteriorK({ ...a, rooms: k1, walls: [] }, mods)) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
+        net = okI(noFurniture(() => pickInteriorK({ ...a, rooms: k1, walls: [] }, mods))) >= MIN_AREA[k1] - 0.05 ? okI(pickInteriorK({ ...a, rooms: k1, walls: [] }, mods)) : 0; if (NET_MEMO.size > 3000) NET_MEMO.clear(); NET_MEMO.set(key, net); }
       if (net >= MIN_AREA[k1] - 0.05) { a.rooms = k1; a.net = Math.round(net * 10) / 10; }
     }
     // 07.12 kech (egasi: «1»): 3+ xonali kvartirada derazali modullar tor (< 3,0 m — umumiy xona eni) va andoza reja sigʻmasa
     // (zaxira reja yoki kamroq xona), bir xona kami bilan andoza chiqsa — kvartira bir xona kam (1-jadval maydoni bu xonalar soniga ham mos)
     if (a.rooms >= 3 && a.area <= INTERIOR_CAP && a.mods.some(i => mods[i] && Math.hypot(mods[i].b[0] - mods[i].a[0], mods[i].b[1] - mods[i].a[1]) < 3.0 - 1e-6)) {
-      const key = `K${a.rooms}${pnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
+      const key = `K${a.rooms}${pnKey()}${furnKey()}|${JSON.stringify([a.ring, a.door, a.mods.map(i => { const m = mods[i]; return m ? [m.a, m.b, m.blind ? 1 : 0] : 0; })])}`;
       let down = KDOWN_MEMO.get(key);
       if (down === undefined) {
-        const I = aptInteriorK({ ...a, walls: [] }, mods), bad = !I || I.simple || (!!I.kFit && I.kFit < a.rooms);
-        const J = bad ? aptInteriorK({ ...a, rooms: a.rooms - 1, walls: [] }, mods) : null;
+        const I = pickInteriorK({ ...a, walls: [] }, mods), bad = !I || I.simple || (!!I.kFit && I.kFit < a.rooms);
+        const J = bad ? pickInteriorK({ ...a, rooms: a.rooms - 1, walls: [] }, mods) : null;
         down = bad && !!J && !J.simple && !(J.kFit && J.kFit < a.rooms - 1);
         if (KDOWN_MEMO.size > 3000) KDOWN_MEMO.clear(); KDOWN_MEMO.set(key, down);
       }
@@ -2510,7 +2511,7 @@ function darkInfo(pl: RulePlan, mods: FacadeMod[]): { maxDeep: number; deepN: nu
     return q.some((p, i) => { const r = q[(i + 1) % q.length], l = Math.hypot(r[0] - p[0], r[1] - p[1]); if (l < 0.5) return false; const c = Math.abs(((r[0] - p[0]) * u[0] + (r[1] - p[1]) * u[1]) / l); return c > 0.05 && c < 0.999; }); };
   const dpart = pl.apts.map(a => !mods.length ? 0 : skew(a.ring) ? Infinity : darkPart(a));
   const deepN = pl.apts.filter((_a, i) => deep[i] > MAX_DEPTH + 0.05 || dpart[i] > DARK_MIN).length;
-  const dark = pl.apts.filter((a, i) => { const dp = deep[i] > MAX_DEPTH + 0.05; if (!dp && dpart[i] <= DARK_MIN) return false; return !(mods.length && deepLit(aptInterior(a, mods), a, mods, dp)); }).length;
+  const dark = pl.apts.filter((a, i) => { const dp = deep[i] > MAX_DEPTH + 0.05; if (!dp && dpart[i] <= DARK_MIN) return false; return !(mods.length && deepLit(pickInterior(a, mods), a, mods, dp)); }).length;
   return { maxDeep, deepN, dark };
 }
 export function planChecks(pl: RulePlan, h: number, mods: FacadeMod[] = []): PlanCheck[] {

@@ -9,16 +9,15 @@ import { kutYoz } from './kolba';
 import { tr, tf as tfm } from '../i18n';
 import { range } from './controls';
 const CH_L = '<path d="M15 6l-6 6 6 6"/>', CH_R = '<path d="M9 6l6 6-6 6"/>';
-import { MOD_W, type SecPlan } from '../core/apartments';
+import { MOD_W, atFloor, fitVariants, type SecPlan } from '../core/apartments';
 import { devMode } from './dev';
 import { floorPlanSvg, floorGroups, floorTypeOf, buildingFloorsSvg, allPlansSvg, FLOOR_NAME, ROOM_LABEL, APT_FILL, type PlanOpts } from '../core/floorplan';
 import { gridChecks } from '../core/axes';
 import { withPN } from '../core/plannorm';
-import { editMerge, editSplit, editSplitAt, editShift, editRooms, editKind, editRoomToApt, editInner, floorVariant, wallPreview, planChecks, planVariants, planMix, type RulePlan, type EditResult, type RoomKind, type PlanVariant } from '../core/sectionplan';
+import { editMerge, editSplit, editSplitAt, editShift, editRooms, editKind, editRoomToApt, floorVariant, wallPreview, planChecks, planVariants, planMix, type RulePlan, type EditResult, type RoomKind, type PlanVariant } from '../core/sectionplan';
 import type { XY } from '../core/geo';
 import { floorInsol, insolH, type AptInsol, type InsolStatus } from '../core/insolplan';
 import polygonClipping, { type Polygon } from 'polygon-clipping';
-import { aptInterior, IN_LABEL, pass40, pass40State, PASS_UZ, PASS_UA, type AptInterior } from '../core/aptplan';
 import { buildingSection, type SecBld } from '../core/bldsection';
 
 /** V5: «Kvartiralar» qadamidagi derazalar hisobi — bino, qavat (1 dan), modul → uzluksiz quyosh, soat */
@@ -39,6 +38,7 @@ export interface AlbumOpts {
   plans: SecPlan[]; bid: string; floor: number | null; fh: number; size: 'S' | 'M' | 'L'; docName: string;
   name: (pl: SecPlan, i: number) => string; opt: (pl: SecPlan) => Partial<PlanOpts>;
   onSave: (bid: string, plan: RulePlan | null) => void; onClose: (bid: string, floor: number) => void;
+  /** 22.12: saqlangandan keyingi rejalar — pogʻonali binoda yuqori qavatlar tahrirdan qayta moslanadi */ fresh?: () => SecPlan[];
   download: (name: string, text: string, mime: string) => void;
   /** kvartira miksi (hujjat sozlamasi) — variantlar uchun boshlangʻich maqsad */ mix: number[];
   /** ochilganda koʻrinish (V5: «Insolyatsiya» — derazalar hisobidan) */ view?: AlbView;
@@ -49,16 +49,13 @@ export interface AlbumOpts {
 const ROOM_COL: Record<RoomKind, string> = { texnik: '#cfcbc3', ombor: '#d9cdb5', savdo: '#9fc0e3', velo: '#c5d9b0', zal: '#e2bcd6', tozalash: '#cfcbc3' };
 const pin = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 
-/** Reja uslubi (31.10): mebel va oq-qora — har foydalanuvchida eslab qolinadi */
-/* mebel: 31.10 da vaqtincha oʻchirilgan edi (oʻtish joylarini toʻsardi); 01.11 tekshiruv va tuzatishlardan keyin egasi qayta yoqdi (#378, #381) */
-const LOOK: { furn: boolean; mono: boolean; gen: boolean } = (() => { try { const v = JSON.parse(localStorage.getItem('mr-plan-look') ?? '{}'); return { furn: v.furn !== false, mono: v.mono === true, gen: v.gen === true }; } catch { return { furn: true, mono: false, gen: false }; } })();
+/** Reja uslubi (31.10): oq-qora va umumiy — har foydalanuvchida eslab qolinadi. 22.12 (egasi): mebel va xonalar Binokorga oʻtdi, bu yerda qavat faqat kvartiralarga boʻlinadi */
+const LOOK: { mono: boolean; gen: boolean } = (() => { try { const v = JSON.parse(localStorage.getItem('mr-plan-look') ?? '{}'); return { mono: v.mono === true, gen: v.gen === true }; } catch { return { mono: false, gen: false }; } })();
 const saveLook = () => { try { localStorage.setItem('mr-plan-look', JSON.stringify(LOOK)); } catch { /* */ } };
 
 export function openAlbum(o: AlbumOpts): void {
-  const ua = o.plans.some(p => p.ns === 'UA'), PASS40 = ua ? PASS_UA : PASS_UZ;
-  const DEV = devMode();   // 12.11: meʼyor belgilari va 40-band jadvali — faqat ichki tekshiruv rejimida
+  const ua = o.plans.some(p => p.ns === 'UA'), DEV = devMode();
   document.getElementById('album')?.remove();
-  let selWall = -1, selDoor = -1, wallKey: ((dir: number) => void) | null = null, wallTab: (() => void) | null = null, doorKey: ((k: string) => void) | null = null;
   let bid = o.bid, sel: number[] = [], selRoom = -1, mode: 'tanlash' | 'devor' = 'tanlash', msg = '', msgBad = false, closeArmed = false;
   let view: AlbView = o.view ?? 'reja', insol: InsolView | null = o.insol ?? null, insolBusy = false, hiApt = -1, insolHour = 12;
   /** animatsiya (31.10): tanlangan kun, ijro holati, faqat quyosh dogʻi qatlamini qayta chizish */
@@ -66,13 +63,16 @@ export function openAlbum(o: AlbumOpts): void {
   const stopAnim = () => { if (animT) { clearInterval(animT); animT = 0; } };
   // V3 variantlar: maqsadli aralashma (mahalliy, hujjatga yozilmaydi), oʻlcham andozasi, hisoblangan variantlar va tanlangani
   let varMix: number[] = [...o.mix], varSize: 'S' | 'M' | 'L' = o.size, vars: PlanVariant[] | null = null, varSel = -1;
-  const work = new Map<string, RulePlan>(), hist = new Map<string, RulePlan[]>(), dirty = new Set<string>();
+  const work = new Map<string, RulePlan>(), hist = new Map<string, RulePlan[]>(), dirty = new Set<string>(), gens = new WeakSet<RulePlan>();
   const secOf = () => o.plans.find(p => p.bid === bid) ?? o.plans[0];
   const typFloor = (pl: SecPlan) => (floorGroups(pl).find(g => g.type === 'typical') ?? floorGroups(pl).slice(-1)[0]).from;
   let floor = Math.max(1, Math.min(secOf().f1, o.floor ?? typFloor(secOf())));
   if (view === 'insol' && !['typical', 'first'].includes(floorTypeOf(secOf(), floor))) floor = typFloor(secOf());   // insolyatsiya — turar qavatdan
-  const planOf = (pl: SecPlan) => work.get(pl.bid) ?? pl.layout.plan!;
+  /** 22.12: asosiy rejadan moslangan qavat (pogʻona yoki konturi boshqa noturar qavat) — avtomatik, qoʻlda tahrir faqat asosiy rejada */
+  const isUp = (pl: SecPlan) => !o.plans.includes(pl);
+  const planOf = (pl: SecPlan) => (isUp(pl) ? undefined : work.get(pl.bid)) ?? pl.layout.plan!;
   const genOf = (pl: SecPlan) => pl.genPlan ?? pl.layout.plan!;
+  o.plans.forEach(p => gens.add(genOf(p)));   // «Asl reja» — saqlanganda tahrir oʻchiriladi
 
   const ov = h('div', { class: 'alb', id: 'album', role: 'dialog', 'aria-label': 'Qavat albomi' });
   const side = h('aside', { class: 'alb-side' }), bar = h('div', { class: 'alb-bar' }), host = h('div', { class: 'alb-plan', id: 'albPlan' }), info = h('section', { class: 'alb-info' }), varsBox = h('div', { class: 'alb-vars', id: 'albVars', style: 'display:none' });
@@ -86,32 +86,39 @@ export function openAlbum(o: AlbumOpts): void {
     if (!r.ok) { msg = `Bajarilmadi: ${r.why}`; msgBad = true; render(); return; }
     const pl = secOf(); (hist.get(bid) ?? hist.set(bid, []).get(bid)!).push(planOf(pl)); work.set(bid, r.plan); dirty.add(bid); if (!keepSel) { sel = []; selRoom = -1; } msg = ''; render();
   }
+  function save(): void {
+    const ids = [...dirty], pog = ids.some(b => o.plans.find(p => p.bid === b)?.up);
+    for (const b of ids) { const w = work.get(b)!; o.onSave(b, gens.has(w) ? null : w); }
+    dirty.clear(); closeArmed = false;
+    const np = pog ? o.fresh?.() ?? [] : []; if (np.length) { o.plans = np; np.forEach(p => gens.add(genOf(p))); ids.forEach(b => work.delete(b)); insol = null; }
+    toast('Reja saqlandi — barcha turar qavatlarga qoʻllandi'); render();
+  }
   const close = () => { if (dirty.size && !closeArmed) { closeArmed = true; msg = 'Saqlanmagan tahrir bor: «Saqlash» yoki yana × — bekor qilish'; msgBad = true; render(); return; } ov.remove(); document.removeEventListener('keydown', onKey); o.onClose(bid, floor); };
   const onKey = (e: KeyboardEvent) => { if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
-    // 31.10: tanlangan devor — strelkalar 0,1 m, Tab — keyingi devor, Esc — tanlovdan chiqish
-    if (selDoor >= 0 && doorKey) { if (e.key === 'Escape') { selDoor = -1; render(); e.preventDefault(); return; } if ([' ', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { doorKey(e.key); e.preventDefault(); return; } }
-    if (selWall >= 0 && wallKey) { if (e.key === 'Escape') { selWall = -1; render(); e.preventDefault(); return; } if (e.key === 'Tab') { wallTab?.(); e.preventDefault(); return; } const dd = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -1 : 0; if (dd) { wallKey(dd); e.preventDefault(); return; } }
     if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') go(-1); else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') go(1); };
   document.addEventListener('keydown', onKey);
 
   /** qavat tasmasi: kvartiralar (turi rangida, maydonga mutanosib) va xonalar */
-  const variant = (pl: SecPlan, f: number) => floorVariant(planOf(pl), floorTypeOf(pl, f), pl.layout.mods, o.size);
+  const variant = (p0: SecPlan, f: number) => { const pl = atFloor(p0, f); return floorVariant(planOf(pl), floorTypeOf(pl, f), pl.layout.mods, o.size); };
   const segs = (p: RulePlan) => [...p.apts.map(a => ({ m: a.area, c: APT_FILL[Math.min(4, a.rooms)] })), ...p.rooms.filter(q => q.kind === 'savdo' || q.kind === 'zal' || q.kind === 'velo').map(q => ({ m: Math.abs(q.ring.reduce((s, a, i) => { const b = q.ring[(i + 1) % q.ring.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2), c: ROOM_COL[q.kind] }))];
 
   const genplan = () => genplanSvg(o.plans, bid, o.name, b2 => { bid = b2; floor = Math.max(1, Math.min(secOf().f1, floor)); sel = []; selRoom = -1; msg = ''; render(); });
 
   function render(): void {
-    const pl = secOf(), si = o.plans.indexOf(pl), ft = floorTypeOf(pl, floor), editable = ft === 'typical' && view === 'reja' && !LOOK.gen, P = planOf(pl), V = variant(pl, floor);
+    const pB = secOf(), si = o.plans.indexOf(pB), pl = view === 'variantlar' ? pB : atFloor(pB, floor), ft = floorTypeOf(pl, floor), editable = ft === 'typical' && !isUp(pl) && view === 'reja' && !LOOK.gen, P = planOf(pl), V = variant(pl, floor);
     sheet.style.display = view === 'variantlar' ? 'none' : ''; varsBox.style.display = view === 'variantlar' ? '' : 'none';
     const FI = view === 'insol' && insol ? floorInsol(V, pl.layout.mods, m => insol!.at(pl.bid, floor, m)) : null;
     // chap: genplan + kesim
     const stack = h('div', { class: 'alb-stack', id: 'albStack' });
+    let full = 0; const totals: [HTMLElement, number][] = [];
     for (let f = pl.f1; f >= 1; f--) {
-      const sg = segs(variant(pl, f)), tot = sg.reduce((t, x) => t + x.m, 0) || 1;
+      const sg = segs(variant(pB, f)), tot = sg.reduce((t, x) => t + x.m, 0) || 1; full = Math.max(full, tot); const bar = h('span', { class: 'alb-fbar' }, ...sg.map(x => h('i', { style: `flex:${(x.m / tot).toFixed(3)};background:${x.c}` }))); totals.push([bar, tot]);
       stack.append(h('button', { class: 'alb-floor', 'aria-pressed': f === floor, 'aria-label': `${f}-qavat`, 'data-floor': f, onclick: () => { floor = f; sel = []; selRoom = -1; msg = ''; render(); } },
-        h('span', { class: 'num' }, f), h('span', { class: 'alb-fbar' }, ...sg.map(x => h('i', { style: `flex:${(x.m / tot).toFixed(3)};background:${x.c}` }))),
+        h('span', { class: 'num' }, f), bar,
         h('span', { class: 'alb-fmark', style: `background:${dirty.has(pl.bid) && floorTypeOf(pl, f) === 'typical' ? '#f0b323' : pl.edited === 'ok' && floorTypeOf(pl, f) === 'typical' ? '#0a84ff' : 'transparent'}` })));
     }
+    // pogʻonali bino: tasma eni qavat maydoniga mutanosib — kesimda torayish koʻrinadi
+    if (pB.up) for (const [el, t] of totals) el.style.maxWidth = `${Math.round(t / full * 100)}%`;
     side.replaceChildren(
       h('div', { class: 'alb-head' }, h('button', { class: 'btn icon-btn btn-sm', 'aria-label': tr('Sahnaga qaytish'), onclick: close }, svgIcon(CH_L)), h('div', {}, h('span', { class: 't-small' }, tr('9-qadam')), h('br'), h('b', {}, tr('Kvartiralar')))),
       h('div', { class: 'group flat alb-gpbox' }, genplan()),
@@ -119,20 +126,19 @@ export function openAlbum(o: AlbumOpts): void {
       stack,
       h('div', { class: 'leg alb-legend' }, ...[1, 2, 3, 4].map(k => h('div', {}, h('i', { style: `background:${APT_FILL[k]}` }), h('span', {}, `${k}x`))), h('div', {}, h('i', { style: `background:${ROOM_COL.savdo}` }), h('span', {}, tr('savdo'))), h('div', {}, h('i', { style: `background:${ROOM_COL.velo}` }), h('span', {}, tr('yashovchilar')))));
     // yuqori panel
-    const groups = floorGroups(pl), tf = typFloor(pl);
+    const groups = floorGroups(pB), tf = typFloor(pB);
     bar.replaceChildren(
       h('b', { class: 'alb-title' }, tr('Qavat albomi')), h('span', { class: 'chip' }, o.name(pl, si)), h('span', { class: 't-small' }, `${tr('Varaq')} ${floor} / ${pl.f1} · ${tr(FLOOR_NAME[ft])}`),
       h('span', { class: 'spacer' }),
       h('div', { class: 'seg sm', role: 'group', id: 'albView', 'aria-label': tr('Koʻrinish') }, ...([['reja', 'Reja'], ['olcham', 'Oʻlchamlar'], ['insol', 'Insolyatsiya'], ['variantlar', 'Variantlar'], ...(o.section ? [['kesim', 'Kesim']] as const : [])] as const).map(([k, t]) => h('button', { 'aria-pressed': view === k, 'data-view': k, onclick: () => { view = k; sel = []; selRoom = -1; hiApt = -1; msg = ''; if (k === 'variantlar' && !vars) computeVars(); render(); } }, tr(t)))),
       editable ? h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Asbob') }, ...([['tanlash', 'Tanlash'], ['devor', 'Devor chizish']] as const).map(([k, t]) => h('button', { 'aria-pressed': mode === k, id: `albMode-${k}`, onclick: () => { mode = k; sel = []; selRoom = -1; msg = ''; render(); } }, tr(t)))) : '',
       h('div', { class: 'seg sm', role: 'group', id: 'albLook', 'aria-label': tr('Uslub') },
-        h('button', { 'aria-pressed': LOOK.furn, id: 'albFurn', title: tr('Mebel (karavot, divan, stol, sanitariya jihozlari)'), onclick: () => { LOOK.furn = !LOOK.furn; saveLook(); render(); } }, tr('Mebel')),
         h('button', { 'aria-pressed': LOOK.mono, id: 'albMono', title: tr('Oq-qora chizma (rangsiz)'), onclick: () => { LOOK.mono = !LOOK.mono; saveLook(); render(); } }, tr('Oq-qora')),
-        // 04.11 (egasi): katta master reja uchun — kvartiralarsiz, mebelsiz umumiy seksiya rejasi
-        h('button', { 'aria-pressed': LOOK.gen, id: 'albGen', title: tr('Umumiy seksiya rejasi: kvartiralarsiz va mebelsiz (katta master reja uchun)'), onclick: () => { LOOK.gen = !LOOK.gen; saveLook(); render(); } }, tr('Umumiy'))),
+        // 04.11 (egasi): katta master reja uchun — kvartiralarsiz umumiy seksiya rejasi
+        h('button', { 'aria-pressed': LOOK.gen, id: 'albGen', title: tr('Umumiy seksiya rejasi: kvartiralarsiz (katta master reja uchun)'), onclick: () => { LOOK.gen = !LOOK.gen; saveLook(); render(); } }, tr('Umumiy'))),
       h('button', { class: 'btn btn-sm', id: 'albSvg', onclick: () => o.download(`${o.docName}_bino${si + 1}_q${floor}.svg`, res.svg, 'image/svg+xml'), title: tr('Reja — SVG') }, 'SVG'),
-      h('button', { class: 'btn btn-sm', id: 'albFloors', onclick: () => o.download(`${o.docName}_bino${si + 1}_qavatlar.svg`, buildingFloorsSvg(pl, 200, o.name(pl, si), { ...o.opt(pl), furn: LOOK.furn && !LOOK.gen, mono: LOOK.mono, general: LOOK.gen, plan: planOf(pl) }), 'image/svg+xml'), title: tr('Barcha qavatlar') }, tr('Qavatlar')),
-      h('button', { class: 'btn btn-sm', id: 'albAll', onclick: () => { const s = allPlansSvg(o.plans, floor, 200, o.name, pl2 => ({ ...o.opt(pl2), furn: LOOK.furn && !LOOK.gen, mono: LOOK.mono, general: LOOK.gen, plan: planOf(pl2) })); if (s) o.download(`${o.docName}_rejalar_q${floor}.svg`, s, 'image/svg+xml'); }, title: tr('Hamma binolar') }, tr('Binolar')),
+      h('button', { class: 'btn btn-sm', id: 'albFloors', onclick: () => o.download(`${o.docName}_bino${si + 1}_qavatlar.svg`, buildingFloorsSvg(pB, 200, o.name(pB, si), { ...o.opt(pB), mono: LOOK.mono, general: LOOK.gen, plan: planOf(pB) }), 'image/svg+xml'), title: tr('Barcha qavatlar') }, tr('Qavatlar')),
+      h('button', { class: 'btn btn-sm', id: 'albAll', onclick: () => { const s = allPlansSvg(o.plans, floor, 200, o.name, pl2 => ({ ...o.opt(pl2), mono: LOOK.mono, general: LOOK.gen, plan: planOf(pl2) })); if (s) o.download(`${o.docName}_rejalar_q${floor}.svg`, s, 'image/svg+xml'); }, title: tr('Hamma binolar') }, tr('Binolar')),
       h('button', { class: 'btn icon-btn btn-sm btn-ghost', id: 'albClose', 'aria-label': tr('Yopish'), onclick: close }, svgIcon(IC.x)));
     prevB.toggleAttribute('disabled', floor <= 1); nextB.toggleAttribute('disabled', floor >= pl.f1);
     if (view === 'kesim' && o.section) {
@@ -151,7 +157,7 @@ export function openAlbum(o: AlbumOpts): void {
     }
     // reja
     const tint = FI ? { fill: FI.apts.map(a => ST_FILL[a.status]), stroke: FI.apts.map((a, i) => (i === hiApt ? '#0a84ff' : ST_COL[a.status])), sub: FI.apts.map(a => (a.status === 'na' ? '—' : `${a.ok}/${a.need} ${a.status === 'ok' ? '✓' : '✗'}`)) } : undefined;
-    const res = floorPlanSvg(pl, { scale: 100, normMarks: DEV, dims: view === 'olcham', title: `${o.name(pl, si)} · ${floor}-qavat`, floor, ...o.opt(pl), furn: LOOK.furn && !LOOK.gen, mono: LOOK.mono && !FI, general: LOOK.gen && !FI, plan: P, sel: editable ? sel : [], selRoom: editable ? selRoom : -1, ...(FI ? { tint, num: true } : {}) });
+    const res = floorPlanSvg(pB, { scale: 100, lab: 0.85, dims: view === 'olcham', title: `${o.name(pl, si)} · ${floor}-qavat`, floor, ...o.opt(pl), mono: LOOK.mono && !FI, general: LOOK.gen && !FI, plan: planOf(pB), sel: editable ? sel : [], selRoom: editable ? selRoom : -1, ...(FI ? { tint, num: true } : {}) });
     host.innerHTML = res.svg.replace(/^<\?xml[^>]*>\s*/, '').replace(/width="[^"]*mm" height="[^"]*mm"/, 'width="100%" height="100%"');
     host.dataset.mode = editable ? mode : 'view';
     const svg = host.querySelector('svg') as SVGSVGElement;
@@ -163,10 +169,8 @@ export function openAlbum(o: AlbumOpts): void {
       const a = t.getAttribute('data-apt');
       if (a != null) { const i = Number(a), k = sel.indexOf(i); selRoom = -1; if (k >= 0) sel.splice(k, 1); else { sel.push(i); if (sel.length > 2) sel.shift(); } }
       else { selRoom = Number(t.getAttribute('data-room')); sel = []; }
-      msg = ''; selWall = -1; selDoor = -1; document.getElementById('albMenu')?.remove(); render();
+      msg = ''; render();
     });
-    if (editable && mode === 'tanlash' && sel.length === 1) wallOverlay(svg, res.toSvg, toPlan, P, sel[0], pl.layout.mods);
-    else { selWall = -1; wallKey = null; wallTab = null; }
     if (editable && mode === 'devor') {
       const ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'g'); g.setAttribute('pointer-events', 'none'); svg.append(g);
       let last: { i: number; U: XY; t: number } | null = null;
@@ -188,9 +192,10 @@ export function openAlbum(o: AlbumOpts): void {
     }
     // oʻng: maʼlumot va tahrir
     const k = [1, 2, 3, 4].map(n => V.apts.filter(a => Math.min(4, a.rooms) === n).length);
-    const allApts = groups.reduce((t, g) => t + (g.to - g.from + 1) * variant(pl, g.from).apts.length, 0);
-    const small = groups.reduce((t, g) => t + (g.to - g.from + 1) * variant(pl, g.from).apts.filter(a => a.rooms <= 2).length, 0);
-    const ch = planChecks(P, (pl.z0 + pl.f1 - 1) * o.fh, pl.layout.mods), bad = ch.filter(c => c.ok === false);
+    const allApts = groups.reduce((t, g) => t + (g.to - g.from + 1) * variant(pB, g.from).apts.length, 0);
+    const small = groups.reduce((t, g) => t + (g.to - g.from + 1) * variant(pB, g.from).apts.filter(a => a.rooms <= 2).length, 0);
+    const pC = pl.pog ? pl : pB;   // noturar qavatning oʻz konturi boʻlsa ham — qoida va oʻqlar asosiy rejaniki
+    const ch = planChecks(planOf(pC), (pl.z0 + pl.f1 - 1) * o.fh, pC.layout.mods), bad = ch.filter(c => c.ok === false);
     const one = sel.length === 1, two = sel.length === 2, sa = one ? P.apts[sel[0]] : null;
     const btn = (id: string, t: string, on: () => void, dis = false, title = '') => h('button', { class: 'btn btn-sm', id, disabled: dis, title: tr(title), onclick: on }, tr(t));
     if (view === 'variantlar') { renderVars(pl, si); msgBad = false; return; }
@@ -198,16 +203,12 @@ export function openAlbum(o: AlbumOpts): void {
     info.replaceChildren(
       h('div', { class: 'glabel' }, h('span', {}, tr('Shu qavatda'))),
       h('div', { class: 'row2 alb-counts' }, ...[1, 2, 3, 4].map(n => h('div', { class: 'group flat', style: 'padding:9px 12px' }, h('div', { class: 'kpi' }, h('b', {}, h('i', { style: `background:${APT_FILL[n]}` }), String(k[n - 1])), h('span', {}, `${n} ${tr('xonali')}`))))),
-      // 04.11: meʼyorga mos kelmagan kvartiralar soni (rejada qizil «!»; kvartirani tanlang — roʻyxat)
-      !DEV ? '' : (() => { const mods = pl.layout.mods, n = V.apts.filter(a => aptInterior(a, mods)?.norm?.length).length; return n ? h('div', { class: 'note warn', id: 'albNormCnt' }, tfm('${n} ta kvartira rejasi meʼyorga toʻliq mos emas — rejada «!», kvartirani tanlang', { n })) : ''; })(),
-      DEV ? pass40Table(V, pl.layout.mods, editable) : '',
       V.rooms.length ? h('div', { class: 'opts' }, h('b', {}, `${tr('Xonalar')}:`), ' ' + V.rooms.map(q => tr(ROOM_LABEL[q.kind])).filter((x, i, a) => a.indexOf(x) === i).join(' · ')) : '',
       h('div', { class: 'glabel' }, h('span', {}, tr('Tahrir'))),
-      !editable ? h('div', { class: 'note' }, `${floor}-qavat rejasi tipik qavatdan kelib chiqadi (${FLOOR_NAME[ft]}). Tahrir uchun ${tf}-qavatni oching.`, h('button', { class: 'btn btn-sm', style: 'margin-top:6px;display:flex', onclick: () => { floor = tf; render(); } }, `${tf}-${tr('qavatga')}`))
+      pl.pog ? h('div', { class: 'note' }, `${floor}-qavat rejasi shu qavat konturiga moslangan. Devorlar hozircha faqat pastki qavatlarda tahrirlanadi.`) : !editable ? h('div', { class: 'note' }, `${floor}-qavat rejasi tipik qavatdan kelib chiqadi (${FLOOR_NAME[ft]}). Tahrir uchun ${tf}-qavatni oching.`, h('button', { class: 'btn btn-sm', style: 'margin-top:6px;display:flex', onclick: () => { floor = tf; render(); } }, `${tf}-${tr('qavatga')}`))
         : mode === 'devor' ? h('div', { class: 'note' }, tr(pl.grid ? 'Kvartira ustida yuring: devor koʻk — konstruktiv oʻq yoki yarim oraliqqa tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.' : 'Kvartira ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.'))
         : h('div', { class: 'alb-edit' },
-          sa ? h('div', { class: 'alb-selc' }, h('i', { style: `background:${APT_FILL[Math.min(4, sa.rooms)]}` }), h('b', {}, `${sa.rooms} xonali`), h('span', { class: 'num' }, `${fmt(sa.area * 0.85, 1)} m² · ${sa.mods.length} deraza`)) : two ? h('div', { class: 'alb-selc' }, h('b', {}, tr('A va B tanlandi'))) : h('div', { class: 'note' }, tr('Kvartirani bosing — xonalar (ichki reja) tahriri ochiladi; ikkinchisini ham bossangiz — A va B chegarasi.')),
-          sa ? innerBox(P, sel[0], btn) : '',
+          sa ? h('div', { class: 'alb-selc' }, h('i', { style: `background:${APT_FILL[Math.min(4, sa.rooms)]}` }), h('b', {}, `${sa.rooms} xonali`), h('span', { class: 'num' }, `${fmt(sa.area * 0.85, 1)} m² · ${sa.mods.length} deraza`)) : two ? h('div', { class: 'alb-selc' }, h('b', {}, tr('A va B tanlandi'))) : h('div', { class: 'note' }, tr('Kvartirani bosing: ikkiga boʻlish yoki xonalar sonini oʻzgartirish mumkin. Ikkinchisini ham bossangiz, A va B orasidagi devor suriladi.')),
           sa || two ? h('div', { class: 'glabel' }, h('span', {}, tr('Kvartira chegaralari'))) : '',
           h('div', { class: 'row2' }, btn('albMerge', 'Birlashtirish', () => apply(editMerge(P, sel[0], sel[1], pl.layout.mods, o.size)), !two), btn('albSplit', 'Ikkiga boʻlish', () => apply(editSplit(P, sel[0], pl.layout.mods, o.size)), !one)),
           h('div', { class: 'row2' }, btn('albToB', 'Devor → B', () => apply(editShift(P, sel[0], sel[1], MOD_W, pl.layout.mods, o.size)), !two, 'A bir modulga kattalashadi'), btn('albToA', 'Devor → A', () => apply(editShift(P, sel[1], sel[0], MOD_W, pl.layout.mods, o.size)), !two, 'B bir modulga kattalashadi')),
@@ -215,12 +216,12 @@ export function openAlbum(o: AlbumOpts): void {
       msg ? h('div', { class: msgBad ? 'note warn' : 'note', id: 'albMsg' }, msg) : bad.length && !DEV ? '' : h('div', { class: bad.length ? 'note bad' : 'note ok', id: 'albMsg' }, bad.length ? `${tr('Qoida buzilgan')}: ${bad.map(c => c.title.toLowerCase()).join('; ')}` : tr('Qoidalar bajarilgan: har kvartiraga koridordan eshik, deraza, yorugʻlik.')),
       h('div', { class: 'glabel' }, h('span', {}, tr('Bino jami'))),
       h('div', { class: 'group' }, h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Kvartiralar')), h('span', { class: 'v' }, fmt(allApts))), h('div', { class: 'li' }, h('span', { class: 'k' }, tr('1–2 xonali ulushi')), h('span', { class: 'v' }, `${allApts ? Math.round(small / allApts * 100) : 0} %`)), h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Seksiyalar')), h('span', { class: 'v' }, String(P.sections.length)))),
-      ...axesBox(pl),
+      ...axesBox(pC),
       h('span', { class: 'spacer' }),
       h('div', { class: 'row' },
         btn('albUndo', 'Orqaga', () => { const hs = hist.get(bid); const p = hs?.pop(); if (p) { work.set(bid, p); dirty.add(bid); sel = []; render(); } }, !(hist.get(bid)?.length)),
-        btn('albReset', 'Asl reja', () => { (hist.get(bid) ?? hist.set(bid, []).get(bid)!).push(planOf(pl)); work.set(bid, genOf(pl)); dirty.add(bid); sel = []; render(); }),
-        h('button', { class: 'btn btn-primary btn-sm grow', id: 'albSave', disabled: !dirty.size, onclick: () => { for (const b of dirty) { const s2 = o.plans.find(p => p.bid === b)!; const w = work.get(b)!; o.onSave(b, w === genOf(s2) ? null : w); } dirty.clear(); closeArmed = false; toast('Reja saqlandi — barcha turar qavatlarga qoʻllandi'); render(); } }, dirty.size ? `Saqlash (${dirty.size})` : 'Saqlangan')));
+        btn('albReset', 'Asl reja', () => { (hist.get(bid) ?? hist.set(bid, []).get(bid)!).push(planOf(pl)); work.set(bid, genOf(pl)); dirty.add(bid); sel = []; render(); }, isUp(pl)),
+        h('button', { class: 'btn btn-primary btn-sm grow', id: 'albSave', disabled: !dirty.size, onclick: save }, dirty.size ? `Saqlash (${dirty.size})` : 'Saqlangan')));
     msgBad = false;
   }
   /**
@@ -229,7 +230,7 @@ export function openAlbum(o: AlbumOpts): void {
    */
   function axesBox(pl: SecPlan): HTMLElement[] {
     const g = pl.grid; if (!g) return [];
-    const P = planOf(pl), ch = withPN(pl.ns, () => gridChecks(g, P, pl.layout.mods, pl.f1)), bad = ch.filter(c => c.ok === false), rev = ch.filter(c => c.ok === null);
+    const P = planOf(pl), ch = withPN(pl.ns, () => gridChecks(g, P, pl.layout.mods, pl.f1, pl.pog)), bad = ch.filter(c => c.ok === false), rev = ch.filter(c => c.ok === null);
     const steps = g.blocks.map(b => b.steps.map(s => String(Math.round(s * 1000))).join('–')).join(' | ');
     const sysSeg = h('div', { class: 'seg sm', role: 'group', id: 'albAxSys', 'aria-label': tr('Konstruktiv tizim') }, ...([['monolit', 'Devor-pilonli'], ['karkas', 'Karkas']] as const).map(([k, t]) => h('button', { 'aria-pressed': g.system === (k === 'karkas' ? 'frame' : 'wall'), 'data-sys': k, disabled: !o.onConstruct, onclick: () => o.onConstruct?.(k, bid, floor, view) }, tr(t))));
     return [
@@ -242,166 +243,6 @@ export function openAlbum(o: AlbumOpts): void {
         h('div', { class: bad.length ? 'note bad' : rev.length ? 'note warn' : 'note ok', id: 'albAxChk' }, bad.length ? `${tr('Buzilgan')}: ${bad.map(c => tr(c.title)).join('; ')}` : rev.length ? `${tr('Koʻrib chiqish')}: ${rev.map(c => tr(c.title)).join('; ')}` : tr('T1–T7 tekshiruvlari oʻtdi')),
         h('div', { class: 'note' }, tr('Oʻqlar va oʻlcham zanjiri — «Oʻlchamlar» koʻrinishida; devor rejimida devor oʻq yoki yarim oraliqqa yopishadi.'))),
     ];
-  }
-  /**
-   * 31.10 (egasi, ArchiCAD/Revit kabi): tanlangan kvartiraning ichki devorlarini sudrash — 0,1 m qadam, modul chegarasiga tortiladi,
-   * ikki tomondagi masofa vaqtincha koʻrinadi; derazani kesadigan yoki xonani < 1,1 m qiladigan joy — qizil, qoʻyilmaydi.
-   * Faqat tanlangan kvartira ustida bir nechta SVG chiziq — sahna yengil qoladi.
-   */
-  function wallOverlay(svg: SVGSVGElement, toSvg: (p: XY) => [number, number], toPlan: (e: MouseEvent) => XY, P: RulePlan, i: number, mods: Parameters<typeof aptInterior>[1]): void {
-    const I = aptInterior(P.apts[i], mods), H = I?.handles ?? [], DH = I?.doorHandles ?? []; if (!I || (!H.length && !DH.length)) { wallKey = null; wallTab = null; doorKey = null; return; }
-    if (selWall >= H.length) selWall = -1; if (selDoor >= DH.length) selDoor = -1;
-    const ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'g'); g.setAttribute('id', 'albWalls');
-    // xona turlari: xona ustiga bosish — kichik menyu (quruq ↔ quruq, hoʻl ↔ hoʻl)
-    const gR = document.createElementNS(ns, 'g'); gR.setAttribute('id', 'albRooms'); svg.append(gR, g);
-    const DRY = ['umumiy', 'yotoq', 'xona', 'oshxona', 'garderob', 'xoll', 'prixojaya'] as const, WETK = ['sanuzel', 'vanna', 'hx', 'kir'] as const;
-    I.rooms.forEach(rm => {
-      if (rm.li == null) return;
-      const d = 'M' + rm.ring.map(p => toSvg(p).join(' ')).join('L') + 'Z', hp = document.createElementNS(ns, 'path');
-      hp.setAttribute('d', d); hp.setAttribute('fill', 'transparent'); hp.setAttribute('data-room-k', String(rm.li)); hp.setAttribute('style', 'cursor:context-menu');
-      hp.addEventListener('click', e => {
-        e.stopPropagation(); document.getElementById('albMenu')?.remove();
-        const menu = h('div', { class: 'alb-menu', id: 'albMenu', role: 'menu', style: `left:${e.clientX + 6}px;top:${e.clientY + 6}px` },
-          ...(rm.wet ? WETK : DRY).map(k => h('button', { role: 'menuitemradio', 'aria-checked': String(k === rm.kind), 'data-kind': k, onclick: () => { menu.remove(); const rk = (P.apts[i].inner?.rk ?? []).filter(x => x[0] !== rm.li); if (k !== rm.kind) rk.push([rm.li!, k]); apply(editInner(P, i, { rk: rk.length ? rk : undefined }), true); } }, tr(IN_LABEL[k]))));
-        document.body.append(menu);
-        const off = (ev: MouseEvent) => { if (!menu.contains(ev.target as Node)) { menu.remove(); document.removeEventListener('pointerdown', off, true); } }; setTimeout(() => document.addEventListener('pointerdown', off, true));
-      });
-      gR.append(hp);
-    });
-    const el = (tag: string, at: Record<string, string | number>) => { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, String(v)); return e; };
-    const ok = (h: typeof H[number], d: number) => d >= h.d0 + h.min - 1e-6 && d <= h.d0 + h.max + 1e-6 && !h.bad.some(([a, b]) => d - h.d0 > a && d - h.d0 < b);
-    const snapD = (h: typeof H[number], d: number) => { let r = Math.round(d * 10) / 10; for (const sp of h.snap) if (Math.abs(h.d0 + sp - d) < 0.15) r = h.d0 + sp; return Math.round(r * 1000) / 1000; };
-    const commit = (h: typeof H[number], d: number) => {
-      if (Math.abs(d - h.d0) < 1e-3) { render(); return; }
-      if (!ok(h, d)) { msg = tr('Bu joyga qoʻyib boʻlmaydi: xona 1,1 m dan tor yoki devor derazani kesadi'); msgBad = true; render(); return; }
-      const mv = (P.apts[i].inner?.mv ?? []).filter(m => !(m[0] === h.key[0] && Math.abs(m[1] - h.key[1]) < 0.06 && Math.abs(m[2] - h.key[2]) < 0.06));
-      if (Math.abs(d) > 1e-3) mv.push([...h.key, Math.round(d * 1000) / 1000]);
-      // oldindan tekshiruv: qayta hisoblangan rejada devor shu joyda turadimi (xonalar, eshiklar sigʻadimi)
-      const T2 = aptInterior({ ...P.apts[i], inner: { ...(P.apts[i].inner ?? {}), mv } }, mods), th = T2?.handles?.find(x => x.key.every((v, j) => Math.abs(v - h.key[j]) < 0.06));
-      if (Math.abs(d) > 1e-3 && (!th || Math.abs(th.d0 - d) > 0.02)) { msg = tr('Bu joyga qoʻyib boʻlmaydi: xona 1,1 m dan tor yoki devor derazani kesadi'); msgBad = true; render(); return; }
-      apply(editInner(P, i, { mv: mv.length ? mv : undefined }), true);
-    };
-    const ghost = (h: typeof H[number], d: number) => {
-      gTmp.replaceChildren(); const dd = d - h.d0, a: XY = [h.p[0] + h.n[0] * dd, h.p[1] + h.n[1] * dd], b: XY = [h.q[0] + h.n[0] * dd, h.q[1] + h.n[1] * dd], A = toSvg(a), B = toSvg(b), good = ok(h, d);
-      gTmp.append(el('path', { d: `M${A[0]} ${A[1]}L${B[0]} ${B[1]}`, stroke: good ? '#0a84ff' : '#ff3b30', 'stroke-width': 0.9 }));
-      const m: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      for (const [sg, val] of [[-1, h.gapA + dd], [1, h.gapB - dd]] as const) {
-        const q = toSvg([m[0] + h.n[0] * sg * Math.min(val / 2, 1.6), m[1] + h.n[1] * sg * Math.min(val / 2, 1.6)]);
-        gTmp.append(el('rect', { x: q[0] - 4.6, y: q[1] - 2.5, width: 9.2, height: 3.4, rx: 1, fill: good ? '#141414' : '#ff3b30' }));
-        const t = el('text', { x: q[0], y: q[1], 'font-size': 2.3, 'text-anchor': 'middle', fill: '#fff' }); t.textContent = `${fmt(val, 2)} m`; gTmp.append(t);
-      }
-    };
-    H.forEach((h, k) => {
-      const A = toSvg(h.p), B = toSvg(h.q), on = k === selWall;
-      const vis = el('path', { d: `M${A[0]} ${A[1]}L${B[0]} ${B[1]}`, stroke: on ? '#0a84ff' : 'transparent', 'stroke-width': 0.7, 'pointer-events': 'none' });
-      const hit = el('path', { d: `M${A[0]} ${A[1]}L${B[0]} ${B[1]}`, stroke: 'transparent', 'stroke-width': 3, 'data-wall': k, style: 'cursor:move' });
-      hit.addEventListener('pointerenter', () => { if (k !== selWall) vis.setAttribute('stroke', 'rgba(10,132,255,.45)'); });
-      hit.addEventListener('pointerleave', () => { if (k !== selWall) vis.setAttribute('stroke', 'transparent'); });
-      hit.addEventListener('click', e => e.stopPropagation());
-      hit.addEventListener('pointerdown', e => {
-        e.stopPropagation(); e.preventDefault(); selWall = k; selDoor = -1; const s0 = toPlan(e); let d = h.d0, moved = false;
-        hit.setPointerCapture(e.pointerId);
-        const mvH = (ev: PointerEvent) => { const p = toPlan(ev), dd = (p[0] - s0[0]) * h.n[0] + (p[1] - s0[1]) * h.n[1]; if (Math.abs(dd) > 0.04) moved = true; d = snapD(h, h.d0 + dd); ghost(h, d); };
-        const up = () => { hit.removeEventListener('pointermove', mvH); hit.removeEventListener('pointerup', up); if (moved) commit(h, d); else { render(); } };
-        hit.addEventListener('pointermove', mvH); hit.addEventListener('pointerup', up);
-      });
-      g.append(vis, hit);
-    });
-    const gTmp = el('g', { 'pointer-events': 'none' }); g.append(gTmp);
-    if (selWall >= 0) ghost(H[selWall], H[selWall].d0);
-    // aniq oʻlcham (Revit kabi): tanlangan devorning vaqtinchalik oʻlchamini bosib qiymat yozish
-    if (selWall >= 0 && H[selWall]) {
-      const hw = H[selWall], m: XY = [(hw.p[0] + hw.q[0]) / 2, (hw.p[1] + hw.q[1]) / 2];
-      for (const [sg, val] of [[-1, hw.gapA], [1, hw.gapB]] as const) {
-        const q = toSvg([m[0] + hw.n[0] * sg * Math.min(val / 2, 1.6), m[1] + hw.n[1] * sg * Math.min(val / 2, 1.6)]);
-        const hit = el('rect', { x: q[0] - 4.6, y: q[1] - 2.5, width: 9.2, height: 3.4, fill: 'transparent', style: 'cursor:text', 'data-dim': sg });
-        hit.addEventListener('click', e => {
-          e.stopPropagation(); document.getElementById('albDimIn')?.remove();
-          const inp = h('input', { class: 'input alb-dimin', id: 'albDimIn', type: 'text', inputmode: 'decimal', value: fmt(val, 2), style: `left:${e.clientX - 34}px;top:${e.clientY - 14}px`, 'aria-label': tr('Oʻlcham, m') }) as HTMLInputElement;
-          document.body.append(inp); inp.focus(); inp.select();
-          let fin = false; const done = (ok2: boolean) => { if (fin) return; fin = true; const v = Number(inp.value.replace(',', '.')); inp.remove(); if (!ok2 || !Number.isFinite(v)) return; commit(hw, Math.round((hw.d0 + (sg < 0 ? v - hw.gapA : hw.gapB - v)) * 1000) / 1000); };
-          inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') done(true); else if (ev.key === 'Escape') done(false); ev.stopPropagation(); });
-          inp.addEventListener('blur', () => done(false));
-        });
-        g.append(hit);
-      }
-    }
-    // eshiklar: devor boʻylab surish, Space — ochilish tomoni (4 holat), strelkalar ±0,1 m
-    const putDoor = (dh: typeof DH[number], s2: number, side = dh.side, hinge = dh.hinge) => {
-      const dr = (P.apts[i].inner?.dr ?? []).filter(x => !(x[0] === dh.key[0] && x[1] === dh.key[1]));
-      dr.push([dh.key[0], dh.key[1], Math.round(Math.max(0.05, Math.min(dh.len - dh.w - 0.05, s2)) * 1000) / 1000, side, hinge]);
-      apply(editInner(P, i, { dr }), true);
-    };
-    DH.forEach((dh, k) => {
-      const at = (s2: number): XY => [dh.o[0] + dh.t[0] * (s2 + dh.w / 2), dh.o[1] + dh.t[1] * (s2 + dh.w / 2)], c = toSvg(at(dh.s)), on = k === selDoor;
-      const dot = el('circle', { cx: c[0], cy: c[1], r: on ? 1.5 : 1.1, fill: on ? '#0a84ff' : 'rgba(10,132,255,.35)', stroke: '#fff', 'stroke-width': 0.3, 'data-door': k, style: 'cursor:ew-resize' });
-      dot.addEventListener('click', e => e.stopPropagation());
-      dot.addEventListener('pointerdown', e => {
-        e.stopPropagation(); e.preventDefault(); selDoor = k; selWall = -1; const s0 = toPlan(e); let s2 = dh.s, moved = false; dot.setPointerCapture(e.pointerId);
-        const mvD = (ev: PointerEvent) => { const p = toPlan(ev), dd = (p[0] - s0[0]) * dh.t[0] + (p[1] - s0[1]) * dh.t[1]; if (Math.abs(dd) > 0.04) moved = true; s2 = Math.max(0.05, Math.min(dh.len - dh.w - 0.05, Math.round((dh.s + dd) / 0.05) * 0.05)); const q2 = toSvg(at(s2)); dot.setAttribute('cx', String(q2[0])); dot.setAttribute('cy', String(q2[1])); };
-        const up = () => { dot.removeEventListener('pointermove', mvD); dot.removeEventListener('pointerup', up); if (moved) putDoor(dh, s2); else render(); };
-        dot.addEventListener('pointermove', mvD); dot.addEventListener('pointerup', up);
-      });
-      g.append(dot);
-    });
-    doorKey = key => {
-      const dh = DH[selDoor]; if (!dh) return;
-      if (key === 'Tab') { selDoor = (selDoor + 1) % DH.length; render(); return; }
-      if (key === ' ') { const st = [[1, 0], [1, 1], [-1, 1], [-1, 0]], j = st.findIndex(x => x[0] === dh.side && x[1] === dh.hinge), nx = st[(j + 1) % 4]; putDoor(dh, dh.s, nx[0], nx[1]); return; }
-      putDoor(dh, dh.s + (key === 'ArrowUp' || key === 'ArrowRight' ? 0.1 : -0.1));
-    };
-    wallKey = dir => { const h = H[selWall]; if (!h) return; commit(h, Math.round((h.d0 + dir * 0.1) * 10) / 10); };
-    wallTab = () => { selWall = (selWall + 1) % H.length; render(); };
-  }
-  /**
-   * c79 (11.11, egasi: «koridor eni juda tor»): ShNQ 2.08.01-24, 40-band — dahliz va yoʻlaklar sof eni, haqiqiy / talab.
-   * Holat: qizil — meʼyordan kam; sariq — meʼyorda, lekin tor (yashash xonalariga yoʻlak < 1,3 m, yordamchiga < 1,1 m — ANDOZA); yashil — yaxshi.
-   */
-  function pass40Cell(kind: 'dahliz' | 'live' | 'aux', w: number | null): HTMLElement {
-    if (w == null) return h('span', { class: 't-small' }, '—');
-    const st = pass40State(kind, w, PASS40);
-    return h('span', { class: 'chip p40', 'data-s': st, title: st === 'review' ? tr('tor, lekin meʼyorda') : '' }, `${fmt(w, 2)} m`);
-  }
-  function pass40Box(I: AptInterior): HTMLElement {
-    const v = pass40(I), row = (kind: 'dahliz' | 'live' | 'aux', label: string, req: number) =>
-      h('div', { class: 'li', 'data-p40': kind }, h('span', { class: 'k' }, tr(label), h('span', { class: 'sub' }, tfm('meʼyor ≥ ${n} m', { n: fmt(req, 1) }))), h('span', { class: 'v' }, pass40Cell(kind, v[kind])));
-    const tight = v.live != null && pass40State('live', v.live, PASS40) === 'review';
-    return h('div', { class: 'col p40box', id: 'albIn40', style: 'gap:4px' },
-      h('div', { class: 'glabel' }, h('span', {}, tr('Dahliz va yoʻlaklar eni (sof)')), h('span', { class: 'num' }, PASS40.src)),
-      h('div', { class: 'group' }, row('dahliz', 'dahliz', PASS40.dahliz), row('live', 'yoʻlak — yashash xonalariga', PASS40.live), row('aux', 'yoʻlak — yordamchi xonalarga', PASS40.aux)),
-      tight ? h('div', { class: 't-small p40hint' }, tr('Yoʻlak tor, lekin meʼyorda: xona chuqurligi meʼyoriy minimumga yetgan (ANDOZA: 1,3 m).')) : '');
-  }
-  /** c79: qavat boʻyicha — har kvartira: dahliz / yoʻlak / yordamchi yoʻlak sof eni (40-band) */
-  function pass40Table(V: RulePlan, mods: Parameters<typeof aptInterior>[1], pick: boolean): HTMLElement | '' {
-    const rows = V.apts.map((a, i) => ({ a, i, I: a.mods.length ? aptInterior(a, mods) : null })).filter(r => r.I);
-    if (!rows.length) return '';
-    const head = h('div', { class: 'p40r p40h' }, h('span', {}, tr('Kvartira')), h('span', {}, tr('dahliz')), h('span', {}, tr('yoʻlak')), h('span', {}, tr('yordamchi')));
-    return h('div', { class: 'col', id: 'albPass40', style: 'gap:4px' },
-      h('div', { class: 'glabel' }, h('span', {}, tr('Dahliz va yoʻlaklar eni (sof)')), h('span', { class: 'num' }, PASS40.src)),
-      h('div', { class: 'group p40t' }, head, ...rows.map(({ a, i, I }) => { const v = pass40(I!); return h('div', { class: 'p40r', 'data-apt40': i, ...(pick ? { role: 'button', tabindex: 0, 'aria-pressed': sel.length === 1 && sel[0] === i, title: tr('Kvartirani tanlash'), onclick: () => { sel = [i]; selRoom = -1; render(); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { sel = [i]; selRoom = -1; render(); } } } : {}) }, h('span', { class: 'num' }, `${a.rooms}x · ${fmt(a.area * 0.85, 1)} m²`), pass40Cell('dahliz', v.dahliz), pass40Cell('live', v.live), pass40Cell('aux', v.aux)); })),
-      h('div', { class: 't-small' }, tfm('meʼyor: dahliz ≥ ${a} m, yoʻlak ≥ ${b} m, yordamchi ≥ ${c} m', { a: fmt(PASS40.dahliz, 1), b: fmt(PASS40.live, 1), c: fmt(PASS40.aux, 1) })));
-  }
-  /**
-   * V2 (egasi, 31.10): tanlangan kvartiraning ichki rejasini qoʻlda sozlash — umumiy xona qaysi tomonda, uning devorini 0,3 m ga
-   * surish (derazani kesmaydi), master-blok (avto / ha / yoʻq), hoʻl xonalar eshigi surma. Barcha turar qavatlarga qoʻllanadi.
-   */
-  function innerBox(P: RulePlan, i: number, btn: (id: string, t: string, on: () => void, dis?: boolean, title?: string) => HTMLElement): HTMLElement {
-    const a = P.apts[i], iv = a.inner ?? {}, I0 = aptInterior(a, secOf().layout.mods), has = !!I0;
-    if (!has) return h('div', { class: 'note', id: 'albInNone' }, tr('Bu kvartira shakli uchun ichki reja hali yoʻq (burchak yoki ikki fasadli) — sxema koʻrsatiladi.'));
-    const dK = iv.dK ?? 0, mods = secOf().layout.mods, sig = (x: ReturnType<typeof aptInterior>) => JSON.stringify(x?.rooms.map(q => q.ring));
-    // eshik koridor kesmasiga bogʻliq: baʼzi kvartiralarda faqat bitta tomon mumkin — tugma oʻchiq
-    const canFlip = sig(aptInterior({ ...a, inner: { ...iv, flip: !iv.flip } }, mods)) !== sig(aptInterior(a, mods));
-    return h('div', { class: 'col', id: 'albInner', style: 'gap:6px' },
-      h('div', { class: 'glabel' }, h('span', {}, tr('Ichki reja')), dK ? h('span', { class: 'num' }, `${tr('umumiy xona')} ${dK > 0 ? '+' : ''}${fmt(dK, 1)} m`) : ''),
-      // 04.11: shu kvartira rejasining meʼyor buzilishlari (ShNQ 2.08.01-24, SanQvaN 0102-25; ANDOZA — meʼyorda yoʻq, aqlga sigʻadigan chegara)
-      DEV && I0?.norm?.length ? h('div', { class: 'note warn', id: 'albInNorm' }, h('b', {}, tr('Meʼyorga mos emas')), ...I0.norm.map(t => h('div', { class: 't-small' }, tr(t)))) : '',
-      DEV && I0 ? pass40Box(I0) : '',
-      h('div', { class: 'row2' }, btn('albInFlip', 'Tomonni almashtirish', () => apply(editInner(P, i, { flip: !iv.flip, mv: undefined, dr: undefined, rk: undefined }), true), !canFlip, canFlip ? 'Umumiy xona — boshqa tomonga' : 'Kirish eshigi joyi faqat shu tomonga imkon beradi'), btn('albInSlide', iv.slide ? 'Oddiy eshiklar' : 'Surma eshiklar', () => apply(editInner(P, i, { slide: !iv.slide }), true))),
-      h('div', { class: 't-small', id: 'albWallHint', title: tr('Devorni sichqoncha bilan suring — 0,1 m qadam, modul chegarasiga tortiladi; tanlangan devor: strelkalar ±0,1 m, Tab — keyingisi, Esc — chiqish.') }, tr('Devor va eshiklar: sudrang; oʻlchamni bosib aniq qiymat yozing; xonani bosing — turi; eshik tanlansa Space — ochilish tomoni.')),
-      iv.mv?.length || iv.dr?.length || iv.rk?.length ? btn('albWallReset', 'Devorlarni asliga qaytarish', () => apply(editInner(P, i, { mv: undefined, dr: undefined, rk: undefined }), true)) : '',
-      h('div', { class: 't-small' }, tr('Umumiy xona devori')),
-      h('div', { class: 'row2' }, btn('albInKm', '−0,3 m', () => apply(editInner(P, i, { dK: Math.round((dK - 0.3) * 10) / 10 }), true), dK <= -1.5, 'Umumiy xona devori 0,3 m ga (derazani kesmasa)'), btn('albInKp', '+0,3 m', () => apply(editInner(P, i, { dK: Math.round((dK + 0.3) * 10) / 10 }), true), dK >= 1.5, 'Umumiy xona devori 0,3 m ga (derazani kesmasa)')),
-      a.rooms >= 2 ? h('div', { class: 'seg sm', id: 'albInMaster', role: 'group', 'aria-label': tr('Asosiy yotoq bloki') }, ...([[undefined, 'Asosiy yotoq: avto'], [true, 'Asosiy yotoq: ha'], [false, 'Asosiy yotoq: yoʻq']] as const).map(([v, t]) => h('button', { 'aria-pressed': iv.master === v, onclick: () => apply(editInner(P, i, { master: v }), true) }, tr(t)))) : '');
   }
   /** V5: derazalar ustida soat belgisi va ramziy «quyosh dogʻi» (xona ichiga, uzunligi soatga mutanosib — sxema, nur yoʻnalishi emas) */
   function insolOverlay(svg: SVGSVGElement, toSvg: (p: XY) => [number, number], pl: SecPlan, V: RulePlan, apts: AptInsol[]): void {
@@ -476,9 +317,11 @@ export function openAlbum(o: AlbumOpts): void {
   function computeVars(): void {
     const pl = secOf();
     try { vars = withPN(pl.ns, () => planVariants(pl.ring, pl.layout.mods, varMix, varSize, pl.court ?? null, 4, pl.grid?.joints ?? [], pl.grid ? { system: pl.grid.system, seismic: pl.grid.seismic } : undefined)); } catch { vars = []; }
+    vars = fitVariants(pl, vars, varSize);   // 22.12: pogʻonali bino — joriy zina-lift joyida qoladi
     varSel = -1;
   }
   function renderVars(pl: SecPlan, si: number): void {
+    const vf = atFloor(pl, floor) === pl ? floor : typFloor(pl);   // variantlar — asosiy qavat rejasi, yuqori pogʻona ochiq turgan boʻlsa ham
     const cur = planOf(pl), list: { id: string; title: string; sub: string; plan: RulePlan; cur: boolean; best: boolean; dev: number }[] = [];
     const want = varMix.reduce((t, v) => t + v, 0) || 1, wantN = varMix.map(v => v / want);
     const devOf = (p: RulePlan) => planMix(p).reduce((t, v, i) => t + Math.abs(v - (wantN[i] ?? 0)), 0) / 2;
@@ -494,7 +337,7 @@ export function openAlbum(o: AlbumOpts): void {
         h('div', { class: 'seg sm', role: 'group' }, ...(['S', 'M', 'L'] as const).map(z => h('button', { 'aria-pressed': varSize === z, 'data-vsize': z, onclick: () => { varSize = z; computeVars(); render(); } }, z))),
         h('button', { class: 'btn btn-primary btn-sm', id: 'albVarsGo', onclick: () => { computeVars(); render(); } }, tr('Variantlarni yangilash'))));
     const cards = list.map((x, i) => {
-      const res = floorPlanSvg(pl, { scale: 200, dims: false, title: '', floor, ...o.opt(pl), plan: x.plan, bare: true, furn: false });
+      const res = floorPlanSvg(pl, { scale: 200, lab: 0.85, dims: false, title: '', floor: vf, ...o.opt(pl), plan: x.plan, bare: true });
       const k = [1, 2, 3, 4].map(n => x.plan.apts.filter(a => Math.min(4, a.rooms) === n).length), n = x.plan.apts.length || 1;
       const area = x.plan.apts.reduce((t, a) => t + a.area * 0.85, 0), eff = x.plan.apts.reduce((t, a) => t + a.area, 0) / (Math.abs(pl.ring.reduce((s2, p, j) => { const q = pl.ring[(j + 1) % pl.ring.length]; return s2 + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2 || 1);
       const bad = planChecks(x.plan, (pl.z0 + pl.f1 - 1) * o.fh, pl.layout.mods).filter(c => c.ok === false).length;
@@ -510,7 +353,7 @@ export function openAlbum(o: AlbumOpts): void {
         h('span', { class: 'spacer' }),
         h('div', { class: 'row', style: 'gap:6px' },
           h('button', { class: `btn btn-sm ${x.cur ? '' : 'btn-primary'}`, 'data-var-apply': x.id, disabled: x.cur, onclick: (e: Event) => { e.stopPropagation(); (hist.get(bid) ?? hist.set(bid, []).get(bid)!).push(planOf(pl)); work.set(bid, x.plan); dirty.add(bid); view = 'reja'; sel = []; msg = ''; render(); } }, tr('Qoʻllash')),
-          h('button', { class: 'btn btn-sm', onclick: (e: Event) => { e.stopPropagation(); o.download(`${o.docName}_bino${si + 1}_variant${x.id}.svg`, floorPlanSvg(pl, { scale: 200, dims: true, title: `${o.name(pl, si)} · ${x.id}`, floor, ...o.opt(pl), plan: x.plan }).svg, 'image/svg+xml'); } }, 'SVG')));
+          h('button', { class: 'btn btn-sm', onclick: (e: Event) => { e.stopPropagation(); o.download(`${o.docName}_bino${si + 1}_variant${x.id}.svg`, floorPlanSvg(pl, { scale: 200, dims: true, title: `${o.name(pl, si)} · ${x.id}`, floor: vf, ...o.opt(pl), plan: x.plan }).svg, 'image/svg+xml'); } }, 'SVG')));
     });
     varsBox.replaceChildren(head, h('div', { class: 'alb-vars-grid' }, ...cards), vars && !vars.length ? h('div', { class: 'note warn' }, tr('Generator boshqa variant topa olmadi — aralashmani oʻzgartirib qayta urinib koʻring.')) : '');
   }

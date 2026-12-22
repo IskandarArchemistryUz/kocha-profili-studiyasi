@@ -24,6 +24,14 @@ describe('aptPicks', () => {
     const ps = Array.from({ length: 10 }, (_, i) => plan(rect(i * 100, 0, 40 + i * 3, 15), 9));
     expect(new Set(aptPicks(ps, 3).map(x => x.bi)).size).toBe(3);
   });
+  it('22.12: pogʻonali bino — har yuqori pogʻona alohida varaq (3 tagacha, kvartirasizi kirmaydi)', () => {
+    const up = (f0: number, f1: number, n = 2) => ({ f0, f1, ring: rect(0, 0, 40, 12), layout: { mods: [], apts: Array.from({ length: n }, () => ({ rooms: 1 })) } });
+    const one = { ...plan(rect(0, 0, 60, 15), 9), up: [up(5, 9)] } as unknown as SecPlan, p = aptPicks([one]);
+    expect(p.map(x => [x.kind, x.gi])).toEqual([['first', 0], ['typical', 1], ['upper', 2]]);
+    // kaskad: eng koʻp qavatli uch pogʻona, qavat tartibida; tomdagi kvartirasiz qavat yoʻq
+    const kas = { ...plan(rect(0, 0, 60, 15), 16), up: [up(5, 6), up(6, 9), up(9, 10), up(10, 13), up(13, 15), up(15, 16, 0)] } as unknown as SecPlan;
+    expect(aptPicks([kas]).filter(x => x.kind === 'upper').map(x => x.gi)).toEqual([3, 5, 6]);
+  });
 });
 
 describe('houseTypes', () => {

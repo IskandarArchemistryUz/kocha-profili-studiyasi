@@ -12,7 +12,7 @@ import { MTM_M2, SCHOOL_M2, uaSchoolPer } from './mtmrule';
 import { projNorm } from './projnorm';
 import { landBalance, type LandBalance } from './limits';
 import { useDef, resShare } from './uses';
-import { planApartments } from './apartments';
+import { planApartments, floorParts } from './apartments';
 import { jobsFrom } from './jobs';
 import { tieredGfa } from './tiers';
 import { landscape, greenBalance, yardHard, PLAY_NORM, UA_PLAY_NORM, soilOf, SOIL_RHO } from './landscape';
@@ -209,10 +209,10 @@ export function derive(doc: Project): Derived {
   greenRoof = doc.buildings.reduce((t, b) => t + (freeOf.get(b.id) ?? 0) * roofUseOf(b).green, 0);
   const pv = { kwp: pvRows.reduce((t, r) => t + r.kwp, 0), mwh: pvRows.reduce((t, r) => t + r.mwh, 0), panel: pvRows.reduce((t, r) => t + r.panel, 0), rows: pvRows };
   const houses = doc.buildings.filter(b => homes.has(b.id) && useDef(b.use).res > 0).length;
-  const fromPlan = plans.reduce((t, p) => t + p.layout.apts.length * (p.f1 - p.f0), 0) + houses;
+  const parts = plans.flatMap(floorParts), fromPlan = parts.reduce((t, p) => t + p.layout.apts.length * (p.f1 - p.f0), 0) + houses;
   const aptSource: 'sxema' | 'taxmin' = fromPlan > 0 ? 'sxema' : 'taxmin';
   const aptByRooms: Record<number, number> = {}, resByFloors: Record<number, number> = {};
-  for (const p of plans) for (const a of p.layout.apts) aptByRooms[a.rooms] = (aptByRooms[a.rooms] ?? 0) + (p.f1 - p.f0);
+  for (const p of parts) for (const a of p.layout.apts) aptByRooms[a.rooms] = (aptByRooms[a.rooms] ?? 0) + (p.f1 - p.f0);
   for (const b of doc.buildings) if (useDef(b.use).res > 0) resByFloors[b.floors] = (resByFloors[b.floors] ?? 0) + 1;
   const apartments = fromPlan > 0 ? fromPlan : s.aptNet > 0 ? resNet / s.aptNet : 0;
   // Ukraina: xonadonlar × 2,5 kishi — ДБН Б.2.2-12:2019, п. 6.1.5 va 6.1.15 (bitta xonadon — bitta oila)
