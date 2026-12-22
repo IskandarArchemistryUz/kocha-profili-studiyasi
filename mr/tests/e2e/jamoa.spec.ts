@@ -91,9 +91,6 @@ test('Jamoa: egasi rejaga izoh qoʻyadi va daha biriktiradi → izohchi javob yo
   await page.locator('#tmClose').click();
   await expect(page.locator('#tmPins')).toHaveCount(0);   // panel yopilsa nuqtalar ham ketadi
 
-  // egasining kutayotgan saqlashi bulutga yetib boradi: aks holda u izohchi loyihani ochayotgan paytda tushib, unda «Bulutda yangiroq nusxa bor» oynasi
-  // chiqadi va keyingi bosishlarni toʻsadi (sekin mashinada shunday boʻlardi)
-  await page.evaluate(async () => { const ed = (window as any).__mr; await ed.saver.flush(); await ed.cloud.flush(); });
   /* izohchi */
   const base = new URL('.', page.url()).href;
   const c2 = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 } });
