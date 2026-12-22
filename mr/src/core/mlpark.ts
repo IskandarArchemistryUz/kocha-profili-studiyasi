@@ -34,7 +34,7 @@
  *
  * Reja (mahalliy u — bino uzunligi, v — eni): [pandus tasmasi 7,5 m: ikki yoʻnalish 3,5 + 3,5 + ajratgich 0,5] [yoʻlak 6] [joylar 5,3],
  * keyin ikki tomonlama qatorlar [joylar 5,3][yoʻlak 6][joylar 5,3]; ikki uchida koʻndalang yoʻlak 6 m (qatorlar yoʻlaklarini ulaydi).
- * Pandus tasmasining pandusdan boshqa qismida — joylar (yoʻlakka tutash 5,5 m). Pandus barcha qavatlarda bir joyda (ustma-ust).
+ * Pandus barcha qavatlarda bir joyda (ustma-ust): ikki uchi ham yoʻlakka ochiq (22.12). Tasmaning qolgan qismida — tugun va joylar (yoʻlakka tutash 5,5 m).
  */
 import type { XY } from './geo';
 import { pnUA } from './plannorm';
@@ -153,9 +153,11 @@ function floorPlan(L: number, W: number, nb: number, rl: number, minCores = 2): 
   const ra = u0, rb = u0 + rl;   // pandus — birinchi koʻndalang yoʻlakdan keyin
   ramps.push([ra, 0, rb, ML.lane], [ra, ML.lane + ML.sep, rb, rw]);
   const row = (v0: number, from: number, to: number, skip: (u: number) => boolean) => { for (let u = from; u + sw <= to + 1e-6; u += sw) if (!skip(u)) stalls.push([u, v0, u + sw, v0 + sl]); };
-  // 1-qator: pandus tasmasi (pandusdan keyin — joylar, yoʻlakka tutash), 2-yadro tuguni pandusdan keyin
-  const c1: [number, number, number, number] = [rb, rw - sl, rb + ML.coreStalls * sw, rw]; cores.push(c1);
-  row(rw - sl, rb + ML.coreStalls * sw, u1, () => false);
+  // 22.12: pandusning yuqori uchi — yoʻlak: pastdan chiqqan mashina qavat yoʻlagiga chiqadi va keyingi pandus boshiga qaytadi (avval tugun bilan yopiq edi)
+  const rc = rb + A; aisles.push([rb, 0, rc, rw]);
+  // 1-qator: pandus tasmasi (oʻtish yoʻlagidan keyin — tugun va joylar, yoʻlakka tutash)
+  const c1: [number, number, number, number] = [rc, rw - sl, rc + ML.coreStalls * sw, rw]; cores.push(c1);
+  row(rw - sl, rc + ML.coreStalls * sw, u1, () => false);
   aisles.push([u0, rw, u1, rw + A]);
   let v = rw + A;
   row(v, u0, u1, () => false); v += sl;
