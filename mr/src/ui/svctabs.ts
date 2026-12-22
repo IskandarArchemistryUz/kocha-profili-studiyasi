@@ -33,7 +33,7 @@ function css(): void { if (cssOn || typeof document === 'undefined') return; css
 export function svcTabs(tabs: SvcTab[]): HTMLElement {
   css();
   return h('div', { class: 'svctabs', id: 'svcTabs', role: 'group', 'aria-label': tr('Shu loyihada boshqa xizmat') }, ...tabs.map(t => {
-    const m = SVC_TABS[t.id], b = h('button', { class: 'svctab', type: 'button', id: `svcTab-${t.id}`, 'data-svc': t.id, style: `--c:${m.color}`, title: `${tr(m.label)} — ${tr(m.note)}`, 'aria-label': tr(m.label), onclick: (e: Event) => t.go(e.currentTarget as Element) });
+    const m = SVC_TABS[t.id], b = h('button', { class: 'svctab', type: 'button', id: `svcTab-${t.id}`, 'data-svc': t.id, 'data-svctab': t.id, style: `--c:${m.color}`, title: `${tr(m.label)} — ${tr(m.note)}`, 'aria-label': tr(m.label), onclick: (e: Event) => t.go(e.currentTarget as Element) });
     b.innerHTML = `<svg viewBox="0 0 64 60" aria-hidden="true">${m.ic}</svg>`;
     return b;
   }));

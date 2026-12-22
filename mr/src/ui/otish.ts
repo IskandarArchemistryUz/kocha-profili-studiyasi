@@ -4,6 +4,7 @@
  * - kirish: ochilgan sahifada xizmat foni va jonli naqsh bir lahza koʻrinib soʻnadi.
  * Animatsiya faqat oʻtishda (egasi: «ishga xalaqit bermasin»); «harakatni kamaytirish»da — yoʻq.
  */
+import { isDesktop, openSvc, type DeskSvc } from './desktop';
 import './naqsh/naqsh.css';
 import { SRC, NAQSH, type NaqshId } from './backdrop';
 import { kolba } from './kolba';
@@ -42,6 +43,8 @@ function layer(id: OtId, cls: 'out' | 'in'): HTMLElement {
 
 /** Xizmatga oʻtish: from — bosilgan element (kengayish shu joydan). href — '#...' boʻlsa sahifa ichida (qatlam oʻzi soʻnadi). */
 export function otishTo(id: OtId, href: string, from?: Element | null): void {
+  // 19.12 (desktop ilova): har xizmat oʻz oynasida — joriy oyna joyida qoladi, oʻtish pardasi kerak emas
+  if (isDesktop() && !href.startsWith('#')) { openSvc(id as DeskSvc, href); return; }
   if (reduced()) { location.href = href; return; }
   const r = from?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
   const el = layer(id, 'out');
