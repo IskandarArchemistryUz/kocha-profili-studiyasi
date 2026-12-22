@@ -10946,5 +10946,21 @@
 "Namuna (P): mualliflik nazorati ≈ qurilishning 0,5 % i; texnik nazorat foizi topilmadi — kompaniya kiritadi": "Örnek (P): müellif denetimi ≈ inşaatın %0,5’i; teknik denetim yüzdesi bulunamadı — şirket girer",
 "ДБН Б.2.2-12:2019, п. 14.9.2: rekonstruksiyada quyosh tushish vaqti 0,5 soatga qisqaradi — generator 22 martda 2,5 emas, 2 soatni tekshiradi. Binolar orasi va yongʻinga qarshi masofalar qisqarmaydi.": "ДБН Б.2.2-12:2019, п. 14.9.2: yeniden yapımda gereken güneşlenme 0,5 saat kısalır — üretici 22 Mart’ta 2,5 yerine 2 saati denetler. Binalar arası mesafeler ve yangın mesafeleri kısalmaz.",
 "Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (ДБН Б.2.2-12:2019, табл. 15.2)": "Yangın dayanım derecesi — yangın güvenlik mesafesi için (ДБН Б.2.2-12:2019, табл. 15.2)",
-"Joy 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)": "Yer 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)"
+"Joy 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)": "Yer 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)",
+"Uchastka Toshkent shahri chegarasiga tutash": "Parsel Taşkent şehir sınırına bitişik",
+"Toshkent shahri chegarasigacha ${a} km": "Taşkent şehir sınırına ${a} km",
+"Joylashuv (OpenStreetMap)": "Konum (OpenStreetMap)",
+"Bosh rejaga mos: uchastkaning ${b} % i «${a}», strategiya «${c}»": "Ana plana uygun: parselin ${b} %'i «${a}», strateji «${c}»",
+"Havo elektr liniyasi kabelga oʻtkazilsa, ${a} ga yer muhofaza zonasidan boʻshaydi": "Havai enerji hattı kabloya alınırsa koruma bölgesinden ${a} ha arazi boşalır",
+"ShNQ 2.07.01-23, 253-band; VMQ № 1050, 14-band": "ShNQ 2.07.01-23, md. 253; BK 1050 sayılı karar, md. 14",
+"Tushum: sotiladigan maydon oshadi; smeta: kabel tarmogʻi": "Hasılat: satılabilir alan artar; keşif: kablo şebekesi",
+"Bosh rejada uchastka ichida maktab (${a} ga) va bogʻcha (${b} ga) uchun yer ajratilgan": "Ana plan parselde okul (${a} ha) ve anaokulu (${b} ha) için yer ayırıyor",
+"Bosh rejada uchastka ichida «${n}» uchun yer ajratilgan (${a} ga)": "Ana plan parselde «${n}» için yer ayırıyor (${a} ha)",
+"Uy-joy fondi zichligi ${a} m²/ga: meʼyordagi yuqori chegaraning ${b} % i ishlatilgan": "Konut stoku yoğunluğu ${a} m²/ha: normdaki üst sınırın ${b} %'i kullanılmış",
+"Tushum: sotiladigan maydon": "Hasılat: satılabilir alan",
+"Uy-joy fondi zichligi ${a} m²/ga, meʼyor ${b} m²/ga gacha ruxsat beradi: zaxira ≈ ${c} ming m²": "Konut stoku yoğunluğu ${a} m²/ha, norm ${b} m²/ha'ya kadar izin veriyor: rezerv ≈ ${c} bin m²",
+"Navbatlab qurish: eng katta mablagʻ ehtiyoji ${a} mlrd soʻm, tushumning ${b} % i": "Etaplı inşaat: en yüksek finansman ihtiyacı ${a} mlr UZS, hasılatın ${b} %'i",
+"Narx oʻsishi: yangi uylarda kvartira bir yilda soʻmda 6,2 %, dollarda 12 % qimmatlashdi (2026-yil iyun), viloyatlarda Toshkentdagidan tezroq": "Fiyat artışı: yeni konutlarda daireler bir yılda UZS bazında % 6,2, dolar bazında % 12 pahalandı (Haziran 2026), illerde Taşkent’ten daha hızlı",
+"Markaziy bank: koʻchmas mulk bozori tahlili, 2026-yil II chorak": "Özbekistan Merkez Bankası: gayrimenkul piyasası analizi, 2026 2. çeyrek",
+"Talab maʼlumoti faqat Toshkent shahri uchun bor: uchastka joylashgan hududda sotuv surʼati tekshirilmagan": "Talep verisi yalnızca Taşkent şehri için var: parselin bulunduğu bölgede satış hızı kontrol edilmedi"
 }

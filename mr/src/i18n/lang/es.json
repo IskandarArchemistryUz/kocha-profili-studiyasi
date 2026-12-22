@@ -10946,5 +10946,21 @@
 "Namuna (P): mualliflik nazorati ≈ qurilishning 0,5 % i; texnik nazorat foizi topilmadi — kompaniya kiritadi": "Muestra (P): supervisión del proyectista ≈ 0,5 % de la construcción; no se encontró el porcentaje de la dirección de obra — lo introduce la empresa",
 "ДБН Б.2.2-12:2019, п. 14.9.2: rekonstruksiyada quyosh tushish vaqti 0,5 soatga qisqaradi — generator 22 martda 2,5 emas, 2 soatni tekshiradi. Binolar orasi va yongʻinga qarshi masofalar qisqarmaydi.": "ДБН Б.2.2-12:2019, п. 14.9.2: en reconstrucción el asoleamiento exigido se reduce 0,5 h — el generador comprueba 2 h en lugar de 2,5 h el 22 de marzo. Las distancias entre edificios y contra incendios no se reducen.",
 "Olovbardoshlik darajasi — yongʻinga qarshi masofa uchun (ДБН Б.2.2-12:2019, табл. 15.2)": "Grado de resistencia al fuego — para la distancia contra incendios (ДБН Б.2.2-12:2019, табл. 15.2)",
-"Joy 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)": "Plaza 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)"
+"Joy 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)": "Plaza 2,5 × 5,5 m (ДБН В.2.3-15:2007: ≥ 2,5 × 5,3 m)",
+"Uchastka Toshkent shahri chegarasiga tutash": "La parcela linda con el límite de la ciudad de Taskent",
+"Toshkent shahri chegarasigacha ${a} km": "${a} km hasta el límite de la ciudad de Taskent",
+"Joylashuv (OpenStreetMap)": "Ubicación (OpenStreetMap)",
+"Bosh rejaga mos: uchastkaning ${b} % i «${a}», strategiya «${c}»": "Conforme al plan general: ${b} % de la parcela es «${a}», estrategia «${c}»",
+"Havo elektr liniyasi kabelga oʻtkazilsa, ${a} ga yer muhofaza zonasidan boʻshaydi": "Si la línea eléctrica aérea se soterra, se liberan ${a} ha de la zona de protección",
+"ShNQ 2.07.01-23, 253-band; VMQ № 1050, 14-band": "ShNQ 2.07.01-23, apdo. 253; Resolución del CM n.º 1050, apdo. 14",
+"Tushum: sotiladigan maydon oshadi; smeta: kabel tarmogʻi": "Ingresos: más superficie vendible; presupuesto: red de cable",
+"Bosh rejada uchastka ichida maktab (${a} ga) va bogʻcha (${b} ga) uchun yer ajratilgan": "El plan general reserva suelo en la parcela para una escuela (${a} ha) y un jardín infantil (${b} ha)",
+"Bosh rejada uchastka ichida «${n}» uchun yer ajratilgan (${a} ga)": "El plan general reserva suelo en la parcela para «${n}» (${a} ha)",
+"Uy-joy fondi zichligi ${a} m²/ga: meʼyordagi yuqori chegaraning ${b} % i ishlatilgan": "Densidad del parque de viviendas ${a} m²/ha: se aprovecha el ${b} % del límite superior de la norma",
+"Tushum: sotiladigan maydon": "Ingresos: superficie vendible",
+"Uy-joy fondi zichligi ${a} m²/ga, meʼyor ${b} m²/ga gacha ruxsat beradi: zaxira ≈ ${c} ming m²": "Densidad del parque de viviendas ${a} m²/ha; la norma permite hasta ${b} m²/ha: reserva ≈ ${c} mil m²",
+"Navbatlab qurish: eng katta mablagʻ ehtiyoji ${a} mlrd soʻm, tushumning ${b} % i": "Construcción por fases: necesidad máxima de fondos ${a} mil mill. UZS, ${b} % de los ingresos",
+"Narx oʻsishi: yangi uylarda kvartira bir yilda soʻmda 6,2 %, dollarda 12 % qimmatlashdi (2026-yil iyun), viloyatlarda Toshkentdagidan tezroq": "Crecimiento de precios: los pisos de obra nueva subieron en un año 6,2 % en UZS y 12 % en dólares (junio de 2026), más rápido en las regiones que en Taskent",
+"Markaziy bank: koʻchmas mulk bozori tahlili, 2026-yil II chorak": "Banco Central de Uzbekistán: análisis del mercado inmobiliario, 2.º trimestre de 2026",
+"Talab maʼlumoti faqat Toshkent shahri uchun bor: uchastka joylashgan hududda sotuv surʼati tekshirilmagan": "Solo hay datos de demanda para la ciudad de Taskent: no se ha comprobado el ritmo de ventas en la zona de la parcela"
 }

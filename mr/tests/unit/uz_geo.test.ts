@@ -48,7 +48,7 @@ describe('Oʻzbekiston chegaralari — bitta topologiya', () => {
   });
   it('tayanch nuqtalar oʻz tumani va viloyatida', () => {
     const P: [string, number, number, string, string][] = [
-      ['Keles yonidagi uchastka', 41.3861, 69.2048, 'Toshkent tumani', 'Toshkent viloyati'], ['Yunusobod', 41.3667, 69.289, 'Yunusobod tumani', 'Toshkent shahri'], ['Chilonzor', 41.275, 69.204, 'Chilonzor tumani', 'Toshkent shahri'],
+      ['Keles shahri', 41.4025, 69.205, 'Toshkent tumani', 'Toshkent viloyati'], ['Yunusobod', 41.3667, 69.289, 'Yunusobod tumani', 'Toshkent shahri'], ['Chilonzor', 41.275, 69.204, 'Chilonzor tumani', 'Toshkent shahri'],
       ['Yangi Toshkent', 41.26, 69.46, 'Yangi Toshkent tumani', 'Toshkent shahri'], ['Chirchiq', 41.4689, 69.5822, 'Chirchiq shahri', 'Toshkent viloyati'], ['Registon', 39.6547, 66.9758, 'Samarqand shahri', 'Samarqand viloyati'],
       ['Ark', 39.7776, 64.4107, 'Buxoro shahri', 'Buxoro viloyati'], ['Ichan qalʼa', 41.3783, 60.3639, 'Xiva shahri', 'Xorazm viloyati'], ['Termiz', 37.2242, 67.2783, 'Termiz shahri', 'Surxondaryo viloyati'],
       ['Namangan', 40.9983, 71.6726, 'Namangan shahri', 'Namangan viloyati'], ['Fargʻona', 40.3864, 71.7864, 'Fargʻona shahri', 'Fargʻona viloyati'], ['Moʻynoq', 43.7683, 59.0214, 'Moʻynoq tumani', 'Qoraqalpogʻiston Respublikasi']];
@@ -61,10 +61,10 @@ describe('Albom: «Hudud va iqlim» sahifasi', () => {
   /** oyna ichidagi yoʻllar soni va sahifadagi yozuvlar */
   const texts = (s: string) => [...s.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)" font-size="([\d.]+)"[^>]*?(text-anchor="(\w+)")?[^>]*>([^<]+)<\/text>/g)].map(m => m[6].replace(/&amp;/g, '&'));
   it('Toshkent tumanidagi uchastka: uchta oyna — davlat, viloyat, tuman; Toshkent shahri va tuman nomi yozilgan', () => {
-    const d = 0.006, s = page(41.3861, 69.2048, [[[69.2048 - d, 41.3861 - d], [69.2048 + d, 41.3861 - d], [69.2048 + d, 41.3861 + d], [69.2048 - d, 41.3861 + d]]], 69.2), t = texts(s);
+    const d = 0.006, la = 41.4025, lo = 69.205, s = page(la, lo, [[[lo - d, la - d], [lo + d, la - d], [lo + d, la + d], [lo - d, la + d]]], 50.4), t = texts(s);
     expect(s).not.toMatch(/NaN|undefined|Infinity/);
     expect((s.match(/<clipPath /g) ?? []).length).toBe(3);
-    for (const x of ['Oʻzbekiston Respublikasi', 'Toshkent viloyati', 'Toshkent tumani', 'Uchastka, 69,2 ga']) expect(t, x).toContain(x);
+    for (const x of ['Oʻzbekiston Respublikasi', 'Toshkent viloyati', 'Toshkent tumani', 'Uchastka, 50,4 ga']) expect(t, x).toContain(x);
     expect(t.some(x => x.includes('Toshkent shahri')), 'viloyat ichidagi shahar nomi').toBe(true);
     expect(t.filter(x => /^M 1:[\d\s\u00a0]+000$/.test(x)).length).toBe(3);   // har oynaning oʻz masshtabi
   });
@@ -72,7 +72,7 @@ describe('Albom: «Hudud va iqlim» sahifasi', () => {
     for (const [la, lo] of [[40.7821, 72.3442], [39.7776, 64.4107], [42.4531, 59.6103], [37.2242, 67.2783], [43.7683, 59.0214], [41.26, 69.46]]) { const s = page(la, lo); expect(s).not.toMatch(/NaN|undefined|Infinity/); expect((s.match(/<clipPath /g) ?? []).length).toBe(3); }
     for (const [la, lo] of [[50.45, 30.52], [-33.87, 151.21], [43.24, 76.9]]) { const s = page(la, lo); expect(s).not.toMatch(/NaN|undefined|Infinity/); expect((s.match(/<clipPath /g) ?? []).length).toBe(2); expect(texts(s)).toContain('Qoʻshni davlatlar'); }
   });
-  const R = () => resolve(41.3861, 69.2048), hud = (): Material => ({ id: 'p:page:a:hud', name: 'Hudud va iqlim', title: 'Hudud va iqlim', role: 'page', visible: true, accent: null, scale: 1, render: () => '<g data-xarita="1"/>' });
+  const R = () => resolve(41.4025, 69.205), hud = (): Material => ({ id: 'p:page:a:hud', name: 'Hudud va iqlim', title: 'Hudud va iqlim', role: 'page', visible: true, accent: null, scale: 1, render: () => '<g data-xarita="1"/>' });
   const mats = (sets: Parameters<typeof siteMaterials>[1] = {}) => [hud(), ...siteMaterials(R, sets)];
   it('faqat «Loyiha albomi» maketida ishlatiladi: unda uchta alohida xarita oʻrniga bitta sahifa, boshqa maketlar oʻzgarmagan', () => {
     const on = (id: string) => paginate(familyById(id), mats()).pages.flatMap(p => [...p.assign.values()].map(e => e.id));
