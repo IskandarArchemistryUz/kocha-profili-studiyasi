@@ -166,7 +166,9 @@ import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type R
 import { ROOF_EDGE, ROOF_OTHER } from '../core/tomust';
 import { GREEN_LOAD, greenLoadT } from '../core/tomzona';
 import { PV2, k0, pvNeed, withPvMin } from '../core/quyosh';
-import { winDef, type Win, type Bal } from '../core/facade';
+import { winDef, END_LOOKS, type Win, type Bal } from '../core/facade';
+import { blankAt, blankEnds, endStates, type EndState } from '../core/ends';
+import { ctxUseOf, nbrsOf, sameNbrs } from '../core/nbrs';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
@@ -597,6 +599,7 @@ export class Editor {
     if (p.origin !== doc.origin || p.settings.normSet !== doc.settings.normSet) queueMicrotask(() => this.syncSeismic());
     if (this.windLiveOn) { clearTimeout(this.windLiveT); this.windLiveT = window.setTimeout(() => void this.windLiveRun(), 350); }   // 17.12 jonli shamol
     if (p.origin !== doc.origin) void this.syncDistrict();
+    if (p.site !== doc.site || p.keep !== doc.keep || p.removed !== doc.removed || p.ctxUse !== doc.ctxUse || p.nbrs !== doc.nbrs) queueMicrotask(() => this.syncNbrs());   // bekor qilishda ham qayta moslanadi
     // loyiha markazi koʻchdi (uchastka chizilgach, qidiruv, bekor qilish) — kamera va fon yerda joyida qoladi, sahna «sakramaydi»
     if (p.origin !== doc.origin) { const d = frame(p.origin).toLocal(doc.origin); if (Math.hypot(d[0], d[1]) < 60000) this.scene.shiftOrigin(d); }
     if (p.origin !== doc.origin || p.context !== doc.context || p.site !== doc.site || p.removed !== doc.removed || p.roadEdits !== doc.roadEdits || p.removedRoads !== doc.removedRoads || p.gstyle !== doc.gstyle) void this.ensureContext();
@@ -1370,6 +1373,17 @@ export class Editor {
   /** bino tanlangan (parsellar, fasad va kvartiralar qadamidan tashqari) — chap panel bino muharririga aylanadi */
   /** bino inspektori faqat «Hajmlar» qadamida — boshqa qadamga oʻtilsa, oʻsha qadam oynasi koʻrinadi (ustma-ust qolmaydi) */
   private inspOn(): boolean { return !!this.sel && this.step.id === 'hajm' && this.store.doc.buildings.some(x => x.id === this.sel); }
+  /** 22.12: toretslar — har yon devor holati, sababi va qoʻlda tanlash (core/ends.ts) */
+  private toretsPanel(doc: Project, b: Project['buildings'][number], r: XY[], upd: (p: Partial<Omit<Project['buildings'][number], 'id'>>, key?: string) => void): Node[] {
+    const es = withPN(projNorm(doc), () => endStates(doc)).get(b.id) ?? []; if (!es.length) return [];
+    const ccw = signedArea(r) > 0, dir = (k: number) => { const a = r[k], q = r[(k + 1) % r.length], ox = (ccw ? 1 : -1) * (q[1] - a[1]), oy = (ccw ? -1 : 1) * (q[0] - a[0]); return tr(['shimol', 'shimoli-sharq', 'sharq', 'janubi-sharq', 'janub', 'janubi-gʻarb', 'gʻarb', 'shimoli-gʻarb'][Math.round(((Math.atan2(ox, oy) * 180 / Math.PI + 360) % 360) / 45) % 8]); };
+    const why = (e: EndState) => e.why === 'tutash' ? tr(e.mavjud ? 'mavjud binoga tutash' : 'qoʻshni seksiyaga tutash') : [e.why === 'qolda' ? tr('qoʻlda') : e.why === 'navbat' ? tr('roʻparadagisi oynali') : '', e.d != null ? tf(e.mavjud ? 'mavjud binogacha ${d} m' : 'qoʻshnigacha ${d} m', { d: fmt(e.d, 1) }) : tr('oldi ochiq'), e.need && !e.win ? tf(e.mavjud ? 'oynali boʻlishi uchun ${n} m' : 'ikkalasi oynali boʻlishi uchun ${n} m', { n: fmt(e.need, 1) }) : '', e.kam ? tr('masofa meʼyordan kam') : '', e.u && !e.win ? tr('qoʻshni vazifasi nomaʼlum') : '', e.g && !e.win ? tr('balandligi taxminiy') : ''].filter(Boolean).join(' · ');
+    const set = (k: number, v: string) => { const { [k]: _x, ...rest } = b.ends ?? {}; void _x; const n = v === 'avto' ? rest : { ...rest, [k]: v as 'oynali' | 'oynasiz' }; upd({ ends: Object.keys(n).length ? n : undefined }); };
+    return [h('div', { class: 'glabel' }, h('span', {}, tr('Toretslar (yon devorlar)'))),
+      h('div', { class: 'group', id: 'iEnds' }, ...es.map(e => h('div', { class: 'li', style: 'flex-wrap:wrap;gap:6px', 'data-end': e.k, 'data-win': e.win ? 1 : 0 }, h('span', { class: 'k', style: 'flex:1 1 100%' }, `${dir(e.k)}: ${tr(e.win ? 'oynali' : 'oynasiz')}`, h('span', { class: 'sub' }, why(e))),
+        e.why === 'tutash' ? '' : h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Torets holati') }, ...([['avto', 'Avto'], ['oynali', 'Oynali'], ['oynasiz', 'Oynasiz']] as const).map(([v, t]) => h('button', { 'aria-pressed': (b.ends?.[e.k] ?? 'avto') === v, 'data-endset': v, onclick: () => set(e.k, v) }, tr(t)))))),
+        es.some(e => !e.win) ? h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Oynasiz torets koʻrinishi')), h('div', { class: 'seg sm', role: 'group', id: 'iEndLook', 'aria-label': tr('Oynasiz torets koʻrinishi') }, ...END_LOOKS.map(x => h('button', { 'aria-pressed': (b.endLook ?? 'relyef') === x.id, 'data-endlook': x.id, onclick: () => upd({ endLook: x.id }) }, tr(x.name))))) : '')];
+  }
   private renderInspector(): void {
     const doc = this.store.doc, b = doc.buildings.find(x => x.id === this.sel), el = this.el.panel;
     if (!b || !this.inspOn()) { if (this.scene.selFloor != null) this.scene.setSelFloor(null); if (!b) this.dragMode = 'auto'; this.syncBTools(); if (el.dataset.mode === 'bino') this.renderPanel(); return; }
@@ -1420,6 +1434,7 @@ export class Editor {
         h('span', { class: 't-small', id: 'bldEditHint' }, tr('Xaritada: tom ustidagi toʻq sariq tutqich — qavatlar; burchak tutqichlari — oyoq izi.')),
         h('div', { class: 'glabel' }, h('span', {}, tr('Sichqoncha bilan'))),
         h('span', { class: 't-small', id: 'dragHint' }, tr(this.dragMode === 'yoq' ? 'Tahrir qulflangan — sahnadagi asboblar panelida qulfni oching.' : 'Devorni torting — devor parallel suriladi, oʻlcham yozuvda koʻrinadi; tortish paytida yoki keyin raqam yozib Enter — aniq oʻlcham. Tomni torting — bino siljiydi va 1,5 m ichida qoʻshni bino devoriga yopishadi (Alt — yopishmasdan). Burchak nuqtasi — shaklni oʻzgartiradi; Alt + oʻrtadagi nuqta — yangi burchak.')),
+        ...this.toretsPanel(doc, b, r, upd),
         h('div', { class: 'glabel' }, h('span', {}, tr('Natija'))),
         h('div', { class: 'row2' },
           kpi(`${fmt(gfa)} m²`, 'GFA'), kpi(`${fmt(bLevels(s, b).top, 1)} m`, 'Balandlik'),
@@ -1676,7 +1691,7 @@ export class Editor {
     void this.scene.setContext(b, doc).then(() => {
       if (b) this.followCtx(true);
       this.ul.sync(this.store.doc);
-      if (b) this.syncKeep();
+      if (b) { this.syncKeep(); this.syncNbrs(); }
       if (b) this.akso.atrof();   // Chizmadon ochiq boʻlsa — «loyiha va atrof» sahifasi endi chiqadi
       if (b && !this.framedCtx) { this.framedCtx = true; if (doc.context.area) this.scene.frameDoc(this.store.doc, doc.context.area); else if (!doc.site) this.scene.frameRadius(Math.min(doc.context.radius, 350)); }
       // gorizont: kattaroq radiusdagi binolar (fon rejimida, xatoda jim)
@@ -1701,6 +1716,14 @@ export class Editor {
   }
   private keepRings(): Record<string, LngLat[]> { const fr = frame(this.store.doc.origin), o: Record<string, LngLat[]> = {}; for (const x of this.scene.inSite) o[x.id] = x.rings[0].map(p => fr.toGeo(p)); return o; }
   /** atrof qayta yuklangach saqlangan binolarni id yoki markaz boʻyicha qayta bogʻlash (tarixga yozilmaydi) */
+  private nbrSig: unknown[] = [];
+  /** 22.12: uchastka atrofidagi mavjud binolar hujjatga (Project.nbrs) — bino uchi oynali yoki oynasizligi shulardan ham (core/nbrs, core/ends). Tarixga yozilmaydi; atrof yuklanmagan boʻlsa saqlangani qoladi */
+  private syncNbrs(): void {
+    const d = this.store.doc, ctx = this.ctxMgr.current; if (!ctx?.osm.buildings.length) return;
+    const sig = [ctx, d.origin, d.site, d.keep, d.removed, d.ctxUse, d.nbrs]; if (sig.every((x, i) => x === this.nbrSig[i])) return;
+    const n = nbrsOf(ctx.osm.buildings, d); if (!sameNbrs(d.nbrs, n)) this.store.amend({ type: 'setNbrs', nbrs: n });
+    this.nbrSig = [ctx, d.origin, d.site, d.keep, d.removed, d.ctxUse, this.store.doc.nbrs];
+  }
   private syncKeep(): void {
     this.syncRemoved();
     const d = this.store.doc; if (!d.keep.length || !this.scene.inSite.length) return;
@@ -3928,11 +3951,10 @@ export class Editor {
     const fr = frame(doc.origin), proj = doc.buildings.filter(b => b.floors >= 3 && useDef(b.use).res > 0 && !b.gen?.plot && b.use !== 'yakka');   // 02.11: uchastkali past uylar — koʻp kvartirali emas (core/spacing)
     if (!ctx?.osm.buildings.length) return done({ ...base, status: 'na', note: 'Atrof yuklanmagan (Joy va uchastka → «Atrofni yuklash»).' });
     if (!proj.length) return done({ ...base, status: 'na', note: '3 va undan yuqori qavatli turar joy binolari yoʻq.' });
-    const RES = new Set(['apartments', 'residential', 'house', 'detached', 'semidetached_house', 'terrace', 'dormitory', 'bungalow', 'hotel']);
     const rm = new Set(doc.removed ?? []), keep = new Set(doc.keep), inSite = new Set(this.scene.inSite.map(x => x.id));
     const P = proj.map(b => b.footprint.map(fr.toLocal)), cen = P.map(r => centroid(r));
     const near = ctx.osm.buildings.filter(x => !rm.has(x.id) && (!inSite.has(x.id) || keep.has(x.id))).map(x => ({ x, r: x.rings[0].map(fr.toLocal) })).filter(({ r }) => { const c = centroid(r); return cen.some(q => Math.hypot(q[0] - c[0], q[1] - c[1]) < 160); });
-    const useOf = (x: { id: number; kind: string }) => doc.ctxUse?.[String(x.id)] ?? (RES.has(x.kind) ? 'turar' : x.kind === 'yes' || !x.kind ? null : 'noturar');
+    const useOf = (x: { id: number; kind: string }) => ctxUseOf(doc.ctxUse, x);
     const res = near.filter(({ x }) => useOf(x) === 'turar'), unk = near.filter(({ x }) => useOf(x) === null);
     const dmin = (a: XY[], b: XY[]): [number, XY, XY] => { let best: [number, XY, XY] = [Infinity, a[0], b[0]]; const sd = (p: XY, u: XY, v: XY): XY => { const dx = v[0] - u[0], dy = v[1] - u[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / L2)); return [u[0] + dx * t, u[1] + dy * t]; }; for (const [A, B, f] of [[a, b, false], [b, a, true]] as [XY[], XY[], boolean][]) for (const p of A) for (let i = 0; i < B.length; i++) { const q = sd(p, B[i], B[(i + 1) % B.length]), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best[0]) best = f ? [d, q, p] : [d, p, q]; } return best; };
     type Bad = { bid: string; d: number; need: number; seg: [XY, XY]; why: string };
@@ -3940,7 +3962,7 @@ export class Editor {
     // 3+ qavatli atrofdagi turar joy — 2-jadval (spacingIssues bilan bir xil hisob)
     const tall = res.filter(({ x }) => Math.round(x.h / 3) >= 3);
     if (tall.length) {
-      const pseudo = tall.map(({ x }) => ({ id: `osm:${x.id}`, footprint: x.rings[0], floors: Math.max(1, Math.round(x.h / 3)), nonRes: 0, use: 'turar' })) as unknown as Project['buildings'];
+      const pseudo = tall.map(({ x }) => ({ id: `osm:${x.id}`, footprint: x.rings[0], floors: Math.max(1, Math.round(x.h / 3)), nonRes: 0, use: 'turar', ends: Object.fromEntries(x.rings[0].map((_, i) => [i, 'oynali'])) })) as unknown as Project['buildings'];
       const { pairs } = spacingIssues({ ...doc, buildings: [...proj, ...pseudo] });
       for (const p of pairs) {
         const oa = p.a.startsWith('osm:'), ob = p.b.startsWith('osm:'); if (oa === ob || p.kind === 'ustma-ust') continue;
@@ -3950,7 +3972,8 @@ export class Editor {
     }
     // 6-izoh: koʻp qavatli ↔ yakka (past) uy — ≥ koʻp qavatli bino balandligi
     for (const { x, r } of res.filter(({ x }) => Math.round(x.h / 3) < 3)) proj.forEach((b, i) => {
-      const H = bLevels(doc.settings, b).top, [d, a, q] = dmin(P[i], r);
+      const [d, a, q] = dmin(P[i], r), L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, berk = blankAt(P[i], withPN(projNorm(doc), () => blankEnds(doc, b.id)))([a[0] + (q[0] - a[0]) / L * 0.5, a[1] + (q[1] - a[1]) / L * 0.5]);
+      const H = bLevels(doc.settings, b).top * (berk ? 0.5 : 1);   // 22.12: oynasiz uchdan — yarmi (6-izoh)
       if (d < H - 0.5) bad.push({ bid: b.id, d, need: H, seg: [q, a], why: `6-izoh (OSM ${x.id})` });
     });
     const worst = bad.reduce<Bad | null>((w, x) => (!w || x.d / x.need < w.d / w.need ? x : w), null);

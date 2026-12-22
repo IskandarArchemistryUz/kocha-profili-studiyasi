@@ -69,7 +69,8 @@ describe('7-izoh — 10.12 dan doim (egasi), rekonstruksiya rejimidan qat\'i naz
   const rec = (d: Project): Project => ({ ...d, settings: { ...d.settings, recon: true } });
   const ev = (d: Project) => RULES.find(x => x.id === 'spacing-79')!.evaluate({} as never, d);
   it('toretslar: jadvaldan kam, yarmidan koʻp — koʻrib chiqish; yarmidan kam — buzilish', () => {
-    const mk = (gap: number) => doc([bld('a', rect(0, 0, 30, 15), 12, 'g1'), bld('b', rect(30 + gap, 0, 30, 15), 12, 'g2')]);
+    // 22.12: avto holatda yaqin toretslar oynasiz boʻladi (0,15) — bu yerda ikkalasi qoʻlda oynali (0,3)
+    const mk = (gap: number) => doc([{ ...bld('a', rect(0, 0, 30, 15), 12, 'g1'), ends: { 1: 'oynali' } }, { ...bld('b', rect(30 + gap, 0, 30, 15), 12, 'g2'), ends: { 3: 'oynali' } }]);
     expect(ev(mk(15)).status).toBe('review');                       // 10.12: oddiy rejimda ham (H1+H2)·0,3 ≈ 24 m ning yarmi
     expect(spacingIssues(rec(mk(15))).pairs[0]).toMatchObject({ kind: 'torets', red: true });
     const r = ev(rec(mk(15))); expect(r.status).toBe('review'); expect(r.note).toContain('7-izoh');
