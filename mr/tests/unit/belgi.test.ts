@@ -29,7 +29,7 @@ describe('Xizmat belgilari — «Qalin chiziq»', () => {
     for (const id of BELGILAR) if (id !== 'mr') expect(yorug(BELGI_RANG[id][1]), id).toBeGreaterThan(yorug(BELGI_RANG[id][0]));
     expect(BELGI_RANG.mr[0]).toContain('--ink'); expect(Object.keys(BELGI_HARAKAT).sort()).toEqual([...BELGILAR].sort());
   });
-  it('sodda.css va bosh.css dagi niqoblar shu manbadan (node scripts/belgi-yig.mjs)', () => {
+  it('sodda.css va min.css dagi niqoblar shu manbadan (node scripts/belgi-yig.mjs)', () => {
     for (const [f, ...q] of FAYL as [string, string, string, object][]) { const css = oqi(f), i = css.indexOf(BOSH); expect(i, f).toBeGreaterThan(0); expect(css.slice(i, css.indexOf(OXIR) + OXIR.length), f).toBe(blok(shakl, ...q)); }
   });
   it('bosh sahifada har xizmat oʻz belgisi bilan', () => {

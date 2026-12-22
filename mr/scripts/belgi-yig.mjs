@@ -1,4 +1,4 @@
-// Xizmat belgilari («Qalin chiziq», src/ui/belgi-shakl.ts) → CSS niqoblari: xizmatlarda public/sodda.css, bosh sahifada css/bosh.css.
+// Xizmat belgilari («Qalin chiziq», src/ui/belgi-shakl.ts) → CSS niqoblari: xizmatlarda public/sodda.css, bosh sahifa va narxlarda css/min.css.
 // Yigʻma qism ikki izoh orasida turadi, qolgan uslubga tegilmaydi. Manba oʻzgarsa: node scripts/belgi-yig.mjs. tests/unit/belgi.test.ts eskirganini aytadi.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,7 @@ const ildiz = fileURLToPath(new URL('..', import.meta.url));
 /** Yigʻma qism qoʻyiladigan fayllar: selektor boshi, tungi holati va belgi [data-svc] dan tashqari olinadigan joylar */
 export const FAYL = [
   ['public/sodda.css', 'html.sodda', 'html.sodda[data-theme=dark]', { ks: [':is([data-sd=ks],[data-sd=kt])'], joy: ['[data-sd=joy]'], bg: ['[data-sd=bg]'], ys: ['[data-sd=ys]'], dk: ['[data-sd=dk]'], ren: ['[data-sd=ren]'], bin: ['[data-sd=bin]'], chz: [' .gx.ch'] }],
-  ['../css/bosh.css', '.st', '[data-theme=dark] .st', {}],
+  ['../css/min.css', '.st', '[data-theme=dark] .st', {}],
 ];
 export const BOSH = '/* belgilar: yigʻma, qoʻlda oʻzgartirilmaydi — node scripts/belgi-yig.mjs */', OXIR = '/* belgilar oxiri */';
 const PX = 18;   // sarlavhadagi oʻlcham: qismlari shunga moslab yiriklashtirilgan

@@ -322,8 +322,8 @@ test('Yershunos (25.11): bosh sahifa va narxlar havolasi, sahifa ochiladi, 6 rej
     await expect(a.locator('.nm')).toHaveText('Yershunos');
     await expect(a.locator('svg .ys-r')).toHaveCount(1); await expect(a.locator('svg .ys-d')).toHaveCount(1);   // moviy oqim va bitta magenta nuqta
     // rang: kunduz #0f8aa0, tun #3ad1e8
-    const rang = (th: string) => page.evaluate(t => { document.documentElement.setAttribute('data-theme', t); return getComputedStyle(document.querySelector('nav.dots a.ys i')!).backgroundColor; }, th);
-    expect(await rang('light')).toBe('rgb(15, 138, 160)'); expect(await rang('dark')).toBe('rgb(58, 209, 232)');
+    const rang = (th: string) => page.evaluate(t => { document.documentElement.setAttribute('data-theme', t); return getComputedStyle(document.querySelector('nav.dots a.ys i')!, '::after').backgroundColor; }, th);   // 22.12: nuqta oʻrniga «Qalin chiziq» belgisi, rangi ::after da
+    expect(await rang('light')).toBe('rgb(15, 138, 160)'); expect(await rang('dark')).toBe('rgb(63, 179, 200)');
   }
   // 22.12: bosh sahifadagi roʻyxatda faqat nom (tagida izoh yoʻq); nomi tarjima qilinadi
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);

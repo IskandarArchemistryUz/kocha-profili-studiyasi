@@ -427,3 +427,46 @@ html.i18n .st{visibility:hidden}
 @media (max-width:900px){.ren .rmix{grid-template-columns:1fr}.ren .rvid.an video{aspect-ratio:16/9}}
 /* fikr tugmasi (js/fikr.js) — xizmatlardagidek */
 html body #kbBtn.c{right:14px;bottom:14px;width:36px;height:36px;border:0;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--hairline);opacity:1}html body #kbBtn.c:hover{background:var(--surface);box-shadow:0 0 0 1px var(--muted)}
+
+/* ————— umumiy shakl (22.12): bosh sahifa, narxlar, meʼyoriy narx va hujjat sahifalarida bir xil ————— */
+/* tugmalar */
+.st .cta,.st .hero5 .sec{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;line-height:1;padding:0 26px;border-radius:14px;font-size:15.5px;font-weight:600}
+.st .mb{height:44px;border-radius:14px}
+.st .cta svg,.st .ik svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.st .ik{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--fg);transition:background .2s}.st .ik:hover{background:var(--soft)}
+.st .fab .fb-ost{display:flex;align-items:center;gap:4px;margin-top:2px}.st .fab .fb-ost .cta{height:40px;margin-left:auto;padding:0 16px;font-size:14px;border-radius:12px}
+.st .fab .uchip{border-radius:10px}
+.st .dots .pv{gap:0}
+.st .mfoot .flang{flex-wrap:wrap;gap:4px 12px}
+/* telefon va planshet: sarlavha bitta qatorda, xizmatlar uning ostida, yonga suriladi */
+@media (max-width:1100px){.st.th.dotfx>nav.dots{position:absolute!important;left:0;right:0;top:66px;gap:6px 20px}}
+/* sensorli keng ekran (iPad): xizmatlar roʻyxati sarlavha ustiga chiqmasin */
+@media (min-width:1101px) and (hover:none){
+  .st.th.dotfx>nav.dots{left:0;right:0;top:66px;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px 22px;padding:0 24px 8px}
+  .st.th.dotfx>nav.dots .nm{font-size:14px}.st.th.dotfx>nav.dots .pv{display:none}
+}
+@media (max-width:900px){
+  .st.th.dotfx>nav.dots{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:0 24px 8px}
+  .st .mnav{gap:10px!important;padding-left:24px!important;padding-right:24px!important}.st .mnav .brand{gap:7px;white-space:nowrap}.st .mnav .brand b{font-size:15px!important}.st .mnav>a:not(.brand),.st .mnav .tl{font-size:13px!important}
+}
+/* xizmat belgisi — «Qalin chiziq» (22.12, egasi tanladi): logotip butun turadi, faqat qalin chizigʻi xizmatning oʻz materialidan.
+   ::before — siyoh, ::after — material; ustiga borganda material oʻz tartibida qayta yigʻiladi. Xizmatlarda xuddi shu: mr/public/sodda.css */
+.st :is(.dots .d,.xk b)>i{position:relative;display:block;flex:none;width:20px;height:20px;border-radius:0;background:none;transform:none!important}
+.st :is(.dots .d,.xk b)>i::before,.st :is(.dots .d,.xk b)>i::after{content:"";position:absolute;inset:0;background:var(--fg);-webkit-mask:var(--bl-s) 0 0/100% 100% no-repeat;mask:var(--bl-s) 0 0/100% 100% no-repeat}
+.st :is(.dots .d,.xk b)>i::after{background:var(--bl-c);-webkit-mask-image:var(--bl-r);mask-image:var(--bl-r)}
+.st .xk b::before{display:none}
+@media (prefers-reduced-motion:no-preference){.st :is(.dots .d:hover>i,.xk:hover b>i)::after{animation:bl-tol var(--bl-t)}}
+/* belgilar: yigʻma, qoʻlda oʻzgartirilmaydi — node scripts/belgi-yig.mjs */
+.st{--bl-s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M60.5 0L69.1 0L8.31 100L-0.29 100ZM22.1 0L69.1 0L69.1 5.2L22.1 5.2ZM-0.29 94.8L103.89 94.8L103.89 100L-0.29 100Z'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=mr]{--bl-c:var(--ink,var(--fg));--bl-k:inset(0 0 94% 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L103.89 100L82.89 100Z'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=ks]{--bl-c:#4c5bd4;--bl-k:inset(0 0 94% 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L103.89 100L82.89 100ZM33.89 8L41.03 8L51.57 25.33L44.43 25.33ZM54.16 41.33L61.3 41.33L71.83 58.67L64.69 58.67ZM74.42 74.67L81.56 74.67L92.1 92L84.96 92Z' fill-rule='evenodd'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=joy]{--bl-c:#c0643a;--bl-k:inset(94% 0 0 0);--bl-t:0.42s steps(3,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M64.15 69.17L85.15 69.17L103.89 100L82.89 100Z'/%3E%3Cpath d='M43.88 35.83L64.88 35.83L82.11 64.17L61.11 64.17Z' opacity='0.62'/%3E%3Cpath d='M22.1 0L43.1 0L61.84 30.83L40.84 30.83Z' opacity='0.32'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=bg]{--bl-c:#4f8a3a;--bl-k:inset(0 0 94% 0);--bl-t:0.46s steps(4,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M27.9 13a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0ZM43.1 38a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0ZM58.3 63a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0ZM73.5 88a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0Z'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=ys]{--bl-c:#0f8aa0;--bl-k:inset(94% 0 0 0);--bl-t:0.50s steps(5,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0Q32.6 0 43.1 0L47.23 6.8Q36.73 11.8 26.23 6.8ZM28.91 11.2Q39.41 16.2 49.91 11.2L54.53 18.8Q44.03 23.8 33.53 18.8ZM36.2 23.2Q46.7 28.2 57.2 23.2L65.47 36.8Q54.97 41.8 44.47 36.8ZM47.15 41.2Q57.65 46.2 68.15 41.2L80.67 61.8Q70.17 66.8 59.67 61.8ZM62.34 66.2Q72.84 71.2 83.34 66.2L103.89 100Q93.39 100 82.89 100Z'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=chz]{--bl-c:#8b4a9c;--bl-k:inset(0 0 94% 0);--bl-t:0.50s steps(5,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L47.36 7L33.08 7L36.72 13L51 13L59.51 27L49.85 27L53.5 33L63.16 33L71.67 47L57.39 47L61.04 53L75.32 53L83.83 67L74.17 67L77.82 73L87.48 73L95.99 87L81.71 87L85.35 93L99.63 93L103.89 100L82.89 100Z'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=dk]{--bl-c:#0f8a7e;--bl-k:inset(0 0 94% 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M21.26 0L33.02 0L93.81 100L82.05 100Z'/%3E%3Cpath d='M35.12 0L45.62 0L106.41 100L95.91 100Z' opacity='0.5'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=ren]{--bl-c:#c08a1e;--bl-k:inset(94% 0 0 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L103.89 100L82.89 100ZM30.61 4.78L40.41 4.78L57.78 35.28L58.48 48.72Z' fill-rule='evenodd'/%3E%3C/g%3E%3C/svg%3E")}
+.st [data-svc=bin]{--bl-c:#c2416b;--bl-k:inset(94% 0 0 0);--bl-t:0.46s steps(4,start);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M26.76 0L53.64 0L53.64 25.2L26.76 25.2ZM41.96 25L68.84 25L68.84 50.2L41.96 50.2ZM57.15 50L84.03 50L84.03 75.2L57.15 75.2ZM72.35 75L99.23 75L99.23 100.2L72.35 100.2Z'/%3E%3C/g%3E%3C/svg%3E")}
+[data-theme=dark] .st [data-svc=ks]{--bl-c:#8290f2}[data-theme=dark] .st [data-svc=joy]{--bl-c:#dd8a63}[data-theme=dark] .st [data-svc=bg]{--bl-c:#7ab564}[data-theme=dark] .st [data-svc=ys]{--bl-c:#3fb3c8}[data-theme=dark] .st [data-svc=chz]{--bl-c:#bb82cb}[data-theme=dark] .st [data-svc=dk]{--bl-c:#3fb5a8}[data-theme=dark] .st [data-svc=ren]{--bl-c:#dba63e}[data-theme=dark] .st [data-svc=bin]{--bl-c:#dc6a90}
+@keyframes bl-tol{from{clip-path:var(--bl-k)}to{clip-path:inset(0 0 0 0)}}
+/* belgilar oxiri */
