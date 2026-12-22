@@ -419,7 +419,7 @@ function cleanUserLayers(v: unknown): UserLayerMeta[] {
     visible: m.visible !== false, opacity: isNum(m.opacity) ? Math.max(0, Math.min(1, m.opacity)) : 1,
     catField: str(m.catField), nameField: str(m.nameField), heightField: str(m.heightField), floorsField: str(m.floorsField),
     cats: (Array.isArray(m.cats) ? m.cats : []).filter((c: any) => c && typeof c.v === 'string').slice(0, 40).map((c: any) => ({ v: c.v, label: String(c.label ?? c.v).slice(0, 80), color: col(c.color, 0xd8d3c8), on: c.on !== false, n: isNum(c.n) ? c.n : 0 })),
-    colorBy: m.colorBy === 'bir' ? 'bir' : 'toifa', color: col(m.color, 0xf4f2ee), labels: m.labels === true, ...(m.kind === 'nuqta' && isNum(m.radius) && m.radius >= 0 && m.radius <= 5000 ? { radius: m.radius } : {}),
+    colorBy: m.colorBy === 'bir' ? 'bir' : 'toifa', color: col(m.color, 0xf4f2ee), labels: m.labels === true, ...(m.kind === 'nuqta' && isNum(m.radius) && m.radius >= 0 && m.radius <= 5000 ? { radius: m.radius } : {}), ...(m.kind === 'nuqta' && m.pana === true ? { pana: true } : {}),
     ...(() => {
       if (!m.overrides || typeof m.overrides !== 'object') return {};
       const o: Record<string, number> = {};

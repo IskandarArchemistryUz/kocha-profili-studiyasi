@@ -8,7 +8,7 @@ import { frame } from '../core/geo';
 import type { Store } from '../core/store';
 import type { Scene3D } from '../scene/scene';
 import type { ContextBundle } from '../context/load';
-import { UL_KINDS, UL_LIMITS, UL_NEAR, UL_RADII, categoriesOf, extentKm2, floorsOf, guessFields, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
+import { UL_KINDS, UL_LIMITS, UL_NEAR, UL_RADII, categoriesOf, extentKm2, floorsOf, guessFields, looksShelter, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
 import { crsChoices, crsLabel, guessCrs } from '../core/crs';
 import { projNorm } from '../core/projnorm';
 import { deleteLayerData, getLayerData, putLayerData } from '../storage/db';
@@ -29,7 +29,7 @@ const IC = {
 };
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 
-interface Pending { file: string; parsed: ParsedFile; crs: CRS; kind: ULKind; cat: string | null; name: string | null; height: string | null; floors: string | null; drop: boolean; /** nuqtalar qamrovi, m */ radius: number }
+interface Pending { file: string; parsed: ParsedFile; crs: CRS; kind: ULKind; cat: string | null; name: string | null; height: string | null; floors: string | null; drop: boolean; /** nuqtalar qamrovi, m */ radius: number; /** panalar roʻyxati */ pana: boolean }
 
 export interface ULHost {
   store: Store;
@@ -39,6 +39,8 @@ export interface ULHost {
   bundle(): ContextBundle | null;
   /** OSM dublikatlari yashirilganda kontekstni qayta chizish */
   redrawContext(): void;
+  /** qatlam obyektlari bazadan kelgach (ularga tayangan qoidalar uchun) */
+  loaded(): void;
 }
 
 export class UserLayersUI {
@@ -63,7 +65,7 @@ export class UserLayersUI {
   sync(doc: Project): void {
     for (const m of doc.userLayers ?? []) if (!this.data.has(m.id) && !this.loading.has(m.id)) {
       this.loading.add(m.id);
-      void getLayerData<ULFeature>(doc.id, m.id).then(fs => { this.loading.delete(m.id); if (fs) { this.data.set(m.id, fs); this.sync(this.host.store.doc); this.host.refresh(); } })
+      void getLayerData<ULFeature>(doc.id, m.id).then(fs => { this.loading.delete(m.id); if (fs) { this.data.set(m.id, fs); this.sync(this.host.store.doc); this.host.refresh(); this.host.loaded(); } })
         .catch(() => this.loading.delete(m.id));
     }
     this.host.scene.setUserLayers(doc, this.data);
@@ -87,7 +89,7 @@ export class UserLayersUI {
       const parsed = parseGeoJSON(await f.text());
       const g = guessFields(parsed.fields), crs: CRS = parsed.crs === 'metr' ? guessCrs(parsed.box, this.host.store.doc.origin).crs : parsed.crs;
       const pl = planImport(f.name, parsed, crs);
-      this.pending = { file: f.name, parsed, crs, kind: pl.meta.kind, cat: pl.meta.catField, name: g.name, height: g.height, floors: g.floors, drop: true, radius: pl.meta.radius ?? 500 };
+      this.pending = { file: f.name, parsed, crs, kind: pl.meta.kind, cat: pl.meta.catField, name: g.name, height: g.height, floors: g.floors, drop: true, radius: pl.meta.radius ?? 500, pana: looksShelter(f.name, parsed.features) };
     } catch (e) { toast((e as Error).message); this.pending = null; }
     this.busy = ''; this.host.refresh();
   }
@@ -103,7 +105,7 @@ export class UserLayersUI {
     const doc = this.host.store.doc;
     const pl = planImport(P.file, P.parsed, P.crs, P.kind, P.drop);
     const catField = P.kind === 'chegara' ? null : P.cat;
-    const meta: UserLayerMeta = { ...pl.meta, id: uid('ul_'), added: new Date().toISOString(), catField, cats: categoriesOf(pl.features, catField, P.kind), colorBy: catField ? 'toifa' : 'bir', nameField: P.name, heightField: P.height, floorsField: P.floors, labels: P.kind === 'chegara' && !!P.name, ...(P.kind === 'nuqta' ? { radius: P.radius } : {}) };
+    const meta: UserLayerMeta = { ...pl.meta, id: uid('ul_'), added: new Date().toISOString(), catField, cats: categoriesOf(pl.features, catField, P.kind), colorBy: catField ? 'toifa' : 'bir', nameField: P.name, heightField: P.height, floorsField: P.floors, labels: P.kind === 'chegara' && !!P.name, ...(P.kind === 'nuqta' ? { radius: P.radius, pana: P.pana } : {}) };
     this.busy = tr('Saqlanmoqda…'); this.host.refresh();
     try {
       await putLayerData(doc.id, meta.id, pl.features);
@@ -207,7 +209,7 @@ export class UserLayersUI {
     if (m.colorBy === 'bir' || !m.catField) out.append(h('label', { class: 'row ulcol', style: 'gap:8px;align-items:center' }, this.swatch(m.color, c => this.upd(m.id, { color: c }), tr('Rang')), h('span', { class: 't-small' }, tr('Qatlam rangi'))));
     if (m.kind === 'yer' || m.kind === 'chegara' || m.radius) out.append(h('div', { class: 'row', style: 'gap:10px;align-items:center' }, h('span', { class: 't-small', style: 'white-space:nowrap' }, tr('Toʻldirish')), h('div', { style: 'flex:1;min-width:0' }, range({ min: 0, max: 1, step: 0.05, value: m.opacity, 'aria-label': tr('Toʻldirish shaffofligi'), onchange: v => this.upd(m.id, { opacity: v }) }))));
     if (m.kind === 'chegara' && m.nameField) out.append(h('div', { class: 'row', style: 'gap:8px;align-items:center;justify-content:space-between' }, h('span', { class: 't-small' }, tr('Nomlar xaritada')), sw({ label: tr('Nomlar xaritada'), on: m.labels, onchange: v => this.upd(m.id, { labels: v }) })));
-    if (m.kind === 'nuqta') out.append(...this.radius(m.radius ?? 0, v => this.upd(m.id, { radius: v })));
+    if (m.kind === 'nuqta') out.append(...this.nuqta(m, v => this.upd(m.id, v)));
     if (m.cats.length) {
       const all = m.cats.every(c => c.on);
       out.append(h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, h('span', { class: 't-small', style: 'font-weight:600' }, tf('Toifalar (${f})', { f: m.catField ?? '' })),
@@ -226,11 +228,15 @@ export class UserLayersUI {
     return out;
   }
 
-  /** 22.12: nuqtalar qamrovi (radius). DBN loyihasida panaga masofa meʼyori ham yoziladi (КМУ № 138, п. 5) */
-  private radius(cur: number, on: (v: number) => void): Node[] {
+  /** 22.12: nuqtalar qamrovi (radius); DBN loyihasida — bu panalar roʻyxatimi (uylardan masofa tekshiriladi: КМУ № 138, п. 5; core/panamasofa.ts) */
+  private nuqta(cur: Pick<UserLayerMeta, 'radius' | 'pana'>, on: (v: { radius?: number; pana?: boolean }) => void): Node[] {
+    const t = tr('Panalar roʻyxati: uylardan masofa tekshirilsin');
     return [h('span', { class: 't-small', style: 'font-weight:600' }, tr('Atrofidagi radius')),
-      seg(UL_RADII.map(r => ({ id: String(r), label: r ? tr(`${r} m`) : tr('Radiussiz') })), String(cur), v => on(Number(v)), { 'data-ulradius': '', class: 'seg sm', 'aria-label': tr('Atrofidagi radius') }),
-      h('span', { class: 't-small' }, [tf('Radius maydoni loyihadan ${n} km gacha boʻlgan nuqtalar boʻyicha chiziladi.', { n: UL_NEAR / 1000 }), projNorm(this.host.store.doc) === 'UA' ? tr('Panagacha masofa: past va oʻrta qavatli uylarga 500 m, 6 qavat va undan balandiga 300 m (КМУ № 138, п. 5).') : ''].filter(Boolean).join(' '))];
+      seg(UL_RADII.map(r => ({ id: String(r), label: r ? tr(`${r} m`) : tr('Radiussiz') })), String(cur.radius ?? 0), v => on({ radius: Number(v) }), { 'data-ulradius': '', class: 'seg sm', 'aria-label': tr('Atrofidagi radius') }),
+      h('span', { class: 't-small' }, tf('Radius maydoni loyihadan ${n} km gacha boʻlgan nuqtalar boʻyicha chiziladi.', { n: UL_NEAR / 1000 })),
+      ...(projNorm(this.host.store.doc) === 'UA' ? [
+        h('div', { class: 'row', style: 'gap:8px;align-items:center;justify-content:space-between' }, h('span', { class: 't-small', style: 'font-weight:600' }, t), sw({ 'data-ulpana': '', label: t, on: !!cur.pana, onchange: v => on({ pana: v }) })),
+        h('span', { class: 't-small' }, tr('Panagacha masofa: past va oʻrta qavatli uylarga 500 m, 6 qavat va undan balandiga 300 m (КМУ № 138, п. 5).'))] : [])];
   }
 
   private swatch(color: number, on: (c: number) => void, label: string): HTMLElement {
@@ -282,7 +288,7 @@ export class UserLayersUI {
       P.kind === 'bino' ? h('div', { class: 'row2' },
         h('label', { class: 'field' }, h('span', { class: 't-small' }, tr('Balandlik, m')), dropdown({ id: 'ulH', onchange: v => set({ height: v || null }) }, opt(P.height, '—'))),
         h('label', { class: 'field' }, h('span', { class: 't-small' }, tr('Qavatlar')), dropdown({ id: 'ulFl', onchange: v => set({ floors: v || null }) }, opt(P.floors, '—')))) : '',
-      ...(P.kind === 'nuqta' ? this.radius(P.radius, v => set({ radius: v })) : []),
+      ...(P.kind === 'nuqta' ? this.nuqta(P, set) : []),
       P.kind === 'chegara' && pl.slivers ? h('div', { class: 'row', style: 'gap:8px;align-items:center;justify-content:space-between' },
         h('span', { class: 't-small' }, tf('Nomsiz mayda boʻlaklar (< 10 ga): ${n} ta — tashlash', { n: pl.slivers })), sw({ id: 'ulDrop', label: tr('Mayda boʻlaklarni tashlash'), on: P.drop, onchange: v => set({ drop: v }) })) : '',
       ...pl.warn.map(w => h('div', { class: 'note warn' }, tr(w))),

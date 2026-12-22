@@ -8,7 +8,7 @@
  */
 import polygonClipping, { type Polygon, type MultiPolygon } from 'polygon-clipping';
 import type { LngLat } from './doc';
-import { frame, polyArea, type XY } from './geo';
+import { frame, polyArea, type Frame, type XY } from './geo';
 import { CRS_FAR_KM, crsFromText, guessCrs, kmToBox, toLngLat, type CRS } from './crs';
 export { utmToLngLat, type CRS } from './crs';
 
@@ -56,6 +56,8 @@ export interface UserLayerMeta {
   labels: boolean;
   /** nuqtalar qamrovi, m (UL_RADII; faqat «Nuqtalar») */
   radius?: number;
+  /** bu nuqtalar — panalar (укриття): Ukraina loyihasida uylardan ularga masofa tekshiriladi (core/panamasofa.ts) */
+  pana?: boolean;
   /** alohida obyektlar rangi: obyekt indeksi (saqlangan roʻyxatdagi oʻrni) → rang; toifa/qatlam rangidan ustun */
   overrides?: Record<string, number>;
 }
@@ -224,6 +226,15 @@ export function catOf(f: ULFeature, m: Pick<UserLayerMeta, 'catField' | 'cats'>)
   return m.cats.find(c => c.v === v) ?? null;
 }
 
+/** Loyiha atrofidagi (UL_NEAR) nuqtalar, mahalliy metr: yoqilgan toifalar — qamrov va panagacha masofa shu bitta roʻyxatdan */
+export function nearPts(m: Pick<UserLayerMeta, 'catField' | 'cats'>, data: ULFeature[], fr: Frame): XY[] {
+  const off = new Set(m.cats.filter(c => !c.on).map(c => c.v));
+  return data.filter(f => !(m.catField && off.has(String(f.p[m.catField] ?? '')))).flatMap(f => (f.pts ?? []).map(fr.toLocal)).filter(q => Math.hypot(q[0], q[1]) <= UL_NEAR);
+}
+/** Panalar roʻyxatimi: fayl nomi yoki dastlabki obyektlar matni boʻyicha (foydalanuvchi oynada oʻzgartira oladi) */
+const PANA_RE = /укритт|захисн\p{L}* споруд|протирадіац|бомбосховищ|shelter|ukr[iy]t+[iy]a|(^|[^\p{L}])(pana(lar)?([^\p{L}]|$)|сховищ)/iu;
+export const looksShelter = (file: string, fs: ULFeature[]): boolean => PANA_RE.test(file) || fs.slice(0, 50).some(f => Object.values(f.p).some(v => typeof v === 'string' && PANA_RE.test(v)));
+
 /* ---------- import natijasi ---------- */
 
 export interface ImportPlan { meta: Omit<UserLayerMeta, 'id' | 'added'>; features: ULFeature[]; slivers: number; warn: string[] }
@@ -266,7 +277,7 @@ export function planImport(file: string, parsed: ParsedFile, crs: CRS, kind?: UL
     opacity: k === 'yer' ? 0.55 : k === 'chegara' ? 0.08 : k === 'nuqta' ? 0.15 : 1,
     catField, cats: categoriesOf(fs, catField, k), nameField: g.name, heightField: g.height, floorsField: g.floors,
     colorBy: catField ? 'toifa' : 'bir', color: k === 'chegara' ? 0xd9534f : k === 'chiziq' ? 0x6f6a60 : k === 'nuqta' ? 0x1f6f78 : k === 'yer' ? 0xc9dca0 : 0xf4f2ee,
-    labels: k === 'chegara', ...(k === 'nuqta' ? { radius: 500 } : {}),
+    labels: k === 'chegara', ...(k === 'nuqta' ? { radius: 500, ...(looksShelter(file, fs) ? { pana: true } : {}) } : {}),
   };
   return { meta, features: fs, slivers, warn };
 }
