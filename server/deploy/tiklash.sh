@@ -452,10 +452,47 @@ holat() {
   bayroq "Egasi pochtasi" "$o"
   bayroq "Kunlik zaxira R2 da" "$(bor zaxira && echo 1 || echo 0)"
   bayroq "GitHub kaliti" "$(bor github && echo 1 || echo 0)"
+  bayroq "Serverga faqat kalit bilan kiriladi" "$(parolsiz && echo 1 || echo 0)"
+}
+
+# Shu SSH ulanishi qaysi kalit bilan ochilgan (barmoq izi). Parol bilan kirilgan bo'lsa, hech narsa chiqarmaydi
+ulanish_kaliti() {
+  local p=$$ iz
+  while [ "${p:-0}" -gt 1 ]; do
+    if [ "$(ps -o comm= -p "$p" || true)" = sshd ]; then
+      iz=$({ journalctl -q -b -o cat "_PID=$p" 2>/dev/null || true; } | sed -n 's/^Accepted publickey for .* \(SHA256:[^ ]*\)$/\1/p' | tail -n 1)
+      [ -z "$iz" ] || { printf '%s' "$iz"; return 0; }
+    fi
+    p=$({ ps -o ppid= -p "$p" || true; } | tr -d ' ')
+  done
+}
+parolsiz() { sshd -T 2>/dev/null | grep -x 'passwordauthentication no' >/dev/null; }   # grep -q emas: pipefail bilan SIGPIPE xato beradi
+# Airnet bergan parolni boshqalar ham bilishi mumkin. Kompyuter kaliti ishlayotgan bo'lsa, parol bilan kirish yopiladi
+# (parol faqat sudo uchun qoladi), aks holda parol almashtiriladi
+kirishni_himoyala() {
+  local f=/etc/ssh/sshd_config.d/00-archemistry.conf   # birinchi o'qilgan qiymat kuchga kiradi, shuning uchun 00
+  if [ -n "$(ulanish_kaliti)" ]; then
+    echo "  Serverga parol bilan emas, kompyuteringizdagi kalit bilan kirdingiz."
+    if sora "Parol bilan kirishni yopamizmi? Shunda parolni bilgan begona ham kira olmaydi"; then
+      printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' > "$f"
+      if parolsiz && systemctl restart ssh; then
+        yax "Endi serverga faqat kalit bilan kiriladi"
+        return 0
+      fi
+      rm -f "$f"; systemctl restart ssh || true
+      ogoh "Yopilmadi, parol bilan kirish avvalgidek qoldi"
+    fi
+  fi
+  [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] || return 0
+  echo "  Airnet bergan parol pochta yoki kabinetda turgan bo'lsa, uni almashtirgan ma'qul."
+  if sora "$SUDO_USER parolini hozir almashtirasizmi?"; then
+    echo "  Yangi parolni ikki marta yozing (ekranda ko'rinmaydi):"
+    until passwd "$SUDO_USER"; do sora "Parol almashmadi. Yana urinasizmi?" || break; done
+  fi
 }
 
 yangi_server() {
-  local d kun f
+  local d kun f kalit q iz oz begona
   [ "$(. /etc/os-release && echo "$ID $VERSION_ID")" = "ubuntu 24.04" ] || toxta "Bu Ubuntu 24.04 emas. Hech narsa o'zgartirilmadi."
   if [ -e "$APP" ] || id archemistry >/dev/null 2>&1 || [ -e /etc/systemd/system/archemistry-api.service ]; then
     toxta "Bu serverda Lab allaqachon bor, ya'ni u toza emas: eski disk qaytgan bo'lishi mumkin.
@@ -473,13 +510,22 @@ yangi_server() {
       sora "Airnet toza Ubuntu ekanini yozma tasdiqlaganmi?" 2 || toxta "Avval Airnet tasdig'ini oling. Hech narsa o'zgartirilmadi."
     fi
   fi
-  # yangi serverga faqat parol bilan kiriladi: oldindan turgan kalit begonaniki bo'lishi mumkin
-  for f in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys; do
+  # shu ulanish ochilgan kalitdan boshqasi begonaniki bo'lishi mumkin
+  kalit=$(ulanish_kaliti)
+  for f in /root/.ssh/authorized_keys{,2} /home/*/.ssh/authorized_keys{,2}; do
     [ -s "$f" ] || continue
+    oz=''; begona=''
+    while IFS= read -r q || [ -n "$q" ]; do
+      case "$q" in ''|'#'*) continue ;; esac
+      iz=$(ssh-keygen -lf - <<< "$q" 2>/dev/null) || iz=${q:0:80}
+      if [ -n "$kalit" ] && [[ $iz == *"$kalit"* ]]; then oz+=$q$'\n'; else begona+="        $iz"$'\n'; fi
+    done < "$f"
+    [ -n "$begona" ] || continue
     ogoh "Serverda oldindan SSH kaliti turibdi: $f"
-    ssh-keygen -lf "$f" 2>/dev/null | sed 's/^/        /' || true
-    if sora "Uni siz qo'ymagan bo'lsangiz, o'chirgan ma'qul. O'chiramizmi? (parol bilan kirish qoladi)"; then
-      mv "$f" "$f.eski"
+    printf '%s' "$begona"
+    if sora "Uni siz qo'ymagan bo'lsangiz, o'chirgan ma'qul. O'chiramizmi? (hozirgi kirishingizga ta'sir qilmaydi)"; then
+      cp -p "$f" "$f.eski"
+      printf '%s' "$oz" > "$f"
       yax "Kalit o'chirildi"
     fi
   done
@@ -498,13 +544,7 @@ asosiy() {
   [ "$(readlink -f "$0")" = "$OZI" ] || install -m 755 -o root -g root "$0" "$OZI"
   yordamchi_yoz
   if ! bor parol; then
-    if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
-      echo "  Airnet bergan parol pochta yoki kabinetda turgan bo'lsa, uni almashtirgan ma'qul."
-      if sora "$SUDO_USER parolini hozir almashtirasizmi?"; then
-        echo "  Yangi parolni ikki marta yozing (ekranda ko'rinmaydi):"
-        until passwd "$SUDO_USER"; do sora "Parol almashmadi. Yana urinasizmi?" || break; done
-      fi
-    fi
+    kirishni_himoyala
     belgi parol
   fi
   ornat

@@ -155,8 +155,12 @@ tugagan qadamlar takrorlanmaydi.
    ```powershell
    age -d -i archemistry-zaxira.key -o baza.dump archemistry-SANA.dump.age
    age-keygen -y -o zaxira.pub archemistry-zaxira.key
+   gc "$HOME\.ssh\*.pub" | ssh ubuntu@VPS_IP 'mkdir -p .ssh; (echo; tr -d \\r) >> .ssh/authorized_keys; chmod -R go= .ssh'
    scp baza.dump zaxira.pub ubuntu@VPS_IP:
    ```
+
+   Uchinchi qator kompyuterning ochiq SSH kalitini serverga qoʻyadi. Serverga shu kalit bilan kirilsa, skript parol bilan
+   kirishni yopishni taklif qiladi va oldindan turgan boshqa kalitlarni koʻrsatadi.
 
 2. Serverda:
 
