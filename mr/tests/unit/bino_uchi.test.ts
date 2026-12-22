@@ -58,6 +58,16 @@ describe('qiya torets (egasi, L7.66–69)', () => {
     for (const tip of [R[0], R[2]]) expect(c.P.apts.some(a => a.ring.some(q => Math.hypot(q[0] - tip[0], q[1] - tip[1]) < 0.3))).toBe(true);
   });
 });
+describe('kesik burchak (faska): kvartira bino konturidan chiqmaydi', () => {
+  // kontur 2 % gacha farq qilsa, zanjir uni toʻgʻri burchakli deb oladi — 42 × 15 m da 4 × 5 m kesik boʻlsa, kvartiraning 10 m² qismi tashqarida qolardi
+  const cases: [string, number, XY[], [XY, XY]][] = [
+    ['42 × 15 m, bitta burchagi kesik', 8, [[0, 0], [15, 0], [15, 42], [4, 42], [0, 36.86]], [[4, 42], [0, 36.86]]],
+    ['L 30 × 21 m, tashqi burchagi kesik', 12, [[3, 0], [21, 0], [21, 15], [15, 15], [15, 30], [0, 30], [0, 3]], [[0, 3], [3, 0]]]];
+  for (const [nm, fl, r, [p, q]] of cases) it(nm, () => {
+    const c = plan(fl, r), L = Math.hypot(q[0] - p[0], q[1] - p[1]), side = (x: XY) => ((q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0])) / L;   // ≥ 0: bino ichida
+    expect(c.bad).toEqual([]); for (const a of c.P.apts) for (const x of a.ring) expect(side(x)).toBeGreaterThan(-0.05);
+  });
+});
 describe('kvartira eshigi va xona soni', () => {
   for (const [nm, fl, r] of [['45 × 15 m', 12, box(0, 0, 45, 15)], ['30 × 15 m', 9, box(0, 0, 30, 15)], ['L 21 × 21 m', 9, [[0, 0], [21, 0], [21, 15], [15, 15], [15, 21], [0, 21]]]] as [string, number, XY[]][]) it(`${nm}, ${fl} qavat: eshik oldida ≥ 1,1 m yoʻlak (zina yonidagi tasma emas)`, () => {
     const { P } = plan(fl, r), M = P.sections.flatMap(s => s.mop), S = [...P.stairs, ...P.lifts], on = (x: XY) => M.some(q => inR(x, q)) && !S.some(q => inR(x, q));
