@@ -11,7 +11,7 @@ export interface Level { id: LevelId; name: string; sub: string; note: string; h
 
 /** Yengil: muqova, joylashuv va cheklovlar, bosh reja, hajm (izohli), renderlar, iqtisod */
 // 18.12 (albom tekshiruvi): Yengil ham muqova, qisqa xulosa, yangi «Koʻrsatkichlar» va «Pul oqimi» sahifalari bilan (eski TIK jadvali va moliya varagʻi oʻrnida)
-const YENGIL = new Set(['p:axo:fasad', 'p:page:a:muq', 'p:page:a:xul', 'loc0', 'loc1', 'loc2', 'legend', 'pass', 'izoh', 'p:plan:cheklov', 'p:plan:bosh', 'p:axo:qavatlilik', 'p:page:a:tik', 'p:page:a:pul', 'p:scene']);
+const YENGIL = new Set(['p:axo:fasad', 'p:page:a:muq', 'p:page:a:xul', 'loc0', 'loc1', 'loc2', 'legend', 'pass', 'izoh', 'sun', 'p:plan:cheklov', 'p:plan:bosh', 'p:axo:qavatlilik', 'p:page:a:tik', 'p:page:a:pul', 'p:scene']);
 /** TIA: Yengil + kontekst, transport, zonalar va yashil karkas, hajmlar, quyosh, kvartiralar, ijtimoiy taʼminot, meʼyorlar, navbatlar, SWOT */
 const TIA = new Set([...[...YENGIL].filter(id => id !== 'p:plan:cheklov'), 'p:plan:svc:bekat', 'p:plan:svc:metro',
   'p:plan', 'p:plan:fn', 'p:plan:yashil', 'p:yashilbal', 'p:axo:oq', 'p:axo:kontekst', 'p:plan:qavat',
