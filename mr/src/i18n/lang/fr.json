@@ -10884,5 +10884,13 @@
 "Kesim qidirish": "Rechercher un profil",
 "Joriy kesim shu roʻyxatga saqlanadi": "Le profil actuel est enregistré dans cette liste",
 "Loyihadagi ${n} ta koʻcha": "Rues du projet : ${n}",
-"Turargoh parallel": "Stationnement en parallèle"
+"Turargoh parallel": "Stationnement en parallèle",
+"Binoni bosib turing": "Maintenez un bâtiment appuyé",
+"Shunda buyruq faqat shu binoga beriladi": "La commande ne concerne alors que ce bâtiment",
+"Buyruq berish": "Donner une commande",
+"Buyruq berish…": "Donner une commande…",
+"Buyruq: ${n}": "Commande : ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Appliquez ou rejetez d’abord la proposition du panneau",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "La fenêtre ne s’est pas ouverte. Rechargez la page.",
+"Qoʻllanmagan taklif olib tashlandi": "La proposition non appliquée a été retirée"
 }

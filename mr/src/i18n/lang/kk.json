@@ -10884,5 +10884,13 @@
 "Kesim qidirish": "Қима іздеу",
 "Joriy kesim shu roʻyxatga saqlanadi": "Ағымдағы қима осы тізімге сақталады",
 "Loyihadagi ${n} ta koʻcha": "Жобадағы көшелер: ${n}",
-"Turargoh parallel": "Параллель тұрақ"
+"Turargoh parallel": "Параллель тұрақ",
+"Binoni bosib turing": "Ғимаратты басып тұрыңыз",
+"Shunda buyruq faqat shu binoga beriladi": "Сонда команда тек осы ғимаратқа қатысты болады",
+"Buyruq berish": "Команда беру",
+"Buyruq berish…": "Команда беру…",
+"Buyruq: ${n}": "Команда: ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Алдымен панельдегі ұсынысты қолданыңыз немесе қабылдамаңыз",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "Терезе ашылмады. Бетті жаңартып көріңіз.",
+"Qoʻllanmagan taklif olib tashlandi": "Қолданылмаған ұсыныс алып тасталды"
 }

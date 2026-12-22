@@ -449,6 +449,11 @@ export class Scene3D {
     });
     return out;
   }
+  /** Fazodagi nuqtalar (x, y, balandlik) sahna oynasiga nisbatan pikselda; perspektivada kamera orqasida qolgani — null */
+  nuqtaEkran(ps: [number, number, number][]): ({ x: number; y: number } | null)[] {
+    const c = this.rcam(), r = this.renderer.domElement.getBoundingClientRect(), pers = c instanceof THREE.PerspectiveCamera, v = new THREE.Vector3();
+    return ps.map(p => { v.set(p[0], p[2], -p[1]).applyMatrix4(c.matrixWorldInverse); if (pers && v.z > -0.5) return null; v.applyMatrix4(c.projectionMatrix); return { x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height }; });
+  }
   /** Ramka bilan tanlash: ekran toʻrtburchagiga markazi tushgan loyiha va atrof binolari */
   pickInRect(doc: Project, x0: number, y0: number, x1: number, y1: number): { bids: string[]; cids: number[] } {
     const fr = frame(doc.origin), inR = (q: { x: number; y: number }) => q.x >= Math.min(x0, x1) && q.x <= Math.max(x0, x1) && q.y >= Math.min(y0, y1) && q.y <= Math.max(y0, y1);

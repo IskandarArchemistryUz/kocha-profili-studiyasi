@@ -10884,5 +10884,13 @@
 "Kesim qidirish": "Buscar uma seção",
 "Joriy kesim shu roʻyxatga saqlanadi": "A seção atual é salva nesta lista",
 "Loyihadagi ${n} ta koʻcha": "Ruas do projeto: ${n}",
-"Turargoh parallel": "Estacionamento paralelo"
+"Turargoh parallel": "Estacionamento paralelo",
+"Binoni bosib turing": "Mantenha um edifício pressionado",
+"Shunda buyruq faqat shu binoga beriladi": "Assim o comando vale só para esse edifício",
+"Buyruq berish": "Dar um comando",
+"Buyruq berish…": "Dar um comando…",
+"Buyruq: ${n}": "Comando: ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Primeiro aplique ou rejeite a proposta do painel",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "A janela não abriu. Tente recarregar a página.",
+"Qoʻllanmagan taklif olib tashlandi": "A proposta não aplicada foi descartada"
 }

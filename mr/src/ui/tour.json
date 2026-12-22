@@ -312,10 +312,10 @@
 "Обновляются при каждом изменении: участок, общая площадь, КПЗ, население. «Нормы»: ✓ — всё соответствует, число — сколько не соответствует.",
 "Se actualizan con cada cambio: solar, superficie construida, FAR, población. «Normas»: ✓ = todo cumple; un número = cuántas no se cumplen.",
 "Atualizados a cada mudança: terreno, área construída, FAR, população. “Normas”: ✓ = tudo conforme; um número = quantas não são atendidas.",
-"Mis à jour à chaque changement : terrain, surface de plancher, FAR, population. « Normes » : ✓ = tout est conforme ; un nombre = combien ne le sont pas.",
+"Mis à jour à chaque changement : terrain, surface de plancher, COS, population. « Normes » : ✓ = tout est conforme ; un nombre = combien ne le sont pas.",
 "Hər dəyişiklikdə yenilənir: sahə, ümumi sahə, UMN, əhali. «Normalar»: ✓ — hamısı uyğundur, rəqəm — uyğun olmayanların sayı.",
-"Оновлюються з кожною зміною: ділянка, загальна площа, КПЗ, населення. «Норми»: ✓ — усе відповідає, число — скільки не відповідає.",
-"Her değişiklikte güncellenir: arsa, kat alanı, FAR, nüfus. «Normlar»: ✓ — hepsi uygun, sayı — kaç tanesinin karşılanmadığı.",
+"Оновлюються з кожною зміною: ділянка, загальна площа, КЩЗ, населення. «Норми»: ✓ — усе відповідає, число — скільки не відповідає.",
+"Her değişiklikte güncellenir: arsa, kat alanı, KAKS, nüfus. «Normlar»: ✓ — hepsi uygun, sayı — kaç tanesinin karşılanmadığı.",
 "Әр өзгерісте жаңарады: учаске, жалпы аудан, ҚТК, халық. «Нормалар»: ✓ — бәрі сәйкес, сан — сәйкес еместер саны."
 ],
 "Bosilsa roʻyxat ochiladi: band, qiymat, chegara, natija. «Qayerda» muammoni sahnada koʻrsatadi, ayrim qatorlarda «Tuzatish» tugmasi bor.": [
@@ -340,27 +340,71 @@
 "Bir proje nasıl kurulur",
 "Жоба қалай құрылады"
 ],
-"1) Koʻchalar (2): «Toʻr» → «Toʻrni qoʻllash» — koʻchalar uchastkani dahalarga boʻladi. 2) Dahalar (3): dahani bosing va funksiyani tanlang. 3) Hajmlar (5): dahani tanlab «Binolarni joylashtir». 4) Tekshiruv (11) va eksport (12).": [
-"1) Streets (2): “Grid” → “Apply grid” — streets split the site into blocks. 2) Blocks (3): click a block and pick its use. 3) Volumes (5): select a block and “Suggest a variant”. 4) Check (11) and export (12).",
-"1) Улицы (2): «Сетка» → «Применить сетку» — улицы делят участок на кварталы. 2) Кварталы (3): щёлкните квартал и выберите функцию. 3) Объёмы (5): выберите квартал и «Предложить вариант». 4) Проверка (11) и экспорт (12).",
-"1) Calles (2): «Retícula» → «Aplicar retícula»: las calles dividen el solar en manzanas. 2) Manzanas (3): haz clic en una y elige el uso. 3) Volúmenes (5): elige una manzana y «Proponer variante». 4) Revisión (11) y exportación (12).",
-"1) Ruas (2): “Malha” → “Aplicar malha” — as ruas dividem o terreno em quadras. 2) Quadras (3): clique numa quadra e escolha o uso. 3) Volumes (5): escolha uma quadra e “Sugerir variante”. 4) Verificação (11) e exportação (12).",
-"1) Rues (2) : « Trame » → « Appliquer la trame » — les rues découpent le terrain en îlots. 2) Îlots (3) : cliquez un îlot et choisissez l’usage. 3) Volumes (5) : choisissez un îlot puis « Proposer une variante ». 4) Contrôle (11) et export (12).",
-"1) Küçələr (2): «Şəbəkə» → «Şəbəkəni tətbiq et» — küçələr sahəni kvartallara bölür. 2) Kvartallar (3): kvartalı basın və funksiyanı seçin. 3) Həcmlər (5): kvartalı seçib «Variant təklif et». 4) Yoxlama (11) və ixrac (12).",
-"1) Вулиці (2): «Сітка» → «Застосувати сітку» — вулиці ділять ділянку на квартали. 2) Квартали (3): клацніть квартал і виберіть функцію. 3) Об’єми (5): виберіть квартал і «Запропонувати варіант». 4) Перевірка (11) та експорт (12).",
-"1) Sokaklar (2): «Izgara» → «Izgarayı uygula» — sokaklar arsayı adalara böler. 2) Adalar (3): bir adaya tıklayıp kullanımını seçin. 3) Hacimler (5): bir ada seçip «Varyant öner». 4) Denetim (11) ve dışa aktarım (12).",
-"1) Көшелер (2): «Тор» → «Торды қолдану» — көшелер учаскені кварталдарға бөледі. 2) Кварталдар (3): кварталды басып, функциясын таңдаңыз. 3) Көлемдер (5): кварталды таңдап, «Нұсқа ұсыну». 4) Тексеру (11) және экспорт (12)."
+"«${a}», keyin «${b}»": [
+"“${a}”, then “${b}”",
+"«${a}», затем «${b}»",
+"«${a}» y luego «${b}»",
+"“${a}” e depois “${b}”",
+"« ${a} », puis « ${b} »",
+"«${a}», sonra «${b}»",
+"«${a}», потім «${b}»",
+"«${a}», ardından «${b}»",
+"«${a}», содан кейін «${b}»"
 ],
-"4, 6, 7, 8, 9-qadamlar — chuqurlashtirish uchun, tartib majburiy emas. 5-qadamda bino tanlansa panel inspektorga aylanadi: qaytish — «← 5-qadam» yoki Esc.": [
-"Steps 4, 6, 7, 8 and 9 go deeper; their order is up to you. In step 5, selecting a building turns the panel into an inspector: go back with “← Step 5” or Esc.",
-"Шаги 4, 6, 7, 8, 9 — для углубления, порядок не обязателен. На шаге 5 при выборе здания панель становится инспектором: назад — «← 5-й шаг» или Esc.",
-"Los pasos 4, 6, 7, 8 y 9 profundizan; el orden es libre. En el paso 5, al seleccionar un edificio el panel pasa a inspector: vuelve con «← Paso 5» o Esc.",
-"As etapas 4, 6, 7, 8 e 9 aprofundam; a ordem é livre. Na etapa 5, ao selecionar um edifício o painel vira inspetor: volte com “← Etapa 5” ou Esc.",
-"Les étapes 4, 6, 7, 8 et 9 servent à approfondir ; l’ordre est libre. À l’étape 5, sélectionner un bâtiment transforme le panneau en inspecteur : retour par « ← Étape 5 » ou Échap.",
-"4, 6, 7, 8, 9-cu addımlar dərinləşdirmək üçündür, ardıcıllıq məcburi deyil. 5-ci addımda bina seçilsə panel inspektora çevrilir: geri — «← 5-ci addım» və ya Esc.",
-"Кроки 4, 6, 7, 8, 9 — для поглиблення, порядок не обов’язковий. На кроці 5 у разі вибору будівлі панель стає інспектором: назад — «← крок 5» або Esc.",
-"4, 6, 7, 8 ve 9. adımlar derinleştirmek içindir, sıra zorunlu değildir. 5. adımda bir bina seçilince panel denetçiye dönüşür: geri dönmek için «← 5. adım» veya Esc.",
-"4, 6, 7, 8, 9-қадамдар — тереңдету үшін, реті міндетті емес. 5-қадамда ғимарат таңдалса, панель инспекторға айналады: артқа — «← 5-қадам» не Esc."
+"dahaga funksiya bering": [
+"give each block a use",
+"задайте кварталу функцию",
+"asigna un uso a cada manzana",
+"defina o uso de cada quadra",
+"donnez un usage à chaque îlot",
+"kvartala funksiya verin",
+"задайте кварталу функцію",
+"her adaya kullanım atayın",
+"кварталға функция беріңіз"
+],
+"dahani tanlab, «${a}»": [
+"select a block, then “${a}”",
+"выберите квартал и нажмите «${a}»",
+"elige una manzana y pulsa «${a}»",
+"escolha uma quadra e clique em “${a}”",
+"choisissez un îlot, puis « ${a} »",
+"kvartalı seçib «${a}»",
+"виберіть квартал і натисніть «${a}»",
+"bir ada seçip «${a}»",
+"кварталды таңдап, «${a}»"
+],
+"mos kelmaganini tuzating": [
+"fix what fails",
+"исправьте то, что не проходит",
+"corrige lo que no se cumple",
+"corrija o que não atende",
+"corrigez ce qui ne passe pas",
+"uyğun gəlməyəni düzəldin",
+"виправте те, що не проходить",
+"uymayanı düzeltin",
+"сәйкес келмегенін түзетіңіз"
+],
+"varaqlar, PDF, DXF va IFC": [
+"sheets, PDF, DXF and IFC",
+"листы, PDF, DXF и IFC",
+"láminas, PDF, DXF e IFC",
+"pranchas, PDF, DXF e IFC",
+"planches, PDF, DXF et IFC",
+"vərəqlər, PDF, DXF və IFC",
+"аркуші, PDF, DXF та IFC",
+"paftalar, PDF, DXF ve IFC",
+"парақтар, PDF, DXF және IFC"
+],
+"Qolgan qadamlar — chuqurlashtirish uchun, tartib majburiy emas. ${hajm}-qadamda bino tanlansa panel inspektorga aylanadi: qaytish — «← ${hajm}-qadam» yoki Esc.": [
+"The other steps go deeper; their order is up to you. In step ${hajm}, selecting a building turns the panel into an inspector: go back with “← Step ${hajm}” or Esc.",
+"Остальные шаги — для углубления, порядок не обязателен. На шаге ${hajm} при выборе здания панель становится инспектором: назад — «← ${hajm}-й шаг» или Esc.",
+"Los demás pasos profundizan; el orden es libre. En el paso ${hajm}, al seleccionar un edificio el panel pasa a inspector: vuelve con «← Paso ${hajm}» o Esc.",
+"As demais etapas aprofundam; a ordem é livre. Na etapa ${hajm}, ao selecionar um edifício o painel vira inspetor: volte com “← Etapa ${hajm}” ou Esc.",
+"Les autres étapes servent à approfondir ; l’ordre est libre. À l’étape ${hajm}, sélectionner un bâtiment transforme le panneau en inspecteur : retour par « ← Étape ${hajm} » ou Échap.",
+"Qalan addımlar dərinləşdirmək üçündür, ardıcıllıq məcburi deyil. ${hajm}-ci addımda bina seçilsə panel inspektora çevrilir: geri — «← ${hajm}-ci addım» və ya Esc.",
+"Інші кроки — для поглиблення, порядок не обов’язковий. На кроці ${hajm} у разі вибору будівлі панель стає інспектором: назад — «← крок ${hajm}» або Esc.",
+"Diğer adımlar derinleştirmek içindir, sıra zorunlu değildir. ${hajm}. adımda bir bina seçilince panel denetçiye dönüşür: geri dönmek için «← ${hajm}. adım» veya Esc.",
+"Қалған қадамдар — тереңдету үшін, реті міндетті емес. ${hajm}-қадамда ғимарат таңдалса, панель инспекторға айналады: артқа — «← ${hajm}-қадам» не Esc."
 ],
 "Asosiy ish — bepul": [
 "The core work is free",

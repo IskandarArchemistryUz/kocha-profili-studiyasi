@@ -10884,5 +10884,13 @@
 "Kesim qidirish": "Enkesit ara",
 "Joriy kesim shu roʻyxatga saqlanadi": "Geçerli enkesit bu listeye kaydedilir",
 "Loyihadagi ${n} ta koʻcha": "Projedeki sokaklar: ${n}",
-"Turargoh parallel": "Paralel otopark"
+"Turargoh parallel": "Paralel otopark",
+"Binoni bosib turing": "Bir binayı basılı tutun",
+"Shunda buyruq faqat shu binoga beriladi": "Böylece komut yalnızca o binaya uygulanır",
+"Buyruq berish": "Komut ver",
+"Buyruq berish…": "Komut ver…",
+"Buyruq: ${n}": "Komut: ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Önce paneldeki öneriyi uygulayın veya reddedin",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "Pencere açılmadı. Sayfayı yenileyin.",
+"Qoʻllanmagan taklif olib tashlandi": "Uygulanmayan öneri kaldırıldı"
 }

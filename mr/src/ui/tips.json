@@ -296,16 +296,16 @@
 "Adalara kullanım atayın, mevcut binaları koruyun veya yıkın.",
 "Кварталдарға функция беру, бар ғимараттарды сақтау не бұзу."
 ],
-"Koʻkalamzorlik balansi (kamida 25 %), hovli va maydonchalar.": [
-"Green-space balance (at least 25 %), yards and play areas.",
-"Баланс озеленения (не менее 25 %), дворы и площадки.",
-"Balance de zonas verdes (al menos 25 %), patios y áreas de juego.",
-"Balanço de áreas verdes (no mínimo 25 %), pátios e áreas de lazer.",
-"Bilan des espaces verts (au moins 25 %), cours et aires de jeux.",
-"Yaşıllıq balansı (ən azı 25 %), həyətlər və meydançalar.",
-"Баланс озеленення (щонайменше 25 %), двори та майданчики.",
-"Yeşil alan dengesi (en az %25), avlular ve oyun alanları.",
-"Көгалдандыру балансы (кемінде 25 %), аулалар мен алаңдар."
+"Koʻkalamzorlik balansi (kamida 30 %), hovli va maydonchalar.": [
+"Green-space balance (at least 30 %), yards and play areas.",
+"Баланс озеленения (не менее 30 %), дворы и площадки.",
+"Balance de zonas verdes (al menos 30 %), patios y áreas de juego.",
+"Balanço de áreas verdes (no mínimo 30 %), pátios e áreas de lazer.",
+"Bilan des espaces verts (au moins 30 %), cours et aires de jeux.",
+"Yaşıllıq balansı (ən azı 30 %), həyətlər və meydançalar.",
+"Баланс озеленення (щонайменше 30 %), двори та майданчики.",
+"Yeşil alan dengesi (en az %30), avlular ve oyun alanları.",
+"Көгалдандыру балансы (кемінде 30 %), аулалар мен алаңдар."
 ],
 "Binolarni generatsiya qilish yoki qoʻlda chizish.": [
 "Generate buildings or draw them by hand.",
@@ -362,6 +362,28 @@
 "Kreş, okul, sağlık ocağı ve duraklara yürüme mesafesi.",
 "Балабақша, мектеп, емхана және аялдамаларға дейін жаяу қашықтық."
 ],
+"Vertikal rejalashtirish: loyiha otmetkalari, yer ishlari hajmi va balansi.": [
+"Grading: design levels, earthwork volumes and cut-and-fill balance.",
+"Вертикальная планировка: проектные отметки, объёмы и баланс земляных работ.",
+"Nivelación: cotas de proyecto, volúmenes y balance del movimiento de tierras.",
+"Terraplenagem: cotas de projeto, volumes e balanço de corte e aterro.",
+"Nivellement : cotes projet, volumes et équilibre des terrassements.",
+"Şaquli planlaşdırma: layihə yüksəklik nişanları, torpaq işlərinin həcmi və balansı.",
+"Вертикальне планування: проєктні позначки, обсяги та баланс земляних робіт.",
+"Tesviye: proje kotları, hafriyat hacimleri ve kazı-dolgu dengesi.",
+"Тік жоспарлау: жобалық белгілер, жер жұмыстарының көлемі мен балансы."
+],
+"Navbatlar, xarajat, tushum, foyda va SWOT.": [
+"Phases, cost, revenue, profit and SWOT.",
+"Очереди, затраты, выручка, прибыль и SWOT.",
+"Fases, coste, ingresos, beneficio y SWOT.",
+"Fases, custo, receita, lucro e SWOT.",
+"Phases, coût, recettes, bénéfice et SWOT.",
+"Növbələr, xərc, gəlir, mənfəət və SWOT.",
+"Черги, витрати, виручка, прибуток і SWOT.",
+"Etaplar, maliyet, gelir, kâr ve SWOT.",
+"Кезектер, шығын, түсім, пайда және SWOT."
+],
 "Barcha meʼyorlar bitta jadvalda: band, qiymat, chegara, natija.": [
 "All norms in one table: clause, value, limit, result.",
 "Все нормы в одной таблице: пункт, значение, предел, результат.",
@@ -384,16 +406,16 @@
 "Paftalar, PDF, DXF, 3B model ve IFC.",
 "Парақтар, PDF, DXF, 3D модель және IFC."
 ],
-"Bino, koʻcha yoki dahani tanlash.": [
-"Select a building, street or block.",
-"Выбрать здание, улицу или квартал.",
-"Seleccionar un edificio, calle o manzana.",
-"Selecionar um edifício, rua ou quadra.",
-"Sélectionner un bâtiment, une rue ou un îlot.",
-"Bina, küçə və ya kvartal seçmək.",
-"Вибрати будівлю, вулицю або квартал.",
-"Bina, sokak veya ada seçin.",
-"Ғимаратты, көшені не кварталды таңдау."
+"Bino, koʻcha yoki dahani tanlash. Bosib tursangiz, faqat oʻshanga buyruq berasiz.": [
+"Select a building, street or block. Press and hold one to give a command to it alone.",
+"Выбрать здание, улицу или квартал. Удерживайте объект, чтобы дать команду только ему.",
+"Seleccionar un edificio, calle o manzana. Mantenga pulsado uno para darle una orden solo a él.",
+"Selecionar um edifício, rua ou quadra. Mantenha um pressionado para dar um comando só a ele.",
+"Sélectionner un bâtiment, une rue ou un îlot. Maintenez l’appui pour donner une commande à cet objet seul.",
+"Bina, küçə və ya kvartal seçmək. Basıb saxlasanız, yalnız ona əmr verirsiniz.",
+"Вибрати будівлю, вулицю або квартал. Утримуйте об’єкт, щоб дати команду лише йому.",
+"Bina, sokak veya ada seçin. Basılı tutarsanız yalnızca ona komut verirsiniz.",
+"Ғимаратты, көшені не кварталды таңдау. Басып тұрсаңыз, тек соған бұйрық бересіз."
 ],
 "Xaritani surish. Boʻsh joyda sudrash ham suradi.": [
 "Pan the map. Dragging on empty space also pans.",
@@ -774,22 +796,22 @@
 "Генерация стремится к этой плотности (КПЗ).",
 "La generación apunta a esta densidad (FAR).",
 "A geração busca esta densidade (FAR).",
-"La génération vise cette densité (FAR).",
+"La génération vise cette densité (COS).",
 "Generasiya bu sıxlığa (UMN) yönəlir.",
-"Генерація прагне цієї щільності (КПЗ).",
-"Üretim bu yoğunluğu (FAR) hedefler.",
+"Генерація прагне цієї щільності (КЩЗ).",
+"Üretim bu yoğunluğu (KAKS) hedefler.",
 "Генерация осы тығыздыққа (ҚТК) ұмтылады."
 ],
-"Binoni qoʻlda chizish: toʻrtburchak, erkin shakl, oʻq yoki chiziq boʻylab.": [
-"Draw a building by hand: rectangle, free shape, along an axis or a line.",
-"Нарисовать здание вручную: прямоугольник, свободная форма, по оси или вдоль линии.",
-"Dibujar un edificio a mano: rectángulo, forma libre, por un eje o a lo largo de una línea.",
-"Desenhar um edifício à mão: retângulo, forma livre, por um eixo ou ao longo de uma linha.",
-"Dessiner un bâtiment à la main : rectangle, forme libre, selon un axe ou le long d’une ligne.",
-"Binanı əllə çəkmək: düzbucaqlı, sərbəst forma, ox və ya xətt boyunca.",
-"Намалювати будівлю вручну: прямокутник, вільна форма, по осі чи вздовж лінії.",
-"Binayı elle çizin: dikdörtgen, serbest biçim, aks veya çizgi boyunca.",
-"Ғимаратты қолмен сызу: тікбұрыш, еркін пішін, ось не сызық бойымен."
+"Ikki qarama-qarshi burchakni bosing: toʻrtburchak bino.": [
+"Click two opposite corners: a rectangular building.",
+"Щёлкните два противоположных угла: прямоугольное здание.",
+"Haz clic en dos esquinas opuestas: edificio rectangular.",
+"Clique em dois cantos opostos: edifício retangular.",
+"Cliquez deux angles opposés : bâtiment rectangulaire.",
+"İki əks küncü basın: düzbucaqlı bina.",
+"Клацніть два протилежні кути: прямокутна будівля.",
+"İki karşıt köşeye tıklayın: dikdörtgen bina.",
+"Қарама-қарсы екі бұрышты басыңыз: тікбұрышты ғимарат."
 ],
 "Uchastka insolyatsiyasi (SanQvaN 0102-25). Loyiha oʻzgarsa — qayta bosing.": [
 "Site insolation (SanQvaN 0102-25). If the project changes, run it again.",
@@ -1076,5 +1098,16 @@
 "Готовий приклад: Новий Ташкент, лот 80A (3,95 га) — вулиця, два квартали, 6-поверхове житло, садочок і парк, підземна парковка. Відкривається копія.",
 "Hazır örnek: Yangi Toshkent, 80A parseli (3,95 ha) — bir sokak, iki ada, 6 katlı konut, kreş ve park, yeraltı otoparkı. Bir kopyası açılır.",
 "Дайын мысал: Жаңа Ташкент, 80A лот (3,95 га) — көше, екі квартал, 6 қабатты тұрғын үй, балабақша мен саябақ, жерасты тұрағы. Көшірмесі ашылады."
+],
+"Rejani jumla bilan oʻzgartirish. Taklif avval sahnada koʻrinadi, qabulni siz qilasiz.": [
+"Change the plan with a sentence. The proposal appears in the scene first, and you accept it.",
+"Изменить план одной фразой. Предложение сначала видно на сцене, принимаете его вы.",
+"Cambiar el plan con una frase. La propuesta aparece primero en la escena y usted la acepta.",
+"Alterar o plano com uma frase. A proposta aparece primeiro na cena e você a aceita.",
+"Modifier le plan par une phrase. La proposition s’affiche d’abord dans la scène, puis vous l’acceptez.",
+"Planı bir cümlə ilə dəyişmək. Təklif əvvəlcə səhnədə görünür, qəbulu siz edirsiniz.",
+"Змінити план однією фразою. Пропозицію спершу видно на сцені, приймаєте її ви.",
+"Planı bir cümleyle değiştirin. Öneri önce sahnede görünür, kabul eden sizsiniz.",
+"Жоспарды бір сөйлеммен өзгерту. Ұсыныс алдымен сахнада көрінеді, оны өзіңіз қабылдайсыз."
 ]
 }

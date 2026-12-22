@@ -1,0 +1,69 @@
+/* Buyruq satri — «Maslahatchi» paneli (agent.css) ustiga; ranglar faqat ds2 tokenlaridan */
+.bq .ag-head{padding-bottom:6px}
+.bq-ish{flex-direction:row;align-items:center}
+.bq-ish>svg{flex:none}
+.bq-kir{display:flex;flex-direction:column;gap:6px}
+.bq-kir>.t-small{color:var(--muted);margin-bottom:2px}
+.bq-tay{min-height:36px;padding:7px 12px;border:0;border-radius:var(--r-tile);background:var(--grouped);color:var(--ink);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer}
+.bq-tay:hover{background:var(--fill)}
+.bq-tay:disabled{opacity:.5;cursor:default}
+.bq-tan{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.bq-tan[hidden]{display:none}
+.bq-tan b{color:var(--ink);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bq-yoq{color:var(--muted)}
+.bq .ag-box[hidden]{display:none}
+.bq-kart{display:flex;flex-direction:column;gap:12px}
+.bq-kart ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px}
+.bq-am{font-size:14px;font-weight:600;line-height:20px}
+.bq-kart .bq-am:has(li:only-child){list-style:none;padding:0}
+.bq-iz{font-size:12.5px;line-height:18px;color:var(--ink-2)}
+.bq-var{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bq-var button{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:0;border-radius:var(--r-tile);background:var(--grouped);color:var(--ink);font:inherit;font-size:12.5px;line-height:17px;text-align:left;cursor:pointer}
+.bq-var button b{font-weight:600}
+.bq-var button span{color:var(--muted);font-size:12px}
+.bq-var button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--ink);background:var(--surface)}
+.bq-t{width:100%;border-collapse:collapse;font-size:12.5px;line-height:18px;font-variant-numeric:tabular-nums}
+.bq-t th{font-weight:500;font-size:11.5px;color:var(--muted);text-align:right;padding:0 0 4px}
+.bq-t td{padding:4px 0 4px 8px;text-align:right;white-space:nowrap;border-top:1px solid var(--hairline)}
+.bq-t td:first-child{text-align:left;padding-left:0;white-space:normal;color:var(--ink-2)}
+.bq-t td:last-child{font-weight:600}
+.bq-g{display:flex;flex-direction:column;gap:4px}
+.bq-gh{font-size:12.5px;font-weight:600}
+.bq-g[data-tur=yangi] .bq-gh,.bq-g[data-tur=yomon] .bq-gh{color:var(--bad)}
+.bq-g[data-tur=korib] .bq-gh{color:var(--warn)}
+.bq-g[data-tur=tuzaldi] .bq-gh,.bq-ok{color:var(--ok)}
+.bq-ok{font-size:13px;font-weight:600}
+.bq-q{display:flex;flex-direction:column;gap:2px;width:100%;padding:8px 10px;border:0;border-radius:var(--r-tile);background:var(--grouped);color:var(--ink);font:inherit;font-size:12.5px;line-height:17px;text-align:left}
+button.bq-q{cursor:pointer}
+button.bq-q:hover{background:var(--fill)}
+.bq-q[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.bq-q b{font-weight:600}
+.bq-q em{font-style:normal;color:var(--muted)}
+.bq-q .t-small{color:var(--muted)}
+.bq-d{font-size:12.5px;line-height:18px;color:var(--ink-2)}
+.bq-d summary{cursor:pointer}
+.bq-d ul{margin-top:6px}
+.bq-tug{position:sticky;bottom:-12px;display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 12px;margin-bottom:-12px;background:var(--surface)}
+.app .top #buyruqBtn[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.agentp.bq{top:116px;bottom:76px}
+.bq-pill{position:absolute;z-index:30;top:calc(var(--chrome-y) + 12px);right:252px;padding:5px;border-radius:12px;background:var(--paper)}
+.bq-pill .seg{height:32px}.bq-pill .seg button{padding:0 14px}
+.kpibar[data-taklif]>*{opacity:.45}   /* pastki qator hozirgi rejaniki; taklif sonlari panelda */
+.app[data-bq] .tb.glassbar{left:calc(var(--q-scene-l) + (100% - var(--q-scene-l) - 432px) / 2);bottom:calc(var(--q-stat) + 32px)}   /* manba yozuvi (© OpenStreetMap) ochiq qolsin */
+/* «Buyruq» asboblar qatorining yonida, alohida: qatorning oʻz joyi va sarlavhadagi xizmat nuqtalari oʻzgarmaydi. Panel ochiqligida keraksiz.
+   Telefonda (≤ 760 px) asboblar qatori ekrandan chiqib ketadi, u yerda tugma sarlavhada */
+.app .tb .rb.bqtb{position:absolute;left:calc(100% + 8px);top:-1px;gap:6px;width:auto;height:calc(100% + 2px);padding:0 16px 0 12px;border:1px solid var(--q-line,var(--hairline));border-radius:inherit;background:var(--paper);font-size:13px;font-weight:600;white-space:nowrap}
+.app .tb .rb.bqtb:hover{color:var(--ink)}
+@media (max-width:1000px){.app .tb .rb.bqtb{width:48px;padding:0}.tb .bqtb>span{display:none}}
+@media (min-width:761px){.app .top #buyruqBtn{display:none}}
+@media (max-width:760px){.app .tb .rb.bqtb,.top #buyruqBtn>span{display:none}}
+.app[data-bq] .tb .rb.bqtb{display:none}
+@media (max-width:1100px){.app[data-bq] .tb.glassbar{left:calc(var(--q-scene-l) + (100% - var(--q-scene-l) - 372px) / 2)}}
+@media (max-height:620px){.agentp.bq{top:52px;bottom:52px}.bq-pill{right:auto;left:calc(var(--q-scene-l) + (100% - var(--q-scene-l) - 432px) / 2);top:auto;bottom:calc(var(--q-stat) + 78px);transform:translateX(-50%)}.bq .ag-head{padding:10px 14px 4px}.bq .ag-log{padding:4px 14px 10px}.bq .ag-foot{padding:8px 10px}.bq:has(.bq-tug):has(.bq-yoq) .ag-foot{display:none}
+ .bq .ag-box{flex-direction:row;align-items:center;padding:4px 4px 4px 12px;border-radius:12px}.bq .ag-in{flex:1;min-width:0;min-height:0;height:36px;line-height:18px;font-size:12.5px}.bq .ag-free,.bq-uz{display:none}.bq .ag-row{flex:none}.bq #bqYubor{width:auto;height:34px;padding:0 12px}
+ .bq-kart{gap:8px}.bq-tug{padding:8px 0 10px;flex-wrap:nowrap}.bq-tug .btn{height:34px;padding:0 12px;white-space:nowrap}.bq-tay{min-height:32px;padding:5px 12px}}
+@media (max-width:760px){.agentp.bq{left:8px;right:8px;width:auto;max-width:none;top:auto;bottom:8px;height:56%}.bq-pill{right:12px;left:auto;top:calc(var(--chrome-y) + 60px);bottom:auto;transform:none}}
+@media (max-height:620px) and (min-width:761px) and (max-width:1100px){.bq-pill{left:calc(var(--q-scene-l) + (100% - var(--q-scene-l) - 372px) / 2)}}
+.app[data-bq] .eskc-wrap{right:452px;bottom:116px}
+@media (max-width:1100px){.app[data-bq] .eskc-wrap{right:392px}}
+@media (max-width:760px){.app[data-bq] .eskc-wrap{display:none}}

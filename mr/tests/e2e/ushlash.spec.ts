@@ -2,9 +2,9 @@ import { test, expect } from './fx';
 import type { Page } from '@playwright/test';
 
 /**
- * Koʻchani bosib ushlab turish (22.12, egasi: «koʻchani ushlab turib, uni faqat Koʻchasozga oʻtkazib tahrirlash mumkinmi? Koʻcha, daraxt, boshqa»):
- * ushlab turilsa — Koʻchasoz oynasi shu koʻcha bilan ochiladi; qisqa bosish avvalgidek kartani ochadi; qoʻl surilsa — sahna aylanadi.
- * Koʻchasozda daraxti olib tashlangan tasma Master reja sahnasida ham daraxtsiz qoladi.
+ * Koʻchani bosib turish (22.12, egasi: «koʻchani ushlab turib, uni faqat Koʻchasozga oʻtkazib tahrirlash mumkinmi? Koʻcha, daraxt, boshqa» va
+ * «birorta obyektni ushlab turib, oʻshanga alohida buyruq bersa ham»): bosib turilsa — koʻchaning oynasi, birinchi tugmasi (Enter ham) Koʻchasozni shu koʻcha bilan ochadi;
+ * qisqa bosish avvalgidek kartani ochadi; qoʻl surilsa — sahna aylanadi. Koʻchasozda daraxti olib tashlangan tasma Master reja sahnasida ham daraxtsiz qoladi.
  */
 const boshla = async (page: Page): Promise<void> => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
@@ -13,32 +13,42 @@ const boshla = async (page: Page): Promise<void> => {
   await page.click('[data-step=kocha]');
 };
 const scr = (page: Page, x: number, y: number): Promise<{ x: number; y: number }> => page.evaluate(([x, y]) => (window as any).__mr.scene.toScreen(x, y, (window as any).__mr.scene.H(x, y) + 0.8), [x, y]);
+/** Bosib turish, keyin oynadagi «Koʻchasozda tahrirlash» */
+const ushla = async (page: Page, x: number, y: number): Promise<void> => { const s = await scr(page, x, y); await page.mouse.move(s.x, s.y); await page.mouse.down(); await expect(page.locator('.oq-k')).toBeVisible(); await page.mouse.up(); };
+const kochasoz = async (page: Page): Promise<void> => { await ushla(page, 30, 0); await page.click('#oqXizmat'); await expect(page.locator('#ksWin')).toBeVisible(); };
+/** Ushlab turilganda chizilgan halqalar: [x, y, radius] ekran nuqtasida */
+const halqaYoz = (page: Page): Promise<void> => page.evaluate(() => {
+  const w = window as any; w.__halqa = [];
+  new MutationObserver(ms => { for (const m of ms) { const k = m.target as Element, q = k.querySelector?.('.kt-h') as SVGElement | null; if (!q || !k.classList.contains('kt') || !k.classList.contains('on') || k.classList.contains('tayyor')) continue; const b = k.getBoundingClientRect(), t = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(q.getAttribute('transform') ?? ''); if (t && q.style.display !== 'none') w.__halqa.push([+t[1] + b.left, +t[2] + b.top, +q.querySelector('.kt-y')!.getAttribute('r')!]); } })
+    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+});
 const kamera = (page: Page): Promise<string> => page.evaluate(() => JSON.stringify((window as any).__mr.scene.getCamera()));
 const daraxt = (page: Page): Promise<number> => page.evaluate(() => (window as any).__mr.streetTrees());
 
-test('koʻcha ushlab turilsa — Koʻchasoz ochiladi; qisqa bosish kartani ochadi; surilsa — bekor', async ({ page }) => {
+test('koʻcha bosib turilsa — oynasi, birinchi tugmasi Koʻchasoz; qisqa bosish kartani ochadi; surilsa — bekor', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
-  await boshla(page);
-  // ushlab turish: halqa chiqadi, keyin Koʻchasoz oynasi — oʻsha koʻcha bilan
-  let s = await scr(page, 30, 0); await page.mouse.move(s.x, s.y); await page.mouse.down();
-  await expect(page.locator('.ushlash')).toBeVisible(); await expect(page.locator('#ksWin')).toBeVisible();
-  await page.mouse.up(); await expect(page.locator('.ushlash')).toHaveCount(0);
-  await expect(page.locator('#ksWin')).toBeVisible(); await expect(page.locator('.ksw-hd b')).toHaveText('Koʻcha 1');
+  await boshla(page); await halqaYoz(page);
+  // bosib turish: koʻrsatkich atrofida halqa toʻladi, keyin koʻchaning oynasi; birinchi tugmasi — Koʻchasoz, oʻsha koʻcha bilan
+  const n0 = await scr(page, 30, 0); await ushla(page, 30, 0); const hq = await page.evaluate(() => (window as any).__halqa as [number, number, number][]); expect(new Set(hq.map(String)).size).toBe(1);   // bitta halqa, bitta joyda
+  expect(Math.hypot(hq[0][0] - n0.x, hq[0][1] - n0.y)).toBeLessThan(1.5); expect(hq[0][2]).toBe(21);
+  await expect(page.locator('.oq-h b')).toHaveText('Koʻcha 1'); await expect(page.locator('.oq-u .oq-t button').first()).toHaveText('Koʻchasozda tahrirlash'); await expect(page.locator('#ksWin')).toHaveCount(0);
   await expect(page.locator('#klKarta')).toHaveCount(0);   // qoʻyib yuborish — alohida bosish emas
+  await page.click('#oqXizmat'); await expect(page.locator('#ksWin')).toBeVisible(); await expect(page.locator('.ksw-hd b')).toHaveText('Koʻcha 1'); await expect(page.locator('.oq')).toHaveCount(0);
   await page.keyboard.press('Escape'); await expect(page.locator('#ksWin')).toHaveCount(0);
-  // sahna yana aylanadi: ushlab turib surilsa — oyna ham, halqa ham yoʻq
-  const k0 = await kamera(page); s = await scr(page, 30, 0); await page.mouse.move(s.x, s.y); await page.mouse.down(); await page.mouse.move(s.x + 80, s.y + 30, { steps: 4 });
-  await page.waitForTimeout(800); await expect(page.locator('.ushlash')).toHaveCount(0); await expect(page.locator('#ksWin')).toHaveCount(0); await page.mouse.up();
+  // buyruq yozilmagan boʻlsa, Enter ham shu tugma
+  await ushla(page, 30, 0); await expect(page.locator('#oqMatn')).toBeFocused(); await page.keyboard.press('Enter'); await expect(page.locator('#ksWin')).toBeVisible(); await expect(page.locator('.oq')).toHaveCount(0);
+  await page.keyboard.press('Escape'); await expect(page.locator('#ksWin')).toHaveCount(0);
+  // sahna yana aylanadi: bosib surilsa — oyna ham, kontur ham yoʻq
+  const k0 = await kamera(page); let s = await scr(page, 30, 0); await page.mouse.move(s.x, s.y); await page.mouse.down(); await page.mouse.move(s.x + 80, s.y + 30, { steps: 4 });
+  await page.waitForTimeout(800); await expect(page.locator('.oq')).toHaveCount(0); await expect(page.locator('#ksWin')).toHaveCount(0); await page.mouse.up();
   expect(await kamera(page)).not.toBe(k0);
   // qisqa bosish — karta
-  s = await scr(page, 30, 0); await page.mouse.click(s.x, s.y); await expect(page.locator('#klKarta')).toBeVisible(); await expect(page.locator('#ksWin')).toHaveCount(0);
+  s = await scr(page, 30, 0); await page.mouse.click(s.x, s.y); await expect(page.locator('#klKarta')).toBeVisible(); await expect(page.locator('.oq')).toHaveCount(0);
   await page.click('#klX');
-  // koʻchadan tashqarida ushlab turish — hech narsa
-  s = await scr(page, 30, 45); await page.mouse.move(s.x, s.y); await page.mouse.down(); await page.waitForTimeout(800);
-  await expect(page.locator('.ushlash')).toHaveCount(0); await expect(page.locator('#ksWin')).toHaveCount(0); await page.mouse.up();
+  // koʻchadan tashqarida — oʻsha joydagi daha, Koʻchasoz tugmasi yoʻq
+  await ushla(page, 30, 45); await expect(page.locator('.oq-h b')).toHaveText(/^D-\d+$/); await expect(page.locator('#oqXizmat')).toHaveCount(0); await page.keyboard.press('Escape'); await expect(page.locator('.oq')).toHaveCount(0);
   // boshqa qadamda ham shu harakat
-  await page.click('[data-step=hajm]'); s = await scr(page, 30, 0); await page.mouse.move(s.x, s.y); await page.mouse.down();
-  await expect(page.locator('#ksWin')).toBeVisible(); await page.mouse.up();
+  await page.click('[data-step=hajm]'); await kochasoz(page);
   await expect(page.locator('.rail [data-step=hajm]')).toHaveAttribute('aria-current', 'step');
   expect(errs).toEqual([]);
 });
@@ -46,7 +56,7 @@ test('koʻcha ushlab turilsa — Koʻchasoz ochiladi; qisqa bosish kartani ochad
 test('Koʻchasozda daraxt olib tashlansa — Master reja sahnasida ham yoʻqoladi', async ({ page }) => {
   test.setTimeout(90_000);
   await boshla(page); expect(await daraxt(page)).toBeGreaterThan(5);
-  const s = await scr(page, 30, 0); await page.mouse.move(s.x, s.y); await page.mouse.down(); await expect(page.locator('#ksWin')).toBeVisible(); await page.mouse.up();
+  await kochasoz(page);
   await expect.poll(() => !!page.frame({ url: /kochasoz\.html/ })).toBe(true); const f = page.frame({ url: /kochasoz\.html/ })!;
   await f.waitForFunction(() => (window as any).__ks?.id === 'b'); await expect(page.locator('#kswApply')).toBeEnabled();
   await f.evaluate(() => { const i = (window as any).__ks.m.inst; i.setState({ els: i.state.els.map((e: any) => [e[0], e[1], { ...e[2], daraxt: false }]) }); });

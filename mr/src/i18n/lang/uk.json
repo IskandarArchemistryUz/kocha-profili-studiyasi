@@ -10884,5 +10884,13 @@
 "Kesim qidirish": "Знайти профіль",
 "Joriy kesim shu roʻyxatga saqlanadi": "Поточний профіль зберігається в цьому списку",
 "Loyihadagi ${n} ta koʻcha": "Вулиць у проєкті: ${n}",
-"Turargoh parallel": "Паралельна парковка"
+"Turargoh parallel": "Паралельна парковка",
+"Binoni bosib turing": "Утримуйте будинок",
+"Shunda buyruq faqat shu binoga beriladi": "Тоді команда стосується лише цього будинку",
+"Buyruq berish": "Дати команду",
+"Buyruq berish…": "Дати команду…",
+"Buyruq: ${n}": "Команда: ${n}",
+"Avval paneldagi taklifni qoʻllang yoki rad eting": "Спочатку застосуйте або відхиліть пропозицію в панелі",
+"Oyna ochilmadi. Sahifani yangilab koʻring.": "Вікно не відкрилося. Оновіть сторінку.",
+"Qoʻllanmagan taklif olib tashlandi": "Незастосовану пропозицію прибрано"
 }

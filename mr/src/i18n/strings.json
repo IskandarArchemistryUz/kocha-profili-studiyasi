@@ -10888,6 +10888,14 @@
 "Kesim qidirish": ["","Find a section","Найти профиль"],
 "Joriy kesim shu roʻyxatga saqlanadi": ["","The current section is saved to this list","Текущий профиль сохраняется в этот список"],
 "Loyihadagi ${n} ta koʻcha": ["","Project streets: ${n}","Улиц в проекте: ${n}"],
-"Turargoh parallel": ["","Parallel parking","Параллельная парковка"]
+"Turargoh parallel": ["","Parallel parking","Параллельная парковка"],
+"Binoni bosib turing": ["","Press and hold a building","Зажмите здание"],
+"Shunda buyruq faqat shu binoga beriladi": ["","Your command then applies to that building only","Тогда команда относится только к этому зданию"],
+"Buyruq berish": ["","Give a command","Дать команду"],
+"Buyruq berish…": ["","Give a command…","Дать команду…"],
+"Buyruq: ${n}": ["","Command: ${n}","Команда: ${n}"],
+"Avval paneldagi taklifni qoʻllang yoki rad eting": ["","First apply or reject the proposal in the panel","Сначала примените или отклоните предложение в панели"],
+"Oyna ochilmadi. Sahifani yangilab koʻring.": ["","The window did not open. Try reloading the page.","Окно не открылось. Обновите страницу."],
+"Qoʻllanmagan taklif olib tashlandi": ["","The unapplied proposal was discarded","Неприменённое предложение убрано"]
 }
 }
