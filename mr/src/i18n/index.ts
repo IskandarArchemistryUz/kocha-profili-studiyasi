@@ -199,6 +199,8 @@ function tpls(): Tpl[] {
   for (const k of Object.keys(S)) {
     if (!k.includes('${')) continue;
     const lit = k.replace(PH, ''); if ((lit.match(/\p{L}/gu) ?? []).length < 3) continue;
+    // 22.12: faqat bogʻlovchidan iborat andoza (`${a}, lekin ${b}.`) — tf() uchun; qidiruvda ikki gapli izohni «lekin» dan boʻlib, gap tarjimasini toʻsardi
+    if (/^\$\{[^}]*\},? \p{L}+ \$\{[^}]*\}\.?$/u.test(k)) continue;
     const names: string[] = []; let re = '^';
     let last = 0; k.replace(PH, (m, e: string, off: number) => { re += esc(k.slice(last, off)) + '(.+?)'; names.push(e); last = off + m.length; return m; });
     re += esc(k.slice(last)) + '$';
