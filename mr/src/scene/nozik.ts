@@ -8,6 +8,7 @@
  * Sahna yengil qolishi shart: hamma narsa bir xil sheyderda, `batch.ts` ularni birlashtira oladi.
  */
 import * as THREE from 'three';
+import { signedArea } from '../core/geo';
 import { distToRings, insideRings } from './fog';
 import { withSiteFog, type SiteFogU } from './siteFade';
 
@@ -204,7 +205,11 @@ const WIN = `if (vNzW.y > 1.7 && vNzF.x > 0.0) {
     bool f0 = vNzW.z < vNzW.w; float v = f0 ? vNzW.z : vNzW.z - vNzW.w, h1 = min(vNzF.z, (f0 ? vNzW.w : vNzF.w) - 0.2);
     float cv = f0 ? nzBand(v, wv, vNzF.y, h1) : nzPulse(v / vNzF.w, wv / vNzF.w, vNzF.y / vNzF.w, h1 / vNzF.w), cu = nzPulse(u, wu, a0, a1), px = 1.0 / max(wu, 1e-4);
     float near = smoothstep(16.0, 34.0, px / nzPr);
+#ifdef NZ_GLASS
+    nzCol = nzMix(nzCol, vec3(0.12, 0.165, 0.195) * (0.75 + 0.25 * nzL), cu * cv);   // «Fasad» qadami: geometrik fasad oynasi rangida
+#else
     nzCol = nzMix(nzCol, nzInk, cu * cv * (0.16 + 0.26 * (1.0 - 0.5 * nzL)) * (1.0 - 0.45 * near));
+#endif
     if (near > 0.0) { float t = nzPr * nzK * 0.8, iu = nzPulse(u, wu, a0 + t * wu, a1 - t * wu) - nzPulse(u, wu, 0.5 - 0.35 * t * wu, 0.5 + 0.35 * t * wu), iv = f0 ? nzBand(v, wv, vNzF.y + t * wv, h1 - t * wv) : nzPulse(v / vNzF.w, wv / vNzF.w, (vNzF.y + t * wv) / vNzF.w, (h1 - t * wv) / vNzF.w);
       nzCol = nzMix(nzCol, nzInk, near * 0.5 * clamp(cu * cv - iu * iv, 0.0, 1.0)); } }`;
 const lamFn = (win: boolean): THREE.Material['onBeforeCompile'] => sh => {
@@ -230,7 +235,13 @@ export interface FineBld {
   foot?: number;
   /** past uy: `buildingMeshes` devor asosini chizmaydi — kontur shu halqadan */
   ring?: [number, number][];
+  /** «Fasad» qadami: oynalar shisha rangida (pastki qavatlarda — geometrik fasad) */
+  glass?: boolean;
+  /** pogʻonali bino yoki shunday qoʻshnisi bor bino: oʻz pogʻonalari va tegib turgan binolarniki */
+  parts?: FinePart[]; near?: FinePart[];
 }
+/** Pogʻona: `y0`–`y1` balandlikda bir xil konturli hajm (`core/tiers.ts`) */
+export interface FinePart { ring: [number, number][]; y0: number; y1: number; /** ustini qiya yuza yopgan */ slope?: boolean; /** ustida qiya tom: turi va oʻlchami — bir xil boʻlsa, ikki seksiya tomi davom etadi */ pitch?: string; /** shu tomning cheti (karniz chiqishi bilan) */ cheti?: P2[]; /** chok chizigʻini shu qoʻshnining oʻzi chizadi */ skip?: boolean }
 /** Devor uchlariga deraza oʻlchovlari: devor boʻylab masofa, devor uzunligi, qavat asosidan balandlik */
 function wallAttrs(g: THREE.BufferGeometry, B: FineBld): void {
   const p = g.attributes.position as THREE.BufferAttribute, n = p.count, W = new Float32Array(n * 4), F = new Float32Array(n * 4);
@@ -247,17 +258,203 @@ function wallAttrs(g: THREE.BufferGeometry, B: FineBld): void {
     for (let i = q; i < q + 6; i++) { W.set([Math.hypot(p.getX(i) - ax, p.getZ(i) - az), L, p.getY(i) - y0, h1], i * 4); F.set([S.w, S.sill, S.head, fh], i * 4); }
   }
 }
-/** Kesmalarni oʻrniga qarab ajratadi: tom cheti eng aniq, tik qirra ingichkaroq, qavat chiziqlari zoʻrgʻa koʻrinadi */
-function sortEdges(v: ArrayLike<number>, ink: Ink, P: FinePal, B: FineBld, box: boolean, roof: [number, number][][]): void {
+/**
+ * Pogʻonali (terrasa, kaskad, konsol) va qiya kesilgan binoda har pogʻona alohida hajm boʻlib keladi, shuning uchun hajm cheti bino cheti
+ * boʻlmasligi mumkin: tekis davom etgan devorda u oddiy qavat chizigʻi, qiya yuza ostida esa umuman koʻrinmaydi.
+ */
+interface Steps {
+  /** devor uchburchaklari: x, balandlik, −y */
+  walls: number[];
+  /** qiya yuza ostidagi yoki oʻrtasidagi chiziqlar: gorizontal (rejada) va tik */
+  flat: { y: number; r: P2[] }[]; vert: { p: P2; y0: number; y1: number }[];
+  /** qiya yuzaning yon chetlari: x, balandlik, −y juftlari */
+  verge: number[][];
+  /** qiya tom boshlanadigan sath: devor tepasi — tom ostida, uning chetini `pitchEdges` chizadi */
+  tom?: number;
+}
+function stepsOf(objs: THREE.Object3D[], near: boolean): Steps | null {
+  const G: Steps = { walls: [], flat: [], vert: [], verge: [] }; let n = 0;
+  for (const o of objs) {
+    const m = o as THREE.Mesh, u = o.userData; if (!m.isMesh || u.roofBox) continue; if (u.pitch) G.tom = (u.pitch as FinePitch).y;
+    const p = m.geometry.attributes.position, ix = m.geometry.index, at = (i: number): number[] => { const k = ix ? ix.getX(i) : i; return [p.getX(k) + o.position.x, p.getY(k) + o.position.y, p.getZ(k) + o.position.z]; };
+    const wall = (from: number, k: number): void => { n++; for (let i = from; i < from + k; i++) G.walls.push(...at(i)); };
+    if (Array.isArray(m.material)) { for (const g of m.geometry.groups) if (g.materialIndex) wall(g.start, g.count); }
+    else if (u.gable || u.front || u.parapet) wall(0, p.count);
+    else if (u.wedgeWall) { wall(0, p.count); for (let i = 0; i + 2 < p.count; i += 3) G.verge.push([...at(i), ...at(i + 2)]); }
+    else if (u.wedge) {   // `slantWedge`: har pogʻona ustidagi boʻlak 6 uch — pastki qirrasi 0–1, yuqorisi 5–2
+      const seen = new Set<string>(), key = (v: number[]) => v.map(x => Math.round(x * 20)).join();
+      for (let q = 0; q + 5 < p.count; q += 6) {
+        const [a, b, c, d] = [0, 1, 2, 5].map(i => at(q + i)), r: P2[] = [[d[0], -d[2]], [c[0], -c[2]]];
+        for (const [i, j] of [[a, b], [d, c]]) { const k = [key(i), key(j)].sort().join('|'); if (seen.has(k)) G.flat.push({ y: i[1], r: [[i[0], -i[2]], [j[0], -j[2]]] }); seen.add(k); }
+        G.flat.push({ y: a[1], r }); for (const e of r) G.vert.push({ p: e, y0: a[1], y1: d[1] });
+      }
+    }
+  }
+  return n > 1 || near || G.tom != null ? G : null;
+}
+/** `h` balandlikdagi devor izlari, rejada */
+function wallsAt(W: number[], h: number): P2[][] {
+  const out: P2[][] = [];
+  for (let i = 0; i + 8 < W.length; i += 9) {
+    const q: P2[] = [];
+    for (let e = 0; e < 3; e++) { const a = i + e * 3, b = i + ((e + 1) % 3) * 3, ya = W[a + 1] - h, yb = W[b + 1] - h; if (ya > 0 === yb > 0) continue; const s = ya / (ya - yb); q.push([W[a] + (W[b] - W[a]) * s, -(W[a + 2] + (W[b + 2] - W[a + 2]) * s)]); }
+    if (q.length === 2) out.push(q);
+  }
+  return out;
+}
+/** a–b kesmaning devor izlaridan tashqaridagi (`free`) va ustidagi (`on`) qismlari */
+function cutBy(a: P2, b: P2, rings: P2[][], tol: number): { free: [P2, P2][]; on: [P2, P2][] } {
+  const free = offWalls(a, b, rings, tol, 0), on: [P2, P2][] = []; let t = a; const add = (q: P2): void => { if (Math.hypot(q[0] - t[0], q[1] - t[1]) > 0.1) on.push([t, q]); };
+  for (const [p, q] of free) { add(p); t = q; } add(b); return { free, on };
+}
+/** `p` uchdan chiqqan devorlar: yoʻnalishi va yuzi qaragan tomon */
+function raysAt(r: P2[], p: P2, tol: number): number[][] {
+  const s = signedArea(r) >= 0 ? 1 : -1, out: number[][] = [];
+  r.forEach((a, i) => {
+    const b = r[(i + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) return;
+    const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, t = (p[0] - a[0]) * ux + (p[1] - a[1]) * uy; if (Math.abs((p[0] - a[0]) * uy - (p[1] - a[1]) * ux) > tol || t < -tol || t > L + tol) return;
+    if (t > tol) out.push([-ux, -uy, s * uy, -s * ux]); if (L - t > tol) out.push([ux, uy, s * uy, -s * ux]);
+  });
+  return out;
+}
+/** Tik qirraning koʻrinadigan qismlari: qoʻshni bino devori shu burchakdan toʻgʻri davom etgan balandlikda burchak yoʻq — u yerda chok */
+function corner(p: P2, y0: number, y1: number, B: FineBld): { free: [number, number][]; seam: [number, number][] } {
+  const near = (B.near ?? []).filter(n => Math.min(n.y1, y1) - Math.max(n.y0, y0) > 0.3), own = near.length ? (B.parts ?? []).filter(n => n.y0 < (y0 + y1) / 2 && n.y1 > (y0 + y1) / 2).flatMap(n => raysAt(n.ring, p, 0.1)) : [];
+  const on = near.filter(n => raysAt(n.ring, p, 0.3).some(v => own.some(u => u[0] * v[0] + u[1] * v[1] < -0.996 && u[2] * v[2] + u[3] * v[3] > 0.996))).sort((a, b) => a.y0 - b.y0), free: [number, number][] = []; let t = y0;
+  for (const n of on) { if (n.y0 - t > 0.3) free.push([t, n.y0]); t = Math.max(t, n.y1); } if (!on.length || y1 - t > 0.3) free.push([t, y1]);
+  return { free, seam: on.filter(n => !n.skip).map(n => [Math.max(y0, n.y0), Math.min(y1, n.y1)]) };
+}
+/** seksiyalar choki qalamlari: tomda va devorda */
+const seamPens = (P: FinePal, k = 1): [Pen, Pen] => [pen(P.ink, 0.55, 0.5 * k, 0.05), pen(P.ink, 0.5, 0.38 * k, 0.05)];
+/**
+ * Kesmalarni oʻrniga qarab ajratadi: tom cheti eng aniq, tik qirra ingichkaroq, qavat chiziqlari zoʻrgʻa koʻrinadi. `one` — hammasi bitta
+ * qalamda (tanlangan bino konturi). `tan` — tanlangan binoning tom qirralari ham shu konturga qoʻshiladi.
+ */
+function sortEdges(v: ArrayLike<number>, ink: Ink, P: FinePal, B: FineBld, box: boolean, roof: [number, number][][], G: Steps | null, one?: Pen, tan?: { ink: Ink; k: Pen } | null): void {
   let lo = Infinity, hi = -Infinity; for (let i = 1; i < v.length; i += 3) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
   const eave = B.z[B.z.length - 1], slope = !box && hi > eave + 0.5;
-  const k = B.dim ? 0.4 : 1, top = pen(P.ink, 1.05, 0.95 * k), vert = pen(P.ink, 0.75, 0.72 * k), foot = pen(P.ink, 0.6, 0.6 * k), band = pen(P.ink, 0.5, 0.13 * k), bx = pen(P.ink, 0.55, 0.52 * k);
+  const k = B.dim ? 0.4 : 1, top = tan?.k ?? pen(P.ink, 1.05, 0.95 * k, G?.flat.length ? 0.12 : 0), vert = tan?.k ?? pen(P.ink, 0.75, 0.72 * k), foot = pen(P.ink, 0.6, 0.6 * k), band = pen(P.ink, 0.5, 0.13 * k), bx = pen(P.ink, 0.55, 0.52 * k), [chok, chokD] = seamPens(P, k);
+  const chiz = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, q: Pen): void => (q === tan?.k ? tan.ink : ink).seg(ax, ay, az, bx, by, bz, q);
   for (let i = 0; i + 5 < v.length; i += 6) {
     const [ax, ay, az, bx0, by, bz] = [v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5]], flat = Math.abs(ay - by) < 0.05;
-    const up = (y: number) => (!box && B.foot && y < lo + 0.08 ? y + B.foot : y);   // aks holda chiziq uchi maysadan pastga chiqib qoladi
-    if (slope && Math.max(ay, by) > eave + 0.3) roof.push([[ax, -az], [bx0, -bz]]);
-    ink.seg(ax, up(ay), az, bx0, up(by), bz, box ? bx : !flat || (slope && Math.abs(ay - eave) < 0.6) ? vert : ay > hi - 0.08 ? top : ay < lo + 0.08 ? foot : band);
+    const up = (y: number) => (!box && !one && B.foot && y < lo + 0.08 ? y + B.foot : y);   // aks holda chiziq uchi maysadan pastga chiqib qoladi
+    if (slope && !one && Math.max(ay, by) > eave + 0.3) roof.push([[ax, -az], [bx0, -bz]]);
+    const c = box ? bx : !flat || (slope && Math.abs(ay - eave) < 0.6) ? vert : ay > hi - 0.08 ? top : ay < lo + 0.08 ? foot : band;
+    if (G && !box && !flat && G.vert.some(e => [[ax, az], [bx0, bz]].every(([x, z]) => Math.hypot(x - e.p[0], z + e.p[1]) < 0.1) && Math.min(ay, by) > e.y0 - 0.1 && Math.max(ay, by) < e.y1 + 0.1)) continue;
+    if (G && !box && !one && !tan && B.near?.length && Math.hypot(bx0 - ax, bz - az) < 0.05) {
+      const { free, seam } = corner([ax, -az], Math.min(ay, by), Math.max(ay, by), B); for (const [y0, y1] of free) ink.seg(ax, up(y0), az, ax, y1, az, vert); for (const [y0, y1] of seam) ink.seg(ax, up(y0), az, ax, y1, az, chokD); continue;
+    }
+    if (!G || box || !flat || c === band || ay < B.z[0] + 0.5) { chiz(ax, up(ay), az, bx0, up(by), bz, one ?? c); continue; }
+    // hajm cheti: devor shu chiziqdan tepaga (tubida — pastga) davom etsa, bu bino cheti emas
+    const ost = c === foot, W = wallsAt(G.walls, ay + (ost ? -0.05 : 0.05)), line = (l: [P2, P2][], q: Pen): void => { for (const [a, b] of l) chiz(a[0], ay, -a[1], b[0], ay, -b[1], q); };
+    if (!ost && G.tom != null && Math.abs(ay - G.tom) < 0.1) { if (!one) line(cutBy([ax, -az], [bx0, -bz], W, 0.05).on, band); continue; }   // fronton ostida devor davom etadi, qolgan joyda chetni tomning oʻzi chizadi
+    const near = one || ost || tan ? [] : B.near ?? [], tepa = near.filter(n => n.y0 < ay + 0.3 && n.y1 > ay + 0.6).map(n => n.ring), teng = near.filter(n => n.y0 < ay - 0.3 && Math.abs(n.y1 - ay) <= 0.6), sof = teng.filter(n => !n.skip).map(n => n.ring);
+    for (const [a, b] of offWalls([ax, -az], [bx0, -bz], G.flat.filter(f => Math.abs(f.y - ay) < 0.1).map(f => f.r), 0.05)) {
+      const { free, on } = cutBy(a, b, W, 0.05); if (!ost && !one) line(on, band);
+      if (!near.length) { line(free, one ?? c); continue; }
+      for (const s of free) {   // qoʻshni devori tepaga davom etsa — tomning devorga tutashgan joyi, teng balandlikda — chok, qolgani — ochiq chet
+        const h = cutBy(s[0], s[1], tepa, 0.3); line(h.on, vert);
+        for (const f of h.free) { const e = cutBy(f[0], f[1], teng.map(n => n.ring), 0.3); line(e.free, c); for (const g of e.on) line(cutBy(g[0], g[1], sof, 0.3).on, chok); }
+      }
+    }
   }
+}
+/** Tom chetidagi devorcha: halqa (tashqi cheti), qalinligi, balandliklari; `on` — qaysi tomonlarida bor (qoʻshni seksiya bilan umumiy tomonda yoʻq) */
+export interface FineParapet { ring: P2[]; th: number; y0: number; y1: number; on: boolean[] }
+/** Parapet: tashqi cheti — binoning tom cheti (`chet`), ichki cheti ingichka; burchaklari tik chiziq bilan. Ichki chiziqlar burchakda uchrashadi, parapet uzilgan joyda qoʻshnigacha boradi */
+function parapetInk({ ring, th, y0, y1, on }: FineParapet, ink: Ink, P: FinePal, dim: boolean, tan: { ink: Ink; k: Pen } | null): void {
+  const k = dim ? 0.4 : 1, n = ring.length, s = signedArea(ring) >= 0 ? 1 : -1, ich = pen(P.ink, 0.5, 0.35 * k, 0.03), top = tan?.k ?? pen(P.ink, 1.05, 0.95 * k), vert = tan?.k ?? pen(P.ink, 0.75, 0.72 * k), chet = tan?.ink ?? ink;
+  const T = ring.map((a, i) => { const b = ring[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, d = on[i] ? s * th : 0; return { l, ux, uy, x: a[0] - uy * d, y: a[1] + ux * d }; });
+  /** ikki tomon ichki chiziqlarining kesishgan joyi: bir chiziqda boʻlsa — yoʻq */
+  const uch = (i: number, j: number): P2 | null => { const a = T[i], b = T[j], c = a.ux * b.uy - a.uy * b.ux; if (Math.abs(c) < 0.02) return null; const t = ((b.x - a.x) * b.uy - (b.y - a.y) * b.ux) / c; return [a.x + a.ux * t, a.y + a.uy * t]; };
+  ring.forEach((a, i) => {
+    if (!on[i]) return; const j = (i + 1) % n, h = (i + n - 1) % n, b = ring[j], q = T[i], p0 = uch(h, i), c: P2 = p0 ?? [q.x, q.y], d: P2 = uch(i, j) ?? [q.x + q.ux * q.l, q.y + q.uy * q.l];
+    chet.seg(a[0], y1, -a[1], b[0], y1, -b[1], top); ink.seg(c[0], y1, -c[1], d[0], y1, -d[1], ich);
+    if (p0 && on[h]) { chet.seg(a[0], y0, -a[1], a[0], y1, -a[1], vert); ink.seg(c[0], y0, -c[1], c[0], y1, -c[1], ich); }
+  });
+}
+/** Fasadga taqalgan ustqurma (zina chiqishi) kesmalaridan parapet toʻsgan pastki qismini oladi — ikkalasi bir tekislikda, aks holda parapet yuzidan koʻrinib qoladi */
+function overParapet(v: number[], q: FineParapet): number[] {
+  const out: number[] = [], yon = (...p: P2[]) => q.ring.some((a, i) => q.on[i] && p.every(e => distToRings(e, [[a, q.ring[(i + 1) % q.ring.length]]]) < q.th + 0.05));
+  for (let i = 0; i + 5 < v.length; i += 6) {
+    const s = v.slice(i, i + 6), a: P2 = [s[0], -s[2]], b: P2 = [s[3], -s[5]], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (Math.min(s[1], s[4]) < q.y1 - 0.05) {
+      if (yon(a, b)) { if (Math.max(s[1], s[4]) < q.y1 + 0.05) continue; s[1] = Math.max(s[1], q.y1); s[4] = Math.max(s[4], q.y1); }
+      else if (l > 1) { const u = (q.th + 0.1) / l; if (yon(a)) { s[0] += (b[0] - a[0]) * u; s[2] -= (b[1] - a[1]) * u; } if (yon(b)) { s[3] -= (b[0] - a[0]) * u; s[5] += (b[1] - a[1]) * u; } }   // tomdagi yon chiziq parapet ortidan boshlanadi
+    }
+    out.push(...s);
+  }
+  return out;
+}
+/** Qiya kesilgan yuza konturi: yon chetlari — tom cheti kabi aniq, ikki qiyalik chokidagi qirra ingichkaroq; gorizontal qirralari pogʻonalardan keladi */
+function wedgeEdges(v: number[], ink: Ink, P: FinePal, B: FineBld, G: Steps | null, one?: Pen): void {
+  const k = B.dim ? 0.4 : 1, top = pen(P.ink, 1.05, 0.95 * k), vert = pen(P.ink, 0.75, 0.72 * k), [chok] = seamPens(P, k), near = (a: number[], b: number[]) => a.every((x, i) => Math.abs(x - b[i]) < 0.1);
+  for (let i = 0; i + 5 < v.length; i += 6) {
+    const s = v.slice(i, i + 6), t = [...s.slice(3), ...s.slice(0, 3)]; if (Math.abs(s[1] - s[4]) < 0.05) continue; if (one) { ink.pairs(s, one); continue; }
+    const [x, y, z] = s[1] > s[4] ? s : t, q = B.near?.find(n => n.slope && Math.abs(n.y1 - y) < 0.35 && n.ring.some(e => Math.hypot(e[0] - x, e[1] + z) < 0.3));   // yonidagi seksiya ham shu qiyalikda
+    const devor = () => B.near?.some(n => n.y0 < Math.min(s[1], s[4]) + 0.3 && n.y1 > y - 0.1 && !cutBy([s[0], -s[2]], [s[3], -s[5]], [n.ring], 0.3).free.length);   // baland qoʻshni devoriga tutashgan — ochiq chet emas
+    if (!q) ink.pairs(s, G?.verge.some(e => near(e, s) || near(e, t)) && !devor() ? top : vert); else if (!q.skip) ink.pairs(s, chok);
+  }
+}
+/** Qiya tom (`buildOne`): boshlanish sathi va cheti rejada (karniz chiqishi bilan) */
+export interface FinePitch { y: number; ring: P2[] }
+/** a–b kesma halqalar bilan qayerda kesishadi yoki ular qirrasiga qayerda yopishadi: boʻlak chegaralari, 0…1 ulushda */
+function splitBy(a: P2, b: P2, R: P2[][], tol: number): number[] {
+  const dx = b[0] - a[0], dy = b[1] - a[1], n = dx * dx + dy * dy, T = [0, 1]; if (n < 0.01) return T;
+  for (const r of R) { crossAt(a, b, r, T); for (const p of r) { const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n; if (t > 0 && t < 1 && Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) < tol * Math.sqrt(n)) T.push(t); } }
+  return T.sort((p, q) => p - q);
+}
+/**
+ * Qiya tom: ochiq cheti (karniz, fronton qirrasi) va tizma — tekis tom cheti kabi aniq, nishablar orasidagi qirra, mansarda bukilmasi va
+ * baland devor burchagi (`tik`) ingichkaroq. Shu tom qoʻshni seksiyada davom etsa — chok, qoʻshnining devori balandroq boʻlsa — ingichkaroq.
+ * Karniz chiqib tursa, ikki tom bir-birining ustiga tushadi: chok ularning chetida emas, devor choki ustida chiziladi.
+ */
+function pitchEdges(v: number[], T: FinePitch, ink: Ink, P: FinePal, B: FineBld, roof: P2[][], tik: boolean, tan: { ink: Ink; k: Pen } | null): void {
+  const k = B.dim ? 0.4 : 1, top = tan?.k ?? pen(P.ink, 1.05, 0.95 * k), vert = tan?.k ?? pen(P.ink, 0.75, 0.72 * k), [chok] = seamPens(P, k), near = (B.near ?? []).filter(n => n.y1 > T.y - 0.6), oz = B.parts?.[B.parts.length - 1], teng = oz?.pitch ? near.filter(n => n.pitch === oz.pitch && Math.abs(n.y1 - T.y) <= 0.6) : [];
+  const R = (n: FinePart): P2[] => (tik ? n.ring : n.cheti ?? n.ring), ustida = (p: P2, n: FinePart, tol: number) => insideRings(p, [R(n)]) || distToRings(p, [R(n)]) < tol;
+  let hi = -Infinity; for (let i = 1; i < v.length; i += 3) hi = Math.max(hi, v[i]);
+  for (let i = 0; i + 5 < v.length; i += 6) {
+    const a: P2 = [v[i], -v[i + 2]], b: P2 = [v[i + 3], -v[i + 5]], y0 = v[i + 1], y1 = v[i + 4], y = Math.max(y0, y1), m: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (tik && (l > 0.05 || Math.abs(y1 - y0) < 0.3)) continue;
+    if (!tik && y > T.y + 0.3) roof.push([a, b]);
+    const ochiq = tik || distToRings(m, [T.ring]) < 0.05, asl = tik ? vert : ochiq || (Math.abs(y1 - y0) < 0.05 && y > hi - 0.08) ? top : vert, U = ochiq ? splitBy(a, b, near.map(R), 0.3) : teng.some(n => ustida(a, n, 0.05) || ustida(b, n, 0.05)) ? splitBy(a, b, [oz!.ring], 0.05) : [0, 1];
+    let w: P2 = tik ? [0, 0] : [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; if (insideRings([m[0] + w[0] * 0.05, m[1] + w[1] * 0.05], [T.ring])) w = [-w[0], -w[1]];   // tom chetidan tashqariga
+    for (let j = 0; j + 1 < U.length; j++) {
+      let [p, q] = [U[j], U[j + 1]]; const at = (t: number, s = 0): P2 => [a[0] + (b[0] - a[0]) * t + w[0] * s, a[1] + (b[1] - a[1]) * t + w[1] * s], c = at((p + q) / 2, 0.35); if (U.length > 2 && (q - p) * l < 0.1) continue;
+      const o = at((p + q) / 2), yon = ochiq ? near.filter(n => (tik ? ustida(m, n, 0.3) : insideRings(c, [R(n)]))) : [], d = teng.find(n => yon.includes(n));
+      if (d?.skip || (!ochiq && teng.some(n => ustida(o, n, 0.02)) && !insideRings(o, [oz!.ring]) && distToRings(o, [oz!.ring]) > 0.02)) continue;   // tizma va qirraning qoʻshni karnizi ustidagi boʻlagi: ikki tom bitta tekislikda
+      const g = d ? chok : asl === top && yon.some(n => n.y1 > y + 0.3) ? vert : asl, e = d && !tik ? distToRings(o, [oz!.ring]) : 0, past = e > 0.01 && Math.abs(y1 - y0) < 0.05 && y < T.y; if (past && (q - p) * l > 3 * e) { p += e / l; q -= e / l; }   // karnizi tutashgan nishablar: jarlik devor burchagidan burchagigacha
+      const [A, Z] = [at(p, -e), at(q, -e)]; (g === tan?.k ? tan.ink : ink).seg(A[0], past ? T.y : y0 + (y1 - y0) * p, -A[1], Z[0], past ? T.y : y0 + (y1 - y0) * q, -Z[1], g);
+    }
+  }
+}
+/**
+ * Qiya tizmali bino: karnizdan yuqori devorda ham derazalar — tom ostiga toʻliq sigʻadigan qavatlarda, butun modullar bilan (deraza
+ * qiyalik bilan kesilmaydi) va pastki devor derazalari bilan bir oʻqda (`WIN` dagi modul hisobi).
+ */
+function gableWins(m: THREE.Mesh, B: FineBld): THREE.Mesh | null {
+  const w = B.up, p = m.geometry.attributes.position, pos: number[] = [], W: number[] = [], F: number[] = [], D: { a: P2; b: P2; y: number; top: P2[] }[] = []; if (!w || B.dim) return null;
+  for (let i = 0; i + 5 < p.count; i += 6) {   // `slantRidge`: har boʻlak 6 uch — 0, 1 pastda, 2 va 5 tom ostida
+    const a: P2 = [p.getX(i), -p.getZ(i)], b: P2 = [p.getX(i + 1), -p.getZ(i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), d = D[D.length - 1], L = d && Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]); if (l < 0.05) continue;
+    if (d && Math.hypot(d.b[0] - a[0], d.b[1] - a[1]) < 0.05 && ((d.b[0] - d.a[0]) * (b[0] - a[0]) + (d.b[1] - d.a[1]) * (b[1] - a[1])) / (L * l) > 0.9999) { d.b = b; d.top.push([L + l, p.getY(i + 2)]); }
+    else D.push({ a, b, y: p.getY(i), top: [[0, p.getY(i + 5)], [l, p.getY(i + 2)]] });
+  }
+  for (const { a, b, y, top } of D) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.floor(L / 3.3 + 0.5)), s = L / n;
+    const h = (u: number): number => { let i = 1; while (i < top.length - 1 && u > top[i][0]) i++; const [p0, q0] = [top[i - 1], top[i]]; return p0[1] + (q0[1] - p0[1]) * (u - p0[0]) / (q0[0] - p0[0]); };
+    for (let f = 0; f + 1 < B.z.length; f++) {
+      const z0 = B.z[f], z1 = B.z[f + 1]; if (z0 < y - 0.1) continue;
+      const ok = (j: number) => j < n && Math.min(h(j * s), h((j + 1) * s), ...top.filter(t => t[0] > j * s && t[0] < (j + 1) * s).map(t => t[1])) > z1 - 0.01;
+      for (let j = 0; j < n; j++) {
+        if (!ok(j)) continue; const from = j; while (ok(j + 1)) j++;
+        for (const [u, z] of [[from, z0], [j + 1, z0], [j + 1, z1], [from, z0], [j + 1, z1], [from, z1]]) { pos.push(a[0] + (b[0] - a[0]) * u / n, z, -(a[1] + (b[1] - a[1]) * u / n)); W.push(u * s, L, z - z0, z1 - z0); F.push(w.w, w.sill, w.head, z1 - z0); }
+      }
+    }
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry(), x = (m.material as THREE.MeshLambertMaterial).clone(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('nzW', new THREE.Float32BufferAttribute(W, 4)); g.setAttribute('nzF', new THREE.Float32BufferAttribute(F, 4)); g.computeVertexNormals();
+  Object.assign(x, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, userData: {}, ...(B.glass ? { defines: { NZ_GLASS: '' } } : {}) }); flatten(x, true);
+  const o = new THREE.Mesh(g, x); o.receiveShadow = true; o.userData = { ...m.userData, gable: undefined, gableWin: true }; return o;
 }
 const segsOf = (o: THREE.Line): number[] => {
   const p = o.geometry.attributes.position as THREE.BufferAttribute, ix = o.geometry.index, n = ix ? ix.count : p.count, at = (i: number) => (ix ? ix.getX(i) : i), out: number[] = [], add = (i: number, j: number) => { for (const q of [at(i), at(j)]) out.push(p.getX(q) + o.position.x, p.getY(q) + o.position.y, p.getZ(q) + o.position.z); };
@@ -278,29 +475,35 @@ export const inkOf = (o: THREE.Line, ink: Ink, k: Pen): void => ink.pairs(segsOf
  * Qaytadi — sahnaga qoʻyiladigan roʻyxat; almashtirilgan chiziqlar xotiradan boʻshatiladi.
  */
 export function fineBuilding(objs: THREE.Object3D[], P: FinePal, B: FineBld, selC: string): THREE.Object3D[] {
-  const out: THREE.Object3D[] = [], ink = new Ink(), blue = new Ink(), roof: [number, number][][] = [], tris: number[] = []; let box = false;
+  const out: THREE.Object3D[] = [], ink = new Ink(), blue = new Ink(), roof: [number, number][][] = [], tris: number[] = [], G = stepsOf(objs, !!B.near?.length), kok = pen(selC, 1.7, 1, G?.flat.length ? 0.15 : 0.1), par = objs.find(o => o.userData.parapet)?.userData.parapet as FineParapet | undefined, nishab = objs.find(o => o.userData.pitch)?.userData.pitch as FinePitch | undefined, tan = B.sel ? { ink: blue, k: kok } : null; let box = false;
   for (const o of objs) {
     const m = o as THREE.Mesh, ln = o as THREE.Line;
     if (ln.isLine) {
       const c = (ln.material as THREE.LineBasicMaterial).color?.getHex();
-      if (c === 0x2a6fb0) blue.pairs(segsOf(ln), pen(selC, 1.7, 1, 0.1)); else if (o.userData.terrRail) ink.pairs(segsOf(ln), pen(P.ink, 0.5, 0.45, 0.04)); else sortEdges(segsOf(ln), ink, P, B, box, roof);
+      if (c === 0x2a6fb0) sortEdges(segsOf(ln), blue, P, B, false, roof, G, kok); else if (o.userData.terrRail) ink.pairs(segsOf(ln), pen(P.ink, 0.5, 0.45 * (ln.material as THREE.Material).opacity, 0.04));   // terrasa va tom panjarasi
+      else if (o.userData.roofWin) ink.pairs(segsOf(ln), pen(P.ink, 0.5, B.dim ? 0.16 : 0.42, 0.03));   // mansarda derazachalari
+      else if (o.userData.pitch) pitchEdges(segsOf(ln), o.userData.pitch as FinePitch, ink, P, B, roof, false, tan);
+      else if (o.userData.wedge) { if (B.sel) wedgeEdges(segsOf(ln), blue, P, B, G, kok); else wedgeEdges(segsOf(ln), ink, P, B, G); } else if (!o.userData.wedgeWall) sortEdges(box && par ? overParapet(segsOf(ln), par) : segsOf(ln), ink, P, B, box, roof, G, undefined, box ? null : tan);
       ln.geometry.dispose(); (ln.material as THREE.Material).dispose(); continue;
     }
     if (m.isMesh) {
       if (o.userData.houseDetail) { const e = new THREE.EdgesGeometry(m.geometry, 25); const v = Array.from(e.attributes.position.array), y0 = B.z[0] + (B.foot ?? 0); for (let i = 1; i < v.length; i += 3) v[i] = Math.max(v[i], y0); ink.pairs(v, pen(P.ink, 0.5, B.dim ? 0.16 : 0.42, 0.06)); e.dispose(); flatten(m.material as THREE.Material); out.push(o); continue; }   // past uy: deraza, eshik, ayvon, balkon
+      if (o.userData.parapet) parapetInk(o.userData.parapet as FineParapet, ink, P, B.dim, tan);
+      if (o.userData.front && nishab) { const e = new THREE.EdgesGeometry(m.geometry, 25); pitchEdges(Array.from(e.attributes.position.array), nishab, ink, P, B, roof, true, tan); e.dispose(); }   // bir nishabli tomning baland devori burchaklari
       if (o.userData.roofZone) { flatten(m.material as THREE.Material); zoneInk(m, ink, P); out.push(o); continue; }
       box = !!o.userData.roofBox;
-      if (Array.isArray(m.material)) { wallAttrs(m.geometry, box ? { ...B, dim: true } : B); m.material.forEach((x, i) => flatten(x, i === 1)); m.material[1].userData.fineWin = true; }
-      else if (m.material) flatten(m.material as THREE.Material);
+      if (Array.isArray(m.material)) { wallAttrs(m.geometry, box ? { ...B, dim: true } : B); m.material.forEach((x, i) => { if (i === 1 && B.glass && !box) x.defines = { ...x.defines, NZ_GLASS: '' }; flatten(x, i === 1); }); m.material[1].userData.fineWin = true; }
+      else if (m.material) { const w = o.userData.gable && gableWins(m, B); if (w) out.push(w); flatten(m.material as THREE.Material); }
     }
     out.push(o);
   }
   if (B.ring) { const y = B.z[0] + (B.foot ?? 0), k = pen(P.ink, 0.6, B.dim ? 0.24 : 0.6); B.ring.forEach((p, i) => { const q = B.ring![(i + 1) % B.ring!.length]; ink.seg(p[0], y, -p[1], q[0], y, -q[1], k); }); }
   // chiziqlar yer qatlamlari va daraxtlardan keyin chiziladi (chuqurlik boʻyicha yashirinadi) — aks holda yer boʻyogʻi chetini yeb qoʻyadi
   for (const i of [ink.mesh(13), blue.mesh(14)]) if (i) out.push(i);
-  if (roof.length) {   // qiya tom: qirralari va yuzalari — raqam joylari uchun (`roofSpots`)
-    const eave = B.z[B.z.length - 1] + 0.3;
-    for (const o of out) { const m = o as THREE.Mesh; if (!m.isMesh || o.userData.fineInk || o.userData.houseDetail || o.userData.roofBox || o.userData.roofZone || o.userData.tree) continue;
+  const wedge = out.find(o => o.userData.wedge);
+  if (roof.length || wedge) {   // qiya tom yoki qiya kesilgan yuza: qirralari va yuzalari — raqam joylari uchun (`roofSpots`)
+    const eave = wedge ? -Infinity : (nishab?.y ?? B.z[B.z.length - 1]) + 0.3;
+    for (const o of out) { const m = o as THREE.Mesh; if (!m.isMesh || (wedge && o !== wedge) || o.userData.fineInk || o.userData.houseDetail || o.userData.roofWin || o.userData.roofBox || o.userData.roofZone || o.userData.tree) continue;
       const p = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : p.count, at = (i: number) => (ix ? ix.getX(i) : i);
       for (let i = 0; i + 2 < n; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (Math.max(...t.map(k => p.getY(k))) > eave) for (const k of t) tris.push(p.getX(k) + o.position.x, p.getY(k) + o.position.y, -(p.getZ(k) + o.position.z)); } }
     out[out.length - 1].userData.fineRoof = { edges: roof, tris } satisfies FineRoof;
@@ -311,14 +514,14 @@ export interface FineRoof { /** tizma va qiya qirralar, rejada */ edges: [number
 
 /** Uchastka toʻsigʻining ustki cheti */
 export function fineFence(top: number[], P: FinePal): THREE.Mesh | null { const ink = new Ink(); ink.pairs(top, pen(P.ink, 0.55, 0.5, 0.04)); const m = ink.mesh(13); if (m) m.userData.fence = true; return m; }
-/** Toʻsiq kesmasi a–b dan bino devoriga yopishgan qismini chiqarib tashlaydi (ikki yuza bir joyda miltillaydi): qolgan kesmalar */
-export function offWalls(a: [number, number], b: [number, number], rings: [number, number][][], tol = 0.3): [[number, number], [number, number]][] {
+/** Toʻsiq kesmasi a–b dan bino devoriga yopishgan qismini chiqarib tashlaydi (ikki yuza bir joyda miltillaydi): qolgan kesmalar. `min` — hisobga olinadigan eng qisqa yopishish, m */
+export function offWalls(a: [number, number], b: [number, number], rings: [number, number][][], tol = 0.3, min = 0.2): [[number, number], [number, number]][] {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) return [];
   const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, cut: [number, number][] = [];
   for (const r of rings) for (let i = 0; i < r.length; i++) {
     const p = r[i], q = r[(i + 1) % r.length], px = p[0] - a[0], py = p[1] - a[1], qx = q[0] - a[0], qy = q[1] - a[1];
     if (Math.abs(px * uy - py * ux) > tol || Math.abs(qx * uy - qy * ux) > tol) continue;
-    const t = px * ux + py * uy, w = qx * ux + qy * uy, lo = Math.max(0, Math.min(t, w)), hi = Math.min(L, Math.max(t, w)); if (hi - lo > 0.2) cut.push([lo, hi]);
+    const t = px * ux + py * uy, w = qx * ux + qy * uy, lo = Math.max(0, Math.min(t, w)), hi = Math.min(L, Math.max(t, w)); if (hi - lo > min) cut.push([lo, hi]);
   }
   const at = (t: number): [number, number] => [a[0] + ux * t, a[1] + uy * t], out: [[number, number], [number, number]][] = []; let t = 0;
   for (const [lo, hi] of cut.sort((x, y) => x[0] - y[0])) { if (lo - t > 0.1) out.push([at(t), at(lo)]); t = Math.max(t, hi); }
@@ -326,21 +529,27 @@ export function offWalls(a: [number, number], b: [number, number], rings: [numbe
   return out;
 }
 
-/** Seksiya choklari: teng balandlikda — zoʻrgʻa koʻrinadigan chiziq, baland qoʻshni devoriga tutashgan tom cheti — aniqroq */
-export function fineSeams(list: { p: { ring: [number, number][]; base: number; top: number }; s: { edgeTop: number[] } }[], P: FinePal): THREE.Mesh | null {
-  const ink = new Ink(), soft = pen(P.ink, 0.55, 0.3, 0.05), wall = pen(P.ink, 0.5, 0.22, 0.05), step = pen(P.ink, 0.75, 0.6, 0.05);
-  for (const { p, s } of list) s.edgeTop.forEach((t, k) => {
+/**
+ * Seksiya choklari (`top` — devor tepasi): devorda umumiy balandlikda ingichka tik chiziq; tomda teng balandlikda — zoʻrgʻa koʻrinadigan
+ * chiziq, past tomning baland devorga tutashgan cheti — aniqroq. Umumiy qirra ikki seksiyada ham bor, lekin bir marta chiziladi.
+ * `tom` — nishabli tom: uning ustidagi chiziqlarni `pitchEdges` chizadi.
+ */
+export function fineSeams(list: { p: { ring: [number, number][]; base: number; top: number }; s: { edgeTop: number[] }; tom?: boolean }[], P: FinePal): THREE.Mesh | null {
+  const ink = new Ink(), [soft, wall] = seamPens(P), step = pen(P.ink, 0.75, 0.6, 0.05), bor = new Set<string>(), key = (...n: number[]) => n.map(v => v.toFixed(1)).join('|');
+  const bir = (...K: string[]) => { if (K.some(k => bor.has(k))) return false; bor.add(K[0]); return true; };
+  for (const { p, s, tom } of list) s.edgeTop.forEach((t, k) => {
     if (t === -Infinity) return;
-    const a = p.ring[k], b = p.ring[(k + 1) % p.ring.length], z = Math.min(p.top, t), up = t > p.top + 0.6, eq = Math.abs(t - p.top) <= 0.6;
-    if (up || eq) ink.seg(a[0], z + 0.04, -a[1], b[0], z + 0.04, -b[1], up ? step : soft);
-    if (eq) for (const q of [a, b]) ink.seg(q[0], p.base, -q[1], q[0], z, -q[1], wall);
+    const a = p.ring[k], b = p.ring[(k + 1) % p.ring.length], m: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z = Math.min(p.top, t), past = t < p.top - 0.6;
+    const nishab = past ? list.some(n => n.tom && Math.abs(n.p.top - t) < 0.05 && (insideRings(m, [n.p.ring]) || distToRings(m, [n.p.ring]) < 0.3)) : tom;
+    if (!nishab && bir(key(...a, ...b, z), key(...b, ...a, z))) ink.seg(a[0], z + 0.04, -a[1], b[0], z + 0.04, -b[1], Math.abs(t - p.top) <= 0.6 ? soft : step);
+    for (const q of [a, b]) if (bir(key(...q, z))) ink.seg(q[0], p.base, -q[1], q[0], z, -q[1], wall);
   });
   return ink.mesh(13);
 }
 
 /** Bino ichidagi avtomatik choklar (oʻsha maʼno): `v` — tayyor kesmalar, uchtadan; birinchisi tomda, qolgan ikkitasi devorda */
 export function fineCuts(v: number[], P: FinePal): THREE.Mesh | null {
-  const ink = new Ink(), soft = pen(P.ink, 0.55, 0.3, 0.05), wall = pen(P.ink, 0.5, 0.22, 0.05);
+  const ink = new Ink(), [soft, wall] = seamPens(P, 0.6);
   for (let i = 0; i + 5 < v.length; i += 6) ink.seg(v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5], (i / 6) % 3 ? wall : soft);
   return ink.mesh(13);
 }
@@ -349,11 +558,11 @@ export function fineCuts(v: number[], P: FinePal): THREE.Mesh | null {
 
 type P2 = [number, number];
 /** Reja toʻrida eng yaxshi nuqta: `ok` — ruxsat etilgan joy, qolgani — chetdan (`ring`) va toʻsiqlardan (`far`) uzoqlik, markazga yaqinrogʻi afzal */
-function bestSpot(box: P2[], c: P2, ok: (p: P2) => boolean, ring: P2[], far: P2[][], n = 12): P2 | null {
+function bestSpot(box: P2[], c: P2, ok: (p: P2) => boolean, ring: P2[], far: P2[][], n = 12, /** qimmat shart — faqat hozirgisidan yaxshi nuqtada tekshiriladi */ last?: (p: P2) => boolean): P2 | null {
   const xs = box.map(p => p[0]), ys = box.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, D = Math.hypot(w, h) || 1; let best: P2 | null = null, top = -Infinity;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const p: P2 = [x0 + w * (i + 0.5) / n, y0 + h * (j + 0.5) / n]; if (!ok(p)) continue;
-    const v = Math.min(1.4 * distToRings(p, [ring]), 7, ...far.map(b => distToRings(p, [b]))) - 2 * Math.hypot(p[0] - c[0], p[1] - c[1]) / D; if (v > top) { top = v; best = p; }
+    const d = Math.min(8, ...far.map(b => distToRings(p, [b]))), v = Math.min(1.4 * distToRings(p, [ring]), 7, d) + 0.5 * d - 2 * Math.hypot(p[0] - c[0], p[1] - c[1]) / D; if (v > top && (!last || last(p))) { top = v; best = p; }   // ensiz tomda chetdan masofa hamma joyda bir xil — ustqurmadan nariroq (0,5 d)
   }
   return best;
 }
@@ -363,9 +572,24 @@ export function roofSpot(ring: P2[], boxes: P2[][], soft: P2[][] = []): P2 {
   const at = (B: P2[][]) => bestSpot(ring, c, p => insideRings(p, [ring]) && !B.some(b => insideRings(p, [b])), ring, B), all = [...boxes, ...soft], a = soft.length ? at(all) : null;
   return a && Math.min(...[ring, ...all].map(b => distToRings(a, [b]))) > 1.5 ? a : at(boxes) ?? c;
 }
-/** Qiya tom: eng katta ikki yuzaning har birida bittadan raqam joyi va yuza yoʻnalishi — kameraga qaragani sheyderda tanlanadi */
+/** Raqamning ikkinchi joyi: lift uyi birinchisini (`a`) toʻsadigan tomondan qaralganda shu joy ishlatiladi — u yerdan na ustqurma, na baland qoʻshni bino toʻsadi.
+ *  `y` — tom sathi, `P3` — binolar. Natijada `n` — yuza normali emas, shu tomonlar konusi: rejadagi yoʻnalish × (2 + cos yarim burchak), oʻrtada — toʻsiq balandligining tangensi (`numFn`) */
+export function numBack(ring: P2[], boxes: { ring: P2[]; h: number }[], a: P2, y: number, P3: { ring: P2[]; top: number }[]): NonNullable<FineNum['two']> | null {
+  const near = boxes.map(b => ({ b, d: distToRings(a, [b.ring]) })).sort((p, q) => p.d - q.d)[0]; if (!near || near.d > 14) return null;
+  const R = boxes.map(b => b.ring), G = boxes.filter(b => b === near.b || b.ring.some(p => insideRings(p, [near.b.ring]) || distToRings(p, [near.b.ring]) < 1)), P = G.flatMap(b => b.ring), c: P2 = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+  const g0 = Math.atan2(c[1] - a[1], c[0] - a[0]); let lo = 0, hi = 0;
+  for (const p of P) { const x = p[0] - a[0], q = p[1] - a[1], d = Math.atan2(Math.sin(Math.atan2(q, x) - g0), Math.cos(Math.atan2(q, x) - g0)), m = Math.asin(Math.min(1, 1.5 / Math.hypot(x, q))); lo = Math.min(lo, d - m); hi = Math.max(hi, d + m); }   // 1,5 m — raqamning yarim eni
+  const g = g0 + (lo + hi) / 2, w = Math.min(1.3, (hi - lo) / 2), L = 2 + Math.cos(w), qutilar = boxes.map(b => ({ ring: b.ring, top: y + b.h })), baland = P3.filter(b => b.top > y + 0.5 && Math.hypot(b.ring[0][0] - a[0], b.ring[0][1] - a[1]) < 90);
+  const ochiq = (q: P2, W: typeof P3, k: number) => [-w, 0, w].every(t => { const d = new THREE.Vector3(Math.cos(g + t), k, -Math.sin(g + t)); return [-1.2, 0, 1.2].every(s => !hiddenBy([q[0] + d.z * s + d.x * 2.5, q[1] + d.x * s - d.z * 2.5, y], d, W)); });   // 2,5 m — raqamning pasti kameraga yaqinroq
+  for (const k of [0.36, 0.7]) {   // ustqurmalar 20° dan ham toʻsmasin; baland qoʻshni — iloji boʻlsa 20° dan, boʻlmasa 35° dan
+    const p = bestSpot(ring, [2 * c[0] - a[0], 2 * c[1] - a[1]], q => insideRings(q, [ring]) && !R.some(b => insideRings(q, [b])), ring, R, 12, q => ochiq(q, qutilar, 0.36) && ochiq(q, baland, k));
+    if (p && Math.min(...[ring, ...R].map(b => distToRings(p, [b]))) > 1.2) return { at: [p[0], y, -p[1]], n: [Math.cos(g) * L, Math.max(...G.map(b => b.h)) / Math.max(1, near.d - 2.5), -Math.sin(g) * L] };
+  }
+  return null;
+}
+/** Qiya tom: eng katta ikki yuzaning har birida bittadan raqam joyi va yuza yoʻnalishi — kameraga qaragani sheyderda tanlanadi. Oldini baland qoʻshni (`yon`) toʻsgan yuza olinmaydi */
 export interface RoofSpot { /** x, balandlik, y */ at: [number, number, number]; /** yuza normali: x, yuqoriga, −y */ n: [number, number, number] }
-export function roofSpots(R: FineRoof, ring: P2[]): RoofSpot[] {
+export function roofSpots(R: FineRoof, ring: P2[], yon: { ring: P2[]; top: number }[] = []): RoofSpot[] {
   type Tri = number[]; type Face = { n: THREE.Vector3; a: number; c: P2; t: Tri[] };
   const F: Face[] = [], u = new THREE.Vector3(), v = new THREE.Vector3();
   for (let i = 0; i + 8 < R.tris.length; i += 9) {
@@ -374,10 +598,15 @@ export function roofSpots(R: FineRoof, ring: P2[]): RoofSpot[] {
     const a = L * n.y / 2, c: P2 = [(t[0] + t[3] + t[6]) / 3, (t[2] + t[5] + t[8]) / 3], f = F.find(q => q.n.dot(n) > 0.985);
     if (f) { f.c = [(f.c[0] * f.a + c[0] * a) / (f.a + a), (f.c[1] * f.a + c[1] * a) / (f.a + a)]; f.a += a; f.t.push(t); } else F.push({ n, a, c, t: [t] });
   }
-  const one = F.sort((a, b) => b.a - a.a)[0]; if (!one) return [];
-  const turn = (f: Face) => (one.n.x * f.n.x + one.n.z * f.n.z) / (Math.hypot(one.n.x, one.n.z) * Math.hypot(f.n.x, f.n.z) || 1), two = F.slice(1).filter(f => f.a > one.a * 0.25).sort((a, b) => b.a * (1.4 - turn(b)) - a.a * (1.4 - turn(a)))[0];   // ikkinchisi — imkon boricha qarama-qarshi yuza
   const high = (T: Tri[], [x, y]: P2): number | null => { for (const [ax, az, ay, bx, bz, by, cx, cz, cy] of T) { const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-6) continue; const p = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d, q = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d; if (p > -1e-6 && q > -1e-6 && p + q < 1 + 1e-6) return p * az + q * bz + (1 - p - q) * cz; } return null; };
-  return [one, two].flatMap(f => { if (!f) return []; const p = bestSpot(f.t.flatMap(t => [[t[0], t[2]], [t[3], t[5]], [t[6], t[8]]] as P2[]), f.c, q => high(f.t, q) !== null, ring, R.edges, 14); return p ? [{ at: [p[0], high(f.t, p)! + 0.05, p[1]], n: [f.n.x, f.n.y, f.n.z] } as RoofSpot] : []; });
+  // yuzaning oʻz cheti — tizma ham, ikki nishab orasidagi past chiziq ham (siniq tomda raqam chuqur tubiga tushib, oldingi devor ortida qolmasin)
+  const chet = (T: Tri[]): P2[][] => { const e = rim(T.flat()), o: P2[][] = []; for (let i = 0; i < e.length; i += 6) o.push([[e[i], e[i + 2]], [e[i + 3], e[i + 5]]]); return o; };
+  const M = new Map<Face, RoofSpot | null>(), joy = (f: Face): RoofSpot | null => { let s = M.get(f); if (s === undefined) { const p = bestSpot(f.t.flatMap(t => [[t[0], t[2]], [t[3], t[5]], [t[6], t[8]]] as P2[]), f.c, q => high(f.t, q) !== null, ring, [...R.edges, ...chet(f.t)], 14); M.set(f, s = p ? { at: [p[0], high(f.t, p)! + 0.05, p[1]], n: [f.n.x, f.n.y, f.n.z] } : null); } return s; };
+  const ochiq = (f: Face): boolean => { const s = joy(f), h = Math.hypot(f.n.x, f.n.z); return !!s && (h < 0.02 || !hiddenBy([s.at[0], s.at[2], s.at[1]], u.set(f.n.x / h, 0.7, f.n.z / h), yon)); };   // yuzaga toʻgʻridan, aksonometriyadagidek yuqoridan qaralganda
+  F.sort((a, b) => b.a - a.a); const bor = yon.length ? F.filter(f => f.a > F[0].a * 0.25 && ochiq(f)) : F; if (bor.length) F.splice(0, F.length, ...bor);
+  const one = F[0]; if (!one) return [];
+  const turn = (f: Face) => (one.n.x * f.n.x + one.n.z * f.n.z) / (Math.hypot(one.n.x, one.n.z) * Math.hypot(f.n.x, f.n.z) || 1), two = F.slice(1).filter(f => f.a > one.a * 0.25).sort((a, b) => b.a * (1.4 - turn(b)) - a.a * (1.4 - turn(a)))[0];   // ikkinchisi — imkon boricha qarama-qarshi yuza
+  return [one, two].flatMap(f => { const s = f && joy(f); return s ? [s] : []; });
 }
 
 /** Yozuv nuqtasini kameradan bino toʻsadimi (prizmalar boʻyicha): `d` — nuqtadan kameraga yoʻnalish (x, balandlik, −y) */
@@ -401,20 +630,23 @@ export function fineAhead(streets: { axis: [number, number][]; l: number; r: num
   return ink.mesh(9.3);
 }
 
-const GL = '0123456789+', CW = 40, CH = 64, FS = 52;
+const GL = '0123456789+', CW = 48, CH = 64, FS = 52;
+/** raqamlar atlasi: tepada raqam, pastda uning hoshiyasi — ensiz tomda raqam ostidan oʻtgan qirra uni kesmasin (xaritadagi yozuv kabi) */
 let digits: { t: THREE.CanvasTexture; w: number[] } | null = null;
 function digitAtlas(): { t: THREE.CanvasTexture; w: number[] } {
   if (digits) return digits;
-  const cv = document.createElement('canvas'); cv.width = CW * GL.length; cv.height = CH; const g = cv.getContext('2d')!;
-  g.fillStyle = '#fff'; g.font = `600 ${FS}px Archivo, Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const w = [...GL].map((ch, i) => { g.fillText(ch, CW * (i + 0.5), CH / 2 + 2); return g.measureText(ch).width / FS; });
+  const cv = document.createElement('canvas'); cv.width = CW * GL.length; cv.height = CH * 2; const g = cv.getContext('2d')!;
+  g.fillStyle = g.strokeStyle = '#fff'; g.font = `600 ${FS}px Archivo, Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 15;
+  const w = [...GL].map((ch, i) => { const x = CW * (i + 0.5); g.fillText(ch, x, CH / 2 + 2); g.fillText(ch, x, CH * 1.5 + 2); g.strokeText(ch, x, CH * 1.5 + 2); return g.measureText(ch).width / FS; });
   const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.userData.cache = true; digits = { t, w }; return digits;
 }
 const numFn: THREE.Material['onBeforeCompile'] = sh => {
   Object.assign(sh.uniforms, FINE_U);
   sh.vertexShader = 'attribute vec2 nzG;\nattribute vec3 nzN;\nattribute vec3 nzB;\nattribute vec3 nzM;\nuniform vec2 nzRes;\nuniform float nzPr;\n' + sh.vertexShader.replace(PROJ, `${PROJ}
-  { bool nzP = isPerspectiveMatrix(projectionMatrix); vec3 eye = nzP ? -normalize(mvPosition.xyz) : vec3(0.0, 0.0, 1.0), n = normalize((viewMatrix * vec4(nzN, 0.0)).xyz), n2 = normalize((viewMatrix * vec4(nzM, 0.0)).xyz);
-    if (dot(n2, eye) > dot(n, eye) + 0.02) { n = n2; mvPosition = modelViewMatrix * vec4(nzB, 1.0); }   // qiya tomda — kameraga koʻproq qaragan yuza
+  { bool nzP = isPerspectiveMatrix(projectionMatrix), nzS2; vec3 eye = nzP ? -normalize(mvPosition.xyz) : vec3(0.0, 0.0, 1.0), n = normalize((viewMatrix * vec4(nzN, 0.0)).xyz); float nzL = length(nzM.xz);
+    if (nzL > 1.5) { vec3 w = (vec4(eye, 0.0) * viewMatrix).xyz; float lw = length(w.xz); nzS2 = dot(w.xz, nzM.xz) > (nzL - 2.0) * lw * nzL && w.y < nzM.y * lw; }   // tekis tom: kamera raqamni lift uyi ortidan koʻrsa — ikkinchi joyi (numBack)
+    else { vec3 n2 = normalize((viewMatrix * vec4(nzM, 0.0)).xyz); nzS2 = dot(n, eye) < 0.55 && dot(n2, eye) > dot(n, eye) + 0.02; if (nzS2) n = n2; }   // qiya tom: asosiy yuza yonboshdan koʻrinsa — kameraga koʻproq qaragani
+    if (nzS2) mvPosition = modelViewMatrix * vec4(nzB, 1.0);
     float k = projectionMatrix[1][1] * nzRes.y * 0.5 / nzPr / (nzP ? max(-mvPosition.z, 0.1) : 1.0), s = k > 0.82 ? clamp(8.6 * sqrt(k), 9.5, 15.0) : 0.0;
     float e = smoothstep(0.2, 0.32, dot(n, eye)); vec2 o = nzG * s * (e < 0.7 ? 0.0 : e) / k;   // yuzaga yonboshdan (≈ 16° dan past) yoki orqasidan qaralsa — raqam chizilmaydi
     vec4 v = vec4(mvPosition.xy + o, mvPosition.z, 1.0); gl_Position = projectionMatrix * v;
@@ -423,21 +655,21 @@ const numFn: THREE.Material['onBeforeCompile'] = sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= texture2D(map, vMapUv).a;');
 };
 const numKey = (): string => 'nozik-raqam';
-export interface FineNum { x: number; y: number; z: number; text: string; /** boshqa bino tanlangan — bu raqam sokin turadi */ dim?: boolean; /** qiya tom: yuza normali va narigi yuzadagi joyi */ n?: [number, number, number]; two?: { at: [number, number, number]; n: [number, number, number] } }
+export interface FineNum { x: number; y: number; z: number; text: string; /** boshqa bino tanlangan — bu raqam sokin turadi */ dim?: boolean; /** qiya tom: yuza normali; `two` — ikkinchi joyi: narigi yuzada (normali bilan) yoki lift uyining boshqa tomonida (`numBack`) */ n?: [number, number, number]; two?: { at: [number, number, number]; n: [number, number, number] } }
 /** Raqamlar tom tekisligida «yotadi» (chuqurlik boʻyicha), lekin ekranda doim tik oʻqiladi */
 export function fineNumbers(list: FineNum[], P: FinePal): THREE.Mesh | null {
   if (!list.length) return null;
-  const A = digitAtlas(), p: number[] = [], q: number[] = [], uv: number[] = [], ix: number[] = [], N: number[] = [], B: number[] = [], M: number[] = [], C: number[] = [], hw = CW / FS / 2, hh = CH / FS / 2;
-  for (const n of list) {
-    const g = [...n.text].map(c => GL.indexOf(c)).filter(i => i >= 0), W = g.reduce((s, i) => s + A.w[i], 0); let x = -W / 2;
+  const A = digitAtlas(), p: number[] = [], q: number[] = [], uv: number[] = [], ix: number[] = [], N: number[] = [], B: number[] = [], M: number[] = [], C: number[] = [], hw = CW / FS / 2, hh = CH / FS / 2, ink = lin(P.ink), oq = lin('#ffffff');
+  for (const n of list) for (const hosh of [true, false]) {   // avval hoshiyalar, ustidan raqamlar: qoʻshni raqamning hoshiyasi oldingisini yopmaydi
+    const g = [...n.text].map(c => GL.indexOf(c)).filter(i => i >= 0), W = g.reduce((s, i) => s + A.w[i], 0), k = hosh ? oq : ink; let x = -W / 2;
     for (const i of g) {
       const c = x + A.w[i] / 2, b = p.length / 3; x += A.w[i];
-      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(n.x, n.y, n.z); N.push(...(n.n ?? [0, 1, 0])); B.push(...(n.two?.at ?? [n.x, n.y, n.z])); M.push(...(n.two?.n ?? n.n ?? [0, 1, 0])); C.push(1, 1, 1, n.dim ? 0.34 : 0.82); q.push(c + sx * hw, sy * hh); uv.push((i + (sx + 1) / 2) / GL.length, (sy + 1) / 2); }
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(n.x, n.y, n.z); N.push(...(n.n ?? [0, 1, 0])); B.push(...(n.two?.at ?? [n.x, n.y, n.z])); M.push(...(n.two?.n ?? n.n ?? [0, 1, 0])); C.push(k.r, k.g, k.b, (hosh ? 0.95 : 0.82) * (n.dim ? 0.41 : 1)); q.push(c + sx * hw, sy * hh); uv.push((i + (sx + 1) / 2) / GL.length, (sy + 1) / 4 + (hosh ? 0 : 0.5)); }
       ix.push(b, b + 1, b + 2, b, b + 2, b + 3);
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('nzG', new THREE.Float32BufferAttribute(q, 2)); g.setAttribute('nzN', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('nzB', new THREE.Float32BufferAttribute(B, 3)); g.setAttribute('nzM', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
-  const m = new THREE.MeshBasicMaterial({ map: A.t, color: P.ink, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.onBeforeCompile = numFn; m.customProgramCacheKey = numKey; m.userData.fineSkip = true;
+  const m = new THREE.MeshBasicMaterial({ map: A.t, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.onBeforeCompile = numFn; m.customProgramCacheKey = numKey; m.userData.fineSkip = true;
   const o = new THREE.Mesh(g, m); o.renderOrder = 15; o.raycast = () => {}; o.userData.fineNum = true; return o;
 }
 
@@ -504,29 +736,61 @@ export function fineApt(o: THREE.Object3D, on: boolean): void {
   a.needsUpdate = true;
 }
 /**
- * Kvartira hajmlarining siyoh qirralari: bino konturi qalinroq, kvartiralar orasidagi chegara ingichka, tik burchaklar. Bir ustundagi
- * qavatlar bitta hajm deb olinadi — qavat chokini ular orasidagi tirqish koʻrsatadi.
+ * Kvartira hajmlarining siyoh qirralari: bino konturi qalinroq, kvartiralar orasidagi chegara ingichka, tik burchaklar. Konturi bir xil
+ * ketma-ket qavatlar bitta hajm deb olinadi — qavat chokini ular orasidagi tirqish koʻrsatadi. Pogʻonali binoda har qavat oraligʻi oʻz
+ * rejasida: hajm ustida (konsolda — ostida) boshqasi davom etgan joyda chet chizilmaydi.
  */
 export function fineAptInk(list: { bid: string; ring: [number, number][]; y0: number; y1: number }[], P: FinePal): THREE.Mesh | null {
   const ink = new Ink(), chet = pen(P.ink, 0.9, 0.85, 0.05), ichki = pen(P.ink, 0.55, 0.35, 0.05), tik = pen(P.ink, 0.6, 0.5, 0.04);
-  type Ustun = { ring: [number, number][]; y0: number; y1: number };
-  const cols = new Map<string, Ustun>(), bino = new Map<string, Ustun[]>();
+  type Ustun = { ring: P2[]; y0: number; y1: number; q: number[] };
+  const nom = new Map<P2[], string>(), cols = new Map<string, Ustun>(), bino = new Map<string, Ustun[]>();
   for (const v of list) {
-    const [x, y] = v.ring[0], k = `${v.bid}|${v.ring.length}|${Math.round(x * 20)}|${Math.round(y * 20)}`, q = cols.get(k);
-    if (q) { q.y0 = Math.min(q.y0, v.y0); q.y1 = Math.max(q.y1, v.y1); } else { const c = { ring: v.ring, y0: v.y0, y1: v.y1 }, b = bino.get(v.bid); cols.set(k, c); if (b) b.push(c); else bino.set(v.bid, [c]); }
+    let k = nom.get(v.ring); if (!k) nom.set(v.ring, k = `${v.bid}|${v.ring.map(q => `${Math.round(q[0] * 20)},${Math.round(q[1] * 20)}`).join(' ')}`);   // qavatlar bitta halqani baham koʻradi
+    const q = cols.get(k); if (q && v.y0 < q.y1 + 0.5 && v.y1 > q.y0 - 0.5) { q.y0 = Math.min(q.y0, v.y0); q.y1 = Math.max(q.y1, v.y1); continue; }
+    const xs = v.ring.map(e => e[0]), ys = v.ring.map(e => e[1]), c = { ring: v.ring, y0: v.y0, y1: v.y1, q: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }, b = bino.get(v.bid); cols.set(k, c); if (b) b.push(c); else bino.set(v.bid, [c]);
   }
+  /** `y` sathdagi chetlar: hajm shu yerda davom etsa (`davom`) — chiziqsiz, yonida shu sathda boshqasi boʻlsa (`yon`) — `chegara`, qolgani — `ochiq` */
+  const chetlar = (r: P2[], y: number, davom: P2[][], yon: P2[][], ochiq: Pen, chegara: Pen | null): void => {
+    const s = signedArea(r) >= 0 ? 0.3 : -0.3, ichida = (q: P2, R: P2[][]) => R.some(x => insideRings(q, [x]));
+    r.forEach((a, i) => {
+      const b = r[(i + 1) % r.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.01) return;
+      const nx = (b[1] - a[1]) / l * s, ny = (a[0] - b[0]) / l * s, at = (t: number, k: number): P2 => [a[0] + (b[0] - a[0]) * t + k * nx, a[1] + (b[1] - a[1]) * t + k * ny], T = [0, 1];
+      for (const [R, k] of [[davom, -1], [yon, 1]] as const) for (const x of R) crossAt(at(0, k), at(1, k), x, T);
+      T.sort((p, q) => p - q); let from = 0, was: Pen | null | undefined;
+      const put = (t: number, k: Pen | null): void => { if (k === was) return; if (was) { const [p, q] = [at(from, 0), at(t, 0)]; ink.seg(p[0], y, -p[1], q[0], y, -q[1], was); } if (was !== undefined) from = t; was = k; };
+      let p0 = 0; for (const t of T.slice(1)) { if ((t - p0) * l < Math.min(0.35, l / 2)) continue; const m = (p0 + t) / 2; put(p0, ichida(at(m, -1), davom) ? null : ichida(at(m, 1), yon) ? chegara : ochiq); p0 = t; }   // kvartiralar orasidagi 12 sm tirqish alohida boʻlak emas
+      put(1, null);
+    });
+  };
   // yonma-yon kvartiralar orasi 12 sm: burchaklari bitta tik chiziq
-  const C = 0.5, near = new Map<string, { x: number; y: number; y0: number; y1: number }[]>();
-  for (const U of bino.values()) for (const { ring, y0, y1 } of U) ring.forEach(([x, y], i) => {
-    const [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - x, by - y) || 1, nx = (by - y) / l * 0.3, ny = (x - bx) / l * 0.3, mx = (x + bx) / 2, my = (y + by) / 2;
-    const yopiq = (s: number) => U.some(u => u.y1 > y1 - 0.5 && insideRings([mx + s * nx, my + s * ny], [u.ring]));   // shu balandlikda ikki tomonida ham hajm bor — ichki chegara
-    ink.seg(x, y1, -y, bx, y1, -by, yopiq(1) && yopiq(-1) ? ichki : chet);
-    const cx = Math.floor(x / C), cy = Math.floor(y / C);
-    for (let u = -1; u < 2; u++) for (let w = -1; w < 2; w++) for (const t of near.get(`${cx + u}|${cy + w}`) ?? []) if (Math.hypot(t.x - x, t.y - y) < 0.3) { t.y0 = Math.min(t.y0, y0); t.y1 = Math.max(t.y1, y1); return; }
-    const t = { x, y, y0, y1 }, c = near.get(`${cx}|${cy}`); if (c) c.push(t); else near.set(`${cx}|${cy}`, [t]);
-  });
-  for (const c of near.values()) for (const t of c) ink.seg(t.x, t.y0, -t.y, t.x, t.y1, -t.y, tik);
+  const C = 0.5, near = new Map<string, { x: number; y: number; h: [number, number][] }[]>();
+  for (const U of bino.values()) {
+    const yer = Math.min(...U.map(u => u.y0)), yaqin = (u: Ustun, c: Ustun) => u.q[0] < c.q[2] + 0.4 && u.q[2] > c.q[0] - 0.4 && u.q[1] < c.q[3] + 0.4 && u.q[3] > c.q[1] - 0.4;
+    const sath = (c: Ustun, a: number, b: number) => U.filter(u => u !== c && u.y0 < a && u.y1 > b && yaqin(u, c)).map(u => u.ring);
+    for (const c of U) {
+      const { ring, y0, y1 } = c; chetlar(ring, y1, sath(c, y1 + 0.5, y1 + 0.5), sath(c, y1 - 0.5, y1 - 0.5), chet, ichki);
+      if (y0 > yer + 1) chetlar(ring, y0, sath(c, y0 - 0.5, y0 - 0.5), sath(c, y0 + 0.5, y0 + 0.5), tik, null);
+      nuqta: for (const [x, y] of ring) {
+        const cx = Math.floor(x / C), cy = Math.floor(y / C);
+        for (let u = -1; u < 2; u++) for (let w = -1; w < 2; w++) for (const t of near.get(`${cx + u}|${cy + w}`) ?? []) if (Math.hypot(t.x - x, t.y - y) < 0.3) { t.h.push([y0, y1]); continue nuqta; }
+        const t = { x, y, h: [[y0, y1]] as [number, number][] }, g = near.get(`${cx}|${cy}`); if (g) g.push(t); else near.set(`${cx}|${cy}`, [t]);
+      }
+    }
+  }
+  for (const c of near.values()) for (const { x, y, h } of c) {
+    let [lo, hi] = h.sort((a, b) => a[0] - b[0])[0]; const seg = (): void => ink.seg(x, lo, -y, x, hi, -y, tik);
+    for (const [a, b] of h) if (a > hi + 0.5) { seg(); lo = a; hi = b; } else hi = Math.max(hi, b);
+    seg();
+  }
   return ink.mesh(13);
+}
+/** a–b kesmaning halqa bilan kesishgan joylari: `out` ga, 0…1 ulushda */
+function crossAt(a: P2, b: P2, r: P2[], out: number[]): void {
+  const dx = b[0] - a[0], dy = b[1] - a[1], n = dx * dx + dy * dy;
+  for (let i = 0; i < r.length; i++) {
+    const p = r[i], q = r[(i + 1) % r.length], u = (p[0] - a[0]) * dy - (p[1] - a[1]) * dx, v = (q[0] - a[0]) * dy - (q[1] - a[1]) * dx; if (u > 0 === v > 0) continue;
+    const s = u / (u - v), t = ((p[0] + (q[0] - p[0]) * s - a[0]) * dx + (p[1] + (q[1] - p[1]) * s - a[1]) * dy) / n; if (t > 0 && t < 1) out.push(t);
+  }
 }
 /** Fon xaritasi (atrof yuklanmaganda, joy topish uchun): qogʻozga yaqin och va deyarli rangsiz — oʻqiladi, lekin chizma bilan bahslashmaydi */
 export function paleMap(m: THREE.Material, on: boolean, bg: { value: THREE.Color }): void {
@@ -615,7 +879,7 @@ export function fineColor(o: THREE.Object3D, c0: number, k: number, q: FineCtx):
     if (q.line) return null;
     const z = u.pvTop ? 0xdbe5ef : u.roofZone === 'pv' ? 0xd2d0ca : (u.roofZone ?? u.cover) === 'green' ? mixH(hx(P.tree), white, 0.25) : (u.roofZone ?? u.cover) === 'terr' ? 0xf4ece0 : null;
     if (z == null && q.mat && !u.roofBox) return { c: c0 };   // fasad materiallari binolar oʻrtasida umumiy — tanlov rangi qoʻshilmaydi, tanlangan bino konturi koʻk
-    return { c: q.sel ? mixH(z ?? white, q.selC, k === 0 && !u.roofBox ? 0.2 : 0.08) : z ?? white };
+    return { c: q.sel ? mixH(z ?? white, q.selC, k === 0 && !(u.roofBox || u.gable || u.gableWin || u.front || u.wedgeWall || u.parapet) ? 0.2 : 0.08) : z ?? white };   // tom — toʻqroq, devor — ochroq
   }
   const g = groundColor(u, c0, P); if (g) return { c: hx(g), a: 1 };
   if (u.fireLane || u.playEdge) return { hide: true };
