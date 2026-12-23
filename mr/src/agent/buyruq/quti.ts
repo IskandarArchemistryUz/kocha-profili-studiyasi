@@ -170,7 +170,7 @@ export class ObyektQuti {
       this.d.suhbat.push(`${f.nom}: ${matn} → ${j.turi === 'savol' ? `savol berildi: ${j.savol}` : j.turi}`);
       if (j.turi === 'savol') this.ayt('savol', j.savol, j.variantlar.map(v => ({ nom: v.nom, amallar: v.amallar, davom: true })));
       else if (j.turi === 'javob') { const b = begonaSon(j.matn, holatMatni(this.d.k!, this.d.L!)); this.ayt('javob', b.length ? `${j.matn} (Diqqat, bu sonlar loyiha hisobida topilmadi: ${b.join(', ')})` : j.matn); }
-      else this.ayt('xato', j.sabab);
+      else if (j.turi === 'imkonsiz') this.ayt('xato', j.sabab);
     } catch (e) { if (n !== this.nav || ac.signal.aborted) return; this.hisob = false; const c = (e as { code?: string }).code ?? ''; this.inp.value ||= matn; this.yubB.classList.add('bor'); this.ayt('xato', XATO[c] ?? (c === 'shakl' || c === 'qoida' ? `Buyruqni aniq amalga aylantirib boʻlmadi: ${(e as Error).message}. Boshqacharoq yozib koʻring.` : 'AI javob bermadi. Qayta yuboring yoki tayyor buyruqni bosing.')); }
   }
   /** Mavjud binoga loyiha binosining buyrugʻi aytildi: nima mumkinligi aytiladi */

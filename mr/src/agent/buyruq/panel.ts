@@ -1,11 +1,14 @@
 /**
- * Buyruq satri: jumla yoki tayyor buyruq → amal → rejaning nusxasida hisob → meʼyorlar oldin/keyin → qaror odamda.
- * Joriy reja qabul qilinmaguncha oʻzgarmaydi; taklif Labning oʻz sahnasida koʻrinadi. Koʻrinishi — «Maslahatchi» paneli bilan bir xil (agent.css).
+ * «Yordamchi»: bitta oyna — savol ham, buyruq ham.
+ * Buyruq: jumla yoki tayyor buyruq → amal → rejaning nusxasida hisob → meʼyorlar oldin/keyin → qaror odamda. Joriy reja qabul qilinmaguncha oʻzgarmaydi.
+ * Savol: «Maslahatchi» (agent/panel.ts) shu oynaning jurnaliga javob yozadi (faqat oʻqiydi).
  */
 import '../agent.css';
 import './buyruq.css';
 import { h, svgIcon, fmt } from '../../ui/dom';
 import { sirkul } from '../../ui/kolba';
+import { tr } from '../../i18n';
+import type { AgentPanel } from '../panel';
 import type { Project } from '../../core/doc';
 import type { Result } from '../../norms/rules';
 import type { XY } from '../../core/geo';
@@ -13,7 +16,7 @@ import type { Tur } from './yadro';
 import { tanlanganga, type AmalX, type FarqX, type Kor, type Lugat, type QoidaX, type Qulf, type TaklifX } from './tur';
 import { fakt, nomla, qulf, type Manba, type Ushlangan } from './nima';
 import { begonaSon, holatMatni, izohla } from './tushun';
-import type { Miya } from './miya';
+import { SSENARIY, type Miya } from './miya';
 import type { Dvigatel } from './dvigatel';
 
 export interface BuyruqHost {
@@ -35,12 +38,14 @@ export interface BuyruqHost {
   qabul(t: Project, yangiEskiz: boolean, nom: string): Project | null;
   eskizJoyi(): boolean;
   bekor(): void;
+  /** savollarga javob beruvchi maslahatchi (Lab serveri yoki prototipda sahifaning Claude ulanishi); yoʻq boʻlsa null */
+  maslahat(): Promise<AgentPanel | null>;
   stage: HTMLElement;
   onClose(): void;
 }
 /** Obyekt oynasidagi taklif: panelda toʻliq (jadval, hamma qoida) koʻrsatish uchun. nom — ushlangan obyekt */
 export interface Kochma { matn: string; nom: string; qulf: Qulf; amallar: AmalX[]; aynan: TaklifX; mos: TaklifX | null; tur: 'aynan' | 'mos' }
-interface Holati { matn: string; nom?: string; /** buyruq berilgandagi tanlov: taklif koʻrsatilganda olinadi, qarordan keyin qaytadi */ obyekt?: Ushlangan | null; amallar: AmalX[]; aynan: TaklifX; mos: TaklifX | null; tur: 'aynan' | 'mos'; kutmoqda: boolean; el: HTMLElement; hozir: boolean; belgi: string | null }
+interface Holati { matn: string; nom?: string; /** buyruq berilgandagi tanlov: taklif koʻrsatilganda olinadi, qarordan keyin qaytadi */ obyekt?: Ushlangan | null; amallar: AmalX[]; aynan: TaklifX; mos: TaklifX | null; tur: 'aynan' | 'mos'; kutmoqda: boolean; el: HTMLElement; hozir: boolean; belgi: string | null; /** suhbat tarixiga «koʻrsatildi» deb yozilgan */ aytildi?: boolean }
 
 const X = '<path d="M6 6l12 12M18 6L6 18"/>', SEND = '<path d="M5 12h14M13 6l6 6-6 6"/>';
 export const KPI: [string, string, number][] = [['gfa', 'Umumiy maydon, m²', 0], ['umn', 'UMN, uchastka', 2], ['umnMax', 'UMN, eng zich daha', 2], ['apt', 'Xonadon', 0], ['pop', 'Aholi', 0], ['density', 'Zichlik, kishi/ga', 0], ['parkProv', 'Avtoturargoh, joy', 0], ['parkReq', 'Kerakli joy', 0], ['green', 'Koʻkalam, %', 1], ['school', 'Maktab, oʻrin', 0], ['mtm', 'MTM, oʻrin', 0]];
@@ -55,7 +60,14 @@ const qisqa = (s: string): string => { const t = s.replace(/\s+/g, ' ').trim(); 
 export class BuyruqPanel {
   readonly el: HTMLElement;
   private log = h('div', { class: 'ag-log', 'aria-live': 'polite' });
-  private matn = h('textarea', { class: 'ag-in', id: 'bqMatn', rows: 2, maxlength: 600, placeholder: 'Masalan: shimol tomondagi binolar 9 qavatdan oshmasin', 'aria-label': 'Buyruq' }) as HTMLTextAreaElement;
+  private matn = h('textarea', { class: 'ag-in', id: 'bqMatn', rows: 2, maxlength: 2000, placeholder: 'Savol bering yoki buyruq yozing, masalan: binolar 9 qavatdan oshmasin', 'aria-label': 'Savol yoki buyruq' }) as HTMLTextAreaElement;
+  private chips = h('div', { class: 'ag-quick', role: 'group', 'aria-label': 'Tayyor savollar', hidden: true });
+  private eslatma = h('span', { class: 't-small ag-free' }, 'Avval nusxada sinaladi');
+  private m: AgentPanel | null = null;
+  /** maslahatchi javob yozyapti */
+  private sorov = false;
+  /** «Brief» tugmasi maydonga matn qoʻygan: yuborilganda shu ssenariy bilan maslahatchiga */
+  private kutilgan: string | null = null;
   private yubor = h('button', { class: 'btn btn-primary', id: 'bqYubor', type: 'button', onclick: () => this.yuborish() }) as HTMLButtonElement;
   private tan = h('div', { class: 'bq-tan', id: 'bqTan', hidden: true });
   private quti: HTMLElement;
@@ -63,7 +75,8 @@ export class BuyruqPanel {
   private kirish: HTMLElement | null = null;
   /** hisobni shu yerda uzish */
   private uz: (() => void) | null = null;
-  private band: { el: HTMLElement; ac: AbortController } | null = null;
+  /** davom etayotgan ish; passiv — birinchi ochilishdagi reja oʻqilishi (yuborishga toʻsqinlik qilmaydi) */
+  private band: { el: HTMLElement; ac: AbortController; passiv: boolean } | null = null;
   private t: Holati | null = null;
   private qoyildi: { doc: Project; el: HTMLElement } | null = null;
   private yangilash = 0;
@@ -75,11 +88,12 @@ export class BuyruqPanel {
 
   constructor(private o: BuyruqHost, private d: Dvigatel) {
     this.matn.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.yuborish(); } });
-    this.quti = h('div', { class: 'ag-box' }, this.matn, h('div', { class: 'row ag-row' }, h('span', { class: 't-small ag-free' }, 'Avval nusxada sinaladi'), this.yubor));
-    this.el = h('section', { class: 'agentp bq', id: 'buyruqPanel', 'aria-label': 'Buyruq', hidden: true },
-      h('div', { class: 'ag-head' }, h('div', { class: 'ag-title' }, h('div', { class: 'row' }, h('span', { class: 't-title' }, 'Buyruq'), h('span', { class: 'ag-beta' }, 'prototip'))),
+    this.quti = h('div', { class: 'ag-box' }, this.matn, h('div', { class: 'row ag-row' }, this.eslatma, this.yubor));
+    this.el = h('section', { class: 'agentp bq', id: 'buyruqPanel', 'aria-label': 'Yordamchi', hidden: true },
+      h('div', { class: 'ag-head' }, h('div', { class: 'ag-title' }, h('div', { class: 'row' }, h('span', { class: 't-title' }, 'Yordamchi'), h('span', { class: 'ag-beta' }, 'prototip')),
+        h('div', { class: 't-small' }, 'Savolga javob beradi · rejani faqat tasdiqlasangiz oʻzgartiradi')),
         h('button', { class: 'ib sm ag-x', id: 'bqYop', type: 'button', 'aria-label': 'Yopish', onclick: () => this.close() }, svgIcon(X))),
-      this.log, h('div', { class: 'ag-foot' }, this.tan, this.quti));
+      this.log, h('div', { class: 'ag-foot' }, this.tan, this.chips, this.quti));
     this.tugma();
   }
 
@@ -90,7 +104,7 @@ export class BuyruqPanel {
   open(): void { this.el.hidden = false; void this.ulan(); void this.tayyorla(); this.tanlov(); if (this.t) this.sahna(); setTimeout(() => this.matn.focus(), 30); }
   close(): void { if (this.t && !this.t.hozir) { this.t.hozir = true; this.sahna(); this.kart(); this.qaytar(this.t.obyekt); } this.pill?.remove(); this.pill = null; this.el.hidden = true; this.o.onClose(); }
   toggle(): void { if (this.isOpen) this.close(); else this.open(); }
-  dispose(): void { clearTimeout(this.yangilash); this.uz?.(); this.pill?.remove(); this.el.remove(); }
+  dispose(): void { clearTimeout(this.yangilash); this.uz?.(); this.m?.toxtat(); this.pill?.remove(); this.el.remove(); }
   /** Reja oʻzgardi (qoʻlda tahrir, Ctrl+Z, boshqa eskiz): taklif endi eski rejaga tegishli */
   changed(): void {
     const doc = this.o.doc(); if (this.d.doc === doc) return;
@@ -115,22 +129,46 @@ export class BuyruqPanel {
 
   /** Joriy reja hisobi yangi boʻlsin; birinchi ochilishda tayyor buyruqlar chiqadi */
   private async tayyorla(): Promise<boolean> {
-    const bosh = !this.k; if (bosh && !this.band) this.ishBoshla('Reja va meʼyorlar oʻqilmoqda');
-    try { await this.d.tayyorla(); } catch (e) { this.xato((e as Error).message); return false; } finally { if (bosh) this.ishTugat(); }
+    const yuk = !this.k && !this.band ? this.ishBoshla('Reja va meʼyorlar oʻqilmoqda', true) : null;
+    try { await this.d.tayyorla(); } catch (e) { this.xato((e as Error).message); return false; } finally { if (yuk && this.band?.ac === yuk) this.ishTugat(); }
     if (!this.t) { if (!this.log.childElementCount) { this.kirish = h('div', { class: 'bq-kir' }); this.log.append(this.kirish); } this.tanlov(); if (this.kirish?.isConnected) this.kirishChiz(); }
     return true;
   }
 
   /* ---------- band holati ---------- */
-  private ishBoshla(s: string): AbortController {
-    this.ishTugat(); const ac = new AbortController(), el = h('div', { class: 'ag-steps bq-ish', role: 'status' }, sirkul(16, true), h('span', {}, s)); this.log.append(el); this.band = { el, ac }; this.tugma(); this.past(el); return ac;
+  private ishBoshla(s: string, passiv = false): AbortController {
+    this.ishTugat(); const ac = new AbortController(), el = h('div', { class: 'ag-steps bq-ish', role: 'status' }, sirkul(16, true), h('span', {}, s)); this.log.append(el); this.band = { el, ac, passiv }; this.tugma(); this.past(el); return ac;
   }
   private ishTugat(): void { this.band?.el.remove(); this.band = null; this.tugma(); }
-  private toxtat(): void { const b = this.band; if (!b) return; b.ac.abort(); this.uz?.(); this.uz = null; this.ishTugat(); if (this.t?.kutmoqda) { this.t.kutmoqda = false; this.kart(); } this.eslat('Toʻxtatildi, reja oʻzgarmadi.'); }
+  private toxtat(): void { if (this.sorov) return void this.m?.toxtat(); const b = this.band; if (!b) return; b.ac.abort(); this.uz?.(); this.uz = null; this.ishTugat(); if (this.t?.kutmoqda) { this.t.kutmoqda = false; this.kart(); } this.eslat('Toʻxtatildi, reja oʻzgarmadi.'); }
   private tugma(): void {
-    const b = !!this.band; this.el.toggleAttribute('data-band', b);
-    this.yubor.replaceChildren(b ? 'Toʻxtatish' : this.miya?.tanga ? `Yuborish · ${this.miya.tanga} tanga` : 'Yuborish', ...(b ? [] : [svgIcon(SEND)]));
+    const b = !!this.band && !this.band.passiv, band = b || this.sorov, n = this.narx(); this.el.toggleAttribute('data-band', b);
+    this.yubor.replaceChildren(band ? 'Toʻxtatish' : n ? `Yuborish · ${n}` : 'Yuborish', ...(band ? [] : [svgIcon(SEND)]));
     this.log.querySelectorAll<HTMLButtonElement>('[data-kut]').forEach(x => { x.disabled = b; });
+    this.chips.querySelectorAll('button').forEach(x => { x.disabled = band; });
+  }
+  /** Yuborish tugmasidagi narx: buyruq (server) yoki savol */
+  private narx(): string {
+    if (this.kutilgan) return this.m?.narx(this.kutilgan) ?? '';
+    if (this.miya) return this.miya.tanga ? this.m?.narx(SSENARIY) || `${this.miya.tanga} tanga` : '';
+    return this.m?.narx('mr.ask') ?? '';
+  }
+
+  /* ---------- savol: maslahatchi ---------- */
+  private ula(m: AgentPanel | null): void { if (!m || this.m) return; this.m = m; m.joyga(this.log); this.chipChiz(); this.narxYangila(); }
+  private narxYangila(): void { void this.m?.yangila().then(() => this.chipChiz()); }
+  /** Maslahatchining tayyor savollari (maydon ustida, narxi bilan) va haftalik bepul savollar */
+  private chipChiz(): void {
+    const m = this.m; if (!m) return; this.chips.hidden = false;
+    this.chips.replaceChildren(...m.tez.map(q => { const n = m.narx(q.scenario); return h('button', { class: 'ag-chip', type: 'button', 'data-q': q.id, onclick: () => { if (q.fill) { this.kutilgan = q.scenario; this.matn.value = tr(q.prompt); this.matn.focus(); this.tugma(); } else void this.sora(tr(q.prompt), q.scenario); } }, tr(q.label), n ? h('span', { class: 'ag-price', 'data-free': String(n === tr('bepul')) }, n) : ''); }));
+    const f = m.bepul(); this.eslatma.replaceChildren(...(f ? [f[0], ' ', h('b', {}, f[1])] : ['Avval nusxada sinaladi']));
+    this.tugma();
+  }
+  /** Savol maslahatchiga: javob shu jurnalga yoziladi, kutilayotgan taklif joyida qoladi */
+  async sora(savol: string, scenario = 'mr.ask', savolsiz = false): Promise<void> {
+    this.ula(this.m ?? await this.o.maslahat()); const m = this.m; if (!m || this.sorov) return;
+    this.kirish?.remove(); this.kirish = null; this.sorov = true; this.tugma();
+    try { await m.ask(savol, scenario, savolsiz); } finally { this.sorov = false; this.tugma(); this.narxYangila(); }
   }
   private past(e: HTMLElement): void { requestAnimationFrame(() => { this.log.scrollTop = e.offsetTop - this.log.offsetTop - 8; }); }
   private eslat(s: string): void { const e = h('div', { class: 'ag-note' }, s); this.log.append(e); this.past(e); }
@@ -161,13 +199,14 @@ export class BuyruqPanel {
 
   /* ---------- buyruq ---------- */
   private async ulan(): Promise<void> {
-    await this.d.ulan(); this.tugma();
-    this.quti.hidden = !this.miya; this.el.querySelector('.bq-yoq')?.remove();
-    if (!this.miya) this.quti.after(h('div', { class: 't-small bq-yoq' }, 'Erkin jumla yozish Lab serveri ulanganda ishlaydi. Tayyor buyruqlar serversiz ishlaydi.'));
+    const [, m] = await Promise.all([this.d.ulan(), this.o.maslahat()]); this.ula(m); this.tugma();
+    this.quti.hidden = !this.miya && !this.m; this.el.querySelector('.bq-yoq')?.remove();
+    if (!this.miya) this.quti.after(h('div', { class: 't-small bq-yoq' }, this.m ? 'Erkin jumla bilan hozircha faqat savol berish mumkin; oʻzgartirish uchun tayyor buyruqni tanlang.' : 'Erkin jumla yozish Lab serveri ulanganda ishlaydi. Tayyor buyruqlar serversiz ishlaydi.'));
     else if (this.k && this.kirish?.isConnected && !this.t) this.kirishChiz();
   }
   private yuborish(): void {
-    if (this.band) { this.toxtat(); return; } const s = this.matn.value.trim(); if (!s) { this.matn.focus(); return; } this.matn.value = ''; void this.erkin(s);
+    if (this.sorov || (this.band && !this.band.passiv)) { this.toxtat(); return; } const s = this.matn.value.trim(); if (!s) { this.matn.focus(); return; } this.matn.value = '';
+    const sc = this.kutilgan; this.kutilgan = null; if (sc) void this.sora(s, sc); else void this.erkin(s);
   }
   private yopKirish(): void { if (this.t) this.yop('Rad etildi'); this.kirish?.remove(); this.kirish = null; }
   private dedim(s: string): void { this.log.append(h('div', { class: 'ag-q' }, s)); }
@@ -176,6 +215,7 @@ export class BuyruqPanel {
   /** Tayyor amal(lar)ni sinash */
   async ber(matn: string, amallar: AmalX[]): Promise<void> { if (this.band) return; this.yopKirish(); this.dedim(matn); await this.sina(matn, amallar); }
   private async sina(matn: string, amallar: AmalX[]): Promise<void> {
+    if (this.t) this.yop('Rad etildi');   // yangi buyruq oldingi taklifning oʻrnini oladi
     // tanlangan obyekt haqidagi amal faqat oʻshanga: obyekt oynasidagidek qulf bilan (boshqa narsa oʻzgarsa, hisob rad etadi)
     const u = this.o.obyekt(), f = u && amallar.some(tanlanganga) ? fakt(this.o.doc(), u, this.o.manba) : null, q = f ? qulf(u!, this.o.oqlar(u!.nuqta)) : null;
     const ac = this.ishBoshla('Rejaning nusxasida hisoblanmoqda'); if (!await this.tayyorla() || ac.signal.aborted) { if (!ac.signal.aborted) this.ishTugat(); return; }
@@ -192,13 +232,24 @@ export class BuyruqPanel {
   }
   private kirishQayt(): void { this.kirish = h('div', { class: 'bq-kir' }); this.log.append(this.kirish); this.kirishChiz(); }
 
+  /** Ushlangandek obyekt nomlari (taklif koʻrinib turganda sahnada tanlov yoʻq) */
+  private nomlarU(u: Ushlangan | null): string[] {
+    const k = this.k; if (!k || !u) return []; const s = new Set(u.ids.map(String));
+    return u.tur === 'bino' ? k.binolar.filter(x => s.has(x.id)).map(x => x.nom) : u.tur === 'kocha' ? k.kochalar.filter(x => s.has(x.id)).map(x => x.nom) : u.tur === 'daha' ? k.dahalar.filter(d => s.has(d.nom)).map(d => d.nom) : [];
+  }
   private async erkin(matn: string): Promise<void> {
-    this.yopKirish(); this.dedim(matn); const u = this.o.obyekt(), f = u ? fakt(this.o.doc(), u, this.o.manba) : null, ac = this.ishBoshla('Buyruq oʻqilmoqda');
+    // savolmi yoki buyruqmi — tarjimon aytadi, shuning uchun kutilayotgan taklif hozircha bekor qilinmaydi
+    const u = this.o.obyekt() ?? this.t?.obyekt ?? null, f = u ? fakt(this.o.doc(), u, this.o.manba) : null;
+    if (!this.miya && !f) return this.sora(matn);
+    this.kirish?.remove(); this.kirish = null; this.dedim(matn); const ac = this.ishBoshla('Buyruq oʻqilmoqda');
     try {
       // tanlangan obyektga aytilgan aniq qisqa gap AI siz oʻqiladi — obyekt oynasidagidek
       if (f) { const a = (await import('./tanlov')).tezOqish(matn, f.nima); if (ac.signal.aborted) return; if (a) { this.ishTugat(); return void this.sina(matn, a); } }
+      if (!this.miya) { this.ishTugat(); return void this.sora(matn, 'mr.ask', true); }
       if (!await this.tayyorla()) return this.ishTugat(); if (ac.signal.aborted) return;
-      const j = await this.d.tushun(matn, ac.signal, this.nomlar(), null, f ? qulf(u!, this.o.oqlar(u!.nuqta)) : null); if (ac.signal.aborted) return; this.ishTugat();
+      if (this.t && !this.t.aytildi) { this.t.aytildi = true; this.suhbat.push(`${this.t.matn} → taklif koʻrsatilgan, hali qoʻllanmagan`); }
+      const j = await this.d.tushun(matn, ac.signal, this.nomlar().length ? this.nomlar() : this.nomlarU(u), null, f ? qulf(u!, this.o.oqlar(u!.nuqta)) : null, !!this.m); if (ac.signal.aborted) return; this.ishTugat();
+      if (j.turi === 'maslahat') { this.suhbat.push(`${matn} → maslahatchi javob beradi`); return void this.sora(matn, 'mr.ask', true); }
       if (j.turi === 'buyruq') return void this.sina(matn, j.amallar);
       if (j.turi === 'savol') { const e = h('div', { class: 'bq-kir' }, h('b', {}, nomla(j.savol)), ...j.variantlar.map(v => h('button', { class: 'bq-tay', type: 'button', 'data-kut': '', title: this.aytib(v.amallar), onclick: () => void this.ber(nomla(v.nom), v.amallar) }, nomla(v.nom)))); this.log.append(e); this.past(e); }
       else if (j.turi === 'javob') { const b = begonaSon(j.matn, holatMatni(this.k!, this.L!)); this.log.append(h('div', { class: 'ag-ans' }, nomla(j.matn))); if (b.length) this.xato(`Bu sonlar loyiha hisobida topilmadi: ${b.join(', ')}`); }

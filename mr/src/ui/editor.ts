@@ -244,6 +244,7 @@ import { buyDialog } from '../account/buy';
 // 13.11: agent «Maslahatchi» (faqat oʻqiydi) — agent/*, server/src/agent.js
 import { AgentPanel, agentIntro, agentSeen, markAgentSeen, type Quick } from '../agent/panel';
 import { agentConfig, agentApi } from '../agent/api';
+import { namunaApi } from '../agent/namuna';   // prototipda server oʻrniga sahifaning Claude ulanishi
 import { mrTools, type MrHost } from '../agent/tools-mr';
 import { BuyruqPanel } from '../agent/buyruq/panel';   // 22.12: buyruq satri
 import type { AmalX, Qulf } from '../agent/buyruq/tur';
@@ -559,7 +560,7 @@ export class Editor {
       h('span', { class: 'spacer' }),
       seg, this.camBtn(),
       h('span', { class: 'spacer spacer2' }),
-      buyruqYoqiq() && this.buyruqBtn(), this.agentBtn(),
+      buyruqYoqiq() ? this.yordamBtn() : this.agentBtn(),
       // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda; id lar saqlangan. 07.12: birinchi — sahna (taqdimot) rejimi
       this.popBtn('presPop', tr('Taqdimot'), () => this.presBody()),
       // 01.12 (jamoa ishi): bitta tugma — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts)
@@ -758,11 +759,25 @@ export class Editor {
   private buyruq: BuyruqPanel | null = null;
   /** `yonda` — asboblar qatorining yonidagi tugma; sarlavhadagisi faqat telefonda koʻrinadi (buyruq.css) */
   private buyruqBtn(yonda = false): HTMLElement {
-    const nom = soz('Buyruq'), izoh = `${nom} (Ctrl+K)`;
+    const nom = soz('Yordamchi'), izoh = `${nom} (Ctrl+K)`;
     return h('button', { class: yonda ? 'rb bqtb' : 'btn agbtn', id: yonda ? 'buyruqTb' : 'buyruqBtn', type: 'button', 'aria-pressed': String(!!this.buyruq?.isOpen), 'aria-label': izoh, title: izoh, onclick: () => this.buyruqToggle() },
       svgIcon('<path d="M5 7l5 5-5 5"/><path d="M12 18h7"/>'), h('span', {}, nom));
   }
   private buyruqBosiq(v: boolean): void { this.root.querySelectorAll('#buyruqBtn,#buyruqTb').forEach(e => e.setAttribute('aria-pressed', String(v))); }
+  /** 23.12 (egasi): «Buyruq» yoqiq boʻlsa «Maslahatchi» alohida emas — bitta «Yordamchi» (savol ham, buyruq ham) */
+  private yordamBtn(): HTMLElement {
+    void this.maslahatchi().then(m => { if (m && !this.agentOn) { this.agentOn = true; this.renderKpi(); } });
+    return this.buyruqBtn();
+  }
+  /** «Yordamchi» ichidagi maslahatchi: server yoqqan boʻlsa Lab serveri, boʻlmasa (prototipda) sahifaning Claude ulanishi */
+  private mas: Promise<AgentPanel | null> | null = null;
+  private maslahatchi(): Promise<AgentPanel | null> {
+    return this.mas ??= (async () => {
+      const c = await agentConfig(), server = !!c?.enabled && c.services.includes('mr'), api = server ? undefined : await namunaApi();
+      if (!server && !api) return null;
+      return new AgentPanel({ svc: 'mr', quick: Editor.AGENT_QUICK, tools: () => mrTools(this.agentHost()), project: () => this.store.doc.id, areaHa: () => this.last?.d.siteHa ?? 0, ...(api ? { api } : {}) });
+    })().then(m => { if (!m) this.mas = null; return m; });
+  }
   /** Buyruq hisobi: panel ham, obyekt oynasi ham shu bittasi bilan ishlaydi */
   private buyruqD: Dvigatel | null = null;
   private buyruqHujjat(): Project { const d = this.store.doc, live = this.distLive(); if (live === d.settings.district) return d; return this.buyruqDoc?.k === d ? this.buyruqDoc.v : (this.buyruqDoc = { k: d, v: { ...d, settings: { ...d.settings, district: live } } }).v; }
@@ -771,6 +786,7 @@ export class Editor {
       doc: () => this.buyruqHujjat(),
       atrof: () => ({ osm: this.store.doc.context.loaded ? this.ctxMgr.current?.osm ?? null : null, inSite: this.scene.inSite.map(x => ({ id: x.id, rings: x.rings, h: x.h })), relyef: (() => { const c = this.store.doc.context, b = this.ctxMgr.current; return c.loaded && c.layers.relief && b?.terrain ? { tor: b.terrain, markaz: b.center } : null; })() }),
       loyiha: () => this.store.doc.id, ga: () => this.last?.d.siteHa ?? 0,
+      hisob: x => { if (x.charged) { toast(tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(x.charged), b: fmt(x.balance) })); void checkAuth(true); } },
     });
   }
   /** Sahnada taklif (null — joriy reja). Koʻcha kesimlari hujjatniki: boshqa hujjat chizilishidan oldin oʻshaniki oʻqiladi, aks holda kengaygan koʻcha eski enida chiqadi */
@@ -791,6 +807,7 @@ export class Editor {
         ruxsat: a => this.buyruqRuxsat(a), eskizJoyi: () => eskizJoyi(this.store.doc), bekor: () => this.store.undo(),
         stage: this.el.stage,
         onClose: () => { this.buyruqBosiq(false); this.el.stage.parentElement?.removeAttribute('data-bq'); },
+        maslahat: () => this.maslahatchi(),
       }, this.dvigatel());
       this.root.append(this.buyruq.el);
     }
@@ -947,8 +964,9 @@ export class Editor {
   private buyruqToggle0(): void { if (this.buyruq?.isOpen) this.buyruqToggle(false); }
   /** «Nega?» (meʼyor qatori) — panel shu band bilan ochiladi */
   private agentAsk(r: Result): void {
-    this.agentToggle(true);
-    void this.agentPanel().ask(tf('Nega «${t}» (${c}) bajarilmagan? Raqamlar va tuzatish yoʻlini ayting.', { t: tr(r.title), c: `${r.source.doc} · ${r.source.clause}` }), 'mr.why_fail');
+    const savol = tf('Nega «${t}» (${c}) bajarilmagan? Raqamlar va tuzatish yoʻlini ayting.', { t: tr(r.title), c: `${r.source.doc} · ${r.source.clause}` });
+    if (buyruqYoqiq()) { this.buyruqToggle(true); void this.buyruq!.sora(savol, 'mr.why_fail'); return; }
+    this.agentToggle(true); void this.agentPanel().ask(savol, 'mr.why_fail');
   }
   private agentHost(): MrHost {
     return {
@@ -8280,7 +8298,7 @@ export class Editor {
           isOff ? h('div', { class: 'row an-row' }, sw({ id: `an-${r.id}`, label: `${tr('Tahlil sifatida yoqish')} — ${tr(r.title)}`, on: anOn, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { normOn: v ? [...on, r.id] : on.filter(x => x !== r.id) } })) }), h('span', { class: 't-small' }, tr('Tahlil sifatida yoqish'))) : '',
           h('div', { class: 'rnote', hidden: !open },
             h('div', { class: 'row rsrc', style: 'gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px' }, h('span', { class: 'sub mono', style: 'flex:1;min-width:0' }, `${tr(`${r.source.doc} · ${r.source.clause}`)}${r.source.verified ? '' : ` (${tr('tekshirilsin')})`}`), dl ? h('span', { class: 't-small', 'data-dl': '' }, dl) : '',
-              this.agentOn && (r.status === 'fail' || r.status === 'review') ? h('span', { class: 'ag-why', 'data-why': r.id, role: 'button', tabindex: 0, title: tr('Maslahatchidan soʻrash'), onclick: (e: Event) => { e.stopPropagation(); this.agentAsk(r); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.agentAsk(r); } } }, tr('Nega?')) : ''),
+              this.agentOn && (r.status === 'fail' || r.status === 'review') ? h('span', { class: 'ag-why', 'data-why': r.id, role: 'button', tabindex: 0, title: buyruqYoqiq() ? 'Yordamchidan soʻrash' : tr('Maslahatchidan soʻrash'), onclick: (e: Event) => { e.stopPropagation(); this.agentAsk(r); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.agentAsk(r); } } }, tr('Nega?')) : ''),
             r.note ? h('div', {}, tr(r.note)) : '',
             r.fix ? h('div', { class: 'col fixbox', style: 'margin-top:8px;gap:6px' }, h('span', { class: 't-small' }, tr(r.fix.hint)), h('button', { class: 'btn btn-sm btn-primary', id: `fix-${r.id}`, style: 'align-self:flex-start', onclick: (e: Event) => { e.stopPropagation(); this.applyFix(r.fix!.id); } }, tr(r.fix.label))) : '',
             this.issueId === r.id ? h('div', { class: 'row', style: 'margin-top:6px;gap:6px' },

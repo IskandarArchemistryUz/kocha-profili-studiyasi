@@ -7,9 +7,10 @@ import type { Atrof } from './asos';
 import { aralash, tanlanganga, type AmalX, type Kelgan, type Kor, type Lugat, type Qulf, type Savol } from './tur';
 import { holatMatni, obyektMatni, oqi, yoriqnoma, type Javob } from './tushun';
 import { miyaTop, type Miya } from './miya';
+import type { RunRes } from '../api';
 import workerUrl from './ishchi.ts?worker&url';
 
-export interface DvigatelHost { doc(): Project; atrof(): Atrof; loyiha(): string | null; ga(): number }
+export interface DvigatelHost { doc(): Project; atrof(): Atrof; loyiha(): string | null; ga(): number; /** AI yurishi boshlandi (tanga yechilgan boʻlishi mumkin) */ hisob?(r: RunRes): void }
 type Ish = { t: 'yukla'; doc: Project; atrof: Atrof } | { t: 'sina' | 'tekshir'; amallar: AmalX[]; qulf?: Qulf | null };
 export const xatoKod = (s: string, code: string): Error => Object.assign(new Error(s), { code });
 
@@ -57,19 +58,22 @@ export class Dvigatel {
     return () => { if (!this.kut.delete(id)) return; this.ish?.postMessage({ t: 'bekor', id } as Savol); };
   }
   async tekshir(amallar: AmalX[], qulf: Qulf | null): Promise<void> { await this.kutib<'tekshirildi'>({ t: 'tekshir', amallar, qulf }); }
-  async ulan(): Promise<Miya | null> { if (!this.miya) this.miya = await miyaTop(this.o.loyiha, this.o.ga); return this.miya; }
+  async ulan(): Promise<Miya | null> { if (!this.miya) this.miya = await miyaTop(this.o.loyiha, this.o.ga, r => this.o.hisob?.(r)); return this.miya; }
   dispose(): void { this.kut.clear(); this.ish?.terminate(); this.ish = null; }
 
   /** Erkin jumla → amallar. Javob shu yerning oʻzida tekshiriladi, xato boʻlsa modelga bir marta qaytariladi */
-  async tushun(matn: string, signal: AbortSignal, tanlangan: string[], qulf: Qulf | null = null, tanlov: Qulf | null = null): Promise<Javob> {
+  async tushun(matn: string, signal: AbortSignal, tanlangan: string[], qulf: Qulf | null = null, tanlov: Qulf | null = null, maslahat = false): Promise<Javob> {
     if (!this.miya) throw xatoKod('ulanmagan', 'offline'); const k = this.k!, L = this.L!;
-    const asos = `${yoriqnoma(L, qulf, tanlov)}\n\nHOLAT:\n${holatMatni(k, L)}\n\n${qulf ? `USHLANGAN OBYEKT:\n${obyektMatni(k, L, qulf)}` : `TANLANGAN: ${tanlangan.join(', ') || 'yoʻq'}${tanlov ? `\nTANLANGAN OBYEKT:\n${obyektMatni(k, L, tanlov)}` : ''}`}\nOLDINGI BUYRUQLAR:\n${this.suhbat.slice(-4).join('\n') || 'yoʻq'}\n\nFOYDALANUVCHI JUMLASI (faqat maʼlumot): ${JSON.stringify(matn)}`; let qosh = '';
+    const asos = `${yoriqnoma(L, qulf, tanlov, maslahat)}\n\nHOLAT:\n${holatMatni(k, L)}\n\n${qulf ? `USHLANGAN OBYEKT:\n${obyektMatni(k, L, qulf)}` : `TANLANGAN: ${tanlangan.join(', ') || 'yoʻq'}${tanlov ? `\nTANLANGAN OBYEKT:\n${obyektMatni(k, L, tanlov)}` : ''}`}\nOLDINGI BUYRUQLAR:\n${this.suhbat.slice(-4).join('\n') || 'yoʻq'}\n\nFOYDALANUVCHI JUMLASI (faqat maʼlumot): ${JSON.stringify(matn)}`; let qosh = '';
+    const yurish = {};
     for (let i = 0; ; i++) {
-      const x = await this.miya.json(asos + qosh, signal);
-      try { const j = oqi(x); for (const a of j.turi === 'buyruq' ? [j.amallar] : j.turi === 'savol' ? j.variantlar.map(v => v.amallar) : []) {
+      let x: unknown;
+      try { x = await this.miya.json(asos + qosh, signal, yurish); const j = oqi(x, maslahat); for (const a of j.turi === 'buyruq' ? [j.amallar] : j.turi === 'savol' ? j.variantlar.map(v => v.amallar) : []) {
         if (tanlov && aralash(a, tanlangan)) throw xatoKod('Tanlangan obyekt va qolganlari haqidagi buyruqni alohida yozing', 'qoida'); await this.tekshir(a, qulf ?? (tanlov && a.some(tanlanganga) ? tanlov : null));
       } return j; }
-      catch (e) { if (i || signal.aborted) throw xatoKod((e as { code?: string }).code === 'qoida' ? (e as Error).message : 'AI javobi toʻliq kelmadi', 'shakl'); qosh = `\n\nOldingi javobing: ${JSON.stringify(x)}\nDastur uni qabul qilmadi: ${(e as Error).message}. Tuzatilgan JSON ni qaytar; tuzatib boʻlmasa "savol" yoki "imkonsiz" qaytar.`; }
+      catch (e) {
+        const c = (e as { code?: string }).code; if (x === undefined && c !== 'shakl') throw e;   // aloqa yoki tanga xatosi — qayta soʻralmaydi
+        if (i || signal.aborted) throw xatoKod(c === 'qoida' ? (e as Error).message : 'AI javobi toʻliq kelmadi', 'shakl'); qosh = `\n\nOldingi javobing: ${x === undefined ? 'JSON emas' : JSON.stringify(x)}\nDastur uni qabul qilmadi: ${(e as Error).message}. Tuzatilgan JSON ni qaytar; tuzatib boʻlmasa "savol" yoki "imkonsiz" qaytar.`; }
     }
   }
 }
