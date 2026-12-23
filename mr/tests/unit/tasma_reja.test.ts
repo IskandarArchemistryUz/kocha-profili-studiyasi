@@ -47,6 +47,7 @@ describe('tasma: shaklni oʻqish', () => {
 describe('yoysimon bino (K10)', () => {
   for (const [R, deg, fl, secs] of [[45, 60, 5, 1], [60, 60, 5, 2], [60, 60, 12, 2], [40, 90, 9, 2], [90, 40, 5, 2], [90, 40, 12, 2]] as const) it(`R${R} ${deg}°, ${fl} qavat: ${secs} seksiya, hamma tekshiruvdan oʻtadi`, () => {
     const c = look(fl, arc(R, 15, deg)); expect(c.bad).toEqual([]); expect(c.secs).toBe(secs); expect(c.full).toBeGreaterThan(0.98); expect(c.eff).toBeGreaterThan(0.72);
+    expect(c.P.rest.reduce((s, q) => s + area(q), 0)).toBeLessThan(0.1);   // fasad sinishi yonida egasiz uchburchak qolmaydi
   }, 30000);
   it('yoʻlak tashqi fasadga konsentrik, zina ichki fasadda', () => {
     const { P } = look(5, arc(45, 15, 60)), rad = (q: XY[]) => q.map(p => Math.hypot(p[0], p[1])); expect(P.stairs.length).toBe(1);

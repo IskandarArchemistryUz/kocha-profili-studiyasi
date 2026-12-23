@@ -417,15 +417,16 @@ function gridChecksUZ(g: StructGrid, plan: RulePlan, mods: FacadeMod[], floors: 
   const onAxis = (b: GridBlock, u: number) => b.x.some(x => x.kind !== 'sub' && Math.abs(x.pos - u) < 0.12)
     || g.blocks.some(b2 => { if (b2 === b) return false; const d = b2.V[0] * b.U[0] + b2.V[1] * b.U[1]; return Math.abs(d) > 0.99 && b2.y.some(y => y.kind !== 'sub' && Math.abs(y.pos - Math.sign(d) * u) < 0.12); });
   // 23.12 (egasi, K10; 110–145° burchak): chekkada toʻrga tik devor boʻlmasa (yoyda radial devor, burchakda qoʻshni qanot fasadiga tik devor) — shu yerda uchi
-  // turgan devorlarning oʻzi biror oʻq chizigʻida (qoʻshni boʻlmaniki ham) yoki fasadda yotishi kifoya
+  // turgan devorlarning oʻzi biror oʻq chizigʻida (qoʻshni boʻlmaniki ham), fasadda yoki yoʻlak chegarasida yotishi kifoya
   const axL = g.blocks.flatMap(b => [...b.x.filter(x => x.kind !== 'sub').map(x => axisLine(b, x)), ...b.y.map(y => [ptOf(b, b.u0, y.pos), ptOf(b, b.u1, y.pos)] as [XY, XY])]);
   const onLine = (p: XY, [c, d]: [XY, XY]) => { const dx = d[0] - c[0], dy = d[1] - c[1]; return Math.abs((p[0] - c[0]) * dy - (p[1] - c[1]) * dx) / (Math.hypot(dx, dy) || 1) < 0.12; };
-  const onFac = (p: XY) => g.ring.some((c, i) => { const d = g.ring[(i + 1) % g.ring.length], dx = d[0] - c[0], dy = d[1] - c[1], t = Math.max(0, Math.min(1, ((p[0] - c[0]) * dx + (p[1] - c[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(c[0] + dx * t - p[0], c[1] + dy * t - p[1]) < 0.12; });
+  const onRing = (p: XY, r: XY[]) => r.some((c, i) => { const d = r[(i + 1) % r.length], dx = d[0] - c[0], dy = d[1] - c[1], t = Math.max(0, Math.min(1, ((p[0] - c[0]) * dx + (p[1] - c[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(c[0] + dx * t - p[0], c[1] + dy * t - p[1]) < 0.12; });
+  const along = (p: XY, q: XY, r: XY[]) => onRing(p, r) && onRing(q, r) && onRing([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], r);
   const skewOk = (b: GridBlock, r: XY[], u: number): boolean => {
     const at = (p: XY) => Math.abs(uOf(b, p) - u) < 0.12, es = r.map((p, i) => [p, r[(i + 1) % r.length]] as [XY, XY]).filter(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 1);
     if (es.some(([p, q]) => at(p) && at(q))) return false;   // toʻrga tik devor — oʻqda turishi shart
     const sk = es.filter(([p, q]) => at(p) !== at(q) && Math.abs(vOf(b, q) - vOf(b, p)) > 0.05 * Math.hypot(q[0] - p[0], q[1] - p[1]));
-    return sk.length > 0 && sk.every(([p, q]) => axL.some(l => onLine(p, l) && onLine(q, l)) || onFac(p) && onFac(q) && onFac([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]));
+    return sk.length > 0 && sk.every(([p, q]) => axL.some(l => onLine(p, l) && onLine(q, l)) || along(p, q, g.ring) || plan.mop.some(m => along(p, q, m)));
   };
   for (const a of plan.apts) { const b = blockAt(g, cen(a.ring)); if (!b) continue; const us = a.ring.map(p => uOf(b, p)); for (const u of [Math.min(...us), Math.max(...us)]) { if (u < b.u0 - 0.1 || u > b.u1 + 0.1) continue; /* burchak kvartirasi — qoʻshni qanot toʻrida */ nW++; if (!onAxis(b, u) && !skewOk(b, a.ring, u)) off++; } }
   out.push({ id: 'ax-T1', title: 'Yuk koʻtaruvchi devorlar oʻq ustida', ok: off === 0, value: off ? `${off} / ${nW} devor oʻqdan tashqarida` : `${nW} devor oʻqda`, norm: 'ogʻish 0', source: `${SH}, 40-band (elementlar ikki bosh oʻq boʻyicha); AMALIYOT` });

@@ -2326,6 +2326,7 @@ function trimSlivers(ring0: XY[], keep: (q: XY[]) => boolean): { ring: XY[]; cut
     for (let i = 0; i < n && !done; i++) {
       const a = r[(i - 1 + n) % n], b = r[i], c = r[(i + 1) % n], cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
       if (signedArea(r) > 0 ? cr >= -1e-6 : cr <= 1e-6) continue;   // qavariq uch
+      if ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) > Math.abs(cr) * 1.74) continue;   // 23.12: salgina egilish (≤ 30°) — yoysimon fasad yoki yoʻlak devori, boʻrtma emas
       for (const [dx, dy] of [[b[0] - a[0], b[1] - a[1]], [b[0] - c[0], b[1] - c[1]]]) {
         const l = Math.hypot(dx, dy); if (l < 1e-6) continue; const u: XY = [dx / l, dy / l], nn: XY = [-u[1], u[0]], B = 1e3;
         const hp = (sg: number): XY[] => [[b[0] - u[0] * B, b[1] - u[1] * B], [b[0] + u[0] * B, b[1] + u[1] * B], [b[0] + u[0] * B + nn[0] * B * sg, b[1] + u[1] * B + nn[1] * B * sg], [b[0] - u[0] * B + nn[0] * B * sg, b[1] - u[1] * B + nn[1] * B * sg]];
