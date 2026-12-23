@@ -7,6 +7,7 @@ import { planApartments, clearAptCaches, tooSmall } from '../../src/core/apartme
 import { sectionChecks, sectionPlan } from '../../src/core/floorplan';
 import { starOf } from '../../src/core/axisplan';
 import { fitEnds } from '../../src/core/fitends';
+import { RING } from '../../src/core/sectionplan';
 
 const ORIGIN: [number, number] = [69.44106, 41.291];
 /** oʻtkir (yoki oʻtmas) burchak: ichki burchagi deg °, tashqi fasadlari a va b m, eni w */
@@ -246,4 +247,14 @@ describe('qavatida uchta kvartira chiqmaydigan liftli minora (egasi, 23.12: «bi
   it('kattaroq minorada va qator ichidagi seksiyada qoida ishlamaydi', () => {
     const doc = docOf(9, box(14, 14), box(12, 12).map(([x, y]): XY => [x + 60, y]), box(30, 12).map(([x, y]): XY => [x + 72, y])); expect(planApartments(doc).map(p => p.bid)).toEqual(['B0', 'B1', 'B2']); expect(tooSmall(doc)).toEqual([]);
   }, 60000);
+});
+
+describe('bir xil uylar bir marta hisoblanadi', () => {
+  it('joyi har xil 16,5 × 16,5 m li oltita uy: halqa bitta uydagidek bir marta izlanadi (aholi sonining oxirgi xonalari kesh kalitini buzmaydi)', () => {
+    const fr = frame(ORIGIN), at = (dx: number, dy: number): XY[] => box(16.5, 16.5).map(([x, y]): XY => [x + dx, y + dy]), keep = RING.keep; let n = 0;
+    const run = (fl: number, rings: XY[][]): number => { const doc: Project = blankProject('b'); doc.origin = ORIGIN; doc.settings.aptMix = [45, 35, 15, 5] as never; doc.buildings = rings.map((r, i) => ({ id: `B${i}`, footprint: r.map(p => fr.toGeo(p as never)), floors: fl, nonRes: 1, use: 'turar' })) as never; clearAptCaches(); n = 0; expect(planApartments(doc).length).toBe(rings.length); return n; };
+    Object.defineProperty(RING, 'keep', { configurable: true, enumerable: true, get: () => { n++; return keep; } });
+    try { const one = run(7, [at(0, 0)]); expect(one).toBeGreaterThan(0); expect(run(7, [at(61.3, 0), at(140.7, 20.1), at(0, 90.9), at(-120.2, 33.3), at(77.7, 155.5), at(-90.1, -140.4)])).toBe(0); }
+    finally { Object.defineProperty(RING, 'keep', { configurable: true, enumerable: true, writable: true, value: keep }); }
+  }, 120000);
 });

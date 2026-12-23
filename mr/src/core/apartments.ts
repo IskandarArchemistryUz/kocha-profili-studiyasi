@@ -432,7 +432,8 @@ function lowRing(b: PlanB, r: XY[]) {
  *  yuqori qavat polining sathi (yer sathidan), qavat balandligi, qavatdagi yashovchilar (hisob uchun: kvartiralar maydoni / 1 kishiga m²) */
 function secOpts(S: PlanS, b: PlanB, r0: XY[]): SecOpts {
   const L = bLevels(S, b), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : S.floorHeight;
-  return { mix: S.aptMix, floors: b.floors, topZ: L.at(b.floors - 1), floorH, popPerFloor: Math.abs(signedArea(r0)) * (S.netToGross || 0.75) / (pnUA() ? Math.max(20, S.aptNet || 65) / UA_HOUSEHOLD : Math.max(10, S.m2PerPerson || 28)), lifts: 'ikki' };
+  // popPerFloor yaxlitlanadi: maydonning oxirgi xonalari binoning joyiga bogʻliq, kesh kalitiga tushsa bir xil uylar qayta-qayta hisoblanadi
+  return { mix: S.aptMix, floors: b.floors, topZ: L.at(b.floors - 1), floorH, popPerFloor: Math.round(Math.abs(signedArea(r0)) * (S.netToGross || 0.75) / (pnUA() ? Math.max(20, S.aptNet || 65) / UA_HOUSEHOLD : Math.max(10, S.m2PerPerson || 28)) * 1e4) / 1e4, lifts: 'ikki' };
 }
 /** saqlangan zina-lift yadrosi amal qiladigan shartlar: qavatlar, balandlik, yashovchilar, konstruktiv tizim, seysmiklik — lift soni, seksiya uzunligi va toʻr shulardan */
 const coreKey = (S: PlanS, { mix: _m, popPerFloor: _p, ...so }: SecOpts): string => hash2(JSON.stringify([so, ...(['netToGross', 'm2PerPerson', 'aptNet', 'construct', 'seismic'] as const).map(k => S[k] ?? null)]) + pnKey());
