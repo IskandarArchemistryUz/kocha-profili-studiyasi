@@ -1,10 +1,11 @@
-/* Binokor — loyihalar (26.11.2026). Tahlil: claude/binokor-mantiq-tahlili-26-11.md, 0-bosqich.
+/* Binokor (toʻliq muharrir, binokor-toliq.html) — loyihalar (26.11.2026). Tahlil: claude/binokor-mantiq-tahlili-26-11.md, 0-bosqich.
+   Roʻyxat (svcp:bk) yangi Binokor (binokor.html, binokor/loyiha.js) bilan umumiy: v: 3 yozuvlar uniki, bu yerda koʻrinmaydi, lekin roʻyxatdan oʻchmaydi.
    Boshqa xizmatlardagi tartib (storage/svcprojects, js/dk-loyiha.js) bilan bir xil:
    - ?p= yoʻq — Binokor ishlamaydi, avval oʻz loyihalari paneli (yangi / mavjud).
    - ?p=s_… — Binokor loyihasi (roʻyxat `svcp:bk`); ?p=p_… — Master reja loyihasi ichidagi bino.
    - Holat brauzerda `kalit@<id>`: binokor-v2 (buyruqlar), binokor-chz (albom), binokor-ul (tayanch chizma); karta rasmi `svcthumb@<id>`.
    - Loyihasiz eski ish (binokor-v2) bir marta nomli loyihaga koʻchiriladi (`svcmig:bk`), asl kalit oʻchirilmaydi.
-   Yadro (binokor.html) oʻzgarmaydi: u umumiy kalitdan ochadi, bu fayl darhol loyiha holatini yuklaydi va saqlashni loyihaga yoʻnaltiradi.
+   Yadro (binokor-toliq.html) oʻzgarmaydi: u umumiy kalitdan ochadi, bu fayl darhol loyiha holatini yuklaydi va saqlashni loyihaga yoʻnaltiradi.
    binokor-safe.js dan OLDIN yuklanishi shart (aks holda loyihani ochish «model almashtirildi» deb suratga olinadi). */
 (function () {
   'use strict';
@@ -20,6 +21,7 @@
 
   /* ---------- roʻyxat (svcp:bk — storage/svcprojects bilan bir xil shakl) */
   function list() { try { var a = JSON.parse(LS.get(REG) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.id === 'string'; }) : []; } catch (e) { return []; } }
+  function own() { return list().filter(function (x) { return x.v !== 3; }); }
   function saveList(a) { LS.set(REG, JSON.stringify(a)); }
   function create(name, extra) {
     var t = new Date().toISOString(), p = { id: 's_' + Math.random().toString(36).slice(2, 12), name: String(name).slice(0, 120), created: t, updated: t };
@@ -33,8 +35,8 @@
     var suf = '@' + id, ks = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.slice(-suf.length) === suf) ks.push(k); } } catch (e) { /* */ }
     ks.forEach(LS.del);
   }
-  var href = function (id) { var q = new URLSearchParams(location.search); q.set('p', id); return 'binokor.html?' + q.toString(); };
-  var nextName = function () { return T('Yangi loyiha') + ' ' + (list().length + 1); };
+  var href = function (id) { var q = new URLSearchParams(location.search); q.set('p', id); return 'binokor-toliq.html?' + q.toString(); };
+  var nextName = function () { return T('Yangi loyiha') + ' ' + (own().length + 1); };
 
   /* ---------- eski (loyihasiz) ishni bir marta koʻchirish */
   function migrate() {
@@ -58,7 +60,7 @@
   }
   function panel(gate) {
     var old = document.getElementById('bkProj'); if (old) old.remove();
-    var a = list().sort(function (x, y) { return String(y.updated).localeCompare(String(x.updated)); });
+    var a = own().sort(function (x, y) { return String(y.updated).localeCompare(String(x.updated)); });
     var el = document.createElement('div'); el.id = 'bkProj'; el.className = 'bkp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Binokor · ' + T('loyihalar'));
     el.innerHTML = '<div class="bkp-in">'
       + '<header class="bkp-bar">' + (gate ? '<a class="btn" id="bkpHome" href="../index.html"><svg class="kb-logo" viewBox="0 0 103.45 100" width="20.69" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0.18 99.88C0.05 99.75 -0.00 99.62 0.02 99.50C0.04 99.41 9.94 83.09 22.02 63.24C34.11 43.39 44.08 27.00 44.19 26.82C44.29 26.63 44.36 26.42 44.34 26.33C44.31 26.25 40.81 20.46 36.56 13.47C32.30 6.48 28.80 0.68 28.78 0.58C28.76 0.46 28.81 0.33 28.95 0.20L29.15 0.00L46.81 0.00L64.48 -0.00L64.66 0.14C64.77 0.24 64.84 0.37 64.84 0.52C64.84 0.68 63.31 3.25 59.55 9.40C55.65 15.80 54.27 18.13 54.27 18.30C54.27 18.47 60.60 28.92 78.87 58.93C92.40 81.14 103.49 99.40 103.51 99.50C103.53 99.62 103.48 99.74 103.34 99.88L103.14 100.08L51.76 100.08L0.38 100.08L0.18 99.88ZM84.67 98.63C86.09 97.94 86.73 96.21 86.07 94.85C85.63 93.94 49.16 34.17 48.84 33.84C47.73 32.69 45.86 32.72 44.74 33.91C44.40 34.26 7.73 94.44 7.50 95.02C7.38 95.30 7.34 95.60 7.34 96.04L7.34 96.67L7.55 97.13C7.93 97.97 8.55 98.54 9.35 98.79L9.68 98.89L46.94 98.88L84.21 98.86L84.67 98.63ZM52.47 11.63C52.97 11.50 53.52 11.19 53.86 10.84C54.10 10.58 57.46 5.09 57.73 4.51C57.87 4.21 57.91 3.98 57.91 3.56L57.92 3.00L57.68 2.53C57.42 2.01 57.09 1.67 56.56 1.39L56.23 1.21L51.76 1.21L47.30 1.21L46.88 1.45C46.10 1.88 45.69 2.53 45.63 3.42C45.61 3.76 45.63 4.09 45.69 4.28C45.81 4.65 49.38 10.53 49.67 10.84C50.15 11.34 51.04 11.74 51.73 11.75C51.88 11.75 52.21 11.70 52.47 11.63Z"/></svg>Archemistry Lab</a>' : '') + '<span class="bkp-badge"><i></i>Binokor</span><span style="flex:1"></span>'
@@ -88,7 +90,7 @@
       if (e.target.tagName === 'INPUT') { e.preventDefault(); return; }
       if (!d && !r) return; e.preventDefault(); e.stopPropagation();
       var id = (d || r).getAttribute(d ? 'data-del' : 'data-ren'), p = list().find(function (x) { return x.id === id; }); if (!p) return;
-      if (d) { confirmDel(p, function () { remove(id); if (id === PID) { location.href = 'binokor.html'; return; } close(); panel(gate); }); return; }
+      if (d) { confirmDel(p, function () { remove(id); if (id === PID) { location.href = 'binokor-toliq.html'; return; } close(); panel(gate); }); return; }
       var card = r.closest('.bkp-card'), b = card.querySelector('b'), inp = document.createElement('input');
       inp.value = p.name; inp.maxLength = 120; inp.className = 'bkp-inp'; b.replaceWith(inp); inp.focus(); inp.select();
       var fin = false, done = function (ok) { if (fin) return; fin = true; if (ok) rename(id, inp.value); close(); panel(gate); if (id === PID) headBtn(); };
@@ -106,6 +108,9 @@
     b.title = T('Loyihalar') + (nm ? ' · ' + nm : ''); b.setAttribute('aria-label', T('Loyihalar'));
     b.innerHTML = FOLDER + '<span></span>'; b.lastChild.textContent = nm || T('Loyihalar');
   }
+
+  /* ---------- yangi Binokor loyihasi oʻz sahifasida ochiladi */
+  if (list().some(function (x) { return x.id === PID && x.v === 3; })) { location.replace('binokor.html?p=' + PID); return; }
 
   /* ---------- eshik: loyihasiz ochilsa — avval panel */
   if (!PID) { migrate(); panel(true); return; }

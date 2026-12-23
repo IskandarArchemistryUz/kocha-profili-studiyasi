@@ -1,9 +1,10 @@
 # Binokor — prototip va oʻlchov vositalari (arxiv)
 
-**Ishlaydigan manba bu yerda emas:** saytdagi Binokor — `mr/public/binokor*` (CLAUDE.md, 7-boʻlim). Bu papka — claude.ai «Archemistry Lab» loyihasidagi `claude/binokor-src/` dan koʻchirilgan, saytga chiqmaydigan vositalar (`sayt.yml` `tools/` ni chiqarmaydi). Holat va ochiq qarorlar — loyiha hujjati `claude/binokor-holat.md`.
+**Ishlaydigan manba bu yerda emas** (bitta istisno: `uch/`, pastda): saytdagi Binokor — `mr/public/binokor*` (CLAUDE.md, 7-boʻlim). Bu papka — claude.ai «Archemistry Lab» loyihasidagi `claude/binokor-src/` dan koʻchirilgan, saytga chiqmaydigan vositalar (`sayt.yml` `tools/` ni chiqarmaydi). Holat va ochiq qarorlar — loyiha hujjati `claude/binokor-holat.md`.
 
 | Fayl | Nima | Manba (loyihada) |
 |---|---|---|
+| `uch/sahna2.js` | **Ishlaydigan manba:** yangi Binokor sahifasining 3D dvigateli (three.js). `mr/public/binokor/uch.js` shundan yigʻiladi: `cd tools/binokor/uch && npm install && npm run build`, keyin `cd mr && node scripts/binokor-belgi.mjs` | shu repo (23.12.2026) |
 | `core2.js` | Yadro v3.33 (14.11.2026) — `planCleanup`, `build`, MODS, MATLIB. `mr/public/binokor-yadro.js` ning oldingi holati; agent oʻlchovi va `test2.js` shunga tayanadi | `claude/binokor-src/core2.js`, sha256 `aa7cd02eaa3a336e…` (bayt-bayt) |
 | `editor-kernel.js` | Muharrir yadrosi v1 (o‘qqa qulflangan, sm) — `test2.js` v1↔v2 solishtiruvi uchun | `claude/binokor-src/editor-kernel.js` |
 | `test2.js` | Yadro sinovlari: v1 bilan moslik, analitik maydonlar, burish invariantligi, fuzz 1 500, tutashuvlar, plita/to‘sin/poydevor/yoy | `claude/binokor-src/test2.js` |

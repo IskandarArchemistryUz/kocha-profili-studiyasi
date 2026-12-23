@@ -7,7 +7,7 @@
  */
 import { h } from './dom';
 import { tr } from '../i18n';
-import { xizmatlar, type XizmatId } from './xizmatlar';
+import { xizmatlar, mrXizmatlar, type XizmatId } from './xizmatlar';
 
 export type SvcTabId = Exclude<XizmatId, 'mr'>;
 export interface SvcTab { id: SvcTabId; go: (from: Element) => void }
@@ -16,14 +16,15 @@ export interface SvcTab { id: SvcTabId; go: (from: Element) => void }
 export const SVC_TABS: Record<SvcTabId, { label: string; note: string }> = {
   ks: { label: 'Koʻcha', note: 'Koʻcha kesimi, harakat va YHQ tekshiruvi' },
   joy: { label: 'Tahlil', note: 'Hudud tahlili: issiqlik, shamol, narx, piyoda — shu uchastka atrofida' },
+  bin: { label: 'Bino', note: 'Bitta bino: fasad, reja, kesim va chizma varaqlari — oʻz loyihalarida' },
   bg: { label: 'Bogʻ', note: 'Landshaft master reja: har loyiha — oʻz bogʻi, variantlari va albomi.' },
   ys: { label: 'Yershunos', note: 'Butun Oʻzbekiston xaritasi: relyef, toshqin, jala va iqlim' },
   chz: { label: 'Albom', note: 'Taqdimot albomi va tahlil diagrammalari' },
   dk: { label: 'Dizayn-kod', note: 'Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi' },
   ren: { label: 'Render', note: 'Shu loyiha kadrini AI bilan render qilish' },
 };
-/** tartib va toʻplam — ui/xizmatlar.ts (desktopda Dizayn-kod va Yershunos yoʻq) */
-export const svcTabOrder = (): SvcTabId[] => xizmatlar().map(x => x.id).filter((id): id is SvcTabId => id !== 'mr');
+/** tartib va toʻplam — ui/xizmatlar.ts (Master reja sarlavhasi: Dizayn-kod va Yershunossiz) */
+export const svcTabOrder = (): SvcTabId[] => mrXizmatlar().map(x => x.id).filter((id): id is SvcTabId => id !== 'mr');
 
 const CSS = `
 .svctabs{display:inline-flex;align-items:center}
@@ -48,7 +49,7 @@ export function svcTabs(tabs: SvcTab[]): HTMLElement {
 /**
  * Tablar sigʻadimi: panel oʻrtasidagi boʻsh joy (spacer) `min` dan kam qolsa, avval sarlavha zichlanadi (`.zich`, public/sodda.css:
  * loyiha nomi va oraliqlar qisqaradi) — nuqtalar qatori hamma xizmatda koʻrinib tursin; baribir sigʻmasa, yashiriladi (nom yonidagi
- * menyu qoladi). `min` — CI shriftlari kengroq boʻlgani uchun zaxira bilan.
+ * menyu qoladi). `min` — CI shriftlari kengroq boʻlgani uchun zaxira bilan; zich holatda ham kamida 16 px boʻsh joy qoladi.
  */
 export function fitSvcTabs(top: HTMLElement, min = 48): boolean {
   const tabs = top.querySelector<HTMLElement>('#svcTabs'), sp = top.querySelector<HTMLElement>('.spacer');
@@ -56,7 +57,7 @@ export function fitSvcTabs(top: HTMLElement, min = 48): boolean {
   const sigdi = (m: number): boolean => sp.getBoundingClientRect().width >= m && top.scrollWidth <= top.clientWidth + 1;
   tabs.hidden = false; top.classList.remove('zich');
   let ok = sigdi(min);
-  if (!ok) { top.classList.add('zich'); ok = sigdi(12); }
+  if (!ok) { top.classList.add('zich'); ok = sigdi(16); }
   if (!ok) top.classList.remove('zich');
   tabs.hidden = !ok;
   return ok;

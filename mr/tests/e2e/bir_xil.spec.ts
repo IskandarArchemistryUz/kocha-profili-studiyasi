@@ -14,10 +14,10 @@ import * as fs from 'node:fs';
     8) tanlangan holat Master rejaning hamma qadamida siyoh rangda: koʻk faqat xaritadagi tanlov uchun.
     Xizmatlar toʻplami, tartibi va nomi oʻn tilda — birlik sinovida: tests/unit/xizmatlar_qatori.test.ts. */
 const SAMPLE = fileURLToPath(new URL('../../../data/namuna-mahalla.archemistry.json', import.meta.url));
-const TARTIB = ['mr', 'ks', 'joy', 'bg', 'ys', 'chz', 'dk', 'ren'];
-const NOM: Record<string, string> = { mr: 'Master reja', ks: 'Koʻchasoz', joy: 'Joyshunos', bg: 'Bogʻshunos', ys: 'Yershunos', chz: 'Chizmadon', dk: 'Dizayn-kod', ren: 'Render' };
+const TARTIB = ['mr', 'ks', 'joy', 'bin', 'bg', 'ys', 'chz', 'ren'];   // 23.12 (egasi): Dizayn-kod yashirin, Binokor qaytdi
+const NOM: Record<string, string> = { mr: 'Master reja', ks: 'Koʻchasoz', joy: 'Joyshunos', bin: 'Binokor', bg: 'Bogʻshunos', ys: 'Yershunos', chz: 'Chizmadon', dk: 'Dizayn-kod', ren: 'Render' };
 /** Dizayn-kod sayt ildizida (vite preview uni bermaydi) — u dizaynkod.spec.ts da tekshiriladi */
-const manzil = (id: string): [string, string][] => [['mr', `./#/p/${id}`], ['ks', `./kochasoz.html?p=${id}#/b`], ['joy', `./joyshunos.html?p=${id}`], ['bg', `./bogshunos.html?p=${id}`], ['ys', './yershunos/index.html'], ['ren', `./render.html?p=${id}`]];
+const manzil = (id: string): [string, string][] => [['mr', `./#/p/${id}`], ['ks', `./kochasoz.html?p=${id}#/b`], ['joy', `./joyshunos.html?p=${id}`], ['bin', './binokor.html?p=s_birxil00001'], ['bg', `./bogshunos.html?p=${id}`], ['ys', './yershunos/index.html'], ['ren', `./render.html?p=${id}`]];
 
 async function loyiha(page: Page): Promise<string> {
   await page.route(/fonts\.g|unpkg|openstreetmap|arcgis|overpass|open-meteo|carto|maptiler|openfreemap/, r => r.abort());
@@ -43,7 +43,8 @@ test('Har xizmat sarlavhasi bir xil: qator, tartib, faol nom, balandlik va qogʻ
     await page.goto('./transport.html'); await page.goto(url); if (kod === 'joy') await page.evaluate(() => document.documentElement.classList.remove('top-ah'));   // Joyshunosda panel oʻzi yashirinadi (egasi, 24.11)
     await expect.poll(() => qator(page).then(q => q.nom).catch(() => ''), { message: kod, timeout: 20_000 }).toBe(NOM[kod]);
     const q = await qator(page);
-    expect(kod === 'mr' ? ['mr', ...q.ids] : q.ids, kod).toEqual(TARTIB); expect(q.nuqta, kod).toEqual(['18×18']); expect(q.belgi, kod).toBe('21×20'); expect(q.oraliq, `${kod}: belgi va nom orasi`).toBeGreaterThanOrEqual(6); expect(q.oraliq, kod).toBeLessThanOrEqual(12); expect(q.birinchi, `${kod}: nom qatorning boshida`).toBe(true); expect(q.h, kod).toBe(52); expect(q.toq, kod).toBeLessThanOrEqual(0); och.push(q.och);
+    // 23.12 (egasi): Master rejadan Yershunosga oʻtilmaydi
+    expect(kod === 'mr' ? ['mr', ...q.ids] : q.ids, kod).toEqual(kod === 'mr' ? TARTIB.filter(x => x !== 'ys') : TARTIB); expect(q.nuqta, kod).toEqual(['18×18']); expect(q.belgi, kod).toBe('21×20'); expect(q.oraliq, `${kod}: belgi va nom orasi`).toBeGreaterThanOrEqual(6); expect(q.oraliq, kod).toBeLessThanOrEqual(12); expect(q.birinchi, `${kod}: nom qatorning boshida`).toBe(true); expect(q.h, kod).toBe(52); expect(q.toq, kod).toBeLessThanOrEqual(0); och.push(q.och);
   }
   expect(Math.max(...och) - Math.min(...och), `qogʻoz rangi: ${och}`).toBeLessThanOrEqual(3); expect(Math.min(...och)).toBeGreaterThan(225);
 });
@@ -64,7 +65,7 @@ test('Bitta kunduzgi yoki tungi tanlov: kunduzgi ekranda hammasi och, «Tungi» 
 test('Loyihadan ochilgan xizmatda qaytish tugmasi loyiha nomini koʻrsatadi', async ({ page }) => {
   const id = await loyiha(page), nom = await page.evaluate(() => document.querySelector<HTMLInputElement>('.top .pname')!.value || document.querySelector<HTMLElement>('.top .pname')!.innerText);
   expect(nom.length).toBeGreaterThan(2);
-  for (const [kod, url] of manzil(id).filter(x => !['mr', 'ys'].includes(x[0]))) {
+  for (const [kod, url] of manzil(id).filter(x => !['mr', 'ys', 'bin'].includes(x[0]))) {   // Yershunos va Binokor Master reja loyihasiga hali bogʻlanmagan
     await page.goto('./transport.html'); await page.goto(url);
     await expect(page.locator('#mrBack'), kod).toContainText(nom.slice(0, 12), { timeout: 20_000 });
   }

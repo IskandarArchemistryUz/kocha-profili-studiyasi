@@ -24,7 +24,7 @@ test('peshlavha studiyasi: sarlavha, qadamlar, tungi rejim, til', async ({ page 
   await page.route(/fonts\.g|cdnjs|jsdelivr|unpkg|openstreetmap|arcgis|overpass/, r => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/dizaynkod.html?asosiy=1`);   // 23.11: namuna rejimi (loyihasiz)
   await expect(page.locator('header.eko .eko-svc a.on')).toHaveText(/Dizayn-kod/);
-  await expect(page.locator('header.eko .eko-svc a')).toHaveCount(8);
+  await expect(page.locator('header.eko .eko-svc a')).toHaveCount(9);   // 23.12: + Binokor; Dizayn-kod faqat oʻz sahifasida
   await expect(page.locator('#kpsLang [data-lang]')).toHaveCount(10);   // 10 til menyusi
   const steps = page.locator('#steps li');
   await expect(steps).toHaveCount(5);
@@ -90,7 +90,7 @@ test('1-qadam sahifasi (Joy tipi) ham umumiy koʻrinishda: sarlavha, sakkiz xizm
   await page.addInitScript(() => localStorage.setItem('mr-theme', 'dark'));
   await page.goto(`http://127.0.0.1:${PORT}/dizaynkod-joy.html`);
   const h = page.locator('header.eko');
-  await expect(h.locator('.eko-svc a')).toHaveCount(8);
+  await expect(h.locator('.eko-svc a')).toHaveCount(9);
   await expect(h.locator('.eko-svc a.on')).toHaveText(/Dizayn-kod/);
   expect(await h.evaluate(e => Math.round(e.getBoundingClientRect().height))).toBe(52);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); await expect(page.locator('html')).toHaveClass(/sodda/);

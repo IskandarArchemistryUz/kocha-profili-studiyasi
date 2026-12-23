@@ -1,5 +1,5 @@
 /* Binokor — xavfsizlik qatlami (0-bosqich, 26.11.2026). Tahlil: claude/binokor-mantiq-tahlili-26-11.md
-   Maqsad: foydalanuvchi ishi yoʻqolmasin va tasodifiy harakat modelni buzmasin. Yadro (binokor.html) oʻzgarmaydi —
+   Maqsad: foydalanuvchi ishi yoʻqolmasin va tasodifiy harakat modelni buzmasin. Yadro (binokor-toliq.html) oʻzgarmaydi —
    bu fayl uning global funksiyalarini oʻraydi, shuning uchun Binokor qayta yigʻilganda ham saqlanadi.
    1) Model toʻliq almashtirilsa (Yangi loyiha, Ochish, Modelga oʻtkazish, namuna, «Hammasini ishga tushirish»)
       oldingi holat (buyruqlar + albom) suratga olinadi; Ctrl+Z uni toʻliq qaytaradi, Ctrl+Y — qayta qoʻllaydi.

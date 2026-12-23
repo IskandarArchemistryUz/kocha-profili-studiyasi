@@ -2,27 +2,33 @@
  * Xizmatlar qatori — hamma xizmat sarlavhasida bir xil (22.12.2026, egasi: «bir xil koʻrinishga keltirib olaylik»):
  * shu toʻplam, shu tartib, shu nuqtalar. Joriysi nomi bilan, qolganining nomi ustiga borganda chiqadi (public/sodda.css).
  * Tartib — bosh sahifadagi nuqtali menyuniki (index.html · nav.dots), boshida Master reja.
- * Statik sahifalarda xuddi shu roʻyxat: js/eko.js (Dizayn-kod) va public/yershunos/index.html.
+ * Statik sahifalarda xuddi shu roʻyxat: js/eko.js (Dizayn-kod), public/yershunos/index.html va public/binokor.html.
  */
 import { h } from './dom';
 import { tr } from '../i18n';
 import { ctxProject, svcLinks } from '../core/projctx';
 import { isDesktop } from './desktop';
 
-export type XizmatId = 'mr' | 'ks' | 'joy' | 'bg' | 'ys' | 'chz' | 'dk' | 'ren';
+export type XizmatId = 'mr' | 'ks' | 'joy' | 'bin' | 'bg' | 'ys' | 'chz' | 'dk' | 'ren';
 export interface Xizmat { id: XizmatId; name: string; color: string }
 const XIZMATLAR: readonly Xizmat[] = [
   { id: 'mr', name: 'Master reja', color: 'var(--svc-mr)' },
   { id: 'ks', name: 'Koʻchasoz', color: 'var(--svc-ks)' },
   { id: 'joy', name: 'Joyshunos', color: 'var(--svc-joy)' },
+  { id: 'bin', name: 'Binokor', color: '#c2416b' },
   { id: 'bg', name: 'Bogʻshunos', color: 'var(--svc-bg)' },
   { id: 'ys', name: 'Yershunos', color: '#0f8aa0' },
   { id: 'chz', name: 'Chizmadon', color: 'var(--svc-chz)' },
   { id: 'dk', name: 'Dizayn-kod', color: 'var(--svc-dk)' },
   { id: 'ren', name: 'Render', color: 'var(--svc-ren)' },
 ];
-/** Desktop ilovada Dizayn-kod va Yershunos yoʻq (egasi, 19.12) */
-export const xizmatlar = (): readonly Xizmat[] => (isDesktop() ? XIZMATLAR.filter(x => x.id !== 'dk' && x.id !== 'ys') : XIZMATLAR);
+/**
+ * 23.12 (egasi): Dizayn-kod takomillashtirilguncha saytda yashirin — qatorda, menyuda va kartalarda yoʻq; sahifasi manzili bilan ochilaveradi.
+ * Desktop ilovada Yershunos ham yoʻq (egasi, 19.12).
+ */
+export const xizmatlar = (): readonly Xizmat[] => XIZMATLAR.filter(x => x.id !== 'dk' && !(isDesktop() && x.id === 'ys'));
+/** Master reja sarlavhasi va menyusi: undan Yershunosga ham oʻtilmaydi (egasi, 23.12) — Yershunos butun mamlakat xaritasi, loyihaga bogʻlanmagan */
+export const mrXizmatlar = (): readonly Xizmat[] => xizmatlar().filter(x => x.id !== 'ys');
 
 /**
  * `p` — loyiha id si (sukut: manzildagi ?p=). `go` berilsa (Chizmadon: avval saqlash kerak), oddiy bosishda havola oʻrniga shu

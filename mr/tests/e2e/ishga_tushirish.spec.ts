@@ -78,12 +78,12 @@ test.describe('Desktop boshlash ekrani — «C · Ishdan boshlash» maketi', () 
     expect(opened.at(-1)).toEqual([expect.stringMatching(/binokor\.html/), 'lab-bin']);
   });
 
-  test('Saytda «Loyihalarim» oʻzgarmagan; desktopda Dizayn-kod va Yershunos yoʻq', async ({ page }) => {
+  test('Saytda «Loyihalarim» oʻzgarmagan (Dizayn-kod yashirin); desktopda Dizayn-kod va Yershunos yoʻq', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('#launcher')).toHaveCount(0);
     await expect(page.locator('#ishlar')).toHaveCount(0);
     await page.click('#newP');
-    await expect(page.locator('#newP-dk')).toBeVisible();          // sayt: oʻzgarishsiz
+    await expect(page.locator('#newP-ren')).toBeVisible(); await expect(page.locator('#newP-dk')).toHaveCount(0);   // 23.12 (egasi): Dizayn-kod saytda ham yashirin
     await asDesktop(page); await page.reload();
     await expect(page.locator('[id=newP-dk], [data-svc=dk]')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('Yershunos');

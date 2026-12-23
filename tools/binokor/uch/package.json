@@ -1,0 +1,1 @@
+{ "name": "binokor-uch", "private": true, "scripts": { "build": "esbuild sahna2.js --bundle --minify --format=iife --outfile=../../../mr/public/binokor/uch.js" }, "dependencies": { "three": "0.188.0" }, "devDependencies": { "esbuild": "0.28.2" } }
