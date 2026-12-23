@@ -127,6 +127,15 @@ test('Toʻliq muharrir loyihalari yoʻqolmaydi: egasi koʻradi va oʻsha yerda o
   await yangi(page); expect(await page.evaluate(() => JSON.parse(localStorage.getItem('svcp:bk')!).some((p: { id: string }) => p.id === 's_eskiuy1234'))).toBe(true);
 });
 
+/* Oldingi toʻliq muharrir oʻz manzilida (binokor-toliq.html). Ikkala sahifa bitta roʻyxatdan (svcp:bk) foydalanadi: u yangi Binokor loyihalarini koʻrsatmaydi va oʻchirib ham yubormaydi. */
+test('Toʻliq muharrir oʻz manzilida ishlaydi va yangi loyihalarga tegmaydi', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('svcp:bk')) localStorage.setItem('svcp:bk', JSON.stringify([{ id: 's_yangiuy123', name: 'Yangi uy', created: '2026-12-23T08:00:00Z', updated: '2026-12-23T09:00:00Z', v: 3 }, { id: 's_eskiuy1234', name: 'Eski uy', created: '2026-12-01T08:00:00Z', updated: '2026-12-02T08:00:00Z' }])); });
+  await page.goto('./binokor-toliq.html'); const k = page.locator('.bkp-card'); await expect(k).toHaveCount(1);
+  await expect(k).toContainText('Eski uy'); expect(await k.getAttribute('href')).toMatch(/^binokor-toliq\.html\?p=s_eskiuy1234$/);
+  await page.click('#bkpNew'); await page.waitForURL(/binokor-toliq\.html\?p=s_[a-z0-9]+$/);
+  const R = await page.evaluate(() => (JSON.parse(localStorage.getItem('svcp:bk') || '[]') as { id: string; name: string }[]).map(x => x.name)); expect(R).toEqual(['Yangi loyiha 2', 'Yangi uy', 'Eski uy']);
+});
+
 test('Gapirib buyruq berish: brauzer nutqi tanigan gap bajariladi', async ({ page }) => {
   await page.addInitScript(() => {
     class Nutq { lang = ''; continuous = false; interimResults = false; onstart?: () => void; onresult?: (e: unknown) => void; onend?: () => void; onerror?: (e: unknown) => void;

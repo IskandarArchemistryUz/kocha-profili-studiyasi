@@ -1,11 +1,10 @@
-/* Binokor vaqtincha saytdan olingan (15.11.2026, Iskandar qarori): takomillashtiriladi. Sahifa faqat Lab egasiga ochiladi
-   (/me → owner), localhost da — sinov uchun ochiq. Qolganlar bosh sahifaga qaytariladi. Qaytarish: shu blokni olib tashlang
-   va index.html / narxlar.html menyusiga Binokor kartasini qaytaring. */
+/* Toʻliq muharrir (binokor-toliq.html) faqat Lab egasiga ochiladi (Iskandar qarori, 15.11.2026; 23.12.2026 dan hammaga yangi Binokor ochiq — binokor.html).
+   /me → owner; localhost da sinov uchun ochiq. Qolganlar yangi Binokorga oʻtadi. */
 (function () {
   var h = location.hostname; if (h === 'localhost' || h === '127.0.0.1') return;
   var de = document.documentElement; de.style.visibility = 'hidden';
   var api = 'https://api.archemistry.uz';   /* 22.11: kps_api faqat localhost da (yuqorida qaytadi) — saytda boshqa API berib boʻlmaydi */
-  var out = function () { location.replace('../index.html'); };
+  var out = function () { location.replace('binokor.html'); };
   fetch(api + '/me', { credentials: 'include' }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (m) { if (m && m.owner) de.style.visibility = ''; else out(); }).catch(out);
 })();
