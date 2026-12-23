@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 /** 22.12 (egasi: «bir xil koʻrinishga keltirib olaylik»). Xizmatlar qatori toʻrt joyda yoziladi: ilova (ui/xizmatlar.ts), sayt ildizidagi
-    eski sahifalar (js/eko.js: Dizayn-kod, Joyshunos asboblari), Koʻchasozning «Tarmoq» rejimi (js/ks-tarmoq.js) va Yershunos (statik HTML).
+    eski sahifalar (js/eko.js: Dizayn-kod, Joyshunos asboblari), Koʻchasozning «Tarmoq» rejimi (js/ks-tarmoq.js), Yershunos va Binokor (statik HTML).
     Xizmat qoʻshilsa, tartibi yoki nomi oʻzgarsa — hammasida birga oʻzgarishi kerak: shu sinov qaysi biri qolib ketganini aytadi. */
 const oqi = (p: string): string => readFileSync(fileURLToPath(new URL(`../../../${p}`, import.meta.url)), 'utf8');
 const ILOVA = [...oqi('mr/src/ui/xizmatlar.ts').matchAll(/\{ id: '(\w+)', name: '([^']+)', color: '([^']+)' \}/g)].map(m => ({ id: m[1], nom: m[2], rang: m[3] }));
@@ -30,7 +30,8 @@ describe('Xizmatlar qatori hamma joyda bitta', () => {
   let I: typeof import('../../src/i18n');
   beforeAll(async () => { (globalThis as any).document ??= { documentElement: {} }; I = await import('../../src/i18n'); });
 
-  it('ilovada sakkiz xizmat', () => expect(ILOVA.map(x => x.id)).toEqual(['mr', 'ks', 'joy', 'bg', 'ys', 'chz', 'dk', 'ren']));
+  // 23.12 (egasi: «Darrov hammaga, tekin»): Binokor qatorga qaytdi
+  it('ilovada toʻqqiz xizmat', () => expect(ILOVA.map(x => x.id)).toEqual(['mr', 'ks', 'joy', 'bin', 'bg', 'ys', 'chz', 'dk', 'ren']));
 
   it('eski sahifalar (js/eko.js) — shu tartib, shu rang, oʻn tilda shu nom', async () => {
     const { E } = eko();
@@ -42,10 +43,11 @@ describe('Xizmatlar qatori hamma joyda bitta', () => {
     expect(E.qator('ks', 'uz').match(/class="on" aria-current="page" data-svc="(\w+)"/)?.[1]).toBe('ks');
   });
 
-  it('Yershunos (statik sahifa) — shu tartib va nom', () => {
-    const nav = oqi('mr/public/yershunos/index.html').match(/<nav class="svc"[\s\S]*?<\/nav>/)![0];
-    expect(havolalar(nav).map(x => [x.id, x.nom])).toEqual(ILOVA.map(x => [x.id, x.nom]));
-  });
+  for (const [nom, fayl] of [['Yershunos', 'mr/public/yershunos/index.html'], ['Binokor', 'mr/public/binokor.html']])
+    it(`${nom} (statik sahifa) — shu tartib va nom`, () => {
+      const nav = oqi(fayl).match(/<nav class="svc"[\s\S]*?<\/nav>/)![0];
+      expect(havolalar(nav).map(x => [x.id, x.nom])).toEqual(ILOVA.map(x => [x.id, x.nom]));
+    });
 
   it('«Tarmoq» rejimi qatorni js/eko.js dan oladi, oʻzicha yozmaydi', () => {
     const html = oqi('tarmoq.html'), js = oqi('js/ks-tarmoq.js');
