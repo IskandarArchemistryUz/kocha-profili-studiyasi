@@ -67,16 +67,16 @@ export interface NodePlan { plan: RulePlan; /** isitiladigan devorlar konturi (b
 
 /** lift orqasidagi ombor eni, m (chainplan dagi bilan bir xil) */
 const BUF = 1.2;
-const NET = 0.85, STEP: [number, number, number] = [2.75, 3.3, 4.2];
+export const NET = 0.85, STEP: [number, number, number] = [2.75, 3.3, 4.2];
 /** oraliqni 3,3 m ga yaqin teng modullarga boʻlish (2,75–4,2 m); boʻlmasa — null */
-function lines(a: number, b: number): number[] | null {
+export function lines(a: number, b: number): number[] | null {
   const L = b - a; if (L < 0.05) return [a]; let n = Math.max(1, Math.round(L / STEP[1])); if (L / n < STEP[0]) n = Math.max(1, Math.floor(L / STEP[0])); if (L / n > STEP[2] + 1e-6) n = Math.ceil(L / STEP[2]);
   return L / n < STEP[0] - 1e-6 ? null : Array.from({ length: n + 1 }, (_, k) => a + L * k / n);
 }
 /** Qator uchidagi qoʻshimcha: yuza (m²) va fasad (m) — masalan yoʻlak tugagan joydan keyingi yarim eni */
 interface Extra { a: number; w: number }
 /** Bitta kvartira narxi: maydoni oʻz turiga yaqin, fasadda har yorugʻ xonaga 2,7 m; meʼyordan kichik (sof 28 m²) — null */
-function flatCost(A: number, w: number, o: AxisOpts): number | null {
+export function flatCost(A: number, w: number, o: AxisOpts): number | null {
   if (A * NET < 28) return null; const T = o.areas, sm = o.mix.reduce((t, v) => t + v, 0) || 1, avg = T.reduce((t, a, k) => t + a * (o.mix[k] ?? 0) / sm, 0); let c = Infinity;
   T.forEach((t, k) => { if (w < 2.7 * (k + 2) - 0.05) return; const d = (A - t) / t; c = Math.min(c, Math.abs(d) * (d < 0 ? 2 : 1) + 0.15 * (1 - (o.mix[k] ?? 0) / sm)); });
   return (isFinite(c) ? c : 5) + 0.5 * Math.max(0, A / avg - 1);

@@ -15,6 +15,13 @@ describe('seysmik boʻlmalar (QMQ 2.01.03-19, 3.1-jadval, 3.1.1)', () => {
     const C: XY[] = [[0, 0], [21, 0], [21, 15], [15, 15], [15, 21], [0, 21]];
     expect(blockShape(C).proj[0]).toBeCloseTo(6, 0);
   });
+  it('yoysimon va salgina egilgan fasad (23.12, K7, K10): sinadagi kichik burilish chiqiq emas, chiqish — yoy balandligi; 45° dan boshlab — qanot', () => {
+    const P = (r: number, a: number): XY => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)], arc = (Ro: number, Ri: number, deg: number): XY[] => { const k = Array.from({ length: deg / 10 + 1 }, (_, i) => 90 - deg / 2 + i * 10); return [...k.map(a => P(Ro, a)), ...k.reverse().map(a => P(Ri, a))]; };
+    expect(blockShape(arc(60, 45, 30)).proj.every(p => p < 2)).toBe(true); expect(Math.max(...blockShape(arc(45, 30, 60)).proj)).toBeCloseTo(3.9, 0);   // 30·(1 − cos 30°) = 4,0
+    const bend = (deg: number): XY[] => { const t = deg * Math.PI / 180, U: XY = [Math.cos(t), Math.sin(t)], s = 15 / Math.tan(t / 2); return [[0, 0], [27, 0], [27, 15], [s, 15], [27 * U[0] + 15 * U[1], 27 * U[1] - 15 * U[0]], [27 * U[0], 27 * U[1]]]; };
+    expect(Math.max(...blockShape(bend(165)).proj)).toBeLessThan(4); expect(Math.max(...blockShape(bend(135)).proj)).toBeGreaterThan(20);
+    expect(Math.max(...blockShape(bend(165), true).proj)).toBeGreaterThan(20);   // generator uchun — har ichki burchak qanot
+  });
   it('tekshiruv: 8 ball monolit — 48 m toʻrtburchak uzun (45), 21 × 21 L mos; gʻisht — 6 m chiqish 2 dan katta', () => {
     const a = checkBlock(R(0, 0, 48, 15), 'monolit', 8); expect(a.lenOk).toBe(false); expect(a.projOk).toBe(true); expect(a.limit).toBe(45);
     const C: XY[] = [[0, 0], [21, 0], [21, 15], [15, 15], [15, 21], [0, 21]];
