@@ -90,9 +90,11 @@ const pip = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 
 const segD = (p: XY, a: XY, b: XY) => { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0; return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]); };
 const ringD = (p: XY, r: XY[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) m = Math.min(m, segD(p, r[i], r[(i + 1) % r.length])); return m; };
 
-/** Mavjud daraxt holati: bino ostida yoki qatnov qismida — kesiladi; bino devoriga < 5 m (toj > 5 m boʻlsa — treelaw.minDist) — yaqin; aks holda saqlanadi */
-export function treeStatus(t: XY, blds: XY[][], carriage: XY[][][], wall = TREE_WALL): TreeSt {
-  if (blds.some(r => pip(t, r)) || carriage.some(poly => pip(t, poly[0]) && !poly.slice(1).some(h => pip(t, h)))) return 'kesiladi';
+/** Mavjud daraxt holati: bino ostida, qatnov qismida yoki yer osti avtoturargoh konturida — kesiladi;
+ *  bino devoriga < 5 m (toj > 5 m boʻlsa — treelaw.minDist) — yaqin; aks holda saqlanadi.
+ *  23.12 (egasi): yer osti avtoturargoh (Garage.kind === 'yer_osti') ham toʻqnashuv manbasi — avval hisobga olinmasdi. */
+export function treeStatus(t: XY, blds: XY[][], carriage: XY[][][], wall = TREE_WALL, garage: XY[][] = []): TreeSt {
+  if (blds.some(r => pip(t, r)) || carriage.some(poly => pip(t, poly[0]) && !poly.slice(1).some(h => pip(t, h))) || garage.some(r => pip(t, r))) return 'kesiladi';
   if (blds.some(r => ringD(t, r) < wall - 1e-6)) return 'yaqin';
   return 'saqlanadi';
 }

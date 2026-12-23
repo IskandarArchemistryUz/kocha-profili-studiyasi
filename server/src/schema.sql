@@ -440,3 +440,13 @@ CREATE TABLE IF NOT EXISTS tg_codes (
   user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at TIMESTAMPTZ NOT NULL
 );
+
+-- 23.12: ovozni matnga aylantirish (speech.js) — kunlik chegara hisobi. Faqat soniyalar: matn ham, ovoz ham saqlanmaydi
+CREATE TABLE IF NOT EXISTS speech_days (
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day        TEXT NOT NULL,
+  owner      BOOLEAN NOT NULL DEFAULT FALSE,
+  seconds    NUMERIC(10, 1) NOT NULL DEFAULT 0,
+  n          INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, user_id)
+);

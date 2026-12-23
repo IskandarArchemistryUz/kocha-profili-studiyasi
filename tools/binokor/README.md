@@ -11,6 +11,7 @@
 | `agent-bench/render_ifc.py` | IFC qavatidan reja rasmi (PNG) + aniq javob (GT JSON) | `claude/binokor-src/agent-bench/` |
 | `agent-bench/predict.js` | Agent javobi (`P(x,y)` piksel) → `core2.js` → devorlar, teshiklar, xonalar | 〃 |
 | `agent-bench/score.py` | Devor F1, qalinlik, teshik va xona (IoU ≥ 0,5) moslik baholari | 〃 |
+| `regress/snap.js`, `regress/cmp.js` | **Joriy** yadro (`mr/public/binokor-yadro.js`) regress surati: 403 loyiha (sinov uyi, v1 namunalari, 400 tasodifiy bino), yadro oʻzgarishidan oldin/keyin solishtiriladi | repo (01.12.2026, #819) |
 
 ## Ishga tushirish
 ```bash
@@ -19,6 +20,10 @@ python3 ifcv.py                             # /tmp/{toliq,seksiya}.ifc va .json 
 python3 agent-bench/render_ifc.py MODEL.ifc "Qavat nomi" out 25
 node agent-bench/predict.js out.agent.txt 25 out.pred.json [raw|clean|ink]
 python3 agent-bench/score.py out.json out.pred.json
+# yadro regressi (repo ildizidan): main da «eski», shoxda «yangi», keyin solishtirish (farq boʻlsa chiqish kodi 1)
+node tools/binokor/regress/snap.js mr/public /tmp/eski.json
+node tools/binokor/regress/snap.js mr/public /tmp/yangi.json
+node tools/binokor/regress/cmp.js /tmp/eski.json /tmp/yangi.json [--ignore=A.summary.wallTypes]
 ```
 - `predict.js` da yadro yoʻli `B = '/home/claude/binokor/'` — ishlatishdan oldin `tools/binokor/` ga oʻzgartiring.
 - Python: `ifcopenshell`, `shapely`, `numpy`, `Pillow`.

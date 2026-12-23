@@ -18,12 +18,18 @@ const TYPES = {
   slab: { t: 200 },
   beam: { 'B300x500': { uz: 'To‘sin 300×500', b: 300, h: 500 }, 'B400x600': { uz: 'To‘sin 400×600', b: 400, h: 600 }, 'B250x400': { uz: 'To‘sin 250×400', b: 250, h: 400 } },
 };
-const thick = t => TYPES.wall[t].layers.reduce((s, l) => s + l.d, 0); // mm
-const uValue = t => 1 / (TYPES.wall[t].layers.reduce((s, l) => s + (l.d / 1000) / l.l, 0) + 0.13 + 0.04); // A: R_si 0,13, R_se 0,04
+// Loyiha turlari (walltype / wintype / doortype) modelning o'zida turadi: M.types = { wall, window, door }.
+// TYPES — faqat standart turlar; hech bir buyruq unga yozmaydi (aks holda tur bir loyihadan boshqasiga «sizib» o'tadi).
+const ownT = (o, k) => (o && Object.prototype.hasOwnProperty.call(o, k)) ? o[k] : undefined;
+const typeOf = (M, cat, name) => ownT(M && M.types && M.types[cat], name) || ownT(TYPES[cat], name);
+const catTypes = (M, cat) => { const u = M && M.types && M.types[cat]; return u && Object.keys(u).length ? Object.assign({}, TYPES[cat], u) : TYPES[cat]; };
+const setType = (M, cat, name, T) => { M.types = M.types || {}; (M.types[cat] = M.types[cat] || {})[name] = T; };
+const thick = (M, t) => typeOf(M, 'wall', t).layers.reduce((s, l) => s + l.d, 0); // mm
+const uValue = (M, t) => 1 / (typeOf(M, 'wall', t).layers.reduce((s, l) => s + (l.d / 1000) / l.l, 0) + 0.13 + 0.04); // A: R_si 0,13, R_se 0,04
 const PREFIX = { balcony: 'Y', seksiya: 'J', lenta: 'E', pixel: 'T', oval: 'V', ring: 'R', bar: 'U', shell: 'Q', form: 'K', dim: 'A', text: 'X', line: 'N', wall: 'W', column: 'C', window: 'O', door: 'D', stair: 'S', zone: 'Z', slab: 'P', hole: 'H', beam: 'B', footing: 'F' };
 const LETTERS = 'АБВГДЕЖИКЛМНПРСТУФШЭЮЯ';
 
-function newModel() { return { layers: [], grids: [], cgrids: [], levels: [], base: 0, el: [], roof: null, seq: 1, sections: [], site: null }; }
+function newModel() { return { layers: [], grids: [], cgrids: [], levels: [], base: 0, el: [], roof: null, seq: 1, gseq: 1, types: { wall: {}, window: {}, door: {} }, sections: [], site: null }; }
 
 // ---------- vektor
 const V = { add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y }), sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y }), mul: (a, k) => ({ x: a.x * k, y: a.y * k }),
@@ -33,10 +39,13 @@ const mm = m => Math.round(+m * 1000);
 function lineX(p1, d1, p2, d2) { const c = V.cross(d1, d2); if (Math.abs(c) < 1e-12) return null; const t = V.cross(V.sub(p2, p1), d2) / c; return V.add(p1, V.mul(d1, t)); }
 
 // ---------- o'qlar: cheksiz to'g'ri chiziq {name, fam, p, d}
+// Har o'qda o'zgarmas ichki `gid` bor: nuqtalar o'qqa nomi bilan emas, gid juftligi bilan bog'lanadi (nom — faqat yozuv).
+const newGid = M => { M.gseq = M.gseq || 1; return 'g' + (M.gseq++); };
 function gridFamily(M, fam, stepsM) {
-  M.grids = M.grids.filter(g => g.fam !== fam);
+  const old = M.grids.filter(g => g.fam === fam); M.grids = M.grids.filter(g => g.fam !== fam);
   let pos = 0; const P = [0]; stepsM.forEach(s => { pos += mm(s); P.push(pos); });
-  P.forEach((v, i) => M.grids.push(fam === 'x' ? { name: String(i + 1), fam, p: { x: v, y: 0 }, d: { x: 0, y: 1 } } : { name: LETTERS[i] || ('Y' + i), fam, p: { x: 0, y: v }, d: { x: 1, y: 0 } }));
+  // qayta yaratilganda shu nomdagi o'q gid ini saqlaydi → unga bog'langan nuqtalar uzilmaydi (yangi joyiga suriladi)
+  P.forEach((v, i) => { const g = fam === 'x' ? { name: String(i + 1), fam, p: { x: v, y: 0 }, d: { x: 0, y: 1 } } : { name: LETTERS[i] || ('Y' + i), fam, p: { x: 0, y: v }, d: { x: 1, y: 0 } }; const o = old.find(q => q.name === g.name); g.gid = (o && o.gid) || newGid(M); M.grids.push(g); });
 }
 const normName = s => String(s).toUpperCase().replace(/A/g, 'А').replace(/B/g, 'Б').replace(/V/g, 'В').replace(/G/g, 'Г').replace(/D/g, 'Д').replace(/E/g, 'Е');
 const gridBy = (M, n) => M.grids.find(g => g.name === n) || M.grids.find(g => g.name === normName(n));
@@ -48,7 +57,10 @@ function nodeGrids(M, ref) {
   M.grids.forEach(a => { [a.name, normName(a.name)].forEach(an => { const R = normName(ref); if (R.startsWith(normName(an)) && R.length > an.length) { const b = gridBy(M, ref.slice(an.length)) || M.grids.find(g => normName(g.name) === R.slice(an.length)); if (b && b !== a && (!best || an.length > best[0].name.length)) best = [a, b]; } }); });
   return best;
 }
-function node(M, ref) { const g = nodeGrids(M, ref); if (!g) return null; const p = lineX(g[0].p, g[0].d, g[1].p, g[1].d); return p ? { x: Math.round(p.x), y: Math.round(p.y), ref } : null; }
+function node(M, ref) { const g = nodeGrids(M, ref); if (!g) return null; const p = lineX(g[0].p, g[0].d, g[1].p, g[1].d); return p ? { x: Math.round(p.x), y: Math.round(p.y), ref, g: g[0].gid && g[1].gid ? [g[0].gid, g[1].gid] : null } : null; }
+const gridByGid = (M, id) => M.grids.find(q => q.gid === id);
+// bog'langan nuqtaning ikki o'qi: gid bo'yicha; gid siz (eski) nuqta — nomi bo'yicha topiladi va shu zahoti gid ga bog'lanadi
+function ptGrids(M, p) { if (p.g) { const a = gridByGid(M, p.g[0]), b = gridByGid(M, p.g[1]); return a && b ? [a, b] : null; } const gs = nodeGrids(M, p.ref); if (gs && gs[0].gid && gs[1].gid) p.g = [gs[0].gid, gs[1].gid]; return gs; }
 
 // ---------- nuqta: {ref|null, dx, dy, cx, cy}  (cx,cy — oxirgi hisoblangan joy, bog'lanish uzilsa zaxira)
 function parsePt(M, s, prev) {
@@ -57,9 +69,9 @@ function parsePt(M, s, prev) {
   if ((m = s.match(/^(-?[\d.]+),(-?[\d.]+)$/))) return { ref: null, dx: mm(m[1]), dy: mm(m[2]) };
   const [ref, off] = s.split('+'); const n = node(M, ref); if (!n) throw new Error('Tugun topilmadi: ' + ref);
   let dx = 0, dy = 0; if (off) { const o = off.split(','); dx = mm(o[0]); dy = mm(o[1] || 0); }
-  return { ref, dx, dy, cx: n.x + dx, cy: n.y + dy };
+  return n.g ? { ref, g: n.g, dx, dy, cx: n.x + dx, cy: n.y + dy } : { ref, dx, dy, cx: n.x + dx, cy: n.y + dy };
 }
-function resolve(M, p) { if (p.ref) { const n = node(M, p.ref); if (n) { p.cx = n.x + p.dx; p.cy = n.y + p.dy; return { x: p.cx, y: p.cy, ok: true }; } return { x: p.cx, y: p.cy, ok: false }; } return { x: p.dx, y: p.dy, ok: true }; }
+function resolve(M, p) { if (p.ref) { const gs = ptGrids(M, p), n = gs && lineX(gs[0].p, gs[0].d, gs[1].p, gs[1].d); if (n) { p.cx = Math.round(n.x) + p.dx; p.cy = Math.round(n.y) + p.dy; return { x: p.cx, y: p.cy, ok: true }; } return { x: p.cx, y: p.cy, ok: false }; } return { x: p.dx, y: p.dy, ok: true }; }
 const freeAt = (x, y) => ({ ref: null, dx: Math.round(x), dy: Math.round(y) });
 
 // ---------- qavatlar: ro'yxat pastdan yuqoriga; z = base + oldingilar yig'indisi
@@ -72,30 +84,30 @@ function add(M, e) { e.id = PREFIX[e.cat] + (M.seq++); M.el.push(e); return e; }
 const byId = (M, id) => { const e = M.el.find(q => q.id === id); if (!e) throw new Error('Element yo‘q: ' + id); return e; };
 function wallAB(M, w) { const a = resolve(M, w.a), b = resolve(M, w.b); return { a, b, ok: a.ok && b.ok }; }
 // devor tanasi chap normalga nisbatan [lo, hi]: c — o'rtada, l — chapda, r — o'ngda
-function wallSpan(w) { if (w.__b) return [-w.__b / 2, w.__b / 2]; const t = thick(w.type); return w.ref === 'l' ? [0, t] : w.ref === 'r' ? [-t, 0] : [-t / 2, t / 2]; }
+function wallSpan(M, w) { if (w.__b) return [-w.__b / 2, w.__b / 2]; const t = thick(M, w.type); return w.ref === 'l' ? [0, t] : w.ref === 'r' ? [-t, 0] : [-t / 2, t / 2]; }
 // yoy devor: uch nuqtadan aylana, ≤ 8° li to'g'ri bo'laklarga bo'linadi (har bo'lak — shu devorning qismi)
 function arcSegs(M, w) { const { a, b, ok } = wallAB(M, w), m = resolve(M, w.arc); const c = circ(a, m, b); if (!c) return [Object.assign({ w }, wallGeom(M, w))];
   const ang = p => Math.atan2(p.y - c.y, p.x - c.x); let a0 = ang(a), a1 = ang(b), am = ang(m); const norm = x => (x % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
   let sw = norm(a1 - a0); if (norm(am - a0) > sw) sw = sw - 2 * Math.PI; const len = Math.abs(sw) * c.r, st = 8 * Math.PI / 180;
   // teshiklar: yoy uzunligi bo'yicha s (devor boshidan); har teshik oralig'i — bitta to'g'ri vatar (yassi rom, amaliyotdagidek), qolgan qism ≤ 8° bo'laklar
-  const ops = M.el.filter(e => (e.cat === 'window' || e.cat === 'door') && e.host === w.id).map(o => { const T = TYPES[o.cat][o.type]; return T ? { id: o.id, s0: o.s - T.w / 2, s1: o.s + T.w / 2 } : null; }).filter(q => q && q.s0 > 0 && q.s1 < len).sort((x, y) => x.s0 - y.s0);
+  const ops = M.el.filter(e => (e.cat === 'window' || e.cat === 'door') && e.host === w.id).map(o => { const T = typeOf(M, o.cat, o.type); return T ? { id: o.id, s0: o.s - T.w / 2, s1: o.s + T.w / 2 } : null; }).filter(q => q && q.s0 > 0 && q.s1 < len).sort((x, y) => x.s0 - y.s0);
   const ivs = []; let cur = 0; ops.forEach(q => { if (q.s0 < cur) return; ivs.push([cur, q.s0, null]); ivs.push([q.s0, q.s1, q.id]); cur = q.s1; }); ivs.push([cur, len, null]);
   const at = sl => { const t = a0 + sw * (sl / len); return sl <= 0 ? a : sl >= len ? b : { x: c.x + c.r * Math.cos(t), y: c.y + c.r * Math.sin(t) }; };
-  const out = []; let k = 0; ivs.forEach(([u0, u1, oid]) => { if (u1 - u0 < 1) return; const n = oid ? 1 : Math.max(1, Math.ceil((u1 - u0) / c.r / st)); for (let i = 0; i < n; i++) { const g = geomPts(w, at(u0 + (u1 - u0) * i / n), at(u0 + (u1 - u0) * (i + 1) / n)); g.ok = ok; g.arcR = c.r; g.seg = k++; g.s0arc = u0 + (u1 - u0) * i / n; if (oid) g.op = oid; out.push(Object.assign({ w }, g)); } });
+  const out = []; let k = 0; ivs.forEach(([u0, u1, oid]) => { if (u1 - u0 < 1) return; const n = oid ? 1 : Math.max(1, Math.ceil((u1 - u0) / c.r / st)); for (let i = 0; i < n; i++) { const g = geomPts(M, w, at(u0 + (u1 - u0) * i / n), at(u0 + (u1 - u0) * (i + 1) / n)); g.ok = ok; g.arcR = c.r; g.seg = k++; g.s0arc = u0 + (u1 - u0) * i / n; if (oid) g.op = oid; out.push(Object.assign({ w }, g)); } });
   if (out.length < 4 && !ops.length) { /* juda qisqa yoy — kamida 4 bo'lak */ }
   return out; }
 function circ(a, b, c) { const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)); if (Math.abs(d) < 1e-6) return null; const a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y;
   const x = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d, y = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d; return { x, y, r: Math.hypot(a.x - x, a.y - y) }; }
-function geomPts(w, a, b) { const d = V.sub(b, a), L = V.len(d), u = V.unit(d), n = { x: -u.y, y: u.x }, [lo, hi] = wallSpan(w);
+function geomPts(M, w, a, b) { const d = V.sub(b, a), L = V.len(d), u = V.unit(d), n = { x: -u.y, y: u.x }, [lo, hi] = wallSpan(M, w);
   return { a, b, L, u, n, lo, hi, t: hi - lo, body: [V.add(a, V.mul(n, lo)), V.add(b, V.mul(n, lo)), V.add(b, V.mul(n, hi)), V.add(a, V.mul(n, hi))], ang: Math.atan2(d.y, d.x) * 180 / Math.PI }; }
 function wallGeom(M, w) {
-  const { a, b, ok } = wallAB(M, w), d = V.sub(b, a), L = V.len(d), u = V.unit(d), n = { x: -u.y, y: u.x }, [lo, hi] = wallSpan(w);
+  const { a, b, ok } = wallAB(M, w), d = V.sub(b, a), L = V.len(d), u = V.unit(d), n = { x: -u.y, y: u.x }, [lo, hi] = wallSpan(M, w);
   const body = [V.add(a, V.mul(n, lo)), V.add(b, V.mul(n, lo)), V.add(b, V.mul(n, hi)), V.add(a, V.mul(n, hi))];
   return { a, b, L, u, n, lo, hi, t: hi - lo, body, ok, ang: Math.atan2(d.y, d.x) * 180 / Math.PI };
 }
 function onSeg(p, a, b, tol = 2) { const d = V.sub(b, a), L = V.len(d); if (L < 1) return false; const t = V.dot(V.sub(p, a), d) / (L * L); if (t < -1e-6 || t > 1 + 1e-6) return false; return Math.abs(V.cross(V.sub(p, a), d)) / L <= tol; }
 function addOpening(M, kind, type, a, b, level) {
-  if (!TYPES[kind][type]) throw new Error(`${kind === 'window' ? 'Deraza' : 'Eshik'} turi yo‘q: ${type}`);
+  if (!typeOf(M, kind, type)) throw new Error(`${kind === 'window' ? 'Deraza' : 'Eshik'} turi yo‘q: ${type}`);
   // shakl 1: window O15 W12 1.2  (devor ID, boshidan markazgacha m)
   if (/^W\d+$/i.test(a)) { const w = byId(M, a.toUpperCase()); if (w.cat !== 'wall') throw new Error(a + ' devor emas'); return add(M, { cat: kind, type, host: w.id, s: mm(b), level: w.level }); }
   // shakl 3: window O15 x,y L1 — bitta nuqta (teshik markazi): shu qavatdagi eng yaqin devorga (≤ 0,6 m), egri devorda ham (s — yoy bo'ylab)
@@ -172,15 +184,15 @@ function run(M, text) {
       else if (c === 'grid') {
         const sub = t[1].toLowerCase();
         if (sub === 'x' || sub === 'y') gridFamily(M, sub, t.slice(2).map(Number));
-        else if (sub === 'add') { if (gridBy(M, t[2])) throw new Error('Bu nomli o‘q bor: ' + t[2]); const p = resolve(M, parsePt(M, t[3])), a = (+(t[4] || 90)) * Math.PI / 180; M.grids.push({ name: t[2], fam: 'free', p: { x: p.x, y: p.y }, d: { x: +Math.cos(a).toFixed(12), y: +Math.sin(a).toFixed(12) } }); }
+        else if (sub === 'add') { if (gridBy(M, t[2])) throw new Error('Bu nomli o‘q bor: ' + t[2]); const p = resolve(M, parsePt(M, t[3])), a = (+(t[4] || 90)) * Math.PI / 180; M.grids.push({ name: t[2], gid: newGid(M), fam: 'free', p: { x: p.x, y: p.y }, d: { x: +Math.cos(a).toFixed(12), y: +Math.sin(a).toFixed(12) } }); }
         // radial o'qlar: grid polar R cx,cy n=12 step=30 [a0=0] — markazdan chiquvchi nurlar R1…Rn (burchak reja koordinatalarida, x dan y ga); aylana o'q: grid circ K1 cx,cy r
         else if (sub === 'polar') { const pre = t[2], C = resolve(M, parsePt(M, t[3])), n = Math.round(+(kv.n || 12)), st = +(kv.step || 360 / n), a0 = +(kv.a0 || 0); if (!(n >= 1 && n <= 72)) throw new Error('n = 1…72'); if (!/^[A-Za-z]\w{0,5}$/.test(pre)) throw new Error('Radial o‘qlar prefiksi lotincha: R, S…');
-          for (let i = 0; i < n; i++) { const nm = pre + (i + 1); if (gridBy(M, nm)) throw new Error('Bu nomli o‘q bor: ' + nm); const a = (a0 + st * i) * Math.PI / 180; M.grids.push({ name: nm, fam: 'free', ray: 1, p: { x: C.x, y: C.y }, d: { x: +Math.cos(a).toFixed(12), y: +Math.sin(a).toFixed(12) } }); } }
+          for (let i = 0; i < n; i++) { const nm = pre + (i + 1); if (gridBy(M, nm)) throw new Error('Bu nomli o‘q bor: ' + nm); const a = (a0 + st * i) * Math.PI / 180; M.grids.push({ name: nm, gid: newGid(M), fam: 'free', ray: 1, p: { x: C.x, y: C.y }, d: { x: +Math.cos(a).toFixed(12), y: +Math.sin(a).toFixed(12) } }); } }
         else if (sub === 'circ') { const nm = t[2]; if (gridBy(M, nm) || (M.cgrids || []).some(q => q.name === nm)) throw new Error('Bu nomli o‘q bor: ' + nm); const C = resolve(M, parsePt(M, t[3])), r = mm(t[4]); if (!(r > 100)) throw new Error('Radius > 0,1 m'); (M.cgrids = M.cgrids || []).push({ name: nm, c: { x: C.x, y: C.y }, r }); }
         else if ((sub === 'move' || sub === 'del') && (M.cgrids || []).some(q => q.name === t[2])) { const k = M.cgrids.findIndex(q => q.name === t[2]); if (sub === 'del') M.cgrids.splice(k, 1); else { const [dx, dy] = vec(t[3]); const q = M.cgrids[k]; q.c = { x: q.c.x + dx, y: q.c.y + dy }; } }
         else if (sub === 'move') { const g = gridBy(M, t[2]); if (!g) throw new Error('O‘q yo‘q: ' + t[2]); const [dx, dy] = vec(t[3]); g.p = { x: g.p.x + dx, y: g.p.y + dy }; }
         else if (sub === 'del') { const g = gridBy(M, t[2]); if (!g) throw new Error('O‘q yo‘q: ' + t[2]); M.grids = M.grids.filter(q => q !== g); }
-        else if (sub === 'name') { const g = gridBy(M, t[2]); if (!g) throw new Error('O‘q yo‘q: ' + t[2]); if (gridBy(M, t[3])) throw new Error('Bu nomli o‘q bor: ' + t[3]); M.el.forEach(e => ptsOf(e).forEach(([, p]) => { if (p.ref) { const gs = nodeGrids(M, p.ref); if (gs && gs.includes(g)) p.ref = gs.map(q => q === g ? t[3] : q.name).join(':'); } })); g.name = t[3]; }
+        else if (sub === 'name') { const g = gridBy(M, t[2]); if (!g) throw new Error('O‘q yo‘q: ' + t[2]); if (gridBy(M, t[3])) throw new Error('Bu nomli o‘q bor: ' + t[3]); M.el.forEach(e => ptsOf(e).forEach(([, p]) => { if (p.ref) { const gs = ptGrids(M, p); if (gs && gs.includes(g)) p.ref = gs.map(q => q === g ? t[3] : q.name).join(':'); } })); g.name = t[3]; }
         else throw new Error('grid: x | y | add | polar | circ | move | del | name');
       }
       else if (c === 'levels') { const fi = t.indexOf('first'); levelsReset(M, +t[1], +t[2], fi > 0 ? +t[fi + 1] : null); }
@@ -200,7 +212,7 @@ function run(M, text) {
         else throw new Error('level: add | below | h | name | del');
       }
       else if (c === 'wall') {
-        const type = t[1]; if (!TYPES.wall[type]) throw new Error('Devor turi yo‘q: ' + type);
+        const type = t[1]; if (!typeOf(M, 'wall', type)) throw new Error('Devor turi yo‘q: ' + type);
         const P = args().slice(1); if (P.length < 2) throw new Error('Devorga kamida 2 nuqta kerak');
         const ref = (kv.ref || 'c').toLowerCase(); if (!/^[lcr]$/.test(ref)) throw new Error('ref = l | c | r');
         lv().forEach(l => { needLv(l); let prev = null; const pts = P.map(s => (prev = parsePt(M, s, prev))); for (let i = 0; i + 1 < pts.length; i++) { const a = resolve(M, pts[i]), b = resolve(M, pts[i + 1]); if (V.len(V.sub(b, a)) < 10) throw new Error('Devor uzunligi 0'); const e = { cat: 'wall', type, a: JSON.parse(JSON.stringify(pts[i])), b: JSON.parse(JSON.stringify(pts[i + 1])), ref, h: kv.h ? mm(kv.h) : null, level: l }; if (kv.arc) { if (pts.length !== 2) throw new Error('Yoy devor: faqat 2 nuqta + arc=O‘RTA_NUQTA'); e.arc = parsePt(M, kv.arc); const m = resolve(M, e.arc); if (Math.abs(V.cross(V.sub(m, a), V.sub(b, a))) < 1e3) throw new Error('Yoy: o‘rta nuqta to‘g‘ri chiziqda yotibdi'); } add(M, e); } });
@@ -238,10 +250,10 @@ function run(M, text) {
       else if (c === 'walltype') { // walltype T300 bearing|partition Material:mm:lambda ... [uz=Nomi]
         const name = t[1], kind = (t[2] || '').toLowerCase(); if (!/^[A-Za-z][\w-]{0,15}$/.test(name)) throw new Error('Tur nomi lotincha: T300, G250…'); if (!/^(bearing|partition)$/.test(kind)) throw new Error('walltype NOMI bearing|partition Qatlam:mm:λ …');
         const layers = t.slice(3).map(x => { const m = x.split(':'); if (m.length !== 3 || !(+m[1] > 0) || !(+m[2] > 0)) throw new Error('Qatlam: Material:qalinlik_mm:λ — ' + x); return { m: m[0].replace(/_/g, ' '), d: +m[1], l: +m[2] }; }); if (!layers.length) throw new Error('Kamida bitta qatlam');
-        TYPES.wall[name] = { uz: (kv.uz || '').replace(/_/g, ' ') || `${name}: ` + layers.map(q => q.m + ' ' + q.d).join(' + '), bearing: kind === 'bearing', layers, custom: true }; }
+        setType(M, 'wall', name, { uz: (kv.uz || '').replace(/_/g, ' ') || `${name}: ` + layers.map(q => q.m + ' ' + q.d).join(' + '), bearing: kind === 'bearing', layers, custom: true }); }
       else if (c === 'wintype' || c === 'doortype') { // wintype O12 1200 1500 [sill=0.85] | doortype D09 900 2100
         const name = t[1], w = +t[2], h = +t[3]; if (!/^[A-Za-z][\w-]{0,15}$/.test(name) || !(w >= 300 && w <= 6000) || !(h >= 300 && h <= 4000)) throw new Error(c + ' NOMI eni_mm balandligi_mm');
-        if (c === 'wintype') TYPES.window[name] = { uz: `Deraza ${w}×${h}`, w, h, sill: kv.sill ? mm(kv.sill) : 850, custom: true }; else TYPES.door[name] = { uz: `Eshik ${w}×${h}`, w, h, custom: true }; }
+        if (c === 'wintype') setType(M, 'window', name, { uz: `Deraza ${w}×${h}`, w, h, sill: kv.sill ? mm(kv.sill) : 850, custom: true }); else setType(M, 'door', name, { uz: `Eshik ${w}×${h}`, w, h, custom: true }); }
       else if (c === 'bar') { // bar P [rot=°] [kalit=qiymat …] — qatlamli turar-joy bloki (BAR_DEF)
         const a = args(); const p = {}; Object.entries(kv).forEach(([k0, v]) => { if (k0 === 'rot') return; const k = barKey(k0); if (!(k in BAR_DEF)) throw new Error('Uy parametri yo‘q: ' + k0 + ' (bor: ' + Object.keys(BAR_DEF).join(', ') + ')'); if (!isFinite(+v)) throw new Error(k + ' son bo‘lishi kerak'); p[k] = +v; });
         if ((p.nHi || BAR_DEF.nHi) > 60) throw new Error('nHi ≤ 60'); add(M, { cat: 'bar', at: parsePt(M, a[0] || '0,0'), rot: +(kv.rot != null ? kv.rot : 90), p }); }
@@ -296,7 +308,7 @@ function run(M, text) {
           if (k === 'layer') { e.layer = v.replace(/_/g, ' '); M.layers = M.layers || []; if (!M.layers.some(x => x.name === e.layer)) M.layers.push({ name: e.layer }); return; }
           if ((e.cat === 'door' || e.cat === 'window') && /^(flip|hand)$/.test(k)) { e[k] = +v ? 1 : 0; return; }
           if (e.cat === 'stair' && /^(type|w|rail|flip|rev)$/.test(k)) { if (k === 'type') { if (!/^[uil]$/i.test(v)) throw new Error('zina turi: u | i | l'); e.kind = v.toLowerCase(); } else if (k === 'w') e.w = v === 'auto' || !+v ? null : mm(v); else e[k] = +v ? 1 : 0; return; }
-          if (k === 'type') { if (!(TYPES[e.cat] || {})[v]) throw new Error(`${e.cat} uchun tur yo‘q: ${v}`); e.type = v; }
+          if (k === 'type') { if (!typeOf(M, e.cat, v)) throw new Error(`${e.cat} uchun tur yo‘q: ${v}`); e.type = v; }
           else if (k === 'ref') { if (e.cat !== 'wall' || !/^[lcr]$/.test(v)) throw new Error('ref faqat devorga: l | c | r'); e.ref = v; }
           else if (k === 'h') e.h = v === 'auto' ? null : mm(v);
           else if (k === 's') { if (e.cat === 'text') e.s = v.replace(/_/g, ' '); else { if (!e.host) throw new Error('s faqat teshikka'); e.s = mm(v); } }
@@ -704,7 +716,7 @@ function analyze(M) {
       return { n: i + 1, poly: r.P, netPoly: np.poly, gross: +(r.a / 1e6).toFixed(2), net: +(Math.max(0, net) / 1e6).toFixed(2), peri: +(peri / 1000).toFixed(2), cx: lab.x, cy: lab.y, name: z ? z.z.name : '' };
     });
     const stairs = M.el.filter(e => e.cat === 'stair' && e.level === L.id).map(s => stairGeom(M, s, L));
-    const openings = M.el.filter(e => (e.cat === 'window' || e.cat === 'door') && e.level === L.id).map(o => { const T = TYPES[o.cat][o.type]; let h = walls.find(g => g.w.id === o.host); if (h && h.w.arc) { const hs = walls.find(g => g.w.id === o.host && g.op === o.id); if (!hs) return Object.assign({ o, bad: true, arc: true, arcOut: true }); return { o, T, host: hs, arcHost: true, c: V.add(hs.a, V.mul(hs.u, hs.L / 2)), s0: hs.L / 2 - T.w / 2, s1: hs.L / 2 + T.w / 2 }; }
+    const openings = M.el.filter(e => (e.cat === 'window' || e.cat === 'door') && e.level === L.id).map(o => { const T = typeOf(M, o.cat, o.type); let h = walls.find(g => g.w.id === o.host); if (h && h.w.arc) { const hs = walls.find(g => g.w.id === o.host && g.op === o.id); if (!hs) return Object.assign({ o, bad: true, arc: true, arcOut: true }); return { o, T, host: hs, arcHost: true, c: V.add(hs.a, V.mul(hs.u, hs.L / 2)), s0: hs.L / 2 - T.w / 2, s1: hs.L / 2 + T.w / 2 }; }
       if (!h) return Object.assign({ o, bad: true }); return { o, T, host: h, c: V.add(h.a, V.mul(h.u, o.s)), s0: o.s - T.w / 2, s1: o.s + T.w / 2 }; });
     const columns = M.el.filter(e => e.cat === 'column' && e.level === L.id).map(c => { const p = resolve(M, c.p), T = TYPES.column[c.type], a = (c.rot || 0) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
       return { c, p, T, poly: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * T.b / 2 * co - j * T.d / 2 * si, y: p.y + i * T.b / 2 * si + j * T.d / 2 * co })) }; });
@@ -712,9 +724,9 @@ function analyze(M) {
     const holesAll = M.el.filter(e => e.cat === 'hole' && e.level === L.id).map(h => ({ h, poly: h.pts.map(p => resolve(M, p)) }));
     const slabs = M.el.filter(e => e.cat === 'slab' && e.level === L.id).map(sl => { const poly = sl.pts.map(p => resolve(M, p)), holes = holesAll.filter(h => h.h.host === sl.id); const A0 = Math.abs(polyArea(poly)) / 1e6, Ah = holes.reduce((s, h) => s + Math.abs(polyArea(h.poly)), 0) / 1e6;
       holes.forEach(h => { if (!h.poly.every(p => inPoly(p, poly))) chk('S2', 'WARN', `${h.h.id}: teshik ${sl.id} plitasidan chiqib ketgan`, 'model'); }); return { s: sl, poly, holes, area: +(A0 - Ah).toFixed(2), t: sl.t, V: +((A0 - Ah) * sl.t / 1000).toFixed(2) }; });
-    const beams = M.el.filter(e => e.cat === 'beam' && e.level === L.id).map(bm => { const g = geomPts({ type: null, ref: 'c', __b: TYPES.beam[bm.type].b }, resolve(M, bm.a), resolve(M, bm.b)); return Object.assign(g, { bm, T: TYPES.beam[bm.type] }); });
+    const beams = M.el.filter(e => e.cat === 'beam' && e.level === L.id).map(bm => { const g = geomPts(M, { type: null, ref: 'c', __b: TYPES.beam[bm.type].b }, resolve(M, bm.a), resolve(M, bm.b)); return Object.assign(g, { bm, T: TYPES.beam[bm.type] }); });
     beams.forEach(g => { const half = g.T.b / 2; g.body = [V.add(g.a, V.mul(g.n, -half)), V.add(g.b, V.mul(g.n, -half)), V.add(g.b, V.mul(g.n, half)), V.add(g.a, V.mul(g.n, half))]; g.t = g.T.b;
-      const sup = p => walls.some(w => TYPES.wall[w.w.type].bearing && inPoly(p, (w.poly || w.body))) || columns.some(c => inPoly(p, c.poly)) || walls.some(w => TYPES.wall[w.w.type].bearing && onSeg(p, w.a, w.b, w.t / 2 + 50));
+      const sup = p => walls.some(w => typeOf(M, 'wall', w.w.type).bearing && inPoly(p, (w.poly || w.body))) || columns.some(c => inPoly(p, c.poly)) || walls.some(w => typeOf(M, 'wall', w.w.type).bearing && onSeg(p, w.a, w.b, w.t / 2 + 50));
       const bad = [g.a, g.b].filter(p => !sup(p)).length; if (bad) chk('BM1', 'FAIL', `${g.bm.id}: to‘sinning ${bad} ta uchi tayanchsiz (yuk ko‘taruvchi devor yoki ustunga tushmaydi)`, 'konstruktiv'); });
     const footings = M.el.filter(e => e.cat === 'footing' && e.level === L.id).map(f => { const p = resolve(M, f.p); return { f, p, poly: [{ x: p.x - f.b / 2, y: p.y - f.l / 2 }, { x: p.x + f.b / 2, y: p.y - f.l / 2 }, { x: p.x + f.b / 2, y: p.y + f.l / 2 }, { x: p.x - f.b / 2, y: p.y + f.l / 2 }], V: +(f.b * f.l * f.d / 1e9).toFixed(2) }; });
     const dims = M.el.filter(e => e.cat === 'dim' && e.level === L.id).map(d => ({ d, a: resolve(M, d.a), b: resolve(M, d.b) })), lines2d = M.el.filter(e => e.cat === 'line' && e.level === L.id).map(e => ({ ln: e, pts: e.pts.map(p => resolve(M, p)) })), texts = M.el.filter(e => e.cat === 'text' && e.level === L.id).map(x => Object.assign({ tx: x }, resolve(M, x.p)));
@@ -744,8 +756,8 @@ function analyze(M) {
     const colAt = k => dn.columns.some(c => key(c.p) === k);
     // tayanch: ostida yuk ko'taruvchi qirra, ikki uchida ustun yoki to'sin. Aks holda — konsol (pastki tayanchdan ≤ cMax va plita ustida) yoki tayanchsiz
     const cMax = M.cMax != null ? M.cMax : 3000, pt = q => { const [x, y] = q.split(',').map(Number); return { x, y }; }, dSeg = (p, a, b) => { const d = V.sub(b, a), L2 = V.dot(d, d) || 1, t = Math.max(0, Math.min(1, V.dot(V.sub(p, a), d) / L2)); return V.len(V.sub(p, V.add(a, V.mul(d, t)))); };
-    const supSegs = []; dn.graph.edges.forEach((E, k) => { if (TYPES.wall[E.g.w.type].bearing) { const [u, v] = k.split('|'); supSegs.push([pt(u), pt(v)]); } }); dn.beams.forEach(g => supSegs.push([g.a, g.b])); dn.columns.forEach(c => supSegs.push([c.p, c.p]));
-    let cant = 0, cmx = 0; up.graph.edges.forEach((E, k) => { if (!TYPES.wall[E.g.w.type].bearing) return; const below = dn.graph.edges.get(k); const [u, v] = k.split('|'); if ((below && TYPES.wall[below.g.w.type].bearing) || (colAt(u) && colAt(v))) return;
+    const supSegs = []; dn.graph.edges.forEach((E, k) => { if (typeOf(M, 'wall', E.g.w.type).bearing) { const [u, v] = k.split('|'); supSegs.push([pt(u), pt(v)]); } }); dn.beams.forEach(g => supSegs.push([g.a, g.b])); dn.columns.forEach(c => supSegs.push([c.p, c.p]));
+    let cant = 0, cmx = 0; up.graph.edges.forEach((E, k) => { if (!typeOf(M, 'wall', E.g.w.type).bearing) return; const below = dn.graph.edges.get(k); const [u, v] = k.split('|'); if ((below && typeOf(M, 'wall', below.g.w.type).bearing) || (colAt(u) && colAt(v))) return;
       const a = pt(u), b = pt(v); { const Ln = V.len(V.sub(b, a)), n = Math.max(2, Math.ceil(Ln / 200)); let ok = true; for (let q = 0; q <= n && ok; q++) { const p = V.add(a, V.mul(V.sub(b, a), q / n)); ok = supSegs.some(([p0, p1]) => p0 !== p1 && dSeg(p, p0, p1) < 60); } if (ok) return; } if (dn.beams.some(g => dSeg(a, g.a, g.b) < g.T.b / 2 + 100 && dSeg(b, g.a, g.b) < g.T.b / 2 + 100)) return;
       const far = Math.max(...[a, b].map(p => supSegs.reduce((m, [p0, p1]) => Math.min(m, dSeg(p, p0, p1)), Infinity))), onSlab = [a, b].every(p => up.slabs.concat(dn.slabs).some(sl => inPoly(p, sl.poly) || sl.poly.some((q, i) => dSeg(p, q, sl.poly[(i + 1) % sl.poly.length]) < 250)));
       if (far <= cMax && onSlab) { cant++; cmx = Math.max(cmx, far); } else bad++; });
@@ -761,13 +773,13 @@ function analyze(M) {
   const slabTot = M.levels.reduce((s, l) => s + levels[l.id].slabArea, 0);
   const L1 = M.levels[0] && levels[M.levels[0].id];
   let found = null, strips = [];
-  if (L1) { const F = M.found || { type: 'strip', w: 600, d: 1500, est: true }; strips = L1.walls.filter(g => TYPES.wall[g.w.type].bearing).map(g => Object.assign({ w: { id: 'S' + g.w.id, type: null } }, geomPts({ __b: F.w }, g.a, g.b)));
+  if (L1) { const F = M.found || { type: 'strip', w: 600, d: 1500, est: true }; strips = L1.walls.filter(g => typeOf(M, 'wall', g.w.type).bearing).map(g => Object.assign({ w: { id: 'S' + g.w.id, type: null } }, geomPts(M, { __b: F.w }, g.a, g.b)));
     joinWalls(strips); const area = strips.reduce((s, g) => s + g.area, 0) / 1e6; found = { type: F.type, est: !!F.est, stripL: +strips.reduce((s, g) => s + g.L, 0).toFixed(0) / 1000, w: F.w / 1000, d: F.d / 1000, area: +area.toFixed(2), V: +(area * F.d / 1000).toFixed(1) };
     if (!M.found) strips = []; }
   const pads = M.levels.flatMap(l => levels[l.id].footings); const padV = +pads.reduce((s, f) => s + f.V, 0).toFixed(2);
   const beamV = +M.levels.reduce((s, l) => s + levels[l.id].beams.reduce((a, g) => a + g.L * g.T.b * g.T.h / 1e9, 0), 0).toFixed(2);
   const slabV2 = M.levels.reduce((s, l) => { const a = levels[l.id]; return s + (a.slabs.length ? a.slabs.reduce((x, q) => x + q.V, 0) : a.slabArea * TYPES.slab.t / 1000); }, 0);
-  const wallTypes = Object.keys(TYPES.wall).map(k => ({ type: k, uz: TYPES.wall[k].uz, t: thick(k), U: +uValue(k).toFixed(2), R: +(1 / uValue(k)).toFixed(2) }));
+  const wallTypes = Object.keys(catTypes(M, 'wall')).map(k => ({ type: k, uz: typeOf(M, 'wall', k).uz, t: thick(M, k), U: +uValue(M, k).toFixed(2), R: +(1 / uValue(M, k)).toFixed(2) }));
   const roofG = roofGeom(M, { levels });
   const concrete = +((wallRows.M200 ? wallRows.M200.V : 0) + slabV2 + beamV + padV + (found && !found.est ? found.V : 0)).toFixed(1);
   const summary = { strips, pads: { n: pads.length, V: padV }, beamV, slabV: +slabV2.toFixed(2), concrete, roof: roofG && { type: roofG.type, plan: roofG.plan, area: roofG.area, rise: roofG.rise, ridge: roofG.ridge }, levels: M.levels.length, H: H / 1000, rooms: +roomsTot.toFixed(2), slab: +slabTot.toFixed(2), H: H / 1000, walls: Object.values(wallRows), openings: Object.values(opRows), found, wallTypes, elements: M.el.length };
@@ -1685,7 +1697,7 @@ function planCleanup(lines, opt) {
   lines.forEach((ln, i) => { const t = ln.trim().split(/\s+/); if (t[0] !== 'wall' || !TYPES.wall[t[1]] && !lines.some(l => new RegExp('^walltype\\s+' + t[1] + '\\s').test(l.trim()))) return;
     const pts = [], rest = []; let arc = null; t.slice(2).forEach(x => { if (num(x)) pts.push(P(x)); else if (/^arc=/.test(x)) arc = x; else rest.push(x); });
     if (pts.length < 2 || t.slice(2).some(x => !num(x) && !/=/.test(x) && !/^(L\d+|all)$/i.test(x))) return; // tugun nomlari (А1) — tegmaymiz
-    const lv = rest.find(x => /^(L\d+|all)$/i.test(x)) || 'L1', o2 = rest.filter(x => x !== lv && !/^ref=/.test(x)), tt = TYPES.wall[t[1]] ? thick(t[1]) : (+((lines.find(l => new RegExp('^walltype\\s+' + t[1] + '\\s').test(l.trim())) || '').match(/:(\d+):/) || [0, 200])[1]);
+    const lv = rest.find(x => /^(L\d+|all)$/i.test(x)) || 'L1', o2 = rest.filter(x => x !== lv && !/^ref=/.test(x)), tt = TYPES.wall[t[1]] ? thick(null, t[1]) : (+((lines.find(l => new RegExp('^walltype\\s+' + t[1] + '\\s').test(l.trim())) || '').match(/:(\d+):/) || [0, 200])[1]);
     for (let k = 0; k + 1 < pts.length; k++) segs.push({ i, type: t[1], a: pts[k], b: pts[k + 1], lv, o2, arc: pts.length === 2 ? arc : null, t: tt }); });
   info.walls = segs.length; const st = segs.filter(s => !s.arc && V.len(V.sub(s.b, s.a)) > 1);
   const dir = s => V.unit(V.sub(s.b, s.a)), tolOf = (s1, s2) => Math.max(opt.tol || 300, (s1.tm || s1.t) * 0.8, (s2.tm || s2.t) * 0.8);
@@ -1737,7 +1749,7 @@ function planCleanup(lines, opt) {
     st.forEach(h => { if (h === s) return; const uh = dir(h); if (Math.abs(V.cross(u, uh)) < 0.3) return; const X = lineX(p, u, h.a, uh); if (!X || !onSeg(X, h, 1)) return; const d = V.dot(V.sub(X, p), u); if (d <= 1) return; if (d > 1300 && !(d <= 2500 && opIn(p, X, 600))) return; if (!best || d < best.d) best = { X, d }; });
     if (best) { s[k] = { x: best.X.x, y: best.X.y }; info.extend++; } }));
   // 6) tur: o'lchangan qalinlik — mavjud turlardan eng yaqini (±20 %), aks holda yangi tur (≥ 180 mm — yuk ko'taruvchi). Shisha (V60) turi o'zgarmaydi
-  const newTypes = new Map(); if (ink) st.forEach(s => { if (!s.tm || (TYPES.wall[s.type] && TYPES.wall[s.type].glass)) return; const tm = Math.max(50, Math.round(s.tm / 10) * 10); const cand = Object.keys(TYPES.wall).filter(k => !TYPES.wall[k].glass).map(k => [k, thick(k)]).sort((p, q) => Math.abs(p[1] - tm) - Math.abs(q[1] - tm))[0];
+  const newTypes = new Map(); if (ink) st.forEach(s => { if (!s.tm || (TYPES.wall[s.type] && TYPES.wall[s.type].glass)) return; const tm = Math.max(50, Math.round(s.tm / 10) * 10); const cand = Object.keys(TYPES.wall).filter(k => !TYPES.wall[k].glass).map(k => [k, thick(null, k)]).sort((p, q) => Math.abs(p[1] - tm) - Math.abs(q[1] - tm))[0];
     if (cand && Math.abs(cand[1] - tm) <= Math.max(25, tm * 0.2)) { if (cand[0] !== s.type) { s.type = cand[0]; info.retype++; } return; }
     const r = Math.round(tm / 50) * 50 || 50, nm = 'K' + r; if (!newTypes.has(nm) && !TYPES.wall[nm] && !lines.some(l => new RegExp('^walltype\\s+' + nm + '\\s').test(l.trim()))) newTypes.set(nm, r >= 180 ? `walltype ${nm} bearing Temirbeton:${r}:1.69 uz=Devor_${r}_(rasmdan)` : `walltype ${nm} partition Gazoblok:${r}:0.14 uz=To‘siq_${r}_(rasmdan)`); if (s.type !== nm) { s.type = nm; info.retype++; } });
   // 7) teshik devor bo'lagiga sig'masa (chetlardan 150 mm) — kichikroq tur yoki yangi tur (eni 50 mm ga yaxlitlab, ≥ 600)
