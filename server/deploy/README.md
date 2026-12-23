@@ -143,3 +143,37 @@ Tiklash (kompyuterda yoki yangi serverda): `age -d -i archemistry-zaxira.key arc
 Oyiga bir marta tiklash sinovi tavsiya etiladi (boʻsh bazaga tiklab, `SELECT count(*) FROM users`).
 Skriptlar yangilansa (`deploy/backup*.sh|mjs`), 3-qadamni qayta ishga tushiring — cron repo papkasidagi faylni emas, root nusxasini ishlatadi.
 
+## Serverni zaxiradan tiklash (yangi, toza server)
+
+`tiklash.sh` toza Ubuntu 24.04 da hammasini bitta buyruq bilan qiladi: `setup.sh` ni ishga tushiradi, bazani zaxiradan tiklaydi,
+yangi kalitlarni soʻrab, har birini tekshiradi, R2 dagi yangiroq loyihalarni baza bilan moslaydi, shifrlangan zaxirani va
+GitHub kalitini yoqadi. Lab oldin oʻrnatilgan serverda ishlamaydi. Ulanish uzilsa yoki xato chiqsa, qayta ishga tushiring:
+tugagan qadamlar takrorlanmaydi.
+
+1. Kompyuterda (PowerShell) zaxirani oching va ikkita faylni serverga yuboring. Yopiq kalit serverga yuborilmaydi:
+
+   ```powershell
+   age -d -i archemistry-zaxira.key -o baza.dump archemistry-SANA.dump.age
+   age-keygen -y -o zaxira.pub archemistry-zaxira.key
+   gc "$HOME\.ssh\*.pub" | ssh ubuntu@VPS_IP 'mkdir -p .ssh; (echo; tr -d \\r) >> .ssh/authorized_keys; chmod -R go= .ssh'
+   scp baza.dump zaxira.pub ubuntu@VPS_IP:
+   ```
+
+   Uchinchi qator kompyuterning ochiq SSH kalitini serverga qoʻyadi. Serverga shu kalit bilan kirilsa, skript parol bilan
+   kirishni yopishni taklif qiladi va oldindan turgan boshqa kalitlarni koʻrsatadi.
+
+2. Serverda:
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/IskandarArchemistryUz/kocha-profili-studiyasi/main/server/deploy/tiklash.sh
+   sudo bash tiklash.sh
+   ```
+
+3. GitHub → Settings → Environments → production: skript koʻrsatgan `VPS_SSH_KEY` (IP oʻzgargan boʻlsa, `VPS_HOST` ham), keyin
+   **Actions → Server — deploy → Run workflow**.
+
+Keyinroq: `sudo archemistry-tiklash holat` holatni koʻrsatadi, `sudo archemistry-tiklash kalit NOM` bitta kalitni almashtiradi
+(`pochta`, `r2`, `zaxira`, `fal`, `anthropic`, `multicard`, `egasi`, `github`; Enter bosilsa, avvalgisi joyida qoladi).
+
+Nega R2 bilan moslash kerak: avtosaqlash har safar yangi fayl yozib, eskisini oʻchiradi. Zaxiradan keyin saqlangan loyihaning
+bazadagi manzili oʻchgan faylni koʻrsatadi va loyiha ochilmaydi, yangi nusxasi esa bulutda turadi.

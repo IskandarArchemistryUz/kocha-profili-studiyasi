@@ -21,6 +21,7 @@
  */
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { bLevels } from './levels';
+import { endStates } from './ends';
 import { kyOf, azOf } from './setback';
 import type { Project } from './doc';
 import { frame, signedArea, type XY } from './geo';
@@ -67,6 +68,8 @@ export function spacingIssues(doc: Project): { pairs: SpacingPair[]; checked: nu
     // toifa: res — koʻp kvartirali turar joy (3+ qavat), sleep — yotoq oʻrinli (mehmonxona), low — uchastkali past qavatli uy
     return { b, r, bb: bbOf(r), H: bLevels(doc.settings, b).top, low, res: !low && u.res > 0 && b.floors >= 3, sleep: b.use === 'mehmonxona' && b.floors >= 3 };
   });
+  // 22.12: torets holati — jonli (core/ends.ts); generatsiya belgisi (gen.blind) uzaytirishdan keyin eskirardi
+  const ES = endStates(doc), blindOf = (id: string, k: number): boolean | null => { const e = ES.get(id)?.find(q => q.k === k); return e ? !e.win : null; };
   const out: SpacingPair[] = []; let checked = 0; const seis8 = (doc.settings.seismic ?? 0) >= 8;
   // 7-izoh: jadval masofalari ikki barobargacha qisqaradi, lekin 6 m (*) dan kam emas; 05.11: 2·Hmax (8-izoh) ham — TALQIN (s8 belgisi)
   // 10.12 (egasi, kartada «Ha, doim»): 7-izoh qisqartirishi faqat rekonstruksiyada emas, doim — yarmidan (≥ 6 m) koʻp juftlar
@@ -102,7 +105,7 @@ export function spacingIssues(doc: Project): { pairs: SpacingPair[]; checked: nu
     // 6-izoh: koʻp qavatli turar joy ↔ uchastkali past uy — ≥ koʻp qavatli bino balandligi; oynasiz tomondan — yarmi
     if (x.low !== y.low) {
       const m = x.low ? y : x, mi = x.low ? g.ib : g.ia; if (!m.res) continue;
-      const blind = !!m.b.gen?.blind?.includes(mi), need = blind ? m.H / 2 : m.H;
+      const blind = blindOf(m.b.id, mi) ?? !!m.b.gen?.blind?.includes(mi), need = blind ? m.H / 2 : m.H;
       checked++; if (g.d < need - 0.5) out.push({ a: x.b.id, b: y.b.id, kind: 'yakka', d: g.d, need, ha: x.H, hb: y.H, ...(blind ? { k: 0.5 } : {}) });
       continue;
     }
@@ -119,7 +122,7 @@ export function spacingIssues(doc: Project): { pairs: SpacingPair[]; checked: nu
       const need = Math.max(6, 0.6 * Hm); if (g.d < need - 0.5) out.push({ a: x.b.id, b: y.b.id, kind: 'uzun-torets', d: g.d, need, ha: x.H, hb: y.H, ...(red(g.d, need) ? { red: true } : {}) });
     } else {
       // toretslar: generatsiya derazasiz devorlarni belgilagan boʻlsa — aniq koeffitsiyent (0,3 / 0,25 / 0,15), aks holda 0,15 … 0,3
-      const wa = x.b.gen ? !x.b.gen.blind?.includes(g.ia) : null, wb = y.b.gen ? !y.b.gen.blind?.includes(g.ib) : null;
+      const wOf = (b: typeof x.b, k: number) => { const s = blindOf(b.id, k); return s != null ? !s : b.gen ? !b.gen.blind?.includes(k) : null; }, wa = wOf(x.b, g.ia), wb = wOf(y.b, g.ib);
       const pass = !!x.b.gen && x.b.gen.grp === y.b.gen?.grp && g.d <= 7.5;
       if (wa !== null && wb !== null) {
         const k = wa && wb ? 0.3 : wa || wb ? 0.25 : 0.15, need = Math.max(6, (x.H + y.H) * k);

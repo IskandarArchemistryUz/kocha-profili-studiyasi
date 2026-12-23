@@ -1,0 +1,36 @@
+import { test, expect } from './fx';
+
+/** Toretslar (22.12, core/ends.ts): qoʻshnigacha masofaga qarab oynali yoki oynasiz (ShNQ 2.07.01-23, 79-band, 2-jadval); panelda qoʻlda belgilash va koʻrinish */
+test('toretslar: yaqin seksiyalar uchi oynasiz, uzoqlashsa oynali; qoʻlda belgilash', async ({ page }) => {
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await page.waitForFunction(() => !!(window as any).__mr?.store?.doc?.origin);
+  await page.getByRole('button', { name: 'Qoʻyish' }).first().click();   // uchastka 120 × 100 m — 5-qadam ochiladi
+  // ikki 9 qavatli seksiya toretsi bilan 10 m oraliqda
+  const id = await page.evaluate(() => {
+    const mr = (window as any).__mr, [lng, lat] = mr.store.doc.origin, kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110574;
+    const R = (x: number) => [[0, 0], [30, 0], [30, 15], [0, 15]].map(([a, b]) => [lng + (a + x) / kx, lat + b / ky]);
+    mr.store.dispatch({ type: 'addBuilding', footprint: R(0), floors: 9 });
+    mr.store.dispatch({ type: 'addBuilding', footprint: R(40), floors: 9 });
+    return mr.store.doc.buildings[0].id as string;
+  });
+  await page.locator('[data-step=hajm]').first().click();
+  await page.evaluate(i => { const mr = (window as any).__mr; mr.sel = i; mr.scene.select(i); mr.renderAll(); }, id);
+  const ends = page.locator('#iEnds'), near = ends.locator('[data-end="1"]'), far = ends.locator('[data-end="3"]');
+  await expect(far).toHaveAttribute('data-win', '1');
+  await expect(near).toHaveAttribute('data-win', '0');
+  await expect(near).toContainText('10');
+  await expect(page.locator('#iEndLook [data-endlook=relyef]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#iEndLook [data-endlook=naqsh]').click();
+  await expect(page.locator('#iEndLook [data-endlook=naqsh]')).toHaveAttribute('aria-pressed', 'true');
+  // qoʻlda oynali — avtoga qaytarish
+  await near.locator('[data-endset=oynali]').click();
+  await expect(near).toHaveAttribute('data-win', '1');
+  await near.locator('[data-endset=avto]').click();
+  await expect(near).toHaveAttribute('data-win', '0');
+  // qoʻshni uzoqlashdi (40 m) — oyna oʻzi qaytadi, bekor qilinsa yana oynasiz
+  await page.evaluate(() => { const mr = (window as any).__mr, b = mr.store.doc.buildings[1], [, lat] = mr.store.doc.origin, kx = 111320 * Math.cos(lat * Math.PI / 180);
+    mr.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { footprint: b.footprint.map(([x, y]: number[]) => [x + 30 / kx, y]) } }); });
+  await expect(near).toHaveAttribute('data-win', '1');
+  await page.evaluate(() => (window as any).__mr.store.undo());
+  await expect(near).toHaveAttribute('data-win', '0');
+});

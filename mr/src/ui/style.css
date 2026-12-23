@@ -556,8 +556,6 @@ details.manual{border-top:0;padding-top:0;display:block}
 .alb-gpbox{padding:6px}
 .alb-legend{flex-direction:row;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--ink-2)}
 .alb-counts .kpi b{display:flex;align-items:center;gap:6px}.alb-counts .kpi b i{width:10px;height:10px;border-radius:3px;flex:none}
-/* c79: dahliz va yoʻlaklar eni (ShNQ 2.08.01-24, 40-band) — qavat jadvali */
-.p40t{padding:4px 8px;gap:0}.p40r{display:grid;grid-template-columns:1fr 64px 64px 64px;align-items:center;gap:6px;min-height:28px;font-size:12px;border-radius:8px;padding:0 4px}.p40r>span:not(:first-child){justify-self:end}.p40h{min-height:22px;font-size:11px;color:var(--ink-2);font-weight:600}.p40r[role=button]{cursor:pointer;transition:background .15s}.p40r[role=button]:hover,.p40r[aria-pressed=true]{background:var(--fill)}.p40r[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.p40hint{color:var(--warn)}
 .alb-edit{display:flex;flex-direction:column;gap:6px}
 .row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .alb-info{background:var(--grouped)}
@@ -941,12 +939,6 @@ textarea.ch-inedit{padding:10px 12px}
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .009' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='2.2'%3E%3CfeDistantLight azimuth='45' elevation='58'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .38 -1 0 0 0 .98'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   background-size:220px 220px,900px 900px}
 [data-theme=dark] #scene[data-paper]::after{mix-blend-mode:screen;opacity:.22}
-/* Albom muharriri (31.10): xona turi menyusi va aniq oʻlcham maydoni */
-.alb-menu{position:fixed;z-index:200;display:flex;flex-direction:column;min-width:170px;padding:4px;background:var(--surface);color:var(--ink);border:1px solid var(--hairline);border-radius:10px;box-shadow:var(--sh-float)}
-.alb-menu button{all:unset;cursor:pointer;padding:6px 10px;border-radius:7px;font-size:12.5px}
-.alb-menu button:hover,.alb-menu button:focus-visible{background:var(--fill)}
-.alb-menu button[aria-checked=true]{font-weight:600;background:var(--sel)}
-.alb-dimin{position:fixed;z-index:200;width:68px;padding:3px 6px;font-size:12px;text-align:center}
 .fixbox{padding:8px 10px;border-radius:10px;background:var(--fill)}
 
 /* 31.10 (A variant, «Tartib»): oʻngdagi xarita boshqaruvi — bitta yaxlit tugmalar guruhi; sarlavhadagi menyular */

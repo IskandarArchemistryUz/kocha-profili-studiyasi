@@ -38,7 +38,8 @@ const monthYear = (at: string | null): string => { if (!at) return '—'; const 
 import { cashflow, type Flow, type FlowSet } from '../core/cashflow';
 import { sensitivity, type Sens } from '../core/sensitivity';
 import { sensXlsxRows, sensSheet, type SensSheetIn } from '../core/senssheet';
-import { swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/swot';
+import { albomSwot, swot, SWOT_Q, SWOT_NAME, type SwotFacts, type SwotSet } from '../core/swot';
+import { bozorJoy, joyFakt, kochirishFakt, yashilFakt } from '../core/swotfakt';
 import { swotXlsxRows, swotSheet, swotText, type SwotSheetIn } from '../core/swotsheet';
 import { feasXlsxRows, feasSheet, type FeasSheetIn } from '../core/feassheet';
 import { tia } from '../core/tia';
@@ -113,7 +114,6 @@ type MlSt = { t: 'ochiq' | 'kop'; f: number; mod: 'p90' | 'p60' | 'p45'; trees: 
 import { sizeGarage } from '../core/garagedoc';
 import { mlParking, need413, pct5, ML, lotM2, trimT30, ringDist, type T30Obs } from '../core/mlpark';
 import { autoEntries, entryReport, hasEntryRules, isUg } from '../core/parkenv';
-import { aptRooms } from '../core/aptrooms';
 import { insetRobust } from '../core/offset';
 import { genRing } from '../core/slits';
 import { saveMrReturn, consumeMrBack } from './mrback';
@@ -130,11 +130,11 @@ import { projNorm, uaOffer } from '../core/projnorm';
 import { LAWSON, PED_FACTOR, WIND_MAX_KM, lawsonClass, nearestStation, prevailing, rumbName, sampleWind, windField, type Climate, type Station, type WindJob, type WindOut } from '../core/wind';
 import { windAt, windSrcLine, srcAttr, srcShort, type WindAt, type WindSrc } from '../core/windsrc';
 import { INSOL_BINS } from '../scene/scene';
-import { floorPlanSvg, sectionChecks, checkKey, hasChecks, primeChecks, floorGroups, floorTypeOf, FLOOR_NAME, APT_FILL } from '../core/floorplan';
+import { floorPlanSvg, sectionChecks, checkKey, hasChecks, primeChecks, floorGroups, groupName, floorTypeOf, FLOOR_NAME, APT_FILL } from '../core/floorplan';
 import { openAlbum, genplanSvg, type InsolView } from './album';
 import { injectCss as injectChzCss } from './chzsend';
 import { facadeSegs } from '../core/sectionplan';
-import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, UA_INSOL, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
+import { planApartments, planKey, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, atFloor, floorParts, UA_INSOL, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
 import { COUNTRY_UZ } from '../core/countries-uz';
 import { placeCode, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
@@ -164,7 +164,9 @@ import { RAIL_TYPES, roofFence, fenceH, exploited, isRail, type RailType, type R
 import { ROOF_EDGE, ROOF_OTHER } from '../core/tomust';
 import { GREEN_LOAD, greenLoadT } from '../core/tomzona';
 import { PV2, k0, pvNeed, withPvMin } from '../core/quyosh';
-import { winDef, type Win, type Bal } from '../core/facade';
+import { winDef, END_LOOKS, type Win, type Bal } from '../core/facade';
+import { blankAt, blankEnds, endStates, type EndState } from '../core/ends';
+import { ctxUseOf, nbrsOf, sameNbrs } from '../core/nbrs';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
@@ -595,6 +597,7 @@ export class Editor {
     if (p.origin !== doc.origin || p.settings.normSet !== doc.settings.normSet) queueMicrotask(() => this.syncSeismic());
     if (this.windLiveOn) { clearTimeout(this.windLiveT); this.windLiveT = window.setTimeout(() => void this.windLiveRun(), 350); }   // 17.12 jonli shamol
     if (p.origin !== doc.origin) void this.syncDistrict();
+    if (p.site !== doc.site || p.keep !== doc.keep || p.removed !== doc.removed || p.ctxUse !== doc.ctxUse || p.nbrs !== doc.nbrs) queueMicrotask(() => this.syncNbrs());   // bekor qilishda ham qayta moslanadi
     // loyiha markazi koʻchdi (uchastka chizilgach, qidiruv, bekor qilish) — kamera va fon yerda joyida qoladi, sahna «sakramaydi»
     if (p.origin !== doc.origin) { const d = frame(p.origin).toLocal(doc.origin); if (Math.hypot(d[0], d[1]) < 60000) this.scene.shiftOrigin(d); }
     if (p.origin !== doc.origin || p.context !== doc.context || p.site !== doc.site || p.removed !== doc.removed || p.roadEdits !== doc.roadEdits || p.removedRoads !== doc.removedRoads || p.gstyle !== doc.gstyle) void this.ensureContext();
@@ -1368,6 +1371,17 @@ export class Editor {
   /** bino tanlangan (parsellar, fasad va kvartiralar qadamidan tashqari) — chap panel bino muharririga aylanadi */
   /** bino inspektori faqat «Hajmlar» qadamida — boshqa qadamga oʻtilsa, oʻsha qadam oynasi koʻrinadi (ustma-ust qolmaydi) */
   private inspOn(): boolean { return !!this.sel && this.step.id === 'hajm' && this.store.doc.buildings.some(x => x.id === this.sel); }
+  /** 22.12: toretslar — har yon devor holati, sababi va qoʻlda tanlash (core/ends.ts) */
+  private toretsPanel(doc: Project, b: Project['buildings'][number], r: XY[], upd: (p: Partial<Omit<Project['buildings'][number], 'id'>>, key?: string) => void): Node[] {
+    const es = withPN(projNorm(doc), () => endStates(doc)).get(b.id) ?? []; if (!es.length) return [];
+    const ccw = signedArea(r) > 0, dir = (k: number) => { const a = r[k], q = r[(k + 1) % r.length], ox = (ccw ? 1 : -1) * (q[1] - a[1]), oy = (ccw ? -1 : 1) * (q[0] - a[0]); return tr(['shimol', 'shimoli-sharq', 'sharq', 'janubi-sharq', 'janub', 'janubi-gʻarb', 'gʻarb', 'shimoli-gʻarb'][Math.round(((Math.atan2(ox, oy) * 180 / Math.PI + 360) % 360) / 45) % 8]); };
+    const why = (e: EndState) => e.why === 'tutash' ? tr(e.mavjud ? 'mavjud binoga tutash' : 'qoʻshni seksiyaga tutash') : [e.why === 'qolda' ? tr('qoʻlda') : e.why === 'navbat' ? tr('roʻparadagisi oynali') : '', e.d != null ? tf(e.mavjud ? 'mavjud binogacha ${d} m' : 'qoʻshnigacha ${d} m', { d: fmt(e.d, 1) }) : tr('oldi ochiq'), e.need && !e.win ? tf(e.mavjud ? 'oynali boʻlishi uchun ${n} m' : 'ikkalasi oynali boʻlishi uchun ${n} m', { n: fmt(e.need, 1) }) : '', e.kam ? tr('masofa meʼyordan kam') : '', e.u && !e.win ? tr('qoʻshni vazifasi nomaʼlum') : '', e.g && !e.win ? tr('balandligi taxminiy') : ''].filter(Boolean).join(' · ');
+    const set = (k: number, v: string) => { const { [k]: _x, ...rest } = b.ends ?? {}; void _x; const n = v === 'avto' ? rest : { ...rest, [k]: v as 'oynali' | 'oynasiz' }; upd({ ends: Object.keys(n).length ? n : undefined }); };
+    return [h('div', { class: 'glabel' }, h('span', {}, tr('Toretslar (yon devorlar)'))),
+      h('div', { class: 'group', id: 'iEnds' }, ...es.map(e => h('div', { class: 'li', style: 'flex-wrap:wrap;gap:6px', 'data-end': e.k, 'data-win': e.win ? 1 : 0 }, h('span', { class: 'k', style: 'flex:1 1 100%' }, `${dir(e.k)}: ${tr(e.win ? 'oynali' : 'oynasiz')}`, h('span', { class: 'sub' }, why(e))),
+        e.why === 'tutash' ? '' : h('div', { class: 'seg sm', role: 'group', 'aria-label': tr('Torets holati') }, ...([['avto', 'Avto'], ['oynali', 'Oynali'], ['oynasiz', 'Oynasiz']] as const).map(([v, t]) => h('button', { 'aria-pressed': (b.ends?.[e.k] ?? 'avto') === v, 'data-endset': v, onclick: () => set(e.k, v) }, tr(t)))))),
+        es.some(e => !e.win) ? h('div', { class: 'li' }, h('span', { class: 'k' }, tr('Oynasiz torets koʻrinishi')), h('div', { class: 'seg sm', role: 'group', id: 'iEndLook', 'aria-label': tr('Oynasiz torets koʻrinishi') }, ...END_LOOKS.map(x => h('button', { 'aria-pressed': (b.endLook ?? 'relyef') === x.id, 'data-endlook': x.id, onclick: () => upd({ endLook: x.id }) }, tr(x.name))))) : '')];
+  }
   private renderInspector(): void {
     const doc = this.store.doc, b = doc.buildings.find(x => x.id === this.sel), el = this.el.panel;
     if (!b || !this.inspOn()) { if (this.scene.selFloor != null) this.scene.setSelFloor(null); if (!b) this.dragMode = 'auto'; this.syncBTools(); if (el.dataset.mode === 'bino') this.renderPanel(); return; }
@@ -1418,6 +1432,7 @@ export class Editor {
         h('span', { class: 't-small', id: 'bldEditHint' }, tr('Xaritada: tom ustidagi toʻq sariq tutqich — qavatlar; burchak tutqichlari — oyoq izi.')),
         h('div', { class: 'glabel' }, h('span', {}, tr('Sichqoncha bilan'))),
         h('span', { class: 't-small', id: 'dragHint' }, tr(this.dragMode === 'yoq' ? 'Tahrir qulflangan — sahnadagi asboblar panelida qulfni oching.' : 'Devorni torting — devor parallel suriladi, oʻlcham yozuvda koʻrinadi; tortish paytida yoki keyin raqam yozib Enter — aniq oʻlcham. Tomni torting — bino siljiydi va 1,5 m ichida qoʻshni bino devoriga yopishadi (Alt — yopishmasdan). Burchak nuqtasi — shaklni oʻzgartiradi; Alt + oʻrtadagi nuqta — yangi burchak.')),
+        ...this.toretsPanel(doc, b, r, upd),
         h('div', { class: 'glabel' }, h('span', {}, tr('Natija'))),
         h('div', { class: 'row2' },
           kpi(`${fmt(gfa)} m²`, 'GFA'), kpi(`${fmt(bLevels(s, b).top, 1)} m`, 'Balandlik'),
@@ -1447,7 +1462,7 @@ export class Editor {
         tiers.length ? h('div', { class: 'group', id: 'tierList' }, ...[...tiers].sort((x, y) => x.from - y.from).map(t => h('div', { class: 'li' },
           h('span', { class: 'k' }, `${(b.z0 ?? 0) + t.from}-${tr('qavatdan')}: ${t.inset > 0 ? `${fmt(t.inset, 1)} m ${tr('ichkariga')}` : `${fmt(-t.inset, 1)} m ${tr('tashqariga')}`}`, h('span', { class: 'sub' }, t.edge != null ? `${t.edge + 1}-${tr('devor')}` : tr('barcha tomon'))),
           h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': tr('Oʻchirish'), title: tr('Oʻchirish'), onclick: () => upd({ tiers: tiers.filter(x => x !== t) }) }, svgIcon(IC.trash))))) : '',
-        h('span', { class: 't-small' }, tr('Terrasalar GFA va aholi hisobiga kiradi. Kvartira sxemasi pastki qavat dogʻi boʻyicha (taxmin).')));
+        h('span', { class: 't-small' }, tr('Terrasalar umumiy maydon va aholi hisobiga kiradi. Kvartira rejasi har qavatning oʻz konturiga moslanadi.')));
     }
     const close = () => { this.sel = null; this.scene.select(null); this.dragMode = 'auto'; this.renderAll(); };
     const ids = doc.buildings.map(x => x.id), at = ids.indexOf(b.id);
@@ -1674,7 +1689,7 @@ export class Editor {
     void this.scene.setContext(b, doc).then(() => {
       if (b) this.followCtx(true);
       this.ul.sync(this.store.doc);
-      if (b) this.syncKeep();
+      if (b) { this.syncKeep(); this.syncNbrs(); }
       if (b) this.akso.atrof();   // Chizmadon ochiq boʻlsa — «loyiha va atrof» sahifasi endi chiqadi
       if (b && !this.framedCtx) { this.framedCtx = true; if (doc.context.area) this.scene.frameDoc(this.store.doc, doc.context.area); else if (!doc.site) this.scene.frameRadius(Math.min(doc.context.radius, 350)); }
       // gorizont: kattaroq radiusdagi binolar (fon rejimida, xatoda jim)
@@ -1699,6 +1714,14 @@ export class Editor {
   }
   private keepRings(): Record<string, LngLat[]> { const fr = frame(this.store.doc.origin), o: Record<string, LngLat[]> = {}; for (const x of this.scene.inSite) o[x.id] = x.rings[0].map(p => fr.toGeo(p)); return o; }
   /** atrof qayta yuklangach saqlangan binolarni id yoki markaz boʻyicha qayta bogʻlash (tarixga yozilmaydi) */
+  private nbrSig: unknown[] = [];
+  /** 22.12: uchastka atrofidagi mavjud binolar hujjatga (Project.nbrs) — bino uchi oynali yoki oynasizligi shulardan ham (core/nbrs, core/ends). Tarixga yozilmaydi; atrof yuklanmagan boʻlsa saqlangani qoladi */
+  private syncNbrs(): void {
+    const d = this.store.doc, ctx = this.ctxMgr.current; if (!ctx?.osm.buildings.length) return;
+    const sig = [ctx, d.origin, d.site, d.keep, d.removed, d.ctxUse, d.nbrs]; if (sig.every((x, i) => x === this.nbrSig[i])) return;
+    const n = nbrsOf(ctx.osm.buildings, d); if (!sameNbrs(d.nbrs, n)) this.store.amend({ type: 'setNbrs', nbrs: n });
+    this.nbrSig = [ctx, d.origin, d.site, d.keep, d.removed, d.ctxUse, this.store.doc.nbrs];
+  }
   private syncKeep(): void {
     this.syncRemoved();
     const d = this.store.doc; if (!d.keep.length || !this.scene.inSite.length) return;
@@ -2233,19 +2256,22 @@ export class Editor {
     if (S.res && S.buildings === doc.buildings) F.svc = S.res.filter(r => S.poi || r.sources > 0).map(r => ({ name: svcDef(r.kind).name, share: r.share }));
     else miss.push('Xizmat radiuslari');
     if (S.res && !S.poi) miss.push('OSM xizmat obyektlari (yuklanmadi)');
-    F.market = this.normSet() === 'UA' ? 'other' : /^1726/.test(this.distLive()) ? 'city' : /^1727/.test(this.distLive()) ? 'region' : 'other';
+    F.market = this.normSet() === 'UA' ? 'other' : bozorJoy(doc, this.distLive());
+    // 22.12: joy, bosh reja, havo ELU va zichlik faktlari — hujjatdan. Bozor qoʻlda «Toshkent shahri» deb tanlangan boʻlsa, viloyat bozori bandlari kirmaydi
+    Object.assign(F, joyFakt(doc, D)); if (F.market === 'city') delete F.viloyat;
     const dr = demoRow(this.distLive());
     // 04.12 (sinov 43-band): ehtiyoj — meʼyorlar roʻyxatidagi bilan bir xil (ShNQ 2.07.01-23, 5-ilova, quyi chegara), demografik baho emas
     void dr; F.social = this.normSet() === 'UA' ? [] : [{ name: 'Maktab', need: Math.ceil(D.population * 0.165 - 1e-6), cap: D.schoolCap }, { name: 'MTM (bogʻcha)', need: Math.ceil(D.population * 0.07 - 1e-6), cap: D.mtmCap }];
     F.parking = { req: D.parkingReq, prov: D.parkingProv };
     if (doc.limits?.length) { const L = limitZones(doc), ha = (mp: XY[][][]) => mp.reduce((t, p) => t + Math.abs(area(p[0])) - p.slice(1).reduce((u, h2) => u + Math.abs(area(h2)), 0), 0) / 1e4;
       F.limits = { hardHa: Math.min(D.siteHa, ha(L.hard)), softHa: Math.min(D.siteHa, L.soft.reduce((t, z) => t + ha(z.polys), 0)), waterHa: L.water.reduce((t, z) => t + ha(z.polys), 0) }; }
-    if (doc.context.loaded) { const R = this.scene.inSite.length ? this.comp() : null; F.demo = R ? { households: R.households, usd: R.missing.length ? null : R.total } : { households: 0, usd: 0 }; }
+    // 22.12: loyihada «atrof yuklangan» deb saqlangan, lekin bu safar kelmagan (server, tarmoq) yoki binolar qatlami oʻchiq boʻlsa — «koʻchiriladigan aholi yoʻq» deyilmaydi
+    if (doc.context.loaded) { const bor = this.scene.hasContext && doc.context.layers.buildings; F.demo = kochirishFakt(bor, bor ? this.comp() : null); if (!bor) miss.push('Mavjud binolar'); }
     if (this.grd.res) F.grade = { cut: this.grd.res.out.cut, fill: this.grd.res.out.fill };
     { const gs = gpSummary(doc.gpSite, D.siteHa * 1e4); if (gs && gs.bad.length && doc.site && doc.gpSite?.site === siteSig(doc.site)) F.genplan = { badShare: gs.badShare, zona: gpLabel(gs.bad[0].zona), ...(gs.bad[0].strategiya ? { strategiya: gpLabel(gs.bad[0].strategiya) } : {}) }; }
     { const n = (doc.limits ?? []).filter(l => l.kind === 'elu' && isActive(l)).length; if (n && F.limits && F.limits.hardHa > 0) F.elu = n; }
     // 04.12 (sinov 43-band): meʼyorlar roʻyxati va pastki nishondagi bilan bir xil saralash (toʻplam va oʻchirilgan qoidalar)
-    const res = this.last ? this.allRules(true) : undefined; if (res?.length && this.normSet() === 'UZ') F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length };
+    const res = this.last ? this.allRules(true) : undefined; if (res?.length && this.normSet() === 'UZ') { F.norms = { fail: res.filter(r => r.status === 'fail').length, review: res.filter(r => r.status === 'review').length, pass: res.filter(r => r.status === 'pass').length }; const y = yashilFakt(res); if (y) F.green = y; }
     if (this.heatCache?.stat) F.heat = this.heatCache.stat; else miss.push('Yuza qizishi');
     if (!this.grd.res) miss.push('Vertikal reja');
     const HC = this.hydroCache, site = doc.site?.rings.map(r => r.map(frame(doc.origin).toLocal));
@@ -2254,7 +2280,7 @@ export class Editor {
     const fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, D), fs), st = stageGfa(doc), sn = sensitivity(e, f, st, fs.flow ?? {});
     const fl = cashflow(e, f, st, fs.flow ?? {}), fe = cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true });
     if (miss.length) F.missing = miss;
-    F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete, ...(f.park.share != null ? { park: { share: f.park.share, sold: f.park.sold } } : {}) };
+    F.econ = { mRev: f.mRev, priceBreak: sn.priceBreak, costBreak: sn.costBreak, peak: fl.peak, peakEscrow: fe.peak, escrowOn: fl.escrow, T: f.T.mid, cls: CLASS0[e.cls].n, clsId: e.cls, complete: f.complete, stages: st.length, ...(f.park.share != null ? { park: { share: f.park.share, sold: f.park.sold } } : {}) };
     return F;
   }
   private swotIn(fresh = true): SwotSheetIn {
@@ -2298,7 +2324,7 @@ export class Editor {
   private albomIn(): AlbomIn | null {
     const e = this.costSheetIn(); if (!e || 'err' in e) return null;
     const doc = this.store.doc, fs = doc.settings.cost?.feas ?? {}, f = feasibility(e, feasQuantities(doc, deriveMemo(doc)), fs), st = stageGfa(doc);
-    const W = this.swotIn(false), sw = W && !('err' in W) ? W : null;
+    const W = this.swotIn(false), sw = W && !('err' in W) ? albomSwot(W) : null;
     return { doc, e, f, fl: cashflow(e, f, st, fs.flow ?? {}), fe: cashflow(e, f, st, { ...(fs.flow ?? {}), escrow: true }), sums: stageSums(doc), sens: sensitivity(e, f, st, fs.flow ?? {}),
       swot: sw ? SWOT_Q.map(k => ({ k, items: sw.q[k].map(it => swotText(it, tr)) })) : null, missing: sw ? sw.missing : [] };
   }
@@ -3254,7 +3280,7 @@ export class Editor {
     const plans = planApartments(doc);
     if (plans.length) {
       let n = 0, hot = 0, west = 0;
-      plans.forEach(pl => { const used = new Set(pl.layout.apts.flatMap(a => a.mods)); pl.layout.mods.forEach((m, i) => { if (!used.has(i)) return; n++; if (m.az >= 90 && m.az <= 290) hot++; if (isWest(m.az)) west++; }); });
+      plans.flatMap(floorParts).forEach(pl => { const used = new Set(pl.layout.apts.flatMap(a => a.mods)); pl.layout.mods.forEach((m, i) => { if (!used.has(i)) return; n++; if (m.az >= 90 && m.az <= 290) hot++; if (isWest(m.az)) west++; }); });
       const shaded = doc.buildings.some(b => b.shade);
       row(tr('Quyoshdan himoya kerak'), `${fmt(hot / n * 100, 0)} % ${tr('deraza 90–290° ga qaragan')} · 16-band`, hot === 0 || shaded ? 'ok' : 'warn', hot === 0 ? tr('kerak emas') : shaded ? tr('bor') : `${fmt(hot / n * 100, 0)} %`);
       if (this.normSet() === 'UZ') row(tr('Gʻarbga qaragan derazalar'), `${fmt(west / n * 100, 0)} % · ${tr('yashash xonasi qoʻyilmaydi')} · 15-band · ${fmt(n)} ${tr('modul bir qavatda')}`, west === 0 ? 'ok' : 'warn', `${fmt(west / n * 100, 0)} %`);
@@ -3311,10 +3337,10 @@ export class Editor {
     const idx = new Map<string, number>(); if (st) A.pts.forEach((q, i) => idx.set(`${q.sec}|${q.f}|${q.m}`, i));
     const list: { a: XY; b: XY; y0: number; y1: number; color: number; depth: number }[] = [], caps: { ring: XY[]; y: number; color: number }[] = [];
     const vols: Parameters<Scene3D['setAptVols']>[0] & object = [], view = new Map<string, { f0: number; f1: number }>();
-    const lite = (c: number, k: number) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, f = (x: number) => Math.round(x + (255 - x) * k); return (f(r) << 16) | (f(g) << 8) | f(b); };
-    plans.forEach((pl, sec) => {
-      const base = Math.min(...pl.ring.map(q => this.scene.H(q[0], q[1]))), P = pl.layout.plan;
-      // 11-band: reja boʻlsa — bino oʻrnida kvartira hajmlari (xonalar rangda), aks holda — fasad «terisi»
+    // 22.12: pogʻonali binoda har qavat oraligʻi — oʻz rejasi
+    plans.forEach((p0, sec) => { const base = Math.min(...p0.ring.map(q => this.scene.H(q[0], q[1]))); for (const pl of floorParts(p0)) {
+      const P = pl.layout.plan;
+      // 11-band: reja boʻlsa — bino oʻrnida kvartira hajmlari (22.12: xonalarsiz, butun kvartira bir rangda), aks holda — fasad «terisi»
       if (P) { const v = view.get(pl.bid); view.set(pl.bid, v ? { f0: Math.min(v.f0, pl.f0), f1: Math.max(v.f1, pl.f1) } : { f0: pl.f0, f1: pl.f1 }); }
       const ins = P ? P.apts.map(ra => insetRobust(ra.ring, 0.06) ?? ra.ring) : [];
       const core = P ? [...P.mop, ...P.stairs, ...P.lifts] : [];
@@ -3327,19 +3353,13 @@ export class Editor {
             if (!st) color = 0xcfcac1;
             else { const ok = a.living.map(m => st.cls[idx.get(`${sec}|${f}|${m}`) ?? -1] ?? 2); const good = ok.filter(c => c === 0 || c === 1).length; color = good >= Math.min(a.living.length, a.rooms >= 4 ? 2 : 1) ? (ok.every(c => c === 0) ? 0x3fa66b : 0xb7cf4f) : 0xd9534f; }
           }
-          const ra = P?.apts[ai];
-          if (ra) {
-            const R = aptRooms(ra);
-            vols.push({ bid: pl.bid, ring: ins[ai], y0: y + 0.12, y1: y + fh - 0.12, color,
-              rooms: [...R.rooms.map((q, k) => ({ ring: q, color: lite(color, [0.22, 0.42, 0.6][k % 3]) })), ...R.wet.map(q => ({ ring: q, color: 0xa9bfcf }))] });
-            return;
-          }
+          if (P?.apts[ai]) { vols.push({ bid: pl.bid, ring: ins[ai], y0: y + 0.12, y1: y + fh - 0.12, color }); return; }
           const ring = pl.layout.plan?.apts[ai]?.ring;
           if (ring) { for (const [p, q] of facadeSegs(ring, pl.ring)) list.push({ a: p, b: q, y0: y + 0.06, y1: y + fh - 0.06, color, depth: 0.25 }); caps.push({ ring, y: y + 0.08, color }); }
           else for (const m of a.mods) { const md = pl.layout.mods[m]; list.push({ a: md.a, b: md.b, y0: y + 0.06, y1: y + fh - 0.06, color, depth: pl.halfDepth }); }
         });
       }
-    });
+    } });
     this.scene.setAptView(view.size ? view : null);
     this.scene.setAptVols(vols);
     this.scene.setAptBoxes(list, caps);
@@ -3359,7 +3379,7 @@ export class Editor {
       sun: (hour, date) => { const [m2, d2] = date ? date.split('-').map(Number) : [mo, dd]; const s = sunPosition(localToUtcAt(2026, m2, d2, hour, doc.origin[1], doc.origin[0]), doc.origin[1], doc.origin[0]); return s.alt > 3 ? s : null; },
       lit: (bid, floor, ms, st) => {
         const si = A.plans.findIndex(p => p.bid === bid), pl = A.plans[si]; if (!pl || !A.prisms || !A.base) return ms.map(() => false);
-        const P = ms.map(m => pl.layout.mods[m].p), Z = ms.map(() => A.base![si] + this.lz(pl.bid, pl.z0 + floor - 1) + 1.2), AZ = ms.map(m => pl.layout.mods[m].az);
+        const md = atFloor(pl, floor).layout.mods, P = ms.map(m => md[m].p), Z = ms.map(() => A.base![si] + this.lz(pl.bid, pl.z0 + floor - 1) + 1.2), AZ = ms.map(m => md[m].az);
         const r = windowSun(P, Z, AZ, A.prisms, [{ alt: st.alt, az: st.az, dt: 1 }]);
         return ms.map((_, i) => r.total[i] > 0);
       },
@@ -3376,7 +3396,7 @@ export class Editor {
     plans.forEach(p => p.ring.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }));
     const prisms = this.aroundPrisms(x0, y0, x1, y1, 350);
     const pts = windowPoints(plans), base = plans.map(p => Math.min(...p.ring.map(q => this.scene.H(q[0], q[1]))));
-    const P = pts.map(q => plans[q.sec].layout.mods[q.m].p), Z = pts.map(q => base[q.sec] + this.lz(plans[q.sec].bid, plans[q.sec].z0 + q.f) + 1.2), A = pts.map(q => plans[q.sec].layout.mods[q.m].az);
+    const mdOf = (q: { sec: number; f: number; m: number }) => atFloor(plans[q.sec], q.f + 1).layout.mods[q.m], P = pts.map(q => mdOf(q).p), Z = pts.map(q => base[q.sec] + this.lz(plans[q.sec].bid, plans[q.sec].z0 + q.f) + 1.2), A = pts.map(q => mdOf(q).az);
     const [m, d] = this.aptDate.split('-').map(Number), steps = daySteps(2026, m, d, doc.origin[1], doc.origin[0], 10, 3);
     this.apt = { busy: true, stats: null, plans, pts }; this.renderPanel();
     const t0 = performance.now(); let res: { run: Float32Array; total: Float32Array };
@@ -3411,7 +3431,7 @@ export class Editor {
     const A = this.apt, st = A.stats; if (!st) { this.scene.setFacadeMarks(null); return; }
     const fh = this.store.doc.settings.floorHeight, base = A.plans.map(p => Math.min(...p.ring.map(q => this.scene.H(q[0], q[1]))));
     const list = A.pts.map((q, i) => {
-      const pl = A.plans[q.sec], md = pl.layout.mods[q.m], c = st.cls[i], y = base[q.sec] + this.lz(pl.bid, pl.z0 + q.f);
+      const pl = A.plans[q.sec], md = atFloor(pl, q.f + 1).layout.mods[q.m], c = st.cls[i], y = base[q.sec] + this.lz(pl.bid, pl.z0 + q.f);
       const color = c === 3 ? 0xd6d2c8 : this.aptMode === 'insol' ? [0x3fa66b, 0xb7cf4f, 0xd9534f][c] : st.west[i] === 1 ? 0xd9534f : st.west[i] === 2 ? 0xf29a4a : 0x3fa66b;
       return { a: md.a, b: md.b, y0: y + 0.8, y1: y + fh - 0.6, color };
     });
@@ -3560,6 +3580,12 @@ export class Editor {
       h('span', { class: 'k' }, h('b', {}, `${fmt(perFloor)} ${tr('kvartira')}`), ` · ${fmt(plans.length)} ${tr('seksiya')}`,
         h('span', { class: 'sub' }, (this.normSet() === 'UZ' ? tf('Reja qoidadan: seksiya → hovlidan kirish → zina-lift → qisqa koridor → har kvartiraga eshik, fasadga deraza (modul ${fmt(MOD_W, 1)} m), qorongʻi kvartira yoʻq. Maydon oʻlchami ${size}. Shu son reyestrdagi avtoturargoh talabiga (Toshkentda 10 kvartiraga 7 joy) ham olinadi.', { 'fmt(MOD_W, 1)': fmt(MOD_W, 1), size }) : tf('Reja qoidadan: seksiya → hovlidan kirish → zina-lift → qisqa koridor → har kvartiraga eshik, fasadga deraza (modul ${fmt(MOD_W, 1)} m), qorongʻi kvartira yoʻq. Maydon oʻlchami ${size}. Shu son avtoturargoh hisobiga ham olinadi.', { 'fmt(MOD_W, 1)': fmt(MOD_W, 1), size })))),
       sm.forced ? h('span', { class: 'chip warn', 'data-s': 'review' }, `${fmt(sm.forced)} ${tr('miksdan tashqari')}`) : '')));
+    // 22.12: pogʻonali bino — xonadon joylashmagan qavatlar jim qolmasin (juda tor yoki zina-lift shu qavat konturidan tashqarida)
+    const noApt = plans.flatMap((p, i) => (p.up ?? []).filter(u => !u.layout.apts.length || u.note.core).map(u => ({ b: i + 1, f: u.f1 - u.f0 > 1 ? `${u.f0 + 1}–${u.f1}` : `${u.f1}`, core: !!u.note.core, part: u.layout.apts.length > 0 })));
+    if (noApt.length) body.append(h('div', { class: 'note warn', id: 'aptNoFit' }, ...noApt.map(q => h('div', {}, q.part
+      ? tf('${b}-bino, ${f}-qavat: bir seksiyaning zina va lifti bu qavat konturiga sigʻmadi, oʻsha qismga xonadon joylashmadi.', { b: q.b, f: q.f }) : q.core
+      ? tf('${b}-bino, ${f}-qavat: zina va lift bu qavat konturiga sigʻmadi, xonadon joylashmadi. Torayishni kamaytiring yoki boshqa tomondan toraytiring.', { b: q.b, f: q.f })
+      : tf('${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.', { b: q.b, f: q.f })))));
     // blok → qavat → reja (dizayn: «Kvartiralar A»): genplanda bino, qavat ‹ › , reja eskizi; «Albomda ochish» — toʻliq ekran, tahrir
     let insolAlbum: (() => void) | null = null;
     { if (this.sel && this.sel !== this.planSelSeen && plans.some(p => p.bid === this.sel)) { this.planBid = this.sel; this.planFloor = null; } this.planSelSeen = this.sel;
@@ -3568,13 +3594,13 @@ export class Editor {
       const groups = floorGroups(sel), typ = groups.find(g => g.type === 'typical')?.from ?? 1, fl0 = Math.max(1, Math.min(sel.f1, this.planFloor ?? typ)), ft = floorTypeOf(sel, fl0);
       const name = (pl: SecPlan, i: number) => `${i + 1}-bino · ${useDef(doc.buildings.find(x => x.id === pl.bid)?.use ?? 'turar').name}`;
       const optOf = (pl: SecPlan) => { const bb = doc.buildings.find(x => x.id === pl.bid); return { tr, axCyr: getLang() === 'ru', fh: doc.settings.floorHeight, fh1: bb ? bLevels(doc.settings, bb).fh1 : undefined, ant: bb && hasAntresol(doc.settings, bb) ? area(bb.footprint.map(frame(doc.origin).toLocal)) * ANTRESOL_SHARE : undefined, bal: bb?.bal ?? null }; };
-      const res = floorPlanSvg(sel, { scale: 200, dims: false, title: name(sel, si), floor: fl0, ...optOf(sel), furn: false });
+      const res = floorPlanSvg(sel, { scale: 200, lab: 0.85, dims: false, title: name(sel, si), floor: fl0, ...optOf(sel) });
       const setF = (f: number) => { this.planFloor = Math.max(1, Math.min(sel.f1, f)); this.renderPanel(); };
       const album = (view?: 'reja' | 'olcham' | 'insol' | 'variantlar') => openAlbum({ plans, bid: sel.bid, floor: fl0, view, mix: doc.settings.aptMix, section: bid2 => { const d2 = this.store.doc, fr2 = frame(d2.origin), fh2 = d2.settings.floorHeight, b0 = d2.buildings.find(x => x.id === bid2); if (!b0) return null; const sb = (x: typeof b0) => { const L = bLevels(d2.settings, x); const sp = hasAntresol(d2.settings, x) ? antresolSplit(L.fh1) : null; return { ring: x.footprint.map(fr2.toLocal), h: L.h, z0: L.z0, floors: x.floors, nonRes: x.nonRes, fh: fh2, fh1: L.fh1, ...(sp ? { antLo: sp.lo } : {}) }; }; return { sel: sb(b0), others: d2.buildings.filter(x => x.id !== bid2 && x.floors > 0).map(sb), lat: d2.origin[1] }; }, insol: this.aptInsolView(), runInsol: async () => { await this.runApts(); return this.aptInsolView(); }, fh: doc.settings.floorHeight, size: doc.settings.aptSize ?? 'M', docName: safe(doc.name), name, opt: optOf, download,
-        onSave: (b2, pl) => { const fr = frame(doc.origin), bb = this.store.doc.buildings.find(x => x.id === b2); this.run(() => this.store.dispatch({ type: 'updateBuilding', id: b2, patch: { planEdit: pl && bb ? { key: planKey(this.store.doc, bb), apts: pl.apts.map(a => ({ ring: a.ring.map(fr.toGeo), rooms: a.rooms, ...(a.inner ? { inner: a.inner } : {}) })), rooms: pl.rooms.map(q => ({ ring: q.ring.map(fr.toGeo), kind: q.kind })) } : undefined } })); this.clearApt(); },
+        onSave: (b2, pl) => { const fr = frame(doc.origin), bb = this.store.doc.buildings.find(x => x.id === b2); this.run(() => this.store.dispatch({ type: 'updateBuilding', id: b2, patch: { planEdit: pl && bb ? { key: planKey(this.store.doc, bb), apts: pl.apts.map(a => ({ ring: a.ring.map(fr.toGeo), rooms: a.rooms, ...(a.inner ? { inner: a.inner } : {}) })), rooms: pl.rooms.map(q => ({ ring: q.ring.map(fr.toGeo), kind: q.kind })) } : undefined } })); this.clearApt(); }, fresh: () => planApartments(this.store.doc),
         onClose: (b2, f) => { this.planBid = b2; this.planFloor = f; this.renderPanel(); },
         // 05.11: konstruktiv tizim (devor-pilonli / karkas) — hujjat sozlamasi; oʻzgargach albom qayta ochiladi (toʻr va reja qayta hisoblanadi)
-        onConstruct: (sys, b2, f, v) => { this.run(() => this.store.dispatch({ type: 'setSettings', patch: { construct: sys } })); this.clearApt(); this.planBid = b2; this.planFloor = f; this.renderPanel(); const d3 = this.store.doc, p3 = planApartments(d3); openAlbum({ plans: p3, bid: b2, floor: f, view: v, mix: d3.settings.aptMix, insol: this.aptInsolView(), runInsol: async () => { await this.runApts(); return this.aptInsolView(); }, fh: d3.settings.floorHeight, size: d3.settings.aptSize ?? 'M', docName: safe(d3.name), name, opt: optOf, download, onSave: (b4, pl) => { const fr = frame(d3.origin), bb = this.store.doc.buildings.find(x => x.id === b4); this.run(() => this.store.dispatch({ type: 'updateBuilding', id: b4, patch: { planEdit: pl && bb ? { key: planKey(this.store.doc, bb), apts: pl.apts.map(a => ({ ring: a.ring.map(fr.toGeo), rooms: a.rooms, ...(a.inner ? { inner: a.inner } : {}) })), rooms: pl.rooms.map(q => ({ ring: q.ring.map(fr.toGeo), kind: q.kind })) } : undefined } })); this.clearApt(); }, onClose: (b4, f4) => { this.planBid = b4; this.planFloor = f4; this.renderPanel(); } }); } });
+        onConstruct: (sys, b2, f, v) => { this.run(() => this.store.dispatch({ type: 'setSettings', patch: { construct: sys } })); this.clearApt(); this.planBid = b2; this.planFloor = f; this.renderPanel(); const d3 = this.store.doc, p3 = planApartments(d3); openAlbum({ plans: p3, bid: b2, floor: f, view: v, mix: d3.settings.aptMix, insol: this.aptInsolView(), runInsol: async () => { await this.runApts(); return this.aptInsolView(); }, fh: d3.settings.floorHeight, size: d3.settings.aptSize ?? 'M', docName: safe(d3.name), name, opt: optOf, download, onSave: (b4, pl) => { const fr = frame(d3.origin), bb = this.store.doc.buildings.find(x => x.id === b4); this.run(() => this.store.dispatch({ type: 'updateBuilding', id: b4, patch: { planEdit: pl && bb ? { key: planKey(this.store.doc, bb), apts: pl.apts.map(a => ({ ring: a.ring.map(fr.toGeo), rooms: a.rooms, ...(a.inner ? { inner: a.inner } : {}) })), rooms: pl.rooms.map(q => ({ ring: q.ring.map(fr.toGeo), kind: q.kind })) } : undefined } })); this.clearApt(); }, fresh: () => planApartments(this.store.doc), onClose: (b4, f4) => { this.planBid = b4; this.planFloor = f4; this.renderPanel(); } }); } });
       insolAlbum = () => album('insol');
       const clearEdit = () => { this.run(() => this.store.dispatch({ type: 'updateBuilding', id: sel.bid, patch: { planEdit: undefined } })); this.clearApt(); this.renderPanel(); };
       body.append(h('div', { class: 'glabel' }, h('span', {}, tr('Bino')), h('span', {}, tr('genplanda yoki xaritada bosing'))),
@@ -3892,7 +3918,7 @@ export class Editor {
   private async primePlanChecks(): Promise<void> {
     const doc = this.store.doc; if (this.planRuleCache?.doc === doc) return;
     const fh = doc.settings.floorHeight, plans = planApartments(doc);
-    const items = plans.map(pl => ({ k: checkKey(pl, fh), pl, fh })).filter(x => !hasChecks(x.k));
+    const items = plans.flatMap(p => [p, ...this.upParts(p).map(u => u.pl)]).map(pl => ({ k: checkKey(pl, fh), pl, fh })).filter(x => !hasChecks(x.k));
     if (items.length) {
       this.chkBusy = true;
       try {
@@ -3923,11 +3949,10 @@ export class Editor {
     const fr = frame(doc.origin), proj = doc.buildings.filter(b => b.floors >= 3 && useDef(b.use).res > 0 && !b.gen?.plot && b.use !== 'yakka');   // 02.11: uchastkali past uylar — koʻp kvartirali emas (core/spacing)
     if (!ctx?.osm.buildings.length) return done({ ...base, status: 'na', note: 'Atrof yuklanmagan (Joy va uchastka → «Atrofni yuklash»).' });
     if (!proj.length) return done({ ...base, status: 'na', note: '3 va undan yuqori qavatli turar joy binolari yoʻq.' });
-    const RES = new Set(['apartments', 'residential', 'house', 'detached', 'semidetached_house', 'terrace', 'dormitory', 'bungalow', 'hotel']);
     const rm = new Set(doc.removed ?? []), keep = new Set(doc.keep), inSite = new Set(this.scene.inSite.map(x => x.id));
     const P = proj.map(b => b.footprint.map(fr.toLocal)), cen = P.map(r => centroid(r));
     const near = ctx.osm.buildings.filter(x => !rm.has(x.id) && (!inSite.has(x.id) || keep.has(x.id))).map(x => ({ x, r: x.rings[0].map(fr.toLocal) })).filter(({ r }) => { const c = centroid(r); return cen.some(q => Math.hypot(q[0] - c[0], q[1] - c[1]) < 160); });
-    const useOf = (x: { id: number; kind: string }) => doc.ctxUse?.[String(x.id)] ?? (RES.has(x.kind) ? 'turar' : x.kind === 'yes' || !x.kind ? null : 'noturar');
+    const useOf = (x: { id: number; kind: string }) => ctxUseOf(doc.ctxUse, x);
     const res = near.filter(({ x }) => useOf(x) === 'turar'), unk = near.filter(({ x }) => useOf(x) === null);
     const dmin = (a: XY[], b: XY[]): [number, XY, XY] => { let best: [number, XY, XY] = [Infinity, a[0], b[0]]; const sd = (p: XY, u: XY, v: XY): XY => { const dx = v[0] - u[0], dy = v[1] - u[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / L2)); return [u[0] + dx * t, u[1] + dy * t]; }; for (const [A, B, f] of [[a, b, false], [b, a, true]] as [XY[], XY[], boolean][]) for (const p of A) for (let i = 0; i < B.length; i++) { const q = sd(p, B[i], B[(i + 1) % B.length]), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best[0]) best = f ? [d, q, p] : [d, p, q]; } return best; };
     type Bad = { bid: string; d: number; need: number; seg: [XY, XY]; why: string };
@@ -3935,7 +3960,7 @@ export class Editor {
     // 3+ qavatli atrofdagi turar joy — 2-jadval (spacingIssues bilan bir xil hisob)
     const tall = res.filter(({ x }) => Math.round(x.h / 3) >= 3);
     if (tall.length) {
-      const pseudo = tall.map(({ x }) => ({ id: `osm:${x.id}`, footprint: x.rings[0], floors: Math.max(1, Math.round(x.h / 3)), nonRes: 0, use: 'turar' })) as unknown as Project['buildings'];
+      const pseudo = tall.map(({ x }) => ({ id: `osm:${x.id}`, footprint: x.rings[0], floors: Math.max(1, Math.round(x.h / 3)), nonRes: 0, use: 'turar', ends: Object.fromEntries(x.rings[0].map((_, i) => [i, 'oynali'])) })) as unknown as Project['buildings'];
       const { pairs } = spacingIssues({ ...doc, buildings: [...proj, ...pseudo] });
       for (const p of pairs) {
         const oa = p.a.startsWith('osm:'), ob = p.b.startsWith('osm:'); if (oa === ob || p.kind === 'ustma-ust') continue;
@@ -3945,7 +3970,8 @@ export class Editor {
     }
     // 6-izoh: koʻp qavatli ↔ yakka (past) uy — ≥ koʻp qavatli bino balandligi
     for (const { x, r } of res.filter(({ x }) => Math.round(x.h / 3) < 3)) proj.forEach((b, i) => {
-      const H = bLevels(doc.settings, b).top, [d, a, q] = dmin(P[i], r);
+      const [d, a, q] = dmin(P[i], r), L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, berk = blankAt(P[i], withPN(projNorm(doc), () => blankEnds(doc, b.id)))([a[0] + (q[0] - a[0]) / L * 0.5, a[1] + (q[1] - a[1]) / L * 0.5]);
+      const H = bLevels(doc.settings, b).top * (berk ? 0.5 : 1);   // 22.12: oynasiz uchdan — yarmi (6-izoh)
       if (d < H - 0.5) bad.push({ bid: b.id, d, need: H, seg: [q, a], why: `6-izoh (OSM ${x.id})` });
     });
     const worst = bad.reduce<Bad | null>((w, x) => (!w || x.d / x.need < w.d / w.need ? x : w), null);
@@ -3955,9 +3981,12 @@ export class Editor {
   }
   /** Seksiya rejalari qoidalari (barcha seksiyalar boʻyicha): koridordan kirish, zinalar soni, koridor uzunligi */
   private planRuleCache: { doc: unknown; rules: Result[] } | null = null;
+  /** pogʻonali binoning yuqori qavat rejalari (xonadonlisi) */
+  private upParts(p: SecPlan): { f: number; pl: SecPlan }[] { return (p.up ?? []).filter(u => u.layout.apts.length).map(u => ({ f: u.f0 + 1, pl: atFloor(p, u.f0 + 1) })); }
   private planRules(): Result[] {
     const doc = this.store.doc; if (this.planRuleCache?.doc === doc) return this.planRuleCache.rules;
-    const plans = planApartments(doc), all = plans.map(p => sectionChecks(p, doc.settings.floorHeight));
+    const plans = planApartments(doc), fh = doc.settings.floorHeight, all = plans.map(p => { const cs = sectionChecks(p, fh);   // pogʻonali bino: yuqori qavatda yiqilgan (yoki «koʻrib chiqish») qoida ham shu seksiyaniki, qavati bilan
+      return p.up ? this.upParts(p).reduce((acc, u) => { const c2 = sectionChecks(u.pl, fh); return acc.map(c => { if (c.ok === false) return c; const d = c2.find(x => x.id === c.id && (x.ok === false || x.ok === null && c.ok === true)); return d ? { ...d, value: `${d.value} · ${tf('${n}-qavat', { n: u.f })}` } : c; }); }, cs) : cs; });
     const agg = (id: string): { bad: number; vals: string[]; bids: string[] } => { let bad = 0; const vals: string[] = [], bids: string[] = []; all.forEach((cs, i) => { const c = cs.find(x => x.id === id); if (c && c.ok === false) { bad++; vals.push(`${i + 1}-seksiya: ${c.value}`); bids.push(plans[i].bid); } }); return { bad, vals, bids }; };
     const SHNQ = { doc: 'ShNQ 2.01.02-04', edition: '2004', verified: true };
     const mk = (id: string, chk: string, title: string, source: Result['source'], okNote: string): Result => { const a = agg(chk); return { id, title, source, ...(a.bids.length ? { where: { bids: a.bids } } : {}), status: !plans.length ? 'na' : a.bad ? 'fail' : 'pass', value: plans.length - a.bad, unit: `/ ${plans.length} seksiya`, limit: 'hammasi', note: a.bad ? a.vals.join('; ') : okNote }; };
@@ -7397,10 +7426,10 @@ export class Editor {
         const m = mapOnly(r.svg, r.scale, r.focus); return m ? { ...m, north: rot, legend: r.legend, ...(r.noSrc ? { empty: true, kut: !this.svc.poi } : {}) } : null;
       } } as PlanSrc; }),
     ];
-    const plans = planApartments(d2), picks = aptPicks(plans), picked = new Map(picks.map(p => [`${p.bi}|${p.kind}`, p]));
+    const plans = planApartments(d2), picks = aptPicks(plans), picked = new Map(picks.filter(p => p.kind !== 'upper').map(p => [`${p.bi}|${p.kind}`, p]));
     // 02.11 (egasi: «har qavat rejasi shart emas — tipik va birinchi qavat»): har bino turidan 1-qavat va tipik qavat sukut boʻyicha albomda;
     // qolgan binolar (≤ 12) — materiallarda, oʻchiq
-    const aptItem = (pl: SecPlan, bi: number, gi: number | undefined, first: boolean, on: boolean, members: number[] = [bi]): PlanSrc => {
+    const aptItem = (pl: SecPlan, bi: number, gi: number | undefined, fl: { from: number; to: number } | null, on: boolean, members: number[] = [bi]): PlanSrc => {   // fl — 1-qavat yoki pogʻonali binoning yuqori qavatlari (null — tipik qavat)
       // 29-band (egasi, 25.10): xonadonlar eksplikatsiyasi — alohida jadval, shu reja bilan bitta varaqning oʻng panelida (autolayout `pair`).
       // Chizmadon tahlili (25.10, 1-bosqich): vaziyat sxemasi ham alohida kichik katakda; reja oʻz katagini toʻldiradi —
       // katakka sigʻadigan eng yirik standart masshtabda (GOST 2.302: 1:50, 1:75, 1:100, 1:200…), choʻzilmaydi.
@@ -7408,7 +7437,7 @@ export class Editor {
       const sheet = () => { const doc = this.store.doc; if (memo?.doc === doc) return memo.a; const ps = planApartments(doc), i = ps.findIndex(x => x.bid === pl.bid);
         const a = i < 0 ? null : aptSheet(doc, ps, i, gi, 'rang', tr, pl2 => { const bb = doc.buildings.find(x => x.id === pl2.bid); return { tr, fh: doc.settings.floorHeight, fh1: bb ? bLevels(doc.settings, bb).fh1 : undefined, ant: bb && hasAntresol(doc.settings, bb) ? area(bb.footprint.map(frame(doc.origin).toLocal)) * ANTRESOL_SHARE : undefined, bal: doc.buildings.find(b => b.id === pl2.bid)?.bal ?? null }; });
         memo = { doc, a }; return a; };
-      const sfx = first ? ':1' : '', nm = first ? ` · ${tr('1-qavat')}` : '';
+      const sfx = fl ? `:${fl.from}` : '', nm = fl ? ` · ${tr(groupName(fl))}` : '';
       // 19.11: bir xil reja bir nechta binoda — bitta varaq, sarlavhada hamma binolar («1, 3, 5-binolar»)
       const who = members.length > 1 ? `${members.map(i => i + 1).join(', ')}-${tr('binolar')}` : `${bi + 1}-${tr('bino')}`;
       return { id: `p:apt:${pl.bid}${sfx}`, name: `Kvartirografiya · ${who}${nm}`, on, get: (fit) => {
@@ -7427,8 +7456,9 @@ export class Editor {
     plans.slice(0, 12).forEach((pl, bi) => {
       const f = picked.get(`${bi}|first`), t = picked.get(`${bi}|typical`);
       // 05.12 (egasi): seksiya qavat rejalari albomga sukut boʻyicha qoʻyilmaydi (23 varaqdan 12 tasi edi) — materiallarda bor, yoqiladi
-      if (f) out.push(aptItem(pl, bi, f.gi, true, false, f.members));
-      out.push(aptItem(pl, bi, t?.gi, false, false, (t ?? f)?.members));   // tipik qavat (1 qavatli boʻlsa — faqat 1-qavat)
+      if (f) out.push(aptItem(pl, bi, f.gi, { from: 1, to: 1 }, false, f.members));
+      out.push(aptItem(pl, bi, t?.gi, null, false, (t ?? f)?.members));   // tipik qavat (1 qavatli boʻlsa — faqat 1-qavat)
+      if (pl.up) { const gs = floorGroups(pl); for (const u of picks) if (u.bi === bi && u.kind === 'upper') out.push(aptItem(pl, bi, u.gi, gs[u.gi], false, u.members)); }   // 22.12: pogʻonali bino — yuqori qavatlar
     });
     // 05.12 (egasi): daha boʻyicha kvartirografiya — shu dahadagi barcha seksiyalar tipik qavati, kvartiralar faqat xonalar soni rangida (1–5, studiya);
     // sukut boʻyicha albomda (seksiya qavat rejalari esa oʻchiq)

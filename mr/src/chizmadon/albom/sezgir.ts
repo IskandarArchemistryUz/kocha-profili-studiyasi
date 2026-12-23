@@ -2,7 +2,7 @@
  * Albom (TIA) sahifasi «Sezgirlik va SWOT» — jonli loyiha hisobidan (17.12, albom kanvasi R13Sezgir dan).
  * Chapda iqtisodiy zaxira (klassik jadval) va hisoblanmagan tahlillar; markazda katta chizma — Labning oʻz «Cheklovlar rejasi»;
  * oʻngda foyda ÷ tushum jadvali (diverging: foyda koʻk, zarar qizil, nolda kulrang, ikki tomon bir masshtabda; qalin chiziq — zarar chegarasi,
- * ramka — hozirgi hisob), rang kaliti va sotuv / zararsizlik narxi chizigʻi; pastda SWOT 2 × 2 (Lab qoidalari, `swot()`).
+ * ramka — hozirgi hisob), rang kaliti va sotuv / zararsizlik narxi chizigʻi; pastda SWOT 2 × 2 (Lab qoidalari, `swot()`; boʻsh kvadrant chiqmaydi).
  * Hisoblar — Lab `sensitivity()` va `feasibility()`; bu yerda faqat chiziladi.
  */
 import type { Feas } from '../../core/feas';
@@ -153,26 +153,38 @@ export function sezPage(Z: SezIn, tr: Tr): string {
   const SY = Math.max(MH + 28, ry + (PL ? 96 : 0)), qw = (PW - MX - 28) / 2, NAME: Record<string, string> = { S: tr('Kuchli tomonlar'), W: tr('Zaif tomonlar'), O: tr('Imkoniyatlar'), T: tr('Tahdidlar') };
   if (Z.swot) {
     const by = (k: string) => Z.swot!.find(q => q.k === k)?.items ?? [];
-    // sahifaga sigʻadigan eng koʻp band soni (5 → 2) va har band qatori (2 → 1)
+    // 22.12 (egasi): boʻsh kvadrant «0» bilan chiqmaydi — qatordagi qoʻshnisi butun kenglikni oladi, bandlari ikki ustunda; qator boʻsh boʻlsa — qator ham yoʻq
+    const rows = ([['S', 'W'], ['O', 'T']] as const).map(r => r.filter(k => by(k).length)).filter(r => r.length);
+    /** qator kvadrantlari: oʻrni, eni va ustunlari (har ustunda koʻpi bilan n band) */
+    const quads = (r: readonly string[], n: number) => r.map((k, i) => { const items = by(k), wide = r.length === 1, h = wide ? Math.min(n, Math.ceil(items.length / 2)) : n;
+      return { k, items, x: MX + i * (qw + 28), w: wide ? PW - MX : qw, cols: wide ? [items.slice(0, h), items.slice(h, 2 * h)] : [items.slice(0, h)] }; });
+    const more = (q: { items: string[]; cols: string[][] }) => q.items.length - q.cols.reduce((t, c) => t + c.length, 0);
     const cut = (t: string, ml: number) => { const ls = wrap(t, qw, 10); return ls.length > ml ? [...ls.slice(0, ml - 1), ls[ml - 1].replace(/\s*\S*$/, '') + '…'] : ls; };
-    const heights = (n: number, ml: number) => [0, 1].map(row => Math.max(...[0, 1].map(c => { const items = by((['S', 'W', 'O', 'T'] as const)[row * 2 + c]);
-      return 22 + items.slice(0, n).reduce((t, it) => t + cut(it, ml).length * 13 + 8, 0) + (items.length > n ? 16 : 0); })));
-    let N = 5, ML = 2, rowsH = heights(N, ML);
-    // ikki qatorli band maʼnoni saqlaydi (masalan «Konservatsiya»): avval band soni kamayadi, keyin qatorlar; pastki hoshiyaga 8 gacha kirishi mumkin
-    for (const [n, ml] of [[5, 2], [4, 2], [3, 2], [5, 1], [4, 1], [3, 1], [2, 1]] as const) { N = n; ML = ml; rowsH = heights(n, ml); if (SY + rowsH[0] + 12 + rowsH[1] <= PH + 8) break; }
-    (['S', 'W', 'O', 'T'] as const).forEach((k, i) => {
-      const x = MX + (i % 2) * (qw + 28), row = Math.floor(i / 2), y = SY + (row ? rowsH[0] + 12 : 0), items = by(k);
-      o.push(tx(x, y + 11, NAME[k], { fs: 11, w: 600 }) + tx(x + qw, y + 11, String(items.length), { fs: 10, c: MUT, a: 'end' }) + `<line x1="${n2(x)}" y1="${n2(y + 17)}" x2="${n2(x + qw)}" y2="${n2(y + 17)}" stroke="${INK}" stroke-width=".8"/>`);
-      let yy = y + 17;
-      for (const t of items.slice(0, N)) {
-        const ls = cut(t, ML);
-        ls.forEach((l, j) => o.push(tx(x, yy + 14 + j * 13, l, { fs: 10 })));
-        yy += ls.length * 13 + 8;
-        o.push(`<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(x + qw)}" y2="${n2(yy)}" stroke="#e3e3de" stroke-width=".7"/>`);
-      }
-      if (!items.length) o.push(tx(x, yy + 14, tr('Hisoblangan tahlillardan chiqmadi.'), { fs: 10, c: MUT }));
-      if (items.length > N) o.push(tx(x, yy + 13, tf(tr('va yana ${n} ta'), { n: items.length - N }), { fs: 9.5, c: MUT }));
-    });
+    const heights = (ns: number[], ml: number) => rows.map((r, i) => Math.max(...quads(r, ns[i]).map(q => 22 + Math.max(...q.cols.map(c => c.reduce((t, it) => t + cut(it, ml).length * 13 + 8, 0))) + (more(q) ? 16 : 0))));
+    // har qatorga alohida band soni (6 → 2): eng koʻp band koʻrinadigan taqsimot, teng boʻlsa — tekisrogʻi. Ikki qatorli band maʼnoni saqlaydi (masalan
+    // «Konservatsiya»): avval bandlar 3, keyin 2 tagacha kamayadi («va yana N ta»), eng oxirida har biri bitta qatorga qisqaradi; pastki hoshiyaga 8 gacha kirishi mumkin
+    const hid = (ns: number[]) => rows.reduce((t, r, i) => t + quads(r, ns[i]).reduce((v, q) => v + more(q), 0), 0), far = (ns: number[]) => Math.max(...ns) - Math.min(...ns);
+    const sets = (lo: number) => { const a = [6, 5, 4, 3, 2].filter(n => n >= lo); return a.flatMap(x => a.map(y => [x, y])).sort((p, q) => hid(p) - hid(q) || far(p) - far(q)); };
+    let NS = [2, 2], ML = 1, rowsH = heights(NS, ML);
+    for (const { ns, ml } of [...[3, 2].flatMap(lo => sets(lo).map(ns => ({ ns, ml: 2 }))), ...sets(2).map(ns => ({ ns, ml: 1 }))]) {
+      const h = heights(ns, ml); if (SY + h.reduce((t, v) => t + v + 12, -12) <= PH + 8) { NS = ns; ML = ml; rowsH = h; break; }
+    }
+    rows.forEach((r, row) => quads(r, NS[row]).forEach(q => {
+      const y = SY + (row ? rowsH[0] + 12 : 0);
+      o.push(tx(q.x, y + 11, NAME[q.k], { fs: 11, w: 600 }) + tx(q.x + q.w, y + 11, String(q.items.length), { fs: 10, c: MUT, a: 'end' }) + `<line x1="${n2(q.x)}" y1="${n2(y + 17)}" x2="${n2(q.x + q.w)}" y2="${n2(y + 17)}" stroke="${INK}" stroke-width=".8"/>`);
+      let past = y + 17;
+      q.cols.forEach((c, j) => {
+        const x = q.x + j * (qw + 28); let yy = y + 17;
+        for (const t of c) {
+          const ls = cut(t, ML);
+          ls.forEach((l, i) => o.push(tx(x, yy + 14 + i * 13, l, { fs: 10 })));
+          yy += ls.length * 13 + 8;
+          o.push(`<line x1="${n2(x)}" y1="${n2(yy)}" x2="${n2(x + qw)}" y2="${n2(yy)}" stroke="#e3e3de" stroke-width=".7"/>`);
+        }
+        past = Math.max(past, yy);
+      });
+      if (more(q)) o.push(tx(q.x, past + 13, tf(tr('va yana ${n} ta'), { n: more(q) }), { fs: 9.5, c: MUT }));
+    }));
   }
   return `<g font-family="Archivo, Arial, sans-serif">${o.join('')}</g>`;
 }

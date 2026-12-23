@@ -22,11 +22,12 @@ test('Chizmadon: katak paneli — almashtirish, oʻchirish (tugma va Delete), «
   await expect(bar).toBeVisible();
   if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/ch_slot_panel_1024.png` });
   await page.waitForTimeout(400);
-  const box2 = (await page.locator('.ch-body [data-sel]').first().boundingBox())!;
-  // panel katakning ustida (oʻng chetiga tekislangan)
-  const bb = (await bar.boundingBox())!;
-  expect(Math.abs(bb.x - box2.x)).toBeLessThan(8);
-  expect(bb.y + bb.height).toBeLessThanOrEqual(box2.y + 6);
+  // panel katakning ustida (oʻng chetiga tekislangan). 22.12: orqadagi yangilanish panelni qayta yaratadi — oʻlchov paytida almashsa, qayta oʻlchanadi (6 tadan 2 tasi yiqilardi)
+  await expect(async () => {
+    const box2 = (await page.locator('.ch-body [data-sel]').first().boundingBox())!, bb = (await bar.boundingBox())!;
+    expect(Math.abs(bb.x - box2.x)).toBeLessThan(8);
+    expect(bb.y + bb.height).toBeLessThanOrEqual(box2.y + 6);
+  }).toPass({ timeout: 10_000 });
   // almashtirish menyusi: mos materiallar
   await page.click('#chSlotSwap');
   const menu = page.locator('#chSlotPick');

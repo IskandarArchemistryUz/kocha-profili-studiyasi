@@ -331,8 +331,11 @@ export function snapMarks(g: StructGrid, ring: XY[], U: XY): number[] {
 
 const f1 = (v: number) => v.toFixed(1).replace('.', ',');
 /** T1–T7 (hujjat 5-boʻlim) va 8-jadval ogohlantirishlari — PlanCheck koʻrinishida */
-export function gridChecks(g: StructGrid, plan: RulePlan, mods: FacadeMod[], floors: number): PlanCheck[] {
-  return pnUA() ? uaGridChecks(gridChecksUZ(g, plan, mods, floors), g, floors) : gridChecksUZ(g, plan, mods, floors);
+export function gridChecks(g: StructGrid, plan: RulePlan, mods: FacadeMod[], floors: number, pog = false): PlanCheck[] {
+  const cs = pnUA() ? uaGridChecks(gridChecksUZ(g, plan, mods, floors), g, floors) : gridChecksUZ(g, plan, mods, floors);
+  // 22.12: pogʻona qavati (pog) — toʻr asosiy qavatniki. Ichkariga surilgan fasad va unga moslashgan devor oʻqdan tashqarida turadi, zinasi yetib
+  // chiqmagan boʻlma esa shu qavatda kvartirasiz: ikkalasi ham xato emas, konstruktor koʻrib chiqadigan joy
+  return pog ? cs.map(c => (c.ok === false && (c.id === 'ax-T1' || c.id === 'ax-T4b') ? { ...c, ok: null } : c)) : cs;
 }
 /** UA: geometrik tekshiruvlar (T1–T3, T5min, T6) — manbasi AMALIYOT; seysmik chegaralar — ДБН В.1.1-12:2025, Г ilova; ShNQ 2.01.06-25 belgilari olinadi */
 function uaGridChecks(cs: PlanCheck[], g: StructGrid, floors: number): PlanCheck[] {

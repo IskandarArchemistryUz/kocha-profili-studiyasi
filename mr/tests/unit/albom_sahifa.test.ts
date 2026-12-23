@@ -22,7 +22,7 @@ import { projectEstimate, feasQuantities, stageGfa, CLASS0 } from '../../src/cor
 import { feasibility } from '../../src/core/feas';
 import { cashflow } from '../../src/core/cashflow';
 import { sensitivity } from '../../src/core/sensitivity';
-import { swot, SWOT_Q, type SwotFacts } from '../../src/core/swot';
+import { swot, SWOT_NAME, SWOT_Q, type SwotFacts } from '../../src/core/swot';
 import { swotText } from '../../src/core/swotsheet';
 import { stageSums } from '../../src/core/stagesheet';
 import { albomPlans, type AlbomIn } from '../../src/chizmadon/albom';
@@ -151,7 +151,8 @@ describe('albom: yangi uslubdagi TIA sahifalari', () => {
       if (A.fl.stages.length > 1) for (const s of A.fl.stages) expect(pul).toContain(`${s.st}-navbat`);
       for (const t of ['Moliyaviy natija', 'Mablagʻ ehtiyoji', 'Taxminlar', 'Yillik pul oqimi']) expect(pul).toContain(t);
       const sez = pg('p:page:a:sezgir');
-      for (const t of ['Iqtisodiy zaxira', 'Foyda tushumga nisbatan', 'Kuchli tomonlar', 'Tahdidlar']) expect(sez).toContain(t);
+      for (const t of ['Iqtisodiy zaxira', 'Foyda tushumga nisbatan']) expect(sez).toContain(t);
+      for (const q of A.swot!) expect(sez.includes(SWOT_NAME[q.k]), `${q.k}: ${q.items.length} ta band — boʻsh kvadrant sarlavhasi chiqmaydi (22.12)`).toBe(q.items.length > 0);
       const kor = pg('p:page:a:tik'), v = (n: string) => tep.find(r => r.name === n)?.v as number;
       for (const t of ['Hudud balansi', 'Qurilish', 'Turar joy va aholi', 'Ijtimoiy, yashil, transport']) expect(kor).toContain(t);
       expect(kor).toContain(`>${num(v('Aholi'))}<`);
@@ -350,10 +351,10 @@ describe('albom: ruscha matn (22.12, egasi loyihasida topilgan)', () => {
   beforeAll(async () => { (globalThis as unknown as { document?: unknown }).document ??= { documentElement: {} }; await setLang('ru'); });
   afterAll(() => setLang('en'));   // node da sukut til — qolgan sinovlar shunga tayanadi
   it('muqova koʻrsatkichlari qisqarmaydi va ustma-ust tushmaydi', () => {
-    const tep = ([['Uchastka maydoni', 69.22], ['Binolar (seksiyalar) soni', 183], ['Umumiy qavatlar maydoni (GFA, yer usti)', 644250], ['Kvartiralar soni', 6985], ['Aholi', 14807]] as const).map(([name, v]) => ({ name, v }));
+    const tep = ([['Uchastka maydoni', 48.36], ['Binolar (seksiyalar) soni', 152], ['Umumiy qavatlar maydoni (GFA, yer usti)', 512640], ['Kvartiralar soni', 5480], ['Aholi', 12360]] as const).map(([name, v]) => ({ name, v }));
     const s = muqBlock({ name: 'Новый проект', site: [], blds: [], tep } as never, { proj: 'Новый проект', lvl: 'tia', toc: [{ n: 2, t: 'Краткие выводы' }] } as never, 700, ru);
     const T = [...s.matchAll(/<text x="([\d.]+)" y="126"[^>]*>([^<]*)</g)].map(m => ({ x: Number(m[1]), t: m[2] }));
-    expect(T.map(q => q.t.replace(/\u00a0/g, ' '))).toEqual(['69,22 га', '183 шт.', '644 250 m²', '6 985', '14 807 чел.']);
+    expect(T.map(q => q.t.replace(/\u00a0/g, ' '))).toEqual(['48,36 га', '152 шт.', '512 640 m²', '5 480', '12 360 чел.']);
     T.forEach((q, i) => expect(q.x + tw(q.t, 24) * 1.04, q.t).toBeLessThanOrEqual((T[i + 1]?.x ?? 1614) + 0.5));
   });
   it('raqam va birligi bir qatorda qoladi (lotin va kirill)', () => {

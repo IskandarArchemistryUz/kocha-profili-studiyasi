@@ -5,7 +5,7 @@
  * Birlik — metr (mahalliy, shimol tepada); 1 m = 1 mm boʻlganda masshtab 1:1000.
  */
 import type { XY } from './geo';
-import type { SecPlan } from './apartments';
+import { atFloor, typicalFloor, type SecPlan } from './apartments';
 import { APT_FILL } from './floorplan';
 
 export const STUDIO_FILL = '#fbe8b6', BIG_FILL = '#b8a6d9', CORE_FILL = '#dcd8d0';
@@ -29,8 +29,9 @@ export function blockAptSvg(plans: SecPlan[], block: XY[] | null, tr: (s: string
   const P = (q: XY) => `${n(q[0])} ${n(-q[1])}`, path = (r: XY[]) => `M${r.map(P).join('L')}Z`;
   const o: string[] = [], counts: Record<string, number> = {};
   if (block) o.push(`<path d="${path(block)}" fill="none" stroke="#9a978f" stroke-width="0.5" stroke-dasharray="2 1.2"/>`);
-  for (const sp of plans) {
-    const pl = sp.layout.plan;
+  for (const p0 of plans) {
+    const sp = atFloor(p0, typicalFloor(p0)), pl = sp.layout.plan;   // 22.12: pogʻonali binoda — tipik qavatning oʻz rejasi
+    if (sp.ring !== p0.ring) o.push(`<path d="${path(p0.ring)}" fill="none" stroke="#9a978f" stroke-width="0.25"/>`);
     o.push(`<path d="${path(sp.ring)}" fill="#ffffff" stroke="none"/>`);
     if (pl) {
       for (const r of [...pl.mop, ...pl.stairs, ...pl.lifts, ...pl.rest]) if (r.length >= 3) o.push(`<path d="${path(r)}" fill="${CORE_FILL}" stroke="#ffffff" stroke-width="0.15"/>`);
