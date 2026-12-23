@@ -41,3 +41,23 @@ test('eski UA loyihasi: avvalgidek ochiladi, «DBN ga oʻtish» bir bosishda', a
   await expect(page.locator('#normBadge')).toHaveAttribute('data-set', 'UA');
   await expect(page.locator('#uaOffer')).toHaveCount(0);
 });
+
+/** 22.12.2026 (egasi, DBN 2-toʻplam): olovbardoshlik darajasi tugmasi yongʻin masofasi tekshiruvini oʻzgartiradi — 15.2-jadval */
+test('UA loyihasi: olovbardoshlik darajasi tanlansa, yongʻin masofasi shu daraja boʻyicha tekshiriladi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route(/^(?!http:\/\/127\.0\.0\.1)(?=.*(?:overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws|cartocdn|tile))/, r => r.fulfill({ status: 404, body: '' }));
+  const raw = JSON.parse(fs.readFileSync(F, 'utf8')); (raw.project ?? raw).settings.normSet = 'UA';
+  await page.goto('./');
+  await page.setInputFiles('#file', { name: 'ua.archemistry.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(raw)) });
+  await page.waitForFunction(() => !!(window as any).__mr?.last?.d?.gfa, undefined, { timeout: 60_000 });
+  await page.click('#kMore'); await page.locator('.drawer #regSet > summary').click();
+  const rule = page.locator('.drawer [data-rule="ua-fire-152"]');
+  await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'pass'); await expect(rule).toContainText('≥ 6 m');
+  await expect(page.locator('#fireLowSeg button')).toHaveText(['I, II', 'III', 'IIIа–V']);
+  await page.click('#fireLowSeg [data-fc="2"]');   // IIIа–V: qatorlar orasi 10 m, talab 15 m
+  await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'fail'); await expect(rule).toContainText('≥ 15 m');
+  await rule.locator('.li').click(); await expect(rule.locator('.rnote')).toContainText('Eng tor joy: 10 m, talab 15 m.');
+  if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/ua_yongin152.png` });
+  await page.click('#fireLowSeg [data-fc="1"]');   // III: 8 m — 10 m yetadi
+  await expect(rule.locator('.chip')).toHaveAttribute('data-s', 'pass'); await expect(rule).toContainText('≥ 8 m');
+});
