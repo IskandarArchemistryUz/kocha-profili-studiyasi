@@ -10993,5 +10993,14 @@
 "Kirish yoʻli: ${l} m, eni 5,5 m (ShNQ 2.07.06-24, 106-band); chiqish kvartal burchagidan ${f} m — chorraha boʻlsa kamida 20 m kerak (ShNQ 2.07.01-23, 414-band), qirra bunga yetmaydi": "Кіру жолы: ${l} м, ені 5,5 м (ShNQ 2.07.06-24, 106-тармақ); шығу квартал бұрышынан ${f} м — қиылыста кемінде 20 м керек (ShNQ 2.07.01-23, 414-тармақ), қабырға ұзындығы жетпейді",
 "Garaj rejasi chiqmadi: rampa va joylar bu konturga sigʻmaydi, avvalgi reja oʻzgarmadi": "Гараж жоспары шықпады: пандус пен орындар бұл контурға сыймайды, алдыңғы жоспар өзгерген жоқ",
 "Avtoturargoh olib tashlandi": "Автотұрақ жойылды",
-"Avtoturargoh (${kind}): ${n} joy — ${lv} sath × ${per} joy (${M}, ${W} × ${Lm} m, boʻlak ${Am} m; tipik sath: rampa ${r}, zina-lift tuguni ${c}, yongʻin boʻlmasi ${o} (≤ 3000 m²), eng uzoq joydan zinagacha ${e} m yoʻlak boʻylab (≤ 40 m, 1081-band))": "Автотұрақ (${kind}): ${n} орын — ${lv} деңгей × ${per} орын (${M}, ${W} × ${Lm} м, өту жолы ${Am} м; типтік деңгей: пандус ${r}, баспалдақ-лифт торабы ${c}, өрт бөлігі ${o} (≤ 3000 м²), ең алыс орыннан баспалдаққа дейін ${e} м (≤ 40 м, 1081-тармақ))"
+"Avtoturargoh (${kind}): ${n} joy — ${lv} sath × ${per} joy (${M}, ${W} × ${Lm} m, boʻlak ${Am} m; tipik sath: rampa ${r}, zina-lift tuguni ${c}, yongʻin boʻlmasi ${o} (≤ 3000 m²), eng uzoq joydan zinagacha ${e} m yoʻlak boʻylab (≤ 40 m, 1081-band))": "Автотұрақ (${kind}): ${n} орын — ${lv} деңгей × ${per} орын (${M}, ${W} × ${Lm} м, өту жолы ${Am} м; типтік деңгей: пандус ${r}, баспалдақ-лифт торабы ${c}, өрт бөлігі ${o} (≤ 3000 м²), ең алыс орыннан баспалдаққа дейін ${e} м (≤ 40 м, 1081-тармақ))",
+"15.2-jadval: I–II daraja — 6 m, III — 8 m, IIIа–V — 15 m (boshqa darajadagi bino bilan 10 m).": "15.2-кесте: I–II дәреже — 6 м, III — 8 м, IIIа–V — 15 м (басқа дәрежелі ғимаратқа дейін 10 м).",
+"Binolarning olovbardoshlik darajasi loyihada yoʻq, I–II deb olindi (TEKSHIRILMAGAN).": "Ғимараттардың отқа төзімділік дәрежесі жобада жоқ, I–II деп алынды (ТЕКСЕРІЛМЕГЕН).",
+"Past uylar darajasi tanlanmagan, I–II deb olindi (TEKSHIRILMAGAN).": "Аз қабатты үйлердің дәрежесі таңдалмаған, I–II деп алынды (ТЕКСЕРІЛМЕГЕН).",
+"Past uylar: ${c} daraja (sozlamada).": "Аз қабатты үйлер: ${c} дәреже (баптаудан).",
+"Koʻp qavatli binolar I–II deb olindi.": "Көпқабатты ғимараттар I–II деп алынды.",
+"Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Шатырлы төбенің жабыны жанғыш болса немесе үй V дәрежелі әрі екі қабатты болса, қашықтық 20 % артады (5-ескертпе).",
+"I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "I–II дәрежеде 6 м-ден аз қашықтыққа биігірек ғимараттың қабырғасы өртке қарсы болғанда ғана рұқсат етіледі (6-ескертпе).",
+"III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "III дәрежеде қашықтықты 6,4 м-ге дейін тек терезесіз қабырғалар арасында азайтуға болады (3-ескертпе).",
+"Eng tor joy: ${a} m, talab ${b} m.": "Ең тар жер: ${a} м, талап ${b} м."
 }
