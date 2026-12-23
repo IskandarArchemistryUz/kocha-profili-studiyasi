@@ -11027,5 +11027,12 @@
 "Noturar yerda": "Qeyri-yaşayış torpağında",
 "Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Yaşayış / qeyri-yaşayış: ${a} binada kadastrdan (${d}), ${b} binada xəritə məlumatına görə.",
 "Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Yaşayış və qeyri-yaşayış torpağını ayırmaq üçün kadastr sahələrini yükləyin (1-ci addım).",
-"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} bina kadastrda qeyri-yaşayış torpağındadır: ev təsərrüfatı və xərcə daxil edilməyib. Orada yaşayan varsa, daha ≈ ${m} ev təsərrüfatı — yerində yoxlayın."
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} bina kadastrda qeyri-yaşayış torpağındadır: ev təsərrüfatı və xərcə daxil edilməyib. Orada yaşayan varsa, daha ≈ ${m} ev təsərrüfatı — yerində yoxlayın.",
+"Hududni belgilash": "Ərazini qeyd et",
+"Baland uy": "Çoxmərtəbəli",
+"Kontur chizish": "Kontur çək",
+"Yordamchi qurilma": "Yardımçı tikililər",
+"Hudud belgilandi": "Ərazi qeyd edildi",
+"Mahalla: bir qavatli hovli uylar, tomning har ≈ ${n} m² iga bir xonadon.": "Məhəllə: birmərtəbəli həyət evləri, damın hər ≈ ${n} m²-nə bir ailə.",
+"Konturni binolar atrofida chizing: belgingiz kadastr va qavat taxminidan ustun turadi. Xaritada yoʻq yangi blok ham shu tarzda qoʻshiladi.": "Binaları konturla əhatə edin: sizin qeydiniz kadastr və təxmini mərtəbə sayından üstündür. Xəritədə olmayan yeni bina da belə əlavə olunur."
 }

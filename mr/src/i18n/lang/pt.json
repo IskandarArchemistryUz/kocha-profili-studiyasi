@@ -11027,5 +11027,12 @@
 "Noturar yerda": "Em terreno não residencial",
 "Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Residencial / não: cadastro (${d}) em ${a} edifícios, dados do mapa em ${b}.",
 "Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Carregue as parcelas do cadastro (passo 1) para separar terreno residencial e não residencial.",
-"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} edifícios estão em terreno não residencial no cadastro: ficam fora dos agregados e custos. Se houver moradores, são mais ≈ ${m} agregados — confirme no local."
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} edifícios estão em terreno não residencial no cadastro: ficam fora dos agregados e custos. Se houver moradores, são mais ≈ ${m} agregados — confirme no local.",
+"Hududni belgilash": "Marcar uma área",
+"Baland uy": "Prédio",
+"Kontur chizish": "Desenhar contorno",
+"Yordamchi qurilma": "Anexos",
+"Hudud belgilandi": "Área marcada",
+"Mahalla: bir qavatli hovli uylar, tomning har ≈ ${n} m² iga bir xonadon.": "Mahalla: casas térreas com pátio, um agregado familiar por cada ≈ ${n} m² de telhado.",
+"Konturni binolar atrofida chizing: belgingiz kadastr va qavat taxminidan ustun turadi. Xaritada yoʻq yangi blok ham shu tarzda qoʻshiladi.": "Contorne os edifícios: a sua marcação prevalece sobre o cadastro e o número de pisos estimado. Um bloco novo que não está no mapa é adicionado da mesma forma."
 }

@@ -11027,5 +11027,12 @@
 "Noturar yerda": "Sur sol non résidentiel",
 "Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Résidentiel ou non : cadastre (${d}) pour ${a} bâtiments, données de la carte pour ${b}.",
 "Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Chargez les parcelles cadastrales (étape 1) pour distinguer sol résidentiel et non résidentiel.",
-"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} bâtiments sont sur un sol non résidentiel au cadastre : exclus des ménages et des coûts. S’ils sont habités, ≈ ${m} ménages de plus — à vérifier sur place."
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} bâtiments sont sur un sol non résidentiel au cadastre : exclus des ménages et des coûts. S’ils sont habités, ≈ ${m} ménages de plus — à vérifier sur place.",
+"Hududni belgilash": "Marquer une zone",
+"Baland uy": "Immeuble",
+"Kontur chizish": "Tracer le contour",
+"Yordamchi qurilma": "Dépendances",
+"Hudud belgilandi": "Zone marquée",
+"Mahalla: bir qavatli hovli uylar, tomning har ≈ ${n} m² iga bir xonadon.": "Mahalla : maisons à cour de plain-pied, un ménage pour ≈ ${n} m² de toiture.",
+"Konturni binolar atrofida chizing: belgingiz kadastr va qavat taxminidan ustun turadi. Xaritada yoʻq yangi blok ham shu tarzda qoʻshiladi.": "Entourez les bâtiments d’un contour : votre marque prime sur le cadastre et sur le nombre d’étages estimé. Un immeuble neuf absent de la carte s’ajoute de la même façon."
 }

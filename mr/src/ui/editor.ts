@@ -11,7 +11,7 @@ import polygonClipping from 'polygon-clipping';
 import { repairGen } from '../core/normfix';
 import { langMenu } from './langmenu';
 import { bLevels, levelZ, floorAt, groundH, antresolSplit, hasAntresol, ANTRESOL_SHARE, ANTRESOL_MIN_H } from '../core/levels';
-import type { LngLat, Project, Garage, Street, SiteSection } from '../core/doc';
+import type { LngLat, Project, Garage, Street, SiteSection, DemoMark } from '../core/doc';
 import { Store } from '../core/store';
 import { CommandError, apply as applyCmd } from '../core/commands';
 import { frame, type XY } from '../core/geo';
@@ -152,7 +152,7 @@ import { blockShape, checkBlock, isPodium, jointOpt } from '../core/seysmik';
 import { toDxf } from '../core/dxf';
 import { toDxfFull } from '../core/dxffull';
 import { toIfc } from '../core/ifc';
-import { compensation, parseMonitoring, priceSourceText, MONITORING_URL, type CompParams, type CompResult, type DemoBuilding, type DemoKad } from '../core/compensation';
+import { compensation, applyMarks, parseMonitoring, priceSourceText, MONITORING_URL, TOM_XONADON, KOP_SUKUT, type CompParams, type CompResult, type DemoBuilding, type DemoKad, type MarkTuri } from '../core/compensation';
 import { tepRows, buildingRows, BUILDING_HEAD } from '../core/tep';
 import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
@@ -330,6 +330,9 @@ const REN_IC = '<path d="M4 9h3l2-3h6l2 3h3v10H4zM12 11a3 3 0 1 0 0 6a3 3 0 1 0 
 /** 11.12: «Mavjud koʻchalar» kartasining bitta qatori — bir nomli OSM yoʻllari birlashtiriladi */
 type MkRow = { key: number; ids: number[]; name: string; cls: string; len: number; lines: XY[][]; st: 'keep' | 'del' | null; grp?: 'foot' | 'service' };
 const MK_FOOT = /^(footway|path|pedestrian|steps|cycleway|track|bridleway|corridor)$/;
+
+/** 23.12: «Koʻchirish»da qoʻlda belgilangan konturlar rangi (xaritada va roʻyxatda) */
+const MARK_RANG: Record<MarkTuri, number> = { mahalla: 0x2e8b57, kop: 0xb0303a, noturar: 0x6f6f6f };
 
 export class Editor {
   readonly store: Store;
@@ -6396,10 +6399,9 @@ export class Editor {
   }
 
   private demolition(): { all: number; kept: number; gone: number; foot: number; floorArea: number } {
-    const doc = this.store.doc, list = this.scene.inSite;
-    const keep = new Set(doc.keep); let foot = 0, fa = 0, gone = 0;
-    for (const x of list) if (!keep.has(x.id)) { gone++; let a = 0; const r = x.rings[0]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; a = Math.abs(a) / 2; foot += a; fa += a * Math.max(1, Math.round(x.h / 3.2)); }
-    return { all: list.length, kept: list.length - gone, gone, foot, floorArea: fa };
+    const keep = new Set(this.store.doc.keep), gone = this.demoList(), kept = this.scene.inSite.filter(x => keep.has(x.id)).length;
+    let foot = 0, fa = 0; for (const b of gone) { foot += b.area; fa += b.area * Math.max(1, Math.round(b.h / 3.2)); }
+    return { all: kept + gone.length, kept, gone: gone.length, foot, floorArea: fa };
   }
 
   /** Birlik nomi: K-2 (butun kvartal) yoki K-2.3 (parsel) */
@@ -6620,8 +6622,11 @@ export class Editor {
     return rings => kdDemo(C.at(centroid(rings[0])));
   }
   private demoList(): DemoBuilding[] {
-    const keep = new Set(this.store.doc.keep), kad = this.kadOf();
-    return this.scene.inSite.filter(x => !keep.has(x.id)).map(x => ({ id: x.id, area: area(x.rings[0]), h: x.h, kind: x.kind, guess: x.guess, rings: x.rings, kad: kad?.(x.rings) }));
+    const keep = new Set(this.store.doc.keep), kad = this.kadOf(), marks = this.store.doc.demoMarks, fr = frame(this.store.doc.origin);
+    const all = this.scene.inSite.map(x => ({ id: x.id, area: area(x.rings[0]), h: x.h, kind: x.kind, guess: x.guess, rings: x.rings, kad: kad?.(x.rings) }));
+    // 23.12: belgi saqlanadigan binolarni ham koʻrib qoʻllanadi (aks holda ular «xaritada yoʻq blok» boʻlib ikkinchi marta qoʻshilardi)
+    const list = marks?.length ? applyMarks(all, marks.map(m => ({ ring: m.ring.map(fr.toLocal), turi: m.turi, floors: m.floors }))) : all;
+    return list.filter(x => !keep.has(x.id));
   }
   private comp(): CompResult | null { const l = this.demoList(); return l.length ? compensation(l, this.store.doc.settings.comp) : null; }
   private monitorMsg = '';
@@ -6636,6 +6641,43 @@ export class Editor {
     } catch (e) { this.monitorMsg = `Monitoring maʼlumoti olinmadi: ${(e as Error).message}. Narxni qoʻlda kiriting.`; }
     this.renderPanel();
   }
+  private markTuri: MarkTuri = 'mahalla';
+  private markFloors = KOP_SUKUT;
+  private markDraw = false;
+  private startMark(): void {
+    const turi = this.markTuri, floors = this.markFloors;
+    this.markDraw = true;
+    this.setTool(new PolygonTool(this.scene, r => {
+      this.setTool(null);
+      const fr = frame(this.store.doc.origin), m: DemoMark = { id: uid('dm_'), ring: r.map(fr.toGeo), turi, ...(turi === 'kop' ? { floors } : {}) };
+      this.run(() => this.store.dispatch({ type: 'setDemoMarks', marks: [...(this.store.doc.demoMarks ?? []), m] }));
+    }, toast, 30));
+  }
+  private syncMarkRings(): void {
+    const fr = frame(this.store.doc.origin), marks = this.step.id === 'parsel' && this.normSet() === 'UZ' ? this.store.doc.demoMarks ?? [] : [];
+    this.scene.setMarkRings(marks.map(m => ({ ring: m.ring.map(fr.toLocal), color: MARK_RANG[m.turi] })));
+  }
+  /** 23.12 (egasi): «xaritada belgilab beraman» — mavjud binolar haqida joyidagi bilim kontur bilan kiritiladi */
+  private markBox(list: DemoBuilding[], c: CompParams): HTMLElement {
+    const marks = this.store.doc.demoMarks ?? [], drawing = this.markDraw && !!this.tool;
+    const NOM: Record<MarkTuri, string> = { mahalla: tr('Mahalla'), kop: tr('Baland uy'), noturar: tr('Noturar') };
+    const floors = h('input', { type: 'number', class: 'input', min: 1, max: 60, step: 1, value: this.markFloors, id: 'markFloors', 'aria-label': tr('Qavatlar soni') }) as HTMLInputElement;
+    floors.onchange = () => { const v = Math.round(Number(floors.value)); if (v >= 1 && v <= 60) this.markFloors = v; };
+    return h('div', { class: 'col', id: 'markBox', style: 'gap:6px' },
+      h('b', {}, tr('Hududni belgilash')),
+      h('div', { class: 'seg sm', role: 'group' }, ...(['mahalla', 'kop', 'noturar'] as const).map(k => h('button', { 'aria-pressed': this.markTuri === k, 'data-mark': k, onclick: () => { this.markTuri = k; if (drawing) this.startMark(); else this.renderPanel(); } }, NOM[k]))),
+      this.markTuri === 'kop' ? h('div', { class: 'field', style: 'min-width:0' }, h('label', {}, tr('Qavatlar soni')), floors) : '',
+      this.markTuri === 'mahalla' ? h('span', { class: 't-small' }, tf('Mahalla: bir qavatli hovli uylar, tomning har ≈ ${n} m² iga bir xonadon.', { n: TOM_XONADON })) : '',
+      h('button', { class: drawing ? 'btn btn-primary btn-block' : 'btn btn-block', id: 'markDraw', onclick: () => drawing ? this.setTool(null) : this.startMark() }, tr(drawing ? 'Toʻxtatish' : 'Kontur chizish')),
+      ...marks.map((m, i) => {
+        const sub = list.filter(b => b.markN === i), n = sub.length ? compensation(sub, c).households : 0;
+        return h('div', { class: 'row', style: 'align-items:center;gap:6px', 'data-markrow': m.id },
+          h('i', { class: 'sw', style: `background:#${MARK_RANG[m.turi].toString(16).padStart(6, '0')}` }),
+          h('span', { class: 't-small', style: 'flex:1' }, `${NOM[m.turi]}${m.turi === 'kop' ? ` · ${tf('${n} qavat', { n: m.floors ?? KOP_SUKUT })}` : ''} · ${tf('${n} bino', { n: sub.length })} · ${n} ${tr('xonadon')}`),
+          h('button', { class: 'btn btn-sm btn-ghost', 'data-markx': m.id, title: tr('Oʻchirish'), 'aria-label': tr('Oʻchirish'), onclick: () => this.run(() => this.store.dispatch({ type: 'setDemoMarks', marks: marks.filter(x => x.id !== m.id) })) }, '×'));
+      }),
+      h('span', { class: 't-small' }, tr('Konturni binolar atrofida chizing: belgingiz kadastr va qavat taxminidan ustun turadi. Xaritada yoʻq yangi blok ham shu tarzda qoʻshiladi.')));
+  }
   private compSection(body: HTMLElement): void {
     if (this.normSet() !== 'UZ') return;   // 14.11 audit: OʻRQ-781/1149 va Toshkent narxi — faqat Oʻzbekiston toʻplamida
     const c = this.store.doc.settings.comp, list = this.demoList(), R = list.length ? compensation(list, c) : null; if (!R) return;
@@ -6647,7 +6689,7 @@ export class Editor {
         set({ [k]: v, priceSource: src } as Partial<CompParams>); };
       return h('div', { class: 'field', style: 'min-width:0' }, h('label', {}, label), h('span', { class: 'unit' }, e, h('span', {}, unit))); };
     const usd = (v: number) => fmt(Math.round(v));
-    const NAME: Record<string, string> = { hovli: tr('Hovli uylar'), kvartira: tr('Koʻp kvartirali'), noturar: tr('Noturar'), tekshirish: tr('Noturar yerda'), nomalum: tr('Aniqlanmagan') };
+    const NAME: Record<string, string> = { hovli: tr('Hovli uylar'), kvartira: tr('Koʻp kvartirali'), noturar: tr('Noturar'), yordamchi: tr('Yordamchi qurilma'), tekshirish: tr('Noturar yerda'), nomalum: tr('Aniqlanmagan') };
     const gfa = this.last?.d.gfa ?? 0, resNet = this.last?.d.resNet ?? 0;
     body.append(h('details', { class: 'how', id: 'compBox', open: this.compOpen }, h('summary', { onclick: () => { this.compOpen = !this.compOpen; } }, svgIcon(IC.info), tr('Koʻchirish xarajati (dastlabki baho)')),
       h('div', { class: 'col' },
@@ -6656,6 +6698,7 @@ export class Editor {
         h('div', { class: 'row' }, h('button', { class: 'btn btn-sm', id: 'compMon', onclick: () => void this.loadMonitoring() }, tr('Monitoringdan')), h('span', { class: 't-small', id: 'compSrc' }, c.priceSource ? `${tr('Manba')}: ${priceSourceText(c.priceSource, tr)}` : tr('Manba: kiritilmagan'))),
         this.monitorMsg ? h('div', { class: 'note' }, this.monitorMsg) : '',
         h('div', { class: 'row2' }, num('rentRate', tr('Ijara'), '$/m²·oy', 0.5), num('rentMonths', tr('Ijara'), tr('oy')), num('movingPerHh', tr('Koʻchish'), '$/xon.', 10), num('profitRate', tr('Foyda'), '$/m²·yil', 5)),
+        this.markBox(list, c),
         h('table', { class: 'tbl', id: 'compTab' },
           h('thead', {}, h('tr', {}, h('th', {}, tr('Toifa')), h('th', {}, 'm²'), h('th', {}, tr('Xon.')), h('th', {}, '$'))),
           h('tbody', {},
@@ -6666,7 +6709,7 @@ export class Editor {
             h('tr', {}, h('td', { colspan: 3 }, h('b', {}, tr('Jami'))), h('td', { class: 'num' }, h('b', {}, usd(R.total)))))),
         h('span', { class: 't-small' }, gfa ? `${tr('Loyiha GFA ning har m² iga')} ${fmt(R.total / gfa, 0)} $. ` : '',
           `${tr('Qaytariladigan turar joy maydoni')} ≈ ${fmt(Math.round(R.resArea))} m² (${R.households} ${tr('xonadon')})${resNet ? ` — ${tr('loyiha kvartiralarining')} ${fmt(R.resArea / resNet * 100, 0)} %` : ''}${c.regime === 'orq1149' ? ' (42-modda: ' + tr('beriladigan maydon avvalgisidan kam boʻlmasligi kerak') + ')' : ' (25-modda: ' + tr('teng qiymatli, ijtimoiy normadan kam boʻlmagan') + ')'}.`),
-        this.kadOf() ? h('span', { class: 't-small', id: 'compKad' }, tf('Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.', { a: R.byKad, b: list.length - R.byKad, d: new Date(kadLayer!.added).toLocaleDateString('ru-RU') }))
+        this.kadOf() ? h('span', { class: 't-small', id: 'compKad' }, tf('Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.', { a: R.byKad, b: list.length - R.byKad - list.filter(x => x.mark).length, d: new Date(kadLayer!.added).toLocaleDateString('ru-RU') }))
           : !kadLayer && list.some(x => x.guess) ? h('span', { class: 't-small', id: 'compKad' }, tr('Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.')) : '',
         R.check ? h('div', { class: 'note warn', id: 'compCheck' }, tf('${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.', { n: R.check, m: fmt(R.checkHh) })) : '',
         R.unknown ? h('div', { class: 'note warn', id: 'compUnknown' }, tf('${n} ta binoning qavati xaritada yozilmagan, shakli ham turar uyga oʻxshamaydi: xonadon va xarajatga kirmadi, m² — faqat izi. Joyida aniqlang.', { n: R.unknown })) : '',
@@ -6979,7 +7022,7 @@ export class Editor {
   /** «Tugatish» tugmasi: chizilgan nuqtalar saqlanadi, keyin asbob oʻchadi */
   private endTool(): void { this.tool?.commit?.(); this.setTool(null); }
   private setTool(t: Tool | null): void {
-    this.tool?.cancel(); this.tool = t; this.scene.setSnapMark(null); if (!t) this.limDraw = null;
+    this.tool?.cancel(); this.tool = t; this.scene.setSnapMark(null); if (!t) { this.limDraw = null; this.markDraw = false; }
     /* chizish rejada aniq: sharq–shimol oʻqlari ekran oʻqlari bilan mos */
     if (t && this.scene.view !== 'plan' && !(t as { anyView?: boolean }).anyView) this.setView('plan');
     this.el.hint.hidden = !t; if (t) this.el.hint.textContent = t.hint;
@@ -7012,6 +7055,7 @@ export class Editor {
   private renderPanel(): void { withPN(this.normSet(), () => this.renderPanel0()); }
   private renderPanel0(): void {
     this.panelDirty = false;
+    this.syncMarkRings();
     queueMicrotask(() => this.syncCArea());
     this.showAptBoxes(); this.syncBTools(); this.syncHandles();
     if (this.sframe) { this.el.panel.classList.remove('shut'); this.root?.classList.remove('pshut'); this.renderFramePanel(); return; }

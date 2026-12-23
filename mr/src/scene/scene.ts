@@ -199,6 +199,8 @@ export class Scene3D {
   /** 09.12: jonli kadrda bir xil materialli obyektlar paketlanadi (chizish chaqiruvlari 5 230 → yuzlab); tanlangan bino — alohida */
   readonly batch = new WorldBatcher(this.world, o => !!this.selected && o.userData.bid === this.selected);
   private prev = new THREE.Group();
+  /** 23.12: «Koʻchirish»da qoʻlda belgilangan konturlar (turiga qarab rangli) */
+  private marksG = new THREE.Group();
   private ground: THREE.Mesh;
   private ray = new THREE.Raycaster();
   private dirty = true;
@@ -247,7 +249,7 @@ export class Scene3D {
     this.scene.add(this.ground);
     const g1 = new THREE.GridHelper(2000, 200, C.grid, C.grid); g1.position.y = 0.01; (g1.material as THREE.Material).transparent = true; (g1.material as THREE.Material).opacity = 0.55;
     const g2 = new THREE.GridHelper(2000, 20, C.gridMajor, C.gridMajor); g2.position.y = 0.02;
-    this.scene.add(g1, g2, this.world, this.prev, this.batch.group); this.grid = [g1, g2];
+    this.scene.add(g1, g2, this.world, this.prev, this.marksG, this.batch.group); this.grid = [g1, g2];
     this.batch.onReady = () => this.invalidate(false);
 
     this.persp = new THREE.PerspectiveCamera(35, 1, 0.5, 40000);
@@ -2329,6 +2331,17 @@ export class Scene3D {
         }
         if (closed && pts.length >= 3) { const c = centroid(pts), sp = labelSprite(`${Math.round(area(pts)).toLocaleString('ru-RU')} m²`); sp.position.set(c[0], this.H(c[0], c[1]) + 0.8, -c[1]); sp.center.set(0.5, 0.5); this.prev.add(sp); }
       }
+    }
+    this.invalidate();
+  }
+  setMarkRings(marks: { ring: XY[]; color: number }[]): void {
+    if (!marks.length && !this.marksG.children.length) return;
+    disposeGroup(this.marksG);
+    for (const m of marks) {
+      // yarim shaffof dogʻ + kontur, chuqurlik tekshiruvisiz: loyiha qatlamlari va binolar ustidan ham koʻrinadi
+      const sh = new THREE.Shape(m.ring.map(p => new THREE.Vector2(p[0], p[1])));
+      const f = new THREE.Mesh(drape(new THREE.ShapeGeometry(sh), this.H, 1.1, this.ctx ? 8 : 1e9), new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: 0.3, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      f.renderOrder = 42; this.marksG.add(f, line(densify(m.ring, 10, true), m.color, 1.2, true, 43, this.H, false));
     }
     this.invalidate();
   }

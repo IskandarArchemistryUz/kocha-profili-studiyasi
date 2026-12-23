@@ -11027,5 +11027,12 @@
 "Noturar yerda": "Тұрғын емес жерде",
 "Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Тұрғын / емес: ${a} ғимаратта кадастр бойынша (${d}), ${b} ғимаратта карта дерегі бойынша.",
 "Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Тұрғын және тұрғын емес жерді ажырату үшін кадастр учаскелерін жүктеңіз (1-қадам).",
-"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} ғимарат кадастр бойынша тұрғын емес жерде тұр: үй шаруашылығы мен шығынға кірмеді. Ішінде адам тұрса, тағы ≈ ${m} үй шаруашылығы — орнында тексеріңіз."
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} ғимарат кадастр бойынша тұрғын емес жерде тұр: үй шаруашылығы мен шығынға кірмеді. Ішінде адам тұрса, тағы ≈ ${m} үй шаруашылығы — орнында тексеріңіз.",
+"Hududni belgilash": "Аумақты белгілеу",
+"Baland uy": "Көпқабатты",
+"Kontur chizish": "Контур сызу",
+"Yordamchi qurilma": "Қосалқы құрылыстар",
+"Hudud belgilandi": "Аумақ белгіленді",
+"Mahalla: bir qavatli hovli uylar, tomning har ≈ ${n} m² iga bir xonadon.": "Махалла: бір қабатты аулалы үйлер, шатырдың әр ≈ ${n} м² ауданына бір шаңырақ.",
+"Konturni binolar atrofida chizing: belgingiz kadastr va qavat taxminidan ustun turadi. Xaritada yoʻq yangi blok ham shu tarzda qoʻshiladi.": "Ғимараттарды контурмен қоршаңыз: сіздің белгіңіз кадастр мен болжамды қабат санынан басым. Картада жоқ жаңа үй де осылай қосылады."
 }

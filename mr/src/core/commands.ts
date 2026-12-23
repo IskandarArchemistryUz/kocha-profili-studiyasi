@@ -4,7 +4,7 @@
  * shu sabab undo/redo oddiy: oldingi hujjatga qaytish kifoya.
  */
 import { tr, tf } from '../i18n';
-import { type Building, type ContextSettings, type LngLat, type Project, type Ring, type Garage, type Parcel, type Settings, type Street, type StreetCut, type SiteSection, type Round, type ZoneLabel, type ManualPoi, type SavedView, type SheetDoc, uid, CTX_R_MIN, CTX_R_MAX } from './doc';
+import { type Building, type ContextSettings, type LngLat, type Project, type Ring, type Garage, type Parcel, type Settings, type Street, type StreetCut, type SiteSection, type Round, type ZoneLabel, type ManualPoi, type SavedView, type SheetDoc, type DemoMark, uid, CTX_R_MIN, CTX_R_MAX } from './doc';
 import { frame } from './geo';
 import type { UserLayerMeta } from './userlayers';
 import type { GpSite } from './gpsite';
@@ -57,6 +57,8 @@ export type Command =
   /** zona belgilarini toʻliq almashtirish (kvartalga tegishlilikni chaqiruvchi geometriya boʻyicha hal qiladi) */
   | { type: 'setZones'; zones: ZoneLabel[] }
   | { type: 'setKeep'; keep: number[]; at?: Record<string, LngLat>; rings?: Record<string, Ring> }
+  /** 23.12 (egasi): «Koʻchirish»da qoʻlda belgilangan konturlar */
+  | { type: 'setDemoMarks'; marks: DemoMark[] }
   /** 01.11: uchastka chetlari turi va atrofdagi binolar vazifasi (79-band, 2-jadval) */
   | { type: 'setSiteEdges'; kind: 'kocha' | 'qoshni' }
   /** 04.12: uchastka × bosh reja zonalari xulosasi (core/gpsite) — store.amend bilan, tarixga yozilmaydi */
@@ -123,6 +125,7 @@ export function label(c: Command): string {
     case 'setGridStreets': return c.streets.length ? tr('Koʻcha toʻri generatsiyasi') : tr('Toʻr koʻchalari olib tashlandi');
     case 'setZones': return tr('Zona');
     case 'setKeep': return tr('Saqlanadigan binolar');
+    case 'setDemoMarks': return tr('Hudud belgilandi');
     case 'addLimit': return tr('Cheklov qoʻshildi');
     case 'updateLimit': return tr('Cheklov oʻzgardi');
     case 'removeLimit': return tr('Cheklov olib tashlandi');
@@ -189,7 +192,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
         d.zones = doc.zones.map(z => ({ ...z, at: mv([z.at])[0] }));
         d.parcels = doc.parcels.map(p => ({ ...p, rings: p.rings.map(mv) }));
         d.garages = doc.garages.map(g => ({ ...g, ring: mv(g.ring), ...(g.stalls ? { stalls: g.stalls.map(mv) } : {}), ...(g.aisles ? { aisles: g.aisles.map(mv) } : {}), ...(g.ramps ? { ramps: g.ramps.map(mv) } : {}), ...(g.cores ? { cores: g.cores.map(mv) } : {}), ...(g.cols ? { cols: g.cols.map(mv) } : {}), ...(g.spur ? { spur: mv(g.spur) } : {}) }));
-        d.keep = []; delete d.keepAt; delete d.keepRings; delete d.nbrs; // koʻchirilgan joyda boshqa binolar
+        d.keep = []; delete d.keepAt; delete d.keepRings; delete d.nbrs; delete d.demoMarks; // koʻchirilgan joyda boshqa binolar
       }
       return d;
     }
@@ -279,6 +282,7 @@ function apply0(doc: Project, c: Command, now: Date): Project {
     case 'setZones': d.zones = c.zones.map(z => ({ ...z, at: [z.at[0], z.at[1]] as LngLat })); return d;
     case 'setKeep': { d.keep = [...new Set(c.keep)]; const prev = { ...doc.keepAt, ...c.at }, at: Record<string, LngLat> = {}; for (const k of d.keep) if (prev[k]) at[k] = prev[k]; if (Object.keys(at).length) d.keepAt = at; else delete d.keepAt;
       const pr = { ...doc.keepRings, ...c.rings }, rg: Record<string, Ring> = {}; for (const k of d.keep) if (pr[k]) rg[k] = pr[k]; if (Object.keys(rg).length) d.keepRings = rg; else delete d.keepRings; return d; }
+    case 'setDemoMarks': if (c.marks.length) d.demoMarks = c.marks; else delete d.demoMarks; return d;
     case 'setSiteEdges': d.siteEdges = c.kind; return d;
     case 'setGpSite': { if (c.gp) d.gpSite = c.gp; else delete d.gpSite; return d; }
     case 'setTopo': { const t = c.topo ? cleanTopo(c.topo) : null; if (t) d.topo = t; else delete d.topo; return d; }

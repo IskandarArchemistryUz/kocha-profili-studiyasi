@@ -11027,5 +11027,12 @@
 "Noturar yerda": "На нежитловій землі",
 "Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Житло / нежитло: за кадастром (${d}) — ${a} будівель, за даними карти — ${b}.",
 "Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Завантажте кадастрові ділянки (крок 1), щоб відокремити житлову землю від нежитлової.",
-"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} будівель стоять на нежитловій за кадастром землі: не ввійшли в домогосподарства й витрати. Якщо там живуть, це ще ≈ ${m} домогосподарств — перевірте на місці."
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} будівель стоять на нежитловій за кадастром землі: не ввійшли в домогосподарства й витрати. Якщо там живуть, це ще ≈ ${m} домогосподарств — перевірте на місці.",
+"Hududni belgilash": "Позначити ділянку",
+"Baland uy": "Багатоповерхівка",
+"Kontur chizish": "Намалювати контур",
+"Yordamchi qurilma": "Господарські споруди",
+"Hudud belgilandi": "Ділянку позначено",
+"Mahalla: bir qavatli hovli uylar, tomning har ≈ ${n} m² iga bir xonadon.": "Махалля: одноповерхові будинки з двором, одне домогосподарство на ≈ ${n} м² даху.",
+"Konturni binolar atrofida chizing: belgingiz kadastr va qavat taxminidan ustun turadi. Xaritada yoʻq yangi blok ham shu tarzda qoʻshiladi.": "Обведіть будівлі контуром: ваша позначка важливіша за кадастр і вгадану поверховість. Так само додається новий будинок, якого немає на карті."
 }

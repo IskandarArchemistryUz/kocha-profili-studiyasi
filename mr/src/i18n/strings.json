@@ -11028,6 +11028,13 @@
 "Noturar yerda": ["","On non-residential land","На нежилой земле"],
 "Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": ["","Residential / not: cadastre (${d}) for ${a} buildings, map data for ${b}.","Жильё / нежильё: по кадастру (${d}) — ${a} зданий, по данным карты — ${b}."],
 "Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": ["","Load cadastre parcels (step 1) to separate residential from non-residential land.","Загрузите кадастровые участки (шаг 1), чтобы отделить жилую землю от нежилой."],
-"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": ["","${n} buildings stand on land registered as non-residential: not counted in households or costs. If people live there, add ≈ ${m} households — check on site.","${n} зданий стоят на нежилой по кадастру земле: не вошли в домохозяйства и расходы. Если там живут, это ещё ≈ ${m} домохозяйств — проверьте на месте."]
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": ["","${n} buildings stand on land registered as non-residential: not counted in households or costs. If people live there, add ≈ ${m} households — check on site.","${n} зданий стоят на нежилой по кадастру земле: не вошли в домохозяйства и расходы. Если там живут, это ещё ≈ ${m} домохозяйств — проверьте на месте."],
+"Hududni belgilash": ["","Mark an area","Отметить участок"],
+"Baland uy": ["","Multi-storey","Многоэтажка"],
+"Kontur chizish": ["","Draw outline","Нарисовать контур"],
+"Yordamchi qurilma": ["","Outbuildings","Подсобные постройки"],
+"Hudud belgilandi": ["","Area marked","Участок отмечен"],
+"Mahalla: bir qavatli hovli uylar, tomning har ≈ ${n} m² iga bir xonadon.": ["","Mahalla: single-storey courtyard houses, one household per ≈ ${n} m² of roof.","Махалля: одноэтажные дворовые дома, одно домохозяйство на ≈ ${n} м² крыши."],
+"Konturni binolar atrofida chizing: belgingiz kadastr va qavat taxminidan ustun turadi. Xaritada yoʻq yangi blok ham shu tarzda qoʻshiladi.": ["","Draw an outline around buildings: your mark overrides the cadastre and the floor guess. A new block missing from the map is added the same way.","Обведите здания контуром: ваша отметка важнее кадастра и угаданной этажности. Так же добавляется новый дом, которого нет на карте."]
 }
 }

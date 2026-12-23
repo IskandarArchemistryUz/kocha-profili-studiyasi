@@ -18,7 +18,7 @@ export interface Site {
 import { cleanSiteCond, type SiteCond } from '../norms/sets';
 import { isUse, type Use } from './uses';
 import { isGStyle } from './gstyle';
-import { COMP_DEFAULT, type CompParams } from './compensation';
+import { COMP_DEFAULT, type CompParams, type MarkTuri } from './compensation';
 import { isMat, isMatBase, isHexCol, isRoof, isRoofUse, shapeOf, normRoofUse, roofUseOf, packRoofUse, type Mat, type MatBase, type Roof, type RoofUse } from './roof';
 import { isAcp, type AcpCore } from './fasadfire';
 import { isRail, type Rail } from './tomtosiq';
@@ -177,6 +177,8 @@ export interface Parcel { id: string; block: string; rings: Ring[]; use: Use; /*
 export interface ManualPoi { id: string; kind: 'mtm' | 'maktab' | 'poliklinika' | 'dorixona' | 'savdo' | 'sport' | 'mahalla' | 'bekat' | 'metro'; at: LngLat; name?: string }
 
 /** Saqlangan kamera koʻrinishi (mahalliy metr, three.js oʻqlari: y — yuqoriga, z = −shimol) */
+/** «Koʻchirish»da qoʻlda chizilgan kontur: mahalla (hovli uylar), koʻp qavatli (floors qavat) yoki noturar */
+export interface DemoMark { id: string; ring: Ring; turi: MarkTuri; floors?: number }
 export interface SavedView { id: string; name: string; mode: 'plan' | 'axo' | 'persp'; pos: [number, number, number]; target: [number, number, number]; zoom: number; lens: number; twoPoint: boolean; frame: string; /** 21.12: koʻrinadigan maydonning yarim balandligi, m (reja, akso) — masshtab shundan tiklanadi; eski koʻrinishlarda yoʻq */ half?: number }
 
 export interface ZoneLabel { id: string; at: LngLat; use: Use; /** 02.11: funksiya turi (logistika: tarqatish, sovutgich, …) */ sub?: string; /** shu kvartal uchun oxirgi generator parametrlari */ gen?: Record<string, unknown> }
@@ -310,6 +312,8 @@ export interface Project {
   parcels: Parcel[];
   /** uchastka ichidagi saqlanadigan mavjud (OSM) binolar id lari; qolganlari — buziladi */
   keep: number[];
+  /** 23.12 (egasi): mavjud binolar haqida qoʻlda chizilgan konturlar — «Koʻchirish» hisobida kadastr va taxmindan ustun */
+  demoMarks?: DemoMark[];
   /** saqlanadigan binolar markazi (id → [lng, lat]) — atrof boshqa manbadan qayta yuklansa id oʻzgarishi mumkin, shunda markaz boʻyicha qayta topiladi */
   keepAt?: Record<string, LngLat>;
   /** 12.11: daraxtlar inventarizatsiyasi (CSV / GeoJSON / DXF dan) — «Daraxtlar xaritasi» varagʻi (core/trees) */
@@ -567,6 +571,8 @@ export function migrate(raw: unknown): Project {
   const removed: number[] = (Array.isArray(d.removed) ? d.removed : []).filter(isNum);
   const removedAt: Record<string, LngLat> = {}; if (d.removedAt && typeof d.removedAt === 'object') for (const [k, v] of Object.entries(d.removedAt)) if (isLL(v) && removed.includes(Number(k))) removedAt[k] = [(v as LngLat)[0], (v as LngLat)[1]];
   const siteEdges = d.siteEdges === 'qoshni' || d.siteEdges === 'kocha' ? d.siteEdges as 'kocha' | 'qoshni' : undefined;
+  const demoMarks: DemoMark[] = (Array.isArray(d.demoMarks) ? d.demoMarks : []).filter((m: any) => m && typeof m.id === 'string' && isRing(m.ring) && ['mahalla', 'kop', 'noturar'].includes(m.turi))
+    .slice(0, 200).map((m: any) => ({ id: m.id, ring: m.ring.map((p: LngLat) => [p[0], p[1]] as LngLat), turi: m.turi as MarkTuri, ...(m.turi === 'kop' && isNum(m.floors) && m.floors >= 1 ? { floors: Math.min(60, Math.round(m.floors)) } : {}) }));
   const ctxUse: Record<string, 'turar' | 'noturar'> = {}; if (d.ctxUse && typeof d.ctxUse === 'object') for (const [k, v] of Object.entries(d.ctxUse)) if (v === 'turar' || v === 'noturar') ctxUse[k] = v;
   const removedRoads: number[] = (Array.isArray(d.removedRoads) ? d.removedRoads : []).filter(isNum);
   const limits: Limit[] = (Array.isArray(d.limits) ? d.limits : []).map(cleanLimit).filter((x: Limit | null): x is Limit => !!x);
@@ -599,7 +605,7 @@ export function migrate(raw: unknown): Project {
     schema: SCHEMA, id: d.id, name: d.name,
     created: typeof d.created === 'string' ? d.created : new Date().toISOString(),
     updated: typeof d.updated === 'string' ? d.updated : new Date().toISOString(),
-    origin: [d.origin[0], d.origin[1]], settings: s, context, site, buildings, streets, ...(profiles.length ? { profiles } : {}), ...(cuts.length ? { cuts } : {}), ...(sections.length ? { sections } : {}), ...(treeInv.length ? { treeInv } : {}), ...(rounds.length ? { rounds } : {}), zones, keep, ...(Object.keys(keepAt).length ? { keepAt } : {}), ...(Object.keys(keepRings).length ? { keepRings } : {}), parcels, garages, pois, views, ...(removed.length ? { removed } : {}), ...(Object.keys(removedAt).length ? { removedAt } : {}), ...(siteEdges ? { siteEdges } : {}), ...(Object.keys(ctxUse).length ? { ctxUse } : {}), ...(removedRoads.length ? { removedRoads } : {}), ...(roadEdits.length ? { roadEdits } : {}), ...(limits.length ? { limits } : {}),
+    origin: [d.origin[0], d.origin[1]], settings: s, context, site, buildings, streets, ...(profiles.length ? { profiles } : {}), ...(cuts.length ? { cuts } : {}), ...(sections.length ? { sections } : {}), ...(treeInv.length ? { treeInv } : {}), ...(rounds.length ? { rounds } : {}), zones, keep, ...(demoMarks.length ? { demoMarks } : {}), ...(Object.keys(keepAt).length ? { keepAt } : {}), ...(Object.keys(keepRings).length ? { keepRings } : {}), parcels, garages, pois, views, ...(removed.length ? { removed } : {}), ...(Object.keys(removedAt).length ? { removedAt } : {}), ...(siteEdges ? { siteEdges } : {}), ...(Object.keys(ctxUse).length ? { ctxUse } : {}), ...(removedRoads.length ? { removedRoads } : {}), ...(roadEdits.length ? { roadEdits } : {}), ...(limits.length ? { limits } : {}),
     ...(() => { const sh = (Array.isArray(d.sheets) ? d.sheets : []).filter((x: any) => x && typeof x.id === 'string' && x.opts && typeof x.opts === 'object').slice(0, 60).map((x: any) => ({ id: x.id, opts: JSON.parse(JSON.stringify(x.opts)) })); return sh.length ? { sheets: sh } : {}; })(),
     ...(isGStyle(d.gstyle) && d.gstyle !== 'joriy' ? { gstyle: d.gstyle } : {}),
     ...(d.chizmadon && typeof d.chizmadon === 'object' && !Array.isArray(d.chizmadon) ? { chizmadon: JSON.parse(JSON.stringify(d.chizmadon)) } : {}),

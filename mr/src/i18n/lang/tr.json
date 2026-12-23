@@ -11027,5 +11027,12 @@
 "Noturar yerda": "Konut dışı arazide",
 "Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Konut / değil: ${a} binada kadastrodan (${d}), ${b} binada harita verisine göre.",
 "Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Konut ve konut dışı araziyi ayırmak için kadastro parsellerini yükleyin (1. adım).",
-"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} bina kadastroda konut dışı arazide: hane ve maliyete katılmadı. İçlerinde yaşanıyorsa ≈ ${m} hane daha — yerinde kontrol edin."
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} bina kadastroda konut dışı arazide: hane ve maliyete katılmadı. İçlerinde yaşanıyorsa ≈ ${m} hane daha — yerinde kontrol edin.",
+"Hududni belgilash": "Alan işaretle",
+"Baland uy": "Çok katlı",
+"Kontur chizish": "Sınır çiz",
+"Yordamchi qurilma": "Müştemilat",
+"Hudud belgilandi": "Alan işaretlendi",
+"Mahalla: bir qavatli hovli uylar, tomning har ≈ ${n} m² iga bir xonadon.": "Mahalle: tek katlı avlulu evler, çatının her ≈ ${n} m²’sine bir hane.",
+"Konturni binolar atrofida chizing: belgingiz kadastr va qavat taxminidan ustun turadi. Xaritada yoʻq yangi blok ham shu tarzda qoʻshiladi.": "Binaları bir sınırla çevreleyin: işaretiniz kadastro ve tahmini kat sayısından önceliklidir. Haritada olmayan yeni blok da aynı şekilde eklenir."
 }

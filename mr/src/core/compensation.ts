@@ -16,12 +16,21 @@
  *
  * Bu baholovchi xulosasi EMAS: bozor qiymati — eʼlonlardagi soʻralgan narx (monitoring) yoki foydalanuvchi kiritgan qiymat.
  */
-import type { XY } from './geo';
+import { area, centroid, type XY } from './geo';
 
 export type Regime = 'orq781' | 'orq1149';
-export type DemoKind = 'hovli' | 'kvartira' | 'noturar' | 'tekshirish' | 'nomalum';
+export type DemoKind = 'hovli' | 'kvartira' | 'noturar' | 'yordamchi' | 'tekshirish' | 'nomalum';
 /** kadastr uchastkasining turi (context/kadastr kdDemo) */
 export type DemoKad = 'yakka' | 'kop' | 'noturar';
+/** 23.12 (egasi): xaritada qoʻlda chizilgan kontur — ichidagi binolar haqida joyidagi bilim */
+export type MarkTuri = 'mahalla' | 'kop' | 'noturar';
+export interface MarkArea { ring: XY[]; turi: MarkTuri; floors?: number }
+/** mahallada tomlar qoʻshilib ketadi: tomning har shuncha m² iga bir xonadon (taxmin) */
+export const TOM_XONADON = 200;
+/** bundan kichik, turi yozilmagan qurilma — shiypon, oshxona, garaj: alohida xonadon emas */
+export const YORDAMCHI_M2 = 40;
+/** «koʻp qavatli» konturida qavat soni berilmagan boʻlsa */
+export const KOP_SUKUT = 9;
 
 export interface CompParams {
   regime: Regime;
@@ -51,6 +60,10 @@ export interface DemoBuilding {
   rings?: XY[][];
   /** bino turgan kadastr uchastkasi; maʼlumot boʻlmasa — yoʻq */
   kad?: DemoKad;
+  /** qoʻlda belgilangan kontur turi — kadastr va taxmindan ustun */
+  mark?: MarkTuri;
+  /** shu binoga taʼsir qilgan konturning tartib raqami */
+  markN?: number;
 }
 
 /** Turar uy seksiyasining kengligi, m: 24 m dan chuqur uyga yorugʻlik yetmaydi, 10 m dan ensizi — garaj yoki doʻkon qatori */
@@ -95,13 +108,18 @@ const RES_HOUSE = /^(house|detached|semidetached_house|bungalow|farm|hut|cabin)$
 const RES_FLAT = /^(apartments|dormitory)$/;
 const NONRES = /^(commercial|retail|office|industrial|warehouse|garage|garages|shed|kiosk|school|kindergarten|hospital|public|civic|government|mosque|church|service|supermarket|hotel|construction|transportation|train_station|roof|parking)$/;
 
+const kichik = (b: DemoBuilding) => b.area < YORDAMCHI_M2 && !RES_HOUSE.test(b.kind ?? 'yes') && !RES_FLAT.test(b.kind ?? 'yes');
+
 /** turni kadastr uchastkasi hal qildimi: xaritada noturar deb yozilgan bino va koʻp kvartirali yerdagi kichik iz — yoʻq */
-const kadHal = (b: DemoBuilding) => !!b.kad && !NONRES.test(b.kind ?? 'yes') && (b.kad !== 'kop' || b.area > 250);
+const kadHal = (b: DemoBuilding) => !!b.kad && !NONRES.test(b.kind ?? 'yes') && !kichik(b) && (b.kad !== 'kop' || b.area > 250);
 
 /** OSM tegi, qavatlar va dogʻ boʻyicha tur */
 export function classify(b: DemoBuilding): DemoKind {
   const k = b.kind ?? 'yes', floors = Math.max(1, Math.round(b.h / 3.2));
-  if (NONRES.test(k)) return 'noturar';
+  if (NONRES.test(k) || b.mark === 'noturar') return 'noturar';
+  if (kichik(b)) return 'yordamchi';
+  // 23.12 (egasi): joyidagi bilim xaritadagi taxmindan ham, kadastrdan ham ustun
+  if (b.mark) return b.mark === 'mahalla' ? 'hovli' : 'kvartira';
   // 23.12 (egasi): kadastr birinchi. Noturar yerdagi uy — alohida guruh: odam yashashi mumkin, joyida tekshiriladi
   if (b.kad === 'noturar') return 'tekshirish';
   if (b.kad === 'yakka') return 'hovli';
@@ -112,6 +130,38 @@ export function classify(b: DemoBuilding): DemoKind {
   if (floors < 3 || b.area <= 250) return 'hovli';
   // qavati taxmin boʻlsa va shakli turar uyga oʻxshamasa (ombor, bozor, qoʻshilib ketgan tomlar) — xonadon yasalmaydi
   return b.guess && b.rings && !turarShakl(b.rings) ? 'nomalum' : 'kvartira';
+}
+
+const ichida = (p: XY, r: XY[]) => {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
+  return c;
+};
+
+/**
+ * Qoʻlda chizilgan konturlarni binolar roʻyxatiga qoʻllaydi (ustma-ust boʻlsa oxirgisi ustun). «Koʻp qavatli» kontur ichida
+ * bino boʻlmasa yoki binolar konturning yarmidan kamini egallasa — bino xaritada chizilmagan: konturning oʻzi qoʻshiladi,
+ * ichidagi kichik qurilmalar oʻz holicha qoladi.
+ */
+export function applyMarks(list: DemoBuilding[], marks: MarkArea[]): DemoBuilding[] {
+  if (!marks.length) return list;
+  const covered = marks.map(() => 0);
+  const own = list.map(b => {
+    const ring = b.rings?.[0]; if (!ring) return -1;
+    const c = centroid(ring);
+    for (let i = marks.length - 1; i >= 0; i--) if (ichida(c, marks[i].ring)) { covered[i] += b.area; return i; }
+    return -1;
+  });
+  const blok = marks.map((m, i) => m.turi === 'kop' && covered[i] < area(m.ring) / 2);
+  const h = (m: MarkArea) => (m.turi === 'mahalla' ? 1 : m.floors ?? KOP_SUKUT) * 3.2;
+  return [
+    ...list.map((b, j) => {
+      const i = own[j]; if (i < 0 || blok[i]) return b;
+      const m = marks[i];
+      return { ...b, mark: m.turi, markN: i, kad: undefined, ...(m.turi === 'noturar' ? {} : { h: h(m), guess: false }) };
+    }),
+    ...marks.flatMap((m, i): DemoBuilding[] => blok[i] ? [{ id: -(i + 1), area: area(m.ring), h: h(m), kind: 'yes', rings: [m.ring], mark: m.turi, markN: i }] : []),
+  ];
 }
 
 export interface CompRow { kind: DemoKind; n: number; floorArea: number; households: number; market: number; rent: number; moving: number; profit: number }
@@ -136,6 +186,8 @@ export function compensation(list: DemoBuilding[], p: CompParams): CompResult {
   const by = new Map<DemoKind, CompRow>();
   const qavat = (b: DemoBuilding) => Math.max(1, Math.round(b.h / 3.2));
   const xonadon = (kind: DemoKind, usable: number) => (kind === 'hovli' ? 1 : kind === 'kvartira' ? Math.max(1, Math.round(usable / p.avgFlat)) : 0);
+  /** yordamchi qurilma hovli tarkibida baholanadi */
+  const narx = (kind: DemoKind) => (kind === 'kvartira' ? p.priceFlat : kind === 'noturar' ? p.priceNonres : p.priceHouse);
   let checkHh = 0;
   for (const b of list) {
     const kind = classify(b), aniqmas = kind === 'nomalum' || kind === 'tekshirish', fa = b.area * (aniqmas ? 1 : qavat(b));   // aniqlanmagan va tekshiriladigan — faqat izi
@@ -144,18 +196,18 @@ export function compensation(list: DemoBuilding[], p: CompParams): CompResult {
     if (kind === 'tekshirish') { const k2 = classify({ ...b, kad: undefined }); checkHh += xonadon(k2, b.area * qavat(b) * p.flatNet); }
     if (aniqmas) continue;
     const usable = kind === 'kvartira' ? fa * p.flatNet : fa;
-    const hh = xonadon(kind, usable);
+    const hh = kind === 'hovli' && b.mark === 'mahalla' ? Math.max(1, Math.round(b.area / TOM_XONADON)) : xonadon(kind, usable);
     r.households += hh;
-    r.market += usable * (kind === 'kvartira' ? p.priceFlat : kind === 'hovli' ? p.priceHouse : p.priceNonres);
-    if (kind !== 'noturar') { r.rent += usable * p.rentRate * p.rentMonths; r.moving += hh * p.movingPerHh; }
-    else r.profit += usable * p.profitRate * profitYears;
+    r.market += usable * narx(kind);
+    if (kind === 'noturar') r.profit += usable * p.profitRate * profitYears;
+    else if (kind !== 'yordamchi') { r.rent += usable * p.rentRate * p.rentMonths; r.moving += hh * p.movingPerHh; }
   }
-  const rows = (['hovli', 'kvartira', 'noturar', 'tekshirish', 'nomalum'] as DemoKind[]).map(k => by.get(k)).filter((r): r is CompRow => !!r);
+  const rows = (['hovli', 'kvartira', 'noturar', 'yordamchi', 'tekshirish', 'nomalum'] as DemoKind[]).map(k => by.get(k)).filter((r): r is CompRow => !!r);
   const sum = (f: (r: CompRow) => number) => rows.reduce((t, r) => t + f(r), 0);
   const market = sum(r => r.market), rent = sum(r => r.rent), moving = sum(r => r.moving), profit = sum(r => r.profit);
   // 781: 5 % — koʻchmas mulk bozor qiymatidan; 1149: 12 % — aniqlangan kompensatsiya miqdoridan (bozor + ijara + koʻchish + foyda)
   const inconvenience = p.regime === 'orq1149' ? (market + rent + moving + profit) * pct : market * pct;
-  const missing = rows.filter(r => r.kind !== 'nomalum' && r.kind !== 'tekshirish' && (r.kind === 'kvartira' ? p.priceFlat : r.kind === 'hovli' ? p.priceHouse : p.priceNonres) <= 0).map(r => r.kind);
+  const missing = rows.filter(r => r.kind !== 'nomalum' && r.kind !== 'tekshirish' && narx(r.kind) <= 0).map(r => r.kind);
   const unknown = rows.find(r => r.kind === 'nomalum')?.n ?? 0, check = rows.find(r => r.kind === 'tekshirish')?.n ?? 0;
   const resArea = rows.filter(r => r.kind === 'hovli' || r.kind === 'kvartira').reduce((t, r) => t + (r.kind === 'kvartira' ? r.floorArea * p.flatNet : r.floorArea), 0);
   return { rows, market, inconvenience, rent, moving, profit, total: market + inconvenience + rent + moving + profit, pct: pct * 100, profitYears, resArea, households: sum(r => r.households), missing, unknown, check, checkHh, byKad: list.filter(kadHal).length };
