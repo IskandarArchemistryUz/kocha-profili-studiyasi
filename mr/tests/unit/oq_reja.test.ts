@@ -6,6 +6,7 @@ import { frame, area, type XY } from '../../src/core/geo';
 import { planApartments, clearAptCaches } from '../../src/core/apartments';
 import { sectionChecks, sectionPlan } from '../../src/core/floorplan';
 import { starOf } from '../../src/core/axisplan';
+import { fitEnds } from '../../src/core/fitends';
 
 const ORIGIN: [number, number] = [69.44106, 41.291];
 /** oʻtkir (yoki oʻtmas) burchak: ichki burchagi deg °, tashqi fasadlari a va b m, eni w */
@@ -20,7 +21,7 @@ function look(floors: number, ring: XY[]) {
   clearAptCaches();
   const p = planApartments(doc)[0], P = sectionPlan(p)!, balc = P.balc ?? [];
   const parts = [...P.apts.map(a => a.ring), ...P.sections.flatMap(s => [...s.mop, ...s.stairs, ...s.lifts]), ...P.rooms.map(r => r.ring), ...balc];
-  return { P, balc, n: P.apts.length, secs: P.sections.length, bad: sectionChecks(p, doc.settings.floorHeight ?? 3).filter(c => c.ok === false).map(c => c.id), full: parts.reduce((t, r) => t + area(r), 0) / (area(p.ring) + balc.reduce((t, r) => t + area(r), 0)), eff: P.apts.reduce((t, a) => t + area(a.ring), 0) / area(p.ring) };
+  return { P, balc, box: p.ring, n: P.apts.length, secs: P.sections.length, bad: sectionChecks(p, doc.settings.floorHeight ?? 3).filter(c => c.ok === false).map(c => c.id), full: parts.reduce((t, r) => t + area(r), 0) / (area(p.ring) + balc.reduce((t, r) => t + area(r), 0)), eff: P.apts.reduce((t, a) => t + area(a.ring), 0) / area(p.ring) };
 }
 /** halqaning eng kichik ichki burchagi, ° */
 const minAng = (r: XY[]): number => Math.min(...r.map((p, i) => { const a = r[(i + r.length - 1) % r.length], b = r[(i + 1) % r.length], x = Math.atan2(a[1] - p[1], a[0] - p[0]) - Math.atan2(b[1] - p[1], b[0] - p[0]), d = ((x * 180 / Math.PI) % 360 + 360) % 360; return d; }));
@@ -87,21 +88,48 @@ describe('Y shakl (egasi, «Qayerdan?» 7- va 8-bet)', () => {
   }, 60000);
 });
 
-/** plyus: markazdan toʻrt qanot, uchidan uchigacha a, eni w */
-const plus = (a: number, w: number, rot = 0): XY[] => {
-  const h = a / 2, k = w / 2, c = Math.cos(rot * Math.PI / 180), q = Math.sin(rot * Math.PI / 180), R: XY[] = [[-k, -h], [k, -h], [k, -k], [h, -k], [h, k], [k, k], [k, h], [-k, h], [-k, k], [-h, k], [-h, -k], [-k, -k]];
+/** plyus: x boʻylab a, y boʻylab b m, qanotlar eni w */
+const cross = (a: number, b: number, w: number, rot = 0): XY[] => {
+  const g = a / 2, h = b / 2, k = w / 2, c = Math.cos(rot * Math.PI / 180), q = Math.sin(rot * Math.PI / 180), R: XY[] = [[-k, -h], [k, -h], [k, -k], [g, -k], [g, k], [k, k], [k, h], [-k, h], [-k, k], [-g, k], [-g, -k], [-k, -k]];
   return R.map(p => [p[0] * c - p[1] * q, p[0] * q + p[1] * c]);
 };
+const plus = (a: number, w: number, rot = 0): XY[] => cross(a, a, w, rot);
 describe('plyus (egasi, «Qayerdan?» E5: «PLYUS SHAKL MUSTAHKAM, CHOK OʻRTADA KERAK MAS»)', () => {
   const far = (p: XY[]) => Math.max(...p.map(q => Math.hypot(q[0], q[1])));
-  for (const [a, w] of [[39, 13], [45, 15]] as const) it(`${a} × ${a} m, eni ${w} m, 5 qavat: bitta seksiya, chok yoʻq, liftlar markazda, yoʻlak toʻrt qanotga`, () => {
-    const c = look(5, plus(a, w)); expect(c.secs).toBe(1); expect(c.P.joints ?? []).toEqual([]);
-    // chiqiq 6 m dan uzun (QMQ 2.01.03-19, 3.1.1) — bu ochiq koʻrsatiladi, qolgan tekshiruvlarning hammasi oʻtadi
-    expect(c.bad).toEqual(['ax-T4d']);
+  // egasi, 23.12 13:01: «qanotlar meʼyordagi 6 m dan bir tomonni oshirmaysan, shu bilan hal boladi»: chiqiq chegarasi (QMQ 2.01.03-19, 3.1.1) choksiz ham saqlanadi
+  for (const [a, b, w, fl] of [[39, 39, 13, 5], [39, 39, 13, 9], [39, 39, 13, 12], [45, 45, 15, 5], [45, 45, 15, 9], [45, 45, 15, 12], [45, 33, 13, 5], [45, 33, 13, 12]] as const) it(`${a} × ${b} m, eni ${w} m, ${fl} qavat: bir oʻqdagi ikki qanot 6 m da tugaydi, ikkinchi oʻq toʻliq uzunlikda; bitta seksiya, chok ham, ogohlantirish ham yoʻq`, () => {
+    const r = cross(a, b, w), c = look(fl, r), pts = c.P.apts.flatMap(x => x.ring), X = Math.max(...pts.map(p => Math.abs(p[0]))), Y = Math.max(...pts.map(p => Math.abs(p[1])));
+    expect(c.bad).toEqual([]); expect(c.secs).toBe(1); expect(c.P.joints ?? []).toEqual([]); expect(c.P.chainExt ?? 0).toBe(0);
+    expect(Math.max(X, Y)).toBeCloseTo(a / 2, 1); expect(Math.min(X, Y)).toBeCloseTo(w / 2 + 6, 1);
+    const off = (c.P.unbuilt ?? []).reduce((t, q) => t + area(q), 0), built = area(r) - off; expect(off).toBeCloseTo((b - w - 12) * w, 0);
     expect(c.P.lifts.length).toBe(2); for (const l of c.P.lifts) expect(far(l)).toBeLessThan(w / 2);
-    for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) expect(c.P.sections[0].mop.some(m => pin([x * (w / 2 + 1) + 0.03, y * (w / 2 + 1) + 0.04], m)), `qanot ${x},${y}`).toBe(true);
     expect(Math.min(...c.P.apts.map(x => minAng(x.ring)))).toBeGreaterThan(89);       // kvartira devorlari fasadga tik yoki parallel
-    expect(c.full).toBeGreaterThan(0.98); expect(c.eff).toBeGreaterThan(0.72);
+    expect(c.full * area(r) / built).toBeGreaterThan(0.98); expect(c.eff * area(r) / built).toBeGreaterThan(0.74);
+  }, 60000);
+  /** qanotlari har xil: chap, oʻng, tepa, past chiqiqlar (ichki burchakdan, m) */
+  const uneven = (l: number, r: number, u: number, d: number, w: number): XY[] => { const k = w / 2; return [[-k, -k - d], [k, -k - d], [k, -k], [k + r, -k], [k + r, k], [k, k], [k, k + u], [-k, k + u], [-k, k], [-k - l, k], [-k - l, -k], [-k, -k]]; };
+  for (const [l, r, u, d] of [[13, 13, 13, 5], [16, 10, 13, 8], [13, 13, 5, 5], [13, 5, 13, 5]] as const) for (const fl of [5, 12]) it(`qanotlari ${l}, ${r}, ${u} va ${d} m, ${fl} qavat: bitta seksiya, hamma tekshiruvdan oʻtadi`, () => {
+    const c = look(fl, uneven(l, r, u, d, 13)), off = (c.P.unbuilt ?? []).reduce((t, q) => t + area(q), 0), all = area(uneven(l, r, u, d, 13));
+    expect(c.bad).toEqual([]); expect(c.secs).toBe(1); expect(c.P.chainExt ?? 0).toBe(0); expect(c.n).toBeGreaterThanOrEqual(8); expect(c.full * all / (all - off)).toBeGreaterThan(0.98);
+    // qisqargani — faqat bir oʻqning 6 m dan uzun qanotlari
+    expect(off).toBeCloseTo(13 * Math.min(Math.max(0, l - 6) + Math.max(0, r - 6), Math.max(0, u - 6) + Math.max(0, d - 6)), 0);
+  }, 60000);
+  it('bitta zinaga kvartiralar 500 m² dan oshmaydi (188-band): 12 qavatda eni 15 m, uzuni 45 m — ikki zina, biri markazda derazasiz, ikkinchisi fasadda', () => {
+    const c = look(12, plus(45, 15)), one = look(12, plus(39, 13)); expect(one.P.stairs.length).toBe(1); expect(c.P.stairs.length).toBe(2); expect(c.P.pressStairs!.length).toBe(1);
+    expect(far(c.P.pressStairs![0])).toBeLessThan(7.5); expect(Math.max(...c.P.stairs.map(far))).toBeGreaterThan(9);
+  }, 60000);
+  it('toʻrt qanoti bir xil boʻlsa, shimoldan janubga yaqin oʻq uzun qoladi: uzun korpus kvartiralari sharq va gʻarbga qaraydi', () => {
+    for (const rot of [0, 20, 60, 90, 130]) for (const cw of [false, true]) {
+      const r = plus(39, 13, rot), c = look(5, cw ? [...r].reverse() : r), q = c.P.apts.flatMap(x => x.ring).reduce((m, p) => Math.hypot(...p) > Math.hypot(...m) ? p : m);
+      expect(c.bad).toEqual([]); expect(Math.abs(q[1]), `${rot}°`).toBeGreaterThan(Math.abs(q[0]));      // markazdan eng uzoq burchak uzun oʻq uchida
+    }
+  }, 60000);
+  it('«Bino uchlarini moslash»: hajm ham shu shaklga keladi (6 m li ikki qanot), reja oʻzgarmaydi', () => {
+    const r = plus(39, 13, 17), doc: Project = blankProject('b'); doc.origin = ORIGIN; doc.settings.aptMix = [45, 35, 15, 5] as never; const fr = frame(doc.origin);
+    doc.buildings = [{ id: 'B', footprint: r.map(p => fr.toGeo(p as never)), floors: 5, nonRes: 1, use: 'turar' }] as never; clearAptCaches();
+    const f = fitEnds(doc); expect(f.moves.length).toBe(2); expect(area(f.buildings[0].footprint.map(p => fr.toLocal(p as never)))).toBeCloseTo(39 * 13 + 2 * 6 * 13, 0);
+    const a = look(5, r), b = look(5, f.buildings[0].footprint.map(p => fr.toLocal(p as never)) as XY[]); expect(b.bad).toEqual([]); expect(b.P.unbuilt ?? []).toEqual([]);
+    expect(b.P.apts.map(x => Math.round(x.area)).sort((x, y) => x - y)).toEqual(a.P.apts.map(x => Math.round(x.area)).sort((x, y) => x - y));
   }, 60000);
   it('57 × 57 m, eni 15 m, 12 qavat: markaz va toʻrt qanotning 6 m li boʻlagi — derazasiz bosimli zinali bitta seksiya, qanotlarning qolgani alohida', () => {
     const c = look(12, plus(57, 15)); expect(c.bad).toEqual([]); expect(c.secs).toBe(5);
