@@ -195,7 +195,7 @@ export const UA_TEXT: Record<string, string> = {
   'Tashrif modeli va xizmatlar dasturi — ShNQ 2.07.01-23.': `Tashrif modeli — ${B}, п. 8.2.4.`,
   'Master reja hisobi (butun loyiha boʻyicha): ShNQ 2.07.01-23 — yashil hudud ulushi, kishi boshiga yashil hudud, hovli maydonchalari va ichki hovli oʻlchami.':
     `Master reja hisobi (butun loyiha boʻyicha): ${B} — yashil hudud ulushi (табл. 8.2) va hovli maydonchalari (табл. 6.4).`,
-  'Masofalar — ShNQ 2.07.01-23, 35- va 8-jadval (N); yoritilganlik — SNiP 23-05-95 (A). Trassa yoʻl boʻyidan, ildiz zonasi va binolardan qochib topiladi.':
+  'Masofalar — ShNQ 2.07.01-23, 35- va 8-jadval (N); yoritilganlik — ShNQ 2.01.05-24, 18-jadval (N). Trassa yoʻl boʻyidan, ildiz zonasi va binolardan qochib topiladi.':
     `Masofalar — ДБН В.2.3-5:2018, табл. 11.1 (daraxtgacha) va ${B}, дод. И.1 (binogacha); yoritilganlik — andoza, ДБН В.2.5-28:2018 bilan solishtiring. Trassa yoʻl boʻyidan, ildiz zonasi va binolardan qochib topiladi.`,
   'ShNQ 2.07.01-23, 667-band: bino ≤ 13 m — 3,5 m; 13–46 m — 4,2 m; > 46 m — 6,0 m; 676-band: bino oldida qator daraxt ekilmaydi':
     `${B}, п. 15.3.1: har bir binoga yongʻin mashinasi yoʻli, eni ≥ 3,5 m; п. 15.3.7: yoʻl bilan bino orasida qator daraxt ekilmaydi`,

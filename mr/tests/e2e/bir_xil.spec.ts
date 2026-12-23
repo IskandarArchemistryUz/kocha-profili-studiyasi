@@ -139,5 +139,7 @@ test('Bogʻshunosning toʻrt katta oynasi bitta qolipda: tekis sarlavha, hech na
   await page.keyboard.press('Escape'); await expect(page.locator('#bg3d')).toBeHidden(); await expect(page.locator('#bgTop .sd-q')).toBeVisible();
   // 4) albom
   await bosqich(10); await page.click('#bgOpenSheets'); await expect(page.locator('#bgShImg')).toBeVisible({ timeout: 60_000 }); expect(await qolip('#bgSheets')).toEqual(QOLIP);
+  // telefonda ham varaq tili, Chizmadon, DXF va PDF ekrandan chiqmaydi
+  await page.setViewportSize({ width: 390, height: 844 }); await expect(page.locator('#bgShTil button, #bgShChz, #bgDxf, #bgPdf')).toHaveCount(6); expect((await qolip('#bgSheets')).chetda).toEqual([]); await page.setViewportSize({ width: 1024, height: 600 });
   await page.keyboard.press('Escape'); await expect(page.locator('#bgSheets')).toBeHidden();
 });

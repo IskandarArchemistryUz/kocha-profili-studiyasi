@@ -5,6 +5,7 @@
  * Natija — yangi DesignOut (niqoblar va koʻrsatkichlar qayta hisoblangan); ekish, fauna, tarmoqlar, smeta va albom shundan olinadi.
  */
 import { paveOf } from './pave';
+import { balans, balansdan } from './balans';
 import type { XY, Variant, MPoly } from './types';
 import type { Ctx } from './analyze';
 import type { DesignOut } from './design';
@@ -127,7 +128,9 @@ export function applyEdits(C: Ctx, DO: DesignOut, E: Edit[]): DesignOut {
     prog[k] = !f ? V0.prog[k] : drawn[k] ? [...minus(f.slice(0, n), V0.prog.yongin ?? []), ...f.slice(n)] : f; }
   const fit = fitoutAll(blocks);
   const furn = [...fit.furn, ...E.filter(e => e.t === 'furn').map(e => { const f = e as Extract<Edit, { t: 'furn' }>; return { id: f.id, p: f.p, a: f.a }; })];
-  return { V: { ...V0, paths, items, prog, m, furn, ...(eski ? { eski } : {}), daraxt: E.flatMap(e => (e.t === 'tree' ? [e.p] : [])), blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods, asl: DO.asl };
+  const R: DesignOut = { V: { ...V0, paths, items, prog, m, furn, ...(eski ? { eski } : {}), daraxt: E.flatMap(e => (e.t === 'tree' ? [e.p] : [])), blocks, marks: fit.marks, safe: fit.safe, pave: V0.pave ? paveOf(paths, prog) : undefined }, masks, ods: DO.ods, asl: DO.asl };
+  if (V0.pave) balansdan(R.V, balans(C, R, true));   // hovli: yuzalar vektordan (design.ts bilan bir xil)
+  return R;
 }
 
 /** Ekish kompozitsiyasi qoidalari (T — loyiha qoidasi, manba: landshaft amaliyoti; asbob panelida oʻzgartiriladi):

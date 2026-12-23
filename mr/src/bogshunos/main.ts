@@ -18,9 +18,9 @@ import type { Mr3d } from './mr3d';
 import { xizmatlarNav } from '../ui/xizmatlar';
 import { setSvcThumb, ringSvg } from '../storage/svcthumb';
 import { frame } from '../core/geo';
-import { h, svgIcon, toast } from '../ui/dom';
+import { download, h, svgIcon, toast } from '../ui/dom';
 import { kutYoz } from '../ui/kolba';
-import { tr, tf, setLang, setCite } from '../i18n';
+import { tr, tf, getLang, onLang, setLang, setCite } from '../i18n';
 import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
 import { logoSvg } from '../ui/logo';
 import { isDark, onTheme } from '../ui/theme';
@@ -31,7 +31,7 @@ import { cacheGet, cachePut } from '../storage/db';
 import { svgPdf } from '../ui/pdf';
 import { osmQuery, parseOsm, overpass, loadTrees, loadDem, loadPop, REGISTRY_CITE } from './load';
 import { parksAt, ringAreaHa, type ParkCand } from './pick';
-import { fmt } from './albom';
+import { fmt } from './varaq';
 import type { BgData, BgSite, BgTree, Variant } from './types';
 import type { Analysis } from './analyze';
 import type { AnOpt, WIn, WOut, ModOut, VSum } from './worker';
@@ -40,7 +40,8 @@ import type { BgTu, NetKind, XY } from './types';
 import { TIER_W, ZONE_N, aslYol, yolOrtasi, type Edit, type Tier, type ZoneKind } from './edits';
 import { TIERS, TIER_ORD, ZONES, ZONE_GROUPS } from './catalog';
 import { ELEM, EL_GROUPS, type Prog, type ElKey } from './dastur';
-import { PRICE0 } from './cost';
+import { bandMln, hisobla, jamiMln, mergePrices, oraliq, PRICE0 } from './narx';
+import type { AlbomTil } from './albomtil';
 import { h4Areas } from './nazorat';
 import { lampTree } from './nets';
 import { ASSORT, BASE, setUserAssort, type UserAssort, type UserSp, type Grp } from './assort';
@@ -54,7 +55,7 @@ type Mod = 'reja' | 'kesim' | 'ekish' | 'assort' | 'fauna' | 'tarmoq' | 'narx';
 /** Topshiriq (15.11): maqsad, byudjet chegarasi, asosiy foydalanuvchilar, saqlanishi shart obyektlar */
 interface Brief { goal: string; budget: number | null; users: string[]; keep: string }
 type Kind = BgSite['kind'];
-interface St { v: 2; kl?: { name: string; a: XY; b: XY }[]; prog?: Prog; assort?: UserAssort; akso?: (AksoReq & { title: string })[]; edits?: Edit[]; ed?: Partial<Record<VarId, Edit[]>>; hud?: Hudud[]; brief?: Brief; modBy?: Partial<Record<number, Mod>>; c: LngLat; z: number; step: Step; site: (BgSite & { src?: string }) | null; opt: AnOpt; chosen: 'A' | 'B' | 'C'; author: string; layer: 'cls' | 'slope' | 'trees'; dataKey: string | null; mod?: Mod; tu?: BgTu[]; prices?: Record<string, { p: number | null; src: string }> }
+interface St { v: 2; kl?: { name: string; a: XY; b: XY }[]; prog?: Prog; assort?: UserAssort; akso?: (AksoReq & { title: string })[]; edits?: Edit[]; ed?: Partial<Record<VarId, Edit[]>>; hud?: Hudud[]; brief?: Brief; modBy?: Partial<Record<number, Mod>>; c: LngLat; z: number; step: Step; site: (BgSite & { src?: string }) | null; opt: AnOpt; chosen: 'A' | 'B' | 'C'; author: string; layer: 'cls' | 'slope' | 'trees'; dataKey: string | null; mod?: Mod; tu?: BgTu[]; prices?: Record<string, { p: number | null; src: string }>; /** varaq tili (tanlanmagan boʻlsa — interfeys tili) */ til?: AlbomTil }
 const KEY = scoped('bg:state');
 const DEF_OPT: AnOpt = { canalStrip: 12, shore: 10, noise: 40, s: [0.35, 0.45], k: 2 };
 let S: St = { v: 2, c: [69.2797, 41.3111], z: 14, step: 1, site: null, opt: { ...DEF_OPT }, chosen: 'C', author: '', layer: 'cls', dataKey: null };
@@ -464,9 +465,13 @@ async function runPlant(): Promise<void> {
   if (m.t === 'planted') { PLT = m.P; geo.plant = m.geo; } else if (m.t === 'error') toast(m.msg);
   render(); paint();
 }
+/** Hujjat tili interfeysdan: oʻzbek va rus — oʻzi, qolgan hamma til — ingliz (lugʻat worker ichida, albomtil.ts) */
+const uiTil = (): AlbomTil => { const l = getLang(); return l === 'uz' || l === 'ru' ? l : 'en'; };
+// til almashsa: smeta bandlari va (til qoʻlda tanlanmagan boʻlsa) varaqlar yangi tilda qayta olinadi
+onLang(() => { if (!S.til) sheets = []; if (MODR) { MODR = null; void ensureMods(); } });
 async function runModul(): Promise<void> {
   if (!V || busy) return; await syncAssort(); busy = tr('Modullar hisoblanmoqda…'); render();
-  const m = await ask({ t: 'modul', chosen: S.chosen, lines: S.kl ?? [], tu: S.tu ?? [], prices: S.prices ?? {} }); busy = '';
+  const m = await ask({ t: 'modul', chosen: S.chosen, lines: S.kl ?? [], tu: S.tu ?? [], prices: S.prices ?? {}, til: uiTil() }); busy = '';
   if (m.t === 'modul') { MODR = m.M; modGeo = m.geo; } else if (m.t === 'error') toast(m.msg);
   render(); paint();
 }
@@ -511,16 +516,16 @@ function stepMods(): Node[] {
       sec('Yoritish'), tbl(['Yoʻl', 'lk', 's, m', 'Soni'], N.light.map(l => [({ asosiy: 'Asosiy yoʻl', ikkinchi: 'Ikkinchi darajali', sohil: 'Sohil yoʻli (past)', rampa: 'Rampa', zina: 'Zina (past)' } as Record<string, string>)[l.tier] ?? l.tier, fmt(l.lux), fmt(l.s, 1), String(l.n)])), row(tf('Ustun daraxtga < ${n} m', { n: lampTree(S.site?.ua) }), String(N.lampConf), N.lampConf ? '✗' : '✓'),
       sec('Yuklama'), row(tr('Elektr jami'), `${fmt(N.kw.total, 1)} kVt`, 'P'), row(tr('Ichimlik suvi'), `${fmt(N.water.day, 1)} m³/sut`, 'P'), row(tr('Sugʻorish'), `${fmt(N.water.irr[0])}–${fmt(N.water.irr[1])} m³/sut`, 'P'), row(tr('Yomgʻir: oqim / sigʻim'), `${fmt(N.storm.V)} / ${fmt(N.storm.cap)} m³`, 'P'),
       sec('Isteʼmolchilar'), ...N.cons.map(c => h('div', { class: 'bg-guild' }, h('b', {}, c.n), h('span', {}, c.why))),
-      note(tr('Masofalar — ShNQ 2.07.01-23, 35- va 8-jadval (N); yoritilganlik — SNiP 23-05-95 (A). Trassa yoʻl boʻyidan, ildiz zonasi va binolardan qochib topiladi.')));
+      note(tr('Masofalar — ShNQ 2.07.01-23, 35- va 8-jadval (N); yoritilganlik — ShNQ 2.01.05-24, 18-jadval (N). Trassa yoʻl boʻyidan, ildiz zonasi va binolardan qochib topiladi.')));
   } else if (cur === 'narx') {
-    const SM = MODR.smeta, pr = S.prices ?? {};
-    const recalc = () => { for (const l of SM.lines) { const u = (S.prices ?? {})[l.k]; if (u) { l.p = u.p; l.src = u.src || l.src; } l.sum = l.p != null ? l.p * l.q : null; } SM.tot = SM.lines.reduce((a, l) => a + (l.sum ?? 0), 0); SM.priced = SM.lines.filter(l => l.sum != null).length; SM.unpriced = SM.lines.length - SM.priced; };
-    body.push(row(tr('Jami (narxlangan)'), `${fmt(SM.tot / 1e6, 1)} ${tr('mln soʻm')}`), ...(S.brief?.budget != null ? [row(tr('Byudjet chegarasi (topshiriq)'), `${fmt(S.brief.budget)} ${tr('mln soʻm')}`, SM.tot / 1e6 <= S.brief.budget ? '✓' : '✗')] : []), row(tr('Narxsiz bandlar'), String(SM.unpriced), SM.unpriced ? '✗' : '✓'),
+    const SM = MODR.smeta, NM = MODR.nom, pr = S.prices ?? {}, bud = S.brief?.budget;
+    const recalc = () => { MODR!.smeta = hisobla(SM.lines, mergePrices(S.prices ?? {})); };
+    body.push(row(tr('Jami (narxlangan)'), `${jamiMln(SM, fmt)} ${tr('mln soʻm')}`), row(tr('1 m² hisobida'), `${oraliq(SM.lo / MODR.m2, SM.hi / MODR.m2, v => fmt(v / 1000))} ${tr('ming soʻm')}`), ...(bud != null ? [row(tr('Byudjet chegarasi (topshiriq)'), `${fmt(bud)} ${tr('mln soʻm')}`, SM.hi / 1e6 <= bud ? '✓' : SM.lo / 1e6 > bud ? '✗' : '!')] : []), row(tr('Narxsiz bandlar'), String(SM.unpriced), SM.unpriced ? '✗' : '✓'),
       note(tr('Narx — bozor kuzatuvi yoki taklif; manbasini yozing. Narxsiz band smetada «—», jami «toʻliq emas».')),
       h('div', { class: 'bg-price', id: 'bgPrice' }, ...SM.lines.map(l => h('div', { class: 'pr' },
-        h('b', {}, l.n), h('span', {}, `${fmt(l.q)} ${l.u}${l.sum != null ? ` · ${fmt(l.sum / 1e6, 1)} mln` : ''}`),
-        h('input', { class: 'input', type: 'number', min: 0, step: 100, 'data-k': l.k, placeholder: (() => { const p0 = PRICE0.find(p => p.k === l.k); return p0?.lo ? `${fmt(p0.lo)}–${fmt(p0.hi ?? p0.lo)}` : tr('soʻm'); })(), value: l.p != null ? String(l.p) : '', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value; S.prices = { ...pr, [l.k]: { p: v === '' ? null : Math.max(0, +v), src: pr[l.k]?.src ?? '' } }; save(); recalc(); sheets = []; render(); } }),
-        h('input', { class: 'input', type: 'text', placeholder: tr('Manba, sana'), value: pr[l.k]?.src ?? (l.src || ''), onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value; S.prices = { ...(S.prices ?? {}), [l.k]: { p: (S.prices ?? {})[l.k]?.p ?? l.p, src: v } }; save(); sheets = []; } })))));
+        h('b', {}, NM[l.k]?.[0] ?? l.n), h('span', {}, `${fmt(l.q)} ${NM[l.k]?.[1] ?? l.u}${l.sum != null ? ` · ${bandMln(l.sumLo!, l.sumHi!, fmt)} ${tr('mln')}` : ''}`),
+        h('input', { class: 'input', type: 'number', min: 0, step: 100, 'data-k': l.k, placeholder: (() => { const p0 = PRICE0.find(p => p.k === l.k); return p0?.lo ? `${fmt(p0.lo)}–${fmt(p0.hi ?? p0.lo)}` : tr('soʻm'); })(), value: pr[l.k]?.p != null ? String(pr[l.k].p) : '', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value; S.prices = { ...pr, [l.k]: { p: v === '' ? null : Math.max(0, +v), src: pr[l.k]?.src ?? '' } }; save(); recalc(); sheets = []; render(); } }),
+        h('input', { class: 'input', type: 'text', placeholder: NM[l.k]?.[2] || tr('Manba, sana'), title: pr[l.k]?.src || (NM[l.k]?.[2] ?? ''), value: pr[l.k]?.src ?? '', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value; S.prices = { ...(S.prices ?? {}), [l.k]: { p: (S.prices ?? {})[l.k]?.p ?? null, src: v } }; save(); recalc(); sheets = []; } })))));
   }
   // Master reja «acc» boʻlimlari: bitta ochiq modul, qolganlari — qisqa xulosa bilan
   const M = MODR, sum: Record<Mod, string> = {
@@ -530,7 +535,7 @@ function stepMods(): Node[] {
     kesim: M ? `${M.kesim.length} ${tr('kesim')} · ${M.shore.length} ${tr('tipologiya')}` : '',
     fauna: M ? `H′ ${fmt(M.fauna.H, 2)} · ${M.fauna.qush + M.fauna.kshap} ${tr('quti')}` : '',
     tarmoq: M ? `${M.nets.routes.length} ${tr('tarmoq')} · ${fmt(M.nets.kw.total, 1)} kVt` : '',
-    narx: M ? `${fmt(M.smeta.tot / 1e6)} ${tr('mln')}${M.smeta.unpriced ? ` · ${M.smeta.unpriced} ${tr('narxsiz')}` : ''}` : '',
+    narx: M ? `${jamiMln(M.smeta, fmt)} ${tr('mln')}${M.smeta.unpriced ? ` · ${M.smeta.unpriced} ${tr('narxsiz')}` : ''}` : '',
   };
   const CHK = 'M5 12.5l4.5 4.5L19 7.5', CHV = 'M9 6l6 6-6 6';
   return [h('div', { class: 'acc-list', id: 'bgMods' }, ...MODS.map(([k, n], i) => {
@@ -1059,7 +1064,7 @@ async function buildSheets(): Promise<boolean> {
   if (!V) { await runDesign(); if (!V) return false; }
   if (sheets.length) return true;
   await syncAssort(); busy = tr('Varaqlar yigʻilmoqda…'); render();
-  const m = await ask({ t: 'albom', chosen: S.chosen, lines: S.kl ?? [], author: S.author || undefined, brief: S.brief, akso: S.akso, tu: S.tu ?? [], prices: S.prices ?? {} }); busy = '';
+  const m = await ask({ t: 'albom', chosen: S.chosen, lines: S.kl ?? [], author: S.author || undefined, brief: S.brief, akso: S.akso, tu: S.tu ?? [], prices: S.prices ?? {}, til: S.til ?? uiTil() }); busy = '';
   if (m.t === 'albom') sheets = m.sheets; else if (m.t === 'error') toast(m.msg);
   render(); return sheets.length > 0;
 }
@@ -1071,11 +1076,26 @@ async function openSheets(): Promise<void> {
   for (const s of sheets) urls.push(URL.createObjectURL(new Blob([s.svg], { type: 'image/svg+xml' })));
   sheetsEl.hidden = false; renderSheets();
 }
+/** Varaq tili: sahifa tilidan boshlanadi, tanlansa loyihada saqlanadi (buyurtmachi yoki ekspertiza boshqa tilda oʻqishi mumkin) */
+const TILLAR: [AlbomTil, string, string][] = [['uz', 'Oʻz', 'Oʻzbekcha'], ['ru', 'Рус', 'Русский'], ['en', 'Eng', 'English']];
+async function tilTanla(k: AlbomTil): Promise<void> {
+  const til = S.til, eski = sheets, chip = sheetsEl.querySelector('.bg-sh-k'); S.til = k; sheets = [];
+  if (chip) chip.textContent = tr('Varaqlar yigʻilmoqda…'); sheetsEl.querySelectorAll<HTMLButtonElement>('.bg-sh-top button').forEach(b => { b.disabled = b.id !== 'bgShClose'; });
+  if (await buildSheets()) save(); else { S.til = til; sheets = eski; }   // xato boʻlsa oldingi varaqlar qoladi
+  if (!sheetsEl.hidden) await openSheets();
+}
 function renderSheets(): void {
   cur = Math.max(0, Math.min(cur, sheets.length - 1));
-  const pdf = async () => { const b = document.getElementById('bgPdf') as HTMLButtonElement | null; if (b) b.disabled = true; try { await svgPdf(sheets.map(s => ({ svg: s.svg, widthMm: s.w, heightMm: s.h })), `${S.site?.name ?? 'Bogshunos'} — albom`); } finally { if (b) b.disabled = false; } };
+  const tilHoz = S.til ?? uiTil();
+  const tilSeg = h('div', { class: 'seg', role: 'group', id: 'bgShTil', 'data-notr': '', 'aria-label': tr('Til') }, ...TILLAR.map(([k, n, t]) => h('button', { type: 'button', 'data-til': k, title: t, lang: k, 'aria-pressed': k === tilHoz, onclick: () => { if (k !== tilHoz) void tilTanla(k); } }, n)));
+  const dxf = async () => { const b = document.getElementById('bgDxf') as HTMLButtonElement | null; if (b) b.disabled = true;
+    try { const m = await ask({ t: 'dxf', chosen: S.chosen, tu: S.tu ?? [], til: tilHoz, asos: mrDoc && /^MR /.test(S.site?.src ?? '') ? mrDoc.origin : undefined }); if (m.t !== 'dxf') { if (m.t === 'error') toast(m.msg); return; }
+      const { dxfYoz } = await import('./dxf'); const nom = (S.site?.name ?? '').replace(/[ʻʼ’‘]/g, '').replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '') || 'bogshunos';   // CAD dasturlari uchun sodda nom: harf, raqam, chiziqcha
+      download(`${nom}_${S.chosen}.dxf`, await dxfYoz(m.M), 'application/dxf', 'mr.dxf'); }
+    catch (e) { toast(String((e as Error).message ?? e)); } finally { if (b) b.disabled = false; } };
+  const pdf = async () => { const b = document.getElementById('bgPdf') as HTMLButtonElement | null; if (b) b.disabled = true; try { await svgPdf(sheets.map(s => ({ svg: s.svg, widthMm: s.w, heightMm: s.h, tor: true })), `${S.site?.name ?? 'Bogshunos'} — albom`); } finally { if (b) b.disabled = false; } };
   sheetsEl.replaceChildren(
-    h('div', { class: 'bg-sh-top' }, orqa('bgShClose', () => { sheetsEl.hidden = true; }), h('b', {}, tr('Loyiha albomi')), h('span', { class: 'bg-sh-k' }, `${S.site?.name ?? ''} · ${tf('${n} varaq · A3', { n: sheets.length })}`), h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn btn-ghost', id: 'bgShChz', onclick: () => void toChz(`${S.site?.name ?? ''} — ${tr('Loyiha albomi')}`, sheets.map(x => ({ name: tr(x.title), svg: x.svg, w: x.w, h: x.h }))) }, tr('Chizmadonga')), h('button', { type: 'button', class: 'btn btn-primary', id: 'bgPdf', onclick: () => void pdf() }, 'PDF')),
+    h('div', { class: 'bg-sh-top' }, orqa('bgShClose', () => { sheetsEl.hidden = true; }), h('b', {}, tr('Loyiha albomi')), h('span', { class: 'bg-sh-k' }, `${S.site?.name ?? ''} · ${tf('${n} varaq · A3', { n: sheets.length })}`), h('span', { class: 'sp' }), tilSeg, h('button', { type: 'button', class: 'btn btn-ghost', id: 'bgShChz', onclick: () => void toChz(`${S.site?.name ?? ''} — ${tr('Loyiha albomi')}`, sheets.map(x => ({ name: tr(x.title), svg: x.svg, w: x.w, h: x.h }))) }, tr('Chizmadonga')), h('button', { type: 'button', class: 'btn btn-ghost', id: 'bgDxf', title: tr('Reja — barcha qatlamlar'), onclick: () => void dxf() }, 'DXF'), h('button', { type: 'button', class: 'btn btn-primary', id: 'bgPdf', onclick: () => void pdf() }, 'PDF')),
     h('nav', { class: 'bg-sh-list' }, ...sheets.map((s, i) => h('button', { type: 'button', class: i === cur ? 'on' : '', 'data-sheet': s.id, onclick: () => { cur = i; renderSheets(); } }, h('img', { src: urls[i], alt: '', loading: 'lazy' }), h('span', {}, `${i + 1}. ${tr(s.title)}`)))),
     h('div', { class: 'bg-sh-view' }, h('img', { src: urls[cur], alt: sheets[cur]?.title ?? '', id: 'bgShImg' })),
   );
