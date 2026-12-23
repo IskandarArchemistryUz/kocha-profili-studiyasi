@@ -22,7 +22,8 @@ import polygonClipping, { type MultiPolygon } from 'polygon-clipping';
 import type { LngLat } from '../core/doc';
 import type { ULFeature, ULCat, UserLayerMeta, Props } from '../core/userlayers';
 import { categoriesOf } from '../core/userlayers';
-import { frame, area } from '../core/geo';
+import { frame, area, type XY } from '../core/geo';
+import type { DemoKad } from '../core/compensation';
 import type { BBox } from './osm';
 import { tileRange } from './tiles';
 
@@ -51,6 +52,17 @@ export function kdTuri(scope: string, fund: string): string {
   return FUND_TURI[fund] ?? KD_NOTURAR;
 }
 export const kdTurar = (turi: string): boolean => turi === KD_YAKKA || turi === KD_KOP;
+/** «Koʻchirish» hisobi uchun (23.12): uchastka turar (yakka / koʻp kvartirali) yoki noturar; binosiz va mahalla yeri maʼlumot bermaydi */
+export const kdDemo = (turi: string | undefined): DemoKad | undefined =>
+  turi === KD_YAKKA ? 'yakka' : turi === KD_KOP ? 'kop' : turi && [KD_NOTURAR, KD_QX, KD_SUV, KD_AVTOYUL, KD_ORMON, KD_MUHOFAZA, KD_DZY, KD_ZAXIRA].includes(turi) ? 'noturar' : undefined;
+/** Nuqta (mahalliy metr) tushgan uchastkaning turi; bir nechtasiga tushsa — eng kichigi */
+export function kdIndex(fs: { polys?: LngLat[][][]; p: Props }[], toLocal: (p: LngLat) => XY): (p: XY) => string | undefined {
+  const list = fs.flatMap(f => (f.polys ?? []).filter(poly => poly[0]?.length >= 3).map(poly => {
+    const rings = poly.map(r => r.map(toLocal)), xs = rings[0].map(q => q[0]), ys = rings[0].map(q => q[1]);
+    return { turi: String(f.p.turi ?? ''), rings, a: area(rings[0]), x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  })).sort((a, b) => a.a - b.a);
+  return ([x, y]) => list.find(k => x >= k.x0 && x <= k.x1 && y >= k.y0 && y <= k.y1 && inPoly([x, y], k.rings))?.turi;
+}
 /** Yer fondi toifasi (Yer kodeksidagi toifalar; portal kodlari) → oʻqiladigan nom */
 const TOIFA: Record<string, string> = {
   AGRICULTURAL: 'Qishloq xoʻjaligiga moʻljallangan yerlar', SETTLEMENTS: 'Aholi punktlarining yerlari',

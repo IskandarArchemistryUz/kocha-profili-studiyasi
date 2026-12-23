@@ -11017,5 +11017,15 @@
 "Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Çardaqlı damın örtüyü yanandırsa və ya ev V dərəcəli və ikimərtəbəlidirsə, məsafə 20 % artır (qeyd 5).",
 "I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "I–II dərəcədə 6 m-dən az məsafəyə yalnız daha hündür binanın divarı yanğına qarşı olduqda icazə verilir (qeyd 6).",
 "III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "III dərəcədə məsafəni 6,4 m-ə qədər yalnız pəncərəsiz divarlar arasında azaltmaq olar (qeyd 3).",
-"Eng tor joy: ${a} m, talab ${b} m.": "Ən dar yer: ${a} m, tələb ${b} m."
+"Eng tor joy: ${a} m, talab ${b} m.": "Ən dar yer: ${a} m, tələb ${b} m.",
+"Koʻchirish: taxminan ${a} xonadon, yana ${b} ta bino joyida tekshiriladi": "Köçürmə: təxminən ${a} ev təsərrüfatı, daha ${b} bina yerində yoxlanmalıdır",
+"Koʻchirish: ${b} ta bino joyida tekshiriladi — xonadon soni aniqlanmagan": "Köçürmə: ${b} bina yerində yoxlanmalıdır — ev təsərrüfatı sayı müəyyən edilməyib",
+"${n} ta binoning qavati xaritada yozilmagan, shakli ham turar uyga oʻxshamaydi: xonadon va xarajatga kirmadi, m² — faqat izi. Joyida aniqlang.": "${n} binanın mərtəbə sayı xəritədə yoxdur, forması da yaşayış evinə bənzəmir: ev təsərrüfatı və xərcə daxil edilməyib, m² yalnız izdir. Yerində dəqiqləşdirin.",
+"Qavati nomaʼlum binolar (hisobga kirmagan)": "Mərtəbə sayı naməlum binalar (hesaba daxil deyil)",
+"Noturar yerdagi binolar (joyida tekshiriladi)": "Qeyri-yaşayış torpağındakı binalar (yerində yoxlanır)",
+"Ularda odam yashasa, yana xonadonlar": "Orada yaşayan varsa, əlavə ev təsərrüfatı",
+"Noturar yerda": "Qeyri-yaşayış torpağında",
+"Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Yaşayış / qeyri-yaşayış: ${a} binada kadastrdan (${d}), ${b} binada xəritə məlumatına görə.",
+"Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Yaşayış və qeyri-yaşayış torpağını ayırmaq üçün kadastr sahələrini yükləyin (1-ci addım).",
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} bina kadastrda qeyri-yaşayış torpağındadır: ev təsərrüfatı və xərcə daxil edilməyib. Orada yaşayan varsa, daha ≈ ${m} ev təsərrüfatı — yerində yoxlayın."
 }

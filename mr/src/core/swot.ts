@@ -37,7 +37,7 @@ export interface SwotFacts {
   /** cheklov zonalari maydoni, ga (qurib boʻlmaydigan va SMZ) */
   limits?: { hardHa: number; softHa: number; waterHa: number };
   /** koʻchirish: xonadonlar va kompensatsiya ($; null — narx kiritilmagan) */
-  demo?: { households: number; usd: number | null; /** qavati nomaʼlum, hisobga kirmagan binolar */ unknown?: number };
+  demo?: { households: number; usd: number | null; /** joyida tekshiriladigan, hisobga kirmagan binolar */ unknown?: number };
   /** vertikal reja: qazish va toʻkish, m³ */
   grade?: { cut: number; fill: number };
   seismic?: number;
@@ -146,7 +146,7 @@ export function swotItems(F: SwotFacts): SwotItem[] {
   // — koʻchirish
   if (F.demo) {
     const u = F.demo.unknown ?? 0;
-    if (u > 0) add({ q: 'W', k: 'demo', t: F.demo.households > 0 ? 'Koʻchirish: taxminan ${a} xonadon, yana ${b} ta binoning qavati nomaʼlum' : 'Koʻchirish: ${b} ta binoning qavati nomaʼlum — xonadon soni aniqlanmagan', p: { a: pc(F.demo.households), b: pc(u) }, src: 'Koʻchirish xarajati', money: 'Smeta: koʻchirish kompensatsiyasi', w: 4 });
+    if (u > 0) add({ q: 'W', k: 'demo', t: F.demo.households > 0 ? 'Koʻchirish: taxminan ${a} xonadon, yana ${b} ta bino joyida tekshiriladi' : 'Koʻchirish: ${b} ta bino joyida tekshiriladi — xonadon soni aniqlanmagan', p: { a: pc(F.demo.households), b: pc(u) }, src: 'Koʻchirish xarajati', money: 'Smeta: koʻchirish kompensatsiyasi', w: 4 });
     else if (F.demo.households > 0) add({ q: 'W', k: 'demo', t: F.demo.usd != null ? 'Koʻchirish: ${a} xonadon, kompensatsiya ≈ ${b} mln $' : 'Koʻchirish: ${a} xonadon — bozor narxi kiritilmagan', p: { a: pc(F.demo.households), b: F.demo.usd != null ? pc(F.demo.usd / 1e6, 1) : '' }, src: 'Koʻchirish xarajati', money: 'Smeta: koʻchirish kompensatsiyasi', w: 4 });
     else add({ q: 'S', k: 'demo', t: 'Koʻchiriladigan aholi yoʻq', src: 'Koʻchirish xarajati', w: 2 });
   }

@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error — vt-pbf da tur yoʻq (genplan.test.ts dagidek)
 import vtpbf from 'vt-pbf';
 import geojsonvt from 'geojson-vt';
-import { kadastrTileUrl, fetchKadastr, kadastrLayer, kdModePatch, kdModeOf, kdTuri, kdToifa, kdRing, isKadastrLayer, KADASTR_SITE, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_QX, KD_SUV, KD_ORMON, KD_MUHOFAZA, KD_ZAXIRA, KD_LINE, KD_TURI_COLORS, type Kadastr } from '../../src/context/kadastr';
+import { kadastrTileUrl, fetchKadastr, kadastrLayer, kdModePatch, kdModeOf, kdTuri, kdToifa, kdRing, isKadastrLayer, kdDemo, kdIndex, KD_YER, KD_MAHALLA, KADASTR_SITE, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_QX, KD_SUV, KD_ORMON, KD_MUHOFAZA, KD_ZAXIRA, KD_LINE, KD_TURI_COLORS, type Kadastr } from '../../src/context/kadastr';
 import { tileRange } from '../../src/context/tiles';
 import type { BBox } from '../../src/context/osm';
+import { frame } from '../../src/core/geo';
 
 /** 17.12.2026: eski manba (db.ngis.uz, UZKAD ArcGIS) «Token Required» qaytaradi. open.ngis.uz endi ochiq vektor plitkalar beradi:
  *  `land` (qatlam `arcgis.land_plots`: sync_scope, land_fund_class, district_soato, cadastre_code), `districts` (district_soato, label), `mahallas` (name).
@@ -144,5 +145,21 @@ describe('qatlam', () => {
     const fs = kadastrLayer(await ready(), 'Y')!.features, big = fs.find(f => f.p.turi === KD_NOTURAR)!, small = fs.find(f => f.p.turi === KD_YAKKA)!;
     expect(kdRing([small, big])).toBe(big.polys![0][0]);
     expect(kdRing([])).toBeNull();
+  });
+});
+
+describe('Uchastka turi «Koʻchirish» hisobiga (23.12)', () => {
+  it('turi: yakka uy, koʻp kvartirali, noturar; maʼlumot bermaydigan turlar — yoʻq', () => {
+    expect([KD_YAKKA, KD_KOP, KD_NOTURAR, KD_QX, KD_ZAXIRA].map(kdDemo)).toEqual(['yakka', 'kop', 'noturar', 'noturar', 'noturar']);
+    expect([KD_YER, KD_MAHALLA, 'boshqa narsa', undefined].map(kdDemo)).toEqual([undefined, undefined, undefined, undefined]);
+  });
+  it('nuqta tushgan eng kichik uchastka olinadi; teshik va tashqari — yoʻq', () => {
+    const fr = frame(C0), f = (turi: string, ...rings: number[][][]) => ({ polys: [rings as [number, number][][]], p: { turi } });
+    const katta = sq(...d(0, 0), ...d(0.004, 0.004))[0], teshik = sq(...d(0.0025, 0.0025), ...d(0.0035, 0.0035))[0], kichik = sq(...d(0.001, 0.001), ...d(0.002, 0.002))[0];
+    const at = kdIndex([f(KD_NOTURAR, katta, teshik), f(KD_YAKKA, kichik)], fr.toLocal);
+    expect(at(fr.toLocal(d(0.0015, 0.0015)))).toBe(KD_YAKKA);
+    expect(at(fr.toLocal(d(0.0005, 0.0005)))).toBe(KD_NOTURAR);
+    expect(at(fr.toLocal(d(0.003, 0.003)))).toBeUndefined();
+    expect(at(fr.toLocal(d(0.01, 0.01)))).toBeUndefined();
   });
 });

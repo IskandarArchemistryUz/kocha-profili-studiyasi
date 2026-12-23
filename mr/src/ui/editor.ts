@@ -152,7 +152,7 @@ import { blockShape, checkBlock, isPodium, jointOpt } from '../core/seysmik';
 import { toDxf } from '../core/dxf';
 import { toDxfFull } from '../core/dxffull';
 import { toIfc } from '../core/ifc';
-import { compensation, parseMonitoring, priceSourceText, MONITORING_URL, type CompParams, type CompResult, type DemoBuilding } from '../core/compensation';
+import { compensation, parseMonitoring, priceSourceText, MONITORING_URL, type CompParams, type CompResult, type DemoBuilding, type DemoKad } from '../core/compensation';
 import { tepRows, buildingRows, BUILDING_HEAD } from '../core/tep';
 import { toXlsx, type Sheet } from '../core/xlsx';
 import { reportHtml } from './report';
@@ -216,7 +216,7 @@ import { overpass, type ContextBundle } from '../context/load';
 import { limitsQuery, parseLimitsOsm, newOnes, limitsFromContext } from '../context/limitsosm';
 import { summary, bboxAround } from '../context/osm';
 import { isGenplanLayer, gpCovers, gpLabel, GENPLAN_SITE, GP_STREET_LABEL } from '../context/genplan';
-import { isKadastrLayer, kdModeOf, kdRing, KADASTR_SITE, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_TURI_COLORS, KD_LAYER_TURI, type KdMode } from '../context/kadastr';
+import { isKadastrLayer, kdModeOf, kdRing, kdDemo, kdIndex, KADASTR_SITE, KD_YAKKA, KD_KOP, KD_NOTURAR, KD_TURI_COLORS, KD_LAYER_TURI, type KdMode } from '../context/kadastr';
 import { gpSiteParts, siteSig, gpSummary } from '../core/gpsite';
 import { snapToCorridor, streetFit, type Corridor } from '../core/redline';
 import { geocode, bboxKm, type Place } from '../context/geocode';
@@ -2333,7 +2333,7 @@ export class Editor {
   private costIn(): CostIn {
     const G = this.grd, pt = this.padTotals(), o: CostIn = G.res ? { cut: G.res.out.cut, fill: G.res.out.fill } : pt ? { cut: pt.cut, fill: pt.fill } : {};   // 10.12: vertikal reja maydonchalarni o'z ichiga oladi; hisoblanmagan bo'lsa — faqat maydonchalar
     const R = this.scene.inSite.length ? this.comp() : null;
-    if (R) o.comp = { usd: R.missing.length || R.unknown ? null : R.total, area: R.rows.reduce((t, r) => t + r.floorArea, 0) };
+    if (R) o.comp = { usd: R.missing.length || R.unknown || R.check ? null : R.total, area: R.rows.reduce((t, r) => t + r.floorArea, 0) };
     return o;
   }
   /** 04.12 (4a): yumshoq xarajat foizlari — kompaniya sozlamasi (shu brauzerda; barcha loyihalarga qoʻlda qoʻllanadi) */
@@ -6611,9 +6611,17 @@ export class Editor {
   }
 
   /* ---------- koʻchirish xarajati (OʻRQ-781 / OʻRQ-1149) ---------- */
+  /** 23.12 (egasi): kadastr birinchi — bino markazi tushgan uchastka turi. Indeks qatlam yoki loyiha markazi almashgandagina qayta quriladi */
+  private kdCache: { fs: unknown; og: LngLat; at: (p: XY) => string | undefined } | null = null;
+  private kadOf(): ((rings: XY[][]) => DemoKad | undefined) | null {
+    const doc = this.store.doc, m = (doc.userLayers ?? []).find(isKadastrLayer), fs = m ? this.ul.data.get(m.id) : undefined;
+    if (!fs?.length) return null;
+    const C = this.kdCache?.fs === fs && this.kdCache.og === doc.origin ? this.kdCache : (this.kdCache = { fs, og: doc.origin, at: kdIndex(fs, frame(doc.origin).toLocal) });
+    return rings => kdDemo(C.at(centroid(rings[0])));
+  }
   private demoList(): DemoBuilding[] {
-    const keep = new Set(this.store.doc.keep);
-    return this.scene.inSite.filter(x => !keep.has(x.id)).map(x => ({ id: x.id, area: area(x.rings[0]), h: x.h, kind: x.kind, guess: x.guess, rings: x.rings }));
+    const keep = new Set(this.store.doc.keep), kad = this.kadOf();
+    return this.scene.inSite.filter(x => !keep.has(x.id)).map(x => ({ id: x.id, area: area(x.rings[0]), h: x.h, kind: x.kind, guess: x.guess, rings: x.rings, kad: kad?.(x.rings) }));
   }
   private comp(): CompResult | null { const l = this.demoList(); return l.length ? compensation(l, this.store.doc.settings.comp) : null; }
   private monitorMsg = '';
@@ -6630,7 +6638,8 @@ export class Editor {
   }
   private compSection(body: HTMLElement): void {
     if (this.normSet() !== 'UZ') return;   // 14.11 audit: OʻRQ-781/1149 va Toshkent narxi — faqat Oʻzbekiston toʻplamida
-    const c = this.store.doc.settings.comp, R = this.comp(); if (!R) return;
+    const c = this.store.doc.settings.comp, list = this.demoList(), R = list.length ? compensation(list, c) : null; if (!R) return;
+    const kadLayer = (this.store.doc.userLayers ?? []).find(isKadastrLayer);
     const set = (patch: Partial<CompParams>) => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { comp: { ...c, ...patch } } }));
     const num = (k: keyof CompParams, label: string, unit: string, step = 1) => { const e = h('input', { type: 'number', class: 'input', min: 0, step, value: c[k] as number, 'data-comp': k, 'aria-label': `${label}, ${unit}` }) as HTMLInputElement;
       e.onchange = () => { const v = Number(e.value); if (!(v >= 0)) return;
@@ -6638,7 +6647,7 @@ export class Editor {
         set({ [k]: v, priceSource: src } as Partial<CompParams>); };
       return h('div', { class: 'field', style: 'min-width:0' }, h('label', {}, label), h('span', { class: 'unit' }, e, h('span', {}, unit))); };
     const usd = (v: number) => fmt(Math.round(v));
-    const NAME: Record<string, string> = { hovli: tr('Hovli uylar'), kvartira: tr('Koʻp kvartirali'), noturar: tr('Noturar'), nomalum: tr('Aniqlanmagan') };
+    const NAME: Record<string, string> = { hovli: tr('Hovli uylar'), kvartira: tr('Koʻp kvartirali'), noturar: tr('Noturar'), tekshirish: tr('Noturar yerda'), nomalum: tr('Aniqlanmagan') };
     const gfa = this.last?.d.gfa ?? 0, resNet = this.last?.d.resNet ?? 0;
     body.append(h('details', { class: 'how', id: 'compBox', open: this.compOpen }, h('summary', { onclick: () => { this.compOpen = !this.compOpen; } }, svgIcon(IC.info), tr('Koʻchirish xarajati (dastlabki baho)')),
       h('div', { class: 'col' },
@@ -6650,13 +6659,16 @@ export class Editor {
         h('table', { class: 'tbl', id: 'compTab' },
           h('thead', {}, h('tr', {}, h('th', {}, tr('Toifa')), h('th', {}, 'm²'), h('th', {}, tr('Xon.')), h('th', {}, '$'))),
           h('tbody', {},
-            ...R.rows.map(r => h('tr', {}, h('td', {}, `${NAME[r.kind]} (${r.n})`), h('td', { class: 'num' }, fmt(Math.round(r.floorArea))), h('td', { class: 'num' }, r.households ? String(r.households) : '—'), h('td', { class: 'num' }, r.kind === 'nomalum' ? '—' : R.missing.includes(r.kind) ? tr('narx yoʻq') : usd(r.market)))),
+            ...R.rows.map(r => h('tr', {}, h('td', {}, `${NAME[r.kind]} (${r.n})`), h('td', { class: 'num' }, fmt(Math.round(r.floorArea))), h('td', { class: 'num' }, r.households ? String(r.households) : '—'), h('td', { class: 'num' }, r.kind === 'nomalum' || r.kind === 'tekshirish' ? '—' : R.missing.includes(r.kind) ? tr('narx yoʻq') : usd(r.market)))),
             h('tr', {}, h('td', { colspan: 3 }, `${tr('Noqulaylik uchun')} ${R.pct} % (${c.regime === 'orq1149' ? '1149: 41-modda' : '781: 23-modda'})`), h('td', { class: 'num' }, usd(R.inconvenience))),
             h('tr', {}, h('td', { colspan: 3 }, `${tr('Vaqtinchalik ijara')} (${c.rentMonths} ${tr('oy')}) ${tr('va koʻchish')}`), h('td', { class: 'num' }, c.rentRate || c.movingPerHh ? usd(R.rent + R.moving) : tr('kiritilmagan'))),
             h('tr', {}, h('td', { colspan: 3 }, `${tr('Noturar: boy berilgan foyda')} (${R.profitYears} ${tr('yil')})`), h('td', { class: 'num' }, c.profitRate ? usd(R.profit) : tr('kiritilmagan'))),
             h('tr', {}, h('td', { colspan: 3 }, h('b', {}, tr('Jami'))), h('td', { class: 'num' }, h('b', {}, usd(R.total)))))),
         h('span', { class: 't-small' }, gfa ? `${tr('Loyiha GFA ning har m² iga')} ${fmt(R.total / gfa, 0)} $. ` : '',
           `${tr('Qaytariladigan turar joy maydoni')} ≈ ${fmt(Math.round(R.resArea))} m² (${R.households} ${tr('xonadon')})${resNet ? ` — ${tr('loyiha kvartiralarining')} ${fmt(R.resArea / resNet * 100, 0)} %` : ''}${c.regime === 'orq1149' ? ' (42-modda: ' + tr('beriladigan maydon avvalgisidan kam boʻlmasligi kerak') + ')' : ' (25-modda: ' + tr('teng qiymatli, ijtimoiy normadan kam boʻlmagan') + ')'}.`),
+        this.kadOf() ? h('span', { class: 't-small', id: 'compKad' }, tf('Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.', { a: R.byKad, b: list.length - R.byKad, d: new Date(kadLayer!.added).toLocaleDateString('ru-RU') }))
+          : !kadLayer && list.some(x => x.guess) ? h('span', { class: 't-small', id: 'compKad' }, tr('Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.')) : '',
+        R.check ? h('div', { class: 'note warn', id: 'compCheck' }, tf('${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.', { n: R.check, m: fmt(R.checkHh) })) : '',
         R.unknown ? h('div', { class: 'note warn', id: 'compUnknown' }, tf('${n} ta binoning qavati xaritada yozilmagan, shakli ham turar uyga oʻxshamaydi: xonadon va xarajatga kirmadi, m² — faqat izi. Joyida aniqlang.', { n: R.unknown })) : '',
         R.missing.length ? h('div', { class: 'note warn' }, `${tr('Narx kiritilmagan')}: ${R.missing.map(k => NAME[k]).join(', ')} — ${tr('jami toʻliq emas')}.`) : '',
         h('span', { class: 't-small' }, tr('Bu baholovchi xulosasi emas (OʻRQ-781, 29-modda: qiymatni baholovchi tashkilot belgilaydi).') + ' ' + tr('Bozor qiymati — eʼlonlardagi soʻralgan narx yoki kiritilgan qiymat × maydon; maydon OSM dogʻi va balandligidan taxmin') + `, ${tr('kvartirada')} ×${fmt(c.flatNet, 2)}. ` + tr('Yerga boʻlgan huquq va dov-daraxtlar alohida hisoblanmagan (hovli narxida yer bor). Yangi uy 24 oydan kechiksa — kuniga 0,05 % penya (781: 24-modda; 1149: 43–44-moddalar). OʻRQ-1149 12.12.2026 dan kuchga kiradi; avariya uyi uchun 4/5 rozilik shart emas (36-modda).')))));

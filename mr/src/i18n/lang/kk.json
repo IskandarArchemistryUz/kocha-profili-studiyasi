@@ -11017,5 +11017,15 @@
 "Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Шатырлы төбенің жабыны жанғыш болса немесе үй V дәрежелі әрі екі қабатты болса, қашықтық 20 % артады (5-ескертпе).",
 "I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "I–II дәрежеде 6 м-ден аз қашықтыққа биігірек ғимараттың қабырғасы өртке қарсы болғанда ғана рұқсат етіледі (6-ескертпе).",
 "III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "III дәрежеде қашықтықты 6,4 м-ге дейін тек терезесіз қабырғалар арасында азайтуға болады (3-ескертпе).",
-"Eng tor joy: ${a} m, talab ${b} m.": "Ең тар жер: ${a} м, талап ${b} м."
+"Eng tor joy: ${a} m, talab ${b} m.": "Ең тар жер: ${a} м, талап ${b} м.",
+"Koʻchirish: taxminan ${a} xonadon, yana ${b} ta bino joyida tekshiriladi": "Көшіру: шамамен ${a} үй шаруашылығы, тағы ${b} ғимарат орнында тексеріледі",
+"Koʻchirish: ${b} ta bino joyida tekshiriladi — xonadon soni aniqlanmagan": "Көшіру: ${b} ғимарат орнында тексеріледі — үй шаруашылығы саны анықталмаған",
+"${n} ta binoning qavati xaritada yozilmagan, shakli ham turar uyga oʻxshamaydi: xonadon va xarajatga kirmadi, m² — faqat izi. Joyida aniqlang.": "${n} ғимараттың картада қабат саны жоқ, пішіні де тұрғын үйге ұқсамайды: үй шаруашылығы мен шығынға кірмеді, м² — тек іздің ауданы. Орнында нақтылаңыз.",
+"Qavati nomaʼlum binolar (hisobga kirmagan)": "Қабат саны белгісіз ғимараттар (есепке кірмеген)",
+"Noturar yerdagi binolar (joyida tekshiriladi)": "Тұрғын емес жердегі ғимараттар (орнында тексеріледі)",
+"Ularda odam yashasa, yana xonadonlar": "Ішінде адам тұрса, қосымша үй шаруашылығы",
+"Noturar yerda": "Тұрғын емес жерде",
+"Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Тұрғын / емес: ${a} ғимаратта кадастр бойынша (${d}), ${b} ғимаратта карта дерегі бойынша.",
+"Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Тұрғын және тұрғын емес жерді ажырату үшін кадастр учаскелерін жүктеңіз (1-қадам).",
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} ғимарат кадастр бойынша тұрғын емес жерде тұр: үй шаруашылығы мен шығынға кірмеді. Ішінде адам тұрса, тағы ≈ ${m} үй шаруашылығы — орнында тексеріңіз."
 }

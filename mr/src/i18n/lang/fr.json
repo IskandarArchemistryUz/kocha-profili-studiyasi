@@ -11017,5 +11017,15 @@
 "Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Si la couverture d’un toit à combles est combustible, ou si la maison est de degré V à deux niveaux, la distance augmente de 20 % (note 5).",
 "I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "En degré I–II, moins de 6 m n’est admis que si le mur du bâtiment le plus haut est coupe-feu (note 6).",
 "III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "En degré III, on ne peut descendre à 6,4 m qu’entre des murs sans fenêtres (note 3).",
-"Eng tor joy: ${a} m, talab ${b} m.": "Point le plus serré : ${a} m, ${b} m exigés."
+"Eng tor joy: ${a} m, talab ${b} m.": "Point le plus serré : ${a} m, ${b} m exigés.",
+"Koʻchirish: taxminan ${a} xonadon, yana ${b} ta bino joyida tekshiriladi": "Relogement : environ ${a} ménages ; ${b} bâtiments restent à vérifier sur place",
+"Koʻchirish: ${b} ta bino joyida tekshiriladi — xonadon soni aniqlanmagan": "Relogement : ${b} bâtiments à vérifier sur place — nombre de ménages non déterminé",
+"${n} ta binoning qavati xaritada yozilmagan, shakli ham turar uyga oʻxshamaydi: xonadon va xarajatga kirmadi, m² — faqat izi. Joyida aniqlang.": "${n} bâtiments n’ont pas de nombre d’étages sur la carte ni la forme d’un logement : exclus des ménages et des coûts, les m² sont la seule emprise. À vérifier sur place.",
+"Qavati nomaʼlum binolar (hisobga kirmagan)": "Bâtiments au nombre d’étages inconnu (non comptés)",
+"Noturar yerdagi binolar (joyida tekshiriladi)": "Bâtiments sur sol non résidentiel (à vérifier sur place)",
+"Ularda odam yashasa, yana xonadonlar": "Ménages en plus s’ils sont habités",
+"Noturar yerda": "Sur sol non résidentiel",
+"Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Résidentiel ou non : cadastre (${d}) pour ${a} bâtiments, données de la carte pour ${b}.",
+"Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Chargez les parcelles cadastrales (étape 1) pour distinguer sol résidentiel et non résidentiel.",
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} bâtiments sont sur un sol non résidentiel au cadastre : exclus des ménages et des coûts. S’ils sont habités, ≈ ${m} ménages de plus — à vérifier sur place."
 }

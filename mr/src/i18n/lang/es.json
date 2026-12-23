@@ -11017,5 +11017,15 @@
 "Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Si la cubierta de un tejado con desván es combustible, o la casa es de grado V y dos plantas, la distancia aumenta un 20 % (nota 5).",
 "I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "Con grado I–II, menos de 6 m solo se admite si el muro del edificio más alto es cortafuegos (nota 6).",
 "III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "Con grado III se puede bajar hasta 6,4 m solo entre muros sin ventanas (nota 3).",
-"Eng tor joy: ${a} m, talab ${b} m.": "Punto más estrecho: ${a} m, se exigen ${b} m."
+"Eng tor joy: ${a} m, talab ${b} m.": "Punto más estrecho: ${a} m, se exigen ${b} m.",
+"Koʻchirish: taxminan ${a} xonadon, yana ${b} ta bino joyida tekshiriladi": "Reasentamiento: unos ${a} hogares; faltan ${b} edificios por revisar en el lugar",
+"Koʻchirish: ${b} ta bino joyida tekshiriladi — xonadon soni aniqlanmagan": "Reasentamiento: ${b} edificios por revisar en el lugar — hogares sin determinar",
+"${n} ta binoning qavati xaritada yozilmagan, shakli ham turar uyga oʻxshamaydi: xonadon va xarajatga kirmadi, m² — faqat izi. Joyida aniqlang.": "${n} edificios no tienen número de plantas en el mapa ni forma de vivienda: no cuentan en hogares ni costes, los m² son solo la huella. Compruébelo en el lugar.",
+"Qavati nomaʼlum binolar (hisobga kirmagan)": "Edificios con número de plantas desconocido (no contados)",
+"Noturar yerdagi binolar (joyida tekshiriladi)": "Edificios en suelo no residencial (revisar en el lugar)",
+"Ularda odam yashasa, yana xonadonlar": "Hogares adicionales si están habitados",
+"Noturar yerda": "En suelo no residencial",
+"Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Residencial / no: catastro (${d}) en ${a} edificios, datos del mapa en ${b}.",
+"Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Cargue las parcelas del catastro (paso 1) para separar suelo residencial y no residencial.",
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} edificios están en suelo no residencial según el catastro: no cuentan en hogares ni costes. Si viven allí, son ≈ ${m} hogares más — compruébelo en el lugar."
 }

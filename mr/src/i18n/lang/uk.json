@@ -11017,5 +11017,15 @@
 "Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Якщо верхній шар покрівлі горищного даху горючий або будинок V ступеня двоповерховий, відстань збільшується на 20 % (примітка 5).",
 "I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "За ступеня I–II менше ніж 6 м допускається, лише якщо стіна вищого будинку є протипожежною (примітка 6).",
 "III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "За ступеня III зменшити відстань до 6,4 м можна лише між стінами без віконних прорізів (примітка 3).",
-"Eng tor joy: ${a} m, talab ${b} m.": "Найвужче місце: ${a} м, потрібно ${b} м."
+"Eng tor joy: ${a} m, talab ${b} m.": "Найвужче місце: ${a} м, потрібно ${b} м.",
+"Koʻchirish: taxminan ${a} xonadon, yana ${b} ta bino joyida tekshiriladi": "Переселення: близько ${a} домогосподарств, ще ${b} будівель треба перевірити на місці",
+"Koʻchirish: ${b} ta bino joyida tekshiriladi — xonadon soni aniqlanmagan": "Переселення: ${b} будівель треба перевірити на місці — кількість домогосподарств не визначено",
+"${n} ta binoning qavati xaritada yozilmagan, shakli ham turar uyga oʻxshamaydi: xonadon va xarajatga kirmadi, m² — faqat izi. Joyida aniqlang.": "У ${n} будівель на карті немає поверховості, і за формою вони не схожі на житло: не ввійшли в домогосподарства й витрати, м² — лише пляма. Уточніть на місці.",
+"Qavati nomaʼlum binolar (hisobga kirmagan)": "Будівлі з невідомою поверховістю (не враховані)",
+"Noturar yerdagi binolar (joyida tekshiriladi)": "Будівлі на нежитловій землі (перевірити на місці)",
+"Ularda odam yashasa, yana xonadonlar": "Ще домогосподарства, якщо там живуть",
+"Noturar yerda": "На нежитловій землі",
+"Turar / noturar: ${a} ta binoda kadastrdan (${d}), ${b} tasida xarita maʼlumoti boʻyicha.": "Житло / нежитло: за кадастром (${d}) — ${a} будівель, за даними карти — ${b}.",
+"Kadastr uchastkalari yuklansa (1-qadam), turar va noturar yer ajraladi.": "Завантажте кадастрові ділянки (крок 1), щоб відокремити житлову землю від нежитлової.",
+"${n} ta bino kadastrda noturar yerda turibdi: xonadon va xarajatga qoʻshilmadi. Ularda odam yashasa, yana ≈ ${m} xonadon — joyida tekshiring.": "${n} будівель стоять на нежитловій за кадастром землі: не ввійшли в домогосподарства й витрати. Якщо там живуть, це ще ≈ ${m} домогосподарств — перевірте на місці."
 }

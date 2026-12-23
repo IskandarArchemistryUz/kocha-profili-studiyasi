@@ -19,7 +19,9 @@
 import type { XY } from './geo';
 
 export type Regime = 'orq781' | 'orq1149';
-export type DemoKind = 'hovli' | 'kvartira' | 'noturar' | 'nomalum';
+export type DemoKind = 'hovli' | 'kvartira' | 'noturar' | 'tekshirish' | 'nomalum';
+/** kadastr uchastkasining turi (context/kadastr kdDemo) */
+export type DemoKad = 'yakka' | 'kop' | 'noturar';
 
 export interface CompParams {
   regime: Regime;
@@ -47,6 +49,8 @@ export interface DemoBuilding {
   guess?: boolean;
   /** mahalliy halqalar (tashqi va hovlilar) — binoning ichki kengligi uchun */
   rings?: XY[][];
+  /** bino turgan kadastr uchastkasi; maʼlumot boʻlmasa — yoʻq */
+  kad?: DemoKad;
 }
 
 /** Turar uy seksiyasining kengligi, m: 24 m dan chuqur uyga yorugʻlik yetmaydi, 10 m dan ensizi — garaj yoki doʻkon qatori */
@@ -91,12 +95,19 @@ const RES_HOUSE = /^(house|detached|semidetached_house|bungalow|farm|hut|cabin)$
 const RES_FLAT = /^(apartments|dormitory)$/;
 const NONRES = /^(commercial|retail|office|industrial|warehouse|garage|garages|shed|kiosk|school|kindergarten|hospital|public|civic|government|mosque|church|service|supermarket|hotel|construction|transportation|train_station|roof|parking)$/;
 
+/** turni kadastr uchastkasi hal qildimi: xaritada noturar deb yozilgan bino va koʻp kvartirali yerdagi kichik iz — yoʻq */
+const kadHal = (b: DemoBuilding) => !!b.kad && !NONRES.test(b.kind ?? 'yes') && (b.kad !== 'kop' || b.area > 250);
+
 /** OSM tegi, qavatlar va dogʻ boʻyicha tur */
 export function classify(b: DemoBuilding): DemoKind {
   const k = b.kind ?? 'yes', floors = Math.max(1, Math.round(b.h / 3.2));
+  if (NONRES.test(k)) return 'noturar';
+  // 23.12 (egasi): kadastr birinchi. Noturar yerdagi uy — alohida guruh: odam yashashi mumkin, joyida tekshiriladi
+  if (b.kad === 'noturar') return 'tekshirish';
+  if (b.kad === 'yakka') return 'hovli';
+  if (b.kad === 'kop' && b.area > 250) return 'kvartira';
   if (RES_FLAT.test(k)) return 'kvartira';
   if (RES_HOUSE.test(k)) return 'hovli';
-  if (NONRES.test(k)) return 'noturar';
   // building=yes / residential: 3+ qavat va katta dogʻ — koʻp kvartirali, qolgani — hovli uy
   if (floors < 3 || b.area <= 250) return 'hovli';
   // qavati taxmin boʻlsa va shakli turar uyga oʻxshamasa (ombor, bozor, qoʻshilib ketgan tomlar) — xonadon yasalmaydi
@@ -114,32 +125,40 @@ export interface CompResult {
   missing: DemoKind[];
   /** qavati nomaʼlum, shakli turar uyga oʻxshamagan binolar soni — xonadon, narx va jamiga kirmaydi */
   unknown: number;
+  /** noturar yerdagi binolar soni (joyida tekshiriladi) va ularda odam yashasa chiqadigan xonadonlar — hisobga qoʻshilmaydi */
+  check: number; checkHh: number;
+  /** turi kadastrdan aniqlangan binolar soni */
+  byKad: number;
 }
 
 export function compensation(list: DemoBuilding[], p: CompParams): CompResult {
   const pct = p.regime === 'orq1149' ? 0.12 : 0.05, profitYears = p.regime === 'orq1149' ? 2 : 1;
   const by = new Map<DemoKind, CompRow>();
+  const qavat = (b: DemoBuilding) => Math.max(1, Math.round(b.h / 3.2));
+  const xonadon = (kind: DemoKind, usable: number) => (kind === 'hovli' ? 1 : kind === 'kvartira' ? Math.max(1, Math.round(usable / p.avgFlat)) : 0);
+  let checkHh = 0;
   for (const b of list) {
-    const kind = classify(b), floors = kind === 'nomalum' ? 1 : Math.max(1, Math.round(b.h / 3.2)), fa = b.area * floors;   // nomaʼlum — faqat izi
+    const kind = classify(b), aniqmas = kind === 'nomalum' || kind === 'tekshirish', fa = b.area * (aniqmas ? 1 : qavat(b));   // aniqlanmagan va tekshiriladigan — faqat izi
     const r = by.get(kind) ?? { kind, n: 0, floorArea: 0, households: 0, market: 0, rent: 0, moving: 0, profit: 0 };
     r.n++; r.floorArea += fa; by.set(kind, r);
-    if (kind === 'nomalum') continue;
+    if (kind === 'tekshirish') { const k2 = classify({ ...b, kad: undefined }); checkHh += xonadon(k2, b.area * qavat(b) * p.flatNet); }
+    if (aniqmas) continue;
     const usable = kind === 'kvartira' ? fa * p.flatNet : fa;
-    const hh = kind === 'hovli' ? 1 : kind === 'kvartira' ? Math.max(1, Math.round(usable / p.avgFlat)) : 0;
+    const hh = xonadon(kind, usable);
     r.households += hh;
     r.market += usable * (kind === 'kvartira' ? p.priceFlat : kind === 'hovli' ? p.priceHouse : p.priceNonres);
     if (kind !== 'noturar') { r.rent += usable * p.rentRate * p.rentMonths; r.moving += hh * p.movingPerHh; }
     else r.profit += usable * p.profitRate * profitYears;
   }
-  const rows = (['hovli', 'kvartira', 'noturar', 'nomalum'] as DemoKind[]).map(k => by.get(k)).filter((r): r is CompRow => !!r);
+  const rows = (['hovli', 'kvartira', 'noturar', 'tekshirish', 'nomalum'] as DemoKind[]).map(k => by.get(k)).filter((r): r is CompRow => !!r);
   const sum = (f: (r: CompRow) => number) => rows.reduce((t, r) => t + f(r), 0);
   const market = sum(r => r.market), rent = sum(r => r.rent), moving = sum(r => r.moving), profit = sum(r => r.profit);
   // 781: 5 % — koʻchmas mulk bozor qiymatidan; 1149: 12 % — aniqlangan kompensatsiya miqdoridan (bozor + ijara + koʻchish + foyda)
   const inconvenience = p.regime === 'orq1149' ? (market + rent + moving + profit) * pct : market * pct;
-  const missing = rows.filter(r => r.kind !== 'nomalum' && (r.kind === 'kvartira' ? p.priceFlat : r.kind === 'hovli' ? p.priceHouse : p.priceNonres) <= 0).map(r => r.kind);
-  const unknown = rows.find(r => r.kind === 'nomalum')?.n ?? 0;
+  const missing = rows.filter(r => r.kind !== 'nomalum' && r.kind !== 'tekshirish' && (r.kind === 'kvartira' ? p.priceFlat : r.kind === 'hovli' ? p.priceHouse : p.priceNonres) <= 0).map(r => r.kind);
+  const unknown = rows.find(r => r.kind === 'nomalum')?.n ?? 0, check = rows.find(r => r.kind === 'tekshirish')?.n ?? 0;
   const resArea = rows.filter(r => r.kind === 'hovli' || r.kind === 'kvartira').reduce((t, r) => t + (r.kind === 'kvartira' ? r.floorArea * p.flatNet : r.floorArea), 0);
-  return { rows, market, inconvenience, rent, moving, profit, total: market + inconvenience + rent + moving + profit, pct: pct * 100, profitYears, resArea, households: sum(r => r.households), missing, unknown };
+  return { rows, market, inconvenience, rent, moving, profit, total: market + inconvenience + rent + moving + profit, pct: pct * 100, profitYears, resArea, households: sum(r => r.households), missing, unknown, check, checkHh, byKad: list.filter(kadHal).length };
 }
 
 /** monitoring CSV (narx-monitoring tarmogʻi) dan oxirgi sana boʻyicha median $/m² */

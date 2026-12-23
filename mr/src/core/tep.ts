@@ -72,6 +72,7 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   if (c) {
     const law = extra?.regime === 'orq1149' ? 'OʻRQ-1149 (renovatsiya)' : 'OʻRQ-781 (olib qoʻyish)';
     add('Koʻchirish', 'Koʻchiriladigan xonadonlar (taxmin)', 'ta', c.households);
+    if (c.check) { add('Koʻchirish', 'Noturar yerdagi binolar (joyida tekshiriladi)', 'ta', c.check); add('Koʻchirish', 'Ularda odam yashasa, yana xonadonlar', 'ta', c.checkHh); }
     if (c.unknown) add('Koʻchirish', 'Qavati nomaʼlum binolar (hisobga kirmagan)', 'ta', c.unknown);
     add('Koʻchirish', 'Bozor qiymati', '$', c.market, extra?.priceSource ? `narx: ${extra.priceSource}` : 'narx kiritilmagan');
     add('Koʻchirish', `Noqulaylik uchun ${c.pct} %`, '$', c.inconvenience, law);

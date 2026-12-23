@@ -69,3 +69,37 @@ describe('Qavati xaritada yozilmagan bino: taxminiy qavat koʻp xonadonli uy yas
     expect(r.missing).toEqual([]); expect(r.resArea).toBeCloseTo(120, 3);
   });
 });
+
+describe('Kadastr birinchi (23.12, egasi): turar / noturar — uchastkadan', () => {
+  const rect = (w: number, l: number): XY[] => [[0, 0], [l, 0], [l, w], [0, w]];
+  /** 14 × 80 m, qavati taxmin (5) — shakl boʻyicha koʻp xonadonli boʻlar edi */
+  const b = (extra: Partial<DemoBuilding> = {}): DemoBuilding => ({ id: 1, area: 1120, h: 15, kind: 'yes', guess: true, rings: [rect(14, 80)], ...extra });
+
+  it('noturar uchastkadagi bino — joyida tekshiriladi, shakli yoki xaritadagi turi uy boʻlsa ham', () => {
+    expect(classify(b({ kad: 'noturar' }))).toBe('tekshirish');
+    expect(classify(b({ kad: 'noturar', kind: 'house' }))).toBe('tekshirish');
+    expect(classify(b({ kad: 'noturar', kind: 'apartments' }))).toBe('tekshirish');
+  });
+  it('xaritada noturar deb yozilgan bino (maktab) — noturar, tekshirishga qoʻshilmaydi', () => {
+    expect(classify(b({ kad: 'noturar', kind: 'school' }))).toBe('noturar');
+  });
+  it('yakka uy uchastkasi — hovli; koʻp kvartirali uy uchastkasi — koʻp xonadonli (shakli uyga oʻxshamasa ham)', () => {
+    expect(classify(b({ kad: 'yakka' }))).toBe('hovli');
+    expect(classify(b({ kad: 'kop', area: 6400, rings: [rect(40, 160)] }))).toBe('kvartira');
+  });
+  it('uchastkasi yoʻq bino — shakl qoidasi oʻzgarmaydi', () => {
+    expect(classify(b())).toBe('kvartira');
+    expect(classify(b({ area: 6400, rings: [rect(40, 160)] }))).toBe('nomalum');
+  });
+  it('kadastr hal qilgan binolar sanogʻi: xaritada noturar deb yozilgani va koʻp kvartirali yerdagi kichik iz kirmaydi', () => {
+    const list = [b({ id: 1, kad: 'yakka' }), b({ id: 2, kad: 'noturar', kind: 'school' }), b({ id: 3, kad: 'kop', area: 200 }), b({ id: 4, kad: 'kop' }), b({ id: 5 })];
+    expect(compensation(list, COMP_DEFAULT).byKad).toBe(2);   // 1 va 4
+  });
+  it('hisobda: noturar yerdagi bino xonadon va pulga kirmaydi; odam yashasa qancha boʻlishi alohida chiqadi', () => {
+    const list: DemoBuilding[] = [{ id: 1, area: 120, h: 4, kind: 'house' }, b({ id: 2, kad: 'noturar' }), { id: 3, area: 100, h: 4, kind: 'yes', kad: 'noturar' }];
+    const r = compensation(list, { ...COMP_DEFAULT, priceFlat: 2000, priceHouse: 1300, priceNonres: 1500, movingPerHh: 300 });
+    expect(r.households).toBe(1); expect(r.check).toBe(2); expect(r.checkHh).toBe(75 + 1);
+    expect(r.market).toBeCloseTo(120 * 1300, 3); expect(r.moving).toBe(300); expect(r.missing).toEqual([]); expect(r.resArea).toBeCloseTo(120, 3);
+    expect(r.rows.map(x => [x.kind, x.n, x.households, Math.round(x.floorArea)])).toEqual([['hovli', 1, 1, 120], ['tekshirish', 2, 0, 1220]]);
+  });
+});
