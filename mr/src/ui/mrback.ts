@@ -26,6 +26,8 @@ export function consumeMrBack(id: string): MrReturn | null {
  * Sarlavhadagi «← Master reja: <loyiha>» tugmasi.
  * 3-PR (14.11): loyiha manzilda (?p=) boʻlsa — shundan (nomi brauzer bazasidan); boʻlmasa — eski sessionStorage qaytish manzili.
  */
+/** loyiha nomi bir marta oʻqiladi: sarlavha qayta chizilganda tugma «Master reja» ga qaytib miltillamaydi */
+const NOM = new Map<string, string>();
 export function mrBackBtn(svc?: SvcId): HTMLElement | '' {
   const p = ctxProject(), r = getMrReturn();
   // 14.11: loyiha faqat manzildan (?p=). Eski sessionStorage qaytish manzili ishlatilmaydi — alohida ochilgan xizmat
@@ -33,10 +35,10 @@ export function mrBackBtn(svc?: SvcId): HTMLElement | '' {
   // 14.11: «s_…» — xizmatning oʻz loyihasi (Master reja emas) — oʻz «Loyihalar» oynasi
   if (svc && isSvcId(p)) return svcPickBtn(svc);
   const id = p ?? (svc ? null : r?.id); if (!id) return svc ? svcPickBtn(svc) : '';
-  const nm = h('span', { class: 'nm' }, r && r.id === id ? r.name : '');
-  const a = h('a', { class: 'btn btn-sm mr-back', id: 'mrBack', 'data-svc': 'mr', href: projectHref(id), title: tr('Master rejaga qaytish'), onclick: () => { try { sessionStorage.setItem(KB, id); } catch { /* */ } } },
+  const bor = r && r.id === id ? r.name : NOM.get(id) ?? '', qayt = tr('Master rejaga qaytish');
+  const nm = h('span', { class: 'nm' }, bor);
+  const a = h('a', { class: 'btn btn-sm mr-back', id: 'mrBack', 'data-svc': 'mr', href: projectHref(id), title: bor ? `${qayt}: ${bor}` : qayt, onclick: () => { try { sessionStorage.setItem(KB, id); } catch { /* */ } } },
     svgIcon('<path d="M15 6l-6 6 6 6"/>'), h('span', {}, tr('Master reja')), nm);
-  if (p && !(r && r.id === p)) void import('../storage/db').then(m => m.getProject(p)).then(d => { if (d) { nm.textContent = d.name; a.title = `${tr('Master rejaga qaytish')}: ${d.name}`; } }).catch(() => {});
-  else if (r) a.title = `${tr('Master rejaga qaytish')}: ${r.name}`;
+  if (p && !bor) void import('../storage/db').then(m => m.getProject(p)).then(d => { if (d) { NOM.set(p, d.name); nm.textContent = d.name; a.title = `${qayt}: ${d.name}`; } }).catch(() => {});
   return a;
 }

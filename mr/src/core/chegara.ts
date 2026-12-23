@@ -3,7 +3,7 @@
  * boʻyicha (vaqt mintaqasi chizigʻi chegaraga tushmaydi). Aniqlik ≈ 150 m.
  * Maʼlumot: data/davlat-chegara.json — © OpenStreetMap hissadorlari (ODbL); yigʻish — tools/chegara/davlat_chegara.py.
  */
-import data from '../data/davlat-chegara.json';
+import data from '../data/davlat-chegara.json' with { type: 'json' };   // shu yozuvsiz Node (brauzer sinovlari) modulni ocholmaydi
 
 export type OwnCountry = 'UA' | 'UZ';
 const CC: readonly OwnCountry[] = ['UA', 'UZ'];

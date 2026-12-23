@@ -1,0 +1,21 @@
+/**
+ * Erkin jumlani amalga aylantiruvchi model bilan aloqa. Ikki yoʻl:
+ *  1) Lab serveri — «Maslahatchi» bilan bir xil yurish va qadam (/agent/run, /agent/step), `mr.buyruq` ssenariysi yoqilgan boʻlsa;
+ *  2) Claude sahifasi ichida ochilgan boʻlsa — sahifaning oʻz Claude ulanishi (prototip shunday ishlaydi).
+ * Ikkalasi ham boʻlmasa — null: tayyor buyruqlar modelsiz ishlayveradi.
+ */
+import { agentApi, agentConfig } from '../api';
+export interface Miya { tanga: number; json(savol: string, signal: AbortSignal): Promise<unknown> }
+export const SSENARIY = 'mr.buyruq';
+/** Javob matnidan bitta JSON obyekt */
+export function jsonOl(s: string): unknown { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) throw Object.assign(new Error('javobda JSON yoʻq'), { code: 'shakl' }); try { return JSON.parse(s.slice(a, b + 1)); } catch { throw Object.assign(new Error('javob JSON emas'), { code: 'shakl' }); } }
+export async function miyaTop(loyiha: () => string | null, ga: () => number): Promise<Miya | null> {
+  const c = await agentConfig().catch(() => null), sc = c?.enabled ? c.scenarios[SSENARIY] : undefined;
+  if (sc) return { tanga: c!.owner ? 0 : sc.coins, async json(savol, signal) {
+    const run = await agentApi.run(SSENARIY, loyiha(), ga()), r = await agentApi.step(run.run, [{ role: 'user', content: savol }], 'uz', signal);
+    return jsonOl(r.content.map(b => b.type === 'text' ? b.text : '').join(''));
+  } };
+  const cl = (window as unknown as { claude?: { use?: (n: string) => Promise<{ json(x: string, o: object): Promise<unknown> } | null> } }).claude;
+  const s = await cl?.use?.('sample').catch(() => null);
+  return s ? { tanga: 0, json: (savol, signal) => s.json(savol, { cache: false, modelTier: 'default', signal }) } : null;
+}

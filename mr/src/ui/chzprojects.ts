@@ -5,7 +5,7 @@ import { listProjects, putProject, deleteProject } from '../storage/db';
 import { openProjects } from './projwin';
 
 /** Chizmadon oynasi muharrir ustida ochiq — toza ochilishi uchun sahifa yangilanadi */
-const go = (id: string) => { const h = `#/p/${id}/chizmadon`; if (location.hash === h) location.reload(); else location.hash = h; };
+const go = (id: string) => { document.getElementById('projWin')?.remove(); const h = `#/p/${id}/chizmadon`; if (location.hash === h) location.reload(); else location.hash = h; };
 
 export function openChzProjects(cur?: string, gate = false): Promise<void> {
   return openProjects({

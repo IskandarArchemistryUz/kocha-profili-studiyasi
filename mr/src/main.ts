@@ -14,6 +14,7 @@ import { sharedWithMe, openShared, type SharedItem } from './storage/share';
 import { check } from './ui/controls';
 import { Editor } from './ui/editor';
 import { h, toast, icl, IC, svgIcon } from './ui/dom';
+import { logoSvg } from './ui/logo';
 import { tr, tf, autoTranslate, setLang, setCite } from './i18n';
 import { initTips } from './ui/tips';   // tugma izohlari (tanishtiruv, A qism)
 import { initTour, tourText } from './ui/tour';   // yoʻlboshlovchi tur (tanishtiruv, B qism)
@@ -27,13 +28,12 @@ import { isLinkOwner } from './core/wm';
 import { cleanThumb, thumbSvg, type ThumbData } from './core/projthumb';
 import { listSvc, createSvc, removeSvc, type SvcKind } from './storage/svcprojects';
 import { getSvcThumb } from './storage/svcthumb';
-import { otishEnter, otishTo } from './ui/otish';
-import { kolbaOverlay } from './ui/kolba';
+import { otishTo } from './ui/otish';
+import { pardaLoyiha } from './ui/parda';
 import { desktopCardLinks } from './ui/ishlar';
 import { isDesktop, openSvc, type DeskSvc } from './ui/desktop';
 import { desktopLauncher } from './ui/launcher';   // 19.12/22.12: desktop boshlash ekrani («C · Ishdan boshlash» maketi)
-// 14.11: boʻlimga oʻtish — boshqa xizmatdan kelinsa Master reja foni bir lahza; loyiha kartasi ekranga kengayib ochiladi
-otishEnter(/chizmadon/.test(location.hash) ? 'chz' : 'mr');
+// 14.11: boʻlimga oʻtish — loyiha kartasi bosilgan joydan ekranga ochiladi (ui/parda.ts)
 document.addEventListener('click', ev => {
   const e = ev as MouseEvent; if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
   const a = (e.target as Element)?.closest?.('a.card[href^="#/p/"]') as HTMLAnchorElement | null; if (!a) return;
@@ -50,9 +50,11 @@ if (new URLSearchParams(location.search).has('tolov')) void handlePayReturn();
 
 const root = document.getElementById('root')!;
 let editor: Editor | null = null;
+/** Yoʻl raqami: ochilish tugaguncha boshqa joyga oʻtilgan boʻlsa (orqaga tugmasi), kechikkan ekran yangisining ustidan chizilmaydi */
+let yol = 0;
 
 async function route(): Promise<void> {
-  editor?.dispose(); editor = null;
+  yol++; editor?.dispose(); editor = null;
   // bosh sahifadan: #/yangi — yangi loyiha, #/namuna — namuna loyiha (data/ dan nusxa)
   if (location.hash === '#/yangi') { const p = newMrProject(); await putProject(p); location.replace(`#/p/${p.id}`); return; }
   if (location.hash === '#/namuna') {
@@ -87,9 +89,9 @@ async function route(): Promise<void> {
   if (sh) { await openSharedRoute(sh[1] === 's' ? 'sk' : 'token', sh[2]); return; }
   const m = location.hash.match(/^#\/p\/([\w-]+)(\/chizmadon)?$/);
   if (m) {
-    // 14.11: loyiha sekin ochilsa (0,3 s+) — markazda Archemistry kolbasi
-    const kb = kolbaOverlay(tr('Loyiha ochilmoqda…'), '20,20,20');
-    try { await openRoute(m); } finally { kb(); }
+    // 14.11: loyiha sekin ochilsa (0,3 s+) — markazda Archemistry kolbasi, tagida loyiha nomi
+    const y = yol, kb = pardaLoyiha(tr('Loyiha ochilmoqda…'), m[2] ? 'chz' : 'mr');
+    try { await openRoute(m, kb.nom); } finally { if (y === yol || !/^#\/p\//.test(location.hash)) kb.yop(); }   // ustma-ust ikkinchi loyiha ochilyapti — parda endi oʻshaniki
     return;
   }
   document.title = 'Archemistry Lab · Master reja'; setCite('UZ');   // loyihadan chiqildi: havola qatlami oʻchadi
@@ -97,10 +99,10 @@ async function route(): Promise<void> {
 }
 /** Ulashilgan loyihani ochish: hujjat shu brauzerga yuklanadi, keyin odatdagi #/p/<id> */
 async function openSharedRoute(kind: 'sk' | 'token', value: string): Promise<void> {
-  const kb = kolbaOverlay(tr('Loyiha ochilmoqda…'), '20,20,20');
+  const kb = pardaLoyiha(tr('Loyiha ochilmoqda…'));
   try {
     if (kind === 'sk' && !(currentUser() ?? await checkAuth().catch(() => null))) {
-      kb();
+      kb.yop();
       if (!(await loginDialog(tr('Sizga ulashilgan loyihani ochish uchun taklif kelgan pochta manzili bilan kiring.')))) { location.hash = '#/'; return; }
     }
     const r = await openShared(kind, value);
@@ -109,17 +111,20 @@ async function openSharedRoute(kind: 'sk' | 'token', value: string): Promise<voi
     const c = e instanceof cloud.CloudError ? e.code : '';
     toast(c === 'not_found' ? tr(kind === 'sk' ? 'Loyiha topilmadi yoki bu hisob taklif qilinmagan' : 'Havola ishlamaydi yoki oʻchirilgan') : (e as Error).message);
     location.hash = '#/';
-  } finally { kb(); }
+  } finally { kb.yop(); }
 }
-async function openRoute(m: RegExpMatchArray): Promise<void> {
+async function openRoute(m: RegExpMatchArray, nom?: (n: string) => Promise<void>): Promise<void> {
   {
+    const y = yol;
     let doc = null;
     // ulashilgan loyiha, yozish huquqi yoʻq (izohchi, havola): har ochilganda egasining oxirgi nusxasi (internet yoʻq — brauzerdagisi)
     try { const v = await getVia(m[1]); if (v && !canWrite(v)) doc = await cloud.download(m[1]); } catch { /* brauzerdagi nusxa */ }
     try { doc ??= await getProject(m[1]); } catch (e) { console.error(e); toast('Loyihani ochib boʻlmadi: ' + (e as Error).message); }
     // boshqa qurilmada: brauzerda yoʻq — bulutdan (hisobga kirilgan boʻlsa)
     if (!doc && (currentUser() ?? await checkAuth().catch(() => null))) { try { toast(tr('Bulutdan yuklanmoqda…')); doc = await cloud.download(m[1]); } catch { /* bulutda ham yoʻq */ } }
+    if (y !== yol) return;
     if (!doc) { toast('Loyiha topilmadi'); location.hash = '#/'; return; }
+    await nom?.(doc.name); if (y !== yol) return;
     document.title = `${doc.name} — Archemistry Lab · Master reja`;
     editor = new Editor(root, doc, () => { location.hash = '#/'; });
     (window as any).__mr = editor; // e2e testlar uchun
@@ -218,8 +223,8 @@ async function newIn(k: Exclude<SvcF, 'all'>): Promise<void> {
 function newMenu(): HTMLElement {
   const menu = h('div', { class: 'newmenu', id: 'newMenu', role: 'menu', hidden: true },
     h('span', { class: 't-small' }, tr('Qaysi servisda?')),
-    ...svcList().map(s => h('button', { type: 'button', role: 'menuitem', id: `newP-${s.k}`, style: `--svc:${s.c}`, onclick: () => void newIn(s.k) },
-      h('i'), h('b', {}, tr(s.name)))));
+    ...svcList().map(s => h('button', { type: 'button', role: 'menuitem', id: `newP-${s.k}`, 'data-svc': s.k, style: `--svc:${s.c}`, onclick: () => void newIn(s.k) },
+      h('i', { class: 'bl' }), h('b', {}, tr(s.name)))));
   const btn = h('button', { class: 'btn btn-primary btn-lg', id: 'newP', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e: Event) => {
     e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden));
     if (!menu.hidden) { const off = (ev: Event) => { if (!(ev.target as Element).closest?.('#newMenu')) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', off); } }; setTimeout(() => document.addEventListener('click', off)); }
@@ -235,7 +240,7 @@ function svcCard(k: Exclude<SvcF, 'all' | 'mr'>, id: string, name: string, updat
   else th.innerHTML = `<svg viewBox="-60 -2 184 60" preserveAspectRatio="xMidYMid meet">${m.ic}</svg>`;
   return h('a', { class: 'card group', href, 'data-sid': id, 'data-svc': k, 'data-t': updated, style: `--i:${Math.min(i, 12)}` },
     th, h('b', {}, name),
-    h('span', { class: 'svcbadge', style: `--svc:${m.c}` }, h('i'), tr(m.name)),
+    h('span', { class: 'svcbadge', style: `--svc:${m.c}` }, h('i', { class: 'bl' }), tr(m.name)),
     h('span', { class: 't-small' }, updated ? `${tr('oʻzgargan')}: ${new Date(updated).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}` : ''),
     h('button', { class: 'btn btn-ghost btn-sm icon-btn card-more', type: 'button', 'aria-label': tr('Amallar'), title: tr('Amallar'), onclick: (e: Event) => { e.preventDefault(); e.stopPropagation(); (e.currentTarget as HTMLElement).closest('.card')?.classList.toggle('more-on'); } },
       svgIcon('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>')),
@@ -259,10 +264,11 @@ function projTools(list: ProjectMeta[], links: Map<string, unknown> | null): HTM
 }
 
 async function home(): Promise<void> {
+  const y = yol;
   let list: ProjectMeta[] = [];
   let chz: ProjectMeta[] = [];
   try { const all = await listProjects(); list = all.filter(p => !p.svc); chz = all.filter(p => p.svc === 'chz'); } catch (e) { toast('Saqlash ishlamayapti: ' + (e as Error).message); }
-  const cs = await cloudState(list);
+  const cs = await cloudState(list); if (y !== yol) return;
   for (const id of [...picked]) if (!list.some(p => p.id === id) || cs.links.has(id)) picked.delete(id);
   const moveBtn = h('button', { class: 'btn btn-primary btn-sm', id: 'cloudMove', disabled: !picked.size, onclick: (e: Event) => void moveSelected(e.currentTarget as HTMLButtonElement) }, picked.size ? tf('Tanlanganlarni bulutga koʻchirish (${n})', { n: picked.size }) : tr('Tanlanganlarni bulutga koʻchirish')) as HTMLButtonElement;
   const mb = (b: number) => (b / 2 ** 20).toFixed(1).replace('.', ',');
@@ -277,7 +283,7 @@ async function home(): Promise<void> {
     catch (e) { toast((e as Error).message); }
   };
   const created = (t: string) => new Date(t).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
-  const TRASH = '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', OPEN = '<path d="M4 7h6l2 2h8v10H4zM4 7V5h6"/>';
+  const TRASH = '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', OPEN = '<path d="M4 7h6l2 2h8v10H4zM4 7V5h6"/>', NAMUNA = '<path d="M4 4h16v16H4zM4 11h8V4M12 15h8M16 15v5"/>';
   // 14.11 (egasi): loyihalar sahifasi — kanvas «Oʻtish: boʻlim → loyihalar» dagi loyihalar ekrani: shisha sarlavha, nuqtali fon, eskizli kartalar
   let first = false; try { first = !sessionStorage.getItem('home-in'); sessionStorage.setItem('home-in', '1'); } catch { /* */ }
   offThemeHome?.(); offThemeHome = onTheme(() => { if (location.hash === '' || location.hash === '#/' || location.hash === '#') void home(); });
@@ -300,7 +306,7 @@ async function home(): Promise<void> {
   root.replaceChildren(h('main', { class: `home home2${first ? ' enter' : ''}` },
     h('header', { class: 'home-top home-bar glassbar' },
       // 19.12: desktopda tanishtiruv sahifasiga yoʻl yoʻq — ilova shu oynadan boshlanadi
-      isDesktop() ? h('span', { class: 'btn btn-ghost btn-sm', style: 'pointer-events:none' }, 'Archemistry Lab') : h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, ...icl(IC.back, 'Archemistry Lab')),
+      isDesktop() ? h('span', { class: 'btn btn-ghost btn-sm', style: 'pointer-events:none' }, 'Archemistry Lab') : h('a', { class: 'btn btn-ghost btn-sm', href: '../index.html', style: 'text-decoration:none' }, logoSvg(20), 'Archemistry Lab'),
       h('span', { class: 'svcbadge home-svc' }, h('i'), tr('Loyihalarim')),
       h('span', { class: 'sp' }),
       homeAcct()),
@@ -308,7 +314,7 @@ async function home(): Promise<void> {
     h('p', { class: 't-small lead' }, tr('Barcha servislardagi loyihalaringiz. Yangi loyiha har doim boʻsh sahnadan boshlanadi — servisni tanlang.')),
     h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },
       newMenu(),
-      h('a', { class: 'btn btn-lg', id: 'sampleP', href: '#/namuna', style: 'text-decoration:none' }, ...icl(OPEN, tourText('Namuna loyihani ochish'))),
+      h('a', { class: 'btn btn-lg', id: 'sampleP', href: '#/namuna', style: 'text-decoration:none' }, ...icl(NAMUNA, tourText('Namuna loyihani ochish'))),
       h('button', { class: 'btn btn-lg', id: 'openFile', onclick: () => file.click() }, ...icl(OPEN, tr('Fayldan ochish'))), file),
     cs.on ? h('div', { class: 'row', id: 'cloudBar', style: 'gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px' },
       h('span', { class: 't-small' }, cs.usage ? tf('Bulutda: ${n} ta loyiha · ${u} MB', { n: cs.usage.count, u: mb(cs.usage.bytes) }) + (cs.usage.quota ? tf(' / ${q} MB', { q: mb(cs.usage.quota) }) : '') : ''),
@@ -318,7 +324,7 @@ async function home(): Promise<void> {
     shown.length ? h('div', { class: 'row3 cards', id: 'cards' }, ...shown.map((p, i) => h('a', { class: 'card group', href: `#/p/${p.id}`, 'data-pid': p.id, 'data-t': p.updated, style: `--i:${Math.min(i, 12)}` },
       thumb(p.buildings, p.hasSite, cs.links.has(p.id), p.thumb),
       h('b', {}, p.name),
-      others.length || svcF === 'mr' && [...counts.entries()].some(([k, n]) => k !== 'mr' && n) ? h('span', { class: 'svcbadge', style: '--svc:var(--ink)' }, h('i'), tr('Master reja')) : '',
+      others.length || svcF === 'mr' && [...counts.entries()].some(([k, n]) => k !== 'mr' && n) ? h('span', { class: 'svcbadge', 'data-svc': 'mr', style: '--svc:var(--ink)' }, h('i', { class: 'bl' }), tr('Master reja')) : '',
       cs.vias.has(p.id) ? h('span', { class: 't-small', 'data-shared': cs.vias.get(p.id)!.role, title: cs.vias.get(p.id)!.owner ?? '' }, `${tr('ulashilgan')} · ${tr(roleLabel(cs.vias.get(p.id)!.role))}`)
         : cs.links.has(p.id) ? h('span', { class: 't-small', 'data-cloud': 'on', style: 'color:var(--ok)' }, tr('bulutda'))
         : cs.on ? (() => {

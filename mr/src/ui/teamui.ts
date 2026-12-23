@@ -11,6 +11,7 @@
  * «review» havolasi bilan ochilganda — buyurtmachi koʻrinishi: ismini yozib izoh qoldiradi va «Maʼqulladim» bosadi.
  */
 import { tr, tf } from '../i18n';
+import { kutYoz } from './kolba';
 import type { Project } from '../core/doc';
 import type { XY } from '../core/geo';
 import { unitList, unitAt, type Unit } from '../core/units';
@@ -402,7 +403,7 @@ export function teamPanel(h: TeamHost): TeamPanel {
     else if (gate === 'login') { const b = btn(tr('Hisobga kirish'), 'pri', 'tmLogin'); b.onclick = async () => { if (await loginDialog()) void load(); }; kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Izohlar va biriktirish uchun hisobga kiring.')), el('div', { class: 'tm-row' }, b)); }
     else if (gate === 'local') { const b = btn(tr('Ulashish'), 'pri', 'tmShare'); b.onclick = () => { api.close(); h.openShare(); }; kids.push(el('p', { class: 'tm-note', id: 'tmGate' }, tr('Izohlar va biriktirish bulutdagi loyihada ishlaydi. Avval loyihani bulutga koʻchiring va jamoani taklif qiling.')), el('div', { class: 'tm-row' }, b)); }
     else if (gate === 'err') { const b = btn(tr('Qayta urinish'), '', 'tmRetry'); b.onclick = () => void load(); kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg), el('div', { class: 'tm-row' }, b)); }
-    else if (!sk && !guest) kids.push(el('p', { class: 'tm-note' }, tr('Yuklanmoqda…')));
+    else if (!sk && !guest) kids.push(el('p', { class: 'tm-note' }, kutYoz(tr('Yuklanmoqda…'))));
     else if (guest) { if (errMsg) kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg)); kids.push(...viewComments()); }
     else { if (errMsg) kids.push(el('p', { class: 'tm-err', role: 'alert' }, errMsg)); kids.push(...(tab === 'c' ? viewComments() : tab === 'u' ? viewUnits() : tab === 'f' ? viewActivity() : viewSteps())); }
     const top = body.scrollTop;

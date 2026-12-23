@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, tor } from './fx';
 
 /** Egasi (30.10): koʻcha toʻri taklif qilinganda insolyatsiya avtomat hisobga olinsin — kompas va «Mos burchak» tugmasi */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) {
@@ -9,15 +9,18 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) {
     await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
     // sharq–gʻarb choʻzilgan uchastka: avto burchak 0° — shimoliy fasad quyoshsiz
     await page.click('[data-step=uchastka]'); await page.fill('#rw', '400'); await page.fill('#rh', '300'); await page.click('#rectSite');
-    await page.click('[data-step=kocha]'); if (await page.locator('[data-ktab=tor]').count()) await page.click('[data-ktab=tor]');
+    await page.click('[data-step=kocha]'); await tor(page);
     await expect(page.locator('#insolCompass')).toBeVisible();
-    await expect(page.locator('#insolCompass .chip')).toContainText('3 / 4');
+    await expect(page.locator('#insolCompass .tk-n')).toContainText('3 / 4');
     if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/kompas_0${dark ? '_dark' : ''}.png` });
     await page.click('#gridBest');
-    await expect(page.locator('#insolCompass .chip')).toContainText('4 / 4');
+    await expect(page.locator('#insolCompass .tk-n')).toContainText('4 / 4');
     await expect(page.locator('#gridBest')).toHaveCount(0);
-    await expect(page.locator('#gridMore > summary')).toContainText('45°');   // 04.11 (A): burilish — «Qoʻshimcha» ichida, qiymati yigʻiq satrda
-    await expect(page.locator('#gridAngV')).toContainText('45°');
+    await expect(page.locator('#gridAngV')).toHaveText('45°');                // 22.12: burilish — kompasning oʻzida (alohida surgich yoʻq)
+    // klaviatura: strelka — 5°, Shift bilan — 1°, Home — avtomatik burchak; soʻng yana mos burchak
+    await page.focus('#gridAng'); await page.keyboard.press('ArrowRight'); await expect(page.locator('#gridAngV')).toHaveText('50°');
+    await page.keyboard.press('Shift+ArrowLeft'); await expect(page.locator('#gridAngV')).toHaveText('49°');
+    await page.keyboard.press('Home'); await expect(page.locator('#gridAngV')).toHaveText('0°'); await page.click('#gridBest'); await expect(page.locator('#gridAngV')).toHaveText('45°');
     if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/kompas_45${dark ? '_dark' : ''}.png` });
     await page.click('#gridApply');
     await expect.poll(() => page.evaluate(() => (window as any).__mr.store.doc.streets.length)).toBeGreaterThan(2);
@@ -27,7 +30,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) {
   });
 }
 
-/** 04.11 (egasi: interfeysni soddalashtirish, A): Koʻchalar → Toʻr — «Toʻrni qoʻllash» kompasdan keyin darhol; burilish, profillar, perimetr «Qoʻshimcha» ichida */
+/** 04.11 (egasi: interfeysni soddalashtirish, A): Koʻchalar → Toʻr — «Toʻrni qoʻllash» kompasdan keyin darhol; profillar va perimetr «Qoʻshimcha» ichida. 22.12: burilish — kompasning oʻzida */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`koʻcha toʻri paneli A · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
   test.setTimeout(120_000);
   await page.route(/^(?!http:\/\/127\.0\.0\.1)(?=.*(?:overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws|cartocdn|tile))/, r => r.fulfill({ status: 404, body: '' }));
@@ -35,9 +38,10 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`koʻcha to
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
   if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   await page.click('[data-step=uchastka]'); await page.fill('#rw', '400'); await page.fill('#rh', '300'); await page.click('#rectSite');
-  await page.click('[data-step=kocha]'); if (await page.locator('[data-ktab=tor]').count()) await page.click('[data-ktab=tor]');
+  await page.click('[data-step=kocha]'); await tor(page);
   await expect(page.locator('#gridMore')).not.toHaveAttribute('open', '');
-  for (const q of ['#gridAng', '#gridPerim', '#gridMain']) { await expect(page.locator(q)).toHaveCount(1); await expect(page.locator(q)).toBeHidden(); }
+  await expect(page.locator('#gridAng')).toBeVisible();
+  for (const q of ['#gridPerim', '#gridMain']) { await expect(page.locator(q)).toHaveCount(1); await expect(page.locator(q)).toBeHidden(); }
   await expect(page.locator('#insolCompass')).toBeVisible();
   expect(await page.evaluate(() => { const a = document.querySelector('#insolCompass')!, b = document.querySelector('#gridApply')!, c = document.querySelector('#gridMore')!; return !!(a.compareDocumentPosition(b) & 4) && !!(b.compareDocumentPosition(c) & 4); })).toBe(true);
   if (process.env.GX_SHOTS) { await page.locator('#gridApply').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.GX_SHOTS}/tor_a_${w}${dark ? 'd' : 'l'}.png` }); }

@@ -1,4 +1,4 @@
-import { test, expect, rectSite } from './fx';
+import { test, expect, rectSite, tor } from './fx';
 
 /** Sahna yengilligi: geometrik fasad faqat yaqin binolarda (LOD), qayta qurishda GPU geometriyalari oqib ketmaydi */
 test('sahna: LOD va qayta qurishda xotira oqmaydi', async ({ page }) => {
@@ -10,11 +10,13 @@ test('sahna: LOD va qayta qurishda xotira oqmaydi', async ({ page }) => {
   await page.waitForFunction(() => (window as any).__mr.store.doc.buildings.length > 10, null, { timeout: 60_000 });
   await page.evaluate(() => { const m = (window as any).__mr; m.store.dispatch({ type: 'styleBuildings', ids: m.store.doc.buildings.map((b: any) => b.id), winPat: 'tasodifiy', bal: 'ochiq' }); });
   await page.click('[data-view=axo]'); await page.waitForTimeout(600);
-  const info = () => page.evaluate(() => { const sc = (window as any).__mr.scene; return { det: sc.detailCount as number, geoms: sc.renderer.info.memory.geometries as number, tex: sc.renderer.info.memory.textures as number }; });
+  // 22.12: sanashdan oldin bitta kadr paketsiz chiziladi — aks holda son paket ulgurgan-ulgurmaganiga bogʻliq boʻladi (paketsiz kadrda hamma binoning oʻz geometriyasi ham GPU ga oʻtadi)
+  await page.waitForFunction(() => (window as any).__mr.scene.bctx?.RB?.size > 0, null, { timeout: 60_000 });   // tom ustqurmalari hisobdan keyinroq keladi
+  const info = () => page.evaluate(() => { const sc = (window as any).__mr.scene; sc.batch.enabled = false; sc.renderer.render(sc.scene, sc.cam); sc.batch.enabled = true; return { det: sc.detailCount as number, geoms: sc.renderer.info.memory.geometries as number, tex: sc.renderer.info.memory.textures as number }; });
   // butun loyiha koʻrinadi — geometrik fasad yoʻq (teksturada)
   expect((await info()).det).toBe(0);
-  // 5 marta qayta qurish: geometriya va teksturalar soni oʻsmaydi
-  const a = await info();
+  // 5 marta qayta qurish: geometriya va teksturalar soni oʻsmaydi (avval oldingi qurishdan qolganlari boʻshab boʻlsin)
+  await page.waitForTimeout(2500); const a = await info();
   await page.evaluate(() => { const m = (window as any).__mr; for (let i = 0; i < 5; i++) m.scene.update(m.store.doc); m.scene.invalidate(); });
   // 18.11 (T2b): eski obyektlar boʻsh vaqtda boʻshatiladi (retireGroup, requestIdleCallback ≤ 1,5 s; paket — 4 ms boʻlaklarda).
   // 10.12: band CI da boʻshatish 2,5 s dan kechikishi mumkin — kutamiz (oqish boʻlsa son kamaymaydi va sinov baribir yiqiladi)
@@ -24,7 +26,8 @@ test('sahna: LOD va qayta qurishda xotira oqmaydi', async ({ page }) => {
   // koʻcha geometriyasi qayta hisoblanmaydi (koʻchalar oʻzgarmagan)
   expect(await page.evaluate(() => { const m = (window as any).__mr, sc = m.scene, g0 = sc.streetGeoKey?.sg; sc.update(m.store.doc); return !!g0 && sc.streetGeoKey.sg === g0; })).toBe(true);
   expect(b.geoms).toBeLessThanOrEqual(a.geoms + 2); expect(b.tex).toBeLessThanOrEqual(a.tex + 2);
-  // yaqinlashtirilganda — kamera atrofidagi binolar geometrik fasadda
+  // yaqinlashtirilganda — kamera atrofidagi binolar geometrik fasadda (22.12: «Nozik»da faqat «Fasad va tom» qadamida, boshqa qadamlarda deraza devor sheyderida)
+  await page.click('[data-step=fasad]');
   const bb = (await page.locator('#scene canvas').boundingBox())!; await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
   for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(120); }
   // sekin CI: LOD keyingi boʻsh kadrda yangilanadi — kerak boʻlsa yana yaqinlashtiramiz
@@ -67,7 +70,7 @@ test('toʻr: uchlarni ulash bilan birga bitta oʻzgarish', async ({ page }) => {
   await page.evaluate(() => { const m = (window as any).__mr, d = m.store.doc, r = d.site.rings[0]; let a = Infinity, b = Infinity, c = -Infinity, e = -Infinity; for (const p of r) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); e = Math.max(e, p[1]); }
     const dx = (c - a) * 20 / 500, dy = (e - b) * 20 / 480; a -= dx; c += dx; b -= dy; e += dy;
     [[[a, b], [c, b]], [[c, b], [c, e]], [[c, e], [a, e]], [[a, e], [a, b]]].forEach(ax => m.store.dispatch({ type: 'addStreet', axis: ax, profile: 'mahalla' })); });
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=tor]'); await page.click('[data-gpre=barselona]');
+  await page.click('[data-step=kocha]'); await tor(page); await page.click('[data-gpre=barselona]');
   const r = await page.evaluate(() => { const m = (window as any).__mr; let n = 0; const off = m.store.subscribe(() => n++);
     (document.querySelector('#gridApply') as HTMLElement).click(); off();
     const d = m.store.doc, grid = d.streets.filter((s: any) => s.gen === 'grid');

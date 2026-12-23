@@ -16,6 +16,7 @@ import type { SheetCtx } from '../core/sheet';
 import { taxtaSvg, type TaxtaOpts, type TaxtaPalette } from './taxta';
 import { tr } from '../i18n';
 import { h, toast } from '../ui/dom';
+import { kutYoz } from '../ui/kolba';
 
 /** Saqlanadigan sozlama (manba bilan birga) — TaxtaOpts ga toOpts() aylantiradi */
 export interface TaxtaSet { title: string; sub: string; palette: TaxtaPalette; sun: 'yoz' | 'kuz' | 'badiiy'; around: number; limits: boolean; floors: boolean; /** 16.12: bino ustida — qavatlar soni, tartib raqami (va binolar roʻyxati) yoki hech narsa */ marks?: 'qavat' | 'raqam' | 'yoq' }
@@ -165,7 +166,7 @@ export async function openTaxta(root: HTMLElement, host: TaxtaHost): Promise<voi
   root.append(over);
   renderSide();
   // birinchi chizish ogʻir boʻlishi mumkin (koʻrsatkichlar hisobi) — avval oyna, keyin taxta
-  stage.append(h('p', { class: 't-small', id: 'txWait' }, tr('Taxta chizilmoqda: koʻrsatkichlar loyihadan hisoblanmoqda…')));
+  stage.append(h('p', { class: 't-small', id: 'txWait' }, kutYoz(tr('Taxta chizilmoqda: koʻrsatkichlar loyihadan hisoblanmoqda…'))));
   await new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 30)));
   if (over.isConnected) draw();
 }

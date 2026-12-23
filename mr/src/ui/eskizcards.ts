@@ -5,6 +5,7 @@
  * va umumiy sozlamalar oʻzgarmaguncha keshda turadi.
  */
 import { h, fmt, svgIcon } from './dom';
+import { kutYoz } from './kolba';
 import { tr, tf } from '../i18n';
 import type { Project } from '../core/doc';
 import type { Computed } from '../workers/compute';
@@ -177,7 +178,7 @@ export class EskizCards {
       h('div', { class: 'eskc-grid' },
         h('div', {}),
         ...sel.map(r => h('div', { class: 'eskc-col' }, this.thumb(r), h('b', {}, `${r.letter} · ${r.name}`))),
-        ...(!ready ? [h('div', { class: 'eskc-wait' }, tr('Hisoblanmoqda…'))] : rows.flatMap(row => [
+        ...(!ready ? [h('div', { class: 'eskc-wait' }, kutYoz(tr('Hisoblanmoqda…')))] : rows.flatMap(row => [
           h('div', { class: 'eskc-lbl' }, tr(row.def.key === 'cost' && usd ? 'Smeta' : row.def.label), h('small', {}, row.def.key === 'cost' && usd ? tr('mln $') : tr(row.def.unit))),
           ...row.cells.map(c => h('div', { class: 'eskc-cell', 'data-best': c.best ? '' : undefined },
             h('b', {}, c.v == null ? '—' : fmt(c.v, row.def.dec)),

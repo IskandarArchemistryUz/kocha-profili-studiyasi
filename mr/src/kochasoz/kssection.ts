@@ -25,6 +25,7 @@ export interface KsSecOpts {
 export interface KsZone { k: string; w: number; code: string; c: string }
 /** Koʻcha qatlamlari: `g` — <path> lar B koordinatasida; x0 — chap qizil chiziq (px), px — 1 m, G — yer sathi, rl — qizil chiziqlar orasi (m) */
 export interface KsStreet { g: string; x0: number; px: number; G: number; rl: number; /** zona qatlami (FOOTWAY, GREEN, LANE…) → asosiy rangi — varaq legendasi uchun */ fill: Record<string, string>;
+  /** 22.12: har zona alohida — yer yuzasi va ustidagilar (daraxt, odam, mashina): Master rejadagi koʻcha lentasi ularni sudrash paytida suradi */ zona: { yer: string; ust: string }[];
   /** zonalar chapdan oʻngga (fasad oldi boʻlaklari bilan) va kodlar nomi (Koʻchasoz legendasidan, joriy tilda) */ zones: KsZone[]; names: Record<string, string> }
 interface Drawn { svg: string; street: KsStreet | null }
 
@@ -110,13 +111,14 @@ async function draw(p: Profile, o: KsSecOpts): Promise<Drawn> {
     // koʻcha qatlamlari (tozalashdan oldin — data-ly kerak)
     let street: KsStreet | null = null;
     if (Number.isFinite(x0) && px > 0 && Number.isFinite(G)) {
-      const fill: Record<string, string> = {}, parts: string[] = [];
+      const fill: Record<string, string> = {}, parts: string[] = [], zona = k.els.map(() => ({ yer: '', ust: '' }));
       for (const e of svg.querySelectorAll('path[data-ly]')) {
         const ly = e.getAttribute('data-ly') ?? ''; if (!STREET_LY.test(ly) || (o.front && ly === 'KS_ZONE_FRONTAGE')) continue;
         // zona rangi: qatlamdagi birinchi rangli yuza (oq, qora va «none» emas)
         const f = (e.getAttribute('fill') ?? '').toLowerCase(), z = ly.replace(/^KS_ZONE_/, '');
         if (ly.startsWith('KS_ZONE_') && !fill[z] && /^#[0-9a-f]{6}$/.test(f) && f !== '#ffffff' && f !== '#141414') fill[z] = f;
-        const c = e.cloneNode() as Element; c.removeAttribute('data-ly'); c.removeAttribute('data-bk'); parts.push(c.outerHTML);
+        const c = e.cloneNode() as Element; for (const a of ['data-ly', 'data-bk', 'data-zn']) c.removeAttribute(a); const t = c.outerHTML; parts.push(t);
+        const zi = zona[Number(/^k(\d+)$/.exec(e.getAttribute('data-zn') ?? '')?.[1] ?? -1)]; if (zi) zi[ly.startsWith('KS_ZONE_') ? 'yer' : 'ust'] += t;
       }
       // zona kodlari (kesim ostidagi doirachalar, chapdan oʻngga) va legenda («kod nomi» juftlari) — chizmaning oʻzidan
       const T = (ly: string) => [...svg.querySelectorAll(`text[data-ly="${ly}"]`)].filter(e => /mono/i.test(e.getAttribute('font-family') ?? '')), chip = [...svg.querySelectorAll('path[data-ly="KS_TEXT"]')];
@@ -125,12 +127,12 @@ async function draw(p: Profile, o: KsSecOpts): Promise<Drawn> {
       const lg = [...svg.querySelectorAll('text[data-ly="KS_LEGEND"]')].sort((a, b) => +a.getAttribute('x')! - +b.getAttribute('x')!);
       lg.forEach((e, i) => { const nx = lg[i + 1]; if (nx && /mono/i.test(e.getAttribute('font-family') ?? '')) names[(e.textContent ?? '').trim()] = (nx.textContent ?? '').trim(); });
       for (const c of Object.keys(names)) if (!zones.some(z => z.code === c)) delete names[c];   // masshtab chizgʻichi yozuvlari («0», «10 m») kod emas
-      street = { g: parts.join(''), x0, px, G, rl: k.rl, fill, zones, names };
+      street = { g: parts.join(''), x0, px, G, rl: k.rl, fill, zona, zones, names };
     }
     const c = svg.cloneNode(true) as SVGSVGElement;
     // tahrir boshqaruvlari (qavat ±, tutqichlar, tanlov) — chizmaga kirmaydi (io.ts cleanSvg bilan bir xil)
     c.querySelectorAll('[data-ly="UI"], .ks-hnd, .ks-uh, .ks-bb, rect[style*="cursor"]').forEach(e => e.remove());
-    c.querySelectorAll('[data-ly], [data-bk]').forEach(e => { e.removeAttribute('data-ly'); e.removeAttribute('data-bk'); });
+    c.querySelectorAll('[data-ly], [data-bk], [data-zn]').forEach(e => { for (const a of ['data-ly', 'data-bk', 'data-zn']) e.removeAttribute(a); });
     // tanlangan zona eni koʻk va qalin yoziladi — chizmada hammasi bir xil
     c.querySelectorAll('text[fill="#4c5bd4"]').forEach(e => { e.setAttribute('fill', '#141414'); e.setAttribute('font-weight', '500'); });
     for (const a of ['style', 'data-xa', 'data-xb', 'data-x0', 'data-px', 'data-g', 'data-d1', 'data-d3']) c.removeAttribute(a);

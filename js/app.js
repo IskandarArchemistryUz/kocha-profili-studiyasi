@@ -1,6 +1,8 @@
 if(!document.documentElement.classList.contains('kps-embed')){try{if(window.top!==window.self)document.getElementById('frameWarn').hidden=false;}catch(e){document.getElementById('frameWarn').hidden=false;}}   // loyiha oynasi ichida xarita ishlaydi — ogohlantirish kerak emas
 /* 18.12 (xavfsizlik auditi G3): tashqi matn (OSM nomi va teglari, qidiruv natijasi, xato xabari, ochilgan fayl) HTML ga faqat shu orqali */
 const escH=t=>String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+/* 22.12: tanlangan narsa rangi — «Tarmoq» rejimida Koʻchasoz rangi (boshqa xizmatlardagidek), eski studiyada sariqligicha */
+const selc=()=>{const h=document.documentElement;return !h.classList.contains('sodda')?'#f4c542':h.dataset.theme==='dark'?'#8a96f7':'#4c5bd4';},selt=()=>document.documentElement.classList.contains('sodda')?'#fff':'#1c2628';
 /* ---------- Element kutubxonasi ---------- */
 const LIB={
   facade:{n:'Fasad zonasi',a:'Fasad',c:'ped',w:.6,col:'#d9d0bd'},
@@ -1981,9 +1983,9 @@ function renderDesign(){
   const sel=DS().sel;
   DS().segs.forEach(sg=>{const A1=nodeById(sg.a),B1=nodeById(sg.b);if(!A1||!B1)return;
     const on=sel&&sel.t==='seg'&&sel.id===sg.id,o=origin();
-    L.polyline(segXY(sg,o).map(q=>toLL(q,o)),{pane:'design',renderer:DR,interactive:false,color:on?'#f4c542':'#ffffff',weight:on?3:1,opacity:on?1:.35,dashArray:on?null:'2 6'}).addTo(designL);});
+    L.polyline(segXY(sg,o).map(q=>toLL(q,o)),{pane:'design',renderer:DR,interactive:false,color:on?selc():'#ffffff',weight:on?3:1,opacity:on?1:.35,dashArray:on?null:'2 6'}).addTo(designL);});
   DS().nodes.forEach(n=>{const on=sel&&sel.t==='node'&&sel.id===n.id;
-    L.circleMarker(n.ll,{pane:'design',renderer:DR,interactive:false,radius:on?7:5,color:on?'#f4c542':'#1c2628',weight:2,fillColor:nodeKind(n)==='round'?'#6f8f4e':nodeKind(n)==='sig'?'#e03b2e':'#ffffff',fillOpacity:1}).addTo(designL);});
+    L.circleMarker(n.ll,{pane:'design',renderer:DR,interactive:false,radius:on?7:5,color:on?selc():'#1c2628',weight:2,fillColor:nodeKind(n)==='round'?'#6f8f4e':nodeKind(n)==='sig'?'#e03b2e':'#ffffff',fillOpacity:1}).addTo(designL);});
   drawPreview();renderCheckMarks();
 }
 function drawPreview(){previewL.clearLayers();if(S.app!=='design')return;
@@ -1993,7 +1995,7 @@ function drawPreview(){previewL.clearLayers();if(S.app!=='design')return;
     /* tirik koʻrinish: koʻcha butun kengligi bilan (tanlangan profil), oʻq chizigʻi, yoʻnaltiruvchi va ulanish belgisi */
     const ds=DS(),ppm=1/(156543.03392*Math.cos(pts[0][0]*Math.PI/180)/Math.pow(2,map.getZoom()));let half=6;try{half=layOf({id:-1,a:0,b:0,pts:[],p:ds.preset,rad:[]}).outer;}catch(e){}
     if(pts.length>1){L.polyline(pts,{pane:'designEdit',interactive:false,color:'#7d8a99',opacity:.28,weight:Math.max(4,2*half*ppm),lineCap:'butt',lineJoin:'round'}).addTo(previewL);}
-    L.polyline(pts,{pane:'designEdit',interactive:false,color:'#f4c542',weight:3,dashArray:'6 5'}).addTo(previewL);
+    L.polyline(pts,{pane:'designEdit',interactive:false,color:selc(),weight:3,dashArray:'6 5'}).addTo(previewL);
     if(D.guide)L.polyline(D.guide,{pane:'designEdit',interactive:false,color:'#4c5bd4',weight:1.2,dashArray:'4 6',opacity:.9}).addTo(previewL);
     if(D.hov)L.circleMarker(D.hov,{pane:'designEdit',interactive:false,radius:10,color:'#2b7449',weight:2.5,fill:false}).addTo(previewL);
     if(D.cur){const a=pts[pts.length-2],b=D.cur,az=((Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])*180/Math.PI)+360)%360;
@@ -2482,28 +2484,28 @@ function renderEditHandles(){
   editL.clearLayers();const ds=DS(),sel=ds.sel;if(S.app!=='design')return;
   // chizish jarayonida: qoʻyilgan nuqtalarni sudrab tuzatish
   if(D.start){const st=nodeById(D.start);
-    [st.ll,...D.pts].forEach((p,i)=>{const m=L.marker(p,{pane:'designEdit',draggable:true,icon:handleIcon('c',i?'#fff':'#f4c542'),title:'Sudrab tuzating'}).addTo(editL);
+    [st.ll,...D.pts].forEach((p,i)=>{const m=L.marker(p,{pane:'designEdit',draggable:true,icon:handleIcon('c',i?'#fff':selc()),title:'Sudrab tuzating'}).addTo(editL);
       m.on('drag',e=>{const q=e.target.getLatLng(),v=[q.lat,q.lng];if(i===0)st.ll=v;else D.pts[i-1]=v;coreRender();});m.on('dragend',()=>afterDesign());});
     return;}
   if(!sel)return;
   const o=origin();
-  if(sel.t==='node'){const n=nodeById(sel.id);if(!n)return;const m=L.marker(n.ll,{pane:'designEdit',draggable:true,icon:handleIcon('c','#f4c542'),title:'Tugunni sudrang'}).addTo(editL);
+  if(sel.t==='node'){const n=nodeById(sel.id);if(!n)return;const m=L.marker(n.ll,{pane:'designEdit',draggable:true,icon:handleIcon('c',selc()),title:'Tugunni sudrang'}).addTo(editL);
     m.on('drag',e=>{const p=e.target.getLatLng();n.ll=[p.lat,p.lng];coreRender();});m.on('dragend',()=>{const m2=snapEnd(n);if(m2){DS().sel={t:'node',id:m2.id};toast('Koʻchaga ulandi — chorraha hosil boʻldi.');}afterDesign();});return;}
   if(sel.t==='xw'){const sg=segById(sel.id);if(!sg||!sg.xw||!sg.xw[sel.i])return;const x=sg.xw[sel.i],xy=segXY(sg,o),c=cumLen(xy),T=c[c.length-1];
-    const m=L.marker(toLL(pointAt(xy,c,x.f*T),o),{pane:'designEdit',draggable:true,icon:handleIcon('c','#f4c542'),title:'Oʻtish joyini koʻcha boʻylab sudrang'}).addTo(editL);
+    const m=L.marker(toLL(pointAt(xy,c,x.f*T),o),{pane:'designEdit',draggable:true,icon:handleIcon('c',selc()),title:'Oʻtish joyini koʻcha boʻylab sudrang'}).addTo(editL);
     m.on('drag',e=>{const g=e.target.getLatLng(),pr=project(xy,toXY([g.lat,g.lng],o));x.f=Math.max(.02,Math.min(.98,pr.s/T));e.target.setLatLng(toLL(pointAt(xy,c,x.f*T),o));coreRender();});
     m.on('dragend',()=>afterDesign());return;}
   if(sel.t==='shape'||sel.t==='line'){freeHandles(sel);return;}
   if(sel.t!=='seg')return;const sg=segById(sel.id);if(!sg)return;
-  {const xy0=segXY(sg,o),c0=cumLen(xy0),T0=c0[c0.length-1],f0=frameAt(xy0,c0,T0/2);L.polygon(arrowShape(f0.p,f0.t,Math.min(12,T0/3),o),{pane:'designEdit',interactive:false,color:'#1c2628',weight:1,fillColor:'#f4c542',fillOpacity:1}).addTo(editL);}
+  {const xy0=segXY(sg,o),c0=cumLen(xy0),T0=c0[c0.length-1],f0=frameAt(xy0,c0,T0/2);L.polygon(arrowShape(f0.p,f0.t,Math.min(12,T0/3),o),{pane:'designEdit',interactive:false,color:'#1c2628',weight:1,fillColor:selc(),fillOpacity:1}).addTo(editL);}
   const ll=segLL(sg),xy=segXY(sg,o),c=cumLen(xy),T=c[c.length-1],lay=layOf(sg);
   /* tanlangan boʻlak chegarasi — chorraha ichiga kirmasin: uchlari tugun radiusi boʻyicha kesiladi */
   const trimE=n=>{const k=n&&nodeKind(n);return k==='x'||k==='sig'||k==='round'?Math.max(0,nodeR(n,sg)):0;},tA=Math.min(T*.45,trimE(nodeById(sg.a))),tB=Math.min(T*.45,trimE(nodeById(sg.b)));
   const xyT=[pointAt(xy,c,tA),...xy.filter((_,i)=>c[i]>tA+.01&&c[i]<T-tB-.01),pointAt(xy,c,T-tB)];
-  if(sel.strip!=null&&lay.st[sel.strip]){const st=lay.st[sel.strip];L.polygon([...offsetLine(xyT,st.d1),...offsetLine(xyT,st.d2).reverse()].map(q=>toLL(q,o)),{pane:'designEdit',interactive:false,color:'#f4c542',weight:3,fill:false}).addTo(editL);}
+  if(sel.strip!=null&&lay.st[sel.strip]){const st=lay.st[sel.strip];L.polygon([...offsetLine(xyT,st.d1),...offsetLine(xyT,st.d2).reverse()].map(q=>toLL(q,o)),{pane:'designEdit',interactive:false,color:selc(),weight:3,fill:false}).addTo(editL);}
   // shakl nuqtalari (bosish — radiusni tanlash, sudrash — koʻchirish, oʻng tugma — oʻchirish)
   ll.forEach((p,i)=>{const isNode=i===0||i===ll.length-1,vi=i-1,on=sel.v===vi&&!isNode;
-    const m=L.marker(p,{pane:'designEdit',draggable:true,icon:handleIcon('c',isNode?'#f4c542':on?'#f4c542':'#fff',isNode?'':'R'),title:isNode?'Tugun':`Burilish nuqtasi · radius ${f1(effRad(sg,vi))} m (bosing — oʻzgartirish)`}).addTo(editL);
+    const m=L.marker(p,{pane:'designEdit',draggable:true,icon:handleIcon('c',isNode?selc():on?selc():'#fff',isNode?'':'R'),title:isNode?'Tugun':`Burilish nuqtasi · radius ${f1(effRad(sg,vi))} m (bosing — oʻzgartirish)`}).addTo(editL);
     m.on('drag',e=>{const q=e.target.getLatLng(),v=[q.lat,q.lng];if(i===0)nodeById(sg.a).ll=v;else if(i===ll.length-1)nodeById(sg.b).ll=v;else sg.pts[vi]=v;coreRender();});
     m.on('dragend',()=>{if(isNode&&snapEnd(nodeById(i===0?sg.a:sg.b)))toast('Koʻchaga ulandi — chorraha hosil boʻldi.');afterDesign();});
     if(!isNode){m.on('click',()=>{ds.sel.v=vi;afterDesign();});m.on('contextmenu',e=>openVertexMenu(e,sg,vi));}});
@@ -2704,7 +2706,7 @@ function renderSigns(){
   signL.clearLayers();const ds=DS();if(S.app!=='design')return;
   const z=map.getZoom(),sz=Math.max(14,Math.min(44,Math.round(34*Math.pow(2,z-19))));
   (ds.signs||[]).forEach(sn=>{const on=ds.sel&&((ds.sel.t==='sign'&&ds.sel.id===sn.id)||(ds.sel.t==='signs'&&ds.sel.ids.includes(sn.id)));
-    const ring=on?'outline:3px solid #f4c542;outline-offset:2px;border-radius:4px;':'';
+    const ring=on?'outline:3px solid '+selc()+';outline-offset:2px;border-radius:4px;':'';
     const badge=sn.st==='exist'?`<span style="position:absolute;left:-4px;bottom:-4px;background:#1c2628;color:#fff;font:700 9.5px sans-serif;border-radius:3px;padding:0 2px">M</span>`:sn.st==='remove'?`<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#d01c2a;font:900 ${sz}px sans-serif;line-height:1">×</span>`:'';
     const m=L.marker(sn.ll,{pane:'signs',draggable:true,title:`${sn.c} ${signDef(sn.c)[1]}`,icon:L.divIcon({className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],
       html:`<div style="position:relative;width:${sz}px;height:${sz}px;${ring}filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));${sn.st==='remove'?'opacity:.6;':''}"><div style="width:100%;height:100%;transform:rotate(${sn.rot||0}deg)">${signSVG(sn.c,sn.val)}</div>${badge}</div>`})}).addTo(signL);
@@ -2889,9 +2891,9 @@ function finishFree(){const ds=DS();
 map.on('mousemove',e=>{if(S.app==='design'&&F.pts.length&&!M.tool){F.cur=[e.latlng.lat,e.latlng.lng];previewSoon();}});
 map.on('dblclick',()=>{if(S.app==='design'&&F.pts.length&&!M.tool){F.pts.pop();finishFree();}});
 function freePreview(){if(!F.pts.length)return;const ds=DS(),pts=[...F.pts,...(F.cur?[F.cur]:[])];
-  if(ds.tool==='shape'&&pts.length>2)L.polygon(pts,{pane:'designEdit',interactive:false,color:'#f4c542',weight:2,dashArray:'5 4',fillColor:SHP[ds.shapeType||'asphalt'].col,fillOpacity:.6}).addTo(previewL);
-  else L.polyline(pts,{pane:'designEdit',interactive:false,color:'#f4c542',weight:3,dashArray:'5 4'}).addTo(previewL);
-  F.pts.forEach(p=>L.circleMarker(p,{pane:'designEdit',interactive:false,radius:4,color:'#1c2628',weight:1,fillColor:'#f4c542',fillOpacity:1}).addTo(previewL));
+  if(ds.tool==='shape'&&pts.length>2)L.polygon(pts,{pane:'designEdit',interactive:false,color:selc(),weight:2,dashArray:'5 4',fillColor:SHP[ds.shapeType||'asphalt'].col,fillOpacity:.6}).addTo(previewL);
+  else L.polyline(pts,{pane:'designEdit',interactive:false,color:selc(),weight:3,dashArray:'5 4'}).addTo(previewL);
+  F.pts.forEach(p=>L.circleMarker(p,{pane:'designEdit',interactive:false,radius:4,color:'#1c2628',weight:1,fillColor:selc(),fillOpacity:1}).addTo(previewL));
   if(F.cur&&pts.length>1)lab(F.cur,fmtD(lineLen(pts))).addTo(previewL);}
 function freeShapes(ds,o,poly,line,mark){
   (ds.shapes||[]).forEach(s=>{const k=SHP[s.k]||SHP.asphalt;poly(s.pts,k.col,k.cat,4);if(['island','walk','plaza','refuge','parklet','furn','play'].includes(s.k))line([...s.pts,s.pts[0]],{color:'#8d8574',weight:1},null,4.5);
@@ -3158,7 +3160,7 @@ function pasteAt(ll){const ds=DS();if(!CB){toast('Bufer boʻsh — avval Ctrl+C.
 function dupSel(){if(copySel())pasteAt(null);}
 function moveHandle(){const ds=DS(),sel=ds.sel;if(!sel||!['seg','shape','line'].includes(sel.t))return;const c0=selObjCenter(sel);if(!c0)return;
   let last=c0;const m=L.marker(c0,{pane:'designEdit',draggable:true,title:'Butun obyektni sudrab koʻchiring',icon:L.divIcon({className:'',iconSize:[24,24],iconAnchor:[12,12],
-    html:'<div style="width:24px;height:24px;border-radius:50%;background:#f4c542;border:2px solid #1c2628;display:flex;align-items:center;justify-content:center;cursor:move;box-shadow:0 1px 4px rgba(0,0,0,.4)"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1v14M1 8h14M8 1l-2.5 2.5M8 1l2.5 2.5M8 15l-2.5-2.5M8 15l2.5-2.5M1 8l2.5-2.5M1 8l2.5 2.5M15 8l-2.5-2.5M15 8l-2.5 2.5" stroke="#1c2628" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>'})}).addTo(editL);
+    html:'<div style="width:24px;height:24px;border-radius:50%;background:'+selc()+';border:2px solid #1c2628;display:flex;align-items:center;justify-content:center;cursor:move;box-shadow:0 1px 4px rgba(0,0,0,.4)"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1v14M1 8h14M8 1l-2.5 2.5M8 1l2.5 2.5M8 15l-2.5-2.5M8 15l2.5-2.5M1 8l2.5-2.5M1 8l2.5 2.5M15 8l-2.5-2.5M15 8l-2.5 2.5" stroke="'+selt()+'" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>'})}).addTo(editL);
   m.on('drag',e=>{const g=e.target.getLatLng(),dLat=g.lat-last[0],dLng=g.lng-last[1];last=[g.lat,g.lng];const mv=p=>shiftLL(p,dLat,dLng);
     if(sel.t==='seg'){const sg=segById(sel.id);sg.pts=sg.pts.map(mv);[sg.a,sg.b].forEach(id=>{const n=nodeById(id);n.ll=mv(n.ll);});}
     else{const ob=freeObj(sel);ob.pts=ob.pts.map(mv);}coreRender();});
@@ -3166,7 +3168,7 @@ function moveHandle(){const ds=DS(),sel=ds.sel;if(!sel||!['seg','shape','line'].
 {const _re=renderEditHandles;renderEditHandles=function(){_re();moveHandle();attHandle();};}
 function attHandle(){const ds=DS(),sel=ds.sel;if(!sel||sel.t!=='att')return;const sg=segById(sel.id),a=sg&&sg.att&&sg.att[sel.i];if(!a)return;
   const o=origin(),xy=segXY(sg,o),c=cumLen(xy),T=c[c.length-1];
-  const m=L.marker(toLL(pointAt(xy,c,a.f*T),o),{pane:'designEdit',draggable:true,icon:handleIcon('c','#f4c542'),title:'Koʻcha boʻylab sudrang'}).addTo(editL);
+  const m=L.marker(toLL(pointAt(xy,c,a.f*T),o),{pane:'designEdit',draggable:true,icon:handleIcon('c',selc()),title:'Koʻcha boʻylab sudrang'}).addTo(editL);
   m.on('drag',e=>{const g=e.target.getLatLng(),pr=project(xy,toXY([g.lat,g.lng],o));a.f=Math.max(.02,Math.min(.98,pr.s/T));e.target.setLatLng(toLL(pointAt(xy,c,a.f*T),o));coreRender();});
   m.on('dragend',()=>afterDesign());}
 document.addEventListener('keydown',e=>{if(S.app!=='design'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();
@@ -3530,7 +3532,7 @@ function openHelp(){const m=document.getElementById('helpModal');const g=guideHT
 document.getElementById('helpBtn').onclick=openHelp;document.getElementById('helpClose').onclick=()=>document.getElementById('helpModal').hidden=true;
 document.getElementById('helpModal').addEventListener('mousedown',e=>{if(e.target.id==='helpModal')e.currentTarget.hidden=true;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('helpModal').hidden=true;});
-if(!S.helpSeen&&!document.documentElement.classList.contains('kps-embed')){S.helpSeen=1;save();setTimeout(openHelp,600);}
+if(!S.helpSeen&&!document.body.classList.contains('kt')&&!document.documentElement.classList.contains('kps-embed')){   /* 22.12: Tarmoq sahifasida qoʻllanma oʻzi ochilmaydi, «?» tugmasida */S.helpSeen=1;save();setTimeout(openHelp,600);}
 
 
 {const _ree=renderEditor;renderEditor=function(){_ree();if(stripsG&&S.app==='prof')drawPlanStrips(stripsG);};}

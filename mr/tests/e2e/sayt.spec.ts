@@ -91,7 +91,8 @@ test('bosh sahifa · minimal: xizmatlar, Boshlash, fikr, til, tungi rejim', asyn
   const hrefs = await page.locator('nav.dots a.d').evaluateAll(a => a.map(x => x.getAttribute('href')));
   expect(hrefs).toEqual(['app/kochasoz.html', 'app/joyshunos.html', 'app/bogshunos.html', 'app/yershunos/', 'app/#/chizmadon', 'dizaynkod.html', 'app/render.html']);   // 23.11: Bogʻshunos; 25.11: Yershunos ochildi
   for (const a of await page.locator('a[href]').all()) expect(await a.getAttribute('href')).not.toBe('#');
-  for (const h of ['haqida.html', 'narxlar.html', 'haqida.html#hammasi', 'app/']) await expect(page.locator(`footer a[href="${h}"]`)).toHaveCount(1);
+  for (const h of ['haqida.html', 'haqida.html#hammasi']) await expect(page.locator(`footer a[href="${h}"]`)).toHaveCount(1);
+  for (const h of ['narxlar.html', 'app/']) await expect(page.locator(`header.mnav a[href="${h}"]`)).toHaveCount(1);   // 22.12: bir havola — bir joyda (futerda takrorlanmaydi)
   // suzuvchi «Fikr» tugmasi chiqmaydi — sahifaning oʻz «Fikr» tugmasi bor; beta davri qoldiqlari (sariq qator, qahva, kod) yoʻq
   await expect(page.locator('#kbBtn')).toBeHidden(); await expect(page.locator('#kbBar')).toHaveCount(0);
   await page.locator('.fab').hover(); await page.click('[data-fb="Xato topdim"]');
@@ -155,63 +156,67 @@ test('sukut tili — inglizcha; xizmat nomlari tarjima qilinadi; nuqtali fon', a
   expect(await page.locator('nav.dots a.d .nm').first().textContent()).toBe('Конструктор улиц');
 });
 
-test('bosh sahifa v5 (06.12): nuqtalar bilan chizilgan daha, 13 qadamli scroll hikoya (16.12), Render lavhalari, 10 til', async ({ page }) => {
+test('bosh sahifa (22.12): hero va 13 qadam — bitta jonli vektor chizma, faqat sarlavhalar, 10 til', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
-  // daha maydoni yuklandi, kanvas oʻng tomonda chizilgan, matn ustida chizma yoʻq
-  await expect(page.locator('.st.dotfx')).toHaveAttribute('data-daha-ok', '1');
+  // shahar maʼlumoti yuklandi, ochilish harakati tugadi; chizma oʻngda, sarlavha ostida chiziq yoʻq
+  await expect(page.locator('#yol')).toHaveAttribute('data-tayyor', '1');
+  await expect.poll(() => page.evaluate(() => (window as any).SAHNA.holat().I), { timeout: 15_000 }).toBe(1);
   const ink = await page.evaluate(() => {
-    const c = document.querySelector('canvas.dotcv') as HTMLCanvasElement, x = c.getContext('2d')!, d = devicePixelRatio || 1;
-    const dark = (x0: number, y0: number, w: number, h: number) => { const a = x.getImageData(x0 * d, y0 * d, w * d, h * d).data; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200 && a[i] < 140) n++; return n; };
+    const c = document.querySelector('.sh-cv') as HTMLCanvasElement, x = c.getContext('2d')!, d = c.width / c.clientWidth;
+    const n = (x0: number, y0: number, w: number, h: number) => { const a = x.getImageData(x0 * d, y0 * d, w * d, h * d).data; let k = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 60) k++; return k; };
     const r = document.querySelector('.hero5 .hz')!.getBoundingClientRect();
-    return { right: dark(innerWidth * .55, 120, innerWidth * .4, 480), text: dark(r.left, r.top, r.width, r.height) };
+    return { right: n(innerWidth * .5, 120, innerWidth * .45, 560), text: n(r.left, r.top, r.width, r.height) };
   });
-  expect(ink.right).toBeGreaterThan(300); expect(ink.text).toBe(0);
+  expect(ink.right).toBeGreaterThan(20_000); expect(ink.text).toBe(0);
   await expect(page.locator('#ctaNamuna')).toHaveAttribute('href', 'app/#/namuna');
-  // 16.12: «13 qadam» roʻyxati oʻrnida scroll hikoya (Yangi Toshkent kadrlari); «Ilovadan lavhalar» boʻlimi olib tashlandi (hikoya takrorlaydi)
+  // ortiqcha yozuv yoʻq: qadamda faqat sarlavha, 5 soʻzdan oshmaydi; raqamlar va materiallar bundan mustasno
   await expect(page.locator('.hikoya .beat')).toHaveCount(13);
-  await expect(page.locator('.hikoya .beat .step').nth(10)).toHaveText('11-qadam · Iqtisod');
-  // 2 lavha (Render boʻlimi sudrovchisi): hammasi yuklanadi (lazy — pastga aylantirib)
+  await expect(page.locator('.hikoya .tx p, .hikoya .step, .hero5 .free, .hero5 .leadL')).toHaveCount(0);
+  for (const h of await page.locator('.hikoya h2').allTextContents()) expect(h.split(/\s+/).length, h).toBeLessThanOrEqual(5);
+  // scroll chizmani boshqaradi: chapdagi 13 nuqta, 9-qadamda oltita material, 11-qadamda sanoq, 12-qadamda render kadri
+  const qadam = async (n: number) => { await page.locator('.hikoya .beat').nth(n - 1).evaluate(e => { const r = e.getBoundingClientRect(); scrollTo({ top: r.top + scrollY + r.height / 2 - innerHeight / 2, behavior: 'instant' as ScrollBehavior }); }); await expect(page.locator('.sh-rail button').nth(n - 1)).toHaveClass(/on/); };
+  await expect(page.locator('.sh-rail button')).toHaveCount(13);
+  await qadam(9); await expect(page.locator('.fv button')).toHaveCount(6);
+  const tanlangan = () => page.locator('.fv button').evaluateAll(b => b.findIndex(x => x.classList.contains('on')));
+  await page.locator('.fv button').nth(4).click(); await expect.poll(tanlangan, { timeout: 10_000 }).toBe(4);
+  await qadam(11); await expect.poll(async () => (await page.locator('.nums b').allTextContents()).map(t => t.replace(/\s/g, ' ')), { timeout: 10_000 }).toEqual(['40', '1 273', '118,8', '37 %', '872', '134']);
+  await qadam(12); await expect.poll(() => page.locator('.sh-ren').evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth)).toBeGreaterThan(300);
+  // Render boʻlimi sudrovchisining 2 surati yuklanadi (lazy)
   await expect(page.locator('.lavha img')).toHaveCount(2);
-  await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(300);
   for (const img of await page.locator('.lavha img').all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth)).toBeGreaterThan(300); }
-  // tarjima: ru (HOME_D) va kk (js/i18n/kk.json); yangi boʻlimlarda oʻzbekcha qolmaydi
-  const left = async () => (await page.locator('.hero5, .hikoya .tx, .lavha').allInnerTexts()).join('\n').split('\n').filter(t => /ʻ|ʼ|\b(va|bilan|boʻyicha|uchun|qadam|natija)\b/i.test(t));
+  // tarjima: ru (HOME_D) va kk (js/i18n/kk.json); yangi yozuvlarda oʻzbekcha qolmaydi
+  const left = async () => (await page.locator('.hero5, .hikoya .tx, .lavha, .xizmat').allInnerTexts()).join('\n').split('\n').filter(t => /ʻ|ʼ|\b(va|bilan|boʻyicha|uchun|qadam|natija|bino|yashil)\b/i.test(t));
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
   await expect(page.locator('#hkH')).toHaveText('От пустого участка до города');
   await expect(page.locator('.hikoya .beat h2').nth(3)).toHaveText('Участок делится на кварталы');
+  await expect(page.locator('.fv button').nth(1)).toHaveText('Кирпич');
   expect(await left()).toEqual([]);
   await page.evaluate(() => localStorage.setItem('mr-lang', 'kk')); await page.reload();
   await expect(page.locator('#hkH')).toHaveText('Бос жерден қалаға дейін');
-  await expect(page.locator('#ctaNamuna')).toHaveText('Үлгі жобаны ашу');
+  await expect(page.locator('#ctaNamuna')).toHaveText('Үлгі');
   expect(await left()).toEqual([]);
   expect(errs).toEqual([]);
 });
 
-test('bosh sahifa (07.12): keng ekranda hero sahifa ustunida, «bepul» Boshlash ostida oʻrtada, menyu ochilsa hero yashirinadi', async ({ page }) => {
+test('bosh sahifa (07.12, 22.12): keng ekranda hero sahifa ustunida, chizma ham shu ustunda, menyu ochilsa hero yashirinadi', async ({ page }) => {
   const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/fonts\.g|goatcounter|gc\.zgo/, r => r.abort());
   await page.setViewportSize({ width: 2560, height: 1260 });
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
-  await expect(page.locator('.st.dotfx')).toHaveAttribute('data-daha-ok', '1');
-  const g = await page.evaluate(() => {
-    const r = (q: string) => document.querySelector(q)!.getBoundingClientRect();
-    const h = r('.hero5 .hL'), q = r('.xizmat h2'), b = r('#ctaNew'), f = r('.hero5 .free');
-    return { heroL: h.left, qadamL: q.left, bc: b.left + b.width / 2, fc: f.left + f.width / 2, fTop: f.top, bBot: b.bottom };
-  });
-  expect(Math.abs(g.heroL - g.qadamL)).toBeLessThan(2);          // hero va «Xizmatlar» — bitta ustun
-  expect(g.heroL).toBeGreaterThan(600);                           // 2560 da chap chekkaga yopishmaydi
-  expect(Math.abs(g.bc - g.fc)).toBeLessThan(1.5);                // «bepul» — tugma oʻrtasida
-  expect(g.fTop).toBeGreaterThan(g.bBot);
-  // daha ustunning oʻng qismida: 1440 li ustundan oʻngda chizma yoʻq (faqat soʻnayotgan halo)
+  await expect(page.locator('#yol')).toHaveAttribute('data-tayyor', '1');
+  await expect.poll(() => page.evaluate(() => (window as any).SAHNA.holat().I), { timeout: 20_000 }).toBe(1);
+  const g = await page.evaluate(() => { const r = (q: string) => document.querySelector(q)!.getBoundingClientRect(); return { heroL: r('.hero5 .hL').left, qadamL: r('.hikoya h2').left, xL: r('.xizmat h2').left }; });
+  expect(Math.abs(g.heroL - g.qadamL)).toBeLessThan(2); expect(Math.abs(g.heroL - g.xL)).toBeLessThan(2);   // hero, qadamlar va «Xizmatlar» — bitta ustun
+  expect(g.heroL).toBeGreaterThan(600);                                                                       // 2560 da chap chekkaga yopishmaydi
   const ink = await page.evaluate(() => {
-    const c = document.querySelector('canvas.dotcv') as HTMLCanvasElement, x = c.getContext('2d')!, d = devicePixelRatio || 1;
-    const dark = (x0: number, w: number) => { const a = x.getImageData(x0 * d, 100 * d, w * d, 600 * d).data; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200 && a[i] < 140) n++; return n; };
-    const L = (innerWidth - 1440) / 2; return { inCol: dark(L + 720, 700), outside: dark(L + 1440 + 40, 200) };
+    const c = document.querySelector('.sh-cv') as HTMLCanvasElement, x = c.getContext('2d')!, d = c.width / c.clientWidth;
+    const n = (x0: number, w: number) => { const a = x.getImageData(x0 * d, 100 * d, w * d, 900 * d).data; let k = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 60) k++; return k; };
+    const L = (innerWidth - 1500) / 2; return { inCol: n(L + 700, 780), outside: n(L + 1500 + 60, 200) };
   });
-  expect(ink.inCol).toBeGreaterThan(300); expect(ink.outside).toBe(0);
-  // menyu ochilganda — fonsiz; hero matni deyarli yashirinadi (nomlar va lavha ustma-ust aralashmaydi)
+  expect(ink.inCol).toBeGreaterThan(20_000); expect(ink.outside).toBe(0);
+  // menyu ochilganda — fonsiz; hero matni deyarli yashirinadi (nomlar va sarlavha ustma-ust aralashmaydi)
   await page.hover('nav.dots a.d >> nth=2'); await page.waitForTimeout(400);
   expect(+(await page.locator('.hero5 .hz').evaluate(e => getComputedStyle(e).opacity))).toBeLessThan(0.1);
   await page.mouse.move(1800, 900); await page.waitForTimeout(400);
@@ -245,7 +250,7 @@ test('bosh sahifa (07.12, 17.12): «tirik» xizmat kartalari — 8 karta, vektor
   // tarjima
   await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
   await expect(page.locator('#xH')).toHaveText('Сервисы.');
-  await expect(cards.nth(0).locator('.xd')).toHaveText('От участка до чертёжного листа — 13 шагов.');
+  await expect(page.locator('.xk .xd')).toHaveCount(0);   // 22.12: kartada faqat jonli chizma va nom
   await expect(cards.nth(1).locator('b')).not.toHaveText('Koʻchasoz');
   // telefon: gorizontal karusel
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
@@ -317,13 +322,14 @@ test('Yershunos (25.11): bosh sahifa va narxlar havolasi, sahifa ochiladi, 6 rej
     await expect(a.locator('.nm')).toHaveText('Yershunos');
     await expect(a.locator('svg .ys-r')).toHaveCount(1); await expect(a.locator('svg .ys-d')).toHaveCount(1);   // moviy oqim va bitta magenta nuqta
     // rang: kunduz #0f8aa0, tun #3ad1e8
-    const rang = (th: string) => page.evaluate(t => { document.documentElement.setAttribute('data-theme', t); return getComputedStyle(document.querySelector('nav.dots a.ys i')!).backgroundColor; }, th);
-    expect(await rang('light')).toBe('rgb(15, 138, 160)'); expect(await rang('dark')).toBe('rgb(58, 209, 232)');
+    const rang = (th: string) => page.evaluate(t => { document.documentElement.setAttribute('data-theme', t); return getComputedStyle(document.querySelector('nav.dots a.ys i')!, '::after').backgroundColor; }, th);   // 22.12: nuqta oʻrniga «Qalin chiziq» belgisi, rangi ::after da
+    expect(await rang('light')).toBe('rgb(15, 138, 160)'); expect(await rang('dark')).toBe('rgb(63, 179, 200)');
   }
-  // tarjima: ru (home-i18n.js) va tr (js/i18n/tr.json)
+  // 22.12: bosh sahifadagi roʻyxatda faqat nom (tagida izoh yoʻq); nomi tarjima qilinadi
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
-  await page.click('#langBtn'); await page.click('#langMenu [data-lang=ru]');
-  await expect(page.locator('nav.dots a.ys .mut')).toHaveText('Скрининг региона: рельеф, паводки, ливни, климат.');
+  await expect(page.locator('nav.dots .mut')).toHaveCount(0);
+  await page.click('#langBtn'); await page.click('#langMenu [data-lang=en]');
+  await expect(page.locator('nav.dots a.ys .nm')).toHaveText('Terrain Explorer');
   // xizmat sahifasi (xarita kutubxonasi tashqi CDN dan — test uni kutmaydi)
   await page.route(/unpkg\.com/, r => r.abort());
   const r = await page.goto(`http://127.0.0.1:${PORT}/app/yershunos/`);
@@ -332,9 +338,10 @@ test('Yershunos (25.11): bosh sahifa va narxlar havolasi, sahifa ochiladi, 6 rej
   await expect(page.locator('#rejim button[data-v]')).toHaveCount(7);   // 26.11: «Mamlakat» — kirishdagi rejim
   expect(await page.locator('#rejim button[data-v]').evaluateAll(b => b.map(x => (x as HTMLElement).dataset.v))).toEqual(['uz', 'relyef', 'toshqin', 'jala', 'iqlim', 'keng', 'hudud']);
   await expect(page.locator('#rejim button.on')).toHaveAttribute('data-v', 'uz'); await expect(page.locator('body')).toHaveClass(/uz-on/);
-  // sarlavha: faqat Lab logotipi (SVG) + «Yershunos», «Archemistry Lab» yozuvisiz; bosh sahifaga havola
+  // sarlavha: faqat Lab logotipi (SVG), «Archemistry Lab» yozuvisiz; bosh sahifaga havola. 22.12: nomi — hamma xizmatdagidek xizmatlar qatorida
   const brand = page.locator('.top a.brand');
-  await expect(brand.locator('svg.logo path')).toHaveCount(1); await expect(brand).toHaveText('Yershunos');
+  await expect(brand.locator('svg.logo path')).toHaveCount(1); await expect(brand).toHaveText('');
+  await expect(page.locator('.top nav.svc a.on')).toHaveText('Terrain Explorer');   // yuqorida ingliz tili tanlangan
   await expect(brand).toHaveAttribute('href', '../../index.html');
   await expect(page.locator('[data-lab-logo]')).toHaveCount(0);
   // maʼlumot fayllari joyida va geojson ≤ 2 MB

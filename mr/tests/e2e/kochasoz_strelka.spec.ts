@@ -72,6 +72,7 @@ test('B: aksonometriya — chap/oʻng chet turi (bogʻ, suv, qiyalik, ochiq) chi
   await page.evaluate(() => (window as any).__ks.m.inst.setState({ view: 2, eL: 'bino', eR: 'bino' }));
   const dashed = () => page.evaluate(() => Array.from(document.querySelectorAll('.ws-b svg[role=img] path')).filter(p => (p.getAttribute('stroke-dasharray') || '').trim() === '4 3').length);
   await expect.poll(dashed).toBeGreaterThanOrEqual(12);   // shaffof oʻng bino
+  await page.click('[data-ksg=chetlar]');
   await page.locator('.ws-b aside.panel').first().getByRole('button', { name: 'Suv' }).first().click();
   await expect(page.locator('.ws-b svg[role=img] text', { hasText: 'Daryo / kanal' })).toHaveCount(1);
   await page.locator('.ws-b aside.panel').first().getByRole('button', { name: 'Qiyalik' }).last().click();

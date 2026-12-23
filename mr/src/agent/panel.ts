@@ -5,6 +5,7 @@
  */
 import './agent.css';
 import { h, svgIcon, toast, fmt } from '../ui/dom';
+import { kutYoz, sirkul } from '../ui/kolba';
 import { tr, tf, getLang } from '../i18n';
 import { ApiError, check, current } from '../account/session';
 import { ensureLogin } from '../account/gate';
@@ -161,7 +162,7 @@ export class AgentPanel {
     const img = this.img; this.setImg(null);
     this.log.append(h('div', { class: 'ag-q' }, img ? h('img', { class: 'ag-qimg', src: `data:image/jpeg;base64,${img}`, alt: '' }) : null, question));
     const steps = h('ol', { class: 'ag-steps', 'aria-label': tr('Bajarilayotgan buyruqlar') });
-    const wait = h('div', { class: 't-small ag-wait' }, tr('Javob tayyorlanmoqda…'));
+    const wait = h('div', { class: 't-small ag-wait' }, kutYoz(tr('Javob tayyorlanmoqda…')));
     this.log.append(steps, wait); this.scroll();
     const ac = new AbortController(); this.busy = ac; this.paintPrices();
     const lines = new Map<string, HTMLElement>();
@@ -175,7 +176,7 @@ export class AgentPanel {
           onTool: (name, st) => {
             let li = lines.get(name);
             if (!li) { li = h('li', { 'data-tool': name }, h('i'), h('span', {}, tr(TOOL_NAME[name] ?? name)), h('span', { class: 'mono' }, name)); lines.set(name, li); steps.append(li); this.scroll(); }
-            li.dataset.s = st;
+            li.dataset.s = st; const b = li.querySelector('i')!; if (st === 'run') { if (!b.firstChild) b.append(sirkul(16)); } else b.replaceChildren();
           },
         },
       });

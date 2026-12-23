@@ -8,6 +8,7 @@ import { scoped } from '../core/projctx';
 import type { Map as MLMap, GeoJSONSource, Marker } from 'maplibre-gl';
 import type { LngLat } from '../core/doc';
 import { h, svgIcon, fmt, toast } from '../ui/dom';
+import { kutYoz } from '../ui/kolba';
 import { tr, tf } from '../i18n';
 import { frame as geoFrame, type XY } from '../core/geo';
 import { ContextManager } from '../context/manager';
@@ -250,7 +251,7 @@ export function streetLeft(): Node[] {
       h('span', { class: 't-small' }, tr('Yoʻl OSM tarmogʻida avtomatik izlanadi — notoʻgʻri boʻlsa «Chizish»dan foydalaning.')),
       st.A ? h('button', { type: 'button', class: 'btn btn-sm', id: 'stReset', onclick: () => streetReset() }, tr('Boshqa koʻcha tanlash')) : null));
   }
-  if (status.st === 'load') out.push(h('div', { class: 'note', id: 'stStatus' }, status.msg ?? tr('Yuklanmoqda…')));
+  if (status.st === 'load') out.push(h('div', { class: 'note', id: 'stStatus' }, kutYoz(status.msg ?? tr('Yuklanmoqda…'))));
   if (status.st === 'err') out.push(h('div', { class: 'note warn', id: 'stStatus' }, status.msg ?? ''), axisPts() ? h('button', { type: 'button', class: 'btn btn-sm', onclick: () => void analyze() }, tr('Qayta urinish')) : null as never);
   if (R) {
     out.push(h('div', { class: 'glabel' }, tr('Xaritada koʻrsatish')),

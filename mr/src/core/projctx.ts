@@ -34,11 +34,13 @@ export const projectHref = (id: string): string => `./#/p/${encodeURIComponent(i
  * Loyiha ichida (?p=) — har biri SHU loyihaga: Master reja → #/p/<id>, Chizmadon → #/p/<id>/chizmadon (avval «./» va
  * «#/chizmadon» — oxirgi oʻzgartirilgan loyiha ochilardi), qolganlari ?p= bilan. Loyiha boʻlmasa — avvalgidek.
  */
-export function svcLinks(p: string | null = ctxProject()): { mr: string; ks: string; joy: string; ren: string; dk: string; chz: string } {
+export function svcLinks(p: string | null = ctxProject()): Record<'mr' | 'ks' | 'joy' | 'bg' | 'ys' | 'chz' | 'dk' | 'ren', string> {
   return {
     mr: p ? projectHref(p) : './',
     ks: svcHref('./kochasoz.html', p),
     joy: svcHref('./joyshunos.html', p),
+    bg: svcHref('./bogshunos.html', p),
+    ys: './yershunos/index.html',   // butun mamlakat xaritasi — loyihaga bogʻlanmaydi
     ren: svcHref('./render.html', p),
     dk: svcHref('../dizaynkod.html', p),
     chz: p ? `./#/p/${encodeURIComponent(p)}/chizmadon` : './#/chizmadon',

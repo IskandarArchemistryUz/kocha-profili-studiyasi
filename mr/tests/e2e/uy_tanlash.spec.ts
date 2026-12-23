@@ -28,7 +28,7 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`uy tanlash
   await expect(page.locator('#houseBox svg')).toBeVisible();
   await expect(page.locator('#planBox')).toHaveCount(0);
   await expect(page.locator('#mixRow')).toHaveCount(0);
-  await expect(page.locator('#planGp [data-house][fill="#0a84ff"]')).toHaveCount(1);
+  await expect(page.locator('#planGp [data-house][fill="var(--sel)"]')).toHaveCount(1);
   // sahnada uy tanlansa ham xuddi shunday
   const hid = await page.evaluate(() => { const ed = (window as any).__mr, b = ed.store.doc.buildings.filter((x: any) => x.gen?.plot)[4]; ed.sel = b.id; ed.scene.select(b.id); ed.renderPanel(); return b.id; });
   await expect(page.locator('#planBox')).toHaveCount(0);

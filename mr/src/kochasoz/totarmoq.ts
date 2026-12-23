@@ -7,6 +7,7 @@ import type { LngLat } from '../core/doc';
 import type { Profile } from '../core/profiles';
 import type { OsmEl } from './node';
 import { tr } from '../i18n';
+import { otishShu } from '../ui/otish';
 
 export const MR_DOC = 'kps_mr_doc';
 type St = [string, number, number];
@@ -367,7 +368,7 @@ export async function warmOsm(pid: string): Promise<void> {
  */
 export async function openTarmoq(pid: string | null, toastFn?: (m: string) => void): Promise<void> {
   const base = '../tarmoq.html';
-  if (!pid) { location.href = base; return; }
+  if (!pid) { otishShu('kt', base); return; }
   try { localStorage.removeItem(MR_DOC); } catch { /* */ }
   try {
     toastFn?.(tr('Loyiha koʻchalari va atrofdagi OSM yoʻllari tayyorlanmoqda…'));
@@ -391,5 +392,5 @@ export async function openTarmoq(pid: string | null, toastFn?: (m: string) => vo
       localStorage.setItem(MR_DOC, JSON.stringify(M));
     }
   } catch { /* tarmoq oʻz holati bilan ochiladi */ }
-  location.href = `${base}?p=${encodeURIComponent(pid)}`;
+  otishShu('kt', `${base}?p=${encodeURIComponent(pid)}`);
 }

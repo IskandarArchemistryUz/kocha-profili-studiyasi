@@ -1,8 +1,8 @@
-import { test, expect, sceneSettings, closeSettings } from './fx';
+import { test, expect, sceneSettings, closeSettings, yengilda } from './fx';
 
 /** 04.11 (egasi: sahnani yengillashtirish, B): «Sodda» — uzoqdan derazalar teksturasi va daraxt tanalari oʻchadi, yaqinlashganda qaytadi; «Toʻliq» — doim toʻliq; sahna rasmi doim toʻliq */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`sahna: sodda / toʻliq · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(180_000); await yengilda(page);
   await page.route(/^(?!http:\/\/127\.0\.0\.1)(?=.*(?:overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws|cartocdn|tile))/, r => r.fulfill({ status: 404, body: '' }));
   await page.setViewportSize({ width: w, height: 860 });
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));

@@ -727,7 +727,7 @@ details.manual{border-top:0;padding-top:0;display:block}
 .ch-w16{width:16px;flex:none}
 .ch-eh-row{flex-direction:row;align-items:center;justify-content:space-between}
 .ch-okm,.ch-fm,.ch-wm{display:flex;flex:none}.ch-okm{color:var(--ok)}.ch-fm{color:var(--bad)}.ch-wm{color:var(--warn)}.ch-okm svg,.ch-fm svg,.ch-wm svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ch-pm{width:14px;height:14px;border-radius:999px;border:2px solid var(--fill-2);border-top-color:var(--muted);animation:chspin 1s linear infinite;flex:none}@keyframes chspin{to{transform:rotate(360deg)}}
+.ch-pm{display:grid;flex:none;color:var(--muted)}
 .ch-dotc{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 1px 0 4px;vertical-align:-1px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
 .ch-how{border-radius:12px;background:var(--grouped)}.ch-how>summary{height:36px;display:flex;align-items:center;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;list-style:none}.ch-how>div{padding:0 12px 12px;font-size:12px;line-height:1.5;color:var(--ink-2)}
 #chGray[aria-pressed=true]{background:var(--ink);color:var(--surface)}
@@ -939,6 +939,7 @@ textarea.ch-inedit{padding:10px 12px}
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .009' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='2.2'%3E%3CfeDistantLight azimuth='45' elevation='58'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .38 -1 0 0 0 .98'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   background-size:220px 220px,900px 900px}
 [data-theme=dark] #scene[data-paper]::after{mix-blend-mode:screen;opacity:.22}
+#scene[data-fine][data-paper]::after{opacity:.12}
 .fixbox{padding:8px 10px;border-radius:10px;background:var(--fill)}
 
 /* 31.10 (A variant, «Tartib»): oʻngdagi xarita boshqaruvi — bitta yaxlit tugmalar guruhi; sarlavhadagi menyular */
@@ -950,7 +951,8 @@ textarea.ch-inedit{padding:10px 12px}
 .menu-col .mi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .menu-col .mi:hover,.menu-col .mi:focus-visible{background:var(--fill)}
 .menu-col .mi b{font-size:13.5px;font-weight:600}
-.menu-col .mi span{font-size:12px;line-height:17px;color:var(--muted)}
+.menu-col .mi :is(span,small){font-size:12px;line-height:17px;color:var(--muted)}
+.menu-col .mi:disabled{background:transparent;cursor:default}.menu-col .mi:disabled b{color:var(--muted)}
 .menu-col .li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0 6px}
 .pop[data-for="presPop"],.pop[data-for="prefPop"]{width:300px;padding:8px}
 /* 31.10 (A variant): qadam izohi bir qatorda, qolgani «Batafsil» ostida; tipologiya — bitta qator; qoʻshimcha sozlamalar yigʻiq */
@@ -1063,46 +1065,6 @@ details.gen-notes>summary{cursor:pointer;display:block;list-style:none}details.g
 .reg .an-row{display:flex;align-items:center;gap:8px;padding:0 14px 10px}
 /* 12.11: Konsepsiya rejimi (3-bosqich, 3-band) */
 #conceptRow{display:flex;align-items:center;gap:12px;padding:6px 2px}
-
-/* ——— Koʻchasoz oynasi (MR ichida, kswin.ts) ——— */
-.ksw{position:fixed;inset:0;z-index:80;background:rgba(20,20,20,.28);display:grid;padding:28px 36px;animation:fadeIn .2s var(--ease)}
-.ksw-card{background:var(--surface);color:var(--ink);border-radius:22px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 18px 48px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden;min-height:0}
-.ksw-hd{height:60px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px 0 20px;border-bottom:.5px solid var(--hairline)}
-.ksw-hd b{font-size:17px;font-weight:600;white-space:nowrap}
-.ksw-hd .sp{flex:1}
-.ksw-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--svc-ks) 14%,var(--surface));color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap}
-.ksw-chip i{width:8px;height:8px;border-radius:4px;background:var(--svc-ks)}
-.ksw-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ksw-sub .num{color:var(--ink)}
-.ksw-bd{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px}
-.ksw-frame{width:100%;height:100%;border:0;background:var(--bg);display:block}
-.ksw-side{border-left:.5px solid var(--hairline);padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
-.ksw-h{font-size:15px;font-weight:600}
-.ksw-lbl{font-size:11px;font-weight:600;color:var(--muted)}
-.ksw-chk{display:flex;flex-direction:column;background:var(--fill);border-radius:16px;overflow:hidden}
-.ksw-r{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px}
-.ksw-r+.ksw-r{border-top:.5px solid var(--hairline)}
-.ksw-r i{width:8px;height:8px;border-radius:4px;flex:none;background:var(--ok,#2b7449)}
-.ksw-r i.warn{background:var(--warn,#95620f)}
-.ksw-r i.bad{background:var(--bad,#b3261e)}
-.ksw-r .num{margin-left:auto;font:500 11px var(--mono);color:var(--muted);white-space:nowrap}
-.ksw-scope{display:flex;flex-direction:column;gap:6px}
-.ksw-opt{display:flex;align-items:center;min-height:36px;padding:6px 12px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
-.ksw-opt[aria-checked="true"]{background:var(--ink);color:var(--surface)}
-.ksw-ft{height:68px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-top:.5px solid var(--hairline)}
-.ksw-st{font-size:12px;color:var(--muted);margin-right:auto}
-.ksw-ft .btn{height:44px;padding:0 20px;border-radius:12px;font-weight:600}
-/* tor ekranda: tekshiruv va qoʻllanadigan joy — chizma ostida bir qatorda (Koʻchasozga eni qolsin) */
-@media (max-width:1240px){.ksw{padding:12px}.ksw-sub{display:none}
-.ksw-bd{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-.ksw-side{border-left:0;border-top:.5px solid var(--hairline);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"h l" "c s" "c t";gap:6px 16px;padding:10px 16px;overflow:visible}
-.ksw-side .ksw-h{grid-area:h;font-size:13px}.ksw-chk{grid-area:c}.ksw-side .ksw-lbl{grid-area:l}.ksw-scope{grid-area:s}.ksw-side .t-small{grid-area:t}
-.ksw-r{padding:6px 10px;font-size:12px}.ksw-opt{min-height:30px;padding:4px 10px;font-size:12px}.ksw-scope{flex-direction:row;flex-wrap:wrap}}
-/* 12.11: koʻcha kesimi kartochkasi */
-#cutCard{display:flex;flex-direction:column;gap:8px}
-#cutCard .li{display:flex;align-items:center;gap:8px;padding:0}
-#cutCard .cutlbl{width:24px;height:24px;border-radius:12px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
-#cutCard .k{flex:1;font-size:13px}
 
 /* 14.11: tor ekranda varaqlar — matn soʻzma-soʻz ustun boʻlib qolmasin */
 .tile b{overflow-wrap:normal;word-break:normal;hyphens:manual}

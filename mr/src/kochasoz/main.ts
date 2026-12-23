@@ -4,7 +4,8 @@
  * Qobiq: ekotizim sarlavhasi (5 xizmat), til (uz/en/ru), tungi rejim. Har rejim holati brauzerda saqlanadi;
  * B va Varaq bitta koʻcha maʼlumotini (kesim, rejadagi elementlar, tarmoqlar) birga ishlatadi.
  */
-import { scoped, svcHref, ctxProject, svcLinks } from '../core/projctx';
+import { scoped, ctxProject } from '../core/projctx';
+import { xizmatlarNav } from '../ui/xizmatlar';
 import { setSvcThumb, shrink } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
 // 3b-1: loyiha ichida — holat oʻzgarsa, loyiha bulutda boʻlsa bulutga yuboriladi
@@ -13,10 +14,10 @@ import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, te
 import { sahnaBtn } from '../ui/sahna';
 import '../ui/ds2.css';
 import './ks.css';
+import '../ui/profiltanlov.css';   // 22.12: tayyor kesimlar qatori — Master rejadagi profil tanlovi bilan bitta
 import { onTheme } from '../ui/theme';
 import { h, svgIcon, toast, download } from '../ui/dom';
 import { svcGlow } from '../ui/backdrop';
-import { otishEnter, otishLinks } from '../ui/otish';
 import { mrBackBtn } from '../ui/mrback';
 import { logoSvg } from '../ui/logo';
 import { tr, tf, getLang, setLang, onLang } from '../i18n';
@@ -27,6 +28,7 @@ import { zonesOf, zonesText, zoneSvg, OTHER_C, type Zone } from './zonamap';
 import { initStats } from '../core/stats';
 import '../account/pay';
 import { isDesktop } from '../ui/desktop';
+import { kesimNomi } from './ksapply';
 import { ksRejimQ, ksRejimTanlov, DESK_HIDDEN_MODES } from './rejim';   // 19.12: ?rejim=kesim|tanlov, desktopda Chorraha/muhit yoʻq
 initStats('ks');
 
@@ -83,7 +85,7 @@ function gate(v0: Record<string, unknown>): Record<string, unknown> {
 const STREET = ['PL', 'els', 'rl', 'tplName', 'TPL', 'sk', 'uk', 'U', 'bL', 'bR', 'eL', 'eR', 'gfx', 'showU'];
 const SHARED: Partial<Record<BoardId, string[]>> = { b: STREET, varaq: STREET, c: ['TPL'] };
 /** faqat oʻsha oynada kerak (saqlanmaydi): tanlangan zona/tarmoq */
-const VOLATILE = new Set(['sel', 'selU', 'vw', 'skMenu', 'ukMenu', 'peMenu', 'zaMenu', 'noCap']);
+const VOLATILE = new Set(['sel', 'selU', 'vw', 'skMenu', 'ukMenu', 'peMenu', 'zaMenu', 'noCap', 'tq', 'tqO', 'tgS']);
 const LS = { get(k: string): Record<string, unknown> | null { try { return JSON.parse(localStorage.getItem(scoped(k)) || 'null'); } catch { return null; } },
   set(k: string, v: unknown): void { try { localStorage.setItem(scoped(k), JSON.stringify(v)); } catch { /* toʻla */ } } };
 const pick = (o: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]]));
@@ -99,19 +101,8 @@ const ICON = {
   save: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   open: '<path d="M4 7h6l2 2h8v10H4zM4 7V5h6"/>',
 };
-const SL = svcLinks();   // 22.11: havolalar shu loyihaga (core/projctx)
-const SERVICES: { id: string; name: string; href: string; color: string; cur?: boolean; beta?: boolean }[] = [
-  { id: 'mr', name: 'Master reja', href: SL.mr, color: 'var(--svc-mr)' },
-  { id: 'ks', name: 'Koʻchasoz', href: svcHref('./kochasoz.html'), color: 'var(--svc-ks)', cur: true },
-  { id: 'joy', name: 'Joyshunos', href: svcHref('./joyshunos.html'), color: 'var(--svc-joy)' },
-  { id: 'ren', name: 'Render', href: svcHref('./render.html'), color: 'var(--svc-ren)' },
-  ...(isDesktop() ? [] : [{ id: 'dk', name: 'Dizayn-kod', href: SL.dk, color: 'var(--svc-dk)' }]),   // 19.12: desktopda Dizayn-kod yoʻq
-  { id: 'chz', name: 'Chizmadon', href: SL.chz, color: 'var(--svc-chz)' },
-];
-
 const app = document.getElementById('ks')!;
 const header = h('header', { class: 'eko glass' });
-otishEnter('ks'); otishLinks();   // boʻlimga oʻtish: kirishda xizmat foni va naqsh bir lahza, menyu havolalari — kengayish bilan
 // 4-bosqich: xizmatning jonli fon naqshi va sarlavha ostidagi yonuvchi chiziq
 svcGlow(header);
 const stage = h('div', { class: 'ks-stage', id: 'ksStage' });
@@ -161,7 +152,7 @@ function renderHeader(): void {
     mrBackBtn('kochasoz'),
     h('a', { class: 'brand', href: '../index.html', title: tr('Bosh sahifa'), 'aria-label': 'Archemistry Lab' }, logoSvg(20)),
     h('span', { class: 'vr' }),
-    h('nav', { class: 'svc', 'aria-label': tr('Xizmatlar') }, ...SERVICES.map(s => h('a', { href: s.href, class: s.cur ? 'on' : '', 'aria-current': s.cur ? 'page' : null, 'data-svc': s.id }, h('i', { style: `background:${s.color}` }), tr(s.name), (s as { beta?: boolean }).beta ? h('em', { class: 'beta' }, 'beta') : null))),
+    xizmatlarNav('ks'),
     h('span', { class: 'sp' }),
     ...(BETA ? [(() => { const b = ib('ksGrafika', 'Grafik kutubxona', ICON.lib, () => go('grafika')); b.setAttribute('aria-pressed', String(cur === 'grafika')); return b; })()] : []),
     (() => { const b = ib('ksVaraq', 'Chizmadon varagʻi', ICON.sheet, () => go('varaq')); b.setAttribute('aria-pressed', String(cur === 'varaq')); return b; })(),
@@ -193,7 +184,7 @@ document.addEventListener('pointerdown', e => {
   if (fileOpen && !t.closest?.('.ks-filew')) { fileOpen = false; renderHeader(); }
   /* Kesim: ochiq roʻyxat/menyu tashqarida bosilsa yopiladi */
   if (current?.id === 'b' && !t.closest?.('.ks-dd-wrap')) {
-    const st = current.m.inst.state as Record<string, unknown>, ks = ['skMenu', 'ukMenu', 'peMenu', 'zaMenu', 'tgMenu'].filter(k => st[k]);
+    const st = current.m.inst.state as Record<string, unknown>, ks = ['skMenu', 'ukMenu', 'peMenu', 'zaMenu'].filter(k => st[k]);
     if (ks.length) current.m.inst.setState(Object.fromEntries(ks.map(k => [k, false])) as never);
   }
 }, true);
@@ -266,7 +257,7 @@ function persist(id: BoardId, inst: DCLogic): void {
   thumbLater();
   LS.set(`ks-${id}`, omit(st, [...shared, ...VOLATILE]));
   if (shared.length) LS.set('ks-street', { ...(LS.get('ks-street') ?? {}), ...pick(st, shared) });
-  if (EMBED && id === 'b') try { window.parent.postMessage({ type: 'ks-street', st: { els: st.els, sk: st.sk, uk: st.uk, rl: st.rl } }, location.origin); } catch { /* ota oyna yopilgan */ }
+  if (EMBED && id === 'b') try { window.parent.postMessage({ type: 'ks-street', st: { els: st.els, sk: st.sk, uk: st.uk, rl: st.rl, nom: kesimNomi(st) } }, location.origin); } catch { /* ota oyna yopilgan */ }
 }
 function allState(): Record<string, unknown> {
   if (current) persist(current.id, current.m.inst);

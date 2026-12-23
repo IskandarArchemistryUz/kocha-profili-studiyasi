@@ -1,4 +1,4 @@
-import { test, expect, pickLang, type Page } from './fx';
+import { test, expect, pickLang, tor, type Page } from './fx';
 // @ts-expect-error — turlarsiz CommonJS (maplibre bogʻliqligi)
 import vtpbf from 'vt-pbf';
 import geojsonvt from 'geojson-vt';
@@ -75,7 +75,8 @@ test('qizil chiziq koʻcha chizishda: oʻq koridor oʻrtasiga tortiladi, profil 
   await geoportal(page, { fail: false });
   await page.click('#gpLoad'); await expect(page.locator('#gpSt')).toBeVisible();
   await page.fill('#rw', '300'); await page.fill('#rh', '300'); await page.click('#rectSite');
-  await page.click('[data-step=kocha]'); await page.getByRole('tab', { name: 'Chizish' }).click();
+  await page.click('[data-step=kocha]'); await tor(page, false);
+  await page.click('#rlKq > summary');   // 22.12: qizil chiziqlar — yigʻma qator
   await expect(page.locator('#rlNote')).toBeVisible();
   // koridor (sunʼiy: ≈ 33 m kenglikda, gorizontal) — mahalliy metrda; oʻrtasidan 6 m chetdagi nuqta oʻrtaga tortiladi
   const c = await page.evaluate(() => { const ed = (window as any).__mr, r = ed.corridors()[0][0][0] as [number, number][], ys = r.map(p => p[1]), xs = r.map(p => p[0]);

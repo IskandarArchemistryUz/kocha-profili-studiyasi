@@ -83,3 +83,22 @@ export function cutGeom(doc: Project, cut: StreetCut, max = 60): CutGeom | null 
   const off = (s: CutSide | null) => s && { ...s, dist: Math.max(0, s.dist - W / 2) };
   return { cut, profile: p, W, at, dir, n, len, a: [at[0] - n[0] * e, at[1] - n[1] * e], b: [at[0] + n[0] * e, at[1] + n[1] * e], left: off(L), right: off(R) };
 }
+
+/**
+ * Kesim chizigʻi uchun joy (22.12.2026): bosilgan t ga yaqin, lekin chorraha ustida emas va iloji boʻlsa ikki yonida loyiha binosi bor joy.
+ * Koʻcha kesimi binolarsiz yoki chorrahadan oʻtsa — varaqda boʻsh chiqadi. Bitta yon uchun 30 m gacha suriladi, undan uzoqqa emas.
+ */
+export function cutPlace(doc: Project, street: string, t: number, max = 90): number {
+  const st = doc.streets.find(s => s.id === street); if (!st || st.axis.length < 2) return t;
+  const fr = frame(doc.origin), loc = (q: number[]): XY => fr.toLocal(q as XY) as XY, pts = st.axis.map(loc), w = profileWidth(profileById(st.profile)) / 2, len = along(pts, 0).len;
+  const other = doc.streets.filter(s => s.id !== street && s.axis.length > 1).map(s => ({ a: s.axis.map(loc), w: profileWidth(profileById(s.profile)) / 2 + 4 }));
+  const rings = doc.buildings.map(b => b.footprint.map(loc)), yon = (o: XY, u: XY): boolean => rings.some(r => { const h = rayHits(o, u, r); return h.length > 0 && h[0] <= w + 40; });
+  let best = { t, narx: Infinity };
+  for (let k = 0; k * 3 <= max; k++) for (const sg of k ? [1, -1] : [1]) {
+    const q = t + sg * k * 3; if (q < 0 || q > len || k * 3 >= best.narx) continue;
+    const { at, dir } = along(pts, q); if (other.some(o => project(o.a, at).d < o.w)) continue;
+    const narx = k * 3 + (rings.length ? 60 - 30 * (Number(yon(at, [-dir[1], dir[0]])) + Number(yon(at, [dir[1], -dir[0]]))) : 0);
+    if (narx < best.narx) best = { t: q, narx };
+  }
+  return best.t;
+}

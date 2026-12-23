@@ -56,7 +56,6 @@ const CSS = `
 #ishlarYana{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 #ishlarYana>span{font-size:12px;color:var(--ink-3)}
 #ishlarYana button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--ink)}
-#ishlarYana button i{width:7px;height:7px;border-radius:50%;background:var(--svc)}
 #ishlarYana button:hover{border-color:var(--svc)}
 #ishlarYana button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 `;
@@ -73,12 +72,12 @@ export function ishlarEl(): HTMLElement {
       const b = h('button', { type: 'button', class: 'ish', 'data-ish': x.k, style: `--svc:${C[x.svc]}`, onclick: x.go },
         h('span', { class: 'ish-h' }, h('span', { class: 'ish-ic', 'aria-hidden': 'true' }), h('span', { class: 'ish-tag' }, x.tag)),
         h('b', {}, tr(x.t)), h('span', { class: 'ish-d' }, tr(x.d)),
-        h('span', { class: 'svcbadge', style: `--svc:${C[x.svc]}` }, h('i'), tr(NAME[x.svc])));
+        h('span', { class: 'svcbadge', 'data-svc': x.svc, style: `--svc:${C[x.svc]}` }, h('i', { class: 'bl' }), tr(NAME[x.svc])));
       b.querySelector('.ish-ic')!.innerHTML = `<svg viewBox="0 0 24 24">${x.ic}</svg>`;
       return b;
     })),
     h('div', { id: 'ishlarYana' }, h('span', {}, `${tr('Yana')}:`),
-      ...yana.map(([k, go]) => h('button', { type: 'button', 'data-svc': k, style: `--svc:${C[k]}`, onclick: go }, h('i'), tr(NAME[k])))));
+      ...yana.map(([k, go]) => h('button', { type: 'button', 'data-svc': k, style: `--svc:${C[k]}`, onclick: go }, h('i', { class: 'bl' }), tr(NAME[k])))));
 }
 
 /** Desktopda loyihalar roʻyxatidagi boshqa xizmat kartalari ham oʻz oynasida ochiladi (Master reja va Chizmadon — shu oynada) */

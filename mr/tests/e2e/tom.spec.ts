@@ -1,4 +1,4 @@
-import { test, expect } from './fx';
+import { test, expect, yengilda } from './fx';
 
 test('fasad materiali va tom turlari: hammasi / funksiya / tanlangan, quyosh panellari, TEP', async ({ page }) => {
   test.setTimeout(120_000);
@@ -33,6 +33,7 @@ test('fasad materiali va tom turlari: hammasi / funksiya / tanlangan, quyosh pan
 /** 14-band: qiya tomda qavat raqami tom ichida qolmaydi — tizmadan yuqorida */
 test('qiya tom: qavat raqami tizma ustida', async ({ page }) => {
   test.setTimeout(120_000);
+  await yengilda(page);   // 22.12: «Nozik»da raqam tom yuzasida yotadi (roofSpots — nozik.test.ts)
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
   await page.evaluate(() => { const ed = (window as any).__mr, o = ed.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180); ed.store.dispatch({ type: 'setSite', rings: [[[0, 0], [140, 0], [140, 110], [0, 110]].map(p => [o[0] + p[0] / mx, o[1] + p[1] / 111132])] }); });
   await page.click('[data-step=hajm]'); await page.click('#genAll');

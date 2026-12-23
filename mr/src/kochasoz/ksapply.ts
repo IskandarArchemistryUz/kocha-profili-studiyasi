@@ -5,8 +5,10 @@
  */
 import type { KsEl } from './fromMr';
 
-export interface KsPending { base: string; streets: string[]; els: KsEl[]; sk?: string; uk?: string; at?: number }
+export interface KsPending { base: string; streets: string[]; els: KsEl[]; sk?: string; uk?: string; at?: number; /** 22.12: roʻyxatdan boshqa tayyor kesim olingan — profil shu nom bilan yoziladi */ nom?: string }
 const key = (pid: string) => `ks-apply@${pid}`;
+/** Roʻyxatdan boshqa tayyor kesim olingan boʻlsa — uning nomi (loyiha koʻchasining oʻzi va «Boʻsh kesim» profil nomini oʻzgartirmaydi) */
+export const kesimNomi = (st: { tgS?: unknown; tplName?: unknown }): string | undefined => (typeof st.tgS === 'string' && !['pj', '-'].includes(st.tgS) && typeof st.tplName === 'string' ? st.tplName : undefined);
 
 /** profil id → navbatdagi kesim */
 export function pendingKs(pid: string): Record<string, KsPending> {

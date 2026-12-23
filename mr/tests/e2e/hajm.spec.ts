@@ -1,4 +1,4 @@
-import { test, expect, rectSite } from './fx';
+import { test, expect, rectSite, tor } from './fx';
 
 test('seksiya generatori: kvartal → seksiyalar, qavatni tahrirlash, undo, reyestr', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
@@ -105,7 +105,7 @@ test('oʻtkir burchakli kvartallar: ofis, savdo, maktab joylashadi', async ({ pa
     ed.store.dispatch({ type: 'setContext', patch: { loaded: true } });
     ed.ctxMgr.current = { osm: { roads: [{ id: 31, cls: 'residential', w: 7, pts: [g(-300, -150), g(300, 60)] }], buildings: [], green: [], water: [], rail: [] } };
   });
-  await page.click('[data-step=kocha]'); await page.click('[data-ktab=tor]'); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
+  await page.click('[data-step=kocha]'); await tor(page); await page.click('[data-gpre=barselona]'); await page.click('#gridApply');
   const r = await page.evaluate(() => {
     const ed = (window as any).__mr, o = ed.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), G = (p: number[]) => [o[0] + p[0] / mx, o[1] + p[1] / 111132];
     const bl = ed.plan().blocks.filter((b: any) => b.area > 1500).sort((a: any, b: any) => a.area - b.area);

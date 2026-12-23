@@ -11,6 +11,7 @@
  */
 import './account.css';
 import { h, svgIcon, IC, fmt, toast } from '../ui/dom';
+import { kutYoz } from '../ui/kolba';
 import { tr, tf } from '../i18n';
 import { isOwner, ownerChecked, linkOwnerOk, setExportGate, exportArea, exportProject, type ExportMode } from '../core/wm';
 import { ensureLogin } from './gate';
@@ -323,7 +324,7 @@ export async function coinsDialog(): Promise<void> {
   if (!await ensureLogin(undefined, 'Tangalaringizni koʻrish uchun kiring.')) return;
   const me = await check(true); await Promise.all([loadProject(), loadPrices()]);
   const D = dialog('kdCoins', tr('Mening tangalarim'), '');
-  const list = h('div', { class: 'kd-hist', role: 'list', 'aria-label': tr('Tarix') }, h('div', { class: 'row' }, h('span', { class: 'sub' }, tr('Yuklanmoqda…'))));
+  const list = h('div', { class: 'kd-hist', role: 'list', 'aria-label': tr('Tarix') }, h('div', { class: 'row' }, h('span', { class: 'sub' }, kutYoz(tr('Yuklanmoqda…')))));
   D.box.append(
     h('div', { class: 'kd-big' }, h('b', { class: 'mono' }, fmt(me?.balance ?? 0)), h('span', {}, tr('tanga · muddati tugamaydi'))),
     h('div', { class: 'kd-bal' }, tf('Bu haftaning bepul ogʻir hisoblari: ${n} / ${t}', { n: me?.trialsLeft ?? 0, t: PR?.trialsPerWeek ?? 3 })),

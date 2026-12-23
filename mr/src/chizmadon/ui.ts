@@ -11,7 +11,7 @@
  */
 import { h, svgIcon, icl, IC, toast, download } from '../ui/dom';
 import { svcBackdrop, svcGlow } from '../ui/backdrop';
-import { btnBusy } from '../ui/kolba';
+import { btnBusy, sirkul } from '../ui/kolba';
 import { sw, stepper, seg } from '../ui/controls';
 import { tr, tf, trSvg, getLang } from '../i18n';
 import { logoSvg } from '../ui/logo';
@@ -45,6 +45,8 @@ const soddaOn = (): boolean => { try { return localStorage.getItem('chz-ui') !==
 export interface ChHost {
   /** 14.11: Chizmadonning oʻz loyihasi (alohida kirilgan) — «← Master reja» oʻrniga «Loyihalar» (shu albomlar roʻyxati) */
   own?: boolean; projects?: () => void;
+  /** 22.12: xizmatlar qatori — hamma xizmat sarlavhasidagidek (ui/xizmatlar.ts); oʻtishdan oldin hujjat saqlanadi, «Master reja» oynani yopadi */
+  nav?: (o: { close: () => void; flush: () => void }) => HTMLElement;
   /** loyiha nomi va joyi (sarlavha, namunalar) */
   project: string; place: string;
   /** loyiha nuqtasi [uzunlik, kenglik] — «Loyiha hududi» sukuti */
@@ -352,7 +354,7 @@ export function openChizmadon(host: ChHost): void {
     host.own && host.projects
       ? h('button', { class: 'btn btn-sm mr-back', id: 'chProj', title: tr('Chizmadon loyihalari'), onclick: () => host.projects!() }, svgIcon('<path d="M3 7h6l2 2h10v10H3z"/>'), h('span', {}, tr('Loyihalar')))
       : h('button', { class: 'btn btn-sm mr-back', id: 'chBack', title: tr('Master rejaga qaytish'), onclick: close }, svgIcon('<path d="M15 6l-6 6 6 6"/>'), h('span', {}, tr('Master reja'))),
-    h('span', { class: 'brand', title: 'Archemistry Lab', 'aria-label': 'Archemistry Lab' }, logoSvg(18)), h('span', { class: 'svcbadge ch-badge' }, h('i'), tr('Chizmadon')),
+    h('span', { class: 'brand', title: 'Archemistry Lab', 'aria-label': 'Archemistry Lab' }, logoSvg(18)), host.nav?.({ close, flush }) ?? h('span', { class: 'svcbadge ch-badge' }, h('i'), tr('Chizmadon')),
     h('span', { class: 'sh-name' }, (() => { const i = h('input', { class: 'ch-title', id: 'chTitle', value: d.title, 'aria-label': tr('Albom nomi'), maxlength: 120 }) as HTMLInputElement; i.addEventListener('change', () => { d.title = i.value.trim() || d.title; dirty(); }); return i; })()),
     saveChip, h('span', { class: 'spacer' }), ...(sodda ? [checkBtn] : [famBtn, fmtSeg, viewSeg, slotsBtn, tabBtn]), dlBtn);
   const fmtBtn = (f: LFamily, fk: string, k: string) => h('button', { 'data-fmt': k, title: tr(fmtFull(k)), 'aria-pressed': k === fk, onclick: () => autoMut(() => { d.auto.fmt[f.id] = k; }) }, tr(fmtShort(k)));
@@ -1228,7 +1230,7 @@ export function openChizmadon(host: ChHost): void {
     const cs = sheetChecks({ svg: o.svg, empty: pk ? pk.empty.size : 0, left: auto ? (LAST?.PG.left ?? []).map(m => m.name) : [], hasMap, hasLegend, share: rasterShare(key, o.svg, o.widthMm, o.heightMm) }, tr);
     const ok = cs.filter(c => c.st === 'o').length;
     const old = pageChecks(p, tr);
-    const mark = (s: string) => s === 'o' ? h('span', { class: 'ch-okm', 'aria-label': tr('bajarildi') }, svgIcon('<path d="M5 12l5 5 9-10"/>')) : s === 'f' ? h('span', { class: 'ch-fm', 'aria-label': tr('xato') }, svgIcon(I.x)) : s === 'p' ? h('span', { class: 'ch-pm', 'aria-label': tr('hisoblanmoqda…') }) : h('span', { class: 'ch-wm', 'aria-label': tr('ogohlantirish') }, svgIcon(I.warn));
+    const mark = (s: string) => s === 'o' ? h('span', { class: 'ch-okm', 'aria-label': tr('bajarildi') }, svgIcon('<path d="M5 12l5 5 9-10"/>')) : s === 'f' ? h('span', { class: 'ch-fm', 'aria-label': tr('xato') }, svgIcon(I.x)) : s === 'p' ? h('span', { class: 'ch-pm', 'aria-label': tr('hisoblanmoqda…') }, sirkul(16, true)) : h('span', { class: 'ch-wm', 'aria-label': tr('ogohlantirish') }, svgIcon(I.warn));
     const row = (c: Check9) => h('div', { class: 'li', 'data-check': c.id, 'data-st': c.st },
       h('span', { class: 'k' }, c.title, h('span', { class: 'sub' }, c.note, ...(c.sw ?? []).map(x => h('i', { class: 'ch-dotc', style: `background:${x}`, title: x })))),
       c.fix && old.some(q => q.id === c.fix && q.fix) && p.els.length ? h('button', { class: 'btn btn-sm', 'data-fix': c.fix, onclick: () => { mut(pp => { const f = applyFix(pp, c.fix!, d.palette); pp.els = f.els; }); toast(tr('Tuzatildi')); } }, old.find(q => q.id === c.fix)!.fix!) : '',

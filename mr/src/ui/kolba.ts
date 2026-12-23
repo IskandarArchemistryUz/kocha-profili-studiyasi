@@ -1,47 +1,58 @@
 /**
- * Archemistry yuklanish belgisi (14.11.2026, kanvas «Fon naqshlari va yuklanish»): sirkul + kolba = A.
- * - «kolba» — kolba xizmat rangida toʻladi (uzoq jarayon: Render, loyiha ochilishi);
- * - «sirkul» — belgi atrofida yoy aylanadi (qisqa kutish, tugma ichida kichik).
- * Faqat kutish davom etayotganda koʻrinadi; uzun boʻlmasa (0,3 s) umuman chiqmaydi. «Harakatni kamaytirish»da — harakatsiz.
+ * Archemistry yuklanish belgisi — «Kolba» (egasi 22.12.2026 da tanladi): logotip ochilib kimyo kolbasi boʻladi, tomchi tushgan sari
+ * suyuqlik koʻtariladi, yana logotipga yigʻiladi. Hamma xizmatda shu bitta belgi, faqat suyuqlik rangi — xizmatniki.
+ * - kolba(rang, oʻlcham) — sahifa, loyiha (ui/parda.ts), rasm yuklanishi;  - sirkul(oʻlcham) — oʻsha belgi tugma yoki qator ichida (suyuqlik — yozuv rangida);
+ * - kolbaTugat(svg) — ish tugadi: istalgan lahzadan silliq logotipga yopiladi;  - kolbaUlush(svg, 0…1) — ulushi maʼlum ish: suyuqlik sathi.
+ * «Harakatni kamaytirish»da belgi harakatsiz (yarim toʻla kolba). Shakli — kolba-shakl.ts, harakati — kolba.css.
  */
-import './naqsh/naqsh.css';
-import { LOGO_D } from './logo';
+import './kolba.css';
+import { kolbaIchi, sath } from './kolba-shakl';
 
 const NS = 'http://www.w3.org/2000/svg';
-const CLIP = 'M84.67 98.63C86.09 97.94 86.73 96.21 86.07 94.85C85.63 93.94 49.16 34.17 48.84 33.84C47.73 32.69 45.86 32.72 44.74 33.91C44.40 34.26 7.73 94.44 7.50 95.02C7.38 95.30 7.34 95.60 7.34 96.04L7.34 96.67L7.55 97.13C7.93 97.97 8.55 98.54 9.35 98.79L9.68 98.89L46.94 98.88L84.21 98.86L84.67 98.63Z';
 let n = 0;
+export const sokin = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Katta belgi: kolba toʻladi (acc — xizmat rangi «r,g,b») */
-export function kolba(acc = '240,179,35', size = 84): SVGSVGElement {
-  const id = `kb${++n}`;
-  const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '-2 -2 108 104'); s.setAttribute('width', String(size)); s.setAttribute('height', String(Math.round(size * .963)));
-  s.setAttribute('class', 'kolba'); s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--kb', acc);
-  s.innerHTML = `<defs><clipPath id="${id}"><path d="${CLIP}"/></clipPath></defs><path class="kb-o" d="${LOGO_D}" fill-rule="evenodd"/>`
-    + `<g clip-path="url(#${id})"><g class="kb-f"><path class="kb-w" d="M-110 0 Q-97 -6 -83 0 T-55 0 T-28 0 T0 0 T28 0 T55 0 T83 0 T110 0 T138 0 T166 0 T194 0 V120 H-110 Z"/></g>`
-    + `<circle class="kb-b" cx="40" cy="96" r="2.2"/><circle class="kb-b b2" cx="55" cy="96" r="1.6"/><circle class="kb-b b3" cx="64" cy="96" r="2"/></g>`;
+/** acc — suyuqlik rangi «r,g,b» (boʻsh — yozuv rangida); tez — ochilishsiz, birdan sikl (tugma va qator ichida) */
+export function kolba(acc = '20,20,20', size = 84, o: { tez?: boolean } = {}): SVGSVGElement {
+  const s = document.createElementNS(NS, 'svg'), k = kolbaIchi(size, `kb${++n}`);
+  s.setAttribute('viewBox', '-2 -2 108 104'); s.setAttribute('width', String(size)); s.setAttribute('height', String(Math.round(size * .963)));
+  s.setAttribute('class', `kolba${o.tez || k.mayda ? ' tez' : ''}${sokin() ? ' tinch' : ''}`); s.setAttribute('aria-hidden', 'true'); s.setAttribute('data-harakatsiz', '');
+  s.style.cssText = `${k.style};stroke:none`;   // xizmatlarning «svg{stroke}» qoidasi belgini qalinlashtirmasin
+  if (acc) { s.style.setProperty('--kb-c', acc); if (/^20,\s*20,\s*20$/.test(acc)) s.classList.add('kb-siyoh'); }
+  s.innerHTML = k.ich;
   return s;
 }
-
-/** Kichik belgi: sirkul yoyi aylanadi (tugma ichida) */
-export function sirkul(size = 16): SVGSVGElement {
-  const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 104 104'); s.setAttribute('width', String(size)); s.setAttribute('height', String(size));
-  s.setAttribute('class', 'sirkul'); s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = `<g transform="translate(14 16) scale(.74)"><path d="${LOGO_D}" fill="currentColor" fill-rule="evenodd" opacity=".85"/></g><circle class="sk-a" cx="52" cy="52" r="48" pathLength="1"/>`;
-  return s;
+/** Kichik belgi: tugma yoki qator ichida, yozuv rangida. davom — joyi qayta chizilib turadigan qatorda sikl boshidan boshlanmaydi */
+export const sirkul = (size = 16, davom = false): SVGSVGElement => { const s = kolba('', size, { tez: true }); s.classList.add('sirkul'); if (davom) s.style.setProperty('--kb-d', `${-Math.round(performance.now() % 3300)}ms`); return s; };
+/** Kutish yozuvi: kichik kolba va matn («Hisoblanmoqda…»). id — matni oʻzgarib turadigan ichki qator (foiz) */
+export function kutYoz(matn: string, id?: string): HTMLElement {
+  const e = document.createElement('span'), t = document.createElement('span');
+  e.className = 'kb-yoz'; t.textContent = matn; if (id) t.id = id; e.append(sirkul(16, true), t); return e;
 }
 
-/** Tugma band: ichida kichik sirkul, bosib boʻlmaydi; qaytaradi — tiklash */
+/** Tugma band: ichida kichik kolba, bosib boʻlmaydi; qaytaradi — tiklash */
 export function btnBusy(b: HTMLElement): () => void {
   if (b.querySelector(':scope > .sirkul')) return () => {};
-  const was = (b as HTMLButtonElement).disabled, sk = sirkul(15);
+  const was = (b as HTMLButtonElement).disabled, sk = sirkul(18);
   b.classList.add('kb-busy'); b.prepend(sk); (b as HTMLButtonElement).disabled = true; b.setAttribute('aria-busy', 'true');
   return () => { sk.remove(); b.classList.remove('kb-busy'); (b as HTMLButtonElement).disabled = was; b.removeAttribute('aria-busy'); };
 }
 
-/** Ekran oʻrtasida kolba (uzoq yuklanish): 0,3 s dan keyin chiqadi; qaytaradi — yopish */
-export function kolbaOverlay(label = '', acc?: string, host: HTMLElement = document.body): () => void {
-  const el = document.createElement('div'); el.className = 'kb-ov'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
-  el.append(kolba(acc)); if (label) { const t = document.createElement('span'); t.textContent = label; el.append(t); }
-  const t = setTimeout(() => host.append(el), 300);
-  return () => { clearTimeout(t); el.classList.add('out'); setTimeout(() => el.remove(), 200); };
+/** Ulushi maʼlum ish: kolba bir marta ochiladi, suyuqlik p (0…1) ga mos sathda turadi, tomchi bir maromda tushadi */
+export function kolbaUlush(s: SVGSVGElement, p: number): void { s.classList.add('tinch', 'ulush'); s.style.setProperty('--kb-y', `${sath(p)}px`); }
+
+/** Ish tugadi: kolba qaysi lahzada boʻlsa ham oʻsha joyidan logotipga yopiladi (420 ms). Keyin svg — oddiy logotip. */
+export async function kolbaTugat(s: SVGSVGElement, ms = 420): Promise<void> {
+  if (sokin() || document.hidden || !s.isConnected || typeof s.animate !== 'function') { s.classList.add('tinch', 'yop', 'tez'); return; }
+  // uzoq hisobdan keyin uslub vaqti eski kadrda qolgan boʻladi — yangi kadrni kutamiz, aks holda belgi orqaga sakraydi
+  await new Promise(r => requestAnimationFrame(r));
+  const q = (c: string): SVGElement[] => [...s.querySelectorAll<SVGElement>(c)];
+  const P = q('.kb-u1,.kb-u2,.kb-t,.kb-t2,.kb-lab,.kb-su,.kb-su2,.kb-l,.kb-sp,.kb-tom,.kb-sh,.kb-b,.kb-ch,.kb-tag,.kb-lb');
+  const now = P.map(e => { const c = getComputedStyle(e); return { transform: c.transform, opacity: c.opacity }; });
+  // suyuqlik yopilish bilan birga toʻladi: qalin chiziq boʻsh qolmasin. Birinchi tomchi hali tushmagan boʻlsa — kolba boʻsh yopiladi, aks holda rang bir lahza miltillaydi
+  const l = s.querySelector('.kb-l');
+  s.style.setProperty('--kb-y', l && new DOMMatrix(getComputedStyle(l).transform).m42 > 97 ? '100px' : '51px');
+  s.classList.add('tinch', 'yop', 'tez');
+  const end = P.map(e => { const c = getComputedStyle(e); return { transform: c.transform, opacity: c.opacity }; });
+  await Promise.all(P.map((e, i) => e.animate([now[i]!, end[i]!], { duration: ms, easing: 'cubic-bezier(.65,0,.25,1)' }).finished.catch(() => {})));
 }

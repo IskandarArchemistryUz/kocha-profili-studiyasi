@@ -245,7 +245,7 @@ function treePositions(b: ContextBundle, fr: Frame, R: number, avoid: (p: XY) =>
 
 export interface ContextScene { group: THREE.Group; ground: THREE.Mesh; inSite: CtxBld[]; /** uchastkadan tashqaridagi koʻrinadigan binolar (tanlash uchun) */ blds: CtxBld[]; /** koʻrsatilgan OSM yoʻllari (mahalliy) — loyiha koʻchalari ularga ulanadi */ roads: StreetIn[]; dispose(): void; maskTrees(ring: XY[] | null): void;
   /** 11.11: grafika shablonida OSM daraxtlari — shablon toj shakllari va och ranglari (null — asl dumaloq tojlar) */
-  setTreeStyle(cols: number[] | null): void;
+  setTreeStyle(cols: number[] | null, /** 22.12: uslubning oʻz daraxtlari (Nozik — doira toj), asl toj va tana meshlaridan yasaladi */ own?: { key: string; make(crown: THREE.InstancedMesh, trunk: THREE.InstancedMesh): THREE.InstancedMesh[] } | null): void;
   /** 18.11 (T2a): faqat yoʻllar (set — olib tashlangan / loyihaga olingan OSM yoʻllari) yoki binolar (set — olib tashlangan binolar) qatlamini qayta qurish */
   rebuild(part: 'roads' | 'blds', set: Set<number>, src: ContextBundle): void;
   /** hozirgi daraxtlar: «asl» yoki «shablon» */
@@ -530,14 +530,14 @@ export function buildContext(b: ContextBundle, fr: Frame, cs: ContextSettings, H
     get treeStyle() { return classic ? (styled.length ? 'shablon' : 'asl') : null; },
     /** Loyiha uchastkasi ichidagi kontekst daraxtlarini yashirish (uchastka loyihalanadi) */
     maskTrees(ring) { mask = ring; for (const m of [...classicSet, ...styled]) maskOne(m); },
-    setTreeStyle(cols) {
+    setTreeStyle(cols, own) {
       if (!classic) return;
-      const k = cols?.join(',') ?? '';
+      const k = own?.key ?? cols?.join(',') ?? '';
       if (k === styledKey) return; styledKey = k;
       disposeStyled();
-      if (!cols) { for (const m of classicSet) if (!m.parent) g.add(m); return; }
+      if (!cols && !own) { for (const m of classicSet) if (!m.parent) g.add(m); return; }
       classicSet.forEach(detach);
-      styled = styledTreeMeshes(treePts, H, cols) as THREE.InstancedMesh[];
+      styled = own ? own.make(classic, classicSet[1]) : styledTreeMeshes(treePts, H, cols!) as THREE.InstancedMesh[];
       for (const m of styled) { m.name = m.userData.tree === 'trunk' ? 'shablon tanalari' : 'shablon daraxtlari'; m.userData.ctxTree = true; m.userData.m0 = Float32Array.from(m.instanceMatrix.array); maskOne(m); lodOne(m); g.add(m); }
     },
     setTreeLod(level) { lod = level; let ch = false; for (const m of [...classicSet, ...styled]) if (lodOne(m) && m.parent) ch = true; return ch; },

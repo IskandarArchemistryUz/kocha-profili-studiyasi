@@ -7,6 +7,7 @@
  * Master rejadan kelinmagan boʻlsa — har doim yangi alohida loyiha.
  */
 import { getMrReturn, type MrReturn } from './mrback';
+import { otishShu } from './otish';
 import { ctxProject } from '../core/projctx';
 import { tr, tf } from '../i18n';
 import type { LngLat } from '../core/doc';
@@ -72,7 +73,7 @@ export async function chzTarget(name: string, center?: LngLat | null): Promise<C
 export async function sendSheet(item: ChzItem, center?: LngLat | null, base = './'): Promise<boolean | 'cancel'> {
   const t = await chzTarget(item.name, center); if (!t) return 'cancel';
   try { localStorage.setItem(CHZ_INBOX, JSON.stringify({ ...item, page: true, more: item.more?.map(x => ({ ...x, page: true })), ...t })); } catch { return false; }
-  location.href = `${base}#/chizmadon`;
+  otishShu('chz', `${base}#/chizmadon`);
   return true;
 }
 

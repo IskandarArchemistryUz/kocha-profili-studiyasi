@@ -13,6 +13,7 @@ import { centroid, polyArea } from '../core/geo';
 import { coverage } from '../core/doiralar';
 import { catOf, featureColor, heightOf, nearPts, type ULFeature, type UserLayerMeta } from '../core/userlayers';
 import { buildingMeshes, type HeightFn } from './context3d';
+import { paleHex } from './styles2';
 
 export interface UL3D {
   group: THREE.Group; byCat: Map<string, THREE.Object3D[]>; fills: THREE.Material[]; labels: THREE.Sprite[]; ghost?: boolean;
@@ -139,22 +140,23 @@ export function applyVisibility(u: UL3D, m: UserLayerMeta): void {
   if (ghost(m) !== u.ghost) u.paintKey = '';   // alfa qayta boʻyaladi
 }
 
-/** Ranglar kaliti: toifa ranglari, qatlam rangi, alohida ranglar, tanlov — oʻzgarsa qayta boʻyaladi (qurilmaydi) */
-export function paintKey(m: UserLayerMeta, sel: Set<number> | null): string {
-  return JSON.stringify([m.colorBy, m.color, m.cats.map(c => [c.v, c.color]), m.overrides ?? 0, sel ? [...sel].sort((a, b) => a - b) : 0, ghost(m)]);
+/** Ranglar kaliti: toifa ranglari, qatlam rangi, alohida ranglar, tanlov, qogʻoz — oʻzgarsa qayta boʻyaladi (qurilmaydi) */
+export function paintKey(m: UserLayerMeta, sel: Set<number> | null, paper: number | null = null): string {
+  return JSON.stringify([m.colorBy, m.color, m.cats.map(c => [c.v, c.color]), m.overrides ?? 0, sel ? [...sel].sort((a, b) => a - b) : 0, ghost(m), paper]);
 }
 
 /**
  * Vertex ranglarini qoʻyish: har obyekt uchun featureColor (alohida rang → toifa → qatlam); tanlanganlar — koʻk bilan aralashgan.
  * `fid` atributi boʻyicha ishlaydi; `color` atributi yoʻq boʻlsa yaratiladi.
+ * paper — «Nozik» yoki «Studiya» qogʻozi (`ulPaper`): ranglar unga suyultiriladi (`paleHex`), chegara chiziqlari ham; null — asl ranglar.
  */
-export function paintUserLayer(u: UL3D, m: UserLayerMeta, data: ULFeature[], sel: Set<number> | null): void {
-  const key = paintKey(m, sel); if (u.paintKey === key) return; u.paintKey = key;
+export function paintUserLayer(u: UL3D, m: UserLayerMeta, data: ULFeature[], sel: Set<number> | null, paper: number | null = null): void {
+  const key = paintKey(m, sel, paper); if (u.paintKey === key) return; u.paintKey = key;
   const cache = new Map<number, [number, number, number, number]>(), c = new THREE.Color(), gh = ghost(m); u.ghost = gh;
   const rgb = (i: number): [number, number, number, number] => {
     let v = cache.get(i);
     if (!v) {
-      const f = data[i], on = !!sel?.has(i); c.set(f ? featureColor(m, f, i) : m.color);
+      const f = data[i], on = !!sel?.has(i), c0 = f ? featureColor(m, f, i) : m.color; c.set(paper == null ? c0 : paleHex(c0, paper));
       if (on) c.lerp(SEL, 0.55);
       v = [c.r, c.g, c.b, gh ? (on ? GHOST_SEL : 0) : 1]; cache.set(i, v);
     }
@@ -169,6 +171,11 @@ export function paintUserLayer(u: UL3D, m: UserLayerMeta, data: ULFeature[], sel
     for (let k = 0; k < ids.length; k++) { const v = rgb(ids[k]); for (let j = 0; j < n; j++) a[n * k + j] = v[j]; }
     col.needsUpdate = true;
   }
+  u.group.traverse(o => {
+    if (!(o instanceof THREE.LineSegments)) return;
+    const q = o.material as THREE.LineBasicMaterial, d = q.userData as { c0?: number }; d.c0 ??= q.color.getHex();
+    q.color.setHex(paper == null ? d.c0 : paleHex(d.c0, paper, 0.3));
+  });
 }
 
 /** Qayta qurish kerakmi — shu kalit oʻzgarsa (ranglar kirmaydi: ular paintUserLayer bilan) */

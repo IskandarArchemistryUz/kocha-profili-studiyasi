@@ -1,17 +1,18 @@
-/* Tugma izohlari (tips.ts): toʻq karta yorugʻ interfeysda, och karta tungi rejimda */
+/* Tugma izohlari (tips.ts): qora karta, tungi rejimda aksi. Harakati bori — tepasi chizma qogʻozi, tagi qora yozuv; soya yoʻq */
 .tip-card{
   --tip-bg:#141414; --tip-fg:#f2f1ee; --tip-muted:#d6d3cc; --tip-chip:#363633;
   --tip-ok:#6cc08f; --tip-ok-bg:rgba(108,192,143,.16); --tip-warn:#e0b25a;
-  position:fixed; z-index:10000; max-width:280px; box-sizing:border-box;
-  padding:10px 12px; border-radius:12px; background:var(--tip-bg); color:var(--tip-fg);
-  box-shadow:var(--sh-pop); font:400 12px/17px var(--sans); pointer-events:none;
-  display:flex; flex-direction:column; gap:4px;
+  position:fixed; z-index:10000; max-width:282px; box-sizing:border-box; overflow:hidden;
+  border:1px solid var(--tip-bg); border-radius:12px; background:var(--tip-bg); color:var(--tip-fg);
+  font:400 12.5px/17px var(--sans); pointer-events:none;
   animation:tip-in var(--t-fast) var(--ease) both;
 }
 [data-theme="dark"] .tip-card{
-  --tip-bg:#f2f1ee; --tip-fg:#141414; --tip-muted:#3a3936; --tip-chip:#e3e1dc;
-  --tip-ok:#2b7449; --tip-ok-bg:#e6f2ea; --tip-warn:#95620f;
+  --tip-bg:#f2f1ee; --tip-fg:#141414; --tip-muted:#3a3936; --tip-chip:#dcd9d2;
+  --tip-ok:#2b7449; --tip-ok-bg:#d9ebdf; --tip-warn:#95620f;
 }
+.tip-card .tip-chizma{position:relative; width:280px; height:132px}
+.tip-card .tip-soz{padding:9px 11px 10px; display:flex; flex-direction:column; gap:3px}
 .tip-card .tip-h{font-weight:600; font-size:13px; line-height:18px; white-space:pre-line}
 .tip-card .tip-d{color:var(--tip-muted)}
 .tip-card .tip-warn{color:var(--tip-warn); font-weight:600}
@@ -22,11 +23,4 @@
 @keyframes tip-in{from{opacity:0; transform:translateY(2px)}to{opacity:1; transform:none}}
 .tip-card[data-side="right"]{animation-name:tip-in-r}
 @keyframes tip-in-r{from{opacity:0; transform:translateX(-2px)}to{opacity:1; transform:none}}
-/* qisqa animatsiya (tipanim.ts): toʻq kichik ekran; ikkita boʻlsa — 3,6 s dan navbat bilan */
-.tip-card .tip-anim{position:relative; width:256px; height:83px; margin:4px 0 2px; border-radius:8px; background:#252523; overflow:hidden}
-.tip-card .tip-av{position:absolute; inset:0}
-.tip-card .tip-anim[data-n="2"] .tip-av{animation:tip-alt 7.2s steps(1,end) infinite}
-.tip-card .tip-anim[data-n="2"] .tip-av:nth-child(2){animation-delay:-3.6s}
-@keyframes tip-alt{0%{opacity:1}50%{opacity:0}}
-.tip-card:has(.tip-anim){max-width:282px}
-@media (prefers-reduced-motion: reduce){.tip-card{animation:none}.tip-card .tip-anim[data-n="2"] .tip-av:nth-child(2){display:none}.tip-card .tip-av{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.tip-card{animation:none}}

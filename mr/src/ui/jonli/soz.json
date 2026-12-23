@@ -1,0 +1,12 @@
+{
+  "Joy|guruh": ["Site", "Место", "Lugar", "Local", "Site", "Yer", "Місце", "Yer", "Орын"],
+  "Reja|guruh": ["Plan", "План", "Plan", "Plano", "Plan", "Plan", "План", "Plan", "Жоспар"],
+  "Detal|guruh": ["Detail", "Детали", "Detalle", "Detalhe", "Détail", "Detal", "Деталі", "Detay", "Деталь"],
+  "Natija|guruh": ["Output", "Результат", "Resultado", "Resultado", "Résultat", "Nəticə", "Результат", "Sonuç", "Нәтиже"],
+  "Buyruq": ["Command", "Команда", "Comando", "Comando", "Commande", "Əmr", "Команда", "Komut", "Бұйрық"],
+  "+1 qavat": ["+1 floor", "+1 этаж", "+1 planta", "+1 andar", "+1 étage", "+1 mərtəbə", "+1 поверх", "+1 kat", "+1 қабат"],
+  "Shimolga 3 qavat qoʻsh": ["Add 3 floors in the north", "Добавь 3 этажа на севере", "Suma 3 plantas al norte", "Some 3 andares ao norte", "Ajoute 3 étages au nord", "Şimala 3 mərtəbə əlavə et", "Додай 3 поверхи на півночі", "Kuzeye 3 kat ekle", "Солтүстікке 3 қабат қос"],
+  "Bepul": ["Free", "Бесплатно", "Gratis", "Grátis", "Gratuit", "Pulsuz", "Безкоштовно", "Ücretsiz", "Тегін"],
+  "m²": ["m²", "м²", "m²", "m²", "m²", "m²", "м²", "m²", "м²"],
+  "Qayta koʻrish": ["Replay", "Повторить", "Repetir", "Repetir", "Revoir", "Yenidən bax", "Повторити", "Yeniden oynat", "Қайта көру"]
+}
