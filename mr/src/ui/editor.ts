@@ -55,7 +55,7 @@ import { askConflict, askNewer, saveText } from './cloudui';
 import { shareDialog } from './shareui';
 import { teamPanel, stepStrip, type TeamPanel, type TeamTab } from './teamui';
 import { inboxButton, takeFocus } from './inboxui';
-import { getVia } from '../storage/via';
+import { getVia, canWrite } from '../storage/via';
 import { Compute, type Computed } from '../workers/compute';
 import { paintLegend, type LegendItem } from '../core/axopaint';
 import { resolveAxo, type AxoEdit, type AxoPick } from '../core/axoedit';
@@ -77,6 +77,7 @@ import { toggleTheme, isDark, onTheme } from './theme';
 import { openSettings, whoOf, initialOf, ICON_GEAR, type SetOpts } from './settings';
 import { qurilma, toliqTanla, toliqmi } from './telefon/qurilma';
 import type { Telefon } from './telefon/telefon';
+import type { YordamchiHost } from './telefon/yordamchi';
 import type { Planshet } from './planshet/planshet';
 import { startTour } from './tour';   // 08.12: bitta Sozlamalar oynasi
 import { soz } from './jonli/soz';
@@ -250,16 +251,17 @@ import { check as checkAuth, current as currentUser, onAuth, logout } from '../a
 import { loginDialog } from '../account/login';
 import { isLinkOwner, setExportArea, setExportProject } from '../core/wm';
 import { buyDialog } from '../account/buy';
-// 13.11: agent «Maslahatchi» (faqat oʻqiydi) — agent/*, server/src/agent.js
-import { AgentPanel, agentIntro, agentSeen, markAgentSeen, type Quick } from '../agent/panel';
+// 23.12: savollarga «Yordamchi» javob beradi (13.11 dagi «Maslahatchi» yadrosi, faqat oʻqiydi) — agent/*, server/src/agent.js
+import { AgentPanel } from '../agent/panel';
 import { agentConfig, agentApi } from '../agent/api';
+import { namunaApi } from '../agent/namuna';   // prototipda server oʻrniga sahifaning Claude ulanishi
 import { mrTools, type MrHost } from '../agent/tools-mr';
 import { BuyruqPanel } from '../agent/buyruq/panel';   // 22.12: buyruq satri
+import type { AmalX, Qulf } from '../agent/buyruq/tur';
 import { Dvigatel } from '../agent/buyruq/dvigatel';
 import { eskizgaQoy, eskizJoyi, ulash } from '../agent/buyruq/qabul';
 import { Kontur, binoShakl, shakl } from '../agent/buyruq/kontur';   // 22.12: obyektni bosib turib buyruq berish
 import { Ushla } from '../agent/buyruq/ushla';
-import { buyruqYoqiq } from '../agent/buyruq/yoqiq';
 import type { Manba, Ushlangan } from '../agent/buyruq/nima';
 import type { Ishora, ObyektQuti } from '../agent/buyruq/quti';
 import { quote as quoteApi } from '../account/session';
@@ -348,6 +350,9 @@ export const isDefaultName = (n: string): boolean => { const t = n.trim(); retur
 
 /** 20.11: Chizmadon hisobni kutayotgan muharrirlar (takroriy chaqiruv qayta kutmasin) */
 const incomingWait = new WeakSet<object>();
+/** Binoning oq chizmada koʻrinmaydigan koʻrinishi: material, rang, deraza, balkon */
+const koringani = (b?: Project['buildings'][number]): string => [b?.mat, b?.col, b?.win, b?.bal].join('|');
+const koringanFarq = (a: Project, b: Project): boolean => { const eski = new Map(a.buildings.map(x => [x.id, koringani(x)])); return b.buildings.some(x => koringani(x) !== (eski.get(x.id) ?? koringani())); };
 /** 17.12: hujjat faqat albom (chizmadon) saqlanishi bilan oʻzgargan boʻlsa — akso rasmi qayta olinmaydi (aks holda navbat tugamasdi) */
 const sameModel = (a: Project, b: Project): boolean => a === b || (Object.keys({ ...a, ...b }) as (keyof Project)[]).every(k => k === 'chizmadon' || k === 'updated' || a[k] === b[k]);
 /** 05.12: saqlangan insolyatsiya natijasi (IndexedDB, loyiha boʻyicha) */
@@ -453,7 +458,7 @@ export class Editor {
     void getVia(doc.id).then(v => { if (v?.token && v.mode === 'review' && !this.team?.isOpen && !this.telmi) this.openTeam('c'); }).catch(() => undefined);
     this.consumeJoySite();   // 05.12 (sinov 11): Joyshunosda chizilgan uchastka
     void this.ensureContext();   // yuklanmagan boʻlsa — fon xaritasi
-    if (buyruqYoqiq()) { const t = window.setTimeout(() => void this.qutiYukla().then(() => this.ishoraKor()).catch(() => { this.qutiK = null; }), 4000); this.off.push(() => clearTimeout(t)); }   // obyekt oynasi kodi boʻsh vaqtda yuklanadi: birinchi bosib turishda kutilmasin
+    { const t = window.setTimeout(() => void this.qutiYukla().then(() => this.ishoraKor()).catch(() => { this.qutiK = null; }), 4000); this.off.push(() => clearTimeout(t)); }   // obyekt oynasi kodi boʻsh vaqtda yuklanadi: birinchi bosib turishda kutilmasin
     void this.restoreInsol();   // 05.12 (qayta sinov N8): oxirgi insolyatsiya natijasi — sahifa yangilansa yoʻqolmaydi
     // 18-band: boshqa xizmatdan «← Master reja» bilan qaytildi — oʻsha qadam va kamera
     const back = consumeMrBack(doc.id);
@@ -553,7 +558,7 @@ export class Editor {
     this.closePop(); this.scene.select(null); this.sel = null;
     const ib = inboxButton({ docId: () => this.store.doc.id, focus: cid => this.telefon?.mavzu(cid) });
     this.telefon = telefon({
-      stage: this.el.stage, scene: this.scene, inbox: ib.el, doc: () => this.store.doc, last: () => this.last, rules: () => (this.last ? this.allRules(true) : []), step: () => STEPS.indexOf(this.step) + 1,
+      stage: this.el.stage, scene: this.scene, inbox: ib.el, yordamchi: this.yordamchiTel(), doc: () => this.store.doc, last: () => this.last, rules: () => (this.last ? this.allRules(true) : []), step: () => STEPS.indexOf(this.step) + 1,
       hisob: d => this.compute.run(d), sahna: d => this.safeSceneUpdate(d), ulashish: () => this.openShare(), chiqish: () => this.onExit(), saqlash: () => this.el.saveT.textContent ?? '',
       mijozga: () => this.mijozgaOch(), qatlamlar: () => { if (qatlamBor(this.store.doc)) void this.openQatlamlar(); },
       hisobOyna: () => openSettings('hisob', this.setOpts()),
@@ -610,7 +615,7 @@ export class Editor {
     const theme = ib('themeBtn', isDark() ? 'Yorugʻ rejim' : 'Tungi rejim', isDark() ? ICON.sun : ICON.moon, () => toggleTheme(), 'ib sm');
     this.off.push(onTheme(() => { theme.replaceChildren(svgIcon(isDark() ? ICON.sun : ICON.moon)); theme.title = theme.ariaLabel = isDark() ? 'Yorugʻ rejim' : 'Tungi rejim'; }));
     // 07.12 (qobiq 1b, I1 — egasi tasdiqlagan): yuqori panel 15 → 8 — logo · Master reja ▾ (+ xizmat tablari) · loyiha nomi · saqlandi |
-    // Reja · Akso · Persp (+ Kamera) | Maslahatchi · Taqdimot · Ulashish · hisob · ⋯. Hech bir id va funksiya olib tashlanmagan:
+    // Reja · Akso · Persp (+ Kamera) | Yordamchi · Taqdimot · Ulashish · hisob · ⋯. Hech bir id va funksiya olib tashlanmagan:
     // «Loyihalar» (#back), til va tema — «⋯» menyusida; «Sodda / Toʻliq» (#liteSeg) va «Dunyo» (#worldBtn) — sahnadagi «Uslub» menyusida.
     const top = h('div', { class: 'top glassbar' },
       h('a', { class: 'brand', href: '../index.html', title: 'Archemistry Lab portali' }, logoSvg(18), 'Archemistry Lab'),
@@ -619,7 +624,7 @@ export class Editor {
       h('span', { class: 'spacer' }),
       seg, this.camBtn(),
       h('span', { class: 'spacer spacer2' }),
-      buyruqYoqiq() && this.buyruqBtn(), this.agentBtn(),
+      this.yordamBtn(),
       // 31.10 (A variant, «Tartib»): taqdimot vositalari — bitta menyuda; id lar saqlangan. 07.12: birinchi — sahna (taqdimot) rejimi
       this.popBtn('presPop', tr('Taqdimot'), () => this.presBody()),
       // 01.12 (jamoa ishi): bitta tugma — menyu: «Ulashish» (ui/shareui.ts) va «Izohlar va dahalar» (ui/teamui.ts)
@@ -818,11 +823,25 @@ export class Editor {
   private buyruq: BuyruqPanel | null = null;
   /** `yonda` — asboblar qatorining yonidagi tugma; sarlavhadagisi faqat telefonda koʻrinadi (buyruq.css) */
   private buyruqBtn(yonda = false): HTMLElement {
-    const nom = soz('Buyruq'), izoh = `${nom} (Ctrl+K)`;
+    const nom = soz('Yordamchi'), izoh = `${nom} (Ctrl+K)`;
     return h('button', { class: yonda ? 'rb bqtb' : 'btn agbtn', id: yonda ? 'buyruqTb' : 'buyruqBtn', type: 'button', 'aria-pressed': String(!!this.buyruq?.isOpen), 'aria-label': izoh, title: izoh, onclick: () => this.buyruqToggle() },
       svgIcon('<path d="M5 7l5 5-5 5"/><path d="M12 18h7"/>'), h('span', {}, nom));
   }
   private buyruqBosiq(v: boolean): void { this.root.querySelectorAll('#buyruqBtn,#buyruqTb').forEach(e => e.setAttribute('aria-pressed', String(v))); }
+  /** 23.12 (egasi): alohida «Maslahatchi» yoʻq — bitta «Yordamchi»: vazifa yoziladi yoki aytiladi, savol berilsa javob beradi */
+  private yordamBtn(): HTMLElement {
+    void this.maslahatchi().then(m => { if (m && !this.agentOn) { this.agentOn = true; this.renderKpi(); } });
+    return this.buyruqBtn();
+  }
+  /** «Yordamchi»da savollarga javob beruvchi: server yoqqan boʻlsa Lab serveri, boʻlmasa (prototipda) sahifaning Claude ulanishi */
+  private mas: Promise<AgentPanel | null> | null = null;
+  private maslahatchi(): Promise<AgentPanel | null> {
+    return this.mas ??= (async () => {
+      const c = await agentConfig(), server = !!c?.enabled && c.services.includes('mr'), api = server ? undefined : await namunaApi();
+      if (!server && !api) return null;
+      return new AgentPanel({ svc: 'mr', quick: [], tools: () => mrTools(this.agentHost()), project: () => this.store.doc.id, areaHa: () => this.last?.d.siteHa ?? 0, ...(api ? { api } : {}) });
+    })().then(m => { if (!m) this.mas = null; return m; });
+  }
   /** Buyruq hisobi: panel ham, obyekt oynasi ham shu bittasi bilan ishlaydi */
   private buyruqD: Dvigatel | null = null;
   private buyruqHujjat(): Project { const d = this.store.doc, live = this.distLive(); if (live === d.settings.district) return d; return this.buyruqDoc?.k === d ? this.buyruqDoc.v : (this.buyruqDoc = { k: d, v: { ...d, settings: { ...d.settings, district: live } } }).v; }
@@ -831,32 +850,85 @@ export class Editor {
       doc: () => this.buyruqHujjat(),
       atrof: () => ({ osm: this.store.doc.context.loaded ? this.ctxMgr.current?.osm ?? null : null, inSite: this.scene.inSite.map(x => ({ id: x.id, rings: x.rings, h: x.h })), relyef: (() => { const c = this.store.doc.context, b = this.ctxMgr.current; return c.loaded && c.layers.relief && b?.terrain ? { tor: b.terrain, markaz: b.center } : null; })() }),
       loyiha: () => this.store.doc.id, ga: () => this.last?.d.siteHa ?? 0,
+      hisob: x => { if (x.charged) { toast(tf('${n} tanga yechildi. Balans: ${b}', { n: fmt(x.charged), b: fmt(x.balance) })); void checkAuth(true); } },
     });
   }
   /** Sahnada taklif (null — joriy reja). Koʻcha kesimlari hujjatniki: boshqa hujjat chizilishidan oldin oʻshaniki oʻqiladi, aks holda kengaygan koʻcha eski enida chiqadi */
   private taklifKor(doc: Project | null, where: Result['where'] | null, yaqin = false): void {
     const d = doc ? ulash(this.store.doc, doc) : this.store.doc; if (doc && this.sel) { this.sel = null; this.renderAll(); }
-    setUserProfiles(d.profiles ?? []); this.scene.setSelection(doc ? null : this.sel); this.safeSceneUpdate(d); this.issueId = null; this.scene.setIssues(d, where ?? null, yaqin); this.el.kpi.toggleAttribute('data-taklif', !!doc);
+    this.korinishTaklif = !!doc && koringanFarq(this.store.doc, doc);
+    setUserProfiles(d.profiles ?? []); this.scene.setSelection(doc ? null : this.sel); this.safeSceneUpdate(d); this.scene.setLiteOff(this.materialKor()); this.issueId = null; this.scene.setIssues(d, where ?? null, yaqin); this.el.kpi.toggleAttribute('data-taklif', !!doc);
   }
   private buyruqToggle(open?: boolean): void {
     if (!this.buyruq) {
       this.buyruq = new BuyruqPanel({
         doc: () => this.buyruqHujjat(),
-        korsat: (doc, where, yaqin = false) => this.taklifKor(doc, where, yaqin),
+        korsat: (doc, where, yaqin = false) => { const T = this.yordamJoy; this.taklifKor(doc, where, yaqin && !T); if (T && yaqin && where) T.joyi(where); },
         tanlangan: () => ({ bino: this.marked.b.length ? this.marked.b : this.sel ? [this.sel] : [], kocha: this.selStreet ? [this.selStreet] : [], daha: this.selBlock }),
-        tozala: () => { this.sel = null; this.selStreet = null; this.selBlock = null; this.scene.select(null); this.scene.selectStreet(null); this.scene.selectBlock(null); this.setMarked([], []); this.renderAll(); },
-        qabul: (t, yangi, nom) => { let ok = false; this.run(() => { this.store.replace(eskizgaQoy(this.store.doc, t, yangi, this.eskizKpi(), nom), tf('Buyruq: ${n}', { n: nom })); ok = true; }); if (ok && yangi) this.eskCards.toggle(true); return ok ? this.buyruqHujjat() : null; },
-        eskizJoyi: () => eskizJoyi(this.store.doc), bekor: () => this.store.undo(),
-        stage: this.el.stage,
+        tozala: () => this.tanlovTozala(),
+        obyekt: () => this.tanlanganObyekt(), tanla: u => this.obyektTanla(u), manba: this.manba, oqlar: p => this.ekranOqlari(p),
+        qabul: (t, yangi, nom) => { let ok = false; this.korinishEsla(t); this.run(() => { this.store.replace(eskizgaQoy(this.store.doc, t, yangi, this.eskizKpi(), nom), tf('Buyruq: ${n}', { n: nom })); ok = true; }); if (ok && yangi) this.eskCards.toggle(true); return ok ? this.buyruqHujjat() : null; },
+        ruxsat: a => this.buyruqRuxsat(a), eskizJoyi: () => eskizJoyi(this.store.doc), bekor: () => this.store.undo(),
+        stage: () => this.yordamJoy?.pill ?? this.el.stage, taklif: bor => this.yordamJoy?.taklif(bor), qisqa: () => !!this.yordamJoy,
         onClose: () => { this.buyruqBosiq(false); this.el.stage.parentElement?.removeAttribute('data-bq'); },
+        maslahat: () => this.maslahatchi(),
       }, this.dvigatel());
       this.root.append(this.buyruq.el);
     }
     const p = this.buyruq, want = open ?? !p.isOpen;
-    if (want) { if (this.agent?.isOpen) this.agentToggle(false); this.quti?.yop(); p.open(); } else if (p.isOpen) p.close();
+    if (want) { this.quti?.yop(); p.open(); } else if (p.isOpen) p.close();
     this.buyruqBosiq(want); this.el.stage.parentElement?.toggleAttribute('data-bq', want);
   }
+  private tanlovTozala(): void { this.sel = null; this.selStreet = null; this.selBlock = null; this.scene.select(null); this.scene.selectStreet(null); this.scene.selectBlock(null); this.setMarked([], []); this.renderAll(); }
+  /** Telefon varagʻi ochgan boʻlsa: «Hozir / Taklif» joyi va varaqqa xabarlar (ui/telefon/yordamchi) */
+  private yordamJoy: { pill: HTMLElement; taklif(bor: boolean): void; joyi(w: NonNullable<Result['where']>): void } | null = null;
+  private yordamchiTel(): YordamchiHost {
+    return {
+      mount: (joy, pill, o) => { this.yordamJoy = { pill, ...o }; this.buyruqToggle(true); joy.append(this.buyruq!.el); return this.buyruq!.kutilmoqda; },
+      dispose: () => { this.buyruqToggle(false); this.yordamJoy = null; this.root.append(this.buyruq!.el); if (this.sel || this.selStreet || this.selBlock != null) this.tanlovTozala(); },
+      tanla: id => { if (this.buyruq?.korinmoqda) return; this.tanlovTozala(); if (id) this.obyektTanla({ tur: 'bino', ids: [id], nuqta: [0, 0], z: 0 }); this.buyruq?.tanlov(); },
+      huquq: () => getVia(this.store.doc.id).then(canWrite),
+    };
+  }
   private buyruqDoc: { k: Project; v: Project } | null = null;
+  /** Sahnada tanlangan obyekt, ushlangandek: paneldagi buyruq faqat oʻshanga berilishi uchun */
+  private tanlanganObyekt(): Ushlangan | null {
+    const doc = this.store.doc, fr = frame(doc.origin), joy = (p: XY) => ({ nuqta: p, z: this.scene.H(p[0], p[1]) });
+    const ids = this.marked.b.length ? this.marked.b : this.sel ? [this.sel] : [], b = doc.buildings.find(q => q.id === ids[0]);
+    if (b) return { tur: 'bino', ids: [...ids], ...joy(centroid(b.footprint.map(fr.toLocal) as XY[])) };
+    const st = doc.streets.find(q => q.id === this.selStreet), o = st && st.axis.map(fr.toLocal) as XY[];
+    if (st && o) return { tur: 'kocha', ids: [st.id], ...joy(o[Math.floor(o.length / 2)]) };
+    const d = this.selBlock != null ? this.plan().blocks[this.selBlock] : undefined;
+    return d ? { tur: 'daha', ids: [this.unitName(this.selBlock!)], ...joy(centroid(d.rings[0])) } : null;
+  }
+  private obyektTanla(u: Ushlangan): void {
+    const doc = this.store.doc;
+    if (u.tur === 'bino') { const ids = (u.ids as string[]).filter(id => doc.buildings.some(b => b.id === id)); if (ids.length > 1) this.setMarked(ids, []); else if (ids.length) { this.sel = ids[0]; this.scene.select(ids[0]); } else return; }
+    else if (u.tur === 'kocha') { const id = String(u.ids[0]); if (!doc.streets.some(q => q.id === id)) return; this.selStreet = id; this.scene.selectStreet(id); }
+    else { const i = this.plan().blocks.findIndex((_, k) => this.unitName(k) === u.ids[0]); if (i < 0) return; this.selBlock = i; this.scene.selectBlock(i); }
+    this.renderAll();
+  }
+  /** Sahnaning shu nuqtasida ekrandagi «oʻngga» va «yuqoriga» */
+  private ekranOqlari(p: XY): Qulf['ekran'] {
+    const z = this.scene.H(p[0], p[1]), o = this.scene.toScreen(p[0], p[1], z), a = this.scene.toScreen(p[0] + 10, p[1], z), b = this.scene.toScreen(p[0], p[1] + 10, z), ax = a.x - o.x, ay = a.y - o.y, bx = b.x - o.x, by = b.y - o.y, D = ax * by - bx * ay;
+    if (Math.abs(D) < 1e-6) return undefined;
+    const yon = (u: number, v: number): XY => { const x = (u * by - bx * v) / D, y = (ax * v - u * ay) / D, L = Math.hypot(x, y) || 1; return [x / L, y / L]; };
+    return { ong: yon(1, 0), yuqori: yon(0, -1) };
+  }
+  /* 23.12 (egasi: «tanlangan binoni fasadini qizil gʻishtli qil»): oq chizmada («Nozik») rang va material faqat «Fasad va tom»da koʻrinadi.
+     Buyruq koʻrinishni oʻzgartirsa, ular taklif koʻrinib turganda va qoʻllangach shu qadamda ham koʻrinadi */
+  private korinishTaklif = false;
+  private korinishIz: { qadam: string; bino: Map<string, string> } | null = null;
+  private materialKor(): boolean {
+    const q = this.korinishIz;
+    return this.step.id === 'fasad' || this.korinishTaklif || (q?.qadam === this.step.id && this.store.doc.buildings.some(b => q.bino.get(b.id) === koringani(b)));
+  }
+  /** Qabuldan oldin: koʻrinishi oʻzgaradigan binolar eslanadi; Ctrl+Z qilinsa, oʻz-oʻzidan oʻchadi */
+  private korinishEsla(t: Project): void {
+    const eski = new Map(this.store.doc.buildings.map(b => [b.id, koringani(b)])), bino = new Map(this.korinishIz?.qadam === this.step.id ? this.korinishIz.bino : []);
+    for (const b of t.buildings) if (koringani(b) !== (eski.get(b.id) ?? koringani())) bino.set(b.id, koringani(b));
+    if (bino.size) this.korinishIz = { qadam: this.step.id, bino };
+  }
 
   /* ---------- 22.12: obyektni bosib turib buyruq berish (agent/buyruq: ushla — harakat, kontur — chizma, quti — oyna) ---------- */
   private kontur: Kontur | null = null;
@@ -886,7 +958,7 @@ export class Editor {
   }
   /**
    * 22.12 (egasi: «koʻchani ushlab turib, uni Koʻchasozga oʻtkazib tahrirlash mumkinmi»): bitta koʻcha ushlansa — uning Koʻchasoz oynasi.
-   * «Buyruq» yoqiq boʻlsa, bu obyekt oynasining birinchi tugmasi; oʻchiq boʻlsa, bosib turishning oʻzi ochadi. och(x, y) — oyna shu nuqtadan chiqadi
+   * Obyekt oynasining birinchi tugmasi. och(x, y) — oyna shu nuqtadan chiqadi
    */
   private ksXizmat(u: Ushlangan): { id: string; nom: string; och(x: number, y: number): void } | null {
     const k = u.tur === 'kocha' && u.ids.length === 1 && !this.locked(STEPS.find(x => x.id === 'kocha')!) ? this.store.doc.streets.findIndex(x => x.id === u.ids[0]) : -1; if (k < 0) return null;
@@ -897,9 +969,10 @@ export class Editor {
       sahna: this.el.scene, manba: this.manba, H: this.yerH, ekran: ps => this.scene.nuqtaEkran(ps), kontur: this.konturOl(), doc: () => this.buyruqHujjat(),
       maydon: () => { const b = this.el.scene.getBoundingClientRect(), q = this.boshJoy(false, 420); return q.x1 - q.x0 >= 360 && q.y1 - q.y0 >= 230 ? q : { x0: 8, y0: 60, x1: b.width - 8, y1: b.height - 8 }; },
       sur: (x, y, dx, dy) => { const b = this.el.scene.getBoundingClientRect(); this.scene.surEkran(x + b.left, y + b.top, dx, dy); },
-      oqlar: p => { const z = this.scene.H(p[0], p[1]), o = this.scene.toScreen(p[0], p[1], z), a = this.scene.toScreen(p[0] + 10, p[1], z), b = this.scene.toScreen(p[0], p[1] + 10, z), ax = a.x - o.x, ay = a.y - o.y, bx = b.x - o.x, by = b.y - o.y, D = ax * by - bx * ay; if (Math.abs(D) < 1e-6) return undefined; const yon = (u: number, v: number): XY => { const x = (u * by - bx * v) / D, y = (ax * v - u * ay) / D, L = Math.hypot(x, y) || 1; return [x / L, y / L]; }; return { ong: yon(1, 0), yuqori: yon(0, -1) }; },
+      oqlar: p => this.ekranOqlari(p),
       korsat: (doc, where, yaqin = false) => this.taklifKor(doc, where, yaqin),
-      qabul: (t, nom) => { let ok = false; this.run(() => { this.store.replace(eskizgaQoy(this.store.doc, t, false, this.eskizKpi(), nom), tf('Buyruq: ${n}', { n: nom })); ok = true; }); return ok ? this.buyruqHujjat() : null; },
+      ruxsat: a => this.buyruqRuxsat(a),
+      qabul: (t, nom) => { let ok = false; this.korinishEsla(t); this.run(() => { this.store.replace(eskizgaQoy(this.store.doc, t, false, this.eskizKpi(), nom), tf('Buyruq: ${n}', { n: nom })); ok = true; }); return ok ? this.buyruqHujjat() : null; },
       xizmat: u => this.ksXizmat(u),
       bekor: () => this.store.undo(), toliq: x => { this.buyruqToggle(true); this.buyruq!.ol(x); }, yopildi: () => undefined,
     }, this.dvigatel()));
@@ -908,7 +981,7 @@ export class Editor {
   private ishora: Ishora | null = null;
   private async ishoraKor(marta = 0): Promise<void> {
     const m = await import('../agent/buyruq/quti'); if (!m.ishoraKerak() || (navigator.webdriver && !(window as { __ishora?: boolean }).__ishora)) return;
-    const B = this.el.scene.getBoundingClientRect(), q = this.boshJoy(false, 420), band = this.tool || this.mode !== 'select' || this.sahna || this.sframe || this.world.open || this.quti?.ochiq || this.buyruq?.isOpen || this.agent?.isOpen || this.sel || document.querySelector('.tour-root,.gx,dialog[open],.modal');
+    const B = this.el.scene.getBoundingClientRect(), q = this.boshJoy(false, 420), band = this.tool || this.mode !== 'select' || this.sahna || this.sframe || this.world.open || this.quti?.ochiq || this.buyruq?.isOpen || this.sel || document.querySelector('.tour-root,.gx,dialog[open],.modal');
     const doc = this.store.doc, cv = this.scene.renderer.domElement, x0 = q.x0 + (q.x1 - q.x0) * .42, y0 = q.y0 + (q.y1 - q.y0) * .62; let eng: { u: Ushlangan; d: number; y: number } | null = null;
     if (!band && q.x1 - q.x0 >= 300 && q.y1 - q.y0 >= 200) for (const b of doc.buildings) {
       const s = binoShakl(doc, [b.id], this.yerH).hajm.find(h => h.tom); if (!s) continue; const c = centroid(s.ring), p = this.scene.nuqtaEkran([[c[0], c[1], s.z1]])[0]; if (!p || p.x < q.x0 + 30 || p.x > q.x1 - 30 || p.y < q.y0 + 110 || p.y > q.y1 - 30 || document.elementFromPoint(p.x + B.left, p.y + B.top) !== cv) continue;
@@ -921,53 +994,20 @@ export class Editor {
   /** Obyekt oynasini ochish: bosib turish, oʻng tugma menyusi, bino asboblari qatori */
   private qutiOch(u: Ushlangan, barmoq = false): void {
     if (this.buyruq?.korinmoqda) { this.kontur?.qayt(); toast('Avval paneldagi taklifni qoʻllang yoki rad eting'); return; }
-    this.buyruqToggle0(); if (this.agent?.isOpen) this.agentToggle(false);   // oyna va panel bir vaqtda turmaydi: joy obyektga qoladi
+    this.buyruqToggle0();   // oyna va panel bir vaqtda turmaydi: joy obyektga qoladi
     const t = this.sel || this.selStreet || this.selBlock != null; if (this.selStreet || this.tugId || this.selVtx != null) this.pickStreet(null); if (this.sel) { this.sel = null; this.scene.select(null); } if (this.selBlock != null) { this.selBlock = null; this.scene.selectBlock(null); }
     if (this.marked.b.length || this.marked.c.length || this.marked.r.length) this.setMarked([], []); if (this.osmPick) { this.osmPick = null; this.scene.setPreview([]); } if (t) this.renderAll();
     void import('../agent/buyruq/quti').then(m => m.ishoraOrgandi());
     void this.qutiYukla().then(q => { if (q.och(u, barmoq)) toast('Qoʻllanmagan taklif olib tashlandi'); }).catch(e => { this.kontur?.qayt(); console.error(e); toast('Oyna ochilmadi. Sahifani yangilab koʻring.'); });
   }
 
-  /* ---------- 13.11: agent «Maslahatchi» ---------- */
-  private agent: AgentPanel | null = null;
+  /* ---------- savollar: «Nega?» va javob beruvchining loyihaga qarashi (faqat oʻqiydi) ---------- */
   private agentOn = false;
-  private static readonly AGENT_QUICK: Quick[] = [
-    { id: 'why', label: 'Nega mos emas?', scenario: 'mr.why_fail', prompt: 'Eng muhim bajarilmagan meʼyorlar qaysi? Har biri bir qatorda: haqiqiy qiymat, talab, band va nima qilish kerak. Tegishli binolarni xaritada belgilang.' },
-    { id: 'audit', label: 'Audit xulosasi', scenario: 'mr.audit', prompt: 'Loyihaning meʼyoriy audit xulosasini tuzing: barcha buzilish va koʻrib chiqish bandlari ogʻirligi boʻyicha, har birida band va raqamlar.' },
-    { id: 'brief', label: 'Brief bilan solishtirish', scenario: 'mr.brief', fill: true, prompt: 'Mening briefim: … Loyiha TEP koʻrsatkichlarini shu brief bilan solishtiring va farqlarni jadval qiling.' },
-    { id: 'tep', label: 'TEP haqida', scenario: 'mr.ask', prompt: 'Asosiy TEP koʻrsatkichlarini qisqa tushuntiring: aholi, zichlik, umumiy maydon, koʻkalamzorlashtirish.' },
-  ];
-  private agentBtn(): HTMLElement {
-    const b = h('button', { class: 'btn agbtn', id: 'agentBtn', type: 'button', hidden: true, 'aria-pressed': 'false', title: tr('Maslahatchi — loyiha boʻyicha savol bering'), onclick: () => this.agentToggle() },
-      svgIcon('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>'), h('span', {}, tr('Maslahatchi')), agentSeen() ? '' : h('span', { class: 'ag-dot', 'aria-label': tr('yangi') }));
-    void agentConfig().then(c => {
-      if (!c?.enabled || !c.services.includes('mr') || !b.isConnected) return;
-      b.hidden = false; this.agentOn = true; this.renderKpi();
-      agentIntro(b, () => this.agentToggle(true));
-    });
-    return b;
-  }
-  private agentPanel(): AgentPanel {
-    if (!this.agent) {
-      this.agent = new AgentPanel({
-        svc: 'mr', quick: Editor.AGENT_QUICK, tools: () => mrTools(this.agentHost()),
-        project: () => this.store.doc.id, areaHa: () => this.last?.d.siteHa ?? 0,
-        onClose: () => this.root.querySelector('#agentBtn')?.setAttribute('aria-pressed', 'false'),
-      });
-      this.root.append(this.agent.el);
-    }
-    return this.agent;
-  }
-  private agentToggle(open?: boolean): void {
-    const p = this.agentPanel(), want = open ?? !p.isOpen;
-    if (want) { this.buyruqToggle0(); this.quti?.yop(); p.open(); markAgentSeen(); this.root.querySelector('#agentBtn .ag-dot')?.remove(); } else p.close();
-    this.root.querySelector('#agentBtn')?.setAttribute('aria-pressed', String(want));
-  }
   private buyruqToggle0(): void { if (this.buyruq?.isOpen) this.buyruqToggle(false); }
   /** «Nega?» (meʼyor qatori) — panel shu band bilan ochiladi */
   private agentAsk(r: Result): void {
-    this.agentToggle(true);
-    void this.agentPanel().ask(tf('Nega «${t}» (${c}) bajarilmagan? Raqamlar va tuzatish yoʻlini ayting.', { t: tr(r.title), c: `${r.source.doc} · ${r.source.clause}` }), 'mr.why_fail');
+    const savol = tf('Nega «${t}» (${c}) bajarilmagan? Raqamlar va tuzatish yoʻlini ayting.', { t: tr(r.title), c: `${r.source.doc} · ${r.source.clause}` });
+    this.buyruqToggle(true); void this.buyruq!.sora(savol, 'mr.why_fail');
   }
   private agentHost(): MrHost {
     return {
@@ -1717,7 +1757,7 @@ export class Editor {
         h('span', { class: 'sepv' }),
         ib('Qavat olib tashlash', 'M5 12h14', () => upd({ floors: Math.max(1, curB().floors - 1) }, 'fl-' + b.id)), h('span', { class: 'chip num' }, `${(b.z0 ?? 0) + b.floors} q`), ib('Qavat qoʻshish', 'M12 5v14M5 12h14', () => upd({ floors: Math.min(60, curB().floors + 1) }, 'fl-' + b.id)),
         h('span', { class: 'sepv' }),
-        buyruqYoqiq() && ib('Buyruq berish', 'M5 7l5 5-5 5M12 18h7', () => { const x = this.store.doc.buildings.find(q => q.id === b.id); if (!x) return; const r0 = x.footprint.map(frame(this.store.doc.origin).toLocal), k = centroid(r0); this.qutiOch({ tur: 'bino', ids: [x.id], nuqta: k, z: Math.min(...r0.map(p => this.scene.H(p[0], p[1]))) + bLevels(this.store.doc.settings, x).top }); }, 'iBuyruq'),
+        ib('Buyruq berish', 'M5 7l5 5-5 5M12 18h7', () => { const x = this.store.doc.buildings.find(q => q.id === b.id); if (!x) return; const r0 = x.footprint.map(frame(this.store.doc.origin).toLocal), k = centroid(r0); this.qutiOch({ tur: 'bino', ids: [x.id], nuqta: k, z: Math.min(...r0.map(p => this.scene.H(p[0], p[1]))) + bLevels(this.store.doc.settings, x).top }); }, 'iBuyruq'),
         ib('Nusxa (yoniga)', 'M8 8h11v11H8zM5 15V5h10', dup, 'iDup'), ib('Oʻchirish', 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', () => this.store.dispatch({ type: 'removeBuilding', id: b.id }), 'iDel', 'danger')) as HTMLDivElement;
       host.append(el);
     }
@@ -2323,6 +2363,19 @@ export class Editor {
   private siteHa(): number { const r = this.store.doc.site?.rings[0]; return r ? ringAreaM2(r) / 1e4 : 0; }
   /** 7–12-qadamlar: katta uchastka loyihasi ochilganmi (1–6 — doim) */
   private siteStepOk(s: StepDef): boolean { return s.n < PAID_STEP_FROM || siteOk(this.store.doc.id, this.siteHa()); }
+  /**
+   * Buyruq bilan fasad va tom ham «Fasad va tom» qadamining sharti bilan yoziladi (go dagi qoida): katta uchastkada «Loyihani ochish»,
+   * kirmaganga — kirish. `true` — toʻsiq yoʻq. Taklifni koʻrish bepul: shart qabulda soʻraladi.
+   */
+  private buyruqRuxsat(amallar: AmalX[]): true | Promise<boolean> {
+    if (!amallar.some(a => a.amal === 'korinish' || a.amal === 'tom')) return true;
+    const s = STEPS.find(x => x.id === 'fasad')!;
+    if (this.siteStepOk(s) && !needsLogin(s.id)) return true;
+    return (async () => {
+      if (!this.siteStepOk(s) && !await siteGate(this.store.doc.id, this.siteHa())) return false;
+      return !needsLogin(s.id) || ensureLogin(s.id, tf('«${t}» va keyingi qadamlarda ishlash uchun kiring. Hisob bepul.', { t: tr(s.title) }));
+    })();
+  }
 
 
   /* ===== 10-qadam: Muhandislik tayyorlash — vertikal rejalashtirish (01.12; core/grading.ts, core/gradeplan.ts) ===== */
@@ -3539,7 +3592,7 @@ export class Editor {
   static readonly APT_COL: Record<number, number> = { 1: 0xf2b134, 2: 0xf08a4b, 3: 0x4fb08a, 4: 0x3f5b8a };
   /** kvartira «terisi» 3D da (turi yoki insolyatsiya natijasi boʻyicha) */
   private showAptBoxes(): void {
-    this.scene.setLiteOff(this.step.id === 'fasad');   // 04.11 (egasi): Fasad qadamida materiallar uzoqdan ham koʻrinsin
+    this.scene.setLiteOff(this.materialKor());   // 04.11 (egasi): Fasad qadamida materiallar uzoqdan ham koʻrinsin; 23.12: «Buyruq» koʻrinishni oʻzgartirganda ham
     if (this.step.id !== 'kvartira' || this.apt3d === 'yoq') { this.scene.setAptBoxes(null); this.scene.setAptVols(null); this.scene.setAptView(null); return; }
     const doc = this.store.doc, plans = planApartments(doc), fh = doc.settings.floorHeight, st = this.apt.stats, A = this.apt;
     const idx = new Map<string, number>(); if (st) A.pts.forEach((q, i) => idx.set(`${q.sec}|${q.f}|${q.m}`, i));
@@ -7188,7 +7241,7 @@ export class Editor {
     const canU = this.store.canUndo, canR = this.store.canRedo;
     const u = h('button', { class: 'rb', id: 'undo', disabled: !canU, 'aria-label': tr('Bekor qilish (Ctrl+Z)'), title: tr('Bekor qilish (Ctrl+Z)'), onclick: () => { this.lenta?.hozir(); this.store.undo(); } }); u.append(svgIcon(ICON.undo));
     const rd = h('button', { class: 'rb', id: 'redo', disabled: !canR, 'aria-label': tr('Qaytarish (Ctrl+Shift+Z)'), title: tr('Qaytarish (Ctrl+Shift+Z)'), onclick: () => this.store.redo() }); rd.append(svgIcon(ICON.redo));
-    tb.append(h('span', { class: 'sepv' }), u, rd, ...(buyruqYoqiq() ? [this.buyruqBtn(true)] : []));
+    tb.append(h('span', { class: 'sepv' }), u, rd, this.buyruqBtn(true));
   }
 
   /* ---------- asboblar: tanlash, qoʻl, chizgʻich, kesim, pipetka ---------- */
@@ -7262,7 +7315,7 @@ export class Editor {
     const doc = this.store.doc, id = this.scene.pickBuilding(x, y), b = id ? doc.buildings.find(q => q.id === id) : null;
     const item = (t: string, fn: () => void, kbd = '', danger = false) => h('button', { class: danger ? 'd' : '', role: 'menuitem', onclick: () => { m.remove(); fn(); } }, h('span', {}, t), kbd ? h('span', { class: 'kbd' }, kbd) : '');
     const m = h('div', { class: 'menu cmenu', role: 'menu' });
-    const ob0 = !this.tool && this.mode === 'select' ? this.obyektTop(x, y) : null, ks0 = ob0 && !buyruqYoqiq() ? this.ksXizmat(ob0) : null, buyruq = () => ks0 ? item(ks0.nom, () => ks0.och(x, y)) : ob0 && buyruqYoqiq() ? item('Buyruq berish…', () => this.qutiOch(ob0)) : '';
+    const ob0 = !this.tool && this.mode === 'select' ? this.obyektTop(x, y) : null, buyruq = () => ob0 ? item('Buyruq berish…', () => this.qutiOch(ob0)) : '';
     const nM = this.marked.b.length + this.marked.c.length, rmN = doc.removed?.length ?? 0;
     const cid = !b && !this.tool ? this.scene.pickAnyContext(x, y) : null;
     if (this.tool) {
@@ -7333,6 +7386,7 @@ export class Editor {
     if (this.sframe) this.endFrame();
     document.querySelector('.usepop')?.remove(); this.setTool(null); this.step = s; this.panelOpen = true; this.scene.setPvStep(s.id === 'hajm' && !this.sahna); this.scene.setPadsOn(s.id === 'muhandis', s.id === 'muhandis' && !this.grd.on); track(`mr/step/${s.id}`, true);
     if (!this.last) void this.recompute();   // 11.11 (L2/L4): natija yoʻq qolgan boʻlsa — qadam almashganda qayta hisob
+    if (this.korinishIz && this.korinishIz.qadam !== s.id) this.korinishIz = null;   // qadam almashdi — oq chizma odatdagidek
     if (s.id !== 'quyosh' && !this.sahna) this.scene.setLiveShadows(false);
     if (s.id !== 'quyosh') this.windLiveOff(); else if (this.windLiveOn) void this.windLiveRun();   // 17.12 jonli shamol — faqat shu qadamda   // L9: jonli soyalar faqat «Quyosh va shamol» qadamida (07.12: va taqdimot rejimida)
     this.closePop(); if (this.el.drawer.dataset.kind === 'section') this.el.drawer.hidden = true;   // oldingi qadamning ochiq oynalari yopiladi
@@ -8327,7 +8381,7 @@ export class Editor {
           isOff ? h('div', { class: 'row an-row' }, sw({ id: `an-${r.id}`, label: `${tr('Tahlil sifatida yoqish')} — ${tr(r.title)}`, on: anOn, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { normOn: v ? [...on, r.id] : on.filter(x => x !== r.id) } })) }), h('span', { class: 't-small' }, tr('Tahlil sifatida yoqish'))) : '',
           h('div', { class: 'rnote', hidden: !open },
             h('div', { class: 'row rsrc', style: 'gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px' }, h('span', { class: 'sub mono', style: 'flex:1;min-width:0' }, `${tr(`${r.source.doc} · ${r.source.clause}`)}${r.source.verified ? '' : ` (${tr('tekshirilsin')})`}`), dl ? h('span', { class: 't-small', 'data-dl': '' }, dl) : '',
-              this.agentOn && (r.status === 'fail' || r.status === 'review') ? h('span', { class: 'ag-why', 'data-why': r.id, role: 'button', tabindex: 0, title: tr('Maslahatchidan soʻrash'), onclick: (e: Event) => { e.stopPropagation(); this.agentAsk(r); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.agentAsk(r); } } }, tr('Nega?')) : ''),
+              this.agentOn && (r.status === 'fail' || r.status === 'review') ? h('span', { class: 'ag-why', 'data-why': r.id, role: 'button', tabindex: 0, title: 'Yordamchidan soʻrash', onclick: (e: Event) => { e.stopPropagation(); this.agentAsk(r); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.agentAsk(r); } } }, tr('Nega?')) : ''),
             r.note ? h('div', {}, tr(r.note)) : '',
             r.fix ? h('div', { class: 'col fixbox', style: 'margin-top:8px;gap:6px' }, h('span', { class: 't-small' }, tr(r.fix.hint)), h('button', { class: 'btn btn-sm btn-primary', id: `fix-${r.id}`, style: 'align-self:flex-start', onclick: (e: Event) => { e.stopPropagation(); this.applyFix(r.fix!.id); } }, tr(r.fix.label))) : '',
             this.issueId === r.id ? h('div', { class: 'row', style: 'margin-top:6px;gap:6px' },
@@ -8385,10 +8439,10 @@ export class Editor {
     c.addEventListener('contextmenu', e => e.preventDefault());
     const ushla = new Ushla({
       mumkin: e => !this.tool && this.mode === 'select' && !this.sframe && !this.sahna && !this.world.open && !document.querySelector('.gx') && !this.handleAt(e.clientX, e.clientY),
-      top: (x, y) => { const u = this.obyektTop(x, y); return buyruqYoqiq() || (u && this.ksXizmat(u)) ? u : null; },
+      top: (x, y) => this.obyektTop(x, y),
       sudraladi: () => !!(drag || hdrag || fdrag),
       kut: (u, ms, q) => { const b = this.el.scene.getBoundingClientRect(); if (u) this.konturOl().chiz(shakl(this.store.doc, u, this.manba, this.yerH), ms, q ? { x: q.x - b.left, y: q.y - b.top, barmoq: q.barmoq } : null); else if (this.quti?.ochiq) this.quti.qayta(); else this.kontur?.qayt(); },
-      ushladi: (u, q) => { drag = null; pend = null; hdrag = null; fdrag = null; down = null; clearDragUi(); this.scene.setOrbit(false); navigator.vibrate?.(8); if (buyruqYoqiq()) this.qutiOch(u, q.barmoq); else { this.kontur?.qayt(); this.ksXizmat(u)?.och(q.x, q.y); } },
+      ushladi: (u, q) => { drag = null; pend = null; hdrag = null; fdrag = null; down = null; clearDragUi(); this.scene.setOrbit(false); navigator.vibrate?.(8); this.qutiOch(u, q.barmoq); },
     });
     c.addEventListener('wheel', () => ushla.bekor(), { passive: true });
     c.addEventListener('pointercancel', e => { if (ushla.qoy(e)) this.scene.setOrbit(true); });
@@ -8674,7 +8728,7 @@ export class Editor {
       // oʻlcham yozilayotgan boʻlsa Esc faqat yozuvni oʻchiradi, asbob qoladi
       const hadBuf = !!(this.tool as { buf?: string } | null)?.buf;
       if (!typing && this.tool?.key?.(e)) { e.preventDefault(); showHud(this.tool); if (this.tool) this.el.hint.textContent = this.tool.hint; if (e.key === 'Escape' && !hadBuf) this.setTool(null); return; }
-      if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && buyruqYoqiq()) { e.preventDefault(); this.buyruqToggle(); return; }
+      if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); this.buyruqToggle(); return; }
       if (typing) return;
       if (this.quti?.tugma(e)) { e.preventDefault(); return; }
       if (this.buyruq?.korinmoqda && (e.key === 'Delete' || e.key === 'Backspace')) return;   // taklif koʻrinib turganda joriy reja oʻchirilmaydi

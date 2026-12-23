@@ -406,17 +406,6 @@
 "Paftalar, PDF, DXF, 3B model ve IFC.",
 "Парақтар, PDF, DXF, 3D модель және IFC."
 ],
-"Bino, koʻcha yoki dahani tanlash. Koʻchani bosib tursangiz, Koʻchasozda ochiladi.": [
-"Select a building, street or block. Press and hold a street to open it in Koʻchasoz.",
-"Выбрать здание, улицу или квартал. Удерживайте улицу, чтобы открыть её в Koʻchasoz.",
-"Seleccionar un edificio, calle o manzana. Mantenga pulsada una calle para abrirla en Koʻchasoz.",
-"Selecionar um edifício, rua ou quadra. Mantenha uma rua pressionada para abri-la no Koʻchasoz.",
-"Sélectionner un bâtiment, une rue ou un îlot. Maintenez l’appui sur une rue pour l’ouvrir dans Koʻchasoz.",
-"Bina, küçə və ya kvartal seçmək. Küçəni basıb saxlasanız, Koʻchasoz alətində açılır.",
-"Вибрати будівлю, вулицю або квартал. Утримуйте вулицю, щоб відкрити її в Koʻchasoz.",
-"Bina, sokak veya ada seçin. Bir sokağı basılı tutarsanız Koʻchasoz aracında açılır.",
-"Ғимаратты, көшені не кварталды таңдау. Көшені басып тұрсаңыз, Koʻchasoz құралында ашылады."
-],
 "Bino, koʻcha yoki dahani tanlash. Bosib tursangiz, faqat oʻshanga buyruq berasiz.": [
 "Select a building, street or block. Press and hold one to give a command to it alone.",
 "Выбрать здание, улицу или квартал. Удерживайте объект, чтобы дать команду только ему.",
@@ -1110,15 +1099,15 @@
 "Hazır örnek: Yangi Toshkent, 80A parseli (3,95 ha) — bir sokak, iki ada, 6 katlı konut, kreş ve park, yeraltı otoparkı. Bir kopyası açılır.",
 "Дайын мысал: Жаңа Ташкент, 80A лот (3,95 га) — көше, екі квартал, 6 қабатты тұрғын үй, балабақша мен саябақ, жерасты тұрағы. Көшірмесі ашылады."
 ],
-"Rejani jumla bilan oʻzgartirish. Taklif avval sahnada koʻrinadi, qabulni siz qilasiz.": [
-"Change the plan with a sentence. The proposal appears in the scene first, and you accept it.",
-"Изменить план одной фразой. Предложение сначала видно на сцене, принимаете его вы.",
-"Cambiar el plan con una frase. La propuesta aparece primero en la escena y usted la acepta.",
-"Alterar o plano com uma frase. A proposta aparece primeiro na cena e você a aceita.",
-"Modifier le plan par une phrase. La proposition s’affiche d’abord dans la scène, puis vous l’acceptez.",
-"Planı bir cümlə ilə dəyişmək. Təklif əvvəlcə səhnədə görünür, qəbulu siz edirsiniz.",
-"Змінити план однією фразою. Пропозицію спершу видно на сцені, приймаєте її ви.",
-"Planı bir cümleyle değiştirin. Öneri önce sahnede görünür, kabul eden sizsiniz.",
-"Жоспарды бір сөйлеммен өзгерту. Ұсыныс алдымен сахнада көрінеді, оны өзіңіз қабылдайсыз."
+"Vazifani yozing yoki ayting. Taklif avval sahnada koʻrinadi, qabulni siz qilasiz.": [
+"Type or say a task. The proposal appears in the scene first, and you accept it.",
+"Напишите или скажите задачу. Предложение сначала видно на сцене, принимаете его вы.",
+"Escriba o diga una tarea. La propuesta aparece primero en la escena y usted la acepta.",
+"Escreva ou diga uma tarefa. A proposta aparece primeiro na cena e você a aceita.",
+"Écrivez ou dictez une tâche. La proposition s’affiche d’abord dans la scène, puis vous l’acceptez.",
+"Tapşırığı yazın və ya deyin. Təklif əvvəlcə səhnədə görünür, qəbulu siz edirsiniz.",
+"Напишіть або скажіть завдання. Пропозицію спершу видно на сцені, приймаєте її ви.",
+"Görevi yazın veya söyleyin. Öneri önce sahnede görünür, kabul eden sizsiniz.",
+"Тапсырманы жазыңыз немесе айтыңыз. Ұсыныс алдымен сахнада көрінеді, оны өзіңіз қабылдайсыз."
 ]
 }

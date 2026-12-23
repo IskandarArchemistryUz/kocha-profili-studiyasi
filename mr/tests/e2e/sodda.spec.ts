@@ -285,17 +285,18 @@ test('tugma oʻz fonida koʻrinadi: bino tanlanganda tanlangan qavat raqami (qob
   await expect.poll(() => kontrast(page, '#iFloorList [data-floor]:not([aria-pressed=true])'), { message: 'tanlanmagan qavat' }).toBeGreaterThan(OQILADI);
 });
 
-test('Maslahatchi: tanishuvdagi «Sinab koʻrish» va «Bekor qilish» tugmalari toʻq fonda koʻrinadi', async ({ page }) => {
+test('Joyshunos Maslahatchisi: tanishuvdagi «Sinab koʻrish» va «Bekor qilish» tugmalari toʻq fonda koʻrinadi', async ({ page }) => {
   const API = 'https://api.test';
   await page.route(`${API}/**`, r => {
     const p = new URL(r.request().url()).pathname, cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (p === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: 20, trialsLeft: 1, owner: false });
-    if (p === '/agent/config') return json(200, { enabled: true, services: ['mr'], scenarios: { 'mr.ask': { svc: 'mr', tier: 'short', coins: 1 }, 'mr.why_fail': { svc: 'mr', tier: 'short', coins: 1 } }, freePerWeek: 3, maxSteps: 10, freeLeft: 3 });
+    if (p === '/agent/config') return json(200, { enabled: true, services: ['mr', 'joy'], scenarios: { 'joy.ask': { svc: 'joy', tier: 'short', coins: 1 } }, freePerWeek: 3, maxSteps: 10, freeLeft: 3 });
     return json(404, {});
   });
   await page.addInitScript(a => { localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a); localStorage.setItem('kps_owner', '0'); }, API);
-  await page.goto('./#/yangi'); await expect(page.locator('#agTry')).toBeVisible();
+  await page.route(/fonts\.g|openfreemap|arcgis|overpass|kumi\.systems|nominatim|gibs|elevation-tiles|githubusercontent/, r => r.abort());
+  await page.goto('./joyshunos.html?asosiy=1'); await expect(page.locator('#agTry')).toBeVisible();   // 23.12: Master rejada alohida Maslahatchi yoʻq, tanishuv faqat Joyshunosda
   await expect.poll(() => kontrast(page, '#agTry'), { message: '«Sinab koʻrish»' }).toBeGreaterThan(OQILADI);
   // Joyshunos va boshqa xizmatlardagi «Bekor qilish» baloni (main.ts: styleUndo) — xuddi shu belgilash
   await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div class="ag-undo" id="agUndo" role="status">Maslahatchi oʻzgartirdi<button type="button" class="btn btn-sm" id="agUndoBtn">Bekor qilish</button></div>'));

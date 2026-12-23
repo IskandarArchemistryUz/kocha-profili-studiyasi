@@ -67,6 +67,8 @@ export class AgentPanel {
   private pending: string | null = null;
   /** ilova rasm: JPEG base64 (≤ 1024 px) */
   private img: string | null = null;
+  /** javoblar boshqa oynaning jurnaliga yoziladi («Yordamchi»): bunda oʻz paneli ochilmaydi; kirish — kirish oynasidagi sabab */
+  private joy: { el: HTMLElement; kirish: string } | null = null;
   private imgBox!: HTMLElement;
 
   constructor(private o: PanelOpts) {
@@ -95,12 +97,21 @@ export class AgentPanel {
   }
 
   get isOpen(): boolean { return !this.el.hidden; }
+  private get chiq(): HTMLElement { return this.joy?.el ?? this.log; }
+  /* ---------- boshqa oyna ichida ---------- */
+  joyga(el: HTMLElement, kirish: string): void { this.joy = { el, kirish }; }
+  /** narx yozuvi: «bepul» | «N tanga» | '' (egasi yoki sozlama hali kelmagan) */
+  narx(sc: string): string { if (!this.cfg?.scenarios[sc] || this.freeMode()) return ''; return this.tier(sc) === 'short' && (this.cfg.freeLeft ?? 0) > 0 ? tr('bepul') : tf('${n} tanga', { n: this.coins(sc) }); }
+  /** «Bu hafta bepul: 2 / 3» — koʻrsatiladigan boʻlsa */
+  bepul(): [string, string] | null { const left = this.cfg?.freeLeft; return !this.freeMode() && left != null ? [tr('Bu hafta bepul:'), `${left} / ${this.cfg?.freePerWeek ?? 3}`] : null; }
+  yangila(): Promise<void> { return this.loadCfg(true); }
+  toxtat(): void { this.busy?.abort(); }
   open(): void { this.el.hidden = false; track(`${this.o.svc}/agent/open`); void this.loadCfg(true); setTimeout(() => this.input.focus(), 30); }
   close(): void { this.el.hidden = true; this.o.onClose?.(); }
   toggle(): void { if (this.isOpen) this.close(); else this.open(); }
 
   private async loadCfg(force = false): Promise<void> {
-    this.cfg = await agentConfig(force);
+    this.cfg = this.o.api ? await this.o.api.config().catch(() => null) : await agentConfig(force);
     this.paintPrices();
   }
   private coins(sc: string): number { return this.cfg?.scenarios[sc]?.coins ?? 1; }
@@ -149,21 +160,21 @@ export class AgentPanel {
     void this.ask(q, sc);
   }
 
-  /** Savol berish (tez tugma, «Nega?» chipi yoki matn) */
-  async ask(question: string, scenario: string): Promise<void> {
-    if (this.busy) return;
-    if (!this.isOpen) this.open();
-    if (!await ensureLogin(undefined, 'Maslahatchidan foydalanish uchun kiring. Hisob bepul — haftasiga 3 ta savol bepul.')) return;
+  /** Savol berish (tez tugma, «Nega?» chipi yoki matn). `savolsiz` — savol matni jurnalda allaqachon turibdi. false — berilmadi: kirilmadi, yoqilmagan yoki narxi maʼqul boʻlmadi */
+  async ask(question: string, scenario: string, savolsiz = false): Promise<boolean> {
+    if (this.busy) return false;
+    if (!this.joy && !this.isOpen) this.open();
+    if (!await ensureLogin(undefined, this.joy?.kirish ?? 'Maslahatchidan foydalanish uchun kiring. Hisob bepul — haftasiga 3 ta savol bepul.')) return false;
     if (!this.cfg) await this.loadCfg(true);
-    if (!this.cfg?.enabled) { this.note(tr('Maslahatchi hozircha yoqilmagan.')); return; }
-    if (this.tier(scenario) === 'long' && !this.freeMode() && !autoPayOn() && !await this.confirm(scenario)) return;
+    if (!this.cfg?.enabled) { this.yoqilmagan(); return false; }
+    if (this.tier(scenario) === 'long' && !this.freeMode() && !autoPayOn() && !await this.confirm(scenario)) return false;
     this.input.value = '';
-    if (this.log.querySelector('.ag-intro')) this.log.replaceChildren();
+    if (!this.joy && this.log.querySelector('.ag-intro')) this.log.replaceChildren();
     const img = this.img; this.setImg(null);
-    this.log.append(h('div', { class: 'ag-q' }, img ? h('img', { class: 'ag-qimg', src: `data:image/jpeg;base64,${img}`, alt: '' }) : null, question));
+    if (!savolsiz) this.chiq.append(h('div', { class: 'ag-q' }, img ? h('img', { class: 'ag-qimg', src: `data:image/jpeg;base64,${img}`, alt: '' }) : null, question));
     const steps = h('ol', { class: 'ag-steps', 'aria-label': tr('Bajarilayotgan buyruqlar') });
     const wait = h('div', { class: 't-small ag-wait' }, kutYoz(tr('Javob tayyorlanmoqda…')));
-    this.log.append(steps, wait); this.scroll();
+    this.chiq.append(steps, wait); this.scroll();
     const ac = new AbortController(); this.busy = ac; this.paintPrices();
     const lines = new Map<string, HTMLElement>();
     track(`${this.o.svc}/agent/ask/${scenario.split('.')[1] ?? scenario}`);
@@ -184,12 +195,12 @@ export class AgentPanel {
       const n = steps.children.length;
       if (n) { const det = h('details', { class: 'ag-done' }, h('summary', {}, svgIcon(CHEV), tf('${n} ta buyruq bajarildi', { n }))); steps.before(det); det.append(steps); }
       else steps.remove();
-      this.log.append(r.text ? renderAnswer(r.text) : h('div', { class: 't-small' }, tr('Javob boʻsh qaytdi.')));
+      this.chiq.append(r.text ? renderAnswer(r.text) : h('div', { class: 't-small' }, tr('Javob boʻsh qaytdi.')));
       if (r.status === 'limit') this.note(tr('Bu savol yakunlandi: bitta savolda 10 qadamgacha ishlanadi. Davom etish uchun yangi savol bering.'));
       if (r.status === 'stopped') this.note(tr('Toʻxtatildi.'));
       if (r.cut) this.note(tr('Javob uzunlik chegarasida uzilib qoldi — savolni toraytirib qayta bering.'));
-      if (r.unsourced?.length) this.log.append(h('div', { class: 't-small ag-src ag-warn' }, tf('Bu raqamlar Lab hisobida topilmadi — tekshiring: ${list}', { list: r.unsourced.join(', ') })));
-      else this.log.append(h('div', { class: 't-small ag-src' }, tr('Raqamlar — Lab hisobidan, shu brauzerda.')));
+      if (r.unsourced?.length) this.chiq.append(h('div', { class: 't-small ag-src ag-warn' }, tf('Bu raqamlar Lab hisobida topilmadi — tekshiring: ${list}', { list: r.unsourced.join(', ') })));
+      else this.chiq.append(h('div', { class: 't-small ag-src' }, tr('Raqamlar — Lab hisobidan, shu brauzerda.')));
       if (r.text) this.hist.push({ q: question, a: r.text.slice(0, 4000) });
     } catch (e) {
       wait.remove(); if (!steps.children.length) steps.remove();
@@ -198,23 +209,25 @@ export class AgentPanel {
     } finally {
       this.busy = null; void this.loadCfg(true); this.scroll();
     }
+    return true;
   }
 
-  private note(text: string): void { this.log.append(h('div', { class: 'ag-note' }, text)); this.scroll(); }
-  private scroll(): void { this.log.scrollTop = this.log.scrollHeight; }
+  private note(text: string): void { this.chiq.append(h('div', { class: 'ag-note' }, text)); this.scroll(); }
+  private yoqilmagan(): void { this.note(tr(this.joy ? 'Yordamchi hozircha yoqilmagan.' : 'Maslahatchi hozircha yoqilmagan.')); }
+  private scroll(): void { this.chiq.scrollTop = this.chiq.scrollHeight; }
 
   private error(e: unknown): void {
     const code = e instanceof ApiError ? e.code : '', st = e instanceof ApiError ? e.status : 0;
     if (st === 402 || code === 'insufficient') {
-      this.log.append(h('div', { class: 'ag-note warn', id: 'agShort' }, h('b', {}, tr('Tanga yetmaydi')),
+      this.chiq.append(h('div', { class: 'ag-note warn', id: 'agShort' }, h('b', {}, tr('Tanga yetmaydi')),
         h('span', {}, tr('Bu haftaning bepul savollari tugadi yoki xulosa tanga talab qiladi. Bepul savollar dushanba yangilanadi.')),
         h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => void buyDialog() }, tr('Tanga sotib olish'))));
-    } else if (st === 401) { this.note(tr('Hisobga kiring.')); void ensureLogin(undefined, 'Maslahatchidan foydalanish uchun kiring.'); }
+    } else if (st === 401) { this.note(tr('Hisobga kiring.')); void ensureLogin(undefined, this.joy?.kirish ?? 'Maslahatchidan foydalanish uchun kiring.'); }
     else if (code === 'agent_budget') this.note(tr('Bugungi umumiy chegara tugadi — ertaga yana urinib koʻring.'));
     else if (code === 'agent_interrupted') this.note(tr('Model javobni yakunlay olmadi — savolni qayta yuboring.'));
     else if (code === 'agent_busy' || code === 'agent_upstream') this.note(tr('Model hozir javob bermadi. Tanga va bepul savol qaytarildi — birozdan keyin qayta yuboring.'));
     else if (code === 'run_limit' || code === 'run_closed' || code === 'run_expired') this.note(tr('Bu savol yakunlandi. Davom etish uchun yangi savol bering.'));
-    else if (code === 'agent_off') this.note(tr('Maslahatchi hozircha yoqilmagan.'));
+    else if (code === 'agent_off') this.yoqilmagan();
     else this.note(tr(e instanceof ApiError ? e.message : 'Xato yuz berdi — qayta urinib koʻring'));
     this.scroll();
   }
@@ -236,7 +249,7 @@ export class AgentPanel {
         h('div', { class: 'row ag-row' },
           h('button', { class: 'btn', type: 'button', id: 'agNo', onclick: () => done(false) }, tr('Bekor')),
           h('button', { class: 'btn btn-primary', type: 'button', id: 'agYes', onclick: () => done(true) }, tf('${n} tanga bilan boshlash', { n: price }))));
-      this.log.append(card); this.scroll();
+      this.chiq.append(card); this.scroll();
       (card.querySelector('#agYes') as HTMLElement).focus();
     });
   }

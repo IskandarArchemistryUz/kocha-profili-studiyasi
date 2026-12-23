@@ -14,9 +14,11 @@ import { binoShakl, dahaShakl, kochaShakl, qosh, shakl, type Balandlik, type Ekr
 import { fakt, nomla, qulf, type Fakt, type Manba, type Ushlangan } from './nima';
 import { boshqasi, oddiy, type ObTur } from './oddiy';
 import { bosh, jami, qiymat, XATO, type Kochma } from './panel';
+import { Ovoz } from './ovoz';
+import { qaror } from './qaror';
 import { ulash } from './qabul';
 import type { AmalX, FarqX, Kelgan, Qulf, TaklifX, Variant } from './tur';
-import { begonaSon, holatMatni } from './tushun';
+import { aniqEmas, begonaSon, holatMatni } from './tushun';
 import { frame } from '../../core/geo';
 export { Ishora, ishoraKerak, ishoraOrgandi } from './ishora';
 
@@ -31,6 +33,8 @@ export interface QutiUy {
   /** Ekranning oʻng va yuqori tomoni yerda qayoqqa toʻgʻri keladi: «oʻngga sur» uchun */
   oqlar(p: XY): Qulf['ekran'];
   korsat(doc: Project | null, where: Result['where'] | null, yaqin?: boolean): void;
+  /** Fasad va tom — pullik qadam sharti (muharrirda); `true` — darhol qoʻllash mumkin */
+  ruxsat(amallar: AmalX[]): true | Promise<boolean>;
   qabul(t: Project, nom: string): Project | null;
   bekor(): void;
   /** Obyekt boshqa xizmatda ham tahrirlansa (koʻcha — Koʻchasozda): tayyor buyruqlar oldidagi tugma; id — xizmat (data-svc), och — oyna shu nuqtadan ochiladi */
@@ -56,7 +60,7 @@ export class ObyektQuti {
   private sim = document.createElementNS(NS, 'path'); private nq = h('i', { class: 'oq-nq' });
   private nom = h('b'); private izoh = h('span', { class: 'oq-iz' }); private butunB: HTMLButtonElement; private tay = h('div', { class: 'oq-t' });
   private inp = h('input', { class: 'oq-i', id: 'oqMatn', type: 'text', maxlength: 300, autocomplete: 'off', enterkeyhint: 'send', 'aria-label': 'Buyruq' }) as HTMLInputElement;
-  private yubB: HTMLButtonElement; private ust: HTMLElement; private past = h('div', { class: 'oq-p', id: 'oqNatija', 'aria-live': 'polite' }); private karta: HTMLElement;
+  private ovoz: Ovoz; private yubB: HTMLButtonElement; private ust: HTMLElement; private past = h('div', { class: 'oq-p', id: 'oqNatija', 'aria-live': 'polite' }); private karta: HTMLElement;
 
   private u: Ushlangan | null = null; private f: Fakt | null = null;
   private B: Buyruq[] = []; private T: Taklif | null = null; private zaxira: { B: Buyruq[]; T: Taklif | null } | null = null;
@@ -68,18 +72,19 @@ export class ObyektQuti {
 
   constructor(private uy: QutiUy, private d: Dvigatel) {
     this.yubB = h('button', { class: 'oq-ib', id: 'oqYubor', type: 'submit', 'aria-label': 'Yuborish', title: 'Yuborish (Enter)' }, svgIcon(OQ)) as HTMLButtonElement;
+    this.ovoz = new Ovoz({ id: 'oqOvoz', maydon: this.inp, yubor: () => this.yubor(), ozgardi: () => this.joyla() });
     this.butunB = h('button', { class: 'oq-b', id: 'oqButun', type: 'button', 'aria-pressed': 'false', onclick: () => this.butun() }) as HTMLButtonElement;
     this.butunB.addEventListener('pointerenter', () => { if (!this.T && this.f?.butun.length && this.u) this.uy.kontur.koz(binoShakl(this.uy.doc(), this.f.butun, this.uy.H)); }); this.butunB.addEventListener('pointerleave', () => { if (!this.T) this.kontur(); });
     const bosh = h('div', { class: 'oq-h' }, h('div', {}, h('p', { class: 'oq-no' }, this.nom, this.butunB), this.izoh), h('button', { class: 'oq-ib', id: 'oqYop', type: 'button', 'aria-label': 'Yopish', title: 'Yopish (Esc)', onclick: () => this.yop() }, svgIcon(X)));
     bosh.addEventListener('pointerdown', e => this.sudra(e));
-    this.ust = h('div', { class: 'oq-u' }, bosh, this.tay, h('form', { class: 'oq-f', onsubmit: (e: Event) => { e.preventDefault(); this.yubor(); } }, this.inp, this.yubB));
+    this.ust = h('div', { class: 'oq-u' }, bosh, this.tay, h('form', { class: 'oq-f', onsubmit: (e: Event) => { e.preventDefault(); this.yubor(); } }, this.inp, this.ovoz.el, this.yubB), this.ovoz.izoh);
     this.karta = h('section', { class: 'oq-k', role: 'dialog', 'aria-label': 'Obyektga buyruq' }, this.ust, h('div', { class: 'oq-c', 'aria-hidden': 'true' }), this.past);
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'oq-s'); svg.setAttribute('aria-hidden', 'true'); this.sim.setAttribute('pathLength', '1'); svg.append(this.sim);
     this.el = h('div', { class: 'oq', id: 'obyektQuti' }, svg, this.nq, this.karta);
     this.inp.addEventListener('input', () => this.yubB.classList.toggle('bor', !!this.inp.value.trim()));
     this.karta.addEventListener('keydown', e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.qaytar(); }
-      else if (e.key === 'Enter' && e.target === this.inp && !this.inp.value.trim() && this.toza && this.xizB) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.xizB.click(); }   // hali buyruq berilmagan: Enter — birinchi tugma
+      else if (e.key === 'Enter' && e.target === this.inp && !this.inp.value.trim() && this.toza && this.xizB && !this.ovoz.band) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.xizB.click(); }   // hali buyruq berilmagan: Enter — birinchi tugma
       else if (this.ortga(e) && !this.inp.value) { e.preventDefault(); e.stopPropagation(); if (this.T || this.hisob) this.rad(); else this.uy.bekor(); }
     });
   }
@@ -91,8 +96,8 @@ export class ObyektQuti {
   get obyekt(): Ushlangan | null { return this.u; }
   /** true — oldingi obyektning qoʻllanmagan taklifi olib tashlandi */
   och(u: Ushlangan, barmoq = false): boolean {
-    const bor = this.tashla(), f = fakt(this.uy.doc(), u, this.uy.manba); if (!f) { if (this.u) this.yop(); return bor; }
-    this.u = u; this.f = f; this.qoyildi = null; this.gap = null; this.joylandi = false; this.qolda = false; this.inp.value = ''; this.yubB.classList.remove('bor'); this.kontur(true);
+    this.ovoz.bekor(); const bor = this.tashla(), f = fakt(this.uy.doc(), u, this.uy.manba); if (!f) { if (this.u) this.yop(); return bor; }
+    this.u = u; this.f = f; this.qoyildi = null; this.gap = null; this.joylandi = false; this.qolda = false; this.inp.value = ''; this.yubB.classList.remove('bor'); this.ovoz.ayt(''); this.ovoz.yangila(); this.kontur(true);
     if (!this.el.isConnected) { this.uy.sahna.after(this.el); this.tingla(); }
     this.karta.setAttribute('aria-label', `${nomla(f.nom)} uchun buyruq`); this.ustChiz(); this.pastChiz(); this.el.classList.remove('kir', 'ket'); void this.el.offsetWidth; this.el.classList.add('kir');
     if (!barmoq) this.inp.focus({ preventScroll: true });
@@ -105,11 +110,11 @@ export class ObyektQuti {
   }
   /** sahna — panel oʻz qoʻliga oldi, tozalanmaydi */
   yop(sahna = true): void {
-    if (!this.u) return; this.uzil(); const bor = !!this.T; this.B = []; this.T = null; this.u = null; this.f = null; this.asl = null; this.tingla(true); clearTimeout(this.kutT);
+    if (!this.u) return; this.ovoz.bekor(); this.uzil(); const bor = !!this.T; this.B = []; this.T = null; this.u = null; this.f = null; this.asl = null; this.tingla(true); clearTimeout(this.kutT);
     if (sahna && bor) this.uy.korsat(null, null); this.uy.kontur.qayt(); this.el.classList.remove('kir'); this.el.classList.add('ket');
     setTimeout(() => { if (!this.u) this.el.remove(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 170); this.uy.yopildi();
   }
-  dispose(): void { this.uzil(); this.tingla(true); this.el.remove(); }
+  dispose(): void { this.ovoz.bekor(); this.uzil(); this.tingla(true); this.el.remove(); }
   private uzil(): void { this.nav++; this.uz?.(); this.uz = null; this.ac?.abort(); this.ac = null; this.hisob = false; this.bosqich = ''; }
   /** Taklifdan voz kechish: sahna joriy rejaga qaytadi */
   private tashla(): boolean { this.uzil(); const bor = !!this.T; this.B = []; this.T = null; this.zaxira = null; this.yoki = []; this.belgi = null; if (bor) this.uy.korsat(null, null); return bor; }
@@ -118,7 +123,7 @@ export class ObyektQuti {
   private qaytar(): void { if (this.hisob || this.T || this.gap) this.rad(); else this.yop(); }
   private ortga(e: KeyboardEvent): boolean { return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.code === 'KeyZ' || e.key.toLowerCase() === 'z'); }
   /** Oynadan tashqaridagi tugma (fokus boshqa joyda boʻlganda). true — ishlatildi */
-  tugma(e: KeyboardEvent): boolean { if (!this.u) return false; if (e.key === 'Escape') { this.qaytar(); return true; } if (e.key === 'Enter' && this.T && !this.hisob) { this.qolla(); return true; } if (this.ortga(e) && (this.T || this.hisob)) { this.rad(); return true; } return (e.key === 'Delete' || e.key === 'Backspace') && !!this.T; }
+  tugma(e: KeyboardEvent): boolean { if (!this.u) return false; if (e.key === 'Enter' && this.ovoz.band) { void this.ovoz.tugat(); return true; } if (e.key === 'Escape') { this.qaytar(); return true; } if (e.key === 'Enter' && this.T && !this.hisob) { this.qolla(); return true; } if (this.ortga(e) && (this.T || this.hisob)) { this.rad(); return true; } return (e.key === 'Delete' || e.key === 'Backspace') && !!this.T; }
 
   /** Reja oʻzgardi: qoʻlda tahrir, Ctrl+Z, qoʻllash, boshqa eskiz */
   changed(): void {
@@ -149,7 +154,15 @@ export class ObyektQuti {
     const u = this.u, f = this.f; if (!u || !f) return; if (this.T || this.hisob) this.tashla();
     if (f.butun.length) { this.bitta = u; this.u = { ...u, ids: f.butun, qavat: undefined, devor: undefined }; } else if (this.bitta) { this.u = this.bitta; this.bitta = null; } this.gap = null; this.yangila(); if (!tel()) this.inp.focus({ preventScroll: true });
   }
-  private yubor(): void { const s = this.inp.value.trim(); if (!s) { if (this.T && !this.hisob) this.qolla(); else this.inp.focus(); return; } this.inp.value = ''; this.yubB.classList.remove('bor'); void this.matnBer(s); }
+  private yubor(): void {
+    if (this.ovoz.band) { void this.ovoz.tugat(); return; } const s = this.inp.value.trim(); if (!s) { if (this.T && !this.hisob) this.qolla(); else this.inp.focus(); return; }
+    this.inp.value = ''; this.yubB.classList.remove('bor'); this.ovoz.ayt(''); const q = qaror(s); if (q) this.qarorQil(q); else void this.matnBer(s);
+  }
+  /** Taklifga yozib yoki aytib berilgan javob: tugmalari bilan bir xil */
+  private qarorQil(q: 'qolla' | 'rad'): void {
+    if (q === 'rad' && (this.T || this.hisob)) this.rad(); else if (q === 'rad' && this.qoyildi) this.uy.bekor();
+    else if (!this.T) this.ayt('xato', 'Hozir taklif yoʻq, avval vazifa bering.'); else if (this.tayyormi) this.qolla(); else this.ayt('xato', 'Hisob tugamadi, birozdan keyin qoʻllang.');
+  }
 
   /* ---------- buyruq ---------- */
   private ayt(tur: Gap['tur'], matn: string, variant: Variant[] = []): void { this.gap = { tur, matn, variant }; this.pastChiz(); }
@@ -158,7 +171,7 @@ export class ObyektQuti {
     const u = this.u, f = this.f; if (!u || !f) return; this.gap = null; this.qoyildi = null; const r = oddiy(matn, f.nima);
     if (r && 'amallar' in r) return this.ber(matn, r.amallar, r.yoki);
     if (r) return this.ayt('savol', r.savol, r.variant);
-    const b = boshqasi(matn, f.nima); if (b) return u.tur === 'atrof' && b !== 'kocha' ? this.mavjud() : this.ayt('xato', `Bu buyruq ${NIMAGA[b]} tegishli: ${NIMANI[b]} bosib turing va qayta ayting.`);
+    const b = boshqasi(matn, f.nima); if (b) return u.tur === 'atrof' && b !== 'kocha' ? this.mavjud() : this.ayt('xato', `Bu buyruq ${NIMAGA[b]} tegishli. Avval ${NIMANI[b]} bosib turing, keyin qayta ayting.`);
     this.uzil(); const n = this.nav, ac = this.ac = new AbortController(); this.hisob = true; this.bosqich = 'Buyruq oʻqilmoqda'; this.pastChiz();
     try {
       const [m] = await Promise.all([this.d.ulan(), this.d.tayyorla()]); if (n !== this.nav) return;
@@ -168,8 +181,8 @@ export class ObyektQuti {
       this.d.suhbat.push(`${f.nom}: ${matn} → ${j.turi === 'savol' ? `savol berildi: ${j.savol}` : j.turi}`);
       if (j.turi === 'savol') this.ayt('savol', j.savol, j.variantlar.map(v => ({ nom: v.nom, amallar: v.amallar, davom: true })));
       else if (j.turi === 'javob') { const b = begonaSon(j.matn, holatMatni(this.d.k!, this.d.L!)); this.ayt('javob', b.length ? `${j.matn} (Diqqat, bu sonlar loyiha hisobida topilmadi: ${b.join(', ')})` : j.matn); }
-      else this.ayt('xato', j.sabab);
-    } catch (e) { if (n !== this.nav || ac.signal.aborted) return; this.hisob = false; const c = (e as { code?: string }).code ?? ''; this.inp.value ||= matn; this.yubB.classList.add('bor'); this.ayt('xato', XATO[c] ?? (c === 'shakl' || c === 'qoida' ? `Buyruqni aniq amalga aylantirib boʻlmadi: ${(e as Error).message}. Boshqacharoq yozib koʻring.` : 'AI javob bermadi. Qayta yuboring yoki tayyor buyruqni bosing.')); }
+      else if (j.turi === 'imkonsiz') this.ayt('xato', j.sabab);
+    } catch (e) { if (n !== this.nav || ac.signal.aborted) return; this.hisob = false; const c = (e as { code?: string }).code ?? ''; this.inp.value ||= matn; this.yubB.classList.add('bor'); if (c === 'kirish') return this.pastChiz(); this.ayt('xato', XATO[c] ?? (c === 'shakl' || c === 'qoida' ? aniqEmas((e as Error).message) : 'AI javob bermadi. Qayta yuboring yoki tayyor buyruqni bosing.')); }
   }
   /** Mavjud binoga loyiha binosining buyrugʻi aytildi: nima mumkinligi aytiladi */
   private mavjud(): void {
@@ -212,8 +225,16 @@ export class ObyektQuti {
   private get tayyormi(): boolean { return !!this.T?.aynan && (!this.hisob || this.toliqmi); }
   private get t(): TaklifX | null { const T = this.T; return T ? (T.tur === 'mos' && T.mos ? T.mos : T.aynan) : null; }
   private tanla(tur: 'aynan' | 'mos'): void { const T = this.T; if (!T || (tur === 'mos' && !T.mosDoc)) return; T.tegdi = true; if (T.tur === tur) return; T.tur = tur; T.doc = tur === 'mos' ? T.mosDoc! : T.aynanDoc; this.belgi = null; this.sahna(); this.pastChiz(); }
+  /** Pullik qadam oynasi ochiq: ikkinchi bosish kutadi */
+  private ruxsatda = false;
   private qolla(): void {
-    const T = this.T, x = this.t, f = this.f, u = this.u; if (!T || !x || !f || !u || !this.tayyormi) return; const matn = this.xulosa(x.jurnal.xulosa).join('; '), aytilgan = this.B.map(b => b.matn).join('; '), eskiId = new Set(this.uy.doc().buildings.map(b => b.id)); this.uzil();
+    const T = this.T, x = this.t; if (!T || !x || !this.tayyormi || this.ruxsatda) return;
+    const r = this.uy.ruxsat(this.B.flatMap(b => b.amallar));
+    if (r === true) return this.qoy(T, x);
+    this.ruxsatda = true; void r.then(ok => { this.ruxsatda = false; if (ok && this.T === T && this.t === x) this.qoy(T, x); });
+  }
+  private qoy(T: Taklif, x: TaklifX): void {
+    const f = this.f, u = this.u; if (!f || !u) return; const matn = this.xulosa(x.jurnal.xulosa).join('; '), aytilgan = this.B.map(b => b.matn).join('; '), eskiId = new Set(this.uy.doc().buildings.map(b => b.id)); this.uzil();
     this.uy.korsat(null, null); this.ozim = true; let doc: Project | null = null; try { doc = this.uy.qabul(T.doc, `${nomla(f.nom)}: ${matn}`.slice(0, 90)); } finally { this.ozim = false; }
     if (!doc) { this.uy.korsat(T.doc, null); return; } this.d.suhbat.push(`${f.nom}: ${aytilgan} → qabul qilindi`); this.B = []; this.T = null; this.yoki = []; this.gap = null; this.belgi = null; this.qoyildi = { doc, matn };
     // boʻlingan yoki qayta qurilgan bino: ushlangani yoʻqolsa, oʻrniga chiqqanlari ushlanadi
@@ -249,13 +270,13 @@ export class ObyektQuti {
   }
 
   /* ---------- pastki qism: natija ---------- */
-  private xulosa(xs: string[]): string[] { const n = this.f?.nom ?? '', re = new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(:|\\s)\\s*`); return xs.map(s => bosh(nomla(s.replace(re, '')))); }
+  private xulosa(xs: string[]): string[] { const n = nomla(this.f?.nom ?? ''), re = new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(:|\\s)\\s*`); return xs.map(s => bosh(nomla(s).replace(re, ''))); }
   private kpi(x: TaklifX): string[] {
     const a = this.d.k!.kpi, b = x.k.kpi, d = (id: string, k = 0) => { const v = (b[id] ?? 0) - (a[id] ?? 0); return Math.abs(v) < 0.5 / 10 ** k ? 0 : v; }, s = (v: number, k = 0) => `${v > 0 ? '+' : '−'}${fmt(Math.abs(v), k)}`, g = d('gfa'), ap = d('apt'), u = d('umn', 2), y = d('green', 1), j = d('parkReq');
     return [g ? `${s(g)} m² maydon` : '', ap ? `${s(ap)} xonadon` : '', u ? `UMN ${fmt(a.umn ?? 0, 2)} → ${fmt(b.umn ?? 0, 2)}` : '', y ? `koʻkalam ${fmt(a.green ?? 0, 1)} → ${fmt(b.green ?? 0, 1)} %` : '', !g && j ? `${s(j)} avtoturargoh joyi` : ''].filter(Boolean).slice(0, 3);
   }
   private qoida(z: FarqX, yomon = false): HTMLElement {
-    const r = z.keyin!, w = r.where, bor = !!(w && (w.bids?.length || w.segs?.length || w.rings?.length || w.pts?.length)), J = jami(r), v0 = J ? `${r.value} / ${r.limit} ${r.unit}` : qiymat(r), v = yomon && !J && typeof z.oldin?.value === 'number' && z.oldin.value !== r.value ? `${qiymat(z.oldin).replace(r.unit, '').trim()} → ${v0}` : v0, ich: Child[] = [h('span', {}, yomon ? `Avval ham bor edi, kuchaydi: ${z.title.charAt(0).toLowerCase()}${z.title.slice(1)}` : z.title), h('b', {}, v), !J && r.limit !== '' ? h('em', {}, `talab ${r.limit}`) : null];
+    const r = z.keyin!, w = r.where, bor = !!(w && (w.bids?.length || w.segs?.length || w.rings?.length || w.pts?.length)), J = jami(r), v0 = J ? `${r.value} / ${r.limit} ${r.unit}` : qiymat(r), v = yomon && !J && typeof z.oldin?.value === 'number' && z.oldin.value !== r.value ? `${qiymat(z.oldin).replace(r.unit, '').trim()} → ${v0}` : v0, ich: Child[] = [h('span', {}, yomon ? `Avval ham bor edi, kuchaydi: ${z.title}` : z.title), h('b', {}, v), !J && r.limit !== '' ? h('em', {}, `talab ${r.limit}`) : null];
     return bor ? h('button', { type: 'button', class: 'oq-r', 'data-q': z.id, 'aria-pressed': this.belgi === z.id, title: 'Joyini sahnada koʻrsatish', onclick: () => { const on = this.belgi !== z.id; this.belgi = on ? z.id : null; this.sahna(on ? w : null, on); this.pastChiz(); } }, ...ich) : h('div', { class: 'oq-r', 'data-q': z.id }, ...ich);
   }
   private vars(xs: Variant[], xatodan = false): HTMLElement | null { return xs.length ? h('div', { class: 'oq-t v' }, ...xs.slice(0, 5).map(v => h('button', { type: 'button', class: 'oq-q', onclick: () => this.variant(v, xatodan) }, nomla(v.nom)))) : null; }

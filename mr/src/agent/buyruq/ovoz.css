@@ -1,0 +1,19 @@
+/* Mikrofon (agent/buyruq/ovoz.ts): tinglayotganda siyoh doira va undan tarqalayotgan halqa */
+.ovz{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;transition:background-color .16s,color .16s,opacity .16s}
+.ovz[hidden]{display:none}
+.ovz svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ovz:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.ovz:not(:disabled):hover{background:var(--fill-2)}}
+.ovz[aria-pressed=true],.ovz[aria-pressed=true]:hover{background:var(--ink);color:var(--surface)}
+.ovz[data-hol=tinglayapti]::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1.5px var(--ink);pointer-events:none;animation:ovz 1.8s ease-out infinite}
+@keyframes ovz{from{opacity:.75}to{opacity:0;scale:1.4}}
+@media (prefers-reduced-motion:reduce){.ovz[data-hol=tinglayapti]::after{animation:none;inset:-3px}}
+.ovz-iz{margin:0;font-size:12.5px;line-height:17px;color:var(--ink-2);text-wrap:pretty}
+.ovz-iz:empty{display:none}
+/* «Yordamchi» */
+.bq .ag-in{outline:0}
+.bq .ag-box:has(.ag-in:focus,.ovz[aria-pressed=true]){box-shadow:inset 0 0 0 1.5px var(--ink)}
+.bq .ag-row .ag-free{flex:1}.bq .ag-row .btn{flex:none}
+/* obyekt oynasi */
+.oq .ovz{width:30px;height:30px}.oq.tel .ovz{width:40px;height:40px}
+.oq .ovz-iz{padding:0 16px 8px}
