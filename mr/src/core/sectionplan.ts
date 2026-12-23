@@ -1229,12 +1229,19 @@ function stripIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs: GridSys,
   }
   return best && best.m;
 }
+/** 140 m² dan katta kvartira bormi */
+const bigFlat = (p: RulePlan) => p.apts.some(a => a.area > 140);
 /** 12.12: T / Z qismlarga boʻlish (sinov uchun oʻchirish — DECOMP.on = false) */
 export const DECOMP = { on: true, /** T dan boshqa shakllar (Z, oʻtkir L) — kesimlar boʻyicha; hozircha oʻchiq: qismlar zanjirga tushmaydi */ generic: false };
 function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | 'L', court: XY | null, splitAbove?: number, walls: [XY, XY][] = [], gs?: GridSys, torExt = true, so?: SecOpts): RulePlan {
   // 23.12 (egasi, K2 va K4): oʻtkir burchakda zanjir yechim topmaydi yoki uchida ponasimon kvartira qoldiradi — yoʻlak oʻqi boʻyicha reja
   // va uch (Y, T) yoki toʻrt (plyus) qanotli binoda: zanjir markazni choklar bilan kesadi, qorongʻi uchburchaklar qoladi
-  const star = starOf(r); if (star?.gaps.some(g => g.al < STAR.acute) || star && star.arms.length > 2 && (star.gaps.every(g => g.al > 95 && g.al < 175) || isPlus(star) || teeOf(star))) { const sp = starOnce(r, mods, size, gs, so); if (sp) return sp; }
+  const star = starOf(r); if (star?.gaps.some(g => g.al < STAR.acute) || star && star.arms.length > 2 && (star.gaps.every(g => g.al > 95 && g.al < 175) || isPlus(star) || teeOf(star))) {
+    const sp = starOnce(r, mods, size, gs, so);
+    // T da ichki burchakni oʻragan kvartira 140 m² dan oshsa (45 + 24 m, 9 qavat: 178 m²), zanjir esa nuqsonsiz va bunday kvartirasiz chiqsa — zanjir
+    if (sp && teeOf(star) && bigFlat(sp)) { const cp = chainOnce(r, mods, size, gs, so) ?? decompOnce(r, mods, size, gs, so); if (cp && !bigFlat(cp) && !cp.chainDrop && !planChecks(cp, so?.topZ ?? 0, planMods(cp, mods)).some(c => c.ok === false)) return cp; }
+    if (sp) return sp;
+  }
   if (!star && combOf(r)) { const sp = combOnce(r, mods, size, gs, so); if (sp) return sp; }
   if (!star && zedOf(r).length) { const sp = zedOnce(r, mods, size, gs, so); if (sp) return sp; }
   // 23.12 (egasi, K10): yoysimon binoda (ikki va undan koʻp egilish) — konsentrik yoʻlakli tasma
@@ -1248,7 +1255,10 @@ function planOnce(r: XY[], mods: FacadeMod[], mix: number[], size: 'S' | 'M' | '
     for (const [p, fm] of [[dc, dc?.extRing ? facadeModsFor(dc.extRing, mods, dc.joints ?? []) : mods], [od, mods]] as const) if (p) { const g = gradePlan(p, r, fm, so); if (g < bs) { best = p; bs = g; } }
     return best;
   }
-  return cp ?? decompOnce(r, mods, size, gs, so) ?? starOnce(r, mods, size, gs, so) ?? planOld(r, mods, mix, size, court, splitAbove, walls, gs, torExt, so);
+  const dec = cp ?? decompOnce(r, mods, size, gs, so); if (dec) return dec;
+  // oddiy burchakda (ichki burchagi 70° dan katta) yoʻlak oʻqi boʻyicha reja eski usuldan yaxshi boʻlsagina olinadi: 21 × 23 m li kalta L da u 2,3 m ni kesib, 46 m² kam kvartira berardi
+  const sp = starOnce(r, mods, size, gs, so), old = planOld(r, mods, mix, size, court, splitAbove, walls, gs, torExt, so);
+  return sp && gradePlan(sp, r, sp.extRing ? facadeModsFor(sp.extRing, mods, sp.joints ?? []) : mods, so) < gradePlan(old, r, mods, so) ? sp : old;
 }
 /** reja bahosi (kichik — yaxshi): rejasiz joy, oʻtmagan tekshiruvlar, seksiya soni, lift yonidagi xonalar (la), kvartiralar maydoni.
  *  fm — `apt.mods` ishora qiladigan fasad modullari */
