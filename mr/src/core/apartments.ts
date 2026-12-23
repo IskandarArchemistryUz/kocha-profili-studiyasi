@@ -24,7 +24,8 @@ import { bLevels } from './levels';
 import { fixLiftAdj } from './liftadj';
 import { tierParts, type Tier } from './tiers';
 import { facadeMods, gridLines, gridMods, MOD_W, type Module } from './facademods';
-import { stepPlan, stepRing, coreShare, editFits, faceCourt, planFrame, round3, widenPlan, lowerPlan, type StepNote, type StepPlan } from './stepplan';
+import { stepPlan, stepRing, coreShare, editFits, faceCourt, round3, widenPlan, lowerPlan, type StepNote, type StepPlan } from './stepplan';
+import { planFrame } from './planframe';
 
 export { facadeMods, MOD_W, type Module } from './facademods';
 export interface Apt { rooms: number; /** modullar indekslari */ mods: number[]; /** yashash xonalari modullari */ living: number[]; /** qator oxirida joy yetmay kichraytirilgan — miksdan tashqari */ forced?: boolean; /** rejadagi umumiy maydon, m² (yalpi × 0,85) */ area?: number }

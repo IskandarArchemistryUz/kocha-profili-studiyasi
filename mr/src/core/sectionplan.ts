@@ -27,6 +27,7 @@ import { towerPlans } from './towerplan';
 import { lenLimit } from './seysmik';
 import { liftAdj, fixLiftAdj } from './liftadj';
 import { finalPlan } from './finalplan';
+import { planFrame } from './planframe';
 import { isTall, onPN, pnKey, pnUA, withPN } from './plannorm';
 import { uaPlanChecks } from './planua';
 
@@ -766,8 +767,18 @@ function mergePlans(ps: RulePlan[], cuts: [XY, XY][], jw: number, rings: XY[][])
 /** kesma (c, u) dan sg tomonga t0 masofadan boshlab, eni L, uzunligi len boʻlgan toʻrtburchak */
 const stripAlong = (c: XY, u: XY, nr: XY, sg: number, L: number, t0: number, len: number): XY[] => { const f = (sv: number, v: number): XY => [c[0] + u[0] * sv + nr[0] * sg * v, c[1] + u[1] * sv + nr[1] * sg * v]; return [f(0, t0), f(L, t0), f(L, t0 + len), f(0, t0 + len)]; };
 const grow = (q: XY[]): XY[] => { const c = cen(q); return q.map(p => [c[0] + (p[0] - c[0]) * 1.01, c[1] + (p[1] - c[1]) * 1.01] as XY); };
-function decompOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, depth = 0): RulePlan | null {
+/**
+ * 23.12: kesish chiziqlari bino qirralarining davomida yotadi. Koʻcha boʻylab burilgan binoda 1 mm ga yaxlitlash shu chiziq boʻylab 0,5 mm li «til»
+ * qoldirar, tana eni oʻlchovdan oʻtmay, qoida ishlamay qolardi (66 m li E: 24 burchakdan 18 tasida qavatda 22 oʻrniga 18 xonadon). Shuning uchun boʻlish
+ * bino oʻqlarida bajariladi, natija asl joyiga qaytariladi: reja koʻchaning yoʻnalishiga bogʻliq emas
+ */
+function decompOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts): RulePlan | null {
   if (!CHAIN.on || !DECOMP.on) return null;
+  const F = planFrame(r, [r]), loc = decompIn(r.map(F.to), mods.map(m => ({ ...m, a: F.to(m.a), b: F.to(m.b), az: (m.az + F.deg + 360) % 360 })), size, gs, so); if (!loc) return null;
+  const pl = xformPlan(loc, F.back), fm = pl.extRing ? facadeModsFor(pl.extRing, mods, pl.joints ?? []) : mods; for (const a of pl.apts) a.mods = winsIn(a.ring, fm);
+  return pl;
+}
+function decompIn(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, depth = 0): RulePlan | null {
   const chok = !!gs && gs.seismic >= 7, jw = chok ? jointWidthMm((so?.topZ ?? 0) + (so?.floorH ?? 3)) / 1000 : 0.05;
   let best: [number, RulePlan] | null = null;
   // qismlar birlashgach: derazalar, eshiklar butun bino fasadi boʻyicha qayta (finishPlan); chok orqali lift — kvartira (230-band) — jarima
@@ -965,7 +976,7 @@ function decompOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: Grid
       const onCut = (m: FacadeMod) => { const mx = (m.a[0] + m.b[0]) / 2, my = (m.a[1] + m.b[1]) / 2, [c, e] = ax, dx = e[0] - c[0], dy = e[1] - c[1], L = Math.hypot(dx, dy), t = ((mx - c[0]) * dx + (my - c[1]) * dy) / L; return t > -0.1 && t < L + 0.1 && Math.abs(((mx - c[0]) * dy - (my - c[1]) * dx) / L) < jw / 2 + 0.1; };
       const qm = facadeModsFor(q, mods).map(m => onCut(m) ? { ...m, blind: true } : m);
       let pl = chainOnce(q, qm, size, gs, so);
-      if (!pl && depth === 0) pl = decompOnce(q, qm, size, gs, so, 1);
+      if (!pl && depth === 0) pl = decompIn(q, qm, size, gs, so, 1);
       if (!pl) { ok = false; break; }
       parts.push(pl); rings.push(q);
     }
