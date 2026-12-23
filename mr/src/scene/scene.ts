@@ -35,13 +35,14 @@ import { tozala } from './tozakadr';
 import { TOZA, hintBilan, ochiqSuv, yopiqSuv, suvEn } from '../core/pasport';
 import { rakurslar, rakurslarQosh, kesimOraliq, type RkCam, type RkTree } from './rakurslar';
 import { entryRing } from '../core/parkentry';
-import { MATS, roofParts, ROOF_RISE_MAX, wallColor, shapeOf, roofUseOf, baseFloors, roofFloors, roofRise, type RoofPart } from '../core/roof';
+import { MATS, roofParts, wallColor, shapeOf, roofUseOf, baseFloors, roofFloors, roofRise, type RoofPart } from '../core/roof';
 import { isRail } from '../core/tomtosiq';
 import type { RoofBox } from '../core/tomust';
 import { roofZones } from '../core/tomzona';
 import { pvFlat, pvSlope, MOD, type PvRun, type V3 } from '../core/pvlayout';
 import { ROOF_EDGE } from '../core/tomust';
-import { roofGroups } from '../core/roofsk';
+import { groupRoofs } from '../core/tomguruh';
+import type { Kesim } from '../core/tomkesim';
 import { offsetEdges } from '../core/tiers';
 import { isConcave, isRidge, isSlant, slantWedge, slantCenter, slantRidge, slantSharedOf } from '../core/slant';
 import { winDef, balAt, strSeed, type Bal, type BalPat } from '../core/facade';
@@ -338,6 +339,7 @@ export class Scene3D {
     const h = Math.max(25, half);
     this.mode = m;
     if (this.world) this.syncPv();
+    this.chordoqVis();
     this.ctl.dispose();
     if (m === 'persp') {
       this.cam = this.persp;
@@ -2091,7 +2093,7 @@ export class Scene3D {
     const SM = seams(W.filter((_, i) => flat(doc.buildings[i]))), smOf = new Map<string, number>(); let si = 0; doc.buildings.forEach(b => { if (flat(b)) smOf.set(b.id, si++); });
     const focus = this.selected && doc.buildings.some(b => b.id === this.selected);
     // tutash seksiyalar (bir xil qavat va qiya tom turi, pogʻonasiz) — bitta yaxlit tom (endova, uzluksiz tizma)
-    const GR = roofGroups(doc.buildings.flatMap(b => (b.roof === 'ikki' || b.roof === 'tort') && !b.tiers?.length && !b.roofF && !b.eave ? [{ id: b.id, ring: b.footprint.map(fr.toLocal), kind: b.roof, key: `${(b.z0 ?? 0) + b.floors}` }] : []), ROOF_RISE_MAX);
+    const GR = groupRoofs(doc);
     // 07.12 (T2): tomdagi ustqurmalar — zina chiqishi, lift mashina xonasi (seksiya rejasidan), boshqa binolarda — yadro
     // 08.12: koʻpburchaklar hisob workeridan (setRoofBoxes) — seksiya rejasi asosiy oqimda hisoblanmaydi (etalonda ~8 s, fayl ochish qotardi).
     // Bino surilgan boʻlsa (izi boshqa) — eski ustqurma chizilmaydi, yangi hisob kelganda shu bino qayta quriladi
@@ -3257,23 +3259,30 @@ export class Scene3D {
   }
 
   /** 11-band: kvartiralar alohida hajm — devorlari va usti kvartira rangida; yadro (koridor, zina, lift) kulrang.
-   *  Har bino — alohida toʻr (userData.bid — bosib tanlanadi); qavatlar orasida 0,24 m tirqish, kvartiralar orasida devor qalinligi. */
+   *  Har bino — alohida toʻr (userData.bid — bosib tanlanadi); qavatlar orasida 0,24 m tirqish, kvartiralar orasida devor qalinligi.
+   *  `kesim` — tom ichidagi hajm: prizma oʻrniga tom yuzasi bilan kesilgan shakli chiziladi; `qirra` — tomning tizma va endova chiziqlari. */
   private aptG = new THREE.Group();
-  setAptVols(list: { bid: string; ring: XY[]; y0: number; y1: number; color: number }[] | null): void {
+  setAptVols(list: { bid: string; ring: XY[]; y0: number; y1: number; color: number; kesim?: Kesim; qirra?: number[] }[] | null): void {
     disposeGroup(this.aptG); if (!this.aptG.parent) this.scene.add(this.aptG);
     if (list?.length) {
-      const by = new Map<string, typeof list>(); for (const v of list) { const a = by.get(v.bid); if (a) a.push(v); else by.set(v.bid, [v]); }
-      const lp: number[] = [], c = new THREE.Color();
-      for (const [bid, vs] of by) {
-        const pos: number[] = [], col: number[] = [];
+      const by = new Map<string, typeof list>(); for (const v of list) { const k = `${v.bid}${v.qirra ? '|tom' : ''}`, a = by.get(k); if (a) a.push(v); else by.set(k, [v]); }   // chordoq — alohida toʻr: rejada yashiriladi
+      const lpK: number[] = [], lpT: number[] = [], c = new THREE.Color();
+      for (const vs of by.values()) {
+        const { bid, qirra: tom } = vs[0], lp = tom ? lpT : lpK, pos: number[] = [], col: number[] = [];
         const put = (x: number, y: number, z: number) => { pos.push(x, y, -z); col.push(c.r, c.g, c.b); };
         const cap = (r: XY[], y: number, color: number) => {
           let tris: number[][] = []; try { tris = THREE.ShapeUtils.triangulateShape(r.map(p => new THREE.Vector2(p[0], p[1])), []); } catch { return; }
           c.setHex(color); for (const t of tris) for (const i of t) put(r[i][0], y, r[i][1]);
         };
         for (const v of vs) {
-          const r = v.ring;
+          const r = v.ring, K = v.kesim;
           c.setHex(v.color).multiplyScalar(0.9);
+          if (K) {
+            for (let i = 0; i < K.devor.length; i += 3) put(K.devor[i], K.devor[i + 2], K.devor[i + 1]);
+            c.setHex(v.color); for (let i = 0; i < K.ust.length; i += 3) put(K.ust[i], K.ust[i + 2], K.ust[i + 1]);
+            for (const q of [K.chet, v.qirra ?? []]) for (let i = 0; i < q.length; i += 3) lp.push(q[i], q[i + 2] + 0.01, -q[i + 1]);
+            continue;
+          }
           for (let i = 0; i < r.length; i++) {
             const a = r[i], b = r[(i + 1) % r.length];
             put(a[0], v.y0, a[1]); put(b[0], v.y0, b[1]); put(b[0], v.y1, b[1]); put(a[0], v.y0, a[1]); put(b[0], v.y1, b[1]); put(a[0], v.y1, a[1]);
@@ -3283,10 +3292,12 @@ export class Scene3D {
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-        m.userData.bid = bid; m.userData.aptVol = true; m.renderOrder = 9; m.castShadow = m.receiveShadow = true; this.aptG.add(m);
+        m.userData.bid = bid; m.userData.aptVol = true; if (tom) m.userData.chordoq = true; m.renderOrder = 9; m.castShadow = m.receiveShadow = true; this.aptG.add(m);
       }
-      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
-      const ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3a3631, transparent: true, opacity: 0.35 })); ls.renderOrder = 9.5; this.aptG.add(ls);
+      for (const lp of [lpK, lpT]) if (lp.length) {
+        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+        const ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3a3631, transparent: true, opacity: 0.35 })); ls.renderOrder = 9.5; if (lp === lpT) ls.userData.chordoq = true; this.aptG.add(ls);
+      }
     }
     this.aptList = list; this.paintApt(); this.invalidate();
   }
@@ -3294,11 +3305,15 @@ export class Scene3D {
   /** Kvartira hajmlari va «terisi» joriy uslubda: Nozikda och ohang va siyoh qirra, boshqasida asl rang va WebGL chizigʻi */
   private paintApt(): void {
     const F = this.lk?.fine ?? null; for (const o of this.aptBoxes ? [...this.aptG.children, this.aptBoxes] : this.aptG.children) fineApt(o, !!F);
-    const old = this.aptG.children.find(o => o.userData.fineInk) as THREE.Mesh | undefined; if (!!old !== !!F) {
-      if (old) { this.aptG.remove(old); old.geometry.dispose(); (old.material as THREE.Material).dispose(); }
-      const m = F && this.aptList?.length ? fineAptInk(this.aptList, F) : null; if (m) this.aptG.add(m);
+    const old = this.aptG.children.filter(o => o.userData.fineInk) as THREE.Mesh[]; if (!!old.length !== !!F) {
+      for (const o of old) { this.aptG.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+      if (F) for (const tom of [false, true]) { const l = this.aptList?.filter(v => !!v.qirra === tom), m = l?.length ? fineAptInk(l, F) : null; if (m) { if (tom) m.userData.chordoq = true; this.aptG.add(m); } }
     }
-    for (const o of this.aptG.children) if ((o as THREE.LineSegments).isLineSegments) o.visible = !F;
+    this.chordoqVis();
+  }
+  /** Rejada (tepadan) chordoq kvartiralarni yopib qoʻyardi — faqat aksonometriya va perspektivada chiziladi */
+  private chordoqVis(): void {
+    const F = !!this.lk?.fine; for (const o of this.aptG.children) o.visible = !((o as THREE.LineSegments).isLineSegments && F) && !(o.userData.chordoq && this.mode === 'plan');
   }
   /** Bosib tanlash uchun: loyiha binolari va kvartira hajmlari */
   private pickables(): THREE.Object3D[] { return [...this.world.children, ...this.aptG.children].filter(o => o.userData.bid); }

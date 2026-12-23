@@ -177,6 +177,8 @@ import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
 import { dropWing, endIssues, fitEnds } from '../core/fitends';
+import { groupRoofs } from '../core/tomguruh';
+import { tomKesim, tomYuza } from '../core/tomkesim';
 import { isSlant, slantTiers, slantEdge, slantCenter, slantSharedOf, tizmaPlan, type Slant } from '../core/slant';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
 import type { Shade } from '../core/doc';
@@ -3475,7 +3477,12 @@ export class Editor {
     const list: { a: XY; b: XY; y0: number; y1: number; color: number; depth: number }[] = [], caps: { ring: XY[]; y: number; color: number }[] = [];
     const vols: Parameters<Scene3D['setAptVols']>[0] & object = [], view = new Map<string, { f0: number; f1: number }>();
     // 22.12: pogʻonali binoda har qavat oraligʻi — oʻz rejasi
-    plans.forEach((p0, sec) => { const base = Math.min(...p0.ring.map(q => this.scene.H(q[0], q[1]))); for (const pl of floorParts(p0)) {
+    // 23.12 (egasi): tom ichidagi qavat hajmi tom shakli bilan kesiladi, chordoq — och rangda
+    const qiyaBor = doc.buildings.some(b => shapeOf(b.roof) !== 'tekis' || isSlant(b.slant)), guruh = qiyaBor ? groupRoofs(doc) : null;
+    plans.forEach((p0, sec) => { const base = Math.min(...p0.ring.map(q => this.scene.H(q[0], q[1])));
+      const bino = guruh ? doc.buildings.find(x => x.id === p0.bid) : undefined, tom = bino ? tomYuza(doc, bino, f => base + this.lz(p0.bid, (bino.z0 ?? 0) + f), guruh!) : null;
+      const hajm = (ring: XY[], y0: number, y1: number, color: number): void => { vols.push({ bid: p0.bid, ring, y0, y1, color, ...(tom && y1 > tom.from ? { kesim: tomKesim(ring, y0, y1, tom) } : {}) }); };
+      for (const pl of floorParts(p0)) {
       const P = pl.layout.plan;
       // 11-band: reja boʻlsa — bino oʻrnida kvartira hajmlari (22.12: xonalarsiz, butun kvartira bir rangda), aks holda — fasad «terisi»
       if (P) { const v = view.get(pl.bid); view.set(pl.bid, v ? { f0: Math.min(v.f0, pl.f0), f1: Math.max(v.f1, pl.f1) } : { f0: pl.f0, f1: pl.f1 }); }
@@ -3483,20 +3490,22 @@ export class Editor {
       const core = P ? [...P.mop, ...P.stairs, ...P.lifts] : [];
       for (let f = pl.f0; f < pl.f1; f++) {
         const y = base + this.lz(pl.bid, pl.z0 + f), yT = base + this.lz(pl.bid, pl.z0 + f + 1);
-        if (P) for (const r of core) vols.push({ bid: pl.bid, ring: r, y0: y + 0.12, y1: yT - 0.12, color: 0xd6d2ca });
+        if (P) for (const r of core) hajm(r, y + 0.12, yT - 0.12, 0xd6d2ca);
         pl.layout.apts.forEach((a, ai) => {
           let color = Editor.APT_COL[Math.min(4, a.rooms)] ?? 0x888888;
           if (this.apt3d === 'insol') {
             if (!st) color = 0xcfcac1;
             else { const ok = a.living.map(m => st.cls[idx.get(`${sec}|${f}|${m}`) ?? -1] ?? 2); const good = ok.filter(c => c === 0 || c === 1).length; color = good >= Math.min(a.living.length, a.rooms >= 4 ? 2 : 1) ? (ok.every(c => c === 0) ? 0x3fa66b : 0xb7cf4f) : 0xd9534f; }
           }
-          if (P?.apts[ai]) { vols.push({ bid: pl.bid, ring: ins[ai], y0: y + 0.12, y1: y + fh - 0.12, color }); return; }
+          if (P?.apts[ai]) { hajm(ins[ai], y + 0.12, y + fh - 0.12, color); return; }
           const ring = pl.layout.plan?.apts[ai]?.ring;
           if (ring) { for (const [p, q] of facadeSegs(ring, pl.ring)) list.push({ a: p, b: q, y0: y + 0.06, y1: y + fh - 0.06, color, depth: 0.25 }); caps.push({ ring, y: y + 0.08, color }); }
           else for (const m of a.mods) { const md = pl.layout.mods[m]; list.push({ a: md.a, b: md.b, y0: y + 0.06, y1: y + fh - 0.06, color, depth: pl.halfDepth }); }
         });
       }
-    } });
+      }
+      if (bino && tom && view.get(p0.bid)?.f1 === bino.floors) { const y0 = base + this.lz(p0.bid, (bino.z0 ?? 0) + bino.floors) + 0.12, { ring } = tom; vols.push({ bid: p0.bid, ring, y0, y1: Infinity, color: 0xf0ede6, kesim: tomKesim(ring, y0, Infinity, tom), qirra: tom.qirra }); }
+    });
     this.scene.setAptView(view.size ? view : null);
     this.scene.setAptVols(vols);
     this.scene.setAptBoxes(list, caps);
