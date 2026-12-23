@@ -44,7 +44,8 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* xizmatlar qatori: shu yerda va oʻz sarlavhasini oʻzi chizadigan sahifada (js/ks-tarmoq.js) */
   function qator(cur, l) {
-    return SVC.map(function (s) {
+    /* 23.12 (egasi): Dizayn-kod yashirin — faqat oʻz sahifasida koʻrinadi */
+    return SVC.filter(function (s) { return s[0] !== 'dk' || cur === 'dk'; }).map(function (s) {
       var n = esc(nm(s[1], l));
       return '<a href="' + href(s) + '"' + (s[0] === cur ? ' class="on" aria-current="page"' : '') + ' data-svc="' + s[0] + '" data-nm="' + n + '"><i style="background:' + s[3] + '"></i>' + n + '</a>';
     }).join('');

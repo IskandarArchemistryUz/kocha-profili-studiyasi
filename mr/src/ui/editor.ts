@@ -49,7 +49,7 @@ import { tiaSheet, tiaXlsxRows, type TiaSheetIn } from '../core/tiasheet';
 import { stageSums } from '../core/stagesheet';
 import { ageChartSvg, needs, needTable } from '../core/aholi';
 import { svcTabs, fitSvcTabs, svcTabOrder, SVC_TABS, type SvcTab, type SvcTabId } from './svctabs';
-import { xizmatlar, xizmatlarNav, type XizmatId } from './xizmatlar';
+import { mrXizmatlar, xizmatlarNav, type XizmatId } from './xizmatlar';
 import { cloudSync, svcDirty, getLink, info as cloudInfo, download as cloudDownload, type CloudSync } from '../storage/cloud';
 import { askConflict, askNewer, saveText } from './cloudui';
 import { shareDialog } from './shareui';
@@ -979,7 +979,7 @@ export class Editor {
   private svcBtn(): HTMLElement {
     const ID: Record<SvcTabId, string> = { ks: 'svcKs', joy: 'svcJoy', bg: 'svcBg', ys: 'svcYs', chz: 'svcChz', dk: 'svcDk', ren: 'svcRen' };
     const b = this.popBtn('svcPop', tr('Shu loyihada boshqa xizmat'), () => h('div', { class: 'col menu-col' },
-      ...xizmatlar().flatMap(x => x.id === 'mr' ? [] : [h('button', { class: 'mi', id: ID[x.id], 'data-svc': x.id, onclick: (e: Event) => this.svcGo(x.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), h('b', {}, tr(x.name)), h('span', {}, tr(SVC_TABS[x.id].note)))])));
+      ...mrXizmatlar().flatMap(x => x.id === 'mr' ? [] : [h('button', { class: 'mi', id: ID[x.id], 'data-svc': x.id, onclick: (e: Event) => this.svcGo(x.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), h('b', {}, tr(x.name)), h('span', {}, tr(SVC_TABS[x.id].note)))])));
     b.className = 'svcbadge svcbtn'; b.dataset.svc = 'mr';
     b.replaceChildren(h('i'), h('span', {}, tr('Master reja')), svgIcon(IC.chevDown));
     return b;
@@ -7469,7 +7469,6 @@ export class Editor {
               otishShu('joy', svcHref('./joyshunos.html#/axo', doc.id));
             } finally { sc.setLook(this.styleEff); sc.setDetail(prevD); }
           })().catch(e => toast(`Joyshunos: ${(e as Error).message}`))),
-          svc('exDk', 'Dizayn-kod', 'Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi', el => void this.saver.flush().finally(() => otishShu('dk', svcHref('../dizaynkod.html', this.store.doc.id), el))),
           svc('exRen', 'Render', 'Joriy 3D koʻrinish (kamera, uslub, quyosh) Render studiyasida asos rasm boʻladi — AI render, referenslar bilan', el => this.renPick(el))),
         h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Fayllar haqida')), h('div', {}, tr('Hisobot — yangi oynada: koʻrinishlar, TEP, meʼyoriy reyestr va taxminlar; «PDF saqlash» tugmasi A4 formatida saqlaydi. Excel — TEP, binolar va reyestr varaqlari. Kvartiralar va xizmatlar natijalari — tegishli qadamda hisoblangan boʻlsa qoʻshiladi. Loyiha fayli — toʻliq nusxa: boshqa kompyuterda «Fayldan ochish» bilan ochiladi. DXF — mahalliy metrda (markaz koordinatasi faylda yozilgan), qatlamlar: uchastka, qizil chiziqlar, kvartallar funksiya boʻyicha, binolar balandligi bilan (AutoCAD/ArchiCAD da 3D). GLB — Blender, SketchUp, Rhino, ArchiCAD ochadi. OBJ — har qanday 3D dastur (Rhino, SketchUp, 3ds Max). IFC4 — har seksiya IfcBuilding, har qavat IfcBuildingStorey va hajm (IfcBuildingElementProxy), «Archemistry_Bino» xususiyatlari: funksiya, qavatlar, GFA, material, tom; uchastka WGS84 koordinatasi bilan.'))));
     }

@@ -21,8 +21,13 @@ const XIZMATLAR: readonly Xizmat[] = [
   { id: 'dk', name: 'Dizayn-kod', color: 'var(--svc-dk)' },
   { id: 'ren', name: 'Render', color: 'var(--svc-ren)' },
 ];
-/** Desktop ilovada Dizayn-kod va Yershunos yoʻq (egasi, 19.12) */
-export const xizmatlar = (): readonly Xizmat[] => (isDesktop() ? XIZMATLAR.filter(x => x.id !== 'dk' && x.id !== 'ys') : XIZMATLAR);
+/**
+ * 23.12 (egasi): Dizayn-kod takomillashtirilguncha saytda yashirin — qatorda, menyuda va kartalarda yoʻq; sahifasi manzili bilan ochilaveradi.
+ * Desktop ilovada Yershunos ham yoʻq (egasi, 19.12).
+ */
+export const xizmatlar = (): readonly Xizmat[] => XIZMATLAR.filter(x => x.id !== 'dk' && !(isDesktop() && x.id === 'ys'));
+/** Master reja sarlavhasi va menyusi: undan Yershunosga ham oʻtilmaydi (egasi, 23.12) — Yershunos butun mamlakat xaritasi, loyihaga bogʻlanmagan */
+export const mrXizmatlar = (): readonly Xizmat[] => xizmatlar().filter(x => x.id !== 'ys');
 
 /**
  * `p` — loyiha id si (sukut: manzildagi ?p=). `go` berilsa (Chizmadon: avval saqlash kerak), oddiy bosishda havola oʻrniga shu

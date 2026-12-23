@@ -10,7 +10,8 @@ import vm from 'node:vm';
     eski sahifalar (js/eko.js: Dizayn-kod, Joyshunos asboblari), Koʻchasozning «Tarmoq» rejimi (js/ks-tarmoq.js) va Yershunos (statik HTML).
     Xizmat qoʻshilsa, tartibi yoki nomi oʻzgarsa — hammasida birga oʻzgarishi kerak: shu sinov qaysi biri qolib ketganini aytadi. */
 const oqi = (p: string): string => readFileSync(fileURLToPath(new URL(`../../../${p}`, import.meta.url)), 'utf8');
-const ILOVA = [...oqi('mr/src/ui/xizmatlar.ts').matchAll(/\{ id: '(\w+)', name: '([^']+)', color: '([^']+)' \}/g)].map(m => ({ id: m[1], nom: m[2], rang: m[3] }));
+const HAMMA = [...oqi('mr/src/ui/xizmatlar.ts').matchAll(/\{ id: '(\w+)', name: '([^']+)', color: '([^']+)' \}/g)].map(m => ({ id: m[1], nom: m[2], rang: m[3] }));
+const ILOVA = HAMMA.filter(x => x.id !== 'dk');
 type Eko = { qator: (cur: string, l?: string) => string; mavzu: (t?: string) => string; belgi: string };
 
 /** js/eko.js ni soxta oynada yurgizadi: sarlavhasiz sahifada u faqat window.EKO ni qoldiradi */
@@ -24,13 +25,14 @@ function eko(tanlov: Record<string, string> = {}, tungiEkran = false): { E: Eko;
   w.window = w; vm.runInNewContext(oqi('js/eko.js'), w);
   return { E: w.EKO as Eko, html, xotira };
 }
+/** 23.12 (egasi): Dizayn-kod saytda yashirin — qatorda faqat oʻz sahifasida (roʻyxatda qoladi) */
 const havolalar = (s: string) => [...s.matchAll(/<a\s[^>]*data-svc="(\w+)"[^>]*>\s*<i style="([^"]*)"><\/i>([^<]*)<\/a>/g)].map(m => ({ id: m[1], rang: m[2].replace(/^[\w-]+:/, ''), nom: m[3] }));
 
 describe('Xizmatlar qatori hamma joyda bitta', () => {
   let I: typeof import('../../src/i18n');
   beforeAll(async () => { (globalThis as any).document ??= { documentElement: {} }; I = await import('../../src/i18n'); });
 
-  it('ilovada sakkiz xizmat', () => expect(ILOVA.map(x => x.id)).toEqual(['mr', 'ks', 'joy', 'bg', 'ys', 'chz', 'dk', 'ren']));
+  it('ilovada sakkiz xizmat', () => expect(HAMMA.map(x => x.id)).toEqual(['mr', 'ks', 'joy', 'bg', 'ys', 'chz', 'dk', 'ren']));
 
   it('eski sahifalar (js/eko.js) — shu tartib, shu rang, oʻn tilda shu nom', async () => {
     const { E } = eko();
@@ -39,6 +41,7 @@ describe('Xizmatlar qatori hamma joyda bitta', () => {
       expect(havolalar(E.qator('ks', l)), l).toEqual(ILOVA.map(x => ({ id: x.id, rang: x.rang, nom: I.tr(x.nom) })));
     }
     await I.setLang('uz');
+    expect(havolalar(E.qator('dk', 'uz')).map(x => x.id)).toEqual(HAMMA.map(x => x.id));
     expect(E.qator('ks', 'uz').match(/class="on" aria-current="page" data-svc="(\w+)"/)?.[1]).toBe('ks');
   });
 

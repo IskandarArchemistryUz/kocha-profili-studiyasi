@@ -7,7 +7,7 @@
  */
 import { h } from './dom';
 import { tr } from '../i18n';
-import { xizmatlar, type XizmatId } from './xizmatlar';
+import { xizmatlar, mrXizmatlar, type XizmatId } from './xizmatlar';
 
 export type SvcTabId = Exclude<XizmatId, 'mr'>;
 export interface SvcTab { id: SvcTabId; go: (from: Element) => void }
@@ -22,8 +22,8 @@ export const SVC_TABS: Record<SvcTabId, { label: string; note: string }> = {
   dk: { label: 'Dizayn-kod', note: 'Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi' },
   ren: { label: 'Render', note: 'Shu loyiha kadrini AI bilan render qilish' },
 };
-/** tartib va toʻplam — ui/xizmatlar.ts (desktopda Dizayn-kod va Yershunos yoʻq) */
-export const svcTabOrder = (): SvcTabId[] => xizmatlar().map(x => x.id).filter((id): id is SvcTabId => id !== 'mr');
+/** tartib va toʻplam — ui/xizmatlar.ts (Master reja sarlavhasi: Dizayn-kod va Yershunossiz) */
+export const svcTabOrder = (): SvcTabId[] => mrXizmatlar().map(x => x.id).filter((id): id is SvcTabId => id !== 'mr');
 
 const CSS = `
 .svctabs{display:inline-flex;align-items:center}
