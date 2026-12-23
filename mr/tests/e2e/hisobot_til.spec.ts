@@ -9,6 +9,8 @@ test('hisobot: inglizcha va ruscha — tarjimasiz satr yoʻq', async ({ page, co
     await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.click('[data-step=uchastka]');
     await page.fill('#rw', '200'); await page.fill('#rh', '160'); await page.click('#rectSite');
     await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('#genGo');
+    // 22.12: hisobot binolar joylashgandan keyin ochiladi — avval faqat 1,2 s kutilardi: sekin mashinada binosiz hisobot tekshirilib, tarjimasiz izoh oʻtib ketardi
+    await page.waitForFunction(() => (window as any).__mr.store.doc.buildings.length > 0, undefined, { timeout: 60_000 });
     await page.waitForTimeout(1200);
     await page.evaluate(() => (window as any).__i18nMiss?.clear());
     const [rep] = await Promise.all([context.waitForEvent('page'), page.evaluate(() => (document.querySelector('#exPdf') as HTMLButtonElement | null)?.click() ?? (window as any).__mr.openReport())]);
