@@ -966,6 +966,8 @@ export class Editor {
   }
   /** Boshqa xizmatga oʻtish: avval hujjat saqlanadi, keyin shu loyiha bilan ochiladi (?p= — kontekst manzilda, holat loyihaga ajratilgan) */
   private svcGo(id: XizmatId, from?: Element | null): void {
+    // 23.12 (egasi: «6 ta kadr hech qayerda chiqmayapti»): nuqtalar qatori kichik ekranda yashirinadi — menyudagi «Render» ham rakurs tanlovini ochadi
+    if (id === 'ren') { this.renPick(this.root.querySelector('#svcPop') ?? from!); return; }
     this.closePop();
     if (id === 'chz') { if (needsLogin() || !this.last) this.openCh(); else otishRun('chz', () => this.openCh(), from ?? undefined); return; }   // hisob tugamagan boʻlsa parda tayyor boʻlgandagina chiqadi
     const href = `${svcLinks(this.store.doc.id)[id]}${id === 'bg' && this.selBlock != null ? `&blk=${this.selBlock}` : ''}`;
@@ -1358,9 +1360,9 @@ export class Editor {
       },
     });
   }
-  /** Yuqoridagi «Render» tabi: rakurslar roʻyxati (har biri — kadr nomi va turi), «Joriy koʻrinish» va «Rakurslar toʻplami» */
+  /** «Render» (yuqoridagi nuqta, «Master reja ▾» menyusi, Eksport qadami): rakurslar roʻyxati (har biri — kadr nomi va turi), «Joriy koʻrinish» va «Rakurslar toʻplami» */
   private renPick(from: Element): void {
-    const doc = this.store.doc; this.closePop();
+    const doc = this.store.doc, r = from.getBoundingClientRect(); this.closePop();
     const vname = (m: string) => tr(m === 'persp' ? 'Persp' : m === 'axo' ? 'Akso' : 'Reja');
     const p = h('div', { class: 'pop', 'data-for': 'renPick', role: 'dialog', 'aria-label': tr('Renderga qaysi rakurs?') },
       h('div', { class: 'popbody', id: 'renPick' },
@@ -1375,8 +1377,9 @@ export class Editor {
           h('button', { type: 'button', class: 'mi', 'data-ren-view': 'toplam', onclick: () => { this.closePop(); void this.rakursToplam(); } }, h('b', {}, `${tr('Rakurslar toʻplami')} · ${tf('${n} kadr', { n: 6 })}`), h('span', {}, tr('koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat'))))));
     p.addEventListener('click', ev => ev.stopPropagation());
     p.style.width = '320px'; p.style.padding = '8px';
-    const r = from.getBoundingClientRect(); p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`;
+    p.style.maxHeight = 'calc(100dvh - 16px)'; p.style.overflowY = 'auto'; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`;
     document.body.append(p); this.pop = p;
+    p.style.top = `${Math.max(8, Math.min(r.bottom + 6, window.innerHeight - p.offsetHeight - 8))}px`;   // eksport tugmasi panel pastida — oyna ekrandan chiqib ketmasin
     const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); };
     setTimeout(() => { if (this.pop === p) { document.addEventListener('click', off); this.popOff = () => document.removeEventListener('click', off); } }, 0);
   }
@@ -7457,11 +7460,7 @@ export class Editor {
             } finally { sc.setLook(this.styleEff); sc.setDetail(prevD); }
           })().catch(e => toast(`Joyshunos: ${(e as Error).message}`))),
           svc('exDk', 'Dizayn-kod', 'Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi', el => void this.saver.flush().finally(() => otishShu('dk', svcHref('../dizaynkod.html', this.store.doc.id), el))),
-          svc('exRen', 'Render', 'Joriy 3D koʻrinish (kamera, uslub, quyosh) Render studiyasida asos rasm boʻladi — AI render, referenslar bilan', () => void (async () => {
-            const kadr = this.scene.joriyKadr(); const { sendToRender } = await import('../render/inbox');
-            zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: tr('Joriy koʻrinish'), obj: 'joriy', payload: { updated: doc.updated } });
-            await sendToRender({ name: doc.name, from: 'mr', subj: 'reja', ...kadr }, svcHref('./render.html', doc.id));
-          })().catch(e => toast(`Render: ${(e as Error).message}`)))),
+          svc('exRen', 'Render', 'Joriy 3D koʻrinish (kamera, uslub, quyosh) Render studiyasida asos rasm boʻladi — AI render, referenslar bilan', el => this.renPick(el))),
         h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Fayllar haqida')), h('div', {}, tr('Hisobot — yangi oynada: koʻrinishlar, TEP, meʼyoriy reyestr va taxminlar; «PDF saqlash» tugmasi A4 formatida saqlaydi. Excel — TEP, binolar va reyestr varaqlari. Kvartiralar va xizmatlar natijalari — tegishli qadamda hisoblangan boʻlsa qoʻshiladi. Loyiha fayli — toʻliq nusxa: boshqa kompyuterda «Fayldan ochish» bilan ochiladi. DXF — mahalliy metrda (markaz koordinatasi faylda yozilgan), qatlamlar: uchastka, qizil chiziqlar, kvartallar funksiya boʻyicha, binolar balandligi bilan (AutoCAD/ArchiCAD da 3D). GLB — Blender, SketchUp, Rhino, ArchiCAD ochadi. OBJ — har qanday 3D dastur (Rhino, SketchUp, 3ds Max). IFC4 — har seksiya IfcBuilding, har qavat IfcBuildingStorey va hajm (IfcBuildingElementProxy), «Archemistry_Bino» xususiyatlari: funksiya, qavatlar, GFA, material, tom; uchastka WGS84 koordinatasi bilan.'))));
     }
   }
