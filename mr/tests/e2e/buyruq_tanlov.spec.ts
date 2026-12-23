@@ -57,3 +57,30 @@ test('aniq jumla AI siz oʻqiladi; butun rejaga aytilgani tanlangan binoga yopis
   expect(await page.evaluate(() => (window as unknown as W).__sorov.length)).toBe(1); await expect(page.locator('.bq-kart .bq-am')).not.toContainText(/^B-\d+:/);
   expect(await page.evaluate(() => (window as unknown as W).__mr.buyruq.x.ozgargan.length)).toBeGreaterThan(1);
 });
+
+/** Har matnning oʻz foniga WCAG kontrasti; shaffoflik (opacity) va rang alfasi hisobga olinadi */
+const kontrast = (page: Page, tanlov: string) => page.evaluate(q => {
+  const x = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+  const rgba = (c: string) => { x.clearRect(0, 0, 1, 1); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return Array.from(x.getImageData(0, 0, 1, 1).data); };
+  const yor = (c: number[]) => [0.2126, 0.7152, 0.0722].reduce((t, k, i) => { const v = c[i] / 255; return t + k * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
+  const ust = (a: number[], b: number[], k: number) => b.map((v, i) => a[i] * k + v * (1 - k));
+  return [...document.querySelectorAll<HTMLElement>(q)].filter(e => e.offsetParent && e.textContent!.trim()).map(e => {
+    let a = 1, tugadi = false; const fonlar: number[][] = [];
+    for (let n: Element | null = e; n; n = n.parentElement) { const s = getComputedStyle(n), f = rgba(s.backgroundColor); a *= +s.opacity; if (!tugadi && f[3] > 0) { fonlar.push(f); tugadi = f[3] === 255; } }
+    const fon = fonlar.reverse().reduce((t, f) => ust(f, t, f[3] / 255), [255, 255, 255]), m = rgba(getComputedStyle(e).color), [p, r] = [yor(ust(m, fon, a * m[3] / 255)), yor(fon)].sort((i, j) => j - i);
+    return [e.textContent!.trim(), Math.round((p + 0.05) / (r + 0.05) * 100) / 100] as [string, number];
+  });
+}, tanlov);
+
+test('taklif koʻrinib turganda pastki koʻrsatkichlar xira boʻlsa ham oʻqiladi (kontrast ≥ 4,5)', async ({ page }) => {
+  test.setTimeout(240_000); await och(page); await tanla(page);
+  const Q = '.kpibar .kpi > b, .kpibar .kpi > span', sonlar = async () => (await kontrast(page, '.kpibar .kpi > b')).map(k => k[1]);
+  const oldin = await sonlar(); expect(oldin.length).toBeGreaterThan(2);
+  await yoz(page, 'belgilangan binoni fasadini qizil gʻishtli qil'); await expect(page.locator('#bqQabul')).toBeEnabled({ timeout: 90_000 });
+  for (const mavzu of ['light', 'dark']) {
+    await page.evaluate(m => { document.documentElement.dataset.theme = m; }, mavzu);
+    await expect.poll(async () => (await kontrast(page, Q)).filter(k => k[1] < 4.5), { message: mavzu }).toEqual([]);
+  }
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  expect(Math.max(...await sonlar())).toBeLessThan(Math.max(...oldin) / 2);   // baribir sezilib turadi: bu sonlar taklifniki emas
+});

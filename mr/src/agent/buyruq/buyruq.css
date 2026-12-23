@@ -48,7 +48,8 @@ button.bq-q:hover{background:var(--fill)}
 .agentp.bq{top:116px;bottom:76px}
 .bq-pill{position:absolute;z-index:30;top:calc(var(--chrome-y) + 12px);right:252px;padding:5px;border-radius:12px;background:var(--paper)}
 .bq-pill .seg{height:32px}.bq-pill .seg button{padding:0 14px}
-.kpibar[data-taklif]>*{opacity:.45}   /* pastki qator hozirgi rejaniki; taklif sonlari panelda */
+/* pastki qator hozirgi rejaniki, taklif sonlari panelda: sonlar sokin rangda, hammasi oʻqiladigan qoladi (shaffoflik 1,9 kontrast berardi) */
+.kpibar[data-taklif] .kpi b,.kpibar[data-taklif] .kpi[data-s] b{color:var(--muted)}
 .app[data-bq] .tb.glassbar{left:calc(var(--q-scene-l) + (100% - var(--q-scene-l) - 432px) / 2);bottom:calc(var(--q-stat) + 32px)}   /* manba yozuvi (© OpenStreetMap) ochiq qolsin */
 /* «Buyruq» asboblar qatorining yonida, alohida: qatorning oʻz joyi va sarlavhadagi xizmat nuqtalari oʻzgarmaydi. Panel ochiqligida keraksiz.
    Telefonda (≤ 760 px) asboblar qatori ekrandan chiqib ketadi, u yerda tugma sarlavhada */
