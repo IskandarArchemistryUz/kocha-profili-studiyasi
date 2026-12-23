@@ -14,6 +14,7 @@ import type { Project } from './doc';
 import { apply } from './commands';
 import { spacingIssues, type SpacingPair } from './spacing';
 import { firePairs } from './firedist';
+import { nbrBuildings } from './nbrgap';
 import { bLevels } from './levels';
 import { frame, area, type XY } from './geo';
 import { computePlan } from './plan';
@@ -27,6 +28,13 @@ export interface RepairResult { doc: Project; lowered: number; removed: number; 
 /** spacing-79 qoidasida «mos emas» hisoblanadigan juftlar (norms/rules.ts bilan bir xil tanlov) */
 export function failingSpacing(doc: Project): SpacingPair[] {
   return spacingIssues(doc).pairs.filter(p => p.kind === 'ustma-ust' || (p.kind === 'uzun' && !p.red) || p.kind === 'yakka' || (p.kind === 'uzun-torets' && !p.red) || (p.kind === 'torets' && !p.red && p.d < p.need - 0.5));
+}
+
+/** 23.12: uchastkadan tashqaridagi mavjud binolar bilan ham (Project.nbrs) — qoʻshnining oʻziga tegilmaydi, faqat bizning bino tuzatiladi */
+function failingNbrs(doc: Project): SpacingPair[] {
+  const ex = nbrBuildings(doc); if (!ex.length) return [];
+  const osm = (id: string) => id.startsWith('osm:');
+  return failingSpacing({ ...doc, nbrs: undefined, buildings: [...doc.buildings.filter(b => b.gen), ...ex] }).filter(p => osm(p.a) !== osm(p.b));
 }
 
 /** H ≤ maxH boʻladigan eng koʻp qavat (bLevels boʻyicha: 1-qavat balandligi, stilobat va h.k. hisobga olinadi) */
@@ -66,8 +74,8 @@ export function repairGen(doc0: Project, opts: { grps?: Set<string>; maxIter?: n
     const tm = tallMax(doc.settings.construct ?? 'monolit', ns);
     if (seis && lim?.f != null) for (const b of doc.buildings) { const m = pick([b.id])[0]; if (!m || m.gen?.kind === 'stilobat') continue; const capF = tm != null ? floorsUnder(doc, m, tm) : Math.min(lim.f - (m.z0 ?? 0), lim.h != null ? floorsUnder(doc, m, lim.h) : m.floors); if (m.floors > capF && capF >= 1) { if (setF(m, capF)) changed = true; } }
     // 3) binolar orasi (79-band)
-    for (const p of uz ? failingSpacing(doc) : []) {
-      const c = pick([p.a, p.b]); if (!c.length) { left.push('spacing-79'); continue; }
+    for (const p of uz ? [...failingSpacing(doc), ...failingNbrs(doc)] : []) {
+      const c = pick([p.a, p.b]); if (!c.length) { if (!p.a.startsWith('osm:') && !p.b.startsWith('osm:')) left.push('spacing-79'); continue; }
       if (p.kind === 'ustma-ust' || p.need <= 6.01 || p.d < 6 - 0.05) { const s = c.reduce((a, b) => (areaOf(b) < areaOf(a) ? b : a)); del(s); gone.add(s.id); changed = true; continue; }
       // 10.12: balandrogʻi shu aylanishda allaqachon pasaytirilgan boʻlsa — keyingi aylanishda qayta oʻlchanadi
       // (aks holda pastrogʻi «pasaytirib boʻlmaydi» deb olib tashlanardi — trapetsiyada qarama-qarshi qanot seksiyasi yoʻqolardi)

@@ -56,7 +56,7 @@ export interface Limit {
   cls?: 1 | 2 | 3 | 4 | 5;
   /** 04.11: suv obyekti — turi va toifasi. daryo: 1 katta (> 100 m³/s), 2 oʻrta (5–100), 3 kichik (2–5), 4 juda kichik (< 2);
    *  kanal: 1 ichimlik suvi, 2 sugʻorish / kollektor. Koʻl va suv ombori — toifasiz */
-  suv?: { t: SuvType; q?: 1 | 2 | 3 | 4; /** 22.12 (egasi): usti yopiladi — renderda suv koʻrinmaydi (zonalar oʻzgarmaydi); yoʻq — ochiq */ yopiq?: true; /** suv yuzasi eni, m (faqat oʻq chizigʻi boʻlsa); yoʻq — taxmin, core/pasport.ts */ en?: number };
+  suv?: { t: SuvType; q?: 1 | 2 | 3 | 4; /** 22.12 (egasi): usti yopiladi — renderda suv koʻrinmaydi; 23.12: dahani ham kesmaydi (zonalar oʻzgarmaydi, bino qoʻyilmaydi — LimitZones.yopiq); yoʻq — ochiq */ yopiq?: true; /** suv yuzasi eni, m (faqat oʻq chizigʻi boʻlsa); yoʻq — taxmin, core/pasport.ts */ en?: number };
   /** 04.11: qoʻlda oʻzgartirilgan qirgʻoq boʻyi mintaqasi, m (yoʻq — jadvaldan); suv zonasi — `szz` */
   qir?: number;
   /** 22.12 (UA): qirgʻoq qiyaligi, ° (suv chetidan tasma kengligida oʻrtacha) — Водний кодекс України, ст. 88: > 3° boʻlsa himoya tasmasi ikki barobar; yoʻq — kiritilmagan */
@@ -360,6 +360,9 @@ export interface LimitZones {
   /** 04.11 (egasi, VMQ 1050): ELU muhofaza zonasi — bino qurib boʻlmaydi, lekin kvartaldan kesilmaydi: koʻkalam (maysa), yoʻl, oʻtish mumkin.
    *  15-band «г»: bolalar va sport maydonchalari, garaj, turar joy — taqiq; 17-band «в»: daraxt ekish — egasining yozma roziligi bilan */
   elu: XY[][][];
+  /** 23.12 (egasi): usti yopiladigan suv va qirgʻoq boʻyi mintaqasi — `hard` ichida qoladi (bino yoʻq), lekin ELU zonasi kabi kvartaldan kesilmaydi:
+   *  ustida maysa, yoʻl, oʻtish mumkin. Boshqa qurib boʻlmaydigan obyekt ustiga tushgan qismi ayirilgan (u kesilganicha qoladi) */
+  yopiq: XY[][][];
   /** SMZ (buferlar) — turar joy, maktab, MTM … taqiq (2.17), uchastka bilan kesishgan, hard ayirilgan */
   soft: SoftZone[];
   /** 04.11: suvni muhofaza qilish zonalari (981-son nizom) — SMZ emas: turar joy taqiqlanmaydi, zona rejimi (Suv kodeksi, 125–138-moddalar) koʻrib chiqiladi */
@@ -412,9 +415,9 @@ export function eluKabelM2(doc: Project): number {
 }
 function limitZonesRaw(doc: Project): LimitZones {
   const ls = (doc.limits ?? []).filter(isActive);
-  if (!ls.length || !doc.site) return { hard: [], soft: [], elu: [], water: [], qab: [] };
+  if (!ls.length || !doc.site) return { hard: [], soft: [], elu: [], yopiq: [], water: [], qab: [] };
   const fr = frame(doc.origin), site: Polygon = doc.site.rings.map(r => close(r.map(fr.toLocal)));
-  const hardParts: MultiPolygon[] = [], eluParts: MultiPolygon[] = [], soft: { l: Limit; mp: MultiPolygon; s: Szz }[] = [], water: { l: Limit; mp: MultiPolygon; s: Szz }[] = [], qab: { l: Limit; mp: MultiPolygon; s: Szz }[] = [];
+  const hardParts: MultiPolygon[] = [], eluParts: MultiPolygon[] = [], yopParts: MultiPolygon[] = [], boshqa: MultiPolygon[] = [], soft: { l: Limit; mp: MultiPolygon; s: Szz }[] = [], water: { l: Limit; mp: MultiPolygon; s: Szz }[] = [], qab: { l: Limit; mp: MultiPolygon; s: Szz }[] = [];
   for (const l of ls) {
     if (l.kind === 'elu') {
       if (!l.axis || l.axis.length < 2) continue;
@@ -428,14 +431,16 @@ function limitZonesRaw(doc: Project): LimitZones {
       const line = !l.rings?.length && l.axis && l.axis.length >= 2, pts = line ? l.axis!.map(fr.toLocal) : l.rings?.[0]?.map(fr.toLocal);
       if (!pts || pts.length < (line ? 2 : 3)) continue;
       const { zone, shore } = suvZones(l);
-      if (!line) hardParts.push([[close(pts)]]);
-      if (shore.m > 0) hardParts.push(bufferLocal(pts, shore.m, !line));
+      const suvHard: MultiPolygon[] = [];
+      if (!line) suvHard.push([[close(pts)]]);
+      if (shore.m > 0) suvHard.push(bufferLocal(pts, shore.m, !line));
+      hardParts.push(...suvHard); (l.suv?.yopiq ? yopParts : boshqa).push(...suvHard);
       if (zone.m > shore.m) water.push({ l, mp: bufferLocal(pts, zone.m, !line), s: zone });
       continue;
     }
     if (!l.rings?.length || l.rings[0].length < 3) continue;
     const loc = l.rings[0].map(fr.toLocal), aHa = Math.abs(ringArea(loc)) / 1e4;
-    hardParts.push([[close(loc)]]);
+    hardParts.push([[close(loc)]]); boshqa.push([[close(loc)]]);
     const s = szzOf(l, aHa);
     if (s.m > 0) soft.push({ l, mp: bufferLocal(loc, s.m, true), s });
     if (l.kind === 'qabriston' && !pnUA()) qab.push({ l, mp: bufferLocal(loc, QAB100, true), s });
@@ -466,7 +471,9 @@ function limitZonesRaw(doc: Project): LimitZones {
   }
   let elu: MultiPolygon = [];
   try { elu = eluParts.length ? polygonClipping.intersection(polygonClipping.union(eluParts[0], ...eluParts.slice(1)), site) : []; } catch { elu = []; }
-  return { hard: hard.map(p => p.map(open)), soft: softOut, elu: elu.map(p => p.map(open)), water: waterOut, qab: qabOut };
+  let yop: MultiPolygon = [];
+  if (yopParts.length) { try { yop = polygonClipping.intersection(polygonClipping.union(yopParts[0], ...yopParts.slice(1)), site); if (boshqa.length && yop.length) yop = polygonClipping.difference(yop, ...boshqa); } catch { yop = []; } }
+  return { hard: hard.map(p => p.map(open)), soft: softOut, elu: elu.map(p => p.map(open)), yopiq: yop.map(p => p.map(open)), water: waterOut, qab: qabOut };
 }
 
 /** Yer balansi (ga): umumiy · qurib boʻlmaydigan (cheklov va ELU zonasi) · SMZ · yaroqli (turar joy uchun) */
