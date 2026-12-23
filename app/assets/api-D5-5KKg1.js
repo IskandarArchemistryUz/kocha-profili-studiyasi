@@ -1,0 +1,1 @@
+export{l as toUpload}from"./api-1ng99qDy.js";
