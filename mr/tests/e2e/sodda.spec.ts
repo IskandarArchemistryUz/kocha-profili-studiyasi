@@ -59,6 +59,12 @@ test('Yershunos: izohlar yashirin boʻlsa ham mamlakat va tuman kartasi koʻrina
     for (const t of [izoh, '<b>Baxmal tumani</b><div class="big">+40 %</div>', izoh, izoh + '<div class="big">+40 %</div>']) { q.innerHTML = t; await new Promise(r => setTimeout(r, 0)); o.push(q.classList.contains('sd-iz')); }
     q.remove(); return o;
   })).toEqual([true, false, true, false]);
+  // izoh oʻrniga natija yozilsa (faqat element, matnsiz) — oʻsha qatorning oʻzi ham ochiladi
+  expect(await page.evaluate(async () => {
+    const q = document.createElement('div'), o: boolean[] = [], izoh = 'Xaritadan tuman yoki shaharni tanlang.'; q.className = 't-small'; document.body.appendChild(q);
+    for (const t of [izoh, '<b>1 234 m²</b>', izoh]) { q.innerHTML = t; await new Promise(r => setTimeout(r, 0)); o.push(q.classList.contains('sd-iz')); }
+    q.remove(); return o;
+  })).toEqual([true, false, true]);
 });
 
 test('Master reja: 13 qadamning hammasida eski koʻrinishdagi har boshqaruv joyida, ogohlantirishlar koʻrinadi', async ({ page }) => {

@@ -129,7 +129,7 @@
   function bolakla(r) { BOLAK.forEach(function (b) { if (r.matches(b[0])) bolak(r, b[1], b[2], b[3]); [].forEach.call(r.querySelectorAll(b[0]), function (e) { bolak(e, b[1], b[2], b[3]); }); }); }
 
   /* yangi chizilgan boʻlaklarni belgilash; Koʻchasoz DOM ni joyida yangilab klassni qaytaradi, shuning uchun klass ham kuzatiladi */
-  function belgila(e) { if (!e.classList) return; var v = izohmi(e); if (v === e.classList.contains('sd-iz')) return; e.classList.toggle('sd-iz', v); if (v) quti(e.parentElement); else ochil(e.parentElement); }
+  function belgila(e) { if (!e.classList) return; var v = izohmi(e); if (v === e.classList.contains('sd-iz') || (!v && QUTI.has(e) && faqatIzoh(e))) return; e.classList.toggle('sd-iz', v); if (v) quti(e.parentElement); else ochil(e.parentElement); }
   /* ichida faqat izoh qolgan quti ham yashirinadi; ichi yangilanib, izohdan boshqa narsa kelsa, quti yana ochiladi (Yershunosda tuman kartasi) */
   var QUTI = new WeakSet();
   function faqatIzoh(p) { return [].every.call(p.childNodes, function (c) { return c.nodeType === 8 || (c.nodeType === 3 && !c.nodeValue.trim()) || (c.classList && c.classList.contains('sd-iz')); }); }
@@ -245,7 +245,7 @@
   /* Binokor · Parametrik: «Namuna: …» toʻqqiz marta takrorlanmaydi — bitta sarlavha, qisqa nomlar */
   function namuna() { var g = D.getElementById('ghreset'); if (!g || g.parentElement.querySelector('.sd-nom')) return; var s = D.createElement('span'); s.className = 'sd-nom'; s.textContent = T(['Namunalar', 'Samples', 'Примеры']); g.parentElement.insertBefore(s, g); }
 
-  function bosh() { boqish(D.body); tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); new MutationObserver(function (m) { var t = false; m.forEach(function (x) { if (x.type === 'attributes') { if (x.target.matches(HAM)) belgila(x.target); return; } if (x.type === 'characterData') { yozuv(x.target); return; } [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 3) { yozuv(n); return; } boqish(n); t = t || n.nodeType === 1; }); ochil(x.target); }); if (t) { tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); } }).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); }
+  function bosh() { boqish(D.body); tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); new MutationObserver(function (m) { var t = false; m.forEach(function (x) { if (x.type === 'attributes') { if (x.target.matches(HAM)) belgila(x.target); return; } if (x.type === 'characterData') { yozuv(x.target); return; } [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 3) { yozuv(n); return; } boqish(n); t = t || n.nodeType === 1; }); var h = x.target.closest(HAM); if (h) belgila(h); ochil(x.target); }); if (t) { tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); } }).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); }
   if (D.body) bosh(); else D.addEventListener('DOMContentLoaded', bosh);
   window.SODDA = { ochiq: ochiq, izohmi: izohmi, asl: oz };
 })();
