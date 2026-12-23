@@ -22,6 +22,7 @@ import { Xato, biri, holat, ichida, num, tutilgan, binoNomi, kochaNomi, type Bin
 import type { AmalX, Qulf, Variant } from './tur';
 import type { Baho, Jurnal } from './yadro';
 import { kichik } from './kichik';
+import { OBYEKT_AMAL } from './tur';
 import { zanjir } from './zanjir';
 
 /* ---------- lugʻat ---------- */
@@ -42,7 +43,7 @@ export const AMAL_TURI: Record<string, 'bino' | 'daha' | 'kocha' | 'atrof' | 'yo
   qizildan: 'bino', kocha_profili: 'kocha', kocha_en: 'kocha', kocha_qism: 'kocha', kocha_sur: 'kocha', kocha_ochir: 'kocha', atrof_bino: 'atrof', atrof_yol: 'yol',
 };
 const TUR_NOM = { bino: 'bino', daha: 'daha', kocha: 'koʻcha', atrof: 'atrofdagi bino', yol: 'mavjud yoʻl' } as const;
-export const OBYEKT_AMAL = new Set(['sur', 'bur', 'olcham', 'devor', 'pogona', 'nusxa', 'bol', 'korinish', 'bino_funksiya', 'navbat', 'dek', 'birinchi_balandlik', 'yangi_bino', 'qizildan', 'kocha_en', 'kocha_qism', 'kocha_sur', 'kocha_ochir', 'atrof_bino', 'atrof_yol']);
+export { OBYEKT_AMAL };
 
 export const son = (v: number, d = 1): string => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',').replace('-', '−');
 export const nomlar = (xs: string[], birlik = 'bino'): string => (xs.length <= 4 ? xs.join(', ') : `${xs.length} ta ${birlik}`);
