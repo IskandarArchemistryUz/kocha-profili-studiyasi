@@ -912,7 +912,7 @@
 "${sel.f1} qavat": ["","${sel.f1} fl.","${sel.f1} эт."],
 "Qavat": ["","Floor","Этаж"],
 "Albomda ochish": ["Qavat rejalarida ochish","Open floor plans","Открыть поэтажные планы"],
-"Qoʻlda tahrirlangan reja eskirgan (bino yoki kvartira sozlamalari oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": ["Qoʻlda tahrirlangan reja eskirgan (bino yoki xonadon sozlamalari oʻzgardi) — avtomatik yaratilgan reja koʻrsatilmoqda.","The manually edited plan is outdated (building or apartment settings changed) — showing the auto-generated plan.","Вручную отредактированный план устарел (изменились параметры здания или квартир) — показан автоматически созданный план."],
+"Qoʻlda tahrirlangan reja eskirgan (bino, kvartira sozlamalari yoki zina-lift joyi oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": ["Qoʻlda tahrirlangan reja eskirgan (bino, xonadon sozlamalari yoki zina-lift joyi oʻzgardi) — avtomatik yaratilgan reja koʻrsatilmoqda.","The manually edited plan is outdated (the building, the apartment settings or the stair-elevator position changed) — showing the auto-generated plan.","Вручную отредактированный план устарел (изменились здание, параметры квартир или место лестницы и лифтов) — показан автоматически созданный план."],
 "Tahrirni oʻchirish": ["","Discard edits","Удалить правки"],
 "Reja qoʻlda tahrirlangan": ["","Plan edited manually","План отредактирован вручную"],
 "3D da kvartiralar": ["3D da xonadonlar","Apartments in 3D","Квартиры в 3D"],

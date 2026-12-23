@@ -911,7 +911,7 @@
 "${sel.f1} qavat": "${sel.f1} niv.",
 "Qavat": "Niveau",
 "Albomda ochish": "Ouvrir les plans d'étage",
-"Qoʻlda tahrirlangan reja eskirgan (bino yoki kvartira sozlamalari oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": "Le plan modifié manuellement est obsolète (paramètres du bâtiment ou des logements modifiés) — affichage du plan généré automatiquement.",
+"Qoʻlda tahrirlangan reja eskirgan (bino, kvartira sozlamalari yoki zina-lift joyi oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": "Le plan modifié manuellement est obsolète (bâtiment, paramètres des logements ou position de l'escalier et des ascenseurs modifiés) — affichage du plan généré automatiquement.",
 "Tahrirni oʻchirish": "Abandonner les modifications",
 "Reja qoʻlda tahrirlangan": "Plan modifié manuellement",
 "3D da kvartiralar": "Logements en 3D",

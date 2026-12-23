@@ -115,7 +115,7 @@ export interface Building {
   planEdit?: PlanEdit;
 }
 export type PlanRoomKind = 'texnik' | 'ombor' | 'savdo' | 'velo' | 'zal' | 'tozalash';
-export interface PlanEdit { key: string; apts: { ring: LngLat[]; rooms: number; /** ichki reja sozlamalari (V2) */ inner?: { flip?: boolean; dK?: number; master?: boolean; slide?: boolean; mv?: [number, number, number, number, number][]; dr?: [number, number, number, number, number][]; rk?: [number, string][] } }[]; rooms: { ring: LngLat[]; kind: PlanRoomKind }[] }
+export interface PlanEdit { key: string; apts: { ring: LngLat[]; rooms: number; /** ichki reja sozlamalari (V2) */ inner?: { flip?: boolean; dK?: number; master?: boolean; slide?: boolean; mv?: [number, number, number, number, number][]; dr?: [number, number, number, number, number][]; rk?: [number, string][] } }[]; rooms: { ring: LngLat[]; kind: PlanRoomKind }[]; /** 23.12: tahrir chizilgan zina-lift yadrosi (core/apartments planEditOf): k — amal qiladigan shartlar kaliti, plan — kvartirasiz reja, o markazli mahalliy metrda */ core?: { k: string; o: LngLat; plan: Record<string, unknown> } }
 const ROOM_KINDS: PlanRoomKind[] = ['texnik', 'ombor', 'savdo', 'velo', 'zal', 'tozalash'];
 function cleanInner(v: any): PlanEdit['apts'][number]['inner'] | null {
   if (!v || typeof v !== 'object') return null;
@@ -129,10 +129,25 @@ function cleanInner(v: any): PlanEdit['apts'][number]['inner'] | null {
   if (Array.isArray(v.rk)) { const RK = ['umumiy', 'xona', 'oshxona', 'yotoq', 'master', 'prixojaya', 'xoll', 'sanuzel', 'vanna', 'hx', 'garderob', 'kir']; const rk = v.rk.filter((m: any) => Array.isArray(m) && Number.isFinite(m[0]) && RK.includes(m[1])).slice(0, 24).map((m: any) => [Math.round(m[0]), m[1]] as [number, string]); if (rk.length) o.rk = rk; }
   return Object.keys(o).length ? o : null;
 }
+const okRing = (r: unknown): r is LngLat[] => Array.isArray(r) && r.length >= 3 && r.every((p: any) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+/** Tahrir yadrosi: faqat sonlar, mantiqiy qiymatlar va belgilashsiz qisqa matnlar; zina, lift, yoʻlak halqalari shart */
+function cleanCore(v: any): PlanEdit['core'] | null {
+  if (!v || typeof v.k !== 'string' || !Array.isArray(v.o) || !Number.isFinite(v.o[0]) || !Number.isFinite(v.o[1]) || !v.plan || typeof v.plan !== 'object') return null;
+  let n = 0;
+  const cp = (x: any): any => {
+    if (++n > 20000) throw new Error('yadro yozuvi juda katta');
+    if (typeof x === 'string') return x.replace(/[<>&"'`]/g, '').slice(0, 200);
+    if (Array.isArray(x)) return x.map(cp);
+    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).filter(([k]) => /^[a-zA-Z0-9]{1,24}$/.test(k)).map(([k, y]) => [k, cp(y)]));
+    return x;
+  };
+  const rings = (q: any) => Array.isArray(q) && q.every(okRing), core = (q: any) => q && rings(q.stairs) && rings(q.lifts) && rings(q.mop);
+  try { const p = cp(v.plan); return core(p) && rings(p.rest) && rings(p.fireWalls) && Array.isArray(p.sections) && p.sections.every(core) ? { k: v.k, o: [v.o[0], v.o[1]], plan: p } : null; } catch { return null; }
+}
 function cleanPlanEdit(v: any): PlanEdit | null {
   if (!v || typeof v.key !== 'string' || !Array.isArray(v.apts) || !Array.isArray(v.rooms)) return null;
-  const ok = (r: unknown): r is LngLat[] => Array.isArray(r) && r.length >= 3 && r.every((p: any) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
-  return { key: v.key, apts: v.apts.filter((a: any) => a && ok(a.ring) && Number.isFinite(a.rooms)).map((a: any) => ({ ring: a.ring.map((p: any) => [p[0], p[1]] as LngLat), rooms: Math.max(1, Math.min(6, Math.round(a.rooms))), ...(cleanInner(a.inner) ? { inner: cleanInner(a.inner)! } : {}) })), rooms: v.rooms.filter((q: any) => q && ok(q.ring) && ROOM_KINDS.includes(q.kind)).map((q: any) => ({ ring: q.ring.map((p: any) => [p[0], p[1]] as LngLat), kind: q.kind })) };
+  const ok = okRing, core = cleanCore(v.core);
+  return { key: v.key, apts: v.apts.filter((a: any) => a && ok(a.ring) && Number.isFinite(a.rooms)).map((a: any) => ({ ring: a.ring.map((p: any) => [p[0], p[1]] as LngLat), rooms: Math.max(1, Math.min(6, Math.round(a.rooms))), ...(cleanInner(a.inner) ? { inner: cleanInner(a.inner)! } : {}) })), rooms: v.rooms.filter((q: any) => q && ok(q.ring) && ROOM_KINDS.includes(q.kind)).map((q: any) => ({ ring: q.ring.map((p: any) => [p[0], p[1]] as LngLat), kind: q.kind })), ...(core ? { core } : {}) };
 }
 export type Shade = 'avto' | 'gorizontal' | 'vertikal' | 'panjara';
 

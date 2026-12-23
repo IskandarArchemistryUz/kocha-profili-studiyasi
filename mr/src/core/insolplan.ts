@@ -1,7 +1,7 @@
 /**
  * Qavat rejasida insolyatsiya (dizayn V5): har kvartira — 94–95-band holati, har deraza — uzluksiz quyosh soati.
  * Deraza soatlari «Kvartiralar» qadamidagi hisobdan (windowSun) olinadi; reja tahrir qilinsa ham derazalar (fasad modullari)
- * oʻzgarmaydi — yangi kvartira chegaralari boʻyicha qayta baholanadi.
+ * oʻzgarmaydi — yangi kvartira chegaralari boʻyicha qayta baholanadi. Variantda derazalar boshqa boʻlinadi — matchMods.
  * Yashash xonalari — kvartiraning eng yaxshi yoʻnalishdagi derazalari (evaluateApts bilan bir xil «optimistik» sxema).
  */
 import type { Module } from './apartments';
@@ -31,4 +31,13 @@ export function floorInsol(P: RulePlan, mods: Module[], hours: (m: number) => nu
     return { i, rooms: a.rooms, need: nd, ok, best, status, living, north };
   });
   return { apts, ok: apts.filter(a => a.status === 'ok').length, total: apts.filter(a => a.status !== 'na').length };
+}
+
+/** 23.12: hisob qilingan reja (from) va variant (to) derazalari bir devorda boshqa-boshqa boʻlingan — har derazaga shu devorning eng yaqin
+ *  hisoblangan derazasi (raqami; yoʻq boʻlsa −1). Farq yarim moduldan oshmaydi, qayta hisob shart emas */
+export function matchMods(to: Module[], from: Module[]): number[] {
+  if (to === from) return to.map((_, i) => i);
+  return to.map(t => { let b = -1, bd = 3.5;
+    from.forEach((q, i) => { if (q.blind || Math.abs((q.az - t.az + 540) % 360 - 180) > 2) return; const d = Math.hypot(q.p[0] - t.p[0], q.p[1] - t.p[1]); if (d < bd) { bd = d; b = i; } });
+    return b; });
 }

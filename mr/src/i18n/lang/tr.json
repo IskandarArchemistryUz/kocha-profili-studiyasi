@@ -911,7 +911,7 @@
 "${sel.f1} qavat": "${sel.f1} kat",
 "Qavat": "Kat",
 "Albomda ochish": "Kat planlarını aç",
-"Qoʻlda tahrirlangan reja eskirgan (bino yoki kvartira sozlamalari oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": "Elle düzenlenen plan güncel değil (bina veya daire ayarları değişti) — otomatik oluşturulan plan gösteriliyor.",
+"Qoʻlda tahrirlangan reja eskirgan (bino, kvartira sozlamalari yoki zina-lift joyi oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": "Elle düzenlenen plan güncel değil (bina, daire ayarları veya merdiven ve asansörün yeri değişti) — otomatik oluşturulan plan gösteriliyor.",
 "Tahrirni oʻchirish": "Düzenlemeleri at",
 "Reja qoʻlda tahrirlangan": "Plan elle düzenlendi",
 "3D da kvartiralar": "3D'de daireler",

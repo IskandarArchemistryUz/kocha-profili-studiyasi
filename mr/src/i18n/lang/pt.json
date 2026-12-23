@@ -911,7 +911,7 @@
 "${sel.f1} qavat": "${sel.f1} pav.",
 "Qavat": "Pavimento",
 "Albomda ochish": "Abrir plantas dos pavimentos",
-"Qoʻlda tahrirlangan reja eskirgan (bino yoki kvartira sozlamalari oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": "A planta editada manualmente está desatualizada (as configurações do edifício ou das unidades mudaram) — exibindo a planta gerada automaticamente.",
+"Qoʻlda tahrirlangan reja eskirgan (bino, kvartira sozlamalari yoki zina-lift joyi oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": "A planta editada manualmente está desatualizada (mudaram o edifício, as configurações das unidades ou a posição da escada e dos elevadores) — exibindo a planta gerada automaticamente.",
 "Tahrirni oʻchirish": "Descartar edições",
 "Reja qoʻlda tahrirlangan": "Planta editada manualmente",
 "3D da kvartiralar": "Unidades em 3D",

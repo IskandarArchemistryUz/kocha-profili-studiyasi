@@ -911,7 +911,7 @@
 "${sel.f1} qavat": "${sel.f1} пов.",
 "Qavat": "Поверх",
 "Albomda ochish": "Відкрити поверхові плани",
-"Qoʻlda tahrirlangan reja eskirgan (bino yoki kvartira sozlamalari oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": "Вручну відредагований план застарів (змінилися параметри будівлі або квартир) — показано автоматично створений план.",
+"Qoʻlda tahrirlangan reja eskirgan (bino, kvartira sozlamalari yoki zina-lift joyi oʻzgardi) — generatsiya qilingan reja koʻrsatilmoqda.": "Вручну відредагований план застарів (змінилися будівля, параметри квартир або місце сходів і ліфтів) — показано автоматично створений план.",
 "Tahrirni oʻchirish": "Скасувати зміни",
 "Reja qoʻlda tahrirlangan": "План відредаговано вручну",
 "3D da kvartiralar": "Квартири в 3D",
