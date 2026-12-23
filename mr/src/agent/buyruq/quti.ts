@@ -31,6 +31,8 @@ export interface QutiUy {
   /** Ekranning oʻng va yuqori tomoni yerda qayoqqa toʻgʻri keladi: «oʻngga sur» uchun */
   oqlar(p: XY): Qulf['ekran'];
   korsat(doc: Project | null, where: Result['where'] | null, yaqin?: boolean): void;
+  /** Fasad va tom — pullik qadam sharti (muharrirda); `true` — darhol qoʻllash mumkin */
+  ruxsat(amallar: AmalX[]): true | Promise<boolean>;
   qabul(t: Project, nom: string): Project | null;
   bekor(): void;
   /** Obyekt boshqa xizmatda ham tahrirlansa (koʻcha — Koʻchasozda): tayyor buyruqlar oldidagi tugma; id — xizmat (data-svc), och — oyna shu nuqtadan ochiladi */
@@ -212,8 +214,16 @@ export class ObyektQuti {
   private get tayyormi(): boolean { return !!this.T?.aynan && (!this.hisob || this.toliqmi); }
   private get t(): TaklifX | null { const T = this.T; return T ? (T.tur === 'mos' && T.mos ? T.mos : T.aynan) : null; }
   private tanla(tur: 'aynan' | 'mos'): void { const T = this.T; if (!T || (tur === 'mos' && !T.mosDoc)) return; T.tegdi = true; if (T.tur === tur) return; T.tur = tur; T.doc = tur === 'mos' ? T.mosDoc! : T.aynanDoc; this.belgi = null; this.sahna(); this.pastChiz(); }
+  /** Pullik qadam oynasi ochiq: ikkinchi bosish kutadi */
+  private ruxsatda = false;
   private qolla(): void {
-    const T = this.T, x = this.t, f = this.f, u = this.u; if (!T || !x || !f || !u || !this.tayyormi) return; const matn = this.xulosa(x.jurnal.xulosa).join('; '), aytilgan = this.B.map(b => b.matn).join('; '), eskiId = new Set(this.uy.doc().buildings.map(b => b.id)); this.uzil();
+    const T = this.T, x = this.t; if (!T || !x || !this.tayyormi || this.ruxsatda) return;
+    const r = this.uy.ruxsat(this.B.flatMap(b => b.amallar));
+    if (r === true) return this.qoy(T, x);
+    this.ruxsatda = true; void r.then(ok => { this.ruxsatda = false; if (ok && this.T === T && this.t === x) this.qoy(T, x); });
+  }
+  private qoy(T: Taklif, x: TaklifX): void {
+    const f = this.f, u = this.u; if (!f || !u) return; const matn = this.xulosa(x.jurnal.xulosa).join('; '), aytilgan = this.B.map(b => b.matn).join('; '), eskiId = new Set(this.uy.doc().buildings.map(b => b.id)); this.uzil();
     this.uy.korsat(null, null); this.ozim = true; let doc: Project | null = null; try { doc = this.uy.qabul(T.doc, `${nomla(f.nom)}: ${matn}`.slice(0, 90)); } finally { this.ozim = false; }
     if (!doc) { this.uy.korsat(T.doc, null); return; } this.d.suhbat.push(`${f.nom}: ${aytilgan} → qabul qilindi`); this.B = []; this.T = null; this.yoki = []; this.gap = null; this.belgi = null; this.qoyildi = { doc, matn };
     // boʻlingan yoki qayta qurilgan bino: ushlangani yoʻqolsa, oʻrniga chiqqanlari ushlanadi

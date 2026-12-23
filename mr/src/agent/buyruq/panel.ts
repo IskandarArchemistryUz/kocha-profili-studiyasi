@@ -29,6 +29,8 @@ export interface BuyruqHost {
   manba: Manba;
   /** «oʻngga», «yuqoriga» — shu nuqtada sahnadagi qaysi yoʻnalish */
   oqlar(p: XY): Qulf['ekran'];
+  /** Fasad va tom — pullik qadam sharti (muharrirda); `true` — darhol qoʻllash mumkin */
+  ruxsat(amallar: AmalX[]): true | Promise<boolean>;
   /** qabul: shu eskizga (bitta qadam, Ctrl+Z) yoki yangi eskizga; yangi hujjat qaytadi */
   qabul(t: Project, yangiEskiz: boolean, nom: string): Project | null;
   eskizJoyi(): boolean;
@@ -259,8 +261,16 @@ export class BuyruqPanel {
         h('button', { class: 'btn btn-ghost', id: 'bqRad', type: 'button', onclick: () => { this.yop('Rad etildi'); this.kirishQayt(); } }, 'Rad etish')));
     this.tugma(); if (!this.o.eskizJoyi()) (t.el.querySelector('#bqEskiz') as HTMLButtonElement).disabled = true;
   }
+  /** Pullik qadam oynasi ochiq: ikkinchi bosish kutadi */
+  private ruxsatda = false;
   private qabul(yangi: boolean): void {
-    const t = this.t, x = this.x; if (!t || !x || this.band) return; const nom = `${t.nom ? `${nomla(t.nom)}: ` : ''}${this.aytib(t.amallar)}`; this.t = null; this.pillChiz(); this.o.korsat(null, null);
+    const t = this.t, x = this.x; if (!t || !x || this.band || this.ruxsatda) return;
+    const r = this.o.ruxsat(t.amallar);
+    if (r === true) return this.qoy(t, x, yangi);
+    this.ruxsatda = true; void r.then(ok => { this.ruxsatda = false; if (ok && this.t === t && this.x === x) this.qoy(t, x, yangi); });
+  }
+  private qoy(t: Holati, x: TaklifX, yangi: boolean): void {
+    const nom = `${t.nom ? `${nomla(t.nom)}: ` : ''}${this.aytib(t.amallar)}`; this.t = null; this.pillChiz(); this.o.korsat(null, null);
     const doc = this.o.qabul(x.doc, yangi, nom.length > 60 ? `${nom.slice(0, 57)}…` : nom); if (!doc) { this.t = t; this.sahna(); return; }
     this.suhbat.push(`${t.matn} → qabul qilindi: ${JSON.stringify(t.amallar)}`);
     const el = h('div', { class: 'ag-note' }, h('b', {}, yangi ? 'Yangi eskizga qoʻyildi' : 'Qoʻllandi'), `${nom}${t.tur === 'mos' ? '. Meʼyorga moslangan variant.' : ''}`, h('button', { class: 'btn btn-sm', type: 'button', onclick: () => this.o.bekor() }, 'Bekor qilish'));

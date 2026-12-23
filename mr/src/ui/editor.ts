@@ -246,7 +246,7 @@ import { AgentPanel, agentIntro, agentSeen, markAgentSeen, type Quick } from '..
 import { agentConfig, agentApi } from '../agent/api';
 import { mrTools, type MrHost } from '../agent/tools-mr';
 import { BuyruqPanel } from '../agent/buyruq/panel';   // 22.12: buyruq satri
-import type { Qulf } from '../agent/buyruq/tur';
+import type { AmalX, Qulf } from '../agent/buyruq/tur';
 import { Dvigatel } from '../agent/buyruq/dvigatel';
 import { eskizgaQoy, eskizJoyi, ulash } from '../agent/buyruq/qabul';
 import { Kontur, binoShakl, shakl } from '../agent/buyruq/kontur';   // 22.12: obyektni bosib turib buyruq berish
@@ -788,7 +788,7 @@ export class Editor {
         tozala: () => { this.sel = null; this.selStreet = null; this.selBlock = null; this.scene.select(null); this.scene.selectStreet(null); this.scene.selectBlock(null); this.setMarked([], []); this.renderAll(); },
         obyekt: () => this.tanlanganObyekt(), tanla: u => this.obyektTanla(u), manba: this.manba, oqlar: p => this.ekranOqlari(p),
         qabul: (t, yangi, nom) => { let ok = false; this.korinishEsla(t); this.run(() => { this.store.replace(eskizgaQoy(this.store.doc, t, yangi, this.eskizKpi(), nom), tf('Buyruq: ${n}', { n: nom })); ok = true; }); if (ok && yangi) this.eskCards.toggle(true); return ok ? this.buyruqHujjat() : null; },
-        eskizJoyi: () => eskizJoyi(this.store.doc), bekor: () => this.store.undo(),
+        ruxsat: a => this.buyruqRuxsat(a), eskizJoyi: () => eskizJoyi(this.store.doc), bekor: () => this.store.undo(),
         stage: this.el.stage,
         onClose: () => { this.buyruqBosiq(false); this.el.stage.parentElement?.removeAttribute('data-bq'); },
       }, this.dvigatel());
@@ -879,6 +879,7 @@ export class Editor {
       sur: (x, y, dx, dy) => { const b = this.el.scene.getBoundingClientRect(); this.scene.surEkran(x + b.left, y + b.top, dx, dy); },
       oqlar: p => this.ekranOqlari(p),
       korsat: (doc, where, yaqin = false) => this.taklifKor(doc, where, yaqin),
+      ruxsat: a => this.buyruqRuxsat(a),
       qabul: (t, nom) => { let ok = false; this.korinishEsla(t); this.run(() => { this.store.replace(eskizgaQoy(this.store.doc, t, false, this.eskizKpi(), nom), tf('Buyruq: ${n}', { n: nom })); ok = true; }); return ok ? this.buyruqHujjat() : null; },
       xizmat: u => this.ksXizmat(u),
       bekor: () => this.store.undo(), toliq: x => { this.buyruqToggle(true); this.buyruq!.ol(x); }, yopildi: () => undefined,
@@ -2296,6 +2297,19 @@ export class Editor {
   private siteHa(): number { const r = this.store.doc.site?.rings[0]; return r ? ringAreaM2(r) / 1e4 : 0; }
   /** 7–12-qadamlar: katta uchastka loyihasi ochilganmi (1–6 — doim) */
   private siteStepOk(s: StepDef): boolean { return s.n < PAID_STEP_FROM || siteOk(this.store.doc.id, this.siteHa()); }
+  /**
+   * Buyruq bilan fasad va tom ham «Fasad va tom» qadamining sharti bilan yoziladi (go dagi qoida): katta uchastkada «Loyihani ochish»,
+   * kirmaganga — kirish. `true` — toʻsiq yoʻq. Taklifni koʻrish bepul: shart qabulda soʻraladi.
+   */
+  private buyruqRuxsat(amallar: AmalX[]): true | Promise<boolean> {
+    if (!amallar.some(a => a.amal === 'korinish' || a.amal === 'tom')) return true;
+    const s = STEPS.find(x => x.id === 'fasad')!;
+    if (this.siteStepOk(s) && !needsLogin(s.id)) return true;
+    return (async () => {
+      if (!this.siteStepOk(s) && !await siteGate(this.store.doc.id, this.siteHa())) return false;
+      return !needsLogin(s.id) || ensureLogin(s.id, tf('«${t}» va keyingi qadamlarda ishlash uchun kiring. Hisob bepul.', { t: tr(s.title) }));
+    })();
+  }
 
 
   /* ===== 10-qadam: Muhandislik tayyorlash — vertikal rejalashtirish (01.12; core/grading.ts, core/gradeplan.ts) ===== */
