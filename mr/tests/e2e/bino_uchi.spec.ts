@@ -93,3 +93,10 @@ test('chok surilgach oʻzgargan guruhning garaji talabga yetadi, soni xabarda ay
   const jami = (gs: Garaj[]): string => String(gs.reduce((t, g) => t + g.sigim, 0)), matn = (await page.locator('.toast[role=status]').innerText()).replace(/(\d)\s(?=\d{3})/g, '$1');
   expect(jami(g1)).not.toBe(jami(g0)); expect(matn).toContain(`avtoturargoh joylari: ${jami(g0)} → ${jami(g1)}`);
 });
+
+// 23.12 (egasi: «bitta seksiyada ikkita kvartira oʻzini oqlamaydi»): liftli 12 × 12,5 m li minoraga xonadon joylanmaydi, 8-qadamda sababi yozilgan
+test('kichik liftli minora: xonadon joylanmaydi va sababi aytiladi, yonidagi blok rejasi joyida', async ({ page }) => {
+  await ochish(page, 9, [R(0, 0, 30, 15), R(60, 0, 72, 12.5)]);
+  const note = page.locator('#aptFew'); await expect(note).toContainText('1 ta'); await expect(note).toContainText('12,5 × 12,0 m'); await expect(note).toContainText('kamida 3 ta xonadon');
+  expect(await soni(page)).toBeGreaterThan(3); await note.scrollIntoViewIfNeeded(); await rasm(page, 'kichik_minora');
+});
