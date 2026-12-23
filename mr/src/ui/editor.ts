@@ -173,6 +173,7 @@ import { PV2, k0, pvNeed, withPvMin } from '../core/quyosh';
 import { winDef, END_LOOKS, type Win, type Bal } from '../core/facade';
 import { blankAt, blankEnds, endStates, type EndState } from '../core/ends';
 import { ctxUseOf, nbrsOf, sameNbrs } from '../core/nbrs';
+import { nbrSetbacks } from '../core/nbrgap';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
@@ -4300,7 +4301,9 @@ export class Editor {
     const out: Obstacle3[] = this.scene.inSite.filter(x => keep.has(x.id)).map(x => ({ ring: x.rings[0], h: x.h }));
     for (const b of doc.buildings) { if (b.gen?.grp === grp || gone.has(b.id)) continue; out.push({ ring: b.footprint.map(fr.toLocal), h: bLevels(doc.settings, b).top }); }
     // 04.11 (egasi): ELU muhofaza zonasi kvartalda qoladi (koʻkalam, yoʻl), lekin bino qoʻyilmaydi — VMQ 1050, 15 «ж»
-    if (doc.limits?.length) for (const p of limitZones(doc).elu) out.push({ ring: p[0], h: 0, gap: 0 });
+    if (doc.limits?.length) { const z = limitZones(doc); for (const p of [...z.elu, ...z.yopiq]) out.push({ ring: p[0], h: 0, gap: 0 }); }   // 23.12: usti yopilgan suv ham
+    // 23.12: uchastkadan tashqaridagi mavjud binolar — ≥ 6 m; balandlikka bogʻliq masofa chekinishda (nbrSetbacks) va meʼyorga moslashda (normfix)
+    if (this.genNorms() === 'UZ') { const ins = new Set(this.scene.inSite.map(x => x.id)); for (const n of doc.nbrs ?? []) if (!ins.has(n.id)) out.push({ ring: n.ring.map(fr.toLocal), h: 0 }); }
     return out;
   }
 
@@ -4603,7 +4606,7 @@ export class Editor {
       if (had && !built(r)) { const ua = usableOf(R0, dz(b.use)); r.notes.unshift(tf('Turar joy uchun yaroqli maydon ${u} ga — qolgan ${s} ga SMZ ichida (SanQvaN 0103-25, 12-band); yaroqli qismga chekinishlardan keyin seksiya sigʻmadi', { u: fmt(ua.usable / 1e4, 2), s: fmt(Math.max(0, ua.total - ua.usable) / 1e4, 2) })); } }
     if (skip?.(secSig(r.sections))) return -1;
     if (slit.n) r.notes.push(tf('Daha chegarasidagi ${n} ta tor tirqish (ichki servis yoʻli, eni < 10 m) generatsiya uchun yopildi — ${a} m² (TALQIN)', { n: slit.n, a: Math.round(slit.area) }));
-    this.genNotes = asb ? [this.autoSbNote(asb), ...r.notes] : r.notes; this.genFar = r.far ?? null; this.notesGrp = b.parcelId ?? lab.id;
+    this.genNotes = asb ? [...[this.autoSbNote(asb)].filter(Boolean), ...r.notes] : r.notes; this.genFar = r.far ?? null; this.notesGrp = b.parcelId ?? lab.id;
     if (this.genAllNotes) this.genAllNotes.push(...this.genNotes.map(n => `${name}: ${n}`));   // 04.12 (sinov 25): «Hamma dahalarga» — har daha nomi bilan
     const use: Use = b.use;
     const grp = b.parcelId ?? lab.id, drop = staleGen(this.store.doc, grp, b.rings[0], r.sections.map(x => x.ring));
@@ -4671,13 +4674,21 @@ export class Editor {
     const e = this.edgeInfo(i, g); if (!e) return null;
     return insetVar(e.ring, e.kinds.map(k => (k === 'kocha' ? g.ugStreet ?? UG_STREET : g.ugSide ?? UG_SIDE)));
   }
-  private autoSb(i: number, g: GenParams, edgeH?: (number | null)[]): { ring: XY[] | null; d: number[]; kinds: EdgeKind[]; H: number; dMin: number; dMax: number; hw?: AutoSetback; andoza?: boolean; /** 11.11: xalqaro toʻplam (norms/sets) */ intl?: boolean; /** 19.12.2026: DBN */ ua?: boolean; /** 05.11: har qirra balandligi (2-oʻtish) */ hs?: number[] } | null {
-    if (!g.setbackAuto || LOW_T.includes(g.typology)) return null;
+  private autoSb(i: number, g: GenParams, edgeH?: (number | null)[]): { ring: XY[] | null; d: number[]; kinds: EdgeKind[]; H: number; dMin: number; dMax: number; hw?: AutoSetback; andoza?: boolean; /** 11.11: xalqaro toʻplam (norms/sets) */ intl?: boolean; /** 19.12.2026: DBN */ ua?: boolean; /** 05.11: har qirra balandligi (2-oʻtish) */ hs?: number[]; /** 23.12: qoʻshni bino sababli oshgan qirralar */ nb?: boolean[]; /** chekinish qoʻlda berilgan, faqat nb qirralari oshgan */ qol?: true } | null {
+    if (LOW_T.includes(g.typology) || (!g.setbackAuto && !(this.genNorms() === 'UZ' && this.store.doc.nbrs?.length))) return null;
     const b = this.plan().blocks[i], e = this.edgeInfo(i, g); if (!b || !e) return null;
     const doc = this.store.doc, { ring, streets, kinds } = e;
     const F = g.typology === 'minora' ? (g.towerF ?? g.maxF) : g.maxF, H = bLevels(doc.settings, { floors: F, nonRes: g.nonRes ?? 0 }).top;
     // 05.11 (egasi): 2-oʻtish — har qirrada shu qirraga qaragan seksiyalarning haqiqiy balandligi (core/setback.edgeHeights); qaragan seksiya yoʻq — umumiy H
     const Hk = (k: number) => edgeH?.[k] ?? H;
+    // 23.12 (egasi: «yonidagi qoʻshni obyektga ham yaqin qilib qurib qoʻyyapti»): chegara ortidagi mavjud binogacha 2-jadval masofasi (core/nbrgap)
+    const nb = this.genNorms() === 'UZ' && doc.nbrs?.length && sb79Applies(b.use, F) ? nbrSetbacks(ring, doc.nbrs.map(n => ({ ring: n.ring.map(frame(doc.origin).toLocal), h: n.h, t: n.t })), Hk, { half: doc.settings.recon || g.insol !== false, seis8: (doc.settings.seismic ?? 0) >= 8, nuqta: g.typology === 'minora' }) : null;
+    // chekinish qoʻlda berilgan boʻlsa ham: qoʻshni bino roʻparasidagi qirralar meʼyorgacha suriladi, qolganlari — qoʻldagi qiymat
+    if (!g.setbackAuto) {
+      if (!nb || (!edgeH && !nb.some(v => v > g.setback))) return null;
+      const d = nb.map(v => Math.max(v, g.setback));
+      return { ring: insetVar(ring, d), d, kinds, H, dMin: Math.min(...d), dMax: Math.max(...d), qol: true, nb: nb.map(v => v > g.setback), ...(edgeH ? { hs: ring.map((_, k) => Hk(k)) } : {}) };
+    }
     // 05.11 (egasi: «nega chekinish barcha turdagi binolar uchun bir xil?»): 79-band — «Уч ва ундан юқори кўп қаватли турар жой бинолари ва
     // барча ётоқ ўринлари мавжуд бўлган бинолар орасидаги масофалар» — 2-jadval faqat 3+ qavatli turar joy va yotoq oʻrinli binolarga.
     // Ofis, savdo, maʼmuriy va boshqa noturar — 2-jadval chekinishi yoʻq: qoʻlda berilgan chekinish (ANDOZA)
@@ -4696,8 +4707,8 @@ export class Editor {
     const d = ring.map((p, k) => { const q = ring[(k + 1) % ring.length], s0 = scEdge(k);
       // xalqaro toʻplamda kiritilgan shart andoza (ADG) oʻrniga; Oʻzbekistonda ShNQ talabi bilan kattasi
       const n = intl && s0 !== undefined ? 0 : boundaryNeed(kinds[k], Hk(k), true, azOf([q[0] - p[0], q[1] - p[1]]), set, ua ? edgeMain(p, q, streets) ?? true : undefined);
-      return Math.round(Math.max(n, s0 ?? 0, intl && kinds[k] === 'kocha' && s0 === undefined ? g.setback : 0, kinds[k] === 'kocha' && hw ? hw.d : 0) * 10) / 10; });
-    return { ring: insetVar(ring, d), d, kinds, H, dMin: Math.min(...d), dMax: Math.max(...d), hw, ...(edgeH ? { hs: ring.map((_, k) => Hk(k)) } : {}), ...(intl ? { intl: true } : {}), ...(ua ? { ua: true } : {}) };
+      return Math.round(Math.max(n, nb?.[k] ?? 0, s0 ?? 0, intl && kinds[k] === 'kocha' && s0 === undefined ? g.setback : 0, kinds[k] === 'kocha' && hw ? hw.d : 0) * 10) / 10; });
+    return { ring: insetVar(ring, d), d, kinds, H, dMin: Math.min(...d), dMax: Math.max(...d), hw, ...(edgeH ? { hs: ring.map((_, k) => Hk(k)) } : {}), ...(nb?.some((v, k) => v > 0 && d[k] <= v + 0.05) ? { nb: nb.map((v, k) => v > 0 && d[k] <= v + 0.05) } : {}), ...(intl ? { intl: true } : {}), ...(ua ? { ua: true } : {}) };
   }
   /** 12.11 (uchastka shartlari): balandlik chegarasi — qavatlar soni kamayadi; binolar orasi — generator qator oraligʻi */
   private siteCondGen(g: GenParams): GenParams {
@@ -4710,7 +4721,7 @@ export class Editor {
     return r;
   }
   private autoSbNote(a: NonNullable<ReturnType<Editor['autoSb']>>): string {
-    const ks = a.kinds.map((k, i) => ({ k, d: a.d[i] })), kc = ks.filter(x => x.k === 'kocha'), qs = ks.filter(x => x.k === 'qoshni');
+    const ks0 = a.kinds.map((k, i) => ({ k, d: a.d[i], nb: !!a.nb?.[i] })), ks = ks0.filter(x => !x.nb), ns = ks0.filter(x => x.nb), kc = ks.filter(x => x.k === 'kocha'), qs = ks.filter(x => x.k === 'qoshni');
     const rng = (xs: { d: number }[]) => { const lo = Math.min(...xs.map(x => x.d)), hi = Math.max(...xs.map(x => x.d)); return lo === hi ? fmt(lo, lo % 1 ? 1 : 0) : `${fmt(lo, lo % 1 ? 1 : 0)}–${fmt(hi, hi % 1 ? 1 : 0)}`; };
     if (a.andoza && this.genNorms() === 'UA') return tf('Chekinish ${d} m — ANDOZA; DBN 6.1.17 koʻp kvartirali uylarga tegishli', { d: fmt(a.dMin, a.dMin % 1 ? 1 : 0) });
     if (a.ua) return [tf('Chekinish (ДБН Б.2.2-12:2019): H = ${h} m', { h: fmt(a.H, 1) }),
@@ -4720,10 +4731,12 @@ export class Editor {
     if (a.intl) return [tf('Chekinish (xalqaro andoza): H = ${h} m', { h: fmt(a.H, 1) }),
       ...(kc.length ? [tf('koʻcha tomoni ${d} m (qoʻlda — mahalliy zonalash sharti)', { d: rng(kc) })] : []),
       ...(qs.length ? [tf('qoʻshni tomoni ${d} m (ADG 3F-1: binolar orasining yarmi)', { d: rng(qs) })] : [])].join(' · ');
+    if (a.qol) return ns.length ? tf('mavjud qoʻshni bino tomoni ${d} m (binolar orasi, 2-jadval)', { d: rng(ns) }) : '';
     const hsR = a.hs ? (() => { const lo = Math.min(...a.hs), hi = Math.max(...a.hs); return lo === hi ? fmt(lo, 1) : `${fmt(lo, 1)}–${fmt(hi, 1)}`; })() : null;
     return [hsR && hsR !== fmt(a.H, 1) ? tf('Chekinish (79-band, 2-jadval): H qirralar boʻyicha ${h} m (shu qirradagi seksiyalar)', { h: hsR }) : tf('Chekinish (79-band, 2-jadval): H = ${h} m', { h: fmt(a.H, 1) }),
       ...(kc.length ? [tf('koʻcha tomoni ${d} m (H × 0,25)', { d: rng(kc) })] : []),
       ...(qs.length ? [tf('qoʻshni tomoni ${d} m (H × kʏ / 2)', { d: rng(qs) })] : []),
+      ...(ns.length ? [tf('mavjud qoʻshni bino tomoni ${d} m (binolar orasi, 2-jadval)', { d: rng(ns) })] : []),
       ...(a.hw ? [tf('andoza H/W ≤ ${k} — ${d} m', { k: fmt(a.hw.k, 1), d: fmt(a.hw.d, 1) })] : [])].join(' · ');
   }
 
@@ -7365,7 +7378,13 @@ export class Editor {
     c.replaceChildren(h('b', {}, `${this.step.n} · ${tr(this.step.title)}`), h('span', { class: 'mono' }, `Tab — ${tr('Panelni ochish')}`));
   }
   private renderPanel(): void { withPN(this.normSet(), () => this.renderPanel0()); }
+  /** kompas klaviatura bilan boshqarilayotganda panel qayta chizilsa (masalan, koʻrsatkichlar hisoblanib boʻlgach, ~120 ms keyin), eski kompas olib tashlanadi va fokus sahifaga tushadi — keyingi tugma ishlamay qolardi */
   private renderPanel0(): void {
+    const kompas = document.activeElement?.id === 'gridAng' && this.el.panel.contains(document.activeElement);
+    this.renderPanel1();
+    if (kompas && (!document.activeElement || document.activeElement === document.body)) document.getElementById('gridAng')?.focus({ preventScroll: true });
+  }
+  private renderPanel1(): void {
     { const k = this.el.panel.querySelector<HTMLElement>('#gridAng.on'); if (k) { k.onlostpointercapture = () => this.renderPanel(); return; } }   // kompas sudralyapti: panel qoʻyib yuborilgach qayta chiziladi, aks holda sudrash uzilib qoladi (xarita yuklanayotganda sezilardi)
     this.buyruq?.tanlov();   // sahnadagi tanlov — buyruq qamrovi
     this.panelDirty = false; this.lentaPan = !!this.lentaKocha();
@@ -8131,7 +8150,7 @@ export class Editor {
     return h('div', { class: 'group', id: 'seisRow' },
       h('div', { class: 'li', style: 'flex-wrap:wrap;gap:8px' },
         h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, ua ? tr('ДБН В.1.1-12:2025: ball — А ilova va ЗСР xaritalari. Qavatlar — Г.1-jadval, boʻlma uzunligi — Г.1.3.') : tr('Maydon seysmikligi — SMT xaritasi yoki grunt toifasi boʻyicha (1.6-band, 1.1-jadval). Boʻlma uzunligi — 3.1-jadval.'))),
-        ua ? h('span', { class: 't-small', id: 'seisUa', style: 'flex-basis:100%' }, tr(uaSeisText(uaSeis(this.store.doc.origin)))) : '',
+        ua ? h('span', { class: 't-small', id: 'seisUa', style: 'flex-basis:100%', 'data-izohsiz': !uaSeis(this.store.doc.origin).place }, tr(uaSeisText(uaSeis(this.store.doc.origin)))) : '',
         ...(abroad ? [h('span', { class: 't-small', id: 'seisAbroad', style: 'flex-basis:100%' }, ua ? tr('6 va undan past ball — boʻlma uzunligi cheklanmaydi; 9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi (ДБН Б.2.2-12:2019, 6.1.24).') : tr('Xorijiy loyiha: ballni oʻz mamlakatingiz meʼyori boʻyicha tanlang. ≤ 6 — seysmik cheklovlar qoʻllanmaydi; 7 va undan yuqori — QMQ 2.01.03-19 chegaralari andoza sifatida.'))] : []),
         h('div', { class: 'seg sm', role: 'group', id: 'seisBall', 'aria-label': tr('Seysmiklik, ball') }, ...(abroad ? [6, 7, 8, 9, 10] : [7, 8, 9, 10]).map(b => h('button', { 'aria-pressed': b === 6 ? S0.seismic < 7 : S0.seismic === b, 'data-ball': b, onclick: () => set({ seismic: b, seismicSet: true, seismicPga: undefined }) }, b > 9 ? '>9' : b < 7 ? '≤ 6' : `${b}`)))),   // 04.11: 3.1-jadval «>9» ustuni; 14.11: xorijda «≤ 6»
       abroad ? this.seisPgaRow() : '',

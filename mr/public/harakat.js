@@ -190,7 +190,7 @@
   function eski(el) { var g = el.parentElement; if (!g || el.matches(FAOL)) return null; var a = [].filter.call(g.children, function (e) { return e !== el && e.matches(FAOL) && e.matches(TUGMA); }); if (a.length !== 1) return null; var b = el.getBoundingClientRect(); return { el: el, g: g, r: a[0].getBoundingClientRect(), x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
   /* tugmaning oxirgi koʻrinishi: xizmatning oʻz CSS oʻtishi boshlangan boʻlsa ham, u tugagandagi rang olinadi */
   function yakun(b) { var bor1 = b.hasAttribute('style'), t = b.style.transition, c1, o; b.style.transition = 'none'; c1 = getComputedStyle(b); o = { backgroundColor: c1.backgroundColor, boxShadow: c1.boxShadow, borderRadius: c1.borderRadius }; b.style.transition = t; if (!bor1) b.removeAttribute('style'); return o; }
-  /* Siljish davomida tugmaning oʻz foni koʻrinmaydi. Buni backgroundColor animatsiyasi bilan qilib boʻlmaydi: Chrome 156 uni kompozitorga berayotganda sahifani qulatadi (trap int3, Yershunos, 23.12.2026) */
+  /* Siljish davomida tugmaning oʻz foni koʻrinmaydi. Buni backgroundColor animatsiyasi bilan qilmang: shunday yozilganda Chrome 156 da Yershunos sahifasi tugma bosilishi bilan qulagan (trap int3), usiz 400 dan ortiq bosishda 0 marta (23.12.2026; Chrome ichidagi sabab aniqlanmagan) */
   function fonsiz(b, ha) { var bor1 = b.hasAttribute('style'), t = b.style.transition; b.style.transition = 'none'; b.toggleAttribute('data-hx-fon', ha); void getComputedStyle(b).backgroundColor; b.style.transition = t; if (!bor1) b.removeAttribute('style'); }
   /* guruhning oʻz position va isolation qiymati: oxirgi siljish tugagach qaytariladi (tez-tez bosilganda bir nechtasi ustma-ust yuradi) */
   var guruh = new WeakMap();

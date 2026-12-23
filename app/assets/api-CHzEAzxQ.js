@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-V63CHIF7.js";

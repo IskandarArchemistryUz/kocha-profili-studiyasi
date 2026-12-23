@@ -87,6 +87,48 @@ for (const til of ['uz', 'ru']) test(`Yershunos (${til}): izohlar yashirin boʻl
   expect(await page.evaluate(() => { document.body.classList.add('stil'); const b = document.createElement('b'); b.style.color = 'var(--txt)'; document.body.appendChild(b); const o = getComputedStyle(b).color === getComputedStyle(document.body).color; b.remove(); return o; })).toBe(true);
 });
 
+/** Boshqaruvning nomi uzun boʻlsa ham izoh emas: qatlam oynasida «Panalar roʻyxati: uylardan masofa tekshirilsin» tugmachasi nomsiz qolardi */
+test('Master reja: tugmacha va maydonlarning nomi, «maʼlumoti yoʻq» degan yozuvlar izoh deb yashirilmaydi', async ({ page }) => {
+  test.setTimeout(90_000);
+  await yangi(page); await page.route(/^(?!http:\/\/127\.0\.0\.1)/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.setInputFiles('#file', fileURLToPath(new URL('../fixtures/ua/ua-namuna.archemistry.json', import.meta.url)));
+  await page.waitForFunction(() => !!(window as any).__mr?.last?.d?.gfa, undefined, { timeout: 60_000 });
+  const kochir = (o: [number, number]) => page.evaluate(p => { (window as any).__mr.store.dispatch({ type: 'moveProject', origin: p, carry: true }); }, o);
+  await page.evaluate(() => { const m = (window as any).__mr; m.store.dispatch({ type: 'setSettings', patch: { normSet: 'UA' } }); });
+  await kochir([30.2506, 50.5218]); await page.click('[data-step=uchastka]'); if (!(await page.locator('#demoBox').isVisible())) await page.click('#ctxMore > summary');
+  await expect(page.locator('#demoBox')).toContainText('1000 kishidan'); await expect(page.locator('#demoBox .t-small', { hasText: '1000 kishidan' })).toBeVisible();
+  await expect(page.locator('#hromModel')).toBeHidden();                                                                     // usul izohi yashirinligicha
+  await expect.poll(() => page.locator('#ulOpen').evaluate(e => parseFloat(getComputedStyle(e).paddingLeft)).catch(() => NaN)).toBeGreaterThanOrEqual(8);   // ochiladigan qator ichidagi tugma: yozuvi chetiga tegmaydi (panel qayta chizilib tugma almashsa — qayta oʻqiladi: uzilgan elementda hisoblangan uslub boʻsh)
+  await kochir([34.1024, 44.9521]); await expect(page.locator('#demoAbroad')).toBeVisible();                                  // «… maʼlumoti yoʻq» — holat
+  await kochir([30.2506, 50.5218]);
+  await page.click('#kMore'); if (!(await page.locator('.drawer #seisPga').isVisible())) await page.click('#regSet > summary');
+  expect(await page.locator('.drawer #seisPga').evaluate((e: HTMLElement) => e.offsetWidth)).toBeGreaterThanOrEqual(90);      // «PGA, g» soni qirqilmaydi: maydon oʻramini toʻldiradi
+  await page.keyboard.press('Escape'); await page.click('#layPop');
+  const F = [[30.2506, 50.5228], [30.2546, 50.5202], [30.2446, 50.5191]].map((c, i) => ({ type: 'Feature', properties: { nomi: `Pana ${i}`, type: i % 2 ? 'Oddiy pana' : 'Metro bekati' }, geometry: { type: 'Point', coordinates: c } }));
+  await page.setInputFiles('#ulFile', { name: 'panalar.geojson', mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: F })) });
+  await expect(page.locator('#ulForm')).toBeVisible();
+  for (const t of ['Panalar roʻyxati: uylardan masofa tekshirilsin', 'Toifa maydoni (rang va alohida yoqish)', 'Koordinata tizimi']) await expect(page.locator('#ulForm').getByText(t, { exact: true }).first(), t).toBeVisible();
+  await expect(page.locator('#ulForm').getByText('pana, bekat, maktab kabi joylar')).toBeHidden();                            // tushuntirish yashirinligicha
+});
+
+/** Holat, natija, narx va huquqiy ogohlantirish — izoh emas (23.12: koddagi 453 yozuv shu qoidadan oʻtkazildi, 52 tasi notoʻgʻri yashiringan ekan) */
+test('holat, natija va huquqiy ogohlantirish yashirilmaydi, tushuntirish yashirinligicha qoladi', async ({ page }) => {
+  await yangi(page); await page.route(/^(?!http:\/\/127\.0\.0\.1)/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.setInputFiles('#file', fileURLToPath(new URL('../fixtures/ua/ua-namuna.archemistry.json', import.meta.url)));
+  await page.waitForFunction(() => !!(window as any).__mr?.last?.d?.gfa, undefined, { timeout: 60_000 });
+  const KOR = ['Loyiha oʻzgardi — natija eskirgan.', 'Loyiha oʻzgargan — qayta hisoblang.', 'Koʻchalar yoʻq. Uchastkani kesib oʻtadigan oʻqni chizing — kvartallar avtomatik hosil boʻladi.',
+    'Derazalar insolyatsiyasi hali hisoblanmagan (22 mart, SanQvaN 0102-25).', 'Kirish nuqtasi qoʻyilmagan — qoidalar «koʻrib chiqish» holatida.', 'Bu qavatdagi barcha kvartiralar talabga mos.',
+    'Jami: qazish 1 240 m³ · toʻkish 980 m³', 'GSHAP 1999 boʻyicha ≈ 7 ball · taxmin', 'Shundan stilobat tomida 340 m² (92-band)', '4 ga gacha bepul, keyin har 2 ga uchun +1 tanga',
+    'Bu qismga uy, maktab, bogʻcha, park qoʻyilmaydi (SanQvaN 0103-25, 12-band). Ruxsat etilgan funksiyaga ajrating:',
+    'Maʼlumot uchun: bu rasmiy koʻchirma emas. Uchastka chegarasi va maqsadi — kadastr hujjatlari va joyidagi oʻlchov bilan aniqlanadi.', 'Bu baholovchi xulosasi emas (OʻRQ-781, 29-modda: qiymatni baholovchi tashkilot belgilaydi).'];
+  const YASH = ['Loyiha oʻzgarsa bu element oʻzi yangilanadi.', 'Amaldagi SanQvaN 0103-25 da talab yoʻq. Yoqilsa — bekor qilingan SanPiN 0350-17, 2.19 boʻyicha tekshiriladi.', 'Fon va uslub faqat koʻrinishga taʼsir qiladi — loyiha, hisob-kitob va meʼyorlar oʻzgarmaydi.',
+    'Atrof belgilangan hudud ichida yuklanadi.', 'Chegaralar meʼyordan, meʼyor boʻlmasa — Lab qoidasidan; maʼlumoti yoʻq omil chiqmaydi.', 'Varaqlar loyihadan avtomatik tuziladi, istalgan vaqtda tahrirlash mumkin.',
+    'Oshxona umumiy xonada (oshxona qatori), alohida oshxona yoʻq. Xona eni ≥ 3 m (ShNQ 2.08.01-24, 36-band), chuqurligi ≤ 6 m (SanQvaN 0102-25, 97-band); sigʻmasa — oddiy reja.'];
+  await page.evaluate(M => { const q = document.createElement('div'); q.className = 'panel'; q.id = 'sinovQ'; document.querySelector('.app')!.append(q); for (const t of M) { const d = document.createElement('div'), s = document.createElement('span'); d.className = 'col'; s.className = 't-small'; s.textContent = t; d.append(s); q.append(d); } }, [...KOR, ...YASH]);
+  const yashirin = () => page.evaluate(() => [...document.querySelectorAll('#sinovQ .t-small')].filter(e => e.closest('.sd-iz')).map(e => e.textContent));
+  await expect.poll(yashirin, { timeout: 5000 }).toEqual(YASH);
+});
+
 /** Tanlangan tugma foni eskisidan yangisiga siljiydi. Fon rangini Element.animate bilan yashirish Chrome 156 da sahifani qulatardi (Yershunos, GitHub mashinasi, 23.12.2026) */
 test('tanlov tugmasi: fon siljiydi, rang animatsiyasisiz; tez-tez bosilganda ham hech narsa qolib ketmaydi', async ({ page }) => {
   await yangi(page); await page.goto('./kochasoz.html?asosiy=1#/b'); await expect(page.locator('.ws')).toBeVisible();
@@ -215,4 +257,47 @@ test('Desktop boshlash ekrani — egasi tanlagan maket: unga chizma, «Izohlar»
   await yangi(page); await page.goto('./'); await expect(page.locator('#launcher h1')).toHaveText('Bugun nima qilasiz?'); await page.waitForTimeout(600);
   await expect(page.locator('#openFile')).toHaveText('Fayldan ochish'); await expect(page.locator('#launcher .dl-head p')).toBeVisible();
   expect(await page.locator('.sd-jonli, #launcher .sd-q, #launcher .sd-iz').count()).toBe(0);
+});
+
+/** tugma yozuvining oʻz fonidagi kontrasti (WCAG): fon — yozuvdan yuqoriga, toʻliq qoplovchi qatlamgacha */
+const kontrast = (page: Page, sel: string) => page.locator(sel).first().evaluate((e: Element) => {
+  const R = (s: string): number[] => { const m = s.match(/^(rgba?|color\(srgb)[ (]+([^)]*)\)/); if (!m) return [0, 0, 0, 0]; const a = m[2].split(/[ ,/]+/).filter(Boolean).map(Number), k = m[1] === 'color(srgb' ? 255 : 1; return [a[0] * k, a[1] * k, a[2] * k, a.length > 3 ? a[3] : 1]; };
+  const qo = (c: number[], b: number[]) => [c[0] * c[3] + b[0] * (1 - c[3]), c[1] * c[3] + b[1] * (1 - c[3]), c[2] * c[3] + b[2] * (1 - c[3])];
+  const L = (c: number[]) => { const f = (v: number) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const qat: number[][] = []; for (let x: Element | null = e; x; x = x.parentElement) { const c = R(getComputedStyle(x).backgroundColor); if (c[3] > 0) { qat.push(c); if (c[3] > .999) break; } }
+  let fon = [255, 255, 255]; for (const c of qat.reverse()) fon = qo(c, fon);
+  const a = L(qo(R(getComputedStyle(e).color), fon)), b = L(fon); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+});
+const OQILADI = 4.5;
+
+test('tugma oʻz fonida koʻrinadi: tipologiya roʻyxati ochilganda «Almashtirish» (umumiy shaffof qoida uni yoʻqotmasin)', async ({ page }) => {
+  await namuna(page); await qadam(page, 'hajm');
+  await page.locator('#typoPick > summary').click(); await expect(page.locator('#typoPick')).toHaveAttribute('open', '');
+  await expect.poll(() => kontrast(page, '#typoPick > summary .tp-ch'), { message: '«Almashtirish»' }).toBeGreaterThan(OQILADI);
+});
+
+test('tugma oʻz fonida koʻrinadi: bino tanlanganda tanlangan qavat raqami (qobiq.css ning oq tugma qoidasi uni oqqa oqlamasin)', async ({ page }) => {
+  await namuna(page); await qadam(page, 'hajm');
+  await page.evaluate(() => { const m = (window as any).__mr, b = m.store.doc.buildings.find((x: any) => x.floors >= 6) ?? m.store.doc.buildings[0]; m.sel = b.id; m.scene.select(b.id); m.renderAll(); });
+  await page.click('[data-itab=qavat]'); await expect(page.locator('#iFloorList')).toBeVisible(); await page.click('#iFloorList [data-floor="5"]');
+  await expect(page.locator('#iFloorList [data-floor="5"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => kontrast(page, '#iFloorList [data-floor="5"]'), { message: 'tanlangan qavat' }).toBeGreaterThan(OQILADI);
+  await expect.poll(() => kontrast(page, '#iFloorList [data-floor]:not([aria-pressed=true])'), { message: 'tanlanmagan qavat' }).toBeGreaterThan(OQILADI);
+});
+
+test('Maslahatchi: tanishuvdagi «Sinab koʻrish» va «Bekor qilish» tugmalari toʻq fonda koʻrinadi', async ({ page }) => {
+  const API = 'https://api.test';
+  await page.route(`${API}/**`, r => {
+    const p = new URL(r.request().url()).pathname, cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
+    const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
+    if (p === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: 20, trialsLeft: 1, owner: false });
+    if (p === '/agent/config') return json(200, { enabled: true, services: ['mr'], scenarios: { 'mr.ask': { svc: 'mr', tier: 'short', coins: 1 }, 'mr.why_fail': { svc: 'mr', tier: 'short', coins: 1 } }, freePerWeek: 3, maxSteps: 10, freeLeft: 3 });
+    return json(404, {});
+  });
+  await page.addInitScript(a => { localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a); localStorage.setItem('kps_owner', '0'); }, API);
+  await page.goto('./#/yangi'); await expect(page.locator('#agTry')).toBeVisible();
+  await expect.poll(() => kontrast(page, '#agTry'), { message: '«Sinab koʻrish»' }).toBeGreaterThan(OQILADI);
+  // Joyshunos va boshqa xizmatlardagi «Bekor qilish» baloni (main.ts: styleUndo) — xuddi shu belgilash
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div class="ag-undo" id="agUndo" role="status">Maslahatchi oʻzgartirdi<button type="button" class="btn btn-sm" id="agUndoBtn">Bekor qilish</button></div>'));
+  await expect.poll(() => kontrast(page, '#agUndoBtn'), { message: '«Bekor qilish»' }).toBeGreaterThan(OQILADI);
 });
