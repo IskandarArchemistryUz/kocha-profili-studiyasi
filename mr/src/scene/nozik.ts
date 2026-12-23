@@ -751,13 +751,14 @@ export function fineApt(o: THREE.Object3D, on: boolean): void {
 /**
  * Kvartira hajmlarining siyoh qirralari: bino konturi qalinroq, kvartiralar orasidagi chegara ingichka, tik burchaklar. Konturi bir xil
  * ketma-ket qavatlar bitta hajm deb olinadi — qavat chokini ular orasidagi tirqish koʻrsatadi. Pogʻonali binoda har qavat oraligʻi oʻz
- * rejasida: hajm ustida (konsolda — ostida) boshqasi davom etgan joyda chet chizilmaydi.
+ * rejasida: hajm ustida (konsolda — ostida) boshqasi davom etgan joyda chet chizilmaydi. Tom ichidagi (kesilgan) hajm — oʻz qirralari bilan.
  */
-export function fineAptInk(list: { bid: string; ring: [number, number][]; y0: number; y1: number }[], P: FinePal): THREE.Mesh | null {
+export function fineAptInk(list: { bid: string; ring: [number, number][]; y0: number; y1: number; kesim?: { chet: number[] } }[], P: FinePal): THREE.Mesh | null {
   const ink = new Ink(), chet = pen(P.ink, 0.9, 0.85, 0.05), ichki = pen(P.ink, 0.55, 0.35, 0.05), tik = pen(P.ink, 0.6, 0.5, 0.04);
   type Ustun = { ring: P2[]; y0: number; y1: number; q: number[] };
   const nom = new Map<P2[], string>(), cols = new Map<string, Ustun>(), bino = new Map<string, Ustun[]>();
   for (const v of list) {
+    if (v.kesim) { const e = v.kesim.chet; for (let i = 0; i < e.length; i += 6) ink.seg(e[i], e[i + 2], -e[i + 1], e[i + 3], e[i + 5], -e[i + 4], ichki); continue; }
     let k = nom.get(v.ring); if (!k) nom.set(v.ring, k = `${v.bid}|${v.ring.map(q => `${Math.round(q[0] * 20)},${Math.round(q[1] * 20)}`).join(' ')}`);   // qavatlar bitta halqani baham koʻradi
     const q = cols.get(k); if (q && v.y0 < q.y1 + 0.5 && v.y1 > q.y0 - 0.5) { q.y0 = Math.min(q.y0, v.y0); q.y1 = Math.max(q.y1, v.y1); continue; }
     const xs = v.ring.map(e => e[0]), ys = v.ring.map(e => e[1]), c = { ring: v.ring, y0: v.y0, y1: v.y1, q: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }, b = bino.get(v.bid); cols.set(k, c); if (b) b.push(c); else bino.set(v.bid, [c]);
