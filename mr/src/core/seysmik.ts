@@ -133,14 +133,23 @@ export function faceLen(r: XY[]): number {
  * Kontur shakli: uzunligi va chiqib turgan qismlari (L, T, U qanotlari — asosiy qanotdan tashqariga qancha chiqadi).
  * 06.12: chiqish — har ichki (botiq) burchakda uchrashgan ikki qirraning qisqasi (splitBlocks bilan bir xil taʼrif): 48 × 36 L (qanot 15) — 21;
  * burchak 21 × 21 — 6; 33 × 21 L, qoʻl 5,9 — 5,9. Avval splitAtReflex ning qaysi burchakdan kesishiga bogʻliq edi (5,9 oʻrniga 18 chiqardi).
+ * 23.12 (egasi, K7 va K10): yoysimon yoki salgina egilgan fasadda (burilish ≤ BEND) qanot yoʻq — ketma-ket bukilishlar bitta egri chiziq, chiqishi
+ * vatardan eng uzoq nuqtasigacha (yoy balandligi). strict — har ichki burchak qanot hisoblanadi (generator bunday joyda seksiyalarni birlashtirmaydi).
  */
-export function blockShape(r0: XY[]): BlockShape {
+const BEND = 30 * Math.PI / 180;
+export function blockShape(r0: XY[], strict = false): BlockShape {
   const r = signedArea(r0) < 0 ? [...r0].reverse() : r0, o = obb2(r), fill = area(r) / Math.max(1e-6, o.L * o.S);
   if (fill >= 0.92 || r.length < 5) return { len: faceLen(r), proj: [], rect: fill >= 0.92 };
-  const n = r.length, proj: number[] = [];
+  const n = r.length, proj: number[] = [], v = (k: number) => r[(k % n + n) % n];
+  const slight = (k: number) => { const a = v(k - 1), b = v(k), c = v(k + 1), x = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), y = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]); return !strict && x < -1e-6 && Math.atan2(-x, y) <= BEND + 1e-6; };
   for (let i = 0; i < n; i++) {
-    const a = r[(i - 1 + n) % n], b = r[i], c = r[(i + 1) % n];
+    const a = v(i - 1), b = r[i], c = v(i + 1);
     if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-6) continue;   // qavariq burchak
+    if (slight(i)) {
+      if (slight(i - 1)) continue; let j = i; while (slight(j + 1)) j++;   // bitta egri chiziqning hamma sinishlari
+      const q = v(j + 1), L = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, h = Math.max(...Array.from({ length: j - i + 1 }, (_, k) => { const p = v(i + k); return Math.abs((p[0] - a[0]) * (q[1] - a[1]) - (p[1] - a[1]) * (q[0] - a[0])) / L; }));
+      if (h > 0.3) proj.push(Math.round(h * 10) / 10); continue;
+    }
     const stub = Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]));
     if (stub > 0.3) proj.push(Math.round(stub * 10) / 10);
   }

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { structGrid, fillSpan, stepSet, jointWidthMm, gridChecks, gridWindows, snapMarks } from '../../src/core/axes';
+import { structGrid, fillSpan, stepSet, jointWidthMm, gridChecks, gridWindows, snapMarks, axisLine } from '../../src/core/axes';
+import { stripOf, stripVars, stripNode } from '../../src/core/stripplan';
+import type { AxisOpts } from '../../src/core/axisplan';
 import { rulePlan, type FacadeMod } from '../../src/core/sectionplan';
 import type { XY } from '../../src/core/geo';
 import { layoutSection } from '../../src/core/apartments';
@@ -125,6 +127,19 @@ describe('toʻr birinchi: reja oʻqlarga quriladi (05.11, egasi: «devorlar oyna
     expect(ch.find(c => c.id === 'ax-T5')?.ok).toBe(true);
     expect(ch.find(c => c.id === 'ax-T5min')).toBeTruthy();
     expect(ch.find(c => c.id === 'ax-T1')?.ok).toBe(true);
+  });
+  it('yoysimon seksiya (23.12): raqamli oʻqlar radial — kvartira devorlarida, harflilari fasadga parallel; devor surilsa T1 xato beradi', () => {
+    const P = (r: number, a: number): XY => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)], k = [60, 70, 80, 90, 100, 110, 120], ring: XY[] = [...k.map(a => P(45, a)), ...[...k].reverse().map(a => P(30, a))];
+    const S = stripOf(ring)!, o = { cw: 1.6, sw: 2.8, sl: 5.7, lifts: [{ kg: 630, w: 2.2, d: 2.2 }], lob: 1.6, n2: false, capNet: 500, areas: [42, 60, 80, 100], mix: [45, 35, 15, 5], jw: 0.1 } as AxisOpts;
+    const sp = stripVars(S, 0, S.L, [false, false], o, 4).map(q => stripNode(S, q.v, o)).find(q => q)!; expect(sp.plan.radial).toBe(true);
+    const g = structGrid(ring, sp.plan, { sys: 'monolit', seismic: 8, H: 15, floors: 5 }), xs = g.blocks.flatMap(b => b.x.filter(a => a.kind !== 'sub').map(a => ({ b, a, l: axisLine(b, a) })));
+    for (const { b, a, l } of xs) { const [p, q] = l; expect(Math.abs(p[0] * q[1] - p[1] * q[0]) / Math.hypot(q[0] - p[0], q[1] - p[1])).toBeLessThan(4); expect(a.pos).toBeGreaterThan(b.u0 - 0.01); expect(a.pos).toBeLessThan(b.u1 + 0.01); }
+    for (const [p, q] of sp.plan.axisLines!) expect(xs.filter(({ l }) => Math.hypot(l[0][0] - p[0], l[0][1] - p[1]) < 0.02 && Math.hypot(l[1][0] - q[0], l[1][1] - q[1]) < 0.02).length).toBe(1);
+    const t1 = (pl: typeof sp.plan) => gridChecks(g, pl, [], 5).find(c => c.id === 'ax-T1')!.ok; expect(t1(sp.plan)).toBe(true);
+    // bitta devorni yoʻlak boʻylab 0,6 m surish — oʻqdan chiqadi
+    const cen = (r: XY[]): XY => r.reduce((s, p) => [s[0] + p[0] / r.length, s[1] + p[1] / r.length] as XY, [0, 0] as XY), a0 = [...sp.plan.apts].sort((x, y) => Math.hypot(cen(x.ring)[0], cen(x.ring)[1] - 41) - Math.hypot(cen(y.ring)[0], cen(y.ring)[1] - 41))[0], c = cen(a0.ring), th = 0.6 / 37.5;
+    const moved = a0.ring.map(p => (p[0] * c[1] - p[1] * c[0] > 1 ? [p[0] * Math.cos(th) + p[1] * Math.sin(th), p[1] * Math.cos(th) - p[0] * Math.sin(th)] as XY : p));
+    expect(t1({ ...sp.plan, apts: sp.plan.apts.map(a => (a === a0 ? { ...a, ring: moved } : a)) })).toBe(false);
   });
   it('lift-230: yotoqxona lift shaxtasiga tutashsa — mos emas; oshxona — mumkin', () => {
     const lift: XY[] = [[0, 0], [2.2, 0], [2.2, 2.2], [0, 2.2]], apt: XY[] = [[2.2, 0], [8, 0], [8, 6], [2.2, 6]];

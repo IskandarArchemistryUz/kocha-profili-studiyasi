@@ -609,6 +609,16 @@ function choosing<T>(f: () => T): T { const o = CHOOSING; CHOOSING = true; try {
 /** `aptInterior` / `aptInteriorK` — faqat xonalar, eshiklar va meʼyor kerak boʻlganda (mebel chizilmaydi) */
 export const pickInterior = (a: RuleApt, mods: FacadeMod[]): AptInterior | null => choosing(() => aptInterior(a, mods));
 export const pickInteriorK = (a: RuleApt, mods: FacadeMod[]): AptInterior | null => choosing(() => aptInteriorK(a, mods));
+/**
+ * 23.12: ichki reja kvartiraning oʻz oʻqlarida hisoblanadi (eng uzun devori boʻylab, 5 mm gacha yaxlitlab). Shablonlar teng natijalardan birini sonlarning
+ * eng mayda qismiga qarab tanlaydi: koʻcha boʻylab burilgan aynan oʻsha binoda yashash xonasi liftga tegib qolar edi (T 39 + 24 m, 33°)
+ */
+export function ownInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  const r = a.ring, d = r.map((p, i) => { const q = r[(i + 1) % r.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }), mx = Math.max(...d), k = d.findIndex(v => v > mx - 0.02), o = r[k], e = r[(k + 1) % r.length], u: XY = [(e[0] - o[0]) / d[k], (e[1] - o[1]) / d[k]], snap = (v: number) => Math.round(v * 200) / 200;
+  const to = (p: XY): XY => { const x = p[0] - o[0], y = p[1] - o[1]; return [snap(x * u[0] + y * u[1]), snap(y * u[0] - x * u[1])]; }, turn = (p: XY): XY => [p[0] * u[0] - p[1] * u[1], p[0] * u[1] + p[1] * u[0]], back = (p: XY): XY => { const q = turn(p); return [o[0] + q[0], o[1] + q[1]]; };
+  const ms = [...mods]; for (const i of a.mods) if (mods[i]) ms[i] = { ...mods[i], a: to(mods[i].a), b: to(mods[i].b) };
+  const I = pickInterior({ ...a, ring: r.map(to), door: to(a.door) }, ms); return I && moved(I, back, turn);
+}
 function furnish(L: Local, doors: InDoor[], walls: [XY, XY][] = [], aring?: XY[]): Furn[] {
   if (NO_FURN) return [];
   const out: Furn[] = [], boxes: [number, number, number, number][] = [], fboxes: [number, number, number, number][] = [];
@@ -1179,8 +1189,24 @@ function attachBits(I: AptInterior, bits: XY[][]): AptInterior {
   }
   return { ...I, rooms };
 }
+/**
+ * 23.12 (egasi, taroq: «ZERKALNO»): koʻzgudagi seksiya kvartirasi (inner.mir). Shablonlar chap-oʻngga befarq emas (kemtik, burchak va eshik tomoni tartib bilan
+ * sinaladi), shuning uchun koʻzgudagi kvartira boshqacha reja olib, liftga tegib qolishi mumkin edi. Reja asl tomonda tuziladi va qaytariladi
+ */
+function mirrored(make: (a: RuleApt, mods: FacadeMod[]) => AptInterior | null, a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  const f = (p: XY): XY => [-p[0], p[1]], r = (q: XY[]) => q.map(f).reverse(), { mir: _, ...ov } = a.inner ?? {};
+  const I = make({ ...a, ring: r(a.ring), door: f(a.door), wet: r(a.wet), walls: a.walls.map(([p, q]): [XY, XY] => [f(p), f(q)]), inner: Object.keys(ov).length ? ov : undefined }, mods.map(m => ({ ...m, a: f(m.b), b: f(m.a) })));
+  return I && moved(I, f, f, true);
+}
+/** Ichki rejani boshqa oʻqlarga koʻchirish: P — nuqta, V — yoʻnalish; flip — koʻzgu (halqalar aylanish yoʻnalishini saqlaydi, mebelning orqa qirrasi birinchi qoladi) */
+function moved(I: AptInterior, P: (p: XY) => XY, V: (p: XY) => XY, flip = false): AptInterior {
+  const r = (q: XY[]) => flip ? q.map(P).reverse() : q.map(P), two = ([p, q]: [XY, XY]): [XY, XY] => [P(p), P(q)], back = (q: XY[]) => flip && q.length > 2 ? [q[1], q[0], ...q.slice(2).reverse()].map(P) : r(q);
+  return { ...I, rooms: I.rooms.map(q => ({ ...q, ring: r(q.ring) })), walls: I.walls.map(two), doors: I.doors.map(d => ({ ...d, h: P(d.h), a: P(d.a), n: V(d.n) })), entry: P(I.entry), ...(I.kitchen ? { kitchen: two(I.kitchen) } : {}), ...(I.furn ? { furn: I.furn.map(q => ({ ...q, ring: back(q.ring) })) } : {}),
+    ...(I.handles ? { handles: I.handles.map(h => ({ ...h, p: P(h.p), q: P(h.q), n: V(h.n) })) } : {}), ...(I.doorHandles ? { doorHandles: I.doorHandles.map(h => ({ ...h, o: P(h.o), t: V(h.t) })) } : {}) };
+}
 export function aptInterior(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
   if (a.bare) return null;
+  if (a.inner?.mir) return mirrored(aptInterior, a, mods);
   if (a.ns === 'UA' && !pnUA()) return withPN('UA', () => aptInterior(a, mods));
   // 07.12: xonalar kontur tashqarisiga chiqqan boʻlsa (kemtikli kvartira — yorugʻlik choʻntagi) — haqiqiy konturga kesiladi
   const A0 = area(a.ring), over = (I: AptInterior) => I.rooms.reduce((t, q) => t + area(q.ring), 0) > A0 * 1.01;
@@ -1443,6 +1469,7 @@ const HARD = 4;
 /** 07.12: xonalar soni rejada belgilangan (kFix — burchak ustuni) kvartira rejalanmoqda — umumiy xona kengroq boʻlishi mumkin */
 let WIDEK = false;
 export function aptInteriorK(a: RuleApt, mods: FacadeMod[]): AptInterior | null {
+  if (a.inner?.mir) return mirrored(aptInteriorK, a, mods);
   if (a.ns === 'UA' && !pnUA()) return withPN('UA', () => aptInteriorK(a, mods));
   const g0 = GRID, w0 = WIDEK; GRID = a.mods.length > 0 && a.mods.every(i => mods[i]?.grid === true); WIDEK = !!a.kFix;
   const r0 = REPAIR;

@@ -28,7 +28,7 @@ import { pnUA } from './plannorm';
 import type { RulePlan, FacadeMod, PlanCheck } from './sectionplan';
 
 export type AxisKind = 'main' | 'joint' | 'sub';
-export interface Axis { id: string; pos: number; kind: AxisKind }
+export interface Axis { id: string; pos: number; kind: AxisKind; /** 23.12: radial oʻq (yoysimon bino) — haqiqiy chizigʻi, fasaddan fasadgacha; pos — chiziq oʻrtasining oʻrni */ l?: [XY, XY] }
 export type GridSystem = 'wall' | 'frame';
 export interface GridBlock {
   ring: XY[]; U: XY; V: XY; u0: number; u1: number; v0: number; v1: number;
@@ -90,16 +90,39 @@ export function fillSpan(span: number, S: ReturnType<typeof stepSet>): number[] 
  * devorlari, kvartiralararo devorlar, seksiya yongʻin devorlari) va ular orasini qadam toʻplami bilan toʻldirish; harfli oʻqlar —
  * fasad / koridor devorlari / fasad. plan = null — langarsiz toʻr (faqat qadamlar, yadro oʻrtada).
  */
-/** Konturni chok kesmalari boʻylab boʻlaklarga ajratish (har kesma qanot enini toʻla kesadi; boʻlaklar orasida 2 mm) */
-function splitByJoints(ring: XY[], joints: [XY, XY][]): { parts: XY[][]; cuts: [XY, XY][] } {
-  const strips = joints.map(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n: XY = [-u[1] * 0.001, u[0] * 0.001], e = 0.3;
-    const p0: XY = [a[0] - u[0] * e, a[1] - u[1] * e], p1: XY = [b[0] + u[0] * e, b[1] + u[1] * e];
-    return [[[p0[0] - n[0], p0[1] - n[1]], [p1[0] - n[0], p1[1] - n[1]], [p1[0] + n[0], p1[1] + n[1]], [p0[0] + n[0], p0[1] + n[1]], [p0[0] - n[0], p0[1] - n[1]]]] as [number, number][][]; });
-  try {
-    const mp = polygonClipping.difference([[...ring, ring[0]].map(p => [p[0], p[1]] as [number, number])], ...strips);
-    const parts = mp.map(pg => pg[0].slice(0, -1).map(p => [p[0], p[1]] as XY)).filter(q => q.length >= 3 && area(q) > 1);
-    return { parts: parts.length > 1 ? parts : [ring], cuts: parts.length > 1 ? joints : [] };
-  } catch { return { parts: [ring], cuts: joints }; }
+/**
+ * Konturni chok kesmalari boʻylab boʻlaklarga ajratish (har kesma qanot enini toʻla kesadi; boʻlaklar orasida 2 mm). Santimetrgacha yaxlitlangan konturda
+ * kesmalar uchi bir nuqtaga deyarli tushib, polygon-clipping «Unable to complete output ring» deb toʻxtashi mumkin — kesma eni va davomi biroz oʻzgartirib qayta uriniladi
+ */
+function splitByJoints(ring: XY[], joints0: [XY, XY][]): { parts: XY[][]; cuts: [XY, XY][] } {
+  const same = (p: XY, q: XY) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6, joints = joints0.filter((l, i) => joints0.findIndex(m => same(l[0], m[0]) && same(l[1], m[1])) === i);
+  for (const [h, e] of [[0.001, 0.3], [0.0013, 0.27], [0.0008, 0.34]]) {
+    const strips = joints.map(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: XY = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n: XY = [-u[1] * h, u[0] * h];
+      const p0: XY = [a[0] - u[0] * e, a[1] - u[1] * e], p1: XY = [b[0] + u[0] * e, b[1] + u[1] * e];
+      return [[[p0[0] - n[0], p0[1] - n[1]], [p1[0] - n[0], p1[1] - n[1]], [p1[0] + n[0], p1[1] + n[1]], [p0[0] + n[0], p0[1] + n[1]], [p0[0] - n[0], p0[1] - n[1]]]] as [number, number][][]; });
+    try {
+      const mp = polygonClipping.difference([[...ring, ring[0]].map(p => [p[0], p[1]] as [number, number])], ...strips);
+      const parts = mp.map(pg => pg[0].slice(0, -1).map(p => [p[0], p[1]] as XY)).filter(q => q.length >= 3 && area(q) > 1);
+      return { parts: parts.length > 1 ? parts : [ring], cuts: parts.length > 1 ? joints : [] };
+    } catch { /* keyingi urinish */ }
+  }
+  return { parts: [ring], cuts: joints };
+}
+
+/** 23.12: yoysimon binoda kesimlar fasad sinishlaridan oʻtadi (uchlari kontur chizigʻida) — kontur shu vatarlar boʻylab toʻgʻridan-toʻgʻri boʻlinadi */
+function splitChords(ring: XY[], cuts: [XY, XY][]): { parts: XY[][]; cuts: [XY, XY][] } {
+  const at = (r: XY[], p: XY) => r.findIndex(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.02), parts = [ring];
+  const put = (r: XY[], p: XY): XY[] | null => {
+    if (at(r, p) >= 0) return r;
+    const i = r.findIndex((a, k) => { const b = r[(k + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1); return t > 0 && t < 1 && Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]) < 0.02; });
+    return i < 0 ? null : [...r.slice(0, i + 1), p, ...r.slice(i + 1)];
+  };
+  for (const [a, b] of cuts) for (let k = 0; k < parts.length; k++) {
+    const r1 = put(parts[k], a), r = r1 && put(r1, b); if (!r) continue;
+    const i = at(r, a), j = at(r, b), lo = Math.min(i, j), hi = Math.max(i, j); if (hi - lo < 2 || lo + r.length - hi < 2) continue;   // chekkadagi qirra — kesim emas
+    parts.splice(k, 1, r.slice(lo, hi + 1), [...r.slice(hi), ...r.slice(0, lo + 1)]); break;
+  }
+  return { parts, cuts: parts.length > 1 ? cuts : [] };
 }
 
 export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): StructGrid {
@@ -119,9 +142,9 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
   // 06.12: 3.1.1 — chiqib turgan qism ≤ SYS.proj (monolit/karkas 6 m, gʻisht 2 m) boʻlgan burchakda chok yoʻq: seysmik boʻlmalar (sch) shunday;
   // toʻr boʻlaklari (grd) esa har ichki burchakdan — har qanotning oʻz ortogonal toʻri (L ning qoʻlida koʻndalang devorlar oʻz oʻqlarida, T1)
   // 08.12 (egasi, 1-variant): qanotlar zanjiri generatori choklarni oʻzi tanlaydi — seksiyalar chegarasida (plan.joints)
-  const sch = plan?.joints ? splitByJoints(ring, plan.joints) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], projCut(o.sys));
+  const byLines = plan?.radial ? splitChords : splitByJoints, sch = plan?.joints ? byLines(ring, plan.joints) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], projCut(o.sys));
   // 08.12 (egasi: «har qanotga oʻz toʻri»): qanotlar zanjiri rejasida toʻr boʻlaklari — qanotlar chegarasi (qiya kesim, 90° da kvadrat cheti)
-  const grd = plan?.gridCuts?.length ? splitByJoints(ring, [...plan.gridCuts, ...(plan.joints ?? [])]) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
+  const grd = plan?.gridCuts?.length ? byLines(ring, [...plan.gridCuts, ...(plan.joints ?? [])]) : jointScheme(ring, lim && lim > 0 ? lim : null, undefined, [], 0);
   const jointMm = jointWidthMm(o.H), jw = jointMm / 1000;
   const blocks: GridBlock[] = [];
   const parts = grd.parts.length ? grd.parts : [ring], seisBlocks = sch.parts.length ? sch.parts : [ring];
@@ -141,10 +164,13 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     if ((Math.abs(du) >= Math.abs(dv) ? du : dv) < 0) U = [-U[0], -U[1]];
     // boʻlma uzun tomoni boʻyicha emas, bosh yoʻnalish boʻyicha boʻlsa ham — raqamli oʻqlar boʻlmaning uzun oʻqi boʻylab
     const o2 = obb2(q), V2: XY = [-U[1], U[0]], ext = (d: XY) => { const ps = q.map(p => p[0] * d[0] + p[1] * d[1]); return Math.max(...ps) - Math.min(...ps); };
-    if (ext(V2) > ext(U) * 1.15 && o2.L > 0) { U = V2; const du2 = U[0] * Um[0] + U[1] * Um[1], dv2 = U[0] * Vm[0] + U[1] * Vm[1]; if ((Math.abs(du2) >= Math.abs(dv2) ? du2 : dv2) < 0) U = [-U[0], -U[1]]; }
+    const across = (D: XY) => (plan?.axisLines ?? []).filter(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return Math.abs((dx * D[0] + dy * D[1]) / L) < 0.1 && [0.3, 0.5, 0.7].some(t => pointIn([a[0] + dx * t, a[1] + dy * t], q)); }).length;
+    if (plan?.armGrid ? across(V2) > across(U) : ext(V2) > ext(U) * 1.15 && o2.L > 0) { U = V2; const du2 = U[0] * Um[0] + U[1] * Um[1], dv2 = U[0] * Vm[0] + U[1] * Vm[1]; if ((Math.abs(du2) >= Math.abs(dv2) ? du2 : dv2) < 0) U = [-U[0], -U[1]]; }
     return U;
   };
+  const seen = new Set<number>();
   parts.forEach((q0, bi) => {
+    if (plan?.radial) { blocks.push({ ...radialBlock(signedArea(q0) < 0 ? [...q0].reverse() : q0, plan, onRing, [Um, Vm], jw, seen), seis: seisOf(q0) }); return; }
     const q = signedArea(q0) < 0 ? [...q0].reverse() : q0, U = dirOf(q), V: XY = [-U[1], U[0]];
     const pu = (p: XY) => p[0] * U[0] + p[1] * U[1], pv = (p: XY) => p[0] * V[0] + p[1] * V[1];
     const u0 = Math.min(...q.map(pu)), u1 = Math.max(...q.map(pu)), v0 = Math.min(...q.map(pv)), v1 = Math.max(...q.map(pv));
@@ -249,6 +275,36 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
 }
 
 /**
+ * 23.12 (egasi, K10): yoysimon seksiyaning ikki sinish orasidagi boʻlagi — U fasad boʻylab. Raqamli oʻqlar radial: reja oʻqlari, bino uchlari va choklar
+ * (har biri oʻz chizigʻi bilan, Axis.l); harflilari fasadga parallel — fasadlar va yoʻlak devorlari. Sinish chizigʻining oʻzi oʻq emas
+ */
+function radialBlock(q: XY[], plan: RulePlan, onRing: (p: XY) => boolean, [Um, Vm]: [XY, XY], jw: number, seen: Set<number>): GridBlock {
+  const c = cen(q), mid = ([a, b]: [XY, XY]): XY => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dir = ([a, b]: [XY, XY]): XY => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
+  const near = [...plan.axisLines ?? [], ...plan.joints ?? [], ...plan.gridCuts ?? []].map(l => ({ l, d: Math.hypot(mid(l)[0] - c[0], mid(l)[1] - c[1]) })).sort((a, b) => a.d - b.d)[0], w = near ? dir(near.l) : Vm;
+  const edges = q.map((a, i) => [a, q[(i + 1) % q.length]] as [XY, XY]).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.3), slope = (l: [XY, XY]) => { const d = dir(l); return Math.abs(d[0] * w[0] + d[1] * w[1]); };
+  const len = ([a, b]: [XY, XY]) => Math.hypot(b[0] - a[0], b[1] - a[1]), fac = edges.filter(e => slope(e) < 0.35).sort((a, b) => len(b) - len(a))[0]; let U = fac ? dir(fac) : obb2(q).U;
+  const du = U[0] * Um[0] + U[1] * Um[1], dv = U[0] * Vm[0] + U[1] * Vm[1]; if ((Math.abs(du) >= Math.abs(dv) ? du : dv) < 0) U = [-U[0], -U[1]];
+  const V: XY = [-U[1], U[0]], pu = (p: XY) => p[0] * U[0] + p[1] * U[1], pv = (p: XY) => p[0] * V[0] + p[1] * V[1], us = q.map(pu), vs = q.map(pv), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+  // chiziq shu boʻlakdami: oʻrtasi ichida yoki chegarasida (chegaradagisi birinchi uchragan boʻlakka)
+  const border = (p: XY) => q.some((a, i) => { const b = q[(i + 1) % q.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]) < 0.05; });
+  const x: Axis[] = [], add = (l: [XY, XY], kind: AxisKind) => { const pos = r2(pu(mid(l))); if (!x.some(a => Math.abs(a.pos - pos) < 0.05)) x.push({ id: '', pos, kind, l }); };
+  let joint0 = false, joint1 = false;
+  for (const [a, b] of plan.joints ?? []) {
+    const m = mid([a, b]), at = border(m); if (!at && !pointIn(m, q)) continue;
+    const d = dir([a, b]), n: XY = [-d[1], d[0]], s0 = Math.sign((c[0] - m[0]) * n[0] + (c[1] - m[1]) * n[1]) || 1;
+    for (const s of at ? [s0] : [1, -1]) { const e: XY = [n[0] * s * jw / 2, n[1] * s * jw / 2], l: [XY, XY] = [[a[0] + e[0], a[1] + e[1]], [b[0] + e[0], b[1] + e[1]]]; add(l, 'joint'); if (pu(mid(l)) < pu(c)) joint0 = true; else joint1 = true; }
+  }
+  for (const e of edges) if (slope(e) > 0.9 && onRing(e[0]) && onRing(e[1]) && onRing(mid(e))) add(e, 'main');   // bino uchi
+  (plan.axisLines ?? []).forEach((l, k) => { if (seen.has(k)) return; const m = mid(l); if (!pointIn(m, q) && !border(m)) return; seen.add(k); add(l, 'main'); });
+  x.sort((a, b) => a.pos - b.pos);
+  // yoʻlak devorlari: MOP ning fasadga parallel qirralari
+  const lv = new Set<number>([r2(v0), r2(v1)]);
+  for (const m of plan.mop) m.forEach((a, i) => { const e: [XY, XY] = [a, m[(i + 1) % m.length]]; if (len(e) < 1.5 || Math.abs(dir(e)[0] * V[0] + dir(e)[1] * V[1]) > 0.05 || !pointIn(mid(e), q)) return; const v = r2(pv(mid(e))); if (v - v0 > 1.2 && v1 - v > 1.2) lv.add(v); });
+  const y = [...lv].sort((a, b) => a - b).filter((v, i, r) => i === 0 || v - r[i - 1] >= 0.8).map((v, i): Axis => ({ id: LETTERS[i] ?? `Z${i}`, pos: v, kind: 'main' }));
+  return { ring: q, U, V, u0, u1, v0, v1, x, y, core: null, cores: [], steps: x.slice(1).map((a, i) => r2(a.pos - x[i].pos)), joint0, joint1 };
+}
+
+/**
  * Oʻqlar nomlari bino boʻyicha yagona (05.11, takroriy harf / raqam boʻlmasin):
  *  raqamli — boʻlmalar tartibida davomli (avval bosh yoʻnalishga parallel boʻlmalar chapdan oʻngga, keyin perpendikulyarlari pastdan
  *  yuqoriga), har boʻlma ichida oʻsib boradi; chok oʻqlari «n с | n+1 с»;
@@ -297,6 +353,10 @@ function clipConvex(P: XY[], C: XY[]): XY[] {
 export const uOf = (b: GridBlock, p: XY) => p[0] * b.U[0] + p[1] * b.U[1];
 export const vOf = (b: GridBlock, p: XY) => p[0] * b.V[0] + p[1] * b.V[1];
 export const ptOf = (b: GridBlock, u: number, v: number): XY => [b.U[0] * u + b.V[0] * v, b.U[1] * u + b.V[1] * v];
+/** Raqamli oʻq chizigʻi (bino koordinatalarida), fasaddan fasadgacha */
+export const axisLine = (b: GridBlock, a: Axis): [XY, XY] => a.l ?? [ptOf(b, a.pos, b.v0), ptOf(b, a.pos, b.v1)];
+/** Raqamli oʻqning v sathidagi oʻrni (radial oʻq fasad va yoʻlakda turli u da) */
+const axisAt = (b: GridBlock, a: Axis, v: number): number => { if (!a.l) return a.pos; const [p, q] = a.l, vp = vOf(b, p), vq = vOf(b, q); return Math.abs(vq - vp) < 0.1 ? a.pos : uOf(b, p) + (v - vp) / (vq - vp) * (uOf(b, q) - uOf(b, p)); };
 
 /**
  * Deraza oʻrni oraliq ichida (AMALIYOT 2.6): modul markazi asosiy/chok oʻqqa 0,5 m dan yaqin boʻlsa — shu modul yotgan oraliq
@@ -310,7 +370,7 @@ export function gridWindows(g: StructGrid, mods: FacadeMod[]): { c: XY; moved: b
     // 07.12: qiyshiq (kesik burchak) modul na U ga, na V ga parallel — oynani surish uni fasaddan xona ichiga olib kirardi; joyida qoladi
     if (Math.max(Math.abs(dx * b.U[0] + dy * b.U[1]), Math.abs(dx * b.V[0] + dy * b.V[1])) / L < 0.95) return { c, moved: false, onAxis: false };
     // modul boʻlma U ga parallel boʻlsa — raqamli oʻqlar, aks holda harfli
-    const alongU = Math.abs((dx * b.U[0] + dy * b.U[1]) / L) > 0.7, ax = alongU ? b.x.filter(a => a.kind !== 'sub') : b.y, t = alongU ? uOf(b, c) : vOf(b, c);
+    const alongU = Math.abs((dx * b.U[0] + dy * b.U[1]) / L) > 0.7, ax = alongU ? b.x.filter(a => a.kind !== 'sub').map(a => (a.l ? { ...a, pos: axisAt(b, a, vOf(b, c)) } : a)) : b.y, t = alongU ? uOf(b, c) : vOf(b, c);
     const near = ax.find(a => Math.abs(a.pos - t) < 0.5); if (!near) return { c, moved: false, onAxis: false };
     const lo = ax.filter(a => a.pos <= t + 0.5 && a !== near).map(a => a.pos).sort((p, q) => q - p)[0], hi = ax.filter(a => a.pos >= t - 0.5 && a !== near).map(a => a.pos).sort((p, q) => p - q)[0];
     // modul yotgan oraliq: modul oʻrtasi oʻqning qaysi tomonida koʻproq boʻlsa
@@ -364,7 +424,19 @@ function gridChecksUZ(g: StructGrid, plan: RulePlan, mods: FacadeMod[], floors: 
   // oʻqlardan birining davomida boʻlsa ham oʻq ustida hisoblanadi
   const onAxis = (b: GridBlock, u: number) => b.x.some(x => x.kind !== 'sub' && Math.abs(x.pos - u) < 0.12)
     || g.blocks.some(b2 => { if (b2 === b) return false; const d = b2.V[0] * b.U[0] + b2.V[1] * b.U[1]; return Math.abs(d) > 0.99 && b2.y.some(y => y.kind !== 'sub' && Math.abs(y.pos - Math.sign(d) * u) < 0.12); });
-  for (const a of plan.apts) { const b = blockAt(g, cen(a.ring)); if (!b) continue; const us = a.ring.map(p => uOf(b, p)); for (const u of [Math.min(...us), Math.max(...us)]) { if (u < b.u0 - 0.1 || u > b.u1 + 0.1) continue; /* burchak kvartirasi — qoʻshni qanot toʻrida */ nW++; if (!onAxis(b, u)) off++; } }
+  // 23.12 (egasi, K10; 110–145° burchak): chekkada toʻrga tik devor boʻlmasa (yoyda radial devor, burchakda qoʻshni qanot fasadiga tik devor) — shu yerda uchi
+  // turgan devorlarning oʻzi biror oʻq chizigʻida (qoʻshni boʻlmaniki ham), fasadda yoki yoʻlak chegarasida yotishi kifoya
+  const axL = g.blocks.flatMap(b => [...b.x.filter(x => x.kind !== 'sub').map(x => axisLine(b, x)), ...b.y.map(y => [ptOf(b, b.u0, y.pos), ptOf(b, b.u1, y.pos)] as [XY, XY])]).concat(plan.gridCuts ?? []);   // ikki qanot toʻri uchrashgan chiziq (burchak bissektrisasi) ham devor oʻrni
+  const onLine = (p: XY, [c, d]: [XY, XY]) => { const dx = d[0] - c[0], dy = d[1] - c[1]; return Math.abs((p[0] - c[0]) * dy - (p[1] - c[1]) * dx) / (Math.hypot(dx, dy) || 1) < 0.12; };
+  const onRing = (p: XY, r: XY[]) => r.some((c, i) => { const d = r[(i + 1) % r.length], dx = d[0] - c[0], dy = d[1] - c[1], t = Math.max(0, Math.min(1, ((p[0] - c[0]) * dx + (p[1] - c[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(c[0] + dx * t - p[0], c[1] + dy * t - p[1]) < 0.12; });
+  const along = (p: XY, q: XY, r: XY[]) => onRing(p, r) && onRing(q, r) && onRing([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], r);
+  const skewOk = (b: GridBlock, r: XY[], u: number): boolean => {
+    const at = (p: XY) => Math.abs(uOf(b, p) - u) < 0.12, es = r.map((p, i) => [p, r[(i + 1) % r.length]] as [XY, XY]).filter(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 1);
+    if (es.some(([p, q]) => at(p) && at(q))) return false;   // toʻrga tik devor — oʻqda turishi shart
+    const sk = es.filter(([p, q]) => at(p) !== at(q) && Math.abs(vOf(b, q) - vOf(b, p)) > 0.05 * Math.hypot(q[0] - p[0], q[1] - p[1]));
+    return sk.length > 0 && sk.every(([p, q]) => axL.some(l => onLine(p, l) && onLine(q, l)) || along(p, q, g.ring) || plan.mop.some(m => along(p, q, m)));
+  };
+  for (const a of plan.apts) { const b = blockAt(g, cen(a.ring)); if (!b) continue; const us = a.ring.map(p => uOf(b, p)); for (const u of [Math.min(...us), Math.max(...us)]) { if (u < b.u0 - 0.1 || u > b.u1 + 0.1) continue; /* burchak kvartirasi — qoʻshni qanot toʻrida */ nW++; if (!onAxis(b, u) && !skewOk(b, a.ring, u)) off++; } }
   out.push({ id: 'ax-T1', title: 'Yuk koʻtaruvchi devorlar oʻq ustida', ok: off === 0, value: off ? `${off} / ${nW} devor oʻqdan tashqarida` : `${nW} devor oʻqda`, norm: 'ogʻish 0', source: `${SH}, 40-band (elementlar ikki bosh oʻq boʻyicha); AMALIYOT` });
   // T2: oʻq deraza oʻrnidan oʻtmaydi
   const win = gridWindows(g, mods), onAx = win.filter(w => w.onAxis).length;

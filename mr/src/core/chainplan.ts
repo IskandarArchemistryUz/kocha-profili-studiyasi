@@ -126,7 +126,7 @@ function chainOfWidth(r: XY[], E: { a: XY; b: XY; u: XY; L: number }[], pairs: C
   }
   for (let k = 0; k + 1 < arms.length; k++) {
     const A = arms[k], B = arms[k + 1], turn = Math.atan2(cross(A.u, B.u), dot(A.u, B.u)) * 180 / Math.PI, th = 180 - Math.abs(turn);
-    if (th < 45 || th > 165) return null;
+    if (th < 45 || th > 176) return null;     // 23.12 (egasi, K7): 165° dan tekisroq egilish ham (172°) burchak seksiyasi bilan yechiladi, avval eski usulga oʻtardi
     const sg = turn > 0 ? 1 : -1, c = H / Math.tan((th / 2) * Math.PI / 180), X = B.o;
     const ic = add(add(X, mul(A.u, -c)), mul(A.n, sg * H)), O: XY = [2 * X[0] - ic[0], 2 * X[1] - ic[1]];
     nodes.push({ k, turn, th, kind: Math.abs(Math.abs(turn) - 90) < 1 ? 'sq' : 'mi', X, ic, O, c });
@@ -1846,7 +1846,7 @@ function unionArea(qs: XY[][]): number {
   try { return polygonClipping.union(rq(qs[0]), ...qs.slice(1).map(rq)).reduce((t, g) => t + g.reduce((u, h, k) => u + (k ? -1 : 1) * absA(h as XY[]), 0), 0); } catch { return Infinity; }
 }
 /** 12.12: tutash MOP boʻlaklarini bitta halqaga birlashtirish (teshiksiz boʻlsa); millimetrga yaxlitlab — umumiy qirralar aniq ustma-ust */
-function mopUnion(qs: XY[][]): XY[][] {
+export function mopUnion(qs: XY[][]): XY[][] {
   if (qs.length < 2) return qs;
   const T = 2.5e-3, ids: XY[] = [];
   // 23.12: oʻqlarga parallel boʻlmagan binoda yaxlitlash qoʻshni boʻlaklarning umumiy chizigʻini 1 mm gacha surardi — birlashma chiqmay, yoʻlak 4–5 boʻlak

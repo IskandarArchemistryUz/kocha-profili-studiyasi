@@ -1,6 +1,6 @@
 /** Fasad modullari: qirra ~3,3 m li boʻlaklarga (bir modul — bitta deraza) yoki konstruktiv oʻqlar oraligʻiga boʻlinadi (22.12: apartments.ts dan ajratildi — reja generatori ham shu yerdan oladi) */
 import { signedArea, type XY } from './geo';
-import { fillSpan, ptOf, stepSet, type StructGrid } from './axes';
+import { axisLine, fillSpan, ptOf, stepSet, type StructGrid } from './axes';
 
 export interface Module { a: XY; b: XY; /** deraza nuqtasi (fasaddan 0,3 m tashqarida) */ p: XY; /** tashqi normal azimuti, ° */ az: number; blind: boolean; /** 05.11: chegaralari konstruktiv oʻqda */ grid?: true }
 export const MOD_W = 3.3;
@@ -61,5 +61,5 @@ export function facadeMods(ring: XY[], blindAt: (p: XY) => boolean, modW: number
   return mods;
 }
 /** 05.11 (T2): fasad modullari konstruktiv toʻrning barcha oʻqlari (raqamli va harfli) orasida */
-export const gridLines = (grid: StructGrid): [XY, XY][] => grid.blocks.flatMap(b => [...b.x.filter(a => a.kind !== 'sub').map(a => [ptOf(b, a.pos, b.v0), ptOf(b, a.pos, b.v1)] as [XY, XY]), ...b.y.map(a => [ptOf(b, b.u0, a.pos), ptOf(b, b.u1, a.pos)] as [XY, XY])]);
+export const gridLines = (grid: StructGrid): [XY, XY][] => grid.blocks.flatMap(b => [...b.x.filter(a => a.kind !== 'sub').map(a => axisLine(b, a)), ...b.y.map(a => [ptOf(b, b.u0, a.pos), ptOf(b, b.u1, a.pos)] as [XY, XY])]);
 export const gridMods = (ring: XY[], blindAt: (p: XY) => boolean, grid: StructGrid): Module[] => facadeMods(ring, blindAt, MOD_W, gridLines(grid), stepSet(grid.system, grid.seismic));

@@ -497,7 +497,7 @@ function cornerChevron(A: XY[], D: number, runs: { edge: number; t0: number; t1:
     try { piece = polygonClipping.intersection(Pg(ring0), Pg(A)); if (piece.length && rest.length) piece = polygonClipping.difference(piece, ...rest.map(x => Pg(x.ring))); } catch { continue; }
     if (piece.length !== 1 || piece[0].length !== 1 || areaOf(piece) < 0.9 * Math.abs(signedArea(ring0))) continue;
     let ring = clean(piece[0][0].slice(0, -1).map(q => [q[0], q[1]] as XY), 0.8); if (signedArea(ring) < 0) ring = ring.reverse();
-    if (!isSimple(ring) || (maxProj != null && Math.max(0, ...blockShape(ring).proj) > maxProj + 0.3)) continue;
+    if (!isSimple(ring) || (maxProj != null && Math.max(0, ...blockShape(ring, true).proj) > maxProj + 0.3)) continue;
     // tasma qanotdan oldin tugasa (oraliq > minSec) — alohida seksiya
     const fill: GenSection[] = [];
     const rect = (o: XY, u: XY, N: XY, off: number, t0: number, t1: number): XY[] => { const b = add(o, mul(N, off)); return [add(b, mul(u, t0)), add(b, mul(u, t1)), add(add(b, mul(u, t1)), mul(N, D)), add(add(b, mul(u, t0)), mul(N, D))]; };
@@ -657,7 +657,7 @@ function mergeTouching(S: GenSection[], D = 15, secLen = 30, maxLen?: number, ma
       let ring = clean(u[0][0].slice(0, -1).map(q => [q[0], q[1]] as XY), 0.8); if (signedArea(ring) < 0) ring = ring.reverse();
       if (!isSimple(ring)) continue;
       // seysmik: qoʻl kesilmagan boʻlsa ham chiqiq 3.1.1 chegarasidan oshmasin (oshsa — alohida boʻlma, chok bilan)
-      if (maxProj != null && Math.max(0, ...blockShape(ring).proj) > maxProj + 0.3) continue;
+      if (maxProj != null && Math.max(0, ...blockShape(ring, true).proj) > maxProj + 0.3) continue;
       const ra = ta ? ta[1] : null, rb = tb ? tb[1] : null;
       if (pa && pa !== 'own') S[pa.nb] = { ...S[pa.nb], ring: pa.ring, blind: undefined };
       if (pb && pb !== 'own' && !(pa && pa !== 'own' && pa.nb === pb.nb)) S[pb.nb] = { ...S[pb.nb], ring: pb.ring, blind: undefined };
