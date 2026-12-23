@@ -466,3 +466,4 @@ html[data-theme=dark] :is(#panel,#oyna,#menyu) :is(.plitka>i:not(.blg,.rg),.plit
 html[data-theme=dark] :is(#panel,#oyna) :is(.borlar i,.borlar svg,.ktq button>i:not(.blg),.ktq button>svg,.ustlar svg){border-radius:6px}
 html[data-theme=dark] :is(.xarita,.xarita1,.xaritaK,.varaq){--oq:#fff;--siyoh:#141414;--siyoh2:#3a3936;--yozuv:#6b6965;--xira:#a19e97;--tola:#ecebe8;--tola2:#e3e1dc;--tanlangan:#d6d3cc;--teskari:#fff;color:#141414}
 html[data-theme=dark] :is(.xarita1,.xaritaK){background:#f2f1ee;box-shadow:0 0 0 6px #f2f1ee;border-radius:2px}
+html.desk #bosh .svc [data-svc=ys]{display:none}   /* desktop ilovada Yershunos yoʻq (egasi, 19.12) */

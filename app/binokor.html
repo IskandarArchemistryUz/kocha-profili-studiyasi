@@ -1,279 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
+<!-- Binokor: bino fasadi, rejasi, kesimi va varaqlari bitta modeldan. Hammaga ochiq (23.12.2026).
+     Kodi ./binokor/ papkasida, hisob yadrosi binokor-yadro.js va binokor-korinish.js (toʻliq muharrir binokor-toliq.html bilan bitta).
+     Skriptlar tartibi muhim (tests/unit/binokor_manba.test.ts). Fayl oʻzgarsa: node scripts/binokor-belgi.mjs -->
 <html lang="uz" class="sodda" data-sd="bin">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Binokor — bino modeli, chizmalar va albom · Archemistry Lab</title>
-<meta name="description" content="Binokor: o‘qlardan devor, eshik-deraza, zina, tom — 3D, kesim, fasad, IFC va Chizmadonda loyiha hamda konsept albomi.">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-/* Archemistry Lab DS (tokens.json v2, yorug‘ mavzu) + Binokor aksenti — anor */
-:root{--bg:#f2f1ee;--sf:#fff;--gr:#f7f6f3;--fill:#ecebe8;--fill2:#e3e1dc;--hl:rgba(20,20,20,.09);--hl2:rgba(20,20,20,.16);--ink:#141414;--ink2:#3a3936;--mute:#6b6965;--faint:#a19e97;
---acc:#e5668f;--accd:#c2416b;--acc2:#fbe9ef;--pass:#2b7449;--warn:#95620f;--fail:#b23a2e;--rev:#2a6fb0;--passS:#e6f2ea;--warnS:#f8efd9;--failS:#f9e8e5;--revS:#ecf2f9}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Archivo,-apple-system,"Segoe UI",system-ui,sans-serif;font-size:12.5px}
-body{display:flex;flex-direction:column}
-.kic{display:inline-block;flex:none;pointer-events:none}
-/* sarlavha: brend + ish maydonlari + standart asboblar paneli */
-header{display:flex;align-items:center;gap:10px;height:46px;padding:0 10px;background:var(--sf);border-bottom:1px solid var(--hl);flex:none}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;padding-right:6px}.logo{width:22px;height:22px;border-radius:6px;background:var(--acc);display:grid;place-items:center;color:#fff}
-.seg{display:flex;background:var(--fill);border-radius:10px;padding:2px;gap:2px}.seg button{border:0;background:transparent;color:var(--ink2);height:30px;padding:0 11px;border-radius:8px;font:inherit;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px}.seg button:hover{background:var(--fill2)}.seg button.on{background:var(--sf);color:var(--ink);font-weight:600;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.08)}.seg button.on .kic{color:var(--accd)}
-.sep{width:1px;height:22px;background:var(--hl2);margin:0 2px}
-.ib{border:0;background:transparent;color:var(--ink2);width:32px;height:32px;border-radius:8px;display:grid;place-items:center;cursor:pointer}.ib:hover{background:var(--fill)}.ib:active{background:var(--fill2)}
-.mute{color:var(--mute)}.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
-#stat{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--mute)}
-main{flex:1;min-height:0;display:grid}
-/* Model: Info Box · Toolbox · ko‘rinish · palitralar */
-#m-model{grid-template-columns:84px 1fr 300px;grid-template-rows:42px 1fr}
-.infobar{grid-column:1/-1;display:flex;gap:12px;align-items:center;background:var(--gr);border-bottom:1px solid var(--hl);padding:0 12px;white-space:nowrap;overflow-x:auto}
-.infobar .ttl{display:flex;align-items:center;gap:7px;font-weight:600;min-width:104px}.infobar .ttl .kic{color:var(--accd)}
-.infobar label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:11.5px;font-weight:600}
-.infobar select,.infobar .val{height:28px;width:auto;min-width:80px;padding:0 8px;font-weight:400;color:var(--ink)}.infobar .val{display:flex;align-items:center;background:var(--sf);border:1px solid var(--hl2);border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:11.5px}
-.toolbox{background:var(--sf);border-right:1px solid var(--hl);overflow:auto;padding:6px 6px 10px}
-.tgl{font-size:10px;font-weight:600;color:var(--mute);margin:10px 4px 4px;letter-spacing:.01em}.tgl:first-child{margin-top:4px}
-.tool{width:100%;border:0;background:transparent;color:var(--ink2);border-radius:10px;padding:7px 2px 6px;font:inherit;font-size:10.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}.tool:hover{background:var(--fill)}
-.tool.on{background:var(--ink);color:#fff}
-.center{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
-.vtabs{display:flex;gap:2px;padding:6px 8px 0;height:36px;flex:none}.vt{display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:9px 9px 0 0;background:var(--fill);color:var(--mute);cursor:pointer;font-weight:500;border:1px solid transparent;border-bottom:0}.vt:hover{color:var(--ink)}.vt.on{background:var(--sf);color:var(--ink);border-color:var(--hl);box-shadow:inset 0 2px 0 var(--acc)}
-.stage{flex:1;position:relative;background:var(--sf);border:1px solid var(--hl);border-width:1px 0;overflow:hidden;min-height:0;margin:0}
-.stage svg{width:100%;height:100%;display:block}
-.hint{position:absolute;left:12px;top:10px;background:rgba(255,255,255,.94);border:1px solid var(--hl);border-radius:10px;padding:6px 10px;color:var(--ink2);max-width:70%;box-shadow:0 0 0 .5px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.06)}
-.qo{display:flex;align-items:center;gap:14px;height:30px;padding:0 10px;font-size:11.5px;color:var(--mute);background:var(--gr);flex:none;white-space:nowrap;overflow:hidden}.qo b{color:var(--ink);font-weight:600}.qo span{display:flex;align-items:center;gap:5px}
-/* o‘ng palitralar (Archicad: Navigator, Info, Tekshiruv) */
-.pals{background:var(--gr);border-left:1px solid var(--hl);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
-details.pal{background:var(--sf);border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)}
-details.pal>summary{list-style:none;display:flex;align-items:center;gap:7px;padding:8px 10px;font-weight:600;cursor:pointer;user-select:none}details.pal>summary::-webkit-details-marker{display:none}
-details.pal>summary .kic{color:var(--ink2)}details.pal>summary::after{content:'';margin-left:auto;width:6px;height:6px;border-right:1.5px solid var(--faint);border-bottom:1.5px solid var(--faint);transform:rotate(45deg) translateY(-2px)}details.pal:not([open])>summary::after{transform:rotate(-45deg)}
-.pb{padding:0 10px 10px;border-top:1px solid var(--hl)}.pb>*:first-child{margin-top:8px}
-.lbl{font-size:11px;font-weight:600;color:var(--mute);margin:10px 0 4px;display:block}
-input,select,textarea{background:var(--sf);color:var(--ink);border:1px solid var(--hl2);border-radius:8px;padding:6px 8px;font:inherit;width:100%}input:focus,select:focus,textarea:focus{outline:2px solid rgba(229,102,143,.35);border-color:var(--acc)}
-textarea{font-family:'IBM Plex Mono',monospace;font-size:11px;height:190px;resize:vertical;background:var(--gr)}
-.btn{border:0;border-radius:8px;height:30px;padding:0 11px;font:inherit;font-weight:600;cursor:pointer;background:var(--fill);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{background:var(--fill2)}.btn.p{background:var(--acc);color:#fff}.btn.p:hover{background:var(--accd)}
-.row{display:flex;gap:6px;align-items:center}.row>*{flex:1}
-.nav .grp{font-size:11px;font-weight:600;color:var(--mute);padding:8px 2px 3px;display:flex;align-items:center;gap:6px;cursor:default}
-.nav div[data-v]{padding:5px 8px 5px 24px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px;position:relative}.nav div[data-v]::before{content:'';position:absolute;left:10px;top:50%;width:7px;height:1px;background:var(--faint)}
-.nav div[data-v]:hover{background:var(--fill)}.nav div[data-v].on{background:var(--acc2);color:var(--ink);font-weight:600}.nav div[data-v].on::before{background:var(--acc);height:2px}
-.nav .roof{padding:5px 8px 5px 24px;color:var(--mute);display:flex;justify-content:space-between}
-.chk{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--hl)}.chk:last-child{border:0}.tag{font-size:9.5px;font-weight:700;border-radius:999px;padding:2px 7px;flex:none;min-width:50px;text-align:center;height:18px;line-height:14px}
-.PASS{background:var(--passS);color:var(--pass)}.WARN{background:var(--warnS);color:var(--warn)}.FAIL{background:var(--failS);color:var(--fail)}.REVIEW{background:var(--revS);color:var(--rev)}.INFO{background:var(--fill);color:var(--mute)}
-.log{font-family:'IBM Plex Mono',monospace;font-size:10.5px;max-height:120px;overflow:auto;background:var(--gr);border-radius:8px;padding:6px 8px;border:1px solid var(--hl)}
-.log div.err{color:var(--fail)}
-table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid var(--hl);text-align:left}th{color:var(--mute);font-weight:600;font-size:11px}
-.full{overflow:auto;padding:16px;background:var(--bg)}.full>.card{background:var(--sf);border-radius:16px;padding:20px;box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.04)}
-.doc{max-width:1000px;line-height:1.55}.doc h3{margin:18px 0 6px;font-size:15px}.doc h3:first-child{margin-top:0}.doc code{background:var(--fill);padding:1px 5px;border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:11.5px}
-.sheet{background:#fff;color:#111;border-radius:6px;padding:10px;display:flex;flex-direction:column;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 4px 14px rgba(0,0,0,.06)}
-.sheets{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.stamp{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;border:1px solid #111;font-size:10px;margin-top:6px}.stamp div{border-right:1px solid #111;padding:3px 5px}.stamp div:last-child{border:0}
-.info b{color:var(--ink)}#sel{line-height:1.55;color:var(--ink2)}#counts{line-height:1.6;color:var(--ink2)}
-/* Parametrik */
-#m-param{grid-template-columns:1fr 340px;grid-template-rows:42px 1fr}
-#m-param .infobar{grid-column:1/-1}
-#ghpal{display:flex;gap:4px;flex-wrap:nowrap}#ghpal .btn{height:26px;padding:0 8px;font-weight:500;font-size:11px;background:var(--sf);box-shadow:inset 0 0 0 1px var(--hl2)}#ghpal .btn:hover{box-shadow:inset 0 0 0 1px var(--acc)}
-.gwrap{display:flex;flex-direction:column;min-height:0}
-#ghc{position:relative;overflow:auto;flex:1;background-color:var(--gr);background-image:radial-gradient(#d6d3cc 1px,transparent 1px);background-size:18px 18px;min-height:0}
-#ghw{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}#ghw path{fill:none;stroke:var(--acc);stroke-width:2;opacity:.8;pointer-events:stroke;cursor:pointer}#ghw path:hover{stroke-width:4;opacity:1}#ghw .wtmp{stroke-dasharray:5 4}
-.nd{position:absolute;width:210px;background:var(--sf);border:1px solid var(--hl2);border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.07);font-size:11.5px;user-select:none}.nd.bad{border-color:var(--fail)}.nd.outn{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc2)}
-.nh{display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid var(--hl);cursor:move;font-weight:600}.nh .x{cursor:pointer;color:var(--faint)}.nh .x:hover{color:var(--fail)}
-.ports{display:flex;justify-content:space-between;padding:4px 0}.pi,.po{display:flex;align-items:center;gap:5px;padding:2px 0;position:relative;color:var(--ink2)}.pi{padding-left:4px}.po{justify-content:flex-end;padding-right:4px}
-.pi i,.po i{width:11px;height:11px;border-radius:50%;background:var(--sf);border:2px solid var(--acc);display:inline-block;cursor:crosshair}.pi i{margin-left:-10px}.po i{margin-right:-10px}
-.nb{padding:7px 10px;border-top:1px solid var(--hl);display:flex;flex-direction:column;gap:5px}.nb label{display:flex;flex-direction:column;gap:2px;color:var(--mute)}.nb input,.nb select{padding:4px 6px}.nb input[type=range]{accent-color:var(--acc);padding:0;border:0}.sl{display:flex;justify-content:space-between}
-.ne{color:var(--fail);padding:4px 10px 7px}.pv{color:var(--ink);background:var(--gr);border-radius:6px;padding:4px 6px;word-break:break-all;font-size:10.5px;font-family:'IBM Plex Mono',monospace}
-.kp{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--hl)}
-.vgal{display:grid;grid-template-columns:1fr 1fr;gap:6px}.vc{background:var(--gr);border:1px solid var(--hl);border-radius:10px;padding:6px;cursor:pointer}.vc:hover{border-color:var(--acc)}.vc svg{width:100%;height:auto}
-#ghprev{height:280px;background:var(--gr);border-radius:10px;border:1px solid var(--hl)}
-</style>
-<style>#ghc{overflow:hidden}#ghc.pan{cursor:grabbing}#ghz{position:absolute;left:0;top:0;width:8000px;height:6000px;transform-origin:0 0}#ghui{position:absolute;right:10px;bottom:10px;z-index:6;display:flex;gap:4px;align-items:center;background:#fff;border:1px solid var(--hl2);border-radius:10px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.06)}#ghui .btn{padding:2px 9px;min-width:0}#menubar{display:flex;gap:0;margin-right:4px}#menubar>button{border:0;background:none;padding:5px 8px;border-radius:6px;font:500 12.5px Archivo,system-ui,sans-serif;color:var(--ink,#141414);cursor:pointer}#menubar>button:hover,#menubar>button.on{background:#f1efea}.mdrop,.cmenu{position:fixed;z-index:60;background:#fff;border:1px solid var(--hl2,#e3e1dc);border-radius:10px;padding:4px;min-width:230px;box-shadow:0 12px 32px rgba(0,0,0,.14);font:12.5px Archivo,system-ui,sans-serif}.mdrop button,.cmenu button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;padding:6px 10px;border-radius:6px;cursor:pointer;text-align:left;color:#141414}.mdrop button:hover,.cmenu button:hover{background:#fde8ef}.mdrop button kbd,.cmenu button kbd{margin-left:auto;font:11px 'IBM Plex Mono',monospace;color:#8a8780}.mdrop hr,.cmenu hr{border:0;border-top:1px solid #eeece8;margin:4px 6px}.mdrop button[disabled],.cmenu button[disabled]{opacity:.4;cursor:default}#pet{position:absolute;z-index:18;display:none;gap:2px;background:#fff;border:1px solid var(--hl2,#e3e1dc);border-radius:10px;padding:3px;box-shadow:0 6px 18px rgba(0,0,0,.12)}#pet button{width:28px;height:28px;border:0;background:none;border-radius:6px;display:grid;place-items:center;cursor:pointer;color:#3a3936}#pet button:hover{background:#fde8ef;color:#c2416b}#nav .nv,#lays .nv{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:12.5px}#nav .nv:hover,#lays .nv:hover{background:#f6f4f0}#nav .nv.on{background:#fde8ef;color:#c2416b;font-weight:600}#nav .ng{font-size:11px;color:#8a8780;margin:6px 4px 2px;text-transform:uppercase;letter-spacing:.04em}
-#vz{position:absolute;right:10px;bottom:10px;z-index:6;display:flex;gap:4px;align-items:center;background:#fff;border:1px solid var(--hl2);border-radius:10px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.06);font-size:12px}#vz{opacity:.6;transition:opacity .15s}#vz:hover{opacity:1}#vz.busy{display:none!important}details.chkg>summary{list-style:none;cursor:pointer}details.chkg>summary::-webkit-details-marker{display:none}details.chkg[open]>summary{background:#fdf3f6}details.chkg>.chk{padding-left:18px}#vz .btn{padding:2px 9px;min-width:0}#vz span{min-width:44px;text-align:center}#vz.lost{border-color:#e5668f;box-shadow:0 0 0 3px rgba(229,102,143,.18)}#vz.lost #vzF{background:#e5668f;color:#fff;animation:vzp 1.4s ease-in-out infinite}@keyframes vzp{50%{box-shadow:0 0 0 5px rgba(229,102,143,.25)}}#ghzp{font-size:11px;min-width:38px;text-align:center}
-.dimed{cursor:text}.dimed:hover text,.dimed.on text{fill:#e5668f}.dimed:hover rect{fill:#fde8ef;fill-opacity:1}
-#dimin{position:absolute;z-index:20;width:96px;font:600 13px 'IBM Plex Mono',monospace;padding:3px 6px;border:1.5px solid #e5668f;border-radius:6px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18);outline:none}
-#trk{position:absolute;z-index:19;display:none;background:#fff;border:1px solid var(--hl2);border-radius:8px;padding:4px 6px;font:12px 'IBM Plex Mono',monospace;box-shadow:0 4px 14px rgba(0,0,0,.12);pointer-events:none}#trk b{display:inline-block;min-width:54px;padding:1px 4px;border-radius:4px;background:#f3f2ee;margin:0 2px}#trk b.on{background:#fde8ef;color:#c2416b}</style>
-<style>
-#m-model{grid-template-columns:84px 1fr 300px;grid-template-rows:42px 1fr}
-#stage{cursor:crosshair;user-select:none}#canvas svg{width:100%;height:100%;display:block;font-family:Archivo,system-ui,sans-serif}#stage.orb{cursor:grab}#stage .hint{top:auto;bottom:10px}#stage.pan{cursor:grabbing}#stage.sel{cursor:default}
-.lenbox{position:absolute;display:none;background:var(--ink);color:#fff;border-radius:8px;padding:4px 8px;font-family:'IBM Plex Mono',monospace;font-size:12px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-.fld{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;margin:5px 0}.fld>span{font-size:11.5px;color:var(--mute);font-weight:600}.fld input,.fld select{height:28px;padding:0 7px}
-.lvr{display:grid;grid-template-columns:1fr 64px 26px;gap:4px;align-items:center;padding:3px 4px 3px 8px;border-radius:8px;cursor:pointer}.lvr:hover{background:var(--fill)}.lvr.on{background:var(--acc2)}.lvr input{height:24px;padding:0 5px;font-family:'IBM Plex Mono',monospace;font-size:11px;text-align:right}.lvr .z{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--mute)}
-.lvr .x{border:0;background:transparent;color:var(--faint);cursor:pointer;height:24px;border-radius:6px}.lvr .x:hover{color:var(--fail);background:var(--failS)}
-.kbd{font-family:'IBM Plex Mono',monospace;font-size:10.5px;background:var(--fill);border-radius:4px;padding:1px 4px;color:var(--ink2)}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:11.5px;color:var(--ink2)}
-.tst{font-family:'IBM Plex Mono',monospace;font-size:10.5px;line-height:1.5;max-height:220px;overflow:auto}
-.tst .P{color:var(--pass)}.tst .F{color:var(--fail)}
-
-.sheets{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}.shc{background:var(--sf);border-radius:14px;padding:10px;box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}.shc .hd{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font-weight:600}.shc>svg{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--hl)}
-.tb2{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.tb2 input{width:280px}
-.card h3 .btn{float:right;height:26px;font-size:11.5px;font-weight:500}
-#m-jadval{grid-template-columns:1fr}
-#m-chizma{grid-template-columns:270px 1fr 300px;grid-template-rows:42px 1fr}#m-chizma .infobar{grid-column:1/-1}#m-chizma .infobar input{height:28px}
-.chl{border-left:0;border-right:1px solid var(--hl)}
-.chg{font-size:10.5px;font-weight:600;color:var(--mute);padding:8px 2px 3px;letter-spacing:.01em}
-.chv{display:flex;align-items:center;gap:7px;padding:4px 4px 4px 6px;border-radius:8px;cursor:grab;color:var(--ink2)}.chv:hover{background:var(--fill)}.chv span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chv em{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accd);background:var(--acc2);border-radius:999px;padding:0 6px}.chadd{border:0;background:transparent;color:var(--faint);width:22px;height:22px;border-radius:6px;cursor:pointer;font:600 15px Archivo,sans-serif}.chadd:hover{background:var(--fill2);color:var(--ink)}
-.chs{display:grid;grid-template-columns:44px 1fr auto;gap:6px;align-items:center;padding:5px 6px;border-radius:8px;cursor:pointer}.chs:hover{background:var(--fill)}.chs.on{background:var(--acc2)}.chs b{font-family:'IBM Plex Mono',monospace;font-size:11px}.chs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chs em{font-style:normal;color:var(--faint);font-size:10.5px}
-.chst{position:relative;background:#e4e2dd;display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;min-height:0}
-.chpaper{background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 6px 24px rgba(0,0,0,.12);touch-action:none}.chpaper svg{display:block;user-select:none}
-.chpg{position:absolute;right:12px;top:10px;background:rgba(255,255,255,.9);border:1px solid var(--hl);border-radius:8px;padding:3px 8px;font-size:11px;color:var(--mute)}
-.chempty{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:340px;text-align:center;color:var(--ink2);line-height:1.5}.chempty>div{color:var(--accd)}
-.chask{position:fixed;inset:0;background:rgba(20,20,20,.25);display:grid;place-items:center;z-index:60}.chask>div{background:#fff;border-radius:14px;padding:16px 18px;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.2)}.chask p{margin:0 0 12px;line-height:1.5}
-</style>
-<link rel="stylesheet" href="./sodda.css?v=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Binokor · Archemistry Lab</title>
+<meta name="description" content="Binokor: turar joy binosining fasadi, rejasi, kesimi va varaqlari bitta modeldan. Brauzerda ishlaydi, tekin.">
+<style>html{background:#f2f1ee}html[data-theme=dark]{background:#121212}</style>
+<script>try{var t=localStorage.getItem("mr-theme");document.documentElement.dataset.theme=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var l=localStorage.getItem("mr-lang")||localStorage.getItem("kps_lang");document.documentElement.lang=l||"en";if(window.__ARCHEMISTRY_DESKTOP__)document.documentElement.classList.add("desk")}catch(e){}</script>
+<link rel="stylesheet" href="./binokor/binokor.css?v=51090025">
+<link rel="stylesheet" href="./sodda.css?v=2">
 <script src="./kolba.js?v=1"></script>
 <script src="./harakat.js?v=1" defer></script>
 <script src="./sodda.js?v=1" defer></script>
+<script src="./binokor-yadro.js?v=66fa4766" defer></script>
+<script src="./binokor-korinish.js?v=ae8423fb" defer></script>
+<script src="./binokor/fasad-lugat.js?v=faf226fc" defer></script>
+<script src="./binokor/lugat.js?v=899bfb2d" defer></script>
+<script src="./binokor/til.js?v=78fa4efd" defer></script>
+<script src="./binokor/loyiha.js?v=b5e1776d" defer></script>
+<script src="./binokor/namuna.js?v=a76ac850" defer></script>
+<script src="./binokor/material.js?v=21679d6c" defer></script>
+<script src="./binokor/modul.js?v=2053fa3c" defer></script>
+<script src="./binokor/katalog.js?v=a5bb1b28" defer></script>
+<script src="./binokor/zina.js?v=9973c6a8" defer></script>
+<script src="./binokor/mebel.js?v=7b2e2b44" defer></script>
+<script src="./binokor/jihoz.js?v=96f5f8a4" defer></script>
+<script src="./binokor/joylash.js?v=229ad636" defer></script>
+<script src="./binokor/tomlar.js?v=9a0d494b" defer></script>
+<script src="./binokor/chekin.js?v=51dbabd4" defer></script>
+<script src="./binokor/model.js?v=80236891" defer></script>
+<script src="./binokor/tarkib.js?v=d1fdb9cb" defer></script>
+<script src="./binokor/qobiq.js?v=c0637a97" defer></script>
+<script src="./binokor/fasad-ulagich.js?v=12a667f7" defer></script>
+<script src="./binokor/fasadulash.js?v=42806e7a" defer></script>
+<script src="./binokor/kesim.js?v=fa25fba9" defer></script>
+<script src="./binokor/uch.js?v=d2321a12" defer></script>
+<script src="./binokor/chizma.js?v=2bb3d0df" defer></script>
+<script src="./binokor/olcham.js?v=d4f7d08c" defer></script>
+<script src="./binokor/kesimchizma.js?v=cd3ef2f6" defer></script>
+<script src="./binokor/kesimoyna.js?v=4462b3ad" defer></script>
+<script src="./binokor/ichkari.js?v=458f6044" defer></script>
+<script src="./binokor/ushla.js?v=bb5d528d" defer></script>
+<script src="./binokor/katalogbor.js?v=84663230" defer></script>
+<script src="./binokor/panel.js?v=7966fb7f" defer></script>
+<script src="./binokor/varaq.js?v=4153a4b5" defer></script>
+<script src="./binokor/pdf.js?v=bcbfbb4b" defer></script>
+<script src="./binokor/tekis.js?v=48a45773" defer></script>
+<script src="./binokor/nusxa.js?v=359ebee7" defer></script>
+<script src="./binokor/blok.js?v=99d979ec" defer></script>
+<script src="./binokor/menyu.js?v=afa27f4a" defer></script>
+<script src="./binokor/korinish.js?v=ca8e7e70" defer></script>
+<script src="./binokor/buyruq.js?v=fdc3f2dd" defer></script>
+<script src="./binokor/ovoz.js?v=d60b2fa3" defer></script>
+<script src="./binokor/blokoyna.js?v=f504c274" defer></script>
+<script src="./binokor/app.js?v=bf9a9416" defer></script>
+<script src="./binokor/satr.js?v=bc967794" defer></script>
+<script src="./binokor/sozlama.js?v=b37e79ed" defer></script>
+<script src="./binokor/royxat.js?v=bf08fa0f" defer></script>
 </head>
-<body>
-<header>
- <div class="brand"><span class="logo"><i data-ic="bino" data-s="14"></i></span>Binokor <span class="mute" style="font-weight:400;font-size:11.5px">v3</span></div>
- <nav id="menubar"></nav>
- <div class="seg" id="modes"><button data-m="model" class="on"><i data-ic="idea3d"></i>Model</button><button data-m="param"><i data-ic="graph"></i>Parametrik</button><button data-m="chizma"><i data-ic="album"></i>Chizmadon</button><button data-m="jadval"><i data-ic="table"></i>Jadvallar</button></div>
- <span class="sep"></span>
- <button class="ib" id="bNew" title="Yangi loyiha"><i data-ic="plus" data-s="18"></i></button>
- <button class="ib" id="bOpen" title="Ochish (.binokor.json)"><i data-ic="upload" data-s="18"></i></button>
- <button class="ib" id="bSave" title="Saqlash — Ctrl+S"><i data-ic="download" data-s="18"></i></button>
- <span class="sep"></span>
- <button class="ib" id="bUndo" title="Orqaga — Ctrl+Z"><i data-ic="undo" data-s="18"></i></button>
- <button class="ib" id="bRedo" title="Qaytarish — Ctrl+Y"><i data-ic="redo" data-s="18"></i></button>
- <span class="sep"></span>
- <button class="ib" id="bMove" title="Surish: tayanch nuqta → yangi joy, masofa/burchak yozish mumkin — D (Ctrl/Alt bilan bosish — nusxa)"><i data-ic="move" data-s="18"></i></button>
- <button class="ib" id="bRotF" title="Erkin burish: markaz → boshlang‘ich yo‘nalish → burchak (yozish mumkin) — E"><i data-ic="rotfree" data-s="18"></i></button>
- <button class="ib" id="bOff" title="Parallel nusxa (Offset): masofani yozing yoki bosing — O (Alt bilan — nusxasiz surish). Devor, to‘sin, o‘lcham, o‘q"><i data-ic="offset" data-s="18"></i></button>
- <button class="ib" id="bArr" title="Massiv nusxa (Multiply): tayanch → qadam, soni Tab bilan — Ctrl+U yoki U"><i data-ic="array" data-s="18"></i></button>
- <button class="ib" id="bExt" title="Cho‘zish/qisqartirish: tanlangan devor(lar)ni bosilgan devor, to‘sin yoki o‘q chizig‘igacha — X · J — ikki devorni burchakka · Ctrl+bosish — kesish (Trim)"><i data-ic="extend" data-s="18"></i></button>
- <button class="ib" id="bRot" title="Tanlanganni 90° burish — R"><i data-ic="rotate" data-s="18"></i></button>
- <button class="ib" id="bMir" title="Tanlanganni vertikal o‘q bo‘yicha ko‘zgu — M"><i data-ic="mirror" data-s="18"></i></button>
- <button class="ib" id="bLock" title="Qulflash / ochish — L (qulflangan element surilmaydi, o‘zgarmaydi, o‘chmaydi)"><i data-ic="lock" data-s="18"></i></button>
- <button class="ib" id="bDel" title="O‘chirish — Delete"><i data-ic="trash" data-s="18"></i></button>
- <span class="sep"></span>
- <button class="ib" id="bFit" title="Butun modelni ko‘rsatish — F"><i data-ic="expand" data-s="18"></i></button>
- <span style="flex:1"></span><span id="stat"></span>
- <input type="file" id="file" accept=".json" style="display:none">
+<body class="bn">
+<header id="bosh" class="eko">
+  <div class="bchap">
+    <a class="eko-brand" href="../index.html" aria-label="Archemistry Lab"><svg class="logo" viewBox="0 0 103.45 100" width="21" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0.18 99.88C0.05 99.75 -0.00 99.62 0.02 99.50C0.04 99.41 9.94 83.09 22.02 63.24C34.11 43.39 44.08 27.00 44.19 26.82C44.29 26.63 44.36 26.42 44.34 26.33C44.31 26.25 40.81 20.46 36.56 13.47C32.30 6.48 28.80 0.68 28.78 0.58C28.76 0.46 28.81 0.33 28.95 0.20L29.15 0.00L46.81 0.00L64.48 -0.00L64.66 0.14C64.77 0.24 64.84 0.37 64.84 0.52C64.84 0.68 63.31 3.25 59.55 9.40C55.65 15.80 54.27 18.13 54.27 18.30C54.27 18.47 60.60 28.92 78.87 58.93C92.40 81.14 103.49 99.40 103.51 99.50C103.53 99.62 103.48 99.74 103.34 99.88L103.14 100.08L51.76 100.08L0.38 100.08L0.18 99.88ZM84.67 98.63C86.09 97.94 86.73 96.21 86.07 94.85C85.63 93.94 49.16 34.17 48.84 33.84C47.73 32.69 45.86 32.72 44.74 33.91C44.40 34.26 7.73 94.44 7.50 95.02C7.38 95.30 7.34 95.60 7.34 96.04L7.34 96.67L7.55 97.13C7.93 97.97 8.55 98.54 9.35 98.79L9.68 98.89L46.94 98.88L84.21 98.86L84.67 98.63ZM52.47 11.63C52.97 11.50 53.52 11.19 53.86 10.84C54.10 10.58 57.46 5.09 57.73 4.51C57.87 4.21 57.91 3.98 57.91 3.56L57.92 3.00L57.68 2.53C57.42 2.01 57.09 1.67 56.56 1.39L56.23 1.21L51.76 1.21L47.30 1.21L46.88 1.45C46.10 1.88 45.69 2.53 45.63 3.42C45.61 3.76 45.63 4.09 45.69 4.28C45.81 4.65 49.38 10.53 49.67 10.84C50.15 11.34 51.04 11.74 51.73 11.75C51.88 11.75 52.21 11.70 52.47 11.63Z"/></svg></a>
+    <!-- toʻplam va tartib hamma xizmatda bir xil: mr/src/ui/xizmatlar.ts, js/eko.js -->
+    <nav class="svc" aria-label="Xizmatlar"><a href="./" data-svc="mr"><i style="--c:var(--ink)"></i>Master reja</a><a href="./kochasoz.html" data-svc="ks"><i style="--c:#4c5bd4"></i>Koʻchasoz</a><a href="./joyshunos.html" data-svc="joy"><i style="--c:#c0643a"></i>Joyshunos</a><a href="./binokor.html" data-svc="bin" class="on" aria-current="page"><i style="--c:#c2416b"></i>Binokor</a><a href="./bogshunos.html" data-svc="bg"><i style="--c:#4f8a3a"></i>Bogʻshunos</a><a href="./yershunos/index.html" data-svc="ys"><i style="--c:#0f8aa0"></i>Yershunos</a><a href="./#/chizmadon" data-svc="chz"><i style="--c:#8b4a9c"></i>Chizmadon</a><a href="./render.html" data-svc="ren"><i style="--c:#c08a1e"></i>Render</a></nav>
+    <button type="button" class="loy" data-amal="loyiha" title="Loyiha va tarix" aria-label="Loyiha va tarix"><svg viewBox="0 0 24 24"><path d="M3.500 6.500a1 1 0 0 1 1-1h4.300l2 2.300h8.700a1 1 0 0 1 1 1v9.200a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/></svg><span data-notr></span></button>
+  </div>
+  <nav class="kor" aria-label="Koʻrinish"><button type="button" data-amal="tab" data-v="3d" aria-pressed="true">3D</button><button type="button" data-amal="tab" data-v="fasad" aria-pressed="false">Fasad</button><button type="button" data-amal="tab" data-v="reja" aria-pressed="false">Reja</button><button type="button" data-amal="tab" data-v="kesim" aria-pressed="false">Kesim</button><button type="button" data-amal="tab" data-v="varaq" aria-pressed="false">Varaq</button></nav>
+  <div class="amallar">
+    <button type="button" class="ik" data-amal="katalog" aria-label="Qidirish" title="Qidirish: hamma modul"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/></svg></button>
+    <button type="button" class="ik" id="orqaga" data-amal="orqaga" aria-label="Orqaga" title="Orqaga (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3" transform="translate(0 -3)"/></svg></button>
+    <button type="button" class="ik" id="oldinga" data-amal="oldinga" aria-label="Qaytarish" title="Qaytarish (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a5 5 0 0 0 0 10h3" transform="translate(0 -3)"/></svg></button>
+    <button type="button" class="um-btn" title="Sozlamalar" aria-label="Sozlamalar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
 </header>
-<main id="m-model" style="display:grid">
- <div class="infobar" id="info"></div>
- <aside class="toolbox" id="tools">
-  <div class="tgl">Tanlash</div>
-  <button class="tool on" data-t="sel"><i data-ic="select" data-s="20"></i>Tanlash</button>
-  <div class="tgl">Asos</div>
-  <button class="tool" data-t="grid"><i data-ic="grid" data-s="20"></i>O‘q</button>
-  <div class="tgl">Dizayn</div>
-  <button class="tool" data-t="wall"><i data-ic="wall" data-s="20"></i>Devor</button>
-  <button class="tool" data-t="column"><i data-ic="column" data-s="20"></i>Ustun</button>
-  <button class="tool" data-t="slab"><i data-ic="slab" data-s="20"></i>Plita</button>
-  <button class="tool" data-t="beam"><i data-ic="beam" data-s="20"></i>To‘sin</button>
-  <button class="tool" data-t="balcony"><i data-ic="slab" data-s="20"></i>Balkon</button>
-  <button class="tool" data-t="roof"><i data-ic="roof" data-s="20"></i>Tom</button>
-  <button class="tool" data-t="footing"><i data-ic="footing" data-s="20"></i>Poydevor</button>
-  <button class="tool" data-t="stair"><i data-ic="stair" data-s="20"></i>Zina</button>
-  <button class="tool" data-t="window"><i data-ic="window" data-s="20"></i>Oyna</button>
-  <button class="tool" data-t="door"><i data-ic="door" data-s="20"></i>Eshik</button>
-  <div class="tgl">Hujjat</div>
-  <button class="tool" data-t="zone"><i data-ic="zone" data-s="20"></i>Zona</button>
-  <button class="tool" data-t="section"><i data-ic="section" data-s="20"></i>Kesim</button>
-  <button class="tool" data-t="dim"><i data-ic="ruler" data-s="20"></i>O‘lcham</button>
-  <button class="tool" data-t="text"><i data-ic="text" data-s="20"></i>Matn</button>
-  <button class="tool" data-t="line"><i data-ic="ruler" data-s="20"></i>Chiziq</button>
- </aside>
- <section class="center">
-  <div class="vtabs" id="vtabs"></div>
-  <div class="stage" id="stage"><div id="canvas" style="width:100%;height:100%"></div><div class="hint" id="hint"></div><div class="lenbox" id="lenbox"></div><div id="pet"></div><div id="ov3" style="position:absolute;inset:0;pointer-events:none;z-index:5"></div><div id="vz"><button class="btn" id="vzM" title="Uzoqlashtirish">−</button><span id="vzP" class="mono">100%</span><button class="btn" id="vzP2" title="Yaqinlashtirish">+</button><button class="btn" id="vzF" title="Butun modelni markazga qaytarish — F yoki Home">Markazga</button></div></div>
-  <div class="qo" id="qo"></div>
- </section>
- <aside class="pals">
-  <details class="pal" open><summary><i data-ic="models"></i>Navigator (loyiha xaritasi)</summary><div class="pb" id="nav"></div></details>
-  <details class="pal" id="layPal"><summary><i data-ic="layers"></i>Qatlamlar</summary><div class="pb"><div id="lays"></div>
-   <div class="row" style="margin-top:6px"><input id="layNew" placeholder="yangi qatlam nomi" style="flex:1"><button class="btn" id="layAdd" style="flex:none">+</button></div>
-   <button class="btn" id="laySet" style="width:100%;margin-top:6px">Tanlanganlarni faol qatlamga o‘tkazish</button><div class="mute" style="font-size:11.5px;margin-top:4px">Ko‘z — ko‘rsatish/yashirish, qulf — tahrirni taqiqlash. Faol qatlam (●) — yangi elementlar shu yerga tushadi (asbob sozlamasida ham tanlanadi).</div></div></details>
-  <details class="pal"><summary><i data-ic="layers"></i>Qavatlar</summary><div class="pb"><div id="lvls"></div>
-   <div class="row" style="margin-top:8px"><button class="btn" id="lvAdd"><i data-ic="plus" data-s="14"></i>Yuqoriga</button><button class="btn" id="lvBelow"><i data-ic="plus" data-s="14"></i>Yerto‘la</button></div>
-   <button class="btn" id="lvCopy" style="width:100%;margin-top:6px"><i data-ic="copy" data-s="14"></i>Joriy qavatni hammasiga nusxalash</button></div></details>
-  <details class="pal" id="ulPal"><summary><i data-ic="album"></i>Podloshka (reja rasmi)</summary><div class="pb">
-   <div class="row"><label class="btn"><i data-ic="upload" data-s="15"></i>Rasm yuklash<input type="file" id="ulFile" accept="image/*" style="display:none"></label><button class="btn" id="ulDel" style="flex:none;display:none" title="Joriy qavat podloshkasini olib tashlash">×</button></div>
-   <div id="ulBody" style="display:none;margin-top:6px">
-    <div class="row"><button class="btn" id="ulCal" title="Rasmdagi ma’lum o‘lchamning ikki uchini bosing, keyin haqiqiy uzunligini yozing">Masshtab: 2 nuqta</button><button class="btn" id="ulMove" title="Rasmdagi nuqtani, keyin modeldagi joyini bosing (masalan, o‘q tuguni)">Joylash</button></div>
-    <label class="fld" style="margin-top:6px"><span>Shaffoflik</span><input type="range" id="ulOp" min="10" max="100" style="flex:1"></label>
-    <label class="fld"><span>Burish, °</span><input id="ulRot" value="0" style="width:70px"></label>
-    <div class="row" style="gap:12px;margin-top:4px"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="ulShow" checked>ko‘rsatish</label></div>
-    <div class="mute" id="ulInfo" style="font-size:11.5px;margin-top:4px;line-height:1.5"></div>
-    <button class="btn p" id="ulAg" style="width:100%;margin-top:6px;display:none"><i data-ic="sparkle" data-s="15"></i>Agent: rasmdan model</button>
-   </div></div></details>
-  <details class="pal" open><summary><i data-ic="settings"></i>Xossalar</summary><div class="pb" id="props"></div></details>
-  <details class="pal" open><summary><i data-ic="check"></i>Tekshiruvlar</summary><div class="pb"><div id="checks"></div></div></details>
-  <details class="pal" open id="agPal" style="display:none"><summary><i data-ic="sparkle"></i>Agent (Claude)</summary><div class="pb">
-   <textarea id="agQ" spellcheck="false" style="height:84px;font-family:Archivo,system-ui,sans-serif;font-size:12.5px;background:var(--sf)" placeholder="Masalan: 3-qavatga 6×12 m ofis qo‘sh; janubiy fasadga har o‘q oralig‘iga 2 tadan deraza; yoki rasmdagi fasad ritmini takrorla"></textarea>
-   <div class="row" id="agImgRow" style="margin-top:6px;display:none"><label class="btn" style="flex:none"><i data-ic="upload" data-s="15"></i>Referens rasm<input type="file" id="agImg" accept="image/*" style="display:none"></label><span class="mute" id="agImgN" style="font-size:11.5px">—</span></div>
-   <div class="row" style="margin-top:6px"><button class="btn p" id="agGo"><i data-ic="sparkle" data-s="15"></i>Buyruqlar yozish</button><button class="btn" id="agStop" style="flex:none;display:none">To‘xtatish</button></div>
-   <div id="agOut" class="log" style="margin-top:6px;max-height:180px;display:none;white-space:pre-wrap"></div>
-   <div id="agChk" style="margin-top:6px"></div>
-   <div class="row" id="agAct" style="margin-top:6px;display:none"><button class="btn p" id="agApply">Modelga qo‘llash</button><button class="btn" id="agFix">Xatolarni tuzattirish</button><button class="btn" id="agNo" style="flex:none">Bekor</button></div>
-   <div class="mute" style="font-size:11px;margin-top:6px">Agent faqat buyruq tilida yozadi; natija avval sinovdan o‘tkaziladi, siz «Qo‘llash» bosgandagina modelga qo‘shiladi (orqaga qaytarish ishlaydi). Har so‘rov sizning Claude limitingizdan sarflanadi.</div></div></details>
-  <details class="pal"><summary><i data-ic="sparkle"></i>Buyruqlar (agent tili)</summary><div class="pb">
-   <div class="row"><button class="btn" data-s="seksiya">Seksiya</button><button class="btn" data-s="qiya">Qiya uy</button><button class="btn" data-s="radial">Radial</button></div><div class="row" style="margin-top:6px"><button class="btn" data-s="minora" style="flex:none">Ikki minora</button><button class="btn" data-s="qobiq" style="flex:none">Qobiq</button><button class="btn" data-s="uy" style="flex:none">Uy</button><button class="btn" data-s="stadion" style="flex:none">Stadion</button><button class="btn" data-s="oval" style="flex:none">Oval zal</button><button class="btn" data-s="lenta" style="flex:none">Ko‘rgazma</button><button class="btn" data-s="pixel" style="flex:none">Pog‘onali uy</button><button class="btn" data-s="kvseksiya" style="flex:none">Seksiya (kv.)</button><button class="btn" data-s="toliq">To‘liq namuna</button></div>
-   <textarea id="script" spellcheck="false" style="margin-top:6px"></textarea>
-   <button class="btn p" id="runAll" style="width:100%;margin-top:6px"><i data-ic="check" data-s="15"></i>Bajarish</button>
-   <span class="lbl">Jurnal</span><div class="log" id="log"></div></div></details>
-  <details class="pal"><summary><i data-ic="template"></i>Klaviatura</summary><div class="pb"><div class="keys">
-   <span class="kbd">g‘ildirak</span><span>kattalashtirish (kursor atrofida)</span>
-   <span class="kbd">o‘rta tugma / Bo‘sh joy</span><span>surish (pan)</span>
-   <span class="kbd">Shift</span><span>chizishda 0/45/90°; tanlashda qo‘shish</span>
-   <span class="kbd">raqam + Enter</span><span>devor uzunligi, m (kursor yo‘nalishida)</span>
-   <span class="kbd">Esc / 2× bosish</span><span>zanjirni tugatish</span>
-   <span class="kbd">Ctrl + sudrash</span><span>nusxa (dup)</span>
-   <span class="kbd">R · M · Delete</span><span>burish 90° · ko‘zgu · o‘chirish</span>
-   <span class="kbd">Ctrl+Z · Ctrl+Y</span><span>orqaga · qaytarish</span>
-   <span class="kbd">Ctrl+S · F</span><span>saqlash · butun model</span></div></div></details>
-  <details class="pal"><summary><i data-ic="check"></i>Yadro sinovlari</summary><div class="pb"><div class="tst" id="tests"></div></div></details>
- </aside>
+
+<main id="ish">
+  <section id="sahna" aria-label="Bino" data-tab="3d">
+    <svg id="reja" tabindex="0" role="application" aria-label="Qavat rejasi. Tanlangan devor, eshik yoki jihoz strelkalar bilan suriladi."></svg>
+    <svg id="kesim" tabindex="0" role="application" aria-label="Kesim chizmasi. Devor, xona, zina yoki tomni bosing. Strelkalar kesim joyini suradi." style="display:none"><g></g><g></g></svg>
+    <div id="uchB"><canvas id="uch" tabindex="0" role="application" aria-label="Bino. Strelkalar bilan fasadning boʻlagi tanlanadi."></canvas><svg id="ust" aria-hidden="true"></svg></div>
+    <svg id="uzlar" aria-hidden="true"></svg>
+    <div id="varaqlar" hidden>
+      <div id="varaqSahna"><div id="varaqQogoz"></div></div>
+      <div id="varaqAsbob" role="group" aria-label="Varaq masshtabi"><button type="button" class="ik" data-amal="kichik" aria-label="Kichraytirish" title="Kichraytirish"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" class="ik" data-amal="sigdir" aria-label="Oynaga sigʻdirish" title="Oynaga sigʻdirish"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg></button><button type="button" class="ik" data-amal="katta" aria-label="Kattalashtirish" title="Kattalashtirish"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
+    </div>
+    <div id="koz"></div><div id="blokB" hidden></div><p id="blokQ" hidden></p>
+    <p id="ishora" hidden></p>
+    <button type="button" id="yaqinB" data-amal="yaqin" hidden>Yaqindan koʻrish</button>
+    <button type="button" id="ogohB" data-amal="ogoh" hidden><b></b> ta kamchilik</button>
+    <div id="kopB" role="status" hidden><span></span><button type="button" class="matnli" data-amal="kopTamom">Tayyor</button></div>
+    <section id="taklif" aria-label="Taklif" hidden></section>
+    <div id="raqam" role="group" aria-label="Oʻlchamni yozish" hidden><div><input inputmode="decimal" autocomplete="off" aria-label="Qiymati"><i></i></div><button type="button" data-amal="raqamYon" title="Boshqasini surish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h15M15.500 5.500 19 9l-3.500 3.500M20 15H5M8.500 11.500 5 15l3.500 3.500"/></svg><span></span></button><p role="status" hidden></p></div>
+  </section>
+  <nav id="bolimlar" aria-label="Boʻlimlar"></nav>
+  <aside id="panel" aria-label="Sozlamalar"></aside>
+  <form id="satr" autocomplete="off">
+    <div id="misollar" hidden></div>
+    <div id="aytma" hidden><small>Masalan, shunday ayting</small><p>«Uchinchi qavatni belgila»</p><p>«Nusxa ol», keyin «shu yerga qoʻy»</p><p>«Hovli tomondan koʻrsat»</p><p>«Mansarda tomi, yubor»</p></div>
+    <textarea id="soz" rows="1" enterkeyhint="send" maxlength="1000" aria-label="Buyruq" placeholder="Buyruq yoki modul nomi"></textarea>
+    <button class="mik" type="button" aria-pressed="false" aria-label="Gapirib aytish" title="Gapirib aytish" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>
+    <button class="yubor" type="submit" aria-label="Yuborish"><svg class="ok" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><svg class="kut" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-opacity=".35"/><path class="ayl" d="M12 2a10 10 0 0 1 10 10"/><rect x="8.500" y="8.500" width="7" height="7" rx="1.500" fill="currentColor" stroke="none"/></svg></button>
+  </form>
 </main>
-<main id="m-param" style="display:none">
- <div class="infobar"><span class="ttl"><i data-ic="graph"></i>Tugunlar</span><div id="ghpal"></div></div>
- <section class="gwrap">
-  <div id="ghc"><svg id="ghw"></svg></div>
-  <div class="qo">Chiqish nuqtasidan (o‘ngdagi doiracha) kirishga sudrab sim ulang · simni bosib o‘chiring · tugun sarlavhasidan sudrang · slayder surilganda bino darhol qayta hisoblanadi</div>
- </section>
- <aside class="pals">
-  <details class="pal" open><summary><i data-ic="idea3d"></i>Ko‘rinish (jonli)</summary><div class="pb"><div id="ghprev"></div><div style="margin-top:6px" id="ghmet"></div>
-   <div class="row" style="margin-top:8px"><button class="btn p" id="ghbake"><i data-ic="download" data-s="15"></i>Bake → modelga</button><button class="btn" id="ghreset">Namuna: seksiya</button><button class="btn" id="ghform">Namuna: ikki minora</button><button class="btn" id="ghshell">Namuna: qobiq</button><button class="btn" id="ghbar">Namuna: uy</button><button class="btn" id="ghring">Namuna: stadion</button><button class="btn" id="ghoval">Namuna: oval zal</button><button class="btn" id="ghlenta">Namuna: ko‘rgazma</button><button class="btn" id="ghpixel">Namuna: pog‘onali uy</button><button class="btn" id="ghseksiya">Namuna: seksiya (kv.)</button></div></div></details>
-  <details class="pal" open><summary><i data-ic="models"></i>Variantlar</summary><div class="pb">
-   <div class="row"><select id="ghvar"></select><button class="btn" id="ghgo" style="flex:none">6 variant</button></div>
-   <div class="vgal" id="ghgal" style="margin-top:6px"></div></div></details>
-  <details class="pal"><summary><i data-ic="template"></i>Yaratilgan buyruqlar</summary><div class="pb"><pre class="log" id="ghcmd" style="max-height:220px;white-space:pre-wrap"></pre></div></details>
- </aside>
-</main>
-<main id="m-chizma" style="display:none">
- <div class="infobar"><span class="ttl"><i data-ic="album"></i>Chizmadon</span>
-  <label>Albom<select id="chKind"><option value="loy">Loyiha (GOST, P/R)</option><option value="kon">Konsept (taqdimot)</option></select></label>
-  <label>Format<select id="chFmt"><option>A4</option><option>A3</option><option>A2</option><option>A1</option></select></label>
-  <label>Joylashuv<select id="chOri"><option value="L">yotiq</option><option value="P">tik</option></select></label>
-  <button class="btn" id="chAuto" title="GOST 21.501-2018 5.1.2 tarkibi bo‘yicha boshlang‘ich albom: umumiy ma’lumotlar, vaziyat sxemasi, qavat rejalari + eksplikatsiya, tom, kesimlar, fasadlar, vedomost, aksonometriya">Standart albom</button>
-  <span style="flex:1"></span>
-  <label>Loyiha<input id="pName" placeholder="masalan: 2 qavatli turar joy uyi" style="width:220px;height:28px"></label>
-  <button class="btn" id="ifcBtn" title="IFC4 (Archicad, Revit, BIMcollab)"><i data-ic="download" data-s="15"></i>IFC</button>
-  <button class="btn" id="chSvg" title="Joriy varaq — SVG"><i data-ic="download" data-s="15"></i>Varaq SVG</button>
-  <button class="btn p" id="chPdf"><i data-ic="download" data-s="15"></i>Albom PDF</button></div>
- <aside class="pals chl">
-  <details class="pal" open><summary><i data-ic="models"></i>Loyihadan</summary><div class="pb" id="chViews"></div></details>
-  <details class="pal" open><summary><i data-ic="album"></i>Varaqlar</summary><div class="pb"><div id="chSheets"></div><div class="row" style="margin-top:6px"><button class="btn" id="chAdd"><i data-ic="plus" data-s="14"></i>Varaq</button></div></div></details>
- </aside>
- <section class="chst" id="chStage"></section>
- <aside class="pals">
-  <details class="pal" open><summary><i data-ic="settings"></i>Element</summary><div class="pb" id="chEl"></div></details>
-  <details class="pal" open><summary><i data-ic="template"></i>Varaq</summary><div class="pb" id="chSheet"></div></details>
-  <details class="pal" id="chPalStamp"><summary><i data-ic="template"></i>Shtamp va loyiha ma’lumoti</summary><div class="pb" id="chStampB"></div></details>
-  <details class="pal" open><summary><i data-ic="check"></i>Tekshiruv</summary><div class="pb" id="chChk"></div></details>
- </aside>
-</main>
-<main id="m-jadval" style="display:none"><div class="full"><div class="card" id="tables"></div></div></main>
-<script src="./binokor-ikon.js?v=20261126c"></script>
-<script src="./binokor-yadro.js?v=20261201a"></script>
-<script src="./binokor-korinish.js?v=20261201a"></script>
-<script src="./binokor-ifc-gl.js?v=20261201a"></script>
-<script src="./binokor-muharrir.js?v=20261201a"></script>
-<script src="./binokor-param.js?v=20261201a"></script>
-<!-- Manba: shu fayl va binokor-*.js (26.11.2026 dan artifaktdan qayta yig'ilmaydi). Skriptlar tartibi muhim. -->
-<!-- Archemistry Lab qobig'i (E varianti) va AI — Binokor qayta yig'ilsa, shu olti qatorni (tartibi bilan) saqlang -->
-<link rel="stylesheet" href="./binokor-lab.css?v=20261126b">
-<script src="./binokor-i18n.js?v=20261126b"></script>
-<script src="./binokor-lab.js?v=20261115f"></script>
-<script src="./binokor-ai.js?v=20261201a"></script>
-<script src="./binokor-loyiha.js?v=20261126b"></script>
-<script src="./binokor-safe.js?v=20261126b"></script>
+
+<div id="menyu" role="menu" tabindex="-1" hidden></div>
+<div id="oyna" role="dialog" aria-modal="false" tabindex="-1" hidden></div>
+<div id="xabar" role="status"></div>
+<div id="ovoz" class="yashirin" aria-live="polite"></div>
+<noscript>Binokor ishlashi uchun JavaScript kerak.</noscript>
 </body>
 </html>

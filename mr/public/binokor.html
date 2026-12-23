@@ -9,8 +9,8 @@
 <title>Binokor · Archemistry Lab</title>
 <meta name="description" content="Binokor: turar joy binosining fasadi, rejasi, kesimi va varaqlari bitta modeldan. Brauzerda ishlaydi, tekin.">
 <style>html{background:#f2f1ee}html[data-theme=dark]{background:#121212}</style>
-<script>try{var t=localStorage.getItem("mr-theme");document.documentElement.dataset.theme=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var l=localStorage.getItem("mr-lang")||localStorage.getItem("kps_lang");document.documentElement.lang=l||"en"}catch(e){}</script>
-<link rel="stylesheet" href="./binokor/binokor.css?v=91a43a01">
+<script>try{var t=localStorage.getItem("mr-theme");document.documentElement.dataset.theme=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var l=localStorage.getItem("mr-lang")||localStorage.getItem("kps_lang");document.documentElement.lang=l||"en";if(window.__ARCHEMISTRY_DESKTOP__)document.documentElement.classList.add("desk")}catch(e){}</script>
+<link rel="stylesheet" href="./binokor/binokor.css?v=51090025">
 <link rel="stylesheet" href="./sodda.css?v=2">
 <script src="./kolba.js?v=1"></script>
 <script src="./harakat.js?v=1" defer></script>
@@ -18,7 +18,7 @@
 <script src="./binokor-yadro.js?v=66fa4766" defer></script>
 <script src="./binokor-korinish.js?v=ae8423fb" defer></script>
 <script src="./binokor/fasad-lugat.js?v=faf226fc" defer></script>
-<script src="./binokor/lugat.js?v=53afb522" defer></script>
+<script src="./binokor/lugat.js?v=899bfb2d" defer></script>
 <script src="./binokor/til.js?v=78fa4efd" defer></script>
 <script src="./binokor/loyiha.js?v=b5e1776d" defer></script>
 <script src="./binokor/namuna.js?v=a76ac850" defer></script>
@@ -56,17 +56,17 @@
 <script src="./binokor/buyruq.js?v=fdc3f2dd" defer></script>
 <script src="./binokor/ovoz.js?v=d60b2fa3" defer></script>
 <script src="./binokor/blokoyna.js?v=f504c274" defer></script>
-<script src="./binokor/app.js?v=f902655a" defer></script>
+<script src="./binokor/app.js?v=bf9a9416" defer></script>
 <script src="./binokor/satr.js?v=bc967794" defer></script>
 <script src="./binokor/sozlama.js?v=b37e79ed" defer></script>
-<script src="./binokor/royxat.js?v=b002ce54" defer></script>
+<script src="./binokor/royxat.js?v=bf08fa0f" defer></script>
 </head>
 <body class="bn">
 <header id="bosh" class="eko">
   <div class="bchap">
     <a class="eko-brand" href="../index.html" aria-label="Archemistry Lab"><svg class="logo" viewBox="0 0 103.45 100" width="21" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0.18 99.88C0.05 99.75 -0.00 99.62 0.02 99.50C0.04 99.41 9.94 83.09 22.02 63.24C34.11 43.39 44.08 27.00 44.19 26.82C44.29 26.63 44.36 26.42 44.34 26.33C44.31 26.25 40.81 20.46 36.56 13.47C32.30 6.48 28.80 0.68 28.78 0.58C28.76 0.46 28.81 0.33 28.95 0.20L29.15 0.00L46.81 0.00L64.48 -0.00L64.66 0.14C64.77 0.24 64.84 0.37 64.84 0.52C64.84 0.68 63.31 3.25 59.55 9.40C55.65 15.80 54.27 18.13 54.27 18.30C54.27 18.47 60.60 28.92 78.87 58.93C92.40 81.14 103.49 99.40 103.51 99.50C103.53 99.62 103.48 99.74 103.34 99.88L103.14 100.08L51.76 100.08L0.38 100.08L0.18 99.88ZM84.67 98.63C86.09 97.94 86.73 96.21 86.07 94.85C85.63 93.94 49.16 34.17 48.84 33.84C47.73 32.69 45.86 32.72 44.74 33.91C44.40 34.26 7.73 94.44 7.50 95.02C7.38 95.30 7.34 95.60 7.34 96.04L7.34 96.67L7.55 97.13C7.93 97.97 8.55 98.54 9.35 98.79L9.68 98.89L46.94 98.88L84.21 98.86L84.67 98.63ZM52.47 11.63C52.97 11.50 53.52 11.19 53.86 10.84C54.10 10.58 57.46 5.09 57.73 4.51C57.87 4.21 57.91 3.98 57.91 3.56L57.92 3.00L57.68 2.53C57.42 2.01 57.09 1.67 56.56 1.39L56.23 1.21L51.76 1.21L47.30 1.21L46.88 1.45C46.10 1.88 45.69 2.53 45.63 3.42C45.61 3.76 45.63 4.09 45.69 4.28C45.81 4.65 49.38 10.53 49.67 10.84C50.15 11.34 51.04 11.74 51.73 11.75C51.88 11.75 52.21 11.70 52.47 11.63Z"/></svg></a>
     <!-- toʻplam va tartib hamma xizmatda bir xil: mr/src/ui/xizmatlar.ts, js/eko.js -->
-    <nav class="svc" aria-label="Xizmatlar"><a href="./" data-svc="mr"><i style="--c:var(--ink)"></i>Master reja</a><a href="./kochasoz.html" data-svc="ks"><i style="--c:#4c5bd4"></i>Koʻchasoz</a><a href="./joyshunos.html" data-svc="joy"><i style="--c:#c0643a"></i>Joyshunos</a><a href="./binokor.html" data-svc="bin" class="on" aria-current="page"><i style="--c:#c2416b"></i>Binokor</a><a href="./bogshunos.html" data-svc="bg"><i style="--c:#4f8a3a"></i>Bogʻshunos</a><a href="./yershunos/index.html" data-svc="ys"><i style="--c:#0f8aa0"></i>Yershunos</a><a href="./#/chizmadon" data-svc="chz"><i style="--c:#8b4a9c"></i>Chizmadon</a><a href="../dizaynkod.html" data-svc="dk"><i style="--c:#0f8a7e"></i>Dizayn-kod</a><a href="./render.html" data-svc="ren"><i style="--c:#c08a1e"></i>Render</a></nav>
+    <nav class="svc" aria-label="Xizmatlar"><a href="./" data-svc="mr"><i style="--c:var(--ink)"></i>Master reja</a><a href="./kochasoz.html" data-svc="ks"><i style="--c:#4c5bd4"></i>Koʻchasoz</a><a href="./joyshunos.html" data-svc="joy"><i style="--c:#c0643a"></i>Joyshunos</a><a href="./binokor.html" data-svc="bin" class="on" aria-current="page"><i style="--c:#c2416b"></i>Binokor</a><a href="./bogshunos.html" data-svc="bg"><i style="--c:#4f8a3a"></i>Bogʻshunos</a><a href="./yershunos/index.html" data-svc="ys"><i style="--c:#0f8aa0"></i>Yershunos</a><a href="./#/chizmadon" data-svc="chz"><i style="--c:#8b4a9c"></i>Chizmadon</a><a href="./render.html" data-svc="ren"><i style="--c:#c08a1e"></i>Render</a></nav>
     <button type="button" class="loy" data-amal="loyiha" title="Loyiha va tarix" aria-label="Loyiha va tarix"><svg viewBox="0 0 24 24"><path d="M3.500 6.500a1 1 0 0 1 1-1h4.300l2 2.300h8.700a1 1 0 0 1 1 1v9.200a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/></svg><span data-notr></span></button>
   </div>
   <nav class="kor" aria-label="Koʻrinish"><button type="button" data-amal="tab" data-v="3d" aria-pressed="true">3D</button><button type="button" data-amal="tab" data-v="fasad" aria-pressed="false">Fasad</button><button type="button" data-amal="tab" data-v="reja" aria-pressed="false">Reja</button><button type="button" data-amal="tab" data-v="kesim" aria-pressed="false">Kesim</button><button type="button" data-amal="tab" data-v="varaq" aria-pressed="false">Varaq</button></nav>

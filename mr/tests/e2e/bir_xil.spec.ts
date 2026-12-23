@@ -14,10 +14,10 @@ import * as fs from 'node:fs';
     8) tanlangan holat Master rejaning hamma qadamida siyoh rangda: koʻk faqat xaritadagi tanlov uchun.
     Xizmatlar toʻplami, tartibi va nomi oʻn tilda — birlik sinovida: tests/unit/xizmatlar_qatori.test.ts. */
 const SAMPLE = fileURLToPath(new URL('../../../data/namuna-mahalla.archemistry.json', import.meta.url));
-const TARTIB = ['mr', 'ks', 'joy', 'bg', 'ys', 'chz', 'ren'];   // 23.12 (egasi): Dizayn-kod yashirin
-const NOM: Record<string, string> = { mr: 'Master reja', ks: 'Koʻchasoz', joy: 'Joyshunos', bg: 'Bogʻshunos', ys: 'Yershunos', chz: 'Chizmadon', dk: 'Dizayn-kod', ren: 'Render' };
+const TARTIB = ['mr', 'ks', 'joy', 'bin', 'bg', 'ys', 'chz', 'ren'];   // 23.12 (egasi): Dizayn-kod yashirin, Binokor qaytdi
+const NOM: Record<string, string> = { mr: 'Master reja', ks: 'Koʻchasoz', joy: 'Joyshunos', bin: 'Binokor', bg: 'Bogʻshunos', ys: 'Yershunos', chz: 'Chizmadon', dk: 'Dizayn-kod', ren: 'Render' };
 /** Dizayn-kod sayt ildizida (vite preview uni bermaydi) — u dizaynkod.spec.ts da tekshiriladi */
-const manzil = (id: string): [string, string][] => [['mr', `./#/p/${id}`], ['ks', `./kochasoz.html?p=${id}#/b`], ['joy', `./joyshunos.html?p=${id}`], ['bg', `./bogshunos.html?p=${id}`], ['ys', './yershunos/index.html'], ['ren', `./render.html?p=${id}`]];
+const manzil = (id: string): [string, string][] => [['mr', `./#/p/${id}`], ['ks', `./kochasoz.html?p=${id}#/b`], ['joy', `./joyshunos.html?p=${id}`], ['bin', './binokor.html?p=s_birxil00001'], ['bg', `./bogshunos.html?p=${id}`], ['ys', './yershunos/index.html'], ['ren', `./render.html?p=${id}`]];
 
 async function loyiha(page: Page): Promise<string> {
   await page.route(/fonts\.g|unpkg|openstreetmap|arcgis|overpass|open-meteo|carto|maptiler|openfreemap/, r => r.abort());
@@ -65,7 +65,7 @@ test('Bitta kunduzgi yoki tungi tanlov: kunduzgi ekranda hammasi och, «Tungi» 
 test('Loyihadan ochilgan xizmatda qaytish tugmasi loyiha nomini koʻrsatadi', async ({ page }) => {
   const id = await loyiha(page), nom = await page.evaluate(() => document.querySelector<HTMLInputElement>('.top .pname')!.value || document.querySelector<HTMLElement>('.top .pname')!.innerText);
   expect(nom.length).toBeGreaterThan(2);
-  for (const [kod, url] of manzil(id).filter(x => !['mr', 'ys'].includes(x[0]))) {
+  for (const [kod, url] of manzil(id).filter(x => !['mr', 'ys', 'bin'].includes(x[0]))) {   // Yershunos va Binokor Master reja loyihasiga hali bogʻlanmagan
     await page.goto('./transport.html'); await page.goto(url);
     await expect(page.locator('#mrBack'), kod).toContainText(nom.slice(0, 12), { timeout: 20_000 });
   }

@@ -14,7 +14,7 @@
   const QS = (K, q = H.q) => BP.qS(K, Math.min(q, BP.nQ(K))), no = b => b.oa || b.o, jy = (K, c) => BP.joy(K, c.f, c.q, c.o); // QS — shu qavatning oʻz modeli, no — oraliqning umumiy raqami, jy — oraliq shu qavatda qayerda (ichkariga olingan qavatda boshqacha)
   function saqla() { if (BD.ekran()) { BD.saqla(); return; } saqlandimi(LY.saqla({ S, f: H.f, fasad: H.fasad }, VR.loyihasi(S))); rasmNavbat(); }
   let toldi = false; function saqlandimi(ha) { if (!ha && !toldi) xabar('Brauzer xotirasi toʻldi, oxirgi oʻzgarishlar saqlanmadi. Keraksiz loyihalarni oʻchiring'); toldi = !ha; } // bir marta aytiladi, joy boʻshasa yana saqlanaveradi
-  const nomJoy = document.querySelector('.loy span'); function nomChiz() { const t = BD.blokda() ? BD.nomi() : VR.loyihasi(S); if (nomJoy.textContent !== t) nomJoy.textContent = t; document.title = `${t} · Binokor`; }
+  const nomJoy = document.querySelector('.loy span'); function nomChiz() { const t = BD.blokda() ? BD.nomi() : VR.loyihasi(S); if (nomJoy.textContent !== t) nomJoy.textContent = t; document.title = `${t} · ${TIL.t('Binokor')}`; }
   // loyihalar sahifasidagi karta rasmi: oxirgi oʻzgarishdan keyin, qoʻl tinganda olinadi, sahifadan chiqishda esa darhol
   let rSoat = 0, rasmdagi = null; function rasmNavbat() { clearTimeout(rSoat); rSoat = setTimeout(rasmOl, 1500); }
   function rasmOl(e) { clearTimeout(rSoat); if (!U || U.tekis || BD.ekran() || rasmdagi === S) return; if (!e && (H.sudra || H.taklif || harakat || document.hidden)) { rasmNavbat(); return; } rasmdagi = S; if (chizilgan !== S) { chizilgan = S; U.chiz(S); } try { [480, 360].some(w => LY.rasm(U.varaqBurchak(w, w * .56 | 0, 'burchak').u)); } finally { U.kadr(); } }

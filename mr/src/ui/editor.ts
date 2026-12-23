@@ -977,7 +977,7 @@ export class Editor {
   }
   /** 3-PR (14.11): «Master reja ▾» — shu loyiha ichida boshqa xizmatni ochish (izohli roʻyxat; tartibi hamma joyda bir xil — ui/xizmatlar.ts) */
   private svcBtn(): HTMLElement {
-    const ID: Record<SvcTabId, string> = { ks: 'svcKs', joy: 'svcJoy', bg: 'svcBg', ys: 'svcYs', chz: 'svcChz', dk: 'svcDk', ren: 'svcRen' };
+    const ID: Record<SvcTabId, string> = { ks: 'svcKs', joy: 'svcJoy', bin: 'svcBin', bg: 'svcBg', ys: 'svcYs', chz: 'svcChz', dk: 'svcDk', ren: 'svcRen' };
     const b = this.popBtn('svcPop', tr('Shu loyihada boshqa xizmat'), () => h('div', { class: 'col menu-col' },
       ...mrXizmatlar().flatMap(x => x.id === 'mr' ? [] : [h('button', { class: 'mi', id: ID[x.id], 'data-svc': x.id, onclick: (e: Event) => this.svcGo(x.id, e.currentTarget as Element) }, h('i', { class: 'bl' }), h('b', {}, tr(x.name)), h('span', {}, tr(SVC_TABS[x.id].note)))])));
     b.className = 'svcbadge svcbtn'; b.dataset.svc = 'mr';

@@ -2,19 +2,20 @@
  * Xizmatlar qatori — hamma xizmat sarlavhasida bir xil (22.12.2026, egasi: «bir xil koʻrinishga keltirib olaylik»):
  * shu toʻplam, shu tartib, shu nuqtalar. Joriysi nomi bilan, qolganining nomi ustiga borganda chiqadi (public/sodda.css).
  * Tartib — bosh sahifadagi nuqtali menyuniki (index.html · nav.dots), boshida Master reja.
- * Statik sahifalarda xuddi shu roʻyxat: js/eko.js (Dizayn-kod) va public/yershunos/index.html.
+ * Statik sahifalarda xuddi shu roʻyxat: js/eko.js (Dizayn-kod), public/yershunos/index.html va public/binokor.html.
  */
 import { h } from './dom';
 import { tr } from '../i18n';
 import { ctxProject, svcLinks } from '../core/projctx';
 import { isDesktop } from './desktop';
 
-export type XizmatId = 'mr' | 'ks' | 'joy' | 'bg' | 'ys' | 'chz' | 'dk' | 'ren';
+export type XizmatId = 'mr' | 'ks' | 'joy' | 'bin' | 'bg' | 'ys' | 'chz' | 'dk' | 'ren';
 export interface Xizmat { id: XizmatId; name: string; color: string }
 const XIZMATLAR: readonly Xizmat[] = [
   { id: 'mr', name: 'Master reja', color: 'var(--svc-mr)' },
   { id: 'ks', name: 'Koʻchasoz', color: 'var(--svc-ks)' },
   { id: 'joy', name: 'Joyshunos', color: 'var(--svc-joy)' },
+  { id: 'bin', name: 'Binokor', color: '#c2416b' },
   { id: 'bg', name: 'Bogʻshunos', color: 'var(--svc-bg)' },
   { id: 'ys', name: 'Yershunos', color: '#0f8aa0' },
   { id: 'chz', name: 'Chizmadon', color: 'var(--svc-chz)' },

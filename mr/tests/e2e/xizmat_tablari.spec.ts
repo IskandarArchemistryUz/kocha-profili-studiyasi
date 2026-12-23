@@ -1,15 +1,15 @@
 import { test, expect, pickLang } from './fx';
 
 /** Yagona ish muhiti, 1-bosqich (01.12.2026): yuqori panelda xizmat tablari — bitta bosishda shu loyihaning boshqa xizmati */
-test('xizmat tablari: 5 ta (hamma sarlavhadagi tartibda; Yershunos va Dizayn-kodsiz — egasi, 23.12), nomi va izohi bilan; menyu oʻz joyida; tor ekranda yashirinadi', async ({ page }) => {
+test('xizmat tablari: 6 ta (hamma sarlavhadagi tartibda; Yershunos va Dizayn-kodsiz — egasi, 23.12), nomi va izohi bilan; menyu oʻz joyida; tor ekranda yashirinadi', async ({ page }) => {
   await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
   const tabs = page.locator('#svcTabs');
   await expect(tabs).toBeVisible();
-  await expect(tabs.locator('.svctab')).toHaveCount(5);
-  expect(await tabs.locator('.svctab').evaluateAll(a => a.map(b => [(b as HTMLElement).dataset.svc, b.getAttribute('aria-label')]))).toEqual([['ks', 'Koʻcha'], ['joy', 'Tahlil'], ['bg', 'Bogʻ'], ['chz', 'Albom'], ['ren', 'Render']]);
+  await expect(tabs.locator('.svctab')).toHaveCount(6);
+  expect(await tabs.locator('.svctab').evaluateAll(a => a.map(b => [(b as HTMLElement).dataset.svc, b.getAttribute('aria-label')]))).toEqual([['ks', 'Koʻcha'], ['joy', 'Tahlil'], ['bin', 'Bino'], ['bg', 'Bogʻ'], ['chz', 'Albom'], ['ren', 'Render']]);
   await expect(page.locator('#svcTab-ks')).toHaveAttribute('title', /Koʻcha — Koʻcha kesimi/);
   // menyu avvalgidek ishlaydi (izohli roʻyxat)
-  await page.click('#svcPop'); await expect(page.locator('#svcJoy')).toBeVisible();
+  await page.click('#svcPop'); await expect(page.locator('#svcJoy')).toBeVisible(); await expect(page.locator('#svcBin')).toContainText('Binokor');
   // 23.12 (egasi): Master rejadan Yershunos va Dizayn-kodga oʻtilmaydi — menyuda ham, eksport qadamida ham
   await expect(page.locator('#svcYs, #svcDk')).toHaveCount(0); await page.keyboard.press('Escape');
   await page.evaluate(() => (window as any).__mr.closePop());

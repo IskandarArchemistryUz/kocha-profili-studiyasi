@@ -75,7 +75,7 @@
   add({
     "Yershunos — Archemistry Lab": ['Yershunos — Archemistry Lab', 'Yershunos — Archemistry Lab'],
     "Yershunos: havza va mintaqa miqyosida relyef, toshqin, jala, iqlim va shahar kengayishi skriningi.": ['Yershunos: basin- and region-scale screening of terrain, floods, cloudbursts, climate and urban expansion.', 'Yershunos: скрининг рельефа, паводков, ливней, климата и роста застройки в масштабе бассейна и региона.'],
-    "Xizmatlar": ['Services', 'Сервисы'], "Master reja": ['Master plan', 'Мастер-план'], "Koʻchasoz": ['Street Designer', 'Конструктор улиц'], "Joyshunos": ['Site Explorer', 'Анализ места'],
+    "Xizmatlar": ['Services', 'Сервисы'], "Master reja": ['Master plan', 'Мастер-план'], "Koʻchasoz": ['Street Designer', 'Конструктор улиц'], "Joyshunos": ['Site Explorer', 'Анализ места'], "Binokor": ['Building Designer', 'Конструктор зданий'],
     "Bogʻshunos": ['Landscape Designer', 'Ландшафтный конструктор'], "Yershunos": ['Terrain Explorer', 'Анализ территории'], "Chizmadon": ['Sheet Studio', 'Студия листов'], "Dizayn-kod": ['Design code', 'Дизайн-код'], "Render": ['Render', 'Render'],
     "Archemistry Lab — bosh sahifa": ['Archemistry Lab — home', 'Archemistry Lab — главная'], "Orqaga": ['Back', 'Назад'],
     "O'zbekiston": ['Uzbekistan', 'Узбекистан'], "Mintaqa xavfi va iqlim skriningi": ['Regional hazard and climate screening', 'Скрининг региональных рисков и климата'],

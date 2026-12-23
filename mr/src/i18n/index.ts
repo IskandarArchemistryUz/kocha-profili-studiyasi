@@ -160,17 +160,17 @@ export function uzTerms(s: string): string {
  * Natija keshlanadi (til boʻyicha).
  */
 /** Xizmat nomlari har tilda (sayt: js/site.js dagi BRAND bilan bir xil). Oʻzbekchada — asl nom. */
-const BR = (ks: string, jy: string, ch: string, bg: string, ys: string): [RegExp, string][] => [[/Koʻchasoz\p{L}*/gu, ks], [/Joyshunos\p{L}*/gu, jy], [/Chizmadon\p{L}*/gu, ch], [/Bogʻshunos\p{L}*/gu, bg], [/Yershunos\p{L}*/gu, ys]];
+const BR = (ks: string, jy: string, ch: string, bg: string, ys: string, bn: string): [RegExp, string][] => [[/Koʻchasoz\p{L}*/gu, ks], [/Joyshunos\p{L}*/gu, jy], [/Chizmadon\p{L}*/gu, ch], [/Bogʻshunos\p{L}*/gu, bg], [/Yershunos\p{L}*/gu, ys], [/Binokor(?!lik)\p{L}*/gu, bn]];
 export const BRAND: Record<Exclude<Lang, 'uz'>, [RegExp, string][]> = {
-  en: BR('Street Designer', 'Site Explorer', 'Sheet Studio', 'Landscape Designer', 'Terrain Explorer'),
-  ru: BR('Конструктор улиц', 'Анализ места', 'Студия листов', 'Ландшафтный конструктор', 'Анализ территории'),
-  es: BR('Diseñador de calles', 'Explorador del sitio', 'Estudio de láminas', 'Diseñador de paisaje', 'Explorador del territorio'),
-  pt: BR('Designer de Ruas', 'Explorador do Terreno', 'Estúdio de Pranchas', 'Designer de Paisagem', 'Explorador do Território'),
-  fr: BR('Concepteur de rues', 'Explorateur de site', 'Studio de planches', 'Concepteur paysager', 'Explorateur de territoire'),
-  az: BR('Küçə konstruktoru', 'Ərazi təhlili', 'Vərəq studiyası', 'Landşaft konstruktoru', 'Region təhlili'),
-  uk: BR('Конструктор вулиць', 'Аналіз місця', 'Студія аркушів', 'Ландшафтний конструктор', 'Аналіз території'),
-  tr: BR('Sokak Tasarımcısı', 'Alan Analizi', 'Pafta Stüdyosu', 'Peyzaj Tasarımcısı', 'Bölge Analizi'),
-  kk: BR('Көше конструкторы', 'Орын талдауы', 'Парақтар студиясы', 'Ландшафт конструкторы', 'Аумақ талдауы'),
+  en: BR('Street Designer', 'Site Explorer', 'Sheet Studio', 'Landscape Designer', 'Terrain Explorer', 'Building Designer'),
+  ru: BR('Конструктор улиц', 'Анализ места', 'Студия листов', 'Ландшафтный конструктор', 'Анализ территории', 'Конструктор зданий'),
+  es: BR('Diseñador de calles', 'Explorador del sitio', 'Estudio de láminas', 'Diseñador de paisaje', 'Explorador del territorio', 'Diseñador de edificios'),
+  pt: BR('Designer de Ruas', 'Explorador do Terreno', 'Estúdio de Pranchas', 'Designer de Paisagem', 'Explorador do Território', 'Designer de Edifícios'),
+  fr: BR('Concepteur de rues', 'Explorateur de site', 'Studio de planches', 'Concepteur paysager', 'Explorateur de territoire', 'Concepteur de bâtiments'),
+  az: BR('Küçə konstruktoru', 'Ərazi təhlili', 'Vərəq studiyası', 'Landşaft konstruktoru', 'Region təhlili', 'Bina konstruktoru'),
+  uk: BR('Конструктор вулиць', 'Аналіз місця', 'Студія аркушів', 'Ландшафтний конструктор', 'Аналіз території', 'Конструктор будівель'),
+  tr: BR('Sokak Tasarımcısı', 'Alan Analizi', 'Pafta Stüdyosu', 'Peyzaj Tasarımcısı', 'Bölge Analizi', 'Bina Tasarımcısı'),
+  kk: BR('Көше конструкторы', 'Орын талдауы', 'Парақтар студиясы', 'Ландшафт конструкторы', 'Аумақ талдауы', 'Ғимарат конструкторы'),
 };
 export function brand(s: string, l: Lang = lang): string {
   if (l === 'uz' || !s) return s;

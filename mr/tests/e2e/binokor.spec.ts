@@ -136,6 +136,19 @@ test('Toʻliq muharrir oʻz manzilida ishlaydi va yangi loyihalarga tegmaydi', a
   const R = await page.evaluate(() => (JSON.parse(localStorage.getItem('svcp:bk') || '[]') as { id: string; name: string }[]).map(x => x.name)); expect(R).toEqual(['Yangi loyiha 2', 'Yangi uy', 'Eski uy']);
 });
 
+test('Sarlavhada xizmat nomi tanlangan tilda; Dizayn-kod yoʻq, desktop ilovada Yershunos ham yoʻq', async ({ page }) => {
+  await begona(page);
+  await page.addInitScript(() => { localStorage.setItem('mr-lang', 'ru'); localStorage.setItem('kps_lang', 'ru'); if (sessionStorage.getItem('desk')) (window as unknown as Record<string, unknown>).__ARCHEMISTRY_DESKTOP__ = { version: '0' }; });
+  await yangi(page);
+  await expect(page.locator('#bosh .svc a.on')).toHaveText('Конструктор зданий');
+  await expect(page).toHaveTitle(/ · Конструктор зданий$/);
+  await expect(page.locator('#bosh .svc [data-svc=dk]')).toHaveCount(0);
+  await expect(page.locator('#bosh .svc [data-svc=ys]')).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('desk', '1')); await page.reload();
+  await expect(page.locator('#bosh .svc [data-svc=ys]')).toBeHidden();
+  await expect(page.locator('#bosh .svc [data-svc=ks]')).toBeVisible();
+});
+
 test('Gapirib buyruq berish: brauzer nutqi tanigan gap bajariladi', async ({ page }) => {
   await page.addInitScript(() => {
     class Nutq { lang = ''; continuous = false; interimResults = false; onstart?: () => void; onresult?: (e: unknown) => void; onend?: () => void; onerror?: (e: unknown) => void;

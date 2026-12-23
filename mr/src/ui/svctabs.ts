@@ -16,6 +16,7 @@ export interface SvcTab { id: SvcTabId; go: (from: Element) => void }
 export const SVC_TABS: Record<SvcTabId, { label: string; note: string }> = {
   ks: { label: 'Koʻcha', note: 'Koʻcha kesimi, harakat va YHQ tekshiruvi' },
   joy: { label: 'Tahlil', note: 'Hudud tahlili: issiqlik, shamol, narx, piyoda — shu uchastka atrofida' },
+  bin: { label: 'Bino', note: 'Bitta bino: fasad, reja, kesim va chizma varaqlari — oʻz loyihalarida' },
   bg: { label: 'Bogʻ', note: 'Landshaft master reja: har loyiha — oʻz bogʻi, variantlari va albomi.' },
   ys: { label: 'Yershunos', note: 'Butun Oʻzbekiston xaritasi: relyef, toshqin, jala va iqlim' },
   chz: { label: 'Albom', note: 'Taqdimot albomi va tahlil diagrammalari' },

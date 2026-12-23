@@ -11,7 +11,7 @@
   bosh.hidden = $('ish').hidden = true; const e = D.createElement('main'); e.className = 'bkp';
   e.innerHTML = `<div class="bkp-in"><header class="bkp-bar"><a class="btn" id="bkpHome" href="../index.html"><svg class="kb-logo" viewBox="0 0 103.45 100" width="20.69" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${belgi}"/></svg>Archemistry Lab</a></header>
     <h1>Binokor<span> · loyihalar</span></h1><p class="bkp-lead">Fasad, reja, kesim va varaqlar bitta binodan chiqadi</p><button type="button" class="btn p" id="bkpNew">+ Yangi loyiha</button><div class="bkp-grid" id="bkpList"></div></div>`;
-  D.body.prepend(e); D.title = 'Binokor · Archemistry Lab';
+  D.body.prepend(e); D.title = `${TIL.t('Binokor')} · Archemistry Lab`;
   const chiz = () => { $('bkpList').innerHTML = LY.royxat().map(karta).join(''); }, top = id => LY.royxat().find(p => p.id === id); chiz();
 
   $('bkpNew').addEventListener('click', () => { location.href = LY.manzil(LY.yarat()); });
