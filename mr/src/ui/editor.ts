@@ -117,6 +117,7 @@ import { openLot, DRIVE_W, type LotCover } from '../core/openlot';
 /** 09.12: «Avtoturargoh» parseli panel holati — tur, qavatlar; ochiq uchun variant (joy burchagi, daraxt, yashil tasma, qoplama) */
 type MlSt = { t: 'ochiq' | 'kop'; f: number; mod: 'p90' | 'p60' | 'p45'; trees: number; strip: boolean; cover: LotCover };
 import { sizeGarage } from '../core/garagedoc';
+import { garagesHit } from '../core/garajdaraxt';
 import { mlParking, need413, pct5, ML, lotM2, trimT30, ringDist, type T30Obs } from '../core/mlpark';
 import { autoEntries, entryReport, hasEntryRules, isUg } from '../core/parkenv';
 import { insetRobust } from '../core/offset';
@@ -6980,9 +6981,12 @@ export class Editor {
       // 12.12: chegara ichidagi va chegaradan 25 m gacha (koʻcha chetidagi) daraxtlar — ular ham saqlanishi va masofa meʼyori uchun kerak
       const stat = { all: 0 }, reg = (await loadRegistry(bb, apiBase(), fetch.bind(globalThis), ll => inRing(ll) || ringDist(ll, ring) <= TREE_NEAR, stat)).map(t => (inRing(t.at) || ringDist(t.at, ring) <= TREE_EDGE ? t : { ...t, atrof: true as const })), nIn = reg.filter(t => !t.atrof).length;
       this.run(() => this.store.dispatch({ type: 'setTreeInv', trees: [...(this.store.doc.treeInv ?? []).filter(t => t.src !== 'reyestr'), ...reg] }));
+      // 23.12 (egasi): reyestr garajdan keyin yuklansa ham chegara qimmatbaho daraxtni chetlab oʻtadi
+      const cutG = garagesHit(this.store.doc); for (const g of cutG) this.placeEntries(g.grp ?? null, true);
       // 12.12 (egasi: «daraxt reyestri yuklanmayapti»): reyestr javob bergan, lekin chegara ichida daraxt yoʻq — sababi aniq aytiladi
       toast(reg.length ? tf('${n} ta daraxt reyestrdan yuklandi: uchastka ichida ${a} (fakt), chegaradan 25 m gacha ${b} (faqat maketda)', { n: reg.length, a: nIn, b: reg.length - nIn }) : stat.all ? tf('Reyestr javob berdi: uchastka ichida va chegaradan 25 m gacha daraxt yoʻq (yaqin atrofda ${n} ta bor). Bu hudud reyestrga hali kiritilmagan boʻlishi mumkin.', { n: stat.all })
         : tr('Reyestr javob berdi, lekin bu joyda birorta daraxt yoʻq — hudud reyestrga hali kiritilmagan (reyestr faqat Toshkent shahri).'));
+      if (cutG.length && !garagesHit(this.store.doc).length) toast(tr('Yer osti avtoturargoh chegarasi qimmatbaho daraxtlarni chetlab oʻtadigan qilib qayta hisoblandi'));
     } catch { toast(tr('Daraxtlar reyestri javob bermadi')); } finally { this.regBusy = false; this.renderPanel(); }
   }
   private yashilPanel(body: HTMLElement): void {
