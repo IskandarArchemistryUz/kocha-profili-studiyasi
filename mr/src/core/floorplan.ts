@@ -216,9 +216,9 @@ export function floorPlanSvg(plA: SecPlan, o: PlanOpts): PlanResult {
     const cl = (q: XY[]) => [[...q, q[0]].map(p => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000] as [number, number])];
     const T0 = polygonClipping.difference(cl(terrR) as never, cl(rFull) as never).map(pp => pp.map(h => h.slice(0, -1) as XY[])).filter(pp => area(pp[0]) > 1);
     for (const pp of T0) { const A = area(pp[0]) - pp.slice(1).reduce((t, h) => t + area(h), 0);
-      out.push(`<path data-terrasa="1" d="${pp.map(path).join('')}" fill="#e6efdc" fill-rule="evenodd" stroke="#6f8a57" stroke-width="0.25" stroke-dasharray="1.4 0.8"/>`);
+      out.push(`<path ${pl0.terrPast ? 'data-past' : 'data-terrasa'}="1" d="${pp.map(path).join('')}" fill="${pl0.terrPast ? '#f0ede6' : '#e6efdc'}" fill-rule="evenodd" stroke="${pl0.terrPast ? '#8a8478' : '#6f8a57'}" stroke-width="0.25" stroke-dasharray="1.4 0.8"/>`);
       // yorliq — tasmaning yozuv toʻliq sigʻadigan eng keng joyida; tor tasmada tik, sigʻmasa yozilmaydi
-      const lb = `${tr('terrasa')} ${n1(Math.round(A))} m²`, hw = lb.length * 0.27 * 2.6 * fs / k;
+      const lb = `${tr(pl0.terrPast ? 'past joy' : 'terrasa')} ${n1(Math.round(A))} m²`, hw = lb.length * 0.27 * 2.6 * fs / k;
       const h = pp.slice(1), ins = (p: XY) => pin(p, pp[0]) && !h.some(q => pin(p, q)); let bp: XY | null = null, bd = 0, tik = false; const xs = pp[0].map(p => p[0]), ys = pp[0].map(p => p[1]), X0 = Math.min(...xs), X1 = Math.max(...xs), Y0 = Math.min(...ys), Y1 = Math.max(...ys);
       const ed = pp.flatMap(q => q.map((p, i) => [p, q[(i + 1) % q.length]] as [XY, XY])), sd = (p: XY) => Math.min(...ed.map(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); }));
       for (const v of [false, true]) for (let i = 1; i < 40; i++) for (let j = 1; j < 40; j++) { const p: XY = [X0 + (X1 - X0) * i / 40, Y0 + (Y1 - Y0) * j / 40]; if (!ins(p)) continue;

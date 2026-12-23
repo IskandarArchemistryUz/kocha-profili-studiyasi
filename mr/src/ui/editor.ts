@@ -178,6 +178,8 @@ import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
 import { dropWing, endIssues, fitEnds } from '../core/fitends';
+import { groupRoofs } from '../core/tomguruh';
+import { tomKesim, tomYuza } from '../core/tomkesim';
 import { isSlant, slantTiers, slantEdge, slantCenter, slantSharedOf, tizmaPlan, type Slant } from '../core/slant';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
 import type { Shade } from '../core/doc';
@@ -3479,7 +3481,12 @@ export class Editor {
     const list: { a: XY; b: XY; y0: number; y1: number; color: number; depth: number }[] = [], caps: { ring: XY[]; y: number; color: number }[] = [];
     const vols: Parameters<Scene3D['setAptVols']>[0] & object = [], view = new Map<string, { f0: number; f1: number }>();
     // 22.12: pogʻonali binoda har qavat oraligʻi — oʻz rejasi
-    plans.forEach((p0, sec) => { const base = Math.min(...p0.ring.map(q => this.scene.H(q[0], q[1]))); for (const pl of floorParts(p0)) {
+    // 23.12 (egasi): tom ichidagi qavat hajmi tom qiyaligi bilan kesiladi; tomning oʻzi, past joy va kvartirasiz tom qavati chizilmaydi — faqat kvartiralar rangda
+    const qiyaBor = doc.buildings.some(b => shapeOf(b.roof) !== 'tekis' || isSlant(b.slant)), guruh = qiyaBor ? groupRoofs(doc) : null;
+    plans.forEach((p0, sec) => { const base = Math.min(...p0.ring.map(q => this.scene.H(q[0], q[1])));
+      const bino = guruh ? doc.buildings.find(x => x.id === p0.bid) : undefined, tom = bino ? tomYuza(doc, bino, f => base + this.lz(p0.bid, (bino.z0 ?? 0) + f), guruh!) : null;
+      const hajm = (ring: XY[], y0: number, y1: number, color: number): void => { vols.push({ bid: p0.bid, ring, y0, y1, color, ...(tom && y1 > tom.from ? { kesim: tomKesim(ring, y0, y1, tom) } : {}) }); };
+      for (const pl of floorParts(p0)) {
       const P = pl.layout.plan;
       // 11-band: reja boʻlsa — bino oʻrnida kvartira hajmlari (22.12: xonalarsiz, butun kvartira bir rangda), aks holda — fasad «terisi»
       if (P) { const v = view.get(pl.bid); view.set(pl.bid, v ? { f0: Math.min(v.f0, pl.f0), f1: Math.max(v.f1, pl.f1) } : { f0: pl.f0, f1: pl.f1 }); }
@@ -3487,20 +3494,22 @@ export class Editor {
       const core = P ? [...P.mop, ...P.stairs, ...P.lifts] : [];
       for (let f = pl.f0; f < pl.f1; f++) {
         const y = base + this.lz(pl.bid, pl.z0 + f), yT = base + this.lz(pl.bid, pl.z0 + f + 1);
-        if (P) for (const r of core) vols.push({ bid: pl.bid, ring: r, y0: y + 0.12, y1: yT - 0.12, color: 0xd6d2ca });
+        const U = p0.up?.find(u => u.f0 === f && u.past);
+        if (P && !(U && !U.layout.apts.length)) for (const r of core) hajm(r, y + 0.12, yT - 0.12, 0xd6d2ca);
         pl.layout.apts.forEach((a, ai) => {
           let color = Editor.APT_COL[Math.min(4, a.rooms)] ?? 0x888888;
           if (this.apt3d === 'insol') {
             if (!st) color = 0xcfcac1;
             else { const ok = a.living.map(m => st.cls[idx.get(`${sec}|${f}|${m}`) ?? -1] ?? 2); const good = ok.filter(c => c === 0 || c === 1).length; color = good >= Math.min(a.living.length, a.rooms >= 4 ? 2 : 1) ? (ok.every(c => c === 0) ? 0x3fa66b : 0xb7cf4f) : 0xd9534f; }
           }
-          if (P?.apts[ai]) { vols.push({ bid: pl.bid, ring: ins[ai], y0: y + 0.12, y1: y + fh - 0.12, color }); return; }
+          if (P?.apts[ai]) { hajm(ins[ai], y + 0.12, y + fh - 0.12, color); return; }
           const ring = pl.layout.plan?.apts[ai]?.ring;
           if (ring) { for (const [p, q] of facadeSegs(ring, pl.ring)) list.push({ a: p, b: q, y0: y + 0.06, y1: y + fh - 0.06, color, depth: 0.25 }); caps.push({ ring, y: y + 0.08, color }); }
           else for (const m of a.mods) { const md = pl.layout.mods[m]; list.push({ a: md.a, b: md.b, y0: y + 0.06, y1: y + fh - 0.06, color, depth: pl.halfDepth }); }
         });
       }
-    } });
+      }
+    });
     this.scene.setAptView(view.size ? view : null);
     this.scene.setAptVols(vols);
     this.scene.setAptBoxes(list, caps);
@@ -3727,6 +3736,9 @@ export class Editor {
       ? tf('${b}-bino, ${f}-qavat: bir seksiyaning zina va lifti bu qavat konturiga sigʻmadi, oʻsha qismga xonadon joylashmadi.', { b: q.b, f: q.f }) : q.core
       ? tf('${b}-bino, ${f}-qavat: zina va lift bu qavat konturiga sigʻmadi, xonadon joylashmadi. Torayishni kamaytiring yoki boshqa tomondan toraytiring.', { b: q.b, f: q.f })
       : tf('${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.', { b: q.b, f: q.f })))));
+    // 23.12 (egasi): qiya tom ichidagi qavatda shifti past burchaklar kvartira maydoniga kirmaydi
+    const past = plans.flatMap((p, i) => (p.up ?? []).filter(u => u.past).map(u => tf('${b}-bino, ${f}-qavat: ${n} m² kvartiraga yaroqli, ${m} m² tom ostidagi past joy', { b: i + 1, f: u.f0 + 1, n: fmt(u.layout.apts.length ? u.layout.plan!.apts.reduce((t, a) => t + area(a.ring), 0) : 0), m: fmt(u.past!.m2) })));
+    if (past.length) body.append(h('div', { class: 'note', id: 'aptPast' }, [tr('Tom ichidagi qavatlar: shifti 1,6 m dan past joy kvartira maydoniga kirmaydi (ShNQ 2.08.01-24, 1-ilova).'), ...past.slice(0, 6).map(t => `${t}.`), ...(past.length > 6 ? [tf('va yana ${n} ta qavat', { n: past.length - 6 })] : [])].join(' ')));
     body.append(...this.endNotes(plans));
     // blok → qavat → reja (dizayn: «Kvartiralar A»): genplanda bino, qavat ‹ › , reja eskizi; «Albomda ochish» — toʻliq ekran, tahrir
     let insolAlbum: (() => void) | null = null;
