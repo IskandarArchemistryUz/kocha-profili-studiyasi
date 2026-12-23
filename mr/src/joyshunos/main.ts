@@ -63,7 +63,8 @@ import { coinLabel, onPrices, useHeavy, freeMode } from '../account/pay';   // +
 import { layerIcon, GROUP_COL } from './layerIcons';
 import { svcRows, normPois, newId, type AddedObj, type Own } from './added';
 import { dropdown, sw as swc, seg } from '../ui/controls';
-import { readCogWindow, kadWindow, popStats, popDens, ghsCol, GHS_POP_URL, GHS_DENS, type PopWin } from './population';
+import { readPop, kadWindow, popStats, popDens, ghsCol, GHS_DENS, type PopWin } from './population';
+import { HROM_SANA, hromNom } from '../core/uaaholi';
 import { loadKadastr, kadCell, kadCovers, kadStats, eraCol, seiCol, densCol, seiCat, bldCol, KAD_ERA, KAD_ERA_MONO, KAD_SEI, KAD_DENS, KAD_CELL_HA, type KadGrid } from './kadastr';
 import { windFlow, clipLine, windSpeedGrid, windStreaks } from './windflow';
 import { view, viewPanel, rampColor, isolines, joinSegs, VIEW, PAL_DARK, PERSONA, PERSONA_ALL, WALK_MIN_PAL, SHADE_PAL, SHADE_BINS, WIND_FIELD_PAL, type LayerView } from './viewcfg';
@@ -191,7 +192,7 @@ function loadPop(): void {
     if (KAD.st !== 'err') { loadKad(); return; }   // kadastr kelgach qayta chaqiriladi
   }
   POP = { st: 'load', key: k };
-  readCogWindow(GHS_POP_URL, c, R).then(v => { if (POP.key !== k) return; POP = { st: 'ok', v, key: k }; computeNet(); renderRight(); paint(); if (mode === 'axo') axBuild(); },
+  readPop(c, R).then(v => { if (POP.key !== k) return; POP = { st: 'ok', v, key: k }; computeNet(); renderRight(); paint(); if (mode === 'axo') axBuild(); },
     e => { if (POP.key !== k) return; POP = { st: 'err', err: (e as Error).message || String(e), key: k }; renderRight(); });
 }
 function loadKad(): void {
@@ -1178,7 +1179,8 @@ function renderRightH(): void {
     cards.push(card(L('uylar'), 'GHS-POP 2025', k ? (k.aholi < 50 ? tr('< 50 kishi (model)') : tf('~${n} kishi', { n: fmt(Math.round(k.aholi / 100) * 100) })) : '—',
       !k ? [] : [tf('Zichlik ${z} kishi/ga', { z: fmt(k.zich) }), h('br'),
         st !== 'aholi' ? h('span', {}, tr('Uylar yoshi va seysmik toifa — faqat Toshkent (kadastr); bu yerda aholi zichligi koʻrsatiladi.'), h('br')) : '',
-        h('span', { class: 'src' }, tr('GHS-POP R2023A (JRC, Yevropa Komissiyasi), 2025-yil holati, 3″ ≈ 90 m katak: aholi roʻyxati qurilgan hajm boʻyicha taqsimlangan — model, haqiqiy sanoq emas. Batafsilroq shahar maʼlumoti boʻlsa, oʻsha ishlatiladi (hozir — Toshkent kadastri).'))],
+        h('span', { class: 'src' }, tr('GHS-POP R2023A (JRC, Yevropa Komissiyasi), 2025-yil holati, 3″ ≈ 90 m katak: aholi roʻyxati qurilgan hajm boʻyicha taqsimlangan — model, haqiqiy sanoq emas. Batafsilroq shahar maʼlumoti boʻlsa, oʻsha ishlatiladi (hozir — Toshkent kadastri).'),
+          pw?.hromada ? ' ' + tf('Model hromada aholisiga moslangan: ${nom}, ${n} kishi (НСЗУ deklaratsiyalari, ${sana}), × ${k}.', { nom: hromNom(pw.hromada), n: fmt(pw.hromada.n26), sana: HROM_SANA.n26, k: fmt(pw.hromada.k, 2) }) : '')],
       null, POP.key === popKey() ? POP : { st: 'load' }));
   } else if (isOn('uylar')) {
     const g = KAD.v, st = V('uylar').st, inC = !!g && kadCovers(g, S.c[0], S.c[1]), k = g && inC ? kadStats(g, S.c, S.r) : null, n0 = (v: number) => fmt(v);

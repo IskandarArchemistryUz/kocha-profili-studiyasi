@@ -9,6 +9,7 @@ import { frame, area } from './geo';
 import { projNorm } from './projnorm';
 import { uaEvNeed, uaShelterNeed } from './uacd';
 import { NOT_DBN, UA_SOC_SRC, uaGreenPP } from './uanum';
+import { uaGreenNote } from './uazona';
 import { useDef } from './uses';
 import type { CompResult } from './compensation';
 import { PV2 } from './quyosh';
@@ -49,7 +50,7 @@ export function tepRows(d: Derived, doc: Project, demo?: Demolition | null, extr
   add('Ijtimoiy', 'Maktab oʻrinlari (binosi bor parsellar)', 'oʻrin', d.schoolCap, ua ? `${NOT_DBN} (${UA_SOC_SRC})` : `talab ≥ ${Math.ceil(d.population * 0.165)} (5-ilova)${spN}`);
   add('Ijtimoiy', 'MTM oʻrinlari (binosi bor parsellar)', 'oʻrin', d.mtmCap, ua ? `${NOT_DBN} (${UA_SOC_SRC})` : `talab ≥ ${Math.ceil(d.population * 0.07)} (5-ilova)`);
   add('Yashil', 'Yashil zonalar', 'm²', d.greenArea);
-  add('Yashil', 'Yashil zona, kishi boshiga', 'm²/kishi', ua ? uaGreenPP(d) : d.greenPerPerson, '36-jadval: ≥ 3–4');
+  add('Yashil', 'Yashil zona, kishi boshiga', 'm²/kishi', ua ? uaGreenPP(d) : d.greenPerPerson, ua ? uaGreenNote(doc) : '36-jadval: ≥ 3–4');
   if (d.yardGreen > 0) { add('Yashil', 'Hovlilar maysasi', 'm²', d.yardGreen); add('Yashil', 'Hovli maydonchalari', 'm²', d.playGot, `talab ${Math.round(d.playNeed)} (4-jadval)`); add('Yashil', 'Hovli daraxtlari', 'ta', d.yardTrees); }
   add('Yashil', 'Yashillik darajasi (86-band)', '%', d.greenShareTotal * 100, ua ? '≥ 25' : '≥ 30');
   if (d.greenRoof > 0) add('Yashil', 'Yashil tomlar', 'm²', d.greenRoof);

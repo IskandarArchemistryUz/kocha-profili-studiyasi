@@ -13,7 +13,7 @@ test('qidiruvgacha hudud va meʼyor yoʻq; qidiruvdan keyin shu tartibda chiqadi
   await page.fill('#q', '50.5186, 30.2506'); await page.click('#qGo'); await page.locator('.res button').first().click();
   await expect(page.locator('#joyHudud')).toContainText('50.51860, 30.25060');
   await expect(page.locator('#joyNorma [data-jn=UA]')).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(async () => (await doc(page)).seis).toBe(6);
+  await expect.poll(async () => (await doc(page)).seis).toBe(5);   // 22.12: ball А.1-jadvaldan — Irpin 6 dan kam (avval butun Ukrainada 6 turardi)
   expect(await doc(page)).toMatchObject({ pin: null, set: 'UA' });
   const y = [await top(page, '#q'), await top(page, '#joyHudud'), await top(page, '#caBox'), await top(page, '#joyNorma'), await top(page, '#ctxLoad')];
   expect(y).toEqual([...y].sort((a, b) => a - b));
@@ -40,7 +40,7 @@ test('Andijon: DBN ga oʻtib ShNQ ga qaytilsa, 9 ball tiklanadi', async ({ page 
   await yangi(page);
   await page.fill('#q', '40.7829, 72.3442'); await page.click('#qGo'); await page.locator('.res button').first().click();
   await expect.poll(async () => (await doc(page)).seis, { timeout: 30_000 }).toBe(9);
-  await page.click('#joyNorma [data-jn=UA]'); await expect.poll(async () => (await doc(page)).seis).toBe(6);
+  await page.click('#joyNorma [data-jn=UA]'); await expect.poll(async () => (await doc(page)).seis).toBe(6);   // jadval Ukrainadan tashqarini qamramaydi
   await page.click('#joyNorma [data-jn=UZ]'); await expect.poll(async () => (await doc(page)).seis).toBe(9);
 });
 

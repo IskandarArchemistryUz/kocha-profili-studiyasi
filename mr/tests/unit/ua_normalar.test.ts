@@ -31,7 +31,7 @@ describe('UA meʼyorlar toʻplami (prototip)', () => {
       expect(r.source.doc).toMatch(/^(ДБН |ДСП |Водний кодекс України)/);
       expect(r.source.clause).toMatch(/табл\.|п\.|ст\./);
     }
-    expect(Object.keys(UA_LEVEL).sort()).toEqual([...UA_RULES.map(r => r.id), 'ua-radius'].sort());
+    expect(Object.keys(UA_LEVEL).sort()).toEqual([...UA_RULES.map(r => r.id), 'ua-radius', 'ua-shelter-138'].sort());
     // табл. 6.2 qiymatlari — soʻzma-soʻz
     expect([3, 5, 8, 10, 15, 16].map(uaCoverMax)).toEqual([50, 45, 40, 35, 30, 25]);
   });
