@@ -66,6 +66,7 @@ import { h, IC, icl, svgIcon, fmt, toast, download } from './dom';
 import { kutYoz } from './kolba';
 import { longList, llState, type LLItem } from './longlist';
 import { clampLong } from './clamp';
+import { PanelSkrol, detKalit } from './skrol';
 import { STEPS, BUILT_PHASE, type StepDef } from './steps';
 import { getRejim, stepIn, rejimEl } from './rejim';
 import { openSvc, isDesktop } from './desktop';
@@ -117,6 +118,7 @@ import { openLot, DRIVE_W, type LotCover } from '../core/openlot';
 /** 09.12: «Avtoturargoh» parseli panel holati — tur, qavatlar; ochiq uchun variant (joy burchagi, daraxt, yashil tasma, qoplama) */
 type MlSt = { t: 'ochiq' | 'kop'; f: number; mod: 'p90' | 'p60' | 'p45'; trees: number; strip: boolean; cover: LotCover };
 import { sizeGarage } from '../core/garagedoc';
+import { garagesHit } from '../core/garajdaraxt';
 import { mlParking, need413, pct5, ML, lotM2, trimT30, ringDist, type T30Obs } from '../core/mlpark';
 import { autoEntries, entryReport, hasEntryRules, isUg } from '../core/parkenv';
 import { insetRobust } from '../core/offset';
@@ -966,6 +968,8 @@ export class Editor {
   }
   /** Boshqa xizmatga oʻtish: avval hujjat saqlanadi, keyin shu loyiha bilan ochiladi (?p= — kontekst manzilda, holat loyihaga ajratilgan) */
   private svcGo(id: XizmatId, from?: Element | null): void {
+    // 23.12 (egasi: «6 ta kadr hech qayerda chiqmayapti»): nuqtalar qatori kichik ekranda yashirinadi — menyudagi «Render» ham rakurs tanlovini ochadi
+    if (id === 'ren') { this.renPick(this.root.querySelector('#svcPop') ?? from!); return; }
     this.closePop();
     if (id === 'chz') { if (needsLogin() || !this.last) this.openCh(); else otishRun('chz', () => this.openCh(), from ?? undefined); return; }   // hisob tugamagan boʻlsa parda tayyor boʻlgandagina chiqadi
     const href = `${svcLinks(this.store.doc.id)[id]}${id === 'bg' && this.selBlock != null ? `&blk=${this.selBlock}` : ''}`;
@@ -1358,9 +1362,9 @@ export class Editor {
       },
     });
   }
-  /** Yuqoridagi «Render» tabi: rakurslar roʻyxati (har biri — kadr nomi va turi), «Joriy koʻrinish» va «Rakurslar toʻplami» */
+  /** «Render» (yuqoridagi nuqta, «Master reja ▾» menyusi, Eksport qadami): rakurslar roʻyxati (har biri — kadr nomi va turi), «Joriy koʻrinish» va «Rakurslar toʻplami» */
   private renPick(from: Element): void {
-    const doc = this.store.doc; this.closePop();
+    const doc = this.store.doc, r = from.getBoundingClientRect(); this.closePop();
     const vname = (m: string) => tr(m === 'persp' ? 'Persp' : m === 'axo' ? 'Akso' : 'Reja');
     const p = h('div', { class: 'pop', 'data-for': 'renPick', role: 'dialog', 'aria-label': tr('Renderga qaysi rakurs?') },
       h('div', { class: 'popbody', id: 'renPick' },
@@ -1375,8 +1379,9 @@ export class Editor {
           h('button', { type: 'button', class: 'mi', 'data-ren-view': 'toplam', onclick: () => { this.closePop(); void this.rakursToplam(); } }, h('b', {}, `${tr('Rakurslar toʻplami')} · ${tf('${n} kadr', { n: 6 })}`), h('span', {}, tr('koʻcha, hovli, balkon, fasad detali, dron, qush parvozi — avtomat'))))));
     p.addEventListener('click', ev => ev.stopPropagation());
     p.style.width = '320px'; p.style.padding = '8px';
-    const r = from.getBoundingClientRect(); p.style.top = `${r.bottom + 6}px`; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`;
+    p.style.maxHeight = 'calc(100dvh - 16px)'; p.style.overflowY = 'auto'; p.style.left = `${Math.max(8, Math.min(window.innerWidth - 330, r.left))}px`;
     document.body.append(p); this.pop = p;
+    p.style.top = `${Math.max(8, Math.min(r.bottom + 6, window.innerHeight - p.offsetHeight - 8))}px`;   // eksport tugmasi panel pastida — oyna ekrandan chiqib ketmasin
     const off = (ev: MouseEvent) => { if (!ev.isTrusted) return; this.closePop(); document.removeEventListener('click', off); };
     setTimeout(() => { if (this.pop === p) { document.addEventListener('click', off); this.popOff = () => document.removeEventListener('click', off); } }, 0);
   }
@@ -1604,8 +1609,8 @@ export class Editor {
     const close = () => { this.sel = null; this.scene.select(null); this.dragMode = 'auto'; this.renderAll(); };
     const ids = doc.buildings.map(x => x.id), at = ids.indexOf(b.id);
     const go = (d: number) => { const id = ids[(at + d + ids.length) % ids.length]; this.sel = id; this.scene.select(id); this.renderAll(); };
-    const keep = el.dataset.mode === 'bino' && el.dataset.bid === b.id ? el.querySelector('.body')?.scrollTop ?? 0 : 0;
-    el.dataset.mode = 'bino'; el.dataset.bid = b.id;
+    this.skrol.oldin(this.panelKalit(), `bino|${b.id}|${this.inspTab}`);
+    el.dataset.mode = 'bino'; el.dataset.bid = b.id; el.dataset.itab = this.inspTab;
     const fas = STEPS.find(x => x.id === 'fasad')!;
     const ib = (label: string, icon: string, fn: () => void, id?: string) => h('button', { class: 'btn icon-btn btn-sm btn-ghost', 'aria-label': label, title: label, ...(id ? { id } : {}), onclick: fn }, svgIcon(icon));
     el.replaceChildren(
@@ -1621,7 +1626,7 @@ export class Editor {
       h('footer', {},
         h('span', { class: 't-small grow' }, tr('Fasad va tom — alohida qadam')),
         h('button', { class: 'btn btn-primary btn-sm', id: 'iToFasad', onclick: () => { this.lookTarget = 'sel'; this.go(fas); } }, `${fas.n} · ${tr(fas.title)}`)));
-    if (keep) el.querySelector('.body')!.scrollTop = keep;
+    this.skrol.keyin();
     this.syncBTools();
   }
 
@@ -6995,9 +7000,12 @@ export class Editor {
       // 12.12: chegara ichidagi va chegaradan 25 m gacha (koʻcha chetidagi) daraxtlar — ular ham saqlanishi va masofa meʼyori uchun kerak
       const stat = { all: 0 }, reg = (await loadRegistry(bb, apiBase(), fetch.bind(globalThis), ll => inRing(ll) || ringDist(ll, ring) <= TREE_NEAR, stat)).map(t => (inRing(t.at) || ringDist(t.at, ring) <= TREE_EDGE ? t : { ...t, atrof: true as const })), nIn = reg.filter(t => !t.atrof).length;
       this.run(() => this.store.dispatch({ type: 'setTreeInv', trees: [...(this.store.doc.treeInv ?? []).filter(t => t.src !== 'reyestr'), ...reg] }));
+      // 23.12 (egasi): reyestr garajdan keyin yuklansa ham chegara qimmatbaho daraxtni chetlab oʻtadi
+      const cutG = garagesHit(this.store.doc); for (const g of cutG) this.placeEntries(g.grp ?? null, true);
       // 12.12 (egasi: «daraxt reyestri yuklanmayapti»): reyestr javob bergan, lekin chegara ichida daraxt yoʻq — sababi aniq aytiladi
       toast(reg.length ? tf('${n} ta daraxt reyestrdan yuklandi: uchastka ichida ${a} (fakt), chegaradan 25 m gacha ${b} (faqat maketda)', { n: reg.length, a: nIn, b: reg.length - nIn }) : stat.all ? tf('Reyestr javob berdi: uchastka ichida va chegaradan 25 m gacha daraxt yoʻq (yaqin atrofda ${n} ta bor). Bu hudud reyestrga hali kiritilmagan boʻlishi mumkin.', { n: stat.all })
         : tr('Reyestr javob berdi, lekin bu joyda birorta daraxt yoʻq — hudud reyestrga hali kiritilmagan (reyestr faqat Toshkent shahri).'));
+      if (cutG.length && !garagesHit(this.store.doc).length) toast(tr('Yer osti avtoturargoh chegarasi qimmatbaho daraxtlarni chetlab oʻtadigan qilib qayta hisoblandi'));
     } catch { toast(tr('Daraxtlar reyestri javob bermadi')); } finally { this.regBusy = false; this.renderPanel(); }
   }
   private yashilPanel(body: HTMLElement): void {
@@ -7298,9 +7306,10 @@ export class Editor {
   private openDet = new Set<string>();
   private rectWH: [number, number] = [120, 100];
   private keepDetails(root: HTMLElement): void {
-    root.querySelectorAll<HTMLDetailsElement>('details[id]').forEach(d => {
-      if (this.openDet.has(d.id)) d.open = true;
-      d.addEventListener('toggle', () => { if (d.open) this.openDet.add(d.id); else this.openDet.delete(d.id); });
+    // 23.12: id siz boʻlimlar ham — oʻzgarishdan keyin yopilib qolib, panelni yuqoriga siljitardi
+    detKalit(root).forEach((id, d) => {
+      const k = d.id ? id : `${this.step.id}|${id}`; if (this.openDet.has(k)) d.open = true;
+      d.addEventListener('toggle', () => { if (d.open) this.openDet.add(k); else this.openDet.delete(k); });
     });
   }
   /** 07.12 (qobiq 1b, I3): panel va qadamlar ustunini yigʻish / ochish (Tab, sarlavhadagi tugma, qadam chipi) */
@@ -7315,6 +7324,10 @@ export class Editor {
     c.title = `${tr('Panelni ochish')} (Tab)`;   // lugʻatdagi mavjud kalitlar (ochiq #902 lugʻatga tegadi — yangi kalit qoʻshilmadi)
     c.replaceChildren(h('b', {}, `${this.step.n} · ${tr(this.step.title)}`), h('span', { class: 'mono' }, `Tab — ${tr('Panelni ochish')}`));
   }
+  /** Panel qayta chizilganda aylantirish joyi (ui/skrol.ts) */
+  private skrol0: PanelSkrol | null = null;
+  private get skrol(): PanelSkrol { if (this.skrol0?.panel !== this.el.panel) this.skrol0 = new PanelSkrol(this.el.panel); return this.skrol0!; }
+  private panelKalit(): string { const d = this.el.panel.dataset; return d.mode === 'bino' ? `bino|${d.bid}|${d.itab}` : `${d.mode}|${d.step}`; }
   private renderPanel(): void { withPN(this.normSet(), () => this.renderPanel0()); }
   /** kompas klaviatura bilan boshqarilayotganda panel qayta chizilsa (masalan, koʻrsatkichlar hisoblanib boʻlgach, ~120 ms keyin), eski kompas olib tashlanadi va fokus sahifaga tushadi — keyingi tugma ishlamay qolardi */
   private renderPanel0(): void {
@@ -7336,7 +7349,7 @@ export class Editor {
     if (this.inspOn()) { this.renderInspector(); return; }
     const s = this.step, i = STEPS.indexOf(s), p = this.el.panel;
     // shu qadam qayta chizilsa (bino tanlash, qavat) — panel aylantirish joyi saqlanadi
-    const keep = p.dataset.mode === 'step' && p.dataset.step === s.id ? p.querySelector('.body')?.scrollTop ?? 0 : 0;
+    this.skrol.oldin(this.panelKalit(), `step|${s.id}`);
     // 03.11 (audit): hisob tugab panel qayta chizilganda yozilayotgan maydon fokusini yoʻqotmasin — aks holda kiritilayotgan raqam
     // (masalan uchastka eni) hech qayerga tushmaydi va sukut qiymati qoladi (generator «har xil natija» berishining sababi shu edi)
     const ae = document.activeElement as HTMLInputElement | null, focus = p.dataset.step === s.id && ae && p.contains(ae) && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')
@@ -7361,7 +7374,7 @@ export class Editor {
         // 03.12 (audit): oxirgi qadamda oʻchiq qora «Keyingi» oʻrniga — «Tayyor», loyihalar roʻyxatiga qaytadi (loyiha avtomatik saqlanadi)
         next ? h('button', { class: 'btn primary', onclick: () => this.go(next) }, tr('Keyingi'), svgIcon(IC.next))
           : h('button', { class: 'btn primary', id: 'stepDone', title: tr('Loyihalar'), onclick: () => this.onExit() }, ...icl(IC.check, tr('Tayyor')))));
-    if (keep) body.scrollTop = keep;
+    this.skrol.keyin();
     if (focus) {
       const el = p.querySelector<HTMLInputElement>(`#${CSS.escape(focus.id)}`);
       if (el && !el.disabled) {
@@ -7457,11 +7470,7 @@ export class Editor {
             } finally { sc.setLook(this.styleEff); sc.setDetail(prevD); }
           })().catch(e => toast(`Joyshunos: ${(e as Error).message}`))),
           svc('exDk', 'Dizayn-kod', 'Peshlavha va koʻcha yozuvlari — Toshkent dizayn-kodi', el => void this.saver.flush().finally(() => otishShu('dk', svcHref('../dizaynkod.html', this.store.doc.id), el))),
-          svc('exRen', 'Render', 'Joriy 3D koʻrinish (kamera, uslub, quyosh) Render studiyasida asos rasm boʻladi — AI render, referenslar bilan', () => void (async () => {
-            const kadr = this.scene.joriyKadr(); const { sendToRender } = await import('../render/inbox');
-            zanjirYoz(doc.id, { tur: 'kadr', dan: 'mr', ga: 'ren', nom: tr('Joriy koʻrinish'), obj: 'joriy', payload: { updated: doc.updated } });
-            await sendToRender({ name: doc.name, from: 'mr', subj: 'reja', ...kadr }, svcHref('./render.html', doc.id));
-          })().catch(e => toast(`Render: ${(e as Error).message}`)))),
+          svc('exRen', 'Render', 'Joriy 3D koʻrinish (kamera, uslub, quyosh) Render studiyasida asos rasm boʻladi — AI render, referenslar bilan', el => this.renPick(el))),
         h('details', { class: 'how' }, h('summary', {}, svgIcon(IC.info), tr('Fayllar haqida')), h('div', {}, tr('Hisobot — yangi oynada: koʻrinishlar, TEP, meʼyoriy reyestr va taxminlar; «PDF saqlash» tugmasi A4 formatida saqlaydi. Excel — TEP, binolar va reyestr varaqlari. Kvartiralar va xizmatlar natijalari — tegishli qadamda hisoblangan boʻlsa qoʻshiladi. Loyiha fayli — toʻliq nusxa: boshqa kompyuterda «Fayldan ochish» bilan ochiladi. DXF — mahalliy metrda (markaz koordinatasi faylda yozilgan), qatlamlar: uchastka, qizil chiziqlar, kvartallar funksiya boʻyicha, binolar balandligi bilan (AutoCAD/ArchiCAD da 3D). GLB — Blender, SketchUp, Rhino, ArchiCAD ochadi. OBJ — har qanday 3D dastur (Rhino, SketchUp, 3ds Max). IFC4 — har seksiya IfcBuilding, har qavat IfcBuildingStorey va hajm (IfcBuildingElementProxy), «Archemistry_Bino» xususiyatlari: funksiya, qavatlar, GFA, material, tom; uchastka WGS84 koordinatasi bilan.'))));
     }
   }

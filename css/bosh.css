@@ -103,3 +103,24 @@
   .sh-rail{display:none}.fv{gap:6px;flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){.hikoya h2 span{transform:none;transition:none}.st .xk *,.fayl li,.fv *{transition:none!important}}
+
+/* 23.12: ilova sifatida oʻrnatish (js/ornatish.js) */
+.st .hero5 .ornat{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;font-size:15px;font-weight:500;color:var(--mut);transition:color .2s}
+.st .hero5 .ornat:hover,.st .hero5 .ornat[disabled]{color:var(--fg)}
+.st .hero5 .ornat[disabled]{cursor:default}
+.st .hero5 .ornat:focus-visible{outline:2px solid var(--fg);outline-offset:4px;border-radius:8px}
+.ornat svg,.ornat-v svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ornat path{transition:transform .25s cubic-bezier(.16,1,.3,1)}
+.ornat:hover path:not(:last-child){transform:translateY(2px)}
+.ornat-v{box-sizing:border-box;width:min(380px,calc(100vw - 32px));padding:24px;border:0;border-radius:20px;background:var(--bg,#fff);color:var(--fg,#141414);font:500 16px/1.35 Archivo,system-ui,sans-serif;box-shadow:0 24px 64px rgba(0,0,0,.18)}
+.ornat-v::backdrop{background:rgba(20,20,20,.32)}
+.ornat-v[open]{animation:ornat-kir .35s cubic-bezier(.16,1,.3,1)}
+@keyframes ornat-kir{from{opacity:0;transform:translateY(20px)}}
+.ornat-v ol{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.ornat-v li{display:flex;align-items:center;gap:14px}
+.ornat-v li i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 16%,transparent)}
+.ornat-v li svg{width:24px;height:24px}
+.ornat-x{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;height:48px;margin-top:22px;border-radius:14px;text-align:center;line-height:48px;font-weight:600;background:var(--fg,#141414);color:var(--bg,#fff)}
+.ornat-x:focus-visible{outline:2px solid var(--fg,#141414);outline-offset:3px}
+@media (max-width:760px){.ornat-v{margin:auto auto max(16px,env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:reduce){.ornat-v[open]{animation:none}.ornat path{transition:none}}

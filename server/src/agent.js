@@ -51,6 +51,9 @@ export function dayStart(d) {
   return new Date(t.getTime() - 5 * 3600e3);
 }
 
+/** Javob matnidagi JSON obyektning «turi» maydoni (ilova ham birinchi { dan oxirgi } gacha oʻqiydi) */
+const jsonTuri = (s) => { try { return JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1))?.turi ?? null; } catch { return null; } };
+
 class AgentError extends Error {
   constructor(status, code, msg) { super(msg); this.status = status; this.code = code; }
 }
@@ -146,7 +149,7 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
     const base = {
       enabled: !!c && enabledSvc.size > 0,
       services: [...enabledSvc],
-      scenarios: Object.fromEntries(Object.entries(SCENARIOS).filter(([, s]) => enabledSvc.has(s.svc)).map(([k, s]) => [k, { ...s, coins: AGENT_COINS[s.tier] }])),
+      scenarios: Object.fromEntries(Object.entries(SCENARIOS).filter(([, s]) => enabledSvc.has(s.svc)).map(([k, s]) => [k, { svc: s.svc, tier: s.tier, coins: AGENT_COINS[s.tier] }])),
       freePerWeek: AGENT_FREE_PER_WEEK,
       maxSteps: c?.maxSteps ?? AGENT_DEFAULTS.maxSteps,
       langs: Object.keys(LANGS),
@@ -221,16 +224,20 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
       const messages = sanitizeMessages(req.body?.messages, namesOf.get(run.svc), MAX_BODY_BY_SVC[run.svc] ?? MAX_BODY_CHARS, MAX_IMAGES_BY_SVC[run.svc] ?? MAX_IMAGES);
       const lang = LANGS[req.body?.lang] ? req.body.lang : 'uz';
 
+      const sc = SCENARIOS[run.scenario] ?? {};
+      // JSON javobli ssenariy: birinchi javob va (kerak boʻlsa) bitta tuzatish — ikkalasi bitta toʻlov ichida
+      const maxSteps = sc.json ? Math.min(2, c.maxSteps) : c.maxSteps;
       // qadam hisobi atomik: bir vaqtda kelgan soʻrovlar chegaradan oshira olmaydi
-      const st = await db.query(`UPDATE agent_runs SET steps = steps + 1 WHERE id = $1 AND status = 'open' AND steps < $2 RETURNING steps`, [id, c.maxSteps]);
+      const st = await db.query(`UPDATE agent_runs SET steps = steps + 1 WHERE id = $1 AND status = 'open' AND steps < $2 RETURNING steps`, [id, maxSteps]);
       if (!st.rows.length) {
         await db.query(`UPDATE agent_runs SET status = 'limit' WHERE id = $1 AND status = 'open'`, [id]);
         throw new AgentError(409, 'run_limit', 'qadamlar chegarasi tugadi');
       }
       const step = st.rows[0].steps;
-      const model = c.models[run.tier] ?? c.models.long;
+      const tier = sc.model ?? run.tier;
+      const model = c.models[tier] ?? c.models.long;
       const maxInTok = c.maxInTokBySvc?.[run.svc] ?? c.maxInTok;
-      const maxTokens = c.maxTokens?.[run.tier] ?? AGENT_DEFAULTS.maxTokens[run.tier] ?? AGENT_DEFAULTS.maxTokens.long;
+      const maxTokens = c.maxTokens?.[tier] ?? AGENT_DEFAULTS.maxTokens[tier] ?? AGENT_DEFAULTS.maxTokens.long;
 
       // 18.12 (audit C41): kunlik chegara har qadamda — eng yomon narx rezerv qilinadi, tekshiruv qulf ostida ketma-ket
       const reserve = stepReserve(model, messages, maxTokens, maxInTok);
@@ -246,14 +253,20 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
         throw new AgentError(503, 'agent_budget', 'bugungi agent chegarasi tugadi — ertaga urinib koʻring');
       }
       const release = () => db.query(`UPDATE agent_runs SET reserve_micro = GREATEST(0, reserve_micro - $2) WHERE id = $1`, [id, reserve]);
+      // tanga va bepul savol qaytariladi (birinchi qadam natijasiz yoki savol maslahatchiga oʻtdi)
+      const refund = async () => {
+        if (run.coins > 0) await wallet.credit(u.id, run.coins, 'agent_refund', `run:${id}`, run.scenario);
+        if (run.free && !run.owner) await db.query(`UPDATE agent_free SET used = GREATEST(0, used - 1) WHERE user_id = $1 AND week = $2`, [u.id, weekKey(new Date(run.created_at))]);
+      };
       try {
 
       // bitta model chaqiruvi: tarmoq uzilishi (eskirgan keep-alive) va 429/529/5xx da qisqa kutib qayta urinish
       const call = async (msgs) => {
         const body = JSON.stringify({
           model, max_tokens: maxTokens,
-          system: [{ type: 'text', text: systemRulesFor(run.svc), cache_control: { type: 'ephemeral' } }, { type: 'text', text: systemFor(run.svc, lang) }],
-          tools: toolsOf.get(run.svc),
+          system: [{ type: 'text', text: systemRulesFor(run.svc, run.scenario), cache_control: { type: 'ephemeral' } }, { type: 'text', text: systemFor(run.svc, lang) }],
+          ...(sc.json ? {} : { tools: toolsOf.get(run.svc) }),
+          ...(sc.effort ? { output_config: { effort: sc.effort } } : {}),
           messages: msgs,
         });
         const waits = c.retryMs ?? AGENT_DEFAULTS.retryMs;
@@ -287,8 +300,7 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
         if (step === 1) {
           // birinchi qadamda natija yoʻq — tanga va bepul savol qaytariladi
           await db.query(`UPDATE agent_runs SET status = 'failed', err = $2 WHERE id = $1`, [id, kind]);
-          if (run.coins > 0) await wallet.credit(u.id, run.coins, 'agent_refund', `run:${id}`, run.scenario);
-          if (run.free && !run.owner) await db.query(`UPDATE agent_free SET used = GREATEST(0, used - 1) WHERE user_id = $1 AND week = $2`, [u.id, weekKey(new Date(run.created_at))]);
+          await refund();
         } else await db.query(`UPDATE agent_runs SET steps = steps - 1 WHERE id = $1`, [id]);
         const busy = res && (res.status === 429 || res.status === 529 || res.status >= 500);
         // 1-qadamdan keyin tanga qaytarilmaydi (javobning bir qismi berilgan) — brauzer boshqa xabar koʻrsatadi
@@ -302,7 +314,8 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
       // Topilmasa — model bir marta tuzatishga soʻraladi; baribir qolsa, brauzer ularni belgilaydi.
       const textOf = (d) => d.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
       let bad = [];
-      if (data.stop_reason !== 'tool_use' && c.numCheck !== false) {
+      // JSON amallardagi sonlar modelning taklifi (ilova nusxada hisoblab koʻrsatadi) — matnli javob filtri ularni buzadi
+      if (!sc.json && data.stop_reason !== 'tool_use' && c.numCheck !== false) {
         const src = sourceNumbers(messages, run.svc === 'bk' ? BK_SRC : null);
         bad = unsourced(textOf(data), src);
         if (bad.length) {
@@ -319,7 +332,14 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
           }
         }
       }
-      const done = data.stop_reason !== 'tool_use';
+      // «maslahat»: Buyruq savolni maslahatchiga oʻtkazadi — yoʻnaltirish tekin, modelning boshqa matni berilmaydi.
+      // Qaytarish faqat shu yurishda boshqa qadam boshlanmagan boʻlsa (parallel soʻrov bilan buyruqni tekinga olib boʻlmasin)
+      const handoff = !!sc.json && jsonTuri(textOf(data)) === 'maslahat';
+      if (handoff) {
+        const claim = await db.query(`UPDATE agent_runs SET status = 'done' WHERE id = $1 AND status = 'open' AND steps = 1 RETURNING id`, [id]);
+        if (claim.rows.length) await refund();
+      }
+      const done = handoff || (sc.json ? step >= maxSteps : data.stop_reason !== 'tool_use');
       const upd = await db.query(
         `UPDATE agent_runs SET in_tok = in_tok + $2, out_tok = out_tok + $3, cost_micro = cost_micro + $4, reserve_micro = GREATEST(0, reserve_micro - $7),
            status = CASE WHEN $5 THEN 'done' WHEN in_tok + $2 >= $6 THEN 'limit' ELSE status END
@@ -327,8 +347,9 @@ export function registerAgent(app, { db, wallet, requireUser, optionalUser, isOw
         [id, inTok, outTok, cost, done, maxInTok, reserve]);
       const status = upd.rows[0].status;
       // matn va buyruq chaqiruvlaridan boshqa bloklar (masalan, fikrlash) brauzerga yuborilmaydi
-      const content = data.content.filter((b) => b.type === 'text' || b.type === 'tool_use').map((b) => (b.type === 'text' ? { type: 'text', text: b.text } : { type: 'tool_use', id: b.id, name: b.name, input: b.input }));
-      return { content, stop: data.stop_reason, status, stepsLeft: Math.max(0, c.maxSteps - upd.rows[0].steps), ...(bad.length ? { unsourced: bad.slice(0, 20) } : {}) };
+      const content = handoff ? [{ type: 'text', text: '{"turi":"maslahat"}' }]
+        : data.content.filter((b) => b.type === 'text' || b.type === 'tool_use').map((b) => (b.type === 'text' ? { type: 'text', text: b.text } : { type: 'tool_use', id: b.id, name: b.name, input: b.input }));
+      return { content, stop: data.stop_reason, status, stepsLeft: handoff ? 0 : Math.max(0, maxSteps - upd.rows[0].steps), ...(bad.length ? { unsourced: bad.slice(0, 20) } : {}) };
       } catch (e) {
         // kutilmagan xato (tarmoq, bazaga yozish): rezerv boʻshatiladi; haqiqiy narx yozilmagan boʻlsa ham kunlik chegara qotib qolmaydi
         if (!(e instanceof AgentError)) await release().catch(() => {});

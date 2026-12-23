@@ -28,6 +28,8 @@ Oʻzbekiston hududida saqlanishi kerak).
 | `POST /render/upload-url` `{type, bytes}` | R2 presigned PUT (5 daq), faqat `image/webp` \| `image/png`, ≤ 8 MB → `{key, url, headers}` |
 | `POST /render/jobs` `{engine, input:{key,w,h}, refs?, subj, style, fid, extra?, facts?, source, project?}` | tanga ushlanadi (hold), prompt serverda yigʻiladi, fal queue → `{id, status, coins, balance, downgraded}` |
 | `POST /render/hook` | fal webhook (ED25519 imzo): natija R2 ga, 512 px WebP eskiz, CAPTURE; xatoda RELEASE |
+| `GET /speech/config` | ovoz → matn yoqilganmi, bitta yozuv chegarasi, tillar, bugun qolgan soniya |
+| `POST /speech/url` `{bytes}` → PUT → `POST /speech` `{key, lang}` | yozuv (WAV, 16 kHz mono, ≤ 60 s) R2 ga, keyin matn → `{text, sec, leftSec}` |
 | `GET /render/jobs/:id` · `GET /render/history` | holat, natija va eskiz havolalari (1 soatlik GET) |
 
 **Agent** (`src/agent.js`, `src/agent-tools.js`): kalit `ANTHROPIC_API_KEY` faqat serverdagi `.env` da; boʻlmasa oʻchiq.
@@ -43,6 +45,10 @@ tanga qaytadi. Egasi — tangasiz. Rasm VPS diskida saqlanmaydi.
 Animatsiya (12.12, rasmdan qisqa video, `kind: 'vid'`): `magi2` — Magi 2 (Sand AI), 1080p, $0,10 / s, 5 tanga / 5 s; `hwan` — Happy Wan
 (Alibaba), 1080p, $0,20 / s (14.01.2027 gacha −50 %), 8 tanga / 5 s. 5 yoki 10 s (10 s — ikki baravar), ovozsiz, mp4 R2 ga, eskiz boshlangʻich
 kadrdan. Hammaga ochiq (egasi, 12.12). Seedance 2.5 va FLUX 3.1 Video sinovdan keyin olib tashlandi.
+
+**Ovoz → matn** (`src/speech.js`, 23.12): Master reja va Binokorda vazifani gapirib berish. Kalitlar render niki (`FAL_KEY`, `R2_*`),
+model — ElevenLabs Scribe v2 (fal, $0,008 / daqiqa). Tanga yechilmaydi; chegara: hisobga kuniga 10 daqiqa (`SPEECH_USER_SEC`), butun saytga
+kuniga $3 (`SPEECH_DAILY_USD`, yetsa — 503 va egasiga xabar), egasiga cheksiz. Ovoz tanilgach darhol oʻchiriladi, bazada faqat soniyalar.
 
 Xatolar: `401` — kirilmagan, `402` — tanga yetmaydi (`need`, `balance`), `429` — juda koʻp soʻrov.
 
