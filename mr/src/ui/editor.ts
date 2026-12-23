@@ -113,7 +113,7 @@ import { openLot, DRIVE_W, type LotCover } from '../core/openlot';
 type MlSt = { t: 'ochiq' | 'kop'; f: number; mod: 'p90' | 'p60' | 'p45'; trees: number; strip: boolean; cover: LotCover };
 import { ugPlan, liftCores } from '../core/parkplan';
 import { mlParking, need413, pct5, ML, lotM2, trimT30, ringDist, type T30Obs } from '../core/mlpark';
-import { autoEntries, entryEnv, entryReport, hasEntryRules, isUg } from '../core/parkenv';
+import { autoEntries, entriesLocal, entryEnv, entryReport, hasEntryRules, isUg } from '../core/parkenv';
 import { entryChecks } from '../core/parkentry';
 import { insetRobust } from '../core/offset';
 import { genRing } from '../core/slits';
@@ -171,6 +171,7 @@ import { ctxUseOf, nbrsOf, sameNbrs } from '../core/nbrs';
 import { facadePreview, roofShape, roofCover, COVER_PRESETS, coverLook, useShort, WIN_OPTS, BAL_OPTS, WINPAT_OPTS, BALPAT_OPTS, SHAPE_OPTS, PARAPET_OPTS, SHADE_OPTS, USE_SHORT, shyWord, colIcon } from './facadeui';
 import type { Command } from '../core/commands';
 import { pushEdge, tieredGfa } from '../core/tiers';
+import { dropWing, endIssues, fitEnds } from '../core/fitends';
 import { isSlant, slantTiers, slantEdge, slantCenter, slantSharedOf, tizmaPlan, type Slant } from '../core/slant';
 import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../core/snapbld';
 import type { Shade } from '../core/doc';
@@ -3587,6 +3588,7 @@ export class Editor {
       ? tf('${b}-bino, ${f}-qavat: bir seksiyaning zina va lifti bu qavat konturiga sigʻmadi, oʻsha qismga xonadon joylashmadi.', { b: q.b, f: q.f }) : q.core
       ? tf('${b}-bino, ${f}-qavat: zina va lift bu qavat konturiga sigʻmadi, xonadon joylashmadi. Torayishni kamaytiring yoki boshqa tomondan toraytiring.', { b: q.b, f: q.f })
       : tf('${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.', { b: q.b, f: q.f })))));
+    body.append(...this.endNotes(plans));
     // blok → qavat → reja (dizayn: «Kvartiralar A»): genplanda bino, qavat ‹ › , reja eskizi; «Albomda ochish» — toʻliq ekran, tahrir
     let insolAlbum: (() => void) | null = null;
     { if (this.sel && this.sel !== this.planSelSeen && plans.some(p => p.bid === this.sel)) { this.planBid = this.sel; this.planFloor = null; } this.planSelSeen = this.sel;
@@ -4664,11 +4666,53 @@ export class Editor {
     if (!quiet) toast(tf('${n}: koʻp qavatli avtoturargoh — ${k} joy', { n: name, k: m.spaces }));
     return 1;
   }
+  /**
+   * 23.12 (egasi, L7: «ortiqcha uch keyingi seksiyaga oʻtsin»; L2.3 va L7.40 da E ning oʻrta qanoti chizib tashlangan): 8-qadamda uchi rejaga sigʻmagan
+   * binolar va umurtqaga yopishgan oʻrta qanotlar haqida ogohlantirish, har biriga bitta tugma (core/fitends). Tugmasiz hech narsa oʻzgarmaydi.
+   * endsTried — tugma bosilgan holatdagi binolar: qolganini avtomatik moslab boʻlmaydi, tugma oʻrniga maslahat chiqadi (binolar oʻzgarsa yana taklif qilinadi)
+   */
+  private endsTried: Project['buildings'] | null = null;
+  private endNotes(plans: SecPlan[]): HTMLElement[] {
+    const doc = this.store.doc, { ends, wings } = endIssues(doc), out: HTMLElement[] = [], note = (t: string, s: string) => h('div', { class: 'note warn' }, h('b', {}, t), h('div', {}, s));
+    if (ends.length) {
+      const tried = this.endsTried === doc.buildings;
+      out.push(h('div', { class: 'col', id: 'aptEnds' },
+        note(tf('Bino uchi rejaga sigʻmagan: ${n} ta bino, ortigʻi ${a} m²', { n: fmt(ends.length), a: fmt(ends.reduce((t, q) => t + q.area, 0)) }),
+          tr(tried ? 'Avtomatik moslab boʻlmadi. «Hajmlar» qadamida seksiya uzunligini oʻzgartiring.' : 'Bu qism boʻsh qoladi yoki seksiya tekshiruvdan oʻtmaydi. Chok surilsa, ortiqcha uch qoʻshni seksiyaga oʻtadi; qoʻshnisi yoʻq uch qisqaradi.')),
+        tried ? '' : h('button', { class: 'btn btn-sm', id: 'endsFit', style: 'align-self:flex-start', onclick: (e: Event) => this.fitBuildingEnds(e.currentTarget as HTMLButtonElement) }, tr('Bino uchlarini moslash'))));
+    }
+    if (wings.length) out.push(h('div', { class: 'col', id: 'aptWing' },
+      note(tr('Oʻrta qanot rejaga kirmagan'), tr('Qanot asosiy korpusga yopishgan: u yerdagi xonadonlarga yorugʻlik tushirmaydi yoki alohida seksiyaga yetmaydi. Olib tashlansa, hovli kengayadi.')),
+      h('div', { class: 'group' }, ...wings.map(q => h('div', { class: 'li' }, h('span', { class: 'k' }, tr(`${plans.findIndex(p => p.bid === q.bid) + 1}-bino, ${fmt(q.area)} m²`)),
+        h('button', { class: 'btn btn-sm', onclick: () => { const r = dropWing(this.store.doc, q.bid); if (r) { this.reshape(new Map([[q.bid, r]]), tr('Oʻrta qanot olib tashlandi'), false); toast(tr('Oʻrta qanot olib tashlandi')); } } }, tr('Qanotni olib tashlash')))))));
+    return out;
+  }
+  private fitBuildingEnds(btn: HTMLButtonElement): void {
+    btn.disabled = true; btn.textContent = tr('Hisoblanmoqda…');
+    setTimeout(() => {   // avval yozuv chiziladi: katta kvartalda hisob 2–4 s
+      const doc = this.store.doc, n0 = aptSummary(planApartments(doc)).total, fit = fitEnds(doc), old = new Map(doc.buildings.map(b => [b.id, b.footprint])), rings = new Map(fit.buildings.filter(b => b.footprint !== old.get(b.id)).map(b => [b.id, b.footprint]));
+      if (!rings.size) { this.endsTried = doc.buildings; this.renderPanel(); return; }
+      this.reshape(rings, tr('Bino uchlari moslandi'), true);
+      const n1 = aptSummary(planApartments(this.store.doc)).total, moved = fit.moves.filter(m => m.to).length, cut = fit.moves.length - moved;
+      toast([tr('Bino uchlari moslandi'), moved ? tf('${n} ta chok surildi', { n: fmt(moved) }) : '', cut ? tf('${n} ta bino qisqardi', { n: fmt(cut) }) : '', n1 !== n0 ? tf('xonadonlar soni: ${a} → ${b}', { a: fmt(n0), b: fmt(n1) }) : ''].filter(Boolean).join(' · '));
+    }, 30);
+  }
+  /** Binolar konturini bitta amalda almashtiradi; oʻzgargan guruhning yer osti garaji yangi zina-lift oʻrniga qayta moslanadi (kirish joyi oʻzgarmaydi).
+   *  auto — avtomatik tuzatish: bino «qoʻlda tahrirlangan» boʻlib qolmaydi */
+  private reshape(rings: Map<string, Project['buildings'][number]['footprint']>, lbl: string, auto: boolean): void {
+    this.run(() => this.store.batch(() => {
+      const grps = new Set<string>();
+      for (const b of this.store.doc.buildings) { const footprint = rings.get(b.id); if (!footprint) continue; this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { footprint, ...(auto && b.gen ? { gen: b.gen } : {}) } }); if (b.gen?.grp) grps.add(b.gen.grp); }
+      for (const g of grps) this.placeEntries(g, true, true);
+      if (auto) this.endsTried = this.store.doc.buildings;
+    }, lbl));
+  }
   /** 05.11: avtoturargoh kirish-chiqish (pandus) va shamollatish shaxtalari — avtomatik joylashtirish (core/parkenv) */
   private garageOf(grp: string | null): Garage | null { return grp ? this.store.doc.garages.find(g => g.grp === grp && hasEntryRules(g)) ?? null : null; }
-  private placeEntries(grp: string | null, quiet = false): void {
-    const g = this.garageOf(grp); if (!g) return;
-    const fr = frame(this.store.doc.origin), es = autoEntries(this.store.doc, g), env = entryEnv(this.store.doc, g);
+  /** keep — kirish, shaxtalar va sathlar soni oʻsha, faqat sath rejasi qayta quriladi (bino konturi oʻzgarganda) */
+  private placeEntries(grp: string | null, quiet = false, keep = false): void {
+    const g = this.garageOf(grp); if (!g || (keep && !g.entries?.length)) return;
+    const fr = frame(this.store.doc.origin), es = keep ? entriesLocal(this.store.doc, g) : autoEntries(this.store.doc, g), env = entryEnv(this.store.doc, g);
     // 08.12: yer osti / stilobat tipik sathi — rampa pandus kirishidan ichkariga qayta quriladi (sigʻim shu rejadan)
     const ramp = es.find(e => e.kind === 'rampa'), ug = (g.kind === 'yer_osti' || g.kind === 'stilobat') && !!g.stalls?.length;
     // 2-tur (egasi): shaxtalar yoʻlak ustiga tushmasin — rejadagi eng yaqin joy oʻrniga koʻchiriladi (bino ostida emas)
@@ -4678,7 +4722,9 @@ export class Editor {
     const po = { entry: ramp ? { at: ramp.at, dir: ramp.dir ?? 0 } : undefined, shafts: sh.map(e => e.at), shaftOk: (q: XY) => entryChecks(q, env, true, 'shaxta').every(c => c.ok), avoid, blds: avoid, seismic: this.store.doc.settings.seismic, bldCores };
     let lv = g.levels, P = ug && ramp ? ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) : null;
     // 09.12: liftlar tufayli sathdagi joy kamaysa — yer osti sathlari talabga qarab qayta (≤ 4, generator bilan bir xil qoida)
-    if (P && P.per > 0 && g.kind === 'yer_osti' && g.need && P.per * lv < g.need && lv < 4) { const lv2 = Math.min(4, Math.ceil(g.need / P.per)); if (lv2 > lv) { lv = lv2; P = ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) ?? P; } }
+    if (!keep && P && P.per > 0 && g.kind === 'yer_osti' && g.need && P.per * lv < g.need && lv < 4) { const lv2 = Math.min(4, Math.ceil(g.need / P.per)); if (lv2 > lv) { lv = lv2; P = ugPlan(g.ring.map(fr.toLocal), g.module ?? 'p90', lv, po, inset) ?? P; } }
+    // bino uchi surilganda yangi reja yarim yoʻlda uzilib qolsa (yoʻlaklar rampaga ulanmasa), garaj avvalgisicha qoladi: joylar 15 % dan koʻp kamaymasin
+    if (keep && (!P || P.per < 0.85 * (g.stalls?.length ?? 0))) return;
     if (P) { const P1 = P; sh.forEach((e, k) => { if (P1.shafts[k]) e.at = P1.shafts[k]; }); }
     const G = (qs: XY[][]) => qs.map(q => q.map(fr.toGeo));
     const plan = P && P.per > 0 ? { stalls: G(P.stalls), aisles: G(P.aisles), ramps: G(P.ramps), cores: G(P.cores), cols: G(P.cols), spaces: P.per * lv, ...(lv !== g.levels ? { levels: lv } : {}) } : {};
