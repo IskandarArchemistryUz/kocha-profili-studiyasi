@@ -70,16 +70,74 @@ function unionAlpha(ms: Mark[], W: number, H: number): Uint8ClampedArray {
   for (let p = 0; p < a.length; p++) a[p] = d[p * 4 + 3] > 127 ? 255 : 0;
   return a;
 }
-const toBlob = (c: HTMLCanvasElement, type = 'image/png', q?: number) => new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('toBlob'))), type, q));
+export const toBlob = (c: HTMLCanvasElement, type = 'image/png', q?: number) => new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('toBlob'))), type, q));
 function alphaCanvas(a: Uint8ClampedArray, W: number, H: number): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d')!, im = g.createImageData(W, H);
   for (let p = 0; p < a.length; p++) { const v = a[p]; im.data[p * 4] = v; im.data[p * 4 + 1] = v; im.data[p * 4 + 2] = v; im.data[p * 4 + 3] = 255; }
   g.putImageData(im, 0, 0); return c;
 }
-function loadImg(src: string): Promise<HTMLImageElement> {
+export function loadImg(src: string): Promise<HTMLImageElement> {
   const im = new Image(); if (/^https?:/.test(src)) im.crossOrigin = 'anonymous';
   im.src = src; return im.decode().then(() => im);
+}
+
+function badge(g: CanvasRenderingContext2D, n: number, col: string, x: number, y: number, r = 12): void {
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = r / 6; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = col === MARK_COLORS[2] || col === MARK_COLORS[5] ? '#111' : '#fff'; g.font = `700 ${Math.round(r * 1.08)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), x, y + 0.5);
+}
+/** Belgilangan joylarni modelga yuborib, natijani asl rasm ustiga faqat shu joylarda qoʻyadi. Oyna ham, telefon va planshet ekrani ham shundan foydalanadi. */
+export interface Tahrir { comp: HTMLCanvasElement; raw: HTMLImageElement; blob: Blob; outside: number; grown: number }
+export async function tahrirla(im: HTMLImageElement, ms: Mark[], submit: BgOpen['submit'], prog: (s: string) => void): Promise<Tahrir> {
+  const W = im.naturalWidth, H = im.naturalHeight, sz = fitSize(W, H);
+  // model uchun: asos, niqob (kengaytirilgan — atrof bilan ulash uchun joy), yo'l-yo'riq
+  const base = document.createElement('canvas'); base.width = sz.w; base.height = sz.h;
+  const bg = base.getContext('2d')!; bg.fillStyle = '#fff'; bg.fillRect(0, 0, sz.w, sz.h); bg.drawImage(im, 0, 0, sz.w, sz.h);
+  const small = unionAlpha(ms, sz.w, sz.h);
+  if (share(small) < 0.0005) throw new Error(tr('Belgilangan joy juda kichik'));
+  // «butun obyekt» belgilari uchun model niqobi ancha kengroq — obyektning qolgan qismini ham o'zgartira olsin
+  const wm = ms.filter(isWhole), sm = ms.filter(m => !isWhole(m));
+  const sWhole = wm.length ? unionAlpha(wm, sz.w, sz.h) : null, sStrict = sm.length ? unionAlpha(sm, sz.w, sz.h) : null;
+  const reach = Math.round(Math.max(sz.w, sz.h) * WHOLE_REACH), lim = sWhole ? dilate(sWhole, sz.w, sz.h, reach) : null;
+  const mSmall = new Uint8ClampedArray(sz.w * sz.h);
+  if (lim) mSmall.set(lim);
+  if (sStrict) { const d = dilate(sStrict, sz.w, sz.h, maskPad(sz.w).grow); for (let i = 0; i < d.length; i++) if (d[i] > mSmall[i]) mSmall[i] = d[i]; }
+  const guide = document.createElement('canvas'); guide.width = sz.w; guide.height = sz.h;
+  const gg = guide.getContext('2d')!; gg.drawImage(base, 0, 0);
+  // yo'l-yo'riqda rang va raqam — yuborilayotgan tartibda (server «Region j» ni shu rang bilan ataydi)
+  ms.forEach((m, j) => { gg.globalAlpha = 0.5; gg.drawImage(markLayer(m, sz.w, sz.h, MARK_COLORS[j % MARK_COLORS.length]), 0, 0); gg.globalAlpha = 1; });
+  ms.forEach((m, j) => { const c = markCenter(m); if (c) badge(gg, j + 1, MARK_COLORS[j % MARK_COLORS.length], c[0] * sz.w, c[1] * sz.h, Math.max(12, sz.w / 70)); });
+  const [input, mask, gd] = await Promise.all([toBlob(base, 'image/webp', 0.92), toBlob(alphaCanvas(mSmall, sz.w, sz.h)), toBlob(guide, 'image/webp', 0.85)]);
+  prog(tr('Tahrirlanmoqda… (20–60 soniya)'));
+  const rawBlob = await submit({ input: input.type === 'image/webp' ? input : await toBlob(base, 'image/png'), w: sz.w, h: sz.h, mask, guide: gd, marks: ms.map(m => ({ text: m.text.trim(), whole: isWhole(m) })) }, prog);
+  prog(tr('Asl rasm ustiga qoʻyilmoqda…'));
+  const raw = await loadImg(URL.createObjectURL(rawBlob));
+  // asl o'lchamda: asl piksellar + natija (cho'zilgan) faqat yumshatilgan niqob ichida
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+  const og = oc.getContext('2d', { willReadFrequently: true })!; og.drawImage(im, 0, 0);
+  const orig = og.getImageData(0, 0, W, H);
+  const ec = document.createElement('canvas'); ec.width = W; ec.height = H;
+  const eg = ec.getContext('2d', { willReadFrequently: true })!; eg.imageSmoothingQuality = 'high'; eg.drawImage(raw, 0, 0, W, H);
+  const edit = eg.getImageData(0, 0, W, H).data;
+  const pad = maskPad(sz.w);
+  let full = sStrict ? unionAlpha(sm, W, H) : new Uint8ClampedArray(W * H), grown = 0;
+  if (sWhole && lim) {
+    // model o'zgartirgan va belgiga tutash joy — kichik o'lchamda topiladi, keyin asl o'lchamga cho'ziladi
+    const sc = document.createElement('canvas'); sc.width = sz.w; sc.height = sz.h;
+    const sg = sc.getContext('2d', { willReadFrequently: true })!; sg.imageSmoothingQuality = 'high'; sg.drawImage(raw, 0, 0, sz.w, sz.h);
+    const eS = sg.getImageData(0, 0, sz.w, sz.h).data, oS = bg.getImageData(0, 0, sz.w, sz.h).data;
+    const reg = dilate(growByChange(oS, eS, sWhole, lim, sz.w, sz.h, colorShift(oS, eS, mSmall)), sz.w, sz.h, 1);
+    grown = Math.max(0, share(reg) - share(sWhole));
+    const up = document.createElement('canvas'); up.width = W; up.height = H;
+    const ug = up.getContext('2d', { willReadFrequently: true })!; ug.imageSmoothingQuality = 'high'; ug.drawImage(alphaCanvas(reg, sz.w, sz.h), 0, 0, W, H);
+    const ud = ug.getImageData(0, 0, W, H).data, fw = unionAlpha(wm, W, H);
+    for (let p = 0; p < full.length; p++) if (ud[p * 4] > 127 || fw[p]) full[p] = 255;   // alphaCanvas — oq/qora (R kanal)
+  }
+  const alpha = feather(full, W, H, pad.soft * (W / sz.w));   // model niqobi kichik oʻlchamda kengaytirilgan — asl oʻlchamga koʻpaytiriladi
+  const shift = colorShift(orig.data, edit, alpha), outside = outsideChange(orig.data, edit, alpha);
+  const out = composite(orig.data, edit, alpha, shift);
+  og.putImageData(new ImageData(out as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0);
+  return { comp: oc, raw, blob: rawBlob, outside, grown };
 }
 
 export function openBelgilab(o: BgOpen): void {
@@ -274,10 +332,6 @@ export function openBelgilab(o: BgOpen): void {
       g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.5)'; g.stroke();
     }
   }
-  function badge(g: CanvasRenderingContext2D, n: number, col: string, x: number, y: number, r = 12): void {
-    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = r / 6; g.strokeStyle = '#fff'; g.stroke();
-    g.fillStyle = col === MARK_COLORS[2] || col === MARK_COLORS[5] ? '#111' : '#fff'; g.font = `700 ${Math.round(r * 1.08)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), x, y + 0.5);
-  }
   function label(g: CanvasRenderingContext2D, t: string, x: number, y: number, al: CanvasTextAlign): void {
     g.font = '600 12px system-ui'; g.textAlign = al; g.textBaseline = 'top';
     const w = g.measureText(t).width + 14, x0 = al === 'left' ? x : x - w;
@@ -348,55 +402,7 @@ export function openBelgilab(o: BgOpen): void {
     if (whyNot(marks) || !ms.length || phase === 'busy') return;
     phase = 'busy'; paint(); setBusy(tr('Niqob tayyorlanmoqda…'));
     try {
-      const W = im.naturalWidth, H = im.naturalHeight, sz = fitSize(W, H);
-      // model uchun: asos, niqob (kengaytirilgan — atrof bilan ulash uchun joy), yo'l-yo'riq
-      const base = document.createElement('canvas'); base.width = sz.w; base.height = sz.h;
-      const bg = base.getContext('2d')!; bg.fillStyle = '#fff'; bg.fillRect(0, 0, sz.w, sz.h); bg.drawImage(im, 0, 0, sz.w, sz.h);
-      const small = unionAlpha(ms, sz.w, sz.h);
-      if (share(small) < 0.0005) throw new Error(tr('Belgilangan joy juda kichik'));
-      // «butun obyekt» belgilari uchun model niqobi ancha kengroq — obyektning qolgan qismini ham o'zgartira olsin
-      const wm = ms.filter(isWhole), sm = ms.filter(m => !isWhole(m));
-      const sWhole = wm.length ? unionAlpha(wm, sz.w, sz.h) : null, sStrict = sm.length ? unionAlpha(sm, sz.w, sz.h) : null;
-      const reach = Math.round(Math.max(sz.w, sz.h) * WHOLE_REACH), lim = sWhole ? dilate(sWhole, sz.w, sz.h, reach) : null;
-      const mSmall = new Uint8ClampedArray(sz.w * sz.h);
-      if (lim) mSmall.set(lim);
-      if (sStrict) { const d = dilate(sStrict, sz.w, sz.h, maskPad(sz.w).grow); for (let i = 0; i < d.length; i++) if (d[i] > mSmall[i]) mSmall[i] = d[i]; }
-      const guide = document.createElement('canvas'); guide.width = sz.w; guide.height = sz.h;
-      const gg = guide.getContext('2d')!; gg.drawImage(base, 0, 0);
-      // yo'l-yo'riqda rang va raqam — yuborilayotgan tartibda (server «Region j» ni shu rang bilan ataydi)
-      ms.forEach((m, j) => { gg.globalAlpha = 0.5; gg.drawImage(markLayer(m, sz.w, sz.h, MARK_COLORS[j % MARK_COLORS.length]), 0, 0); gg.globalAlpha = 1; });
-      ms.forEach((m, j) => { const c = markCenter(m); if (c) badge(gg, j + 1, MARK_COLORS[j % MARK_COLORS.length], c[0] * sz.w, c[1] * sz.h, Math.max(12, sz.w / 70)); });
-      const [input, mask, gd] = await Promise.all([toBlob(base, 'image/webp', 0.92), toBlob(alphaCanvas(mSmall, sz.w, sz.h)), toBlob(guide, 'image/webp', 0.85)]);
-      setBusy(tr('Tahrirlanmoqda… (20–60 soniya)'));
-      const rawBlob = await o.submit({ input: input.type === 'image/webp' ? input : await toBlob(base, 'image/png'), w: sz.w, h: sz.h, mask, guide: gd, marks: ms.map(m => ({ text: m.text.trim(), whole: isWhole(m) })) }, setBusy);
-      setBusy(tr('Asl rasm ustiga qoʻyilmoqda…'));
-      const raw = await loadImg(URL.createObjectURL(rawBlob));
-      // asl o'lchamda: asl piksellar + natija (cho'zilgan) faqat yumshatilgan niqob ichida
-      const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
-      const og = oc.getContext('2d', { willReadFrequently: true })!; og.drawImage(im, 0, 0);
-      const orig = og.getImageData(0, 0, W, H);
-      const ec = document.createElement('canvas'); ec.width = W; ec.height = H;
-      const eg = ec.getContext('2d', { willReadFrequently: true })!; eg.imageSmoothingQuality = 'high'; eg.drawImage(raw, 0, 0, W, H);
-      const edit = eg.getImageData(0, 0, W, H).data;
-      const pad = maskPad(sz.w);
-      let full = sStrict ? unionAlpha(sm, W, H) : new Uint8ClampedArray(W * H), grown = 0;
-      if (sWhole && lim) {
-        // model o'zgartirgan va belgiga tutash joy — kichik o'lchamda topiladi, keyin asl o'lchamga cho'ziladi
-        const sc = document.createElement('canvas'); sc.width = sz.w; sc.height = sz.h;
-        const sg = sc.getContext('2d', { willReadFrequently: true })!; sg.imageSmoothingQuality = 'high'; sg.drawImage(raw, 0, 0, sz.w, sz.h);
-        const eS = sg.getImageData(0, 0, sz.w, sz.h).data, oS = bg.getImageData(0, 0, sz.w, sz.h).data;
-        const reg = dilate(growByChange(oS, eS, sWhole, lim, sz.w, sz.h, colorShift(oS, eS, mSmall)), sz.w, sz.h, 1);
-        grown = Math.max(0, share(reg) - share(sWhole));
-        const up = document.createElement('canvas'); up.width = W; up.height = H;
-        const ug = up.getContext('2d', { willReadFrequently: true })!; ug.imageSmoothingQuality = 'high'; ug.drawImage(alphaCanvas(reg, sz.w, sz.h), 0, 0, W, H);
-        const ud = ug.getImageData(0, 0, W, H).data, fw = unionAlpha(wm, W, H);
-        for (let p = 0; p < full.length; p++) if (ud[p * 4] > 127 || fw[p]) full[p] = 255;   // alphaCanvas — oq/qora (R kanal)
-      }
-      const alpha = feather(full, W, H, pad.soft * (W / sz.w));   // model niqobi kichik oʻlchamda kengaytirilgan — asl oʻlchamga koʻpaytiriladi
-      const shift = colorShift(orig.data, edit, alpha), outside = outsideChange(orig.data, edit, alpha);
-      const out = composite(orig.data, edit, alpha, shift);
-      og.putImageData(new ImageData(out as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0);
-      res = { comp: oc, raw, blob: rawBlob, outside, grown };
+      res = await tahrirla(im, ms, o.submit, setBusy);
       phase = 'review'; view = 'cmp'; split = 0.5;
     } catch (e) {
       phase = 'draw'; const m = e instanceof Error && e.message ? e.message : tr('Tahrirlash bajarilmadi — tanga qaytarildi');
