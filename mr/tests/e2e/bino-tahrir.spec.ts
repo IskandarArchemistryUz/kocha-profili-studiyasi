@@ -57,3 +57,37 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) {
     await expect(page.locator('#iLock')).toHaveAttribute('aria-pressed', 'false');
   });
 }
+
+/** Yaqin masshtab: bino ekrandan pastga chiqib ketsa ham bino asboblari pastki qatorlar (asboblar, koʻrsatkichlar) ostida qolmaydi va ekran ichida turadi */
+for (const [w, h] of [[1186, 946], [1440, 900], [1024, 498]] as const) {
+  test(`bino asboblari yaqin masshtabda pastki qatorlar ostida qolmaydi (${w}×${h})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await expect(page).toHaveURL(/#\/p\/p_/); await page.waitForFunction(() => !!(window as any).__mr?.store);
+    await page.evaluate(() => {
+      const m = (window as any).__mr, o = m.store.doc.origin, mx = 111320 * Math.cos(o[1] * Math.PI / 180), G = (p: number[]) => [o[0] + p[0] / mx, o[1] + p[1] / 111132];
+      m.store.dispatch({ type: 'setSite', rings: [[[-80, -60], [80, -60], [80, 60], [-80, 60]].map(G)] });
+      m.store.dispatch({ type: 'addBuilding', id: 'bt1', footprint: [[-15, -6], [15, -6], [15, 6], [-15, 6]].map(G), floors: 5 });
+    });
+    await page.click('[data-step=hajm]');
+    await page.waitForFunction(() => (window as any).__mr.store.doc.buildings.some((b: any) => b.id === 'bt1'));
+    await page.evaluate(() => { const m = (window as any).__mr; m.sel = 'bt1'; m.scene.select('bt1'); m.renderAll(); });
+    await expect(page.locator('.btools')).toBeVisible();
+    type Q = { l: number; r: number; t: number; b: number } | null;
+    const box = (q: string): Promise<Q> => page.evaluate((s) => { const e = document.querySelector(s) as HTMLElement | null; if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }, q);
+    const kesishadi = (a: Q, b: Q) => !!a && !!b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+    const c = await page.evaluate(() => { const r = document.querySelector('#scene canvas')!.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.move(c.x, c.y);
+    let eng = 0;   // asboblar paneli eng pastga tushgan joyi (ekran pastki yarmiga tushmasa, sinov boʻsh qoladi)
+    for (let i = 1; i <= 14; i++) {
+      await page.mouse.wheel(0, -500); await page.waitForTimeout(250);
+      const [bt, tb, kp] = await Promise.all([box('.btools'), box('.tb'), box('.kpibar')]);
+      expect(bt, `${i}-qadam: asboblar paneli koʻrinadi`).not.toBeNull();
+      expect(kesishadi(bt, tb), `${i}-qadam: asboblar paneli pastki asboblar qatori ostida: ${JSON.stringify({ bt, tb })}`).toBe(false);
+      expect(kesishadi(bt, kp), `${i}-qadam: asboblar paneli koʻrsatkichlar qatori ostida: ${JSON.stringify({ bt, kp })}`).toBe(false);
+      expect(bt!.b, `${i}-qadam: ekran ichida`).toBeLessThanOrEqual(h);
+      eng = Math.max(eng, bt!.t);
+    }
+    expect(eng, 'bino ekrandan pastga chiqqan holat sinovda erishildi').toBeGreaterThan(h / 2);
+  });
+}
