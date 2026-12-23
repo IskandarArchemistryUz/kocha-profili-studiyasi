@@ -6,6 +6,7 @@ import { tr } from '../../i18n';
 const chek = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
 export const IK = {
   reja: '<path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16"/>', savol: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', meyor: '<path d="M3 15L15 3l6 6L9 21zM7 11l2 2M10 8l3 3M13 5l2 2"/>', raqam: '<path d="M5 20V11M12 20V4M19 20v-6"/>',
+  yordam: '<path d="M5 7l5 5-5 5M12 18h7"/>',
   hajm: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>', yop: '<path d="M6 6l12 12M18 6L6 18"/>', chap: '<path d="M14 6l-6 6 6 6"/>', ong: '<path d="M9 6l6 6-6 6"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', yubor: '<path d="M4 12h15M13 6l6 6-6 6"/>',
   korsat: '<path d="M8 5.500l10.500 6.500L8 18.500z"/>', qatlam: '<path d="M12 3.500l8.500 4.500-8.500 4.500L3.500 8zM3.500 12l8.500 4.500 8.500-4.500M3.500 16l8.500 4.500 8.500-4.500"/>',
   qosh: '<path d="M12 5v14M5 12h14"/>', nuqta: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', ekran: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -44,7 +45,7 @@ export function varaq(ota: HTMLElement, past: number, surildi: (b: number, qolda
   // mazmun tepada turganda pastga tortilsa, varaqning oʻzi tushadi
   let ty = 0, ush = false;
   tn.addEventListener('touchstart', e => { ty = e.touches[0].clientY; ush = false; }, { passive: true });
-  tn.addEventListener('touchmove', e => { const d = e.touches[0].clientY - ty; if (!ush && tn.scrollTop <= 0 && d > 8 && !(e.target as Element).closest('.tel-cz,.tel-qator,textarea')) ush = true; if (ush) { qolda = true; if (e.cancelable) e.preventDefault(); tort(d); ty = e.touches[0].clientY; } }, { passive: false });
+  tn.addEventListener('touchmove', e => { const d = e.touches[0].clientY - ty; if (!ush && tn.scrollTop <= 0 && d > 8 && !(e.target as Element).closest('.tel-cz,.tel-qator,.ag-log,textarea')) ush = true; if (ush) { qolda = true; if (e.cancelable) e.preventDefault(); tort(d); ty = e.touches[0].clientY; } }, { passive: false });
   tn.addEventListener('touchend', () => { if (ush) { ush = false; tashla(0); } });
   const ro = new ResizeObserver(() => { olcha(); tox(); qoy(T[Math.min(joy, T.length - 1)]); }); ro.observe(ota);
   return { el, vq, bor: i => { qolda = false; bor(i); }, bal: () => y, dispose: () => { tox(); ro.disconnect(); }, qoy: (b, n, i = 0) => { qolda = false; N = n; tn.replaceChildren(...b.filter((k): k is Node => !!k)); tn.scrollTop = 0; bor(i); }, almash: b => { const t = tn.scrollTop; tn.replaceChildren(...b.filter((k): k is Node => !!k)); tn.scrollTop = t; } };

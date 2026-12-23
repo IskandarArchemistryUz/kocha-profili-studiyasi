@@ -12015,6 +12015,8 @@
 "Koʻcha 2-qadamda chiziladi. Izoh uchun joyni aylantiring": ["","Streets are drawn in step 2. Circle a spot to comment","Улицы рисуются на шаге 2. Для комментария обведите место"],
 "Joyni aylantirib chizing: izoh ochiladi": ["","Circle a spot to leave a comment","Обведите место: откроется комментарий"],
 "Qalam": ["","Pencil","Карандаш"],
-"m²/ga": ["","m²/ha","м²/га"]
+"m²/ga": ["","m²/ha","м²/га"],
+"Vazifani yozing yoki ayting": ["","Type or say a task","Напишите или скажите задачу"],
+"Vazifani yozing": ["","Type a task","Напишите задачу"]
 }
 }

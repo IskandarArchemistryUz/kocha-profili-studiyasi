@@ -42,7 +42,12 @@ export interface BuyruqHost {
   bekor(): void;
   /** savollarga javob beruvchi (Lab serveri yoki prototipda sahifaning Claude ulanishi); yoʻq boʻlsa null */
   maslahat(): Promise<AgentPanel | null>;
-  stage: HTMLElement;
+  /** «Hozir / Taklif» almashtirgichi turadigan joy */
+  stage(): HTMLElement;
+  /** joy tor (telefon): yozish maydonidagi izoh misolsiz */
+  qisqa?(): boolean;
+  /** taklif chiqdi yoki yopildi (telefon varagʻi shunga qarab tushadi) */
+  taklif?(bor: boolean): void;
   onClose(): void;
 }
 /** Obyekt oynasidagi taklif: panelda toʻliq (jadval, hamma qoida) koʻrsatish uchun. nom — ushlangan obyekt */
@@ -91,7 +96,7 @@ export class BuyruqPanel {
 
   constructor(private o: BuyruqHost, private d: Dvigatel) {
     this.matn.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.yuborish(); } });
-    this.ovoz = new Ovoz({ id: 'bqOvoz', maydon: this.matn, yubor: () => this.yuborish(), ozgardi: bor => { this.matn.placeholder = tr(bor ? 'Vazifani yozing yoki ayting, masalan: binolar 9 qavatdan oshmasin' : 'Vazifani yozing, masalan: binolar 9 qavatdan oshmasin'); } });
+    this.ovoz = new Ovoz({ id: 'bqOvoz', maydon: this.matn, yubor: () => this.yuborish(), ozgardi: bor => { this.matn.placeholder = tr(this.o.qisqa?.() ? (bor ? 'Vazifani yozing yoki ayting' : 'Vazifani yozing') : bor ? 'Vazifani yozing yoki ayting, masalan: binolar 9 qavatdan oshmasin' : 'Vazifani yozing, masalan: binolar 9 qavatdan oshmasin'); } });
     this.quti = h('div', { class: 'ag-box' }, this.matn, h('div', { class: 'row ag-row' }, this.eslatma, this.ovoz.el, this.yubor));
     this.el = h('section', { class: 'agentp bq', id: 'buyruqPanel', 'aria-label': 'Yordamchi', hidden: true },
       h('div', { class: 'ag-head' }, h('div', { class: 'ag-title' }, h('span', { class: 't-title' }, 'Yordamchi'),
@@ -103,9 +108,11 @@ export class BuyruqPanel {
 
   /* ---------- ochish, yopish, hujjat oʻzgarishi ---------- */
   get isOpen(): boolean { return !this.el.hidden; }
+  /** qarorni kutayotgan taklif bor (sahnada koʻrinmasa ham) */
+  get kutilmoqda(): boolean { return !!this.t; }
   /** taklif sahnada koʻrinib turibdi — muharrir bosishlarni qabul qilmaydi */
   get korinmoqda(): boolean { return !!this.t && !this.t.hozir; }
-  open(): void { this.el.hidden = false; this.ovoz.yangila(); void this.ulan(); void this.tayyorla(); this.tanlov(); if (this.t) this.sahna(); setTimeout(() => this.matn.focus(), 30); }
+  open(): void { this.el.hidden = false; this.ovoz.yangila(); void this.ulan(); void this.tayyorla(); this.tanlov(); if (this.t) this.sahna(); if (!matchMedia('(pointer:coarse)').matches) setTimeout(() => this.matn.focus(), 30); }
   close(): void { this.ovoz.bekor(); if (this.t && !this.t.hozir) { this.t.hozir = true; this.sahna(); this.kart(); this.qaytar(this.t.obyekt); } this.pill?.remove(); this.pill = null; this.el.hidden = true; this.o.onClose(); }
   toggle(): void { if (this.isOpen) this.close(); else this.open(); }
   dispose(): void { this.tilUz(); this.ovoz.bekor(); clearTimeout(this.yangilash); this.uz?.(); this.m?.toxtat(); this.pill?.remove(); this.el.remove(); }
@@ -289,9 +296,9 @@ export class BuyruqPanel {
     const f = t.belgi ? x.farq.find(q => q.id === t.belgi) : null; this.o.korsat(x.doc, f?.keyin?.where ?? this.belgilar(x), yaqin);
   }
   private pillChiz(): void {
-    this.pill?.remove(); this.pill = null; const t = this.t; if (!t || !this.isOpen) return;
+    this.pill?.remove(); this.pill = null; const t = this.t; if (this.isOpen) this.o.taklif?.(!!t); if (!t || !this.isOpen) return;
     const s = (v: boolean, nom: string) => h('button', { type: 'button', 'aria-pressed': t.hozir === v, 'data-kor': v ? 'hozir' : 'taklif', onclick: () => { t.hozir = v; this.sahna(); } }, nom);
-    this.pill = h('div', { class: 'bq-pill glassbar', id: 'bqPill' }, h('div', { class: 'seg sm', role: 'group', 'aria-label': 'Sahnada' }, s(true, 'Hozir'), s(false, 'Taklif'))); this.o.stage.append(this.pill);
+    this.pill = h('div', { class: 'bq-pill glassbar', id: 'bqPill' }, h('div', { class: 'seg sm', role: 'group', 'aria-label': 'Sahnada' }, s(true, 'Hozir'), s(false, 'Taklif'))); this.o.stage().append(this.pill);
   }
 
   /* ---------- taklif: karta ---------- */
