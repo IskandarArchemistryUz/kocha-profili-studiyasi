@@ -10973,5 +10973,14 @@
 "ikkalasi oynali boʻlishi uchun ${n} m": "${n} m nécessaires pour des fenêtres des deux côtés",
 "masofa meʼyordan kam": "distance inférieure à la norme",
 "qoʻshni vazifasi nomaʼlum": "usage du voisin inconnu",
-"balandligi taxminiy": "hauteur estimée"
+"balandligi taxminiy": "hauteur estimée",
+"15.2-jadval: I–II daraja — 6 m, III — 8 m, IIIа–V — 15 m (boshqa darajadagi bino bilan 10 m).": "Tableau 15.2 : degré I–II — 6 m, III — 8 m, IIIа–V — 15 m (10 m jusqu’à un bâtiment d’un autre degré).",
+"Binolarning olovbardoshlik darajasi loyihada yoʻq, I–II deb olindi (TEKSHIRILMAGAN).": "Le degré de résistance au feu des bâtiments n’est pas indiqué dans le projet ; I–II retenu (NON VÉRIFIÉ).",
+"Past uylar darajasi tanlanmagan, I–II deb olindi (TEKSHIRILMAGAN).": "Le degré des maisons basses n’est pas choisi ; I–II retenu (NON VÉRIFIÉ).",
+"Past uylar: ${c} daraja (sozlamada).": "Maisons basses : degré ${c} (d’après les réglages).",
+"Koʻp qavatli binolar I–II deb olindi.": "Les immeubles à plusieurs étages sont pris en I–II.",
+"Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).": "Si la couverture d’un toit à combles est combustible, ou si la maison est de degré V à deux niveaux, la distance augmente de 20 % (note 5).",
+"I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).": "En degré I–II, moins de 6 m n’est admis que si le mur du bâtiment le plus haut est coupe-feu (note 6).",
+"III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).": "En degré III, on ne peut descendre à 6,4 m qu’entre des murs sans fenêtres (note 3).",
+"Eng tor joy: ${a} m, talab ${b} m.": "Point le plus serré : ${a} m, ${b} m exigés."
 }

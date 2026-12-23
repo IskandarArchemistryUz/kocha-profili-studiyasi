@@ -33,13 +33,16 @@ const nm = (v: number, dg = 1) => (Math.round(v * 10 ** dg) / 10 ** dg).toString
 /** Табл. 6.2 — забудованість земельної ділянки, %, поверховість бoʻyicha (3 поверхи без мансарди … 16 і вище) */
 export const UA_COVER_62: readonly [number, number][] = [[3, 50], [5, 45], [8, 40], [10, 35], [15, 30], [Infinity, 25]];
 export const uaCoverMax = (floors: number): number => UA_COVER_62.find(([f]) => floors <= f)![1];
-/** Табл. 15.2 — протипожежні відстані, m (I–II ступінь вогнестійкості ↔ I–II) */
-export const UA_FIRE_NEED = [6, 8, 15] as const;
-export const UA_FIRE_I_II = UA_FIRE_NEED[0];
+/** Табл. 15.2 (чисельник — житлові, громадські будинки, гаражі, п. 15.2.2) — протипожежні відстані, m: qator va ustun — ступінь I–II / III / IIIа–V */
+export const UA_FIRE_152: readonly (readonly [number, number, number])[] = [[6, 8, 10], [8, 8, 10], [10, 10, 15]];
+/** Прим. 3: derazasiz devorlar orasida −20 % (IIIа–V darajadan tashqari) */
+const UA_FIRE_BLIND = 0.8;
 /** settings.fireLow tugmalari (0, 1, 2) — shu jadvalning ustun nomlari: III daraja «I–III» ustuniga (6 m) qoʻshilmaydi, unga 8 m kerak */
 export const UA_FIRE_CLS = ['I, II', 'III', 'IIIа–V'] as const;
-/** Past uylar sinfi (settings.fireLow: 0 — I–II, 1 — III, 2+ — IIIа–V) → 15.2-jadval, bir xil sinflar orasi, m. Generator ShNQ qiymati oʻrniga shuni oladi */
-export const uaLowFire = (doc: Pick<Project, 'settings'>): number => UA_FIRE_NEED[Math.min(2, Math.max(0, doc.settings.fireLow ?? 0)) as 0 | 1 | 2];
+/** Past uylar sinfi — jadval qatori (settings.fireLow: 0 — I–II, 1 — III, 2+ — IIIа–V); tanlanmagan boʻlsa I–II */
+const uaFireCls = (doc: Pick<Project, 'settings'>): 0 | 1 | 2 => Math.min(2, Math.max(0, doc.settings.fireLow ?? 0)) as 0 | 1 | 2;
+/** Bir xil darajali past uylar orasi, m. Generator ShNQ qiymati oʻrniga shuni oladi */
+export const uaLowFire = (doc: Pick<Project, 'settings'>): number => { const c = uaFireCls(doc); return UA_FIRE_152[c][c]; };
 /** п. 6.1.18, 6.1.26 — між фасадами з вікнами: 2–3 поверхи — 15 m, 4 поверхи і більше — 20 m (побутовий розрив; 4 qavat — 6.1.26 va 6.1.16.2: kattasi) */
 export const uaFacadeGap = (floors: number): number => floors <= 3 ? 15 : 20;
 /** Табл. 10.5 — постійні місця на квартиру (2+ кімнати): центральна 1,00 / серединна 0,80 / периферійна 0,50; гостьові 0,15 */
@@ -130,11 +133,22 @@ export const UA_RULES: Rule[] = [
   {
     id: 'ua-fire-152', title: 'Binolar orasidagi yongʻin masofasi (DBN)', source: src('табл. 15.2'),
     evaluate(_d, doc) {
-      const ps = pairs(doc, 40), bad = ps.filter(p => p.d < UA_FIRE_I_II - 0.05);
-      if (live(doc).length < 2) return { status: 'na', unit: 'juft', limit: `≥ ${UA_FIRE_I_II} m` };
-      const w = bad.reduce<typeof bad[number] | null>((a, x) => !a || x.d < a.d ? x : a, null);
-      return { status: bad.length ? 'review' : 'pass', value: bad.length, unit: 'juft', limit: `≥ ${UA_FIRE_I_II} m`, ...(bad.length ? { where: { bids: [...new Set(bad.flatMap(x => [x.a, x.b]))], segs: bad.map(x => x.seg) } } : {}),
-        note: `I–II darajali binolar orasi 6 m (15.2-jadval); III — 8, IIIa–V — 10–15 m. Yongʻinga chidamlilik darajasi loyihada berilmagan — I–II deb olindi (TEKSHIRILMAGAN). Derazasiz devorda −20 %.${w ? ` Eng yaqini ${nm(w.d)} m.` : ''}` };
+      // 22.12 (egasi, DBN 2-toʻplam): daraja — sozlamadan (past uylar); koʻp qavatli binolar I–II deb olinadi
+      const bs = live(doc), low = new Set(bs.filter(b => uaLow(doc, b)).map(b => b.id)), c = uaFireCls(doc), cls = (id: string) => low.has(id) ? c : 0;
+      const lim = (ns: number[]) => `≥ ${[...new Set(ns)].sort((a, b) => a - b).join(' / ')} m`, own = low.size ? UA_FIRE_152[c][c] : UA_FIRE_152[0][0];
+      if (bs.length < 2) return { status: 'na', unit: 'juft', limit: lim([own]) };
+      const ps = pairs(doc, 40).map(p => { const i = cls(p.a), j = cls(p.b); return { ...p, need: UA_FIRE_152[i][j], top: Math.max(i, j) }; }), bad = ps.filter(p => p.d < p.need - 0.05);
+      // прим. 6: I–II orasida 6 m dan kam — baland bino devori yongʻinga qarshi boʻlsa; прим. 3: III darajada −20 %, IIIа–V da yengillik yoʻq
+      const fail = bad.filter(p => p.top === 2 || (p.top === 1 && p.d < p.need * UA_FIRE_BLIND - 0.05)), soft = bad.filter(p => !fail.includes(p));
+      const w = (fail.length ? fail : bad).reduce<typeof bad[number] | null>((a, x) => !a || x.need - x.d > a.need - a.d ? x : a, null);
+      const note = ['15.2-jadval: I–II daraja — 6 m, III — 8 m, IIIа–V — 15 m (boshqa darajadagi bino bilan 10 m).',
+        !low.size ? 'Binolarning olovbardoshlik darajasi loyihada yoʻq, I–II deb olindi (TEKSHIRILMAGAN).' : doc.settings.fireLow == null ? 'Past uylar darajasi tanlanmagan, I–II deb olindi (TEKSHIRILMAGAN).' : `Past uylar: ${UA_FIRE_CLS[c]} daraja (sozlamada).`,
+        ...(low.size && low.size < bs.length ? ['Koʻp qavatli binolar I–II deb olindi.'] : []),
+        ...(low.size ? ['Chordoqli tom qoplamasi yonuvchan boʻlsa yoki uy V darajali va ikki qavatli boʻlsa, masofa 20 % ortadi (примітка 5).'] : []),
+        ...(soft.some(p => p.top === 0) ? ['I–II darajada 6 m dan yaqin joylashish faqat balandroq binoning devori yongʻinga qarshi devor boʻlsa mumkin (примітка 6).'] : []),
+        ...(soft.some(p => p.top === 1) ? ['III darajada 6,4 m gacha yaqinlashish faqat derazasiz devorlar orasida mumkin (примітка 3).'] : []),
+        ...(w ? [`Eng tor joy: ${nm(w.d)} m, talab ${w.need} m.`] : [])];
+      return { status: fail.length ? 'fail' : bad.length ? 'review' : 'pass', value: bad.length, unit: 'juft', limit: lim(ps.length ? ps.map(p => p.need) : [own]), ...(bad.length ? { where: { bids: [...new Set(bad.flatMap(x => [x.a, x.b]))], segs: bad.map(x => x.seg) } } : {}), note: note.join(' ') };
     },
   },
   {
