@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Ink, NumMemo, fineApt, fineAptInk, fineBuilding, fineColor, fineSeams, fineTrees, groundColor, hiddenBy, numBack, offWalls, pen, rim, roofSpot, roofSpots, tallNear, type FineBld, type FineCtx, type FinePart, type FineRoof } from '../../src/scene/nozik';
-import { STYLE2, hexN, luminance, paleHex } from '../../src/scene/styles2';
+import { STYLE2, hexN, luminance, paleHex, ulPaper } from '../../src/scene/styles2';
 import { buildUserLayer, paintUserLayer } from '../../src/scene/userlayers3d';
 import { frame } from '../../src/core/geo';
 import { roofParts } from '../../src/core/roof';
@@ -51,6 +51,11 @@ describe('Nozik — yuklangan qatlamlar', () => {
     const [q, y] = [paleHex(GP.qishloq, paper), paleHex(GP.yashash, paper)]; expect((q >> 8) & 255).toBeGreaterThan(q >> 16); expect(y >> 16).toBeGreaterThan((y >> 8) & 255);
     const v = Object.values(GP).filter(c => c !== GP.sanoat).map(c => paleHex(c, paper)); for (const [i, a] of v.entries()) for (const b of v.slice(i + 1)) expect(Math.max(...[16, 8, 0].map(n => Math.abs(((a >> n) & 255) - ((b >> n) & 255))))).toBeGreaterThanOrEqual(8);
     expect(paleHex(GP.qishloq, paper, 1)).toBe(paper);
+  });
+  it('tungi «Studiya»da ham sokin: qora qogʻozga suyuladi, zonalar ajraladi; boshqa uslublarda asl rangi', () => {
+    const q = ulPaper(STYLE2.studiya)!; expect(q).toBe(hexN(STYLE2.studiya.bg)); expect(ulPaper(S)).toBe(paper); for (const k of ['yengil', 'zona', 'fasad'] as const) expect(ulPaper(STYLE2[k]), k).toBeNull(); expect(ulPaper(null)).toBeNull();
+    for (const [k, c] of Object.entries(GP)) { const p = hex(paleHex(c, q)); expect(luminance(p), k).toBeLessThan(0.14); expect(chroma(p), k).toBeLessThanOrEqual(Math.max(8, chroma(hex(c)) * 0.3)); }
+    expect(paleHex(GP.qishloq, q)).not.toBe(paleHex(GP.yashash, q));
   });
   it('faqat Nozikda och; boshqa uslubga qaytganda toʻldirish va chegara asl rangida', () => {
     const o: [number, number] = [69.44, 41.29], sqr = (dx: number) => [[[o[0] + dx, o[1]], [o[0] + dx + 0.001, o[1]], [o[0] + dx + 0.001, o[1] + 0.001], [o[0] + dx, o[1] + 0.001]]] as [number, number][][];

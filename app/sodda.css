@@ -710,7 +710,9 @@ html.sodda .tq{--tq-shisha:#fcfcfa;--tq-soya:0 0 0 1px var(--tq-chiziq)}
 html.sodda[data-theme=dark] .tq{--tq-shisha:#1a1a19;--tq-soya:0 0 0 1px var(--tq-chiziq)}
 html.sodda .tq :is(.tq-shisha,.tq-kun,.tq-yop,.tq-amallar .tq-t){-webkit-backdrop-filter:none;backdrop-filter:none}
 html.sodda .tq :is(.tq-t,.tq-dum,.tq-sanoq,.tq-nom,.tq-qaytish,.tq-parda-qol,.tq-xabar,.tq-kun){border-radius:12px}
-html.sodda .tq .tq-kun button{border-radius:9px}html.sodda .tq .tq-kun button[aria-pressed=true]{box-shadow:0 0 0 1px var(--tq-chiziq)}
+html.sodda .tq :is(.tq-kun,.tq-fasl,.tq-qavatlar) button{border-radius:9px}html.sodda .tq :is(.tq-kun,.tq-fasl) button[aria-pressed=true]{box-shadow:0 0 0 1px var(--tq-chiziq)}
+html.sodda .tq .tq-fasl{border-radius:12px}html.sodda .tq .tq-qavatlar>div{border-radius:13px}
+html.sodda .tq .tq-soat input::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--tq-siyoh)}html.sodda .tq .tq-soat input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--tq-siyoh),0 0 0 5px var(--tq-kok)}
 html.sodda .tq :is(.tq-varaq,.tq-oyna,.tq-reja:not(.katta)){border-radius:16px}html.sodda .tq .tq-reja>svg{border-radius:9px}
 html.sodda .tq .tq-pin b{border-radius:8px;box-shadow:0 0 0 1px rgba(20,20,20,.13)}
 

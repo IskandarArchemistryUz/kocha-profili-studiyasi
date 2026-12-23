@@ -33,7 +33,7 @@ describe('Mijozga taqdimot · matn', () => {
   });
   it('son birligidan ajralib keyingi qatorga tushmaydi', () => {
     expect(J.yaxlit('Одно из зданий: 29,7 м.')).toBe('Одно из зданий: 29,7\u00a0м.'); expect(J.yaxlit('Hovlilarda 18 070 m² maysa va 152 ta daraxt bor.')).toBe('Hovlilarda 18 070\u00a0m² maysa va 152\u00a0ta daraxt bor.');
-    expect(J.yaxlit('3-qavatdagi xona')).toBe('3-qavatdagi xona');
+    expect(J.yaxlit('3-qavatdan manzara')).toBe('3-qavatdan manzara');
   });
   it('bitta binoli loyihada «hammasi» deyilmaydi', () => {
     void I.setLang('uz');

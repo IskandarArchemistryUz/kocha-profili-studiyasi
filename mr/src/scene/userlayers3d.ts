@@ -123,7 +123,7 @@ export function paintKey(m: UserLayerMeta, sel: Set<number> | null, paper: numbe
 /**
  * Vertex ranglarini qoʻyish: har obyekt uchun featureColor (alohida rang → toifa → qatlam); tanlanganlar — koʻk bilan aralashgan.
  * `fid` atributi boʻyicha ishlaydi; `color` atributi yoʻq boʻlsa yaratiladi.
- * paper — «Nozik» qogʻozi: ranglar unga suyultiriladi (`paleHex`), chegara chiziqlari ham; null — asl ranglar.
+ * paper — «Nozik» yoki «Studiya» qogʻozi (`ulPaper`): ranglar unga suyultiriladi (`paleHex`), chegara chiziqlari ham; null — asl ranglar.
  */
 export function paintUserLayer(u: UL3D, m: UserLayerMeta, data: ULFeature[], sel: Set<number> | null, paper: number | null = null): void {
   const key = paintKey(m, sel, paper); if (u.paintKey === key) return; u.paintKey = key;

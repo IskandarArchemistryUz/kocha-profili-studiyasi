@@ -185,6 +185,8 @@ export const mixHex = (a: number, b: number, t: number): number => { const A = c
  * ketadi: tusi qoladi, toʻyinganligi pasayadi va qogʻozga yaqinlashadi (t = 1 — qogʻozning oʻzi).
  */
 export const paleHex = (c: number, paper: number, t = 0.66): number => { const [h, s, l] = toHsl(c); return mixHex(fromHsl(h, s * 0.55, l), paper, t); };
+/** Yuklangan qatlam (bosh reja, kadastr) qaysi qogʻozga suyultiriladi: «Nozik» — oq, «Studiya» — qora; boshqa uslublarda asl rangi */
+export const ulPaper = (L: StyleDef | null | undefined): number | null => (L?.fine || L?.dark ? hexN(L.bg) : null);
 
 /**
  * Yer sathidagi obyektlar va atrof: oq maket rangini uslub qog‘oziga o‘tkazish.

@@ -45,7 +45,7 @@ export class Tosiq {
   bino(v: Vector3, m: number): boolean {
     const x = v.x, y = -v.z;
     for (const b of this.b) {
-      if (v.y > b.tepa + m || x < b.x0 - m || x > b.x1 + m || y < b.y0 - m || y > b.y1 + m) continue;
+      if (v.y > b.tepa + m || v.y < b.asos - m || x < b.x0 - m || x > b.x1 + m || y < b.y0 - m || y > b.y1 + m) continue;
       let ich = false; const r = b.r;
       for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
         const [ax, ay] = r[j], [bx, by] = r[i]; if ((by > y) !== (ay > y) && x < (ax - bx) * (y - by) / (ay - by) + bx) ich = !ich;
@@ -103,5 +103,14 @@ export function yol(A: Hol, B: Hol, tosiq: Tosiq): Yol {
   return {
     T: cheg(1.3 + 0.22 * Math.sqrt(jam) + 0.42 * Math.abs(yB - A.yaw), 2.2, 5.4),
     at: t => { const s = yumsh(cheg(t, 0, 1)); return { p: kub(a, b, c, d, ulushT(s)), yaw: kv(A.yaw, yM, yB, s), pit: kv(A.pit, pM, B.pit, s), tv: Math.exp(Math.log(A.tv) * (1 - s) + Math.log(B.tv) * s), sy: A.sy * (1 - s) + B.sy * s, uz: 0 }; },
+  };
+}
+
+/** Derazadan derazaga, bitta fasadda (boshqa qavat yoki yonidagi deraza): kamera devordan 1,7 m uzoqlashadi, balkon plitasi va toʻsiqni aylanib oʻtadi, soʻng yaqinlashadi */
+export function siljish(A: Hol, B: Hol): Yol {
+  const a = A.p, uz = a.distanceTo(B.p), n = yonalish(B.yaw, 0), dy = qisqa(B.yaw - A.yaw), or = (x: number, y: number, s: number): number => x + (y - x) * s;
+  return {
+    T: cheg(0.55 + uz * 0.1, 0.6, 2.4),
+    at: t => { const s = silliq(0, 1, t), p = a.clone().lerp(B.p, s); return { p: p.addScaledVector(n, 1.7 * silliq(0, 1.2, uz * s) * silliq(0, 1.2, uz * (1 - s))), yaw: A.yaw + dy * s, pit: or(A.pit, B.pit, s), tv: or(A.tv, B.tv, s), sy: or(A.sy, B.sy, s), uz: 0 }; },
   };
 }

@@ -1,7 +1,6 @@
 /** 22.12 («Mijozga taqdimot», 1-bosqich): Master reja sahnasidan mijozga koʻrsatiladigan yengil model — chizma belgilarisiz, oʻrni va soni aniq */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { Scene3D } from '../../src/scene/scene';
 import { yengilModel, type Qism } from '../../src/taqdimot/model';
 import { eshiklar } from '../../src/taqdimot/eshik';
 
@@ -65,6 +64,17 @@ describe('Taqdimot modeli', () => {
     const m = new THREE.Matrix4().fromArray(l.find(q => q.nusxa!.soni === 5)!.nusxa!.mat, 3 * 16), p = new THREE.Vector3().setFromMatrixPosition(m); expect(p.toArray()).toEqual([50, 6, 0]);
   });
 
+  it('daraxt toji deraza oldidan ham yumaloq: Lab uzoqdan soddalashtirgan shar oʻrniga silliq shar, kattaligi oʻsha; konus toj oʻz shaklida qoladi', () => {
+    const N = (g: THREE.BufferGeometry, n: number, nom = '') => { const o = new THREE.InstancedMesh(g, lam(0xb7c9a7), n), m = new THREE.Matrix4(); for (let i = 0; i < n; i++) o.setMatrixAt(i, m.makeTranslation(i * 6, 5, 0)); o.name = nom; if (!nom) o.userData.tree = 'crown'; return o; };
+    const uch = (q: Qism) => q.geo.attributes.position.count, bir = (q: Qism) => uchb(q) / q.nusxa!.soni;
+    for (const d of [0, 1]) {
+      const [q] = yengilModel([sahna(N(new THREE.IcosahedronGeometry(1, d), 3))]).qismlar, [a] = yengilModel([], [sahna(N(new THREE.IcosahedronGeometry(1, d), 3, 'daraxtlar'))]).qismlar;
+      for (const x of [q, a]) { expect(bir(x)).toBeGreaterThan(240); expect(uch(x)).toBeLessThan(240); x.geo.computeBoundingSphere(); expect(x.geo.boundingSphere!.radius).toBeCloseTo(1, 2); }   // uch soni avvalgi 80 yuzli shardan (240) oshmaydi
+    }
+    const konus = new THREE.ConeGeometry(0.85, 1.9, 6, 1); expect(yengilModel([sahna(N(konus, 2))]).qismlar[0].geo.attributes.position).toBe(konus.attributes.position);
+    const kop = yengilModel([], [sahna(N(new THREE.IcosahedronGeometry(1, 0), 2000, 'daraxtlar'))]).qismlar[0]; expect(uchb(kop)).toBeLessThan(300_000);   // katta shahar atrofi telefonda ham yengil
+  });
+
   it('atrof nusxa olinmasdan, alohida belgilanib beriladi', () => {
     const uy = quti(100, lam(0xffffff)); uy.name = 'binolar'; const cheg = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineDashedMaterial({ color: 0xe0281e })); cheg.name = 'atrof chegarasi';
     const yol = yuza(50, .1, 3.1, {}, 0x585b62); yol.name = 'yoʻllar';
@@ -93,12 +103,5 @@ describe('Taqdimot modeli', () => {
   it('faqat render kadri uchun hajmlar (odam, mebel) alohida qism: ekranda koʻrsatilmaydi', () => {
     const odam = quti(20, lam(0x8d9096)); odam.userData.faqatRender = true;
     const { qismlar } = yengilModel([sahna(quti(0), quti(40), odam)]); expect(qismlar.map(q => [uchb(q), !!q.faqatRender])).toEqual([[24, false], [12, true]]);
-  });
-
-  it('xona koʻrinishi ekranda mebelsiz: faqat pol, shift, devor va deraza; mebel hajmlari render kadrida qoladi', () => {
-    const w = 5, z0 = 0.3, d = 4, g: THREE.Group = (Scene3D.prototype as any).xonaOldPlan.call({ H: () => 0 }, { kind: 'xona', at: [0, 0], n: [0, 1], y: 6, w, d, z0 });
-    const ichi = new THREE.Box3(new THREE.Vector3(-w / 2 + 0.05, 0.005, z0), new THREE.Vector3(w / 2 - 0.05, 2.7, z0 + d - 0.05)), ichida = (g.children as THREE.Mesh[]).filter(m => { m.geometry.computeBoundingBox(); return m.geometry.boundingBox!.clone().translate(m.position).intersectsBox(ichi); });
-    expect(ichida.length).toBeGreaterThan(3); expect(ichida.filter(m => !m.userData.faqatRender)).toEqual([]);
-    expect(g.children.filter(m => m.userData.faqatRender).length).toBe(ichida.length);
   });
 });

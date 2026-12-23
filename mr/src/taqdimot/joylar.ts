@@ -4,38 +4,41 @@
  * Matndagi har son va har narsa loyihadan olinadi: loyihada yoʻq narsa yozilmaydi va koʻrsatilmaydi.
  * Sof modul. Koordinatalar — mahalliy metr: [x (sharq), y (shimol), h (balandlik)].
  */
-import type { Project } from '../core/doc';
+import type { Building, Project } from '../core/doc';
 import { area, centroid, frame, type XY } from '../core/geo';
 import { bLevels } from '../core/levels';
 import type { Derived } from '../core/derive';
 import { landscapeCached } from '../core/landscape';
 import { profileById, profileWidth } from '../core/profiles';
-import { roofParts } from '../core/roof';
+import { roofFloors, roofParts, roofRise, shapeOf } from '../core/roof';
 import { useDef } from '../core/uses';
 import { clear, kesimOraliq, rakurslar, rakurslarQosh, type RkBld, type RkCam, type RkTree } from '../scene/rakurslar';
 import { getLang, tf, tr } from '../i18n';
+import type { Derazalar, Oyna } from './deraza';
 
 export type Nuqta = [x: number, y: number, h: number];
 export type JoyId = 'qush' | 'dron' | 'kocha' | 'detal' | 'kirish' | 'hovli' | 'balkon' | 'ichkari' | 'kesimp' | 'akso';
-/** Old plan: kamera yonidagi balkon yoki xona (faqat shu koʻrinish yaqinida chiziladi); y — poli, yerdan */
-export interface Old { tur: 'balkon' | 'xona'; at: XY; n: XY; y: number; w: number; d: number; z0: number }
+/** Old plan: kamera yonidagi balkon (faqat shu koʻrinish yaqinida chiziladi); y — poli, yerdan */
+export interface Old { at: XY; n: XY; y: number; w: number; d: number; z0: number }
 export interface Joy {
   id: JoyId; nom: string; /** yoʻlakdagi qisqa nom */ qisqa: string; matn: string;
   /** kamera */ p: Nuqta; /** qarash nuqtasi */ t: Nuqta;
   /** obyektiv, mm */ obj: number; /** ikki nuqtali perspektiva: tik chiziqlar tik qoladi */ ikki: boolean;
   /** telefon tik turganda kadrning qaysi qismi koʻrinadi: −1 chap, 1 oʻng */ tik: number;
   /** kamera shuncha metr uzoqlashganda render toʻliq eriydi */ yaqin: number;
-  /** uchib chiqish yoʻnalishi (balkon va xonadan — tashqariga) */ chiq?: Nuqta;
-  old?: Old; /** bino kesimi: chiziq, shu joydagi yer sathi va eng baland kesilgan binoning tepasi, m */ kesim?: { a: XY; b: XY; yer: number; tepa: number };
+  /** uchib chiqish yoʻnalishi (balkon va deraza oldidan — tashqariga) */ chiq?: Nuqta;
+  /** qaysi deraza oldida: qavat, soat va fasl almashtiriladi */ oyna?: Oyna; old?: Old; /** bino kesimi: chiziq, shu joydagi yer sathi va eng baland kesilgan binoning tepasi, m */ kesim?: { a: XY; b: XY; yer: number; tepa: number };
   /** aksonometriya: markaz, kadrning yarim balandligi, uchib boriladigan yaqin masofa va loyihaning yarim eni bilan boʻyi, m */ akso?: { markaz: Nuqta; s: number; uz: number; en: number; boy: number };
 }
 /** Sahnadan keladigan qoʻshimcha maʼlumot (boʻlmasa — tekis yer, daraxtsiz) */
-export interface Atrof { H?: (x: number, y: number) => number; daraxt?: RkTree[]; podyezd?: XY[]; quyosh?: number; /** hisobdan */ hovli?: { maysa: number; daraxt: number } }
+export interface Atrof { H?: (x: number, y: number) => number; daraxt?: RkTree[]; podyezd?: XY[]; quyosh?: number; /** hisobdan */ hovli?: { maysa: number; daraxt: number }; /** boʻlmasa, derazadan manzara koʻrinishi ham yoʻq */ deraza?: Derazalar }
 /** Bino hajmi: rejasi, yer sathi, tepasi (tom bilan) — taqdimot kamerasi uchun toʻsiq */
-export interface Hajm { id: string; r: XY[]; asos: number; tepa: number }
+export interface Hajm { id: string; r: XY[]; asos: number; tepa: number; tom?: QiyaTom }
+/** Qiya tom: nechta qavat devor bilan (qolgani tom ichida), balandligi va uchburchaklari (har uchga x, y va devor tepasidan balandlik) */
+export interface QiyaTom { f: number; h: number; uch: number[] }
 
 const TARTIB: JoyId[] = ['qush', 'dron', 'kocha', 'detal', 'kirish', 'hovli', 'balkon', 'ichkari', 'kesimp', 'akso'];
-const QISQA: Record<JoyId, string> = { qush: 'Qush parvozi', dron: 'Dron', kocha: 'Koʻcha', detal: 'Fasad', kirish: 'Kirish', hovli: 'Hovli', balkon: 'Balkon', ichkari: 'Xona', kesimp: 'Kesim', akso: 'Raqamlar' };
+const QISQA: Record<JoyId, string> = { qush: 'Qush parvozi', dron: 'Dron', kocha: 'Koʻcha', detal: 'Fasad', kirish: 'Kirish', hovli: 'Hovli', balkon: 'Balkon', ichkari: 'Deraza', kesimp: 'Kesim', akso: 'Raqamlar' };
 const TIK: Record<JoyId, number> = { qush: 0, dron: -0.1, kocha: -0.35, detal: 0.2, kirish: 0.05, hovli: 0.2, balkon: -0.5, ichkari: 0, kesimp: 0.55, akso: 0 };
 const YAQIN: Record<JoyId, number> = { qush: 95, dron: 60, kocha: 12, detal: 12, kirish: 7, hovli: 11, balkon: 5, ichkari: 4.4, kesimp: 24, akso: 1 };
 /** aksonometriya qarashi: shimoli-gʻarbdan emas, janubi-gʻarbdan; Labdagi «Akso» koʻrinishi bilan bir xil burchak */
@@ -60,12 +63,14 @@ export function raqamlar(d: Pick<Derived, 'siteHa' | 'apartments' | 'population'
   return l.filter(([v]) => v >= 0.005).map(([, nom, q]) => ({ nom, son: q }));
 }
 
+export function qiyaTom(r: XY[], b: Building, fh: number): QiyaTom | null {
+  const tur = shapeOf(b.roof), rf = roofFloors(b), l = tur === 'tekis' ? null : roofParts(r, tur, roofRise(rf, fh, tur) || undefined, tur === 'mansard' && b.mStyle === 'zamonaviy');
+  return l && { f: b.floors - rf, h: Math.max(0, ...l.map(q => q.h)), uch: l.flatMap(q => q.tris) };
+}
 export function hajmlar(doc: Project, H: NonNullable<Atrof['H']> = () => 0): Hajm[] {
   const L = frame(doc.origin).toLocal;
   return doc.buildings.filter(b => b.floors > 0 && b.footprint.length > 2).map(b => {
-    const r = b.footprint.map(L), g = Math.min(...r.map(p => H(p[0], p[1])));
-    const tom = b.roof === 'ikki' || b.roof === 'tort' || b.roof === 'bir' ? Math.max(0, ...(roofParts(r, b.roof) ?? []).map(q => q.h)) : 0;
-    return { id: b.id, r, asos: g, tepa: g + bLevels(doc.settings, b).top + tom };
+    const r = b.footprint.map(L), g = Math.min(...r.map(p => H(p[0], p[1]))), tom = qiyaTom(r, b, doc.settings.floorHeight); return { id: b.id, r, asos: g, tepa: g + bLevels(doc.settings, b).at(tom?.f ?? b.floors) + (tom?.h ?? 0) };
   });
 }
 
@@ -74,6 +79,17 @@ function ochiqJoy(p: XY, B: RkBld[], d: number): XY | null {
   if (clear(p, B, d)) return p;
   for (let r = 2; r <= 60; r += 2) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, q: XY = [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r]; if (clear(q, B, d)) return q; }
   return null;
+}
+
+/** Deraza oldidagi koʻrinish: kamera devordan (balkon boʻlsa, undan ham) tashqarida, odam boʻyida. Yuqori qavatdan hovliga biroz pastga qaraydi. Xona chizilmaydi */
+export function derazaJoyi(o: Oyna, D: Derazalar): Joy {
+  const m = D.chet(o), [nx, ny] = o.n, x = o.p[0] + nx * m, y = o.p[1] + ny * m, h = o.p[2] + 1.6, past = Math.min(9, Math.max(0, (o.p[2] - D.H(x + nx * 8, y + ny * 8)) * 0.5)), q = D.qarshi(o), n = D.daraxt(o);
+  const a = [tr('shimol'), tr('shimoli-sharq'), tr('sharq'), tr('janubi-sharq'), tr('janub'), tr('janubi-gʻarb'), tr('gʻarb'), tr('shimoli-gʻarb')][Math.round(Math.atan2(nx, ny) / Math.PI * 4 + 8) % 8];
+  return {
+    id: 'ichkari', qisqa: tr(QISQA.ichkari), nom: tf('${q}-qavatdan manzara', { q: o.qavat }), oyna: o,
+    matn: [tf('Deraza ${a} qaragan.', { a: getLang() === 'uz' ? a + (a.endsWith('q') ? 'qa' : 'ga') : a }), q === null ? tr('Roʻparada toʻsadigan bino yoʻq.') : tf('Roʻparadagi binogacha ${m} metr.', { m: son(q) }), n > 0 && tf('Shu derazadan ${n} ta daraxt koʻrinadi.', { n: son(n) })].filter(Boolean).join(' '),
+    p: [x, y, h], t: [x + nx * 30, y + ny * 30, h - past], obj: 23, ikki: true, tik: TIK.ichkari, yaqin: YAQIN.ichkari, chiq: [nx, ny, 0],
+  };
 }
 
 export function joylar(doc: Project, m: Atrof = {}): Joy[] {
@@ -90,11 +106,16 @@ export function joylar(doc: Project, m: Atrof = {}): Joy[] {
   for (const id of TARTIB) {
     const c = cam.get(id); if (!c) continue;
     if (id === 'kocha' && !kochalar.length) continue;   // koʻchasi yoʻq loyihada koʻcha koʻrinishi ham yoʻq
+    if (id === 'ichkari') {   // hovli tomondagi 3-qavat derazasi; u tom ichida yoki toʻsilgan boʻlsa — pastrogʻi, doʻkon ustidan boshlab
+      const b = uyi(c.fg!.at); if (!m.deraza || !turar(b)) continue; const { floors, nonRes: nr = 0, z0 = 0 } = by.get(b!.id)!;
+      for (let f = Math.min(floors, Math.max(3, nr + 1)), o: Oyna | null = null; f > nr && !o; f--) if ((o = m.deraza.manzarali(b!.id, z0 + f, c.fg!.at, c.fg!.n))) out.push(derazaJoyi(o, m.deraza));
+      continue;
+    }
     const j: Joy = { id, qisqa: tr(QISQA[id]), nom: '', matn: '', p: [c.pos[0], c.pos[2], c.pos[1]], t: [c.tgt[0], c.tgt[2], c.tgt[1]], obj: c.lens, ikki: c.two, tik: TIK[id], yaqin: YAQIN[id] };
-    if (c.fg) {   // balkon va xona: qavati yetarli turar joy binosida
-      const b = uyi(c.fg.at); if (!turar(b) || (id === 'balkon' && b!.floors < 3)) continue;
+    if (c.fg) {   // balkon: qavati yetarli turar joy binosida
+      const b = uyi(c.fg.at); if (!turar(b) || b!.floors < 3) continue;
       const g = hj.find(h => h.id === b!.id)!.asos; j.p[2] += g; j.t[2] += g;
-      j.old = { tur: c.fg.kind ?? 'balkon', at: c.fg.at, n: c.fg.n, y: c.fg.y + g, w: c.fg.w, d: c.fg.d, z0: c.fg.z0 }; j.chiq = [c.fg.n[0], c.fg.n[1], id === 'balkon' ? 0.35 : 0.12];
+      j.old = { at: c.fg.at, n: c.fg.n, y: c.fg.y + g, w: c.fg.w, d: c.fg.d, z0: c.fg.z0 }; j.chiq = [c.fg.n[0], c.fg.n[1], 0.35];
     } else if (id === 'kesimp') kesimJoyi(j, c, B, hj, H);
     else if (id === 'akso') {
       const q = aksoKadr(hj, [C[0], C[1], gC]), uz = Math.max(AKSO_YAQIN, q.s * 3), k = Math.cos(AKSO_PIT) * uz; j.akso = { markaz: [C[0], C[1], gC], ...q, uz };
@@ -108,7 +129,7 @@ export function joylar(doc: Project, m: Atrof = {}): Joy[] {
   }
   return out;
 
-  function matn(id: JoyId, c: RkCam, j: Joy): [string, string] {
+  function matn(id: Exclude<JoyId, 'ichkari'>, c: RkCam, j: Joy): [string, string] {
     const gap = (...l: (string | false | undefined)[]) => l.filter(Boolean).join(' '), qav = doc.buildings.filter(b => b.floors > 0), bor = (u: string) => qav.some(b => b.use === u);
     const guruh = new Set(B.map(b => b.grp).filter(Boolean)).size;
     switch (id) {
@@ -141,7 +162,6 @@ export function joylar(doc: Project, m: Atrof = {}): Joy[] {
         return [tr('Hovli'), l.length ? tf('Shu hovlida bor: ${l}.', { l: l.join(', ') }) : tr('Binolar orasidagi hovli, odam boʻyidan koʻrinish.')];
       }
       case 'balkon': return [tf('${q}-qavatdagi balkon', { q: Math.min(uyi(c.fg!.at)!.floors, 5) }), tr('Balkondan hovli va roʻparadagi binolar koʻrinadi.')];
-      case 'ichkari': return [tf('${q}-qavatdagi xona', { q: Math.min(uyi(c.fg!.at)!.floors, 3) }), gap(tr('Derazadan hovli koʻrinadi.'), tf('Qavat balandligi ${h} metr.', { h: son(doc.settings.floorHeight, 2) }))];
       case 'kesimp': {
         const o = kesimOraliq(c.cut!.a, c.cut!.b, B), chap = Math.max(...o.filter(x => x.s1 < 600).map(x => x.s1)), ong = Math.min(...o.filter(x => x.s0 > 600).map(x => x.s0)), en = ong - chap;
         return [tr('Bino kesimda'), gap(tr('Qavatlar, hovli va yer sathi bir qarashda.'), en > 5 && en < 200 && tf('Kesim joyida binolar orasi ${m} metr.', { m: son(en) }))];

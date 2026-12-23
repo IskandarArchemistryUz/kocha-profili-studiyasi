@@ -11,6 +11,7 @@ import { OSMON } from '../scene/tozakadr';
 import { KADR, kesimUzoq, type Joy, type JoyId } from './joylar';
 import { MAYSA, type Qism, type Toj } from './model';
 import { aksoHol, joyHol, silliq, type Hol } from './parvoz';
+import { ODATIY, yoruglik } from './quyosh';
 
 /** Kamera va atrofga qarash: ox, oy — render kadri ichida surish, dy, dp — burilish va egilish qoʻshimchasi, zum — yaqinlashtirish (1 — asl kadr) */
 export interface Qarash extends Hol { ox?: number; oy?: number; dy?: number; dp?: number; zum?: number }
@@ -18,7 +19,7 @@ export interface Qarash extends Hol { ox?: number; oy?: number; dy?: number; dp?
 export interface Kadr { hw: number; hh: number; cx: number; cy: number; ox: number; oy: number }
 /** Proyektor uyasi. kuch — rasmning ogʻirligi 0…1 */
 export interface Uya { joy: Joy | null; kalit: string; holat: Hol | null; kuch: number; nishon: THREE.WebGLRenderTarget }
-export interface Chizish { /** bino kesimi: s — 0 yopiq, 1 toʻliq ochiq */ kesim?: { j: Joy; s: number } | null; /** 0 — kunduzi, 1 — oqshom */ tun?: number; /** render va model chegarasi, ekran ulushi (1 — faqat render) */ parda?: number; /** old plani chiziladigan koʻrinishlar */ faol?: (JoyId | undefined)[] }
+export interface Chizish { /** bino kesimi: s — 0 yopiq, 1 toʻliq ochiq */ kesim?: { j: Joy; s: number } | null; /** 0 — kunduzi, 1 — oqshom */ tun?: number; /** render va model chegarasi, ekran ulushi (1 — faqat render) */ parda?: number; /** old plani chiziladigan koʻrinishlar */ faol?: (JoyId | undefined)[]; /** quyoshga qaragan birlik vektor (berilmasa — odatiy) */ quyosh?: THREE.Vector3; /** osmonda quyosh gardishi, 0…1 */ gardish?: number }
 
 /** Aksonometriya: kamera shuncha marta uzoqlashadi — deyarli parallel proyeksiya */
 export const AKSO_UZOQ = 70;
@@ -37,11 +38,12 @@ export function kadr(h: Qarash, eni: number, boyi: number): Kadr {
 export interface Orin { ox: number; oy: number; zum: number }
 /**
  * Render kadrining ekrandagi oʻrni. Kadrning oʻzi oʻzgarmaydi (render aniq tushaveradi), faqat ekranda suriladi yoki uzoqroqdan koʻrinadi:
- * kesimda yer chizigʻi pastki panellardan yuqoriga chiqadi, aksonometriyada hamma bino sigʻadi va jadval ostida qolmaydi.
+ * kesimda yer chizigʻi pastki panellardan yuqoriga chiqadi, aksonometriyada hamma bino sigʻadi va jadval ostida qolmaydi, derazadan manzara panel ostida qolmaydi.
  * band — pastki panellar egallagan ulush (boʻyi), chap — matn panelining oʻng cheti (eni ulushi).
  */
 export function moslash(j: Joy, eni: number, boyi: number, band: number, chap = 0): Orin {
-  if (!j.kesim && !j.akso) return { ox: 0, oy: 0, zum: 1 }; const h = joyHol(j), k = kadr(h, eni, boyi);
+  if (!j.kesim && !j.akso && !j.oyna) return { ox: 0, oy: 0, zum: 1 }; const h = joyHol(j), k = kadr(h, eni, boyi);
+  if (j.oyna) return { ox: -chap * k.hw / h.tv, oy: 0, zum: eni < boyi ? 1.35 : 1 };   // deraza roʻparasi — panel yonidagi ochiq joyning oʻrtasida; tik ekranda kengroq
   if (j.akso) { const e = j.akso.en / j.akso.s * h.tv / k.hw, zum = Math.max(1, e / (1 - chap), j.akso.boy / j.akso.s * h.tv / k.hh), s = Math.max(0, e / zum - 1 + 2 * chap); return { ox: s ? -s * k.hw * zum / h.tv : 0, oy: 0, zum }; }
   const D = kesimUzoq(j), v = (z: number): number => (z - j.p[2]) / D; return { ox: 0, zum: 1, oy: Math.min(0, Math.max(v(j.kesim!.yer) + k.hh * (1 - 2 * band), v(j.kesim!.tepa) - k.hh * 0.78) - h.sy) / h.tv };
 }
@@ -108,6 +110,10 @@ export class TaqSahna {
   private kam = new THREE.PerspectiveCamera();
   private pr = new THREE.PerspectiveCamera();
   private kesim = new THREE.Plane(new THREE.Vector3(0, 0, 1), 1e6);
+  private osmonN = new THREE.HemisphereLight('#ffffff', '#e2ded4', 2.05);
+  private quyoshN = new THREE.DirectionalLight('#fff9ef', 1.9);
+  /** soya xaritasi quyoshning shu oʻrni uchun hisoblangan */
+  private soya = new THREE.Vector3();
   private U: Record<string, THREE.IUniform>;
   private osmon!: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private chuq: THREE.MeshBasicMaterial;
@@ -127,34 +133,39 @@ export class TaqSahna {
     const uya = (): Uya => { const n = new THREE.WebGLRenderTarget(...CHUQ, { depthBuffer: true }); n.depthTexture = new THREE.DepthTexture(...CHUQ, THREE.UnsignedIntType); n.depthTexture.minFilter = n.depthTexture.magFilter = THREE.NearestFilter; return { joy: null, kalit: '', holat: null, kuch: 0, nishon: n }; };
     this.uy = [uya(), uya()]; this.toj = model.toj;
     const bosh = new THREE.DataTexture(new Uint8Array([248, 248, 246, 255]), 1, 1); bosh.needsUpdate = true; this.tashlanadi.push(bosh);
-    this.U = { uParda: { value: -1 }, uTun: { value: 0 }, uKesim: { value: 0 }, uToza: { value: 0 }, uMarkaz: { value: new THREE.Vector2(o.markaz[0], -o.markaz[1]) } };
+    this.U = { uQuyosh: { value: new THREE.Vector4(0, 1, 0, 0) }, uParda: { value: -1 }, uTun: { value: 0 }, uKesim: { value: 0 }, uToza: { value: 0 }, uMarkaz: { value: new THREE.Vector2(o.markaz[0], -o.markaz[1]) } };
     for (const n of [0, 1]) Object.assign(this.U, { ['uRasm' + n]: { value: bosh }, ['uChuq' + n]: { value: this.uy[n].nishon.depthTexture }, ['uMat' + n]: { value: new THREE.Matrix4() }, ['uVazn' + n]: { value: new THREE.Vector4() }, ['uOraliq' + n]: { value: new THREE.Vector4(1, 2, 0, 0) } });
     this.chuq = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); this.tashlanadi.push(this.chuq);
     this.osmonQur(); this.yoruglik(); this.zamin(); for (const q of model.qismlar) this.qism(q);
-    r.shadowMap.needsUpdate = true;
   }
 
   private osmonQur(): void {
     const m = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: { ...this.U, uTes: { value: new THREE.Matrix4() }, uOsmon: { value: new THREE.Color().setHex(OSMON, THREE.LinearSRGBColorSpace) } },
       vertexShader: 'varying vec2 vN; void main() { vN = position.xy; gl_Position = vec4(position.xy, 1., 1.); }',
-      fragmentShader: `varying vec2 vN; uniform highp mat4 uTes; uniform vec3 uOsmon; ${GLSL}
+      fragmentShader: `varying vec2 vN; uniform highp mat4 uTes; uniform vec3 uOsmon; uniform vec4 uQuyosh; ${GLSL}
         void main() { highp vec4 q = uTes * vec4(vN, 1., 1.); highp vec3 d = normalize(q.xyz / q.w);
           vec3 kun = mix(${UFQ}, vec3(.835, .886, .925), smoothstep(.02, .7, d.y));
-          vec3 kech = mix(vec3(.60, .50, .49), vec3(.13, .18, .30), smoothstep(-.02, .45, d.y));
-          gl_FragColor = vec4(renderBilan(mix(mix(kun, kech, uTun), uOsmon, uToza), vec4(d, 0.), true), 1.); }`,
+          vec3 kech = mix(vec3(.60, .50, .49), vec3(.13, .18, .30), smoothstep(-.02, .45, d.y)), osmon = mix(kun, kech, uTun);
+          float b = acos(clamp(dot(d, uQuyosh.xyz), -1., 1.));   // quyosh gardishi va atrofidagi yorugʻlik; ufqqa yaqin — iliqroq
+          osmon = mix(osmon, mix(vec3(1., .80, .56), vec3(1., .985, .94), smoothstep(.05, .42, uQuyosh.y)), uQuyosh.w * max(smoothstep(.021, .015, b), .62 * exp(-b * b * 26.)));
+          gl_FragColor = vec4(renderBilan(mix(osmon, uOsmon, uToza), vec4(d, 0.), true), 1.); }`,
     });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.osmon = new THREE.Mesh(g, m); this.osmon.frustumCulled = false; this.osmon.renderOrder = -10; this.s.add(this.osmon);
   }
 
-  /** Quyosh janubi-gʻarbdan, soya xaritasi loyihani toʻliq qoplaydi; model qimirlamaydi — soya bir marta hisoblanadi */
+  /** Quyosh va osmon yorugʻligi; soya xaritasi loyihani toʻliq qoplaydi */
   private yoruglik(): void {
-    const { markaz: [x, y], R, H, kichik } = this.o, q = new THREE.DirectionalLight('#fff9ef', 1.9), az = 225 * Math.PI / 180, bal = 42 * Math.PI / 180, uz = Math.max(500, R * 2.5), yon = R + 15, n = kichik ? 2048 : 4096, c = q.shadow.camera;
-    this.s.add(new THREE.HemisphereLight('#ffffff', '#e2ded4', 2.05));
-    q.target.position.set(x, H(x, y), -y); q.position.set(Math.sin(az) * Math.cos(bal), Math.sin(bal), -Math.cos(az) * Math.cos(bal)).multiplyScalar(uz).add(q.target.position);
-    q.castShadow = true; q.shadow.mapSize.set(n, n); c.left = c.bottom = -yon; c.right = c.top = yon; c.near = uz - R - 160; c.far = uz + R + 160;
-    q.shadow.bias = -0.0006; q.shadow.normalBias = Math.max(0.25, yon * 2 / n * 2.4); q.shadow.radius = 2.4; q.shadow.intensity = 0.55; this.s.add(q, q.target); this.tashlanadi.push(q);
+    const { markaz: [x, y], R, H, kichik } = this.o, q = this.quyoshN, uz = this.quyoshUz, yon = R + 15, n = kichik ? 2048 : 4096, c = q.shadow.camera;
+    q.target.position.set(x, H(x, y), -y); q.castShadow = true; q.shadow.mapSize.set(n, n); c.left = c.bottom = -yon; c.right = c.top = yon; c.near = uz - R - 160; c.far = uz + R + 160;
+    q.shadow.bias = -0.0006; q.shadow.normalBias = Math.max(0.25, yon * 2 / n * 2.4); q.shadow.radius = 2.4; q.shadow.intensity = 0.55; this.s.add(this.osmonN, q, q.target); this.tashlanadi.push(q); this.quyoshQoy(ODATIY);
+  }
+  private get quyoshUz(): number { return Math.max(500, this.o.R * 2.5); }
+  /** Quyosh oʻrni. Model qimirlamaydi: soya faqat quyosh siljiganda (yarim gradusdan) qayta hisoblanadi */
+  private quyoshQoy(v: THREE.Vector3): void {
+    const q = this.quyoshN, y = yoruglik(v); q.intensity = y.kuch; q.color.copy(y.rang); this.osmonN.intensity = y.osmon; q.position.copy(v).multiplyScalar(this.quyoshUz).add(q.target.position);
+    if (y.kuch > 0 && this.soya.distanceTo(v) > 0.008) { this.soya.copy(v); this.r.shadowMap.needsUpdate = true; }
   }
 
   /** Loyiha tagidagi cheksiz yer: uzoqda ufqqa qoʻshilib ketadi */
@@ -206,10 +217,10 @@ export class TaqSahna {
     x.frustumCulled = false; x.receiveShadow = !old; x.castShadow = q.soya && !old; this.s.add(x); return x;
   }
 
-  /** Old plan (balkon, xona, kesim yuzalari): faqat oʻz koʻrinishida chiziladi, uzoqlashganda eriydi */
+  /** Old plan (balkon, kesim yuzalari): faqat oʻz koʻrinishida chiziladi, uzoqlashganda eriydi */
   oldQoy(j: Joy, qismlar: Qism[]): void {
     const yashirin: THREE.Object3D[] = [], m = qismlar.filter(q => q.tur !== 'chiziq').map(q => { const x = this.qism(q, true) as THREE.Mesh, t = x.material as THREE.Material; t.transparent = true; t.depthWrite = true; x.renderOrder = 5; x.visible = false; if (q.faqatRender) yashirin.push(x); return x; });
-    this.old.set(j.id, { m, yashirin, p: joyHol(j).p, chet: j.id === 'ichkari' ? 2.6 : 1.7 });
+    this.old.set(j.id, { m, yashirin, p: joyHol(j).p, chet: 1.7 });
   }
 
   /** Render rasmi: bir marta ochiladi, xotirada eng koʻpi bilan 6 tasi turadi */
@@ -252,7 +263,7 @@ export class TaqSahna {
   kadr(h: Qarash): Kadr { return kadr(h, this.eni, this.boyi); }
 
   chiz(h: Qarash, o: Chizish = {}): void {
-    const K = this.kam, q = this.kadr(h), [a, z] = this.oraliq(h), { kesim = null, tun = 0, parda = 1, faol = [] } = o, kes = kesim?.s ?? 0;
+    const K = this.kam, q = this.kadr(h), [a, z] = this.oraliq(h), { kesim = null, tun = 0, parda = 1, faol = [], quyosh = ODATIY, gardish = 0 } = o, kes = kesim?.s ?? 0; this.quyoshQoy(quyosh); (this.U.uQuyosh.value as THREE.Vector4).set(quyosh.x, quyosh.y, quyosh.z, gardish * silliq(-0.03, 0.01, quyosh.y));
     K.position.copy(h.p); K.rotation.set(h.pit + (h.dp ?? 0), h.yaw + (h.dy ?? 0), 0, 'YXZ'); K.updateMatrixWorld(true);
     K.projectionMatrix.makePerspective((q.cx - q.hw) * a, (q.cx + q.hw) * a, (q.cy + q.hh) * a, (q.cy - q.hh) * a, a, z); K.projectionMatrixInverse.copy(K.projectionMatrix).invert();
     // osmon yoʻnalishi: joylashuvsiz, faqat burilish — uzoqda ham aniq
@@ -293,6 +304,10 @@ export class TaqSahna {
     return new Promise((ok, xato) => c.toBlob(x => (x ? ok(x) : xato(new Error('PNG'))), 'image/png'));
   }
 
+  /** Ekrandagi nuqtadan (px) sahnaga nur; kes — bino kesimi ochiq boʻlsa, uning tekisligi */
+  nur(x: number, y: number): { bosh: THREE.Vector3; yon: THREE.Vector3; kes?: THREE.Plane } {
+    const bosh = this.kam.position.clone(); return { bosh, yon: new THREE.Vector3(x / this.eni * 2 - 1, 1 - y / this.boyi * 2, 0.5).unproject(this.kam).sub(bosh).normalize(), ...(this.U.uKesim.value > 0 ? { kes: this.kesim } : {}) };
+  }
   /** Sahnadagi nuqta → ekran (px); kamera orqasida boʻlsa null */
   ekranda(v: THREE.Vector3): [number, number] | null { const c = v.clone().project(this.kam); return c.z > 1 || c.z < -1 ? null : [(c.x + 1) / 2 * this.eni, (1 - c.y) / 2 * this.boyi]; }
 
