@@ -51,7 +51,7 @@
       + 'After each try Binokor snaps your lines to the drawing (wall centre and thickness from ink, right angles, shared corners, T-junctions), so focus on every wall, topology and every opening; ±2 px errors are fine.';
   }
   function selTypes(ids) {
-    var o = {}; ids.forEach(function (id) { var e = M.el.find(function (q) { return q.id === id; }); if (!e || !e.type || o[e.type]) return; var ty = (M.types && M.types[e.type]) || (typeof TYPES === 'object' && TYPES[e.type]); if (ty) { try { var s = JSON.stringify(ty); if (s.length < 800) o[e.type] = JSON.parse(s); } catch (x) {} } });
+    var o = {}; ids.forEach(function (id) { var e = M.el.find(function (q) { return q.id === id; }); if (!e || !e.type || o[e.type]) return; var ty = typeof typeOf === 'function' ? typeOf(M, e.cat, e.type) : null; if (ty) { try { var s = JSON.stringify(ty); if (s.length < 800) o[e.type] = JSON.parse(s); } catch (x) {} } });
     return o;
   }
   var TOOLS = {

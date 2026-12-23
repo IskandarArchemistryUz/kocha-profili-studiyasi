@@ -5,6 +5,8 @@
 import { createHash, createPublicKey, verify as edVerify } from 'node:crypto';
 
 export const QUEUE = 'https://queue.fal.run';
+/** Navbatsiz (javob shu soʻrovning oʻzida) — qisqa ishlar uchun: ovoz → matn */
+export const SYNC = 'https://fal.run';
 export const JWKS_URL = 'https://rest.fal.ai/.well-known/jwks.json';
 
 /**
@@ -122,7 +124,7 @@ export class FalError extends Error {
   constructor(status, msg, kind) { super(msg); this.status = status; this.kind = kind; }
 }
 
-export function makeFal({ key, fetchImpl = globalThis.fetch, base = QUEUE, jwksUrl = JWKS_URL, now = () => new Date(), timeoutMs = 30_000 }) {
+export function makeFal({ key, fetchImpl = globalThis.fetch, base = QUEUE, syncBase = SYNC, jwksUrl = JWKS_URL, now = () => new Date(), timeoutMs = 30_000 }) {
   if (!key) throw new Error('FAL_KEY berilmagan');
   const auth = { authorization: `Key ${key}` };
   async function call(url, init = {}) {
@@ -150,6 +152,8 @@ export function makeFal({ key, fetchImpl = globalThis.fetch, base = QUEUE, jwksU
   }
 
   return {
+    /** Navbatsiz chaqiruv: model javobining oʻzi qaytadi (speech.js) */
+    run: (model, input) => call(`${syncBase}/${model}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) }),
     /** Navbatga qoʻyish → { request_id } */
     async submit(engine, params, webhookUrl) {
       const e = ENGINES[engine];
