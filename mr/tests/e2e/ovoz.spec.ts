@@ -11,7 +11,6 @@ const och = async (page: Page) => { await page.goto('./'); await page.locator('#
 
 /** Sahifaning Claude ulanishi oʻrnida: model (sample) va nutq (dictation); __ovoz bilan «gapiriladi» */
 const claude = (page: Page) => page.addInitScript(() => {
-  localStorage.setItem('lab-buyruq', '1'); localStorage.setItem('mr-agent-intro', '1');
   type H = (e: any) => void; const P: H[] = [], F: H[] = [], S: H[] = [];
   const o = (window as any).__ovoz = { til: [] as (string | undefined)[], ochiq: false, rad: {} as Record<string, string>,
     ayt: (qisman: string, aniq?: string) => { P.forEach(f => f({ text: qisman })); if (aniq != null) { F.forEach(f => f({ text: aniq })); P.forEach(f => f({ text: '' })); } },
@@ -94,7 +93,6 @@ test('obyekt oynasi: vazifa ham, taklifga javob ham gapirib beriladi; oyna yopil
 test('saytda (Claude yoʻq) brauzerning oʻz nutq tanishi ishlaydi; maydon yoʻq joyda mikrofon ham yoʻq', async ({ page }) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => {
-    localStorage.setItem('lab-buyruq', '1'); localStorage.setItem('mr-agent-intro', '1');
     class R { lang = ''; onstart: any; onresult: any; onerror: any; onend: any; start() { (window as any).__r = this; setTimeout(() => this.onstart?.(), 0); } stop() { setTimeout(() => this.onend?.(), 0); } abort() { this.stop(); } }
     (window as any).SpeechRecognition = R; (window as any).webkitSpeechRecognition = R;
   });

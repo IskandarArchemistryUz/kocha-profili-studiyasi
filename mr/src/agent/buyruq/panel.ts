@@ -93,7 +93,7 @@ export class BuyruqPanel {
     this.ovoz = new Ovoz({ id: 'bqOvoz', maydon: this.matn, yubor: () => this.yuborish(), ozgardi: bor => { this.matn.placeholder = tr(bor ? 'Vazifani yozing yoki ayting, masalan: binolar 9 qavatdan oshmasin' : 'Vazifani yozing, masalan: binolar 9 qavatdan oshmasin'); } });
     this.quti = h('div', { class: 'ag-box' }, this.matn, h('div', { class: 'row ag-row' }, this.eslatma, this.ovoz.el, this.yubor));
     this.el = h('section', { class: 'agentp bq', id: 'buyruqPanel', 'aria-label': 'Yordamchi', hidden: true },
-      h('div', { class: 'ag-head' }, h('div', { class: 'ag-title' }, h('div', { class: 'row' }, h('span', { class: 't-title' }, 'Yordamchi'), h('span', { class: 'ag-beta' }, 'prototip')),
+      h('div', { class: 'ag-head' }, h('div', { class: 'ag-title' }, h('span', { class: 't-title' }, 'Yordamchi'),
         h('div', { class: 't-small' }, 'Vazifa bering yoki savol soʻrang. Reja faqat tasdiqlasangiz oʻzgaradi.')),
         h('button', { class: 'ib sm ag-x', id: 'bqYop', type: 'button', 'aria-label': 'Yopish', onclick: () => this.close() }, svgIcon(X))),
       this.log, h('div', { class: 'ag-foot' }, this.tan, this.quti, this.ovoz.izoh));

@@ -2,8 +2,6 @@ import { test, expect, type Page } from './fx';
 import path from 'node:path';
 
 /** 22.12: Master reja ichidagi «Buyruq» paneli — taklif nusxada hisoblanadi, sonlari Labning oʻz hisobi bilan bir xil, joriy reja faqat «Qoʻllash» dan keyin oʻzgaradi */
-/** Saytda sukut boʻyicha oʻchiq (agent/buyruq/yoqiq.ts) — bu sinovlar yoqilgan holatniki */
-test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('lab-buyruq', '1')));
 type Q = [string, string, unknown];
 const och = async (page: Page): Promise<void> => {
   await page.goto('./'); await page.locator('#file').setInputFiles(path.join(import.meta.dirname, '../fixtures/etalon/etalon-mu.archemistry.json'));

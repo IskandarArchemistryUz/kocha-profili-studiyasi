@@ -1,6 +1,6 @@
 import { test, expect, type Page } from './fx';
 
-/** 13.11: agent «Maslahatchi» — tugma faqat server yoqqanda; birinchi tanishuv; savol → buyruq brauzerda → javob */
+/** 23.12 (egasi): Master rejada alohida «Maslahatchi» yoʻq — bitta «Yordamchi». Savol yozilsa oʻsha yadro javob beradi: vosita brauzerda ishlaydi, natijasi serverga boradi */
 const API = 'https://api.test';
 async function mockApi(page: Page, enabled: boolean) {
   const hits = { run: [] as unknown[], step: [] as { messages: { role: string; content: unknown }[] }[] };
@@ -25,72 +25,46 @@ async function mockApi(page: Page, enabled: boolean) {
   return hits;
 }
 
-test('agent oʻchiq — tugma koʻrinmaydi', async ({ page }) => {
-  await mockApi(page, false);
+const yoz = async (page: Page, s: string) => { await page.locator('#bqMatn').fill(s); await page.keyboard.press('Enter'); };
+
+for (const yoqiq of [true, false]) test(`eski «Maslahatchi» tugmasi va tanishuvi yoʻq, «Yordamchi» doim bor (server ${yoqiq ? 'yoqqan' : 'oʻchiq'})`, async ({ page }) => {
+  await mockApi(page, yoqiq);
   await page.goto('./#/yangi');
-  await expect(page.locator('.top')).toBeVisible();
-  await page.waitForTimeout(500);
-  await expect(page.locator('#agentBtn')).toBeHidden();
+  await expect(page.locator('#buyruqTb')).toBeVisible();
+  await expect(page.locator('#buyruqTb')).toContainText('Yordamchi');
+  await page.waitForTimeout(1800);   // eski tanishuv 1,2 s dan keyin chiqardi
+  await expect(page.locator('#agentBtn, #agentPanel, #agTip')).toHaveCount(0);
+  await expect(page.locator('.top')).not.toContainText('Maslahatchi');
+  await page.click('#buyruqTb');
+  await expect(page.locator('#buyruqPanel')).toBeVisible();
+  await expect(page.locator('#buyruqTb')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#buyruqPanel')).not.toContainText(/prototip/i);
+  await page.click('#bqYop');
+  await expect(page.locator('#buyruqPanel')).toBeHidden();
 });
 
-test('agent: tanishuv → panel → «Nega FAIL?» → buyruq natijasi serverga → javob', async ({ page }) => {
+test('savol → vosita brauzerda ishlaydi → natijasi serverga → javob', async ({ page }) => {
   const hits = await mockApi(page, true);
   await page.goto('./#/yangi');
-  await expect(page.locator('#agentBtn')).toBeVisible();
-  await expect(page.locator('#agentBtn .ag-dot')).toHaveCount(1);
-  // birinchi tanishuv — bir marta
-  await expect(page.locator('#agTip')).toBeVisible();
-  if (process.env.GX_SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.GX_SHOTS}/agent-intro.png` }); }
-  await page.click('#agTry');
-  await expect(page.locator('#agentPanel')).toBeVisible();
-  await expect(page.locator('#agentBtn')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#agentBtn .ag-dot')).toHaveCount(0);
-  await expect(page.locator('#agFree')).toContainText('3 / 3');
-  await page.click('.ag-chip[data-q=why]');
-  await expect(page.locator('#agentPanel .ag-ans')).toContainText('buzilish yoʻq');
-  await expect(page.locator('#agentPanel .ag-ans b')).toHaveText('buzilish yoʻq');
-  await expect(page.locator('#agentPanel .ag-done summary')).toContainText('1');
-  expect(hits.run).toEqual([{ scenario: 'mr.why_fail', project: expect.any(String), areaHa: 0 }]);
+  await page.click('#buyruqTb');
+  const p = page.locator('#buyruqPanel');
+  await expect(p.locator('.ag-free')).toContainText('3 / 3');
+  await yoz(page, 'Nega mos emas?');
+  await expect(p.locator('.ag-ans b')).toHaveText('buzilish yoʻq');
+  await expect(p.locator('.ag-done summary')).toContainText('1');
+  expect(hits.run).toEqual([{ scenario: 'mr.ask', project: expect.any(String), areaHa: 0 }]);
   const last = hits.step[1].messages.at(-1)!;
   expect(last.role).toBe('user');
   const tr0 = (last.content as { type: string; tool_use_id: string; content: string }[])[0];
   expect(tr0).toMatchObject({ type: 'tool_result', tool_use_id: 't1' });
   expect(JSON.parse(tr0.content)).toHaveProperty('items');
-  if (process.env.GX_SHOTS) { await page.screenshot({ path: `${process.env.GX_SHOTS}/agent-light.png` }); await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.GX_SHOTS}/agent-dark-1024.png` }); await page.evaluate(() => { delete document.documentElement.dataset.theme; }); await page.setViewportSize({ width: 1440, height: 900 }); }
-  // yopish va qayta ochish; tanishuv qayta chiqmaydi
-  await page.click('#agClose');
-  await expect(page.locator('#agentPanel')).toBeHidden();
-  await page.reload();
-  await expect(page.locator('#agentBtn')).toBeVisible();
-  await page.waitForTimeout(1500);
-  await expect(page.locator('#agTip')).toHaveCount(0);
 });
 
-test('agent: xulosa (3 tanga) — tasdiqsiz boshlanmaydi', async ({ page }) => {
-  const hits = await mockApi(page, true);
-  await page.addInitScript(() => { localStorage.setItem('mr-agent-intro', '1'); });
-  await page.goto('./#/yangi');
-  await page.click('#agentBtn');
-  await page.click('.ag-chip[data-q=audit]');
-  await expect(page.locator('#agConfirm')).toBeVisible();
-  await expect(page.locator('#agConfirm')).toContainText('3');
-  if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/agent-confirm.png` });
-  await page.click('#agNo');
-  await expect(page.locator('#agConfirm')).toHaveCount(0);
-  expect(hits.run).toHaveLength(0);
-  await page.click('.ag-chip[data-q=audit]');
-  await page.click('#agYes');
-  await expect(page.locator('#agentPanel .ag-ans')).toBeVisible();
-  expect(hits.run).toHaveLength(1);
-});
-
-test('agent: server manbasiz raqamni belgilasa — ogohlantirish', async ({ page }) => {
+test('server manbasiz raqamni belgilasa — ogohlantirish', async ({ page }) => {
   await mockApi(page, true);
-  await page.addInitScript(() => localStorage.setItem('mr-agent-intro', '1'));
   await page.goto('./#/yangi');
-  await page.click('#agentBtn');
-  await page.fill('#agIn', 'Aholi qancha?');
-  await page.click('#agSend');
-  await expect(page.locator('#agentPanel .ag-warn')).toContainText('1 234');
-  await expect(page.locator('#agentPanel .ag-src:not(.ag-warn)')).toHaveCount(0);
+  await page.click('#buyruqTb');
+  await yoz(page, 'Aholi qancha?');
+  await expect(page.locator('#buyruqPanel .ag-warn')).toContainText('1 234');
+  await expect(page.locator('#buyruqPanel .ag-src:not(.ag-warn)')).toHaveCount(0);
 });

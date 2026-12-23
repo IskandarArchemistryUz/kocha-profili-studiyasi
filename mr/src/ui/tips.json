@@ -406,17 +406,6 @@
 "Paftalar, PDF, DXF, 3B model ve IFC.",
 "Парақтар, PDF, DXF, 3D модель және IFC."
 ],
-"Bino, koʻcha yoki dahani tanlash. Koʻchani bosib tursangiz, Koʻchasozda ochiladi.": [
-"Select a building, street or block. Press and hold a street to open it in Koʻchasoz.",
-"Выбрать здание, улицу или квартал. Удерживайте улицу, чтобы открыть её в Koʻchasoz.",
-"Seleccionar un edificio, calle o manzana. Mantenga pulsada una calle para abrirla en Koʻchasoz.",
-"Selecionar um edifício, rua ou quadra. Mantenha uma rua pressionada para abri-la no Koʻchasoz.",
-"Sélectionner un bâtiment, une rue ou un îlot. Maintenez l’appui sur une rue pour l’ouvrir dans Koʻchasoz.",
-"Bina, küçə və ya kvartal seçmək. Küçəni basıb saxlasanız, Koʻchasoz alətində açılır.",
-"Вибрати будівлю, вулицю або квартал. Утримуйте вулицю, щоб відкрити її в Koʻchasoz.",
-"Bina, sokak veya ada seçin. Bir sokağı basılı tutarsanız Koʻchasoz aracında açılır.",
-"Ғимаратты, көшені не кварталды таңдау. Көшені басып тұрсаңыз, Koʻchasoz құралында ашылады."
-],
 "Bino, koʻcha yoki dahani tanlash. Bosib tursangiz, faqat oʻshanga buyruq berasiz.": [
 "Select a building, street or block. Press and hold one to give a command to it alone.",
 "Выбрать здание, улицу или квартал. Удерживайте объект, чтобы дать команду только ему.",

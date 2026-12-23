@@ -36,7 +36,7 @@ async function mockServer(page: Page, o: { buyruq?: boolean; enabled?: boolean; 
     }
     return json(404, {});
   });
-  await page.addInitScript(a => { localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a); localStorage.setItem('kps_owner', '0'); localStorage.setItem('lab-buyruq', '1'); localStorage.setItem('mr-agent-intro', '1'); }, API);
+  await page.addInitScript(a => { localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a); localStorage.setItem('kps_owner', '0'); }, API);
   return hits;
 }
 const och = async (page: Page) => { await page.goto('./'); await page.locator('#file').setInputFiles(FIXTURE); await page.waitForFunction(() => (window as any).__mr?.last, null, { timeout: 60_000 }); };

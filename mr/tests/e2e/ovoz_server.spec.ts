@@ -31,7 +31,7 @@ async function server(page: Page, o: Partial<St> & { maxSec?: number } = {}): Pr
   });
   await page.route(OMBOR, r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); st.put = r.request().postDataBuffer(); return r.fulfill({ status: 200, headers: cors, body: '' }); });
   await page.addInitScript(a => {
-    localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a); localStorage.setItem('lab-buyruq', '1'); localStorage.setItem('mr-agent-intro', '1');
+    localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a);
     delete (window as any).SpeechRecognition; delete (window as any).webkitSpeechRecognition;   // Firefox, WebView2 va iPhone dagidek: brauzerning oʻz tanishi yoʻq
   }, API);
   return st;

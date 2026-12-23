@@ -26,7 +26,7 @@ async function mockApi(page: Page, o: { kirgan: boolean }) {
   });
   // fx.ts sukut boʻyicha «egasi» qiladi — bu sinovda oddiy foydalanuvchi, hisob yoqilgan
   await page.addInitScript(a => {
-    sessionStorage.setItem('wm-test', '1'); localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a); localStorage.setItem('kps_owner', '0'); localStorage.setItem('lab-buyruq', '1');
+    sessionStorage.setItem('wm-test', '1'); localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a); localStorage.setItem('kps_owner', '0');
     (window as unknown as { claude: unknown }).claude = { use: async (n: string) => (n === 'sample' ? { json: async () => ({ turi: 'imkonsiz', sabab: 'x' }) } : null) };
   }, API);
   return st;

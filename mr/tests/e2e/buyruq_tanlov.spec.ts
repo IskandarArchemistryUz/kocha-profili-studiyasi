@@ -16,7 +16,7 @@ const model = (): void => {
     return s.includes('"amal":"korinish"') ? { turi: 'buyruq', amallar: [{ amal: 'korinish', material: 'gisht', rang: '#a8432f' }] } : { turi: 'imkonsiz', sabab: 'Sahnada oʻsha binoni bosib turing, buyruqni oʻsha yerda bering.' };
   } }) };
 };
-test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('lab-buyruq', '1')); await page.addInitScript(model); });
+test.beforeEach(async ({ page }) => { await page.addInitScript(model); });
 
 const och = async (page: Page): Promise<void> => {
   await page.goto('./'); await page.locator('#file').setInputFiles(path.join(import.meta.dirname, '../fixtures/etalon/etalon-mu.archemistry.json'));
