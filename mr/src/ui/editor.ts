@@ -141,7 +141,8 @@ import { floorPlanSvg, sectionChecks, checkKey, hasChecks, primeChecks, floorGro
 import { openAlbum, genplanSvg, type AlbumOpts, type InsolView } from './album';
 import { injectCss as injectChzCss } from './chzsend';
 import { facadeSegs } from '../core/sectionplan';
-import { planApartments, planEditOf, sectionVariants, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, atFloor, floorParts, UA_INSOL, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
+import { homeIds } from '../core/lowhome';
+import { planApartments, planEditOf, tooSmall, sectionVariants, windowPoints, windowSun, evaluateApts, isWest, MOD_W, aptSummary, atFloor, floorParts, UA_INSOL, APT_SIZES, type AptStats, type SecPlan, type AptSize } from '../core/apartments';
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
 import { COUNTRY_UZ } from '../core/countries-uz';
 import { placeCode, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
@@ -154,7 +155,7 @@ import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, s
 import { analyze, boundaryPts, svcDef, SERVICES, SERVICES_UA, uaSvcRule, LOW_DENSITY_R, LOW_DENSITY_R_UA, walkNet, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
 import type { PoiBundle } from '../context/poi';
 import { CITY_CATS, catName, cityCategory, cityOf, stopRadius, stopZone, ZONE_NAME, type CityCat, type StopZone } from '../core/transit';
-import { centroid, area, signedArea } from '../core/geo';
+import { centroid, area, signedArea, obb2 } from '../core/geo';
 import { builtInMtm, deriveMemo } from '../core/derive';
 import { blockShape, checkBlock, isPodium, jointOpt } from '../core/seysmik';
 import { toDxf } from '../core/dxf';
@@ -3725,6 +3726,9 @@ export class Editor {
         h('span', { class: 'k' }, tr('1 xonali — studiya'), h('span', { class: 'sub' }, tr(this.normSet() === 'UA' ? 'Oshxona umumiy xonada (oshxona qatori, elektr plita), alohida oshxona yoʻq (ДБН В.2.2-15:2019, 5.19); sigʻmasa — oddiy reja.' : 'Oshxona umumiy xonada (oshxona qatori), alohida oshxona yoʻq. Xona eni ≥ 3 m (ShNQ 2.08.01-24, 36-band), chuqurligi ≤ 6 m (SanQvaN 0102-25, 97-band); sigʻmasa — oddiy reja.'))),
         sw({ id: 'studio1', label: tr('1 xonali — studiya'), on: doc.settings.studio1 === true, onchange: v => this.run(() => this.store.dispatch({ type: 'setSettings', patch: { studio1: v } })) })))));
     this.housePanel(body);
+    // 23.12 (egasi): 12 × 12 m li minora kvartirasiz qoladi — sababi aytilsin
+    { const homes = homeIds(doc), fr = frame(doc.origin), few = tooSmall(doc).filter(b => !homes.has(b.id)), dim = (b: Project['buildings'][number]) => { const o = obb2(b.footprint.map(fr.toLocal)); return `${fmt(o.L, 1)} × ${fmt(o.S, 1)} m`; };
+      if (few.length) body.append(h('div', { class: 'note warn', id: 'aptFew' }, tf('Xonadon joylanmagan binolar: ${n} ta (${s}). Liftli seksiyaning qavatida kamida 3 ta xonadon boʻlishi kerak, bu binolarga sigʻmaydi. Qavatni kattalashtiring, masalan, 14 × 14 m.', { n: fmt(few.length), s: [...new Set(few.map(dim))].slice(0, 3).join(', ') }))); }
     if (!plans.length) {
       if (doc.buildings.some(b => b.gen?.plot)) return;
       body.append(h('div', { class: 'empty' }, svgIcon('<path d="M4 4h16v16H4zM4 11h8V4M12 15h8M16 15v5"/>'), h('span', {}, tr('Turar joy seksiyalari yoʻq. «Hajmlar» qadamida generatsiya qiling (yakka uylar va taunhauslar kvartirali emas).')),

@@ -332,6 +332,8 @@ function planCtx(doc: PlanDoc, mix: number[]) {
       // yadro boshqa joyda (qavat soni, qoʻshni yoki reja qoidasi oʻzgargan) — tahrir qoʻllanmaydi, generator rejasi olinadi
       if (ed && !(layout.plan && editFits(layout.plan, ed))) { ed = null; layout = lay(court); side = court; choose(); }
     }
+    // 23.12 (egasi: «bitta seksiyada ikkita kvartira boʻlishi oʻzini oqlamaydi, bitta shaftada kamida ikkita lift»): 12 × 12 m li minoraga kvartira joylanmaydi
+    if (!ed && fewFlats(layout)) return null;
     // qoʻlda tahrir: kalit mos boʻlsa — tahrirlangan reja
     let edited: 'ok' | 'eskirgan' | undefined, genPlan: RulePlan | undefined;
     if (b.planEdit) {
@@ -415,6 +417,15 @@ function planCtx(doc: PlanDoc, mix: number[]) {
   };
   return { all, planOne, keyOf, variantsOf };
 }
+/** Liftli seksiyada qavatdagi eng kam kvartira (egasi, 23.12) */
+export const MIN_FLATS = 3;
+/** alohida turgan, liftli, bir seksiyali bino qavatida MIN_FLATS dan kam kvartira. Qator ichidagi seksiyaga (berk devori bor) taalluqli emas */
+const fewFlats = ({ plan, mods }: Layout): boolean => !!plan && plan.lifts.length > 1 && plan.sections.length < 2 && plan.apts.length > 0 && plan.apts.length < MIN_FLATS && !mods.some(m => m.blind);
+/** Qavati kvartiralarga kichiklik qilgan turar joy binolari: ularda reja yoʻq, panelda ogohlantirish chiqadi */
+export function tooSmall(doc: Project): Project['buildings'] {
+  const has = new Set(planApartments(doc).map(p => p.bid));
+  return doc.buildings.filter(b => !has.has(b.id) && useDef(b.use).res > 0 && b.floors > b.nonRes && b.gen?.kind !== 'arka' && !SKIP.has(b.gen?.kind ?? ''));
+}
 /** eng pastki turar qavat konturi (22.12: keng savdo qavati ustidagi minora yoki konsolda oyoq izidan boshqa) */
 function lowRing(b: PlanB, r: XY[], tq: TomQavat[] = []) {
   const parts = tomParts(b.tiers?.length || tq.length ? tierParts(r, b.floors, b.tiers) : [], tq), steps = parts.filter(t => t.f1 > b.nonRes);
@@ -424,7 +435,8 @@ function lowRing(b: PlanB, r: XY[], tq: TomQavat[] = []) {
  *  yuqori qavat polining sathi (yer sathidan), qavat balandligi, qavatdagi yashovchilar (hisob uchun: kvartiralar maydoni / 1 kishiga m²) */
 function secOpts(S: PlanS, b: PlanB, r0: XY[]): SecOpts {
   const L = bLevels(S, b), floorH = b.floors > 1 ? (L.top - L.at(1)) / (b.floors - 1) : S.floorHeight;
-  return { mix: S.aptMix, floors: b.floors, topZ: L.at(b.floors - 1), floorH, popPerFloor: Math.abs(signedArea(r0)) * (S.netToGross || 0.75) / (pnUA() ? Math.max(20, S.aptNet || 65) / UA_HOUSEHOLD : Math.max(10, S.m2PerPerson || 28)), lifts: 'ikki' };
+  // popPerFloor yaxlitlanadi: maydonning oxirgi xonalari binoning joyiga bogʻliq, kesh kalitiga tushsa bir xil uylar qayta-qayta hisoblanadi
+  return { mix: S.aptMix, floors: b.floors, topZ: L.at(b.floors - 1), floorH, popPerFloor: Math.round(Math.abs(signedArea(r0)) * (S.netToGross || 0.75) / (pnUA() ? Math.max(20, S.aptNet || 65) / UA_HOUSEHOLD : Math.max(10, S.m2PerPerson || 28)) * 1e4) / 1e4, lifts: 'ikki' };
 }
 /** saqlangan zina-lift yadrosi amal qiladigan shartlar: qavatlar, balandlik, yashovchilar, konstruktiv tizim, seysmiklik — lift soni, seksiya uzunligi va toʻr shulardan */
 const coreKey = (S: PlanS, { mix: _m, popPerFloor: _p, ...so }: SecOpts): string => hash2(JSON.stringify([so, ...(['netToGross', 'm2PerPerson', 'aptNet', 'construct', 'seismic'] as const).map(k => S[k] ?? null)]) + pnKey());

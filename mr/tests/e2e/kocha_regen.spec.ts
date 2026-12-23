@@ -19,6 +19,9 @@ test('koʻcha tutqichi sudralganda avtomatik binolar qayta generatsiya boʻladi'
   s = await scr(100, 0); await page.mouse.move(s.x, s.y); await page.mouse.down();
   const t = await scr(100, -30); await page.mouse.move(t.x, t.y, { steps: 6 }); await page.mouse.up();
   await expect.poll(async () => (await snap()).key, { timeout: 15_000 }).not.toBe(before.key);
+  // sekin mashinada sudrash oʻrtasidagi oraliq holat ham generatsiya qilinadi (400 ms kechikish): «oʻzgardi» yetmaydi, kutilayotgan
+  // generatsiya tugashi kerak — aks holda u keyingi tahrirdan soʻng ishga tushib, tasdiq oynasi xaritani toʻsadi
+  await expect.poll(() => page.evaluate(() => (window as any).__mr.regenTimer), { timeout: 15_000 }).toBeNull();
   const after = await snap();
   expect(after.auto).toBeGreaterThan(0);
   expect(await page.evaluate(() => !!(window as any).__mr.store.doc.buildings.find((b: any) => b.id === 'qolda'))).toBe(true);

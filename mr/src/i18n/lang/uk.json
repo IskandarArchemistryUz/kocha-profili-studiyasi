@@ -635,6 +635,7 @@
 "Tahrir": "Редагувати",
 "${floor}-qavat rejasi tipik qavatdan kelib chiqadi (${FLOOR_NAME[ft]}). Tahrir uchun ${tf}-qavatni oching.": "План ${floor}-го поверху успадковано від типового поверху (${FLOOR_NAME[ft]}). Щоб редагувати, відкрийте ${tf}-й поверх.",
 "${floor}-qavat rejasi shu qavat konturiga moslangan. Devorlar hozircha faqat pastki qavatlarda tahrirlanadi.": "План ${floor}-го поверху припасовано до контуру цього поверху. Поки що стіни можна змінювати лише на нижніх поверхах.",
+"Xonadon joylanmagan binolar: ${n} ta (${s}). Liftli seksiyaning qavatida kamida 3 ta xonadon boʻlishi kerak, bu binolarga sigʻmaydi. Qavatni kattalashtiring, masalan, 14 × 14 m.": "Будинки без квартир: ${n} (${s}). У секції з ліфтами має бути щонайменше 3 квартири на поверсі, тут вони не вміщуються. Збільште поверх, наприклад, до 14 × 14 м.",
 "${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.": "Будинок ${b}, поверх ${f}: поверх завузький, квартири не вміщуються.",
 "${b}-bino, ${f}-qavat: ${n} m² kvartiraga yaroqli, ${m} m² tom ostidagi past joy": "Будинок ${b}, поверх ${f}: ${n} м² придатно для квартир, ${m} м² — низька зона під дахом",
 "Tom ichidagi qavatlar: shifti 1,6 m dan past joy kvartira maydoniga kirmaydi (ShNQ 2.08.01-24, 1-ilova).": "Поверхи всередині даху: зона зі стелею нижче 1,6 м не входить до площі квартир (ШНК 2.08.01-24, дод. 1).",

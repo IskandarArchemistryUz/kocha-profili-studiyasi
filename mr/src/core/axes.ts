@@ -158,6 +158,12 @@ export function structGrid(ring0: XY[], plan: RulePlan | null, o: GridOpts): Str
     let best: XY | null = null, bl = 0;
     for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 4 || L <= bl || !onRing(a) || !onRing(b) || !onRing([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) continue; best = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; bl = L; }
     let U = best ?? obb2(q).U;
+    // halqa rejasida (pona, uchburchak, koʻpburchak) devorlar eng uzun fasadga emas, toʻgʻri tomonga tik boʻlishi mumkin: toʻr reja oʻqlarining oʻzidan
+    if (plan?.armGrid) {
+      const ds = (plan.axisLines ?? []).filter(([a, b]) => [0.3, 0.5, 0.7].some(t => pointIn([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], q))).map(([a, b]): XY => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; });
+      const fit = (d: XY) => ds.filter(e => { const c = Math.abs(d[0] * e[0] + d[1] * e[1]); return c > 0.9995 || c < 0.03; }).length, top = ds.reduce<XY | null>((m, d) => !m || fit(d) > fit(m) ? d : m, null);
+      if (top && fit(top) > fit(U)) { const c = [U, [-U[1], U[0]] as XY].map(e => Math.abs(e[0] * top[0] + e[1] * top[1])); U = c[0] >= c[1] ? top : [top[1], -top[0]]; }
+    }
     for (const c of [Um, Vm]) if (Math.abs(U[0] * c[0] + U[1] * c[1]) > Math.cos(3 * Math.PI / 180)) U = c;
     // yoʻnalish: bosh oʻqqa parallel — Um tomonga, perpendikulyar — Vm tomonga (chizmada chapdan oʻngga / pastdan yuqoriga)
     const du = U[0] * Um[0] + U[1] * Um[1], dv = U[0] * Vm[0] + U[1] * Vm[1];

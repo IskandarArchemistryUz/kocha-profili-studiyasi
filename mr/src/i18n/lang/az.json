@@ -635,6 +635,7 @@
 "Tahrir": "Redaktə et",
 "${floor}-qavat rejasi tipik qavatdan kelib chiqadi (${FLOOR_NAME[ft]}). Tahrir uchun ${tf}-qavatni oching.": "Mərtəbə ${floor} planı tipik mərtəbədən (${FLOOR_NAME[ft]}) götürülür. Redaktə etmək üçün mərtəbə ${tf}-i açın.",
 "${floor}-qavat rejasi shu qavat konturiga moslangan. Devorlar hozircha faqat pastki qavatlarda tahrirlanadi.": "${floor}-ci mərtəbənin planı həmin mərtəbənin konturuna uyğunlaşdırılıb. Hələlik divarlar yalnız aşağı mərtəbələrdə redaktə olunur.",
+"Xonadon joylanmagan binolar: ${n} ta (${s}). Liftli seksiyaning qavatida kamida 3 ta xonadon boʻlishi kerak, bu binolarga sigʻmaydi. Qavatni kattalashtiring, masalan, 14 × 14 m.": "Mənzil yerləşdirilməyən binalar: ${n} (${s}). Liftli seksiyanın mərtəbəsində ən azı 3 mənzil olmalıdır, bu binalara sığmır. Mərtəbəni böyüdün, məsələn, 14 × 14 m.",
 "${b}-bino, ${f}-qavat: qavat juda tor, xonadon sigʻmadi.": "${b} nömrəli bina, ${f} mərtəbə: mərtəbə çox dardır, mənzil sığmadı.",
 "${b}-bino, ${f}-qavat: ${n} m² kvartiraga yaroqli, ${m} m² tom ostidagi past joy": "Bina ${b}, mərtəbə ${f}: ${n} m² mənzil üçün yararlı, ${m} m² dam altında alçaq sahə",
 "Tom ichidagi qavatlar: shifti 1,6 m dan past joy kvartira maydoniga kirmaydi (ShNQ 2.08.01-24, 1-ilova).": "Dam içindəki mərtəbələr: tavanı 1,6 m-dən alçaq sahə mənzil sahəsinə daxil edilmir (ShNQ 2.08.01-24, 1-ci əlavə).",
