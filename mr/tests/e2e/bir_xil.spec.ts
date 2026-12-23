@@ -11,6 +11,7 @@ import * as fs from 'node:fs';
     5) ochiladigan qatorlar Master rejaning hamma qadamida bitta shaklda: 44 px, ustida ingichka chiziq, 16 px strelka oʻng chetda;
     6) tungi rejimda reja ustidagi yozuvlar och (qora ustida qora emas);
     7) Bogʻshunosning toʻrt katta oynasi (akso, kesim, 3D, albom) «Varaqlar» oynasi qolipida: tekis sarlavha, bitta asosiy tugma, Esc yopadi.
+    8) tanlangan holat Master rejaning hamma qadamida siyoh rangda: koʻk faqat xaritadagi tanlov uchun.
     Xizmatlar toʻplami, tartibi va nomi oʻn tilda — birlik sinovida: tests/unit/xizmatlar_qatori.test.ts. */
 const SAMPLE = fileURLToPath(new URL('../../../data/namuna-mahalla.archemistry.json', import.meta.url));
 const TARTIB = ['mr', 'ks', 'joy', 'bg', 'ys', 'chz', 'dk', 'ren'];
@@ -85,6 +86,20 @@ test('Ochiladigan qatorlar hamma qadamda bitta shaklda: balandlik, chiziq, oʻng
   const turlar = new Map<string, string[]>(); bor.forEach((v, k) => turlar.set(v, [...(turlar.get(v) ?? []), k]));
   expect([...turlar.keys()], JSON.stringify([...turlar], null, 1)).toHaveLength(1);
   expect(JSON.parse([...turlar.keys()][0])).toMatchObject({ h: 44, strelka: '16px×16px', ong: '0px', siqilmagan: true });
+});
+
+test('Tanlangan holat hamma qadamda siyoh, koʻk emas', async ({ page }) => {
+  await loyiha(page); const koklar: string[] = [];
+  for (const q of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rb[data-step]')].map(e => e.dataset.step!))) {
+    await page.evaluate(s => document.querySelector<HTMLElement>(`.rb[data-step=${s}]`)!.click(), q); await page.waitForTimeout(250);
+    koklar.push(...(await page.evaluate(() => {
+      for (const d of document.querySelectorAll<HTMLDetailsElement>('.panel details:not([open])')) d.open = true;
+      const kok = (s: string) => [...s.matchAll(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/g)].some(m => +(m[4] ?? 1) > 0.05 && +m[3] > +m[1] + 12 && +m[3] > +m[2] + 5);
+      return [...document.querySelectorAll<HTMLElement>('.app :is([aria-pressed=true], [aria-checked=true], [aria-selected=true])')].filter(e => e.getClientRects().length)
+        .filter(e => { const c = getComputedStyle(e); return kok(c.backgroundColor) || kok(c.boxShadow) || kok(c.color) || (parseFloat(c.borderTopWidth) > 0 && kok(c.borderTopColor)); }).map(e => e.innerText.trim().split('\n')[0].slice(0, 30));
+    })).map(x => `${q}: ${x}`));
+  }
+  expect(koklar).toEqual([]);
 });
 
 test('Tungi rejimda reja ustidagi yozuvlar och', async ({ page }) => {

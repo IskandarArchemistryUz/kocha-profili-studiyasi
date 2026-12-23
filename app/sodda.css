@@ -567,6 +567,14 @@ html.sodda .app .panel.sp :is(.group.flat,#trBox){padding-left:0!important;paddi
 /* havola — koʻk emas, tagi chizilgan yozuv; tanlangan qator — hamma joydagi och toʻldirish */
 html.sodda :is(.app,.pop,.gx) .linkbtn{color:var(--ink)!important;text-decoration:underline;text-decoration-color:var(--sd-l2);text-underline-offset:3px}html.sodda :is(.app,.pop,.gx) .linkbtn:hover{text-decoration-color:currentColor}
 html.sodda .app :is(.list .it,.tbl tr)[aria-selected=true],html.sodda .app #plotList .li[aria-pressed=true]{background:var(--fill)!important}
+/* tanlangan holat hamma joyda siyoh, koʻk faqat xarita va chizmadagi tanlov uchun: meʼyor toʻplami, Chizmadon paneli, pastki son */
+html.sodda .optl button[aria-pressed=true]{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--ink)}
+html.sodda .ch-lock[aria-pressed=true]{color:var(--ink)}html.sodda .ch-c[aria-pressed=true]{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
+html.sodda :is(.ch-layer[aria-selected=true],.ch-mat.sel,.ch-shape.sel){background:var(--fill)}
+html.sodda .kpibar .kpi.hov:hover{background:var(--fill);color:var(--ink)}html.sodda .kpibar .kpi.hov:hover b{color:inherit}
+/* «Meʼyorlar toʻplami»: tanlangan karta nomini takrorlovchi yorliq kerak emas, «Uchastka shartlari» boshqa qatorlar bilan bir chiziqda */
+html.sodda #normBadge{display:none}
+html.sodda .sc-entry .row{min-height:44px;padding:0}html.sodda .sc-entry .row svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* izohning oʻzi yashirin boʻlsa, uning «Batafsil» havolasi ham */
 html.sodda:not(.izohli) .sd-iz+.clamp-more{display:none}
 /* meʼyor manbasi — qutisiz mayda yozuv */
