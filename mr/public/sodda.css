@@ -710,6 +710,15 @@ html.sodda #ks .ws-b>aside:last-of-type>div:first-child>.lbl:first-child{padding
 /* Joyshunos: ikki koʻrinish nomi toʻliq (ilgari 1500 px dan tor ekranda «Akson.» edi — endi qatorda joy bor); yangi maslahatchi nuqtasi sariq emas, xizmat rangida */
 @media (min-width:900px){html.sodda[data-sd=joy] .joy-mode .seg{width:auto}html.sodda[data-sd=joy] .joy-mode .seg .l{display:inline}html.sodda[data-sd=joy] .joy-mode .seg .s{display:none}}
 html.sodda .agbtn .ag-dot{background:var(--bl-c,var(--ink))}
+/* toʻq fondagi tugma oʻz foni bilan qoladi (yuqoridagi umumiy .btn qoidasi uni shaffof qilib, yozuvini qora ustida qora qilardi): Maslahatchi tanishuvi va «Bekor qilish», Chizmadon «Qaytarish», xabar tugmasi, ochiq tipologiya roʻyxati */
+html.sodda .ag-tip .btn.ag-try,html.sodda .ag-undo .btn.btn{background-color:var(--surface);color:var(--ink);box-shadow:none}
+html.sodda .ag-tip .btn.ag-try:hover,html.sodda .ag-undo .btn.btn:hover{background-color:color-mix(in srgb,var(--surface) 86%,var(--ink));box-shadow:none}
+html.sodda :is(.ch-undo,.toast) .btn.btn{background-color:color-mix(in srgb,currentColor 16%,transparent);box-shadow:none}
+html.sodda :is(.ch-undo,.toast) .btn.btn:hover{background-color:color-mix(in srgb,currentColor 26%,transparent);box-shadow:none}
+html.sodda .btn.agbtn[aria-pressed=true]{background-color:var(--ink);color:var(--surface)}
+html.sodda .typo-pick[open]>summary .btn.tp-ch{background-color:var(--ink)!important;color:var(--surface);box-shadow:none}html.sodda .typo-pick>.glabel{margin:14px 0 6px}
+/* qavat tugmalari (bino tanlanganda): tanlangani oq fonda oq boʻlib qolmasin — qadam panelining umumiy oq tugma qoidasi uni bosib ketardi */
+html.sodda .app .panel.sp .floors .btn[aria-pressed=true]{background-color:var(--ink)!important;color:var(--surface)!important;box-shadow:none}
 /* belgilar: yigʻma, qoʻlda oʻzgartirilmaydi — node scripts/belgi-yig.mjs */
 html.sodda{--bl-s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M60.5 0L69.1 0L8.31 100L-0.29 100ZM22.1 0L69.1 0L69.1 5.2L22.1 5.2ZM-0.29 94.8L103.89 94.8L103.89 100L-0.29 100Z'/%3E%3C/g%3E%3C/svg%3E")}
 html.sodda [data-svc=mr]{--bl-c:var(--ink,var(--fg));--bl-k:inset(0 0 94% 0);--bl-t:.46s cubic-bezier(.4,0,.2,1);--bl-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='translate(2 2.75) scale(.4253)'%3E%3Cpath d='M22.1 0L43.1 0L103.89 100L82.89 100Z'/%3E%3C/g%3E%3C/svg%3E")}

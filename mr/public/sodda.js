@@ -44,7 +44,7 @@
   /* natija, holat va huquqiy ogohlantirish — ichida meʼyor raqami boʻlsa ham yashirilmaydi: «Loyiha oʻzgardi — natija eskirgan.», «Koʻchalar yoʻq. …», «Jami: qazish … m³», «… rasmiy koʻchirma emas» */
   var NATIJA = new RegExp([
     'eskirgan|olinmadi|hali (hisoblan|ulan)magan|ajratilmagan|qoʻyilmagan|tasi belgilanmagan|joysiz|(yuklan|hisoblan|tayyorlan)moqda|loyiha oʻzgar(di|gan) —|Koʻp qatlam yoqilgan|shu oʻlchamdan kichik',
-    '(tashqarida|eng maqbul burchak|talabga mos\\.?|:)$', '^(?!.* talab yoʻq)[^.:;—]{0,60} yoʻq(\\.|:| —|$)', 'rasmiy koʻchirma emas|baholovchi xulosasi emas|ODbL', '\\+\\d+ tanga', '^(?=.{0,90}$).*≈ ?[≤>]? ?\\d',
+    '(tashqarida|eng maqbul burchak|talabga mos\\.?|:)$', '^(?=.{0,110}$)(?!.* talab yoʻq)[^.:;—]{0,60} yoʻq(\\.|:| —|$)', 'rasmiy koʻchirma emas|baholovchi xulosasi emas|ODbL', '\\+\\d+ tanga', '^(?=.{0,90}$).*≈ ?[≤>]? ?\\d',
     '^(Jami: |Relyef s.yomkadan: |Shundan .*\\d|Tomda \\d|Nusxa: |Namuna binoni bosing|Bulutda: \\d|Uchastka: \\d|A dan B gacha|Grunt yupqa|Gʻarbga \\(|Koʻcha(ning \\d| otmetkasi| chetida )|Sirt nishabi ayrim|Bu loyiha DBN|\\+\\d+ qoʻshiladi|\\d+ ta boʻsh loyiha|\\d+ material →|\\d[\\d\\s]* kishi \\()'
   ].join('|'), 'i');
   /* qisqa, lekin faqat tushuntirish */

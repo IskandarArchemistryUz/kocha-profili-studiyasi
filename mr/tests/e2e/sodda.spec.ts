@@ -122,7 +122,8 @@ test('holat, natija va huquqiy ogohlantirish yashirilmaydi, tushuntirish yashiri
     'Bu qismga uy, maktab, bogʻcha, park qoʻyilmaydi (SanQvaN 0103-25, 12-band). Ruxsat etilgan funksiyaga ajrating:',
     'Maʼlumot uchun: bu rasmiy koʻchirma emas. Uchastka chegarasi va maqsadi — kadastr hujjatlari va joyidagi oʻlchov bilan aniqlanadi.', 'Bu baholovchi xulosasi emas (OʻRQ-781, 29-modda: qiymatni baholovchi tashkilot belgilaydi).'];
   const YASH = ['Loyiha oʻzgarsa bu element oʻzi yangilanadi.', 'Amaldagi SanQvaN 0103-25 da talab yoʻq. Yoqilsa — bekor qilingan SanPiN 0350-17, 2.19 boʻyicha tekshiriladi.', 'Fon va uslub faqat koʻrinishga taʼsir qiladi — loyiha, hisob-kitob va meʼyorlar oʻzgarmaydi.',
-    'Atrof belgilangan hudud ichida yuklanadi.', 'Chegaralar meʼyordan, meʼyor boʻlmasa — Lab qoidasidan; maʼlumoti yoʻq omil chiqmaydi.', 'Varaqlar loyihadan avtomatik tuziladi, istalgan vaqtda tahrirlash mumkin.'];
+    'Atrof belgilangan hudud ichida yuklanadi.', 'Chegaralar meʼyordan, meʼyor boʻlmasa — Lab qoidasidan; maʼlumoti yoʻq omil chiqmaydi.', 'Varaqlar loyihadan avtomatik tuziladi, istalgan vaqtda tahrirlash mumkin.',
+    'Oshxona umumiy xonada (oshxona qatori), alohida oshxona yoʻq. Xona eni ≥ 3 m (ShNQ 2.08.01-24, 36-band), chuqurligi ≤ 6 m (SanQvaN 0102-25, 97-band); sigʻmasa — oddiy reja.'];
   await page.evaluate(M => { const q = document.createElement('div'); q.className = 'panel'; q.id = 'sinovQ'; document.querySelector('.app')!.append(q); for (const t of M) { const d = document.createElement('div'), s = document.createElement('span'); d.className = 'col'; s.className = 't-small'; s.textContent = t; d.append(s); q.append(d); } }, [...KOR, ...YASH]);
   const yashirin = () => page.evaluate(() => [...document.querySelectorAll('#sinovQ .t-small')].filter(e => e.closest('.sd-iz')).map(e => e.textContent));
   await expect.poll(yashirin, { timeout: 5000 }).toEqual(YASH);
@@ -256,4 +257,47 @@ test('Desktop boshlash ekrani — egasi tanlagan maket: unga chizma, «Izohlar»
   await yangi(page); await page.goto('./'); await expect(page.locator('#launcher h1')).toHaveText('Bugun nima qilasiz?'); await page.waitForTimeout(600);
   await expect(page.locator('#openFile')).toHaveText('Fayldan ochish'); await expect(page.locator('#launcher .dl-head p')).toBeVisible();
   expect(await page.locator('.sd-jonli, #launcher .sd-q, #launcher .sd-iz').count()).toBe(0);
+});
+
+/** tugma yozuvining oʻz fonidagi kontrasti (WCAG): fon — yozuvdan yuqoriga, toʻliq qoplovchi qatlamgacha */
+const kontrast = (page: Page, sel: string) => page.locator(sel).first().evaluate((e: Element) => {
+  const R = (s: string): number[] => { const m = s.match(/^(rgba?|color\(srgb)[ (]+([^)]*)\)/); if (!m) return [0, 0, 0, 0]; const a = m[2].split(/[ ,/]+/).filter(Boolean).map(Number), k = m[1] === 'color(srgb' ? 255 : 1; return [a[0] * k, a[1] * k, a[2] * k, a.length > 3 ? a[3] : 1]; };
+  const qo = (c: number[], b: number[]) => [c[0] * c[3] + b[0] * (1 - c[3]), c[1] * c[3] + b[1] * (1 - c[3]), c[2] * c[3] + b[2] * (1 - c[3])];
+  const L = (c: number[]) => { const f = (v: number) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const qat: number[][] = []; for (let x: Element | null = e; x; x = x.parentElement) { const c = R(getComputedStyle(x).backgroundColor); if (c[3] > 0) { qat.push(c); if (c[3] > .999) break; } }
+  let fon = [255, 255, 255]; for (const c of qat.reverse()) fon = qo(c, fon);
+  const a = L(qo(R(getComputedStyle(e).color), fon)), b = L(fon); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+});
+const OQILADI = 4.5;
+
+test('tugma oʻz fonida koʻrinadi: tipologiya roʻyxati ochilganda «Almashtirish» (umumiy shaffof qoida uni yoʻqotmasin)', async ({ page }) => {
+  await namuna(page); await qadam(page, 'hajm');
+  await page.locator('#typoPick > summary').click(); await expect(page.locator('#typoPick')).toHaveAttribute('open', '');
+  await expect.poll(() => kontrast(page, '#typoPick > summary .tp-ch'), { message: '«Almashtirish»' }).toBeGreaterThan(OQILADI);
+});
+
+test('tugma oʻz fonida koʻrinadi: bino tanlanganda tanlangan qavat raqami (qobiq.css ning oq tugma qoidasi uni oqqa oqlamasin)', async ({ page }) => {
+  await namuna(page); await qadam(page, 'hajm');
+  await page.evaluate(() => { const m = (window as any).__mr, b = m.store.doc.buildings.find((x: any) => x.floors >= 6) ?? m.store.doc.buildings[0]; m.sel = b.id; m.scene.select(b.id); m.renderAll(); });
+  await page.click('[data-itab=qavat]'); await expect(page.locator('#iFloorList')).toBeVisible(); await page.click('#iFloorList [data-floor="5"]');
+  await expect(page.locator('#iFloorList [data-floor="5"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => kontrast(page, '#iFloorList [data-floor="5"]'), { message: 'tanlangan qavat' }).toBeGreaterThan(OQILADI);
+  await expect.poll(() => kontrast(page, '#iFloorList [data-floor]:not([aria-pressed=true])'), { message: 'tanlanmagan qavat' }).toBeGreaterThan(OQILADI);
+});
+
+test('Maslahatchi: tanishuvdagi «Sinab koʻrish» va «Bekor qilish» tugmalari toʻq fonda koʻrinadi', async ({ page }) => {
+  const API = 'https://api.test';
+  await page.route(`${API}/**`, r => {
+    const p = new URL(r.request().url()).pathname, cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
+    const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
+    if (p === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: 20, trialsLeft: 1, owner: false });
+    if (p === '/agent/config') return json(200, { enabled: true, services: ['mr'], scenarios: { 'mr.ask': { svc: 'mr', tier: 'short', coins: 1 }, 'mr.why_fail': { svc: 'mr', tier: 'short', coins: 1 } }, freePerWeek: 3, maxSteps: 10, freeLeft: 3 });
+    return json(404, {});
+  });
+  await page.addInitScript(a => { localStorage.setItem('kps_auth', '1'); localStorage.setItem('kps_api', a); localStorage.setItem('kps_owner', '0'); }, API);
+  await page.goto('./#/yangi'); await expect(page.locator('#agTry')).toBeVisible();
+  await expect.poll(() => kontrast(page, '#agTry'), { message: '«Sinab koʻrish»' }).toBeGreaterThan(OQILADI);
+  // Joyshunos va boshqa xizmatlardagi «Bekor qilish» baloni (main.ts: styleUndo) — xuddi shu belgilash
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div class="ag-undo" id="agUndo" role="status">Maslahatchi oʻzgartirdi<button type="button" class="btn btn-sm" id="agUndoBtn">Bekor qilish</button></div>'));
+  await expect.poll(() => kontrast(page, '#agUndoBtn'), { message: '«Bekor qilish»' }).toBeGreaterThan(OQILADI);
 });
