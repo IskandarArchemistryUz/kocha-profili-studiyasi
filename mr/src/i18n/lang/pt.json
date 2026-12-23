@@ -4646,6 +4646,7 @@
 "qoʻshimcha andoza · 0 — oʻchiq": "valor indicativo adicional · 0 — desligado",
 "Chekinish (79-band, 2-jadval): H = ${h} m": "Recuo (item 79, tabela 2): H = ${h} m",
 "koʻcha tomoni ${d} m (H × 0,25)": "lado da rua ${d} m (H × 0,25)",
+"mavjud qoʻshni bino tomoni ${d} m (binolar orasi, 2-jadval)": "lado do edifício vizinho existente ${d} m (distância entre edifícios, tabela 2)",
 "qoʻshni tomoni ${d} m (H × kʏ / 2)": "lado vizinho ${d} m (H × kʏ / 2)",
 "andoza H/W ≤ ${k} — ${d} m": "indicativo H/W ≤ ${k} — ${d} m",
 "Binodan yoʻl tarafdagi hudud chegarasigacha (qizil chiziq)": "Do edifício ao limite do lado da rua (linha vermelha)",

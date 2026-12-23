@@ -4656,6 +4656,7 @@
 "qoʻshimcha andoza · 0 — oʻchiq": "ek yaklaşık değer · 0 — kapalı",
 "Chekinish (79-band, 2-jadval): H = ${h} m": "Çekme mesafesi (md. 79, tablo 2): H = ${h} m",
 "koʻcha tomoni ${d} m (H × 0,25)": "sokak tarafı ${d} m (H × 0,25)",
+"mavjud qoʻshni bino tomoni ${d} m (binolar orasi, 2-jadval)": "mevcut komşu bina tarafı ${d} m (binalar arası, tablo 2)",
 "qoʻshni tomoni ${d} m (H × kʏ / 2)": "komşu tarafı ${d} m (H × kʏ / 2)",
 "andoza H/W ≤ ${k} — ${d} m": "yaklaşık H/W ≤ ${k} — ${d} m",
 "Binodan yoʻl tarafdagi hudud chegarasigacha (qizil chiziq)": "Binadan sokak tarafı sınırına (kırmızı hat)",

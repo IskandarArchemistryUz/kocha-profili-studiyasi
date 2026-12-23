@@ -176,7 +176,7 @@ function gapInfo(a: XY[], b: XY[]): { d: number; parallel: number; ia: number; i
   return { d, parallel: par, ia: near.i, ib: near.j, la: ea[near.i]?.[2] ?? false, lb: eb[near.j]?.[2] ?? false, dir };
 }
 /** Uzun tomon: qirra uzunligi bino qalinligidan (qirra oʻrtasidan ichkariga) ≥ 1,5 marta — torets va nuqtali minora emas */
-function isLong(r: XY[], p: XY, q: XY): boolean {
+export function isLong(r: XY[], p: XY, q: XY): boolean {
   const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 8) return false;
   const u: XY = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], m: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
   let th = Infinity;
