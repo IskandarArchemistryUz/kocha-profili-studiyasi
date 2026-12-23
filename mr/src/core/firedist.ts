@@ -45,7 +45,7 @@ export function fireNeed(a: { f: FClass; c: FireCls }, b: { f: FClass; c: FireCl
 }
 
 /** Halqalar orasidagi eng yaqin nuqtalar (kesishsa — d = 0) */
-function closest(a: XY[], b: XY[]): { d: number; p: XY; q: XY } {
+export function closest(a: XY[], b: XY[]): { d: number; p: XY; q: XY } {
   const inside = (p: XY, r: XY[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
   if (a.some(p => inside(p, b)) || b.some(p => inside(p, a))) return { d: 0, p: a[0], q: a[0] };
   let best = { d: Infinity, p: a[0], q: b[0] };

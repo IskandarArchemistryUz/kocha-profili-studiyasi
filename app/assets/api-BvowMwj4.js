@@ -1,1 +1,0 @@
-export{l as toUpload}from"./api-P7_nCw2U.js";
