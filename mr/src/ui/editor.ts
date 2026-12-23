@@ -4717,7 +4717,7 @@ export class Editor {
     if (wings.length) out.push(h('div', { class: 'col', id: 'aptWing' },
       note(tr('Oʻrta qanot rejaga kirmagan'), tr('Qanot asosiy korpusga yopishgan: u yerdagi xonadonlarga yorugʻlik tushirmaydi yoki alohida seksiyaga yetmaydi. Olib tashlansa, hovli kengayadi.')),
       h('div', { class: 'group' }, ...wings.map(q => h('div', { class: 'li' }, h('span', { class: 'k' }, tr(`${plans.findIndex(p => p.bid === q.bid) + 1}-bino, ${fmt(q.area)} m²`)),
-        h('button', { class: 'btn btn-sm', onclick: () => { const r = dropWing(this.store.doc, q.bid); if (r) { this.reshape(new Map([[q.bid, r]]), tr('Oʻrta qanot olib tashlandi'), false); toast(tr('Oʻrta qanot olib tashlandi')); } } }, tr('Qanotni olib tashlash')))))));
+        h('button', { class: 'btn btn-sm', onclick: () => { const r = dropWing(this.store.doc, q.bid); if (r) toast([tr('Oʻrta qanot olib tashlandi'), this.reshape(new Map([[q.bid, r]]), tr('Oʻrta qanot olib tashlandi'), false)].filter(Boolean).join(' · ')); } }, tr('Qanotni olib tashlash')))))));
     return out;
   }
   private fitBuildingEnds(btn: HTMLButtonElement): void {
@@ -4725,20 +4725,22 @@ export class Editor {
     setTimeout(() => {   // avval yozuv chiziladi: katta kvartalda hisob 2–4 s
       const doc = this.store.doc, n0 = aptSummary(planApartments(doc)).total, fit = fitEnds(doc), old = new Map(doc.buildings.map(b => [b.id, b.footprint])), rings = new Map(fit.buildings.filter(b => b.footprint !== old.get(b.id)).map(b => [b.id, b.footprint]));
       if (!rings.size) { this.endsTried = doc.buildings; this.renderPanel(); return; }
-      this.reshape(rings, tr('Bino uchlari moslandi'), true);
+      const gar = this.reshape(rings, tr('Bino uchlari moslandi'), true);
       const n1 = aptSummary(planApartments(this.store.doc)).total, moved = fit.moves.filter(m => m.to).length, cut = fit.moves.length - moved;
-      toast([tr('Bino uchlari moslandi'), moved ? tf('${n} ta chok surildi', { n: fmt(moved) }) : '', cut ? tf('${n} ta bino qisqardi', { n: fmt(cut) }) : '', n1 !== n0 ? tf('xonadonlar soni: ${a} → ${b}', { a: fmt(n0), b: fmt(n1) }) : ''].filter(Boolean).join(' · '));
+      toast([tr('Bino uchlari moslandi'), moved ? tf('${n} ta chok surildi', { n: fmt(moved) }) : '', cut ? tf('${n} ta bino qisqardi', { n: fmt(cut) }) : '', n1 !== n0 ? tf('xonadonlar soni: ${a} → ${b}', { a: fmt(n0), b: fmt(n1) }) : '', gar].filter(Boolean).join(' · '));
     }, 30);
   }
   /** Binolar konturini bitta amalda almashtiradi; oʻzgargan guruhning yer osti garaji yangi zina-lift oʻrniga qayta moslanadi (kirish joyi oʻzgarmaydi).
-   *  auto — avtomatik tuzatish: bino «qoʻlda tahrirlangan» boʻlib qolmaydi */
-  private reshape(rings: Map<string, Project['buildings'][number]['footprint']>, lbl: string, auto: boolean): void {
+   *  auto — avtomatik tuzatish: bino «qoʻlda tahrirlangan» boʻlib qolmaydi. Qaytaradi: garajdagi joylar soni oʻzgargan boʻlsa — xabar qismi */
+  private reshape(rings: Map<string, Project['buildings'][number]['footprint']>, lbl: string, auto: boolean): string {
+    const joy = (): number => this.store.doc.garages.reduce((t, g) => t + g.spaces, 0), j0 = joy();
     this.run(() => this.store.batch(() => {
       const grps = new Set<string>();
       for (const b of this.store.doc.buildings) { const footprint = rings.get(b.id); if (!footprint) continue; this.store.dispatch({ type: 'updateBuilding', id: b.id, patch: { footprint, ...(auto && b.gen ? { gen: b.gen } : {}) } }); if (b.gen?.grp) grps.add(b.gen.grp); }
       for (const g of grps) this.placeEntries(g, true, true);
       if (auto) this.endsTried = this.store.doc.buildings;
     }, lbl));
+    const j1 = joy(); return j1 === j0 ? '' : tf('avtoturargoh joylari: ${a} → ${b}', { a: fmt(j0), b: fmt(j1) });
   }
   /** 05.11: avtoturargoh kirish-chiqish (pandus) va shamollatish shaxtalari — avtomatik joylashtirish (core/parkenv) */
   private garageOf(grp: string | null): Garage | null { return grp ? this.store.doc.garages.find(g => g.grp === grp && hasEntryRules(g)) ?? null : null; }

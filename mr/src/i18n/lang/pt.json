@@ -651,6 +651,7 @@
 "${n} ta chok surildi": "juntas deslocadas: ${n}",
 "${n} ta bino qisqardi": "edifícios encurtados: ${n}",
 "xonadonlar soni: ${a} → ${b}": "apartamentos: ${a} → ${b}",
+"avtoturargoh joylari: ${a} → ${b}": "vagas de estacionamento: ${a} → ${b}",
 "Oʻrta qanot olib tashlandi": "Ala central removida",
 "${tf}-qavatga": "Ir para o pavimento ${tf}",
 "Kvartira ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.": "Passe o cursor sobre uma unidade: parede azul — ajustada ao limite de um módulo, laranja — livre (passo de 0,1 m). Clique para dividir a unidade em duas. As distâncias dos dois lados são exibidas.",

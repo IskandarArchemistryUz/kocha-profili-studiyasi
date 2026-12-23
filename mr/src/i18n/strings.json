@@ -652,6 +652,7 @@
 "${n} ta chok surildi": ["","joints moved: ${n}","сдвинуто швов: ${n}"],
 "${n} ta bino qisqardi": ["","buildings shortened: ${n}","укорочено зданий: ${n}"],
 "xonadonlar soni: ${a} → ${b}": ["","apartments: ${a} → ${b}","квартир: ${a} → ${b}"],
+"avtoturargoh joylari: ${a} → ${b}": ["","parking spaces: ${a} → ${b}","машино-мест: ${a} → ${b}"],
 "Oʻrta qanot olib tashlandi": ["","Middle wing removed","Среднее крыло убрано"],
 "${tf}-qavatga": ["","Go to floor ${tf}","К ${tf}-му этажу"],
 "Kvartira ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.": ["Xonadon ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — xonadon ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.","Hover over an apartment: blue wall — snapped to a module boundary, orange — free (0.1 m step). Click to split the apartment in two. Distances on both sides are shown.","Наведите на квартиру: синяя стена — привязана к границе модуля, оранжевая — свободно (шаг 0,1 м). Нажмите — квартира делится на две. Показываются расстояния с обеих сторон."],

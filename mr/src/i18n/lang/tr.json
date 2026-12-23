@@ -651,6 +651,7 @@
 "${n} ta chok surildi": "kaydırılan derz: ${n}",
 "${n} ta bino qisqardi": "kısaltılan bina: ${n}",
 "xonadonlar soni: ${a} → ${b}": "daire: ${a} → ${b}",
+"avtoturargoh joylari: ${a} → ${b}": "otopark yeri: ${a} → ${b}",
 "Oʻrta qanot olib tashlandi": "Orta kanat kaldırıldı",
 "${tf}-qavatga": "${tf}. kata git",
 "Kvartira ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.": "İmleci bir dairenin üzerine getirin: mavi duvar — modül sınırına yapışık, turuncu — serbest (0,1 m adım). Daireyi ikiye bölmek için tıklayın. İki taraftaki mesafeler gösterilir.",

@@ -651,6 +651,7 @@
 "${n} ta chok surildi": "жылжытылған тігіс: ${n}",
 "${n} ta bino qisqardi": "қысқарған ғимарат: ${n}",
 "xonadonlar soni: ${a} → ${b}": "пәтер: ${a} → ${b}",
+"avtoturargoh joylari: ${a} → ${b}": "машина орны: ${a} → ${b}",
 "Oʻrta qanot olib tashlandi": "Ортаңғы қанат алып тасталды",
 "${tf}-qavatga": "${tf}-қабатқа өту",
 "Kvartira ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.": "Курсорды пәтерге апарыңыз: көк қабырға — модуль шекарасына байланған, қызғылт сары — еркін (қадамы 0,1 м). Басыңыз — пәтер екіге бөлінеді. Екі жақтағы қашықтықтар көрсетіледі.",

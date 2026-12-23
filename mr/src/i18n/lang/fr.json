@@ -651,6 +651,7 @@
 "${n} ta chok surildi": "joints déplacés : ${n}",
 "${n} ta bino qisqardi": "bâtiments raccourcis : ${n}",
 "xonadonlar soni: ${a} → ${b}": "logements : ${a} → ${b}",
+"avtoturargoh joylari: ${a} → ${b}": "places de stationnement : ${a} → ${b}",
 "Oʻrta qanot olib tashlandi": "Aile centrale supprimée",
 "${tf}-qavatga": "Aller au niveau ${tf}",
 "Kvartira ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.": "Survolez un logement : mur bleu — aligné sur une limite de module, orange — libre (pas de 0,1 m). Cliquez pour diviser le logement en deux. Les distances des deux côtés sont affichées.",

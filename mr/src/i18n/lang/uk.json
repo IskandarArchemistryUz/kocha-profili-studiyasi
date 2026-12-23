@@ -651,6 +651,7 @@
 "${n} ta chok surildi": "зсунуто швів: ${n}",
 "${n} ta bino qisqardi": "вкорочено будинків: ${n}",
 "xonadonlar soni: ${a} → ${b}": "квартир: ${a} → ${b}",
+"avtoturargoh joylari: ${a} → ${b}": "машиномісць: ${a} → ${b}",
 "Oʻrta qanot olib tashlandi": "Середнє крило прибрано",
 "${tf}-qavatga": "До ${tf}-го поверху",
 "Kvartira ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.": "Наведіть курсор на квартиру: синя стіна — прив'язана до межі модуля, помаранчева — вільна (крок 0,1 м). Натисніть, щоб поділити квартиру на дві. Показано відстані з обох боків.",

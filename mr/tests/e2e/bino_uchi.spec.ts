@@ -59,20 +59,22 @@ test('rejasi toʻla bino: ogohlantirish yoʻq', async ({ page }) => {
   await ochish(page, 9, [R(0, 0, 36, 15)]);
   await expect(page.locator('#aptEnds')).toHaveCount(0); await expect(page.locator('#aptWing')).toHaveCount(0);
 });
-type Garaj = { grp: string; kirish: string; reja: string; joy: number; sath: number; sigim: number; yadro: [number, number][] };
-const garajlar = (page: Page): Promise<Garaj[]> => page.evaluate(() => (window as any).__mr.store.doc.garages.map((g: any) => ({ grp: g.grp, kirish: JSON.stringify(g.entries.filter((e: any) => e.kind === 'rampa')), reja: JSON.stringify([g.stalls, g.cores, g.spaces]),
+type Garaj = { grp: string; kirish: [number, number]; talab: number; reja: string; joy: number; sath: number; sigim: number; yadro: [number, number][] };
+const garajlar = (page: Page): Promise<Garaj[]> => page.evaluate(() => (window as any).__mr.store.doc.garages.map((g: any) => ({ grp: g.grp, kirish: g.entries.find((e: any) => e.kind === 'rampa').at, talab: g.need ?? 0, reja: JSON.stringify([g.stalls, g.cores, g.spaces]),
   joy: g.stalls.length, sath: g.levels, sigim: g.spaces, yadro: (g.cores ?? []).map((q: number[][]) => [q.reduce((t, z) => t + z[0], 0) / q.length, q.reduce((t, z) => t + z[1], 0) / q.length]) })));
+/** kirish belgisi rampa ogʻziga taqaladi (core/parkyol, 2 m gacha), boshqa chetga koʻchmaydi */
+const siljish = (a: Garaj, b: Garaj): number => { const [x, y] = frame(a.kirish).toLocal(b.kirish); return Math.hypot(x, y); };
 test('yer osti parkovkasi: garaj rejasi yangi zina-lift oʻrniga moslanadi, kirish joyi va sathlar soni oʻsha', async ({ page }) => {
   await ochish(page, 5, [L(33, 33, 15), R(33, 0, 53, 15), R(0, 33, 15, 53)], { ring: R(1, 1, 61, 61), at: [61, 40] });
   await expect(page.locator('#endsFit')).toBeVisible(); const [g0] = await garajlar(page); await page.click('#endsFit'); await expect(page.locator('#aptEnds')).toHaveCount(0);
-  const [g1] = await garajlar(page); expect(g1.kirish).toBe(g0.kirish); expect(g1.sath).toBe(1); expect(g1.joy).toBeGreaterThan(40); expect(g1.sigim).toBe(g1.joy);
+  const [g1] = await garajlar(page); expect(siljish(g0, g1)).toBeLessThan(2.1); expect(g1.sath).toBe(1); expect(g1.joy).toBeGreaterThan(40); expect(g1.sigim).toBe(g1.joy);
   // burchak seksiyasining zina-lift tuguni garajda ham oʻsha joyda
   const mr = (): Promise<number> => page.evaluate(y => { const m = (window as any).__mr, b = m.store.doc.buildings[0].footprint, xs = b.map((p: number[]) => p[0]), ys = b.map((p: number[]) => p[1]); return y.filter((c: number[]) => c[0] > Math.min(...xs) && c[0] < Math.max(...xs) && c[1] > Math.min(...ys) && c[1] < Math.max(...ys)).length; }, g1.yadro);
   expect(await mr()).toBeGreaterThan(0);
   await page.evaluate(() => (window as any).__mr.store.undo()); expect((await garajlar(page))[0].reja).toBe(g0.reja);
 });
 const F = 'tests/fixtures/etalon/etalon-mu.archemistry.json';
-test('garaj yangi rejaga sigʻmasa avvalgisicha qoladi: chok surish parkovka joylarini kamaytirmaydi', async ({ page }) => {
+test('chok surilgach oʻzgargan guruhning garaji talabga yetadi, soni xabarda aytiladi, qoʻshni garajlarga tegilmaydi', async ({ page }) => {
   test.skip(!fs.existsSync(F), 'etalon fayl yoʻq'); test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 }); await page.goto('./');
   await page.setInputFiles('#file', { name: 'mu.archemistry.json', mimeType: 'application/json', buffer: fs.readFileSync(F) });
@@ -83,5 +85,11 @@ test('garaj yangi rejaga sigʻmasa avvalgisicha qoladi: chok surish parkovka joy
   const bino = (): Promise<Record<string, [string, string]>> => page.evaluate(() => Object.fromEntries((window as any).__mr.store.doc.buildings.map((b: any) => [b.id, [b.gen?.grp ?? '', JSON.stringify(b.footprint)]])));
   const g0 = await garajlar(page), b0 = await bino(); await page.click('#endsFit'); await expect(page.locator('#endsFit')).toHaveCount(0, { timeout: 60_000 });
   const g1 = await garajlar(page), b1 = await bino(), grps = new Set(Object.keys(b0).filter(k => b1[k][1] !== b0[k][1]).map(k => b0[k][0])); expect(grps.size).toBeGreaterThan(0);
-  for (const [i, g] of g0.entries()) { expect(g1[i].kirish).toBe(g.kirish); expect(g1[i].sath).toBe(g.sath); expect(g1[i].sigim, g.grp).toBeGreaterThanOrEqual(g.sigim * 0.85); if (!grps.has(g.grp)) expect(g1[i].reja, g.grp).toBe(g.reja); }
+  for (const [i, g] of g0.entries()) {
+    expect(siljish(g, g1[i])).toBeLessThan(2.1);
+    if (!grps.has(g.grp)) { expect(g1[i].reja, g.grp).toBe(g.reja); continue; }
+    expect(g1[i].joy * g1[i].sath, g.grp).toBe(g1[i].sigim); expect(g1[i].sigim, g.grp).toBeGreaterThanOrEqual(g1[i].talab);
+  }
+  const jami = (gs: Garaj[]): string => String(gs.reduce((t, g) => t + g.sigim, 0)), matn = (await page.locator('.toast[role=status]').innerText()).replace(/(\d)\s(?=\d{3})/g, '$1');
+  expect(jami(g1)).not.toBe(jami(g0)); expect(matn).toContain(`avtoturargoh joylari: ${jami(g0)} → ${jami(g1)}`);
 });

@@ -651,6 +651,7 @@
 "${n} ta chok surildi": "sürüşdürülən tikiş: ${n}",
 "${n} ta bino qisqardi": "qısaldılan bina: ${n}",
 "xonadonlar soni: ${a} → ${b}": "mənzil: ${a} → ${b}",
+"avtoturargoh joylari: ${a} → ${b}": "dayanacaq yeri: ${a} → ${b}",
 "Oʻrta qanot olib tashlandi": "Orta qanad götürüldü",
 "${tf}-qavatga": "Mərtəbə ${tf}-ə keç",
 "Kvartira ustida yuring: devor koʻk — modul chegarasiga tortildi, toʻq sariq — erkin (0,1 m qadam). Bosing — kvartira ikkiga boʻlinadi. Ikki tomondagi masofa koʻrsatiladi.": "Kursoru mənzilin üzərinə gətirin: mavi divar — modul sərhədinə bağlanıb, narıncı — sərbəst (0,1 m addım). Mənzili ikiyə bölmək üçün klik edin. Hər iki tərəfdəki məsafələr göstərilir.",
