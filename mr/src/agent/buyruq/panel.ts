@@ -201,7 +201,7 @@ export class BuyruqPanel {
   private async ulan(): Promise<void> {
     const [, m] = await Promise.all([this.d.ulan(), this.o.maslahat()]); this.ula(m); this.tugma();
     this.quti.hidden = !this.miya && !this.m; this.el.querySelector('.bq-yoq')?.remove();
-    if (!this.miya) this.quti.after(h('div', { class: 't-small bq-yoq' }, this.m ? 'Erkin jumla bilan hozircha faqat savol berish mumkin; oʻzgartirish uchun tayyor buyruqni tanlang.' : 'Erkin jumla yozish Lab serveri ulanganda ishlaydi. Tayyor buyruqlar serversiz ishlaydi.'));
+    if (!this.miya) this.quti.after(h('div', { class: 't-small bq-yoq', 'data-izohsiz': '' }, this.m ? 'Erkin jumla bilan hozircha faqat savol berish mumkin; oʻzgartirish uchun tayyor buyruqni tanlang.' : 'Erkin jumla yozish Lab serveri ulanganda ishlaydi. Tayyor buyruqlar serversiz ishlaydi.'));
     else if (this.k && this.kirish?.isConnected && !this.t) this.kirishChiz();
   }
   private yuborish(): void {

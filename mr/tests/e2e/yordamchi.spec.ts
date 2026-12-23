@@ -89,9 +89,13 @@ test('«Nega?» meʼyor qatoridan Yordamchi ochiladi va savol shu yerda javoblan
 });
 
 test('server buyruqni hali bilmasa, erkin jumla toʻgʻri maslahatchiga boradi', async ({ page }) => {
-  test.setTimeout(180_000); const hits = await mockServer(page, { buyruq: false }); await och(page);
+  test.setTimeout(180_000); const hits = await mockServer(page, { buyruq: false });
+  // saytdagidek: izohlar yashirin (fx.ts testlarda ularni ochib qoʻyadi)
+  await page.addInitScript(() => { if (sessionStorage.getItem('sodda-test')) return; sessionStorage.setItem('sodda-test', '1'); localStorage.removeItem('lab-izoh'); });
+  await och(page);
   await page.click('#buyruqTb');
   await expect(page.locator('#buyruqPanel .bq-yoq')).toContainText('faqat savol');
+  await expect(page.locator('#buyruqPanel .bq-yoq')).toBeVisible();   // holat eslatmasi izoh deb yashirilmasin
   await yoz(page, 'TEP qanaqa?');
   await expect(page.locator('#buyruqPanel .ag-ans')).toContainText('yetarli emas');
   expect(hits.run).toEqual(['mr.ask']);
@@ -109,4 +113,15 @@ test('prototip (server yoʻq): savolga sahifaning Claude ulanishi Lab hisobidan 
   await yoz(page, 'Nima mos emas?');
   await expect(page.locator('#buyruqPanel .ag-ans')).toContainText('Tekshiruv boʻyicha javob.');
   await expect(page.locator('#buyruqPanel .ag-done summary')).toContainText('1');
+});
+
+test('past ekranda (1024×498) tayyor savollar bir qator, taklif turganda joy olmaydi', async ({ page }) => {
+  test.setTimeout(240_000); await page.setViewportSize({ width: 1024, height: 498 }); await mockServer(page); await och(page);
+  await page.click('#buyruqTb');
+  const q = page.locator('#buyruqPanel .ag-quick');
+  await expect(q).toBeVisible();
+  expect((await q.boundingBox())!.height).toBeLessThan(44);
+  await yoz(page, 'hamma binoga 1 qavat qoʻsh');
+  await expect(page.locator('#bqQabul')).toBeVisible({ timeout: 90_000 });
+  await expect(q).toBeHidden();
 });

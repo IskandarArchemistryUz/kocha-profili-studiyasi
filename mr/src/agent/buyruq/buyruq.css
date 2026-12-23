@@ -62,7 +62,9 @@ button.bq-q:hover{background:var(--fill)}
 @media (max-width:1100px){.app[data-bq] .tb.glassbar{left:calc(var(--q-scene-l) + (100% - var(--q-scene-l) - 372px) / 2)}}
 @media (max-height:620px){.agentp.bq{top:52px;bottom:52px}.bq-pill{right:auto;left:calc(var(--q-scene-l) + (100% - var(--q-scene-l) - 432px) / 2);top:auto;bottom:calc(var(--q-stat) + 78px);transform:translateX(-50%)}.bq .ag-head{padding:10px 14px 4px}.bq .ag-log{padding:4px 14px 10px}.bq .ag-foot{padding:8px 10px}.bq:has(.bq-tug):has(.bq-yoq) .ag-foot{display:none}
  .bq .ag-box{flex-direction:row;align-items:center;padding:4px 4px 4px 12px;border-radius:12px}.bq .ag-in{flex:1;min-width:0;min-height:0;height:36px;line-height:18px;font-size:12.5px}.bq .ag-free,.bq-uz{display:none}.bq .ag-row{flex:none}.bq #bqYubor{width:auto;height:34px;padding:0 12px}
- .bq-kart{gap:8px}.bq-tug{padding:8px 0 10px;flex-wrap:nowrap}.bq-tug .btn{height:34px;padding:0 12px;white-space:nowrap}.bq-tay{min-height:32px;padding:5px 12px}}
+ .bq-kart{gap:8px}.bq-tug{padding:8px 0 10px;flex-wrap:nowrap}.bq-tug .btn{height:34px;padding:0 12px;white-space:nowrap}.bq-tay{min-height:32px;padding:5px 12px}
+ /* «Yordamchi»: tayyor savollar bitta qator; taklif turganda joy jadvalniki */
+ .bq .ag-quick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bq .ag-chip{flex:none}.bq:has(#bqQabul) .ag-quick{display:none}}
 @media (max-width:760px){.agentp.bq{left:8px;right:8px;width:auto;max-width:none;top:auto;bottom:8px;height:56%}.bq-pill{right:12px;left:auto;top:calc(var(--chrome-y) + 60px);bottom:auto;transform:none}}
 @media (max-height:620px) and (min-width:761px) and (max-width:1100px){.bq-pill{left:calc(var(--q-scene-l) + (100% - var(--q-scene-l) - 372px) / 2)}}
 .app[data-bq] .eskc-wrap{right:452px;bottom:116px}
