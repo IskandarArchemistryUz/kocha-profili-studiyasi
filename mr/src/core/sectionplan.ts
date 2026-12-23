@@ -540,15 +540,15 @@ function canonOf(r: XY[], mods: FacadeMod[]): { s: string; mir: boolean; i: numb
   const { mir, i } = (a && eq.find(e => { const b = e.mir ? undefined : o(e.i); return !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5; })) || best;
   return { s: best.s, mir, i };
 }
-const DIR_MEMO = new Map<string, [number, boolean]>();
+const DIR_MEMO = new Map<string, [number, number]>();
 /** 23.12 (tezlik): boshqa variant bor joyda undan yaxshi boʻla olmaydigan yechim qidirilmaydi — uchi drop metrdan koʻp kesiladigani va ext moduldan koʻp uzaytiriladigani */
 type ChainLim = { drop: number; ext: number };
 /** zanjir rejasi bitta (kanonik) koʻrinishda tuziladi va joyiga qaytariladi; tekshiruvdan oʻtmasa yoki uchi qolsa — teskari yoʻnalishda ham tuzilib, yaxshisi olinadi */
 function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false, lim?: ChainLim): RulePlan | null {
   if (!CHAIN.on) return null;
-  if (stub || r.length < 4) return chainRaw(r, mods, size, gs, so, stub, stemEnds, forceBuf, false, lim);
+  if (stub || r.length < 4) return chainRaw(r, mods, size, gs, so, stub, stemEnds, forceBuf, 0, lim);
   const { s, mir, i } = canonOf(r, mods), F = (p: XY): XY => mir ? [-p[0], p[1]] : p, R0 = mir ? r.map(F).reverse() : r, M0 = mir ? mods.map(m => ({ ...m, a: F(m.b), b: F(m.a), az: (360 - m.az) % 360 })) : mods;
-  const from = (k: number, pocket = false): RulePlan | null => {
+  const from = (k: number, pocket = 0): RulePlan | null => {
     const R = [...R0.slice(k), ...R0.slice(0, k)], L = R.map((p, q) => { const b = R[(q + 1) % R.length]; return Math.hypot(b[0] - p[0], b[1] - p[1]) || 1; });
     const at = (m: FacadeMod) => { const c: XY = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2]; let w = 0, d = Infinity, z = 0; R.forEach((p, q) => { const b = R[(q + 1) % R.length], t = Math.max(0, Math.min(1, ((c[0] - p[0]) * (b[0] - p[0]) + (c[1] - p[1]) * (b[1] - p[1])) / L[q] ** 2)), e = Math.hypot(p[0] + (b[0] - p[0]) * t - c[0], p[1] + (b[1] - p[1]) * t - c[1]); if (e < d - 1e-6) { d = e; w = z + t * L[q]; } z += L[q]; }); return w; };
     const loc = chainRaw(R, k || mir ? M0.map(m => ({ m, w: at(m) })).sort((x, y) => x.w - y.w).map(x => x.m) : mods, size, gs, so, undefined, stemEnds, forceBuf, pocket, lim); if (!loc || (!k && !mir)) return loc;
@@ -557,7 +557,7 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   };
   const key = pnKey() + s + JSON.stringify([size, so?.mix ?? null, so?.floors ?? null, so?.topZ ?? null, so?.floorH ?? null, so?.lifts ?? null, gs ?? null, stemEnds, forceBuf, cornerN2(), CHAIN.extend, CHAIN.dropFallback, lim ?? 0]), hit = DIR_MEMO.get(key);
   if (hit) return from((i + hit[0]) % R0.length, hit[1]);
-  const p1 = from(i); let k = i, best = p1, pocket = false;
+  const p1 = from(i); let k = i, best = p1, pocket = 0;
   // berk joylar — modullardan (nuqtaga eng yaqin modul)
   const blindAt = (x: XY) => { let d = Infinity, b = false; for (const m of mods) { const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], t = Math.max(0, Math.min(1, ((x[0] - m.a[0]) * dx + (x[1] - m.a[1]) * dy) / (dx * dx + dy * dy || 1))), e = Math.hypot(m.a[0] + dx * t - x[0], m.a[1] + dy * t - x[1]); if (e < d) { d = e; b = m.blind; } } return b; };
   const grade = (p: RulePlan): { bad: boolean; sc: number } => {
@@ -575,13 +575,13 @@ function chainOnce(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridS
   // choʻntak bilan ham sinaladi (yoʻl 12 oʻrniga 25 m); yadrosi kam va bahosi yaxshi boʻlsa olinadi
   if (best && gb && best.sections.length > 1 && mods.some(m => m.blind)) {
     const L = (wingChain(r)?.arms ?? []).reduce((t, a) => t + a.L, 0), net = best.apts.reduce((t, a) => t + a.area, 0) * 0.85, n = best.sections.length - 1;
-    if (L > 0 && L <= n * (best.secMax ?? secMaxLen(so)) && net <= n * 550) { const p3 = from(k, true), g3 = p3 && p3.sections.length <= n ? grade(p3) : null; if (g3 && g3.sc < gb.sc - 1e-6) { best = p3; pocket = true; } }
+    if (L > 0 && L <= n * (best.secMax ?? secMaxLen(so)) && net <= n * 550) { const p3 = from(k, n), g3 = p3 && p3.sections.length <= n ? grade(p3) : null; if (g3 && g3.sc < gb.sc - 1e-6) { best = p3; pocket = n; } }
   }
   if (DIR_MEMO.size > 400) DIR_MEMO.delete(DIR_MEMO.keys().next().value!);
   DIR_MEMO.set(key, [(k - i + R0.length) % R0.length, pocket]);     // kanonik uchdan surilish: teng seksiyaning halqasi boshqa uchdan boshlanishi mumkin
   return best;
 }
-function chainRaw(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false, pocket = false, cap?: ChainLim): RulePlan | null {
+function chainRaw(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSys, so?: SecOpts, stub?: { poly: XY[]; ring: XY[]; mir?: boolean; endBlind?: boolean }, stemEnds = false, forceBuf = false, pocket = 0, cap?: ChainLim): RulePlan | null {
   // 12.12 kech (tezlik, Olmaota: 48 binodan 8 xil shakl): reja bino oʻz koordinatasida (chap-past burchak — 0) quriladi va eslab qolinadi —
   // bir xil shakl va berk fasadli binolar qayta hisoblanmaydi; natija joyiga surib qaytariladi
   { let ox = Infinity, oy = Infinity; for (const p of r) { if (p[0] < ox) ox = p[0]; if (p[1] < oy) oy = p[1]; }
@@ -645,11 +645,24 @@ function chainRaw(r: XY[], mods: FacadeMod[], size: 'S' | 'M' | 'L', gs?: GridSy
   let pl: RulePlan | null = null, done = false, qDeep: ChainOpts['resume'], pDeep: RulePlan | null | undefined;
   if (pocket) { pl = pick(); done = true; if (!pl || dk(pl) > 0) { deepOk = true; const p5 = pick(); deepOk = false; if (p5 && dk(p5) === 0) pl = p5; } }
   else if (blind.length) {
-    // 22.12 (tezlik, 120 × 16 m, orqasi ikki chetda berk): birinchi natija uchni kesgan boʻlsa — pastdagi deepOk urinishi oldinga olinadi. U uchni toʻliq yopib,
-    // yorugʻlikdan oʻtsa, tartib bilan ham aynan shu natija tanlanardi — qolgan urinishlar kerak emas
-    quick = { hit: false }; const p0 = make(forceBuf), hit = quick.hit, q0 = quick;
-    if (deepLog.hit && (!p0 || (p0.chainDrop ?? 0) > 0.3)) { quick = { hit: false }; deepOk = true; const p5 = pick(); deepOk = false; if (p5 && !p5.chainDrop && dk(p5) === 0) { pl = p5; done = true; } qDeep = quick.st; if (!quick.hit) pDeep = p5; }
-    quick = undefined; if (!done) { resume = q0.st; pl = pick(hit ? null : p0); resume = undefined; }
+    // 23.12 (tezlik, 15 × 42 m, orqasi berk: 1 → 0,1 s): avval faqat uchi kesilmaydigan (≤ 0,3 m) yechim — oddiy, u boʻlmasa chuqur kvartira bilan. Ikkinchisi
+    // yorugʻlikdan oʻtsa, shu olinadi: uchi koʻp kesiladigan seksiyalarni hisoblash shart emas
+    const lim = maxDrop, whole = () => { maxDrop = Math.min(lim ?? Infinity, 0.3); quick = { hit: false }; const p = make(forceBuf); quick = undefined; maxDrop = lim; return p; };
+    const full = (p?: RulePlan | null): boolean => !!p && !p.chainDrop && dk(p) === 0;
+    const p0 = whole(); let p5: RulePlan | null | undefined;
+    if (!p0 && deepLog.hit) { deepOk = true; const a = whole(); if (a) { quick = { hit: false }; p5 = pick(a); quick = undefined; } deepOk = false; }
+    if (p0) pl = pick(p0);
+    else if (full(p5)) { pl = p5!; done = true; }
+    else {
+      // 22.12 (tezlik, 120 × 16 m, orqasi ikki chetda berk): birinchi natija uchni kesgan boʻlsa — pastdagi deepOk urinishi oldinga olinadi. U uchni toʻliq yopib,
+      // yorugʻlikdan oʻtsa, tartib bilan ham aynan shu natija tanlanardi — qolgan urinishlar kerak emas
+      const q0: ChainOpts['quick'] = quick = { hit: false }, p1 = make(forceBuf);
+      if (deepLog.hit && (!p1 || (p1.chainDrop ?? 0) > 0.3)) {
+        if (p5 !== undefined) pDeep = p5;
+        else { const q5: ChainOpts['quick'] = quick = { hit: false }; deepOk = true; p5 = pick(); deepOk = false; qDeep = q5.st; if (!q5.hit) pDeep = p5; if (full(p5)) { pl = p5; done = true; } }
+      }
+      quick = undefined; if (!done) { resume = q0.st; pl = pick(q0.hit ? null : p1); resume = undefined; }
+    }
   } else pl = pick();
   if (!done && pl && so?.mix) { const d1 = dk(pl); if (d1 > 0) { mixW = 10; const p3 = pick(); if (p3 && dk(p3) < d1) pl = p3; mixW = undefined; } }
   // 22.12: burchak qoidasi (egasi, J5 / K4) qiyaroq (80–100°) burchakda ichki rejasi chiqmaydigan kvartira bersa — avvalgi baho bilan qayta
