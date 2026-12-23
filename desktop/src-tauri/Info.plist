@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- «Yordamchi»ga ovoz bilan vazifa berish: bu matnsiz macOS mikrofonni ochmaydi -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Archemistry Lab yordamchisiga ovoz bilan vazifa berish uchun mikrofon kerak.</string>
+</dict>
+</plist>
