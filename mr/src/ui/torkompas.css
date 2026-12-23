@@ -11,6 +11,6 @@
 .tk-m{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;line-height:1.1;pointer-events:none}
 .tk-m b{font-size:15px;font-weight:600}.tk-m span{font-size:10.5px;color:var(--muted)}.tk-m span[hidden]{display:none}
 .tk-y{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:1;min-width:0;padding-top:22px}
-.tk-y .btn{white-space:nowrap;padding-inline:9px}
+.tk-y .btn{max-width:100%;height:auto;min-height:var(--h-sm);padding:5px 9px;white-space:normal;text-align:left;line-height:1.25}
 .tk-n{display:flex;flex-direction:column;gap:1px;font-size:12px;line-height:1.3;color:var(--muted)}.tk-n b{display:flex;align-items:center;gap:7px;font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
 .tk-n b::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok,#2f8f5b)}.tk-n.kam b::after{background:var(--warn,#d08a1d)}

@@ -668,6 +668,11 @@ html.sodda #regSeg{display:flex;flex-wrap:wrap;gap:4px;height:auto;padding:0;bac
 html.sodda .app .panel.sp .li:has(>.k):has(>.chip){flex-wrap:wrap}html.sodda .app .panel.sp .li:has(>.k)>.chip{margin-left:auto}
 html.sodda .app .panel.sp .li:has(>#iEndLook){flex-wrap:wrap;gap:6px}html.sodda .app .panel.sp .li:has(>#iEndLook)>.k{flex:1 1 100%}html.sodda .app .panel.sp #iEndLook{margin-left:auto}
 html.sodda .btn[data-limadd]{padding-inline:8px}html.sodda .app .panel.sp .body>.norm{white-space:normal}
+/* 23.12: 300 px panelda ham hech narsa ustundan chiqmaydi — sanagich, son va ikkinchi tugma sigʻmasa ostki qatorga tushadi; talab matni oʻz ustunida boʻlinadi */
+html.sodda .app .panel.sp :is(.li:has(>.k):has(>.stepper),.li:has(>.k):has(>b.num),#treeReg>.li,.row:has(>.btn+.btn),.row:has(>.chip)){flex-wrap:wrap}html.sodda .app .panel.sp .li:has(>.k)>:is(.stepper,b.num){margin-left:auto}
+html.sodda .app .panel.sp #ulOpen{max-width:100%;height:auto;min-height:var(--h-sm);padding-block:4px;white-space:normal;text-align:left}html.sodda .app .panel.sp .rval{flex:0 1 auto;min-width:0}html.sodda .rval .nw{display:inline-block;max-width:100%;white-space:normal}
+html.sodda #svcTab{width:calc(100% + 12px);margin-inline:-6px}html.sodda #svcTab :is(th,td):last-child{padding-right:6px}html.sodda #svcTab th:nth-child(3){max-width:60px;overflow:hidden;text-overflow:ellipsis}html.sodda #svcTab .chip.na{padding:0;background:none}
+@media (max-width:1180px){html.sodda #svcTab{font-size:11.5px}html.sodda .app .panel.sp .row:has(>.btn+.btn)>.btn{padding-inline:10px}}
 html.sodda #popSeg{display:flex;flex-wrap:wrap;height:auto}html.sodda #popSeg>button{flex:1 1 auto}
 
 /* ——— KICHIK NOUTBUK (22.12, egasining ekrani 1024×498): hech bir panel chizmani yoki boshqa panelni yopmaydi ——— */

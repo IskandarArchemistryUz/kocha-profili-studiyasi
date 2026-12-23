@@ -34,3 +34,32 @@ for (const w of [1440, 1100]) test(`ensiz panel · ${w}px`, async ({ page }) => 
   await expect(page.locator('#svcTab')).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(overflow, '.panel.sp > .body')).toEqual([]);
 });
+
+/** 23.12: umumiy koʻrinishda panel ichi 24 px chekka bilan — 300 px panelda tugma, sanagich, jadval va talab matni ham shu ustundan chiqmaydi */
+for (const til of ['uz', 'pt'] /* portugalcha — eng uzun soʻzlar */) test(`ensiz panel · 13 qadamda hech narsa ustun chetidan chiqmaydi (1024px, ${til})`, async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.addInitScript(l => { localStorage.setItem('mr-lang', l); localStorage.setItem('kps_lang', l); }, til);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr'));
+  await page.click('[data-step=uchastka]'); await page.fill('#rw', '160'); await page.fill('#rh', '110'); await page.click('#rectSite');
+  await page.click('[data-step=hajm]'); await page.selectOption('#genBlock', '0'); await page.click('[data-typ=taunhaus]'); await page.click('#genGo');
+  await page.waitForFunction(() => (window as any).__mr.store.doc.buildings.some((x: any) => x.gen?.plot));
+  const chiqqan: string[] = [];
+  for (const q of await page.$$eval('[data-step]', a => [...new Set(a.map(e => (e as HTMLElement).dataset.step!))])) {
+    await page.click(`[data-step=${q}]`);
+    if (q === 'xizmat') await expect(page.locator('#svcTab')).toBeVisible({ timeout: 30_000 });
+    if (q === 'kvartira') { await page.evaluate(() => { const ed = (window as any).__mr, b = ed.store.doc.buildings.filter((x: any) => x.gen?.plot)[4]; ed.sel = b.id; ed.scene.select(b.id); ed.renderPanel(); }); await expect(page.locator('#houseEdit .stepper').first()).toBeAttached(); }
+    chiqqan.push(...await page.evaluate(q => {
+      const B = document.querySelector('.panel.sp > .body') as HTMLElement, o = B.getBoundingClientRect().left + B.clientWidth - parseFloat(getComputedStyle(B).paddingRight), y: string[] = [];
+      for (const d of Array.from(B.querySelectorAll('details:not([open])')) as HTMLDetailsElement[]) d.open = true;
+      for (const e of Array.from(B.querySelectorAll('*')) as HTMLElement[]) {
+        const r = e.getBoundingClientRect(); if (!r.width || !r.height || (e.closest('svg') && e.tagName !== 'svg')) continue;
+        let a = e.parentElement, kes = false; while (a && a !== B) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX)) { kes = true; break; } a = a.parentElement; }
+        // belgi tugmasi va jadval foni optik tekislash uchun 6 px tashqariga chiqadi
+        if (!kes && r.right > o + (e.classList.contains('ib') || e.closest('#svcTab') ? 6.6 : 1.5)) y.push(`${q}: ${e.tagName.toLowerCase()}#${e.id}.${String(e.className).slice(0, 24)} +${Math.round(r.right - o)} «${(e.textContent ?? '').trim().slice(0, 24)}»`);
+      }
+      return y;
+    }, q));
+  }
+  expect(chiqqan).toEqual([]);
+});
