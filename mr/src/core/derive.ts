@@ -234,13 +234,14 @@ export function derive(doc: Project, /** hovli obodonlashtirilishi bilan */ hovl
   }
   const s = doc.settings;
   /* Taʼminot (m²/kishi) kvartiralar umumiy maydoniga nisbatan: kvartiralar maydoni = turar joy GFA × netto ulushi */
-  const resNet = resGfa * s.netToGross;
   const siteHa = siteM2 / 1e4;
   const plan = computePlan(doc), zoneArea: Record<string, number> = {};
   plan.blocks.forEach(b => { zoneArea[b.use] = (zoneArea[b.use] ?? 0) + b.area; });
   const greenArea = zoneArea.yashil ?? 0;
   // kvartiralar: sxemadan (har seksiya × turar qavat); yakka uy va taunhaus — har biri 1 xonadon
   const homes = homeIds(doc), plans = planApartments(doc).filter(p => !homes.has(p.bid));
+  // 23.12 (egasi): tom ichidagi qavatning shifti past burchaklari kvartira maydoniga kirmaydi (binoning umumiy maydonida qoladi)
+  const pastM2 = plans.reduce((t, p) => t + (p.up ?? []).reduce((q, u) => q + (u.past?.m2 ?? 0) * (u.f1 - u.f0), 0), 0), resNet = Math.max(0, resGfa - pastM2) * s.netToGross;
   const roofBoxL = roofBoxes(doc, plans), roofBal = roofBalance(doc, plans, roofBoxL);
   // 07.12 (H1): quyosh — ShNQ 2.04.15-23, 93-band; yashil va quyosh maydoni — tomning boʻsh qismidan (tomust.ts)
   const pvRows = pvCalc(doc, roofBal), freeOf = new Map(roofBal.map(r => [r.bid, r.free]));
