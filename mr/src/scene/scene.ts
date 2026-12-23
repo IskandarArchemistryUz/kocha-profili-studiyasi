@@ -213,7 +213,7 @@ export class Scene3D {
   private ray = new THREE.Raycaster();
   private dirty = true;
   private raf = 0;
-  private mode: ViewMode = 'plan';
+  mode: ViewMode = 'plan';
   private selected: string | null = null;
   private selBlock: number | null = null;
   /** 02.11: tanlangan cheklov (1-qadam, 4-boʻlim) */
@@ -327,6 +327,10 @@ export class Scene3D {
 
   get view(): ViewMode { return this.mode; }
 
+  /** 23.12 (telefon va planshet): bir barmoq suradi, ikki barmoq yaqinlashtiradi va (Aksoda) buradi */
+  private _barmoq = false;
+  set barmoq(b: boolean) { this._barmoq = b; this.barmoqQoy(); }
+  private barmoqQoy(): void { this.ctl.touches = this._barmoq ? { ONE: THREE.TOUCH.PAN, TWO: this.mode === 'plan' ? THREE.TOUCH.DOLLY_PAN : THREE.TOUCH.DOLLY_ROTATE } : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; }
   setView(m: ViewMode, first = false): void {
     this.stopLong();
     const target = first ? new THREE.Vector3() : this.ctl.target.clone();
@@ -356,6 +360,7 @@ export class Scene3D {
     this.ctl.maxPolarAngle = m === 'persp' ? Math.PI * 0.5 : Math.PI * 0.49;
     if (m === 'plan') { this.ctl.enableRotate = false; this.ctl.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }; }
     else if (this.hand) this.ctl.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    if (this._barmoq) this.barmoqQoy();
     this.ctl.addEventListener('change', () => this.onCtl());
     this.ctl.update(); this.onView?.();
     this.resize();
@@ -2583,15 +2588,16 @@ export class Scene3D {
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, size = Math.max(80, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
     this.frameAt(cx, cy, size);
+    if (this.viewInset.bottom != null && this.cam === this.ortho) this.sigdir(pts.map(p => [p[0], p[1], this.H(p[0], p[1])]), 0, 0.05);   // telefon va planshet: ochiq qismga
   }
 
   /** Hisobot uchun uch koʻrinish (reja, akso, perspektiva) — loyihaga moslab; joriy kamera keyin tiklanadi */
   captureViews(doc: Project): Record<'plan' | 'axo' | 'persp', string> {
     const mode = this.mode, t = this.ctl.target.clone(), pp = this.persp.position.clone(), op = this.ortho.position.clone(), os = this.ortho.userData.s, oz = this.ortho.zoom;
-    const out = {} as Record<'plan' | 'axo' | 'persp', string>;
+    const out = {} as Record<'plan' | 'axo' | 'persp', string>, vi = this.viewInset; this.viewInset = { left: 0, right: 0 };   // hisobot rasmi panel oʻrnini tashlab ketmaydi
     this.forceFull = true; this.applyLite(); this.refreshLod(); this.syncShadowSize();
     for (const m of ['plan', 'axo', 'persp'] as const) { this.setView(m); this.frameDoc(doc); { const c = this.rcam(); this.fitSprites(c); this.renderer.shadowMap.needsUpdate = true; this.renderer.render(this.scene, c); } out[m] = this.renderer.domElement.toDataURL('image/jpeg', 0.9); }
-    this.setView(mode); this.ctl.target.copy(t); this.persp.position.copy(pp); this.ortho.position.copy(op); this.ortho.userData.s = os; this.ortho.zoom = oz; this.capOrtho();
+    this.viewInset = vi; this.setView(mode); this.ctl.target.copy(t); this.persp.position.copy(pp); this.ortho.position.copy(op); this.ortho.userData.s = os; this.ortho.zoom = oz; this.capOrtho();
     this.forceFull = false; this.applyLite(); this.refreshLod(); this.syncShadowSize();
     this.resize(); this.ctl.update(); this.invalidate();
     return out;
@@ -2619,7 +2625,47 @@ export class Scene3D {
   }
 
   /** Ekranning panellar yopgan qismi (px): moslashda loyiha koʻrinadigan qismning markaziga qoʻyiladi */
-  viewInset = { left: 0, right: 0 };
+  viewInset: { left: number; right: number; top?: number; bottom?: number } = { left: 0, right: 0 };
+  /** 23.12 (telefon va planshet): nuqtalarni [x, y, balandlik] ekranning ochiq qismiga (viewInset dan tashqari) sigʻdirish, joriy burchakda.
+   *  Faqat Reja va Akso (ortogonal kamera). ms > 0 — silliq; qoʻl tegsa toʻxtaydi. Qaytaradi: ekran yarim balandligi, m */
+  sigdir(pts: [number, number, number][], ms = 0, chet = 0.06): number {
+    if (this.cam !== this.ortho || !pts.length) return 0;
+    const W = this.host.clientWidth || 1, H = this.host.clientHeight || 1, I = this.viewInset, t = I.top ?? 0, b = I.bottom ?? 0;
+    const fwd = new THREE.Vector3(); this.ortho.getWorldDirection(fwd);
+    const R = new THREE.Vector3().crossVectors(fwd, this.ortho.up).normalize(), U = new THREE.Vector3().crossVectors(R, fwd).normalize(), T0 = this.ctl.target;
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; const q = new THREE.Vector3();
+    for (const p of pts) { q.set(p[0], p[2], -p[1]).sub(T0); const u = q.dot(R), v = q.dot(U); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    const fw = Math.max(80, W - I.left - I.right) * (1 - 2 * chet), fh = Math.max(80, H - t - b) * (1 - 2 * chet);
+    const wpp = Math.max((u1 - u0) / fw, (v1 - v0) / fh, 0.02), half = Math.max(12, wpp * H / 2), k = 2 * half / H;
+    this.surKamera(R.multiplyScalar((u0 + u1) / 2 - (I.left - I.right) / 2 * k).add(U.multiplyScalar((v0 + v1) / 2 - (b - t) / 2 * k)), half, ms);
+    return half;
+  }
+  /** Kamerani d ga surish va yarim balandlikni half ga keltirish (ortogonal) */
+  surKamera(d: THREE.Vector3, half: number, ms = 0): void {
+    const n = ++this.surN, z0 = this.ctl.target.clone(), c0 = this.ortho.position.clone(), h0 = ((this.ortho.userData.s as number) || 200) / (this.ortho.zoom || 1);
+    const qoy = (e: number): void => {
+      this.ctl.target.copy(z0).addScaledVector(d, e); this.ortho.position.copy(c0).addScaledVector(d, e);
+      this.ortho.userData.s = h0 * Math.pow(half / h0, e); this.ortho.zoom = 1; this.capOrtho();
+      const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1, s = this.ortho.userData.s as number;
+      Object.assign(this.ortho, { left: -s * w / h, right: s * w / h, top: s, bottom: -s }); this.ortho.updateProjectionMatrix(); this.ctl.update(); this.invalidate(false); this.onView?.();
+    };
+    if (ms <= 0) { qoy(1); return; }
+    this.renderer.domElement.addEventListener('pointerdown', () => { if (n === this.surN) this.surN++; }, { once: true, capture: true });
+    let t0 = 0; const kadr = (t: number): void => { if (n !== this.surN) return; t0 ||= t; const x = Math.min(1, (t - t0) / ms); qoy(x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2); if (x < 1) requestAnimationFrame(kadr); }; requestAnimationFrame(kadr);
+  }
+  /** Tasvirni ekranda px ga tepaga surish (varaq koʻtarilganda ochiq qism markazi joyida qoladi) */
+  surEkranda(px: number): void {
+    if (this.cam !== this.ortho) return; const f = new THREE.Vector3(); this.ortho.getWorldDirection(f); const U = new THREE.Vector3().crossVectors(new THREE.Vector3().crossVectors(f, this.ortho.up).normalize(), f).normalize(), half = ((this.ortho.userData.s as number) || 200) / (this.ortho.zoom || 1);
+    this.surKamera(U.multiplyScalar(-px * 2 * half / (this.host.clientHeight || 1)), half);
+  }
+  /** Yer boʻylab dx, dy metrga surish */
+  surYer(dx: number, dy: number, half: number, ms = 0): void { this.surKamera(new THREE.Vector3(dx, 0, -dy), half, ms); }
+  /** Ochiq qism markazidagi yer nuqtasi va ekran yarim balandligi (ortogonal) */
+  ochiqMarkaz(): { p: XY; half: number } | null {
+    if (this.cam !== this.ortho) return null;
+    const r = this.renderer.domElement.getBoundingClientRect(), I = this.viewInset, x = r.left + I.left + (r.width - I.left - I.right) / 2, y = r.top + (I.top ?? 0) + (r.height - (I.top ?? 0) - (I.bottom ?? 0)) / 2;
+    const p = this.pick(x, y); return p ? { p, half: ((this.ortho.userData.s as number) || 200) / (this.ortho.zoom || 1) } : null;
+  }
   private frameAt(cx: number, cy: number, size: number): void {
     const t = new THREE.Vector3(cx, this.H(cx, cy), -cy), dist = size * 1.6;
     this.ctl.target.copy(t);

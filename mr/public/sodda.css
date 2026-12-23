@@ -261,7 +261,7 @@ html.sodda .gx.sh .gx-kinds .tile{min-height:44px;justify-content:center;padding
 }
 /* ——— ochilish sahifalari («Loyihalar»): chapda nom, bitta tugma va loyihalar; oʻngda bosh sahifadagi jonli chizma ———
    .pw — Koʻchasoz, Joyshunos, Bogʻshunos, Render, Chizmadon · .bkp — Binokor · #dkWin — Dizayn-kod · .home2 — hamma loyihalar.
-   Desktop boshlash ekrani (#launcher, .dl-main.home2) — egasi tanlagan alohida maket, unga tegilmaydi: shuning uchun :where(.home) */
+   Desktop boshlash ekrani (#launcher, .dl-main.home2) — alohida maket, shu koʻrinishdagi uslubi src/ui/launcher.ts da: shuning uchun :where(.home) */
 html.sodda :is(.pw,.bkp),html.sodda body:has(.home2:where(.home)){background-color:var(--bg);background-image:none}
 html.sodda :is(.pw-in,.bkp-in,.home.home2),html.sodda #dkWin .dkw-in{box-sizing:border-box;max-width:none;width:54%;min-height:100%;margin:0;padding:0 56px 48px;display:flex;flex-direction:column;gap:0}
 html.sodda #dkWin{padding-top:var(--sd-h)}html.sodda .home.home2{min-height:100vh}

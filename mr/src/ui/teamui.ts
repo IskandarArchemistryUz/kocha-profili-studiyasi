@@ -34,7 +34,7 @@ export interface TeamHost {
   changed?(): void;
 }
 export type TeamTab = 'c' | 'u' | 'q' | 'f';
-export interface TeamPanel { open(tab?: TeamTab): void; close(): void; readonly isOpen: boolean; dispose(): void; /** 18.12: bildirishnomadan — mavzuni ochib, nuqtaga */ focus(cid: number): void }
+export interface TeamPanel { open(tab?: TeamTab): void; close(): void; readonly isOpen: boolean; dispose(): void; /** 18.12: bildirishnomadan — mavzuni ochib, nuqtaga */ focus(cid: number): void; /** 23.12: planshetda qalam bilan aylantirilgan joyga yangi izoh */ yangi(p: XY): void }
 /** qadam biriktirishining kodi (dahalar bilan bitta jadvalda; daha kodi «D-…» — toʻqnashmaydi) */
 export const STEP_UNIT = (id: string): string => `q/${id}`;
 const isStepUnit = (u: string): boolean => u.startsWith('q/');
@@ -437,6 +437,10 @@ export function teamPanel(h: TeamHost): TeamPanel {
       box.remove(); box = null; pins?.remove(); pins = null; pinEls.clear(); draft = null;
     },
     dispose() { api.close(); },
+    yangi(p) {
+      const u = unitAt(units(), p); draft = { x: p[0], y: p[1], ...(u ? { unit: u.code } : {}) }; if (placing) setPlacing(false);
+      api.open('c'); (body?.querySelector('#tmNewText') as HTMLTextAreaElement | null)?.focus();
+    },
     focus(cid) {
       if (comments.some(c => c.cid === cid)) { active = cid; tab = 'c'; } else focusCid = cid;
       api.open('c');

@@ -1,6 +1,8 @@
 /**
  * Desktop boshlash ekrani — Gemini «C · Ishdan boshlash» maketi (egasi tanlagan, 19.12.2026; 22.12 «oldin bunday kelishmagan edik» → maketga keltirildi).
- * Chapda: Loyihalarim, Namuna loyiha va 6 desktop xizmati; oʻrtada: «Bugun nima qilasiz?» (4 vazifa kartasi, «Yana»), qidiruv, «Fayldan ochish» va «Oxirgi loyihalar».
+ * Chapda: Loyihalarim, Namuna loyiha va desktop xizmatlari; oʻrtada: «Bugun nima qilasiz?» (4 vazifa kartasi, «Yana»), qidiruv, «Fayldan ochish» va «Oxirgi loyihalar».
+ * 23.12 (egasi: «desktop versiyani ham bir xil uslubga olib kelish kerak»): saytning umumiy koʻrinishida — tekis fon, yirik sarlavha, kartada jonli chizma
+ * (js/xizmat.js, bosh sahifadagi bilan bitta), izohsiz; xizmatlar 7 ta: Binokor qoʻshildi, Dizayn-kod va Yershunos yoʻq.
  * Faqat desktopda (ui/desktop.ts). Saytdagi «Loyihalarim» sahifasi oʻzgarmaydi.
  * main.ts dagi home() odatdagi sahifani chizadi, bu funksiya esa uning tayyor qismlarini (kartalar, hisob, fayl tugmasi, «Yangi loyiha» amallari) shu tartibga koʻchiradi —
  * shuning uchun loyiha kartalari, oʻchirish, bulut va yangi loyiha mantigʻi ikki joyda takrorlanmaydi.
@@ -9,11 +11,12 @@
 import { h } from './dom';
 import { tr, tf } from '../i18n';
 import { logoSvg } from './logo';
-import { ishlarEl } from './ishlar';
+import { ishlarEl, jonliChizma } from './ishlar';
+import { openSvc } from './desktop';
 
-const SIDE: [k: string, name: string, c: string, own: boolean][] = [
-  ['mr', 'Master reja', 'var(--ink)', false], ['ks', 'Koʻchasoz', '#4c5bd4', true], ['joy', 'Joyshunos', '#c0643a', true],
-  ['bg', 'Bogʻshunos', '#4f8a3a', true], ['chz', 'Chizmadon', '#8b4a9c', false], ['ren', 'Render', '#c08a1e', true],
+const SIDE: [k: string, name: string, own: boolean][] = [
+  ['mr', 'Master reja', false], ['ks', 'Koʻchasoz', true], ['joy', 'Joyshunos', true], ['bg', 'Bogʻshunos', true],
+  ['bin', 'Binokor', true], ['chz', 'Chizmadon', false], ['ren', 'Render', true],
 ];
 const RECENT = 4;
 let showAll = false;
@@ -21,34 +24,48 @@ let q = '';
 
 const CSS = `
 body:has(#launcher){background-image:none}
-#launcher{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
-#launcher .dl-side{position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:18px 12px;border-right:1px solid var(--line);background:var(--surface,#fff)}
-#launcher .dl-logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;padding:4px 10px 16px;color:var(--ink)}
-#launcher .dl-nav{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;padding:9px 12px;border-radius:10px;font-size:14px;color:var(--ink);text-decoration:none}
-#launcher .dl-nav[aria-current]{background:var(--bg);border:1px solid var(--line);font-weight:600}
+#launcher{--dl-l:var(--sd-l,var(--line));display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh;background:var(--bg)}
+#launcher .dl-side{position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:14px 12px;border-right:1px solid var(--dl-l)}
+#launcher .dl-logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:-.01em;padding:4px 10px 18px;color:var(--ink)}
+#launcher .dl-nav{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-size:14px;white-space:nowrap;color:var(--ink);transition:background .15s}
+#launcher .dl-nav[aria-current]{font-weight:600}
 #launcher .dl-nav:hover{background:var(--fill)}
-#launcher .dl-lbl{font:500 11px/1 var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:20px 12px 8px}
-#launcher .dl-svc i{margin-right:10px}
-#launcher .dl-svc span{margin-left:auto;font-size:11px;color:var(--ink-3)}
+#launcher .dl-nav:active{background:var(--fill-2,var(--fill))}
+#launcher .dl-nav:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#launcher .dl-svcs{display:flex;flex-direction:column;gap:2px;margin-top:14px;padding-top:14px;border-top:1px solid var(--dl-l)}
+#launcher .dl-svc i{transition:transform .25s var(--spring,ease)}
+#launcher .dl-svc:hover i{transform:scale(1.18)}
+#launcher .dl-svc span{margin-left:auto;font-size:12px;color:var(--muted);opacity:0;transform:translate(-4px,4px);transition:.2s}
+#launcher .dl-svc:is(:hover,:focus-visible) span{opacity:1;transform:none}
 #launcher .dl-sp{flex:1}
-#launcher .dl-acct{border-top:1px solid var(--line);padding-top:12px;display:flex}
-#launcher .dl-main{padding:28px 32px 48px;background-color:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--ink) 13%,transparent) 1px,transparent 1.4px);background-size:22px 22px;min-width:0}
-#launcher .dl-head{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
-#launcher .dl-head>div{flex:1 1 420px}
-#launcher .dl-head h1{margin:0;font-size:30px;letter-spacing:-.02em}
-#launcher .dl-head p{margin:6px 0 0;color:var(--ink-2);font-size:14px}
-#launcher #projQ{width:220px}
+#launcher .dl-acct{display:flex}
+#launcher .dl-main{box-sizing:border-box;padding:14px 40px 48px;min-width:0;max-width:1680px}
+#launcher .dl-bar{display:flex;justify-content:flex-end;align-items:center;gap:8px;min-height:40px}
+#launcher .dl-bar .btn{height:40px;min-height:0;padding:0 14px;border-radius:12px;font-size:14px}
+#launcher #projQ{width:220px;height:40px;border-radius:12px;box-sizing:border-box}
+#launcher .dl-main h1{margin:clamp(12px,5vh,64px) 0 0;font-size:clamp(40px,4.6vw,72px);line-height:1;font-weight:700;letter-spacing:-.045em;text-wrap:balance}
 #launcher .ishlar-wrap>h2{display:none}
-#launcher #ishlar{margin-top:22px}
-#launcher .dl-sec{display:flex;align-items:baseline;justify-content:space-between;margin:30px 0 10px}
-#launcher .dl-sec h2{margin:0;font-size:16px}
-#launcher #dlAll{all:unset;cursor:pointer;font:500 12px/1 var(--mono,ui-monospace,monospace);color:var(--ink-2)}
-#launcher #dlAll:hover{color:var(--ink)}
-#launcher #cards{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media (max-width:1100px){#launcher #cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#launcher .dl-rest{margin-top:8px}
+#launcher #ishlar{margin-top:32px}
+#launcher .dl-sec{display:flex;align-items:baseline;justify-content:space-between;margin:clamp(28px,5vh,52px) 0 14px}
+#launcher .dl-sec h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+#launcher #dlAll{all:unset;cursor:pointer;font-size:13px;color:var(--muted)}
+#launcher #dlAll:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#launcher .dl-bosh{margin:0;font-size:14px;color:var(--muted)}
+#launcher .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px;margin-top:0}
+@media (max-width:1100px){#launcher .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#launcher .card,#launcher .card:hover{gap:3px;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;transform:none}
+#launcher .card>*:not(.thumb,.card-more){margin-left:0;margin-right:0;padding:0}
+#launcher :is(.card b,.card .svcbadge,.card .t-small,.dl-svc){line-height:1.35}
+#launcher .card .thumb{height:112px;margin:0 0 10px;border:0;border-radius:12px;overflow:hidden;background-color:transparent;background-image:none;box-shadow:0 0 0 1px var(--dl-l);transition:box-shadow .2s}
+#launcher .card:hover .thumb{box-shadow:0 0 0 1.5px var(--ink)}
+#launcher .card .card-more{right:6px;top:6px;border-radius:8px;box-shadow:none;opacity:0;transition:opacity .15s}
+#launcher .card:is(:hover,:focus-within,.more-on) .card-more{opacity:1}
+#launcher .dl-rest{margin-top:24px}
+#launcher.enter :is(h1,.ish,#ishlarYana,.dl-sec){animation:dl-kir .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 60ms)}
+@keyframes dl-kir{from{opacity:0;transform:translateY(16px)}}
+@media (prefers-reduced-motion:reduce){#launcher.enter *{animation:none!important}}
 `;
-let cssOn = false;
+let cssOn = false, kirdi = false;
 function css(): void { if (cssOn) return; cssOn = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
 
 /** Kartalarni qidiruv va «Hammasi» boʻyicha koʻrsatish: odatda faqat oxirgi 4 tasi */
@@ -83,26 +100,23 @@ export function desktopLauncher(root: HTMLElement): void {
   const newBtn = (k: string) => acts.get(k) ?? null;
 
   const side = h('aside', { class: 'dl-side', 'aria-label': tr('Xizmatlar') },
-    h('div', { class: 'dl-logo' }, logoSvg(18), 'Archemistry Lab'),
+    h('div', { class: 'dl-logo' }, logoSvg(20), 'Archemistry Lab'),
     h('button', { type: 'button', class: 'dl-nav', 'aria-current': 'page', onclick: () => { showAll = true; q = ''; search.value = ''; sync(); } }, tr('Loyihalarim')),
     h('a', { class: 'dl-nav', id: 'sampleP', href: '#/namuna' }, tr('Namuna loyiha')),
-    h('div', { class: 'dl-lbl' }, tf('Desktop xizmatlari (${n})', { n: SIDE.length })),
-    ...SIDE.map(([k, name, c, own]) => h('button', { type: 'button', class: 'dl-nav dl-svc', id: `newP-${k}`, 'data-svc': k, style: `--svc:${c}`,
-      title: own ? tr('Yangi loyiha — alohida oynada') : tr('Yangi loyiha'), onclick: () => newBtn(k)?.click() },
-      h('i', { class: 'bl' }), tr(name), own ? h('span', { 'aria-hidden': 'true' }, '↗') : '')),
+    h('div', { class: 'dl-svcs' }, ...SIDE.map(([k, name, own]) => h('button', { type: 'button', class: 'dl-nav dl-svc', id: `newP-${k}`, 'data-svc': k,
+      title: own ? tr('Yangi loyiha — alohida oynada') : tr('Yangi loyiha'), onclick: () => (k === 'bin' ? openSvc('bin', './binokor.html') : newBtn(k)?.click()) },
+      h('i', { class: 'bl' }), tr(name), own ? h('span', { 'aria-hidden': 'true' }, '↗') : ''))),
     h('div', { class: 'dl-sp' }),
     acct ? h('div', { class: 'dl-acct' }, acct) : '');
 
   const main = h('main', { class: 'dl-main home2' },   // home2: loyiha kartalarining sahifadagi uslubi
-    h('header', { class: 'dl-head' },
-      h('div', {}, h('h1', {}, tr('Bugun nima qilasiz?')),
-        h('p', {}, tr('Xizmat nomini yodlash shart emas: vazifani tanlang — kerakli xizmat toʻgʻri rejimda darhol ochiladi.'))),
-      search, openFile ?? '', file ?? ''),
+    h('header', { class: 'dl-bar' }, search, openFile ?? '', file ?? ''),
+    h('h1', {}, tr('Bugun nima qilasiz?')),
     ishlarEl(),
-    h('div', { class: 'dl-sec' }, h('h2', {}, tr('Oxirgi loyihalar')), allBtn),
-    grid ?? h('div', { class: 'empty', id: 'cards' }, h('span', {}, tr('Hali loyiha yoʻq. Yuqoridagi vazifalardan birini tanlang.'))),
+    h('div', { class: 'dl-sec', style: '--i:5' }, h('h2', {}, tr('Oxirgi loyihalar')), allBtn),
+    grid ?? h('p', { class: 'dl-bosh', id: 'cards' }, tr('Hali loyiha yoʻq. Yuqoridagi vazifalardan birini tanlang.')),
     restBox);
 
-  root.replaceChildren(h('div', { id: 'launcher' }, side, main));
-  sync();
+  root.replaceChildren(h('div', { id: 'launcher', class: kirdi ? null : 'enter' }, side, main));
+  kirdi = true; sync(); jonliChizma(main);
 }

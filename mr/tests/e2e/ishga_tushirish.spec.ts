@@ -25,10 +25,10 @@ test.describe('Desktop boshlash ekrani — «C · Ishdan boshlash» maketi', () 
     await asDesktop(page);
     await page.goto('./');
     await expect(page.locator('#launcher h1')).toHaveText('Bugun nima qilasiz?');
-    // chap panel: Loyihalarim, Namuna loyiha va 6 desktop xizmati
+    // chap panel: Loyihalarim, Namuna loyiha va 7 xizmat (23.12: Binokor ham; Dizayn-kod va Yershunos yoʻq)
     await expect(page.locator('#launcher .dl-side [aria-current=page]')).toHaveText('Loyihalarim');
     await expect(page.locator('#sampleP')).toBeVisible();
-    await expect(page.locator('.dl-side [data-svc]')).toHaveText(['Master reja', 'Koʻchasoz↗', 'Joyshunos↗', 'Bogʻshunos↗', 'Chizmadon', 'Render↗']);
+    await expect(page.locator('.dl-side [data-svc]')).toHaveText(['Master reja', 'Koʻchasoz↗', 'Joyshunos↗', 'Bogʻshunos↗', 'Binokor↗', 'Chizmadon', 'Render↗']);
     const cards = page.locator('#ishlar [data-ish]');
     await expect(cards).toHaveCount(4);
     await expect(page.locator('#ishlar [data-ish=feas]')).toContainText('Tezkor TIA');
@@ -36,7 +36,10 @@ test.describe('Desktop boshlash ekrani — «C · Ishdan boshlash» maketi', () 
     await expect(page.locator('#ishlar [data-ish=kesim]')).toContainText('Koʻcha kesimi');
     await expect(page.locator('#ishlar [data-ish=joy]')).toContainText('Joy pasporti');
     await expect(page.locator('#ishlar [data-ish=kesim] .svcbadge')).toContainText('Koʻchasoz');
-    await expect(page.locator('#ishlarYana [data-svc]')).toHaveText(['Bogʻshunos', 'Chizmadon', 'Render']);
+    await expect(page.locator('#ishlarYana [data-svc]')).toHaveText(['Bogʻshunos', 'Binokor', 'Chizmadon', 'Render']);
+    // 23.12: sayt bilan bir koʻrinish — izoh matni yoʻq, har kartada jonli chizma
+    await expect(cards.locator('.xk canvas')).toHaveCount(4);
+    await expect(page.locator('#launcher .ish-d, #launcher .dl-main p:not(#cards)')).toHaveCount(0);
     await expect(page.locator('#projQ')).toBeVisible();
     await expect(page.locator('#openFile')).toBeVisible();
     await expect(page.locator('.dl-sec h2')).toHaveText('Oxirgi loyihalar');
@@ -66,6 +69,13 @@ test.describe('Desktop boshlash ekrani — «C · Ishdan boshlash» maketi', () 
     const opened = await page.evaluate(() => (window as any).__opened as [string, string][]);
     expect(opened.at(-1)![1]).toBe('lab-bg');
     expect(opened.at(-1)![0]).toMatch(/bogshunos\.html\?p=/);
+  });
+
+  test('Binokor ham oʻz oynasida ochiladi', async ({ page }) => {
+    await offline(page); await asDesktop(page); await spyOpen(page);
+    await page.goto('./'); await page.click('.dl-side [data-svc=bin]');
+    const opened = await page.evaluate(() => (window as any).__opened as [string, string][]);
+    expect(opened.at(-1)).toEqual([expect.stringMatching(/binokor\.html/), 'lab-bin']);
   });
 
   test('Saytda «Loyihalarim» oʻzgarmagan (Dizayn-kod yashirin); desktopda Dizayn-kod va Yershunos yoʻq', async ({ page }) => {

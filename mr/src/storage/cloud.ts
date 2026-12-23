@@ -117,6 +117,17 @@ export async function download(id: string, version?: number): Promise<Project> {
   return p;
 }
 
+/** Eski versiyani faqat koʻrish uchun olish (telefon: ikki versiya farqi). Brauzerdagi nusxaga hech narsa yozilmaydi. */
+export async function versiyaOl(id: string, version: number): Promise<Project> {
+  const via = await getVia(id), g = await api<{ url: string }>(`${pathOf(id, via)}?version=${version}`);
+  let r: Response;
+  try { r = await fetchImpl(g.url); } catch { throw new CloudError('offline', tr('Internet yoʻq')); }
+  if (!r.ok) throw new CloudError('storage', tf('Bulut ombori javob bermadi (${s})', { s: r.status }), r.status);
+  const j = JSON.parse(await gunzip(await r.arrayBuffer()));
+  if (!j || j.kind !== FILE_KIND || !j.project) throw new CloudError('bad_file', tr('Bulutdagi fayl buzilgan'));
+  return { ...migrate(j.project), id };
+}
+
 /** Brauzerdagi loyihani bulutga koʻchirish (tanlab). Brauzerdagi nusxa oʻchirilmaydi. */
 export async function moveToCloud(id: string): Promise<CloudItem> {
   const doc = await getProject(id);
