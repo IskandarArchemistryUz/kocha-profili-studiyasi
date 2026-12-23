@@ -560,7 +560,9 @@ html.sodda :is(.app,.pop,.gx) :is(.how,.gen-more)>summary::after{content:"";flex
 html.sodda :is(.app,.pop,.gx) :is(.how,.gen-more)>summary:hover::after,html.sodda .app :is(.acc-h:hover .acc-c,.frow:hover .chev){opacity:1}
 html.sodda :is(.app,.pop,.gx) :is(.how,.gen-more)[open]>summary::after{transform:rotate(180deg)}
 html.sodda .app .gen-more>summary>.t-small{margin-left:auto!important;font-weight:400;text-align:right}html.sodda .app .gen-more>summary:has(>.t-small:not(.sd-iz))::after,html.sodda.izohli .app .gen-more>summary:has(>.t-small)::after{margin-left:0}
-html.sodda :is(.app,.pop,.gx) :is(.how,.gen-more)>:not(summary){padding-left:0;padding-right:0}
+html.sodda :is(.app,.pop,.gx) :is(.how,.gen-more)>:not(summary,:where(.btn)){padding-left:0;padding-right:0}
+/* oynadagi oʻlchov birligi bilan maydon: son qirqilmaydi, birlik maydon ichida (qadam panelida ham shunday) */
+html.sodda .app .drawer .unit>.input{width:100%;max-width:none}html.sodda .app .drawer .unit>span{inset-block:0;display:flex;align-items:center;line-height:1}
 html.sodda .app .acc-c{color:inherit;opacity:.55;transform:rotate(90deg);transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .15s}html.sodda .app .acc-c.up{transform:rotate(270deg)}
 html.sodda .app .acc-c svg,html.sodda .app .frow .chev{width:16px;height:16px;stroke-width:1.8}html.sodda .app .frow .chev{stroke:currentColor;opacity:.55}
 .sd-yb>span{flex:0 0 auto;margin-left:auto}

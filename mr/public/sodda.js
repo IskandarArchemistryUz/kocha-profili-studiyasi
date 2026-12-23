@@ -35,12 +35,18 @@
   var DOIM = '.ks-dd-wrap+.t-foot,.sp-lead,.how,.pw-in>.lead,.pw-in>.note,.home>.t-small,.joy-fhint,.dkw-lead,.bkp-lead,.chk .src,.t-small.clamp,#info>label,[data-sd=dk] #card>.lead[style*="13px"],[data-sd=ys] #sub,.joy-place,.ch-lv>span,.ch-lvn,.menu-col .mi>span,.um-col .mi>span,.ap-sub,.kd-lead,.set-lead,.set-k>span,.esk-cap>span,.esk-note,.note.warn>b+div,#regLegend,.dkj .ah>p,.bg-3d-facts>em';
   /* tekshirib olinadigan joylar: gap boʻlsa — izoh, qiymat yoki holat boʻlsa — qoladi */
   var BALKI = '.t-small,.t-foot,.sub,.note,.bg-note,.kt-note,.norm,.opts,.src,.glabel>span,.gl-note,.mut,.mute,.hintbar,.hint,.sp-body>p,.body>p,[data-sd=ys] .k,.rs-card .tx>span';
-  var QOLSIN = '.warn,.bad,.err,.chip,.empty,.toast,.ctxbadge,[role=alert],[role=status],.num,.v,.price,.grow,.row,[data-izohsiz],[style*=danger]';
+  var QOLSIN = '.warn,.bad,.err,.chip,.empty,.toast,.ctxbadge,[role=alert],[role=status],.num,.v,.price,.grow,.row,[data-izohsiz],[style*=danger],[style*="--warn"]';
   var NORMA = /(ShNQ|QMQ|SanQvaN|SanPiN|KMK|Dizayn-kod|DK|GOST|ISO|EN) ?[\d(]|\d+[¹²³]?[-–]?(band|jadval|ilova)/i;
   var QIYMAT = /^[≥≤≈~+−–-]?\s?\d[\d\s  .,/–-]*\s?(%|m|m²|m³|ga|ta|km|soʻm|mln|mlrd|kishi|dona|tup|soat|yil)?(\s·.*)?$/;
   var BIRLIK = /\d\s?(%|m²|m³|m|ga|ta|km|soʻm|ming|mln|mlrd|kishi|dona|tup|soat|yil|oʻrin|seksiya|qavat|ball|joy)(?![a-zʻʼ‘’])/i;
   /* holat, yetishmovchilik va «avval shuni qiling» degan yozuvlar hech qachon yashirinmaydi */
-  var HOLAT = /(yuklanma|topilmadi|topilmagan|tanlanmagan|chizilmagan|hisoblanmagan|hisoblab boʻlmadi|toʻliq emas|yetmaydi|yetishmaydi|qolmaydi|xato|serverlari band|qayta urin|shu yerda (chiqadi|koʻrinadi|ochiladi)|…$)|^(avval|hali) /i;
+  var HOLAT = /(yuklanma|topilmadi|topilmagan|tanlanmagan|chizilmagan|hisoblanmagan|hisoblab boʻlmadi|toʻliq emas|yetmaydi|yetishmaydi|qolmaydi|tushmadi|moslanmagan|maʼlumoti? yoʻq(?! omil)|xato|serverlari band|qayta urin|shu yerda (chiqadi|koʻrinadi|ochiladi)|…$)|^(avval|hali) /i;
+  /* natija, holat va huquqiy ogohlantirish — ichida meʼyor raqami boʻlsa ham yashirilmaydi: «Loyiha oʻzgardi — natija eskirgan.», «Koʻchalar yoʻq. …», «Jami: qazish … m³», «… rasmiy koʻchirma emas» */
+  var NATIJA = new RegExp([
+    'eskirgan|olinmadi|hali (hisoblan|ulan)magan|ajratilmagan|qoʻyilmagan|tasi belgilanmagan|joysiz|(yuklan|hisoblan|tayyorlan)moqda|loyiha oʻzgar(di|gan) —|Koʻp qatlam yoqilgan|shu oʻlchamdan kichik',
+    '(tashqarida|eng maqbul burchak|talabga mos\\.?|:)$', '^(?!.* talab yoʻq)[^.:;—]{0,60} yoʻq(\\.|:| —|$)', 'rasmiy koʻchirma emas|baholovchi xulosasi emas|ODbL', '\\+\\d+ tanga', '^(?=.{0,90}$).*≈ ?[≤>]? ?\\d',
+    '^(Jami: |Relyef s.yomkadan: |Shundan .*\\d|Tomda \\d|Nusxa: |Namuna binoni bosing|Bulutda: \\d|Uchastka: \\d|A dan B gacha|Grunt yupqa|Gʻarbga \\(|Koʻcha(ning \\d| otmetkasi| chetida )|Sirt nishabi ayrim|Bu loyiha DBN|\\+\\d+ qoʻshiladi|\\d+ ta boʻsh loyiha|\\d+ material →|\\d[\\d\\s]* kishi \\()'
+  ].join('|'), 'i');
   /* qisqa, lekin faqat tushuntirish */
   var SHOVQIN = { 'vertikallar tik': 1, 'oq relyef, OSM qatlamlari': 1, 'butun xarita': 1 };
   function matn(e, b) { var t = e.textContent || ''; if (b) [].forEach.call(e.querySelectorAll('.sd-b'), function (x) { t = t.replace(x.textContent, ' '); }); return t.replace(/\s+/g, ' ').trim(); }
@@ -53,15 +59,20 @@
   var MAKET = '#launcher';
   /* Yershunos panellarida .k — ostidagi son, roʻyxat yoki rang shkalasining nomi: u yashirilsa, «1 088 km²» nimaligi bilinmaydi. Nuqta bilan tugagan gap — izoh */
   function sonNomi(e, t) { var n = e.matches('[data-sd=ys] .k') && !/\.$/.test(t) && e.nextElementSibling; return !!n && !n.matches('.k,.lbl-r,.row,.seg,button,form,input,select'); }
+  /* boshqaruvning nomi: yonida tugmacha (switch), tanlov yoki maydon turadi — uzun boʻlsa ham izoh emas. «… — …» va nuqta bilan tugagan gap — izoh */
+  function yorliqmi(e, t) {
+    var n = e.nextElementSibling; if (!n) return false; if (n.matches('[role=switch],.switch') || e.matches('label.field>:first-child')) return true;
+    return n.matches('.seg,.unit,input,select') && !/\.$| — /.test(t);
+  }
   function izohmi(e) {
     if (e.closest(MAKET)) return false;
     if (e.querySelector('button,input,select,textarea')) return false;   /* ichida boshqaruv bor — funksiya yashirilmaydi */
-    if (e.matches(DOIM)) return !e.matches('.warn,.bad,.err');
+    if (e.matches(DOIM)) return !e.matches('.warn,.bad,.err') && !(e.matches('.esk-note') && /^Eskizlar \d/.test(oz(e)));   /* eskiz soni toʻlganda sababi koʻrinadi */
     if (e.matches(QOLSIN) || e.closest('.toast,.empty,.rnote,[role=alert],table,.kpi,.kpibar,.sheet,.tip-card,.menu,.legend,.glegend')) return false;
     if (e.querySelector('a[href],canvas,img,.chip,svg:not(.ic)')) return false;
     if ([].some.call(e.querySelectorAll('b,strong,.num'), function (b) { return /\d/.test(b.textContent); })) return false; /* ajratilgan son — qiymat */
     var t = oz(e), n = t ? t.split(' ').length : 0; if (e.id === 'hint') return /^Element yoki/.test(t);
-    if (sonNomi(e, t)) return false;
+    if (sonNomi(e, t) || yorliqmi(e, t) || NATIJA.test(t)) return false;
     if (/^Hech narsa tanlanmagan — butun/.test(t)) return true;
     if (HOLAT.test(t) && !NORMA.test(t)) return false;
     if (/^\d+[–-]\d+$/.test(t) && e.matches('.k .sub')) return true;   /* son oraligʻi: tugmaning oʻzi chegaralaydi */
