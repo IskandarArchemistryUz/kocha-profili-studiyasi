@@ -111,7 +111,9 @@ details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;g
 details>summary::-webkit-details-marker{display:none}
 details>summary::before{content:'';width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .25s var(--ease);margin:0 3px 0 1px;flex:none}
 details[open]>summary::before{transform:rotate(45deg)}
-details[open]>:not(summary){animation:accIn .3s var(--ease)}
+details[open]:not(.ochiq-edi)>:not(summary){animation:accIn .3s var(--ease)}
+/* panel qayta chizilganda oʻrinni editor.ts (panelJoyQoy) qoʻyadi — brauzer oʻzi surmasin */
+.panel .body{overflow-anchor:none}
 .chips .cg{font:600 11px var(--sans);text-transform:none;letter-spacing:0}
 
 /* tanlash kartalari: tipologiya, variantlar, materiallar, koʻrinishlar */
@@ -288,7 +290,7 @@ button.frow:hover{background:var(--grouped)}
 .btools .rb{width:38px;height:38px;border-radius:var(--r-pill)}
 .btools .sepv{width:.5px;height:22px;background:var(--hairline);margin:0 4px}
 .btools .rb.danger{color:var(--bad)}
-.btools .chip{height:24px}
+.btools .chip{height:24px;min-width:48px;justify-content:center}
 /* matn yonidagi ikonka (bitta til: 24 × 24, 1,75) */
 svg.ic,.btn>svg,.dd>svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
 .list .it button svg,.dhead .ib svg,#albClose svg,.osmbox .btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}

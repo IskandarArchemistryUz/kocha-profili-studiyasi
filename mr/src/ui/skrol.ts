@@ -26,7 +26,8 @@ export class PanelSkrol {
     for (const t of ['pointerdown', 'keydown']) panel.addEventListener(t, esla, { capture: true, passive: true });
   }
   private top(nom: string | null, n: number): HTMLElement | undefined { return nom == null ? undefined : [...this.panel.querySelectorAll<HTMLElement>(`.body :is(${BOSH})`)].filter(x => nomi(x) === nom)[n]; }
-  private joy(b: Element, e: Element): number { return e.getBoundingClientRect().top - b.getBoundingClientRect().top; }
+  /** boshqaruv oʻrtasining joyi: bosilgan tugma bir lahza kichrayadi (harakat.js), usti 1–2 px pastga tushadi, oʻrtasi esa joyida */
+  private joy(b: Element, e: Element): number { const r = e.getBoundingClientRect(); return r.top + r.height / 2 - b.getBoundingClientRect().top; }
 
   /** Qayta chizishdan oldin. `eski` — paneldagi hozirgi mazmunning kaliti, `key` — chiziladigani: boshqa boʻlsa, tepadan boshlanadi */
   oldin(eski: string, key: string): void {
@@ -36,8 +37,18 @@ export class PanelSkrol {
     const o = this.oxirgi, e = o && this.top(o.nom, o.n), off = e?.offsetParent ? this.joy(b, e) : NaN;
     this.m = { key, top: b.scrollTop, nom: off > -1 && off < b.clientHeight ? o!.nom : null, n: o?.n ?? 0, off };
   }
-  /** Yangi mazmun joylangach */
+  /** Yangi mazmun joylangach. Izohlar yangi DOM da avval koʻrinib, keyin yashiriladi (public/sodda.js, MutationObserver),
+      shuning uchun joy shundan keyin, mikrotaskda yana bir marta qoʻyiladi — aks holda har bosishda izohlar balandligicha siljirdi */
   keyin(): void {
+    this.qoy(); const b = this.panel.querySelector('.body'), m = this.m; if (!b || !m) return;
+    queueMicrotask(() => {
+      if (this.m !== m || this.panel.querySelector('.body') !== b) return;
+      const oxiri = b.scrollTop + b.clientHeight >= b.scrollHeight - 1;   // izohlar yashirilib, mazmun qisqarsa brauzer oʻzi kesadi
+      if (Math.abs(b.scrollTop - this.qoydik) >= 1 && !oxiri) return;   // chaqirgan kod panelni oʻzi aylantirdi (masalan, profil roʻyxati)
+      this.qoy();
+    });
+  }
+  private qoy(): void {
     const b = this.panel.querySelector('.body'), m = this.m; if (!b || !m) return;
     b.scrollTop = m.top;
     // tepada turgan panel tepada qoladi: siljitish faqat aylantirilgan panelda

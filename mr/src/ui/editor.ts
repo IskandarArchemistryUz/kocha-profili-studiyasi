@@ -449,7 +449,9 @@ export class Editor {
     this.bindScene(); this.bindKeys();
     this.scene.onZoomOutLimit = () => { if (!this.telmi && !this.world.open && !document.querySelector('.gx')) void this.openWorld(); };
     { let raf = 0; const oyna = (): void => { if (raf || this.step.id !== 'kocha') return; raf = requestAnimationFrame(() => { raf = 0; this.lentaSync(); this.tugunSync(); }); }; window.addEventListener('resize', oyna); this.off.push(() => window.removeEventListener('resize', oyna)); }
-    { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (this.el.scene.querySelector('.btools')) this.syncBTools(); this.followBase(); this.careaFollow(); this.telefon?.kuzat(); this.planshet?.kuzat(); this.lenta?.kuzat(); this.tugun?.kuzat(); this.kontur?.yangila(); this.quti?.kuzat(); this.ishora?.kuzat(); }); }; }
+    // bino asboblari kameraga emas, atrofidagi qatorlarga bogʻlangan: oyna, panel yoki koʻrsatkichlar oʻlchami oʻzgarsa — joyi yangilanadi
+    if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => this.joyBTools()); for (const q of [this.el.scene, this.el.panel, ...['.tb', '.kpibar'].map(x => this.root.querySelector(x))]) if (q) ro.observe(q); this.off.push(() => ro.disconnect()); }
+    { let raf = 0; this.scene.onView = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; this.followBase(); this.careaFollow(); this.telefon?.kuzat(); this.planshet?.kuzat(); this.lenta?.kuzat(); this.tugun?.kuzat(); this.kontur?.yangila(); this.quti?.kuzat(); this.ishora?.kuzat(); }); }; }
     this.renderAll(); this.recompute();
     this.consumeKs();   // 05.12: Koʻchasozda (loyiha ichidan) tahrirlangan koʻcha profillari
     // 18.12 (jamoa 1-bosqich): bildirishnomadan kelgan boʻlsa — mavzu; buyurtmachi havolasi (review) — izoh paneli darhol ochiq
@@ -1730,12 +1732,12 @@ export class Editor {
     this.syncBTools();
   }
 
-  /** Sahnadagi bino asboblari (dizayn «Hajm A»): siljitish, burish, nusxa, oʻchirish va qavatlar — bino tepasida */
+  /** Sahnadagi bino asboblari (dizayn «Hajm A»): siljitish, burish, nusxa, oʻchirish va qavatlar — sahna pastida, doimiy joyda */
   private syncBTools(): void {
     const doc = this.store.doc, b = this.sel ? doc.buildings.find(x => x.id === this.sel) : null, host = this.el.scene;
     let el = host.querySelector<HTMLDivElement>('.btools');
     if (!b || !this.inspOn() || this.tool) { el?.remove(); return; }
-    const fr = frame(doc.origin), r = b.footprint.map(fr.toLocal), c = centroid(r);
+    const fr = frame(doc.origin), r = b.footprint.map(fr.toLocal);
     const upd = (patch: Partial<Omit<typeof b, 'id'>>, key?: string) => this.run(() => this.store.dispatch({ type: 'updateBuilding', id: b.id, patch }, key));
     // tugma bosilgan paytdagi joriy oyoq izi (asboblar paneli qayta yaratilmaydi — eski nusxa ishlatilmasin)
     const live = (): { fr: ReturnType<typeof frame>; r: XY[]; c: XY } | null => { const d = this.store.doc, x = d.buildings.find(q => q.id === b.id); if (!x) return null; const f2 = frame(d.origin), r2 = x.footprint.map(f2.toLocal); return { fr: f2, r: r2, c: centroid(r2) }; };
@@ -1761,18 +1763,18 @@ export class Editor {
         ib('Nusxa (yoniga)', 'M8 8h11v11H8zM5 15V5h10', dup, 'iDup'), ib('Oʻchirish', 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', () => this.store.dispatch({ type: 'removeBuilding', id: b.id }), 'iDel', 'danger')) as HTMLDivElement;
       host.append(el);
     }
-    // panel bino va uning tutqichlari (burchaklar, qavat tutqichi) ustiga tushmasin: ekrandagi eng yuqori nuqtadan 58 px tepada
-    const g0 = Math.min(...r.map(p => this.scene.H(p[0], p[1]))), LV = bLevels(doc.settings, b), base = g0 + LV.z0, top = g0 + LV.top + 2.5, hr = host.getBoundingClientRect();
-    const pts = [...r.map(p => this.scene.toScreen(p[0], p[1], base)), ...r.map(p => this.scene.toScreen(p[0], p[1], top)), this.scene.toScreen(c[0], c[1], top)];
-    const minY = Math.min(...pts.map(p => p.y)), cx = this.scene.toScreen(c[0], c[1], top).x;
-    // tepada joy boʻlmasa (bino ekran tepasida) — panel bino ostiga: qavat tutqichi va burchaklar ustiga tushmasin.
-    // Bino ekrandan pastga chiqib ketsa (yaqin masshtab) panel pastki qatorlar (asboblar, koʻrsatkichlar) ostida qolmaydi: ularning ustida turadi
+    this.joyBTools();
+  }
+  /** Bino asboblarining joyi doimiy: pastki qatorlar (asboblar, koʻrsatkichlar) ustida, sahnaning ochiq qismi oʻrtasida. Bino va kameraga bogʻlanmaydi:
+      avval bino ortidan yurardi — tugma bosilganda yoki sahna surilganda sichqoncha ostidan siljib ketardi (egasi, 23.12) */
+  private joyBTools(): void {
+    const host = this.el.scene, el = host.querySelector<HTMLDivElement>('.btools'); if (!el) return;
+    const hr = host.getBoundingClientRect(), pr = this.el.panel.getBoundingClientRect();
     const bars = ['.tb', '.kpibar'].map(q => document.querySelector<HTMLElement>(q)).filter((x): x is HTMLElement => !!x && x.getClientRects().length > 0);
-    const lowest = Math.max(64, Math.min(hr.height - 60, ...bars.map(x => x.getBoundingClientRect().top - hr.top - 56)));
-    const maxY = Math.max(...pts.map(p => p.y)), above = minY - hr.top - 58, ty = Math.min(lowest, above >= 64 ? above : Math.max(64, maxY - hr.top + 14));
-    // chap panel ochiq boʻlsa — asboblar paneli uning ostida qolmasin (1024 px da ham)
-    const pr = this.el.panel.getBoundingClientRect(), half = el.offsetWidth / 2 + 8, lo = Math.max(half, pr.width && pr.right > hr.left ? pr.right - hr.left + half : half), hi = Math.max(lo, hr.width - half);
-    Object.assign(el.style, { left: `${Math.max(lo, Math.min(hi, cx - hr.left))}px`, top: `${ty}px` });
+    const ty = Math.max(64, Math.min(hr.height - 60, ...bars.map(x => x.getBoundingClientRect().top - hr.top - 56)));
+    // chap panel ochiq boʻlsa — sahnaning undan oʻngdagi qismi (1024 px da ham panel ostida qolmaydi)
+    const x0 = pr.width && pr.right > hr.left && pr.left <= hr.left + hr.width / 2 ? pr.right - hr.left : 0, half = el.offsetWidth / 2 + 8;
+    Object.assign(el.style, { left: `${Math.max(x0 + half, (x0 + hr.width) / 2)}px`, top: `${ty}px` });
   }
 
   /** parsellar qadamida buziladiganlar foydalanuvchi tanloviga koʻra, keyingi qadamlarda — yashirin */
@@ -7425,8 +7427,8 @@ export class Editor {
   private keepDetails(root: HTMLElement): void {
     // 23.12: id siz boʻlimlar ham — oʻzgarishdan keyin yopilib qolib, panelni yuqoriga siljitardi
     detKalit(root).forEach((id, d) => {
-      const k = d.id ? id : `${this.step.id}|${id}`; if (this.openDet.has(k)) d.open = true;
-      d.addEventListener('toggle', () => { if (d.open) this.openDet.add(k); else this.openDet.delete(k); });
+      const k = d.id ? id : `${this.step.id}|${id}`; if (this.openDet.has(k)) { d.open = true; d.classList.add('ochiq-edi'); }   // avvaldan ochiq boʻlim qayta chizilganda ochilish animatsiyasi takrorlanmaydi (panel miltillardi)
+      d.addEventListener('toggle', () => { if (d.open) this.openDet.add(k); else { this.openDet.delete(k); d.classList.remove('ochiq-edi'); } });
     });
   }
   /** 07.12 (qobiq 1b, I3): panel va qadamlar ustunini yigʻish / ochish (Tab, sarlavhadagi tugma, qadam chipi) */

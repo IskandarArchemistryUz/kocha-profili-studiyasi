@@ -248,7 +248,7 @@
       });
     })();
   }, true);
-  D.addEventListener('toggle', function (e) { if (off() || !e.target.open || e.target.tagName !== 'DETAILS') return; var q = [].slice.call(e.target.children, 1), ich = q.length === 1 && q[0].children.length > 1 ? [].slice.call(q[0].children) : q; kaskad(ich.slice(0, 14)); }, true);
+  D.addEventListener('toggle', function (e) { if (off() || !e.target.open || e.target.tagName !== 'DETAILS' || e.target.classList.contains('ochiq-edi')) return;   /* panel qayta chizildi: boʻlim avval ham ochiq edi — kaskad takrorlanmaydi */ var q = [].slice.call(e.target.children, 1), ich = q.length === 1 && q[0].children.length > 1 ? [].slice.call(q[0].children) : q; kaskad(ich.slice(0, 14)); }, true);
 
   var st = D.createElement('style'); st.id = 'hx-uslub';
   st.textContent = '.hx-nur{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:2147483000}.hx-sil{position:absolute;z-index:-1;pointer-events:none;margin:0;padding:0;min-width:0;min-height:0;transform-origin:0 0}[data-hx-fon]{background-color:transparent!important;box-shadow:none!important}'
