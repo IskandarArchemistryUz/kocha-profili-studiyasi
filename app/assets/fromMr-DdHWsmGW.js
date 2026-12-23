@@ -1,0 +1,1 @@
+export{i as profileToKs}from"./fromMr-BkvHGV3J.js";

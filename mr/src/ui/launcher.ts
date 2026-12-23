@@ -3,7 +3,8 @@
  * Chapda: Loyihalarim, Namuna loyiha va desktop xizmatlari; oʻrtada: «Bugun nima qilasiz?» (4 vazifa kartasi, «Yana»), qidiruv, «Fayldan ochish» va «Oxirgi loyihalar».
  * 23.12 (egasi: «desktop versiyani ham bir xil uslubga olib kelish kerak»): saytning umumiy koʻrinishida — tekis fon, yirik sarlavha, kartada jonli chizma
  * (js/xizmat.js, bosh sahifadagi bilan bitta), izohsiz; xizmatlar 7 ta: Binokor qoʻshildi, Dizayn-kod va Yershunos yoʻq.
- * Faqat desktopda (ui/desktop.ts). Saytdagi «Loyihalarim» sahifasi oʻzgarmaydi.
+ * 23.12 (egasi: «unaqa scroll shart emas. Kirding, ishlading»): hammasi bitta ekranga sigʻadi — oʻlchamlar oyna balandligidan (vh), suriladigani faqat toʻliq roʻyxat.
+ * Faqat ilovada (ui/desktop.ts: qobiq yoki saytdan oʻrnatilgan oyna). Saytdagi «Loyihalarim» sahifasi oʻzgarmaydi.
  * main.ts dagi home() odatdagi sahifani chizadi, bu funksiya esa uning tayyor qismlarini (kartalar, hisob, fayl tugmasi, «Yangi loyiha» amallari) shu tartibga koʻchiradi —
  * shuning uchun loyiha kartalari, oʻchirish, bulut va yangi loyiha mantigʻi ikki joyda takrorlanmaydi.
  * Qabul testi: mr/tests/e2e/ishga_tushirish.spec.ts.
@@ -12,7 +13,7 @@ import { h } from './dom';
 import { tr, tf } from '../i18n';
 import { logoSvg } from './logo';
 import { ishlarEl, jonliChizma } from './ishlar';
-import { openSvc } from './desktop';
+import { isDesktop, openSvc } from './desktop';
 
 const SIDE: [k: string, name: string, own: boolean][] = [
   ['mr', 'Master reja', false], ['ks', 'Koʻchasoz', true], ['joy', 'Joyshunos', true], ['bg', 'Bogʻshunos', true],
@@ -24,8 +25,8 @@ let q = '';
 
 const CSS = `
 body:has(#launcher){background-image:none}
-#launcher{--dl-l:var(--sd-l,var(--line));display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh;background:var(--bg)}
-#launcher .dl-side{position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:14px 12px;border-right:1px solid var(--dl-l)}
+#launcher{--dl-l:var(--sd-l,var(--line));display:grid;grid-template-columns:216px minmax(0,1fr);height:100vh;overflow:hidden;background:var(--bg)}
+#launcher .dl-side{height:100vh;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:14px 12px;border-right:1px solid var(--dl-l)}
 #launcher .dl-logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:-.01em;padding:4px 10px 18px;color:var(--ink)}
 #launcher .dl-nav{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-size:14px;white-space:nowrap;color:var(--ink);transition:background .15s}
 #launcher .dl-nav[aria-current]{font-weight:600}
@@ -39,24 +40,28 @@ body:has(#launcher){background-image:none}
 #launcher .dl-svc:is(:hover,:focus-visible) span{opacity:1;transform:none}
 #launcher .dl-sp{flex:1}
 #launcher .dl-acct{display:flex}
-#launcher .dl-main{box-sizing:border-box;padding:14px 40px 48px;min-width:0;max-width:1680px}
+#launcher .dl-main{box-sizing:border-box;padding:14px 40px clamp(8px,2.4vh,40px);min-width:0;max-width:1680px;height:100vh;overflow-y:auto}
 #launcher .dl-bar{display:flex;justify-content:flex-end;align-items:center;gap:8px;min-height:40px}
 #launcher .dl-bar .btn{height:40px;min-height:0;padding:0 14px;border-radius:12px;font-size:14px}
 #launcher #projQ{width:220px;height:40px;border-radius:12px;box-sizing:border-box}
-#launcher .dl-main h1{margin:clamp(12px,5vh,64px) 0 0;font-size:clamp(40px,4.6vw,72px);line-height:1;font-weight:700;letter-spacing:-.045em;text-wrap:balance}
+#launcher .dl-main h1{margin:clamp(4px,3.4vh,60px) 0 0;font-size:clamp(30px,min(4.6vw,8.5vh),72px);line-height:1;font-weight:700;letter-spacing:-.045em;text-wrap:balance}
 #launcher .ishlar-wrap>h2{display:none}
-#launcher #ishlar{margin-top:32px}
-#launcher .dl-sec{display:flex;align-items:baseline;justify-content:space-between;margin:clamp(28px,5vh,52px) 0 14px}
+#launcher #ishlar{margin-top:clamp(14px,3.4vh,36px)}
+#launcher .ish .ish-ch{height:clamp(84px,20vh,230px)}
+#launcher .ish b{margin-top:clamp(6px,1.4vh,12px)}#launcher .ish .ish-t{margin-top:clamp(0px,.6vh,5px)}
+@media (max-height:719px){#launcher #ishlarYana{display:none}}
+#launcher .dl-sec{display:flex;align-items:baseline;justify-content:space-between;margin:clamp(12px,3.4vh,52px) 0 clamp(8px,1.6vh,14px)}
 #launcher .dl-sec h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
 #launcher #dlAll{all:unset;cursor:pointer;font-size:13px;color:var(--muted)}
 #launcher #dlAll:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 #launcher .dl-bosh{margin:0;font-size:14px;color:var(--muted)}
 #launcher .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px;margin-top:0}
-@media (max-width:1100px){#launcher .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){#launcher .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#launcher .card>:is(b,.t-small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #launcher .card,#launcher .card:hover{gap:3px;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;transform:none}
 #launcher .card>*:not(.thumb,.card-more){margin-left:0;margin-right:0;padding:0}
 #launcher :is(.card b,.card .svcbadge,.card .t-small,.dl-svc){line-height:1.35}
-#launcher .card .thumb{height:112px;margin:0 0 10px;border:0;border-radius:12px;overflow:hidden;background-color:transparent;background-image:none;box-shadow:0 0 0 1px var(--dl-l);transition:box-shadow .2s}
+#launcher .card .thumb{height:clamp(52px,13.5vh,170px);margin:0 0 clamp(5px,1.2vh,10px);border:0;border-radius:12px;overflow:hidden;background-color:transparent;background-image:none;box-shadow:0 0 0 1px var(--dl-l);transition:box-shadow .2s}
 #launcher .card:hover .thumb{box-shadow:0 0 0 1.5px var(--ink)}
 #launcher .card .card-more{right:6px;top:6px;border-radius:8px;box-shadow:none;opacity:0;transition:opacity .15s}
 #launcher .card:is(:hover,:focus-within,.more-on) .card-more{opacity:1}
@@ -104,8 +109,8 @@ export function desktopLauncher(root: HTMLElement): void {
     h('button', { type: 'button', class: 'dl-nav', 'aria-current': 'page', onclick: () => { showAll = true; q = ''; search.value = ''; sync(); } }, tr('Loyihalarim')),
     h('a', { class: 'dl-nav', id: 'sampleP', href: '#/namuna' }, tr('Namuna loyiha')),
     h('div', { class: 'dl-svcs' }, ...SIDE.map(([k, name, own]) => h('button', { type: 'button', class: 'dl-nav dl-svc', id: `newP-${k}`, 'data-svc': k,
-      title: own ? tr('Yangi loyiha — alohida oynada') : tr('Yangi loyiha'), onclick: () => (k === 'bin' ? openSvc('bin', './binokor.html') : newBtn(k)?.click()) },
-      h('i', { class: 'bl' }), tr(name), own ? h('span', { 'aria-hidden': 'true' }, '↗') : ''))),
+      title: own && isDesktop() ? tr('Yangi loyiha — alohida oynada') : tr('Yangi loyiha'), onclick: () => (k === 'bin' ? openSvc('bin', './binokor.html') : newBtn(k)?.click()) },
+      h('i', { class: 'bl' }), tr(name), own && isDesktop() ? h('span', { 'aria-hidden': 'true' }, '↗') : ''))),
     h('div', { class: 'dl-sp' }),
     acct ? h('div', { class: 'dl-acct' }, acct) : '');
 

@@ -47,7 +47,8 @@ test.describe('iPhone', () => {
   });
 });
 
-test('Oʻrnatilgan oynada tugma chiqmaydi', async ({ page }) => {
+// 23.12 (egasi: «boshidagi sahifada unaqa scroll shart emas. Kirding, ishlading»)
+test('Oʻrnatilgan oynada tanishtiruv sahifasi ochilmaydi: darhol ish oynasi', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: true }); }); await page.route(/fonts\.g|gc\.zgo/, r => r.abort());
-  await page.goto(URL0); await expect(page.locator('h1')).toBeVisible(); await expect(page.locator('#ornat')).toHaveCount(0);
+  await page.goto(URL0); await expect(page).toHaveURL(/\/app\/#\/$/); await expect(page.locator('.hero5')).toHaveCount(0);
 });
