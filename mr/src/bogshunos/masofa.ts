@@ -46,6 +46,10 @@ const toMP = (mp: MPoly) => mp.map(pg => pg.map(close)) as unknown as MultiPolyg
 export const mpArea = (mp: MPoly): number => { const a = (r: Ring) => { let s = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; s += p[0] * q[1] - q[0] * p[1]; } return Math.abs(s) / 2; }; return mp.reduce((t, pg) => t + a(pg[0]) - pg.slice(1).reduce((u, h) => u + a(h), 0), 0); };
 /** a dan b ayiriladi (b boʻsh boʻlsa — a oʻzi) */
 export function minus(a: MPoly, b: MPoly): MPoly { if (!a.length || !b.length) return a; try { return open(polygonClipping.difference(toMP(a), toMP(b))); } catch { return a; } }
+/** a ∩ b shakli */
+export function kesishma(a: MPoly, b: MPoly): MPoly { if (!a.length || !b.length) return []; try { return open(polygonClipping.intersection(toMP(a), toMP(b))); } catch { return a; } }
+/** koʻpburchaklar birlashmasi */
+export function birlashma(a: MPoly): MPoly { if (a.length < 2) return a; try { return open(polygonClipping.union(...(a.map(pg => toMP([pg])) as [MultiPolygon, ...MultiPolygon[]]))); } catch { return a; } }
 /** ustma-ust tushgan yuza, m² */
 export function overlap(a: MPoly, b: MPoly): number { if (!a.length || !b.length) return 0; try { return mpArea(open(polygonClipping.intersection(toMP(a), toMP(b)))); } catch { return 0; } }
 /**

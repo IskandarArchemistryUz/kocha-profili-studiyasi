@@ -44,7 +44,7 @@ body.bg-body{overflow:hidden;font-size:14px;line-height:1.45}
 @keyframes bgspin{to{transform:rotate(360deg)}}
 
 .bg-sheets{position:absolute;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-columns:240px 1fr;grid-template-rows:64px 1fr;gap:12px;padding:12px}
-.bg-sh-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:16px}.bg-sh-top .sp{flex:1}
+.bg-sh-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:16px}.bg-sh-top .sp{flex:1}.bg-sh-top .seg{width:auto;grid-auto-columns:auto}.bg-sh-top .seg button{padding:0 10px}
 .bg-sh-list{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
 .bg-sh-list button{display:flex;flex-direction:column;gap:4px;padding:6px;border:1.5px solid transparent;border-radius:10px;background:transparent;cursor:pointer;text-align:left;color:var(--ink);font-size:12px}
 .bg-sh-list button.on{border-color:var(--ink);background:var(--fill)}
