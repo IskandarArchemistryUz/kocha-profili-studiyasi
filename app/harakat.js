@@ -190,17 +190,23 @@
   function eski(el) { var g = el.parentElement; if (!g || el.matches(FAOL)) return null; var a = [].filter.call(g.children, function (e) { return e !== el && e.matches(FAOL) && e.matches(TUGMA); }); if (a.length !== 1) return null; var b = el.getBoundingClientRect(); return { el: el, g: g, r: a[0].getBoundingClientRect(), x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
   /* tugmaning oxirgi koʻrinishi: xizmatning oʻz CSS oʻtishi boshlangan boʻlsa ham, u tugagandagi rang olinadi */
   function yakun(b) { var bor1 = b.hasAttribute('style'), t = b.style.transition, c1, o; b.style.transition = 'none'; c1 = getComputedStyle(b); o = { backgroundColor: c1.backgroundColor, boxShadow: c1.boxShadow, borderRadius: c1.borderRadius }; b.style.transition = t; if (!bor1) b.removeAttribute('style'); return o; }
+  /* Siljish davomida tugmaning oʻz foni koʻrinmaydi. Buni backgroundColor animatsiyasi bilan qilib boʻlmaydi: Chrome 156 uni kompozitorga berayotganda sahifani qulatadi (trap int3, Yershunos, 23.12.2026) */
+  function fonsiz(b, ha) { var bor1 = b.hasAttribute('style'), t = b.style.transition; b.style.transition = 'none'; b.toggleAttribute('data-hx-fon', ha); void getComputedStyle(b).backgroundColor; b.style.transition = t; if (!bor1) b.removeAttribute('style'); }
+  /* guruhning oʻz position va isolation qiymati: oxirgi siljish tugagach qaytariladi (tez-tez bosilganda bir nechtasi ustma-ust yuradi) */
+  var guruh = new WeakMap();
+  function band(g) {
+    var o = guruh.get(g); if (!o) { guruh.set(g, o = { n: 0, p: g.style.position, i: g.style.isolation }); if (getComputedStyle(g).position === 'static') g.style.position = 'relative'; g.style.isolation = 'isolate'; }
+    o.n++; return function () { if (--o.n) return; g.style.position = o.p; g.style.isolation = o.i; guruh.delete(g); };
+  }
   /* true — tugadi (yoki kerak emas), false — tugma hali tanlanmagan, keyingi kadrda yana soʻraladi */
   function siljit(e) {
     var b = e.el.isConnected ? e.el : (D.elementFromPoint(e.x, e.y) || D.body).closest(TUGMA); if (!b) return true; if (!b.matches(FAOL)) return false;
     var g = b.parentElement, s = yakun(b), f = rangi(s.backgroundColor), r = b.getBoundingClientRect(), tag = !f || f[3] < .1 ? /^(rgba?\([^)]+\)|color\([^)]+\)) 0px -([\d.]+)px 0px 0px inset$/.exec(s.boxShadow) : null;
     if (!g || r.width < 4 || ((!f || f[3] < .1) && !tag)) return true; if (Math.abs(r.left - e.r.left) + Math.abs(r.top - e.r.top) < 4 || Math.abs(r.width * r.height - e.r.width * e.r.height) > 90000) return true;
-    var q = g.getBoundingClientRect(), gs = getComputedStyle(g), y = D.createElement('span'), poz = g.style.position, izo = g.style.isolation, h = tag ? +tag[2] : r.height, eh = tag ? h : e.r.height, oy0 = tag ? e.r.bottom - r.bottom : e.r.top - r.top; y.className = 'hx-sil'; y.setAttribute('aria-hidden', 'true');
-    if (gs.position === 'static') g.style.position = 'relative'; g.style.isolation = 'isolate';
+    var bosh = band(g), q = g.getBoundingClientRect(), y = D.createElement('span'), h = tag ? +tag[2] : r.height, eh = tag ? h : e.r.height, oy0 = tag ? e.r.bottom - r.bottom : e.r.top - r.top; y.className = 'hx-sil'; y.setAttribute('aria-hidden', 'true');
     var ox = q.left + g.clientLeft - g.scrollLeft, oy = q.top + g.clientTop - g.scrollTop;
     y.style.cssText = 'left:' + (r.left - ox) + 'px;top:' + (tag ? r.bottom - h - oy : r.top - oy) + 'px;width:' + r.width + 'px;height:' + h + 'px;' + (tag ? 'background:' + tag[1] : 'border-radius:' + s.borderRadius + ';background:' + s.backgroundColor + ';box-shadow:' + s.boxShadow); g.appendChild(y);
-    var ms = 380, o = { duration: ms, easing: 'cubic-bezier(.3,1.25,.4,1)' }; b.animate(tag ? [{ boxShadow: 'none' }, { boxShadow: 'none' }] : [{ backgroundColor: 'transparent', boxShadow: 'none' }, { backgroundColor: 'transparent', boxShadow: 'none' }], { duration: ms });
-    var t = function () { y.remove(); g.style.position = poz; g.style.isolation = izo; };
+    var ms = 380, o = { duration: ms, easing: 'cubic-bezier(.3,1.25,.4,1)' }, tugadi = false, t = function () { if (tugadi) return; tugadi = true; fonsiz(b, false); y.remove(); bosh(); }; fonsiz(b, true);
     y.animate([{ translate: (e.r.left - r.left) + 'px ' + oy0 + 'px', width: e.r.width + 'px', height: eh + 'px' }, { translate: '0 0', width: r.width + 'px', height: h + 'px' }], o).onfinish = t; setTimeout(t, ms + 200); return true;
   }
 
@@ -245,7 +251,7 @@
   D.addEventListener('toggle', function (e) { if (off() || !e.target.open || e.target.tagName !== 'DETAILS') return; var q = [].slice.call(e.target.children, 1), ich = q.length === 1 && q[0].children.length > 1 ? [].slice.call(q[0].children) : q; kaskad(ich.slice(0, 14)); }, true);
 
   var st = D.createElement('style'); st.id = 'hx-uslub';
-  st.textContent = '.hx-nur{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:2147483000}.hx-sil{position:absolute;z-index:-1;pointer-events:none;margin:0;padding:0;min-width:0;min-height:0;transform-origin:0 0}'
+  st.textContent = '.hx-nur{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:2147483000}.hx-sil{position:absolute;z-index:-1;pointer-events:none;margin:0;padding:0;min-width:0;min-height:0;transform-origin:0 0}[data-hx-fon]{background-color:transparent!important;box-shadow:none!important}'
     + '.hx .btn:active,.hx .tile:active,.hx .rb:active,.hx .cta:active,.hx .tool:active{transform:none!important}'
     + '.hx .popbtn>svg.chev,.hx .dd-btn>svg.chev,.hx .lm-btn>svg.chev{transition:rotate .42s ' + YUM + '}.hx .popbtn[aria-expanded=true]>svg.chev,.hx .dd-btn[aria-expanded=true]>svg.chev,.hx .lm-btn[aria-expanded=true]>svg.chev{rotate:180deg}'
     + '@media (prefers-reduced-motion:no-preference){.hx :focus-visible{animation:hx-fok .28s ' + YUM + '}@keyframes hx-fok{from{outline-offset:8px;outline-color:transparent}}}';

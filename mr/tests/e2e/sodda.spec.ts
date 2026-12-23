@@ -87,6 +87,25 @@ for (const til of ['uz', 'ru']) test(`Yershunos (${til}): izohlar yashirin boʻl
   expect(await page.evaluate(() => { document.body.classList.add('stil'); const b = document.createElement('b'); b.style.color = 'var(--txt)'; document.body.appendChild(b); const o = getComputedStyle(b).color === getComputedStyle(document.body).color; b.remove(); return o; })).toBe(true);
 });
 
+/** Tanlangan tugma foni eskisidan yangisiga siljiydi. Fon rangini Element.animate bilan yashirish Chrome 156 da sahifani qulatardi (Yershunos, GitHub mashinasi, 23.12.2026) */
+test('tanlov tugmasi: fon siljiydi, rang animatsiyasisiz; tez-tez bosilganda ham hech narsa qolib ketmaydi', async ({ page }) => {
+  await yangi(page); await page.goto('./kochasoz.html?asosiy=1#/b'); await expect(page.locator('.ws')).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as any, asl = Element.prototype.animate; w.__k = [];
+    Element.prototype.animate = function (k: any, o: any) { w.__k.push([this.className, JSON.stringify(k)]); return asl.call(this, k, o); } as any;
+    document.body.insertAdjacentHTML('beforeend', '<style>#sinov{left:300px;top:200px;z-index:99999;background:#fff}#sinov button{width:90px;height:32px;border:0;background:transparent;transition:background .2s}#sinov button.on{background:rgb(20,20,20);box-shadow:0 0 0 1px red}</style><div id="sinov" style="position:fixed"><button class="on">A</button><button>B</button><button>C</button></div>');
+    const g = document.getElementById('sinov')!; g.addEventListener('click', e => { const b = (e.target as Element).closest('button'); if (b) [...g.children].forEach(x => x.classList.toggle('on', x === b)); });
+  });
+  const t = (i: number) => page.locator('#sinov button').nth(i), rang = (i: number) => t(i).evaluate(e => getComputedStyle(e).backgroundColor);
+  const holat = () => page.evaluate(() => { const g = document.getElementById('sinov')!; return { sil: g.querySelectorAll('.hx-sil').length, fon: g.querySelectorAll('[data-hx-fon]').length, uslub: g.getAttribute('style'), ichi: [...g.children].map(e => e.getAttribute('style')).filter(Boolean).length }; });
+  await t(1).click(); await expect.poll(async () => (await holat()).sil).toBe(1); expect(await rang(1)).toBe('rgba(0, 0, 0, 0)');   // oʻz foni siljiyotgan fon yetib kelguncha koʻrinmaydi
+  await expect.poll(async () => (await holat()).sil, { timeout: 3000 }).toBe(0); expect(await rang(1)).toBe('rgb(20, 20, 20)');      // yetib keldi: rang darhol joyida
+  for (const i of [2, 0, 1, 2, 0]) { await t(i).click(); await page.waitForTimeout(60); }
+  await expect.poll(async () => JSON.stringify(await holat()), { timeout: 4000 }).toBe(JSON.stringify({ sil: 0, fon: 0, uslub: 'position: fixed;', ichi: 0 }));
+  expect([await rang(0), await rang(1), await rang(2)]).toEqual(['rgb(20, 20, 20)', 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
+  const k = await page.evaluate(() => (window as any).__k as [string, string][]); expect(k.some(([c]) => c === 'hx-sil')).toBe(true); expect(k.filter(([, f]) => /background|boxShadow/i.test(f))).toEqual([]);
+});
+
 test('Master reja: 13 qadamning hammasida eski koʻrinishdagi har boshqaruv joyida, ogohlantirishlar koʻrinadi', async ({ page }) => {
   test.setTimeout(150_000);
   await namuna(page);
