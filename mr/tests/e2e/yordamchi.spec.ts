@@ -2,21 +2,22 @@ import { test, expect, type Page } from './fx';
 import path from 'node:path';
 
 /**
- * 23.12 (egasi): «Maslahatchi» va «Buyruq» — bitta «Yordamchi»: savol ham, buyruq ham shu oynada.
- * «Buyruq» oʻchiq (saytdagi sukut) holat oʻzgarmaydi — buni agent.spec.ts tekshiradi.
+ * 23.12 (egasi): maslahatchi alohida narsa emas — bitta «Yordamchi», bitta maydon: vazifa yoziladi yoki aytiladi, savol berilsa javob beradi.
+ * «Buyruq» oʻchiq (saytdagi sukut) holat oʻzgarmaydi — buni agent.spec.ts tekshiradi. Mikrofon — ovoz.spec.ts da.
  */
 const API = 'https://api.test';
 const FIXTURE = path.join(import.meta.dirname, '../fixtures/etalon/etalon-mu.archemistry.json');
 const QAVAT = { turi: 'buyruq', amallar: [{ amal: 'qavat', qamrov: { hammasi: true }, tur: 'farq', n: 1 }] };
 
 type Step = { run: string; messages: { role: string; content: unknown }[] };
-async function mockServer(page: Page, o: { buyruq?: boolean; enabled?: boolean } = {}) {
+async function mockServer(page: Page, o: { buyruq?: boolean; enabled?: boolean; mehmon?: boolean } = {}) {
   const hits = { run: [] as string[], step: [] as Step[] };
   await page.route(`${API}/**`, async r => {
     const u = new URL(r.request().url());
     const cors = { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' };
     const json = (status: number, body: unknown) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST' } });
+    if (u.pathname === '/me' && o.mehmon) return json(401, { error: 'auth' });
     if (u.pathname === '/me') return json(200, { id: 1, email: 'ali@mail.uz', phone: null, name: null, balance: 20, trialsLeft: 1, owner: false });
     if (u.pathname === '/agent/config') {
       if (o.enabled === false) return json(200, { enabled: false, services: [], scenarios: {}, freePerWeek: 3, maxSteps: 10 });
@@ -29,7 +30,7 @@ async function mockServer(page: Page, o: { buyruq?: boolean; enabled?: boolean }
       const sc = hits.run[Number(b.run) - 1];
       const text = (t: string, status = 'done') => json(200, { content: [{ type: 'text', text: t }], stop: 'end_turn', status, stepsLeft: status === 'done' ? 0 : 1 });
       if (sc !== 'mr.buyruq') return text(sc === 'mr.why_fail' ? 'Eng katta chetlanish: maktab oʻrni yetmaydi.' : 'Maktab oʻrni yetarli emas.');
-      if (String(b.messages[0].content).includes('yetarlimi')) return text('{"turi":"maslahat"}');
+      if (/"[^"]*(yetarlimi|audit|brief)[^"]*"\s*$/.test(String(b.messages[0].content))) return text('{"turi":"maslahat"}');
       // birinchi javob buzuq: dastur bir marta qayta soʻraydi — oʻsha yurishda (ikki marta tanga yechilmasin)
       return text(hits.step.filter(x => x.run === b.run).length === 1 ? 'Albatta, hozir qilaman.' : JSON.stringify(QAVAT), 'open');
     }
@@ -41,39 +42,67 @@ async function mockServer(page: Page, o: { buyruq?: boolean; enabled?: boolean }
 const och = async (page: Page) => { await page.goto('./'); await page.locator('#file').setInputFiles(FIXTURE); await page.waitForFunction(() => (window as any).__mr?.last, null, { timeout: 60_000 }); };
 const yoz = async (page: Page, s: string) => { await page.locator('#bqMatn').fill(s); await page.keyboard.press('Enter'); };
 
-test('bitta «Yordamchi»: tayyor savol, erkin buyruq va erkin savol shu oynada', async ({ page }) => {
+test('bitta maydon: tayyor savollar yoʻq, buyruq ham, savol ham shu yerga yoziladi', async ({ page }) => {
   test.setTimeout(240_000); const hits = await mockServer(page); await och(page);
   await expect(page.locator('#agentBtn')).toHaveCount(0);
   await expect(page.locator('#buyruqTb')).toContainText('Yordamchi');
   await page.click('#buyruqTb');
-  const p = page.locator('#buyruqPanel');
+  const p = page.locator('#buyruqPanel'), matn = page.locator('#bqMatn');
   await expect(p.locator('.t-title')).toHaveText('Yordamchi');
-  await expect(p.locator('.ag-chip')).toHaveCount(4);
+  await expect(matn).toHaveAttribute('placeholder', /^Vazifani yozing/);
   await expect(p.locator('.bq-tay').first()).toBeVisible({ timeout: 60_000 });
-  await p.locator('.ag-chip[data-q=why]').click();
-  await expect(p.locator('.ag-ans')).toContainText('maktab oʻrni yetmaydi');
-  expect(hits.run).toEqual(['mr.why_fail']);
+  await expect(p.locator('.ag-free')).toContainText('3 / 3');   // haftalik bepul soni qoladi
+  await expect(p.locator('.ag-chip')).toHaveCount(0);
 
   await yoz(page, 'hamma binoga 1 qavat qoʻsh');
   await expect(page.locator('#bqQabul')).toBeEnabled({ timeout: 90_000 });
-  expect(hits.run).toEqual(['mr.why_fail', 'mr.buyruq']);   // qayta soʻrash yangi yurish ochmaydi
-  expect(hits.step.filter(x => x.run === '2')).toHaveLength(2);
-  expect(String(hits.step[1].messages[0].content)).toContain('"turi":"maslahat"');
+  expect(hits.run).toEqual(['mr.buyruq']);   // qayta soʻrash yangi yurish ochmaydi
+  expect(hits.step.filter(x => x.run === '1')).toHaveLength(2);
+  expect(String(hits.step[0].messages[0].content)).toContain('"turi":"maslahat"');
 
   await yoz(page, 'Maktab oʻrinlari yetarlimi?');
-  await expect(p.locator('.ag-ans')).toHaveCount(2);
-  await expect(p.locator('.ag-ans').last()).toContainText('yetarli emas');
-  expect(hits.run.slice(2)).toEqual(['mr.buyruq', 'mr.ask']);
+  await expect(p.locator('.ag-ans')).toHaveCount(1);
+  await expect(p.locator('.ag-ans')).toContainText('yetarli emas');
+  expect(hits.run.slice(1)).toEqual(['mr.buyruq', 'mr.ask']);
   await expect(p.locator('.ag-q', { hasText: 'yetarlimi' })).toHaveCount(1);
   await expect(page.locator('#bqQabul')).toBeVisible();   // savol taklifni bekor qilmaydi
 
-  // uzun xulosa («Brief»): matn maydonga qoʻyiladi, tanga tasdiqsiz yechilmaydi
-  await p.locator('.ag-chip[data-q=brief]').click();
-  await expect(page.locator('#bqMatn')).toHaveValue(/briefim/);
-  await page.locator('#bqMatn').press('Enter');
+  // taklifga javobni ham yozsa (yoki aytsa) boʻladi: AI siz, tangasiz
+  await yoz(page, 'qoʻlla');
+  await expect(p.locator('.ag-note', { hasText: 'Qoʻllandi' })).toBeVisible();
+  await expect(page.locator('#bqQabul')).toHaveCount(0);
+  await yoz(page, 'bekor qil');
+  await expect(p.locator('.ag-note button', { hasText: 'Bekor qilish' })).toHaveCount(0);   // Ctrl+Z bilan bir xil: qoʻllangani qaytdi
+  await yoz(page, 'qoʻlla');
+  await expect(p.locator('.ag-note').last()).toContainText('Hozir taklif yoʻq');
+  expect(hits.run).toHaveLength(3);
+});
+
+test('audit xulosasi va brief bilan solishtirish tugmasiz, soʻrab olinadi: narxi tasdiqlanmaguncha tanga yechilmaydi', async ({ page }) => {
+  test.setTimeout(240_000); const hits = await mockServer(page); await och(page); await page.click('#buyruqTb');
+  const p = page.locator('#buyruqPanel'); await expect(p.locator('.bq-tay').first()).toBeVisible({ timeout: 60_000 });
+  await yoz(page, 'Loyihaning audit xulosasini ber');
   await expect(p.locator('#agConfirm')).toContainText('3');
   await p.locator('#agNo').click();
-  expect(hits.run).toHaveLength(4);
+  expect(hits.run).toEqual(['mr.buyruq']);
+  await yoz(page, 'Mening briefim: 1200 xonadon. Shu bilan solishtir');
+  await p.locator('#agYes').click();
+  await expect(p.locator('.ag-ans')).toHaveCount(1);
+  expect(hits.run).toEqual(['mr.buyruq', 'mr.buyruq', 'mr.brief']);
+});
+
+test('hisobga kirmagan odam vazifa yozsa, avval kirish oynasi chiqadi; matni yoʻqolmaydi', async ({ page }) => {
+  test.setTimeout(180_000); const hits = await mockServer(page, { mehmon: true });
+  await och(page); await page.click('#buyruqTb');
+  await expect(page.locator('#buyruqPanel .bq-tay').first()).toBeVisible({ timeout: 60_000 });
+  await yoz(page, 'hamma binoga 1 qavat qoʻsh');
+  await expect(page.locator('#kirish .kd-lead')).toContainText('Yordamchidan foydalanish uchun kiring');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#kirish')).toHaveCount(0);
+  await expect(page.locator('#bqMatn')).toHaveValue('hamma binoga 1 qavat qoʻsh');
+  await expect(page.locator('#buyruqPanel .ag-q, #buyruqPanel .warn')).toHaveCount(0);   // yuborilmagan gap suhbatda qolmaydi, xato ham emas
+  await expect(page.locator('#buyruqPanel .bq-tay').first()).toBeVisible();
+  expect(hits.run).toEqual([]);
 });
 
 test('«Nega?» meʼyor qatoridan Yordamchi ochiladi va savol shu yerda javoblanadi', async ({ page }) => {
@@ -115,13 +144,15 @@ test('prototip (server yoʻq): savolga sahifaning Claude ulanishi Lab hisobidan 
   await expect(page.locator('#buyruqPanel .ag-done summary')).toContainText('1');
 });
 
-test('past ekranda (1024×498) tayyor savollar bir qator, taklif turganda joy olmaydi', async ({ page }) => {
+test('past ekranda (1024×498) pastki qism bitta qator: joy jurnal va taklifniki', async ({ page }) => {
   test.setTimeout(240_000); await page.setViewportSize({ width: 1024, height: 498 }); await mockServer(page); await och(page);
+  const tb = (await page.locator('#buyruqTb').boundingBox())!, ms = (await page.locator('#scaleChip').boundingBox())!;
+  expect(tb.x + tb.width, 'tugma oʻngdagi masshtab yozuvini yopmaydi').toBeLessThan(ms.x);
   await page.click('#buyruqTb');
-  const q = page.locator('#buyruqPanel .ag-quick');
-  await expect(q).toBeVisible();
-  expect((await q.boundingBox())!.height).toBeLessThan(44);
+  const past = page.locator('#buyruqPanel .ag-foot');
+  await expect(page.locator('#buyruqPanel .bq-tay').first()).toBeVisible({ timeout: 60_000 });
+  expect((await past.boundingBox())!.height).toBeLessThan(66);
   await yoz(page, 'hamma binoga 1 qavat qoʻsh');
   await expect(page.locator('#bqQabul')).toBeVisible({ timeout: 90_000 });
-  await expect(q).toBeHidden();
+  expect((await past.boundingBox())!.height).toBeLessThan(66);
 });

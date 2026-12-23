@@ -3,6 +3,7 @@
  * Sikl serverdagidek (loop.ts): model buyruq soʻraydi → brauzer bajaradi → natija qaytadi → javob. Saytda window.claude yoʻq — ishlamaydi.
  */
 import type { AgentApi, AgentCfg, Block, Msg, StepRes } from './api';
+import { TILDA } from './buyruq/tushun';
 
 /** server/src/agent-tools.js dagi Master reja buyruqlarining qisqa roʻyxati (band matni bu yerda yoʻq — u serverda turadi) */
 const BUYRUQLAR: Record<string, string> = {
@@ -14,7 +15,6 @@ const BUYRUQLAR: Record<string, string> = {
   get_constraints: 'uchastka cheklovlari',
   highlight: 'obyektlarni xaritada belgilash; kirish: {"ids":["..."]}',
 };
-const TILDA: Record<string, string> = { uz: 'oʻzbekcha', ru: 'ruscha', en: 'inglizcha', es: 'ispancha', pt: 'portugalcha', fr: 'fransuzcha', az: 'ozarbayjoncha', uk: 'ukraincha', tr: 'turkcha', kk: 'qozoqcha' };
 const ENG_KOP = 3;
 
 const matn = (c: Msg['content']): Block[] => typeof c === 'string' ? [{ type: 'text', text: c }] : c;

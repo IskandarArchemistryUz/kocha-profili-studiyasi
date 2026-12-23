@@ -765,18 +765,18 @@ export class Editor {
       svgIcon('<path d="M5 7l5 5-5 5"/><path d="M12 18h7"/>'), h('span', {}, nom));
   }
   private buyruqBosiq(v: boolean): void { this.root.querySelectorAll('#buyruqBtn,#buyruqTb').forEach(e => e.setAttribute('aria-pressed', String(v))); }
-  /** 23.12 (egasi): «Buyruq» yoqiq boʻlsa «Maslahatchi» alohida emas — bitta «Yordamchi» (savol ham, buyruq ham) */
+  /** 23.12 (egasi): «Buyruq» yoqiq boʻlsa «Maslahatchi» yoʻq — bitta «Yordamchi»: vazifa yoziladi yoki aytiladi, savol berilsa javob beradi */
   private yordamBtn(): HTMLElement {
     void this.maslahatchi().then(m => { if (m && !this.agentOn) { this.agentOn = true; this.renderKpi(); } });
     return this.buyruqBtn();
   }
-  /** «Yordamchi» ichidagi maslahatchi: server yoqqan boʻlsa Lab serveri, boʻlmasa (prototipda) sahifaning Claude ulanishi */
+  /** «Yordamchi»da savollarga javob beruvchi: server yoqqan boʻlsa Lab serveri, boʻlmasa (prototipda) sahifaning Claude ulanishi */
   private mas: Promise<AgentPanel | null> | null = null;
   private maslahatchi(): Promise<AgentPanel | null> {
     return this.mas ??= (async () => {
       const c = await agentConfig(), server = !!c?.enabled && c.services.includes('mr'), api = server ? undefined : await namunaApi();
       if (!server && !api) return null;
-      return new AgentPanel({ svc: 'mr', quick: Editor.AGENT_QUICK, tools: () => mrTools(this.agentHost()), project: () => this.store.doc.id, areaHa: () => this.last?.d.siteHa ?? 0, ...(api ? { api } : {}) });
+      return new AgentPanel({ svc: 'mr', quick: [], tools: () => mrTools(this.agentHost()), project: () => this.store.doc.id, areaHa: () => this.last?.d.siteHa ?? 0, ...(api ? { api } : {}) });
     })().then(m => { if (!m) this.mas = null; return m; });
   }
   /** Buyruq hisobi: panel ham, obyekt oynasi ham shu bittasi bilan ishlaydi */

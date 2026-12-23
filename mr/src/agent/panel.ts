@@ -67,8 +67,8 @@ export class AgentPanel {
   private pending: string | null = null;
   /** ilova rasm: JPEG base64 (≤ 1024 px) */
   private img: string | null = null;
-  /** javoblar boshqa oynaning jurnaliga yoziladi («Yordamchi»): bunda oʻz paneli ochilmaydi */
-  private joy: HTMLElement | null = null;
+  /** javoblar boshqa oynaning jurnaliga yoziladi («Yordamchi»): bunda oʻz paneli ochilmaydi; kirish — kirish oynasidagi sabab */
+  private joy: { el: HTMLElement; kirish: string } | null = null;
   private imgBox!: HTMLElement;
 
   constructor(private o: PanelOpts) {
@@ -97,10 +97,9 @@ export class AgentPanel {
   }
 
   get isOpen(): boolean { return !this.el.hidden; }
-  private get chiq(): HTMLElement { return this.joy ?? this.log; }
+  private get chiq(): HTMLElement { return this.joy?.el ?? this.log; }
   /* ---------- boshqa oyna ichida ---------- */
-  joyga(el: HTMLElement): void { this.joy = el; }
-  get tez(): Quick[] { return this.o.quick; }
+  joyga(el: HTMLElement, kirish: string): void { this.joy = { el, kirish }; }
   /** narx yozuvi: «bepul» | «N tanga» | '' (egasi yoki sozlama hali kelmagan) */
   narx(sc: string): string { if (!this.cfg?.scenarios[sc] || this.freeMode()) return ''; return this.tier(sc) === 'short' && (this.cfg.freeLeft ?? 0) > 0 ? tr('bepul') : tf('${n} tanga', { n: this.coins(sc) }); }
   /** «Bu hafta bepul: 2 / 3» — koʻrsatiladigan boʻlsa */
@@ -161,14 +160,14 @@ export class AgentPanel {
     void this.ask(q, sc);
   }
 
-  /** Savol berish (tez tugma, «Nega?» chipi yoki matn). `savolsiz` — savol matni jurnalda allaqachon turibdi */
-  async ask(question: string, scenario: string, savolsiz = false): Promise<void> {
-    if (this.busy) return;
+  /** Savol berish (tez tugma, «Nega?» chipi yoki matn). `savolsiz` — savol matni jurnalda allaqachon turibdi. false — berilmadi: kirilmadi, yoqilmagan yoki narxi maʼqul boʻlmadi */
+  async ask(question: string, scenario: string, savolsiz = false): Promise<boolean> {
+    if (this.busy) return false;
     if (!this.joy && !this.isOpen) this.open();
-    if (!await ensureLogin(undefined, 'Maslahatchidan foydalanish uchun kiring. Hisob bepul — haftasiga 3 ta savol bepul.')) return;
+    if (!await ensureLogin(undefined, this.joy?.kirish ?? 'Maslahatchidan foydalanish uchun kiring. Hisob bepul — haftasiga 3 ta savol bepul.')) return false;
     if (!this.cfg) await this.loadCfg(true);
-    if (!this.cfg?.enabled) { this.note(tr('Maslahatchi hozircha yoqilmagan.')); return; }
-    if (this.tier(scenario) === 'long' && !this.freeMode() && !autoPayOn() && !await this.confirm(scenario)) return;
+    if (!this.cfg?.enabled) { this.yoqilmagan(); return false; }
+    if (this.tier(scenario) === 'long' && !this.freeMode() && !autoPayOn() && !await this.confirm(scenario)) return false;
     this.input.value = '';
     if (!this.joy && this.log.querySelector('.ag-intro')) this.log.replaceChildren();
     const img = this.img; this.setImg(null);
@@ -210,9 +209,11 @@ export class AgentPanel {
     } finally {
       this.busy = null; void this.loadCfg(true); this.scroll();
     }
+    return true;
   }
 
   private note(text: string): void { this.chiq.append(h('div', { class: 'ag-note' }, text)); this.scroll(); }
+  private yoqilmagan(): void { this.note(tr(this.joy ? 'Yordamchi hozircha yoqilmagan.' : 'Maslahatchi hozircha yoqilmagan.')); }
   private scroll(): void { this.chiq.scrollTop = this.chiq.scrollHeight; }
 
   private error(e: unknown): void {
@@ -221,12 +222,12 @@ export class AgentPanel {
       this.chiq.append(h('div', { class: 'ag-note warn', id: 'agShort' }, h('b', {}, tr('Tanga yetmaydi')),
         h('span', {}, tr('Bu haftaning bepul savollari tugadi yoki xulosa tanga talab qiladi. Bepul savollar dushanba yangilanadi.')),
         h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => void buyDialog() }, tr('Tanga sotib olish'))));
-    } else if (st === 401) { this.note(tr('Hisobga kiring.')); void ensureLogin(undefined, 'Maslahatchidan foydalanish uchun kiring.'); }
+    } else if (st === 401) { this.note(tr('Hisobga kiring.')); void ensureLogin(undefined, this.joy?.kirish ?? 'Maslahatchidan foydalanish uchun kiring.'); }
     else if (code === 'agent_budget') this.note(tr('Bugungi umumiy chegara tugadi — ertaga yana urinib koʻring.'));
     else if (code === 'agent_interrupted') this.note(tr('Model javobni yakunlay olmadi — savolni qayta yuboring.'));
     else if (code === 'agent_busy' || code === 'agent_upstream') this.note(tr('Model hozir javob bermadi. Tanga va bepul savol qaytarildi — birozdan keyin qayta yuboring.'));
     else if (code === 'run_limit' || code === 'run_closed' || code === 'run_expired') this.note(tr('Bu savol yakunlandi. Davom etish uchun yangi savol bering.'));
-    else if (code === 'agent_off') this.note(tr('Maslahatchi hozircha yoqilmagan.'));
+    else if (code === 'agent_off') this.yoqilmagan();
     else this.note(tr(e instanceof ApiError ? e.message : 'Xato yuz berdi — qayta urinib koʻring'));
     this.scroll();
   }

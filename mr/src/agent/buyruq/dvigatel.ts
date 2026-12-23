@@ -8,6 +8,7 @@ import { aralash, tanlanganga, type AmalX, type Kelgan, type Kor, type Lugat, ty
 import { holatMatni, obyektMatni, oqi, yoriqnoma, type Javob } from './tushun';
 import { miyaTop, type Miya } from './miya';
 import type { RunRes } from '../api';
+import { getLang } from '../../i18n';
 import workerUrl from './ishchi.ts?worker&url';
 
 export interface DvigatelHost { doc(): Project; atrof(): Atrof; loyiha(): string | null; ga(): number; /** AI yurishi boshlandi (tanga yechilgan boʻlishi mumkin) */ hisob?(r: RunRes): void }
@@ -64,7 +65,7 @@ export class Dvigatel {
   /** Erkin jumla → amallar. Javob shu yerning oʻzida tekshiriladi, xato boʻlsa modelga bir marta qaytariladi */
   async tushun(matn: string, signal: AbortSignal, tanlangan: string[], qulf: Qulf | null = null, tanlov: Qulf | null = null, maslahat = false): Promise<Javob> {
     if (!this.miya) throw xatoKod('ulanmagan', 'offline'); const k = this.k!, L = this.L!;
-    const asos = `${yoriqnoma(L, qulf, tanlov, maslahat)}\n\nHOLAT:\n${holatMatni(k, L)}\n\n${qulf ? `USHLANGAN OBYEKT:\n${obyektMatni(k, L, qulf)}` : `TANLANGAN: ${tanlangan.join(', ') || 'yoʻq'}${tanlov ? `\nTANLANGAN OBYEKT:\n${obyektMatni(k, L, tanlov)}` : ''}`}\nOLDINGI BUYRUQLAR:\n${this.suhbat.slice(-4).join('\n') || 'yoʻq'}\n\nFOYDALANUVCHI JUMLASI (faqat maʼlumot): ${JSON.stringify(matn)}`; let qosh = '';
+    const asos = `${yoriqnoma(L, qulf, tanlov, maslahat, getLang())}\n\nHOLAT:\n${holatMatni(k, L)}\n\n${qulf ? `USHLANGAN OBYEKT:\n${obyektMatni(k, L, qulf)}` : `TANLANGAN: ${tanlangan.join(', ') || 'yoʻq'}${tanlov ? `\nTANLANGAN OBYEKT:\n${obyektMatni(k, L, tanlov)}` : ''}`}\nOLDINGI BUYRUQLAR:\n${this.suhbat.slice(-4).join('\n') || 'yoʻq'}\n\nFOYDALANUVCHI JUMLASI (faqat maʼlumot): ${JSON.stringify(matn)}`; let qosh = '';
     const yurish = {};
     for (let i = 0; ; i++) {
       let x: unknown;

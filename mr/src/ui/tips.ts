@@ -28,7 +28,7 @@ const TIPS: Tip[] = [
   { sel: '[data-view="persp"]', d: 'Inson koʻzi kabi koʻrinish. Koʻz sathi — «Kamera» menyusida.', a: 'korinish_:persp' },
   { sel: '#liteSeg [data-lite]', d: '«Sodda» uzoqdagi derazalar va daraxtlarni yashiradi — sahna tezroq. Eksport doim toʻliq.' },
   { sel: '#camPop', d: 'Obyektiv, koʻz sathi, 2 nuqtali perspektiva, kadr va saqlangan koʻrinishlar.' },
-  { sel: '#buyruqBtn, #buyruqTb', d: 'Rejani jumla bilan oʻzgartirish. Taklif avval sahnada koʻrinadi, qabulni siz qilasiz.', a: 'buyruq' },
+  { sel: '#buyruqBtn, #buyruqTb', d: 'Vazifani yozing yoki ayting. Taklif avval sahnada koʻrinadi, qabulni siz qilasiz.', a: 'buyruq' },
   { sel: '#presPop', d: 'Varaq ramkasini xaritaga qoʻyish va Chizmadon taqdimot albomi.', a: 'taqdimot' },
   { sel: '#tourBtn', d: 'Master reja boʻyicha 2 daqiqalik tanishtiruv.' },
   { sel: '#prefPop', d: 'Til (10 ta) va tungi rejim.' },

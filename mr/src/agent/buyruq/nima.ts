@@ -11,6 +11,7 @@ import { fmt } from '../../ui/dom';
 import type { Nima, ObTur } from './oddiy';
 import type { Qulf } from './tur';
 import { kichik } from './kichik';
+import { tf, tr } from '../../i18n';
 import { zanjir } from './zanjir';
 
 /** ids — bino va koʻchada id, dahada nomi (D-3), atrofdagilarda OSM raqami. nuqta, z — barmoq bosgan joy (z — dengiz sathidan emas, sahna balandligi) */
@@ -27,8 +28,11 @@ const n1 = (v: number): string => fmt(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 
 const nomlar = (xs: string[], nima: string): string => (xs.length <= 3 ? xs.join(', ') : `${xs.length} ta ${nima}`);
 const uzunligi = (l: XY[]): number => l.reduce((t, p, i) => t + (i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
 
-/** Hisob va AI koʻchani K-1 deb biladi, odam esa Labdagi nomini koʻradi: «Koʻcha 1» */
-export const nomla = (s: string): string => s.replace(/\bK-(\d+)/g, 'Koʻcha $1');
+/**
+ * Hisob va AI koʻchani K-1 deb biladi, odam esa Labdagi nomini koʻradi: «Koʻcha 1» — tanlangan tilda.
+ * Avval butun matn tarjima qilinadi (andozada nom boʻshliqsiz «K-1» holida ushlanadi), keyin nom qoʻyiladi.
+ */
+export const nomla = (s: string): string => tr(s).replace(/\bK-(\d+)/g, (_m, n: string) => tf('Koʻcha ${a}', { a: n }));
 /** null — obyekt hujjatda qolmagan */
 export function fakt(doc: Project, u: Ushlangan, m: Manba): Fakt | null {
   const fr = frame(doc.origin);
