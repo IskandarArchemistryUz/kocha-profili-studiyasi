@@ -72,3 +72,27 @@ test('mening qatlamlarim: GeoJSON import, toifalar, mahalla koʻrsatkichlari, lo
   await expect(page.locator('#ulList .li')).toHaveCount(3);
   await expect(page.locator('#ulList')).not.toContainText('yuklanmoqda');
 });
+
+/** 22.12.2026 (egasi tasdiqlagan qabul testi): УСК-2000 va МСК fayllari joyiga tushadi, uzoqqa tushgani ogohlantiradi, toʻgʻrisi — xabarsiz */
+test('Ukraina: МСК-32 dagi fayl oʻz joyida xabarsiz ochiladi, notoʻgʻri tizimda «loyihadan 23 km uzoqda» deydi', async ({ page }) => {
+  test.setTimeout(60_000);
+  const O: [number, number] = [30.25, 50.52], ring = [[282387, 5598831], [282447, 5598831], [282447, 5598871], [282387, 5598871], [282387, 5598831]];   // Irpin markazi, 60 × 40 m
+  const file = (name: string, crs?: string) => ({ name, mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', ...(crs ? { crs: { type: 'name', properties: { name: crs } } } : {}), features: [{ type: 'Feature', properties: { floors: 3 }, geometry: { type: 'Polygon', coordinates: [ring] } }] })) });
+  await page.route(/^(?!http:\/\/127\.0\.0\.1)(?=.*(?:overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws|cartocdn|tile))/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.click('#newP'); await page.click('#newP-mr'); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await page.fill('#rw', '160'); await page.fill('#rh', '140'); await page.click('#rectSite');
+  await page.evaluate(o => (window as any).__mr.store.dispatch({ type: 'moveProject', origin: o, carry: true }), O);
+  await page.click('#layPop');
+  const crs = page.locator('#ulCrs'), warn = page.locator('#ulForm .note.warn'), picked = () => crs.evaluate((s: HTMLSelectElement) => s.selectedOptions[0].textContent);
+  // kod yozilgan va yozilmagan fayl: ikkalasida ham МСК-32, xabar yoʻq
+  for (const f of [file('kodli.geojson', 'urn:ogc:def:crs:EPSG::9821'), file('kodsiz.geojson')]) {
+    await page.setInputFiles('#ulFile', f);
+    await expect(page.locator('#ulForm')).toContainText(f.name); expect(await picked()).toBe('МСК-32 · Київська обл. (EPSG:9821)'); await expect(warn).toHaveCount(0);
+  }
+  if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/crs_togri.png` });
+  await crs.selectOption('utm36'); await expect(warn).toHaveText('Fayl loyihadan 23 km uzoqqa tushdi — koordinata tizimini tekshiring');
+  if (process.env.GX_SHOTS) await page.screenshot({ path: `${process.env.GX_SHOTS}/crs_xato.png` });
+  await crs.selectOption('epsg9821'); await expect(warn).toHaveCount(0); await page.click('#ulOk'); await expect(page.locator('#ulList .li')).toHaveCount(1);
+  const bb = await page.evaluate(() => (window as any).__mr.store.doc.userLayers[0].bbox as number[]);
+  [30.25000502, 50.51999776, 30.25085294, 50.52035915].forEach((v, i) => expect(Math.abs(bb[i] - v), `bbox ${i}`).toBeLessThan(1e-5));   // ≈ 1 m
+});

@@ -8,7 +8,8 @@ import { frame } from '../core/geo';
 import type { Store } from '../core/store';
 import type { Scene3D } from '../scene/scene';
 import type { ContextBundle } from '../context/load';
-import { CRS_LIST, UL_KINDS, UL_LIMITS, categoriesOf, extentKm2, floorsOf, guessFields, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
+import { UL_KINDS, UL_LIMITS, categoriesOf, extentKm2, floorsOf, guessFields, osmDuplicates, parseGeoJSON, planImport, tierFor, zoneStats, type CRS, type ParsedFile, type ULFeature, type ULKind, type UserLayerMeta } from '../core/userlayers';
+import { crsChoices, crsLabel, guessCrs } from '../core/crs';
 import { deleteLayerData, getLayerData, putLayerData } from '../storage/db';
 import { fetchGenplan, genplanLayer, isGenplanLayer, gpCovers } from '../context/genplan';
 import { fetchKadastr, kadastrLayer, isKadastrLayer, kdModePatch, type KdMode } from '../context/kadastr';
@@ -83,11 +84,17 @@ export class UserLayersUI {
     this.busy = tr('Fayl oʻqilmoqda…'); this.host.refresh();
     try {
       const parsed = parseGeoJSON(await f.text());
-      const g = guessFields(parsed.fields), crs: CRS = parsed.crs === 'metr' ? 'utm42' : parsed.crs;
+      const g = guessFields(parsed.fields), crs: CRS = parsed.crs === 'metr' ? guessCrs(parsed.box, this.host.store.doc.origin).crs : parsed.crs;
       const pl = planImport(f.name, parsed, crs);
       this.pending = { file: f.name, parsed, crs, kind: pl.meta.kind, cat: pl.meta.catField, name: g.name, height: g.height, floors: g.floors, drop: true };
     } catch (e) { toast((e as Error).message); this.pending = null; }
     this.busy = ''; this.host.refresh();
+  }
+
+  /** loyiha joyi: boʻsh loyiha fayl joyiga koʻchadi, shuning uchun unda masofa tekshirilmaydi */
+  private at(): { origin: [number, number]; empty: boolean } {
+    const d = this.host.store.doc;
+    return { origin: d.origin, empty: !d.site && !d.buildings.length && !d.streets.length && !(d.userLayers ?? []).length };
   }
 
   private async commit(): Promise<void> {
@@ -105,9 +112,7 @@ export class UserLayersUI {
       // boʻsh loyiha boshqa joyda (masalan, Toshkent markazida) boʻlsa — loyiha markazi qatlam markaziga koʻchadi:
       // mahalliy metr tizimi markazdan uzoqda buziladi (yuzlab km da — metrlab xato)
       const cur = this.host.store.doc, c: [number, number] = [(meta.bbox[0] + meta.bbox[2]) / 2, (meta.bbox[1] + meta.bbox[3]) / 2], fr = frame(cur.origin), d = fr.toLocal(c);
-      const empty = !cur.site && !cur.buildings.length && !cur.streets.length && !(cur.userLayers ?? []).length;
-      if (empty && Math.hypot(d[0], d[1]) > 2000) this.host.run(() => this.host.store.dispatch({ type: 'moveProject', origin: c, carry: false }));
-      else if (!empty && Math.hypot(d[0], d[1]) > 30000) toast(tr('Qatlam loyiha markazidan 30 km dan uzoqda — joyini tekshiring'));
+      if (this.at().empty && Math.hypot(d[0], d[1]) > 2000) this.host.run(() => this.host.store.dispatch({ type: 'moveProject', origin: c, carry: false }));
       this.host.run(() => this.host.store.dispatch({ type: 'addUserLayer', meta }));
       this.host.scene.frameBBox(this.host.store.doc.origin, meta.bbox);
       toast(tf('Qatlam qoʻshildi: ${n} ta obyekt', { n: fmt(meta.count) }));
@@ -172,7 +177,7 @@ export class UserLayersUI {
     return h('div', { class: 'col ulsec', id: 'ulSec', style: 'gap:9px' },
       h('div', { class: 'glabel' }, h('span', {}, tr('Mening qatlamlarim')), h('span', {}, L.length ? tf('${n} ta', { n: L.length }) : '')),
       this.pending ? this.form(this.pending) : h('button', { class: 'btn btn-sm', id: 'ulAdd', disabled: !!this.busy, onclick: () => this.pick() }, svgIcon(IC.add), h('span', {}, this.busy || tr('Fayldan qoʻshish (GeoJSON)'))),
-      !L.length && !this.pending ? h('span', { class: 't-small' }, tr('Oʻz binolaringiz (Archicad, QGIS eksporti), aholi punkti va mahalla chegaralari, yer uchastkalari, yoʻllar. Koordinatalar: WGS84 yoki UTM 41/42N.')) : '',
+      !L.length && !this.pending ? h('span', { class: 't-small' }, tr('Oʻz binolaringiz (Archicad, QGIS eksporti), aholi punkti va mahalla chegaralari, yer uchastkalari, yoʻllar. Koordinata tizimi fayldan yoki loyiha joyidan aniqlanadi.')) : '',
       L.length ? h('div', { class: 'group', id: 'ulList' }, ...L.slice().reverse().map(m => this.row(m))) : '');
   }
 
@@ -247,7 +252,8 @@ export class UserLayersUI {
   }
 
   private form(P: Pending): HTMLElement {
-    const pl = planImport(P.file, P.parsed, P.crs, P.kind, P.drop), fields = P.parsed.fields;
+    const at = this.at(), pl = planImport(P.file, P.parsed, P.crs, P.kind, P.drop, at), fields = P.parsed.fields;
+    const crs = crsChoices(at.origin); if (!crs.some(c => c.id === P.crs)) crs.push({ id: P.crs, name: crsLabel(P.crs) });
     const opt = (cur: string | null, none: string) => [{ value: '', label: none, selected: !cur }, ...fields.map(f => ({ value: f, label: f, selected: f === cur }))];
     const set = (patch: Partial<Pending>) => { Object.assign(P, patch); this.host.refresh(); };
     const km2 = extentKm2(pl.meta.bbox), tier = tierFor(pl.features.length, km2);
@@ -259,7 +265,7 @@ export class UserLayersUI {
       h('span', { class: 't-small', style: 'font-weight:600' }, tr('Qatlam turi')),
       seg(UL_KINDS.map(k => ({ id: k.id, label: tr(k.name) })), P.kind, v => set({ kind: v }), { id: 'ulKind', class: 'seg sm', 'aria-label': tr('Qatlam turi') }),
       h('span', { class: 't-small' }, tr(UL_KINDS.find(k => k.id === P.kind)!.note)),
-      h('label', { class: 'field' }, h('span', { class: 't-small' }, tr('Koordinata tizimi')), dropdown({ id: 'ulCrs', onchange: v => set({ crs: v as CRS }) }, CRS_LIST.map(c => ({ value: c.id, label: tr(c.name), selected: c.id === P.crs })))),
+      h('label', { class: 'field' }, h('span', { class: 't-small' }, tr('Koordinata tizimi')), dropdown({ id: 'ulCrs', onchange: v => set({ crs: v as CRS }) }, crs.map(c => ({ value: c.id, label: tr(c.name), selected: c.id === P.crs })))),
       P.kind !== 'chegara' ? h('label', { class: 'field' }, h('span', { class: 't-small' }, tr('Toifa maydoni (rang va alohida yoqish)')), dropdown({ id: 'ulCat', onchange: v => set({ cat: v || null }) }, opt(P.cat, tr('— bitta rang —')))) : '',
       P.kind === 'chegara' || P.kind === 'yer' ? h('label', { class: 'field' }, h('span', { class: 't-small' }, tr('Nom maydoni')), dropdown({ id: 'ulName', onchange: v => set({ name: v || null }) }, opt(P.name, tr('— nomsiz —')))) : '',
       P.kind === 'bino' ? h('div', { class: 'row2' },
