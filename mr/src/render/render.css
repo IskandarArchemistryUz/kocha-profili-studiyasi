@@ -190,3 +190,8 @@ body.ren-body-page{overflow:hidden;font-size:14px;line-height:1.45}
 .ren-txc{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .ren-txc input{accent-color:var(--svc-ren);width:16px;height:16px;flex:none}
 .ren-txa .row{display:flex;gap:6px}.ren-txa .row .btn{flex:1}
+/* 23.12: Render sahifasida xabar (toast) joylashuvsiz edi — ekran ostida koʻrinmasdan qolardi (Master rejada style.css beradi) */
+.toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:90;box-sizing:border-box;width:max-content;max-width:min(520px,calc(100% - 32px));height:auto;min-height:44px;padding:10px 16px;line-height:1.35;animation:toastR .3s cubic-bezier(.2,.8,.2,1)}
+.toast[hidden]{display:none}
+@keyframes toastR{from{opacity:0;translate:0 10px}}
+#ren:has(>.tel)~.toast{top:calc(64px + env(safe-area-inset-top));bottom:auto}

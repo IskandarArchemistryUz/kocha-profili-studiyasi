@@ -1,0 +1,1 @@
+var e=e=>e.streets.some(e=>e.axis.length>1)||e.buildings.some(e=>e.floors>0);export{e as t};

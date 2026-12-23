@@ -7,14 +7,14 @@
  *   Natija: asl bilan solishtirish, PNG, Chizmadonga, asos yoki referens qilish.
  * Eski «Bino studiyasi» (bino.html: fasad, hajm, kvartiralar) va AI render oynasi — «Toʻliq asboblar»da qoladi (0-qoida).
  */
-import { scoped, ctxProject } from '../core/projctx';
+import { scoped, ctxProject, projectHref } from '../core/projctx';
 import { xizmatlarNav } from '../ui/xizmatlar';
-import { isLegacySvc } from '../storage/svcprojects';
+import { isLegacySvc, isSvcId } from '../storage/svcprojects';
 import { setSvcThumb, shrink as shrinkThumb } from '../storage/svcthumb';
 import { svcWatch } from '../storage/cloud';
 // 3b-1: loyiha ichida — holat oʻzgarsa, loyiha bulutda boʻlsa bulutga yuboriladi
 { const p = ctxProject(); if (p) svcWatch(p); }
-import { userMenu } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
+import { userMenu, openSettings } from '../ui/settings';   // 08.12: bitta Sozlamalar (til, tema, hisob)
 import { isOwner } from '../core/wm';
 import '../ui/ds2.css';
 import './render.css';
@@ -24,6 +24,8 @@ import { kolba, sirkul } from '../ui/kolba';
 import { RANG } from '../ui/parda';
 import { Burchak, Kutish, type Ish } from './kutish';
 import { Simlar, tinch, type Sim } from '../ui/sim';
+import { qurilma, toliqTanla, toliqmi } from '../ui/telefon/qurilma';
+import type { RenHost, RenEkran } from './umumiy';
 import { Doska, type Model, type Qator, type Qoshma, type Tugun } from './doska';
 import { mrBackBtn } from '../ui/mrback';
 import { sahnaBtn } from '../ui/sahna';   // 16.12: sahna rejimi (P / Esc) — Koʻchasoz, Joyshunos kabi; Renderda sarlavha va yozish qatori yashirinadi
@@ -39,6 +41,7 @@ import { ensureLogin } from '../account/gate';
 import { listSrc, listOut, addSrc, delSrc, addOut, delOut, takeInbox, type RenderSrc, type RenderOut, type From } from './inbox';
 import { fixMarks, type ZoneMaps } from './zonacheck';
 import type { ZoneRun } from './zona-ui';
+import type { BgOpen } from './belgilab-ui';
 import { initStats, track } from '../core/stats';
 initStats('ren');
 
@@ -110,6 +113,11 @@ const save = () => saveState(A);
 
 /* ---------------- qobiq ---------------- */
 const root = document.getElementById('ren')!;
+/** 23.12: telefon va planshetda oʻz ekrani (telefon.ts): holat va ishlar shu fayldan, faqat koʻrinish boshqa. «Toʻliq koʻrinish» — kompyuterdagi ekran */
+const QR = qurilma(), QUR = QR !== 'kompyuter';
+let EKRAN: RenEkran | null = null;
+/** Xizmatning oʻz ekrani koʻrinmaydi: telefon va planshet ekrani uning oʻrnida; planshetdagi «Taxta» — kompyuterdagi taxtaning oʻzi */
+const yopiq = (): boolean => QUR && !(QR === 'planshet' && MODE === 'taxta');
 const header = h('header', { class: 'eko glass' });
 const left = h('aside', { class: 'ren-lp panel', id: 'renLeft', 'aria-label': tr('Kiritish') });
 const stage = h('main', { class: 'ren-stage', id: 'renStage' });
@@ -124,7 +132,7 @@ const MODE_K = 'ren-mode';
 /** Egasi 11.12 23:03: «Avvalgi tugmasi kerak emas» — sodda koʻrinish yagona. Eski uch ustunli koʻrinish foydalanuvchiga chiqmaydi:
  *  faqat eski e2e sinovlari uchun (localStorage ren-ui-test=eski). PR da sinovlar yangi koʻrinishga koʻchiriladi va eski kod olib tashlanadi. */
 const SODDA = (() => { try { return localStorage.getItem('ren-ui-test') !== 'eski'; } catch { return true; } })();
-let MODE: 'sahna' | 'taxta' = (() => { try { return localStorage.getItem(MODE_K) === 'taxta' ? 'taxta' : 'sahna'; } catch { return 'sahna'; } })();
+let MODE: 'sahna' | 'taxta' = (() => { try { return QUR ? 'sahna' : localStorage.getItem(MODE_K) === 'taxta' ? 'taxta' : 'sahna'; } catch { return 'sahna'; } })();
 const rs = h('div', { class: 'rs-body', id: 'rsBody', hidden: true });
 /* 22.12 (egasi: «tugmalar bir-biriga chiroyli bogʻlansin»): rasm va tugmalar orasidagi simlar — bitta qatlam, mazmun (rsUy) uning ustida almashadi */
 const rsUy = h('div', { class: 'rs-uy' });
@@ -538,8 +546,12 @@ function renderViewer(): void {
         h('span', { class: 'sp' }),
         h('button', { type: 'button', class: 'btn btn-block', id: 'vBase', onclick: () => void asBase(o) }, tr('Natijani asos rasm qilish')),
         h('button', { type: 'button', class: 'btn btn-block', id: 'vRef', disabled: REFS.length >= MAX_REFS, onclick: () => void (async () => { const im = await shrink(await readable(o), 1024).catch(() => ({ url: o.src })); REFS.push({ id: o.id, img: im.url, name: o.name, role: 'uslub' }); saveRefs(); toast(tr('Referensga qoʻshildi')); renderAll(); })() }, tr('Referens qilish')),
-        h('button', { type: 'button', class: 'btn btn-block btn-danger', id: 'vDel', onclick: () => void (async () => { if (o.job) { try { localStorage.setItem(HIDDEN_K, JSON.stringify([...hidden(), o.job].slice(-300))); } catch { /* */ } } await delOut(o.id); OUT = await listOut(); closeViewer(); renderAll(); })() }, tr('Oʻchirish')))),
+        h('button', { type: 'button', class: 'btn btn-block btn-danger', id: 'vDel', onclick: () => void ochir(o) }, tr('Oʻchirish')))),
   );
+}
+async function ochir(o: RenderOut): Promise<void> {
+  if (o.job) { try { localStorage.setItem(HIDDEN_K, JSON.stringify([...hidden(), o.job].slice(-300))); } catch { /* */ } }
+  await delOut(o.id); OUT = await listOut(); closeViewer(); renderAll();
 }
 async function asBase(o: RenderOut): Promise<void> {
   const img = o.job ? await fullBlob(o).then(dataUrl).catch(() => o.src) : o.src;
@@ -583,7 +595,11 @@ async function openBg(o: RenderOut): Promise<void> {
   const img = await readable(o).catch(() => fullOf(o));
   const { openBelgilab } = await import('./belgilab-ui');
   track('ren/belgilab');
-  openBelgilab({
+  openBelgilab(bgOpts(o, img));
+}
+/** serverga yuborish va saqlash — oyna uchun ham, telefon va planshetdagi «Tuzatish» uchun ham bitta */
+function bgOpts(o: RenderOut, img: string): BgOpen {
+  return {
     img, name: o.name, price: CFG?.owner ? 'Nano Banana 3' : `Nano Banana 3 · ${tf('${c} tanga', { c: coinsOf(BG_ENG) ?? 2 })}`,
     submit: async (p, prog) => {
       if (!await ensureLogin(undefined, 'Render qilish uchun kiring. Hisob bepul.')) throw new Error(tr('Hisobga kiring.'));
@@ -600,12 +616,12 @@ async function openBg(o: RenderOut): Promise<void> {
       return jobBlob(r.id, 'out', r.out);
     },
     save: async (b, info) => {
-      const it = await addOut({ srcId: o.srcId, src: await dataUrl(b), orig: o.orig, name: `${o.name} · ${tr('Belgilab tahrir')}`, prompt: info.marks.join('\n'), model: 'Nano Banana 3', sty: o.sty, fid: o.fid, refs: 0, par: o.id, edit: BG_JOB || undefined });
+      const it = await addOut({ srcId: o.srcId, src: await dataUrl(b), orig: o.orig, name: `${o.name} · ${tr('Belgilab tahrir')}`, prompt: info.marks.join('\n'), model: 'Nano Banana 3', sty: o.sty, fid: o.fid, refs: 0, par: o.id || undefined, edit: BG_JOB || undefined });
       OUT = await listOut(); selOut = it.id; view = 'natija'; startOff = true;
       if (SODDA) paintSodda(); else { renderAll(); openViewer(it.id); }
       toast(tr('Tahrirlangan natija saqlandi'));
     },
-  });
+  };
 }
 let BG_JOB = '';
 /* ---- 16.12 (egasi: «zonalarga oʻz ID si», «xarita + avtomat tekshirish») — ZONA TEKSHIRUVI ----
@@ -1531,6 +1547,7 @@ function taxtaModel(): Model {
 }
 
 function drawSodda(): void {
+  if (QUR) { rs.hidden = yopiq(); EKRAN?.yangila(); if (yopiq()) return; }
   const b = base(), outs = outsOf(), off = !!CFG && !CFG.enabled, taxta = MODE === 'taxta';
   const start = !taxta && (!b || (!startOff && !outs.length && !(busy && ISHN.src === b.id))), xona = taxta ? 'taxta' : start || !b ? 'start' : 'sahna', yangi = rs.dataset.xona !== xona;
   rs.dataset.xona = xona; rs.classList.toggle('start', start);
@@ -1557,14 +1574,14 @@ function drawSodda(): void {
   }
   simYig(); drawPop();
 }
-new ResizeObserver(() => { if (!SODDA) return; simYig(true); if (pop) placePop(); else dockYig(); }).observe(rsMain);
+new ResizeObserver(() => { if (!SODDA || yopiq()) return; simYig(true); if (pop) placePop(); else dockYig(); }).observe(rsMain);
 addEventListener('resize', () => { if (SODDA && pop) placePop(); });
-void document.fonts?.ready.then(() => { if (SODDA) { simYig(true); dockYig(dockPop); } });
+void document.fonts?.ready.then(() => { if (SODDA && !yopiq()) { simYig(true); dockYig(dockPop); } });
 
 /* ---------------- ishga tushirish ---------------- */
-function renderAll(): void { oldBody.hidden = SODDA; rs.hidden = !SODDA; document.body.classList.toggle('ren-sodda', SODDA); renderHeader(); renderLeft(); renderStage(); renderRight(); renderViewer(); document.title = `${tr('Render studiyasi')} · Archemistry Lab`; }
+function renderAll(): void { header.hidden = QUR; if (QUR) header.style.display = 'none'; oldBody.hidden = SODDA || QUR; rs.hidden = !SODDA || yopiq(); document.body.classList.toggle('ren-sodda', SODDA); renderHeader(); renderLeft(); renderStage(); renderRight(); renderViewer(); document.title = `${tr('Render studiyasi')} · Archemistry Lab`; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (viewer) closeViewer(); else if (SODDA && DRAFT && !DRAFT.run && !pop) { DRAFT = null; paintSodda(); } else if (SODDA && FILM && !FILM.run && !pop) { FILM = null; paintSodda(); } else if (SODDA && pop) closePop(); else if (pickOpen || roleOpen >= 0 || pplOpen) { pickOpen = false; roleOpen = -1; pplOpen = false; renderAll(); } } });
-onLang(() => { renderAll(); document.documentElement.lang = getLang(); });
+onLang(() => { renderAll(); if (EKRAN) void ekranOch(); document.documentElement.lang = getLang(); });
 onTheme(() => renderHeader());
 /** «Eski ish» loyihasi (svcprojects legacy) — teg yoʻq eski server ishlari shu yerda koʻrinadi */
 const LEGACY = isLegacySvc('ren', ctxProject());
@@ -1590,8 +1607,31 @@ async function boot(): Promise<void> {
   renderAll();
   if (await loadCfg()) { renderRight(); void syncHistory(); }
 }
+/* ---------------- telefon va planshet ekrani (23.12) ---------------- */
+const HOST: RenHost = {
+  root, A, src: () => SRC, outs: () => OUT, base, cfg: () => CFG, refs: () => REFS, xato: () => ({ matn: CFG && !CFG.enabled ? tr('Render vaqtincha ishlamayapti') : err, tanga: needBuy }), band: () => busy, ish: ishHozir,
+  tanlangan: () => selOut, tanla: id => { selOut = id; }, kadr: id => { setBase(id); renderAll(); }, saqla: () => { save(); paintSodda(); },
+  narx: priceNow, tangasi: coinsOf, plus: () => PLUS_ENGINES.includes(A.engine), modellar: () => (LAB.some(([k]) => k === A.engine) ? [...ENGINES, ...LAB.filter(([k]) => k === A.engine)] : ENGINES).map(([k]) => ({ id: k, nom: engLabel(k), izoh: engDesc(k) })), uslubRasm: styImg, uslubNom: styName,
+  yarat: () => void go(), rasmOl: f => { fileFor = f; fileIn.click(); }, odam: ids => addPersonas(ids), refOl: id => { REFS = REFS.filter(x => x.id !== id); saveRefs(); renderAll(); }, refRol: (id, rol) => { const x = REFS.find(q => q.id === id); if (x) { x.role = rol; saveRefs(); renderAll(); } }, refBor: o => refFromOut(o),
+  toliq: async o => { if (!o.job || o.vid) return o.src; if (!FULL.has(o.job)) { const j = await renderApi.job(o.job).catch(() => null); if (j?.out) FULL.set(o.job, j.out); } return fullOf(o); },
+  fayl: fullBlob, saqlaFayl: o => void savePng(o).catch(() => toast(tr('Rasm yuklanmadi — internetni tekshiring'))), video: vidEl,
+  kattalashtir: o => void upscale(o, 'up2'), mumkin: canUp, albom: o => void toChizmadon(o), asos: o => void asBase(o), ochir, kadrOchir: async id => { await delSrc(id); SRC = await listSrc(); if (id === baseId) setBase(SRC[0]?.id ?? ''); renderAll(); },
+  tuzatBor: bgOn, tuzatNarx: () => coinsOf(BG_ENG) ?? 2, oqi: o => readable(o).catch(() => fullOf(o)), bg: bgOpts,
+  manba: async l => { let n = ''; for (const x of [...l].reverse()) n = (await addSrc(x)).id; SRC = await listSrc(); if (n) { selOut = ''; setBase(n); renderAll(); } },
+  taxtami: () => MODE === 'taxta',
+  taxta: (och, id) => {
+    if (!och) { setMode('sahna'); return; } const o = OUT.find(x => x.id === id); view = o ? 'natija' : 'asos'; if (o) selOut = o.id; setMode('taxta');
+    if (id && !busy) { selNode = id; DRAFT = { from: id, k: '', p: '', mv: 'aylanma' }; koz = [id, `y:${id}`]; paintSodda(); }
+  },
+  tangaOl: () => void import('../account/buy').then(m => m.buyDialog()), sozlama: () => openSettings('hisob', { onLang: l => setLang(l) }),
+  chiqish: () => { const p = ctxProject(); location.href = p && !isSvcId(p) ? projectHref(p) : './'; }, toliqKor: () => { toliqTanla(true); location.reload(); },
+};
+const boot0 = boot();
+const ekranOch = async (): Promise<void> => { const och = QR === 'telefon' ? (await import('./telefon')).telefon : (await import('./planshet')).planshet; EKRAN?.dispose(); EKRAN = och(HOST); EKRAN.yangila(); };
+if (QUR) void boot0.then(ekranOch);
+else if (toliqmi() && matchMedia('(pointer:coarse)').matches) root.append(h('button', { type: 'button', class: 'btn', id: 'rtQayt', style: 'position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;min-height:44px', onclick: () => { toliqTanla(false); location.reload(); } }, tr(Math.min(innerWidth, innerHeight) < 600 ? 'Telefon koʻrinishi' : 'Planshet koʻrinishi')));
 renderAll();
-void boot();
+
 /* 16.12 (egasi, ThinkPad ~1024×500): sarlavhada joriy xizmat koʻrinib tursin */
 function fitTools(): void {
   const nav = header.querySelector<HTMLElement>('.svc'), on = nav?.querySelector<HTMLElement>('a.on');

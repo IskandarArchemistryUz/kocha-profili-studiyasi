@@ -1,0 +1,36 @@
+/* Render planshetda (23.12.2026). Umumiy qismlar — telefon.css */
+.rp .rp-kb{position:absolute;inset:calc(52px + env(safe-area-inset-top)) 0 0;transition:opacity .22s}
+.rp.taxtada{background:none;pointer-events:none}.rp.taxtada .rp-kb{display:none}
+.rp .rp-logo{width:48px;height:44px;display:grid;place-items:center;flex:none}
+.rp .tel-ust{padding-right:10px}.rp .tel-ust .tel-tg{gap:8px;box-shadow:inset 0 0 0 1px var(--hairline);background:none}
+.rp .rp-sg{position:absolute;left:50%;top:calc(4px + env(safe-area-inset-top));transform:translateX(-50%);padding:0}.tel .rp-sg button{min-width:78px;padding:0 14px}
+.rp-ram{position:absolute;border-radius:14px;overflow:hidden;background:var(--fill)}
+.rp-ram .rt-oyna{position:absolute;inset:0;width:auto;height:auto}.rp-3d{position:absolute;inset:0;touch-action:none}.rp-3d canvas{display:block;touch-action:none}
+.rp-kut{position:absolute;inset:0;display:grid;place-items:center;background:var(--fill);color:var(--ink)}.tel.rp .rp-kut svg{width:auto;height:auto;fill:initial;stroke:none}
+.rp-ul{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 2px var(--surface);z-index:19}
+.rp .rp-tas{position:absolute;padding:42px 20px 4px;flex:none;gap:14px}.rp .rp-tas .rt-k{width:118px}.rp-tas .rt-kr{height:66px}
+.rp-tas .rt-k.yur .rt-kr{animation:rpYur 1s var(--ease) infinite alternate}@keyframes rpYur{to{opacity:.45}}
+.rp-chq{position:absolute;display:grid;grid-template-columns:1fr 1fr;gap:28px;transition:opacity .25s}.rp-chq.xira{opacity:.25;pointer-events:none}.rp-chq>div{min-width:0}
+.rp-chq>div>small{display:block;font-size:12.5px;font-weight:600;text-align:center}
+.rp-chq .tel-cz{height:72px;margin:0}.rp-chq .tel-cz-son{font-size:19px;top:0}.rp-chq .tel-cz-son small{font-size:14px;color:inherit;font-weight:700}
+.tel-cz-tas span.mayda::before{height:7px;opacity:.6}
+.rp-as{position:absolute;overflow:hidden auto;scrollbar-width:none;padding:14px 20px 0 40px;box-sizing:border-box;display:flex;flex-direction:column}.rp-as::-webkit-scrollbar{display:none}
+.rp-q{flex:none}.rp .rp-qb{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;text-align:left}
+.rp-qb i{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;flex:none;background:var(--surface);box-shadow:inset 0 0 0 1.1px var(--faint);transition:background-color .2s,color .2s,box-shadow .2s,transform .2s var(--spring)}.rp-qb i svg{width:19px;height:19px}
+.rp-qb b{flex:1;font-weight:600;white-space:nowrap}.rp-qb span{color:var(--muted);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:126px}
+.rp-q.och>.rp-qb i{background:var(--ink);color:var(--surface);box-shadow:none}.rp-qb[disabled]{opacity:.4;pointer-events:none}.rp-qb:active i{transform:scale(1.12)}
+.rp-ich{padding:4px 0 14px 52px}.rp-ich:has(.rp-usl,.rt-ml){padding-left:0}.rp-ich .rt-gp{margin-top:0}.rp-ich .tel-seg button{min-width:0}
+.rp-usl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;padding:4px;align-items:start}.rp .rp-usl .rt-k{width:100%}.rp-usl .rt-kr{height:54px}.rp .rp-usl .rt-k b{white-space:normal;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.rp-j{flex:none;height:14px}
+.rp-r{margin-top:auto;padding:14px 0;display:flex;gap:8px;position:sticky;bottom:0;background:linear-gradient(transparent,var(--surface) 12px);z-index:2}.rp-r .tel-tg{min-height:52px}.rp-r .rt-bt:not(.q){background:var(--surface);box-shadow:inset 0 0 0 1px var(--faint)}
+.rp-tz{flex:1 0 auto;background:var(--surface)}
+.rp-r{flex-wrap:wrap}.rp-as .rt-xato{margin:0;flex:1 0 100%;box-sizing:border-box;flex-wrap:wrap}.rp-tz .tel-sr{min-height:44px;margin-bottom:6px}
+/* tik holat: asboblar bitta qatorda, tanlangani ostida ochiladi */
+.rp-kb.tik .rp-as{padding:34px 20px 0}.rp-n{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));flex:none}.rp-n .rp-j{display:none}
+.rp .rp-n .rp-qb{flex-direction:column;gap:3px;min-height:0;text-align:center;padding-bottom:6px}.rp-n .rp-qb i{width:46px;height:46px;border-radius:23px;margin-bottom:4px}
+.rp-n .rp-qb b{font-size:12.5px;flex:none;line-height:1.15;white-space:normal;max-width:100%}.rp-n .rp-qb span{font-size:12px;line-height:1.2;max-width:100%}
+.rp-ich.keng{background:var(--surface);padding:14px 0 8px;flex:1 0 auto}.rp-ich.keng .rp-usl{grid-template-columns:repeat(6,minmax(0,1fr))}.rp-ich.keng .rt-kr{height:58px}.rp-ich.keng .rt-ml{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+/* varaqlar oʻrtada, planshetda butun enni egallamaydi */
+.rp .rt-modal .tel-varaq{left:50%;right:auto;width:min(480px,100%);transform:translateX(-50%)}
+/* Taxta: kompyuterdagi doska, barmoqqa mos */
+@media (pointer:coarse){.ren-sodda .rs-row{gap:10px 8px}.ren-sodda .rs-row>.rs-chip{max-width:226px}.ren-sodda .rs-board{touch-action:none}.ren-sodda .rs-zoom button,.ren-sodda .rs-nbar button,.ren-sodda .rs-filmbtn{min-width:44px;min-height:44px}.ren-sodda .rs-port::after{content:"";position:absolute;inset:-9px;border-radius:50%}}

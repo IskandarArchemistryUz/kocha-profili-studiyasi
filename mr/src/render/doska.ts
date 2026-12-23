@@ -282,7 +282,14 @@ export class Doska {
   private sim_: { id: string; x: number; y: number; yur: boolean; ustida: string } | null = null;
   private boshqaruv(): void {
     const el = this.el;
+    /* 23.12 planshet: ikki barmoq — yaqinlashtirish va surish, barmoqlar ostidagi nuqta joyida qoladi. Tutish bosqichida, bitta barmoq amallaridan oldin */
+    const B = new Map<number, [number, number]>(); let ik: { d: number; x: number; y: number } | null = null;
+    const ikkita = (): { d: number; x: number; y: number } => { const [a, b] = [...B.values()], r = el.getBoundingClientRect(); return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2 - r.left, y: (a[1] + b[1]) / 2 - r.top }; };
+    el.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || (e.target as HTMLElement).closest('.rs-ustki>*')) return; B.set(e.pointerId, [e.clientX, e.clientY]); if (B.size !== 2) return; this.surish = null; if (this.sim_) { this.sim_ = null; this.sim.tortTugat(true); el.classList.remove('wiring'); } this.surildi = true; ik = ikkita(); }, true);
+    el.addEventListener('pointermove', e => { if (!B.has(e.pointerId)) return; B.set(e.pointerId, [e.clientX, e.clientY]); if (!ik || B.size !== 2) return; e.stopImmediatePropagation(); const n = ikkita(); this.masshtab(n.d / ik.d, ik.x, ik.y); this.cam = { ...this.cam, cx: this.cam.cx - (n.x - ik.x) / this.cam.k, cy: this.cam.cy - (n.y - ik.y) / this.cam.k }; this.joylash(); this.sim.uygot(true); ik = n; }, true);
+    for (const t of ['pointerup', 'pointercancel'] as const) window.addEventListener(t, e => { B.delete((e as PointerEvent).pointerId); if (B.size < 2) ik = null; }, true);
     el.onpointerdown = e => {
+      if (ik) return;
       if (e.button > 1) return; const t = e.target as HTMLElement, p = t.closest<HTMLElement>('.rs-port'); this.surildi = false;
       if (p && e.button === 0) {
         if (!this.ish.tortsaBoladi()) return; e.preventDefault(); const id = p.dataset.port!, j = this.portJoy(id); if (!j) return;

@@ -29,7 +29,7 @@ if (!W.KOLBA) {
     const bosh = performance.now();
     const kuzat = (): void => {
       const p = parda(); if (!p || p.dataset.band) return;   // band — loyiha ochilyapti: parda endi oʻshaniki, u oʻzi yopadi
-      if (sarlavhaLogo() || D.querySelector('.pw,#launcher,.tr-top,#ownerPage') || yashirin()) { requestAnimationFrame(() => requestAnimationFrame(() => { if (!p.dataset.band) pardaYop(); })); return; }
+      if (sarlavhaLogo() || D.querySelector('.pw,#launcher,.tr-top,#ownerPage,.rt') || yashirin()) { requestAnimationFrame(() => requestAnimationFrame(() => { if (!p.dataset.band) pardaYop(); })); return; }
       if (performance.now() - bosh > 9000) { pardaYop(); return; }   // sahifa ochilmadi: xato yozuvi parda ostida qolmasin
       requestAnimationFrame(kuzat);
     };
