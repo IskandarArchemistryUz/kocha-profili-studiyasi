@@ -8,7 +8,8 @@ import type { Garage, Project } from './doc';
 import { frame, type XY } from './geo';
 import { planApartments } from './apartments';
 import { groupParkingParts } from './derive';
-import { fitGarage, garageNotes } from './garagefit';
+import { fitGarage, garageNotes, type GarageFit } from './garagefit';
+import { avoidRings, keepTrees } from './garajdaraxt';
 import { inset } from './generator';
 import { autoEntries, entriesLocal, entryEnv } from './parkenv';
 import { entryChecks, type EntryEnv, type EntryLocal } from './parkentry';
@@ -18,6 +19,7 @@ import { computePlan } from './plan';
 import { profileById, profileWidth } from './profiles';
 import { projNorm } from './projnorm';
 import { ringDist } from './mlpark';
+import { area } from './parkgeo';
 import { edgeKinds, type EdgeKind } from './setback';
 import { genRing } from './slits';
 import { useDef } from './uses';
@@ -64,13 +66,20 @@ export function sizeGarage(doc: Project, g: Garage, q: SizeAsk): Sized | null {
     const { es, env } = entry(ring), r = es.find(e => e.kind === 'rampa');
     return { ...(r ? { entry: { at: r.at, dir: r.dir ?? 0 } } : {}), shafts: es.filter(e => e.kind === 'shaxta').map(e => e.at), shaftOk: p => entryChecks(p, env, true, 'shaxta').every(c => c.ok), avoid: blds, blds, seismic: doc.settings.seismic, bldCores, mouthCost: mouthCost(env, ug) };
   };
-  const f = fitGarage({ kind, A: q.A, mod: g.module ?? 'p90', levels: q.levels, need, fit: q.fit, opts }, inset); if (!f) return { patch: null, notes: ['Avtoturargoh uchun joy yetarli emas'] };
-  let k = 0; const es = entry(f.ring).es.map(e => e.kind === 'shaxta' ? { ...e, at: f.P.shafts[k++] ?? e.at } : f.P.mouth ? { ...e, at: f.P.mouth.at, dir: Math.round(f.P.mouth.dir * 1000) / 1000 } : e);
+  // 23.12 (egasi): qimmatbaho daraxt kesilmaydi — yer osti garaj chegarasi uni chetlab oʻtadi; qirqim usullaridan rampasi sigʻgan va joyi koʻpi qoladi
+  const keep = ug ? keepTrees(doc) : [], rings = keep.length ? avoidRings(q.A, keep) : [q.A], cutBy = rings[0] === q.A ? 0 : keep.length - keep.filter(t => avoidRings(q.A, [t])[0] === q.A).length;
+  let f: GarageFit | null = null, A = q.A;
+  for (const r of rings) {
+    const x = fitGarage({ kind, A: r, mod: g.module ?? 'p90', levels: q.levels, need, fit: q.fit, opts }, inset); if (!x) continue;
+    const ok = Number(x.P.rampFit) - Number(f?.P.rampFit ?? false); if (!f || ok > 0 || (ok === 0 && Math.min(x.spaces, need ?? Infinity) > Math.min(f.spaces, need ?? Infinity))) { f = x; A = r; }
+  }
+  if (!f) return { patch: null, notes: [cutBy ? `Avtoturargoh uchun joy yetarli emas: ${cutBy} ta qimmatbaho daraxt saqlanadi, qolgan maydonga garaj sigʻmaydi` : 'Avtoturargoh uchun joy yetarli emas'] };
+  let k = 0; const F = f, es = entry(F.ring).es.map(e => e.kind === 'shaxta' ? { ...e, at: F.P.shafts[k++] ?? e.at } : F.P.mouth ? { ...e, at: F.P.mouth.at, dir: Math.round(F.P.mouth.dir * 1000) / 1000 } : e);
   return {
     patch: {
       ring: toG(f.ring), levels: f.levels, spaces: f.spaces, ...(need != null ? { need } : {}), stalls: G(f.P.stalls), aisles: G(f.P.aisles), ramps: G(f.P.ramps), cores: G(f.P.cores), cols: G(f.P.cols),
       entries: es.map(e => ({ at: fr.toGeo(e.at), kind: e.kind, ...(e.dir != null ? { dir: e.dir } : {}), ...(e.edge ? { edge: true as const } : {}) })),
     },
-    notes: garageNotes(f, parts),
+    notes: [...garageNotes(f, parts), ...(cutBy ? [`Qimmatbaho daraxt saqlanadi: ${cutBy} ta — avtoturargoh chegarasi ularni chetlab oʻtdi, ruxsat etilgan kontur ${Math.round(area(q.A) - area(A))} m² kichraydi (35-jadval: devordan poyagacha kamida 5 m)`] : [])],
   };
 }

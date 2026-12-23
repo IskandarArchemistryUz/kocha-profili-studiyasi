@@ -1486,12 +1486,14 @@ export function treeSum(doc: Project, ctx: SheetCtx | null, blds: XY[][], site0:
   const invT = factTrees(doc.treeInv).map(t => ({ p: fr.toLocal(t.at) as XY, t })).filter(x => inS(x.p));
   const inv = invT.map(x => x.p), osm = (ctx?.trees ?? []).filter(inS);
   const all = mergeTrees(osm, inv), car = docCarriage(doc);
+  // 23.12 (egasi): yer osti avtoturargoh ham toʻqnashuv manbasi — qimmatbaho tur kesilmaydi, ≤ 15 sm koʻchiriladi (core/treelaw.decide)
+  const garage = doc.garages.filter(g => g.kind === 'yer_osti').map(g => g.ring.map(fr.toLocal));
   const out: TreeSum = { keep: [], near: [], cut: [], inv: inv.length, osm: all.length - inv.length, newT: newT.length,
     reg: invT.filter(x => x.t.src === 'reyestr').length, law: [], lawBal: null, hold: [], move: [] };
   const attr = new Map<XY, (typeof invT)[number]['t']>(invT.map(x => [x.p, x.t]));
   for (const t of all) {
     const a = attr.get(t), wall = a?.c ? minDist('bino', a.c).m : undefined;
-    const st = treeStatus(t, blds, car, wall); (st === 'kesiladi' ? out.cut : st === 'yaqin' ? out.near : out.keep).push(t);
+    const st = treeStatus(t, blds, car, wall, garage); (st === 'kesiladi' ? out.cut : st === 'yaqin' ? out.near : out.keep).push(t);
     if (st !== 'kesiladi' || !a?.sp) continue;
     const r = decide({ name: a.sp, dbh: a.d ?? 0, crown: a.c, conflict: 'dog' });
     out.law.push(r);
