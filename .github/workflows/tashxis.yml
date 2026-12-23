@@ -3,14 +3,25 @@ on:
   push: { branches: ['tashxis/**'] }
 jobs:
   t:
-    name: ${{ matrix.v }}
+    name: ${{ matrix.v }} ${{ matrix.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions: { contents: read }
-    defaults: { run: { working-directory: mr, shell: bash } }
+    defaults: { run: { working-directory: mr, shell: 'bash {0}' } }
     strategy:
       fail-fast: false
-      matrix: { v: [asl, harakatsiz, soddasiz, kolbasiz, cssiz, main] }
+      matrix:
+        include:
+          - { v: asl, n: 1 }
+          - { v: asl, n: 2 }
+          - { v: harakatsiz, n: 1 }
+          - { v: harakatsiz, n: 2 }
+          - { v: nursiz, n: 1 }
+          - { v: nursiz, n: 2 }
+          - { v: belgisiz, n: 1 }
+          - { v: bosishsiz, n: 1 }
+          - { v: siljishsiz, n: 1 }
+          - { v: ochilishsiz, n: 1 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,25 +29,31 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium
       - name: Variant
+        env: { V: '${{ matrix.v }}' }
         run: |
-          f=../app/yershunos/index.html
-          case '${{ matrix.v }}' in
-            harakatsiz) sed -i '/harakat\.js/d' $f ;;
-            soddasiz) sed -i '/sodda\.js/d' $f ;;
-            kolbasiz) sed -i '/kolba\.js/d' $f ;;
-            cssiz) sed -i '/sodda\.css/d' $f ;;
-            main) git fetch --depth 1 origin main && rm -rf ../app && git checkout FETCH_HEAD -- ../app ;;
-          esac
-          grep -nE 'kolba|sodda|harakat' $f | cut -c1-160 || true
-          lscpu | grep -E 'Model name|^CPU\(s\)'; free -m
+          set -e
+          [ "$V" = harakatsiz ] && sed -i '/harakat\.js/d' ../app/yershunos/index.html
+          node - <<'JS'
+          const fs = require('fs'), f = '../app/harakat.js', v = process.env.V; let s = fs.readFileSync(f, 'utf8');
+          const al = (a, b) => { if (!s.includes(a)) throw new Error('topilmadi: ' + a); s = s.replace(a, b); };
+          if (v === 'nursiz') al('function nurli(e) {', 'function nurli(e) { return false;');
+          if (v === 'belgisiz') al('function ijro(s) {', 'function ijro(s) { return;');
+          if (v === 'bosishsiz') al('function siq(el) {', 'function siq(el) { return;');
+          if (v === 'siljishsiz') al('function siljit(e) {', 'function siljit(e) { return true;');
+          if (v === 'ochilishsiz') { al('function kaskad(q, y) {', 'function kaskad(q, y) { return;'); al('function aylan(s) {', 'function aylan(s) { return true;'); }
+          fs.writeFileSync(f, s);
+          JS
       - name: Sinov
         run: |
-          ( while sleep 3; do echo "$(date +%T) $(free -m | awk 'NR==2{print "boʻsh",$7}') $(ps -eo rss,args --sort=-rss | awk 'NR>1&&NR<5{t="?"; if(match($0,/--type=[a-z-]+/)) t=substr($0,RSTART+7,RLENGTH-7); printf "%s:%d ", t, $1/1024}')"; done > /tmp/xotira.txt ) &
+          lscpu | grep -E 'Model name'
+          ( while sleep 3; do echo "$(date +%T) $(free -m | awk 'NR==2{print "bosh",$7}') $(ps -eo rss,args --sort=-rss | awk 'NR>1&&NR<5{t="?"; if(match($0,/--type=[a-z-]+/)) t=substr($0,RSTART+7,RLENGTH-7); printf "%s:%d ", t, $1/1024}')"; done > /tmp/xotira.txt ) &
           for i in 1 2; do node -e 'while(1);' & done
-          DEBUG=pw:browser npx playwright test tests/e2e/yershunos_til.spec.ts -g ': ru|: en' --repeat-each=3 --retries=0 --workers=1 --trace=off --reporter=list > /tmp/s.log 2>&1; k=$?
+          DEBUG=pw:browser npx playwright test tests/e2e/yershunos_til.spec.ts -g ': ru|: en' --repeat-each=2 --max-failures=1 --retries=0 --workers=1 --trace=off --reporter=list > /tmp/s0.log 2>&1; k=$?
           kill %1 %2 %3 2>/dev/null
-          sed 's/\x1b\[[0-9;]*m//g' /tmp/s.log | grep -E '✓|✘|passed|failed|Target crashed' | sort | uniq -c | head -30
-          echo "=== brauzer yozuvi"; grep -aE 'FATAL|ERROR|Received signal|SEGV|SIG|Check failed|Out of memory|crash|Killed|#[0-9]+ 0x|heap' /tmp/s.log | grep -vE 'dbus|gcm|Automatic fallback|DEPRECATED_ENDPOINT' | cut -c1-300 | head -90
-          echo "=== yadro"; sudo dmesg | grep -iE 'oom|killed|segfault|trap|chrome' | tail -20
-          echo "=== xotira (eng katta 8 lahza)"; sort -t: -k4 -n /tmp/xotira.txt | awk '{print}' | sort -k3 -n | head -8; tail -3 /tmp/xotira.txt
+          sed 's/\x1b\[[0-9;]*m//g' /tmp/s0.log > /tmp/s.log
+          echo "=== NATIJA $k"; grep -aE '✓|✘|passed|failed|Target crashed|Error:' /tmp/s.log | cut -c1-220 | sort | uniq -c | head -30
+          echo "=== BRAUZER"; grep -anE 'FATAL|Received signal|SEGV|SIGILL|SIGTRAP|SIGABRT|Check failed|ut of memory|Last few GCs|JS stack|crash|Killed|\] *#[0-9]+ |end of stack|r8:|rip:|trp:|di:' /tmp/s.log | cut -c1-420 | head -90
+          echo "=== OLDINGI 25 QATOR"; q=$(grep -anE 'Received signal|FATAL|crash' /tmp/s.log | head -1 | cut -d: -f1); [ -n "$q" ] && sed -n "$((q>25?q-25:1)),$((q+3))p" /tmp/s.log | cut -c1-300
+          echo "=== YADRO"; sudo dmesg | grep -iE 'oom|killed|segfault|trap|chrome' | tail -20
+          echo "=== XOTIRA"; sort -k3 -n /tmp/xotira.txt | head -4; tail -4 /tmp/xotira.txt
           exit $k
