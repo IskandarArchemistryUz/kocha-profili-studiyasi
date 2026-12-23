@@ -46,6 +46,21 @@ for (const [nom, kod, url] of XIZMAT)
     expect(errs.filter(e => !/Failed to fetch|maplibregl|mapboxgl/.test(e))).toEqual([]);   // xarita kutubxonasi testda yuklanmaydi
   });
 
+/** Boʻsh turgan qutida faqat «… tanlang» degan izoh boʻladi va u bilan birga quti ham yashirinadi; keyin shu qutiga tuman kartasi yoziladi */
+test('Yershunos: izohlar yashirin boʻlsa ham mamlakat va tuman kartasi koʻrinadi', async ({ page }) => {
+  await yangi(page); await page.route(/unpkg\.com/, r => r.fulfill({ path: MAPLIBRE, contentType: 'text/javascript' }));
+  await page.goto('./yershunos/index.html');
+  await expect(page.locator('#uzd .big')).toBeVisible({ timeout: 45_000 });
+  await page.evaluate(() => (window as any).uzPick('Baxmal tumani', false));
+  await expect(page.locator('#uzd')).toContainText('Baxmal'); await expect(page.locator('#uzd .big')).toBeVisible();
+  // quti ichidagi yozuvga qarab yopiladi va ochiladi
+  expect(await page.evaluate(async () => {
+    const q = document.createElement('div'), o: boolean[] = [], izoh = '<div class="k">Xaritadan tuman yoki shaharni tanlang.</div>'; document.body.appendChild(q);
+    for (const t of [izoh, '<b>Baxmal tumani</b><div class="big">+40 %</div>', izoh, izoh + '<div class="big">+40 %</div>']) { q.innerHTML = t; await new Promise(r => setTimeout(r, 0)); o.push(q.classList.contains('sd-iz')); }
+    q.remove(); return o;
+  })).toEqual([true, false, true, false]);
+});
+
 test('Master reja: 13 qadamning hammasida eski koʻrinishdagi har boshqaruv joyida, ogohlantirishlar koʻrinadi', async ({ page }) => {
   test.setTimeout(150_000);
   await namuna(page);

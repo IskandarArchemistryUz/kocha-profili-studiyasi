@@ -129,9 +129,12 @@
   function bolakla(r) { BOLAK.forEach(function (b) { if (r.matches(b[0])) bolak(r, b[1], b[2], b[3]); [].forEach.call(r.querySelectorAll(b[0]), function (e) { bolak(e, b[1], b[2], b[3]); }); }); }
 
   /* yangi chizilgan boʻlaklarni belgilash; Koʻchasoz DOM ni joyida yangilab klassni qaytaradi, shuning uchun klass ham kuzatiladi */
-  function belgila(e) { if (!e.classList) return; var v = izohmi(e); if (v === e.classList.contains('sd-iz')) return; e.classList.toggle('sd-iz', v); if (v) quti(e.parentElement); }
-  /* ichida faqat izoh qolgan quti ham yashirinadi */
-  function quti(p) { for (var i = 0; i < 3 && p && /^(DIV|SECTION|P|SPAN)$/.test(p.tagName) && !p.matches('.body,.sp-body,.panel,header,footer,.k'); i++, p = p.parentElement) { var q = [].every.call(p.childNodes, function (c) { return c.nodeType === 8 || (c.nodeType === 3 && !c.nodeValue.trim()) || (c.classList && c.classList.contains('sd-iz')); }); if (p.matches('.acc-b')) { p.classList.toggle('sd-bor', q); return; } if (!q) return; p.classList.add('sd-iz'); } }   /* ochiladigan boʻlim boʻsh qolmaydi: ichida faqat izoh boʻlsa, izoh koʻrinadi */
+  function belgila(e) { if (!e.classList) return; var v = izohmi(e); if (v === e.classList.contains('sd-iz')) return; e.classList.toggle('sd-iz', v); if (v) quti(e.parentElement); else ochil(e.parentElement); }
+  /* ichida faqat izoh qolgan quti ham yashirinadi; ichi yangilanib, izohdan boshqa narsa kelsa, quti yana ochiladi (Yershunosda tuman kartasi) */
+  var QUTI = new WeakSet();
+  function faqatIzoh(p) { return [].every.call(p.childNodes, function (c) { return c.nodeType === 8 || (c.nodeType === 3 && !c.nodeValue.trim()) || (c.classList && c.classList.contains('sd-iz')); }); }
+  function quti(p) { for (var i = 0; i < 3 && p && /^(DIV|SECTION|P|SPAN)$/.test(p.tagName) && !p.matches('.body,.sp-body,.panel,header,footer,.k'); i++, p = p.parentElement) { var q = faqatIzoh(p); if (p.matches('.acc-b')) { p.classList.toggle('sd-bor', q); return; } if (!q) return; if (!p.classList.contains('sd-iz')) { p.classList.add('sd-iz'); QUTI.add(p); } } }   /* ochiladigan boʻlim boʻsh qolmaydi: ichida faqat izoh boʻlsa, izoh koʻrinadi */
+  function ochil(p) { for (var i = 0; i < 4 && p; i++, p = p.parentElement) if (QUTI.has(p) && !faqatIzoh(p)) { QUTI.delete(p); p.classList.remove('sd-iz'); } }
   var HAM = DOIM + ',' + BALKI;
   function boqish(r) { if (r.nodeType !== 1 || r.ownerSVGElement || /^(SVG|CANVAS|SCRIPT|STYLE)$/i.test(r.tagName)) return; if (r.matches(HAM)) belgila(r); bolakla(r); [].forEach.call(r.querySelectorAll(HAM), belgila); yorliq(r); }
 
@@ -242,7 +245,7 @@
   /* Binokor · Parametrik: «Namuna: …» toʻqqiz marta takrorlanmaydi — bitta sarlavha, qisqa nomlar */
   function namuna() { var g = D.getElementById('ghreset'); if (!g || g.parentElement.querySelector('.sd-nom')) return; var s = D.createElement('span'); s.className = 'sd-nom'; s.textContent = T(['Namunalar', 'Samples', 'Примеры']); g.parentElement.insertBefore(s, g); }
 
-  function bosh() { boqish(D.body); tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); new MutationObserver(function (m) { var t = false; m.forEach(function (x) { if (x.type === 'attributes') { if (x.target.matches(HAM)) belgila(x.target); return; } if (x.type === 'characterData') { yozuv(x.target); return; } [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 3) { yozuv(n); return; } boqish(n); t = t || n.nodeType === 1; }); }); if (t) { tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); } }).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); }
+  function bosh() { boqish(D.body); tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); new MutationObserver(function (m) { var t = false; m.forEach(function (x) { if (x.type === 'attributes') { if (x.target.matches(HAM)) belgila(x.target); return; } if (x.type === 'characterData') { yozuv(x.target); return; } [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 3) { yozuv(n); return; } boqish(n); t = t || n.nodeType === 1; }); ochil(x.target); }); if (t) { tugma(); eshik(); plyus(); namuna(); yigma(); belgi(); sarlavhaKeyin(); } }).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); }
   if (D.body) bosh(); else D.addEventListener('DOMContentLoaded', bosh);
   window.SODDA = { ochiq: ochiq, izohmi: izohmi, asl: oz };
 })();
