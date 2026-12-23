@@ -98,7 +98,7 @@ test('Master reja: tugmacha va maydonlarning nomi, «maʼlumoti yoʻq» degan yo
   await kochir([30.2506, 50.5218]); await page.click('[data-step=uchastka]'); if (!(await page.locator('#demoBox').isVisible())) await page.click('#ctxMore > summary');
   await expect(page.locator('#demoBox')).toContainText('1000 kishidan'); await expect(page.locator('#demoBox .t-small', { hasText: '1000 kishidan' })).toBeVisible();
   await expect(page.locator('#hromModel')).toBeHidden();                                                                     // usul izohi yashirinligicha
-  expect(await page.locator('#ulOpen').evaluate(e => parseFloat(getComputedStyle(e).paddingLeft))).toBeGreaterThanOrEqual(8);   // ochiladigan qator ichidagi tugma: yozuvi chetiga tegmaydi
+  await expect.poll(() => page.locator('#ulOpen').evaluate(e => parseFloat(getComputedStyle(e).paddingLeft)).catch(() => NaN)).toBeGreaterThanOrEqual(8);   // ochiladigan qator ichidagi tugma: yozuvi chetiga tegmaydi (panel qayta chizilib tugma almashsa — qayta oʻqiladi: uzilgan elementda hisoblangan uslub boʻsh)
   await kochir([34.1024, 44.9521]); await expect(page.locator('#demoAbroad')).toBeVisible();                                  // «… maʼlumoti yoʻq» — holat
   await kochir([30.2506, 50.5218]);
   await page.click('#kMore'); if (!(await page.locator('.drawer #seisPga').isVisible())) await page.click('#regSet > summary');
