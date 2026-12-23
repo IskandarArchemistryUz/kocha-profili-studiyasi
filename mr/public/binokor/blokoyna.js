@@ -112,5 +112,5 @@ const BD = (() => {
   function tikla() { const x = LY.yozuvi.ol(KALIT), b = x && BL.oqi(x.B); if (!b) return; T = [{ B: b, matn: 'Saqlangan blok' }]; i = 0; if (!x.ekran || !A.U || A.U.tekis) return; yakka = A.holat(); const s = x.ekran === 'seksiya' && BL.sek(b, x.id); if (!s || s.tur !== x.tur) { blokka(0); return; }
     const S0 = BL.turi(b, x.tur), S1 = BL.sogmi(x.S), L = [{ S: S0, matn: 'Master rejadagi holati', kim: '' }]; if (S1 && js(S1.qosh || 0) === js(S0.qosh || 0) && js(S1) !== js(S0)) L.push({ S: S1, matn: 'Saqlangan tahrir', kim: '' }); tayyorla(); qoyil(x.id, x.tur, { S: L[L.length - 1].S, tarix: L, joy: L.length - 1, f: x.f, fasad: x.fasad }, 0); }
 
-  return { ulash: a => { A = a; }, ekran: () => ek, blokda, tur: () => tur, AMAL, KOZ, chiz, ust, ustun, panel, kaliti, chet, natija: () => !!natija && blokda(), natijaHtml, tugma, royxatYop, qoshni, tegish, tanla, tanlangan, menyu, amal, kalit, koz, kir, otish, loyihaHtml, boshi: () => BL.turi(B(), tur), saqla, tikla };
+  return { ulash: a => { A = a; }, ekran: () => ek, blokda, nomi: () => B().nom, tur: () => tur, AMAL, KOZ, chiz, ust, ustun, panel, kaliti, chet, natija: () => !!natija && blokda(), natijaHtml, tugma, royxatYop, qoshni, tegish, tanla, tanlangan, menyu, amal, kalit, koz, kir, otish, loyihaHtml, boshi: () => BL.turi(B(), tur), saqla, tikla };
 })();

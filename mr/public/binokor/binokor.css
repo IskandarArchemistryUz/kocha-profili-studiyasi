@@ -13,6 +13,7 @@ html[data-theme=dark],html[data-theme=dark] #panel{color-scheme:dark;--bg:#12121
 html[data-sd=bin]{--sd-h:var(--boy);--muted:var(--yozuv);--fill:var(--tola);--surface:var(--oq)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+#ish,#panel{color:var(--siyoh)}
 body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--siyoh);font:14px/1.4 Archivo,'Golos Text',-apple-system,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 /* surish chizigʻi: ingichka va oʻqsiz (Windows ning oʻzi qalin chizadi) */
@@ -29,8 +30,8 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 
 /* ---------- sarlavha: belgi va xizmatlar qatori sodda.css dan, qolgani shu yerda ---------- */
 #bosh{position:relative;z-index:8;flex:none;height:var(--boy);display:flex;align-items:stretch;gap:12px}
-.bchap{display:flex;align-items:stretch;flex:1 1 0}
-.loy{display:flex;align-items:center;gap:7px;flex:0 1 auto;align-self:center;height:34px;margin-left:6px;padding:0 8px;border-radius:var(--r);font-size:13px;font-weight:500;color:var(--siyoh2)}
+.bchap{display:flex;align-items:stretch;flex:1 1 0;gap:8px}
+.loy{display:flex;align-items:center;gap:7px;flex:0 1 auto;align-self:center;height:34px;margin-left:-2px;padding:0 8px;border-radius:var(--r);font-size:13px;font-weight:500;color:var(--siyoh2)}
 .loy svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .loy span{overflow:hidden;max-width:200px;text-overflow:ellipsis;white-space:nowrap}
 .kor{display:flex;flex:none;gap:2px}
@@ -442,7 +443,7 @@ body.blokda #panel>.asosiy{width:100%;min-height:40px;margin:2px 0 8px;backgroun
 
 /* ================= loyihalar sahifasi: tuzilishi sodda.css da (Koʻchasoz, Render va boshqalar bilan bir xil), bu yerda asosi ================= */
 .bkp{position:fixed;inset:0;z-index:15;overflow:auto;color:var(--siyoh)}
-.bkp-bar{display:flex;align-items:center}.bkp-bar .btn{text-decoration:none}
+.bkp-bar{display:flex;align-items:center}.bkp-bar .btn{height:28px;text-decoration:none}.bkp #bkpNew{gap:7px;font-weight:600}
 .bkp-lead{margin:16px 0 0;font-size:15px;color:var(--yozuv)}
 .bkp-grid{display:grid}
 .bkp-card{display:flex;flex-direction:column;color:inherit;text-decoration:none}

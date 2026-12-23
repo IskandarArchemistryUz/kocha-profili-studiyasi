@@ -39,7 +39,9 @@ const TIL = (() => {
     for (const q of Q) { const g = m.match(q.re); if (!g) continue; const S = [], G = [], y = []; q.turi.forEach((x, i) => { if (x === '#') S.push(V[g[i + 1].charCodeAt(0) - BIR]); else { const r = hal(tikla(g[i + 1], V)); G.push(r.s); y.push(...r.y); } }); if (kor({ s: toldir(q.v, S, G), y })) return eng; }
     for (const re of BOLUV) { const B = s.split(re); if (B.length < 3) continue; const y = []; kor({ s: B.map((x, i) => { if (i % 2 || !x) return x; const r = hal(x); y.push(...r.y); return r.s; }).join(''), y }); break; }
     return eng && eng.y.length && eng.y[0] !== s ? eng : eng && !eng.y.length ? eng : { s: tikla(m, V, son), y: [s] }; }
-  const t = s => { if (til === 'uz' || s == null || s === '') return s; const r = hal(String(s)); r.y.forEach(x => yoqlar.add(x)); return r.s; };
+  // chiqqan tarjima qayta kelishi mumkin (chizma uni oʻlchab, qirqib yoki qatorga boʻlib, keyin ekranga beradi): u oʻzgarmaydi. tayyor(matn) — qirqilgan yoki boʻlingan boʻlak
+  const CHIQDI = new Set(), tayyor = s => { if (CHIQDI.size > 8000) CHIQDI.clear(); CHIQDI.add(s); return s; }, toza = s => s.replace(/\u00ad/g, '').replace(/\u00a0(?!\d{3}(?!\d))/g, ' '), uzilmas = s => s.replace(/(\d) (?=(?:m²|mm|cm|m|м²|мм|см|м|%)(?!\p{L}))/gu, '$1\u00a0');
+  const t = s => { if (til === 'uz' || s == null || s === '') return s; s = String(s); if (CHIQDI.has(s)) return s; const z = toza(s), r = hal(z); r.y.forEach(x => yoqlar.add(x)); return tayyor(z === s ? r.s : uzilmas(r.s)); };
 
   /* ---------- belgilangan matn (varaq va PDF): teglar joyida qoladi, orasidagi yozuvlar tarjima qilinadi ---------- */
   const ATR = ['title', 'aria-label', 'placeholder', 'alt'], och = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (x, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[k]), yop = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -56,5 +58,5 @@ const TIL = (() => {
     hammasi(D.body || D.documentElement); kz.observe(D.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATR }); }
   if (typeof document !== 'undefined') { document.documentElement.lang = til; if (til !== 'uz') kuzat(document); }
 
-  return { til, t, html, yoqlar };
+  return { til, t, html, tayyor, yoqlar };
 })();

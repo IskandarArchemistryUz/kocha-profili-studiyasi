@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const manba = readFileSync(fileURLToPath(new URL('../../public/binokor/til.js', import.meta.url)), 'utf8') as string;
 function och(lugat: Record<string, [string, string]>, til: string, { tillar = ['en-US'], saqlangan = til as string | null } = {}) {
   const c: any = createContext({ localStorage: { getItem: (k: string) => k === 'mr-lang' ? saqlangan : null }, navigator: { languages: tillar }, BINOKOR_LUGAT: lugat });
-  c.window = c; runInContext(manba + '\n;globalThis.TIL = TIL;', c); return c.TIL as { til: string; t: (s: string) => string; html: (s: string) => string; yoqlar: Set<string> };
+  c.window = c; runInContext(manba + '\n;globalThis.TIL = TIL;', c); return c.TIL as { til: string; t: (s: string) => string; html: (s: string) => string; tayyor: (s: string) => string; yoqlar: Set<string> };
 }
 const L: Record<string, [string, string]> = {
   'Deraza': ['Window', 'Окно'], 'Balkon': ['Balcony', 'Балкон'], 'PVX rom': ['PVC frame', 'ПВХ рама'], 'Qadami # mm': ['# mm pitch', 'Шаг # мм'], 'Koʻcha': ['Street', 'Улица'],
@@ -46,9 +46,24 @@ describe('Binokor tarjimoni', () => {
     const E = och({}, 'en'), R = och({}, 'ru'); expect(E.t('3,0 m')).toBe('3.0 m'); expect(E.t('90 sm')).toBe('90 cm'); expect(R.t('3,0 m')).toBe('3,0 м'); expect(R.t('1\u00a0250 m²')).toBe('1\u00a0250 м²'); expect(R.t('600 × 900 mm')).toBe('600 × 900 мм'); expect(R.t('+3,000')).toBe('+3,000'); expect(E.t('+3,000')).toBe('+3.000'); expect(R.t('1:50')).toBe('1:50'); expect(R.t('A–B')).toBe('A–B');
     expect([...E.yoqlar, ...R.yoqlar]).toEqual([]);
   });
+  it('uzilmas boʻshliq va yumshoq chiziqcha qidirishga xalal bermaydi', () => { const E = och(L, 'en'), R = och(L, 'ru'); expect(E.t('Qadami 5\u00a0mm')).toBe('5\u00a0mm pitch'); expect(R.t('Kengligi 3\u00a0m')).toBe('Шириной 3\u00a0м'); expect(E.t('Bal\u00adkon')).toBe('Balcony'); });
+  it('tarjima qilingan matn qayta kelsa oʻzgarmaydi va «topilmadi» roʻyxatiga tushmaydi', () => {
+    const E = och(L, 'en'); expect(E.t(E.t('Deraza, balkon'))).toBe('Window, balcony'); expect(E.t(E.tayyor('Outer la…'))).toBe('Outer la…'); expect(E.t('Outer')).toBe('Outer'); expect([...E.yoqlar]).toEqual(['Outer']);
+  });
   it('tarjimasi yoʻq matn oʻzbekcha qoladi va roʻyxatga tushadi', () => { const E = och(L, 'en'); expect(E.t('Deraza, nomaʼlum narsa')).toBe('Window, nomaʼlum narsa'); expect([...E.yoqlar]).toEqual(['nomaʼlum narsa']); });
   it('belgilangan matn (varaq, PDF) ichidagi yozuvlar ham tarjima qilinadi, oʻzi buzilmaydi', () => {
     const R = och(L, 'ru'); expect(R.html('<text x="1">Deraza</text><text data-notr="">Deraza</text><g aria-label="Balkon"><tspan>Qadami 5 mm</tspan></g>')).toBe('<text x="1">Окно</text><text data-notr="">Deraza</text><g aria-label="Балкон"><tspan>Шаг 5 мм</tspan></g>');
     expect(och({ 'A & B': ['A & C', 'А & Б'] }, 'ru').html('<b>A &amp; B</b>')).toBe('<b>А &amp; Б</b>');
+  });
+});
+
+/** Fasad tizimi yozuvlari (public/binokor/fasad-lugat.js) uning oʻz sinov roʻyxati bilan: haqiqiy matn, inglizchasi, ruschasi */
+describe('Fasad tizimi lugʻati', () => {
+  const ol = (yol: string): string => readFileSync(fileURLToPath(new URL(yol, import.meta.url)), 'utf8');
+  it('roʻyxatdagi har matn ikki tilda ham aynan kutilgandek chiqadi', () => {
+    const c: any = {}; runInContext(ol('../../public/binokor/fasad-lugat.js'), createContext({ window: c })); const L = c.BINOKOR_LUGAT_FASAD, S: [string, string, string][] = JSON.parse(ol('./binokor/fasad-lugat-sinov.json'));
+    expect(Object.keys(L).length).toBeGreaterThan(700); expect(S.length).toBeGreaterThan(700);
+    const E = och(L, 'en'), R = och(L, 'ru'); expect(S.filter(([u, e, r]) => E.t(u) !== e || R.t(u) !== r).map(([u, e, r]) => [u, E.t(u) === e ? '' : E.t(u), R.t(u) === r ? '' : R.t(u)])).toEqual([]);
+    expect([...E.yoqlar, ...R.yoqlar]).toEqual([]);
   });
 });
