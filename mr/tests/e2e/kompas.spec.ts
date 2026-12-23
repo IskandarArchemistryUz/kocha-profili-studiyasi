@@ -17,8 +17,6 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) {
     await expect(page.locator('#insolCompass .tk-n')).toContainText('4 / 4');
     await expect(page.locator('#gridBest')).toHaveCount(0);
     await expect(page.locator('#gridAngV')).toHaveText('45°');                // 22.12: burilish — kompasning oʻzida (alohida surgich yoʻq)
-    // 23.12: hisob tugab panel oʻzi qayta chizilsa ham klaviatura fokusi kompasda qoladi
-    await page.focus('#gridAng'); await page.evaluate(() => (window as any).__mr.renderPanel()); await expect(page.locator('#gridAng')).toBeFocused();
     // klaviatura: strelka — 5°, Shift bilan — 1°, Home — avtomatik burchak; soʻng yana mos burchak
     await page.focus('#gridAng'); await page.keyboard.press('ArrowRight'); await expect(page.locator('#gridAngV')).toHaveText('50°');
     await page.keyboard.press('Shift+ArrowLeft'); await expect(page.locator('#gridAngV')).toHaveText('49°');
@@ -31,6 +29,22 @@ for (const [w, dark] of [[1440, false], [1024, true]] as const) {
     expect(angs.length).toBeGreaterThan(2); for (const q of angs) expect(q).toBeCloseTo(45, 0);
   });
 }
+
+/** 23.12: klaviatura bilan burash — tugmalar orasida foydalanuvchi tezligida (≥ 300 ms) kutiladi. Koʻrsatkichlar hisoblanib boʻlgach (~120 ms) panel qayta chiziladi;
+    fokus kompasda qolmasa ikkinchi bosish sahifaga tushardi va burchak oʻzgarmasdi (CI da «1024, tungi» sinovi shu sababli beqaror edi) */
+test('kompas: klaviatura bilan ketma-ket burilganda panel qayta chizilsa ham fokus kompasda qoladi', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route(/overpass|openfreemap|elevation|arcgis|openstreetmap|amazonaws/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('./'); await page.click('#newP').then(() => page.click('#newP-mr')); await page.waitForFunction(() => !!(window as any).__mr?.store);
+  await page.click('[data-step=uchastka]'); await page.fill('#rw', '400'); await page.fill('#rh', '300'); await page.click('#rectSite');
+  await page.click('[data-step=kocha]'); await tor(page); await expect(page.locator('#insolCompass')).toBeVisible();
+  await page.focus('#gridAng');
+  for (const [tugma, kutilgan] of [['ArrowRight', '5°'], ['ArrowRight', '10°'], ['Shift+ArrowLeft', '9°'], ['Home', '0°']] as const) {
+    await page.waitForTimeout(350); await page.keyboard.press(tugma);
+    await expect(page.locator('#gridAngV'), tugma).toHaveText(kutilgan);
+  }
+  await expect(page.locator('#gridAng')).toBeFocused();
+});
 
 /** 04.11 (egasi: interfeysni soddalashtirish, A): Koʻchalar → Toʻr — «Toʻrni qoʻllash» kompasdan keyin darhol; profillar va perimetr «Qoʻshimcha» ichida. 22.12: burilish — kompasning oʻzida */
 for (const [w, dark] of [[1440, false], [1024, true]] as const) test(`koʻcha toʻri paneli A · ${w}px${dark ? ' · tungi' : ''}`, async ({ page }) => {
