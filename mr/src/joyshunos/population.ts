@@ -4,12 +4,13 @@
    (BigTIFF, Deflate, float64, 512×512 plitka): brauzer faqat kerakli plitkalarni HTTP Range bilan oʻqiydi.
    Qiymat — katakdagi kishilar soni (model: aholi roʻyxati × qurilgan hajm), haqiqiy sanoq emas. */
 import type { LngLat } from '../core/doc';
+import { loadHromada, moslash, type Hromada } from '../core/uaaholi';
 
 export const GHS_POP_URL = 'https://jrc-ghsl.s3.eu-central-1.amazonaws.com/ghs-pop/r2023a/4326/3asec/2025/GHS_POP_E2025_GLOBE_R2023A_4326_3ss_V1_0.tif';
 export const GHS_POP_CITE = 'GHS-POP R2023A, JRC (2023), 2025-yil, 3″ ≈ 90 m';
 
 /** Nuqta atrofidagi aholi oynasi: (lon0, lat0) — chap-yuqori burchak, dx/dy — gradus; v — katakdagi kishilar (NaN — maʼlumot yoʻq) */
-export interface PopWin { src: 'ghsl' | 'kadastr'; lon0: number; lat0: number; dx: number; dy: number; w: number; h: number; v: Float32Array; cite: string }
+export interface PopWin { src: 'ghsl' | 'kadastr'; lon0: number; lat0: number; dx: number; dy: number; w: number; h: number; v: Float32Array; cite: string; /** Ukrainada: kataklar shu hromada aholisiga moslangan (core/uaaholi) */ hromada?: Hromada }
 
 /** Katak maydoni, ga (kenglikka bogʻliq) */
 export function cellHa(p: PopWin, lat: number): number { return (p.dx * 111_320 * Math.cos(lat * Math.PI / 180)) * (p.dy * 111_132) / 1e4; }
@@ -105,6 +106,13 @@ export async function readCogWindow(url: string, c: LngLat, R: number, f: Fetch 
     }
   }));
   return { src: 'ghsl', lon0: h.ox + i0 * h.sx, lat0: h.oy - j0 * h.sy, dx: h.sx, dy: h.sy, w, h: hh, v, cite: GHS_POP_CITE };
+}
+
+/** Nuqta atrofidagi GHS-POP oynasi. Ukrainada kataklar hromada aholisi soniga moslanadi; jadval yuklanmasa — model oʻz holicha */
+export async function readPop(c: LngLat, R: number, f?: Fetch): Promise<PopWin> {
+  const ua = c[0] > 22 && c[0] < 40.4 && c[1] > 44.2 && c[1] < 52.5;
+  const [w, ix] = await Promise.all([readCogWindow(GHS_POP_URL, c, R, f), ua ? loadHromada().catch(() => null) : null]);
+  return ix ? moslash(w, ix, c) : w;
 }
 
 /** Kadastr 50 m toʻridan (Toshkent) xuddi shu koʻrinishdagi oyna */

@@ -97,6 +97,7 @@ import { FIRE_CLS, isLowHouse, lowFireNeed } from '../core/firedist';
 import { stageRows, normLine } from '../core/sheet';
 import { proposeStages, stagePlan, STAGE_GFA0 } from '../core/phasing';
 import { lenLimit, heightLimit, SYS, SYS_UA, projLimit, sysName, SEIS_PLACES, seisKey, seisByKey, seisForDistrict, socialFloorLimit } from '../core/seysmik';
+import { uaSeis, uaSeisText } from '../core/uaseysmik';
 import { CONSTRUCT_SYS } from '../core/doc';
 import { PRESET_PROFILES } from '../core/presets';
 import { sectionSvg, PART_NAME } from './section';
@@ -138,12 +139,13 @@ import { planApartments, planEditOf, sectionVariants, windowPoints, windowSun, e
 import { DEMO, demoRow, demoTree, perThousand } from '../core/demography';
 import { COUNTRY_UZ } from '../core/countries-uz';
 import { placeCode, noAutoDistrict, NO_AUTO_DISTRICT } from '../core/district';
+import { hromadaBox } from './uaaholiui';
 import { inToshkentShahar } from '../core/toshkentshahar';
 import { inYangiToshkent } from '../core/yangitoshkent';
 import { loadGeo, resolve, placeName } from '../chizmadon/location';
 import { schoolVolume } from '../core/mtmrule';
 import { SOCIAL, MOD_BW, MTM, mtmGroups, isSocial, socialDemand, plotCapacity, socialPlan, type SocialUse, type Module } from '../core/social';
-import { analyze, boundaryPts, buildNet, svcDef, SERVICES, SERVICES_UA, uaSvcRule, LOW_DENSITY_R, LOW_DENSITY_R_UA, WALKABLE, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
+import { analyze, boundaryPts, svcDef, SERVICES, SERVICES_UA, uaSvcRule, LOW_DENSITY_R, LOW_DENSITY_R_UA, walkNet, type Demand, type Net, type Svc, type SvcResult } from '../core/services';
 import type { PoiBundle } from '../context/poi';
 import { CITY_CATS, catName, cityCategory, cityOf, stopRadius, stopZone, ZONE_NAME, type CityCat, type StopZone } from '../core/transit';
 import { centroid, area, signedArea } from '../core/geo';
@@ -176,6 +178,7 @@ import { snapMove, snapPush, edgeSize, pushForSize, ringGap, edgeOf } from '../c
 import type { Shade } from '../core/doc';
 import { hydrology, HAND_BINS, TWI_BINS, type Hydro } from '../core/hydro';
 import { UserLayersUI } from './userlayersui';
+import { panaMemo } from '../core/panamasofa';
 import { parseBoundary, crsLabel, areaFrame, clipOsmToArea, ringAreaM2, BOUNDARY_ACCEPT, AREA_FREE_RADIUS, type Boundary } from '../core/boundary';
 import { CTX_R_MIN, CTX_R_MAX } from '../core/doc';
 import { CtxArea, caFromRing, caRing, caHa, caPrice, caSize, caPriceText, type CAShape } from './ctxarea';
@@ -364,6 +367,7 @@ export class Editor {
   private planCache: { doc: Project; plan: PlanGeo } | null = null;
   /** «Mening qatlamlarim»: import qilingan binolar, chegaralar, yer, chiziqlar */
   private ul!: UserLayersUI;
+  private pana = panaMemo();   // 22.12: uydan panagacha masofa (КМУ № 138, п. 5)
 
   constructor(host: HTMLElement, doc: Project, private onExit: () => void) {
     doc = openBase(doc);   // 09.12: eskizlar — loyiha asosiy eskizda ochiladi
@@ -389,7 +393,7 @@ export class Editor {
     // 18.11 (T3): «Toʻliq» rejimida kamera harakatida kadrlar sekin (≤ 18 kadr/s) — bir marta «Sodda»ga oʻtiladi va aytiladi
     this.scene.onSlow = () => { (this.root?.querySelector('#liteSeg [data-lite=sodda]') as HTMLButtonElement | null)?.click(); toast(tr('Sahna sekin ishlayapti — «Sodda» rejim yoqildi (uzoqdagi derazalar va daraxt tanalari yashirindi). «Toʻliq» ga qaytish mumkin.')); };
     this.safeSceneUpdate(doc); this.scene.frameDoc(doc);
-    this.ul = new UserLayersUI({ store: this.store, scene: this.scene, run: fn => this.run(fn), refresh: () => this.refreshPop(), bundle: () => (this.store.doc.context.loaded ? this.ctxMgr.current : null), redrawContext: () => { if (this.store.doc.context.loaded) this.showContext(this.ctxMgr.current); } });
+    this.ul = new UserLayersUI({ store: this.store, scene: this.scene, run: fn => this.run(fn), refresh: () => this.refreshPop(), bundle: () => (this.store.doc.context.loaded ? this.ctxMgr.current : null), redrawContext: () => { if (this.store.doc.context.loaded) this.showContext(this.ctxMgr.current); }, loaded: () => { if (this.normSet() === 'UA') this.renderKpi(); } });
     this.ul.sync(doc);
     this.saver = autosave(fn => this.store.subscribe(c => fn(c.doc)), s => { this.localSave = s; this.paintSave(); });
     // bulut (14.11): faqat «Bulutga koʻchirish» qilingan loyihalar; brauzerdagi nusxa asosiy boʻlib qoladi
@@ -3667,7 +3671,8 @@ export class Editor {
   private districtField(): HTMLElement {
     const doc = this.store.doc, cur = this.distLive(), r = demoRow(cur);   // 05.12: sukut (Toshkent shahri) — joyning tumani koʻrsatiladi
     // stat.uz — faqat Oʻzbekiston tumanlari; boshqa davlatda Toshkent raqamlari chalgʻitadi (egasi, 24.10)
-    if (this.normSet() === 'UA' || placeOf(doc.origin[0], doc.origin[1]).country !== 'UZ') return h('div', { class: 'col', id: 'demoBox' }, h('div', { class: 'glabel' }, h('span', {}, tr('Aholi yosh tarkibi')), h('span', {}, 'stat.uz')),
+    const cc = placeOf(doc.origin[0], doc.origin[1]).country; if (this.normSet() === 'UA' || cc === 'UA') return hromadaBox(doc);   // 22.12: Ukrainada — hromada aholisi
+    if (cc !== 'UZ') return h('div', { class: 'col', id: 'demoBox' }, h('div', { class: 'glabel' }, h('span', {}, tr('Aholi yosh tarkibi')), h('span', {}, 'stat.uz')),
       h('span', { class: 't-small', id: 'demoAbroad' }, tr('Faqat Oʻzbekiston tumanlari uchun (stat.uz). Bu davlat uchun aholi maʼlumoti hali ulanmagan.')));
     const sel = dropdown({ id: 'district', 'aria-label': tr('Aholi yosh tarkibi (stat.uz)'), onchange: v => { const sp = seisForDistrict(v); this.run(() => this.store.dispatch({ type: 'setSettings', patch: { district: v, ...(sp ? { seisPlace: seisKey(sp), seismic: sp.b } : {}) } })); } },   // 04.11: seysmiklik ham shu shahardan (1-ilova)
       demoTree().flatMap(t => [t.region, ...t.parts].map(x => ({ value: x.code, label: x.code === t.region.code ? `${x.name} (${tr('jami')})` : x.name, selected: x.code === cur, group: t.region.name }))));
@@ -3711,12 +3716,7 @@ export class Editor {
   /** quiet — faqat hisob (sahna va panel yangilanmaydi): albom va varaqlar uchun (02.11) */
   private runServices(quiet = false): void {
     const doc = this.store.doc, fr = frame(doc.origin), t0 = performance.now();
-    // 14.11 (egasi xabari): loyihada olib tashlangan va koʻchaga aylantirilgan OSM yoʻllari piyoda tarmogʻiga kirmaydi —
-    // aks holda uchastka ichida loyiha koʻchasi ostidan eski yoʻl izi ham chiziladi va masofani qisqartiradi
-    const gone = new Set<number>([...(doc.removedRoads ?? []), ...doc.streets.flatMap(s => (s.osm != null ? [s.osm] : []))]);
-    const roads = (this.svc.poi?.roads ?? this.ctxRoads().map(r => ({ cls: r.cls, pts: r.pts, id: r.id }))).filter(r => r.id == null || !gone.has(r.id));
-    const lines = roads.filter(r => WALKABLE(r.cls)).map(r => r.pts.map(fr.toLocal));
-    const net = buildNet(lines, doc.streets.map(st => st.axis.map(fr.toLocal)));
+    const net = walkNet(doc, this.svc.poi?.roads ?? this.ctxRoads());
     const demand: Demand[] = doc.buildings.filter(b => useDef(b.use).res > 0 && b.gen?.kind !== 'stilobat' && b.floors > b.nonRes).map(b => {
       const r = b.footprint.map(fr.toLocal); return { p: centroid(r), w: area(r) * (b.floors - b.nonRes) * resShare(b.use, b.nonRes), bid: b.id };
     });
@@ -3909,7 +3909,7 @@ export class Editor {
   }
   private syncSeismic(): void {
     const S = this.store.doc.settings; if (S.seismicSet) return;
-    const want = this.normSet() === 'UZ' ? (S.seismic < 7 ? (seisByKey(S.seisPlace) ?? seisForDistrict(S.district))?.b ?? 8 : S.seismic) : 6;   // 20.12: ShNQ ga qaytganda — shaharning oʻz bali
+    const want = this.normSet() === 'UZ' ? (S.seismic < 7 ? (seisByKey(S.seisPlace) ?? seisForDistrict(S.district))?.b ?? 8 : S.seismic) : this.normSet() === 'UA' ? uaSeis(this.store.doc.origin).ball : 6;   // 20.12: ShNQ ga qaytganda — shaharning oʻz bali; 22.12: UA — ДБН В.1.1-12, дод. А
     if (want !== S.seismic) this.store.dispatch({ type: 'setSettings', patch: { seismic: want } });
   }
   /** 13.11: xonadon rejasi tekshiruvlari (50 binoda ~5 s) — hujjat 0,8 s tinchigach Web Worker da oldindan hisoblanadi;
@@ -3941,7 +3941,7 @@ export class Editor {
     this.planRules(); this.renderKpi();
   }
   /** light: xonadon rejasi qoidalari qayta hisoblanmaydi — keshda boʻlsa olinadi (pastki qator uchun) */
-  private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : []), ...this.gradeRuleRows()], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : [], this.last && this.normSet() === 'UA' ? uaResults(this.last.d, this.store.doc) : []); }
+  private allRules(light = false): Result[] { return abroadRules([...(this.last?.results ?? []), ...(this.insolRule ? [this.insolRule] : []), ...(light ? (this.planRuleCache?.doc === this.store.doc ? this.planRuleCache.rules : []) : this.planRules()), this.ctxRule(), ...this.aptRules, ...(this.svcRule ? [this.svcRule] : []), ...this.gradeRuleRows()], this.normSet(), this.store.doc.settings.normOn).map(r => this.conceptRule(r)).concat(this.last ? siteCondResults(this.last.d, this.store.doc) : [], this.last && this.normSet() === 'UA' ? [...uaResults(this.last.d, this.store.doc), this.pana(this.store.doc, this.ul.data, this.svc.poi?.roads ?? this.ctxRoads())] : []); }
   /**
    * 01.11 (egasi): atrofdagi (OSM) turar joy binolarigacha masofa — ShNQ 2.07.01-23, 79-band, 2-jadval (3 va undan yuqori qavatli)
    * va 6-izoh (koʻp qavatli ↔ yakka uy: ≥ koʻp qavatli bino balandligi). Vazifa: OSM «building» tegi yoki foydalanuvchi belgisi
@@ -7754,7 +7754,8 @@ export class Editor {
     const set = (patch: Partial<typeof S0>) => this.run(() => this.store.dispatch({ type: 'setSettings', patch }));
     return h('div', { class: 'group', id: 'seisRow' },
       h('div', { class: 'li', style: 'flex-wrap:wrap;gap:8px' },
-        h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, ua ? tr('ДБН В.1.1-12:2025: ball — А ilova va ЗСР xaritalari (Kyiv va Irpin — 6 ball, C xaritasi). Qavatlar — Г.1-jadval, boʻlma uzunligi — Г.1.3.') : tr('Maydon seysmikligi — SMT xaritasi yoki grunt toifasi boʻyicha (1.6-band, 1.1-jadval). Boʻlma uzunligi — 3.1-jadval.'))),
+        h('span', { class: 'k' }, tr('Seysmik boʻlmalar'), h('span', { class: 'sub' }, ua ? tr('ДБН В.1.1-12:2025: ball — А ilova va ЗСР xaritalari. Qavatlar — Г.1-jadval, boʻlma uzunligi — Г.1.3.') : tr('Maydon seysmikligi — SMT xaritasi yoki grunt toifasi boʻyicha (1.6-band, 1.1-jadval). Boʻlma uzunligi — 3.1-jadval.'))),
+        ua ? h('span', { class: 't-small', id: 'seisUa', style: 'flex-basis:100%' }, tr(uaSeisText(uaSeis(this.store.doc.origin)))) : '',
         ...(abroad ? [h('span', { class: 't-small', id: 'seisAbroad', style: 'flex-basis:100%' }, ua ? tr('6 va undan past ball — boʻlma uzunligi cheklanmaydi; 9 va undan yuqori ballda turar joy qurilishiga yoʻl qoʻyilmaydi (ДБН Б.2.2-12:2019, 6.1.24).') : tr('Xorijiy loyiha: ballni oʻz mamlakatingiz meʼyori boʻyicha tanlang. ≤ 6 — seysmik cheklovlar qoʻllanmaydi; 7 va undan yuqori — QMQ 2.01.03-19 chegaralari andoza sifatida.'))] : []),
         h('div', { class: 'seg sm', role: 'group', id: 'seisBall', 'aria-label': tr('Seysmiklik, ball') }, ...(abroad ? [6, 7, 8, 9, 10] : [7, 8, 9, 10]).map(b => h('button', { 'aria-pressed': b === 6 ? S0.seismic < 7 : S0.seismic === b, 'data-ball': b, onclick: () => set({ seismic: b, seismicSet: true, seismicPga: undefined }) }, b > 9 ? '>9' : b < 7 ? '≤ 6' : `${b}`)))),   // 04.11: 3.1-jadval «>9» ustuni; 14.11: xorijda «≤ 6»
       abroad ? this.seisPgaRow() : '',
