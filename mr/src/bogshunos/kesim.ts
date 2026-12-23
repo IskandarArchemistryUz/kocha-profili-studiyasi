@@ -86,13 +86,12 @@ export function profile(C: Ctx, DO: DesignOut, PL: Planting | null, site: BgSite
   const zAt = (s: number) => { const p = pts.reduce((m, q) => (Math.abs(q.s - s) < Math.abs(m.s - s) ? q : m), pts[0]); return p?.z ?? 0; };
   const proj = (p: XY) => { const t = (p[0] - a[0]) * ux + (p[1] - a[1]) * uy, off = Math.abs((p[0] - a[0]) * uy - (p[1] - a[1]) * ux); return { s: t - off0, off }; };
   C.trees.forEach((t, i) => { if (PL && (PL.decisions[i] === 'kesiladi' || PL.decisions[i] === 'kochiriladi')) return; const q = proj(t.p); if (q.off > 6 || q.s < 0 || q.s > (pts[pts.length - 1]?.s ?? 0)) return; trees.push({ s: q.s, z: zAt(q.s), h: Math.max(3, t.h || 8), c: Math.max(2, t.c || 4), key: /Juniperus|Pinus|Picea|Platycladus|Cupressus|Thuja/.test(t.sp) || /archa|qaragʹay|biota|sarv|tuya/i.test(t.sp) ? 'igna' : t.c > 9 ? 'yirik' : 'kichik', isNew: false, off: q.off }); });
-  const HT: Record<string, number> = { Д1: 20, Д2: 15, Д3: 11, Д4: 7, Д1К: 12, Д4К: 6 };
-  for (const t of PL?.trees ?? []) { const q = proj(t.p); if (q.off > 6 || q.s < 0 || q.s > (pts[pts.length - 1]?.s ?? 0)) continue; trees.push({ s: q.s, z: zAt(q.s), h: HT[t.sp.size] ?? 10, c: t.crown, key: t.sp.g === 'igna' ? 'igna' : /К/.test(t.sp.size) ? 'kolonna' : /Salix/.test(t.sp.lat) ? 'majnun' : t.crown >= 9 ? 'yirik' : 'kichik', isNew: true, off: q.off }); }
+  for (const t of PL?.trees ?? []) { const q = proj(t.p); if (q.off > 6 || q.s < 0 || q.s > (pts[pts.length - 1]?.s ?? 0)) continue; trees.push({ s: q.s, z: zAt(q.s), h: YETUK[t.sp.size] ?? 10, c: t.crown, key: siluet(t.sp, t.crown), isNew: true, off: q.off }); }
   trees.sort((p, q) => q.off - p.off);
   return { name: line.name, a, b, len: pts.length ? pts[pts.length - 1].s : 0, pts, trees, wl, lat: site.origin[1] };
 }
 
-const SURF: Record<Surf, [string, string]> = {
+export const SURF: Record<Surf, [string, string]> = {
   suv: ['#cbdde3', 'Suv'], kanal: ['#b7d0da', 'Kanal'], yol: ['#d8c7a4', 'Yoʻl'], zina: ['#c99a55', 'Zina'], rampa: ['#e0bb7a', 'Rampa'], amfiteatr: ['#e7b98e', 'Amfiteatr'], terrasa: ['#d9a77a', 'Terrasa'],
   sport: ['#c9b8e0', 'Sport'], bolalar: ['#f4c98f', 'Bolalar'], botqoq: ['#b9d9cf', 'Botqoq qirgʻoq'], yomgir: ['#a9cdb9', 'Yomgʻir bogʻi'], otloq: ['#e3ecc4', 'Oʻtloq'], maysa: ['#c9dcc0', 'Maysa'],
   bino: ['#d9d4cd', 'Bino'], boshqa: ['#dfe6d3', 'Daraxtzor'], tashqi: ['#efede9', 'Hududdan tashqari'],
@@ -101,6 +100,22 @@ const SURF: Record<Surf, [string, string]> = {
 function ua(nm: string, x: number, y: number, hm: number, fill: string, flip = false, op = 1): string {
   const a = UA[nm]; if (!a) return ''; const s = hm / a.h;
   return `<g transform="translate(${f2(x)} ${f2(y)}) scale(${(flip ? -s : s).toFixed(4)} ${s.toFixed(4)}) translate(${-a.ox} ${-a.oy})" opacity="${op}">${a.d.map(p => `<path d="${p[0]}" fill="${p[1] ? '#ffffff' : fill}"/>`).join('')}</g>`;
+}
+
+/** Daraxt silueti: asosi (x, y), k — mm/m. Chiziqdan 3 m dan uzoqdagisi (off) xira chiqadi */
+export function daraxtShakli(t: Pick<STree, 's' | 'h' | 'c' | 'key' | 'isNew' | 'off'>, x: number, y: number, k: number): string {
+  const nm = TK[t.key][Math.abs(Math.round(t.s * 7 + t.off * 13)) % TK[t.key].length], sh = SHT[nm], back = t.off > 3;
+  const sy = t.h * k / sh.h, sx = sy * Math.max(0.8, Math.min(1.3, (t.c * k) / (sh.w * sy))) * (Math.round(t.s) % 2 ? -1 : 1), hue = Math.abs(Math.round(t.s * 3)) % 4;
+  const fc = t.isNew ? (back ? TNEWb[hue] : TNEW[hue]) : (back ? '#d3dccb' : TOLD[hue % 2]), lc = t.isNew ? '#4e6b3f' : '#6d7566', sa = Math.abs(sy);
+  return `<g transform="translate(${f2(x)} ${f2(y)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-sh.ox} ${-sh.oy})"><path d="${sh.f}" fill="${fc}"/>${back ? '' : `<path d="${sh.i}" fill="none" stroke="${lc}" stroke-width="${(0.05 / sa).toFixed(2)}" stroke-opacity=".45"/>`}<path d="${sh.k}" fill="none" stroke="${lc}" stroke-width="${((back ? 0.05 : 0.09) / sa).toFixed(2)}" stroke-opacity="${back ? 0.35 : 0.8}" stroke-linejoin="round"/></g>`;
+}
+/** Yangi daraxtning yetuk balandligi (kattalik sinfi boʻyicha, P) va siluet turi */
+export const YETUK: Record<string, number> = { Д1: 20, Д2: 15, Д3: 11, Д4: 7, Д1К: 12, Д4К: 6 };
+export const siluet = (sp: Planting['trees'][number]['sp'], crown: number): ElevKey => (sp.g === 'igna' ? 'igna' : /К/.test(sp.size) ? 'kolonna' : /Salix/.test(sp.lat) ? 'majnun' : crown >= 9 ? 'yirik' : 'kichik');
+/** Odam, bola, sportchi yoki yoritkich silueti: nomi (shtaffaj yoki Koʻchasoz toʻplamidan), balandligi hm, m */
+export function odamShakli(nm: string, x: number, y: number, hm: number, k: number, flip = false, fill = '#4a4846'): string {
+  const o = SHT[nm]; if (!o) return ua(nm, x, y, hm * k, fill, flip);
+  const s2 = hm * k / o.h; return `<g transform="translate(${f2(x)} ${f2(y)}) scale(${(flip ? -s2 : s2).toFixed(4)} ${s2.toFixed(4)}) translate(${-o.ox} ${-o.oy})"><path d="${o.f}" fill="${fill}"/></g>`;
 }
 
 /** Kesimni chizish: rect (mm) ichiga, N — masshtab 1:N. Qaytaradi SVG boʻlagi.
@@ -136,12 +151,7 @@ export function drawSection(P: Profile, r: { x: number; y: number; w: number; h:
   // daraxtlar: oldingilar saqlanadi, orqadagi bir-birini koʻp yopadiganlari tashlanadi
   const keep: STree[] = []; for (const t of [...P.trees].sort((p, q) => p.off - q.off)) { if (t.off > 1.5 && keep.some(q => Math.abs(q.s - t.s) < 0.45 * Math.max(q.c, t.c))) continue; keep.push(t); }
   keep.sort((p, q) => q.off - p.off);
-  for (const t of keep) {
-    const nm = TK[t.key][Math.abs(Math.round(t.s * 7 + t.off * 13)) % TK[t.key].length], sh = SHT[nm], back = t.off > 3, x = X(t.s), y = Y(zAtS(P, zS, t.s));
-    const sy = t.h * k / sh.h, sx = sy * Math.max(0.8, Math.min(1.3, (t.c * k) / (sh.w * sy))) * (Math.round(t.s) % 2 ? -1 : 1), hue = Math.abs(Math.round(t.s * 3)) % 4;
-    const fc = t.isNew ? (back ? TNEWb[hue] : TNEW[hue]) : (back ? '#d3dccb' : TOLD[hue % 2]), lc = t.isNew ? '#4e6b3f' : '#6d7566', sa = Math.abs(sy);
-    g += `<g transform="translate(${f2(x)} ${f2(y)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-sh.ox} ${-sh.oy})"><path d="${sh.f}" fill="${fc}"/>${back ? '' : `<path d="${sh.i}" fill="none" stroke="${lc}" stroke-width="${(0.05 / sa).toFixed(2)}" stroke-opacity=".45"/>`}<path d="${sh.k}" fill="none" stroke="${lc}" stroke-width="${((back ? 0.05 : 0.09) / sa).toFixed(2)}" stroke-opacity="${back ? 0.35 : 0.8}" stroke-linejoin="round"/></g>`;
-  }
+  for (const t of keep) g += daraxtShakli(t, X(t.s), Y(zAtS(P, zS, t.s)), k);
   // odamlar: yuzaga qarab (har ~18 m, T) — Koʻchasoz siluetlari (toʻla) va DWG kutubxonasi siluetlari (chiziqli), toʻq kulrang
   const PC = '#4a4846';
   const dsil = (nm: keyof typeof DSIL, x: number, y: number, flip: boolean) => { const o = DSIL[nm], h = o.hm * k; return `<g transform="translate(${f2(x)} ${f2(y)}) scale(${(flip ? -h : h).toFixed(4)} ${h.toFixed(4)})"><path d="${o.d}" fill="none" stroke="${PC}" stroke-width="${(0.07 / h).toFixed(4)}" stroke-linejoin="round" stroke-linecap="round"/></g>`; };
