@@ -88,6 +88,11 @@ const app = await buildApp({
     dailyUsd: Number(env.RENDER_DAILY_USD_CAP || 20),
     notify: notifyOwner,
   } : null,
+  // ovoz → matn (23.12): render bilan bir xil kalitlar (fal + R2). Chegaralar: SPEECH_USER_SEC (hisobga, kuniga), SPEECH_DAILY_USD (butun sayt)
+  speech: renderOn ? {
+    fal: makeFal({ key: env.FAL_KEY.trim(), timeoutMs: 25_000 }), r2, notify: notifyOwner,   // nginx 30 s kutadi
+    ...(env.SPEECH_USER_SEC ? { userSec: Number(env.SPEECH_USER_SEC) } : {}), ...(env.SPEECH_DAILY_USD ? { dailyUsd: Number(env.SPEECH_DAILY_USD) } : {}),
+  } : null,
   // loyihalar bulutda: R2 boʻlsa yoqiladi (projects/ prefiksi; render lifecycle faqat in/ ga tegadi)
   projects: r2On ? { r2, ...(env.PROJECTS_QUOTA_MB ? { quotaBytes: Number(env.PROJECTS_QUOTA_MB) * 2 ** 20 } : {}) } : null,
   owners: (env.OWNER_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean),

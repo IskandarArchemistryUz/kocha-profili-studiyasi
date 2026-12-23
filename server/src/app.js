@@ -14,6 +14,7 @@ import { parseBatch, insertEvents, eventStats } from './events.js';
 import { makePrivate, parseBbox, PrivateError } from './private.js';
 import { registerAgent } from './agent.js';
 import { registerRender } from './render/routes.js';
+import { registerSpeech } from './speech.js';
 import { registerProjects } from './projects.js';
 import { registerCollab } from './collab.js';
 import { registerTelegram } from './telegram.js';
@@ -36,11 +37,12 @@ export const COOKIE = 'ks_sess';
  * @param {{arcgis?: string|null}} [o.mapKeys]  brauzerga beriladigan ochiq xarita kalitlari (ARCGIS_API_KEY)
  * @param {object|null} [o.agent] agent «Maslahatchi» sozlamasi (agent.js: apiKey, services, …); null — agent oʻchiq
  * @param {object|null} [o.render] render navbati (render/routes.js: fal, r2, hookUrl, dailyUsd, notify …); null — «Render vaqtincha ishlamayapti»
+ * @param {object|null} [o.speech] ovozni matnga aylantirish (speech.js: fal, r2, userSec, dailyUsd, notify); null — oʻchiq
  * @param {((o:object)=>Promise<void>)|null} [o.invite] jamoaga taklif xati yuboruvchi (mailer.js: makeInviter); null — xat yuborilmaydi
  * @param {number} [o.signupBonus] yangi hisobga bir martalik sovgʻa tanga (ledger reason 'signup'); 0 — yoʻq
  * @param {string[]} [o.owners]   egasi pochtalari (OWNER_EMAILS): /me da owner: true — ilova suv belgisisiz ishlaydi
  */
-export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, projects = null, invite = null, telegram = null, signupBonus = 0, geoip = null, now, logger = false, trustProxy = '127.0.0.1,::1' }) {
+export async function buildApp({ db, pepper, secret, send, google = null, googleClientId = null, payme = null, click = null, multicard = null, fetchImpl, returnUrl, origins, cookieDomain, secure = true, owners = [], data = null, mapKeys = {}, agent = null, render = null, speech = null, projects = null, invite = null, telegram = null, signupBonus = 0, geoip = null, now, logger = false, trustProxy = '127.0.0.1,::1' }) {
   // 18.12 (audit C44): faqat oʻz nginx imiz (shu mashina) ishonchli proksi. `true` da mijoz yozgan X-Forwarded-For ning birinchi
   // manzili req.ip boʻlardi — barcha IP chegaralari (kod soʻrash, Overpass, havola) soxta sarlavha bilan chetlab oʻtilardi.
   const app = Fastify({ logger, trustProxy, bodyLimit: 64 * 1024 });
@@ -337,6 +339,12 @@ export async function buildApp({ db, pepper, secret, send, google = null, google
   /* ---------- Render navbati (13.11): fal.ai + R2; kalitlar boʻlmasa /render/* → 503 ---------- */
   registerRender(app, {
     db, wallet, requireUser, isOwner, limited, cfg: render, now: now ?? (() => new Date()),
+    optionalUser: (req) => auth.userByToken(req.cookies[COOKIE]),
+  });
+
+  /* ---------- Ovoz → matn (23.12): brauzer nutqni tanimaydigan joylar (desktop ilova, iPhone); kalitlar boʻlmasa → 503 ---------- */
+  registerSpeech(app, {
+    db, requireUser, isOwner, limited, cfg: speech, now: now ?? (() => new Date()),
     optionalUser: (req) => auth.userByToken(req.cookies[COOKIE]),
   });
 
