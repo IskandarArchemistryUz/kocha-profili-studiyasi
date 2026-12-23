@@ -332,7 +332,7 @@ type MkRow = { key: number; ids: number[]; name: string; cls: string; len: numbe
 const MK_FOOT = /^(footway|path|pedestrian|steps|cycleway|track|bridleway|corridor)$/;
 
 /** 23.12: «Koʻchirish»da qoʻlda belgilangan konturlar rangi (xaritada va roʻyxatda) */
-const MARK_RANG: Record<MarkTuri, number> = { mahalla: 0x2e8b57, kop: 0xb0303a, noturar: 0x6f6f6f };
+const MARK_RANG: Record<MarkTuri, number> = { mahalla: 0x2e8b57, kop: 0x6b46c1, noturar: 0xc2701c };
 
 export class Editor {
   readonly store: Store;
