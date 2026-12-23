@@ -3200,11 +3200,12 @@ export class Scene3D {
   /**
    * 22.12: «Nozik» siyoh chiziqlari kameraga qaragan tasma, tojlari — yassi doira: boshqa dasturda (GLB, OBJ) va AI render asosida (toza kadr)
    * ular model emas. Shuning uchun fn davomida sahna «Yengil»da quriladi, keyin uslub qaytadi. Boshqa uslublarda — hech narsa oʻzgarmaydi.
+   * 23.12 (egasi: «Fasaddagi rangli aksonometriya Renderga rangsiz oʻtyapti»): «Fasad va tom» qadamida Render kadri (kadr) «Fasad»da quriladi — material rangi saqlanadi.
    */
-  private solid<T>(fn: () => T): T {
-    const L = this.look; if (!L?.fine) return fn();
+  private solid<T>(fn: () => T, kadr = false): T {
+    const L = this.look, mat = kadr && this.fineMat; if (!L?.fine) return fn();
     const set = (l: StyleDef) => { this.look = l; this.syncBase(); this.applyStyle(); if (this.lastDoc) this.update(this.lastDoc); };
-    set(STYLE2.yengil); try { return fn(); } finally { set(L); }
+    set(mat ? STYLE2.fasad : STYLE2.yengil); try { return fn(); } finally { set(L); }
   }
   /** GLB: loyiha qatlami (binolar, uchastka, koʻchalar); withCtx — atrofdagi kontekst ham. Y — yuqori, metr */
   async exportGLB(withCtx = false): Promise<Blob> {
@@ -3718,7 +3719,7 @@ export class Scene3D {
    * 22.12 (egasi: «renderlar geometriya bilan birga-bir chiqsin»): Renderga ketadigan toza kadr — chizma belgilarisiz, har yuza oʻz rangida
    * (scene/tozakadr.ts), uchastkaning boʻsh yeri maysa, ochiq kanal — suv, yerda soyalar. bor — kadrdagi yuza turlari (loyiha pasporti uchun)
    */
-  renderKadr(ratio = 0, kirish = false): { img: string; bor: Set<string> } { return this.solid(() => this.renderKadr0(ratio, kirish)); }
+  renderKadr(ratio = 0, kirish = false): { img: string; bor: Set<string> } { return this.solid(() => this.renderKadr0(ratio, kirish), true); }
   private renderKadr0(ratio: number, kirish: boolean): { img: string; bor: Set<string> } {
     this.stopLong();   // albom surati olinayotgan boʻlsa — avval sahna oʻz holatiga qaytadi
     const live = this.liveSh, qosh = this.tozaYer(); this.setLiveShadows(true); if (this.shCatch) this.shCatch.position.y = -0.45;   // soya ushlagich yerga yaqin: past kamerada soya siljimasin
