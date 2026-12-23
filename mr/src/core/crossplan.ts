@@ -167,7 +167,7 @@ export function crossVars(st: Star, o: AxisOpts, fits: (ring: XY[]) => boolean, 
     }));
     // lift eshiklari zina oldidagi oynali xoll tomonga; har yadro va tasma eni uchun uchtadan koʻp emas — toʻliq tekshiruvga xilma-xil variantlar boradi
     const rank = (p: HubPlan) => p.score * 20 - p.plan.apts.reduce((t, a) => t + a.area, 0) * 0.5, seen = new Map<string, number>();
-    for (const cores of sets) for (const d of [3.05, 2.7, 2.4, 2.1, 1.8, 1.5, 0]) got.push(...crossNodes(st, { S, joint, cores, d, turn: cores[0] ? cores[0].side ? cores[0].gap + 3 : cores[0].gap : 0 }, o, 3));
+    for (const cores of sets) for (const d of [3.05, 2.7, 2.4, 2.1, 1.8, 1.5]) got.push(...crossNodes(st, { S, joint, cores, d, turn: cores[0] ? cores[0].side ? cores[0].gap + 3 : cores[0].gap : 0 }, o, 3));
     const vars = got.sort((a, b) => rank(a) - rank(b)).filter(p => { const k = `${p.v.cores.length}|${p.v.e}`, c = seen.get(k) ?? 0; seen.set(k, c + 1); return c < 3; });
     if (vars.length) out.push({ whole: !joint.some(Boolean), vars });
   }

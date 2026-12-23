@@ -45,7 +45,7 @@ export function row(xs: number[], depth: number, o: AxisOpts, first: Extra, last
   for (let j = 1; j <= n; j++) {
     best[j] = Infinity; from[j] = 0;
     for (let i = 0; i < j; i++) {
-      const w = xs[j] - xs[i], f = i ? NONE : first, l = j < n ? NONE : last, k = flatCost(w * depth + f.a + l.a, w + f.w + l.w, o);
+      const w = xs[j] - xs[i], f = i ? NONE : first, l = j < n ? NONE : last, k = flatCost(w * depth + f.a + l.a, Math.min(w, 2.7 * Math.floor(w / STEP[0] + 0.01)) + f.w + l.w, o);   // xonalar soni fasadga sigʻadigan modullardan: 8,07 m — ikki modul (1 xona + oshxona)
       if (k != null && best[i] + k < best[j]) { best[j] = best[i] + k; from[j] = i; }
     }
   }
